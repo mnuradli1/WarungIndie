@@ -12,6 +12,13 @@ interface ShelfDef {
 
 const SHELVES: ShelfDef[] = [
   {
+    id: 'gameshorror3',
+    label: 'Baru: GamesHorror3',
+    subtitle: 'Raptor di fasilitas bawah tanah, T-Rex di tengah badai, dan rumah yang masih ada penjaganya',
+    icon: <Flame className="h-3.5 w-3.5 text-[#ff7b54]" />,
+    gameIds: ['kandang-13', 'jangan-bergerak', 'kiriman'],
+  },
+  {
     id: 'phone-chat',
     label: 'Horor HP & Chat Tengah Malam',
     subtitle: 'Optimal di layar portrait HP — mencekam dimainkan sambil rebahan pakai earphone',

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KANDANG 13</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;background:#000;overflow:hidden;color:#cfd2cc;font:15px/1.55 "Courier New",Courier,monospace;user-select:none}
+#c{position:fixed;inset:0;width:100vw;height:100vh;display:block;background:#000}
+.scr{position:fixed;inset:0;display:none;z-index:20}.on{display:flex}
+#load{align-items:center;justify-content:center;flex-direction:column;background:#000;display:flex;gap:14px}#bar{width:300px;height:2px;background:#1c1e1c}#bar i{display:block;height:100%;width:0;background:#8d1b14}
+#title{flex-direction:column;justify-content:center;padding:0 7vw;background:linear-gradient(90deg,rgba(0,0,0,.88),rgba(0,0,0,.35) 55%,transparent)}
+h1{font:900 clamp(52px,9vw,128px)/.86 Impact,"Arial Narrow Bold","Haettenschweiler",sans-serif;letter-spacing:.01em;color:#d8d4c8;text-transform:uppercase;text-shadow:0 0 40px rgba(140,20,12,.55)}h1 b{color:#96160f;font-weight:900}
+.tag{margin:18px 0 26px;max-width:46ch;color:#9a9d97}
+button{display:block;background:none;border:0;border-left:2px solid #3a3d39;color:#cfd2cc;font:inherit;font-size:17px;text-align:left;padding:8px 16px;margin:3px 0;cursor:pointer;min-width:260px}button:hover,button:focus-visible{border-color:#b3221a;color:#fff;background:rgba(150,22,15,.18);outline:0}
+.keys{margin-top:26px;color:#7e827b;font-size:13px;display:grid;grid-template-columns:repeat(2,max-content);gap:2px 34px}.keys b{color:#c9ccc5;font-weight:400}
+.panel{align-items:center;justify-content:center;background:rgba(0,0,0,.78)}.card{width:min(520px,90vw)}.card h2{font:900 44px/1 Impact,sans-serif;color:#d8d4c8;margin-bottom:16px;letter-spacing:.02em}
+label{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:6px 0;color:#a5a89f}input[type=range]{width:210px;accent-color:#a11a12}select{background:#0c0d0c;color:#cfd2cc;border:1px solid #3a3d39;font:inherit;padding:3px 8px;width:210px}input[type=checkbox]{accent-color:#a11a12;width:17px;height:17px}
+#dead{background:#000;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:14px}#dead h2{font:900 clamp(44px,8vw,96px)/1 Impact,sans-serif;color:#8d1510}#dead p{max-width:52ch;color:#9a9d97}#dead button,#win button{text-align:center;min-width:300px}
+#win{background:#000;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:12px}#win h2{font:900 clamp(40px,7vw,84px)/1 Impact,sans-serif;color:#d8d4c8}#win p{max-width:56ch;color:#9a9d97}
+#paper{align-items:center;justify-content:center;background:rgba(0,0,0,.6)}#paper div{width:min(520px,88vw);background:#c9c2ab;color:#22201a;padding:34px 38px;box-shadow:0 0 90px #000,inset 0 0 70px rgba(80,50,20,.45);transform:rotate(-1.1deg);white-space:pre-line}#paper small{display:block;margin-top:20px;color:#6b6350}
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none;display:none}#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:rgba(220,220,210,.5)}
+#prompt{position:absolute;left:50%;top:57%;transform:translateX(-50%);color:#e4e4da;text-shadow:0 0 6px #000,0 0 2px #000;white-space:nowrap}#prompt i{display:block;height:2px;background:#c9372c;margin-top:5px;width:0}
+#sub{position:absolute;left:50%;bottom:13%;transform:translateX(-50%);max-width:62ch;text-align:center;color:#d9d9cf;text-shadow:0 0 6px #000,0 0 3px #000;opacity:0;transition:opacity .5s}
+#obj{position:absolute;left:28px;top:24px;max-width:36ch;color:#b9bcb3;text-shadow:0 0 5px #000;opacity:0;transition:opacity .8s;border-left:2px solid #96160f;padding-left:12px}
+#inv{position:absolute;right:28px;bottom:24px;text-align:right;color:#a5a89f;text-shadow:0 0 5px #000;font-size:14px}#sta{position:absolute;left:50%;bottom:26px;width:180px;margin-left:-90px;height:2px;background:rgba(190,190,180,.7);transform-origin:center;opacity:0;transition:opacity .4s}
+#room{position:absolute;left:28px;bottom:24px;color:#8d9088;text-shadow:0 0 5px #000;font-size:13px;letter-spacing:.08em;opacity:0;transition:opacity 1s}
+#slat{position:fixed;inset:0;z-index:9;pointer-events:none;display:none;background:repeating-linear-gradient(180deg,#060706 0 2.2vh,rgba(6,7,6,.96) 2.2vh 2.7vh,transparent 3.2vh 16.6vh,rgba(40,44,40,.9) 17.1vh 17.4vh)}#slat:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#030303 7%,transparent 12% 88%,#030303 93%),linear-gradient(180deg,#030303 12.6%,transparent 12.8% 82.2%,#030303 82.4%)}
+#map{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12;display:none;image-rendering:pixelated;background:rgba(4,8,6,.88);border:1px solid #2c332d}
+@media(max-height:680px){#title h1{font-size:64px}#title button{padding-top:7px;padding-bottom:7px}}
+</style>  <link rel="stylesheet" href="../../warungindie-embed.css" />
+</head><body>
+<canvas id="c"></canvas><div id="slat"></div><canvas id="map" width="832" height="640"></canvas>
+<div id="hud"><div id="dot"></div><div id="obj"></div><div id="prompt"><span></span><i></i></div><div id="sub"></div><div id="inv"></div><div id="sta"></div><div id="room"></div></div>
+<div id="load" class="scr"><div id="bar"><i></i></div><div id="lt">Menyalakan daya cadangan</div></div>
+<div id="title" class="scr"><h1>KANDANG<br><b>13</b></h1><p class="tag">Fasilitas penetasan bawah tanah. Listrik mati, lift berhenti, dan satu kandang terbuka dari dalam.</p>
+<button id="bPlay">Turun ke bawah</button><button data-opt>Pengaturan</button>
+<div class="keys"><span><b>WASD</b> jalan</span><span><b>Mouse</b> melihat</span><span><b>Shift</b> lari (berisik)</span><span><b>C / Ctrl</b> jongkok (senyap)</span><span><b>E</b> ambil, buka, sembunyi</span><span><b>F</b> senter</span><span><b>Klik kiri</b> lempar botol</span><span><b>Spasi</b> tahan napas</span><span><b>Tab</b> peta</span><span><b>Esc</b> jeda</span></div><p class="tag" style="font-size:13px;margin-top:22px">Lampu berkedip dan suara keras mendadak. Sensitif cahaya? Nyalakan "Kurangi kedipan" di Pengaturan. Headphone disarankan.</p></div>
+<div id="pause" class="scr panel"><div class="card"><h2>JEDA</h2><button id="bRes">Lanjutkan</button><button data-opt>Pengaturan</button><button id="bQuit">Kembali ke judul</button></div></div>
+<div id="opt" class="scr panel" style="z-index:30"><div class="card"><h2>PENGATURAN</h2>
+<label>Kualitas grafis<select id="oQ"><option value="auto">Otomatis</option><option value="0">Kentang (180p)</option><option value="2">Rendah (300p)</option><option value="4">Sedang (450p)</option><option value="5">Tinggi (540p)</option><option value="7">Maksimal (900p)</option></select></label>
+<label>Volume<input type="range" id="oV" min="0" max="1" step=".05"></label><label>Sensitivitas mouse<input type="range" id="oS" min=".3" max="2.5" step=".1"></label><label>Kecerahan<input type="range" id="oB" min=".7" max="2" step=".05"></label><label>Kurangi kedipan dan guncangan<input type="checkbox" id="oF"></label><button id="bOk" style="margin-top:14px">Selesai</button></div></div>
+<div id="paper" class="scr"><div></div></div>
+<div id="dead" class="scr"><h2>KAMU DITEMUKAN</h2><p id="dTip"></p><button id="bRetry">Coba lagi, sekring tetap tersimpan</button><button id="bNew">Mulai dari awal</button></div>
+<div id="win" class="scr"><h2 id="wH"></h2><p id="wT"></p><button id="bAgain">Main lagi</button></div>
+<script src="js/engine.js"></script><script src="js/theropod.js"></script><script src="js/audio.js"></script><script src="js/level.js"></script><script src="js/game.js"></script>
+  <script defer src="../../warungindie-bridge.js"></script>
+</body></html>

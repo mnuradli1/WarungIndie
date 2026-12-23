@@ -14,6 +14,10 @@
   4. **Shift Malam: CCTV Pos Ronda** — Analog 6-Cam 12 FPS Surveillance
   5. **Gang Buntu 02:00** — 2.5D Software Raycaster Anomaly Loop + Anomaly Codex
   6. **Ketindihan 02:30** — Ultra-Minimalist Binaural Sleep Paralysis + Hard Mode
+- **3 Game Live dari `GamesHorror3`** (`public/games/gameshorror3/`):
+  1. **Kandang 13** — Stealth 3D melawan raptor di fasilitas bawah tanah
+  2. **Jangan Bergerak** — T-Rex yang hanya melihat gerakan
+  3. **Kiriman** — Jaga rumah bersama rekaman penjaga sebelumnya (4 akhir cerita)
 - **WarungIndie Bridge SDK (`public/games/warungindie-bridge.js`)**:
   - Live Telemetry (`Jam`, `Panik`, `Token PLN`, `Daya CCTV`, `Lokasi Gang`, `BPM`), 24+ Steam Achievement otomatis dengan popup notifikasi, pengatur Gamma layar, Mode Gelap Total, Marathon Mode (`Ep. Berikutnya`), serta intersepsi tombol keluar kembali ke WarungIndie.
 - **Pustaka (Steam Client Library), Wishlist, Keranjang & Simulasi Checkout IDR**.
@@ -30,5 +34,7 @@ npm run dev
 ```bash
 npm run build
 ```
+
+> **Sinkronisasi `GamesHorror3`**: salinannya beku dan **tidak** ikut `npm run build`. Setelah sebuah game selesai dan diuji, tambahkan ke `GH3_GAMES` di `scripts/sync-games.mjs`, lalu jalankan `npm run sync-gh3`.
 
 > **Sinkronisasi Game `@GameHorror2`**: Jika folder sibling `../GameHorror2` ada di mesin lokal, perintah `npm run sync-games` (dan `npm run build`) akan otomatis menyalin build terbaru sekaligus menyuntikkan WarungIndie Bridge SDK. Jika folder sibling tidak ada (seperti saat deploy di Vercel / Cloudflare Pages / Netlify), build tetap berjalan normal menggunakan salinan game di `public/games/gamehorror2/`.

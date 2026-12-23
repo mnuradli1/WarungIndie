@@ -10,6 +10,7 @@ export const BundleSpotlight: React.FC = () => {
   const offerGames = games.filter((g) => g.discountPercent && g.id !== 'kamar-07-ketindihan').slice(0, 2);
   const gh1Count = games.filter((g) => g.sessionSource === 'Games Horror').length;
   const gh2Count = games.filter((g) => g.sessionSource === '@GameHorror2').length;
+  const gh3Count = games.filter((g) => g.sessionSource === 'GamesHorror3').length;
   const totalBundleGames = bundle.gameIds.length;
   const totalAchievements = games
     .filter((g) => bundle.gameIds.includes(g.id))
@@ -53,7 +54,7 @@ export const BundleSpotlight: React.FC = () => {
                 HORROR COMPLETE PACK ({totalBundleGames} GAME)
               </div>
               <p className="mt-1 text-[11px] leading-snug text-[#acdbf5]">
-                {gh1Count} Game Games Horror + {gh2Count} Game @GameHorror2 + {totalAchievements} Pencapaian WarungIndie.
+                {gh1Count} Game Games Horror + {gh2Count} Game @GameHorror2 + {gh3Count} Game GamesHorror3 + {totalAchievements} Pencapaian WarungIndie.
               </p>
             </div>
 

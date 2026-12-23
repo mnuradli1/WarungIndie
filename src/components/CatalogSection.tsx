@@ -22,6 +22,7 @@ export type QuickFilter =
   | 'mobile-opt'
   | 'games-horror'
   | 'gamehorror2'
+  | 'gameshorror3'
   | 'paid'
   | 'discount';
 
@@ -74,6 +75,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
       if (quickFilter === 'mobile-opt' && g.deviceOptimization !== 'mobile') return false;
       if (quickFilter === 'games-horror' && g.sessionSource !== 'Games Horror') return false;
       if (quickFilter === 'gamehorror2' && g.sessionSource !== '@GameHorror2') return false;
+      if (quickFilter === 'gameshorror3' && g.sessionSource !== 'GamesHorror3') return false;
       if (quickFilter === 'paid' && g.playMode !== 'download-only' && !g.canBuyOnSite) return false;
       if (quickFilter === 'discount' && !g.discountPercent) return false;
       if (selectedGenre !== 'Semua' && !g.genres.includes(selectedGenre)) return false;

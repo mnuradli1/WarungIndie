@@ -139,3 +139,43 @@ function guardEarlyFit(gamesDir) {
   }
 }
 guardEarlyFit(gh1Target);
+
+// 3. Sync GamesHorror3 (dijalankan manual: npm run sync-gh3)
+// Sengaja tidak ikut `npm run build`: folder sumbernya masih dikerjakan, jadi yang dirilis
+// adalah salinan beku di public/games/gameshorror3 yang sudah diuji.
+// Untuk menambah game: masukkan ke daftar ini setelah game itu selesai. `from` = folder siap main.
+const GH3_GAMES = [
+  { id: 'kandang-13', from: 'kandang-13' },
+  { id: 'jangan-bergerak', from: 'jangan-bergerak' },
+  { id: 'kiriman', from: 'kiriman/dist' },
+];
+
+/** Berkas lokal yang dirujuk index.html tetapi tidak ada di folder game. */
+function missingLocalRefs(dir) {
+  const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+  return [...html.matchAll(/<(?:script|link|img)\b[^>]*?\b(?:src|href)="([^"]+)"/g)]
+    .map((m) => m[1])
+    .filter((ref) => !/^(?:[a-z]+:|\/\/|#)/i.test(ref))
+    .filter((ref) => !fs.existsSync(path.join(dir, ref.split(/[?#]/)[0])));
+}
+
+if (process.argv.includes('--gh3')) {
+  const gh3Source = path.resolve(projectRoot, '..', 'GamesHorror3');
+  const gh3Target = path.resolve(projectRoot, 'public', 'games', 'gameshorror3');
+  for (const game of GH3_GAMES) {
+    const src = path.join(gh3Source, game.from);
+    if (!fs.existsSync(path.join(src, 'index.html'))) {
+      throw new Error(`[sync-games] ${game.id}: index.html tidak ada di ${src}`);
+    }
+    const missing = missingLocalRefs(src);
+    if (missing.length > 0) {
+      throw new Error(`[sync-games] ${game.id}: berkas belum lengkap (${missing.join(', ')})`);
+    }
+    const dest = path.join(gh3Target, game.id);
+    fs.rmSync(dest, { recursive: true, force: true });
+    fs.mkdirSync(dest, { recursive: true });
+    copyRecursive(src, dest);
+    injectWarungIndieBridge(path.join(dest, 'index.html'));
+    console.log(`[sync-games] Synced GamesHorror3/${game.id} -> ${dest}`);
+  }
+}

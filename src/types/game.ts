@@ -4,6 +4,7 @@ export type GameStatus =
   | 'In Development (@GameHorror2)'
   | 'Full Web Release (Games Horror 3D)'
   | 'Full Web Release (Games Horror)'
+  | 'Full Web Release (GamesHorror3)'
   | 'Playable Beta'
   | 'Full Release'
   | 'Coming Soon';

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JANGAN BERGERAK</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;color:#cfc8b8;overflow:hidden;font:16px/1.5 "Trebuchet MS","Segoe UI",Helvetica,Arial,sans-serif;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.lay{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:5}
+.on{display:flex}
+h1{font:900 clamp(44px,9.5vw,138px)/.86 Impact,Haettenschweiler,"Arial Narrow Bold","Arial Narrow",sans-serif;letter-spacing:.015em;color:#d9d0bd;text-transform:uppercase}
+h1 span{display:block;color:#a3180f}
+#title{align-items:flex-start;justify-content:flex-end;text-align:left;padding:0 7vw 6vh;background:linear-gradient(90deg,rgba(0,0,0,.72),rgba(0,0,0,.12) 62%,transparent)}
+#title p{max-width:30em;margin:18px 0 22px;color:#b9b09c}
+#title .warn{font-size:14px;margin:12px 0 0;color:#8d8574}
+button{font:700 17px/1 "Trebuchet MS","Segoe UI",Arial,sans-serif;color:#d9d0bd;background:rgba(12,10,8,.72);border:1px solid #5b5345;padding:14px 24px;margin:0 10px 10px 0;cursor:pointer;min-height:46px}
+button:hover,button:focus-visible{background:#7c140c;border-color:#c23a2b;outline:none}
+.pri{background:#6d120b;border-color:#a3281c}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;text-align:left;margin:14px 0;color:#b9b09c}
+kbd{font:700 13px/1 ui-monospace,Menlo,Consolas,monospace;border:1px solid #5b5345;padding:4px 7px;color:#d9d0bd;background:#14110e;white-space:nowrap;justify-self:start}
+.panel{background:rgba(8,7,6,.94);border:1px solid #3d372d;padding:28px 34px;max-width:640px;width:92vw;max-height:92vh;overflow:auto}
+.panel h2{font:900 38px/1 Impact,"Arial Narrow",sans-serif;letter-spacing:.02em;margin-bottom:14px;color:#d9d0bd}
+.row{display:flex;justify-content:space-between;align-items:center;gap:18px;margin:10px 0;text-align:left}
+.row input[type=range]{width:210px;accent-color:#a3281c}
+.row input[type=checkbox]{width:20px;height:20px;accent-color:#a3281c}
+select{font:inherit;background:#14110e;color:#d9d0bd;border:1px solid #5b5345;padding:7px 10px}
+#hud{position:fixed;inset:0;pointer-events:none;display:none;z-index:3}
+#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:rgba(220,210,190,.5)}
+#prompt{position:absolute;left:50%;top:57%;transform:translateX(-50%);color:#e6dcc6;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .15s;white-space:nowrap}
+#hold{position:absolute;left:50%;top:62%;width:180px;height:3px;margin-left:-90px;background:rgba(255,255,255,.13);display:none}
+#hold i{display:block;height:100%;width:0;background:#d9d0bd}
+#sub{position:absolute;left:50%;bottom:13%;transform:translateX(-50%);width:min(760px,88vw);text-align:center;font-size:19px;color:#e6dcc6;text-shadow:0 0 6px #000,0 1px 3px #000;opacity:0;transition:opacity .4s}
+#obj{position:absolute;left:28px;top:24px;color:#a9a292;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .8s;max-width:320px}
+#obj b{color:#d9d0bd;display:block;font-weight:700}
+#inv{position:absolute;right:28px;bottom:24px;text-align:right;color:#a9a292;text-shadow:0 1px 4px #000;font-size:15px}
+#eye{position:absolute;left:50%;top:26px;width:120px;height:46px;margin-left:-60px;opacity:0;transition:opacity .35s}
+#stam{position:absolute;left:50%;bottom:26px;width:200px;height:2px;margin-left:-100px;opacity:0;transition:opacity .4s}
+#stam i{display:block;height:100%;background:#b9b09c;margin:0 auto}
+#dmg{position:absolute;left:28px;bottom:24px;color:#d9d0bd;display:none;font-weight:700}
+#black{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:4;transition:opacity .5s}
+#dead{background:rgba(0,0,0,.90)} #dead h1{color:#a3180f;font-size:clamp(44px,8vw,110px)} #dead p{max-width:34em;margin:20px 20px 28px;color:#b9b09c}
+#win{background:#000} #win p{max-width:36em;margin:10px 20px;color:#b9b09c;font-size:18px}
+#noteB{max-width:460px;background:#c9bf9f;color:#2a231a;padding:34px 36px;text-align:left;transform:rotate(-1.2deg);font:17px/1.55 "Bradley Hand","Segoe Print","Comic Sans MS",cursive;white-space:pre-line}
+#note,#map{background:rgba(0,0,0,.6)} #note small{margin-top:16px;color:#b9b09c}
+#map{pointer-events:none}
+#map canvas{max-width:min(82vh,92vw);max-height:82vh;transform:rotate(.8deg)}
+#load{background:#000;z-index:9} #bar{width:min(420px,70vw);height:2px;background:#221e18;margin-top:26px} #bar i{display:block;height:100%;width:0;background:#a3281c}
+#load p{color:#8d8574;margin-top:14px;min-height:1.5em}
+#err p{max-width:34em;margin:14px 24px}
+</style>
+  <link rel="stylesheet" href="../../warungindie-embed.css" />
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div id="dot"></div><canvas id="eye" width="240" height="92"></canvas>
+  <div id="prompt"></div><div id="hold"><i></i></div><div id="sub" role="status"></div><div id="obj"></div><div id="inv"></div><div id="stam"><i></i></div><div id="dmg"></div>
+</div>
+<div id="black"></div>
+<div id="title" class="lay"><h1>Jangan<span>Bergerak</span></h1>
+  <p>Badai memutus listrik Isla Kelam. Pagar mati sejak dua jam lalu, dan jipmu mogok di dalamnya. Ia tidak bisa melihatmu kalau kamu diam.</p>
+  <div><button class="pri" id="bPlay">Mulai</button><button id="bHow">Cara bermain</button><button id="bSet">Pengaturan</button></div>
+  <p class="warn">Game ini memakai kilatan petir dan suara keras mendadak. Jika kamu sensitif cahaya, nyalakan "Kurangi kilatan" di Pengaturan. Headphone disarankan.</p></div>
+<div id="how" class="lay"><div class="panel"><h2>Cara bermain</h2>
+  <p style="text-align:left">Cari empat suku cadang, pasang di jip, lalu lari dari pulau ini. T-Rex melihat gerakan: langkahmu, dan juga gerakan kepalamu yang terlalu cepat. Saat ia berhenti dan menggeram, lepaskan semua tombol. Kalau serangga mendadak diam, ia sudah dekat.</p>
+  <div class="keys"><kbd>W A S D</kbd><span>Jalan (menyetir di jip)</span><kbd>Mouse</kbd><span>Melihat</span><kbd>Shift</kbd><span>Lari, mudah terlihat dan terdengar</span><kbd>C</kbd><span>Jongkok, pelan dan samar</span><kbd>E</kbd><span>Ambil, baca, pasang (tahan)</span><kbd>F</kbd><span>Senter</span><kbd>G / klik kanan</kbd><span>Lempar suar untuk mengalihkan T-Rex</span><kbd>M</kbd><span>Peta wisata</span><kbd>Q</kbd><span>Menoleh ke belakang saat menyetir</span><kbd>Esc</kbd><span>Jeda</span></div>
+  <button data-back>Kembali</button></div></div>
+<div id="set" class="lay"><div class="panel"><h2 id="setT">Pengaturan</h2>
+  <label class="row">Sensitivitas mouse <input id="sSens" type="range" min="0.2" max="2.5" step="0.05"></label>
+  <label class="row">Volume <input id="sVol" type="range" min="0" max="1" step="0.05"></label>
+  <label class="row">Kecerahan <input id="sBri" type="range" min="0.7" max="2" step="0.05"></label>
+  <label class="row">Kualitas grafis <select id="sQ"><option value="auto">Otomatis</option><option value="0">Kentang</option><option value="2">Rendah</option><option value="4">Sedang</option><option value="6">Tinggi</option></select></label>
+  <label class="row">Kurangi kilatan (sensitif cahaya) <input id="sFlash" type="checkbox"></label>
+  <label class="row">Kurangi guncangan kamera <input id="sShake" type="checkbox"></label>
+  <div style="margin-top:18px"><button class="pri" id="bRes">Lanjutkan</button><button id="bQuit">Ke judul</button><button data-back id="bBack">Kembali</button></div></div></div>
+<div id="note" class="lay"><div id="noteB"></div><small>Tekan E untuk menutup</small></div>
+<div id="map" class="lay"><canvas id="mapC" width="760" height="760"></canvas></div>
+<div id="dead" class="lay"><h1 id="deadT">Kamu bergerak</h1><p id="deadP"></p><div><button class="pri" id="bRetry">Coba lagi</button><button id="bQuit2">Ke judul</button></div></div>
+<div id="win" class="lay"><h1 id="winT">Kamu lolos</h1><p id="winP"></p><p id="winS"></p><div style="margin-top:20px"><button class="pri" id="bAgain">Main lagi</button></div></div>
+<div id="err" class="lay" style="background:#000;z-index:10"><h2>Game tidak bisa dijalankan</h2><p id="errP"></p></div>
+<div id="load" class="lay on"><h1 style="font-size:clamp(30px,5vw,64px)">Jangan<span>Bergerak</span></h1><div id="bar"><i></i></div><p id="loadP">Menyiapkan…</p></div>
+<script src="js/engine.js"></script>
+<script src="js/theropod.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+  <script defer src="../../warungindie-bridge.js"></script>
+</body>
+</html>

@@ -17,7 +17,8 @@ export const Footer: React.FC = () => {
                 © 2026 WarungIndie (warungindie.com) — Senju Studio. Semua hak dilindungi.
                 Platform toko &amp; direktori game indie Indonesia bergaya Steam dengan dukungan
                 Web Arcade Main di Tempat. Build aktif disinkronkan dari sesi{' '}
-                <span className="font-mono-tech text-[#c7d5e0]">@GameHorror2</span>.
+                <span className="font-mono-tech text-[#c7d5e0]">@GameHorror2</span> dan{' '}
+                <span className="font-mono-tech text-[#c7d5e0]">GamesHorror3</span>.
               </p>
             </div>
           </div>

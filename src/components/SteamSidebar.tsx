@@ -19,6 +19,7 @@ export const SteamSidebar: React.FC<SteamSidebarProps> = ({
   const genres = ['Semua', 'Horor', 'First-Person', 'Psikologis', 'Survival', 'Misteri', 'Simulasi', 'Aksi', 'Visual Novel'];
   const gh3d = games.filter((g) => g.sessionSource === 'Games Horror');
   const gh2 = games.filter((g) => g.sessionSource === '@GameHorror2');
+  const gh3 = games.filter((g) => g.sessionSource === 'GamesHorror3');
   const webCount = games.filter((g) => Boolean(g.playUrl)).length;
 
   return (
@@ -36,7 +37,7 @@ export const SteamSidebar: React.FC<SteamSidebarProps> = ({
           {webCount} Game Horor Main Langsung di Browser
         </div>
         <p className="mt-1 text-[11px] leading-relaxed text-[#8f98a0]">
-          {gh3d.length} game Games Horror + {gh2.length} game Antologi Malam 02:00. Tanpa install!
+          {gh3d.length} game Games Horror + {gh2.length} game Antologi Malam 02:00 + {gh3.length} game GamesHorror3. Tanpa install!
         </p>
         <div className="mt-2 inline-block text-[11px] font-semibold text-[#66c0f4] hover:text-white">
           Buka Arcade →
@@ -100,6 +101,17 @@ export const SteamSidebar: React.FC<SteamSidebarProps> = ({
               className="text-left font-medium text-[#66c0f4] transition hover:text-white"
             >
               Sesi @GameHorror2 ({gh2.length})
+            </button>
+          </li>
+          <li>
+            <button
+              onClick={() => {
+                onSelectGenre('Semua');
+                onQuickFilter('gameshorror3');
+              }}
+              className="text-left font-medium text-[#66c0f4] transition hover:text-white"
+            >
+              Baru: GamesHorror3 ({gh3.length})
             </button>
           </li>
           <li>
@@ -198,6 +210,25 @@ export const SteamSidebar: React.FC<SteamSidebarProps> = ({
                 }`}
               >
                 {g === 'Semua' ? 'Semua Genre' : g}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* Steam Sidebar Group: GamesHorror3 Quick Links */}
+      <div>
+        <h3 className="mb-1.5 text-[11px] font-bold tracking-[0.08em] text-[#536f86] uppercase">
+          GAMESHORROR3 (BARU)
+        </h3>
+        <ul className="space-y-1">
+          {gh3.map((g) => (
+            <li key={g.id}>
+              <button
+                onClick={() => openGameDetail(g.slug)}
+                className="block w-full truncate text-left text-[12px] text-[#7a8b9d] transition hover:text-[#66c0f4]"
+              >
+                {g.title}
               </button>
             </li>
           ))}

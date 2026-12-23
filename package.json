@@ -6,6 +6,7 @@
   "description": "WarungIndie (warungindie.com) — Toko & Direktori Game Indie Indonesia dengan Web Arcade Main di Tempat",
   "scripts": {
     "sync-games": "node scripts/sync-games.mjs",
+    "sync-gh3": "node scripts/sync-games.mjs --gh3",
     "dev": "vite",
     "build": "node scripts/sync-games.mjs && tsc -b && vite build",
     "preview": "vite preview",

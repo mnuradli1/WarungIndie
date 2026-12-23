@@ -30,7 +30,10 @@
     { match: 'grup-keluarga', id: 'masih-mengetik', storage: 'mm_save' },
     { match: 'pabrik-gula', id: 'musim-giling', storage: 'mg_save' },
     { match: 'ruang-pantau', id: 'ruang-pantau', storage: 'rp_save' },
-    { match: 'sumur-tua', id: 'sumur-tua', storage: 'st_save' }
+    { match: 'sumur-tua', id: 'sumur-tua', storage: 'st_save' },
+    { match: 'gameshorror3/kandang-13', id: 'kandang-13' },
+    { match: 'gameshorror3/jangan-bergerak', id: 'jangan-bergerak' },
+    { match: 'gameshorror3/kiriman', id: 'kiriman', storage: 'kiriman.simpan' }
   ];
 
   var gameMeta = GAME_MAP.find(function (g) {
@@ -414,6 +417,58 @@
       if (save && (save.torches >= 2 || save.depth >= 2)) unlock('st-deep-water');
       var stEnds = readStorage('st_ends');
       if (Array.isArray(stEnds) && stEnds.length > 0) { status = 'victory'; unlock('st-ending'); }
+    } else if (gameId === 'kandang-13') {
+      // window.G adalah state game itu sendiri; di sini hanya dibaca.
+      var k13 = window.G || {};
+      var k13Inv = txt('inv');
+      var k13Fuse = (k13Inv.match(/Sekring (\d)\/4/) || [])[1] || '0';
+      clock = 'B4';
+      primaryLabel = 'Sekring';
+      primaryValue = k13Fuse + '/4';
+      secondaryLabel = 'Baterai';
+      secondaryValue = (k13Inv.match(/Baterai (\d+%)/) || [])[1] || '100%';
+      if (k13.st === 'win') { status = 'victory'; unlock('k13-lift'); }
+      else if (k13.st === 'dead' || k13.st === 'kill') { status = 'gameover'; }
+      else if (k13.st && k13.st !== 'load' && k13.st !== 'title') {
+        status = 'playing';
+        unlock('k13-turun');
+        if (Number(k13Fuse) >= 1) unlock('k13-sekring');
+        if (k13.power) unlock('k13-generator');
+      }
+    } else if (gameId === 'jangan-bergerak') {
+      var jb = window.G || {};
+      var jbInvEl = document.getElementById('inv');
+      var jbInv = jbInvEl ? jbInvEl.innerHTML.split(/<br\s*\/?>/i).filter(Boolean) : [];
+      var jbSuar = (txt('inv').match(/Suar (\d\/\d)/) || [])[1] || '1/2';
+      clock = 'SEKTOR REX';
+      primaryLabel = 'Dibawa';
+      primaryValue = jbInv.slice(0, -1).join(', ') || 'Kosong';
+      secondaryLabel = 'Suar';
+      secondaryValue = jbSuar;
+      if (jb.mode === 'win') { status = 'victory'; unlock('jb-gerbang'); }
+      else if (jb.mode === 'dead' || jb.mode === 'kill') { status = 'gameover'; }
+      else if (jb.mode && jb.mode !== 'load' && jb.mode !== 'title') {
+        status = 'playing';
+        unlock('jb-masuk');
+        if (jbInv.length > 1) unlock('jb-suku-cadang');
+        if (jb.mode === 'drive') { primaryLabel = 'Jip'; primaryValue = 'Melaju'; unlock('jb-jip'); }
+      }
+    } else if (gameId === 'kiriman') {
+      var krCap = readStorage('kiriman.cap');
+      var krEnds = Array.isArray(krCap) ? krCap.length : 0;
+      var krHud = document.getElementById('hud');
+      var krMain = Boolean(krHud) && !krHud.classList.contains('sembunyi');
+      clock = txt('jam') || '22.40';
+      primaryLabel = 'Tugas';
+      // #tugas menyimpan sampai 4 baris; tugas yang aktif selalu baris terakhir.
+      var krTugas = document.querySelector('#tugas li:last-child');
+      primaryValue = krTugas ? krTugas.textContent.trim() : 'Belum mulai';
+      secondaryLabel = 'Akhir';
+      secondaryValue = krEnds + '/4';
+      if (krMain) { status = 'playing'; unlock('kr-ketuk'); }
+      if (save.b >= 2) unlock('kr-bersama');
+      if (krEnds >= 1) unlock('kr-akhir');
+      if (krEnds >= 4) unlock('kr-semua');
     }
 
     post({

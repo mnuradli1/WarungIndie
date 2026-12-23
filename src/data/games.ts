@@ -10,7 +10,351 @@ const ID_EN_LANG = [
   { name: 'English', ui: true, audio: false, sub: true },
 ];
 
+// Teks Indonesia tanpa pengisi suara
+const ID_TEXT_LANG = [
+  { name: 'Bahasa Indonesia', ui: true, audio: false, sub: true },
+  { name: 'English', ui: false, audio: false, sub: false },
+];
+
 export const GAMES: Game[] = [
+  // =========================================================================
+  // KOLEKSI GAMESHORROR3 (3 GAME LIVE)
+  // Game baru: belum punya ulasan atau data pemain, jadi angkanya memang nol.
+  // =========================================================================
+  {
+    id: 'kandang-13',
+    slug: 'kandang-13',
+    title: 'Kandang 13',
+    subtitle: '3D First-Person Horor Dinosaurus — Satu Kandang Terbuka dari Dalam',
+    episodeCode: '3D STEALTH • GAMESHORROR3',
+    anthology: 'Koleksi GamesHorror3',
+    sessionSource: 'GamesHorror3',
+    developer: 'Senju Studio',
+    publisher: 'WarungIndie Originals',
+    releaseDate: 'Des 2026 (3D Web Build)',
+    status: 'Full Web Release (GamesHorror3)',
+    playMode: 'web-free',
+    playUrl: '/games/gameshorror3/kandang-13/index.html',
+    preferredViewport: 'desktop',
+    deviceOptimization: 'desktop',
+    deviceNote: 'Khusus Desktop PC (WASD + Mouse + Shift Lari + C Jongkok + Spasi Tahan Napas)',
+    coverImage: '/art/kandang-13.jpg',
+    screenshots: [
+      {
+        src: '/art/kandang-13.jpg',
+        caption: 'Raptor Subjek 13 di lorong fasilitas, diambil langsung dari dalam game.',
+        badge: 'IN-GAME',
+      },
+      {
+        src: '/screenshots/kandang-13-1.jpg',
+        caption: 'Layar Utama 3D — Fasilitas penetasan bawah tanah setelah listrik padam.',
+        badge: 'MENU 3D LIVE',
+      },
+      {
+        src: '/screenshots/kandang-13-2.jpg',
+        caption: 'Gameplay First-Person — Lobi lift yang mati. Cari empat sekring untuk menghidupkannya.',
+        badge: 'GAMEPLAY LIVE',
+      },
+    ],
+    taglineQuote:
+      '“Subjek 13 berdiri di depan kaca sejak tengah malam dan meniru bunyi kunci pintu.”',
+    storySections: [
+      {
+        heading: 'Panggilan Darurat, Lantai Minus Empat',
+        body: 'Kamu teknisi malam yang dikirim ke fasilitas penetasan bawah tanah. Lift mati begitu kamu keluar, tidak ada yang menjawab radio, dan satu kandang sudah terbuka dari dalam.',
+      },
+      {
+        heading: 'Telinganya Lebih Tajam dari Matanya',
+        body: 'Raptor ini sulit melihatmu dalam gelap kalau kamu diam, tetapi langkah lari terdengar sampai jauh. Jongkok, tutup pintu di belakangmu, atau lempar botol untuk memancingnya pergi. Kalau ia mengendus di depan lokermu, tahan napas.',
+      },
+      {
+        heading: 'Empat Sekring, Satu Jalan Keluar',
+        body: 'Pasang empat sekring di ruang generator, putar engkolnya, lalu lari ke lift. Mesinnya sangat bising, jadi hafalkan jalurnya dulu. Sekring yang sudah kamu ambil tidak hilang saat tertangkap.',
+      },
+    ],
+    contentWarning:
+      'Mengandung lampu berkedip, suara keras mendadak, darah, dan kejaran hewan buas. Sensitif cahaya? Nyalakan "Kurangi kedipan" di Pengaturan game.',
+    languages: ID_TEXT_LANG,
+    accentColor: 'crimson',
+    shortDescription:
+      'Horor stealth 3D di fasilitas penetasan bawah tanah. Kumpulkan empat sekring dan hidupkan lift sebelum raptor yang lepas menemukanmu.',
+    fullDescription: [
+      'Kandang 13 adalah horor stealth orang pertama dengan satu pemburu: raptor yang mendengar, mengendus, membuka pintu, dan memeriksa tempat sembunyi.',
+      'Seluruh dunia 3D dan suaranya dibuat dari kode, tanpa berkas aset, sehingga game terbuka cepat di browser.',
+    ],
+    rulesOrFeatures: [
+      'Cari empat sekring dan pasang di panel ruang generator.',
+      'Jongkok (C) hampir tidak bersuara; lari (Shift) terdengar sampai jauh.',
+      'Sembunyi di loker dan tahan napas (Spasi) saat raptor mengendus.',
+      'Lempar botol (klik kiri) untuk memancing raptor ke tempat lain.',
+    ],
+    genres: ['Horor', 'First-Person', 'Survival'],
+    tags: ['Main di Web', '3D First-Person', 'Dinosaurus', 'Stealth', 'GamesHorror3'],
+    priceIdr: 0,
+    webPlayFree: true,
+    ratingPercent: 0,
+    reviewLabel: 'Belum ada ulasan',
+    reviewCount: 0,
+    activePlayers: 0,
+    estimatedDuration: 'Belum diukur',
+    scareLevel: 5,
+    difficultyLabel: 'Tinggi',
+    endingsLabel: '1 Akhir',
+    specs: {
+      engine: 'Engine WebGL kustom + audio prosedural',
+      size: '± 260 KB (Instan di Browser)',
+      controls: 'WASD + Mouse + Shift + C/Ctrl + E + F + Spasi + Klik kiri + Tab',
+      audio: 'Headphone disarankan (audio spasial)',
+      platforms: ['Web Browser (Desktop)', 'Windows/Mac/Linux Web'],
+      minSystem: 'Browser dengan WebGL + Mouse & Keyboard',
+      recSystem: 'Chrome/Edge, GPU aktif, headphone stereo',
+    },
+    keymaps: [
+      { key: 'W A S D + Mouse', action: 'Berjalan & melihat' },
+      { key: 'Shift / C', action: 'Lari (berisik) / jongkok (senyap)' },
+      { key: 'E / F', action: 'Ambil, buka, sembunyi / senter' },
+      { key: 'Klik kiri / Spasi', action: 'Lempar botol / tahan napas' },
+      { key: 'Tab / Esc', action: 'Peta / jeda' },
+    ],
+    achievements: [
+      { id: 'k13-turun', title: 'Lantai Minus Empat', description: 'Turun ke fasilitas penetasan.', rarity: 'Umum', icon: '🛗' },
+      { id: 'k13-sekring', title: 'Sekring Pertama', description: 'Temukan satu dari empat sekring.', rarity: 'Umum', icon: '🔌' },
+      { id: 'k13-generator', title: 'Mesin Bising', description: 'Pasang empat sekring dan nyalakan generator.', rarity: 'Epik', icon: '⚙️' },
+      { id: 'k13-lift', title: 'Lift Sampai di Atas', description: 'Lolos dari Kandang 13.', rarity: 'Legendaris', icon: '🦖' },
+    ],
+    changelog: [
+      {
+        version: 'v1.0 (Rilis Perdana GamesHorror3)',
+        date: '24 Des 2026',
+        highlights: ['Rilis pertama Kandang 13 di WarungIndie Web Arcade.', 'Telemetri sekring & baterai serta 4 Pencapaian WarungIndie.'],
+      },
+    ],
+    featured: true,
+    badgeText: 'BARU • HOROR DINOSAURUS',
+    initialReviews: [],
+  },
+  {
+    id: 'jangan-bergerak',
+    slug: 'jangan-bergerak',
+    title: 'Jangan Bergerak',
+    subtitle: '3D First-Person Horor T-Rex — Ia Tidak Melihatmu Kalau Kamu Diam',
+    episodeCode: '3D SURVIVAL • GAMESHORROR3',
+    anthology: 'Koleksi GamesHorror3',
+    sessionSource: 'GamesHorror3',
+    developer: 'Senju Studio',
+    publisher: 'WarungIndie Originals',
+    releaseDate: 'Des 2026 (3D Web Build)',
+    status: 'Full Web Release (GamesHorror3)',
+    playMode: 'web-free',
+    playUrl: '/games/gameshorror3/jangan-bergerak/index.html',
+    preferredViewport: 'desktop',
+    deviceOptimization: 'desktop',
+    deviceNote: 'Khusus Desktop PC (WASD + Mouse + G Suar + M Peta + Q Lihat Belakang)',
+    coverImage: '/art/jangan-bergerak.jpg',
+    screenshots: [
+      {
+        src: '/art/jangan-bergerak.jpg',
+        caption: 'T-Rex di antara pepohonan sektor Rex, diambil langsung dari dalam game.',
+        badge: 'IN-GAME',
+      },
+      {
+        src: '/screenshots/jangan-bergerak-1.jpg',
+        caption: 'Layar Utama 3D — Badai memutus listrik Isla Kelam dan pagarnya ikut mati.',
+        badge: 'MENU 3D LIVE',
+      },
+      {
+        src: '/screenshots/jangan-bergerak-2.jpg',
+        caption: 'Gameplay First-Person — Cari suku cadang jip di tengah hujan dan gelap.',
+        badge: 'GAMEPLAY LIVE',
+      },
+    ],
+    taglineQuote: '“Kalau hutan mendadak diam, dia sudah dekat. Jangan lari. Jangan bergerak sama sekali.”',
+    storySections: [
+      {
+        heading: 'Jip Tujuh Mogok di Sektor Rex',
+        body: 'Badai memutus listrik Isla Kelam. Pagar mati sejak dua jam lalu dan jipmu mogok di dalamnya. Lewat radio, mereka bilang tidak bisa menjemput.',
+      },
+      {
+        heading: 'Yang Dilihatnya Adalah Gerakan',
+        body: 'T-Rex tidak bisa melihatmu kalau kamu diam. Langkah dan toleh kepala yang cepat membuatmu terlihat. Saat ia menunduk tepat di depan wajahmu, satu-satunya pilihan adalah tidak bergerak.',
+      },
+      {
+        heading: 'Aki, Bensin, Busi, Kunci',
+        body: 'Temukan empat suku cadang, pasang di jip, lalu menyetir ke gerbang dengan T-Rex mengejar di belakang. Suar mengalihkan perhatiannya, tetapi tidak selalu mempan. Suku cadang tetap tersimpan saat kamu tertangkap.',
+      },
+    ],
+    contentWarning:
+      'Mengandung kilatan petir, suara keras mendadak, dan kejaran hewan buas. Sensitif cahaya? Nyalakan "Kurangi kilatan" di Pengaturan game.',
+    languages: ID_TEXT_LANG,
+    accentColor: 'emerald',
+    shortDescription:
+      'Horor bertahan hidup 3D melawan T-Rex yang hanya melihat gerakan. Kumpulkan empat suku cadang jip di tengah badai, lalu kabur lewat gerbang.',
+    fullDescription: [
+      'Jangan Bergerak dibangun di atas satu aturan: pemburunya melihat gerakan. Makin dekat ia, makin penting untuk menahan tangan dan mouse tetap diam.',
+      'Hutan, badai, T-Rex, dan suaranya dibuat dari kode, tanpa berkas aset, sehingga game terbuka cepat di browser.',
+    ],
+    rulesOrFeatures: [
+      'Cari aki, bensin, busi, dan kunci, lalu pasang di jip.',
+      'Diam total saat T-Rex menatap; toleh kepala yang cepat juga terlihat.',
+      'Lempar suar (G) untuk mengalihkan perhatiannya.',
+      'Setelah jip menyala, kabur ke gerbang dan tengok belakang dengan Q.',
+    ],
+    genres: ['Horor', 'First-Person', 'Survival'],
+    tags: ['Main di Web', '3D First-Person', 'Dinosaurus', 'T-Rex', 'GamesHorror3'],
+    priceIdr: 0,
+    webPlayFree: true,
+    ratingPercent: 0,
+    reviewLabel: 'Belum ada ulasan',
+    reviewCount: 0,
+    activePlayers: 0,
+    estimatedDuration: 'Belum diukur',
+    scareLevel: 5,
+    difficultyLabel: 'Tinggi',
+    endingsLabel: '1 Akhir',
+    specs: {
+      engine: 'Engine WebGL kustom + audio prosedural',
+      size: '± 270 KB (Instan di Browser)',
+      controls: 'WASD + Mouse + Shift + C + E + F + G/Klik kanan + M + Q',
+      audio: 'Headphone disarankan (audio spasial)',
+      platforms: ['Web Browser (Desktop)', 'Windows/Mac/Linux Web'],
+      minSystem: 'Browser dengan WebGL + Mouse & Keyboard',
+      recSystem: 'Chrome/Edge, GPU aktif, headphone stereo',
+    },
+    keymaps: [
+      { key: 'W A S D + Mouse', action: 'Berjalan & melihat' },
+      { key: 'Shift / C', action: 'Lari / jongkok' },
+      { key: 'E / F', action: 'Ambil & pasang (tahan) / senter' },
+      { key: 'G / Klik kanan', action: 'Lempar suar' },
+      { key: 'M / Q', action: 'Peta wisata / lihat belakang saat menyetir' },
+    ],
+    achievements: [
+      { id: 'jb-masuk', title: 'Jip Tujuh', description: 'Turun dari jip di sektor Rex.', rarity: 'Umum', icon: '🌧️' },
+      { id: 'jb-suku-cadang', title: 'Suku Cadang Pertama', description: 'Temukan satu dari empat suku cadang jip.', rarity: 'Umum', icon: '🔋' },
+      { id: 'jb-jip', title: 'Mesin Menyala', description: 'Perbaiki jip dan mulai menyetir.', rarity: 'Epik', icon: '🚙' },
+      { id: 'jb-gerbang', title: 'Gerbang Tertutup', description: 'Lolos dari sektor Rex.', rarity: 'Legendaris', icon: '🦖' },
+    ],
+    changelog: [
+      {
+        version: 'v1.0 (Rilis Perdana GamesHorror3)',
+        date: '24 Des 2026',
+        highlights: ['Rilis pertama Jangan Bergerak di WarungIndie Web Arcade.', 'Telemetri suku cadang & suar serta 4 Pencapaian WarungIndie.'],
+      },
+    ],
+    featured: true,
+    badgeText: 'BARU • HOROR T-REX',
+    initialReviews: [],
+  },
+  {
+    id: 'kiriman',
+    slug: 'kiriman',
+    title: 'Kiriman',
+    subtitle: '3D First-Person Horor Jaga Rumah — Masih Ditempati Pemain Sebelum Kamu',
+    episodeCode: '3D FP • GAMESHORROR3',
+    anthology: 'Koleksi GamesHorror3',
+    sessionSource: 'GamesHorror3',
+    developer: 'Senju Studio',
+    publisher: 'WarungIndie Originals',
+    releaseDate: 'Des 2026 (3D Web Build)',
+    status: 'Full Web Release (GamesHorror3)',
+    playMode: 'web-free',
+    playUrl: '/games/gameshorror3/kiriman/index.html',
+    preferredViewport: 'desktop',
+    deviceOptimization: 'desktop',
+    deviceNote: 'Optimal di Desktop PC (WASD + Mouse + F Senter + E Pakai); mendukung layar sentuh & gamepad',
+    coverImage: '/art/kiriman.jpg',
+    screenshots: [
+      {
+        src: '/art/kiriman.jpg',
+        caption: 'Teras rumah yang harus kamu jaga malam ini, diambil langsung dari dalam game.',
+        badge: 'IN-GAME',
+      },
+      {
+        src: '/screenshots/kiriman-1.jpg',
+        caption: 'Layar Utama 3D — Label paket berisi satu malam milik penjaga sebelum kamu.',
+        badge: 'MENU 3D LIVE',
+      },
+      {
+        src: '/screenshots/kiriman-2.jpg',
+        caption: 'Gameplay First-Person — Pukul 22.41. Masuk ke rumah dan ambil daftar tugas.',
+        badge: 'GAMEPLAY LIVE',
+      },
+    ],
+    taglineQuote: '“Rumah ini tidak berhantu. Rumah ini masih ditempati pemain sebelum kamu.”',
+    storySections: [
+      {
+        heading: 'Daftar Tugas dari Rin',
+        body: 'Kunci pintu depan, matikan keran, kunci pintu belakang, putar jam dinding. Paling sepuluh menit, kata Rin. Tapi keran yang sudah kamu matikan menyala lagi, dan ada langkah di ruang sebelah.',
+      },
+      {
+        heading: 'Sosok Itu Rekaman Penjaga Sebelumnya',
+        body: 'Yang berjalan di rumah digerakkan oleh rekaman gerak satu malam. Dua belas rekaman bawaan dimainkan bot. Kalau seseorang mengirimimu tautan malamnya, kamu akan berjalan di rumah bersama rekaman dia.',
+      },
+      {
+        heading: 'Tiga Lampu, Satu Senter',
+        body: 'Listrik rumah hanya 450 watt, jadi lampu keempat membuat sekring turun. Bersembunyilah di lemari atau kolong ranjang. Tertangkap tiga kali mengakhiri malam, kecuali di mode Cerita.',
+      },
+    ],
+    contentWarning:
+      'Mengandung teror psikologis, kegelapan, kilatan cahaya, dan suara mendadak. Kilatan dan goyangan kepala bisa diatur di Setelan game.',
+    languages: ID_EN_LANG,
+    accentColor: 'amber',
+    shortDescription:
+      'Jaga rumah satu malam bersama rekaman orang yang menjaganya sebelum kamu. Selesaikan daftar tugas, lalu putuskan apa yang terjadi pada rekamanmu sendiri.',
+    fullDescription: [
+      'Kiriman adalah horor orang pertama tentang dua orang yang mengerjakan daftar tugas yang sama di rumah yang sama, dan sama-sama takut pada yang lain.',
+      'Di akhir, malammu bisa diubah menjadi tautan untuk orang lain. Rekamannya tersimpan di dalam tautan itu sendiri, bukan di server.',
+    ],
+    rulesOrFeatures: [
+      'Selesaikan daftar tugas Rin sebelum pagi.',
+      'Jangan menyalakan lebih dari tiga lampu; naikkan MCB di gudang kalau listrik turun.',
+      'Dengarkan langkahnya. Kalau berhenti, dia sedang mendengarkan kamu.',
+      'Pilih akhir malammu: ada empat akhir cerita.',
+    ],
+    genres: ['Horor', 'First-Person', 'Psikologis', 'Misteri'],
+    tags: ['Main di Web', '3D First-Person', 'Jaga Rumah', 'Multi-Ending', 'GamesHorror3'],
+    priceIdr: 0,
+    webPlayFree: true,
+    ratingPercent: 0,
+    reviewLabel: 'Belum ada ulasan',
+    reviewCount: 0,
+    activePlayers: 0,
+    estimatedDuration: '8–12 Menit',
+    scareLevel: 4,
+    difficultyLabel: 'Sedang',
+    endingsLabel: '4 Akhir Cerita',
+    specs: {
+      engine: 'Three.js (WebGL 2) + audio terekam',
+      size: '± 5,5 MB',
+      controls: 'WASD + Mouse + Shift + C + F + E/Klik, layar sentuh, atau gamepad',
+      audio: 'Headphone disarankan (suara teredam antar ruang)',
+      platforms: ['Web Browser (Desktop Direkomendasikan)', 'Browser HP posisi mendatar'],
+      minSystem: 'Browser dengan WebGL 2',
+      recSystem: 'Chrome/Edge, headphone stereo, ruang gelap',
+    },
+    keymaps: [
+      { key: 'W A S D + Mouse', action: 'Berjalan & melihat' },
+      { key: 'E / Klik', action: 'Pakai, buka, sembunyi (tahan untuk beberapa aksi)' },
+      { key: 'Shift / C', action: 'Lari / jongkok' },
+      { key: 'F / Esc', action: 'Senter / jeda' },
+    ],
+    achievements: [
+      { id: 'kr-ketuk', title: 'Ketuk Pintu', description: 'Mulai jaga malam di rumah Rin.', rarity: 'Umum', icon: '🚪' },
+      { id: 'kr-bersama', title: 'Tidak Sendirian', description: 'Bertahan sampai babak kedua.', rarity: 'Langka', icon: '👣' },
+      { id: 'kr-akhir', title: 'Malam Sudah Terekam', description: 'Capai salah satu akhir cerita.', rarity: 'Epik', icon: '📦' },
+      { id: 'kr-semua', title: 'Empat Cap Pos', description: 'Lihat keempat akhir cerita.', rarity: 'Legendaris', icon: '📮' },
+    ],
+    changelog: [
+      {
+        version: 'v1.0 (Rilis Perdana GamesHorror3)',
+        date: '24 Des 2026',
+        highlights: ['Rilis pertama Kiriman di WarungIndie Web Arcade.', 'Telemetri jam & tugas serta 4 Pencapaian WarungIndie.'],
+      },
+    ],
+    featured: true,
+    badgeText: 'BARU • 4 AKHIR CERITA',
+    initialReviews: [],
+  },
+
   // =========================================================================
   // KOLEKSI GAMES HORROR (10 GAME LIVE)
   // =========================================================================
@@ -2860,10 +3204,10 @@ export const GAMES: Game[] = [
 
 export const HORROR_ANTHOLOGY_BUNDLE: GameBundle = {
   id: 'bundle-warungindie-horror-complete',
-  title: 'WarungIndie Horror Complete Pack (22 Game Web Live)',
-  subtitle: '10 Game Games Horror + 12 Game @GameHorror2 — Promo Launch -100%',
+  title: 'WarungIndie Horror Complete Pack (25 Game Web Live)',
+  subtitle: '10 Game Games Horror + 12 Game @GameHorror2 + 3 Game GamesHorror3 — Promo Launch -100%',
   description:
-    'Seluruh 22 game horor web dari koleksi Games Horror (Kampung Kosong, Langsir, Malam Ketujuh, Pos Ronda, Dalang Terakhir, Foto Arwah, Masih Mengetik, Musim Giling, Ruang Pantau, Sumur Tua) dan 12 Episode lengkap @GameHorror2 (Antologi Malam 02:00) kini bisa dimainkan GRATIS langsung di browser & diklaim Rp 0 selama masa promo!',
+    'Seluruh 25 game horor web dari koleksi Games Horror (Kampung Kosong, Langsir, Malam Ketujuh, Pos Ronda, Dalang Terakhir, Foto Arwah, Masih Mengetik, Musim Giling, Ruang Pantau, Sumur Tua), 12 Episode lengkap @GameHorror2 (Antologi Malam 02:00), dan GamesHorror3 (Kandang 13, Jangan Bergerak, Kiriman) kini bisa dimainkan GRATIS langsung di browser & diklaim Rp 0 selama masa promo!',
   gameIds: [
     'kampung-kosong',
     'langsir',
@@ -2887,14 +3231,17 @@ export const HORROR_ANTHOLOGY_BUNDLE: GameBundle = {
     'meja-jelangkung-lilin',
     'kereta-terakhir-06',
     'siaran-996fm-malam',
+    'kandang-13',
+    'jangan-bergerak',
+    'kiriman',
   ],
   priceIdr: 0,
   originalPriceIdr: 899000,
   discountPercent: 100,
   coverImage: '/art/kampung-kosong.jpg',
   perks: [
-    '10 Game koleksi Games Horror + 12 Game lengkap dari @GameHorror2',
-    '88 Steam Achievement otomatis via WarungIndie Bridge',
+    '10 Game koleksi Games Horror + 12 Game lengkap dari @GameHorror2 + 3 Game GamesHorror3',
+    '100 Steam Achievement otomatis via WarungIndie Bridge',
     'Offline Build Pack + update gratis semua episode & game baru',
     'Promo Peluncuran WarungIndie: Diskon 100% (Rp 0)',
   ],

@@ -74,6 +74,9 @@ interface StoreContextValue extends StoreState {
 const STORAGE_KEY = 'warungindie_store_v5';
 
 const defaultLibrary: Record<string, LibraryEntry> = {
+  'kandang-13': { gameId: 'kandang-13', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'jangan-bergerak': { gameId: 'jangan-bergerak', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  kiriman: { gameId: 'kiriman', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'kampung-kosong': { gameId: 'kampung-kosong', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
   langsir: { gameId: 'langsir', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'malam-ketujuh': { gameId: 'malam-ketujuh', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
