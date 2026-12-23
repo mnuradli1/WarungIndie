@@ -16,3 +16,7 @@ Thumbs.db
 
 # Cache lokal cf CLI (berisi ID akun)
 .cloudflare/
+
+# Server lokal: password tes dan database tes
+.dev.vars
+.wrangler/

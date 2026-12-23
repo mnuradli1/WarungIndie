@@ -1,127 +1,63 @@
-interface D1PreparedStatement {
-  bind(...values: unknown[]): D1PreparedStatement;
-  first<T = Record<string, unknown>>(colName?: string): Promise<T | null>;
-  run(): Promise<{ success: boolean; meta?: { last_row_id?: number } }>;
-  all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
-}
+import {
+  REVIEW_COLUMNS,
+  cleanStr,
+  countHit,
+  ensureReviews,
+  isLimited,
+  json,
+  readBody,
+  serverError,
+  toReview,
+  type EventContext,
+} from '../_lib/server';
 
-interface D1Database {
-  prepare(query: string): D1PreparedStatement;
-}
-
-interface Env {
-  ANALYTICS_DB: D1Database;
-}
-
-interface EventContext {
-  request: Request;
-  env: Env;
-}
-
-const CORS_HEADERS = {
-  'Content-Type': 'application/json; charset=utf-8',
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
-  'Cache-Control': 'no-store',
-};
-
-function json(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), { status, headers: CORS_HEADERS });
-}
-
-function cleanStr(val: unknown, max = 500): string {
-  if (typeof val !== 'string') return '';
-  return val.trim().slice(0, max);
-}
-
-async function ensureTable(db: D1Database) {
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS game_reviews (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        game_id TEXT NOT NULL,
-        author TEXT NOT NULL,
-        recommended INTEGER NOT NULL DEFAULT 1,
-        playtime_minutes INTEGER NOT NULL DEFAULT 0,
-        content TEXT NOT NULL,
-        helpful_count INTEGER NOT NULL DEFAULT 0,
-        funny_count INTEGER NOT NULL DEFAULT 0,
-        created_at INTEGER NOT NULL
-      )`
-    )
-    .run();
-}
-
-export async function onRequestOptions() {
-  return new Response(null, { status: 204, headers: CORS_HEADERS });
-}
-
+/** Komentar pemain untuk satu game. Yang disembunyikan pengelola tidak ikut. */
 export async function onRequestGet(context: EventContext) {
   try {
-    const db = context.env?.ANALYTICS_DB;
-    if (!db) return json({ ok: false, error: 'ANALYTICS_DB not bound' }, 500);
-    await ensureTable(db);
-
-    const url = new URL(context.request.url);
-    const gameId = cleanStr(url.searchParams.get('gameId'), 64);
-
-    const stmt = gameId
-      ? db
-          .prepare(
-            `SELECT id, game_id AS gameId, author, recommended, playtime_minutes AS playtimeMinutes,
-                    content, helpful_count AS helpfulCount, funny_count AS funnyCount, created_at AS createdAt
-             FROM game_reviews
-             WHERE game_id = ?
-             ORDER BY created_at DESC
-             LIMIT 100`
-          )
-          .bind(gameId)
-      : db.prepare(
-          `SELECT id, game_id AS gameId, author, recommended, playtime_minutes AS playtimeMinutes,
-                  content, helpful_count AS helpfulCount, funny_count AS funnyCount, created_at AS createdAt
-           FROM game_reviews
-           ORDER BY created_at DESC
-           LIMIT 100`
-        );
-
-    const res = await stmt.all<Record<string, unknown>>();
-    const reviews = (res.results || []).map((r) => ({
-      id: `d1-${r.id}`,
-      dbId: Number(r.id),
-      gameId: String(r.gameId),
-      author: String(r.author),
-      recommended: Number(r.recommended) === 1,
-      playtimeMinutes: Number(r.playtimeMinutes || 0),
-      content: String(r.content),
-      helpfulCount: Number(r.helpfulCount || 0),
-      funnyCount: Number(r.funnyCount || 0),
-      createdAt: Number(r.createdAt || Date.now()),
-    }));
-
-    return json({ ok: true, source: 'cloudflare-d1', reviews });
+    const db = context.env.ANALYTICS_DB;
+    await ensureReviews(db);
+    const query = new URL(context.request.url).searchParams;
+    const gameId = cleanStr(query.get('gameId'), 64);
+    const limit = Math.min(100, Math.max(1, Math.trunc(Number(query.get('limit'))) || 100));
+    const res = await db
+      .prepare(
+        `SELECT ${REVIEW_COLUMNS} FROM game_reviews
+         WHERE hidden = 0 AND (? = '' OR game_id = ?)
+         ORDER BY created_at DESC LIMIT ?`
+      )
+      .bind(gameId, gameId, limit)
+      .all();
+    return json({ ok: true, source: 'cloudflare-d1', reviews: res.results.map(toReview) });
   } catch (err) {
-    return json({ ok: false, error: String(err) }, 500);
+    return serverError(err);
   }
 }
 
 export async function onRequestPost(context: EventContext) {
   try {
-    const db = context.env?.ANALYTICS_DB;
-    if (!db) return json({ ok: false, error: 'ANALYTICS_DB not bound' }, 500);
-    await ensureTable(db);
-
-    const body = (await context.request.json().catch(() => ({}))) as Record<string, unknown>;
+    const db = context.env.ANALYTICS_DB;
+    const body = await readBody(context.request);
     const gameId = cleanStr(body.gameId, 64);
     const author = cleanStr(body.author, 40) || 'PemainWarung';
     const content = cleanStr(body.content, 1000);
-    const recommended = body.recommended === false ? 0 : 1;
+    const recommended = body.recommended === true ? 1 : body.recommended === false ? 0 : -1;
     const playtimeMinutes = Math.max(0, Math.min(9999, Math.round(Number(body.playtimeMinutes) || 0)));
 
-    if (!gameId || content.length < 3) {
-      return json({ ok: false, error: 'gameId dan ulasan minimal 3 karakter wajib diisi' }, 400);
+    // "website" adalah isian jebakan yang tidak terlihat oleh orang.
+    if (!/^[a-z0-9-]+$/.test(gameId) || body.website) {
+      return json({ ok: false, error: 'Komentar tidak bisa dikirim.' }, 400);
+    }
+    if (content.length < 3) {
+      return json({ ok: false, error: 'Tulis komentar minimal 3 huruf.' }, 400);
+    }
+    if (/https?:\/\/|www\./i.test(`${author} ${content}`)) {
+      return json({ ok: false, error: 'Tautan tidak bisa dikirim di komentar.' }, 400);
+    }
+    if (await isLimited(context, 'komentar', 5, 10)) {
+      return json({ ok: false, error: 'Kamu sudah mengirim beberapa komentar. Coba lagi 10 menit lagi.' }, 429);
     }
 
+    await ensureReviews(db);
     const now = Date.now();
     const res = await db
       .prepare(
@@ -130,58 +66,51 @@ export async function onRequestPost(context: EventContext) {
       )
       .bind(gameId, author, recommended, playtimeMinutes, content, now)
       .run();
-
-    const dbId = Number(res.meta?.last_row_id || now);
+    await countHit(context, 'komentar');
 
     return json({
       ok: true,
       source: 'cloudflare-d1',
-      review: {
-        id: `d1-${dbId}`,
-        dbId,
+      review: toReview({
+        id: res.meta?.last_row_id,
         gameId,
         author,
-        recommended: recommended === 1,
+        recommended,
         playtimeMinutes,
         content,
-        helpfulCount: 0,
-        funnyCount: 0,
         createdAt: now,
-      },
+      }),
     });
   } catch (err) {
-    return json({ ok: false, error: String(err) }, 500);
+    return serverError(err);
   }
 }
 
+/** { dbId, vote } menambah suara "membantu" atau "lucu". */
 export async function onRequestPatch(context: EventContext) {
   try {
-    const db = context.env?.ANALYTICS_DB;
-    if (!db) return json({ ok: false, error: 'ANALYTICS_DB not bound' }, 500);
-    await ensureTable(db);
-
-    const body = (await context.request.json().catch(() => ({}))) as Record<string, unknown>;
+    const db = context.env.ANALYTICS_DB;
+    const body = await readBody(context.request);
     const dbId = Number(body.dbId);
-    const vote = body.vote === 'funny' ? 'funny' : 'helpful';
-
-    if (!Number.isFinite(dbId) || dbId <= 0) {
-      return json({ ok: false, error: 'Invalid dbId' }, 400);
+    if (!Number.isInteger(dbId) || dbId <= 0) return json({ ok: false, error: 'Invalid dbId' }, 400);
+    if (await isLimited(context, 'suara', 30, 10)) {
+      return json({ ok: false, error: 'Terlalu banyak suara. Coba lagi nanti.' }, 429);
     }
-
-    const col = vote === 'funny' ? 'funny_count' : 'helpful_count';
-    await db.prepare(`UPDATE game_reviews SET ${col} = ${col} + 1 WHERE id = ?`).bind(dbId).run();
-    const updated = await db
+    await ensureReviews(db);
+    const col = body.vote === 'funny' ? 'funny_count' : 'helpful_count';
+    await db.prepare(`UPDATE game_reviews SET ${col} = ${col} + 1 WHERE id = ? AND hidden = 0`).bind(dbId).run();
+    await countHit(context, 'suara');
+    const row = await db
       .prepare(`SELECT helpful_count AS helpfulCount, funny_count AS funnyCount FROM game_reviews WHERE id = ?`)
       .bind(dbId)
       .first<{ helpfulCount: number; funnyCount: number }>();
-
     return json({
       ok: true,
       dbId,
-      helpfulCount: Number(updated?.helpfulCount ?? 0),
-      funnyCount: Number(updated?.funnyCount ?? 0),
+      helpfulCount: Number(row?.helpfulCount ?? 0),
+      funnyCount: Number(row?.funnyCount ?? 0),
     });
   } catch (err) {
-    return json({ ok: false, error: String(err) }, 500);
+    return serverError(err);
   }
 }

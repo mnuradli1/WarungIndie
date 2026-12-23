@@ -21,10 +21,7 @@ export const SubmitGameModal: React.FC = () => {
   const [deviceOpt, setDeviceOpt] = useState<'desktop' | 'mobile'>('desktop');
   const [format, setFormat] = useState<'web' | 'external'>('external');
   const [submitting, setSubmitting] = useState(false);
-  const [submittedInfo, setSubmittedInfo] = useState<{
-    id: number;
-    source: 'cloudflare-d1' | 'local';
-  } | null>(null);
+  const [submittedId, setSubmittedId] = useState<number | null>(null);
 
   if (!submitModalOpen) return null;
 
@@ -32,7 +29,7 @@ export const SubmitGameModal: React.FC = () => {
     e.preventDefault();
     if (!title.trim() || submitting) return;
     setSubmitting(true);
-    const res = await submitPartnerGame({
+    const id = await submitPartnerGame({
       title: title.trim(),
       studio: studio.trim() || 'Indie Partner',
       contactEmail: contactEmail.trim(),
@@ -43,12 +40,16 @@ export const SubmitGameModal: React.FC = () => {
       pitch: pitch.trim(),
     });
     setSubmitting(false);
-    setSubmittedInfo({ id: res.submission.id, source: res.source });
+    if (id === null) {
+      showToast('Belum terkirim. Cek koneksi, lalu coba lagi.');
+      return;
+    }
+    setSubmittedId(id);
     showToast(`"${title}" terkirim.`);
   };
 
   const resetAndClose = () => {
-    setSubmittedInfo(null);
+    setSubmittedId(null);
     setTitle('');
     setStudio('');
     setContactEmail('');
@@ -59,45 +60,45 @@ export const SubmitGameModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-4">
-      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto border border-black/60 bg-[#1b2838] shadow-2xl">
-        <div className="flex items-center justify-between bg-[#171a21] px-5 py-3.5">
+      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto border border-black/60 bg-malam shadow-2xl">
+        <div className="flex items-center justify-between bg-kayu px-5 py-3.5">
           <div className="flex items-center gap-2">
-            <UploadCloud className="h-4 w-4 text-[#66c0f4]" />
-            <h2 className="text-[16px] font-semibold text-white">
+            <UploadCloud className="h-4 w-4 text-lampu" />
+            <h2 className="text-[16px] font-semibold text-krem">
               Kirim game kamu
             </h2>
           </div>
-          <button onClick={resetAndClose} aria-label="Tutup" className="flex h-9 w-9 items-center justify-center text-[#8f98a0] hover:text-white">
+          <button onClick={resetAndClose} aria-label="Tutup" className="flex h-9 w-9 items-center justify-center text-redup hover:text-krem">
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="p-5">
-          {submittedInfo ? (
-            <div className="bg-[#16202d] p-6 text-center">
+          {submittedId !== null ? (
+            <div className="bg-panel p-6 text-center">
               <CheckCircle2 className="mx-auto h-11 w-11 text-[#59bf40]" />
-              <h3 className="mt-3 text-[18px] font-semibold text-white">
-                Game kamu terkirim (#{submittedInfo.id})
+              <h3 className="mt-3 text-[18px] font-semibold text-krem">
+                Game kamu terkirim (#{submittedId})
               </h3>
-              <p className="mt-2 text-[14px] text-[#c7d5e0]">
+              <p className="mt-2 text-[14px] text-teks">
                 <strong>{title}</strong> sudah tersimpan dan akan kami lihat. Terima kasih!
               </p>
               <button
                 onClick={resetAndClose}
-                className="steam-btn-blue mt-5 rounded-[2px] px-5 py-2 text-[12px] font-semibold"
+                className="btn-2 mt-5 rounded-lg px-5 py-2 text-[13px] font-semibold"
               >
                 Tutup
               </button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-3.5">
-              <p className="text-[12px] leading-relaxed text-[#acb2b8]">
+              <p className="text-[13px] leading-relaxed text-teks">
                 Ceritakan game kamu. Kalau cocok, kami tampilkan di WarungIndie.
               </p>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold uppercase text-[#8f98a0]">
+                  <label className="mb-1 block text-[13px] font-semibold text-redup">
                     Judul Game *
                   </label>
                   <input
@@ -105,25 +106,25 @@ export const SubmitGameModal: React.FC = () => {
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="Contoh: Pos Kamling 03:00"
-                    className="w-full rounded-[2px] border border-[#2a475e] bg-[#0f1922] px-3 py-2 text-[13px] text-white placeholder-[#556772] focus:border-[#66c0f4] focus:outline-none"
+                    className="w-full rounded-lg border border-panel2 bg-kayu px-3 py-2 text-[13px] text-krem placeholder-redup focus:border-lampu focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold uppercase text-[#8f98a0]">
+                  <label className="mb-1 block text-[13px] font-semibold text-redup">
                     Nama Studio / Developer
                   </label>
                   <input
                     value={studio}
                     onChange={(e) => setStudio(e.target.value)}
                     placeholder="Contoh: Studio Angkringan"
-                    className="w-full rounded-[2px] border border-[#2a475e] bg-[#0f1922] px-3 py-2 text-[13px] text-white placeholder-[#556772] focus:border-[#66c0f4] focus:outline-none"
+                    className="w-full rounded-lg border border-panel2 bg-kayu px-3 py-2 text-[13px] text-krem placeholder-redup focus:border-lampu focus:outline-none"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold uppercase text-[#8f98a0]">
+                  <label className="mb-1 block text-[13px] font-semibold text-redup">
                     Email / Kontak Developer
                   </label>
                   <input
@@ -131,21 +132,21 @@ export const SubmitGameModal: React.FC = () => {
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
                     placeholder="halo@studiokamu.com"
-                    className="w-full rounded-[2px] border border-[#2a475e] bg-[#0f1922] px-3 py-2 text-[13px] text-white placeholder-[#556772] focus:border-[#66c0f4] focus:outline-none"
+                    className="w-full rounded-lg border border-panel2 bg-kayu px-3 py-2 text-[13px] text-krem placeholder-redup focus:border-lampu focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold uppercase text-[#8f98a0]">
+                  <label className="mb-1 block text-[13px] font-semibold text-redup">
                     Optimalisasi Perangkat
                   </label>
-                  <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                  <div className="grid grid-cols-2 gap-1.5 text-[13px]">
                     <button
                       type="button"
                       onClick={() => setDeviceOpt('desktop')}
                       className={`inline-flex items-center justify-center gap-1 py-2 font-semibold ${
                         deviceOpt === 'desktop'
-                          ? 'bg-[#66c0f4] text-[#171a21]'
-                          : 'bg-[#16202d] text-[#8f98a0]'
+                          ? 'bg-lampu text-[#1c1305]'
+                          : 'bg-panel text-redup'
                       }`}
                     >
                       <Monitor className="h-3.5 w-3.5" />
@@ -156,8 +157,8 @@ export const SubmitGameModal: React.FC = () => {
                       onClick={() => setDeviceOpt('mobile')}
                       className={`inline-flex items-center justify-center gap-1 py-2 font-semibold ${
                         deviceOpt === 'mobile'
-                          ? 'bg-[#7ee868] text-[#171a21]'
-                          : 'bg-[#16202d] text-[#8f98a0]'
+                          ? 'bg-[#7ee868] text-kayu'
+                          : 'bg-panel text-redup'
                       }`}
                     >
                       <Smartphone className="h-3.5 w-3.5" />
@@ -168,7 +169,7 @@ export const SubmitGameModal: React.FC = () => {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-[11px] font-semibold uppercase text-[#8f98a0]">
+                <label className="mb-1.5 block text-[13px] font-semibold text-redup">
                   Game dimainkan di mana?
                 </label>
                 <div className="grid grid-cols-2 gap-2 text-[13px]">
@@ -177,8 +178,8 @@ export const SubmitGameModal: React.FC = () => {
                     onClick={() => setFormat('external')}
                     className={`flex flex-col items-center gap-1 p-2.5 text-center font-semibold transition ${
                       format === 'external'
-                        ? 'bg-[#66c0f4] text-[#171a21]'
-                        : 'bg-[#16202d] text-[#8f98a0] hover:text-white'
+                        ? 'bg-lampu text-[#1c1305]'
+                        : 'bg-panel text-redup hover:text-krem'
                     }`}
                   >
                     <ExternalLink className="h-4 w-4" />
@@ -189,8 +190,8 @@ export const SubmitGameModal: React.FC = () => {
                     onClick={() => setFormat('web')}
                     className={`flex flex-col items-center gap-1 p-2.5 text-center font-semibold transition ${
                       format === 'web'
-                        ? 'bg-[#f5a623] text-[#171a21]'
-                        : 'bg-[#16202d] text-[#8f98a0] hover:text-white'
+                        ? 'bg-lampu text-[#1c1305]'
+                        : 'bg-panel text-redup hover:text-krem'
                     }`}
                   >
                     <Globe className="h-4 w-4" />
@@ -200,7 +201,7 @@ export const SubmitGameModal: React.FC = () => {
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold uppercase text-[#8f98a0]">
+                <label className="mb-1 block text-[13px] font-semibold text-redup">
                   URL Game / Demo / Website Studio
                 </label>
                 <input
@@ -208,12 +209,12 @@ export const SubmitGameModal: React.FC = () => {
                   value={externalUrl}
                   onChange={(e) => setExternalUrl(e.target.value)}
                   placeholder="https://game.studiodomain.com"
-                  className="w-full rounded-[2px] border border-[#2a475e] bg-[#0f1922] px-3 py-2 text-[13px] text-white placeholder-[#556772] focus:border-[#66c0f4] focus:outline-none"
+                  className="w-full rounded-lg border border-panel2 bg-kayu px-3 py-2 text-[13px] text-krem placeholder-redup focus:border-lampu focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold uppercase text-[#8f98a0]">
+                <label className="mb-1 block text-[13px] font-semibold text-redup">
                   Deskripsi Singkat &amp; Genre
                 </label>
                 <textarea
@@ -221,14 +222,14 @@ export const SubmitGameModal: React.FC = () => {
                   value={pitch}
                   onChange={(e) => setPitch(e.target.value)}
                   placeholder="Ceritakan keunikan game kamu dalam 1–2 kalimat..."
-                  className="w-full rounded-[2px] border border-[#2a475e] bg-[#0f1922] px-3 py-2 text-[12px] text-white placeholder-[#556772] focus:border-[#66c0f4] focus:outline-none"
+                  className="w-full rounded-lg border border-panel2 bg-kayu px-3 py-2 text-[13px] text-krem placeholder-redup focus:border-lampu focus:outline-none"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="steam-btn-green w-full rounded-[2px] py-2.5 text-[13px] font-semibold disabled:opacity-50"
+                className="btn-2 w-full rounded-lg py-2.5 text-[13px] font-semibold disabled:opacity-50"
               >
                 {submitting ? 'Mengirim...' : 'Kirim game'}
               </button>

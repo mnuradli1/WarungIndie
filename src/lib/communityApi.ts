@@ -1,21 +1,5 @@
 import type { GameReview } from '../types/game';
-
-export interface PartnerSubmission {
-  id: number;
-  title: string;
-  studio: string;
-  /** Tidak dikirim oleh API publik */
-  contactEmail?: string;
-  distributionMode: 'external' | 'web' | 'desktop';
-  deviceOptimization: 'desktop' | 'mobile';
-  externalUrl: string;
-  enableOnSiteBuy: boolean;
-  pitch: string;
-  status: 'pending' | 'reviewed' | 'approved';
-  createdAt: number;
-}
-
-const LOCAL_SUBMISSIONS_KEY = 'wi_partner_submissions_local_v1';
+import { urlForPage } from './route';
 
 function formatReviewDate(ts: number): string {
   try {
@@ -29,98 +13,60 @@ function formatReviewDate(ts: number): string {
   }
 }
 
-export async function fetchGameReviews(gameId: string): Promise<{
-  reviews: GameReview[];
-  source: 'cloudflare-d1' | 'local';
-}> {
-  try {
-    const res = await fetch(`/api/reviews?gameId=${encodeURIComponent(gameId)}`, {
-      cache: 'no-store',
-    });
-    if (res.ok) {
-      const data = (await res.json()) as {
-        ok: boolean;
-        reviews?: Array<{
-          id: string;
-          dbId: number;
-          author: string;
-          recommended: boolean;
-          playtimeMinutes: number;
-          content: string;
-          helpfulCount: number;
-          funnyCount: number;
-          createdAt: number;
-        }>;
-      };
-      if (data.ok && Array.isArray(data.reviews)) {
-        return {
-          source: 'cloudflare-d1',
-          reviews: data.reviews.map((r) => ({
-            id: r.id,
-            dbId: r.dbId,
-            author: r.author,
-            recommended: r.recommended,
-            playtimeMinutes: r.playtimeMinutes,
-            content: r.content,
-            date: formatReviewDate(r.createdAt),
-            helpfulCount: r.helpfulCount,
-            funnyCount: r.funnyCount,
-          })),
-        };
-      }
-    }
-  } catch {
-    // fallback to local
-  }
-  return { reviews: [], source: 'local' };
+interface ReviewRow {
+  id: string;
+  dbId: number;
+  gameId: string;
+  author: string;
+  recommended: boolean | null;
+  playtimeMinutes: number;
+  content: string;
+  helpfulCount: number;
+  funnyCount: number;
+  createdAt: number;
 }
+
+const toReview = ({ createdAt, ...r }: ReviewRow): GameReview => ({
+  ...r,
+  date: formatReviewDate(createdAt),
+});
+
+async function loadReviews(query: string): Promise<GameReview[] | null> {
+  try {
+    const res = await fetch(`/api/reviews?${query}`, { cache: 'no-store' });
+    const data = (await res.json()) as { ok: boolean; reviews?: ReviewRow[] };
+    return data.ok && data.reviews ? data.reviews.map(toReview) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** null berarti komentar gagal dimuat, bukan kosong. */
+export const fetchGameReviews = (gameId: string) => loadReviews(`gameId=${encodeURIComponent(gameId)}`);
+
+export const fetchLatestComments = () => loadReviews('limit=12').then((list) => list ?? []);
 
 export async function postGameReview(payload: {
   gameId: string;
   author: string;
-  recommended: boolean;
+  recommended: boolean | null;
   playtimeMinutes: number;
   content: string;
-}): Promise<GameReview | null> {
+  website: string;
+}): Promise<{ review: GameReview } | { error: string }> {
   try {
     const res = await fetch('/api/reviews', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    if (res.ok) {
-      const data = (await res.json()) as {
-        ok: boolean;
-        review?: {
-          id: string;
-          dbId: number;
-          author: string;
-          recommended: boolean;
-          playtimeMinutes: number;
-          content: string;
-          helpfulCount: number;
-          funnyCount: number;
-          createdAt: number;
-        };
-      };
-      if (data.ok && data.review) {
-        return {
-          id: data.review.id,
-          dbId: data.review.dbId,
-          author: data.review.author,
-          recommended: data.review.recommended,
-          playtimeMinutes: data.review.playtimeMinutes,
-          content: data.review.content,
-          date: 'Baru saja',
-          helpfulCount: data.review.helpfulCount,
-          funnyCount: data.review.funnyCount,
-        };
-      }
-    }
+    const data = (await res.json()) as { ok: boolean; review?: ReviewRow; error?: string };
+    if (data.ok && data.review) return { review: toReview(data.review) };
+    if (data.error) return { error: data.error };
   } catch {
-    // fallback handled by caller
+    // pesan umum di bawah
   }
-  return null;
+  return { error: 'Komentar belum terkirim. Cek koneksi, lalu coba lagi.' };
 }
 
 export async function voteGameReview(
@@ -147,6 +93,7 @@ export async function voteGameReview(
   return null;
 }
 
+/** Mengembalikan nomor kiriman, atau null bila gagal terkirim. */
 export async function submitPartnerGame(payload: {
   title: string;
   studio: string;
@@ -156,92 +103,18 @@ export async function submitPartnerGame(payload: {
   externalUrl: string;
   enableOnSiteBuy: boolean;
   pitch: string;
-}): Promise<{ ok: boolean; source: 'cloudflare-d1' | 'local'; submission: PartnerSubmission }> {
+}): Promise<number | null> {
   try {
     const res = await fetch('/api/submissions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    if (res.ok) {
-      const data = (await res.json()) as { ok: boolean; submission?: PartnerSubmission };
-      if (data.ok && data.submission) {
-        return { ok: true, source: 'cloudflare-d1', submission: data.submission };
-      }
-    }
+    const data = (await res.json()) as { ok: boolean; submission?: { id: number } };
+    return data.ok && data.submission ? data.submission.id : null;
   } catch {
-    // fall through to local save
+    return null;
   }
-
-  const fallback: PartnerSubmission = {
-    id: Date.now(),
-    ...payload,
-    status: 'pending',
-    createdAt: Date.now(),
-  };
-  try {
-    const raw = localStorage.getItem(LOCAL_SUBMISSIONS_KEY);
-    const list: PartnerSubmission[] = raw ? JSON.parse(raw) : [];
-    list.unshift(fallback);
-    localStorage.setItem(LOCAL_SUBMISSIONS_KEY, JSON.stringify(list.slice(0, 50)));
-  } catch {
-    // ignore
-  }
-  return { ok: true, source: 'local', submission: fallback };
-}
-
-export async function fetchPartnerSubmissions(): Promise<{
-  source: 'cloudflare-d1' | 'local';
-  submissions: PartnerSubmission[];
-}> {
-  try {
-    const res = await fetch('/api/submissions', { cache: 'no-store' });
-    if (res.ok) {
-      const data = (await res.json()) as {
-        ok: boolean;
-        submissions?: PartnerSubmission[];
-      };
-      if (data.ok && Array.isArray(data.submissions)) {
-        return { source: 'cloudflare-d1', submissions: data.submissions };
-      }
-    }
-  } catch {
-    // fallback
-  }
-  try {
-    const raw = localStorage.getItem(LOCAL_SUBMISSIONS_KEY);
-    return { source: 'local', submissions: raw ? JSON.parse(raw) : [] };
-  } catch {
-    return { source: 'local', submissions: [] };
-  }
-}
-
-export async function updateSubmissionStatus(
-  id: number,
-  status: 'pending' | 'reviewed' | 'approved'
-): Promise<boolean> {
-  try {
-    const res = await fetch('/api/submissions', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, status }),
-    });
-    if (res.ok) return true;
-  } catch {
-    // ignore
-  }
-  try {
-    const raw = localStorage.getItem(LOCAL_SUBMISSIONS_KEY);
-    if (raw) {
-      const list: PartnerSubmission[] = JSON.parse(raw);
-      const next = list.map((s) => (s.id === id ? { ...s, status } : s));
-      localStorage.setItem(LOCAL_SUBMISSIONS_KEY, JSON.stringify(next));
-      return true;
-    }
-  } catch {
-    // ignore
-  }
-  return false;
 }
 
 /**
@@ -297,8 +170,7 @@ export async function shareGameChallenge(opts: {
   playtimeMinutes?: number;
   achievementTitle?: string;
 }): Promise<'shared' | 'copied'> {
-  // Alamat ini punya gambar dan judul pratinjau sendiri (dibuat di vite.config.ts).
-  const url = `https://warungindie.com/g/${opts.slug}/`;
+  const url = `https://warungindie.com${urlForPage(`#game/${opts.slug}`)}`;
   const text = opts.achievementTitle
     ? `Aku baru buka pencapaian "${opts.achievementTitle}" di ${opts.title}! Berani coba main langsung di browser tanpa install?`
     : opts.playtimeMinutes && opts.playtimeMinutes > 0

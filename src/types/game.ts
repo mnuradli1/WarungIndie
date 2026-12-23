@@ -12,8 +12,10 @@ export type GameStatus =
 export interface GameReview {
   id: string;
   dbId?: number;
+  gameId?: string;
   author: string;
-  recommended: boolean;
+  /** null = komentar tanpa jempol */
+  recommended: boolean | null;
   playtimeMinutes: number;
   date: string;
   content: string;
@@ -140,6 +142,12 @@ export function suitsDevice(
   device: 'mobile' | 'desktop'
 ): boolean {
   return Boolean(game.bothDevices) || game.deviceOptimization === device;
+}
+
+/** Perkiraan durasi terlama dalam menit, atau null bila belum diukur. */
+export function maxMinutes(game: Pick<Game, 'estimatedDuration'>): number | null {
+  const nums = game.estimatedDuration.match(/\d+/g);
+  return nums ? Math.max(...nums.map(Number)) : null;
 }
 
 export interface LibraryEntry {

@@ -10,15 +10,15 @@ export const MobileBottomNav: React.FC<{ onHome: () => void }> = ({ onHome }) =>
 
   const itemClass = (active: boolean) =>
     `flex min-h-[56px] flex-col items-center justify-center gap-1 transition ${
-      active ? 'bg-[#1b2838] text-[#66c0f4]' : 'text-[#aeb5be]'
+      active ? 'text-lampu' : 'text-teks'
     }`;
 
   return (
     <nav
       aria-label="Menu utama"
-      className="fixed right-0 bottom-0 left-0 z-40 border-t border-[#2a475e]/80 bg-[#171a21] pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed right-0 bottom-0 left-0 z-40 border-t border-panel2 bg-kayu pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      <div className="grid grid-cols-2 text-[12px] font-semibold">
+      <div className="grid grid-cols-2 text-[13px] font-semibold">
         <button onClick={onHome} className={itemClass(activePage === 'store' || activePage === 'detail')}>
           <House className="h-5 w-5" />
           Beranda

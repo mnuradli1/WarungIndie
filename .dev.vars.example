@@ -1,0 +1,3 @@
+# Salin menjadi .dev.vars untuk menjalankan server di komputer sendiri (npm run dev:full).
+# Hanya untuk tes lokal. Password situs asli disimpan sebagai rahasia di Cloudflare, bukan di sini.
+ADMIN_PASSWORD=tes-lokal-saja

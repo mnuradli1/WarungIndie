@@ -1,0 +1,77 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { MessageCircle, X } from 'lucide-react';
+import { useStore } from '../context/StoreContext';
+import { suggestGames } from '../lib/suggest';
+import { thumb } from '../lib/thumb';
+import type { Game } from '../types/game';
+
+/** Muncul setelah game ditutup (minimal 30 detik main): ajak berkomentar atau lanjut ke game lain. */
+export const AfterPlay: React.FC = () => {
+  const { games, library, activePlayerGameId, selectedGameSlug, activePage, isMobileDevice, launchWebGame, openGameDetail } =
+    useStore();
+  const session = useRef<{ id: string; start: number } | null>(null);
+  const [done, setDone] = useState<{ game: Game; next: Game[] } | null>(null);
+  const time = (id: string) => library[id]?.playtimeSeconds ?? 0;
+
+  useEffect(() => {
+    const last = session.current;
+    if (activePlayerGameId) {
+      session.current = { id: activePlayerGameId, start: time(activePlayerGameId) };
+      setDone(null);
+      return;
+    }
+    session.current = null;
+    const game = last && games.find((g) => g.id === last.id);
+    if (!last || !game || time(last.id) - last.start < 30) return;
+    setDone({ game, next: suggestGames(games, time, isMobileDevice ? 'mobile' : 'desktop', game.id, 2) });
+    // Hanya saat game dibuka atau ditutup
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activePlayerGameId]);
+
+  if (!done || activePlayerGameId) return null;
+  const { game, next } = done;
+
+  const comment = () => {
+    setDone(null);
+    if (activePage !== 'detail' || selectedGameSlug !== game.slug) openGameDetail(game.slug);
+    // Tunggu halaman game tergambar
+    setTimeout(() => {
+      document.getElementById('komentar')?.scrollIntoView();
+      document.getElementById('isi-komentar')?.focus({ preventScroll: true });
+    }, 250);
+  };
+
+  return (
+    <section
+      aria-label="Setelah main"
+      className="fixed inset-x-3 bottom-[76px] z-40 rounded-2xl bg-panel2 p-4 shadow-[0_12px_40px_rgba(0,0,0,0.6)] md:right-6 md:bottom-6 md:left-auto md:w-[400px]"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-[18px] leading-snug font-bold text-krem">Gimana {game.title}?</p>
+        <button
+          onClick={() => setDone(null)}
+          aria-label="Tutup"
+          className="-mt-2 -mr-2 flex h-10 w-10 shrink-0 items-center justify-center text-teks hover:text-krem"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
+      <button
+        onClick={comment}
+        className="btn-main mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-full text-[15px] font-bold"
+      >
+        <MessageCircle className="h-[18px] w-[18px]" />
+        Tulis komentar
+      </button>
+      <p className="mt-4 mb-2 text-[14px] text-teks">Atau lanjut main yang ini:</p>
+      <div className="grid grid-cols-2 gap-2.5">
+        {next.map((g) => (
+          <button key={g.id} onClick={() => launchWebGame(g.id)} className="group text-left">
+            <img src={thumb(g.coverImage)} alt="" className="aspect-video w-full rounded-lg object-cover" />
+            <span className="mt-1.5 block truncate text-[14px] font-bold text-krem group-hover:text-lampu">{g.title}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+};

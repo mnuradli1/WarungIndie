@@ -4,6 +4,8 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { PLAYABLE_GAMES } from './src/data/games';
+import { gamePageTitle, urlForPage } from './src/lib/route';
+import type { Game } from './src/types/game';
 
 const SITE = 'https://warungindie.com';
 
@@ -32,16 +34,100 @@ async function makeThumbs(outDir: string) {
   );
 }
 
-/** Halaman /g/<slug>/ per game: isi sama dengan beranda, tetapi judul dan pratinjaunya milik game itu. */
-async function makeSharePages(outDir: string) {
+const BODY_STYLE = 'max-width:1140px;margin:0 auto;padding:24px 16px;line-height:1.6;color:#d8d1c2';
+const LINK_STYLE = 'color:#f5b13d';
+
+const list = (items: string[]) => `<ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>`;
+
+const gameLink = (g: Game) => `<a style="${LINK_STYLE}" href="${urlForPage(`#game/${g.slug}`)}">${esc(g.title)}</a>`;
+
+/** Isi halaman game untuk mesin pencari; diganti tampilan React begitu skrip jalan. */
+const gameBody = (g: Game) => `<div style="${BODY_STYLE}">
+<p><a style="${LINK_STYLE}" href="/">WarungIndie</a></p>
+<h1 style="font-size:26px;color:#f3ead9">${esc(g.title)}</h1>
+<p>${esc(g.shortDescription)}</p>
+<img src="${g.coverImage}" alt="${esc(g.title)}" style="width:100%;max-width:720px;aspect-ratio:16/9;object-fit:cover" />
+${g.fullDescription.map((p) => `<p>${esc(p)}</p>`).join('\n')}
+${g.storySections.map((s) => `<h2 style="color:#f3ead9">${esc(s.heading)}</h2>\n<p>${esc(s.body)}</p>`).join('\n')}
+<h2 style="color:#f3ead9">Cara main</h2>
+${list(g.rulesOrFeatures.map(esc))}
+${list(g.keymaps.map((k) => `${esc(k.key)}: ${esc(k.action)}`))}
+<p>${esc(g.deviceNote)}</p>
+<h2 style="color:#f3ead9">Game lain</h2>
+${list(PLAYABLE_GAMES.filter((x) => x.id !== g.id).map(gameLink))}
+</div>`;
+
+const homeBody = () => `<div style="${BODY_STYLE}">
+<h1 style="font-size:26px;color:#f3ead9">WarungIndie: game horor indie Indonesia</h1>
+<p>Mainkan langsung di browser, gratis dan tanpa install.</p>
+${list(PLAYABLE_GAMES.map((g) => `${gameLink(g)}: ${esc(g.shortDescription)}`))}
+</div>`;
+
+/** Data terstruktur schema.org. Hanya fakta yang ada di games.ts, tanpa rating. */
+const gameData = (g: Game, url: string) =>
+  JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'VideoGame',
+    name: g.title,
+    description: g.shortDescription,
+    url,
+    image: `${SITE}${g.coverImage}`,
+    genre: g.genres,
+    inLanguage: ['id', 'en'],
+    gamePlatform: 'Web browser',
+    applicationCategory: 'Game',
+    operatingSystem: 'Web browser',
+    publisher: { '@type': 'Organization', name: 'WarungIndie', url: `${SITE}/` },
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'IDR', availability: 'https://schema.org/InStock' },
+  }).replace(/</g, '\\u003c');
+
+/** Beranda, halaman /g/<slug>/, /admin/, 404, sitemap, dan robots. */
+async function makePages(outDir: string) {
   const html = await readFile(path.join(outDir, 'index.html'), 'utf8');
   const block = /<!-- pratinjau:[\s\S]*?<!-- \/pratinjau -->/;
-  if (!block.test(html)) throw new Error('Blok pratinjau tidak ada di index.html');
+  const root = '<div id="root"></div>';
+  if (!block.test(html) || !html.includes(root)) {
+    throw new Error('Blok pratinjau atau <div id="root"> tidak ada di index.html');
+  }
+  const write = async (file: string, text: string) => {
+    const dest = path.join(outDir, file);
+    await mkdir(path.dirname(dest), { recursive: true });
+    await writeFile(dest, text);
+  };
+  const fill = (body: string) => () => `<div id="root">${body}</div>`;
+
+  await write('index.html', html.replace(root, fill(homeBody())));
+  await write(
+    'admin/index.html',
+    html
+      .replace(block, '<meta name="robots" content="noindex" />')
+      .replace(/<title>[\s\S]*?<\/title>/, '<title>Dasbor: WarungIndie</title>')
+  );
+  await write(
+    '404.html',
+    `<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Halaman tidak ada: WarungIndie</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body style="margin:0;min-height:100vh;display:grid;place-content:center;gap:8px;padding:24px;text-align:center;background:#0f1512;color:#d8d1c2;font-family:'Averia Sans Libre',Arial,sans-serif">
+    <h1 style="margin:0;font-size:26px;color:#f3ead9">Halaman ini tidak ada</h1>
+    <p style="margin:0">Mungkin gamenya sudah dipindah atau disembunyikan.</p>
+    <p><a style="${LINK_STYLE}" href="/">Lihat semua game</a></p>
+  </body>
+</html>
+`
+  );
+
   await Promise.all(
-    PLAYABLE_GAMES.map(async (g) => {
-      const title = esc(`${g.title}: main gratis di WarungIndie`);
+    PLAYABLE_GAMES.map((g) => {
+      const title = esc(gamePageTitle(g));
       const desc = esc(g.shortDescription);
-      const url = `${SITE}/g/${g.slug}/`;
+      const url = SITE + urlForPage(`#game/${g.slug}`);
       const meta = `<link rel="canonical" href="${url}" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="WarungIndie" />
@@ -50,16 +136,29 @@ async function makeSharePages(outDir: string) {
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${desc}" />
     <meta property="og:image" content="${SITE}${g.coverImage}" />
-    <meta name="twitter:card" content="summary_large_image" />`;
-      const page = html
-        .replace(block, () => meta)
-        .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${title}</title>`)
-        .replace(/(<meta\s+name="description"\s+content=")[^"]*"/, (_, a) => `${a}${desc}"`);
-      const dir = path.join(outDir, 'g', g.slug);
-      await mkdir(dir, { recursive: true });
-      await writeFile(path.join(dir, 'index.html'), page);
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">${gameData(g, url)}</script>`;
+      return write(
+        `g/${g.slug}/index.html`,
+        html
+          .replace(block, () => meta)
+          .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${title}</title>`)
+          .replace(/(<meta\s+name="description"\s+content=")[^"]*"/, (_, a) => `${a}${desc}"`)
+          .replace(root, fill(gameBody(g)))
+      );
     })
   );
+
+  const urls = [`${SITE}/`, ...PLAYABLE_GAMES.map((g) => SITE + urlForPage(`#game/${g.slug}`))];
+  await write(
+    'sitemap.xml',
+    `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}
+</urlset>
+`
+  );
+  await write('robots.txt', `User-agent: *\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`);
 }
 
 function sitePages(): Plugin {
@@ -72,7 +171,7 @@ function sitePages(): Plugin {
     },
     async closeBundle() {
       await makeThumbs(outDir);
-      await makeSharePages(outDir);
+      await makePages(outDir);
     },
   };
 }

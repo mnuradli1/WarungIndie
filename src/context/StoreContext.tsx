@@ -9,12 +9,12 @@ import React, {
   useState,
 } from 'react';
 import { GAMES, PLAYABLE_GAMES } from '../data/games';
-import { detectDevice, fetchAnalyticsSummary, trackEvent } from '../lib/analytics';
+import { detectDevice, fetchPublicStats, trackEvent } from '../lib/analytics';
+import { pageFromUrl, urlForPage } from '../lib/route';
 import {
   suitsDevice,
   type Game,
   type GameAchievement,
-  type GameReview,
   type LibraryEntry,
   type LiveTelemetry,
 } from '../types/game';
@@ -28,14 +28,14 @@ interface Route {
   tab: LibraryTab;
 }
 
-function parseHash(hash: string): Route {
-  if (hash.startsWith('#game/')) {
-    const slug = hash.slice('#game/'.length);
+function parsePage(page: string): Route {
+  if (page.startsWith('#game/')) {
+    const slug = page.slice('#game/'.length);
     if (PLAYABLE_GAMES.some((g) => g.slug === slug)) return { page: 'detail', slug, tab: 'pustaka' };
   }
-  if (hash === '#library') return { page: 'library', slug: null, tab: 'pustaka' };
-  if (hash === '#wishlist') return { page: 'library', slug: null, tab: 'wishlist' };
-  if (hash === '#analytics') return { page: 'analytics', slug: null, tab: 'pustaka' };
+  if (page === '#library') return { page: 'library', slug: null, tab: 'pustaka' };
+  if (page === '#wishlist') return { page: 'library', slug: null, tab: 'wishlist' };
+  if (page === '#analytics') return { page: 'analytics', slug: null, tab: 'pustaka' };
   return { page: 'store', slug: null, tab: 'pustaka' };
 }
 
@@ -55,7 +55,6 @@ interface StoreState {
   unlockedAchievements: Record<string, string>;
   liveTelemetry: LiveTelemetry | null;
   achievementToast: { gameTitle: string; achievement: GameAchievement } | null;
-  userReviews: Record<string, GameReview[]>;
   submitModalOpen: boolean;
   toastMessage: string | null;
 }
@@ -64,8 +63,6 @@ interface StoreContextValue extends StoreState {
   games: Game[];
   isMobileDevice: boolean;
   liveGameStats: Record<string, LiveGameStat>;
-  trendingGameIds: string[];
-  onlineNow: number;
   recentlyPlayed: LibraryEntry[];
   navigateStore: () => void;
   navigateLibrary: () => void;
@@ -76,7 +73,6 @@ interface StoreContextValue extends StoreState {
   closeWebGame: () => void;
   unlockAchievement: (gameId: string, achievementId: string) => void;
   toggleWishlist: (gameId: string) => void;
-  addReview: (gameId: string, review: Omit<GameReview, 'id' | 'date'>) => void;
   incrementPlaytime: (gameId: string, deltaSeconds: number) => void;
   setSubmitModalOpen: (open: boolean) => void;
   showToast: (msg: string) => void;
@@ -164,7 +160,7 @@ const StoreContext = createContext<StoreContextValue | null>(null);
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const persisted = useMemo(() => loadPersisted(), []);
 
-  const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash));
+  const [route, setRoute] = useState<Route>(() => parsePage(pageFromUrl()));
   const { page: activePage, slug: selectedGameSlug, tab: libraryTab } = route;
   const pendingScroll = useRef<number | null>(null);
   const closingPlayer = useRef(false);
@@ -181,15 +177,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     gameTitle: string;
     achievement: GameAchievement;
   } | null>(null);
-  const [userReviews, setUserReviews] = useState<Record<string, GameReview[]>>(
-    persisted?.userReviews ?? {}
-  );
   const [submitModalOpen, setSubmitModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isMobileDevice, setIsMobileDevice] = useState<boolean>(() => detectDevice() === 'mobile');
   const [liveGameStats, setLiveGameStats] = useState<Record<string, LiveGameStat>>({});
-  const [trendingGameIds, setTrendingGameIds] = useState<string[]>([]);
-  const [onlineNow, setOnlineNow] = useState<number>(0);
 
   useEffect(() => {
     const onResize = () => setIsMobileDevice(detectDevice() === 'mobile');
@@ -197,25 +188,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Load real Cloudflare D1 play counts & trending badges for the storefront
+  // Angka main 7 hari terakhir untuk halaman game
   useEffect(() => {
     let active = true;
-    fetchAnalyticsSummary('7d').then((res) => {
-      if (!active || !res?.ok) return;
-      const map: Record<string, LiveGameStat> = {};
-      const topIds: string[] = [];
-      for (const row of res.topGames || []) {
-        const plays = (row.webPlays || 0) + (row.externalClicks || 0);
-        map[row.gameId] = {
-          views: row.views || 0,
-          plays,
-          playtimeSeconds: row.playtimeSeconds || 0,
-        };
-        if (plays > 0 || row.views > 0) topIds.push(row.gameId);
-      }
-      setLiveGameStats(map);
-      setTrendingGameIds(topIds.slice(0, 5));
-      setOnlineNow(res.summary?.onlineNow ?? 0);
+    fetchPublicStats().then((rows) => {
+      if (active) setLiveGameStats(Object.fromEntries(rows.map((r) => [r.gameId, r])));
     });
     return () => {
       active = false;
@@ -239,13 +216,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           wishlist,
           library,
           unlockedAchievements,
-          userReviews,
         })
       );
     } catch {
       // ignore quota errors
     }
-  }, [wishlist, library, unlockedAchievements, userReviews]);
+  }, [wishlist, library, unlockedAchievements]);
 
   const unlockAchievement = useCallback((gameId: string, achievementId: string) => {
     const game = GAMES.find((g) => g.id === gameId);
@@ -308,18 +284,21 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // Riwayat browser: Back/Forward berpindah halaman di dalam situs, dan Back menutup game.
   useEffect(() => {
     window.history.scrollRestoration = 'manual';
-    window.history.replaceState(null, '', window.location.href);
-    trackEvent('pageview', { page: window.location.hash || '#store' });
+    // Rapikan alamat: /#game/<slug> menjadi /g/<slug>/, dan alamat yang tidak dikenal menjadi beranda.
+    const page = parsePage(pageFromUrl()).page === 'store' ? '#store' : pageFromUrl();
+    const [path, hash] = urlForPage(page).split('#');
+    window.history.replaceState(null, '', path + window.location.search + (hash ? `#${hash}` : ''));
+    trackEvent('pageview', { page });
 
     const onPopState = (e: PopStateEvent) => {
       closingPlayer.current = false;
       setActivePlayerGameId(e.state?.player ?? null);
       setLiveTelemetry(null);
       pendingScroll.current = e.state?.scrollY ?? 0;
-      setRoute(parseHash(window.location.hash));
+      setRoute(parsePage(pageFromUrl()));
     };
     const hb = setInterval(() => {
-      if (!document.hidden) trackEvent('heartbeat', { page: window.location.hash || '#store' });
+      if (!document.hidden) trackEvent('heartbeat', { page: pageFromUrl() });
     }, 120000);
     window.addEventListener('popstate', onPopState);
     return () => {
@@ -334,20 +313,20 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     pendingScroll.current = null;
   }, [route]);
 
-  const goTo = (hash: string, gameId?: string) => {
-    const url = hash === '#store' ? '#' : hash;
+  const goTo = (page: string, gameId?: string) => {
+    const url = urlForPage(page);
     if (window.history.state?.player) {
       // Pindah halaman dari dalam game: entri game diganti, bukan ditumpuk.
       window.history.replaceState(null, '', url);
-    } else if ((window.location.hash || '#') !== url) {
+    } else if (pageFromUrl() !== page) {
       window.history.replaceState({ scrollY: window.scrollY }, '', window.location.href);
       window.history.pushState(null, '', url);
     }
     setActivePlayerGameId(null);
     setLiveTelemetry(null);
     pendingScroll.current = 0;
-    setRoute(parseHash(url));
-    trackEvent('pageview', { page: hash, gameId });
+    setRoute(parsePage(page));
+    trackEvent('pageview', { page, gameId });
   };
 
   const showToast = (msg: string) => {
@@ -425,19 +404,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     });
   };
 
-  const addReview = (gameId: string, review: Omit<GameReview, 'id' | 'date'>) => {
-    const newRev: GameReview = {
-      ...review,
-      id: `user-rev-${Date.now()}`,
-      date: 'Baru saja',
-    };
-    setUserReviews((prev) => ({
-      ...prev,
-      [gameId]: [newRev, ...(prev[gameId] ?? [])],
-    }));
-    showToast('Ulasan kamu berhasil dipublikasikan!');
-  };
-
   const incrementPlaytime = (gameId: string, deltaSeconds: number) => {
     setLibrary((prev) => {
       const curr = prev[gameId];
@@ -467,8 +433,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         games: PLAYABLE_GAMES,
         isMobileDevice,
         liveGameStats,
-        trendingGameIds,
-        onlineNow,
         recentlyPlayed,
         activePage,
         libraryTab,
@@ -479,7 +443,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         unlockedAchievements,
         liveTelemetry,
         achievementToast,
-        userReviews,
         submitModalOpen,
         toastMessage,
         navigateStore,
@@ -491,7 +454,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         closeWebGame,
         unlockAchievement,
         toggleWishlist,
-        addReview,
         incrementPlaytime,
         setSubmitModalOpen,
         showToast,

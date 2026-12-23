@@ -2,44 +2,45 @@ import React from 'react';
 import { Play } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { FEATURED_GAME_ID } from '../data/games';
+import { GameLink } from './GameLink';
 
 /** Satu game unggulan. Ganti pilihannya lewat FEATURED_GAME_ID di src/data/games.ts. */
 export const HeroSpotlight: React.FC = () => {
-  const { games, openGameDetail, launchWebGame } = useStore();
+  const { games, launchWebGame } = useStore();
   const game = games.find((g) => g.id === FEATURED_GAME_ID) ?? games[0];
   if (!game) return null;
 
   return (
     <section
       aria-label="Game unggulan"
-      className="grid overflow-hidden bg-[#0f1922] shadow-[0_0_10px_rgba(0,0,0,0.55)] md:grid-cols-[1.25fr_1fr]"
+      className="relative overflow-hidden rounded-2xl bg-kayu md:flex md:min-h-[430px] md:items-end"
     >
-      <button
-        onClick={() => openGameDetail(game.slug)}
-        aria-label={`Lihat detail ${game.title}`}
-        className="block aspect-video overflow-hidden bg-black md:aspect-auto md:h-[270px]"
-      >
-        <img src={game.coverImage} alt="" className="h-full w-full object-cover" />
-      </button>
-      <div className="flex flex-col justify-center p-4 md:p-6">
-        <h1 className="text-[24px] leading-tight font-semibold text-white md:text-[28px]">{game.title}</h1>
-        <p className="mt-2 line-clamp-3 text-[14px] leading-relaxed text-[#c7d5e0]">
-          {game.shortDescription}
-        </p>
-        <div className="mt-4 flex items-center gap-2">
+      <img
+        src={game.coverImage}
+        alt=""
+        fetchPriority="high"
+        className="aspect-[16/10] w-full object-cover md:absolute md:inset-y-0 md:right-0 md:h-full md:w-[78%]"
+      />
+      <div className="absolute inset-0 hidden bg-linear-to-r from-kayu from-25% via-kayu/75 via-45% to-transparent to-80% md:block" />
+      <div className="absolute inset-x-0 top-0 aspect-[16/10] bg-linear-to-t from-kayu to-transparent to-45% md:hidden" />
+      <div className="relative -mt-14 p-5 md:mt-0 md:w-[54%] md:p-10">
+        <p className="text-[15px] font-semibold text-lampu">Menu andalan malam ini</p>
+        <h1 className="mt-1 font-papan text-[44px] leading-none text-krem md:text-[68px]">{game.title}</h1>
+        <p className="mt-3 line-clamp-3 text-[16px] leading-relaxed text-teks">{game.shortDescription}</p>
+        <div className="mt-5 flex items-center gap-2.5">
           <button
             onClick={() => launchWebGame(game.id)}
-            className="wi-btn-instant inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-[2px] px-6 text-[15px] font-bold md:flex-none"
+            className="btn-main inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full px-7 text-[16px] font-bold md:flex-none"
           >
             <Play className="h-4 w-4 fill-current" />
             Main sekarang
           </button>
-          <button
-            onClick={() => openGameDetail(game.slug)}
-            className="steam-btn-blue h-11 rounded-[2px] px-5 text-[14px] font-semibold"
+          <GameLink
+            slug={game.slug}
+            className="btn-2 inline-flex h-12 items-center rounded-full px-6 text-[15px] font-semibold"
           >
             Detail
-          </button>
+          </GameLink>
         </div>
       </div>
     </section>

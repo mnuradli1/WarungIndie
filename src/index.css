@@ -1,115 +1,115 @@
 @import "tailwindcss";
 
+/* Warung tenda tengah malam: gelap hangat, tulisan krem, lampu bohlam, terpal merah. */
+@theme {
+  --color-malam: #0f1512;
+  --color-kayu: #0a0e0c;
+  --color-panel: #1a231e;
+  --color-panel2: #26332b;
+  --color-garis: #3a4a40;
+  --color-krem: #f3ead9;
+  --color-teks: #d8d1c2;
+  --color-redup: #a8a396;
+  --color-lampu: #f5b13d;
+  --color-cabe: #c9452f;
+  --font-papan: 'Protest Guerrilla', 'Arial Black', sans-serif;
+}
+
 @layer base {
-  :root {
-    --steam-header: #171a21;
-    --steam-bg: #1b2838;
-    --steam-bg-deep: #16202d;
-    --steam-panel: #0f1922;
-    --steam-panel-2: #2a475e;
-    --steam-text: #c7d5e0;
-    --steam-muted: #8f98a0;
-    --steam-blue: #66c0f4;
-    --steam-blue-bright: #1a9fff;
-    --steam-discount-bg: #4c6b22;
-    --steam-discount-text: #beee11;
-    --wi-accent: #f5a623;
-  }
-
   html {
-    font-family: 'Inter', 'Motiva Sans', Arial, Helvetica, sans-serif;
-    background-color: #1b2838;
-    color: #c7d5e0;
-    scroll-behavior: smooth;
+    font-family: 'Averia Sans Libre', 'Trebuchet MS', Arial, Helvetica, sans-serif;
+    background-color: var(--color-malam);
+    color: var(--color-teks);
+    color-scheme: dark;
   }
-
-  .font-mono-tech {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  button,
+  a,
+  summary,
+  select {
+    touch-action: manipulation;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-lampu);
+    outline-offset: 2px;
   }
 }
 
-/* Authentic Steam Store page background */
-.steam-page-bg {
-  background: radial-gradient(ellipse 80% 35% at 50% 0%, #2a475e 0%, #1b2838 55%, #17212e 100%);
+.font-mono-tech {
+  font-variant-numeric: tabular-nums;
 }
 
-/* Authentic Steam horizontal store sub-navigation bar */
-.steam-subnav {
-  background: linear-gradient(
-    90deg,
-    rgba(62, 103, 150, 0.92) 11.38%,
-    rgba(58, 120, 177, 0.8) 25.23%,
-    rgb(15, 33, 110) 100%
-  );
-  box-shadow: 0 0 3px rgba(0, 0, 0, 0.4);
+/* Cahaya bohlam yang jatuh dari atas halaman */
+.cahaya {
+  background: radial-gradient(ellipse 70% 620px at 50% -60px, #3b2d17 0%, #1b1d15 45%, transparent 100%)
+    no-repeat;
 }
 
-/* Authentic Steam green CTA button */
-.steam-btn-green {
-  background: linear-gradient(to right, #75b022 5%, #588a1b 95%);
-  color: #d2efa9;
-  text-shadow: 1px 1px 0px rgba(0, 0, 0, 0.3);
-}
-.steam-btn-green:hover {
-  background: linear-gradient(to right, #8ed629 5%, #6aa621 95%);
-  color: #ffffff;
+/* Pinggiran terpal tenda di bawah header */
+.terpal {
+  height: 16px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='16'%3E%3Cpath d='M0 0h28v5a14 11 0 0 1-28 0z' fill='%23a93a28'/%3E%3Cpath d='M28 0h28v5a14 11 0 0 1-28 0z' fill='%23e5d9c0'/%3E%3Cpath d='M0 0h56v3H0z' fill='%23000' fill-opacity='.28'/%3E%3C/svg%3E")
+    repeat-x center top;
 }
 
-/* Steam Client Library Play button */
-.steam-btn-play {
-  background: linear-gradient(90deg, #59bf40 0%, #3d9e27 100%);
-  color: #ffffff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+.btn-main {
+  background: var(--color-lampu);
+  color: #1c1305;
+  transition: background-color 0.15s, transform 0.15s;
 }
-.steam-btn-play:hover {
-  background: linear-gradient(90deg, #6dd653 0%, #4ab832 100%);
+.btn-main:hover {
+  background: #ffc766;
 }
-
-/* Authentic Steam blue button */
-.steam-btn-blue {
-  background: rgba(103, 193, 245, 0.2);
-  color: #67c1f5;
+.btn-2 {
+  background: var(--color-panel2);
+  color: var(--color-krem);
+  transition: background-color 0.15s;
 }
-.steam-btn-blue:hover {
-  background: linear-gradient(135deg, #67c1f5 0%, #417a9b 100%);
-  color: #ffffff;
+.btn-2:hover {
+  background: var(--color-garis);
 }
-
-/* WarungIndie Signature Differentiator: Instant Web Play Strip/Button */
-.wi-btn-instant {
-  background: linear-gradient(90deg, #e89611 0%, #c97306 100%);
-  color: #11161d;
-}
-.wi-btn-instant:hover {
-  background: linear-gradient(90deg, #ffae2b 0%, #e08610 100%);
-  color: #0b0e14;
+.btn-main:active,
+.btn-2:active {
+  transform: scale(0.98);
 }
 
-/* Steam dark recessed search box */
-.steam-search-input {
-  background-color: #316282;
-  box-shadow: 1px 1px 0px rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(0, 0, 0, 0.35);
+.tanpa-gulir {
+  scrollbar-width: none;
 }
-.steam-search-input:hover,
-.steam-search-input:focus-within {
-  border-color: #4c9acc;
+.tanpa-gulir::-webkit-scrollbar {
+  display: none;
 }
 
-/* Scrollbar matching Steam desktop client */
+/* Tiga batang yang bergerak saat suara suasana menyala */
+@keyframes bunyi {
+  50% {
+    transform: scaleY(0.35);
+  }
+}
+.bunyi > span {
+  animation: bunyi 0.9s ease-in-out infinite;
+  transform-origin: bottom;
+}
+.bunyi > span:nth-child(2) {
+  animation-delay: -0.35s;
+}
+.bunyi > span:nth-child(3) {
+  animation-delay: -0.6s;
+}
+
 ::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: #171a21;
+  background: var(--color-kayu);
 }
 ::-webkit-scrollbar-thumb {
-  background: #3d4450;
-  border-radius: 2px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #535c6b;
+  background: var(--color-garis);
+  border-radius: 5px;
 }
 
 /* Layar sentuh: semua tombol cukup besar untuk jari */
@@ -118,5 +118,14 @@
   select {
     min-width: 40px;
     min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

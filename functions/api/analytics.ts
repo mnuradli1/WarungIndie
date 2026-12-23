@@ -1,3 +1,5 @@
+import { ensureEvents, isAdmin, needLogin } from '../_lib/server';
+
 interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
   first<T = Record<string, unknown>>(colName?: string): Promise<T | null>;
@@ -11,6 +13,7 @@ interface D1Database {
 
 interface Env {
   ANALYTICS_DB: D1Database;
+  ADMIN_PASSWORD?: string;
 }
 
 interface CfProperties {
@@ -65,6 +68,7 @@ export async function onRequestPost(context: EventContext) {
   try {
     const db = context.env?.ANALYTICS_DB;
     if (!db) return json({ ok: false, error: 'ANALYTICS_DB not bound' }, 500);
+    await ensureEvents(db);
 
     const body = (await context.request.json().catch(() => ({}))) as Record<string, unknown>;
     const eventType = cleanStr(body.eventType, 32);
@@ -102,10 +106,13 @@ export async function onRequestPost(context: EventContext) {
   }
 }
 
+/** Ringkasan lengkap, hanya untuk dasbor pengelola. */
 export async function onRequestGet(context: EventContext) {
   try {
+    if (!(await isAdmin(context))) return needLogin();
     const db = context.env?.ANALYTICS_DB;
     if (!db) return json({ ok: false, error: 'ANALYTICS_DB not bound' }, 500);
+    await ensureEvents(db);
 
     const url = new URL(context.request.url);
     const range = url.searchParams.get('range') || '7d';
