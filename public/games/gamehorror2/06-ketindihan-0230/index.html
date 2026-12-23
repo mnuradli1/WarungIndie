@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#050608">
+<title>KETINDIHAN 02:30</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="audio.js"></script>
+<script defer src="game.js"></script>
+  <link rel="stylesheet" href="../../warungindie-embed.css" />
+</head>
+<body>
+<div id="phone-shell">
+<section id="screen-start" class="screen active" aria-label="Layar Mulai">
+  <div class="start-bg-grain"></div>
+  <div class="start-inner">
+    <a href="../index.html" class="back-link">&larr; Kembali ke Menu Antologi</a>
+    <div class="clock-hero" aria-hidden="true">02:30</div>
+    <h1 class="game-title">KETINDIHAN</h1>
+    <p class="subtitle">Tubuhmu kaku. Hanya matamu yang bisa bergerak.</p>
+    <div class="earphone-badge"><span class="badge-dot"></span><span>GUNAKAN EARPHONE &mdash; MATIKAN LAMPU</span></div>
+    <p id="meta-clock-msg" class="meta-msg"></p>
+    <p id="meta-record-msg" class="meta-record hidden"></p>
+    <div class="pantangan-box">
+      <h2>PANTANGAN MALAM INI</h2>
+      <ul>
+        <li><strong>Geser layar</strong> pelan kiri/kanan untuk melirik 4 sudut kamar.</li>
+        <li><strong>PEJAMKAN MATA (Tahan)</strong> saat <em>Penunggu Plafon</em> turun atau <em>Jendela</em> diketuk. Waspada—sesuatu di <em>Lemari</em> &amp; <em>Pintu</em> mendekat saat matamu tertutup.</li>
+        <li><strong>CAHAYA LAYAR HP</strong> mengusir bayangan di <em>Lemari</em> &amp; <em>Pintu</em>. <strong>JANGAN</strong> nyalakan jika <em>Plafon</em> sedang aktif!</li>
+        <li><strong>TENANGKAN NAPAS</strong>: saat per kasur berderit &amp; dada ditindih, tahan <em>PEJAMKAN MATA</em> + tap <em>NAPAS / DOA</em> 3x berirama.</li>
+      </ul>
+    </div>
+    <button id="btn-hard-mode" class="hard-toggle" type="button" aria-pressed="false">
+      <span class="hard-dot"></span>
+      <span id="hard-mode-label">MODE MALAM JUMAT (SULIT): MATI</span>
+    </button>
+    <button id="btn-start" class="btn-primary" type="button">TERJAGA DI 02:30</button>
+    <p class="tiny-hint">Bertahanlah hingga 04:30 Subuh. Dengarkan arah suara kiri &amp; kanan.</p>
+  </div>
+</section>
+
+<section id="screen-game" class="screen" aria-label="Permainan Ketindihan">
+  <canvas id="bedroom-canvas" width="360" height="640"></canvas>
+  <div id="radar-left" class="audio-radar left" aria-hidden="true"></div>
+  <div id="radar-right" class="audio-radar right" aria-hidden="true"></div>
+  <div id="radar-top" class="audio-radar top" aria-hidden="true"></div>
+  <header id="hud-top">
+    <div class="hud-clock-wrap"><span id="hud-clock">02:30</span><span class="hud-sub">SUBUH 04:30</span></div>
+    <div class="hud-zone-wrap">
+      <span id="hud-zone-name">LEMARI KAYU</span>
+      <div class="zone-dots" aria-hidden="true"><i data-zone="0"></i><i data-zone="1" class="active"></i><i data-zone="2"></i><i data-zone="3"></i></div>
+    </div>
+    <div class="hud-right">
+      <div class="bpm-box" id="hud-bpm-box"><span class="heart-dot" id="heart-dot"></span><span id="hud-bpm">68</span></div>
+      <button id="btn-help" class="icon-btn" type="button" aria-label="Pantangan dan Jeda">?</button>
+      <button id="btn-mute" class="icon-btn" type="button" aria-label="Suara">🔊</button>
+    </div>
+  </header>
+  <div id="status-bars">
+    <div class="bar-row"><span class="bar-label">PANIK</span><div class="bar-track"><div id="bar-panic" class="bar-fill panic"></div></div></div>
+    <div id="chest-bar-row" class="bar-row hidden"><span class="bar-label warn">SESAK</span><div class="bar-track"><div id="bar-chest" class="bar-fill chest"></div></div></div>
+  </div>
+  <button id="gaze-left" class="gaze-cue left" type="button" aria-label="Lirik Kiri">&lsaquo;</button>
+  <button id="gaze-right" class="gaze-cue right" type="button" aria-label="Lirik Kanan">&rsaquo;</button>
+  <div id="whisper-box" aria-live="polite"><p id="whisper-text">Matamu terbuka. Lehermu tak bisa digerakkan...</p></div>
+  <div id="doa-guide" class="hidden" aria-hidden="true">
+    <div class="doa-ring" id="doa-ring"></div>
+    <div class="doa-steps" id="doa-steps"><i></i><i></i><i></i></div>
+    <span id="doa-prompt">TARIK NAPAS... TAP PERLAHAN</span>
+  </div>
+  <footer id="controls-deck">
+    <button id="btn-flash" class="ctrl-btn ctrl-side" type="button"><span class="ctrl-icon">📱</span><span class="ctrl-label">LAYAR HP</span><span id="flash-cd-text" class="ctrl-sub">SIAP</span><span id="flash-cd-bar" class="cd-bar"></span></button>
+    <button id="btn-eyes" class="ctrl-btn ctrl-main" type="button"><span class="ctrl-icon">👁</span><span class="ctrl-label" id="eyes-label">PEJAMKAN MATA</span><span class="ctrl-sub" id="eyes-sub">TAHAN</span></button>
+    <button id="btn-breath" class="ctrl-btn ctrl-side" type="button"><span class="ctrl-icon">🤲</span><span class="ctrl-label">NAPAS / DOA</span><span id="breath-sub" class="ctrl-sub">TENANG</span></button>
+  </footer>
+  <div id="meta-return-overlay" class="hidden"><p id="meta-return-text">Jangan lari... tubuhmu masih di kasur.</p></div>
+  <div id="modal-pause" class="pause-modal hidden" role="dialog" aria-modal="true" aria-label="Jeda dan Pantangan">
+    <div class="pause-card">
+      <h3>JEDA &mdash; PANTANGAN KAMAR</h3>
+      <ul class="pause-list">
+        <li><strong>Pintu &amp; Lemari (Kiri):</strong> Lirik lalu tap <em>LAYAR HP</em> untuk mengusir bayangan.</li>
+        <li><strong>Jendela (Kanan):</strong> Jangan ditatap saat diketuk/digores—palingkan mata atau <em>PEJAMKAN MATA</em>.</li>
+        <li><strong>Plafon (Gamelan / Sunyi):</strong> Segera tahan <em>PEJAMKAN MATA</em>. <strong>JANGAN</strong> nyalakan <em>LAYAR HP</em>!</li>
+        <li><strong>Kasur Berderit &amp; Sesak Dada:</strong> Tahan <em>PEJAMKAN MATA</em> + tap <em>NAPAS / DOA</em> 3&times; berirama.</li>
+      </ul>
+      <button id="btn-resume" class="btn-primary" type="button">LANJUTKAN</button>
+      <button id="btn-quit" class="btn-ghost" type="button">Kembali ke Layar Awal</button>
+    </div>
+  </div>
+</section>
+
+<section id="screen-gameover" class="screen" aria-label="Layar Kalah">
+  <div class="end-inner danger">
+    <div class="end-time" id="go-time">03:14</div>
+    <h2 class="end-title">TERTARIK KE GELAP</h2>
+    <p id="go-cause" class="end-desc">Sesuatu mencondong tepat di atas wajahmu. Napasmu habis sebelum sempat berteriak.</p>
+    <p id="go-tip" class="end-tip"></p>
+    <div class="end-actions">
+      <button id="btn-retry" class="btn-primary" type="button">BANGUN LAGI DI 02:30</button>
+      <a href="../index.html" class="btn-ghost">Kembali ke Menu Antologi</a>
+    </div>
+  </div>
+</section>
+
+<section id="screen-victory" class="screen" aria-label="Layar Menang">
+  <div class="end-inner dawn">
+    <div class="end-time dawn-text">04:30</div>
+    <h2 class="end-title dawn-title" id="vic-title">SUBUH TIBA</h2>
+    <p class="end-subtitle" id="vic-subtitle">KAMU BISA BERGERAK LAGI</p>
+    <p class="end-desc" id="vic-desc">Cahaya biru pucat menyelinap di sela hordeng. Suara burung pagi memecah sunyi. Jari telunjukmu berkedut... lalu seluruh tubuhmu terbebas dari tindihan.</p>
+    <p id="vic-stats" class="end-tip"></p>
+    <div class="end-actions">
+      <button id="btn-replay" class="btn-primary dawn-btn" type="button">TIDUR LAGI MALAM INI</button>
+      <a href="../index.html" class="btn-ghost">Kembali ke Menu Antologi</a>
+    </div>
+  </div>
+</section>
+</div>
+  <script defer src="../../warungindie-bridge.js"></script>
+</body>
+</html>

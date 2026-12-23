@@ -1,0 +1,27 @@
+{
+  "name": "warungindie",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "WarungIndie (warungindie.com) — Toko & Direktori Game Indie Indonesia dengan Web Arcade Main di Tempat",
+  "scripts": {
+    "sync-games": "node scripts/sync-games.mjs",
+    "dev": "vite",
+    "build": "node scripts/sync-games.mjs && tsc -b && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.8",
+    "@types/react": "^19.1.6",
+    "@types/react-dom": "^19.1.5",
+    "@vitejs/plugin-react": "^4.5.2",
+    "tailwindcss": "^4.1.8",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  }
+}

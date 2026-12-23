@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#050608">
+<title>HP HILANG: KAMAR NO. 7</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="audio.js"></script>
+<script defer src="game.js"></script>
+  <link rel="stylesheet" href="../../warungindie-embed.css" />
+</head>
+<body>
+<div id="app-root" class="viewport-wrap">
+<div id="phone-frame" class="phone-frame">
+<div class="glass-cracks" aria-hidden="true"></div>
+<div id="vignette-overlay" class="vignette-overlay" aria-hidden="true"></div>
+<div id="glitch-overlay" class="glitch-overlay" aria-hidden="true"></div>
+<div id="flash-overlay" class="flash-overlay" aria-hidden="true"></div>
+<button id="push-banner" class="push-banner" type="button" aria-live="assertive">
+<div class="push-icon" id="push-icon">!</div>
+<div class="push-body">
+<div class="push-header">
+<span id="push-app" class="push-app">PESAN</span>
+<span id="push-time" class="push-time">barusan</span>
+</div>
+<div id="push-title" class="push-title">Tidak Dikenal</div>
+<div id="push-text" class="push-text">...</div>
+</div>
+</button>
+<section id="screen-splash" class="screen screen-splash active">
+<div class="splash-noise" aria-hidden="true"></div>
+<div class="splash-content">
+<div class="splash-badge">TEMUAN BARANG BUKTI #07</div>
+<h1 class="splash-title">HP HILANG<br><span>KAMAR NO. 7</span></h1>
+<p class="splash-subtitle">
+Ponsel retak milik <strong>Raka</strong> ditemukan di lantai berdebu Kosan Melati.
+Pintu kamar baru saja terkunci. Temukan kebenarannya sebelum baterainya habis… atau ia mendekat.
+</p>
+<div id="returning-note" class="returning-note hidden"></div>
+<div id="splash-endings" class="endings-strip">
+<span class="es-label">ENDING TERBUKA: <strong id="splash-end-count">0 / 3</strong></span>
+<div id="splash-end-pills" class="es-pills"></div>
+</div>
+<div class="earphone-box">
+<div class="earphone-icon" aria-hidden="true">🎧</div>
+<div>
+<strong>GUNAKAN EARPHONE — MATIKAN LAMPU</strong>
+<p>Audio 3D menentukan arah datangnya sosok di kamar.</p>
+</div>
+</div>
+<div class="pantangan-box">
+<div class="pantangan-title">PANTANGAN &amp; PANDUAN</div>
+<ul>
+<li>Buka PIN HP Raka, lalu telusuri <strong>Pesan</strong>, <strong>Galeri</strong>, dan <strong>Rekaman</strong>.</li>
+<li><strong>Usap layar</strong> pada foto di Galeri untuk menghapus embun &amp; menemukan kode tersembunyi.</li>
+<li>Jika jangkrik mendadak <strong>hening</strong> atau layar memerah: segera buka <strong>KAMERA</strong>, geser arah, lalu tekan <strong>FLASH</strong>!</li>
+</ul>
+</div>
+<button id="btn-power-on" class="btn-primary btn-power" type="button">
+<span>⏻</span> NYALAKAN HP RAKA
+</button>
+<div class="splash-footer">
+<span id="splash-clock" class="mono-dim">--:-- WIB</span>
+<a href="../index.html" class="back-anthology">← Kembali ke Menu Antologi</a>
+</div>
+</div>
+</section>
+<div id="os-shell" class="os-shell hidden">
+<header class="status-bar">
+<div class="status-left">
+<span id="status-clock" class="status-clock">02:07</span>
+<span id="status-carrier" class="status-carrier">M3LATI 2G</span>
+</div>
+<div class="status-right">
+<button id="btn-mute" class="status-mute" type="button" title="Suara" aria-label="Toggle suara">🔊</button>
+<div class="signal-bars" id="signal-bars" aria-label="Sinyal lemah">
+<span class="bar on"></span>
+<span class="bar on"></span>
+<span class="bar"></span>
+<span class="bar"></span>
+</div>
+<div class="battery-wrap" id="battery-wrap">
+<span id="battery-pct">68%</span>
+<div class="battery-icon">
+<div id="battery-fill" class="battery-fill"></div>
+</div>
+</div>
+</div>
+</header>
+<button id="haunt-strip" class="haunt-strip hidden" type="button">
+<span class="haunt-dot"></span>
+<span id="haunt-strip-text">ADA SESUATU DI KAMAR! BUKA KAMERA!</span>
+<span class="haunt-go">BUKA →</span>
+</button>
+<main class="os-viewport">
+<section id="view-lock" class="os-view active">
+<div class="lock-bg"></div>
+<div class="lock-inner">
+<div class="lock-top">
+<div class="lock-icon-small">🔒</div>
+<div id="lock-time" class="lock-time">02:07</div>
+<div id="lock-date" class="lock-date">Malam di Kamar 07</div>
+</div>
+<div class="lock-notifs">
+<div class="lock-notif-card">
+<div class="ln-head">
+<span class="ln-app">PESAN • Bu Ratna (Ibu Kos)</span>
+<span class="ln-age">2m lalu</span>
+</div>
+<div class="ln-body">
+Raka, PIN HP kamu masih gabungan jam 02 &amp; nomor kamar (<strong>0207</strong>) kan? Jangan lupa matikan lampu lorong.
+</div>
+</div>
+<div class="lock-notif-card urgent">
+<div class="ln-head">
+<span class="ln-app">PANGGILAN TAK TERJAWAB (3)</span>
+<span class="ln-age">02:07</span>
+</div>
+<div class="ln-body">Tidak Dikenal — "Aku sudah di dalam."</div>
+</div>
+</div>
+<div class="pin-panel">
+<div id="pin-prompt" class="pin-prompt">Masukkan PIN 4 Digit</div>
+<div id="pin-dots" class="pin-dots" aria-label="PIN">
+<span class="pin-dot"></span>
+<span class="pin-dot"></span>
+<span class="pin-dot"></span>
+<span class="pin-dot"></span>
+</div>
+<div class="pin-pad" id="pin-pad">
+<button type="button" class="pin-key" data-digit="1">1</button>
+<button type="button" class="pin-key" data-digit="2">2</button>
+<button type="button" class="pin-key" data-digit="3">3</button>
+<button type="button" class="pin-key" data-digit="4">4</button>
+<button type="button" class="pin-key" data-digit="5">5</button>
+<button type="button" class="pin-key" data-digit="6">6</button>
+<button type="button" class="pin-key" data-digit="7">7</button>
+<button type="button" class="pin-key" data-digit="8">8</button>
+<button type="button" class="pin-key" data-digit="9">9</button>
+<button type="button" class="pin-key pin-fn" data-action="clear">HAPUS</button>
+<button type="button" class="pin-key" data-digit="0">0</button>
+<button type="button" class="pin-key pin-fn" data-action="del">⌫</button>
+</div>
+</div>
+</div>
+</section>
+<section id="view-home" class="os-view">
+<div class="home-bg"></div>
+<div class="home-inner">
+<div class="home-widget">
+<div class="hw-left">
+<div id="home-time" class="hw-time">02:07</div>
+<div id="home-sub" class="hw-sub">Kamar Kos No. 7 • Melati</div>
+</div>
+<div class="hw-right">
+<div class="sanity-label">KEWARASAN</div>
+<div class="sanity-bar">
+<div id="sanity-fill" class="sanity-fill"></div>
+</div>
+</div>
+</div>
+<div class="clue-widget">
+<div class="cw-header">
+<span>PETUNJUK TERKUMPUL</span>
+<span id="clue-count" class="cw-count">0 / 3</span>
+</div>
+<div class="cw-pills">
+<div id="pill-chat" class="cw-pill"><span>○</span> Pesan</div>
+<div id="pill-gallery" class="cw-pill"><span>○</span> Galeri</div>
+<div id="pill-voice" class="cw-pill"><span>○</span> Rekaman</div>
+</div>
+<div class="cw-code-row">
+<span>Kode Gembok Pintu:</span>
+<span id="code-preview" class="code-preview">_ _ _ _</span>
+</div>
+</div>
+<div class="app-grid">
+<button type="button" class="app-tile" data-open="chat">
+<div class="app-icon icon-chat">
+<span>💬</span>
+<span id="badge-chat" class="app-badge">3</span>
+</div>
+<span class="app-label">Pesan</span>
+</button>
+<button type="button" class="app-tile" data-open="gallery">
+<div class="app-icon icon-gallery">
+<span>🖼️</span>
+<span id="badge-gallery" class="app-badge">4</span>
+</div>
+<span class="app-label">Galeri</span>
+</button>
+<button type="button" class="app-tile" data-open="voice">
+<div class="app-icon icon-voice">
+<span>🎙️</span>
+<span id="badge-voice" class="app-badge">3</span>
+</div>
+<span class="app-label">Rekaman</span>
+</button>
+<button type="button" class="app-tile" data-open="camera">
+<div class="app-icon icon-camera" id="tile-camera-icon">
+<span>📷</span>
+<span id="badge-camera" class="app-badge hidden">!</span>
+</div>
+<span class="app-label">Kamera</span>
+</button>
+<button type="button" class="app-tile notes-tile" data-open="notes">
+<div class="app-icon icon-notes">
+<span>📓</span>
+<span id="badge-notes" class="app-badge">3</span>
+</div>
+<div class="notes-tile-info">
+<span class="app-label">Catatan Raka</span>
+<small id="notes-tile-sub">4 catatan harian (1 file rusak terkunci)</small>
+</div>
+</button>
+</div>
+<button type="button" id="btn-open-door" class="door-card">
+<div class="door-card-icon">🔐</div>
+<div class="door-card-info">
+<div class="door-card-title">GEMBOK PINTU KELUAR</div>
+<div id="door-card-sub" class="door-card-sub">Butuh 4 digit kode dari Galeri &amp; petunjuk Raka</div>
+</div>
+<div class="door-card-arrow">›</div>
+</button>
+<div class="home-tip" id="home-tip">
+Tip: Periksa Pesan &amp; usap foto berembun di Galeri. Siaga buka Kamera jika suara jangkrik mati.
+</div>
+</div>
+</section>
+<section id="view-chat" class="os-view app-view">
+<div class="app-header wa-header">
+<button type="button" class="hdr-back" id="chat-back">‹</button>
+<div class="hdr-title-wrap">
+<div id="chat-hdr-title" class="hdr-title">Pesan</div>
+<div id="chat-hdr-sub" class="hdr-sub">3 obrolan aktif</div>
+</div>
+</div>
+<div id="chat-list" class="chat-list"></div>
+<div id="chat-thread" class="chat-thread hidden">
+<div id="chat-messages" class="chat-messages"></div>
+<div id="chat-typing" class="chat-typing hidden">sedang mengetik...</div>
+<div id="chat-replies" class="chat-replies"></div>
+</div>
+</section>
+<section id="view-gallery" class="os-view app-view">
+<div class="app-header gal-header">
+<button type="button" class="hdr-back" id="gal-back">‹</button>
+<div class="hdr-title-wrap">
+<div id="gal-hdr-title" class="hdr-title">Galeri Foto</div>
+<div id="gal-hdr-sub" class="hdr-sub">Usap embun pada foto untuk melihat detail</div>
+</div>
+</div>
+<div id="gal-grid" class="gal-grid"></div>
+<div id="gal-viewer" class="gal-viewer hidden">
+<div class="photo-stage" id="photo-stage">
+<canvas id="photo-base-canvas" width="300" height="340"></canvas>
+<canvas id="photo-fog-canvas" width="300" height="340"></canvas>
+<div id="photo-swipe-guide" class="photo-swipe-guide" aria-hidden="true"><span>👆</span></div>
+<div id="photo-wipe-hint" class="photo-wipe-hint">👆 USAP LAYAR UNTUK MENGHAPUS EMBUN</div>
+<div id="photo-found-badge" class="photo-found-badge hidden">ANGKA TERUNGKAP</div>
+</div>
+<div class="photo-meta">
+<div class="pm-top">
+<span id="photo-title" class="pm-title">IMG_0207</span>
+<span id="photo-progress" class="pm-progress">Embun: 100%</span>
+</div>
+<p id="photo-caption" class="pm-caption"></p>
+<div class="pm-actions">
+<button type="button" id="btn-photo-bright" class="btn-chip">☀ Terangkan Cahaya</button>
+<button type="button" id="btn-photo-reset" class="btn-chip secondary">↺ Reset Embun</button>
+</div>
+</div>
+</div>
+</section>
+<section id="view-voice" class="os-view app-view">
+<div class="app-header voice-header">
+<button type="button" class="hdr-back" id="voice-back">‹</button>
+<div class="hdr-title-wrap">
+<div class="hdr-title">Rekaman Suara</div>
+<div class="hdr-sub">Folder: Malam_Terakhir_Raka</div>
+</div>
+</div>
+<div class="voice-body">
+<div class="voice-visualizer">
+<div class="vv-head">
+<span id="vv-status" class="vv-status">SIAP DIPUTAR</span>
+<span id="vv-timer" class="vv-timer">00:00 / 00:00</span>
+</div>
+<canvas id="voice-canvas" width="320" height="72"></canvas>
+<div id="voice-transcript" class="voice-transcript">
+Pilih rekaman di bawah untuk mendengarkan log terakhir Raka.
+</div>
+</div>
+<div id="voice-list" class="voice-list"></div>
+</div>
+</section>
+<section id="view-camera" class="os-view app-view camera-view">
+<div class="cam-hud-top">
+<span class="cam-rec"><i class="rec-dot"></i> REC</span>
+<span id="cam-dir-label" class="cam-dir-label">TENGAH • PINTU KAMAR</span>
+<span id="cam-flash-state" class="cam-flash-state">⚡ SIAP</span>
+</div>
+<div id="cam-stage" class="cam-stage">
+<canvas id="cam-canvas" width="320" height="400"></canvas>
+<div id="cam-radar-left" class="cam-radar left" aria-hidden="true"></div>
+<div id="cam-radar-top" class="cam-radar top" aria-hidden="true"></div>
+<div id="cam-radar-right" class="cam-radar right" aria-hidden="true"></div>
+<button type="button" id="cam-pan-left" class="cam-arrow left" aria-label="Geser Kiri">‹</button>
+<button type="button" id="cam-pan-right" class="cam-arrow right" aria-label="Geser Kanan">›</button>
+<div id="cam-threat-hint" class="cam-threat-hint hidden">ADA SUARA DI ARAH LAIN!</div>
+<div id="cam-status-msg" class="cam-status-msg">Geser Kiri / Kanan untuk memindai sudut kamar</div>
+</div>
+<div class="cam-controls">
+<div class="cam-dir-tabs">
+<button type="button" class="dir-tab" data-dir="0">KIRI<br><small>Jendela</small></button>
+<button type="button" class="dir-tab active" data-dir="1">TENGAH<br><small>Pintu</small></button>
+<button type="button" class="dir-tab" data-dir="2">KANAN<br><small>Cermin</small></button>
+</div>
+<button type="button" id="btn-cam-flash" class="btn-shutter">
+<span class="shutter-ring">⚡</span>
+<span class="shutter-txt">FLASH</span>
+</button>
+</div>
+</section>
+<section id="view-notes" class="os-view app-view">
+<div class="app-header notes-header">
+<button type="button" class="hdr-back" id="notes-back">‹</button>
+<div class="hdr-title-wrap">
+<div class="hdr-title">Catatan Raka</div>
+<div id="notes-hdr-sub" class="hdr-sub">Catatan harian • Kamar Kos No. 7</div>
+</div>
+</div>
+<div id="notes-list" class="notes-list"></div>
+</section>
+<section id="view-door" class="os-view app-view">
+<div class="app-header door-header">
+<button type="button" class="hdr-back" id="door-back">‹</button>
+<div class="hdr-title-wrap">
+<div class="hdr-title">Gembok Pintu Kamar 07</div>
+<div class="hdr-sub">Catatan Terakhir &amp; Jalan Keluar</div>
+</div>
+</div>
+<div class="door-body">
+<div id="door-padlock-stage" class="door-stage">
+<div class="door-story">
+Pintu kayu Kamar 07 dirantai dengan gembok angka 4 digit yang berkarat.
+Di kertas tertempel di balik pintu, tertulis tangan gemetar Raka:
+<em>"Urutkan angka tersembunyi di Galeri: Lorong → Cermin → Jendela → Ranjang."</em>
+</div>
+<div class="door-checklist" id="door-checklist"></div>
+<div class="padlock-box">
+<div class="padlock-label">MASUKKAN KODE GEMBOK</div>
+<div id="padlock-display" class="padlock-display">_ _ _ _</div>
+<div class="padlock-grid" id="padlock-grid">
+<button type="button" class="pad-key" data-p="1">1</button>
+<button type="button" class="pad-key" data-p="2">2</button>
+<button type="button" class="pad-key" data-p="3">3</button>
+<button type="button" class="pad-key" data-p="4">4</button>
+<button type="button" class="pad-key" data-p="5">5</button>
+<button type="button" class="pad-key" data-p="6">6</button>
+<button type="button" class="pad-key" data-p="7">7</button>
+<button type="button" class="pad-key" data-p="8">8</button>
+<button type="button" class="pad-key" data-p="9">9</button>
+<button type="button" class="pad-key fn" data-pa="clear">C</button>
+<button type="button" class="pad-key" data-p="0">0</button>
+<button type="button" class="pad-key fn" data-pa="del">⌫</button>
+</div>
+<div id="padlock-feedback" class="padlock-feedback"></div>
+</div>
+</div>
+<div id="door-climax-stage" class="door-climax hidden">
+<div class="climax-tag">KLIK! GEMBOK TERBUKA</div>
+<p class="climax-text">
+Rantai besi jatuh ke lantai. Celah pintu terbuka sedikit—lorong di luar gelap gulita dan bau <strong>bunga melati</strong> menyengat.
+</p>
+<p class="climax-voice">
+"Cepat keluar… ini aku, Raka… jangan menoleh, lari saja ke lorong!"
+</p>
+<p class="climax-warn">
+Anehnya, suara jangkrik di luar <strong>mati total</strong>. Napas dingin terasa tepat di balik daun pintu. Apa yang kamu lakukan?
+</p>
+<div class="climax-choices">
+<button type="button" id="btn-choice-flash" class="btn-climax safe">
+⚡ ARAHKAN FLASH KAMERA KE BALIK PINTU DULU
+<small>Pastikan siapa yang berdiri di balik pintu sebelum melangkah</small>
+</button>
+<button type="button" id="btn-choice-run" class="btn-climax risk">
+🚪 LANGSUNG BUKA PINTU &amp; LARI KE LORONG
+<small>Percaya pada suara Raka dan kabur secepat mungkin</small>
+</button>
+</div>
+</div>
+</div>
+</section>
+</main>
+<nav class="nav-bar" aria-label="Navigasi Ponsel">
+<button type="button" id="nav-back" class="nav-btn" aria-label="Kembali">◁</button>
+<button type="button" id="nav-home" class="nav-btn" aria-label="Beranda">○</button>
+<button type="button" id="nav-cam" class="nav-btn nav-cam" aria-label="Buka Kamera">📷</button>
+</nav>
+</div>
+<div id="call-overlay" class="call-overlay hidden" role="dialog" aria-modal="true">
+<div class="call-top">
+<div class="call-status" id="call-status">PANGGILAN MASUK...</div>
+<div class="call-avatar" id="call-avatar">R</div>
+<div class="call-name" id="call-name">RAKA (KAMAR 07)</div>
+<div class="call-number" id="call-number">+62 813-0207-XXXX</div>
+</div>
+<div id="call-caption" class="call-caption hidden"></div>
+<div id="call-actions" class="call-actions">
+<button type="button" id="btn-call-decline" class="call-btn decline">
+<span>✕</span>
+<small>Tolak</small>
+</button>
+<button type="button" id="btn-call-accept" class="call-btn accept">
+<span>📞</span>
+<small>Angkat</small>
+</button>
+</div>
+<button type="button" id="btn-call-hangup" class="call-btn decline hangup hidden">
+<span>✕</span>
+<small>Tutup</small>
+</button>
+</div>
+<section id="screen-ending" class="screen screen-ending hidden">
+<div class="ending-inner">
+<div id="ending-badge" class="ending-badge">ENDING</div>
+<h2 id="ending-title" class="ending-title">...</h2>
+<p id="ending-desc" class="ending-desc"></p>
+<div id="ending-stats" class="ending-stats"></div>
+<div id="ending-collection" class="endings-strip">
+<span class="es-label">KOLEKSI ENDING: <strong id="ending-end-count">0 / 3</strong></span>
+<div id="ending-end-pills" class="es-pills"></div>
+</div>
+<div class="ending-actions">
+<button type="button" id="btn-replay" class="btn-primary">MAIN LAGI</button>
+<a href="../index.html" class="btn-outline">← Kembali ke Menu Antologi</a>
+</div>
+</div>
+</section>
+</div>
+</div>
+  <script defer src="../../warungindie-bridge.js"></script>
+</body>
+</html>

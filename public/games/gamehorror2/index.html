@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050507" />
+  <title>ANTOLOGI MALAM 02:00 — 6 Game Horor Web Ultra-Ringan</title>
+  <style>
+    :root {
+      --bg: #050507;
+      --surface: #0d0d12;
+      --surface-2: #14141c;
+      --border: #232330;
+      --text: #e2e0da;
+      --muted: #8a8794;
+      --blood: #a81c24;
+      --blood-bright: #e02b35;
+      --amber: #c9963b;
+      --emerald: #34a86e;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #020203;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    .shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: radial-gradient(ellipse at 50% 0%, #19090f 0%, var(--bg) 52%);
+      border-left: 1px solid #15151d;
+      border-right: 1px solid #15151d;
+      padding: 18px 16px 42px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .shell::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.14) 0px,
+        rgba(0, 0, 0, 0.14) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      opacity: 0.42;
+      z-index: 50;
+    }
+
+    header {
+      text-align: center;
+      padding: 10px 4px 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+      position: relative;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .live-clock {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 11px;
+      letter-spacing: 1.3px;
+      color: var(--blood-bright);
+      background: rgba(168, 28, 36, 0.12);
+      border: 1px solid rgba(168, 28, 36, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .ambient-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: #bdbac7;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .ambient-btn.on {
+      border-color: rgba(224, 43, 53, 0.55);
+      background: rgba(168, 28, 36, 0.18);
+      color: #f6b2b6;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--blood-bright);
+      animation: blink 1.4s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.2; }
+    }
+
+    h1 {
+      margin: 4px 0 6px;
+      font-size: 24px;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      font-weight: 800;
+      color: #f3efe6;
+      text-shadow: 0 0 18px rgba(224, 43, 53, 0.38);
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .progress-card {
+      background: linear-gradient(160deg, #12121a 0%, #0b0b10 100%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      margin-bottom: 14px;
+    }
+
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      margin-bottom: 7px;
+      color: #c8c5d2;
+    }
+
+    .progress-head strong {
+      font-family: "Courier New", Courier, monospace;
+      color: #f0d090;
+    }
+
+    .progress-track {
+      height: 6px;
+      background: #1b1b26;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--blood) 0%, var(--amber) 55%, var(--emerald) 100%);
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    .warning-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(201, 150, 59, 0.08);
+      border: 1px solid rgba(201, 150, 59, 0.28);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      font-size: 11.5px;
+      color: #d8bc82;
+      line-height: 1.45;
+    }
+
+    .warning-bar strong {
+      color: #f1d394;
+    }
+
+    .grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      background: linear-gradient(160deg, var(--surface-2) 0%, var(--surface) 100%);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 15px;
+      position: relative;
+      transition: transform 0.14s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      overflow: hidden;
+    }
+
+    .card.cleared {
+      border-color: rgba(52, 168, 110, 0.42);
+    }
+
+    .card:active {
+      transform: scale(0.985);
+      border-color: var(--blood-bright);
+      box-shadow: 0 0 22px rgba(168, 28, 36, 0.28);
+    }
+
+    .card:hover {
+      border-color: rgba(224, 43, 53, 0.55);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .num {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 11px;
+      color: var(--blood-bright);
+      letter-spacing: 1.1px;
+      font-weight: 700;
+    }
+
+    .badges {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #bcb9c6;
+      letter-spacing: 0.4px;
+    }
+
+    .badge.featured {
+      background: rgba(168, 28, 36, 0.22);
+      border-color: rgba(224, 43, 53, 0.45);
+      color: #f5a3a8;
+    }
+
+    .badge.prog {
+      background: rgba(52, 168, 110, 0.16);
+      border-color: rgba(52, 168, 110, 0.45);
+      color: #8ee0b5;
+      font-family: "Courier New", Courier, monospace;
+    }
+
+    .badge.tried {
+      background: rgba(201, 150, 59, 0.14);
+      border-color: rgba(201, 150, 59, 0.35);
+      color: #e6c687;
+      font-family: "Courier New", Courier, monospace;
+    }
+
+    .card h2 {
+      margin: 0 0 5px;
+      font-size: 16.5px;
+      font-weight: 700;
+      color: #f4f1ea;
+      letter-spacing: 0.3px;
+    }
+
+    .card p {
+      margin: 0 0 10px;
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: var(--muted);
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #777482;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      padding-top: 8px;
+    }
+
+    .play-cta {
+      color: var(--blood-bright);
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      font-size: 11px;
+    }
+
+    .eerie-note {
+      margin-top: 22px;
+      text-align: center;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 11px;
+      color: #5d5a66;
+      line-height: 1.6;
+    }
+
+    .eerie-note span {
+      color: #9e4348;
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="top-bar">
+        <div class="live-clock">
+          <span class="dot"></span>
+          <span id="clockText">MEMUAT WAKTU...</span>
+        </div>
+        <button id="btnAmbient" class="ambient-btn" type="button">🔇 Suasana Malam</button>
+      </div>
+      <h1>ANTOLOGI MALAM 02:00</h1>
+      <p class="subtitle">6 Game Horor Web Lokal Indonesia • 100% Pure Code • Ultra-Ringan untuk Semua HP</p>
+    </header>
+
+    <section class="progress-card" aria-label="Progres Antologi">
+      <div class="progress-head">
+        <span>PROGRES ANTOLOGI MALAM</span>
+        <strong id="anthologyCount">0 / 6 DITAMATKAN</strong>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="anthologyFill"></div></div>
+    </section>
+
+    <div class="warning-bar">
+      <div>🎧</div>
+      <div>
+        <strong>Rekomendasi:</strong> Pakai earphone, naikkan volume, dan matikan lampu kamar. Audio 3D/stereo & visual dibuat langsung oleh kode—ringan & mulus bahkan di HP kentang.
+      </div>
+    </div>
+
+    <section class="grid" aria-label="Daftar 6 Game Horor">
+      <a class="card" id="card-01" href="./01-kamar-07-ketindihan/index.html">
+        <div class="card-top">
+          <span class="num">01 / HYBRID B+E</span>
+          <div class="badges">
+            <span class="badge featured">REKOMENDASI</span>
+            <span class="badge" id="prog-01" style="display:none"></span>
+          </div>
+        </div>
+        <h2>KAMAR 07: KETINDIHAN</h2>
+        <p>Found-Phone OS (3 thread chat misteri Laras, pantangan dinamis, panggilan palsu) + Mode Kamar 2D gelap (bayangan kaki bawah pintu, petir, Flash HP & tahan mata) dengan 3 tier ending.</p>
+        <div class="meta-row">
+          <span>DOM OS + 2D Flash + 3 Ending</span>
+          <span class="play-cta">MAIN SEKARANG →</span>
+        </div>
+      </a>
+
+      <a class="card" id="card-02" href="./02-kosan-meteran-mati/index.html">
+        <div class="card-top">
+          <span class="num">02 / KONSEP A</span>
+          <div class="badges">
+            <span class="badge">TOP-DOWN SENTER</span>
+            <span class="badge" id="prog-02" style="display:none"></span>
+          </div>
+        </div>
+        <h2>KOSAN 02:00: METERAN MATI</h2>
+        <p>Survival top-down ala Darkwood dengan 2D raycast senter, token listrik PLN, bisikan jendela Kuntilanak, 3 catatan lore tersembunyi, riak suara visual, & Mode Malam Kedua.</p>
+        <div class="meta-row">
+          <span>2D Raycast Shadow + 3 Lore</span>
+          <span class="play-cta">MAIN SEKARANG →</span>
+        </div>
+      </a>
+
+      <a class="card" id="card-03" href="./03-hp-hilang-kamar-07/index.html">
+        <div class="card-top">
+          <span class="num">03 / KONSEP B</span>
+          <div class="badges">
+            <span class="badge">FOUND-PHONE OS</span>
+            <span class="badge" id="prog-03" style="display:none"></span>
+          </div>
+        </div>
+        <h2>HP HILANG: KAMAR NO. 7</h2>
+        <p>Simulasi OS HP Raka lengkap 5 aplikasi: Lockscreen PIN, Pesan bercabang, Galeri foto embun usap jari, Catatan harian rahasia, Rekaman Suara, 2 Panggilan Palsu, Kamera Flash, & 3 ending.</p>
+        <div class="meta-row">
+          <span>5-App Mobile OS + 3 Ending</span>
+          <span class="play-cta">MAIN SEKARANG →</span>
+        </div>
+      </a>
+
+      <a class="card" id="card-04" href="./04-cctv-pos-ronda/index.html">
+        <div class="card-top">
+          <span class="num">04 / KONSEP C</span>
+          <div class="badges">
+            <span class="badge">ANALOG CCTV</span>
+            <span class="badge" id="prog-04" style="display:none"></span>
+          </div>
+        </div>
+        <h2>SHIFT MALAM: CCTV POS RONDA</h2>
+        <p>Pantau 6 kamera CCTV analog 12 FPS (Gerbang, Pohon Pisang, Sumur Tua, Lorong, Kursi Goyang, Belakang Pos) + cerita Radio HT, Jendela Pos & Mode Malam Jumat Kliwon.</p>
+        <div class="meta-row">
+          <span>6-Cam 12 FPS + Radio HT</span>
+          <span class="play-cta">MAIN SEKARANG →</span>
+        </div>
+      </a>
+
+      <a class="card" id="card-05" href="./05-gang-buntu-0200/index.html">
+        <div class="card-top">
+          <span class="num">05 / KONSEP D</span>
+          <div class="badges">
+            <span class="badge">2.5D FIRST-PERSON</span>
+            <span class="badge" id="prog-05" style="display:none"></span>
+          </div>
+        </div>
+        <h2>GANG BUNTU 02:00</h2>
+        <p>Pure-code 2.5D First-Person Raycaster tanpa WebGL! Jelajahi gang malam basah dengan 15 anomali lokal (termasuk gerobak bakso tengah malam), Balik 180°, Tepuk Senter, & Arsip Codex.</p>
+        <div class="meta-row">
+          <span>2.5D Raycaster + 15 Anomali</span>
+          <span class="play-cta">MAIN SEKARANG →</span>
+        </div>
+      </a>
+
+      <a class="card" id="card-06" href="./06-ketindihan-0230/index.html">
+        <div class="card-top">
+          <span class="num">06 / KONSEP E</span>
+          <div class="badges">
+            <span class="badge">ULTRA-MINIMALIST</span>
+            <span class="badge" id="prog-06" style="display:none"></span>
+          </div>
+        </div>
+        <h2>KETINDIHAN 02:30</h2>
+        <p>Terbangun tak bisa bergerak di kamar nenek pukul 02:30. Jam dinding yang mendadak berhenti, derit per kasur, 4 zona lirikan mata, audio binaural, 2 ending Subuh, & Mode Malam Jumat.</p>
+        <div class="meta-row">
+          <span>Binaural Audio + 2 Ending</span>
+          <span class="play-cta">MAIN SEKARANG →</span>
+        </div>
+      </a>
+    </section>
+
+    <footer class="eerie-note" id="eerieNote">
+      Pure HTML5 • CSS3 • Vanilla JS • Web Audio API<br />
+      <span id="nightHint">Jangan bermain sendirian setelah tengah malam.</span>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var clockEl = document.getElementById("clockText");
+      var hintEl = document.getElementById("nightHint");
+      function updateClock() {
+        var now = new Date();
+        var hh = String(now.getHours()).padStart(2, "0");
+        var mm = String(now.getMinutes()).padStart(2, "0");
+        var ss = String(now.getSeconds()).padStart(2, "0");
+        clockEl.textContent = "LOKAL " + hh + ":" + mm + ":" + ss;
+        var h = now.getHours();
+        if (h >= 0 && h < 5) {
+          hintEl.textContent = "Sudah pukul " + hh + ":" + mm + ". Kenapa kamu masih terjaga?";
+        } else if (h >= 21) {
+          hintEl.textContent = "Malam sudah larut (" + hh + ":" + mm + "). Pastikan pintu kamarmu terkunci.";
+        }
+      }
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      function readJSON(key) {
+        try {
+          var raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) { return null; }
+      }
+
+      function setCardProgress(num, cleared, label) {
+        var card = document.getElementById("card-" + num);
+        var badge = document.getElementById("prog-" + num);
+        if (!badge || !label) return;
+        badge.style.display = "inline-block";
+        badge.textContent = label;
+        badge.classList.add(cleared ? "prog" : "tried");
+        if (cleared && card) card.classList.add("cleared");
+      }
+
+      var clearedCount = 0;
+
+      // 01: kamar07_meta_v1
+      var d1 = readJSON("kamar07_meta_v1");
+      if (d1) {
+        var e1 = Array.isArray(d1.endings) ? d1.endings.length : 0;
+        var w1 = (d1.wins || 0) > 0 || e1 > 0;
+        if (w1) { clearedCount++; setCardProgress("01", true, "✓ ENDING " + Math.max(1, e1) + "/3"); }
+        else if ((d1.deaths || 0) > 0) setCardProgress("01", false, "TEWAS " + d1.deaths + "x");
+      }
+
+      // 02: kosan02_memory_v1
+      var d2 = readJSON("kosan02_memory_v1");
+      if (d2) {
+        var lore2 = Array.isArray(d2.loreFound) ? d2.loreFound.length : 0;
+        var w2 = (d2.wins || 0) > 0 || (d2.nightmareWins || 0) > 0;
+        if (w2) { clearedCount++; setCardProgress("02", true, "✓ SELAMAT • LORE " + lore2 + "/3"); }
+        else if ((d2.deaths || 0) > 0 || lore2 > 0) setCardProgress("02", false, "LORE " + lore2 + "/3");
+      }
+
+      // 03: hp_hilang_k07_v1
+      var d3 = readJSON("hp_hilang_k07_v1");
+      if (d3) {
+        var e3 = Array.isArray(d3.endings) ? d3.endings.length : (d3.endings ? Object.keys(d3.endings).length : 0);
+        var w3 = e3 > 0 || (d3.wins || 0) > 0;
+        if (w3) { clearedCount++; setCardProgress("03", true, "✓ ENDING " + Math.max(1, e3) + "/3"); }
+        else if ((d3.plays || 0) > 0) setCardProgress("03", false, "PERNAH DIBUKA");
+      }
+
+      // 04: pos_ronda_cctv_v1
+      var d4 = readJSON("pos_ronda_cctv_v1");
+      if (d4) {
+        var w4 = (d4.wins || 0) > 0 || (d4.extremeWins || 0) > 0;
+        if (w4) { clearedCount++; setCardProgress("04", true, (d4.extremeWins > 0 ? "✓ KLIWON TAMAT" : "✓ SHIFT SELESAI")); }
+        else if ((d4.deaths || 0) > 0) setCardProgress("04", false, "GAGAL " + d4.deaths + "x");
+      }
+
+      // 05: gang_buntu_0200_v1
+      var d5 = readJSON("gang_buntu_0200_v1");
+      if (d5) {
+        var a5 = Array.isArray(d5.discovered) ? d5.discovered.length : 0;
+        var w5 = (d5.escapes || 0) > 0;
+        if (w5) { clearedCount++; setCardProgress("05", true, "✓ LOLOS • " + a5 + "/15"); }
+        else if ((d5.bestGang || 0) > 0 || a5 > 0) setCardProgress("05", false, "GANG " + (d5.bestGang || 0) + " • " + a5 + "/15");
+      }
+
+      // 06: ketindihan_0230_v1
+      var d6 = readJSON("ketindihan_0230_v1");
+      if (d6) {
+        var w6 = (d6.escapes || 0) > 0;
+        if (w6) { clearedCount++; setCardProgress("06", true, (d6.hardEscapes > 0 ? "✓ MALAM JUMAT" : "✓ BANGUN SUBUH")); }
+        else if ((d6.deaths || 0) > 0) setCardProgress("06", false, "TERTARIK " + d6.deaths + "x");
+      }
+
+      document.getElementById("anthologyCount").textContent = clearedCount + " / 6 DITAMATKAN";
+      document.getElementById("anthologyFill").style.width = Math.round((clearedCount / 6) * 100) + "%";
+
+      // Subtle procedural ambient drone toggle on Hub
+      var btnAmb = document.getElementById("btnAmbient");
+      var ambCtx = null, ambGain = null, ambOn = false;
+      btnAmb.addEventListener("click", function () {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!ambCtx) {
+          ambCtx = new AC();
+          ambGain = ambCtx.createGain();
+          ambGain.gain.value = 0.0001;
+          ambGain.connect(ambCtx.destination);
+          var osc1 = ambCtx.createOscillator();
+          osc1.type = "sine";
+          osc1.frequency.value = 46;
+          var osc2 = ambCtx.createOscillator();
+          osc2.type = "triangle";
+          osc2.frequency.value = 92.6;
+          var filt = ambCtx.createBiquadFilter();
+          filt.type = "lowpass";
+          filt.frequency.value = 135;
+          osc1.connect(filt);
+          osc2.connect(filt);
+          filt.connect(ambGain);
+          osc1.start();
+          osc2.start();
+        }
+        if (ambCtx.state === "suspended") ambCtx.resume();
+        ambOn = !ambOn;
+        ambGain.gain.setTargetAtTime(ambOn ? 0.09 : 0.0001, ambCtx.currentTime, 0.25);
+        btnAmb.classList.toggle("on", ambOn);
+        btnAmb.textContent = ambOn ? "🔊 Suasana Malam" : "🔇 Suasana Malam";
+      });
+
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) {
+          document.title = "JANGAN PINDAH TAB...";
+        } else {
+          document.title = "ANTOLOGI MALAM 02:00 — 6 Game Horor Web Ultra-Ringan";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

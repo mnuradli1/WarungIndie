@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --steam-header: #171a21;
+    --steam-bg: #1b2838;
+    --steam-bg-deep: #16202d;
+    --steam-panel: #0f1922;
+    --steam-panel-2: #2a475e;
+    --steam-text: #c7d5e0;
+    --steam-muted: #8f98a0;
+    --steam-blue: #66c0f4;
+    --steam-blue-bright: #1a9fff;
+    --steam-discount-bg: #4c6b22;
+    --steam-discount-text: #beee11;
+    --wi-accent: #f5a623;
+  }
+
+  html {
+    font-family: 'Inter', 'Motiva Sans', Arial, Helvetica, sans-serif;
+    background-color: #1b2838;
+    color: #c7d5e0;
+    scroll-behavior: smooth;
+  }
+
+  .font-mono-tech {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+/* Authentic Steam Store page background */
+.steam-page-bg {
+  background: radial-gradient(ellipse 80% 35% at 50% 0%, #2a475e 0%, #1b2838 55%, #17212e 100%);
+}
+
+/* Authentic Steam horizontal store sub-navigation bar */
+.steam-subnav {
+  background: linear-gradient(
+    90deg,
+    rgba(62, 103, 150, 0.92) 11.38%,
+    rgba(58, 120, 177, 0.8) 25.23%,
+    rgb(15, 33, 110) 100%
+  );
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.4);
+}
+
+/* Authentic Steam green CTA button */
+.steam-btn-green {
+  background: linear-gradient(to right, #75b022 5%, #588a1b 95%);
+  color: #d2efa9;
+  text-shadow: 1px 1px 0px rgba(0, 0, 0, 0.3);
+}
+.steam-btn-green:hover {
+  background: linear-gradient(to right, #8ed629 5%, #6aa621 95%);
+  color: #ffffff;
+}
+
+/* Steam Client Library Play button */
+.steam-btn-play {
+  background: linear-gradient(90deg, #59bf40 0%, #3d9e27 100%);
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.steam-btn-play:hover {
+  background: linear-gradient(90deg, #6dd653 0%, #4ab832 100%);
+}
+
+/* Authentic Steam blue button */
+.steam-btn-blue {
+  background: rgba(103, 193, 245, 0.2);
+  color: #67c1f5;
+}
+.steam-btn-blue:hover {
+  background: linear-gradient(135deg, #67c1f5 0%, #417a9b 100%);
+  color: #ffffff;
+}
+
+/* WarungIndie Signature Differentiator: Instant Web Play Strip/Button */
+.wi-btn-instant {
+  background: linear-gradient(90deg, #e89611 0%, #c97306 100%);
+  color: #11161d;
+}
+.wi-btn-instant:hover {
+  background: linear-gradient(90deg, #ffae2b 0%, #e08610 100%);
+  color: #0b0e14;
+}
+
+/* Steam dark recessed search box */
+.steam-search-input {
+  background-color: #316282;
+  box-shadow: 1px 1px 0px rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(0, 0, 0, 0.35);
+}
+.steam-search-input:hover,
+.steam-search-input:focus-within {
+  border-color: #4c9acc;
+}
+
+/* Steam discount box */
+.steam-discount-tag {
+  background-color: #4c6b22;
+  color: #beee11;
+}
+
+/* Steam tabbed list active row highlight */
+.steam-tab-row-active {
+  background: linear-gradient(to right, #c6e6f8 5%, #95bcd3 95%);
+  color: #10161d;
+}
+
+/* Scrollbar matching Steam desktop client */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: #171a21;
+}
+::-webkit-scrollbar-thumb {
+  background: #3d4450;
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #535c6b;
+}

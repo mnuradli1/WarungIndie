@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#050806">
+  <title>SHIFT MALAM: CCTV POS RONDA</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../../warungindie-embed.css" />
+</head>
+<body>
+  <div id="phone-shell" class="phone-shell">
+    <!-- CRT Scanline & Vignette Overlay -->
+    <div class="crt-overlay" aria-hidden="true"></div>
+    <div id="flash-overlay" class="flash-overlay" aria-hidden="true"></div>
+
+    <!-- TOP STATUS HUD -->
+    <header class="top-hud" aria-label="Status Pos Ronda">
+      <div class="hud-left">
+        <div class="clock-box">
+          <span class="rec-dot" id="hud-rec-dot"></span>
+          <span id="shift-clock" class="shift-clock">00:00</span>
+          <span class="shift-target">/ 05:00</span>
+        </div>
+        <div class="hud-sub" id="hud-hour-label">JAM 1 · AWAL PIKET</div>
+      </div>
+
+      <div class="hud-meters">
+        <div class="meter-row">
+          <span class="meter-lbl">DAYA</span>
+          <div class="meter-track"><div id="power-bar" class="meter-fill power-fill" style="width:100%"></div></div>
+          <span id="power-val" class="meter-num">100%</span>
+        </div>
+        <div class="meter-row">
+          <span class="meter-lbl">TENANG</span>
+          <div class="meter-track"><div id="sanity-bar" class="meter-fill sanity-fill" style="width:100%"></div></div>
+          <span id="sanity-val" class="meter-num">100%</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-guide" class="icon-btn" type="button" title="Catatan Pantangan" aria-label="Catatan Pantangan">?</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Suara" aria-label="Toggle Suara">♪</button>
+      </div>
+    </header>
+
+    <!-- MAIN ANALOG MONITOR / WINDOW VIEWPORT -->
+    <main class="monitor-bezel">
+      <div class="screen-frame" id="screen-frame">
+        <canvas id="cctv-canvas" width="320" height="216" aria-label="Layar CCTV Pos Ronda"></canvas>
+
+        <!-- On-Screen CCTV Telemetry Overlay -->
+        <div id="osd-layer" class="osd-layer">
+          <div class="osd-top">
+            <div class="osd-cam-tag">
+              <span class="osd-rec" id="osd-rec">● REC</span>
+              <span id="osd-cam-id">CAM 01</span>
+            </div>
+            <div id="osd-timestamp" class="osd-time">12 FPS · 00:00:00</div>
+          </div>
+
+          <div id="osd-warning" class="osd-warning hidden">⚠ SINYAL TERGANGGU</div>
+
+          <div class="osd-bottom">
+            <span id="osd-cam-name" class="osd-name">GERBANG DEPAN</span>
+            <span id="osd-signal" class="osd-signal">SIG ████</span>
+          </div>
+
+          <div id="osd-stare-wrap" class="osd-stare-wrap hidden">
+            <div id="osd-stare-lbl" class="osd-stare-lbl">⚠ JANGAN TATAP &gt;3,5 DETIK!</div>
+            <div class="osd-stare-track"><div id="osd-stare-bar" class="osd-stare-bar"></div></div>
+          </div>
+        </div>
+
+        <!-- Visual Audio-Radar Edge Pulses (Accessible for muted/low-volume mobile play) -->
+        <div id="radar-edge" class="radar-edge" aria-hidden="true">
+          <div id="radar-pill" class="radar-pill hidden"></div>
+        </div>
+
+        <!-- Brief First-Time Hour 1 Helper Cue -->
+        <div id="first-cue" class="first-cue hidden" aria-live="polite">
+          Tip: Ketuk CAM 01–06 untuk patroli. Pantau lampu LED &amp; jaga DAYA pos.
+        </div>
+
+        <!-- Power OFF / Darkness Screen Overlay -->
+        <div id="poweroff-layer" class="poweroff-layer hidden">
+          <div class="standby-led"></div>
+          <div class="poweroff-text" id="poweroff-text">MONITOR MATI · POS GELAP</div>
+          <div class="poweroff-sub" id="poweroff-sub">Daya mengisi ulang... dengarkan sekitar.</div>
+        </div>
+
+        <!-- Window Mode Overlay HUD -->
+        <div id="window-hud" class="window-hud hidden">
+          <div class="window-badge" id="window-badge">JENDELA POS RONDA</div>
+          <div class="window-hint" id="window-hint">Kaca tenang. Hujan gerimis di luar.</div>
+        </div>
+
+        <!-- Jumpscare Layer -->
+        <div id="scare-layer" class="scare-layer hidden" aria-hidden="true">
+          <canvas id="scare-canvas" width="320" height="216"></canvas>
+        </div>
+      </div>
+
+      <!-- Radio / Event Log Ticker -->
+      <div class="ticker-bar" role="status" aria-live="polite">
+        <span id="ticker-tag" class="ticker-tag">POS-04</span>
+        <span id="ticker-msg" class="ticker-msg">Shift malam dimulai. Pantau semua sudut kompleks.</span>
+      </div>
+    </main>
+
+    <!-- CONTROL DECK -->
+    <section class="control-deck" aria-label="Panel Kendali Pos Ronda">
+      <!-- 6 Camera Selector Grid -->
+      <div class="cam-grid" id="cam-grid">
+        <button class="cam-btn active" data-cam="0" type="button">
+          <span class="cam-led" id="led-0"></span>
+          <span class="cam-code">CAM 01</span>
+          <span class="cam-lbl">GERBANG</span>
+        </button>
+        <button class="cam-btn" data-cam="1" type="button">
+          <span class="cam-led" id="led-1"></span>
+          <span class="cam-code">CAM 02</span>
+          <span class="cam-lbl">P. PISANG</span>
+        </button>
+        <button class="cam-btn" data-cam="2" type="button">
+          <span class="cam-led" id="led-2"></span>
+          <span class="cam-code">CAM 03</span>
+          <span class="cam-lbl">SUMUR TUA</span>
+        </button>
+        <button class="cam-btn" data-cam="3" type="button">
+          <span class="cam-led" id="led-3"></span>
+          <span class="cam-code">CAM 04</span>
+          <span class="cam-lbl">LORONG</span>
+        </button>
+        <button class="cam-btn" data-cam="4" type="button">
+          <span class="cam-led" id="led-4"></span>
+          <span class="cam-code">CAM 05</span>
+          <span class="cam-lbl">KURSI GOYANG</span>
+        </button>
+        <button class="cam-btn" data-cam="5" type="button">
+          <span class="cam-led" id="led-5"></span>
+          <span class="cam-code">CAM 06</span>
+          <span class="cam-lbl">BLKG POS</span>
+        </button>
+      </div>
+
+      <!-- Tactical Action Buttons -->
+      <div class="action-grid">
+        <button id="btn-flood" class="act-btn act-flood" type="button">
+          <span class="act-title">LAMPU SOROT</span>
+          <span class="act-sub">Usir Sosok (-10% Daya)</span>
+        </button>
+        <button id="btn-reset" class="act-btn act-reset" type="button">
+          <span class="act-title">RESET SINYAL</span>
+          <span class="act-sub">Hapus Anomali (-6%)</span>
+        </button>
+        <button id="btn-window" class="act-btn act-window" type="button">
+          <span class="act-title" id="btn-window-title">JENDELA POS</span>
+          <span class="act-sub" id="btn-window-sub">Cek Kaca &amp; Gorden</span>
+        </button>
+        <button id="btn-power" class="act-btn act-power" type="button">
+          <span class="act-title" id="btn-power-title">MATIKAN MONITOR</span>
+          <span class="act-sub" id="btn-power-sub">Gelapkan &amp; Isi Daya</span>
+        </button>
+      </div>
+
+      <!-- Secondary Curtain Control (Prominent when in Window View) -->
+      <button id="btn-curtain" class="curtain-bar hidden" type="button">
+        <span id="btn-curtain-lbl">TUTUP GORDEN JENDELA</span>
+        <span class="curtain-sub" id="btn-curtain-sub">Tahan sampai suara langkah menjauh</span>
+      </button>
+    </section>
+
+    <!-- START OVERLAY SCREEN -->
+    <div id="start-screen" class="overlay-screen">
+      <div class="overlay-inner">
+        <div class="crt-stamp">UNIT KEAMANAN KOMPLEKS GRIYA MELATI</div>
+        <h1 class="game-title">SHIFT MALAM:<br><span>CCTV POS RONDA</span></h1>
+        <p class="earphone-warn">🎧 GUNAKAN EARPHONE — MATIKAN LAMPU</p>
+
+        <div id="meta-clock-note" class="meta-note"></div>
+        <div id="meta-record-note" class="meta-record hidden"></div>
+
+        <div class="rules-box">
+          <div class="rules-heading">CATATAN PENJAGA SEBELUMNYA (PANTANGAN):</div>
+          <ul class="rules-list">
+            <li><strong>Sosok Putih:</strong> Bergerak dari Pohon Pisang ke Belakang Pos. Tembak <em>LAMPU SOROT</em> di kameranya!</li>
+            <li><strong>Anomali Visual:</strong> Gerbang terbuka sendiri / timba sumur naik / kursi goyang. Tekan <em>RESET SINYAL</em>. <u>Jangan tatap &gt;3 detik!</u></li>
+            <li><strong>Gamelan / Kentongan:</strong> Jika terdengar, segera <em>MATIKAN MONITOR</em> sampai suara hilang!</li>
+            <li><strong>Ketukan Kaca (Kiri/Kanan):</strong> Buka <em>JENDELA POS</em> lalu <em>TUTUP GORDEN</em> sampai langkah kaki pergi!</li>
+          </ul>
+        </div>
+
+        <button id="btn-mode-toggle" class="mode-toggle" type="button" aria-pressed="false">
+          <span class="mode-pill-dot"></span>
+          <span id="mode-toggle-lbl">MODE: SHIFT BIASA</span>
+          <span id="mode-toggle-sub" class="mode-sub">Klik untuk Malam Jumat Kliwon</span>
+        </button>
+
+        <button id="btn-start" class="primary-cta" type="button">MULAI SHIFT (00:00)</button>
+        <a href="../index.html" class="back-link">← Kembali ke Menu Antologi</a>
+      </div>
+    </div>
+
+    <!-- PANTANGAN QUICK GUIDE MODAL -->
+    <div id="guide-modal" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Panduan Pantangan">
+      <div class="overlay-inner compact-inner">
+        <div class="crt-stamp">BUKU PIKET · DIJEDA</div>
+        <h2 class="modal-title">4 PANTANGAN POS RONDA</h2>
+        <div class="rules-box">
+          <ul class="rules-list">
+            <li><strong>1. SOSOK PUTIH (CAM 02→01/04→06):</strong> Sorot dengan <em>LAMPU SOROT</em> sebelum sampai di Belakang Pos.</li>
+            <li><strong>2. ANOMALI SINYAL (CAM 01/03/04/05):</strong> Tekan <em>RESET SINYAL</em>. Jangan menatap anomali lebih dari 3,5 detik!</li>
+            <li><strong>3. GAMELAN PELOG / KENTONGAN:</strong> Segera tekan <em>MATIKAN MONITOR</em> hingga malam kembali tenang.</li>
+            <li><strong>4. KETUKAN KACA POS:</strong> Pindah ke <em>JENDELA POS</em> &amp; <em>TUTUP GORDEN</em>. Jangan buka sebelum suara langkah menjauh!</li>
+            <li><strong>⚡ DAYA LISTRIK:</strong> Matikan monitor saat aman untuk mengisi ulang listrik pos.</li>
+          </ul>
+        </div>
+        <button id="btn-close-guide" class="primary-cta" type="button">LANJUTKAN PIKET</button>
+      </div>
+    </div>
+
+    <!-- GAME OVER / VICTORY SCREEN -->
+    <div id="end-screen" class="overlay-screen hidden">
+      <div class="overlay-inner">
+        <div id="end-stamp" class="crt-stamp">LAPORAN SHIFT MALAM</div>
+        <h2 id="end-title" class="end-title">SHIFT GAGAL</h2>
+        <p id="end-desc" class="end-desc"></p>
+        <div id="end-stats" class="end-stats"></div>
+        <p id="end-postscript" class="end-postscript"></p>
+        <button id="btn-restart" class="primary-cta" type="button">ULANGI SHIFT</button>
+        <a href="../index.html" class="back-link">← Kembali ke Menu Antologi</a>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="audio.js"></script>
+  <script defer src="game.js"></script>
+  <script defer src="../../warungindie-bridge.js"></script>
+</body>
+</html>

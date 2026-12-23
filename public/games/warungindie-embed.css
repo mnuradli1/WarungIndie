@@ -1,0 +1,53 @@
+/* WarungIndie Embedded Arcade Polish — applied across all @GameHorror2 builds */
+
+html.wi-embedded,
+html.wi-embedded body {
+  overflow-x: hidden !important;
+  scrollbar-width: thin;
+  scrollbar-color: #2c3446 #050608;
+}
+
+/* Fix inline bold flex-gap defect in 01-kamar-07-ketindihan (.start-rules li) */
+.start-rules li {
+  display: block !important;
+  position: relative !important;
+  padding-left: 20px !important;
+  text-align: left !important;
+}
+.start-rules li > span:first-child {
+  position: absolute !important;
+  left: 0 !important;
+  top: 0 !important;
+}
+
+/* Fix inline bold flex-gap defect in 05-gang-buntu-0200 (.rules-card li) */
+.rules-card li {
+  display: block !important;
+  position: relative !important;
+  padding-left: 26px !important;
+  text-align: left !important;
+}
+.rules-card li > .rule-num {
+  position: absolute !important;
+  left: 0 !important;
+  top: 0 !important;
+}
+
+/* Subtle polish on WarungIndie back button inside embedded iframe */
+html.wi-embedded a[data-wi-exit="true"] {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #fbbf24 !important;
+  text-decoration: none !important;
+  font-weight: 600;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+html.wi-embedded a[data-wi-exit="true"]:hover {
+  background: rgba(245, 158, 11, 0.24);
+}

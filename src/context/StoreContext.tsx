@@ -1,0 +1,493 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { GAMES, HORROR_ANTHOLOGY_BUNDLE } from '../data/games';
+import type {
+  CartItem,
+  Game,
+  GameAchievement,
+  GameReview,
+  LibraryEntry,
+  LiveTelemetry,
+} from '../types/game';
+
+export type ActivePage = 'store' | 'web-arcade' | 'library' | 'detail';
+
+interface StoreState {
+  activePage: ActivePage;
+  selectedGameSlug: string | null;
+  activePlayerGameId: string | null;
+  cart: CartItem[];
+  wishlist: string[];
+  library: Record<string, LibraryEntry>;
+  unlockedAchievements: Record<string, string>;
+  liveTelemetry: LiveTelemetry | null;
+  achievementToast: { gameTitle: string; achievement: GameAchievement } | null;
+  walletBalance: number;
+  userReviews: Record<string, GameReview[]>;
+  cartOpen: boolean;
+  submitModalOpen: boolean;
+  toastMessage: string | null;
+}
+
+interface StoreContextValue extends StoreState {
+  games: Game[];
+  bundle: typeof HORROR_ANTHOLOGY_BUNDLE;
+  navigateStore: () => void;
+  navigateWebArcade: () => void;
+  navigateLibrary: () => void;
+  openGameDetail: (slug: string) => void;
+  launchWebGame: (gameId: string) => void;
+  closeWebGame: () => void;
+  unlockAchievement: (gameId: string, achievementId: string) => void;
+  addToCart: (item: CartItem) => void;
+  removeFromCart: (id: string) => void;
+  toggleWishlist: (gameId: string) => void;
+  addFreeGameToLibrary: (gameId: string) => void;
+  checkoutCart: (paymentMethod: string) => { ok: boolean; message: string };
+  addReview: (gameId: string, review: Omit<GameReview, 'id' | 'date'>) => void;
+  incrementPlaytime: (gameId: string, deltaSeconds: number) => void;
+  setCartOpen: (open: boolean) => void;
+  setSubmitModalOpen: (open: boolean) => void;
+  showToast: (msg: string) => void;
+  isOwnedPaid: (gameId: string) => boolean;
+  isInLibrary: (gameId: string) => boolean;
+  isInCart: (id: string) => boolean;
+  getGameAchievementProgress: (gameId: string) => { unlocked: number; total: number };
+}
+
+const STORAGE_KEY = 'warungindie_store_v2';
+
+const defaultLibrary: Record<string, LibraryEntry> = {
+  'kamar-07-ketindihan': {
+    gameId: 'kamar-07-ketindihan',
+    addedAt: '2026-12-23',
+    ownedEdition: 'web-free',
+    playtimeSeconds: 0,
+  },
+  'kosan-meteran-mati': {
+    gameId: 'kosan-meteran-mati',
+    addedAt: '2026-12-23',
+    ownedEdition: 'web-free',
+    playtimeSeconds: 0,
+  },
+  'hp-hilang-kamar-07': {
+    gameId: 'hp-hilang-kamar-07',
+    addedAt: '2026-12-23',
+    ownedEdition: 'web-free',
+    playtimeSeconds: 0,
+  },
+  'cctv-pos-ronda': {
+    gameId: 'cctv-pos-ronda',
+    addedAt: '2026-12-23',
+    ownedEdition: 'web-free',
+    playtimeSeconds: 0,
+  },
+  'gang-buntu-0200': {
+    gameId: 'gang-buntu-0200',
+    addedAt: '2026-12-23',
+    ownedEdition: 'web-free',
+    playtimeSeconds: 0,
+  },
+  'ketindihan-0230': {
+    gameId: 'ketindihan-0230',
+    addedAt: '2026-12-23',
+    ownedEdition: 'web-free',
+    playtimeSeconds: 0,
+  },
+};
+
+function loadPersisted() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('warungindie_store_v1');
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function playAchievementChime() {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+      gain.gain.setValueAtTime(0.0001, now + idx * 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.08, now + idx * 0.08 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.08);
+      osc.stop(now + idx * 0.08 + 0.36);
+    });
+  } catch {
+    // ignore audio policy block
+  }
+}
+
+const StoreContext = createContext<StoreContextValue | null>(null);
+
+export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const persisted = useMemo(() => loadPersisted(), []);
+
+  const [activePage, setActivePage] = useState<ActivePage>('store');
+  const [selectedGameSlug, setSelectedGameSlug] = useState<string | null>(null);
+  const [activePlayerGameId, setActivePlayerGameId] = useState<string | null>(null);
+  const [cart, setCart] = useState<CartItem[]>(persisted?.cart ?? []);
+  const [wishlist, setWishlist] = useState<string[]>(persisted?.wishlist ?? ['warung-kopi-malam']);
+  const [library, setLibrary] = useState<Record<string, LibraryEntry>>(
+    persisted?.library ? { ...defaultLibrary, ...persisted.library } : defaultLibrary
+  );
+  const [unlockedAchievements, setUnlockedAchievements] = useState<Record<string, string>>(
+    persisted?.unlockedAchievements ?? {}
+  );
+  const [liveTelemetry, setLiveTelemetry] = useState<LiveTelemetry | null>(null);
+  const [achievementToast, setAchievementToast] = useState<{
+    gameTitle: string;
+    achievement: GameAchievement;
+  } | null>(null);
+  const [walletBalance, setWalletBalance] = useState<number>(persisted?.walletBalance ?? 250000);
+  const [userReviews, setUserReviews] = useState<Record<string, GameReview[]>>(
+    persisted?.userReviews ?? {}
+  );
+  const [cartOpen, setCartOpen] = useState(false);
+  const [submitModalOpen, setSubmitModalOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          cart,
+          wishlist,
+          library,
+          unlockedAchievements,
+          walletBalance,
+          userReviews,
+        })
+      );
+    } catch {
+      // ignore quota errors
+    }
+  }, [cart, wishlist, library, unlockedAchievements, walletBalance, userReviews]);
+
+  const unlockAchievement = useCallback((gameId: string, achievementId: string) => {
+    const game = GAMES.find((g) => g.id === gameId);
+    const ach = game?.achievements.find((a) => a.id === achievementId);
+    if (!game || !ach) return;
+
+    setUnlockedAchievements((prev) => {
+      if (prev[achievementId]) return prev;
+      playAchievementChime();
+      setAchievementToast({ gameTitle: game.title, achievement: ach });
+      return {
+        ...prev,
+        [achievementId]: new Date().toISOString(),
+      };
+    });
+  }, []);
+
+  // Listen to WarungIndie Bridge SDK postMessage events from embedded games
+  useEffect(() => {
+    const onMessage = (ev: MessageEvent) => {
+      const data = ev.data;
+      if (!data || data.source !== 'warungindie-bridge') return;
+
+      if (data.type === 'WI_EXIT_TO_STORE') {
+        setActivePlayerGameId(null);
+        setLiveTelemetry(null);
+      } else if (data.type === 'WI_TELEMETRY') {
+        setLiveTelemetry({
+          gameId: data.gameId,
+          status: data.status,
+          clock: data.clock,
+          primaryLabel: data.primaryLabel,
+          primaryValue: data.primaryValue,
+          secondaryLabel: data.secondaryLabel,
+          secondaryValue: data.secondaryValue,
+        });
+      } else if (data.type === 'WI_ACHIEVEMENT' && data.gameId && data.achievementId) {
+        unlockAchievement(data.gameId, data.achievementId);
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [unlockAchievement]);
+
+  useEffect(() => {
+    if (!achievementToast) return;
+    const t = setTimeout(() => setAchievementToast(null), 4600);
+    return () => clearTimeout(t);
+  }, [achievementToast]);
+
+  // Sync URL hash lightly for deep linking (#game/slug)
+  useEffect(() => {
+    const handleHash = () => {
+      const hash = window.location.hash;
+      if (hash.startsWith('#game/')) {
+        const slug = hash.replace('#game/', '');
+        if (GAMES.some((g) => g.slug === slug)) {
+          setSelectedGameSlug(slug);
+          setActivePage('detail');
+        }
+      } else if (hash === '#library') {
+        setActivePage('library');
+      } else if (hash === '#arcade') {
+        setActivePage('web-arcade');
+      }
+    };
+    handleHash();
+    window.addEventListener('hashchange', handleHash);
+    return () => window.removeEventListener('hashchange', handleHash);
+  }, []);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+  };
+
+  useEffect(() => {
+    if (!toastMessage) return;
+    const t = setTimeout(() => setToastMessage(null), 3200);
+    return () => clearTimeout(t);
+  }, [toastMessage]);
+
+  const navigateStore = () => {
+    setActivePage('store');
+    setSelectedGameSlug(null);
+    window.history.replaceState(null, '', '#');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateWebArcade = () => {
+    setActivePage('web-arcade');
+    setSelectedGameSlug(null);
+    window.history.replaceState(null, '', '#arcade');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateLibrary = () => {
+    setActivePage('library');
+    setSelectedGameSlug(null);
+    window.history.replaceState(null, '', '#library');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openGameDetail = (slug: string) => {
+    setSelectedGameSlug(slug);
+    setActivePage('detail');
+    window.history.replaceState(null, '', `#game/${slug}`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const launchWebGame = (gameId: string) => {
+    const game = GAMES.find((g) => g.id === gameId);
+    if (!game?.playUrl) {
+      showToast('Game ini belum memiliki versi browser — tersedia dalam versi unduh.');
+      return;
+    }
+    setLiveTelemetry(null);
+    setLibrary((prev) => {
+      const existing = prev[gameId];
+      return {
+        ...prev,
+        [gameId]: {
+          gameId,
+          addedAt: existing?.addedAt ?? new Date().toISOString().slice(0, 10),
+          ownedEdition: existing?.ownedEdition ?? 'web-free',
+          playtimeSeconds: existing?.playtimeSeconds ?? 0,
+          lastPlayedAt: new Date().toISOString(),
+        },
+      };
+    });
+    setActivePlayerGameId(gameId);
+  };
+
+  const closeWebGame = () => {
+    setActivePlayerGameId(null);
+    setLiveTelemetry(null);
+  };
+
+  const addToCart = (item: CartItem) => {
+    if (cart.some((c) => c.id === item.id)) {
+      setCartOpen(true);
+      return;
+    }
+    setCart((prev) => [...prev, item]);
+    showToast(`"${item.title}" ditambahkan ke keranjang.`);
+    setCartOpen(true);
+  };
+
+  const removeFromCart = (id: string) => {
+    setCart((prev) => prev.filter((c) => c.id !== id));
+  };
+
+  const toggleWishlist = (gameId: string) => {
+    const game = GAMES.find((g) => g.id === gameId);
+    setWishlist((prev) => {
+      if (prev.includes(gameId)) {
+        if (game) showToast(`"${game.title}" dihapus dari Wishlist.`);
+        return prev.filter((id) => id !== gameId);
+      }
+      if (game) showToast(`"${game.title}" disimpan ke Wishlist!`);
+      return [...prev, gameId];
+    });
+  };
+
+  const addFreeGameToLibrary = (gameId: string) => {
+    const game = GAMES.find((g) => g.id === gameId);
+    setLibrary((prev) => ({
+      ...prev,
+      [gameId]: prev[gameId] ?? {
+        gameId,
+        addedAt: new Date().toISOString().slice(0, 10),
+        ownedEdition: 'web-free',
+        playtimeSeconds: 0,
+      },
+    }));
+    if (game) showToast(`"${game.title}" ditambahkan ke Pustaka kamu!`);
+  };
+
+  const checkoutCart = (paymentMethod: string) => {
+    const total = cart.reduce((sum, item) => sum + item.priceIdr, 0);
+    if (cart.length === 0) return { ok: false, message: 'Keranjang masih kosong.' };
+
+    if (paymentMethod === 'saldo' && walletBalance < total) {
+      return {
+        ok: false,
+        message: 'WarungSaldo tidak mencukupi. Pilih metode QRIS / E-Wallet untuk simulasi instan.',
+      };
+    }
+
+    if (paymentMethod === 'saldo') {
+      setWalletBalance((b) => b - total);
+    }
+
+    const nowDate = new Date().toISOString().slice(0, 10);
+    setLibrary((prev) => {
+      const next = { ...prev };
+      for (const item of cart) {
+        if (item.type === 'bundle' && item.id === HORROR_ANTHOLOGY_BUNDLE.id) {
+          for (const gid of HORROR_ANTHOLOGY_BUNDLE.gameIds) {
+            next[gid] = {
+              gameId: gid,
+              addedAt: next[gid]?.addedAt ?? nowDate,
+              ownedEdition: 'supporter-paid',
+              playtimeSeconds: next[gid]?.playtimeSeconds ?? 0,
+              lastPlayedAt: next[gid]?.lastPlayedAt,
+            };
+          }
+        } else {
+          next[item.id] = {
+            gameId: item.id,
+            addedAt: next[item.id]?.addedAt ?? nowDate,
+            ownedEdition: 'supporter-paid',
+            playtimeSeconds: next[item.id]?.playtimeSeconds ?? 0,
+            lastPlayedAt: next[item.id]?.lastPlayedAt,
+          };
+        }
+      }
+      return next;
+    });
+
+    setCart([]);
+    showToast('Pembayaran berhasil! Semua item sudah aktif di Pustaka kamu.');
+    return { ok: true, message: 'Transaksi berhasil! Game telah ditambahkan ke Pustaka.' };
+  };
+
+  const addReview = (gameId: string, review: Omit<GameReview, 'id' | 'date'>) => {
+    const newRev: GameReview = {
+      ...review,
+      id: `user-rev-${Date.now()}`,
+      date: 'Baru saja',
+    };
+    setUserReviews((prev) => ({
+      ...prev,
+      [gameId]: [newRev, ...(prev[gameId] ?? [])],
+    }));
+    showToast('Ulasan kamu berhasil dipublikasikan!');
+  };
+
+  const incrementPlaytime = (gameId: string, deltaSeconds: number) => {
+    setLibrary((prev) => {
+      const curr = prev[gameId];
+      if (!curr) return prev;
+      return {
+        ...prev,
+        [gameId]: {
+          ...curr,
+          playtimeSeconds: curr.playtimeSeconds + deltaSeconds,
+          lastPlayedAt: new Date().toISOString(),
+        },
+      };
+    });
+  };
+
+  const isOwnedPaid = (gameId: string) => library[gameId]?.ownedEdition === 'supporter-paid';
+  const isInLibrary = (gameId: string) => Boolean(library[gameId]);
+  const isInCart = (id: string) => cart.some((c) => c.id === id);
+
+  const getGameAchievementProgress = (gameId: string) => {
+    const game = GAMES.find((g) => g.id === gameId);
+    if (!game) return { unlocked: 0, total: 0 };
+    const unlocked = game.achievements.filter((a) => Boolean(unlockedAchievements[a.id])).length;
+    return { unlocked, total: game.achievements.length };
+  };
+
+  return (
+    <StoreContext.Provider
+      value={{
+        games: GAMES,
+        bundle: HORROR_ANTHOLOGY_BUNDLE,
+        activePage,
+        selectedGameSlug,
+        activePlayerGameId,
+        cart,
+        wishlist,
+        library,
+        unlockedAchievements,
+        liveTelemetry,
+        achievementToast,
+        walletBalance,
+        userReviews,
+        cartOpen,
+        submitModalOpen,
+        toastMessage,
+        navigateStore,
+        navigateWebArcade,
+        navigateLibrary,
+        openGameDetail,
+        launchWebGame,
+        closeWebGame,
+        unlockAchievement,
+        addToCart,
+        removeFromCart,
+        toggleWishlist,
+        addFreeGameToLibrary,
+        checkoutCart,
+        addReview,
+        incrementPlaytime,
+        setCartOpen,
+        setSubmitModalOpen,
+        showToast,
+        isOwnedPaid,
+        isInLibrary,
+        isInCart,
+        getGameAchievementProgress,
+      }}
+    >
+      {children}
+    </StoreContext.Provider>
+  );
+};
+
+export function useStore() {
+  const ctx = useContext(StoreContext);
+  if (!ctx) throw new Error('useStore must be used inside StoreProvider');
+  return ctx;
+}

@@ -1,0 +1,201 @@
+import React, { useState } from 'react';
+import { CheckCircle2, Play, Zap } from 'lucide-react';
+import { StoreProvider, useStore } from './context/StoreContext';
+import { Navbar } from './components/Navbar';
+import { SteamSidebar } from './components/SteamSidebar';
+import { HeroSpotlight } from './components/HeroSpotlight';
+import { BundleSpotlight } from './components/BundleSpotlight';
+import { CatalogSection, type QuickFilter } from './components/CatalogSection';
+import { GameDetailView } from './components/GameDetailView';
+import { LibraryView } from './components/LibraryView';
+import { WebArcadePlayer } from './components/WebArcadePlayer';
+import { CartDrawer } from './components/CartDrawer';
+import { SubmitGameModal } from './components/SubmitGameModal';
+import { Footer } from './components/Footer';
+
+const WarungIndieShell: React.FC = () => {
+  const { activePage, toastMessage, achievementToast, games, launchWebGame, openGameDetail } =
+    useStore();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [quickFilter, setQuickFilter] = useState<QuickFilter>('all');
+  const [selectedGenre, setSelectedGenre] = useState<string>('Semua');
+
+  const horrorGames = games.filter((g) => g.sessionSource === '@GameHorror2');
+
+  const handleNavQuickFilter = (f: string) => {
+    if (f === 'all' || f === 'web' || f === 'gamehorror2' || f === 'paid' || f === 'discount') {
+      setQuickFilter(f);
+    }
+  };
+
+  return (
+    <div className="steam-page-bg flex min-h-screen flex-col">
+      <Navbar
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        onQuickFilter={handleNavQuickFilter}
+      />
+
+      <main className="mx-auto w-full max-w-[1140px] flex-1 px-4 pt-5 pb-6">
+        {activePage === 'store' && (
+          /* Authentic Steam Store Layout: Left 205px Sidebar + Right Main Store Column */
+          <div className="flex items-start gap-6">
+            <SteamSidebar
+              selectedGenre={selectedGenre}
+              onSelectGenre={setSelectedGenre}
+              onQuickFilter={setQuickFilter}
+            />
+
+            <div className="min-w-0 flex-1 space-y-9">
+              <HeroSpotlight />
+              <BundleSpotlight />
+              <CatalogSection
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                quickFilter={quickFilter}
+                onQuickFilterChange={setQuickFilter}
+                selectedGenre={selectedGenre}
+                onSelectGenre={setSelectedGenre}
+              />
+            </div>
+          </div>
+        )}
+
+        {activePage === 'web-arcade' && (
+          <div className="space-y-6">
+            {/* WarungIndie Differentiator Banner — Styled with Steam Sharp Geometry */}
+            <section className="border-l-4 border-[#f5a623] bg-gradient-to-r from-[#24374a] via-[#1b2b3b] to-[#16202d] p-5 shadow-[0_0_10px_rgba(0,0,0,0.5)]">
+              <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+                <div className="max-w-2xl">
+                  <div className="inline-flex items-center gap-1.5 font-mono-tech text-[11px] font-bold tracking-wider text-[#f5a623] uppercase">
+                    <Zap className="h-3.5 w-3.5 fill-current" />
+                    PEMBEDA WARUNGINDIE • INSTANT WEB ARCADE
+                  </div>
+                  <h1 className="mt-1 text-[24px] font-semibold text-white">
+                    Main Game Versi Web Langsung di Tempat — Tanpa Install
+                  </h1>
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-[#acb2b8]">
+                    Berbeda dari toko game konvensional yang mewajibkan unduh gigabyte, di
+                    WarungIndie seluruh 6 game horor dari sesi{' '}
+                    <strong className="text-[#66c0f4]">@GameHorror2</strong> langsung berjalan di
+                    browser dengan Steam-style Overlay, Telemetri Live, pengatur Gamma, dan 24
+                    Pencapaian otomatis.
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => launchWebGame('kamar-07-ketindihan')}
+                  className="wi-btn-instant inline-flex shrink-0 items-center gap-2 rounded-[2px] px-5 py-3 text-[13px] font-extrabold shadow-lg"
+                >
+                  <Play className="h-4 w-4 fill-current" />
+                  MULAI MARATHON (EP. 01)
+                </button>
+              </div>
+            </section>
+
+            {/* 6 Playable Web Games Grid in Sharp Steam Capsule Style */}
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+              {horrorGames.map((g) => (
+                <div
+                  key={g.id}
+                  className="group flex flex-col bg-[#16202d] shadow-[0_0_6px_rgba(0,0,0,0.45)]"
+                >
+                  <div
+                    onClick={() => launchWebGame(g.id)}
+                    className="relative aspect-video cursor-pointer overflow-hidden bg-black"
+                  >
+                    <img
+                      src={g.coverImage}
+                      alt={g.title}
+                      className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                    />
+                    <span className="absolute top-2 left-2 rounded-[2px] bg-[#171a21]/90 px-2 py-0.5 font-mono-tech text-[10px] font-bold text-[#f5a623]">
+                      {g.episodeCode}
+                    </span>
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition group-hover:opacity-100">
+                      <span className="wi-btn-instant inline-flex items-center gap-1.5 rounded-[2px] px-4 py-2 text-[12px] font-extrabold shadow-xl">
+                        <Play className="h-3.5 w-3.5 fill-current" />
+                        MAIN SEKARANG
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex flex-1 flex-col justify-between p-3.5">
+                    <div>
+                      <h3 className="text-[15px] font-semibold text-white">{g.title}</h3>
+                      <p className="mt-1 line-clamp-2 text-[12px] text-[#8f98a0]">
+                        {g.shortDescription}
+                      </p>
+                    </div>
+                    <div className="mt-3.5 flex items-center gap-2">
+                      <button
+                        onClick={() => launchWebGame(g.id)}
+                        className="wi-btn-instant flex flex-1 items-center justify-center gap-1.5 rounded-[2px] py-2 text-[12px] font-extrabold"
+                      >
+                        <Play className="h-3.5 w-3.5 fill-current" />
+                        Main di Tempat
+                      </button>
+                      <button
+                        onClick={() => openGameDetail(g.slug)}
+                        className="steam-btn-blue rounded-[2px] px-3 py-2 text-[12px] font-semibold"
+                      >
+                        Detail
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {activePage === 'detail' && <GameDetailView />}
+        {activePage === 'library' && <LibraryView />}
+      </main>
+
+      <Footer />
+
+      {/* Overlays */}
+      <WebArcadePlayer />
+      <CartDrawer />
+      <SubmitGameModal />
+
+      {/* Authentic Steam-Style Dark Steel Achievement Unlocked Toast */}
+      {achievementToast && (
+        <div className="fixed right-4 bottom-4 z-[60] flex w-80 items-center gap-3 border border-[#4c6b8a] bg-[#1b2838] p-3 shadow-[0_0_20px_rgba(0,0,0,0.85)]">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-[#66c0f4]/50 bg-[#171a21] text-2xl">
+            {achievementToast.achievement.icon}
+          </div>
+          <div className="min-w-0">
+            <div className="font-mono-tech text-[10px] font-bold tracking-wider text-[#66c0f4] uppercase">
+              PENCAPAIAN TERBUKA
+            </div>
+            <div className="truncate text-[13px] font-semibold text-white">
+              {achievementToast.achievement.title}
+            </div>
+            <div className="truncate text-[11px] text-[#8f98a0]">
+              {achievementToast.gameTitle}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Global Utility Toast */}
+      {toastMessage && (
+        <div className="fixed bottom-4 left-4 z-50 flex items-center gap-2 border border-[#2a475e] bg-[#171a21] px-4 py-2.5 text-[12px] font-medium text-[#c7d5e0] shadow-2xl">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#59bf40]" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export function App() {
+  return (
+    <StoreProvider>
+      <WarungIndieShell />
+    </StoreProvider>
+  );
+}
+
+export default App;
