@@ -84,13 +84,13 @@ function copyRecursive(src, dest, depth = 0, skipDirs = []) {
   }
 }
 
-// 1. Sync @GameHorror2 (12 games)
+// 1. Sync @GameHorror2 (16 games)
 const gh2Source = path.resolve(projectRoot, '..', 'GameHorror2');
 const gh2Target = path.resolve(projectRoot, 'public', 'games', 'gamehorror2');
 if (fs.existsSync(gh2Source)) {
   fs.mkdirSync(gh2Target, { recursive: true });
   copyRecursive(gh2Source, gh2Target);
-  console.log(`[sync-games] Synced @GameHorror2 (12 games) -> ${gh2Target}`);
+  console.log(`[sync-games] Synced @GameHorror2 (16 games) -> ${gh2Target}`);
 } else {
   console.log(`[sync-games] Skipping @GameHorror2 (source not found, using committed build)`);
 }
@@ -100,7 +100,11 @@ const gh1Source = path.resolve(projectRoot, '..', 'Games Horror');
 const gh1Target = path.resolve(projectRoot, 'public', 'games', 'games-horror');
 if (fs.existsSync(gh1Source)) {
   fs.mkdirSync(gh1Target, { recursive: true });
-  const skipGh1 = ['reports', 'research_notes'];
+  const skipGh1 = ['reports', 'research_notes', 'sketsa-versi-1'];
+  for (const stale of ['sketsa-versi-1']) {
+    const p = path.join(gh1Target, stale);
+    if (fs.existsSync(p)) fs.rmSync(p, { recursive: true, force: true });
+  }
   for (const entry of fs.readdirSync(gh1Source, { withFileTypes: true })) {
     if (!entry.isDirectory() || entry.name.startsWith('.') || skipGh1.includes(entry.name)) continue;
     const sub = path.join(gh1Source, entry.name);

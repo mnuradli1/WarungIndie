@@ -17,6 +17,17 @@ const PORT = 9231;
 
 const ONLY_NEW = process.argv.includes('--new-only');
 const ONLY_GH6 = process.argv.includes('--gh6');
+const ONLY_BATCH7 = process.argv.includes('--batch7');
+
+const BATCH7_TARGETS = [
+  { id: 'jamuan', url: `${BASE}/games/games-horror/jamuan/index.html`, startSel: '#bBaru', postSel: '#bSurat', w: 1280, h: 720, skipCards: false },
+  { id: 'raga', url: `${BASE}/games/games-horror/raga/index.html`, startSel: '#bPlay', w: 1280, h: 720, skipCards: true },
+  { id: 'sketsa', url: `${BASE}/games/games-horror/sketsa/index.html`, startSel: '#bPlay', w: 1280, h: 720, skipCards: true },
+  { id: 'lingkaran-lilin-coop', url: `${BASE}/games/gamehorror2/13-lingkaran-lilin-coop/index.html`, startSel: '#btn-start, button.primary, button', w: 960, h: 540 },
+  { id: 'alas-roban-0100', url: `${BASE}/games/gamehorror2/14-alas-roban-0100/index.html`, startSel: '#btn-start, button.primary, button', w: 960, h: 540 },
+  { id: 'angkringan-0200', url: `${BASE}/games/gamehorror2/15-angkringan-0200/index.html`, startSel: '#btn-start, button.primary, button', w: 960, h: 540 },
+  { id: 'petak-umpet-boneka', url: `${BASE}/games/gamehorror2/16-petak-umpet-boneka/index.html`, startSel: '#btn-start, button.primary, button', w: 960, h: 540 },
+];
 
 const GH6_TARGETS = [
   { id: 'dalang-terakhir', url: `${BASE}/games/games-horror/dalang-terakhir/index.html`, startSel: '#bPlay', w: 1280, h: 720, skipCards: true },
@@ -50,7 +61,7 @@ const ALL_TARGETS = [
   { id: 'pos-ronda', url: `${BASE}/games/games-horror/pos-ronda/index.html`, startSel: '#bPlay', w: 1280, h: 720, skipCards: true },
 ];
 
-const TARGETS = ONLY_GH6 ? GH6_TARGETS : ONLY_NEW ? NEW_TARGETS : [...ALL_TARGETS, ...GH6_TARGETS];
+const TARGETS = ONLY_BATCH7 ? BATCH7_TARGETS : ONLY_GH6 ? GH6_TARGETS : ONLY_NEW ? NEW_TARGETS : [...ALL_TARGETS, ...GH6_TARGETS, ...BATCH7_TARGETS];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 class CDPClient {
@@ -138,6 +149,16 @@ async function run() {
       })()`,
     });
     await sleep(1400);
+
+    if (t.postSel) {
+      await cdp.send('Runtime.evaluate', {
+        expression: `(() => {
+          const btn = document.querySelector(${JSON.stringify(t.postSel)});
+          if (btn) btn.click();
+        })()`,
+      });
+      await sleep(1500);
+    }
 
     if (t.skipCards) {
       for (let c = 0; c < 5; c++) {

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sumur Tua</title>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="icon" href="data:,"><title>Sumur Tua</title>
 <style>
 *{box-sizing:border-box;margin:0}[hidden]{display:none!important}html,body{height:100%;background:#080604;color:#d9cdb4;overflow:hidden;font-family:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;user-select:none;-webkit-user-select:none}
 #cv{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;background:#000}
@@ -23,6 +23,10 @@ label{display:flex;justify-content:space-between;align-items:center;gap:16px;fon
 #tip{position:absolute;width:max-content;box-sizing:border-box;left:50%;top:15%;transform:translateX(-50%);max-width:min(620px,88vw);padding:9px 18px;background:#080604cc;border-left:3px solid #e08a35;font-size:18px;line-height:1.45;opacity:0;transition:opacity .35s;z-index:3}#tip b{font-weight:400;border:1px solid #e08a35;padding:0 7px;color:#f0e2c0}#snd{white-space:pre-line}
 @media(max-width:760px){#tip{font-size:16px;top:17%}#cap{font-size:18px;bottom:36%}#snd{font-size:16px;bottom:30%}#info{font-size:15px}#menu,#pause{background:#080604c8}}
 @media(max-height:460px){#tip{font-size:14px;top:10%;max-width:60vw;padding:5px 12px}#cap{font-size:18px;bottom:24%}#snd{font-size:15px;bottom:14%;left:20%;right:30%}#info{font-size:14px;top:8px}h1{font-size:44px}}
+body.sentuh #menu,body.sentuh #pause{background:#080604ec}body.sentuh button:hover{background:#33241a;color:#f0e2c0}.keys>*{align-self:start}
+body.sentuh #info{left:calc(16px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top))}
+body.sentuh:not(.tegak) #cap{left:calc(215px*var(--u));right:calc(190px*var(--u));bottom:19%;font-size:17px}body.sentuh:not(.tegak) #snd{left:calc(215px*var(--u));right:calc(190px*var(--u));bottom:5%;font-size:15px}body.sentuh:not(.tegak) #tip{top:9%;max-width:min(420px,48vw);font-size:15px;padding:6px 13px}
+body.tegak #dot{top:calc(var(--ct) + var(--ch)/2)}body.tegak #pr{top:calc(var(--ct) + var(--ch)*.62)}body.tegak #bar{top:calc(var(--ct) + var(--ch)*.72)}body.tegak #tip{top:calc(var(--ct) + 8px);font-size:15px;padding:6px 12px}body.tegak #cap{left:5%;right:5%;bottom:auto;top:calc(var(--ct) + var(--ch) + 10px);font-size:17px}body.tegak #snd{left:5%;right:5%;bottom:auto;top:calc(var(--ct) + var(--ch)*.82);font-size:15px}
 </style>  <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head><body>
 <canvas id="cv" aria-label="Tampilan permainan"></canvas>
@@ -35,12 +39,14 @@ label{display:flex;justify-content:space-between;align-items:center;gap:16px;fon
   <button id="bCont" hidden>Lanjutkan</button><button id="bPlay">Turun</button><button id="bHow">Cara bermain</button><button id="bSet">Pengaturan</button><button id="bFull">Layar penuh</button>
   <p class="warn">Berisi kejutan mendadak, bunyi keras, ruang sempit, gelap, tenggelam, dan kematian orang tua. Tidak ada kilatan cepat. Semua tokoh dan tempatnya karangan.</p><p class="warn" id="rec"></p></div>
  <div id="pHow" hidden><p><b>Cahaya</b> menjaga kewarasanmu, tetapi juga membuatmu terlihat. <b>Gelap</b> menyembunyikanmu, lalu membuat matamu berbohong. Yang tinggal di bawah tidak bisa dilawan. Jangan dipandang.</p>
-  <div class="keys"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Berjalan</span><span>Mouse / panah</span><span>Menoleh</span><kbd>Shift</kbd><span>Lari. Terdengar dari jauh</span><kbd>F</kbd><span>Nyalakan atau padamkan lentera</span><span>Tahan <kbd>Q</kbd></span><span>Pegang tali. Tali tidak pernah bohong, tetapi terlalu lama dipegang akan terasa sampai ke ujung sana</span><span><kbd>E</kbd> / tahan</span><span>Ambil, nyalakan obor, putar, turun</span><kbd>J</kbd><span>Buku Bapak</span><kbd>Esc</kbd><span>Jeda</span></div>
+  <div class="keys hp"><kbd>▲ ▼ ◀ ▶</kbd><span>Berjalan. Boleh digeser tanpa mengangkat jari</span><kbd>Geser layar</kbd><span>Menoleh</span><kbd>Lari</kbd><span>Ketuk untuk lari, ketuk lagi untuk jalan. Terdengar dari jauh</span><kbd>Lentera</kbd><span>Nyalakan atau padamkan</span><kbd>Tali</kbd><span>Tahan. Tali tidak pernah bohong, tetapi terlalu lama dipegang akan terasa sampai ke ujung sana</span><kbd>Pakai</kbd><span>Ambil, nyalakan obor, putar, turun. Menyala bila ada yang bisa dipakai</span></div>
+  <div class="keys pc"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Berjalan</span><span>Mouse / panah</span><span>Menoleh</span><kbd>Shift</kbd><span>Lari. Terdengar dari jauh</span><kbd>F</kbd><span>Nyalakan atau padamkan lentera</span><span>Tahan <kbd>Q</kbd></span><span>Pegang tali. Tali tidak pernah bohong, tetapi terlalu lama dipegang akan terasa sampai ke ujung sana</span><span><kbd>E</kbd> / tahan</span><span>Ambil, nyalakan obor, putar, turun</span><kbd>J</kbd><span>Buku Bapak</span><kbd>Esc</kbd><span>Jeda</span></div>
   <p><b>Obor</b> menahan makhluk itu, memulihkan napasmu, dan menyimpan permainan. Butuh satu korek, dan apinya tidak lama. <b>Kode tali</b>: satu tarikan berhenti, dua naik, tiga Bapak pegang.</p>
-  <p>Gamepad: tongkat untuk jalan dan menoleh, LT lari, A pakai, X lentera, LB/RB tali, Y buku.</p><button data-back>Kembali</button></div>
+  <p class="hp">Paling enak dengan HP mendatar. Ukuran tombol dan tongkat geser ada di Pengaturan.</p>
+  <p class="pc">Gamepad: tongkat untuk jalan dan menoleh, LT lari, A pakai, X lentera, LB/RB tali, Y buku.</p><button data-back>Kembali</button></div>
  <div id="pSet" hidden></div></div></div>
 <div id="pause" class="lay"><div class="box"><h1>Jeda</h1><div id="pPause"><button id="bRes">Lanjutkan</button><button id="bSet2">Pengaturan</button><button id="bFull2">Layar penuh</button><button id="bQuit">Kembali ke menu</button></div><div id="pSet2" hidden></div></div></div>
-<script>const GAME = { key: 'st_', title: 'Sumur Tua', away: 'Nak, sini', btn: { E: ['E', 'A', 'Pakai'], F: ['F', 'X', 'Lentera'], Q: ['Q', 'LB', 'Tali'], J: ['J', 'Y', 'Buku'], W: ['W', 'Tongkat kiri', 'Geser kiri layar'], M: ['Mouse', 'Tongkat kanan', 'Geser kanan layar'] } };</script>
+<script>const GAME = { key: 'st_', title: 'Sumur Tua', away: 'Nak, sini', btn: { E: ['E', 'A', 'Pakai'], F: ['F', 'X', 'Lentera'], Q: ['Q', 'LB', 'Tali'], J: ['J', 'Y', 'Buku'], W: ['W', 'Tongkat kiri', '▲ Tombol arah'], M: ['Mouse', 'Tongkat kanan', 'Geser layar'] } };</script>
 <script src="engine.js"></script><script src="audio.js"></script><script src="kendali.js"></script><script src="shell.js"></script><script src="art.js"></script><script src="world.js"></script><script src="game.js"></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body></html>

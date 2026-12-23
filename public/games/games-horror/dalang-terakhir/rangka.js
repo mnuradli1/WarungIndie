@@ -12,6 +12,14 @@ const store = {
 const opt = Object.assign({ vol: .8, cap: true, soft: false, shake: true }, GAME.opt, store.get('opt', {}));
 const H = {}; let mode = 'menu', now = 0, dt = 0, jobs = [];
 
+/* HP dan tablet dikenali dari jenis penunjuk utama, bukan dari nama perangkat. Laptop berlayar sentuh baru ikut setelah layarnya disentuh. */
+const HP = matchMedia('(pointer: coarse)').matches; let jaga = null;
+function jari() { if (document.body.classList.contains('jari')) return; document.body.classList.add('jari'); if (H.jari) H.jari(); }
+if (HP) jari(); else addEventListener('touchstart', jari, { once: true, passive: true });
+/* di HP layar tidak padam sendiri selama bermain, kalau perambannya mengizinkan */
+function terang() { if (!HP || !navigator.wakeLock || jaga && !jaga.released) return; try { navigator.wakeLock.request('screen').then(w => { jaga = w; if (mode !== 'play') gelap(); }, () => { }); } catch (e) { } }
+function gelap() { if (jaga) { try { jaga.release().catch(() => { }); } catch (e) { } jaga = null; } }
+
 /* waktu cerita: ikut berhenti saat jeda */
 const after = (t, f) => jobs.push({ t: now + t, f });
 function runJobs() { jobs.sort((a, b) => a.t - b.t); while (jobs.length && jobs[0].t <= now && mode === 'play') jobs.shift().f(); }
@@ -23,11 +31,11 @@ function cue(t, d) { if (!opt.cap) return; const c = $('#snd'); c.textContent = 
 const TABS = ['pMain', 'pHow', 'pSet', 'pEnd'];
 function tab(id) { for (const p of TABS) if ($('#' + p)) $('#' + p).hidden = p !== id; focusFirst('#menu'); }
 function focusFirst(sel) { if (!H.kb) return; const b = $$(sel + ' button,' + sel + ' select,' + sel + ' input').find(b => b.offsetParent); b && b.focus(); }
-function toMenu() { mode = 'menu'; jobs = []; sndT = 0; $('#snd').classList.remove('on'); show('#pause', false); show('#menu', true); $('#bCont').hidden = !store.get('save', null); H.menu(); tab('pMain'); }
-function begin(cont) { Snd.init(); Snd.setVol(opt.vol); Snd.resume(); jobs = []; now = 0; show('#menu', false); show('#pause', false); mode = 'play'; if (document.activeElement) document.activeElement.blur(); H.start(cont); }
-function pause() { if (mode !== 'play') return; mode = 'pause'; show('#pause', true); $('#pPause').hidden = false; $('#pSet2').hidden = true; Snd.suspend(); focusFirst('#pause'); }
-function resume() { show('#pause', false); mode = 'play'; Snd.resume(); if (H.resume) H.resume(); }
-function full() { const d = document; try { if (d.fullscreenElement) d.exitFullscreen(); else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(() => { }); } catch (e) { } }
+function toMenu() { mode = 'menu'; gelap(); jobs = []; sndT = 0; $('#snd').classList.remove('on'); show('#pause', false); show('#menu', true); $('#bCont').hidden = !store.get('save', null); H.menu(); tab('pMain'); }
+function begin(cont) { Snd.init(); Snd.setVol(opt.vol); Snd.resume(); jobs = []; now = 0; show('#menu', false); show('#pause', false); mode = 'play'; terang(); if (document.activeElement) document.activeElement.blur(); H.start(cont); }
+function pause() { if (mode !== 'play') return; mode = 'pause'; gelap(); show('#pause', true); $('#pPause').hidden = false; $('#pSet2').hidden = true; Snd.suspend(); focusFirst('#pause'); }
+function resume() { show('#pause', false); mode = 'play'; terang(); Snd.resume(); if (H.resume) H.resume(); }
+function full() { const d = document; try { if (d.fullscreenElement) d.exitFullscreen(); else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().then(() => { if (HP && GAME.arah && screen.orientation && screen.orientation.lock) return screen.orientation.lock(GAME.arah); }).catch(() => { }); } catch (e) { } }
 
 function settings(el, back) {
   el.innerHTML = '';
@@ -84,7 +92,7 @@ function step(d) {
 let last = 0;
 function loop(t) { requestAnimationFrame(loop); if (GAME.henti) return; pads(); const d = (t - last) / 1000; if (d < .0145) return; last = t; try { step(d); } catch (e) { console.error(e); } }
 function boot() {
-  $('#bCont').onclick = () => begin(true); $('#bPlay').onclick = () => begin(false); $('#bHow').onclick = () => tab('pHow'); $('#bFull').onclick = full;
+  $('#bCont').onclick = () => begin(true); $('#bPlay').onclick = () => begin(false); $('#bHow').onclick = () => tab('pHow'); $('#bFull').onclick = full; $('#bFull').hidden = !document.documentElement.requestFullscreen;
   $('#bSet').onclick = () => { settings($('#pSet'), () => tab('pMain')); tab('pSet'); }; $$('[data-back]').forEach(b => b.onclick = () => tab('pMain'));
   $('#bRes').onclick = resume; $('#bQuit').onclick = () => { Snd.resume(); if (H.quit) H.quit(); toMenu(); };
   $('#bSet2').onclick = () => { $('#pPause').hidden = true; $('#pSet2').hidden = false; settings($('#pSet2'), () => { $('#pPause').hidden = false; $('#pSet2').hidden = true; focusFirst('#pause'); }); focusFirst('#pause'); };

@@ -6,10 +6,13 @@ const Snd = (() => {
   function init() {
     if (c) { c.resume(); return; }
     try { c = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { c = undefined; return; }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { } /* iPhone: tetap berbunyi walau tombol senyap aktif */
     master = c.createGain(); master.gain.value = vol;
     comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 16; comp.attack.value = 0.002; comp.release.value = 0.2;
     const cap = c.createGain(); cap.gain.value = 0.85;
-    master.connect(comp); comp.connect(cap); cap.connect(c.destination);
+    /* pembatas puncak: lurus sampai .7, lalu melengkung dan tidak pernah lewat .95 */
+    const batas = c.createWaveShaper(), kv = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1, a = Math.abs(x); kv[i] = Math.sign(x) * (a < .7 ? a : .7 + .25 * Math.tanh((a - .7) / .25)); } batas.curve = kv;
+    master.connect(comp); comp.connect(cap); cap.connect(batas); batas.connect(c.destination);
     dry = c.createGain(); dry.connect(master); amb = c.createGain(); amb.connect(dry);
     rev = c.createConvolver(); wet = c.createGain(); wet.gain.value = 0.5; rev.connect(wet); wet.connect(master);
     const len = c.sampleRate * 1.3 | 0, ir = c.createBuffer(2, len, c.sampleRate);

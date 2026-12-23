@@ -11,7 +11,7 @@ const Snd = (() => {
     comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 16; comp.attack.value = 0.002; comp.release.value = 0.2;
     const cap = c.createGain(); cap.gain.value = 0.85;
     master.connect(comp); comp.connect(cap); cap.connect(c.destination);
-    dry = c.createGain(); dry.connect(master); amb = c.createGain(); amb.connect(dry);
+    dry = c.createGain(); dry.connect(master); amb = c.createGain(); { const h = c.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 62; h.Q.value = .6; amb.connect(h); h.connect(dry); }
     rev = c.createConvolver(); wet = c.createGain(); wet.gain.value = 0.5; rev.connect(wet); wet.connect(master);
     const len = c.sampleRate * 1.3 | 0, ir = c.createBuffer(2, len, c.sampleRate);
     for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let l = 0; for (let i = 0; i < len; i++) { l += (Math.random() * 2 - 1 - l) * 0.45; d[i] = l * Math.pow(1 - i / len, 3.2) * 0.7; } }
@@ -133,13 +133,15 @@ const Snd = (() => {
   /* memutar rekaman; mengembalikan {stop, d, gain} atau null bila tidak ada */
   function main(id, to, o = {}) { const b = buf[id]; if (!b) return null; const s = c.createBufferSource(), g = c.createGain(), t = now() + (o.t || 0); s.buffer = b; s.loop = !!o.loop; s.playbackRate.value = o.rate || 1; g.gain.value = o.g ?? 1; s.connect(g); g.connect(to || bus()); s.start(t, o.dari || 0); if (o.d) { g.gain.setValueAtTime(o.g ?? 1, t + o.d * .8); g.gain.linearRampToValueAtTime(.0001, t + o.d); s.stop(t + o.d); } return { d: b.duration / (o.rate || 1), stop(k = .1) { g.gain.setTargetAtTime(0, now(), k); try { s.stop(now() + k * 6); } catch (e) { } }, gain(v, k = .15) { glide(g.gain, v, k); }, rate(v) { s.playbackRate.setTargetAtTime(v, now(), .1); } }; }
   const ada = id => !!buf[id];
+  /* mempertegas gesekan: buang dengung bawah, angkat bagian seraknya, supaya arah datangnya mudah ditebak telinga */
+  function tajam(to, hp = 420, db = 11) { const h = c.createBiquadFilter(), s = c.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = hp; s.type = 'highshelf'; s.frequency.value = 1900; s.gain.value = db; h.connect(s); s.connect(to); return h; }
   /* saringan seluruh dunia: dipakai saat telingamu diambil */
   let tuli = null; function budek(k) { if (!c) return; if (!tuli) { tuli = c.createBiquadFilter(); tuli.type = 'lowpass'; tuli.frequency.value = 20000; master.disconnect(); master.connect(tuli); tuli.connect(comp); } glide(tuli.frequency, 20000 * Math.pow(.035, k), .3); }
-  const api = { paket, main, ada, budek, init, now, setVol, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, fx, R, get amb() { return amb; }, get ready() { return !!c; }, set hrtf(v) { hrtf = v; }, suspend() { c && c.suspend(); }, resume() { c && c.resume(); } };
+  const api = { paket, main, ada, tajam, budek, init, now, setVol, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, fx, R, get amb() { return amb; }, get ready() { return !!c; }, set hrtf(v) { hrtf = v; }, suspend() { c && c.suspend(); }, resume() { c && c.resume(); } };
   /* tanpa perangkat suara gim tetap jalan, hanya bisu */
-  const nol = { in: null, move() { }, muffle() { }, gain() { }, kill() { } }, diam = { now: () => 0, main: () => null, at: () => nol, once: () => null, loop: () => ({ set() { }, stop() { } }), voice: () => 1 };
+  const nol = { in: null, move() { }, muffle() { }, gain() { }, kill() { } }, diam = { tajam: () => null, now: () => 0, main: () => null, at: () => nol, once: () => null, loop: () => ({ set() { }, stop() { } }), voice: () => 1 };
   const jaga = (o, k) => { const f = o[k]; o[k] = (...a) => c ? f(...a) : diam[k] ? diam[k]() : undefined; };
-  for (const k of ['main', 'now', 'duck', 'gong', 'at', 'once', 'listen', 'loop', 'noise', 'tone', 'voice']) jaga(api, k);
+  for (const k of ['main', 'tajam', 'now', 'duck', 'gong', 'at', 'once', 'listen', 'loop', 'noise', 'tone', 'voice']) jaga(api, k);
   for (const k in fx) jaga(fx, k);
   return api;
 })();

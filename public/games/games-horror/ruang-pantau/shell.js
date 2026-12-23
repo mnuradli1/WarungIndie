@@ -9,7 +9,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(GAME.key + k, JSON.stringify(v)); } catch (e) { } },
   del(k) { try { localStorage.removeItem(GAME.key + k); } catch (e) { } }
 };
-const opt = Object.assign({ vol: .8, sens: 1, bright: 1, q: 'auto', cap: true, soft: false, shake: true, hrtf: true, dif: 1 }, store.get('opt', {}));
+const opt = Object.assign({ vol: .8, sens: 1, bright: 1, q: 'auto', cap: true, soft: false, shake: true, hrtf: !matchMedia('(pointer: coarse)').matches, dif: 1, layar: 'auto', gerak: 'tombol', ukuran: 1 }, store.get('opt', {}));
 const H = {}; let mode = 'menu', keys = {}, P = { x: 0, y: 1.6, z: 0, yaw: 0, pitch: 0, mx: 0, my: 0 }, dt = 0, now = 0, locked = false, drag = false, jobs = [];
 
 /* ---------- waktu permainan: ikut berhenti saat jeda ---------- */
@@ -32,8 +32,12 @@ function cue(t, x, z, d) {
 /* dua baris sekaligus, supaya bunyi penting tidak tertimpa bunyi berikutnya */
 function sndShow() { const c = $('#snd'); if (sndL.length) c.textContent = sndL.map(q => q.s).join('\n'); c.style.opacity = sndL.length ? 1 : 0; }
 function texts() { if (capT > 0 && (capT -= dt) <= 0) $('#cap').style.opacity = 0; if (sndL.length) { const n = sndL.length; for (const q of sndL) q.t -= dt; sndL = sndL.filter(q => q.t > 0); if (sndL.length !== n) sndShow(); } }
+/* letak kanvas di layar; di HP tegak kanvas hanya mengisi bagian atas */
+let CR = { x: 0, y: 0, w: 1, h: 1 };
+function relayout() { const c = $('#cv').getBoundingClientRect(); CR = { x: c.left, y: c.top, w: c.width || 1, h: c.height || 1 }; if (E.W) { E.setWide(Kendali.on ? clamp(1.55 / (CR.w / CR.h), 1, 1.35) : 1); E.fit(); } }
+Kendali.onchange = () => { relayout(); const t = tp; tp = null; tip(t); pr = null; if (H.layout) H.layout(); };
 let pr = '', br = -1;
-function prompt(t, bar = 0) { const h = t ? '<b>' + nm('E') + '</b>' + t : ''; if (h !== pr) { pr = h; $('#pr').innerHTML = h; } const b = Math.round(bar * 50); if (b !== br) { br = b; $('#bar').style.display = b ? 'block' : 'none'; $('#bar i').style.width = b * 2 + '%'; } }
+function prompt(t, bar = 0) { const h = t ? '<b>' + nm('E') + '</b>' + t : ''; if (h !== pr) { pr = h; $('#pr').innerHTML = h; $('#hud').classList.toggle('ada', !!t); } const b = Math.round(bar * 50); if (b !== br) { br = b; $('#bar').style.display = b ? 'block' : 'none'; $('#bar i').style.width = b * 2 + '%'; } }
 
 /* ---------- kartu cerita: [[judul, isi, detik], ...] ---------- */
 let deck = null;
@@ -46,14 +50,16 @@ function nextCard() {
 /* ---------- menu, jeda, setelan ---------- */
 const tab = id => { for (const p of ['pMain', 'pHow', 'pSet']) $('#' + p).hidden = p !== id; };
 function toMenu() { mode = 'menu'; tip(''); sndL = []; jobs = []; deck = null; show('#card', false); show('#pause', false); show('#read', false); show('#menu', true); $('#hud').classList.remove('on'); tab('pMain'); prompt(''); $('#cap').style.opacity = $('#snd').style.opacity = 0; if (document.pointerLockElement) document.exitPointerLock(); $('#bCont').hidden = !store.get('save', null); H.menu(); }
-function begin(cont) { Snd.init(); Snd.hrtf = opt.hrtf; Snd.setVol(opt.vol); Snd.resume(); show('#menu', false); show('#pause', false); $('#hud').classList.add('on'); jobs = []; keys = {}; lock(); mode = 'play'; H.start(cont); }
-function lock() { if (GAME.free) return; try { const p = $('#cv').requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
+function begin(cont) { Snd.init(); Snd.hrtf = opt.hrtf; Snd.setVol(opt.vol); Snd.resume(); Kendali.mulai(); show('#menu', false); show('#pause', false); $('#hud').classList.add('on'); jobs = []; keys = {}; lock(); mode = 'play'; H.start(cont); }
+function lock() { if (GAME.free || Kendali.dev === 'touch') return; try { const p = $('#cv').requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
 let was = 'play';
-function pause() { if (mode !== 'play' && mode !== 'card') return; was = mode; mode = 'pause'; keys = {}; drag = false; show('#pause', true); $('#pPause').hidden = false; $('#pSet2').hidden = true; Snd.suspend(); if (document.pointerLockElement) document.exitPointerLock(); }
+function pause() { if (mode !== 'play' && mode !== 'card') return; was = mode; mode = 'pause'; Kendali.lepas(); keys = {}; drag = false; show('#pause', true); $('#pPause').hidden = false; $('#pSet2').hidden = true; Snd.suspend(); if (document.pointerLockElement) document.exitPointerLock(); }
 function resume() { show('#pause', false); mode = was; Snd.resume(); lock(); }
-function read(html) { mode = 'read'; keys = {}; $('#paper').innerHTML = html; show('#read', true); Snd.fx.paper(); prompt(''); }
+let readT = 0;
+function read(html) { mode = 'read'; readT = performance.now(); Kendali.lepas(); keys = {}; if (Kendali.on) html = html.replace(/Tekan [^<]*?untuk menutup\./, 'Ketuk di mana saja untuk menutup.'); $('#paper').innerHTML = html; show('#read', true); Snd.fx.paper(); prompt(''); }
 function unread() { show('#read', false); mode = 'play'; Snd.fx.paper(); if (H.readClose) H.readClose(); }
-function apply(k) { if (!k || k === 'vol') Snd.setVol(opt.vol); if (!k || k === 'bright') E.setTone(opt.bright); if (!k || k === 'q') E.setQuality(opt.q); if (k === 'hrtf') Snd.hrtf = opt.hrtf; }
+addEventListener('click', e => { if (mode === 'read' && Kendali.on && performance.now() - readT > 350 && e.target.closest('#read')) unread(); });
+function apply(k) { if (!k || /^(layar|gerak|ukuran)$/.test(k)) Kendali.set({ layar: opt.layar, gerak: opt.gerak, ukuran: opt.ukuran }); if (!k || k === 'vol') Snd.setVol(opt.vol); if (!k || k === 'bright') E.setTone(opt.bright); if (!k || k === 'q') E.setQuality(opt.q); if (k === 'hrtf') Snd.hrtf = opt.hrtf; }
 function settings(el, back) {
   el.innerHTML = '';
   const row = (t, type, k, a = {}) => {
@@ -62,9 +68,11 @@ function settings(el, back) {
     else { i = document.createElement('input'); i.type = type; Object.assign(i, a); type === 'checkbox' ? i.checked = opt[k] : i.value = opt[k]; }
     i.oninput = () => { opt[k] = type === 'checkbox' ? i.checked : type === 'range' ? +i.value : i.value; store.set('opt', opt); apply(k); }; l.append(i); el.append(l);
   };
-  row('Volume', 'range', 'vol', { min: 0, max: 1, step: .05 }); row('Kepekaan mouse', 'range', 'sens', { min: .2, max: 3, step: .1 }); row('Kecerahan', 'range', 'bright', { min: .5, max: 2.4, step: .1 });
+  row('Volume', 'range', 'vol', { min: 0, max: 1, step: .05 }); row(Kendali.on ? 'Kepekaan menoleh' : 'Kepekaan mouse', 'range', 'sens', { min: .2, max: 3, step: .1 }); row('Kecerahan', 'range', 'bright', { min: .5, max: 2.4, step: .1 });
   row('Grafis', 'select', 'q', { o: [['auto', 'Otomatis'], ['kentang', 'Kentang (paling ringan)'], ['ringan', 'Ringan'], ['sedang', 'Sedang'], ['tinggi', 'Tinggi'], ['darurat', 'Darurat (setengah baris)']] });
   row('Suara 3D (matikan jika tersendat)', 'checkbox', 'hrtf'); row('Teks untuk bunyi penting', 'checkbox', 'cap'); row('Kejutan lebih lembut', 'checkbox', 'soft'); row('Goyangan kamera', 'checkbox', 'shake');
+  row('Tombol di layar', 'select', 'layar', { o: [['auto', 'Otomatis (saat disentuh)'], ['ya', 'Selalu tampil'], ['tidak', 'Jangan tampil']] });
+  if (Kendali.on) { if (Kendali.stick) row('Cara bergerak', 'select', 'gerak', { o: [['tombol', 'Tombol arah'], ['tongkat', 'Tongkat geser']] }); row('Ukuran tombol', 'range', 'ukuran', { min: .8, max: 1.3, step: .05 }); }
   const u = document.createElement('button'); u.textContent = 'Uji suara'; u.onclick = () => { Snd.init(); Snd.setVol(opt.vol); Snd.resume(); ['kiri', 'depan', 'kanan', 'belakang'].forEach((n, i) => setTimeout(() => { const a = P.yaw + [-1.57, 0, 1.57, 3.14][i]; u.textContent = Snd.ready ? 'Bunyi: ' + n : 'Tidak ada perangkat suara'; Snd.fx.knock(Snd.once(P.x + Math.sin(a) * 1.5, P.y, P.z - Math.cos(a) * 1.5, { ref: 1.5 }), 2, .25); }, i * 900)); setTimeout(() => { u.textContent = 'Uji suara'; if (mode === 'pause') Snd.suspend(); }, 4200); }; el.append(u);
   const b = document.createElement('button'); b.textContent = 'Kembali'; b.onclick = back; el.append(b);
 }
@@ -95,7 +103,7 @@ addEventListener('keydown', e => {
   if (mode !== 'play') return; keys[e.code] = true; if (e.code === 'Escape' || e.code === 'KeyP') pause(); else H.key(e.code);
 });
 addEventListener('keyup', e => { keys[e.code] = false; if (H.up && mode === 'play') H.up(e.code); });
-addEventListener('blur', () => { keys = {}; pause(); }); addEventListener('resize', () => E.fit());
+addEventListener('blur', () => { keys = {}; pause(); }); addEventListener('resize', () => Kendali.layout()); addEventListener('orientationchange', () => setTimeout(() => Kendali.layout(), 250));
 document.addEventListener('visibilitychange', () => { document.title = document.hidden && mode === 'pause' ? GAME.away : GAME.title; });
 
 /* ---------- putaran utama ---------- */
@@ -112,7 +120,7 @@ function boot() {
   $('#bCont').onclick = () => begin(true); $('#bPlay').onclick = () => begin(false); $('#bHow').onclick = () => tab('pHow'); $('#bSet').onclick = () => { settings($('#pSet'), () => tab('pMain')); tab('pSet'); }; $('[data-back]').onclick = () => tab('pMain');
   $('#bRes').onclick = resume; $('#bQuit').onclick = () => { Snd.resume(); toMenu(); }; $('#bSet2').onclick = () => { $('#pPause').hidden = true; $('#pSet2').hidden = false; settings($('#pSet2'), () => { $('#pPause').hidden = false; $('#pSet2').hidden = true; }); };
   $('#dif').value = opt.dif; $('#dif').oninput = () => { opt.dif = +$('#dif').value; store.set('opt', opt); }; $('#bFull').onclick = $('#bFull2').onclick = Kendali.full;
-  E.init($('#cv')); apply(); toMenu(); requestAnimationFrame(loop);
+  E.init($('#cv')); apply(); relayout(); toMenu(); requestAnimationFrame(loop);
 }
 /* jalan kaki dengan tombol; mengembalikan jarak tempuh */
 function walkInput(sp, run) {

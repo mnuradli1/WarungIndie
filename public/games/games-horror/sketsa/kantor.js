@@ -1,9 +1,9 @@
 'use strict';
 /* Menggambar kantor: ruang yang terlihat, pintu, lampu, orang, lembar di papan, lalu lapisan pensil di atasnya. */
 const Kantor = (() => {
-  const T = Art.T, PI = Math.PI, D = {}; let W, lembar = [], hiasan = [], tampak = [], inV = () => true, kilat = 0;
+  const T = Art.T, PI = Math.PI, D = {}; let W, lembar = [], hiasan = [], tampak = [], inV = () => true, kilat = 0, JD = [];
   const lampu = (x, z, y = 1) => E.lampAt(x, y, z, W.lamps, Geo.wallBlocked);
-  function siap() { W = World.S; Object.assign(D, W.dyn); for (const k of Object.keys(D)) if (D[k] && D[k].n) D[k].m = D[k]; D.badanKosong = World.tubuh('kosong', true, 0); D.kepalaKosong = World.kepala(Art.tanpa(), { kepala: 0, rambut: 0, telinga: 1 }, 2); }
+  function siap() { W = World.S; Object.assign(D, W.dyn); D.jS.kaca = D.jM.kaca = D.jK.kaca = true; JD = W.jendela.map(j => { const [a, b] = j.p, X = Math.abs(a[0] - b[0]) < .01, r = j.r, bid = X ? a[0] : a[2], lu = Math.sign(bid - (X ? (r.x0 + r.x1) / 2 : (r.z0 + r.z1) / 2)); return { r, X, bid, lu, teng: X ? (a[2] + b[2]) / 2 : (a[0] + b[0]) / 2, sep: Math.abs(X ? a[2] - b[2] : a[0] - b[0]) / 2 }; }); D.badanKosong = World.tubuh('kosong', true, 0); D.kepalaKosong = World.kepala(Art.tanpa(), { kepala: 0, rambut: 0, telinga: 1 }, 2); }
   /* ---------- orang ---------- */
   const orang = [];
   function tambah(o) { o.k = {}; const mk = (n, x) => { o.k[n] = World.kepala(Art.wajahOrang(o.w, { kulit: o.kulit, uban: o.uban, hapus: o.hapus, tutup: o.buta, ...x }), o.w, o.kulit, o.uban); }; mk('a', {}); mk('b', { bicara: true }); mk('c', { tutup: true }); mk('l', { gx: -1, gy: .3 }); o.badan = World.tubuh(o.baju, o.duduk, o.kulit); o.bicara = 0; o.gemetar = 0; o.kedip = 2; o.noleh = 0; o.angguk = 0; o.geleng = 0; o.lirik = 0; orang.push(o); return o; }
@@ -24,6 +24,9 @@ const Kantor = (() => {
   /* hiasan bebas: {m, x,y,z,ry,s,lamp, kapan()} */
   const pasang = h => { hiasan.push(h); return h; }, lepas = () => { hiasan = []; };
 
+  /* cahaya dari luar: d jarak sumber dari kaca, g geser ke samping. Sumbernya selalu di atas ambang jendela supaya plafon tidak ikut terang */
+  function luar(k, rgb, d, y, g) { if (k < .01) return null; const pr = Geo.inRoom(P.x, P.z); let b = null, q = 1e9; for (const j of JD) { if (!tampak.includes(j.r)) continue; const e = dist(P.x, P.z, j.X ? j.bid : j.teng, j.X ? j.teng : j.bid) + (j.r === pr ? 0 : 6); if (e < q) { q = e; b = j; } } if (!b || q > 15) return null; const s = b.bid + b.lu * d, t = b.teng + g, x = b.X ? s : t, z = b.X ? t : s, tx = b.X ? b.bid : b.teng, tz = b.X ? b.teng : b.bid; return { x, y, z, yaw: Math.atan2(tx - x, -(tz - z)), pitch: Math.atan2(1.6 - y, Math.hypot(tx - x, tz - z)), f: 112 / (b.sep / d * 1.45), k, rgb, bid: b.bid, teng: b.teng, sep: b.sep, sb: b.X ? 0 : 1 }; }
+
   /* ---------- satu bingkai ---------- */
   function gambar(o) {
     cam.x = P.x; cam.y = P.y + (o.goyang || 0); cam.z = P.z; cam.yaw = P.yaw + (o.yaw || 0); cam.pitch = P.pitch + (o.pitch || 0); cam.roll = o.roll || 0; const fov = o.fov || 74; if (fov !== gambar.f) { gambar.f = fov; E.setFov(fov); }
@@ -33,10 +36,11 @@ const Kantor = (() => {
     E.draw(kilat > .3 ? D.jK : o.siang ? D.jS : D.jM); if (inV(World.TELEPON.x, World.TELEPON.z)) E.draw(D.telp, { x: World.TELEPON.x, y: World.TELEPON.y + (o.telp ? Math.abs(Math.sin(now * 50)) * .012 : 0), z: World.TELEPON.z, lamp: lampu(World.TELEPON.x, World.TELEPON.z, 1.4) });
     if (inV(-6.9, 2.5)) for (let i = 0; i < 5; i++) if (lembar[i]) { const t = tempat(i); E.draw(lembar[i], { x: t.x, y: t.y, z: t.z, lamp: Math.max(9, lampu(t.x, t.z - .3, 1.5)), warp: (a, b, c) => [a + b * t.a, b, c - Math.max(0, .3 - b) * .06 * (1 + Math.sin(now * .9 + i) * .4)] }); }
     for (const h of hiasan) if ((!h.kapan || h.kapan()) && inV(h.x, h.z)) E.draw(h.m, { x: h.x, y: h.y, z: h.z, ry: h.ry, s: h.s, lamp: h.lamp ?? Math.max(9, lampu(h.x, h.z, h.y + .2)), warp: h.warp });
-    for (const p of orang) if (!p.sembunyi && inV(p.x, p.z)) gambarOrang(p); if (o.kosong) for (const k of o.kosong) if (inV(k.x, k.z)) gambarKosong(k); kilat = Math.max(0, kilat - dt * 2.4);
+    for (const p of orang) if (!p.sembunyi && inV(p.x, p.z)) gambarOrang(p); if (o.kosong) for (const k of o.kosong) if (inV(k.x, k.z)) gambarKosong(k); kilat = Math.max(0, kilat - dt * 1.25);
     const kl = kilat * kilat * (opt.soft ? .4 : 1);
-    if (o.siang) E.resolve({ flash: 0, amb: [.34 + kl * .3, .35 + kl * .3, .33 + kl * .3], lampRGB: [1.62, 1.58, 1.36], lampK: (o.fl ?? 1), fog: [74, 78, 76], grain: 7, gray: .34, tint: [1.02, 1, .92], vig: .35, fade: o.fade });
-    else E.resolve({ flash: o.senter || 0, flashRGB: [1, .94, .8], amb: [.055 + kl * .3, .066 + kl * .34, .085 + kl * .4], lampRGB: o.neon ? [1.32, 1.3, 1.12] : [1.1 + kl * 4, 1.35 + kl * 4.4, 1.9 + kl * 5], lampK: o.fl ?? 1, fog: [2, 3, 4], grain: 7 + (o.dekat || 0) * 12, mx: P.mx, my: P.my, gray: .42, tint: o.tint, vig: .5 + (o.dekat || 0) * .35, fade: o.fade, tear: opt.soft ? 0 : o.tear || 0 });
+    const cerah = o.cerah || 0, jendela = o.siang ? (kl > .05 ? luar(kl * .9, [1.2, 1.35, 1.6], 1.5, 2.8, .9) : luar(.3 + cerah * .75, [1.05 + cerah * .5, 1.06 + cerah * .28, .98], 3.6, 3.1, 1.2)) : luar(kl * (o.kilatK ?? .72), [1.05, 1.3, 1.75], 1.5, 2.05, 1), ka = jendela ? .4 : 1;
+    if (o.siang) E.resolve({ jendela, ao: .38, kertas: o.kertas, flash: 0, amb: [.34 + kl * .12, .35 + kl * .12, .33 + kl * .12], lampRGB: [1.62, 1.58, 1.36], lampK: (o.fl ?? 1), fog: [74, 78, 76], grain: 7, gray: .34, tint: [1.02, 1, .92], vig: .35, fade: o.fade });
+    else E.resolve({ jendela, ekstra: o.ekstra, kertas: o.kertas, flash: o.senter || 0, flashRGB: [1, .94, .8], amb: [.055 + kl * .3 * ka, .066 + kl * .34 * ka, .085 + kl * .4 * ka], lampRGB: o.neon ? [1.32, 1.3, 1.12] : o.hangat ? [1.5, 1.18, .74] : [1.1 + kl * 4 * ka, 1.35 + kl * 4.4 * ka, 1.9 + kl * 5 * ka], lampK: o.fl ?? 1, fog: [2, 3, 4], grain: 7 + (o.dekat || 0) * 12, mx: P.mx, my: P.my, gray: .42, tint: o.tint, vig: .5 + (o.dekat || 0) * .35, fade: o.fade, tear: opt.soft ? 0 : o.tear || 0 });
     Tinta.mulai(dt);
   }
   /* seberapa terang satu titik: kena senter pemain, atau lampu ruangan */

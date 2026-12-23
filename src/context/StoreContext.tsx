@@ -85,7 +85,7 @@ interface StoreContextValue extends StoreState {
   getGameAchievementProgress: (gameId: string) => { unlocked: number; total: number };
 }
 
-const STORAGE_KEY = 'warungindie_store_v5';
+const STORAGE_KEY = 'warungindie_store_v6';
 
 const defaultLibrary: Record<string, LibraryEntry> = {
   'kandang-13': { gameId: 'kandang-13', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
@@ -101,6 +101,9 @@ const defaultLibrary: Record<string, LibraryEntry> = {
   'musim-giling': { gameId: 'musim-giling', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'ruang-pantau': { gameId: 'ruang-pantau', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'sumur-tua': { gameId: 'sumur-tua', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  jamuan: { gameId: 'jamuan', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  raga: { gameId: 'raga', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  sketsa: { gameId: 'sketsa', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'kamar-07-ketindihan': { gameId: 'kamar-07-ketindihan', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'kosan-meteran-mati': { gameId: 'kosan-meteran-mati', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'hp-hilang-kamar-07': { gameId: 'hp-hilang-kamar-07', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
@@ -113,6 +116,10 @@ const defaultLibrary: Record<string, LibraryEntry> = {
   'meja-jelangkung-lilin': { gameId: 'meja-jelangkung-lilin', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'kereta-terakhir-06': { gameId: 'kereta-terakhir-06', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'siaran-996fm-malam': { gameId: 'siaran-996fm-malam', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'lingkaran-lilin-coop': { gameId: 'lingkaran-lilin-coop', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'alas-roban-0100': { gameId: 'alas-roban-0100', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'angkringan-0200': { gameId: 'angkringan-0200', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'petak-umpet-boneka': { gameId: 'petak-umpet-boneka', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
 };
 
 function loadPersisted() {

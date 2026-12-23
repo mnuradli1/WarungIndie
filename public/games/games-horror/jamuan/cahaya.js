@@ -1,0 +1,39 @@
+/* JAMUAN - cahaya: taplak putih di siang bolong memantul ke atas, jadi semua wajah diterangi dari bawah oleh meja */
+'use strict';
+const CAHAYA = {
+  uPantul: { value: new V3(1.9, 1.75, 1.45) }, uTudung: { value: 0 }, uKeruh: { value: 0 },
+  /* rupa tiap hidangan: warna pantulan, pengali kabut dan langit, warna taplak, pengali warna akhir */
+  RUPA: [
+    { p: [1.9, 1.75, 1.45], l: [1.0, 1.0, 1.0], t: [1, 1, 1], g: [1, 1, 1] },
+    { p: [1.9, 1.75, 1.45], l: [1.0, 1.0, 1.0], t: [1, 1, 1], g: [1, 1, 1] },
+    { p: [2.1, 1.55, .85], l: [1.0, .96, .86], t: [1.0, .96, .84], g: [1.03, .99, .92] },
+    { p: [1.25, 1.45, .95], l: [.92, .95, .84], t: [.95, .98, .88], g: [.97, 1.0, .92] },
+    { p: [1.30, 1.48, 1.70], l: [.93, .98, 1.04], t: [.95, .98, 1.03], g: [.94, 1.0, 1.05] },
+    { p: [.92, .95, .93], l: [.86, .88, .89], t: [.90, .92, .93], g: [.96, .99, .99] },
+    { p: [1.5, 1.05, .62], l: [1, 1, 1], t: [1, .97, .92], g: [1, 1, 1] },
+  ],
+};
+const GLSL_PANTUL = `
+  uniform vec3 uPantul;
+  vec3 pantulMeja(vec3 n, vec3 vp){
+    vec3 wP = cameraPosition + (vec4(-vp,0.)*viewMatrix).xyz;
+    vec3 kM = vec3(clamp(wP.x,-.6,.6),.76,clamp(wP.z,-8.1,8.1)) - wP; float jM = length(kM)+.03;
+    vec3 kV = (viewMatrix*vec4(kM/jM,0.)).xyz;
+    return uPantul*max(0.,dot(n,kV)*.7+.3)/(1.+4.2*jM*jM)*smoothstep(.62,.80,wP.y);
+  }`;
+/* sambungkan cahaya pantul ke bahan bawaan tanpa merusak sisipan yang sudah ada.
+   tambah: potongan GLSL setelah semua cahaya dihitung */
+function pantulkan(m, kunci, tambah = '', umum = '', uni = null) {
+  const lama = m.onBeforeCompile, k0 = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey() : '';
+  m.onBeforeCompile = function (s, r) {
+    lama.call(m, s, r); s.uniforms.uPantul = CAHAYA.uPantul; if (uni) Object.assign(s.uniforms, uni);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_PANTUL + umum)
+      .replace('#include <lights_fragment_end>', 'irradiance += pantulMeja(normal, vViewPosition);\n#include <lights_fragment_end>\n' + tambah);
+  };
+  m.customProgramCacheKey = () => k0 + '|pantul|' + kunci; return m;
+}
+/* cahaya yang merembes di dalam kulit: hangat pada yang hidup, kelabu seperti lilin pada yang mati */
+const GLSL_KULIT = (w, k = '1.') => `
+  { float nl = dot(normal, directionalLights[0].direction); vec3 wr = mix(vec3(.46,.20,.11), vec3(.13,.15,.16), ${w});
+    reflectedLight.directDiffuse += (max(vec3(0.),(nl+wr)/(1.+wr)) - max(0.,nl))*directionalLights[0].color*BRDF_Lambert(diffuseColor.rgb)*.8*${k};
+    reflectedLight.directSpecular *= mix(1.6,.22,${w}); }`;

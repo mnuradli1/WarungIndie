@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Langsir</title>
 <style>
 :root{--c:#d9cfae;--r:#7c2318;--k:#0b0d0c;--s:Bahnschrift,"Arial Narrow","Roboto Condensed",Arial,sans-serif}
@@ -28,6 +28,20 @@ label{display:flex;justify-content:space-between;align-items:center;gap:16px;fon
 #read{align-items:center;justify-content:center;background:#000a;padding:14px}#paper{width:min(860px,96vw);max-height:94vh;overflow:auto;background:#d8cba4;color:#2a2015;padding:24px 30px;font:17px/1.45 var(--s)}
 #paper h3{font-size:27px;color:var(--r);margin-bottom:8px}#two{display:flex;gap:26px;flex-wrap:wrap}#two>div{flex:1 1 380px}#two ol{padding-left:22px}#two li{margin-bottom:8px}#map{width:250px;height:380px;flex:none;border:2px solid #8a7a5c}#paper small{display:block;margin-top:12px;font-size:14px}
 .keys>kbd{justify-self:start}
+/* ---------- layar sentuh: semua aturan di bawah hanya berlaku bila body berkelas "hp" ---------- */
+#tch,.hp .kb,body:not(.hp) .jr{display:none}
+.hp,.hp #cv{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}.hp{position:fixed;inset:0;height:100dvh;overscroll-behavior:none}
+.hp #hud.on+#tch{display:block;position:fixed;inset:0;touch-action:none}
+.hp .tb,.hp #alas{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;background:#0007;border:1.5px solid #d9cfae66;color:#d9cfae;font-size:13.5px;line-height:1.1;text-shadow:0 1px 3px #000;--r:calc(16px + env(safe-area-inset-right));--b:calc(16px + env(safe-area-inset-bottom))}
+.hp .tb[hidden]{display:none!important}.hp .tb.tekan{background:#7c2318;border-color:#d9cfae}.hp .b1.siap{border:2.5px solid #d9cfae;background:#7c2318aa}
+.hp .b1{width:80px;height:80px;right:var(--r);bottom:var(--b);font-size:15px}.hp .b2{width:70px;height:70px;right:calc(var(--r) + 92px);bottom:var(--b)}.hp .b3{width:62px;height:62px;right:calc(var(--r) + 9px);bottom:calc(var(--b) + 92px)}.hp .b4{width:62px;height:62px;right:calc(var(--r) + 86px);bottom:calc(var(--b) + 80px)}
+.hp .a1,.hp .a2{width:auto;min-width:62px;height:44px;padding:0 12px;border-radius:8px;top:calc(10px + env(safe-area-inset-top));right:var(--r)}.hp .a2{right:calc(var(--r) + 76px)}
+.hp #alas{width:120px;height:120px;left:calc(22px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));background:#0004;opacity:.6}.hp #alas i{width:48px;height:48px;border-radius:50%;background:#d9cfae77}.hp #alas.tekan{opacity:1}.hp #alas.lari{border-color:#7c2318;border-width:3px}
+.hp .sepi>:not(.a1){opacity:0}
+.hp #pr b{display:none}.hp #pr{font-size:16px;left:24%;right:24%}.hp #cap{font-size:16.5px;line-height:1.35;left:25%;right:27%;bottom:13%}.hp #snd{font-size:14.5px;left:25%;right:27%;bottom:4%}.hp #info{font-size:14.5px;left:calc(14px + env(safe-area-inset-left));top:10px;line-height:1.35}
+.hp.tegak #cv,.hp.tegak #hud{height:62dvh;bottom:auto}.hp.tegak #pr{left:6%;right:6%}.hp.tegak #cap,.hp.tegak #snd{left:5%;right:5%}
+.hp #read,.hp #menu,.hp #pause{touch-action:pan-y}.hp #card h2{font-size:clamp(26px,5vw,44px)}.hp #card p{font-size:16px;line-height:1.5;margin-top:12px}.hp h1{font-size:clamp(34px,6vw,60px)}.hp .box p{font-size:15.5px}.hp .box button{min-height:46px}.hp input[type=checkbox]{flex:none;width:26px;height:26px}.hp label{min-height:42px}.hp label input[type=range],.hp select{width:46%}
+.hp #menu,.hp #pause{padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left))}.hp #paper{padding:14px 18px;font-size:15px}.hp #two>div{flex-basis:260px}.hp #paper .tutup{position:sticky;top:0;float:right;width:auto;min-height:44px;margin:0 0 6px 10px;z-index:1}.hp #paper small{display:none}
 </style>  <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head><body>
 <canvas id="cv" aria-label="Tampilan permainan"></canvas>
@@ -39,11 +53,13 @@ label{display:flex;justify-content:space-between;align-items:center;gap:16px;fon
   <button id="bCont" hidden>Lanjutkan</button><button id="bPlay">Permainan baru</button><button id="bHow">Cara bermain</button><button id="bSet">Pengaturan</button>
   <p class="warn">Berisi kejutan mendadak, bunyi keras, ruang sempit, sesak napas, dan tema kematian. Tidak ada kilatan cepat. Tempat dan semua tokohnya karangan.</p><p class="warn" id="rec"></p></div>
  <div id="pHow" hidden><p>Rekam enam patok di terowongan, lalu pulang. Jangan melihat keluar dan jangan buka pintu. Jalankan lori dari meja kendali, dan percayai telingamu.</p>
-  <div class="keys"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Berjalan di kabin</span><span>Mouse / panah</span><span>Menoleh</span><kbd>E</kbd><span>Pakai alat. Sebagian harus ditahan</span><span><kbd>E</kbd> <kbd>Q</kbd></span><span>Di tuas gas: maju dan mundur satu tingkat</span><kbd>R</kbd><span>Pukul badan lori: cek gema, balas ketukan ganjil</span><kbd>F</kbd><span>Lampu kabin</span><kbd>J</kbd><span>Instruksi kerja dan peta</span><kbd>Esc</kbd><span>Jeda</span></div>
+  <div class="keys kb"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Berjalan di kabin</span><span>Mouse / panah</span><span>Menoleh</span><kbd>E</kbd><span>Pakai alat. Sebagian harus ditahan</span><span><kbd>E</kbd> <kbd>Q</kbd></span><span>Di tuas gas: maju dan mundur satu tingkat</span><kbd>R</kbd><span>Pukul badan lori: cek gema, balas ketukan ganjil</span><kbd>F</kbd><span>Lampu kabin</span><kbd>J</kbd><span>Instruksi kerja dan peta</span><kbd>Esc</kbd><span>Jeda</span></div><div class="keys jr"><b>Lingkaran kiri</b><span>Geser untuk berjalan di kabin</span><b>Sisi kanan</b><span>Geser jari untuk menoleh</span><b>Pakai</b><span>Pakai alat yang kamu lihat. Sebagian harus ditahan</span><b>Maju, Mundur</b><span>Muncul di tuas gas: satu tingkat tiap ketukan</span><b>Palu</b><span>Pukul badan lori: cek gema, balas ketukan ganjil</span><b>Lampu</b><span>Lampu kabin</span><b>Buku</b><span>Instruksi kerja dan peta</span></div>
   <p>Permainan tersimpan tiap kali satu patok selesai direkam, dan dua kali di jalan pulang.</p><button data-back>Kembali</button></div>
  <div id="pSet" hidden></div></div></div>
 <div id="pause" class="lay"><div class="box"><h1>Jeda</h1><div id="pPause"><button id="bRes">Lanjutkan</button><button id="bSet2">Pengaturan</button><button id="bQuit">Kembali ke menu</button></div><div id="pSet2" hidden></div></div></div>
-<script>const GAME = { key: 'ls_', title: 'Langsir', away: 'Tok. Tok. Tok.', ruang: 'baja' };</script>
-<script src="engine.js"></script><script src="audio.js"></script><script src="shell.js"></script><script src="art.js"></script><script src="world.js"></script><script src="game.js"></script>
+<script>const GAME = { key: 'ls_', title: 'Langsir', away: 'Tok. Tok. Tok.', ruang: 'baja',
+  tombol: [['KeyE', 'Pakai', 'b1', 1], ['KeyR', 'Palu', 'b2'], ['KeyQ', 'Mundur', 'b3'], ['KeyF', 'Lampu', 'b4'], ['KeyJ', 'Buku', 'a2']],
+  ganti: [[/maju <b>Q<\/b>mundur\. /, ''], [/ \(R\)/g, ''], [/lampu \(F\)/g, 'lampu (tombol Lampu)'], [/padam \(F\)/g, 'padam (tombol Lampu)'], [/\(Q dua kali\)/g, '(tombol Mundur dua kali)'], [/Gas: E maju satu tingkat, Q mundur/g, 'Gas: tombol Maju naik satu tingkat, tombol Mundur turun']] };</script>
+<script src="engine.js"></script><script src="audio.js"></script><script src="shell.js"></script><script src="sentuh.js"></script><script src="art.js"></script><script src="world.js"></script><script src="game.js"></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body></html>

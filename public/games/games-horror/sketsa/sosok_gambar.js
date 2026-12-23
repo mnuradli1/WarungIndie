@@ -7,11 +7,12 @@ const Rupa = (() => {
   function atur(w, o = {}) { muka = w; jadi = o.jadi ?? 1; muka.o = o; tembolok.clear(); }
   /* titik sendi menurut jenis gerak */
   function sendi(j, f) {
-    const a = f * Math.PI * 2, s = Math.sin(a), c = Math.cos(a), L = {}; const goy = j === 'diam' ? 0 : s * 6; L.goy = goy;
+    const a = f * Math.PI * 2 + (j === 'kejar' ? .52 : 0), s = Math.sin(a), c = Math.cos(a), L = {}; const goy = j === 'diam' ? 0 : s * 6; L.goy = goy;
     L.bahu = [[180 - 62 + goy * .6, 212 - s * 4], [180 + 62 + goy * .6, 212 + s * 4]]; L.pgl = [[180 - 34 + goy, 442], [180 + 34 + goy, 442]];
     const kk = m => { const u = j === 'diam' ? 0 : m * s, an = Math.max(0, u); return { l: [180 + m * 37 + goy * .5 + m * an * 5, 604 - an * 26], p: [180 + m * 33 + m * an * 2, 752 - an * 40] }; }; L.kaki = [kk(-1), kk(1)];
-    if (j === 'kejar') L.tangan = [-1, 1].map(m => ({ s: [180 + m * 112 + goy, 262 + m * s * 12], p: [180 + m * (82 + 10 * c), 372 + m * c * 14], b: 1.55, ar: m * .25 }));
+    if (j === 'kejar') L.tangan = [-1, 1].map(m => { const u = clamp(.5 + m * s * .75, 0, 1); return { s: [180 + m * lerp(116, 138, u) + goy, lerp(372, 262, u)], p: [180 + m * lerp(108, 92, u) + goy, lerp(560, 208, u)], b: 1.15 + u * 1.05, ar: -m * Math.PI * lerp(-.04, .86, u) }; }); // bergantian: satu tangan meraih, satunya terseret
     else if (j === 'tulis') L.tangan = [{ s: [92, 326], p: [96, 454], b: 1, ar: 0 }, { s: [306, 262 + s * 5], p: [286 + s * 16, 128 + c * 10], b: 1, ar: Math.PI }];
+    else if (j === 'meja') L.tangan = [{ s: [92, 318], p: [132, 398], b: .9, ar: -.7 }, { s: [282, 322 + s * 3], p: [214 + s * 15, 392 + c * 6], b: .9, ar: .75 }]; // duduk menggambar, tangannya di atas kertas
     else L.tangan = [-1, 1].map(m => ({ s: [180 + m * 90 + goy * .4, 338 + (j === 'jalan' ? m * s * 7 : 0)], p: [180 + m * 86 + goy * .2, 474 + (j === 'jalan' ? -m * s * 18 : 0)], b: 1, ar: 0 })); return L;
   }
   function jariTangan(p, x, y, m, b, ar, g2) { // jari panjang seperti batang pensil
@@ -34,16 +35,21 @@ const Rupa = (() => {
   function warnai(sil, ink, dasar, garis, al) { const c = Wajah.kanvas(W, H), g = c.getContext('2d'); g.drawImage(sil, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = dasar; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-atop'; const t = Wajah.kanvas(W, H), q = t.getContext('2d'); q.drawImage(ink, 0, 0); if (garis) { q.globalCompositeOperation = 'source-in'; q.fillStyle = garis; q.fillRect(0, 0, W, H); } g.globalCompositeOperation = 'source-over'; g.globalAlpha = al; g.drawImage(t, 0, 0); return c; }
   /* satu bingkai: [terang, gelap] untuk sisi depan, atau sisi belakang kertas yang hanya tembus garisnya */
   function bingkai(j, i, blk) {
-    const id = j + i + (blk ? 'b' : ''); let r = tembolok.get(id); if (r) return r; const n = { jalan: 8, kejar: 6, diam: 3, tulis: 4 }[j], d = tubuh(j, i / n, 11 + i * 5 + j.length), kp = Wajah.kanvas(400, 500), k = kp.getContext('2d'), o = muka.o || {}, sg = d.sil.getContext('2d'), ig = d.ink.getContext('2d'), mr = (j === 'kejar' ? .1 : .045) * Math.sin(i / n * 6.28 + 1);
-    const wj = { ...muka, seed: 1 + i % 3 }; delete wj.o; Wajah.gambar(k, wj, { ...o, seed: 1 + i % 3 }); const pasang = f => { f.save(); f.translate(180 + d.goy * .6, 170); f.rotate(mr); f.translate(-80, -170); f.scale(S, S); }; pasang(sg); sg.beginPath(); Wajah.polyKepala(muka.kepala ?? 0).forEach((q, z) => z ? sg.lineTo(...q) : sg.moveTo(...q)); sg.closePath(); sg.lineWidth = 12; sg.fill(); sg.stroke(); sg.fillRect(160, 400, 80, 110); sg.drawImage(kp, 0, 0); sg.restore();
+    const id = j + i + (blk ? 'b' : ''); let r = tembolok.get(id); if (r) return r; const n = JML[j], d = tubuh(j, i / n, 11 + i * 5 + j.length), kp = Wajah.kanvas(400, 500), k = kp.getContext('2d'), o = muka.o || {}, sg = d.sil.getContext('2d'), ig = d.ink.getContext('2d'), kj = j === 'kejar', mr = kj ? .3 + .08 * Math.sin(i / n * 6.28 + 1) : .045 * Math.sin(i / n * 6.28 + 1);
+    const wj = { ...muka, seed: 1 + i % 3 }; delete wj.o; Wajah.gambar(k, wj, { ...o, seed: 1 + i % 3 }); const pasang = f => { f.save(); f.translate(180 + d.goy * .6, 170); f.rotate(mr); if (kj) f.scale(1.04, 1.16); f.translate(-80, -170); f.scale(S, S); }; /* saat mengejar kertasnya tertarik */ pasang(sg); sg.beginPath(); Wajah.polyKepala(muka.kepala ?? 0).forEach((q, z) => z ? sg.lineTo(...q) : sg.moveTo(...q)); sg.closePath(); sg.lineWidth = 12; sg.fill(); sg.stroke(); sg.fillRect(160, 400, 80, 110); sg.drawImage(kp, 0, 0); sg.restore();
     pasang(ig); ig.globalCompositeOperation = 'destination-out'; ig.beginPath(); Wajah.polyKepala(muka.kepala ?? 0).forEach((q, z) => z ? ig.lineTo(...q) : ig.moveTo(...q)); ig.fill(); ig.restore(); pasang(ig); ig.drawImage(kp, 0, 0); ig.drawImage(kp, 0, 0); ig.restore();
     r = blk ? [warnai(d.sil, d.ink, '#cfc6ae', null, .2), warnai(d.sil, d.ink, '#0b0b0d', '#8f8b83', .14)] : [warnai(d.sil, d.ink, KERTAS, null, 1), warnai(d.sil, d.ink, '#08080a', '#a39e95', .5)]; tembolok.set(id, r); return r;
   }
-  const JML = { jalan: 8, kejar: 6, diam: 3, tulis: 4 };
+  const JML = { jalan: 8, kejar: 6, diam: 3, tulis: 4, meja: 4 };
   /* menggambar sosok di dunia: ry arah hadapnya, t terang 0..1 */
   function tampil(x, z, ry, j, f, t, o = {}) {
     const a = Math.atan2(cam.x - x, cam.z - z), rel = wrap(a - ry), k = Math.max(.035, Math.abs(Math.cos(rel))), blk = Math.cos(rel) < 0, r = bingkai(j, ((f % JML[j]) + JML[j]) % JML[j] | 0, blk);
-    return Tinta.papan([[r[1], 1], [r[0], clamp(t, 0, 1)]], x, o.y || 0, z, o.t || 2.2, k, { balik: blk, al: o.al, dx: o.dx });
+    const T = o.t || 2.2, lk = o.lk || 0, im = [[r[1], 1], [r[0], clamp(t, 0, 1)]]; if (T < 1.4 || lk < .03 && T < 2.5) return Tinta.papan(im, x, o.y || 0, z, T, k, { balik: blk, al: o.al, dx: o.dx });
+    return Tinta.pita(im, lengkung(x, z, ry, T, lk, o.y || 0), (2.2 + (T - 2.2) * .42) * W / H * k, { balik: blk, al: o.al, dx: o.dx });
   }
-  return { atur, bingkai, tampil, JML, W, H, get muka() { return muka; } };
+  /* punggungnya: menekuk ke depan (lk), dan terlipat di plafon kalau ia lebih tinggi dari ruangannya */
+  function lengkung(x, z, ry, T, lk, y0) { const N = 54, ds = T / N, fx = Math.sin(ry), fz = Math.cos(ry), out = [[x, y0, z]], s1 = 2.42; let y = y0, f = 0; for (let i = 1; i <= N; i++) { const s = (i - .5) * ds, a = Math.min(2.2, 1.25 * lk * clamp((s - T * .42) / (T * .26), 0, 1) + (y > s1 - .05 || s > s1 ? clamp((s - s1) / .42, 0, 1.72) : 0)); y = Math.min(2.88, y + Math.cos(a) * ds); f += Math.sin(a) * ds; out.push([x + fx * f, y, z + fz * f]); } return out; }
+  /* kertasnya pipih, tetapi bayangannya bayangan orang */
+  function bayang(x, z, ry, T) { if (!muka) return []; const s = T / 1.95, id = muka.kepala ?? 0; if (bayang.id !== id) { bayang.id = id; bayang.k = World.kepala(Art.T.hitam, { kepala: id, rambut: muka.rambut ?? 0, telinga: muka.telinga ?? 1 }, 0); } const b = World.tubuh('kosong', false, 0); return [[b, { x, z, ry, s: s * .97, lamp: 0 }], [bayang.k, { x, y: 1.72 * s, z, ry, s: s * 1.15, lamp: 0 }]]; }
+  return { atur, bingkai, tampil, bayang, JML, W, H, get muka() { return muka; } };
 })();

@@ -403,9 +403,11 @@ const Engine = (() => {
 
   /* resolusi menyesuaikan kemampuan komputer */
   const TIERS = [180, 240, 320, 400, 480, 640];
-  const quality = { mode: 'auto', tier: 2, ceil: 5, acc: 0, ms: 0, n: 0, tenang: 0 };
+  const quality = { mode: 'auto', tier: 2, ceil: 5, acc: 0, ms: 0, n: 0, tenang: 0, hp: false };
   function fit() {
     if (!canvas) return;
+    /* ponsel: ikuti bentuk kanvas yang sebenarnya, termasuk tegak, tanpa menambah jumlah piksel */
+    if (quality.hp) { const a = canvas.clientWidth / Math.max(1, canvas.clientHeight), h = Math.max(100, TIERS[quality.tier] / Math.max(1.3, a)); return resize(Math.round(h * Math.min(2.5, Math.max(.6, a))), Math.round(h)); }
     const w = TIERS[quality.tier], asp = Math.max(1, Math.min(2.4, innerWidth / Math.max(1, innerHeight)));
     resize(w, Math.max(100, Math.round(w / asp)));
   }
@@ -413,7 +415,7 @@ const Engine = (() => {
     stats.ms = stats.ms * 0.95 + ms * 0.05;
     if (quality.mode !== 'auto' || dt > 0.25) return;
     quality.acc += dt; quality.ms += ms; quality.n++;
-    if (quality.n < 80) return;
+    if (quality.n < (quality.hp && quality.n > 24 && quality.ms / quality.n > 20 ? 25 : 80)) return;
     const f = quality.acc / quality.n * 1000, w = quality.ms / quality.n; quality.acc = quality.ms = quality.n = 0;
     /* satu kali tersendat tidak boleh mengunci gambar buram selamanya: setelah lama ringan, boleh mencoba naik lagi */
     if (w < 5 && f < 19) { if (++quality.tenang > 22 && quality.ceil < 4) { quality.ceil++; quality.tenang = 0; } } else quality.tenang = 0;

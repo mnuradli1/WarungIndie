@@ -24,6 +24,19 @@ const Tinta = (() => {
     if (tutup) { mg.clearRect(0, 0, mk.width, mk.height); mg.putImageData(d, 0, 0); tg.globalCompositeOperation = 'destination-out'; tg.imageSmoothingEnabled = false; tg.drawImage(mk, 0, 0, mw, mh, 0, 0, PW, PH); tg.imageSmoothingEnabled = true; tg.globalCompositeOperation = 'source-over'; }
     g.globalAlpha = o.al ?? 1; g.drawImage(tmp, 0, 0, Math.ceil(PW), Math.ceil(PH), PX, PY, Math.ceil(PW), Math.ceil(PH)); g.globalAlpha = 1; return 1 - tutup / (mw * mh);
   }
+  /* gambar pipih yang menekuk di dunia: kurva = [[x,y,z],...] dari kaki ke kepala, lebar dalam meter */
+  const cmp = document.createElement('canvas'), cg = cmp.getContext('2d');
+  function pita(ims, kurva, lebar, o = {}) {
+    const N = kurva.length - 1, Q = []; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of kurva) { if (!E.proj(p[0], p[1], p[2], A)) { Q.push(null); continue; } const w = lebar * E.foc / A[2]; Q.push([A[0], A[1], 1 / A[2], w]); x0 = Math.min(x0, A[0] - w / 2); x1 = Math.max(x1, A[0] + w / 2); y0 = Math.min(y0, A[1]); y1 = Math.max(y1, A[1]); }
+    const X0 = Math.max(0, Math.floor(x0)), X1 = Math.min(E.W, Math.ceil(x1)), Y0 = Math.max(0, Math.floor(y0)), Y1 = Math.min(E.H, Math.ceil(y1)), mw = X1 - X0, mh = Y1 - Y0; if (mw < 1 || mh < 1) return false; const iw = ims[0][0].width, ih = ims[0][0].height;
+    if (cmp.width !== iw || cmp.height !== ih) { cmp.width = iw; cmp.height = ih; } cg.clearRect(0, 0, iw, ih); for (const [im, al] of ims) if (al > .01) { cg.globalAlpha = al; cg.drawImage(im, 0, 0); } cg.globalAlpha = 1;
+    const dl = new Float32Array(mh); for (let i = 0; i < N; i++) { const a = Q[i], c = Q[i + 1]; if (!a || !c) continue; const lo = Math.max(0, Math.floor(Math.min(a[1], c[1])) - Y0), hi = Math.min(mh - 1, Math.ceil(Math.max(a[1], c[1])) - Y0), iz = Math.max(a[2], c[2]); for (let y = lo; y <= hi; y++) if (iz > dl[y]) dl[y] = iz; }
+    if (mk.width < mw || mk.height < mh) { mk.width = Math.max(mk.width, mw); mk.height = Math.max(mk.height, mh); } const d = mg.createImageData(mw, mh), u = new Uint32Array(d.data.buffer); let tutup = 0; for (let j = 0; j < mh; j++) { const lim = dl[j] * 1.03 + .002; for (let i = 0; i < mw; i++) if (E.zAt(X0 + i, Y0 + j) > lim) { u[j * mw + i] = 0xff000000; tutup++; } } if (tutup >= mw * mh * .995) return false;
+    const PX = X0 * sx, PY = Y0 * sy, PW = mw * sx, PH = mh * sy; if (tmp.width < PW || tmp.height < PH) { tmp.width = Math.max(tmp.width, Math.ceil(PW)); tmp.height = Math.max(tmp.height, Math.ceil(PH)); } tg.setTransform(1, 0, 0, 1, 0, 0); tg.globalCompositeOperation = 'source-over'; tg.globalAlpha = 1; tg.clearRect(0, 0, PW + 2, PH + 2);
+    const ur = Array.from({ length: N }, (_, i) => i).filter(i => Q[i] && Q[i + 1]).sort((a, c) => Q[a][2] - Q[c][2]), dx = (o.dx || 0) * (y1 - y0) * sx; for (const i of ur) { const a = Q[i], c = Q[i + 1], w = Math.max((a[3] + c[3]) / 2, Math.abs(a[0] - c[0])) * sx + 1, y = Math.min(a[1], c[1]) * sy - PY, h = Math.max(1.8, Math.abs(a[1] - c[1]) * sy + 1.3), cx = (a[0] + c[0]) / 2 * sx - PX + dx; if (o.balik) { tg.save(); tg.translate(cx, 0); tg.scale(-1, 1); tg.drawImage(cmp, 0, ih * (1 - (i + 1) / N), iw, ih / N, -w / 2, y, w, h); tg.restore(); } else tg.drawImage(cmp, 0, ih * (1 - (i + 1) / N), iw, ih / N, cx - w / 2, y, w, h); }
+    if (tutup) { mg.clearRect(0, 0, mk.width, mk.height); mg.putImageData(d, 0, 0); tg.globalCompositeOperation = 'destination-out'; tg.imageSmoothingEnabled = false; tg.drawImage(mk, 0, 0, mw, mh, 0, 0, PW, PH); tg.imageSmoothingEnabled = true; tg.globalCompositeOperation = 'source-over'; }
+    g.globalAlpha = o.al ?? 1; g.drawImage(tmp, 0, 0, Math.ceil(PW), Math.ceil(PH), PX, PY, Math.ceil(PW), Math.ceil(PH)); g.globalAlpha = 1; return 1 - tutup / (mw * mh);
+  }
   /* gambar yang menempel di dinding: petak-petak kecil supaya ikut perspektif. a: sudut kiri atas, u: vektor kanan, v: vektor bawah */
   function petak(im, a, u, v, al, n = 5) {
     const Q = []; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const s = i / n, t = j / n, o = [0, 0, 0]; if (!E.proj(a[0] + u[0] * s + v[0] * t, a[1] + u[1] * s + v[1] * t, a[2] + u[2] * s + v[2] * t, o)) return false; Q.push(o); } const w = im.width / n, h = im.height / n; let ada = 0; g.globalAlpha = al;
@@ -31,5 +44,5 @@ const Tinta = (() => {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const p = Q[j * (n + 1) + i], q = Q[j * (n + 1) + i + 1], r = Q[(j + 1) * (n + 1) + i], s = Q[(j + 1) * (n + 1) + i + 1], cx = (p[0] + s[0]) / 2, cy = (p[1] + s[1]) / 2; if (cx < -40 || cy < -40 || cx > E.W + 40 || cy > E.H + 40) continue; if (cx >= 0 && cy >= 0 && cx < E.W && cy < E.H && E.zAt(cx, cy) > 2 / (p[2] + s[2]) * 1.1 + .004) continue; ada++; const x = i * w, y = j * h; tri(p, q, r, x, y, x + w, y, x, y + h); tri(s, r, q, x + w, y + h, x, y + h, x + w, y); }
     g.globalAlpha = 1; return ada > 0;
   }
-  return { init, mulai, ruas, papan, petak, get g() { return g; }, get W() { return W; }, get H() { return H; }, get fr() { return fr; }, get sx() { return sx; } };
+  return { init, mulai, ruas, papan, pita, petak, get g() { return g; }, get W() { return W; }, get H() { return H; }, get fr() { return fr; }, get sx() { return sx; } };
 })();

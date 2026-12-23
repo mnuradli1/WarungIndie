@@ -417,7 +417,7 @@ const Engine = (() => {
   const quality = { mode: 'auto', tier: 2, ceil: 5, awal: 2, simpan: null };
   function fit() {
     if (!canvas) return;
-    const w = TIERS[quality.tier], asp = Math.max(1, Math.min(2.4, innerWidth / Math.max(1, innerHeight)));
+    const w = TIERS[quality.tier], asp = Math.max(1, Math.min(2.4, (canvas.clientWidth || innerWidth) / Math.max(1, canvas.clientHeight || innerHeight)));
     resize(w, Math.max(100, Math.round(w / asp)));
   }
   /* kalibrasi cepat: buang 3 bingkai, ambil nilai tengah 8 bingkai, lalu lompat ke resolusi yang sanggup; sesudahnya memantau pelan */

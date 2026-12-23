@@ -3,337 +3,294 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#050608">
-  <title>KAMAR 07: KETINDIHAN — Kosan Bu Ratna</title>
+  <meta name="theme-color" content="#030305">
+  <title>KAMAR 07 — Kosan Bu Ratna</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
 <body>
   <div id="phone-shell" class="phone-shell">
-    <!-- Ambient CRT / Vignette / Panic Red Overlays -->
-    <div id="vignette-overlay" class="vignette-overlay" aria-hidden="true"></div>
-    <div id="panic-overlay" class="panic-overlay" aria-hidden="true"></div>
-    <div id="red-static-overlay" class="red-static-overlay" aria-hidden="true"></div>
 
-    <!-- ==================== START SCREEN ==================== -->
-    <section id="screen-start" class="screen screen-active" aria-label="Layar Mulai">
-      <div class="start-top-meta">
-        <span class="rec-dot"></span>
-        <span id="real-clock-label">MEMUAT WAKTU LOKAL...</span>
-      </div>
+    <!-- ==================== FULL-BLEED LIVE BEDROOM STAGE ==================== -->
+    <!-- Visible behind the title screen AND during gameplay for seamless immersion -->
+    <div id="stage-wrap" class="stage-wrap">
+      <canvas id="room-canvas" width="240" height="380" aria-label="Kamar 07"></canvas>
 
-      <div class="start-hero">
-        <p class="start-kicker">KOSAN BU RATNA • LANTAI 2</p>
-        <h1 class="start-title">KAMAR 07<span class="title-sub">KETINDIHAN</span></h1>
-        <p id="returning-memory" class="returning-memory" hidden></p>
-      </div>
+      <!-- Subtle optical edge cues (no loud neon banners) -->
+      <div id="edge-left" class="edge-cue edge-left" aria-hidden="true"></div>
+      <div id="edge-right" class="edge-cue edge-right" aria-hidden="true"></div>
+      <div id="edge-top" class="edge-cue edge-top" aria-hidden="true"></div>
 
-      <div class="earphone-badge">
-        <span class="earphone-icon" aria-hidden="true">🎧</span>
-        <div>
-          <strong>GUNAKAN EARPHONE — MATIKAN LAMPU</strong>
-          <small>Dengarkan arah ketukan kiri &amp; kanan. Bertahan dari 02:00 hingga 04:30 Subuh.</small>
+      <!-- Subtle minimal top HUD (only shown during gameplay) -->
+      <header id="hud-top" class="hud-top" hidden>
+        <div class="hud-left">
+          <span id="game-clock" class="hud-clock">02:00</span>
+          <span id="hud-zone" class="hud-zone">LEMARI</span>
         </div>
-      </div>
-
-      <div class="start-rules">
-        <div class="rule-title">PANTANGAN MALAM INI:</div>
-        <ul>
-          <li><span>1.</span> Jangkrik tiba-tiba diam &amp; ada ketukan? Beralih ke <b>KAMAR</b>, geser layar ke arah suara, lalu tekan <b>FLASH HP</b>.</li>
-          <li><span>2.</span> Terdengar gamelan Pelog &amp; layar memerah? <b>TAHAN PEJAMKAN MATA</b> sampai sunyi. <b>JANGAN FLASH!</b></li>
-          <li><span>3.</span> Panggilan masuk dari <b>"Kamar 07"</b>? <b>TOLAK SEGERA.</b> Jangan pernah diangkat.</li>
-        </ul>
-      </div>
-
-      <div class="start-actions">
-        <button id="btn-mic-toggle" class="btn-mic-pill" type="button" aria-pressed="false">
-          🎙️ MODE MIKROFON: MATI (OPSIONAL)
-        </button>
-        <button id="btn-gyro-toggle" class="btn-mic-pill btn-gyro-pill" type="button" aria-pressed="false">
-          🧭 GYROSCOPE: MATI (OPSIONAL)
-        </button>
-        <button id="btn-start" class="btn-primary-horror" type="button">
-          MULAI MALAM INI (02:00)
-        </button>
-        <a href="../index.html" class="back-anthology-link">← Kembali ke Menu Antologi</a>
-      </div>
-    </section>
-
-    <!-- ==================== GAMEPLAY SCREEN ==================== -->
-    <section id="screen-game" class="screen" aria-label="Permainan" hidden>
-      <!-- Top Smartphone Status Bar -->
-      <header class="status-bar">
-        <div class="status-left">
-          <span id="game-clock" class="game-clock">02:00</span>
-          <span id="carrier-label" class="carrier-label">KOS-NET</span>
-        </div>
-
-        <div class="status-center" title="Detak Jantung &amp; Panik">
-          <span id="heart-icon" class="heart-icon" aria-hidden="true">♥</span>
-          <div class="panic-mini-bar">
-            <div id="panic-fill" class="panic-fill"></div>
-          </div>
-          <span id="panic-text" class="panic-text">10%</span>
-        </div>
-
-        <div class="status-right">
-          <span id="mic-live-dot" class="mic-live-dot" title="Mikrofon Aktif — Jangan Bersuara" hidden></span>
-          <button id="btn-mute" class="icon-mini-btn" type="button" aria-label="Bisukan Suara" title="Suara">🔊</button>
-          <div class="battery-wrap" title="Baterai HP">
-            <span id="battery-text" class="battery-text">90%</span>
-            <div class="battery-icon">
-              <div id="battery-fill" class="battery-fill"></div>
-            </div>
-          </div>
+        <div class="hud-right">
+          <span id="mic-live-dot" class="mic-dot" hidden title="Mikrofon Aktif"></span>
+          <span id="hud-bpm" class="hud-bpm">68</span>
+          <span id="hud-bat" class="hud-bat">88%</span>
+          <button id="btn-mute" class="hud-icon" type="button" aria-label="Suara">
+            <svg id="ico-sound-on" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"/></svg>
+            <svg id="ico-sound-off" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" hidden><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          </button>
+          <button id="btn-note-quick" class="hud-icon" type="button" aria-label="Catatan Kamar" title="Sobekan Catatan">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+          </button>
         </div>
       </header>
 
-      <!-- Floating Notification / Sensory Whisper Banner -->
-      <div id="toast-banner" class="toast-banner" role="status" aria-live="polite" hidden>
-        <div class="toast-head">
-          <span id="toast-app" class="toast-app">PESAN BARU</span>
-          <span id="toast-time" class="toast-time">02:00</span>
+      <!-- Subtle inner thought / room whisper (never shouts instructions) -->
+      <div id="room-caption" class="room-caption" hidden></div>
+
+      <!-- Subtle floating WA notification pill when phone is lowered -->
+      <button id="notif-pill" class="notif-pill" type="button" hidden>
+        <span class="notif-dot"></span>
+        <span class="notif-content">
+          <strong id="notif-sender">Rina (Kamar 06)</strong>
+          <span id="notif-preview">eh kamar 7 ada yg isi ya?</span>
+        </span>
+        <span id="notif-time" class="notif-time">02:01</span>
+      </button>
+
+      <!-- Subtle edge pan buttons for effortless one-hand & desktop play -->
+      <button id="btn-pan-left" class="pan-arrow left" type="button" aria-label="Toleh Kiri" hidden>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <button id="btn-pan-right" class="pan-arrow right" type="button" aria-label="Toleh Kanan" hidden>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+
+      <!-- Gyro recenter micro-button -->
+      <button id="btn-gyro-recenter" class="gyro-recenter" type="button" hidden>Pusatkan</button>
+
+      <!-- Ketindihan closed-eyelids subtle text -->
+      <div id="eyes-caption" class="eyes-caption" hidden>jangan buka dulu...</div>
+
+      <!-- Bottom Room Tactile Deck (only shown in gameplay when phone is lowered) -->
+      <div id="room-deck" class="room-deck" hidden>
+        <div class="room-actions-row">
+          <button id="btn-flash" class="tac-btn tac-flash" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span class="tac-main">FLASH</span>
+            <span id="flash-sub" class="tac-sub">siap</span>
+            <span id="flash-cd-bar" class="tac-cd"></span>
+          </button>
+
+          <button id="btn-bolt" class="tac-btn tac-bolt" type="button" hidden>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span class="tac-main">TAHAN GRENDEL</span>
+            <span id="bolt-sub" class="tac-sub">tahan pintu</span>
+          </button>
+
+          <button id="btn-eyes" class="tac-btn tac-eyes" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C5 20 1 12 1 12a21.8 21.8 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            <span class="tac-main">PEJAMKAN</span>
+            <span id="eyes-sub" class="tac-sub">tahan</span>
+          </button>
         </div>
-        <div id="toast-body" class="toast-body"></div>
+
+        <!-- Diegetic Phone Bezel Grab Bar (raises phone smoothly from bottom!) -->
+        <button id="switch-hp" class="phone-grab-bar" type="button">
+          <span class="grab-pill"></span>
+          <span class="grab-label">ANGKAT HP</span>
+          <span id="dot-hp" class="grab-unread" hidden></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== DIEGETIC RAISED SMARTPHONE OVERLAY ==================== -->
+    <section id="view-hp" class="raised-phone" aria-label="Layar HP" hidden>
+      <div class="rp-bezel-top">
+        <div class="rp-speaker"></div>
+        <div class="rp-status">
+          <span id="rp-clock">02:00</span>
+          <span class="rp-net" id="rp-carrier">4G • Lemah</span>
+          <span id="rp-bat">88%</span>
+        </div>
       </div>
 
-      <!-- Main Dual-Mode Viewport -->
-      <main class="viewport-area">
-        <!-- ===== MODE 1: FOUND-PHONE OS ===== -->
-        <div id="view-hp" class="mode-view mode-active">
-          <!-- HP Sub-Navigation Tabs -->
-          <nav class="hp-tabs" aria-label="Menu HP">
-            <button class="hp-tab active" data-tab="chat" type="button">
-              Chat <span id="badge-chat" class="tab-badge" hidden>1</span>
-            </button>
-            <button class="hp-tab" data-tab="pantangan" type="button">
-              Pantangan <span id="badge-rules" class="tab-badge" hidden>!</span>
-            </button>
-            <button class="hp-tab" data-tab="panggilan" type="button">
-              Panggilan <span id="badge-calls" class="tab-badge" hidden>1</span>
-            </button>
-          </nav>
-
-          <!-- Ambient Sensory Cue Strip (Visible in HP mode when room noise happens) -->
-          <div id="hp-sensory-bar" class="hp-sensory-bar" hidden>
-            <span class="sensory-dot"></span>
-            <span id="hp-sensory-text">Suara jangkrik tiba-tiba berhenti...</span>
-          </div>
-
-          <!-- TAB: CHAT -->
-          <div id="tab-chat" class="hp-panel panel-active">
-            <div class="chat-thread-bar">
-              <button class="thread-pill active" data-thread="grup" type="button">
-                Grup Kosan <span id="unread-grup" class="pill-dot" hidden></span>
-              </button>
-              <button class="thread-pill" data-thread="buratna" type="button">
-                Bu Ratna <span id="unread-buratna" class="pill-dot" hidden></span>
-              </button>
-              <button id="pill-unknown" class="thread-pill thread-locked" data-thread="unknown" type="button" disabled>
-                <span id="pill-unknown-label">🔒 07</span> <span id="unread-unknown" class="pill-dot" hidden></span>
-              </button>
-            </div>
-
-            <div id="chat-messages" class="chat-messages" role="log" aria-live="polite"></div>
-
-            <div id="typing-indicator" class="typing-indicator" hidden>
-              <span id="typing-name">Rina (Kamar 06)</span> sedang mengetik<span class="dots">...</span>
-            </div>
-
-            <div id="quick-replies" class="quick-replies" hidden></div>
-          </div>
-
-          <!-- TAB: PANTANGAN -->
-          <div id="tab-pantangan" class="hp-panel" hidden>
-            <div class="note-paper">
-              <div class="note-header">
-                <h2>PERATURAN KOSAN BU RATNA</h2>
-                <p id="note-subtitle">Kamar 07 — Wajib dibaca penghuni baru</p>
-              </div>
-              <ol id="rules-list" class="rules-list"></ol>
-              <div class="note-footer">
-                *Jika listrik atau sinyal terganggu, jangan keluar kamar sebelum adzan Subuh (04:30).
-              </div>
-            </div>
-          </div>
-
-          <!-- TAB: PANGGILAN -->
-          <div id="tab-panggilan" class="hp-panel" hidden>
-            <div class="call-log-header">
-              <span>RIWAYAT PANGGILAN</span>
-              <span id="signal-status" class="signal-status">Sinyal Lemah</span>
-            </div>
-            <div id="call-log-list" class="call-log-list"></div>
-            <div class="call-warning-box">
-              ⚠ Panggilan darurat dinonaktifkan oleh jaringan kosan antara pukul 02:00–04:30.
-            </div>
-          </div>
-        </div>
-
-        <!-- ===== MODE 2: KAMAR GELAP / KETINDIHAN ===== -->
-        <div id="view-kamar" class="mode-view" hidden>
-          <div class="room-stage">
-            <canvas id="room-canvas" width="360" height="520" aria-label="Pemandangan Kamar Gelap 07"></canvas>
-
-            <!-- Directional Visual Audio-Radar Edge Glows -->
-            <div id="edge-cue-left" class="edge-cue edge-cue-left" aria-hidden="true"></div>
-            <div id="edge-cue-right" class="edge-cue edge-cue-right" aria-hidden="true"></div>
-            <div id="edge-cue-top" class="edge-cue edge-cue-top" aria-hidden="true"></div>
-
-            <!-- Top Compass / Zone Indicator -->
-            <div class="room-compass" aria-hidden="true">
-              <span id="cue-left" class="sound-cue" hidden>◀ SUARA</span>
-              <div class="compass-zones">
-                <span data-zone="jendela">JENDELA</span>
-                <span data-zone="lemari">LEMARI</span>
-                <span data-zone="pintu">PINTU</span>
-              </div>
-              <span id="cue-right" class="sound-cue" hidden>SUARA ▶</span>
-            </div>
-
-            <!-- Subtle drag hint on first visit -->
-            <div id="pan-hint" class="pan-hint">◀ Geser layar untuk melihat sekitar ▶</div>
-
-            <!-- Whisper caption inside room -->
-            <div id="room-whisper" class="room-whisper" hidden></div>
-
-            <!-- Ketindihan Eyelid Hold Banner -->
-            <div id="eyes-closed-label" class="eyes-closed-label" hidden>
-              MATA TERPEJAM... JANGAN BUKA DULU
-            </div>
-
-            <!-- Quick pan arrow taps for one-hand / desktop convenience -->
-            <button id="btn-pan-left" class="pan-edge-btn pan-left" type="button" aria-label="Lihat Kiri">‹</button>
-            <button id="btn-pan-right" class="pan-edge-btn pan-right" type="button" aria-label="Lihat Kanan">›</button>
-
-            <!-- Tiny Gyroscope recenter button (shown only when opt-in Gyro is active) -->
-            <button id="btn-gyro-recenter" class="btn-gyro-recenter" type="button" aria-label="Pusatkan Ulang Gyroscope" title="Pusatkan ulang kamera Gyroscope" hidden>
-              🧭 PUSATKAN
-            </button>
-          </div>
-
-          <!-- Bottom Room Thumb Controls -->
-          <div class="room-controls">
-            <button id="btn-flash" class="room-action-btn btn-flash" type="button">
-              <span class="action-icon">⚡</span>
-              <span class="action-label">FLASH HP</span>
-              <span id="flash-sub" class="action-sub">SIAP (-14% BAT)</span>
-              <div id="flash-cd-bar" class="cd-bar"></div>
-            </button>
-
-            <button id="btn-eyes" class="room-action-btn btn-eyes" type="button">
-              <span class="action-icon">◡</span>
-              <span class="action-label">PEJAMKAN MATA</span>
-              <span id="eyes-sub" class="action-sub">TAHAN UNTUK TENANG</span>
-            </button>
-          </div>
-        </div>
-      </main>
-
-      <!-- One-Time Contextual Micro-Onboarding Hint Strip -->
-      <div id="micro-hint" class="micro-hint" role="status" aria-live="polite" hidden>
-        <span class="micro-hint-tag">PETUNJUK</span>
-        <span id="micro-hint-text"></span>
+      <!-- Subtle room-sound leak strip while holding phone -->
+      <div id="hp-sensory-bar" class="rp-leak" hidden>
+        <span class="rp-leak-dot"></span>
+        <span id="hp-sensory-text">suara hujan di luar mendadak berhenti</span>
       </div>
 
-      <!-- Bottom Seamless Mode Switcher -->
-      <footer class="mode-switcher">
-        <button id="switch-hp" class="switch-btn active" type="button">
-          <span class="switch-icon">📱</span>
-          <span class="switch-text">LAYAR HP</span>
-          <span id="dot-hp" class="switch-alert-dot" hidden></span>
+      <!-- Realistic Minimal Chat / Note Tabs -->
+      <nav class="rp-tabs">
+        <button class="hp-tab active" data-tab="chat" type="button">
+          Pesan <span id="badge-chat" class="rp-badge" hidden>1</span>
         </button>
-        <button id="switch-kamar" class="switch-btn" type="button">
-          <span class="switch-icon">👁</span>
-          <span class="switch-text">LIHAT KAMAR</span>
-          <span id="dot-kamar" class="switch-alert-dot alert-danger" hidden></span>
+        <button class="hp-tab" data-tab="pantangan" type="button">
+          Catatan <span id="badge-rules" class="rp-badge" hidden>!</span>
         </button>
-      </footer>
+        <button class="hp-tab" data-tab="panggilan" type="button">
+          Riwayat <span id="badge-calls" class="rp-badge" hidden>1</span>
+        </button>
+      </nav>
+
+      <!-- TAB: CHAT -->
+      <div id="tab-chat" class="rp-panel">
+        <div class="thread-strip">
+          <button class="thread-pill active" data-thread="grup" type="button">
+            Kosan Lt.2 <span id="unread-grup" class="t-dot" hidden></span>
+          </button>
+          <button class="thread-pill" data-thread="buratna" type="button">
+            Bu Ratna <span id="unread-buratna" class="t-dot" hidden></span>
+          </button>
+          <button id="pill-unknown" class="thread-pill locked" data-thread="unknown" type="button" disabled>
+            <span id="pill-unknown-label">---</span> <span id="unread-unknown" class="t-dot" hidden></span>
+          </button>
+        </div>
+
+        <div id="chat-messages" class="wa-log" role="log" aria-live="polite"></div>
+
+        <div id="typing-indicator" class="wa-typing" hidden>
+          <span id="typing-name">Rina</span> mengetik...
+        </div>
+
+        <div id="quick-replies" class="wa-replies" hidden></div>
+      </div>
+
+      <!-- TAB: CATATAN (Crumpled Photo of Handwritten Note) -->
+      <div id="tab-pantangan" class="rp-panel" hidden>
+        <div class="crumpled-note">
+          <div class="cn-stamp">FOTO TERSIMPAN • 07/11</div>
+          <h2 class="cn-title">catatan di balik lemari</h2>
+          <ul id="rules-list" class="cn-list"></ul>
+          <p class="cn-sign">— laras, kamar 07</p>
+        </div>
+      </div>
+
+      <!-- TAB: RIWAYAT PANGGILAN -->
+      <div id="tab-panggilan" class="rp-panel" hidden>
+        <div class="call-log-head">
+          <span>PANGGILAN TERAKHIR</span>
+          <span id="signal-status">Sinyal 1 bar</span>
+        </div>
+        <div id="call-log-list" class="call-log-list"></div>
+      </div>
+
+      <!-- Lower Phone Back to Dark Bedroom -->
+      <button id="switch-kamar" class="phone-lower-bar" type="button">
+        <span class="grab-label">TURUNKAN HP — LIHAT KAMAR</span>
+        <span id="dot-kamar" class="grab-danger" hidden></span>
+        <span class="grab-pill"></span>
+      </button>
+    </section>
+
+    <!-- ==================== DIEGETIC OPENING / TITLE OVERLAY ==================== -->
+    <section id="screen-start" class="start-veil" aria-label="Layar Mulai">
+      <div class="start-top-row">
+        <a href="../index.html" class="minimal-link">← Antologi</a>
+        <div class="sensor-icons">
+          <button id="btn-mic-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Mode Mikrofon (Opsional)">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+            <span id="mic-chip-lbl">Mic: Mati</span>
+          </button>
+          <button id="btn-gyro-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Gyroscope (Opsional)">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+            <span id="gyro-chip-lbl">Gyro: Mati</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="start-center">
+        <p id="real-clock-label" class="start-clock">02:00 WIB</p>
+        <h1 class="start-title">KAMAR 07</h1>
+        <p class="start-sub">Kosan Bu Ratna • Lantai 2</p>
+        <p id="returning-memory" class="start-memory" hidden></p>
+      </div>
+
+      <div class="start-bottom">
+        <p class="start-earphone">Gunakan earphone. Matikan lampu kamar.</p>
+        <button id="btn-start" class="btn-enter" type="button">
+          TERBANGUN DI 02:00
+        </button>
+        <p class="start-hint">Geser layar untuk menyorot kamar • Tahan grendel saat pintu diputar • Bertahan sampai 04:30</p>
+      </div>
     </section>
 
     <!-- ==================== FAKE INCOMING CALL OVERLAY ==================== -->
     <div id="overlay-call" class="overlay-call" hidden role="dialog" aria-modal="true" aria-label="Panggilan Masuk">
       <div class="call-top">
-        <p class="call-network">PANGGILAN MASUK • KOS-NET</p>
-        <h2 id="call-caller-name" class="call-caller-name">Kamar 07</h2>
-        <p id="call-caller-sub" class="call-caller-sub">Nomor Tak Dikenal • Jarak: 1 meter</p>
+        <p class="call-net">panggilan masuk</p>
+        <h2 id="call-caller-name" class="call-name">Kamar 07</h2>
+        <p id="call-caller-sub" class="call-sub">Nomor Tidak Dikenal</p>
       </div>
-
-      <div class="call-avatar-ring">
+      <div class="call-ring-pulse">
         <div class="call-avatar">07</div>
       </div>
-
-      <div id="call-active-whisper" class="call-active-whisper" hidden>
-        "...jangan ditutup... aku sudah di depan pintu..."
-      </div>
-
-      <div id="call-buttons-ringing" class="call-actions">
-        <button id="btn-call-reject" class="call-circle-btn btn-reject" type="button">
-          <span>✕</span>
-          <small>TOLAK</small>
+      <p id="call-active-whisper" class="call-whisper" hidden></p>
+      <div id="call-buttons-ringing" class="call-btns">
+        <button id="btn-call-reject" class="call-btn reject" type="button">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          <span>Tolak</span>
         </button>
-        <button id="btn-call-accept" class="call-circle-btn btn-accept" type="button">
-          <span>☎</span>
-          <small>ANGKAT</small>
+        <button id="btn-call-accept" class="call-btn accept" type="button">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          <span>Angkat</span>
         </button>
       </div>
-
-      <div id="call-buttons-connected" class="call-actions" hidden>
-        <button id="btn-call-hangup" class="call-circle-btn btn-reject" type="button">
-          <span>✕</span>
-          <small>TUTUP SEGERA</small>
+      <div id="call-buttons-connected" class="call-btns" hidden>
+        <button id="btn-call-hangup" class="call-btn reject" type="button">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          <span>Tutup</span>
         </button>
       </div>
     </div>
 
-    <!-- ==================== TAB SWITCH META-HORROR OVERLAY ==================== -->
-    <div id="overlay-meta" class="overlay-meta" hidden>
-      <div class="meta-card">
-        <p class="meta-kicker">SISTEM TERGANGGU</p>
-        <p id="meta-message" class="meta-message">Kamu sempat keluar layar... pintunya sekarang terasa lebih dekat.</p>
-        <button id="btn-meta-dismiss" class="btn-meta-ok" type="button">KEMBALI KE KAMAR 07</button>
+    <!-- ==================== QUICK NOTE / PAUSE MODAL ==================== -->
+    <div id="modal-note" class="modal-veil" hidden>
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <span>SOBEKAN CATATAN • JEDA</span>
+          <button id="btn-close-note" class="modal-x" type="button">Lanjutkan</button>
+        </div>
+        <div class="crumpled-note compact">
+          <ul id="pause-rules-list" class="cn-list"></ul>
+          <p class="cn-sign">— laras, kamar 07</p>
+        </div>
+        <p class="modal-foot">Permainan dijeda saat catatan ini terbuka.</p>
       </div>
     </div>
 
-    <!-- ==================== JUMPSCARE CANVAS OVERLAY ==================== -->
-    <div id="overlay-scare" class="overlay-scare" hidden aria-hidden="true">
-      <canvas id="scare-canvas" width="360" height="640"></canvas>
+    <!-- ==================== TAB-SWITCH META OVERLAY ==================== -->
+    <div id="overlay-meta" class="modal-veil" hidden>
+      <div class="modal-sheet meta">
+        <p id="meta-message" class="meta-line">kamu sempat keluar dari layar. pintunya tadi bergerak.</p>
+        <button id="btn-meta-dismiss" class="btn-enter small" type="button">Kembali</button>
+      </div>
     </div>
 
     <!-- ==================== GAME OVER SCREEN ==================== -->
-    <section id="screen-gameover" class="screen screen-end" hidden aria-label="Game Over">
-      <div class="end-badge end-bad">KONEKSI TERPUTUS</div>
-      <h2 class="end-title">KAMU TIDAK BANGUN LAGI</h2>
-      <p id="gameover-time" class="end-time">Pukul 03:14 WIB — Kamar 07</p>
-      <p id="gameover-cause" class="end-cause"></p>
-      <div id="gameover-tip" class="end-tip"></div>
-      <p id="gameover-stats" class="end-stats"></p>
-      <div class="end-actions">
-        <button id="btn-retry" class="btn-primary-horror" type="button">COBA LAGI (02:00)</button>
-        <a href="../index.html" class="back-anthology-link">← Kembali ke Menu Antologi</a>
+    <section id="screen-gameover" class="end-veil bad" hidden aria-label="Game Over">
+      <div class="end-inner">
+        <p id="gameover-time" class="end-kicker">03:12 WIB — KAMAR 07</p>
+        <h2 class="end-title">KAMU TIDAK BANGUN</h2>
+        <p id="gameover-cause" class="end-cause"></p>
+        <p id="gameover-tip" class="end-tip"></p>
+        <p id="gameover-stats" class="end-stats"></p>
+        <button id="btn-retry" class="btn-enter" type="button">ULANGI DARI 02:00</button>
+        <a href="../index.html" class="minimal-link center">← Kembali ke Antologi</a>
       </div>
     </section>
 
     <!-- ==================== VICTORY SCREEN ==================== -->
-    <section id="screen-victory" class="screen screen-end screen-dawn" hidden aria-label="Selamat Subuh">
-      <div id="victory-badge" class="end-badge end-good">04:30 WIB • SUBUH</div>
-      <h2 id="victory-title" class="end-title">SELAMAT — MALAM BERAKHIR</h2>
-      <p id="victory-epilogue" class="end-cause">
-        Hujan mulai reda. Cahaya biru pucat pagi merembes masuk lewat celah jendela Kamar 07.
-        Grendel pintu masih terkunci... dan suaranya telah pergi.
-      </p>
-      <div class="victory-chat-card">
-        <div id="victory-chat-head" class="v-chat-head">Bu Ratna (Ibu Kos) • 04:31</div>
-        <div id="victory-chat-body" class="v-chat-body">
-          "Pagi, Nak. Maaf baru balas, semalam HP ibu mati di kampung. Loh, kamu beneran tidur di Kamar 07?
-          Kan kuncinya hilang sejak bulan lalu..."
+    <section id="screen-victory" class="end-veil dawn" hidden aria-label="Subuh">
+      <div class="end-inner">
+        <p id="victory-badge" class="end-kicker">04:30 WIB — SUBUH</p>
+        <h2 id="victory-title" class="end-title">HUJAN MEREDA</h2>
+        <p id="victory-epilogue" class="end-cause"></p>
+        <div class="final-wa-card">
+          <div id="victory-chat-head" class="fw-head">Bu Ratna • 04:32</div>
+          <div id="victory-chat-body" class="fw-body"></div>
         </div>
-      </div>
-      <div id="victory-endings-bar" class="endings-tracker"></div>
-      <p id="victory-stats" class="end-stats"></p>
-      <div class="end-actions">
-        <button id="btn-play-again" class="btn-primary-horror btn-dawn" type="button">ULANGI MALAM INI</button>
-        <a href="../index.html" class="back-anthology-link">← Kembali ke Menu Antologi</a>
+        <div id="victory-endings-bar" class="endings-row"></div>
+        <p id="victory-stats" class="end-stats"></p>
+        <button id="btn-play-again" class="btn-enter dawn-btn" type="button">MAIN LAGI</button>
+        <a href="../index.html" class="minimal-link center">← Kembali ke Antologi</a>
       </div>
     </section>
   </div>
@@ -343,9 +300,9 @@
   <script src="../shared/horror-mic.js" defer></script>
   <script src="../shared/horror-gyro.js" defer></script>
   <script src="../shared/horror-share.js" defer></script>
-  <script defer src="audio.js"></script>
-  <script defer src="game.js"></script>
   <script src="../shared/warungindie-sdk.js" defer></script>
+  <script src="audio.js" defer></script>
+  <script src="game.js" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>
 </html>

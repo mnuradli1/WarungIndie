@@ -22,7 +22,7 @@ const Cerita = (() => {
   function baca(i) {
     const s = SURAT[i], p = punya(); if (!p.includes(i)) { p.push(i); store.set('surat', p); } G.surat = -1; G.mode = 'read'; keys = {}; Snd.fx.paper();
     if (!Snd.rekam('surat' + (i + 1), null, .8)) Snd.voice(s.t.split('\n')[2] || s.t, s.p, null, { whisper: true, step: .15, g: .32, breath: .5 });
-    $('#paper').innerHTML = `<h3>${s.h}</h3><p style="white-space:pre-line">${aman(s.t)}</p><small>Surat ${p.length} dari ${SURAT.length}. Tekan E untuk menutup</small>`; show('#read', true);
+    $('#paper').innerHTML = `<h3>${s.h}</h3><p style="white-space:pre-line">${aman(s.t)}</p><small>Surat ${p.length} dari ${SURAT.length}. <span class="kb">Tekan E untuk menutup</span><span class="tch">Ketuk untuk menutup</span></small>`; show('#read', true);
   }
   function rak() {
     const p = punya(); return p.length ? SURAT.map((s, i) => p.includes(i) ? `<li><b>${s.h}</b><br><span style="white-space:pre-line">${aman(s.t)}</span></li>` : '<li class="q">belum ditemukan</li>').join('') : '<li class="q">Belum ada satu pun. Satu surat menunggu setiap malam.</li>';

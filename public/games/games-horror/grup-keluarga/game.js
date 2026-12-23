@@ -296,7 +296,7 @@ function pembuka() {
 }
 
 /* ---------- tombol ---------- */
-$('#jd').onclick = pause; $('#pwr').onclick = () => layar(false); $('#mati').onclick = () => layar(true); $('#tamu').onclick = () => ke(K ? 'Pintu' : 'Grup'); $('#pin').onclick = () => $('#pin').classList.toggle('buka');
+$('#jd').onclick = pause; { const mq = matchMedia('(orientation:landscape) and (max-height:560px)'), f = () => { if (mq.matches && document.body.classList.contains('jari')) pause(); }; mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f); } $('#pwr').onclick = () => layar(false); $('#mati').onclick = () => layar(true); $('#tamu').onclick = () => ke(K ? 'Pintu' : 'Grup'); $('#pin').onclick = () => $('#pin').classList.toggle('buka');
 $('#pb').onclick = () => { G.pb = 0; G.bat = Math.min(100, G.bat + 22); sis('Baterai cadangan dipakai. Hanya cukup sekali.'); if (B) dekat(1); ui(); }; $('#fg').onclick = () => { G.lihatF = 1; bukaFoto({ j: 'keluarga', n: tahap() }); };
 $$('nav [data-t]').forEach(b => b.onclick = () => ke(b.dataset.t)); $$('#cek button').forEach((b, i) => b.onclick = () => { if (K) { K.cek[i] = (K.cek[i] + 1) % 3; Snd.fx.tick(null); ui(); } }); $('#bLampu').onclick = () => { if (!sinyal(1)) return; pakai(1); lampu = 9; Snd.fx.click(); ui(); }; $('#bBuka').onclick = bukaPintu; $('#bKick').onclick = () => { if (bk > 0) { bk = 0; keluarkan(); } else { bk = 3.5; ui(); } };
 $('#ft').onclick = () => { tutup('#foto'); ft = null; }; $('#fz').onclick = () => { const L = ft.d.j === 'keluarga' ? TTK2 : TITIK; fi = (fi + 1) % L.length; atur(...L[fi]); };

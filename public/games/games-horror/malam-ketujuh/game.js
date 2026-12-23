@@ -226,7 +226,7 @@ function openDoor(d) {
 function toggle() { G.flash = !G.flash; Snd.fx.click(); }
 function readPaper() {
   G.mode = 'read'; Snd.fx.paper(); const c = G.name.replace(/[<>&"]/g, '');
-  $('#paper').innerHTML = '<h3>Pamali di rumah ini</h3><ol>' + RULES.map((r, i) => `<li class="${G.lost.includes(i) ? 'x' : ''}">${G.lost.includes(i) ? 'tulisannya luntur terkena air, tidak terbaca lagi' : G.night > 2 && G.bohong.includes(i) ? BOHONG[i] : r}</li>`).join('') + '</ol>' + (G.night === 7 ? `<div class="odd">6. Kalau yang di luar mengetuk, bukakan, ${c}.</div>` : '') + '<p style="margin-top:14px">Semua wajar: lewat dapur. Ada yang janggal: balik ke pintu depan. Yang muncul lalu hilang jangan dihitung, itu cuma ingin dilihat.</p><small>Tekan E untuk menutup</small>'; show('#read', true);
+  $('#paper').innerHTML = '<h3>Pamali di rumah ini</h3><ol>' + RULES.map((r, i) => `<li class="${G.lost.includes(i) ? 'x' : ''}">${G.lost.includes(i) ? 'tulisannya luntur terkena air, tidak terbaca lagi' : G.night > 2 && G.bohong.includes(i) ? BOHONG[i] : r}</li>`).join('') + '</ol>' + (G.night === 7 ? `<div class="odd">6. Kalau yang di luar mengetuk, bukakan, ${c}.</div>` : '') + '<p style="margin-top:14px">Semua wajar: lewat dapur. Ada yang janggal: balik ke pintu depan. Yang muncul lalu hilang jangan dihitung, itu cuma ingin dilihat.</p><small><span class="kb">Tekan E untuk menutup</span><span class="tch">Ketuk untuk menutup</span></small>'; show('#read', true);
 }
 function lampSet() { G.bulbs = W.lamps.filter(l => !l.lilin).map(l => ({ l, a: 0 })); }
 
@@ -302,13 +302,13 @@ function frame(d) {
   G.fl += ((G.flash && !(G.fd > 0) ? G.ftar ?? 1 : 0) - G.fl) * Math.min(1, dt * 16); G.lampK += ((G.ltar ?? 1) - G.lampK) * Math.min(1, dt * 9);
   P.mx = (P.mx || 0) * (1 - Math.min(1, dt * 9)); P.my = (P.my || 0) * (1 - Math.min(1, dt * 9));
   Snd.listen({ x: P.x, y: 1.6, z: P.z, yaw: P.yaw }); $('#slat').style.display = P.hide ? 'block' : 'none';
-  const tg = G.door ? null : target(); G.tg = tg; const s = tamu.peer > 0 || tamu.cium > 0 ? '~' : tg ? tg.t : ''; if (s !== G.ps) { G.ps = s; $('#pr').innerHTML = s === '~' ? '<b>Spasi</b>Tahan napas' : s ? '<b>E</b>' + s : ''; } render();
+  const tg = G.door ? null : target(); G.tg = tg; const s = tamu.peer > 0 || tamu.cium > 0 ? '~' : tg ? tg.t : ''; if (s !== G.ps) { G.ps = s; $('#pr').innerHTML = s === '~' ? '<b class="n">Spasi</b>Tahan napas' : s ? '<b class="e">E</b>' + s : ''; } render();
 }
 let last = 0; function loop(t) { requestAnimationFrame(loop); const d = (t - last) / 1000; if (d < .0145) return; last = t; const a = performance.now(); try { Kendali.poll(Math.min(.05, d)); frame(Math.max(.001, d)); } catch (e) { console.error(e); } if (G.mode === 'play' || G.mode === 'menu') E.tune(d, performance.now() - a); }
 
 /* ---------- masukan ---------- */
 const cv = $('#cv');
-function lock() { try { const p = cv.requestPointerLock && cv.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
+function lock() { if (Kendali.hp()) return; try { const p = cv.requestPointerLock && cv.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
 function pause() { if (G.mode !== 'play') return; G.mode = 'pause'; keys = {}; show('#pause', true); $('#pPause').hidden = false; $('#pSet2').hidden = true; Snd.suspend(); if (document.pointerLockElement) document.exitPointerLock(); }
 function resume() { show('#pause', false); G.mode = 'play'; Snd.resume(); lock(); }
 document.addEventListener('pointerlockchange', () => { const l = !!document.pointerLockElement; if (locked && !l && G.mode === 'play') pause(); locked = l; });
@@ -320,7 +320,7 @@ addEventListener('keydown', e => {
   if (G.mode === 'pause' && e.code === 'Escape') return resume(); if (G.mode !== 'play') return;
   if (e.code === 'KeyE' && !G.door) { const t = target(); if (t) t.f(); } else if (e.code === 'KeyF') { if (!P.hide) toggle(); } else if (e.code === 'Escape' || e.code === 'KeyP') pause();
 });
-addEventListener('keyup', e => keys[e.code] = false); addEventListener('blur', () => { keys = {}; pause(); }); addEventListener('resize', () => E.fit()); document.addEventListener('visibilitychange', () => { document.title = document.hidden && G.mode === 'pause' ? 'Pintunya belum dikunci' : 'Malam Ketujuh'; });
+addEventListener('keyup', e => keys[e.code] = false); addEventListener('blur', () => { keys = {}; pause(); }); addEventListener('resize', () => E.fit()); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); document.title = document.hidden && G.mode === 'pause' ? 'Pintunya belum dikunci' : 'Malam Ketujuh'; });
 
 /* ---------- pengaturan ---------- */
 function settings(el, back) {
@@ -336,6 +336,6 @@ const tab = id => { for (const p of ['pMain', 'pHow', 'pSet', 'pCat', 'pMod']) $
 $('#bPlay').onclick = () => newGame(); $('#bCont').onclick = () => newGame(store.get('save', null)); $('#bCatB').onclick = () => tab('pMain');
 $('#bMod').onclick = () => { $('#mrec').textContent = Cerita.catatan(); tab('pMod'); }; $('#bModB').onclick = () => tab('pMain'); $('#bTanpa').onclick = () => { tab('pMain'); newGame(null, 'tanpa'); }; $('#bHari').onclick = () => { tab('pMain'); newGame(null, 'harian'); };
 $('#bCat').onclick = () => { $('#srt').innerHTML = Cerita.rak(); const s = store.get('seen', []); $('#cat').innerHTML = World.ANOM.map(a => s.includes(a[0]) ? `<li>${a[2 - 1]}</li>` : '<li class="q">belum ditemukan</li>').join(''); tab('pCat'); };
-Kendali.init({ stick: true, look(x, y) { if (G.mode !== 'play') return; P.yaw += x * .0021 * opt.sens; P.pitch = clamp(P.pitch - y * .0021 * opt.sens, -1.25, 1.25); }, buttons: [['Aksi', 'KeyE', 'right:24px;bottom:110px', 1], ['Senter', 'KeyF', 'right:104px;bottom:54px'], ['Napas', 'Space', 'right:24px;bottom:24px', 1], ['Jeda', 'Escape', 'right:20px;top:16px']], pad: { 0: 'KeyE', 2: 'KeyF', 1: 'Space', 9: 'Escape' }, close: [['#read', 'KeyE']] }); $('#bHow').onclick = () => tab('pHow'); $('#bSet').onclick = () => { settings($('#pSet'), () => tab('pMain')); tab('pSet'); }; $('[data-back]').onclick = () => tab('pMain');
+Kendali.init({ stick: true, main: () => G.mode === 'play', look(x, y) { if (G.mode !== 'play') return; P.yaw += x * .0021 * opt.sens; P.pitch = clamp(P.pitch - y * .0021 * opt.sens, -1.25, 1.25); }, buttons: [['Aksi', 'KeyE', 'right:20px;bottom:106px', 1], ['Senter', 'KeyF', 'right:98px;bottom:62px'], ['Napas', 'Space', 'right:20px;bottom:24px', 1], ['Jeda', 'Escape', 'right:20px;top:16px']], pad: { 0: 'KeyE', 2: 'KeyF', 1: 'Space', 9: 'Escape' }, close: [['#read', 'KeyE']], mulai: ['#bPlay', '#bCont', '#bTanpa', '#bHari', '#bRes'] }); $('#bHow').onclick = () => tab('pHow'); $('#bSet').onclick = () => { settings($('#pSet'), () => tab('pMain')); tab('pSet'); }; $('[data-back]').onclick = () => tab('pMain');
 $('#bRes').onclick = resume; $('#bQuit').onclick = () => { Snd.resume(); menu(); }; $('#bSet2').onclick = () => { $('#pPause').hidden = true; $('#pSet2').hidden = false; settings($('#pSet2'), () => { $('#pPause').hidden = false; $('#pSet2').hidden = true; }); };
 $('#nm').value = store.get('name', '');

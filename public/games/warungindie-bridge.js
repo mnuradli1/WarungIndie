@@ -21,6 +21,10 @@
     { match: '10-meja-jelangkung-lilin', id: 'meja-jelangkung-lilin', storage: 'meja_jelangkung_v1' },
     { match: '11-kereta-terakhir-06', id: 'kereta-terakhir-06', storage: 'kereta_06_v1' },
     { match: '12-siaran-996fm-malam', id: 'siaran-996fm-malam', storage: 'siaran_996fm_v1' },
+    { match: '13-lingkaran-lilin-coop', id: 'lingkaran-lilin-coop', storage: 'lingkaran_lilin_v1' },
+    { match: '14-alas-roban-0100', id: 'alas-roban-0100', storage: 'alas_roban_v1' },
+    { match: '15-angkringan-0200', id: 'angkringan-0200', storage: 'angkringan_0200_v1' },
+    { match: '16-petak-umpet-boneka', id: 'petak-umpet-boneka', storage: 'petak_umpet_v1' },
     { match: 'kampung-kosong', id: 'kampung-kosong', storage: 'kk_save' },
     { match: 'langsir', id: 'langsir', storage: 'ls_save' },
     { match: 'malam-ketujuh', id: 'malam-ketujuh', storage: 'mk_save' },
@@ -31,6 +35,9 @@
     { match: 'pabrik-gula', id: 'musim-giling', storage: 'mg_save' },
     { match: 'ruang-pantau', id: 'ruang-pantau', storage: 'rp_save' },
     { match: 'sumur-tua', id: 'sumur-tua', storage: 'st_save' },
+    { match: 'games-horror/jamuan', id: 'jamuan', storage: 'jamuan_save' },
+    { match: 'games-horror/raga', id: 'raga', storage: 'raga_save' },
+    { match: 'games-horror/sketsa', id: 'sketsa', storage: 'sk_save' },
     { match: 'gameshorror3/kandang-13', id: 'kandang-13' },
     { match: 'gameshorror3/jangan-bergerak', id: 'jangan-bergerak' },
     { match: 'gameshorror3/kiriman', id: 'kiriman', storage: 'kiriman.simpan' }
@@ -469,6 +476,90 @@
       if (save.b >= 2) unlock('kr-bersama');
       if (krEnds >= 1) unlock('kr-akhir');
       if (krEnds >= 4) unlock('kr-semua');
+    } else if (gameId === 'jamuan') {
+      clock = 'SIANG';
+      primaryLabel = 'Tatapan';
+      primaryValue = (txt('tN') || '0') + '/' + (txt('tB') || '12');
+      secondaryLabel = 'Hidangan';
+      secondaryValue = txt('kNama') || (isVisible('akhir') ? 'Selesai' : 'Meja 40 Tamu');
+      if (isVisible('akhir')) { status = 'victory'; unlock('jm-ending'); }
+      else if (isVisible('hud')) {
+        status = 'playing';
+        unlock('jm-seat');
+        if (isVisible('pilih')) unlock('jm-choice');
+        if (Number(txt('tN') || '0') >= 5) unlock('jm-stares');
+      }
+    } else if (gameId === 'raga') {
+      var rgInfo = txt('info');
+      clock = txt('jam') || '5 MALAM';
+      primaryLabel = 'Fase';
+      primaryValue = rgInfo || 'Rumah';
+      secondaryLabel = 'Jurnal';
+      secondaryValue = isVisible('read') ? 'Membaca' : (isVisible('pita') ? 'Rekaman' : 'Aktif');
+      if (!isVisible('menu')) {
+        status = 'playing';
+        unlock('rg-night1');
+        if (isVisible('read')) unlock('rg-journal');
+        if (isVisible('pita')) unlock('rg-tape');
+      }
+      var rgEnds = readStorage('raga_ends');
+      if (Array.isArray(rgEnds) && rgEnds.length > 0) { status = 'victory'; unlock('rg-ending'); }
+    } else if (gameId === 'sketsa') {
+      var skInfo = txt('info').split('\n');
+      clock = document.body.classList.contains('gb') ? 'SIANG' : 'MALAM';
+      primaryLabel = 'Tahap';
+      primaryValue = document.body.classList.contains('gb') ? 'Meja Gambar' : (skInfo[0] || 'Kantor');
+      secondaryLabel = 'Sketsa';
+      secondaryValue = isVisible('celah') ? 'Bersembunyi' : (isVisible('akhir') ? 'Selesai' : 'Aktif');
+      if (isVisible('akhir')) { status = 'victory'; unlock('sk-ending'); }
+      else if (!isVisible('menu')) {
+        status = 'playing';
+        unlock('sk-first-sketch');
+        if (document.body.classList.contains('gb')) unlock('sk-draw-table');
+        if (isVisible('celah')) unlock('sk-hide');
+      }
+      var skEnds = readStorage('sk_ends');
+      if (Array.isArray(skEnds) && skEnds.length > 0) unlock('sk-ending');
+    } else if (gameId === 'lingkaran-lilin-coop') {
+      clock = '2-6P';
+      primaryLabel = 'Menang';
+      primaryValue = String(save.wins || save.gamesPlayed || 0);
+      secondaryLabel = 'Mode';
+      secondaryValue = !isVisible('screen-start') ? 'Lingkaran Aktif' : 'Siap';
+      if (!isVisible('screen-start')) { status = 'playing'; unlock('ll-gather'); }
+      if ((save.gamesPlayed || 0) >= 1) unlock('ll-first-match');
+      if ((save.wins || 0) > 0) { status = 'victory'; unlock('ll-unmask'); }
+      if ((save.possessedWins || save.hardWins || 0) > 0) unlock('ll-dark-win');
+    } else if (gameId === 'alas-roban-0100') {
+      clock = '01:00';
+      primaryLabel = 'Lolos';
+      primaryValue = String(save.wins || 0);
+      secondaryLabel = 'Rute';
+      secondaryValue = !isVisible('screen-start') ? 'KM Alas Roban' : 'Siap';
+      if (!isVisible('screen-start')) { status = 'playing'; unlock('ar-drive'); }
+      if ((save.deaths || 0) > 0) unlock('ar-backseat');
+      if ((save.wins || 0) > 0) { status = 'victory'; unlock('ar-escape'); }
+      if ((save.hardWins || 0) > 0) unlock('ar-hard');
+    } else if (gameId === 'angkringan-0200') {
+      clock = '02:00';
+      primaryLabel = 'Shift';
+      primaryValue = String(save.wins || 0);
+      secondaryLabel = 'Warung';
+      secondaryValue = !isVisible('screen-start') ? 'Melayani Tamu' : 'Tutup';
+      if (!isVisible('screen-start')) { status = 'playing'; unlock('ak-open'); }
+      if ((save.ghostsBanished || save.deaths || 0) > 0) unlock('ak-leaf-money');
+      if ((save.wins || 0) > 0) { status = 'victory'; unlock('ak-dawn'); }
+      if ((save.hardWins || 0) > 0) unlock('ak-hard');
+    } else if (gameId === 'petak-umpet-boneka') {
+      clock = 'RITUAL';
+      primaryLabel = 'Menang';
+      primaryValue = String(save.wins || 0);
+      secondaryLabel = 'Status';
+      secondaryValue = !isVisible('screen-start') ? 'Bersembunyi' : 'Siap';
+      if (!isVisible('screen-start')) { status = 'playing'; unlock('pu-start'); }
+      if ((save.deaths || 0) > 0) unlock('pu-found');
+      if ((save.wins || 0) > 0) { status = 'victory'; unlock('pu-salt-win'); }
+      if ((save.hardWins || 0) > 0) unlock('pu-hard');
     }
 
     post({

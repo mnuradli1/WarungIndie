@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Pos Ronda</title>
 <style>
 *{box-sizing:border-box;margin:0}html,body{height:100%;background:#04070a;color:#cdd6d3;overflow:hidden;font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif}
@@ -24,6 +24,14 @@ label{display:flex;justify-content:space-between;align-items:center;gap:16px;fon
 #pg h3{font-family:"Segoe Print","Bradley Hand",cursive;font-size:21px;margin-bottom:8px}#ppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(184px,1fr));gap:7px}.pp{display:flex;gap:8px;background:#d9cfae;padding:5px;font-size:13px;line-height:1.32;position:relative}.pp canvas{width:58px;height:66px;flex:none;image-rendering:pixelated;background:#7b7763}.pp b{font-size:14.5px;display:block}.pp.d{background:#a89b7b}.pp.d:after{content:"";position:absolute;left:3px;right:120px;top:50%;border-top:4px solid #8e1510;transform:rotate(-38deg)}
 #nt{display:grid;grid-template-columns:1.5fr 1fr;gap:22px;margin-top:14px;font-family:"Segoe Print","Bradley Hand",cursive;font-size:14.5px;line-height:1.55}#nt li{margin-bottom:3px}#nt .new{color:#8e1510}
 body.jalan #tc [aria-label=Dekat],body.jalan #tc [aria-label=Buku]{display:none}
+[hidden]{display:none!important}.tch{display:none}body.hp .tch{display:revert}body.hp .kb,body.hp #pr b{display:none}
+body.hp{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}body.hp input{-webkit-user-select:text;user-select:text}
+@media(orientation:landscape){.tegak{display:none!important}}
+@media(max-height:480px){body.hp h1{font-size:40px;margin-bottom:8px}body.hp h1 br{display:none}body.hp .box{max-width:600px}body.hp .box p{font-size:15px;margin-bottom:8px}body.hp #pMain,body.hp #pMod{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}body.hp #pMain p,body.hp #pMod p{grid-column:1/-1}body.hp #pMain input,body.hp #pMain select{width:150px}body.hp #menu button,body.hp #pause button{font-size:18px;margin:4px 0}
+body.hp #card h2{font-size:38px}body.hp #card p{font-size:17px;margin-top:10px}}
+body.hp #dlg{left:92px;right:172px;bottom:12px;padding:0}body.hp #dlg span{padding:10px 12px;font-size:15px}body.hp #cap{font-size:18px;bottom:122px}@media(max-height:480px){body.hp #jam{font-size:26px}body.hp #info{top:44px}}
+@media(orientation:portrait){body.hp #dlg{left:10px;right:10px;bottom:14px;display:none;grid-template-columns:1fr 1fr}body.hp #dlg.v{display:grid}body.hp #dlg span:first-child{grid-column:1/-1}body.hp #dlg span{padding:12px 10px;font-size:14.5px}body.hp #cap{left:6%;right:6%;bottom:345px}body.hp #tc [aria-label=Senter],body.hp #tc [aria-label=Buku]{bottom:180px!important}body.hp #tc [aria-label=Aksi],body.hp #tc [aria-label=Dekat]{bottom:256px!important}}
+body.hp #pg h3 .tch{font-size:15px;opacity:.7}
 </style>  <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head><body>
 <canvas id="cv" aria-label="Tampilan permainan"></canvas>
@@ -31,14 +39,15 @@ body.jalan #tc [aria-label=Dekat],body.jalan #tc [aria-label=Buku]{display:none}
 <div id="dlg"><span><b>1</b>Siapa, rumah nomor berapa?</span><span><b>2</b>Kerja apa?</span><span><b>3</b>Tatap senter saya</span><span class="y"><b>4</b>Buka portal</span><span class="n"><b>5</b>Suruh pergi</span></div></div>
 <div id="book" class="lay"><div id="pg"></div></div>
 <div id="card" class="lay"><h2></h2><p></p></div>
-<div id="menu" class="lay on"><div class="box"><h1>Pos<br>Ronda</h1>
+<div id="menu" class="lay on"><div class="box"><h1>Pos <br>Ronda</h1>
  <div id="pMain"><p>Malam ini giliranmu jaga portal kampung. Tidak semua yang minta lewat masih hidup. Pakai headphone.</p>
+<p class="tch tegak">Putar HP ke posisi mendatar supaya pandanganmu lebih luas.</p>
   <label>Namamu <input type="text" id="nm" maxlength="14" placeholder="Penjaga" autocomplete="off"></label>
   <label>Kesulitan <select id="dif"><option value="0">Santai</option><option value="1">Biasa</option><option value="2">Kelam</option></select></label>
   <button id="bCont" hidden>Lanjutkan</button><button id="bPlay">Mulai jaga</button><button id="bMod">Mode lain</button><button id="bHow">Cara bermain</button><button id="bSet">Pengaturan</button><button id="bFull">Layar penuh</button>
   <p class="warn">Berisi kejutan mendadak, bunyi keras, dan tema kematian. Tidak ada kilatan cepat. Semua warga di sini tokoh karangan.</p><p id="rec"></p></div>
  <div id="pHow" hidden><p>Cocokkan setiap orang dengan <b>buku warga</b>. Bukakan yang hidup, suruh pergi yang bukan. Salah pilih, satu rumah padam. Terlalu banyak rumah padam, kampung habis: enam di Santai, lima di Biasa, empat di Kelam.</p><p>Ada yang mendekat dari kebun bambu setiap kali kamu tidak melihat. Kadang ia lewat kuburan di belakang atau atap di atasmu. Dengarkan arahnya, lalu <b>sorot dengan senter</b> sampai ia mundur. Yang menggantung di atap tidak berhenti walau ditatap, jadi harus disorot. Di Kelam, setiap kali kamu diterkam satu rumah ikut padam. Pompa petromaks sebelum padam.</p><p>Pukul 03.00 kamu harus turun dari pos. Yang mengikutimu hanya bergerak saat tidak kamu lihat: tengok, lalu sorot.</p>
-  <div class="keys"><span>Mouse / <kbd>←</kbd> <kbd>→</kbd></span><span>Menoleh ke segala arah</span><kbd>F</kbd><span>Senter</span><span><kbd>Spasi</kbd> / klik kanan</span><span>Tahan untuk melihat dekat</span><kbd>B</kbd><span>Buku warga (waktu tetap berjalan)</span><kbd>E</kbd><span>Tahan: pompa lampu. Tekan: kentongan</span><span><kbd>1</kbd> sampai <kbd>5</kbd></span><span>Bertanya dan memutuskan</span><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Berjalan, hanya di luar pos</span><kbd>Esc</kbd><span>Jeda</span></div><button data-back>Kembali</button></div>
+  <div class="tch"><p><b>Geser layar:</b> menoleh ke segala arah.<br><b>Senter</b> dan <b>Buku:</b> ketuk. Waktu tetap berjalan saat buku terbuka.<br><b>Dekat:</b> tahan untuk melihat dekat.<br><b>Aksi:</b> tahan untuk memompa lampu, ketuk untuk kentongan. Menyala kuning kalau ada yang bisa dilakukan.<br><b>Pertanyaan dan keputusan:</b> ketuk pilihannya di bawah layar.<br><b>Di luar pos:</b> lingkaran di kiri untuk berjalan, dorong sampai merah untuk berlari.</p></div><div class="keys kb"><span>Mouse / <kbd>←</kbd> <kbd>→</kbd></span><span>Menoleh ke segala arah</span><kbd>F</kbd><span>Senter</span><span><kbd>Spasi</kbd> / klik kanan</span><span>Tahan untuk melihat dekat</span><kbd>B</kbd><span>Buku warga (waktu tetap berjalan)</span><kbd>E</kbd><span>Tahan: pompa lampu. Tekan: kentongan</span><span><kbd>1</kbd> sampai <kbd>5</kbd></span><span>Bertanya dan memutuskan</span><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Berjalan, hanya di luar pos</span><kbd>Esc</kbd><span>Jeda</span></div><button data-back>Kembali</button></div>
  <div id="pMod" hidden><p><b>Tanpa akhir:</b> jaga malam demi malam sampai rumah terakhir padam. Setiap kali kamu diterkam, satu rumah ikut padam.<br><b>Tantangan harian:</b> sepuluh orang, sama untuk semua penjaga pada tanggal yang sama.</p><button id="bTanpa">Tanpa akhir</button><button id="bHari">Tantangan harian</button><p id="mrec"></p><button id="bModB">Kembali</button></div>
  <div id="pSet" hidden></div></div></div>
 <div id="pause" class="lay"><div class="box"><h1>Jeda</h1><div id="pPause"><button id="bRes">Lanjutkan</button><button id="bSet2">Pengaturan</button><button id="bQuit">Kembali ke menu</button></div><div id="pSet2" hidden></div></div></div>

@@ -38,7 +38,7 @@ const Engine = (() => {
   /* bentuk cahaya pemain: 'senter' menyorot, 'lentera' menyebar, 'ir' lampu kamera */
   let mk = 'senter'; function setMask(k) { mk = k; if (W) shade(); }
   function setFov(f) {
-    fov = f; FOC = (H / 2) / Math.tan(f * Math.PI / 360);
+    fov = f; FOC = (H / 2) / Math.tan(f * Math.PI / 360); if (W < H) FOC = Math.min(FOC, W / 2 / Math.tan(f * .8 * Math.PI / 360));
     colAng = new Float32Array(W);
     for (let x = 0; x < W; x++) colAng[x] = Math.atan((x - W / 2) / FOC);
   }
@@ -406,18 +406,21 @@ const Engine = (() => {
   const quality = { mode: 'auto', tier: 2, ceil: 5, acc: 0, ms: 0, n: 0 };
   function fit() {
     if (!canvas) return;
-    const w = TIERS[quality.tier], asp = Math.max(1, Math.min(2.4, innerWidth / Math.max(1, innerHeight)));
-    resize(w, Math.max(100, Math.round(w / asp)));
+    const w = TIERS[quality.tier], asp = Math.max(.42, Math.min(2.4, innerWidth / Math.max(1, innerHeight)));
+    if (asp < 1) resize(Math.max(90, Math.round(w * .9 * asp)), Math.round(w * .9)); /* HP tegak */ else resize(w, Math.max(100, Math.round(w / asp)));
   }
+  let tenang = 0, sejakNaik = 99, tunggu = 8;
   function tune(dt, ms) {
     stats.ms = stats.ms * 0.95 + ms * 0.05;
     if (quality.mode !== 'auto' || dt > 0.25) return;
     quality.acc += dt; quality.ms += ms; quality.n++;
     if (quality.n < 80 && !(quality.acc > 0.9 && quality.n > 10 && quality.ms > 20 * quality.n)) return; // sangat lambat: turunkan segera
-    const f = quality.acc / quality.n * 1000, w = quality.ms / quality.n; quality.acc = quality.ms = quality.n = 0;
+    const nn = quality.n, f = quality.acc / nn * 1000, w = quality.ms / nn; quality.acc = quality.ms = quality.n = 0;
     if (quality.tier === 0 && w > 19 && !il) il = 1; else if (il && w < 6) { il = 0; quality.ceil = 0; }
-    if ((w > 15 || (f > 27 && w > 9)) && quality.tier > 0) { quality.tier--; quality.ceil = quality.tier; fit(); }
-    else if (w < 5 && f < 19 && quality.tier < Math.min(4, quality.ceil)) { quality.tier++; fit(); }
+    /* turun bila berat; setelah tenang beberapa saat boleh mencoba naik lagi, dan makin jarang bila gagal */
+    const lama = f * nn / 1000; tenang += lama; sejakNaik += lama; const naik = TIERS[quality.tier + 1] / TIERS[quality.tier] || 9;
+    if ((w > 15 || (f > 27 && w > 9)) && quality.tier > 0) { if (sejakNaik < 8) tunggu = Math.min(240, tunggu * 3); quality.tier--; quality.ceil = quality.tier; tenang = 0; fit(); }
+    else if (f < 19 && w * naik * naik < 11 && quality.tier < 4) { if (quality.tier >= quality.ceil) { if (tenang < tunggu) return; quality.ceil++; } quality.tier++; tenang = sejakNaik = 0; fit(); }
   }
   function setQuality(q) {
     quality.mode = q; quality.ceil = 5; il = q === 'darurat' ? 1 : 0;

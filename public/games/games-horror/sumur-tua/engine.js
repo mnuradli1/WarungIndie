@@ -38,8 +38,10 @@ const Engine = (() => {
   }
   /* bentuk cahaya pemain: 'senter' menyorot, 'lentera' menyebar, 'ir' lampu kamera */
   let mk = 'senter'; function setMask(k) { mk = k; if (W) shade(); }
+  let wide = 1; // >1 hanya pada layar HP tegak, supaya tepi kiri kanan ruangan tetap terlihat
+  function setWide(k) { if (k !== wide) { wide = k; setFov(fov); } }
   function setFov(f) {
-    fov = f; FOC = (H / 2) / Math.tan(f * Math.PI / 360);
+    fov = f; FOC = (H / 2) / (Math.tan(f * Math.PI / 360) * wide);
     colAng = new Float32Array(W);
     for (let x = 0; x < W; x++) colAng[x] = Math.atan((x - W / 2) / FOC);
   }
@@ -411,7 +413,7 @@ const Engine = (() => {
   const quality = { mode: 'auto', tier: 2, ceil: 5, acc: 0, ms: 0, n: 0, f: 0 };
   function fit() {
     if (!canvas) return;
-    const w = TIERS[quality.tier], asp = Math.max(1, Math.min(2.4, innerWidth / Math.max(1, innerHeight)));
+    const w = TIERS[quality.tier], asp = Math.max(1, Math.min(2.4, (canvas.clientWidth || innerWidth) / Math.max(1, canvas.clientHeight || innerHeight)));
     resize(w, Math.max(100, Math.round(w / asp)));
   }
   function tune(dt, ms) {
@@ -428,5 +430,5 @@ const Engine = (() => {
     quality.mode = q; quality.ceil = 5; il = q === 'darurat' ? 1 : 0;
     quality.tier = q === 'kentang' || q === 'darurat' ? 0 : q === 'ringan' ? 1 : q === 'sedang' ? 3 : q === 'tinggi' ? 5 : 2; fit();
   }
-  return { get il() { return il; }, init, resize, snap, setMask, get fov() { return fov; }, setFov, setTone, setAtt, tex, Builder, begin, draw, dot, resolve, bake, lampAt, cam, stats, quality, fit, tune, setQuality, get W() { return W; }, get H() { return H; } };
+  return { get il() { return il; }, init, resize, snap, setMask, get fov() { return wide === 1 ? fov : Math.atan(Math.tan(fov * Math.PI / 360) * wide) * 360 / Math.PI; }, setWide, setFov, setTone, setAtt, tex, Builder, begin, draw, dot, resolve, bake, lampAt, cam, stats, quality, fit, tune, setQuality, get W() { return W; }, get H() { return H; } };
 })();
