@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tempel suara</title>
+<style>
+*{box-sizing:border-box;margin:0}body{background:#14110d;color:#e8dcc0;font:16px/1.55 Georgia,serif;padding:32px 20px 120px}main{max-width:780px;margin:auto}h1{font-size:34px;margin-bottom:8px}p{color:#b7ab92;margin-bottom:12px;max-width:62ch}
+select,button,input{font:inherit}select{background:#201a13;color:inherit;border:1px solid #57493a;padding:7px 10px}button,label.b{display:inline-block;background:#2a2118;color:inherit;border:0;padding:8px 13px;cursor:pointer;font-size:15px}button:hover,label.b:hover,button:focus-visible,label.b:focus-within{background:#a33a2c;outline:none}button.rek{background:#a33a2c}button:disabled{opacity:.4;cursor:default}
+.r{border-top:1px solid #3a3025;padding:14px 0;display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center}.r b{display:block}.r span{color:#b7ab92;font-size:15px}.r.ada b:after{content:" (terisi)";color:#d9a441;font-weight:400}.t{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+label.b input{position:absolute;opacity:0;width:1px;height:1px}footer{position:fixed;left:0;right:0;bottom:0;background:#0d0b08;border-top:1px solid #3a3025;padding:14px 20px}footer div{max-width:780px;margin:auto;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+@media(max-width:560px){.r{grid-template-columns:1fr}.t{justify-content:flex-start}}
+</style></head><body><main>
+<h1>Tempel suara</h1>
+<p>Rekam langsung di sini, atau pilih berkas dari ponselmu. Yang tidak diisi tetap memakai suara buatan. Semua diproses di komputer ini dan tidak dikirim ke mana pun.</p>
+<p>Bicara pelan dan dekat ke mikrofon, di ruangan sepi. Satu sampai lima detik cukup. Pakai suara orang yang sudah setuju direkam.</p>
+<p><label>Gim: <select id="g"><option value="malam-ketujuh">Malam Ketujuh</option><option value="pos-ronda">Pos Ronda</option></select></label> <label class="b">Buka rekaman.js lama<input type="file" id="lama" accept=".js"></label></p>
+<div id="l"></div></main>
+<footer><div><span id="u"></span><button id="s">Simpan rekaman.js</button></div></footer>
+<script>
+'use strict';
+const D = {
+  'malam-ketujuh': [['panggil', 'Panggilan dari luar rumah', '“Sini, Nak…” Lembut, agak jauh.'], ['ketuk1', 'Di balik pintu depan, 1', '“Bukakan. Di luar dingin.”'], ['ketuk2', 'Di balik pintu depan, 2', '“Aku sudah tujuh malam di sini.”'], ['ketuk3', 'Di balik pintu depan, 3', '“Itu tertulis di kertas.”'], ['ketuk4', 'Di balik pintu depan, 4', '“Kamu anak yang patuh.”'], ['nenek', 'Nenek membuka mata', 'Tarikan napas panjang, atau bisikan “kamu…”'], ['nenek2', 'Nenek di belakangmu', '“Kakiku masih kelihatan. Lihat dulu.”'], ['ibu', 'Suara ibu yang palsu', '“Ini Ibu. Sudah selesai. Lihat sini.”'], ['nenek3', 'Nenek berterima kasih', '“Terima kasih.”'], ...[1, 2, 3, 4, 5, 6].map(i => ['surat' + i, 'Surat ' + i, 'Bacakan satu kalimat dari surat itu, setengah berbisik.']), ['jerit', 'Jeritan saat tertangkap', 'Satu jeritan pendek.']],
+  'pos-ronda': [['gantian', 'Yang duduk di kursimu', '“Gantian.” Datar, tanpa emosi.'], ['permisi', 'Tamu tanpa tubuh', '“Permisi.” Sopan.'], ['disini', 'Tepat di belakang kepala', '“Di sini.” Bisikan sangat dekat.'], ['hitung', 'Hitungan di kuburan', 'Hitung satu sampai enam, pelan.'], ['kamu', 'Akhir hitungan', '“…kamu.” Bisikan.'], ['jerit', 'Jeritan saat diterkam', 'Satu jeritan pendek.']]
+};
+const $ = s => document.querySelector(s); let isi = {}, rek = null, kunci = null, baru = false;
+const baca = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
+function ukur(t) { const n = Object.values(isi).reduce((a, c) => a + c.length, 0) / 1048576; $('#u').textContent = t || `${Object.keys(isi).length} terisi, ${n.toFixed(1)} MB${n > 4 ? '. Ini besar; pendekkan rekamannya.' : ''}`; $('#s').disabled = !Object.keys(isi).length; }
+async function rekam(k) {
+  if (rek) { rek.stop(); return; }
+  let s; try { s = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { return ukur('Mikrofon tidak bisa dipakai. Pilih berkas saja.'); }
+  const p = []; rek = new MediaRecorder(s); kunci = k; const r = rek, batas = setTimeout(() => r.state !== 'inactive' && r.stop(), 15000); rek.ondataavailable = e => p.push(e.data); rek.onstop = async () => { clearTimeout(batas); s.getTracks().forEach(t => t.stop()); isi[k] = await baca(new Blob(p, { type: r.mimeType })); baru = true; rek = kunci = null; gambar(); }; rek.start(); gambar();
+}
+function gambar() {
+  $('#l').replaceChildren(...D[$('#g').value].map(([k, n, t]) => {
+    const r = document.createElement('div'); r.className = 'r' + (isi[k] ? ' ada' : ''); r.innerHTML = `<div><b>${n}</b><span>${t}</span></div><div class="t"></div>`; const T = r.lastChild, b = (x, f, off) => { const q = document.createElement('button'); q.textContent = x; q.onclick = f; q.disabled = !!off; T.append(q); return q; };
+    b(kunci === k ? 'Berhenti' : 'Rekam', () => rekam(k), kunci && kunci !== k).classList.toggle('rek', kunci === k);
+    const l = document.createElement('label'); l.className = 'b'; l.textContent = 'Pilih berkas'; const i = document.createElement('input'); i.type = 'file'; i.accept = 'audio/*'; i.onchange = async () => { if (i.files[0]) { isi[k] = await baca(i.files[0]); baru = true; gambar(); } }; l.append(i); T.append(l);
+    if (isi[k]) { b('Putar', () => new Audio(isi[k]).play().catch(() => ukur('Berkas ini tidak bisa diputar.'))); b('Hapus', () => { delete isi[k]; baru = true; gambar(); }); } return r;
+  })); ukur();
+}
+$('#g').onchange = e => { if (baru && !confirm('Rekaman yang belum disimpan akan hilang. Ganti gim?')) { e.target.value = e.target.value === 'pos-ronda' ? 'malam-ketujuh' : 'pos-ronda'; return; } isi = {}; baru = false; gambar(); };
+$('#lama').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const t = await f.text(), a = t.indexOf('{'), o = JSON.parse(t.slice(a, t.lastIndexOf('}') + 1)); isi = {}; for (const k in o) if (/^data:/.test(o[k])) isi[k] = o[k]; baru = false; gambar(); } catch (x) { ukur('Berkas itu tidak terbaca.'); } };
+$('#s').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(["'use strict';\n/* Suara rekamanmu, dibuat oleh tempel-suara.html */\nconst REKAMAN = " + JSON.stringify(isi) + ';\n'], { type: 'text/javascript' })); a.download = 'rekaman.js'; a.click(); baru = false; ukur(`Tersimpan. Pindahkan rekaman.js ke folder ${$('#g').value}, timpa yang lama.`); };
+addEventListener('beforeunload', e => { if (baru) e.preventDefault(); }); gambar();
+</script></body></html>

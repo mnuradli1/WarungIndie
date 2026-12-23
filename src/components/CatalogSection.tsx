@@ -79,7 +79,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
     { id: 'all', label: 'Baru & Populer' },
     { id: 'desktop-opt', label: `🖥️ Desktop Optimized (${desktopCount})` },
     { id: 'mobile-opt', label: `📱 Mobile Optimized (${mobileCount})` },
-    { id: 'web', label: '⚡ Semua Web (10)' },
+    { id: 'web', label: `⚡ Semua Web (${games.filter((g) => g.webPlayFree).length})` },
     { id: 'discount', label: 'Promo' },
     { id: 'paid', label: 'Beli & Unduh' },
   ];

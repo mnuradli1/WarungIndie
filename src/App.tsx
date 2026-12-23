@@ -89,11 +89,11 @@ const WarungIndieShell: React.FC = () => {
                   </h1>
                   <p className="mt-1.5 text-[13px] leading-relaxed text-[#acb2b8]">
                     Berbeda dari toko game konvensional yang mewajibkan unduh gigabyte, di
-                    WarungIndie seluruh <strong className="text-white">10 game horor web</strong>{' '}
+                    WarungIndie seluruh <strong className="text-white">16 game horor web</strong>{' '}
                     (4 game 3D First-Person dari <strong className="text-[#66c0f4]">Games Horror</strong>{' '}
-                    + 6 game dari <strong className="text-[#66c0f4]">@GameHorror2</strong>) langsung
-                    berjalan di browser dengan Steam-style Overlay, Telemetri Live, pengatur Gamma,
-                    dan 40 Pencapaian otomatis.
+                    + 12 game lengkap dari <strong className="text-[#66c0f4]">@GameHorror2</strong>)
+                    langsung berjalan di browser dengan Steam-style Overlay, Telemetri Live,
+                    pengatur Gamma, dan 64 Pencapaian otomatis.
                   </p>
                 </div>
 

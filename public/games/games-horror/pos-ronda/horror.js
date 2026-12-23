@@ -26,6 +26,7 @@ const Hor = (() => {
   function act(v) {
     const eye = G.mode === 'play' && aim(v.x, 1.6 + v.lift, v.z) > .93; v.off = eye ? 0 : (v.off || 0) + dt; v.on = eye ? (v.on || 0) + dt : 0;
     if (!v.act || v.t < 3) return;
+    // mulut peniru terus bergerak setelah suaranya berhenti
     if (v.act === 'miring') { if (!eye) v.tilt = Math.min(1.15, (v.tilt || 0) + dt * .2); else if (v.tilt > .7 && !v.told) { v.told = 1; Snd.fx.creak(v.snd.in); } }
     else if (v.act === 'senyum') { if (v.off > 2.2) v.smile = 1; if (v.smile && v.on > .75) { v.smile = 0; v.act = null; Snd.fx.heart(.5); } }
     else if (v.act === 'maju') { if (v.off > .5) { v.z = Math.min(v.maxZ, v.z + dt * .42); } if (eye && v.z > -3.3 && !v.told) { v.told = 1; hush(6); Snd.tone({ f: 58, f2: 40, d: 2.6, g: .55 }); if (v.z > -2.2) { Snd.fx.sting(opt.soft ? .3 : .8); G.tear = .5; say('Ia sudah berada di dalam portal.', false, 3); } } }
@@ -35,6 +36,7 @@ const Hor = (() => {
     G.refused = (G.refused || 0) + 1; const p = G.refused === 1 ? ['mundur'] : ['mundur', 'tunggui', 'tunggui', 'lari']; if (G.refused > 2 && !G.ran) p.push('lari', 'lari'); v.bye = pick(p); if (v.bye === 'lari') { G.ran = 1; hush(5); v.st = 'diam'; }
   }
   function leave(v, mv) {
+    if (v.anak) return Cerita.tunggu(v, mv);
     if (v.st === 'diam') { v.smile = 1; v.ry = 0; if (v.t > 2.1) { v.st = 'lari'; Snd.fx.scream(opt.soft ? .2 : .6); } return; }
     if (v.st === 'lari') { v.z += dt * 8.5; v.ph += dt * 30; v.walk = 1; v.smile = 1; G.tear = opt.soft ? .15 : .7; if (v.z > -1.15) { G.lampK = .03; G.fl = .05; G.flick = .7; G.fuel = Math.max(.08, G.fuel - .3); later(.9, () => say('Tidak ada siapa-siapa. Petromaksnya hampir padam.', false, 3.5)); gone(); } return; }
     if (v.st === 'seret') { v.x -= dt * 9 * Math.min(1, v.t * 2); v.walk = 0; if (v.x < -8) gone(); return; }
@@ -44,11 +46,11 @@ const Hor = (() => {
   }
   /* selingan: tamu tanpa tubuh */
   const INTER = {
-    kosong() { hush(9); say('langkah di jalan', true, 2); for (let i = 0; i < 9; i++) later(i * .62, () => step(0, -14 + i * 1.15, .75)); later(6.2, () => { const s = Snd.once(0, 1.5, -3.6, { ref: 2.4 }, 5); Snd.voice('Permisi.', 108, s, { step: .17, g: .8, breath: .5 }); say('“Permisi.”', false, 2.6); }); later(9.4, () => { const s = Snd.once(.1, 1.7, 1.1, { ref: 1 }, 5); Snd.voice('Di sini.', 74, s, { whisper: true, breath: 1.5, step: .3, g: 1 }); say('“Di sini.”', false, 2.6); G.flick = .8; }); return 13; },
+    kosong() { hush(9); say('langkah di jalan', true, 2); for (let i = 0; i < 9; i++) later(i * .62, () => step(0, -14 + i * 1.15, .75)); later(6.2, () => { const s = Snd.once(0, 1.5, -3.6, { ref: 2.4 }, 5); if (!Snd.rekam('permisi', s, 1)) Snd.voice('Permisi.', 108, s, { step: .17, g: .8, breath: .5 }); say('“Permisi.”', false, 2.6); }); later(9.4, () => { const s = Snd.once(.1, 1.7, 1.1, { ref: 1 }, 5); if (!Snd.rekam('disini', s, 1)) Snd.voice('Di sini.', 74, s, { whisper: true, breath: 1.5, step: .3, g: 1 }); say('“Di sini.”', false, 2.6); G.flick = .8; }); return 13; },
     atap() { hush(7); say('sesuatu berjalan di atas atap', true, 3); for (let i = 0; i < 7; i++) later(i * .5, () => { const s = Snd.once(-1.6 + i * .5, 3, -.8 + (i % 2) * .5, { ref: 1.4 }, 2); Snd.noise({ f: 240, d: .16, g: .9, to: s }); Snd.noise({ f: 1500, d: .2, g: .2, to: s }); }); later(4.4, () => { Snd.noise({ f: 2600, f2: 1100, q: 3, a: .1, d: .7, g: .4, to: Snd.once(1.2, 2.8, -.4, { ref: 1.2 }, 2) }); }); return 8; },
-    hitung() { hush(9); const s = Snd.once(-.5, 1.5, 7, { ref: 2.6 }, 9); Snd.voice('satu dua tiga empat lima enam', 260, s, { step: .34, g: .6, breath: .4, size: 1.25 }); say('suara anak kecil menghitung di kuburan', true, 3.6); later(5.4, () => { Snd.voice('kamu', 250, Snd.once(0, 1.2, 1.5, { ref: 1.2 }, 4), { whisper: true, step: .4, breath: 1.4, g: 1, size: 1.2 }); say('“…kamu.”', false, 2.4); }); return 10; }
+    hitung() { hush(9); const s = Snd.once(-.5, 1.5, 7, { ref: 2.6 }, 9); if (!Snd.rekam('hitung', s, 1)) Snd.voice('satu dua tiga empat lima enam', 260, s, { step: .34, g: .6, breath: .4, size: 1.25 }); say('suara anak kecil menghitung di kuburan', true, 3.6); later(5.4, () => { const k = Snd.once(0, 1.2, 1.5, { ref: 1.2 }, 4); if (!Snd.rekam('kamu', k, 1)) Snd.voice('kamu', 250, k, { whisper: true, step: .4, breath: 1.4, g: 1, size: 1.2 }); say('“…kamu.”', false, 2.4); }); return 10; }
   };
   function interlude() { if (!G.inter || G.count < 1) return 0; const k = Object.keys(INTER).filter(x => !(G.seenInter = G.seenInter || []).includes(x)); if (!k.length || Math.random() < .35) return 0; const n = pick(k); G.seenInter.push(n); G.inter = 0; return INTER[n](); }
-  function tick() { radio(); weather(); for (let i = q.length - 1; i >= 0; i--) { const e = q[i]; e.t -= dt; if (e.t <= 0) { q.splice(i, 1); e.fn(); } } }
+  function tick() { if (!G.jalan) radio(); weather(); for (let i = q.length - 1; i >= 0; i--) { const e = q[i]; e.t -= dt; if (e.t <= 0) { q.splice(i, 1); e.fn(); } } }
   return { reset, cast, act, refuse, leave, interlude, tick, INTER, later, hush, get bolt() { return bolt; }, clear() { q = []; }, get watch() { return watch; } };
 })();

@@ -1,6 +1,6 @@
 'use strict';
 /* Pertunjukan: ketukan, lakon, bayangan liar, minyak lampu, dan penonton di balik kelir. */
-const CFG = [{ win: .25, liar: 11, minyak: 1.05, luput: 4.5, noda: 4, cepat: .92 }, { win: .19, liar: 9, minyak: 1.3, luput: 6, noda: 3, cepat: 1 }, { win: .15, liar: 7, minyak: 1.6, luput: 7.5, noda: 3, cepat: 1.1 }];
+const CFG = [{ win: .25, liar: 11, minyak: 1.05, luput: 6.5, noda: 4, cepat: .92 }, { win: .19, liar: 9, minyak: 1.3, luput: 9, noda: 3, cepat: 1 }, { win: .15, liar: 7, minyak: 1.6, luput: 11, noda: 3, cepat: 1.1 }];
 const W = 960, HH = 400, LT = 372, SLOT = [92, 232, 728, 868], ARAH = { '>': 'maju', '<': 'mundur', '^': 'angkat', 'v': 'tunduk', '*': 'dhog' };
 const PANAH = { '>': 'M4 9h9V4l8 8-8 8v-5H4z', '<': 'M20 9h-9V4l-8 8 8 8v-5h9z', '^': 'M9 20v-9H4l8-8 8 8h-5v9z', 'v': 'M9 4v9H4l8 8 8-8h-5V4z', '*': 'M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16z' };
 let G = null, S = null, cx, wkt = 0, amb = null, fr = 0, lampu = 1, redup = 0, tawaT = 0, bisu = 0, wajah = null, kepala = null, sk = 1, res = 0, lambat = 0, pukul = [0, 0, 0, 0], bersama = 0, menatapT = 0;
@@ -22,7 +22,7 @@ const GM = {
 function bunyi(b, t) {
   if (bisu > 0 || S.mode === 'akhir') return; const A = bab().bal, bl = Math.floor(b / 8), i = ((b % 8) + 8) % 8, n = A[((bl % 2) + 2) % 2][i], th = tahap(), h = S.T / 2;
   if (b < 0) { i % 2 ? GM.tak(t) : GM.dung(t); return; }
-  if (!(th > 3 && Math.random() < .18)) GM.saron(n, .15, t); if (LAKON[G.ad].b && th < 4) GM.saron(n, .05, t + h, 4); GM.bonang(n, .06, t - 0); GM.bonang(n + 1, .045, t + h); if (i === 3) GM.kenong(n, t); if (i === 7) { GM.kenong(n, t); if (bl % 2 || th > 2.5) GM.gong(.4, t, th > 3.4 ? 53.5 : 57); }
+  if (!(th > 3 && Math.random() < .18)) GM.saron(n, .15, t); if (LAKON[G.ad].b && th < 4) GM.saron(n, .05, t + h, 4); GM.bonang(n, .06, t); GM.bonang(n + 1, .045, t + h); if (i === 3) GM.kenong(n, t); if (i === 7) { GM.kenong(n, t); if (bl % 2 || th > 2.5) GM.gong(.4, t, th > 3.4 ? 53.5 : 57); }
   i % 2 ? GM.tak(t, .16) : GM.dung(t, .26); if (i === 5) GM.dung(t + h, .2); if (i === 0 && bl % 2 === 0 && th > .8 && Math.random() < .6) Snd.voice('aaaooo', 392 * NADA[n % 5] / 2, null, { g: .1, step: S.T * .8, breath: .12, fall: 1.02 });
 }
 function tawa(n = 12, d = 1.6) { tawaT = d; cue('penonton tertawa'); for (let i = 0; i < n; i++) Snd.voice('hahaha', R(90, 260), null, { g: .12, step: .13, t: R(0, .5), breath: .4, max: 5 + Math.random() * 5 | 0 }); }
@@ -49,8 +49,8 @@ let KT = null;
 function kartu(j, isi, k, t, done) { KT = { t, a: 0, done }; $('#kartu h2').textContent = j; $('#kartu .ki').textContent = isi; $('#kartu .kc').textContent = k; show('#kartu', true); show('#hud', false); }
 function tutupKartu() { const d = KT.done; KT = null; show('#kartu', false); show('#hud', true); d(); }
 function selesaiAdegan() {
-  const i = G.ad; S.mode = 'antar'; bisu = 0; GM.gong(.5); if (S.bersih && G.lembar.length < 3 && S.lp <= 2 && i > 0) { G.lembar.push(i); } else S.bersih = 0; const dpt = S.bersih && i > 0 && G.lembar.includes(i);
-  G.resah = Math.max(0, G.resah - 14); G.minyak = Math.min(100, G.minyak + 18); const lanjut = () => adegan(i + 1);
+  const i = G.ad; S.mode = 'antar'; bisu = 0; GM.gong(.5); const dpt = S.bersih && i > 0 && G.lembar.length < 3; if (dpt) G.lembar.push(i);
+  G.resah = Math.max(DASAR[Math.min(8, i + 1)], G.resah - 10); if (G.noda && (S.bersih || i % 3 === 2)) { G.noda--; aft(.8, () => cue('rasa dingin di tanganmu berkurang')); } G.minyak = Math.min(100, G.minyak + 18); const lanjut = () => adegan(i + 1);
   const isi = () => dpt ? kartu('Dari dalam kotak wayang', LEMBAR[G.lembar.length - 1], 'Tekan apa saja', 16, lanjut) : lanjut(); aft(1.6, () => i === 5 ? diam(isi) : isi());
 }
 /* dua kepala: jangan sentuh apa pun */
@@ -58,15 +58,16 @@ function diam(done) { S.mode = 'diam'; show('#hud', true); lirik(-2); $('#lirik'
 
 /* ---------- penilaian ---------- */
 const saat = () => S.t - opt.geser / 1000 + (GAME.henti ? 0 : clamp((performance.now() - fr) / 1000, 0, .05)), lebar = () => Z().win * (opt.longgar ? 1.45 : 1);
-const naik = n => { G.resah = clamp(G.resah + n, 0, 100); };
+/* makin dekat subuh penonton makin sulit ditenangkan */
+const DASAR = [0, 4, 8, 14, 20, 26, 34, 42, 46], naik = n => { G.resah = clamp(G.resah + n, Math.min(G.resah, DASAR[G.ad]), 100); };
 function tekan(d) {
-  if (KT) { if (KT.a > .6) tutupKartu(); return; } if (!S) return; if (S.mode === 'diam') return kepala && !kepala.gagal && kepala.t > 1.2 && gagalDiam(); if (S.mode !== 'main') return; if (S.pilih) { if (d === '<') putus('tancep'); if (d === '>') putus('pulang'); return; }
+  if (KT) { if (KT.a > .6) tutupKartu(); return; } if (!S) return; if (S.mode === 'diam') return kepala && !kepala.gagal && kepala.t > 1.2 && gagalDiam(); if (S.mode !== "main" || S.tahan > 0) return; if (S.pilih) { if (d === '<') putus('tancep'); if (d === '>') putus('pulang'); return; }
   S.idle = 0; if (S.rasuk) { if (d === '*') { S.rasuk.n++; GM.dhog(.7); if (S.rasuk.n >= S.rasuk.butuh) lepas(); } return; } if (S.kunci > 0) return;
   const t = saat(), w = lebar(); let b = null, m = w; for (const e of S.ev) if (!e.st) { const q = Math.abs(e.t - t); if (q < m) { m = q; b = e; } }
   pose(S.w, d, S.T * .9, 16); d === '*' ? GM.dhog() : GM.kecrek();
   if (!b) { S.liarT = (S.liarT || 0) + 1; naik(S.liarT > 3 ? 2 : .8); return; }
   if (b.d !== d) { if (b.f) { naik(1); return; } b.st = 2; luput(b); return; }
-  if (b.f) { b.st = 2; ikut(b); return; } b.st = 1; G.tepat++; S.mt = 0; naik(-1.6); tandai(b); if (m < w * .4) naik(-.8);
+  if (b.f) { b.st = 2; ikut(b); return; } b.st = 1; G.tepat++; S.mt = 0; naik(-1); tandai(b); if (m < w * .4) naik(-.5);
 }
 function luput(e) { S.mt++; S.lp++; S.bersih = S.lp <= 2 ? S.bersih : 0; G.luput++; naik(Z().luput); tandai(e); GM.saron(Math.random() * 5 | 0, .12, 0, 1.06); if (S.mt === 4) cue('gamelan mulai ragu, penonton bergeser maju'); if (S.mt >= 9) henti(); }
 function ikut(e) { G.ikut++; S.bersih = 0; naik(9); tandai(e); Snd.duck(1.6); redup = .55; Snd.gong(61, .3, false); cue('penonton menarik napas bersamaan'); menatapT = 2.4; if (G.ikut % 2 === 0) noda('kamu mengucapkan kata mereka'); }
@@ -106,7 +107,7 @@ const B = $('#bilah'), svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><
 /* menjelang subuh kata palsu tampak sama dengan yang asli, kecuali pada tingkat Santai */
 const tampak = e => e.f && (LAKON[G.ad].b < 2 || G.dif === 0);
 function isiBaris(el, l) { el.innerHTML = ''; if (!l) return; for (const p of l.pot) { if (typeof p === 'string') { el.append(p); continue; } const b = document.createElement('b'); b.textContent = p.w; if (tampak(p)) b.className = 'f'; if (el.id === 'lirik') p.el = b; el.append(b); } }
-function lirik(i) { S.li = i; const l = S.L[i], n = S.L[i + 1]; if (i > -2) { isiBaris($('#lirik'), l || null); isiBaris($('#lirik2'), n || null); } const c = B.children; for (let k = 0; k < 8; k++) { c[k].className = ''; c[k].innerHTML = ''; } const src = l || (i === -1 ? null : null); if (src) for (const e of src.ev) { if (e.st === 9) continue; const d = c[e.b - 1]; d.innerHTML = svg(e.d); d.className = 'p' + (tampak(e) ? ' f' : ''); e.bl = d; if (e.st) tandai(e); } S.kini = -1; }
+function lirik(i) { S.li = i; const l = S.L[i], n = S.L[i + 1]; if (i > -2) { isiBaris($('#lirik'), l || null); isiBaris($('#lirik2'), n || null); } const c = B.children; for (let k = 0; k < 8; k++) { c[k].className = ''; c[k].innerHTML = ''; } if (l) for (const e of l.ev) { if (e.st === 9) continue; const d = c[e.b - 1]; d.innerHTML = svg(e.d); d.className = 'p' + (tampak(e) ? ' f' : ''); e.bl = d; if (e.st) tandai(e); } S.kini = -1; }
 function tandai(e) { const k = e.st === 1 ? 'ok' : e.st === 2 ? 'no' : e.st === 3 ? 'ok' : ''; if (e.st === 9) { if (e.bl && e.j === S.li) e.bl.innerHTML = ''; return; } if (e.el) { e.el.classList.remove('ok', 'no'); k && e.el.classList.add(k); } if (e.bl && e.j === S.li) k && e.bl.classList.add(k); }
 let hT = 0;
 function hudUI() { if (!G) return; $('#minyak u').style.transform = `scaleX(${(G.minyak / 100).toFixed(2)})`; $('#minyak').classList.toggle('rendah', G.minyak < 30); $('#minyak').style.opacity = S && S.kunci > 0 ? .5 : 1; const n = Z().noda, t = ['Tanganmu milikmu', 'Tanganmu dingin', 'Tanganmu bergerak sendiri', 'Tanganmu hampir lepas'][Math.min(3, G.noda)] + (G.noda ? ` (${G.noda} dari ${n})` : ''); if ($('#noda').textContent !== t) $('#noda').textContent = t; }
@@ -138,7 +139,7 @@ function penonton(g, th) {
   const m = S && S.tgn > 0 ? 7 : th >= 3.2 ? 2 + (th - 3.2) * 4 | 0 : 0; for (let i = 0; i < m; i++) { const x = 70 + (i * 337 + 90) % 820, y = 330 - (i * 71 % 150) - Math.sin(wkt * .6 + i) * 6; g.save(); g.globalAlpha = .55; g.translate(x, y); g.rotate(Math.sin(i * 4) * .3); g.scale(.62, .62); g.drawImage(TG, -45, -60); g.restore(); }
 }
 function lukis() {
-  const g = cx; g.setTransform(sk, 0, 0, sk, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.drawImage(LK, 0, 0); const th = G && S ? tahap() : .3; penonton(g, th);
+  const g = cx; g.setTransform(sk, 0, 0, sk, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.drawImage(LK, 0, 0); const th = G && S ? tahap() : .3; if (S || H.hasil !== 'pulang' || $('#pEnd').hidden) penonton(g, th);
   if (S && S.w && !kepala) {
     S.sisi.forEach((w, k) => { const l = S.liar.find(x => x.k === k); if (!l) lukisW(g, w, { alfa: .8 }); });
     if (S.v) { if (S.v.jatuh) { S.v.jatuh = Math.min(1, S.v.jatuh + dt * .8); lukisW(g, S.v, { miring: -1.45 * S.v.jatuh * S.v.jatuh, dy: S.v.jatuh * 6, y: LT + 6, x: S.v.x + 60 * S.v.jatuh }); } else lukisW(g, S.v); }
@@ -147,12 +148,12 @@ function lukis() {
     for (let k = 0; k < 4; k++) { if (pukul[k] > 0) { const u = 1.3 - pukul[k], y = u < .13 ? lerp(-380, 0, u / .13) : 0; g.globalAlpha = clamp(pukul[k] * 3, 0, .96); g.drawImage(Way.kayon(), SLOT[k] - 84, LT - 262 + y, 168, 266); g.globalAlpha = 1; } }
   }
   if (S && S.nyala) { S.nyala += dt; g.fillStyle = '#ffdf9a'; for (let i = 0; i < 12; i++) { const u = S.nyala - 1.2 - i * .55; if (u < 0) continue; g.globalAlpha = clamp(u, 0, 1) * clamp(5 - u, 0, 1); const x = 60 + i * 76, y = 300 - u * 13; g.beginPath(); g.ellipse(x, y, 4, 7, 0, 0, 7); g.fill(); g.globalAlpha *= .25; g.beginPath(); g.arc(x, y, 20, 0, 7); g.fill(); } g.globalAlpha = 1; }
-  if (kepala) { const k = kepala, u = k.t / k.L, q = 480; g.fillStyle = '#120703'; g.globalAlpha = .93; Way.isi(g, [[q - 210, 402], [q - 180, 320], [q - 60, 284], [q + 60, 284], [q + 180, 320], [q + 210, 402]]); g.beginPath(); g.ellipse(q, 222, 58, 74, 0, 0, 7); g.fill(); Way.isi(g, [[q - 62, 208], [q - 56, 146], [q, 130], [q + 56, 146], [q + 62, 208]]); if (u > .22) { const a = clamp((u - .22) / .55, 0, 1), y = lerp(300, 118, a), x = q + lerp(80, 128, a); g.lineWidth = 26; g.strokeStyle = '#120703'; g.lineCap = 'round'; g.beginPath(); g.moveTo(q + 150, 400); g.quadraticCurveTo(q + 215, 300, x + 8, y + 30); g.stroke(); muka(x, y, 40 + a * 10, .93); } g.globalAlpha = 1; if (S && S.v) for (let i = 0; i < 0; i++); }
+  if (kepala) { const k = kepala, u = k.t / k.L, q = 480; g.fillStyle = '#120703'; Way.isi(g, [[q - 210, 402], [q - 180, 320], [q - 60, 284], [q + 60, 284], [q + 180, 320], [q + 210, 402]]); g.beginPath(); g.ellipse(q, 222, 58, 74, 0, 0, 7); g.fill(); Way.isi(g, [[q - 62, 208], [q - 56, 146], [q, 130], [q + 56, 146], [q + 62, 208]]); if (u > .22) { const a = clamp((u - .22) / .55, 0, 1), y = lerp(300, 118, a), x = q + lerp(80, 128, a); g.lineWidth = 26; g.strokeStyle = '#120703'; g.lineCap = 'round'; g.beginPath(); g.moveTo(q + 150, 400); g.quadraticCurveTo(q + 215, 300, x, y + 66 + a * 16); g.stroke(); muka(x, y, 40 + a * 10, 1); } }
   /* nyala blencong dan gelap */
   const L = clamp(lampu, 0, 1), gl = clamp(.86 - L * .86 + redup * .6, 0, .97); if (gl > .01) { g.globalAlpha = gl; g.fillStyle = '#080302'; g.fillRect(0, 0, W, HH); g.globalAlpha = 1; }
   if (S && S.sobek) { S.sobek += dt * .6; g.fillStyle = '#020101'; const h = Math.min(1, S.sobek) * 350; g.beginPath(); g.moveTo(480, LT); for (let i = 0; i <= 8; i++) g.lineTo(480 - (1 - i / 8) * 95 * Math.min(1, S.sobek) + (i % 2) * 9, LT - h * i / 8); for (let i = 8; i >= 0; i--) g.lineTo(480 + (1 - i / 8) * 95 * Math.min(1, S.sobek) - (i % 2) * 7, LT - h * i / 8); g.fill(); }
   const ap = .8 + .2 * L, fy = 26; g.fillStyle = '#2b1a0a'; Way.isi(g, [[440, 8], [448, 24], [480, 32], [512, 24], [520, 8], [500, 4], [460, 4]]); if (L > .02) { g.globalAlpha = L; g.fillStyle = '#ffce6b'; g.beginPath(); g.moveTo(470, fy); g.quadraticCurveTo(468, fy + 14, 480 + Math.sin(wkt * 3.1) * 3, fy + 12 + 24 * ap * L); g.quadraticCurveTo(492, fy + 14, 490, fy); g.fill(); g.fillStyle = '#fff4d0'; g.beginPath(); g.ellipse(480, fy + 6, 5, 8 * L, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
-  if (S && S.mode === 'main') { g.font = '15px Georgia,serif'; g.textAlign = 'center'; for (let k = 0; k < 4; k++) { const ada = G.dif === 0 && S.liar.some(l => l.k === k); g.fillStyle = ada ? '#ff7d5c' : '#e9d5a0'; g.globalAlpha = ada ? 1 : .65; g.fillText(k + 1, SLOT[k], HH - 8); } g.globalAlpha = 1; }
+  if (S && S.mode === 'main') { const kc = g.canvas.clientWidth < 600; g.font = kc ? '30px Georgia,serif' : '15px Georgia,serif'; g.textAlign = 'center'; for (let k = 0; k < 4; k++) { const ada = G.dif === 0 && S.liar.some(l => l.k === k); g.fillStyle = ada ? '#ff7d5c' : '#e9d5a0'; g.globalAlpha = ada ? 1 : .65; g.fillText(k + 1, SLOT[k], HH - (kc ? 3 : 8)); } g.globalAlpha = 1; }
   if (wajah) { const u = clamp(wajah.t / .3, 0, 1); g.globalAlpha = 1; g.fillStyle = 'rgba(8,2,1,' + (.55 + .35 * wajah.k) + ')'; g.fillRect(0, 0, W, HH); if (!opt.soft) g.fillStyle = '#b34a1c', g.fillRect(0, 0, W, HH); muka(480, 190 + u * 6, opt.soft ? 88 : 96 + u * 62 + wajah.t * 12, 1, opt.soft); }
 }
 /* muka besar digambar terpisah supaya lubang mata tidak melubangi kelir */
@@ -160,6 +161,7 @@ let MK = null; function muka(x, y, r, a) { if (!MK) MK = Way.cvs(480, 480); cons
 
 /* ---------- putaran ---------- */
 function main() {
+  if (S.tahan > 0) { S.tahan -= dt; return; }
   const T = S.T, a = LAKON[G.ad]; S.t += dt; const b = S.t / T; const nb = Math.floor(b + .12 / T); while (S.by < nb) { S.by++; bunyi(S.by, Math.max(0, S.by * T - S.t)); if (S.by >= 0 && S.v && S.by % 4 === 2 && !S.pilih) pose(S.v, pick(['>', '<', '^', '*']), T * 1.2, 9); }
   if (S.pilih) { S.pilih.t -= dt; if (S.pilih.t <= 0) { show('#pilih', false); S.pilih = null; henti(); } return; }
   const li = Math.floor(b / 8); if (li !== S.li && b >= 0) { if (li >= a.l.length) { if (G.ad === 8) { S.t = S.t % (T * 8); S.by = Math.floor(S.t / T); mintaPilih(); } else selesaiAdegan(); return; } lirik(li); const f = KJ[G.ad + ':' + li]; f && f(); }
@@ -197,7 +199,7 @@ H.start = cont => {
 const TB = { ArrowRight: '>', KeyD: '>', ArrowLeft: '<', KeyA: '<', ArrowUp: '^', KeyW: '^', ArrowDown: 'v', KeyS: 'v', Space: '*', Enter: '*' };
 H.key = c => { if (/^(Digit|Numpad)[1-4]$/.test(c)) return KT ? tekan('*') : kayon(c.slice(-1) - 1); if (c === 'KeyE') return KT ? tekan('*') : isiMinyak(); if (TB[c]) tekan(TB[c]); else if (KT) tekan('*'); };
 H.pad = (k, on) => { if (!on) return; const d = { up: '^', down: 'v', left: '<', right: '>', a: '*' }[k]; if (d) tekan(d); else if (k === 'l') isiMinyak(); else if (k in { x: 1, y: 1, b: 1, r: 1 }) kayon({ x: 0, y: 1, b: 2, r: 3 }[k]); };
-H.nav = () => null; H.apply = () => { document.documentElement.style.setProperty('--b', opt.besar); ukur(); };
+H.nav = () => null; H.resume = () => { if (S && S.mode === "main" && !KT) { S.tahan = 1.3; cue("bersiap, gamelan masuk lagi"); } }; H.apply = () => { document.documentElement.style.setProperty('--b', opt.besar); ukur(); };
 $('#cv').addEventListener('pointerdown', e => { if (mode !== 'play') return; if (KT) return tekan('*'); const r = $('#cv').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W; let k = 0; SLOT.forEach((s, i) => { if (Math.abs(s - x) < Math.abs(SLOT[k] - x)) k = i; }); const l = S && S.liar[0], lx = l && lerp(SLOT[l.k], S.w.x + (l.k < 2 ? -70 : 70), Math.pow(clamp((l.t / l.L - .45) / .55, 0, 1), 2)); if (l && Math.abs(lx - x) < 60) k = l.k; else if (Math.abs(SLOT[k] - x) > 90) return; if (S && S.mode === 'diam') return tekan('*'); kayon(k); });
 $('#kartu').onclick = () => KT && tekan('*'); $('#minyak').onclick = e => { e.currentTarget.blur(); isiMinyak(); }; $('#jd').onclick = pause; $('#henti button').onclick = () => S && S.mode === 'main' && henti(); $$('#pilih button').forEach(b => b.onclick = () => putus(b.dataset.p));
 for (const d of ['<', '^', 'v', '>', '*']) { const b = document.createElement('button'); b.innerHTML = d === '*' ? 'Dhog' : svg(d); b.setAttribute('aria-label', ARAH[d]); b.addEventListener('pointerdown', e => { e.preventDefault(); tekan(d); }); $('#sentuh').append(b); }

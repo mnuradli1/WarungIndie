@@ -54,69 +54,25 @@ interface StoreContextValue extends StoreState {
   getGameAchievementProgress: (gameId: string) => { unlocked: number; total: number };
 }
 
-const STORAGE_KEY = 'warungindie_store_v3';
+const STORAGE_KEY = 'warungindie_store_v4';
 
 const defaultLibrary: Record<string, LibraryEntry> = {
-  'kampung-kosong': {
-    gameId: 'kampung-kosong',
-    addedAt: '2026-12-23',
-    ownedEdition: 'web-free',
-    playtimeSeconds: 0,
-  },
-  langsir: {
-    gameId: 'langsir',
-    addedAt: '2026-12-23',
-    ownedEdition: 'web-free',
-    playtimeSeconds: 0,
-  },
-  'malam-ketujuh': {
-    gameId: 'malam-ketujuh',
-    addedAt: '2026-12-23',
-    ownedEdition: 'web-free',
-    playtimeSeconds: 0,
-  },
-  'pos-ronda': {
-    gameId: 'pos-ronda',
-    addedAt: '2026-12-23',
-    ownedEdition: 'web-free',
-    playtimeSeconds: 0,
-  },
-  'kamar-07-ketindihan': {
-    gameId: 'kamar-07-ketindihan',
-    addedAt: '2026-12-23',
-    ownedEdition: 'web-free',
-    playtimeSeconds: 0,
-  },
-  'kosan-meteran-mati': {
-    gameId: 'kosan-meteran-mati',
-    addedAt: '2026-12-23',
-    ownedEdition: 'web-free',
-    playtimeSeconds: 0,
-  },
-  'hp-hilang-kamar-07': {
-    gameId: 'hp-hilang-kamar-07',
-    addedAt: '2026-12-23',
-    ownedEdition: 'web-free',
-    playtimeSeconds: 0,
-  },
-  'cctv-pos-ronda': {
-    gameId: 'cctv-pos-ronda',
-    addedAt: '2026-12-23',
-    ownedEdition: 'web-free',
-    playtimeSeconds: 0,
-  },
-  'gang-buntu-0200': {
-    gameId: 'gang-buntu-0200',
-    addedAt: '2026-12-23',
-    ownedEdition: 'web-free',
-    playtimeSeconds: 0,
-  },
-  'ketindihan-0230': {
-    gameId: 'ketindihan-0230',
-    addedAt: '2026-12-23',
-    ownedEdition: 'web-free',
-    playtimeSeconds: 0,
-  },
+  'kampung-kosong': { gameId: 'kampung-kosong', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  langsir: { gameId: 'langsir', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'malam-ketujuh': { gameId: 'malam-ketujuh', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'pos-ronda': { gameId: 'pos-ronda', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'kamar-07-ketindihan': { gameId: 'kamar-07-ketindihan', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'kosan-meteran-mati': { gameId: 'kosan-meteran-mati', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'hp-hilang-kamar-07': { gameId: 'hp-hilang-kamar-07', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'cctv-pos-ronda': { gameId: 'cctv-pos-ronda', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'gang-buntu-0200': { gameId: 'gang-buntu-0200', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'ketindihan-0230': { gameId: 'ketindihan-0230', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'gema-bunker-belanda': { gameId: 'gema-bunker-belanda', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'sightjack-bangsal-13': { gameId: 'sightjack-bangsal-13', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'shift-kamar-jenazah': { gameId: 'shift-kamar-jenazah', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'meja-jelangkung-lilin': { gameId: 'meja-jelangkung-lilin', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'kereta-terakhir-06': { gameId: 'kereta-terakhir-06', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'siaran-996fm-malam': { gameId: 'siaran-996fm-malam', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
 };
 
 function loadPersisted() {

@@ -97,7 +97,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <Zap className="h-3.5 w-3.5 text-[#f5a623]" />
                 MAIN DI TEMPAT
                 <span className="rounded-[2px] bg-[#f5a623]/20 px-1.5 py-0.5 font-mono-tech text-[10px] font-bold text-[#f5a623]">
-                  10 WEB
+                  16 WEB
                 </span>
                 {activePage === 'web-arcade' && (
                   <span className="absolute right-0 -bottom-[3px] left-0 h-[3px] bg-[#f5a623]" />
@@ -162,7 +162,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={navigateWebArcade}
             className={activePage === 'web-arcade' ? 'text-[#f5a623]' : 'text-[#c7d5e0]'}
           >
-            Main di Tempat (10)
+            Main di Tempat (16)
           </button>
           <button
             onClick={navigateLibrary}

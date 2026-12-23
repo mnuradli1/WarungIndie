@@ -168,7 +168,7 @@ export const GameDetailView: React.FC = () => {
                     src={game.playUrl}
                     title={game.title}
                     className="h-full w-full border-0"
-                    allow="autoplay; fullscreen; pointer-lock"
+                    allow="autoplay; fullscreen; pointer-lock; microphone"
                   />
                 </div>
               </div>

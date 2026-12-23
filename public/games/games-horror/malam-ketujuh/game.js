@@ -88,7 +88,7 @@ function updTamu() {
   if (t.st === 'tanda') {
     if (t.jbk !== null) { const h = W.hides[t.jbk], d = dist(P.x, P.z, h.x, h.z); t.nf = (t.nf || 0) - dt; if (d < 4.6 && t.nf < 0) { t.nf = 1.7; Snd.voice('hau', 55, Snd.once(h.x, 1.3, h.z, { ref: 1.3 }, 3), { whisper: true, breath: 1.7, step: .5, g: 1 }); if (!t.tj) { t.tj = 1; say('ada napas di dalam lemari', true, 3.5); } } }
     t.t -= dt; t.snd = (t.snd || 0) - dt; if (t.snd < 0) { t.snd = 2.6; const N = NODE(), i = dist(P.x, P.z, N[0][0], N[0][1]) > dist(P.x, P.z, N[5][0], N[5][1]) ? 0 : 5; Snd.fx.drag(Snd.once(N[i][0], .2, N[i][1] + (i ? 0 : 2), { ref: 1.6 }), .7); if (!t.told) { say('kain basah diseret', true); t.told = 1; } }
-    if (t.t < 0 && t.jbk !== null) { const h = W.hides[t.jbk]; t.jbk = null; t.tj = 0; Snd.fx.creak(Snd.once(h.x, 1, h.z, { ref: 2 })); say('Lemari itu terbuka sendiri. Sudah kosong.', false, 3.5); t.x = 0; t.z = 9; vanish(); return; }
+    if (t.t < 0 && t.jbk !== null) { const h = W.hides[t.jbk]; t.jbk = null; t.tj = 0; Snd.fx.creak(Snd.once(h.x, 1, h.z, { ref: 2 })); say('Lemari itu terbuka sendiri. Sudah kosong.', false, 3.5); t.x = 0; t.z = 9; vanish(); if (G.dif) { t.cool = G.dif === 2 ? 4 : 14; if (G.night < 7) ev.spawnAt = { corner: false, t: G.nt + (G.dif === 2 ? R(5, 10) : R(16, 26)) }; } return; }
     if (t.t < 0) { if (!spawn()) t.t = 1.5; } return;
   }
   // bunyi khas selalu berasal dari posisi sebenarnya

@@ -15,6 +15,12 @@
     { match: '04-cctv-pos-ronda', id: 'cctv-pos-ronda', storage: 'pos_ronda_cctv_v1' },
     { match: '05-gang-buntu-0200', id: 'gang-buntu-0200', storage: 'gang_buntu_0200_v1' },
     { match: '06-ketindihan-0230', id: 'ketindihan-0230', storage: 'ketindihan_0230_v1' },
+    { match: '07-gema-bunker-belanda', id: 'gema-bunker-belanda', storage: 'gema_bunker_v1' },
+    { match: '08-sightjack-bangsal-13', id: 'sightjack-bangsal-13', storage: 'sightjack_rs13_v1' },
+    { match: '09-shift-kamar-jenazah', id: 'shift-kamar-jenazah', storage: 'kamar_jenazah_v1' },
+    { match: '10-meja-jelangkung-lilin', id: 'meja-jelangkung-lilin', storage: 'meja_jelangkung_v1' },
+    { match: '11-kereta-terakhir-06', id: 'kereta-terakhir-06', storage: 'kereta_06_v1' },
+    { match: '12-siaran-996fm-malam', id: 'siaran-996fm-malam', storage: 'siaran_996fm_v1' },
     { match: 'kampung-kosong', id: 'kampung-kosong', storage: 'kk_save' },
     { match: 'langsir', id: 'langsir', storage: 'ls_save' },
     { match: 'malam-ketujuh', id: 'malam-ketujuh', storage: 'mk_save' },
@@ -193,6 +199,66 @@
         if ((parseInt(bpmStr, 10) || 0) >= 105) unlock('tindih-adrenaline');
       }
       if (save.escapes > 0) unlock('tindih-free');
+    } else if (gameId === 'gema-bunker-belanda') {
+      clock = 'LIDAR';
+      primaryLabel = 'Kunci';
+      primaryValue = (save.bestKeys || 0) + '/3';
+      secondaryLabel = 'Status';
+      secondaryValue = !isVisible('screen-start') ? 'Di Bunker' : 'Siap';
+      if (!isVisible('screen-start')) { status = 'playing'; unlock('gema-enter'); }
+      if ((save.bestKeys || 0) >= 1) unlock('gema-key');
+      if ((save.wins || 0) > 0) { status = 'victory'; unlock('gema-escape'); }
+      if ((save.hardWins || 0) > 0) unlock('gema-hard');
+    } else if (gameId === 'sightjack-bangsal-13') {
+      clock = 'LT. 13';
+      primaryLabel = 'Mode';
+      primaryValue = 'Sight-Jack';
+      secondaryLabel = 'RSUD';
+      secondaryValue = !isVisible('screen-start') ? 'Bangsal 13' : 'Siap';
+      if (!isVisible('screen-start')) { status = 'playing'; unlock('sj-enter'); }
+      if ((save.deaths || 0) > 0) unlock('sj-spotted');
+      if ((save.wins || 0) > 0) { status = 'victory'; unlock('sj-escape'); }
+      if ((save.hardWins || 0) > 0) unlock('sj-hard');
+    } else if (gameId === 'shift-kamar-jenazah') {
+      clock = '01:00';
+      primaryLabel = 'Kasus';
+      primaryValue = String(save.casesSolved || save.wins || 0);
+      secondaryLabel = 'Ruang';
+      secondaryValue = 'Pemulasaraan';
+      if (!isVisible('screen-start')) { status = 'playing'; unlock('kj-shift'); }
+      if ((save.deaths || 0) > 0) unlock('kj-mistake');
+      if ((save.wins || 0) > 0) { status = 'victory'; unlock('kj-clear'); }
+      if ((save.hardWins || 0) > 0) unlock('kj-hard');
+    } else if (gameId === 'meja-jelangkung-lilin') {
+      clock = 'RITUAL';
+      primaryLabel = 'Menang';
+      primaryValue = String(save.wins || 0);
+      secondaryLabel = 'Meja';
+      secondaryValue = 'Taruhan Lilin';
+      if (!isVisible('screen-start')) { status = 'playing'; unlock('mj-sit'); }
+      if ((save.deaths || 0) > 0) unlock('mj-extinguished');
+      if ((save.wins || 0) > 0) { status = 'victory'; unlock('mj-win'); }
+      if ((save.hardWins || 0) > 0) unlock('mj-kliwon');
+    } else if (gameId === 'kereta-terakhir-06') {
+      clock = 'KA 06';
+      primaryLabel = 'Lolos';
+      primaryValue = String(save.wins || 0);
+      secondaryLabel = 'Gerbong';
+      secondaryValue = 'KA Malam';
+      if (!isVisible('screen-start')) { status = 'playing'; unlock('kt-board'); }
+      if ((save.deaths || 0) > 0) unlock('kt-left');
+      if ((save.wins || 0) > 0) { status = 'victory'; unlock('kt-brake'); }
+      if ((save.hardWins || 0) > 0) unlock('kt-hard');
+    } else if (gameId === 'siaran-996fm-malam') {
+      clock = '99.6 FM';
+      primaryLabel = 'Blokir';
+      primaryValue = String(save.ghostsBlocked || 0);
+      secondaryLabel = 'Studio';
+      secondaryValue = 'On-Air';
+      if (!isVisible('screen-start')) { status = 'playing'; unlock('fm-onair'); }
+      if ((save.ghostsBlocked || 0) >= 1) unlock('fm-block');
+      if ((save.wins || 0) > 0) { status = 'victory'; unlock('fm-clear'); }
+      if ((save.hardWins || 0) > 0) unlock('fm-kliwon');
     } else if (gameId === 'kampung-kosong') {
       var kkInfo = txt('info').split('\n');
       clock = '3D FP';

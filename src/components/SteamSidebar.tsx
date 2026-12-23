@@ -32,10 +32,10 @@ export const SteamSidebar: React.FC<SteamSidebarProps> = ({
           WARUNGINDIE ARCADE
         </div>
         <div className="mt-1 text-[13px] font-bold leading-snug text-white">
-          10 Game Horor Main Langsung di Browser
+          16 Game Horor Main Langsung di Browser
         </div>
         <p className="mt-1 text-[11px] leading-relaxed text-[#8f98a0]">
-          4 game 3D First-Person + 6 game Antologi Malam 02:00. Tanpa install!
+          4 game 3D First-Person + 12 game Antologi Malam 02:00. Tanpa install!
         </p>
         <div className="mt-2 inline-block text-[11px] font-semibold text-[#66c0f4] hover:text-white">
           Buka Arcade →
@@ -109,7 +109,7 @@ export const SteamSidebar: React.FC<SteamSidebarProps> = ({
               }}
               className="text-left font-medium text-[#f5a623] transition hover:text-white"
             >
-              ⚡ Semua Game Web (10)
+              ⚡ Semua Game Web (16)
             </button>
           </li>
         </ul>
