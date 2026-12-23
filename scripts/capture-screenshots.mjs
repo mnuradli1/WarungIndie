@@ -1,0 +1,166 @@
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const outDir = path.resolve(__dirname, '..', 'public', 'screenshots');
+fs.mkdirSync(outDir, { recursive: true });
+
+const CHROME_PATH = fs.existsSync('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe')
+  ? 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+  : 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+
+const BASE = 'http://localhost:5173';
+const PORT = 9229;
+
+const TARGETS = [
+  // @GameHorror2 (mobile-friendly portrait/framed -> capture at 900x506 16:9 widescreen so they fit Steam gallery crisply!)
+  { id: 'kamar-07-ketindihan', url: `${BASE}/games/gamehorror2/01-kamar-07-ketindihan/index.html`, startSel: '#btn-start', extraSel: '[data-mode="kamar"], #btn-mode-kamar', w: 960, h: 540 },
+  { id: 'kosan-meteran-mati', url: `${BASE}/games/gamehorror2/02-kosan-meteran-mati/index.html`, startSel: '#btn-start', w: 960, h: 540 },
+  { id: 'hp-hilang-kamar-07', url: `${BASE}/games/gamehorror2/03-hp-hilang-kamar-07/index.html`, startSel: '#btn-power-on', w: 960, h: 540 },
+  { id: 'cctv-pos-ronda', url: `${BASE}/games/gamehorror2/04-cctv-pos-ronda/index.html`, startSel: '#btn-start', extraSel: '[data-cam="1"]', w: 960, h: 540 },
+  { id: 'gang-buntu-0200', url: `${BASE}/games/gamehorror2/05-gang-buntu-0200/index.html`, startSel: '#btn-start', w: 960, h: 540 },
+  { id: 'ketindihan-0230', url: `${BASE}/games/gamehorror2/06-ketindihan-0230/index.html`, startSel: '#btn-start', w: 960, h: 540 },
+  // Games Horror (full 3D First-Person landscape 1280x720!)
+  { id: 'kampung-kosong', url: `${BASE}/games/games-horror/kampung-kosong/index.html`, startSel: '#bPlay', howSel: '#bHow', w: 1280, h: 720, skipCards: true },
+  { id: 'langsir', url: `${BASE}/games/games-horror/langsir/index.html`, startSel: '#bPlay', howSel: '#bHow', w: 1280, h: 720, skipCards: true },
+  { id: 'malam-ketujuh', url: `${BASE}/games/games-horror/malam-ketujuh/index.html`, startSel: '#bPlay', howSel: '#bHow', w: 1280, h: 720, skipCards: true },
+  { id: 'pos-ronda', url: `${BASE}/games/games-horror/pos-ronda/index.html`, startSel: '#bPlay', howSel: '#bHow', w: 1280, h: 720, skipCards: true },
+];
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+class CDPClient {
+  constructor(wsUrl) {
+    this.ws = new WebSocket(wsUrl);
+    this.id = 0;
+    this.pending = new Map();
+    this.ready = new Promise((resolve, reject) => {
+      this.ws.onopen = resolve;
+      this.ws.onerror = reject;
+    });
+    this.ws.onmessage = (ev) => {
+      const msg = JSON.parse(ev.data);
+      if (msg.id && this.pending.has(msg.id)) {
+        const { resolve, reject } = this.pending.get(msg.id);
+        this.pending.delete(msg.id);
+        if (msg.error) reject(new Error(msg.error.message));
+        else resolve(msg.result);
+      }
+    };
+  }
+  async send(method, params = {}) {
+    await this.ready;
+    const id = ++this.id;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+  close() {
+    try { this.ws.close(); } catch {}
+  }
+}
+
+async function run() {
+  const userDataDir = path.resolve(outDir, '..', '.tmp-chrome-snap');
+  fs.rmSync(userDataDir, { recursive: true, force: true });
+
+  const chrome = spawn(CHROME_PATH, [
+    '--headless=new',
+    `--remote-debugging-port=${PORT}`,
+    `--user-data-dir=${userDataDir}`,
+    '--disable-gpu-sandbox',
+    '--autoplay-policy=no-user-gesture-required',
+    '--mute-audio',
+    'about:blank'
+  ], { stdio: 'ignore' });
+
+  let targetsJson = null;
+  for (let i = 0; i < 30; i++) {
+    await sleep(300);
+    try {
+      const res = await fetch(`http://127.0.0.1:${PORT}/json`);
+      targetsJson = await res.json();
+      if (targetsJson && targetsJson.length > 0) break;
+    } catch {}
+  }
+  if (!targetsJson) throw new Error('Failed to connect to headless Chrome CDP');
+
+  const pageTarget = targetsJson.find((t) => t.type === 'page');
+  const cdp = new CDPClient(pageTarget.webSocketDebuggerUrl);
+  await cdp.send('Page.enable');
+  await cdp.send('Runtime.enable');
+
+  for (const t of TARGETS) {
+    console.log(`[snap] Capturing ${t.id}...`);
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: t.w,
+      height: t.h,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+
+    await cdp.send('Page.navigate', { url: t.url });
+    await sleep(1400);
+
+    // Screenshot 1: Title / Live 3D Backdrop Menu
+    const shot1 = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 84 });
+    fs.writeFileSync(path.join(outDir, `${t.id}-1.jpg`), Buffer.from(shot1.data, 'base64'));
+
+    // Click Start to capture real active Gameplay!
+    await cdp.send('Runtime.evaluate', {
+      expression: `(() => {
+        const btn = document.querySelector(${JSON.stringify(t.startSel)});
+        if (btn) btn.click();
+        return !!btn;
+      })()`,
+    });
+    await sleep(1600);
+
+    // For Games Horror 3D titles, advance story cards cleanly to enter live 3D gameplay
+    if (t.skipCards) {
+      for (let c = 0; c < 5; c++) {
+        await cdp.send('Runtime.evaluate', {
+          expression: `(() => {
+            if (typeof mode !== 'undefined' && mode === 'card' && typeof nextCard === 'function') {
+              nextCard();
+            }
+          })()`,
+        });
+        await sleep(350);
+      }
+      await sleep(900);
+    }
+
+    // Screenshot 2: Live Gameplay
+    const shot2 = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 84 });
+    fs.writeFileSync(path.join(outDir, `${t.id}-2.jpg`), Buffer.from(shot2.data, 'base64'));
+
+    // Optional Screenshot 3: Secondary mechanic / camera / mode
+    if (t.extraSel) {
+      await cdp.send('Runtime.evaluate', {
+        expression: `(() => {
+          const btn = document.querySelector(${JSON.stringify(t.extraSel)});
+          if (btn) btn.click();
+        })()`,
+      });
+      await sleep(900);
+      const shot3 = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 84 });
+      fs.writeFileSync(path.join(outDir, `${t.id}-3.jpg`), Buffer.from(shot3.data, 'base64'));
+    }
+  }
+
+  cdp.close();
+  chrome.kill();
+  await sleep(500);
+  fs.rmSync(userDataDir, { recursive: true, force: true });
+  console.log('[snap] Done! All live in-game screenshots captured.');
+}
+
+run().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

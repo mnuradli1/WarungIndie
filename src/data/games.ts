@@ -1,6 +1,614 @@
 import type { Game, GameBundle } from '../types/game';
 
+const ID_LANG = [
+  { name: 'Bahasa Indonesia', ui: true, audio: true, sub: true },
+  { name: 'English', ui: false, audio: false, sub: false },
+];
+
+const ID_EN_LANG = [
+  { name: 'Bahasa Indonesia', ui: true, audio: true, sub: true },
+  { name: 'English', ui: true, audio: false, sub: true },
+];
+
 export const GAMES: Game[] = [
+  // =========================================================================
+  // KOLEKSI 3D FIRST-PERSON: GAMES HORROR (4 GAME LIVE)
+  // =========================================================================
+  {
+    id: 'kampung-kosong',
+    slug: 'kampung-kosong',
+    title: 'Kampung Kosong',
+    subtitle: '3D First-Person Petak Umpet Horor — Jerami & Emak di Desa Terbengkalai',
+    episodeCode: '3D FP • GAMES HORROR',
+    anthology: 'Koleksi Games Horror 3D',
+    sessionSource: 'Games Horror',
+    developer: 'Senju Studio',
+    publisher: 'WarungIndie Originals',
+    releaseDate: 'Des 2026 (3D Web Build)',
+    status: 'Full Web Release (Games Horror 3D)',
+    playMode: 'web-free',
+    playUrl: '/games/games-horror/kampung-kosong/index.html',
+    preferredViewport: 'desktop',
+    coverImage: '/art/kampung-kosong.jpg',
+    screenshots: [
+      {
+        src: '/art/kampung-kosong.jpg',
+        caption: 'Key Art — Pohon beringin tua di tengah Kampung Kosong tempat hitungan tak pernah selesai.',
+        badge: 'KEY ART',
+      },
+      {
+        src: '/screenshots/kampung-kosong-1.jpg',
+        caption: 'Layar Utama 3D — Visual retro-pixelated real-time dengan kabut malam & cahaya pelita.',
+        badge: 'MENU 3D LIVE',
+      },
+      {
+        src: '/screenshots/kampung-kosong-2.jpg',
+        caption: 'Gameplay First-Person — Jelajahi rumah-rumah kosong dengan senter, peta, dan cermin belakang.',
+        badge: 'GAMEPLAY LIVE',
+      },
+    ],
+    taglineQuote:
+      '“Dua puluh tahun lalu kamu yang jaga, dan kamu pulang duluan. Mereka masih ngumpet.”',
+    storySections: [
+      {
+        heading: 'Permainan yang Tak Pernah Diselesaikan',
+        body: 'Dua dekade silam, tujuh anak kampung bermain petak umpet menjelang magrib di sekitar pohon beringin. Kamu mendapat giliran berjaga, namun rasa takut membuatmu lari pulang tanpa pernah meneriakkan “sudah”. Malam ini, kamu kembali ke kampung yang telah lama ditinggalkan penduduknya—dan ketujuh anak itu masih menunggu ditemukan.',
+      },
+      {
+        heading: 'Dua Pemburu dengan Aturan Bertolak Belakang',
+        body: 'Kampung ini dijaga oleh dua entitas yang memaksa matamu terus mengambil keputusan mustahil. JERAMI hanya bergerak ketika tidak kamu tatap, mendekat senyap di balik punggungmu. Sebaliknya, EMAK justru melangkah ketika matamu menatapnya. Setiap benda anak yang kamu kumpulkan akan mengubah aturan permainan.',
+      },
+      {
+        heading: 'Pejamkan Mata, Dengar Tawa Mereka',
+        body: 'Tahan Spasi untuk memejamkan mata dan mendengarkan arah tawa anak-anak lewat audio spasial HRTF 3D—namun waspada, jangan pernah biarkan hitungan mencapai sepuluh. Gunakan cermin (Q) untuk mengintip ke belakang dan nyalakan pelita sebagai titik simpan.',
+      },
+    ],
+    contentWarning:
+      'Berisi kejutan mendadak, bunyi keras, tema anak hilang, dan kematian. Tidak ada kilatan cahaya cepat (epilepsy-safe). Tersedia opsi "Kejutan lebih lembut" di menu Pengaturan.',
+    languages: ID_LANG,
+    accentColor: 'emerald',
+    shortDescription:
+      'Horor petak umpet 3D First-Person berlatar desa kosong Indonesia. Temukan 7 benda milik 7 anak sambil menghadapi Jerami & Emak yang aturannya saling bertolak belakang.',
+    fullDescription: [
+      'Kampung Kosong adalah game horor 3D First-Person ber-engine kustom murni (tanpa download, langsung jalan di browser) dengan gaya visual retro PS1 yang kelam dan audio spasial 3D HRTF.',
+      'Kamu harus menelusuri rumah kayu, pagar bambu, dan halaman pohon beringin untuk mengumpulkan tujuh benda peninggalan tujuh anak, lalu menyelesaikan hitungan yang tertunda selama dua puluh tahun.',
+    ],
+    rulesOrFeatures: [
+      'Temukan 7 benda milik 7 anak di seluruh kampung lalu selesaikan hitungan di pohon beringin.',
+      'JERAMI hanya bergerak saat TIDAK kamu lihat; EMAK hanya bergerak saat KAMU lihat.',
+      'Tahan SPASI untuk memejamkan mata dan melacak arah tawa mereka—jangan sampai hitungan ke-10!',
+      'Dapatkan cermin (tahan Q untuk melihat ke belakang) dan baca Catatan Aturan & Peta (J).',
+    ],
+    genres: ['Horor', 'First-Person', 'Eksplorasi', 'Survival'],
+    tags: ['Main di Web', '3D First-Person', 'Retro PS1', 'Audio HRTF', 'Games Horror'],
+    priceIdr: 39000,
+    originalPriceIdr: 59000,
+    discountPercent: 34,
+    webPlayFree: true,
+    ratingPercent: 98,
+    reviewLabel: 'Luar Biasa Positif',
+    reviewCount: 418,
+    activePlayers: 142,
+    estimatedDuration: '25–45 Menit',
+    scareLevel: 5,
+    difficultyLabel: 'Tinggi',
+    endingsLabel: 'Multi-Ending',
+    specs: {
+      engine: 'Custom 3D Software/Canvas Engine + HRTF Spatial Web Audio',
+      size: '< 140 KB (Instan di Browser)',
+      controls: 'WASD + Mouse (Pointer Lock) + Shift + Spasi + F + E + J + Q',
+      audio: 'Wajib Headphone/Earphone (HRTF 3D Directional)',
+      platforms: ['Web Browser (Desktop Direkomendasikan)', 'Windows/Mac/Linux Web'],
+      minSystem: 'Browser modern (Chrome/Edge/Firefox) + Mouse & Keyboard, RAM 2 GB',
+      recSystem: 'Headphone Stereo/HRTF + Layar 16:9 + Mode Kualitas Grafis Sedang/Tinggi',
+    },
+    keymaps: [
+      { key: 'W A S D + Mouse', action: 'Berjalan & menoleh bebas 3D (Shift untuk lari sebentar)' },
+      { key: 'SPASI (Tahan)', action: 'Pejamkan mata & dengar arah tawa mereka (jangan sampai 10)' },
+      { key: 'E / F', action: 'Ambil benda, nyalakan pelita / nyalakan senter' },
+      { key: 'J / Q (Tahan)', action: 'Buka catatan aturan & peta / intip belakang pakai cermin' },
+    ],
+    achievements: [
+      {
+        id: 'kk-return',
+        title: 'Kembali ke Beringin',
+        description: 'Masuki Kampung Kosong setelah dua puluh tahun berlalu.',
+        rarity: 'Umum',
+        icon: '🌳',
+      },
+      {
+        id: 'kk-rules-read',
+        title: 'Catatan Aturan Baru',
+        description: 'Buka kertas catatan aturan & peta kampung di tengah kegelapan.',
+        rarity: 'Umum',
+        icon: '📜',
+      },
+      {
+        id: 'kk-collector',
+        title: 'Tiga Benda Ditemukan',
+        description: 'Kumpulkan minimal 3 benda milik anak-anak yang masih bersembunyi.',
+        rarity: 'Langka',
+        icon: '🧸',
+      },
+      {
+        id: 'kk-ending',
+        title: 'Hitungan Selesai',
+        description: 'Capai salah satu akhir cerita Kampung Kosong.',
+        rarity: 'Legendaris',
+        icon: '🕯️',
+      },
+    ],
+    changelog: [
+      {
+        version: 'v1.0 (Games Horror 3D + WarungIndie Bridge)',
+        date: '23 Des 2026',
+        highlights: [
+          'Integrasi penuh dari koleksi Games Horror ke WarungIndie Web Arcade (Mode Lebar 16:9).',
+          'Penambahan 4 Steam Achievement, telemetri progres live, dan galeri screenshot 3D.',
+        ],
+      },
+    ],
+    featured: true,
+    badgeText: '3D FIRST-PERSON • LIVE WEB',
+    initialReviews: [
+      {
+        id: 'rev-kk-1',
+        author: 'DimasPSX',
+        recommended: true,
+        playtimeMinutes: 64,
+        date: '23 Des 2026',
+        content:
+          'Gila banget konsep Jerami vs Emak! Satu harus ditatap, satunya nggak boleh ditatap. Pas pejamkan mata denger suara ketawa anak di telinga kanan langsung merinding sekujur badan.',
+      },
+    ],
+  },
+  {
+    id: 'langsir',
+    slug: 'langsir',
+    title: 'Langsir',
+    subtitle: '3D First-Person Claustrophobic Tunnel Horror — Lori Baja L-7 (1948)',
+    episodeCode: '3D FP • GAMES HORROR',
+    anthology: 'Koleksi Games Horror 3D',
+    sessionSource: 'Games Horror',
+    developer: 'Senju Studio',
+    publisher: 'WarungIndie Originals',
+    releaseDate: 'Des 2026 (3D Web Build)',
+    status: 'Full Web Release (Games Horror 3D)',
+    playMode: 'web-free',
+    playUrl: '/games/games-horror/langsir/index.html',
+    preferredViewport: 'desktop',
+    coverImage: '/art/langsir.jpg',
+    screenshots: [
+      {
+        src: '/art/langsir.jpg',
+        caption: 'Key Art — Interior lori baja L-7 dengan jendela dilas mati di Terowongan Karanglayung.',
+        badge: 'KEY ART',
+      },
+      {
+        src: '/screenshots/langsir-1.jpg',
+        caption: 'Kabin 3D Lori L-7 — Tuas gas, wesel rel, telepon dinding, dan lembar karbon.',
+        badge: 'MENU 3D LIVE',
+      },
+      {
+        src: '/screenshots/langsir-2.jpg',
+        caption: 'Gameplay Langsung — Pantau kilometer, oksigen, sonar gema palu, dan sandi telepon Pak Wira.',
+        badge: 'GAMEPLAY LIVE',
+      },
+    ],
+    taglineQuote:
+      '“Semua jendela lori L-7 dilas mati. Tugasmu: masuk, rekam enam patok, kembali. Jangan melihat keluar.”',
+    storySections: [
+      {
+        heading: 'Terowongan Karanglayung, 1948',
+        body: 'Sebuah terowongan kereta kolonial ditutup rapat pada tahun 1948 setelah sebuah rangkaian berisi 43 penumpang berhenti di tengah jalur. Anehnya, setiap kali diukur ulang, panjang terowongan ini selalu bertambah. Regu pertama yang melihat keluar jendela turun dari lori dan berjalan masuk ke kegelapan—sejak itu, seluruh jendela lori L-7 dilas mati dengan pelat baja.',
+      },
+      {
+        heading: 'Navigasi Buta dengan Sonar Palu & Kertas Karbon',
+        body: 'Kamu tidak bisa melihat keluar. Satu-satunya matamu adalah palu baja (R) yang memukul dinding lori untuk membaca pantulan sonar: KERAS (dinding/besi), LUNAK (sesuatu yang hidup), atau KOSONG (jurang tak berdasar). Apa pun yang merayap atau menempel di dinding luar akan meninggalkan jejak jari dan wajah pada lembaran kertas karbon di dalam kabin.',
+      },
+      {
+        heading: 'Sandi Telepon, Ketukan Ganjil-Genap & Yang Panjang',
+        body: 'Petugas Pos Mulut (Pak Wira) selalu membuka percakapan telepon dengan sandi malam ini—jika penelepon menyebut sandi yang salah, jangan pernah ikuti arahannya. Balas ketukan ganjil sama banyak dengan palu, abaikan ketukan genap, tutup katup pipa udara yang bocor, dan matikan lampu (F) serta mesin saat "Yang Panjang" merayap di atas atap lori.',
+      },
+    ],
+    contentWarning:
+      'Mengandung atmosfer klaustrofobia intens, ruang sempit tertutup, suara logam keras, dan 4 akhir cerita bernuansa kelam.',
+    languages: ID_LANG,
+    accentColor: 'amber',
+    shortDescription:
+      'Terjebak di dalam lori baja tanpa jendela di Terowongan Karanglayung (1948). Navigasi memakai sonar gema palu, sandi telepon, pompa udara, dan bertahan dari Yang Panjang.',
+    fullDescription: [
+      'Terinspirasi ketegangan klaustrofobik Iron Lung namun berakar pada misteri rel kereta tua Nusantara, Langsir menempatkanmu di kabin sempit 3D interaktif penuh tuas mekanik.',
+      'Dilengkapi 4 akhir cerita berbeda (Rangkaian Lengkap, Sampai di Nol, Gema Kosong, dan Peti Besi) berdasarkan keputusanmu di kilometer terakhir.',
+    ],
+    rulesOrFeatures: [
+      'Rekam 6 patok di sepanjang Terowongan Karanglayung lalu kembali dengan selamat (4 Ending).',
+      'Pukul palu (R) untuk membaca gema: Keras = dinding, Lunak = entitas, Kosong = jurang/pintu keluar.',
+      'Ketukan ganjil balas sama banyak dengan palu; ketukan genap JANGAN dibalas.',
+      'Verifikasi sandi telepon Pak Wira sebelum mengikuti instruksi wesel rel 0.640!',
+    ],
+    genres: ['Horor', 'First-Person', 'Simulasi', 'Survival'],
+    tags: ['Main di Web', '3D First-Person', 'Iron Lung-like', '4 Ending', 'Games Horror'],
+    priceIdr: 45000,
+    originalPriceIdr: 65000,
+    discountPercent: 31,
+    webPlayFree: true,
+    ratingPercent: 99,
+    reviewLabel: 'Luar Biasa Positif',
+    reviewCount: 389,
+    activePlayers: 156,
+    estimatedDuration: '30–50 Menit',
+    scareLevel: 5,
+    difficultyLabel: 'Ekstrem',
+    endingsLabel: '4 Akhir Cerita',
+    specs: {
+      engine: 'Custom 3D Cabin Engine + Dynamic Dent Warping + Spatial Audio',
+      size: '< 135 KB (Instan di Browser)',
+      controls: 'WASD + Mouse + E (Interaksi/Gas Maju) + Q (Gas Mundur) + R (Palu) + F (Lampu) + J (Peta)',
+      audio: 'Wajib Headphone (Sonar Gema, Desis Pipa & Merayap di Atap)',
+      platforms: ['Web Browser (Desktop Direkomendasikan)', 'Windows/Mac/Linux Web'],
+      minSystem: 'Browser modern + Keyboard & Mouse, RAM 2 GB',
+      recSystem: 'Headphone Stereo + Layar 16:9 Mode Lebar / Layar Penuh',
+    },
+    keymaps: [
+      { key: 'E / Q (di Tuas)', action: 'Dorong gas maju / mundur, angkat telepon, tahan rekam & pompa' },
+      { key: 'R (Palu)', action: 'Pukul dinding lori untuk sonar gema & membalas ketukan ganjil' },
+      { key: 'F (Lampu)', action: 'Padamkan lampu kabin saat Yang Panjang melintas di atap' },
+      { key: 'J (Instruksi)', action: 'Buka papan instruksi kerja lori L-7 & peta jalur rel' },
+    ],
+    achievements: [
+      {
+        id: 'ls-enter-tunnel',
+        title: 'Lori L-7 Berangkat',
+        description: 'Masuk ke kabin lori baja dan mulai misi di Terowongan Karanglayung.',
+        rarity: 'Umum',
+        icon: '🚃',
+      },
+      {
+        id: 'ls-manual',
+        title: 'Prosedur Keselamatan',
+        description: 'Baca papan instruksi kerja lori L-7 dan peta wesel rel.',
+        rarity: 'Umum',
+        icon: '🗺️',
+      },
+      {
+        id: 'ls-patok',
+        title: 'Perekam Jalur Gelap',
+        description: 'Berhasil merekam minimal 2 patok di dalam terowongan.',
+        rarity: 'Langka',
+        icon: '📼',
+      },
+      {
+        id: 'ls-ending',
+        title: 'Kursi Empat Puluh Empat',
+        description: 'Buka salah satu dari 4 akhir cerita Langsir.',
+        rarity: 'Legendaris',
+        icon: '🚂',
+      },
+    ],
+    changelog: [
+      {
+        version: 'v1.0 (WarungIndie Playable Edition)',
+        date: '23 Des 2026',
+        highlights: [
+          'Penambahan launcher HTML5 penuh untuk Langsir agar langsung bisa dimainkan di browser.',
+          'Telemetri live KM, jumlah rekaman (0–6), dan sisa Udara (%) di Arcade HUD.',
+        ],
+      },
+    ],
+    featured: true,
+    badgeText: '3D TUNNEL HORROR • 4 ENDING',
+    initialReviews: [
+      {
+        id: 'rev-ls-1',
+        author: 'KeretaMalam48',
+        recommended: true,
+        playtimeMinutes: 75,
+        date: '23 Des 2026',
+        content:
+          'Iron Lung versi terowongan kereta Indonesia! Pas suara telepon salah sandi trus dinding kabin penyok sama kertas karbon muncul gambar wajah, merinding poll!',
+      },
+    ],
+  },
+  {
+    id: 'malam-ketujuh',
+    slug: 'malam-ketujuh',
+    title: 'Malam Ketujuh',
+    subtitle: '3D First-Person House Anomaly Horror — Menjaga Rumah Nenek 7 Malam',
+    episodeCode: '3D FP • GAMES HORROR',
+    anthology: 'Koleksi Games Horror 3D',
+    sessionSource: 'Games Horror',
+    developer: 'Senju Studio',
+    publisher: 'WarungIndie Originals',
+    releaseDate: 'Des 2026 (3D Web Build)',
+    status: 'Full Web Release (Games Horror 3D)',
+    playMode: 'web-free',
+    playUrl: '/games/games-horror/malam-ketujuh/index.html',
+    preferredViewport: 'desktop',
+    coverImage: '/art/malam-ketujuh.jpg',
+    screenshots: [
+      {
+        src: '/art/malam-ketujuh.jpg',
+        caption: 'Key Art — Lorong rumah kayu nenek dengan lemari jati terbuka dan kertas pamali di dinding.',
+        badge: 'KEY ART',
+      },
+      {
+        src: '/screenshots/malam-ketujuh-1.jpg',
+        caption: 'Layar Utama 3D — Pilih namamu dan tingkat kesulitan (Santai, Biasa, Kelam).',
+        badge: 'MENU 3D LIVE',
+      },
+      {
+        src: '/screenshots/malam-ketujuh-2.jpg',
+        caption: 'Gameplay 3D — Hafalkan setiap detail rumah pada Malam 1, temukan kejanggalan di malam berikutnya.',
+        badge: 'GAMEPLAY LIVE',
+      },
+    ],
+    taglineQuote:
+      '“Nenek sudah dikubur. Seseorang harus menjaga rumahnya sampai malam ketujuh.”',
+    storySections: [
+      {
+        heading: 'Tradisi Menjaga Rumah Sampai Malam Ketujuh',
+        body: 'Rumah tua peninggalan Nenek tak boleh dibiarkan kosong selama tujuh malam pertama setelah pemakaman. Sebagai cucu yang ditugaskan menjaga, langkah pertamamu pada Malam ke-1 adalah menghafalkan setiap sudut ruang tamu, lukisan, lemari, dan lorong menuju dapur.',
+      },
+      {
+        heading: 'Anomali yang Menetap vs Penampakan Sekilas',
+        body: 'Setiap malam berikutnya, periksa apakah ada yang berubah. Jika semua wajar, keluarlah lewat pintu dapur di ujung lorong. Jika ada kejanggalan, segera berbalik ke pintu depan! Hati-hati: sosok yang muncul lalu menghilang BUKAN kejanggalan—yang dihitung hanya perubahan yang menetap saat kamu lihat kembali.',
+      },
+      {
+        heading: 'Rumah yang Mengingat Kesalahanmu',
+        body: 'Salah menebak tidak mengulang permainan dari nol, tetapi rumah akan mengingatnya dan suasana menjadi semakin menekan. Baca kertas pamali di dinding ruang tamu, bersembunyi di balik lemari (E) sambil menahan napas (Spasi), dan lengkapi buku Catatan Kejanggalan.',
+      },
+    ],
+    contentWarning:
+      'Berisi kejutan mendadak, suara keras, dan tema duka/kematian. Tidak ada kilatan cepat. Namamu hanya disimpan secara lokal di browser.',
+    languages: ID_LANG,
+    accentColor: 'amber',
+    shortDescription:
+      'Hafalkan rumah peninggalan nenek pada malam pertama, bedakan kejanggalan sejati dari halusinasi, patuhi kertas pamali, dan bertahan sampai Malam Ketujuh.',
+    fullDescription: [
+      'Malam Ketujuh memadukan formula deteksi anomali 3D dengan atmosfer rumah tradisional Indonesia, lengkap dengan tiga tingkat kesulitan (Santai, Biasa, Kelam) dan katalog Catatan Kejanggalan.',
+    ],
+    rulesOrFeatures: [
+      'Hafalkan kondisi normal rumah Nenek pada Malam 1.',
+      'Semua wajar → keluar pintu dapur. Ada kejanggalan menetap → kembali ke pintu depan.',
+      'Baca Kertas Pamali di ruang tamu; bersembunyi (E) & tahan napas (Spasi) saat terancam.',
+      'Tersedia 3 tingkat kesulitan (Santai, Biasa, Kelam) + Katalog Catatan Kejanggalan.',
+    ],
+    genres: ['Horor', 'First-Person', 'Misteri', 'Psikologis'],
+    tags: ['Main di Web', '3D First-Person', 'Anomali', 'Horor Lokal', 'Games Horror'],
+    priceIdr: 35000,
+    originalPriceIdr: 55000,
+    discountPercent: 36,
+    webPlayFree: true,
+    ratingPercent: 97,
+    reviewLabel: 'Sangat Positif',
+    reviewCount: 312,
+    activePlayers: 109,
+    estimatedDuration: '20–35 Menit',
+    scareLevel: 4,
+    difficultyLabel: 'Sedang',
+    endingsLabel: '7 Malam + Codex',
+    specs: {
+      engine: 'Custom 3D Ray/Polygon Engine + Procedural Horror Director',
+      size: '< 135 KB (Instan di Browser)',
+      controls: 'WASD + Mouse/Panah + Shift (Lari) + F (Senter) + E (Interaksi/Sembunyi) + Spasi (Napas)',
+      audio: 'Wajib Headphone (Suara Lantai Kayu, Bisikan & Langkah)',
+      platforms: ['Web Browser (Desktop Direkomendasikan)', 'Windows/Mac/Linux Web'],
+      minSystem: 'Browser modern + Keyboard & Mouse, RAM 2 GB',
+      recSystem: 'Headphone Stereo + Mode Kesulitan "Kelam" untuk pengalaman maksimal',
+    },
+    keymaps: [
+      { key: 'W A S D + Mouse', action: 'Menjelajahi ruangan rumah Nenek (Shift untuk lari berisik)' },
+      { key: 'F (Senter)', action: 'Menyalakan / mematikan senter tangan' },
+      { key: 'E', action: 'Membuka pintu, membaca kertas pamali, & masuk lemari' },
+      { key: 'SPASI (Tahan)', action: 'Menahan napas saat bersembunyi di balik kisi lemari' },
+    ],
+    achievements: [
+      {
+        id: 'mk-enter-house',
+        title: 'Malam Pertama di Rumah Nenek',
+        description: 'Langkahkan kaki ke dalam rumah peninggalan Nenek.',
+        rarity: 'Umum',
+        icon: '🏚️',
+      },
+      {
+        id: 'mk-pamali',
+        title: 'Pembaca Kertas Pamali',
+        description: 'Periksa dan baca kertas pamali yang tertempel di dinding.',
+        rarity: 'Umum',
+        icon: '📄',
+      },
+      {
+        id: 'mk-midweek',
+        title: 'Menembus Malam Keempat',
+        description: 'Bertahan melewati paruh minggu di dalam rumah.',
+        rarity: 'Langka',
+        icon: '🕯️',
+      },
+      {
+        id: 'mk-complete',
+        title: 'Tahlil Malam Ketujuh',
+        description: 'Selesaikan tugas menjaga rumah hingga malam ketujuh usai.',
+        rarity: 'Legendaris',
+        icon: '🌙',
+      },
+    ],
+    changelog: [
+      {
+        version: 'v1.0 (Games Horror 3D + WarungIndie Bridge)',
+        date: '23 Des 2026',
+        highlights: [
+          'Terintegrasi langsung ke WarungIndie Web Arcade lengkap dengan Mode Lebar & layar penuh.',
+          'Pelacakan nomor malam live & pencapaian otomatis.',
+        ],
+      },
+    ],
+    featured: true,
+    badgeText: '3D ANOMALI • 7 MALAM',
+    initialReviews: [
+      {
+        id: 'rev-mk-1',
+        author: 'RakaJawa',
+        recommended: true,
+        playtimeMinutes: 46,
+        date: '23 Des 2026',
+        content:
+          'Atmosfer rumah neneknya dapet banget! Aturan "sosok sekilas bukan kejanggalan" bikin kita terpaksa ngecek ulang benda-benda di ruangan sambil deg-degan.',
+      },
+    ],
+  },
+  {
+    id: 'pos-ronda',
+    slug: 'pos-ronda',
+    title: 'Pos Ronda',
+    subtitle: '3D First-Person Night Watch & Buku Warga Verification Horror',
+    episodeCode: '3D FP • GAMES HORROR',
+    anthology: 'Koleksi Games Horror 3D',
+    sessionSource: 'Games Horror',
+    developer: 'Senju Studio',
+    publisher: 'WarungIndie Originals',
+    releaseDate: 'Des 2026 (3D Web Build)',
+    status: 'Full Web Release (Games Horror 3D)',
+    playMode: 'web-free',
+    playUrl: '/games/games-horror/pos-ronda/index.html',
+    preferredViewport: 'desktop',
+    coverImage: '/art/pos-ronda.jpg',
+    screenshots: [
+      {
+        src: '/art/pos-ronda.jpg',
+        caption: 'Key Art — Lampu petromaks, Buku Warga, kentongan, dan sosok misterius di depan portal kampung.',
+        badge: 'KEY ART',
+      },
+      {
+        src: '/screenshots/pos-ronda-1.jpg',
+        caption: 'Layar Utama 3D — Suasana pos ronda malam hari dengan pilihan nama penjaga & tingkat kesulitan.',
+        badge: 'MENU 3D LIVE',
+      },
+      {
+        src: '/screenshots/pos-ronda-2.jpg',
+        caption: 'Gameplay Interogasi — Cocokkan warga dengan Buku Warga (B), tanyakan 1–5, dan pompa petromaks (E).',
+        badge: 'GAMEPLAY LIVE',
+      },
+    ],
+    taglineQuote:
+      '“Malam ini giliranmu jaga portal kampung. Tidak semua yang minta lewat masih hidup.”',
+    storySections: [
+      {
+        heading: 'Penjaga Portal Kampung',
+        body: 'Setiap malam, portal bambu di pintu masuk kampung harus dijaga. Warga yang pulang lembur akan berhenti dan meminta dibukakan jalan. Tugasmu memeriksa identitas mereka lewat 5 pilihan interogasi (1–5) dan mencocokkan wajah, nomor rumah, serta pekerjaan mereka di dalam BUKU WARGA (B).',
+      },
+      {
+        heading: 'Satu Kesalahan, Satu Rumah Padam',
+        body: 'Di dalam Buku Warga, sebagian foto sudah dicoret merah—mereka sudah meninggal dunia. Jika kamu membiarkan penyamar masuk, satu rumah warga akan padam malam itu. Lima rumah padam, kampung habis. Dan ingat: saat membuka Buku Warga, waktu malam tetap terus berjalan!',
+      },
+      {
+        heading: 'Jaga Petromaks & Waspadai Kebun Bambu',
+        body: 'Bukan hanya yang berdiri di depan portal yang berbahaya. Sesuatu mendekat pelan dari kebun bambu, kuburan di belakang, atau merayap di atas atap pos setiap kali kamu lengah. Dengarkan arah suaranya, sorot dengan senter (F) sampai mundur, dan jangan lupa memompa lampu petromaks (tahan E) sebelum pos menjadi gelap gulita.',
+      },
+    ],
+    contentWarning:
+      'Berisi kejutan mendadak, suara keras, dan tema warga yang telah meninggal. Tidak ada kilatan cepat.',
+    languages: ID_LANG,
+    accentColor: 'amber',
+    shortDescription:
+      'Jaga portal kampung 3D di malam hari! Verifikasi setiap warga lewat Buku Warga (waspadai nama yang sudah dicoret!), pompa lampu petromaks, dan halau sosok dari kebun bambu.',
+    fullDescription: [
+      'Pos Ronda memadukan ketegangan verifikasi identitas bergaya Papers, Please / That’s Not My Neighbor dengan horor 3D first-person khas ronda malam Indonesia.',
+      'Dilengkapi potret warga prosedural di Buku Warga, sistem dialog cepat 1–5, lampu petromaks yang harus dipompa, kentongan, serta ancaman 360° dari kebun bambu dan kuburan belakang.',
+    ],
+    rulesOrFeatures: [
+      'Cocokkan setiap pengunjung portal dengan BUKU WARGA (B)—bukakan yang hidup, usir yang bukan!',
+      'Gunakan tombol 1–5 untuk bertanya (nama/rumah, pekerjaan, tatap senter) lalu Buka Portal atau Suruh Pergi.',
+      'Tahan E untuk memompa lampu petromaks sebelum padam; tekan E untuk memukul kentongan.',
+      'Dengarkan arah suara dari kebun bambu/kuburan lalu sorot dengan senter (F) hingga mundur.',
+    ],
+    genres: ['Horor', 'First-Person', 'Strategi', 'Simulasi'],
+    tags: ['Main di Web', '3D First-Person', 'Verifikasi Warga', 'Horor Lokal', 'Games Horror'],
+    priceIdr: 39000,
+    originalPriceIdr: 59000,
+    discountPercent: 34,
+    webPlayFree: true,
+    ratingPercent: 98,
+    reviewLabel: 'Luar Biasa Positif',
+    reviewCount: 405,
+    activePlayers: 134,
+    estimatedDuration: '20–35 Menit',
+    scareLevel: 5,
+    difficultyLabel: 'Tinggi',
+    endingsLabel: 'Jaga Sampai Pagi',
+    specs: {
+      engine: 'Custom 3D Engine + Procedural Resident Portraits + Spatial Audio',
+      size: '< 140 KB (Instan di Browser)',
+      controls: 'Mouse/Panah + F (Senter) + Spasi/Klik Kanan (Zoom) + B (Buku Warga) + E (Petromaks/Kentongan) + 1–5',
+      audio: 'Wajib Headphone (Suara Kebun Bambu, Kuburan Belakang & Kentongan)',
+      platforms: ['Web Browser (Desktop Direkomendasikan)', 'Windows/Mac/Linux Web'],
+      minSystem: 'Browser modern + Keyboard & Mouse, RAM 2 GB',
+      recSystem: 'Headphone Stereo + Layar 16:9 agar Buku Warga terbaca lega',
+    },
+    keymaps: [
+      { key: '1 2 3 / 4 5', action: 'Interogasi pengunjung (1–3) → Buka portal (4) / Suruh pergi (5)' },
+      { key: 'B', action: 'Buka / tutup Buku Warga (waktu tetap berjalan!)' },
+      { key: 'E (Tahan / Tekan)', action: 'Tahan: pompa petromaks • Tekan: pukul kentongan' },
+      { key: 'F / Spasi', action: 'Sorot senter ke kebun bambu / tahan untuk melihat dekat' },
+    ],
+    achievements: [
+      {
+        id: 'pr-start-shift',
+        title: 'Jaga Portal Malam Ini',
+        description: 'Mulai piket ronda malam menjaga portal kampung.',
+        rarity: 'Umum',
+        icon: '🏮',
+      },
+      {
+        id: 'pr-buku-warga',
+        title: 'Pemeriksa Teliti',
+        description: 'Buka Buku Warga untuk mencocokkan identitas tamu malam.',
+        rarity: 'Umum',
+        icon: '📒',
+      },
+      {
+        id: 'pr-late-night',
+        title: 'Lewat Pukul 02:00',
+        description: 'Pertahankan lampu petromaks dan kampung hingga dini hari.',
+        rarity: 'Langka',
+        icon: '🕒',
+      },
+      {
+        id: 'pr-morning',
+        title: 'Kampung Selamat Sampai Subuh',
+        description: 'Selesaikan jaga malam tanpa membiarkan kampung padam.',
+        rarity: 'Legendaris',
+        icon: '🌅',
+      },
+    ],
+    changelog: [
+      {
+        version: 'v1.0 (Games Horror 3D + WarungIndie Bridge)',
+        date: '23 Des 2026',
+        highlights: [
+          'Integrasi penuh dari Games Horror dengan telemetri Jam & status Petromaks live.',
+          'Dilengkapi galeri screenshot gameplay 3D dan 4 pencapaian.',
+        ],
+      },
+    ],
+    featured: true,
+    badgeText: '3D PORTAL WATCH • LIVE WEB',
+    initialReviews: [
+      {
+        id: 'rev-pr-1',
+        author: 'PakRT_04',
+        recommended: true,
+        playtimeMinutes: 58,
+        date: '23 Des 2026',
+        content:
+          'Buku Warganya detail banget, foto warga yang sudah meninggal dicoret merah! Pas lagi sibuk cek buku tiba-tiba ada suara dari kuburan belakang bikin lompat dari kursi.',
+      },
+    ],
+  },
+
+  // =========================================================================
+  // KOLEKSI ANTOLOGI MALAM 02:00: @GameHorror2 (6 GAME LIVE)
+  // =========================================================================
   {
     id: 'kamar-07-ketindihan',
     slug: 'kamar-07-ketindihan',
@@ -17,19 +625,58 @@ export const GAMES: Game[] = [
     playUrl: '/games/gamehorror2/01-kamar-07-ketindihan/index.html',
     preferredViewport: 'mobile',
     coverImage: '/art/kamar-07-ketindihan.jpg',
+    screenshots: [
+      {
+        src: '/art/kamar-07-ketindihan.jpg',
+        caption: 'Key Art — Kamar 07 Kosan Bu Ratna pukul 02:00 WIB.',
+        badge: 'KEY ART',
+      },
+      {
+        src: '/screenshots/kamar-07-ketindihan-1.jpg',
+        caption: 'Layar Mulai — Daftar Pantangan Malam Ini & pengingat earphone.',
+        badge: 'MENU LIVE',
+      },
+      {
+        src: '/screenshots/kamar-07-ketindihan-2.jpg',
+        caption: 'Mode Found-Phone OS — Pantau Grup Kosan, DM Ibu Kos, & panggilan palsu Kamar 07.',
+        badge: 'GAMEPLAY HP',
+      },
+      {
+        src: '/screenshots/kamar-07-ketindihan-3.jpg',
+        caption: 'Mode Kamar Gelap — Arahkan Flash HP ke sumber ketukan atau pejamkan mata saat gamelan berbunyi.',
+        badge: 'MODE KAMAR',
+      },
+    ],
+    taglineQuote:
+      '“Grup kos ramai soal langkah di lantai 2. Lalu HP-mu berdering—peneleponnya: Kamar 07.”',
+    storySections: [
+      {
+        heading: 'Lantai 2 Kosan Bu Ratna, 02:00 WIB',
+        body: 'Ponselmu bergetar di tengah sunyi dini hari. Grup WhatsApp anak kos ramai membicarakan suara ketukan di lorong lantai dua, sementara DM dari Bu Ratna memperingatkanmu untuk tidak pernah mengangkat panggilan dari "Kamar 07"—kamar di sebelahmu yang seharusnya kosong berbulan-bulan.',
+      },
+      {
+        heading: 'Dua Layar, Satu Teror',
+        body: 'Kamu harus terus berpindah antara antarmuka Found-Phone OS (membaca petunjuk chat, daftar pantangan, dan menolak panggilan palsu) dengan Mode Kamar Gelap ketika suara jangkrik tiba-tiba mati total.',
+      },
+      {
+        heading: 'Flash HP vs Pejamkan Mata',
+        body: 'Salah merespons berarti mati: arahkan layar dan tekan FLASH HP ke arah ketukan saat jangkrik hening, namun JANGAN PERNAH menyalakan flash ketika gamelan Pelog mengalun dan layar memerah—tahan tombol Pejamkan Mata hingga sunyi kembali.',
+      },
+    ],
+    contentWarning:
+      'Mengandung atmosfer sleep paralysis (ketindihan), audio 3D mendadak, panggilan telepon horor, dan jumpscare singkat.',
+    languages: ID_LANG,
     accentColor: 'crimson',
     shortDescription:
       'Kombinasi Found-Phone OS (chat grup kos, DM Ibu Kos, panggilan palsu) dan teror ketindihan kamar gelap dengan senter flash & tahan mata.',
     fullDescription: [
-      'Terjebak di Lantai 2 Kosan Bu Ratna antara pukul 02:00 hingga 04:30 Subuh. Ponselmu bergetar terus-menerus—grup WhatsApp kos ramai membicarakan suara langkah di lorong, sementara pesan dari "Kamar 07" masuk padahal kamar itu sudah kosong berbulan-bulan.',
-      'Kamar 07: Ketindihan memadukan dua ketegangan sekaligus: membaca petunjuk dan pesan panik di antarmuka smartphone realistis, lalu langsung beralih ke mode Kamar Gelap saat jangkrik tiba-tiba berhenti dan sesuatu mengetuk pintu atau lemari.',
-      'Pembaruan terbaru @GameHorror2 menambahkan sistem Multi-Ending epilog chat kos, memori antar-kematian, serta integrasi penuh dengan WarungIndie Bridge untuk telemetri panik & achievement real-time.'
+      'Terjebak di Lantai 2 Kosan Bu Ratna antara pukul 02:00 hingga 04:30 Subuh. Dibangun 100% pure code (DOM OS + 2D Flash + Web Audio 3D binaural) dari sesi pengembangan @GameHorror2 sehingga super ringan dimainkan langsung di browser HP maupun PC.',
     ],
     rulesOrFeatures: [
       'Jangkrik tiba-tiba diam & ada ketukan? Beralih ke KAMAR, geser layar ke arah suara, lalu tekan FLASH HP.',
       'Terdengar gamelan Pelog & layar memerah? TAHAN PEJAMKAN MATA sampai sunyi. JANGAN FLASH!',
       'Panggilan masuk dari "Kamar 07"? TOLAK SEGERA. Jangan pernah diangkat.',
-      'Audio spasial 3D kiri/kanan + Multi-Ending & memori sesi antar-kematian (meta-horror).'
+      'Audio spasial 3D kiri/kanan + Multi-Ending & memori sesi antar-kematian.',
     ],
     genres: ['Horor', 'Psikologis', 'Survival'],
     tags: ['Main di Web', 'Found-Phone', 'Horor Lokal', 'Audio 3D', 'Multi-Ending', '@GameHorror2'],
@@ -50,43 +697,21 @@ export const GAMES: Game[] = [
       size: '< 145 KB (Instan di Browser)',
       controls: 'Sentuh / Mouse Drag + Tab (Pindah HP/Kamar) + Flash & Pejamkan Mata',
       audio: 'Wajib Earphone (Stereo Panning Kiri/Kanan)',
-      platforms: ['Web Browser (Main di Tempat)', 'Android/iOS Web', 'Windows/Mac PWA']
+      platforms: ['Web Browser (Main di Tempat)', 'Android/iOS Web', 'Windows/Mac PWA'],
+      minSystem: 'Browser HP atau Desktop apa pun (sangat ringan, tanpa WebGL)',
+      recSystem: 'Earphone Stereo + ruangan gelap untuk efek 3D binaural maksimal',
     },
     keymaps: [
       { key: 'TAB', action: 'Pindah cepat Mode HP ↔ Mode Kamar' },
       { key: 'A / D / Geser', action: 'Arahkan pandangan ke Pintu, Lemari, Jendela' },
       { key: 'FLASH HP', action: 'Usir sosok saat jangkrik hening & ada ketukan' },
-      { key: 'TAHAN MATA', action: 'Pejamkan mata saat gamelan Pelog & layar merah' }
+      { key: 'TAHAN MATA', action: 'Pejamkan mata saat gamelan Pelog & layar merah' },
     ],
     achievements: [
-      {
-        id: 'k07-first-night',
-        title: 'Penghuni Baru Lantai 2',
-        description: 'Mulai malam pertama di Kamar 07 pukul 02:00.',
-        rarity: 'Umum',
-        icon: '🚪'
-      },
-      {
-        id: 'k07-flash-master',
-        title: 'Cahaya di Balik Gelap',
-        description: 'Beralih ke Mode Kamar untuk memeriksa suara mencurigakan.',
-        rarity: 'Umum',
-        icon: '🔦'
-      },
-      {
-        id: 'k07-past-3am',
-        title: 'Lewat Pukul 03:00',
-        description: 'Bertahan hidup melewati jam paling sunyi (03:00 WIB).',
-        rarity: 'Langka',
-        icon: '🕒'
-      },
-      {
-        id: 'k07-dawn-survivor',
-        title: 'Selamat Sampai Subuh',
-        description: 'Bertahan hingga 04:30 Subuh dan buka epilog Kamar 07.',
-        rarity: 'Legendaris',
-        icon: '🌅'
-      }
+      { id: 'k07-first-night', title: 'Penghuni Baru Lantai 2', description: 'Mulai malam pertama di Kamar 07 pukul 02:00.', rarity: 'Umum', icon: '🚪' },
+      { id: 'k07-flash-master', title: 'Cahaya di Balik Gelap', description: 'Beralih ke Mode Kamar untuk memeriksa suara mencurigakan.', rarity: 'Umum', icon: '🔦' },
+      { id: 'k07-past-3am', title: 'Lewat Pukul 03:00', description: 'Bertahan hidup melewati jam paling sunyi (03:00 WIB).', rarity: 'Langka', icon: '🕒' },
+      { id: 'k07-dawn-survivor', title: 'Selamat Sampai Subuh', description: 'Bertahan hingga 04:30 Subuh dan buka epilog Kamar 07.', rarity: 'Legendaris', icon: '🌅' },
     ],
     changelog: [
       {
@@ -95,9 +720,9 @@ export const GAMES: Game[] = [
         highlights: [
           'Penambahan koleksi Multi-Ending & epilog chat kos.',
           'Perbaikan tata letak teks daftar pantangan di layar awal.',
-          'Integrasi telemetri Panik & Baterai live serta 4 Steam Achievement.'
-        ]
-      }
+          'Integrasi telemetri Panik & Baterai live serta 4 Steam Achievement.',
+        ],
+      },
     ],
     featured: true,
     badgeText: 'REKOMENDASI • LIVE WEB',
@@ -109,18 +734,9 @@ export const GAMES: Game[] = [
         playtimeMinutes: 42,
         date: '23 Des 2026',
         content:
-          'Gila sih, pas lagi asyik baca chat Grup Kosan tiba-tiba suara jangkrik mati trus ada panggilan dari Kamar 07. Refleks lempar HP! Wajib pakai earphone.'
+          'Gila sih, pas lagi asyik baca chat Grup Kosan tiba-tiba suara jangkrik mati trus ada panggilan dari Kamar 07. Refleks lempar HP! Wajib pakai earphone.',
       },
-      {
-        id: 'rev-102',
-        author: 'DindaKosan',
-        recommended: true,
-        playtimeMinutes: 28,
-        date: '22 Des 2026',
-        content:
-          'Enteng banget langsung jalan di browser WarungIndie tanpa loading lama. Atmosfer gamelan Pelog-nya bikin merinding.'
-      }
-    ]
+    ],
   },
   {
     id: 'kosan-meteran-mati',
@@ -138,19 +754,36 @@ export const GAMES: Game[] = [
     playUrl: '/games/gamehorror2/02-kosan-meteran-mati/index.html',
     preferredViewport: 'mobile',
     coverImage: '/art/kosan-meteran-mati.jpg',
+    screenshots: [
+      { src: '/art/kosan-meteran-mati.jpg', caption: 'Key Art — Sorotan senter HP dan meteran listrik PLN merah di kosan.', badge: 'KEY ART' },
+      { src: '/screenshots/kosan-meteran-mati-1.jpg', caption: 'Layar Mulai — Catatan Penghuni Lama & kontrol 1 jempol / WASD.', badge: 'MENU LIVE' },
+      { src: '/screenshots/kosan-meteran-mati-2.jpg', caption: 'Gameplay 2D Shadow Raycasting — Pantau Token PLN, Napas, dan bayangan real-time.', badge: 'GAMEPLAY LIVE' },
+    ],
+    taglineQuote:
+      '“Hujan gerimis. Bunyi TIT.. TIT.. meteran token prabayar. Dan ada yang jalan pelan di lorong depan kamarmu.”',
+    storySections: [
+      {
+        heading: 'Trauma Klasik Anak Kos Dini Hari',
+        body: 'Pukul 02:00 pagi saat hujan gerimis, meteran listrik prabayar mulai berbunyi "TIT.. TIT..". Jika token menyentuh 0%, seluruh kosan akan mati lampu total dan sesuatu di luar lorong tidak lagi tertahan.',
+      },
+      {
+        heading: 'Kerucut Senter & Bayangan 2D Raycast',
+        body: 'Terinspirasi ketegangan Darkwood, seluruh ruangan diselimuti kegelapan dinamis 2D shadow raycasting. Kamu hanya bisa melihat sudut yang tersorot senter HP-mu. Tutup keran yang tiba-tiba menyala dan gorden yang terbuka sendiri sebelum mengundang tamu tak diundang.',
+      },
+    ],
+    contentWarning: 'Berisi suasana gelap mencekam, bunyi meteran prabayar & ketukan pintu mendadak.',
+    languages: ID_LANG,
     accentColor: 'crimson',
     shortDescription:
       'Survival top-down ala Darkwood dengan 2D shadow raycasting senter HP. Jaga token listrik prabayar, cek ketukan pintu, dan patuhi pantangan kos.',
     fullDescription: [
-      'Hujan gerimis turun di luar kosan. Bunyi "TIT.. TIT.." dari meteran listrik prabayar PLN memekakkan sunyi dini hari—token tinggal beberapa persen lagi, dan saklar pengisian ada di dekat lorong depan.',
-      'Terinspirasi ketegangan Darkwood dalam format ultra-ringan, setiap sudut kamar dan lorong diselimuti bayangan dinamis 2D raycasting. Kamu hanya bisa melihat apa yang tersorot kerucut senter HP-mu.',
-      'Kelola napas, tutup keran atau gorden yang terbuka sendiri, dan matikan senter seketika saat langkah berat melintas di balik pintu.'
+      'Kosan 02:00: Meteran Mati menghadirkan survival horor top-down 60 FPS yang berjalan mulus di HP maupun PC dengan kontrol 1 jempol atau WASD + Mouse.',
     ],
     rulesOrFeatures: [
       'Meteran PLN: Bunyi TIT.. TIT.. berarti token hampir habis. Isi segera sebelum 0%.',
       'Keran & Gorden: Jika menyala atau terbuka sendiri, segera tutup agar tidak mengundang sosok.',
       'Ketukan 3x & Langkah: Matikan senter & tahan napas. Jangan pernah sorot sosoknya!',
-      'Dukungan kontrol 1 jempol di HP serta WASD + Mouse + E + Shift di PC.'
+      'Dukungan kontrol 1 jempol di HP serta WASD + Mouse + E + Shift di PC.',
     ],
     genres: ['Horor', 'Survival', 'Top-Down'],
     tags: ['Main di Web', '2D Raycast', 'Darkwood-like', 'Horor Lokal', '@GameHorror2'],
@@ -171,42 +804,20 @@ export const GAMES: Game[] = [
       size: '< 115 KB (Instan di Browser)',
       controls: 'HP: Geser Layar (1 Jempol) • PC: WASD + Mouse + E + Shift',
       audio: 'Audio Prosedural Hujan, Meteran PLN & Langkah',
-      platforms: ['Web Browser (Main di Tempat)', 'Mobile & Desktop']
+      platforms: ['Web Browser (Main di Tempat)', 'Mobile & Desktop'],
+      minSystem: 'Browser modern HP/PC, RAM 1 GB',
+      recSystem: 'Earphone + layar sentuh atau Mouse/Keyboard',
     },
     keymaps: [
       { key: 'WASD / Geser', action: 'Jalan & arahkan kerucut senter HP' },
       { key: 'E / AKSI', action: 'Isi token PLN, tutup keran air & gorden' },
-      { key: 'SHIFT / TAHAN', action: 'Matikan senter & tahan napas saat ada ketukan 3x' }
+      { key: 'SHIFT / TAHAN', action: 'Matikan senter & tahan napas saat ada ketukan 3x' },
     ],
     achievements: [
-      {
-        id: 'kosan-first-step',
-        title: 'Senter Menyala',
-        description: 'Nyalakan senter HP dan mulai malam di Kosan 02:00.',
-        rarity: 'Umum',
-        icon: '⚡'
-      },
-      {
-        id: 'kosan-token-keeper',
-        title: 'Penjaga Token PLN',
-        description: 'Pertahankan listrik kosan menyala melewati pukul 03:00.',
-        rarity: 'Langka',
-        icon: '🔋'
-      },
-      {
-        id: 'kosan-met-shadow',
-        title: 'Tersorot di Lorong',
-        description: 'Rasakan teror sosok lorong kosan untuk pertama kalinya.',
-        rarity: 'Umum',
-        icon: '👁️'
-      },
-      {
-        id: 'kosan-dawn',
-        title: 'Listrik Aman Sampai Pagi',
-        description: 'Bertahan hingga pukul 04:30 tanpa kehabisan token atau nyawa.',
-        rarity: 'Legendaris',
-        icon: '☀️'
-      }
+      { id: 'kosan-first-step', title: 'Senter Menyala', description: 'Nyalakan senter HP dan mulai malam di Kosan 02:00.', rarity: 'Umum', icon: '⚡' },
+      { id: 'kosan-token-keeper', title: 'Penjaga Token PLN', description: 'Pertahankan listrik kosan menyala melewati pukul 03:00.', rarity: 'Langka', icon: '🔋' },
+      { id: 'kosan-met-shadow', title: 'Tersorot di Lorong', description: 'Rasakan teror sosok lorong kosan untuk pertama kalinya.', rarity: 'Umum', icon: '👁️' },
+      { id: 'kosan-dawn', title: 'Listrik Aman Sampai Pagi', description: 'Bertahan hingga pukul 04:30 tanpa kehabisan token atau nyawa.', rarity: 'Legendaris', icon: '☀️' },
     ],
     changelog: [
       {
@@ -215,11 +826,10 @@ export const GAMES: Game[] = [
         highlights: [
           'Peningkatan kontras bayangan 2D raycast & efek hujan.',
           'Live HUD Token PLN & Napas tersambung ke WarungIndie Arcade.',
-          'Penambahan 4 Steam Achievement otomatis.'
-        ]
-      }
+        ],
+      },
     ],
-    featured: true,
+    featured: false,
     badgeText: 'TOP-DOWN SENTER',
     initialReviews: [
       {
@@ -229,9 +839,9 @@ export const GAMES: Game[] = [
         playtimeMinutes: 35,
         date: '23 Des 2026',
         content:
-          'Bunyi meteran token habis itu trauma asli anak kos Indonesia! Shadow raycasting-nya mulus banget di 60 FPS.'
-      }
-    ]
+          'Bunyi meteran token habis itu trauma asli anak kos Indonesia! Shadow raycasting-nya mulus banget di 60 FPS.',
+      },
+    ],
   },
   {
     id: 'hp-hilang-kamar-07',
@@ -249,19 +859,36 @@ export const GAMES: Game[] = [
     playUrl: '/games/gamehorror2/03-hp-hilang-kamar-07/index.html',
     preferredViewport: 'mobile',
     coverImage: '/art/hp-hilang-kamar-07.jpg',
+    screenshots: [
+      { src: '/art/hp-hilang-kamar-07.jpg', caption: 'Key Art — Ponsel retak milik Raka ditemukan di lantai Kamar No. 7.', badge: 'KEY ART' },
+      { src: '/screenshots/hp-hilang-kamar-07-1.jpg', caption: 'Barang Bukti #07 — Layar pembuka & panduan investigasi ponsel hilang.', badge: 'MENU LIVE' },
+      { src: '/screenshots/hp-hilang-kamar-07-2.jpg', caption: 'Simulated Mobile OS — Pecahkan PIN 4 digit dari notifikasi lockscreen Bu Ratna.', badge: 'LOCKSCREEN OS' },
+    ],
+    taglineQuote:
+      '“Barang bukti #07: Ponsel retak milik Raka ditemukan di lantai berdebu. Pintu kamar baru saja terkunci.”',
+    storySections: [
+      {
+        heading: 'Menguak Jejak Terakhir Raka',
+        body: 'Raka menghilang tanpa jejak dari Kosan Melati Kamar No. 7, meninggalkan ponselnya yang berlayar retak dengan sisa baterai 68%. Pecahkan kode PIN dari petunjuk notifikasi Bu Ratna, telusuri pesan, catatan rahasia, dan putar rekaman suara terakhir sebelum baterai habis.',
+      },
+      {
+        heading: 'Usap Embun & Kamera Flash Pertahanan',
+        body: 'Usap jarimu langsung di atas foto Galeri untuk menghapus embun dan menyingkap angka tersembunyi. Namun waspada—jika suara jangkrik mendadak hening atau layar memerah, buka aplikasi KAMERA, arahkan ke sudut kamar, lalu tembakkan FLASH sebelum sosoknya terlalu dekat.',
+      },
+    ],
+    contentWarning: 'Mengandung investigasi orang hilang, rekaman suara mencekam, dan jumpscare kamera.',
+    languages: ID_LANG,
     accentColor: 'crimson',
     shortDescription:
       'Kamu menemukan HP retak milik penghuni kamar yang hilang. Pecahkan PIN, baca chat terakhir, usap foto berembun, dengar voice note, dan usir sosok lewat Kamera Flash.',
     fullDescription: [
-      'Barang bukti #07: Ponsel berlayar retak milik Raka ditemukan di lantai berdebu Kosan Melati. Pintu kamar baru saja terkunci dari luar, dan baterai HP tinggal 68%.',
-      'Jelajahi sistem operasi HP tiruan secara utuh—buka kunci layar dengan menebak PIN dari notifikasi Bu Ratna, buka aplikasi Pesan, usap embun di foto Galeri untuk mengungkap kode tersembunyi, dan putar rekaman suara terakhir Raka.',
-      'Pembaruan terbaru @GameHorror2 melengkapi sistem koleksi Ending dan petunjuk lanjutan di aplikasi Catatan & Pintu Kamar.'
+      'HP Hilang: Kamar No. 7 menghadirkan pengalaman investigasi Found-Phone OS lengkap dengan aplikasi Pesan, Galeri interaktif, Voice Note, Catatan, Kunci Pintu, dan Kamera Flash.',
     ],
     rulesOrFeatures: [
-      'Pecahkan PIN 4 digit dari petunjuk pesan notifikasi lockscreen (cek jam & nomor kamar).',
+      'Pecahkan PIN 4 digit dari petunjuk pesan notifikasi lockscreen.',
       'Usap jari/mouse pada foto Galeri untuk menghapus embun dan mengungkap kode pintu.',
       'Putar Voice Note & telusuri riwayat chat misterius Raka.',
-      'Buka aplikasi Kamera & tekan Flash saat jangkrik hening untuk mengusir sosok.'
+      'Buka aplikasi Kamera & tekan Flash saat jangkrik hening untuk mengusir sosok.',
     ],
     genres: ['Horor', 'Misteri', 'Investigasi'],
     tags: ['Main di Web', 'Found-Phone', 'Puzzle', 'Multi-Ending', '@GameHorror2'],
@@ -282,42 +909,20 @@ export const GAMES: Game[] = [
       size: '< 135 KB (Instan di Browser)',
       controls: 'Tap / Klik UI Ponsel + Usap Galeri + Kamera Flash',
       audio: 'Voice Note Sintesis & Audio 3D',
-      platforms: ['Web Browser (Main di Tempat)', 'Mobile & Desktop']
+      platforms: ['Web Browser (Main di Tempat)', 'Mobile & Desktop'],
+      minSystem: 'Browser modern HP/PC',
+      recSystem: 'Earphone untuk mendengarkan arah suara & rekaman Voice Note',
     },
     keymaps: [
       { key: 'Klik / Tap', action: 'Navigasi Pesan, Galeri, Rekaman, Catatan, & Kamera' },
       { key: 'Drag / Usap', action: 'Hapus embun di foto Galeri & arahkan Kamera' },
-      { key: 'KAMERA + FLASH', action: 'Pertahanan utama saat layar memerah / hening' }
+      { key: 'KAMERA + FLASH', action: 'Pertahanan utama saat layar memerah / hening' },
     ],
     achievements: [
-      {
-        id: 'hp-power-on',
-        title: 'Barang Bukti #07',
-        description: 'Nyalakan ponsel retak milik Raka di lantai kamar.',
-        rarity: 'Umum',
-        icon: '📱'
-      },
-      {
-        id: 'hp-pin-cracked',
-        title: 'Pembuka Kunci',
-        description: 'Berhasil memecahkan PIN Lockscreen Raka dan masuk ke OS.',
-        rarity: 'Umum',
-        icon: '🔓'
-      },
-      {
-        id: 'hp-flash-defense',
-        title: 'Bidik dalam Gelap',
-        description: 'Buka aplikasi Kamera untuk menghadapi gangguan di kamar.',
-        rarity: 'Langka',
-        icon: '📸'
-      },
-      {
-        id: 'hp-truth-found',
-        title: 'Misteri Terungkap',
-        description: 'Selesaikan investigasi dan capai salah satu Ending Kamar No. 7.',
-        rarity: 'Legendaris',
-        icon: '🗝️'
-      }
+      { id: 'hp-power-on', title: 'Barang Bukti #07', description: 'Nyalakan ponsel retak milik Raka di lantai kamar.', rarity: 'Umum', icon: '📱' },
+      { id: 'hp-pin-cracked', title: 'Pembuka Kunci', description: 'Berhasil memecahkan PIN Lockscreen Raka dan masuk ke OS.', rarity: 'Umum', icon: '🔓' },
+      { id: 'hp-flash-defense', title: 'Bidik dalam Gelap', description: 'Buka aplikasi Kamera untuk menghadapi gangguan di kamar.', rarity: 'Langka', icon: '📸' },
+      { id: 'hp-truth-found', title: 'Misteri Terungkap', description: 'Selesaikan investigasi dan capai salah satu Ending Kamar No. 7.', rarity: 'Legendaris', icon: '🗝️' },
     ],
     changelog: [
       {
@@ -326,11 +931,10 @@ export const GAMES: Game[] = [
         highlights: [
           'Penambahan tampilan koleksi Ending di layar pembuka & akhir.',
           'Pelacakan status aplikasi aktif (Lockscreen / OS / Kamera Flash).',
-          'Sinkronisasi 4 Achievement investigasi otomatis.'
-        ]
-      }
+        ],
+      },
     ],
-    featured: true,
+    featured: false,
     badgeText: 'FOUND-PHONE OS',
     initialReviews: [
       {
@@ -339,10 +943,9 @@ export const GAMES: Game[] = [
         recommended: true,
         playtimeMinutes: 31,
         date: '23 Des 2026',
-        content:
-          'Mekanik usap embun di galeri foto keren banget! Beneran berasa megang HP orang hilang.'
-      }
-    ]
+        content: 'Mekanik usap embun di galeri foto keren banget! Beneran berasa megang HP orang hilang.',
+      },
+    ],
   },
   {
     id: 'cctv-pos-ronda',
@@ -360,19 +963,37 @@ export const GAMES: Game[] = [
     playUrl: '/games/gamehorror2/04-cctv-pos-ronda/index.html',
     preferredViewport: 'mobile',
     coverImage: '/art/cctv-pos-ronda.jpg',
+    screenshots: [
+      { src: '/art/cctv-pos-ronda.jpg', caption: 'Key Art — Monitor CRT hijau-fosfor di pos ronda saat hujan tengah malam.', badge: 'KEY ART' },
+      { src: '/screenshots/cctv-pos-ronda-1.jpg', caption: 'Panel Kendali Pos-04 — Briefing shift malam & pantangan pengawasan.', badge: 'MENU LIVE' },
+      { src: '/screenshots/cctv-pos-ronda-2.jpg', caption: 'CAM 01 Gerbang Depan — Pantauan analog 12 FPS lengkap dengan bar Daya & Tenang.', badge: 'CAM 01 LIVE' },
+      { src: '/screenshots/cctv-pos-ronda-3.jpg', caption: 'CAM 02 Pohon Pisang — Awas anomali, jangan ditatap terlalu lama!', badge: 'CAM 02 LIVE' },
+    ],
+    taglineQuote:
+      '“Shift piket 00:00 sampai 05:00. Enam kamera analog, satu kaca jendela, dan daya monitor yang terbatas.”',
+    storySections: [
+      {
+        heading: 'Pengawasan Analog 12 FPS',
+        body: 'Enam sudut rawan kompleks—Gerbang Depan, Pohon Pisang, Sumur Tua, Lorong, Teras, dan Belakang Pos—hanya terekam oleh kamera CRT analog 12 FPS berbintik. Setiap perpindahan kamera menyisakan jeda statis singkat di mana sosok bisa berpindah tempat.',
+      },
+      {
+        heading: 'Jangan Menatap Terlalu Lama',
+        body: 'Beberapa entitas menyadari ketika lensa kamera sedang mengarah kepada mereka. Jika bar peringatan menatap naik, segera pindah kamera atau matikan daya monitor untuk sembunyi dalam gelap sambil mengisi ulang baterai.',
+      },
+    ],
+    contentWarning: 'Mengandung efek statis CRT, ketukan kaca mendadak, dan jumpscare analog horror.',
+    languages: ID_LANG,
     accentColor: 'crimson',
     shortDescription:
       'Pantau 6 kamera CCTV analog 12 FPS (Gerbang, Pohon Pisang, Sumur Tua, Lorong, Teras, Belakang Pos) sambil menjaga jendela pos ronda dari anomali.',
     fullDescription: [
-      'Selamat bertugas di Pos-04. Tugasmu sederhana: pantau monitor CCTV kompleks dari pukul 00:00 hingga 05:00 pagi dan pastikan tidak ada yang menerobos masuk ke pos ronda.',
-      'Enam sudut kamera prosedural 12 FPS (Gerbang Depan, Pohon Pisang, Sumur Tua, Lorong Kos, Teras, dan Belakang Pos) hadir dengan nuansa CRT hijau-fosfor, gangguan sinyal, dan anomali yang bereaksi bila terlalu lama kamu tatap.',
-      'Kelola daya monitor dan ketenangan mentalmu. Matikan monitor untuk mengisi ulang daya sambil mendengarkan suara hujan dan ketukan di kaca jendela pos ronda.'
+      'Shift Malam: CCTV Pos Ronda menggabungkan ketegangan manajemen kamera ala FNAF dengan nuansa horor lokal Indonesia yang kental.',
     ],
     rulesOrFeatures: [
       'Pantau 6 kamera CCTV 12 FPS bergaya analog CRT secara real-time.',
       'Jangan menatap anomali terlalu lama—bar peringatan akan naik dan menguras ketenangan.',
       'Kelola Daya Monitor: matikan monitor untuk isi ulang daya dan sembunyi dalam gelap.',
-      'Cek Jendela Pos Ronda saat terdengar suara di luar kaca.'
+      'Cek Jendela Pos Ronda saat terdengar suara di luar kaca.',
     ],
     genres: ['Horor', 'Strategi', 'Survival'],
     tags: ['Main di Web', 'CCTV Analog', 'FNAF-like', 'Horor Lokal', '@GameHorror2'],
@@ -393,42 +1014,20 @@ export const GAMES: Game[] = [
       size: '< 125 KB (Instan di Browser)',
       controls: 'Klik / Tap Tombol CAM 01–06, Cek Jendela, Power Monitor',
       audio: 'Static CRT, Kentongan, Hujan & Bisikan Malam',
-      platforms: ['Web Browser (Main di Tempat)', 'Mobile & Desktop']
+      platforms: ['Web Browser (Main di Tempat)', 'Mobile & Desktop'],
+      minSystem: 'Browser modern HP/PC',
+      recSystem: 'Earphone Stereo',
     },
     keymaps: [
       { key: 'CAM 01–06', action: 'Pindah sudut monitor CCTV (Gerbang s/d Belakang Pos)' },
       { key: 'JENDELA', action: 'Periksa kaca pos ronda saat terdengar ketukan' },
-      { key: 'MATIKAN DAYA', action: 'Isi ulang daya monitor & sembunyi dalam gelap' }
+      { key: 'MATIKAN DAYA', action: 'Isi ulang daya monitor & sembunyi dalam gelap' },
     ],
     achievements: [
-      {
-        id: 'cctv-on-duty',
-        title: 'Mulai Piket Pos-04',
-        description: 'Nyalakan monitor CCTV dan mulai jaga malam pukul 00:00.',
-        rarity: 'Umum',
-        icon: '📹'
-      },
-      {
-        id: 'cctv-watcher',
-        title: 'Mata Elang Kompleks',
-        description: 'Lakukan patroli aktif berpindah antar kamera CCTV.',
-        rarity: 'Umum',
-        icon: '👀'
-      },
-      {
-        id: 'cctv-midnight-hold',
-        title: 'Lewat Pukul 02:00',
-        description: 'Pertahankan kewarasan & daya monitor melewati jam 02:00.',
-        rarity: 'Langka',
-        icon: '🔋'
-      },
-      {
-        id: 'cctv-shift-clear',
-        title: 'Piket Tuntas 05:00',
-        description: 'Selesaikan shift malam hingga pukul 05:00 pagi dengan selamat.',
-        rarity: 'Legendaris',
-        icon: '🏅'
-      }
+      { id: 'cctv-on-duty', title: 'Mulai Piket Pos-04', description: 'Nyalakan monitor CCTV dan mulai jaga malam pukul 00:00.', rarity: 'Umum', icon: '📹' },
+      { id: 'cctv-watcher', title: 'Mata Elang Kompleks', description: 'Lakukan patroli aktif berpindah antar kamera CCTV.', rarity: 'Umum', icon: '👀' },
+      { id: 'cctv-midnight-hold', title: 'Lewat Pukul 02:00', description: 'Pertahankan kewarasan & daya monitor melewati jam 02:00.', rarity: 'Langka', icon: '🔋' },
+      { id: 'cctv-shift-clear', title: 'Piket Tuntas 05:00', description: 'Selesaikan shift malam hingga pukul 05:00 pagi dengan selamat.', rarity: 'Legendaris', icon: '🏅' },
     ],
     changelog: [
       {
@@ -437,11 +1036,10 @@ export const GAMES: Game[] = [
         highlights: [
           'Penyempurnaan efek scanline CRT & respons guncangan ketukan kaca.',
           'Live Telemetry Daya & Kamera Aktif tampil di header Arcade.',
-          'Penambahan 4 Steam Achievement piket malam.'
-        ]
-      }
+        ],
+      },
     ],
-    featured: true,
+    featured: false,
     badgeText: 'ANALOG CCTV 12 FPS',
     initialReviews: [
       {
@@ -450,10 +1048,9 @@ export const GAMES: Game[] = [
         recommended: true,
         playtimeMinutes: 54,
         date: '23 Des 2026',
-        content:
-          'CAM 02 Pohon Pisang sama CAM 03 Sumur Tua bikin deg-degan parah. FNAF rasa pos ronda Indonesia!'
-      }
-    ]
+        content: 'CAM 02 Pohon Pisang sama CAM 03 Sumur Tua bikin deg-degan parah. FNAF rasa pos ronda Indonesia!',
+      },
+    ],
   },
   {
     id: 'gang-buntu-0200',
@@ -471,19 +1068,36 @@ export const GAMES: Game[] = [
     playUrl: '/games/gamehorror2/05-gang-buntu-0200/index.html',
     preferredViewport: 'mobile',
     coverImage: '/art/gang-buntu-0200.jpg',
+    screenshots: [
+      { src: '/art/gang-buntu-0200.jpg', caption: 'Key Art — Gang Melati pukul 02:00 di bawah lampu sodium yang berkedip.', badge: 'KEY ART' },
+      { src: '/screenshots/gang-buntu-0200-1.jpg', caption: 'Arsip 05 — Panduan Pantangan Gang Melati & statistik Anomaly Codex.', badge: 'MENU LIVE' },
+      { src: '/screenshots/gang-buntu-0200-2.jpg', caption: '2.5D Software Raycaster — Susuri GANG 0 hingga GANG 8 tanpa WebGL.', badge: 'RAYCASTER 2.5D' },
+    ],
+    taglineQuote:
+      '“Lorong perumahan yang tidak pernah sampai ke jalan raya. Ada kejanggalan? Balik 180° sekarang.”',
+    storySections: [
+      {
+        heading: 'Putaran Tak Berujung di Gang Melati',
+        body: 'Jalan pulang melewati Gang Melati seharusnya hanya butuh dua menit. Namun malam ini setiap kali kamu melewati gerbang ujung gang, papan nama gang yang sama muncul lagi di depanmu. Satu-satunya cara lolos adalah melangkah benar dari GANG 0 sampai GANG 8.',
+      },
+      {
+        heading: 'Pure-Code 2.5D Raycaster + 10 Anomaly Codex',
+        body: 'Dibangun memakai software raycaster 2.5D murni tanpa WebGL sehingga tetap mulus di HP paling ringan sekalipun. Tepuk senter (F) saat mulai meredup, dengarkan kejanggalan audio binaural kiri/kanan, dan kumpulkan seluruh 10 entri Anomaly Codex.',
+      },
+    ],
+    contentWarning: 'Berisi anomali visual & suara mendadak di lorong sempit malam hari.',
+    languages: ID_LANG,
     accentColor: 'crimson',
     shortDescription:
       'Pure-code 2.5D First-Person Raycaster tanpa WebGL! Jalan kaki pulang malam di gang sempit berulang, tepuk senter yang berkedip, dan waspada sebelum balik badan 180°.',
     fullDescription: [
-      'Arsip 05 — Gang Melati, pukul 02:00 dini hari. Lorong perumahan ini seharusnya hanya butuh 2 menit menuju jalan raya, tapi setiap kali kamu melewati gerbang, gang yang sama muncul kembali.',
-      'Mengusung engine 2.5D Software Raycaster murni tanpa WebGL yang berjalan sangat ringan di semua perangkat, Gang Buntu 02:00 menggabungkan ketegangan Exit 8 dengan atmosfer gang sempit Indonesia.',
-      'Update terbaru @GameHorror2 membawa fitur **Anomaly Codex** untuk melacak 10 anomali unik yang berhasil kamu temukan dan peningkatan audio binaural.'
+      'Gang Buntu 02:00 membawa ketegangan Exit 8 ke gang perumahan sempit Indonesia lengkap dengan Anomaly Codex 10/10 dan kontrol 1 jempol maupun WASD.',
     ],
     rulesOrFeatures: [
       'Telusuri gang dari GANG 0 hingga GANG 8 (Jalan Raya) untuk lolos.',
       'Jika semua tampak & terdengar NORMAL, terus maju lewat gerbang depan.',
       'Jika ada ANOMALI sekecil apa pun, tekan BALIK 180° dan keluar lewat gerbang belakang.',
-      'Tepuk Senter saat berkedip/meredup. Kumpulkan 10 entri di Anomaly Codex!'
+      'Tepuk Senter saat berkedip/meredup. Kumpulkan 10 entri di Anomaly Codex!',
     ],
     genres: ['Horor', 'First-Person', 'Eksplorasi'],
     tags: ['Main di Web', '2.5D Raycaster', 'Exit 8-like', 'Anomaly Codex', '@GameHorror2'],
@@ -504,43 +1118,21 @@ export const GAMES: Game[] = [
       size: '< 125 KB (Instan di Browser)',
       controls: 'HP: Kontrol 1 Jempol + Swipe • PC: WASD / Panah, Q (180°), F (Senter)',
       audio: 'Binaural Audio Anomali Kiri/Kanan',
-      platforms: ['Web Browser (Main di Tempat)', 'Mobile & Desktop']
+      platforms: ['Web Browser (Main di Tempat)', 'Mobile & Desktop'],
+      minSystem: 'Browser modern HP/PC tanpa perlu GPU WebGL',
+      recSystem: 'Earphone untuk mendeteksi anomali suara kiri/kanan',
     },
     keymaps: [
       { key: 'W / S / Panah', action: 'Melangkah maju / mundur menyusuri gang' },
       { key: 'A / D / Geser', action: 'Toleh kiri & kanan untuk memeriksa dinding & pintu' },
       { key: 'Q / BALIK 180°', action: 'Putar balik cepat saat melihat atau mendengar anomali' },
-      { key: 'F / TEPUK SENTER', action: 'Stabilkan senter HP yang mulai berkedip' }
+      { key: 'F / TEPUK SENTER', action: 'Stabilkan senter HP yang mulai berkedip' },
     ],
     achievements: [
-      {
-        id: 'gang-first-step',
-        title: 'Langkah di Gang Melati',
-        description: 'Masuki Gang 0 pukul 02:00 dengan senter menyala.',
-        rarity: 'Umum',
-        icon: '🚶'
-      },
-      {
-        id: 'gang-deep-loop',
-        title: 'Masuk Lebih Dalam',
-        description: 'Capai Gang 3 atau lebih tanpa salah mengambil keputusan.',
-        rarity: 'Langka',
-        icon: '🌀'
-      },
-      {
-        id: 'gang-anomaly-hunter',
-        title: 'Pemburu Anomali',
-        description: 'Catat minimal 2 anomali unik di dalam Anomaly Codex.',
-        rarity: 'Epik',
-        icon: '📖'
-      },
-      {
-        id: 'gang-escape',
-        title: 'Tiba di Jalan Raya',
-        description: 'Berhasil lolos dari Gang 8 dan keluar dari putaran Gang Melati.',
-        rarity: 'Legendaris',
-        icon: '🛣️'
-      }
+      { id: 'gang-first-step', title: 'Langkah di Gang Melati', description: 'Masuki Gang 0 pukul 02:00 dengan senter menyala.', rarity: 'Umum', icon: '🚶' },
+      { id: 'gang-deep-loop', title: 'Masuk Lebih Dalam', description: 'Capai Gang 3 atau lebih tanpa salah mengambil keputusan.', rarity: 'Langka', icon: '🌀' },
+      { id: 'gang-anomaly-hunter', title: 'Pemburu Anomali', description: 'Catat minimal 2 anomali unik di dalam Anomaly Codex.', rarity: 'Epik', icon: '📖' },
+      { id: 'gang-escape', title: 'Tiba di Jalan Raya', description: 'Berhasil lolos dari Gang 8 dan keluar dari putaran Gang Melati.', rarity: 'Legendaris', icon: '🛣️' },
     ],
     changelog: [
       {
@@ -549,11 +1141,10 @@ export const GAMES: Game[] = [
         highlights: [
           'Penambahan Anomaly Codex & peningkatan sintesis audio binaural.',
           'Perbaikan spasi teks bold pada kartu Pantangan Gang Melati.',
-          'Live Telemetry posisi Gang (0–8) & progres Codex di Arcade Bar.'
-        ]
-      }
+        ],
+      },
     ],
-    featured: true,
+    featured: false,
     badgeText: '2.5D FIRST-PERSON',
     initialReviews: [
       {
@@ -562,10 +1153,9 @@ export const GAMES: Game[] = [
         recommended: true,
         playtimeMinutes: 48,
         date: '23 Des 2026',
-        content:
-          'Nggak nyangka ini 2.5D raycaster pure JS tanpa WebGL! Pas senter kedip trus terpaksa balik badan 180 derajat itu jantungan.'
-      }
-    ]
+        content: 'Nggak nyangka ini 2.5D raycaster pure JS tanpa WebGL! Pas senter kedip trus terpaksa balik badan 180 derajat itu jantungan.',
+      },
+    ],
   },
   {
     id: 'ketindihan-0230',
@@ -583,19 +1173,36 @@ export const GAMES: Game[] = [
     playUrl: '/games/gamehorror2/06-ketindihan-0230/index.html',
     preferredViewport: 'mobile',
     coverImage: '/art/ketindihan-0230.jpg',
+    screenshots: [
+      { src: '/art/ketindihan-0230.jpg', caption: 'Key Art — Terjaga di kasur pukul 02:30 dengan sosok gelap di langit-langit kamar.', badge: 'KEY ART' },
+      { src: '/screenshots/ketindihan-0230-1.jpg', caption: 'Layar Mulai — Pantangan 4 sudut kamar & toggle Mode Malam Jumat (Hard Mode).', badge: 'MENU LIVE' },
+      { src: '/screenshots/ketindihan-0230-2.jpg', caption: 'Gameplay Sleep Paralysis — Lirik 4 sudut kamar, pantau BPM, & kendalikan ritme napas.', badge: 'GAMEPLAY LIVE' },
+    ],
+    taglineQuote:
+      '“Tubuhmu kaku. Lehermu tak bisa digerakkan. Hanya bola matamu yang bisa melirik empat sudut kamar.”',
+    storySections: [
+      {
+        heading: 'Terbangun Tanpa Kendali',
+        body: 'Jam digital menunjukkan 02:30. Kamu sadar sepenuhnya, tetapi tidak satu pun otot tubuhmu mau bergerak. Empat ancaman mengintai di sekeliling tempat tidur: Pintu, Lemari Kayu, Jendela, dan Plafon tepat di atas wajahmu.',
+      },
+      {
+        heading: 'Dilema Mata Terpejam & Ritme Napas',
+        body: 'Pejamkan mata untuk menghindari Penunggu Plafon dan ketukan Jendela—namun semakin lama matamu terpejam, bayangan di Lemari & Pintu akan merayap semakin dekat. Usir mereka dengan cahaya Layar HP, dan atur ritme Napas / Doa saat dadamu terasa ditindih.',
+      },
+    ],
+    contentWarning: 'Mengandung simulasi sleep paralysis (sesak dada), detak jantung cepat, dan bisikan binaural 360°.',
+    languages: ID_LANG,
     accentColor: 'crimson',
     shortDescription:
       'Terbangun pukul 02:30 dan tubuh tak bisa bergerak. Geser lirikan mata ke pintu, lemari, jendela, dan plafon; tahan layar untuk memejamkan mata saat sosok mendekat.',
     fullDescription: [
-      'Matamu terbuka pukul 02:30, tapi lehermu dan seluruh tubuhmu kaku tak bisa digerakkan. Hanya bola matamu yang sanggup melirik perlahan ke empat sudut kamar: Pintu, Lemari Kayu, Jendela, dan Plafon di atas kasur.',
-      'Ketindihan 02:30 adalah eksperimen horor ultra-minimalis yang mengandalkan ketegangan audio binaural, detak jantung (BPM), dan rasa sesak di dada.',
-      'Pembaruan terbaru @GameHorror2 kini menyertakan **HARD MODE** bagi pemain yang berani menghadapi intensitas gangguan yang jauh lebih agresif hingga 04:30 Subuh.'
+      'Ketindihan 02:30 adalah eksperimen horor ultra-minimalis berbasis audio binaural & detak jantung BPM, kini dilengkapi Mode Malam Jumat (Hard Mode).',
     ],
     rulesOrFeatures: [
       'Geser layar pelan kiri/kanan untuk melirik 4 sudut kamar (Pintu, Lemari, Jendela, Plafon).',
       'PEJAMKAN MATA (Tahan) saat Penunggu Plafon turun atau Jendela diketuk.',
       'CAHAYA LAYAR HP mengusir bayangan di Lemari & Pintu—JANGAN nyalakan jika Plafon aktif!',
-      'TENANGKAN NAPAS perlahan berirama saat dadamu terasa ditindih + dukungan Hard Mode.'
+      'TENANGKAN NAPAS perlahan berirama saat dadamu terasa ditindih + dukungan Hard Mode.',
     ],
     genres: ['Horor', 'Psikologis', 'Eksperimental'],
     tags: ['Main di Web', 'Audio Binaural', 'Sleep Paralysis', 'Hard Mode', '@GameHorror2'],
@@ -616,54 +1223,31 @@ export const GAMES: Game[] = [
       size: '< 85 KB (Instan di Browser)',
       controls: 'Geser Lirikan + Tahan Pejamkan Mata + Layar HP + Ritme Napas',
       audio: 'Wajib Earphone untuk Efek Bisikan 360°',
-      platforms: ['Web Browser (Main di Tempat)', 'Mobile & Desktop']
+      platforms: ['Web Browser (Main di Tempat)', 'Mobile & Desktop'],
+      minSystem: 'Browser modern HP/PC',
+      recSystem: 'Earphone in-ear + Mode Gelap Total di WarungIndie Arcade',
     },
     keymaps: [
       { key: 'Geser / ‹ ›', action: 'Lirik 4 sudut kamar (Pintu, Lemari, Jendela, Plafon)' },
       { key: 'PEJAMKAN MATA', action: 'Tahan saat Penunggu Plafon turun atau Jendela diketuk' },
       { key: 'LAYAR HP', action: 'Usir bayangan di Lemari & Pintu (jangan saat Plafon!)' },
-      { key: 'NAPAS / DOA', action: 'Tap berirama saat dada terasa ditindih & sesak' }
+      { key: 'NAPAS / DOA', action: 'Tap berirama saat dada terasa ditindih & sesak' },
     ],
     achievements: [
-      {
-        id: 'tindih-awake',
-        title: 'Terjaga di 02:30',
-        description: 'Buka matamu di tengah malam dengan tubuh tak bisa bergerak.',
-        rarity: 'Umum',
-        icon: '👁️'
-      },
-      {
-        id: 'tindih-adrenaline',
-        title: 'Detak Jantung Memuncak',
-        description: 'Bertahan saat detak jantungmu menembus 105+ BPM.',
-        rarity: 'Langka',
-        icon: '💓'
-      },
-      {
-        id: 'tindih-hardcore',
-        title: 'Tantangan Tanpa Ampun',
-        description: 'Aktifkan Hard Mode di Ketindihan 02:30.',
-        rarity: 'Epik',
-        icon: '🔥'
-      },
-      {
-        id: 'tindih-free',
-        title: 'Terbebas Saat Subuh',
-        description: 'Selamat sampai pukul 04:30 dan gerakkan kembali jemarimu.',
-        rarity: 'Legendaris',
-        icon: '🌤️'
-      }
+      { id: 'tindih-awake', title: 'Terjaga di 02:30', description: 'Buka matamu di tengah malam dengan tubuh tak bisa bergerak.', rarity: 'Umum', icon: '👁️' },
+      { id: 'tindih-adrenaline', title: 'Detak Jantung Memuncak', description: 'Bertahan saat detak jantungmu menembus 105+ BPM.', rarity: 'Langka', icon: '💓' },
+      { id: 'tindih-hardcore', title: 'Tantangan Tanpa Ampun', description: 'Aktifkan Hard Mode di Ketindihan 02:30.', rarity: 'Epik', icon: '🔥' },
+      { id: 'tindih-free', title: 'Terbebas Saat Subuh', description: 'Selamat sampai pukul 04:30 dan gerakkan kembali jemarimu.', rarity: 'Legendaris', icon: '🌤️' },
     ],
     changelog: [
       {
         version: 'v1.2 (@GameHorror2 + WarungIndie Bridge)',
         date: '23 Des 2026',
         highlights: [
-          'Penambahan tombol Hard Mode untuk tingkat teror ekstrem.',
+          'Penambahan tombol Mode Malam Jumat (Hard Mode).',
           'Live Telemetry Detak Jantung (BPM) & Sudut Lirikan di Arcade Bar.',
-          'Penambahan 4 Steam Achievement termasuk badge Hard Mode.'
-        ]
-      }
+        ],
+      },
     ],
     featured: false,
     badgeText: 'AUDIO BINAURAL',
@@ -674,11 +1258,14 @@ export const GAMES: Game[] = [
         recommended: true,
         playtimeMinutes: 22,
         date: '23 Des 2026',
-        content:
-          'Paling intens kalau dimainkan sambil rebahan lampu mati! Mekanik atur napas pas dada sesak bikin deg-degan beneran.'
-      }
-    ]
+        content: 'Paling intens kalau dimainkan sambil rebahan lampu mati! Mekanik atur napas pas dada sesak bikin deg-degan beneran.',
+      },
+    ],
   },
+
+  // =========================================================================
+  // KATALOG INDIE NUSANTARA (EDISI BELI & UNDUH)
+  // =========================================================================
   {
     id: 'warung-kopi-malam',
     slug: 'warung-kopi-malam',
@@ -690,18 +1277,32 @@ export const GAMES: Game[] = [
     status: 'Full Release',
     playMode: 'download-only',
     coverImage: '/art/warung-kopi-malam.jpg',
+    screenshots: [
+      { src: '/art/warung-kopi-malam.jpg', caption: 'Key Art — Warung kopi angkringan hangat di tengah hujan deras larut malam.', badge: 'KEY ART' },
+    ],
+    taglineQuote: '“Secangkir kopi tubruk panas, rintik hujan tropis, dan cerita-cerita yang baru terucap lewat tengah malam.”',
+    storySections: [
+      {
+        heading: 'Angkringan di Sudut Kota Hujan',
+        body: 'Setiap pukul sepuluh malam, kamu menyalakan lampu bohlam kuning dan bara arang di tenda pinggir jalan. Mulai dari pengemudi ojol yang baru menyelesaikan order terakhir hingga mahasiswa yang bimbang akan masa depan datang berteduh dan berbagi kisah.',
+      },
+      {
+        heading: 'Racik Minuman, Ubah Arah Cerita',
+        body: 'Bukan sekadar dialog—suhu air, takaran gula aren, hingga pilihan wedang jahe atau kopi joss memengaruhi suasana hati pelanggan dan membuka 6 cabang akhir cerita yang menyentuh.',
+      },
+    ],
+    languages: ID_EN_LANG,
     accentColor: 'amber',
     shortDescription:
       'Racik kopi tubruk, wedang jahe, dan gorengan hangat di warung tenda pinggir jalan saat hujan deras sambil mendengarkan curhat para pelanggan larut malam.',
     fullDescription: [
-      'Di sudut kota yang selalu diguyur hujan setelah pukul sepuluh malam, sebuah warung kopi kecil menyala hangat dengan lampu bohlam kuning. Kamu adalah peracik kopi sekaligus pendengar setia.',
-      'Seduh berbagai resep kopi nusantara, bakar sate angkringan di atas arang menyala, dan buka puluhan cabang cerita dari driver ojol, mahasiswa tingkat akhir, hingga musisi jalanan.'
+      'Warung Kopi Tengah Malam adalah simulasi barista naratif bernuansa hangat khas Indonesia dengan soundtrack Lo-Fi Gamelan & suara hujan tropis.',
     ],
     rulesOrFeatures: [
       '30+ resep minuman tradisional (Kopi Tubruk, Kopi Joss, Wedang Uwuh, STMJ).',
-      '18 karakter pelanggan tetap dengan alur cerita bercabang & ending beragam.',
+      '18 karakter pelanggan tetap dengan alur cerita bercabang & 6 ending.',
       'Soundtrack Lo-Fi Gamelan & suara hujan tropis yang menenangkan.',
-      'Mendukung Windows, macOS, dan Steam Deck (DRM-Free Build).'
+      'Mendukung Windows, macOS, dan Linux (DRM-Free Build).',
     ],
     genres: ['Simulasi', 'Visual Novel', 'Cozy'],
     tags: ['Beli & Unduh', 'Cozy', 'Cerita Lokal', 'Lo-Fi', 'DRM-Free'],
@@ -722,47 +1323,26 @@ export const GAMES: Game[] = [
       size: '420 MB',
       controls: 'Mouse / Gamepad',
       audio: 'Original Lo-Fi Acoustic Soundtrack',
-      platforms: ['Windows', 'macOS', 'Linux']
+      platforms: ['Windows', 'macOS', 'Linux'],
+      minSystem: 'Windows 10 / macOS 12, RAM 4 GB, Storage 500 MB',
+      recSystem: 'RAM 8 GB, Headphone Lo-Fi, Layar 1080p',
     },
     keymaps: [
       { key: 'Klik Kiri', action: 'Pilih bahan kopi, gula, arang & sajikan ke pelanggan' },
-      { key: 'Spasi', action: 'Lanjutkan dialog cerita pelanggan' }
+      { key: 'Spasi', action: 'Lanjutkan dialog cerita pelanggan' },
     ],
     achievements: [
-      {
-        id: 'kopi-first-cup',
-        title: 'Seduhan Pertama',
-        description: 'Sajikan segelas Kopi Tubruk panas saat hujan turun.',
-        rarity: 'Umum',
-        icon: '☕'
-      },
-      {
-        id: 'kopi-all-recipes',
-        title: 'Barista Angkringan',
-        description: 'Buka seluruh 30 resep minuman tradisional.',
-        rarity: 'Epik',
-        icon: '🔥'
-      }
+      { id: 'kopi-first-cup', title: 'Seduhan Pertama', description: 'Sajikan segelas Kopi Tubruk panas saat hujan turun.', rarity: 'Umum', icon: '☕' },
+      { id: 'kopi-all-recipes', title: 'Barista Angkringan', description: 'Buka seluruh 30 resep minuman tradisional.', rarity: 'Epik', icon: '🔥' },
     ],
     changelog: [
-      {
-        version: 'v1.0.4 (Build Desktop)',
-        date: '18 Des 2026',
-        highlights: ['Dukungan penuh gamepad & mode layar lebar 21:9.']
-      }
+      { version: 'v1.0.4 (Build Desktop)', date: '18 Des 2026', highlights: ['Dukungan penuh gamepad & mode layar lebar 21:9.'] },
     ],
     featured: false,
     badgeText: 'INDIE FAVORIT',
     initialReviews: [
-      {
-        id: 'rev-701',
-        author: 'KopiJoss99',
-        recommended: true,
-        playtimeMinutes: 195,
-        date: '19 Des 2026',
-        content: 'Cocok banget buat main santai habis capek main game horor. Cerita bang ojol bikin haru.'
-      }
-    ]
+      { id: 'rev-701', author: 'KopiJoss99', recommended: true, playtimeMinutes: 195, date: '19 Des 2026', content: 'Cocok banget buat main santai habis capek main game horor. Cerita bang ojol bikin haru.' },
+    ],
   },
   {
     id: 'sakti-gema-nusantara',
@@ -775,18 +1355,32 @@ export const GAMES: Game[] = [
     status: 'Full Release',
     playMode: 'download-only',
     coverImage: '/art/sakti-gema-nusantara.jpg',
+    screenshots: [
+      { src: '/art/sakti-gema-nusantara.jpg', caption: 'Key Art — Pendekar berselendang batik menatap kepulauan candi melayang.', badge: 'KEY ART' },
+    ],
+    taglineQuote: '“Ketika lonceng candi kuno berdentang, hanya bilah keris dan ketangkasanmu yang mampu meredakan murka penjaga batu.”',
+    storySections: [
+      {
+        heading: 'Lima Penjuru Candi Melayang',
+        body: 'Jelajahi 8 bioma Nusantara yang saling terhubung—mulai dari hutan berkabut, reruntuhan candi batu andesit, hingga puncak awan keemasan—dengan pergerakan platforming 60 FPS yang tajam dan responsif.',
+      },
+      {
+        heading: 'Parry Keris & Dash Selendang Batik',
+        body: 'Hadapi 14 bos epik terinspirasi wayang dan legenda kuno. Tangkis serangan tepat waktu untuk memulihkan energi pusaka, lalu luncurkan kombo dash selendang bercahaya.',
+      },
+    ],
+    languages: ID_EN_LANG,
     accentColor: 'emerald',
     shortDescription:
       'Jelajahi pulau-pulau melayang dan reruntuhan candi purba bersenjatakan keris pusaka dan selendang batik bercahaya dalam petualangan aksi 2D yang responsif.',
     fullDescription: [
-      'Ketika gema lonceng kuno membangunkan para penjaga batu, seorang pendekar muda harus memulihkan keseimbangan lima penjuru candi melayang.',
-      'Sakti: Gema Nusantara memadukan pertarungan jarak dekat yang presisi, parry keris yang memuaskan, eksplorasi non-linear ala Metroidvania, dan visual lukisan tangan bernuansa mitologi Nusantara.'
+      'Sakti: Gema Nusantara memadukan pertarungan jarak dekat yang presisi, eksplorasi non-linear ala Metroidvania, dan visual lukisan tangan bernuansa mitologi Nusantara.',
     ],
     rulesOrFeatures: [
       'Sistem pertarungan keris + dash selendang batik 60 FPS yang tajam.',
       '8 area bioma Nusantara yang saling terhubung dengan rahasia & relik tersembunyi.',
       '14 pertarungan bos epik terinspirasi wayang dan legenda lokal.',
-      'Mendukung kontroler Xbox, PlayStation, dan Keyboard.'
+      'Mendukung kontroler Xbox, PlayStation, dan Keyboard.',
     ],
     genres: ['Aksi', 'Petualangan', 'Platformer'],
     tags: ['Beli & Unduh', 'Metroidvania', 'Aksi 2D', 'Mitologi Nusantara'],
@@ -807,41 +1401,26 @@ export const GAMES: Game[] = [
       size: '1.8 GB',
       controls: 'Gamepad Direkomendasikan / Keyboard',
       audio: 'Orkestra & Gamelan Dinamis',
-      platforms: ['Windows', 'Linux']
+      platforms: ['Windows', 'Linux'],
+      minSystem: 'Intel i3 / Ryzen 3, RAM 8 GB, GTX 750 Ti, Storage 2 GB',
+      recSystem: 'Intel i5 / Ryzen 5, RAM 16 GB, Gamepad Xbox/PS',
     },
     keymaps: [
       { key: 'WASD / Stick', action: 'Bergerak & lompat ganda' },
       { key: 'J / X', action: 'Tebasan Keris & Parry' },
-      { key: 'K / Shift', action: 'Dash Selendang Batik' }
+      { key: 'K / Shift', action: 'Dash Selendang Batik' },
     ],
     achievements: [
-      {
-        id: 'sakti-boss-1',
-        title: 'Penakluk Candi Awan',
-        description: 'Kalahkan Penjaga Batu pertama tanpa menerima kerusakan.',
-        rarity: 'Epik',
-        icon: '⚔️'
-      }
+      { id: 'sakti-boss-1', title: 'Penakluk Candi Awan', description: 'Kalahkan Penjaga Batu pertama tanpa menerima kerusakan.', rarity: 'Epik', icon: '⚔️' },
     ],
     changelog: [
-      {
-        version: 'v1.1.0 (Boss Rush Update)',
-        date: '12 Des 2026',
-        highlights: ['Mode Boss Rush & penyeimbangan timing parry keris.']
-      }
+      { version: 'v1.1.0 (Boss Rush Update)', date: '12 Des 2026', highlights: ['Mode Boss Rush & penyeimbangan timing parry keris.'] },
     ],
     featured: false,
     badgeText: 'DISKON -31%',
     initialReviews: [
-      {
-        id: 'rev-801',
-        author: 'PendekarIndie',
-        recommended: true,
-        playtimeMinutes: 410,
-        date: '15 Des 2026',
-        content: 'Art direction-nya kelas dunia, boss fight di Candi Awan seru banget!'
-      }
-    ]
+      { id: 'rev-801', author: 'PendekarIndie', recommended: true, playtimeMinutes: 410, date: '15 Des 2026', content: 'Art direction-nya kelas dunia, boss fight di Candi Awan seru banget!' },
+    ],
   },
   {
     id: 'sudirman-2089',
@@ -854,18 +1433,32 @@ export const GAMES: Game[] = [
     status: 'Coming Soon',
     playMode: 'download-only',
     coverImage: '/art/sudirman-2089.jpg',
+    screenshots: [
+      { src: '/art/sudirman-2089.jpg', caption: 'Key Art — Jembatan layang neon Sudirman tahun 2089 di bawah hujan asam.', badge: 'KEY ART' },
+    ],
+    taglineQuote: '“Di kota di mana kenangan bisa disalin dan dijual, kebenaran adalah barang paling mahal.”',
+    storySections: [
+      {
+        heading: 'Megakota Jakarta 2089',
+        body: 'Hujan asam tak lagi reda di atas koridor Sudirman–Thamrin. Jalur monorel bertingkat membelah langit hologram, sementara ingatan manusia diperdagangkan secara ilegal di pasar gelap bawah tanah.',
+      },
+      {
+        heading: 'Rekonstruksi Memori & 5 Akhir Cerita',
+        body: 'Interogasi saksi di kedai mi neon, bedah rekaman CCTV futuristik, dan tentukan siapa yang layak kamu percayai sebelum fajar menghapus seluruh jejak sang arsitek AI.',
+      },
+    ],
+    languages: ID_EN_LANG,
     accentColor: 'cyan',
     shortDescription:
       'Investigasi konspirasi memori digital di atas jembatan layang neon Sudirman tahun 2089. Setiap pilihan dialog menentukan siapa yang kamu selamatkan.',
     fullDescription: [
-      'Jakarta 2089: hujan asam tak pernah berhenti, jalur monorel bertingkat membelah langit hologram, dan ingatan manusia diperjualbelikan di pasar gelap bawah tanah.',
-      'Sebagai detektif independen, kumpulkan bukti digital, interogasi saksi di kafe neon, dan pecahkan kasus hilangnya seorang arsitek AI sebelum fajar menyingsing.'
+      'Sudirman 2089: Neon Hujan adalah visual novel detektif cyberpunk berlatar Jakarta masa depan dengan ilustrasi anime-noir dan 5 akhir cerita bercabang.',
     ],
     rulesOrFeatures: [
       'Narasi noir bercabang dengan 5 akhir cerita utama.',
       'Mini-game rekonstruksi memori & analisis rekaman CCTV futuristik.',
       'Ilustrasi karakter bergaya anime-noir beresolusi tinggi.',
-      'Tersedia dalam Bahasa Indonesia & Inggris.'
+      'Tersedia dalam Bahasa Indonesia & Inggris.',
     ],
     genres: ['Visual Novel', 'Misteri', 'Sci-Fi'],
     tags: ['Beli & Unduh', 'Cyberpunk', 'Detektif', 'Cerita Bercabang'],
@@ -884,57 +1477,51 @@ export const GAMES: Game[] = [
       size: '950 MB',
       controls: 'Mouse / Touch',
       audio: 'Synthwave Jakarta OST',
-      platforms: ['Windows', 'macOS', 'Web Demo Segera']
+      platforms: ['Windows', 'macOS', 'Web Demo Segera'],
+      minSystem: 'Windows 10 / macOS 12, RAM 4 GB, Storage 1 GB',
+      recSystem: 'RAM 8 GB, Layar Full HD 1080p',
     },
-    keymaps: [
-      { key: 'Klik / Enter', action: 'Pilih dialog & analisis bukti digital' }
-    ],
+    keymaps: [{ key: 'Klik / Enter', action: 'Pilih dialog & analisis bukti digital' }],
     achievements: [
-      {
-        id: 'sudirman-case-closed',
-        title: 'Hujan Mereda di Sudirman',
-        description: 'Tuntaskan kasus arsitek AI dengan True Ending.',
-        rarity: 'Legendaris',
-        icon: '🌧️'
-      }
+      { id: 'sudirman-case-closed', title: 'Hujan Mereda di Sudirman', description: 'Tuntaskan kasus arsitek AI dengan True Ending.', rarity: 'Legendaris', icon: '🌧️' },
     ],
     changelog: [
-      {
-        version: 'v0.9 (Pre-Release Preview)',
-        date: '10 Des 2026',
-        highlights: ['Trailer konsep & halaman Wishlist dibuka di WarungIndie.']
-      }
+      { version: 'v0.9 (Pre-Release Preview)', date: '10 Des 2026', highlights: ['Trailer konsep & halaman Wishlist dibuka di WarungIndie.'] },
     ],
     featured: false,
     badgeText: 'SEGERA HADIR',
-    initialReviews: []
-  }
+    initialReviews: [],
+  },
 ];
 
 export const HORROR_ANTHOLOGY_BUNDLE: GameBundle = {
-  id: 'bundle-antologi-malam-0200',
-  title: 'Antologi Malam 02:00 — Supporter Bundle (@GameHorror2)',
-  subtitle: 'Semua 6 Game Horor Web + Build Offline PWA + Pack Audio Binaural',
+  id: 'bundle-warungindie-horror-complete',
+  title: 'WarungIndie Horror Complete Pack (10 Game Web Live)',
+  subtitle: '4 Game 3D Games Horror + 6 Game @GameHorror2 — Supporter & Offline Pack',
   description:
-    'Semua 6 game horor dari sesi pengembangan @GameHorror2 sudah bisa kamu mainkan GRATIS langsung di browser WarungIndie! Beli Supporter Bundle ini untuk mendukung pengembangan Senju Studio, membuka versi Offline Build, lencana Supporter di profil, dan akses awal update episode mendatang.',
+    'Seluruh 10 game horor web dari koleksi Games Horror 3D (Kampung Kosong, Langsir, Malam Ketujuh, Pos Ronda) dan @GameHorror2 (Antologi Malam 02:00) sudah bisa dimainkan GRATIS langsung di browser! Beli Complete Supporter Pack ini untuk mendukung Senju Studio & membuka Offline Pack + 40 Pencapaian.',
   gameIds: [
+    'kampung-kosong',
+    'langsir',
+    'malam-ketujuh',
+    'pos-ronda',
     'kamar-07-ketindihan',
     'kosan-meteran-mati',
     'hp-hilang-kamar-07',
     'cctv-pos-ronda',
     'gang-buntu-0200',
-    'ketindihan-0230'
+    'ketindihan-0230',
   ],
-  priceIdr: 99000,
-  originalPriceIdr: 168000,
-  discountPercent: 41,
-  coverImage: '/art/kamar-07-ketindihan.jpg',
+  priceIdr: 149000,
+  originalPriceIdr: 326000,
+  discountPercent: 54,
+  coverImage: '/art/kampung-kosong.jpg',
   perks: [
-    '6 Game Lengkap dari Sesi @GameHorror2 (Main Instan Web + Offline Pack)',
-    '24 Steam Achievement terintegrasi otomatis lewat WarungIndie Bridge',
-    'Update otomatis saat build baru dirilis dari @GameHorror2',
-    'Hemat 41% dibanding beli Supporter Pack satuan'
-  ]
+    '4 Game 3D First-Person dari Games Horror + 6 Game dari @GameHorror2',
+    '40 Steam Achievement otomatis via WarungIndie Bridge',
+    'Offline Build Pack + update gratis semua episode',
+    'Hemat 54% dibanding beli Supporter Pack satuan',
+  ],
 };
 
 export function formatIdr(amount: number): string {

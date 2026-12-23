@@ -4,7 +4,7 @@ import { useStore } from '../context/StoreContext';
 import { formatIdr } from '../data/games';
 import { GameCard } from './GameCard';
 
-export type QuickFilter = 'all' | 'web' | 'gamehorror2' | 'paid' | 'discount';
+export type QuickFilter = 'all' | 'web' | 'games-horror' | 'gamehorror2' | 'paid' | 'discount';
 
 interface CatalogSectionProps {
   searchQuery: string;
@@ -29,6 +29,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
     const q = searchQuery.trim().toLowerCase();
     return games.filter((g) => {
       if (quickFilter === 'web' && !g.webPlayFree) return false;
+      if (quickFilter === 'games-horror' && g.sessionSource !== 'Games Horror') return false;
       if (quickFilter === 'gamehorror2' && g.sessionSource !== '@GameHorror2') return false;
       if (quickFilter === 'paid' && g.playMode !== 'download-only') return false;
       if (quickFilter === 'discount' && !g.discountPercent) return false;
@@ -63,9 +64,10 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
 
   const tabs: { id: QuickFilter; label: string }[] = [
     { id: 'all', label: 'Baru & Populer' },
-    { id: 'web', label: '⚡ Main di Browser (6)' },
-    { id: 'gamehorror2', label: 'Sesi @GameHorror2' },
-    { id: 'discount', label: 'Penawaran Khusus' },
+    { id: 'web', label: '⚡ Main di Browser (10)' },
+    { id: 'games-horror', label: 'Games Horror 3D (4)' },
+    { id: 'gamehorror2', label: '@GameHorror2 (6)' },
+    { id: 'discount', label: 'Promo' },
     { id: 'paid', label: 'Beli & Unduh' },
   ];
 
@@ -278,20 +280,27 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                       ))}
                     </div>
 
-                    {/* Preview Artwork + Second Tech/Mechanic Box */}
+                    {/* Authentic Steam Dual Screenshot Preview Stack */}
                     <div className="mt-3 space-y-2">
                       <img
                         src={previewGame.coverImage}
                         alt={previewGame.title}
                         className="aspect-video w-full object-cover shadow"
                       />
+                      {previewGame.screenshots[1] && (
+                        <img
+                          src={previewGame.screenshots[1].src}
+                          alt={previewGame.screenshots[1].caption}
+                          className="aspect-video w-full object-cover shadow"
+                        />
+                      )}
                       <div className="rounded-[2px] bg-[#1b2838]/90 p-2.5 text-[11px] leading-relaxed text-[#c7d5e0]">
                         <div className="font-mono-tech text-[10px] font-bold text-[#f5a623]">
                           {previewGame.specs.engine}
                         </div>
-                        <p className="mt-1 line-clamp-3">{previewGame.shortDescription}</p>
-                        <div className="mt-2 flex items-center justify-between border-t border-white/10 pt-1.5 font-mono-tech text-[10px] text-[#8f98a0]">
-                          <span>Durasi: {previewGame.estimatedDuration}</span>
+                        <p className="mt-1 line-clamp-2">{previewGame.shortDescription}</p>
+                        <div className="mt-1.5 flex items-center justify-between border-t border-white/10 pt-1.5 font-mono-tech text-[10px] text-[#8f98a0]">
+                          <span>{previewGame.screenshots.length} Screenshot</span>
                           <span>
                             🏆 {getGameAchievementProgress(previewGame.id).unlocked}/
                             {getGameAchievementProgress(previewGame.id).total}

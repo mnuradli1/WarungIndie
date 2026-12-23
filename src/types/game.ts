@@ -2,6 +2,7 @@ export type GamePlayMode = 'web-free' | 'web-demo' | 'download-only';
 
 export type GameStatus =
   | 'In Development (@GameHorror2)'
+  | 'Full Web Release (Games Horror 3D)'
   | 'Playable Beta'
   | 'Full Release'
   | 'Coming Soon';
@@ -21,6 +22,8 @@ export interface GameSpec {
   controls: string;
   audio: string;
   platforms: string[];
+  minSystem?: string;
+  recSystem?: string;
 }
 
 export interface GameAchievement {
@@ -40,6 +43,24 @@ export interface GameChangelog {
   version: string;
   date: string;
   highlights: string[];
+}
+
+export interface GameScreenshot {
+  src: string;
+  caption: string;
+  badge?: string;
+}
+
+export interface GameStorySection {
+  heading: string;
+  body: string;
+}
+
+export interface GameLanguageSupport {
+  name: string;
+  ui: boolean;
+  audio: boolean;
+  sub: boolean;
 }
 
 export interface LiveTelemetry {
@@ -68,6 +89,11 @@ export interface Game {
   playUrl?: string;
   preferredViewport?: 'mobile' | 'desktop';
   coverImage: string;
+  screenshots: GameScreenshot[];
+  taglineQuote: string;
+  storySections: GameStorySection[];
+  contentWarning?: string;
+  languages: GameLanguageSupport[];
   accentColor: 'crimson' | 'amber' | 'emerald' | 'cyan';
   shortDescription: string;
   fullDescription: string[];
@@ -83,7 +109,7 @@ export interface Game {
   reviewCount: number;
   activePlayers: number;
   estimatedDuration: string;
-  scareLevel: number; // 1 to 5
+  scareLevel: number;
   difficultyLabel: 'Santai' | 'Sedang' | 'Tinggi' | 'Ekstrem';
   endingsLabel?: string;
   specs: GameSpec;

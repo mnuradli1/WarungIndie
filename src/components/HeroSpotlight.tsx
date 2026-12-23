@@ -25,11 +25,19 @@ export const HeroSpotlight: React.FC = () => {
   const current = featuredGames[index] ?? featuredGames[0];
   if (!current) return null;
 
-  // Pick 4 thumbnails (current + 3 sibling @GameHorror2 episodes) for Steam's iconic 2x2 preview grid
-  const miniThumbs = [
-    current,
-    ...featuredGames.filter((g) => g.id !== current.id).slice(0, 3),
-  ];
+  // Use this game's OWN real screenshots for Steam's iconic 2x2 hover preview grid!
+  const miniThumbs =
+    current.screenshots.length >= 2
+      ? current.screenshots.slice(0, 4).map((s, idx) => ({
+          id: `${current.id}-s-${idx}`,
+          coverImage: s.src,
+          title: s.caption,
+          slug: current.slug,
+        }))
+      : [
+          current,
+          ...featuredGames.filter((g) => g.id !== current.id).slice(0, 3),
+        ];
 
   const mainImage = hoverPreviewImg ?? current.coverImage;
 

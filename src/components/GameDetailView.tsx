@@ -1,6 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Cpu,
   Download,
@@ -20,6 +23,7 @@ import {
   ThumbsUp,
   Trophy,
   Users,
+  X,
   Zap,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
@@ -52,18 +56,34 @@ export const GameDetailView: React.FC = () => {
   );
 
   const [inlinePlaying, setInlinePlaying] = useState(false);
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
   const [reviewAuthor, setReviewAuthor] = useState('');
   const [reviewContent, setReviewContent] = useState('');
   const [reviewRecommended, setReviewRecommended] = useState(true);
 
+  useEffect(() => {
+    setSlideIdx(0);
+    setInlinePlaying(false);
+  }, [game?.id]);
+
   if (!game) return null;
+
+  const slides =
+    game.screenshots.length > 0
+      ? game.screenshots
+      : [{ src: game.coverImage, caption: game.title, badge: 'KEY ART' }];
+  const activeSlide = slides[slideIdx] ?? slides[0];
 
   const wishlisted = wishlist.includes(game.id);
   const ownedPaid = isOwnedPaid(game.id);
   const inLib = isInLibrary(game.id);
   const inCart = isInCart(game.id);
   const allReviews = [...(userReviews[game.id] ?? []), ...game.initialReviews];
-  const relatedGames = games.filter((g) => g.id !== game.id).slice(0, 3);
+  const relatedGames = games
+    .filter((g) => g.id !== game.id)
+    .sort((a, b) => (a.sessionSource === game.sessionSource ? -1 : 1) - (b.sessionSource === game.sessionSource ? -1 : 1))
+    .slice(0, 4);
   const achProgress = getGameAchievementProgress(game.id);
   const achPct =
     achProgress.total > 0 ? Math.round((achProgress.unlocked / achProgress.total) * 100) : 0;
@@ -103,12 +123,15 @@ export const GameDetailView: React.FC = () => {
         </div>
 
         <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-[26px] font-normal leading-tight text-white">{game.title}</h1>
+          <div>
+            <h1 className="text-[26px] font-normal leading-tight text-white">{game.title}</h1>
+            <p className="text-[12px] text-[#8f98a0]">{game.subtitle}</p>
+          </div>
           <div className="flex items-center gap-2">
             {game.playUrl && (
               <button
                 onClick={() => launchWebGame(game.id)}
-                className="wi-btn-instant inline-flex items-center gap-1.5 rounded-[2px] px-3 py-1.5 text-[12px] font-extrabold"
+                className="wi-btn-instant inline-flex items-center gap-1.5 rounded-[2px] px-3.5 py-1.5 text-[12px] font-extrabold"
               >
                 <Zap className="h-3.5 w-3.5 fill-current" />
                 Main di Tempat (Web)
@@ -125,81 +148,117 @@ export const GameDetailView: React.FC = () => {
         </div>
       </div>
 
-      {/* === 2. STEAM TOP HIGHLIGHT BOX (62% Media/Live Stage + 38% Right Glancer) === */}
+      {/* === 2. STEAM TOP HIGHLIGHT BOX (MULTI-SCREENSHOT GALLERY + LIVE INLINE PLAY) === */}
       <div className="grid grid-cols-1 gap-4 bg-gradient-to-r from-[#0e151d]/95 via-[#131d29]/95 to-[#16202d]/95 p-3 shadow-[0_0_10px_rgba(0,0,0,0.4)] lg:grid-cols-12">
-        {/* Left Stage (7.5 -> 8 cols) */}
+        {/* Left Media & Screenshot Gallery (8 cols) */}
         <div className="flex flex-col lg:col-span-8">
           <div className="relative bg-black">
             {inlinePlaying && game.playUrl ? (
-              <div className="flex flex-col items-center justify-center bg-[#06080c] p-3">
-                <div className="h-[580px] w-full max-w-[400px] overflow-hidden border border-[#2a475e] bg-black shadow-2xl">
+              <div className="flex flex-col items-center justify-center bg-[#06080c] p-2">
+                <div
+                  className={`overflow-hidden border border-[#2a475e] bg-black shadow-2xl ${
+                    game.preferredViewport === 'desktop'
+                      ? 'aspect-video w-full'
+                      : 'h-[560px] w-full max-w-[400px]'
+                  }`}
+                >
                   <iframe
                     src={game.playUrl}
                     title={game.title}
                     className="h-full w-full border-0"
-                    allow="autoplay; fullscreen"
+                    allow="autoplay; fullscreen; pointer-lock"
                   />
                 </div>
               </div>
             ) : (
               <div className="group relative aspect-video overflow-hidden bg-black">
                 <img
-                  src={game.coverImage}
-                  alt={game.title}
-                  className="h-full w-full object-cover"
+                  src={activeSlide.src}
+                  alt={activeSlide.caption}
+                  onClick={() => setLightboxSrc(activeSlide.src)}
+                  className="h-full w-full cursor-zoom-in object-cover transition duration-300"
                 />
-                {game.playUrl && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/25 transition group-hover:bg-black/40">
-                    <button
-                      onClick={() => launchWebGame(game.id)}
-                      className="wi-btn-instant flex items-center gap-2 rounded-[2px] px-5 py-3 text-[14px] font-extrabold shadow-2xl transition hover:scale-105"
-                    >
-                      <Play className="h-5 w-5 fill-current" />
-                      MAIN LANGSUNG DI TEMPAT
-                    </button>
-                  </div>
+
+                {/* Top-Left Slide Badge */}
+                {activeSlide.badge && (
+                  <span className="absolute top-2.5 left-2.5 rounded-[2px] bg-[#171a21]/90 px-2 py-0.5 font-mono-tech text-[10px] font-bold text-[#66c0f4]">
+                    {activeSlide.badge}
+                  </span>
                 )}
+
+                {/* Steam Screenshot Prev / Next Arrows */}
+                {slides.length > 1 && (
+                  <>
+                    <button
+                      onClick={() => setSlideIdx((i) => (i - 1 + slides.length) % slides.length)}
+                      aria-label="Screenshot Sebelumnya"
+                      className="absolute top-1/2 left-2 flex h-10 w-8 -translate-y-1/2 items-center justify-center bg-black/65 text-white opacity-0 transition group-hover:opacity-100 hover:bg-[#66c0f4] hover:text-[#171a21]"
+                    >
+                      <ChevronLeft className="h-5 w-5" />
+                    </button>
+                    <button
+                      onClick={() => setSlideIdx((i) => (i + 1) % slides.length)}
+                      aria-label="Screenshot Berikutnya"
+                      className="absolute top-1/2 right-2 flex h-10 w-8 -translate-y-1/2 items-center justify-center bg-black/65 text-white opacity-0 transition group-hover:opacity-100 hover:bg-[#66c0f4] hover:text-[#171a21]"
+                    >
+                      <ChevronRight className="h-5 w-5" />
+                    </button>
+                  </>
+                )}
+
+                {/* Caption Overlay Strip */}
+                <div className="absolute right-0 bottom-0 left-0 flex items-center justify-between gap-2 bg-gradient-to-t from-black/90 via-black/65 to-transparent px-3 pt-6 pb-2.5 text-[12px] text-[#d6e4f0]">
+                  <span className="truncate">{activeSlide.caption}</span>
+                  <span className="shrink-0 font-mono-tech text-[10px] text-[#8f98a0]">
+                    {slideIdx + 1} / {slides.length}
+                  </span>
+                </div>
               </div>
             )}
           </div>
 
-          {/* Steam Media Strip / Mode Switcher underneath */}
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 bg-black/35 px-2.5 py-2 text-[12px]">
-            <div className="flex items-center gap-1.5">
-              <button
-                onClick={() => setInlinePlaying(false)}
-                className={`rounded-[2px] px-3 py-1 font-medium transition ${
-                  !inlinePlaying
-                    ? 'bg-[#2a475e] text-white'
-                    : 'bg-black/30 text-[#8f98a0] hover:text-white'
-                }`}
-              >
-                Artwork Utama
-              </button>
-              {game.playUrl && (
-                <button
-                  onClick={() => setInlinePlaying(true)}
-                  className={`inline-flex items-center gap-1 rounded-[2px] px-3 py-1 font-semibold transition ${
-                    inlinePlaying
-                      ? 'bg-[#f5a623] text-[#171a21]'
-                      : 'bg-[#f5a623]/15 text-[#f5a623] hover:bg-[#f5a623]/30'
-                  }`}
-                >
-                  <Zap className="h-3 w-3 fill-current" />
-                  Main Langsung di Halaman Ini
-                </button>
-              )}
-            </div>
-
+          {/* Authentic Steam Horizontal Screenshot Thumbnail Strip */}
+          <div className="mt-2 flex items-center gap-1.5 overflow-x-auto bg-black/35 p-1.5">
             {game.playUrl && (
               <button
-                onClick={() => launchWebGame(game.id)}
-                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#66c0f4] hover:text-white"
+                onClick={() => setInlinePlaying((v) => !v)}
+                className={`flex h-[65px] w-[116px] shrink-0 flex-col items-center justify-center gap-1 border-2 text-center transition ${
+                  inlinePlaying
+                    ? 'border-[#f5a623] bg-[#f5a623]/20 text-[#f5a623]'
+                    : 'border-transparent bg-[#1b2838] text-[#f5a623] hover:border-[#f5a623]/60'
+                }`}
               >
-                <Maximize2 className="h-3.5 w-3.5" />
-                Buka Overlay Arcade / Layar Penuh
+                <Zap className="h-4 w-4 fill-current" />
+                <span className="font-mono-tech text-[10px] font-extrabold leading-tight">
+                  {inlinePlaying ? 'SEDANG MAIN' : 'LIVE WEB PLAY'}
+                </span>
               </button>
             )}
+
+            {slides.map((sl, idx) => {
+              const active = !inlinePlaying && idx === slideIdx;
+              return (
+                <button
+                  key={idx}
+                  onClick={() => {
+                    setInlinePlaying(false);
+                    setSlideIdx(idx);
+                  }}
+                  className={`relative h-[65px] w-[116px] shrink-0 overflow-hidden border-2 bg-black transition ${
+                    active
+                      ? 'border-[#c7d5e0] opacity-100'
+                      : 'border-transparent opacity-60 hover:opacity-100'
+                  }`}
+                >
+                  <img src={sl.src} alt={sl.caption} className="h-full w-full object-cover" />
+                  {sl.badge && (
+                    <span className="absolute right-0 bottom-0 left-0 bg-black/75 px-1 py-0.5 font-mono-tech text-[8px] font-bold text-[#c7d5e0]">
+                      {sl.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -247,7 +306,7 @@ export const GameDetailView: React.FC = () => {
               {game.sessionSource && (
                 <div className="flex gap-2">
                   <dt className="w-28 shrink-0 text-[10px] tracking-wider text-[#556772] uppercase">
-                    SUMBER SESI:
+                    KOLEKSI:
                   </dt>
                   <dd className="font-mono-tech font-bold text-[#f5a623]">{game.sessionSource}</dd>
                 </div>
@@ -280,9 +339,7 @@ export const GameDetailView: React.FC = () => {
           <button
             onClick={() => toggleWishlist(game.id)}
             className={`inline-flex items-center gap-1.5 rounded-[2px] px-3.5 py-1.5 text-[13px] font-medium transition ${
-              wishlisted
-                ? 'bg-[#67c1f5] text-[#171a21]'
-                : 'steam-btn-blue'
+              wishlisted ? 'bg-[#67c1f5] text-[#171a21]' : 'steam-btn-blue'
             }`}
           >
             <Heart className={`h-3.5 w-3.5 ${wishlisted ? 'fill-current' : ''}`} />
@@ -299,6 +356,16 @@ export const GameDetailView: React.FC = () => {
           )}
 
           {game.playUrl && (
+            <button
+              onClick={() => launchWebGame(game.id)}
+              className="steam-btn-blue inline-flex items-center gap-1.5 rounded-[2px] px-3.5 py-1.5 text-[13px] font-medium"
+            >
+              <Maximize2 className="h-3.5 w-3.5" />
+              Buka Overlay Layar Penuh
+            </button>
+          )}
+
+          {game.playUrl && (
             <a
               href={game.playUrl}
               target="_blank"
@@ -306,7 +373,7 @@ export const GameDetailView: React.FC = () => {
               className="steam-btn-blue inline-flex items-center gap-1.5 rounded-[2px] px-3.5 py-1.5 text-[13px] font-medium"
             >
               <ExternalLink className="h-3.5 w-3.5" />
-              Buka di Tab Baru
+              Tab Baru
             </a>
           )}
         </div>
@@ -339,7 +406,6 @@ export const GameDetailView: React.FC = () => {
                 <Gamepad2 className="hidden h-6 w-6 text-[#f5a623] sm:block" />
               </div>
 
-              {/* Steam Overlapping Bottom-Right Price/Action Bar */}
               <div className="mt-4 flex justify-end sm:absolute sm:right-4 sm:-bottom-4 sm:mt-0">
                 <div className="flex items-center rounded-[2px] bg-black p-0.5 shadow-lg">
                   <span className="px-3 text-[13px] font-medium text-[#c7d5e0]">Gratis (Web)</span>
@@ -366,7 +432,6 @@ export const GameDetailView: React.FC = () => {
                 : `Edisi Lengkap DRM-Free (${game.specs.platforms.join(', ')}) • ${game.specs.size}`}
             </p>
 
-            {/* Steam Overlapping Bottom-Right Green Action Bar */}
             <div className="mt-4 flex justify-end sm:absolute sm:right-4 sm:-bottom-4 sm:mt-0">
               <div className="flex items-stretch rounded-[2px] bg-black p-0.5 shadow-lg">
                 {game.discountPercent && (
@@ -424,19 +489,47 @@ export const GameDetailView: React.FC = () => {
             </div>
           </div>
 
-          {/* Steam Section: Tentang Game Ini */}
-          <div className="pt-3">
+          {/* === AUTHENTIC STEAM NARRATIVE: TENTANG GAME INI === */}
+          <div className="space-y-5 pt-3">
             <h2 className="border-b border-[#3a6e8c]/60 pb-1 text-[14px] font-medium tracking-[0.06em] text-white uppercase">
               TENTANG GAME INI
             </h2>
-            <div className="mt-3 space-y-3 text-[14px] leading-relaxed text-[#acb2b8]">
-              {game.fullDescription.map((para, i) => (
-                <p key={i}>{para}</p>
+
+            {/* Atmospheric Pull Quote */}
+            {game.taglineQuote && (
+              <blockquote className="border-l-3 border-[#66c0f4] bg-black/25 px-4 py-3 text-[15px] italic leading-relaxed text-[#e1ecf5]">
+                {game.taglineQuote}
+              </blockquote>
+            )}
+
+            {/* Structured Steam Narrative Chapters */}
+            <div className="space-y-5">
+              {game.storySections.map((sec, idx) => (
+                <div key={idx} className="space-y-2">
+                  <h3 className="text-[15px] font-bold tracking-wide text-[#66c0f4]">
+                    {sec.heading}
+                  </h3>
+                  <p className="text-[14px] leading-[1.68] text-[#acb2b8]">{sec.body}</p>
+                  {/* Embed real gameplay screenshot inline after first narrative section just like Steam Store descriptions! */}
+                  {idx === 0 && slides[1] && (
+                    <figure className="my-3 overflow-hidden bg-black/40 p-1.5">
+                      <img
+                        src={slides[1].src}
+                        alt={slides[1].caption}
+                        onClick={() => setLightboxSrc(slides[1].src)}
+                        className="aspect-video w-full cursor-zoom-in object-cover"
+                      />
+                      <figcaption className="mt-1.5 px-1 text-[11px] text-[#8f98a0]">
+                        {slides[1].caption}
+                      </figcaption>
+                    </figure>
+                  )}
+                </div>
               ))}
             </div>
 
-            {/* Pantangan / Mekanik */}
-            <div className="mt-5 border-l-2 border-[#f5a623] bg-black/25 p-4">
+            {/* Pantangan / Fitur Utama Box */}
+            <div className="border-l-2 border-[#f5a623] bg-black/25 p-4">
               <div className="flex items-center gap-1.5 font-mono-tech text-[11px] font-bold tracking-wider text-[#f5a623] uppercase">
                 <ShieldAlert className="h-4 w-4" />
                 {game.sessionSource ? 'PANTANGAN & MEKANIK UTAMA' : 'FITUR UTAMA'}
@@ -450,14 +543,43 @@ export const GameDetailView: React.FC = () => {
                 ))}
               </ul>
             </div>
+
+            {/* Second Gameplay Screenshot inline if available */}
+            {slides[2] && (
+              <figure className="overflow-hidden bg-black/40 p-1.5">
+                <img
+                  src={slides[2].src}
+                  alt={slides[2].caption}
+                  onClick={() => setLightboxSrc(slides[2].src)}
+                  className="aspect-video w-full cursor-zoom-in object-cover"
+                />
+                <figcaption className="mt-1.5 px-1 text-[11px] text-[#8f98a0]">
+                  {slides[2].caption}
+                </figcaption>
+              </figure>
+            )}
           </div>
+
+          {/* Steam Content Warning Box */}
+          {game.contentWarning && (
+            <div>
+              <h2 className="flex items-center gap-2 border-b border-[#3a6e8c]/60 pb-1 text-[14px] font-medium tracking-[0.06em] text-white uppercase">
+                <AlertTriangle className="h-4 w-4 text-[#f5a623]" />
+                DESKRIPSI KONTEN DEWASA / HOROR
+              </h2>
+              <p className="mt-2.5 bg-black/20 p-3 text-[12px] leading-relaxed text-[#8f98a0]">
+                Developer mendeskripsikan konten game ini sebagai berikut:{' '}
+                <span className="text-[#c7d5e0]">{game.contentWarning}</span>
+              </p>
+            </div>
+          )}
 
           {/* Steam Section: Panduan Tombol & Kontrol */}
           {game.keymaps.length > 0 && (
             <div>
               <h2 className="flex items-center gap-2 border-b border-[#3a6e8c]/60 pb-1 text-[14px] font-medium tracking-[0.06em] text-white uppercase">
                 <Keyboard className="h-4 w-4 text-[#66c0f4]" />
-                PANDUAN TOMBOL &amp; KONTROL (HP / DESKTOP)
+                PANDUAN TOMBOL &amp; KONTROL
               </h2>
               <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {game.keymaps.map((km, idx) => (
@@ -475,30 +597,52 @@ export const GameDetailView: React.FC = () => {
             </div>
           )}
 
-          {/* Steam Section: Spesifikasi Sistem */}
+          {/* Steam Section: Persyaratan Sistem (Minimum vs Rekomendasi) */}
           <div>
             <h2 className="flex items-center gap-2 border-b border-[#3a6e8c]/60 pb-1 text-[14px] font-medium tracking-[0.06em] text-white uppercase">
               <Cpu className="h-4 w-4 text-[#66c0f4]" />
-              SPESIFIKASI &amp; DUKUNGAN TEKNIS
+              PERSYARATAN SISTEM
             </h2>
-            <dl className="mt-3 grid grid-cols-1 gap-2 text-[12px] sm:grid-cols-2">
-              <div className="bg-black/20 p-2.5">
-                <dt className="text-[#61686d]">Engine:</dt>
-                <dd className="text-[#c7d5e0]">{game.specs.engine}</dd>
+            <div className="mt-3 grid grid-cols-1 gap-3 text-[12px] sm:grid-cols-2">
+              <div className="space-y-1.5 bg-black/20 p-3">
+                <div className="text-[11px] font-bold tracking-wider text-[#66c0f4] uppercase">
+                  MINIMUM:
+                </div>
+                <div>
+                  <span className="text-[#61686d]">Engine: </span>
+                  <span className="text-[#c7d5e0]">{game.specs.engine}</span>
+                </div>
+                <div>
+                  <span className="text-[#61686d]">Ukuran: </span>
+                  <span className="text-[#beee11]">{game.specs.size}</span>
+                </div>
+                <div>
+                  <span className="text-[#61686d]">Perangkat: </span>
+                  <span className="text-[#c7d5e0]">
+                    {game.specs.minSystem ?? game.specs.platforms.join(', ')}
+                  </span>
+                </div>
               </div>
-              <div className="bg-black/20 p-2.5">
-                <dt className="text-[#61686d]">Ukuran Build:</dt>
-                <dd className="text-[#beee11]">{game.specs.size}</dd>
+              <div className="space-y-1.5 bg-black/20 p-3">
+                <div className="text-[11px] font-bold tracking-wider text-[#66c0f4] uppercase">
+                  DIREKOMENDASIKAN:
+                </div>
+                <div>
+                  <span className="text-[#61686d]">Kontrol: </span>
+                  <span className="text-[#c7d5e0]">{game.specs.controls}</span>
+                </div>
+                <div>
+                  <span className="text-[#61686d]">Audio: </span>
+                  <span className="text-[#f5a623]">{game.specs.audio}</span>
+                </div>
+                <div>
+                  <span className="text-[#61686d]">Pengalaman Optimal: </span>
+                  <span className="text-[#c7d5e0]">
+                    {game.specs.recSystem ?? 'Headphone Stereo & Layar Penuh'}
+                  </span>
+                </div>
               </div>
-              <div className="bg-black/20 p-2.5">
-                <dt className="text-[#61686d]">Kontrol:</dt>
-                <dd className="text-[#c7d5e0]">{game.specs.controls}</dd>
-              </div>
-              <div className="bg-black/20 p-2.5">
-                <dt className="text-[#61686d]">Rekomendasi Audio:</dt>
-                <dd className="text-[#f5a623]">{game.specs.audio}</dd>
-              </div>
-            </dl>
+            </div>
           </div>
 
           {/* Steam Section: Devlog / Pembaruan Terbaru */}
@@ -532,7 +676,6 @@ export const GameDetailView: React.FC = () => {
               ULASAN PENGGUNA ({allReviews.length})
             </h2>
 
-            {/* Write Steam Review Box */}
             <form onSubmit={handleSubmitReview} className="mt-3 bg-[#16202d] p-4">
               <div className="text-[13px] font-semibold text-[#66c0f4]">
                 Tulis ulasan untuk {game.title}
@@ -589,7 +732,6 @@ export const GameDetailView: React.FC = () => {
               </div>
             </form>
 
-            {/* Authentic Steam Review Cards */}
             <div className="mt-3 space-y-2.5">
               {allReviews.map((rev) => (
                 <div key={rev.id} className="grid grid-cols-1 bg-[#16202d] sm:grid-cols-12">
@@ -683,6 +825,31 @@ export const GameDetailView: React.FC = () => {
             </div>
           </div>
 
+          {/* Authentic Steam Language Support Table */}
+          <div className="bg-black/25 p-3.5 text-[11px]">
+            <div className="mb-2 text-[12px] text-[#8f98a0]">Bahasa:</div>
+            <table className="w-full border-collapse text-center">
+              <thead>
+                <tr className="border-b border-white/10 text-[#8f98a0]">
+                  <th className="py-1 text-left font-normal" />
+                  <th className="py-1 font-normal">Antarmuka</th>
+                  <th className="py-1 font-normal">Audio</th>
+                  <th className="py-1 font-normal">Teks</th>
+                </tr>
+              </thead>
+              <tbody>
+                {game.languages.map((lang) => (
+                  <tr key={lang.name} className="border-b border-white/5 text-[#c7d5e0]">
+                    <td className="py-1.5 text-left text-[#8f98a0]">{lang.name}</td>
+                    <td className="py-1.5 text-[#66c0f4]">{lang.ui ? '✔' : ''}</td>
+                    <td className="py-1.5 text-[#66c0f4]">{lang.audio ? '✔' : ''}</td>
+                    <td className="py-1.5 text-[#66c0f4]">{lang.sub ? '✔' : ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
           {/* Steam Achievements Sidebar Box */}
           <div className="bg-black/25 p-3.5">
             <div className="flex items-center justify-between text-[12px]">
@@ -741,10 +908,7 @@ export const GameDetailView: React.FC = () => {
               {relatedGames.map((rg) => (
                 <button
                   key={rg.id}
-                  onClick={() => {
-                    setInlinePlaying(false);
-                    openGameDetail(rg.slug);
-                  }}
+                  onClick={() => openGameDetail(rg.slug)}
                   className="group flex w-full items-center gap-2.5 bg-[#16202d] p-1.5 text-left transition hover:bg-[#213347]"
                 >
                   <img
@@ -766,6 +930,27 @@ export const GameDetailView: React.FC = () => {
           </div>
         </aside>
       </div>
+
+      {/* Screenshot Lightbox Modal */}
+      {lightboxSrc && (
+        <div
+          onClick={() => setLightboxSrc(null)}
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4"
+        >
+          <button
+            onClick={() => setLightboxSrc(null)}
+            className="absolute top-4 right-4 bg-[#171a21] p-2 text-white hover:bg-[#66c0f4] hover:text-[#171a21]"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <img
+            src={lightboxSrc}
+            alt="Zoom Screenshot"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] max-w-[95vw] border border-[#2a475e] object-contain shadow-2xl"
+          />
+        </div>
+      )}
     </div>
   );
 };

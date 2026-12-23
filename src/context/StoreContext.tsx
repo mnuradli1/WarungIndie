@@ -54,9 +54,33 @@ interface StoreContextValue extends StoreState {
   getGameAchievementProgress: (gameId: string) => { unlocked: number; total: number };
 }
 
-const STORAGE_KEY = 'warungindie_store_v2';
+const STORAGE_KEY = 'warungindie_store_v3';
 
 const defaultLibrary: Record<string, LibraryEntry> = {
+  'kampung-kosong': {
+    gameId: 'kampung-kosong',
+    addedAt: '2026-12-23',
+    ownedEdition: 'web-free',
+    playtimeSeconds: 0,
+  },
+  langsir: {
+    gameId: 'langsir',
+    addedAt: '2026-12-23',
+    ownedEdition: 'web-free',
+    playtimeSeconds: 0,
+  },
+  'malam-ketujuh': {
+    gameId: 'malam-ketujuh',
+    addedAt: '2026-12-23',
+    ownedEdition: 'web-free',
+    playtimeSeconds: 0,
+  },
+  'pos-ronda': {
+    gameId: 'pos-ronda',
+    addedAt: '2026-12-23',
+    ownedEdition: 'web-free',
+    playtimeSeconds: 0,
+  },
   'kamar-07-ketindihan': {
     gameId: 'kamar-07-ketindihan',
     addedAt: '2026-12-23',

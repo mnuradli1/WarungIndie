@@ -1,11 +1,12 @@
 import React from 'react';
 import { Zap } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import type { QuickFilter } from './CatalogSection';
 
 interface SteamSidebarProps {
   selectedGenre: string;
   onSelectGenre: (genre: string) => void;
-  onQuickFilter: (filter: 'all' | 'web' | 'gamehorror2' | 'paid' | 'discount') => void;
+  onQuickFilter: (filter: QuickFilter) => void;
 }
 
 export const SteamSidebar: React.FC<SteamSidebarProps> = ({
@@ -15,11 +16,13 @@ export const SteamSidebar: React.FC<SteamSidebarProps> = ({
 }) => {
   const { games, navigateWebArcade, openGameDetail } = useStore();
 
-  const genres = ['Semua', 'Horor', 'Psikologis', 'Survival', 'Misteri', 'Simulasi', 'Aksi', 'Visual Novel'];
+  const genres = ['Semua', 'Horor', 'First-Person', 'Psikologis', 'Survival', 'Misteri', 'Simulasi', 'Aksi', 'Visual Novel'];
+  const gh3d = games.filter((g) => g.sessionSource === 'Games Horror');
+  const gh2 = games.filter((g) => g.sessionSource === '@GameHorror2');
 
   return (
     <aside className="hidden w-[205px] shrink-0 space-y-6 pt-1 text-[13px] lg:block">
-      {/* WarungIndie Signature Card (like Steam Gift Cards / Steam Deck sidebar promo) */}
+      {/* WarungIndie Signature Card */}
       <div
         onClick={navigateWebArcade}
         className="cursor-pointer border border-[#f5a623]/30 bg-gradient-to-b from-[#25374a] to-[#16202d] p-3 transition hover:border-[#f5a623]"
@@ -29,10 +32,10 @@ export const SteamSidebar: React.FC<SteamSidebarProps> = ({
           WARUNGINDIE ARCADE
         </div>
         <div className="mt-1 text-[13px] font-bold leading-snug text-white">
-          Main Game Indie Langsung di Browser
+          10 Game Horor Main Langsung di Browser
         </div>
         <p className="mt-1 text-[11px] leading-relaxed text-[#8f98a0]">
-          Tanpa download. 6 game horor @GameHorror2 aktif &amp; siap dimainkan sekarang.
+          4 game 3D First-Person + 6 game Antologi Malam 02:00. Tanpa install!
         </p>
         <div className="mt-2 inline-block text-[11px] font-semibold text-[#66c0f4] hover:text-white">
           Buka Arcade →
@@ -42,9 +45,20 @@ export const SteamSidebar: React.FC<SteamSidebarProps> = ({
       {/* Steam Sidebar Group 1: Koleksi */}
       <div>
         <h3 className="mb-1.5 text-[11px] font-bold tracking-[0.08em] text-[#536f86] uppercase">
-          SEDANG DIKEMBANGKAN
+          KOLEKSI SENJU STUDIO
         </h3>
         <ul className="space-y-1">
+          <li>
+            <button
+              onClick={() => {
+                onSelectGenre('Semua');
+                onQuickFilter('games-horror');
+              }}
+              className="text-left font-medium text-[#66c0f4] transition hover:text-white"
+            >
+              Games Horror 3D ({gh3d.length})
+            </button>
+          </li>
           <li>
             <button
               onClick={() => {
@@ -53,7 +67,7 @@ export const SteamSidebar: React.FC<SteamSidebarProps> = ({
               }}
               className="text-left font-medium text-[#66c0f4] transition hover:text-white"
             >
-              Sesi @GameHorror2 (6)
+              Sesi @GameHorror2 ({gh2.length})
             </button>
           </li>
           <li>
@@ -64,7 +78,7 @@ export const SteamSidebar: React.FC<SteamSidebarProps> = ({
               }}
               className="text-left font-medium text-[#f5a623] transition hover:text-white"
             >
-              ⚡ Bisa Main di Tempat
+              ⚡ Semua Game Web (10)
             </button>
           </li>
         </ul>
@@ -137,9 +151,7 @@ export const SteamSidebar: React.FC<SteamSidebarProps> = ({
                   onQuickFilter('all');
                 }}
                 className={`text-left transition ${
-                  selectedGenre === g
-                    ? 'font-bold text-white'
-                    : 'text-[#66c0f4] hover:text-white'
+                  selectedGenre === g ? 'font-bold text-white' : 'text-[#66c0f4] hover:text-white'
                 }`}
               >
                 {g === 'Semua' ? 'Semua Genre' : g}
@@ -149,24 +161,41 @@ export const SteamSidebar: React.FC<SteamSidebarProps> = ({
         </ul>
       </div>
 
-      {/* Steam Sidebar Group 4: Antologi Cepat */}
+      {/* Steam Sidebar Group 4: Games Horror 3D Quick Links */}
+      <div>
+        <h3 className="mb-1.5 text-[11px] font-bold tracking-[0.08em] text-[#536f86] uppercase">
+          GAMES HORROR 3D
+        </h3>
+        <ul className="space-y-1">
+          {gh3d.map((g) => (
+            <li key={g.id}>
+              <button
+                onClick={() => openGameDetail(g.slug)}
+                className="block w-full truncate text-left text-[12px] text-[#7a8b9d] transition hover:text-[#66c0f4]"
+              >
+                {g.title}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* Steam Sidebar Group 5: Antologi Malam 02:00 */}
       <div>
         <h3 className="mb-1.5 text-[11px] font-bold tracking-[0.08em] text-[#536f86] uppercase">
           ANTOLOGI MALAM 02:00
         </h3>
         <ul className="space-y-1">
-          {games
-            .filter((g) => g.sessionSource === '@GameHorror2')
-            .map((g) => (
-              <li key={g.id}>
-                <button
-                  onClick={() => openGameDetail(g.slug)}
-                  className="block w-full truncate text-left text-[12px] text-[#7a8b9d] transition hover:text-[#66c0f4]"
-                >
-                  {g.title}
-                </button>
-              </li>
-            ))}
+          {gh2.map((g) => (
+            <li key={g.id}>
+              <button
+                onClick={() => openGameDetail(g.slug)}
+                className="block w-full truncate text-left text-[12px] text-[#7a8b9d] transition hover:text-[#66c0f4]"
+              >
+                {g.title}
+              </button>
+            </li>
+          ))}
         </ul>
       </div>
     </aside>

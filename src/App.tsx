@@ -20,10 +20,17 @@ const WarungIndieShell: React.FC = () => {
   const [quickFilter, setQuickFilter] = useState<QuickFilter>('all');
   const [selectedGenre, setSelectedGenre] = useState<string>('Semua');
 
-  const horrorGames = games.filter((g) => g.sessionSource === '@GameHorror2');
+  const liveWebGames = games.filter((g) => Boolean(g.playUrl));
 
   const handleNavQuickFilter = (f: string) => {
-    if (f === 'all' || f === 'web' || f === 'gamehorror2' || f === 'paid' || f === 'discount') {
+    if (
+      f === 'all' ||
+      f === 'web' ||
+      f === 'games-horror' ||
+      f === 'gamehorror2' ||
+      f === 'paid' ||
+      f === 'discount'
+    ) {
       setQuickFilter(f);
     }
   };
@@ -76,26 +83,27 @@ const WarungIndieShell: React.FC = () => {
                   </h1>
                   <p className="mt-1.5 text-[13px] leading-relaxed text-[#acb2b8]">
                     Berbeda dari toko game konvensional yang mewajibkan unduh gigabyte, di
-                    WarungIndie seluruh 6 game horor dari sesi{' '}
-                    <strong className="text-[#66c0f4]">@GameHorror2</strong> langsung berjalan di
-                    browser dengan Steam-style Overlay, Telemetri Live, pengatur Gamma, dan 24
-                    Pencapaian otomatis.
+                    WarungIndie seluruh <strong className="text-white">10 game horor web</strong>{' '}
+                    (4 game 3D First-Person dari <strong className="text-[#66c0f4]">Games Horror</strong>{' '}
+                    + 6 game dari <strong className="text-[#66c0f4]">@GameHorror2</strong>) langsung
+                    berjalan di browser dengan Steam-style Overlay, Telemetri Live, pengatur Gamma,
+                    dan 40 Pencapaian otomatis.
                   </p>
                 </div>
 
                 <button
-                  onClick={() => launchWebGame('kamar-07-ketindihan')}
+                  onClick={() => launchWebGame('kampung-kosong')}
                   className="wi-btn-instant inline-flex shrink-0 items-center gap-2 rounded-[2px] px-5 py-3 text-[13px] font-extrabold shadow-lg"
                 >
                   <Play className="h-4 w-4 fill-current" />
-                  MULAI MARATHON (EP. 01)
+                  COBA 3D: KAMPUNG KOSONG
                 </button>
               </div>
             </section>
 
-            {/* 6 Playable Web Games Grid in Sharp Steam Capsule Style */}
+            {/* All 10 Playable Web Games Grid in Sharp Steam Capsule Style */}
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-              {horrorGames.map((g) => (
+              {liveWebGames.map((g) => (
                 <div
                   key={g.id}
                   className="group flex flex-col bg-[#16202d] shadow-[0_0_6px_rgba(0,0,0,0.45)]"

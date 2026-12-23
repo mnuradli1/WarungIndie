@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pos Ronda</title>
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%;background:#04070a;color:#cdd6d3;overflow:hidden;font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif}
+#cv{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;background:#000}
+.lay{position:fixed;inset:0;display:none}.on{display:flex!important}
+#hud{pointer-events:none;display:none}#hud.show{display:block}
+#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#e8d9a6;opacity:.6;border-radius:50%}
+#pr{position:absolute;left:0;right:0;top:57%;text-align:center;font-size:17px;text-shadow:0 1px 4px #000}#pr b{border:1px solid #cdd6d3aa;padding:0 7px;margin-right:7px;font-weight:400}
+#bar{position:absolute;left:50%;top:62%;width:160px;height:5px;margin-left:-80px;background:#0008;display:none}#bar i{display:block;height:100%;width:0;background:#f0b64a}
+#cap{position:absolute;left:14%;right:14%;bottom:24%;text-align:center;font-size:20px;line-height:1.45;text-shadow:0 0 6px #000,0 1px 3px #000;transition:opacity .35s;opacity:0}#cap.s{font-style:italic;color:#9fb1ae}
+#jam{position:absolute;left:22px;top:14px;font-size:34px;color:#f0b64a;font-variant-numeric:tabular-nums}#info{position:absolute;left:22px;top:56px;font-size:15px;opacity:.75;line-height:1.5}
+#dlg{position:absolute;left:0;right:0;bottom:22px;display:none;justify-content:center;gap:8px;flex-wrap:wrap;padding:0 16px}#dlg.v{display:flex}
+#dlg span{background:#0a1114d9;border-bottom:3px solid #3b4d50;padding:8px 13px;font-size:16px}#dlg span b{color:#f0b64a;margin-right:8px}#dlg .y{border-color:#5f8f52}#dlg .n{border-color:#b0452f}
+#card{background:#020406;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px}#card h2{font-weight:700;font-size:clamp(36px,8vw,78px);color:#f0b64a;font-variant-numeric:tabular-nums}#card p{margin-top:16px;max-width:600px;font-size:19px;line-height:1.6;color:#a5b3b0;white-space:pre-line}
+#menu>*,#pause>*{margin-top:auto;margin-bottom:auto}
+#menu,#pause{align-items:flex-start;justify-content:flex-end;padding:5vh 6vw;background:linear-gradient(270deg,#04070af0 0 36%,#04070a00 80%);overflow:auto}
+.box{max-width:450px;width:100%}h1{font-weight:700;font-size:clamp(48px,9vw,92px);line-height:.9;letter-spacing:-.02em;margin-bottom:16px;color:#f0b64a}.box p{line-height:1.55;font-size:16px;color:#a5b3b0;margin-bottom:13px}
+button{display:block;width:100%;font:inherit;font-size:19px;color:#e9efe9;background:#13201f;border:0;padding:12px 16px;margin:7px 0;cursor:pointer;text-align:left}button:hover,button:focus-visible{background:#f0b64a;color:#0a0d0c;outline:none}
+label{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:16px;padding:6px 0}label input[type=range]{width:170px;accent-color:#f0b64a}input[type=text],select{font:inherit;background:#0d1617;color:#e9efe9;border:1px solid #3b4d50;padding:6px 9px;width:170px}input[type=checkbox]{width:19px;height:19px;accent-color:#f0b64a}
+.warn{font-size:14.5px!important}kbd{font:inherit;border:1px solid #3b4d50;padding:0 6px;color:#e9efe9}.keys{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:15px;margin:10px 0 14px;color:#a5b3b0}
+#book{align-items:center;justify-content:center;background:#000a}#pg{width:min(1060px,96vw);max-height:94vh;overflow:auto;background:#c9bd98;color:#221b12;padding:20px 24px;box-shadow:0 14px 60px #000;border-left:16px solid #5b2a20}
+#pg h3{font-family:"Segoe Print","Bradley Hand",cursive;font-size:21px;margin-bottom:8px}#ppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(184px,1fr));gap:7px}.pp{display:flex;gap:8px;background:#d9cfae;padding:5px;font-size:13px;line-height:1.32;position:relative}.pp canvas{width:58px;height:66px;flex:none;image-rendering:pixelated;background:#7b7763}.pp b{font-size:14.5px;display:block}.pp.d{background:#a89b7b}.pp.d:after{content:"";position:absolute;left:3px;right:120px;top:50%;border-top:4px solid #8e1510;transform:rotate(-38deg)}
+#nt{display:grid;grid-template-columns:1.5fr 1fr;gap:22px;margin-top:14px;font-family:"Segoe Print","Bradley Hand",cursive;font-size:14.5px;line-height:1.55}#nt li{margin-bottom:3px}#nt .new{color:#8e1510}
+</style>  <link rel="stylesheet" href="../../warungindie-embed.css" />
+</head><body>
+<canvas id="cv" aria-label="Tampilan permainan"></canvas>
+<div id="hud" class="lay"><div id="jam"></div><div id="info"></div><div id="dot"></div><div id="pr"></div><div id="bar"><i></i></div><div id="cap" aria-live="polite"></div>
+<div id="dlg"><span><b>1</b>Siapa, rumah nomor berapa?</span><span><b>2</b>Kerja apa?</span><span><b>3</b>Tatap senter saya</span><span class="y"><b>4</b>Buka portal</span><span class="n"><b>5</b>Suruh pergi</span></div></div>
+<div id="book" class="lay"><div id="pg"></div></div>
+<div id="card" class="lay"><h2></h2><p></p></div>
+<div id="menu" class="lay on"><div class="box"><h1>Pos<br>Ronda</h1>
+ <div id="pMain"><p>Malam ini giliranmu jaga portal kampung. Tidak semua yang minta lewat masih hidup. Pakai headphone.</p>
+  <label>Namamu <input type="text" id="nm" maxlength="14" placeholder="Penjaga" autocomplete="off"></label>
+  <label>Kesulitan <select id="dif"><option value="0">Santai</option><option value="1">Biasa</option><option value="2">Kelam</option></select></label>
+  <button id="bCont" hidden>Lanjutkan</button><button id="bPlay">Mulai jaga</button><button id="bHow">Cara bermain</button><button id="bSet">Pengaturan</button><button id="bFull">Layar penuh</button>
+  <p class="warn">Berisi kejutan mendadak, bunyi keras, dan tema kematian. Tidak ada kilatan cepat. Semua warga di sini tokoh karangan.</p><p id="rec"></p></div>
+ <div id="pHow" hidden><p>Cocokkan setiap orang dengan <b>buku warga</b>. Bukakan yang hidup, suruh pergi yang bukan. Salah pilih, satu rumah padam. Terlalu banyak rumah padam, kampung habis: enam di Santai, lima di Biasa, empat di Kelam.</p><p>Ada yang mendekat dari kebun bambu setiap kali kamu tidak melihat. Kadang ia lewat kuburan di belakang atau atap di atasmu. Dengarkan arahnya, lalu <b>sorot dengan senter</b> sampai ia mundur. Yang menggantung di atap tidak berhenti walau ditatap, jadi harus disorot. Di Kelam, setiap kali kamu diterkam satu rumah ikut padam. Pompa petromaks sebelum padam.</p>
+  <div class="keys"><span>Mouse / <kbd>←</kbd> <kbd>→</kbd></span><span>Menoleh ke segala arah</span><kbd>F</kbd><span>Senter</span><span><kbd>Spasi</kbd> / klik kanan</span><span>Tahan untuk melihat dekat</span><kbd>B</kbd><span>Buku warga (waktu tetap berjalan)</span><kbd>E</kbd><span>Tahan: pompa lampu. Tekan: kentongan</span><span><kbd>1</kbd> sampai <kbd>5</kbd></span><span>Bertanya dan memutuskan</span><kbd>Esc</kbd><span>Jeda</span></div><button data-back>Kembali</button></div>
+ <div id="pSet" hidden></div></div></div>
+<div id="pause" class="lay"><div class="box"><h1>Jeda</h1><div id="pPause"><button id="bRes">Lanjutkan</button><button id="bSet2">Pengaturan</button><button id="bQuit">Kembali ke menu</button></div><div id="pSet2" hidden></div></div></div>
+<script src="engine.js"></script><script src="audio.js"></script><script src="art.js"></script><script src="people.js"></script><script src="world.js"></script><script src="horror.js"></script><script src="kendali.js"></script><script src="game.js"></script>
+  <script defer src="../../warungindie-bridge.js"></script>
+</body></html>

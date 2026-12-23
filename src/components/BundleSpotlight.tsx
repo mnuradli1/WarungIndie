@@ -37,17 +37,17 @@ export const BundleSpotlight: React.FC = () => {
               className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
             />
             <span className="absolute top-2 left-2 rounded-[2px] bg-[#171a21]/90 px-2 py-0.5 font-mono-tech text-[10px] font-bold text-[#f5a623]">
-              PAKET 6 GAME • @GameHorror2
+              PAKET 10 GAME • HORROR COMPLETE
             </span>
           </div>
 
           <div className="flex flex-1 flex-col justify-between p-3.5">
             <div>
               <div className="text-[12px] font-semibold tracking-wide text-white uppercase">
-                ANTOLOGI MALAM 02:00 — BUNDLE
+                HORROR COMPLETE PACK (10 GAME)
               </div>
               <p className="mt-1 text-[11px] leading-snug text-[#acdbf5]">
-                6 Game Web Gratis + Offline PWA Pack + 24 Pencapaian WarungIndie.
+                4 Game 3D Games Horror + 6 Game @GameHorror2 + 40 Pencapaian WarungIndie.
               </p>
             </div>
 

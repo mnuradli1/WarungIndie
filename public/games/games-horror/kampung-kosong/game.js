@@ -1,0 +1,280 @@
+'use strict';
+/* Kampung Kosong: petak umpet yang belum selesai.
+   Jerami bergerak saat TIDAK dilihat. Emak bergerak saat DILIHAT. Tiap benda mengubah aturan itu. */
+const ITEMS = [
+  { id: 'kelereng', kid: 'Udin', at: 'warung', rule: 'Gelap', s: 'Jerami hanya berhenti kalau dilihat dan kena cahaya senter.', y: .02, spots: [[8.6, 19.8], [10, 17.4], [8.2, 17.6]], note: 'Udin tidak takut gelap. Jerami juga tidak lagi. Melihatnya saja tak cukup: ia hanya berhenti kalau kena senter.' },
+  { id: 'boneka', kid: 'Sari', at: 'rumah Emak', rule: 'Lari', s: 'Berlari di dekat Emak membuatnya datang.', y: .02, spots: [[16.2, -8.2], [14, -12.2], [18.2, -11.6]], note: 'Sari selalu dimarahi kalau lari. Sekarang Emak datang bila mendengarmu berlari di dekatnya, dilihat atau tidak.' },
+  { id: 'layangan', kid: 'Wawan', at: 'sawah', rule: 'Kedip', s: 'Mataku berkedip sendiri. Hati-hati saat menatap Jerami.', y: .03, spots: [[31.8, 9.2], [30.4, 21.6], [22.2, 22]], note: 'Mata Wawan perih kena angin. Matamu juga. Ia akan berkedip sendiri sesekali.' },
+  { id: 'cermin', kid: 'Tini', at: 'rumah Tini', rule: 'Cermin', s: 'Tahan Q untuk melihat ke belakang. Tetap terhitung dilihat.', y: .02, spots: [[-13.6, -12], [-16.2, -11.4], [-14.6, -8.2]], note: 'Tini suka mengintip lewat cermin. Tahan Q untuk melihat ke belakang. Yang tampak di cermin tetap terhitung dilihat.' },
+  { id: 'seruling', kid: 'Joko', at: 'kebun pisang', rule: 'Berdua', s: 'Ada dua Jerami.', y: .02, spots: [[-31.6, -29.6], [-23.4, -30.6], [-31, -19.4]], note: 'Joko tidak pernah main sendiri. Jerami sekarang ada dua.' },
+  { id: 'lonceng', kid: 'Ratna', at: 'sekolah', rule: 'Terbalik', y: .02, spots: [[5.4, -30.2], [-5.4, -31.4], [2, -31.6]], note: 'Ratna suka bohong. Semua aturan TERBALIK sampai kamu menemukan benda lain: Jerami bergerak saat dilihat, Emak bergerak saat tidak dilihat.' },
+  { id: 'sandal', kid: 'Dede', at: 'kuburan', rule: 'Jejak', s: 'Emak masih berjalan sebentar setelah aku berpaling.', y: .02, spots: [[-31.6, 16.2], [-23, 19.8], [-24.2, 12.4]], note: 'Dede paling kecil, selalu tertinggal. Emak masih berjalan sebentar setelah kamu memalingkan muka.' }
+];
+const NUM = ['satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh'];
+let G = null, W = null, amb = {}, hum = null, D = null;
+const has = id => G.found.includes(id), flip = () => G.found[G.found.length - 1] === 'lonceng' && !G.fin;
+
+/* ---------- bunyi khas ---------- */
+const fx = {
+  hop(to, g = 1) { Snd.tone({ type: 'triangle', f: 150, f2: 80, d: .09, g: .5 * g, to }); Snd.noise({ f: 2900, f2: 1700, q: .7, a: .03, d: .2, g: .55 * g, t: .05, to }); Snd.noise({ f: 5200, q: 1, d: .1, g: .22 * g, t: .1, to }); },
+  laugh(to, p = 430, n = 6) { Snd.voice('ihihihihihi'.slice(0, n), p, to, { step: .085, size: 1.35, g: .7, breath: .25, fall: .82 }); },
+  lull(to, fast) { const m = [[196, 1], [233, 1], [262, 1.6], [233, .8], [196, 1], [175, 1], [196, 2]]; let t = 0; for (const [f, d] of m) { const k = d * (fast ? .3 : .52); Snd.voice('u', f, to, { t, step: k * .5, g: .55, breath: .12, size: 1.05, fall: .985 }); t += k; } },
+  rasp(to, g = .8) { Snd.voice('aaa', 64, to, { whisper: true, breath: 1.5, step: .3, g }); },
+  patter(to, n = 9) { for (let i = 0; i < n; i++) Snd.noise({ f: 700, d: .05, g: .5, t: i * .13, to }); },
+  bell(to) { for (const [f, g] of [[620, .4], [1290, .2], [1830, .1]]) Snd.tone({ f, d: 1.6, g, to }); },
+  match() { Snd.noise({ f: 3800, d: .3, g: .3 }); Snd.noise({ type: 'lowpass', f: 700, a: .1, d: .7, g: .25, t: .2 }); },
+  crow(to) { for (let i = 0; i < 3; i++) Snd.tone({ type: 'sawtooth', f: 520, f2: 380, d: .22, g: .12, t: i * .32, to }); }
+};
+const src = (x, z, o, l = 4, y = 1.2) => Snd.once(x, y, z, o || { ref: 2 }, l);
+
+/* ---------- mulai ---------- */
+function fresh() { return { found: [], items: ITEMS.map(i => ({ id: i.id, p: pick(i.spots) })), deaths: 0, graves: [], me: false, lampUsed: [0, 0, 0, 0, 0], did: [], cp: [0, 32, 0], time: 0, how: [] }; }
+function saveGame() { const { found, items, deaths, graves, me, lampUsed, did, cp, time, how } = G; store.set('save', { found, items, deaths, graves, me, lampUsed, did, cp, time, how }); }
+H.start = cont => {
+  const s = cont && store.get('save', null); G = Object.assign(fresh(), s || {}); reset();
+  if (!amb.wind) for (const k of ['drone', 'crickets', 'wind', 'fear', 'breath']) amb[k] = Snd.loop(k); if (!hum) { hum = Snd.at(0, 1.7, -99, { ref: 2.2, roll: 1.1 }); }
+  quiet(1); if (s) { say('Kamu kembali. ' + left() + ' anak belum ketemu.', 4); return; }
+  store.del('save');
+  cards([['', 'Waktu kamu kecil, kalian main petak umpet di kampung ini sampai lewat magrib.\nKamu yang jaga.'], ['', 'Kamu bosan, lalu pulang tanpa mencari siapa-siapa.\nBesok paginya, kampung ini kosong.'], ['', 'Malam ini ada kertas terselip di bawah pintumu.\n“Kami masih ngumpet.”']], () => {
+    say('Tujuh anak. Tujuh benda yang mereka bawa waktu bersembunyi.', 5); after(5.5, () => say('Tahan Spasi untuk memejamkan mata. Yang jaga harus mendengar.', 6)); after(13, () => say('Tekan J untuk membuka buku catatan dan peta.', 5));
+  });
+};
+function reset() {
+  P.x = G.cp[0]; P.z = G.cp[1]; P.yaw = G.cp[2]; P.pitch = 0; P.sp = 0; P.bob = 0; P.step = 0; P.st = 1; P.v = 0;
+  Object.assign(G, { flash: true, fl: 1, tear: 0, near: 0, heat: 0, phase: 'calm', pt: R(14, 20), shut: 0, eyes: 0, count: 0, blink: R(8, 12), bl: 0, mir: false, dead: null, fin: null, ap: [], scT: R(12, 18), flowT: 0, hbT: 0, ftar: 1, ft: 0, giggle: .6, lampT: W ? W.lamps.map(() => 0) : [0, 0, 0, 0, 0], hold: 0, idle: 0 });
+  G.jer = [mkJer(), mkJer()]; G.em = { on: false, x: 0, z: -99, ry: 0, seen: 0, linger: 0, wait: 0, hum: 0, v: 0 }; G.dec = W.decoys.map(d => ({ x: d[0], z: d[1], ry: d[2] })).concat(G.graves.map(g => ({ x: g[0], z: g[1], ry: g[2], mine: true })));
+  for (const l of W.lamps) l.on = false; rebake(); World.flow(P.x, P.z);
+}
+const mkJer = () => ({ on: false, x: 0, z: -99, ry: 0, pose: 0, moved: 0, snd: 0, warn: 0, hopT: 0, cueT: 0 });
+const left = () => 7 - G.found.length;
+function quiet(t) { amb.crickets.set(.9, t); amb.wind.set(.3, t); amb.drone.set(.18 + G.found.length * .03, t); amb.fear.set(0, .4); amb.breath.set(0, .4); }
+function rebake(x, z) { for (const c of W.chunks) if (x === undefined || dist(c.x, c.z, x, z) < c.r + 8) E.bake([c.m], W.lamps, World.blocked); }
+
+/* ---------- pandangan ---------- */
+const view = () => P.yaw + (G.mir ? Math.PI : 0), hfov = () => Math.atan(E.W / E.H * Math.tan(.628));
+function visible(x, z, top = 1.9) {
+  if (G.shut > .5) return false; const d = dist(x, z, P.x, P.z); if (d > 27) return false; if (d < .3) return true;
+  const a = Math.abs(wrap(Math.atan2(x - P.x, -(z - P.z)) - view())); if (a > hfov() + .35 / d) return false;
+  const p = G.mir ? 0 : P.pitch, lo = Math.atan((.2 - 1.6) / d), hi = Math.atan((top - 1.6) / d); if (hi < p - .64 || lo > p + .64) return false; return !World.blocked(P.x, P.z, x, z);
+}
+function lit(x, z) { if (W.lamps.some(l => l.on && dist(l.x, l.z, x, z) < 7)) return true; return G.flash && dist(x, z, P.x, P.z) < 16 && Math.abs(wrap(Math.atan2(x - P.x, -(z - P.z)) - view())) < .42; }
+const safeAt = (x, z, r = 4.4) => W.lamps.some(l => l.on && dist(l.x, l.z, x, z) < r);
+function hidden(dmin, dmax, aimTo) {
+  let b = null, bs = -1e9; for (let i = 0; i < 90; i++) { const a = R(0, 6.283), r = R(dmin, dmax), x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r; if (!World.free(x, z) || World.far(x, z) < 0 || World.far(x, z) > dmax * 5 || visible(x, z) || safeAt(x, z, 6)) continue; let s = Math.random(); if (aimTo) { const c = Math.cos(wrap(Math.atan2(x - P.x, z - P.z) - Math.atan2(aimTo[0] - P.x, aimTo[1] - P.z))); s = c * 2 + s; } if (s > bs) { bs = s; b = [x, z]; } } return b;
+}
+function goal() { let b = null, d = 1e9; for (const i of G.items) if (!has(i.id)) { const e = dist(i.p[0], i.p[1], P.x, P.z); if (e < d) { d = e; b = i.p; } } return b || (G.found.length === 7 ? [0, 0] : [0, 34]); }
+/* bergerak menuju pemain lewat aliran; mengembalikan false bila tertahan */
+function chase(o, v) {
+  const d = dist(o.x, o.z, P.x, P.z); let t = [P.x, P.z]; if (d > 2 || World.blocked(o.x, o.z, P.x, P.z)) { t = World.next(o.x, o.z); if (!t) return false; }
+  const e = dist(o.x, o.z, t[0], t[1]); if (e < .01) return false; const s = Math.min(e, v * dt), x = o.x + (t[0] - o.x) / e * s, z = o.z + (t[1] - o.z) / e * s; if (safeAt(x, z)) { o.ry = Math.atan2(P.x - o.x, P.z - o.z); return false; }
+  o.x = x; o.z = z; o.ry = Math.atan2(P.x - o.x, P.z - o.z); return true;
+}
+
+/* ---------- Jerami ---------- */
+function updJer(j) {
+  if (!j.on) return; const d = dist(j.x, j.z, P.x, P.z); let v = visible(j.x, j.z, 2); if (has('kelereng') && v) v = lit(j.x, j.z); const mv = flip() ? v : !v;
+  if (j.leave) { if (!visible(j.x, j.z)) { j.on = false; j.leave = false; W.pile = { x: j.x, z: j.z }; Snd.noise({ f: 2400, d: .7, g: .5, to: src(j.x, j.z) }); } return; }
+  if (mv) {
+    if (d > 24 || World.far(j.x, j.z) < 0) { const s = hidden(12, 18); if (s) { j.x = s[0]; j.z = s[1]; } return; }
+    if (d < 2.5 && j.warn <= 0 && !j.near) { j.near = true; j.warn = opt.soft ? 1.2 : .9; fx.hop(src(j.x, j.z, { ref: 1.6 }), 1.5); cue('jerami bergesek, dekat sekali', j.x, j.z); }
+    if (j.warn > 0) { j.warn -= dt; return; }
+    const two = G.jer[0].on && G.jer[1].on ? .62 : 1, sp = Math.min(4.3, 2.75 + G.found.length * .2) * two * Math.max(.7, 1 - G.deaths * .07); /* tiap kematian memberi sedikit kelonggaran */ if (chase(j, sp)) { j.moved += dt; j.hopT += dt; j.snd -= dt; if (j.snd < 0) { j.snd = .34; fx.hop(src(j.x, j.z, { ref: 2.6 }, 1.5), 1); if (now > j.cueT) { j.cueT = now + 6; cue('jerami bergesek', j.x, j.z); } } }
+    if (dist(j.x, j.z, P.x, P.z) < .95 && !safeAt(P.x, P.z)) die('jerami', j);
+  } else { if (j.moved > .25) { j.pose = 1 + Math.random() * 3 | 0; if (d < 6) { j.pose = 2; Snd.fx.creak(src(j.x, j.z)); if (d < 3.4 && !j.boo) { j.boo = now; Snd.fx.sting(opt.soft ? .25 : .7); G.tear = .5; } } } j.moved = 0; if (d > 4) j.near = false; if (j.boo && now - j.boo > 14) j.boo = 0; }
+}
+/* ---------- Emak ---------- */
+function updEmak() {
+  const e = G.em; if (!e.on) return; const d = dist(e.x, e.z, P.x, P.z), v = visible(e.x, e.z, 2.1);
+  if (v) { e.linger = has('sandal') ? 1.3 : 0; if (!e.met) { e.met = 1; say(G.found.length < 4 ? 'Jangan ditatap. Ia hanya berjalan kalau dilihat.' : '', 4); } } else e.linger -= dt;
+  const heard = has('boneka') && P.run && P.v > 2.6 && d < 17; let mv = flip() ? !v : v || e.linger > 0; if (heard) { mv = true; if (now > (e.hc || 0)) { e.hc = now + 7; cue('Emak mendengar langkahmu', e.x, e.z); } }
+  if (e.leave) { if (!v) { e.on = false; e.leave = false; cue('senandung itu menjauh'); } }
+  hum.move(e.x, 1.7, e.z); e.hum -= dt; if (e.hum < 0) { e.hum = mv ? 1.8 : 4.4; fx.lull(hum.in, mv); if (now > (e.cu || 0)) { e.cu = now + 9; cue('senandung perempuan', e.x, e.z); } }
+  if (mv) { e.seen += dt; e.v = Math.min(flip() ? 3 : 4.4, 1.7 + e.seen * .42 + G.found.length * .08); chase(e, e.v); e.rs = (e.rs || 0) - dt; if (e.rs < 0 && d < 9) { e.rs = 1.5; fx.rasp(hum.in); } }
+  else { e.seen = Math.max(0, e.seen - dt * .7); e.wait -= dt; if (e.wait < 0 && d > 7 && !v) { e.wait = R(9, 14); const s = hidden(8, 14, goal()); if (s) { e.x = s[0]; e.z = s[1]; e.ry = Math.atan2(P.x - e.x, P.z - e.z); } } if (!v) e.ry += wrap(Math.atan2(P.x - e.x, P.z - e.z) - e.ry) * Math.min(1, dt); }
+  if (dist(e.x, e.z, P.x, P.z) < 1.05 && !safeAt(P.x, P.z)) die('emak', e);
+}
+
+/* ---------- sutradara: memuncak, lalu dipaksa mundur ---------- */
+function hunt(who) {
+  G.phase = 'hunt'; G.pt = R(50, 72); G.heat = 0; const n = G.found.length; who = who || (n < 2 ? 'j' : n === 2 ? 'e' : Math.random() < .2 + n * .08 - G.deaths * .12 ? 'je' : Math.random() < .5 ? 'j' : 'e');
+  amb.crickets.set(0, .5); amb.wind.set(.12, 1); amb.drone.set(.4 + n * .04, 2);
+  if (who.includes('j')) for (let i = 0; i < (has('seruling') ? 2 : 1); i++) { const s = hidden(13, 19); if (s) Object.assign(G.jer[i], mkJer(), { on: true, x: s[0], z: s[1] }); }
+  if (who.includes('e')) { const s = hidden(10, 16, goal()); if (s) Object.assign(G.em, { on: true, leave: false, x: s[0], z: s[1], seen: 0, wait: R(9, 14), hum: .5, linger: 0, met: G.em.met }); }
+}
+function calm(t) { G.phase = 'calm'; G.pt = t || R(20, 32) - G.found.length; for (const o of [...G.jer, G.em]) if (o.on) o.leave = true; quiet(3); }
+function direct() {
+  G.pt -= dt; const act = [...G.jer, G.em].filter(o => o.on); let m = 99; for (const o of act) m = Math.min(m, dist(o.x, o.z, P.x, P.z)); const k = act.length ? clamp(1.2 - m / 10, 0, 1) : 0; G.near = k; amb.fear.set(k * k * .8, .3);
+  if (k > .3) { G.hbT -= dt; if (G.hbT < 0) { G.hbT = 1.05 - k * .5; Snd.fx.heart(k * .55); } }
+  if (G.phase === 'hunt') { G.heat += dt * (m < 3 ? .1 : m < 7 ? .055 : 0); if (G.pt < 0 || G.heat > 1) calm(); } else if (G.pt < 0 && G.found.length && !G.fin && !safeAt(P.x, P.z)) hunt();
+}
+
+/* ---------- penampakan: masing-masing hanya sekali ---------- */
+const ahead = (d, s = 0) => { const y = P.yaw; return [P.x + Math.sin(y) * d + Math.cos(y) * s, P.z - Math.cos(y) * d + Math.sin(y) * s]; };
+const open = (d, s = 0) => { const p = ahead(d, s); return World.free(p[0], p[1]) && !World.blocked(P.x, P.z, p[0], p[1]) ? p : null; };
+const inside = () => W.rooms.some(r => P.x > r[0] && P.x < r[2] && P.z > r[1] && P.z < r[3]);
+const SC = {
+  lari() { const a = open(11, -5), b = open(11, 5); if (!a || !b || inside()) return; const s = src(a[0], a[1], { ref: 4 }, 3); fx.patter(s, 14); after(.9, () => fx.laugh(src(b[0], b[1], { ref: 3 }))); cue('anak kecil berlari', a[0], a[1]); G.ap.push({ k: 'kid', i: 1, x: a[0], z: a[1], b, sp: 6.4, t: 1.7, run: 1 }); return 1; },
+  ayunan() { const s = W.swing, d = dist(P.x, P.z, s.x, s.z); if (d > 15 || d < 7 || !visible(s.x, s.z)) return; G.ap.push({ k: 'swing', t: 16, x: s.x, z: s.z, c: 0 }); cue('rantai ayunan berderit', s.x, s.z); return 1; },
+  jendela() { const h = W.shut.find(q => { const d = dist(P.x, P.z, q[0], q[1]); return d < 17 && d > 7 && visible(q[0], q[1] + (q[1] > 0 && q[1] < 12 ? -1 : 1) * (q[3] / 2 + .3), 2); }); if (!h) return; const f = h[1] > 0 && h[1] < 12 ? -1 : 1; G.ap.push({ k: 'win', x: h[0] + 1.2, z: h[1] + f * (h[3] / 2 + .05), t: 6 }); Snd.fx.tick(src(h[0], h[1], { ref: 5 })); return 1; },
+  bola() { const p = open(9); if (!p || inside()) return; const b = ahead(1.3); G.ap.push({ k: 'ball', x: p[0], z: p[1], b, sp: 2.3, t: 9 }); cue('bola menggelinding', p[0], p[1]); for (let i = 0; i < 7; i++) after(i * .5, () => Snd.noise({ f: 260, d: .1, g: .5, to: src(p[0], p[1], { ref: 4 }) })); after(4, () => { const q = ahead(-2); fx.laugh(src(q[0], q[1], { ref: 1.5 })); cue('tawa anak', q[0], q[1]); }); return 1; },
+  baris() { if (G.found.length < 3 || inside() || !open(11) || !open(11, -3) || !open(11, 3)) return; for (let i = 0; i < 7; i++) { const p = ahead(11, (i - 3) * .95); G.ap.push({ k: 'kidH', i, x: p[0], z: p[1], ry: -P.yaw + Math.PI, t: 9, shy: 6.5 }); } amb.crickets.set(0, .1); amb.wind.set(0, .3); return 1; },
+  ketuk() { const h = W.shut.find(q => dist(P.x, P.z, q[0], q[1]) < 8); if (!h) return; const s = src(h[0], h[1], { ref: 3.4 }, 6); Snd.fx.knock(s, 3); cue('ketukan dari dalam rumah', h[0], h[1]); after(2, () => { Snd.voice('udah belum', 380, s, { step: .2, size: 1.3, g: .8 }); say('“Sudah belum?”', 2.6); }); return 1; },
+  langkah() { if (P.v < 1.5 || inside()) return; G.ap.push({ k: 'steps', t: 9, n: 0 }); return 1; },
+  menoleh() { if (G.found.length < 2 || !G.dec.some(d => visible(d.x, d.z))) return; G.turn = true; cue('leher jerami berderak'); for (const d of G.dec.slice(0, 8)) Snd.fx.creak(src(d.x, d.z, { ref: 3 })); return 1; },
+  kentongan() { if (G.found.length < 2) return; const s = src(P.x * .2, -34, { ref: 12 }, 9); for (let i = 0; i < 8; i++) after(i * (.9 - i * .07), () => Snd.fx.kentongan(s, 1)); cue('kentongan, jauh', 0, -34); return 1; },
+  panggil() { const p = goal(), s = src(P.x + (p[0] - P.x) * .4, P.z + (p[1] - P.z) * .4, { ref: 7 }, 5); Snd.voice('udah belum', 420, s, { step: .26, size: 1.35, g: .9, fall: 1.05 }); cue('“sudah beluuum?”', p[0], p[1], 3.5); return 1; },
+  gagak() { const p = open(6, 3); if (!p) return; fx.crow(src(p[0], p[1], { ref: 4 })); cue('burung terbang kaget', p[0], p[1]); return 1; }
+};
+function scares() {
+  G.scT -= dt; if (G.scT < 0 && G.shut < .5 && G.heat < .5) { const l = Object.keys(SC).filter(k => !G.did.includes(k)); for (let i = 0; i < 3 && l.length; i++) { const k = pick(l); if (SC[k]()) { G.did.push(k); G.scT = R(20, 34); break; } } if (G.scT < 0) G.scT = 1.5; }
+  for (const a of G.ap) {
+    a.t -= dt; const d = dist(a.x, a.z, P.x, P.z);
+    if (a.b) { const e = dist(a.x, a.z, a.b[0], a.b[1]); if (e > .1) { const s = Math.min(e, a.sp * dt); a.ry = Math.atan2(a.b[0] - a.x, a.b[1] - a.z); a.x += (a.b[0] - a.x) / e * s; a.z += (a.b[1] - a.z) / e * s; } else if (a.k === 'kid') a.t = 0; }
+    if (a.shy && d < a.shy) { for (const q of G.ap) if (q.shy) q.t = 0; Snd.fx.drop(); G.tear = .7; G.flick = .5; quiet(2); }
+    if (a.k === 'swing') { a.c -= dt; if (a.c < 0) { a.c = 1.35; Snd.fx.creak(src(a.x, a.z, { ref: 3 }, 2)); } if (d < 5) { a.t = Math.min(a.t, 0); fx.laugh(src(a.x, a.z)); } }
+    if (a.k === 'win' && d < 5.5) a.t = 0;
+    if (a.k === 'steps') { a.n -= dt; if (a.n < 0 && a.t > 0) { a.n = .52; const p = ahead(-2.6), s = src(p[0], p[1], { ref: 1.6 }, 1.5, .1); Snd.noise({ f: 420, d: .1, g: .6, to: s }); if (P.v < .3) { a.t = Math.min(a.t, 1.6); if (!a.c) { a.c = 1; cue('langkah di belakangmu belum berhenti', p[0], p[1]); } } } }
+  } G.ap = G.ap.filter(a => a.t > 0);
+  if (G.turn) for (const d of G.dec) if (!visible(d.x, d.z)) d.ry = Math.atan2(P.x - d.x, P.z - d.z);
+}
+
+/* ---------- memejamkan mata ---------- */
+function eyes() {
+  const want = keys.Space && !G.dead; G.blT = 0;
+  if (has('layangan') && !G.fin && !want) { G.blink -= dt; if (G.blink < 0) { G.bl = .42; G.blink = R(8, 13); } if (G.blink < 1 && !G.bw) { G.bw = 1; cue('matamu perih'); } if (G.blink > 2) G.bw = 0; } G.bl = Math.max(0, G.bl - dt);
+  const t = want || G.bl > 0 ? 1 : 0; G.shut += clamp(t - G.shut, -dt * 9, dt * 9); $('#lid').style.opacity = G.shut < .02 ? 0 : G.shut * (G.shut > .95 ? 1 : .96);
+  if (G.fin) return finale(want);
+  if (want && G.shut > .9) {
+    if (!G.eyes) amb.breath.set(.35, .3); G.eyes += dt; const c = G.count; G.count += dt / 1.15; $('#num').textContent = NUM[Math.min(9, G.count | 0)]; $('#num').style.opacity = .16 + G.count * .05;
+    if ((G.count | 0) !== (c | 0) && G.count < 10) { const n = NUM[Math.min(9, G.count | 0)], a = ahead(-1.4, Math.sin(G.count * 2)); Snd.voice(n, 330, src(a[0], a[1], { ref: 1 }), { whisper: true, breath: 1.2, step: .16, g: .35 + G.count * .07, size: 1.25 }); if ((G.count | 0) === 7) { cue('jari dingin menyentuh kelopakmu. Buka mata!'); fx.rasp(src(a[0], a[1], { ref: 1 })); } }
+    G.giggle -= dt; if (G.giggle < 0) { G.giggle = 2; listenKids(); } if (G.count >= 10) return die('tangan');
+  } else {
+    if (G.eyes) { amb.breath.set(0, .3); $('#num').style.opacity = 0; if (G.eyes > 3.6 && !G.did.includes('muka') && G.found.length >= 2 && open(1.5) && !want) { G.did.push('muka'); const p = ahead(1.35); G.ap.push({ k: 'kid', i: 0, x: p[0], z: p[1], ry: -P.yaw, t: .65 }); P.pitch = -.3; Snd.fx.sting(opt.soft ? .35 : 1); Snd.voice('aa', 520, null, { g: .7, size: 1.4, step: .3 }); } G.eyes = 0; }
+    G.count = Math.max(0, G.count - dt * .75); G.giggle = Math.min(G.giggle, .5);
+  }
+}
+/* tawa selalu jujur: datang dari benda terdekat */
+function listenKids() {
+  const l = G.items.filter(i => !has(i.id)).map(i => ({ n: ITEMS.find(q => q.id === i.id).kid, p: i.p })); if (!l.length) { l.push({ n: 'pohon beringin', p: [0, 0] }); if (!G.me) l.push({ n: 'tangis', p: [-12, 19.6], cry: 1 }); }
+  l.sort((a, b) => dist(a.p[0], a.p[1], P.x, P.z) - dist(b.p[0], b.p[1], P.x, P.z)); G.li = ((G.li || 0) + 1) % Math.min(2, l.length); const t = l[G.li], d = dist(t.p[0], t.p[1], P.x, P.z), k = Math.min(1, 9 / d), s = src(P.x + (t.p[0] - P.x) * k, P.z + (t.p[1] - P.z) * k, { ref: 3 + 14 / (d + 3), roll: .8 }, 3);
+  const f = d < 7 ? 'dekat sekali' : d < 16 ? 'dekat' : d < 30 ? 'agak jauh' : 'jauh'; if (t.cry) { Snd.voice('uuuu', 300, s, { step: .3, size: 1.3, g: .8, breath: .4, fall: .8 }); cue('anak menangis, ' + f, t.p[0], t.p[1]); } else { fx.laugh(s, 380 + G.li * 70); cue('tawa ' + t.n + ', ' + f, t.p[0], t.p[1]); }
+}
+/* hitungan terakhir di pohon beringin */
+function finale(want) {
+  const f = G.fin; if (!f.go) { f.t += dt; if (want && G.shut > .9) { f.go = 1; f.t = 0; f.n = -1; G.jer.forEach(j => j.on = false); G.em.on = false; } else if (f.t > 9) { f.t = 5; cue('mereka semua keluar dari gelap'); } return; }
+  if (!want) { f.o = (f.o || 0) + dt; if (f.o > .3) die('intip'); return; } f.o = 0; f.t += dt; const n = f.t / 1.75 | 0; $('#num').textContent = NUM[Math.min(9, n)]; $('#num').style.opacity = .5; amb.fear.set(Math.min(.8, n * .09), .4);
+  if (n !== f.n) {
+    f.n = n; if (n >= 10) return ending(G.me ? 'terakhir' : 'inglo'); Snd.voice(NUM[n], 175, null, { step: .17, g: .55, breath: .15 }); Snd.fx.heart(.3 + n * .05); const at = (d, s) => { const p = ahead(d, s); return src(p[0], p[1], { ref: 1.4 }, 5); };
+    if (n === 1) { fx.patter(at(-3, 2), 12); cue('langkah kaki mengelilingi pohon'); } if (n === 2) { Snd.voice('ok elap ak uka atanya', 205, at(0, -1.6), { step: .19, g: .8 }); say('“Kok merem, Nak? Buka matanya. Sudah selesai.”', 3.4); }
+    if (n === 4) { for (let i = 0; i < 6; i++) after(i * .22, () => fx.hop(at(R(-3, 3), R(-3, 3)), 1.4)); cue('jerami bergesek dari segala arah'); } if (n === 5) fx.lull(at(1.2, .4), true); if (n === 6) { Snd.voice('ami i epanmu', 420, at(1, 0), { step: .2, g: .9, size: 1.35 }); say('“Kami di depanmu. Lihat, deh.”', 3); }
+    if (n === 7) { cue('jari dingin menyentuh kelopakmu'); fx.rasp(at(.5, 0), 1.2); } if (n === 8) { Snd.fx.scream(opt.soft ? .15 : .5); say('“BUKA MATAMU!”', 1.6); } if (n === 9) { amb.fear.set(0, .1); amb.drone.set(0, .1); }
+  }
+}
+
+/* ---------- mati, bangun, tamat ---------- */
+const WAKE = { jerami: 'Mulutmu penuh jerami.', emak: 'Tanganmu masih terasa digandeng.', tangan: 'Ada bekas jari di kelopak matamu.', intip: 'Yang jaga tidak boleh mengintip. Hitungannya diulang.' };
+function die(k, who) {
+  if (G.dead) return; G.dead = { k, t: 0, y: P.yaw, who }; if (!G.how.includes(k)) G.how.push(k); G.deaths++; G.shut = 0; $('#lid').style.opacity = 0; $('#num').style.opacity = 0; prompt(''); amb.fear.set(1, .02); amb.breath.set(0, .1); G.ap = []; G.mir = false; $('#mir').style.display = 'none'; P.pitch = .02; $('#cap').style.opacity = $('#snd').style.opacity = 0; if (who) P.yaw = Math.atan2(who.x - P.x, -(who.z - P.z));
+  const s = opt.soft ? .3 : 1; if (k === 'jerami') { Snd.fx.scream(s * .9); Snd.noise({ f: 2600, d: 1.3, g: .8 * s }); } else if (k === 'emak') { fx.lull(null, true); after(.75, () => Snd.fx.scream(s)); } else if (k === 'tangan') { Snd.voice('udah', 430, null, { step: .3, size: 1.35, g: 1 * s }); after(.35, () => Snd.fx.sting(s)); } else { fx.laugh(null, 460, 11); after(.5, () => Snd.fx.scream(s)); }
+}
+function wake() {
+  const k = G.dead.k; if (G.deaths >= 5) return ending('giliran'); if (G.graves.length < 6 && World.free(P.x, P.z)) G.graves.push([P.x, P.z, R(0, 6)]); saveGame(); quiet(.5);
+  const n = 5 - G.deaths; cards([['Terbangun', WAKE[k] + '\nDi tempat kamu jatuh kini berdiri orang-orangan baru. Ia memakai jaketmu.' + (n === 1 ? '\nTinggal satu jaket lagi.' : ''), 5.4]], () => { reset(); G.pt = R(20, 28); quiet(1); });
+}
+const ENDS = {
+  pulang: () => [['', 'Kamu keluar gerbang dengan ' + G.found.length + ' benda di saku.\nDi belakangmu ada yang mulai berhitung lagi.'], ['', '“Satu… dua… tiga…”\nSuaranya tujuh. Lalu delapan, dengan suaramu.'], ['Pulang duluan, lagi', 'Akhir 1 dari 4']],
+  inglo: () => [['', '“…sepuluh.”\nKamu membuka mata. Tujuh pasang jejak kaki kecil mengelilingi pohon, lalu pergi ke arah pagi.'], ['', 'Satu per satu mereka menepuk batang beringin.\n“Inglo.” “Inglo.” “Inglo.”'], ['', 'Yang terakhir berhenti di depanmu.\n“Kamu kok nggak ikut pulang?”'], ['Semua ketemu', 'Akhir 2 dari 4\n\nTujuh tepukan. Seharusnya delapan.']],
+  terakhir: () => [['', '“…sepuluh.”\nKamu membuka mata, dan tanganmu kecil sekali.'], ['', 'Baju di sumur itu bajumu. Kamu tidak pernah pulang malam itu.\nKamu sembunyi terlalu pintar, sampai tak seorang pun bisa menemukanmu.'], ['', 'Emak menunduk. Di balik rambutnya ia menangis.\n“Nah. Ketemu juga anak Emak yang terakhir.”'], ['Yang terakhir ngumpet', 'Akhir 3 dari 4']],
+  giliran: () => [['', 'Lima jaket. Lima orang-orangan.\nYang keenam tidak butuh jaket.'], ['', 'Pagi datang dan kamu tidak bisa menoleh.\nAda jerami di dalam lengan bajumu.'], ['Giliranmu jaga', 'Akhir 4 dari 4']]
+};
+function ending(k) {
+  $('#lid').style.opacity = 0; $('#num').style.opacity = 0; for (const a in amb) amb[a].set(0, 1); const e = store.get('ends', []); if (!e.includes(k)) { e.push(k); store.set('ends', e); } if (k === 'giliran') { G.deaths = 2; saveGame(); } else store.del('save'); G.end = k; const l = ENDS[k](), m = Math.floor(G.time / 60);
+  l[0][3] = () => Snd.fx.drop(); l[l.length - 2][3] = () => k === 'giliran' ? fx.hop() : k === 'terakhir' ? fx.lull() : fx.laugh(null, 400, 9); const z = l[l.length - 1]; const mati = k === 'giliran' ? 5 : G.deaths; z[1] += `\n\nKetemu ${G.found.length} dari 7. Mati ${mati} kali. ${m} menit.${k === 'giliran' ? '\nPilih Lanjutkan untuk mencoba lagi dari titik simpan terakhir.' : ''}`; z[2] = 11; cards(l, toMenu);
+}
+
+/* ---------- pemain dan interaksi ---------- */
+function collide() {
+  const r = .3; for (let it = 0; it < 2; it++) {
+    for (const s of W.walls) { if (Math.min(s[0], s[2]) > P.x + 1 || Math.max(s[0], s[2]) < P.x - 1 || Math.min(s[1], s[3]) > P.z + 1 || Math.max(s[1], s[3]) < P.z - 1) continue; const dx = s[2] - s[0], dz = s[3] - s[1], t = clamp(((P.x - s[0]) * dx + (P.z - s[1]) * dz) / (dx * dx + dz * dz), 0, 1), px = s[0] + dx * t, pz = s[1] + dz * t, d = dist(P.x, P.z, px, pz); if (d < r && d > 1e-5) { P.x = px + (P.x - px) / d * r; P.z = pz + (P.z - pz) / d * r; } }
+    for (const b of W.solids) { if (P.x < b[0] - r || P.x > b[2] + r || P.z < b[1] - r || P.z > b[3] + r) continue; const px = clamp(P.x, b[0], b[2]), pz = clamp(P.z, b[1], b[3]), d = dist(P.x, P.z, px, pz); if (d < r) { if (d > 1e-5) { P.x = px + (P.x - px) / d * r; P.z = pz + (P.z - pz) / d * r; } else { const o = [P.x - b[0], b[2] - P.x, P.z - b[1], b[3] - P.z], m = o.indexOf(Math.min(...o)); if (m === 0) P.x = b[0] - r; else if (m === 1) P.x = b[2] + r; else if (m === 2) P.z = b[1] - r; else P.z = b[3] + r; } } }
+  } P.x = clamp(P.x, -34.4, 34.4); P.z = clamp(P.z, -34.4, 34.9);
+}
+function move() {
+  const ox = P.x, oz = P.z, w = keys.ShiftLeft || keys.ShiftRight, slow = G.shut > .5 ? .45 : 1; P.run = w && P.st > .04 && slow === 1; if (P.st <= .04) keys.ShiftLeft = keys.ShiftRight = false; if (G.fin) { P.v = 0; P.yaw += ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * dt * 2.2; return; }
+  const l = walkInput(2.15 * slow, P.run && 3.95); P.st = clamp(P.st + (P.run && l ? -dt / 6.5 : dt / 6), 0, 1); collide(); const m = dist(ox, oz, P.x, P.z); P.v = m / dt; P.bob += m; P.step += m; if (P.step > (P.run ? 1.15 : .78)) { P.step = 0; Snd.fx.step(P.run, inside()); }
+  if (P.st < .25 && now > (G.gasp || 0)) { G.gasp = now + 1; Snd.noise({ f: 1100, q: 1, a: .2, d: .6, g: .12 }); }
+}
+function targets() {
+  const L = []; for (const i of G.items) if (!has(i.id) && !World.blocked(P.x, P.z, i.p[0], i.p[1])) { const d = ITEMS.find(q => q.id === i.id); L.push({ x: i.p[0], z: i.p[1], y: .2, r: 2.1, c: .8, pri: .3, t: `Ambil ${d.id} ${d.kid}`, f: () => take(d) }); }
+  W.lamps.forEach((l, i) => { if (!l.on && !G.lampUsed[i]) L.push({ x: l.x, z: l.z, y: 1.6, r: 2, t: 'Nyalakan pelita (tempat aman 45 detik)', f: () => light(i) }); });
+  if (G.found.length === 7) { L.push({ x: 0, z: 0, y: 1.5, r: 3.6, c: .7, t: 'Hitung sampai sepuluh', f: startFinale }); if (!G.me) L.push({ x: -12, z: 19.6, y: .8, r: 2.4, c: .7, t: 'Ambil baju di bibir sumur', f: takeMe }); } else L.push({ x: 0, z: 0, y: 1.5, r: 3, c: .75, t: 'Lihat goresan', f: () => say('Goresan hitungan, tiga puluh satu malam. Masih ada tempat untuk ' + left() + ' nama.') });
+  L.push({ x: 0, z: 35, y: 1.5, r: 2.4, c: .6, hold: 1.8, t: G.found.length ? 'Tahan: pulang sekarang' : 'Pulang', f: () => G.found.length ? ending('pulang') : say('Aku belum mencari siapa-siapa. Dulu juga begini.') });
+  L.push({ x: -.5, z: -32.4, y: 1.6, r: 3, t: 'Baca papan tulis', f: () => say(G.found.length > 4 ? '“Yang jaga:” sudah terisi. Itu tulisan tanganku waktu kecil.' : 'Tujuh nama. “Yang jaga:” kosong.') });
+  L.push({ x: 18.96, z: -10.6, y: .9, r: 2, t: 'Lihat gambar anak-anak', f: () => say('Delapan anak digandeng satu perempuan tinggi. Yang kedelapan wajahnya dicoret.') });
+  L.push({ x: 26, z: -28.4, y: 1, r: 2, t: 'Periksa jerami', f: () => say('Baju anak-anak dijahit jadi karung. Ada yang membuat orang-orangan ini supaya kampung tetap terasa ramai.') });
+  L.push({ x: 7.2, z: 19, y: .9, r: 1.8, t: 'Baca buku utang', f: () => say('“Emak: susu 8 kaleng.” Tiap hari. Padahal ia tidak punya anak.') }); return L;
+}
+function take(d) {
+  G.found.push(d.id); G.cp = [P.x, P.z, P.yaw]; saveGame(); fx.bell(); after(.7, () => fx.laugh(src(P.x, P.z + .4), 430, 9)); const n = left(); calm(n ? R(9, 13) : 24); G.jer.forEach(j => { j.leave = true; });
+  cards([[d.kid + ' ketemu', d.note + (d.id !== 'lonceng' && G.found[G.found.length - 2] === 'lonceng' ? '\n\nAturan tidak lagi terbalik.' : ''), 8]], () => { say(n ? n + ' anak lagi.' : 'Semua sudah ketemu. Kembali ke beringin dan selesaikan hitungannya.', 5); if (!n) after(6, () => say('Tapi ada satu suara lagi. Pejamkan mata dan dengarkan.', 5)); if (d.id === 'kelereng' || n === 6) after(5.5, () => say(n === 6 ? 'Ada orang-orangan sawah yang tadi tidak di sana. Jangan lepaskan pandanganmu darinya.' : '', 5)); });
+}
+function takeMe() { G.me = true; saveGame(); Snd.fx.drop(); cards([['', 'Baju anak lelaki, lembap, dan topi merah.\nDi kerahnya ada nama yang dijahit. Namamu.', 6]], () => { say('Pulang malam itu… aku pulang, kan?', 5); hunt('je'); }); }
+function light(i) { const l = W.lamps[i]; l.on = true; G.lampT[i] = 45; G.lampUsed[i] = 1; G.cp = [P.x, P.z, P.yaw]; fx.match(); rebake(l.x, l.z); saveGame(); say('Tersimpan. Selama pelita menyala, mereka tidak bisa mendekat.', 4); if (G.phase === 'hunt') G.pt = Math.min(G.pt, 12); }
+function startFinale() { G.fin = { t: 0 }; G.cp = [P.x, P.z, P.yaw]; saveGame(); G.jer.forEach(j => j.on = false); G.em.on = false; amb.crickets.set(0, .5); amb.wind.set(0, .5); P.yaw = Math.atan2(P.x, -P.z); say('Tahan Spasi. Hitung sampai sepuluh. Apa pun yang terdengar, jangan buka mata.', 8); }
+function book() {
+  const rule = [`<b>Jerami</b> bergerak saat ${flip() ? '<u>dilihat</u>' : 'tidak dilihat'}.`, G.found.length > 1 ? `<b>Emak</b> bergerak saat ${flip() ? '<u>tidak dilihat</u>' : 'dilihat'}. Jangan sampai bersentuhan.` : null, 'Memejamkan mata membuat tawa mereka terdengar. Jangan sampai hitungan kesepuluh.', ...G.found.map(f => { const d = ITEMS.find(q => q.id === f); return d.s ? `<b>${d.rule}.</b> ${d.s}` : null; })].filter(Boolean);
+  read(`<div id="two"><div><h3>Catatan yang jaga</h3>${flip() ? '<p class="odd">SEDANG TERBALIK</p>' : ''}<ol>${rule.map(r => `<li>${r}</li>`).join('')}</ol><p>${ITEMS.map(i => has(i.id) ? `<s>${i.kid}</s>` : `${i.kid} (${i.at})`).join(', ')}</p></div><canvas id="map" width="300" height="300"></canvas></div><small>Tekan J atau E untuk menutup</small>`); drawMap();
+}
+function drawMap() {
+  const g = $('#map').getContext('2d'), q = v => 150 + v * 4; g.strokeStyle = g.fillStyle = '#3a2c1c'; g.lineWidth = 6; g.globalAlpha = .25; const ln = (...p) => { g.beginPath(); g.moveTo(q(p[0]), q(p[1])); g.lineTo(q(p[2]), q(p[3])); g.stroke(); }; ln(0, 36, 0, -25); ln(-33, 0, 33, 0); ln(-28, 16, 0, 16); ln(0, 13.6, 19, 13.6); g.globalAlpha = 1; g.lineWidth = 1.5; g.font = '12px "Segoe Print",cursive'; g.textAlign = 'center';
+  for (const [x, z, w, d, t] of [[0, -29, 13, 7, 'sekolah'], [-15, -10, 7, 6, 'rumah Tini'], [15, -10, 8, 6.4, 'rumah Emak'], [8.5, 18.6, 5.4, 4.6, 'warung'], [26, -26, 7.4, 6, 'lumbung'], [26.5, 14.5, 15, 21, 'sawah'], [-26.5, 15, 13, 14, 'kuburan'], [-27, -24, 14, 15, 'kebun pisang'], [-12, 19.6, 2, 2, 'sumur'], [0, 0, 3, 3, 'beringin']]) { const i = ITEMS.find(q => q.at === t); g.strokeRect(q(x - w / 2), q(z - d / 2), w * 4, d * 4); g.fillText(t + (i && has(i.id) ? ' ✓' : ''), q(x), q(z + (d < 4 ? 4 : 1))); }
+  g.fillText('gerbang', q(0), q(36)); W.lamps.forEach((l, i) => { g.fillStyle = G.lampUsed[i] ? '#8a7a5c' : '#c0701c'; g.beginPath(); g.arc(q(l.x), q(l.z), 3.5, 0, 7); g.fill(); }); g.fillStyle = '#9b2415'; g.save(); g.translate(q(P.x), q(P.z)); g.rotate(P.yaw); g.beginPath(); g.moveTo(0, -8); g.lineTo(5, 6); g.lineTo(-5, 6); g.fill(); g.restore();
+}
+H.key = c => { if (G.dead) return; if (c === 'KeyF') { G.flash = !G.flash; Snd.fx.click(); } else if (c === 'KeyJ' && !G.fin) book(); else if (c === 'KeyE' && G.shut < .5 && !G.fin) { const t = aim(targets()); if (t && !t.hold) t.f(); else if (t && !G.found.length) t.f(); } };
+
+/* ---------- gambar ---------- */
+function pose(j) { const p = j.pose, sw = Math.abs(Math.sin(j.hopT * 9)) * .1; return (x, y, z) => { const a = Math.abs(x), s = Math.sign(x); let X = x, Y = y, Z = z; if (a > .24 && y > 1) { const k = a - .24; if (p === 1) { X = s * (.24 + k * .5); Z = z + k * .95; Y = y + k * .12; } else if (p === 2) { X = s * (.24 + k * .25); Z = z + k * 1.08; Y = y + k * .25; } else if (p === 3) { X = s * (.24 + k * .55); Y = y - k * .9; } } const l = p === 2 ? .2 : p === 3 ? .08 : 0; return [X + (p === 3 ? Y * .09 : 0), Y + sw, Z + Y * l]; }; }
+function drawJer(x, z, ry, j, lamp, big, mine) { const f = pose(j), q = f(0, 1.78, 0), c = Math.cos(ry), s = Math.sin(ry); E.draw(mine ? D.jBodyM : D.jBody, { x, z, ry, lamp, warp: f }); E.draw(big ? D.jHeadD : D.jHead, { x: x + q[0] * c + q[2] * s, y: q[1], z: z - q[0] * s + q[2] * c, ry, lamp, warp: (a, b, d) => { const k = j.pose === 3 ? .45 : j.pose === 2 ? -.2 : .06; return [a + b * k, b - a * k, d]; } }); }
+function drawEmak(x, z, ry, lamp, o = {}) { const w = now * (o.v || 1), sw = .02 + (o.v || 0) * .006, lift = o.arm || 0; E.draw(D.eBody, { x, y: o.y || 0, z, ry, lamp, warp: (a, b, c) => { const q = Math.abs(a) > .25 && b < 1.7 && b > .1 ? (1.7 - b) * lift : 0; return [a * (1 - q * .4) + Math.sin(w + b * 4) * sw * (1.9 - b), b + q * 1.3, c + Math.cos(w * .8 + a * 5) * sw * (1.8 - b) + (b > 1.1 ? (b - 1.1) * .28 : 0) + q * .75]; } }); E.draw(o.face ? D.eHeadD : D.eHead, { x: x + Math.sin(ry) * .3, y: (o.y || 0) + 2, z: z + Math.cos(ry) * .3, ry, lamp, warp: (a, b, c) => { const g = o.tilt ?? .24; return [a + b * g, b - a * g, c + (b < -.2 ? Math.sin(w + b * 3) * .03 : 0)]; } }); }
+function render() {
+  const q = G.dead, b = opt.shake ? 1 : 0; cam.x = P.x; cam.z = P.z; cam.y = 1.6 + Math.sin(P.bob * 8) * .024 * b + Math.sin(now * 1.3) * .006; cam.yaw = P.yaw + (G.mir ? Math.PI : 0); cam.pitch = G.mir ? 0 : P.pitch; cam.roll = 0; let fade = 1;
+  if (q) { const s = opt.soft ? .2 : 1; cam.roll = Math.sin(q.t * 29) * .035 * s; cam.yaw += Math.sin(q.t * 41) * .014 * s; if (q.k === 'emak') cam.y += Math.min(.75, q.t * .6); if (q.k === 'jerami') cam.pitch = .12; fade = clamp((q.t < .05 ? 0 : 1) * (2 - q.t) / .35, 0, 1); }
+  E.begin(); const vis = []; for (const c of W.chunks) { const d = dist(c.x, c.z, P.x, P.z) - c.r; if (d < 27) vis.push([d, c.m]); } vis.sort((a, c) => a[0] - c[0]); for (const v of vis) E.draw(v[1]);
+  const la = (x, z) => E.lampAt(x, 1, z, W.lamps, World.blocked), near = (x, z, d = 27) => dist(x, z, P.x, P.z) < d;
+  W.lamps.forEach((l, i) => { if (l.on) E.draw(D.flame, { x: l.x, z: l.z, s: 1 + Math.sin(now * 7 + i) * .06, ry: now }); });
+  const sw = G.ap.find(a => a.k === 'swing'), sa = sw ? Math.sin(now * 2.3) * .5 : Math.sin(now * .8) * .03, S = W.swing; if (near(S.x, S.z)) { E.draw(D.seat, { x: S.x, y: 2.38, z: S.z, lamp: la(S.x, S.z), warp: (x, y, z) => [x, y * Math.cos(sa) - z * Math.sin(sa), z * Math.cos(sa) + y * Math.sin(sa)] }); if (sw) E.draw(D.kid[5], { x: S.x, y: .28, z: S.z - 1.6 * Math.sin(sa), lamp: 3, ry: Math.PI }); }
+  for (const i of G.items) if (!has(i.id) && near(i.p[0], i.p[1], 22)) E.draw(D.item[i.id], { x: i.p[0], z: i.p[1], y: .02, ry: .6 }); if (G.found.length === 7 && !G.me) E.draw(D.item.baju, { x: -12, y: .81, z: 20.45 });
+  for (const d of G.dec) if (near(d.x, d.z)) drawJer(d.x, d.z, d.ry, { pose: 0, hopT: 0 }, la(d.x, d.z), false, d.mine); if (W.pile && near(W.pile.x, W.pile.z)) E.draw(D.pile, { x: W.pile.x, z: W.pile.z, lamp: la(W.pile.x, W.pile.z) });
+  if (!q) { for (const j of G.jer) if (j.on && near(j.x, j.z)) drawJer(j.x, j.z, j.ry, j, la(j.x, j.z)); const e = G.em; if (e.on && near(e.x, e.z)) drawEmak(e.x, e.z, e.ry, la(e.x, e.z), { v: e.seen > 0 ? 5 : 1, arm: clamp(1 - dist(e.x, e.z, P.x, P.z) / 5, 0, .8) }); }
+  for (const a of G.ap) if (a.k === 'kid' || a.k === 'kidH') E.draw(a.k === 'kid' ? D.kid[a.i] : D.kidH[a.i], { x: a.x, z: a.z, y: a.run ? Math.abs(Math.sin(now * 14)) * .06 : 0, ry: a.ry || 0, lamp: 2, warp: a.run ? (x, y, z) => [x, y, z + (y < .46 ? Math.sin(now * 16 + (x > 0 ? 3.14 : 0)) * (.46 - y) * .8 : 0)] : null }); else if (a.k === 'win') E.draw(D.winL, { x: a.x, y: 1, z: a.z + (a.z > P.z ? -.03 : .03) }); else if (a.k === 'ball') E.draw(D.ball, { x: a.x, z: a.z, lamp: 6 });
+  if (q) deathScene(q);
+  const n = G.near; E.resolve({ flash: q ? .95 : G.fl * 1.3, flashRGB: [1.02, .97, .84], amb: q ? [.11, .11, .11] : [.105, .135, .13], lampRGB: [1.2, .82, .45], fog: [9, 14, 14], grain: 8 + n * 14, mx: P.mx, my: P.my + .02, sky: Art.T.sky, fade, tint: q ? [1.08, .84, .78] : flip() ? [1.02, .9, 1.12] : null, tear: G.tear });
+}
+function deathScene(q) {
+  const f = d => [P.x + Math.sin(P.yaw) * d, P.z - Math.cos(P.yaw) * d], ry = -P.yaw, t = q.t, jt = opt.soft ? .003 : .014;
+  if (q.k === 'jerami') { const [x, z] = f(1.2 - Math.min(.28, t * .5)); drawJer(x + R(-jt, jt), z + R(-jt, jt), ry, { pose: 2, hopT: 0 }, 26, true); }
+  else if (q.k === 'emak') { const [x, z] = f(1.3 - Math.min(.5, Math.max(0, t - .5) * .6)); drawEmak(x + R(-jt, jt), z, ry, 24, { v: 6, y: -.1 + Math.min(.5, t * .5), face: t > .7, arm: .9, tilt: .1 + t * .1 }); }
+  else if (q.k === 'tangan') { const k = clamp((t - .15) * 1.5, 0, 1), y = P.yaw; for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const o = (.34 - k * .24) * s + i * .05 * s, [x, z] = f(.26 + i * .05); E.draw(D.hand, { x: x + Math.cos(y) * o, z: z + Math.sin(y) * o, y: cam.y - .06 + i * .09, ry, lamp: 24, warp: (a, b, c) => { const g = s * (1.1 - k * .3); return [a * Math.cos(g) - b * Math.sin(g), a * Math.sin(g) + b * Math.cos(g), c]; } }); } }
+  else { for (let i = 0; i < 7; i++) { const a = P.yaw + (i - 3) * .3, r = (i === 3 ? 1.15 : 1.5) - Math.min(.35, t * .3); E.draw(D.kid[i], { x: P.x + Math.sin(a) * r, y: .32, z: P.z - Math.cos(a) * r, ry: -a, lamp: 22, warp: (x, y, z) => { const g = y > .9 ? (i % 2 ? .3 : -.3) * Math.min(1, t * 2) : 0; return [x + (y - .9) * g, y, z]; } }); } const [x, z] = f(2.2); drawEmak(x, z, ry, 20, { v: 3, face: true, arm: .5 }); }
+}
+
+/* ---------- putaran ---------- */
+H.frame = () => {
+  if (mode === 'menu') { P.yaw = 2.2 + Math.sin(now * .13) * .12; G.fl = 1; G.jer[0].hopT = 0; if ((now % 13) > 12.4 && !G.mv) { G.mv = 1; } render(); return; }
+  G.time += dt; G.tear = Math.max(0, G.tear - dt * 1.5);
+  if (G.dead) { G.dead.t += dt; if (G.dead.t < .8) G.tear = Math.max(G.tear, opt.soft ? .08 : .4); render(); if (G.dead.t > 2.05) wake(); return; }
+  move(); G.flowT -= dt; if (G.flowT < 0) { G.flowT = .28; World.flow(P.x, P.z); }
+  const mir = has('cermin') && !!keys.KeyQ && G.shut < .5 && !G.fin; if (mir !== G.mir) { G.mir = mir; $('#mir').style.display = mir ? 'block' : 'none'; if (mir && !G.did.includes('cerminan')) { const p = ahead(-1.7); if (World.free(p[0], p[1])) { G.did.push('cerminan'); G.ap.push({ k: 'kid', i: 3, x: p[0], z: p[1], ry: Math.PI - P.yaw, t: 1.1 }); Snd.fx.sting(opt.soft ? .2 : .6); } } }
+  if (!G.fin) { updJer(G.jer[0]); if (!G.dead) updJer(G.jer[1]); if (!G.dead) updEmak(); if (!G.dead) { direct(); scares(); } } if (!G.dead) eyes(); if (mode !== 'play') return;
+  W.lamps.forEach((l, i) => { if (l.on) { G.lampT[i] -= dt; if (G.lampT[i] < 6 && !G['lw' + i]) { G['lw' + i] = 1; cue('minyak pelita hampir habis', l.x, l.z); } if (G.lampT[i] < 0) { l.on = false; rebake(l.x, l.z); Snd.noise({ f: 900, d: .4, g: .3, to: src(l.x, l.z) }); } } });
+  // senter gemetar saat dekat ancaman; perubahan paling cepat tiap 0,38 detik
+  G.ft -= dt; if (G.ft < 0) { G.ft = R(.38, 1.4); G.ftar = (G.near > .5 || G.flick > 0) && Math.random() < .5 ? R(.45, .7) : 1; } if (G.flick > 0) G.flick -= dt; G.fl += ((G.flash ? G.ftar : 0) - G.fl) * Math.min(1, dt * 14);
+  Snd.listen({ x: P.x, y: 1.6, z: P.z, yaw: P.yaw }); let t = null; if (G.shut < .5 && !G.fin && !G.mir) t = aim(targets()); if (t && t.hold && G.found.length) { G.hold = keys.KeyE ? G.hold + dt / t.hold : 0; if (G.hold >= 1) { G.hold = 0; prompt(''); return t.f(); } } else G.hold = 0; prompt(t && !G.dead ? t.t : '', G.hold);
+  const inf = `Ketemu ${G.found.length} dari 7${flip() ? '\nTERBALIK' : ''}${safeAt(P.x, P.z) ? '\nAman' : ''}`; if (inf !== G.inf) { G.inf = inf; $('#info').textContent = inf; $('#info').classList.toggle('flip', flip()); }
+  if (G.shut < .97) render();
+};
+H.menu = () => {
+  G = fresh(); reset(); $('#lid').style.opacity = 0; $('#num').style.opacity = 0; $('#mir').style.display = 'none'; P.x = 1.2; P.z = 13; G.flash = true; G.jer[0] = Object.assign(mkJer(), { on: true, x: 4.4, z: 16.2, ry: Math.PI + .9, pose: 3 }); W.lamps[4].on = false; for (const a in amb) amb[a].set(a === 'wind' ? .25 : a === 'crickets' ? .5 : 0, .5);
+  const e = store.get('ends', []); $('#rec').textContent = e.length ? `Akhir yang sudah terbuka: ${e.length} dari 4.` : '';
+};
+Art.make(); W = World.build(); D = W.dyn; E.init($('#cv')); E.setAtt(1.5, .062); boot();

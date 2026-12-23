@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#050507" />
-  <title>ANTOLOGI MALAM 02:00 — 6 Game Horor Web Ultra-Ringan</title>
+  <title>ANTOLOGI MALAM 02:00 — 12 Game Horor Web Ultra-Ringan</title>
   <style>
     :root {
       --bg: #050507;
@@ -42,10 +42,10 @@
       margin: 0 auto;
       min-height: 100vh;
       min-height: 100dvh;
-      background: radial-gradient(ellipse at 50% 0%, #19090f 0%, var(--bg) 52%);
+      background: radial-gradient(ellipse at 50% 0%, #19090f 0%, var(--bg) 48%);
       border-left: 1px solid #15151d;
       border-right: 1px solid #15151d;
-      padding: 18px 16px 42px;
+      padding: 18px 16px 44px;
       position: relative;
       overflow: hidden;
     }
@@ -151,7 +151,7 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 11px 13px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .progress-head {
@@ -191,7 +191,7 @@
       border: 1px solid rgba(201, 150, 59, 0.28);
       border-radius: 10px;
       padding: 10px 12px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       font-size: 11.5px;
       color: #d8bc82;
       line-height: 1.45;
@@ -199,6 +199,39 @@
 
     .warning-bar strong {
       color: #f1d394;
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 14px;
+      scrollbar-width: none;
+    }
+
+    .filter-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-pill {
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: #9e9aa8;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .filter-pill.active {
+      background: rgba(168, 28, 36, 0.24);
+      border-color: rgba(224, 43, 53, 0.6);
+      color: #f8d2d5;
     }
 
     .grid {
@@ -218,6 +251,10 @@
       position: relative;
       transition: transform 0.14s ease, border-color 0.2s ease, box-shadow 0.2s ease;
       overflow: hidden;
+    }
+
+    .card.hidden-card {
+      display: none;
     }
 
     .card.cleared {
@@ -272,6 +309,12 @@
       background: rgba(168, 28, 36, 0.22);
       border-color: rgba(224, 43, 53, 0.45);
       color: #f5a3a8;
+    }
+
+    .badge.new-tag {
+      background: rgba(201, 150, 59, 0.2);
+      border-color: rgba(201, 150, 59, 0.5);
+      color: #f4d694;
     }
 
     .badge.prog {
@@ -346,13 +389,13 @@
         <button id="btnAmbient" class="ambient-btn" type="button">🔇 Suasana Malam</button>
       </div>
       <h1>ANTOLOGI MALAM 02:00</h1>
-      <p class="subtitle">6 Game Horor Web Lokal Indonesia • 100% Pure Code • Ultra-Ringan untuk Semua HP</p>
+      <p class="subtitle">12 Game Horor Web Lokal Indonesia • 100% Pure Code • Ultra-Ringan untuk Semua HP</p>
     </header>
 
     <section class="progress-card" aria-label="Progres Antologi">
       <div class="progress-head">
         <span>PROGRES ANTOLOGI MALAM</span>
-        <strong id="anthologyCount">0 / 6 DITAMATKAN</strong>
+        <strong id="anthologyCount">0 / 12 DITAMATKAN</strong>
       </div>
       <div class="progress-track"><div class="progress-fill" id="anthologyFill"></div></div>
     </section>
@@ -360,12 +403,19 @@
     <div class="warning-bar">
       <div>🎧</div>
       <div>
-        <strong>Rekomendasi:</strong> Pakai earphone, naikkan volume, dan matikan lampu kamar. Audio 3D/stereo & visual dibuat langsung oleh kode—ringan & mulus bahkan di HP kentang.
+        <strong>Rekomendasi:</strong> Pakai earphone, naikkan volume, dan matikan lampu kamar. Semua audio 3D/stereo & visual dibuat murni oleh kode—ringan & mulus bahkan di HP kentang.
       </div>
     </div>
 
-    <section class="grid" aria-label="Daftar 6 Game Horor">
-      <a class="card" id="card-01" href="./01-kamar-07-ketindihan/index.html">
+    <nav class="filter-bar" aria-label="Filter Kategori">
+      <button class="filter-pill active" data-filter="all" type="button">SEMUA (12)</button>
+      <button class="filter-pill" data-filter="explore" type="button">EKSPLORASI & STEALTH</button>
+      <button class="filter-pill" data-filter="sim" type="button">SIMULASI & OS</button>
+      <button class="filter-pill" data-filter="psych" type="button">PSIKOLOGIS & RITUAL</button>
+    </nav>
+
+    <section class="grid" aria-label="Daftar 12 Game Horor">
+      <a class="card" id="card-01" data-cat="sim" href="./01-kamar-07-ketindihan/index.html">
         <div class="card-top">
           <span class="num">01 / HYBRID B+E</span>
           <div class="badges">
@@ -381,11 +431,11 @@
         </div>
       </a>
 
-      <a class="card" id="card-02" href="./02-kosan-meteran-mati/index.html">
+      <a class="card" id="card-02" data-cat="explore" href="./02-kosan-meteran-mati/index.html">
         <div class="card-top">
-          <span class="num">02 / KONSEP A</span>
+          <span class="num">02 / TOP-DOWN</span>
           <div class="badges">
-            <span class="badge">TOP-DOWN SENTER</span>
+            <span class="badge">2D RAYCAST</span>
             <span class="badge" id="prog-02" style="display:none"></span>
           </div>
         </div>
@@ -397,11 +447,11 @@
         </div>
       </a>
 
-      <a class="card" id="card-03" href="./03-hp-hilang-kamar-07/index.html">
+      <a class="card" id="card-03" data-cat="sim" href="./03-hp-hilang-kamar-07/index.html">
         <div class="card-top">
-          <span class="num">03 / KONSEP B</span>
+          <span class="num">03 / FOUND-PHONE</span>
           <div class="badges">
-            <span class="badge">FOUND-PHONE OS</span>
+            <span class="badge">5-APP OS</span>
             <span class="badge" id="prog-03" style="display:none"></span>
           </div>
         </div>
@@ -413,11 +463,11 @@
         </div>
       </a>
 
-      <a class="card" id="card-04" href="./04-cctv-pos-ronda/index.html">
+      <a class="card" id="card-04" data-cat="sim" href="./04-cctv-pos-ronda/index.html">
         <div class="card-top">
-          <span class="num">04 / KONSEP C</span>
+          <span class="num">04 / ANALOG CCTV</span>
           <div class="badges">
-            <span class="badge">ANALOG CCTV</span>
+            <span class="badge">6-CAM 12 FPS</span>
             <span class="badge" id="prog-04" style="display:none"></span>
           </div>
         </div>
@@ -429,11 +479,11 @@
         </div>
       </a>
 
-      <a class="card" id="card-05" href="./05-gang-buntu-0200/index.html">
+      <a class="card" id="card-05" data-cat="explore" href="./05-gang-buntu-0200/index.html">
         <div class="card-top">
-          <span class="num">05 / KONSEP D</span>
+          <span class="num">05 / 2.5D FPS</span>
           <div class="badges">
-            <span class="badge">2.5D FIRST-PERSON</span>
+            <span class="badge">15 ANOMALI</span>
             <span class="badge" id="prog-05" style="display:none"></span>
           </div>
         </div>
@@ -445,11 +495,11 @@
         </div>
       </a>
 
-      <a class="card" id="card-06" href="./06-ketindihan-0230/index.html">
+      <a class="card" id="card-06" data-cat="psych" href="./06-ketindihan-0230/index.html">
         <div class="card-top">
-          <span class="num">06 / KONSEP E</span>
+          <span class="num">06 / SLEEP PARALYSIS</span>
           <div class="badges">
-            <span class="badge">ULTRA-MINIMALIST</span>
+            <span class="badge">BINAURAL AUDIO</span>
             <span class="badge" id="prog-06" style="display:none"></span>
           </div>
         </div>
@@ -457,6 +507,102 @@
         <p>Terbangun tak bisa bergerak di kamar nenek pukul 02:30. Jam dinding yang mendadak berhenti, derit per kasur, 4 zona lirikan mata, audio binaural, 2 ending Subuh, & Mode Malam Jumat.</p>
         <div class="meta-row">
           <span>Binaural Audio + 2 Ending</span>
+          <span class="play-cta">MAIN SEKARANG →</span>
+        </div>
+      </a>
+
+      <a class="card" id="card-07" data-cat="explore" href="./07-gema-bunker-belanda/index.html">
+        <div class="card-top">
+          <span class="num">07 / LIDAR SONAR</span>
+          <div class="badges">
+            <span class="badge new-tag">BARU</span>
+            <span class="badge" id="prog-07" style="display:none"></span>
+          </div>
+        </div>
+        <h2>GEMA: BUNKER BELANDA</h2>
+        <p>Gelap total 100%! Pancarkan gelombang Lidar/Sonar untuk melihat dinding bunker & 3 kunci berkarat—namun setiap gema memancing makhluk buta. Lempar umpan kerikil & tiarap untuk selamat.</p>
+        <div class="meta-row">
+          <span>1400-Pt Lidar + Sound Hunter AI</span>
+          <span class="play-cta">MAIN SEKARANG →</span>
+        </div>
+      </a>
+
+      <a class="card" id="card-08" data-cat="explore" href="./08-sightjack-bangsal-13/index.html">
+        <div class="card-top">
+          <span class="num">08 / SIGHT-JACK</span>
+          <div class="badges">
+            <span class="badge new-tag">BARU</span>
+            <span class="badge" id="prog-08" style="display:none"></span>
+          </div>
+        </div>
+        <h2>SIGHT-JACK: BANGSAL 13</h2>
+        <p>Menyelinap di lantai 13 RSUD tua mencari 3 sekring Lift Darurat. Tahan tombol Peka untuk membajak pandangan 2.5D mata Suster Tanpa Wajah—dan lihat kapan ia menatap tepat ke punggungmu!</p>
+        <div class="meta-row">
+          <span>Real-Time 2.5D Monster POV</span>
+          <span class="play-cta">MAIN SEKARANG →</span>
+        </div>
+      </a>
+
+      <a class="card" id="card-09" data-cat="sim" href="./09-shift-kamar-jenazah/index.html">
+        <div class="card-top">
+          <span class="num">09 / MORTUARY SIM</span>
+          <div class="badges">
+            <span class="badge new-tag">BARU</span>
+            <span class="badge" id="prog-09" style="display:none"></span>
+          </div>
+        </div>
+        <h2>SHIFT KAMAR JENAZAH</h2>
+        <p>Shift 01:00–04:00 di Ruang Pemulasaraan RS Melati. Periksa label suhu, kain kafan, & kamper di 3 meja jenazah sambil waspada gangguan sudut mata—deduksi jenazah mana yang "berisi"!</p>
+        <div class="meta-row">
+          <span>Forensik 3 Meja + 6 Anomali</span>
+          <span class="play-cta">MAIN SEKARANG →</span>
+        </div>
+      </a>
+
+      <a class="card" id="card-10" data-cat="psych" href="./10-meja-jelangkung-lilin/index.html">
+        <div class="card-top">
+          <span class="num">10 / TABLETOP RITUAL</span>
+          <div class="badges">
+            <span class="badge new-tag">BARU</span>
+            <span class="badge" id="prog-10" style="display:none"></span>
+          </div>
+        </div>
+        <h2>MEJA JELANGKUNG: TARUHAN LILIN</h2>
+        <p>Duduk berhadapan dengan sosok berkerudung hitam dalam ritual taruhan nyawa bergantian. Pakai Kemenyan, Garam Kasar, Cermin Retak, & Mantra Lilin untuk menaklukkan 3 babak atau Mode Kliwon!</p>
+        <div class="meta-row">
+          <span>Turn-Based Ritual + 4 Item Taktis</span>
+          <span class="play-cta">MAIN SEKARANG →</span>
+        </div>
+      </a>
+
+      <a class="card" id="card-11" data-cat="psych" href="./11-kereta-terakhir-06/index.html">
+        <div class="card-top">
+          <span class="num">11 / GHOST TRAIN</span>
+          <div class="badges">
+            <span class="badge new-tag">BARU</span>
+            <span class="badge" id="prog-11" style="display:none"></span>
+          </div>
+        </div>
+        <h2>KERETA TERAKHIR: GERBONG 06</h2>
+        <p>Terbangun di KA Malam menuju stasiun tak dikenal. Cek refleksi penumpang di kaca jendela (10 anomali mengerikan), menunduk saat blackout terowongan, dan capai Lokomotif untuk tarik rem darurat!</p>
+        <div class="meta-row">
+          <span>6 Gerbong + Refleksi Kaca</span>
+          <span class="play-cta">MAIN SEKARANG →</span>
+        </div>
+      </a>
+
+      <a class="card" id="card-12" data-cat="sim" href="./12-siaran-996fm-malam/index.html">
+        <div class="card-top">
+          <span class="num">12 / ANALOG RADIO</span>
+          <div class="badges">
+            <span class="badge new-tag">BARU</span>
+            <span class="badge" id="prog-12" style="display:none"></span>
+          </div>
+        </div>
+        <h2>SIARAN 99.6 FM: PEMANCAR MALAM</h2>
+        <p>Operator radio pinggir hutan pukul 00:00–04:30. Putar dial FM analog dengan osiloskop live, saring 14 penelepon manusia vs entitas gaib, blokir siaran sinden pembajak, & jaga jendela studio!</p>
+        <div class="meta-row">
+          <span>FM Dial + 14 Penelepon Malam</span>
           <span class="play-cta">MAIN SEKARANG →</span>
         </div>
       </a>
@@ -488,6 +634,21 @@
       updateClock();
       setInterval(updateClock, 1000);
 
+      // Category filter pills
+      var pills = document.querySelectorAll(".filter-pill");
+      var cards = document.querySelectorAll(".card");
+      pills.forEach(function (pill) {
+        pill.addEventListener("click", function () {
+          pills.forEach(function (p) { p.classList.remove("active"); });
+          pill.classList.add("active");
+          var cat = pill.getAttribute("data-filter");
+          cards.forEach(function (c) {
+            var show = cat === "all" || c.getAttribute("data-cat") === cat;
+            c.classList.toggle("hidden-card", !show);
+          });
+        });
+      });
+
       function readJSON(key) {
         try {
           var raw = localStorage.getItem(key);
@@ -511,8 +672,7 @@
       var d1 = readJSON("kamar07_meta_v1");
       if (d1) {
         var e1 = Array.isArray(d1.endings) ? d1.endings.length : 0;
-        var w1 = (d1.wins || 0) > 0 || e1 > 0;
-        if (w1) { clearedCount++; setCardProgress("01", true, "✓ ENDING " + Math.max(1, e1) + "/3"); }
+        if ((d1.wins || 0) > 0 || e1 > 0) { clearedCount++; setCardProgress("01", true, "✓ ENDING " + Math.max(1, e1) + "/3"); }
         else if ((d1.deaths || 0) > 0) setCardProgress("01", false, "TEWAS " + d1.deaths + "x");
       }
 
@@ -520,8 +680,7 @@
       var d2 = readJSON("kosan02_memory_v1");
       if (d2) {
         var lore2 = Array.isArray(d2.loreFound) ? d2.loreFound.length : 0;
-        var w2 = (d2.wins || 0) > 0 || (d2.nightmareWins || 0) > 0;
-        if (w2) { clearedCount++; setCardProgress("02", true, "✓ SELAMAT • LORE " + lore2 + "/3"); }
+        if ((d2.wins || 0) > 0 || (d2.nightmareWins || 0) > 0) { clearedCount++; setCardProgress("02", true, "✓ SELAMAT • LORE " + lore2 + "/3"); }
         else if ((d2.deaths || 0) > 0 || lore2 > 0) setCardProgress("02", false, "LORE " + lore2 + "/3");
       }
 
@@ -529,16 +688,14 @@
       var d3 = readJSON("hp_hilang_k07_v1");
       if (d3) {
         var e3 = Array.isArray(d3.endings) ? d3.endings.length : (d3.endings ? Object.keys(d3.endings).length : 0);
-        var w3 = e3 > 0 || (d3.wins || 0) > 0;
-        if (w3) { clearedCount++; setCardProgress("03", true, "✓ ENDING " + Math.max(1, e3) + "/3"); }
+        if (e3 > 0 || (d3.wins || 0) > 0) { clearedCount++; setCardProgress("03", true, "✓ ENDING " + Math.max(1, e3) + "/3"); }
         else if ((d3.plays || 0) > 0) setCardProgress("03", false, "PERNAH DIBUKA");
       }
 
       // 04: pos_ronda_cctv_v1
       var d4 = readJSON("pos_ronda_cctv_v1");
       if (d4) {
-        var w4 = (d4.wins || 0) > 0 || (d4.extremeWins || 0) > 0;
-        if (w4) { clearedCount++; setCardProgress("04", true, (d4.extremeWins > 0 ? "✓ KLIWON TAMAT" : "✓ SHIFT SELESAI")); }
+        if ((d4.wins || 0) > 0 || (d4.extremeWins || 0) > 0) { clearedCount++; setCardProgress("04", true, d4.extremeWins > 0 ? "✓ KLIWON TAMAT" : "✓ SHIFT SELESAI"); }
         else if ((d4.deaths || 0) > 0) setCardProgress("04", false, "GAGAL " + d4.deaths + "x");
       }
 
@@ -546,21 +703,62 @@
       var d5 = readJSON("gang_buntu_0200_v1");
       if (d5) {
         var a5 = Array.isArray(d5.discovered) ? d5.discovered.length : 0;
-        var w5 = (d5.escapes || 0) > 0;
-        if (w5) { clearedCount++; setCardProgress("05", true, "✓ LOLOS • " + a5 + "/15"); }
+        if ((d5.escapes || 0) > 0) { clearedCount++; setCardProgress("05", true, "✓ LOLOS • " + a5 + "/15"); }
         else if ((d5.bestGang || 0) > 0 || a5 > 0) setCardProgress("05", false, "GANG " + (d5.bestGang || 0) + " • " + a5 + "/15");
       }
 
       // 06: ketindihan_0230_v1
       var d6 = readJSON("ketindihan_0230_v1");
       if (d6) {
-        var w6 = (d6.escapes || 0) > 0;
-        if (w6) { clearedCount++; setCardProgress("06", true, (d6.hardEscapes > 0 ? "✓ MALAM JUMAT" : "✓ BANGUN SUBUH")); }
+        if ((d6.escapes || 0) > 0) { clearedCount++; setCardProgress("06", true, d6.hardEscapes > 0 ? "✓ MALAM JUMAT" : "✓ BANGUN SUBUH"); }
         else if ((d6.deaths || 0) > 0) setCardProgress("06", false, "TERTARIK " + d6.deaths + "x");
       }
 
-      document.getElementById("anthologyCount").textContent = clearedCount + " / 6 DITAMATKAN";
-      document.getElementById("anthologyFill").style.width = Math.round((clearedCount / 6) * 100) + "%";
+      // 07: gema_bunker_v1
+      var d7 = readJSON("gema_bunker_v1");
+      if (d7) {
+        if ((d7.wins || 0) > 0 || (d7.hardWins || 0) > 0) { clearedCount++; setCardProgress("07", true, d7.hardWins > 0 ? "✓ EKSTREM LOLOS" : "✓ BUNKER LOLOS"); }
+        else if ((d7.deaths || 0) > 0 || (d7.bestKeys || 0) > 0) setCardProgress("07", false, "KUNCI " + (d7.bestKeys || 0) + "/3");
+      }
+
+      // 08: sightjack_rs13_v1
+      var d8 = readJSON("sightjack_rs13_v1");
+      if (d8) {
+        var l8 = Array.isArray(d8.loreFound) ? d8.loreFound.length : (typeof d8.loreFound === "number" ? d8.loreFound : 0);
+        if ((d8.wins || 0) > 0 || (d8.hardWins || 0) > 0) { clearedCount++; setCardProgress("08", true, "✓ LIFT TERBUKA • " + l8 + "/3"); }
+        else if ((d8.deaths || 0) > 0) setCardProgress("08", false, "TERTANGKAP " + d8.deaths + "x");
+      }
+
+      // 09: kamar_jenazah_v1
+      var d9 = readJSON("kamar_jenazah_v1");
+      if (d9) {
+        if ((d9.wins || 0) > 0 || (d9.hardWins || 0) > 0) { clearedCount++; setCardProgress("09", true, "✓ KASUS " + (d9.casesSolved || d9.wins || 1) + "x"); }
+        else if ((d9.deaths || 0) > 0) setCardProgress("09", false, "GAGAL " + d9.deaths + "x");
+      }
+
+      // 10: meja_jelangkung_v1
+      var d10 = readJSON("meja_jelangkung_v1");
+      if (d10) {
+        if ((d10.wins || 0) > 0 || (d10.hardWins || 0) > 0) { clearedCount++; setCardProgress("10", true, d10.hardWins > 0 ? "✓ KLIWON MENANG" : "✓ RITUAL MENANG"); }
+        else if ((d10.deaths || 0) > 0) setCardProgress("10", false, "LILIN PADAM " + d10.deaths + "x");
+      }
+
+      // 11: kereta_06_v1
+      var d11 = readJSON("kereta_06_v1");
+      if (d11) {
+        if ((d11.wins || 0) > 0 || (d11.hardWins || 0) > 0) { clearedCount++; setCardProgress("11", true, d11.hardWins > 0 ? "✓ EKSTREM SELAMAT" : "✓ REM DARURAT"); }
+        else if ((d11.deaths || 0) > 0) setCardProgress("11", false, "TERTINGGAL " + d11.deaths + "x");
+      }
+
+      // 12: siaran_996fm_v1
+      var d12 = readJSON("siaran_996fm_v1");
+      if (d12) {
+        if ((d12.wins || 0) > 0 || (d12.hardWins || 0) > 0) { clearedCount++; setCardProgress("12", true, d12.hardWins > 0 ? "✓ KLIWON ON-AIR" : "✓ SIARAN SELESAI"); }
+        else if ((d12.deaths || 0) > 0 || (d12.ghostsBlocked || 0) > 0) setCardProgress("12", false, "BLOKIR " + (d12.ghostsBlocked || 0) + "x");
+      }
+
+      document.getElementById("anthologyCount").textContent = clearedCount + " / 12 DITAMATKAN";
+      document.getElementById("anthologyFill").style.width = Math.round((clearedCount / 12) * 100) + "%";
 
       // Subtle procedural ambient drone toggle on Hub
       var btnAmb = document.getElementById("btnAmbient");
@@ -599,7 +797,7 @@
         if (document.hidden) {
           document.title = "JANGAN PINDAH TAB...";
         } else {
-          document.title = "ANTOLOGI MALAM 02:00 — 6 Game Horor Web Ultra-Ringan";
+          document.title = "ANTOLOGI MALAM 02:00 — 12 Game Horor Web Ultra-Ringan";
         }
       });
     })();

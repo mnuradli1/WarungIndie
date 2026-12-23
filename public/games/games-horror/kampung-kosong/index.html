@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kampung Kosong</title>
+<style>
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}html,body{height:100%;background:#0a0f0e;color:#d5d8c6;overflow:hidden;font-family:"Segoe UI",Candara,Verdana,sans-serif}
+#cv{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;background:#000}
+.lay{position:fixed;inset:0;display:none}.on{display:flex!important}
+#hud{pointer-events:none}#hud.on{display:block!important}
+#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#e9e6cf;opacity:.55;border-radius:50%}
+#pr{position:absolute;left:0;right:0;top:57%;text-align:center;font-size:18px;text-shadow:0 1px 4px #000,0 0 8px #000}#pr b{border:1px solid #d5d8c6aa;padding:0 7px;margin-right:8px;font-weight:400}
+#bar{position:absolute;left:50%;top:63%;width:170px;height:5px;margin-left:-85px;background:#0009;display:none}#bar i{display:block;height:100%;width:0;background:#e2b8a0}
+#cap,#snd{position:absolute;left:12%;right:12%;text-align:center;text-shadow:0 0 6px #000,0 1px 3px #000,0 0 14px #000;transition:opacity .3s;opacity:0}
+#cap{bottom:15%;font-size:21px;line-height:1.45}#snd{bottom:8%;font-size:17px;font-style:italic;color:#b3bfa9}
+#info{position:absolute;left:22px;top:16px;font-size:17px;line-height:1.5;white-space:pre-line;opacity:.8;text-shadow:0 1px 3px #000}#info.flip{color:#e2a0c4;opacity:1}
+#lid{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at 50% 46%,#170706 0,#060202 46%,#020101 100%)}
+#num{position:absolute;left:0;right:0;top:30%;text-align:center;font:400 clamp(44px,9vw,110px) "Segoe Print","Bradley Hand","Comic Sans MS",cursive;color:#c98a78;opacity:0}
+#mir{position:absolute;inset:0;display:none;background:radial-gradient(ellipse 40% 47% at 50% 50%,#0000 0 92%,#6f5427 93% 99%,#080605 100%)}
+#card{background:#040706;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px}
+#card h2{font:400 clamp(32px,6.4vw,66px)/1.15 "Segoe Print","Bradley Hand","Comic Sans MS",cursive;color:#e9e6cf}#card p{margin-top:20px;max-width:640px;font-size:20px;line-height:1.65;color:#b6bca8;white-space:pre-line}
+#menu,#pause{align-items:flex-end;padding:5vh 6vw;background:linear-gradient(0deg,#0a0f0ef2 0 30%,#0a0f0e00 90%);overflow:auto}
+.box{max-width:560px;width:100%;max-height:100%}h1{font:400 clamp(44px,8vw,84px)/1.02 "Segoe Print","Bradley Hand","Comic Sans MS",cursive;margin-bottom:14px;color:#e9e6cf}
+.box p{line-height:1.55;font-size:16.5px;color:#b6bca8;margin-bottom:13px}
+button{display:inline-block;font:inherit;font-size:18px;color:#e9e6cf;background:#24302a;border:0;padding:11px 18px;margin:4px 6px 4px 0;cursor:pointer}button:hover,button:focus-visible{background:#d5d8c6;color:#0a0f0e;outline:none}
+label{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:16.5px;padding:5px 0;max-width:440px}label input[type=range]{width:180px;accent-color:#c98a78}select{font:inherit;background:#131b18;color:#e9e6cf;border:1px solid #45534b;padding:5px 8px;width:210px}input[type=checkbox]{width:19px;height:19px;accent-color:#c98a78}
+.warn{font-size:14.5px!important;margin-top:12px}kbd{font:inherit;border:1px solid #56645b;padding:0 6px;color:#e9e6cf}.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:15.5px;margin:6px 0 14px;color:#b6bca8}
+#read{align-items:center;justify-content:center;background:#000a;padding:14px}#paper{width:min(860px,96vw);max-height:94vh;overflow:auto;background:#cabf9c;color:#2a2015;padding:22px 28px;box-shadow:0 14px 60px #000;font:16px/1.55 "Segoe Print","Bradley Hand","Comic Sans MS",cursive}
+#paper h3{font-size:23px;font-weight:400;margin-bottom:6px}#two{display:flex;gap:24px;flex-wrap:wrap}#two>div{flex:1 1 380px}#two ol{padding-left:22px;margin-bottom:10px}#two li{margin-bottom:5px}#map{width:300px;height:300px;flex:none;border:1px solid #8a7a5c}.odd{color:#8e1510}#paper small{display:block;margin-top:12px}
+</style>  <link rel="stylesheet" href="../../warungindie-embed.css" />
+</head><body>
+<canvas id="cv" aria-label="Tampilan permainan"></canvas>
+<div id="hud" class="lay"><div id="mir"></div><div id="dot"></div><div id="lid"></div><div id="num"></div><div id="info"></div><div id="pr"></div><div id="bar"><i></i></div><div id="cap" aria-live="polite"></div><div id="snd" aria-live="polite"></div></div>
+<div id="read" class="lay"><div id="paper"></div></div>
+<div id="card" class="lay"><h2></h2><p></p></div>
+<div id="menu" class="lay on"><div class="box"><h1>Kampung Kosong</h1>
+ <div id="pMain"><p>Dua puluh tahun lalu kamu yang jaga, dan kamu pulang duluan. Mereka masih ngumpet. Pakai headphone.</p>
+  <button id="bCont" hidden>Lanjutkan</button><button id="bPlay">Permainan baru</button><button id="bHow">Cara bermain</button><button id="bSet">Pengaturan</button>
+  <p class="warn">Berisi kejutan mendadak, bunyi keras, anak hilang, dan tema kematian. Tidak ada kilatan cepat. Kampung dan semua tokohnya karangan.</p><p class="warn" id="rec"></p></div>
+ <div id="pHow" hidden><p>Temukan tujuh benda milik tujuh anak, lalu selesaikan hitungan di pohon beringin. <b>Jerami</b> hanya bergerak saat tidak kamu lihat. <b>Emak</b> hanya bergerak saat kamu lihat. Setiap benda yang kamu ambil mengubah aturannya.</p>
+  <div class="keys"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Berjalan</span><span>Mouse / panah</span><span>Menoleh</span><kbd>Shift</kbd><span>Lari sebentar</span><kbd>Spasi</kbd><span>Tahan: pejamkan mata dan dengar tawa mereka. Jangan sampai sepuluh</span><kbd>F</kbd><span>Senter</span><kbd>E</kbd><span>Ambil, nyalakan pelita, periksa</span><kbd>J</kbd><span>Catatan aturan dan peta</span><kbd>Q</kbd><span>Tahan: lihat ke belakang (setelah punya cermin)</span><kbd>Esc</kbd><span>Jeda</span></div>
+  <p>Permainan tersimpan tiap kali kamu mengambil benda atau menyalakan pelita.</p><button data-back>Kembali</button></div>
+ <div id="pSet" hidden></div></div></div>
+<div id="pause" class="lay"><div class="box"><h1>Jeda</h1><div id="pPause"><button id="bRes">Lanjutkan</button><button id="bSet2">Pengaturan</button><button id="bQuit">Kembali ke menu</button></div><div id="pSet2" hidden></div></div></div>
+<script>const GAME = { key: 'kk_', title: 'Kampung Kosong', away: 'Sudah belum?' };</script>
+<script src="engine.js"></script><script src="audio.js"></script><script src="shell.js"></script><script src="art.js"></script><script src="world.js"></script><script src="game.js"></script>
+  <script defer src="../../warungindie-bridge.js"></script>
+</body></html>

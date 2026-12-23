@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0908">
+  <title>Meja Jelangkung: Taruhan Lilin</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../../warungindie-embed.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Atmospheric Overlays -->
+    <div id="vignette-overlay" class="vignette-overlay" aria-hidden="true"></div>
+    <div id="damage-flash" class="damage-flash" aria-hidden="true"></div>
+    <div class="film-grain" aria-hidden="true"></div>
+
+    <!-- Top HUD -->
+    <header class="top-hud">
+      <div class="hud-left">
+        <span id="hud-round" class="badge badge-round">BABAK 1/3</span>
+        <span id="hud-mode-tag" class="badge badge-kliwon hidden">KLIWON</span>
+      </div>
+      <div id="hud-deck-pill" class="deck-pill" aria-live="polite">
+        <span id="hud-deck-count">Sisa 0</span>
+        <span class="pill-sep">•</span>
+        <span class="count-suci" title="Bilah Suci di Pembagian Ini"><i class="dot dot-suci"></i><b id="hud-suci-left">0</b></span>
+        <span class="count-kutukan" title="Bilah Kutukan di Pembagian Ini"><i class="dot dot-kutukan"></i><b id="hud-kutukan-left">0</b></span>
+      </div>
+      <div class="hud-actions">
+        <button id="btn-help" class="icon-btn" type="button" aria-label="Panduan dan Jeda" title="Panduan / Jeda">?</button>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Suara" title="Matikan / Nyalakan Suara">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Entity Whisper / Taunt Strip -->
+    <div id="dialogue-bar" class="dialogue-bar" aria-live="polite">
+      <span id="turn-indicator" class="turn-pill turn-player">GILIRANMU</span>
+      <p id="entity-speech" class="entity-speech">“Duduklah... lilinmu sudah menyala.”</p>
+    </div>
+
+    <!-- Main 2D Canvas Stage -->
+    <main class="stage-wrap">
+      <canvas id="table-canvas" width="360" height="420" aria-label="Meja Ritual Jelangkung"></canvas>
+
+      <!-- Floating Deal Announcement Banner -->
+      <div id="deal-banner" class="deal-banner hidden" aria-live="assertive">
+        <div id="deal-banner-title" class="deal-banner-title">PEMBAGIAN BILAH BARU</div>
+        <div id="deal-banner-counts" class="deal-banner-counts"></div>
+        <div id="deal-banner-sub" class="deal-banner-sub">Bilah dikocok terbalik di atas meja...</div>
+      </div>
+
+      <!-- Toast Feedback -->
+      <div id="toast-msg" class="toast-msg hidden" role="status"></div>
+    </main>
+
+    <!-- Status & History Strip -->
+    <section class="status-strip" aria-label="Status Meja">
+      <div id="active-effects" class="active-effects"></div>
+      <div id="revealed-history" class="revealed-history" title="Bilah yang sudah terbuka pada pembagian ini"></div>
+    </section>
+
+    <!-- Bottom Tactical Control Deck -->
+    <footer class="control-deck">
+      <div class="inventory-header">
+        <span class="inv-title">BARANG RITUALMU</span>
+        <span id="entity-inv-summary" class="entity-inv-summary">Sosok: 0 barang</span>
+      </div>
+      <div id="player-items" class="item-grid" role="group" aria-label="Barang Ritual">
+        <!-- 4 slots dynamically rendered by game.js -->
+      </div>
+      <div class="action-row">
+        <button id="btn-draw-self" class="action-btn btn-self" type="button">
+          <span class="action-main">TARIK SENDIRI</span>
+          <span class="action-sub">Suci = Bonus Giliran</span>
+        </button>
+        <button id="btn-draw-entity" class="action-btn btn-entity" type="button">
+          <span class="action-main">SODORKAN SOSOK</span>
+          <span class="action-sub">Kutukan = Bakar Lilinnya</span>
+        </button>
+      </div>
+    </footer>
+
+    <!-- START SCREEN -->
+    <div id="screen-start" class="overlay-screen">
+      <div class="overlay-card start-card">
+        <div class="ritual-crest" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="54" height="54" fill="none">
+            <path d="M32 7C35 14 39 18 39 24C39 28.5 35.8 32 32 32C28.2 32 25 28.5 25 24C25 18 29 14 32 7Z" fill="#f6a947" opacity="0.9"/>
+            <path d="M32 14C33.8 18 35.5 20.5 35.5 23.8C35.5 26.2 33.9 28 32 28C30.1 28 28.5 26.2 28.5 23.8C28.5 20.5 30.2 18 32 14Z" fill="#fff2cc"/>
+            <rect x="26" y="33" width="12" height="23" rx="2" fill="#d9cbb0" stroke="#7a5e43" stroke-width="1.5"/>
+            <path d="M29 33V41M35 33V38" stroke="#9d8364" stroke-width="1.5" stroke-linecap="round"/>
+            <ellipse cx="32" cy="57" rx="18" ry="3.5" fill="#4b1915" opacity="0.7"/>
+          </svg>
+        </div>
+        <p class="eyebrow">ANTOLOGI HOROR • MEJA TARUHAN</p>
+        <h1 class="game-title">MEJA JELANGKUNG<br><span>TARUHAN LILIN</span></h1>
+        <p id="start-clock-flavor" class="clock-flavor">Malam terasa panjang di rumah ini.</p>
+        <p id="start-memory-flavor" class="memory-flavor hidden"></p>
+
+        <div class="earphone-notice">GUNAKAN EARPHONE — MATIKAN LAMPU</div>
+
+        <ul class="pantangan-list">
+          <li><strong>Bilah Suci (Putih):</strong> Aman. Jika ditarik sendiri, dapat <em>Bonus Giliran</em>.</li>
+          <li><strong>Bilah Kutukan (Merah):</strong> Memadamkan 1 <em>Lilin Nyawa</em>.</li>
+          <li><strong>Barang Ritual:</strong> Gunakan Kemenyan, Garam, Cermin, &amp; Mantra untuk membalik takdir.</li>
+        </ul>
+
+        <button id="btn-hard-mode" class="mode-toggle" type="button" aria-pressed="false">
+          <span class="mode-dot" aria-hidden="true"></span>
+          <span class="mode-text">
+            <strong>MODE TARUHAN KLIWON</strong>
+            <small id="hard-mode-desc">Mati — Ritual Standar (3 Babak)</small>
+          </span>
+        </button>
+
+        <button id="btn-start" class="primary-cta" type="button">NYALAKAN LILIN &amp; DUDUK</button>
+
+        <div id="start-stats" class="stats-strip hidden"></div>
+        <a class="anthology-link" href="../index.html">← Kembali ke Menu Antologi</a>
+      </div>
+    </div>
+
+    <!-- HELP / PAUSE MODAL -->
+    <div id="modal-help" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <div class="overlay-card modal-card">
+        <div class="modal-head">
+          <h2 id="help-title">PANTANGAN &amp; ATURAN MEJA</h2>
+          <button id="btn-close-help" class="icon-btn" type="button" aria-label="Tutup Panduan">✕</button>
+        </div>
+        <div class="help-body">
+          <p class="help-intro">Bertahanlah melewati <strong>3 Babak Ritual</strong> menghadapi <em>Sang Penjaga Meja</em> sebelum semua Lilin Nyawamu padam.</p>
+
+          <div class="help-section">
+            <h3>PILIHAN GILIRAN</h3>
+            <p>• <strong>Tarik Sendiri:</strong> Bila <em>Suci</em>, lilin aman + dapat <strong>Bonus Giliran</strong>. Bila <em>Kutukan</em>, lilinmu padam.</p>
+            <p>• <strong>Sodorkan Sosok:</strong> Bila <em>Kutukan</em>, lilin merah Sosok padam. Bila <em>Suci</em>, giliran berpindah ke Sosok.</p>
+          </div>
+
+          <div class="help-section">
+            <h3>4 BARANG RITUAL</h3>
+            <div class="help-item"><strong>Kemenyan:</strong> Asap membuka rahasia bilah teratas (Suci / Kutukan) hanya untukmu.</div>
+            <div class="help-item"><strong>Garam Kasar:</strong> Taburan garam mengikat &amp; melewati 1 giliran Sosok berikutnya.</div>
+            <div class="help-item"><strong>Cermin Retak:</strong> Membalik sifat bilah teratas (Suci ↔ Kutukan).</div>
+            <div class="help-item"><strong>Mantra Lilin:</strong> Menggandakan kerusakan menjadi <strong>2 Lilin</strong> pada tarikan berikutnya.</div>
+          </div>
+
+          <div class="help-tip">Tip: Hitung sisa bilah Suci &amp; Kutukan di bar atas, lalu kombinasikan Cermin Retak + Mantra Lilin!</div>
+        </div>
+        <div class="modal-footer">
+          <button id="btn-resume-help" class="primary-cta small-cta" type="button">LANJUTKAN TARUHAN</button>
+          <a class="anthology-link" href="../index.html">← Kembali ke Menu Antologi</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- KLIWON CHECKPOINT MODAL (Endless / Claim) -->
+    <div id="modal-kliwon" class="overlay-screen hidden" role="dialog" aria-modal="true">
+      <div class="overlay-card modal-card">
+        <p class="eyebrow">TARUHAN KLIWON — BABAK SELESAI</p>
+        <h2 id="kliwon-title" class="end-title">SOSOK ITU TERPENTAL!</h2>
+        <p id="kliwon-desc" class="end-desc">Lilin merahnya padam. Kamu boleh membawa jiwamu pergi sekarang, atau gandakan taruhan demi rekor runtutan.</p>
+        <div class="kliwon-actions">
+          <button id="btn-kliwon-continue" class="primary-cta" type="button">LANJUTKAN BABAK BERIKUTNYA</button>
+          <button id="btn-kliwon-claim" class="secondary-cta" type="button">AMBIL JIWA &amp; SELESAIKAN RITUAL</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME OVER SCREEN -->
+    <div id="screen-gameover" class="overlay-screen hidden">
+      <div class="overlay-card end-card gameover-card">
+        <p class="eyebrow">LILIN NYAWA PADAM</p>
+        <h2 class="end-title">JIWAMU TINGGAL DI MEJA</h2>
+        <p id="gameover-reason" class="end-desc">Kegelapan menelan kursimu. Sosok berkerudung itu meniup asap terakhir dari sumbumu.</p>
+        <div id="gameover-stats" class="end-stats"></div>
+        <button id="btn-retry" class="primary-cta" type="button">DUKUNG LILIN BARU (COBA LAGI)</button>
+        <a class="anthology-link" href="../index.html">← Kembali ke Menu Antologi</a>
+      </div>
+    </div>
+
+    <!-- VICTORY SCREEN -->
+    <div id="screen-victory" class="overlay-screen hidden">
+      <div class="overlay-card end-card victory-card">
+        <p id="victory-badge" class="eyebrow">SUBUH MENYINGSING</p>
+        <h2 id="victory-title" class="end-title">LILIN TETAP MENYALA</h2>
+        <p id="victory-desc" class="end-desc">Azan subuh memecah sunyi. Sosok berkerudung hitam menunduk dan pudar bersama asap kemenyan.</p>
+        <div id="victory-stats" class="end-stats"></div>
+        <button id="btn-replay" class="primary-cta" type="button">TARUHAN LAGI</button>
+        <a class="anthology-link" href="../index.html">← Kembali ke Menu Antologi</a>
+      </div>
+    </div>
+
+    <!-- VISIBILITY RETURN META-HORROR OVERLAY -->
+    <div id="scare-return" class="scare-return hidden" aria-hidden="true">
+      <div class="scare-return-box">
+        <p class="scare-return-title">JANGAN KABUR DARI MEJA TARUHAN...</p>
+        <p id="scare-return-sub" class="scare-return-sub">Dia menghitung setiap detik kepergianmu.</p>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="audio.js"></script>
+  <script defer src="game.js"></script>
+  <script defer src="../../warungindie-bridge.js"></script>
+</body>
+</html>

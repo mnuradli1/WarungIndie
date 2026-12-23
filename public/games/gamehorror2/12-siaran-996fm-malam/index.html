@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0908">
+  <title>SIARAN 99.6 FM: PEMANCAR MALAM</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../../warungindie-embed.css" />
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <!-- Directional Audio-Radar Edge Glows -->
+    <div id="radar-top" class="radar-edge radar-top" aria-hidden="true"></div>
+    <div id="radar-left" class="radar-edge radar-left" aria-hidden="true"></div>
+    <div id="radar-right" class="radar-edge radar-right" aria-hidden="true"></div>
+
+    <!-- Vignette / Flash / Blackout Overlays -->
+    <div id="fx-flash" class="fx-flash" aria-hidden="true"></div>
+    <div id="fx-vignette" class="fx-vignette" aria-hidden="true"></div>
+
+    <!-- ==================== START SCREEN ==================== -->
+    <section id="screen-start" class="screen screen-start active" aria-label="Layar Mulai">
+      <div class="start-top-row">
+        <a href="../index.html" class="back-link">&larr; Menu Antologi</a>
+        <span id="start-real-clock" class="real-clock-chip">WAKTU LOKAL --:--</span>
+      </div>
+
+      <div class="start-hero">
+        <div class="onair-badge-wrap">
+          <span class="onair-dot"></span>
+          <span class="onair-label">RADIO RIMBA • 99.6 FM</span>
+        </div>
+        <h1 class="game-title">SIARAN 99.6 FM<span class="title-sub">PEMANCAR MALAM</span></h1>
+        <p class="premise-text">
+          Gardu kayu di tepi hutan Jawa. Jaga pemancar tetap hidup dari <strong>00:00 hingga 04:30 Subuh</strong>, saring penelepon tengah malam, dan jangan biarkan "mereka" naik siaran.
+        </p>
+      </div>
+
+      <div class="earphone-banner">
+        <span class="earphone-icon" aria-hidden="true">&#127911;</span>
+        <span>GUNAKAN EARPHONE — MATIKAN LAMPU</span>
+      </div>
+
+      <div id="returning-msg" class="returning-msg hidden"></div>
+
+      <div class="pantangan-card">
+        <div class="pantangan-title">PANTANGAN OPERATOR MALAM</div>
+        <ul class="pantangan-list">
+          <li><strong>Jaga Jarum di 99.6 FM:</strong> Geser dial atau usap layar osiloskop agar sinyal tetap hijau.</li>
+          <li><strong>Siaran Pembajak (Merah):</strong> Tekan <em>BLOKIR PEMANCAR</em> atau pindah cepat ke frekuensi darurat <strong>104.2 FM</strong>.</li>
+          <li><strong>Saring Penelepon:</strong> Terima warga asli On-Air; <em>PUTUS</em> penelepon aneh yang tahu jam lokalmu atau diiringi gamelan.</li>
+          <li><strong>Ketukan Kaca Studio:</strong> Saat jangkrik mendadak diam &amp; kaca diketuk, segera <em>MATIKAN LAMPU STUDIO</em> sampai langkah menjauh.</li>
+        </ul>
+      </div>
+
+      <div class="start-controls">
+        <button id="btn-hard-mode" type="button" class="btn-toggle-hard" aria-pressed="false">
+          <span class="hard-indicator"></span>
+          <span class="hard-text">
+            <strong>MODE JUMAT KLIWON</strong>
+            <small>Sinyal lebih liar, pembajak lebih sering, ancaman lebih agresif</small>
+          </span>
+        </button>
+
+        <button id="btn-start" type="button" class="btn-primary btn-start">
+          MULAI SIARAN 00:00
+        </button>
+
+        <div id="start-stats-line" class="start-stats-line">
+          Arsip Gardu: 0 Selamat • 0 Gugur • 0 Arwah Diblokir
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GAMEPLAY SCREEN ==================== -->
+    <main id="screen-game" class="screen screen-game" aria-label="Meja Siaran Radio">
+      <!-- Top HUD Bar -->
+      <header class="hud-header">
+        <div class="hud-left">
+          <span id="booth-status-pill" class="status-pill on-air">ON AIR</span>
+          <div class="clock-block">
+            <span id="shift-clock" class="shift-clock">00:00</span>
+            <span class="shift-target">/ 04:30</span>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <span id="target-freq-badge" class="target-freq-badge">TARGET 99.6 FM</span>
+        </div>
+
+        <div class="hud-right">
+          <button id="btn-mute" type="button" class="icon-btn" aria-label="Bisu / Suara" title="Suara">
+            <span id="mute-icon">&#128266;</span>
+          </button>
+          <button id="btn-help" type="button" class="icon-btn" aria-label="Pantangan dan Jeda" title="Pantangan / Jeda">
+            ?
+          </button>
+        </div>
+      </header>
+
+      <!-- Dual Telemetry Meters -->
+      <section class="meters-bar" aria-label="Status Siaran dan Kewarasan">
+        <div class="meter-item">
+          <div class="meter-label-row">
+            <span>STABILITAS SIARAN</span>
+            <span id="val-stability" class="meter-val">85%</span>
+          </div>
+          <div class="meter-track">
+            <div id="bar-stability" class="meter-fill stability" style="width: 85%;"></div>
+          </div>
+        </div>
+        <div class="meter-item">
+          <div class="meter-label-row">
+            <span>KEWARASAN</span>
+            <span id="val-sanity" class="meter-val">100%</span>
+          </div>
+          <div class="meter-track">
+            <div id="bar-sanity" class="meter-fill sanity" style="width: 100%;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2D Canvas: Forest Booth Window + Live Oscilloscope & FM Dial -->
+      <section class="console-display" aria-label="Jendela Studio dan Osiloskop Radio">
+        <canvas id="radio-canvas" width="360" height="214"></canvas>
+        <div id="canvas-overlay-alert" class="canvas-alert hidden"></div>
+      </section>
+
+      <!-- Tactile Analog Frequency Slider -->
+      <section class="tuner-deck" aria-label="Pengatur Frekuensi FM">
+        <div class="tuner-readout-row">
+          <span class="tuner-hint">GESER DIAL / USAP LAYAR</span>
+          <span id="freq-readout" class="freq-readout">99.6 <small>MHz</small></span>
+          <span id="signal-lock-tag" class="signal-tag locked">SINYAL JERNIH</span>
+        </div>
+        <div class="slider-wrap">
+          <span class="slider-bound">88.0</span>
+          <input id="freq-slider" type="range" min="88.0" max="108.0" step="0.1" value="99.6" aria-label="Frekuensi Radio FM">
+          <span class="slider-bound">108.0</span>
+        </div>
+        <div class="tuner-presets-hint">
+          <span>UTAMA: <strong>99.6 FM</strong></span>
+          <span>DARURAT PEMBAJAK: <strong class="amber-txt">104.2 FM</strong></span>
+        </div>
+      </section>
+
+      <!-- Midnight Caller Screening & Radio Log Console -->
+      <section id="caller-panel" class="caller-panel" aria-label="Saluran Telepon Pendengar">
+        <div class="caller-header">
+          <div class="caller-id-wrap">
+            <span id="caller-led" class="caller-led idle"></span>
+            <span id="caller-title" class="caller-title">SALURAN PENDENGAR • STANDBY</span>
+          </div>
+          <span id="caller-meta" class="caller-meta">LINE 01</span>
+        </div>
+
+        <div id="caller-timer-wrap" class="caller-timer-wrap hidden">
+          <div id="caller-timer-bar" class="caller-timer-bar"></div>
+        </div>
+
+        <div id="caller-body" class="caller-body">
+          <p id="caller-transcript" class="caller-transcript">
+            Hujan rintik menghantam atap seng gardu. Pemancar tabung mulai menghangat...
+          </p>
+        </div>
+
+        <div id="caller-actions" class="caller-actions hidden">
+          <button id="btn-caller-air" type="button" class="btn-caller btn-air">
+            <span class="btn-kicker">AMAN / WARGA</span>
+            <strong>TERIMA ON-AIR</strong>
+          </button>
+          <button id="btn-caller-cut" type="button" class="btn-caller btn-cut">
+            <span class="btn-kicker">JANGGAL / GAIB</span>
+            <strong>PUTUS SAMBUNGAN</strong>
+          </button>
+        </div>
+      </section>
+
+      <!-- Bottom Hardware Control Switches -->
+      <section class="hardware-deck" aria-label="Kontrol Pemancar dan Lampu Studio">
+        <button id="btn-jam" type="button" class="hw-btn hw-jam">
+          <span class="hw-led" id="jam-led"></span>
+          <span class="hw-text">
+            <strong>BLOKIR / RESET PEMANCAR</strong>
+            <small id="jam-sub">Siap dipakai jika dibajak</small>
+          </span>
+        </button>
+
+        <button id="btn-booth-light" type="button" class="hw-btn hw-light light-on" aria-pressed="false">
+          <span class="hw-led" id="light-led"></span>
+          <span class="hw-text">
+            <strong id="light-btn-label">LAMPU STUDIO: NYALA</strong>
+            <small id="light-sub">Matikan saat kaca diketuk</small>
+          </span>
+        </button>
+      </section>
+    </main>
+
+    <!-- ==================== HELP / PAUSE MODAL ==================== -->
+    <div id="modal-help" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 id="help-modal-title">PANTANGAN &amp; ARSIP GARDU</h2>
+          <span class="pause-pill">SIARAN DIJEDA</span>
+        </div>
+
+        <div class="modal-body">
+          <ul class="pantangan-list modal-list">
+            <li><strong>1. Stabilitas Frekuensi:</strong> Pertahankan jarum di area hijau <strong>TARGET FM</strong> (umumnya 99.6 FM, bisa bergeser saat badai).</li>
+            <li><strong>2. Siaran Pembajak (Gamelan Merah):</strong> Tekan <strong>BLOKIR / RESET PEMANCAR</strong> atau segera putar jarum ke frekuensi cadangan <strong>104.2 FM</strong> sampai pembajak pergi.</li>
+            <li><strong>3. Saring Penelepon Malam:</strong> Perhatikan kejanggalan — menyebut jam lokal aslimu, lokasi mustahil, suara gamelan/nafas di telepon, atau tahu isi studionya. <strong>PUTUS</strong> penelepon gaib!</li>
+            <li><strong>4. Ketukan Kaca Hutan:</strong> Jika jangkrik tiba-tiba sunyi &amp; kaca diketuk, matikan <strong>LAMPU STUDIO</strong> hingga langkah kaki menjauh, lalu nyalakan kembali.</li>
+          </ul>
+
+          <div class="archive-box">
+            <div class="archive-title">CATATAN ARSIP OPERATOR</div>
+            <div id="archive-stats-grid" class="archive-grid">
+              <div class="stat-cell"><span>Selamat</span><strong id="stat-wins">0</strong></div>
+              <div class="stat-cell"><span>Jumat Kliwon</span><strong id="stat-hard-wins">0</strong></div>
+              <div class="stat-cell"><span>Gugur</span><strong id="stat-deaths">0</strong></div>
+              <div class="stat-cell"><span>Arwah Diblokir</span><strong id="stat-ghosts">0</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-resume" type="button" class="btn-primary">LANJUTKAN SIARAN</button>
+          <a href="../index.html" class="btn-ghost-link">Keluar ke Menu Antologi</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== GAME OVER SCREEN ==================== -->
+    <section id="screen-gameover" class="screen screen-end screen-gameover" aria-label="Siaran Terputus">
+      <div class="end-badge danger">SINYAL HILANG • OFF AIR</div>
+      <h2 id="gameover-title" class="end-title">SIARAN TERPUTUS</h2>
+      <p id="gameover-reason" class="end-story">
+        Pemancar 99.6 FM padam di tengah hujan. Dari luar gardu, pintu kayu terbuka pelan...
+      </p>
+
+      <div id="gameover-summary" class="end-summary"></div>
+
+      <div class="end-actions">
+        <button id="btn-retry" type="button" class="btn-primary btn-danger">SIARAN ULANG</button>
+        <a href="../index.html" class="btn-ghost-link">&larr; Kembali ke Menu Antologi</a>
+      </div>
+    </section>
+
+    <!-- ==================== VICTORY SCREEN ==================== -->
+    <section id="screen-victory" class="screen screen-end screen-victory" aria-label="Selamat Hingga Subuh">
+      <div class="end-badge dawn">04:30 WIB • SUBUH TIBA</div>
+      <h2 class="end-title dawn-title">PEMANCAR SELAMAT</h2>
+      <p id="victory-story" class="end-story">
+        Kokok ayam kampung memecah kabut hutan Lawu. Jarum 99.6 FM tetap tegak hingga azan Subuh berkumandang dari lembah. Kamu selamat melewati shift malam di Radio Rimba.
+      </p>
+
+      <div id="victory-summary" class="end-summary"></div>
+
+      <div class="end-actions">
+        <button id="btn-replay" type="button" class="btn-primary">ULANGI SHIFT MALAM</button>
+        <a href="../index.html" class="btn-ghost-link">&larr; Kembali ke Menu Antologi</a>
+      </div>
+    </section>
+  </div>
+
+  <script src="audio.js" defer></script>
+  <script src="game.js" defer></script>
+  <script defer src="../../warungindie-bridge.js"></script>
+</body>
+</html>

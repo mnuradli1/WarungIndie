@@ -58,7 +58,11 @@ export const WebArcadePlayer: React.FC = () => {
     setSessionSeconds(0);
     setReloadKey(0);
     setGamma(1);
-  }, [activePlayerGameId]);
+    const nextGame = games.find((g) => g.id === activePlayerGameId);
+    if (nextGame) {
+      setViewport(nextGame.preferredViewport === 'desktop' ? 'theater' : 'mobile');
+    }
+  }, [activePlayerGameId, games]);
 
   useEffect(() => {
     if (!activePlayerGameId) return;
@@ -308,7 +312,7 @@ export const WebArcadePlayer: React.FC = () => {
               src={game.playUrl}
               title={`Main ${game.title} di WarungIndie`}
               className="h-full w-full border-0"
-              allow="autoplay; fullscreen"
+              allow="autoplay; fullscreen; pointer-lock"
             />
           </div>
         </div>
@@ -347,7 +351,7 @@ export const WebArcadePlayer: React.FC = () => {
                       : 'text-[#8f98a0] hover:text-white'
                   }`}
                 >
-                  6 Episode
+                  {playableGames.length} Game
                 </button>
               </div>
 

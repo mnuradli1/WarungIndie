@@ -7,7 +7,6 @@
     document.documentElement.classList.add('wi-embedded');
   }
 
-  // Detect gameId from URL path
   var path = window.location.pathname || '';
   var GAME_MAP = [
     { match: '01-kamar-07-ketindihan', id: 'kamar-07-ketindihan', storage: 'kamar07_meta_v1' },
@@ -15,7 +14,11 @@
     { match: '03-hp-hilang-kamar-07', id: 'hp-hilang-kamar-07', storage: 'hp_hilang_k07_v1' },
     { match: '04-cctv-pos-ronda', id: 'cctv-pos-ronda', storage: 'pos_ronda_cctv_v1' },
     { match: '05-gang-buntu-0200', id: 'gang-buntu-0200', storage: 'gang_buntu_0200_v1' },
-    { match: '06-ketindihan-0230', id: 'ketindihan-0230', storage: 'ketindihan_0230_v1' }
+    { match: '06-ketindihan-0230', id: 'ketindihan-0230', storage: 'ketindihan_0230_v1' },
+    { match: 'kampung-kosong', id: 'kampung-kosong', storage: 'kk_save' },
+    { match: 'langsir', id: 'langsir', storage: 'ls_save' },
+    { match: 'malam-ketujuh', id: 'malam-ketujuh', storage: 'mk_save' },
+    { match: 'pos-ronda', id: 'pos-ronda', storage: 'pr_save' }
   ];
 
   var gameMeta = GAME_MAP.find(function (g) {
@@ -30,7 +33,6 @@
     } catch (e) {}
   }
 
-  // Intercept back-to-anthology links when embedded inside WarungIndie
   function wireBackLinks() {
     if (!isEmbedded) return;
     var links = document.querySelectorAll('a[href*="../index.html"]');
@@ -45,7 +47,6 @@
     });
   }
 
-  // Gamma / Brightness boost message handler from WarungIndie Arcade HUD
   window.addEventListener('message', function (ev) {
     var data = ev.data;
     if (!data || data.target !== 'warungindie-bridge') return;
@@ -58,7 +59,6 @@
     }
   });
 
-  // Track emitted achievements per session to avoid spamming
   var emitted = {};
   function unlock(achievementId) {
     if (!achievementId || emitted[achievementId]) return;
@@ -73,21 +73,16 @@
 
   function isVisible(id) {
     var el = document.getElementById(id);
-    if (!el) return false;
-    if (el.hidden) return false;
-    if (el.classList.contains('hidden')) return false;
-    if (el.classList.contains('screen') && !el.classList.contains('screen-active') && !el.classList.contains('active') && !el.classList.contains('overlay-screen')) {
-      var st = window.getComputedStyle(el);
-      if (st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0') return false;
-    }
+    if (!el || el.hidden || el.classList.contains('hidden')) return false;
     var style = window.getComputedStyle(el);
     return style.display !== 'none' && style.visibility !== 'hidden' && style.opacity !== '0';
   }
 
-  function readStorage() {
-    if (!gameMeta || !gameMeta.storage) return null;
+  function readStorage(key) {
+    var k = key || (gameMeta && gameMeta.storage);
+    if (!k) return null;
     try {
-      var raw = localStorage.getItem(gameMeta.storage);
+      var raw = localStorage.getItem(k);
       return raw ? JSON.parse(raw) : null;
     } catch (e) {
       return null;
@@ -104,8 +99,8 @@
     var clock = '--:--';
     var primaryLabel = 'Status';
     var primaryValue = 'Siap';
-    var secondaryLabel = 'Sesi';
-    var secondaryValue = '@GameHorror2';
+    var secondaryLabel = 'Engine';
+    var secondaryValue = 'Web Live';
 
     if (gameId === 'kamar-07-ketindihan') {
       clock = txt('game-clock') || '02:00';
@@ -113,37 +108,24 @@
       primaryValue = txt('panic-text') || '0%';
       secondaryLabel = 'Baterai HP';
       secondaryValue = txt('battery-text') || '90%';
-
-      if (isVisible('screen-victory')) {
-        status = 'victory';
-        unlock('k07-dawn-survivor');
-      } else if (isVisible('screen-gameover')) {
-        status = 'gameover';
-      } else if (isVisible('screen-game')) {
-        status = 'playing';
-        unlock('k07-first-night');
+      if (isVisible('screen-victory')) { status = 'victory'; unlock('k07-dawn-survivor'); }
+      else if (isVisible('screen-gameover')) { status = 'gameover'; }
+      else if (isVisible('screen-game')) {
+        status = 'playing'; unlock('k07-first-night');
         if (isVisible('view-kamar')) unlock('k07-flash-master');
         if (clock >= '03:00') unlock('k07-past-3am');
       }
-      if (save.victories > 0 || (Array.isArray(save.endings) && save.endings.length > 0)) {
-        unlock('k07-dawn-survivor');
-      }
+      if (save.victories > 0 || (Array.isArray(save.endings) && save.endings.length > 0)) unlock('k07-dawn-survivor');
     } else if (gameId === 'kosan-meteran-mati') {
       clock = txt('hud-clock') || '02:00';
       primaryLabel = 'Token PLN';
       primaryValue = txt('hud-meter-pct') || '72%';
       secondaryLabel = 'Napas';
       secondaryValue = txt('hud-breath-pct') || '100%';
-
-      if (isVisible('screen-victory')) {
-        status = 'victory';
-        unlock('kosan-dawn');
-      } else if (isVisible('screen-gameover')) {
-        status = 'gameover';
-        unlock('kosan-met-shadow');
-      } else if (!isVisible('screen-start')) {
-        status = 'playing';
-        unlock('kosan-first-step');
+      if (isVisible('screen-victory')) { status = 'victory'; unlock('kosan-dawn'); }
+      else if (isVisible('screen-gameover')) { status = 'gameover'; unlock('kosan-met-shadow'); }
+      else if (!isVisible('screen-start')) {
+        status = 'playing'; unlock('kosan-first-step');
         if (clock >= '03:00') unlock('kosan-token-keeper');
       }
       if (save.wins > 0) unlock('kosan-dawn');
@@ -153,23 +135,16 @@
       primaryLabel = 'Baterai';
       primaryValue = txt('battery-pct') || '68%';
       secondaryLabel = 'Layar';
-      if (isVisible('screen-ending')) {
-        status = 'victory';
-        secondaryValue = 'Ending';
-        unlock('hp-truth-found');
-      } else if (!isVisible('screen-splash')) {
-        status = 'playing';
-        unlock('hp-power-on');
-        if (isVisible('view-lock')) {
-          secondaryValue = 'Lockscreen';
-        } else {
+      if (isVisible('screen-ending')) { status = 'victory'; secondaryValue = 'Ending'; unlock('hp-truth-found'); }
+      else if (!isVisible('screen-splash')) {
+        status = 'playing'; unlock('hp-power-on');
+        if (isVisible('view-lock')) { secondaryValue = 'Lockscreen'; }
+        else {
           secondaryValue = isVisible('view-camera') ? 'Kamera Flash' : 'OS Raka';
           unlock('hp-pin-cracked');
           if (isVisible('view-camera')) unlock('hp-flash-defense');
         }
-      } else {
-        secondaryValue = 'Mati';
-      }
+      } else { secondaryValue = 'Mati'; }
       if (save.endings && Object.keys(save.endings).length > 0) unlock('hp-truth-found');
     } else if (gameId === 'cctv-pos-ronda') {
       clock = txt('shift-clock') || '00:00';
@@ -178,20 +153,12 @@
       var camId = txt('osd-cam-id') || 'CAM 01';
       secondaryLabel = 'Kamera';
       secondaryValue = camId;
-
       if (!isVisible('start-screen')) {
-        status = 'playing';
-        unlock('cctv-on-duty');
-        if (lastCamId && camId !== lastCamId) {
-          camSwitches++;
-          if (camSwitches >= 3) unlock('cctv-watcher');
-        }
+        status = 'playing'; unlock('cctv-on-duty');
+        if (lastCamId && camId !== lastCamId) { camSwitches++; if (camSwitches >= 3) unlock('cctv-watcher'); }
         lastCamId = camId;
         if (clock >= '02:00') unlock('cctv-midnight-hold');
-        if (clock >= '05:00') {
-          status = 'victory';
-          unlock('cctv-shift-clear');
-        }
+        if (clock >= '05:00') { status = 'victory'; unlock('cctv-shift-clear'); }
       }
       if (save.victories > 0 || save.clears > 0) unlock('cctv-shift-clear');
     } else if (gameId === 'gang-buntu-0200') {
@@ -202,15 +169,10 @@
       var foundCount = Array.isArray(save.foundAnomalies) ? save.foundAnomalies.length : 0;
       secondaryLabel = 'Anomali';
       secondaryValue = foundCount + '/10';
-
-      if (isVisible('screen-victory')) {
-        status = 'victory';
-        unlock('gang-escape');
-      } else if (isVisible('screen-gameover')) {
-        status = 'gameover';
-      } else if (isVisible('screen-game')) {
-        status = 'playing';
-        unlock('gang-first-step');
+      if (isVisible('screen-victory')) { status = 'victory'; unlock('gang-escape'); }
+      else if (isVisible('screen-gameover')) { status = 'gameover'; }
+      else if (isVisible('screen-game')) {
+        status = 'playing'; unlock('gang-first-step');
         var gangNum = parseInt(gangLbl.replace(/\D/g, ''), 10) || 0;
         if (gangNum >= 3) unlock('gang-deep-loop');
       }
@@ -223,21 +185,72 @@
       primaryValue = bpmStr + ' BPM';
       secondaryLabel = 'Lirikan';
       secondaryValue = txt('hud-zone-name') || 'Kamar';
-
-      var hardBtn = document.querySelector('.hard-toggle.active');
-      if (hardBtn) unlock('tindih-hardcore');
-
-      if (isVisible('screen-victory')) {
-        status = 'victory';
-        unlock('tindih-free');
-      } else if (isVisible('screen-gameover')) {
-        status = 'gameover';
-      } else if (isVisible('screen-game')) {
-        status = 'playing';
-        unlock('tindih-awake');
+      if (document.querySelector('.hard-toggle.active')) unlock('tindih-hardcore');
+      if (isVisible('screen-victory')) { status = 'victory'; unlock('tindih-free'); }
+      else if (isVisible('screen-gameover')) { status = 'gameover'; }
+      else if (isVisible('screen-game')) {
+        status = 'playing'; unlock('tindih-awake');
         if ((parseInt(bpmStr, 10) || 0) >= 105) unlock('tindih-adrenaline');
       }
       if (save.escapes > 0) unlock('tindih-free');
+    } else if (gameId === 'kampung-kosong') {
+      var kkInfo = txt('info').split('\n');
+      clock = '3D FP';
+      primaryLabel = 'Progres';
+      primaryValue = kkInfo[0] || 'Menu';
+      secondaryLabel = 'Catatan';
+      secondaryValue = kkInfo[1] || '7 Benda Anak';
+      if (!isVisible('menu')) {
+        status = 'playing';
+        unlock('kk-return');
+        if (isVisible('read')) unlock('kk-rules-read');
+      }
+      if (save && Array.isArray(save.got) && save.got.length >= 3) unlock('kk-collector');
+      var kkEnds = readStorage('kk_ends');
+      if (Array.isArray(kkEnds) && kkEnds.length > 0) unlock('kk-ending');
+    } else if (gameId === 'langsir') {
+      var lsInfo = txt('info').split('\n');
+      clock = lsInfo[0] || 'KM 0.000';
+      primaryLabel = 'Rekaman';
+      primaryValue = (lsInfo[1] || '0 dari 6').replace('Rekaman ', '');
+      secondaryLabel = 'Udara';
+      secondaryValue = (lsInfo[2] || '100%').replace('Udara ', '');
+      if (!isVisible('menu')) {
+        status = 'playing';
+        unlock('ls-enter-tunnel');
+        if (isVisible('read')) unlock('ls-manual');
+      }
+      if (save && Array.isArray(save.rec) && save.rec.length >= 2) unlock('ls-patok');
+      var lsEnds = readStorage('ls_ends');
+      if (Array.isArray(lsEnds) && lsEnds.length > 0) unlock('ls-ending');
+    } else if (gameId === 'malam-ketujuh') {
+      var ngt = txt('ngt') || 'Malam 1';
+      clock = ngt;
+      primaryLabel = 'Mode';
+      primaryValue = '3D Anomali';
+      secondaryLabel = 'Rumah';
+      secondaryValue = isVisible('read') ? 'Kertas Pamali' : 'Rumah Nenek';
+      if (!isVisible('menu')) {
+        status = 'playing';
+        unlock('mk-enter-house');
+        if (isVisible('read')) unlock('mk-pamali');
+        if (ngt.indexOf('4') !== -1 || ngt.indexOf('5') !== -1 || ngt.indexOf('6') !== -1 || ngt.indexOf('7') !== -1) {
+          unlock('mk-midweek');
+        }
+      }
+    } else if (gameId === 'pos-ronda') {
+      clock = txt('jam') || '23:00';
+      var prInfo = txt('info').split('\n');
+      primaryLabel = 'Status';
+      primaryValue = prInfo[0] || 'Portal Kampung';
+      secondaryLabel = 'Lampu';
+      secondaryValue = isVisible('book') ? 'Buku Warga' : (prInfo[1] || 'Petromaks');
+      if (!isVisible('menu')) {
+        status = 'playing';
+        unlock('pr-start-shift');
+        if (isVisible('book')) unlock('pr-buku-warga');
+        if (clock >= '02:00') unlock('pr-late-night');
+      }
     }
 
     post({
@@ -247,8 +260,7 @@
       primaryLabel: primaryLabel,
       primaryValue: primaryValue,
       secondaryLabel: secondaryLabel,
-      secondaryValue: secondaryValue,
-      saveSnapshot: save
+      secondaryValue: secondaryValue
     });
   }
 

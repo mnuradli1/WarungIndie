@@ -5,18 +5,54 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const projectRoot = path.resolve(__dirname, '..');
-const sourceDir = path.resolve(projectRoot, '..', 'GameHorror2');
-const targetDir = path.resolve(projectRoot, 'public', 'games', 'gamehorror2');
 
 const BRIDGE_CSS_TAG = '<link rel="stylesheet" href="../../warungindie-embed.css" />';
 const BRIDGE_JS_TAG = '<script defer src="../../warungindie-bridge.js"></script>';
 
-if (!fs.existsSync(sourceDir)) {
-  console.warn(`[sync-games] Source directory not found: ${sourceDir}`);
-  process.exit(0);
-}
-
-fs.mkdirSync(targetDir, { recursive: true });
+const LANGSIR_INDEX_HTML = `<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Langsir</title>
+<style>
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}html,body{height:100%;background:#0a0b09;color:#d6d4c4;overflow:hidden;font-family:"Segoe UI",Candara,Verdana,sans-serif}
+#cv{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;background:#000}
+.lay{position:fixed;inset:0;display:none}.on{display:flex!important}
+#hud{pointer-events:none}#hud.on{display:block!important}
+#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#e8c78a;opacity:.6;border-radius:50%}
+#pr{position:absolute;left:0;right:0;top:57%;text-align:center;font-size:18px;text-shadow:0 1px 4px #000,0 0 8px #000}#pr b{border:1px solid #d6d4c4aa;padding:0 7px;margin-right:8px;font-weight:400}
+#bar{position:absolute;left:50%;top:63%;width:170px;height:5px;margin-left:-85px;background:#0009;display:none}#bar i{display:block;height:100%;width:0;background:#e8a956}
+#cap,#snd{position:absolute;left:12%;right:12%;text-align:center;text-shadow:0 0 6px #000,0 1px 3px #000,0 0 14px #000;transition:opacity .3s;opacity:0}
+#cap{bottom:15%;font-size:20px;line-height:1.45}#snd{bottom:8%;font-size:16px;font-style:italic;color:#b8c49f}
+#info{position:absolute;left:22px;top:16px;font-size:16px;line-height:1.5;white-space:pre-line;opacity:.85;text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums}
+#card{background:#040504;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px}
+#card h2{font:700 clamp(32px,6.4vw,62px)/1.15 "Trebuchet MS",Georgia,serif;color:#e8c78a;letter-spacing:.04em}#card p{margin-top:20px;max-width:640px;font-size:19px;line-height:1.65;color:#b8b9aa;white-space:pre-line}
+#menu,#pause{align-items:flex-end;padding:5vh 6vw;background:linear-gradient(0deg,#090a08f4 0 32%,#090a0800 90%);overflow:auto}
+.box{max-width:580px;width:100%;max-height:100%}h1{font:700 clamp(44px,8vw,86px)/1.0 "Trebuchet MS",Verdana,sans-serif;letter-spacing:.08em;margin-bottom:14px;color:#e8c78a;text-transform:uppercase}
+.box p{line-height:1.55;font-size:16px;color:#b8b9aa;margin-bottom:13px}
+button{display:inline-block;font:inherit;font-size:17px;color:#e9e7d9;background:#262922;border:0;padding:11px 18px;margin:4px 6px 4px 0;cursor:pointer}button:hover,button:focus-visible{background:#e8c78a;color:#0a0b09;outline:none}
+label{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:16px;padding:5px 0;max-width:440px}label input[type=range]{width:180px;accent-color:#e8a956}select{font:inherit;background:#161813;color:#e9e7d9;border:1px solid #484d3f;padding:5px 8px;width:210px}input[type=checkbox]{width:19px;height:19px;accent-color:#e8a956}
+.warn{font-size:14px!important;margin-top:12px}kbd{font:inherit;border:1px solid #596050;padding:0 6px;color:#e9e7d9}.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:15px;margin:6px 0 14px;color:#b8b9aa}
+#read{align-items:center;justify-content:center;background:#000a;padding:14px}#paper{width:min(860px,96vw);max-height:94vh;overflow:auto;background:#cabf9c;color:#2a2015;padding:22px 28px;box-shadow:0 14px 60px #000;font:15.5px/1.55 "Segoe Print","Bradley Hand",Georgia,serif}
+#paper h3{font-size:22px;font-weight:700;margin-bottom:8px}#two{display:flex;gap:24px;flex-wrap:wrap}#two>div{flex:1 1 360px}#two ol{padding-left:22px;margin-bottom:10px}#two li{margin-bottom:5px}#map{width:250px;height:380px;flex:none;border:1px solid #8a7a5c}#paper small{display:block;margin-top:12px}
+</style>
+  ${BRIDGE_CSS_TAG}
+</head><body>
+<canvas id="cv" aria-label="Tampilan permainan"></canvas>
+<div id="hud" class="lay"><div id="dot"></div><div id="info"></div><div id="pr"></div><div id="bar"><i></i></div><div id="cap" aria-live="polite"></div><div id="snd" aria-live="polite"></div></div>
+<div id="read" class="lay"><div id="paper"></div></div>
+<div id="card" class="lay"><h2></h2><p></p></div>
+<div id="menu" class="lay on"><div class="box"><h1>Langsir</h1>
+ <div id="pMain"><p>Lori baja L-7 tanpa jendela di Terowongan Karanglayung (1948). Rekam enam patok, patuhi sandi telepon, dan jangan pernah melihat keluar. Pakai headphone.</p>
+  <button id="bCont" hidden>Lanjutkan</button><button id="bPlay">Masuk ke lori</button><button id="bHow">Cara bermain</button><button id="bSet">Pengaturan</button>
+  <p class="warn">Berisi kejutan mendadak, klaustrofobia, dan bunyi keras. Semua lokasi dan tokoh karangan.</p><p class="warn" id="rec"></p></div>
+ <div id="pHow" hidden><p>Arahkan pandangan ke tuas, telepon, katup, dan alat rekam di dalam lori. <b>Ketukan ganjil</b>: balas dengan palu (R) sama banyak. <b>Ketukan genap</b>: jangan dibalas. Saat <b>Yang Panjang</b> merayap di atap: netralkan gas, matikan lampu (F), dan diam.</p>
+  <div class="keys"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Bergerak di dalam lori</span><span>Mouse / klik tahan</span><span>Menoleh</span><kbd>E</kbd><span>Interaksi / tahan rekam &amp; pompa / gas maju</span><kbd>Q</kbd><span>Gas mundur (saat menatap tuas gas)</span><kbd>R</kbd><span>Pukul palu (cek sonar gema / balas ketukan)</span><kbd>F</kbd><span>Matikan / nyalakan lampu kabin</span><kbd>J</kbd><span>Baca papan instruksi &amp; peta rel</span><kbd>Esc</kbd><span>Jeda</span></div>
+  <button data-back>Kembali</button></div>
+ <div id="pSet" hidden></div></div></div>
+<div id="pause" class="lay"><div class="box"><h1>Jeda</h1><div id="pPause"><button id="bRes">Lanjutkan</button><button id="bSet2">Pengaturan</button><button id="bQuit">Kembali ke menu</button></div><div id="pSet2" hidden></div></div></div>
+<script>const GAME = { key: 'ls_', title: 'Langsir', away: 'Jangan buka pintu.' };</script>
+<script src="engine.js"></script><script src="audio.js"></script><script src="shell.js"></script><script src="art.js"></script><script src="world.js"></script><script src="game.js"></script>
+  ${BRIDGE_JS_TAG}
+</body></html>`;
 
 function injectWarungIndieBridge(htmlPath) {
   let html = fs.readFileSync(htmlPath, 'utf8');
@@ -29,15 +65,16 @@ function injectWarungIndieBridge(htmlPath) {
   fs.writeFileSync(htmlPath, html, 'utf8');
 }
 
-function copyRecursive(src, dest, depth = 0) {
+function copyRecursive(src, dest, depth = 0, skipDirs = []) {
   const entries = fs.readdirSync(src, { withFileTypes: true });
   for (const entry of entries) {
     if (entry.name.startsWith('.')) continue;
+    if (depth === 0 && entry.isDirectory() && skipDirs.includes(entry.name)) continue;
     const srcPath = path.join(src, entry.name);
     const destPath = path.join(dest, entry.name);
     if (entry.isDirectory()) {
       fs.mkdirSync(destPath, { recursive: true });
-      copyRecursive(srcPath, destPath, depth + 1);
+      copyRecursive(srcPath, destPath, depth + 1, skipDirs);
     } else {
       fs.copyFileSync(srcPath, destPath);
       if (depth === 1 && entry.name === 'index.html') {
@@ -47,5 +84,29 @@ function copyRecursive(src, dest, depth = 0) {
   }
 }
 
-copyRecursive(sourceDir, targetDir);
-console.log(`[sync-games] Synced @GameHorror2 + injected WarungIndie Bridge SDK -> ${targetDir}`);
+// 1. Sync @GameHorror2 (6 games)
+const gh2Source = path.resolve(projectRoot, '..', 'GameHorror2');
+const gh2Target = path.resolve(projectRoot, 'public', 'games', 'gamehorror2');
+if (fs.existsSync(gh2Source)) {
+  fs.mkdirSync(gh2Target, { recursive: true });
+  copyRecursive(gh2Source, gh2Target);
+  console.log(`[sync-games] Synced @GameHorror2 -> ${gh2Target}`);
+} else {
+  console.log(`[sync-games] Skipping @GameHorror2 (source not found, using committed build)`);
+}
+
+// 2. Sync Games Horror (4 3D First-Person games)
+const gh1Source = path.resolve(projectRoot, '..', 'Games Horror');
+const gh1Target = path.resolve(projectRoot, 'public', 'games', 'games-horror');
+if (fs.existsSync(gh1Source)) {
+  fs.mkdirSync(gh1Target, { recursive: true });
+  copyRecursive(gh1Source, gh1Target, 0, ['reports', 'research_notes']);
+  // Ensure Langsir has its full runnable index.html wrapper
+  const langsirIndex = path.join(gh1Target, 'langsir', 'index.html');
+  if (fs.existsSync(path.join(gh1Target, 'langsir', 'game.js')) && !fs.existsSync(langsirIndex)) {
+    fs.writeFileSync(langsirIndex, LANGSIR_INDEX_HTML, 'utf8');
+  }
+  console.log(`[sync-games] Synced Games Horror (4 3D games) -> ${gh1Target}`);
+} else {
+  console.log(`[sync-games] Skipping Games Horror (source not found, using committed build)`);
+}
