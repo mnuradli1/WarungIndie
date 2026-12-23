@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { formatIdr } from '../data/games';
+import { trackEvent } from '../lib/analytics';
 
 type SidebarTab = 'panduan' | 'pencapaian' | 'episode';
 
@@ -66,11 +67,22 @@ export const WebArcadePlayer: React.FC = () => {
 
   useEffect(() => {
     if (!activePlayerGameId) return;
+    let buffered = 0;
     const interval = setInterval(() => {
       setSessionSeconds((s) => s + 1);
       incrementPlaytime(activePlayerGameId, 1);
+      buffered += 1;
+      if (buffered >= 30) {
+        trackEvent('playtime', { gameId: activePlayerGameId, valueNum: buffered });
+        buffered = 0;
+      }
     }, 1000);
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      if (buffered >= 5) {
+        trackEvent('playtime', { gameId: activePlayerGameId, valueNum: buffered });
+      }
+    };
   }, [activePlayerGameId]);
 
   useEffect(() => {

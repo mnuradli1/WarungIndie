@@ -8,6 +8,7 @@ import { BundleSpotlight } from './components/BundleSpotlight';
 import { CatalogSection, type QuickFilter } from './components/CatalogSection';
 import { GameDetailView } from './components/GameDetailView';
 import { LibraryView } from './components/LibraryView';
+import { AnalyticsView } from './components/AnalyticsView';
 import { WebArcadePlayer } from './components/WebArcadePlayer';
 import { CartDrawer } from './components/CartDrawer';
 import { SubmitGameModal } from './components/SubmitGameModal';
@@ -215,6 +216,7 @@ const WarungIndieShell: React.FC = () => {
 
         {activePage === 'detail' && <GameDetailView />}
         {activePage === 'library' && <LibraryView />}
+        {activePage === 'analytics' && <AnalyticsView />}
       </main>
 
       <Footer />

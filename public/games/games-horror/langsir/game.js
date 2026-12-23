@@ -16,17 +16,17 @@ const LAPIS = ['drone', 'wind', 'fear', 'breath', 'hum', 'rel', 'lorong'];
 
 /* ---------- bunyi khas ---------- */
 const fx = {
-  clang(to, g = 1) { if (!to) to = src(.6, 1.3, -1.8, { ref: 1.6, far: .9 }, 5); for (const [f, k] of [[182, .5], [417, .3], [769, .22], [1187, .1]]) Snd.tone({ f, f2: f * .985, d: 1.3 * k + .5, g: g * k, to }); Snd.noise({ f: 2300, q: 1, d: .06, g: .7 * g, to }); },
+  clang(to, g = 1) { if (!to) to = src(.6, 1.3, -1.8, { ref: 1.6 }, 3); /* tanpa gema lorong: jawabannya harus terbaca */ for (const [f, k] of [[182, .5], [417, .3], [769, .22], [1187, .1]]) Snd.tone({ f, f2: f * .985, d: 1.3 * k + .5, g: g * k, to }); Snd.noise({ f: 2300, q: 1, d: .06, g: .7 * g, to }); },
   echo(kind, t, g) { if (kind === 'keras') { Snd.noise({ f: 900, q: 2, d: .22, g: .5 * g, t }); Snd.tone({ f: 417, d: .5, g: .22 * g, t }); } else if (kind === 'lunak') { Snd.noise({ type: 'lowpass', f: 260, a: .12, d: .7, g: .9 * g, t }); Snd.voice('oo', 62, null, { t: t + .05, step: .26, g: .4 * g, breath: .5 }); } else for (let i = 0; i < 4; i++) Snd.noise({ f: 500 - i * 80, q: 1.5, d: .2, g: .1 * g / (i + 1), t: t + i * .09 }); },
   clack(g) { Snd.noise({ f: 330, q: 1.4, d: .07, g: .4 * g }); Snd.tone({ f: 96, f2: 60, d: .08, g: .4 * g }); Snd.noise({ f: 330, q: 1.4, d: .07, g: .3 * g, t: .11 }); },
   slither(to, g = 1) { Snd.noise({ type: 'lowpass', f: 520, f2: 180, a: .35, d: 1.5, g: 1.1 * g, to }); Snd.noise({ f: 1500, f2: 700, q: .8, a: .4, d: 1.2, g: .22 * g, to }); for (let i = 0; i < 5; i++) Snd.noise({ f: R(260, 480), q: 2, d: .09, g: .5 * g, t: R(.1, 1.3), to }); },
   thump(to, g = 1) { Snd.tone({ f: 92, f2: 34, d: .35, g: .9 * g, to }); Snd.noise({ f: 240, q: .9, d: .22, g: 1 * g, to }); },
   dent(to) { fx.thump(to, 1.3); for (let i = 0; i < 6; i++) Snd.tone({ type: 'sawtooth', f: R(120, 420), f2: R(80, 200), d: .3, g: .09, t: i * .05, to }); },
-  ring(to) { for (let i = 0; i < 16; i++) Snd.tone({ f: i % 2 ? 1240 : 1480, d: .07, g: .3, t: i * .055, to }); },
+  ring(to) { for (let i = 0; i < 16; i++) Snd.tone({ f: i % 2 ? 1240 : 1480, d: .09, g: 1.1, t: i * .055, to }); },
   squeal(to) { for (let i = 0; i < 8; i++) Snd.tone({ type: 'sawtooth', f: 520 + Math.sin(i) * 90, f2: 440, d: .13, g: .07, t: i * .1, to }); },
   bell(n) { for (let i = 0; i < n; i++) { Snd.tone({ f: 988, d: .9, g: .16, t: i * .28 }); Snd.tone({ f: 2030, d: .5, g: .06, t: i * .28 }); } },
   click() { Snd.fx.click(); }, pump(to) { Snd.noise({ f: 700, f2: 1300, a: .15, d: .35, g: .4, to }); Snd.tone({ f: 130, f2: 90, d: .12, g: .3, t: .4, to }); },
-  birds() { for (let i = 0; i < 6; i++) { const f = R(2300, 3600); Snd.tone({ f, f2: f * R(.8, 1.25), d: .12, g: .07, t: i * .19 + R(0, .1), to: Snd.once(R(-6, 6), 3, R(-6, 6), { ref: 4 }) }); } },
+  birds() { for (let i = 0; i < 6; i++) { const f = R(2300, 3600); Snd.tone({ f, f2: f * R(.8, 1.25), d: .12, g: .3, t: i * .19 + R(0, .1), to: Snd.once(R(-6, 6), 3, R(-6, 6), { ref: 4 }) }); } },
   tape() { Snd.noise({ type: 'highpass', f: 2600, a: .1, d: 5.5, g: .05 }); for (let i = 0; i < 12; i++) Snd.noise({ f: 3000, d: .02, g: .12, t: R(0, 5) }); }
 };
 const src = (x, y, z, o, l = 4) => Snd.once(x, y, z, o || { ref: 1.6 }, l), wsrc = (w, l = 4, ref = 1.8) => src(...WALL[w], { ref }, l);

@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { GAMES, HORROR_ANTHOLOGY_BUNDLE } from '../data/games';
+import { trackEvent } from '../lib/analytics';
 import type {
   CartItem,
   Game,
@@ -9,7 +10,7 @@ import type {
   LiveTelemetry,
 } from '../types/game';
 
-export type ActivePage = 'store' | 'web-arcade' | 'library' | 'detail';
+export type ActivePage = 'store' | 'web-arcade' | 'library' | 'detail' | 'analytics';
 
 interface StoreState {
   activePage: ActivePage;
@@ -34,8 +35,10 @@ interface StoreContextValue extends StoreState {
   navigateStore: () => void;
   navigateWebArcade: () => void;
   navigateLibrary: () => void;
+  navigateAnalytics: () => void;
   openGameDetail: (slug: string) => void;
   launchWebGame: (gameId: string) => void;
+  trackExternalPlay: (gameId: string) => void;
   closeWebGame: () => void;
   unlockAchievement: (gameId: string, achievementId: string) => void;
   addToCart: (item: CartItem) => void;
@@ -220,11 +223,20 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setActivePage('library');
       } else if (hash === '#arcade') {
         setActivePage('web-arcade');
+      } else if (hash === '#analytics') {
+        setActivePage('analytics');
       }
     };
     handleHash();
+    trackEvent('pageview', { page: window.location.hash || '#store' });
+    const hb = setInterval(() => {
+      if (!document.hidden) trackEvent('heartbeat', { page: window.location.hash || '#store' });
+    }, 120000);
     window.addEventListener('hashchange', handleHash);
-    return () => window.removeEventListener('hashchange', handleHash);
+    return () => {
+      clearInterval(hb);
+      window.removeEventListener('hashchange', handleHash);
+    };
   }, []);
 
   const showToast = (msg: string) => {
@@ -241,6 +253,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setActivePage('store');
     setSelectedGameSlug(null);
     window.history.replaceState(null, '', '#');
+    trackEvent('pageview', { page: '#store' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -248,6 +261,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setActivePage('web-arcade');
     setSelectedGameSlug(null);
     window.history.replaceState(null, '', '#arcade');
+    trackEvent('pageview', { page: '#arcade' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -255,6 +269,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setActivePage('library');
     setSelectedGameSlug(null);
     window.history.replaceState(null, '', '#library');
+    trackEvent('pageview', { page: '#library' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateAnalytics = () => {
+    setActivePage('analytics');
+    setSelectedGameSlug(null);
+    window.history.replaceState(null, '', '#analytics');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -262,7 +284,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setSelectedGameSlug(slug);
     setActivePage('detail');
     window.history.replaceState(null, '', `#game/${slug}`);
+    const g = GAMES.find((x) => x.slug === slug);
+    trackEvent('pageview', { page: `#game/${slug}`, gameId: g?.id });
+    if (g) trackEvent('view_game', { page: `#game/${slug}`, gameId: g.id });
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const trackExternalPlay = (gameId: string) => {
+    trackEvent('click_external', { page: window.location.hash || '#store', gameId });
   };
 
   const launchWebGame = (gameId: string) => {
@@ -271,6 +300,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       showToast('Game ini belum memiliki versi browser — tersedia dalam versi unduh.');
       return;
     }
+    trackEvent('play_web', { page: '#arcade', gameId });
     setLiveTelemetry(null);
     setLibrary((prev) => {
       const existing = prev[gameId];
@@ -299,6 +329,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       return;
     }
     setCart((prev) => [...prev, item]);
+    trackEvent('add_cart', { gameId: item.id });
     showToast(`"${item.title}" ditambahkan ke keranjang.`);
     setCartOpen(true);
   };
@@ -375,6 +406,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       return next;
     });
 
+    for (const item of cart) {
+      trackEvent('checkout', { gameId: item.id, valueNum: item.priceIdr });
+    }
     setCart([]);
     showToast('Pembayaran berhasil! Semua item sudah aktif di Pustaka kamu.');
     return { ok: true, message: 'Transaksi berhasil! Game telah ditambahkan ke Pustaka.' };
@@ -441,8 +475,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         navigateStore,
         navigateWebArcade,
         navigateLibrary,
+        navigateAnalytics,
         openGameDetail,
         launchWebGame,
+        trackExternalPlay,
         closeWebGame,
         unlockAchievement,
         addToCart,

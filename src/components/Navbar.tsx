@@ -1,5 +1,5 @@
 import React from 'react';
-import { Gamepad2, Search, ShoppingCart, UploadCloud, Zap } from 'lucide-react';
+import { BarChart3, Gamepad2, Search, ShoppingCart, UploadCloud, Zap } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { formatIdr } from '../data/games';
 
@@ -19,6 +19,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     navigateStore,
     navigateWebArcade,
     navigateLibrary,
+    navigateAnalytics,
     cart,
     wishlist,
     walletBalance,
@@ -105,6 +106,21 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
 
               <button
+                onClick={navigateAnalytics}
+                className={`relative inline-flex items-center gap-1 py-1 text-[14px] font-semibold tracking-wider uppercase transition ${
+                  activePage === 'analytics'
+                    ? 'text-[#1a9fff]'
+                    : 'text-[#dcdedf] hover:text-white'
+                }`}
+              >
+                <BarChart3 className="h-3.5 w-3.5" />
+                ANALITIK
+                {activePage === 'analytics' && (
+                  <span className="absolute right-0 -bottom-[3px] left-0 h-[3px] bg-[#1a9fff]" />
+                )}
+              </button>
+
+              <button
                 onClick={() => setSubmitModalOpen(true)}
                 className="py-1 text-[14px] font-semibold tracking-wider text-[#dcdedf] uppercase transition hover:text-white"
               >
@@ -170,11 +186,17 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             Pustaka ({libraryCount})
           </button>
+          <button
+            onClick={navigateAnalytics}
+            className={activePage === 'analytics' ? 'text-[#1a9fff]' : 'text-[#c7d5e0]'}
+          >
+            Analitik
+          </button>
         </div>
       </header>
 
       {/* === 2. AUTHENTIC STEAM BLUE STORE SUB-NAVIGATION BAR === */}
-      {activePage !== 'library' && (
+      {activePage !== 'library' && activePage !== 'analytics' && (
         <div className="mx-auto mt-5 max-w-[1140px] px-4">
           <div className="steam-subnav flex flex-wrap items-center justify-between gap-2 rounded-[2px] px-2 py-1">
             <div className="flex flex-wrap items-center text-[13px] font-semibold text-[#e5e5e5]">

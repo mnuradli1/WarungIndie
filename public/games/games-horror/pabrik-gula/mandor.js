@@ -5,7 +5,7 @@ const TY = { loker: 'loker', meja: 'kolong meja', karung: 'tumpukan karung', ton
 const Mandor = (() => {
   const V = { patroli: 1.35, selidik: 1.95, kejar: 3.85, serah: 1.25 };
   let F = null, FH = null; // F: peta ke tujuannya, FH: jarak dari dirinya untuk pendengaran
-  const AWAL = [[-15.4, -8], [10, -9], [10, -1], [-6, -4.6]], fresh = (p = pick(AWAL)) => ({ x: p[0], z: p[1], ry: 0, st: 'patroli', t: 0, gx: p[0], gz: p[1], plan: [], sus: 0, men: 0, lost: 0, lx: 0, lz: 0, hx: 0, hz: 0, wait: 9, bob: 0, foot: 0, v: 0, look: 0, forced: null, h: null, loud: 0, calm: 40, vox: 0, stuns: 0, dt: 0, last: [], seen: false, mundur: 0, pintu: 0, from: null });
+  const AWAL = [[-15.4, -8], [10, -9], [10, -1], [-6, -4.6]], fresh = (p = pick(AWAL)) => ({ x: p[0], z: p[1], ry: 0, st: 'patroli', t: 0, gx: p[0], gz: p[1], plan: [], sus: 0, men: 0, lost: 0, lx: 0, lz: 0, hx: 0, hz: 0, wait: 9, bob: 0, foot: 0, v: 0, look: 0, forced: null, h: null, loud: 0, calm: 40, vox: 0, stuns: 0, dist: 99, dt: 0, last: [], seen: false, mundur: 0, pintu: 0, from: null });
   const mem = () => G.mem, bobot = h => (mem()[h.ty] || 0) + (mem()['@' + h.id] || 0) * 1.3;
   const belajar = (h, n, why) => { const k = n * dif().ajar; mem()[h.ty] = Math.min(6, (mem()[h.ty] || 0) + k); mem()['@' + h.id] = Math.min(4, (mem()['@' + h.id] || 0) + k); if (why && !G.log.includes(why)) { G.log.push(why); if (G.log.length > 9) G.log.shift(); } };
   const src = (m, o = {}, l = 4, y = 1.6) => Snd.once(m.x, y, m.z, { ref: 2.2, ...o }, l);
@@ -44,7 +44,7 @@ const Mandor = (() => {
     const pr = Geo.inRoom(P.x, P.z), near = m.calm > (G.kunci ? 22 : 42) / dif().sus; let L = W.rooms.filter(r => !m.last.includes(r));
     if (near && pr) { const a = pr.doors.map(d => d.rooms[0] === pr ? d.rooms[1] : d.rooms[0]).filter(Boolean).concat(pr); L = a.filter(r => L.includes(r)); if (!L.length) L = a; m.calm = 12; } else if (m.men > .6 && pr) L = L.filter(r => dist((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, P.x, P.z) > 13);
     const r = pick(L.length ? L : W.rooms); m.last.push(r); if (m.last.length > 4) m.last.shift(); m.plan = []; for (let i = 0; i < 2; i++) { const p = titik(r); if (p) m.plan.push(p); }
-    for (const h of W.hides) if (h.room === r) { const b = bobot(h); if (b > .4 && Math.random() < Math.min(.8, .13 * b)) m.plan.push({ h }); } m.plan = m.plan.slice(0, 4);
+    for (const h of W.hides) if (h.room === r) { const b = bobot(h); if (Math.random() < Math.min(.8, .07 + .13 * b)) m.plan.push({ h }); } m.plan = m.plan.slice(0, 4);
   }
   function titik(r) { for (let i = 0; i < 24; i++) { const x = R(r.x0 + .6, r.x1 - .6), z = R(r.z0 + .6, r.z1 - .6); if (Geo.free(x, z)) return { x, z }; } return null; }
   function sisir(m) { // memeriksa sekitar tempat terakhir pemain terlihat atau terdengar
@@ -57,6 +57,8 @@ const Mandor = (() => {
   function upd(m) {
     m.t += dt; const d = dist(m.x, m.z, P.x, P.z), q = lihat(m); m.look *= 1 - Math.min(1, dt * 3); m.dist = d;
     if (q > 0) { m.sus = Math.min(1, m.sus + dt * (.28 + 1.75 * q) * dif().sus * (d < 1.8 ? 4 : 1)); const l = dist(m.lx, m.lz, P.x, P.z) || 1; m.hx = (P.x - m.lx) / l; m.hz = (P.z - m.lz) / l; m.lx = P.x; m.lz = P.z; m.seen = true; } else { m.seen = false; m.sus = Math.max(m.st === 'selidik' || m.st === 'sisir' ? .2 : 0, m.sus - dt * .16); }
+    // napas pemain di tempat sembunyi terdengar dari dekat
+    if (G.hid && !G.tahan && d < 1.45 && m.st !== 'kejar' && m.st !== 'buka' && m.st !== 'pusing' && m.st !== 'serah' && !(G.mill > 0)) { G.bocor += dt; if (G.bocor > 1.25) { G.bocor = 0; m.h = G.hid; m.sure = true; m.st2 = m.st; m.st = 'buka'; m.t = 0; m.wait = 0; m.ry = Math.atan2(G.hid.x - m.x, G.hid.z - m.z); cue('ia mendengar napasmu', null, null, 2); } } else G.bocor = Math.max(0, G.bocor - dt);
     // rasa terancam: setelah cukup lama menekan, ia benar-benar pergi
     m.men = clamp(m.men + (m.st === 'kejar' ? dt / 26 : d < 9 ? dt / 60 : -dt / 70) * (m.men > 0 || d < 9 ? 1 : 0) / dif().sus, 0, 1.2); if (d > 11) m.calm += dt; else m.calm = 0;
     if (m.st === 'serah') { goal(m, P.x, P.z); if (d > 1.35) walk(m, V.serah); else { m.v = 0; turn(m, Math.atan2(P.x - m.x, P.z - m.z), 3); } return; }
@@ -65,7 +67,7 @@ const Mandor = (() => {
     if (m.st === 'pusing') { m.v = 0; m.ry += Math.sin(m.t * 7) * dt * 2; if (m.t > m.dur) { m.st = 'selidik'; m.t = 0; m.loud = 9; m.wait = .4; goal(m, m.lx, m.lz); } }
     else if (m.st === 'kejar') {
       if (m.seen) m.lost = 0; else m.lost += dt; if (m.lost < .7 && !G.hid) { m.lx = P.x; m.lz = P.z; } const gx = m.lx + (m.lost > 1 ? m.hx * 1.6 : 0), gz = m.lz + (m.lost > 1 ? m.hz * 1.6 : 0); if (now > (m.re || 0) || dist(m.gx, m.gz, m.x, m.z) < .5) { m.re = now + .22; const f = Geo.free(gx, gz); goal(m, f ? gx : m.lx, f ? gz : m.lz); }
-      const ar = m.seen && d < 2.4 && !Geo.wallBlocked(m.x, m.z, P.x, P.z); if (ar) { turn(m, Math.atan2(P.x - m.x, P.z - m.z), 9); const s = Math.min(d, V.kejar * v * dt); m.x += (P.x - m.x) / d * s; m.z += (P.z - m.z) / d * s; m.v = V.kejar; m.bob += s; m.foot += s; if (m.foot > 1.25) { m.foot = 0; langkah(m); } } const sampai = ar ? false : walk(m, V.kejar * v);
+      const ar = m.seen && d < 2.4 && !Geo.wallBlocked(m.x, m.z, P.x, P.z); if (ar) { turn(m, Math.atan2(P.x - m.x, P.z - m.z), 9); const s = Math.min(d, V.kejar * v * dt); m.x += (P.x - m.x) / (d || 1) * s; m.z += (P.z - m.z) / (d || 1) * s; m.v = V.kejar; m.bob += s; m.foot += s; if (m.foot > 1.25) { m.foot = 0; langkah(m); } } const sampai = ar ? false : walk(m, V.kejar * v);
       if (d < .98 && !G.hid && !Geo.blocked(m.x, m.z, P.x, P.z, 1.9)) return die('ketahuan');
       if (m.forced && G.hid === m.forced && dist(m.x, m.z, m.forced.ex, m.forced.ez) < 1.4) { m.st = 'buka'; m.t = 0; m.h = m.forced; m.sure = true; m.forced = null; return; }
       if (!m.seen && (sampai && m.lost > 1 || m.lost > 7)) { if (G.hid && dist(G.hid.ex, G.hid.ez, m.lx, m.lz) < 7) belajar(G.hid, .5, 'hilang:' + G.hid.ty); sisir(m); bicara(m, pick(['Keluar', 'Kursimu masih hangat', 'Aku hitung sampai tiga']), 80); }
@@ -79,13 +81,11 @@ const Mandor = (() => {
       const p = m.plan[0]; if (!p) { if (m.st === 'mundur') { if (m.t < 34) { m.wait = 5; return; } } m.st = 'patroli'; ronda(m); return; }
       const h = p.h; goal(m, h ? h.ex : p.x, h ? h.ez : p.z); if (walk(m, (m.st === 'sisir' ? V.selidik * .92 : m.st === 'mundur' ? 1.8 : G.kunci ? 1.6 : V.patroli) * v)) { m.plan.shift(); if (h) { m.h = h; m.sure = !!p.sure; m.ry = Math.atan2(h.x - m.x, h.z - m.z); m.wait = p.sure ? .5 : R(1.3, 2.1); if (G.hid === h) { Snd.voice('hhh', 60, src(m, { ref: 1.4 }), { whisper: true, breath: 1.4, step: .4, g: 1 }); cue('ia berhenti tepat di depanmu', null, null, 2.4); } } else { m.wait = R(1.6, 3.6); if (Math.random() < .3) bicara(m, pick(['Kerja', 'Satu dua tiga', 'Siapa yang belum absen', 'Tebunya masih banyak']), 78); } }
     }
-    // napas pemain di tempat sembunyi terdengar dari dekat
-    if (G.hid && !G.tahan && d < 1.75 && m.st !== 'kejar' && m.st !== 'buka' && !(G.mill > 0)) { G.bocor += dt; if (G.bocor > .9) { G.bocor = 0; m.h = G.hid; m.sure = true; m.st2 = m.st; m.st = 'buka'; m.t = 0; m.ry = Math.atan2(G.hid.x - m.x, G.hid.z - m.z); cue('ia mendengar napasmu', null, null, 2); } } else G.bocor = Math.max(0, G.bocor - dt);
   }
   /* membuka tempat sembunyi. Pemain di dalamnya masih punya satu detik untuk mendobrak keluar */
   function bukaan(m) {
     const h = m.h; m.v = 0; if (!h) { m.st = 'patroli'; return; } const isi = G.hid === h;
-    if (m.t - dt <= 0) { m.buka = m.sure || Math.random() < clamp((.3 + .17 * bobot(h)) * dif().ajar, 0, .92); if (!m.buka) { m.h = null; m.st = m.st2 === 'sisir' ? 'sisir' : 'patroli'; m.wait = .6; if (isi) cue('ia pergi', m.x, m.z); return; } const s = src(m, { ref: 2 }, 3, 1.2); Snd.fx.creak(s); Snd.noise({ f: 1500, q: 3, d: .08, g: .7, to: s }); cue(isi ? 'gagangnya bergerak. DOBRAK KELUAR (E)' : 'tempat sembunyi dibuka', isi ? null : h.x, h.z, 1.6); }
+    if (m.t - dt <= 0) { m.buka = m.sure || Math.random() < clamp((.3 + .17 * bobot(h)) * dif().ajar, 0, .92); if (!m.buka) { m.h = null; m.st = m.st2 === 'sisir' ? 'sisir' : 'patroli'; m.wait = .35; m.plan = m.plan.filter(p => dist(p.h ? p.h.ex : p.x, p.h ? p.h.ez : p.z, h.ex, h.ez) > 3); if (isi) cue('ia pergi', m.x, m.z); return; } const s = src(m, { ref: 2 }, 3, 1.2); Snd.fx.creak(s); Snd.noise({ f: 1500, q: 3, d: .08, g: .7, to: s }); cue(isi ? 'gagangnya bergerak. DOBRAK KELUAR (E)' : 'tempat sembunyi dibuka', isi ? null : h.x, h.z, 1.6); }
     if (m.t > 1.15) { m.h = null; if (isi) { belajar(h, 1.4, 'tarik:' + h.ty); return die('sembunyi'); } Snd.fx.knock(src(m, { ref: 2 }, 2, 1), 1); if (G.hangat[h.id] && now - G.hangat[h.id] < 45) { belajar(h, .8, 'hangat:' + h.ty); bicara(m, 'Masih hangat', 80, true); G.hangat[h.id] = 0; } m.st = m.st2 === 'sisir' || m.sure ? 'sisir' : 'patroli'; m.wait = .7; }
   }
   /* pemain masuk ke tempat sembunyi di depan matanya */

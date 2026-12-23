@@ -54,3 +54,5 @@ const AKHIR = {
   baterai: ['0%', 'Layar padam. Kamar gelap, hanya hujan.\n\nKamu menunggu matamu terbiasa. Di kaca hitam ponsel ada wajahmu, dan di sebelahnya satu wajah lagi yang juga sedang menunggu layar menyala.'],
   sendiri: ['Grup Ini Tinggal Kamu', 'Satu per satu kamu keluarkan, atau kamu biarkan di luar.\n\nAnggota: 1.\n\nDi teras ada lima pasang sandal basah. Grupmu sepi, sampai tulisan kecil itu muncul lagi di atas: “Kamu sedang mengetik…”']
 };
+/* semua selamat, tetapi peniru sempat dibukakan pintu */
+const KURSI2 = 'Bapak yang asli sampai menjelang subuh. Ia menghitung orang di ruang tamu. Lima, lengkap.\n\nTetapi ada satu kursi lagi yang ditarik dari meja. Dudukannya basah, dan jejaknya menuju dapur. Tidak ada jejak yang keluar.\n\nKamu yang membukakan pintu untuknya. Ibu masih mengetik.';

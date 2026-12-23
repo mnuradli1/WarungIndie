@@ -14,7 +14,7 @@ const Cerita = (() => {
   function mulai() {
     show('#card', false); document.body.classList.add('jalan'); G.jalan = 1; W = World.build(G.dark, 1, G.name); P = { x: 0, z: 2.9, v: 0, step: 0, bob: 0, st: 1 }; H = null; q = { t: 0, kata: 0, gema: 0 };
     Object.assign(G, { mode: 'play', flash: true, fl: 1, near: 0, tear: 0, lampK: 1, ltar: 1, fuel: 0 }); M.st = 0; look.yaw = Math.PI; look.pitch = -.05; keys = {}; duduk ??= People.body(SARI, '', false, true);
-    amb.drone.set(.4, 2); amb.crickets.set(.5, 2); amb.wind.set(.5, 2); amb.hiss.set(0, .1); amb.rain && amb.rain.set(0, .5); $('#bar').style.display = 'none'; say('Ikuti jalan setapak. Jalan: W A S D.', false, 5);
+    amb.drone.set(.4, 2); amb.crickets.set(.5, 2); amb.wind.set(.5, 2); amb.hiss.set(0, .1); amb.rain && amb.rain.set(0, .5); $('#bar').style.display = 'none'; say('Ikuti jalan setapak. ' + ($('#tc') ? 'Jalan: geser jempol di sisi kiri layar.' : 'Jalan: W A S D.'), false, 5);
   }
   function bidik() {
     const L = []; if (jrk(P.x, P.z, ...World.NISAN) < 2 && !q.nisan) L.push([World.NISAN[0], .6, World.NISAN[1], 'Baca nisan', () => { q.nisan = 1; G.tahu = 1; Snd.tone({ f: 55, f2: 41, d: 4, g: .5 }); say(`“${G.name}. Dikubur hari Sabtu.” Di bawahnya, tulisan arang: “Kalau sudah tahu, pukul lima kali. Biar kampung dengar.”`, false, 9); }]);

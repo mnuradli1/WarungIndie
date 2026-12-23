@@ -32,7 +32,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
   selectedGenre,
   onSelectGenre,
 }) => {
-  const { games, openGameDetail, launchWebGame, getGameAchievementProgress } = useStore();
+  const { games, openGameDetail, launchWebGame, trackExternalPlay, getGameAchievementProgress } = useStore();
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -354,6 +354,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                         href={previewGame.externalPlayUrl}
                         target="_blank"
                         rel="noreferrer"
+                        onClick={() => trackExternalPlay(previewGame.id)}
                         className="steam-btn-green flex w-full items-center justify-center gap-1.5 rounded-[2px] py-2 text-[12px] font-bold shadow"
                       >
                         <ExternalLink className="h-3.5 w-3.5" />

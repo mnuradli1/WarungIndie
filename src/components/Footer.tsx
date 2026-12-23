@@ -2,7 +2,7 @@ import React from 'react';
 import { useStore } from '../context/StoreContext';
 
 export const Footer: React.FC = () => {
-  const { navigateStore, navigateWebArcade, navigateLibrary, setSubmitModalOpen } = useStore();
+  const { navigateStore, navigateWebArcade, navigateLibrary, navigateAnalytics, setSubmitModalOpen } = useStore();
 
   return (
     <footer className="mt-14 w-full bg-[#171a21] py-8 text-[12px] text-[#8f98a0]">
@@ -33,6 +33,10 @@ export const Footer: React.FC = () => {
             <span className="text-[#363c44]">|</span>
             <button onClick={navigateLibrary} className="hover:text-white">
               Pustaka &amp; Wishlist
+            </button>
+            <span className="text-[#363c44]">|</span>
+            <button onClick={navigateAnalytics} className="hover:text-[#66c0f4]">
+              Analitik Pengunjung
             </button>
             <span className="text-[#363c44]">|</span>
             <button onClick={() => setSubmitModalOpen(true)} className="hover:text-white">

@@ -16,9 +16,9 @@ const has = id => G.found.includes(id), flip = () => G.found[G.found.length - 1]
 
 /* ---------- bunyi khas ---------- */
 const fx = {
-  hop(to, g = 1) { Snd.tone({ type: 'triangle', f: 150, f2: 80, d: .09, g: .5 * g, to }); Snd.noise({ f: 2900, f2: 1700, q: .7, a: .03, d: .2, g: .55 * g, t: .05, to }); Snd.noise({ f: 5200, q: 1, d: .1, g: .22 * g, t: .1, to }); },
+  hop(to, g = 1) { Snd.tone({ type: 'triangle', f: 150, f2: 70, d: .13, g: 1.5 * g, to }); Snd.noise({ f: 2900, f2: 1500, q: .7, a: .03, d: .24, g: 1.9 * g, t: .05, to }); Snd.noise({ f: 5200, q: 1, d: .12, g: .8 * g, t: .1, to }); },
   laugh(to, p = 430, n = 6) { Snd.voice('hihihihihihi'.slice(0, n * 2), p, to, { step: .085, size: 1.35, g: .7, breath: .25, fall: .82 }); },
-  lull(to, fast) { const m = [[196, 1], [233, 1], [262, 1.6], [233, .8], [196, 1], [175, 1], [196, 2]]; let t = 0; for (const [f, d] of m) { const k = d * (fast ? .3 : .52); Snd.voice('u', f, to, { t, step: k * .5, g: .55, breath: .12, size: 1.05, fall: .985 }); t += k; } },
+  lull(to, fast) { const m = [[196, 1], [233, 1], [262, 1.6], [233, .8], [196, 1], [175, 1], [196, 2]]; let t = 0; for (const [f, d] of m) { const k = d * (fast ? .3 : .52); Snd.voice('u', f, to, { t, step: k * .5, g: .9, breath: .12, size: 1.05, fall: .985 }); t += k; } },
   rasp(to, g = .8) { Snd.voice('hah hah', 64, to, { whisper: true, breath: 1.5, step: .3, g }); },
   patter(to, n = 9) { for (let i = 0; i < n; i++) Snd.noise({ f: 700, d: .05, g: .5, t: i * .13, to }); },
   bell(to) { for (const [f, g] of [[620, .4], [1290, .2], [1830, .1]]) Snd.tone({ f, d: 1.6, g, to }); },
@@ -274,7 +274,7 @@ function drawEmak(x, z, ry, lamp, o = {}) { const w = now * (o.v || 1), sw = .02
 function render() {
   const q = G.dead, b = opt.shake ? 1 : 0; cam.x = P.x; cam.z = P.z; cam.y = (G.cy || 1.6) + Math.sin(P.bob * 8) * .024 * b + Math.sin(now * 1.3) * .006; cam.yaw = P.yaw + (G.mir ? Math.PI : 0); cam.pitch = G.mir ? 0 : P.pitch; cam.roll = 0; let fade = 1;
   if (q) { const s = opt.soft ? .2 : 1; cam.roll = Math.sin(q.t * 29) * .035 * s; cam.yaw += Math.sin(q.t * 41) * .014 * s; if (q.k === 'emak') cam.y += Math.min(.75, q.t * .6); if (q.k === 'jerami') cam.pitch = .12; fade = clamp((q.t < .05 ? 0 : 1) * (2 - q.t) / .35, 0, 1); }
-  E.begin(); const vis = []; for (const c of W.chunks) { const d = dist(c.x, c.z, P.x, P.z) - c.r; if (d < 27) vis.push([d, c.m]); } vis.sort((a, c) => a[0] - c[0]); for (const v of vis) E.draw(v[1]);
+  E.begin(); const vis = []; for (const c of W.chunks) { const d = dist(c.x, c.z, P.x, P.z) - c.r; if (d < (c.near ? 9 : 27)) vis.push([d, c.m]); } vis.sort((a, c) => a[0] - c[0]); for (const v of vis) E.draw(v[1]);
   const la = (x, z) => E.lampAt(x, 1, z, W.lamps, World.blocked), near = (x, z, d = 27) => dist(x, z, P.x, P.z) < d;
   W.lamps.forEach((l, i) => { if (l.on) E.draw(D.flame, { x: l.x, z: l.z, s: 1 + Math.sin(now * 7 + i) * .06, ry: now }); });
   const sw = G.ap.find(a => a.k === 'swing'), sa = sw ? Math.sin(now * 2.3) * .5 : Math.sin(now * .8) * .03, S = W.swing; if (near(S.x, S.z)) { E.draw(D.seat, { x: S.x, y: 2.38, z: S.z, lamp: la(S.x, S.z), warp: (x, y, z) => [x, y * Math.cos(sa) - z * Math.sin(sa), z * Math.cos(sa) + y * Math.sin(sa)] }); if (sw) E.draw(D.kid[5], { x: S.x, y: .28, z: S.z - 1.6 * Math.sin(sa), lamp: 3, ry: Math.PI }); }

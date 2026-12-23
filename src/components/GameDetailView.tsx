@@ -38,6 +38,7 @@ export const GameDetailView: React.FC = () => {
     navigateStore,
     openGameDetail,
     launchWebGame,
+    trackExternalPlay,
     toggleWishlist,
     wishlist,
     addToCart,
@@ -143,6 +144,7 @@ export const GameDetailView: React.FC = () => {
                 href={game.externalPlayUrl}
                 target="_blank"
                 rel="noreferrer"
+                onClick={() => trackExternalPlay(game.id)}
                 className="steam-btn-green inline-flex items-center gap-1.5 rounded-[2px] px-3.5 py-1.5 text-[12px] font-bold"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -460,6 +462,7 @@ export const GameDetailView: React.FC = () => {
                     href={game.externalPlayUrl}
                     target="_blank"
                     rel="noreferrer"
+                    onClick={() => trackExternalPlay(game.id)}
                     className="steam-btn-blue inline-flex items-center gap-1.5 rounded-[2px] px-4 py-2 text-[13px] font-bold"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />

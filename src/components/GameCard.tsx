@@ -9,7 +9,7 @@ interface GameCardProps {
 }
 
 export const GameCard: React.FC<GameCardProps> = ({ game }) => {
-  const { openGameDetail, launchWebGame, getGameAchievementProgress } = useStore();
+  const { openGameDetail, launchWebGame, trackExternalPlay, getGameAchievementProgress } = useStore();
   const achProg = getGameAchievementProgress(game.id);
 
   return (
@@ -59,7 +59,10 @@ export const GameCard: React.FC<GameCardProps> = ({ game }) => {
             href={game.externalPlayUrl}
             target="_blank"
             rel="noreferrer"
-            onClick={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              trackExternalPlay(game.id);
+            }}
             className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-[2px] bg-[#1b2838]/95 px-2 py-0.5 text-[10px] font-bold text-[#66c0f4] ring-1 ring-[#66c0f4]/50 shadow transition hover:bg-[#66c0f4] hover:text-[#171a21]"
           >
             <ExternalLink className="h-2.5 w-2.5" />
