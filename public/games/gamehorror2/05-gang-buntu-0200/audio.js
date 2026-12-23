@@ -5,7 +5,10 @@
   var ctx = null;
   var masterGain = null;
   var compressor = null;
+  var ambienceGain = null;
   var noiseBuffer = null;
+  var proAudio = window.HorrorAudioPro ? window.HorrorAudioPro.create('alley') : null;
+  var vacuumUntil = 0;
   var MUTE_KEY = 'gang_buntu_0200_mute';
   var initialized = false;
   var muted = false;
@@ -70,10 +73,22 @@
       masterGain = ctx.createGain();
       masterGain.gain.value = muted ? 0 : 0.85;
 
+      ambienceGain = ctx.createGain();
+      ambienceGain.gain.value = 1.0;
+
+      ambienceGain.connect(compressor);
       compressor.connect(masterGain);
       masterGain.connect(ctx.destination);
 
       noiseBuffer = createNoiseBuffer(ctx);
+      if (!proAudio && window.HorrorAudioPro) {
+        proAudio = window.HorrorAudioPro.create('alley');
+      }
+      if (proAudio) {
+        proAudio.ensure(ctx, compressor);
+        proAudio.setMuted(muted);
+        proAudio.setInfrasound(tension);
+      }
       initialized = true;
       startAmbience();
       return true;
@@ -85,6 +100,10 @@
   function resume() {
     if (ctx && ctx.state === 'suspended') {
       ctx.resume().catch(function () {});
+    }
+    if (proAudio && ctx) {
+      proAudio.ensure(ctx, compressor);
+      proAudio.setMuted(muted);
     }
   }
 
@@ -116,7 +135,7 @@
     droneOsc2.connect(osc2Gain);
     osc2Gain.connect(droneFilter);
     droneFilter.connect(droneGain);
-    droneGain.connect(compressor);
+    droneGain.connect(ambienceGain || compressor);
 
     droneOsc1.start(now);
     droneOsc2.start(now);
@@ -142,7 +161,7 @@
     rainSource.connect(rainBP);
     rainBP.connect(rainLP);
     rainLP.connect(rainGain);
-    rainGain.connect(compressor);
+    rainGain.connect(ambienceGain || compressor);
     rainSource.start(now);
 
     // 3. Night crickets loop
@@ -153,7 +172,7 @@
     if (cricketTimer) clearTimeout(cricketTimer);
     var delay = 1400 + Math.random() * 2300;
     cricketTimer = setTimeout(function () {
-      if (ctx && ctx.state === 'running' && !cricketsSilent && !muted) {
+      if (ctx && ctx.state === 'running' && !cricketsSilent && !muted && performance.now() >= vacuumUntil) {
         playCricketBurst();
       }
       scheduleCricket();
@@ -195,6 +214,9 @@
 
   function setTension(val) {
     tension = Math.max(0, Math.min(1, val));
+    if (proAudio) {
+      proAudio.setInfrasound(tension);
+    }
     if (!ctx || !droneGain || !rainGain) return;
     var now = ctx.currentTime;
     droneGain.gain.setTargetAtTime(0.11 + tension * 0.22, now, 0.35);
@@ -202,6 +224,9 @@
   }
 
   function setDawnAmbience(active) {
+    if (proAudio) {
+      proAudio.setInfrasound(active ? 0 : tension);
+    }
     if (!ctx || !droneGain || !rainGain) return;
     var now = ctx.currentTime;
     if (active) {
@@ -910,7 +935,41 @@
     if (masterGain && ctx) {
       masterGain.gain.setTargetAtTime(muted ? 0 : 0.85, ctx.currentTime, 0.05);
     }
+    if (proAudio) {
+      proAudio.setMuted(muted);
+    }
     return muted;
+  }
+
+  function playVocalHorror(type, x, y, z, intensity) {
+    if (muted || !proAudio) return;
+    if (ctx) proAudio.ensure(ctx, compressor);
+    proAudio.playVocalHorror(type, x, y, z, intensity);
+  }
+
+  function triggerVacuumSilence(durationSec) {
+    if (muted || !proAudio) return;
+    var dur = durationSec || 1.2;
+    vacuumUntil = performance.now() + dur * 1000;
+    if (ctx) proAudio.ensure(ctx, compressor);
+    proAudio.triggerVacuumSilence(dur, ambienceGain);
+  }
+
+  function playFalseCue(kind) {
+    if (muted || !proAudio) return;
+    if (ctx) proAudio.ensure(ctx, compressor);
+    proAudio.playFalseCue(kind || 'step_behind');
+  }
+
+  function setInfrasound(level) {
+    if (proAudio) proAudio.setInfrasound(level);
+  }
+
+  function getPro() {
+    if (!proAudio && window.HorrorAudioPro) {
+      proAudio = window.HorrorAudioPro.create('alley');
+    }
+    return proAudio;
   }
 
   function isMuted() {
@@ -962,6 +1021,11 @@
     playVictoryDawn: playVictoryDawn,
     toggleMute: toggleMute,
     isMuted: isMuted,
-    vibrate: vibrate
+    vibrate: vibrate,
+    playVocalHorror: playVocalHorror,
+    triggerVacuumSilence: triggerVacuumSilence,
+    playFalseCue: playFalseCue,
+    setInfrasound: setInfrasound,
+    getPro: getPro
   };
 })();

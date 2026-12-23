@@ -30,6 +30,7 @@
       this.panicLevel = 0.1;
       this.eyesClosed = false;
       this.onHeartbeatCallback = null;
+      this.vacuumUntil = 0;
 
       // Ringtone & Call Static
       this.ringTimer = null;
@@ -222,12 +223,29 @@
       this.cricketsMuted = !!muted;
     }
 
+    triggerVacuumDuck(durationSec) {
+      if (!this.ctx || !this.running) return;
+      const dur = Math.max(0.4, Math.min(3.0, durationSec || 1.3));
+      const now = this.ctx.currentTime;
+      this.vacuumUntil = now + dur;
+      if (this.rainGain) {
+        this.rainGain.gain.cancelScheduledValues(now);
+        this.rainGain.gain.setTargetAtTime(0.001, now, 0.06);
+      }
+      if (this.droneGain) {
+        this.droneGain.gain.cancelScheduledValues(now);
+        this.droneGain.gain.setTargetAtTime(0.001, now, 0.06);
+      }
+    }
+
     updateTension(panic01, eyesClosed, ketindihanActive) {
       this.panicLevel = Math.max(0, Math.min(1, panic01));
       this.eyesClosed = !!eyesClosed;
       if (!this.ctx || !this.running) return;
 
       const now = this.ctx.currentTime;
+      if (now < this.vacuumUntil) return;
+
       if (this.droneGain) {
         const targetDrone = 0.055 + this.panicLevel * 0.22 + (ketindihanActive ? 0.09 : 0);
         this.droneGain.gain.setTargetAtTime(targetDrone, now, 0.25);

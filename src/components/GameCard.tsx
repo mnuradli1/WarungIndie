@@ -88,15 +88,20 @@ export const GameCard: React.FC<GameCardProps> = ({ game }) => {
             <span className="text-[10px] text-[#8f98a0]">{game.status}</span>
           )}
 
-          <div className="flex items-center bg-[#344654]/70 text-[11px]">
+          <div className="flex items-stretch bg-[#344654]/80 text-[11px]">
             {game.discountPercent && (
-              <span className="steam-discount-tag px-1.5 py-0.5 font-bold">
+              <span className="steam-discount-tag flex items-center px-1.5 py-0.5 font-bold">
                 -{game.discountPercent}%
               </span>
             )}
-            <span className="px-1.5 py-0.5 font-medium text-[#acdbf5]">
-              {formatIdr(game.priceIdr)}
-            </span>
+            <div className="flex items-center gap-1.5 px-1.5 py-0.5">
+              {game.originalPriceIdr && (
+                <span className="text-[10px] text-[#738895] line-through">
+                  {formatIdr(game.originalPriceIdr)}
+                </span>
+              )}
+              <span className="font-bold text-[#beee11]">{formatIdr(game.priceIdr)}</span>
+            </div>
           </div>
         </div>
       </div>

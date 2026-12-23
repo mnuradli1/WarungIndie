@@ -48,6 +48,10 @@
   var btnStart = document.getElementById('btn-start');
   var btnHardMode = document.getElementById('btn-hard-mode');
   var hardModeLabel = document.getElementById('hard-mode-label');
+  var btnMicToggle = document.getElementById('btn-mic-toggle');
+  var micModeLabel = document.getElementById('mic-mode-label');
+  var hudMicIndicator = document.getElementById('hud-mic-indicator');
+  var hudMicDot = document.getElementById('hud-mic-dot');
   var btnSonar = document.getElementById('btn-sonar');
   var btnPebble = document.getElementById('btn-pebble');
   var btnSneak = document.getElementById('btn-sneak');
@@ -224,6 +228,18 @@
   var lastFrameTime = 0;
   var whisperTimer = 0;
   var metaReturnTimer = 0;
+  var currentTension = 0;
+  var falseCueTimer = 18;
+  var micBusy = false;
+  var micSpikeFlash = 0;
+
+  // Shared HorrorFX Dark Adaptation & Opt-In Microphone Sensor
+  var darkAdapt = (window.HorrorFX && typeof window.HorrorFX.createDarkAdaptation === 'function')
+    ? window.HorrorFX.createDarkAdaptation()
+    : null;
+  var micSensor = (window.HorrorMic && typeof window.HorrorMic.create === 'function')
+    ? window.HorrorMic.create()
+    : null;
 
   var player = {
     x: 120, y: 830, r: 12,
@@ -254,6 +270,7 @@
     scrapeTimer: 1.4,
     stepRippleTimer: 0.4,
     alertCooldown: 0,
+    vocalCooldown: 0,
     lastSeenPing: 0,
     patrolNode: 18
   };
@@ -365,6 +382,41 @@
     hardModeLabel.textContent = hardMode
       ? 'MODE BUNKER EKSTREM: AKTIF'
       : 'MODE BUNKER EKSTREM: MATI';
+  }
+
+  function updateMicHudVisibility() {
+    if (!hudMicIndicator) return;
+    var active = !!(micSensor && micSensor.isEnabled());
+    hudMicIndicator.classList.toggle('hidden', !active);
+    if (!active) {
+      hudMicIndicator.classList.remove('spiked');
+      if (hudMicDot) hudMicDot.style.transform = 'scale(1)';
+    }
+  }
+
+  function setMicToggleUI(state) {
+    if (!btnMicToggle || !micModeLabel) return;
+    btnMicToggle.classList.remove('active', 'denied');
+    if (state === 'active') {
+      btnMicToggle.classList.add('active');
+      btnMicToggle.setAttribute('aria-pressed', 'true');
+      micModeLabel.textContent = '🎙️ MODE MIKROFON: AKTIF (JANGAN BERSUARA!)';
+    } else if (state === 'pending') {
+      btnMicToggle.setAttribute('aria-pressed', 'false');
+      micModeLabel.textContent = '🎙️ MEMINTA IZIN MIKROFON...';
+    } else if (state === 'denied') {
+      btnMicToggle.classList.add('denied');
+      btnMicToggle.setAttribute('aria-pressed', 'false');
+      micModeLabel.textContent = '🎙️ MODE MIKROFON: IZIN DITOLAK';
+    } else if (state === 'unsupported') {
+      btnMicToggle.classList.add('denied');
+      btnMicToggle.setAttribute('aria-pressed', 'false');
+      micModeLabel.textContent = '🎙️ MODE MIKROFON: TIDAK DIDUKUNG';
+    } else {
+      btnMicToggle.setAttribute('aria-pressed', 'false');
+      micModeLabel.textContent = '🎙️ MODE MIKROFON: MATI (OPSIONAL)';
+    }
+    updateMicHudVisibility();
   }
 
   // ================= LIDAR POINT CLOUD =================
@@ -580,11 +632,14 @@
         var pan = getStereoPan(predator.x, predator.y);
         var inten = Math.max(0.25, 1 - dist / 460);
         if (window.BunkerAudio) {
+          if (!isDecoy && predator.state === 'HUNT') {
+            window.BunkerAudio.triggerVacuumSilence(1.2);
+          }
           window.BunkerAudio.playPredatorAlert(pan, inten);
         }
         if (isDecoy) {
           setWhisper('Ia terpecah... berlari menuju arah batu yang kau lempar!', 'good', 3.0);
-        } else if (predator.state === 'HUNT') {
+        } else if (predator.state === 'HUNT' && noiseType !== 'mic') {
           setWhisper('GERAMAN DEKAT! Ia mendengar posisimu — pindah atau tiarap!', 'alert', 3.2);
           if (window.BunkerAudio) window.BunkerAudio.vibrate([45, 35, 55], 'light');
         }
@@ -595,6 +650,13 @@
   function getStereoPan(tx, ty) {
     var dx = tx - player.x;
     return Math.max(-1, Math.min(1, dx / 220));
+  }
+
+  function getSpatialCoords(tx, ty) {
+    return {
+      x: Math.max(-2.6, Math.min(2.6, (tx - player.x) / 130)),
+      z: Math.max(-2.6, Math.min(2.6, (ty - player.y) / 130))
+    };
   }
 
   // ================= BFS PATHFINDING ON 20-NODE GRAPH =================
@@ -659,6 +721,20 @@
     var radius = hardMode ? 255 : 285;
     emitWave(player.x, player.y, radius, 255, 112, 'sonar', 1.0);
 
+    // Subtle Dark Adaptation rebound flash when firing loud Sonar close to a concrete wall
+    if (darkAdapt && waves.length > 0) {
+      var latestWave = waves[waves.length - 1];
+      var minWallDist = 999;
+      for (var wi = 0; wi < latestWave.rays.length; wi++) {
+        if (latestWave.rays[wi].dist < minWallDist) {
+          minWallDist = latestWave.rays[wi].dist;
+        }
+      }
+      if (minWallDist < 76) {
+        darkAdapt.triggerFlash(0.32 + (1 - minWallDist / 76) * 0.28);
+      }
+    }
+
     if (window.BunkerAudio) {
       window.BunkerAudio.playSonarPing();
       window.BunkerAudio.vibrate(18);
@@ -719,6 +795,12 @@
     pebblesFlying = [];
     elapsedSec = 0;
     captureTimer = 0;
+    currentTension = 0;
+    falseCueTimer = 16 + Math.random() * 12;
+    micSpikeFlash = 0;
+    darkAdapt = (window.HorrorFX && typeof window.HorrorFX.createDarkAdaptation === 'function')
+      ? window.HorrorFX.createDarkAdaptation()
+      : null;
 
     player.x = 122;
     player.y = 835;
@@ -773,6 +855,7 @@
     predator.sniffTimer = 2.4;
     predator.scrapeTimer = 1.6;
     predator.alertCooldown = 0;
+    predator.vocalCooldown = 2.5;
     predator.lastSeenPing = 0;
 
     camX = player.x - CANVAS_W / 2;
@@ -785,6 +868,7 @@
     hudKeysBox.classList.remove('unlocked');
     hudGoal.textContent = 'CARI KUNCI';
     updateSneakState();
+    updateMicHudVisibility();
     modalPause.classList.add('hidden');
     metaReturnOverlay.classList.add('hidden');
 
@@ -1073,6 +1157,7 @@
   function updatePredator(dt) {
     if (predator.graceTimer > 0) predator.graceTimer -= dt;
     if (predator.alertCooldown > 0) predator.alertCooldown -= dt;
+    if (predator.vocalCooldown > 0) predator.vocalCooldown -= dt;
     if (predator.lastSeenPing > 0) predator.lastSeenPing -= dt;
 
     var distToPlayer = Math.hypot(predator.x - player.x, predator.y - player.y);
@@ -1143,12 +1228,22 @@
       }
     }
 
-    // Predator Audio Telegraphing (Stereo-Panned Sniffing & Claw Scrapes!)
+    // Predator Audio Telegraphing (Stereo-Panned Sniffing, Claw Scrapes & Spatial 3D HRTF Vocal Horror!)
     predator.sniffTimer -= dt;
     if (predator.sniffTimer <= 0) {
       predator.sniffTimer = (predator.state === 'HUNT' ? 1.15 : (predator.state === 'SEARCH' ? 1.25 : 2.8)) + Math.random() * 0.9;
       if (distToPlayer < 380 && window.BunkerAudio) {
         window.BunkerAudio.playPredatorSniff(pan, Math.max(0.12, 1 - distToPlayer / 400));
+      }
+    }
+
+    if (predator.vocalCooldown <= 0 && distToPlayer < 245 && (predator.state === 'HUNT' || predator.state === 'SEARCH' || distToPlayer < 160)) {
+      predator.vocalCooldown = (predator.state === 'HUNT' ? 3.8 : 5.4) + Math.random() * 2.2;
+      if (window.BunkerAudio) {
+        var sp = getSpatialCoords(predator.x, predator.y);
+        var vocalType = (distToPlayer < 125 && predator.state !== 'HUNT') ? 'whisper_close' : (Math.random() < 0.42 && distToPlayer < 155 ? 'whisper_close' : 'guttural_groan');
+        var vInten = Math.max(0.35, Math.min(1.0, 1 - distToPlayer / 285));
+        window.BunkerAudio.playVocalHorror(vocalType, sp.x, 0, sp.z, vInten);
       }
     }
 
@@ -1210,6 +1305,48 @@
     }
   }
 
+  function updateFalseCues(dt) {
+    falseCueTimer -= dt;
+    if (falseCueTimer <= 0) {
+      falseCueTimer = 20 + Math.random() * 18;
+      var dist = Math.hypot(predator.x - player.x, predator.y - player.y);
+      if (dist > 140 && window.BunkerAudio) {
+        window.BunkerAudio.playFalseCue('step_behind');
+      }
+    }
+  }
+
+  function updateMicInput(dt) {
+    if (!micSensor || !micSensor.isEnabled()) return;
+    var sample = micSensor.sample(dt);
+    if (micSpikeFlash > 0) {
+      micSpikeFlash = Math.max(0, micSpikeFlash - dt);
+    }
+    if (hudMicDot) {
+      var dotScale = 1 + Math.min(1, sample.level) * 0.85;
+      hudMicDot.style.transform = 'scale(' + dotScale.toFixed(2) + ')';
+    }
+    if (hudMicIndicator) {
+      hudMicIndicator.classList.toggle('spiked', micSpikeFlash > 0 || sample.spiked);
+    }
+    if (sample.spiked) {
+      micSpikeFlash = 0.85;
+      emitWave(player.x, player.y, 265, 240, 68, 'voice', 0.95);
+      notifyPredatorNoise(
+        player.x,
+        player.y,
+        520,
+        3,
+        'Suara napas atau teriakanmu menggema di lorong beton—ia menerjang lurus ke arahmu!',
+        'mic'
+      );
+      setWhisper('Suaramu menggema di bunker! Ia berlari ke arahmu!', 'alert', 3.4);
+      if (window.BunkerAudio) {
+        window.BunkerAudio.vibrate([45, 30, 55], 'light');
+      }
+    }
+  }
+
   function updatePointsAndDust(dt) {
     for (var i = 0; i < pointCount; i++) {
       var p = points[i];
@@ -1229,6 +1366,7 @@
     var proximity = Math.max(0, Math.min(1, 1 - (dist - 35) / 310));
     var huntBonus = predator.state === 'HUNT' ? 0.25 : 0;
     var tension = Math.min(1, proximity + huntBonus);
+    currentTension = tension;
 
     if (window.BunkerAudio) {
       window.BunkerAudio.setDreadLevel(tension);
@@ -1362,14 +1500,18 @@
   // ================= ENDINGS =================
   function triggerCapture() {
     gameState = 'capture';
-    captureTimer = 0.65;
+    captureTimer = 0.82;
     stats.deaths++;
     saveStats(stats);
 
     if (window.BunkerAudio) {
       window.BunkerAudio.cutSilence(0.2);
       window.BunkerAudio.playScareStinger();
+      window.BunkerAudio.playVocalHorror('shriek_scare', 0, 0, -0.25, 1.0);
       window.BunkerAudio.vibrate([120, 40, 220], 'heavy');
+    }
+    if (window.HorrorFX && typeof window.HorrorFX.triggerCinematicScare === 'function') {
+      window.HorrorFX.triggerCinematicScare({ kind: 'peeker_face', durationMs: 820 });
     }
     document.title = 'GEMA — SUARAMU TERHENTI';
   }
@@ -1387,7 +1529,8 @@
       step: 'TIPS: Tahan TIARAP saat radar tepi layar mulai memerah agar langkahmu tak terdengar.',
       puddle: 'TIPS: Genangan air tetesan menciptakan cipratan keras. Merayaplah (tahan TIARAP) saat melintasi titik biru air.',
       breath: 'TIPS: Jika Penunggu sudah sangat dekat, tahan TIARAP dan BERHENTI TOTAL agar ia lewat tanpa menyadarimu.',
-      key: 'TIPS: Bunyi kunci besi bergema di beton. Siapkan UMPAN BATU sebelum atau tepat setelah mengambil kunci!'
+      key: 'TIPS: Bunyi kunci besi bergema di beton. Siapkan UMPAN BATU sebelum atau tepat setelah mengambil kunci!',
+      mic: 'TIPS: Mode Mikrofon aktif! Tahan napas dan jangan bersuara saat Penunggu berada di lorong yang sama.'
     };
     goTip.textContent = tipMap[player.lastNoiseType] || tipMap.sonar;
     showScreen(screenGameOver);
@@ -1458,6 +1601,9 @@
       } else if (w.colorType === 'predator') {
         ctx.strokeStyle = 'rgba(255, 36, 52, ' + (t * 0.55).toFixed(3) + ')';
         ctx.lineWidth = 1.7;
+      } else if (w.colorType === 'voice') {
+        ctx.strokeStyle = 'rgba(255, 68, 52, ' + (t * 0.72).toFixed(3) + ')';
+        ctx.lineWidth = 2.1;
       } else {
         ctx.strokeStyle = 'rgba(130, 210, 225, ' + (t * 0.28).toFixed(3) + ')';
         ctx.lineWidth = 1.1;
@@ -1507,6 +1653,37 @@
       ctx.fillRect(p.x + jx - sz * 0.5, p.y + jy - sz * 0.5, sz, sz);
     }
 
+    // 2b. Close-Range 6 FPS Blood-Red Chiaroscuro Apparition inside Sonar Ping!
+    if (window.HorrorFX && predator.lastSeenPing > 0) {
+      var mDist = Math.hypot(predator.x - player.x, predator.y - player.y);
+      if (mDist < 130) {
+        var proxVis = Math.max(0, 1 - mDist / 138);
+        var pingVis = Math.min(1, predator.lastSeenPing / 1.15);
+        var vis = Math.min(0.84, pingVis * (0.38 + proxVis * 0.62));
+        if (vis > 0.04) {
+          ctx.save();
+          var redGlow = ctx.createRadialGradient(predator.x, predator.y - 6, 2, predator.x, predator.y - 6, 36);
+          redGlow.addColorStop(0, 'rgba(185, 14, 26, ' + (vis * 0.44).toFixed(3) + ')');
+          redGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = redGlow;
+          ctx.beginPath();
+          ctx.arc(predator.x, predator.y - 6, 36, 0, Math.PI * 2);
+          ctx.fill();
+          window.HorrorFX.drawChiaroscuroGhost(
+            ctx,
+            predator.x,
+            predator.y,
+            0.72,
+            'shadow_tall',
+            elapsedSec,
+            vis,
+            { eyeColor: '#ff2233', fps: 6 }
+          );
+          ctx.restore();
+        }
+      }
+    }
+
     // 3. Faint Directional Compass Pip toward Exit once 3/3 Keys Collected!
     if (player.keys >= 3) {
       var exAng = Math.atan2(EXIT_GATE.y - player.y, EXIT_GATE.x - player.x);
@@ -1553,6 +1730,22 @@
 
     ctx.restore();
 
+    // 4b. Dark Adaptation Glare / Post-Flash Blindness (Close-Wall Sonar Rebound)
+    if (darkAdapt) {
+      var fl = darkAdapt.getFlash();
+      darkAdapt.draw(
+        ctx,
+        CANVAS_W,
+        CANVAS_H,
+        fl > 0.01 ? ('rgba(130, 245, 255, ' + (fl * 0.26).toFixed(3) + ')') : null
+      );
+    }
+
+    // 4c. Light Lidar Phosphor Grain & Deep Chiaroscuro Corner Vignette
+    if (window.HorrorFX && gameState !== 'capture') {
+      window.HorrorFX.drawPostFX(ctx, CANVAS_W, CANVAS_H, elapsedSec, currentTension, 'lidar');
+    }
+
     // 5. Floating Translucent Virtual Thumb-Stick
     if (stick.active && stick.movedMax >= 9 && gameState === 'playing') {
       ctx.save();
@@ -1579,7 +1772,7 @@
   }
 
   function renderCaptureScare() {
-    var prog = 1 - Math.max(0, captureTimer / 0.65);
+    var prog = 1 - Math.max(0, captureTimer / 0.82);
     var scale = 0.65 + prog * 1.45;
     var cx = CANVAS_W * 0.5 + (Math.random() - 0.5) * 14;
     var cy = CANVAS_H * 0.44 + (Math.random() - 0.5) * 14;
@@ -1633,6 +1826,9 @@
         updateWaves(dt);
         updatePredator(dt);
         updateAmbientDrips(dt);
+        updateFalseCues(dt);
+        updateMicInput(dt);
+        if (darkAdapt) darkAdapt.update(dt);
         updatePointsAndDust(dt);
         updateHudAndTension(dt);
       }
@@ -1829,6 +2025,34 @@
     hardMode = !hardMode;
     updateHardToggleUI();
   });
+
+  if (btnMicToggle) {
+    btnMicToggle.addEventListener('click', function () {
+      if (!micSensor || micBusy) return;
+      if (micSensor.isEnabled()) {
+        micSensor.disable();
+        setMicToggleUI('off');
+        return;
+      }
+      if (!micSensor.isSupported()) {
+        setMicToggleUI('unsupported');
+        return;
+      }
+      micBusy = true;
+      setMicToggleUI('pending');
+      micSensor.enable().then(function (res) {
+        micBusy = false;
+        if (res && res.ok) {
+          setMicToggleUI('active');
+        } else {
+          setMicToggleUI((res && res.status) || 'denied');
+        }
+      }).catch(function () {
+        micBusy = false;
+        setMicToggleUI('denied');
+      });
+    });
+  }
 
   btnStart.addEventListener('click', startGame);
   btnRetry.addEventListener('click', startGame);

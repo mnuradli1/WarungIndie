@@ -17,6 +17,9 @@
   var paused = false;
   var ambienceRunning = false;
   var silenceUntil = 0;
+  var proAudio = (window.HorrorAudioPro && typeof window.HorrorAudioPro.create === 'function')
+    ? window.HorrorAudioPro.create('bunker')
+    : null;
 
   function getContext() {
     if (ctx) return ctx;
@@ -102,9 +105,16 @@
     if (c.state === 'suspended') {
       c.resume().catch(function () {});
     }
+    if (proAudio) {
+      proAudio.ensure(c, masterGain);
+      proAudio.setMuted(muted || paused);
+    }
   }
 
   function updateMasterGain() {
+    if (proAudio) {
+      proAudio.setMuted(muted || paused);
+    }
     if (!ctx || !masterGain) return;
     var now = ctx.currentTime;
     var target = (muted || paused) ? 0.0001 : 0.92;
@@ -173,6 +183,7 @@
       if (droneOsc1) { droneOsc1.stop(now + 0.6); droneOsc1 = null; }
       if (droneOsc2) { droneOsc2.stop(now + 0.6); droneOsc2 = null; }
     } catch (e) {}
+    if (proAudio) proAudio.setInfrasound(0);
   }
 
   function setDreadLevel(level) {
@@ -180,11 +191,13 @@
     var now = ctx.currentTime;
     if (now < silenceUntil) {
       droneGain.gain.setTargetAtTime(0.005, now, 0.08);
+      if (proAudio) proAudio.setInfrasound(0);
       return;
     }
     var cl = Math.max(0, Math.min(1, level));
     droneFilter.frequency.setTargetAtTime(88 + cl * 95, now, 0.25);
     droneGain.gain.setTargetAtTime(0.18 + cl * 0.24, now, 0.25);
+    if (proAudio) proAudio.setInfrasound(cl);
   }
 
   function cutSilence(durationSec) {
@@ -193,6 +206,35 @@
     if (droneGain) {
       droneGain.gain.setTargetAtTime(0.003, ctx.currentTime, 0.04);
     }
+  }
+
+  // HRTF 3D Bunker Reverb + 3-Formant Vocal Horror + Vacuum Silence + False Cues
+  function setInfrasound(level) {
+    if (!proAudio) return;
+    if (ctx && masterGain) proAudio.ensure(ctx, masterGain);
+    proAudio.setInfrasound(Math.max(0, Math.min(1, level || 0)));
+  }
+
+  function playVocalHorror(type, x, y, z, intensity) {
+    if (!canPlay() || !proAudio) return;
+    proAudio.ensure(ctx, masterGain);
+    proAudio.playVocalHorror(type, x, y, z, intensity);
+  }
+
+  function triggerVacuumSilence(durationSec) {
+    if (!canPlay()) return;
+    var dur = durationSec || 1.2;
+    cutSilence(dur);
+    if (proAudio) {
+      proAudio.ensure(ctx, masterGain);
+      proAudio.triggerVacuumSilence(dur, ambientGain);
+    }
+  }
+
+  function playFalseCue(kind) {
+    if (!canPlay() || !proAudio) return;
+    proAudio.ensure(ctx, masterGain);
+    proAudio.playFalseCue(kind || 'step_behind');
   }
 
   // 1. Crisp Sonar Ping + Multi-Tap Cave Echo
@@ -700,7 +742,12 @@
     startAmbience: startAmbience,
     stopAmbience: stopAmbience,
     setDreadLevel: setDreadLevel,
+    setInfrasound: setInfrasound,
     cutSilence: cutSilence,
+    triggerVacuumSilence: triggerVacuumSilence,
+    playVocalHorror: playVocalHorror,
+    playFalseCue: playFalseCue,
+    getProAudio: function () { return proAudio; },
     playSonarPing: playSonarPing,
     playWaterDrip: playWaterDrip,
     playFootstep: playFootstep,

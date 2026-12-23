@@ -433,6 +433,52 @@ body {
   color: #ff9c98;
 }
 
+.btn-mic-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  padding: 7px 11px;
+  border-radius: 99px;
+  border: 1px solid var(--border-glow);
+  background: rgba(24, 19, 16, 0.92);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.btn-mic-pill .mic-pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #5b4d42;
+  flex-shrink: 0;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.btn-mic-pill.active {
+  border-color: var(--crimson-bright);
+  background: rgba(229, 57, 53, 0.16);
+  color: #ffd6d4;
+  box-shadow: 0 0 12px rgba(229, 57, 53, 0.28);
+}
+
+.btn-mic-pill.active .mic-pill-dot {
+  background: var(--crimson-bright);
+  box-shadow: 0 0 8px var(--crimson-bright);
+  animation: blinkSlow 1.1s infinite;
+}
+
+.btn-mic-pill.denied {
+  border-color: var(--amber-dim);
+  color: var(--amber);
+}
+
 .btn-primary {
   width: 100%;
   padding: 13px 16px;
@@ -556,6 +602,42 @@ body {
   display: flex;
   align-items: center;
   gap: 5px;
+}
+
+.hud-mic-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 82, 82, 0.5);
+  background: rgba(229, 57, 53, 0.16);
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  color: #ffc5c2;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+
+.hud-mic-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--crimson-bright);
+  box-shadow: 0 0 6px var(--crimson-bright);
+  transition: transform 0.08s ease, background-color 0.12s ease;
+}
+
+.hud-mic-indicator.hot {
+  border-color: #ffae42;
+  background: rgba(255, 174, 66, 0.28);
+  color: #fff2d6;
+}
+
+.hud-mic-indicator.hot .hud-mic-dot {
+  background: #ffae42;
+  box-shadow: 0 0 10px #ffae42;
 }
 
 .icon-btn {

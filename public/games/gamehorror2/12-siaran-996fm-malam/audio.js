@@ -23,6 +23,11 @@
       this.nodes = {};
       this.shakeCallback = null;
       this.lastDialTickTime = 0;
+
+      // HRTF 3D Forest Booth Reverb + 3-Formant Vocal Horror Engine
+      this.proAudio = global.HorrorAudioPro
+        ? global.HorrorAudioPro.create('forest_booth')
+        : null;
     }
 
     setShakeCallback(fn) {
@@ -49,6 +54,10 @@
 
       this.noiseBuffer = this._createNoiseBuffer(2.0);
       this._buildContinuousBed();
+      if (this.proAudio) {
+        this.proAudio.ensure(this.ctx, this.master);
+        this.proAudio.setMuted(this.muted);
+      }
       this.initialized = true;
       this.unlock();
     }
@@ -58,6 +67,9 @@
       if (this.ctx.state === 'suspended' && !this.paused) {
         this.ctx.resume().catch(function () {});
       }
+      if (this.proAudio) {
+        this.proAudio.ensure(this.ctx, this.master);
+      }
     }
 
     setMuted(muted) {
@@ -66,6 +78,9 @@
         const now = this.ctx.currentTime;
         this.master.gain.cancelScheduledValues(now);
         this.master.gain.setTargetAtTime(this.muted ? 0.0001 : 0.88, now, 0.04);
+      }
+      if (this.proAudio) {
+        this.proAudio.setMuted(this.muted);
       }
     }
 
@@ -268,6 +283,7 @@
         n.rainGain.gain.setTargetAtTime(0.0001, now, 0.2);
         n.cricketMaster.gain.setTargetAtTime(0.0001, now, 0.15);
         n.subGain.gain.setTargetAtTime(0.0001, now, 0.2);
+        if (this.proAudio) this.proAudio.setInfrasound(0);
         return;
       }
 
@@ -317,6 +333,11 @@
       // Sub-bass dread drone rises with tension or hijack
       const subLevel = 0.012 + Math.max(tension, hijack * 0.85) * 0.11;
       n.subGain.gain.setTargetAtTime(subLevel, now, 0.2);
+
+      // Drive psychoacoustic 34/37.8 Hz infrasound dread bed
+      if (this.proAudio) {
+        this.proAudio.setInfrasound(Math.max(tension, hijack * 0.75));
+      }
     }
 
     // ==================== PROCEDURAL SFX ====================

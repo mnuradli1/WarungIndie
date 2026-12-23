@@ -108,6 +108,14 @@ const Art = (() => {
     T.fridge = flat(142, 148, 138);
     T.tCloth = X(128, 128, (g, w, h) => { g.fillStyle = '#6f6857'; g.fillRect(0, 0, w, h); for (let i = 0; i < 60; i++) { g.fillStyle = rgb(0, 0, 0, R(.03, .14)); g.fillRect(R(0, w), R(-40, 80), R(1, 9), R(30, 110)); } for (let y = 0; y < h; y += 3) { g.fillStyle = rgb(0, 0, 0, R(0, .12)); g.fillRect(0, y, w, 1); } for (let i = 0; i < 16; i++) stain(g, R(0, w), R(h * .25, h), R(12, 34), '14,9,5', .7); stain(g, 64, 134, 80, '6,4,2', .95); speck(g, w, h, 400, .3); });
     T.tSkin = flat(116, 108, 90, .3);
+    const jenazah = buka => X(128, 128, (g, w, h) => {
+      g.fillStyle = '#8d8877'; g.fillRect(0, 0, w, h); speck(g, w, h, 700, .28); for (let i = 0; i < 16; i++) stain(g, R(36, 92), R(18, 118), R(5, 16), '44,38,28', .38);
+      stain(g, 64, 22, 26, '20,16,12', .55); stain(g, 64, 124, 34, '16,12,8', .8); for (const k of [-1, 1]) { stain(g, 64 + k * 21, 84, 15, '14,10,8', .85); stain(g, 64 + k * 27, 60, 14, '20,14,10', .7); }
+      for (const k of [-1, 1]) { const x = 64 + k * 12; stain(g, x, 56, buka ? 15 : 12, '4,2,2', 1); if (buka) { stain(g, x, 56, 12, '0,0,0', 1); g.fillStyle = '#000'; g.beginPath(); g.ellipse(x, 56, 7, 8, k * .25, 0, 7); g.fill(); g.fillStyle = '#b9b8a4'; g.beginPath(); g.arc(x - k * 1.5, 57, 1.5, 0, 7); g.fill(); } else { g.strokeStyle = '#080504'; g.lineWidth = 2; g.beginPath(); g.arc(x, 52, 8, .5, 2.6); g.stroke(); } }
+      g.strokeStyle = 'rgba(18,12,8,.5)'; g.lineWidth = 1; for (let i = 0; i < 18; i++) { const x = R(42, 86), y = R(24, 100); g.beginPath(); g.moveTo(x, y); g.lineTo(x + R(-5, 5), y + R(4, 14)); g.stroke(); }
+      g.fillStyle = '#d6d2c2'; for (const x of [60, 68]) { g.beginPath(); g.arc(x, 75, 2.6, 0, 7); g.fill(); } stain(g, 64, 80, 8, '10,6,4', .6);
+      if (buka) { stain(g, 64, 98, 19, '0,0,0', 1); g.fillStyle = '#020000'; g.beginPath(); g.ellipse(64, 98, 9, 15, 0, 0, 7); g.fill(); g.fillStyle = '#7d745c'; for (const [x, y, q] of [[58, 85, 5], [63, 84, 3], [69, 85, 6], [60, 108, 4], [67, 109, 5]]) g.fillRect(x, y, 2, q); } else { g.fillStyle = '#0b0605'; g.fillRect(53, 93, 22, 2); stain(g, 64, 95, 11, '8,4,3', .6); }
+    }); T.jenazah = jenazah(false); T.jenazahB = jenazah(true);
     T.tFace = X(128, 128, (g, w, h) => {
       g.fillStyle = '#8f8670'; g.fillRect(0, 0, w, h); speck(g, w, h, 500, .25); for (let i = 0; i < 12; i++) stain(g, R(34, 94), R(20, 110), R(6, 18), '34,24,14', .4);
       for (const k of [-1, 1]) { stain(g, 64 + k * 12, 56, 15, '0,0,0', 1); g.fillStyle = '#000'; g.beginPath(); g.ellipse(64 + k * 12, 56, 7.5, 9.5, k * .2, 0, 7); g.fill(); g.fillStyle = '#e6dfc4'; g.beginPath(); g.arc(64 + k * 11, 57, 1.9, 0, 7); g.fill(); }

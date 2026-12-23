@@ -13,6 +13,7 @@
   var isReady = false;
   var isMuted = false;
   var isPaused = false;
+  var proAudio = global.HorrorAudioPro ? global.HorrorAudioPro.create('forest_booth') : null;
 
   // Continuous ambient nodes
   var droneOsc1 = null;
@@ -207,10 +208,17 @@
 
       createNoiseBuffers(ctx);
       startAmbience();
+      if (proAudio) {
+        proAudio.ensure(ctx, compressor);
+        proAudio.setMuted(isMuted || isPaused);
+      }
       isReady = true;
     }
     if (ctx.state === 'suspended') {
       ctx.resume();
+    }
+    if (proAudio) {
+      proAudio.ensure(ctx, compressor);
     }
     return true;
   }
@@ -219,6 +227,9 @@
     isMuted = !!muted;
     if (masterGain && ctx) {
       masterGain.gain.setTargetAtTime((isMuted || isPaused) ? 0 : 0.85, ctx.currentTime, 0.04);
+    }
+    if (proAudio) {
+      proAudio.setMuted(isMuted || isPaused);
     }
     return isMuted;
   }
@@ -232,6 +243,9 @@
     if (masterGain && ctx) {
       masterGain.gain.setTargetAtTime((isMuted || isPaused) ? 0 : 0.85, ctx.currentTime, 0.05);
     }
+    if (proAudio) {
+      proAudio.setMuted(isMuted || isPaused);
+    }
   }
 
   function setMonitorPower(isOn) {
@@ -244,11 +258,21 @@
 
   function setTension(level) {
     tensionLevel = Math.max(0, Math.min(1, level));
+    if (proAudio) {
+      proAudio.setInfrasound(tensionLevel);
+    }
     if (!ctx || !droneGain) return;
     var now = ctx.currentTime;
     droneGain.gain.setTargetAtTime(0.05 + tensionLevel * 0.14, now, 0.25);
     if (staticGain && monitorOn) {
       staticGain.gain.setTargetAtTime(0.012 + tensionLevel * 0.035, now, 0.2);
+    }
+  }
+
+  function triggerVacuumSilence(durationSec) {
+    if (!isReady || isMuted || isPaused) return;
+    if (proAudio) {
+      proAudio.triggerVacuumSilence(durationSec || 1.3, masterGain);
     }
   }
 
@@ -447,36 +471,39 @@
     var pan = makePanner(panVal || 0);
     pan.connect(masterGain);
 
-    var knocks = urgent ? [0, 0.16, 0.31] : [0, 0.24, 0.46];
+    // Sync glass transient with HorrorAudioPro HRTF spatial knock spacing (0.46s)
+    var knocks = proAudio ? [0, 0.46, 0.92] : (urgent ? [0, 0.16, 0.31] : [0, 0.24, 0.46]);
     for (var i = 0; i < knocks.length; i++) {
       var t = now + knocks[i];
 
-      // Glass/wood sharp tap resonance
-      var osc = ctx.createOscillator();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(urgent ? 255 : 210, t);
-      osc.frequency.exponentialRampToValueAtTime(78, t + 0.065);
+      if (!proAudio) {
+        // Fallback wood/glass tap resonance when proAudio is unavailable
+        var osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(urgent ? 255 : 210, t);
+        osc.frequency.exponentialRampToValueAtTime(78, t + 0.065);
 
-      var g = ctx.createGain();
-      g.gain.setValueAtTime(urgent ? 0.44 : 0.34, t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+        var g = ctx.createGain();
+        g.gain.setValueAtTime(urgent ? 0.44 : 0.34, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
 
-      osc.connect(g);
-      g.connect(pan);
-      osc.start(t);
-      osc.stop(t + 0.09);
+        osc.connect(g);
+        g.connect(pan);
+        osc.start(t);
+        osc.stop(t + 0.09);
+      }
 
-      // Sharp glass transient
+      // Sharp glass rattle transient layered cleanly on top of 3D HRTF wood knock
       var glass = ctx.createOscillator();
       glass.type = 'sine';
       glass.frequency.setValueAtTime(1280 + i * 70, t);
       var gg = ctx.createGain();
-      gg.gain.setValueAtTime(0.09, t);
-      gg.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+      gg.gain.setValueAtTime(urgent ? 0.12 : 0.09, t);
+      gg.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
       glass.connect(gg);
       gg.connect(pan);
       glass.start(t);
-      glass.stop(t + 0.05);
+      glass.stop(t + 0.055);
     }
   }
 
@@ -862,12 +889,14 @@
   }
 
   global.PosAudio = {
+    pro: proAudio,
     init: init,
     setMuted: setMuted,
     getMuted: getMuted,
     setPaused: setPaused,
     setMonitorPower: setMonitorPower,
     setTension: setTension,
+    triggerVacuumSilence: triggerVacuumSilence,
     setCricketsSilent: setCricketsSilent,
     playCamSwitch: playCamSwitch,
     playStaticBurst: playStaticBurst,

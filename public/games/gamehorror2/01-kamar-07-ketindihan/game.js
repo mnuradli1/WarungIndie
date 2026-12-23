@@ -8,6 +8,12 @@
   "use strict";
 
   const AudioFX = window.HorrorAudio;
+  const FX = window.HorrorFX || null;
+  var proAudio = window.HorrorAudioPro ? window.HorrorAudioPro.create("kosan") : null;
+  var micSensor = window.HorrorMic ? window.HorrorMic.create() : null;
+  const darkAdapt = FX && FX.createDarkAdaptation ? FX.createDarkAdaptation() : null;
+  const peripheral = FX && FX.createPeripheralController ? FX.createPeripheralController() : null;
+
   const STORAGE_KEY = "kamar07_meta_v1";
   const MUTE_STORAGE_KEY = "kamar07_muted_v1";
 
@@ -22,10 +28,12 @@
 
   const realClockLabel = $("real-clock-label");
   const returningMemory = $("returning-memory");
+  const btnMicToggle = $("btn-mic-toggle");
   const btnStart = $("btn-start");
   const btnRetry = $("btn-retry");
   const btnPlayAgain = $("btn-play-again");
   const btnMute = $("btn-mute");
+  const micLiveDot = $("mic-live-dot");
 
   // Status bar
   const gameClockEl = $("game-clock");
@@ -199,6 +207,7 @@
 
   function applyMuteState(muted, persist) {
     AudioFX.setMuted(muted);
+    if (proAudio) proAudio.setMuted(muted);
     btnMute.textContent = muted ? "🔇" : "🔊";
     if (persist) {
       try {
@@ -303,6 +312,8 @@
       thunderTimer: 0,
       nextLightning: 8 + Math.random() * 9,
       nextFloorCreak: 26 + Math.random() * 12,
+      nextFalseCue: 16 + Math.random() * 11,
+      micPenaltyCd: 0,
       rainDrops: createRainDrops(44),
 
       // Found-Phone OS data
@@ -1050,9 +1061,24 @@
       midCueDone: false,
     };
 
-    // Classic Indonesian horror cue: Crickets CUT TO DEAD SILENCE!
+    // Classic Indonesian horror cue: Crickets CUT TO DEAD SILENCE + Vacuum Silence!
     AudioFX.setCricketsMuted(true);
+    if (AudioFX.triggerVacuumDuck) AudioFX.triggerVacuumDuck(1.3);
+    if (proAudio) proAudio.triggerVacuumSilence(1.3);
     playPhysicalCueSound(type, s.panAudio);
+
+    // HRTF 3D spatial vocal/knock layering
+    if (proAudio) {
+      if (type === "jendela") {
+        proAudio.playVocalHorror(Math.random() < 0.55 ? "kuntilanak_laugh" : "distant_sob", -1.2, 0.2, -0.5, 0.85);
+      } else if (type === "pintu") {
+        proAudio.playSpatialKnock(1.15, 0, -0.45, 3, 0.8);
+        proAudio.playVocalHorror("whisper_close", 1.1, 0, 0.35, 0.72);
+      } else {
+        proAudio.playVocalHorror("whisper_close", -0.35, 0.1, 0.55, 0.86);
+      }
+    }
+
     showSensoryCue(s.cue, 8);
     showMicroHint(
       "physical",
@@ -1087,6 +1113,11 @@
     };
 
     AudioFX.setCricketsMuted(true);
+    if (AudioFX.triggerVacuumDuck) AudioFX.triggerVacuumDuck(1.3);
+    if (proAudio) {
+      proAudio.triggerVacuumSilence(1.3);
+      proAudio.playVocalHorror("whisper_close", 0, 1.35, 0.35, 0.9);
+    }
     if (state.gameMinutes >= 205 && Math.random() < 0.65) {
       AudioFX.playDogHowl(-0.6);
     }
@@ -1177,6 +1208,15 @@
       if (!th.midCueDone && th.progress >= 0.5) {
         th.midCueDone = true;
         playPhysicalCueSound(th.type, th.panAudio);
+        if (proAudio) {
+          if (th.type === "jendela") {
+            proAudio.playVocalHorror("kuntilanak_laugh", -1.15, 0.15, -0.3, 0.85);
+          } else if (th.type === "pintu") {
+            proAudio.playVocalHorror("distant_sob", 1.15, 0, -0.35, 0.8);
+          } else {
+            proAudio.playVocalHorror("whisper_close", -0.3, 0.05, 0.6, 0.88);
+          }
+        }
         showSensoryCue(
           th.type === "pintu"
             ? "Grendel PINTU mulai bergetar keras! Sorot FLASH sekarang!"
@@ -1232,6 +1272,10 @@
             AudioFX.playPanningWhisper();
           } else {
             AudioFX.playBreathWhisper();
+          }
+          if (proAudio) {
+            const sideX = Math.random() < 0.5 ? -0.75 : 0.75;
+            proAudio.playVocalHorror(Math.random() < 0.65 ? "whisper_close" : "distant_sob", sideX, 0.85, 0.55, 0.76);
           }
         }
       } else {
@@ -1318,6 +1362,7 @@
     state.battery = Math.max(0, state.battery - 14);
     state.flashCooldown = 3.0;
     state.flashIntensity = 1.0;
+    if (darkAdapt) darkAdapt.triggerFlash(1.0);
     state.flashCount += 1;
     state.lastRoomAction =
       state.pan > 0.35
@@ -1402,6 +1447,10 @@
     closeIncomingCall("Terputus", true);
     AudioFX.stopAmbience();
     AudioFX.playStinger(1.0);
+    if (proAudio) {
+      proAudio.setInfrasound(0);
+      proAudio.playVocalHorror("shriek_scare", 0, 0, -0.25, 1.0);
+    }
     triggerShake(true);
 
     // Record persistent stats
@@ -1410,7 +1459,20 @@
     stats.lastCause = causeText;
     saveMetaStats(stats);
 
-    // Show brief procedural jumpscare canvas
+    // Cinematic Chiaroscuro multi-frame jumpscare overlay synced with shriek_scare
+    if (FX && FX.triggerCinematicScare) {
+      const scareKind = scareType === "ketindihan" ? "upside_down" : "peeker_face";
+      FX.triggerCinematicScare({
+        kind: scareKind,
+        durationMs: 850,
+        onDone: () => {
+          showGameOverScreen(causeText, tipText, stats);
+        },
+      });
+      return;
+    }
+
+    // Fallback: Show brief procedural jumpscare canvas
     overlayScare.hidden = false;
     renderJumpscareCanvas(scareType, 0);
 
@@ -1452,6 +1514,7 @@
     setEyesHeld(false);
     closeIncomingCall("Sinyal pulih", false);
     AudioFX.stopAmbience();
+    if (proAudio) proAudio.setInfrasound(0);
     AudioFX.playDawn();
 
     // 3-Tier Ending Evaluation
@@ -1571,6 +1634,10 @@
     // Damp plaster wall texture stains & peeling moisture streaks
     rctx.fillStyle = "rgba(22, 28, 38, 0.45)";
     rctx.fillRect(0, 91, WORLD_W, 315);
+    if (FX && FX.applyGrunge) {
+      FX.applyGrunge(rctx, 0, 0, WORLD_W, 91, "plaster", 0.34, 11);
+      FX.applyGrunge(rctx, 0, 91, WORLD_W, 315, "plaster", 0.48, 17);
+    }
     rctx.fillStyle = "rgba(5, 7, 10, 0.38)";
     rctx.beginPath();
     rctx.ellipse(275, 190, 48, 82, 0.1, 0, Math.PI * 2);
@@ -1614,6 +1681,9 @@
     // Baseboard & dark tile floor
     rctx.fillStyle = "#0b0e14";
     rctx.fillRect(0, 404, WORLD_W, 116);
+    if (FX && FX.applyGrunge) {
+      FX.applyGrunge(rctx, 0, 404, WORLD_W, 116, "tile", 0.34, 29);
+    }
     rctx.strokeStyle = "rgba(255,255,255,0.04)";
     rctx.lineWidth = 1;
     for (let fx = 0; fx < WORLD_W; fx += 72) {
@@ -1650,6 +1720,16 @@
     // ---- 7. LIGHTING: DARKNESS OVERLAY + FLASH HP CONE ----
     drawLightingPass(W, H, dawnFactor);
 
+    // ---- 7A. SILENT 0.35s PERIPHERAL EDGE PEEK ----
+    if (peripheral && state.eyelidProgress < 0.72) {
+      peripheral.draw(rctx, W, H, state.elapsed);
+    }
+
+    // ---- 7A2. REALISTIC POST-FLASH DARK ADAPTATION BLINDNESS ----
+    if (darkAdapt) {
+      darkAdapt.draw(rctx, W, H);
+    }
+
     // ---- 7B. BRIEF OPTICAL AFTERIMAGE AFTER FLASHING AN ENTITY ----
     if (state.flashAfterimage) {
       drawFlashAfterimage(W, H, state.flashAfterimage);
@@ -1663,6 +1743,11 @@
     // ---- 8. EYELIDS (PEJAMKAN MATA) ----
     if (state.eyelidProgress > 0.01) {
       drawEyelids(W, H, state.eyelidProgress);
+    }
+
+    // ---- 9. ANALOG VHS + BAYER DITHER + FILM GRAIN + CHIAROSCURO POST-PASS ----
+    if (FX && FX.drawPostFX) {
+      FX.drawPostFX(rctx, W, H, state.elapsed, state.panic / 100, "vhs");
     }
   }
 
@@ -1833,75 +1918,24 @@
     if (isWindowActive) {
       const prog = state.physicalThreat ? state.physicalThreat.progress : 0.9;
       const recoil = state.banishFlashGhost ? (1 - state.banishFlashGhost.timer / 0.58) * 44 : 0;
-      const visAlpha = Math.min(1, 0.3 + prog * 0.7 + state.flashIntensity * 0.65);
+      const visAlpha = Math.min(1, 0.34 + prog * 0.66 + state.flashIntensity * 0.6);
 
       rctx.save();
-      rctx.globalAlpha = visAlpha;
-      const faceY = y + h - 22 - prog * 98 + recoil;
+      const faceY = y + h - 18 - prog * 96 + recoil;
       const cx = x + w * 0.5;
-      const tilt = Math.sin(state.elapsed * 2.1) * 0.08 + (prog > 0.7 ? (Math.random() - 0.5) * 0.06 : 0);
 
-      rctx.save();
-      rctx.translate(cx, faceY + 14);
-      rctx.rotate(tilt);
-
-      // Outer shadow aura behind glass
-      rctx.fillStyle = "rgba(2, 3, 6, 0.85)";
-      rctx.beginPath();
-      rctx.ellipse(0, 26, 48, 72, 0, 0, Math.PI * 2);
-      rctx.fill();
-
-      // Long wet matted dark hair silhouette + strands
-      rctx.fillStyle = "#040508";
-      rctx.beginPath();
-      rctx.ellipse(0, 14, 38, 56, 0, 0, Math.PI * 2);
-      rctx.fill();
-
-      // Layered gaunt pale face & sunken cheekbones
-      rctx.fillStyle = state.flashIntensity > 0.2 ? "#dce2ea" : "#6b7585";
-      rctx.beginPath();
-      rctx.ellipse(0, 0, 23, 31, 0, 0, Math.PI * 2);
-      rctx.fill();
-
-      rctx.fillStyle = state.flashIntensity > 0.2 ? "rgba(70, 78, 92, 0.45)" : "rgba(18, 22, 30, 0.52)";
-      rctx.beginPath();
-      rctx.ellipse(-12, 10, 6, 11, 0.2, 0, Math.PI * 2);
-      rctx.ellipse(12, 10, 6, 11, -0.2, 0, Math.PI * 2);
-      rctx.fill();
-
-      // Hollow pitch-black staring eyes
-      rctx.fillStyle = "#020204";
-      rctx.beginPath();
-      rctx.ellipse(-9, -4, 5.5, 7, -0.1, 0, Math.PI * 2);
-      rctx.ellipse(9, -4, 5.5, 7, 0.1, 0, Math.PI * 2);
-      rctx.fill();
-
-      // Tiny cold pinprick pupils
-      rctx.fillStyle = "#eaf3ff";
-      rctx.fillRect(-9, -4, 2, 2);
-      rctx.fillRect(9, -4, 2, 2);
-
-      // Hair strands over forehead
-      rctx.strokeStyle = "#040507";
-      rctx.lineWidth = 1.6;
-      for (let s = -16; s <= 16; s += 8) {
-        rctx.beginPath();
-        rctx.moveTo(s, -28);
-        rctx.lineTo(s + (s > 0 ? 3 : -3), -6);
-        rctx.stroke();
+      if (FX && FX.drawChiaroscuroGhost) {
+        FX.drawChiaroscuroGhost(rctx, cx, faceY + 34, 1.06 + prog * 0.24, "kuntilanak", state.elapsed, visAlpha, {
+          scream: prog > 0.48,
+          hands: true,
+          fps: 7,
+          jitter: 1.15 + prog * 0.7,
+        });
       }
-
-      // Elongated screaming dark mouth when close
-      if (prog > 0.48) {
-        rctx.fillStyle = "#050204";
-        rctx.beginPath();
-        rctx.ellipse(0, 16, 7.5, 5 + prog * 10, 0, 0, Math.PI * 2);
-        rctx.fill();
-      }
-      rctx.restore();
 
       // Pale bony fingers gripping window sill & bars
-      rctx.fillStyle = state.flashIntensity > 0.2 ? "#d5dce5" : "#5e6877";
+      rctx.globalAlpha = visAlpha;
+      rctx.fillStyle = state.flashIntensity > 0.2 ? "#c8d0da" : "#515a68";
       for (let f = -2; f <= 2; f++) {
         rctx.fillRect(cx - 34 + f * 6, y + h - 24, 3.2, 14);
         rctx.fillRect(cx + 22 + f * 6, y + h - 24, 3.2, 14);
@@ -1962,9 +1996,12 @@
     rctx.lineWidth = 1;
     rctx.strokeRect(x + 16, y - 24, 64, 24);
 
-    // Wardrobe body (dark teak wood)
+    // Wardrobe body (dark teak wood + organic wood grunge)
     rctx.fillStyle = "#1a1310";
     rctx.fillRect(x, y, w, h);
+    if (FX && FX.applyGrunge) {
+      FX.applyGrunge(rctx, x, y, w, h, "wood", 0.46, 31);
+    }
     rctx.strokeStyle = "#2c211b";
     rctx.lineWidth = 3;
     rctx.strokeRect(x, y, w, h);
@@ -1972,14 +2009,18 @@
     // Left door (closed)
     rctx.fillStyle = "#211814";
     rctx.fillRect(x + 6, y + 8, w * 0.45, h - 16);
+    if (FX && FX.applyGrunge) {
+      FX.applyGrunge(rctx, x + 6, y + 8, w * 0.45, h - 16, "wood", 0.38, 33);
+    }
     rctx.strokeStyle = "#120c09";
     rctx.strokeRect(x + 14, y + 20, w * 0.32, h - 40);
 
     // Dark interior gap behind right door (visibly creaking wider!)
     const creakJitter = isLemariActive && prog < 0.7 ? Math.sin(state.elapsed * 16) * 0.9 : 0;
     const gapWidth = 4 + prog * 38 + creakJitter;
+    const gapRectW = Math.min(w * 0.44, gapWidth + 18);
     rctx.fillStyle = "#020204";
-    rctx.fillRect(x + w * 0.51, y + 8, Math.min(w * 0.44, gapWidth + 18), h - 16);
+    rctx.fillRect(x + w * 0.51, y + 8, gapRectW, h - 16);
 
     // Faint hanging cloth shadow inside wardrobe interior
     if (gapWidth > 9) {
@@ -1987,46 +2028,34 @@
       rctx.fillRect(x + w * 0.53, y + 26, Math.min(14, gapWidth * 0.6), 92);
     }
 
-    // ---- THREAT: SOSOK LEMARI ----
+    // ---- THREAT: SOSOK LEMARI (Chiaroscuro peeker_face with 6 FPS uncanny stutter) ----
     if (isLemariActive) {
       const gx = x + w * 0.53;
-      const gy = y + 84;
-      const eyeLook = Math.sin(state.elapsed * 1.9) * 1.4;
-      const blink = Math.sin(state.elapsed * 3.1) > -0.92;
+      const gy = y + 88;
+      const visAlpha = Math.min(1, 0.44 + prog * 0.56 + state.flashIntensity * 0.45);
 
-      // Dark hunched torso shadow inside crack
-      rctx.fillStyle = "#050508";
-      rctx.beginPath();
-      rctx.ellipse(gx + 14, gy + 54, 18, 56, 0.08, 0, Math.PI * 2);
-      rctx.fill();
-
-      // Gaunt layered head leaning out at higher progress
-      if (prog > 0.45) {
-        const lean = (prog - 0.45) * 18;
-        rctx.fillStyle = state.flashIntensity > 0.2 ? "#d0d7e2" : "#4b5362";
+      if (FX && FX.drawChiaroscuroGhost) {
+        rctx.save();
         rctx.beginPath();
-        rctx.ellipse(gx + 13 + lean * 0.4, gy + 4, 15, 22, 0.16, 0, Math.PI * 2);
-        rctx.fill();
-        rctx.fillStyle = "#030305";
-        rctx.beginPath();
-        rctx.ellipse(gx + 8 + lean * 0.4, gy - 1, 4.2, 5.2, 0, 0, Math.PI * 2);
-        rctx.ellipse(gx + 18 + lean * 0.4, gy, 4.2, 5.2, 0, 0, Math.PI * 2);
-        rctx.fill();
-      }
-
-      // Faint peering pale eyes inside the dark wardrobe crack!
-      if (blink) {
-        rctx.fillStyle = state.flashIntensity > 0.2 ? "#ffffff" : "rgba(228, 240, 255, 0.85)";
-        rctx.beginPath();
-        rctx.arc(gx + 8 + eyeLook, gy, 2.4, 0, Math.PI * 2);
-        rctx.arc(gx + 18 + eyeLook, gy + 1, 2.4, 0, Math.PI * 2);
-        rctx.fill();
+        rctx.rect(x + w * 0.5, y + 8, Math.min(w * 0.46, gapWidth + 24), h - 16);
+        rctx.clip();
+        FX.drawChiaroscuroGhost(
+          rctx,
+          gx + 12 + prog * 12,
+          gy + 12,
+          0.82 + prog * 0.28,
+          "peeker_face",
+          state.elapsed,
+          visAlpha,
+          { scream: prog > 0.62, hands: prog > 0.28, fps: 6, tilt: 0.14 }
+        );
+        rctx.restore();
       }
 
       // Long pale fingers curling tightly around wardrobe door edge
       if (prog > 0.2) {
         const edgeX = x + w * 0.52 + gapWidth;
-        rctx.fillStyle = state.flashIntensity > 0.2 ? "#d8dfe8" : "#6c7585";
+        rctx.fillStyle = state.flashIntensity > 0.2 ? "#d0d8e2" : "#5e6776";
         for (let i = 0; i < 4; i++) {
           rctx.fillRect(edgeX - 5, y + 122 + i * 7.5, 13, 3.6);
         }
@@ -2043,6 +2072,9 @@
     }
     rctx.fillStyle = "#261c17";
     rctx.fillRect(rightDoorX, y + 8, rightDoorW, h - 16);
+    if (FX && FX.applyGrunge) {
+      FX.applyGrunge(rctx, rightDoorX, y + 8, rightDoorW, h - 16, "wood", 0.42, 37);
+    }
     rctx.strokeStyle = "#120c09";
     rctx.strokeRect(rightDoorX + 5, y + 18, Math.max(6, rightDoorW - 10), h - 36);
 
@@ -2099,43 +2131,34 @@
       rctx.fillStyle = "#020204";
       rctx.fillRect(x, y, crack + 14, h);
 
-      // Layered shrouded silhouette (pocong/bayangan) peeking through crack!
-      const px = x + 4;
-      // Outer dark shroud shadow
-      rctx.fillStyle = "#070709";
-      rctx.fillRect(px, y + 66, Math.min(28, crack + 10), 195);
-      // Shroud cloth top knot & wrapped pale head
-      rctx.fillStyle = state.flashIntensity > 0.2 ? "#ded9cc" : "#5a5850";
-      rctx.beginPath();
-      rctx.moveTo(px + 9, y + 64);
-      rctx.lineTo(px + 18, y + 78);
-      rctx.lineTo(px + 3, y + 78);
-      rctx.closePath();
-      rctx.fill();
-      rctx.beginPath();
-      rctx.ellipse(px + 11, y + 104, 13, 24, 0, 0, Math.PI * 2);
-      rctx.fill();
-      // Gaunt shadow face inside shroud wrap
-      rctx.fillStyle = state.flashIntensity > 0.2 ? "#9aa09a" : "#252624";
-      rctx.beginPath();
-      rctx.ellipse(px + 11, y + 104, 8, 15, 0, 0, Math.PI * 2);
-      rctx.fill();
-      // Pitch-black sunken eye sockets + tiny glint
-      rctx.fillStyle = "#020203";
-      rctx.beginPath();
-      rctx.arc(px + 8, y + 99, 3.6, 0, Math.PI * 2);
-      rctx.arc(px + 15, y + 99, 3.6, 0, Math.PI * 2);
-      rctx.fill();
-      rctx.fillStyle = "rgba(235, 242, 255, 0.7)";
-      rctx.fillRect(px + 7.5, y + 98.5, 1.5, 1.5);
-      rctx.fillRect(px + 14.5, y + 98.5, 1.5, 1.5);
+      // Chiaroscuro Pocong apparition peeking through cracked Door 07 (7 FPS stutter)
+      if (FX && FX.drawChiaroscuroGhost) {
+        rctx.save();
+        rctx.beginPath();
+        rctx.rect(x, y, crack + 16, h);
+        rctx.clip();
+        FX.drawChiaroscuroGhost(
+          rctx,
+          x + Math.min(22, crack * 0.55 + 6),
+          y + 152,
+          1.12 + prog * 0.16,
+          "pocong",
+          state.elapsed,
+          Math.min(1, 0.46 + prog * 0.54 + state.flashIntensity * 0.45),
+          { scream: prog > 0.78, fps: 7 }
+        );
+        rctx.restore();
+      }
     }
 
-    // Wooden kosan door slab
+    // Wooden kosan door slab (+ organic wood grain grunge)
     const rattle = isDoorActive && prog > 0.42 ? Math.sin(state.elapsed * 44) * 1.9 : 0;
     const dx = x + crack + rattle;
     rctx.fillStyle = "#241b16";
     rctx.fillRect(dx, y, w - crack, h);
+    if (FX && FX.applyGrunge) {
+      FX.applyGrunge(rctx, dx, y, w - crack, h, "wood", 0.48, 47);
+    }
 
     // Door recessed panels
     rctx.strokeStyle = "#130e0b";
@@ -2221,65 +2244,28 @@
 
   function drawKetindihanCeiling(centerX, k) {
     const descend = Math.min(1, k.elapsed / 3.6);
-    const yTop = 52 + descend * 114;
-    const jitterX = (Math.random() - 0.5) * 4.5;
+    const yTop = 58 + descend * 110;
 
     rctx.save();
-    rctx.globalAlpha = 0.5 + descend * 0.48;
-
-    // Creeping shadow aura spreading across ceiling beam
-    const aura = rctx.createRadialGradient(centerX, yTop, 10, centerX, yTop, 96);
-    aura.addColorStop(0, "rgba(28, 2, 6, 0.85)");
+    // Creeping crimson-black shadow aura spreading across ceiling beam
+    const aura = rctx.createRadialGradient(centerX, yTop, 10, centerX, yTop, 108);
+    aura.addColorStop(0, "rgba(28, 2, 6, 0.88)");
     aura.addColorStop(1, "rgba(0, 0, 0, 0)");
     rctx.fillStyle = aura;
-    rctx.fillRect(centerX - 96, 0, 192, yTop + 96);
+    rctx.fillRect(centerX - 108, 0, 216, yTop + 108);
 
-    // Skeletal elongated reaching arms descending from ceiling shadows
-    rctx.strokeStyle = "#080205";
-    rctx.lineWidth = 7;
-    rctx.beginPath();
-    rctx.moveTo(centerX - 36 + jitterX, 16);
-    rctx.quadraticCurveTo(centerX - 66, yTop + 16, centerX - 44 + jitterX, yTop + 86);
-    rctx.moveTo(centerX + 36 + jitterX, 16);
-    rctx.quadraticCurveTo(centerX + 66, yTop + 16, centerX + 44 + jitterX, yTop + 86);
-    rctx.stroke();
-
-    // Hanging dark silhouette torso + tattered shroud
-    rctx.fillStyle = "#060204";
-    rctx.beginPath();
-    rctx.moveTo(centerX - 44 + jitterX, 0);
-    rctx.lineTo(centerX + 44 + jitterX, 0);
-    rctx.lineTo(centerX + 27 + jitterX, yTop + 44);
-    rctx.lineTo(centerX - 27 + jitterX, yTop + 44);
-    rctx.closePath();
-    rctx.fill();
-
-    // Hanging pale upside-down gaunt face
-    rctx.fillStyle = state.flashIntensity > 0.2 ? "#ffd8de" : "#61353c";
-    rctx.beginPath();
-    rctx.ellipse(centerX + jitterX, yTop + 26, 21, 27, 0, 0, Math.PI * 2);
-    rctx.fill();
-
-    // Dark eye hollows + glowing blood-red pinprick eyes
-    rctx.fillStyle = "#090103";
-    rctx.beginPath();
-    rctx.ellipse(centerX - 8 + jitterX, yTop + 32, 5.5, 4.5, 0, 0, Math.PI * 2);
-    rctx.ellipse(centerX + 8 + jitterX, yTop + 32, 5.5, 4.5, 0, 0, Math.PI * 2);
-    rctx.fill();
-    rctx.fillStyle = "#ff4558";
-    rctx.beginPath();
-    rctx.arc(centerX - 8 + jitterX, yTop + 32, 2.3, 0, Math.PI * 2);
-    rctx.arc(centerX + 8 + jitterX, yTop + 32, 2.3, 0, Math.PI * 2);
-    rctx.fill();
-
-    // Hair strands dangling down toward player
-    rctx.strokeStyle = "#040103";
-    rctx.lineWidth = 2;
-    for (let i = -26; i <= 26; i += 5.5) {
-      rctx.beginPath();
-      rctx.moveTo(centerX + i + jitterX, yTop + 36);
-      rctx.lineTo(centerX + i * 1.22 + Math.sin(state.elapsed * 3.4 + i) * 4.5, yTop + 106);
-      rctx.stroke();
+    // Uncanny 6 FPS inverted ceiling crawler via Chiaroscuro Ghost engine
+    if (FX && FX.drawChiaroscuroGhost) {
+      FX.drawChiaroscuroGhost(
+        rctx,
+        centerX,
+        yTop + 26,
+        1.35 + descend * 0.44,
+        "upside_down",
+        state.elapsed,
+        0.58 + descend * 0.42,
+        { scream: true, eyeColor: "#ff3b4f", fps: 6, jitter: 1.8 }
+      );
     }
     rctx.restore();
   }
@@ -2634,9 +2620,12 @@
       updateThreats(dt);
       if (state.phase !== "playing") return;
 
-      // Flash decay & cooldown
+      // Flash decay, dark adaptation & cooldown
       if (state.flashIntensity > 0) {
         state.flashIntensity = Math.max(0, state.flashIntensity - dt * 1.45);
+      }
+      if (darkAdapt) {
+        darkAdapt.update(dt);
       }
       if (state.flashCooldown > 0) {
         state.flashCooldown = Math.max(0, state.flashCooldown - dt);
@@ -2707,6 +2696,50 @@
         }
       }
 
+      // HRTF False Acoustic Cues behind player's head during quiet tension beats
+      state.nextFalseCue -= dt;
+      if (state.nextFalseCue <= 0) {
+        state.nextFalseCue = 16 + Math.random() * 14;
+        if (!state.physicalThreat && !state.ketindihan && !state.incomingCall && state.panic > 15 && proAudio) {
+          const cues = ["handle", "step_behind", "creak"];
+          proAudio.playFalseCue(cues[Math.floor(Math.random() * cues.length)]);
+        }
+      }
+
+      // Opt-In Microphone Terror sampling (only when explicitly enabled by player)
+      if (state.micPenaltyCd > 0) {
+        state.micPenaltyCd = Math.max(0, state.micPenaltyCd - dt);
+      }
+      if (micSensor && micSensor.isEnabled()) {
+        const micSample = micSensor.sample(dt);
+        if (micLiveDot) {
+          const dotScale = 1 + Math.min(0.65, micSample.level * 0.85);
+          micLiveDot.style.transform = micSample.spiked ? "scale(1.65)" : `scale(${dotScale.toFixed(2)})`;
+        }
+        if (micSample.spiked && state.micPenaltyCd <= 0 && (state.physicalThreat || state.ketindihan)) {
+          state.micPenaltyCd = 3.5;
+          state.panic = Math.min(100, state.panic + 14);
+          triggerShake(false);
+          showToast("MIKROFON KAMAR 07", "Suaramu terdengar dari dalam kamar...", true, "kamar");
+          if (state.mode === "kamar") {
+            showRoomWhisper("Suaramu terdengar dari dalam kamar...", 2800);
+          }
+          if (proAudio) {
+            proAudio.playVocalHorror("whisper_close", 0.4, 0, 0.7, 0.95);
+          }
+          if (micLiveDot) {
+            micLiveDot.classList.add("mic-spiked");
+            setTimeout(() => micLiveDot.classList.remove("mic-spiked"), 450);
+          }
+        }
+      }
+
+      // Peripheral silent 0.35s edge apparition controller
+      if (peripheral && state.mode === "kamar" && state.eyelidProgress < 0.6) {
+        const lookingSide = state.pan < -0.52 ? -1 : state.pan > 0.52 ? 1 : 0;
+        peripheral.update(dt, state.panic / 100, lookingSide);
+      }
+
       // Track max panic & check Panic Game Over
       if (state.panic > state.maxPanic) state.maxPanic = state.panic;
       if (state.panic >= 100) {
@@ -2718,8 +2751,9 @@
         return;
       }
 
-      // Update Web Audio tension
+      // Update Web Audio tension + Infrasound psychoacoustic layer
       AudioFX.updateTension(state.panic / 100, state.eyelidProgress > 0.6, !!state.ketindihan);
+      if (proAudio) proAudio.setInfrasound(state.panic / 100);
 
       // Update UI & Render Canvas when in Room mode
       updateHud(dt);
@@ -2738,6 +2772,13 @@
     AudioFX.init();
     AudioFX.tapHaptic();
     AudioFX.startAmbience();
+    if (proAudio) {
+      proAudio.ensure(AudioFX.ctx);
+      proAudio.setMuted(AudioFX.muted);
+      proAudio.setInfrasound(0.1);
+    }
+    if (peripheral) peripheral.reset();
+    if (micLiveDot) micLiveDot.hidden = !(micSensor && micSensor.isEnabled());
     AudioFX.onHeartbeatCallback = () => {
       if (state) state.heartPulse = 1.0;
       heartIcon.classList.add("beat");
@@ -2792,6 +2833,47 @@
   }
 
   // ==================== INPUT & EVENT BINDINGS ====================
+  // Opt-In Microphone Terror Toggle (NEVER auto-prompt on page load)
+  if (btnMicToggle) {
+    btnMicToggle.addEventListener("click", () => {
+      if (!micSensor) {
+        btnMicToggle.textContent = "🎙️ MIKROFON TIDAK DIDUKUNG";
+        btnMicToggle.classList.add("denied");
+        return;
+      }
+      if (micSensor.isEnabled()) {
+        micSensor.disable();
+        btnMicToggle.textContent = "🎙️ MODE MIKROFON: MATI (OPSIONAL)";
+        btnMicToggle.setAttribute("aria-pressed", "false");
+        btnMicToggle.classList.remove("active", "denied");
+        if (micLiveDot) micLiveDot.hidden = true;
+        return;
+      }
+      btnMicToggle.textContent = "🎙️ MEMINTA IZIN MIKROFON...";
+      btnMicToggle.disabled = true;
+      micSensor.enable().then((res) => {
+        btnMicToggle.disabled = false;
+        if (res && res.ok) {
+          btnMicToggle.textContent = "🎙️ MODE MIKROFON: AKTIF (JANGAN BERTERIAK)";
+          btnMicToggle.setAttribute("aria-pressed", "true");
+          btnMicToggle.classList.add("active");
+          btnMicToggle.classList.remove("denied");
+          if (micLiveDot) micLiveDot.hidden = false;
+        } else if (res && res.status === "unsupported") {
+          btnMicToggle.textContent = "🎙️ MIKROFON TIDAK DIDUKUNG";
+          btnMicToggle.setAttribute("aria-pressed", "false");
+          btnMicToggle.classList.remove("active");
+          btnMicToggle.classList.add("denied");
+        } else {
+          btnMicToggle.textContent = "🎙️ IZIN MIKROFON DITOLAK (MATI)";
+          btnMicToggle.setAttribute("aria-pressed", "false");
+          btnMicToggle.classList.remove("active");
+          btnMicToggle.classList.add("denied");
+        }
+      });
+    });
+  }
+
   btnStart.addEventListener("click", startGame);
   btnRetry.addEventListener("click", startGame);
   btnPlayAgain.addEventListener("click", startGame);
@@ -2964,6 +3046,7 @@
       leftAtTs = Date.now();
       state.pausedByMeta = true;
       setEyesHeld(false);
+      if (proAudio) proAudio.setInfrasound(0);
       document.title = "KAMAR 07 — JANGAN PERGI";
     } else {
       const awaySec = Math.round((Date.now() - leftAtTs) / 1000);
@@ -2975,6 +3058,7 @@
         overlayMeta.hidden = false;
         state.panic = Math.min(92, state.panic + 7);
         AudioFX.playCreak(0.6);
+        if (proAudio) proAudio.playVocalHorror("whisper_close", 0.55, 0, 0.75, 0.8);
         triggerShake(false);
       } else {
         state.pausedByMeta = false;

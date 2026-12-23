@@ -87,7 +87,7 @@ document.addEventListener('visibilitychange', () => { document.title = document.
 function look(x, y) { if (mode !== 'play') return; const k = .0021 * opt.sens; P.yaw += x * k; P.pitch = clamp(P.pitch - y * k, -1.3, 1.3); }
 let pm = {};
 function padMenu(g) {
-  if (mode !== 'menu' && mode !== 'pause') { pm.a = 1; return false; } const b = i => !!(g.buttons[i] && g.buttons[i].pressed), y = g.axes[1] || 0, dn = b(13) || y > .6, up = b(12) || y < -.6;
+  if (mode !== 'menu' && mode !== 'pause') { pm.a = pm.s = 1; return false; } const b = i => !!(g.buttons[i] && g.buttons[i].pressed), y = g.axes[1] || 0, dn = b(13) || y > .6, up = b(12) || y < -.6;
   const l = [...document.querySelectorAll((mode === 'menu' ? '#menu' : '#pause') + ' :is(button,select,input)')].filter(e => e.offsetParent), i = l.indexOf(document.activeElement);
   if ((dn || up) && !pm.m && l.length) l[(i + (dn ? 1 : -1) + l.length) % l.length].focus(); pm.m = dn || up; if (b(0) && !pm.a && document.activeElement) document.activeElement.click(); pm.a = b(0);
   if (mode === 'pause' && b(9) && !pm.s) resume(); pm.s = b(9); return true;

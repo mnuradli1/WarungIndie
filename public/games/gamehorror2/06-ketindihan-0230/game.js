@@ -49,6 +49,7 @@
     shell: $('phone-shell'), start: $('screen-start'), game: $('screen-game'), over: $('screen-gameover'), win: $('screen-victory'),
     metaClock: $('meta-clock-msg'), metaRec: $('meta-record-msg'),
     btnHard: $('btn-hard-mode'), hardLbl: $('hard-mode-label'),
+    btnMic: $('btn-mic-toggle'), micLbl: $('mic-mode-label'), hudMicDot: $('hud-mic-dot'),
     btnStart: $('btn-start'), btnRetry: $('btn-retry'), btnReplay: $('btn-replay'),
     canvas: $('bedroom-canvas'), radarL: $('radar-left'), radarR: $('radar-right'), radarT: $('radar-top'),
     hudTop: $('hud-top'), hudClock: $('hud-clock'), hudZone: $('hud-zone-name'),
@@ -68,6 +69,12 @@
   var ctx = E.canvas.getContext('2d', { alpha: false });
   var CW = 360, CH = 640, PW = 1140, DUR = 205;
   var audio = new W.KetindihanAudio(), rec = loadRec();
+  var FX = W.HorrorFX || null;
+  var proAudio = W.HorrorAudioPro ? W.HorrorAudioPro.create('kosan') : null;
+  var mic = W.HorrorMic ? W.HorrorMic.create() : null;
+  var darkAdapt = FX ? FX.createDarkAdaptation() : null;
+  var peripheral = FX ? FX.createPeripheralController() : null;
+  function relX(zone) { return clamp((zone - S.gaze) * 1.15, -2.2, 2.2); }
 
   // Pre-allocated atmospheric particles (zero per-frame GC allocation)
   var DUST = [];
@@ -96,7 +103,7 @@
     lemari: { a: false, t: 0, sfx: 0, cd: 6 },
     jendela: { a: false, t: 0, sfx: 0, cd: 20 },
     plafon: { a: false, t: 0, sfx: 0, cd: 28, mad: false },
-    dirT: 5, whispT: 18, storyIdx: 0, metaHint: false, dawnFlag: false, silT: 0, whispEnd: 0, whispPrio: 0
+    dirT: 5, whispT: 18, falseCueT: 21, micSpikeT: 0, storyIdx: 0, metaHint: false, dawnFlag: false, silT: 0, whispEnd: 0, whispPrio: 0
   };
 
   function vib(p) { try { if (navigator && navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
@@ -122,7 +129,25 @@
 
   function syncMuteUI() {
     audio.setMuted(!!rec.muted);
+    if (proAudio) proAudio.setMuted(!!rec.muted);
     E.btnMute.textContent = rec.muted ? '🔇' : '🔊';
+  }
+
+  function syncMicUI(statusOverride) {
+    if (!E.btnMic || !E.micLbl) return;
+    var on = !!(mic && mic.isEnabled());
+    var st = statusOverride || (mic ? mic.getStatus() : 'unsupported');
+    E.btnMic.classList.toggle('active', on);
+    E.btnMic.classList.toggle('denied', !on && (st === 'denied' || st === 'unsupported'));
+    E.btnMic.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (on) E.micLbl.textContent = '🎙️ MODE MIKROFON: AKTIF (JANGAN BERSUARA)';
+    else if (st === 'denied') E.micLbl.textContent = '🎙️ MIKROFON DITOLAK (OPSIONAL)';
+    else if (st === 'unsupported') E.micLbl.textContent = '🎙️ MIKROFON TIDAK DIDUKUNG';
+    else E.micLbl.textContent = '🎙️ MODE MIKROFON: MATI (OPSIONAL)';
+    if (E.hudMicDot) {
+      E.hudMicDot.classList.toggle('hidden', !on);
+      if (!on) { E.hudMicDot.classList.remove('spiked'); E.hudMicDot.style.transform = ''; }
+    }
   }
 
   function pingRadar(zone) {
@@ -149,7 +174,7 @@
   }
 
   function updateStartMeta() {
-    syncHardUI(); syncMuteUI();
+    syncHardUI(); syncMuteUI(); syncMicUI();
     var clk = realClock(), hr = new Date().getHours();
     E.metaClock.textContent = hr < 5
       ? 'Jam aslimu sekarang ' + clk + '. Malam terlalu sunyi—jangan lupa cek sudut plafon kamarmu.'
@@ -181,22 +206,28 @@
         E.metaRetTxt.textContent = 'Kamu sempat memalingkan layar di jam ' + realClock() + '... tapi tubuhmu masih terbaring kaku di sini.';
         E.metaRet.classList.remove('hidden'); E.metaRet.style.animation = 'none'; void E.metaRet.offsetWidth; E.metaRet.style.animation = '';
         audio.playWhisperPan(M.random() > 0.5 ? 1 : -1);
+        if (proAudio) proAudio.playVocalHorror('whisper_close', M.random() > 0.5 ? 0.9 : -0.9, 0, 0.55, 0.78);
         setTimeout(function () { E.metaRet.classList.add('hidden'); }, 3200);
       }
     }
   });
 
   function startRun() {
-    audio.init(); audio.setPaused(false); audio.resetForRun(); syncMuteUI();
+    audio.init(); audio.setPaused(false); audio.resetForRun();
+    if (proAudio) proAudio.ensure(audio.ctx, audio.compressor);
+    syncMuteUI(); syncMicUI();
+    darkAdapt = FX ? FX.createDarkAdaptation() : null;
+    if (peripheral) peripheral.reset();
     S.hard = !!rec.hardMode;
     S.paused = false; S.manualPause = false; S.elapsed = 0; S.progress = 0; S.gaze = 1.05; S.targetGaze = 1.05; S.lid = 0.95; S.holdEyes = false;
     S.autoBlink = 0; S.nextBlink = 5; S.panic = S.hard ? 20 : 14; S.maxPanic = S.panic;
+    if (proAudio) proAudio.setInfrasound(S.panic / 100);
     S.chest = 0; S.ketActive = false; S.ketCd = S.hard ? 20 : 28; S.ketDoa = 0; S.ketSide = 1; S.ketWarn = 0;
     S.lastBreath = 0; S.breathPh = 0; S.flashT = 0; S.flashCd = 0; S.heartT = 0.8;
     S.clockT = 0.95; S.clockTok = false; S.clockFrozen = false; S.clockSlow = 0; S.pendAngle = 0; S.dogT = S.hard ? 22 : 34;
     S.pintu = { a: false, t: 0, sfx: 0, cd: S.hard ? 8 : 12 }; S.lemari = { a: false, t: 0, sfx: 0, cd: S.hard ? 4 : 7 };
     S.jendela = { a: false, t: 0, sfx: 0, cd: S.hard ? 15 : 22 }; S.plafon = { a: false, t: 0, sfx: 0, cd: S.hard ? 20 : 30, mad: false };
-    S.dirT = S.hard ? 4.2 : 6.0; S.whispT = S.hard ? 14 : 19; S.storyIdx = 0; S.metaHint = false; S.dawnFlag = false; S.silT = 0; S.whispPrio = 0; S.whispEnd = 0;
+    S.dirT = S.hard ? 4.2 : 6.0; S.whispT = S.hard ? 14 : 19; S.falseCueT = S.hard ? 14 : 21; S.micSpikeT = 0; S.storyIdx = 0; S.metaHint = false; S.dawnFlag = false; S.silT = 0; S.whispPrio = 0; S.whispEnd = 0;
 
     E.btnEyes.classList.remove('pressed', 'urgent-close'); E.game.classList.remove('ketindihan-pulse'); E.hudClock.classList.remove('frozen');
     E.modalPause.classList.add('hidden'); E.radarL.style.opacity = '0'; E.radarR.style.opacity = '0'; E.radarT.style.opacity = '0';
@@ -208,19 +239,36 @@
 
   function gameOver(key) {
     if (S.mode !== 'playing') return;
+    S.mode = 'dying';
     S.holdEyes = false; E.btnEyes.classList.remove('pressed'); E.game.classList.remove('ketindihan-pulse'); E.hudClock.classList.remove('frozen');
-    audio.playStinger(); vib([120, 40, 220]); shake(true);
+    var scareKind = key === 'plafon' ? 'upside_down'
+      : (key === 'jendela' ? 'kuntilanak'
+        : (key === 'pintu' ? 'shadow_tall' : 'peeker_face'));
+    audio.playStinger();
+    if (proAudio) {
+      proAudio.setInfrasound(0.2);
+      proAudio.playVocalHorror('shriek_scare', 0, key === 'plafon' ? 0.65 : 0, 0.25, 0.96);
+    }
+    vib([120, 40, 220]); shake(true);
     var clk = gameClock(S.progress), info = CAUSES[key] || CAUSES.panik;
     rec.deaths++; rec.lastCause = key; rec.bestMin = M.max(rec.bestMin, M.floor(S.progress * 120)); saveRec(rec);
     E.goTime.textContent = clk; E.goCause.textContent = info.d; E.goTip.textContent = info.t;
     document.title = clk + ' — TERTARIK KE GELAP';
-    setTimeout(function () { setScreen('gameover'); }, 340);
+    if (FX && FX.triggerCinematicScare) {
+      FX.triggerCinematicScare({
+        kind: scareKind,
+        durationMs: 820,
+        onDone: function () { setScreen('gameover'); }
+      });
+    } else {
+      setTimeout(function () { setScreen('gameover'); }, 340);
+    }
   }
 
   function victory() {
     if (S.mode !== 'playing') return;
     S.holdEyes = false; E.btnEyes.classList.remove('pressed'); E.game.classList.remove('ketindihan-pulse'); E.hudClock.classList.remove('frozen');
-    audio.playSubuhDawn(); vib([40, 80, 40]);
+    audio.playSubuhDawn(); if (proAudio) proAudio.setInfrasound(0); vib([40, 80, 40]);
     var calmEnding = S.maxPanic < 75;
     rec.escapes++; rec.bestMin = 120;
     if (S.hard) rec.hardEscapes = (rec.hardEscapes || 0) + 1;
@@ -250,6 +298,7 @@
     if (S.chest > 0.62) { whisper('Tanganmu kaku ditindih! Tenangkan napas dulu!', 'urgent', 2.6); vib(35); return; }
 
     S.flashT = 1.05; S.flashCd = S.flashMax;
+    if (darkAdapt) darkAdapt.triggerFlash(0.92);
     if (S.plafon.a) {
       S.plafon.mad = true; S.plafon.t = M.min(1, S.plafon.t + 0.54); S.panic = M.min(100, S.panic + 26);
       audio.playPhoneFlash(false, true); vib([90, 40, 120]); shake(true);
@@ -308,10 +357,12 @@
       whisper('Gagang pintu kamar di sebelah kiri bergetar pelan...', '', 3.6);
     } else if (k === 'jendela') {
       S.jendela = { a: true, t: 0.1, sfx: 0.2, cd: 0 }; audio.playWindowTap(S.gaze); pingRadar(2);
+      if (proAudio) proAudio.playVocalHorror('distant_sob', relX(2), 0, -0.8, 0.72);
       whisper('Ada ketukan di kaca jendela kanan... jangan menatap ke sana.', '', 3.8);
     } else {
       S.plafon = { a: true, t: 0.14, sfx: 1.4, cd: 0, mad: false }; S.silT = 3.5;
       audio.setCricketsSilent(true); audio.playGamelanWarning(S.gaze, false); pingRadar(3);
+      if (proAudio) proAudio.playVocalHorror('guttural_groan', 0, 1.4, 0.1, 0.88);
       vib([30, 50, 30]);
       whisper('Jangkrik mendadak diam... terdengar gamelan pelan dari atas plafon. PEJAMKAN MATA!', 'urgent', 4.6);
     }
@@ -343,6 +394,7 @@
           S.ketActive = true; S.chest = S.hard ? 0.62 : 0.54; S.ketDoa = 0; S.ketSide = M.random() > 0.5 ? 1 : -1;
           audio.playBedSpringCreak(S.ketSide * 0.72);
           audio.playWhisperPan(S.ketSide);
+          if (proAudio) proAudio.playVocalHorror('whisper_close', S.ketSide * 0.85, -0.05, 0.55, 0.92);
           vib([85, 55, 110]); shake(false);
           whisper('Per kasur berderit! Ada yang duduk di samping bantalmu—tahan PEJAMKAN MATA + tap NAPAS / DOA 3x!', 'urgent', 5.0, 3);
         }
@@ -353,8 +405,20 @@
     }
 
     if ((S.whispT -= dt) <= 0 && p < 0.93) {
-      S.whispT = (S.hard ? 16 : 22) + M.random() * 16; audio.playWhisperPan(M.random() > 0.5 ? 1 : -1);
+      S.whispT = (S.hard ? 16 : 22) + M.random() * 16;
+      var wDir = M.random() > 0.5 ? 1 : -1;
+      audio.playWhisperPan(wDir);
+      if (proAudio) proAudio.playVocalHorror('whisper_close', wDir * 0.95, 0.05, 0.55, 0.74);
       if (!S.metaHint && p > 0.35) { S.metaHint = true; whisper('Jam aslimu sekarang ' + realClock() + '... ada yang berbisik tepat di sebelah bantalmu.', '', 4.4, 2); }
+    }
+
+    // Occasional HRTF paranoia false acoustic cues behind the bed!
+    if ((S.falseCueT -= dt) <= 0 && p > 0.10 && p < 0.90) {
+      S.falseCueT = (S.hard ? 15 : 22) + M.random() * 16;
+      if (proAudio && !S.plafon.a && !S.ketActive) {
+        var cues = ['handle', 'step_behind', 'creak'];
+        proAudio.playFalseCue(cues[M.floor(M.random() * cues.length)]);
+      }
     }
 
     var activeN = (S.pintu.a ? 1 : 0) + (S.lemari.a ? 1 : 0) + (S.jendela.a ? 1 : 0) + (S.plafon.a ? 1 : 0);
@@ -376,8 +440,12 @@
     if (audio.cricketsSilent !== sil && !S.dawnFlag) audio.setCricketsSilent(sil);
 
     // Antique wall-clock pendulum audio & eerie freeze right before Ketindihan / Plafon!
+    var prevFrozen = S.clockFrozen;
     var frozen = S.ketActive || S.plafon.a || (S.ketWarn > 0 && S.ketWarn < 1.15);
     S.clockFrozen = frozen;
+    if (frozen && !prevFrozen && !S.dawnFlag && proAudio) {
+      proAudio.triggerVacuumSilence(1.5, audio.rainGain);
+    }
     S.clockSlow = S.ketWarn > 0 ? clamp(1 - S.ketWarn / 3.2, 0, 1) : (S.plafon.cd < 3 && S.progress > 0.2 ? 0.55 : 0);
     if (!frozen && !S.dawnFlag) {
       var tickGap = 1.0 + S.clockSlow * 1.15;
@@ -396,7 +464,10 @@
     if (S.pintu.a) {
       S.pintu.t += (shut ? 0.072 : (!shut && M.abs(S.gaze) < 0.7 ? 0.024 : 0.04)) * pace * dt;
       if ((S.pintu.sfx -= dt) <= 0) {
-        if (S.pintu.t > 0.55) audio.playDoorKnock(S.gaze, S.pintu.t); else audio.playDoorRattle(S.gaze, S.pintu.t);
+        if (S.pintu.t > 0.55) {
+          audio.playDoorKnock(S.gaze, S.pintu.t);
+          if (proAudio) proAudio.playSpatialKnock(relX(0), 0.1, -0.5, 2, 0.45 + S.pintu.t * 0.35);
+        } else audio.playDoorRattle(S.gaze, S.pintu.t);
         pingRadar(0);
         S.pintu.sfx = lerp(4.2, 2.0, S.pintu.t);
       }
@@ -414,6 +485,7 @@
       else S.jendela.t -= 0.065 * dt;
       if ((S.jendela.sfx -= dt) <= 0) {
         if (stW || S.jendela.t > 0.5) audio.playWindowScratch(S.gaze, S.jendela.t); else audio.playWindowTap(S.gaze);
+        if (proAudio && M.random() < 0.42) proAudio.playVocalHorror('distant_sob', relX(2), 0, -0.8, 0.55 + S.jendela.t * 0.3);
         pingRadar(2);
         S.jendela.sfx = lerp(3.6, 1.7, S.jendela.t);
       }
@@ -427,6 +499,9 @@
       else { S.plafon.t += (S.plafon.mad ? 0.13 : 0.068) * pace * dt; S.panic += 5 * dt; }
       if ((S.plafon.sfx -= dt) <= 0) {
         audio.playPlafonBreath(S.gaze, S.plafon.t); pingRadar(3);
+        if (proAudio && (S.plafon.t > 0.32 || S.plafon.mad)) {
+          proAudio.playVocalHorror('guttural_groan', clamp(relX(3) * 0.35, -0.8, 0.8), 1.4, 0.1, 0.64 + S.plafon.t * 0.35);
+        }
         if (M.random() < 0.32) audio.playGamelanWarning(S.gaze, S.plafon.mad);
         S.plafon.sfx = lerp(3.1, 1.5, S.plafon.t);
       }
@@ -463,9 +538,36 @@
     S.lid = lerp(S.lid, tLid, clamp(dt * (S.holdEyes ? 7.5 : 5.2), 0, 1));
     if (S.flashT > 0) S.flashT = M.max(0, S.flashT - dt);
     if (S.flashCd > 0) S.flashCd = M.max(0, S.flashCd - dt);
+    if (darkAdapt) darkAdapt.update(dt);
+    if (peripheral && S.lid < 0.35 && !S.holdEyes) {
+      var lookSide = (S.targetGaze < S.gaze - 0.12 || S.gaze < 0.35) ? -1
+        : ((S.targetGaze > S.gaze + 0.12 || S.gaze > 2.65) ? 1 : 0);
+      peripheral.update(dt, S.panic / 100, lookSide);
+    }
 
     updateDirector(dt); updateThreats(dt);
     if (S.mode !== 'playing') return;
+
+    // Opt-In Microphone Terror Sensor: breathing/noise during Plafon or Ketindihan spikes Panic!
+    if (mic && mic.isEnabled()) {
+      var mRes = mic.sample(dt);
+      if (S.micSpikeT > 0) S.micSpikeT = M.max(0, S.micSpikeT - dt);
+      if (E.hudMicDot) {
+        E.hudMicDot.classList.remove('hidden');
+        E.hudMicDot.style.transform = 'scale(' + (0.85 + mRes.level * 0.78).toFixed(2) + ')';
+        if (mRes.spiked) S.micSpikeT = 0.75;
+        E.hudMicDot.classList.toggle('spiked', S.micSpikeT > 0);
+      }
+      if (mRes.spiked && (S.plafon.a || S.ketActive)) {
+        S.panic = clamp(S.panic + 15, 6, 100);
+        if (S.panic > S.maxPanic) S.maxPanic = S.panic;
+        if (S.plafon.a) S.plafon.t = M.min(0.95, S.plafon.t + 0.10);
+        whisper('Ssshh... ia mendengar napasmu...', 'urgent', 3.6, 3);
+        if (proAudio) proAudio.playVocalHorror('whisper_close', 0, 0.25, 0.45, 0.9);
+        vib([45, 35, 65]); shake(false);
+        if (S.panic >= 100) { gameOver(S.plafon.a ? 'plafon' : 'panik'); return; }
+      }
+    }
 
     var ten = clamp(M.max(S.panic / 100, S.chest * 0.9, S.plafon.t * 0.85, S.lemari.t * 0.75, S.pintu.t * 0.75), 0, 1);
     var bpm = M.round(lerp(64, 168, clamp(S.panic / 100 + S.chest * 0.3, 0, 1)));
@@ -476,6 +578,7 @@
       if (ten > 0.68) vib([24, 65, 16]);
     }
     audio.updateMix({ tension: ten, chestPressure: S.chest, eyelidClose: S.lid, gaze: S.gaze });
+    if (proAudio) proAudio.setInfrasound(S.panic / 100);
 
     var clk = gameClock(S.progress);
     if (clk !== lastClk && !S.clockFrozen) { lastClk = clk; E.hudClock.textContent = clk; document.title = clk + ' — KETINDIHAN'; }
@@ -559,6 +662,7 @@
     cg.addColorStop(0, '#020306');
     cg.addColorStop(1, dawn > 0 ? rgba(28, 36, 52, 0.95) : '#080b12');
     ctx.fillStyle = cg; ctx.fillRect(0, -60, PW, cY + 60);
+    if (FX) FX.applyGrunge(ctx, 0, -60, PW, cY + 60, 'plaster', 0.4, 19);
 
     // Wall wash: cool moonlight shifts into warm golden-blue Subuh sunrise glow near window
     var wg = ctx.createRadialGradient(745, 290, 26, 745, 310, 500);
@@ -571,6 +675,7 @@
     }
     wg.addColorStop(1, '#06080d');
     ctx.fillStyle = wg; ctx.fillRect(0, cY, PW, fY - cY);
+    if (FX) FX.applyGrunge(ctx, 0, cY, PW, fY - cY, 'plaster', 0.44, 37);
 
     ctx.strokeStyle = 'rgba(255,255,255,.018)'; ctx.lineWidth = 1;
     for (var wx = 40; wx < PW; wx += 72) { ctx.beginPath(); ctx.moveTo(wx, cY); ctx.lineTo(wx, fY); ctx.stroke(); }
@@ -585,6 +690,7 @@
       ctx.beginPath(); ctx.moveTo(bx, cY - 6); ctx.lineTo(bx + 18, cY - 6); ctx.lineTo(bx + 44, -60); ctx.lineTo(bx + 18, -60); ctx.closePath(); ctx.fill();
     }
     ctx.fillStyle = '#040508'; ctx.fillRect(0, fY, PW, 200);
+    if (FX) FX.applyGrunge(ctx, 0, fY, PW, 200, 'wood', 0.3, 71);
     ctx.fillStyle = '#0c1018'; ctx.fillRect(0, fY - 5, PW, 6);
 
     drawDoor(66, 178, 152, 338, t, fl);
@@ -617,10 +723,15 @@
     ctx.save(); ctx.translate(0, M.round(bobY * 0.55));
     var sagL = S.chest > 0.05 && S.ketSide < 0 ? S.chest * 34 : 0;
     var sagR = S.chest > 0.05 && S.ketSide >= 0 ? S.chest * 34 : 0;
-    ctx.fillStyle = '#030407'; ctx.beginPath(); ctx.moveTo(-20, CH + 20); ctx.lineTo(-20, CH - 135 + sagL);
+    ctx.fillStyle = '#040509'; ctx.beginPath(); ctx.moveTo(-20, CH + 20); ctx.lineTo(-20, CH - 135 + sagL);
     ctx.quadraticCurveTo(90, CH - 165 + sagL * 1.15, 187, CH - 144 + (sagL + sagR) * 0.35);
     ctx.quadraticCurveTo(288, CH - 126 + sagR * 1.15, CW + 20, CH - 146 + sagR);
     ctx.lineTo(CW + 20, CH + 20); ctx.closePath(); ctx.fill();
+    if (FX) {
+      ctx.save(); ctx.clip();
+      FX.applyGrunge(ctx, -20, CH - 180, CW + 40, 220, 'fabric', 0.48 + fl * 0.16, 53);
+      ctx.restore();
+    }
     ctx.strokeStyle = dawn > 0
       ? rgba(215, 182, 142, 0.14 + dawn * 0.22)
       : rgba(110, 145, 190, 0.08 + fl * 0.18);
@@ -628,6 +739,9 @@
     ctx.beginPath(); ctx.moveTo(0, CH - 138 + sagL); ctx.quadraticCurveTo(90, CH - 164 + sagL * 1.15, 187, CH - 143 + (sagL + sagR) * 0.35);
     ctx.quadraticCurveTo(288, CH - 125 + sagR * 1.15, CW, CH - 145 + sagR); ctx.stroke();
     ctx.restore();
+
+    // Rare silent 0.35s peripheral edge apparition when eyes are open
+    if (peripheral && S.lid < 0.5) peripheral.draw(ctx, CW, CH, t);
 
     // Heavy Chest-Pressure / Ketindihan peripheral crimson-dark arterial pulse + dark weight
     if (S.chest > 0.02) {
@@ -642,10 +756,21 @@
       ctx.beginPath(); ctx.ellipse(180, CH - 72, 170, 96 + cp * 58, 0, 0, M.PI * 2); ctx.fill();
     }
 
-    var vs = 0.48 + pn * 0.44, vig = ctx.createRadialGradient(180, 288, lerp(135, 62, pn), 180, 307, 360);
-    vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(0.7, rgba(4, 3, 6, vs * 0.55));
-    vig.addColorStop(1, pn > 0.65 ? rgba(56, 6, 10, clamp(vs, 0, 0.96)) : rgba(1, 2, 4, clamp(vs, 0, 0.95)));
-    ctx.fillStyle = vig; ctx.fillRect(0, 0, CW, CH);
+    // Real eye dark adaptation after harsh pale-blue LAYAR HP flash
+    if (darkAdapt) {
+      var flv = darkAdapt.getFlash();
+      darkAdapt.draw(ctx, CW, CH, 'rgba(176, 222, 255, ' + (flv * 0.48).toFixed(3) + ')');
+    }
+
+    // Deep Nocturnal Chiaroscuro film grain, scanlines & optical vignette (before eyelid vignette!)
+    if (FX) {
+      FX.drawPostFX(ctx, CW, CH, t, pn, 'chiaroscuro');
+    } else {
+      var vs = 0.48 + pn * 0.44, vig = ctx.createRadialGradient(180, 288, lerp(135, 62, pn), 180, 307, 360);
+      vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(0.7, rgba(4, 3, 6, vs * 0.55));
+      vig.addColorStop(1, pn > 0.65 ? rgba(56, 6, 10, clamp(vs, 0, 0.96)) : rgba(1, 2, 4, clamp(vs, 0, 0.95)));
+      ctx.fillStyle = vig; ctx.fillRect(0, 0, CW, CH);
+    }
 
     if (S.lid > 0.01) drawEyelids(S.lid, t, pn);
   }
@@ -733,21 +858,31 @@
       ctx.fillStyle = '#010102'; ctx.fillRect(x + w - cW, y, cW, h);
       // Warm hallway rim sliver behind figure
       ctx.fillStyle = rgba(215, 168, 98, 0.16); ctx.fillRect(x + w - 2, y + 6, 2, h - 10);
+      // Uncanny 6 FPS Chiaroscuro tall shadow apparition peering through the cracked doorway!
+      if (FX) {
+        ctx.save(); ctx.beginPath(); ctx.rect(x + w - cW, y, cW, h); ctx.clip();
+        FX.drawChiaroscuroGhost(
+          ctx, x + w - cW * 0.45, y + 178, 1.32 + th * 0.44, 'shadow_tall', t,
+          clamp((th - 0.32) * 1.45 + fl * 0.42, 0.22, 0.96),
+          { fps: 6, scream: th > 0.72, jitter: 0.9 + th * 0.75 }
+        );
+        ctx.restore();
+      } else if (th > 0.62) {
+        ctx.fillStyle = rgba(220, 234, 250, clamp((th - 0.62) * 2.2, 0, 0.85));
+        ctx.beginPath(); ctx.arc(x + w - cW * 0.45, y + 108, 2.4, 0, M.PI * 2); ctx.fill();
+      }
       // Gaunt pale fingers curling around the cracked door edge
       ctx.fillStyle = rgba(176, 188, 208, 0.32 + fl * 0.55);
       for (var f = 0; f < 4; f++) {
         ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x + w - cW - 7, y + 146 + f * 9, 12, 4.2, 2) : ctx.rect(x + w - cW - 7, y + 146 + f * 9, 12, 4.2); ctx.fill();
       }
-      if (th > 0.62) {
-        ctx.fillStyle = rgba(220, 234, 250, clamp((th - 0.62) * 2.2, 0, 0.85));
-        ctx.beginPath(); ctx.arc(x + w - cW * 0.45, y + 108, 2.4, 0, M.PI * 2); ctx.fill();
-      }
     }
 
-    // Wooden door leaf
+    // Wooden door leaf + tactile procedural wood grunge
     var lW = w - cW;
     ctx.fillStyle = 'rgb(' + M.round(17 + lit * 42) + ',' + M.round(14 + lit * 36) + ',' + M.round(16 + lit * 44) + ')';
     ctx.fillRect(x, y, lW, h - 4);
+    if (FX) FX.applyGrunge(ctx, x, y, lW, h - 4, 'wood', 0.45 + fl * 0.14, 29);
     // Subtle vertical wood grain
     ctx.strokeStyle = rgba(4, 4, 6, 0.35); ctx.lineWidth = 1;
     for (var gx = x + 12; gx < x + lW - 8; gx += 16) { ctx.beginPath(); ctx.moveTo(gx, y + 4); ctx.lineTo(gx, y + h - 8); ctx.stroke(); }
@@ -818,9 +953,10 @@
       ctx.restore();
     }
 
-    // Left closed carved wooden door + antique dusty mirror panel
+    // Left closed carved wooden door + antique dusty mirror panel + wood grunge
     ctx.fillStyle = 'rgb(' + M.round(23 + lit * 44) + ',' + M.round(16 + lit * 34) + ',' + M.round(16 + lit * 38) + ')';
     ctx.fillRect(x + 2, y + 4, dW - 3, h - 8);
+    if (FX) FX.applyGrunge(ctx, x + 2, y + 4, dW - 3, h - 8, 'wood', 0.48 + fl * 0.14, 41);
     // Carved decorative wood trim on left door
     ctx.strokeStyle = 'rgba(6,5,7,.78)'; ctx.lineWidth = 2;
     ctx.strokeRect(x + 9, y + 14, dW - 18, 240);
@@ -832,25 +968,35 @@
     mg.addColorStop(0, rgba(65, 92, 128, 0.18 + fl * 0.38)); mg.addColorStop(0.5, 'rgba(15,22,34,.45)'); mg.addColorStop(1, rgba(45, 64, 92, 0.14 + fl * 0.26));
     ctx.fillStyle = mg; ctx.fillRect(x + 15, y + 24, dW - 30, 220);
 
-    // Threat silhouette emerging between hanging clothes!
-    if (th > 0.22) {
-      var ln = clamp((th - 0.22) / 0.78, 0, 1);
-      ctx.fillStyle = '#010103';
-      ctx.beginPath(); ctx.ellipse(x + w * 0.72 - ln * 14, y + 126 + ln * 24, 24 + ln * 14, 34 + ln * 18, -0.15, 0, M.PI * 2); ctx.fill();
-      ctx.fillRect(x + w * 0.60 - ln * 18, y + 150, 48 + ln * 24, 198);
-      if (th > 0.56 || fl > 0.2) {
-        ctx.fillStyle = rgba(225, 238, 255, clamp(ln * 0.75 + fl * 0.7, 0, 0.92));
-        ctx.beginPath(); ctx.arc(x + w * 0.69 - ln * 14, y + 122 + ln * 20, 2.3, 0, M.PI * 2);
-        ctx.arc(x + w * 0.76 - ln * 14, y + 123 + ln * 20, 2.3, 0, M.PI * 2); ctx.fill();
+    // Uncanny 6 FPS Chiaroscuro peeker emerging between hanging clothes!
+    if (th > 0.18) {
+      var ln = clamp((th - 0.18) / 0.82, 0, 1);
+      if (FX) {
+        ctx.save(); ctx.beginPath(); ctx.rect(x + dW - 6, y + 4, w - dW + 4, h - 8); ctx.clip();
+        FX.drawChiaroscuroGhost(
+          ctx, x + w * 0.71 - ln * 12, y + 138 + ln * 20, 0.96 + ln * 0.54, 'peeker_face', t,
+          clamp(0.26 + ln * 0.74 + fl * 0.48, 0, 0.98),
+          { fps: 6, hands: true, scream: th > 0.66, tilt: -0.14, jitter: 0.8 + ln }
+        );
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#010103';
+        ctx.beginPath(); ctx.ellipse(x + w * 0.72 - ln * 14, y + 126 + ln * 24, 24 + ln * 14, 34 + ln * 18, -0.15, 0, M.PI * 2); ctx.fill();
+        ctx.fillRect(x + w * 0.60 - ln * 18, y + 150, 48 + ln * 24, 198);
       }
     }
 
-    // Right carved door swinging smoothly open
+    // Right carved door swinging smoothly open + clipped procedural wood grunge
     var op = clamp(th * 0.95, 0.04, 0.95), sW = dW * (1 - op * 0.68), sS = op * 22;
     var edgeX = x + w - 2 - sW;
     ctx.fillStyle = 'rgb(' + M.round(25 + lit * 48) + ',' + M.round(18 + lit * 38) + ',' + M.round(18 + lit * 42) + ')';
     ctx.beginPath(); ctx.moveTo(x + w - 2, y + 4); ctx.lineTo(edgeX, y + 4 + sS * 0.35);
     ctx.lineTo(edgeX, y + h - 4 + sS * 0.55); ctx.lineTo(x + w - 2, y + h - 4); ctx.closePath(); ctx.fill();
+    if (FX) {
+      ctx.save(); ctx.clip();
+      FX.applyGrunge(ctx, edgeX, y, sW + 4, h + sS, 'wood', 0.48 + fl * 0.14, 47);
+      ctx.restore();
+    }
 
     // Carved panels on swinging right door
     if (sW > 24) {
@@ -944,31 +1090,25 @@
     ctx.beginPath(); ctx.moveTo(x + w + 10, y + h + 10); ctx.quadraticCurveTo(x + w - 26 + sw * 0.8, y + 150, x + w - 58 + sw, y + 96);
     ctx.quadraticCurveTo(x + w - 34 + sw * 0.7, y + 165, x + w - 12, y + h + 10); ctx.fill();
 
-    // Pale watching silhouette emerging outside during window threats!
+    // Uncanny 6 FPS Chiaroscuro Kuntilanak emerging outside wet window glass!
     if (th > 0.05) {
       var lm = clamp(th * 1.15, 0.15, 1), fy = y + h - 14 - lm * 162;
-      // Dark hunched torso & head silhouette
-      ctx.fillStyle = rgba(3, 5, 10, 0.72 + lm * 0.27);
-      ctx.beginPath(); ctx.ellipse(x + w * 0.52, fy, 23 + lm * 8, 30 + lm * 9, 0, 0, M.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(x + w * 0.52, fy + 86, 50 + lm * 14, 80, 0, 0, M.PI * 2); ctx.fill();
-      // Eerie pale sunken face contour pressed near glass
-      var fg = ctx.createRadialGradient(x + w * 0.52, fy + 2, 3, x + w * 0.52, fy + 2, 22 + lm * 7);
-      fg.addColorStop(0, rgba(196, 212, 232, lm * 0.42));
-      fg.addColorStop(0.65, rgba(130, 152, 182, lm * 0.16));
-      fg.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = fg; ctx.beginPath(); ctx.ellipse(x + w * 0.52, fy + 2, 20 + lm * 6, 26 + lm * 7, 0, 0, M.PI * 2); ctx.fill();
+      if (FX) {
+        FX.drawChiaroscuroGhost(
+          ctx, x + w * 0.52, fy + 38, 1.06 + lm * 0.44, 'kuntilanak', t,
+          clamp(0.3 + lm * 0.7, 0, 0.96),
+          { fps: 6, scream: th > 0.58, jitter: 0.8 + lm * 0.75 }
+        );
+      } else {
+        ctx.fillStyle = rgba(3, 5, 10, 0.72 + lm * 0.27);
+        ctx.beginPath(); ctx.ellipse(x + w * 0.52, fy, 23 + lm * 8, 30 + lm * 9, 0, 0, M.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(x + w * 0.52, fy + 86, 50 + lm * 14, 80, 0, 0, M.PI * 2); ctx.fill();
+      }
       // Pressed palm & scratching fingers against glass
       var hy = fy + 24 + M.sin(t * 9.5) * 7;
       ctx.fillStyle = rgba(168, 185, 208, lm * 0.38);
       ctx.fillRect(x + w * 0.71, hy + 8, 12, 16);
       for (var wf = 0; wf < 4; wf++) ctx.fillRect(x + w * 0.71 + wf * 3.2, hy - 3 + (wf % 2) * 2, 2.2, 12);
-      // Hollow watching eyes
-      ctx.fillStyle = '#020306';
-      ctx.beginPath(); ctx.ellipse(x + w * 0.47, fy - 2, 4.2, 3, 0, 0, M.PI * 2); ctx.ellipse(x + w * 0.57, fy - 2, 4.2, 3, 0, 0, M.PI * 2); ctx.fill();
-      if (th > 0.38) {
-        ctx.fillStyle = rgba(232, 244, 255, clamp((th - 0.36) * 1.5, 0, 0.94));
-        ctx.beginPath(); ctx.arc(x + w * 0.47, fy - 2, 2.1, 0, M.PI * 2); ctx.arc(x + w * 0.57, fy - 2, 2.1, 0, M.PI * 2); ctx.fill();
-      }
     }
 
     // Animated diagonal rain streaks sliding down glass panes
@@ -1008,19 +1148,29 @@
       ? rgba(252, 214, 152, 0.28 + dawn * 0.42)
       : rgba(176, 208, 245, 0.18 + fl * 0.2);
 
-    // Left curtain + inner fold + glowing hem
+    // Left curtain + inner fold + procedural fabric weave + glowing hem
     ctx.fillStyle = cFill;
     ctx.beginPath(); ctx.moveTo(x - 16, y - 10); ctx.lineTo(x + 52, y - 10);
     ctx.bezierCurveTo(x + 34 + cw, y + h * 0.34, x + 64 + cw2, y + h * 0.68, x + 48 + cw * 1.25, y + h + 30);
     ctx.lineTo(x - 16, y + h + 30); ctx.closePath(); ctx.fill();
+    if (FX) {
+      ctx.save(); ctx.clip();
+      FX.applyGrunge(ctx, x - 20, y - 12, 92, h + 44, 'fabric', 0.34 + fl * 0.14, 61);
+      ctx.restore();
+    }
     ctx.strokeStyle = cEdge; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.moveTo(x + 52, y - 10); ctx.bezierCurveTo(x + 34 + cw, y + h * 0.34, x + 64 + cw2, y + h * 0.68, x + 48 + cw * 1.25, y + h + 30); ctx.stroke();
 
-    // Right curtain + inner fold + glowing hem
+    // Right curtain + inner fold + procedural fabric weave + glowing hem
     ctx.fillStyle = cFill;
     ctx.beginPath(); ctx.moveTo(x + w + 16, y - 10); ctx.lineTo(x + w - 52, y - 10);
     ctx.bezierCurveTo(x + w - 34 + cw, y + h * 0.34, x + w - 64 + cw2, y + h * 0.68, x + w - 48 + cw * 1.25, y + h + 30);
     ctx.lineTo(x + w + 16, y + h + 30); ctx.closePath(); ctx.fill();
+    if (FX) {
+      ctx.save(); ctx.clip();
+      FX.applyGrunge(ctx, x + w - 72, y - 12, 92, h + 44, 'fabric', 0.34 + fl * 0.14, 67);
+      ctx.restore();
+    }
     ctx.strokeStyle = cEdge; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.moveTo(x + w - 52, y - 10); ctx.bezierCurveTo(x + w - 34 + cw, y + h * 0.34, x + w - 64 + cw2, y + h * 0.68, x + w - 48 + cw * 1.25, y + h + 30); ctx.stroke();
 
@@ -1063,37 +1213,35 @@
     cd.addColorStop(0, 'rgba(0,0,0,.95)'); cd.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = cd; ctx.fillRect(x - 40, -50, 260, 260);
 
-    // PENUNGGU PLAFON: Unsettling upside-down figure & trailing hair hanging directly above bed!
+    // PENUNGGU PLAFON: Uncanny 6 FPS Chiaroscuro upside-down crawler & trailing hair!
     if (th > 0.05) {
       var cx = x + 102, cy = cY - 12 + clamp(th, 0, 1) * 112;
       var sm = ctx.createRadialGradient(cx, cy - 22, 12, cx, cy, 86 + th * 72);
       sm.addColorStop(0, 'rgba(0,0,0,.98)'); sm.addColorStop(0.58, 'rgba(4,2,8,.88)'); sm.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = sm; ctx.beginPath(); ctx.arc(cx, cy, 86 + th * 72, 0, M.PI * 2); ctx.fill();
 
-      // Upside-down hunched torso & crooked arms clinging to ceiling corner
-      ctx.fillStyle = '#020204';
-      ctx.beginPath(); ctx.ellipse(cx, cy - 34, 42 + th * 14, 24 + th * 8, 0.08, 0, M.PI * 2); ctx.fill();
+      // Crooked arms clinging to ceiling corner
       ctx.strokeStyle = '#020204'; ctx.lineWidth = 9; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(cx - 32, cy - 36); ctx.quadraticCurveTo(cx - 58, cy - 16, cx - 44, cy + 12); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(cx + 32, cy - 34); ctx.quadraticCurveTo(cx + 56, cy - 12, cx + 42, cy + 14); ctx.stroke();
 
-      // Inverted tilted head hanging downward
-      var headTilt = M.sin(t * 1.4) * 0.14;
-      ctx.save(); ctx.translate(cx, cy + 10); ctx.rotate(headTilt);
-      ctx.fillStyle = '#010103';
-      ctx.beginPath(); ctx.ellipse(0, 0, 20 + th * 5, 25 + th * 6, 0, 0, M.PI * 2); ctx.fill();
-      // Faint pale rim on inverted chin/cheek when HP flashed or close
-      if (fl > 0.1 || th > 0.45) {
-        ctx.fillStyle = rgba(168, 182, 204, clamp(th * 0.24 + fl * 0.36, 0, 0.55));
-        ctx.beginPath(); ctx.ellipse(0, -4, 13, 16, 0, 0, M.PI * 2); ctx.fill();
+      if (FX) {
+        FX.drawChiaroscuroGhost(
+          ctx, cx, cy + 4, 1.18 + th * 0.58, 'upside_down', t,
+          clamp(0.34 + th * 0.72 + fl * 0.4, 0, 0.98),
+          {
+            fps: 6,
+            scream: true,
+            eyeColor: S.plafon.mad ? 'rgba(255, 86, 86, 0.96)' : 'rgba(228, 240, 255, 0.88)',
+            jitter: 1.0 + (S.plafon.mad ? 1.45 : th)
+          }
+        );
+      } else {
+        ctx.fillStyle = '#010103';
+        ctx.beginPath(); ctx.ellipse(cx, cy + 10, 20 + th * 5, 25 + th * 6, 0, 0, M.PI * 2); ctx.fill();
       }
-      // Inverted pinprick eyes staring upside-down right into yours
-      var eg = clamp(th * 0.85 + fl * 0.7 + (S.plafon.mad ? 0.5 : 0), 0, 1), er = S.plafon.mad ? 3.3 : 2.3;
-      ctx.fillStyle = S.plafon.mad ? rgba(255, 115, 115, eg) : rgba(228, 240, 255, eg);
-      ctx.beginPath(); ctx.arc(-9, 6, er, 0, M.PI * 2); ctx.arc(9, 6, er, 0, M.PI * 2); ctx.fill();
-      ctx.restore();
 
-      // Trailing long tangled hair strands hanging downward from the inverted head!
+      // Extra trailing long tangled hair strands hanging downward from the inverted head!
       ctx.strokeStyle = 'rgba(2,2,4,.96)';
       for (var s = -6; s <= 6; s++) {
         ctx.lineWidth = s % 2 === 0 ? 3 : 2;
@@ -1178,7 +1326,7 @@
   E.btnHelp.addEventListener('click', function () { setManualPause(!S.manualPause); });
   E.btnResume.addEventListener('click', function () { setManualPause(false); });
   E.btnQuit.addEventListener('click', function () {
-    setManualPause(false); audio.setPaused(true);
+    setManualPause(false); audio.setPaused(true); if (proAudio) proAudio.setInfrasound(0);
     E.game.classList.remove('ketindihan-pulse'); E.hudClock.classList.remove('frozen');
     document.title = 'KETINDIHAN 02:30'; updateStartMeta(); setScreen('start');
   });
@@ -1188,6 +1336,20 @@
   E.btnHard.addEventListener('click', function () {
     rec.hardMode = !rec.hardMode; saveRec(rec); syncHardUI(); vib(10);
   });
+  if (E.btnMic) {
+    E.btnMic.addEventListener('click', function () {
+      vib(10);
+      if (!mic) { syncMicUI('unsupported'); return; }
+      if (mic.isEnabled()) {
+        mic.disable(); syncMicUI('off');
+      } else {
+        E.micLbl.textContent = '🎙️ MEMINTA IZIN MIKROFON...';
+        mic.enable().then(function (res) {
+          syncMicUI(res && res.status ? res.status : (res && res.ok ? 'active' : 'denied'));
+        });
+      }
+    });
+  }
   E.btnStart.addEventListener('click', function () { vib(15); startRun(); });
   E.btnRetry.addEventListener('click', function () { vib(15); updateStartMeta(); startRun(); });
   E.btnReplay.addEventListener('click', function () { vib(15); updateStartMeta(); startRun(); });

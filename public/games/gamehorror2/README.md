@@ -21,6 +21,13 @@ Buka `index.html` di root untuk masuk ke **Hub Antologi** (lengkap dengan filter
 | **11** | `11-kereta-terakhir-06/` | **KERETA TERAKHIR: GERBONG 06** *(Ghost Train Reflections)* | 6 gerbong KA Malam: cek refleksi penumpang di kaca jendela (10 anomali), menunduk saat blackout terowongan, & tarik rem darurat di Lokomotif. |
 | **12** | `12-siaran-996fm-malam/` | **SIARAN 99.6 FM: PEMANCAR MALAM** *(Analog FM Broadcast)* | Putar dial FM analog dengan osiloskop live, saring 14 penelepon manusia vs entitas gaib, blokir siaran sinden pembajak, & jaga jendela studio hutan. |
 
+## Arsitektur Shared Pure-Code Engine (`shared/`)
+
+Seluruh 12 game ditenagai oleh 3 engine *pure code* super ringan (~48 KB total, tanpa dependensi eksternal):
+- `shared/horror-fx.js` — Tekstur grunge prosedural (*plaster, wood, fabric, tile, rust*), Bayer 4×4 dithering, film grain + VHS/PS1/Bodycam/Chiaroscuro post-pass, *Dark Adaptation*, animasi hantu patah-patah 6–7 FPS, renderer **Chiaroscuro Ghost**, *Peripheral Ghost*, dan jumpscare sinematik multi-frame.
+- `shared/horror-audio-pro.js` — **HRTF 3D Binaural**, 7 preset **ConvolverNode Room Reverb** sintetis (`kosan, hospital, bunker, morgue, train, forest_booth, alley`), **3-Formant Human Vocal Horror** (bisikan dekat, tawa Kuntilanak, tangisan jauh, erangan, jeritan), *Vacuum Silence*, *False Acoustic Cues*, dan *Infrasound* 34–38 Hz.
+- `shared/horror-mic.js` — Sensor **Mikrofon HP Opt-In** (aktif di 8 game stealth/hening: `01, 02, 05, 06, 07, 08, 11, 12`) dengan auto-kalibrasi kebisingan ruangan & fallback aman.
+
 ## Cara Menjalankan
 
 1. **Buka langsung tanpa server:** Klik ganda `index.html` di browser (PC atau HP). Semua file memakai classic `<script defer>` tanpa ketergantungan build/server.

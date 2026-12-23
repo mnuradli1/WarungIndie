@@ -176,12 +176,25 @@
   // Audio / atmospheric timers
   var heartbeatTimer = 0;
   var chimeTimer = 18;
+  var vocalTimer = 8.5;
+  var falseCueTimer = 16;
+  var currentTension = 0;
   var toastTimer = 0;
   var scareFlashTimer = 0;
   var elevatorUnlocked = false;
   var runLoreCount = 0;
   var runFusesDone = 0;
   var radarPulseBoost = 0;
+
+  // Shared HorrorFX & HorrorMic engines
+  var darkAdapt = (window.HorrorFX && typeof window.HorrorFX.createDarkAdaptation === 'function')
+    ? window.HorrorFX.createDarkAdaptation()
+    : null;
+  var darkAdaptTint = 'spark';
+  var micSensor = (window.HorrorMic && typeof window.HorrorMic.create === 'function')
+    ? window.HorrorMic.create()
+    : null;
+  var micSpikeFlashTimer = 0;
 
   function loadSave() {
     try {
@@ -451,6 +464,14 @@
         }
       }
     });
+
+    // Bake procedural PS1 hospital grunge directly onto static floorplan (0 runtime cost!)
+    if (window.HorrorFX && typeof window.HorrorFX.applyGrunge === 'function') {
+      window.HorrorFX.applyGrunge(mctx, 0, 0, WORLD_W, WORLD_H, 'tile', 0.34, 13);
+      window.HorrorFX.applyGrunge(mctx, 0, 0, WORLD_W, WORLD_H, 'plaster', 0.28, 98);
+      window.HorrorFX.applyGrunge(mctx, 0, 0, WORLD_W, 5 * TILE, 'rust', 0.20, 31);
+      window.HorrorFX.applyGrunge(mctx, 0, 16 * TILE, WORLD_W, 6 * TILE, 'rust', 0.20, 47);
+    }
   }
 
   function resizeCanvas() {
@@ -630,17 +651,37 @@
     return path;
   }
 
+  function getMonsterRel3D() {
+    var dx = monster.x - player.x;
+    var dy = monster.y - player.y;
+    var fx = Math.cos(player.angle);
+    var fy = Math.sin(player.angle);
+    var rx = -fy;
+    var ry = fx;
+    var localRight = dx * rx + dy * ry;
+    var localForward = dx * fx + dy * fy;
+    var relX = Math.max(-3.5, Math.min(3.5, localRight / 85));
+    var relZ = Math.max(-3.5, Math.min(3.5, -localForward / 85));
+    return { x: relX, z: relZ };
+  }
+
   function alertMonsterAt(tx, ty, chaseImmediately) {
     monster.targetX = tx;
     monster.targetY = ty;
     monster.path = computePath(monster.x, monster.y, tx, ty);
     monster.waitTimer = 0;
     if (chaseImmediately) {
-      if (monster.state !== 'CHASE' && monster.alertCooldown <= 0) {
-        window.HospitalAudio.playSpotScare();
-        window.HospitalAudio.haptic([70, 40, 120], 'lg');
-        scareFlashTimer = 0.24;
-        monster.alertCooldown = 3.0;
+      if (monster.state !== 'CHASE') {
+        // Suck hospital room sound into vacuum silence right as Suster enters CHASE!
+        window.HospitalAudio.triggerVacuumSilence(1.2);
+        if (monster.alertCooldown <= 0) {
+          var rel = getMonsterRel3D();
+          window.HospitalAudio.playSpotScare();
+          window.HospitalAudio.playVocalHorror('guttural_groan', rel.x, 0, rel.z, 0.9);
+          window.HospitalAudio.haptic([70, 40, 120], 'lg');
+          scareFlashTimer = 0.24;
+          monster.alertCooldown = 3.0;
+        }
       }
       monster.state = 'CHASE';
       monster.lostSightTimer = 0;
@@ -677,8 +718,13 @@
     currentPrompt = null;
     heartbeatTimer = 0.6;
     chimeTimer = 14 + Math.random() * 12;
+    vocalTimer = 7.5 + Math.random() * 5;
+    falseCueTimer = 14 + Math.random() * 12;
+    currentTension = 0.12;
     scareFlashTimer = 0;
     radarPulseBoost = 0;
+    micSpikeFlashTimer = 0;
+    syncMicUI();
 
     player.angle = -Math.PI / 2;
     player.hiding = false;
@@ -734,11 +780,28 @@
     resizeCanvas();
   }
 
+  function syncMicUI() {
+    var active = !!(micSensor && micSensor.isEnabled());
+    if (dom.btnMicToggle) {
+      dom.btnMicToggle.classList.toggle('active', active);
+    }
+    if (dom.micToggleText) {
+      dom.micToggleText.textContent = active
+        ? '🎙️ MODE MIKROFON: AKTIF (SUARAMU DIDENGAR)'
+        : '🎙️ MODE MIKROFON: MATI (OPSIONAL)';
+    }
+    if (dom.hudMicIndicator) {
+      dom.hudMicIndicator.classList.toggle('hidden', !active);
+      if (!active) dom.hudMicIndicator.classList.remove('spiked');
+    }
+  }
+
   function setPausedState(showModal) {
     if (mode !== 'playing') return;
     mode = 'paused';
     releaseHeldInputs();
     window.HospitalAudio.setSightJack(false, 0);
+    window.HospitalAudio.setInfrasound(0);
     window.HospitalAudio.setPaused(true);
     if (showModal) {
       dom.modalHelp.classList.remove('hidden');
@@ -786,7 +849,9 @@
     mode = 'gameover';
     releaseHeldInputs();
     window.HospitalAudio.setSightJack(false, 0);
+    window.HospitalAudio.setInfrasound(0);
     window.HospitalAudio.playDeathScare();
+    window.HospitalAudio.playVocalHorror('shriek_scare', 0, 0, -0.25, 1.0);
     window.HospitalAudio.haptic([120, 40, 180, 40, 240], 'lg');
 
     saveData.deaths++;
@@ -800,17 +865,32 @@
       '<div>Rekam Medis: <strong>' + saveData.loreFound.length + '/3</strong></div>' +
       '<div>Waktu Bertahan: <strong>' + formatDuration(elapsedTime) + '</strong></div>';
 
-    dom.scareFlash.classList.remove('hidden');
-    setTimeout(function () {
+    var revealed = false;
+    function revealGameOver() {
+      if (revealed) return;
+      revealed = true;
       dom.scareFlash.classList.add('hidden');
       dom.screenGameover.classList.remove('hidden');
-    }, 340);
+    }
+
+    if (window.HorrorFX && typeof window.HorrorFX.triggerCinematicScare === 'function') {
+      window.HorrorFX.triggerCinematicScare({
+        kind: 'kuntilanak',
+        durationMs: 800,
+        onDone: revealGameOver
+      });
+      setTimeout(revealGameOver, 950);
+    } else {
+      dom.scareFlash.classList.remove('hidden');
+      setTimeout(revealGameOver, 340);
+    }
   }
 
   function triggerVictory() {
     mode = 'victory';
     releaseHeldInputs();
     window.HospitalAudio.setSightJack(false, 0);
+    window.HospitalAudio.setInfrasound(0);
     window.HospitalAudio.playElevatorEscape();
     window.HospitalAudio.haptic([50, 60, 100], 'sm');
 
@@ -1018,6 +1098,11 @@
       dom.btnSightjack.classList.remove('active');
       dom.sjOverlay.classList.add('hidden');
       window.HospitalAudio.setSightJack(false, 0);
+      // Real human eye dark adaptation when snapping back from crimson Sight-Jack to dark corridor
+      if (darkAdapt) {
+        darkAdaptTint = 'sightjack';
+        darkAdapt.triggerFlash(0.56);
+      }
     }
   }
 
@@ -1044,6 +1129,15 @@
     }
     if (monster.alertCooldown > 0) {
       monster.alertCooldown -= dt;
+    }
+    if (darkAdapt) {
+      darkAdapt.update(dt);
+    }
+    if (micSpikeFlashTimer > 0) {
+      micSpikeFlashTimer -= dt;
+      if (micSpikeFlashTimer <= 0 && dom.hudMicIndicator) {
+        dom.hudMicIndicator.classList.remove('spiked');
+      }
     }
 
     // Distant eerie hospital paging chime
@@ -1105,6 +1199,10 @@
         if (player.fuseSparkTimer <= 0) {
           window.HospitalAudio.playFuseTick();
           player.fuseSparkTimer = 0.34;
+          if (darkAdapt) {
+            darkAdaptTint = 'spark';
+            darkAdapt.triggerFlash(0.36);
+          }
           // Electrical sparks can alert monster if nearby
           if (dist(player.x, player.y, monster.x, monster.y) < (hardMode ? 240 : 185)) {
             alertMonsterAt(f.x, f.y, false);
@@ -1116,6 +1214,10 @@
           runFusesDone++;
           window.HospitalAudio.playFuseComplete();
           window.HospitalAudio.haptic([40, 30, 60], 'sm');
+          if (darkAdapt) {
+            darkAdaptTint = 'spark';
+            darkAdapt.triggerFlash(0.85);
+          }
           releaseActionPress();
 
           if (runFusesDone >= 3) {
@@ -1158,17 +1260,71 @@
     camera.x += (targetCamX - camera.x) * Math.min(1, dt * 8);
     camera.y += (targetCamY - camera.y) * Math.min(1, dt * 8);
 
-    // 7. Audio ambience, stereo heartbeat, and directional edge-glow radar
+    // 7. Audio ambience, stereo heartbeat, HRTF hospital vocals, mic terror & directional edge-glow radar
     var dMonster = dist(player.x, player.y, monster.x, monster.y);
     var proximity = Math.max(0, Math.min(1, 1 - (dMonster - 30) / 290));
     var danger = monster.state === 'CHASE' ? Math.max(0.75, proximity) : proximity * 0.8;
+    currentTension = Math.max(0.1, Math.min(1, isSightJackHeld ? Math.max(0.45, danger) : danger));
 
     // Flicker intensity spikes when monster is nearby
     var flickerAmt = Math.max(0.15, proximity * 0.95);
     window.HospitalAudio.setAmbience(flickerAmt, danger);
+    window.HospitalAudio.setInfrasound(currentTension);
 
     if (isSightJackHeld) {
       window.HospitalAudio.setSightJack(true, danger);
+    }
+
+    // HRTF 3D Hospital-Reverb Vocal Horror from Suster's position
+    vocalTimer -= dt;
+    if (vocalTimer <= 0) {
+      var relM = getMonsterRel3D();
+      if (dMonster < 95 || (player.hiding && dMonster < 145)) {
+        window.HospitalAudio.playVocalHorror('whisper_close', relM.x, 0, relM.z, 0.88);
+        vocalTimer = 7.0 + Math.random() * 5.5;
+      } else if (dMonster < 195 || monster.state !== 'PATROL') {
+        window.HospitalAudio.playVocalHorror('guttural_groan', relM.x, 0, relM.z, 0.82);
+        vocalTimer = 8.5 + Math.random() * 6.5;
+      } else {
+        window.HospitalAudio.playVocalHorror('distant_sob', relM.x, 0, relM.z, 0.78);
+        vocalTimer = 11.0 + Math.random() * 9.0;
+      }
+    }
+
+    // Occasional paranoia False Acoustic Cues in empty wards
+    falseCueTimer -= dt;
+    if (falseCueTimer <= 0) {
+      if (dMonster > 155 && monster.state === 'PATROL') {
+        var cueKinds = ['handle', 'step_behind', 'creak'];
+        var pickCue = cueKinds[Math.floor(Math.random() * cueKinds.length)];
+        window.HospitalAudio.playFalseCue(pickCue);
+      }
+      falseCueTimer = 14 + Math.random() * 14;
+    }
+
+    // Opt-In Microphone Terror Sensor
+    if (micSensor && micSensor.isEnabled()) {
+      var micSample = micSensor.sample(dt);
+      if (dom.hudMicDot) {
+        var scaleDot = 0.85 + micSample.level * 0.65;
+        dom.hudMicDot.style.transform = 'scale(' + scaleDot.toFixed(2) + ')';
+      }
+      if (micSample.spiked) {
+        micSpikeFlashTimer = 0.65;
+        if (dom.hudMicIndicator) dom.hudMicIndicator.classList.add('spiked');
+
+        if (player.hiding) {
+          alertMonsterAt(player.x, player.y, false);
+          radarPulseBoost = Math.max(radarPulseBoost, 0.9);
+          window.HospitalAudio.haptic([35, 25, 45], 'sm');
+          showToast('Suaramu terdengar dari balik tirai!', true, 3.2);
+        } else if (dMonster < (hardMode ? 245 : 195)) {
+          alertMonsterAt(player.x, player.y, false);
+          radarPulseBoost = Math.max(radarPulseBoost, 0.8);
+          window.HospitalAudio.haptic(30, 'sm');
+          showToast('Suaramu memecah sunyi... Suster menoleh ke arahmu!', true, 3.0);
+        }
+      }
     }
 
     // Heartbeat synced with proximity & Sight-Jack lock
@@ -1412,40 +1568,80 @@
     var monsterVisible = !player.hiding && (inFlashCone || dMonster < 60) && hasLineOfSight(player.x, player.y, monster.x, monster.y);
 
     if (monsterVisible) {
+      var ut = (window.HorrorFX && typeof window.HorrorFX.uncannyTime === 'function')
+        ? window.HorrorFX.uncannyTime(now, 7)
+        : (Math.floor(now * 7) / 7);
+      var jx = Math.sin(ut * 31.7) * 1.6;
+      var jy = Math.cos(ut * 23.1) * 1.4;
+      var headJitter = Math.sin(ut * 17.3) * 0.22;
+
       ctx.save();
-      ctx.translate(monster.x, monster.y);
-      ctx.rotate(monster.angle);
-      var sway = Math.sin(monster.walkPhase) * 2.5;
+      ctx.translate(monster.x + jx, monster.y + jy);
+
+      // Suffocating chiaroscuro dark shadow halo drowning edges into hospital floor
+      var mAura = ctx.createRadialGradient(0, 0, 3, 0, 0, 26);
+      mAura.addColorStop(0, 'rgba(0, 0, 0, 0.92)');
+      mAura.addColorStop(0.55, 'rgba(6, 2, 4, 0.62)');
+      mAura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = mAura;
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 7 FPS uncanny ghosting afterimage trail
+      ctx.save();
+      ctx.globalAlpha = 0.28;
+      ctx.rotate(monster.angle - headJitter * 0.5);
+      ctx.fillStyle = '#080507';
+      ctx.beginPath();
+      ctx.ellipse(-jx * 1.6 - 2, -jy * 1.6, 10, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.rotate(monster.angle + headJitter * 0.35);
+      var sway = Math.sin(ut * 9.5) * 2.8;
 
       // Dragging IV-pole metallic line behind/beside her
-      ctx.strokeStyle = '#9aa8a3';
+      ctx.strokeStyle = '#8b9994';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(2, 10);
       ctx.lineTo(-14, 15 + sway * 0.5);
       ctx.stroke();
-      ctx.fillStyle = '#c84a54';
+      ctx.fillStyle = '#b8323e';
       ctx.beginPath();
       ctx.arc(-14, 15 + sway * 0.5, 3, 0, Math.PI * 2);
       ctx.fill();
 
-      // Soiled pale nurse uniform shoulders
-      ctx.fillStyle = '#c5cdc7';
+      // Chiaroscuro soiled pale nurse uniform shoulders
+      var uGrad = ctx.createRadialGradient(2, 0, 1, -2, 0, 14);
+      uGrad.addColorStop(0, '#bfc7c1');
+      uGrad.addColorStop(0.6, '#5c6460');
+      uGrad.addColorStop(1, '#090a0a');
+      ctx.fillStyle = uGrad;
       ctx.beginPath();
       ctx.ellipse(0, sway * 0.3, 9, 13, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = 'rgba(135, 22, 30, 0.55)';
+      ctx.fillStyle = 'rgba(128, 16, 24, 0.62)';
       ctx.fillRect(-5, -4, 7, 8);
 
-      // Faceless crooked pale head + dark hair
-      ctx.fillStyle = '#181a19';
+      // Faceless crooked pale head drowned in tangled dark hair (7 FPS twitch)
+      ctx.save();
+      ctx.rotate(headJitter);
+      ctx.fillStyle = '#070808';
       ctx.beginPath();
-      ctx.arc(-2, 0, 7.5, 0, Math.PI * 2);
+      ctx.arc(-2.5, 0, 8.2, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#d9ddd8';
+      var hGrad = ctx.createRadialGradient(4, -1, 0.5, 2, 0, 6.2);
+      hGrad.addColorStop(0, '#cfd4ce');
+      hGrad.addColorStop(0.65, '#686d69');
+      hGrad.addColorStop(1, '#080909');
+      ctx.fillStyle = hGrad;
       ctx.beginPath();
-      ctx.arc(3, sway * 0.25, 5.5, 0, Math.PI * 2);
+      ctx.arc(3, sway * 0.25, 5.4, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
+
       ctx.restore();
     }
 
@@ -1497,6 +1693,18 @@
         ctx.fill();
         ctx.restore();
       }
+    }
+
+    // 8c. PS1/Bodycam analog post-FX + human dark adaptation after flash/Sight-Jack
+    if (window.HorrorFX && typeof window.HorrorFX.drawPostFX === 'function') {
+      window.HorrorFX.drawPostFX(ctx, viewW, viewH, now, currentTension, 'bodycam');
+    }
+    if (darkAdapt) {
+      var fl = darkAdapt.getFlash();
+      var tintCol = darkAdaptTint === 'sightjack'
+        ? 'rgba(245, 110, 122, ' + (fl * 0.62).toFixed(3) + ')'
+        : 'rgba(255, 240, 200, ' + (fl * 0.78).toFixed(3) + ')';
+      darkAdapt.draw(ctx, viewW, viewH, tintCol);
     }
 
     // 9. Virtual Floating Thumb-Stick UI
@@ -1806,18 +2014,15 @@
       }
     }
 
-    // 4. VHS Tracking Tear + Static Grain Noise (Ultra-fast potato-phone safe)
-    var tearY = ((now * 140) % (viewH + 40)) - 20;
-    ctx.fillStyle = 'rgba(255, 190, 195, 0.12)';
-    ctx.fillRect(0, tearY, viewW, 6);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-    ctx.fillRect(0, tearY + 6, viewW, 3);
-
-    ctx.fillStyle = 'rgba(255, 175, 180, 0.16)';
-    for (var g = 0; g < 65; g++) {
-      var gx = Math.random() * viewW;
-      var gy = Math.random() * viewH;
-      ctx.fillRect(gx, gy, 3 + Math.random() * 14, 1.5);
+    // 4. PS1/VHS Post-FX (Bayer dithering + VHS tracking tear + film grain)
+    if (window.HorrorFX && typeof window.HorrorFX.drawPostFX === 'function') {
+      window.HorrorFX.drawPostFX(ctx, viewW, viewH, now, Math.max(0.5, currentTension), 'vhs');
+    } else {
+      var tearY = ((now * 140) % (viewH + 40)) - 20;
+      ctx.fillStyle = 'rgba(255, 190, 195, 0.12)';
+      ctx.fillRect(0, tearY, viewW, 6);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+      ctx.fillRect(0, tearY + 6, viewW, 3);
     }
 
     // 5. Update Sight-Jack HUD Intel
@@ -1837,6 +2042,8 @@
       if (!sightJackSelfShocked) {
         sightJackSelfShocked = true;
         window.HospitalAudio.playSightJackSelfShock();
+        // Terrifying 3D HRTF close whisper right behind your neck!
+        window.HospitalAudio.playVocalHorror('whisper_close', (Math.random() < 0.5 ? -0.35 : 0.35), 0, 0.72, 1.0);
         window.HospitalAudio.haptic([80, 30, 120], 'lg');
       }
     } else if (staringAtHidingCurtain) {
@@ -1846,6 +2053,7 @@
       if (!sightJackSelfShocked) {
         sightJackSelfShocked = true;
         window.HospitalAudio.playSightJackSelfShock();
+        window.HospitalAudio.playVocalHorror('whisper_close', 0, 0, -0.35, 0.88);
         window.HospitalAudio.haptic([50, 40, 60], 'sm');
       }
     } else if (monster.state === 'CHASE') {
@@ -1890,6 +2098,33 @@
         ? 'SHIFT MALAM EKSTREM: AKTIF (LEBIH GANAS)'
         : 'SHIFT MALAM EKSTREM: NONAKTIF';
     });
+
+    if (dom.btnMicToggle) {
+      dom.btnMicToggle.addEventListener('click', function () {
+        if (!micSensor) {
+          if (dom.micToggleText) dom.micToggleText.textContent = '🎙️ MODE MIKROFON: TIDAK DIDUKUNG';
+          return;
+        }
+        if (micSensor.isEnabled()) {
+          micSensor.disable();
+          syncMicUI();
+          return;
+        }
+        if (dom.micToggleText) dom.micToggleText.textContent = '🎙️ MEMINTA IZIN MIKROFON...';
+        micSensor.enable().then(function (res) {
+          if (res && res.ok) {
+            syncMicUI();
+          } else {
+            dom.btnMicToggle.classList.remove('active');
+            if (dom.micToggleText) {
+              dom.micToggleText.textContent = (res && res.status === 'denied')
+                ? '🎙️ MODE MIKROFON: IZIN DITOLAK (OPSIONAL)'
+                : '🎙️ MODE MIKROFON: TIDAK DIDUKUNG';
+            }
+          }
+        });
+      });
+    }
 
     dom.btnMute.addEventListener('click', function () {
       saveData.muted = !saveData.muted;
@@ -2045,6 +2280,8 @@
     dom.hudHardBadge = document.getElementById('hud-hard-badge');
     dom.hudFuses = document.getElementById('hud-fuses');
     dom.hudLore = document.getElementById('hud-lore');
+    dom.hudMicIndicator = document.getElementById('hud-mic-indicator');
+    dom.hudMicDot = dom.hudMicIndicator ? dom.hudMicIndicator.querySelector('.mic-live-dot') : null;
     dom.hudClock = document.getElementById('hud-clock');
     dom.btnMute = document.getElementById('btn-mute');
     dom.btnHelp = document.getElementById('btn-help');
@@ -2080,6 +2317,8 @@
     dom.statDeaths = document.getElementById('stat-deaths');
     dom.btnHardMode = document.getElementById('btn-hard-mode');
     dom.hardModeText = document.getElementById('hard-mode-text');
+    dom.btnMicToggle = document.getElementById('btn-mic-toggle');
+    dom.micToggleText = document.getElementById('mic-toggle-text');
     dom.btnStart = document.getElementById('btn-start');
 
     dom.modalHelp = document.getElementById('modal-help');

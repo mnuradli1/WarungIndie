@@ -26,6 +26,11 @@
 
       // Javanese Pelog-inspired frequency ratios (detuned slightly for eeriness)
       this.pelogHz = [220.0, 237.5, 278.0, 329.0, 353.0, 442.0, 476.0];
+
+      // Shared HRTF 3D Room Reverb + 3-Formant Vocal Horror Engine ('kosan' wooden room)
+      this.pro = (global.HorrorAudioPro && typeof global.HorrorAudioPro.create === 'function')
+        ? global.HorrorAudioPro.create('kosan')
+        : null;
     }
 
     init() {
@@ -56,6 +61,10 @@
       if (this.ctx.state === 'suspended') {
         this.ctx.resume().catch(function () {});
       }
+      if (this.pro) {
+        this.pro.ensure(this.ctx);
+        this.pro.setMuted(this.muted);
+      }
       this.unlocked = true;
     }
 
@@ -65,6 +74,9 @@
         const now = this.ctx.currentTime;
         this.masterGain.gain.cancelScheduledValues(now);
         this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.85, now, 0.03);
+      }
+      if (this.pro) {
+        this.pro.setMuted(this.muted);
       }
     }
 
@@ -634,6 +646,48 @@
       }
       if (typeof fallbackShake === 'function') {
         fallbackShake(vibrated);
+      }
+    }
+
+    /* ---------------- PRO HRTF / VOCAL / VACUUM BRIDGES ---------------- */
+
+    setInfrasound(level01) {
+      if (this.pro) {
+        this.pro.setInfrasound(level01);
+      }
+    }
+
+    playVocalHorror(type, x, y, z, intensity) {
+      if (this.muted) return;
+      this.unlock();
+      if (this.pro) {
+        this.pro.playVocalHorror(type, x, y, z, intensity);
+      }
+    }
+
+    triggerVacuumSilence(durationSec) {
+      if (this.muted) return;
+      this.unlock();
+      const dur = durationSec || 1.2;
+      this.cutAmbientSilence(dur * 1000);
+      if (this.pro) {
+        this.pro.triggerVacuumSilence(dur, this.ambientGain);
+      }
+    }
+
+    playFalseCue(kind) {
+      if (this.muted) return;
+      this.unlock();
+      if (this.pro) {
+        this.pro.playFalseCue(kind);
+      }
+    }
+
+    playSpatialKnock(x, y, z, count, intensity) {
+      if (this.muted) return;
+      this.unlock();
+      if (this.pro) {
+        this.pro.playSpatialKnock(x, y, z, count, intensity);
       }
     }
   }

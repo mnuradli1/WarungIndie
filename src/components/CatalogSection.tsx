@@ -233,52 +233,33 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                         </div>
                       </div>
 
-                      {/* Right Price / Play Block */}
+                      {/* Right Steam Discount & Crossed-out Price Block */}
                       <div className="flex shrink-0 items-center gap-2 pr-3">
-                        {game.webPlayFree ? (
-                          <div className="text-right">
-                            <div
-                              className={`font-mono-tech text-[11px] font-bold ${
-                                isActive ? 'text-[#1b2838]' : 'text-[#beee11]'
-                              }`}
-                            >
-                              GRATIS (WEB)
-                            </div>
-                            <div
-                              className={`text-[10px] ${
-                                isActive ? 'text-[#314a5e]' : 'text-[#738895]'
-                              }`}
-                            >
-                              Pack {formatIdr(game.priceIdr)}
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="flex items-center">
-                            {game.discountPercent && (
-                              <span className="steam-discount-tag px-1.5 py-1 text-[13px] font-bold">
-                                -{game.discountPercent}%
-                              </span>
-                            )}
-                            <div className="px-2 text-right leading-tight">
-                              {game.originalPriceIdr && (
-                                <div
-                                  className={`text-[10px] line-through ${
-                                    isActive ? 'text-[#4c677b]' : 'text-[#738895]'
-                                  }`}
-                                >
-                                  {formatIdr(game.originalPriceIdr)}
-                                </div>
-                              )}
+                        <div className="flex items-stretch">
+                          {game.discountPercent && (
+                            <span className="steam-discount-tag flex items-center px-1.5 py-1 text-[13px] font-bold">
+                              -{game.discountPercent}%
+                            </span>
+                          )}
+                          <div className="px-2 text-right leading-tight">
+                            {game.originalPriceIdr && (
                               <div
-                                className={`text-[12px] font-semibold ${
-                                  isActive ? 'text-[#10161d]' : 'text-[#acdbf5]'
+                                className={`text-[10px] line-through ${
+                                  isActive ? 'text-[#4c677b]' : 'text-[#738895]'
                                 }`}
                               >
-                                {formatIdr(game.priceIdr)}
+                                {formatIdr(game.originalPriceIdr)}
                               </div>
+                            )}
+                            <div
+                              className={`text-[13px] font-bold ${
+                                isActive ? 'text-[#10161d]' : 'text-[#beee11]'
+                              }`}
+                            >
+                              {formatIdr(game.priceIdr)}
                             </div>
                           </div>
-                        )}
+                        </div>
                       </div>
                     </div>
                   );

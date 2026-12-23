@@ -269,6 +269,15 @@
         });
       }
 
+      // Shared Horror Overhaul Engines (HRTF Forest Booth, Chiaroscuro FX, Opt-In Mic)
+      this.proAudio = (global.RadioAudio && global.RadioAudio.proAudio)
+        || (global.HorrorAudioPro ? global.HorrorAudioPro.create('forest_booth') : null);
+      this.darkAdapt = global.HorrorFX ? global.HorrorFX.createDarkAdaptation() : null;
+      this.darkAdaptMode = 'cold';
+      this.peripheral = global.HorrorFX ? global.HorrorFX.createPeripheralController() : null;
+      this.mic = global.HorrorMic ? global.HorrorMic.create() : null;
+      this.micLevel = 0;
+
       this._cacheDOM();
       this._bindEvents();
       this._initStartUI();
@@ -293,11 +302,15 @@
         returningMsg: $('returning-msg'),
         startStatsLine: $('start-stats-line'),
         btnHardMode: $('btn-hard-mode'),
+        btnMicToggle: $('btn-mic-toggle'),
+        micToggleLabel: $('mic-toggle-label'),
         btnStart: $('btn-start'),
 
         boothStatusPill: $('booth-status-pill'),
         shiftClock: $('shift-clock'),
         targetFreqBadge: $('target-freq-badge'),
+        hudMicIndicator: $('hud-mic-indicator'),
+        hudMicDot: $('hud-mic-dot'),
         btnMute: $('btn-mute'),
         muteIcon: $('mute-icon'),
         btnHelp: $('btn-help'),
@@ -359,6 +372,10 @@
         this.dom.btnHardMode.setAttribute('aria-pressed', String(this.hardMode));
         if (global.RadioAudio.initialized) global.RadioAudio.playSwitchClick(this.hardMode);
       });
+
+      if (this.dom.btnMicToggle) {
+        this.dom.btnMicToggle.addEventListener('click', () => this._toggleMicOptIn());
+      }
 
       this.dom.btnStart.addEventListener('click', () => this.startGame());
       this.dom.btnRetry.addEventListener('click', () => this.startGame());
@@ -483,6 +500,64 @@
       this.dom.muteIcon.innerHTML = this.stats.muted ? '&#128263;' : '&#128266;';
     }
 
+    _toggleMicOptIn() {
+      const btn = this.dom.btnMicToggle;
+      const lbl = this.dom.micToggleLabel;
+      if (!btn || !lbl) return;
+
+      if (!this.mic || !this.mic.isSupported()) {
+        btn.classList.remove('active');
+        btn.classList.add('denied');
+        btn.setAttribute('aria-pressed', 'false');
+        lbl.textContent = '🎙️ MIC STUDIO: TIDAK DIDUKUNG';
+        this._syncMicHUD();
+        return;
+      }
+
+      if (this.mic.isEnabled()) {
+        this.mic.disable();
+        this.micLevel = 0;
+        btn.classList.remove('active', 'denied');
+        btn.setAttribute('aria-pressed', 'false');
+        lbl.textContent = '🎙️ MIC STUDIO: MATI (OPSIONAL)';
+        this._syncMicHUD();
+        if (global.RadioAudio.initialized) global.RadioAudio.playSwitchClick(false);
+        return;
+      }
+
+      lbl.textContent = '🎙️ MIC STUDIO: MEMINTA IZIN...';
+      this.mic.enable().then((res) => {
+        if (res && res.ok) {
+          btn.classList.add('active');
+          btn.classList.remove('denied');
+          btn.setAttribute('aria-pressed', 'true');
+          lbl.textContent = '🎙️ MIC STUDIO: AKTIF (DIAM SAAT GELAP)';
+          if (global.RadioAudio.initialized) global.RadioAudio.playSwitchClick(true);
+        } else {
+          btn.classList.remove('active');
+          btn.classList.add('denied');
+          btn.setAttribute('aria-pressed', 'false');
+          lbl.textContent = (res && res.status === 'denied')
+            ? '🎙️ MIC STUDIO: IZIN DITOLAK'
+            : '🎙️ MIC STUDIO: TIDAK DIDUKUNG';
+        }
+        this._syncMicHUD();
+      });
+    }
+
+    _syncMicHUD() {
+      const ind = this.dom.hudMicIndicator;
+      if (!ind) return;
+      const enabled = !!(this.mic && this.mic.isEnabled());
+      ind.classList.toggle('hidden', !enabled);
+      if (enabled && this.dom.hudMicDot) {
+        const lvl = this.micLevel || 0;
+        ind.classList.toggle('hot', lvl > 0.42);
+        const sc = 1 + Math.min(0.6, lvl * 0.75);
+        this.dom.hudMicDot.style.transform = 'scale(' + sc.toFixed(2) + ')';
+      }
+    }
+
     _showScreen(name) {
       this.dom.screenStart.classList.toggle('active', name === 'start');
       this.dom.screenGame.classList.toggle('active', name === 'game');
@@ -496,6 +571,11 @@
       global.RadioAudio.init();
       global.RadioAudio.setMuted(this.stats.muted);
       global.RadioAudio.setPaused(false);
+      if (this.proAudio && !global.RadioAudio.proAudio) {
+        this.proAudio.ensure();
+        this.proAudio.setMuted(this.stats.muted);
+      }
+      if (this.peripheral) this.peripheral.reset();
       global.RadioAudio.playSwitchClick(true);
 
       const hard = this.hardMode;
@@ -548,6 +628,7 @@
         // Booth Window Entity
         windowState: 'idle', // 'idle' | 'approach' | 'knocking'
         windowSide: 'left', // 'left' | 'right'
+        windowKind: 'peeker_face',
         windowTimer: 0,
         windowExposure: 0,
         windowMaxExposure: hard ? 5.3 : 6.6,
@@ -556,11 +637,16 @@
         windowKnockInterval: 0,
         nextWindowTimer: hard ? 42 : 56,
 
-        // Visual / FX timers
+        // Visual / FX / Audio Pro / Mic timers
+        tension: 0,
         vuLevel: 0.72,
         wavePhase: 0,
         lightningAlpha: 0,
         heartbeatTimer: 0,
+        nextFalseCueTimer: (hard ? 22 : 30) + Math.random() * 14,
+        hijackMidLaughDone: false,
+        micPunishCooldown: 0,
+        micAlertTimer: 0,
         visibilityWasHidden: false,
 
         // Run summary counters
@@ -578,6 +664,7 @@
       this.dom.freqSlider.value = BASE_MAIN_FREQ.toFixed(1);
       this._syncLightButton();
       this._syncJamButton();
+      this._syncMicHUD();
       this._renderCallerIdle();
       this._showScreen('game');
 
@@ -650,6 +737,10 @@
       st.lightOn = !st.lightOn;
       st.darkClaustrophobiaGrace = 0;
       global.RadioAudio.playSwitchClick(st.lightOn);
+      if (this.darkAdapt) {
+        this.darkAdaptMode = st.lightOn ? 'amber' : 'cold';
+        this.darkAdapt.triggerFlash(st.lightOn ? 0.62 : 0.42);
+      }
       this.dom.shell.classList.toggle('booth-dark', !st.lightOn);
       this._syncLightButton();
 
@@ -658,6 +749,9 @@
       } else if (st.lightOn && st.windowState === 'knocking') {
         this._setRadioLog('JANGAN NYALAKAN LAMPU! Sosok di balik kaca melihatmu!', 'log-danger');
         global.RadioAudio.playWindowKnock(st.windowSide, 1.0);
+        if (this.proAudio) {
+          this.proAudio.playSpatialKnock(st.windowSide === 'left' ? -1.1 : 1.1, 0, 0.5, 3, 0.95);
+        }
         global.RadioAudio.vibrate([80, 40, 120], 'heavy');
       }
     }
@@ -680,6 +774,10 @@
       global.RadioAudio.playTransmitterPurge();
       global.RadioAudio.vibrate([60, 30, 80], 'light');
       this._flashScreen('amber');
+      if (this.darkAdapt) {
+        this.darkAdaptMode = 'amber';
+        this.darkAdapt.triggerFlash(0.92);
+      }
 
       st.jamCooldown = this.hardMode ? 17 : 13;
 
@@ -738,6 +836,7 @@
         charIndex: 0,
         charTimer: 0,
         blipTimer: 0,
+        vocalHintPlayed: false,
         patience: maxPatience,
         maxPatience: maxPatience
       };
@@ -865,6 +964,7 @@
       if (st.windowState !== 'idle') return;
       st.windowState = 'approach';
       st.windowSide = Math.random() < 0.5 ? 'left' : 'right';
+      st.windowKind = Math.random() < 0.52 ? 'peeker_face' : 'kuntilanak';
       st.windowTimer = this.hardMode ? 2.5 : 3.2;
       st.windowExposure = 0;
       st.windowHideProgress = 0;
@@ -875,6 +975,9 @@
         'Jangkrik mendadak membisu... sesuatu merayap mendekati kaca studio ' + sideText + '!',
         'log-danger'
       );
+      if (this.proAudio) {
+        this.proAudio.triggerVacuumSilence(1.3);
+      }
       global.RadioAudio.playEmergencyBeep();
     }
 
@@ -961,8 +1064,13 @@
           st.hijackDuration = hard ? 16 : 13.5;
           st.hijackTimer = st.hijackDuration;
           st.hijackNoteTimer = 0.05;
+          st.hijackMidLaughDone = false;
           this._flashScreen('red');
           global.RadioAudio.vibrate([80, 40, 80], 'light');
+          if (this.proAudio) {
+            const hSide = Math.random() < 0.5 ? -0.75 : 0.75;
+            this.proAudio.playVocalHorror('kuntilanak_laugh', hSide, 0, -0.5, 0.72);
+          }
           this._syncJamButton();
           this._setRadioLog(
             'SIARAN DIBAJAK! Tekan BLOKIR PEMANCAR atau pindah cepat ke 104.2 FM!',
@@ -973,6 +1081,14 @@
         const onEmergency = Math.abs(st.currentFreq - EMERGENCY_FREQ) <= 0.55;
         const drainMult = onEmergency ? 2.6 : 1.0;
         st.hijackTimer -= dt * drainMult;
+
+        if (!st.hijackMidLaughDone && st.hijackTimer < st.hijackDuration * 0.48 && !onEmergency) {
+          st.hijackMidLaughDone = true;
+          if (this.proAudio) {
+            const hSide2 = Math.random() < 0.5 ? -0.8 : 0.8;
+            this.proAudio.playVocalHorror('kuntilanak_laugh', hSide2, 0, -0.5, 0.65);
+          }
+        }
 
         st.hijackNoteTimer -= dt;
         if (st.hijackNoteTimer <= 0) {
@@ -1037,6 +1153,14 @@
             if (c.data.isGhost && c.charIndex > c.fullText.length * 0.52) {
               this.dom.callerPanel.classList.add('ghost-glitch');
             }
+            // Eerie 3-formant vocal hint when a Ghost Caller is on the line
+            if (c.data.isGhost && !c.vocalHintPlayed && c.charIndex > c.fullText.length * 0.28) {
+              c.vocalHintPlayed = true;
+              if (this.proAudio) {
+                const vType = Math.random() < 0.55 ? 'whisper_close' : 'distant_sob';
+                this.proAudio.playVocalHorror(vType, 0, 0, -0.3, 0.55);
+              }
+            }
           }
           c.blipTimer -= dt;
           if (c.blipTimer <= 0) {
@@ -1083,7 +1207,11 @@
         if (st.windowTimer <= 0) {
           st.windowState = 'knocking';
           st.windowKnockInterval = 1.9;
+          const sideX = st.windowSide === 'left' ? -1.1 : 1.1;
           global.RadioAudio.playWindowKnock(st.windowSide, 0.95);
+          if (this.proAudio) {
+            this.proAudio.playSpatialKnock(sideX, 0, 0.5, 3, 0.85);
+          }
           global.RadioAudio.vibrate([100, 60, 120], 'heavy');
           if (st.lightOn) {
             this._setRadioLog('KACA STUDIO DIKETUK! SEGERA MATIKAN LAMPU STUDIO!', 'log-danger');
@@ -1098,8 +1226,10 @@
           st.windowExposure += dt;
           st.sanity -= dt * (hard ? 10.5 : 8.2);
           if (st.windowKnockInterval <= 0) {
+            const sideX = st.windowSide === 'left' ? -1.1 : 1.1;
             if (Math.random() < 0.5) {
               global.RadioAudio.playWindowKnock(st.windowSide, 1.0);
+              if (this.proAudio) this.proAudio.playSpatialKnock(sideX, 0, 0.5, 3, 0.9);
             } else {
               global.RadioAudio.playGlassScratch(st.windowSide);
             }
@@ -1145,9 +1275,49 @@
         }
       }
 
-      // 8. Lightning decay & VU smoothing
+      // 7b. Opt-In Studio Microphone Sensor (HorrorMic)
+      if (st.micPunishCooldown > 0) {
+        st.micPunishCooldown = Math.max(0, st.micPunishCooldown - dt);
+      }
+      if (st.micAlertTimer > 0) {
+        st.micAlertTimer = Math.max(0, st.micAlertTimer - dt);
+      }
+      if (this.mic && this.mic.isEnabled()) {
+        const micRes = this.mic.sample(dt);
+        this.micLevel = micRes.level;
+        if (
+          micRes.spiked &&
+          !st.lightOn &&
+          (st.windowState === 'approach' || st.windowState === 'knocking') &&
+          st.micPunishCooldown <= 0
+        ) {
+          st.micPunishCooldown = 2.2;
+          st.micAlertTimer = 2.8;
+          st.sanity = Math.max(0, st.sanity - 16);
+          st.windowHideProgress = Math.max(0, st.windowHideProgress - 1.2);
+          if (st.windowState === 'approach') {
+            st.windowState = 'knocking';
+            st.windowKnockInterval = 1.6;
+          }
+          const sideX = st.windowSide === 'left' ? -1.1 : 1.1;
+          global.RadioAudio.playWindowKnock(st.windowSide, 1.0);
+          if (this.proAudio) {
+            this.proAudio.playSpatialKnock(sideX, 0, 0.5, 3, 1.0);
+          }
+          global.RadioAudio.vibrate([120, 40, 160], 'heavy');
+          this._flashScreen('red');
+          this._setRadioLog('Suaramu terdengar dari dalam studio!', 'log-danger');
+        }
+      } else {
+        this.micLevel = 0;
+      }
+
+      // 8. Lightning decay, Dark Adaptation & VU smoothing
       if (st.lightningAlpha > 0) {
         st.lightningAlpha = Math.max(0, st.lightningAlpha - dt * 1.9);
+      }
+      if (this.darkAdapt) {
+        this.darkAdapt.update(dt);
       }
       const targetVU = isLocked ? (0.72 + Math.sin(this.elapsedTime * 7) * 0.12) : Math.max(0.12, 0.5 - distToTarget * 0.12);
       st.vuLevel += (targetVU - st.vuLevel) * Math.min(1, dt * 8);
@@ -1175,12 +1345,26 @@
         return;
       }
 
-      // 10. Heartbeat & Live Procedural Audio Bed Sync
+      // 10. Heartbeat, Peripheral Peeks, False Acoustic Cues & Live Audio Bed Sync
       const tension = Math.max(
         1 - st.sanity / 100,
         st.hijackState === 'active' ? 0.85 : 0,
         st.windowState === 'knocking' ? 0.95 : (st.windowState === 'approach' ? 0.65 : 0)
       );
+      st.tension = tension;
+
+      if (this.peripheral && st.windowState === 'idle') {
+        this.peripheral.update(dt, tension, null);
+      }
+
+      st.nextFalseCueTimer -= dt * (0.85 + tension * 0.55);
+      if (st.nextFalseCueTimer <= 0) {
+        if (this.proAudio && st.windowState === 'idle') {
+          const cues = ['handle', 'step_behind', 'creak'];
+          this.proAudio.playFalseCue(cues[Math.floor(Math.random() * cues.length)]);
+        }
+        st.nextFalseCueTimer = (hard ? 22 : 30) + Math.random() * 18;
+      }
 
       if (tension > 0.42) {
         st.heartbeatTimer -= dt;
@@ -1223,6 +1407,11 @@
       }
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, W, WIN_H);
+
+      // Damp night sky mist grunge
+      if (global.HorrorFX) {
+        global.HorrorFX.applyGrunge(ctx, 0, 0, W, WIN_H, 'plaster', 0.24, 41);
+      }
 
       // Lightning flash outside
       if (st.lightningAlpha > 0.02) {
@@ -1281,40 +1470,45 @@
       }
       ctx.stroke();
 
-      // ---- BOOTH WINDOW ENTITY SILHOUETTE ----
+      // ---- BOOTH WINDOW CHIAROSCURO ENTITY & RARE PERIPHERAL PEEKS ----
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(6, 0, W - 12, WIN_H - 6);
+      ctx.clip();
+
+      if (this.peripheral && st.windowState === 'idle') {
+        this.peripheral.draw(ctx, W, WIN_H, this.elapsedTime);
+      }
+
       if (st.windowState === 'approach' || st.windowState === 'knocking') {
         const ex = st.windowSide === 'left' ? 92 : 268;
-        const alpha = st.windowState === 'knocking' ? 0.94 : 0.42;
-        const jitterX = st.windowState === 'knocking' ? (Math.random() - 0.5) * 2.2 : 0;
+        const ey = st.windowState === 'knocking' ? 58 : 74;
+        const scale = st.windowState === 'knocking' ? 1.18 : 0.86;
+        const vis = st.windowState === 'knocking' ? (st.lightOn ? 0.96 : 0.72) : 0.48;
 
-        // Shadowy torso & long disheveled hair silhouette
-        ctx.fillStyle = 'rgba(4, 3, 4,' + alpha + ')';
-        ctx.beginPath();
-        ctx.ellipse(ex + jitterX, 54, 24, 30, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillRect(ex - 30 + jitterX, 58, 60, 48);
-
-        // Pale hollow eyes & splayed pale handprints pressing on glass during knocking
-        if (st.windowState === 'knocking') {
-          const eyeGlow = st.lightOn ? 0.95 : 0.45;
-          ctx.fillStyle = 'rgba(235, 242, 232,' + eyeGlow + ')';
-          ctx.beginPath();
-          ctx.arc(ex - 7 + jitterX, 49, 2.3, 0, Math.PI * 2);
-          ctx.arc(ex + 7 + jitterX, 49, 2.3, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Pale fingers splayed against glass pane
-          ctx.strokeStyle = 'rgba(205, 210, 198,' + (eyeGlow * 0.65) + ')';
-          ctx.lineWidth = 2;
-          const handX = st.windowSide === 'left' ? ex + 26 : ex - 26;
-          for (let f = -2; f <= 2; f++) {
-            ctx.beginPath();
-            ctx.moveTo(handX, 82);
-            ctx.lineTo(handX + f * 4.5, 65 + Math.abs(f) * 2.5);
-            ctx.stroke();
-          }
+        if (global.HorrorFX) {
+          global.HorrorFX.drawChiaroscuroGhost(
+            ctx,
+            ex,
+            ey,
+            scale,
+            st.windowKind || 'peeker_face',
+            this.elapsedTime,
+            vis,
+            {
+              hands: true,
+              fps: 6,
+              scream: st.windowState === 'knocking' && st.lightOn,
+              tilt: st.windowSide === 'left' ? 0.08 : -0.08,
+              eyeColor: st.lightOn
+                ? 'rgba(242, 248, 236, 0.94)'
+                : 'rgba(176, 200, 198, 0.48)'
+            }
+          );
         }
       }
+
+      ctx.restore();
 
       // Warm interior lamp reflection tint on glass when booth light is ON
       if (st.lightOn) {
@@ -1328,12 +1522,18 @@
         ctx.fillRect(0, 0, W, WIN_H);
       }
 
-      // Wooden booth window mullions
+      // Wooden booth window mullions with tactile wood grunge
       ctx.fillStyle = '#241a14';
       ctx.fillRect(0, WIN_H - 6, W, 8);
       ctx.fillRect(W / 2 - 4, 0, 8, WIN_H);
       ctx.fillRect(0, 0, 6, WIN_H);
       ctx.fillRect(W - 6, 0, 6, WIN_H);
+      if (global.HorrorFX) {
+        global.HorrorFX.applyGrunge(ctx, 0, WIN_H - 6, W, 8, 'wood', 0.55, 77);
+        global.HorrorFX.applyGrunge(ctx, W / 2 - 4, 0, 8, WIN_H, 'wood', 0.55, 77);
+        global.HorrorFX.applyGrunge(ctx, 0, 0, 6, WIN_H, 'wood', 0.55, 77);
+        global.HorrorFX.applyGrunge(ctx, W - 6, 0, 6, WIN_H, 'wood', 0.55, 77);
+      }
 
       // ---- BOTTOM HALF: CRT OSCILLOSCOPE + ANALOG FM DIAL ----
       const SCOPE_Y = WIN_H + 2;
@@ -1341,6 +1541,9 @@
 
       ctx.fillStyle = '#070a08';
       ctx.fillRect(0, SCOPE_Y, W, SCOPE_H);
+      if (global.HorrorFX) {
+        global.HorrorFX.applyGrunge(ctx, 0, SCOPE_Y, W, SCOPE_H, 'plaster', 0.18, 93);
+      }
 
       // Subtle CRT grid
       ctx.strokeStyle = 'rgba(71, 232, 138, 0.09)';
@@ -1497,6 +1700,21 @@
       // Glow cap on needle
       ctx.fillStyle = '#ffd2c8';
       ctx.fillRect(needleX - 2, DIAL_Y - 2, 4, 5);
+
+      // Human dark adaptation (bright flash -> brief darkness blindness)
+      if (this.darkAdapt) {
+        const fv = this.darkAdapt.getFlash();
+        const adaptTint = this.darkAdaptMode === 'amber'
+          ? 'rgba(255, 212, 134, ' + (fv * 0.82).toFixed(3) + ')'
+          : 'rgba(225, 238, 255, ' + (fv * 0.68).toFixed(3) + ')';
+        this.darkAdapt.draw(ctx, W, H, adaptTint);
+      }
+
+      // Analog VHS Post-FX pass (kept balanced so oscilloscope & FM dial remain crisp)
+      if (global.HorrorFX) {
+        const postTension = Math.min(0.74, (st.tension || 0) * 0.82);
+        global.HorrorFX.drawPostFX(ctx, W, H, this.elapsedTime, postTension, 'vhs');
+      }
     }
 
     // ==================== HUD & RADAR SYNC ====================
@@ -1568,7 +1786,10 @@
 
       // Canvas Top Alert Banner
       const alertEl = this.dom.canvasAlert;
-      if (st.windowState === 'knocking' && st.lightOn) {
+      if (st.micAlertTimer > 0) {
+        alertEl.textContent = 'Suaramu terdengar dari dalam studio!';
+        alertEl.className = 'canvas-alert';
+      } else if (st.windowState === 'knocking' && st.lightOn) {
         alertEl.textContent = 'MATIKAN LAMPU STUDIO SEKARANG!';
         alertEl.className = 'canvas-alert';
       } else if (st.windowState === 'knocking' && !st.lightOn) {
@@ -1583,6 +1804,9 @@
       } else {
         alertEl.classList.add('hidden');
       }
+
+      // Live HUD Microphone Dot
+      this._syncMicHUD();
 
       // Urgent glow on Booth Light button when knocking & light still ON
       this.dom.btnBoothLight.classList.toggle('urgent', st.windowState === 'knocking' && st.lightOn);
@@ -1627,6 +1851,13 @@
       global.RadioAudio.updateRadioState({ active: false });
       global.RadioAudio.playStinger('death');
       global.RadioAudio.vibrate([180, 60, 240], 'heavy');
+      if (this.proAudio) {
+        this.proAudio.setInfrasound(0);
+        this.proAudio.playVocalHorror('shriek_scare', 0, 0, -0.2, 0.95);
+      }
+      if (global.HorrorFX) {
+        global.HorrorFX.triggerCinematicScare({ kind: 'peeker_face', durationMs: 850 });
+      }
 
       this.stats.deaths += 1;
       saveStats(this.stats);
@@ -1656,6 +1887,7 @@
       if (this.rafId) cancelAnimationFrame(this.rafId);
 
       global.RadioAudio.updateRadioState({ active: false });
+      if (this.proAudio) this.proAudio.setInfrasound(0);
       global.RadioAudio.playDawnChime();
       global.RadioAudio.vibrate([60, 60, 100], null);
 

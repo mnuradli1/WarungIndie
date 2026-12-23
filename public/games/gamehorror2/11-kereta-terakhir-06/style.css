@@ -375,6 +375,21 @@ body {
   box-shadow: 0 0 8px var(--crimson);
 }
 
+.mic-toggle.active {
+  border-color: rgba(158, 240, 214, 0.72);
+  background: rgba(16, 62, 54, 0.34);
+  color: #dcfbf1;
+}
+.mic-toggle.active .mic-dot {
+  background: var(--fluorescent);
+  box-shadow: 0 0 9px var(--fluorescent);
+  animation: pulseDot 0.9s infinite alternate;
+}
+.mic-toggle.denied {
+  border-color: rgba(226, 150, 66, 0.55);
+  color: #e6bf91;
+}
+
 .btn-primary-start {
   width: 100%;
   padding: 13px 16px;
@@ -469,6 +484,47 @@ body {
   background: rgba(224, 54, 54, 0.25);
   border: 1px solid rgba(224, 54, 54, 0.65);
   color: #ffb8b8;
+}
+
+.hud-mic-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 99px;
+  border: 1px solid rgba(158, 240, 214, 0.48);
+  background: rgba(11, 40, 36, 0.6);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--fluorescent);
+  transition: border-color 0.14s, background-color 0.14s, color 0.14s;
+}
+.hud-mic-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--fluorescent);
+  box-shadow: 0 0 6px var(--fluorescent);
+  transition: transform 0.08s linear, background-color 0.12s;
+}
+.hud-mic-pill.hot {
+  border-color: rgba(226, 150, 66, 0.85);
+  color: #ffd39b;
+}
+.hud-mic-pill.hot .hud-mic-dot {
+  background: var(--amber);
+  box-shadow: 0 0 8px var(--amber);
+}
+.hud-mic-pill.spiked {
+  border-color: rgba(224, 54, 54, 0.95);
+  background: rgba(110, 12, 12, 0.65);
+  color: #ffc4c4;
+}
+.hud-mic-pill.spiked .hud-mic-dot {
+  background: var(--crimson);
+  box-shadow: 0 0 11px var(--crimson);
 }
 
 .hud-actions {

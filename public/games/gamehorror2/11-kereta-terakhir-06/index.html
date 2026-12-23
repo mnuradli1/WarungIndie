@@ -60,6 +60,11 @@
           <span class="mode-label">MODE KERETA HANTU EKSTREM: <strong id="hard-mode-state">MATI</strong></span>
         </button>
 
+        <button id="btn-mic-toggle" type="button" class="mode-toggle mic-toggle" aria-pressed="false">
+          <span class="mode-dot mic-dot" aria-hidden="true"></span>
+          <span id="mic-toggle-label" class="mode-label">&#127897;&#65039; MODE MIKROFON: MATI (OPSIONAL)</span>
+        </button>
+
         <button id="btn-start" type="button" class="btn-primary-start">
           <span class="btn-start-main">TERBANGUN DI GERBONG 06</span>
           <span class="btn-start-sub">Ketuk untuk membuka mata &amp; audio</span>
@@ -77,6 +82,10 @@
           <div class="hud-carriage-badge">
             <span id="hud-carriage-label" class="carriage-label">GERBONG 06</span>
             <span id="hud-hard-badge" class="hard-badge hidden">EKSTREM</span>
+            <span id="hud-mic-pill" class="hud-mic-pill hidden" aria-label="Mikrofon Aktif">
+              <span id="hud-mic-dot" class="hud-mic-dot" aria-hidden="true"></span>
+              <span>MIK</span>
+            </span>
           </div>
 
           <div class="hud-actions">
@@ -259,6 +268,9 @@
     </section>
   </div>
 
+  <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/horror-audio-pro.js" defer></script>
+  <script src="../shared/horror-mic.js" defer></script>
   <script defer src="audio.js"></script>
   <script defer src="game.js"></script>
   <script defer src="../../warungindie-bridge.js"></script>

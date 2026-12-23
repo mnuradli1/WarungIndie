@@ -43,7 +43,10 @@
       </div>
 
       <div class="hud-status-strip">
-        <span id="hud-room" class="hud-room">KAMAR TIDUR</span>
+        <span class="hud-room-wrap">
+          <span id="hud-mic-dot" class="hud-mic-dot hidden" title="Sensor Mikrofon Aktif" aria-label="Mikrofon Aktif"></span>
+          <span id="hud-room" class="hud-room">KAMAR TIDUR</span>
+        </span>
         <span id="hud-lore" class="hud-lore">CATATAN 0/3</span>
         <span id="hud-alert" class="hud-alert">TENANG</span>
       </div>
@@ -124,6 +127,10 @@
           </div>
           <span id="mode-nightmare-desc" class="mode-toggle-desc">Token mulai 50%, meteran cepat turun, patroli &amp; bisikan jendela lebih agresif.</span>
         </label>
+
+        <button id="btn-mic-toggle" class="mic-toggle-pill" type="button" aria-pressed="false">
+          🎙️ MODE MIKROFON: MATI (OPSIONAL)
+        </button>
 
         <button id="btn-start" class="primary-btn" type="button">
           NYALAKAN SENTER HP
@@ -232,6 +239,9 @@
     </section>
   </div>
 
+  <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/horror-audio-pro.js" defer></script>
+  <script src="../shared/horror-mic.js" defer></script>
   <script defer src="audio.js"></script>
   <script defer src="game.js"></script>
   <script defer src="../../warungindie-bridge.js"></script>

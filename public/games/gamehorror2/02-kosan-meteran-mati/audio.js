@@ -15,6 +15,7 @@
   var droneGain = null;
   var rainSrc = null;
   var rainGain = null;
+  var ambienceGain = null;
 
   var cricketsSilent = false;
   var cricketTimer = null;
@@ -117,6 +118,10 @@
     compressor.connect(masterGain);
     masterGain.connect(ctx.destination);
 
+    ambienceGain = ctx.createGain();
+    ambienceGain.gain.value = 1.0;
+    ambienceGain.connect(masterFilter);
+
     if (ctx.state === 'suspended') {
       ctx.resume().catch(function () {});
     }
@@ -181,7 +186,7 @@
     droneOsc1.connect(droneFilter);
     droneOsc2.connect(droneFilter);
     droneFilter.connect(droneGain);
-    droneGain.connect(masterFilter);
+    droneGain.connect(ambienceGain || masterFilter);
 
     droneOsc1.start(now);
     droneOsc2.start(now);
@@ -201,7 +206,7 @@
 
     rainSrc.connect(rainBand);
     rainBand.connect(rainGain);
-    rainGain.connect(masterFilter);
+    rainGain.connect(ambienceGain || masterFilter);
     rainSrc.start(now);
 
     scheduleCricket();
@@ -917,6 +922,9 @@
     playWindowGiggle: playWindowGiggle,
     playDawnRelief: playDawnRelief,
     haptic: haptic,
-    setShakeHandler: setShakeHandler
+    setShakeHandler: setShakeHandler,
+    getContext: function () { return ctx; },
+    getMasterGain: function () { return masterGain; },
+    getAmbienceGain: function () { return ambienceGain; }
   };
 })();

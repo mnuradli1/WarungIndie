@@ -7,8 +7,12 @@
   'use strict';
 
   var AudioCtx = global.AudioContext || global.webkitAudioContext;
+  var proAudio = (global.HorrorAudioPro && typeof global.HorrorAudioPro.create === 'function')
+    ? global.HorrorAudioPro.create('train')
+    : null;
 
   var TrainAudio = {
+    proAudio: proAudio,
     ctx: null,
     masterGain: null,
     ambienceGain: null,
@@ -78,6 +82,11 @@
           this.ctx.resume();
         } catch (e) {}
       }
+
+      if (this.proAudio) {
+        this.proAudio.ensure(this.ctx, this.masterGain);
+        this.proAudio.setMuted(this.muted || this.paused);
+      }
       return true;
     },
 
@@ -124,10 +133,16 @@
         this.masterGain.gain.cancelScheduledValues(now);
         this.masterGain.gain.setTargetAtTime(this.muted || this.paused ? 0 : 0.85, now, 0.04);
       }
+      if (this.proAudio) {
+        this.proAudio.setMuted(this.muted || this.paused);
+      }
     },
 
     setPaused: function (flag) {
       this.paused = !!flag;
+      if (this.proAudio) {
+        this.proAudio.setMuted(this.muted || this.paused);
+      }
       if (!this.ctx || !this.masterGain) return;
       var now = this.ctx.currentTime;
       this.masterGain.gain.cancelScheduledValues(now);
@@ -218,6 +233,9 @@
     },
 
     stopAmbience: function () {
+      if (this.proAudio) {
+        this.proAudio.setInfrasound(0);
+      }
       if (!this.running || !this.ctx) return;
       var now = this.ctx.currentTime;
       this.ambienceGain.gain.cancelScheduledValues(now);
@@ -254,6 +272,9 @@
       if (this.droneGain) {
         var droneTarget = 0.05 + this.dreadLevel * 0.18 + (this.inTunnel ? 0.08 : 0);
         this.droneGain.gain.setTargetAtTime(droneTarget, now, 0.18);
+      }
+      if (this.proAudio) {
+        this.proAudio.setInfrasound(this.dreadLevel);
       }
 
       // Fluorescent buzz cuts out during tunnel blackout, sputters on warning
@@ -743,6 +764,27 @@
         ng.connect(this.sfxGain);
         src.start(now, Math.random(), dur);
       }
+    },
+
+    // HRTF 3D Pro Audio wrappers (Convolver Train Reverb + 3-Formant Vocals + Vacuum Silence)
+    playVocalHorror: function (type, x, y, z, intensity) {
+      if (!this.init() || this.muted || this.paused || !this.proAudio) return;
+      this.proAudio.playVocalHorror(type, x, y, z, intensity);
+    },
+
+    triggerVacuumSilence: function (durationSec) {
+      if (!this.init() || this.muted || this.paused || !this.proAudio) return;
+      this.proAudio.triggerVacuumSilence(durationSec || 1.1, this.ambienceGain);
+    },
+
+    playFalseCue: function (kind) {
+      if (!this.init() || this.muted || this.paused || !this.proAudio) return;
+      this.proAudio.playFalseCue(kind);
+    },
+
+    setInfrasound: function (level) {
+      if (!this.proAudio) return;
+      this.proAudio.setInfrasound(this.muted || this.paused ? 0 : level);
     },
 
     // Safe Haptics + Screen-Shake fallback for iOS/Desktop

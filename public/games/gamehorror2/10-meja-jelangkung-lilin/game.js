@@ -9,6 +9,18 @@
   const STORAGE_KEY = 'meja_jelangkung_v1';
   const ORIGINAL_TITLE = 'Meja Jelangkung: Taruhan Lilin';
   const AUDIO = global.RitualAudio;
+  const FX = global.HorrorFX || null;
+  const proAudio = (AUDIO && AUDIO.pro)
+    ? AUDIO.pro
+    : ((global.HorrorAudioPro && typeof global.HorrorAudioPro.create === 'function')
+        ? global.HorrorAudioPro.create('kosan')
+        : null);
+  const darkAdapt = (FX && typeof FX.createDarkAdaptation === 'function')
+    ? FX.createDarkAdaptation()
+    : null;
+  const peripheral = (FX && typeof FX.createPeripheralController === 'function')
+    ? FX.createPeripheralController()
+    : null;
 
   /* ---------------- ITEM CATALOG ---------------- */
   const ITEMS = {
@@ -250,6 +262,11 @@
     tasks: [],
     idleTapTimer: 0,
     heartbeatTimer: 0,
+    whisperTimer: 8.5,
+    falseCueTimer: 16.0,
+    infraSyncTimer: 0,
+    lastTension: 0,
+    snuffBlackout: 0,
     toastTimer: 0,
     hiddenAt: 0,
 
@@ -398,17 +415,42 @@
 
   function syncMuteUI() {
     AUDIO.setMuted(save.muted);
+    if (proAudio) proAudio.setMuted(save.muted);
     dom.iconSoundOn.classList.toggle('hidden', save.muted);
     dom.iconSoundOff.classList.toggle('hidden', !save.muted);
+  }
+
+  function computeTension() {
+    if (state.phase === 'start') return 0.2;
+    if (state.phase === 'victory') return 0.05;
+    if (state.phase === 'gameover') return 0.85;
+
+    let ten = state.round === 1 ? 0.16 : (state.round === 2 ? 0.34 : 0.48);
+    if (state.hardMode) ten += 0.14;
+    if (state.playerCandles <= 1) {
+      ten = Math.max(ten + 0.32, 0.78);
+    } else if (state.playerCandles === 2 && state.playerMaxCandles >= 3) {
+      ten += 0.14;
+    }
+    if (state.entityCandles === 1) ten += 0.1;
+    if (state.mantraActive) ten += 0.22;
+    if (state.entityAngryGlow > 0.05) ten += state.entityAngryGlow * 0.16;
+    if (state.slipAnim) ten += 0.12;
+    return Math.max(0, Math.min(1, ten));
   }
 
   /* ---------------- ROUND & DEAL SETUP ---------------- */
   function startNewGame() {
     AUDIO.unlock();
+    if (proAudio) {
+      proAudio.ensure(AUDIO.ctx);
+      proAudio.setMuted(save.muted);
+    }
     AUDIO.startAmbient();
     AUDIO.playGamelanSting('deal');
 
     clearTasks();
+    if (peripheral) peripheral.reset();
     state.paused = false;
     state.round = 1;
     state.roundsCleared = 0;
@@ -416,6 +458,9 @@
     state.damageTakenTotal = 0;
     state.slipsDrawnTotal = 0;
     state.itemsUsedTotal = 0;
+    state.snuffBlackout = 0;
+    state.whisperTimer = 9.0;
+    state.falseCueTimer = 14.0 + Math.random() * 8.0;
     state.particles.length = 0;
     state.slipAnim = null;
 
@@ -708,6 +753,7 @@
         showToast('Mantra Lilin berkobar! Tarikan berikutnya = 2× Kerusakan!', 2.3);
         setSpeech('“Api berlipat ganda... awas kalau mengenai dirimu sendiri.”');
       } else {
+        if (proAudio) proAudio.playVocalHorror('guttural_groan', 0, 0.1, -0.5, 0.95);
         showToast('Sosok merapal Mantra Lilin! Kerusakan berikutnya 2×!', 2.1);
         setSpeech('“Dua lilin sekaligus. Mari kita lihat seberapa terang nyawamu.”');
       }
@@ -740,8 +786,13 @@
     const damage = state.mantraActive ? 2 : 1;
     state.mantraActive = false;
 
-    // Dramatic silence right before high-stakes flip!
-    if (slip.type === 'kutukan' || damage > 1 || state.playerCandles === 1 || state.entityCandles === 1) {
+    // Dramatic vacuum silence right before doubled-damage Mantra draw or final round draw!
+    if (damage > 1 || state.round >= state.maxRounds || state.hardMode) {
+      if (proAudio) {
+        proAudio.triggerVacuumSilence(1.2, AUDIO.ambientGain);
+      }
+      AUDIO.cutAmbientSilence(1200);
+    } else if (slip.type === 'kutukan' || state.playerCandles === 1 || state.entityCandles === 1) {
       AUDIO.cutAmbientSilence(950);
     }
 
@@ -821,6 +872,20 @@
       state.playerCandles = Math.max(0, state.playerCandles - damage);
       state.damageTakenTotal += actualDmg;
 
+      // Dramatic sudden pitch-black plunge & slow eye dark adaptation back to remaining candlelight!
+      if (darkAdapt) darkAdapt.triggerFlash(1.0);
+      state.snuffBlackout = damage > 1 ? 0.34 : 0.22;
+
+      if (state.playerCandles === 1) {
+        state.whisperTimer = 9.0 + Math.random() * 5.0;
+        scheduleTask(0.85, function () {
+          if (state.phase !== 'gameover' && state.phase !== 'victory' && state.playerCandles === 1 && proAudio) {
+            const side = Math.random() < 0.5 ? -0.9 : 0.9;
+            proAudio.playVocalHorror('whisper_close', side, 0, 0.7, 0.92);
+          }
+        });
+      }
+
       triggerFlash(true);
       AUDIO.vibrate(damage > 1 ? [90, 45, 130] : [80, 40, 70], function () {
         triggerShake(true);
@@ -843,7 +908,10 @@
       state.entityHurt = 1.0;
       state.entityAngryGlow = 1.0;
 
+      // Subtle dark dip when entity's crimson candle snuffs out + 3-formant guttural groan
+      if (darkAdapt) darkAdapt.triggerFlash(0.55);
       AUDIO.playEntityGroan(true);
+      if (proAudio) proAudio.playVocalHorror('guttural_groan', 0, 0.1, -0.5, damage > 1 ? 1.05 : 0.9);
       AUDIO.vibrate([45, 30, 60], function () { triggerShake(false); });
 
       if (actor === 'player') {
@@ -1022,6 +1090,14 @@
 
     AUDIO.playGamelanSting('gameover');
     AUDIO.playEntityGroan(false);
+    if (proAudio) {
+      proAudio.playVocalHorror('shriek_scare', 0, 0, -0.2, 1.0);
+      proAudio.setInfrasound(0.22);
+    }
+    if (FX && typeof FX.triggerCinematicScare === 'function') {
+      FX.triggerCinematicScare({ kind: 'hooded_entity', durationMs: 880 });
+    }
+    AUDIO.vibrate([120, 40, 180], function () { triggerShake(true); });
     document.title = 'Lilinmu sudah padam...';
 
     dom.gameoverReason.textContent = selfInflicted
@@ -1047,6 +1123,7 @@
     }
 
     AUDIO.playGamelanSting('victory');
+    if (proAudio) proAudio.setInfrasound(0);
     document.title = 'Subuh — Lilin Tetap Menyala';
 
     const flawless = state.damageTakenTotal === 0;
@@ -1177,41 +1254,73 @@
 
   function renderCanvas() {
     const t = state.time;
-    const flicker = 0.92 + Math.sin(t * 11.3) * 0.04 + Math.sin(t * 23.7) * 0.03 + Math.cos(t * 7.1) * 0.02;
+    const tension = computeTension();
+    const flicker = 0.91 + Math.sin(t * 11.3) * 0.045 + Math.sin(t * 23.7) * 0.03 + Math.cos(t * 7.1) * 0.025;
 
-    // Room brightness responds to total lit candles
+    // Room brightness responds to total lit candles (plunges darkly when few remain)
     const totalLit = state.playerCandles + state.entityCandles;
     const totalMax = Math.max(2, state.playerMaxCandles + state.entityMaxCandles);
-    const lightRatio = 0.28 + (totalLit / totalMax) * 0.72;
+    const lightRatio = 0.22 + (totalLit / totalMax) * 0.78;
 
-    // 1. Dark wooden house wall backdrop
-    ctx.fillStyle = '#090605';
+    // 1. Pitch-black aged Javanese house wall backdrop
+    const wallGrad = ctx.createLinearGradient(0, 0, 0, 195);
+    wallGrad.addColorStop(0, '#040303');
+    wallGrad.addColorStop(0.55, '#090605');
+    wallGrad.addColorStop(1, '#050303');
+    ctx.fillStyle = wallGrad;
     ctx.fillRect(0, 0, CW, CH);
 
-    // Subtle vertical weathered wooden wall planks
-    ctx.strokeStyle = 'rgba(42, 27, 19, 0.35)';
+    // Subtle aged Javanese timber planks & soot seams on the back wall
+    ctx.strokeStyle = 'rgba(34, 21, 14, 0.36)';
     ctx.lineWidth = 1;
-    for (let x = 24; x < CW; x += 36) {
+    for (let x = 22; x < CW; x += 36) {
       ctx.beginPath();
       ctx.moveTo(x, 0);
-      ctx.lineTo(x, 190);
+      ctx.lineTo(x, 185);
       ctx.stroke();
     }
+    // Horizontal aged wooden wall beam molding
+    ctx.fillStyle = 'rgba(12, 7, 5, 0.72)';
+    ctx.fillRect(0, 144, CW, 12);
+    ctx.strokeStyle = 'rgba(72, 46, 30, 0.24)';
+    ctx.beginPath();
+    ctx.moveTo(0, 144);
+    ctx.lineTo(CW, 144);
+    ctx.stroke();
 
-    // Flickering warm oil-lamp (lampu teplok) ambient wall halo
-    const lampGrad = ctx.createRadialGradient(CW * 0.5, 118, 12, CW * 0.5, 130, 195);
-    const lampAlpha = (0.19 * lightRatio) * flicker;
-    lampGrad.addColorStop(0, 'rgba(235, 148, 62, ' + lampAlpha.toFixed(3) + ')');
-    lampGrad.addColorStop(0.5, 'rgba(130, 52, 22, ' + (lampAlpha * 0.45).toFixed(3) + ')');
-    lampGrad.addColorStop(1, 'rgba(9, 6, 5, 0)');
+    // Procedural damp plaster grunge over the Javanese back wall
+    if (FX && typeof FX.applyGrunge === 'function') {
+      FX.applyGrunge(ctx, 0, 0, CW, 195, 'plaster', 0.44, 41);
+    }
+
+    // Flickering warm oil-lamp (lampu teplok) ambient wall halo behind the entity
+    const lampGrad = ctx.createRadialGradient(CW * 0.5, 114, 10, CW * 0.5, 124, 198);
+    const lampAlpha = (0.21 * lightRatio) * flicker;
+    if (state.mantraActive || state.entityAngryGlow > 0.25) {
+      lampGrad.addColorStop(0, 'rgba(215, 76, 38, ' + (lampAlpha + 0.07).toFixed(3) + ')');
+      lampGrad.addColorStop(0.5, 'rgba(112, 24, 16, ' + (lampAlpha * 0.5).toFixed(3) + ')');
+    } else {
+      lampGrad.addColorStop(0, 'rgba(232, 138, 56, ' + lampAlpha.toFixed(3) + ')');
+      lampGrad.addColorStop(0.5, 'rgba(118, 46, 18, ' + (lampAlpha * 0.44).toFixed(3) + ')');
+    }
+    lampGrad.addColorStop(1, 'rgba(5, 3, 3, 0)');
     ctx.fillStyle = lampGrad;
-    ctx.fillRect(0, 0, CW, 240);
+    ctx.fillRect(0, 0, CW, 220);
 
-    // 2. Sang Penjaga Meja (Hooded Entity across the table)
-    drawEntity(t, flicker);
+    // 1b. Peripheral silent shadows peeking behind the hooded entity on Babak 2 & 3 (or Kliwon)
+    if (peripheral && (state.round >= 2 || state.hardMode)) {
+      peripheral.draw(ctx, CW, 210, t);
+    }
 
-    // 3. Weathered Javanese Teak Wooden Table (perspective trapezoid)
+    // 2. Sang Penjaga Meja (Chiaroscuro 6-7 FPS Hooded Entity across the table)
+    drawEntity(t, flicker, lightRatio);
+
+    // 3. Weathered Javanese Teak Ritual Table (wood grunge + burned wax rings + scratch marks)
     drawTable(t, flicker, lightRatio);
+
+    // 3b. Creepy long shadowed fingers gripping & tapping over the weathered wood rim
+    drawEntityHand(CW * 0.5 - 94, 154, -1, 0, t, flicker);
+    drawEntityHand(CW * 0.5 + 94, 154, 1, state.fingerTapAnim, t, flicker);
 
     // 4. Salt Binding Rings (if Garam Kasar active)
     if (state.entitySkipped) {
@@ -1255,103 +1364,206 @@
 
     // 10. Particles & Floating Dust Motes
     drawParticles();
+
+    // 11. Dark Adaptation Plunge when Lilin Nyawa snuffs out (pitch-black drop -> slow eye recovery)
+    if (state.snuffBlackout > 0.005) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(2, 1, 2, ' + Math.min(0.95, state.snuffBlackout * 3.4).toFixed(3) + ')';
+      ctx.fillRect(0, 0, CW, CH);
+      ctx.restore();
+    }
+    if (darkAdapt) {
+      const fVal = darkAdapt.getFlash();
+      const snuffTint = fVal > 0.01
+        ? 'rgba(8, 2, 2, ' + (fVal * 0.92).toFixed(3) + ')'
+        : undefined;
+      darkAdapt.draw(ctx, CW, CH, snuffTint);
+    }
+
+    // 12. Chiaroscuro Analog Post-FX (film grain + optical vignette + crimson stress at 1 candle!)
+    if (FX && typeof FX.drawPostFX === 'function') {
+      FX.drawPostFX(ctx, CW, CH, t, tension, 'chiaroscuro');
+    }
   }
 
-  function drawEntity(t, flicker) {
-    const breath = Math.sin(t * 1.55) * 2.5;
-    const hurtShakeX = state.entityHurt > 0 ? Math.sin(t * 68) * 8 * state.entityHurt : 0;
-    const hurtRecoilY = state.entityHurt > 0 ? -12 * state.entityHurt : 0;
-    const lungeY = state.entityLunge * 14;
-    const cx = CW * 0.5 + hurtShakeX;
-    const baseY = 148 + breath + hurtRecoilY + lungeY;
+  function drawEntity(t, flicker, lightRatio) {
+    // Quantized 6 FPS recoil clock when entity's red candle burns out!
+    const recoilT = (FX && typeof FX.uncannyTime === 'function')
+      ? FX.uncannyTime(t, 6)
+      : Math.floor(t * 6) / 6;
+    const isHurt = state.entityHurt > 0.01;
+    const breath = Math.sin(t * 1.45) * 2.4;
+    const hurtShakeX = isHurt ? Math.sin(recoilT * 97.3) * 11.5 * state.entityHurt : 0;
+    const hurtRecoilY = isHurt ? (-15 + Math.cos(recoilT * 61.7) * 5.5) * state.entityHurt : 0;
+    const hurtTilt = isHurt ? Math.sin(recoilT * 73.1) * 0.19 * state.entityHurt : 0;
+    const lungeY = state.entityLunge * 15;
 
+    const ex = CW * 0.5 + hurtShakeX;
+    const ey = 104 + breath + hurtRecoilY + lungeY;
+    const angry = Math.max(state.entityAngryGlow, state.mantraActive ? 0.68 : 0);
+    const agitated = isHurt || angry > 0.45 || state.entityLunge > 0.35;
+
+    const rimColor = angry > 0.25
+      ? 'rgba(235, 68, 46, ' + ((0.32 + angry * 0.42) * flicker).toFixed(2) + ')'
+      : 'rgba(232, 146, 66, ' + ((0.24 + lightRatio * 0.2) * flicker).toFixed(2) + ')';
+    const eyeColor = angry > 0.28
+      ? 'rgba(255, 64, 48, ' + (0.92 * flicker).toFixed(2) + ')'
+      : 'rgba(255, 194, 104, ' + (0.86 * flicker).toFixed(2) + ')';
+
+    // Broad hunched lower cloak silhouette grounding the entity behind the far wood edge
     ctx.save();
-    ctx.translate(cx, baseY);
-    ctx.rotate(state.entityTilt);
+    ctx.translate(ex, ey);
+    ctx.rotate(state.entityTilt + hurtTilt);
 
-    // Cloak shoulders / hunched body
-    const cloakGrad = ctx.createLinearGradient(0, -110, 0, 26);
-    cloakGrad.addColorStop(0, '#181312');
-    cloakGrad.addColorStop(0.6, '#0d0a09');
-    cloakGrad.addColorStop(1, '#060404');
-    ctx.fillStyle = cloakGrad;
-
+    // Oppressive dark aura behind shoulders
+    const backAura = ctx.createRadialGradient(0, 6, 18, 0, 8, 122);
+    backAura.addColorStop(0, 'rgba(0, 0, 0, 0.92)');
+    backAura.addColorStop(0.65, 'rgba(2, 1, 2, 0.58)');
+    backAura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = backAura;
     ctx.beginPath();
-    ctx.moveTo(-104, 34);
-    ctx.quadraticCurveTo(-86, -42, -46, -64);
-    ctx.quadraticCurveTo(-40, -112, 0, -118);
-    ctx.quadraticCurveTo(40, -112, 46, -64);
-    ctx.quadraticCurveTo(86, -42, 104, 34);
+    ctx.arc(0, 8, 122, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Extended hunched shoulders fading into the table shadow
+    const shGrad = ctx.createLinearGradient(0, -10, 0, 74);
+    shGrad.addColorStop(0, '#0d0908');
+    shGrad.addColorStop(0.55, '#070505');
+    shGrad.addColorStop(1, '#020202');
+    ctx.fillStyle = shGrad;
+    ctx.beginPath();
+    ctx.moveTo(-112, 74);
+    ctx.quadraticCurveTo(-92, 2, -52, -16);
+    ctx.lineTo(52, -16);
+    ctx.quadraticCurveTo(92, 2, 112, 74);
     ctx.closePath();
     ctx.fill();
 
-    // Rim candlelight along hood silhouette
-    ctx.strokeStyle = state.entityAngryGlow > 0.1
-      ? 'rgba(225, 68, 52, ' + (0.28 + state.entityAngryGlow * 0.45).toFixed(2) + ')'
-      : 'rgba(220, 148, 76, ' + (0.22 * flicker).toFixed(2) + ')';
-    ctx.lineWidth = 1.6;
+    // Eerie candlelit shoulder rim glow (warm flickering edge light from candles below)
+    ctx.strokeStyle = rimColor;
+    ctx.lineWidth = 2.0;
     ctx.beginPath();
-    ctx.moveTo(-48, -62);
-    ctx.quadraticCurveTo(-39, -110, 0, -117);
-    ctx.quadraticCurveTo(39, -110, 48, -62);
+    ctx.moveTo(-104, 62);
+    ctx.quadraticCurveTo(-86, 4, -50, -16);
+    ctx.moveTo(104, 62);
+    ctx.quadraticCurveTo(86, 4, 50, -16);
     ctx.stroke();
 
-    // Inner hood shadow abyss (hollow face)
-    ctx.fillStyle = '#030202';
-    ctx.beginPath();
-    ctx.ellipse(0, -76, 25, 31, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Subtle tattered hood drape folds
-    ctx.strokeStyle = 'rgba(42, 30, 25, 0.55)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(-34, -48);
-    ctx.quadraticCurveTo(-50, -10, -64, 24);
-    ctx.moveTo(34, -48);
-    ctx.quadraticCurveTo(50, -10, 64, 24);
-    ctx.stroke();
-
-    // Hollow eye candle reflections (pinpoint amber -> widens crimson when angry/mantra)
-    const eyeSpread = 9.5;
-    const eyeY = -78;
-    const angry = Math.max(state.entityAngryGlow, state.mantraActive ? 0.65 : 0);
-    const eyeR = 1.7 + angry * 1.4;
-    const eyeColor = angry > 0.3 ? 'rgba(255, 78, 58, 0.95)' : 'rgba(246, 186, 98, ' + (0.72 * flicker).toFixed(2) + ')';
-
-    // Tiny soft halo behind eyes
-    ctx.fillStyle = angry > 0.3 ? 'rgba(255, 50, 38, 0.25)' : 'rgba(246, 175, 80, 0.14)';
-    ctx.beginPath();
-    ctx.arc(-eyeSpread, eyeY, eyeR * 3.1, 0, Math.PI * 2);
-    ctx.arc(eyeSpread, eyeY, eyeR * 3.1, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = eyeColor;
-    ctx.beginPath();
-    ctx.arc(-eyeSpread, eyeY, eyeR, 0, Math.PI * 2);
-    ctx.arc(eyeSpread, eyeY, eyeR, 0, Math.PI * 2);
-    ctx.fill();
-
+    // Soft secondary candlelight bounce beneath shoulders
+    const rimGlow = ctx.createRadialGradient(0, 56, 12, 0, 44, 108);
+    rimGlow.addColorStop(0, angry > 0.25
+      ? 'rgba(220, 46, 32, ' + (0.16 * flicker).toFixed(3) + ')'
+      : 'rgba(238, 148, 62, ' + (0.14 * lightRatio * flicker).toFixed(3) + ')');
+    rimGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = rimGlow;
+    ctx.fillRect(-115, -20, 230, 96);
     ctx.restore();
 
-    // Pale skeletal fingers resting on the far table edge (left & right)
-    drawEntityHand(CW * 0.5 - 92, 160, -1, 0);
-    drawEntityHand(CW * 0.5 + 92, 160, 1, state.fingerTapAnim);
+    // Flagship 6-7 FPS Chiaroscuro Hooded Entity via HorrorFX
+    if (FX && typeof FX.drawChiaroscuroGhost === 'function') {
+      FX.drawChiaroscuroGhost(ctx, ex, ey, 1.28, 'hooded_entity', t, 1, {
+        agitated: agitated,
+        eyeColor: eyeColor,
+        rimColor: rimColor,
+        fps: isHurt ? 6 : 7,
+        tilt: state.entityTilt + hurtTilt,
+        jitter: isHurt ? 2.6 : (0.65 + angry * 0.9)
+      });
+    }
+
+    // Subtle candle-reflection pinpoint halos over the sunken eyes when agitated/mantra
+    if (angry > 0.22 || isHurt) {
+      ctx.save();
+      ctx.translate(ex, ey);
+      ctx.rotate(state.entityTilt + hurtTilt);
+      ctx.fillStyle = angry > 0.28
+        ? 'rgba(255, 42, 34, ' + (0.28 * flicker).toFixed(2) + ')'
+        : 'rgba(255, 178, 86, ' + (0.18 * flicker).toFixed(2) + ')';
+      ctx.beginPath();
+      ctx.arc(-9, -33, 6.5, 0, Math.PI * 2);
+      ctx.arc(9, -32.5, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
-  function drawEntityHand(x, y, dir, tapAnim) {
+  function drawEntityHand(x, y, dir, tapAnim, t, flicker) {
     ctx.save();
     ctx.translate(x, y);
-    ctx.fillStyle = '#5c4e46';
-    ctx.strokeStyle = '#1f1613';
-    ctx.lineWidth = 1;
 
+    // Subtle uncanny 6 FPS idle finger micro-twitch on Babak 2+ or entity turn
+    const ut = (FX && typeof FX.uncannyTime === 'function') ? FX.uncannyTime(t, 6) : Math.floor(t * 6) / 6;
+    const idleTwitch = (state.round >= 2 || state.hardMode || state.phase === 'entity_turn')
+      ? Math.sin(ut * 11.3 + dir * 2.1) * 0.9
+      : 0;
+
+    // Dark wrist/sleeve shadow cuff gripping the far edge of the table
+    ctx.fillStyle = 'rgba(5, 3, 3, 0.92)';
+    ctx.beginPath();
+    ctx.ellipse(dir * 7, -2, 16, 6.5, dir * 0.14, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 4 gaunt, elongated shadowed fingers resting/tapping over the wood edge
+    const lengths = [16, 22, 20, 14];
     for (let i = 0; i < 4; i++) {
-      const fx = i * 5.2 * dir;
-      const lift = (i === 1 && tapAnim > 0) ? -Math.sin(tapAnim * Math.PI) * 5.5 : 0;
-      pathRoundRect(ctx, fx - 2, -2 + lift, 4, 14 + (i === 1 ? 3 : 0), 2);
+      const fx = (i - 1.5) * 6.4 * dir;
+      const isTapping = (i === 1 && tapAnim > 0);
+      const lift = isTapping ? -Math.sin(tapAnim * Math.PI) * 6.5 : (i === 2 ? idleTwitch : 0);
+      const len = lengths[i];
+      const angle = (i - 1.5) * 0.075 * dir;
+
+      ctx.save();
+      ctx.translate(fx, 0);
+      ctx.rotate(angle);
+
+      // Cast dark shadow on the tabletop beneath each finger
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.62)';
+      ctx.beginPath();
+      ctx.ellipse(1.5, len * 0.55 + 3, 2.8, len * 0.52, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Gaunt bony finger gradient (candlelit pale ridge fading into deep shadow)
+      const fGrad = ctx.createLinearGradient(-2.2, 0, 2.2, len);
+      fGrad.addColorStop(0, '#2a201c');
+      fGrad.addColorStop(0.55, '#665448');
+      fGrad.addColorStop(1, '#3b2e28');
+      ctx.fillStyle = fGrad;
+      ctx.strokeStyle = 'rgba(18, 12, 10, 0.85)';
+      ctx.lineWidth = 0.9;
+
+      ctx.beginPath();
+      ctx.moveTo(-2.3, -2 + lift);
+      ctx.lineTo(2.3, -2 + lift);
+      ctx.lineTo(1.7, len - 3 + lift);
+      ctx.quadraticCurveTo(0, len + 2 + lift, -1.7, len - 3 + lift);
+      ctx.closePath();
       ctx.fill();
       ctx.stroke();
+
+      // Knuckle crease & candlelit highlight ridge
+      ctx.strokeStyle = 'rgba(218, 168, 118, ' + (0.24 * flicker).toFixed(2) + ')';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(-0.5, 2 + lift);
+      ctx.lineTo(-0.4, len - 5 + lift);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(14, 9, 7, 0.68)';
+      ctx.beginPath();
+      ctx.moveTo(-1.8, len * 0.46 + lift);
+      ctx.lineTo(1.8, len * 0.46 + lift);
+      ctx.stroke();
+
+      // Long dark fingernail tip
+      ctx.fillStyle = '#17100e';
+      ctx.beginPath();
+      ctx.moveTo(-1.3, len - 3 + lift);
+      ctx.lineTo(1.3, len - 3 + lift);
+      ctx.lineTo(0, len + 3.2 + lift);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
     }
     ctx.restore();
   }
@@ -1364,42 +1576,81 @@
     const topRight = CW - 36;
 
     const tableGrad = ctx.createLinearGradient(0, topY, 0, botY);
-    tableGrad.addColorStop(0, '#1d120c');
-    tableGrad.addColorStop(0.45, '#261810');
-    tableGrad.addColorStop(1, '#140c08');
+    tableGrad.addColorStop(0, '#180f0a');
+    tableGrad.addColorStop(0.45, '#24160f');
+    tableGrad.addColorStop(1, '#110a07');
 
-    ctx.fillStyle = tableGrad;
+    ctx.save();
     ctx.beginPath();
     ctx.moveTo(topLeft, topY);
     ctx.lineTo(topRight, topY);
     ctx.lineTo(CW + 14, botY);
     ctx.lineTo(-14, botY);
     ctx.closePath();
+    ctx.fillStyle = tableGrad;
     ctx.fill();
 
-    // Far edge bevel highlight
-    ctx.strokeStyle = 'rgba(130, 88, 54, 0.45)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(topLeft, topY);
-    ctx.lineTo(topRight, topY);
-    ctx.stroke();
+    // Clip procedural wood grunge, scorch marks & scratch grooves inside the tabletop!
+    ctx.clip();
+
+    if (FX && typeof FX.applyGrunge === 'function') {
+      FX.applyGrunge(ctx, 0, topY, CW, CH - topY, 'wood', 0.48, 73);
+    }
 
     // Woodgrain plank seams
-    ctx.strokeStyle = 'rgba(12, 7, 5, 0.55)';
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(8, 4, 3, 0.68)';
+    ctx.lineWidth = 1.4;
     const seamY = [196, 246, 304, 366];
     for (let i = 0; i < seamY.length; i++) {
       ctx.beginPath();
       ctx.moveTo(0, seamY[i]);
       ctx.lineTo(CW, seamY[i]);
       ctx.stroke();
+      ctx.strokeStyle = 'rgba(105, 68, 42, 0.14)';
+      ctx.beginPath();
+      ctx.moveTo(0, seamY[i] + 1.4);
+      ctx.lineTo(CW, seamY[i] + 1.4);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(8, 4, 3, 0.68)';
     }
 
-    // Worn ritual cloth / batik center mat
-    ctx.save();
-    ctx.fillStyle = 'rgba(28, 17, 13, 0.72)';
-    ctx.strokeStyle = 'rgba(145, 98, 56, 0.34)';
+    // Old frantic fingernail scratch marks & ritual knife gouges etched into the teak
+    const scratches = [
+      [58, 174, 72, 188], [63, 173, 76, 186], [68, 175, 79, 185],
+      [284, 172, 272, 187], [289, 174, 278, 188],
+      [42, 278, 76, 294], [46, 283, 72, 296],
+      [298, 298, 326, 316], [292, 304, 318, 319],
+      [52, 344, 82, 352], [276, 346, 314, 358]
+    ];
+    for (let s = 0; s < scratches.length; s++) {
+      const sc = scratches[s];
+      ctx.strokeStyle = 'rgba(6, 3, 2, 0.62)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(sc[0], sc[1]);
+      ctx.lineTo(sc[2], sc[3]);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(154, 108, 72, 0.18)';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(sc[0] + 0.8, sc[1] + 0.9);
+      ctx.lineTo(sc[2] + 0.8, sc[3] + 0.9);
+      ctx.stroke();
+    }
+
+    // Burned candle wax rings & dark scorch marks baked into the wood beneath candle slots
+    for (let i = 0; i < state.entityMaxCandles; i++) {
+      const ep = getCandlePos('entity', i, state.entityMaxCandles);
+      drawWaxBurnRing(ep.x, ep.y + 3, true);
+    }
+    for (let i = 0; i < state.playerMaxCandles; i++) {
+      const pp = getCandlePos('player', i, state.playerMaxCandles);
+      drawWaxBurnRing(pp.x, pp.y + 4, false);
+    }
+
+    // Worn ritual cloth / aged batik center mat
+    ctx.fillStyle = 'rgba(24, 14, 11, 0.78)';
+    ctx.strokeStyle = 'rgba(145, 98, 56, 0.36)';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(106, 190);
@@ -1410,10 +1661,15 @@
     ctx.fill();
     ctx.stroke();
 
+    // Subtle fabric texture inside ritual mat
+    if (FX && typeof FX.applyGrunge === 'function') {
+      FX.applyGrunge(ctx, 82, 190, CW - 164, 96, 'fabric', 0.25, 19);
+    }
+
     // Faint carved Javanese ritual sigil circle on cloth
     ctx.strokeStyle = state.mantraActive
-      ? 'rgba(255, 110, 48, 0.55)'
-      : 'rgba(195, 148, 92, 0.18)';
+      ? 'rgba(255, 110, 48, 0.62)'
+      : 'rgba(195, 148, 92, 0.2)';
     ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.ellipse(CW * 0.5, 238, 54, 24, 0, 0, Math.PI * 2);
@@ -1421,17 +1677,26 @@
     ctx.beginPath();
     ctx.ellipse(CW * 0.5, 238, 38, 16, 0, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.restore();
 
     // Dynamic candlelight warm wash across the table center
-    const poolAlpha = (0.14 * lightRatio) * flicker;
-    const pool = ctx.createRadialGradient(CW * 0.5, 250, 14, CW * 0.5, 260, 170);
+    const poolAlpha = (0.16 * lightRatio) * flicker;
+    const pool = ctx.createRadialGradient(CW * 0.5, 250, 12, CW * 0.5, 260, 178);
     pool.addColorStop(0, state.mantraActive
-      ? 'rgba(255, 108, 42, ' + (poolAlpha + 0.1).toFixed(3) + ')'
+      ? 'rgba(255, 108, 42, ' + (poolAlpha + 0.12).toFixed(3) + ')'
       : 'rgba(246, 168, 72, ' + poolAlpha.toFixed(3) + ')');
     pool.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = pool;
     ctx.fillRect(0, topY, CW, CH - topY);
+
+    ctx.restore();
+
+    // Far edge bevel highlight
+    ctx.strokeStyle = 'rgba(136, 90, 54, 0.44)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(topLeft, topY);
+    ctx.lineTo(topRight, topY);
+    ctx.stroke();
 
     // Side labels subtle on wood
     ctx.fillStyle = 'rgba(205, 168, 134, 0.38)';
@@ -1439,6 +1704,27 @@
     ctx.textAlign = 'center';
     ctx.fillText('LILIN SOSOK (' + state.entityCandles + '/' + state.entityMaxCandles + ')', CW * 0.5, 184);
     ctx.fillText('LILIN NYAWAMU (' + state.playerCandles + '/' + state.playerMaxCandles + ')', CW * 0.5, 408);
+  }
+
+  function drawWaxBurnRing(x, y, isEntity) {
+    ctx.save();
+    // Charred soot scorch ring on wood
+    const scorch = ctx.createRadialGradient(x, y, 4, x, y, 22);
+    scorch.addColorStop(0, 'rgba(4, 2, 2, 0.72)');
+    scorch.addColorStop(0.65, 'rgba(14, 7, 5, 0.38)');
+    scorch.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = scorch;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 22, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Hardened old candle wax puddle ring
+    ctx.strokeStyle = isEntity ? 'rgba(138, 36, 30, 0.34)' : 'rgba(218, 198, 162, 0.28)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 14.5, 5.2, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
   }
 
   function drawCandle(x, y, lit, isEntity, phase, flicker, scale) {
@@ -1832,6 +2118,26 @@
       state.slipAnim.t += dt;
     }
 
+    // Dark adaptation recovery & snuff blackout decay
+    if (darkAdapt) darkAdapt.update(dt);
+    if (state.snuffBlackout > 0) {
+      state.snuffBlackout = Math.max(0, state.snuffBlackout - dt * 0.95);
+    }
+
+    // Tension -> Infrasound dread layer + Babak 2 & 3 peripheral shadow apparitions
+    const inGame = state.phase === 'player_turn' || state.phase === 'entity_turn' || state.phase === 'animating';
+    const tension = computeTension();
+    state.infraSyncTimer -= dt;
+    if (proAudio && (state.infraSyncTimer <= 0 || Math.abs(tension - state.lastTension) > 0.08)) {
+      state.infraSyncTimer = 0.25;
+      state.lastTension = tension;
+      proAudio.setInfrasound(inGame ? tension : 0);
+    }
+
+    if (peripheral && inGame && (state.round >= 2 || state.hardMode)) {
+      peripheral.update(dt, tension, 0);
+    }
+
     // Toast fade
     if (state.toastTimer > 0) {
       state.toastTimer -= dt;
@@ -1858,16 +2164,35 @@
       }
     }
 
-    // Lub-dub heartbeat synced to 1-candle danger!
-    const inGame = state.phase === 'player_turn' || state.phase === 'entity_turn' || state.phase === 'animating';
+    // Lub-dub heartbeat & behind-the-ear 3-formant whispers when down to 1 candle!
     if (inGame && state.playerCandles === 1) {
       state.heartbeatTimer -= dt;
       if (state.heartbeatTimer <= 0) {
         AUDIO.playHeartbeat(state.mantraActive ? 1.0 : 0.72);
         state.heartbeatTimer = state.mantraActive ? 0.72 : 1.05;
       }
+
+      state.whisperTimer -= dt;
+      if (state.whisperTimer <= 0) {
+        state.whisperTimer = 9.5 + Math.random() * 6.5;
+        if (proAudio) {
+          const side = Math.random() < 0.5 ? -0.9 : 0.9;
+          proAudio.playVocalHorror('whisper_close', side, 0, 0.7, 0.85);
+        }
+      }
     } else {
       state.heartbeatTimer = 0.25;
+    }
+
+    // Occasional HRTF false acoustic cues behind your chair (footstep / wood creak / door handle)
+    if (inGame) {
+      state.falseCueTimer -= dt * (0.75 + tension * 0.65);
+      if (state.falseCueTimer <= 0) {
+        state.falseCueTimer = 15.0 + Math.random() * 14.0;
+        if (proAudio) {
+          proAudio.playFalseCue(pick(['step_behind', 'creak', 'handle']));
+        }
+      }
     }
 
     // Update dust motes
@@ -1939,6 +2264,7 @@
   function setHelpOpen(open) {
     dom.modalHelp.classList.toggle('hidden', !open);
     state.paused = open;
+    if (proAudio && open) proAudio.setInfrasound(0);
     updateUI();
   }
 
@@ -1995,6 +2321,10 @@
         dom.scareReturn.classList.remove('hidden');
         AUDIO.playWoodTap(-0.5, true);
         AUDIO.playGamelanSting('scare');
+        if (proAudio) {
+          const side = Math.random() < 0.5 ? -0.9 : 0.9;
+          proAudio.playSpatialKnock(side, 0, 0.85, 2, 0.85);
+        }
         AUDIO.vibrate([50, 40, 80], function () { triggerShake(false); });
         setSpeech('“Jangan kabur dari meja taruhan... duduk kembali.”');
 

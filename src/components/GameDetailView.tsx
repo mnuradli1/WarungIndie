@@ -943,8 +943,13 @@ export const GameDetailView: React.FC = () => {
                     <div className="truncate text-[12px] font-semibold text-[#c7d5e0] group-hover:text-white">
                       {rg.title}
                     </div>
-                    <div className="mt-0.5 text-[11px] text-[#66c0f4]">
-                      {rg.webPlayFree ? 'Gratis (Web)' : formatIdr(rg.priceIdr)}
+                    <div className="mt-0.5 flex items-center gap-1.5 text-[11px]">
+                      {rg.originalPriceIdr && (
+                        <span className="text-[10px] text-[#738895] line-through">
+                          {formatIdr(rg.originalPriceIdr)}
+                        </span>
+                      )}
+                      <span className="font-bold text-[#beee11]">{formatIdr(rg.priceIdr)}</span>
                     </div>
                   </div>
                 </button>

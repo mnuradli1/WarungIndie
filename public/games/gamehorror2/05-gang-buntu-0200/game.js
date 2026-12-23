@@ -184,12 +184,43 @@
   var btnCodexStart = document.getElementById('btn-codex-start');
   var btnCodexWin = document.getElementById('btn-codex-win');
   var btnCodexClose = document.getElementById('btn-codex-close');
+  var btnMicToggle = document.getElementById('btn-mic-toggle');
+  var hudMicDot = document.getElementById('hud-mic-dot');
   var modalCodex = document.getElementById('modal-codex');
   var codexListEl = document.getElementById('codex-list');
   var codexCountEl = document.getElementById('codex-count');
   var codexBarFillEl = document.getElementById('codex-bar-fill');
   var codexBtnCountStart = document.getElementById('codex-btn-count-start');
   var codexBtnCountWin = document.getElementById('codex-btn-count-win');
+
+  // ==================== SHARED HORROR ENGINES ====================
+  var darkAdapt = (window.HorrorFX && window.HorrorFX.createDarkAdaptation)
+    ? window.HorrorFX.createDarkAdaptation()
+    : null;
+  var peripheral = (window.HorrorFX && window.HorrorFX.createPeripheralController)
+    ? window.HorrorFX.createPeripheralController()
+    : null;
+  var mic = (window.HorrorMic && window.HorrorMic.create)
+    ? window.HorrorMic.create()
+    : null;
+
+  function playVocal(type, x, y, z, intensity) {
+    if (window.GangAudio && window.GangAudio.playVocalHorror) {
+      window.GangAudio.playVocalHorror(type, x, y, z, intensity);
+    }
+  }
+
+  function triggerVacuum(dur) {
+    if (window.GangAudio && window.GangAudio.triggerVacuumSilence) {
+      window.GangAudio.triggerVacuumSilence(dur || 1.2);
+    }
+  }
+
+  function triggerFalseCue(kind) {
+    if (window.GangAudio && window.GangAudio.playFalseCue) {
+      window.GangAudio.playFalseCue(kind || 'step_behind');
+    }
+  }
 
   // ==================== TINY 3x5 BITMAP FONT ====================
   var FONT_3X5 = {
@@ -1121,8 +1152,24 @@
     dogHowlTimer: 18.0,
     peekerRetracted: false,
     wallheadWhispered: false,
-    chalkWhispered: false
+    chalkWhispered: false,
+    hauntedEchoTimer: 999,
+    falseCueTimer: 999,
+    micWhisperCooldown: 0,
+    micSpikeVisualTimer: 0,
+    lastDragDir: 0,
+    lastAnomId: 'none'
   };
+
+  function computeTension() {
+    if (state.gang >= TARGET_GANG) return 0.06;
+    if (state.gang === 0) return 0.12;
+    var t = 0.18 + (state.gang / TARGET_GANG) * 0.42;
+    if (state.anomaly) t += 0.18;
+    if (state.nyali <= 1) t += 0.18;
+    if (state.footstepActive || state.torchGlitching) t += 0.15;
+    return Math.min(1, Math.max(0, t));
+  }
 
   var input = {
     forward: false,
@@ -1364,6 +1411,11 @@
     state.thunderDelay = 0;
     state.lightningTimer = 7.5 + Math.random() * 9.0;
     state.dogHowlTimer = (anomId === 'wallhead' || anomId === 'greenlamp') ? 3.2 : (13.0 + Math.random() * 14.0);
+    state.hauntedEchoTimer = (anom && gangNum >= 1 && gangNum < TARGET_GANG) ? (2.6 + Math.random() * 3.8) : 999;
+    state.falseCueTimer = (anom && gangNum >= 2 && gangNum < TARGET_GANG) ? (3.8 + Math.random() * 4.8) : 999;
+    if (peripheral && (gangNum < 2 || !anom || gangNum >= TARGET_GANG)) {
+      peripheral.reset();
+    }
 
     state.gamelanTimer = 0.8;
     state.baksoTimer = 0.75;
@@ -1485,6 +1537,7 @@
     // On Anomaly #10 (longstrobe), flashlight starts glitching again quickly!
     var isStrobeAnom = state.anomaly && state.anomaly.id === 'longstrobe';
     state.torchFlickerTimer = isStrobeAnom ? 2.4 : (9.0 + Math.random() * 8.0);
+    if (darkAdapt) darkAdapt.triggerFlash(0.62);
     flashScreen('white', 80);
     updateHUD();
 
@@ -1501,7 +1554,9 @@
         state.sprites[i].visible = false;
       }
     }
+    triggerVacuum(1.2);
     window.GangAudio.playWhisper(0);
+    playVocal('kuntilanak_laugh', 0, 0.15, -1.2, 0.72);
     window.GangAudio.vibrate([35, 30, 50], shellEl, false);
     showWhisper('Barusan... ada sesuatu berdiri di ujung gang, lalu hilang!', true, 3.2);
   }
@@ -1638,11 +1693,21 @@
     state.mode = 'resetting';
     state.mistakesRun++;
     state.nyali = Math.max(0, state.nyali - 1);
+    state.lastAnomId = state.anomaly ? state.anomaly.id : 'none';
     saveData.totalResets++;
     persistSave();
     updateHUD();
 
-    // Scare audio + static glitch + haptics
+    // Scare audio + cinematic chiaroscuro scare + static glitch + haptics
+    var scareKind = 'peeker_face';
+    if (state.lastAnomId === 'pocong') scareKind = 'pocong';
+    else if (state.lastAnomId === 'wallhead') scareKind = 'kuntilanak';
+    else if (Math.random() < 0.45) scareKind = 'pocong';
+
+    if (window.HorrorFX && window.HorrorFX.triggerCinematicScare) {
+      window.HorrorFX.triggerCinematicScare({ kind: scareKind, durationMs: 780 });
+    }
+    playVocal('shriek_scare', 0, 0, 0.15, 0.98);
     window.GangAudio.playResetStinger();
     window.GangAudio.vibrate([90, 40, 140, 40, 180], shellEl, true);
     flashScreen('red', 260);
@@ -1672,6 +1737,14 @@
     window.GangAudio.setCricketsSilent(true);
     window.GangAudio.setTension(0.85);
     document.title = 'TERJEBAK DI GANG 0 — 02:00';
+
+    if (window.HorrorFX && window.HorrorFX.triggerCinematicScare) {
+      window.HorrorFX.triggerCinematicScare({
+        kind: state.lastAnomId === 'pocong' ? 'pocong' : 'peeker_face',
+        durationMs: 820
+      });
+    }
+    playVocal('shriek_scare', 0, 0, 0.1, 1.0);
 
     document.getElementById('gameover-desc').textContent = lastReason + ' Senter HP-mu padam sepenuhnya di tengah Gang Melati.';
     document.getElementById('go-best-gang').textContent = 'GANG ' + state.bestGangRun;
@@ -1856,6 +1929,7 @@
         state.lightningSecond -= dt;
         if (state.lightningSecond <= 0) {
           state.skyLightning = 0.72;
+          if (darkAdapt) darkAdapt.triggerFlash(0.45);
         }
       }
       if (state.thunderDelay > 0) {
@@ -1867,6 +1941,7 @@
       state.lightningTimer -= dt;
       if (state.lightningTimer <= 0) {
         state.skyLightning = 1.0;
+        if (darkAdapt) darkAdapt.triggerFlash(0.88);
         state.lightningSecond = 0.16;
         state.thunderDelay = 0.42;
         state.lightningTimer = 11.5 + Math.random() * 11.5;
@@ -1885,6 +1960,64 @@
 
     // 5. Anomaly-specific live behaviors & audio telegraphing
     updateAnomalyBehaviors(dt, dirX, dirY);
+
+    // 5b. Shared HorrorFX dark adaptation, peripheral edge peeks (Gang 2+ haunted), & Opt-In Mic Terror
+    var curTension = computeTension();
+    if (darkAdapt) darkAdapt.update(dt);
+    if (peripheral && state.gang >= 2 && state.gang < TARGET_GANG && state.anomaly !== null) {
+      var lookSide = (input.left || state.lastDragDir < 0) ? -1 : ((input.right || state.lastDragDir > 0) ? 1 : 0);
+      peripheral.update(dt, curTension, lookSide);
+    }
+    state.lastDragDir = 0;
+
+    if (state.micWhisperCooldown > 0) state.micWhisperCooldown -= dt;
+    if (state.micSpikeVisualTimer > 0) state.micSpikeVisualTimer -= dt;
+    if (mic && mic.isEnabled()) {
+      var micSample = mic.sample(dt);
+      if (hudMicDot) {
+        hudMicDot.classList.remove('hidden');
+        hudMicDot.classList.toggle('mic-warm', micSample.level > 0.32 && !micSample.spiked && state.micSpikeVisualTimer <= 0);
+        hudMicDot.classList.toggle('mic-spiked', micSample.spiked || state.micSpikeVisualTimer > 0);
+      }
+      if (micSample.spiked) {
+        state.micSpikeVisualTimer = 0.7;
+        if (state.anomaly !== null && state.gang < TARGET_GANG && state.micWhisperCooldown <= 0) {
+          state.micWhisperCooldown = 3.2;
+          state.torchGlitching = true;
+          state.torchPower = Math.max(0.18, state.torchPower - 0.34);
+          window.GangAudio.playFlickerBuzz();
+          playVocal('whisper_close', (Math.random() < 0.5 ? -0.55 : 0.55), 0, 0.9, 0.95);
+          triggerAudioCue('rear');
+          window.GangAudio.vibrate([30, 25, 50], shellEl, false);
+          showWhisper('Suaramu memantul di gang...', true, 3.0);
+        }
+      }
+    } else if (hudMicDot) {
+      hudMicDot.classList.add('hidden');
+      hudMicDot.classList.remove('mic-warm', 'mic-spiked');
+    }
+
+    // 5c. Haunted alley echoes (kuntilanak laugh / distant sob) & rear false cues on Gang 2+
+    if (state.anomaly !== null && state.gang >= 1 && state.gang < TARGET_GANG) {
+      var curAnomId = state.anomaly.id;
+      state.hauntedEchoTimer -= dt;
+      if (state.hauntedEchoTimer <= 0 && state.py > 4.0) {
+        var echoKind = (curAnomId === 'pocong' || curAnomId === 'redsky' || curAnomId === 'wallhead' || Math.random() < 0.5)
+          ? 'kuntilanak_laugh'
+          : 'distant_sob';
+        var echoX = Math.random() < 0.5 ? -0.85 : 0.85;
+        playVocal(echoKind, echoX, 0.15, -1.6, 0.68);
+        state.hauntedEchoTimer = 9.0 + Math.random() * 8.0;
+      }
+      if (state.gang >= 2) {
+        state.falseCueTimer -= dt;
+        if (state.falseCueTimer <= 0 && state.py > 3.6) {
+          triggerFalseCue('step_behind');
+          triggerAudioCue('rear');
+          state.falseCueTimer = 7.5 + Math.random() * 8.5;
+        }
+      }
+    }
 
     // 6. Subtle heartbeat at high gang or active anomaly dread
     if (state.gang >= 4 || state.footstepActive || (state.anomaly && state.anomaly.id === 'redsky')) {
@@ -2015,6 +2148,9 @@
       if (!state.footstepActive && state.py > 5.3) {
         state.footstepActive = true;
         window.GangAudio.setCricketsSilent(true);
+        if (window.GangAudio.setInfrasound) window.GangAudio.setInfrasound(computeTension());
+        triggerVacuum(1.2);
+        playVocal('whisper_close', 0.5, 0, 0.9, 0.9);
         state.dragStepQueued = 0.35;
         showWhisper('Suara jangkrik berhenti... ada langkah menyeret di belakangmu!', true, 3.4);
       }
@@ -2040,6 +2176,7 @@
         };
         state.sprites.push(shadowSpr);
         window.GangAudio.playWhisper(0);
+        playVocal('whisper_close', -0.45, 0, 0.85, 0.95);
         window.GangAudio.vibrate([45, 30, 75], shellEl, false);
       }
     }
@@ -2079,6 +2216,7 @@
     if (anomId === 'deadend' && !state.deadEndSealed && state.py > 5.0) {
       state.deadEndSealed = true;
       window.GangAudio.setCricketsSilent(true);
+      triggerVacuum(1.2);
       window.GangAudio.playMasonryScrape();
       window.GangAudio.vibrate(60, shellEl, false);
       showWhisper('Ujung gang tertutup tembok bata... jalan ini buntu.', true, 3.2);
@@ -2109,7 +2247,9 @@
       if (!state.wallheadWhispered && state.py > 5.4) {
         state.wallheadWhispered = true;
         window.GangAudio.setCricketsSilent(true);
+        triggerVacuum(1.2);
         window.GangAudio.playWhisper(-0.88);
+        playVocal('whisper_close', -0.5, 0.2, 0.9, 0.92);
         triggerAudioCue('left');
         showWhisper('Jangan lihat ke atas tembok sebelah kiri...', true, 3.0);
       }
@@ -2136,6 +2276,7 @@
         var rPan = Math.max(-0.95, Math.min(0.95, rvx * dirY - rvy * dirX));
         var rVol = Math.max(0.06, 0.25 - distRev * 0.018);
         window.GangAudio.playReverseSwell(rPan, rVol);
+        playVocal('whisper_close', rPan >= 0 ? 0.5 : -0.5, 0, 0.9, 0.85);
         triggerPanCue(rPan);
         state.reverseTimer = 2.35 + Math.random() * 1.1;
       }
@@ -2444,6 +2585,17 @@
     }
 
     ctx.putImageData(imgData, 0, 0);
+
+    // 6. Chiaroscuro peripheral edge peek (Gang 2+ haunted), dark adaptation & PS1/Bodycam post-FX pass
+    if (peripheral && state.gang >= 2 && state.gang < TARGET_GANG && state.anomaly !== null) {
+      peripheral.draw(ctx, RW, RH, state.elapsed);
+    }
+    if (darkAdapt) {
+      darkAdapt.draw(ctx, RW, RH);
+    }
+    if (window.HorrorFX && window.HorrorFX.drawPostFX) {
+      window.HorrorFX.drawPostFX(ctx, RW, RH, state.elapsed, computeTension(), 'bodycam');
+    }
   }
 
   function renderSprites(dirX, dirY, planeX, planeY, horizon, flashCX, flashCY, torch, fogR, fogG, fogB, fogDensity, isDawn) {
@@ -2627,6 +2779,8 @@
     e.preventDefault();
     var dx = e.clientX - lastDragX;
     lastDragX = e.clientX;
+    if (dx > 1.5) state.lastDragDir = 1;
+    else if (dx < -1.5) state.lastDragDir = -1;
     state.angle -= dx * 0.0085;
   });
 
@@ -2684,6 +2838,45 @@
   if (modalCodex) {
     modalCodex.addEventListener('click', function (e) {
       if (e.target === modalCodex) closeCodex();
+    });
+  }
+
+  // Opt-In Microphone Terror Toggle (NEVER auto-prompts on load!)
+  if (btnMicToggle) {
+    btnMicToggle.addEventListener('click', function () {
+      if (!mic || !mic.isSupported()) {
+        btnMicToggle.textContent = '\uD83C\uDF99\uFE0F MIKROFON TIDAK DIDUKUNG';
+        btnMicToggle.setAttribute('aria-pressed', 'false');
+        btnMicToggle.classList.remove('mic-active');
+        btnMicToggle.classList.add('mic-denied');
+        return;
+      }
+      if (mic.isEnabled()) {
+        mic.disable();
+        btnMicToggle.textContent = '\uD83C\uDF99\uFE0F MODE MIKROFON: MATI (OPSIONAL)';
+        btnMicToggle.setAttribute('aria-pressed', 'false');
+        btnMicToggle.classList.remove('mic-active', 'mic-denied');
+        if (hudMicDot) hudMicDot.classList.add('hidden');
+        return;
+      }
+      btnMicToggle.textContent = '\uD83C\uDF99\uFE0F MEMINTA IZIN MIKROFON...';
+      mic.enable().then(function (res) {
+        if (res && res.ok) {
+          btnMicToggle.textContent = '\uD83C\uDF99\uFE0F MODE MIKROFON: AKTIF (JANGAN BERTERIAK)';
+          btnMicToggle.setAttribute('aria-pressed', 'true');
+          btnMicToggle.classList.add('mic-active');
+          btnMicToggle.classList.remove('mic-denied');
+          if (hudMicDot) hudMicDot.classList.remove('hidden');
+        } else {
+          btnMicToggle.textContent = (res && res.status === 'unsupported')
+            ? '\uD83C\uDF99\uFE0F MIKROFON TIDAK DIDUKUNG'
+            : '\uD83C\uDF99\uFE0F MIKROFON DITOLAK (MODE NORMAL)';
+          btnMicToggle.setAttribute('aria-pressed', 'false');
+          btnMicToggle.classList.remove('mic-active');
+          btnMicToggle.classList.add('mic-denied');
+          if (hudMicDot) hudMicDot.classList.add('hidden');
+        }
+      });
     });
   }
 

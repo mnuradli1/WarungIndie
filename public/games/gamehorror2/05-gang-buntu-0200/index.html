@@ -55,6 +55,10 @@
           &#128196; ARSIP ANOMALI (<span id="codex-btn-count-start">0</span>/15)
         </button>
 
+        <button id="btn-mic-toggle" class="btn-mic-pill" type="button" aria-pressed="false">
+          &#127897;&#65039; MODE MIKROFON: MATI (OPSIONAL)
+        </button>
+
         <div class="start-footer">
           <span id="start-stats" class="stats-pill">Anomali terungkap: 0/15</span>
           <a href="../index.html" class="back-link">&larr; Kembali ke Menu Antologi</a>
@@ -80,7 +84,10 @@
         <!-- Top Camera HUD -->
         <div class="hud-top">
           <div class="hud-left">
-            <div class="hud-rec"><span class="rec-dot"></span> REC <span id="hud-clock">02:00</span></div>
+            <div class="hud-rec">
+              <span class="rec-dot"></span> REC <span id="hud-clock">02:00</span>
+              <span id="hud-mic-dot" class="hud-mic-dot hidden" title="Mikrofon Aktif" aria-label="Mikrofon Aktif"></span>
+            </div>
             <div class="hud-gang-badge">
               <span id="hud-gang-label">GANG 0</span>
               <span class="hud-gang-target">/ 8</span>
@@ -259,8 +266,11 @@
 
   </div>
 
-  <script defer src="audio.js"></script>
-  <script defer src="game.js"></script>
+  <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/horror-audio-pro.js" defer></script>
+  <script src="../shared/horror-mic.js" defer></script>
+  <script src="audio.js" defer></script>
+  <script src="game.js" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>
 </html>

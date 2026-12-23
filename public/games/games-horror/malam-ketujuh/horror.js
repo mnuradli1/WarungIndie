@@ -28,6 +28,7 @@ const Hor = (() => {
     senandung: { n: 2, ok: () => P.z < -4.8 && P.z > -8 || P.z < -10.2 && P.x < 1.5, run() { H.hum = 6.2; Snd.duck(5); Snd.fx.hum(Snd.once(-4, 1, -8.3, { ref: 1.7 }, 8)); say('seseorang bersenandung dari kamar Nenek', true, 4); } },
     molor: { n: 4, ok: () => P.v > .8 && (P.z < -5 && P.z > -9.5 && north(.85) || P.x > 1.5 && P.x < W.XE - 4 && Math.sin(P.yaw) > .85), run() { H.fov = 6; Snd.duck(4); Snd.gong(52, .3, true); say('lorong ini terasa memanjang', true, 3); } },
     lintas: { n: 4, ok: () => P.z < -6 && P.z > -11 && north(.9), run() { hush(5); ap = { k: 'lintas', x: -.8, z: -13.95, ry: Math.PI / 2, t: 0, seen: 0, crawl: 1 }; for (let i = 0; i < 9; i++) later(i * .075, () => thud(-.8 + i * .3, .1, -13.95, .7)); Snd.voice('iii', 330, Snd.once(0, .6, -13.9, { ref: 2.4 }), { breath: 1, step: .2, g: .5 }); } },
+    jari: { n: 2, ok: () => P.z < -4.8 && P.z > -7 && north(.86), run() { hush(6); ap = { k: 'jari', x: -.93, z: -8.52, ry: 0, t: 0, seen: 0, s: 0 }; Snd.fx.creak(Snd.once(-1, 1.4, -8.6, { ref: 1.4 })); } },
     senter: { n: 5, ok: () => G.flash && Math.abs(P.x) < 1 && P.z < -5 && front(1.25), run() { G.fd = 2.8; Snd.fx.click(); hush(6); say('Senternya mati.', false, 2.4); later(1.2, () => Snd.fx.drag(Snd.once(P.x + fwd()[0] * 3, .3, P.z + fwd()[1] * 3, { ref: 1.6 }), .8)); later(2.8, () => { const f = front(1.2); if (!f || G.mode !== 'play') return; G.fl = 1; ap = { k: 'kilat', x: f[0], z: f[1], ry: -P.yaw, t: 0, seen: 0, jaw: 1 }; Snd.fx.sting(opt.soft ? .5 : 1.4); G.tear = .9; }); } }
   };
   function behind(d) { const [x, z] = fwd(), p = [P.x - x * d, P.z - z * d]; return free(p[0] - x * .3, p[1] - z * .3) ? p : null; }
@@ -37,9 +38,10 @@ const Hor = (() => {
   function step(run) { if (H.echo > 0) { H.steps++; const b = behind(2.3); if (b) later(run ? .16 : .27, () => { const s = Snd.once(b[0], .1, b[1], { ref: 1.1 }, 2); Snd.noise({ f: 360, d: .13, g: .55, to: s }); Snd.noise({ f: 1500, d: .06, g: .12, to: s }); }); } }
   function updAp() {
     const a = ap, d = dist(a.x, a.z, P.x, P.z), see = free(a.x, a.z), lk = see && looking(a.x, a.z, .72); a.t += dt; if (lk) a.seen += dt;
-    if (a.k !== 'intip' && a.k !== 'lintas') a.ry = Math.atan2(P.x - a.x, P.z - a.z);
+    if (a.k !== 'intip' && a.k !== 'lintas' && a.k !== 'jari') a.ry = Math.atan2(P.x - a.x, P.z - a.z);
     if (a.k === 'ujung') { if (lk && !a.told) { a.told = 1; Snd.tone({ f: 58, f2: 41, d: 3, g: .5 }); amb.fear.set(.16, .4); } if (d < 5.6 || a.seen > 2.8) poof(); else if (a.t > 13) ap = null; }
     else if (a.k === 'intip') { const lit = lk && G.flash && looking(a.x, a.z, .96) && a.s > .8; a.off = a.off || lit && a.seen > 1.1 || d < 2.7 || a.t > 7; a.s = clamp(a.s + (a.off ? -dt * 6 : dt * .6), 0, 1); a.x = -1.75 + a.s * .72; if (a.off && !a.told) { a.told = 1; thud(-1.6, .2, -8.9, .8); } if (a.off && a.s <= 0) { ap = null; } }
+    else if (a.k === 'jari') { const n = a.s * 4 | 0; a.off = a.off || d < 1.9 || a.seen > 3.2 || a.t > 8; a.s = clamp(a.s + (a.off ? -dt * 7 : dt * .5), 0, 1); if ((a.s * 4 | 0) !== n && !a.off) Snd.noise({ f: 2400, d: .03, g: .2, to: Snd.once(-1, 1.4, -8.5, { ref: 1.2 }, 1) }); if (a.off && a.s <= 0) { thud(-1.6, 1, -8.9, .5); ap = null; } }
     else if (a.k === 'belakang') { if (!a.hit) { const b = behind(1.9); if (b && !looking(a.x, a.z, .3)) { a.x = b[0]; a.z = b[1]; } if (looking(a.x, a.z, .5)) { a.hit = .01; Snd.fx.sting(opt.soft ? .4 : 1.1); G.tear = .7; } else if (a.t > 8) { ap = null; Snd.voice('haaa', 60, null, { whisper: true, breath: .7, step: .5, g: .3 }); } } else { a.hit += dt; if (a.hit > .5) poof(); } }
     else if (a.k === 'lintas') { a.x += dt * 4.4; if (a.x > 2.3) ap = null; }
     else if (a.t > .5) poof();

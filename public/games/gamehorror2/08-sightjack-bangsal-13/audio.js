@@ -19,6 +19,11 @@
   var isSightJacking = false;
   var lastSightJackActive = false;
 
+  // HRTF 3D Hospital Reverb + 3-Formant Vocal Horror Engine
+  var proAudio = (window.HorrorAudioPro && typeof window.HorrorAudioPro.create === 'function')
+    ? window.HorrorAudioPro.create('hospital')
+    : null;
+
   function createNoiseBuffer(audioCtx) {
     var length = Math.floor(audioCtx.sampleRate * 2);
     var buffer = audioCtx.createBuffer(1, length, audioCtx.sampleRate);
@@ -58,6 +63,10 @@
     if (isInitialized) {
       if (ctx && ctx.state === 'suspended' && !isPaused) {
         ctx.resume().catch(function () {});
+      }
+      if (proAudio) {
+        proAudio.ensure(ctx, masterGain);
+        proAudio.setMuted(isMuted);
       }
       return;
     }
@@ -168,6 +177,10 @@
     sjTinnitusOsc.start();
 
     isInitialized = true;
+    if (proAudio) {
+      proAudio.ensure(ctx, masterGain);
+      proAudio.setMuted(isMuted);
+    }
     if (ctx.state === 'suspended') {
       ctx.resume().catch(function () {});
     }
@@ -176,6 +189,9 @@
   function setMuted(muted) {
     isMuted = !!muted;
     updateMasterGain();
+    if (proAudio) {
+      proAudio.setMuted(isMuted);
+    }
   }
 
   function setPaused(paused) {
@@ -629,11 +645,36 @@
     }
   }
 
+  function setInfrasound(tension) {
+    if (!proAudio || !isInitialized) return;
+    proAudio.setInfrasound((isPaused || isMuted) ? 0 : (tension || 0));
+  }
+
+  function playVocalHorror(type, relX, relY, relZ, intensity) {
+    if (!proAudio || !isInitialized || isMuted || isPaused) return;
+    proAudio.playVocalHorror(type, relX, relY, relZ, intensity);
+  }
+
+  function triggerVacuumSilence(durationSec) {
+    if (!proAudio || !isInitialized || isMuted || isPaused) return;
+    proAudio.triggerVacuumSilence(durationSec || 1.2, worldBus);
+  }
+
+  function playFalseCue(kind) {
+    if (!proAudio || !isInitialized || isMuted || isPaused) return;
+    proAudio.playFalseCue(kind);
+  }
+
+  function getProAudio() {
+    return proAudio;
+  }
+
   window.HospitalAudio = {
     init: init,
     setMuted: setMuted,
     setPaused: setPaused,
     setAmbience: setAmbience,
+    setInfrasound: setInfrasound,
     setSightJack: setSightJack,
     playMonsterStep: playMonsterStep,
     playPlayerStep: playPlayerStep,
@@ -649,6 +690,10 @@
     playElevatorEscape: playElevatorEscape,
     playDeathScare: playDeathScare,
     playTabReturnWhisper: playTabReturnWhisper,
+    playVocalHorror: playVocalHorror,
+    triggerVacuumSilence: triggerVacuumSilence,
+    playFalseCue: playFalseCue,
+    getProAudio: getProAudio,
     haptic: haptic
   };
 })();

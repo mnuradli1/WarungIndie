@@ -7,7 +7,7 @@
 .lay{position:fixed;inset:0;display:none}.on{display:flex!important}
 #hud{pointer-events:none;display:none}#hud.show{display:block}
 #dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#d9cfb8;opacity:.45;border-radius:50%}
-#pr{position:absolute;left:0;right:0;top:56%;text-align:center;font-size:17px;text-shadow:0 1px 4px #000}
+#pr{position:absolute;left:0;right:0;top:56%;text-align:center;font-size:17px;text-shadow:0 0 3px #000,0 0 7px #000,0 1px 12px #000}
 #pr b{border:1px solid #d9cfb8aa;padding:0 7px;margin-right:7px;font-weight:400}
 #cap{position:absolute;left:8%;right:8%;bottom:9%;text-align:center;font-size:20px;line-height:1.45;text-shadow:0 0 6px #000,0 1px 3px #000;transition:opacity .4s;opacity:0}
 #cap.s{font-style:italic;color:#b9c4c2}
@@ -28,7 +28,7 @@ kbd{font:inherit;border:1px solid #57493a;padding:0 6px;color:#efe4c8}.keys{disp
 #read{align-items:center;justify-content:center;background:#000b}
 #paper{width:min(560px,92vw);max-height:92vh;overflow:auto;background:#cbb98f radial-gradient(circle at 78% 18%,#a88d5c88,transparent 40%),#cbb98f;background-blend-mode:multiply;color:#2b1d12;padding:34px 38px;font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive;font-size:17px;line-height:1.6;transform:rotate(-1.2deg);box-shadow:0 14px 60px #000}
 #paper h3{font-size:22px;margin-bottom:10px}#paper li{margin:8px 0}#paper .x{filter:blur(5px);opacity:.55}#paper .odd{font-family:"Palatino Linotype",serif;color:#6d0f0a;font-size:21px;margin-top:16px;transform:rotate(2deg)}#paper small{font-family:Georgia,serif;opacity:.7}
-#cat{columns:1;padding-left:26px;font-size:15px;line-height:1.7;color:#b7ab92;margin-bottom:12px;max-height:48vh;overflow:auto}#cat .q{opacity:.4}
+.daftar{columns:1;padding-left:26px;font-size:15px;line-height:1.7;color:#b7ab92;margin-bottom:12px;max-height:30vh;overflow:auto}.daftar li{margin-bottom:4px}.daftar .q{opacity:.4}
 #fade{background:#000;display:block;opacity:0;pointer-events:none}
 </style>  <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head><body>
@@ -42,16 +42,17 @@ kbd{font:inherit;border:1px solid #57493a;padding:0 6px;color:#efe4c8}.keys{disp
  <div id="pMain"><p>Nenek sudah dikubur. Seseorang harus menjaga rumahnya sampai malam ketujuh. Pakai headphone.</p>
   <label>Namamu <input type="text" id="nm" maxlength="14" placeholder="Cucu" autocomplete="off"></label>
   <label>Kesulitan <select id="dif"><option value="0">Santai</option><option value="1">Biasa</option><option value="2">Kelam</option></select></label>
-  <button id="bCont" hidden>Lanjutkan</button><button id="bPlay">Masuk ke rumah</button><button id="bHow">Cara bermain</button><button id="bCat">Catatan kejanggalan</button><button id="bSet">Pengaturan</button><button id="bFull">Layar penuh</button>
+  <button id="bCont" hidden>Lanjutkan</button><button id="bPlay">Masuk ke rumah</button><button id="bHow">Cara bermain</button><button id="bMod">Mode lain</button><button id="bCat">Surat dan kejanggalan</button><button id="bSet">Pengaturan</button><button id="bFull">Layar penuh</button>
   <p class="warn">Berisi kejutan mendadak, bunyi keras, dan tema kematian. Tidak ada kilatan cepat. Namamu hanya dipakai di komputer ini. Pamali di sini adalah karangan untuk cerita.</p><p id="rec"></p></div>
  <div id="pHow" hidden><p>Hafalkan rumah pada malam pertama. Setiap malam sesudahnya, periksa apakah ada yang berubah.</p>
   <p><b>Semua wajar:</b> keluar lewat pintu dapur di ujung lorong.<br><b>Ada yang janggal:</b> kembali ke pintu depan.</p>
-  <p>Baca kertas pamali di dinding ruang tamu. Salah tebak tidak mengulang dari awal, tetapi rumah akan mengingatnya.</p><p>Sosok yang muncul lalu hilang <b>bukan</b> kejanggalan. Yang dihitung hanya yang tetap berubah saat kamu lihat lagi.</p>
+  <p>Baca kertas pamali di dinding ruang tamu. Salah tebak tidak mengulang dari awal, tetapi rumah akan mengingatnya.</p><p>Sosok yang muncul lalu hilang <b>bukan</b> kejanggalan. Yang dihitung hanya yang tetap berubah saat kamu lihat lagi. Surat Nenek juga bukan kejanggalan.</p><p>Tamu mengingat lemari yang sering kamu pakai. Dengarkan dulu sebelum masuk.</p>
   <div class="keys"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Berjalan</span><kbd>Shift</kbd><span>Berlari (berisik)</span><span>Mouse / <kbd>←</kbd> <kbd>→</kbd></span><span>Menoleh</span><kbd>F</kbd><span>Senter</span><kbd>E</kbd><span>Buka, baca, bersembunyi</span><kbd>Spasi</kbd><span>Tahan napas saat bersembunyi</span><kbd>Esc</kbd><span>Jeda</span></div><p>Tertangkap lima kali di Santai, tiga kali di Biasa dan Kelam, namamu masuk daftar. Di Kelam, Tamu datang setiap malam sejak malam kedua dan mengendus saat lewat di sampingmu: tahan napas dengan <b>Spasi</b>.</p><button data-back>Kembali</button></div>
- <div id="pCat" hidden><p>Yang sudah kamu temukan. Sisanya masih menunggu di rumah itu.</p><ol id="cat"></ol><button id="bCatB">Kembali</button></div>
+ <div id="pMod" hidden><p><b>Tanpa akhir:</b> tebak malam demi malam. Salah tebak dan tertangkap sama-sama menghabiskan nyawa.<br><b>Tantangan harian:</b> tujuh putaran, rumah yang sama untuk semua orang pada tanggal yang sama.</p><button id="bTanpa">Tanpa akhir</button><button id="bHari">Tantangan harian</button><p id="mrec"></p><button id="bModB">Kembali</button></div>
+ <div id="pCat" hidden><p>Surat yang sudah kamu baca.</p><ol id="srt" class="daftar"></ol><p>Kejanggalan yang sudah kamu temukan. Lima yang terakhir hanya muncul di Kelam dan di mode tanpa akhir.</p><ol id="cat" class="daftar"></ol><button id="bCatB">Kembali</button></div>
  <div id="pSet" hidden></div>
 </div></div>
 <div id="pause" class="lay"><div class="box"><h1>Jeda</h1><div id="pPause"><button id="bRes">Lanjutkan</button><button id="bSet2">Pengaturan</button><button id="bQuit">Kembali ke menu</button></div><div id="pSet2" hidden></div></div></div>
-<script src="engine.js"></script><script src="audio.js"></script><script src="art.js"></script><script src="world.js"></script><script src="horror.js"></script><script src="kendali.js"></script><script src="game.js"></script>
+<script src="engine.js"></script><script src="rekaman.js"></script><script src="audio.js"></script><script src="art.js"></script><script src="world.js"></script><script src="horror.js"></script><script src="kendali.js"></script><script src="game.js"></script><script src="cerita.js"></script><script src="mulai.js"></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body></html>

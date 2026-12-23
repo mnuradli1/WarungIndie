@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ruang Pantau</title>
+<style>
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}html,body{height:100%;background:#070908;color:#c9cfbd;overflow:hidden;font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif;user-select:none;-webkit-user-select:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;background:#000;touch-action:none}
+.lay{position:fixed;inset:0;display:none}.on{display:flex!important}#hud{pointer-events:none}#hud.on{display:block!important}
+#pr{position:absolute;left:0;right:0;top:66%;text-align:center;font-size:18px;text-shadow:0 1px 4px #000,0 0 8px #000}#pr b{border:1px solid #c9cfbdaa;padding:0 7px;margin-right:8px;font-weight:400}
+#bar{position:absolute;left:50%;top:71%;width:170px;height:5px;margin-left:-85px;background:#0009;display:none}#bar i{display:block;height:100%;width:0;background:#e0653a}
+#cap,#snd{position:absolute;left:14%;right:14%;text-align:center;text-shadow:0 0 6px #000,0 1px 3px #000,0 0 14px #000;transition:opacity .3s;opacity:0;z-index:3}
+#cap{bottom:17%;font-size:20px;line-height:1.45}#snd{bottom:10.5%;font-size:17px;font-style:italic;color:#aab59d}
+#jam{position:absolute;left:22px;top:14px;font:30px Consolas,"Courier New",monospace;color:#e6ead6;text-shadow:0 1px 4px #000}#info{position:absolute;left:22px;top:52px;font-size:16px;line-height:1.5;white-space:pre-line;text-shadow:0 1px 3px #000}#info.bad{color:#ff7a4a}
+.go{pointer-events:auto;position:absolute;background:#0a0d0bb8!important;color:#c9cfbd!important;font-size:16px!important;padding:10px 14px!important;margin:0!important}.go:hover{background:#c9cfbd!important;color:#070908!important}
+#goL{left:12px;top:46%}#goR{right:12px;top:46%}#goU{left:50%;bottom:12px;transform:translateX(-50%)}#goP{right:12px;top:12px}
+#mon{pointer-events:none}#mon:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0000 0 2px,#0004 2px 4px),radial-gradient(ellipse at 50% 50%,#0000 55%,#000c 100%)}
+#lab,#tm{position:absolute;top:16px;font:22px Consolas,"Courier New",monospace;color:#e6ead6;text-shadow:0 0 5px #000,0 1px 2px #000}#lab{left:50%;transform:translateX(-50%);white-space:nowrap}#tm{right:120px}#lab.pf{color:#e8c27a}
+#nos{position:absolute;left:0;right:0;top:40%;text-align:center;font:26px/1.5 Consolas,"Courier New",monospace;color:#d7dcc8;text-shadow:0 0 8px #000;white-space:pre-line}
+#map{position:absolute;right:14px;bottom:14px;width:300px;height:176px;background:#060807c4;border:1px solid #56604f;pointer-events:auto}#map button{position:absolute;margin:0;padding:2px 4px;font:14px/1.15 "Trebuchet MS",sans-serif;background:#1d2621;color:#c9cfbd;border:1px solid #56604f;text-align:center;overflow:hidden}#map button.sel{background:#c9cfbd;color:#070908}#map button.off{background:#0b0d0c;color:#646c5c;border-style:dashed}#map button.k9{background:#8e2415;color:#fff;border-color:#e0653a}#map span{position:absolute;font-size:13px;color:#8d9782}
+#tools{position:absolute;left:14px;bottom:14px;pointer-events:auto;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:46vw}#tools button{margin:0;font-size:16px;padding:9px 13px;background:#1d2621d9}#cats{display:none;flex-direction:column;gap:5px;align-items:stretch}#cats.v{display:flex}#cats button.sel,#tools button:hover{background:#c9cfbd;color:#070908}#cats button.sel kbd,#tools button:hover kbd{color:inherit;border-color:#070908}#line{font:15px Consolas,monospace;color:#aab59d;text-shadow:0 1px 2px #000;min-height:18px}
+#card{background:#040605;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px;z-index:6}#card h2{font:400 clamp(30px,6vw,60px)/1.15 Consolas,"Courier New",monospace;color:#e6ead6}#card p{margin-top:20px;max-width:660px;font-size:20px;line-height:1.65;color:#aab59d;white-space:pre-line}
+#menu,#pause{align-items:center;justify-content:flex-start;padding:5vh 6vw;background:linear-gradient(90deg,#070908f5 0 34%,#07090800 78%);overflow:auto;z-index:7}
+#menu>*,#pause>*{margin-top:auto;margin-bottom:auto}.box{max-width:470px;width:100%}h1{font:700 clamp(46px,8.4vw,88px)/.95 "Trebuchet MS",sans-serif;letter-spacing:-.02em;margin-bottom:16px;color:#e6ead6}
+.box p{line-height:1.55;font-size:16.5px;color:#aab59d;margin-bottom:13px}button{display:inline-block;font:inherit;font-size:18px;color:#e6ead6;background:#1d2621;border:0;padding:11px 18px;margin:4px 6px 4px 0;cursor:pointer}button:hover,button:focus-visible{background:#c9cfbd;color:#070908;outline:none}
+label{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:16.5px;padding:5px 0}label input[type=range]{width:180px;accent-color:#e0653a}select{font:inherit;background:#0e1311;color:#e6ead6;border:1px solid #56604f;padding:5px 8px;width:210px}input[type=checkbox]{width:19px;height:19px;accent-color:#e0653a}
+.warn{font-size:14.5px!important;margin-top:12px}kbd{font:inherit;border:1px solid #56604f;padding:0 6px;color:#e6ead6}.box:has(#pHow:not([hidden])) h1 br,.box:has(#pSet:not([hidden])) h1 br{display:none}.box:has(#pHow:not([hidden])) h1,.box:has(#pSet:not([hidden])) h1{font-size:36px;margin-bottom:10px}.keys>*{justify-self:start}.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:15.5px;margin:6px 0 14px;color:#aab59d}
+#read{align-items:center;justify-content:center;background:#000a;padding:14px;z-index:6}#paper{width:min(720px,96vw);max-height:94vh;overflow:auto;background:#bdb89f;color:#1d1c16;padding:24px 30px;box-shadow:0 14px 60px #000;font-size:17px;line-height:1.55}#paper h3{font-size:22px;margin-bottom:8px}#paper ol{padding-left:22px}#paper li{margin-bottom:7px}#paper .new{color:#8e2415}#paper .tg{font-family:"Segoe Print","Bradley Hand",cursive;white-space:pre-line;margin-top:14px}#paper small{display:block;margin-top:14px}
+#mon.on~#cap{left:300px;right:330px;bottom:74px}#mon.on~#snd{left:300px;right:330px;bottom:50px}#mon.on~#pr{display:none}
+@media(max-width:900px){#mon.on~#cap,#mon.on~#snd{left:4%;right:4%;bottom:200px}#mon.on~#snd{bottom:176px}}
+@media(max-width:760px){#map{width:232px;height:150px}#map button{font-size:11px}#cap{font-size:17px;bottom:36%}#snd{bottom:30%;font-size:15px}#lab{top:44px;font-size:16px}#tm{font-size:16px;top:44px;right:12px}#tools button{font-size:14px;padding:8px 10px}}
+@media(max-width:760px) and (orientation:portrait){#map{left:14px;right:14px;width:auto;height:190px;bottom:66px}#map button{font-size:14px}#tools{bottom:266px}#mon.on~#cap{bottom:auto;top:96px}#mon.on~#snd{bottom:auto;top:160px}#lab{left:14px;transform:none;top:84px}#tm{top:64px}#info{top:46px}#mon.on~#cap{top:116px}#mon.on~#snd{top:184px}#pr{top:54%}}
+@media(max-height:460px){#pr{top:52%}#kamu{display:none}#map{width:220px;height:128px}#map button{font-size:11px}#cap{bottom:30%;font-size:16px}#snd{bottom:21%;font-size:14px}#tools button{font-size:13px;padding:5px 9px}}
+</style>  <link rel="stylesheet" href="../../warungindie-embed.css" />
+</head><body>
+<canvas id="cv" aria-label="Tampilan permainan"></canvas>
+<div id="hud" class="lay">
+ <div id="mon" class="lay"><div id="nos"></div><div id="lab"></div><div id="tm"></div>
+  <div id="tools"><div id="cats"></div><button id="bRep"></button><button id="bPho">Tahan <kbd>R</kbd> Foto arsip</button><div id="line"></div></div>
+  <div id="map"></div></div>
+ <div id="jam"></div><div id="info"></div><div id="pr"></div><div id="bar"><i></i></div><div id="cap" aria-live="polite"></div><div id="snd" aria-live="polite"></div>
+ <button id="goL" class="go"></button><button id="goR" class="go"></button><button id="goU" class="go"></button><button id="goP" class="go">Jeda</button></div>
+<div id="read" class="lay"><div id="paper"></div></div>
+<div id="card" class="lay"><h2></h2><p></p></div>
+<div id="menu" class="lay on"><div class="box"><h1>Ruang <br>Pantau</h1>
+ <div id="pMain"><p>Empat malam menjaga rumah sakit kosong lewat delapan kamera. Listriknya tidak cukup untuk melihat semuanya. Pakai headphone.</p>
+  <label>Kesulitan <select id="dif"><option value="0">Santai</option><option value="1">Biasa</option><option value="2">Kelam</option></select></label>
+  <button id="bCont" hidden>Lanjutkan</button><button id="bPlay">Mulai dari malam pertama</button><button id="bHow">Cara bermain</button><button id="bSet">Pengaturan</button><button id="bFull">Layar penuh</button>
+  <p class="warn">Berisi kejutan mendadak, bunyi keras, mayat, dan kematian di rumah sakit. Tidak ada kilatan cepat. Rumah sakit dan semua tokohnya karangan.</p><p class="warn" id="rec"></p></div>
+ <div id="pHow" hidden><p>Hafalkan isi tiap ruangan. Kalau ada yang berubah, <b>laporkan</b> dengan golongan yang tepat. Perubahan yang dibiarkan membuat <b>Pasien</b> berjalan lebih cepat ke ruanganmu. Listrik hanya kuat untuk beberapa sirkuit, jadi selalu ada yang tidak kamu lihat.</p>
+  <div class="keys"><span><kbd>A</kbd> <kbd>D</kbd> atau tepi layar</span><span>Menoleh: pintu, meja, panel listrik, belakang</span><span><kbd>Spasi</kbd> / <kbd>S</kbd></span><span>Naikkan atau turunkan monitor</span><span><kbd>1</kbd> sampai <kbd>9</kbd></span><span>Pilih kamera, atau sakelar saat menghadap panel</span><span><kbd>L</kbd></span><span>Lapor perubahan di kamera ini</span><span>Tahan <kbd>R</kbd></span><span>Foto arsip: keadaan ruangan yang seharusnya</span><kbd>T</kbd><span>Angkat telepon</span><kbd>B</kbd><span>Buku jaga (aturan malam ini)</span><span><kbd>E</kbd> / klik</span><span>Pakai benda yang ditunjuk</span><kbd>Esc</kbd><span>Jeda</span></div>
+  <p>Gamepad: tongkat kiri atau LB/RB menoleh, A pakai, B monitor, X lapor, Y telepon, RT foto arsip.</p><button data-back>Kembali</button></div>
+ <div id="pSet" hidden></div></div></div>
+<div id="pause" class="lay"><div class="box"><h1>Jeda</h1><div id="pPause"><button id="bRes">Lanjutkan</button><button id="bSet2">Pengaturan</button><button id="bFull2">Layar penuh</button><button id="bQuit">Kembali ke menu</button></div><div id="pSet2" hidden></div></div></div>
+<script>const GAME = { key: 'rp_', title: 'Ruang Pantau', away: 'Kamera 9 menyala', free: true };</script>
+<script src="engine.js"></script><script src="audio.js"></script><script src="kendali.js"></script><script src="shell.js"></script><script src="art.js"></script><script src="world.js"></script><script src="game.js"></script>
+  <script defer src="../../warungindie-bridge.js"></script>
+</body></html>

@@ -24,10 +24,22 @@ this.cricketTimer = null;
 this.heartTimer = null;
 this.ringTimer = null;
 this.voiceLevel = 0; // exposed for live waveform canvas
+this.pro = null;
+}
+attachPro(proEngine) {
+this.pro = proEngine || null;
+if (this.pro) {
+this.pro.setMuted(this.muted);
+if (this.ctx) this.pro.ensure(this.ctx);
+}
 }
 init() {
 if (this.started && this.ctx) {
 if (this.ctx.state === 'suspended') this.ctx.resume();
+if (this.pro) {
+this.pro.ensure(this.ctx);
+this.pro.setMuted(this.muted);
+}
 return;
 }
 const AC = window.AudioContext || window.webkitAudioContext;
@@ -40,6 +52,10 @@ this.noiseBuf = this._createNoiseBuffer(2.0);
 this._startAmbience();
 this._scheduleCricket();
 this._scheduleHeartbeat();
+if (this.pro) {
+this.pro.ensure(this.ctx);
+this.pro.setMuted(this.muted);
+}
 this.started = true;
 }
 _createNoiseBuffer(seconds) {
@@ -102,6 +118,9 @@ this.muted = !this.muted;
 try { localStorage.setItem(MUTE_KEY, this.muted ? '1' : '0'); } catch (_) {}
 if (this.master && this.ctx) {
 this.master.gain.setTargetAtTime(this.muted ? 0 : 0.85, this.ctx.currentTime, 0.04);
+}
+if (this.pro) {
+this.pro.setMuted(this.muted);
 }
 return this.muted;
 }

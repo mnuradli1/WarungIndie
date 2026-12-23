@@ -3,6 +3,10 @@
   'use strict';
 
   var Audio = global.PosAudio;
+  var FX = global.HorrorFX || null;
+  var proAudio = (Audio && Audio.pro) || (global.HorrorAudioPro ? global.HorrorAudioPro.create('forest_booth') : null);
+  var darkAdapt = FX ? FX.createDarkAdaptation() : null;
+  var peripheralFX = FX ? FX.createPeripheralController() : null;
 
   // --- CONSTANTS ---
   var STORAGE_KEY = 'pos_ronda_cctv_v1';
@@ -176,6 +180,7 @@
       animTime: 0,          // continuous time for animations
       power: 100,           // 0..100
       sanity: 100,          // 0..100
+      tension: 0,           // 0..1
       blackout: false,      // true if power hits 0 until 15%
 
       viewMode: 'cctv',     // 'cctv' | 'window'
@@ -195,6 +200,7 @@
       tickerTimer: 0,
       htNextIndex: 0,
       dogHowlCooldown: ext ? 32 : 54,
+      falseCueCooldown: ext ? 18 : 26,
       firstCueVisible: true,
       camSwitchCount: 0,
 
@@ -226,6 +232,7 @@
         stage: 0,           // 1=CAM02, 2=CAM01/04, 3=CAM06
         cam: -1,
         stepTimer: 0,
+        vocalPlayed: false,
         cooldown: ext ? 12 : 18
       },
 
@@ -236,6 +243,7 @@
         kind: 'chair',      // 'gate_open' | 'well' | 'well_bucket' | 'face' | 'chair'
         age: 0,
         stareTimer: 0,
+        vocalPlayed: false,
         cooldown: ext ? 8 : 11
       },
 
@@ -387,6 +395,27 @@
   }
 
   // --- PLAYER ACTIONS ---
+  function checkEntityVocalSpot() {
+    if (!state || !proAudio || state.viewMode !== 'cctv' || !state.monitorOn || state.resettingTimer > 0) return;
+    // CAM 02 (Pohon Pisang): Spotting Kuntilanak / Pocong
+    if (state.currentCam === 1 && state.stalker.active && state.stalker.cam === 1 && !state.stalker.vocalPlayed) {
+      state.stalker.vocalPlayed = true;
+      var stVocal = state.stalker.kind === 'kuntilanak' ? 'kuntilanak_laugh' : 'distant_sob';
+      proAudio.playVocalHorror(stVocal, 0.25, 0, -0.5, 0.78);
+    }
+    // CAM 03 (Sumur Tua): Spotting well anomaly
+    if (state.currentCam === 2 && state.anomaly.active && state.anomaly.cam === 2 && !state.anomaly.vocalPlayed) {
+      state.anomaly.vocalPlayed = true;
+      proAudio.playVocalHorror('distant_sob', 0, 0, -0.5, 0.74);
+    }
+    // CAM 05 (Kursi Goyang): Spotting shadowed sitter
+    if (state.currentCam === 4 && state.anomaly.active && state.anomaly.cam === 4 && !state.anomaly.vocalPlayed) {
+      state.anomaly.vocalPlayed = true;
+      var chairVocal = Math.random() < 0.55 ? 'kuntilanak_laugh' : 'distant_sob';
+      proAudio.playVocalHorror(chairVocal, -0.22, 0, -0.5, 0.72);
+    }
+  }
+
   function selectCamera(idx) {
     if (!state || !state.running || state.paused || state.ended) return;
     if (idx < 0 || idx >= CAMERAS.length) return;
@@ -405,6 +434,7 @@
       state.camSwitchCount += 1;
       if (state.camSwitchCount >= 2) dismissFirstCue();
       Audio.playCamSwitch();
+      checkEntityVocalSpot();
     } else {
       Audio.playCamSwitch();
     }
@@ -430,6 +460,7 @@
     state.power = Math.max(0, state.power - 10);
     state.floodCooldown = 2.2;
     state.floodFlashTimer = 0.42;
+    if (darkAdapt) darkAdapt.triggerFlash(1.0);
     dismissFirstCue();
     Audio.playFloodlight();
     Audio.haptic(40, 'light');
@@ -526,6 +557,7 @@
     } else {
       // Opening curtain while threat is still knocking outside -> PUNISHMENT!
       if (state.windowThreat.active) {
+        if (proAudio) proAudio.playSpatialKnock(state.windowThreat.side, 0, 0.6, 3, 1.0);
         Audio.playWindowKnock(state.windowThreat.side * 0.9, true);
         Audio.playStaticBurst(0.45, 0.3);
         Audio.haptic([80, 40, 120], 'heavy');
@@ -593,6 +625,8 @@
     state.knockShakeTimer = 0.35;
     state.windowHandprintAlpha = 0.72;
     state.windowHandprintSide = wt.side;
+    if (Audio.triggerVacuumSilence) Audio.triggerVacuumSilence(1.3);
+    if (proAudio) proAudio.playSpatialKnock(wt.side, 0, 0.6, 3, wt.urgent ? 0.95 : 0.75);
     Audio.playWindowKnock(wt.side * 0.85, wt.urgent);
     Audio.haptic([45, 50, 45], 'light');
 
@@ -619,6 +653,7 @@
         st.kind = Math.random() < 0.52 ? 'pocong' : 'kuntilanak';
         st.stage = 1;
         st.cam = 1; // CAM 02: Pohon Pisang
+        st.vocalPlayed = false;
         st.stepTimer = Math.max(7.8, (16 - hour * 1.4) / extMult);
         if (hour === 0 && state.stats.repelled === 0) {
           setTicker('Gerakan putih terlihat di sekitar CAM 02 (Pohon Pisang)...', 'warn');
@@ -669,6 +704,7 @@
         an.kind = pick.kind;
         an.age = 0;
         an.stareTimer = 0;
+        an.vocalPlayed = false;
         if (hour <= 1) {
           setTicker(pick.hint + ' Reset Sinyal — jangan tatap lama!', 'warn');
         } else {
@@ -724,6 +760,7 @@
         gm.kind = Math.random() < 0.54 ? 'pelog' : 'kentongan';
         gm.timer = state.extreme ? 3.9 : 4.6;
         gm.audioRepeat = 3.2;
+        if (Audio.triggerVacuumSilence) Audio.triggerVacuumSilence(1.3);
         if (gm.kind === 'pelog') {
           Audio.playGamelanPelog();
           setTicker('Suara GAMELAN PELOG mengalun... MATIKAN MONITOR SEGERA!', 'alert');
@@ -780,7 +817,9 @@
     } else {
       wt.knockInterval -= dt;
       if (wt.knockInterval <= 0) {
-        Audio.playWindowKnock(wt.side * 0.85, wt.urgent || wt.unprotectedTime > 5.5);
+        var knockUrgent = wt.urgent || wt.unprotectedTime > 5.5;
+        if (proAudio) proAudio.playSpatialKnock(wt.side, 0, 0.6, 3, knockUrgent ? 0.95 : 0.72);
+        Audio.playWindowKnock(wt.side * 0.85, knockUrgent);
         state.knockShakeTimer = 0.26;
         state.windowHandprintAlpha = Math.min(0.88, state.windowHandprintAlpha + 0.35);
         state.windowHandprintSide = wt.side;
@@ -835,6 +874,7 @@
     if (state.floodCooldown > 0) state.floodCooldown = Math.max(0, state.floodCooldown - dt);
     if (state.resettingTimer > 0) state.resettingTimer = Math.max(0, state.resettingTimer - dt);
     if (state.knockShakeTimer > 0) state.knockShakeTimer = Math.max(0, state.knockShakeTimer - dt);
+    if (darkAdapt) darkAdapt.update(dt);
 
     // Auto-dismiss first-time Hour 1 helper cue after 13s if still open
     if (state.firstCueVisible && state.elapsed >= 13) {
@@ -872,6 +912,16 @@
       if (state.dogHowlCooldown <= 0) {
         Audio.playDogHowl();
         state.dogHowlCooldown = (state.extreme ? 34 : 52) + Math.random() * 24;
+      }
+    }
+
+    // Occasional HRTF false acoustic cue behind the guard post (paranoia builder!)
+    if (proAudio && state.elapsed > 22 && state.gamelan.phase === 'idle' && !state.windowThreat.active) {
+      state.falseCueCooldown -= dt;
+      if (state.falseCueCooldown <= 0) {
+        var cues = ['handle', 'step_behind', 'creak'];
+        proAudio.playFalseCue(cues[Math.floor(Math.random() * cues.length)]);
+        state.falseCueCooldown = (state.extreme ? 18 : 26) + Math.random() * 18;
       }
     }
 
@@ -932,6 +982,9 @@
     updateThreats(dt);
     if (state.ended) return;
 
+    // Trigger 3-formant vocal horror if player is actively spotting CAM 02/03/05 entities
+    checkEntityVocalSpot();
+
     // Gentle sanity recovery when calm
     var highDanger =
       state.windowThreat.active ||
@@ -957,7 +1010,13 @@
     if (state.gamelan.phase !== 'idle') tension = Math.max(tension, state.monitorOn ? 0.95 : 0.45);
     if (state.windowThreat.active) tension = Math.max(tension, state.curtainClosed ? 0.65 : 0.95);
     tension = Math.max(tension, (100 - state.sanity) / 110);
-    Audio.setTension(tension);
+    state.tension = Math.max(0, Math.min(1, tension));
+    Audio.setTension(state.tension);
+
+    // Peripheral "did I just see that?!" shadow at edges of Jendela Pos
+    if (peripheralFX && state.viewMode === 'window' && !state.curtainClosed && !state.windowThreat.active) {
+      peripheralFX.update(dt, state.tension, 0);
+    }
 
     if (tension > 0.48) {
       state.heartbeatTimer -= dt;
@@ -1247,6 +1306,11 @@
       ctx.fillRect(0, 0, w, h);
     }
 
+    // Dark-adaptation glare & post-flash night blindness from Floodlight
+    if (darkAdapt) {
+      darkAdapt.draw(ctx, w, h, 'rgba(225, 255, 232, ' + (darkAdapt.getFlash() * 0.85).toFixed(3) + ')');
+    }
+
     // Light drizzle rain streaks (outdoor cams)
     if (state.currentCam !== 3) {
       ctx.strokeStyle = 'rgba(185, 238, 196, ' + (0.16 + lFlash * 0.22) + ')';
@@ -1280,6 +1344,11 @@
       var snowStrength = state.resettingTimer > 0 ? 0.78 : Math.min(1, state.switchStaticTimer / 0.18);
       drawSwitchSnow(ctx, w, h, t, snowStrength);
     }
+
+    // Analog PS1/CCTV post-processing: Bayer 4x4 dithering + VHS tracking tear + film grain + chiaroscuro vignette
+    if (FX) {
+      FX.drawPostFX(ctx, w, h, t, state.tension || 0, 'cctv');
+    }
   }
 
   // --- 6 PROCEDURAL CCTV SCENES (UPGRADED LOOP 1 + LOOP 2 ANOMALIES) ---
@@ -1295,6 +1364,7 @@
 
     ctx.fillStyle = '#0f1e13';
     ctx.fillRect(28, 66, 98, 58);
+    if (FX) FX.applyGrunge(ctx, 28, 66, 98, 58, 'plaster', 0.38, 101);
     ctx.beginPath();
     ctx.moveTo(18, 68); ctx.lineTo(77, 36); ctx.lineTo(136, 68); ctx.fill();
     // Dark colonial windows
@@ -1307,6 +1377,7 @@
     ctx.fillStyle = '#122216';
     ctx.beginPath();
     ctx.moveTo(0, 140); ctx.lineTo(w, 134); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.fill();
+    if (FX) FX.applyGrunge(ctx, 0, 134, w, h - 134, 'rust', 0.24, 104);
 
     // Flickering streetlamp on right
     var flicker = (Math.sin(t * 23) + Math.sin(t * 7.3)) > -1.42 ? 1 : 0.28;
@@ -1335,6 +1406,10 @@
     ctx.fillStyle = '#1e3525';
     ctx.fillRect(66, 70, 24, 88);
     ctx.fillRect(214, 70, 24, 88);
+    if (FX) {
+      FX.applyGrunge(ctx, 66, 70, 24, 88, 'plaster', 0.44, 102);
+      FX.applyGrunge(ctx, 214, 70, 24, 88, 'plaster', 0.44, 103);
+    }
     ctx.fillStyle = '#2d4b36';
     ctx.fillRect(62, 64, 32, 8);
     ctx.fillRect(210, 64, 32, 8);
@@ -1381,10 +1456,16 @@
       ctx.fill();
 
       // Creeping shadow silhouettes drifting through open center
-      ctx.fillStyle = 'rgba(4, 10, 6, 0.78)';
-      ctx.beginPath();
-      ctx.ellipse(152 + Math.sin(t * 2.8) * 6, 128, 14, 28, 0, 0, Math.PI * 2);
-      ctx.fill();
+      if (FX) {
+        FX.drawChiaroscuroGhost(ctx, 152 + Math.sin(t * 2.1) * 5, 126, 0.72, 'shadow_tall', t, 0.85, {
+          fps: 6, eyeColor: '#d9ffe0', jitter: 0.9
+        });
+      } else {
+        ctx.fillStyle = 'rgba(4, 10, 6, 0.78)';
+        ctx.beginPath();
+        ctx.ellipse(152 + Math.sin(t * 2.8) * 6, 128, 14, 28, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // Swung-inward left & right gate leaves (perspective slant)
       ctx.strokeStyle = '#08120a';
@@ -1458,6 +1539,7 @@
     // Crumbling concrete yard wall in background
     ctx.fillStyle = '#132518';
     ctx.fillRect(0, 110, w, 46);
+    if (FX) FX.applyGrunge(ctx, 0, 110, w, 46, 'plaster', 0.46, 201);
     ctx.fillStyle = '#0c180f';
     ctx.fillRect(72, 110, 16, 12);
     ctx.fillRect(198, 110, 22, 9);
@@ -1548,6 +1630,7 @@
     // Back mossy wall & creeping dark vines
     ctx.fillStyle = '#0d1a11';
     ctx.fillRect(0, 30, w, 98);
+    if (FX) FX.applyGrunge(ctx, 0, 30, w, 98, 'plaster', 0.42, 301);
     ctx.strokeStyle = '#1d3423';
     ctx.lineWidth = 2;
     for (var v = 18; v < 90; v += 24) {
@@ -1561,6 +1644,10 @@
     ctx.fillStyle = '#1b2f20';
     ctx.fillRect(100, 56, 8, 98);
     ctx.fillRect(212, 56, 8, 98);
+    if (FX) {
+      FX.applyGrunge(ctx, 100, 56, 8, 98, 'wood', 0.42, 303);
+      FX.applyGrunge(ctx, 212, 56, 8, 98, 'wood', 0.42, 304);
+    }
     ctx.beginPath();
     ctx.moveTo(78, 64); ctx.lineTo(160, 22); ctx.lineTo(242, 64); ctx.closePath();
     ctx.fillStyle = '#192d1f';
@@ -1633,6 +1720,7 @@
     // Old stone/brick well cylinder with staggered brick masonry texture!
     ctx.fillStyle = '#213828';
     ctx.fillRect(112, 126, 96, 60);
+    if (FX) FX.applyGrunge(ctx, 112, 126, 96, 60, 'plaster', 0.48, 302);
     ctx.strokeStyle = '#0d1a11';
     ctx.lineWidth = 1;
     for (var by = 136; by < 186; by += 10) {
@@ -1652,42 +1740,32 @@
     ctx.lineWidth = 4;
     ctx.stroke();
 
-    // ANOMALY: Pale peering face slowly rising from Sumur Tua + dripping hair & bony fingers!
+    // ANOMALY: Chiaroscuro peering face slowly rising from Sumur Tua (6 FPS uncanny stutter)
     if (isFaceAnomaly) {
       var emerge = Math.min(1, state.anomaly.age * 0.35);
-      var rise = (1 - emerge) * 14 + Math.sin(t * 3.4) * 2;
-      // Wet dark hair draping over rim
-      ctx.fillStyle = '#060c07';
-      ctx.beginPath();
-      ctx.ellipse(160, 114 + rise, 18, 19, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillRect(143, 114 + rise, 34, 15);
-
-      // Sunken pale face peering up
-      ctx.fillStyle = '#dbf2de';
-      ctx.beginPath();
-      ctx.ellipse(160, 117 + rise, 13, 15, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Deep hollow black eye sockets + tiny cold pupils + wide dark mouth
-      ctx.fillStyle = '#030604';
-      ctx.beginPath();
-      ctx.ellipse(154, 114 + rise, 3.8, 4.5, 0, 0, Math.PI * 2);
-      ctx.ellipse(166, 114 + rise, 3.8, 4.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(154, 114 + rise, 1.5, 1.5);
-      ctx.fillRect(166, 114 + rise, 1.5, 1.5);
-      ctx.fillStyle = '#030604';
-      ctx.beginPath();
-      ctx.ellipse(160, 125 + rise, 4.5, 5.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Splayed pale bony fingers gripping brick rim
-      ctx.fillStyle = '#cde8d1';
-      for (var lf = 0; lf < 4; lf++) {
-        ctx.fillRect(124 + lf * 3.5, 127 + (lf % 2), 2.5, 9);
-        ctx.fillRect(184 + lf * 3.5, 127 + (lf % 2), 2.5, 9);
+      var rise = (1 - emerge) * 16 + Math.sin(t * 3.4) * 2;
+      if (FX) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(104, 62, 112, 74);
+        ctx.clip();
+        FX.drawChiaroscuroGhost(ctx, 160, 118 + rise, 0.82, 'peeker_face', t, Math.min(1, 0.5 + emerge * 0.5), {
+          fps: 6,
+          hands: true,
+          scream: state.anomaly.stareTimer > 1.8,
+          eyeColor: '#e2ffe8',
+          jitter: 1.05
+        });
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#060c07';
+        ctx.beginPath();
+        ctx.ellipse(160, 114 + rise, 18, 19, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#dbf2de';
+        ctx.beginPath();
+        ctx.ellipse(160, 117 + rise, 13, 15, 0, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
 
@@ -1706,6 +1784,7 @@
     // Walls
     ctx.fillStyle = '#112015';
     ctx.fillRect(0, 0, w, h);
+    if (FX) FX.applyGrunge(ctx, 0, 0, w, h, 'plaster', 0.36, 401);
 
     // Dark abyss at end of hall
     ctx.fillStyle = '#030704';
@@ -1760,6 +1839,7 @@
     ctx.moveTo(288, 40); ctx.lineTo(238, 64); ctx.lineTo(238, 174); ctx.lineTo(288, 200); ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    if (FX) FX.applyGrunge(ctx, 238, 40, 50, 160, 'wood', 0.34, 402);
 
     // Swinging flickering porch bulb
     var bulbSway = Math.sin(t * 1.4) * 5;
@@ -1778,32 +1858,23 @@
       ctx.fillRect(vx - 100, 0, 200, 170);
     }
 
-    // ANOMALY: Elongated pale face leaning far out of the left doorway + clutching fingers
+    // ANOMALY: Chiaroscuro tall doorway silhouette leaning out of left doorway (6 FPS uncanny stutter)
     if (isAnomaly) {
-      var peek = Math.sin(t * 4.2) * 3.5;
-      // Dark clutching fingers on jamb
-      ctx.fillStyle = '#c4e2ca';
-      ctx.fillRect(79, 118, 6, 2.5);
-      ctx.fillRect(79, 122, 7, 2.5);
-      ctx.fillRect(79, 126, 6, 2.5);
-
-      // Elongated pale head tilting out from door gap
-      ctx.fillStyle = '#dff5e2';
-      ctx.beginPath();
-      ctx.ellipse(88 + peek, 94, 13, 22, 0.22, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#030604';
-      ctx.beginPath();
-      ctx.arc(85 + peek, 88, 3.3, 0, Math.PI * 2);
-      ctx.arc(94 + peek, 90, 3.3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(85 + peek, 88, 1.5, 1.5);
-      ctx.fillRect(94 + peek, 90, 1.5, 1.5);
-      ctx.fillStyle = '#030604';
-      ctx.beginPath();
-      ctx.ellipse(89 + peek, 104, 4, 8, 0.12, 0, Math.PI * 2);
-      ctx.fill();
+      var peek = Math.sin(t * 3.8) * 3.2;
+      if (FX) {
+        FX.drawChiaroscuroGhost(ctx, 84 + peek, 128, 0.95, 'shadow_tall', t, 0.94, {
+          fps: 6,
+          tilt: 0.14,
+          scream: state.anomaly.stareTimer > 1.6,
+          eyeColor: '#e2ffe8',
+          jitter: 1.1
+        });
+      } else {
+        ctx.fillStyle = '#dff5e2';
+        ctx.beginPath();
+        ctx.ellipse(88 + peek, 94, 13, 22, 0.22, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
 
@@ -1813,8 +1884,10 @@
     // Veranda wall & tiled floor
     ctx.fillStyle = '#112015';
     ctx.fillRect(0, 0, w, 134);
+    if (FX) FX.applyGrunge(ctx, 0, 0, w, 134, 'plaster', 0.38, 501);
     ctx.fillStyle = '#16291b';
     ctx.fillRect(0, 134, w, 82);
+    if (FX) FX.applyGrunge(ctx, 0, 134, w, 82, 'wood', 0.32, 502);
 
     // Porch floor tile grid
     ctx.strokeStyle = '#0c1810';
@@ -1880,19 +1953,24 @@
     ctx.moveTo(-26, -38); ctx.lineTo(-16, -36);
     ctx.stroke();
 
-    // ANOMALY: Translucent shadowy elderly silhouette sitting & rocking vigorously
+    // ANOMALY: Chiaroscuro shadowed sitter rocking vigorously in Kursi Goyang (6 FPS uncanny stutter)
     if (isAnomaly) {
-      ctx.fillStyle = 'rgba(7, 14, 9, 0.9)';
-      ctx.beginPath();
-      ctx.ellipse(-6, -34, 16, 25, 0.12, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(-4, -63, 12, 0, Math.PI * 2);
-      ctx.fill();
-      // Cold bright pinprick eyes staring straight into lens
-      ctx.fillStyle = '#f0fff3';
-      ctx.fillRect(-8, -65, 2.5, 2.5);
-      ctx.fillRect(-1, -65, 2.5, 2.5);
+      if (FX) {
+        FX.drawChiaroscuroGhost(ctx, -4, -36, 0.64, 'shadow_tall', t, 0.92, {
+          fps: 6,
+          scream: state.anomaly.stareTimer > 1.8,
+          eyeColor: '#f0fff3',
+          jitter: 0.75
+        });
+      } else {
+        ctx.fillStyle = 'rgba(7, 14, 9, 0.9)';
+        ctx.beginPath();
+        ctx.ellipse(-6, -34, 16, 25, 0.12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(-4, -63, 12, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.restore();
   }
@@ -1904,6 +1982,14 @@
     ctx.beginPath();
     ctx.moveTo(0, 10); ctx.lineTo(118, 66); ctx.lineTo(118, 162); ctx.lineTo(0, h); ctx.closePath();
     ctx.fill();
+    if (FX) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(0, 10); ctx.lineTo(118, 66); ctx.lineTo(118, 162); ctx.lineTo(0, h); ctx.closePath();
+      ctx.clip();
+      FX.applyGrunge(ctx, 0, 10, 118, h - 10, 'rust', 0.48, 601);
+      ctx.restore();
+    }
     ctx.strokeStyle = '#0a140d';
     ctx.lineWidth = 2;
     for (var x = 12; x < 116; x += 12) {
@@ -1915,6 +2001,14 @@
     ctx.beginPath();
     ctx.moveTo(w, 8); ctx.lineTo(208, 64); ctx.lineTo(208, 162); ctx.lineTo(w, h); ctx.closePath();
     ctx.fill();
+    if (FX) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(w, 8); ctx.lineTo(208, 64); ctx.lineTo(208, 162); ctx.lineTo(w, h); ctx.closePath();
+      ctx.clip();
+      FX.applyGrunge(ctx, 208, 8, w - 208, h - 8, 'plaster', 0.42, 602);
+      ctx.restore();
+    }
     ctx.strokeStyle = '#33573d';
     ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(w, 12); ctx.lineTo(204, 65); ctx.stroke();
@@ -1946,7 +2040,7 @@
     ctx.fill();
   }
 
-  // --- SOSOK PUTIH (CREEPIER POCONG / KUNTILANAK SILHOUETTES) ---
+  // --- SOSOK PUTIH (CHIAROSCURO POCONG / KUNTILANAK WITH 6 FPS UNCANNY STUTTER) ---
   function drawStalker(ctx, w, h, t, kind, stage, camIdx) {
     var x = w * 0.5;
     var y = h * 0.72;
@@ -1957,130 +2051,47 @@
     else if (camIdx === 3) { x = 162; y = 162; scale = 0.94; } // CAM 04 Lorong
     else if (camIdx === 5) { x = 160; y = 192; scale = 1.44; } // CAM 06 Belakang Pos (CLOSE!)
 
-    // Eerie micro-twitch & Pocong subtle hop or Kuntilanak ghostly hover
-    var jitterX = Math.sin(t * 29) > 0.91 ? (Math.random() * 4 - 2) : 0;
+    // Eerie micro-twitch & Pocong subtle hop or Kuntilanak ghostly hover (6 FPS stuttered)
+    var ut = FX ? FX.uncannyTime(t, 6) : t;
+    var jitterX = Math.sin(ut * 29) > 0.86 ? (Math.sin(ut * 97) * 2.5) : 0;
     var motionY = 0;
     if (kind === 'pocong') {
-      // Periodic subtle hop-pause rhythm
-      var hopCycle = t % 2.4;
+      var hopCycle = ut % 2.4;
       motionY = hopCycle < 0.35 ? -Math.sin((hopCycle / 0.35) * Math.PI) * 8 : 0;
     } else {
-      motionY = Math.sin(t * 2.2) * 3.5 - 3;
+      motionY = Math.sin(ut * 2.2) * 3.5 - 3;
     }
 
+    // Ground contact shadow
+    ctx.save();
+    ctx.translate(x + jitterX, y);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = 'rgba(2, 6, 3, 0.62)';
+    ctx.beginPath();
+    ctx.ellipse(0, 3, 17, 4.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    if (FX) {
+      var isClose = camIdx === 5;
+      var ghostKind = kind === 'pocong' ? 'pocong' : 'kuntilanak';
+      var ghostScale = scale * (kind === 'pocong' ? 0.74 : 0.76);
+      var offsetY = (kind === 'pocong' ? 58 : 64) * ghostScale;
+      FX.drawChiaroscuroGhost(ctx, x + jitterX, y + motionY - offsetY, ghostScale, ghostKind, t, 0.96, {
+        fps: 6,
+        scream: isClose,
+        eyeColor: '#dcffe4',
+        jitter: isClose ? 1.55 : 0.85
+      });
+      return;
+    }
+
+    // Minimal fallback if HorrorFX is absent
     ctx.save();
     ctx.translate(x + jitterX, y + motionY);
     ctx.scale(scale, scale);
-
-    // Subtle ground contact shadow
-    ctx.fillStyle = 'rgba(3, 7, 4, 0.55)';
-    ctx.beginPath();
-    ctx.ellipse(0, 3 - motionY * 0.5, 16, 4.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (kind === 'pocong') {
-      // Bound white kafan shroud with knotted top-ears (tali pocong)
-      ctx.fillStyle = 'rgba(222, 248, 226, 0.92)';
-      ctx.beginPath();
-      ctx.moveTo(-4, -97);
-      ctx.lineTo(0, -86);
-      ctx.lineTo(5, -96);
-      ctx.lineTo(9, -78);
-      ctx.quadraticCurveTo(18, -50, 15, -16);
-      ctx.lineTo(8, 0);
-      ctx.lineTo(-8, 0);
-      ctx.lineTo(-15, -16);
-      ctx.quadraticCurveTo(-18, -50, -9, -78);
-      ctx.closePath();
-      ctx.fill();
-
-      // Earth-stained lower hem & shroud vertical crease shading
-      ctx.fillStyle = 'rgba(55, 82, 62, 0.32)';
-      ctx.fillRect(-10, -15, 20, 15);
-      ctx.strokeStyle = 'rgba(70, 105, 78, 0.45)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(-4, -74); ctx.lineTo(-6, -16);
-      ctx.moveTo(5, -74); ctx.lineTo(7, -16);
-      ctx.stroke();
-
-      // Shroud ties (tali pocong: head, torso, feet)
-      ctx.strokeStyle = '#314b37';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(-10, -78); ctx.lineTo(10, -78);
-      ctx.moveTo(-16, -42); ctx.lineTo(16, -42);
-      ctx.moveTo(-11, -14); ctx.lineTo(11, -14);
-      ctx.stroke();
-
-      // Sunken shadowed face opening + gaunt hollow gaze
-      ctx.fillStyle = '#070f08';
-      ctx.beginPath();
-      ctx.ellipse(0, -62, 8.5, 10.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#9bb8a0';
-      ctx.beginPath();
-      ctx.ellipse(0, -62, 6, 7.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#040805';
-      ctx.fillRect(-5, -65, 3.5, 4);
-      ctx.fillRect(1.5, -65, 3.5, 4);
-      ctx.fillRect(-3, -57, 6, 2.5);
-      // Faint eerie cold glint in eyes
-      ctx.fillStyle = '#ecfff0';
-      ctx.fillRect(-4, -64, 1.5, 1.5);
-      ctx.fillRect(2.5, -64, 1.5, 1.5);
-    } else {
-      // Kuntilanak — long pale tattered gown swaying & cascading dark hair
-      var hemSway = Math.sin(t * 2.6) * 3;
-      ctx.fillStyle = 'rgba(218, 245, 224, 0.88)';
-      ctx.beginPath();
-      ctx.moveTo(-10, -64);
-      ctx.lineTo(10, -64);
-      ctx.lineTo(22 + hemSway, 2);
-      ctx.lineTo(10 + hemSway, -4);
-      ctx.lineTo(0 + hemSway * 0.5, 3);
-      ctx.lineTo(-11 + hemSway, -3);
-      ctx.lineTo(-22 + hemSway, 2);
-      ctx.closePath();
-      ctx.fill();
-
-      // Pale hanging arms
-      ctx.strokeStyle = 'rgba(202, 232, 208, 0.78)';
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.moveTo(-11, -58); ctx.lineTo(-17, -26);
-      ctx.moveTo(11, -58); ctx.lineTo(17, -26);
-      ctx.stroke();
-
-      // Wild tangled long dark hair draping past shoulders
-      ctx.fillStyle = '#050b06';
-      ctx.beginPath();
-      ctx.ellipse(0, -76, 14, 15, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(-14, -76);
-      ctx.lineTo(-18, -28);
-      ctx.lineTo(-8, -36);
-      ctx.lineTo(0, -24);
-      ctx.lineTo(9, -35);
-      ctx.lineTo(18, -28);
-      ctx.lineTo(14, -76);
-      ctx.closePath();
-      ctx.fill();
-
-      // Tilted pale visage peeking through hair strands
-      ctx.fillStyle = '#d4eed8';
-      ctx.beginPath();
-      ctx.ellipse(0, -73, 6.5, 8.5, 0.12, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#040805';
-      ctx.fillRect(-4.5, -75, 3, 3.2);
-      ctx.fillRect(1.5, -75, 3, 3.2);
-      // Faint crooked grin
-      ctx.fillRect(-3.5, -69, 7, 1.8);
-    }
-
+    ctx.fillStyle = 'rgba(220, 246, 224, 0.88)';
+    ctx.fillRect(-12, -84, 24, 84);
     ctx.restore();
   }
 
@@ -2132,47 +2143,32 @@
       }
     }
 
-    // If KETUKAN KACA threat is active, draw terrifying pale face/hand pressing glass!
+    // Peripheral silent edge apparition outside glass ("Did I just see that?!")
+    if (peripheralFX && !state.curtainClosed && !wt.active) {
+      peripheralFX.draw(ctx, w, h, t);
+    }
+
+    // If KETUKAN KACA threat is active, draw Chiaroscuro pressed face (6 FPS uncanny stutter)!
     if (wt.active) {
       var px = wt.side < 0 ? 96 : 224;
       var py = 104 + Math.sin(t * 3.4) * 3;
-      var knockPulse = state.knockShakeTimer > 0 ? 0.95 : 0.78;
-      var alpha = state.curtainClosed ? 0.2 : Math.min(0.95, knockPulse + lFlash * 0.25);
+      var knockPulse = state.knockShakeTimer > 0 ? 0.96 : 0.82;
+      var alpha = state.curtainClosed ? 0.22 : Math.min(0.96, knockPulse + lFlash * 0.25);
 
-      // Dark halo of long hair / shroud outside glass
-      ctx.fillStyle = 'rgba(4, 8, 6, ' + (alpha * 0.9) + ')';
-      ctx.beginPath();
-      ctx.ellipse(px, py + 4, 29, 42, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Pale blurry face pressed near glass pane
-      ctx.fillStyle = 'rgba(218, 234, 222, ' + alpha + ')';
-      ctx.beginPath();
-      ctx.ellipse(px, py, 20, 27, wt.side * 0.09, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Deep sunken eyes & gaping mouth
-      ctx.fillStyle = 'rgba(5, 9, 7, ' + alpha + ')';
-      ctx.beginPath();
-      ctx.arc(px - 7, py - 5, 4.6, 0, Math.PI * 2);
-      ctx.arc(px + 7, py - 5, 4.6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(240, 255, 245, ' + alpha + ')';
-      ctx.fillRect(px - 7, py - 5, 1.5, 1.5);
-      ctx.fillRect(px + 7, py - 5, 1.5, 1.5);
-      ctx.fillStyle = 'rgba(5, 9, 7, ' + alpha + ')';
-      ctx.beginPath();
-      ctx.ellipse(px, py + 11, 6, 7, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Pale fingers pressed flat against pane
-      var hx = wt.side < 0 ? px + 26 : px - 26;
-      ctx.fillStyle = 'rgba(202, 220, 208, ' + (alpha * 0.85) + ')';
-      ctx.beginPath();
-      ctx.ellipse(hx, py + 20, 9, 11, 0, 0, Math.PI * 2);
-      ctx.fill();
-      for (var f = -2; f <= 2; f++) {
-        ctx.fillRect(hx + f * 4 - 1, py + 1, 2.5, 16);
+      if (FX) {
+        FX.drawChiaroscuroGhost(ctx, px, py, 1.15, 'peeker_face', t, alpha, {
+          fps: 6,
+          hands: true,
+          tilt: wt.side * 0.12,
+          scream: wt.urgent || wt.unprotectedTime > 4.5,
+          eyeColor: '#e6fff0',
+          jitter: state.knockShakeTimer > 0 ? 2.2 : 0.85
+        });
+      } else {
+        ctx.fillStyle = 'rgba(218, 234, 222, ' + alpha + ')';
+        ctx.beginPath();
+        ctx.ellipse(px, py, 20, 27, wt.side * 0.09, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
 
@@ -2190,7 +2186,7 @@
       ctx.fillRect(wx - 0.8, dr.y, 1.8, 2.2);
     }
 
-    // Wooden window muntins (cross frame)
+    // Wooden window muntins (cross frame) with weathered wood grit
     ctx.strokeStyle = '#362519';
     ctx.lineWidth = 8;
     ctx.strokeRect(24, 18, w - 48, h - 36);
@@ -2198,6 +2194,10 @@
     ctx.moveTo(w / 2, 18); ctx.lineTo(w / 2, h - 18);
     ctx.moveTo(24, h * 0.52); ctx.lineTo(w - 24, h * 0.52);
     ctx.stroke();
+    if (FX) {
+      FX.applyGrunge(ctx, w / 2 - 4, 18, 8, h - 36, 'wood', 0.48, 706);
+      FX.applyGrunge(ctx, 24, h * 0.52 - 4, w - 48, 8, 'wood', 0.48, 707);
+    }
 
     // Rich textured sliding batik cloth curtains from left & right!
     var maxHalf = (w - 46) * 0.5;
@@ -2239,20 +2239,31 @@
     for (var rg = 28; rg < 20 + cw; rg += 18) ctx.fillRect(rg, 14, 3, 6);
     for (var rg2 = w - 30; rg2 > w - 20 - cw; rg2 -= 18) ctx.fillRect(rg2, 14, 3, 6);
 
-    // Guard post outer timber wall border
+    // Guard post outer timber wall border with aged wood grunge
     ctx.fillStyle = '#18120d';
     ctx.fillRect(0, 0, w, 15);
     ctx.fillRect(0, h - 16, w, 16);
     ctx.fillRect(0, 0, 21, h);
     ctx.fillRect(w - 21, 0, 21, h);
+    if (FX) {
+      FX.applyGrunge(ctx, 0, 0, w, 15, 'wood', 0.48, 701);
+      FX.applyGrunge(ctx, 0, h - 16, w, 16, 'wood', 0.48, 702);
+      FX.applyGrunge(ctx, 0, 0, 21, h, 'wood', 0.48, 703);
+      FX.applyGrunge(ctx, w - 21, 0, 21, h, 'wood', 0.48, 704);
+    }
 
     ctx.restore();
+
+    if (FX) {
+      FX.drawPostFX(ctx, w, h, t, state.tension || 0, 'chiaroscuro');
+    }
   }
 
   function drawCurtainPanel(ctx, x, y, width, height, dir) {
     if (width <= 1) return;
     ctx.fillStyle = '#251b14';
     ctx.fillRect(x, y, width, height);
+    if (FX) FX.applyGrunge(ctx, x, y, width, height, 'fabric', 0.42, 705);
 
     // Vertical drapery folds (alternating shadow & warm cloth highlight)
     var step = 12;
@@ -2427,10 +2438,23 @@
 
     Audio.setCricketsSilent(true);
     Audio.setTension(0.2);
-    Audio.playJumpscare();
+    if (proAudio) {
+      proAudio.playVocalHorror('shriek_scare', 0, 0, -0.2, 1.0);
+      Audio.playStaticBurst(0.65, 0.24);
+    } else {
+      Audio.playJumpscare();
+    }
     Audio.haptic([120, 40, 180, 40, 220], 'heavy');
     triggerFlash('red');
-    renderJumpscareFace(causeKey);
+
+    var scareKind = (causeKey === 'window_early' || causeKey === 'window_ignore' || causeKey === 'anomaly_stare')
+      ? 'peeker_face'
+      : 'pocong';
+    if (FX) {
+      FX.triggerCinematicScare({ kind: scareKind, durationMs: 820 });
+    } else {
+      renderJumpscareFace(causeKey);
+    }
 
     var survivedMins = Math.floor((state.elapsed / TOTAL_SHIFT_SECONDS) * TOTAL_SHIFT_MINUTES);
     var save = loadSave();
@@ -2520,6 +2544,8 @@
     state = createInitialState(selectedExtreme);
     state.running = true;
     state.switchStaticTimer = 0.24;
+    if (FX) darkAdapt = FX.createDarkAdaptation();
+    if (peripheralFX) peripheralFX.reset();
 
     if (dom.phoneShell) {
       dom.phoneShell.classList.toggle('extreme-mode', state.extreme);

@@ -1,0 +1,104 @@
+'use strict';
+/* Lakon karangan “Jaka Wening Mencari Nyala”. Bukan bagian dari pakem mana pun.
+   Tanda dalam kurung kurawal: ketukan 1-8, ! bila bukan dari kitab, arah, lalu kata yang disorot.
+   > maju, < mundur, ^ mengangkat atau menengadah, v menunduk, * dodogan (ketukan pada kotak wayang) */
+const TOKOH = { jaka: { n: 'Jaka Wening', tabu: 'v', p: 'Jaka Wening tidak pernah menunduk kepada siapa pun.' }, lirih: { n: 'Rara Lirih', tabu: '<', p: 'Rara Lirih tidak pernah mundur.' }, murka: { n: 'Prabu Kala Murka', tabu: '^', p: 'Prabu Kala Murka tidak pernah menengadah. Ia takut langit.' }, garing: { n: 'Ki Garing', tabu: '', p: 'Ki Garing boleh apa saja, asal lucu.' } };
+const BABAK = [
+  { n: 'Pathet Nem', w: 'pukul sembilan malam', bpm: 74, bal: [[0, 2, 1, 2, 0, 2, 1, 4], [3, 2, 1, 2, 3, 1, 2, 0]] },
+  { n: 'Pathet Sanga', w: 'tengah malam', bpm: 82, bal: [[4, 1, 4, 0, 4, 1, 2, 1], [3, 0, 3, 1, 2, 1, 0, 4]] },
+  { n: 'Pathet Manyura', w: 'menjelang subuh', bpm: 90, bal: [[1, 2, 1, 0, 1, 2, 3, 2], [4, 3, 2, 1, 3, 2, 0, 1]] }
+];
+const LAKON = [
+  { b: 0, j: 'Dukuh Tanpa Api', main: 'jaka', lawan: 'lirih', sisi: ['garing', 'lirih', 'jaka', 'garing'], liar: 0, l: [
+    'Malam turun di Karang Asat. Jaka Wening {6>melangkah} keluar.',
+    'Ia {3^menengadah}, mencari asap dapur, lalu {7<surut}.',
+    'Semua tungku padam. Ia {4>mendekati} rumah Rara Lirih.',
+    '“Kakang, api kita dicuri.” Jaka Wening {6<tersentak}.',
+    'Ia {2^mengangkat} tangan, dan {6^bersumpah} kepada malam.',
+    '“Akan kubawa pulang.” Ia {3>maju} selangkah, {6>selangkah} lagi.',
+    'Rara Lirih menahan lengannya. Ia {4<mundur}, lalu {7>berangkat}.',
+    'Kotak wayang berbunyi {4*dhog}, dan {8*dhog}.'] },
+  { b: 0, j: 'Alas Tanpa Suara', main: 'jaka', lawan: null, sisi: ['garing', 'murka', 'lirih', 'garing'], liar: 1, l: [
+    'Hutan itu tidak punya suara. Jaka Wening {5>masuk}.',
+    'Ia {2>menyibak} dahan, {4>menyibak} lagi, {7<tertahan} akar.',
+    'Ada yang mengikuti langkahnya. Ia {4<berbalik}, {7>maju} lagi.',
+    'Ia {3^mendongak}. Di dahan banyak yang duduk, dan diam.',
+    '“Siapa di sana?” Ia {4^mengangkat} obor yang tidak {7<menyala}.',
+    'Tidak ada jawaban. Ia {3>melangkah}, {5>melangkah}, {7>melangkah}.',
+    'Langkahnya terdengar {3*satu}, {5*dua}, {7*tiga}.',
+    'Langkah keempat bukan miliknya. Ia {4>berlari}, {7>berlari}.'] },
+  { b: 0, j: 'Ki Garing Mencari Singkong', main: 'garing', lawan: 'jaka', sisi: ['lirih', 'murka', 'jaka', 'lirih'], liar: 2, l: [
+    'Ki Garing {3>muncul} dari semak, {6vmembungkuk} mencari singkong.',
+    '“Kang Wening, perutku bunyi!” {4*Dhog}. {6*Dhog}.',
+    'Ia {2vmencabut} satu, {4vmencabut} dua, {7<terjengkang}.',
+    '“Ini singkong kok punya jari?” Ia {5<melompat} ke belakang.',
+    'Jaka Wening diam. Ki Garing {4>mengintip}, {7vmenunduk} lagi.',
+    'Yang di dalam tanah {3*mengetuk}, {5*mengetuk}, {7*mengetuk}.',
+    '“Permisi, Mbah.” Ki Garing {4vmenimbun}, lalu {7<undur} diri.',
+    'Penonton tertawa. Ki Garing belum {6^melucu}.'] },
+  { b: 1, j: 'Gerbang Kala Murka', main: 'murka', lawan: 'jaka', sisi: ['garing', 'lirih', 'garing', 'lirih'], liar: 2, l: [
+    'Gerbang terbuka. Prabu Kala Murka {4>keluar}, bumi {7*bergetar}.',
+    '“Siapa minta api?” Ia {3>maju}, {6>maju} lagi.',
+    'Ia {4vmembungkuk} mengendus. {7!^menatap kalian}',
+    '“Apimu kusimpan di perutku.” Ia {3<mundur}, {6*menepuk} perut.',
+    'Di dalamnya ada suara orang {4*mengetuk}, {6*mengetuk}.',
+    'Ia {3>menerkam}, Jaka mengelak. {6!vtutup lampunya}',
+    'Ia {2>mengejar}, {4>mengejar}, {7<terengah}.',
+    '“Kembalilah jika lakonmu {4vtamat}.” {7!<berhenti}'] },
+  { b: 1, j: 'Gara-gara', main: 'garing', lawan: 'lirih', sisi: ['jaka', 'murka', 'murka', 'jaka'], liar: 2, l: [
+    'Tengah malam. Ki Garing {3>masuk}, {6vmemberi hormat}.',
+    '“Rara, kenapa penonton kita {4^duduknya} tinggi {7^sekali}?”',
+    'Penonton tertawa. Ia {4*mengetuk}, {6*mengetuk}, {8*mengetuk}.',
+    '“Yang di pojok itu {4>siapa}?” {7!^panggil namanya}',
+    'Tidak ada yang tertawa. Ki Garing {4<bergeser}, {7<bergeser}.',
+    '“Kalian sudah {3*makan}? Sudah {5*minum}? Sudah {7*dikubur}?”',
+    'Penonton tertawa lama sekali. {4!<turunkan tanganmu} {7*Dhog}.',
+    'Ki Garing {4vmenunduk}. Ia ingin {7>pulang}.'] },
+  { b: 1, j: 'Rara Lirih Menyusul', main: 'lirih', lawan: 'murka', sisi: ['garing', 'jaka', 'garing', 'jaka'], liar: 3, l: [
+    'Rara Lirih {3>berjalan} sendiri, {7>mengikuti} bau asap.',
+    'Ia {3vmemungut} selendang Jaka. {6!^lihat siapa di belakangmu}',
+    'Gerbang tertutup. Ia {3*mengetuk}, {5*mengetuk}.',
+    'Dari dalam ada yang {4*membalas}. {7!>buka kelirnya}',
+    '“Kembalikan Kakangku.” Ia {3>maju}, {5>maju}, {7>maju}.',
+    'Kala Murka tertawa. Rara Lirih {4^mengangkat} tangan.',
+    '{3!vtidurlah} Ia {6^menatap} langit untuk mereka.',
+    'Lampu di dalam perut raksasa {3*berdetak}, {5*berdetak}, {7*berdetak}.'] },
+  { b: 2, j: 'Perang Dua Bayangan', main: 'jaka', lawan: 'murka', sisi: ['lirih', 'garing', 'lirih', 'garing'], liar: 3, l: [
+    'Jaka Wening {2>menerjang}, {4>menerjang}, {7<terpental}.',
+    'Ia bangkit, {3^menghunus} keris. {6!vmenyembah} raksasa.',
+    'Kala Murka memukul. Ia {3<mengelak}, {5<mengelak}, {7>membalas}.',
+    '“Kau tidak punya api.” {3!vIa berlutut}. Ia {6>maju}.',
+    '{2*Dhog}, {3*dhog}, {5*dhog}, {6*dhog}. Tangan mereka beradu.',
+    'Ia {2^melompat}, {4>menusuk}, {7<mundur}.',
+    'Perut raksasa retak. {3!vIa menunduk hormat}. Ia {6^mengangkat} keris.',
+    'Dari retakan itu keluar {4*tangan}, {6*tangan}, {8*tangan}.'] },
+  { b: 2, j: 'Adegan yang Tidak Ada di Kitab', main: 'lirih', lawan: 'jaka', sisi: ['murka', 'garing', 'murka', 'lirih'], liar: 4, l: [
+    'Tidak ada yang menulis bagian ini. Rara Lirih {5>berjalan}.',
+    'Ia {3>melewati} bangku penonton. Semuanya {6^menengok}.',
+    'Bangku mereka basah oleh tanah. {3!<Ia mundur}. Ia {6>terus}.',
+    '“Kami sudah lama duduk.” Ia {4vberlutut} di samping mereka.',
+    '“Dulu dalangnya berhenti.” {3!<Pergilah}. Ia {6>mendekat}.',
+    '“Kami belum tahu akhirnya.” Ia {3^mengangkat} pelita, {6^lebih tinggi}.',
+    '{2!<Mundur}, {4!<mundur}. Ia {7>tidak pergi}.',
+    'Ia {3*mengetuk} bangku kosong, {5*mengetuk}, {7*mengetuk}.'] },
+  { b: 2, j: 'Tancep Kayon', main: 'jaka', lawan: 'murka', sisi: ['lirih', 'garing', 'garing', 'lirih'], liar: 2, l: [
+    'Kala Murka rebah. Jaka Wening {4>berdiri} di atas {7^perutnya}.',
+    'Di dalam sana semua api Karang Asat {4^menyala}. {7!vBersujudlah}',
+    'Ia {3>mengulurkan} tangan, {5>mengulurkan} lagi. {7*Dhog}.',
+    'Penonton {3*mengetuk}, {4*mengetuk}, {6*mengetuk}, {7*mengetuk}.',
+    'Kitab di pangkuanmu berhenti di sini. Halaman terakhirnya {6^sobek}.'] }
+];
+/* tiga sobekan catatan guru, didapat dari adegan yang dimainkan bersih */
+const LEMBAR = ['Catatan Ki Lengkara, sobekan pertama: “Empat puluh tahun lalu tanah Watu Ireng longsor saat lakon ini dimainkan. Dalangnya lari. Mereka tidak.”', 'Sobekan kedua: “Mereka datang setiap tahun. Bukan mau dalangnya. Mereka mau tahu akhirnya.”', 'Sobekan ketiga: “Jangan bunuh Kala Murka di akhir. Kitab itu diubah orang yang malu. Berikan nyalanya kepada mereka, lalu pamit.”'];
+const AKHIR = {
+  pulang: ['Penonton Pulang', 'Jaka Wening tidak menghunus kerisnya. Ia mengambil nyala itu dan mengulurkannya ke arah penonton.\n\nDi balik kelir, satu per satu pelita kecil menyala. Lalu bergerak menjauh, menuruni bukit, ke arah makam lama.\n\nTepuk tangan terakhir terdengar sangat pelan, seperti tanah jatuh.\n\nKayon kamu tancapkan. Lakon ini sudah tamat.'],
+  tancep: ['Tancep Kayon', 'Kala Murka mati. Gamelan ditutup dengan gong.\n\nPenonton diam sebentar, lalu pulang tanpa bertepuk tangan. Di bangku mereka tertinggal tanah basah dan karcis tahun depan.\n\nMalam ini kamu selamat. Lakonnya belum.'],
+  pengganti: ['Dalang Pengganti', 'Kayon kamu tancapkan, tetapi tanganmu tidak mau turun.\n\nKi Lengkara bangun dari tikar, membersihkan bajunya, dan pulang tanpa menoleh.\n\nTahun depan, di malam yang sama, tanganmu mulai lagi dari adegan pertama.'],
+  robek: ['Kelir Robek', 'Kain itu robek dari bawah, sepanjang satu kuku.\n\nPenonton tidak pernah ingin melihat bayangan. Mereka ingin melihat siapa yang menggerakkannya.'],
+  padam: ['Blencong Padam', 'Tanpa lampu tidak ada bayangan.\n\nTanpa bayangan, tidak ada lagi yang memisahkan kamu dari mereka. Di gelap itu gamelan tetap bermain, padahal penabuhnya sudah pulang sejak tengah malam.'],
+  digerakkan: ['Digerakkan', 'Ada gapit di punggungmu. Ada tuding di kedua pergelangan tanganmu.\n\nDi sisi lain kelir, kerumunan itu mendesah kagum. Belum pernah mereka melihat wayang yang begini hidup.'],
+  senyap: ['Senyap', 'Kamu berhenti.\n\nGong terakhir habis gemanya. Di balik kelir terdengar ratusan orang berdiri bersamaan.\n\nEmpat puluh tahun lalu mereka ditinggal di tengah lakon. Kali ini mereka tidak menunggu.']
+};
+const urai = s => { const ev = [], pot = []; let k = 0; s.replace(/\{(\d)(!?)([<>^v*])([^}]*)\}/g, (m, b, f, d, w, i) => { if (i > k) pot.push(s.slice(k, i)); const e = { b: +b, d, w, f: !!f, st: 0 }; ev.push(e); pot.push(e); k = i + m.length; }); if (k < s.length) pot.push(s.slice(k)); return { ev, pot }; };
+/* pemeriksa naskah untuk pengujian: perintah asli tidak boleh melanggar pantangan tokohnya */
+const periksa = () => LAKON.flatMap((a, i) => a.l.flatMap((s, j) => urai(s).ev.filter(e => !e.f && e.d === TOKOH[a.main].tabu || e.f && a.b === 2 && e.d !== TOKOH[a.main].tabu).map(e => `${i}:${j} ${e.w}`)));

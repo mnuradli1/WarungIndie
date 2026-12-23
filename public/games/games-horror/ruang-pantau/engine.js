@@ -373,8 +373,8 @@ const Engine = (() => {
   }
 
   /* salin bingkai terakhir ke sebuah tekstur (dipakai layar monitor di dalam ruangan) */
-  function snap(t) {
-    for (const m of t.mips) for (let y = 0, i = 0; y < m.h; y++) { const o = ((y + 0.5) / m.h * H | 0) * W; for (let x = 0; x < m.w; x++, i++) m.d[i] = out[o + ((x + 0.5) / m.w * W | 0)]; }
+  function snap(t, k = 1) {
+    for (const m of t.mips) for (let y = 0, i = 0; y < m.h; y++) { const o = ((y + 0.5) / m.h * H | 0) * W; for (let x = 0; x < m.w; x++, i++) { const p = out[o + ((x + 0.5) / m.w * W | 0)]; m.d[i] = 0xff000000 | ((p >> 16 & 255) * k) << 16 | ((p >> 8 & 255) * k) << 8 | ((p & 255) * k); } }
   }
 
   /* ---------- lampu panggang ---------- */

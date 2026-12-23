@@ -63,6 +63,11 @@
           </span>
         </button>
 
+        <button id="btn-mic-toggle" type="button" class="btn-mic-pill" aria-pressed="false">
+          <span class="mic-pill-dot" aria-hidden="true"></span>
+          <span id="mic-toggle-label">🎙️ MIC STUDIO: MATI (OPSIONAL)</span>
+        </button>
+
         <button id="btn-start" type="button" class="btn-primary btn-start">
           MULAI SIARAN 00:00
         </button>
@@ -90,6 +95,10 @@
         </div>
 
         <div class="hud-right">
+          <span id="hud-mic-indicator" class="hud-mic-indicator hidden" title="Mic Studio Aktif" aria-label="Mikrofon Studio Aktif">
+            <span id="hud-mic-dot" class="hud-mic-dot"></span>
+            <span>MIC</span>
+          </span>
           <button id="btn-mute" type="button" class="icon-btn" aria-label="Bisu / Suara" title="Suara">
             <span id="mute-icon">&#128266;</span>
           </button>
@@ -264,6 +273,9 @@
     </section>
   </div>
 
+  <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/horror-audio-pro.js" defer></script>
+  <script src="../shared/horror-mic.js" defer></script>
   <script src="audio.js" defer></script>
   <script src="game.js" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>

@@ -9,6 +9,14 @@
 
   var STORAGE_KEY = 'kamar_jenazah_v1';
   var Audio = global.MorgueAudio;
+  var FX = global.HorrorFX || null;
+  var proAudio = (Audio && Audio.pro)
+    ? Audio.pro
+    : (global.HorrorAudioPro && typeof global.HorrorAudioPro.create === 'function'
+      ? global.HorrorAudioPro.create('morgue')
+      : null);
+  var darkAdapt = FX ? FX.createDarkAdaptation() : null;
+  var peripheral = FX ? FX.createPeripheralController() : null;
 
   // ==================== PERSISTENT SAVE ====================
   var defaultSave = {
@@ -230,6 +238,11 @@
     // Atmosphere & particles
     neonBrightness: 1,
     neonFlickerTimer: 2.5,
+    neonBlackoutTimer: 0,
+    nextBlackoutTimer: 16.0,
+    falseCueTimer: 11.0,
+    possessedStirTimer: 0,
+    tension: 0.08,
     heartbeatTimer: 1.2,
     breathCycle: 0,
     particles: [],
@@ -447,10 +460,16 @@
     state.lockerRightOpen = 0;
     state.neonBrightness = 1;
     state.neonFlickerTimer = 2.0;
+    state.neonBlackoutTimer = 0;
+    state.nextBlackoutTimer = state.hardMode ? 11.5 : 17.5;
+    state.falseCueTimer = state.hardMode ? 8.5 : 13.0;
+    state.possessedStirTimer = 0;
+    state.tension = 0.08;
     state.heartbeatTimer = 1.4;
     state.breathCycle = 0;
     state.particles = [];
     state.banishedCount = 0;
+    if (peripheral) peripheral.reset();
 
     el.hudModeTag.classList.toggle('hidden', !state.hardMode);
     el.modalClipboard.classList.add('hidden');
@@ -470,6 +489,9 @@
     document.title = '01:00 — Ruang Pemulasaraan';
     Audio.unlock();
     Audio.setDreadLevel(0.1);
+    if (proAudio) {
+      proAudio.setInfrasound(0.1);
+    }
     Audio.playTrayClink();
   }
 
@@ -744,6 +766,25 @@
     el.modalSeal.classList.add('hidden');
   }
 
+  function triggerFailClimax(reason, durationSec) {
+    state.phase = 'climax_fail';
+    state.climaxTimer = 0;
+    state.climaxDuration = durationSec || 1.65;
+    state.climaxReason = reason;
+    Audio.playJumpscareStinger();
+    if (proAudio) {
+      proAudio.playVocalHorror('shriek_scare', 0, 0.08, -0.22, 1.12);
+    }
+    if (FX) {
+      FX.triggerCinematicScare({ kind: 'morgue_face', durationMs: 920 });
+    }
+    if (darkAdapt) {
+      darkAdapt.triggerFlash(0.88);
+    }
+    Audio.vibrate([120, 40, 220, 40, 260], el.frame, 'lg');
+    flashScreen('red', 420);
+  }
+
   function confirmFinalSeal() {
     if (state.selectedSealTarget < 0 || state.phase !== 'playing') return;
     var chosen = state.selectedSealTarget;
@@ -755,28 +796,33 @@
     el.threatBanner.classList.add('hidden');
 
     if (chosen === state.possessedIndex) {
-      // VICTORY CLIMAX!
+      // VICTORY CLIMAX! Vacuum silence sucks room dead quiet right as prayer begins
       state.phase = 'climax_win';
       state.climaxTimer = 0;
       state.climaxDuration = 3.2;
+      state.possessedStirTimer = 1.6;
       setLog('DOA PENUTUP DIBACAKAN... Kain kafan ' + TABLE_LABELS[chosen] + ' mengejang lalu tenang selamanya!', 'amber');
       document.title = 'MENYEGEL JENAZAH...';
+      if (proAudio) {
+        proAudio.triggerVacuumSilence(1.4, Audio.getAmbientGain ? Audio.getAmbientGain() : null);
+        proAudio.playVocalHorror('guttural_groan', 0, -0.1, -0.35, 0.85);
+      }
       Audio.playBanishmentChord();
+      if (darkAdapt) {
+        darkAdapt.triggerFlash(0.75);
+      }
       Audio.vibrate([60, 40, 120], el.frame, 'md');
       flashScreen('gold', 380);
       spawnParticles(CW * 0.5, CH * 0.62, 34, 'gold');
     } else {
       // WRONG BODY -> TERRIFYING WAKE-UP SCARE!
-      state.phase = 'climax_fail';
-      state.climaxTimer = 0;
-      state.climaxDuration = 1.65;
-      state.climaxReason = 'Kamu menyegel ' + TABLE_LABELS[chosen] + ' yang tidak bersalah. Entitas di ' +
-        TABLE_LABELS[state.possessedIndex] + ' terbangun tepat di belakang punggungmu.';
       setLog('SALAH SEGEL! Lampu padam... dari arah ' + TABLE_LABELS[state.possessedIndex] + ' terdengar kain kafan robek!', 'anomaly');
       document.title = 'IA BANGUN.';
-      Audio.playJumpscareStinger();
-      Audio.vibrate([120, 40, 220, 40, 260], el.frame, 'lg');
-      flashScreen('red', 420);
+      triggerFailClimax(
+        'Kamu menyegel ' + TABLE_LABELS[chosen] + ' yang tidak bersalah. Entitas di ' +
+        TABLE_LABELS[state.possessedIndex] + ' terbangun tepat di belakang punggungmu.',
+        1.65
+      );
     }
     refreshAllUI();
   }
@@ -840,6 +886,10 @@
         var def = ANOMALY_DEFS[body.tagAnomaly];
         Audio.playThermometerBeep(true);
         Audio.playPelogChime(true, 0);
+        if (proAudio) {
+          var wSide = Math.random() < 0.5 ? -0.95 : 0.95;
+          proAudio.playVocalHorror('whisper_close', wSide, 0.12, 0.72, 0.85);
+        }
         Audio.vibrate([40, 30, 80], el.frame, 'sm');
         flashScreen(body.tagAnomaly === 'temp_drop' ? 'cold' : 'red', 220);
         setLog(def.logText, 'anomaly');
@@ -854,13 +904,21 @@
       body.checkedCloth = true;
       if (body.clothAnomaly) {
         recordAnomaly(body, body.clothAnomaly);
+        state.possessedStirTimer = 1.65;
         var cdef = ANOMALY_DEFS[body.clothAnomaly];
         Audio.playWetBreath(0);
+        if (proAudio) {
+          var vType = body.clothAnomaly === 'breathing' ? 'guttural_groan' : 'whisper_close';
+          proAudio.playVocalHorror(vType, 0, -0.15, -0.32, 0.92);
+        }
         Audio.vibrate([55, 35, 95], el.frame, 'md');
         flashScreen('red', 200);
         setLog(cdef.logText, 'anomaly');
       } else {
         Audio.playClothRustle();
+        if (proAudio && state.tension > 0.45 && Math.random() < 0.35) {
+          proAudio.playVocalHorror('distant_sob', Math.random() < 0.5 ? -1.8 : 1.8, 0.1, 1.4, 0.55);
+        }
         setLog(body.tableLabel + ': Lipatan kain kafan kering, kaku, dan tidak menunjukkan pergerakan.', null);
       }
     }
@@ -889,8 +947,12 @@
 
       if (tType === 'locker_left' || tType === 'locker_right') {
         Audio.playLockerBang(tType === 'locker_left' ? -0.75 : 0.75);
+        if (proAudio) {
+          proAudio.playVocalHorror('guttural_groan', tType === 'locker_left' ? -1.3 : 1.3, 0.05, -0.5, 0.72);
+        }
         setLog('Percikan air bunga & kamper memaksa pintu loker terbanting menutup! Ruang kembali dingin tenang.', 'amber');
       } else if (tType === 'ceiling') {
+        if (darkAdapt) darkAdapt.triggerFlash(0.55);
         setLog('Aroma kamper membubung ke neon — bayangan pantulan di langit-langit lenyap seketika.', 'amber');
       } else {
         state.situpDropFx = 0.5;
@@ -906,10 +968,14 @@
 
     if (body.incenseAnomaly) {
       recordAnomaly(body, body.incenseAnomaly);
-      state.recoilFxTimer = 1.5;
+      state.recoilFxTimer = 1.6;
+      state.possessedStirTimer = 2.0;
       Audio.playKamperSprinkle(false);
       Audio.playWetBreath(0);
       Audio.playPelogChime(true, 0);
+      if (proAudio) {
+        proAudio.playVocalHorror('guttural_groan', 0, -0.1, -0.28, 0.98);
+      }
       Audio.vibrate([50, 30, 110], el.frame, 'md');
       flashScreen('red', 230);
       spawnParticles(CW * 0.5, CH * 0.64, 18, 'smoke');
@@ -973,6 +1039,10 @@
     if (type === 'locker_left' || type === 'locker_right') {
       Audio.playLockerBang(pan);
       Audio.playWhisper(pan);
+      if (proAudio) {
+        proAudio.playVocalHorror('whisper_close', pan * 1.25, 0.1, 0.25, 0.92);
+        proAudio.playSpatialKnock(pan * 1.4, 0.0, -0.45, 2, 0.8);
+      }
       Audio.vibrate([45, 30, 70], el.frame, 'sm');
       setLog(
         type === 'locker_left'
@@ -984,11 +1054,18 @@
     } else if (type === 'ceiling') {
       Audio.pulseNeonBuzz(1);
       Audio.playPelogChime(true, 0);
+      state.neonBlackoutTimer = 0.28;
+      if (proAudio) {
+        proAudio.playVocalHorror('distant_sob', 0, 1.5, -0.2, 0.88);
+      }
       Audio.vibrate(40, el.frame, 'sm');
       setLog('Lampu neon berkedip liar! Ada bayangan menatap terbalik dari pantulan langit-langit!', 'anomaly');
       document.title = 'LIHAT KE ATAS — RS Melati';
     } else if (type === 'situp') {
       Audio.playWetBreath(0.65);
+      if (proAudio) {
+        proAudio.playVocalHorror('distant_sob', 1.25, -0.05, 0.78, 0.76);
+      }
       setLog('Di ujung penglihatanmu... kain kafan di meja belakang perlahan duduk setengah badan.', 'amber');
     }
 
@@ -1103,6 +1180,8 @@
     if (state.incenseFxTimer > 0) state.incenseFxTimer = Math.max(0, state.incenseFxTimer - dt);
     if (state.recoilFxTimer > 0) state.recoilFxTimer = Math.max(0, state.recoilFxTimer - dt);
     if (state.situpDropFx > 0) state.situpDropFx = Math.max(0, state.situpDropFx - dt);
+    if (state.possessedStirTimer > 0) state.possessedStirTimer = Math.max(0, state.possessedStirTimer - dt);
+    if (darkAdapt) darkAdapt.update(dt);
 
     // Climax win sequence
     if (state.phase === 'climax_win') {
@@ -1145,13 +1224,10 @@
     }
 
     if (state.shiftMinutes >= 180) {
-      state.phase = 'climax_fail';
-      state.climaxTimer = 0;
-      state.climaxDuration = 1.5;
-      state.climaxReason = 'Pukul 04:00 tiba sebelum jenazah yang berisi sempat disegel. Lampu ruang pemulasaraan mati total.';
-      Audio.playJumpscareStinger();
-      Audio.vibrate([120, 40, 240], el.frame, 'lg');
-      flashScreen('red', 400);
+      triggerFailClimax(
+        'Pukul 04:00 tiba sebelum jenazah yang berisi sempat disegel. Lampu ruang pemulasaraan mati total.',
+        1.5
+      );
       return;
     }
 
@@ -1176,24 +1252,45 @@
     state.lockerLeftOpen += (targetLeft - state.lockerLeftOpen) * Math.min(1, dt * 5.5);
     state.lockerRightOpen += (targetRight - state.lockerRightOpen) * Math.min(1, dt * 5.5);
 
-    // 4. Neon flicker
-    state.neonFlickerTimer -= dt;
-    if (state.neonFlickerTimer <= 0) {
-      var ceilingHot = state.threat && state.threat.type === 'ceiling';
-      state.neonFlickerTimer = ceilingHot ? (0.08 + Math.random() * 0.16) : (1.2 + Math.random() * 3.4);
-      if (ceilingHot || Math.random() < (state.hardMode ? 0.55 : 0.35)) {
-        state.neonBrightness = ceilingHot ? (0.28 + Math.random() * 0.72) : (0.62 + Math.random() * 0.38);
-        if (ceilingHot || state.neonBrightness < 0.72) {
-          Audio.pulseNeonBuzz(ceilingHot ? 0.85 : 0.25);
-        }
-      } else {
-        state.neonBrightness = 1;
+    // 4. Neon flicker + violent blackout & dark adaptation snap-back
+    if (state.neonBlackoutTimer > 0) {
+      state.neonBlackoutTimer -= dt;
+      state.neonBrightness = 0.04;
+      if (state.neonBlackoutTimer <= 0) {
+        state.neonBrightness = 1.15;
+        Audio.pulseNeonBuzz(0.95);
+        if (darkAdapt) darkAdapt.triggerFlash(0.76);
       }
     } else {
-      state.neonBrightness += (1 - state.neonBrightness) * Math.min(1, dt * 6);
+      state.nextBlackoutTimer -= dt * (0.85 + state.tension * 0.75);
+      if (state.nextBlackoutTimer <= 0 && !state.inspectAction) {
+        state.neonBlackoutTimer = 0.22 + Math.random() * 0.24;
+        state.nextBlackoutTimer = (state.hardMode ? 12 : 18) + Math.random() * 14;
+        Audio.pulseNeonBuzz(0.8);
+      }
+
+      state.neonFlickerTimer -= dt;
+      if (state.neonFlickerTimer <= 0) {
+        var ceilingHot = state.threat && state.threat.type === 'ceiling';
+        state.neonFlickerTimer = ceilingHot ? (0.07 + Math.random() * 0.14) : (1.1 + Math.random() * 3.1);
+        if (ceilingHot || Math.random() < (state.hardMode ? 0.58 : 0.38)) {
+          var prevB = state.neonBrightness;
+          state.neonBrightness = ceilingHot ? (0.14 + Math.random() * 0.86) : (0.56 + Math.random() * 0.44);
+          if (ceilingHot || state.neonBrightness < 0.7) {
+            Audio.pulseNeonBuzz(ceilingHot ? 0.88 : 0.28);
+          }
+          if (ceilingHot && prevB < 0.32 && state.neonBrightness > 0.82 && darkAdapt) {
+            darkAdapt.triggerFlash(0.48);
+          }
+        } else {
+          state.neonBrightness = 1;
+        }
+      } else {
+        state.neonBrightness += (1 - state.neonBrightness) * Math.min(1, dt * 6);
+      }
     }
 
-    // 5. Peripheral Horror Director
+    // 5. Peripheral Horror Director + 1.4s Vacuum Silence Telegraph
     if (state.silenceTelegraphTimer > 0) {
       state.silenceTelegraphTimer -= dt;
       if (state.silenceTelegraphTimer <= 0 && state.pendingThreatType) {
@@ -1209,10 +1306,13 @@
         if (pickedThreat === 'situp') {
           spawnPeripheralThreat('situp');
         } else {
-          // Dead silence telegraph right before locker/ceiling disturbance!
-          Audio.triggerDeadSilence(0.95);
+          // 1.4s Vacuum silence telegraph right before locker slam / ceiling scare!
+          Audio.triggerDeadSilence(1.4);
+          if (proAudio) {
+            proAudio.triggerVacuumSilence(1.4, Audio.getAmbientGain ? Audio.getAmbientGain() : null);
+          }
           state.pendingThreatType = pickedThreat;
-          state.silenceTelegraphTimer = 0.95;
+          state.silenceTelegraphTimer = 1.4;
         }
         scheduleNextThreat();
       }
@@ -1230,10 +1330,29 @@
         state.sanity -= state.hardMode ? 10 : 7;
         clearRadars();
         Audio.playWhisper(retreatPan);
+        if (proAudio) {
+          proAudio.playVocalHorror('whisper_close', retreatPan * 0.9, 0.1, 0.85, 0.96);
+        }
         Audio.vibrate([60, 40, 60], el.frame, 'md');
         flashScreen('red', 240);
         setLog('Bisikan dingin menembus tengkukmu sebelum ruangan mendadak sunyi lagi...', 'anomaly');
         refreshAllUI();
+      }
+    }
+
+    // 5b. Periodic 3D False Acoustic Cues behind you in the cold morgue
+    if (!state.threat && state.silenceTelegraphTimer <= 0) {
+      state.falseCueTimer -= dt;
+      if (state.falseCueTimer <= 0) {
+        state.falseCueTimer = (state.hardMode ? 8.5 : 13.0) + Math.random() * 9.5;
+        if (proAudio) {
+          var cues = ['handle', 'step_behind', 'creak'];
+          var chosenCue = cues[Math.floor(Math.random() * cues.length)];
+          proAudio.playFalseCue(chosenCue);
+          if (state.tension > 0.5 && Math.random() < 0.35) {
+            proAudio.playVocalHorror('distant_sob', Math.random() < 0.5 ? -1.6 : 1.6, 0.1, 1.3, 0.45);
+          }
+        }
       }
     }
 
@@ -1243,14 +1362,23 @@
     if (activeBody && activeBody.isPossessed) passiveDrain += 0.18;
     state.sanity -= passiveDrain * dt;
 
-    // Update Sanity bar & Dread audio
+    // Update Sanity bar, Tension, Peripheral Controller & Infrasound Dread Audio
     var sClamp = Math.max(0, Math.min(100, state.sanity));
     el.hudSanityVal.textContent = Math.round(sClamp) + '%';
     el.hudSanityBar.style.width = sClamp + '%';
     el.hudSanityBar.className = 'sanity-bar' + (sClamp <= 30 ? ' danger' : sClamp <= 60 ? ' warn' : '');
 
-    var dread = Math.min(1, (100 - sClamp) / 100 * 0.75 + (state.threat ? 0.35 : 0));
+    var dread = Math.min(1, (100 - sClamp) / 100 * 0.78 + (state.threat ? 0.35 : 0) + (activeBody && activeBody.isPossessed ? 0.1 : 0));
+    state.tension = dread;
     Audio.setDreadLevel(dread);
+    if (proAudio) {
+      proAudio.setInfrasound(dread);
+    }
+
+    if (peripheral) {
+      var lookSide = state.activeTable === 0 ? -1 : state.activeTable === 2 ? 1 : 0;
+      peripheral.update(dt, dread, lookSide);
+    }
 
     // Heartbeat synced with tension
     if (dread > 0.28) {
@@ -1264,119 +1392,182 @@
     // Check Sanity 0 -> Game Over
     if (state.sanity <= 0) {
       state.sanity = 0;
-      state.phase = 'climax_fail';
-      state.climaxTimer = 0;
-      state.climaxDuration = 1.5;
-      state.climaxReason = 'Kewarasanmu runtuh di Ruang Pemulasaraan. Bisikan dari balik loker mengambil alih kesadaranmu.';
-      Audio.playJumpscareStinger();
-      Audio.vibrate([140, 40, 260], el.frame, 'lg');
-      flashScreen('red', 420);
+      triggerFailClimax(
+        'Kewarasanmu runtuh di Ruang Pemulasaraan. Bisikan dari balik loker mengambil alih kesadaranmu.',
+        1.5
+      );
     }
   }
 
-  // ==================== 2D CANVAS RENDERING ====================
+  // ==================== 2D CANVAS RENDERING (CHIAROSCURO ANALOG MORGUE) ====================
   function render() {
     if (state.phase === 'start') return;
 
     var w = CW;
     var h = CH;
     var b = state.bodies[state.activeTable];
-    var bright = state.neonBrightness;
+    var bright = Math.max(0.04, state.neonBrightness);
+    var t = state.elapsed;
+    var ut6 = FX ? FX.uncannyTime(t, 6) : t;
 
-    // Special dark red tint during wake-up climax fail
     var failMode = state.phase === 'climax_fail';
     var winMode = state.phase === 'climax_win';
+    var wallH = h * 0.63;
 
     ctx.save();
 
-    // 1. Background Clinical Tiled Mortuary Wall
+    // 1. Filthy Clinical Green-Blue Morgue Wall & Damp Concrete Floor
     var bgGrad = ctx.createLinearGradient(0, 0, 0, h);
     if (failMode) {
-      bgGrad.addColorStop(0, '#180406');
-      bgGrad.addColorStop(1, '#070203');
+      bgGrad.addColorStop(0, '#160305');
+      bgGrad.addColorStop(0.6, '#0a0203');
+      bgGrad.addColorStop(1, '#030101');
     } else if (winMode) {
       var winProg = Math.min(1, state.climaxTimer / state.climaxDuration);
-      bgGrad.addColorStop(0, 'rgb(' + Math.round(14 + winProg * 40) + ',' + Math.round(28 + winProg * 34) + ',' + Math.round(30 + winProg * 14) + ')');
-      bgGrad.addColorStop(1, '#091113');
+      bgGrad.addColorStop(0, 'rgb(' + Math.round(11 + winProg * 42) + ',' + Math.round(24 + winProg * 34) + ',' + Math.round(26 + winProg * 14) + ')');
+      bgGrad.addColorStop(0.64, '#071113');
+      bgGrad.addColorStop(1, '#040809');
     } else {
-      bgGrad.addColorStop(0, '#0d1b1f');
-      bgGrad.addColorStop(0.55, '#091316');
-      bgGrad.addColorStop(1, '#050a0c');
+      bgGrad.addColorStop(0, '#0c1c20');
+      bgGrad.addColorStop(0.38, '#081418');
+      bgGrad.addColorStop(0.63, '#050d10');
+      bgGrad.addColorStop(1, '#020506');
     }
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle hospital wall tiles
-    ctx.strokeStyle = 'rgba(136, 216, 202, ' + (0.045 * bright) + ')';
-    ctx.lineWidth = 1;
-    var tile = 26;
-    for (var tx = 0; tx < w; tx += tile) {
-      ctx.beginPath();
-      ctx.moveTo(tx, 0);
-      ctx.lineTo(tx, h * 0.62);
-      ctx.stroke();
+    // Apply tiled clinical grunge + damp plaster blotches onto morgue wall
+    if (FX) {
+      FX.applyGrunge(ctx, 0, 0, w, wallH, 'tile', 0.52 * Math.min(1, 0.35 + bright * 0.65), 41);
+      FX.applyGrunge(ctx, 0, 0, w, wallH, 'plaster', 0.38, 77);
+      // Gritty wet floor texture
+      FX.applyGrunge(ctx, 0, wallH, w, h - wallH, 'plaster', 0.42, 91);
     }
-    for (var ty = 0; ty < h * 0.62; ty += tile) {
+
+    // Subtle vertical seepage & rust water streaks down the freezing tiled wall
+    ctx.fillStyle = 'rgba(2, 6, 7, 0.42)';
+    for (var st = 0; st < 7; st++) {
+      var sx = ((st * 53 + 19) % (w - 24)) + 12;
+      var sh = 38 + ((st * 29) % 78);
+      ctx.fillRect(sx, 8, 2 + (st % 2), sh);
+      ctx.fillStyle = 'rgba(42, 22, 14, 0.16)';
+      ctx.fillRect(sx - 1, 14, 4, sh * 0.65);
+      ctx.fillStyle = 'rgba(2, 6, 7, 0.42)';
+    }
+
+    // Oxidized dado molding & wet floor baseboard seam
+    ctx.fillStyle = '#091012';
+    ctx.fillRect(0, wallH - 3, w, 6);
+    if (FX) {
+      FX.applyGrunge(ctx, 0, wallH - 3, w, 6, 'rust', 0.55, 211);
+    }
+
+    // Floor mortuary drainage grate & wet specular reflection beneath gurney
+    var drainX = w * 0.5 - 22;
+    var drainY = h * 0.87;
+    ctx.fillStyle = '#020405';
+    ctx.fillRect(drainX, drainY, 44, 12);
+    ctx.strokeStyle = 'rgba(72, 96, 98, 0.25)';
+    ctx.lineWidth = 1;
+    for (var gx = drainX + 4; gx < drainX + 42; gx += 6) {
       ctx.beginPath();
-      ctx.moveTo(0, ty);
-      ctx.lineTo(w, ty);
+      ctx.moveTo(gx, drainY + 1);
+      ctx.lineTo(gx, drainY + 11);
       ctx.stroke();
     }
 
-    // 2. Overhead Fluorescent Tube Light Fixture
+    // Wet neon puddle sheen on floor
+    if (!failMode && bright > 0.12) {
+      var puddle = ctx.createRadialGradient(w * 0.5, h * 0.84, 8, w * 0.5, h * 0.84, w * 0.44);
+      puddle.addColorStop(0, 'rgba(116, 188, 178, ' + (0.09 * bright).toFixed(3) + ')');
+      puddle.addColorStop(0.55, 'rgba(54, 102, 100, ' + (0.04 * bright).toFixed(3) + ')');
+      puddle.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = puddle;
+      ctx.fillRect(0, wallH, w, h - wallH);
+    }
+
+    // 2. Overhead Aging Industrial Fluorescent Tube & Chiaroscuro Cone
     var tubeW = w * 0.56;
     var tubeX = (w - tubeW) * 0.5;
     var tubeY = 14;
-    ctx.fillStyle = '#1c2b2f';
-    ctx.fillRect(tubeX - 6, tubeY - 4, tubeW + 12, 12);
 
-    ctx.fillStyle = failMode
-      ? 'rgba(210, 35, 45, 0.35)'
-      : 'rgba(210, 250, 242, ' + (0.85 * bright) + ')';
+    // Rusted industrial reflector hood
+    ctx.fillStyle = '#121b1e';
+    ctx.fillRect(tubeX - 10, tubeY - 5, tubeW + 20, 14);
+    if (FX) {
+      FX.applyGrunge(ctx, tubeX - 10, tubeY - 5, tubeW + 20, 14, 'rust', 0.55, 19);
+    }
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(tubeX - 10, tubeY - 5, tubeW + 20, 14);
+
+    // Flickering sickly cold phosphor tube (darkens at burnt ends)
+    var tubeGrad = ctx.createLinearGradient(tubeX, tubeY, tubeX + tubeW, tubeY);
+    if (failMode) {
+      tubeGrad.addColorStop(0, 'rgba(90, 12, 18, 0.35)');
+      tubeGrad.addColorStop(0.5, 'rgba(210, 32, 42, 0.55)');
+      tubeGrad.addColorStop(1, 'rgba(90, 12, 18, 0.35)');
+    } else {
+      tubeGrad.addColorStop(0, 'rgba(72, 92, 88, ' + (0.45 * bright).toFixed(2) + ')');
+      tubeGrad.addColorStop(0.14, 'rgba(198, 242, 232, ' + (0.9 * bright).toFixed(2) + ')');
+      tubeGrad.addColorStop(0.86, 'rgba(198, 242, 232, ' + (0.9 * bright).toFixed(2) + ')');
+      tubeGrad.addColorStop(1, 'rgba(65, 84, 80, ' + (0.4 * bright).toFixed(2) + ')');
+    }
+    ctx.fillStyle = tubeGrad;
     ctx.fillRect(tubeX, tubeY, tubeW, 5);
 
-    // Volumetric fluorescent cone
-    if (!failMode) {
-      var coneGrad = ctx.createLinearGradient(0, tubeY, 0, h * 0.85);
-      coneGrad.addColorStop(0, 'rgba(155, 230, 218, ' + (0.16 * bright) + ')');
-      coneGrad.addColorStop(0.65, 'rgba(92, 175, 165, ' + (0.045 * bright) + ')');
+    // Volumetric chiaroscuro light cone (bright center, suffocating shadows at sides)
+    if (!failMode && bright > 0.08) {
+      var coneGrad = ctx.createLinearGradient(0, tubeY, 0, h * 0.88);
+      coneGrad.addColorStop(0, 'rgba(150, 224, 212, ' + (0.18 * bright).toFixed(3) + ')');
+      coneGrad.addColorStop(0.45, 'rgba(84, 152, 146, ' + (0.065 * bright).toFixed(3) + ')');
       coneGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = coneGrad;
       ctx.beginPath();
       ctx.moveTo(tubeX, tubeY + 5);
       ctx.lineTo(tubeX + tubeW, tubeY + 5);
-      ctx.lineTo(w * 0.96, h * 0.86);
-      ctx.lineTo(w * 0.04, h * 0.86);
+      ctx.lineTo(w * 0.94, h * 0.88);
+      ctx.lineTo(w * 0.06, h * 0.88);
       ctx.closePath();
       ctx.fill();
     }
 
-    // Ceiling reflection apparition (top radar threat)
+    // Heavy chiaroscuro side falloff shadows (drowns left & right walls)
+    var sideShadowL = ctx.createLinearGradient(0, 0, w * 0.34, 0);
+    sideShadowL.addColorStop(0, 'rgba(0, 0, 0, ' + (0.78 - bright * 0.14).toFixed(2) + ')');
+    sideShadowL.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = sideShadowL;
+    ctx.fillRect(0, 0, w * 0.34, h);
+
+    var sideShadowR = ctx.createLinearGradient(w, 0, w * 0.66, 0);
+    sideShadowR.addColorStop(0, 'rgba(0, 0, 0, ' + (0.78 - bright * 0.14).toFixed(2) + ')');
+    sideShadowR.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = sideShadowR;
+    ctx.fillRect(w * 0.66, 0, w * 0.34, h);
+
+    // Ceiling reflection apparition (6 FPS uncanny upside-down entity!)
     if (state.threat && state.threat.type === 'ceiling') {
-      var pulse = 0.55 + Math.sin(state.elapsed * 9) * 0.25;
-      ctx.fillStyle = 'rgba(8, 12, 14, 0.88)';
-      ctx.beginPath();
-      ctx.ellipse(w * 0.5, 42, 34, 24, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Upside down staring pale eyes
-      ctx.fillStyle = 'rgba(235, 248, 245, ' + pulse + ')';
-      ctx.beginPath();
-      ctx.ellipse(w * 0.5 - 10, 44, 4.5, 2.5, 0, 0, Math.PI * 2);
-      ctx.ellipse(w * 0.5 + 10, 44, 4.5, 2.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#090909';
-      ctx.beginPath();
-      ctx.arc(w * 0.5 - 10, 44, 1.5, 0, Math.PI * 2);
-      ctx.arc(w * 0.5 + 10, 44, 1.5, 0, Math.PI * 2);
-      ctx.fill();
+      var cVis = 0.68 + Math.sin(ut6 * 11) * 0.22;
+      if (FX) {
+        FX.drawChiaroscuroGhost(ctx, w * 0.5, 48, 0.86, 'upside_down', t, cVis, {
+          fps: 6,
+          scream: true,
+          jitter: 1.7,
+          eyeColor: 'rgba(232, 248, 244, 0.92)'
+        });
+      }
     }
 
-    // 3. Bank of 6 Stainless Steel Cold-Storage Lockers
-    var lockerTop = h * 0.17;
+    // 3. Bank of 6 Rusted Cold-Storage Lockers (L-01 .. L-06)
+    var lockerTop = h * 0.175;
     var lockerH = h * 0.145;
     var lockerGap = 7;
     var lockerW = (w - 36 - lockerGap * 2) / 3;
     var startX = 18;
+
+    // Recessed dark mortuary locker cabinet housing shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.66)';
+    ctx.fillRect(startX - 5, lockerTop - 5, w - 26, lockerH * 2 + 17);
 
     for (var row = 0; row < 2; row++) {
       for (var col = 0; col < 3; col++) {
@@ -1388,175 +1579,271 @@
         var isRightTarget = row === 1 && col === 2;
         var openAmt = isLeftTarget ? state.lockerLeftOpen : isRightTarget ? state.lockerRightOpen : 0;
 
-        // Dark cavity inside locker
-        ctx.fillStyle = '#020405';
+        // Pitch-black freezing interior cavity
+        ctx.fillStyle = '#010203';
         ctx.fillRect(lx, ly, lockerW, lockerH);
 
-        // Peeking apparition inside open locker crack!
+        // Peeking Chiaroscuro Ghost inside cracked-open locker (6 FPS uncanny stutter!)
         if (openAmt > 0.08) {
           ctx.save();
           ctx.beginPath();
           ctx.rect(lx, ly, lockerW, lockerH);
           ctx.clip();
 
-          // Pale grey face peering from dark crack
-          var faceX = isLeftTarget ? lx + lockerW - 14 : lx + 14;
-          var faceY = ly + lockerH * 0.52;
-          ctx.fillStyle = 'rgba(175, 186, 184, ' + Math.min(0.92, openAmt) + ')';
-          ctx.beginPath();
-          ctx.ellipse(faceX, faceY, 12, 16, 0, 0, Math.PI * 2);
-          ctx.fill();
+          // Chilled frost fog spilling out of cavity
+          var fogG = ctx.createRadialGradient(
+            isLeftTarget ? lx + lockerW - 10 : lx + 10,
+            ly + lockerH * 0.55,
+            2,
+            isLeftTarget ? lx + lockerW - 10 : lx + 10,
+            ly + lockerH * 0.55,
+            lockerW * 0.65
+          );
+          fogG.addColorStop(0, 'rgba(142, 206, 204, ' + (0.22 * openAmt).toFixed(2) + ')');
+          fogG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = fogG;
+          ctx.fillRect(lx, ly, lockerW, lockerH);
 
-          // Hollow dark sockets + pinpoint eerie irises
-          ctx.fillStyle = '#0b0e10';
-          ctx.beginPath();
-          ctx.arc(faceX - 4, faceY - 2, 2.7, 0, Math.PI * 2);
-          ctx.arc(faceX + 4, faceY - 2, 2.7, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#ffdfe0';
-          ctx.fillRect(faceX - 4.5, faceY - 2.5, 1.4, 1.4);
-          ctx.fillRect(faceX + 3.5, faceY - 2.5, 1.4, 1.4);
-
-          // Pale fingers gripping edge on right locker
-          if (isRightTarget) {
-            ctx.fillStyle = 'rgba(195, 202, 198, ' + openAmt + ')';
-            for (var fi = 0; fi < 3; fi++) {
-              ctx.fillRect(lx + 24, ly + 15 + fi * 6, 9, 3);
-            }
+          var faceX = isLeftTarget ? lx + lockerW - 13 : lx + 13;
+          var faceY = ly + lockerH * 0.54;
+          if (FX) {
+            FX.drawChiaroscuroGhost(
+              ctx,
+              faceX,
+              faceY,
+              0.56 + openAmt * 0.24,
+              isLeftTarget ? 'peeker_face' : 'morgue_face',
+              t,
+              Math.min(0.95, openAmt * 1.15),
+              {
+                fps: 6,
+                hands: true,
+                scream: state.threat && state.threat.age > 5.5,
+                tilt: isLeftTarget ? 0.22 : -0.22,
+                jitter: 1.4,
+                eyeColor: 'rgba(225, 240, 236, 0.88)'
+              }
+            );
           }
           ctx.restore();
         }
 
-        // Brushed stainless door (slides/swings slightly when open)
-        var doorShift = openAmt * (isLeftTarget ? -22 : 22);
+        // Weathered Cold-Steel Door with Rust Grunge & Condensation
+        var doorShift = openAmt * (isLeftTarget ? -24 : 24);
         var dx = lx + doorShift;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(dx, ly, lockerW, lockerH);
+        ctx.clip();
+
         var lGrad = ctx.createLinearGradient(dx, ly, dx + lockerW, ly + lockerH);
-        lGrad.addColorStop(0, '#2a393e');
-        lGrad.addColorStop(0.5, '#1d292d');
-        lGrad.addColorStop(1, '#141e21');
+        lGrad.addColorStop(0, '#27363b');
+        lGrad.addColorStop(0.45, '#192428');
+        lGrad.addColorStop(1, '#0d1417');
         ctx.fillStyle = lGrad;
         ctx.fillRect(dx, ly, lockerW, lockerH);
 
-        ctx.strokeStyle = 'rgba(155, 210, 202, ' + (0.22 * bright) + ')';
+        // Apply procedural rust & corroded steel grime onto every locker door
+        if (FX) {
+          FX.applyGrunge(ctx, dx, ly, lockerW, lockerH, 'rust', 0.52, 100 + lockerNum * 17);
+          FX.applyGrunge(ctx, dx, ly, lockerW, lockerH, 'plaster', 0.24, 210 + lockerNum * 11);
+        }
+
+        // Dark bottom grime & frost condensation drip
+        var seamG = ctx.createLinearGradient(dx, ly + lockerH - 14, dx, ly + lockerH);
+        seamG.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        seamG.addColorStop(1, 'rgba(2, 4, 5, 0.72)');
+        ctx.fillStyle = seamG;
+        ctx.fillRect(dx, ly + lockerH - 14, lockerW, 14);
+
+        // Recessed specular bevel & corner rivets
+        ctx.strokeStyle = 'rgba(148, 200, 194, ' + (0.18 * bright).toFixed(2) + ')';
         ctx.lineWidth = 1;
         ctx.strokeRect(dx + 0.5, ly + 0.5, lockerW - 1, lockerH - 1);
 
-        // Locker handle & number plate
-        ctx.fillStyle = '#4f646a';
-        ctx.fillRect(dx + lockerW - 10, ly + lockerH * 0.35, 3, lockerH * 0.3);
-        ctx.fillStyle = 'rgba(190, 224, 218, 0.38)';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+        ctx.fillRect(dx + 3, ly + 3, 2, 2);
+        ctx.fillRect(dx + lockerW - 5, ly + 3, 2, 2);
+        ctx.fillRect(dx + 3, ly + lockerH - 5, 2, 2);
+        ctx.fillRect(dx + lockerW - 5, ly + lockerH - 5, 2, 2);
+
+        // Heavy oxidized steel handle with drop shadow
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+        ctx.fillRect(dx + lockerW - 9, ly + lockerH * 0.34 + 2, 4, lockerH * 0.32);
+        ctx.fillStyle = '#485a60';
+        ctx.fillRect(dx + lockerW - 11, ly + lockerH * 0.34, 3.5, lockerH * 0.3);
+        ctx.fillStyle = 'rgba(185, 224, 218, ' + (0.28 * bright).toFixed(2) + ')';
+        ctx.fillRect(dx + lockerW - 11, ly + lockerH * 0.34, 1, lockerH * 0.3);
+
+        // Worn stenciled locker code
+        ctx.fillStyle = 'rgba(182, 214, 208, ' + (0.36 * Math.min(1, 0.35 + bright)).toFixed(2) + ')';
         ctx.font = 'bold 8px monospace';
         ctx.fillText('L-0' + lockerNum, dx + 6, ly + 13);
+
+        ctx.restore();
       }
     }
 
-    // 4. Background Corner Gurney Silhouette (Peripheral Sit-Up Horror!)
+    // 4. Background Corner Gurney & Sitting Shrouded Figure (6 FPS Pocong!)
     var situpActive = state.threat && state.threat.type === 'situp';
     if (situpActive || state.situpDropFx > 0) {
       var sitAngle = situpActive
-        ? Math.min(1, state.threat.age * 0.65)
-        : (state.situpDropFx / 0.55) * 0.4;
+        ? Math.min(1, state.threat.age * 0.68)
+        : (state.situpDropFx / 0.55) * 0.45;
 
       ctx.save();
-      ctx.translate(w - 58, h * 0.53);
-      // Distant gurney silhouette
-      ctx.fillStyle = 'rgba(18, 28, 31, 0.9)';
-      ctx.fillRect(-34, 6, 76, 8);
-      // Shrouded torso sitting up halfway
-      ctx.rotate(-sitAngle * 0.95);
-      ctx.fillStyle = 'rgba(195, 205, 198, ' + (0.45 + sitAngle * 0.3) + ')';
-      fillRoundRect(ctx, -8, -38, 17, 42, 7);
-      // Shrouded head
-      ctx.beginPath();
-      ctx.arc(0, -45, 9, 0, Math.PI * 2);
-      ctx.fill();
-      // Subtle dark gaze
-      ctx.fillStyle = 'rgba(15, 18, 20, 0.8)';
-      ctx.fillRect(-5, -47, 2.5, 2);
-      ctx.fillRect(-1, -47, 2.5, 2);
+      ctx.translate(w - 54, h * 0.53);
+      // Distant shadowed rusted gurney corner
+      ctx.fillStyle = 'rgba(10, 16, 18, 0.94)';
+      ctx.fillRect(-38, 6, 82, 9);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+      ctx.fillRect(-30, 15, 6, 26);
+
+      // Sitting shrouded entity rendered via Chiaroscuro 6 FPS Pocong
+      if (FX) {
+        FX.drawChiaroscuroGhost(ctx, -2, -26 + (1 - sitAngle) * 18, 0.64, 'pocong', t, 0.62 + sitAngle * 0.34, {
+          fps: 6,
+          tilt: -0.18 - sitAngle * 0.28,
+          scream: sitAngle > 0.72,
+          jitter: 1.3
+        });
+      }
       ctx.restore();
     }
 
-    // 5. Foreground Stainless Steel Mortuary Gurney (MEJA A / B / C)
+    // 5. Foreground Stainless Steel Mortuary Gurney (MEJA A / B / C) with Rust Grunge
     var tableY = h * 0.68;
     var tableW = w * 0.84;
     var tableX = (w - tableW) * 0.5;
     var tableH = 28;
 
-    // Gurney shadow on floor
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.68)';
+    // Deep suffocating shadow pooled beneath gurney
+    var floorSh = ctx.createRadialGradient(w * 0.5, tableY + 64, 18, w * 0.5, tableY + 64, tableW * 0.54);
+    floorSh.addColorStop(0, 'rgba(0, 0, 0, 0.92)');
+    floorSh.addColorStop(0.7, 'rgba(0, 0, 0, 0.56)');
+    floorSh.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = floorSh;
     ctx.beginPath();
-    ctx.ellipse(w * 0.5, tableY + 62, tableW * 0.48, 14, 0, 0, Math.PI * 2);
+    ctx.ellipse(w * 0.5, tableY + 64, tableW * 0.54, 18, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Steel legs
-    ctx.fillStyle = '#253338';
-    ctx.fillRect(tableX + 24, tableY + tableH, 10, 44);
-    ctx.fillRect(tableX + tableW - 34, tableY + tableH, 10, 44);
-    ctx.fillStyle = '#384b52';
-    ctx.fillRect(tableX + 24, tableY + tableH + 22, tableW - 48, 5);
+    // Rusted Steel Legs & Cross-Brace (clipped rust grunge!)
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(tableX + 22, tableY + tableH, 12, 48);
+    ctx.rect(tableX + tableW - 34, tableY + tableH, 12, 48);
+    ctx.rect(tableX + 22, tableY + tableH + 22, tableW - 44, 6);
+    ctx.clip();
 
-    // Gurney stainless steel deck
+    var legGrad = ctx.createLinearGradient(tableX + 22, tableY + tableH, tableX + 34, tableY + tableH);
+    legGrad.addColorStop(0, '#141d20');
+    legGrad.addColorStop(0.45, '#33444a');
+    legGrad.addColorStop(1, '#0d1416');
+    ctx.fillStyle = legGrad;
+    ctx.fillRect(tableX + 22, tableY + tableH, 12, 48);
+    ctx.fillRect(tableX + tableW - 34, tableY + tableH, 12, 48);
+    ctx.fillStyle = '#243237';
+    ctx.fillRect(tableX + 22, tableY + tableH + 22, tableW - 44, 6);
+
+    if (FX) {
+      FX.applyGrunge(ctx, tableX + 18, tableY + tableH, tableW - 36, 52, 'rust', 0.62, 303);
+    }
+    ctx.restore();
+
+    // Heavy rubber caster wheels
+    ctx.fillStyle = '#090c0d';
+    ctx.beginPath();
+    ctx.arc(tableX + 28, tableY + tableH + 49, 5, 0, Math.PI * 2);
+    ctx.arc(tableX + tableW - 28, tableY + tableH + 49, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Gurney Brushed & Corroded Stainless Steel Deck
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(tableX, tableY, tableW, tableH);
+    ctx.clip();
+
     var steelGrad = ctx.createLinearGradient(tableX, tableY, tableX, tableY + tableH);
-    steelGrad.addColorStop(0, '#6a8087');
-    steelGrad.addColorStop(0.35, '#46585e');
-    steelGrad.addColorStop(1, '#263338');
+    steelGrad.addColorStop(0, '#5a6e74');
+    steelGrad.addColorStop(0.28, '#38484e');
+    steelGrad.addColorStop(0.75, '#1d282c');
+    steelGrad.addColorStop(1, '#0c1214');
     ctx.fillStyle = steelGrad;
-    fillRoundRect(ctx, tableX, tableY, tableW, tableH, 4);
+    ctx.fillRect(tableX, tableY, tableW, tableH);
 
-    // Rim highlight
-    ctx.strokeStyle = 'rgba(195, 240, 232, ' + (0.35 * bright) + ')';
-    ctx.lineWidth = 1.2;
-    ctx.strokeRect(tableX + 1, tableY + 1, tableW - 2, tableH - 2);
+    // Rust & fluid grime across stainless steel table edges
+    if (FX) {
+      FX.applyGrunge(ctx, tableX, tableY, tableW, tableH, 'rust', 0.34, 317);
+      FX.applyGrunge(ctx, tableX, tableY, tableW, tableH, 'plaster', 0.24, 331);
+    }
 
-    // Table stencil plate
-    ctx.fillStyle = 'rgba(12, 22, 25, 0.72)';
-    ctx.fillRect(w * 0.5 - 34, tableY + 7, 68, 14);
-    ctx.fillStyle = '#9be0d4';
+    // Recessed fluid drainage trough line
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    ctx.fillRect(tableX + 8, tableY + 3, tableW - 16, 2);
+    ctx.fillStyle = 'rgba(176, 224, 218, ' + (0.24 * bright).toFixed(2) + ')';
+    ctx.fillRect(tableX + 8, tableY + 5, tableW - 16, 1);
+
+    // Top specular highlight under flickering neon
+    ctx.strokeStyle = 'rgba(175, 226, 218, ' + (0.28 * bright).toFixed(2) + ')';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(tableX + 0.5, tableY + 0.5, tableW - 1, tableH - 1);
+    ctx.restore();
+
+    // Weathered riveted table stencil plate
+    ctx.fillStyle = 'rgba(6, 12, 14, 0.85)';
+    ctx.fillRect(w * 0.5 - 35, tableY + 8, 70, 14);
+    ctx.strokeStyle = 'rgba(136, 198, 190, 0.25)';
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(w * 0.5 - 35, tableY + 8, 70, 14);
+    ctx.fillStyle = 'rgba(162, 224, 214, ' + (0.78 * Math.min(1, 0.4 + bright * 0.6)).toFixed(2) + ')';
     ctx.font = 'bold 10px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(b ? b.tableLabel : 'MEJA', w * 0.5, tableY + 17);
+    ctx.fillText(b ? b.tableLabel : 'MEJA', w * 0.5, tableY + 18);
     ctx.textAlign = 'left';
 
-    // 6. SHROUDED BODY (KAIN KAFAN)
+    // 6. SHROUDED BODY (KAIN KAFAN) — Fabric Grunge + Stained Folds + 6 FPS Stir
     if (b) {
-      drawShroudedBody(b, w, tableY, bright, failMode, winMode);
+      drawShroudedBody(b, w, tableY, bright, failMode, winMode, t, ut6);
     }
 
     // 7. Interactive Tool Overlays
     if (state.inspectAction) {
       var prog = state.inspectAction.elapsed / state.inspectAction.duration;
       if (state.inspectAction.type === 'tag') {
-        // IR Thermometer Red Laser Sweep
         var lxPos = tableX + 30 + prog * (tableW - 60);
         var lyPos = tableY - 22;
-        ctx.strokeStyle = 'rgba(255, 65, 75, 0.5)';
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(255, 52, 62, 0.42)';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.moveTo(w * 0.5, h);
         ctx.lineTo(lxPos, lyPos);
         ctx.stroke();
 
-        ctx.fillStyle = '#ff3b45';
+        var dotG = ctx.createRadialGradient(lxPos, lyPos, 1, lxPos, lyPos, 14);
+        dotG.addColorStop(0, 'rgba(255, 65, 75, 0.95)');
+        dotG.addColorStop(0.4, 'rgba(255, 40, 52, 0.35)');
+        dotG.addColorStop(1, 'rgba(255, 40, 52, 0)');
+        ctx.fillStyle = dotG;
         ctx.beginPath();
-        ctx.arc(lxPos, lyPos, 4, 0, Math.PI * 2);
+        ctx.arc(lxPos, lyPos, 14, 0, Math.PI * 2);
         ctx.fill();
 
-        // Crosshair ring
-        ctx.strokeStyle = 'rgba(255, 95, 105, 0.85)';
+        ctx.strokeStyle = 'rgba(255, 95, 105, 0.72)';
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.arc(lxPos, lyPos, 11, 0, Math.PI * 2);
+        ctx.arc(lxPos, lyPos, 10, 0, Math.PI * 2);
         ctx.stroke();
       } else {
-        // Shroud inspection spotlight ring
-        var cx = w * 0.48 + Math.sin(prog * Math.PI * 2) * 24;
-        var cy = tableY - 24;
-        var spot = ctx.createRadialGradient(cx, cy, 4, cx, cy, 44);
-        spot.addColorStop(0, 'rgba(190, 245, 236, 0.28)');
-        spot.addColorStop(1, 'rgba(190, 245, 236, 0)');
+        var cxSpot = w * 0.48 + Math.sin(prog * Math.PI * 2) * 26;
+        var cySpot = tableY - 24;
+        var spot = ctx.createRadialGradient(cxSpot, cySpot, 4, cxSpot, cySpot, 52);
+        spot.addColorStop(0, 'rgba(195, 245, 236, 0.3)');
+        spot.addColorStop(0.55, 'rgba(120, 195, 188, 0.1)');
+        spot.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = spot;
         ctx.beginPath();
-        ctx.arc(cx, cy, 44, 0, Math.PI * 2);
+        ctx.arc(cxSpot, cySpot, 52, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -1566,11 +1853,11 @@
       var wp = Math.min(1, state.climaxTimer / state.climaxDuration);
       ctx.save();
       ctx.translate(w * 0.5, tableY - 26);
-      ctx.rotate(state.elapsed * 0.8);
-      ctx.strokeStyle = 'rgba(245, 212, 138, ' + (0.9 * (1 - wp * 0.3)) + ')';
-      ctx.lineWidth = 2;
+      ctx.rotate(t * 0.75);
+      ctx.strokeStyle = 'rgba(245, 212, 138, ' + (0.85 * (1 - wp * 0.35)).toFixed(2) + ')';
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.arc(0, 0, 26 + wp * 56, 0, Math.PI * 2);
+      ctx.arc(0, 0, 26 + wp * 58, 0, Math.PI * 2);
       ctx.stroke();
       ctx.beginPath();
       ctx.arc(0, 0, 14 + wp * 34, 0, Math.PI * 2);
@@ -1578,45 +1865,27 @@
       ctx.restore();
     }
 
-    // 9. Game Over Wake-Up Entity Lunge!
-    if (failMode) {
+    // 9. Game Over Wake-Up Entity Lunge (6 FPS Chiaroscuro Morgue Face!)
+    if (failMode && FX) {
       var fp = Math.min(1, state.climaxTimer / 0.55);
-      var scale = 0.5 + fp * 1.1;
-      ctx.save();
-      ctx.translate(w * 0.5 + (Math.random() - 0.5) * 8, h * 0.46 + (Math.random() - 0.5) * 8);
-      ctx.scale(scale, scale);
-
-      // Shrouded head lunging forward
-      ctx.fillStyle = '#c8c4b6';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 56, 72, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Inner dark face hollow
-      ctx.fillStyle = '#141112';
-      ctx.beginPath();
-      ctx.ellipse(0, 4, 34, 46, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Piercing white pinpoint eyes
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(-13, -8, 4.5, 0, Math.PI * 2);
-      ctx.arc(13, -8, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Screaming jaw shadow
-      ctx.fillStyle = '#050203';
-      ctx.beginPath();
-      ctx.ellipse(0, 22, 16, 22, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      FX.drawChiaroscuroGhost(ctx, w * 0.5, h * 0.48, 1.45 + fp * 1.4, 'morgue_face', t, 1, {
+        fps: 6,
+        scream: true,
+        hands: true,
+        jitter: 2.8,
+        eyeColor: '#ff2b3a'
+      });
     }
 
-    // 10. Cold Condensation Motes & Active FX Particles
+    // 10. Silent 0.35s Peripheral Edge Peek ("Did I just see that?!")
+    if (peripheral && !failMode && !winMode) {
+      peripheral.draw(ctx, w, h, t);
+    }
+
+    // 11. Cold Condensation Motes & Active FX Particles
     for (var i = 0; i < state.mistMotes.length; i++) {
       var mt = state.mistMotes[i];
-      ctx.fillStyle = 'rgba(185, 232, 226, ' + (mt.alpha * bright) + ')';
+      ctx.fillStyle = 'rgba(175, 224, 218, ' + (mt.alpha * bright).toFixed(3) + ')';
       ctx.beginPath();
       ctx.arc(mt.x, mt.y, mt.r, 0, Math.PI * 2);
       ctx.fill();
@@ -1626,138 +1895,246 @@
       var pt = state.particles[k];
       var a = Math.max(0, pt.life / pt.maxLife);
       if (pt.kind === 'gold') {
-        ctx.fillStyle = 'rgba(248, 214, 134, ' + a + ')';
+        ctx.fillStyle = 'rgba(248, 214, 134, ' + a.toFixed(2) + ')';
       } else if (pt.kind === 'kamper') {
-        ctx.fillStyle = 'rgba(175, 245, 232, ' + a + ')';
+        ctx.fillStyle = 'rgba(175, 245, 232, ' + a.toFixed(2) + ')';
       } else {
-        ctx.fillStyle = 'rgba(26, 20, 22, ' + (a * 0.85) + ')';
+        ctx.fillStyle = 'rgba(16, 12, 14, ' + (a * 0.85).toFixed(2) + ')';
       }
       ctx.beginPath();
       ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
       ctx.fill();
     }
 
+    // 12. Dark Adaptation Glare / Post-Flash Blindness
+    if (darkAdapt) {
+      darkAdapt.draw(ctx, w, h);
+    }
+
+    // 13. Analog VHS Chiaroscuro Post-Pass (Grain, Scanlines, Vignette, Chromatic Tear)
+    if (FX) {
+      FX.drawPostFX(ctx, w, h, t, failMode ? 1.0 : state.tension, 'vhs');
+    }
+
     ctx.restore();
   }
 
-  function drawShroudedBody(b, w, tableY, bright, failMode, winMode) {
+  function traceShroudPath(c, cx, tableY, breathOffset) {
+    c.beginPath();
+    // Foot base right
+    c.moveTo(cx + 108, tableY);
+    // Feet ridge
+    c.quadraticCurveTo(cx + 104, tableY - 26, cx + 88, tableY - 28);
+    // Shins & knees dip
+    c.quadraticCurveTo(cx + 58, tableY - 21, cx + 38, tableY - 30 - breathOffset * 0.25);
+    c.quadraticCurveTo(cx + 22, tableY - 33 - breathOffset * 0.45, cx + 6, tableY - 36 - breathOffset * 0.65);
+    // Chest / folded forearms peak
+    c.quadraticCurveTo(cx - 22, tableY - 56 - breathOffset, cx - 54, tableY - 40 - breathOffset * 0.4);
+    // Neck constriction dip
+    c.quadraticCurveTo(cx - 67, tableY - 32, cx - 75, tableY - 47);
+    // Shrouded head & brow + tali pocong top tuft
+    c.quadraticCurveTo(cx - 94, tableY - 57, cx - 107, tableY - 35);
+    c.lineTo(cx - 118, tableY - 31);
+    c.lineTo(cx - 111, tableY - 23);
+    c.quadraticCurveTo(cx - 115, tableY - 12, cx - 105, tableY);
+    c.closePath();
+  }
+
+  function drawShroudedBody(b, w, tableY, bright, failMode, winMode, t, ut6) {
     if (failMode) return;
 
     var cx = w * 0.5;
     var shudderX = 0;
     var shudderY = 0;
-    if (state.recoilFxTimer > 0 || (winMode && state.climaxTimer < 1.8)) {
-      shudderX = (Math.random() - 0.5) * 4.5;
-      shudderY = (Math.random() - 0.5) * 2.5;
+    var stirActive = state.recoilFxTimer > 0 || state.possessedStirTimer > 0 || (winMode && state.climaxTimer < 1.8);
+    if (stirActive) {
+      // Uncanny 6 FPS stop-motion body convulsion!
+      shudderX = Math.sin(ut6 * 43.1) * 3.8 + Math.cos(ut6 * 29.3) * 1.6;
+      shudderY = Math.cos(ut6 * 37.7) * 2.1;
+    } else if (b.isPossessed && state.sanity < 50 && Math.sin(ut6 * 5.7) > 0.88) {
+      // Subtle involuntary possessed micro-twitch at 6 FPS
+      shudderX = Math.sin(ut6 * 71.3) * 1.4;
     }
 
-    // Subtle breathing rise on chest if possessed & breathing anomaly (subtle even before check, clear after!)
+    // Subtle breathing rise on chest if possessed & breathing anomaly
     var breathOffset = 0;
     if (b.clothAnomaly === 'breathing') {
-      var amp = b.checkedCloth ? 4.8 : 1.7;
+      var amp = b.checkedCloth ? 5.2 : 1.9;
       breathOffset = Math.sin(state.breathCycle * 1.65) * amp;
     }
 
     ctx.save();
     ctx.translate(shudderX, shudderY);
 
-    // Cold frost aura if 4.2°C anomaly discovered
+    // Cold frost vapor aura if 4.2°C anomaly discovered
     if (b.checkedTag && b.tagAnomaly === 'temp_drop') {
-      var frost = ctx.createRadialGradient(cx, tableY - 22, 14, cx, tableY - 22, 115);
-      frost.addColorStop(0, 'rgba(126, 238, 255, 0.24)');
-      frost.addColorStop(1, 'rgba(126, 238, 255, 0)');
+      var frost = ctx.createRadialGradient(cx, tableY - 22, 12, cx, tableY - 22, 122);
+      frost.addColorStop(0, 'rgba(126, 232, 248, 0.25)');
+      frost.addColorStop(0.55, 'rgba(72, 152, 172, 0.1)');
+      frost.addColorStop(1, 'rgba(126, 232, 248, 0)');
       ctx.fillStyle = frost;
       ctx.beginPath();
-      ctx.ellipse(cx, tableY - 20, 120, 48, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, tableY - 22, 124, 52, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Main Kain Kafan silhouette (head left -> torso -> tapered feet right)
-    var clothGrad = ctx.createLinearGradient(cx, tableY - 56, cx, tableY + 2);
-    clothGrad.addColorStop(0, 'rgba(222, 220, 209, ' + (0.94 * bright) + ')');
-    clothGrad.addColorStop(0.55, 'rgba(182, 184, 175, ' + (0.94 * bright) + ')');
-    clothGrad.addColorStop(1, 'rgba(122, 130, 127, ' + (0.95 * bright) + ')');
-
-    ctx.fillStyle = clothGrad;
+    // Contact shadow cast by corpse onto steel gurney surface
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
     ctx.beginPath();
-    // Foot base right
-    ctx.moveTo(cx + 106, tableY);
-    // Feet ridge
-    ctx.quadraticCurveTo(cx + 102, tableY - 26, cx + 88, tableY - 28);
-    // Legs
-    ctx.quadraticCurveTo(cx + 46, tableY - 25, cx + 16, tableY - 34 - breathOffset * 0.5);
-    // Chest / folded arms peak
-    ctx.quadraticCurveTo(cx - 18, tableY - 54 - breathOffset, cx - 54, tableY - 40 - breathOffset * 0.4);
-    // Neck dip
-    ctx.quadraticCurveTo(cx - 66, tableY - 34, cx - 74, tableY - 46);
-    // Shrouded Head (left side) + tali pocong tuft
-    ctx.quadraticCurveTo(cx - 94, tableY - 56, cx - 108, tableY - 34);
-    ctx.quadraticCurveTo(cx - 116, tableY - 24, cx - 112, tableY - 8);
-    ctx.lineTo(cx - 104, tableY);
-    ctx.closePath();
+    ctx.ellipse(cx - 2, tableY + 1, 108, 6, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Cloth fold shadow creases
-    ctx.strokeStyle = 'rgba(72, 82, 80, 0.45)';
-    ctx.lineWidth = 1.2;
+    // --- CLIPPED PHOTOREALISTIC KAIN KAFAN LAYER ---
+    ctx.save();
+    traceShroudPath(ctx, cx, tableY, breathOffset);
+    ctx.clip();
+
+    // 1. Chiaroscuro base shroud lighting (sickly cold top highlight -> deep damp shadow base)
+    var clothGrad = ctx.createLinearGradient(cx, tableY - 58, cx, tableY + 3);
+    clothGrad.addColorStop(0, 'rgba(198, 198, 186, ' + (0.94 * Math.min(1, 0.22 + bright * 0.78)).toFixed(2) + ')');
+    clothGrad.addColorStop(0.42, 'rgba(136, 142, 136, ' + (0.95 * Math.min(1, 0.2 + bright * 0.8)).toFixed(2) + ')');
+    clothGrad.addColorStop(0.78, 'rgba(66, 74, 73, ' + (0.96 * Math.min(1, 0.2 + bright * 0.8)).toFixed(2) + ')');
+    clothGrad.addColorStop(1, 'rgba(18, 24, 25, 0.98)');
+    ctx.fillStyle = clothGrad;
+    ctx.fillRect(cx - 126, tableY - 68, 252, 74);
+
+    // 2. Clipped woven linen 'fabric' grunge + damp yellowed mold blotches
+    if (FX) {
+      FX.applyGrunge(ctx, cx - 126, tableY - 68, 252, 74, 'fabric', 0.66, 505 + b.index * 19);
+      FX.applyGrunge(ctx, cx - 126, tableY - 68, 252, 74, 'plaster', 0.34, 611 + b.index * 23);
+    }
+
+    // 3. Damp dark stains & body-contour chiaroscuro hollows (eye sockets under linen, neck & waist valleys)
+    var hollows = [
+      { x: cx - 88, y: tableY - 38, rx: 10, ry: 7, a: 0.44 },  // face socket shadow under cloth
+      { x: cx - 68, y: tableY - 26, rx: 14, ry: 12, a: 0.48 }, // neck hollow
+      { x: cx - 4,  y: tableY - 20, rx: 28, ry: 11, a: 0.42 }, // torso drapery trough
+      { x: cx + 52, y: tableY - 14, rx: 32, ry: 9,  a: 0.46 }, // leg crease shadow
+      { x: cx - 16, y: tableY - 6,  rx: 76, ry: 8,  a: 0.52 }  // damp underside edge
+    ];
+    for (var hi = 0; hi < hollows.length; hi++) {
+      var hl = hollows[hi];
+      var hg = ctx.createRadialGradient(hl.x, hl.y, 1, hl.x, hl.y, hl.rx);
+      hg.addColorStop(0, 'rgba(8, 12, 12, ' + hl.a + ')');
+      hg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.ellipse(hl.x, hl.y, hl.rx, hl.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 4. Stained damp drapery fold crevices (multi-pass soft shadows)
+    ctx.strokeStyle = 'rgba(12, 18, 18, 0.56)';
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
-    ctx.moveTo(cx - 56, tableY - 36);
-    ctx.quadraticCurveTo(cx - 18, tableY - 24, cx + 32, tableY - 18);
-    ctx.moveTo(cx - 42, tableY - 18);
-    ctx.quadraticCurveTo(cx + 4, tableY - 12, cx + 76, tableY - 10);
+    ctx.moveTo(cx - 58, tableY - 35);
+    ctx.quadraticCurveTo(cx - 18, tableY - 22, cx + 38, tableY - 16);
+    ctx.moveTo(cx - 46, tableY - 16);
+    ctx.quadraticCurveTo(cx + 8, tableY - 9, cx + 82, tableY - 8);
     ctx.stroke();
 
-    // Tali Pocong (shroud tie knots: head, neck, waist, ankles)
-    ctx.strokeStyle = 'rgba(154, 152, 138, 0.9)';
-    ctx.lineWidth = 2.4;
-    var ties = [cx - 106, cx - 68, cx + 4, cx + 82];
-    var tieHeights = [18, 30, 34, 22];
-    for (var t = 0; t < ties.length; t++) {
+    ctx.strokeStyle = 'rgba(218, 224, 214, ' + (0.16 * bright).toFixed(2) + ')';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(cx - 56, tableY - 38);
+    ctx.quadraticCurveTo(cx - 18, tableY - 26, cx + 36, tableY - 20);
+    ctx.stroke();
+
+    // 5. Possessed Body Stir: uncanny 6 FPS ghostly face straining UP beneath damp shroud!
+    if (b.isPossessed && FX && (state.recoilFxTimer > 0 || state.possessedStirTimer > 0)) {
+      var pressAlpha = Math.min(0.76, Math.max(state.recoilFxTimer, state.possessedStirTimer) * 0.52);
+      FX.drawChiaroscuroGhost(ctx, cx - 86, tableY - 34, 0.42, 'morgue_face', t, pressAlpha, {
+        fps: 6,
+        scream: true,
+        jitter: 1.8,
+        tilt: -0.22,
+        eyeColor: 'rgba(220, 238, 234, 0.72)'
+      });
+    }
+
+    // 6. Anomaly visual: Wet Grave Dirt & Wilted Jasmine Petals (soaked into fabric)
+    if (b.checkedCloth && b.clothAnomaly === 'grave_dirt') {
+      var dirtG = ctx.createRadialGradient(cx - 16, tableY - 10, 4, cx - 16, tableY - 10, 46);
+      dirtG.addColorStop(0, 'rgba(22, 14, 9, 0.92)');
+      dirtG.addColorStop(0.65, 'rgba(34, 22, 14, 0.68)');
+      dirtG.addColorStop(1, 'rgba(34, 22, 14, 0)');
+      ctx.fillStyle = dirtG;
       ctx.beginPath();
-      ctx.moveTo(ties[t], tableY);
-      ctx.quadraticCurveTo(ties[t] - 3, tableY - tieHeights[t] * 0.55, ties[t] + 2, tableY - tieHeights[t]);
+      ctx.ellipse(cx - 16, tableY - 10, 46, 15, -0.06, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Clotted soil crumbs & bruised wilted melati petals
+      ctx.fillStyle = 'rgba(16, 10, 7, 0.9)';
+      ctx.fillRect(cx - 30, tableY - 12, 6, 4);
+      ctx.fillRect(cx - 6, tableY - 9, 8, 4);
+      ctx.fillRect(cx - 18, tableY - 17, 5, 3);
+      ctx.fillStyle = 'rgba(188, 174, 134, 0.82)';
+      ctx.fillRect(cx - 33, tableY - 10, 4.5, 2.2);
+      ctx.fillRect(cx - 8, tableY - 6, 5, 2.2);
+      ctx.fillRect(cx + 8, tableY - 11, 4, 2);
+    }
+
+    ctx.restore(); // end shroud clip
+
+    // Dark outline shadow rim separating corpse from dark background
+    traceShroudPath(ctx, cx, tableY, breathOffset);
+    ctx.strokeStyle = 'rgba(4, 8, 9, 0.72)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Tali Pocong (stained knotted shroud bindings with drop shadows)
+    var ties = [cx - 104, cx - 68, cx + 4, cx + 82];
+    var tieHeights = [20, 31, 34, 23];
+    for (var ti = 0; ti < ties.length; ti++) {
+      // Cast shadow under tie cord
+      ctx.strokeStyle = 'rgba(6, 10, 10, 0.68)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(ties[ti] + 1.5, tableY);
+      ctx.quadraticCurveTo(ties[ti] - 2, tableY - tieHeights[ti] * 0.55, ties[ti] + 3.5, tableY - tieHeights[ti]);
+      ctx.stroke();
+
+      // Soiled linen rope cord
+      ctx.strokeStyle = 'rgba(138, 136, 122, ' + (0.88 * Math.min(1, 0.3 + bright * 0.7)).toFixed(2) + ')';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(ties[ti], tableY);
+      ctx.quadraticCurveTo(ties[ti] - 3, tableY - tieHeights[ti] * 0.55, ties[ti] + 2, tableY - tieHeights[ti]);
       ctx.stroke();
     }
 
-    // Anomaly visual: Wet Grave Dirt & Wilted Jasmine Petals
-    if (b.checkedCloth && b.clothAnomaly === 'grave_dirt') {
-      ctx.fillStyle = 'rgba(34, 24, 18, 0.85)';
-      ctx.beginPath();
-      ctx.ellipse(cx - 14, tableY - 8, 38, 9, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(cx - 26, tableY - 16, 18, 7, -0.2, 0, Math.PI * 2);
-      ctx.fill();
-      // Wilted melati petals
-      ctx.fillStyle = 'rgba(218, 206, 168, 0.85)';
-      ctx.fillRect(cx - 32, tableY - 10, 4, 2.5);
-      ctx.fillRect(cx - 8, tableY - 6, 4.5, 2.5);
-      ctx.fillRect(cx + 8, tableY - 11, 3.5, 2);
-    }
-
-    // Anomaly visual: Pale Crooked Finger emerging 1 cm from fold
+    // Anomaly visual: Cadaverous Pale Crooked Finger emerging 1 cm from fold (6 FPS uncanny twitch!)
     if (b.checkedCloth && b.clothAnomaly === 'pale_finger') {
-      var twitch = Math.sin(state.elapsed * 3.8) > 0.7 ? 2.5 : 0;
-      ctx.strokeStyle = '#aebbb7';
-      ctx.lineWidth = 3.2;
+      var twitch = Math.sin(ut6 * 9.5) > 0.55 ? 2.8 : 0;
+      ctx.strokeStyle = 'rgba(10, 14, 14, 0.7)';
+      ctx.lineWidth = 4.6;
       ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - 6, tableY - 16);
+      ctx.lineTo(cx - 1, tableY - 5 + twitch);
+      ctx.lineTo(cx + 4, tableY + 3 + twitch);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#9aa8a4';
+      ctx.lineWidth = 3.0;
       ctx.beginPath();
       ctx.moveTo(cx - 6, tableY - 16);
       ctx.lineTo(cx - 2, tableY - 6 + twitch);
       ctx.lineTo(cx + 3, tableY + 2 + twitch);
       ctx.stroke();
-      // Dark fingernail
-      ctx.fillStyle = '#3b3d42';
+
+      // Darkened cyanotic fingernail
+      ctx.fillStyle = '#242228';
       ctx.beginPath();
-      ctx.arc(cx + 3, tableY + 2 + twitch, 1.8, 0, Math.PI * 2);
+      ctx.arc(cx + 3.2, tableY + 2.4 + twitch, 1.8, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Hanging Toe-Tag (right foot end, gentle sway)
-    var sway = Math.sin(state.elapsed * 1.4) * 3.2;
+    // Hanging Damp Toe-Tag (right foot end, subtle sway)
+    var sway = Math.sin(t * 1.4) * 3.0;
     var tagAnchorX = cx + 98;
     var tagAnchorY = tableY - 10;
-    ctx.strokeStyle = 'rgba(195, 192, 178, 0.7)';
+    ctx.strokeStyle = 'rgba(165, 162, 148, 0.65)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(tagAnchorX, tagAnchorY);
@@ -1767,19 +2144,27 @@
     ctx.save();
     ctx.translate(tagAnchorX + sway, tagAnchorY + 22);
     ctx.rotate(sway * 0.03);
-    ctx.fillStyle = '#ddd7c5';
+    ctx.fillStyle = '#bdb6a2';
     ctx.fillRect(-10, 0, 20, 26);
-    ctx.fillStyle = '#484d4b';
-    ctx.fillRect(-7, 6, 14, 2);
-    ctx.fillRect(-7, 11, 11, 2);
-    ctx.fillRect(-7, 16, 13, 2);
+    if (FX) {
+      FX.applyGrunge(ctx, -10, 0, 20, 26, 'plaster', 0.42, 707);
+    }
+    ctx.strokeStyle = 'rgba(30, 28, 24, 0.55)';
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(-10, 0, 20, 26);
+    ctx.fillStyle = '#363b39';
+    ctx.fillRect(-7, 6, 14, 1.8);
+    ctx.fillRect(-7, 11, 11, 1.8);
+    ctx.fillRect(-7, 16, 13, 1.8);
 
-    // Blood smear on toe-tag if blood_tag anomaly discovered
+    // Wet crimson arterial smear on toe-tag if blood_tag anomaly discovered
     if (b.checkedTag && b.tagAnomaly === 'blood_tag') {
-      ctx.fillStyle = 'rgba(165, 18, 26, 0.85)';
+      ctx.fillStyle = 'rgba(138, 12, 18, 0.88)';
       ctx.beginPath();
       ctx.ellipse(2, 15, 6.5, 8, 0.3, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = 'rgba(92, 6, 10, 0.9)';
+      ctx.fillRect(3, 21, 2, 5);
     }
     ctx.restore();
 
@@ -1814,6 +2199,12 @@
         state.sanity = Math.max(8, state.sanity - 4);
         Audio.playWetBreath(0);
         Audio.pulseNeonBuzz(0.7);
+        if (proAudio) {
+          proAudio.playVocalHorror('whisper_close', Math.random() < 0.5 ? -0.9 : 0.9, 0.1, 0.82, 0.9);
+        }
+        if (darkAdapt) {
+          darkAdapt.triggerFlash(0.42);
+        }
         flashScreen('cold', 180);
         setLog('Kamu baru saja menoleh keluar layar... salah satu kain kafan di ruang ini tadi bergeser.', 'anomaly');
         refreshAllUI();

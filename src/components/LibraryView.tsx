@@ -341,9 +341,16 @@ export const LibraryView: React.FC = () => {
                         -{g.discountPercent}%
                       </span>
                     )}
-                    <span className="px-3 py-2 text-[13px] font-semibold text-[#beee11]">
-                      {formatIdr(g.priceIdr)}
-                    </span>
+                    <div className="flex flex-col justify-center px-3 py-1 text-right leading-none">
+                      {g.originalPriceIdr && (
+                        <span className="text-[10px] text-[#738895] line-through">
+                          {formatIdr(g.originalPriceIdr)}
+                        </span>
+                      )}
+                      <span className="mt-0.5 text-[13px] font-bold text-[#beee11]">
+                        {formatIdr(g.priceIdr)}
+                      </span>
+                    </div>
                   </div>
 
                   {g.playUrl && (

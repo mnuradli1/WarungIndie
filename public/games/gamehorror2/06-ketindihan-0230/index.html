@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#050608">
 <title>KETINDIHAN 02:30</title>
 <link rel="stylesheet" href="style.css">
+<script src="../shared/horror-fx.js" defer></script>
+<script src="../shared/horror-audio-pro.js" defer></script>
+<script src="../shared/horror-mic.js" defer></script>
 <script defer src="audio.js"></script>
 <script defer src="game.js"></script>
   <link rel="stylesheet" href="../../warungindie-embed.css" />
@@ -35,6 +38,10 @@
       <span class="hard-dot"></span>
       <span id="hard-mode-label">MODE MALAM JUMAT (SULIT): MATI</span>
     </button>
+    <button id="btn-mic-toggle" class="mic-toggle" type="button" aria-pressed="false">
+      <span class="mic-dot"></span>
+      <span id="mic-mode-label">🎙️ MODE MIKROFON: MATI (OPSIONAL)</span>
+    </button>
     <button id="btn-start" class="btn-primary" type="button">TERJAGA DI 02:30</button>
     <p class="tiny-hint">Bertahanlah hingga 04:30 Subuh. Dengarkan arah suara kiri &amp; kanan.</p>
   </div>
@@ -52,6 +59,7 @@
       <div class="zone-dots" aria-hidden="true"><i data-zone="0"></i><i data-zone="1" class="active"></i><i data-zone="2"></i><i data-zone="3"></i></div>
     </div>
     <div class="hud-right">
+      <span id="hud-mic-dot" class="mic-hud-dot hidden" aria-hidden="true" title="Sensor Mikrofon Aktif"></span>
       <div class="bpm-box" id="hud-bpm-box"><span class="heart-dot" id="heart-dot"></span><span id="hud-bpm">68</span></div>
       <button id="btn-help" class="icon-btn" type="button" aria-label="Pantangan dan Jeda">?</button>
       <button id="btn-mute" class="icon-btn" type="button" aria-label="Suara">🔊</button>

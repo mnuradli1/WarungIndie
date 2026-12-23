@@ -227,6 +227,33 @@ html, body {
   letter-spacing: 0.06em;
 }
 
+.hud-room-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.hud-mic-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 6px rgba(121, 212, 230, 0.75);
+  transition: transform 0.1s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.hud-mic-dot.hearing {
+  background: var(--amber);
+  box-shadow: 0 0 8px rgba(240, 164, 59, 0.85);
+  transform: scale(1.22);
+}
+
+.hud-mic-dot.spiked {
+  background: var(--danger);
+  box-shadow: 0 0 12px rgba(226, 70, 70, 1);
+  transform: scale(1.48);
+}
+
 .hud-room {
   color: #9aa7bd;
 }
@@ -904,6 +931,44 @@ html, body {
   font-size: 11px;
   line-height: 1.35;
   color: #9ea7b8;
+}
+
+/* OPT-IN MICROPHONE TERROR PILL */
+.mic-toggle-pill {
+  width: 100%;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: rgba(12, 16, 24, 0.92);
+  border: 1px solid #263144;
+  border-radius: 999px;
+  padding: 8px 12px;
+  margin-bottom: 11px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #9bb0c9;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, color 0.2s, box-shadow 0.2s, transform 0.08s;
+}
+
+.mic-toggle-pill:active {
+  transform: scale(0.98);
+}
+
+.mic-toggle-pill.active {
+  border-color: var(--danger);
+  background: rgba(68, 16, 22, 0.52);
+  color: #ffd4d4;
+  box-shadow: 0 0 14px rgba(226, 70, 70, 0.28);
+}
+
+.mic-toggle-pill.denied {
+  border-color: #3a3034;
+  color: #8f7e82;
 }
 
 /* LORE SCRAP MODAL */

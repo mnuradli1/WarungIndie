@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#030507">
 <title>GEMA: BUNKER BELANDA</title>
 <link rel="stylesheet" href="style.css">
+<script src="../shared/horror-fx.js" defer></script>
+<script src="../shared/horror-audio-pro.js" defer></script>
+<script src="../shared/horror-mic.js" defer></script>
 <script defer src="audio.js"></script>
 <script defer src="game.js"></script>
   <link rel="stylesheet" href="../../warungindie-embed.css" />
@@ -52,6 +55,11 @@
         <span id="hard-mode-label">MODE BUNKER EKSTREM: MATI</span>
       </button>
 
+      <button id="btn-mic-toggle" class="mic-toggle" type="button" aria-pressed="false">
+        <span class="mic-dot"></span>
+        <span id="mic-mode-label">🎙️ MODE MIKROFON: MATI (OPSIONAL)</span>
+      </button>
+
       <button id="btn-start" class="btn-primary" type="button">TURUN KE DALAM BUNKER</button>
       <p class="tiny-hint">Desktop: WASD/Panah jalan &bull; Spasi Gema &bull; E Batu &bull; Shift Tiarap</p>
     </div>
@@ -83,6 +91,10 @@
       </div>
 
       <div class="hud-right">
+        <div id="hud-mic-indicator" class="mic-hud-pill hidden" title="Sensor Mikrofon Aktif" aria-label="Sensor Mikrofon Aktif">
+          <span id="hud-mic-dot" class="mic-hud-dot"></span>
+          <span class="mic-hud-txt">MIC</span>
+        </div>
         <div class="bpm-box" id="hud-bpm-box" title="Detak Jantung">
           <span class="heart-dot" id="heart-dot"></span>
           <span id="hud-bpm">66</span>

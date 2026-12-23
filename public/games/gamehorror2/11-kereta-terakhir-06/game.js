@@ -9,6 +9,23 @@
   var STORAGE_KEY = 'kereta_06_v1';
   var DEFAULT_TITLE = 'KERETA TERAKHIR: GERBONG 06';
 
+  // Shared Chiaroscuro FX, HRTF 3D Pro Audio & Opt-In Microphone Engines
+  var FX = global.HorrorFX || null;
+  var proAudio = (global.TrainAudio && global.TrainAudio.proAudio)
+    ? global.TrainAudio.proAudio
+    : ((global.HorrorAudioPro && typeof global.HorrorAudioPro.create === 'function')
+      ? global.HorrorAudioPro.create('train')
+      : null);
+  var darkAdapt = (FX && typeof FX.createDarkAdaptation === 'function')
+    ? FX.createDarkAdaptation()
+    : null;
+  var peripheral = (FX && typeof FX.createPeripheralController === 'function')
+    ? FX.createPeripheralController()
+    : null;
+  var mic = (global.HorrorMic && typeof global.HorrorMic.create === 'function')
+    ? global.HorrorMic.create()
+    : null;
+
   var PHANTOM_STATIONS = [
     'STASIUN KALI MATI',
     'STASIUN RAWA PENING',
@@ -96,8 +113,8 @@
       'phone-shell', 'radar-top', 'radar-left', 'radar-right',
       'screen-start', 'screen-game', 'screen-gameover', 'screen-victory',
       'clock-chip', 'returning-msg', 'start-stats',
-      'btn-hard-mode', 'hard-mode-state', 'btn-start',
-      'hud-carriage-label', 'hud-hard-badge', 'carriage-strip',
+      'btn-hard-mode', 'hard-mode-state', 'btn-mic-toggle', 'mic-toggle-label', 'btn-start',
+      'hud-carriage-label', 'hud-hard-badge', 'hud-mic-pill', 'hud-mic-dot', 'carriage-strip',
       'btn-mute', 'mute-icon', 'btn-help',
       'sanity-val', 'sanity-bar', 'breath-val', 'breath-bar',
       'tunnel-pill', 'tunnel-status',
@@ -181,6 +198,12 @@
     tapPulse: null,        // { x, y, t, ok }
     bannerTimer: 0,
     ambientWhisperTimer: 6,
+    falseCueTimer: 11,
+    lastLookSide: 0,
+    lookSideTimer: 0,
+    micPenaltyCooldown: 0,
+    micSpikeFlash: 0,
+    tension: 0.15,
     radarLeft: 0,
     radarRight: 0,
     radarTop: 0,
@@ -250,6 +273,37 @@
     }
     if (global.TrainAudio) {
       global.TrainAudio.setMuted(saveData.muted);
+    }
+    if (proAudio) {
+      proAudio.setMuted(saveData.muted || state.paused);
+    }
+  }
+
+  function updateMicUI(statusOverride) {
+    var btn = dom['btn-mic-toggle'];
+    var lbl = dom['mic-toggle-label'];
+    var pill = dom['hud-mic-pill'];
+    var active = !!(mic && mic.isEnabled());
+
+    if (btn) {
+      btn.classList.toggle('active', active);
+      btn.classList.toggle('denied', statusOverride === 'denied' || statusOverride === 'unsupported');
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+    if (lbl) {
+      if (active) {
+        lbl.textContent = '\uD83C\uDF99\uFE0F MODE MIKROFON: AKTIF (TAHAN SUARA!)';
+      } else if (statusOverride === 'denied') {
+        lbl.textContent = '\uD83C\uDF99\uFE0F MODE MIKROFON: IZIN DITOLAK';
+      } else if (statusOverride === 'unsupported') {
+        lbl.textContent = '\uD83C\uDF99\uFE0F MODE MIKROFON: TIDAK DIDUKUNG';
+      } else {
+        lbl.textContent = '\uD83C\uDF99\uFE0F MODE MIKROFON: MATI (OPSIONAL)';
+      }
+    }
+    if (pill) {
+      pill.classList.toggle('hidden', !active);
+      if (!active) pill.classList.remove('hot', 'spiked');
     }
   }
 
@@ -554,6 +608,8 @@
     }
 
     state.ambientWhisperTimer = 4.0 + Math.random() * 4.5;
+    state.falseCueTimer = 11.0 + Math.random() * 8.0;
+    if (peripheral) peripheral.reset();
     updateHUD();
   }
 
@@ -631,6 +687,10 @@
       global.TrainAudio.startAmbience();
       global.TrainAudio.playDoorSlide();
     }
+    if (proAudio) {
+      proAudio.ensure(global.TrainAudio && global.TrainAudio.ctx, global.TrainAudio && global.TrainAudio.masterGain);
+      proAudio.setMuted(saveData.muted);
+    }
 
     state.paused = false;
     state.sanity = 100;
@@ -642,10 +702,18 @@
     state.tunnelsSurvived = 0;
     state.transitionLock = false;
     state.runStartTime = Date.now();
+    state.micPenaltyCooldown = 0;
+    state.micSpikeFlash = 0;
+    state.lastLookSide = 0;
+    state.lookSideTimer = 0;
+    state.falseCueTimer = 12 + Math.random() * 7;
+    state.tension = 0.15;
     state.radarLeft = 0;
     state.radarRight = 0;
     state.radarTop = 0;
     state.jumpscareFlash = 0;
+    if (peripheral) peripheral.reset();
+    updateMicUI();
 
     if (dom['modal-help']) dom['modal-help'].classList.add('hidden');
     if (dom['door-curtain']) dom['door-curtain'].classList.add('hidden');
@@ -665,8 +733,12 @@
     if (state.reflectMode && state.anomalies.length > 0) {
       var a = state.anomalies[0];
       var pan = SEATS[a.seatIndex] ? SEATS[a.seatIndex].pan : 0;
-      if (Math.random() < 0.65 && global.TrainAudio) {
-        global.TrainAudio.playWhisper(pan);
+      if (Math.random() < 0.65) {
+        if (proAudio) {
+          proAudio.playVocalHorror(Math.random() < 0.5 ? 'distant_sob' : 'whisper_close', pan, 0, -0.5, 0.55);
+        } else if (global.TrainAudio) {
+          global.TrainAudio.playWhisper(pan);
+        }
       }
       pulseSideRadar(pan, true);
     }
@@ -699,6 +771,15 @@
 
     var lx = ((clientX - rect.left) / rect.width) * 360;
     var ly = ((clientY - rect.top) / rect.height) * 400;
+
+    // Tell peripheral apparition controller which side player just looked at
+    if (lx < 120) {
+      state.lastLookSide = -1;
+      state.lookSideTimer = 0.55;
+    } else if (lx > 240) {
+      state.lastLookSide = 1;
+      state.lookSideTimer = 0.55;
+    }
 
     // Lokomotif windshield inspection
     if (state.carriage === 1) {
@@ -751,6 +832,12 @@
         if (global.TrainAudio) {
           global.TrainAudio.playPelogNote(2, pan);
           global.TrainAudio.vibrate(45, 'light');
+        }
+        if (proAudio) {
+          var vocalKind = (matched.type === 'ghost_empty_seat' || matched.type === 'hollow_grin' || matched.type === 'twisted_head')
+            ? 'kuntilanak_laugh'
+            : 'distant_sob';
+          proAudio.playVocalHorror(vocalKind, pan, 0, -0.5, 0.85);
         }
         pulseSideRadar(pan, false);
         showBanner('ANOMALI TERDETEKSI: ' + info.name + '! Tekan [USIR DI STASIUN].', 'danger', 3.4);
@@ -998,6 +1085,12 @@
     saveData.deaths++;
     writeSave(saveData);
 
+    if (proAudio) {
+      proAudio.playVocalHorror('shriek_scare', 0, 0, -0.25, 1.0);
+    }
+    if (FX && typeof FX.triggerCinematicScare === 'function') {
+      FX.triggerCinematicScare({ kind: 'train_reflection', durationMs: 820 });
+    }
     if (global.TrainAudio) {
       global.TrainAudio.playStinger(true);
       global.TrainAudio.stopAmbience();
@@ -1031,6 +1124,9 @@
     }
     if (global.TrainAudio) {
       global.TrainAudio.setPaused(state.paused);
+    }
+    if (proAudio) {
+      proAudio.setMuted(saveData.muted || state.paused);
     }
     updateHUD();
   }
@@ -1114,6 +1210,54 @@
     // Jumpscare flash decay
     if (state.jumpscareFlash > 0) {
       state.jumpscareFlash = Math.max(0, state.jumpscareFlash - dt * 1.4);
+    }
+
+    // Dark adaptation & look-side timer updates
+    if (darkAdapt) darkAdapt.update(dt);
+    if (state.lookSideTimer > 0) {
+      state.lookSideTimer -= dt;
+      if (state.lookSideTimer <= 0) state.lastLookSide = 0;
+    }
+
+    // Opt-in Microphone Terror sampling & HUD dot feedback
+    if (state.micPenaltyCooldown > 0) state.micPenaltyCooldown -= dt;
+    if (state.micSpikeFlash > 0) state.micSpikeFlash -= dt;
+    if (mic && mic.isEnabled()) {
+      var micSample = mic.sample(dt);
+      var micPill = dom['hud-mic-pill'];
+      var micDot = dom['hud-mic-dot'];
+      if (micDot) {
+        var dotScale = 1 + Math.min(0.85, micSample.level * 1.1);
+        micDot.style.transform = 'scale(' + dotScale.toFixed(2) + ')';
+      }
+      if (micPill) {
+        micPill.classList.toggle('hot', micSample.level > 0.42 && state.micSpikeFlash <= 0);
+        micPill.classList.toggle('spiked', state.micSpikeFlash > 0);
+      }
+      // If player gasps/makes sound while ducking during a Tunnel Blackout!
+      if (micSample.spiked && state.tunnelState === 'blackout' && state.isDucking && state.micPenaltyCooldown <= 0) {
+        state.micPenaltyCooldown = 1.65;
+        state.micSpikeFlash = 0.85;
+        state.sanity = Math.max(0, state.sanity - 18);
+        var micSide = Math.random() < 0.5 ? -0.65 : 0.65;
+        pulseSideRadar(micSide, false);
+        if (proAudio) {
+          proAudio.playVocalHorror('whisper_close', micSide, 0, 0.65, 1.0);
+        }
+        if (global.TrainAudio) {
+          global.TrainAudio.flashRed();
+          global.TrainAudio.vibrate([70, 40, 100], 'heavy');
+        }
+        showBanner('Ssshh... penumpang di belakangmu menoleh... (-18% Ketenangan)', 'danger', 3.4);
+        if (state.sanity <= 0) {
+          triggerGameOver(
+            'IA MENDENGAR NAPASMU',
+            'Kau terkesiap di dalam gelap terowongan Gerbong 0' + state.carriage + '. Tepat di belakang kursimu, sesuatu berhenti bernapas dan perlahan menoleh.'
+          );
+          return;
+        }
+        updateHUD();
+      }
     }
 
     // Dawn glow & brake deceleration on victory
@@ -1209,6 +1353,17 @@
       }
     }
 
+    // Occasional false acoustic cues behind your seat for paranoia
+    if (state.tunnelState === 'open' && !state.transitionLock && state.carriage > 1) {
+      state.falseCueTimer -= dt;
+      if (state.falseCueTimer <= 0) {
+        if (proAudio && state.tension > 0.16) {
+          proAudio.playFalseCue(pickRandom(['step_behind', 'handle', 'creak']));
+        }
+        state.falseCueTimer = state.hardMode ? (11 + Math.random() * 8) : (15 + Math.random() * 10);
+      }
+    }
+
     // Tunnel Blackout state machine
     if (!state.transitionLock && state.locoPhase !== 'brake') {
       state.tunnelTimer -= dt;
@@ -1226,14 +1381,18 @@
         state.tunnelState = 'blackout';
         state.reflectMode = false;
         state.blackoutExposure = 0;
-        state.blackoutWhisperTimer = 0.7;
+        state.blackoutWhisperTimer = 0.95;
         state.blackoutSparkTimer = 1.1;
         state.tunnelTimer = state.carriage === 1
           ? (state.hardMode ? 5.2 : 4.6)
           : (state.hardMode ? (4.4 + Math.random() * 1.3) : (4.0 + Math.random() * 1.4));
+        if (darkAdapt) darkAdapt.triggerFlash(0.68);
         if (global.TrainAudio) {
           global.TrainAudio.playLightSpark();
+          global.TrainAudio.triggerVacuumSilence(1.1);
           global.TrainAudio.vibrate(90, 'heavy');
+        } else if (proAudio) {
+          proAudio.triggerVacuumSilence(1.1);
         }
         updateHUD();
       } else if (state.tunnelState === 'blackout') {
@@ -1244,6 +1403,7 @@
         state.blackoutSparkTimer -= dt;
         if (state.blackoutSparkTimer <= 0) {
           state.sparkFlash = 0.95;
+          if (darkAdapt) darkAdapt.triggerFlash(0.32);
           if (global.TrainAudio) global.TrainAudio.playLightSpark();
           state.blackoutSparkTimer = 0.9 + Math.random() * 1.1;
         }
@@ -1252,8 +1412,12 @@
         if (state.blackoutWhisperTimer <= 0 && hasActiveEntity()) {
           var side = Math.random() < 0.5 ? -0.85 : 0.85;
           pulseSideRadar(side, !state.isDucking ? false : true);
-          if (global.TrainAudio) global.TrainAudio.playWhisper(side);
-          state.blackoutWhisperTimer = 1.1 + Math.random() * 0.9;
+          if (proAudio) {
+            proAudio.playVocalHorror('whisper_close', side, 0, 0.65, 0.95);
+          } else if (global.TrainAudio) {
+            global.TrainAudio.playWhisper(side);
+          }
+          state.blackoutWhisperTimer = 1.25 + Math.random() * 0.95;
         }
 
         // Danger check if entity is present and player refuses to duck
@@ -1284,6 +1448,7 @@
           state.tunnelState = 'open';
           state.tunnelsSurvived++;
           state.sparkFlash = 0.6;
+          if (darkAdapt) darkAdapt.triggerFlash(0.95);
           if (global.TrainAudio) global.TrainAudio.playLightSpark();
 
           if (state.carriage === 1 && state.locoPhase === 'approach') {
@@ -1301,11 +1466,19 @@
       }
     }
 
-    // Update continuous audio engine
+    // Update continuous audio engine & peripheral apparition controller
     var dread = Math.max(
       (100 - state.sanity) / 100,
-      state.tunnelState === 'blackout' ? 0.85 : (state.anomalies.length > 0 ? 0.35 : 0.1)
+      state.tunnelState === 'blackout' ? 0.92 : (state.tunnelState === 'warning' ? 0.62 : (state.anomalies.length > 0 ? (state.reflectMode ? 0.54 : 0.36) : 0.14))
     );
+    state.tension = dread;
+    if (peripheral) {
+      var perTension = state.reflectMode ? Math.max(0.58, dread) : dread * 0.65;
+      peripheral.update(dt, perTension, state.lastLookSide);
+    }
+    if (proAudio) {
+      proAudio.setInfrasound(dread);
+    }
     if (global.TrainAudio) {
       global.TrainAudio.update(dt, {
         inTunnel: state.tunnelState === 'blackout',
@@ -1376,85 +1549,168 @@
       renderJumpscareFlash(W, H, state.jumpscareFlash);
     }
 
+    // Peripheral "Did I just see that?!" silent face pressing at edge of carriage glass
+    if (peripheral && state.tunnelState !== 'blackout' && !state.isDucking && (state.reflectBlend > 0.12 || state.tension > 0.35)) {
+      peripheral.draw(ctx, W, H, state.time);
+    }
+
     // Reflection green-cyan vignette frame
     if (state.reflectBlend > 0.05 && state.tunnelState !== 'blackout') {
       ctx.save();
-      var grd = ctx.createRadialGradient(W / 2, H / 2 - 20, 95, W / 2, H / 2, 235);
+      var grd = ctx.createRadialGradient(W / 2, H / 2 - 20, 90, W / 2, H / 2, 232);
       grd.addColorStop(0, 'rgba(0,0,0,0)');
-      grd.addColorStop(1, 'rgba(6, 26, 24, ' + (0.68 * state.reflectBlend) + ')');
+      grd.addColorStop(1, 'rgba(4, 20, 18, ' + (0.72 * state.reflectBlend) + ')');
       ctx.fillStyle = grd;
       ctx.fillRect(0, 0, W, H);
       ctx.restore();
+    }
+
+    // Human-eye dark adaptation glare & post-flash blindness
+    if (darkAdapt) {
+      var glare = darkAdapt.getFlash();
+      var glareTint = glare > 0.01 ? 'rgba(210, 248, 236, ' + (glare * 0.82).toFixed(3) + ')' : null;
+      darkAdapt.draw(ctx, W, H, glareTint);
+    }
+
+    // Flagship VHS Midnight Train post-processing pass (grain, scanlines, chromatic tear, cabin vignette)
+    if (FX && typeof FX.drawPostFX === 'function') {
+      var postTension = state.tunnelState === 'blackout'
+        ? Math.max(0.86, state.tension)
+        : Math.min(1, state.tension + (state.reflectBlend * 0.14));
+      FX.drawPostFX(ctx, W, H, state.time, postTension, 'vhs');
     }
   }
 
   function renderPassengerCarriage(W, H, swayX, swayY) {
     var lp = state.lightPower;
 
-    // 1. Metallic interior wall base
+    // 1. Grimy rusted midnight economy train wall base
     var wallGrad = ctx.createLinearGradient(0, 0, 0, H);
-    wallGrad.addColorStop(0, '#131d20');
-    wallGrad.addColorStop(0.55, '#192427');
-    wallGrad.addColorStop(1, '#0c1113');
+    wallGrad.addColorStop(0, '#0c1214');
+    wallGrad.addColorStop(0.28, '#131c1e');
+    wallGrad.addColorStop(0.62, '#101719');
+    wallGrad.addColorStop(1, '#070a0b');
     ctx.fillStyle = wallGrad;
     ctx.fillRect(0, 0, W, H);
 
-    // Curved ceiling panel
-    ctx.fillStyle = '#0e1618';
+    // Worn damp plaster/paint wall grime across cabin bulkheads
+    if (FX) {
+      FX.applyGrunge(ctx, 0, 62, W, 252, 'plaster', 0.36, 29);
+    }
+
+    // Overhead corroded steel ceiling panel + riveted ribs
+    var ceilGrad = ctx.createLinearGradient(0, 0, 0, 64);
+    ceilGrad.addColorStop(0, '#070b0c');
+    ceilGrad.addColorStop(1, '#10181a');
+    ctx.fillStyle = ceilGrad;
     ctx.fillRect(0, 0, W, 62);
-    ctx.strokeStyle = 'rgba(158, 240, 214, 0.12)';
+    if (FX) {
+      FX.applyGrunge(ctx, 0, 0, W, 64, 'rust', 0.44, 17);
+    }
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
+    ctx.lineWidth = 1.5;
+    for (var rx = 18; rx < W; rx += 114) {
+      ctx.beginPath();
+      ctx.moveTo(rx, 0);
+      ctx.lineTo(rx, 62);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(140, 210, 190, 0.1)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(0, 62);
     ctx.lineTo(W, 62);
     ctx.stroke();
 
-    // Fluorescent ceiling tube strip
+    // Flickering overhead fluorescent tube with blackened burned ends & harsh downward chiaroscuro cone
     ctx.save();
-    ctx.fillStyle = 'rgba(180, 248, 224, ' + (0.85 * lp) + ')';
-    ctx.fillRect(42, 12, W - 84, 8);
-    var glow = ctx.createLinearGradient(0, 12, 0, 115);
-    glow.addColorStop(0, 'rgba(158, 240, 214, ' + (0.28 * lp) + ')');
-    glow.addColorStop(1, 'rgba(158, 240, 214, 0)');
+    ctx.fillStyle = '#07090a';
+    ctx.fillRect(36, 10, W - 72, 12);
+    ctx.fillStyle = 'rgba(176, 242, 218, ' + (0.86 * lp) + ')';
+    ctx.fillRect(46, 12, W - 92, 7);
+    // Burned dark mercury ends of old fluorescent tube
+    ctx.fillStyle = 'rgba(16, 14, 10, 0.78)';
+    ctx.fillRect(46, 12, 16, 7);
+    ctx.fillRect(W - 62, 12, 16, 7);
+    var glow = ctx.createRadialGradient(W / 2, 16, 12, W / 2, 120, 225);
+    glow.addColorStop(0, 'rgba(155, 232, 206, ' + (0.28 * lp) + ')');
+    glow.addColorStop(0.45, 'rgba(98, 152, 138, ' + (0.09 * lp) + ')');
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = glow;
-    ctx.fillRect(10, 18, W - 20, 98);
+    ctx.fillRect(0, 16, W, 240);
     ctx.restore();
 
     // 2. Overhead Red LED Scrolling Sign
     renderLedSign(W);
 
-    // 3. Three Dark Commuter Windows (with passing exterior + REFLECTION LAYER!)
+    // 3. Three Dark Commuter Windows (passing midnight forest + 6 FPS CHIAROSCURO REFLECTION!)
     for (var i = 0; i < 3; i++) {
       renderWindowAndReflection(SEATS[i], state.passengers[i], i, swayX, swayY);
     }
 
-    // 4. Lower cabin wall & worn Indonesian commuter long bench
-    ctx.fillStyle = '#141d20';
-    ctx.fillRect(0, 236, W, 88);
-    // Orange/blue worn commuter seat cushion
-    var benchGrad = ctx.createLinearGradient(0, 260, 0, 312);
-    benchGrad.addColorStop(0, '#4f2c1a');
-    benchGrad.addColorStop(0.5, '#3b2012');
-    benchGrad.addColorStop(1, '#24130a');
+    // Corroded steel window pillars + rust drip stains under window sills
+    var pillars = [0, 118, 232, 346];
+    for (var pi = 0; pi < pillars.length; pi++) {
+      var px = pillars[pi];
+      var pw = (pi === 0 || pi === 3) ? 14 : 10;
+      ctx.fillStyle = '#0e1416';
+      ctx.fillRect(px, 82, pw, 156);
+      if (FX) FX.applyGrunge(ctx, px, 82, pw, 156, 'rust', 0.48, 37 + pi * 7);
+      // Rust streak dripping down lower panel
+      var streakG = ctx.createLinearGradient(0, 236, 0, 260);
+      streakG.addColorStop(0, 'rgba(56, 24, 12, 0.55)');
+      streakG.addColorStop(1, 'rgba(56, 24, 12, 0)');
+      ctx.fillStyle = streakG;
+      ctx.fillRect(px + 2, 236, Math.max(4, pw - 4), 24);
+    }
+
+    // 4. Lower cabin wall & worn Indonesian economy commuter bench
+    ctx.fillStyle = '#0d1416';
+    ctx.fillRect(0, 236, W, 80);
+    if (FX) {
+      FX.applyGrunge(ctx, 0, 236, W, 80, 'plaster', 0.34, 41);
+    }
+    // Worn soiled rust-brown economy bench cushion with fabric weave grit
+    var benchGrad = ctx.createLinearGradient(0, 258, 0, 314);
+    benchGrad.addColorStop(0, '#3e2214');
+    benchGrad.addColorStop(0.45, '#2b160c');
+    benchGrad.addColorStop(1, '#120804');
     ctx.fillStyle = benchGrad;
-    ctx.fillRect(10, 260, W - 20, 52);
-    ctx.strokeStyle = 'rgba(255, 195, 145, 0.14)';
-    ctx.strokeRect(10, 260, W - 20, 52);
+    ctx.fillRect(10, 258, W - 20, 54);
+    if (FX) {
+      FX.applyGrunge(ctx, 10, 258, W - 20, 54, 'fabric', 0.52, 43);
+    }
+    // Deep bench crevice & worn vinyl seam shadows
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    ctx.fillRect(10, 290, W - 20, 4);
+    ctx.strokeStyle = 'rgba(210, 150, 110, 0.12)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(10, 258, W - 20, 54);
 
-    // Seat dividers
-    ctx.fillStyle = '#1b1e21';
-    ctx.fillRect(122, 260, 4, 52);
-    ctx.fillRect(236, 260, 4, 52);
+    // Seat dividers (corroded metal armrests)
+    ctx.fillStyle = '#121618';
+    ctx.fillRect(122, 258, 5, 54);
+    ctx.fillRect(235, 258, 5, 54);
 
-    // 5. Ribbed steel train floor
+    // Deep shadow beneath bench
+    var underBench = ctx.createLinearGradient(0, 312, 0, 344);
+    underBench.addColorStop(0, 'rgba(0, 0, 0, 0.85)');
+    underBench.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = underBench;
+    ctx.fillRect(0, 312, W, 32);
+
+    // 5. Ribbed corroded steel train floor
     var floorGrad = ctx.createLinearGradient(0, 314, 0, H);
-    floorGrad.addColorStop(0, '#101517');
-    floorGrad.addColorStop(1, '#070a0b');
+    floorGrad.addColorStop(0, '#0d1214');
+    floorGrad.addColorStop(1, '#050708');
     ctx.fillStyle = floorGrad;
     ctx.fillRect(0, 314, W, H - 314);
+    if (FX) {
+      FX.applyGrunge(ctx, 0, 314, W, H - 314, 'rust', 0.46, 59);
+    }
 
-    // Floor ribs
-    ctx.strokeStyle = 'rgba(140, 180, 175, 0.08)';
+    // Floor perspective steel ribs
+    ctx.strokeStyle = 'rgba(130, 165, 160, 0.08)';
     ctx.lineWidth = 1;
     for (var fx = 24; fx < W; fx += 28) {
       ctx.beginPath();
@@ -1468,8 +1724,8 @@
       renderWetFootprints(state.footprintSeatIndex);
     }
 
-    // 6. Foreground Passengers (dim slightly when focusing on window reflection!)
-    var fgAlpha = 1 - state.reflectBlend * 0.48;
+    // 6. Foreground Passengers (moody chiaroscuro commuters — sink into shadow in reflection mode!)
+    var fgAlpha = 1 - state.reflectBlend * 0.56;
     ctx.save();
     ctx.globalAlpha = fgAlpha;
     for (var p = 0; p < 3; p++) {
@@ -1485,9 +1741,9 @@
     // 8. Spotted anomaly confirmation reticles
     renderSpottedMarkers();
 
-    // Dim cabin slightly when light flickers low
+    // Heavy chiaroscuro cabin shadow when fluorescent tube dips
     if (lp < 0.95) {
-      ctx.fillStyle = 'rgba(2, 5, 6, ' + ((1 - lp) * 0.72) + ')';
+      ctx.fillStyle = 'rgba(2, 4, 5, ' + ((1 - lp) * 0.78) + ')';
       ctx.fillRect(0, 0, W, H);
     }
   }
@@ -1603,197 +1859,167 @@
   function renderPassengerReflection(cx, topY, p, swayX, swayY) {
     if (!p) return;
     var anom = p.anomalyType;
-    var rx = cx + Math.sin(state.swayPhase + p.phase) * 1.5;
-    var ry = topY + 56 + swayY * 0.5;
+    var rx = cx + Math.sin(state.swayPhase + p.phase) * 1.4;
+    var ry = topY + 60 + swayY * 0.45;
 
-    // 1. NO REFLECTION anomaly: seat occupied, glass completely empty!
+    // 1. NO REFLECTION anomaly: seat occupied in cabin, glass completely empty!
     if (anom === 'no_reflection') {
+      // Faint eerie dark void vignette where a reflection SHOULD be
+      var voidG = ctx.createRadialGradient(rx, ry + 8, 4, rx, ry + 12, 42);
+      voidG.addColorStop(0, 'rgba(0, 0, 0, 0.45)');
+      voidG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = voidG;
+      ctx.beginPath();
+      ctx.arc(rx, ry + 12, 42, 0, Math.PI * 2);
+      ctx.fill();
       return;
     }
 
-    // 2. GHOST IN EMPTY SEAT (Kuntilanak reflection in an empty seat!)
+    // 2. GHOST IN EMPTY SEAT — 6 FPS Uncanny Kuntilanak Reflection in the rain-streaked glass!
     if (anom === 'ghost_empty_seat') {
-      ctx.save();
-      // Long dark hair draping down
-      ctx.fillStyle = '#070b0d';
-      ctx.beginPath();
-      ctx.ellipse(rx, ry + 30, 24, 52, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Pale tattered white gown
-      ctx.fillStyle = 'rgba(205, 228, 224, 0.65)';
-      ctx.beginPath();
-      ctx.moveTo(rx - 22, ry + 90);
-      ctx.lineTo(rx - 14, ry + 26);
-      ctx.lineTo(rx + 14, ry + 26);
-      ctx.lineTo(rx + 24, ry + 90);
-      ctx.closePath();
-      ctx.fill();
-      // Pale face peeking through long hair
-      ctx.fillStyle = '#cde0dc';
-      ctx.beginPath();
-      ctx.ellipse(rx, ry + 2, 12, 16, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Hair strands over sides of face
-      ctx.fillStyle = '#06090b';
-      ctx.fillRect(rx - 15, ry - 12, 6, 36);
-      ctx.fillRect(rx + 9, ry - 12, 6, 36);
-      // Hollow dark staring eyes with crimson pinpoint
-      ctx.fillStyle = '#090202';
-      ctx.beginPath();
-      ctx.arc(rx - 4.5, ry + 1, 2.8, 0, Math.PI * 2);
-      ctx.arc(rx + 4.5, ry + 1, 2.8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ff4444';
-      ctx.fillRect(rx - 5.2, ry + 0.5, 1.5, 1.5);
-      ctx.fillRect(rx + 3.8, ry + 0.5, 1.5, 1.5);
-      ctx.restore();
+      if (FX) {
+        FX.drawChiaroscuroGhost(ctx, rx, ry + 26, 0.88, 'kuntilanak', state.time, 0.96, {
+          fps: 6,
+          scream: true,
+          eyeColor: '#ff3842',
+          jitter: 1.4
+        });
+      }
       return;
     }
 
     // Normal empty seat -> no reflection
     if (!p.present) return;
 
-    // 3. POCONG SHROUD reflection!
+    // 3. POCONG SHROUD — 6 FPS Uncanny Chiaroscuro Pocong Reflection!
     if (anom === 'pocong') {
+      if (FX) {
+        FX.drawChiaroscuroGhost(ctx, rx, ry + 26, 0.88, 'pocong', state.time, 0.96, {
+          fps: 6,
+          scream: true,
+          jitter: 1.2
+        });
+      }
+      return;
+    }
+
+    // 4. HOLLOW GRIN — 6 FPS Distorted Train Reflection with gaping hollow mouth & fingers on glass!
+    if (anom === 'hollow_grin') {
+      if (FX) {
+        FX.drawChiaroscuroGhost(ctx, rx, ry + 14, 0.92, 'train_reflection', state.time, 0.97, {
+          fps: 6,
+          scream: true,
+          hands: true,
+          eyeColor: '#e4f7f2',
+          jitter: 1.5
+        });
+      }
+      return;
+    }
+
+    // 5. WHITE EYES — 6 FPS Neck-Snapped Peeker Face with piercing cold white pinpricks!
+    if (anom === 'white_eyes') {
+      if (FX) {
+        FX.drawChiaroscuroGhost(ctx, rx, ry + 14, 0.88, 'peeker_face', state.time, 0.97, {
+          fps: 6,
+          tilt: 0.78,
+          scream: false,
+          eyeColor: '#ffffff',
+          jitter: 1.25
+        });
+      }
+      return;
+    }
+
+    // 6. TWISTED HEAD — 6 FPS Inverted Upside-Down Crawler hanging in the window reflection!
+    if (anom === 'twisted_head') {
+      if (FX) {
+        FX.drawChiaroscuroGhost(ctx, rx, ry + 24, 0.90, 'upside_down', state.time, 0.97, {
+          fps: 6,
+          scream: true,
+          eyeColor: '#d4ecff',
+          jitter: 1.4
+        });
+      }
+      return;
+    }
+
+    // 7. WHISPER LEAN — 6 FPS Uncanny Train Reflection pressing closer with breath fog on glass!
+    if (anom === 'whisper_lean') {
       ctx.save();
-      // Tied top knot (tali kafan)
-      ctx.fillStyle = '#d4e0dc';
+      var fogR = 18 + p.leanAmount * 22;
+      var fogG = ctx.createRadialGradient(rx, ry + 18, 2, rx, ry + 18, fogR);
+      fogG.addColorStop(0, 'rgba(176, 218, 212, ' + (0.22 + p.leanAmount * 0.34).toFixed(2) + ')');
+      fogG.addColorStop(1, 'rgba(176, 218, 212, 0)');
+      ctx.fillStyle = fogG;
       ctx.beginPath();
-      ctx.moveTo(rx - 7, ry - 26);
-      ctx.lineTo(rx, ry - 38);
-      ctx.lineTo(rx + 7, ry - 26);
-      ctx.lineTo(rx + 4, ry - 16);
-      ctx.lineTo(rx - 4, ry - 16);
-      ctx.closePath();
+      ctx.arc(rx, ry + 18, fogR, 0, Math.PI * 2);
       ctx.fill();
-      // Shrouded oval body
-      ctx.fillStyle = '#c9d8d3';
-      ctx.beginPath();
-      ctx.ellipse(rx, ry + 34, 19, 54, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Cloth binding lines
-      ctx.strokeStyle = 'rgba(40, 52, 48, 0.75)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(rx - 6, ry - 18); ctx.lineTo(rx + 6, ry - 18);
-      ctx.moveTo(rx - 15, ry + 26); ctx.lineTo(rx + 15, ry + 26);
-      ctx.stroke();
-      // Darkened sunken face opening
-      ctx.fillStyle = '#2d3533';
-      ctx.beginPath();
-      ctx.ellipse(rx, ry + 1, 10, 13, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Hollow black eyes & gaping mouth
-      ctx.fillStyle = '#050606';
-      ctx.beginPath();
-      ctx.arc(rx - 3.8, ry - 1, 2.7, 0, Math.PI * 2);
-      ctx.arc(rx + 3.8, ry - 1, 2.7, 0, Math.PI * 2);
-      ctx.ellipse(rx, ry + 7, 3.2, 4.2, 0, 0, Math.PI * 2);
-      ctx.fill();
+      if (FX) {
+        FX.drawChiaroscuroGhost(ctx, rx, ry + 12, 0.86 + p.leanAmount * 0.44, 'train_reflection', state.time, 0.97, {
+          fps: 6,
+          scream: true,
+          hands: true,
+          eyeColor: '#9ef0d6',
+          jitter: 1.85
+        });
+      }
       ctx.restore();
       return;
     }
 
-    // Standard reflected torso silhouette
-    var leanScale = anom === 'whisper_lean' ? (1 + p.leanAmount * 0.42) : 1;
+    // NORMAL COMMUTER REFLECTION: dim, bowed chiaroscuro silhouette drowned in midnight glass shadow
     ctx.save();
     ctx.translate(rx, ry);
-    ctx.scale(leanScale, leanScale);
 
-    // Breath fog on glass for whisper_lean
-    if (anom === 'whisper_lean') {
-      ctx.fillStyle = 'rgba(185, 225, 218, ' + (0.14 + p.leanAmount * 0.28) + ')';
-      ctx.beginPath();
-      ctx.arc(0, 12, 16 + p.leanAmount * 14, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Shoulders
-    ctx.fillStyle = 'rgba(115, 160, 152, 0.34)';
+    // Slumped coat/shoulder reflection in dim glass
+    var shG = ctx.createLinearGradient(0, 14, 0, 86);
+    shG.addColorStop(0, 'rgba(120, 162, 156, 0.34)');
+    shG.addColorStop(0.45, 'rgba(54, 78, 76, 0.24)');
+    shG.addColorStop(1, 'rgba(8, 12, 14, 0.05)');
+    ctx.fillStyle = shG;
     ctx.beginPath();
-    ctx.moveTo(-26, 86);
-    ctx.quadraticCurveTo(-24, 24, 0, 22);
-    ctx.quadraticCurveTo(24, 24, 26, 86);
+    ctx.moveTo(-28, 86);
+    ctx.bezierCurveTo(-28, 42, -20, 24, -8, 21);
+    ctx.lineTo(8, 21);
+    ctx.bezierCurveTo(20, 24, 28, 42, 28, 86);
     ctx.closePath();
     ctx.fill();
 
-    // Head transform (tilted for white_eyes, 180-deg upside down for twisted_head)
+    // Bowed head silhouette (drowned in shadow — calm, downcast, NOT staring)
     ctx.save();
-    if (anom === 'white_eyes') {
-      ctx.rotate(1.18); // ~68 degrees unnatural tilt
-    } else if (anom === 'twisted_head') {
-      ctx.rotate(Math.PI); // 180 degrees upside-down!
-    } else {
-      ctx.rotate(p.headTilt);
-    }
-
-    // Reflected head silhouette
-    ctx.fillStyle = anom ? 'rgba(175, 212, 205, 0.62)' : 'rgba(128, 170, 164, 0.38)';
+    ctx.rotate(p.headTilt);
+    var headG = ctx.createRadialGradient(-2, -9, 2, 0, 3, 18);
+    headG.addColorStop(0, 'rgba(148, 186, 178, 0.44)');
+    headG.addColorStop(0.5, 'rgba(52, 68, 68, 0.34)');
+    headG.addColorStop(1, 'rgba(6, 10, 12, 0.55)');
+    ctx.fillStyle = headG;
     ctx.beginPath();
-    ctx.ellipse(0, 0, 13, 16, 0, 0, Math.PI * 2);
+    if (p.style.hijab || p.style.hood) {
+      ctx.moveTo(0, -16);
+      ctx.bezierCurveTo(16, -15, 19, 2, 15, 21);
+      ctx.lineTo(-15, 21);
+      ctx.bezierCurveTo(-19, 2, -16, -15, 0, -16);
+    } else {
+      ctx.moveTo(0, -15);
+      ctx.bezierCurveTo(12, -14, 13, 4, 8, 14);
+      ctx.quadraticCurveTo(0, 18, -8, 14);
+      ctx.bezierCurveTo(-13, 4, -12, -14, 0, -15);
+    }
+    ctx.closePath();
     ctx.fill();
 
-    // Specific facial horror details in glass!
-    if (anom === 'hollow_grin') {
-      // Deep black eye sockets
-      ctx.fillStyle = '#040606';
-      ctx.beginPath();
-      ctx.ellipse(-4.5, -2, 3.2, 4.0, 0, 0, Math.PI * 2);
-      ctx.ellipse(4.5, -2, 3.2, 4.0, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Wide jagged ear-to-ear pale grin!
-      ctx.strokeStyle = '#040606';
-      ctx.lineWidth = 3.2;
-      ctx.beginPath();
-      ctx.arc(0, 3, 10.5, 0.12 * Math.PI, 0.88 * Math.PI);
-      ctx.stroke();
-      ctx.strokeStyle = '#e4f7f2';
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.moveTo(-8, 7); ctx.lineTo(-5, 11); ctx.lineTo(-2, 8);
-      ctx.lineTo(1, 12); ctx.lineTo(4, 8); ctx.lineTo(8, 10);
-      ctx.stroke();
-    } else if (anom === 'white_eyes') {
-      ctx.fillStyle = '#050707';
-      ctx.beginPath();
-      ctx.arc(-4.5, -1, 3.5, 0, Math.PI * 2);
-      ctx.arc(4.5, -1, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-      // Glowing white pinprick eyes
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(-4.5, -1, 1.9, 0, Math.PI * 2);
-      ctx.arc(4.5, -1, 1.9, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (anom === 'twisted_head') {
-      // Upside-down staring eyes + gaping mouth
-      ctx.fillStyle = '#050707';
-      ctx.beginPath();
-      ctx.arc(-4.5, -3, 2.5, 0, Math.PI * 2);
-      ctx.arc(4.5, -3, 2.5, 0, Math.PI * 2);
-      ctx.ellipse(0, 6, 4.5, 5.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (anom === 'whisper_lean') {
-      // Wide unblinking eyes & open whispering mouth
-      ctx.fillStyle = '#050707';
-      ctx.beginPath();
-      ctx.arc(-4.5, -2, 2.8, 0, Math.PI * 2);
-      ctx.arc(4.5, -2, 2.8, 0, Math.PI * 2);
-      ctx.ellipse(0, 8, 4.2, 5.2, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#d8fff4';
-      ctx.fillRect(-5, -2.5, 1.4, 1.4);
-      ctx.fillRect(4, -2.5, 1.4, 1.4);
-    } else if (state.isCursedLed && state.anomalies.some(function (a) { return a.type === 'cursed_led' && a.seatIndex === p.seatIndex; })) {
-      // Subtle red LED reflection in normal-looking passenger's eyes
-      ctx.fillStyle = '#ff3838';
-      ctx.fillRect(-5, -1, 2.2, 1.6);
-      ctx.fillRect(3, -1, 2.2, 1.6);
-    } else {
-      // Normal calm commuter reflection (head slightly down, peaceful)
-      ctx.fillStyle = 'rgba(20, 32, 32, 0.55)';
-      ctx.fillRect(-5, 1, 3, 1.4);
-      ctx.fillRect(2, 1, 3, 1.4);
+    // Deep overhead brow shadow (no staring face for normal commuters)
+    ctx.fillStyle = 'rgba(4, 8, 10, 0.68)';
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 9.5, 8.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle crimson LED glint ONLY if linked to cursed_led anomaly
+    if (state.isCursedLed && state.anomalies.some(function (a) { return a.type === 'cursed_led' && a.seatIndex === p.seatIndex; })) {
+      ctx.fillStyle = 'rgba(255, 52, 52, 0.78)';
+      ctx.fillRect(-4.5, 0.5, 1.8, 1.4);
+      ctx.fillRect(2.8, 0.5, 1.8, 1.4);
     }
 
     ctx.restore();
@@ -1801,82 +2027,202 @@
   }
 
   function renderForegroundPassenger(cx, p, swayX, swayY) {
-    var px = cx + Math.sin(state.swayPhase + p.phase) * 2.0;
-    var py = 186 + swayY * 0.7;
+    var breathe = Math.sin(state.time * 1.4 + p.phase) * 0.9;
+    var px = cx + Math.sin(state.swayPhase + p.phase) * 1.8;
+    var py = 186 + swayY * 0.65 + breathe * 0.35;
 
     ctx.save();
     ctx.translate(px, py);
 
-    // Legs & shoes resting on ribbed floor
-    ctx.fillStyle = '#11161a';
-    ctx.fillRect(-15, 108, 12, 58);
-    ctx.fillRect(4, 108, 12, 58);
-    ctx.fillStyle = '#090c0e';
+    // Grounded under-seat cast shadow
+    var castG = ctx.createRadialGradient(0, 168, 6, 0, 168, 36);
+    castG.addColorStop(0, 'rgba(0, 0, 0, 0.85)');
+    castG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = castG;
     ctx.beginPath();
-    ctx.ellipse(-9, 168, 9, 4.5, 0, 0, Math.PI * 2);
-    ctx.ellipse(10, 168, 9, 4.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 168, 34, 9, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Torso / Jacket / Commuter outfit
-    ctx.fillStyle = p.style.coat;
+    // Draped shadowed trousers & worn commuter shoes
+    var legGrad = ctx.createLinearGradient(0, 106, 0, 170);
+    legGrad.addColorStop(0, '#12171b');
+    legGrad.addColorStop(0.55, '#090c0e');
+    legGrad.addColorStop(1, '#040607');
+    ctx.fillStyle = legGrad;
     ctx.beginPath();
-    ctx.moveTo(-30, 114);
-    ctx.quadraticCurveTo(-30, 38, -12, 30);
-    ctx.lineTo(12, 30);
-    ctx.quadraticCurveTo(30, 38, 30, 114);
+    ctx.moveTo(-19, 108); ctx.lineTo(-4, 108); ctx.lineTo(-6, 166); ctx.lineTo(-17, 166); ctx.closePath();
+    ctx.moveTo(4, 108); ctx.lineTo(19, 108); ctx.lineTo(17, 166); ctx.lineTo(6, 166); ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#050708';
+    ctx.beginPath();
+    ctx.ellipse(-11, 167, 8.5, 3.8, -0.08, 0, Math.PI * 2);
+    ctx.ellipse(11, 167, 8.5, 3.8, 0.08, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Moody slumped commuter torso / coat / hijab drape with chiaroscuro gradient + fabric grunge!
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(-31, 114);
+    ctx.bezierCurveTo(-33, 72, -31, 42, -16, 32);
+    ctx.quadraticCurveTo(0, 26, 16, 32);
+    ctx.bezierCurveTo(31, 42, 33, 72, 31, 114);
+    ctx.closePath();
+
+    var coatGrad = ctx.createLinearGradient(0, 26, 0, 114);
+    coatGrad.addColorStop(0, p.style.coat);
+    coatGrad.addColorStop(0.45, '#11161a');
+    coatGrad.addColorStop(1, '#050709');
+    ctx.fillStyle = coatGrad;
+    ctx.fill();
+
+    // Clip fabric weave grunge strictly inside commuter garment!
+    ctx.clip();
+    if (FX) {
+      FX.applyGrunge(ctx, -34, 24, 68, 94, 'fabric', 0.48, 71 + p.seatIndex * 13);
+    }
+    // Deep center fold & hunched chest shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+    ctx.beginPath();
+    ctx.moveTo(-8, 32);
+    ctx.quadraticCurveTo(0, 56, 6, 114);
+    ctx.lineTo(-10, 114);
     ctx.closePath();
     ctx.fill();
-
-    // Subtle shoulder rim light from overhead neon
-    ctx.strokeStyle = 'rgba(158, 240, 214, 0.16)';
-    ctx.lineWidth = 1.2;
+    // Side arm crease shadows
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(-26, 52);
-    ctx.quadraticCurveTo(0, 26, 26, 52);
+    ctx.moveTo(-20, 48); ctx.quadraticCurveTo(-22, 82, -18, 112);
+    ctx.moveTo(20, 48); ctx.quadraticCurveTo(22, 82, 18, 112);
+    ctx.stroke();
+    ctx.restore();
+
+    // Cold overhead fluorescent rim highlight along slumped shoulders
+    ctx.strokeStyle = 'rgba(154, 224, 202, ' + (0.22 * state.lightPower).toFixed(2) + ')';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(-27, 46);
+    ctx.quadraticCurveTo(0, 25, 27, 46);
     ctx.stroke();
 
-    // Bag on lap
+    // Worn commuter bag hugged tightly on lap
     if (p.style.bag) {
-      ctx.fillStyle = '#14191c';
-      ctx.fillRect(-16, 78, 32, 26);
-      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-      ctx.strokeRect(-16, 78, 32, 26);
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(-18, 74, 36, 30, 4) : ctx.rect(-18, 74, 36, 30);
+      var bagG = ctx.createLinearGradient(0, 74, 0, 104);
+      bagG.addColorStop(0, '#181e22');
+      bagG.addColorStop(1, '#07090b');
+      ctx.fillStyle = bagG;
+      ctx.fill();
+      ctx.clip();
+      if (FX) FX.applyGrunge(ctx, -18, 74, 36, 30, 'fabric', 0.45, 97 + p.seatIndex);
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(140, 185, 175, 0.12)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-18, 74, 36, 30);
+      // Shadowed forearms resting across bag
+      ctx.fillStyle = '#090c0e';
+      ctx.fillRect(-24, 80, 11, 14);
+      ctx.fillRect(13, 80, 11, 14);
     }
 
-    // Head (looks normal & tired/slumped in cabin!)
+    // Neck cavity shadow
+    ctx.fillStyle = '#030405';
+    ctx.beginPath();
+    ctx.ellipse(0, 29, 10, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bowed Head Drowned in Overhead Chiaroscuro Shadow (NO cartoon ovals or two-dash eyes!)
     ctx.save();
+    ctx.translate(0, 4 + breathe * 0.4);
     ctx.rotate(p.headTilt);
 
     if (p.style.hijab) {
-      ctx.fillStyle = '#33283d';
+      // Draped dark hijab contour with fabric grit
+      ctx.save();
       ctx.beginPath();
-      ctx.ellipse(0, 10, 18, 22, 0, 0, Math.PI * 2);
+      ctx.moveTo(0, -14);
+      ctx.bezierCurveTo(18, -12, 22, 10, 18, 30);
+      ctx.quadraticCurveTo(0, 36, -18, 30);
+      ctx.bezierCurveTo(-22, 10, -18, -12, 0, -14);
+      ctx.closePath();
+      var hijG = ctx.createLinearGradient(0, -14, 0, 34);
+      hijG.addColorStop(0, '#2a2033');
+      hijG.addColorStop(0.55, '#15101c');
+      hijG.addColorStop(1, '#07050a');
+      ctx.fillStyle = hijG;
       ctx.fill();
+      ctx.clip();
+      if (FX) FX.applyGrunge(ctx, -22, -16, 44, 52, 'fabric', 0.52, 103 + p.seatIndex);
+      ctx.restore();
     } else if (p.style.hood) {
-      ctx.fillStyle = '#181e24';
+      // Heavy slumped hoodie cowl casting pitch shadow over face
+      ctx.save();
       ctx.beginPath();
-      ctx.ellipse(0, 8, 19, 21, 0, 0, Math.PI * 2);
+      ctx.moveTo(0, -16);
+      ctx.bezierCurveTo(20, -14, 22, 8, 17, 27);
+      ctx.lineTo(-17, 27);
+      ctx.bezierCurveTo(-22, 8, -20, -14, 0, -16);
+      ctx.closePath();
+      var hdG = ctx.createLinearGradient(0, -16, 0, 28);
+      hdG.addColorStop(0, '#1e262c');
+      hdG.addColorStop(0.55, '#0e1317');
+      hdG.addColorStop(1, '#040608');
+      ctx.fillStyle = hdG;
       ctx.fill();
+      ctx.clip();
+      if (FX) FX.applyGrunge(ctx, -22, -18, 44, 48, 'fabric', 0.5, 113 + p.seatIndex);
+      ctx.restore();
     }
 
-    // Face (shadowed naturally from overhead light)
-    ctx.fillStyle = '#6f655d';
+    // Sculpted gaunt face contour (80% drowned in downward overhead shadow!)
+    var faceG = ctx.createRadialGradient(0, -4, 1, 0, 7, 17);
+    faceG.addColorStop(0, 'rgba(98, 92, 84, 0.72)');
+    faceG.addColorStop(0.45, 'rgba(34, 32, 30, 0.88)');
+    faceG.addColorStop(1, 'rgba(4, 5, 6, 0.98)');
+    ctx.fillStyle = faceG;
     ctx.beginPath();
-    ctx.ellipse(0, 6, 12.5, 15, 0, 0, Math.PI * 2);
+    ctx.moveTo(0, -10);
+    ctx.bezierCurveTo(11.5, -9, 11.5, 6, 6.5, 17);
+    ctx.quadraticCurveTo(0, 21, -6.5, 17);
+    ctx.bezierCurveTo(-11.5, 6, -11.5, -9, 0, -10);
+    ctx.closePath();
     ctx.fill();
 
-    // Hair cap
+    // Heavy overhead brow shadow concealing downcast eye sockets naturally
+    var browShadow = ctx.createLinearGradient(0, -4, 0, 12);
+    browShadow.addColorStop(0, 'rgba(2, 3, 4, 0.92)');
+    browShadow.addColorStop(0.6, 'rgba(4, 5, 6, 0.72)');
+    browShadow.addColorStop(1, 'rgba(4, 5, 6, 0.25)');
+    ctx.fillStyle = browShadow;
+    ctx.beginPath();
+    ctx.ellipse(0, 3.5, 10.5, 6.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Faint cold overhead catchlight on nose bridge & shadowed cheekbones only
+    ctx.fillStyle = 'rgba(140, 152, 144, 0.16)';
+    ctx.fillRect(-1, 5, 2, 5.5);
+
+    // Messy dark hair crown if bare-headed
     if (!p.style.hijab && !p.style.hood) {
-      ctx.fillStyle = '#0e1114';
+      ctx.fillStyle = '#07090b';
       ctx.beginPath();
-      ctx.arc(0, 1, 13.2, Math.PI, Math.PI * 2);
+      ctx.moveTo(-12, 2);
+      ctx.bezierCurveTo(-14, -12, -6, -16, 0, -16);
+      ctx.bezierCurveTo(7, -16, 14, -11, 12, 2);
+      ctx.quadraticCurveTo(6, -5, 0, -4);
+      ctx.quadraticCurveTo(-6, -5, -12, 2);
+      ctx.closePath();
       ctx.fill();
     }
 
-    // Tired closed/downcast eyes (always looks harmless in cabin!)
-    ctx.fillStyle = '#241f1c';
-    ctx.fillRect(-6, 6, 4, 1.6);
-    ctx.fillRect(2, 6, 4, 1.6);
+    // Faint cold fluorescent rim line on crown of bowed head
+    ctx.strokeStyle = 'rgba(165, 232, 212, ' + (0.24 * state.lightPower).toFixed(2) + ')';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(0, -3, 12.5, Math.PI * 1.18, Math.PI * 1.82);
+    ctx.stroke();
 
     ctx.restore();
     ctx.restore();
@@ -1990,9 +2336,12 @@
 
   // ==================== LOKOMOTIF (GERBONG 01) RENDERER ====================
   function renderLocomotive(W, H, swayX, swayY) {
-    // Dark metal cab walls
-    ctx.fillStyle = '#0d1214';
+    // Corroded dark metal locomotive cab walls
+    ctx.fillStyle = '#0a0e10';
     ctx.fillRect(0, 0, W, H);
+    if (FX) {
+      FX.applyGrunge(ctx, 0, 0, W, H, 'rust', 0.44, 67);
+    }
 
     // Front huge windshield
     var wx = 26, wy = 44, ww = W - 52, wh = 196;
@@ -2046,42 +2395,45 @@
       ctx.stroke();
     }
 
-    // Phantom Machinist Reflection in windshield (fades away as dawn breaks!)
-    var ghostAlpha = (1 - state.dawnGlow) * (0.28 + state.reflectBlend * 0.55);
-    if (ghostAlpha > 0.04) {
+    // 6 FPS Uncanny Chiaroscuro Phantom Machinist Reflection in windshield (fades as dawn breaks!)
+    var ghostAlpha = (1 - state.dawnGlow) * (0.34 + state.reflectBlend * 0.56);
+    if (ghostAlpha > 0.04 && FX) {
+      FX.drawChiaroscuroGhost(ctx, W / 2, wy + 104, 1.32, 'train_reflection', state.time, ghostAlpha, {
+        fps: 6,
+        scream: state.locoPhase === 'approach',
+        hands: true,
+        eyeColor: '#ffffff',
+        jitter: 1.4
+      });
+      // Shadowed peaked machinist cap visor above chiaroscuro apparition
       ctx.save();
-      ctx.globalAlpha = ghostAlpha;
-      ctx.fillStyle = '#c9e0da';
+      ctx.globalAlpha = ghostAlpha * 0.85;
+      ctx.fillStyle = '#05080a';
       ctx.beginPath();
-      ctx.ellipse(W / 2, wy + 86, 22, 28, 0, 0, Math.PI * 2);
+      ctx.moveTo(W / 2 - 34, wy + 72);
+      ctx.quadraticCurveTo(W / 2, wy + 52, W / 2 + 34, wy + 72);
+      ctx.lineTo(W / 2 + 28, wy + 80);
+      ctx.lineTo(W / 2 - 28, wy + 80);
+      ctx.closePath();
       ctx.fill();
-      // Peaked machinist cap silhouette
-      ctx.fillStyle = '#090e10';
-      ctx.fillRect(W / 2 - 24, wy + 54, 48, 12);
-      // Hollow glowing white eyes
-      ctx.fillStyle = '#050708';
-      ctx.beginPath();
-      ctx.arc(W / 2 - 7, wy + 84, 4.5, 0, Math.PI * 2);
-      ctx.arc(W / 2 + 7, wy + 84, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(W / 2 - 8, wy + 83, 2, 2);
-      ctx.fillRect(W / 2 + 6, wy + 83, 2, 2);
       ctx.restore();
     }
 
     ctx.restore();
 
-    // Windshield frame & divider
-    ctx.strokeStyle = '#2d3b3f';
+    // Windshield frame & corroded center stanchion
+    ctx.strokeStyle = '#253135';
     ctx.lineWidth = 4;
     ctx.strokeRect(wx, wy, ww, wh);
-    ctx.fillStyle = '#1b2528';
+    ctx.fillStyle = '#131a1d';
     ctx.fillRect(W / 2 - 3, wy, 6, wh);
 
-    // Control Console Dashboard
-    ctx.fillStyle = '#141c1f';
+    // Control Console Dashboard with weathered rust/plaster steel finish
+    ctx.fillStyle = '#11181b';
     ctx.fillRect(10, 248, W - 20, 146);
+    if (FX) {
+      FX.applyGrunge(ctx, 10, 248, W - 20, 146, 'rust', 0.42, 79);
+    }
     ctx.strokeStyle = 'rgba(158, 240, 214, 0.16)';
     ctx.lineWidth = 1.5;
     ctx.strokeRect(10, 248, W - 20, 146);
@@ -2145,14 +2497,23 @@
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle passing ghostly pale bare feet / shroud hem at top peripheral edge during haunted blackout!
+    // Subtle passing ragged shroud hem & bare ankles at top peripheral edge during haunted blackout!
     if (state.tunnelState === 'blackout' && hasActiveEntity()) {
-      var paceX = ((state.time * 78) % (W + 140)) - 70;
-      ctx.fillStyle = 'rgba(195, 218, 212, 0.24)';
-      ctx.fillRect(paceX - 16, 46, 32, 48);
+      var paceT = FX ? FX.uncannyTime(state.time, 6) : state.time;
+      var paceX = ((paceT * 82) % (W + 140)) - 70;
+      var hemG = ctx.createLinearGradient(paceX, 24, paceX, 100);
+      hemG.addColorStop(0, 'rgba(14, 16, 18, 0.92)');
+      hemG.addColorStop(0.65, 'rgba(138, 146, 140, 0.24)');
+      hemG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = hemG;
       ctx.beginPath();
-      ctx.ellipse(paceX - 7, 98, 6, 3.5, 0, 0, Math.PI * 2);
-      ctx.ellipse(paceX + 8, 98, 6, 3.5, 0, 0, Math.PI * 2);
+      ctx.moveTo(paceX - 24, 24);
+      ctx.lineTo(paceX + 24, 24);
+      ctx.lineTo(paceX + 18, 92);
+      ctx.lineTo(paceX + 8, 86);
+      ctx.lineTo(paceX - 2, 95);
+      ctx.lineTo(paceX - 18, 89);
+      ctx.closePath();
       ctx.fill();
     }
 
@@ -2184,34 +2545,15 @@
     ctx.fillStyle = redGlow;
     ctx.fillRect(0, 0, W, 120);
 
-    // If NOT ducking and an entity is present, a looming phantom stands in the aisle during sparks!
-    if (!state.isDucking && hasActiveEntity() && state.sparkFlash > 0.15) {
-      var scale = 1 + state.blackoutExposure * 0.35;
-      ctx.save();
-      ctx.globalAlpha = Math.min(0.92, state.sparkFlash * 1.1);
-      ctx.translate(W / 2, H / 2 - 15);
-      ctx.scale(scale, scale);
-
-      // Tall looming silhouette
-      ctx.fillStyle = '#070a0b';
-      ctx.beginPath();
-      ctx.ellipse(0, 40, 46, 115, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#d4e6e1';
-      ctx.beginPath();
-      ctx.ellipse(0, -52, 26, 34, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Hollow black sockets + glowing white eyes + wide grin
-      ctx.fillStyle = '#030404';
-      ctx.beginPath();
-      ctx.arc(-9, -56, 6, 0, Math.PI * 2);
-      ctx.arc(9, -56, 6, 0, Math.PI * 2);
-      ctx.ellipse(0, -34, 15, 8, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-10, -57, 2.5, 2.5);
-      ctx.fillRect(8, -57, 2.5, 2.5);
-      ctx.restore();
+    // If NOT ducking and an entity is present, a 6 FPS Chiaroscuro phantom looms in the aisle during sparks!
+    if (!state.isDucking && hasActiveEntity() && state.sparkFlash > 0.15 && FX) {
+      var scale = 1.75 + state.blackoutExposure * 0.52;
+      FX.drawChiaroscuroGhost(ctx, W / 2, H / 2 - 12, scale, 'shadow_tall', state.time, Math.min(0.95, state.sparkFlash * 1.15), {
+        fps: 6,
+        scream: true,
+        eyeColor: '#ff3344',
+        jitter: 2.2
+      });
     }
 
     ctx.restore();
@@ -2219,19 +2561,18 @@
 
   function renderJumpscareFlash(W, H, alpha) {
     ctx.save();
-    ctx.globalAlpha = Math.min(0.95, alpha * 1.3);
-    ctx.fillStyle = '#080101';
+    ctx.globalAlpha = Math.min(0.96, alpha * 1.3);
+    ctx.fillStyle = '#050102';
     ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#e8f4f0';
-    ctx.beginPath();
-    ctx.ellipse(W / 2, H / 2 - 10, 74, 96, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#050101';
-    ctx.beginPath();
-    ctx.ellipse(W / 2 - 26, H / 2 - 26, 16, 22, 0, 0, Math.PI * 2);
-    ctx.ellipse(W / 2 + 26, H / 2 - 26, 16, 22, 0, 0, Math.PI * 2);
-    ctx.ellipse(W / 2, H / 2 + 34, 38, 28, 0, 0, Math.PI * 2);
-    ctx.fill();
+    if (FX) {
+      FX.drawChiaroscuroGhost(ctx, W / 2, H / 2 + 8, 3.0, 'train_reflection', state.time, Math.min(1, alpha * 1.35), {
+        fps: 12,
+        scream: true,
+        hands: true,
+        eyeColor: '#ff2233',
+        jitter: 3.0
+      });
+    }
     ctx.restore();
   }
 
@@ -2256,6 +2597,27 @@
       dom['btn-hard-mode'].addEventListener('click', function () {
         state.hardMode = !state.hardMode;
         updateHardModeUI();
+      });
+    }
+
+    // Opt-In Microphone Terror toggle (NEVER auto-prompts on load!)
+    if (dom['btn-mic-toggle']) {
+      dom['btn-mic-toggle'].addEventListener('click', function () {
+        if (!mic) {
+          updateMicUI('unsupported');
+          return;
+        }
+        if (mic.isEnabled()) {
+          mic.disable();
+          updateMicUI('off');
+        } else {
+          if (dom['mic-toggle-label']) {
+            dom['mic-toggle-label'].textContent = '\uD83C\uDF99\uFE0F MEMINTA IZIN MIKROFON...';
+          }
+          mic.enable().then(function (res) {
+            updateMicUI(res && res.ok ? 'active' : (res ? res.status : 'denied'));
+          });
+        }
       });
     }
 
@@ -2405,6 +2767,7 @@
             state.paused = true;
             if (dom['modal-help']) dom['modal-help'].classList.remove('hidden');
             if (global.TrainAudio) global.TrainAudio.setPaused(true);
+            if (proAudio) proAudio.setMuted(true);
           }
         } else {
           document.title = 'Gerbong 06 menunggumu...';
@@ -2436,6 +2799,7 @@
     initRain();
     updateMuteUI();
     updateHardModeUI();
+    updateMicUI('off');
     updateMetaUI();
     bindEvents();
     global.requestAnimationFrame(frame);

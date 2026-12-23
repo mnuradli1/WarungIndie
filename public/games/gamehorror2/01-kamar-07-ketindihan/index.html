@@ -46,6 +46,9 @@
       </div>
 
       <div class="start-actions">
+        <button id="btn-mic-toggle" class="btn-mic-pill" type="button" aria-pressed="false">
+          🎙️ MODE MIKROFON: MATI (OPSIONAL)
+        </button>
         <button id="btn-start" class="btn-primary-horror" type="button">
           MULAI MALAM INI (02:00)
         </button>
@@ -71,6 +74,7 @@
         </div>
 
         <div class="status-right">
+          <span id="mic-live-dot" class="mic-live-dot" title="Mikrofon Aktif — Jangan Bersuara" hidden></span>
           <button id="btn-mute" class="icon-mini-btn" type="button" aria-label="Bisukan Suara" title="Suara">🔊</button>
           <div class="battery-wrap" title="Baterai HP">
             <span id="battery-text" class="battery-text">90%</span>
@@ -326,6 +330,9 @@
     </section>
   </div>
 
+  <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/horror-audio-pro.js" defer></script>
+  <script src="../shared/horror-mic.js" defer></script>
   <script defer src="audio.js"></script>
   <script defer src="game.js"></script>
   <script defer src="../../warungindie-bridge.js"></script>

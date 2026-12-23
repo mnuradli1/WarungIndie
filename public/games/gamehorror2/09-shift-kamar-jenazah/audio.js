@@ -19,6 +19,10 @@
   var ambientStarted = false;
   var currentDread = 0;
 
+  var proAudio = (global.HorrorAudioPro && typeof global.HorrorAudioPro.create === 'function')
+    ? global.HorrorAudioPro.create('morgue')
+    : null;
+
   function ensureContext() {
     if (!ctx) {
       var AudioCtx = global.AudioContext || global.webkitAudioContext;
@@ -152,12 +156,20 @@
     if (!c) return;
     isUnlocked = true;
     startAmbientLayers();
+    if (proAudio) {
+      proAudio.ensure(c);
+      proAudio.setMuted(isMuted);
+      proAudio.setInfrasound(currentDread);
+    }
   }
 
   function setMuted(muted) {
     isMuted = !!muted;
     if (masterGain && ctx) {
       masterGain.gain.setTargetAtTime(isMuted ? 0 : 0.88, ctx.currentTime, 0.04);
+    }
+    if (proAudio) {
+      proAudio.setMuted(isMuted);
     }
   }
 
@@ -167,6 +179,9 @@
 
   function setDreadLevel(level) {
     currentDread = Math.max(0, Math.min(1, level));
+    if (proAudio && isUnlocked) {
+      proAudio.setInfrasound(currentDread);
+    }
     if (!ctx || !droneGain || !buzzGain) return;
     var now = ctx.currentTime;
     droneGain.gain.setTargetAtTime(0.015 + currentDread * 0.24, now, 0.35);
@@ -186,13 +201,16 @@
 
   function triggerDeadSilence(durationSec) {
     if (!ctx || !ambientGain) return;
-    var dur = durationSec || 1.2;
+    var dur = durationSec || 1.4;
     var now = ctx.currentTime;
     ambientGain.gain.cancelScheduledValues(now);
     ambientGain.gain.setValueAtTime(ambientGain.gain.value, now);
     ambientGain.gain.linearRampToValueAtTime(0.005, now + 0.09);
     ambientGain.gain.setValueAtTime(0.005, now + dur);
     ambientGain.gain.linearRampToValueAtTime(1.0, now + dur + 0.45);
+    if (proAudio && !isMuted) {
+      proAudio.triggerVacuumSilence(dur, ambientGain);
+    }
   }
 
   // Stainless steel tray / gurney clink
@@ -604,6 +622,8 @@
   }
 
   global.MorgueAudio = {
+    pro: proAudio,
+    getAmbientGain: function () { return ambientGain; },
     unlock: unlock,
     setMuted: setMuted,
     getMuted: getMuted,

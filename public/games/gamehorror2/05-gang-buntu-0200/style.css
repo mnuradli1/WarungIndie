@@ -1242,3 +1242,59 @@ body {
   letter-spacing: 0.12em;
   color: #9eb3a6;
 }
+
+/* ==================== OPT-IN MICROPHONE TERROR UI ==================== */
+.btn-mic-pill {
+  width: 100%;
+  min-height: 40px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(14, 17, 24, 0.86);
+  color: #b7bdc8;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: transform 0.08s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.btn-mic-pill:active {
+  transform: scale(0.98);
+}
+
+.btn-mic-pill.mic-active {
+  border-color: rgba(218, 44, 44, 0.72);
+  background: rgba(58, 12, 16, 0.88);
+  color: #ffd0d0;
+  box-shadow: 0 0 14px rgba(201, 36, 36, 0.32), inset 0 0 8px rgba(255, 80, 80, 0.15);
+}
+
+.btn-mic-pill.mic-denied {
+  border-color: rgba(180, 140, 80, 0.35);
+  color: #9c927d;
+}
+
+.hud-mic-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: #4cd98a;
+  box-shadow: 0 0 6px rgba(76, 217, 138, 0.75);
+  transition: background-color 0.12s ease, transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.hud-mic-dot.mic-warm {
+  background: #f0b23a;
+  box-shadow: 0 0 8px rgba(240, 178, 58, 0.85);
+  transform: scale(1.2);
+}
+
+.hud-mic-dot.mic-spiked {
+  background: #ff2e3b;
+  box-shadow: 0 0 12px rgba(255, 46, 59, 0.98);
+  transform: scale(1.45);
+}

@@ -6,6 +6,9 @@
   <meta name="theme-color" content="#070a09">
   <title>SIGHT-JACK: BANGSAL 13</title>
   <link rel="stylesheet" href="style.css">
+  <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/horror-audio-pro.js" defer></script>
+  <script src="../shared/horror-mic.js" defer></script>
   <script defer src="audio.js"></script>
   <script defer src="game.js"></script>
   <link rel="stylesheet" href="../../warungindie-embed.css" />
@@ -25,6 +28,7 @@
         </div>
       </div>
       <div class="hud-right">
+        <span id="hud-mic-indicator" class="hud-mic-indicator hidden" title="Mikrofon Aktif" aria-label="Mikrofon Aktif"><i class="mic-live-dot"></i></span>
         <span id="hud-clock" class="hud-clock">02:00</span>
         <button id="btn-mute" class="icon-btn" type="button" aria-label="Suara">🔊</button>
         <button id="btn-help" class="icon-btn" type="button" aria-label="Pantangan dan Jeda">?</button>
@@ -131,6 +135,11 @@
         <button id="btn-hard-mode" class="mode-toggle-btn" type="button">
           <span class="mode-dot"></span>
           <span id="hard-mode-text">SHIFT MALAM EKSTREM: NONAKTIF</span>
+        </button>
+
+        <button id="btn-mic-toggle" class="mode-toggle-btn mic-toggle-btn" type="button">
+          <span class="mode-dot"></span>
+          <span id="mic-toggle-text">🎙️ MODE MIKROFON: MATI (OPSIONAL)</span>
         </button>
 
         <button id="btn-start" class="primary-btn" type="button">

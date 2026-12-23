@@ -177,28 +177,22 @@ export const HeroSpotlight: React.FC = () => {
 
             {/* Bottom Steam Price + Platform Icons Row */}
             <div className="mt-4 flex items-end justify-between gap-2 pt-2">
-              <div className="flex items-center gap-1.5">
-                {current.webPlayFree ? (
-                  <div className="flex items-center bg-black/50 text-[12px]">
-                    <span className="bg-[#f5a623] px-1.5 py-0.5 font-mono-tech text-[11px] font-extrabold text-[#171a21]">
-                      WEB GRATIS
-                    </span>
-                    <span className="px-2 py-0.5 text-[11px] text-[#acdbf5]">
-                      Pack {formatIdr(current.priceIdr)}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="flex items-center bg-black/50 text-[12px]">
-                    {current.discountPercent && (
-                      <span className="steam-discount-tag px-1.5 py-0.5 font-bold">
-                        -{current.discountPercent}%
-                      </span>
-                    )}
-                    <span className="px-2 py-0.5 text-[#acdbf5]">
-                      {formatIdr(current.priceIdr)}
-                    </span>
-                  </div>
+              <div className="flex items-stretch bg-black/60 text-[12px]">
+                {current.discountPercent && (
+                  <span className="steam-discount-tag flex items-center px-2 py-0.5 text-[14px] font-bold">
+                    -{current.discountPercent}%
+                  </span>
                 )}
+                <div className="flex flex-col justify-center px-2 py-0.5 text-right leading-none">
+                  {current.originalPriceIdr && (
+                    <span className="text-[10px] text-[#738895] line-through">
+                      {formatIdr(current.originalPriceIdr)}
+                    </span>
+                  )}
+                  <span className="mt-0.5 text-[13px] font-bold text-[#beee11]">
+                    {formatIdr(current.priceIdr)}
+                  </span>
+                </div>
               </div>
 
               <div className="flex items-center gap-1.5 text-[#8f98a0]">

@@ -378,6 +378,37 @@ body {
   margin-top: 8px;
 }
 
+.btn-mic-pill {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #b7c1d0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.1s ease;
+}
+
+.btn-mic-pill:active {
+  transform: scale(0.97);
+}
+
+.btn-mic-pill.active {
+  background: rgba(185, 24, 38, 0.22);
+  border-color: rgba(255, 78, 94, 0.6);
+  color: #ffd5da;
+  box-shadow: 0 0 16px rgba(207, 38, 52, 0.3);
+}
+
+.btn-mic-pill.denied {
+  border-color: rgba(214, 148, 54, 0.4);
+  color: #d9b980;
+}
+
 .btn-primary-horror {
   width: 100%;
   padding: 15px 18px;
@@ -504,6 +535,24 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.mic-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e63946;
+  box-shadow: 0 0 8px rgba(230, 57, 70, 0.85);
+  display: inline-block;
+  flex-shrink: 0;
+  transition: transform 0.1s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+  animation: pulseDot 1.6s ease-in-out infinite;
+}
+
+.mic-live-dot.mic-spiked {
+  background: #ff8a95;
+  box-shadow: 0 0 14px #ff3b4d;
+  transform: scale(1.65);
 }
 
 .icon-mini-btn {
