@@ -130,7 +130,7 @@ export const GameDetailView: React.FC = () => {
             <p className="text-[12px] text-[#8f98a0]">{game.subtitle}</p>
           </div>
           <div className="flex items-center gap-2">
-            {game.playUrl && (
+            {game.playUrl ? (
               <button
                 onClick={() => launchWebGame(game.id)}
                 className="wi-btn-instant inline-flex items-center gap-1.5 rounded-[2px] px-3.5 py-1.5 text-[12px] font-extrabold"
@@ -138,7 +138,17 @@ export const GameDetailView: React.FC = () => {
                 <Zap className="h-3.5 w-3.5 fill-current" />
                 Main di Tempat (Web)
               </button>
-            )}
+            ) : game.externalPlayUrl ? (
+              <a
+                href={game.externalPlayUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="steam-btn-green inline-flex items-center gap-1.5 rounded-[2px] px-3.5 py-1.5 text-[12px] font-bold"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                Main di Situs Developer ({game.externalSiteLabel ?? 'Eksternal'})
+              </a>
+            ) : null}
             <button
               onClick={handleShare}
               className="steam-btn-blue inline-flex items-center gap-1.5 rounded-[2px] px-3 py-1.5 text-[12px] font-medium"
@@ -392,7 +402,7 @@ export const GameDetailView: React.FC = () => {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Left Main Content (8 cols) */}
         <div className="space-y-6 lg:col-span-8">
-          {/* Steam Purchase / Play Box 1: WarungIndie Instant Web Play */}
+          {/* Steam Purchase / Play Box 1A: Hosted Instant Web Play */}
           {game.webPlayFree && game.playUrl && (
             <div className="relative rounded-[3px] border border-[#f5a623]/30 bg-gradient-to-r from-[#2c3b48] to-[#23313f] p-4 pb-7 shadow">
               <div className="flex items-center justify-between gap-2">
@@ -418,6 +428,43 @@ export const GameDetailView: React.FC = () => {
                     <Play className="h-3.5 w-3.5 fill-current" />
                     Main di Tempat
                   </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Steam Play Box 1B: External Developer Website Portal (Partner Publisher) */}
+          {!game.playUrl && game.externalPlayUrl && (
+            <div className="relative rounded-[3px] border border-[#66c0f4]/35 bg-gradient-to-r from-[#20384c] to-[#1a2b3c] p-4 pb-7 shadow">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-[19px] font-normal text-white">
+                    Mainkan {game.title} di Situs Developer
+                  </h2>
+                  <p className="mt-0.5 text-[12px] text-[#66c0f4]">
+                    ↗ Partner Publisher ({game.developer}) • Membuka halaman resmi di{' '}
+                    <strong className="text-white">
+                      {game.externalSiteLabel ?? game.externalPlayUrl}
+                    </strong>
+                  </p>
+                </div>
+                <ExternalLink className="hidden h-6 w-6 text-[#66c0f4] sm:block" />
+              </div>
+
+              <div className="mt-4 flex justify-end sm:absolute sm:right-4 sm:-bottom-4 sm:mt-0">
+                <div className="flex items-center rounded-[2px] bg-black p-0.5 shadow-lg">
+                  <span className="px-3 font-mono-tech text-[11px] text-[#8f98a0]">
+                    {game.externalSiteLabel ?? 'Website Developer'}
+                  </span>
+                  <a
+                    href={game.externalPlayUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="steam-btn-blue inline-flex items-center gap-1.5 rounded-[2px] px-4 py-2 text-[13px] font-bold"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    Main di Situs Dev
+                  </a>
                 </div>
               </div>
             </div>

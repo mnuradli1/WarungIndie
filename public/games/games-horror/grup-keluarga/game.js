@@ -225,8 +225,11 @@ function gambarLayar() {
 function kunci(g) { const n = store.get('akhir', []).length; g.drawImage(Gbr.keluarga(Math.min(6, 1 + n)), 120, 0, 148, 300, 0, 0, 180, 364); g.fillStyle = '#0a0c1c66'; g.fillRect(0, 0, 180, 364); }
 
 /* ---------- putaran ---------- */
+/* PC lemah: latar kamar selebar layar dicat lebih jarang kalau tidak ada yang masuk */
+let sela = 17, frL = 0, lemah = false, km = 0;
 H.frame = () => {
-  wkt += dt; kn -= dt; const main = mode === 'play' && G;
+  const p = performance.now(); if (!GAME.henti && !lemah) { sela = lerp(sela, Math.min(150, p - frL), .04); if (sela > 26) lemah = true; } frL = p;
+  wkt += dt; kn -= dt; km -= dt; const main = mode === 'play' && G;
   if (main) {
     if (mk) { mk.t += dt; if (!opt.soft && mk.t < .5) Gbr.muka($('#cMuka').getContext('2d'), 180, 364, .2 + mk.t * 1.6); if (mk.t > (opt.soft ? .8 : 1)) { mk = null; show('#muka', false); } }
     if (B) langkahBuru(); else { now += dt; runJobs(); if (mode !== 'play') return; }
@@ -243,7 +246,7 @@ H.frame = () => {
   /* gambar hanya 8 kali per detik: cukup untuk kamera murah dan ringan untuk PC lama */
   if (kn > 0) return; kn = B || !nyala ? .09 : .125;
   const kB = B && B.ph === 'lewat' ? B.a : 0, C = main ? G.C : 1; buka += ((B ? (B.ph === 'lewat' ? 1 : .12) : [0, 0, .05, .12, .25, 1][C]) - buka) * .3; sosok += ((B ? kB : C >= 4 ? .22 : 0) - sosok) * .4;
-  if (innerWidth / innerHeight > .75) Gbr.kamar($('#kamar').getContext('2d'), 400, 225, { buka, sosok: sosok > .03 ? sosok : 0, masuk: B ? kB * .8 : 0, layar: nyala ? 1 : 0, waktu: wkt, luar: main && G.ci > 3 && (wkt % 47) < 5 });
+  if (innerWidth / innerHeight > .75 && (!lemah || B || km <= 0) && (km = .8)) Gbr.kamar($('#kamar').getContext('2d'), 400, 225, { buka, sosok: sosok > .03 ? sosok : 0, masuk: B ? kB * .8 : 0, layar: nyala ? 1 : 0, waktu: wkt, luar: main && G.ci > 3 && (wkt % 47) < 5 });
   if (main) { if (!nyala) Gbr.pantul($('#cMati').getContext('2d'), 180, 364, { a: kB, w: wkt, salah: !B && gelapT > 6 && G.ci > 4 }); else gambarLayar(); }
 };
 

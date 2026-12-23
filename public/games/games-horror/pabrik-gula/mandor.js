@@ -5,7 +5,7 @@ const TY = { loker: 'loker', meja: 'kolong meja', karung: 'tumpukan karung', ton
 const Mandor = (() => {
   const V = { patroli: 1.35, selidik: 1.95, kejar: 3.85, serah: 1.25 };
   let F = null, FH = null; // F: peta ke tujuannya, FH: jarak dari dirinya untuk pendengaran
-  const fresh = () => ({ x: -15.4, z: -8, ry: 0, st: 'patroli', t: 0, gx: -15.4, gz: -8, plan: [], sus: 0, men: 0, lost: 0, lx: 0, lz: 0, hx: 0, hz: 0, wait: 3, bob: 0, foot: 0, v: 0, look: 0, forced: null, h: null, loud: 0, calm: 40, vox: 0, stuns: 0, dt: 0, last: [], seen: false, mundur: 0, pintu: 0, from: null });
+  const AWAL = [[-15.4, -8], [10, -9], [10, -1], [-6, -4.6]], fresh = (p = pick(AWAL)) => ({ x: p[0], z: p[1], ry: 0, st: 'patroli', t: 0, gx: p[0], gz: p[1], plan: [], sus: 0, men: 0, lost: 0, lx: 0, lz: 0, hx: 0, hz: 0, wait: 9, bob: 0, foot: 0, v: 0, look: 0, forced: null, h: null, loud: 0, calm: 40, vox: 0, stuns: 0, dt: 0, last: [], seen: false, mundur: 0, pintu: 0, from: null });
   const mem = () => G.mem, bobot = h => (mem()[h.ty] || 0) + (mem()['@' + h.id] || 0) * 1.3;
   const belajar = (h, n, why) => { const k = n * dif().ajar; mem()[h.ty] = Math.min(6, (mem()[h.ty] || 0) + k); mem()['@' + h.id] = Math.min(4, (mem()['@' + h.id] || 0) + k); if (why && !G.log.includes(why)) { G.log.push(why); if (G.log.length > 9) G.log.shift(); } };
   const src = (m, o = {}, l = 4, y = 1.6) => Snd.once(m.x, y, m.z, { ref: 2.2, ...o }, l);

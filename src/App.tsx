@@ -30,6 +30,7 @@ const WarungIndieShell: React.FC = () => {
     if (
       f === 'all' ||
       f === 'web' ||
+      f === 'external-partner' ||
       f === 'desktop-opt' ||
       f === 'mobile-opt' ||
       f === 'games-horror' ||

@@ -1,4 +1,4 @@
-export type GamePlayMode = 'web-free' | 'web-demo' | 'download-only';
+export type GamePlayMode = 'web-free' | 'external-web' | 'web-demo' | 'download-only';
 
 export type GameStatus =
   | 'In Development (@GameHorror2)'
@@ -87,6 +87,9 @@ export interface Game {
   status: GameStatus;
   playMode: GamePlayMode;
   playUrl?: string;
+  externalPlayUrl?: string;
+  externalSiteLabel?: string;
+  canBuyOnSite?: boolean;
   preferredViewport?: 'mobile' | 'desktop';
   deviceOptimization: 'mobile' | 'desktop';
   deviceNote: string;

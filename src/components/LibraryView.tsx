@@ -171,6 +171,16 @@ export const LibraryView: React.FC = () => {
                         <Play className="h-5 w-5 fill-current" />
                         MAIN
                       </button>
+                    ) : activeGame.externalPlayUrl ? (
+                      <a
+                        href={activeGame.externalPlayUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="steam-btn-play inline-flex items-center gap-2 rounded-[2px] px-6 py-2.5 text-[14px] font-bold tracking-wide uppercase shadow-lg"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                        MAIN DI SITUS DEV
+                      </a>
                     ) : (
                       <button
                         onClick={() =>

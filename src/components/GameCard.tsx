@@ -1,5 +1,5 @@
 import React from 'react';
-import { Globe, Monitor, Smartphone, Zap } from 'lucide-react';
+import { ExternalLink, Globe, Monitor, Smartphone, Zap } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { formatIdr } from '../data/games';
 import type { Game } from '../types/game';
@@ -43,7 +43,7 @@ export const GameCard: React.FC<GameCardProps> = ({ game }) => {
             </>
           )}
         </span>
-        {game.webPlayFree && (
+        {game.webPlayFree ? (
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -54,7 +54,18 @@ export const GameCard: React.FC<GameCardProps> = ({ game }) => {
             <Zap className="h-2.5 w-2.5 fill-current" />
             MAIN WEB
           </button>
-        )}
+        ) : game.externalPlayUrl ? (
+          <a
+            href={game.externalPlayUrl}
+            target="_blank"
+            rel="noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-[2px] bg-[#1b2838]/95 px-2 py-0.5 text-[10px] font-bold text-[#66c0f4] ring-1 ring-[#66c0f4]/50 shadow transition hover:bg-[#66c0f4] hover:text-[#171a21]"
+          >
+            <ExternalLink className="h-2.5 w-2.5" />
+            SITUS DEV
+          </a>
+        ) : null}
       </div>
 
       <div className="flex flex-1 flex-col justify-between p-2.5">
@@ -82,10 +93,14 @@ export const GameCard: React.FC<GameCardProps> = ({ game }) => {
         <div className="mt-2.5 flex items-center justify-between gap-2">
           {game.webPlayFree ? (
             <span className="rounded-[2px] bg-[#2a475e] px-1.5 py-0.5 font-mono-tech text-[10px] font-bold text-[#66c0f4]">
-              GRATIS DI WEB
+              MAIN DI TEMPAT
+            </span>
+          ) : game.externalPlayUrl ? (
+            <span className="truncate rounded-[2px] bg-[#1e3448] px-1.5 py-0.5 font-mono-tech text-[10px] font-bold text-[#66c0f4]">
+              ↗ {game.externalSiteLabel ?? 'Situs Dev'}
             </span>
           ) : (
-            <span className="text-[10px] text-[#8f98a0]">{game.status}</span>
+            <span className="text-[10px] text-[#8f98a0]">Beli &amp; Unduh</span>
           )}
 
           <div className="flex items-stretch bg-[#344654]/80 text-[11px]">

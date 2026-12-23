@@ -3,7 +3,7 @@
 const CFG = [{ win: .25, liar: 11, minyak: 1.05, luput: 6.5, noda: 4, cepat: .92 }, { win: .19, liar: 9, minyak: 1.3, luput: 9, noda: 3, cepat: 1 }, { win: .15, liar: 7, minyak: 1.6, luput: 11, noda: 3, cepat: 1.1 }];
 const W = 960, HH = 400, LT = 372, SLOT = [92, 232, 728, 868], ARAH = { '>': 'maju', '<': 'mundur', '^': 'angkat', 'v': 'tunduk', '*': 'dhog' };
 const PANAH = { '>': 'M4 9h9V4l8 8-8 8v-5H4z', '<': 'M20 9h-9V4l-8 8 8 8v-5h9z', '^': 'M9 20v-9H4l8-8 8 8h-5v9z', 'v': 'M9 4v9H4l8 8 8-8h-5V4z', '*': 'M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16z' };
-let G = null, S = null, cx, wkt = 0, amb = null, fr = 0, lampu = 1, redup = 0, tawaT = 0, bisu = 0, wajah = null, kepala = null, sk = 1, res = 0, lambat = 0, pukul = [0, 0, 0, 0], bersama = 0, menatapT = 0;
+let G = null, S = null, cx, wkt = 0, amb = null, fr = 0, lampu = 1, redup = 0, tawaT = 0, bisu = 0, wajah = null, kepala = null, sk = 1, res = 0, sela = 17, pukul = [0, 0, 0, 0], bersama = 0, menatapT = 0;
 const Z = () => CFG[G.dif], bab = () => BABAK[LAKON[G.ad].b], beat = () => S.t / S.T, tahap = () => clamp(G.resah / 24 + LAKON[G.ad].b * .45 + (G.ad === 7 ? .8 : 0), 0, 4.99);
 const aft = (t, f) => jobs.push({ t: now + t, f });
 
@@ -139,7 +139,7 @@ function penonton(g, th) {
   const m = S && S.tgn > 0 ? 7 : th >= 3.2 ? 2 + (th - 3.2) * 4 | 0 : 0; for (let i = 0; i < m; i++) { const x = 70 + (i * 337 + 90) % 820, y = 330 - (i * 71 % 150) - Math.sin(wkt * .6 + i) * 6; g.save(); g.globalAlpha = .55; g.translate(x, y); g.rotate(Math.sin(i * 4) * .3); g.scale(.62, .62); g.drawImage(TG, -45, -60); g.restore(); }
 }
 function lukis() {
-  const g = cx; g.setTransform(sk, 0, 0, sk, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.drawImage(LK, 0, 0); const th = G && S ? tahap() : .3; if (S || H.hasil !== 'pulang' || $('#pEnd').hidden) penonton(g, th);
+  const g = cx; g.setTransform(sk, 0, 0, sk, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.drawImage(LK, 0, 0); const th = G && S ? tahap() : .3; if (S || H.hasil !== 'pulang' || $('#pEnd').hidden) lapisPenonton(g, th);
   if (S && S.w && !kepala) {
     S.sisi.forEach((w, k) => { const l = S.liar.find(x => x.k === k); if (!l) lukisW(g, w, { alfa: .8 }); });
     if (S.v) { if (S.v.jatuh) { S.v.jatuh = Math.min(1, S.v.jatuh + dt * .8); lukisW(g, S.v, { miring: -1.45 * S.v.jatuh * S.v.jatuh, dy: S.v.jatuh * 6, y: LT + 6, x: S.v.x + 60 * S.v.jatuh }); } else lukisW(g, S.v); }
@@ -159,6 +159,13 @@ function lukis() {
 /* muka besar digambar terpisah supaya lubang mata tidak melubangi kelir */
 let MK = null; function muka(x, y, r, a) { if (!MK) MK = Way.cvs(480, 480); const m = MK.getContext('2d'), s = 1.7; m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, 480, 480); Way.muka(m, 240, 200, 100); cx.globalAlpha = a; const q = r / 100; cx.drawImage(MK, x - 240 * q, y - 200 * q, 480 * q, 480 * q); cx.globalAlpha = 1; }
 
+/* di PC lemah penonton digambar kecil dan disegarkan tiap tiga bingkai */
+let PL = null, pn = 0, gn = 0;
+function lapisPenonton(g, th) {
+  if (!res && opt.q !== 'ringan') return penonton(g, th); if (!PL) PL = Way.cvs(W / 2, HH / 2); const d = dt;
+  if (pn++ % 3 === 0) { const m = PL.getContext('2d'); m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, W / 2, HH / 2); m.setTransform(.5, 0, 0, .5, 0, 0); dt = d * 3; penonton(m, th); dt = d; } g.drawImage(PL, 0, 0, W, HH);
+}
+
 /* ---------- putaran ---------- */
 function main() {
   if (S.tahan > 0) { S.tahan -= dt; return; }
@@ -176,7 +183,7 @@ function main() {
   if (G.minyak <= 0) return tamatNanti('padam'); if (G.resah >= 100) return tamatNanti('robek'); if (G.resah > 70 && !S.wr) { S.wr = 1; cue('kain kelir menonjol ke arahmu'); } if (G.resah < 55) S.wr = 0;
 }
 H.frame = () => {
-  fr = performance.now(); wkt += dt; const pl = mode === 'play' && G;
+  const lalu = fr; fr = performance.now(); sela = lerp(sela, Math.min(120, fr - lalu), .04); wkt += dt; const pl = mode === 'play' && G;
   if (pl) {
     now += dt; runJobs(); if (mode !== 'play') return; if (KT) { KT.a += dt; KT.t -= dt; if (KT.t <= 0) tutupKartu(); } else if (S && S.mode === 'main') main(); if (mode !== 'play') return;
     if (kepala) { kepala.t += dt; const k = kepala; if (!k.b1 && k.t > 2.6) { k.b1 = 1; cue('itu bayangan kepalamu. yang di sebelahnya bukan'); Snd.voice('haaa', 58, null, { whisper: true, breath: 1.3, step: 1.1, g: .7 }); } if (!k.b2 && k.t > 6) { k.b2 = 1; Snd.fx.heart(.6); aft(1, () => Snd.fx.heart(.6)); aft(2, () => Snd.fx.heart(.6)); } if (k.gagal ? !wajah : k.t > k.L) { const d = k.done; kepala = null; bisu = 0; cue(k.gagal ? 'penonton puas melihatmu kaget' : 'ia turun lagi'); if (!k.gagal) naik(-15); S.mode = 'antar'; aft(1.8, d); } }
@@ -184,9 +191,10 @@ H.frame = () => {
     if (amb && S) { const th = tahap(); amb.jangkrik.set(G.ad < 1 ? .5 : .1); amb.angin.set(.1); amb.takut.set(S.mode === 'diam' ? .1 : th > 3 ? (th - 3) * .06 : 0); amb.dengung.set(.04 + th * .035); } if ((hT -= dt) < 0) { hT = .2; hudUI(); }
   }
   redup = Math.max(0, redup - dt * .5); const m = G && S ? (S.mode === 'akhir' && G.minyak <= 0 ? 0 : clamp(G.minyak / 45, .25, 1)) : .9, k = kepala ? (kepala.t < 1.5 ? .55 : .62) : 1; lampu += (clamp(m * k + Math.sin(wkt * 2.3) * .02 + Math.sin(wkt * 5.1) * .015, 0, 1) - lampu) * Math.min(1, dt * 4);
-  lukis(); const u = performance.now() - fr; if (opt.q === 'auto' && !GAME.henti) { lambat = lambat * .95 + u * .05; if (lambat > 13 && res < 1) { res = 1; ukur(); lambat = 0; } }
+  /* paling lemah: gambar berselang satu bingkai, ketukan dan tombol tetap tiap bingkai */
+  if (res < 2 || (gn ^= 1)) { if (res === 2) dt *= 2; lukis(); } if (opt.q === 'auto' && !GAME.henti && sela > 25 && res < 2) { res++; ukur(); sela = 5; }
 };
-function ukur() { const k = opt.q === 'ringan' || opt.q === 'auto' && res ? .6 : 1; if (sk === k && cx) return; sk = k; const c = $('#cv'); c.width = W * k; c.height = HH * k; cx = c.getContext('2d', { alpha: false }); }
+function ukur() { if (opt.q === 'tinggi') res = 0; const k = opt.q === 'ringan' ? .5 : [1, .6, .42][res]; if (sk === k && cx) return; sk = k; const c = $('#cv'); c.width = W * k; c.height = HH * k; cx = c.getContext('2d', { alpha: false }); }
 
 H.menu = () => { henti0(); G = null; $('#dif').value = store.get('dif', 1); const A = store.get('akhir', []); $('#rec').textContent = A.length ? 'Akhir ditemukan: ' + A.map(a => AKHIR[a][0]).join(', ') + ` (${A.length} dari 7)` : ''; const s = store.get('save', null); if (s) $('#bCont').textContent = `Lanjutkan: ${LAKON[s.ad].j}`; };
 H.start = cont => {

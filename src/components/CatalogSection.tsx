@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Globe, Monitor, Play, Smartphone, Zap } from 'lucide-react';
+import { ExternalLink, Globe, Monitor, Play, Smartphone, Zap } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { formatIdr } from '../data/games';
 import { GameCard } from './GameCard';
@@ -7,6 +7,7 @@ import { GameCard } from './GameCard';
 export type QuickFilter =
   | 'all'
   | 'web'
+  | 'external-partner'
   | 'desktop-opt'
   | 'mobile-opt'
   | 'games-horror'
@@ -37,11 +38,12 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
     const q = searchQuery.trim().toLowerCase();
     return games.filter((g) => {
       if (quickFilter === 'web' && !g.webPlayFree) return false;
+      if (quickFilter === 'external-partner' && !g.externalPlayUrl) return false;
       if (quickFilter === 'desktop-opt' && g.deviceOptimization !== 'desktop') return false;
       if (quickFilter === 'mobile-opt' && g.deviceOptimization !== 'mobile') return false;
       if (quickFilter === 'games-horror' && g.sessionSource !== 'Games Horror') return false;
       if (quickFilter === 'gamehorror2' && g.sessionSource !== '@GameHorror2') return false;
-      if (quickFilter === 'paid' && g.playMode !== 'download-only') return false;
+      if (quickFilter === 'paid' && g.playMode !== 'download-only' && !g.canBuyOnSite) return false;
       if (quickFilter === 'discount' && !g.discountPercent) return false;
       if (selectedGenre !== 'Semua' && !g.genres.includes(selectedGenre)) return false;
       if (q) {
@@ -75,13 +77,15 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
   const desktopCount = games.filter((g) => g.deviceOptimization === 'desktop').length;
   const mobileCount = games.filter((g) => g.deviceOptimization === 'mobile').length;
 
+  const partnerCount = games.filter((g) => Boolean(g.externalPlayUrl)).length;
+
   const tabs: { id: QuickFilter; label: string }[] = [
     { id: 'all', label: 'Baru & Populer' },
     { id: 'desktop-opt', label: `🖥️ Desktop Optimized (${desktopCount})` },
     { id: 'mobile-opt', label: `📱 Mobile Optimized (${mobileCount})` },
-    { id: 'web', label: `⚡ Semua Web (${games.filter((g) => g.webPlayFree).length})` },
-    { id: 'discount', label: 'Promo' },
-    { id: 'paid', label: 'Beli & Unduh' },
+    { id: 'web', label: `⚡ Main di Tempat (${games.filter((g) => g.webPlayFree).length})` },
+    { id: 'external-partner', label: `↗ Situs Developer (${partnerCount})` },
+    { id: 'paid', label: 'Beli di Sini' },
   ];
 
   return (
@@ -162,11 +166,15 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                             alt={game.title}
                             className="h-full w-full object-cover"
                           />
-                          {game.webPlayFree && (
+                          {game.webPlayFree ? (
                             <span className="absolute bottom-1 left-1 rounded-[1px] bg-[#f5a623] px-1 py-0.5 font-mono-tech text-[8px] font-extrabold text-[#171a21]">
                               WEB
                             </span>
-                          )}
+                          ) : game.externalPlayUrl ? (
+                            <span className="absolute bottom-1 left-1 rounded-[1px] bg-[#171a21]/95 px-1 py-0.5 font-mono-tech text-[8px] font-bold text-[#66c0f4]">
+                              ↗ DEV
+                            </span>
+                          ) : null}
                         </div>
 
                         {/* Title, Platform Icons, Tags */}
@@ -331,9 +339,9 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                     </div>
                   </div>
 
-                  {/* Action Buttons (WarungIndie Instant Play + Steam Store Page) */}
+                  {/* Action Buttons (WarungIndie Instant Play OR External Developer Portal + Steam Store Page) */}
                   <div className="mt-3 space-y-1.5">
-                    {previewGame.playUrl && (
+                    {previewGame.playUrl ? (
                       <button
                         onClick={() => launchWebGame(previewGame.id)}
                         className="wi-btn-instant flex w-full items-center justify-center gap-1.5 rounded-[2px] py-2 text-[12px] font-extrabold shadow"
@@ -341,13 +349,23 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                         <Zap className="h-3.5 w-3.5 fill-current" />
                         MAIN DI TEMPAT SEKARANG
                       </button>
-                    )}
+                    ) : previewGame.externalPlayUrl ? (
+                      <a
+                        href={previewGame.externalPlayUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="steam-btn-green flex w-full items-center justify-center gap-1.5 rounded-[2px] py-2 text-[12px] font-bold shadow"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        MAIN DI {previewGame.externalSiteLabel ?? 'SITUS DEVELOPER'}
+                      </a>
+                    ) : null}
                     <button
                       onClick={() => openGameDetail(previewGame.slug)}
                       className="flex w-full items-center justify-center gap-1.5 rounded-[2px] bg-[#1b2838] py-1.5 text-[12px] font-semibold text-[#66c0f4] transition hover:bg-[#233447] hover:text-white"
                     >
                       <Play className="h-3 w-3" />
-                      Buka Halaman Toko
+                      Buka Halaman Toko {previewGame.canBuyOnSite ? '& Opsi Beli' : ''}
                     </button>
                   </div>
                 </div>

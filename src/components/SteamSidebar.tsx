@@ -158,11 +158,22 @@ export const SteamSidebar: React.FC<SteamSidebarProps> = ({
             <button
               onClick={() => {
                 onSelectGenre('Semua');
+                onQuickFilter('external-partner');
+              }}
+              className="text-left text-[#66c0f4] hover:text-white"
+            >
+              ↗ Partner / Situs Developer
+            </button>
+          </li>
+          <li>
+            <button
+              onClick={() => {
+                onSelectGenre('Semua');
                 onQuickFilter('paid');
               }}
               className="text-left text-[#66c0f4] hover:text-white"
             >
-              Edisi Beli &amp; Unduh
+              Beli di WarungIndie
             </button>
           </li>
         </ul>
