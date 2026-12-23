@@ -4,7 +4,8 @@ export interface PartnerSubmission {
   id: number;
   title: string;
   studio: string;
-  contactEmail: string;
+  /** Tidak dikirim oleh API publik */
+  contactEmail?: string;
   distributionMode: 'external' | 'web' | 'desktop';
   deviceOptimization: 'desktop' | 'mobile';
   externalUrl: string;

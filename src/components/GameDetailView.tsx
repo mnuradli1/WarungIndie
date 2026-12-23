@@ -1,21 +1,16 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  Check,
   ChevronLeft,
   ChevronRight,
   Clock,
   Cpu,
-  Download,
-  ExternalLink,
   Flame,
-  Gamepad2,
   Headphones,
   Heart,
   History,
   Keyboard,
   Lock,
-  Maximize2,
   Monitor,
   Play,
   Share2,
@@ -27,10 +22,8 @@ import {
   Trophy,
   Users,
   X,
-  Zap,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { formatIdr } from '../data/games';
 import {
   fetchGameReviews,
   postGameReview,
@@ -46,20 +39,13 @@ export const GameDetailView: React.FC = () => {
     navigateStore,
     openGameDetail,
     launchWebGame,
-    trackExternalPlay,
     toggleWishlist,
     wishlist,
-    addToCart,
-    addFreeGameToLibrary,
-    isOwnedPaid,
-    isInLibrary,
-    isInCart,
     userReviews,
     addReview,
     showToast,
     unlockedAchievements,
     getGameAchievementProgress,
-    filterByDeveloper,
     library,
     liveGameStats,
   } = useStore();
@@ -69,27 +55,26 @@ export const GameDetailView: React.FC = () => {
     [games, selectedGameSlug]
   );
 
-  const [inlinePlaying, setInlinePlaying] = useState(false);
   const [slideIdx, setSlideIdx] = useState(0);
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
   const [reviewAuthor, setReviewAuthor] = useState('');
   const [reviewContent, setReviewContent] = useState('');
   const [reviewRecommended, setReviewRecommended] = useState(true);
   const [d1Reviews, setD1Reviews] = useState<GameReview[]>([]);
-  const [reviewsSource, setReviewsSource] = useState<'cloudflare-d1' | 'local'>('local');
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [reviewError, setReviewError] = useState(false);
+  const reviewRef = useRef<HTMLTextAreaElement>(null);
   const [votedIds, setVotedIds] = useState<Record<string, boolean>>({});
   const [localVotes, setLocalVotes] = useState<Record<string, { helpful: number; funny: number }>>({});
 
   useEffect(() => {
     setSlideIdx(0);
-    setInlinePlaying(false);
+    setReviewError(false);
     if (!game?.id) return;
     let active = true;
     fetchGameReviews(game.id).then((res) => {
       if (!active) return;
       setD1Reviews(res.reviews);
-      setReviewsSource(res.source);
     });
     return () => {
       active = false;
@@ -105,9 +90,6 @@ export const GameDetailView: React.FC = () => {
   const activeSlide = slides[slideIdx] ?? slides[0];
 
   const wishlisted = wishlist.includes(game.id);
-  const ownedPaid = isOwnedPaid(game.id);
-  const inLib = isInLibrary(game.id);
-  const inCart = isInCart(game.id);
   const localOnlyReviews = (userReviews[game.id] ?? []).filter(
     (lr) => !d1Reviews.some((dr) => dr.content === lr.content && dr.author === lr.author)
   );
@@ -124,7 +106,12 @@ export const GameDetailView: React.FC = () => {
 
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reviewContent.trim() || submittingReview) return;
+    if (submittingReview) return;
+    if (!reviewContent.trim()) {
+      setReviewError(true);
+      reviewRef.current?.focus();
+      return;
+    }
     setSubmittingReview(true);
     const author = reviewAuthor.trim() || 'PemainWarung';
     const content = reviewContent.trim();
@@ -137,8 +124,7 @@ export const GameDetailView: React.FC = () => {
     });
     if (saved) {
       setD1Reviews((prev) => [saved, ...prev]);
-      setReviewsSource('cloudflare-d1');
-      showToast('Ulasan kamu berhasil disimpan ke WarungIndie D1!');
+      showToast('Ulasan kamu sudah tersimpan. Terima kasih!');
     } else {
       addReview(game.id, {
         author,
@@ -200,50 +186,43 @@ export const GameDetailView: React.FC = () => {
     <div className="space-y-4">
       {/* === 1. STEAM APP BREADCRUMB & TITLE ROW === */}
       <div>
-        <div className="flex items-center gap-1.5 text-[12px] text-[#8f98a0]">
-          <button onClick={navigateStore} className="hover:text-white">
-            Semua Game
-          </button>
-          <span>&gt;</span>
-          <button onClick={navigateStore} className="hover:text-white">
-            {game.genres[0]}
-          </button>
-          <span>&gt;</span>
-          <span className="text-[#c7d5e0]">{game.title}</span>
-        </div>
+        <button
+          onClick={navigateStore}
+          className="-ml-1 inline-flex items-center gap-0.5 text-[14px] text-[#66c0f4] hover:text-white"
+        >
+          <ChevronLeft className="h-4 w-4" />
+          Semua game
+        </button>
 
         <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className="text-[26px] font-normal leading-tight text-white">{game.title}</h1>
             <p className="text-[12px] text-[#8f98a0]">{game.subtitle}</p>
           </div>
-          <div className="flex items-center gap-2">
-            {game.playUrl ? (
-              <button
-                onClick={() => launchWebGame(game.id)}
-                className="wi-btn-instant inline-flex items-center gap-1.5 rounded-[2px] px-3.5 py-1.5 text-[12px] font-extrabold"
-              >
-                <Zap className="h-3.5 w-3.5 fill-current" />
-                Main di Tempat (Web)
-              </button>
-            ) : game.externalPlayUrl ? (
-              <a
-                href={game.externalPlayUrl}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => trackExternalPlay(game.id)}
-                className="steam-btn-green inline-flex items-center gap-1.5 rounded-[2px] px-3.5 py-1.5 text-[12px] font-bold"
-              >
-                <ExternalLink className="h-3.5 w-3.5" />
-                Main di Situs Developer ({game.externalSiteLabel ?? 'Eksternal'})
-              </a>
-            ) : null}
+          <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">
+            <button
+              onClick={() => launchWebGame(game.id)}
+              className="wi-btn-instant inline-flex h-11 w-full items-center justify-center gap-2 rounded-[2px] px-6 text-[15px] font-bold sm:w-auto"
+            >
+              <Play className="h-4 w-4 fill-current" />
+              Main sekarang
+            </button>
+            <button
+              onClick={() => toggleWishlist(game.id)}
+              aria-pressed={wishlisted}
+              className={`inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[2px] px-4 text-[14px] font-medium transition sm:flex-none ${
+                wishlisted ? 'bg-[#67c1f5] text-[#171a21]' : 'steam-btn-blue'
+              }`}
+            >
+              <Heart className={`h-4 w-4 ${wishlisted ? 'fill-current' : ''}`} />
+              {wishlisted ? 'Di wishlist' : 'Wishlist'}
+            </button>
             <button
               onClick={handleShare}
-              className="steam-btn-blue inline-flex items-center gap-1.5 rounded-[2px] px-3 py-1.5 text-[12px] font-medium"
+              className="steam-btn-blue inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[2px] px-4 text-[14px] font-medium sm:flex-none"
             >
-              <Share2 className="h-3.5 w-3.5" />
-              Tantang Teman
+              <Share2 className="h-4 w-4" />
+              Bagikan
             </button>
           </div>
         </div>
@@ -254,24 +233,6 @@ export const GameDetailView: React.FC = () => {
         {/* Left Media & Screenshot Gallery (8 cols) */}
         <div className="flex flex-col lg:col-span-8">
           <div className="relative bg-black">
-            {inlinePlaying && game.playUrl ? (
-              <div className="flex flex-col items-center justify-center bg-[#06080c] p-2">
-                <div
-                  className={`overflow-hidden border border-[#2a475e] bg-black shadow-2xl ${
-                    game.preferredViewport === 'desktop'
-                      ? 'aspect-video w-full'
-                      : 'h-[560px] w-full max-w-[400px]'
-                  }`}
-                >
-                  <iframe
-                    src={game.playUrl}
-                    title={game.title}
-                    className="h-full w-full border-0"
-                    allow="autoplay; fullscreen; pointer-lock; microphone"
-                  />
-                </div>
-              </div>
-            ) : (
               <div className="group relative aspect-video overflow-hidden bg-black">
                 <img
                   src={activeSlide.src}
@@ -293,14 +254,14 @@ export const GameDetailView: React.FC = () => {
                     <button
                       onClick={() => setSlideIdx((i) => (i - 1 + slides.length) % slides.length)}
                       aria-label="Screenshot Sebelumnya"
-                      className="absolute top-1/2 left-2 flex h-10 w-8 -translate-y-1/2 items-center justify-center bg-black/65 text-white opacity-0 transition group-hover:opacity-100 hover:bg-[#66c0f4] hover:text-[#171a21]"
+                      className="absolute top-1/2 left-2 flex h-10 w-8 -translate-y-1/2 items-center justify-center bg-black/65 text-white opacity-0 transition group-hover:opacity-100 focus:opacity-100 pointer-coarse:opacity-100 hover:bg-[#66c0f4] hover:text-[#171a21]"
                     >
                       <ChevronLeft className="h-5 w-5" />
                     </button>
                     <button
                       onClick={() => setSlideIdx((i) => (i + 1) % slides.length)}
                       aria-label="Screenshot Berikutnya"
-                      className="absolute top-1/2 right-2 flex h-10 w-8 -translate-y-1/2 items-center justify-center bg-black/65 text-white opacity-0 transition group-hover:opacity-100 hover:bg-[#66c0f4] hover:text-[#171a21]"
+                      className="absolute top-1/2 right-2 flex h-10 w-8 -translate-y-1/2 items-center justify-center bg-black/65 text-white opacity-0 transition group-hover:opacity-100 focus:opacity-100 pointer-coarse:opacity-100 hover:bg-[#66c0f4] hover:text-[#171a21]"
                     >
                       <ChevronRight className="h-5 w-5" />
                     </button>
@@ -315,36 +276,17 @@ export const GameDetailView: React.FC = () => {
                   </span>
                 </div>
               </div>
-            )}
           </div>
 
           {/* Authentic Steam Horizontal Screenshot Thumbnail Strip */}
           <div className="mt-2 flex items-center gap-1.5 overflow-x-auto bg-black/35 p-1.5">
-            {game.playUrl && (
-              <button
-                onClick={() => setInlinePlaying((v) => !v)}
-                className={`flex h-[65px] w-[116px] shrink-0 flex-col items-center justify-center gap-1 border-2 text-center transition ${
-                  inlinePlaying
-                    ? 'border-[#f5a623] bg-[#f5a623]/20 text-[#f5a623]'
-                    : 'border-transparent bg-[#1b2838] text-[#f5a623] hover:border-[#f5a623]/60'
-                }`}
-              >
-                <Zap className="h-4 w-4 fill-current" />
-                <span className="font-mono-tech text-[10px] font-extrabold leading-tight">
-                  {inlinePlaying ? 'SEDANG MAIN' : 'LIVE WEB PLAY'}
-                </span>
-              </button>
-            )}
-
             {slides.map((sl, idx) => {
-              const active = !inlinePlaying && idx === slideIdx;
+              const active = idx === slideIdx;
               return (
                 <button
                   key={idx}
-                  onClick={() => {
-                    setInlinePlaying(false);
-                    setSlideIdx(idx);
-                  }}
+                  onClick={() => setSlideIdx(idx)}
+                  aria-label={`Gambar ${idx + 1}: ${sl.caption}`}
                   className={`relative h-[65px] w-[116px] shrink-0 overflow-hidden border-2 bg-black transition ${
                     active
                       ? 'border-[#c7d5e0] opacity-100'
@@ -369,7 +311,7 @@ export const GameDetailView: React.FC = () => {
             <img
               src={game.coverImage}
               alt={game.title}
-              className="aspect-[460/215] w-full object-cover"
+              className="hidden aspect-[460/215] w-full object-cover lg:block"
             />
             <p className="mt-2.5 text-[13px] leading-[18px] text-[#c7d5e0]">
               {game.shortDescription}
@@ -396,29 +338,13 @@ export const GameDetailView: React.FC = () => {
                 <dt className="w-28 shrink-0 text-[10px] tracking-wider text-[#556772] uppercase">
                   DEVELOPER:
                 </dt>
-                <dd>
-                  <button
-                    type="button"
-                    onClick={() => filterByDeveloper(game.developer)}
-                    className="text-left text-[#66c0f4] hover:text-white hover:underline"
-                  >
-                    {game.developer}
-                  </button>
-                </dd>
+                <dd>{game.developer}</dd>
               </div>
               <div className="flex gap-2">
                 <dt className="w-28 shrink-0 text-[10px] tracking-wider text-[#556772] uppercase">
                   PENERBIT:
                 </dt>
-                <dd>
-                  <button
-                    type="button"
-                    onClick={() => filterByDeveloper(game.publisher)}
-                    className="text-left text-[#66c0f4] hover:text-white hover:underline"
-                  >
-                    {game.publisher}
-                  </button>
-                </dd>
+                <dd>{game.publisher}</dd>
               </div>
               {game.sessionSource && (
                 <div className="flex gap-2">
@@ -450,210 +376,18 @@ export const GameDetailView: React.FC = () => {
         </div>
       </div>
 
-      {/* === 3. STEAM WISHLIST / QUEUE BAR === */}
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-black/20 px-3 py-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => toggleWishlist(game.id)}
-            className={`inline-flex items-center gap-1.5 rounded-[2px] px-3.5 py-1.5 text-[13px] font-medium transition ${
-              wishlisted ? 'bg-[#67c1f5] text-[#171a21]' : 'steam-btn-blue'
-            }`}
-          >
-            <Heart className={`h-3.5 w-3.5 ${wishlisted ? 'fill-current' : ''}`} />
-            {wishlisted ? 'Di Wishlist Kamu' : 'Tambah ke Wishlist'}
-          </button>
-
-          {game.playUrl && !inLib && (
-            <button
-              onClick={() => addFreeGameToLibrary(game.id)}
-              className="steam-btn-blue rounded-[2px] px-3.5 py-1.5 text-[13px] font-medium"
-            >
-              + Tambah ke Pustaka
-            </button>
-          )}
-
-          {game.playUrl && (
-            <button
-              onClick={() => launchWebGame(game.id)}
-              className="steam-btn-blue inline-flex items-center gap-1.5 rounded-[2px] px-3.5 py-1.5 text-[13px] font-medium"
-            >
-              <Maximize2 className="h-3.5 w-3.5" />
-              Buka Overlay Layar Penuh
-            </button>
-          )}
-
-          {game.playUrl && (
-            <a
-              href={game.playUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="steam-btn-blue inline-flex items-center gap-1.5 rounded-[2px] px-3.5 py-1.5 text-[13px] font-medium"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              Tab Baru
-            </a>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2 text-[12px] text-[#8f98a0]">
-          <Users className="h-3.5 w-3.5 text-[#59bf40]" />
-          <span>
-            {liveStat && liveStat.plays > 0 ? (
-              <>
-                <strong className="text-[#f5a623]">{liveStat.plays}x</strong> dimainkan minggu ini
-                <span className="ml-1.5 text-[#677989]">({liveStat.views} dilihat)</span>
-              </>
-            ) : (
-              <>
-                <strong className="text-[#c7d5e0]">{game.activePlayers}</strong> pemain aktif minggu
-                ini
-              </>
-            )}
-          </span>
-        </div>
-      </div>
+      {/* Hanya angka main yang benar-benar tercatat */}
+      {liveStat && liveStat.plays > 0 && (
+        <p className="flex items-center gap-2 text-[13px] text-[#aeb5be]">
+          <Users className="h-4 w-4 text-[#59bf40]" />
+          Dimainkan {liveStat.plays} kali minggu ini
+        </p>
+      )}
 
       {/* === 4. MAIN 2-COLUMN STEAM STORE BODY (65% Left / 35% Right) === */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Left Main Content (8 cols) */}
         <div className="space-y-6 lg:col-span-8">
-          {/* Steam Purchase / Play Box 1A: Hosted Instant Web Play */}
-          {game.webPlayFree && game.playUrl && (
-            <div className="relative rounded-[3px] border border-[#f5a623]/30 bg-gradient-to-r from-[#2c3b48] to-[#23313f] p-4 pb-7 shadow">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-[19px] font-normal text-white">
-                    Mainkan {game.title} — Versi Web
-                  </h2>
-                  <p className="mt-0.5 text-[12px] text-[#f5a623]">
-                    ⚡ WarungIndie Instant Play • Langsung jalan di browser tanpa install (
-                    {game.specs.size})
-                  </p>
-                </div>
-                <Gamepad2 className="hidden h-6 w-6 text-[#f5a623] sm:block" />
-              </div>
-
-              <div className="mt-4 flex justify-end sm:absolute sm:right-4 sm:-bottom-4 sm:mt-0">
-                <div className="flex items-center rounded-[2px] bg-black p-0.5 shadow-lg">
-                  <span className="px-3 text-[13px] font-medium text-[#c7d5e0]">Gratis (Web)</span>
-                  <button
-                    onClick={() => launchWebGame(game.id)}
-                    className="wi-btn-instant inline-flex items-center gap-1.5 rounded-[2px] px-4 py-2 text-[13px] font-extrabold"
-                  >
-                    <Play className="h-3.5 w-3.5 fill-current" />
-                    Main di Tempat
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Steam Play Box 1B: External Developer Website Portal (Partner Publisher) */}
-          {!game.playUrl && game.externalPlayUrl && (
-            <div className="relative rounded-[3px] border border-[#66c0f4]/35 bg-gradient-to-r from-[#20384c] to-[#1a2b3c] p-4 pb-7 shadow">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-[19px] font-normal text-white">
-                    Mainkan {game.title} di Situs Developer
-                  </h2>
-                  <p className="mt-0.5 text-[12px] text-[#66c0f4]">
-                    ↗ Partner Publisher ({game.developer}) • Membuka halaman resmi di{' '}
-                    <strong className="text-white">
-                      {game.externalSiteLabel ?? game.externalPlayUrl}
-                    </strong>
-                  </p>
-                </div>
-                <ExternalLink className="hidden h-6 w-6 text-[#66c0f4] sm:block" />
-              </div>
-
-              <div className="mt-4 flex justify-end sm:absolute sm:right-4 sm:-bottom-4 sm:mt-0">
-                <div className="flex items-center rounded-[2px] bg-black p-0.5 shadow-lg">
-                  <span className="px-3 font-mono-tech text-[11px] text-[#8f98a0]">
-                    {game.externalSiteLabel ?? 'Website Developer'}
-                  </span>
-                  <a
-                    href={game.externalPlayUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={() => trackExternalPlay(game.id)}
-                    className="steam-btn-blue inline-flex items-center gap-1.5 rounded-[2px] px-4 py-2 text-[13px] font-bold"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                    Main di Situs Dev
-                  </a>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Steam Purchase Box 2: Supporter / Full Download Edition */}
-          <div className="relative rounded-[3px] bg-gradient-to-r from-[#2c3b48] to-[#23313f] p-4 pb-7 shadow">
-            <h2 className="text-[19px] font-normal text-white">
-              Beli {game.title} {game.webPlayFree ? '— Supporter Pack' : ''}
-            </h2>
-            <p className="mt-0.5 text-[12px] text-[#acdbf5]">
-              {game.webPlayFree
-                ? 'Dukung developer Senju Studio • Termasuk Build Offline PWA & Lencana Supporter.'
-                : `Edisi Lengkap DRM-Free (${game.specs.platforms.join(', ')}) • ${game.specs.size}`}
-            </p>
-
-            <div className="mt-4 flex justify-end sm:absolute sm:right-4 sm:-bottom-4 sm:mt-0">
-              <div className="flex items-stretch rounded-[2px] bg-black p-0.5 shadow-lg">
-                {game.discountPercent && (
-                  <span className="steam-discount-tag flex items-center px-2.5 text-[18px] font-bold">
-                    -{game.discountPercent}%
-                  </span>
-                )}
-                <div className="flex flex-col justify-center bg-black px-3 py-0.5 text-right leading-none">
-                  {game.originalPriceIdr && (
-                    <span className="text-[10px] text-[#738895] line-through">
-                      {formatIdr(game.originalPriceIdr)}
-                    </span>
-                  )}
-                  <span className="mt-0.5 text-[13px] text-[#beee11]">
-                    {formatIdr(game.priceIdr)}
-                  </span>
-                </div>
-
-                {ownedPaid ? (
-                  <button
-                    onClick={() =>
-                      showToast(`Mengunduh paket build offline untuk "${game.title}"...`)
-                    }
-                    className="steam-btn-blue inline-flex items-center gap-1.5 rounded-[2px] px-4 py-2 text-[13px] font-semibold"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    Unduh Build
-                  </button>
-                ) : (
-                  <button
-                    onClick={() =>
-                      addToCart({
-                        id: game.id,
-                        type: 'game',
-                        title: game.title + (game.webPlayFree ? ' (Supporter Pack)' : ''),
-                        priceIdr: game.priceIdr,
-                        originalPriceIdr: game.originalPriceIdr,
-                        coverImage: game.coverImage,
-                        subtitle: game.subtitle,
-                      })
-                    }
-                    className="steam-btn-green inline-flex items-center gap-1.5 rounded-[2px] px-4 py-2 text-[13px] font-semibold"
-                  >
-                    {inCart ? (
-                      <>
-                        <Check className="h-3.5 w-3.5" />
-                        Di Keranjang
-                      </>
-                    ) : (
-                      'Tambah ke Keranjang'
-                    )}
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-
           {/* === AUTHENTIC STEAM NARRATIVE: TENTANG GAME INI === */}
           <div className="space-y-5 pt-3">
             <h2 className="border-b border-[#3a6e8c]/60 pb-1 text-[14px] font-medium tracking-[0.06em] text-white uppercase">
@@ -841,11 +575,6 @@ export const GameDetailView: React.FC = () => {
               <h2 className="text-[14px] font-medium tracking-[0.06em] text-white uppercase">
                 ULASAN PENGGUNA ({allReviews.length})
               </h2>
-              <span className="font-mono-tech text-[10px] text-[#59bf40]">
-                {reviewsSource === 'cloudflare-d1'
-                  ? '● TERSIMPAN LIVE DI CLOUDFLARE D1'
-                  : 'KOMUNITAS WARUNGINDIE'}
-              </span>
             </div>
 
             <form onSubmit={handleSubmitReview} className="mt-3 bg-[#16202d] p-4">
@@ -888,12 +617,23 @@ export const GameDetailView: React.FC = () => {
                 </div>
               </div>
               <textarea
+                ref={reviewRef}
                 rows={2}
                 value={reviewContent}
-                onChange={(e) => setReviewContent(e.target.value)}
+                aria-label="Isi ulasan"
+                aria-invalid={reviewError}
+                onChange={(e) => {
+                  setReviewContent(e.target.value);
+                  setReviewError(false);
+                }}
                 placeholder="Apakah kamu merekomendasikan game ini? Tulis ulasanmu di sini..."
                 className="mt-2 w-full rounded-[2px] border border-[#2a475e] bg-[#0f1922] px-2.5 py-2 text-[12px] text-white placeholder-[#556772] focus:border-[#66c0f4] focus:outline-none"
               />
+              {reviewError && (
+                <p role="alert" className="mt-1.5 text-[13px] text-[#ffb4a8]">
+                  Tulis ulasanmu dulu, baru kirim.
+                </p>
+              )}
               <div className="mt-2 flex justify-end">
                 <button
                   type="submit"
@@ -1008,9 +748,9 @@ export const GameDetailView: React.FC = () => {
                 </div>
               </div>
               <div className="flex items-center gap-2.5 bg-[#1a2a3a] px-2.5 py-1.5 text-[#66c0f4]">
-                <Zap className="h-4 w-4 shrink-0 text-[#f5a623]" />
+                <Play className="h-4 w-4 shrink-0 text-[#f5a623]" />
                 <span>
-                  {game.webPlayFree ? 'Main Langsung di Browser' : 'Build Desktop DRM-Free'}
+                  Main langsung di browser
                 </span>
               </div>
               <div className="flex items-center gap-2.5 bg-[#1a2a3a] px-2.5 py-1.5 text-[#66c0f4]">
@@ -1147,13 +887,8 @@ export const GameDetailView: React.FC = () => {
                     <div className="truncate text-[12px] font-semibold text-[#c7d5e0] group-hover:text-white">
                       {rg.title}
                     </div>
-                    <div className="mt-0.5 flex items-center gap-1.5 text-[11px]">
-                      {rg.originalPriceIdr && (
-                        <span className="text-[10px] text-[#738895] line-through">
-                          {formatIdr(rg.originalPriceIdr)}
-                        </span>
-                      )}
-                      <span className="font-bold text-[#beee11]">{formatIdr(rg.priceIdr)}</span>
+                    <div className="mt-0.5 text-[12px] text-[#aeb5be]">
+                      {rg.deviceOptimization === 'mobile' ? 'Cocok di HP' : 'Cocok di PC'}
                     </div>
                   </div>
                 </button>

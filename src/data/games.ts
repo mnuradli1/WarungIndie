@@ -1,4 +1,4 @@
-import type { Game, GameBundle } from '../types/game';
+import type { Game } from '../types/game';
 
 const ID_LANG = [
   { name: 'Bahasa Indonesia', ui: true, audio: true, sub: true },
@@ -3201,53 +3201,3 @@ export const GAMES: Game[] = [
     initialReviews: [],
   },
 ];
-
-export const HORROR_ANTHOLOGY_BUNDLE: GameBundle = {
-  id: 'bundle-warungindie-horror-complete',
-  title: 'WarungIndie Horror Complete Pack (25 Game Web Live)',
-  subtitle: '10 Game Games Horror + 12 Game @GameHorror2 + 3 Game GamesHorror3 — Promo Launch -100%',
-  description:
-    'Seluruh 25 game horor web dari koleksi Games Horror (Kampung Kosong, Langsir, Malam Ketujuh, Pos Ronda, Dalang Terakhir, Foto Arwah, Masih Mengetik, Musim Giling, Ruang Pantau, Sumur Tua), 12 Episode lengkap @GameHorror2 (Antologi Malam 02:00), dan GamesHorror3 (Kandang 13, Jangan Bergerak, Kiriman) kini bisa dimainkan GRATIS langsung di browser & diklaim Rp 0 selama masa promo!',
-  gameIds: [
-    'kampung-kosong',
-    'langsir',
-    'malam-ketujuh',
-    'pos-ronda',
-    'dalang-terakhir',
-    'foto-arwah',
-    'masih-mengetik',
-    'musim-giling',
-    'ruang-pantau',
-    'sumur-tua',
-    'kamar-07-ketindihan',
-    'kosan-meteran-mati',
-    'hp-hilang-kamar-07',
-    'cctv-pos-ronda',
-    'gang-buntu-0200',
-    'ketindihan-0230',
-    'gema-bunker-belanda',
-    'sightjack-bangsal-13',
-    'shift-kamar-jenazah',
-    'meja-jelangkung-lilin',
-    'kereta-terakhir-06',
-    'siaran-996fm-malam',
-    'kandang-13',
-    'jangan-bergerak',
-    'kiriman',
-  ],
-  priceIdr: 0,
-  originalPriceIdr: 899000,
-  discountPercent: 100,
-  coverImage: '/art/kampung-kosong.jpg',
-  perks: [
-    '10 Game koleksi Games Horror + 12 Game lengkap dari @GameHorror2 + 3 Game GamesHorror3',
-    '100 Steam Achievement otomatis via WarungIndie Bridge',
-    'Offline Build Pack + update gratis semua episode & game baru',
-    'Promo Peluncuran WarungIndie: Diskon 100% (Rp 0)',
-  ],
-};
-
-export function formatIdr(amount: number): string {
-  if (amount <= 0) return 'Rp 0';
-  return 'Rp ' + amount.toLocaleString('id-ID');
-}

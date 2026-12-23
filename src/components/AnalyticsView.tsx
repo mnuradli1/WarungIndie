@@ -537,14 +537,14 @@ export const AnalyticsView: React.FC = () => {
             INBOX PENGAJUAN GAME PARTNER ({submissions.length})
           </h2>
           <span className="text-[11px] text-[#8f98a0]">
-            Kiriman dari tombol &ldquo;Upload Game Indie&rdquo; tersimpan langsung di Cloudflare D1
+            Email pengirim hanya bisa dilihat di database Cloudflare D1
           </span>
         </div>
 
         {submissions.length === 0 ? (
           <div className="py-8 text-center text-[12px] text-[#8f98a0]">
-            Belum ada pengajuan game dari developer partner. Coba kirim lewat tombol{' '}
-            <strong className="text-white">Upload Game Indie</strong> di kanan atas!
+            Belum ada pengajuan game dari developer partner. Tautan{' '}
+            <strong className="text-white">Kirim game kamu</strong> ada di bagian bawah halaman.
           </div>
         ) : (
           <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2">
@@ -557,7 +557,6 @@ export const AnalyticsView: React.FC = () => {
                     </div>
                     <div className="text-[11px] text-[#66c0f4]">
                       {sub.studio}
-                      {sub.contactEmail ? ` · ${sub.contactEmail}` : ''}
                     </div>
                   </div>
                   <select

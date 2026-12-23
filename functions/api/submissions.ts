@@ -65,9 +65,10 @@ export async function onRequestGet(context: EventContext) {
     if (!db) return json({ ok: false, error: 'ANALYTICS_DB not bound' }, 500);
     await ensureTable(db);
 
+    // Alamat ini publik: email pengirim sengaja tidak ikut dikirim, hanya ada di database.
     const res = await db
       .prepare(
-        `SELECT id, title, studio, contact_email AS contactEmail, distribution_mode AS distributionMode,
+        `SELECT id, title, studio, distribution_mode AS distributionMode,
                 device_optimization AS deviceOptimization, external_url AS externalUrl,
                 enable_onsite_buy AS enableOnSiteBuy, pitch, status, created_at AS createdAt
          FROM partner_submissions
@@ -80,7 +81,6 @@ export async function onRequestGet(context: EventContext) {
       id: Number(r.id),
       title: String(r.title),
       studio: String(r.studio),
-      contactEmail: String(r.contactEmail || ''),
       distributionMode: String(r.distributionMode || 'external'),
       deviceOptimization: String(r.deviceOptimization || 'desktop'),
       externalUrl: String(r.externalUrl || ''),

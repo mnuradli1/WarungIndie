@@ -1,12 +1,13 @@
 # WarungIndie (`warungindie.com`)
 
-**WarungIndie** adalah platform etalase, direktori game visual, dan toko game indie Indonesia bergaya **Steam** yang dilengkapi **Instant Web Arcade ("Main di Tempat")** sehingga pemain bisa langsung memainkan game versi browser tanpa download.
+**WarungIndie** adalah situs game indie Indonesia yang langsung dimainkan di browser, gratis dan tanpa install.
 
 ## Fitur Utama
 
-- **UI Bergaya Steam + Pembeda WarungIndie**:
-  - Global Header (`#171a21`), Store Blue Sub-Nav, Left Category Sidebar, Featured & Recommended Carousel dengan 2×2 hover preview, rak Penawaran Khusus, serta **Tabbed Game List dengan Right Hover Preview Panel**.
-  - Pembeda utama **Main di Tempat (Web)** yang memungkinkan game HTML5 berjalan instan langsung di halaman toko maupun di dalam **Web Arcade Overlay** (gaya Steam Shift+Tab Overlay).
+- **Beranda sederhana**: satu game unggulan, lalu daftar semua game dengan pencarian dan 3 filter (Semua, Cocok di HP, Cocok di PC).
+- **Pustaka dan Wishlist** tersimpan di browser pemain. Tidak ada keranjang atau pembayaran.
+- Game tanpa `playUrl` di `src/data/games.ts` otomatis disembunyikan sampai versi browsernya ada.
+- Halaman analitik tidak ada di menu, alamatnya `#analytics`.
 - **6 Game Live dari Sesi `@GameHorror2` (*Antologi Malam 02:00*)**:
   1. **Kamar 07: Ketindihan** — Hybrid Found-Phone OS + Sleep Paralysis
   2. **Kosan 02:00: Meteran Mati** — 2D Shadow Raycasting Top-Down Survival
@@ -20,7 +21,6 @@
   3. **Kiriman** — Jaga rumah bersama rekaman penjaga sebelumnya (4 akhir cerita)
 - **WarungIndie Bridge SDK (`public/games/warungindie-bridge.js`)**:
   - Live Telemetry (`Jam`, `Panik`, `Token PLN`, `Daya CCTV`, `Lokasi Gang`, `BPM`), 24+ Steam Achievement otomatis dengan popup notifikasi, pengatur Gamma layar, Mode Gelap Total, Marathon Mode (`Ep. Berikutnya`), serta intersepsi tombol keluar kembali ke WarungIndie.
-- **Pustaka (Steam Client Library), Wishlist, Keranjang & Simulasi Checkout IDR**.
 
 ## Menjalankan Secara Lokal
 

@@ -19,7 +19,6 @@ import {
   RotateCcw,
   Share2,
   ShieldAlert,
-  ShoppingCart,
   Smartphone,
   Sun,
   Trophy,
@@ -27,7 +26,6 @@ import {
   X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { formatIdr } from '../data/games';
 import { trackEvent } from '../lib/analytics';
 import { playStereoAudioCheck, shareGameChallenge } from '../lib/communityApi';
 
@@ -40,8 +38,6 @@ export const WebArcadePlayer: React.FC = () => {
     closeWebGame,
     launchWebGame,
     incrementPlaytime,
-    addToCart,
-    isOwnedPaid,
     openGameDetail,
     liveTelemetry,
     unlockedAchievements,
@@ -125,7 +121,6 @@ export const WebArcadePlayer: React.FC = () => {
   const nextEpisode = playableGames[(currentIdx + 1) % playableGames.length];
   const mins = String(Math.floor(sessionSeconds / 60)).padStart(2, '0');
   const secs = String(sessionSeconds % 60).padStart(2, '0');
-  const ownedPaid = isOwnedPaid(game.id);
   const achProg = getGameAchievementProgress(game.id);
   const telemetry = liveTelemetry?.gameId === game.id ? liveTelemetry : null;
 
@@ -253,6 +248,7 @@ export const WebArcadePlayer: React.FC = () => {
           <div className="hidden items-center gap-1.5 rounded-[2px] bg-[#232a35] px-2 py-1 text-[12px] md:flex">
             <Gamepad2 className="h-3.5 w-3.5 text-[#f5a623]" />
             <select
+              aria-label="Ganti game"
               value={game.id}
               onChange={(e) => launchWebGame(e.target.value)}
               className="bg-transparent text-[12px] text-[#c7d5e0] focus:outline-none"
@@ -478,6 +474,7 @@ export const WebArcadePlayer: React.FC = () => {
                     </h3>
                   </div>
                   <button
+                    aria-label="Tutup panduan"
                     onClick={() => setCheatsheetOpen(false)}
                     className="p-1 text-[#8f98a0] hover:text-white"
                   >
@@ -711,35 +708,12 @@ export const WebArcadePlayer: React.FC = () => {
             </div>
 
             <div className="mt-4 space-y-2 border-t border-white/10 pt-3">
-              {!ownedPaid && (
-                <button
-                  onClick={() => {
-                    closeWebGame();
-                    addToCart({
-                      id: game.id,
-                      type: 'game',
-                      title: `${game.title} (Supporter Pack)`,
-                      priceIdr: game.priceIdr,
-                      originalPriceIdr: game.originalPriceIdr,
-                      coverImage: game.coverImage,
-                      subtitle: game.subtitle,
-                    });
-                  }}
-                  className="steam-btn-green flex w-full items-center justify-center gap-1.5 rounded-[2px] py-2 text-[12px] font-semibold"
-                >
-                  <ShoppingCart className="h-3.5 w-3.5" />
-                  Beli Supporter Pack — {formatIdr(game.priceIdr)}
-                </button>
-              )}
               <div className="flex gap-1.5">
                 <button
-                  onClick={() => {
-                    closeWebGame();
-                    openGameDetail(game.slug);
-                  }}
+                  onClick={() => openGameDetail(game.slug)}
                   className="flex-1 rounded-[2px] bg-[#232a35] py-1.5 text-[11px] font-semibold text-[#c7d5e0] hover:bg-[#2f3947] hover:text-white"
                 >
-                  Halaman Toko
+                  Halaman game
                 </button>
                 <a
                   href={game.playUrl}

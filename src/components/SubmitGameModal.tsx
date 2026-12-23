@@ -4,7 +4,6 @@ import {
   ExternalLink,
   Globe,
   Monitor,
-  Package,
   Smartphone,
   UploadCloud,
   X,
@@ -20,8 +19,7 @@ export const SubmitGameModal: React.FC = () => {
   const [externalUrl, setExternalUrl] = useState('');
   const [pitch, setPitch] = useState('');
   const [deviceOpt, setDeviceOpt] = useState<'desktop' | 'mobile'>('desktop');
-  const [enableOnSiteBuy, setEnableOnSiteBuy] = useState(true);
-  const [format, setFormat] = useState<'web' | 'external' | 'desktop'>('external');
+  const [format, setFormat] = useState<'web' | 'external'>('external');
   const [submitting, setSubmitting] = useState(false);
   const [submittedInfo, setSubmittedInfo] = useState<{
     id: number;
@@ -41,12 +39,12 @@ export const SubmitGameModal: React.FC = () => {
       distributionMode: format,
       deviceOptimization: deviceOpt,
       externalUrl: externalUrl.trim(),
-      enableOnSiteBuy,
+      enableOnSiteBuy: false,
       pitch: pitch.trim(),
     });
     setSubmitting(false);
     setSubmittedInfo({ id: res.submission.id, source: res.source });
-    showToast(`Pengajuan "${title}" tersimpan (#${res.submission.id}) di WarungIndie Works!`);
+    showToast(`"${title}" terkirim.`);
   };
 
   const resetAndClose = () => {
@@ -60,16 +58,16 @@ export const SubmitGameModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-4">
       <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto border border-black/60 bg-[#1b2838] shadow-2xl">
         <div className="flex items-center justify-between bg-[#171a21] px-5 py-3.5">
           <div className="flex items-center gap-2">
             <UploadCloud className="h-4 w-4 text-[#66c0f4]" />
-            <h2 className="text-[14px] font-semibold tracking-wider text-white uppercase">
-              WARUNGINDIE WORKS — PUBLISH GAME PARTNER
+            <h2 className="text-[16px] font-semibold text-white">
+              Kirim game kamu
             </h2>
           </div>
-          <button onClick={resetAndClose} className="p-1 text-[#8f98a0] hover:text-white">
+          <button onClick={resetAndClose} aria-label="Tutup" className="flex h-9 w-9 items-center justify-center text-[#8f98a0] hover:text-white">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -79,16 +77,10 @@ export const SubmitGameModal: React.FC = () => {
             <div className="bg-[#16202d] p-6 text-center">
               <CheckCircle2 className="mx-auto h-11 w-11 text-[#59bf40]" />
               <h3 className="mt-3 text-[18px] font-semibold text-white">
-                Pengajuan Tersimpan (#{submittedInfo.id})
+                Game kamu terkirim (#{submittedInfo.id})
               </h3>
-              <span className="mt-1 inline-block rounded-[2px] bg-[#4c6b22] px-2 py-0.5 font-mono-tech text-[10px] font-bold text-[#beee11]">
-                {submittedInfo.source === 'cloudflare-d1'
-                  ? '● MASUK DATABASE CLOUDFLARE D1'
-                  : 'TERSIMPAN LOKAL'}
-              </span>
-              <p className="mt-2 text-[12px] text-[#c7d5e0]">
-                Game <strong>{title}</strong> ({studio || 'Indie Partner'}) masuk ke Inbox Kurasi
-                WarungIndie Works (bisa dicek di tab <strong>Analitik → Inbox Partner</strong>).
+              <p className="mt-2 text-[14px] text-[#c7d5e0]">
+                <strong>{title}</strong> sudah tersimpan dan akan kami lihat. Terima kasih!
               </p>
               <button
                 onClick={resetAndClose}
@@ -100,9 +92,7 @@ export const SubmitGameModal: React.FC = () => {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-3.5">
               <p className="text-[12px] leading-relaxed text-[#acb2b8]">
-                Daftarkan game dari studimu ke direktori <strong>warungindie.com</strong>: host
-                langsung di Web Arcade, arahkan tombol Play ke website developer-mu, dan/atau buka
-                opsi jual langsung di WarungIndie.
+                Ceritakan game kamu. Kalau cocok, kami tampilkan di WarungIndie.
               </p>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -179,9 +169,9 @@ export const SubmitGameModal: React.FC = () => {
 
               <div>
                 <label className="mb-1.5 block text-[11px] font-semibold uppercase text-[#8f98a0]">
-                  Model Distribusi &amp; Tombol Play
+                  Game dimainkan di mana?
                 </label>
-                <div className="grid grid-cols-3 gap-2 text-[11px]">
+                <div className="grid grid-cols-2 gap-2 text-[13px]">
                   <button
                     type="button"
                     onClick={() => setFormat('external')}
@@ -192,7 +182,7 @@ export const SubmitGameModal: React.FC = () => {
                     }`}
                   >
                     <ExternalLink className="h-4 w-4" />
-                    Link Situs Dev
+                    Di situsku
                   </button>
                   <button
                     type="button"
@@ -204,19 +194,7 @@ export const SubmitGameModal: React.FC = () => {
                     }`}
                   >
                     <Globe className="h-4 w-4" />
-                    Host Web Arcade
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFormat('desktop')}
-                    className={`flex flex-col items-center gap-1 p-2.5 text-center font-semibold transition ${
-                      format === 'desktop'
-                        ? 'bg-[#59bf40] text-[#171a21]'
-                        : 'bg-[#16202d] text-[#8f98a0] hover:text-white'
-                    }`}
-                  >
-                    <Package className="h-4 w-4" />
-                    Jual Build Unduh
+                    Di WarungIndie
                   </button>
                 </div>
               </div>
@@ -247,22 +225,12 @@ export const SubmitGameModal: React.FC = () => {
                 />
               </div>
 
-              <label className="flex cursor-pointer items-center gap-2.5 bg-[#16202d] p-2.5 text-[12px] text-[#c7d5e0]">
-                <input
-                  type="checkbox"
-                  checked={enableOnSiteBuy}
-                  onChange={(e) => setEnableOnSiteBuy(e.target.checked)}
-                  className="h-4 w-4 accent-[#66c0f4]"
-                />
-                <span>Aktifkan juga opsi beli / supporter pack langsung di WarungIndie</span>
-              </label>
-
               <button
                 type="submit"
                 disabled={submitting}
                 className="steam-btn-green w-full rounded-[2px] py-2.5 text-[13px] font-semibold disabled:opacity-50"
               >
-                {submitting ? 'Mengirim ke WarungIndie D1...' : 'Kirim Pengajuan Partner ke WarungIndie'}
+                {submitting ? 'Mengirim...' : 'Kirim game'}
               </button>
             </form>
           )}

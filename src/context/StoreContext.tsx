@@ -1,8 +1,16 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { GAMES, HORROR_ANTHOLOGY_BUNDLE } from '../data/games';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { GAMES } from '../data/games';
 import { detectDevice, fetchAnalyticsSummary, trackEvent } from '../lib/analytics';
 import type {
-  CartItem,
   Game,
   GameAchievement,
   GameReview,
@@ -10,7 +18,28 @@ import type {
   LiveTelemetry,
 } from '../types/game';
 
-export type ActivePage = 'store' | 'web-arcade' | 'library' | 'detail' | 'analytics';
+export type ActivePage = 'store' | 'library' | 'detail' | 'analytics';
+export type LibraryTab = 'pustaka' | 'wishlist';
+
+interface Route {
+  page: ActivePage;
+  slug: string | null;
+  tab: LibraryTab;
+}
+
+/** Hanya game yang benar-benar bisa dimainkan di browser yang tampil di situs. */
+const PLAYABLE_GAMES = GAMES.filter((g) => Boolean(g.playUrl));
+
+function parseHash(hash: string): Route {
+  if (hash.startsWith('#game/')) {
+    const slug = hash.slice('#game/'.length);
+    if (PLAYABLE_GAMES.some((g) => g.slug === slug)) return { page: 'detail', slug, tab: 'pustaka' };
+  }
+  if (hash === '#library') return { page: 'library', slug: null, tab: 'pustaka' };
+  if (hash === '#wishlist') return { page: 'library', slug: null, tab: 'wishlist' };
+  if (hash === '#analytics') return { page: 'analytics', slug: null, tab: 'pustaka' };
+  return { page: 'store', slug: null, tab: 'pustaka' };
+}
 
 export interface LiveGameStat {
   views: number;
@@ -20,54 +49,39 @@ export interface LiveGameStat {
 
 interface StoreState {
   activePage: ActivePage;
+  libraryTab: LibraryTab;
   selectedGameSlug: string | null;
   activePlayerGameId: string | null;
-  cart: CartItem[];
   wishlist: string[];
   library: Record<string, LibraryEntry>;
   unlockedAchievements: Record<string, string>;
   liveTelemetry: LiveTelemetry | null;
   achievementToast: { gameTitle: string; achievement: GameAchievement } | null;
-  walletBalance: number;
   userReviews: Record<string, GameReview[]>;
-  cartOpen: boolean;
   submitModalOpen: boolean;
   toastMessage: string | null;
 }
 
 interface StoreContextValue extends StoreState {
   games: Game[];
-  bundle: typeof HORROR_ANTHOLOGY_BUNDLE;
   isMobileDevice: boolean;
-  selectedDeveloper: string | null;
   liveGameStats: Record<string, LiveGameStat>;
   trendingGameIds: string[];
   onlineNow: number;
   recentlyPlayed: LibraryEntry[];
   navigateStore: () => void;
-  navigateWebArcade: () => void;
   navigateLibrary: () => void;
-  navigateAnalytics: () => void;
-  filterByDeveloper: (developer: string | null) => void;
+  navigateWishlist: () => void;
   openGameDetail: (slug: string) => void;
   launchWebGame: (gameId: string) => void;
   launchRandomWebGame: (matchDevice?: boolean) => void;
-  trackExternalPlay: (gameId: string) => void;
   closeWebGame: () => void;
   unlockAchievement: (gameId: string, achievementId: string) => void;
-  addToCart: (item: CartItem) => void;
-  removeFromCart: (id: string) => void;
   toggleWishlist: (gameId: string) => void;
-  addFreeGameToLibrary: (gameId: string) => void;
-  checkoutCart: (paymentMethod: string) => { ok: boolean; message: string };
   addReview: (gameId: string, review: Omit<GameReview, 'id' | 'date'>) => void;
   incrementPlaytime: (gameId: string, deltaSeconds: number) => void;
-  setCartOpen: (open: boolean) => void;
   setSubmitModalOpen: (open: boolean) => void;
   showToast: (msg: string) => void;
-  isOwnedPaid: (gameId: string) => boolean;
-  isInLibrary: (gameId: string) => boolean;
-  isInCart: (id: string) => boolean;
   getGameAchievementProgress: (gameId: string) => { unlocked: number; total: number };
 }
 
@@ -141,11 +155,12 @@ const StoreContext = createContext<StoreContextValue | null>(null);
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const persisted = useMemo(() => loadPersisted(), []);
 
-  const [activePage, setActivePage] = useState<ActivePage>('store');
-  const [selectedGameSlug, setSelectedGameSlug] = useState<string | null>(null);
+  const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash));
+  const { page: activePage, slug: selectedGameSlug, tab: libraryTab } = route;
+  const pendingScroll = useRef<number | null>(null);
+  const closingPlayer = useRef(false);
   const [activePlayerGameId, setActivePlayerGameId] = useState<string | null>(null);
-  const [cart, setCart] = useState<CartItem[]>(persisted?.cart ?? []);
-  const [wishlist, setWishlist] = useState<string[]>(persisted?.wishlist ?? ['warung-kopi-malam']);
+  const [wishlist, setWishlist] = useState<string[]>(persisted?.wishlist ?? []);
   const [library, setLibrary] = useState<Record<string, LibraryEntry>>(
     persisted?.library ? { ...defaultLibrary, ...persisted.library } : defaultLibrary
   );
@@ -157,14 +172,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     gameTitle: string;
     achievement: GameAchievement;
   } | null>(null);
-  const [walletBalance, setWalletBalance] = useState<number>(persisted?.walletBalance ?? 250000);
   const [userReviews, setUserReviews] = useState<Record<string, GameReview[]>>(
     persisted?.userReviews ?? {}
   );
-  const [cartOpen, setCartOpen] = useState(false);
   const [submitModalOpen, setSubmitModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [selectedDeveloper, setSelectedDeveloper] = useState<string | null>(null);
   const [isMobileDevice, setIsMobileDevice] = useState<boolean>(() => detectDevice() === 'mobile');
   const [liveGameStats, setLiveGameStats] = useState<Record<string, LiveGameStat>>({});
   const [trendingGameIds, setTrendingGameIds] = useState<string[]>([]);
@@ -213,18 +225,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
-          cart,
           wishlist,
           library,
           unlockedAchievements,
-          walletBalance,
           userReviews,
         })
       );
     } catch {
       // ignore quota errors
     }
-  }, [cart, wishlist, library, unlockedAchievements, walletBalance, userReviews]);
+  }, [wishlist, library, unlockedAchievements, userReviews]);
 
   const unlockAchievement = useCallback((gameId: string, achievementId: string) => {
     const game = GAMES.find((g) => g.id === gameId);
@@ -242,6 +252,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     });
   }, []);
 
+  // Tutup game. Entri riwayat milik game ikut dibuang supaya Back tidak "kosong" sekali.
+  const closeWebGame = useCallback(() => {
+    setActivePlayerGameId(null);
+    setLiveTelemetry(null);
+    if (window.history.state?.player && !closingPlayer.current) {
+      closingPlayer.current = true;
+      window.history.back();
+    }
+  }, []);
+
   // Listen to WarungIndie Bridge SDK postMessage events from embedded games
   useEffect(() => {
     const onMessage = (ev: MessageEvent) => {
@@ -249,8 +269,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!data || data.source !== 'warungindie-bridge') return;
 
       if (data.type === 'WI_EXIT_TO_STORE') {
-        setActivePlayerGameId(null);
-        setLiveTelemetry(null);
+        closeWebGame();
       } else if (data.type === 'WI_TELEMETRY') {
         setLiveTelemetry({
           gameId: data.gameId,
@@ -267,7 +286,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [unlockAchievement]);
+  }, [unlockAchievement, closeWebGame]);
 
   useEffect(() => {
     if (!achievementToast) return;
@@ -275,35 +294,50 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => clearTimeout(t);
   }, [achievementToast]);
 
-  // Sync URL hash lightly for deep linking (#game/slug)
+  // Riwayat browser: Back/Forward berpindah halaman di dalam situs, dan Back menutup game.
   useEffect(() => {
-    const handleHash = () => {
-      const hash = window.location.hash;
-      if (hash.startsWith('#game/')) {
-        const slug = hash.replace('#game/', '');
-        if (GAMES.some((g) => g.slug === slug)) {
-          setSelectedGameSlug(slug);
-          setActivePage('detail');
-        }
-      } else if (hash === '#library') {
-        setActivePage('library');
-      } else if (hash === '#arcade') {
-        setActivePage('web-arcade');
-      } else if (hash === '#analytics') {
-        setActivePage('analytics');
-      }
-    };
-    handleHash();
+    window.history.scrollRestoration = 'manual';
+    window.history.replaceState(null, '', window.location.href);
     trackEvent('pageview', { page: window.location.hash || '#store' });
+
+    const onPopState = (e: PopStateEvent) => {
+      closingPlayer.current = false;
+      setActivePlayerGameId(e.state?.player ?? null);
+      setLiveTelemetry(null);
+      pendingScroll.current = e.state?.scrollY ?? 0;
+      setRoute(parseHash(window.location.hash));
+    };
     const hb = setInterval(() => {
       if (!document.hidden) trackEvent('heartbeat', { page: window.location.hash || '#store' });
     }, 120000);
-    window.addEventListener('hashchange', handleHash);
+    window.addEventListener('popstate', onPopState);
     return () => {
       clearInterval(hb);
-      window.removeEventListener('hashchange', handleHash);
+      window.removeEventListener('popstate', onPopState);
     };
   }, []);
+
+  useLayoutEffect(() => {
+    if (pendingScroll.current === null) return;
+    window.scrollTo({ top: pendingScroll.current, behavior: 'instant' });
+    pendingScroll.current = null;
+  }, [route]);
+
+  const goTo = (hash: string, gameId?: string) => {
+    const url = hash === '#store' ? '#' : hash;
+    if (window.history.state?.player) {
+      // Pindah halaman dari dalam game: entri game diganti, bukan ditumpuk.
+      window.history.replaceState(null, '', url);
+    } else if ((window.location.hash || '#') !== url) {
+      window.history.replaceState({ scrollY: window.scrollY }, '', window.location.href);
+      window.history.pushState(null, '', url);
+    }
+    setActivePlayerGameId(null);
+    setLiveTelemetry(null);
+    pendingScroll.current = 0;
+    setRoute(parseHash(url));
+    trackEvent('pageview', { page: hash, gameId });
+  };
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -315,28 +349,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => clearTimeout(t);
   }, [toastMessage]);
 
-  const navigateStore = () => {
-    setActivePage('store');
-    setSelectedGameSlug(null);
-    window.history.replaceState(null, '', '#');
-    trackEvent('pageview', { page: '#store' });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const navigateStore = () => goTo('#store');
+  const navigateLibrary = () => goTo('#library');
+  const navigateWishlist = () => goTo('#wishlist');
 
-  const filterByDeveloper = (developer: string | null) => {
-    setSelectedDeveloper(developer);
-    if (developer) {
-      setActivePage('store');
-      setSelectedGameSlug(null);
-      window.history.replaceState(null, '', '#');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      showToast(`Menampilkan katalog dari ${developer}`);
-    }
+  const openGameDetail = (slug: string) => {
+    const g = PLAYABLE_GAMES.find((x) => x.slug === slug);
+    if (!g) return;
+    goTo(`#game/${slug}`, g.id);
+    trackEvent('view_game', { page: `#game/${slug}`, gameId: g.id });
   };
 
   const launchRandomWebGame = (matchDevice = false) => {
-    const pool = GAMES.filter((g) => {
-      if (!g.playUrl) return false;
+    const pool = PLAYABLE_GAMES.filter((g) => {
       if (matchDevice) {
         return isMobileDevice
           ? g.deviceOptimization === 'mobile'
@@ -344,57 +369,17 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
       return true;
     });
-    const list = pool.length > 0 ? pool : GAMES.filter((g) => Boolean(g.playUrl));
+    const list = pool.length > 0 ? pool : PLAYABLE_GAMES;
     const pick = list[Math.floor(Math.random() * list.length)];
     if (pick) {
-      showToast(`🎲 Horror Roulette memilih: ${pick.title}!`);
+      showToast(`Malam ini: ${pick.title}`);
       launchWebGame(pick.id);
     }
   };
 
-  const navigateWebArcade = () => {
-    setActivePage('web-arcade');
-    setSelectedGameSlug(null);
-    window.history.replaceState(null, '', '#arcade');
-    trackEvent('pageview', { page: '#arcade' });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const navigateLibrary = () => {
-    setActivePage('library');
-    setSelectedGameSlug(null);
-    window.history.replaceState(null, '', '#library');
-    trackEvent('pageview', { page: '#library' });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const navigateAnalytics = () => {
-    setActivePage('analytics');
-    setSelectedGameSlug(null);
-    window.history.replaceState(null, '', '#analytics');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const openGameDetail = (slug: string) => {
-    setSelectedGameSlug(slug);
-    setActivePage('detail');
-    window.history.replaceState(null, '', `#game/${slug}`);
-    const g = GAMES.find((x) => x.slug === slug);
-    trackEvent('pageview', { page: `#game/${slug}`, gameId: g?.id });
-    if (g) trackEvent('view_game', { page: `#game/${slug}`, gameId: g.id });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const trackExternalPlay = (gameId: string) => {
-    trackEvent('click_external', { page: window.location.hash || '#store', gameId });
-  };
-
   const launchWebGame = (gameId: string) => {
     const game = GAMES.find((g) => g.id === gameId);
-    if (!game?.playUrl) {
-      showToast('Game ini belum memiliki versi browser — tersedia dalam versi unduh.');
-      return;
-    }
+    if (!game?.playUrl) return;
     trackEvent('play_web', { page: '#arcade', gameId });
     setLiveTelemetry(null);
     setLibrary((prev) => {
@@ -410,27 +395,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         },
       };
     });
-    setActivePlayerGameId(gameId);
-  };
-
-  const closeWebGame = () => {
-    setActivePlayerGameId(null);
-    setLiveTelemetry(null);
-  };
-
-  const addToCart = (item: CartItem) => {
-    if (cart.some((c) => c.id === item.id)) {
-      setCartOpen(true);
-      return;
+    if (window.history.state?.player) {
+      window.history.replaceState({ player: gameId }, '', window.location.href);
+    } else {
+      window.history.replaceState({ scrollY: window.scrollY }, '', window.location.href);
+      window.history.pushState({ player: gameId }, '', window.location.href);
     }
-    setCart((prev) => [...prev, item]);
-    trackEvent('add_cart', { gameId: item.id });
-    showToast(`"${item.title}" ditambahkan ke keranjang.`);
-    setCartOpen(true);
-  };
-
-  const removeFromCart = (id: string) => {
-    setCart((prev) => prev.filter((c) => c.id !== id));
+    setActivePlayerGameId(gameId);
   };
 
   const toggleWishlist = (gameId: string) => {
@@ -443,70 +414,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (game) showToast(`"${game.title}" disimpan ke Wishlist!`);
       return [...prev, gameId];
     });
-  };
-
-  const addFreeGameToLibrary = (gameId: string) => {
-    const game = GAMES.find((g) => g.id === gameId);
-    setLibrary((prev) => ({
-      ...prev,
-      [gameId]: prev[gameId] ?? {
-        gameId,
-        addedAt: new Date().toISOString().slice(0, 10),
-        ownedEdition: 'web-free',
-        playtimeSeconds: 0,
-      },
-    }));
-    if (game) showToast(`"${game.title}" ditambahkan ke Pustaka kamu!`);
-  };
-
-  const checkoutCart = (paymentMethod: string) => {
-    const total = cart.reduce((sum, item) => sum + item.priceIdr, 0);
-    if (cart.length === 0) return { ok: false, message: 'Keranjang masih kosong.' };
-
-    if (paymentMethod === 'saldo' && walletBalance < total) {
-      return {
-        ok: false,
-        message: 'WarungSaldo tidak mencukupi. Pilih metode QRIS / E-Wallet untuk simulasi instan.',
-      };
-    }
-
-    if (paymentMethod === 'saldo') {
-      setWalletBalance((b) => b - total);
-    }
-
-    const nowDate = new Date().toISOString().slice(0, 10);
-    setLibrary((prev) => {
-      const next = { ...prev };
-      for (const item of cart) {
-        if (item.type === 'bundle' && item.id === HORROR_ANTHOLOGY_BUNDLE.id) {
-          for (const gid of HORROR_ANTHOLOGY_BUNDLE.gameIds) {
-            next[gid] = {
-              gameId: gid,
-              addedAt: next[gid]?.addedAt ?? nowDate,
-              ownedEdition: 'supporter-paid',
-              playtimeSeconds: next[gid]?.playtimeSeconds ?? 0,
-              lastPlayedAt: next[gid]?.lastPlayedAt,
-            };
-          }
-        } else {
-          next[item.id] = {
-            gameId: item.id,
-            addedAt: next[item.id]?.addedAt ?? nowDate,
-            ownedEdition: 'supporter-paid',
-            playtimeSeconds: next[item.id]?.playtimeSeconds ?? 0,
-            lastPlayedAt: next[item.id]?.lastPlayedAt,
-          };
-        }
-      }
-      return next;
-    });
-
-    for (const item of cart) {
-      trackEvent('checkout', { gameId: item.id, valueNum: item.priceIdr });
-    }
-    setCart([]);
-    showToast('Pembayaran berhasil! Semua item sudah aktif di Pustaka kamu.');
-    return { ok: true, message: 'Transaksi berhasil! Game telah ditambahkan ke Pustaka.' };
   };
 
   const addReview = (gameId: string, review: Omit<GameReview, 'id' | 'date'>) => {
@@ -537,9 +444,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     });
   };
 
-  const isOwnedPaid = (gameId: string) => library[gameId]?.ownedEdition === 'supporter-paid';
-  const isInLibrary = (gameId: string) => Boolean(library[gameId]);
-  const isInCart = (id: string) => cart.some((c) => c.id === id);
 
   const getGameAchievementProgress = (gameId: string) => {
     const game = GAMES.find((g) => g.id === gameId);
@@ -551,52 +455,37 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   return (
     <StoreContext.Provider
       value={{
-        games: GAMES,
-        bundle: HORROR_ANTHOLOGY_BUNDLE,
+        games: PLAYABLE_GAMES,
         isMobileDevice,
-        selectedDeveloper,
         liveGameStats,
         trendingGameIds,
         onlineNow,
         recentlyPlayed,
         activePage,
+        libraryTab,
         selectedGameSlug,
         activePlayerGameId,
-        cart,
         wishlist,
         library,
         unlockedAchievements,
         liveTelemetry,
         achievementToast,
-        walletBalance,
         userReviews,
-        cartOpen,
         submitModalOpen,
         toastMessage,
         navigateStore,
-        navigateWebArcade,
         navigateLibrary,
-        navigateAnalytics,
-        filterByDeveloper,
+        navigateWishlist,
         openGameDetail,
         launchWebGame,
         launchRandomWebGame,
-        trackExternalPlay,
         closeWebGame,
         unlockAchievement,
-        addToCart,
-        removeFromCart,
         toggleWishlist,
-        addFreeGameToLibrary,
-        checkoutCart,
         addReview,
         incrementPlaytime,
-        setCartOpen,
         setSubmitModalOpen,
         showToast,
-        isOwnedPaid,
-        isInLibrary,
-        isInCart,
         getGameAchievementProgress,
       }}
     >

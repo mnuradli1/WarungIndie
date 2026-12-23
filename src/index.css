@@ -96,18 +96,6 @@
   border-color: #4c9acc;
 }
 
-/* Steam discount box */
-.steam-discount-tag {
-  background-color: #4c6b22;
-  color: #beee11;
-}
-
-/* Steam tabbed list active row highlight */
-.steam-tab-row-active {
-  background: linear-gradient(to right, #c6e6f8 5%, #95bcd3 95%);
-  color: #10161d;
-}
-
 /* Scrollbar matching Steam desktop client */
 ::-webkit-scrollbar {
   width: 9px;
@@ -122,4 +110,13 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #535c6b;
+}
+
+/* Layar sentuh: semua tombol cukup besar untuk jari */
+@media (pointer: coarse) {
+  button,
+  select {
+    min-width: 40px;
+    min-height: 40px;
+  }
 }

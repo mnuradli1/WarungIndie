@@ -131,29 +131,6 @@ export interface Game {
   initialReviews: GameReview[];
 }
 
-export interface GameBundle {
-  id: string;
-  title: string;
-  subtitle: string;
-  description: string;
-  gameIds: string[];
-  priceIdr: number;
-  originalPriceIdr: number;
-  discountPercent: number;
-  coverImage: string;
-  perks: string[];
-}
-
-export interface CartItem {
-  id: string;
-  type: 'game' | 'bundle';
-  title: string;
-  priceIdr: number;
-  originalPriceIdr?: number;
-  coverImage: string;
-  subtitle: string;
-}
-
 export interface LibraryEntry {
   gameId: string;
   addedAt: string;
