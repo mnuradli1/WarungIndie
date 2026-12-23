@@ -1,40 +1,50 @@
-/* =========================================================
-   SHIFT KAMAR JENAZAH — RS MELATI
-   Core Game Engine, Deduction Loop, Peripheral Horror & 2D Canvas
-   Zero external dependencies. 60 FPS Potato-Phone Ready.
-   ========================================================= */
+/* ============================================================================
+   SHIFT KAMAR JENAZAH — RSUD MELATI (10x Loop Artisanal Horror Engine)
+   Loop 1: 240x360 cold mortuary tile/steel locker wall + close-up autopsy tray
+   Loop 2: 2-frame 6 FPS uncanny corpse/pocong portraits & prying locker fingers
+   Loop 3: Dual-cone flashlight, flickering neon, Bayer 4x4 dither, RGB chroma
+   Loop 4: Zero-emoji tactile mobile UI, 01-06 locker plates, setPointerCapture
+   Loop 5: HRTF 3D mortuary reverb, rail screech, nail scrape, wet inhale, drips
+   Loop 6: Forensic inspection, KUNCI PAKSA brace struggle, condensation fake-outs
+   Loop 7: Lowercase Indonesian forensic notes, Pak Danu handover log, 3 endings
+   Loop 8: 0.35s vacuum dread-beat + 3-frame lunging jumpscare + dawn subuh payoff
+   ============================================================================ */
 
 (function (global) {
   'use strict';
 
   var STORAGE_KEY = 'kamar_jenazah_v1';
   var Audio = global.MorgueAudio;
-  var FX = global.HorrorFX || null;
-  var proAudio = (Audio && Audio.pro)
-    ? Audio.pro
-    : (global.HorrorAudioPro && typeof global.HorrorAudioPro.create === 'function'
-      ? global.HorrorAudioPro.create('morgue')
-      : null);
-  var darkAdapt = FX ? FX.createDarkAdaptation() : null;
-  var peripheral = FX ? FX.createPeripheralController() : null;
+  var Art = global.HorrorArtisanal;
+  var proAudio = (Audio && Audio.pro) ? Audio.pro : null;
 
-  // ==================== PERSISTENT SAVE ====================
+  var VW = 240;
+  var VH = 360;
+
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+
+  // ==================== PERSISTENT SAVE (HUB-COMPATIBLE) ====================
   var defaultSave = {
     wins: 0,
     hardWins: 0,
     deaths: 0,
     casesSolved: 0,
-    muted: false
+    muted: false,
+    endings: []
   };
 
   function loadSave() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return Object.assign({}, defaultSave);
+      if (!raw) return Object.assign({}, defaultSave, { endings: [] });
       var parsed = JSON.parse(raw);
-      return Object.assign({}, defaultSave, parsed);
+      var merged = Object.assign({}, defaultSave, parsed);
+      if (!Array.isArray(merged.endings)) merged.endings = [];
+      return merged;
     } catch (e) {
-      return Object.assign({}, defaultSave);
+      return Object.assign({}, defaultSave, { endings: [] });
     }
   }
 
@@ -46,716 +56,1080 @@
 
   var saveData = loadSave();
 
-  // ==================== DATA POOLS ====================
+  // ==================== DATA POOLS (AUTHENTIC INDONESIAN RSUD) ====================
   var CASE_POOL = [
-    { name: 'Tn. Suryadi', age: 62, code: 'RM-2409-11', cause: 'Gagal Jantung', tod: '22:40 WIB' },
-    { name: 'Ny. Kartini', age: 54, code: 'RM-2409-14', cause: 'Komplikasi Paru', tod: '23:15 WIB' },
-    { name: 'Sdr. Bagas P.', age: 29, code: 'RM-2409-18', cause: 'Kecelakaan Tunggal', tod: '23:50 WIB' },
-    { name: 'Nn. Ratna W.', age: 33, code: 'RM-2409-21', cause: 'Tenggelam Sungai', tod: '21:30 WIB' },
-    { name: 'Tn. Hendrawan', age: 47, code: 'RM-2409-25', cause: 'Hipotermia Berat', tod: '00:10 WIB' },
-    { name: 'Mr. X (Tanpa ID)', age: '±40', code: 'RM-2409-27', cause: 'Ditemukan di Kebun', tod: '00:25 WIB' },
-    { name: 'Ny. Sumiyati', age: 68, code: 'RM-2409-30', cause: 'Stroke Hemoragik', tod: '22:05 WIB' },
-    { name: 'Sdr. Dimas R.', age: 24, code: 'RM-2409-33', cause: 'Keracunan Akut', tod: '23:42 WIB' },
-    { name: 'Mrs. X (Tanpa ID)', age: '±30', code: 'RM-2409-36', cause: 'Kecelakaan Kereta', tod: '00:18 WIB' },
-    { name: 'Tn. Wahyudi', age: 58, code: 'RM-2409-41', cause: 'Infeksi Sepsis', tod: '21:55 WIB' }
+    { name: 'tn. suryadi', age: 62, code: 'rm-2409-11', cause: 'gagal jantung', tod: '22:40 wib' },
+    { name: 'ny. kartini', age: 54, code: 'rm-2409-14', cause: 'komplikasi paru', tod: '23:15 wib' },
+    { name: 'sdr. bagas p.', age: 29, code: 'rm-2409-18', cause: 'kecelakaan tunggal', tod: '23:50 wib' },
+    { name: 'nn. ratna w.', age: 33, code: 'rm-2409-21', cause: 'tenggelam sungai', tod: '21:30 wib' },
+    { name: 'tn. hendrawan', age: 47, code: 'rm-2409-25', cause: 'hipotermia berat', tod: '00:05 wib' },
+    { name: 'mr. x (tanpa id)', age: '±40', code: 'rm-2409-27', cause: 'ditemukan di kebun', tod: '23:55 wib' },
+    { name: 'ny. sumiyati', age: 68, code: 'rm-2409-30', cause: 'stroke hemoragik', tod: '22:05 wib' },
+    { name: 'sdr. dimas r.', age: 24, code: 'rm-2409-33', cause: 'keracunan akut', tod: '23:42 wib' },
+    { name: 'mrs. x (tanpa id)', age: '±30', code: 'rm-2409-36', cause: 'kecelakaan kereta', tod: '00:12 wib' },
+    { name: 'tn. wahyudi', age: 58, code: 'rm-2409-41', cause: 'infeksi sepsis', tod: '21:55 wib' }
   ];
 
-  // 6 Randomized Anomaly Clue Types
   var ANOMALY_DEFS = {
-    temp_drop: {
-      id: 'temp_drop',
-      category: 'tag',
-      shortTitle: 'Suhu Anjlok 4.2°C',
-      logText: 'ANOMALI! Termometer anjlok ke 4.2°C — uap beku keluar dari balik kain kafan!',
-      clipText: 'ANOMALI SUHU: 4.2°C (membeku tidak wajar + uap dingin).'
+    temp_spike: {
+      id: 'temp_spike',
+      clipText: 'suhu anomali: +2.6°c — uap napas mengembun di termometer.'
+    },
+    temp_freeze: {
+      id: 'temp_freeze',
+      clipText: 'suhu anjlok: -11.4°c — bunga es mengeras dari dalam kain kafan.'
     },
     blood_tag: {
       id: 'blood_tag',
-      category: 'tag',
-      shortTitle: 'Label Darah & Jam Wafat Ganjil',
-      logText: 'ANOMALI! Label jempol basah bercak darah segar — jam wafat berubah "04:00 WIB (BELUM SELESAI)"!',
-      clipText: 'ANOMALI LABEL: Cap darah segar, jam wafat tertulis "04:00 WIB".'
+      clipText: 'label kaki basah darah — jam wafat berubah "05:00 wib (belum selesai)".'
     },
-    breathing: {
-      id: 'breathing',
-      category: 'cloth',
-      shortTitle: 'Kafan Naik-Turun Bernapas',
-      logText: 'ANOMALI! Kain kafan bagian dada naik-turun pelan... terdengar desah napas basah di baliknya!',
-      clipText: 'ANOMALI KAFAN: Dada ikut naik-turun perlahan seperti bernapas.'
+    eyes_open: {
+      id: 'eyes_open',
+      clipText: 'kafan tersingkap: kelopak matanya bergerak membuka & menatap lurus.'
     },
-    pale_finger: {
-      id: 'pale_finger',
-      category: 'cloth',
-      shortTitle: 'Jari Pucat Bergeser 1 cm',
-      logText: 'ANOMALI! Ujung jari pucat kaku menyembul 1 cm dari lipatan kafan dan menunjuk tepat ke arahmu!',
-      clipText: 'ANOMALI KAFAN: Jari pucat keluar 1 cm dari lipatan dan bergerak.'
-    },
-    grave_dirt: {
-      id: 'grave_dirt',
-      category: 'cloth',
-      shortTitle: 'Tanah Kuburan Basah & Melati',
-      logText: 'ANOMALI! Rembesan tanah kuburan hitam basah & kelopak melati layu merembes dari punggung jenazah!',
-      clipText: 'ANOMALI KAFAN: Noda tanah kuburan basah & kelopak melati busuk.'
+    wet_breath: {
+      id: 'wet_breath',
+      clipText: 'kafan tersingkap: dada naik-turun perlahan disertai tarikan napas basah.'
     },
     kamper_recoil: {
       id: 'kamper_recoil',
-      category: 'incense',
-      shortTitle: 'Kafan Mengejang Kena Kamper',
-      logText: 'ANOMALI! Saat diperciki kamper & air bunga, kain kafan mengejang keras disertai desis parau!',
-      clipText: 'ANOMALI KAMPER: Kain bergetar keras & mendesis bau anyir saat diperciki.'
+      clipText: 'uji kamper: tubuh di balik kain mengejang keras dan mendesis pelan.'
     }
   };
 
-  var TABLE_LABELS = ['MEJA A', 'MEJA B', 'MEJA C'];
+  var HANDOVER_LOGS = [
+    { time: 0, text: '00:00 — semua enam loker sudah kukunci sebelum pulang. suhu stabil di -4.2°c. jangan biarkan lampu mati terlalu lama.' },
+    { time: 30, text: 'catatan tambahan: salah satu loker di daftar tertulis kosong. kalau terdengar tetesan air di wastafel, itu cuma kran tua. bedakan dengan suara kuku menggaruk baja.' },
+    { time: 90, text: 'kalau loker mulai digedor dari dalam, jangan buka. pilih nomor lokernya lalu tahan kunci paksa sampai grendel masuk penuh.' },
+    { time: 160, text: 'jam 02:40 kemarin aku sempat melihat mata jenazah bergerak waktu menyingkap kafan. aku tidak sempat lapor ke kepala jaga.', red: true }
+  ];
 
   // ==================== DOM REFERENCES ====================
-  var el = {
-    frame: document.getElementById('phone-frame'),
-    flash: document.getElementById('flash-overlay'),
-    radarLeft: document.getElementById('radar-left'),
-    radarRight: document.getElementById('radar-right'),
-    radarTop: document.getElementById('radar-top'),
+  var $ = function (id) { return document.getElementById(id); };
+  var elShell        = $('phone-shell');
+  var canvas         = $('morgue-canvas');
+  var ctx            = canvas.getContext('2d', { alpha: false });
+  var elEdgeLeft     = $('edge-left');
+  var elEdgeRight    = $('edge-right');
+  var elEdgeTop      = $('edge-top');
+  var elFlashOverlay = $('flash-overlay');
 
-    // Screens
-    screenStart: document.getElementById('screen-start'),
-    screenGame: document.getElementById('screen-game'),
-    screenGameOver: document.getElementById('screen-gameover'),
-    screenVictory: document.getElementById('screen-victory'),
+  var elHudTop       = $('hud-top');
+  var elHudClock     = $('hud-clock');
+  var elHudZone      = $('hud-zone');
+  var elHudTemp      = $('hud-temp');
+  var elMicDot       = $('mic-live-dot');
+  var elHudCalm      = $('hud-calm');
+  var btnDossier     = $('btn-dossier');
+  var elHudClues     = $('hud-clues-count');
+  var btnMute        = $('btn-mute');
+  var icoSoundOn     = $('ico-sound-on');
+  var icoSoundOff    = $('ico-sound-off');
+  var btnPause       = $('btn-pause');
 
-    // Start elements
-    realClockBadge: document.getElementById('real-clock-badge'),
-    returningMemory: document.getElementById('returning-memory'),
-    statsMini: document.getElementById('stats-mini'),
-    btnHardMode: document.getElementById('btn-hard-mode'),
-    btnStart: document.getElementById('btn-start'),
+  var elInspectStrip = $('inspect-strip');
+  var elInspectCode  = $('inspect-code');
+  var elInspectName  = $('inspect-name');
+  var elInspectStat  = $('inspect-status');
+  var elThreatStrip  = $('threat-strip');
+  var elThreatText   = $('threat-text');
+  var elScanWrap     = $('scan-bar-wrap');
+  var elScanLabel    = $('scan-bar-label');
+  var elScanFill     = $('scan-bar-fill');
+  var btnGyroCenter  = $('btn-gyro-recenter');
+  var elRoomCaption  = $('room-caption');
 
-    // HUD
-    hudClock: document.getElementById('hud-clock'),
-    hudModeTag: document.getElementById('hud-mode-tag'),
-    hudSanityVal: document.getElementById('hud-sanity-val'),
-    hudSanityBar: document.getElementById('hud-sanity-bar'),
-    hudCluesBadge: document.getElementById('hud-clues-badge'),
-    btnMute: document.getElementById('btn-mute'),
-    btnHelp: document.getElementById('btn-help'),
-    btnClipboard: document.getElementById('btn-clipboard'),
-    tabBtns: [
-      document.getElementById('tab-table-0'),
-      document.getElementById('tab-table-1'),
-      document.getElementById('tab-table-2')
-    ],
-    tabPips: [
-      document.getElementById('pips-0'),
-      document.getElementById('pips-1'),
-      document.getElementById('pips-2')
-    ],
+  var elMorgueDeck   = $('morgue-deck');
+  var lockerTabs     = document.querySelectorAll('.locker-tab');
+  var btnToggleDraw  = $('btn-toggle-drawer');
+  var icoDrawerOpen  = $('ico-drawer-open');
+  var icoDrawerClose = $('ico-drawer-close');
+  var lblDrawerMain  = $('lbl-drawer-main');
+  var lblDrawerSub   = $('lbl-drawer-sub');
 
-    // Viewport
-    canvas: document.getElementById('morgue-canvas'),
-    bannerTableCode: document.getElementById('banner-table-code'),
-    bannerBodyName: document.getElementById('banner-body-name'),
-    bannerTemp: document.getElementById('banner-temp'),
-    threatBanner: document.getElementById('threat-banner'),
-    inspectWrap: document.getElementById('inspect-progress-wrap'),
-    inspectLabel: document.getElementById('inspect-progress-label'),
-    inspectFill: document.getElementById('inspect-progress-fill'),
-    logBox: document.getElementById('log-box'),
-    logText: document.getElementById('log-text'),
+  var btnInspectVit  = $('btn-inspect-vital');
+  var lblVitalMain   = $('lbl-vital-main');
+  var lblVitalSub    = $('lbl-vital-sub');
+  var btnBraceLock   = $('btn-brace-lock');
+  var lblBraceMain   = $('lbl-brace-main');
+  var lblBraceSub    = $('lbl-brace-sub');
+  var elBraceBar     = $('brace-bar');
 
-    // Tools
-    btnTag: document.getElementById('btn-tool-tag'),
-    btnCloth: document.getElementById('btn-tool-cloth'),
-    btnIncense: document.getElementById('btn-tool-incense'),
-    btnSeal: document.getElementById('btn-tool-seal'),
-    subTag: document.getElementById('sub-tool-tag'),
-    subCloth: document.getElementById('sub-tool-cloth'),
-    subIncense: document.getElementById('sub-tool-incense'),
-    subSeal: document.getElementById('sub-tool-seal'),
-    incenseCdBar: document.getElementById('incense-cd-bar'),
+  var btnKamper      = $('btn-kamper');
+  var lblKamperMain  = $('lbl-kamper-main');
+  var lblKamperSub   = $('lbl-kamper-sub');
+  var elKamperCd     = $('kamper-cd-bar');
+  var btnSeal        = $('btn-seal');
+  var lblSealMain    = $('lbl-seal-main');
+  var lblSealSub     = $('lbl-seal-sub');
 
-    // Modals
-    modalClipboard: document.getElementById('modal-clipboard'),
-    btnCloseClipboard: document.getElementById('btn-close-clipboard'),
-    clipClueCount: document.getElementById('clip-clue-count'),
-    clipStatusHint: document.getElementById('clip-status-hint'),
-    clipboardCards: document.getElementById('clipboard-cards'),
-    clipboardSmudge: document.getElementById('clipboard-smudge'),
+  var elScreenStart  = $('screen-start');
+  var elRealClock    = $('real-clock-label');
+  var elReturnMem    = $('returning-memory');
+  var btnMicToggle   = $('btn-mic-toggle');
+  var elMicChipLbl   = $('mic-chip-lbl');
+  var btnGyroToggle  = $('btn-gyro-toggle');
+  var elGyroChipLbl  = $('gyro-chip-lbl');
+  var btnModeToggle  = $('btn-mode-toggle');
+  var elModeLabel    = $('mode-label');
+  var elModeSub      = $('mode-sub');
+  var btnStart       = $('btn-start');
+  var elStartStats   = $('start-stats');
 
-    modalSeal: document.getElementById('modal-seal'),
-    btnCloseSeal: document.getElementById('btn-close-seal'),
-    sealOptions: document.getElementById('seal-options'),
-    btnConfirmSeal: document.getElementById('btn-confirm-seal'),
+  var elModalDossier = $('modal-dossier');
+  var btnCloseDos    = $('btn-close-dossier');
+  var cpTabs         = document.querySelectorAll('.cp-tab');
+  var elPanelLockers = $('dpanel-lockers');
+  var elPanelHand    = $('dpanel-handover');
+  var elHandoverDot  = $('handover-dot');
+  var elClipCount    = $('clip-clue-count');
+  var elClipHint     = $('clip-status-hint');
+  var elDossierList  = $('dossier-list');
+  var elHandoverList = $('handover-notes');
+  var elDosSmudge    = $('dossier-smudge');
 
-    modalHelp: document.getElementById('modal-help'),
-    btnCloseHelp: document.getElementById('btn-close-help'),
-    btnResume: document.getElementById('btn-resume'),
+  var elModalSeal    = $('modal-seal');
+  var btnCloseSeal   = $('btn-close-seal');
+  var elSealOptions  = $('seal-options');
+  var btnConfirmSeal = $('btn-confirm-seal');
 
-    // End screens
-    gameoverTitle: document.getElementById('gameover-title'),
-    gameoverReason: document.getElementById('gameover-reason'),
-    gameoverTruth: document.getElementById('gameover-truth'),
-    btnRetry: document.getElementById('btn-retry'),
+  var elModalPause   = $('modal-pause');
+  var btnResume      = $('btn-resume');
+  var btnResumeMain  = $('btn-resume-main');
 
-    victoryDesc: document.getElementById('victory-desc'),
-    victoryReport: document.getElementById('victory-report'),
-    btnReplay: document.getElementById('btn-replay')
-  };
+  var elOverlayMeta  = $('overlay-meta');
+  var elMetaMsg      = $('meta-message');
+  var btnMetaDismiss = $('btn-meta-dismiss');
 
-  var ctx = el.canvas.getContext('2d');
+  var elScreenOver   = $('screen-gameover');
+  var elOverKicker   = $('gameover-kicker');
+  var elOverTitle    = $('gameover-title');
+  var elOverReason   = $('gameover-reason');
+  var elOverTruth    = $('gameover-truth');
+  var elOverTip      = $('gameover-tip');
+  var elOverStats    = $('gameover-stats');
+  var btnRetry       = $('btn-retry');
+
+  var elScreenWin    = $('screen-victory');
+  var elWinKicker    = $('victory-kicker');
+  var elWinTitle     = $('victory-title');
+  var elWinDesc      = $('victory-desc');
+  var elWinReport    = $('victory-report');
+  var elWinEndings   = $('victory-endings-bar');
+  var elWinStats     = $('victory-stats');
+  var btnReplay      = $('btn-replay');
+
+  // ==================== OPTIONAL SENSORS (MIC + GYRO) ====================
+  var micSensor = (global.HorrorMic && typeof global.HorrorMic.create === 'function')
+    ? global.HorrorMic.create() : null;
+  var gyroSensor = (global.HorrorGyro && typeof global.HorrorGyro.create === 'function')
+    ? global.HorrorGyro.create({ maxDeg: 32, smooth: 0.2 }) : null;
+
+  // ==================== PRE-BAKED PROCEDURAL ASSETS (60 FPS LOCK) ====================
+  var srcCanvas = document.createElement('canvas');
+  srcCanvas.width = VW;
+  srcCanvas.height = VH;
+  var srcCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
+  var outImg = ctx.createImageData(VW, VH);
+
+  var texTile    = Art.bakeSurface(VW, VH, 'hospital_tile', 9);
+  var texSteel   = Art.bakeSurface(140, 120, 'morgue_steel', 17);
+  var texPlaster = Art.bakeSurface(VW, 78, 'plaster', 29);
+
+  var portraitCorpse = [
+    Art.bakePortrait('corpse', 0, { w: 104, h: 132 }),
+    Art.bakePortrait('corpse', 1, { w: 104, h: 132 })
+  ];
+  var portraitPocong = [
+    Art.bakePortrait('pocong', 0, { w: 104, h: 132 }),
+    Art.bakePortrait('pocong', 1, { w: 104, h: 132 })
+  ];
+  var portraitShadow = [
+    Art.bakePortrait('shadow', 0, { w: 80, h: 104 }),
+    Art.bakePortrait('shadow', 1, { w: 80, h: 104 })
+  ];
+
+  var frostMotes = Art.createDustMotes(28, VW, VH);
+
+  // Locker grid geometry on 240x360 canvas (3 columns x 2 rows)
+  var LOCKER_RECTS = [
+    { x: 20,  y: 92,  w: 62, h: 68, pan: -0.78 }, // 01
+    { x: 89,  y: 92,  w: 62, h: 68, pan:  0.00 }, // 02
+    { x: 158, y: 92,  w: 62, h: 68, pan:  0.78 }, // 03
+    { x: 20,  y: 168, w: 62, h: 68, pan: -0.78 }, // 04
+    { x: 89,  y: 168, w: 62, h: 68, pan:  0.00 }, // 05
+    { x: 158, y: 168, w: 62, h: 68, pan:  0.78 }  // 06
+  ];
 
   // ==================== GAME STATE ====================
   var state = {
-    phase: 'start', // 'start' | 'playing' | 'climax_win' | 'climax_fail' | 'gameover' | 'victory'
+    phase: 'start', // 'start' | 'playing' | 'climax_dread' | 'climax_scare' | 'climax_win' | 'gameover' | 'victory'
     hardMode: false,
     paused: false,
-    clipboardOpen: false,
+    dossierOpen: false,
+    dossierTab: 'lockers',
     sealOpen: false,
 
-    elapsed: 0,
-    shiftMinutes: 0, // 0 = 01:00, 180 = 04:00
-    sanity: 100,
-    activeTable: 0,
-    possessedIndex: 0,
-    bodies: [],
-    discoveredClues: [], // array of anomaly IDs found on possessed body
-    selectedSealTarget: -1,
+    time: 0,
+    shiftMinutes: 0, // 0 = 00:00, 300 = 05:00
+    calm: 100,
+    roomTemp: -4.2,
 
-    // Active inspection animation
-    inspectAction: null, // { type: 'tag'|'cloth', table, elapsed, duration }
-    incenseCooldown: 0,
-    incenseMaxCooldown: 4.0,
-    incenseFxTimer: 0,
-    recoilFxTimer: 0,
+    activeLocker: 0,
+    viewMode: 'wall', // 'wall' | 'inspect'
+    drawerAnim: 0,    // 0 closed -> 1 open
+    shroudPeel: 0,    // 0 covered -> 1 peeled back
 
-    // Peripheral horror system
-    threat: null, // { type: 'locker_left'|'locker_right'|'ceiling'|'situp', age, maxAge, pan, flinched }
-    nextThreatTimer: 9.5,
-    silenceTelegraphTimer: 0,
-    pendingThreatType: null,
-    situpDropFx: 0, // brief animation when background figure slams flat
-    lockerLeftOpen: 0,
-    lockerRightOpen: 0,
+    lockers: [],
+    possessedIdx: 3,
+    emptyIdx: 0,
+    discoveredClues: [],
+    foundDanuBadge: false,
+    selectedSealIdx: -1,
 
-    // Atmosphere & particles
-    neonBrightness: 1,
-    neonFlickerTimer: 2.5,
-    neonBlackoutTimer: 0,
-    nextBlackoutTimer: 16.0,
-    falseCueTimer: 11.0,
-    possessedStirTimer: 0,
-    tension: 0.08,
-    heartbeatTimer: 1.2,
-    breathCycle: 0,
-    particles: [],
-    mistMotes: [],
+    // Pointer / Flashlight aim
+    beamX: VW * 0.5,
+    beamY: VH * 0.48,
+    targetBeamX: VW * 0.5,
+    targetBeamY: VH * 0.48,
+    flashAmt: 0,
+    darkBlind: 0,
 
-    // Climax animation
+    // Active inspection scan
+    scanAction: null, // { type: 'vital'|'shroud', lockerIdx, elapsed, duration }
+    kamperCd: 0,
+    kamperMaxCd: 3.8,
+    recoilTimer: 0,
+    corpseWakeTimer: 0,  // danger timer when staring at waking possessed corpse!
+    corpseEyeOpen: false,
+
+    // Locker Banging Threat + KUNCI PAKSA Hold Struggle
+    bang: null, // { lockerIdx, stage: 'scrape'|'bang', age, maxAge, lastBangAt }
+    nextBangTimer: 11.0,
+    bracing: false,
+    bracePointerId: null,
+    braceProgress: 0,
+    braceSoundTimer: 0,
+    bracesDone: 0,
+
+    // Atmosphere, drips, flicker & false alarms
+    neonLevel: 1.0,
+    neonFlickerTimer: 3.0,
+    blackoutTimer: 0,
+    nextBlackoutTimer: 18.0,
+    sinkDripTimer: 3.4,
+    dripDropY: -1,
+    falseAlarmTimer: 13.0,
+    heartbeatTimer: 1.4,
+    captionTimer: 0,
+    breathPuffs: [],
+
+    // Climax / Jumpscare Choreography
     climaxTimer: 0,
-    climaxDuration: 3.2,
-    climaxReason: '',
+    climaxDuration: 0.35,
+    scareArchetype: 'corpse',
+    failTitle: 'SHIFT TERHENTI',
+    failReason: '',
+    failKind: 'generic',
+    winEndingId: 'tersegel',
 
-    // Meta-horror
-    lastTabSwitchLog: 0,
-    banishedCount: 0
+    // Meta-horror tab switch
+    lastHiddenAt: 0
   };
 
-  // ==================== UTILITY FUNCTIONS ====================
-  function fillRoundRect(c, x, y, w, h, r) {
-    var rad = Math.min(r, w * 0.5, h * 0.5);
-    c.beginPath();
-    c.moveTo(x + rad, y);
-    c.lineTo(x + w - rad, y);
-    c.quadraticCurveTo(x + w, y, x + w, y + rad);
-    c.lineTo(x + w, y + h - rad);
-    c.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-    c.lineTo(x + rad, y + h);
-    c.quadraticCurveTo(x, y + h, x, y + h - rad);
-    c.lineTo(x, y + rad);
-    c.quadraticCurveTo(x, y, x + rad, y);
-    c.closePath();
-    c.fill();
-  }
+  var flashTimer = null;
 
-  function pad2(n) {
-    return n < 10 ? '0' + n : '' + n;
-  }
-
+  // ==================== HELPERS ====================
   function formatShiftClock(mins) {
-    var total = 60 + Math.floor(Math.max(0, Math.min(180, mins)));
+    var total = Math.floor(clamp(mins, 0, 300));
     var hh = Math.floor(total / 60);
     var mm = total % 60;
     return pad2(hh) + ':' + pad2(mm);
   }
 
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+
+  function setCaption(text, tone, dur) {
+    elRoomCaption.textContent = text;
+    elRoomCaption.className = 'room-caption' + (tone ? ' ' + tone : '');
+    elRoomCaption.hidden = !text;
+    state.captionTimer = dur || 6.5;
+  }
+
+  function flashScreen(kind, ms) {
+    if (flashTimer) {
+      clearTimeout(flashTimer);
+      flashTimer = null;
+    }
+    elFlashOverlay.className = 'flash-overlay flash-' + kind;
+    flashTimer = setTimeout(function () {
+      elFlashOverlay.className = 'flash-overlay';
+      flashTimer = null;
+    }, ms || 160);
+  }
+
   function updateRealClock() {
     var d = new Date();
-    el.realClockBadge.textContent = pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ' WIB';
-  }
-
-  function shuffle(arr) {
-    var copy = arr.slice();
-    for (var i = copy.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
-      var t = copy[i];
-      copy[i] = copy[j];
-      copy[j] = t;
-    }
-    return copy;
-  }
-
-  function flashScreen(type, durationMs) {
-    el.flash.className = 'flash-overlay flash-' + type;
-    setTimeout(function () {
-      el.flash.className = 'flash-overlay';
-    }, durationMs || 180);
-  }
-
-  function setLog(text, style) {
-    el.logText.textContent = text;
-    el.logBox.className = 'log-box' + (style ? ' log-' + style : '');
-  }
-
-  function switchScreen(name) {
-    el.screenStart.classList.toggle('active', name === 'start');
-    el.screenGame.classList.toggle('active', name === 'game');
-    el.screenGameOver.classList.toggle('active', name === 'gameover');
-    el.screenVictory.classList.toggle('active', name === 'victory');
+    elRealClock.textContent = '00:00 — 05:00 WIB  •  SEKARANG ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
   }
 
   function updateStartMemory() {
     var msg = '';
-    var d = new Date();
-    var hr = d.getHours();
-    if (saveData.deaths > 0 && saveData.wins === 0) {
-      msg = 'Catatan RS Melati: ' + saveData.deaths + ' petugas sebelumnya gagal keluar dari Ruang Pemulasaraan. Salah satu loker masih terbuka sedikit.';
-    } else if (saveData.wins > 0) {
-      msg = 'Selamat datang kembali. Kamu sudah menyegel ' + saveData.casesSolved + ' jenazah berisi' +
-        (saveData.hardWins > 0 ? ' (' + saveData.hardWins + 'x Malam Jumat)' : '') +
-        '. Jam HP-mu menunjukkan ' + pad2(hr) + ':' + pad2(d.getMinutes()) + ' — ruang dingin sudah menunggumu.';
-    } else if (hr >= 22 || hr < 5) {
-      msg = 'Jam menunjukkan ' + pad2(hr) + ':' + pad2(d.getMinutes()) + ' WIB. Malam yang tepat untuk jaga di Ruang Pemulasaraan.';
-    }
-
-    if (msg) {
-      el.returningMemory.textContent = msg;
-      el.returningMemory.classList.remove('hidden');
+    if (saveData.wins > 0) {
+      msg = 'catatan rsud: ' + saveData.casesSolved + ' kasus tersegel (' + saveData.endings.length + '/3 ending). loker 04 masih dingin.';
+    } else if (saveData.deaths > 0) {
+      msg = saveData.deaths + ' petugas shift malam sebelumnya tidak pernah mengisi absen pukul 05:00.';
     } else {
-      el.returningMemory.classList.add('hidden');
+      var hr = new Date().getHours();
+      if (hr >= 22 || hr < 5) {
+        msg = 'pukul ' + pad2(hr) + ':' + pad2(new Date().getMinutes()) + ' wib. suara kompresor ruang dingin terdengar jelas malam ini.';
+      }
     }
+    elReturnMem.textContent = msg;
+    elReturnMem.hidden = !msg;
 
     if (saveData.wins > 0 || saveData.deaths > 0) {
-      el.statsMini.textContent = 'Tersegel: ' + saveData.wins + ' • Gagal: ' + saveData.deaths;
-    } else {
-      el.statsMini.textContent = '';
+      elStartStats.textContent = 'selesai: ' + saveData.wins + ' • gagal: ' + saveData.deaths + ' • ending: ' + saveData.endings.length + '/3';
     }
   }
 
   function syncMuteUI() {
-    var muted = Audio.getMuted();
-    el.btnMute.textContent = muted ? '🔇' : '🔊';
-    el.btnMute.setAttribute('aria-label', muted ? 'Nyalakan Suara' : 'Bisukan Suara');
+    var m = Audio.getMuted();
+    icoSoundOn.hidden = m;
+    icoSoundOff.hidden = !m;
+    btnMute.setAttribute('aria-label', m ? 'Nyalakan Suara' : 'Bisukan Suara');
   }
 
-  function syncHardModeUI() {
-    el.btnHardMode.classList.toggle('hard-active', state.hardMode);
-    el.btnHardMode.setAttribute('aria-pressed', state.hardMode ? 'true' : 'false');
-    el.btnHardMode.querySelector('.mode-label').textContent = state.hardMode
-      ? 'MODE: SHIFT MALAM JUMAT (HARD)'
-      : 'MODE: SHIFT BIASA';
-    el.btnHardMode.querySelector('.mode-sub').textContent = state.hardMode
-      ? 'Gangguan agresif & waktu cepat'
-      : 'Ketuk untuk Shift Malam Jumat';
+  function syncModeUI() {
+    btnModeToggle.classList.toggle('hard-active', state.hardMode);
+    btnModeToggle.setAttribute('aria-pressed', state.hardMode ? 'true' : 'false');
+    elModeLabel.textContent = state.hardMode ? 'MALAM JUMAT (HARD)' : 'SHIFT BIASA';
+    elModeSub.textContent = state.hardMode ? 'gedoran agresif & suhu labil' : 'ketuk untuk malam jumat';
   }
 
-  // ==================== CANVAS SIZING (<= 360px CAP) ====================
-  var CW = 340;
-  var CH = 400;
-
-  function resizeCanvas() {
-    var rect = el.canvas.parentElement.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    // Cap logical resolution width at 340px (DPR <= 1) for locked 60 FPS on potato phones
-    CW = Math.min(340, Math.max(260, Math.round(rect.width)));
-    CH = Math.min(460, Math.max(280, Math.round((rect.height / rect.width) * CW)));
-    el.canvas.width = CW;
-    el.canvas.height = CH;
-  }
-
-  function initMistMotes() {
-    state.mistMotes = [];
-    for (var i = 0; i < 24; i++) {
-      state.mistMotes.push({
-        x: Math.random() * CW,
-        y: Math.random() * CH,
-        r: 1 + Math.random() * 2.2,
-        vx: (Math.random() - 0.5) * 7,
-        vy: -3 - Math.random() * 6,
-        alpha: 0.08 + Math.random() * 0.18
-      });
-    }
-  }
-
-  // ==================== NEW SHIFT SETUP ====================
+  // ==================== NEW SHIFT GENERATION ====================
   function generateShift() {
-    var picked = shuffle(CASE_POOL).slice(0, 3);
-    state.possessedIndex = Math.floor(Math.random() * 3);
+    var cases = shuffle(CASE_POOL).slice(0, 5);
+    // Pick 1 empty locker (often Locker 04 or random among 0..5) and 1 possessed occupied locker
+    state.emptyIdx = Math.random() < 0.45 ? 3 : Math.floor(Math.random() * 6);
+    var occupiedIndices = [];
+    for (var i = 0; i < 6; i++) {
+      if (i !== state.emptyIdx) occupiedIndices.push(i);
+    }
+    // Slight weighting toward Locker 04 if it's occupied, otherwise fair random
+    var posIdx = occupiedIndices[Math.floor(Math.random() * occupiedIndices.length)];
+    if (occupiedIndices.indexOf(3) !== -1 && Math.random() < 0.35) posIdx = 3;
+    state.possessedIdx = posIdx;
 
-    // Pick 3 randomized anomalies for the possessed body (covering Tag, Cloth, Kamper)
-    var tagPool = ['temp_drop', 'blood_tag'];
-    var clothPool = ['breathing', 'pale_finger', 'grave_dirt'];
-    var chosenTagAnomaly = tagPool[Math.floor(Math.random() * tagPool.length)];
-    var chosenClothAnomaly = clothPool[Math.floor(Math.random() * clothPool.length)];
-    var chosenIncenseAnomaly = 'kamper_recoil';
+    var tagAnoms = ['temp_spike', 'temp_freeze', 'blood_tag'];
+    var shroudAnoms = ['eyes_open', 'wet_breath'];
+    var chosenTag = tagAnoms[Math.floor(Math.random() * tagAnoms.length)];
+    var chosenShroud = shroudAnoms[Math.floor(Math.random() * shroudAnoms.length)];
+    var chosenArchetype = Math.random() < 0.42 ? 'pocong' : 'corpse';
 
-    state.bodies = picked.map(function (c, idx) {
-      var isPossessed = idx === state.possessedIndex;
-      var normalTemp = (14.4 + Math.random() * 4.1).toFixed(1);
-      var dispTemp = normalTemp;
-      if (isPossessed && chosenTagAnomaly === 'temp_drop') {
-        dispTemp = '4.2';
-      } else if (isPossessed && chosenTagAnomaly === 'blood_tag') {
-        dispTemp = (12.8 + Math.random() * 1.4).toFixed(1);
+    state.lockers = [];
+    var cPtr = 0;
+    for (var idx = 0; idx < 6; idx++) {
+      var isEmpty = idx === state.emptyIdx;
+      var isPoss = idx === state.possessedIdx;
+      if (isEmpty) {
+        state.lockers.push({
+          idx: idx,
+          code: '0' + (idx + 1),
+          isEmpty: true,
+          isPossessed: false,
+          name: 'kosong (tidak terisi)',
+          rm: '—',
+          age: '—',
+          cause: 'loker cadangan',
+          tod: '—',
+          temp: -4.2,
+          archetype: 'corpse',
+          tagAnomaly: null,
+          shroudAnomaly: null,
+          kamperAnomaly: null,
+          checkedTag: false,
+          checkedShroud: false,
+          checkedKamper: false,
+          anomaliesFound: []
+        });
+      } else {
+        var c = cases[cPtr++];
+        var baseTemp = Number((-4.6 + Math.random() * 1.4).toFixed(1));
+        var dispTemp = baseTemp;
+        if (isPoss && chosenTag === 'temp_spike') dispTemp = 2.6;
+        else if (isPoss && chosenTag === 'temp_freeze') dispTemp = -11.4;
+
+        state.lockers.push({
+          idx: idx,
+          code: '0' + (idx + 1),
+          isEmpty: false,
+          isPossessed: isPoss,
+          name: c.name,
+          rm: c.code,
+          age: c.age,
+          cause: c.cause,
+          tod: (isPoss && chosenTag === 'blood_tag') ? '05:00 wib (belum selesai)' : c.tod,
+          temp: dispTemp,
+          archetype: isPoss ? chosenArchetype : (idx % 2 === 0 ? 'corpse' : 'pocong'),
+          tagAnomaly: isPoss ? chosenTag : null,
+          shroudAnomaly: isPoss ? chosenShroud : null,
+          kamperAnomaly: isPoss ? 'kamper_recoil' : null,
+          checkedTag: false,
+          checkedShroud: false,
+          checkedKamper: false,
+          anomaliesFound: []
+        });
       }
+    }
 
-      return {
-        index: idx,
-        tableLabel: TABLE_LABELS[idx],
-        name: c.name,
-        age: c.age,
-        code: c.code,
-        cause: c.cause,
-        tod: (isPossessed && chosenTagAnomaly === 'blood_tag') ? '04:00 WIB (BELUM SELESAI)' : c.tod,
-        temp: dispTemp,
-        isPossessed: isPossessed,
-        tagAnomaly: isPossessed ? chosenTagAnomaly : null,
-        clothAnomaly: isPossessed ? chosenClothAnomaly : null,
-        incenseAnomaly: isPossessed ? chosenIncenseAnomaly : null,
-        checkedTag: false,
-        checkedCloth: false,
-        checkedIncense: false,
-        anomaliesFound: [] // list of anomaly IDs discovered on this table
-      };
-    });
+    // Clean reset of all timers, held states, overlays, and audio buses
+    if (flashTimer) {
+      clearTimeout(flashTimer);
+      flashTimer = null;
+    }
+    stopBrace();
+    clearEdges();
+    elFlashOverlay.className = 'flash-overlay';
+    elShell.classList.remove('shake-sm', 'shake-md', 'shake-lg');
+    elScanFill.style.width = '0%';
+    elBraceBar.style.width = '0%';
+    elKamperCd.style.width = '0%';
 
     state.phase = 'playing';
     state.paused = false;
-    state.clipboardOpen = false;
+    state.dossierOpen = false;
+    state.dossierTab = 'lockers';
     state.sealOpen = false;
-    state.elapsed = 0;
     state.shiftMinutes = 0;
-    state.sanity = 100;
-    state.activeTable = 0;
+    state.calm = 100;
+    state.roomTemp = -4.2;
+    state.activeLocker = 0;
+    state.viewMode = 'wall';
+    state.drawerAnim = 0;
+    state.shroudPeel = 0;
     state.discoveredClues = [];
-    state.selectedSealTarget = -1;
-    state.inspectAction = null;
-    state.incenseCooldown = 0;
-    state.incenseMaxCooldown = state.hardMode ? 5.2 : 3.9;
-    state.incenseFxTimer = 0;
-    state.recoilFxTimer = 0;
-    state.threat = null;
-    state.pendingThreatType = null;
-    state.silenceTelegraphTimer = 0;
-    state.nextThreatTimer = state.hardMode ? 7.5 : 11.5;
-    state.situpDropFx = 0;
-    state.lockerLeftOpen = 0;
-    state.lockerRightOpen = 0;
-    state.neonBrightness = 1;
-    state.neonFlickerTimer = 2.0;
-    state.neonBlackoutTimer = 0;
-    state.nextBlackoutTimer = state.hardMode ? 11.5 : 17.5;
-    state.falseCueTimer = state.hardMode ? 8.5 : 13.0;
-    state.possessedStirTimer = 0;
-    state.tension = 0.08;
+    state.foundDanuBadge = false;
+    state.selectedSealIdx = -1;
+    state.scanAction = null;
+    state.kamperCd = 0;
+    state.kamperMaxCd = state.hardMode ? 4.8 : 3.6;
+    state.recoilTimer = 0;
+    state.corpseWakeTimer = 0;
+    state.corpseEyeOpen = false;
+    state.bang = null;
+    state.nextBangTimer = state.hardMode ? 10.5 : 15.0;
+    state.bracing = false;
+    state.bracePointerId = null;
+    state.braceProgress = 0;
+    state.braceSoundTimer = 0;
+    state.bracesDone = 0;
+    state.neonLevel = 1.0;
+    state.neonFlickerTimer = 3.0;
+    state.blackoutTimer = 0;
+    state.nextBlackoutTimer = state.hardMode ? 14.0 : 20.0;
+    state.sinkDripTimer = 3.4;
+    state.dripDropY = -1;
+    state.falseAlarmTimer = state.hardMode ? 10.0 : 14.5;
     state.heartbeatTimer = 1.4;
-    state.breathCycle = 0;
-    state.particles = [];
-    state.banishedCount = 0;
-    if (peripheral) peripheral.reset();
+    state.captionTimer = 0;
+    state.climaxTimer = 0;
+    state.failKind = 'generic';
+    state.lastHiddenAt = 0;
+    state.breathPuffs = [];
+    state.flashAmt = 0;
+    state.darkBlind = 0;
 
-    el.hudModeTag.classList.toggle('hidden', !state.hardMode);
-    el.modalClipboard.classList.add('hidden');
-    el.modalSeal.classList.add('hidden');
-    el.modalHelp.classList.add('hidden');
-    el.clipboardSmudge.classList.add('hidden');
-    el.threatBanner.classList.add('hidden');
-    el.inspectWrap.classList.add('hidden');
-    clearRadars();
-
-    switchScreen('game');
-    resizeCanvas();
-    initMistMotes();
-    refreshAllUI();
-
-    setLog('Shift 01:00 dimulai. Satu dari tiga jenazah ini BERISI. Periksa label suhu, kain kafan, & reaksi kamper.', null);
-    document.title = '01:00 — Ruang Pemulasaraan';
-    Audio.unlock();
-    Audio.setDreadLevel(0.1);
-    if (proAudio) {
-      proAudio.setInfrasound(0.1);
+    // Reset dossier tab UI cleanly
+    for (var dtb = 0; dtb < cpTabs.length; dtb++) {
+      cpTabs[dtb].classList.toggle('active', cpTabs[dtb].getAttribute('data-dtab') === 'lockers');
     }
-    Audio.playTrayClink();
+    elPanelLockers.hidden = false;
+    elPanelHand.hidden = true;
+    elHandoverDot.hidden = true;
+
+    // Show gameplay UI, hide veils/modals
+    elScreenStart.hidden = true;
+    elScreenOver.hidden = true;
+    elScreenWin.hidden = true;
+    elModalDossier.hidden = true;
+    elModalSeal.hidden = true;
+    elModalPause.hidden = true;
+    elOverlayMeta.hidden = true;
+    elHudTop.hidden = false;
+    elMorgueDeck.hidden = false;
+    elScanWrap.hidden = true;
+    elThreatStrip.hidden = true;
+    elInspectStrip.hidden = true;
+    btnGyroCenter.hidden = !(gyroSensor && gyroSensor.isEnabled());
+    elMicDot.hidden = !(micSensor && micSensor.isEnabled());
+
+    aimBeamAtLocker(0);
+    refreshUI();
+    setCaption('shift 00:00 dimulai. satu dari enam loker ini belum benar-benar dingin.', null, 7.0);
+    document.title = '00:00 — Kamar Jenazah';
+
+    Audio.unlock();
+    Audio.resetForNewShift();
+    Audio.setDreadLevel(0.08);
+    Audio.playSteelTap();
+  }
+
+  function aimBeamAtLocker(idx) {
+    var r = LOCKER_RECTS[idx] || LOCKER_RECTS[0];
+    state.targetBeamX = r.x + r.w * 0.5;
+    state.targetBeamY = r.y + r.h * 0.5;
   }
 
   // ==================== UI SYNC ====================
-  function clearRadars() {
-    el.radarLeft.className = 'audio-radar radar-left';
-    el.radarRight.className = 'audio-radar radar-right';
-    el.radarTop.className = 'audio-radar radar-top';
+  function clearEdges() {
+    elEdgeLeft.className = 'edge-cue edge-left';
+    elEdgeRight.className = 'edge-cue edge-right';
+    elEdgeTop.className = 'edge-cue edge-top';
   }
 
-  function updateRadars() {
-    clearRadars();
-    if (!state.threat) return;
-    var t = state.threat.type;
-    if (t === 'locker_left') {
-      el.radarLeft.classList.add('active');
-    } else if (t === 'locker_right') {
-      el.radarRight.classList.add('active');
-    } else if (t === 'ceiling') {
-      el.radarTop.classList.add('active');
-    } else if (t === 'situp') {
-      el.radarRight.classList.add('active', 'cold');
-    }
-  }
+  function refreshUI() {
+    if (state.phase !== 'playing') return;
+    var lk = state.lockers[state.activeLocker];
+    if (!lk) return;
 
-  function refreshAllUI() {
-    var body = state.bodies[state.activeTable];
-    if (!body) return;
+    elHudClock.textContent = formatShiftClock(state.shiftMinutes);
+    elHudZone.textContent = (state.viewMode === 'inspect' ? 'MEJA ' : 'LOKER ') + lk.code;
 
-    // Clock & Sanity
-    el.hudClock.textContent = formatShiftClock(state.shiftMinutes);
-    var s = Math.max(0, Math.round(state.sanity));
-    el.hudSanityVal.textContent = s + '%';
-    el.hudSanityBar.style.width = s + '%';
-    el.hudSanityBar.className = 'sanity-bar' + (s <= 30 ? ' danger' : s <= 60 ? ' warn' : '');
+    // Digital room thermostat display
+    var tVal = state.roomTemp.toFixed(1) + '°C';
+    elHudTemp.textContent = tVal;
+    elHudTemp.className = 'hud-temp' +
+      (state.roomTemp > -1.0 ? ' hot' : state.roomTemp < -8.0 ? ' freeze' : '');
 
-    // Clue count
-    var clueCount = state.discoveredClues.length;
-    el.hudCluesBadge.textContent = clueCount + '/3';
+    var calmPct = Math.max(0, Math.round(state.calm));
+    elHudCalm.textContent = calmPct + '%';
+    elHudCalm.className = 'hud-calm' + (calmPct <= 35 ? ' low' : '');
 
-    // Table tabs & pips
-    for (var i = 0; i < 3; i++) {
-      var b = state.bodies[i];
-      var btn = el.tabBtns[i];
-      btn.classList.toggle('active', i === state.activeTable);
-      btn.classList.toggle('has-anomaly', b.anomaliesFound.length > 0);
+    var clueN = state.discoveredClues.length;
+    elHudClues.textContent = clueN + '/3';
+    btnDossier.classList.toggle('has-clues', clueN > 0);
 
-      var p1 = b.checkedTag ? (b.tagAnomaly ? '!' : '✓') : '•';
-      var p2 = b.checkedCloth ? (b.clothAnomaly ? '!' : '✓') : '•';
-      var p3 = b.checkedIncense ? (b.incenseAnomaly ? '!' : '✓') : '•';
-      el.tabPips[i].textContent = p1 + p2 + p3;
-    }
+    // 6 Locker Plates
+    for (var i = 0; i < 6; i++) {
+      var item = state.lockers[i];
+      var tab = lockerTabs[i];
+      var pipEl = $('lpip-' + i);
+      var isBanging = state.bang && state.bang.lockerIdx === i;
+      tab.classList.toggle('active', i === state.activeLocker);
+      tab.classList.toggle('has-anomaly', item.anomaliesFound.length > 0);
+      tab.classList.toggle('banging', !!isBanging);
 
-    // Active table banner
-    el.bannerTableCode.textContent = body.tableLabel;
-    el.bannerBodyName.textContent = body.checkedTag
-      ? body.name + ' (' + body.code + ')'
-      : 'Identitas belum diperiksa';
-
-    el.bannerTemp.className = 'banner-temp';
-    if (!body.checkedTag) {
-      el.bannerTemp.textContent = '--.-°C';
-    } else {
-      el.bannerTemp.textContent = body.temp + '°C';
-      if (body.tagAnomaly === 'temp_drop') {
-        el.bannerTemp.classList.add('cold-anomaly');
-      } else if (body.tagAnomaly === 'blood_tag') {
-        el.bannerTemp.classList.add('blood-anomaly');
-      }
-    }
-
-    // Tool buttons state
-    var busy = !!state.inspectAction || state.phase !== 'playing';
-    el.btnTag.disabled = busy;
-    el.btnCloth.disabled = busy;
-    el.btnIncense.disabled = busy || state.incenseCooldown > 0;
-
-    el.btnTag.className = 'tool-btn' + (body.checkedTag ? (body.tagAnomaly ? ' done-anomaly' : ' done-ok') : '');
-    el.subTag.textContent = body.checkedTag
-      ? (body.tagAnomaly ? 'ANOMALI DITEMUKAN!' : body.temp + '°C • Wajar')
-      : 'Termometer IR';
-
-    el.btnCloth.className = 'tool-btn' + (body.checkedCloth ? (body.clothAnomaly ? ' done-anomaly' : ' done-ok') : '');
-    el.subCloth.textContent = body.checkedCloth
-      ? (body.clothAnomaly ? 'ANOMALI DITEMUKAN!' : 'Kafan tenang')
-      : 'Cek lipatan';
-
-    var threatActive = !!state.threat;
-    el.btnIncense.className = 'tool-btn tool-incense' + (threatActive && state.incenseCooldown <= 0 ? ' urgent' : '');
-    if (state.incenseCooldown > 0) {
-      el.subIncense.textContent = 'Siap ' + state.incenseCooldown.toFixed(1) + 'd';
-      var pct = Math.min(100, (state.incenseCooldown / state.incenseMaxCooldown) * 100);
-      el.incenseCdBar.style.width = pct + '%';
-    } else {
-      el.incenseCdBar.style.width = '0%';
-      if (threatActive) {
-        el.subIncense.textContent = 'USIR GANGGUAN!';
-      } else if (body.checkedIncense) {
-        el.subIncense.textContent = body.incenseAnomaly ? 'REAKSI GANJIL!' : 'Tenangkan ruang';
+      if (item.isEmpty && item.checkedTag) {
+        pipEl.textContent = state.foundDanuBadge ? 'id!' : 'kos';
       } else {
-        el.subIncense.textContent = 'Usir / Uji Reaksi';
+        var p1 = item.checkedTag ? (item.tagAnomaly ? '!' : 'v') : '.';
+        var p2 = item.checkedShroud ? (item.shroudAnomaly ? '!' : 'v') : '.';
+        var p3 = item.checkedKamper ? (item.kamperAnomaly ? '!' : 'v') : '.';
+        pipEl.textContent = isBanging ? '!!!' : (p1 + p2 + p3);
       }
     }
 
-    // Seal button
-    var canSeal = clueCount >= 2 && !busy;
-    el.btnSeal.className = 'tool-btn tool-seal' + (clueCount < 2 ? ' locked' : '');
-    el.btnSeal.disabled = busy;
-    el.subSeal.textContent = clueCount < 2
-      ? 'Butuh ' + (2 - clueCount) + ' bukti lagi'
-      : (clueCount >= 3 ? '3/3 Bukti — Siap Segel!' : '2/3 Bukti — Bisa Segel');
+    // Open vs Wall View controls
+    var isOpen = state.viewMode === 'inspect';
+    var busy = !!state.scanAction;
 
-    // Threat banner
-    if (state.threat) {
-      el.threatBanner.classList.remove('hidden');
-      if (state.threat.type === 'locker_left') {
-        el.threatBanner.textContent = '⚠ LOKER KIRI TERBUKA — ADA YANG MENGINTIP!';
-      } else if (state.threat.type === 'locker_right') {
-        el.threatBanner.textContent = '⚠ LOKER KANAN BERDERIT — JARI MENAHAN PINTU!';
-      } else if (state.threat.type === 'ceiling') {
-        el.threatBanner.textContent = '⚠ PANTULAN NEON DI ATAS — SEGERA PERCIKKAN KAMPER!';
-      } else if (state.threat.type === 'situp') {
-        el.threatBanner.textContent = '⚠ SOSOK DI SUDUT RUANG DUDUK SETENGAH BADAN!';
+    elInspectStrip.hidden = !isOpen;
+    if (isOpen) {
+      elInspectCode.textContent = 'LOKER ' + lk.code;
+      elInspectName.textContent = lk.isEmpty
+        ? 'laci kosong (cadangan)'
+        : (lk.checkedTag ? lk.name + ' (' + lk.rm + ')' : 'label belum diperiksa');
+      var waking = state.corpseEyeOpen && lk.isPossessed;
+      elInspectStat.textContent = waking
+        ? (state.shroudPeel > 0.35 ? 'MATA BERGERAK' : 'KAFAN MENGEJANG')
+        : (lk.checkedShroud ? 'KAFAN TERSINGKAP' : 'TERBUKA');
+      elInspectStat.className = 'inspect-status' + (waking ? ' alert' : '');
+    }
+
+    // Button 1: Open / Close Locker
+    icoDrawerOpen.hidden = isOpen;
+    icoDrawerClose.hidden = !isOpen;
+    lblDrawerMain.textContent = isOpen ? 'TUTUP LOKER' : 'BUKA LOKER';
+    var wakingUrgent = isOpen && state.corpseEyeOpen && lk.isPossessed;
+    lblDrawerSub.textContent = wakingUrgent
+      ? 'tutup sekarang!'
+      : (isOpen ? 'dorong laci ' + lk.code : 'tarik laci ' + lk.code);
+    btnToggleDraw.classList.toggle('urgent-close', wakingUrgent);
+    btnToggleDraw.disabled = busy;
+
+    // Context Buttons 2 & 3
+    btnInspectVit.hidden = !isOpen;
+    btnKamper.hidden = !isOpen;
+    btnBraceLock.hidden = isOpen;
+    btnSeal.hidden = isOpen;
+
+    if (isOpen) {
+      // Inspect Vital / Peel Shroud
+      btnInspectVit.disabled = busy;
+      if (lk.isEmpty) {
+        lblVitalMain.textContent = 'CEK LACI';
+        lblVitalSub.textContent = lk.checkedTag ? 'sudah dicek' : 'periksa sudut';
+        btnInspectVit.className = 'tac-btn tac-cold' + (lk.checkedTag ? ' done-ok' : '');
+      } else if (!lk.checkedTag) {
+        lblVitalMain.textContent = 'CEK LABEL';
+        lblVitalSub.textContent = 'suhu & tanda';
+        btnInspectVit.className = 'tac-btn tac-cold';
+      } else {
+        lblVitalMain.textContent = state.shroudPeel > 0.5 ? 'TUTUP KAFAN' : 'SINGKAP KAFAN';
+        lblVitalSub.textContent = lk.checkedShroud
+          ? (lk.shroudAnomaly ? 'anomali!' : 'wajah tenang')
+          : 'periksa wajah';
+        btnInspectVit.className = 'tac-btn tac-cold' +
+          (lk.checkedShroud ? (lk.shroudAnomaly ? ' done-anomaly' : ' done-ok') : '');
       }
+
+      // Uji Kamper
+      btnKamper.disabled = busy || state.kamperCd > 0 || lk.isEmpty;
+      lblKamperMain.textContent = 'UJI KAMPER';
+      if (state.kamperCd > 0) {
+        lblKamperSub.textContent = state.kamperCd.toFixed(1) + 'd';
+        elKamperCd.style.width = clamp((state.kamperCd / state.kamperMaxCd) * 100, 0, 100) + '%';
+      } else {
+        elKamperCd.style.width = '0%';
+        lblKamperSub.textContent = lk.isEmpty
+          ? 'laci kosong'
+          : (lk.checkedKamper ? (lk.kamperAnomaly ? 'mengejang!' : 'tenang') : 'air melati');
+      }
+      btnKamper.className = 'tac-btn tac-herb' + (lk.checkedKamper && lk.kamperAnomaly ? ' done-anomaly' : '');
     } else {
-      el.threatBanner.classList.add('hidden');
+      // Wall View: KUNCI PAKSA (Hold) + SEGEL
+      var bangHere = state.bang && state.bang.lockerIdx === state.activeLocker;
+      var bangOther = state.bang && state.bang.lockerIdx !== state.activeLocker;
+      btnBraceLock.disabled = false;
+      btnBraceLock.className = 'tac-btn tac-brace' +
+        (bangHere ? ' urgent' : '') + (state.bracing ? ' held' : '');
+      lblBraceMain.textContent = state.bracing ? 'MENAHAN...' : 'KUNCI PAKSA';
+      lblBraceSub.textContent = bangHere
+        ? 'tahan grendel!'
+        : (bangOther ? 'ke loker 0' + (state.bang.lockerIdx + 1) : 'dengar / tahan');
+      elBraceBar.style.width = Math.round(state.braceProgress * 100) + '%';
+
+      // Seal Button
+      var readySeal = clueN >= 2;
+      btnSeal.className = 'tac-btn tac-seal' + (readySeal ? '' : ' locked');
+      lblSealMain.textContent = 'SEGEL';
+      lblSealSub.textContent = readySeal ? (clueN + '/3 siap') : ('butuh ' + (2 - clueN) + ' bukti');
     }
 
-    updateRadars();
-    if (state.clipboardOpen) {
-      renderClipboard();
+    // Threat Strip & Directional Edge Cues
+    clearEdges();
+    if (state.bang) {
+      var bCode = '0' + (state.bang.lockerIdx + 1);
+      var bPan = LOCKER_RECTS[state.bang.lockerIdx].pan;
+      elThreatStrip.hidden = false;
+      elThreatText.textContent = state.bang.stage === 'scrape'
+        ? 'suara kuku menggaruk dari dalam loker ' + bCode
+        : 'loker ' + bCode + ' digedor keras — pilih & tahan kunci paksa';
+      if (bPan < -0.2) elEdgeLeft.classList.add('active');
+      else if (bPan > 0.2) elEdgeRight.classList.add('active');
+      else elEdgeTop.classList.add('active');
+    } else if (state.viewMode === 'inspect' && state.corpseEyeOpen && lk.isPossessed) {
+      elThreatStrip.hidden = false;
+      elThreatText.textContent = state.shroudPeel > 0.35
+        ? 'matanya terbuka. segera tutup loker ' + lk.code + '.'
+        : 'kain kafan mengejang keras! segera tutup loker ' + lk.code + '.';
+      elEdgeTop.classList.add('active');
+    } else {
+      elThreatStrip.hidden = true;
     }
+
+    if (state.dossierOpen) renderDossier();
   }
 
-  // ==================== CLIPBOARD & SEAL MODALS ====================
-  function renderClipboard() {
-    var count = state.discoveredClues.length;
-    el.clipClueCount.textContent = count + ' / 3';
-    el.clipStatusHint.textContent = count >= 2
-      ? 'Siap Tandai & Segel!'
-      : 'Kumpulkan min. 2 bukti';
+  // ==================== LOCKER INTERACTIONS ====================
+  function selectLocker(idx) {
+    if (state.phase !== 'playing' || state.paused || state.scanAction) return;
+    if (idx < 0 || idx > 5) return;
+    if (state.viewMode === 'inspect' && idx !== state.activeLocker) {
+      closeDrawer(true);
+    }
+    state.activeLocker = idx;
+    state.braceProgress = 0;
+    aimBeamAtLocker(idx);
+    Audio.playSteelTap();
+    refreshUI();
+  }
+
+  function openDrawer() {
+    if (state.phase !== 'playing' || state.paused || state.scanAction) return;
+    var lk = state.lockers[state.activeLocker];
+    // Opening a locker that is actively banging is lethal!
+    if (state.bang && state.bang.lockerIdx === state.activeLocker && state.bang.stage === 'bang') {
+      Audio.playDrawerSlide(true, LOCKER_RECTS[state.activeLocker].pan);
+      triggerDreadJump(
+        'LOKER ' + lk.code + ' TERBUKA PAKSA',
+        'kamu menarik laci ' + lk.code + ' saat sesuatu sedang menggedor dari dalam.',
+        lk.archetype,
+        'open_bang'
+      );
+      return;
+    }
+
+    // Resolve scraping state cleanly if player opens the scraping locker before banging begins
+    var caughtScraping = state.bang && state.bang.lockerIdx === state.activeLocker && state.bang.stage === 'scrape';
+    if (caughtScraping) {
+      state.bang = null;
+      state.nextBangTimer = (state.hardMode ? 11.0 : 15.5) + Math.random() * 5;
+    }
+
+    state.viewMode = 'inspect';
+    state.drawerAnim = 0.05;
+    state.shroudPeel = lk.checkedShroud ? 0.15 : 0;
+    state.corpseWakeTimer = 0;
+    state.corpseEyeOpen = false;
+    state.targetBeamX = VW * 0.5;
+    state.targetBeamY = VH * 0.44;
+    Audio.playDrawerSlide(true, LOCKER_RECTS[state.activeLocker].pan);
+
+    if (caughtScraping && lk.isPossessed) {
+      state.corpseEyeOpen = true;
+      state.corpseWakeTimer = 0.01;
+      state.recoilTimer = 1.1;
+      Audio.playWetInhale(0);
+      Audio.vibrate([35, 25, 65], elShell, 'sm');
+      setCaption('kamu menarik loker ' + lk.code + ' saat kuku menggaruk — kain kafannya bergerak! segera tutup loker.', 'anomaly', 6.0);
+    } else if (caughtScraping) {
+      setCaption('laci ' + lk.code + ' ditarik cepat. tidak ada apa-apa selain embun dingin. suara garukan tadi berpindah.', null, 5.5);
+    } else if (lk.isEmpty) {
+      setCaption('laci ' + lk.code + ' terasa ringan. hanya bunga es tipis di atas baja.', null, 5.5);
+    } else {
+      setCaption('laci ' + lk.code + ' ditarik keluar. bau formalin dan dingin menusuk.', null, 5.5);
+    }
+    refreshUI();
+  }
+
+  function closeDrawer(silent) {
+    if (state.viewMode !== 'inspect') return;
+    var lk = state.lockers[state.activeLocker];
+    state.viewMode = 'wall';
+    state.shroudPeel = 0;
+    state.corpseWakeTimer = 0;
+    state.corpseEyeOpen = false;
+    state.scanAction = null;
+    elScanWrap.hidden = true;
+    aimBeamAtLocker(state.activeLocker);
+    if (!silent) {
+      Audio.playDrawerSlide(false, LOCKER_RECTS[state.activeLocker].pan);
+      setCaption('laci ' + lk.code + ' didorong kembali ke dinding pendingin.', null, 4.0);
+    }
+    refreshUI();
+  }
+
+  function recordAnomaly(lk, anomId) {
+    if (lk.anomaliesFound.indexOf(anomId) === -1) lk.anomaliesFound.push(anomId);
+    if (state.discoveredClues.indexOf(anomId) === -1) state.discoveredClues.push(anomId);
+  }
+
+  function startVitalOrShroud() {
+    if (state.phase !== 'playing' || state.paused || state.scanAction || state.viewMode !== 'inspect') return;
+    var lk = state.lockers[state.activeLocker];
+
+    // If shroud already peeled, toggle cover back cleanly
+    if (!lk.isEmpty && lk.checkedTag && state.shroudPeel > 0.5) {
+      state.shroudPeel = 0;
+      state.corpseEyeOpen = false;
+      state.corpseWakeTimer = 0;
+      Audio.playClothPeel();
+      setCaption('kain kafan dirapikan kembali menutupi wajahnya.', null, 4.0);
+      refreshUI();
+      return;
+    }
+
+    var type = (lk.isEmpty || !lk.checkedTag) ? 'vital' : 'shroud';
+    state.scanAction = {
+      type: type,
+      lockerIdx: state.activeLocker,
+      elapsed: 0,
+      duration: type === 'vital' ? 0.78 : 0.95
+    };
+    elScanWrap.hidden = false;
+    elScanLabel.textContent = lk.isEmpty
+      ? 'memeriksa sudut laci kosong...'
+      : (type === 'vital' ? 'memindai suhu & membaca label kaki...' : 'menyingkap kain kafan bagian wajah...');
+    elScanFill.style.width = '0%';
+    if (type === 'vital') Audio.playGloveSnap();
+    else Audio.playClothPeel();
+    refreshUI();
+  }
+
+  function finishScan(act) {
+    var lk = state.lockers[act.lockerIdx];
+    elScanWrap.hidden = true;
+    state.scanAction = null;
+
+    if (lk.isEmpty) {
+      lk.checkedTag = true;
+      if (!state.foundDanuBadge) {
+        state.foundDanuBadge = true;
+        elHandoverDot.hidden = false;
+        Audio.playPelogChime(true, 0);
+        setCaption('di sudut belakang laci ' + lk.code + ' ada kartu tanda pengenal milik pak danu. masih basah.', 'anomaly', 7.5);
+      } else {
+        Audio.playSteelTap();
+        setCaption('laci ' + lk.code + ' kosong. hanya bekas goresan halus di bagian dalam pintu.', null, 5.0);
+      }
+      refreshUI();
+      return;
+    }
+
+    if (act.type === 'vital') {
+      lk.checkedTag = true;
+      if (lk.tagAnomaly) {
+        recordAnomaly(lk, lk.tagAnomaly);
+        Audio.playThermometerClick(true);
+        Audio.playPelogChime(true, 0);
+        if (proAudio) proAudio.playVocalHorror('whisper_close', Math.random() < 0.5 ? -0.9 : 0.9, 0.1, 0.7, 0.82);
+        Audio.vibrate([35, 25, 70], elShell, 'sm');
+        flashScreen(lk.tagAnomaly === 'blood_tag' ? 'red' : 'cold', 200);
+        state.roomTemp = lk.temp;
+        if (lk.tagAnomaly === 'temp_spike') {
+          setCaption('suhu naik ke +2.6°c. kaca termometer langsung berembun seperti terkena napas.', 'anomaly', 7.0);
+        } else if (lk.tagAnomaly === 'temp_freeze') {
+          setCaption('termometer anjlok ke -11.4°c. bunga es merambat cepat keluar dari lipatan kafan.', 'anomaly', 7.0);
+        } else {
+          setCaption('label kaki ' + lk.name + ' basah darah. jam wafat tercetak "05:00 wib (belum selesai)".', 'anomaly', 7.0);
+        }
+      } else {
+        Audio.playThermometerClick(false);
+        setCaption('loker ' + lk.code + ': ' + lk.name + ', ' + lk.temp.toFixed(1) + '°c, wafat ' + lk.tod + '. normal.', null, 5.5);
+      }
+    } else if (act.type === 'shroud') {
+      lk.checkedShroud = true;
+      state.shroudPeel = 1.0;
+      if (lk.shroudAnomaly) {
+        recordAnomaly(lk, lk.shroudAnomaly);
+        state.corpseEyeOpen = true;
+        state.corpseWakeTimer = 0.01;
+        state.calm = Math.max(8, state.calm - 10);
+        Audio.playWetInhale(0);
+        if (proAudio) proAudio.playVocalHorror('guttural_groan', 0, -0.1, -0.25, 0.92);
+        Audio.vibrate([45, 30, 85], elShell, 'md');
+        flashScreen('red', 180);
+        if (lk.shroudAnomaly === 'eyes_open') {
+          setCaption('kelopak matanya terbuka pelan dan menatap lurus ke senter. segera tutup loker.', 'anomaly', 7.0);
+        } else {
+          setCaption('terdengar tarikan napas basah dari tenggorokannya. uap dingin keluar dari mulutnya.', 'anomaly', 7.0);
+        }
+      } else {
+        Audio.playClothPeel();
+        setCaption('wajah ' + lk.name + ' pucat dan diam. tidak ada tanda napas.', null, 5.0);
+      }
+    }
+    refreshUI();
+  }
+
+  function useKamper() {
+    if (state.phase !== 'playing' || state.paused || state.scanAction || state.kamperCd > 0 || state.viewMode !== 'inspect') return;
+    var lk = state.lockers[state.activeLocker];
+    if (lk.isEmpty) return;
+
+    var wasChecked = lk.checkedKamper;
+    state.kamperCd = state.kamperMaxCd;
+    lk.checkedKamper = true;
+
+    if (lk.kamperAnomaly) {
+      recordAnomaly(lk, lk.kamperAnomaly);
+      state.recoilTimer = 1.65;
+      state.corpseEyeOpen = true;
+      state.corpseWakeTimer = Math.max(state.corpseWakeTimer, 0.5);
+      Audio.playKamperSprinkle(false);
+      Audio.playWetInhale(0);
+      Audio.playPelogChime(true, 0);
+      if (proAudio) proAudio.playVocalHorror('guttural_groan', 0, -0.12, -0.22, 0.95);
+      Audio.vibrate([45, 25, 95], elShell, 'md');
+      flashScreen('red', 200);
+      setCaption('saat terkena air kamper dan melati, kain kafan mengejang keras disertai desis parau. segera tutup loker.', 'anomaly', 7.0);
+    } else {
+      if (!wasChecked) state.calm = Math.min(100, state.calm + 4);
+      Audio.playKamperSprinkle(false);
+      setCaption(
+        wasChecked
+          ? 'aroma kamper masih tersisa di kain kafan. jenazah tetap diam.'
+          : 'aroma kamper dan melati menyebar tenang. tidak ada reaksi dari jenazah.',
+        'calm',
+        5.0
+      );
+    }
+    refreshUI();
+  }
+
+  // ==================== KUNCI PAKSA (HOLD WITH setPointerCapture) ====================
+  function startBrace(ev) {
+    if (state.phase !== 'playing' || state.paused || state.viewMode !== 'wall') return;
+    if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+    Audio.unlock();
+    if (ev && ev.pointerId !== undefined && btnBraceLock.setPointerCapture) {
+      try { btnBraceLock.setPointerCapture(ev.pointerId); } catch (e) {}
+      state.bracePointerId = ev.pointerId;
+    }
+    if (state.bracing) return;
+    state.bracing = true;
+    state.braceSoundTimer = 0;
+
+    var bangHere = state.bang && state.bang.lockerIdx === state.activeLocker;
+    if (bangHere) {
+      Audio.playBraceStrain(LOCKER_RECTS[state.activeLocker].pan);
+      setCaption('tahan terus grendel loker 0' + (state.activeLocker + 1) + ' sampai terkunci penuh...', 'anomaly', 3.0);
+    } else {
+      // Listening closely to steel door!
+      Audio.playSteelTap();
+      var lk = state.lockers[state.activeLocker];
+      if (lk.isPossessed && Math.random() < 0.72) {
+        Audio.playWetInhale(LOCKER_RECTS[state.activeLocker].pan);
+        setCaption('menempelkan telinga ke baja loker ' + lk.code + '... terdengar napas sangat pelan di balik pintu.', 'anomaly', 5.0);
+      } else {
+        setCaption('loker ' + lk.code + ' terasa dingin dan sunyi di balik pintu baja.', null, 3.8);
+      }
+    }
+    refreshUI();
+  }
+
+  function stopBrace() {
+    if (!state.bracing) return;
+    if (state.bracePointerId !== null && btnBraceLock.releasePointerCapture) {
+      try { btnBraceLock.releasePointerCapture(state.bracePointerId); } catch (e) {}
+    }
+    state.bracing = false;
+    state.bracePointerId = null;
+    refreshUI();
+  }
+
+  // ==================== CLIPBOARD DOSSIER & SEAL MODALS ====================
+  function renderDossier() {
+    var clueN = state.discoveredClues.length;
+    elClipCount.textContent = clueN + ' / 3';
+    elClipHint.textContent = clueN >= 2 ? 'siap disegel' : 'kumpulkan min. 2 bukti';
 
     var html = '';
-    for (var i = 0; i < 3; i++) {
-      var b = state.bodies[i];
-      var hasAnom = b.anomaliesFound.length > 0;
-      html += '<div class="clip-card' + (hasAnom ? ' suspect' : '') + '">';
-      html += '<div class="clip-card-head">';
-      html += '<strong>' + b.tableLabel + (b.checkedTag ? ' — ' + b.name : ' — [Belum Cek Label]') + '</strong>';
-      html += '<button type="button" class="btn-jump-table" data-jump="' + i + '">Buka</button>';
+    for (var i = 0; i < 6; i++) {
+      var lk = state.lockers[i];
+      var susp = lk.anomaliesFound.length > 0;
+      html += '<div class="dos-card' + (susp ? ' suspect' : '') + '">';
+      html += '<div class="dos-head">';
+      html += '<span>LOKER ' + lk.code + ' — ' + (lk.isEmpty ? 'KOSONG' : (lk.checkedTag ? lk.name : '[belum dicek]')) + '</span>';
+      html += '<button type="button" class="dos-jump" data-jump="' + i + '">pilih</button>';
       html += '</div>';
 
-      if (b.checkedTag) {
-        html += '<div class="clip-meta-line">No: ' + b.code + ' • Usia: ' + b.age + ' • ' + b.cause + ' • Wafat: ' + b.tod + '</div>';
+      if (!lk.isEmpty && lk.checkedTag) {
+        html += '<div class="dos-meta">' + lk.rm + ' • usia ' + lk.age + ' • ' + lk.cause + ' • wafat ' + lk.tod + '</div>';
       }
 
-      html += '<ul class="clip-findings">';
-      // Tag finding
-      if (!b.checkedTag) {
-        html += '<li class="pending">• Label &amp; Suhu: Belum diperiksa</li>';
-      } else if (b.tagAnomaly) {
-        html += '<li class="anomaly">• ' + ANOMALY_DEFS[b.tagAnomaly].clipText + '</li>';
+      html += '<ul class="dos-lines">';
+      if (lk.isEmpty) {
+        html += '<li class="' + (lk.checkedTag ? (state.foundDanuBadge ? 'anom' : 'ok') : 'pend') + '">' +
+          (lk.checkedTag ? (state.foundDanuBadge ? 'ditemukan kartu pengenal pak danu yang basah di sudut dalam.' : 'laci kosong sesuai arsip.') : 'belum diperiksa.') +
+          '</li>';
       } else {
-        html += '<li class="normal">• Label &amp; Suhu: ' + b.temp + '°C (Wajar, catatan sesuai)</li>';
-      }
-
-      // Cloth finding
-      if (!b.checkedCloth) {
-        html += '<li class="pending">• Kain Kafan: Belum diperiksa</li>';
-      } else if (b.clothAnomaly) {
-        html += '<li class="anomaly">• ' + ANOMALY_DEFS[b.clothAnomaly].clipText + '</li>';
-      } else {
-        html += '<li class="normal">• Kain Kafan: Kering, kaku, tidak ada pergerakan.</li>';
-      }
-
-      // Incense finding
-      if (!b.checkedIncense) {
-        html += '<li class="pending">• Uji Kamper &amp; Air Bunga: Belum diuji</li>';
-      } else if (b.incenseAnomaly) {
-        html += '<li class="anomaly">• ' + ANOMALY_DEFS[b.incenseAnomaly].clipText + '</li>';
-      } else {
-        html += '<li class="normal">• Uji Kamper: Aroma tenang, jenazah tidak bereaksi.</li>';
+        html += '<li class="' + (!lk.checkedTag ? 'pend' : lk.tagAnomaly ? 'anom' : 'ok') + '">' +
+          (!lk.checkedTag ? 'label & suhu: belum dicek' : (lk.tagAnomaly ? ANOMALY_DEFS[lk.tagAnomaly].clipText : 'suhu ' + lk.temp.toFixed(1) + '°c, label sesuai')) +
+          '</li>';
+        html += '<li class="' + (!lk.checkedShroud ? 'pend' : lk.shroudAnomaly ? 'anom' : 'ok') + '">' +
+          (!lk.checkedShroud ? 'kain kafan: belum disingkap' : (lk.shroudAnomaly ? ANOMALY_DEFS[lk.shroudAnomaly].clipText : 'wajah tenang, tidak bernapas')) +
+          '</li>';
+        html += '<li class="' + (!lk.checkedKamper ? 'pend' : lk.kamperAnomaly ? 'anom' : 'ok') + '">' +
+          (!lk.checkedKamper ? 'uji kamper: belum diuji' : (lk.kamperAnomaly ? ANOMALY_DEFS[lk.kamperAnomaly].clipText : 'tidak ada reaksi')) +
+          '</li>';
       }
       html += '</ul></div>';
     }
-    el.clipboardCards.innerHTML = html;
+    elDossierList.innerHTML = html;
 
-    // Bind jump buttons
-    var jumps = el.clipboardCards.querySelectorAll('[data-jump]');
+    var jumps = elDossierList.querySelectorAll('[data-jump]');
     for (var j = 0; j < jumps.length; j++) {
       jumps[j].addEventListener('click', function () {
-        var idx = parseInt(this.getAttribute('data-jump'), 10);
-        closeClipboard();
-        selectTable(idx);
+        var target = parseInt(this.getAttribute('data-jump'), 10);
+        closeDossier();
+        selectLocker(target);
       });
     }
 
-    // Peripheral horror smudge when threat active while viewing clipboard
-    el.clipboardSmudge.classList.toggle('hidden', !state.threat);
-  }
-
-  function openClipboard() {
-    if (state.phase !== 'playing' || state.paused) return;
-    state.clipboardOpen = true;
-    renderClipboard();
-    el.modalClipboard.classList.remove('hidden');
-    Audio.playClothRustle();
-  }
-
-  function closeClipboard() {
-    state.clipboardOpen = false;
-    el.modalClipboard.classList.add('hidden');
-    // Peripheral creepiness: if situp was lurking, drop it flat right when clipboard closes!
-    if (state.threat && state.threat.type === 'situp') {
-      dismissSitup();
+    // Handover Log Notes
+    var hHtml = '';
+    for (var k = 0; k < HANDOVER_LOGS.length; k++) {
+      var entry = HANDOVER_LOGS[k];
+      if (state.shiftMinutes >= entry.time) {
+        hHtml += '<li' + (entry.red ? ' class="red-ink"' : '') + '>' + entry.text + '</li>';
+      }
     }
+    if (state.foundDanuBadge) {
+      hHtml += '<li class="red-ink">catatan di balik kartu pengenal pak danu (ditemukan di loker 0' + (state.emptyIdx + 1) + '): "aku tidak pulang. aku ditarik masuk waktu mengunci loker yang salah. segel yang suhu dan matanya berubah sebelum 05:00."</li>';
+    }
+    elHandoverList.innerHTML = hHtml;
+
+    elDosSmudge.hidden = !state.bang;
+  }
+
+  function openDossier() {
+    if (state.phase !== 'playing' || state.paused) return;
+    state.dossierOpen = true;
+    renderDossier();
+    elModalDossier.hidden = false;
+    Audio.playPaperFlip();
+  }
+
+  function closeDossier() {
+    state.dossierOpen = false;
+    elModalDossier.hidden = true;
   }
 
   function openSealModal() {
     if (state.phase !== 'playing' || state.paused) return;
     if (state.discoveredClues.length < 2) {
-      setLog('Belum cukup bukti! Kumpulkan minimal 2 bukti anomali sebelum menyegel jenazah.', 'amber');
-      Audio.playTrayClink();
+      setCaption('belum cukup bukti. kumpulkan minimal dua bukti anomali sebelum menyegel loker.', null, 5.0);
+      Audio.playSteelTap();
       return;
     }
-
     state.sealOpen = true;
-    // Default select the table with the most anomalies found, or activeTable
-    var bestIdx = state.activeTable;
+    var bestIdx = -1;
     var bestAnom = -1;
-    for (var i = 0; i < 3; i++) {
-      if (state.bodies[i].anomaliesFound.length > bestAnom) {
-        bestAnom = state.bodies[i].anomaliesFound.length;
+    for (var i = 0; i < 6; i++) {
+      if (!state.lockers[i].isEmpty && state.lockers[i].anomaliesFound.length > bestAnom) {
+        bestAnom = state.lockers[i].anomaliesFound.length;
         bestIdx = i;
       }
     }
-    state.selectedSealTarget = bestIdx;
+    state.selectedSealIdx = bestIdx;
     renderSealOptions();
-    el.modalSeal.classList.remove('hidden');
+    elModalSeal.hidden = false;
     Audio.playPelogChime(false, 0);
   }
 
   function renderSealOptions() {
     var html = '';
-    for (var i = 0; i < 3; i++) {
-      var b = state.bodies[i];
-      var anomCount = b.anomaliesFound.length;
-      var selected = i === state.selectedSealTarget;
-      html += '<button type="button" class="seal-opt-btn' + (selected ? ' selected' : '') + '" data-seal-idx="' + i + '">';
-      html += '<div class="seal-opt-main">';
-      html += '<strong>' + b.tableLabel + ' — ' + (b.checkedTag ? b.name : 'Belum Cek Label') + '</strong>';
-      html += '<span>' + (anomCount > 0 ? anomCount + ' bukti anomali tercatat' : 'Tidak ada bukti anomali') + '</span>';
+    for (var i = 0; i < 6; i++) {
+      var lk = state.lockers[i];
+      if (lk.isEmpty) continue;
+      var cnt = lk.anomaliesFound.length;
+      var sel = i === state.selectedSealIdx;
+      html += '<button type="button" class="seal-opt' + (sel ? ' selected' : '') + '" data-seal="' + i + '">';
+      html += '<div class="seal-opt-info">';
+      html += '<strong>LOKER ' + lk.code + ' — ' + (lk.checkedTag ? lk.name : 'belum dicek') + '</strong>';
+      html += '<span>' + (cnt > 0 ? cnt + ' bukti anomali tercatat' : 'belum ada anomali') + '</span>';
       html += '</div>';
-      html += '<span class="seal-opt-badge' + (anomCount > 0 ? ' hot' : '') + '">' + anomCount + ' BUKTI</span>';
+      html += '<span class="seal-opt-badge' + (cnt > 0 ? ' hot' : '') + '">' + cnt + ' BUKTI</span>';
       html += '</button>';
     }
-    el.sealOptions.innerHTML = html;
-    el.btnConfirmSeal.disabled = state.selectedSealTarget < 0;
+    elSealOptions.innerHTML = html;
+    btnConfirmSeal.disabled = state.selectedSealIdx < 0;
 
-    var btns = el.sealOptions.querySelectorAll('[data-seal-idx]');
-    for (var k = 0; k < btns.length; k++) {
-      btns[k].addEventListener('click', function () {
-        state.selectedSealTarget = parseInt(this.getAttribute('data-seal-idx'), 10);
-        Audio.playTrayClink();
+    var opts = elSealOptions.querySelectorAll('[data-seal]');
+    for (var k = 0; k < opts.length; k++) {
+      opts[k].addEventListener('click', function () {
+        state.selectedSealIdx = parseInt(this.getAttribute('data-seal'), 10);
+        Audio.playSteelTap();
         renderSealOptions();
       });
     }
@@ -763,1538 +1137,1326 @@
 
   function closeSealModal() {
     state.sealOpen = false;
-    el.modalSeal.classList.add('hidden');
+    elModalSeal.hidden = true;
   }
 
-  function triggerFailClimax(reason, durationSec) {
-    state.phase = 'climax_fail';
-    state.climaxTimer = 0;
-    state.climaxDuration = durationSec || 1.65;
-    state.climaxReason = reason;
-    Audio.playJumpscareStinger();
-    if (proAudio) {
-      proAudio.playVocalHorror('shriek_scare', 0, 0.08, -0.22, 1.12);
-    }
-    if (FX) {
-      FX.triggerCinematicScare({ kind: 'morgue_face', durationMs: 920 });
-    }
-    if (darkAdapt) {
-      darkAdapt.triggerFlash(0.88);
-    }
-    Audio.vibrate([120, 40, 220, 40, 260], el.frame, 'lg');
-    flashScreen('red', 420);
-  }
-
-  function confirmFinalSeal() {
-    if (state.selectedSealTarget < 0 || state.phase !== 'playing') return;
-    var chosen = state.selectedSealTarget;
+  function confirmSeal() {
+    if (state.selectedSealIdx < 0 || state.phase !== 'playing') return;
+    var chosen = state.selectedSealIdx;
     closeSealModal();
-    closeClipboard();
-    state.activeTable = chosen;
-    state.threat = null;
-    clearRadars();
-    el.threatBanner.classList.add('hidden');
+    closeDossier();
+    state.bang = null;
+    clearEdges();
+    elThreatStrip.hidden = true;
 
-    if (chosen === state.possessedIndex) {
-      // VICTORY CLIMAX! Vacuum silence sucks room dead quiet right as prayer begins
-      state.phase = 'climax_win';
-      state.climaxTimer = 0;
-      state.climaxDuration = 3.2;
-      state.possessedStirTimer = 1.6;
-      setLog('DOA PENUTUP DIBACAKAN... Kain kafan ' + TABLE_LABELS[chosen] + ' mengejang lalu tenang selamanya!', 'amber');
-      document.title = 'MENYEGEL JENAZAH...';
-      if (proAudio) {
-        proAudio.triggerVacuumSilence(1.4, Audio.getAmbientGain ? Audio.getAmbientGain() : null);
-        proAudio.playVocalHorror('guttural_groan', 0, -0.1, -0.35, 0.85);
-      }
-      Audio.playBanishmentChord();
-      if (darkAdapt) {
-        darkAdapt.triggerFlash(0.75);
-      }
-      Audio.vibrate([60, 40, 120], el.frame, 'md');
-      flashScreen('gold', 380);
-      spawnParticles(CW * 0.5, CH * 0.62, 34, 'gold');
+    if (chosen === state.possessedIdx) {
+      var endingId = (state.foundDanuBadge && state.discoveredClues.length >= 3) ? 'arsip_04' : 'tersegel';
+      startVictoryClimax(endingId);
     } else {
-      // WRONG BODY -> TERRIFYING WAKE-UP SCARE!
-      setLog('SALAH SEGEL! Lampu padam... dari arah ' + TABLE_LABELS[state.possessedIndex] + ' terdengar kain kafan robek!', 'anomaly');
-      document.title = 'IA BANGUN.';
-      triggerFailClimax(
-        'Kamu menyegel ' + TABLE_LABELS[chosen] + ' yang tidak bersalah. Entitas di ' +
-        TABLE_LABELS[state.possessedIndex] + ' terbangun tepat di belakang punggungmu.',
-        1.65
+      var trueLk = state.lockers[state.possessedIdx];
+      var chosenLk = state.lockers[chosen];
+      triggerDreadJump(
+        'SALAH SEGEL LOKER',
+        'kamu menyegel loker ' + chosenLk.code + ' yang tenang. di belakangmu, pintu loker ' + trueLk.code + ' terbuka sendiri.',
+        trueLk.archetype,
+        'wrong_seal'
       );
     }
-    refreshAllUI();
   }
 
-  // ==================== ROUTINE ACTIONS ====================
-  function selectTable(idx) {
-    if (state.phase !== 'playing' || state.paused || state.inspectAction) return;
-    if (idx === state.activeTable) return;
-    state.activeTable = idx;
-    Audio.playTrayClink();
+  // ==================== DREAD-BEAT (0.35s) + 3-FRAME LUNGING JUMPSCARE ====================
+  function triggerDreadJump(title, reason, archetype, failKind) {
+    if (state.phase === 'climax_dread' || state.phase === 'climax_scare' || state.phase === 'gameover') return;
+    closeDossier();
+    closeSealModal();
+    stopBrace();
+    elHudTop.hidden = true;
+    elMorgueDeck.hidden = true;
+    elInspectStrip.hidden = true;
+    elThreatStrip.hidden = true;
+    elScanWrap.hidden = true;
+    elRoomCaption.hidden = true;
+    btnGyroCenter.hidden = true;
+    elOverlayMeta.hidden = true;
+    elModalPause.hidden = true;
+    clearEdges();
 
-    // Peripheral horror reaction: if background sit-up was active, it slams flat the instant you react!
-    if (state.threat && state.threat.type === 'situp') {
-      dismissSitup();
-    }
-
-    var b = state.bodies[idx];
-    setLog('Berpindah ke ' + b.tableLabel + (b.checkedTag ? ' (' + b.name + ').' : '. Kain kafan dingin di bawah cahaya neon.'), null);
-    refreshAllUI();
-  }
-
-  function startInspect(type) {
-    if (state.phase !== 'playing' || state.paused || state.inspectAction) return;
-    var dur = type === 'tag' ? 0.85 : 1.15;
-    state.inspectAction = {
-      type: type,
-      table: state.activeTable,
-      elapsed: 0,
-      duration: dur
-    };
-    el.inspectWrap.classList.remove('hidden');
-    el.inspectLabel.textContent = type === 'tag' ? 'MEMINDAI LABEL & SUHU IR...' : 'MEMERIKSA LIPATAN KAIN KAFAN...';
-    el.inspectFill.style.width = '0%';
-
-    if (type === 'tag') {
-      Audio.playGloveSnap();
+    // Camera-snap flashlight straight onto the threat focal point during dread-beat!
+    if (state.viewMode === 'inspect') {
+      state.beamX = state.targetBeamX = VW * 0.5;
+      state.beamY = state.targetBeamY = 136;
     } else {
-      Audio.playClothRustle();
+      var snapIdx = state.bang ? state.bang.lockerIdx : state.possessedIdx;
+      var sr = LOCKER_RECTS[snapIdx] || LOCKER_RECTS[0];
+      state.beamX = state.targetBeamX = sr.x + sr.w * 0.5;
+      state.beamY = state.targetBeamY = sr.y + sr.h * 0.5;
     }
-    refreshAllUI();
+
+    state.phase = 'climax_dread';
+    state.climaxTimer = 0;
+    state.climaxDuration = 0.36; // Exact 0.35s vacuum dread-beat!
+    state.scareArchetype = archetype || 'corpse';
+    state.failTitle = title;
+    state.failReason = reason;
+    state.failKind = failKind || 'generic';
+
+    Audio.triggerDreadBeat(0.36);
+    document.title = 'ia bangun.';
   }
 
-  function recordAnomaly(body, anomalyId) {
-    if (body.anomaliesFound.indexOf(anomalyId) === -1) {
-      body.anomaliesFound.push(anomalyId);
-    }
-    if (state.discoveredClues.indexOf(anomalyId) === -1) {
-      state.discoveredClues.push(anomalyId);
-    }
+  function startVictoryClimax(endingId) {
+    closeDossier();
+    closeSealModal();
+    stopBrace();
+    elInspectStrip.hidden = true;
+    elThreatStrip.hidden = true;
+    elScanWrap.hidden = true;
+    btnGyroCenter.hidden = true;
+    elOverlayMeta.hidden = true;
+    elModalPause.hidden = true;
+    clearEdges();
+
+    state.phase = 'climax_win';
+    state.climaxTimer = 0;
+    state.climaxDuration = 2.6;
+    state.winEndingId = endingId;
+    state.viewMode = 'wall';
+    state.activeLocker = state.possessedIdx;
+    aimBeamAtLocker(state.possessedIdx);
+
+    Audio.playLatchLock(0);
+    Audio.playDawnChord();
+    Audio.vibrate([45, 35, 95], elShell, 'sm');
+    flashScreen('gold', 340);
+    setCaption(
+      endingId === 'subuh_sunyi'
+        ? 'adzan subuh terdengar samar dari luar rumah sakit. ruang dingin perlahan tenang.'
+        : 'grendel loker 0' + (state.possessedIdx + 1) + ' terkunci rapat. suara dari dalam berhenti selamanya.',
+      'calm',
+      4.0
+    );
+    document.title = '05:00 — Subuh';
   }
 
-  function finishInspect(action) {
-    var body = state.bodies[action.table];
-    el.inspectWrap.classList.add('hidden');
-    state.inspectAction = null;
-
-    if (action.type === 'tag') {
-      body.checkedTag = true;
-      if (body.tagAnomaly) {
-        recordAnomaly(body, body.tagAnomaly);
-        var def = ANOMALY_DEFS[body.tagAnomaly];
-        Audio.playThermometerBeep(true);
-        Audio.playPelogChime(true, 0);
-        if (proAudio) {
-          var wSide = Math.random() < 0.5 ? -0.95 : 0.95;
-          proAudio.playVocalHorror('whisper_close', wSide, 0.12, 0.72, 0.85);
-        }
-        Audio.vibrate([40, 30, 80], el.frame, 'sm');
-        flashScreen(body.tagAnomaly === 'temp_drop' ? 'cold' : 'red', 220);
-        setLog(def.logText, 'anomaly');
-      } else {
-        Audio.playThermometerBeep(false);
-        var extra = state.hardMode && Math.random() < 0.35
-          ? ' (Terdengar tetesan air pipa — suhu tetap wajar.)'
-          : ' (Catatan & suhu normal.)';
-        setLog(body.tableLabel + ': ' + body.name + ', ' + body.temp + '°C, wafat ' + body.tod + '.' + extra, null);
-      }
-    } else if (action.type === 'cloth') {
-      body.checkedCloth = true;
-      if (body.clothAnomaly) {
-        recordAnomaly(body, body.clothAnomaly);
-        state.possessedStirTimer = 1.65;
-        var cdef = ANOMALY_DEFS[body.clothAnomaly];
-        Audio.playWetBreath(0);
-        if (proAudio) {
-          var vType = body.clothAnomaly === 'breathing' ? 'guttural_groan' : 'whisper_close';
-          proAudio.playVocalHorror(vType, 0, -0.15, -0.32, 0.92);
-        }
-        Audio.vibrate([55, 35, 95], el.frame, 'md');
-        flashScreen('red', 200);
-        setLog(cdef.logText, 'anomaly');
-      } else {
-        Audio.playClothRustle();
-        if (proAudio && state.tension > 0.45 && Math.random() < 0.35) {
-          proAudio.playVocalHorror('distant_sob', Math.random() < 0.5 ? -1.8 : 1.8, 0.1, 1.4, 0.55);
-        }
-        setLog(body.tableLabel + ': Lipatan kain kafan kering, kaku, dan tidak menunjukkan pergerakan.', null);
-      }
-    }
-
-    refreshAllUI();
-  }
-
-  function useKamperAndFlowerWater() {
-    if (state.phase !== 'playing' || state.paused || state.inspectAction || state.incenseCooldown > 0) return;
-
-    state.incenseCooldown = state.incenseMaxCooldown;
-    state.incenseFxTimer = 1.4;
-    var body = state.bodies[state.activeTable];
-
-    // Priority 1: Banish active peripheral haunting!
-    if (state.threat) {
-      var tType = state.threat.type;
-      state.threat = null;
-      state.banishedCount++;
-      state.sanity = Math.min(100, state.sanity + (state.hardMode ? 7 : 10));
-      clearRadars();
-      Audio.playKamperSprinkle(true);
-      Audio.vibrate(35, el.frame, 'sm');
-      flashScreen('cold', 180);
-      spawnParticles(CW * 0.5, CH * 0.42, 26, 'kamper');
-
-      if (tType === 'locker_left' || tType === 'locker_right') {
-        Audio.playLockerBang(tType === 'locker_left' ? -0.75 : 0.75);
-        if (proAudio) {
-          proAudio.playVocalHorror('guttural_groan', tType === 'locker_left' ? -1.3 : 1.3, 0.05, -0.5, 0.72);
-        }
-        setLog('Percikan air bunga & kamper memaksa pintu loker terbanting menutup! Ruang kembali dingin tenang.', 'amber');
-      } else if (tType === 'ceiling') {
-        if (darkAdapt) darkAdapt.triggerFlash(0.55);
-        setLog('Aroma kamper membubung ke neon — bayangan pantulan di langit-langit lenyap seketika.', 'amber');
-      } else {
-        state.situpDropFx = 0.5;
-        setLog('Sosok di sudut ruang roboh mendatar begitu bau kamper & melati menyebar!', 'amber');
-      }
-      refreshAllUI();
-      return;
-    }
-
-    // Priority 2: Test active mortuary table body with Kamper & Air Bunga
-    body.checkedIncense = true;
-    spawnParticles(CW * 0.5, CH * 0.64, 22, 'kamper');
-
-    if (body.incenseAnomaly) {
-      recordAnomaly(body, body.incenseAnomaly);
-      state.recoilFxTimer = 1.6;
-      state.possessedStirTimer = 2.0;
-      Audio.playKamperSprinkle(false);
-      Audio.playWetBreath(0);
-      Audio.playPelogChime(true, 0);
-      if (proAudio) {
-        proAudio.playVocalHorror('guttural_groan', 0, -0.1, -0.28, 0.98);
-      }
-      Audio.vibrate([50, 30, 110], el.frame, 'md');
-      flashScreen('red', 230);
-      spawnParticles(CW * 0.5, CH * 0.64, 18, 'smoke');
-      setLog(ANOMALY_DEFS[body.incenseAnomaly].logText, 'anomaly');
-    } else {
-      state.sanity = Math.min(100, state.sanity + 3);
-      Audio.playKamperSprinkle(false);
-      setLog(body.tableLabel + ': Bau kamper & melati menenangkan ruang. Jenazah ini tidak menunjukkan reaksi ganjil.', null);
-    }
-
-    refreshAllUI();
-  }
-
-  function dismissSitup() {
-    if (!state.threat || state.threat.type !== 'situp') return;
-    state.threat = null;
-    state.situpDropFx = 0.55;
-    clearRadars();
-    Audio.playClothRustle();
-    setLog('Begitu matamu menoleh, sosok kain kafan di sudut belakang langsung roboh mendatar... seperti tak pernah bergerak.', 'amber');
-    refreshAllUI();
-  }
-
-  // Direct canvas tap interaction (flinch/dismiss peripheral horror)
-  function handleCanvasTap(ev) {
-    if (state.phase !== 'playing' || state.paused) return;
-    if (!state.threat) return;
-
-    if (state.threat.type === 'situp') {
-      dismissSitup();
-      return;
-    }
-
-    if (!state.threat.flinched) {
-      state.threat.flinched = true;
-      Audio.playWhisper(state.threat.pan);
-      Audio.vibrate(25, el.frame, 'sm');
-      setLog('Ia mundur sejenak ke bayangan, tapi belum pergi! Tekan KAMPER & AIR BUNGA untuk mengusirnya!', 'anomaly');
-    }
-  }
-
-  // ==================== PERIPHERAL HORROR DIRECTOR ====================
-  function scheduleNextThreat() {
-    var progress = state.shiftMinutes / 180; // 0 -> 1
-    var baseMin = state.hardMode ? 9.5 : 13.5;
-    var baseMax = state.hardMode ? 14.5 : 20.0;
-    var accel = 1 - progress * 0.34;
-    state.nextThreatTimer = (baseMin + Math.random() * (baseMax - baseMin)) * accel;
-  }
-
-  function spawnPeripheralThreat(type) {
-    var pan = type === 'locker_left' ? -0.85 : type === 'locker_right' ? 0.85 : 0;
-    state.threat = {
-      type: type,
-      age: 0,
-      maxAge: type === 'situp' ? 8.5 : (state.hardMode ? 11.5 : 14.5),
-      pan: pan,
-      flinched: false
-    };
-
-    if (type === 'locker_left' || type === 'locker_right') {
-      Audio.playLockerBang(pan);
-      Audio.playWhisper(pan);
-      if (proAudio) {
-        proAudio.playVocalHorror('whisper_close', pan * 1.25, 0.1, 0.25, 0.92);
-        proAudio.playSpatialKnock(pan * 1.4, 0.0, -0.45, 2, 0.8);
-      }
-      Audio.vibrate([45, 30, 70], el.frame, 'sm');
-      setLog(
-        type === 'locker_left'
-          ? 'BRAK! Pintu loker dingin di KIRI terbuka perlahan... sepasang mata pucat mengintip!'
-          : 'KREEEK! Pintu loker baja di KANAN berderit — jari pucat menahan celah pintu!',
-        'anomaly'
-      );
-      document.title = 'LOKER TERBUKA — RS Melati';
-    } else if (type === 'ceiling') {
-      Audio.pulseNeonBuzz(1);
-      Audio.playPelogChime(true, 0);
-      state.neonBlackoutTimer = 0.28;
-      if (proAudio) {
-        proAudio.playVocalHorror('distant_sob', 0, 1.5, -0.2, 0.88);
-      }
-      Audio.vibrate(40, el.frame, 'sm');
-      setLog('Lampu neon berkedip liar! Ada bayangan menatap terbalik dari pantulan langit-langit!', 'anomaly');
-      document.title = 'LIHAT KE ATAS — RS Melati';
-    } else if (type === 'situp') {
-      Audio.playWetBreath(0.65);
-      if (proAudio) {
-        proAudio.playVocalHorror('distant_sob', 1.25, -0.05, 0.78, 0.76);
-      }
-      setLog('Di ujung penglihatanmu... kain kafan di meja belakang perlahan duduk setengah badan.', 'amber');
-    }
-
-    refreshAllUI();
-  }
-
-  // ==================== PARTICLES ====================
-  function spawnParticles(x, y, count, kind) {
-    for (var i = 0; i < count; i++) {
-      var ang = Math.random() * Math.PI * 2;
-      var spd = 16 + Math.random() * 52;
-      state.particles.push({
-        x: x + (Math.random() - 0.5) * 36,
-        y: y + (Math.random() - 0.5) * 20,
-        vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - (kind === 'smoke' ? 24 : 18),
-        life: 0.7 + Math.random() * 0.9,
-        maxLife: 1.5,
-        size: 2 + Math.random() * 3.5,
-        kind: kind
-      });
-    }
-  }
-
-  // ==================== ENDINGS ====================
-  function triggerGameOver(title, reason) {
+  function showGameOverScreen() {
     state.phase = 'gameover';
     saveData.deaths++;
     persistSave(saveData);
-    Audio.setDreadLevel(0.2);
+    Audio.setDreadLevel(0.15);
 
-    var trueBody = state.bodies[state.possessedIndex];
-    el.gameoverTitle.textContent = title;
-    el.gameoverReason.textContent = reason;
+    var trueLk = state.lockers[state.possessedIdx];
+    var tipMap = {
+      open_bang: 'catatan jaga: jangan pernah membuka loker yang sedang digedor. pilih nomor lokernya lalu tahan kunci paksa.',
+      bang_breach: 'catatan jaga: begitu terdengar garukan kuku atau gedoran, segera pindah ke loker tersebut dan tahan kunci paksa sampai penuh.',
+      stare: 'catatan jaga: saat mata jenazah bergerak atau kain kafan mengejang, langsung tekan tutup loker sebelum ia bangun.',
+      wrong_seal: 'catatan jaga: cocokkan minimal 2 bukti anomali (suhu/label, kafan, kamper) di loker yang sama sebelum menyegel.',
+      calm: 'catatan jaga: hentikan gedoran loker secepatnya dan gunakan uji kamper pada jenazah normal untuk menjaga napas tetap tenang.'
+    };
 
-    var anomList = [
-      ANOMALY_DEFS[trueBody.tagAnomaly].shortTitle,
-      ANOMALY_DEFS[trueBody.clothAnomaly].shortTitle,
-      ANOMALY_DEFS[trueBody.incenseAnomaly].shortTitle
-    ];
+    elOverKicker.textContent = formatShiftClock(state.shiftMinutes) + ' WIB — RSUD MELATI';
+    elOverTitle.textContent = state.failTitle;
+    elOverReason.textContent = state.failReason;
+    elOverTruth.innerHTML =
+      '<div><strong>JENAZAH BERISI:</strong> LOKER ' + trueLk.code + ' — ' + trueLk.name + ' (' + trueLk.rm + ')</div>' +
+      '<div><strong>BUKTI TERKUMPUL:</strong> ' + state.discoveredClues.length + ' / 3 anomali</div>' +
+      '<div><strong>LOKER DIGEDOR DITAHAN:</strong> ' + state.bracesDone + 'x</div>';
+    elOverTip.textContent = tipMap[state.failKind] || tipMap.bang_breach;
+    elOverStats.textContent = 'shift tuntas: ' + saveData.wins + ' • gagal: ' + saveData.deaths;
 
-    el.gameoverTruth.innerHTML =
-      '<strong>JENAZAH YANG SEBENARNYA BERISI:</strong> ' + trueBody.tableLabel + ' (' + trueBody.name + ')' +
-      '<ul>' +
-      '<li>' + anomList[0] + '</li>' +
-      '<li>' + anomList[1] + '</li>' +
-      '<li>' + anomList[2] + '</li>' +
-      '</ul>';
-
-    document.title = 'SHIFT TERHENTI — RS Melati';
-    switchScreen('gameover');
+    elScreenOver.hidden = false;
     updateStartMemory();
   }
 
-  function triggerVictory() {
+  function showVictoryScreen() {
     state.phase = 'victory';
     saveData.wins++;
-    saveData.casesSolved++;
+    if (state.winEndingId !== 'subuh_sunyi') saveData.casesSolved++;
     if (state.hardMode) saveData.hardWins++;
+    if (saveData.endings.indexOf(state.winEndingId) === -1) {
+      saveData.endings.push(state.winEndingId);
+    }
     persistSave(saveData);
-    Audio.setDreadLevel(0);
+    Audio.setDreadLevel(0.05);
 
-    var trueBody = state.bodies[state.possessedIndex];
-    el.victoryDesc.textContent = 'Entitas yang menumpangi ' + trueBody.tableLabel + ' (' + trueBody.name +
-      ') berhasil disegel sebelum pukul 04:00 WIB. Ruang pemulasaraan kembali hening.';
+    var trueLk = state.lockers[state.possessedIdx];
+    var titleMap = {
+      tersegel: 'LOKER TERSEGEL',
+      arsip_04: 'ARSIP PAK DANU',
+      subuh_sunyi: 'SUBUH YANG SUNYI'
+    };
+    var descMap = {
+      tersegel: 'loker ' + trueLk.code + ' berhasil disegel sebelum pukul 05:00. saat petugas shift pagi masuk, termometer kembali stabil di -4.2°c.',
+      arsip_04: 'kartu pengenal pak danu kau serahkan bersama berkas loker ' + trueLk.code + '. ruang pendingin akhirnya dikosongkan pagi itu.',
+      subuh_sunyi: 'kamu bertahan menahan pintu baja hingga adzan subuh berkumandang. saat petugas pagi membuka loker ' + trueLk.code + ', laci di dalamnya kosong dan basah.'
+    };
 
-    el.victoryReport.innerHTML =
-      '<strong>LAPORAN SHIFT SELESAI' + (state.hardMode ? ' (MALAM JUMAT)' : '') + '</strong>' +
-      '<ul>' +
-      '<li>Waktu Segel: <strong>' + formatShiftClock(state.shiftMinutes) + ' WIB</strong></li>' +
-      '<li>Bukti Anomali Terkumpul: <strong>' + state.discoveredClues.length + ' / 3</strong></li>' +
-      '<li>Sisa Kewarasan: <strong>' + Math.round(state.sanity) + '%</strong></li>' +
-      '<li>Gangguan Diusir: <strong>' + state.banishedCount + ' kali</strong></li>' +
-      '</ul>';
+    var kickerMap = {
+      tersegel: formatShiftClock(state.shiftMinutes) + ' WIB — LOKER TERKUNCI',
+      arsip_04: formatShiftClock(state.shiftMinutes) + ' WIB — ARSIP RSUD MELATI',
+      subuh_sunyi: '05:00 WIB — ADZAN SUBUH'
+    };
+    elWinKicker.textContent = kickerMap[state.winEndingId] || (formatShiftClock(state.shiftMinutes) + ' WIB — RSUD MELATI');
+    elWinTitle.textContent = titleMap[state.winEndingId] || 'SHIFT SELESAI';
+    elWinDesc.textContent = descMap[state.winEndingId] || descMap.tersegel;
 
-    document.title = '04:00 SUBUH — Shift Selesai';
-    switchScreen('victory');
+    elWinReport.innerHTML =
+      '<div><strong>KASUS:</strong> LOKER ' + trueLk.code + ' — ' + trueLk.name + '</div>' +
+      '<div><strong>BUKTI ANOMALI:</strong> ' + state.discoveredClues.length + ' / 3 • <strong>KETENANGAN:</strong> ' + Math.round(state.calm) + '%</div>' +
+      '<div><strong>MODE:</strong> ' + (state.hardMode ? 'malam jumat (hard)' : 'shift biasa') + ' • <strong>KUNCI PAKSA:</strong> ' + state.bracesDone + 'x</div>';
+
+    var endDefs = [
+      { id: 'tersegel', lbl: 'TERSEGEL' },
+      { id: 'arsip_04', lbl: 'ARSIP 04' },
+      { id: 'subuh_sunyi', lbl: 'SUBUH SUNYI' }
+    ];
+    var eHtml = '';
+    for (var i = 0; i < endDefs.length; i++) {
+      var got = saveData.endings.indexOf(endDefs[i].id) !== -1;
+      eHtml += '<span class="ending-chip' + (got ? ' got' : '') + '">' + (got ? '+ ' : '- ') + endDefs[i].lbl + '</span>';
+    }
+    elWinEndings.innerHTML = eHtml;
+    elWinStats.textContent = 'shift selesai: ' + saveData.wins + ' • ending: ' + saveData.endings.length + '/3';
+
+    elHudTop.hidden = true;
+    elMorgueDeck.hidden = true;
+    elRoomCaption.hidden = true;
+    elScreenWin.hidden = false;
     updateStartMemory();
   }
 
-  // ==================== MAIN UPDATE LOOP ====================
+  // ==================== UPDATE LOOP (dt <= 0.05) ====================
   function update(dt) {
-    state.elapsed += dt;
-    state.breathCycle += dt;
+    state.time += dt;
 
-    // Update ambient mist motes
-    for (var m = 0; m < state.mistMotes.length; m++) {
-      var mote = state.mistMotes[m];
-      mote.x += mote.vx * dt;
-      mote.y += mote.vy * dt;
-      if (mote.y < -8) {
-        mote.y = CH + 6;
-        mote.x = Math.random() * CW;
+    // Gentle idle living mortuary animation on start screen
+    if (state.phase === 'start') {
+      state.beamX = VW * 0.5 + Math.sin(state.time * 0.45) * 34;
+      state.beamY = VH * 0.44 + Math.cos(state.time * 0.35) * 22;
+      state.neonFlickerTimer -= dt;
+      if (state.neonFlickerTimer <= 0) {
+        state.neonFlickerTimer = 2.6 + Math.random() * 4.2;
+        state.neonLevel = 0.55 + Math.random() * 0.3;
+      } else {
+        state.neonLevel = lerp(state.neonLevel, 1.0, dt * 6);
       }
-      if (mote.x < -8) mote.x = CW + 6;
-      if (mote.x > CW + 8) mote.x = -6;
+      updateDrip(dt, false);
+      return;
     }
 
-    // Update FX particles
-    for (var p = state.particles.length - 1; p >= 0; p--) {
-      var pt = state.particles[p];
-      pt.life -= dt;
-      if (pt.life <= 0) {
-        state.particles.splice(p, 1);
-        continue;
-      }
-      pt.x += pt.vx * dt;
-      pt.y += pt.vy * dt;
-      pt.vx *= 0.96;
-    }
-
-    if (state.incenseFxTimer > 0) state.incenseFxTimer = Math.max(0, state.incenseFxTimer - dt);
-    if (state.recoilFxTimer > 0) state.recoilFxTimer = Math.max(0, state.recoilFxTimer - dt);
-    if (state.situpDropFx > 0) state.situpDropFx = Math.max(0, state.situpDropFx - dt);
-    if (state.possessedStirTimer > 0) state.possessedStirTimer = Math.max(0, state.possessedStirTimer - dt);
-    if (darkAdapt) darkAdapt.update(dt);
-
-    // Climax win sequence
-    if (state.phase === 'climax_win') {
+    if (state.phase === 'climax_dread') {
       state.climaxTimer += dt;
-      if (Math.random() < 0.35) {
-        spawnParticles(CW * 0.5, CH * 0.62, 2, 'gold');
-      }
+      state.neonLevel = 0.08;
       if (state.climaxTimer >= state.climaxDuration) {
-        triggerVictory();
+        state.phase = 'climax_scare';
+        state.climaxTimer = 0;
+        state.climaxDuration = 0.92;
+        Audio.playJumpscareStinger();
+        Audio.vibrate([120, 40, 220, 40, 240], elShell, 'lg');
       }
       return;
     }
 
-    // Climax fail wake-up scare sequence
-    if (state.phase === 'climax_fail') {
+    if (state.phase === 'climax_scare') {
       state.climaxTimer += dt;
       if (state.climaxTimer >= state.climaxDuration) {
-        triggerGameOver('IA TERBANGUN', state.climaxReason);
+        showGameOverScreen();
+      }
+      return;
+    }
+
+    if (state.phase === 'climax_win') {
+      state.climaxTimer += dt;
+      state.neonLevel = lerp(state.neonLevel, 1.25, dt * 1.5);
+      if (state.climaxTimer >= state.climaxDuration) {
+        showVictoryScreen();
       }
       return;
     }
 
     if (state.phase !== 'playing' || state.paused) return;
 
-    // 1. Shift Clock (01:00 -> 04:00 = 180 in-game mins)
-    var prevMin = Math.floor(state.shiftMinutes);
-    var minRate = state.hardMode ? 1.06 : 0.84;
-    state.shiftMinutes += dt * minRate;
-    var curMin = Math.floor(state.shiftMinutes);
+    // Shift clock progression (00:00 -> 05:00 = 300 minutes over ~3.8 min normal, ~3.0 min hard)
+    var rate = state.hardMode ? 1.62 : 1.28;
+    state.shiftMinutes += dt * rate;
+    if (state.shiftMinutes >= 300) {
+      state.shiftMinutes = 300;
+      startVictoryClimax('subuh_sunyi');
+      return;
+    }
 
-    if (curMin !== prevMin) {
-      el.hudClock.textContent = formatShiftClock(state.shiftMinutes);
-      if (!state.threat) {
-        document.title = formatShiftClock(state.shiftMinutes) + ' — Ruang Pemulasaraan';
-      }
-      if (curMin === 150) {
-        setLog('Pukul 03:30 WIB! Waktu hampir habis — segera tentukan dan segel jenazah yang berisi!', 'amber');
-        Audio.playPelogChime(true, 0);
+    // Gyroscope & smooth flashlight aim
+    if (gyroSensor && gyroSensor.hasSignal()) {
+      state.targetBeamX = clamp(VW * 0.5 + gyroSensor.getNormX() * 88, 24, VW - 24);
+      state.targetBeamY = clamp(VH * 0.45 + gyroSensor.getNormY() * 76, 40, VH - 60);
+    }
+    state.beamX = lerp(state.beamX, state.targetBeamX, dt * 9);
+    state.beamY = lerp(state.beamY, state.targetBeamY, dt * 9);
+
+    // Optional Microphone Terror Sensor
+    if (micSensor && micSensor.isEnabled()) {
+      var ms = micSensor.sample(dt);
+      elMicDot.hidden = false;
+      elMicDot.classList.toggle('hot', ms.level > 0.42);
+      if (ms.spiked && !state.bang) {
+        state.nextBangTimer = Math.min(state.nextBangTimer, 1.2);
+        setCaption('suara napasmu memantul di keramik... sesuatu di dalam loker merespons.', 'anomaly', 4.5);
       }
     }
 
-    if (state.shiftMinutes >= 180) {
-      triggerFailClimax(
-        'Pukul 04:00 tiba sebelum jenazah yang berisi sempat disegel. Lampu ruang pemulasaraan mati total.',
-        1.5
+    // Smooth animations
+    state.drawerAnim = lerp(state.drawerAnim, state.viewMode === 'inspect' ? 1 : 0, dt * 8);
+    if (state.kamperCd > 0) state.kamperCd = Math.max(0, state.kamperCd - dt);
+    if (state.recoilTimer > 0) state.recoilTimer = Math.max(0, state.recoilTimer - dt);
+    if (state.flashAmt > 0) state.flashAmt = Math.max(0, state.flashAmt - dt * 3.0);
+    if (state.darkBlind > 0) state.darkBlind = Math.max(0, state.darkBlind - dt * 1.4);
+
+    if (state.captionTimer > 0) {
+      state.captionTimer -= dt;
+      if (state.captionTimer <= 0) elRoomCaption.hidden = true;
+    }
+
+    // Scan progress
+    if (state.scanAction) {
+      state.scanAction.elapsed += dt;
+      var p = clamp(state.scanAction.elapsed / state.scanAction.duration, 0, 1);
+      elScanFill.style.width = Math.round(p * 100) + '%';
+      if (p >= 1) finishScan(state.scanAction);
+    }
+
+    // Waking corpse stare danger when shroud is peeled back on possessed cadaver
+    var curLk = state.lockers[state.activeLocker];
+    if (state.viewMode === 'inspect' && state.corpseEyeOpen && curLk && curLk.isPossessed) {
+      state.corpseWakeTimer += dt;
+      state.calm = Math.max(0, state.calm - dt * 5.2);
+      // Spawn visible cold breath puffs!
+      if (Math.random() < dt * 4.5) {
+        state.breathPuffs.push({ x: VW * 0.5 + (Math.random() - 0.5) * 14, y: 182, vy: -14 - Math.random() * 10, a: 0.72 });
+      }
+      var maxStare = state.hardMode ? 4.4 : 5.8;
+      if (state.corpseWakeTimer >= maxStare) {
+        triggerDreadJump(
+          'TERLALU LAMA MENATAP',
+          'kamu tidak segera menutup loker ' + curLk.code + ' saat sesuatu di dalamnya bangun.',
+          curLk.archetype,
+          'stare'
+        );
+        return;
+      }
+    } else if (state.viewMode === 'inspect' && curLk && curLk.checkedTag && curLk.tagAnomaly === 'temp_spike') {
+      // Subtle eerie warm breath condensation rising off +2.6C cadaver
+      if (Math.random() < dt * 2.1) {
+        state.breathPuffs.push({ x: VW * 0.5 + (Math.random() - 0.5) * 16, y: 158, vy: -11 - Math.random() * 7, a: 0.48 });
+      }
+    }
+
+    // Update breath puffs
+    for (var bp = state.breathPuffs.length - 1; bp >= 0; bp--) {
+      var pf = state.breathPuffs[bp];
+      pf.y += pf.vy * dt;
+      pf.a -= dt * 0.62;
+      if (pf.a <= 0) state.breathPuffs.splice(bp, 1);
+    }
+
+    // Room thermostat drift (spikes when banging or possessed active!)
+    var targetTemp = -4.2;
+    if (state.bang) targetTemp = state.bang.stage === 'bang' ? 1.4 : -2.1;
+    else if (state.viewMode === 'inspect' && curLk && curLk.checkedTag) targetTemp = curLk.temp;
+    state.roomTemp = lerp(state.roomTemp, targetTemp, dt * 1.4);
+
+    // Fluorescent flicker & brief blackout
+    state.neonFlickerTimer -= dt;
+    if (state.neonFlickerTimer <= 0) {
+      state.neonFlickerTimer = (state.bang ? 0.5 : 2.2) + Math.random() * 3.4;
+      state.neonLevel = 0.42 + Math.random() * 0.35;
+      if (Math.random() < 0.45) Audio.playRelayFlicker(0.45);
+    } else if (state.blackoutTimer <= 0) {
+      state.neonLevel = lerp(state.neonLevel, 1.0, dt * 6);
+    }
+
+    state.nextBlackoutTimer -= dt;
+    if (state.nextBlackoutTimer <= 0 && !state.bang) {
+      state.blackoutTimer = 1.6 + Math.random() * 1.4;
+      state.nextBlackoutTimer = (state.hardMode ? 14 : 21) + Math.random() * 9;
+      state.darkBlind = 0.55;
+      Audio.playRelayFlicker(0.95);
+    }
+    if (state.blackoutTimer > 0) {
+      state.blackoutTimer -= dt;
+      state.neonLevel = 0.08;
+    }
+
+    // Sink water drips & False Alarm condensation knocks
+    updateDrip(dt, true);
+    state.falseAlarmTimer -= dt;
+    if (state.falseAlarmTimer <= 0 && !state.bang) {
+      state.falseAlarmTimer = (state.hardMode ? 10 : 15) + Math.random() * 10;
+      if (proAudio) proAudio.playFalseCue(Math.random() < 0.5 ? 'handle' : 'step_behind');
+      Audio.playSinkDrip(Math.random() < 0.5 ? -0.6 : 0.7);
+      if (Math.random() < 0.45) {
+        setCaption('terdengar bunyi pipa pendingin berdetak di sudut ruang. bukan dari loker.', null, 4.2);
+      }
+    }
+
+    // Locker Banging Director
+    if (!state.bang) {
+      state.nextBangTimer -= dt;
+      if (state.nextBangTimer <= 0) {
+        // Pick a closed locker (prefer possessed locker 55%, else any other closed locker)
+        var candidate = state.possessedIdx;
+        if ((state.viewMode === 'inspect' && state.activeLocker === candidate) || Math.random() < 0.45) {
+          var pool = [];
+          for (var li = 0; li < 6; li++) {
+            if (state.viewMode === 'inspect' && li === state.activeLocker) continue;
+            pool.push(li);
+          }
+          candidate = pool[Math.floor(Math.random() * pool.length)];
+        }
+        state.bang = {
+          lockerIdx: candidate,
+          stage: 'scrape',
+          age: 0,
+          maxAge: state.hardMode ? 11.8 : 15.2,
+          lastBangAt: 0
+        };
+        Audio.playNailScrape(LOCKER_RECTS[candidate].pan);
+        if (proAudio) proAudio.playVocalHorror('whisper_close', LOCKER_RECTS[candidate].pan * 1.1, 0, -0.3, 0.78);
+        setCaption('terdengar kuku menggaruk baja dari dalam loker 0' + (candidate + 1) + '...', 'anomaly', 5.0);
+        refreshUI();
+      }
+    } else {
+      var b = state.bang;
+      b.age += dt;
+      var pan = LOCKER_RECTS[b.lockerIdx].pan;
+      if (b.stage === 'scrape' && b.age >= 2.6) {
+        b.stage = 'bang';
+        b.lastBangAt = b.age;
+        Audio.playLockerBang(pan, 1.0);
+        Audio.vibrate([45, 30, 75], elShell, 'md');
+        setCaption('brak! loker 0' + (b.lockerIdx + 1) + ' digedor dari dalam. pilih loker itu lalu tahan kunci paksa!', 'anomaly', 6.0);
+        refreshUI();
+      } else if (b.stage === 'bang' && b.age - b.lastBangAt >= (state.hardMode ? 1.8 : 2.3)) {
+        b.lastBangAt = b.age;
+        Audio.playLockerBang(pan, 0.95);
+        Audio.vibrate(35, elShell, 'sm');
+      }
+
+      // Calm drains while banging persists
+      state.calm = Math.max(0, state.calm - dt * (b.stage === 'bang' ? 3.8 : 1.4));
+
+      // Bracing progress when player holds KUNCI PAKSA on the banging locker!
+      if (state.bracing && state.viewMode === 'wall' && state.activeLocker === b.lockerIdx) {
+        var fillRate = state.hardMode ? 0.66 : 0.78;
+        state.braceProgress = clamp(state.braceProgress + dt * fillRate, 0, 1);
+        b.age = Math.max(2.6, b.age - dt * 0.65); // Bracing buys you time!
+        state.braceSoundTimer -= dt;
+        if (state.braceSoundTimer <= 0) {
+          state.braceSoundTimer = 0.34;
+          Audio.playBraceStrain(pan);
+          Audio.vibrate(20, elShell, 'sm');
+        }
+        elBraceBar.style.width = Math.round(state.braceProgress * 100) + '%';
+
+        if (state.braceProgress >= 1) {
+          var lockedCode = '0' + (b.lockerIdx + 1);
+          state.bang = null;
+          state.braceProgress = 0;
+          state.bracesDone++;
+          stopBrace();
+          state.calm = Math.min(100, state.calm + 8);
+          state.nextBangTimer = (state.hardMode ? 11.5 : 16.5) + Math.random() * 6;
+          Audio.playLatchLock(pan);
+          flashScreen('cold', 150);
+          setCaption('grendel loker ' + lockedCode + ' terkunci paksa. gedoran dari dalam berhenti.', 'calm', 5.0);
+          refreshUI();
+        }
+      } else if (state.braceProgress > 0) {
+        state.braceProgress = Math.max(0, state.braceProgress - dt * 0.55);
+      }
+
+      // If banging isn't stopped in time -> locker bursts open!
+      if (state.bang && b.age >= b.maxAge) {
+        var bLk = state.lockers[b.lockerIdx];
+        triggerDreadJump(
+          'LOKER TERBUKA PAKSA',
+          'grendel loker ' + bLk.code + ' jebol sebelum sempat kamu tahan.',
+          bLk.archetype,
+          'bang_breach'
+        );
+        return;
+      }
+    }
+
+    // Calm collapse check
+    if (state.calm <= 0) {
+      triggerDreadJump(
+        'KEWARASAN RUNTUH',
+        'dingin dan suara dari dalam loker membuatmu kehilangan kendali.',
+        state.lockers[state.possessedIdx].archetype,
+        'calm'
       );
       return;
     }
 
-    // 2. Cooldowns & Active Inspection
-    if (state.incenseCooldown > 0) {
-      state.incenseCooldown = Math.max(0, state.incenseCooldown - dt);
-      refreshAllUI();
-    }
-
-    if (state.inspectAction) {
-      state.inspectAction.elapsed += dt;
-      var pct = Math.min(100, (state.inspectAction.elapsed / state.inspectAction.duration) * 100);
-      el.inspectFill.style.width = pct + '%';
-      if (state.inspectAction.elapsed >= state.inspectAction.duration) {
-        finishInspect(state.inspectAction);
-      }
-    }
-
-    // 3. Locker animation interpolation
-    var targetLeft = (state.threat && state.threat.type === 'locker_left') ? 1 : 0;
-    var targetRight = (state.threat && state.threat.type === 'locker_right') ? 1 : 0;
-    state.lockerLeftOpen += (targetLeft - state.lockerLeftOpen) * Math.min(1, dt * 5.5);
-    state.lockerRightOpen += (targetRight - state.lockerRightOpen) * Math.min(1, dt * 5.5);
-
-    // 4. Neon flicker + violent blackout & dark adaptation snap-back
-    if (state.neonBlackoutTimer > 0) {
-      state.neonBlackoutTimer -= dt;
-      state.neonBrightness = 0.04;
-      if (state.neonBlackoutTimer <= 0) {
-        state.neonBrightness = 1.15;
-        Audio.pulseNeonBuzz(0.95);
-        if (darkAdapt) darkAdapt.triggerFlash(0.76);
-      }
-    } else {
-      state.nextBlackoutTimer -= dt * (0.85 + state.tension * 0.75);
-      if (state.nextBlackoutTimer <= 0 && !state.inspectAction) {
-        state.neonBlackoutTimer = 0.22 + Math.random() * 0.24;
-        state.nextBlackoutTimer = (state.hardMode ? 12 : 18) + Math.random() * 14;
-        Audio.pulseNeonBuzz(0.8);
-      }
-
-      state.neonFlickerTimer -= dt;
-      if (state.neonFlickerTimer <= 0) {
-        var ceilingHot = state.threat && state.threat.type === 'ceiling';
-        state.neonFlickerTimer = ceilingHot ? (0.07 + Math.random() * 0.14) : (1.1 + Math.random() * 3.1);
-        if (ceilingHot || Math.random() < (state.hardMode ? 0.58 : 0.38)) {
-          var prevB = state.neonBrightness;
-          state.neonBrightness = ceilingHot ? (0.14 + Math.random() * 0.86) : (0.56 + Math.random() * 0.44);
-          if (ceilingHot || state.neonBrightness < 0.7) {
-            Audio.pulseNeonBuzz(ceilingHot ? 0.88 : 0.28);
-          }
-          if (ceilingHot && prevB < 0.32 && state.neonBrightness > 0.82 && darkAdapt) {
-            darkAdapt.triggerFlash(0.48);
-          }
-        } else {
-          state.neonBrightness = 1;
-        }
-      } else {
-        state.neonBrightness += (1 - state.neonBrightness) * Math.min(1, dt * 6);
-      }
-    }
-
-    // 5. Peripheral Horror Director + 1.4s Vacuum Silence Telegraph
-    if (state.silenceTelegraphTimer > 0) {
-      state.silenceTelegraphTimer -= dt;
-      if (state.silenceTelegraphTimer <= 0 && state.pendingThreatType) {
-        var nextType = state.pendingThreatType;
-        state.pendingThreatType = null;
-        spawnPeripheralThreat(nextType);
-      }
-    } else if (!state.threat) {
-      state.nextThreatTimer -= dt;
-      if (state.nextThreatTimer <= 0) {
-        var pool = ['locker_left', 'locker_right', 'ceiling', 'situp'];
-        var pickedThreat = pool[Math.floor(Math.random() * pool.length)];
-        if (pickedThreat === 'situp') {
-          spawnPeripheralThreat('situp');
-        } else {
-          // 1.4s Vacuum silence telegraph right before locker slam / ceiling scare!
-          Audio.triggerDeadSilence(1.4);
-          if (proAudio) {
-            proAudio.triggerVacuumSilence(1.4, Audio.getAmbientGain ? Audio.getAmbientGain() : null);
-          }
-          state.pendingThreatType = pickedThreat;
-          state.silenceTelegraphTimer = 1.4;
-        }
-        scheduleNextThreat();
-      }
-    } else {
-      // Active threat drains sanity steadily (fair telegraphing!)
-      state.threat.age += dt;
-      var drainBase = state.threat.type === 'situp' ? 2.6 : (state.hardMode ? 5.6 : 4.2);
-      if (state.threat.flinched) drainBase *= 0.5;
-      state.sanity -= drainBase * dt;
-
-      if (state.threat.age >= state.threat.maxAge) {
-        // Threat retreats on its own after a final chill hit
-        var retreatPan = state.threat.pan;
-        state.threat = null;
-        state.sanity -= state.hardMode ? 10 : 7;
-        clearRadars();
-        Audio.playWhisper(retreatPan);
-        if (proAudio) {
-          proAudio.playVocalHorror('whisper_close', retreatPan * 0.9, 0.1, 0.85, 0.96);
-        }
-        Audio.vibrate([60, 40, 60], el.frame, 'md');
-        flashScreen('red', 240);
-        setLog('Bisikan dingin menembus tengkukmu sebelum ruangan mendadak sunyi lagi...', 'anomaly');
-        refreshAllUI();
-      }
-    }
-
-    // 5b. Periodic 3D False Acoustic Cues behind you in the cold morgue
-    if (!state.threat && state.silenceTelegraphTimer <= 0) {
-      state.falseCueTimer -= dt;
-      if (state.falseCueTimer <= 0) {
-        state.falseCueTimer = (state.hardMode ? 8.5 : 13.0) + Math.random() * 9.5;
-        if (proAudio) {
-          var cues = ['handle', 'step_behind', 'creak'];
-          var chosenCue = cues[Math.floor(Math.random() * cues.length)];
-          proAudio.playFalseCue(chosenCue);
-          if (state.tension > 0.5 && Math.random() < 0.35) {
-            proAudio.playVocalHorror('distant_sob', Math.random() < 0.5 ? -1.6 : 1.6, 0.1, 1.3, 0.45);
-          }
-        }
-      }
-    }
-
-    // Gentle ambient dread drain when standing near possessed body or on Hard Mode
-    var activeBody = state.bodies[state.activeTable];
-    var passiveDrain = state.hardMode ? 0.34 : 0.16;
-    if (activeBody && activeBody.isPossessed) passiveDrain += 0.18;
-    state.sanity -= passiveDrain * dt;
-
-    // Update Sanity bar, Tension, Peripheral Controller & Infrasound Dread Audio
-    var sClamp = Math.max(0, Math.min(100, state.sanity));
-    el.hudSanityVal.textContent = Math.round(sClamp) + '%';
-    el.hudSanityBar.style.width = sClamp + '%';
-    el.hudSanityBar.className = 'sanity-bar' + (sClamp <= 30 ? ' danger' : sClamp <= 60 ? ' warn' : '');
-
-    var dread = Math.min(1, (100 - sClamp) / 100 * 0.78 + (state.threat ? 0.35 : 0) + (activeBody && activeBody.isPossessed ? 0.1 : 0));
-    state.tension = dread;
-    Audio.setDreadLevel(dread);
-    if (proAudio) {
-      proAudio.setInfrasound(dread);
-    }
-
-    if (peripheral) {
-      var lookSide = state.activeTable === 0 ? -1 : state.activeTable === 2 ? 1 : 0;
-      peripheral.update(dt, dread, lookSide);
-    }
-
-    // Heartbeat synced with tension
-    if (dread > 0.28) {
+    // Dread & Heartbeat
+    var panic = clamp((100 - state.calm) / 100 + (state.bang ? 0.35 : 0) + (state.corpseEyeOpen ? 0.35 : 0), 0, 1);
+    Audio.setDreadLevel(panic);
+    if (panic > 0.36) {
       state.heartbeatTimer -= dt;
       if (state.heartbeatTimer <= 0) {
-        Audio.playHeartbeat(dread);
-        state.heartbeatTimer = Math.max(0.55, 1.35 - dread * 0.72);
+        state.heartbeatTimer = lerp(1.15, 0.48, panic);
+        Audio.playHeartbeat(panic);
       }
     }
 
-    // Check Sanity 0 -> Game Over
-    if (state.sanity <= 0) {
-      state.sanity = 0;
-      triggerFailClimax(
-        'Kewarasanmu runtuh di Ruang Pemulasaraan. Bisikan dari balik loker mengambil alih kesadaranmu.',
-        1.5
-      );
+    // Periodic lightweight UI sync
+    if (((state.time * 10) | 0) !== (((state.time - dt) * 10) | 0)) {
+      refreshUI();
     }
   }
 
-  // ==================== 2D CANVAS RENDERING (CHIAROSCURO ANALOG MORGUE) ====================
+  function updateDrip(dt, playSfx) {
+    state.sinkDripTimer -= dt;
+    if (state.sinkDripTimer <= 0) {
+      state.sinkDripTimer = 2.8 + Math.random() * 3.8;
+      state.dripDropY = 258;
+    }
+    if (state.dripDropY > 0) {
+      state.dripDropY += dt * 76;
+      if (state.dripDropY >= 294) {
+        state.dripDropY = -1;
+        if (playSfx) Audio.playSinkDrip(0.72);
+      }
+    }
+  }
+
+  // ==================== PROCEDURAL MORTUARY RENDERER (240x360) ====================
   function render() {
-    if (state.phase === 'start') return;
+    var t = state.time;
+    var ut6 = Math.floor(t * 6) / 6; // 6 FPS uncanny stop-motion clock!
 
-    var w = CW;
-    var h = CH;
-    var b = state.bodies[state.activeTable];
-    var bright = Math.max(0.04, state.neonBrightness);
-    var t = state.elapsed;
-    var ut6 = FX ? FX.uncannyTime(t, 6) : t;
+    // Jumpscare 3-frame lunge renderer
+    if (state.phase === 'climax_scare') {
+      var prog = clamp(state.climaxTimer / state.climaxDuration, 0, 1);
+      Art.drawLungingScare(ctx, VW, VH, state.scareArchetype, prog);
+      return;
+    }
 
-    var failMode = state.phase === 'climax_fail';
-    var winMode = state.phase === 'climax_win';
-    var wallH = h * 0.63;
+    // 1. Draw raw lit scene into offscreen srcCtx (240x360)
+    srcCtx.fillStyle = '#091113';
+    srcCtx.fillRect(0, 0, VW, VH);
 
-    ctx.save();
+    var emissiveBoxes = [];
 
-    // 1. Filthy Clinical Green-Blue Morgue Wall & Damp Concrete Floor
-    var bgGrad = ctx.createLinearGradient(0, 0, 0, h);
-    if (failMode) {
-      bgGrad.addColorStop(0, '#160305');
-      bgGrad.addColorStop(0.6, '#0a0203');
-      bgGrad.addColorStop(1, '#030101');
-    } else if (winMode) {
-      var winProg = Math.min(1, state.climaxTimer / state.climaxDuration);
-      bgGrad.addColorStop(0, 'rgb(' + Math.round(11 + winProg * 42) + ',' + Math.round(24 + winProg * 34) + ',' + Math.round(26 + winProg * 14) + ')');
-      bgGrad.addColorStop(0.64, '#071113');
-      bgGrad.addColorStop(1, '#040809');
+    if (state.viewMode === 'inspect' && state.phase !== 'start') {
+      drawInspectView(srcCtx, t, ut6, emissiveBoxes);
     } else {
-      bgGrad.addColorStop(0, '#0c1c20');
-      bgGrad.addColorStop(0.38, '#081418');
-      bgGrad.addColorStop(0.63, '#050d10');
-      bgGrad.addColorStop(1, '#020506');
-    }
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, w, h);
-
-    // Apply tiled clinical grunge + damp plaster blotches onto morgue wall
-    if (FX) {
-      FX.applyGrunge(ctx, 0, 0, w, wallH, 'tile', 0.52 * Math.min(1, 0.35 + bright * 0.65), 41);
-      FX.applyGrunge(ctx, 0, 0, w, wallH, 'plaster', 0.38, 77);
-      // Gritty wet floor texture
-      FX.applyGrunge(ctx, 0, wallH, w, h - wallH, 'plaster', 0.42, 91);
+      drawWallView(srcCtx, t, ut6, emissiveBoxes);
     }
 
-    // Subtle vertical seepage & rust water streaks down the freezing tiled wall
-    ctx.fillStyle = 'rgba(2, 6, 7, 0.42)';
-    for (var st = 0; st < 7; st++) {
-      var sx = ((st * 53 + 19) % (w - 24)) + 12;
-      var sh = 38 + ((st * 29) % 78);
-      ctx.fillRect(sx, 8, 2 + (st % 2), sh);
-      ctx.fillStyle = 'rgba(42, 22, 14, 0.16)';
-      ctx.fillRect(sx - 1, 14, 4, sh * 0.65);
-      ctx.fillStyle = 'rgba(2, 6, 7, 0.42)';
-    }
+    // Cold floating frost / dust motes
+    Art.updateAndDrawDust(srcCtx, frostMotes, 0.016, t, VW, VH, 'rgba(182, 224, 228, 0.45)');
 
-    // Oxidized dado molding & wet floor baseboard seam
-    ctx.fillStyle = '#091012';
-    ctx.fillRect(0, wallH - 3, w, 6);
-    if (FX) {
-      FX.applyGrunge(ctx, 0, wallH - 3, w, 6, 'rust', 0.55, 211);
-    }
+    // 2. Route through HorrorArtisanal Per-Pixel Night-Pass (Bayer 4x4 + Flashlight + RGB Chroma!)
+    var panic = state.phase === 'playing'
+      ? clamp((100 - state.calm) / 100 + (state.bang ? 0.34 : 0) + (state.corpseEyeOpen ? 0.32 : 0), 0, 1)
+      : 0.15;
 
-    // Floor mortuary drainage grate & wet specular reflection beneath gurney
-    var drainX = w * 0.5 - 22;
-    var drainY = h * 0.87;
-    ctx.fillStyle = '#020405';
-    ctx.fillRect(drainX, drainY, 44, 12);
-    ctx.strokeStyle = 'rgba(72, 96, 98, 0.25)';
-    ctx.lineWidth = 1;
-    for (var gx = drainX + 4; gx < drainX + 42; gx += 6) {
-      ctx.beginPath();
-      ctx.moveTo(gx, drainY + 1);
-      ctx.lineTo(gx, drainY + 11);
-      ctx.stroke();
-    }
+    var amb = state.phase === 'climax_dread'
+      ? 0.07
+      : state.phase === 'climax_win'
+        ? 0.42 + (state.climaxTimer / state.climaxDuration) * 0.48
+        : (0.20 + state.neonLevel * 0.24);
 
-    // Wet neon puddle sheen on floor
-    if (!failMode && bright > 0.12) {
-      var puddle = ctx.createRadialGradient(w * 0.5, h * 0.84, 8, w * 0.5, h * 0.84, w * 0.44);
-      puddle.addColorStop(0, 'rgba(116, 188, 178, ' + (0.09 * bright).toFixed(3) + ')');
-      puddle.addColorStop(0.55, 'rgba(54, 102, 100, ' + (0.04 * bright).toFixed(3) + ')');
-      puddle.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = puddle;
-      ctx.fillRect(0, wallH, w, h - wallH);
-    }
+    var beamPow = state.phase === 'climax_dread' ? 0.42 : (state.blackoutTimer > 0 ? 1.15 : 0.96);
 
-    // 2. Overhead Aging Industrial Fluorescent Tube & Chiaroscuro Cone
-    var tubeW = w * 0.56;
-    var tubeX = (w - tubeW) * 0.5;
-    var tubeY = 14;
-
-    // Rusted industrial reflector hood
-    ctx.fillStyle = '#121b1e';
-    ctx.fillRect(tubeX - 10, tubeY - 5, tubeW + 20, 14);
-    if (FX) {
-      FX.applyGrunge(ctx, tubeX - 10, tubeY - 5, tubeW + 20, 14, 'rust', 0.55, 19);
-    }
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(tubeX - 10, tubeY - 5, tubeW + 20, 14);
-
-    // Flickering sickly cold phosphor tube (darkens at burnt ends)
-    var tubeGrad = ctx.createLinearGradient(tubeX, tubeY, tubeX + tubeW, tubeY);
-    if (failMode) {
-      tubeGrad.addColorStop(0, 'rgba(90, 12, 18, 0.35)');
-      tubeGrad.addColorStop(0.5, 'rgba(210, 32, 42, 0.55)');
-      tubeGrad.addColorStop(1, 'rgba(90, 12, 18, 0.35)');
-    } else {
-      tubeGrad.addColorStop(0, 'rgba(72, 92, 88, ' + (0.45 * bright).toFixed(2) + ')');
-      tubeGrad.addColorStop(0.14, 'rgba(198, 242, 232, ' + (0.9 * bright).toFixed(2) + ')');
-      tubeGrad.addColorStop(0.86, 'rgba(198, 242, 232, ' + (0.9 * bright).toFixed(2) + ')');
-      tubeGrad.addColorStop(1, 'rgba(65, 84, 80, ' + (0.4 * bright).toFixed(2) + ')');
-    }
-    ctx.fillStyle = tubeGrad;
-    ctx.fillRect(tubeX, tubeY, tubeW, 5);
-
-    // Volumetric chiaroscuro light cone (bright center, suffocating shadows at sides)
-    if (!failMode && bright > 0.08) {
-      var coneGrad = ctx.createLinearGradient(0, tubeY, 0, h * 0.88);
-      coneGrad.addColorStop(0, 'rgba(150, 224, 212, ' + (0.18 * bright).toFixed(3) + ')');
-      coneGrad.addColorStop(0.45, 'rgba(84, 152, 146, ' + (0.065 * bright).toFixed(3) + ')');
-      coneGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = coneGrad;
-      ctx.beginPath();
-      ctx.moveTo(tubeX, tubeY + 5);
-      ctx.lineTo(tubeX + tubeW, tubeY + 5);
-      ctx.lineTo(w * 0.94, h * 0.88);
-      ctx.lineTo(w * 0.06, h * 0.88);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    // Heavy chiaroscuro side falloff shadows (drowns left & right walls)
-    var sideShadowL = ctx.createLinearGradient(0, 0, w * 0.34, 0);
-    sideShadowL.addColorStop(0, 'rgba(0, 0, 0, ' + (0.78 - bright * 0.14).toFixed(2) + ')');
-    sideShadowL.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = sideShadowL;
-    ctx.fillRect(0, 0, w * 0.34, h);
-
-    var sideShadowR = ctx.createLinearGradient(w, 0, w * 0.66, 0);
-    sideShadowR.addColorStop(0, 'rgba(0, 0, 0, ' + (0.78 - bright * 0.14).toFixed(2) + ')');
-    sideShadowR.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = sideShadowR;
-    ctx.fillRect(w * 0.66, 0, w * 0.34, h);
-
-    // Ceiling reflection apparition (6 FPS uncanny upside-down entity!)
-    if (state.threat && state.threat.type === 'ceiling') {
-      var cVis = 0.68 + Math.sin(ut6 * 11) * 0.22;
-      if (FX) {
-        FX.drawChiaroscuroGhost(ctx, w * 0.5, 48, 0.86, 'upside_down', t, cVis, {
-          fps: 6,
-          scream: true,
-          jitter: 1.7,
-          eyeColor: 'rgba(232, 248, 244, 0.92)'
-        });
-      }
-    }
-
-    // 3. Bank of 6 Rusted Cold-Storage Lockers (L-01 .. L-06)
-    var lockerTop = h * 0.175;
-    var lockerH = h * 0.145;
-    var lockerGap = 7;
-    var lockerW = (w - 36 - lockerGap * 2) / 3;
-    var startX = 18;
-
-    // Recessed dark mortuary locker cabinet housing shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.66)';
-    ctx.fillRect(startX - 5, lockerTop - 5, w - 26, lockerH * 2 + 17);
-
-    for (var row = 0; row < 2; row++) {
-      for (var col = 0; col < 3; col++) {
-        var lx = startX + col * (lockerW + lockerGap);
-        var ly = lockerTop + row * (lockerH + 7);
-        var lockerNum = row * 3 + col + 1;
-
-        var isLeftTarget = row === 1 && col === 0;
-        var isRightTarget = row === 1 && col === 2;
-        var openAmt = isLeftTarget ? state.lockerLeftOpen : isRightTarget ? state.lockerRightOpen : 0;
-
-        // Pitch-black freezing interior cavity
-        ctx.fillStyle = '#010203';
-        ctx.fillRect(lx, ly, lockerW, lockerH);
-
-        // Peeking Chiaroscuro Ghost inside cracked-open locker (6 FPS uncanny stutter!)
-        if (openAmt > 0.08) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(lx, ly, lockerW, lockerH);
-          ctx.clip();
-
-          // Chilled frost fog spilling out of cavity
-          var fogG = ctx.createRadialGradient(
-            isLeftTarget ? lx + lockerW - 10 : lx + 10,
-            ly + lockerH * 0.55,
-            2,
-            isLeftTarget ? lx + lockerW - 10 : lx + 10,
-            ly + lockerH * 0.55,
-            lockerW * 0.65
-          );
-          fogG.addColorStop(0, 'rgba(142, 206, 204, ' + (0.22 * openAmt).toFixed(2) + ')');
-          fogG.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = fogG;
-          ctx.fillRect(lx, ly, lockerW, lockerH);
-
-          var faceX = isLeftTarget ? lx + lockerW - 13 : lx + 13;
-          var faceY = ly + lockerH * 0.54;
-          if (FX) {
-            FX.drawChiaroscuroGhost(
-              ctx,
-              faceX,
-              faceY,
-              0.56 + openAmt * 0.24,
-              isLeftTarget ? 'peeker_face' : 'morgue_face',
-              t,
-              Math.min(0.95, openAmt * 1.15),
-              {
-                fps: 6,
-                hands: true,
-                scream: state.threat && state.threat.age > 5.5,
-                tilt: isLeftTarget ? 0.22 : -0.22,
-                jitter: 1.4,
-                eyeColor: 'rgba(225, 240, 236, 0.88)'
-              }
-            );
-          }
-          ctx.restore();
-        }
-
-        // Weathered Cold-Steel Door with Rust Grunge & Condensation
-        var doorShift = openAmt * (isLeftTarget ? -24 : 24);
-        var dx = lx + doorShift;
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(dx, ly, lockerW, lockerH);
-        ctx.clip();
-
-        var lGrad = ctx.createLinearGradient(dx, ly, dx + lockerW, ly + lockerH);
-        lGrad.addColorStop(0, '#27363b');
-        lGrad.addColorStop(0.45, '#192428');
-        lGrad.addColorStop(1, '#0d1417');
-        ctx.fillStyle = lGrad;
-        ctx.fillRect(dx, ly, lockerW, lockerH);
-
-        // Apply procedural rust & corroded steel grime onto every locker door
-        if (FX) {
-          FX.applyGrunge(ctx, dx, ly, lockerW, lockerH, 'rust', 0.52, 100 + lockerNum * 17);
-          FX.applyGrunge(ctx, dx, ly, lockerW, lockerH, 'plaster', 0.24, 210 + lockerNum * 11);
-        }
-
-        // Dark bottom grime & frost condensation drip
-        var seamG = ctx.createLinearGradient(dx, ly + lockerH - 14, dx, ly + lockerH);
-        seamG.addColorStop(0, 'rgba(0, 0, 0, 0)');
-        seamG.addColorStop(1, 'rgba(2, 4, 5, 0.72)');
-        ctx.fillStyle = seamG;
-        ctx.fillRect(dx, ly + lockerH - 14, lockerW, 14);
-
-        // Recessed specular bevel & corner rivets
-        ctx.strokeStyle = 'rgba(148, 200, 194, ' + (0.18 * bright).toFixed(2) + ')';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(dx + 0.5, ly + 0.5, lockerW - 1, lockerH - 1);
-
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-        ctx.fillRect(dx + 3, ly + 3, 2, 2);
-        ctx.fillRect(dx + lockerW - 5, ly + 3, 2, 2);
-        ctx.fillRect(dx + 3, ly + lockerH - 5, 2, 2);
-        ctx.fillRect(dx + lockerW - 5, ly + lockerH - 5, 2, 2);
-
-        // Heavy oxidized steel handle with drop shadow
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-        ctx.fillRect(dx + lockerW - 9, ly + lockerH * 0.34 + 2, 4, lockerH * 0.32);
-        ctx.fillStyle = '#485a60';
-        ctx.fillRect(dx + lockerW - 11, ly + lockerH * 0.34, 3.5, lockerH * 0.3);
-        ctx.fillStyle = 'rgba(185, 224, 218, ' + (0.28 * bright).toFixed(2) + ')';
-        ctx.fillRect(dx + lockerW - 11, ly + lockerH * 0.34, 1, lockerH * 0.3);
-
-        // Worn stenciled locker code
-        ctx.fillStyle = 'rgba(182, 214, 208, ' + (0.36 * Math.min(1, 0.35 + bright)).toFixed(2) + ')';
-        ctx.font = 'bold 8px monospace';
-        ctx.fillText('L-0' + lockerNum, dx + 6, ly + 13);
-
-        ctx.restore();
-      }
-    }
-
-    // 4. Background Corner Gurney & Sitting Shrouded Figure (6 FPS Pocong!)
-    var situpActive = state.threat && state.threat.type === 'situp';
-    if (situpActive || state.situpDropFx > 0) {
-      var sitAngle = situpActive
-        ? Math.min(1, state.threat.age * 0.68)
-        : (state.situpDropFx / 0.55) * 0.45;
-
-      ctx.save();
-      ctx.translate(w - 54, h * 0.53);
-      // Distant shadowed rusted gurney corner
-      ctx.fillStyle = 'rgba(10, 16, 18, 0.94)';
-      ctx.fillRect(-38, 6, 82, 9);
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
-      ctx.fillRect(-30, 15, 6, 26);
-
-      // Sitting shrouded entity rendered via Chiaroscuro 6 FPS Pocong
-      if (FX) {
-        FX.drawChiaroscuroGhost(ctx, -2, -26 + (1 - sitAngle) * 18, 0.64, 'pocong', t, 0.62 + sitAngle * 0.34, {
-          fps: 6,
-          tilt: -0.18 - sitAngle * 0.28,
-          scream: sitAngle > 0.72,
-          jitter: 1.3
-        });
-      }
-      ctx.restore();
-    }
-
-    // 5. Foreground Stainless Steel Mortuary Gurney (MEJA A / B / C) with Rust Grunge
-    var tableY = h * 0.68;
-    var tableW = w * 0.84;
-    var tableX = (w - tableW) * 0.5;
-    var tableH = 28;
-
-    // Deep suffocating shadow pooled beneath gurney
-    var floorSh = ctx.createRadialGradient(w * 0.5, tableY + 64, 18, w * 0.5, tableY + 64, tableW * 0.54);
-    floorSh.addColorStop(0, 'rgba(0, 0, 0, 0.92)');
-    floorSh.addColorStop(0.7, 'rgba(0, 0, 0, 0.56)');
-    floorSh.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = floorSh;
-    ctx.beginPath();
-    ctx.ellipse(w * 0.5, tableY + 64, tableW * 0.54, 18, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Rusted Steel Legs & Cross-Brace (clipped rust grunge!)
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(tableX + 22, tableY + tableH, 12, 48);
-    ctx.rect(tableX + tableW - 34, tableY + tableH, 12, 48);
-    ctx.rect(tableX + 22, tableY + tableH + 22, tableW - 44, 6);
-    ctx.clip();
-
-    var legGrad = ctx.createLinearGradient(tableX + 22, tableY + tableH, tableX + 34, tableY + tableH);
-    legGrad.addColorStop(0, '#141d20');
-    legGrad.addColorStop(0.45, '#33444a');
-    legGrad.addColorStop(1, '#0d1416');
-    ctx.fillStyle = legGrad;
-    ctx.fillRect(tableX + 22, tableY + tableH, 12, 48);
-    ctx.fillRect(tableX + tableW - 34, tableY + tableH, 12, 48);
-    ctx.fillStyle = '#243237';
-    ctx.fillRect(tableX + 22, tableY + tableH + 22, tableW - 44, 6);
-
-    if (FX) {
-      FX.applyGrunge(ctx, tableX + 18, tableY + tableH, tableW - 36, 52, 'rust', 0.62, 303);
-    }
-    ctx.restore();
-
-    // Heavy rubber caster wheels
-    ctx.fillStyle = '#090c0d';
-    ctx.beginPath();
-    ctx.arc(tableX + 28, tableY + tableH + 49, 5, 0, Math.PI * 2);
-    ctx.arc(tableX + tableW - 28, tableY + tableH + 49, 5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Gurney Brushed & Corroded Stainless Steel Deck
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(tableX, tableY, tableW, tableH);
-    ctx.clip();
-
-    var steelGrad = ctx.createLinearGradient(tableX, tableY, tableX, tableY + tableH);
-    steelGrad.addColorStop(0, '#5a6e74');
-    steelGrad.addColorStop(0.28, '#38484e');
-    steelGrad.addColorStop(0.75, '#1d282c');
-    steelGrad.addColorStop(1, '#0c1214');
-    ctx.fillStyle = steelGrad;
-    ctx.fillRect(tableX, tableY, tableW, tableH);
-
-    // Rust & fluid grime across stainless steel table edges
-    if (FX) {
-      FX.applyGrunge(ctx, tableX, tableY, tableW, tableH, 'rust', 0.34, 317);
-      FX.applyGrunge(ctx, tableX, tableY, tableW, tableH, 'plaster', 0.24, 331);
-    }
-
-    // Recessed fluid drainage trough line
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-    ctx.fillRect(tableX + 8, tableY + 3, tableW - 16, 2);
-    ctx.fillStyle = 'rgba(176, 224, 218, ' + (0.24 * bright).toFixed(2) + ')';
-    ctx.fillRect(tableX + 8, tableY + 5, tableW - 16, 1);
-
-    // Top specular highlight under flickering neon
-    ctx.strokeStyle = 'rgba(175, 226, 218, ' + (0.28 * bright).toFixed(2) + ')';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(tableX + 0.5, tableY + 0.5, tableW - 1, tableH - 1);
-    ctx.restore();
-
-    // Weathered riveted table stencil plate
-    ctx.fillStyle = 'rgba(6, 12, 14, 0.85)';
-    ctx.fillRect(w * 0.5 - 35, tableY + 8, 70, 14);
-    ctx.strokeStyle = 'rgba(136, 198, 190, 0.25)';
-    ctx.lineWidth = 0.8;
-    ctx.strokeRect(w * 0.5 - 35, tableY + 8, 70, 14);
-    ctx.fillStyle = 'rgba(162, 224, 214, ' + (0.78 * Math.min(1, 0.4 + bright * 0.6)).toFixed(2) + ')';
-    ctx.font = 'bold 10px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(b ? b.tableLabel : 'MEJA', w * 0.5, tableY + 18);
-    ctx.textAlign = 'left';
-
-    // 6. SHROUDED BODY (KAIN KAFAN) — Fabric Grunge + Stained Folds + 6 FPS Stir
-    if (b) {
-      drawShroudedBody(b, w, tableY, bright, failMode, winMode, t, ut6);
-    }
-
-    // 7. Interactive Tool Overlays
-    if (state.inspectAction) {
-      var prog = state.inspectAction.elapsed / state.inspectAction.duration;
-      if (state.inspectAction.type === 'tag') {
-        var lxPos = tableX + 30 + prog * (tableW - 60);
-        var lyPos = tableY - 22;
-        ctx.strokeStyle = 'rgba(255, 52, 62, 0.42)';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(w * 0.5, h);
-        ctx.lineTo(lxPos, lyPos);
-        ctx.stroke();
-
-        var dotG = ctx.createRadialGradient(lxPos, lyPos, 1, lxPos, lyPos, 14);
-        dotG.addColorStop(0, 'rgba(255, 65, 75, 0.95)');
-        dotG.addColorStop(0.4, 'rgba(255, 40, 52, 0.35)');
-        dotG.addColorStop(1, 'rgba(255, 40, 52, 0)');
-        ctx.fillStyle = dotG;
-        ctx.beginPath();
-        ctx.arc(lxPos, lyPos, 14, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = 'rgba(255, 95, 105, 0.72)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(lxPos, lyPos, 10, 0, Math.PI * 2);
-        ctx.stroke();
-      } else {
-        var cxSpot = w * 0.48 + Math.sin(prog * Math.PI * 2) * 26;
-        var cySpot = tableY - 24;
-        var spot = ctx.createRadialGradient(cxSpot, cySpot, 4, cxSpot, cySpot, 52);
-        spot.addColorStop(0, 'rgba(195, 245, 236, 0.3)');
-        spot.addColorStop(0.55, 'rgba(120, 195, 188, 0.1)');
-        spot.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = spot;
-        ctx.beginPath();
-        ctx.arc(cxSpot, cySpot, 52, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    // 8. Victory Golden Seal Mandala Climax
-    if (winMode) {
-      var wp = Math.min(1, state.climaxTimer / state.climaxDuration);
-      ctx.save();
-      ctx.translate(w * 0.5, tableY - 26);
-      ctx.rotate(t * 0.75);
-      ctx.strokeStyle = 'rgba(245, 212, 138, ' + (0.85 * (1 - wp * 0.35)).toFixed(2) + ')';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.arc(0, 0, 26 + wp * 58, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(0, 0, 14 + wp * 34, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // 9. Game Over Wake-Up Entity Lunge (6 FPS Chiaroscuro Morgue Face!)
-    if (failMode && FX) {
-      var fp = Math.min(1, state.climaxTimer / 0.55);
-      FX.drawChiaroscuroGhost(ctx, w * 0.5, h * 0.48, 1.45 + fp * 1.4, 'morgue_face', t, 1, {
-        fps: 6,
-        scream: true,
-        hands: true,
-        jitter: 2.8,
-        eyeColor: '#ff2b3a'
-      });
-    }
-
-    // 10. Silent 0.35s Peripheral Edge Peek ("Did I just see that?!")
-    if (peripheral && !failMode && !winMode) {
-      peripheral.draw(ctx, w, h, t);
-    }
-
-    // 11. Cold Condensation Motes & Active FX Particles
-    for (var i = 0; i < state.mistMotes.length; i++) {
-      var mt = state.mistMotes[i];
-      ctx.fillStyle = 'rgba(175, 224, 218, ' + (mt.alpha * bright).toFixed(3) + ')';
-      ctx.beginPath();
-      ctx.arc(mt.x, mt.y, mt.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    for (var k = 0; k < state.particles.length; k++) {
-      var pt = state.particles[k];
-      var a = Math.max(0, pt.life / pt.maxLife);
-      if (pt.kind === 'gold') {
-        ctx.fillStyle = 'rgba(248, 214, 134, ' + a.toFixed(2) + ')';
-      } else if (pt.kind === 'kamper') {
-        ctx.fillStyle = 'rgba(175, 245, 232, ' + a.toFixed(2) + ')';
-      } else {
-        ctx.fillStyle = 'rgba(16, 12, 14, ' + (a * 0.85).toFixed(2) + ')';
-      }
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // 12. Dark Adaptation Glare / Post-Flash Blindness
-    if (darkAdapt) {
-      darkAdapt.draw(ctx, w, h);
-    }
-
-    // 13. Analog VHS Chiaroscuro Post-Pass (Grain, Scanlines, Vignette, Chromatic Tear)
-    if (FX) {
-      FX.drawPostFX(ctx, w, h, t, failMode ? 1.0 : state.tension, 'vhs');
-    }
-
-    ctx.restore();
+    Art.renderNightPass(srcCtx, ctx, outImg, {
+      mode: 'flashlight',
+      beamCx: state.beamX,
+      beamCy: state.beamY,
+      beamRadius: state.viewMode === 'inspect' ? 142 : 126,
+      beamPower: beamPow,
+      ambient: amb,
+      flash: state.flashAmt,
+      darkBlind: state.darkBlind,
+      panic: panic,
+      chromaShift: panic > 0.62 ? 2 : (panic > 0.36 ? 1 : 0),
+      time: t,
+      emissiveBoxes: emissiveBoxes
+    });
   }
 
-  function traceShroudPath(c, cx, tableY, breathOffset) {
+  // -------------------- VIEW A: MORTUARY FREEZER WALL (LOKER 01-06) --------------------
+  function drawWallView(c, t, ut6, emissiveBoxes) {
+    // Tiled mortuary back wall + damp ceiling plaster
+    c.drawImage(texTile, 0, 0);
+    c.drawImage(texPlaster, 0, 0, VW, 52, 0, 0, VW, 52);
+
+    // Subtle perspective ceiling border & fluorescent tube fixture
+    c.fillStyle = '#182426';
+    c.fillRect(0, 48, VW, 4);
+
+    // Flickering cold blue-green fluorescent ceiling strip
+    var tubeOn = state.neonLevel > 0.25 && state.phase !== 'climax_dread';
+    c.fillStyle = '#253336';
+    c.fillRect(62, 18, 116, 9);
+    if (tubeOn) {
+      c.fillStyle = state.phase === 'climax_win' ? '#e8e2c8' : '#b8ece6';
+      c.fillRect(66, 21, 108, 4);
+      emissiveBoxes.push({ x: 64, y: 19, w: 112, h: 8, boost: 0.72 * state.neonLevel });
+    } else {
+      c.fillStyle = '#2a383a';
+      c.fillRect(66, 21, 108, 4);
+    }
+
+    // High frosted transom window (faint cold night sky glow; warms at subuh victory!)
+    c.fillStyle = state.phase === 'climax_win' ? '#58787e' : '#18282c';
+    c.fillRect(16, 56, 76, 22);
+    c.fillStyle = state.phase === 'climax_win' ? 'rgba(220, 214, 180, 0.28)' : 'rgba(116, 178, 188, 0.14)';
+    c.fillRect(18, 58, 72, 9);
+    c.strokeStyle = '#384c50';
+    c.lineWidth = 1;
+    c.strokeRect(16.5, 56.5, 75, 21);
+    // Frosted window mullions
+    c.fillStyle = '#1e2c2f';
+    c.fillRect(41, 56, 2, 22);
+    c.fillRect(66, 56, 2, 22);
+
+    // Wall-mounted Digital Freezer Thermostat Box (top right above lockers)
+    c.fillStyle = '#141c1e';
+    c.fillRect(156, 55, 64, 24);
+    c.strokeStyle = '#3c4c4f';
+    c.strokeRect(156.5, 55.5, 63, 23);
+    // Digital LED readout
+    var tempHot = state.roomTemp > -1.0;
+    c.fillStyle = '#05090a';
+    c.fillRect(160, 59, 56, 16);
+    c.font = 'bold 10px "Courier New", monospace';
+    c.fillStyle = tempHot ? '#ff4652' : '#7ae4ec';
+    c.fillText(state.roomTemp.toFixed(1) + 'C', 166, 70);
+    emissiveBoxes.push({ x: 159, y: 58, w: 58, h: 18, boost: 0.65 });
+
+    // Stainless-steel cold storage bank recess frame
+    c.fillStyle = '#0c1315';
+    c.fillRect(14, 86, 212, 158);
+    c.strokeStyle = '#334447';
+    c.strokeRect(14.5, 86.5, 211, 157);
+
+    // Draw 6 Brushed Stainless-Steel Cold-Storage Lockers (01..06)
+    for (var i = 0; i < 6; i++) {
+      var r = LOCKER_RECTS[i];
+      var lk = state.lockers[i];
+      var isSel = i === state.activeLocker && state.phase === 'playing';
+      var isBang = state.bang && state.bang.lockerIdx === i;
+
+      var jx = 0, jy = 0;
+      if (isBang && state.bang.stage === 'bang') {
+        jx = Math.sin(ut6 * 67 + i) * 2.2;
+        jy = Math.cos(ut6 * 53 + i) * 1.4;
+      } else if (isBang && state.bang.stage === 'scrape') {
+        jx = Math.sin(ut6 * 31) * 0.8;
+      }
+
+      var rx = (r.x + jx) | 0;
+      var ry = (r.y + jy) | 0;
+
+      // Dark interior gap behind banging locker door!
+      if (isBang) {
+        c.fillStyle = '#020304';
+        c.fillRect(r.x, r.y, r.w, r.h);
+        // Uncanny shadow eyes peering through slight crack!
+        if (state.bang.stage === 'bang') {
+          c.drawImage(portraitShadow[Math.floor(ut6 * 2) & 1], 14, 16, 48, 52, r.x + 8, r.y + 8, r.w - 16, r.h - 16);
+        }
+      }
+
+      // Steel panel surface (slightly ajar when banging)
+      var ajar = isBang ? (state.bang.stage === 'bang' ? 5 : 2) : 0;
+      c.drawImage(texSteel, (i % 3) * 20, (i > 2 ? 32 : 0), 62, 68, rx - ajar, ry, r.w, r.h);
+
+      // Bevel highlights & frosty condensation streaks
+      var isSealedWin = state.phase === 'climax_win' && i === state.possessedIdx;
+      c.strokeStyle = isBang ? '#a62630' : (isSealedWin ? '#e6cc8a' : (isSel ? '#7ad4dc' : '#4a5c5f'));
+      c.lineWidth = (isSel || isBang || isSealedWin) ? 1.5 : 1;
+      c.strokeRect(rx - ajar + 0.5, ry + 0.5, r.w - 1, r.h - 1);
+      if (isSealedWin) {
+        emissiveBoxes.push({ x: rx, y: ry, w: r.w, h: r.h, boost: 0.45 });
+      }
+
+      // Frosty condensation top rim
+      c.fillStyle = 'rgba(186, 224, 230, 0.14)';
+      c.fillRect(rx - ajar + 2, ry + 2, r.w - 4, 8);
+
+      // Locker Number Stencil & Nameplate Slot
+      c.fillStyle = '#10181a';
+      c.fillRect(rx - ajar + 6, ry + 7, 22, 12);
+      c.font = 'bold 9px "Courier New", monospace';
+      c.fillStyle = isBang ? '#ff646e' : (isSel ? '#9ae8f0' : '#b2c4c1');
+      c.fillText('0' + (i + 1), rx - ajar + 11, ry + 16);
+
+      // Clinical paper card slot
+      c.fillStyle = lk && lk.checkedTag ? '#c4bca6' : '#586464';
+      c.fillRect(rx - ajar + 32, ry + 8, 22, 10);
+      if (lk && lk.anomaliesFound.length > 0) {
+        c.fillStyle = '#9e1c24';
+        c.fillRect(rx - ajar + 34, ry + 11, 16, 3);
+      }
+
+      // Heavy Industrial Chrome Latch Handle (right side of door)
+      c.fillStyle = '#253133';
+      c.fillRect(rx - ajar + r.w - 12, ry + 26, 7, 22);
+      c.fillStyle = isBang ? '#c44a54' : '#7b8f91';
+      c.fillRect(rx - ajar + r.w - 10, ry + 28, 3, 18);
+
+      // Articulated crooked pale fingers prying the right seam when banging!
+      if (isBang && state.bang.stage === 'bang') {
+        var fX = r.x + r.w - 4;
+        var fY = r.y + 30 + Math.sin(ut6 * 14) * 2;
+        c.fillStyle = '#070a0b';
+        c.fillRect(fX - 2, fY - 1, 7, 16);
+        c.fillStyle = '#a4b4b0';
+        c.fillRect(fX - 1, fY, 5, 3);
+        c.fillRect(fX - 2, fY + 4, 6, 3);
+        c.fillRect(fX - 1, fY + 8, 5, 3);
+        c.fillStyle = '#232026'; // cyanotic nails
+        c.fillRect(fX - 1, fY, 2, 2);
+        c.fillRect(fX - 2, fY + 4, 2, 2);
+      }
+
+      // Subtle green/red inspection LED dot
+      if (lk && (lk.checkedTag || lk.anomaliesFound.length > 0)) {
+        c.fillStyle = lk.anomaliesFound.length > 0 ? '#e03440' : '#4fa896';
+        c.fillRect(rx - ajar + 7, ry + r.h - 9, 3, 3);
+      }
+    }
+
+    // Damp stainless-steel drainage floor & corner sink (right)
+    c.fillStyle = '#152022';
+    c.fillRect(0, 248, VW, VH - 248);
+    // Floor tile grid lines
+    c.strokeStyle = 'rgba(8, 13, 14, 0.55)';
+    c.lineWidth = 1;
+    for (var fx = 0; fx < VW; fx += 24) {
+      c.beginPath(); c.moveTo(fx, 248); c.lineTo(fx - 18, VH); c.stroke();
+    }
+    for (var fy = 264; fy < VH; fy += 22) {
+      c.beginPath(); c.moveTo(0, fy); c.lineTo(VW, fy); c.stroke();
+    }
+
+    // Corner Stainless Sink & Dripping Pipe (right mid-lower)
+    c.fillStyle = '#2a393b';
+    c.fillRect(194, 250, 42, 46);
+    c.fillStyle = '#485c5e';
+    c.fillRect(196, 252, 38, 8);
+    c.fillStyle = '#6c8284';
+    c.fillRect(212, 244, 4, 10);
+    // Falling animated water droplet
+    if (state.dripDropY > 0) {
+      c.fillStyle = '#9be8f0';
+      c.fillRect(213, state.dripDropY | 0, 2, 4);
+    }
+
+    // Foreground Draped Stainless-Steel Autopsy Trolley Silhouette
+    c.fillStyle = '#0e1618';
+    c.fillRect(18, 286, 152, 8);
+    c.fillStyle = '#3b4c4f';
+    c.fillRect(20, 286, 148, 3);
+    c.fillStyle = '#1c282b';
+    c.fillRect(30, 294, 5, 58);
+    c.fillRect(154, 294, 5, 58);
+    // Folded white mortuary sheet resting on foreground trolley
+    c.fillStyle = '#8b9692';
+    c.fillRect(32, 278, 96, 8);
+    c.fillStyle = '#606d6a';
+    c.fillRect(36, 282, 88, 4);
+  }
+
+  // -------------------- VIEW B: CLOSE-UP OPEN DRAWER / AUTOPSY TRAY --------------------
+  function drawInspectView(c, t, ut6, emissiveBoxes) {
+    var lk = state.lockers[state.activeLocker];
+    var slideOff = (1 - state.drawerAnim) * 44;
+
+    // Dark mortuary room backdrop behind open tray
+    c.drawImage(texTile, 0, 0);
+    c.fillStyle = 'rgba(4, 9, 10, 0.72)';
+    c.fillRect(0, 0, VW, VH);
+
+    // Cold steel locker cavity tunnel at top
+    c.fillStyle = '#060a0b';
+    c.fillRect(24, 34, 192, 60);
+    c.strokeStyle = '#334447';
+    c.strokeRect(24.5, 34.5, 191, 59);
+
+    // Stainless-steel freezer drawer tray extending forward in perspective
+    c.save();
+    c.translate(0, slideOff);
+
+    // Steel rails
+    c.fillStyle = '#3b4d50';
+    c.fillRect(26, 68, 8, 240);
+    c.fillRect(206, 68, 8, 240);
+
+    // Main brushed steel cadaver tray
+    c.drawImage(texSteel, 0, 0, 140, 120, 34, 66, 172, 250);
+    c.strokeStyle = '#6d8285';
+    c.strokeRect(34.5, 66.5, 171, 249);
+
+    // Frosty condensation pools on metal tray
+    c.fillStyle = 'rgba(170, 224, 232, 0.14)';
+    c.fillRect(38, 72, 164, 14);
+    c.fillRect(42, 270, 156, 36);
+
+    if (lk.isEmpty) {
+      // Empty frosty tray + Pak Danu's dropped RSUD ID badge in upper corner!
+      c.fillStyle = 'rgba(12, 20, 22, 0.45)';
+      c.fillRect(50, 96, 140, 180);
+      // Scratch marks inside empty steel tray
+      c.strokeStyle = 'rgba(165, 192, 196, 0.35)';
+      c.lineWidth = 1;
+      for (var s = 0; s < 4; s++) {
+        c.beginPath();
+        c.moveTo(74 + s * 6, 118);
+        c.lineTo(70 + s * 7, 164);
+        c.stroke();
+      }
+      // Dropped hospital ID card (Danu)
+      c.fillStyle = '#c8c2b0';
+      c.fillRect(142, 108, 24, 32);
+      c.fillStyle = '#26383a';
+      c.fillRect(146, 112, 16, 12);
+      c.fillStyle = '#8e1c24';
+      c.fillRect(145, 128, 18, 3);
+      c.fillStyle = '#4a5250';
+      c.fillRect(145, 134, 14, 2);
+      c.restore();
+      return;
+    }
+
+    // --- SHROUDED CADAVER ON STAINLESS TRAY ---
+    var convulseX = 0;
+    var convulseY = 0;
+    if (state.recoilTimer > 0) {
+      convulseX = Math.sin(ut6 * 54) * 3.5;
+      convulseY = Math.cos(ut6 * 42) * 2.0;
+    } else if (lk.isPossessed && state.corpseEyeOpen && Math.sin(ut6 * 9) > 0.7) {
+      convulseX = Math.sin(ut6 * 61) * 1.4;
+    }
+
+    var breath = (lk.isPossessed && lk.shroudAnomaly === 'wet_breath')
+      ? Math.sin(t * 2.1) * (lk.checkedShroud ? 3.2 : 1.1)
+      : 0;
+
+    c.save();
+    c.translate(convulseX, convulseY);
+
+    // Soft organic elliptical contact shadow on cold steel (no boxy hard rect!)
+    var shG = c.createRadialGradient(120, 194, 18, 120, 194, 88);
+    shG.addColorStop(0, 'rgba(3, 6, 7, 0.86)');
+    shG.addColorStop(0.7, 'rgba(3, 6, 7, 0.52)');
+    shG.addColorStop(1, 'rgba(3, 6, 7, 0)');
+    c.fillStyle = shG;
     c.beginPath();
-    // Foot base right
-    c.moveTo(cx + 108, tableY);
-    // Feet ridge
-    c.quadraticCurveTo(cx + 104, tableY - 26, cx + 88, tableY - 28);
-    // Shins & knees dip
-    c.quadraticCurveTo(cx + 58, tableY - 21, cx + 38, tableY - 30 - breathOffset * 0.25);
-    c.quadraticCurveTo(cx + 22, tableY - 33 - breathOffset * 0.45, cx + 6, tableY - 36 - breathOffset * 0.65);
-    // Chest / folded forearms peak
-    c.quadraticCurveTo(cx - 22, tableY - 56 - breathOffset, cx - 54, tableY - 40 - breathOffset * 0.4);
-    // Neck constriction dip
-    c.quadraticCurveTo(cx - 67, tableY - 32, cx - 75, tableY - 47);
-    // Shrouded head & brow + tali pocong top tuft
-    c.quadraticCurveTo(cx - 94, tableY - 57, cx - 107, tableY - 35);
-    c.lineTo(cx - 118, tableY - 31);
-    c.lineTo(cx - 111, tableY - 23);
-    c.quadraticCurveTo(cx - 115, tableY - 12, cx - 105, tableY);
-    c.closePath();
+    c.ellipse(120, 194, 68, 110, 0, 0, Math.PI * 2);
+    c.fill();
+
+    // 1. Upper Face / Head Area: Either Covered by White Kafan OR Peeled Back to Reveal 2-Frame Chiaroscuro Portrait!
+    if (state.shroudPeel > 0.35) {
+      // Exposed cadaver portrait (2-frame 6 FPS stutter!)
+      var sprites = lk.archetype === 'pocong' ? portraitPocong : portraitCorpse;
+      var frameIdx = 0;
+      if (lk.isPossessed && state.corpseEyeOpen) {
+        // Uncanny eyes snapping open / head cocking at irregular 6 FPS rhythm!
+        frameIdx = (Math.sin(ut6 * 5.2) > -0.25 || state.corpseWakeTimer > 2.2) ? 1 : 0;
+      }
+      var sp = sprites[frameIdx];
+      c.drawImage(sp, (VW - 104) * 0.5, 76, 104, 132);
+
+      // Subtle glowing pinpoint iris glare when possessed eyes snap open!
+      if (lk.isPossessed && state.corpseEyeOpen && frameIdx === 1) {
+        c.fillStyle = '#d8f4f0';
+        c.fillRect(108, 128, 2, 2);
+        c.fillRect(128, 127, 2, 2);
+        emissiveBoxes.push({ x: 105, y: 124, w: 28, h: 9, boost: 0.48 });
+      }
+
+      // Organic Folded-Down Damp White Shroud Collar & Anatomical Draped Torso (no boxy drum!)
+      c.save();
+      c.beginPath();
+      c.moveTo(82, 194 - breath);
+      c.quadraticCurveTo(100, 186 - breath, 120, 196 - breath);
+      c.quadraticCurveTo(140, 186 - breath, 158, 194 - breath);
+      c.quadraticCurveTo(176, 206 - breath * 0.6, 175, 232);
+      c.quadraticCurveTo(174, 266, 166, 294);
+      c.lineTo(74, 294);
+      c.quadraticCurveTo(66, 266, 65, 232);
+      c.quadraticCurveTo(64, 206 - breath * 0.6, 82, 194 - breath);
+      c.closePath();
+      c.clip();
+
+      // Base soiled linen gradient (cylindrical torso shading)
+      var linG = c.createLinearGradient(62, 190, 178, 190);
+      linG.addColorStop(0, '#3a4442');
+      linG.addColorStop(0.22, '#838d87');
+      linG.addColorStop(0.50, '#adb6af');
+      linG.addColorStop(0.78, '#7c8680');
+      linG.addColorStop(1, '#343d3b');
+      c.fillStyle = linG;
+      c.fillRect(60, 184 - breath, 120, 114 + breath);
+
+      // Subtle organic fabric mottling via pre-baked plaster surface
+      c.globalAlpha = 0.24;
+      c.drawImage(texPlaster, 20, 0, 128, 78, 60, 186 - breath, 120, 112 + breath);
+      c.globalAlpha = 1.0;
+
+      // Soft cast shadow beneath turned-down V-drape collar
+      c.fillStyle = 'rgba(10, 16, 16, 0.56)';
+      c.beginPath();
+      c.moveTo(74, 202 - breath);
+      c.quadraticCurveTo(120, 217 - breath, 166, 202 - breath);
+      c.lineTo(168, 210 - breath);
+      c.quadraticCurveTo(120, 224 - breath, 72, 210 - breath);
+      c.closePath();
+      c.fill();
+
+      // Folded linen collar rim highlight
+      c.fillStyle = 'rgba(214, 222, 214, 0.30)';
+      c.beginPath();
+      c.moveTo(80, 193 - breath);
+      c.quadraticCurveTo(120, 205 - breath, 160, 193 - breath);
+      c.lineTo(164, 202 - breath);
+      c.quadraticCurveTo(120, 215 - breath, 76, 202 - breath);
+      c.closePath();
+      c.fill();
+
+      // Curved organic drapery creases across chest & abdomen
+      c.strokeStyle = 'rgba(20, 28, 28, 0.44)';
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(70, 228 - breath * 0.5);
+      c.quadraticCurveTo(120, 239 - breath * 0.5, 170, 226 - breath * 0.5);
+      c.moveTo(72, 260);
+      c.quadraticCurveTo(120, 269, 168, 258);
+      c.stroke();
+
+      // Curved draped linen tie cord (tali kafan) across waist
+      c.strokeStyle = 'rgba(48, 54, 50, 0.82)';
+      c.lineWidth = 3.5;
+      c.beginPath();
+      c.moveTo(65, 244 - breath * 0.3);
+      c.quadraticCurveTo(120, 251 - breath * 0.3, 175, 244 - breath * 0.3);
+      c.stroke();
+      c.restore();
+    } else {
+      // Fully Draped White Kain Kafan Shroud over Head & Body (cylindrical linen shading + folds!)
+      c.save();
+      c.beginPath();
+      c.moveTo(92, 88);
+      c.quadraticCurveTo(120, 74, 148, 88);
+      c.lineTo(176, 142 - breath);
+      c.lineTo(172, 294);
+      c.lineTo(68, 294);
+      c.lineTo(64, 142 - breath);
+      c.closePath();
+      c.clip();
+
+      var kafG = c.createLinearGradient(62, 160, 178, 160);
+      kafG.addColorStop(0, '#4a5452');
+      kafG.addColorStop(0.24, '#929b95');
+      kafG.addColorStop(0.50, '#bcc4bd');
+      kafG.addColorStop(0.76, '#89928c');
+      kafG.addColorStop(1, '#3e4846');
+      c.fillStyle = kafG;
+      c.fillRect(60, 72, 120, 226);
+
+      // Subtle organic linen mottling via pre-baked plaster surface
+      c.globalAlpha = 0.22;
+      c.drawImage(texPlaster, 10, 0, 128, 78, 60, 74, 120, 110);
+      c.drawImage(texPlaster, 40, 0, 128, 78, 60, 184, 120, 112);
+      c.globalAlpha = 1.0;
+
+      // Chiaroscuro face & chest contour shadows beneath damp linen
+      var fg = c.createRadialGradient(120, 124, 6, 120, 124, 34);
+      fg.addColorStop(0, 'rgba(18, 26, 26, 0.50)');
+      fg.addColorStop(1, 'rgba(18, 26, 26, 0)');
+      c.fillStyle = fg;
+      c.fillRect(82, 90, 76, 68);
+
+      // Subtle brow/nose ridge highlight under shroud
+      c.fillStyle = 'rgba(226, 234, 228, 0.28)';
+      c.fillRect(117, 106, 6, 24);
+      // Hollow orbital dips beneath fabric
+      c.fillStyle = 'rgba(14, 20, 20, 0.45)';
+      c.fillRect(104, 114, 10, 6);
+      c.fillRect(126, 114, 10, 6);
+
+      // Curved drapery creases across draped torso
+      c.strokeStyle = 'rgba(20, 28, 28, 0.42)';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(70, 182 - breath * 0.6);
+      c.quadraticCurveTo(120, 192 - breath * 0.6, 170, 180 - breath * 0.6);
+      c.moveTo(70, 242);
+      c.quadraticCurveTo(120, 250, 170, 240);
+      c.stroke();
+
+      // Kafan tie cords (tali pocong)
+      c.fillStyle = 'rgba(56, 62, 58, 0.82)';
+      c.fillRect(86, 150, 68, 4);
+      c.fillRect(68, 214 - breath * 0.5, 104, 4);
+      c.fillRect(72, 272, 96, 4);
+      c.restore();
+    }
+
+    // Organic radial frost aura + rime crystals if temp_freeze anomaly found (no ugly box!)
+    if (lk.checkedTag && lk.tagAnomaly === 'temp_freeze') {
+      var frG = c.createRadialGradient(120, 190, 16, 120, 190, 96);
+      frG.addColorStop(0, 'rgba(156, 236, 248, 0.24)');
+      frG.addColorStop(0.65, 'rgba(120, 214, 236, 0.14)');
+      frG.addColorStop(1, 'rgba(120, 214, 236, 0)');
+      c.fillStyle = frG;
+      c.beginPath();
+      c.ellipse(120, 190, 72, 114, 0, 0, Math.PI * 2);
+      c.fill();
+
+      // Crisp frost crystal speckles along shroud edges
+      c.fillStyle = 'rgba(206, 246, 255, 0.45)';
+      var frostPts = [[74,148],[164,154],[69,198],[170,206],[75,252],[165,248],[96,94],[144,96]];
+      for (var fi = 0; fi < frostPts.length; fi++) {
+        c.fillRect(frostPts[fi][0], frostPts[fi][1], 3, 2);
+        c.fillRect(frostPts[fi][0] + 1, frostPts[fi][1] - 1, 1, 4);
+      }
+    }
+
+    // Breath fog puffs drifting off waking corpse
+    for (var p = 0; p < state.breathPuffs.length; p++) {
+      var pf = state.breathPuffs[p];
+      c.fillStyle = 'rgba(205, 236, 240, ' + clamp(pf.a, 0, 0.7).toFixed(2) + ')';
+      c.fillRect(pf.x | 0, pf.y | 0, 5, 4);
+    }
+
+    // Swaying Damp Toe-Tag tied near lower right edge of tray (visible above bottom deck!)
+    var sway = Math.sin(t * 1.6) * 2.5;
+    c.strokeStyle = '#9aa092';
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(156, 256);
+    c.lineTo(164 + sway, 270);
+    c.stroke();
+    c.fillStyle = '#c8c0a8';
+    c.fillRect((154 + sway) | 0, 270, 22, 16);
+    c.fillStyle = '#2d3533';
+    c.fillRect((157 + sway) | 0, 274, 16, 2);
+    c.fillRect((157 + sway) | 0, 278, 12, 2);
+    if (lk.checkedTag && lk.tagAnomaly === 'blood_tag') {
+      c.fillStyle = '#9c1620';
+      c.fillRect((160 + sway) | 0, 275, 12, 9);
+    }
+
+    c.restore(); // end convulse
+    c.restore(); // end slideOff
   }
 
-  function drawShroudedBody(b, w, tableY, bright, failMode, winMode, t, ut6) {
-    if (failMode) return;
+  // ==================== CANVAS POINTER INTERACTION ====================
+  function canvasCoords(ev) {
+    var rect = canvas.getBoundingClientRect();
+    return {
+      x: ((ev.clientX - rect.left) / rect.width) * VW,
+      y: ((ev.clientY - rect.top) / rect.height) * VH
+    };
+  }
 
-    var cx = w * 0.5;
-    var shudderX = 0;
-    var shudderY = 0;
-    var stirActive = state.recoilFxTimer > 0 || state.possessedStirTimer > 0 || (winMode && state.climaxTimer < 1.8);
-    if (stirActive) {
-      // Uncanny 6 FPS stop-motion body convulsion!
-      shudderX = Math.sin(ut6 * 43.1) * 3.8 + Math.cos(ut6 * 29.3) * 1.6;
-      shudderY = Math.cos(ut6 * 37.7) * 2.1;
-    } else if (b.isPossessed && state.sanity < 50 && Math.sin(ut6 * 5.7) > 0.88) {
-      // Subtle involuntary possessed micro-twitch at 6 FPS
-      shudderX = Math.sin(ut6 * 71.3) * 1.4;
+  canvas.addEventListener('pointerdown', function (ev) {
+    if (state.phase !== 'playing' || state.paused) return;
+    Audio.unlock();
+    var pt = canvasCoords(ev);
+    state.targetBeamX = clamp(pt.x, 16, VW - 16);
+    state.targetBeamY = clamp(pt.y, 24, VH - 36);
+
+    // Direct tap on Locker 01-06 in Wall View selects it (or opens if already selected & not banging)
+    if (state.viewMode === 'wall') {
+      for (var i = 0; i < 6; i++) {
+        var r = LOCKER_RECTS[i];
+        if (pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h) {
+          if (state.activeLocker === i && !(state.bang && state.bang.lockerIdx === i)) {
+            openDrawer();
+          } else {
+            selectLocker(i);
+          }
+          return;
+        }
+      }
     }
+  });
 
-    // Subtle breathing rise on chest if possessed & breathing anomaly
-    var breathOffset = 0;
-    if (b.clothAnomaly === 'breathing') {
-      var amp = b.checkedCloth ? 5.2 : 1.9;
-      breathOffset = Math.sin(state.breathCycle * 1.65) * amp;
-    }
+  canvas.addEventListener('pointermove', function (ev) {
+    if (state.phase !== 'playing' || state.paused) return;
+    if (ev.buttons === 0 && ev.pointerType === 'mouse') return;
+    var pt = canvasCoords(ev);
+    state.targetBeamX = clamp(pt.x, 16, VW - 16);
+    state.targetBeamY = clamp(pt.y, 24, VH - 36);
+  });
 
-    ctx.save();
-    ctx.translate(shudderX, shudderY);
-
-    // Cold frost vapor aura if 4.2°C anomaly discovered
-    if (b.checkedTag && b.tagAnomaly === 'temp_drop') {
-      var frost = ctx.createRadialGradient(cx, tableY - 22, 12, cx, tableY - 22, 122);
-      frost.addColorStop(0, 'rgba(126, 232, 248, 0.25)');
-      frost.addColorStop(0.55, 'rgba(72, 152, 172, 0.1)');
-      frost.addColorStop(1, 'rgba(126, 232, 248, 0)');
-      ctx.fillStyle = frost;
-      ctx.beginPath();
-      ctx.ellipse(cx, tableY - 22, 124, 52, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Contact shadow cast by corpse onto steel gurney surface
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
-    ctx.beginPath();
-    ctx.ellipse(cx - 2, tableY + 1, 108, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // --- CLIPPED PHOTOREALISTIC KAIN KAFAN LAYER ---
-    ctx.save();
-    traceShroudPath(ctx, cx, tableY, breathOffset);
-    ctx.clip();
-
-    // 1. Chiaroscuro base shroud lighting (sickly cold top highlight -> deep damp shadow base)
-    var clothGrad = ctx.createLinearGradient(cx, tableY - 58, cx, tableY + 3);
-    clothGrad.addColorStop(0, 'rgba(198, 198, 186, ' + (0.94 * Math.min(1, 0.22 + bright * 0.78)).toFixed(2) + ')');
-    clothGrad.addColorStop(0.42, 'rgba(136, 142, 136, ' + (0.95 * Math.min(1, 0.2 + bright * 0.8)).toFixed(2) + ')');
-    clothGrad.addColorStop(0.78, 'rgba(66, 74, 73, ' + (0.96 * Math.min(1, 0.2 + bright * 0.8)).toFixed(2) + ')');
-    clothGrad.addColorStop(1, 'rgba(18, 24, 25, 0.98)');
-    ctx.fillStyle = clothGrad;
-    ctx.fillRect(cx - 126, tableY - 68, 252, 74);
-
-    // 2. Clipped woven linen 'fabric' grunge + damp yellowed mold blotches
-    if (FX) {
-      FX.applyGrunge(ctx, cx - 126, tableY - 68, 252, 74, 'fabric', 0.66, 505 + b.index * 19);
-      FX.applyGrunge(ctx, cx - 126, tableY - 68, 252, 74, 'plaster', 0.34, 611 + b.index * 23);
-    }
-
-    // 3. Damp dark stains & body-contour chiaroscuro hollows (eye sockets under linen, neck & waist valleys)
-    var hollows = [
-      { x: cx - 88, y: tableY - 38, rx: 10, ry: 7, a: 0.44 },  // face socket shadow under cloth
-      { x: cx - 68, y: tableY - 26, rx: 14, ry: 12, a: 0.48 }, // neck hollow
-      { x: cx - 4,  y: tableY - 20, rx: 28, ry: 11, a: 0.42 }, // torso drapery trough
-      { x: cx + 52, y: tableY - 14, rx: 32, ry: 9,  a: 0.46 }, // leg crease shadow
-      { x: cx - 16, y: tableY - 6,  rx: 76, ry: 8,  a: 0.52 }  // damp underside edge
-    ];
-    for (var hi = 0; hi < hollows.length; hi++) {
-      var hl = hollows[hi];
-      var hg = ctx.createRadialGradient(hl.x, hl.y, 1, hl.x, hl.y, hl.rx);
-      hg.addColorStop(0, 'rgba(8, 12, 12, ' + hl.a + ')');
-      hg.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = hg;
-      ctx.beginPath();
-      ctx.ellipse(hl.x, hl.y, hl.rx, hl.ry, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // 4. Stained damp drapery fold crevices (multi-pass soft shadows)
-    ctx.strokeStyle = 'rgba(12, 18, 18, 0.56)';
-    ctx.lineWidth = 3.2;
-    ctx.beginPath();
-    ctx.moveTo(cx - 58, tableY - 35);
-    ctx.quadraticCurveTo(cx - 18, tableY - 22, cx + 38, tableY - 16);
-    ctx.moveTo(cx - 46, tableY - 16);
-    ctx.quadraticCurveTo(cx + 8, tableY - 9, cx + 82, tableY - 8);
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(218, 224, 214, ' + (0.16 * bright).toFixed(2) + ')';
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.moveTo(cx - 56, tableY - 38);
-    ctx.quadraticCurveTo(cx - 18, tableY - 26, cx + 36, tableY - 20);
-    ctx.stroke();
-
-    // 5. Possessed Body Stir: uncanny 6 FPS ghostly face straining UP beneath damp shroud!
-    if (b.isPossessed && FX && (state.recoilFxTimer > 0 || state.possessedStirTimer > 0)) {
-      var pressAlpha = Math.min(0.76, Math.max(state.recoilFxTimer, state.possessedStirTimer) * 0.52);
-      FX.drawChiaroscuroGhost(ctx, cx - 86, tableY - 34, 0.42, 'morgue_face', t, pressAlpha, {
-        fps: 6,
-        scream: true,
-        jitter: 1.8,
-        tilt: -0.22,
-        eyeColor: 'rgba(220, 238, 234, 0.72)'
+  // ==================== SENSOR TOGGLES ====================
+  btnMicToggle.addEventListener('click', function () {
+    if (!micSensor) return;
+    if (micSensor.isEnabled()) {
+      micSensor.disable();
+      btnMicToggle.classList.remove('active');
+      btnMicToggle.setAttribute('aria-pressed', 'false');
+      elMicChipLbl.textContent = 'Mic: Mati';
+      elMicDot.hidden = true;
+    } else {
+      micSensor.enable().then(function (res) {
+        if (res.ok) {
+          btnMicToggle.classList.add('active');
+          btnMicToggle.classList.remove('denied');
+          btnMicToggle.setAttribute('aria-pressed', 'true');
+          elMicChipLbl.textContent = 'Mic: Aktif';
+        } else {
+          btnMicToggle.classList.add('denied');
+          elMicChipLbl.textContent = 'Mic: Ditolak';
+        }
+      }).catch(function () {
+        btnMicToggle.classList.add('denied');
+        elMicChipLbl.textContent = 'Mic: Ditolak';
       });
     }
+  });
 
-    // 6. Anomaly visual: Wet Grave Dirt & Wilted Jasmine Petals (soaked into fabric)
-    if (b.checkedCloth && b.clothAnomaly === 'grave_dirt') {
-      var dirtG = ctx.createRadialGradient(cx - 16, tableY - 10, 4, cx - 16, tableY - 10, 46);
-      dirtG.addColorStop(0, 'rgba(22, 14, 9, 0.92)');
-      dirtG.addColorStop(0.65, 'rgba(34, 22, 14, 0.68)');
-      dirtG.addColorStop(1, 'rgba(34, 22, 14, 0)');
-      ctx.fillStyle = dirtG;
-      ctx.beginPath();
-      ctx.ellipse(cx - 16, tableY - 10, 46, 15, -0.06, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Clotted soil crumbs & bruised wilted melati petals
-      ctx.fillStyle = 'rgba(16, 10, 7, 0.9)';
-      ctx.fillRect(cx - 30, tableY - 12, 6, 4);
-      ctx.fillRect(cx - 6, tableY - 9, 8, 4);
-      ctx.fillRect(cx - 18, tableY - 17, 5, 3);
-      ctx.fillStyle = 'rgba(188, 174, 134, 0.82)';
-      ctx.fillRect(cx - 33, tableY - 10, 4.5, 2.2);
-      ctx.fillRect(cx - 8, tableY - 6, 5, 2.2);
-      ctx.fillRect(cx + 8, tableY - 11, 4, 2);
+  btnGyroToggle.addEventListener('click', function () {
+    if (!gyroSensor) return;
+    if (gyroSensor.isEnabled()) {
+      gyroSensor.disable();
+      btnGyroToggle.classList.remove('active');
+      btnGyroToggle.setAttribute('aria-pressed', 'false');
+      elGyroChipLbl.textContent = 'Gyro: Mati';
+      btnGyroCenter.hidden = true;
+    } else {
+      gyroSensor.enable().then(function (res) {
+        if (res.ok) {
+          btnGyroToggle.classList.add('active');
+          btnGyroToggle.classList.remove('denied');
+          btnGyroToggle.setAttribute('aria-pressed', 'true');
+          elGyroChipLbl.textContent = 'Gyro: Aktif';
+          btnGyroCenter.hidden = false;
+        } else {
+          btnGyroToggle.classList.add('denied');
+          elGyroChipLbl.textContent = 'Gyro: Off';
+        }
+      }).catch(function () {
+        btnGyroToggle.classList.add('denied');
+        elGyroChipLbl.textContent = 'Gyro: Off';
+      });
     }
+  });
 
-    ctx.restore(); // end shroud clip
+  btnGyroCenter.addEventListener('click', function () {
+    if (gyroSensor) gyroSensor.recenter();
+  });
 
-    // Dark outline shadow rim separating corpse from dark background
-    traceShroudPath(ctx, cx, tableY, breathOffset);
-    ctx.strokeStyle = 'rgba(4, 8, 9, 0.72)';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
+  // ==================== EVENT BINDINGS ====================
+  btnModeToggle.addEventListener('click', function () {
+    state.hardMode = !state.hardMode;
+    syncModeUI();
+  });
 
-    // Tali Pocong (stained knotted shroud bindings with drop shadows)
-    var ties = [cx - 104, cx - 68, cx + 4, cx + 82];
-    var tieHeights = [20, 31, 34, 23];
-    for (var ti = 0; ti < ties.length; ti++) {
-      // Cast shadow under tie cord
-      ctx.strokeStyle = 'rgba(6, 10, 10, 0.68)';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(ties[ti] + 1.5, tableY);
-      ctx.quadraticCurveTo(ties[ti] - 2, tableY - tieHeights[ti] * 0.55, ties[ti] + 3.5, tableY - tieHeights[ti]);
-      ctx.stroke();
+  btnStart.addEventListener('click', generateShift);
+  btnRetry.addEventListener('click', generateShift);
+  btnReplay.addEventListener('click', generateShift);
 
-      // Soiled linen rope cord
-      ctx.strokeStyle = 'rgba(138, 136, 122, ' + (0.88 * Math.min(1, 0.3 + bright * 0.7)).toFixed(2) + ')';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(ties[ti], tableY);
-      ctx.quadraticCurveTo(ties[ti] - 3, tableY - tieHeights[ti] * 0.55, ties[ti] + 2, tableY - tieHeights[ti]);
-      ctx.stroke();
-    }
-
-    // Anomaly visual: Cadaverous Pale Crooked Finger emerging 1 cm from fold (6 FPS uncanny twitch!)
-    if (b.checkedCloth && b.clothAnomaly === 'pale_finger') {
-      var twitch = Math.sin(ut6 * 9.5) > 0.55 ? 2.8 : 0;
-      ctx.strokeStyle = 'rgba(10, 14, 14, 0.7)';
-      ctx.lineWidth = 4.6;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(cx - 6, tableY - 16);
-      ctx.lineTo(cx - 1, tableY - 5 + twitch);
-      ctx.lineTo(cx + 4, tableY + 3 + twitch);
-      ctx.stroke();
-
-      ctx.strokeStyle = '#9aa8a4';
-      ctx.lineWidth = 3.0;
-      ctx.beginPath();
-      ctx.moveTo(cx - 6, tableY - 16);
-      ctx.lineTo(cx - 2, tableY - 6 + twitch);
-      ctx.lineTo(cx + 3, tableY + 2 + twitch);
-      ctx.stroke();
-
-      // Darkened cyanotic fingernail
-      ctx.fillStyle = '#242228';
-      ctx.beginPath();
-      ctx.arc(cx + 3.2, tableY + 2.4 + twitch, 1.8, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Hanging Damp Toe-Tag (right foot end, subtle sway)
-    var sway = Math.sin(t * 1.4) * 3.0;
-    var tagAnchorX = cx + 98;
-    var tagAnchorY = tableY - 10;
-    ctx.strokeStyle = 'rgba(165, 162, 148, 0.65)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(tagAnchorX, tagAnchorY);
-    ctx.lineTo(tagAnchorX + sway, tagAnchorY + 22);
-    ctx.stroke();
-
-    ctx.save();
-    ctx.translate(tagAnchorX + sway, tagAnchorY + 22);
-    ctx.rotate(sway * 0.03);
-    ctx.fillStyle = '#bdb6a2';
-    ctx.fillRect(-10, 0, 20, 26);
-    if (FX) {
-      FX.applyGrunge(ctx, -10, 0, 20, 26, 'plaster', 0.42, 707);
-    }
-    ctx.strokeStyle = 'rgba(30, 28, 24, 0.55)';
-    ctx.lineWidth = 0.8;
-    ctx.strokeRect(-10, 0, 20, 26);
-    ctx.fillStyle = '#363b39';
-    ctx.fillRect(-7, 6, 14, 1.8);
-    ctx.fillRect(-7, 11, 11, 1.8);
-    ctx.fillRect(-7, 16, 13, 1.8);
-
-    // Wet crimson arterial smear on toe-tag if blood_tag anomaly discovered
-    if (b.checkedTag && b.tagAnomaly === 'blood_tag') {
-      ctx.fillStyle = 'rgba(138, 12, 18, 0.88)';
-      ctx.beginPath();
-      ctx.ellipse(2, 15, 6.5, 8, 0.3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(92, 6, 10, 0.9)';
-      ctx.fillRect(3, 21, 2, 5);
-    }
-    ctx.restore();
-
-    ctx.restore();
+  function setMuteState(muted) {
+    Audio.setMuted(!!muted);
+    saveData.muted = !!muted;
+    persistSave(saveData);
+    syncMuteUI();
   }
 
-  // ==================== ANIMATION LOOP (dt <= 0.05) ====================
-  var lastTime = 0;
+  btnMute.addEventListener('click', function () {
+    Audio.unlock();
+    setMuteState(!Audio.getMuted());
+  });
 
-  function tick(ts) {
-    if (!lastTime) lastTime = ts;
-    var dt = (ts - lastTime) / 1000;
-    lastTime = ts;
+  function setPauseState(paused) {
+    state.paused = !!paused;
+    if (state.paused) {
+      stopBrace();
+      Audio.setPaused(true);
+      if (state.phase === 'playing') elModalPause.hidden = false;
+    } else {
+      Audio.setPaused(false);
+      elModalPause.hidden = true;
+    }
+  }
+
+  btnPause.addEventListener('click', function () {
+    if (state.phase !== 'playing') return;
+    setPauseState(true);
+  });
+
+  function resumeShift() {
+    setPauseState(false);
+  }
+  btnResume.addEventListener('click', resumeShift);
+  btnResumeMain.addEventListener('click', resumeShift);
+
+  // Locker 01-06 tabs
+  for (var tIdx = 0; tIdx < lockerTabs.length; tIdx++) {
+    (function (idx) {
+      lockerTabs[idx].addEventListener('click', function () {
+        selectLocker(idx);
+      });
+    })(tIdx);
+  }
+
+  // Primary Action Deck
+  btnToggleDraw.addEventListener('click', function () {
+    if (state.viewMode === 'inspect') closeDrawer(false);
+    else openDrawer();
+  });
+
+  btnInspectVit.addEventListener('click', startVitalOrShroud);
+  btnKamper.addEventListener('click', useKamper);
+  btnSeal.addEventListener('click', openSealModal);
+
+  // KUNCI PAKSA Hold-Button with setPointerCapture + lostpointercapture
+  btnBraceLock.addEventListener('pointerdown', startBrace);
+  btnBraceLock.addEventListener('pointerup', stopBrace);
+  btnBraceLock.addEventListener('pointercancel', stopBrace);
+  btnBraceLock.addEventListener('lostpointercapture', stopBrace);
+  btnBraceLock.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+  global.addEventListener('blur', stopBrace);
+
+  // Clipboard Dossier Modal
+  btnDossier.addEventListener('click', openDossier);
+  btnCloseDos.addEventListener('click', closeDossier);
+  for (var ct = 0; ct < cpTabs.length; ct++) {
+    cpTabs[ct].addEventListener('click', function () {
+      var tab = this.getAttribute('data-dtab');
+      state.dossierTab = tab;
+      for (var x = 0; x < cpTabs.length; x++) {
+        cpTabs[x].classList.toggle('active', cpTabs[x].getAttribute('data-dtab') === tab);
+      }
+      elPanelLockers.hidden = tab !== 'lockers';
+      elPanelHand.hidden = tab !== 'handover';
+      if (tab === 'handover') elHandoverDot.hidden = true;
+      Audio.playPaperFlip();
+    });
+  }
+
+  // Seal Modal
+  btnCloseSeal.addEventListener('click', closeSealModal);
+  btnConfirmSeal.addEventListener('click', confirmSeal);
+
+  // Tab-Switch Meta-Horror
+  document.addEventListener('visibilitychange', function () {
+    if (state.phase !== 'playing' || state.paused) return;
+    if (document.hidden) {
+      stopBrace();
+      document.title = 'loker 0' + (state.possessedIdx + 1) + ' terbuka.';
+      state.lastHiddenAt = Date.now();
+    } else {
+      document.title = formatShiftClock(state.shiftMinutes) + ' — Kamar Jenazah';
+      if (Date.now() - state.lastHiddenAt > 1200) {
+        state.calm = Math.max(10, state.calm - 5);
+        Audio.playWetInhale(0);
+        if (proAudio) proAudio.playVocalHorror('whisper_close', 0.85, 0.1, 0.7, 0.85);
+        elMetaMsg.textContent = 'kamu sempat keluar dari layar. salah satu pintu loker tadi bergetar sendiri.';
+        elOverlayMeta.hidden = false;
+        refreshUI();
+      }
+    }
+  });
+  btnMetaDismiss.addEventListener('click', function () {
+    elOverlayMeta.hidden = true;
+  });
+
+  // Full keyboard parity (1-6 lockers, Space open/close, E vital/kafan, K kamper, F hold brace, S segel, B dossier, M mute, P pause)
+  document.addEventListener('keydown', function (ev) {
+    if (state.phase !== 'playing') return;
+    var k = ev.key;
+    if (k === 'p' || k === 'P') {
+      setPauseState(!state.paused);
+      return;
+    }
+    if (k === 'm' || k === 'M') {
+      Audio.unlock();
+      setMuteState(!Audio.getMuted());
+      return;
+    }
+    if (k === 'Escape') {
+      if (state.paused) setPauseState(false);
+      else if (state.dossierOpen) closeDossier();
+      else if (state.sealOpen) closeSealModal();
+      else if (state.viewMode === 'inspect') closeDrawer(false);
+      return;
+    }
+    if (state.paused) return;
+    if (k >= '1' && k <= '6') {
+      selectLocker(parseInt(k, 10) - 1);
+    } else if (k === 'b' || k === 'B') {
+      if (state.dossierOpen) closeDossier(); else openDossier();
+    } else if (state.dossierOpen || state.sealOpen) {
+      return;
+    } else if (k === ' ' || k === 'Enter') {
+      ev.preventDefault();
+      if (state.viewMode === 'inspect') closeDrawer(false);
+      else openDrawer();
+    } else if (k === 'e' || k === 'E' || k === 'v' || k === 'V') {
+      if (state.viewMode === 'inspect') startVitalOrShroud();
+    } else if (k === 'k' || k === 'K') {
+      if (state.viewMode === 'inspect') useKamper();
+    } else if (k === 'f' || k === 'F') {
+      if (!ev.repeat && state.viewMode === 'wall') startBrace();
+    } else if (k === 's' || k === 'S') {
+      if (state.viewMode === 'wall') openSealModal();
+    }
+  });
+
+  document.addEventListener('keyup', function (ev) {
+    if (ev.key === 'f' || ev.key === 'F') {
+      stopBrace();
+    }
+  });
+
+  // WarungIndieSDK parent iframe mute & pause hooks
+  if (global.WarungIndieSDK && typeof global.WarungIndieSDK.onParentCommand === 'function') {
+    global.WarungIndieSDK.onParentCommand('mute', function (muted) {
+      setMuteState(muted);
+    });
+    global.WarungIndieSDK.onParentCommand('pause', function (paused) {
+      setPauseState(paused);
+    });
+  }
+
+  // ==================== ANIMATION LOOP ====================
+  var lastTs = 0;
+  function frame(ts) {
+    if (!lastTs) lastTs = ts;
+    var dt = (ts - lastTs) / 1000;
+    lastTs = ts;
     if (dt > 0.05) dt = 0.05;
     if (dt < 0) dt = 0;
 
     update(dt);
     render();
-    global.requestAnimationFrame(tick);
+    global.requestAnimationFrame(frame);
   }
-
-  // ==================== META-HORROR: VISIBILITY CHANGE ====================
-  document.addEventListener('visibilitychange', function () {
-    if (state.phase !== 'playing' || state.paused) return;
-
-    if (document.hidden) {
-      document.title = Math.random() < 0.5 ? 'JANGAN TINGGALKAN MEJA...' : 'LOKER 04 TERBUKA';
-      state.lastTabSwitchLog = Date.now();
-    } else {
-      document.title = formatShiftClock(state.shiftMinutes) + ' — Ruang Pemulasaraan';
-      if (Date.now() - state.lastTabSwitchLog > 1200) {
-        state.sanity = Math.max(8, state.sanity - 4);
-        Audio.playWetBreath(0);
-        Audio.pulseNeonBuzz(0.7);
-        if (proAudio) {
-          proAudio.playVocalHorror('whisper_close', Math.random() < 0.5 ? -0.9 : 0.9, 0.1, 0.82, 0.9);
-        }
-        if (darkAdapt) {
-          darkAdapt.triggerFlash(0.42);
-        }
-        flashScreen('cold', 180);
-        setLog('Kamu baru saja menoleh keluar layar... salah satu kain kafan di ruang ini tadi bergeser.', 'anomaly');
-        refreshAllUI();
-      }
-    }
-  });
-
-  // ==================== EVENT LISTENERS ====================
-  el.btnHardMode.addEventListener('click', function () {
-    state.hardMode = !state.hardMode;
-    syncHardModeUI();
-  });
-
-  el.btnStart.addEventListener('click', function () {
-    Audio.unlock();
-    generateShift();
-  });
-
-  el.btnRetry.addEventListener('click', function () {
-    Audio.unlock();
-    generateShift();
-  });
-
-  el.btnReplay.addEventListener('click', function () {
-    Audio.unlock();
-    generateShift();
-  });
-
-  el.btnMute.addEventListener('click', function () {
-    Audio.unlock();
-    var next = !Audio.getMuted();
-    Audio.setMuted(next);
-    saveData.muted = next;
-    persistSave(saveData);
-    syncMuteUI();
-  });
-
-  // Help / Pause Modal
-  el.btnHelp.addEventListener('click', function () {
-    if (state.phase !== 'playing') return;
-    state.paused = true;
-    el.modalHelp.classList.remove('hidden');
-  });
-
-  function closeHelp() {
-    state.paused = false;
-    el.modalHelp.classList.add('hidden');
-  }
-  el.btnCloseHelp.addEventListener('click', closeHelp);
-  el.btnResume.addEventListener('click', closeHelp);
-
-  // Table switcher tabs
-  for (var ti = 0; ti < 3; ti++) {
-    (function (index) {
-      el.tabBtns[index].addEventListener('click', function () {
-        selectTable(index);
-      });
-    })(ti);
-  }
-
-  // Clipboard modal
-  el.btnClipboard.addEventListener('click', openClipboard);
-  el.btnCloseClipboard.addEventListener('click', closeClipboard);
-
-  // Seal modal
-  el.btnSeal.addEventListener('click', openSealModal);
-  el.btnCloseSeal.addEventListener('click', closeSealModal);
-  el.btnConfirmSeal.addEventListener('click', confirmFinalSeal);
-
-  // Bottom Inspection Tools
-  el.btnTag.addEventListener('click', function () {
-    startInspect('tag');
-  });
-  el.btnCloth.addEventListener('click', function () {
-    startInspect('cloth');
-  });
-  el.btnIncense.addEventListener('click', useKamperAndFlowerWater);
-
-  // Canvas direct interaction
-  el.canvas.addEventListener('pointerdown', handleCanvasTap);
-
-  // Resize handling
-  window.addEventListener('resize', resizeCanvas);
 
   // ==================== BOOTSTRAP ====================
   Audio.setMuted(!!saveData.muted);
   syncMuteUI();
-  syncHardModeUI();
+  syncModeUI();
   updateRealClock();
   updateStartMemory();
   setInterval(updateRealClock, 15000);
-  global.requestAnimationFrame(tick);
+
+  if (global.HorrorShare && typeof global.HorrorShare.attachAuto === 'function') {
+    global.HorrorShare.attachAuto({
+      title: 'SHIFT KAMAR JENAZAH',
+      code: 'ARSIP #09',
+      ghostKind: 'morgue_face',
+      storageKey: STORAGE_KEY
+    });
+  }
+
+  global.requestAnimationFrame(frame);
 })(window);

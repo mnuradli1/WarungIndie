@@ -1,137 +1,220 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#050608">
-<title>KETINDIHAN 02:30</title>
-<link rel="stylesheet" href="style.css">
-<script src="../shared/horror-fx.js" defer></script>
-<script src="../shared/horror-audio-pro.js" defer></script>
-<script src="../shared/horror-mic.js" defer></script>
-<script src="../shared/horror-gyro.js" defer></script>
-<script src="../shared/horror-share.js" defer></script>
-<script defer src="audio.js"></script>
-<script defer src="game.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#030305">
+  <link rel="icon" href="data:,">
+  <title>KETINDIHAN 02:30</title>
+  <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
 <body>
-<div id="phone-shell">
-<section id="screen-start" class="screen active" aria-label="Layar Mulai">
-  <div class="start-bg-grain"></div>
-  <div class="start-inner">
-    <a href="../index.html" class="back-link">&larr; Kembali ke Menu Antologi</a>
-    <div class="clock-hero" aria-hidden="true">02:30</div>
-    <h1 class="game-title">KETINDIHAN</h1>
-    <p class="subtitle">Tubuhmu kaku. Hanya matamu yang bisa bergerak.</p>
-    <div class="earphone-badge"><span class="badge-dot"></span><span>GUNAKAN EARPHONE &mdash; MATIKAN LAMPU</span></div>
-    <p id="meta-clock-msg" class="meta-msg"></p>
-    <p id="meta-record-msg" class="meta-record hidden"></p>
-    <div class="pantangan-box">
-      <h2>PANTANGAN MALAM INI</h2>
-      <ul>
-        <li><strong>Geser layar</strong> pelan kiri/kanan untuk melirik 4 sudut kamar.</li>
-        <li><strong>PEJAMKAN MATA (Tahan)</strong> saat <em>Penunggu Plafon</em> turun atau <em>Jendela</em> diketuk. Waspada—sesuatu di <em>Lemari</em> &amp; <em>Pintu</em> mendekat saat matamu tertutup.</li>
-        <li><strong>CAHAYA LAYAR HP</strong> mengusir bayangan di <em>Lemari</em> &amp; <em>Pintu</em>. <strong>JANGAN</strong> nyalakan jika <em>Plafon</em> sedang aktif!</li>
-        <li><strong>TENANGKAN NAPAS</strong>: saat per kasur berderit &amp; dada ditindih, tahan <em>PEJAMKAN MATA</em> + tap <em>NAPAS / DOA</em> 3x berirama.</li>
-      </ul>
-    </div>
-    <button id="btn-hard-mode" class="hard-toggle" type="button" aria-pressed="false">
-      <span class="hard-dot"></span>
-      <span id="hard-mode-label">MODE MALAM JUMAT (SULIT): MATI</span>
-    </button>
-    <button id="btn-mic-toggle" class="mic-toggle" type="button" aria-pressed="false">
-      <span class="mic-dot"></span>
-      <span id="mic-mode-label">🎙️ MODE MIKROFON: MATI (OPSIONAL)</span>
-    </button>
-    <button id="btn-gyro-toggle" class="gyro-toggle" type="button" aria-pressed="false">
-      <span class="gyro-dot"></span>
-      <span id="gyro-mode-label">🧭 GYROSCOPE: MATI (OPSIONAL)</span>
-    </button>
-    <button id="btn-start" class="btn-primary" type="button">TERJAGA DI 02:30</button>
-    <p class="tiny-hint">Bertahanlah hingga 04:30 Subuh. Dengarkan arah suara kiri &amp; kanan.</p>
-  </div>
-</section>
+  <div id="phone-shell" class="phone-shell">
 
-<section id="screen-game" class="screen" aria-label="Permainan Ketindihan">
-  <canvas id="bedroom-canvas" width="360" height="640"></canvas>
-  <div id="radar-left" class="audio-radar left" aria-hidden="true"></div>
-  <div id="radar-right" class="audio-radar right" aria-hidden="true"></div>
-  <div id="radar-top" class="audio-radar top" aria-hidden="true"></div>
-  <header id="hud-top">
-    <div class="hud-clock-wrap"><span id="hud-clock">02:30</span><span class="hud-sub">SUBUH 04:30</span></div>
-    <div class="hud-zone-wrap">
-      <span id="hud-zone-name">LEMARI KAYU</span>
-      <div class="zone-dots" aria-hidden="true"><i data-zone="0"></i><i data-zone="1" class="active"></i><i data-zone="2"></i><i data-zone="3"></i></div>
-    </div>
-    <div class="hud-right">
-      <span id="hud-mic-dot" class="mic-hud-dot hidden" aria-hidden="true" title="Sensor Mikrofon Aktif"></span>
-      <div class="bpm-box" id="hud-bpm-box"><span class="heart-dot" id="heart-dot"></span><span id="hud-bpm">68</span></div>
-      <button id="btn-help" class="icon-btn" type="button" aria-label="Pantangan dan Jeda">?</button>
-      <button id="btn-mute" class="icon-btn" type="button" aria-label="Suara">🔊</button>
-    </div>
-  </header>
-  <div id="status-bars">
-    <div class="bar-row"><span class="bar-label">PANIK</span><div class="bar-track"><div id="bar-panic" class="bar-fill panic"></div></div></div>
-    <div id="chest-bar-row" class="bar-row hidden"><span class="bar-label warn">SESAK</span><div class="bar-track"><div id="bar-chest" class="bar-fill chest"></div></div></div>
-  </div>
-  <button id="gaze-left" class="gaze-cue left" type="button" aria-label="Lirik Kiri">&lsaquo;</button>
-  <button id="gaze-right" class="gaze-cue right" type="button" aria-label="Lirik Kanan">&rsaquo;</button>
-  <div id="whisper-box" aria-live="polite"><p id="whisper-text">Matamu terbuka. Lehermu tak bisa digerakkan...</p></div>
-  <div id="doa-guide" class="hidden" aria-hidden="true">
-    <div class="doa-ring" id="doa-ring"></div>
-    <div class="doa-steps" id="doa-steps"><i></i><i></i><i></i></div>
-    <span id="doa-prompt">TARIK NAPAS... TAP PERLAHAN</span>
-  </div>
-  <footer id="controls-deck">
-    <button id="btn-flash" class="ctrl-btn ctrl-side" type="button"><span class="ctrl-icon">📱</span><span class="ctrl-label">LAYAR HP</span><span id="flash-cd-text" class="ctrl-sub">SIAP</span><span id="flash-cd-bar" class="cd-bar"></span></button>
-    <button id="btn-eyes" class="ctrl-btn ctrl-main" type="button"><span class="ctrl-icon">👁</span><span class="ctrl-label" id="eyes-label">PEJAMKAN MATA</span><span class="ctrl-sub" id="eyes-sub">TAHAN</span></button>
-    <button id="btn-breath" class="ctrl-btn ctrl-side" type="button"><span class="ctrl-icon">🤲</span><span class="ctrl-label">NAPAS / DOA</span><span id="breath-sub" class="ctrl-sub">TENANG</span></button>
-  </footer>
-  <div id="meta-return-overlay" class="hidden"><p id="meta-return-text">Jangan lari... tubuhmu masih di kasur.</p></div>
-  <div id="modal-pause" class="pause-modal hidden" role="dialog" aria-modal="true" aria-label="Jeda dan Pantangan">
-    <div class="pause-card">
-      <h3>JEDA &mdash; PANTANGAN KAMAR</h3>
-      <ul class="pause-list">
-        <li><strong>Pintu &amp; Lemari (Kiri):</strong> Lirik lalu tap <em>LAYAR HP</em> untuk mengusir bayangan.</li>
-        <li><strong>Jendela (Kanan):</strong> Jangan ditatap saat diketuk/digores—palingkan mata atau <em>PEJAMKAN MATA</em>.</li>
-        <li><strong>Plafon (Gamelan / Sunyi):</strong> Segera tahan <em>PEJAMKAN MATA</em>. <strong>JANGAN</strong> nyalakan <em>LAYAR HP</em>!</li>
-        <li><strong>Kasur Berderit &amp; Sesak Dada:</strong> Tahan <em>PEJAMKAN MATA</em> + tap <em>NAPAS / DOA</em> 3&times; berirama.</li>
-      </ul>
-      <button id="btn-resume" class="btn-primary" type="button">LANJUTKAN</button>
-      <button id="btn-quit" class="btn-ghost" type="button">Kembali ke Layar Awal</button>
-    </div>
-  </div>
-</section>
+    <!-- ==================== FULL-BLEED LIVE BEDROOM STAGE ==================== -->
+    <div id="stage-wrap" class="stage-wrap">
+      <canvas id="bedroom-canvas" width="240" height="380" aria-label="Kamar Tidur 02:30"></canvas>
 
-<section id="screen-gameover" class="screen" aria-label="Layar Kalah">
-  <div class="end-inner danger">
-    <div class="end-time" id="go-time">03:14</div>
-    <h2 class="end-title">TERTARIK KE GELAP</h2>
-    <p id="go-cause" class="end-desc">Sesuatu mencondong tepat di atas wajahmu. Napasmu habis sebelum sempat berteriak.</p>
-    <p id="go-tip" class="end-tip"></p>
-    <div class="end-actions">
-      <button id="btn-retry" class="btn-primary" type="button">BANGUN LAGI DI 02:30</button>
-      <a href="../index.html" class="btn-ghost">Kembali ke Menu Antologi</a>
-    </div>
-  </div>
-</section>
+      <!-- Subtle optical edge cues -->
+      <div id="edge-left" class="edge-cue edge-left" aria-hidden="true"></div>
+      <div id="edge-right" class="edge-cue edge-right" aria-hidden="true"></div>
+      <div id="edge-top" class="edge-cue edge-top" aria-hidden="true"></div>
+      <div id="edge-chest" class="edge-chest" aria-hidden="true"></div>
 
-<section id="screen-victory" class="screen" aria-label="Layar Menang">
-  <div class="end-inner dawn">
-    <div class="end-time dawn-text">04:30</div>
-    <h2 class="end-title dawn-title" id="vic-title">SUBUH TIBA</h2>
-    <p class="end-subtitle" id="vic-subtitle">KAMU BISA BERGERAK LAGI</p>
-    <p class="end-desc" id="vic-desc">Cahaya biru pucat menyelinap di sela hordeng. Suara burung pagi memecah sunyi. Jari telunjukmu berkedut... lalu seluruh tubuhmu terbebas dari tindihan.</p>
-    <p id="vic-stats" class="end-tip"></p>
-    <div class="end-actions">
-      <button id="btn-replay" class="btn-primary dawn-btn" type="button">TIDUR LAGI MALAM INI</button>
-      <a href="../index.html" class="btn-ghost">Kembali ke Menu Antologi</a>
+      <!-- Minimal translucent top HUD (shown during gameplay) -->
+      <header id="hud-top" class="hud-top" hidden>
+        <div class="hud-left">
+          <span id="hud-clock" class="hud-clock">02:30</span>
+          <span id="hud-zone" class="hud-zone">UJUNG KASUR</span>
+        </div>
+        <div class="hud-right">
+          <span id="hud-mic-dot" class="mic-dot" hidden title="Mikrofon Aktif"></span>
+          <span id="hud-bpm" class="hud-bpm">68</span>
+          <button id="btn-mute" class="hud-icon" type="button" aria-label="Suara">
+            <svg id="ico-sound-on" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"/></svg>
+            <svg id="ico-sound-off" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" hidden><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          </button>
+          <button id="btn-pause" class="hud-icon" type="button" aria-label="Jeda dan Catatan">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="5" x2="8" y2="19"/><line x1="16" y1="5" x2="16" y2="19"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Ultra-thin diegetic nerve / oxygen / chest micro-gauges -->
+      <div id="vital-strip" class="vital-strip" hidden>
+        <div class="vital-row">
+          <span class="vital-lbl">SARAF</span>
+          <div class="vital-track"><div id="bar-nerve" class="vital-fill nerve"></div></div>
+          <span id="val-nerve" class="vital-val">0%</span>
+        </div>
+        <div class="vital-row">
+          <span class="vital-lbl">NAPAS</span>
+          <div class="vital-track"><div id="bar-o2" class="vital-fill o2"></div></div>
+          <span id="val-o2" class="vital-val">100</span>
+        </div>
+        <div id="chest-row" class="vital-row chest-row" hidden>
+          <span class="vital-lbl warn">BEBAN</span>
+          <div class="vital-track"><div id="bar-chest" class="vital-fill chest"></div></div>
+          <span id="val-chest" class="vital-val warn">0%</span>
+        </div>
+      </div>
+
+      <!-- Subtle edge glance chevrons (shift eyes slightly left / right) -->
+      <button id="btn-glance-left" class="pan-arrow left" type="button" aria-label="Lirik Kiri" hidden>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <button id="btn-glance-right" class="pan-arrow right" type="button" aria-label="Lirik Kanan" hidden>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+
+      <!-- Subtle gyro recenter chip -->
+      <button id="btn-gyro-recenter" class="gyro-recenter" type="button" hidden>Pusatkan</button>
+
+      <!-- Subtle breathing rhythm guide during Tindihan chest-crush -->
+      <div id="breath-guide" class="breath-guide" hidden aria-hidden="true">
+        <div id="breath-ring" class="breath-ring"></div>
+        <div id="breath-dots" class="breath-dots"><i></i><i></i><i></i></div>
+        <span id="breath-guide-txt" class="breath-guide-txt">pejamkan mata... atur napas pelan</span>
+      </div>
+
+      <!-- Subtle closed-eyelids whisper -->
+      <div id="eyes-caption" class="eyes-caption" hidden>jangan dibuka dulu...</div>
+
+      <!-- Inner monologue caption (authentic lowercase Indonesian) -->
+      <div id="room-caption" class="room-caption" hidden aria-live="polite"></div>
+
+      <!-- Bottom Tactile Thumb Controls Deck -->
+      <footer id="controls-deck" class="controls-deck" hidden>
+        <button id="btn-finger" class="tac-btn tac-finger" type="button">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 11V6a2 2 0 0 0-4 0v4"/>
+            <path d="M14 10V4a2 2 0 0 0-4 0v6"/>
+            <path d="M10 10.5V6a2 2 0 0 0-4 0v8"/>
+            <path d="M6 14a6 6 0 0 0 12 0v-3"/>
+          </svg>
+          <span class="tac-main">GERAK JARI</span>
+          <span id="finger-sub" class="tac-sub">tap pelan</span>
+          <span id="finger-bar" class="tac-prog"></span>
+        </button>
+
+        <button id="btn-eyes" class="tac-btn tac-eyes" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C5 20 1 12 1 12a21.8 21.8 0 0 1 5.06-5.94"/>
+            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/>
+            <line x1="1" y1="1" x2="23" y2="23"/>
+          </svg>
+          <span id="eyes-label" class="tac-main">PEJAMKAN</span>
+          <span id="eyes-sub" class="tac-sub">tahan</span>
+        </button>
+
+        <button id="btn-breath" class="tac-btn tac-breath" type="button">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12c2.5-3 5-3 7.5 0s5 3 7.5 0"/>
+            <path d="M5 17c2-2 4-2 6 0s4 2 6 0"/>
+            <path d="M5 7c2-2 4-2 6 0s4 2 6 0"/>
+          </svg>
+          <span class="tac-main">ATUR NAPAS</span>
+          <span id="breath-sub" class="tac-sub">tenang</span>
+        </button>
+      </footer>
     </div>
+
+    <!-- ==================== ATMOSPHERIC OPENING VEIL ==================== -->
+    <section id="screen-start" class="start-veil" aria-label="Layar Mulai">
+      <div class="start-top-row">
+        <a href="../index.html" class="minimal-link">&larr; Antologi</a>
+        <div class="sensor-icons">
+          <button id="btn-hard-mode" class="sensor-chip" type="button" aria-pressed="false" title="Mode Malam Jumat">
+            <span class="chip-dot"></span>
+            <span id="hard-chip-lbl">Jumat: Mati</span>
+          </button>
+          <button id="btn-mic-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Mikrofon Opsional">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+            <span id="mic-chip-lbl">Mic</span>
+          </button>
+          <button id="btn-gyro-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Gyroscope Opsional">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+            <span id="gyro-chip-lbl">Gyro</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="start-center">
+        <p id="start-clock-label" class="start-clock">02:30 WIB</p>
+        <h1 class="start-title">KETINDIHAN 02:30</h1>
+        <p class="start-sub">tubuhmu kaku menghadap plafon. di ujung kasur, ada sesuatu yang ikut terjaga.</p>
+        <p id="returning-memory" class="start-memory" hidden></p>
+      </div>
+
+      <div class="start-bottom">
+        <p class="start-earphone">Gunakan earphone. Matikan lampu kamar.</p>
+        <button id="btn-start" class="btn-enter" type="button">TERJAGA DI 02:30</button>
+        <p class="start-hint">gerakkan jari pelan untuk membangunkan tubuh &bull; pejamkan mata saat ditatap &bull; atur napas saat dada ditindih</p>
+      </div>
+    </section>
+
+    <!-- ==================== PAUSE / LORE NOTE MODAL ==================== -->
+    <div id="modal-pause" class="modal-veil" hidden role="dialog" aria-modal="true" aria-label="Jeda">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <span>JEDA &bull; CATATAN KECIL</span>
+          <button id="btn-resume" class="modal-x" type="button">Lanjutkan</button>
+        </div>
+        <ul class="note-list">
+          <li><strong>gerak jari:</strong> tap perlahan untuk mengisi saraf bangun hingga 100%. jangan bergerak saat sosok itu menatap lurus ke matamu.</li>
+          <li><strong>pejamkan mata:</strong> tahan saat napas berat turun, jangkrik mendadak mati, atau bayangan di jendela mengetuk kaca.</li>
+          <li><strong>atur napas:</strong> tap pelan berirama untuk menurunkan detak jantung dan melepaskan beban di dadamu.</li>
+          <li><strong>lirik kanan / kiri:</strong> geser layar pelan untuk melirik jendela atau celah lemari kayu.</li>
+        </ul>
+        <button id="btn-quit" class="minimal-link center" type="button">Kembali ke layar awal</button>
+      </div>
+    </div>
+
+    <!-- ==================== TAB-SWITCH META OVERLAY ==================== -->
+    <div id="overlay-meta" class="modal-veil" hidden>
+      <div class="modal-sheet meta">
+        <p id="meta-message" class="meta-line">kamu sempat memalingkan layar. tapi tubuhmu masih terbaring kaku di sini.</p>
+        <button id="btn-meta-dismiss" class="btn-enter small" type="button">Kembali</button>
+      </div>
+    </div>
+
+    <!-- ==================== GAME OVER SCREEN ==================== -->
+    <section id="screen-gameover" class="end-veil bad" hidden aria-label="Layar Kalah">
+      <div class="end-inner">
+        <div id="go-time" class="end-kicker">02:30 WIB &mdash; KAMAR BELAKANG</div>
+        <h2 class="end-title">TERTARIK KE GELAP</h2>
+        <p id="go-cause" class="end-cause"></p>
+        <p id="go-tip" class="end-tip"></p>
+        <p id="go-stats" class="end-stats"></p>
+        <button id="btn-retry" class="btn-enter" type="button">TERJAGA LAGI DI 02:30</button>
+        <a href="../index.html" class="minimal-link center">&larr; Kembali ke Antologi</a>
+      </div>
+    </section>
+
+    <!-- ==================== VICTORY / WAKE-UP SCREEN ==================== -->
+    <section id="screen-victory" class="end-veil dawn" hidden aria-label="Terbangun">
+      <div class="end-inner">
+        <div id="vic-kicker" class="end-kicker">02:31 WIB &mdash; TERBEBAS</div>
+        <h2 id="vic-title" class="end-title">KAMU BERHASIL BANGUN</h2>
+        <p id="vic-desc" class="end-cause"></p>
+        <div id="vic-endings-bar" class="endings-row"></div>
+        <p id="vic-stats" class="end-stats"></p>
+        <button id="btn-replay" class="btn-enter dawn-btn" type="button">TIDUR LAGI MALAM INI</button>
+        <a href="../index.html" class="minimal-link center">&larr; Kembali ke Antologi</a>
+      </div>
+    </section>
   </div>
-</section>
-</div>
+
+  <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/horror-audio-pro.js" defer></script>
+  <script src="../shared/horror-mic.js" defer></script>
+  <script src="../shared/horror-gyro.js" defer></script>
+  <script src="../shared/horror-share.js" defer></script>
   <script src="../shared/warungindie-sdk.js" defer></script>
+  <script src="../shared/horror-artisanal.js" defer></script>
+  <script src="audio.js" defer></script>
+  <script src="game.js" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 'use strict';
 /* Bunyi sintesis dan pemutar rekaman tertanam. Tanpa perangkat suara, gim tetap jalan tanpa bunyi. */
 const Snd = (() => {
-  let c, master, comp, rev, wet, dry, amb, nb, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0;
+  let c, master, comp, rev, wet, dry, amb, bed, nb, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0;
   const R = (a, b) => a + Math.random() * (b - a);
   function init() {
     if (c) { c.resume(); return; }
@@ -13,7 +13,7 @@ const Snd = (() => {
     /* pembatas puncak: lurus sampai .7, lalu melengkung dan tidak pernah lewat .95 */
     const batas = c.createWaveShaper(), kv = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1, a = Math.abs(x); kv[i] = Math.sign(x) * (a < .7 ? a : .7 + .25 * Math.tanh((a - .7) / .25)); } batas.curve = kv;
     master.connect(comp); comp.connect(cap); cap.connect(batas); batas.connect(c.destination);
-    dry = c.createGain(); dry.connect(master); amb = c.createGain(); amb.connect(dry);
+    dry = c.createGain(); dry.connect(master); amb = c.createGain(); amb.connect(dry); bed = c.createGain(); bed.connect(dry); /* bed: rekaman suasana */
     rev = c.createConvolver(); wet = c.createGain(); wet.gain.value = 0.5; rev.connect(wet); wet.connect(master);
     const len = c.sampleRate * 1.3 | 0, ir = c.createBuffer(2, len, c.sampleRate);
     for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let l = 0; for (let i = 0; i < len; i++) { l += (Math.random() * 2 - 1 - l) * 0.45; d[i] = l * Math.pow(1 - i / len, 3.2) * 0.7; } }
@@ -78,7 +78,9 @@ const Snd = (() => {
     return { set(v, t = 0.6) { glide(g.gain, v, t); }, stop() { g.gain.setTargetAtTime(0, now(), 0.1); setTimeout(() => { nodes.forEach(n => { try { n.stop(); } catch (e) { } }); g.disconnect(); }, 600); } };
   }
   /* senyap mendadak: seluruh suasana hilang sekejap, lalu merayap kembali */
-  function duck(s = 2) { if (!c) return; const t = now(), g = amb.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0.0001, t + 0.12); g.setValueAtTime(0.0001, t + s); g.linearRampToValueAtTime(1, t + s + 2.5); }
+  function redam(n, s, naik, ke = 1) { const t = now(), g = n.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0.0001, t + 0.1); g.setValueAtTime(0.0001, t + s); g.linearRampToValueAtTime(ke, t + s + naik); }
+  /* semua: benar-benar tidak ada bunyi apa pun, termasuk rekaman yang sedang berjalan dan gemanya */
+  function duck(s = 2, semua) { if (!c) return; redam(amb, s, 2.5); redam(bed, s, 2.5); if (semua) { redam(dry, s, 0.03); redam(wet, s, 0.03, 0.5); } }
   /* musik yang bereaksi pada rasa terancam: gong sumbang, gong terbalik, dan gesekan dawai yang memanjat */
   const SL = [1, 1.148, 1.321, 1.513, 1.743];
   function gong(f, g, rev, to) { if (!c) return; [[1, 1], [2.03, 0.5], [2.74, 0.42], [4.11, 0.2], [5.43, 0.13]].forEach(([k, a]) => tone({ f: f * k * R(0.995, 1.006), f2: f * k * 0.992, a: rev ? 2.4 : 0.006, d: rev ? 2.75 : 5.5 / Math.sqrt(k), g: g * a, to })); }
@@ -109,7 +111,7 @@ const Snd = (() => {
   const buf = new Map(), nanti = new Map(), RK = typeof REKAMAN === 'undefined' ? {} : REKAMAN, RD = typeof REKAMAN_D === 'undefined' ? {} : REKAMAN_D;
   function muat(k) {
     if (!c || !RK[k]) return Promise.resolve(null); if (buf.has(k)) { const b = buf.get(k); buf.delete(k); buf.set(k, b); return Promise.resolve(b); } if (nanti.has(k)) return nanti.get(k);
-    const p = new Promise(ok => { try { const s = atob(RK[k]), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); c.decodeAudioData(a.buffer, b => { nanti.delete(k); buf.set(k, b); if (buf.size > 34) for (const q of buf.keys()) { if (!/^(l_|m_|langkah)/.test(q)) { buf.delete(q); break; } } ok(b); }, () => { nanti.delete(k); ok(null); }); } catch (e) { nanti.delete(k); ok(null); } });
+    const p = new Promise(ok => { try { const s = atob(RK[k]), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); c.decodeAudioData(a.buffer, b => { nanti.delete(k); buf.set(k, b); if (buf.size > 44) for (const q of buf.keys()) { if (!/^(l_|m_|langkah|lb|lt|jamD|tetes|kulkas|radio)/.test(q)) { buf.delete(q); break; } } ok(b); }, () => { nanti.delete(k); ok(null); }); } catch (e) { nanti.delete(k); ok(null); } });
     nanti.set(k, p); return p;
   }
   const siap = (...k) => k.forEach(muat), lama = k => RD[k] || 2;
@@ -117,7 +119,7 @@ const Snd = (() => {
   function main(k, o = {}) {
     const g = c.createGain(), t0 = now(); let src = null, mati = false; g.gain.setValueAtTime(o.a ? .0001 : (o.g ?? 1), t0); if (o.a) g.gain.linearRampToValueAtTime(o.g ?? 1, t0 + o.a); let ujung = g; const F = (type, f, q = .7) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; ujung.connect(b); ujung = b; };
     if (o.saring === 'telepon') { F('highpass', 420); F('lowpass', 2700); F('peaking', 1500, 1.2); } else if (o.saring === 'tembok') F('lowpass', o.f || 700); else if (o.saring === 'dalam') { F('lowpass', 1800); F('highpass', 90); }
-    const tujuan = o.to || (o.kering ? dry : bus()); ujung.connect(tujuan);
+    const tujuan = o.to || (o.suasana ? bed : o.kering ? dry : bus()); ujung.connect(tujuan);
     const jalan = b => { if (mati || !b) return; src = c.createBufferSource(); src.buffer = o.balik ? balik(k, b) : b; src.playbackRate.value = o.rate || 1; src.loop = !!o.loop; if (o.loop) { src.loopStart = .03; src.loopEnd = b.duration - .03; } src.connect(g); src.start(now() + (o.t || 0), o.dari || 0); src.onended = () => { setTimeout(() => { try { ujung.disconnect(); } catch (e) { } }, 60); }; };
     if (buf.has(k)) jalan(buf.get(k)); else muat(k).then(jalan);
     return { d: lama(k) / (o.rate || 1), set(v, t = .3) { glide(g.gain, v, t); }, laju(v, t = .3) { if (src) glide(src.playbackRate, v, t); }, stop(t = .15) { if (mati) return; mati = true; const n = now(); g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, t / 3); setTimeout(() => { try { src && src.stop(); } catch (e) { } }, t * 1000 + 80); } };

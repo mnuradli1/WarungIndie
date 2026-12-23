@@ -3,317 +3,318 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#070d0f">
-  <title>SHIFT KAMAR JENAZAH — RS Melati</title>
+  <meta name="theme-color" content="#030607">
+  <link rel="icon" href="data:,">
+  <title>KAMAR JENAZAH — RSUD Melati</title>
   <link rel="stylesheet" href="style.css">
-  <script src="../shared/horror-fx.js" defer></script>
-  <script src="../shared/horror-audio-pro.js" defer></script>
-  <script defer src="audio.js"></script>
-  <script defer src="game.js"></script>
   <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
 <body>
-  <div id="phone-frame" class="phone-frame">
-    <!-- Directional Edge-Glow Audio Radar -->
-    <div id="radar-left" class="audio-radar radar-left" aria-hidden="true"></div>
-    <div id="radar-right" class="audio-radar radar-right" aria-hidden="true"></div>
-    <div id="radar-top" class="audio-radar radar-top" aria-hidden="true"></div>
+  <div id="phone-shell" class="phone-shell">
 
-    <!-- Subtle Clinical Vignette & Scanline Overlay -->
-    <div class="crt-overlay" aria-hidden="true"></div>
-    <div id="flash-overlay" class="flash-overlay" aria-hidden="true"></div>
+    <!-- ==================== FULL-BLEED LIVE MORTUARY STAGE ==================== -->
+    <div id="stage-wrap" class="stage-wrap">
+      <canvas id="morgue-canvas" width="240" height="360" aria-label="Ruang Kamar Jenazah RSUD Melati"></canvas>
 
-    <!-- ==================== START SCREEN ==================== -->
-    <section id="screen-start" class="screen screen-start active" aria-label="Layar Mulai">
-      <div class="start-top-meta">
-        <span class="badge-rs">RS MELATI • INSTALASI FORENSIK</span>
-        <span id="real-clock-badge" class="badge-clock">--:-- WIB</span>
-      </div>
+      <!-- Optical directional edge cues -->
+      <div id="edge-left" class="edge-cue edge-left" aria-hidden="true"></div>
+      <div id="edge-right" class="edge-cue edge-right" aria-hidden="true"></div>
+      <div id="edge-top" class="edge-cue edge-top" aria-hidden="true"></div>
+      <div id="flash-overlay" class="flash-overlay" aria-hidden="true"></div>
 
-      <div class="start-hero">
-        <div class="mortuary-emblem" aria-hidden="true">
-          <div class="emblem-ring"></div>
-          <div class="emblem-cross"></div>
-          <span class="emblem-code">B-09</span>
+      <!-- Minimal Clinical Top HUD (shown in gameplay) -->
+      <header id="hud-top" class="hud-top" hidden>
+        <div class="hud-left">
+          <span id="hud-clock" class="hud-clock">00:00</span>
+          <span id="hud-zone" class="hud-zone">LOKER 01</span>
+          <span id="hud-temp" class="hud-temp">-4.2°C</span>
         </div>
-        <p class="start-kicker">SHIFT MALAM • 01:00 — 04:00</p>
-        <h1 class="start-title">SHIFT KAMAR<br><span>JENAZAH</span></h1>
-        <p class="start-tagline">Tiga meja baja. Tiga kain kafan.<br>Satu di antaranya <em>belum sepenuhnya pergi</em>.</p>
-      </div>
-
-      <div id="returning-memory" class="returning-memory hidden"></div>
-
-      <div class="earphone-notice">
-        <span class="notice-icon" aria-hidden="true">🎧</span>
-        <div>
-          <strong>GUNAKAN EARPHONE — MATIKAN LAMPU</strong>
-          <p>Suara ketukan loker &amp; napas datang dari kiri dan kanan.</p>
+        <div class="hud-right">
+          <span id="mic-live-dot" class="mic-dot" hidden title="Mikrofon Aktif"></span>
+          <span id="hud-calm" class="hud-calm">98%</span>
+          <button id="btn-dossier" class="hud-btn-text" type="button" aria-label="Berkas Jenazah">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="15" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+            <span id="hud-clues-count">0/3</span>
+          </button>
+          <button id="btn-mute" class="hud-icon" type="button" aria-label="Suara">
+            <svg id="ico-sound-on" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"/></svg>
+            <svg id="ico-sound-off" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" hidden><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          </button>
+          <button id="btn-pause" class="hud-icon" type="button" aria-label="Catatan & Jeda">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+          </button>
         </div>
-      </div>
-
-      <div class="pantangan-preview">
-        <h2>ATURAN SHIFT PEMULASARAAN</h2>
-        <ul>
-          <li>Periksa <strong>MEJA A, B, C</strong> — cek label suhu, kain kafan, &amp; reaksi kamper.</li>
-          <li>Kumpulkan minimal <strong>2–3 bukti anomali</strong> untuk menemukan jenazah yang <em>berisi</em>.</li>
-          <li>Usir gangguan loker/pantulan dengan <strong>Kamper &amp; Air Bunga</strong> sebelum kewarasan habis.</li>
-          <li><strong>Segel jenazah yang tepat</strong> sebelum pukul <strong>04:00</strong>. Salah segel berarti ia terbangun.</li>
-        </ul>
-      </div>
-
-      <div class="start-controls">
-        <button id="btn-hard-mode" type="button" class="btn-mode-toggle" aria-pressed="false">
-          <span class="mode-dot"></span>
-          <span class="mode-label">MODE: SHIFT BIASA</span>
-          <span class="mode-sub">Ketuk untuk Shift Malam Jumat</span>
-        </button>
-
-        <button id="btn-start" type="button" class="btn-primary-start">
-          MULAI SHIFT 01:00
-        </button>
-
-        <div class="start-footer-row">
-          <a href="../index.html" class="link-anthology">← Kembali ke Menu Antologi</a>
-          <span id="stats-mini" class="stats-mini"></span>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== GAMEPLAY SCREEN ==================== -->
-    <section id="screen-game" class="screen screen-game" aria-label="Ruang Pemulasaraan">
-      <!-- Top HUD Bar -->
-      <header class="game-hud">
-        <div class="hud-row-top">
-          <div class="hud-clock-box">
-            <span class="hud-label">SHIFT</span>
-            <strong id="hud-clock" class="hud-clock">01:00</strong>
-            <span id="hud-mode-tag" class="hud-mode-tag hidden">JUMAT</span>
-          </div>
-
-          <div class="hud-sanity-box">
-            <div class="sanity-header">
-              <span class="hud-label">KEWARASAN</span>
-              <span id="hud-sanity-val" class="sanity-val">100%</span>
-            </div>
-            <div class="sanity-track">
-              <div id="hud-sanity-bar" class="sanity-bar" style="width:100%"></div>
-            </div>
-          </div>
-
-          <div class="hud-actions">
-            <button id="btn-mute" type="button" class="btn-icon" aria-label="Bisukan Suara" title="Suara">🔊</button>
-            <button id="btn-help" type="button" class="btn-icon" aria-label="Pantangan dan Jeda" title="Pantangan / Jeda">?</button>
-          </div>
-        </div>
-
-        <!-- Table Switcher + Clipboard Bar -->
-        <nav class="table-switcher" aria-label="Pilih Meja Jenazah">
-          <button id="tab-table-0" type="button" class="tab-btn active" data-table="0">
-            <span class="tab-name">MEJA A</span>
-            <span class="tab-pips" id="pips-0">•••</span>
-          </button>
-          <button id="tab-table-1" type="button" class="tab-btn" data-table="1">
-            <span class="tab-name">MEJA B</span>
-            <span class="tab-pips" id="pips-1">•••</span>
-          </button>
-          <button id="tab-table-2" type="button" class="tab-btn" data-table="2">
-            <span class="tab-name">MEJA C</span>
-            <span class="tab-pips" id="pips-2">•••</span>
-          </button>
-          <button id="btn-clipboard" type="button" class="tab-btn tab-clipboard" aria-label="Papan Catatan Deduksi">
-            <span class="tab-name">CATATAN</span>
-            <span id="hud-clues-badge" class="clues-badge">0/3</span>
-          </button>
-        </nav>
       </header>
 
-      <!-- Main Mortuary 2D Viewport -->
-      <main class="viewport-wrap">
-        <canvas id="morgue-canvas" width="340" height="400"></canvas>
-
-        <!-- Active Table Strip Overlay -->
-        <div class="table-banner">
-          <div class="table-banner-left">
-            <span id="banner-table-code" class="banner-code">MEJA A</span>
-            <span id="banner-body-name" class="banner-name">Belum diperiksa</span>
-          </div>
-          <span id="banner-temp" class="banner-temp">--.-°C</span>
+      <!-- Active Locker Subtle Header Strip (only while inspecting open drawer) -->
+      <div id="inspect-strip" class="inspect-strip" hidden>
+        <div class="inspect-strip-left">
+          <span id="inspect-code" class="inspect-code">LOKER 01</span>
+          <span id="inspect-name" class="inspect-name">belum diperiksa</span>
         </div>
+        <span id="inspect-status" class="inspect-status">TERBUKA</span>
+      </div>
 
-        <!-- Live Threat Warning Pill -->
-        <div id="threat-banner" class="threat-banner hidden" role="status"></div>
+      <!-- Subtle Threat Alert Strip (never neon AI pill) -->
+      <div id="threat-strip" class="threat-strip" hidden role="status" aria-live="polite">
+        <span class="threat-dot"></span>
+        <span id="threat-text">loker 04 bergetar dari dalam</span>
+      </div>
 
-        <!-- Inspection Progress Bar (shown briefly during tool action) -->
-        <div id="inspect-progress-wrap" class="inspect-progress-wrap hidden">
-          <span id="inspect-progress-label">Memeriksa...</span>
-          <div class="inspect-track">
-            <div id="inspect-progress-fill" class="inspect-fill"></div>
-          </div>
+      <!-- Subtle Scan Progress Bar -->
+      <div id="scan-bar-wrap" class="scan-bar-wrap" hidden>
+        <span id="scan-bar-label">memindai suhu &amp; label...</span>
+        <div class="scan-track">
+          <div id="scan-bar-fill" class="scan-fill"></div>
         </div>
+      </div>
 
-        <!-- Narrative / Forensic Log Toast -->
-        <div id="log-box" class="log-box" role="status" aria-live="polite">
-          <p id="log-text">Neon ruang pemulasaraan mendengung pelan. Periksa ketiga meja jenazah.</p>
+      <!-- Gyro Recenter Button -->
+      <button id="btn-gyro-recenter" class="gyro-recenter" type="button" hidden>pusatkan</button>
+
+      <!-- Atmospheric Lowercase Caption / Inner Thought -->
+      <div id="room-caption" class="room-caption" hidden></div>
+
+      <!-- Tactile Bottom Control Deck -->
+      <div id="morgue-deck" class="morgue-deck" hidden>
+        <!-- Locker 01-06 Industrial Steel Selector Strip -->
+        <nav class="locker-strip" aria-label="Pilih Loker Jenazah 01 sampai 06">
+          <button class="locker-tab active" data-locker="0" type="button">
+            <span class="lt-num">01</span>
+            <span class="lt-pip" id="lpip-0">...</span>
+          </button>
+          <button class="locker-tab" data-locker="1" type="button">
+            <span class="lt-num">02</span>
+            <span class="lt-pip" id="lpip-1">...</span>
+          </button>
+          <button class="locker-tab" data-locker="2" type="button">
+            <span class="lt-num">03</span>
+            <span class="lt-pip" id="lpip-2">...</span>
+          </button>
+          <button class="locker-tab" data-locker="3" type="button">
+            <span class="lt-num">04</span>
+            <span class="lt-pip" id="lpip-3">...</span>
+          </button>
+          <button class="locker-tab" data-locker="4" type="button">
+            <span class="lt-num">05</span>
+            <span class="lt-pip" id="lpip-4">...</span>
+          </button>
+          <button class="locker-tab" data-locker="5" type="button">
+            <span class="lt-num">06</span>
+            <span class="lt-pip" id="lpip-5">...</span>
+          </button>
+        </nav>
+
+        <!-- Primary Action Row (Context-aware: Wall View vs Open Drawer Inspect View) -->
+        <div class="actions-row">
+          <!-- Action 1: Open / Close Locker -->
+          <button id="btn-toggle-drawer" class="tac-btn tac-steel" type="button">
+            <svg id="ico-drawer-open" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="10" y1="14" x2="14" y2="14"/></svg>
+            <svg id="ico-drawer-close" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" hidden><polyline points="17 11 12 6 7 11"/><polyline points="17 18 12 13 7 18"/></svg>
+            <span id="lbl-drawer-main" class="tac-main">BUKA LOKER</span>
+            <span id="lbl-drawer-sub" class="tac-sub">tarik laci 01</span>
+          </button>
+
+          <!-- Action 2: Inspect Vitals / Peel Shroud (in open view) OR Brace Lock (hold in wall view) -->
+          <button id="btn-inspect-vital" class="tac-btn tac-cold" type="button" hidden>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+            <span id="lbl-vital-main" class="tac-main">CEK VITAL</span>
+            <span id="lbl-vital-sub" class="tac-sub">label &amp; suhu</span>
+          </button>
+
+          <button id="btn-brace-lock" class="tac-btn tac-brace" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="1"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            <span id="lbl-brace-main" class="tac-main">KUNCI PAKSA</span>
+            <span id="lbl-brace-sub" class="tac-sub">tahan pintu</span>
+            <span id="brace-bar" class="tac-progress-bar"></span>
+          </button>
+
+          <!-- Action 3: Camphor Test (open view) OR Seal Cadaver (wall view) -->
+          <button id="btn-kamper" class="tac-btn tac-herb" type="button" hidden>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            <span id="lbl-kamper-main" class="tac-main">UJI KAMPER</span>
+            <span id="lbl-kamper-sub" class="tac-sub">air melati</span>
+            <span id="kamper-cd-bar" class="tac-cd-bar"></span>
+          </button>
+
+          <button id="btn-seal" class="tac-btn tac-seal locked" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span id="lbl-seal-main" class="tac-main">SEGEL</span>
+            <span id="lbl-seal-sub" class="tac-sub">butuh 2 bukti</span>
+          </button>
         </div>
-      </main>
+      </div>
+    </div>
 
-      <!-- Bottom Thumb Deck: 4 Routine Inspection Tools -->
-      <footer class="tool-deck" aria-label="Alat Pemeriksaan Pemulasaraan">
-        <button id="btn-tool-tag" type="button" class="tool-btn">
-          <span class="tool-icon" aria-hidden="true">🌡️</span>
-          <span class="tool-title">CEK LABEL &amp; SUHU</span>
-          <span class="tool-sub" id="sub-tool-tag">Termometer IR</span>
+    <!-- ==================== MINIMALIST CLINICAL START VEIL ==================== -->
+    <section id="screen-start" class="start-veil" aria-label="Layar Mulai">
+      <div class="start-top-row">
+        <a href="../index.html" class="minimal-link">← Antologi</a>
+        <div class="sensor-icons">
+          <button id="btn-mic-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Mikrofon Opsional">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+            <span id="mic-chip-lbl">Mic: Mati</span>
+          </button>
+          <button id="btn-gyro-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Gyroscope Opsional">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+            <span id="gyro-chip-lbl">Gyro: Mati</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="start-center">
+        <p id="real-clock-label" class="start-clock">00:00 — 05:00 WIB</p>
+        <h1 class="start-title">KAMAR<br>JENAZAH</h1>
+        <p class="start-sub">RSUD MELATI • LOKER 01–06</p>
+        <p id="returning-memory" class="start-memory" hidden></p>
+      </div>
+
+      <div class="start-bottom">
+        <button id="btn-mode-toggle" class="mode-strip" type="button" aria-pressed="false">
+          <span class="mode-indicator"></span>
+          <span id="mode-label">SHIFT BIASA</span>
+          <span class="mode-sep">•</span>
+          <span id="mode-sub">ketuk untuk malam jumat</span>
         </button>
 
-        <button id="btn-tool-cloth" type="button" class="tool-btn">
-          <span class="tool-icon" aria-hidden="true">🧻</span>
-          <span class="tool-title">PERIKSA KAIN KAFAN</span>
-          <span class="tool-sub" id="sub-tool-cloth">Cek lipatan</span>
+        <p class="start-earphone">gunakan earphone. ruang ini dingin.</p>
+
+        <button id="btn-start" class="btn-enter" type="button">
+          MULAI SHIFT 00:00
         </button>
 
-        <button id="btn-tool-incense" type="button" class="tool-btn tool-incense">
-          <span class="tool-icon" aria-hidden="true">🌿</span>
-          <span class="tool-title">KAMPER &amp; AIR BUNGA</span>
-          <span class="tool-sub" id="sub-tool-incense">Usir / Uji Reaksi</span>
-          <div id="incense-cd-bar" class="tool-cd-bar"></div>
-        </button>
-
-        <button id="btn-tool-seal" type="button" class="tool-btn tool-seal locked">
-          <span class="tool-icon" aria-hidden="true">🕯️</span>
-          <span class="tool-title">TANDAI &amp; SEGEL</span>
-          <span class="tool-sub" id="sub-tool-seal">Butuh 2 bukti</span>
-        </button>
-      </footer>
+        <p id="start-stats" class="start-hint">tarik loker untuk memeriksa jenazah • tahan kunci paksa saat loker digedor</p>
+      </div>
     </section>
 
-    <!-- ==================== CLIPBOARD / DEDUCTION MODAL ==================== -->
-    <div id="modal-clipboard" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="clipboard-title">
-      <div class="modal-sheet clipboard-sheet">
-        <div class="clipboard-clip" aria-hidden="true"></div>
-        <div class="modal-header">
-          <div>
-            <p class="modal-kicker">FORMULIR PEMULASARAAN RS MELATI</p>
-            <h2 id="clipboard-title">PAPAN CATATAN &amp; DEDUKSI</h2>
+    <!-- ==================== WORN HOSPITAL CLIPBOARD DOSSIER MODAL ==================== -->
+    <div id="modal-dossier" class="modal-veil" hidden role="dialog" aria-modal="true" aria-labelledby="dossier-title">
+      <div class="clipboard-board">
+        <div class="clipboard-metal-clip" aria-hidden="true"></div>
+        <div class="clipboard-paper">
+          <div class="cp-head">
+            <div>
+              <span class="cp-kicker">RSUD MELATI • INSTALASI PEMULASARAAN</span>
+              <h2 id="dossier-title" class="cp-title">BERKAS JENAZAH</h2>
+            </div>
+            <button id="btn-close-dossier" class="cp-close" type="button" aria-label="Tutup Berkas">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
           </div>
-          <button id="btn-close-clipboard" type="button" class="btn-close-modal" aria-label="Tutup Catatan">✕</button>
-        </div>
 
-        <div class="clipboard-meta-bar">
-          <span>BUKTI ANOMALI: <strong id="clip-clue-count">0 / 3</strong></span>
-          <span id="clip-status-hint" class="clip-hint">Periksa semua meja</span>
-        </div>
+          <div class="cp-tabs">
+            <button class="cp-tab active" data-dtab="lockers" type="button">Daftar Loker</button>
+            <button class="cp-tab" data-dtab="handover" type="button">Serah Terima <span id="handover-dot" class="cp-dot" hidden></span></button>
+          </div>
 
-        <div id="clipboard-cards" class="clipboard-cards">
-          <!-- Populated dynamically for Meja A, B, C -->
-        </div>
+          <!-- Panel 1: 6 Lockers Ledger -->
+          <div id="dpanel-lockers" class="cp-body">
+            <div class="cp-summary-bar">
+              <span>BUKTI ANOMALI: <strong id="clip-clue-count">0 / 3</strong></span>
+              <span id="clip-status-hint">periksa loker 01–06</span>
+            </div>
+            <div id="dossier-list" class="dossier-list"></div>
+          </div>
 
-        <div id="clipboard-smudge" class="clipboard-smudge hidden" aria-hidden="true">
-          <span>JANGAN LIHAT BELAKANG</span>
-        </div>
+          <!-- Panel 2: Handover Notes from Pak Danu -->
+          <div id="dpanel-handover" class="cp-body" hidden>
+            <div class="handover-sheet">
+              <p class="ho-stamp">LOG SERAH TERIMA • SHIFT 19:00–00:00</p>
+              <ul id="handover-notes" class="ho-list"></ul>
+              <p class="ho-sign">— danu, petugas jaga sebelumnya</p>
+            </div>
+          </div>
 
-        <div class="modal-footer-tip">
-          Catatan: Ruang tetap aktif saat papan terbuka. Perhatikan tepi layar!
+          <div id="dossier-smudge" class="cp-smudge" hidden>
+            <span>ada yang mengetuk dari dalam loker</span>
+          </div>
+
+          <p class="cp-foot">ruang pendingin tetap aktif saat berkas dibuka.</p>
         </div>
       </div>
     </div>
 
     <!-- ==================== SEAL CONFIRMATION MODAL ==================== -->
-    <div id="modal-seal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="seal-title">
+    <div id="modal-seal" class="modal-veil" hidden role="dialog" aria-modal="true" aria-labelledby="seal-title">
       <div class="modal-sheet seal-sheet">
-        <div class="modal-header">
-          <div>
-            <p class="modal-kicker">RITUAL PENUTUP &amp; DOA SEGEL</p>
-            <h2 id="seal-title">PILIH JENAZAH YANG BERISI</h2>
-          </div>
-          <button id="btn-close-seal" type="button" class="btn-close-modal" aria-label="Batal">✕</button>
+        <div class="modal-head">
+          <span>SEGEL LOKER &amp; DOA PENUTUP</span>
+          <button id="btn-close-seal" class="modal-x" type="button">Batal</button>
         </div>
-
-        <p class="seal-warning">
-          Pastikan bukti anomalimu tepat. Menyegel jenazah yang salah akan membuat <strong>entitas sebenarnya terbangun</strong>.
-        </p>
-
-        <div id="seal-options" class="seal-options">
-          <!-- Buttons for Meja A, B, C -->
-        </div>
-
-        <button id="btn-confirm-seal" type="button" class="btn-danger-confirm" disabled>
-          BACAKAN DOA &amp; SEGEL SEKARANG
+        <h2 id="seal-title" class="seal-heading">pilih loker yang berisi</h2>
+        <p class="seal-desc">pastikan minimal dua bukti anomali cocok. menyegel loker yang salah berarti membiarkan jenazah yang sebenarnya bangkit.</p>
+        <div id="seal-options" class="seal-options"></div>
+        <button id="btn-confirm-seal" class="btn-enter" type="button" disabled>
+          SEGEL &amp; KUNCI PERMANEN
         </button>
       </div>
     </div>
 
-    <!-- ==================== HELP / PAUSE MODAL ==================== -->
-    <div id="modal-help" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
-      <div class="modal-sheet help-sheet">
-        <div class="modal-header">
-          <div>
-            <p class="modal-kicker">SHIFT DIJEDA SEMENTARA</p>
-            <h2 id="help-title">PANTANGAN &amp; PANDUAN</h2>
-          </div>
-          <button id="btn-close-help" type="button" class="btn-close-modal" aria-label="Lanjutkan Shift">✕</button>
+    <!-- ==================== PAUSE / BRIEFING MODAL ==================== -->
+    <div id="modal-pause" class="modal-veil" hidden role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <span>SHIFT DIJEDA</span>
+          <button id="btn-resume" class="modal-x" type="button">Lanjutkan</button>
         </div>
+        <h2 id="pause-title" class="seal-heading">prosedur jaga malam</h2>
+        <ul class="pause-list">
+          <li>tarik loker 01–06 untuk mengecek suhu, label kaki, kain kafan, dan reaksi kamper.</li>
+          <li>jika mata di balik kafan bergerak atau napas mengembun, segera tutup loker sebelum ia bangun.</li>
+          <li>saat loker digedor dari dalam, pilih loker tersebut lalu tahan <strong>kunci paksa</strong> sampai grendel terkunci.</li>
+          <li>kumpulkan minimal 2 bukti anomali lalu lakukan <strong>segel</strong> sebelum pukul 05:00.</li>
+        </ul>
+        <button id="btn-resume-main" class="btn-enter small" type="button">KEMBALI KE RUANG DINGIN</button>
+        <a href="../index.html" class="minimal-link center">← Kembali ke Antologi</a>
+      </div>
+    </div>
 
-        <div class="help-content">
-          <div class="help-item">
-            <strong>1. Temukan 1 Jenazah Berisi (A / B / C)</strong>
-            <p>Gunakan <em>Cek Label &amp; Suhu</em>, <em>Periksa Kain Kafan</em>, dan <em>Kamper &amp; Air Bunga</em> pada tiap meja. Jenazah normal akan tenang dan bersuhu wajar (14°C–19°C).</p>
-          </div>
-          <div class="help-item">
-            <strong>2. Kenali 6 Jenis Anomali</strong>
-            <p>Suhu jatuh ke 4.2°C, bercak darah / jam wafat ganjil, kain kafan bernapas, jari pucat bergeser, tanah kuburan basah, atau kain mengejang saat terkena kamper.</p>
-          </div>
-          <div class="help-item">
-            <strong>3. Waspadai Gangguan Tepi Layar</strong>
-            <p>Jika tepi <strong>Kiri / Kanan / Atas</strong> berpendar merah dan terdengar loker berderit atau bisikan, segera tekan <strong>Kamper &amp; Air Bunga</strong> (atau ketuk sosok di kanvas) untuk mengusirnya!</p>
-          </div>
-          <div class="help-item">
-            <strong>4. Segel Sebelum 04:00</strong>
-            <p>Setelah minimal 2 bukti terkumpul, tekan <strong>Tandai &amp; Segel</strong> untuk melakukan doa penutup pada meja yang tepat.</p>
-          </div>
-        </div>
-
-        <div class="help-actions">
-          <button id="btn-resume" type="button" class="btn-primary-start">LANJUTKAN SHIFT</button>
-          <a href="../index.html" class="link-anthology">← Kembali ke Menu Antologi</a>
-        </div>
+    <!-- ==================== TAB-SWITCH META OVERLAY ==================== -->
+    <div id="overlay-meta" class="modal-veil" hidden>
+      <div class="modal-sheet meta">
+        <p id="meta-message" class="meta-line">kamu sempat keluar dari layar. suhu ruang pendingin turun dua derajat.</p>
+        <button id="btn-meta-dismiss" class="btn-enter small" type="button">Kembali</button>
       </div>
     </div>
 
     <!-- ==================== GAME OVER SCREEN ==================== -->
-    <section id="screen-gameover" class="screen screen-end screen-gameover" aria-label="Shift Gagal">
-      <div class="end-content">
-        <p class="end-kicker">LAPORAN INSIDEN • RS MELATI</p>
-        <h2 id="gameover-title" class="end-title blood">SHIFT TERHENTI</h2>
-        <p id="gameover-reason" class="end-desc">Kewarasanmu runtuh di ruang pemulasaraan.</p>
-
-        <div id="gameover-truth" class="truth-card"></div>
-
-        <div class="end-actions">
-          <button id="btn-retry" type="button" class="btn-primary-start">ULANGI SHIFT 01:00</button>
-          <a href="../index.html" class="link-anthology">← Kembali ke Menu Antologi</a>
-        </div>
+    <section id="screen-gameover" class="end-veil bad" hidden aria-label="Shift Terhenti">
+      <div class="end-inner end-card">
+        <div id="gameover-kicker" class="end-kicker">02:41 WIB — KAMAR JENAZAH</div>
+        <h2 id="gameover-title" class="end-title">SHIFT TERHENTI</h2>
+        <p id="gameover-reason" class="end-cause"></p>
+        <div id="gameover-truth" class="end-dossier"></div>
+        <div id="gameover-tip" class="end-tip"></div>
+        <div id="gameover-stats" class="end-stats"></div>
+        <button id="btn-retry" class="btn-enter" type="button">ULANGI SHIFT 00:00</button>
+        <a href="../index.html" class="minimal-link center">← Kembali ke Antologi</a>
       </div>
     </section>
 
     <!-- ==================== VICTORY SCREEN ==================== -->
-    <section id="screen-victory" class="screen screen-end screen-victory" aria-label="Shift Selesai">
-      <div class="end-content">
-        <p class="end-kicker">04:00 WIB • ADZAN SUBUH BERKUMANDANG</p>
-        <h2 class="end-title dawn">JENAZAH TERSEGEL</h2>
-        <p id="victory-desc" class="end-desc">Kain kafan kembali diam. Bau anyir perlahan menghilang berganti dingin fajar.</p>
-
-        <div id="victory-report" class="truth-card victory-card"></div>
-
-        <div class="end-actions">
-          <button id="btn-replay" type="button" class="btn-primary-start">SHIFT MALAM BERIKUTNYA</button>
-          <a href="../index.html" class="link-anthology">← Kembali ke Menu Antologi</a>
-        </div>
+    <section id="screen-victory" class="end-veil dawn" hidden aria-label="Shift Selesai">
+      <div class="end-inner end-card">
+        <div id="victory-kicker" class="end-kicker">05:00 WIB — ADZAN SUBUH</div>
+        <h2 id="victory-title" class="end-title">LOKER TERSEGEL</h2>
+        <p id="victory-desc" class="end-cause"></p>
+        <div id="victory-report" class="end-dossier dawn"></div>
+        <div id="victory-endings-bar" class="endings-row"></div>
+        <div id="victory-stats" class="end-stats"></div>
+        <button id="btn-replay" class="btn-enter dawn-btn" type="button">SHIFT MALAM BERIKUTNYA</button>
+        <a href="../index.html" class="minimal-link center">← Kembali ke Antologi</a>
       </div>
     </section>
   </div>
+
+  <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/horror-audio-pro.js" defer></script>
+  <script src="../shared/horror-mic.js" defer></script>
+  <script src="../shared/horror-gyro.js" defer></script>
+  <script src="../shared/horror-artisanal.js" defer></script>
   <script src="../shared/horror-share.js" defer></script>
-  <script>window.addEventListener('DOMContentLoaded',function(){if(window.HorrorShare)HorrorShare.attachAuto({"title":"SHIFT KAMAR JENAZAH","code":"ARSIP #09","ghostKind":"morgue_face","storageKey":"kamar_jenazah_v1"});});</script>
   <script src="../shared/warungindie-sdk.js" defer></script>
+  <script src="audio.js" defer></script>
+  <script src="game.js" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>
 </html>

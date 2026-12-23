@@ -3,268 +3,260 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#0b0907">
-  <title>ANGKRINGAN 02:00 — Warung Pinggir Kuburan</title>
+  <meta name="theme-color" content="#040303">
+  <link rel="icon" href="data:,">
+  <title>ANGKRINGAN 02:00 — Gerobak Pinggir Makam</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
 <body>
-  <div id="app-shell" class="app-shell">
-    <!-- Subtle Edge Warning Glow & Flash Overlays -->
-    <div id="fx-edge-warn" class="fx-edge-warn" aria-hidden="true"></div>
-    <div id="fx-flash" class="fx-flash" aria-hidden="true"></div>
+  <div id="phone-shell" class="phone-shell">
 
-    <!-- ==================== START SCREEN ==================== -->
-    <section id="screen-start" class="screen screen-start active" aria-label="Layar Mulai">
-      <div class="start-top-row">
-        <a href="../index.html" class="back-link">&larr; Menu Antologi</a>
-        <span id="start-real-clock" class="real-clock-chip">WAKTU LOKAL --:--</span>
-      </div>
+    <!-- ==================== FULL-BLEED LIVE ANGKRINGAN STAGE ==================== -->
+    <div id="stage-wrap" class="stage-wrap">
+      <canvas id="warung-canvas" width="240" height="380" aria-label="Gerobak Angkringan 02:00"></canvas>
 
-      <div class="start-hero">
-        <div class="warung-badge">
-          <span class="bulb-dot"></span>
-          <span>ARSIP #15 &bull; WARUNG TEPI MAKAM</span>
-        </div>
-        <h1 class="game-title">ANGKRINGAN 02:00<span class="title-sub">JAGA GEROBAK HINGGA SUBUH</span></h1>
-        <p class="premise-text">
-          Buka warung di pinggir makam tua dari <strong>00:00 hingga 04:30 WIB</strong>. Layani warga malam yang benar-benar manusia, dan <em>jangan pernah menyuguhkan minuman kepada "mereka"</em>.
-        </p>
-      </div>
+      <!-- Subtle optical edge cues -->
+      <div id="edge-warn" class="edge-cue edge-all" aria-hidden="true"></div>
+      <div id="fx-flash" class="fx-flash" aria-hidden="true"></div>
 
-      <div class="earphone-banner">
-        <span class="earphone-icon" aria-hidden="true">&#127911;</span>
-        <span>GUNAKAN EARPHONE &mdash; MATIKAN LAMPU</span>
-      </div>
-
-      <div id="returning-msg" class="returning-msg hidden"></div>
-
-      <div class="pantangan-card">
-        <div class="pantangan-title">PANTANGAN PENJAGA ANGKRINGAN</div>
-        <ul class="pantangan-list">
-          <li><strong>Dengar Tanda Alam:</strong> Bila jangkrik mendadak <em>bungkam</em> &amp; bohlam berkedip liar, waspadai tamu yang datang.</li>
-          <li><strong>Intip Kolong Meja:</strong> Periksa kaki tamu. Manusia menapak tanah; arwah <em>melayang, terbalik, atau berkain kafan</em>.</li>
-          <li><strong>Cek Uang &amp; Wajah:</strong> Manusia membayar rupiah biasa; tamu gaib menyodorkan <em>daun nangka, koran 1984, atau uang bertanah makam</em>.</li>
-          <li><strong>Tindakan Tepat:</strong> Sajikan menu sesuai pesanan warga asli. Untuk tamu gaib, tekan <em>TOLAK HALUS / TUTUP TERPAL &amp; DOA</em>!</li>
-        </ul>
-      </div>
-
-      <div class="start-controls">
-        <button id="btn-hard-mode" type="button" class="btn-toggle-hard" aria-pressed="false">
-          <span class="hard-indicator"></span>
-          <span class="hard-text">
-            <strong>MODE MALAM JUMAT KLIWON</strong>
-            <small>9 tamu, arwah pandai menyamar bicara normal &mdash; wajib cek kaki &amp; uang</small>
-          </span>
-        </button>
-
-        <button id="btn-start" type="button" class="btn-primary btn-start">
-          BUKA TERPAL &bull; 00:00 WIB
-        </button>
-
-        <div id="start-stats-line" class="start-stats-line">
-          Catatan Warung: 0 Subuh &bull; 0 Gugur &bull; 0 Arwah Ditolak
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== GAMEPLAY SCREEN ==================== -->
-    <main id="screen-game" class="screen screen-game" aria-label="Gerobak Angkringan">
-      <!-- Top HUD -->
-      <header class="hud-header">
+      <!-- Minimal translucent top HUD (hidden on start veil) -->
+      <header id="hud-top" class="hud-top" hidden>
         <div class="hud-left">
-          <span id="warung-status-pill" class="status-pill open">BUKA</span>
-          <div class="clock-block">
-            <span id="shift-clock" class="shift-clock">00:00</span>
-            <span class="shift-target">/ 04:30</span>
-          </div>
+          <span id="shift-clock" class="hud-clock">00:00</span>
+          <span id="customer-counter" class="hud-tag">1/8</span>
+          <span id="omzet-display" class="hud-omzet">Rp0</span>
         </div>
-
-        <div class="hud-center">
-          <span id="customer-counter" class="counter-chip">TAMU 0/8</span>
-          <span id="omzet-display" class="omzet-chip">Rp0</span>
-        </div>
-
         <div class="hud-right">
-          <button id="btn-mute" type="button" class="icon-btn" aria-label="Bisu atau Suara" title="Suara">
-            <span id="mute-icon">&#128266;</span>
+          <span id="mic-live-dot" class="mic-dot" hidden title="Mikrofon Aktif"></span>
+          <div class="mini-bars" aria-label="Kondisi">
+            <div class="mini-bar-row" title="Ketenangan">
+              <span class="mb-lbl">TNG</span>
+              <span class="mb-track"><span id="bar-sanity" class="mb-fill sanity" style="width:100%"></span></span>
+            </div>
+            <div class="mini-bar-row" title="Warga">
+              <span class="mb-lbl">WRG</span>
+              <span class="mb-track"><span id="bar-rep" class="mb-fill rep" style="width:100%"></span></span>
+            </div>
+          </div>
+          <button id="btn-mute" class="hud-icon" type="button" aria-label="Suara" aria-pressed="false">
+            <svg id="ico-sound-on" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"/></svg>
+            <svg id="ico-sound-off" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" hidden><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
           </button>
-          <button id="btn-help" type="button" class="icon-btn" aria-label="Pantangan dan Jeda" title="Pantangan / Jeda">
-            ?
+          <button id="btn-help" class="hud-icon" type="button" aria-label="Catatan Gerobak" title="Catatan Gerobak">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
           </button>
         </div>
       </header>
 
-      <!-- Dual Telemetry Bars -->
-      <section class="meters-bar" aria-label="Kewarasan dan Reputasi Warung">
-        <div class="meter-item">
-          <div class="meter-label-row">
-            <span>KEWARASAN</span>
-            <span id="val-sanity" class="meter-val">100%</span>
+      <!-- Quiet diegetic camera & nature strip -->
+      <div id="env-strip" class="env-strip" hidden>
+        <span id="cam-mode-badge" class="env-tag">GEROBAK</span>
+        <span id="cricket-badge" class="env-tag nature">jangkrik: ramai</span>
+      </div>
+
+      <!-- Subtle floating status whisper -->
+      <div id="toast-banner" class="toast-banner" role="status" aria-live="polite" hidden></div>
+
+      <!-- Bottom Diegetic Dialogue + Tactile Cart Deck -->
+      <div id="cart-deck" class="cart-deck" hidden>
+        <!-- Subtle floating inspection finding anchored cleanly above cart deck -->
+        <div id="inspect-note" class="inspect-note" hidden></div>
+
+        <!-- Customer Patience Hairline -->
+        <div id="patience-wrap" class="patience-wrap" hidden aria-hidden="true">
+          <div id="patience-fill" class="patience-fill" style="width:100%"></div>
+        </div>
+
+        <!-- Lowercase Indonesian Dialogue Strip -->
+        <section class="dialogue-strip" aria-label="Percakapan Tamu">
+          <div class="dialogue-head">
+            <span id="cust-name" class="cust-name">menunggu tamu...</span>
+            <span id="cust-order-tag" class="cust-order-tag" hidden>kopi hitam</span>
           </div>
-          <div class="meter-track">
-            <div id="bar-sanity" class="meter-fill sanity" style="width: 100%;"></div>
-          </div>
-        </div>
-        <div class="meter-item">
-          <div class="meter-label-row">
-            <span>PELANGGAN</span>
-            <span id="val-rep" class="meter-val">100%</span>
-          </div>
-          <div class="meter-track">
-            <div id="bar-rep" class="meter-fill rep" style="width: 100%;"></div>
-          </div>
-        </div>
-      </section>
+          <p id="cust-dialogue" class="cust-dialogue">
+            ceret mulai mendidih di atas anglo. gerimis tipis jatuh di atas terpal biru...
+          </p>
+        </section>
 
-      <!-- Main Warung Canvas Viewport -->
-      <section class="viewport-wrap" aria-label="Tampilan Gerobak Angkringan">
-        <canvas id="warung-canvas" width="360" height="270" aria-label="Suasana Warung Malam"></canvas>
-
-        <!-- View Mode & Patience Overlays -->
-        <div class="viewport-hud-top">
-          <span id="cam-mode-badge" class="cam-badge">GEROBAK DEPAN</span>
-          <span id="cricket-badge" class="cricket-badge">JANGKRIK: RAMAI</span>
-        </div>
-
-        <div id="patience-wrap" class="patience-wrap hidden" aria-hidden="true">
-          <div id="patience-fill" class="patience-fill" style="width: 100%;"></div>
-        </div>
-
-        <!-- Subtle floating inspection finding banner inside viewport -->
-        <div id="inspect-note" class="inspect-note hidden"></div>
-
-        <!-- Toast Event Banner -->
-        <div id="toast-banner" class="toast-banner hidden" role="status" aria-live="polite"></div>
-      </section>
-
-      <!-- Customer Dialogue Card -->
-      <section class="dialogue-panel" aria-label="Percakapan Tamu">
-        <div class="dialogue-head">
-          <span id="cust-name" class="cust-name">Menunggu tamu malam...</span>
-          <span id="cust-order-tag" class="cust-order-tag hidden">PESANAN</span>
-        </div>
-        <p id="cust-dialogue" class="cust-dialogue">
-          Ceret mendidih pelan di atas anglo. Angin kuburan berembus di balik terpal biru...
-        </p>
-      </section>
-
-      <!-- Tactile Control Deck -->
-      <section class="control-deck" aria-label="Kontrol Pemeriksaan dan Penyajian">
-        <!-- Row 1: Two Inspection Tools -->
+        <!-- Row 1: Two Inspection Controls (Hold w/ setPointerCapture or Tap-Toggle) -->
         <div class="inspect-row">
-          <button id="btn-check-feet" type="button" class="btn-inspect" aria-pressed="false">
-            <span class="btn-ic" aria-hidden="true">&#128065;</span>
-            <span class="btn-tx">
-              <strong>INTIP KOLONG MEJA</strong>
-              <small>Cek kaki tamu</small>
+          <button id="btn-check-feet" class="tac-btn tac-inspect" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span class="tac-txt">
+              <span class="tac-main">INTIP KOLONG</span>
+              <span class="tac-sub">cek kaki tamu</span>
             </span>
           </button>
 
-          <button id="btn-check-money" type="button" class="btn-inspect" aria-pressed="false">
-            <span class="btn-ic" aria-hidden="true">&#128181;</span>
-            <span class="btn-tx">
-              <strong>CEK UANG &amp; WAJAH</strong>
-              <small>Teliti pembayaran</small>
+          <button id="btn-check-money" class="tac-btn tac-inspect" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="1.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
+            <span class="tac-txt">
+              <span class="tac-main">CEK BAYAR</span>
+              <span class="tac-sub">uang &amp; wajah</span>
             </span>
           </button>
         </div>
 
-        <!-- Row 2: 4 Menu Serving Buttons -->
-        <div class="menu-grid" role="group" aria-label="Menu Angkringan">
-          <button id="btn-menu-kopi" type="button" class="btn-menu" data-menu="kopi">
-            <span class="menu-ic" aria-hidden="true">&#9749;</span>
-            <span class="menu-label">KOPI HITAM</span>
-            <span class="menu-price">Rp5rb</span>
+        <!-- Row 2: 4 Authentic Angkringan Menu Items -->
+        <div class="menu-grid" role="group" aria-label="Sajikan Pesanan">
+          <button id="btn-menu-kopi" class="tac-menu" type="button" data-menu="kopi">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z"/><line x1="6" y1="2" x2="6" y2="5"/><line x1="10" y1="2" x2="10" y2="5"/></svg>
+            <span class="menu-lbl">KOPI</span>
+            <span class="menu-pr">5rb</span>
           </button>
-          <button id="btn-menu-teh" type="button" class="btn-menu" data-menu="teh">
-            <span class="menu-ic" aria-hidden="true">&#127861;</span>
-            <span class="menu-label">TEH HANGAT</span>
-            <span class="menu-price">Rp4rb</span>
+          <button id="btn-menu-teh" class="tac-menu" type="button" data-menu="teh">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h12v7a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5V9z"/><path d="M17 10h2a2.5 2.5 0 0 1 0 5h-2"/><path d="M9 5c0-1.5 2-1.5 2-3"/></svg>
+            <span class="menu-lbl">TEH</span>
+            <span class="menu-pr">4rb</span>
           </button>
-          <button id="btn-menu-mie" type="button" class="btn-menu" data-menu="mie">
-            <span class="menu-ic" aria-hidden="true">&#127836;</span>
-            <span class="menu-label">MIE REBUS</span>
-            <span class="menu-price">Rp10rb</span>
+          <button id="btn-menu-mie" class="tac-menu" type="button" data-menu="mie">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18a8 8 0 0 1-16 0z"/><path d="M7 12V6l11-2"/><line x1="7" y1="9" x2="18" y2="7"/></svg>
+            <span class="menu-lbl">MIE</span>
+            <span class="menu-pr">10rb</span>
           </button>
-          <button id="btn-menu-jahe" type="button" class="btn-menu" data-menu="jahe">
-            <span class="menu-ic" aria-hidden="true">&#129379;</span>
-            <span class="menu-label">WEDANG JAHE</span>
-            <span class="menu-price">Rp6rb</span>
+          <button id="btn-menu-jahe" class="tac-menu" type="button" data-menu="jahe">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10h12v6a6 6 0 0 1-12 0v-6z"/><path d="M9 6c0-1.5 1.5-2 1.5-3.5"/><path d="M14 6c0-1.5 1.5-2 1.5-3.5"/></svg>
+            <span class="menu-lbl">JAHE</span>
+            <span class="menu-pr">6rb</span>
           </button>
         </div>
 
-        <!-- Row 3: Banish / Close Tarp & Pray -->
-        <button id="btn-banish" type="button" class="btn-banish">
-          <span class="banish-ic" aria-hidden="true">&#128737;</span>
-          <span>TOLAK HALUS / TUTUP TERPAL &amp; DOA</span>
-        </button>
-      </section>
-    </main>
+        <!-- Row 3: Salt Ward & Hold-to-Close Tarp -->
+        <div class="defense-row">
+          <button id="btn-salt" class="tac-btn tac-salt" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l6 10a6 6 0 1 1-12 0l6-10z"/><circle cx="10.5" cy="14" r=".7"/><circle cx="13.5" cy="15.5" r=".7"/></svg>
+            <span class="tac-txt">
+              <span class="tac-main">GARAM <span id="salt-count">(3)</span></span>
+              <span class="tac-sub">tabur / uji</span>
+            </span>
+          </button>
 
-    <!-- ==================== HELP / PAUSE MODAL ==================== -->
-    <div id="modal-help" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
-      <div class="modal-card">
-        <div class="modal-head">
-          <h2 id="help-title">PANTANGAN &amp; JEDA</h2>
-          <span class="pause-pill">JEDA</span>
-        </div>
-        <ul class="pantangan-list compact">
-          <li><strong>INTIP KOLONG MEJA:</strong> Tahan atau ketuk untuk melihat bawah bangku. Kaki melayang, terbalik, atau kain kafan = <em>ARWAH</em>.</li>
-          <li><strong>CEK UANG &amp; WAJAH:</strong> Tahan atau ketuk untuk melihat uang &amp; wajah dekat. Daun nangka, koran 1984, uang bertanah makam = <em>ARWAH</em>.</li>
-          <li><strong>SAJIKAN MENU:</strong> Ketuk minuman/mie sesuai pesanan untuk <em>MANUSIA ASLI</em> (+Rp &amp; +Kewarasan). Jangan pernah sajikan ke arwah!</li>
-          <li><strong>TOLAK HALUS / TUTUP TERPAL:</strong> Usir tamu gaib dengan aman. Mengusir manusia asli menurunkan kepercayaan pelanggan.</li>
-          <li><strong>TANDA ALAM:</strong> Jangkrik mendadak diam + bohlam berkedip + bisikan = bahaya besar!</li>
-        </ul>
-        <div class="modal-actions">
-          <button id="btn-resume" type="button" class="btn-primary">LANJUTKAN JAGA WARUNG</button>
-          <button id="btn-restart-mid" type="button" class="btn-secondary">ULANG DARI 00:00</button>
-          <a href="../index.html" class="back-link center-link">&larr; Kembali ke Menu Antologi</a>
+          <button id="btn-banish" class="tac-btn tac-tarp" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v10l-9 5-9-5V5z"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span class="tac-txt">
+              <span class="tac-main">TUTUP TERPAL</span>
+              <span id="tarp-sub" class="tac-sub">tahan &bull; doa</span>
+            </span>
+            <span id="tarp-bar" class="tarp-bar"></span>
+          </button>
         </div>
       </div>
     </div>
 
-    <!-- ==================== GAME OVER SCREEN ==================== -->
-    <section id="screen-gameover" class="screen screen-end" aria-label="Layar Gugur">
-      <div class="end-card gameover">
-        <div class="end-stamp danger">TERCATAT GUGUR</div>
-        <h2 id="over-title" class="end-title">WARUNG PADAM DI 02:00</h2>
-        <p id="over-reason" class="end-desc">
-          Bohlam meledak pecah. Terpal biru robek diterpa angin dingin dari arah makam...
-        </p>
-        <div id="over-stats" class="end-stats-grid"></div>
-        <div class="end-actions">
-          <button id="btn-retry-over" type="button" class="btn-primary">BUKA WARUNG LAGI</button>
-          <a href="../index.html" class="back-link center-link">&larr; Kembali ke Menu Antologi</a>
+    <!-- ==================== DIEGETIC OPENING / START VEIL ==================== -->
+    <section id="screen-start" class="start-veil" aria-label="Layar Mulai">
+      <div class="start-top-row">
+        <a href="../index.html" class="minimal-link">&larr; antologi</a>
+        <div class="sensor-icons">
+          <button id="btn-hard-mode" class="sensor-chip" type="button" aria-pressed="false" title="Mode Malam Jumat Kliwon">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <span id="hard-chip-lbl">Kliwon: Mati</span>
+          </button>
+          <button id="btn-mic-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Mikrofon (Opsional)">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+            <span id="mic-chip-lbl">Mic</span>
+          </button>
+          <button id="btn-gyro-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Gyroscope (Opsional)">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+            <span id="gyro-chip-lbl">Gyro</span>
+          </button>
         </div>
+      </div>
+
+      <div class="start-center">
+        <p id="start-real-clock" class="start-clock">02:00 WIB</p>
+        <h1 class="start-title">ANGKRINGAN 02:00</h1>
+        <p class="start-sub">gerobak tepi makam &bull; 00:00 &ndash; 04:30</p>
+        <p id="returning-msg" class="start-memory" hidden></p>
+      </div>
+
+      <div class="start-bottom">
+        <p class="start-earphone">gunakan earphone. matikan lampu.</p>
+        <button id="btn-start" class="btn-enter" type="button">
+          BUKA TERPAL &bull; 00:00
+        </button>
+        <p id="start-stats-line" class="start-hint">
+          cek kaki &amp; bayaran tamu sebelum menyuguhkan &bull; tutup terpal bila bukan manusia
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== HANDWRITTEN NOTE / PAUSE MODAL ==================== -->
+    <div id="modal-help" class="modal-veil" hidden role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <span id="help-title">CATATAN DI TUTUP GEROBAK &bull; JEDA</span>
+          <button id="btn-resume" class="modal-x" type="button">Lanjut</button>
+        </div>
+        <div class="crumpled-note">
+          <div class="cn-stamp">KERTAS MINYAK &bull; TERTEMPEL DI DALAM GEROBAK</div>
+          <ul class="cn-list">
+            <li>kalau jangkrik mendadak diam dan bohlam bergetar, jangan langsung seduh gelas.</li>
+            <li>intip kolong bangku. manusia menapak aspal basah. yang melayang, terbalik, atau berkain kafan jangan pernah disuguhi.</li>
+            <li>periksa uang di lepek. daun kering, sobekan koran lama, atau uang berlumpur tanah makam itu bukan rupiah.</li>
+            <li class="blood">garam krosok di laci bisa ditabur untuk memaksa sosok menunjukkan wujud aslinya &mdash; atau menenangkan arwah yang sekadar minta didoakan sebelum subuh.</li>
+            <li>tahan tombol tutup terpal saat bukan manusia yang duduk di depanmu. jangan usir warga asli.</li>
+          </ul>
+          <p class="cn-sign">&mdash; mas bagas, juragan sebelum kamu</p>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-restart-mid" class="btn-subtle" type="button">Ulang dari 00:00</button>
+          <a href="../index.html" class="minimal-link center">&larr; kembali ke antologi</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB-SWITCH META OVERLAY ==================== -->
+    <div id="overlay-meta" class="modal-veil" hidden>
+      <div class="modal-sheet meta">
+        <p id="meta-message" class="meta-line">kamu sempat meninggalkan gerobak. bangku di depan tadi masih hangat.</p>
+        <button id="btn-meta-dismiss" class="btn-enter small" type="button">Kembali ke Gerobak</button>
+      </div>
+    </div>
+
+    <!-- ==================== GAME OVER SCREEN ==================== -->
+    <section id="screen-gameover" class="end-veil bad" hidden aria-label="Layar Gugur">
+      <div class="end-inner end-card">
+        <div id="over-kicker" class="end-kicker">02:14 WIB &mdash; BOHLAM PADAM</div>
+        <h2 id="over-title" class="end-title">TERPAL DITARIK GELAP</h2>
+        <p id="over-reason" class="end-cause"></p>
+        <p id="over-tip" class="end-tip"></p>
+        <p id="over-stats" class="end-stats"></p>
+        <button id="btn-retry-over" class="btn-enter" type="button">BUKA TERPAL LAGI</button>
+        <a href="../index.html" class="minimal-link center">&larr; kembali ke antologi</a>
       </div>
     </section>
 
     <!-- ==================== VICTORY SCREEN ==================== -->
-    <section id="screen-victory" class="screen screen-end" aria-label="Layar Selamat">
-      <div class="end-card victory">
-        <div class="end-stamp safe">SELAMAT HINGGA SUBUH</div>
-        <h2 id="win-title" class="end-title">AZAN SUBUH BERKUMANDANG</h2>
-        <p id="win-desc" class="end-desc">
-          Langit timur mulai membiru di balik pepohonan makam. Gerobak angkringan selamat sampai 04:30 WIB, dan kabut dingin perlahan surut kembali ke tanah.
-        </p>
-        <div id="win-stats" class="end-stats-grid"></div>
-        <div class="end-actions">
-          <button id="btn-retry-win" type="button" class="btn-primary">JAGA MALAM BERIKUTNYA</button>
-          <a href="../index.html" class="back-link center-link">&larr; Kembali ke Menu Antologi</a>
+    <section id="screen-victory" class="end-veil dawn" hidden aria-label="Layar Selamat">
+      <div class="end-inner end-card">
+        <div id="win-kicker" class="end-kicker">04:30 WIB &mdash; AZAN SUBUH</div>
+        <h2 id="win-title" class="end-title">KABUT SURUT</h2>
+        <p id="win-desc" class="end-cause"></p>
+        <div class="final-note-card">
+          <div id="win-note-head" class="fn-head">CATATAN DINI HARI &bull; 04:32</div>
+          <div id="win-note-body" class="fn-body"></div>
         </div>
+        <div id="win-endings-bar" class="endings-row"></div>
+        <p id="win-stats" class="end-stats"></p>
+        <button id="btn-retry-win" class="btn-enter dawn-btn" type="button">JAGA MALAM BERIKUTNYA</button>
+        <a href="../index.html" class="minimal-link center">&larr; kembali ke antologi</a>
       </div>
     </section>
   </div>
 
-  <!-- Shared Anthology Engines (Classic defer order for local server and direct file open) -->
-  <script defer src="../shared/horror-fx.js"></script>
-  <script defer src="../shared/horror-audio-pro.js"></script>
-  <script defer src="../shared/horror-share.js"></script>
-  <script defer src="../shared/warungindie-sdk.js"></script>
+  <!-- Shared Anthology Engines + Artisanal Per-Pixel Engine -->
+  <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/horror-audio-pro.js" defer></script>
+  <script src="../shared/horror-mic.js" defer></script>
+  <script src="../shared/horror-gyro.js" defer></script>
+  <script src="../shared/horror-share.js" defer></script>
+  <script src="../shared/warungindie-sdk.js" defer></script>
+  <script src="../shared/horror-artisanal.js" defer></script>
   <!-- Game 15 Engine -->
-  <script defer src="audio.js"></script>
-  <script defer src="game.js"></script>
+  <script src="audio.js" defer></script>
+  <script src="game.js" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>
 </html>

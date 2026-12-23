@@ -1,3 +1,12 @@
+/* ==========================================================================
+   08-sightjack-bangsal-13/game.js
+   SIGHT-JACK: BANGSAL 13 — Artisanal PSX/2005 Indonesian Hospital Stealth
+   - 240x360 pixel-sharp night-camera rendering via HorrorArtisanal
+   - Textured RSUD ceramic tile floorplan + raycast wall-occluded flashlight
+   - Low-angle 2.5D textured crawling Suster Ngesot Sight-Jack POV
+   - 2-frame 6 FPS uncanny Suster Ngesot + 0.35s dread-beat + 3-frame lunge
+   - 1998 lowercase Indonesian medical charts & 3 replayable endings
+   ========================================================================== */
 (function () {
   'use strict';
 
@@ -7,8 +16,10 @@
   var ROWS = 22;
   var WORLD_W = COLS * TILE;
   var WORLD_H = ROWS * TILE;
+  var VIEW_W = 240;
+  var VIEW_H = 360;
 
-  // 20 cols x 22 rows — interconnected loops, zero softlocks
+  // 20 cols x 22 rows — interconnected RSUD Bangsal 13 loops, zero softlocks
   var MAP_ROWS = [
     '####################',
     '#,,,3,,,,,M,,,,G,,,#',
@@ -34,28 +45,45 @@
     '####################'
   ];
 
+  // Crisp 1.5px inline SVG action icons (zero system emojis)
+  var ACTION_SVGS = {
+    idle: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>',
+    hide: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M20 4v16M4 6c4 0 4 12 8 12s4-12 8-12"/><line x1="2" y1="4" x2="22" y2="4"/></svg>',
+    unhide: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
+    fuse: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+    lore: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>',
+    elevator: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1"/><line x1="12" y1="3" x2="12" y2="21"/><polyline points="8 11 10 9 8 7"/><polyline points="16 13 14 15 16 17"/></svg>',
+    locked: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="1"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
+  };
+
+  // Authentic cold lowercase Indonesian 1998 hospital records
   var LORE_NOTES = {
     1: {
       code: 'REKAM MEDIS #01',
-      date: '13 OKT 1998 — BANGSAL A',
-      title: 'Laporan Keluhan Pasien Kamar 13',
-      body: 'Seluruh pasien di Bangsal A mengeluhkan hal serupa sejak pukul 02.00 WIB: suara roda tiang infus berkarat yang diseret pelan, diikuti lampu neon yang berkedip liar.\n\nSaat perawat piket memeriksa lorong, tidak ada siapa pun. Namun dua pasien mengaku tiba-tiba melihat punggung mereka sendiri seolah sedang diamati dari pintu kamar.'
+      date: '13 OKT 1998 • BANGSAL A',
+      title: 'keluhan pasien kamar 13',
+      body: 'hampir semua pasien rawat inap mengeluh hal yang sama sejak lewat jam dua pagi: bunyi kain basah diseret di lantai keramik, disusul jeda pendek seperti telapak tangan menumpu ubin.\n\nsaat perawat piket membuka pintu, lorong selalu kosong. tapi dua pasien sempat berteriak karena mengaku tiba-tiba melihat punggung mereka sendiri dari sudut rendah dekat kusen pintu.'
     },
     2: {
       code: 'REKAM MEDIS #02',
-      date: '19 OKT 1998 — POS PERAWAT',
-      title: 'Sindrom Pantulan Kornea (Sight-Jack)',
-      body: 'Dr. Hendra mencatat anomali saraf optik pada seluruh staf shift malam. Jika seseorang memusatkan indra saat tekanan ruang turun, penglihatannya bisa "terbajak" masuk ke sudut pandang entitas berseragam perawat.\n\nCATATAN TEPI: Gunakan itu untuk mengetahui arah pandangnya. Jangan pernah masuk ke balik tirai saat dia sudah menatapmu.'
+      date: '19 OKT 1998 • POS PERAWAT',
+      title: 'catatan dr. hendra — pantulan kornea',
+      body: 'staf jaga malam mengalami gangguan optik aneh tiap lampu koridor mulai berkedip. kalau kamu memusatkan pandangan dalam gelap, penglihatanmu bisa tersambung ke sudut pandangnya yang merayap di lantai.\n\ncatatan pinggir: pakai itu singkat saja untuk membaca arah seretannya. jangan pernah menahan tautan terlalu lama—dia bisa merasakan siapa yang sedang mengintip.'
     },
     3: {
       code: 'REKAM MEDIS #03',
-      date: '27 OKT 1998 — RUANG BEDAH',
-      title: 'Perintah Penyegelan Lantai 13',
-      body: 'Suster Ratna tidak pernah ditemukan pasca kebakaran ruang generator. Jasad tanpa identitas di Kamar Mayat menghilang di malam yang sama.\n\nTiga sekring utama telah dicabut agar lift darurat tidak bisa naik ke lantai 13. Siapa pun yang masih terjebak di dalam: sambungkan kembali ketiga sekring, dan jangan menoleh ke cermin lift.'
+      date: '27 OKT 1998 • RUANG BEDAH',
+      title: 'perintah penyegelan lantai 13',
+      body: 'suster ratna tidak pernah ditemukan setelah insiden poros lift servis minggu lalu. di malam yang sama, meja kamar mayat nomor empat ditemukan kosong dengan bekas seretan memanjang ke arah ruang bedah.\n\ntiga sekring panel utama sengaja dicabut agar lift darurat tidak bisa turun lagi. kalau ada petugas yang masih tertinggal di dalam: pasang ulang ketiganya, dan jangan lihat cermin lift.'
     }
   };
 
-  // Patrol waypoints (tile coords) covering every major wing
+  var ENDING_META = [
+    { id: 'lolos_buta', label: 'lantai dasar' },
+    { id: 'arsip_lengkap', label: 'arsip 1998' },
+    { id: 'shift_ekstrem', label: 'shift ekstrem' }
+  ];
+
   var PATROL_POINTS = [
     { c: 10, r: 2 },
     { c: 3, r: 2 },
@@ -87,30 +115,40 @@
     { x: 15.5 * TILE, y: 18.5 * TILE, phase: 0.2 }
   ];
 
-  // DOM References
+  // DOM & Canvases
   var dom = {};
   var canvas = null;
   var ctx = null;
-  var mapCanvas = null;
+  var sceneCanvas = null;
+  var sceneCtx = null;
   var lightCanvas = null;
   var lightCtx = null;
+  var outImg = null;
+  var mapCanvas = null;
 
-  var viewW = 360;
-  var viewH = 500;
+  // Baked Artisanal Textures & Suster Portraits
+  var texTile = null;
+  var texPlaster = null;
+  var texSteel = null;
+  var texWood = null;
+  var susterFrames = [];
+  var dustMotes = [];
 
-  // Persistent save data
+  // Persistent Save Data (preserves exact Hub/HorrorShare schema)
   var saveData = {
     wins: 0,
     hardWins: 0,
     deaths: 0,
     loreFound: [],
+    endings: [],
     muted: false
   };
 
-  // Game State
-  var mode = 'start'; // start | playing | paused | lore | gameover | victory
+  // Core Game State
+  var mode = 'start'; // start | playing | paused | lore | scare | gameover | victory
   var hardMode = false;
   var elapsedTime = 0;
+  var bgTime = 0;
   var lastFrameTime = 0;
   var rafId = null;
 
@@ -118,7 +156,7 @@
   var fuses = [];
   var hidingSpots = [];
   var loreItems = [];
-  var elevatorPos = { x: 16.5 * TILE, y: 19.5 * TILE };
+  var elevatorPos = { x: 16.5 * TILE, y: 19.5 * TILE, c: 16, r: 19 };
   var beds = [];
 
   var player = {
@@ -150,51 +188,67 @@
     walkPhase: 0,
     sawPlayerHide: false,
     lastPatrolIdx: 0,
-    alertCooldown: 0
+    alertCooldown: 0,
+    linkSenseBoost: 0,
+    stuckTimer: 0,
+    lastCheckX: 0,
+    lastCheckY: 0
   };
 
   var camera = { x: 0, y: 0 };
 
-  // Input state
+  // Input State
   var keys = {};
   var stick = {
     active: false,
     pointerId: null,
     originX: 0,
     originY: 0,
-    currX: 0,
-    currY: 0,
     dx: 0,
     dy: 0
   };
   var isSightJackHeld = false;
-  var sightJackDuration = 0;
+  var sightJackHeat = 0; // 0..1 psychic link buildup
   var sightJackSelfShocked = false;
+  var sightJackOverloaded = false;
   var isActionHeld = false;
   var currentPrompt = null;
+  var lastPromptKey = '';
 
-  // Audio / atmospheric timers
+  // Atmospheric, Fakeout & Scare State
   var heartbeatTimer = 0;
   var chimeTimer = 18;
+  var gurneyTimer = 13;
   var vocalTimer = 8.5;
-  var falseCueTimer = 16;
-  var currentTension = 0;
+  var falseCueTimer = 15;
+  var fakeoutTimer = 11;
+  var fakeout = null; // { x, y, life, maxLife }
+  var currentTension = 0.12;
   var toastTimer = 0;
-  var scareFlashTimer = 0;
+  var flashBoost = 0;
+  var darkBlind = 0;
   var elevatorUnlocked = false;
   var runLoreCount = 0;
   var runFusesDone = 0;
   var radarPulseBoost = 0;
+  var graceTimer = 0;
 
-  // Shared HorrorFX & HorrorMic engines
-  var darkAdapt = (window.HorrorFX && typeof window.HorrorFX.createDarkAdaptation === 'function')
-    ? window.HorrorFX.createDarkAdaptation()
-    : null;
-  var darkAdaptTint = 'spark';
+  // 0.35s Dread-Beat + 0.85s 3-Frame Lunging Scare State
+  var scareTimer = 0;
+  var scareReason = '';
+  var scareTip = '';
+  var scareLungeTriggered = false;
+
+  // Shared Optional Sensors
   var micSensor = (window.HorrorMic && typeof window.HorrorMic.create === 'function')
     ? window.HorrorMic.create()
     : null;
+  var gyroSensor = (window.HorrorGyro && typeof window.HorrorGyro.create === 'function')
+    ? window.HorrorGyro.create({ maxDeg: 28, smooth: 0.2 })
+    : null;
   var micSpikeFlashTimer = 0;
+
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
   function loadSave() {
     try {
@@ -209,6 +263,11 @@
           if (Array.isArray(parsed.loreFound)) {
             saveData.loreFound = parsed.loreFound.filter(function (id) {
               return id === 1 || id === 2 || id === 3;
+            });
+          }
+          if (Array.isArray(parsed.endings)) {
+            saveData.endings = parsed.endings.filter(function (e) {
+              return typeof e === 'string';
             });
           }
         }
@@ -238,43 +297,45 @@
 
   function updateClocks() {
     var t = formatClock();
-    if (dom.startClock) dom.startClock.textContent = t + ' WIB';
+    if (dom.startClock) dom.startClock.textContent = t + ' WIB • RSUD LAMA';
     if (dom.hudClock) dom.hudClock.textContent = t;
   }
 
   function updateStartScreenMeta() {
-    dom.statWins.textContent = 'Lolos: ' + saveData.wins + (saveData.hardWins > 0 ? ' (★' + saveData.hardWins + ')' : '');
-    dom.statLore.textContent = 'Rekam Medis: ' + saveData.loreFound.length + '/3';
-    dom.statDeaths.textContent = 'Gugur: ' + saveData.deaths;
+    if (dom.statWins) dom.statWins.textContent = 'lolos ' + saveData.wins;
+    if (dom.statLore) dom.statLore.textContent = 'arsip ' + saveData.loreFound.length + '/3';
+    if (dom.statDeaths) dom.statDeaths.textContent = 'gugur ' + saveData.deaths;
 
     var hour = new Date().getHours();
     var msg = '';
     if (saveData.deaths > 0 && saveData.wins === 0) {
-      msg = 'Arsip mencatat kau sudah gugur ' + saveData.deaths + ' kali di Bangsal 13. Jangan biarkan dia melihat punggungmu lagi.';
+      msg = 'kamu sudah tertinggal di lantai ini ' + saveData.deaths + ' kali. bunyi seretannya masih menunggu di ujung koridor.';
     } else if (saveData.wins > 0) {
-      msg = 'Kau pernah selamat dari Bangsal 13... kenapa matamu masih ingin mengintip lewat matanya?';
+      msg = 'pintu lift sempat membawamu turun. entah kenapa kamu masih mengingat lantai tiga belas.';
     } else if (hour >= 22 || hour < 5) {
-      msg = 'Jam menunjukkan ' + formatClock() + ' WIB — jam jaga shift malam Bangsal 13 baru saja dimulai.';
+      msg = 'pukul ' + formatClock() + ' wib. jam jaga shift malam bangsal 13 baru saja dimulai.';
     } else {
-      msg = 'Pintu tangga darurat terkunci dari luar. Hanya Lift Darurat yang masih bisa turun.';
+      msg = 'tangga darurat dikunci dari luar. hanya lift darurat di selatan yang masih tersambung ke bawah.';
     }
-    dom.startMetaMsg.textContent = msg;
+    if (dom.startMetaMsg) dom.startMetaMsg.textContent = msg;
   }
 
   function syncMuteUI() {
     if (window.HospitalAudio) {
       window.HospitalAudio.setMuted(saveData.muted);
     }
-    if (dom.btnMute) {
-      dom.btnMute.textContent = saveData.muted ? '🔇' : '🔊';
+    if (dom.icoSoundOn && dom.icoSoundOff) {
+      dom.icoSoundOn.classList.toggle('hidden', saveData.muted);
+      dom.icoSoundOff.classList.toggle('hidden', !saveData.muted);
     }
   }
 
   function showToast(text, isWarn, duration) {
+    if (!dom.toastBanner) return;
     dom.toastBanner.textContent = text;
     dom.toastBanner.classList.remove('hidden', 'warn');
     if (isWarn) dom.toastBanner.classList.add('warn');
-    toastTimer = duration || 3.4;
+    toastTimer = duration || 3.6;
   }
 
   function getRoomName(x, y) {
@@ -285,8 +346,8 @@
     if (r >= 6 && r <= 14) {
       if (c <= 1) return 'KORIDOR BARAT';
       if (c >= 18) return 'KORIDOR TIMUR';
-      if (c >= 2 && c <= 5) return 'BANGSAL A (RAWAT INAP)';
-      if (c >= 14 && c <= 17) return 'BANGSAL B (ISOLASI)';
+      if (c >= 2 && c <= 5) return 'BANGSAL A';
+      if (c >= 14 && c <= 17) return 'BANGSAL B';
       return 'POS PERAWAT';
     }
     if (r === 15) return 'KORIDOR SELATAN';
@@ -330,34 +391,14 @@
           monster.y = cy;
           rowArr[c] = ',';
         } else if (ch === '1' || ch === '2' || ch === '3') {
-          fuses.push({
-            id: Number(ch),
-            c: c,
-            r: r,
-            x: cx,
-            y: cy,
-            progress: 0,
-            fixed: false
-          });
+          fuses.push({ id: Number(ch), c: c, r: r, x: cx, y: cy, progress: 0, fixed: false });
           rowArr[c] = ',';
         } else if (ch === 'H') {
-          hidingSpots.push({
-            c: c,
-            r: r,
-            x: cx,
-            y: cy
-          });
+          hidingSpots.push({ c: c, r: r, x: cx, y: cy });
           rowArr[c] = ',';
         } else if (ch === 'A' || ch === 'D' || ch === 'G') {
           var lid = ch === 'A' ? 1 : (ch === 'D' ? 2 : 3);
-          loreItems.push({
-            id: lid,
-            c: c,
-            r: r,
-            x: cx,
-            y: cy,
-            collected: false
-          });
+          loreItems.push({ id: lid, c: c, r: r, x: cx, y: cy, collected: false });
           rowArr[c] = ',';
         } else if (ch === 'E') {
           elevatorPos = { x: cx, y: cy, c: c, r: r };
@@ -369,16 +410,42 @@
     }
   }
 
-  // Pre-render static hospital floor & walls onto offscreen canvas for 60 FPS potato-phone speed
+  // Bake procedural Indonesian RSUD surfaces & multi-frame Suster Ngesot portraits once
+  function bakeArtisanalAssets() {
+    var HA = window.HorrorArtisanal;
+    if (!HA) return;
+    texTile = HA.bakeSurface(128, 128, 'hospital_tile', 13);
+    texPlaster = HA.bakeSurface(128, 128, 'plaster', 98);
+    texSteel = HA.bakeSurface(64, 64, 'morgue_steel', 41);
+    texWood = HA.bakeSurface(64, 64, 'wood', 73);
+    susterFrames = [
+      HA.bakePortrait('suster', 0, { w: 96, h: 124 }),
+      HA.bakePortrait('suster', 1, { w: 96, h: 124 }),
+      HA.bakePortrait('suster', 2, { w: 96, h: 124 })
+    ];
+    dustMotes = HA.createDustMotes(26, VIEW_W, VIEW_H);
+  }
+
+  // Build richly textured procedural RSUD Bangsal 13 floorplan using baked surfaces
   function buildStaticMapCanvas() {
     mapCanvas = document.createElement('canvas');
     mapCanvas.width = WORLD_W;
     mapCanvas.height = WORLD_H;
     var mctx = mapCanvas.getContext('2d');
 
-    mctx.fillStyle = '#070c0b';
+    mctx.fillStyle = '#080d0c';
     mctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
+    // 1. Tile ceramic hospital surface across entire floor first
+    if (texTile) {
+      for (var ty = 0; ty < WORLD_H; ty += texTile.height) {
+        for (var tx = 0; tx < WORLD_W; tx += texTile.width) {
+          mctx.drawImage(texTile, tx, ty);
+        }
+      }
+    }
+
+    // 2. Modulate rooms vs corridors + draw concrete plaster walls
     for (var r = 0; r < ROWS; r++) {
       for (var c = 0; c < COLS; c++) {
         var ch = mapGrid[r][c];
@@ -386,51 +453,62 @@
         var y = r * TILE;
 
         if (ch === '#') {
-          // Hospital concrete wall with dark teal trim
-          mctx.fillStyle = '#121c1a';
+          mctx.fillStyle = '#141d1b';
           mctx.fillRect(x, y, TILE, TILE);
-          mctx.fillStyle = '#1c2b27';
-          mctx.fillRect(x + 1, y + 1, TILE - 2, 7);
-          mctx.strokeStyle = '#090e0d';
+          if (texPlaster) {
+            mctx.save();
+            mctx.globalAlpha = 0.28;
+            mctx.drawImage(texPlaster, (x * 3) % 96, (y * 3) % 96, 32, 32, x, y, TILE, TILE);
+            mctx.restore();
+          }
+          // Concrete top bevel + dark molding
+          mctx.fillStyle = 'rgba(42, 60, 54, 0.55)';
+          mctx.fillRect(x + 1, y + 1, TILE - 2, 5);
+          mctx.strokeStyle = '#060a09';
           mctx.lineWidth = 1;
           mctx.strokeRect(x + 0.5, y + 0.5, TILE - 1, TILE - 1);
         } else {
-          // Floor tiles: corridor vs ward slight tint
           var isWard = ch === ',' || ch === 'B';
-          var checker = ((r + c) % 2 === 0);
-          if (isWard) {
-            mctx.fillStyle = checker ? '#1a2522' : '#16201d';
-          } else {
-            mctx.fillStyle = checker ? '#202b28' : '#1b2522';
-          }
+          mctx.fillStyle = isWard ? 'rgba(12, 22, 19, 0.36)' : 'rgba(18, 28, 25, 0.22)';
           mctx.fillRect(x, y, TILE, TILE);
 
-          // Subtle tile grout lines
-          mctx.strokeStyle = 'rgba(6, 12, 10, 0.45)';
+          // Crisp RSUD ceramic tile seams
+          mctx.strokeStyle = 'rgba(5, 10, 9, 0.52)';
           mctx.lineWidth = 1;
           mctx.strokeRect(x + 0.5, y + 0.5, TILE - 1, TILE - 1);
 
-          // Procedural grime / dried stain speckles (deterministic)
-          var seed = ((r * 37 + c * 73) % 19);
-          if (seed === 0 || seed === 5) {
-            mctx.fillStyle = 'rgba(10, 16, 14, 0.35)';
-            mctx.fillRect(x + 5, y + 8, 9, 6);
-          }
-          if (seed === 11 && (r <= 3 || r >= 17)) {
-            // Faint dried crimson stain near morgue & operating room
-            mctx.fillStyle = 'rgba(95, 22, 26, 0.32)';
-            mctx.beginPath();
-            mctx.arc(x + 16, y + 16, 7, 0, Math.PI * 2);
-            mctx.fill();
+          // Water grime & rust near corners
+          var seed = ((r * 37 + c * 73) % 23);
+          if (seed === 2 || seed === 9) {
+            mctx.fillStyle = 'rgba(14, 20, 17, 0.42)';
+            mctx.fillRect(x + 4, y + 7, 11, 7);
           }
         }
       }
     }
 
-    // Subtle stenciled floor room markings
-    mctx.font = 'bold 9px monospace';
+    // 3. Environmental storytelling: dried crimson drag streak from Kamar Mayat up toward Ruang Bedah!
+    mctx.save();
+    mctx.strokeStyle = 'rgba(98, 18, 24, 0.46)';
+    mctx.lineWidth = 7;
+    mctx.lineCap = 'round';
+    mctx.beginPath();
+    mctx.moveTo(4.5 * TILE, 18.6 * TILE);
+    mctx.quadraticCurveTo(8.5 * TILE, 16.0 * TILE, 9.5 * TILE, 14.2 * TILE);
+    mctx.stroke();
+
+    mctx.strokeStyle = 'rgba(84, 14, 20, 0.38)';
+    mctx.lineWidth = 5;
+    mctx.beginPath();
+    mctx.moveTo(9.8 * TILE, 5.5 * TILE);
+    mctx.quadraticCurveTo(10.5 * TILE, 3.6 * TILE, 10.5 * TILE, 1.8 * TILE);
+    mctx.stroke();
+    mctx.restore();
+
+    // 4. Stenciled Indonesian RSUD floor markings
+    mctx.font = 'bold 8px "Courier New", monospace';
     mctx.textAlign = 'center';
-    mctx.fillStyle = 'rgba(140, 178, 160, 0.22)';
+    mctx.fillStyle = 'rgba(176, 206, 192, 0.34)';
     mctx.fillText('KAMAR MAYAT', 4.5 * TILE, 17.6 * TILE);
     mctx.fillText('LIFT DARURAT', 15.5 * TILE, 17.6 * TILE);
     mctx.fillText('BANGSAL A', 4.0 * TILE, 7.6 * TILE);
@@ -438,60 +516,54 @@
     mctx.fillText('BANGSAL B', 16.0 * TILE, 7.6 * TILE);
     mctx.fillText('RUANG BEDAH', 10.0 * TILE, 1.7 * TILE);
 
-    // Draw hospital beds / autopsy tables / nurse counter cleanly on static layer
+    // 5. Detailed Hospital Beds, Morgue Steel Tables, Nurse Counter & Fallen IV Stands
     beds.forEach(function (b) {
       var bx = b.c * TILE;
       var by = b.r * TILE;
       if (b.r === 8 && (b.c === 9 || b.c === 10)) {
-        // Nurse station counter
-        mctx.fillStyle = '#2f3d38';
-        mctx.fillRect(bx + 2, by + 4, TILE - 4, TILE - 8);
-        mctx.strokeStyle = '#536b63';
-        mctx.strokeRect(bx + 2.5, by + 4.5, TILE - 5, TILE - 9);
-      } else {
-        // Metal hospital bed / autopsy table
-        mctx.fillStyle = '#283633';
-        mctx.fillRect(bx + 4, by + 3, TILE - 8, TILE - 6);
-        mctx.fillStyle = '#6f8079';
-        mctx.fillRect(bx + 6, by + 5, TILE - 12, TILE - 10);
-        // Pillow
-        mctx.fillStyle = '#a3b2ac';
-        mctx.fillRect(bx + 8, by + 6, TILE - 16, 6);
-        // Creepy stain on bed in morgue/operating room
-        if (b.r <= 3 || b.r >= 17) {
-          mctx.fillStyle = 'rgba(115, 25, 30, 0.45)';
-          mctx.fillRect(bx + 10, by + 15, 10, 7);
+        // Wooden Nurse Station Counter
+        if (texWood) {
+          mctx.drawImage(texWood, 0, 0, 32, 32, bx + 2, by + 4, TILE - 4, TILE - 8);
+        } else {
+          mctx.fillStyle = '#3a3026';
+          mctx.fillRect(bx + 2, by + 4, TILE - 4, TILE - 8);
         }
+        mctx.strokeStyle = '#685948';
+        mctx.strokeRect(bx + 2.5, by + 4.5, TILE - 5, TILE - 9);
+        // Scattered papers on counter
+        mctx.fillStyle = 'rgba(218, 214, 198, 0.55)';
+        mctx.fillRect(bx + 7, by + 9, 8, 6);
+      } else if (b.r <= 3 || b.r >= 17) {
+        // Cold Morgue / Operating Steel Autopsy Table
+        if (texSteel) {
+          mctx.drawImage(texSteel, 0, 0, 32, 32, bx + 4, by + 3, TILE - 8, TILE - 6);
+        } else {
+          mctx.fillStyle = '#566468';
+          mctx.fillRect(bx + 4, by + 3, TILE - 8, TILE - 6);
+        }
+        mctx.strokeStyle = '#253134';
+        mctx.strokeRect(bx + 4.5, by + 3.5, TILE - 9, TILE - 7);
+        // Dried stain on table
+        mctx.fillStyle = 'rgba(116, 20, 26, 0.52)';
+        mctx.fillRect(bx + 9, by + 13, 11, 8);
+      } else {
+        // Rusted Iron Ward Bed with stained mattress & yellowed pillow
+        mctx.fillStyle = '#2d2622';
+        mctx.fillRect(bx + 3, by + 2, TILE - 6, TILE - 4);
+        mctx.fillStyle = '#7e887f';
+        mctx.fillRect(bx + 5, by + 5, TILE - 10, TILE - 10);
+        mctx.fillStyle = '#b4b8a8';
+        mctx.fillRect(bx + 7, by + 6, TILE - 14, 6);
+        // Rusted IV stand base next to bed
+        mctx.strokeStyle = '#6e5246';
+        mctx.beginPath();
+        mctx.arc(bx + TILE - 4, by + 6, 3, 0, Math.PI * 2);
+        mctx.stroke();
       }
     });
-
-    // Bake procedural PS1 hospital grunge directly onto static floorplan (0 runtime cost!)
-    if (window.HorrorFX && typeof window.HorrorFX.applyGrunge === 'function') {
-      window.HorrorFX.applyGrunge(mctx, 0, 0, WORLD_W, WORLD_H, 'tile', 0.34, 13);
-      window.HorrorFX.applyGrunge(mctx, 0, 0, WORLD_W, WORLD_H, 'plaster', 0.28, 98);
-      window.HorrorFX.applyGrunge(mctx, 0, 0, WORLD_W, 5 * TILE, 'rust', 0.20, 31);
-      window.HorrorFX.applyGrunge(mctx, 0, 16 * TILE, WORLD_W, 6 * TILE, 'rust', 0.20, 47);
-    }
   }
 
-  function resizeCanvas() {
-    var rect = dom.stageWrap.getBoundingClientRect();
-    var w = Math.max(240, rect.width || 360);
-    var h = Math.max(280, rect.height || 500);
-    viewW = 360;
-    viewH = Math.max(340, Math.min(580, Math.round(360 * (h / w))));
-
-    if (canvas.width !== viewW || canvas.height !== viewH) {
-      canvas.width = viewW;
-      canvas.height = viewH;
-      lightCanvas = document.createElement('canvas');
-      lightCanvas.width = viewW;
-      lightCanvas.height = viewH;
-      lightCtx = lightCanvas.getContext('2d');
-    }
-  }
-
-  // Geometry & Ray helpers
+  // Geometry & Raycast helpers
   function dist(x1, y1, x2, y2) {
     return Math.hypot(x2 - x1, y2 - y1);
   }
@@ -537,16 +609,13 @@
     var stepX = (x2 - x1) / steps;
     var stepY = (y2 - y1) / steps;
     for (var i = 1; i < steps; i++) {
-      var px = x1 + stepX * i;
-      var py = y1 + stepY * i;
-      if (isWallTile(Math.floor(px / TILE), Math.floor(py / TILE))) {
+      if (isWallTile(Math.floor((x1 + stepX * i) / TILE), Math.floor((y1 + stepY * i) / TILE))) {
         return false;
       }
     }
     return true;
   }
 
-  // Fast raycast against walls (#) returning hit distance, side, and wall tex coordinate
   function castWallRay(ox, oy, angle, maxDist) {
     var cos = Math.cos(angle);
     var sin = Math.sin(angle);
@@ -587,19 +656,18 @@
       if (isWallTile(mapX, mapY)) {
         var hitX = ox + cos * d;
         var hitY = oy + sin * d;
-        var u = side === 0 ? (hitY % TILE) / TILE : (hitX % TILE) / TILE;
+        var u = side === 0 ? ((hitY % TILE + TILE) % TILE) / TILE : ((hitX % TILE + TILE) % TILE) / TILE;
         return { dist: Math.max(1, d), side: side, hit: true, u: u };
       }
     }
     return { dist: maxDist, side: side, hit: false, u: 0 };
   }
 
-  // Lightweight BFS grid pathfinder for Suster Tanpa Wajah
   function computePath(startX, startY, goalX, goalY) {
-    var sc = Math.max(0, Math.min(COLS - 1, Math.floor(startX / TILE)));
-    var sr = Math.max(0, Math.min(ROWS - 1, Math.floor(startY / TILE)));
-    var gc = Math.max(0, Math.min(COLS - 1, Math.floor(goalX / TILE)));
-    var gr = Math.max(0, Math.min(ROWS - 1, Math.floor(goalY / TILE)));
+    var sc = clamp(Math.floor(startX / TILE), 0, COLS - 1);
+    var sr = clamp(Math.floor(startY / TILE), 0, ROWS - 1);
+    var gc = clamp(Math.floor(goalX / TILE), 0, COLS - 1);
+    var gr = clamp(Math.floor(goalY / TILE), 0, ROWS - 1);
 
     if (sc === gc && sr === gr) return [];
 
@@ -616,10 +684,7 @@
 
     while (head < queue.length) {
       var cur = queue[head++];
-      if (cur === goalIdx) {
-        found = true;
-        break;
-      }
+      if (cur === goalIdx) { found = true; break; }
       var cc = cur % COLS;
       var cr = (cur - cc) / COLS;
 
@@ -638,7 +703,6 @@
     }
 
     if (!found) return [];
-
     var path = [];
     var step = goalIdx;
     while (step !== -1 && step !== sr * COLS + sc) {
@@ -660,9 +724,10 @@
     var ry = fx;
     var localRight = dx * rx + dy * ry;
     var localForward = dx * fx + dy * fy;
-    var relX = Math.max(-3.5, Math.min(3.5, localRight / 85));
-    var relZ = Math.max(-3.5, Math.min(3.5, -localForward / 85));
-    return { x: relX, z: relZ };
+    return {
+      x: clamp(localRight / 85, -3.5, 3.5),
+      z: clamp(-localForward / 85, -3.5, 3.5)
+    };
   }
 
   function alertMonsterAt(tx, ty, chaseImmediately) {
@@ -672,15 +737,14 @@
     monster.waitTimer = 0;
     if (chaseImmediately) {
       if (monster.state !== 'CHASE') {
-        // Suck hospital room sound into vacuum silence right as Suster enters CHASE!
-        window.HospitalAudio.triggerVacuumSilence(1.2);
+        window.HospitalAudio.triggerVacuumSilence(0.85);
         if (monster.alertCooldown <= 0) {
           var rel = getMonsterRel3D();
           window.HospitalAudio.playSpotScare();
           window.HospitalAudio.playVocalHorror('guttural_groan', rel.x, 0, rel.z, 0.9);
-          window.HospitalAudio.haptic([70, 40, 120], 'lg');
-          scareFlashTimer = 0.24;
-          monster.alertCooldown = 3.0;
+          window.HospitalAudio.haptic([70, 40, 110], 'lg');
+          flashBoost = 0.55;
+          monster.alertCooldown = 3.2;
         }
       }
       monster.state = 'CHASE';
@@ -692,9 +756,7 @@
 
   function pickNextPatrol() {
     var idx = Math.floor(Math.random() * PATROL_POINTS.length);
-    if (idx === monster.lastPatrolIdx) {
-      idx = (idx + 3) % PATROL_POINTS.length;
-    }
+    if (idx === monster.lastPatrolIdx) idx = (idx + 3) % PATROL_POINTS.length;
     monster.lastPatrolIdx = idx;
     var pt = PATROL_POINTS[idx];
     monster.targetX = (pt.c + 0.5) * TILE;
@@ -705,70 +767,99 @@
   function resetGame() {
     parseMap();
     buildStaticMapCanvas();
-    resizeCanvas();
+    releaseHeldInputs();
+    keys = {};
+    document.title = 'SIGHT-JACK: BANGSAL 13';
 
     elapsedTime = 0;
+    graceTimer = hardMode ? 3.0 : 5.0;
     runFusesDone = 0;
     runLoreCount = 0;
     elevatorUnlocked = false;
     isSightJackHeld = false;
-    sightJackDuration = 0;
+    sightJackHeat = 0;
     sightJackSelfShocked = false;
+    sightJackOverloaded = false;
     isActionHeld = false;
     currentPrompt = null;
+    lastPromptKey = '';
     heartbeatTimer = 0.6;
     chimeTimer = 14 + Math.random() * 12;
+    gurneyTimer = 10 + Math.random() * 12;
     vocalTimer = 7.5 + Math.random() * 5;
     falseCueTimer = 14 + Math.random() * 12;
+    fakeoutTimer = 12 + Math.random() * 10;
+    fakeout = null;
     currentTension = 0.12;
-    scareFlashTimer = 0;
+    flashBoost = 0;
+    darkBlind = 0;
     radarPulseBoost = 0;
     micSpikeFlashTimer = 0;
+    scareTimer = 0;
+    scareReason = '';
+    scareTip = '';
+    scareLungeTriggered = false;
     syncMicUI();
+    if (dom.hudMicIndicator) dom.hudMicIndicator.classList.remove('spiked');
 
     player.angle = -Math.PI / 2;
     player.hiding = false;
     player.hideSpot = null;
     player.channelingFuse = null;
+    player.fuseSparkTimer = 0;
     player.stepTimer = 0;
 
     monster.angle = Math.PI / 2;
     monster.state = 'PATROL';
-    monster.waitTimer = 0.8;
+    monster.waitTimer = hardMode ? 0.6 : 1.2;
     monster.lostSightTimer = 0;
     monster.stepTimer = 0.4;
     monster.walkPhase = 0;
     monster.sawPlayerHide = false;
     monster.alertCooldown = 0;
+    monster.linkSenseBoost = 0;
+    monster.stuckTimer = 0;
+    monster.lastCheckX = monster.x;
+    monster.lastCheckY = monster.y;
     pickNextPatrol();
 
-    camera.x = player.x - viewW / 2;
-    camera.y = player.y - viewH / 2;
+    camera.x = clamp(player.x - VIEW_W / 2, 0, WORLD_W - VIEW_W);
+    camera.y = clamp(player.y - VIEW_H / 2, 0, WORLD_H - VIEW_H);
 
     dom.hudHardBadge.classList.toggle('hidden', !hardMode);
     dom.hideOverlay.classList.add('hidden');
     dom.sjOverlay.classList.add('hidden');
+    dom.stageWrap.classList.remove('sj-active');
     dom.fuseProgressWrap.classList.add('hidden');
-    dom.btnSightjack.classList.remove('active');
+    dom.btnSightjack.classList.remove('active', 'hot');
+    if (dom.sjBtnSub) dom.sjBtnSub.textContent = 'tahan: intip matanya';
+    if (dom.sjHeatBar) dom.sjHeatBar.style.width = '0%';
+    if (dom.sjLinkFill) dom.sjLinkFill.style.width = '0%';
     updateHudCounts();
     updateRadar(0, 0, 0, 0);
 
-    showToast('Bangsal 13 — Pasang 3 Sekring Listrik untuk menyalakan Lift Darurat.', false, 4.5);
+    showToast('tiga sekring utama dicabut. sambung semuanya sebelum lift bisa turun.', false, 4.8);
   }
 
   function updateHudCounts() {
-    dom.hudFuses.textContent = '⚡ SEKRING ' + runFusesDone + '/3';
-    dom.hudFuses.classList.toggle('ready', elevatorUnlocked);
-    dom.hudLore.textContent = '📄 ' + saveData.loreFound.length + '/3';
-    dom.helpLoreProgress.textContent = 'Rekam Medis ditemukan: ' + saveData.loreFound.length + '/3';
+    if (dom.hudFusesTxt) dom.hudFusesTxt.textContent = 'SEKRING ' + runFusesDone + '/3';
+    if (dom.hudFuses) dom.hudFuses.classList.toggle('ready', elevatorUnlocked);
+    if (dom.hudLoreTxt) dom.hudLoreTxt.textContent = saveData.loreFound.length + '/3';
+    if (dom.helpLoreProgress) {
+      dom.helpLoreProgress.textContent = 'rekam medis ditemukan: ' + saveData.loreFound.length + '/3';
+    }
   }
 
   function startGame() {
     window.HospitalAudio.init();
     syncMuteUI();
     window.HospitalAudio.setPaused(false);
+    if (typeof window.HospitalAudio.resetMix === 'function') {
+      window.HospitalAudio.resetMix();
+    }
     resetGame();
     mode = 'playing';
+    lastFrameTime = performance.now();
 
     dom.screenStart.classList.add('hidden');
     dom.screenGameover.classList.add('hidden');
@@ -777,35 +868,38 @@
     dom.modalLore.classList.add('hidden');
     dom.hudTop.classList.remove('hidden');
     dom.controlsDeck.classList.remove('hidden');
-    resizeCanvas();
   }
 
   function syncMicUI() {
     var active = !!(micSensor && micSensor.isEnabled());
     if (dom.btnMicToggle) {
       dom.btnMicToggle.classList.toggle('active', active);
+      dom.btnMicToggle.setAttribute('aria-pressed', active ? 'true' : 'false');
     }
-    if (dom.micToggleText) {
-      dom.micToggleText.textContent = active
-        ? '🎙️ MODE MIKROFON: AKTIF (SUARAMU DIDENGAR)'
-        : '🎙️ MODE MIKROFON: MATI (OPSIONAL)';
-    }
+    if (dom.micToggleText) dom.micToggleText.textContent = active ? 'Mic: On' : 'Mic';
     if (dom.hudMicIndicator) {
       dom.hudMicIndicator.classList.toggle('hidden', !active);
       if (!active) dom.hudMicIndicator.classList.remove('spiked');
     }
   }
 
+  function syncGyroUI() {
+    var active = !!(gyroSensor && gyroSensor.isEnabled && gyroSensor.isEnabled());
+    if (dom.btnGyroToggle) {
+      dom.btnGyroToggle.classList.toggle('active', active);
+      dom.btnGyroToggle.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+    if (dom.gyroToggleText) dom.gyroToggleText.textContent = active ? 'Gyro: On' : 'Gyro';
+  }
+
   function setPausedState(showModal) {
     if (mode !== 'playing') return;
     mode = 'paused';
     releaseHeldInputs();
-    window.HospitalAudio.setSightJack(false, 0);
+    window.HospitalAudio.setSightJack(false, 0, 0);
     window.HospitalAudio.setInfrasound(0);
     window.HospitalAudio.setPaused(true);
-    if (showModal) {
-      dom.modalHelp.classList.remove('hidden');
-    }
+    if (showModal) dom.modalHelp.classList.remove('hidden');
   }
 
   function resumeGame() {
@@ -829,7 +923,7 @@
     window.HospitalAudio.playPaperRustle();
 
     releaseHeldInputs();
-    window.HospitalAudio.setSightJack(false, 0);
+    window.HospitalAudio.setSightJack(false, 0, 0);
     mode = 'lore';
     dom.loreCode.textContent = note.code;
     dom.loreDate.textContent = note.date;
@@ -845,68 +939,126 @@
     lastFrameTime = performance.now();
   }
 
-  function triggerGameOver(reason) {
-    mode = 'gameover';
+  // Loop 8: 0.35s vacuum dread-beat -> 0.85s 3-frame lunging Suster jumpscare -> Game Over veil
+  function triggerGameOver(reason, tip) {
+    if (mode === 'scare' || mode === 'gameover') return;
+    mode = 'scare';
+    scareTimer = 0;
+    scareReason = reason || 'suster ngesot menarik pergelangan kakimu ke arah kamar mayat.';
+    scareTip = tip || (
+      monster.sawPlayerHide
+        ? 'masuklah ke balik tirai sebelum dia melihatmu, atau putar sudut koridor lebih dulu agar pandangannya terputus.'
+        : sightJackOverloaded
+          ? 'lepas tombol sight-jack sebelum bar tautan merah penuh—menahan terlalu lama membuat dia mencium arahmu.'
+          : 'tahan sight-jack singkat sebelum melintasi persimpangan, dan segera sembunyi di balik tirai jika seretannya mendekat.'
+    );
+    scareLungeTriggered = false;
+
     releaseHeldInputs();
-    window.HospitalAudio.setSightJack(false, 0);
+    window.HospitalAudio.setSightJack(false, 0, 0);
     window.HospitalAudio.setInfrasound(0);
-    window.HospitalAudio.playDeathScare();
-    window.HospitalAudio.playVocalHorror('shriek_scare', 0, 0, -0.25, 1.0);
-    window.HospitalAudio.haptic([120, 40, 180, 40, 240], 'lg');
+    window.HospitalAudio.playDreadBeat();
+
+    dom.hudTop.classList.add('hidden');
+    dom.controlsDeck.classList.add('hidden');
+    dom.hideOverlay.classList.add('hidden');
+    dom.sjOverlay.classList.add('hidden');
+    dom.toastBanner.classList.add('hidden');
+    dom.fuseProgressWrap.classList.add('hidden');
+    dom.modalHelp.classList.add('hidden');
+    dom.modalLore.classList.add('hidden');
+    updateRadar(0, 0, 0, 0);
 
     saveData.deaths++;
     writeSave();
     updateStartScreenMeta();
+  }
 
-    dom.deathReason.textContent = reason;
-    dom.deathStats.innerHTML =
-      '<div>Mode: <strong>' + (hardMode ? 'Shift Malam Ekstrem' : 'Normal') + '</strong></div>' +
-      '<div>Sekring Terpasang: <strong>' + runFusesDone + '/3</strong></div>' +
-      '<div>Rekam Medis: <strong>' + saveData.loreFound.length + '/3</strong></div>' +
-      '<div>Waktu Bertahan: <strong>' + formatDuration(elapsedTime) + '</strong></div>';
+  function finishGameOverScare() {
+    mode = 'gameover';
+    dom.deathReason.textContent = scareReason;
+    if (dom.deathTip) dom.deathTip.textContent = scareTip;
+    dom.deathStats.textContent =
+      'mode: ' + (hardMode ? 'shift ekstrem' : 'normal') +
+      '  •  sekring: ' + runFusesDone + '/3' +
+      '  •  arsip: ' + saveData.loreFound.length + '/3' +
+      '  •  waktu: ' + formatDuration(elapsedTime);
+    dom.screenGameover.classList.remove('hidden');
+  }
 
-    var revealed = false;
-    function revealGameOver() {
-      if (revealed) return;
-      revealed = true;
-      dom.scareFlash.classList.add('hidden');
-      dom.screenGameover.classList.remove('hidden');
-    }
-
-    if (window.HorrorFX && typeof window.HorrorFX.triggerCinematicScare === 'function') {
-      window.HorrorFX.triggerCinematicScare({
-        kind: 'kuntilanak',
-        durationMs: 800,
-        onDone: revealGameOver
-      });
-      setTimeout(revealGameOver, 950);
-    } else {
-      dom.scareFlash.classList.remove('hidden');
-      setTimeout(revealGameOver, 340);
+  function unlockEnding(id) {
+    if (saveData.endings.indexOf(id) === -1) {
+      saveData.endings.push(id);
     }
   }
 
   function triggerVictory() {
     mode = 'victory';
     releaseHeldInputs();
-    window.HospitalAudio.setSightJack(false, 0);
+    window.HospitalAudio.setSightJack(false, 0, 0);
     window.HospitalAudio.setInfrasound(0);
     window.HospitalAudio.playElevatorEscape();
-    window.HospitalAudio.haptic([50, 60, 100], 'sm');
+    window.HospitalAudio.haptic([45, 55, 90], 'sm');
 
     saveData.wins++;
     if (hardMode) saveData.hardWins++;
+
+    // Determine Ending A / B / C
+    var endingId = 'lolos_buta';
+    var vKicker = 'LIFT DARURAT • LANTAI DASAR';
+    var vTitle = 'PINTU BESI MENUTUP';
+    var vDesc = 'pintu lift merapat tepat sebelum kuku basahnya menyentuh celah besi. lampu tombol angka 13 berkedip pelan lalu padam.';
+    var vNoteHead = 'PANTULAN CERMIN LIFT • ' + formatClock() + ' WIB';
+    var vNoteBody = 'di kaca cermin yang buram, sudut matamu masih menyisakan bias merah tipis. lantai dasar sepi, tapi suara keramik basah belum sepenuhnya hilang dari kepalamu.';
+
+    if (hardMode) {
+      endingId = 'shift_ekstrem';
+      vKicker = 'ENDING EKSTREM • SHIFT MALAM SELESAI';
+      vTitle = 'KELUAR DARI GELAP';
+      vDesc = 'lampu lift menyala pucat saat kabel berderit turun melewati lantai dua belas. di atas langit-langit kabin, sesuatu sempat menggaruk pelan lalu berhenti.';
+      vNoteHead = 'LOG OPERATOR • LANTAI 1';
+      vNoteBody = 'tombol lantai 13 kembali mati permanen. tidak ada laporan pasien masuk malam ini—tapi bau formalin masih menempel di kerah jaketmu.';
+    } else if (saveData.loreFound.length >= 3) {
+      endingId = 'arsip_lengkap';
+      vKicker = 'ENDING ARSIP • REKAM MEDIS 1998 LENGKAP';
+      vTitle = 'BERKAS BANGSAL 13 TERBONGKAR';
+      vDesc = 'tiga map catatan dr. hendra berhasil kamu bawa turun melewati pintu darurat. akhirnya jelas mengapa seluruh lantai 13 disegel rapat sejak november 1998.';
+      vNoteHead = 'CATATAN AKHIR DR. HENDRA • 1998';
+      vNoteBody = '“jika seseorang berhasil keluar membawa ketiga berkas ini, tutup kembali akses panel utama. dia tidak pernah benar-benar meninggalkan lorong itu—dia hanya menunggu mata baru untuk menautkannya.”';
+    }
+
+    unlockEnding(endingId);
     writeSave();
     updateStartScreenMeta();
 
-    dom.victoryKicker.textContent = hardMode
-      ? 'SHIFT MALAM EKSTREM SELESAI — LANTAI DASAR'
-      : 'LIFT DARURAT TERBUKA — LANTAI DASAR';
-    dom.victoryStats.innerHTML =
-      '<div>Mode: <strong>' + (hardMode ? 'Shift Malam Ekstrem ★' : 'Normal') + '</strong></div>' +
-      '<div>Waktu Kabur: <strong>' + formatDuration(elapsedTime) + '</strong></div>' +
-      '<div>Rekam Medis: <strong>' + saveData.loreFound.length + '/3</strong></div>' +
-      '<div>Total Lolos: <strong>' + saveData.wins + ' kali</strong></div>';
+    dom.hudTop.classList.add('hidden');
+    dom.controlsDeck.classList.add('hidden');
+    dom.hideOverlay.classList.add('hidden');
+    dom.sjOverlay.classList.add('hidden');
+    dom.toastBanner.classList.add('hidden');
+    dom.fuseProgressWrap.classList.add('hidden');
+    dom.modalHelp.classList.add('hidden');
+    dom.modalLore.classList.add('hidden');
+    updateRadar(0, 0, 0, 0);
+    dom.victoryKicker.textContent = vKicker;
+    dom.victoryTitle.textContent = vTitle;
+    dom.victoryDesc.textContent = vDesc;
+    dom.victoryNoteHead.textContent = vNoteHead;
+    dom.victoryNoteBody.textContent = vNoteBody;
+
+    // Render replayable ending chips
+    if (dom.victoryEndingsBar) {
+      dom.victoryEndingsBar.innerHTML = ENDING_META.map(function (em) {
+        var got = saveData.endings.indexOf(em.id) !== -1;
+        return '<span class="ending-chip' + (got ? ' got' : '') + '">' + (got ? '[OK] ' : '[--] ') + em.label + '</span>';
+      }).join('');
+    }
+
+    dom.victoryStats.textContent =
+      'waktu: ' + formatDuration(elapsedTime) +
+      '  •  arsip: ' + saveData.loreFound.length + '/3' +
+      '  •  ending: ' + saveData.endings.length + '/3' +
+      '  •  lolos: ' + saveData.wins + 'x';
 
     dom.screenVictory.classList.remove('hidden');
   }
@@ -914,97 +1066,99 @@
   function releaseHeldInputs() {
     isSightJackHeld = false;
     isActionHeld = false;
+    keys = {};
     stick.active = false;
     stick.pointerId = null;
     stick.dx = 0;
     stick.dy = 0;
     player.channelingFuse = null;
-    dom.btnSightjack.classList.remove('active');
-    dom.btnAction.classList.remove('active');
-    dom.sjOverlay.classList.add('hidden');
-    dom.fuseProgressWrap.classList.add('hidden');
+    if (dom.btnSightjack) dom.btnSightjack.classList.remove('active', 'hot');
+    if (dom.btnAction) dom.btnAction.classList.remove('active');
+    if (dom.sjOverlay) dom.sjOverlay.classList.add('hidden');
+    if (dom.stageWrap) dom.stageWrap.classList.remove('sj-active');
+    if (dom.fuseProgressWrap) dom.fuseProgressWrap.classList.add('hidden');
   }
 
-  // Contextual nearby interactive prompt detection
   function evaluateContextualAction() {
     if (player.hiding) {
       currentPrompt = {
+        key: 'unhide',
         type: 'unhide',
-        icon: '🚪',
+        icon: ACTION_SVGS.unhide,
         label: 'KELUAR TIRAI',
-        sub: 'KEMBALI KE LORONG',
+        sub: 'kembali ke lorong',
         style: 'ready'
       };
       return;
     }
 
-    // 1. Unlocked Elevator
     if (elevatorUnlocked && dist(player.x, player.y, elevatorPos.x, elevatorPos.y) < 38) {
       currentPrompt = {
+        key: 'elevator',
         type: 'elevator',
-        icon: '🛗',
-        label: 'BUKA LIFT DARURAT',
-        sub: 'KABUR DARI BANGSAL 13',
+        icon: ACTION_SVGS.elevator,
+        label: 'BUKA LIFT',
+        sub: 'turun ke lantai dasar',
         style: 'ready'
       };
       return;
     }
 
-    // 2. Unfixed Fuse Box
     for (var i = 0; i < fuses.length; i++) {
       var f = fuses[i];
       if (!f.fixed && dist(player.x, player.y, f.x, f.y) < 38) {
         currentPrompt = {
+          key: 'fuse_' + f.id,
           type: 'fuse',
           target: f,
-          icon: '⚡',
+          icon: ACTION_SVGS.fuse,
           label: 'PASANG SEKRING',
-          sub: 'TAHAN 2 DETIK',
+          sub: 'tahan ' + (hardMode ? '2.6' : '2') + ' detik',
           style: 'ready-amber'
         };
         return;
       }
     }
 
-    // 3. Medical Lore Note
     for (var j = 0; j < loreItems.length; j++) {
       var item = loreItems[j];
       if (!item.collected && dist(player.x, player.y, item.x, item.y) < 34) {
         currentPrompt = {
+          key: 'lore_' + item.id,
           type: 'lore',
           target: item,
-          icon: '📄',
-          label: 'BACA REKAM MEDIS',
-          sub: 'ARSIP BANGSAL 13',
+          icon: ACTION_SVGS.lore,
+          label: 'BACA BERKAS',
+          sub: 'rekam medis 1998',
           style: 'ready'
         };
         return;
       }
     }
 
-    // 4. Hiding Spot (Curtain / Bed)
     for (var k = 0; k < hidingSpots.length; k++) {
       var h = hidingSpots[k];
       if (dist(player.x, player.y, h.x, h.y) < 34) {
         currentPrompt = {
+          key: 'hide_' + k,
           type: 'hide',
           target: h,
-          icon: '🛏️',
+          icon: ACTION_SVGS.hide,
           label: 'SEMBUNYI',
-          sub: 'BALIK TIRAI / RANJANG',
+          sub: 'balik tirai ranjang',
           style: 'ready'
         };
         return;
       }
     }
 
-    // 5. Locked Elevator hint
     if (!elevatorUnlocked && dist(player.x, player.y, elevatorPos.x, elevatorPos.y) < 38) {
       currentPrompt = {
+        key: 'locked_' + runFusesDone,
         type: 'locked_elevator',
-        icon: '🔒',
+        icon: ACTION_SVGS.locked,
         label: 'LIFT MATI (' + runFusesDone + '/3)',
-        sub: 'BUTUH 3 SEKRING LISTRIK',
+        sub: 'butuh 3 sekring listrik',
         style: ''
       };
       return;
@@ -1014,16 +1168,20 @@
   }
 
   function syncActionButtonUI() {
+    var nextKey = currentPrompt ? currentPrompt.key : 'none';
+    if (nextKey === lastPromptKey) return;
+    lastPromptKey = nextKey;
+
     dom.btnAction.classList.remove('ready', 'ready-amber');
     if (!currentPrompt) {
       dom.btnAction.disabled = true;
-      dom.btnActionIcon.textContent = '✋';
+      dom.btnActionIcon.innerHTML = ACTION_SVGS.idle;
       dom.btnActionLabel.textContent = 'DEKATI OBJEK';
-      dom.btnActionSub.textContent = 'SEKRING / TIRAI / LIFT';
+      dom.btnActionSub.textContent = 'sekring / tirai / lift';
       return;
     }
 
-    dom.btnActionIcon.textContent = currentPrompt.icon;
+    dom.btnActionIcon.innerHTML = currentPrompt.icon;
     dom.btnActionLabel.textContent = currentPrompt.label;
     dom.btnActionSub.textContent = currentPrompt.sub;
 
@@ -1031,9 +1189,7 @@
       dom.btnAction.disabled = true;
     } else {
       dom.btnAction.disabled = false;
-      if (currentPrompt.style) {
-        dom.btnAction.classList.add(currentPrompt.style);
-      }
+      if (currentPrompt.style) dom.btnAction.classList.add(currentPrompt.style);
     }
   }
 
@@ -1047,11 +1203,10 @@
       window.HospitalAudio.playHideToggle(true);
       dom.hideOverlay.classList.remove('hidden');
 
-      // Did Suster directly witness you enter hiding?
       var dM = dist(player.x, player.y, monster.x, monster.y);
       if (monster.state === 'CHASE' && dM < 155 && hasLineOfSight(monster.x, monster.y, player.x, player.y)) {
         monster.sawPlayerHide = true;
-        showToast('Dia melihatmu masuk ke balik tirai!', true, 2.8);
+        showToast('dia sempat melihat tiraimu bergerak.', true, 3.0);
       } else {
         monster.sawPlayerHide = false;
       }
@@ -1087,22 +1242,22 @@
     if (active && !isSightJackHeld) {
       isSightJackHeld = true;
       sightJackSelfShocked = false;
+      sightJackOverloaded = false;
       player.channelingFuse = null;
       isActionHeld = false;
       dom.fuseProgressWrap.classList.add('hidden');
       dom.btnSightjack.classList.add('active');
       dom.sjOverlay.classList.remove('hidden');
-      window.HospitalAudio.haptic(28, 'sm');
+      dom.stageWrap.classList.add('sj-active');
+      window.HospitalAudio.haptic(24, 'sm');
     } else if (!active && isSightJackHeld) {
       isSightJackHeld = false;
       dom.btnSightjack.classList.remove('active');
       dom.sjOverlay.classList.add('hidden');
-      window.HospitalAudio.setSightJack(false, 0);
-      // Real human eye dark adaptation when snapping back from crimson Sight-Jack to dark corridor
-      if (darkAdapt) {
-        darkAdaptTint = 'sightjack';
-        darkAdapt.triggerFlash(0.56);
-      }
+      dom.stageWrap.classList.remove('sj-active');
+      window.HospitalAudio.setSightJack(false, 0, 0);
+      // Human eye dark adaptation when snapping out of crimson Sight-Jack
+      darkBlind = Math.max(darkBlind, 0.58);
     }
   }
 
@@ -1113,26 +1268,21 @@
     dom.radarRight.style.opacity = right.toFixed(2);
   }
 
-  // Main Update Step (strictly clamped dt <= 0.05)
+  // =========================================================================
+  // MAIN GAMEPLAY UPDATE STEP (strict dt <= 0.05)
+  // =========================================================================
   function update(dt) {
     elapsedTime += dt;
+    if (graceTimer > 0) graceTimer = Math.max(0, graceTimer - dt);
     if (toastTimer > 0) {
       toastTimer -= dt;
       if (toastTimer <= 0) dom.toastBanner.classList.add('hidden');
     }
-    if (scareFlashTimer > 0) {
-      scareFlashTimer -= dt;
-      dom.scareFlash.classList.toggle('hidden', scareFlashTimer <= 0);
-    }
-    if (radarPulseBoost > 0) {
-      radarPulseBoost = Math.max(0, radarPulseBoost - dt * 2.2);
-    }
-    if (monster.alertCooldown > 0) {
-      monster.alertCooldown -= dt;
-    }
-    if (darkAdapt) {
-      darkAdapt.update(dt);
-    }
+    if (flashBoost > 0) flashBoost = Math.max(0, flashBoost - dt * 2.4);
+    if (darkBlind > 0) darkBlind = Math.max(0, darkBlind - dt * 0.42);
+    if (radarPulseBoost > 0) radarPulseBoost = Math.max(0, radarPulseBoost - dt * 2.2);
+    if (monster.alertCooldown > 0) monster.alertCooldown -= dt;
+    if (monster.linkSenseBoost > 0) monster.linkSenseBoost = Math.max(0, monster.linkSenseBoost - dt * 0.45);
     if (micSpikeFlashTimer > 0) {
       micSpikeFlashTimer -= dt;
       if (micSpikeFlashTimer <= 0 && dom.hudMicIndicator) {
@@ -1140,14 +1290,19 @@
       }
     }
 
-    // Distant eerie hospital paging chime
+    // Distant RSUD hospital paging chime & squeaking gurney wheel
     chimeTimer -= dt;
     if (chimeTimer <= 0) {
       window.HospitalAudio.playPagingChime();
-      chimeTimer = 26 + Math.random() * 20;
+      chimeTimer = 28 + Math.random() * 20;
+    }
+    gurneyTimer -= dt;
+    if (gurneyTimer <= 0) {
+      window.HospitalAudio.playGurneySqueak(Math.random() < 0.5 ? -0.7 : 0.7);
+      gurneyTimer = 18 + Math.random() * 18;
     }
 
-    // 1. Player Movement (disabled while Sight-Jacking, Hiding, or Channeling Fuse)
+    // 1. Player Movement (locked while Sight-Jacking, Hiding, or Repairing Fuse)
     var moveX = 0;
     var moveY = 0;
     if (!isSightJackHeld && !player.hiding && !player.channelingFuse) {
@@ -1155,7 +1310,6 @@
       if (keys.ArrowDown || keys.KeyS) moveY += 1;
       if (keys.ArrowLeft || keys.KeyA) moveX -= 1;
       if (keys.ArrowRight || keys.KeyD) moveX += 1;
-
       if (stick.active) {
         moveX += stick.dx;
         moveY += stick.dy;
@@ -1176,15 +1330,20 @@
         if (player.stepTimer <= 0) {
           window.HospitalAudio.playPlayerStep();
           player.stepTimer = 0.36;
-          // Fast footsteps close to monster can draw her investigation
           if (clampedMag > 0.85 && dist(player.x, player.y, monster.x, monster.y) < 115 && monster.state === 'PATROL') {
             alertMonsterAt(player.x, player.y, false);
           }
         }
+      } else if (gyroSensor && gyroSensor.isEnabled && gyroSensor.isEnabled()) {
+        // Subtle optional gyroscope flashlight aim drift while standing still
+        var gState = gyroSensor.getState ? gyroSensor.getState() : null;
+        if (gState && Math.abs(gState.normX) > 0.08) {
+          player.angle = normalizeAngle(player.angle + gState.normX * dt * 1.4);
+        }
       }
     }
 
-    // 2. Fuse Repair Channeling (2.0s normal, 2.6s Hard Mode)
+    // 2. Fuse Box Repair (2.0s normal, 2.6s Ekstrem)
     if (player.channelingFuse && isActionHeld && !isSightJackHeld) {
       var f = player.channelingFuse;
       if (f.fixed || dist(player.x, player.y, f.x, f.y) > 42) {
@@ -1199,11 +1358,7 @@
         if (player.fuseSparkTimer <= 0) {
           window.HospitalAudio.playFuseTick();
           player.fuseSparkTimer = 0.34;
-          if (darkAdapt) {
-            darkAdaptTint = 'spark';
-            darkAdapt.triggerFlash(0.36);
-          }
-          // Electrical sparks can alert monster if nearby
+          flashBoost = 0.35;
           if (dist(player.x, player.y, monster.x, monster.y) < (hardMode ? 240 : 185)) {
             alertMonsterAt(f.x, f.y, false);
           }
@@ -1214,20 +1369,17 @@
           runFusesDone++;
           window.HospitalAudio.playFuseComplete();
           window.HospitalAudio.haptic([40, 30, 60], 'sm');
-          if (darkAdapt) {
-            darkAdaptTint = 'spark';
-            darkAdapt.triggerFlash(0.85);
-          }
+          flashBoost = 0.80;
+          darkBlind = 0.45;
           releaseActionPress();
 
           if (runFusesDone >= 3) {
             elevatorUnlocked = true;
             window.HospitalAudio.playElevatorReady();
-            showToast('⚡ LISTRIK PULIH! Lift Darurat di selatan telah terbuka!', false, 5.2);
-            // Power surge draws monster toward center corridor for thrilling finale
+            showToast('panel listrik pulih. lift darurat di selatan sudah menyala.', false, 5.0);
             alertMonsterAt(10 * TILE, 15 * TILE, false);
           } else {
-            showToast('Sekring ' + runFusesDone + '/3 terpasang. Suara percikan menggema di lorong...', false, 3.6);
+            showToast('sekring ' + runFusesDone + '/3 tersambung. percikannya bergema di lorong.', false, 3.6);
             alertMonsterAt(f.x, f.y, false);
           }
           updateHudCounts();
@@ -1235,47 +1387,85 @@
       }
     }
 
-    // 3. Sight-Jack Psychic Resonance Check
+    // 3. Sight-Jack Psychic Link Buildup (holding too long lets Suster Ngesot sense your link!)
     if (isSightJackHeld) {
-      sightJackDuration += dt;
-      // Holding Sight-Jack continuously right next to her can faintly attract her
-      if (sightJackDuration > (hardMode ? 4.5 : 6.5) && dist(player.x, player.y, monster.x, monster.y) < 150 && !player.hiding) {
-        alertMonsterAt(player.x, player.y, false);
+      var fillRate = hardMode ? 0.25 : 0.17;
+      sightJackHeat = Math.min(1, sightJackHeat + dt * fillRate);
+      if (sightJackHeat >= 1 && !sightJackOverloaded) {
+        sightJackOverloaded = true;
+        monster.linkSenseBoost = 4.5;
+        window.HospitalAudio.playLinkOverload();
+        window.HospitalAudio.haptic([55, 30, 80], 'sm');
+        if (!player.hiding && graceTimer <= 0) {
+          alertMonsterAt(player.x, player.y, false);
+        }
       }
     } else {
-      sightJackDuration = Math.max(0, sightJackDuration - dt * 2.5);
+      sightJackHeat = Math.max(0, sightJackHeat - dt * 0.34);
+    }
+    var heatPct = Math.round(sightJackHeat * 100) + '%';
+    if (dom.sjHeatBar) dom.sjHeatBar.style.width = heatPct;
+    if (dom.sjLinkFill) dom.sjLinkFill.style.width = heatPct;
+    var isHot = sightJackHeat > 0.70;
+    if (dom.btnSightjack) dom.btnSightjack.classList.toggle('hot', isHot);
+    if (dom.sjBtnSub) {
+      dom.sjBtnSub.textContent = isHot
+        ? 'lepas! tautan memanas'
+        : (isSightJackHeld ? 'mengintip matanya...' : 'tahan: intip matanya');
     }
 
-    // 4. Suster Tanpa Wajah AI
-    updateMonsterAI(dt);
+    // 4. Psychological Peripheral Shadow Fakeout (only when Suster is far)
+    if (fakeout) {
+      fakeout.life -= dt;
+      var angF = Math.atan2(fakeout.y - player.y, fakeout.x - player.x);
+      if (fakeout.life <= 0 || Math.abs(normalizeAngle(angF - player.angle)) < 0.26) {
+        fakeout = null;
+      }
+    } else {
+      fakeoutTimer -= dt;
+      if (fakeoutTimer <= 0 && !isSightJackHeld && !player.hiding && dist(player.x, player.y, monster.x, monster.y) > 150) {
+        var sideAng = player.angle + (Math.random() < 0.5 ? 0.46 : -0.46);
+        var rayF = castWallRay(player.x, player.y, sideAng, 130);
+        if (rayF.dist > 68) {
+          fakeout = {
+            x: player.x + Math.cos(sideAng) * (rayF.dist - 22),
+            y: player.y + Math.sin(sideAng) * (rayF.dist - 22),
+            life: 0.65,
+            maxLife: 0.65
+          };
+        }
+        fakeoutTimer = 14 + Math.random() * 14;
+      }
+    }
 
-    // 5. Contextual action & HUD
+    // 5. Update Suster Ngesot AI
+    updateMonsterAI(dt);
+    if (mode !== 'playing') return;
+
+    // 6. Contextual Action Prompt & HUD
     evaluateContextualAction();
     syncActionButtonUI();
     dom.hudRoom.textContent = getRoomName(player.x, player.y);
 
-    // 6. Camera smoothly tracks player
-    var targetCamX = Math.max(0, Math.min(WORLD_W - viewW, player.x - viewW / 2));
-    var targetCamY = Math.max(0, Math.min(WORLD_H - viewH, player.y - viewH / 2));
+    // 7. Smooth Camera Track
+    var targetCamX = clamp(player.x - VIEW_W / 2, 0, WORLD_W - VIEW_W);
+    var targetCamY = clamp(player.y - VIEW_H / 2, 0, WORLD_H - VIEW_H);
     camera.x += (targetCamX - camera.x) * Math.min(1, dt * 8);
     camera.y += (targetCamY - camera.y) * Math.min(1, dt * 8);
 
-    // 7. Audio ambience, stereo heartbeat, HRTF hospital vocals, mic terror & directional edge-glow radar
+    // 8. Audio Ambience, Binaural Vocals, Mic Sensor & Edge-Glow Radar
     var dMonster = dist(player.x, player.y, monster.x, monster.y);
-    var proximity = Math.max(0, Math.min(1, 1 - (dMonster - 30) / 290));
-    var danger = monster.state === 'CHASE' ? Math.max(0.75, proximity) : proximity * 0.8;
-    currentTension = Math.max(0.1, Math.min(1, isSightJackHeld ? Math.max(0.45, danger) : danger));
+    var proximity = clamp(1 - (dMonster - 30) / 290, 0, 1);
+    var danger = monster.state === 'CHASE' ? Math.max(0.75, proximity) : proximity * 0.82;
+    currentTension = clamp(isSightJackHeld ? Math.max(0.45, danger, sightJackHeat * 0.85) : danger, 0.1, 1);
 
-    // Flicker intensity spikes when monster is nearby
-    var flickerAmt = Math.max(0.15, proximity * 0.95);
-    window.HospitalAudio.setAmbience(flickerAmt, danger);
+    window.HospitalAudio.setAmbience(Math.max(0.14, proximity * 0.96), danger);
     window.HospitalAudio.setInfrasound(currentTension);
-
     if (isSightJackHeld) {
-      window.HospitalAudio.setSightJack(true, danger);
+      window.HospitalAudio.setSightJack(true, danger, sightJackHeat);
     }
 
-    // HRTF 3D Hospital-Reverb Vocal Horror from Suster's position
+    // HRTF 3D Hospital-Reverb Vocal Horror
     vocalTimer -= dt;
     if (vocalTimer <= 0) {
       var relM = getMonsterRel3D();
@@ -1291,51 +1481,45 @@
       }
     }
 
-    // Occasional paranoia False Acoustic Cues in empty wards
+    // Occasional paranoia false acoustic cues in empty wings
     falseCueTimer -= dt;
     if (falseCueTimer <= 0) {
       if (dMonster > 155 && monster.state === 'PATROL') {
         var cueKinds = ['handle', 'step_behind', 'creak'];
-        var pickCue = cueKinds[Math.floor(Math.random() * cueKinds.length)];
-        window.HospitalAudio.playFalseCue(pickCue);
+        window.HospitalAudio.playFalseCue(cueKinds[Math.floor(Math.random() * cueKinds.length)]);
       }
-      falseCueTimer = 14 + Math.random() * 14;
+      falseCueTimer = 15 + Math.random() * 14;
     }
 
-    // Opt-In Microphone Terror Sensor
+    // Opt-in Microphone Terror Sensor
     if (micSensor && micSensor.isEnabled()) {
       var micSample = micSensor.sample(dt);
       if (dom.hudMicDot) {
-        var scaleDot = 0.85 + micSample.level * 0.65;
-        dom.hudMicDot.style.transform = 'scale(' + scaleDot.toFixed(2) + ')';
+        dom.hudMicDot.style.transform = 'scale(' + (0.85 + micSample.level * 0.65).toFixed(2) + ')';
       }
       if (micSample.spiked) {
         micSpikeFlashTimer = 0.65;
         if (dom.hudMicIndicator) dom.hudMicIndicator.classList.add('spiked');
-
         if (player.hiding) {
           alertMonsterAt(player.x, player.y, false);
           radarPulseBoost = Math.max(radarPulseBoost, 0.9);
           window.HospitalAudio.haptic([35, 25, 45], 'sm');
-          showToast('Suaramu terdengar dari balik tirai!', true, 3.2);
+          showToast('suaramu terdengar dari balik tirai.', true, 3.0);
         } else if (dMonster < (hardMode ? 245 : 195)) {
           alertMonsterAt(player.x, player.y, false);
           radarPulseBoost = Math.max(radarPulseBoost, 0.8);
           window.HospitalAudio.haptic(30, 'sm');
-          showToast('Suaramu memecah sunyi... Suster menoleh ke arahmu!', true, 3.0);
+          showToast('suaramu memantul di koridor... seretannya berbelok ke arahmu.', true, 3.0);
         }
       }
     }
 
-    // Heartbeat synced with proximity & Sight-Jack lock
+    // Heartbeat synced with danger
     if (proximity > 0.2 || monster.state === 'CHASE') {
       heartbeatTimer -= dt;
       if (heartbeatTimer <= 0) {
-        var hbIntensity = Math.min(1, 0.25 + danger * 0.75);
-        window.HospitalAudio.playHeartbeat(hbIntensity);
-        if (danger > 0.65) {
-          window.HospitalAudio.haptic(24);
-        }
+        window.HospitalAudio.playHeartbeat(Math.min(1, 0.24 + danger * 0.76));
+        if (danger > 0.68) window.HospitalAudio.haptic(22);
         heartbeatTimer = Math.max(0.42, 1.28 - danger * 0.82);
       }
     }
@@ -1376,7 +1560,7 @@
       }
     }
 
-    if (canSeePlayer) {
+    if (canSeePlayer && graceTimer <= 0) {
       alertMonsterAt(player.x, player.y, true);
     } else if (monster.state === 'CHASE') {
       monster.lostSightTimer += dt;
@@ -1386,44 +1570,37 @@
       }
     }
 
-    // Catch check
     var catchRadius = player.hiding ? (monster.sawPlayerHide ? 26 : 0) : 20;
     if (catchRadius > 0 && dPlayer < catchRadius) {
       var deathMsg = monster.sawPlayerHide
-        ? 'Dia merobek tirai tepat di hadapanmu. Kau terlambat bersembunyi.'
-        : 'Suster Tanpa Wajah menyeretmu kembali ke Kamar Mayat.';
+        ? 'tirai ranjang tersingkap perlahan. dia sudah melihatmu masuk sebelum sempat menahan napas.'
+        : 'kedua tangannya mencengkeram pergelangan kakimu dan menyeretmu mundur ke kamar mayat.';
       triggerGameOver(deathMsg);
       return;
     }
 
-    // Path recomputation during chase
     monster.pathTimer -= dt;
     if (monster.state === 'CHASE' && canSeePlayer && monster.pathTimer <= 0) {
       monster.path = computePath(monster.x, monster.y, player.x, player.y);
       monster.pathTimer = 0.32;
     }
 
-    // Movement speed by state & difficulty
-    var speed = hardMode ? 72 : 56;
-    if (monster.state === 'INVESTIGATE') speed = hardMode ? 84 : 68;
-    if (monster.state === 'CHASE') speed = hardMode ? 104 : 94;
+    var boost = monster.linkSenseBoost > 0 ? 1.24 : 1.0;
+    var speed = (hardMode ? 72 : 56) * boost;
+    if (monster.state === 'INVESTIGATE') speed = (hardMode ? 84 : 68) * boost;
+    if (monster.state === 'CHASE') speed = (hardMode ? 102 : 92) * boost;
 
     if (monster.waitTimer > 0) {
       monster.waitTimer -= dt;
-      // Creepy head scan left & right while pausing (amazing during Sight-Jack!)
       monster.angle += monster.scanDir * dt * 1.15;
       if (Math.random() < dt * 0.7) monster.scanDir *= -1;
-
       if (monster.waitTimer <= 0) {
-        if (monster.state === 'INVESTIGATE') {
-          monster.state = 'PATROL';
-        }
+        if (monster.state === 'INVESTIGATE') monster.state = 'PATROL';
         pickNextPatrol();
       }
       return;
     }
 
-    // Follow path waypoint
     var nextPt = monster.path.length > 0 ? monster.path[0] : { x: monster.targetX, y: monster.targetY };
     var dStep = dist(monster.x, monster.y, nextPt.x, nextPt.y);
 
@@ -1431,28 +1608,42 @@
       if (monster.path.length > 0) {
         monster.path.shift();
       } else {
-        // Reached destination — pause and scan corridor
-        monster.waitTimer = monster.state === 'INVESTIGATE' ? 3.2 : (1.5 + Math.random() * 1.5);
+        monster.waitTimer = monster.state === 'INVESTIGATE' ? 3.0 : (1.5 + Math.random() * 1.5);
         monster.scanDir = Math.random() < 0.5 ? 1 : -1;
         return;
       }
     }
 
-    if (monster.path.length > 0) {
-      nextPt = monster.path[0];
-    }
+    if (monster.path.length > 0) nextPt = monster.path[0];
 
     var moveAng = Math.atan2(nextPt.y - monster.y, nextPt.x - monster.x);
     monster.angle = lerpAngle(monster.angle, moveAng, dt * 6.5);
     moveWithCollision(monster, Math.cos(moveAng) * speed * dt, Math.sin(moveAng) * speed * dt);
 
-    // Dragging IV-pole limp cadence & stereo footstep sound
-    monster.walkPhase += dt * (monster.state === 'CHASE' ? 10 : 6.2);
+    // Pathing stuck-recovery guard so Suster never stalls on a bed or doorframe
+    monster.stuckTimer += dt;
+    if (monster.stuckTimer >= 0.8) {
+      if (dist(monster.x, monster.y, monster.lastCheckX, monster.lastCheckY) < 3) {
+        var recomputed = computePath(monster.x, monster.y, monster.targetX, monster.targetY);
+        if (recomputed.length > 0) {
+          monster.path = recomputed;
+        } else {
+          if (monster.state === 'INVESTIGATE') monster.state = 'PATROL';
+          pickNextPatrol();
+        }
+      }
+      monster.lastCheckX = monster.x;
+      monster.lastCheckY = monster.y;
+      monster.stuckTimer = 0;
+    }
+
+    // Suster Ngesot rhythmic wet palm-pull & cloth-drag crawl cadence
+    monster.walkPhase += dt * (monster.state === 'CHASE' ? 10.2 : 6.2);
     monster.stepTimer -= dt;
     if (monster.stepTimer <= 0) {
-      monster.stepTimer = monster.state === 'CHASE' ? 0.34 : 0.62;
+      monster.stepTimer = monster.state === 'CHASE' ? 0.34 : 0.64;
       if (dPlayer < 360) {
-        var pan = Math.max(-1, Math.min(1, (monster.x - player.x) / 180));
+        var pan = clamp((monster.x - player.x) / 180, -1, 1);
         var prox = Math.max(0.08, 1 - dPlayer / 360);
         window.HospitalAudio.playMonsterStep(pan, prox);
         radarPulseBoost = Math.max(radarPulseBoost, prox * 0.8);
@@ -1461,444 +1652,597 @@
   }
 
   // =========================================================================
-  // RENDERER 1: NORMAL VIEW (TOP-DOWN ATMOSPHERIC HOSPITAL FLOORPLAN)
+  // RENDERER 0: LIVE ATMOSPHERIC START SCREEN CORRIDOR (BANGSAL 13)
   // =========================================================================
-  function renderWorld() {
-    ctx.fillStyle = '#040706';
-    ctx.fillRect(0, 0, viewW, viewH);
+  function renderStartBackdrop(dt) {
+    bgTime += dt;
+    var sc = sceneCtx;
+    var W = VIEW_W, H = VIEW_H;
 
-    ctx.save();
-    ctx.translate(-Math.round(camera.x), -Math.round(camera.y));
+    // 1. Deep hospital corridor perspective box
+    sc.fillStyle = '#0c1210';
+    sc.fillRect(0, 0, W, H);
 
-    // 1. Pre-rendered crisp hospital floorplan
-    ctx.drawImage(mapCanvas, 0, 0);
+    var vpX = W * 0.5 + Math.sin(bgTime * 0.45) * 4;
+    var vpY = H * 0.53 + Math.cos(bgTime * 0.32) * 2;
+    var endW = 58, endH = 88;
+    var ex0 = vpX - endW * 0.5, ex1 = vpX + endW * 0.5;
+    var ey0 = vpY - endH * 0.5, ey1 = vpY + endH * 0.5;
 
+    // Ceiling
+    var cGrad = sc.createLinearGradient(0, 0, 0, ey0);
+    cGrad.addColorStop(0, '#182220');
+    cGrad.addColorStop(1, '#080d0c');
+    sc.fillStyle = cGrad;
+    sc.beginPath();
+    sc.moveTo(0, 0); sc.lineTo(W, 0); sc.lineTo(ex1, ey0); sc.lineTo(ex0, ey0);
+    sc.closePath(); sc.fill();
+
+    // Tiled floor receding into darkness
+    var fGrad = sc.createLinearGradient(0, ey1, 0, H);
+    fGrad.addColorStop(0, '#0a100e');
+    fGrad.addColorStop(1, '#26342f');
+    sc.fillStyle = fGrad;
+    sc.beginPath();
+    sc.moveTo(ex0, ey1); sc.lineTo(ex1, ey1); sc.lineTo(W, H); sc.lineTo(0, H);
+    sc.closePath(); sc.fill();
+
+    // Perspective ceramic floor grout lines
+    sc.strokeStyle = 'rgba(6, 10, 9, 0.65)';
+    sc.lineWidth = 1;
+    for (var fi = 1; fi <= 6; fi++) {
+      var t = fi / 6;
+      var yy = ey1 + (H - ey1) * (t * t);
+      sc.beginPath(); sc.moveTo(0, yy); sc.lineTo(W, yy); sc.stroke();
+    }
+    for (var gi = -3; gi <= 3; gi++) {
+      sc.beginPath();
+      sc.moveTo(vpX + gi * 9, ey1);
+      sc.lineTo(vpX + gi * 44, H);
+      sc.stroke();
+    }
+
+    // Dried blood drag streak receding down center floor
+    sc.fillStyle = 'rgba(84, 14, 20, 0.52)';
+    sc.beginPath();
+    sc.moveTo(vpX - 3, ey1 + 6);
+    sc.lineTo(vpX + 4, ey1 + 6);
+    sc.lineTo(vpX + 18, H);
+    sc.lineTo(vpX - 15, H);
+    sc.closePath();
+    sc.fill();
+
+    // Left & Right hospital ceramic tile walls + damp plaster upper half
+    function drawSideWall(isLeft) {
+      sc.save();
+      sc.beginPath();
+      if (isLeft) {
+        sc.moveTo(0, 0); sc.lineTo(ex0, ey0); sc.lineTo(ex0, ey1); sc.lineTo(0, H);
+      } else {
+        sc.moveTo(W, 0); sc.lineTo(ex1, ey0); sc.lineTo(ex1, ey1); sc.lineTo(W, H);
+      }
+      sc.closePath();
+      sc.clip();
+      if (texPlaster) {
+        sc.drawImage(texPlaster, isLeft ? 0 : W * 0.5, 0, W * 0.55, H * 0.52);
+      }
+      if (texTile) {
+        sc.drawImage(texTile, isLeft ? 0 : W * 0.5, H * 0.44, W * 0.55, H * 0.58);
+      }
+      // Depth shade gradient
+      var wGrad = sc.createLinearGradient(isLeft ? 0 : W, 0, isLeft ? ex0 : ex1, 0);
+      wGrad.addColorStop(0, 'rgba(8, 14, 12, 0.12)');
+      wGrad.addColorStop(1, 'rgba(3, 5, 5, 0.88)');
+      sc.fillStyle = wGrad;
+      sc.fillRect(0, 0, W, H);
+      sc.restore();
+    }
+    drawSideWall(true);
+    drawSideWall(false);
+
+    // Far sealed ward doorway + stenciled "13"
+    sc.fillStyle = '#070a09';
+    sc.fillRect(ex0, ey0, endW, endH);
+    sc.strokeStyle = '#2c3d37';
+    sc.strokeRect(ex0 + 2, ey0 + 2, endW - 4, endH - 2);
+    sc.fillStyle = '#a82832';
+    sc.font = 'bold 10px "Courier New", monospace';
+    sc.textAlign = 'center';
+    sc.fillText('13', vpX, ey0 - 4);
+
+    // Rusted IV drip stand silhouette on left & sagging privacy curtain on right
+    sc.strokeStyle = '#364640';
+    sc.lineWidth = 2;
+    sc.beginPath();
+    sc.moveTo(38, H * 0.34); sc.lineTo(42, H * 0.82);
+    sc.moveTo(32, H * 0.36); sc.lineTo(44, H * 0.34);
+    sc.stroke();
+    sc.fillStyle = 'rgba(130, 150, 142, 0.35)';
+    sc.fillRect(32, H * 0.36, 5, 11);
+
+    // Flickering ceiling fluorescent bar (clear above the "13" stencil)
+    var neonPulse = (Math.sin(bgTime * 19.3) * Math.sin(bgTime * 4.7) > -0.35) ? 1 : 0.14;
+    sc.fillStyle = 'rgba(196, 232, 214, ' + (0.78 * neonPulse) + ')';
+    sc.fillRect(vpX - 24, ey0 - 30, 48, 3);
+    sc.fillRect(vpX - 13, ey0 - 17, 26, 2);
+
+    // Faint uncanny 6 FPS Suster Ngesot crawling silhouette low at the far door during flickers!
+    var susterShow = Math.sin(bgTime * 0.65) > 0.25;
+    if (susterShow && susterFrames.length > 0) {
+      var sf = susterFrames[Math.floor(bgTime * 6) % 2];
+      var sw = 38, sh = 48;
+      sc.save();
+      sc.globalAlpha = 0.72 * neonPulse;
+      sc.drawImage(sf, vpX - sw * 0.5, ey1 - sh * 0.72, sw, sh);
+      sc.restore();
+    }
+
+    // Volumetric dust motes drifting through the broken neon light
+    if (window.HorrorArtisanal) {
+      window.HorrorArtisanal.updateAndDrawDust(sc, dustMotes, dt, bgTime, W, H, 'rgba(190, 218, 206, 0.45)');
+      window.HorrorArtisanal.renderNightPass(sceneCtx, ctx, outImg, {
+        mode: 'flashlight',
+        beamCx: vpX,
+        beamCy: vpY + 20,
+        beamRadius: 155,
+        beamPower: 0.75 + neonPulse * 0.62,
+        ambient: 0.12 + neonPulse * 0.08,
+        panic: susterShow ? 0.46 : 0.18,
+        time: bgTime
+      });
+    } else {
+      ctx.drawImage(sceneCanvas, 0, 0);
+    }
+  }
+
+  // =========================================================================
+  // RENDERER 1: NORMAL WARD VIEW (TEXTURED FLOORPLAN + WALL-OCCLUDED NIGHT PASS)
+  // =========================================================================
+  function renderWorld(dt) {
+    var sc = sceneCtx;
     var now = elapsedTime;
     var dMonster = dist(player.x, player.y, monster.x, monster.y);
 
-    // 2. Hiding Spots (Privacy Curtains)
+    sc.fillStyle = '#050807';
+    sc.fillRect(0, 0, VIEW_W, VIEW_H);
+
+    var camX = Math.round(camera.x);
+    var camY = Math.round(camera.y);
+    sc.save();
+    sc.translate(-camX, -camY);
+
+    // 1. Pre-rendered ceramic-tile RSUD Bangsal 13 map (sliced to visible viewport for max FPS)
+    sc.drawImage(mapCanvas, camX, camY, VIEW_W, VIEW_H, camX, camY, VIEW_W, VIEW_H);
+
+    // 2. Hiding Spots (Hospital Privacy Curtains)
     for (var i = 0; i < hidingSpots.length; i++) {
       var h = hidingSpots[i];
       var isHere = player.hiding && player.hideSpot === h;
-      ctx.save();
-      ctx.translate(h.x, h.y);
-      ctx.strokeStyle = isHere ? '#78d9ab' : '#4a7a68';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(-11, -11, 22, 22);
-      // Curtain folds
-      ctx.fillStyle = isHere ? 'rgba(65, 130, 105, 0.55)' : 'rgba(56, 94, 82, 0.38)';
-      ctx.fillRect(-10, -10, 20, 20);
-      ctx.strokeStyle = 'rgba(180, 225, 205, 0.4)';
-      ctx.lineWidth = 1;
+      sc.save();
+      sc.translate(h.x, h.y);
+      sc.fillStyle = isHere ? 'rgba(66, 134, 108, 0.56)' : 'rgba(54, 96, 82, 0.42)';
+      sc.fillRect(-10, -10, 20, 20);
+      sc.strokeStyle = isHere ? '#84e4b8' : '#528874';
+      sc.lineWidth = 1.5;
+      sc.strokeRect(-10, -10, 20, 20);
+      sc.strokeStyle = 'rgba(190, 232, 214, 0.42)';
+      sc.lineWidth = 1;
       for (var f = -6; f <= 6; f += 4) {
-        ctx.beginPath();
-        ctx.moveTo(f, -10);
-        ctx.lineTo(f + Math.sin(now * 2 + f) * 1.2, 10);
-        ctx.stroke();
+        sc.beginPath();
+        sc.moveTo(f, -9);
+        sc.lineTo(f + Math.sin(now * 2 + f) * 1.1, 9);
+        sc.stroke();
       }
-      ctx.restore();
+      sc.restore();
     }
 
-    // 3. Fuse Boxes (Sekring)
+    // 3. Fuse Boxes (Sekring) + Emissive tracking
+    var emissiveBoxes = [];
     for (var fi = 0; fi < fuses.length; fi++) {
       var fuse = fuses[fi];
-      ctx.save();
-      ctx.translate(fuse.x, fuse.y);
-      ctx.fillStyle = '#242f2c';
-      ctx.fillRect(-10, -10, 20, 20);
-      ctx.strokeStyle = fuse.fixed ? '#69e0a2' : '#d49b42';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(-10, -10, 20, 20);
+      sc.save();
+      sc.translate(fuse.x, fuse.y);
+      sc.fillStyle = '#25302d';
+      sc.fillRect(-10, -10, 20, 20);
+      sc.strokeStyle = fuse.fixed ? '#72e6aa' : '#d69c44';
+      sc.lineWidth = 1.8;
+      sc.strokeRect(-10, -10, 20, 20);
 
-      // LED indicator + spark flicker
       var ledOn = fuse.fixed || (Math.sin(now * 7 + fuse.id) > 0);
-      ctx.fillStyle = fuse.fixed ? '#5ff5a6' : (ledOn ? '#ff414d' : '#59161b');
-      ctx.beginPath();
-      ctx.arc(0, 0, 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      sc.fillStyle = fuse.fixed ? '#64f8ae' : (ledOn ? '#ff4652' : '#5c181d');
+      sc.beginPath();
+      sc.arc(0, 0, 3.6, 0, Math.PI * 2);
+      sc.fill();
+
+      // Welding sparks while channeling fuse
+      if (player.channelingFuse === fuse && Math.random() < 0.65) {
+        sc.fillStyle = '#ffeab8';
+        sc.fillRect((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14, 2, 2);
+      }
+      sc.restore();
+
+      var fsx = fuse.x - camera.x, fsy = fuse.y - camera.y;
+      if (fsx > -16 && fsx < VIEW_W + 16 && fsy > -16 && fsy < VIEW_H + 16) {
+        emissiveBoxes.push({ x: fsx - 8, y: fsy - 8, w: 16, h: 16, boost: fuse.fixed ? 0.55 : (ledOn ? 0.48 : 0.16) });
+      }
     }
 
-    // 4. Medical Lore Notes (Rekam Medis)
+    // 4. 1998 Medical Charts (Rekam Medis)
     for (var li = 0; li < loreItems.length; li++) {
       var note = loreItems[li];
       if (note.collected) continue;
-      ctx.save();
-      ctx.translate(note.x, note.y);
-      ctx.rotate(-0.18);
-      ctx.fillStyle = '#d4d9cf';
-      ctx.fillRect(-6, -8, 12, 16);
-      ctx.fillStyle = '#a32e38';
-      ctx.fillRect(-4, -5, 8, 2);
-      ctx.fillStyle = '#4c5752';
-      ctx.fillRect(-4, -1, 7, 1.5);
-      ctx.fillRect(-4, 2, 6, 1.5);
-      // Faint glint
-      var glint = 0.25 + 0.25 * Math.sin(now * 4 + note.id);
-      ctx.strokeStyle = 'rgba(230, 245, 235, ' + glint + ')';
-      ctx.strokeRect(-8, -10, 16, 20);
-      ctx.restore();
+      sc.save();
+      sc.translate(note.x, note.y);
+      sc.rotate(-0.16);
+      sc.fillStyle = '#dbd8cc';
+      sc.fillRect(-6, -8, 12, 16);
+      sc.fillStyle = '#a42c36';
+      sc.fillRect(-4, -5, 8, 2);
+      sc.fillStyle = '#4e5854';
+      sc.fillRect(-4, -1, 7, 1.5);
+      sc.fillRect(-4, 2, 6, 1.5);
+      sc.restore();
     }
 
-    // 5. Lift Darurat
-    ctx.save();
-    ctx.translate(elevatorPos.x, elevatorPos.y);
-    ctx.fillStyle = '#25312e';
-    ctx.fillRect(-14, -14, 28, 28);
-    ctx.strokeStyle = elevatorUnlocked ? '#69f0aa' : '#6e4548';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(-14, -14, 28, 28);
-    // Double doors seam
-    ctx.beginPath();
-    ctx.moveTo(0, -13);
-    ctx.lineTo(0, 13);
-    ctx.stroke();
-    // 3 status LEDs
+    // 5. Lift Darurat Steel Doors
+    sc.save();
+    sc.translate(elevatorPos.x, elevatorPos.y);
+    if (texSteel) {
+      sc.drawImage(texSteel, 0, 0, 28, 28, -14, -14, 28, 28);
+    } else {
+      sc.fillStyle = '#2b3835';
+      sc.fillRect(-14, -14, 28, 28);
+    }
+    sc.strokeStyle = elevatorUnlocked ? '#72f4b2' : '#7a4448';
+    sc.lineWidth = 2;
+    sc.strokeRect(-14, -14, 28, 28);
+    sc.beginPath(); sc.moveTo(0, -13); sc.lineTo(0, 13); sc.stroke();
     for (var led = 0; led < 3; led++) {
-      ctx.fillStyle = led < runFusesDone ? '#66f7aa' : '#8a232b';
-      ctx.beginPath();
-      ctx.arc(-7 + led * 7, -10, 2.3, 0, Math.PI * 2);
-      ctx.fill();
+      sc.fillStyle = led < runFusesDone ? '#6cf8b0' : '#92262e';
+      sc.beginPath();
+      sc.arc(-7 + led * 7, -10, 2.2, 0, Math.PI * 2);
+      sc.fill();
     }
-    ctx.restore();
+    sc.restore();
 
-    // 6. Suster Tanpa Wajah (ONLY visible if inside line-of-sight AND close/in flashlight!)
+    var esx = elevatorPos.x - camera.x, esy = elevatorPos.y - camera.y;
+    if (esx > -20 && esx < VIEW_W + 20 && esy > -20 && esy < VIEW_H + 20) {
+      emissiveBoxes.push({ x: esx - 14, y: esy - 14, w: 28, h: 28, boost: elevatorUnlocked ? 0.65 : 0.25 });
+    }
+
+    // 6. Psychological Peripheral Shadow Fakeout (vanishes when stared at directly)
+    if (fakeout && !player.hiding) {
+      var fAlpha = clamp(fakeout.life / fakeout.maxLife, 0, 1) * 0.52;
+      sc.save();
+      sc.translate(fakeout.x, fakeout.y);
+      sc.globalAlpha = fAlpha;
+      sc.fillStyle = '#040505';
+      sc.beginPath();
+      sc.ellipse(0, 0, 8, 13, 0, 0, Math.PI * 2);
+      sc.fill();
+      sc.restore();
+    }
+
+    // 7. SUSTER NGESOT (6 FPS Uncanny Crawling Anatomy + Baked Portrait — ZERO cartoon ovals!)
     var angToM = Math.atan2(monster.y - player.y, monster.x - player.x);
-    var inFlashCone = Math.abs(normalizeAngle(angToM - player.angle)) < (hardMode ? 0.52 : 0.66) && dMonster < 205;
-    var monsterVisible = !player.hiding && (inFlashCone || dMonster < 60) && hasLineOfSight(player.x, player.y, monster.x, monster.y);
+    var inFlashCone = Math.abs(normalizeAngle(angToM - player.angle)) < (hardMode ? 0.56 : 0.68) && dMonster < 205;
+    var monsterVisible = !player.hiding && (inFlashCone || dMonster < 64) && hasLineOfSight(player.x, player.y, monster.x, monster.y);
 
     if (monsterVisible) {
-      var ut = (window.HorrorFX && typeof window.HorrorFX.uncannyTime === 'function')
-        ? window.HorrorFX.uncannyTime(now, 7)
-        : (Math.floor(now * 7) / 7);
-      var jx = Math.sin(ut * 31.7) * 1.6;
-      var jy = Math.cos(ut * 23.1) * 1.4;
-      var headJitter = Math.sin(ut * 17.3) * 0.22;
+      var frameIdx = Math.floor(now * 6) % 2;
+      var jx = Math.sin(Math.floor(now * 6) * 19.3) * 1.4;
+      var jy = Math.cos(Math.floor(now * 6) * 13.7) * 1.2;
+      var crawlReach = frameIdx === 0 ? 4.5 : -2.5;
 
-      ctx.save();
-      ctx.translate(monster.x + jx, monster.y + jy);
+      sc.save();
+      sc.translate(monster.x + jx, monster.y + jy);
 
-      // Suffocating chiaroscuro dark shadow halo drowning edges into hospital floor
-      var mAura = ctx.createRadialGradient(0, 0, 3, 0, 0, 26);
+      // Pooling dark shadow halo on tiles
+      var mAura = sc.createRadialGradient(0, 0, 4, 0, 0, 28);
       mAura.addColorStop(0, 'rgba(0, 0, 0, 0.92)');
-      mAura.addColorStop(0.55, 'rgba(6, 2, 4, 0.62)');
+      mAura.addColorStop(0.58, 'rgba(12, 3, 5, 0.55)');
       mAura.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = mAura;
-      ctx.beginPath();
-      ctx.arc(0, 0, 26, 0, Math.PI * 2);
-      ctx.fill();
+      sc.fillStyle = mAura;
+      sc.beginPath();
+      sc.arc(0, 0, 28, 0, Math.PI * 2);
+      sc.fill();
 
-      // 7 FPS uncanny ghosting afterimage trail
-      ctx.save();
-      ctx.globalAlpha = 0.28;
-      ctx.rotate(monster.angle - headJitter * 0.5);
-      ctx.fillStyle = '#080507';
-      ctx.beginPath();
-      ctx.ellipse(-jx * 1.6 - 2, -jy * 1.6, 10, 14, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      sc.save();
+      sc.rotate(monster.angle);
+      // Wet crimson floor drag trail behind crawling torso
+      sc.fillStyle = 'rgba(110, 16, 24, 0.58)';
+      sc.fillRect(-22, -6, 16, 12);
 
-      ctx.rotate(monster.angle + headJitter * 0.35);
-      var sway = Math.sin(ut * 9.5) * 2.8;
+      // Trailing rusted IV drip pole dragged beside her
+      sc.strokeStyle = '#8b9994';
+      sc.lineWidth = 1.6;
+      sc.beginPath();
+      sc.moveTo(0, 8);
+      sc.lineTo(-17, 13);
+      sc.stroke();
 
-      // Dragging IV-pole metallic line behind/beside her
-      ctx.strokeStyle = '#8b9994';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(2, 10);
-      ctx.lineTo(-14, 15 + sway * 0.5);
-      ctx.stroke();
-      ctx.fillStyle = '#b8323e';
-      ctx.beginPath();
-      ctx.arc(-14, 15 + sway * 0.5, 3, 0, Math.PI * 2);
-      ctx.fill();
+      // Outstretched pale crawling arms alternating at 6 FPS
+      sc.strokeStyle = '#c8ccc6';
+      sc.lineWidth = 2.6;
+      sc.beginPath();
+      sc.moveTo(3, -6);
+      sc.lineTo(13 + crawlReach, -8);
+      sc.moveTo(3, 6);
+      sc.lineTo(13 - crawlReach, 8);
+      sc.stroke();
 
-      // Chiaroscuro soiled pale nurse uniform shoulders
-      var uGrad = ctx.createRadialGradient(2, 0, 1, -2, 0, 14);
-      uGrad.addColorStop(0, '#bfc7c1');
-      uGrad.addColorStop(0.6, '#5c6460');
-      uGrad.addColorStop(1, '#090a0a');
-      ctx.fillStyle = uGrad;
-      ctx.beginPath();
-      ctx.ellipse(0, sway * 0.3, 9, 13, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(128, 16, 24, 0.62)';
-      ctx.fillRect(-5, -4, 7, 8);
+      // Soiled hospital nurse gown torso stretched flat along tiles
+      sc.fillStyle = '#9aa39c';
+      sc.beginPath();
+      sc.ellipse(-5, 0, 12, 8.5, 0, 0, Math.PI * 2);
+      sc.fill();
+      sc.fillStyle = 'rgba(116, 16, 22, 0.68)';
+      sc.fillRect(-11, -4, 9, 8);
+      sc.restore();
 
-      // Faceless crooked pale head drowned in tangled dark hair (7 FPS twitch)
-      ctx.save();
-      ctx.rotate(headJitter);
-      ctx.fillStyle = '#070808';
-      ctx.beginPath();
-      ctx.arc(-2.5, 0, 8.2, 0, Math.PI * 2);
-      ctx.fill();
-      var hGrad = ctx.createRadialGradient(4, -1, 0.5, 2, 0, 6.2);
-      hGrad.addColorStop(0, '#cfd4ce');
-      hGrad.addColorStop(0.65, '#686d69');
-      hGrad.addColorStop(1, '#080909');
-      ctx.fillStyle = hGrad;
-      ctx.beginPath();
-      ctx.arc(3, sway * 0.25, 5.4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      // Uncanny 2-frame anatomical Suster portrait (upright for horrifying instant recognition in beam!)
+      if (susterFrames.length > 0) {
+        var sp = susterFrames[monster.state === 'CHASE' ? (frameIdx === 0 ? 1 : 2) : frameIdx];
+        sc.drawImage(sp, -14, -18, 28, 34);
+      }
 
-      ctx.restore();
+      sc.restore();
     }
 
-    // 7. Player Sprite (hidden subtly when inside curtain)
+    // 8. Player Sprite (hidden while behind curtain) with grounded contact shadow
     if (!player.hiding) {
-      ctx.save();
-      ctx.translate(player.x, player.y);
-      ctx.rotate(player.angle);
-      // Shoulders
-      ctx.fillStyle = '#4e7366';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 7, 10, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Head
-      ctx.fillStyle = '#d0d9d3';
-      ctx.beginPath();
-      ctx.arc(1, 0, 5.2, 0, Math.PI * 2);
-      ctx.fill();
-      // Flashlight tip
-      ctx.fillStyle = '#f2dca0';
-      ctx.fillRect(6, 3, 5, 2.5);
-      ctx.restore();
+      sc.save();
+      sc.translate(player.x, player.y);
+      sc.fillStyle = 'rgba(0, 0, 0, 0.48)';
+      sc.beginPath();
+      sc.ellipse(0, 3, 9.5, 6.5, 0, 0, Math.PI * 2);
+      sc.fill();
+      sc.rotate(player.angle);
+      sc.fillStyle = '#48685c';
+      sc.beginPath();
+      sc.ellipse(0, 0, 6.5, 9.5, 0, 0, Math.PI * 2);
+      sc.fill();
+      sc.fillStyle = '#d4dcd6';
+      sc.beginPath();
+      sc.arc(1, 0, 4.8, 0, Math.PI * 2);
+      sc.fill();
+      sc.fillStyle = '#f2dca0';
+      sc.fillRect(5, 3, 5, 2.2);
+      sc.restore();
     }
 
-    ctx.restore();
+    sc.restore();
 
-    // 8. Raycasted Darkness + Flashlight Cone + Flickering Fluorescent Lights
-    renderLightingOverlay(now, dMonster);
+    // 9. Wall-Occluded Raycast Shadow Mask onto sceneCtx (blocks sight through solid concrete!)
+    applyWallOccludedLighting(now);
 
-    // 8b. Subtle emerald direction indicator toward Lift Darurat once all 3 fuses restored
+    // 10. Volumetric dust motes drifting in the beam
+    if (window.HorrorArtisanal) {
+      window.HorrorArtisanal.updateAndDrawDust(sc, dustMotes, dt || 0.016, now, VIEW_W, VIEW_H, 'rgba(196, 218, 208, 0.40)');
+    }
+
+    // 11. Per-Pixel Night-Camera / Dual-Cone Flashlight + Bayer 4x4 Dither + RGB Chromatic Aberration!
+    var px = player.x - camera.x;
+    var py = player.y - camera.y;
+    var beamCx = player.hiding ? px : clamp(px + Math.cos(player.angle) * 44, 0, VIEW_W);
+    var beamCy = player.hiding ? py : clamp(py + Math.sin(player.angle) * 44, 0, VIEW_H);
+
+    if (window.HorrorArtisanal) {
+      window.HorrorArtisanal.renderNightPass(sceneCtx, ctx, outImg, {
+        mode: 'flashlight',
+        beamCx: beamCx,
+        beamCy: beamCy,
+        beamRadius: player.hiding ? 70 : (hardMode ? 128 : 154),
+        beamPower: player.hiding ? 0.55 : 1.18,
+        ambient: hardMode ? 0.16 : 0.25,
+        flash: flashBoost,
+        darkBlind: darkBlind,
+        panic: currentTension,
+        chromaShift: currentTension > 0.52 ? 1 : 0,
+        emissiveBoxes: emissiveBoxes,
+        time: now
+      });
+    } else {
+      ctx.drawImage(sceneCanvas, 0, 0);
+    }
+
+    // 12. Subtle emerald compass chevron toward Lift Darurat once all 3 fuses restored
     if (elevatorUnlocked && !player.hiding) {
       var ex = elevatorPos.x - camera.x;
       var ey = elevatorPos.y - camera.y;
-      var angE = Math.atan2(ey - (player.y - camera.y), ex - (player.x - camera.x));
-      var distE = dist(player.x, player.y, elevatorPos.x, elevatorPos.y);
-      if (distE > 70) {
-        var indX = (player.x - camera.x) + Math.cos(angE) * 34;
-        var indY = (player.y - camera.y) + Math.sin(angE) * 34;
+      var angE = Math.atan2(ey - py, ex - px);
+      if (dist(player.x, player.y, elevatorPos.x, elevatorPos.y) > 68) {
+        var indX = px + Math.cos(angE) * 28;
+        var indY = py + Math.sin(angE) * 28;
         ctx.save();
         ctx.translate(indX, indY);
         ctx.rotate(angE);
-        ctx.fillStyle = 'rgba(110, 245, 175, ' + (0.45 + 0.3 * Math.sin(now * 6)) + ')';
+        ctx.fillStyle = 'rgba(116, 245, 180, ' + (0.48 + 0.3 * Math.sin(now * 6)) + ')';
         ctx.beginPath();
-        ctx.moveTo(7, 0);
-        ctx.lineTo(-4, -4);
-        ctx.lineTo(-2, 0);
-        ctx.lineTo(-4, 4);
+        ctx.moveTo(6, 0); ctx.lineTo(-4, -3.5); ctx.lineTo(-2, 0); ctx.lineTo(-4, 3.5);
         ctx.closePath();
         ctx.fill();
         ctx.restore();
       }
     }
 
-    // 8c. PS1/Bodycam analog post-FX + human dark adaptation after flash/Sight-Jack
-    if (window.HorrorFX && typeof window.HorrorFX.drawPostFX === 'function') {
-      window.HorrorFX.drawPostFX(ctx, viewW, viewH, now, currentTension, 'bodycam');
-    }
-    if (darkAdapt) {
-      var fl = darkAdapt.getFlash();
-      var tintCol = darkAdaptTint === 'sightjack'
-        ? 'rgba(245, 110, 122, ' + (fl * 0.62).toFixed(3) + ')'
-        : 'rgba(255, 240, 200, ' + (fl * 0.78).toFixed(3) + ')';
-      darkAdapt.draw(ctx, viewW, viewH, tintCol);
-    }
-
-    // 9. Virtual Floating Thumb-Stick UI
+    // 13. Subtle Virtual Thumb-Stick Ring when dragging
     if (stick.active) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(130, 190, 165, 0.38)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(140, 198, 174, 0.38)';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(stick.originX, stick.originY, 38, 0, Math.PI * 2);
+      ctx.arc(stick.originX, stick.originY, 28, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.fillStyle = 'rgba(155, 215, 190, 0.45)';
+      ctx.fillStyle = 'rgba(165, 222, 198, 0.45)';
       ctx.beginPath();
-      ctx.arc(stick.originX + stick.dx * 32, stick.originY + stick.dy * 32, 14, 0, Math.PI * 2);
+      ctx.arc(stick.originX + stick.dx * 24, stick.originY + stick.dy * 24, 10, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
   }
 
-  function renderLightingOverlay(now, dMonster) {
+  function applyWallOccludedLighting(now) {
     lightCtx.globalCompositeOperation = 'source-over';
-    lightCtx.fillStyle = hardMode ? 'rgba(2, 5, 4, 0.96)' : 'rgba(3, 7, 6, 0.93)';
-    lightCtx.fillRect(0, 0, viewW, viewH);
+    lightCtx.fillStyle = hardMode ? 'rgba(2, 4, 4, 0.90)' : 'rgba(2, 5, 4, 0.81)';
+    lightCtx.fillRect(0, 0, VIEW_W, VIEW_H);
 
     var px = player.x - camera.x;
     var py = player.y - camera.y;
-
     lightCtx.globalCompositeOperation = 'destination-out';
 
-    // 1. Personal soft aura (smaller when hiding)
-    var auraR = player.hiding ? 36 : 56;
+    // Personal soft aura
+    var auraR = player.hiding ? 32 : 54;
     var auraGrad = lightCtx.createRadialGradient(px, py, 6, px, py, auraR);
-    auraGrad.addColorStop(0, 'rgba(0,0,0,0.92)');
+    auraGrad.addColorStop(0, 'rgba(0,0,0,0.95)');
     auraGrad.addColorStop(1, 'rgba(0,0,0,0)');
     lightCtx.fillStyle = auraGrad;
     lightCtx.beginPath();
     lightCtx.arc(px, py, auraR, 0, Math.PI * 2);
     lightCtx.fill();
 
-    // 2. Raycasted Wall-Occluded Flashlight Cone (off while hiding)
+    // Raycasted wall-occluded flashlight cone
     if (!player.hiding) {
-      var coneHalf = hardMode ? 0.48 : 0.60;
-      var coneDist = hardMode ? 170 : 205;
-      var rayCount = 38;
-
+      var coneHalf = hardMode ? 0.50 : 0.62;
+      var coneDist = hardMode ? 172 : 206;
+      var rayCount = 28;
       lightCtx.save();
       lightCtx.beginPath();
       lightCtx.moveTo(px, py);
       for (var i = 0; i <= rayCount; i++) {
-        var frac = i / rayCount;
-        var ang = player.angle - coneHalf + frac * coneHalf * 2;
+        var ang = player.angle - coneHalf + (i / rayCount) * coneHalf * 2;
         var hit = castWallRay(player.x, player.y, ang, coneDist);
-        var hx = (player.x + Math.cos(ang) * hit.dist) - camera.x;
-        var hy = (player.y + Math.sin(ang) * hit.dist) - camera.y;
-        lightCtx.lineTo(hx, hy);
+        lightCtx.lineTo(
+          (player.x + Math.cos(ang) * hit.dist) - camera.x,
+          (player.y + Math.sin(ang) * hit.dist) - camera.y
+        );
       }
       lightCtx.closePath();
-
       var beamGrad = lightCtx.createRadialGradient(px, py, 8, px, py, coneDist);
-      beamGrad.addColorStop(0, 'rgba(0,0,0,0.98)');
-      beamGrad.addColorStop(0.65, 'rgba(0,0,0,0.82)');
+      beamGrad.addColorStop(0, 'rgba(0,0,0,1)');
+      beamGrad.addColorStop(0.68, 'rgba(0,0,0,0.88)');
       beamGrad.addColorStop(1, 'rgba(0,0,0,0)');
       lightCtx.fillStyle = beamGrad;
       lightCtx.fill();
       lightCtx.restore();
     }
 
-    // 3. Flickering Corridor Fluorescent Bulbs (disturbed violently when Suster is close!)
+    // Flickering RSUD corridor fluorescent bulbs (violently disturbed when Suster is close)
     for (var l = 0; l < FLUORESCENT_LAMPS.length; l++) {
       var lamp = FLUORESCENT_LAMPS[l];
       var lx = lamp.x - camera.x;
       var ly = lamp.y - camera.y;
-      if (lx < -90 || lx > viewW + 90 || ly < -90 || ly > viewH + 90) continue;
+      if (lx < -70 || lx > VIEW_W + 70 || ly < -70 || ly > VIEW_H + 70) continue;
 
-      var dLMonster = dist(lamp.x, lamp.y, monster.x, monster.y);
-      var monsterStutter = dLMonster < 145
-        ? (Math.sin(now * 34 + lamp.phase * 7) > 0.15 ? 0.85 : 0.08)
-        : (Math.sin(now * 5.2 + lamp.phase) > -0.78 ? 0.42 : 0.12);
+      var dLM = dist(lamp.x, lamp.y, monster.x, monster.y);
+      var stutter = dLM < 145
+        ? (Math.sin(now * 34 + lamp.phase * 7) > 0.12 ? 0.88 : 0.08)
+        : (Math.sin(now * 5.2 + lamp.phase) > -0.78 ? 0.48 : 0.14);
 
-      var rad = 64;
-      var lg = lightCtx.createRadialGradient(lx, ly, 4, lx, ly, rad);
-      lg.addColorStop(0, 'rgba(0,0,0,' + (monsterStutter * 0.65) + ')');
+      var lg = lightCtx.createRadialGradient(lx, ly, 4, lx, ly, 60);
+      lg.addColorStop(0, 'rgba(0,0,0,' + (stutter * 0.72) + ')');
       lg.addColorStop(1, 'rgba(0,0,0,0)');
       lightCtx.fillStyle = lg;
       lightCtx.beginPath();
-      lightCtx.arc(lx, ly, rad, 0, Math.PI * 2);
+      lightCtx.arc(lx, ly, 60, 0, Math.PI * 2);
       lightCtx.fill();
     }
 
-    // Composite lighting shadow canvas over scene
-    ctx.drawImage(lightCanvas, 0, 0);
-
-    // Subtle warm flashlight tint overlay
-    if (!player.hiding) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-      var warm = ctx.createRadialGradient(
-        px + Math.cos(player.angle) * 45,
-        py + Math.sin(player.angle) * 45,
-        4,
-        px + Math.cos(player.angle) * 45,
-        py + Math.sin(player.angle) * 45,
-        95
-      );
-      warm.addColorStop(0, 'rgba(185, 215, 190, 0.08)');
-      warm.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = warm;
-      ctx.fillRect(0, 0, viewW, viewH);
-      ctx.restore();
-    }
+    sceneCtx.drawImage(lightCanvas, 0, 0);
   }
 
   // =========================================================================
-  // RENDERER 2: SIGNATURE REAL-TIME 2.5D RAYCASTED MONSTER-EYE SIGHT-JACKING!
+  // RENDERER 2: SIGNATURE LOW-ANGLE CRAWLING SUSTER NGESOT SIGHT-JACK POV!
+  // Textured 96-Ray 2.5D Hospital Corridor + Crimson CRT Bayer Dither Pass
   // =========================================================================
-  function renderSightJack() {
+  function renderSightJack(dt) {
+    var sc = sceneCtx;
     var now = elapsedTime;
-    var numRays = 90;
-    var stripW = viewW / numRays;
-    var fov = Math.PI * 0.48;
+    var W = VIEW_W, H = VIEW_H;
+    var numRays = 96;
+    var stripW = W / numRays;
+    var fov = Math.PI * 0.50;
     var halfFov = fov / 2;
     var maxViewDist = 310;
 
-    // Breathing + limping head sway of Suster Tanpa Wajah
-    var bobY = Math.sin(monster.walkPhase) * 8 + Math.sin(now * 2.4) * 3;
-    var swayAngle = Math.sin(monster.walkPhase * 0.5) * 0.045;
+    // Low-angle crawling POV: she drags herself along ceramic tiles looking slightly UP!
+    var crawlHeave = Math.sin(monster.walkPhase) * 8 + Math.sin(now * 2.6) * 2.5;
+    var swayAngle = Math.sin(monster.walkPhase * 0.5) * 0.055;
     var camAngle = monster.angle + swayAngle;
-    var horizon = viewH * 0.5 + bobY;
+    var horizon = H * 0.44 + crawlHeave;
 
-    // 1. Crimson-tinted dark hospital ceiling & floor gradients
-    var ceilGrad = ctx.createLinearGradient(0, 0, 0, horizon);
-    ceilGrad.addColorStop(0, '#120305');
-    ceilGrad.addColorStop(1, '#26060a');
-    ctx.fillStyle = ceilGrad;
-    ctx.fillRect(0, 0, viewW, Math.max(0, horizon));
+    // 1. Dark crimson hospital ceiling & wet ceramic tile floor
+    var ceilGrad = sc.createLinearGradient(0, 0, 0, horizon);
+    ceilGrad.addColorStop(0, '#1a0407');
+    ceilGrad.addColorStop(1, '#32080d');
+    sc.fillStyle = ceilGrad;
+    sc.fillRect(0, 0, W, Math.max(0, horizon));
 
-    var floorGrad = ctx.createLinearGradient(0, horizon, 0, viewH);
-    floorGrad.addColorStop(0, '#220508');
-    floorGrad.addColorStop(1, '#090203');
-    ctx.fillStyle = floorGrad;
-    ctx.fillRect(0, Math.max(0, horizon), viewW, viewH - horizon);
+    var floorGrad = sc.createLinearGradient(0, horizon, 0, H);
+    floorGrad.addColorStop(0, '#2e070c');
+    floorGrad.addColorStop(1, '#100305');
+    sc.fillStyle = floorGrad;
+    sc.fillRect(0, Math.max(0, horizon), W, H - horizon);
 
-    // Receding eerie ceiling fluorescent tube glow in distance
-    var tubeFlicker = Math.sin(now * 28) > -0.4 ? 0.32 : 0.08;
-    ctx.fillStyle = 'rgba(255, 140, 145, ' + tubeFlicker + ')';
-    ctx.fillRect(viewW * 0.42, horizon - 52, viewW * 0.16, 4);
-    ctx.fillRect(viewW * 0.36, horizon - 95, viewW * 0.28, 5);
+    // Receding floor ceramic tile perspective lines
+    sc.strokeStyle = 'rgba(180, 42, 54, 0.16)';
+    sc.lineWidth = 1;
+    for (var fy = 1; fy <= 7; fy++) {
+      var ft = fy / 7;
+      var py = horizon + (H - horizon) * (ft * ft);
+      sc.beginPath(); sc.moveTo(0, py); sc.lineTo(W, py); sc.stroke();
+    }
 
-    // 2. 90-Ray DDA Perspective Wall Casting
+    // Flickering ceiling fluorescent strips receding down corridor
+    var tubeFlicker = Math.sin(now * 29) > -0.35 ? 0.52 : 0.12;
+    sc.fillStyle = 'rgba(255, 168, 174, ' + tubeFlicker + ')';
+    sc.fillRect(W * 0.42, horizon - 38, W * 0.16, 3);
+    sc.fillRect(W * 0.34, horizon - 72, W * 0.32, 4);
+
+    // 2. 96-Ray Textured Perspective Wall Casting using baked hospital_tile surface!
     var zBuffer = new Float32Array(numRays);
-    var projScale = (viewH * 0.64) * TILE;
+    var projScale = (H * 0.66) * TILE;
 
     for (var i = 0; i < numRays; i++) {
       var rayOffset = ((i + 0.5) / numRays - 0.5) * fov;
       var rayAngle = camAngle + rayOffset;
       var hit = castWallRay(monster.x, monster.y, rayAngle, maxViewDist);
-
-      // Fisheye correction
       var perpDist = Math.max(8, hit.dist * Math.cos(rayOffset));
       zBuffer[i] = perpDist;
 
       if (!hit.hit) continue;
 
-      var wallH = Math.min(viewH * 1.6, projScale / perpDist);
-      var wallTop = horizon - wallH * 0.5;
-
-      // Crimson-VHS depth shading
-      var fog = Math.max(0, 1 - perpDist / maxViewDist);
+      var wallH = Math.min(H * 1.75, projScale / perpDist);
+      // Low crawl camera pushes walls slightly upward relative to horizon
+      var wallTop = horizon - wallH * 0.64;
+      var fog = clamp(1 - perpDist / maxViewDist, 0.06, 1);
       var shade = fog * (hit.side === 1 ? 0.72 : 1.0);
-
-      // Subtle vertical tile grout line
-      var tileEdge = (hit.u < 0.05 || hit.u > 0.95) ? 0.72 : 1.0;
-      var rCol = Math.floor((38 + 148 * shade) * tileEdge);
-      var gCol = Math.floor((8 + 32 * shade) * tileEdge);
-      var bCol = Math.floor((11 + 36 * shade) * tileEdge);
-
       var sx = i * stripW;
-      ctx.fillStyle = 'rgb(' + rCol + ',' + gCol + ',' + bCol + ')';
-      ctx.fillRect(sx, wallTop, stripW + 0.8, wallH);
 
-      // Hospital dark wainscoting lower stripe
-      var wainTop = wallTop + wallH * 0.62;
-      ctx.fillStyle = 'rgba(24, 3, 6, ' + (0.45 * fog + 0.2) + ')';
-      ctx.fillRect(sx, wainTop, stripW + 0.8, wallH * 0.38);
+      if (texTile) {
+        var tx = Math.floor(hit.u * (texTile.width - 2));
+        sc.drawImage(texTile, tx, 0, 2, texTile.height, sx, wallTop, stripW + 0.8, wallH);
+        // Crimson sight-jack tint + distance shadow veil
+        sc.fillStyle = 'rgba(130, 12, 22, ' + (0.48 + (1 - shade) * 0.42).toFixed(2) + ')';
+        sc.fillRect(sx, wallTop, stripW + 0.8, wallH);
+        sc.fillStyle = 'rgba(8, 1, 2, ' + ((1 - shade) * 0.88).toFixed(2) + ')';
+        sc.fillRect(sx, wallTop, stripW + 0.8, wallH);
+      } else {
+        var rCol = Math.floor(42 + 160 * shade);
+        var gCol = Math.floor(10 + 36 * shade);
+        var bCol = Math.floor(14 + 42 * shade);
+        sc.fillStyle = 'rgb(' + rCol + ',' + gCol + ',' + bCol + ')';
+        sc.fillRect(sx, wallTop, stripW + 0.8, wallH);
+      }
 
-      // Wall base & ceiling trim shadow
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-      ctx.fillRect(sx, wallTop, stripW + 0.8, Math.max(2, wallH * 0.05));
+      // Ceramic wainscoting dark band along lower hospital wall
+      sc.fillStyle = 'rgba(28, 3, 6, ' + (0.34 * fog + 0.18).toFixed(2) + ')';
+      sc.fillRect(sx, wallTop + wallH * 0.56, stripW + 0.8, wallH * 0.44);
     }
 
-    // 3. Collect & Sort 2.5D Depth-Buffered Props + PLAYER SILHOUETTE!
+    // 3. Depth-Buffered 2.5D Props + PLAYER SILHOUETTE!
     var sprites = [];
-
-    // Privacy curtains (H)
     for (var hi = 0; hi < hidingSpots.length; hi++) {
       var hs = hidingSpots[hi];
       var dH = dist(monster.x, monster.y, hs.x, hs.y);
@@ -1906,8 +2250,6 @@
         sprites.push({ type: 'curtain', x: hs.x, y: hs.y, dist: dH, isPlayerHere: player.hiding && player.hideSpot === hs });
       }
     }
-
-    // Fuse boxes
     for (var fi = 0; fi < fuses.length; fi++) {
       var fb = fuses[fi];
       var dF = dist(monster.x, monster.y, fb.x, fb.y);
@@ -1915,8 +2257,14 @@
         sprites.push({ type: 'fuse', x: fb.x, y: fb.y, dist: dF, fixed: fb.fixed });
       }
     }
+    for (var bi = 0; bi < beds.length; bi++) {
+      var bd = beds[bi];
+      var dB = dist(monster.x, monster.y, bd.x, bd.y);
+      if (dB < maxViewDist && dB > 18) {
+        sprites.push({ type: 'bed', x: bd.x, y: bd.y, dist: dB });
+      }
+    }
 
-    // THE PLAYER! (Signature Forbidden Siren Sight-Jack Moment!)
     var dP = dist(monster.x, monster.y, player.x, player.y);
     if (dP < maxViewDist && dP > 8) {
       sprites.push({ type: 'player', x: player.x, y: player.y, dist: dP });
@@ -1933,154 +2281,321 @@
       var relAng = normalizeAngle(Math.atan2(sp.y - monster.y, sp.x - monster.x) - camAngle);
       if (Math.abs(relAng) > halfFov + 0.25) continue;
 
-      var screenX = (0.5 + relAng / fov) * viewW;
+      var screenX = (0.5 + relAng / fov) * W;
       var perpD = Math.max(12, sp.dist * Math.cos(relAng));
-      var rayIdx = Math.max(0, Math.min(numRays - 1, Math.floor(screenX / stripW)));
-
-      // Wall occlusion check via Z-buffer
+      var rayIdx = clamp(Math.floor(screenX / stripW), 0, numRays - 1);
       if (perpD > zBuffer[rayIdx] + 8) continue;
 
-      var spH = Math.min(viewH * 1.15, (projScale / perpD) * 0.85);
-      var spW = spH * 0.45;
-      var fogA = Math.max(0.18, 1 - perpD / maxViewDist);
+      var spH = Math.min(H * 1.2, (projScale / perpD) * 0.85);
+      var spW = spH * 0.46;
+      var fogA = clamp(1 - perpD / maxViewDist, 0.20, 1);
 
-      if (sp.type === 'curtain') {
-        var cTop = horizon - spH * 0.52;
-        ctx.fillStyle = 'rgba(130, 32, 42, ' + (fogA * 0.65) + ')';
-        ctx.fillRect(screenX - spW * 0.6, cTop, spW * 1.2, spH);
-        ctx.strokeStyle = 'rgba(220, 90, 100, ' + (fogA * 0.5) + ')';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(screenX - spW * 0.6, cTop, spW * 1.2, spH);
+      if (sp.type === 'bed') {
+        var bTop = horizon + spH * 0.04;
+        var bH = spH * 0.34;
+        sc.fillStyle = 'rgba(72, 16, 22, ' + (fogA * 0.78).toFixed(2) + ')';
+        sc.fillRect(screenX - spW * 0.75, bTop, spW * 1.5, bH);
+        sc.strokeStyle = 'rgba(186, 62, 72, ' + (fogA * 0.45).toFixed(2) + ')';
+        sc.strokeRect(screenX - spW * 0.75, bTop, spW * 1.5, bH);
+      } else if (sp.type === 'curtain') {
+        var cTop = horizon - spH * 0.62;
+        var shakeX = (sp.isPlayerHere && sp.dist < 220) ? Math.sin(now * 24) * 1.8 : 0;
+        sc.fillStyle = 'rgba(138, 34, 44, ' + (fogA * 0.72).toFixed(2) + ')';
+        sc.fillRect(screenX - spW * 0.6 + shakeX, cTop, spW * 1.2, spH * 1.04);
+        sc.strokeStyle = 'rgba(232, 98, 108, ' + (fogA * 0.55).toFixed(2) + ')';
+        sc.lineWidth = 1.2;
+        sc.strokeRect(screenX - spW * 0.6 + shakeX, cTop, spW * 1.2, spH * 1.04);
 
-        if (sp.isPlayerHere && sp.dist < 230 && Math.abs(screenX - viewW * 0.5) < viewW * 0.34) {
+        if (sp.isPlayerHere && sp.dist < 230 && Math.abs(screenX - W * 0.5) < W * 0.34) {
           staringAtHidingCurtain = true;
-          // Subtle trembling silhouette peeking behind curtain!
-          ctx.fillStyle = 'rgba(255, 200, 205, ' + (fogA * 0.28) + ')';
-          ctx.beginPath();
-          ctx.arc(screenX, cTop + spH * 0.38, spW * 0.2, 0, Math.PI * 2);
-          ctx.fill();
+          // Faint trembling silhouette behind the hanging curtain!
+          sc.fillStyle = 'rgba(255, 212, 216, ' + (fogA * 0.34).toFixed(2) + ')';
+          sc.beginPath();
+          sc.arc(screenX + shakeX, cTop + spH * 0.40, spW * 0.22, 0, Math.PI * 2);
+          sc.fill();
         }
       } else if (sp.type === 'fuse') {
         var fSize = Math.max(4, spH * 0.14);
-        ctx.fillStyle = sp.fixed ? 'rgba(120, 255, 180, ' + fogA + ')' : 'rgba(255, 160, 70, ' + fogA + ')';
-        ctx.fillRect(screenX - fSize * 0.5, horizon - fSize * 0.5, fSize, fSize);
+        sc.fillStyle = sp.fixed ? 'rgba(132, 255, 192, ' + fogA + ')' : 'rgba(255, 178, 86, ' + fogA + ')';
+        sc.fillRect(screenX - fSize * 0.5, horizon - fSize * 0.5, fSize, fSize);
       } else if (sp.type === 'player' && !player.hiding) {
         if (!hasLineOfSight(monster.x, monster.y, player.x, player.y)) continue;
         playerVisibleInSJ = true;
-        if (Math.abs(screenX - viewW * 0.5) < viewW * 0.28) {
-          playerCenteredInSJ = true;
-        }
+        if (Math.abs(screenX - W * 0.5) < W * 0.30) playerCenteredInSJ = true;
 
-        // Draw YOUR OWN SILHOUETTE / BACK inside Suster's crosshair!
-        var pBottom = horizon + spH * 0.52;
+        var pBottom = horizon + spH * 0.42;
         var pTop = pBottom - spH * 0.88;
-        var headR = spW * 0.26;
-        var jitter = (Math.random() - 0.5) * 3;
+        var pH = pBottom - pTop;
+        var headR = spW * 0.21;
+        var jitter = (Math.random() - 0.5) * 2.0;
 
-        ctx.save();
-        ctx.translate(screenX + jitter, 0);
+        sc.save();
+        sc.translate(screenX + jitter, 0);
 
-        // Faint flashlight halo around your hands
-        var flGrad = ctx.createRadialGradient(0, pTop + spH * 0.42, 2, 0, pTop + spH * 0.42, spW * 0.9);
-        flGrad.addColorStop(0, 'rgba(255, 225, 210, ' + (fogA * 0.6) + ')');
-        flGrad.addColorStop(1, 'rgba(255, 60, 70, 0)');
-        ctx.fillStyle = flGrad;
-        ctx.beginPath();
-        ctx.arc(0, pTop + spH * 0.42, spW * 0.9, 0, Math.PI * 2);
-        ctx.fill();
+        // Warm flashlight spill from player's hand onto corridor ahead
+        var flGrad = sc.createRadialGradient(spW * 0.28, pTop + pH * 0.44, 2, spW * 0.28, pTop + pH * 0.44, spW * 1.15);
+        flGrad.addColorStop(0, 'rgba(255, 224, 206, ' + (fogA * 0.48).toFixed(2) + ')');
+        flGrad.addColorStop(0.55, 'rgba(210, 62, 72, ' + (fogA * 0.18).toFixed(2) + ')');
+        flGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        sc.fillStyle = flGrad;
+        sc.beginPath();
+        sc.arc(spW * 0.28, pTop + pH * 0.44, spW * 1.15, 0, Math.PI * 2);
+        sc.fill();
 
-        // Dark torso & shoulders (your own back!)
-        ctx.fillStyle = 'rgba(15, 2, 4, ' + Math.min(0.96, fogA + 0.25) + ')';
-        ctx.strokeStyle = 'rgba(255, 85, 98, ' + (fogA * 0.9) + ')';
-        ctx.lineWidth = 2;
+        // Chiaroscuro rim-lit human silhouette (head, neck, sloped jacket shoulders, arms, legs)
+        var bodyGrad = sc.createRadialGradient(0, pTop + pH * 0.35, spW * 0.08, 0, pTop + pH * 0.48, spW * 0.72);
+        bodyGrad.addColorStop(0, 'rgba(22, 5, 8, ' + Math.min(0.95, fogA + 0.25).toFixed(2) + ')');
+        bodyGrad.addColorStop(0.75, 'rgba(8, 2, 3, ' + Math.min(0.98, fogA + 0.3).toFixed(2) + ')');
+        bodyGrad.addColorStop(1, 'rgba(92, 22, 28, ' + (fogA * 0.55).toFixed(2) + ')');
+        sc.fillStyle = bodyGrad;
 
-        // Body silhouette
-        ctx.beginPath();
-        ctx.moveTo(-spW * 0.42, pBottom);
-        ctx.lineTo(-spW * 0.36, pTop + headR * 2.1);
-        ctx.quadraticCurveTo(0, pTop + headR * 1.5, spW * 0.36, pTop + headR * 2.1);
-        ctx.lineTo(spW * 0.42, pBottom);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        // Legs / trousers
+        sc.fillRect(-spW * 0.26, pTop + pH * 0.62, spW * 0.21, pH * 0.38);
+        sc.fillRect(spW * 0.05, pTop + pH * 0.62, spW * 0.21, pH * 0.38);
 
-        // Head silhouette
-        ctx.beginPath();
-        ctx.arc(0, pTop + headR, headR, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        // Sloped shoulders & jacket torso with hanging arms
+        sc.beginPath();
+        sc.moveTo(-spW * 0.36, pTop + pH * 0.66);
+        sc.lineTo(-spW * 0.40, pTop + pH * 0.30);
+        sc.quadraticCurveTo(-spW * 0.36, pTop + pH * 0.20, -spW * 0.11, pTop + pH * 0.19);
+        sc.lineTo(spW * 0.11, pTop + pH * 0.19);
+        sc.quadraticCurveTo(spW * 0.36, pTop + pH * 0.20, spW * 0.40, pTop + pH * 0.30);
+        sc.lineTo(spW * 0.36, pTop + pH * 0.66);
+        sc.lineTo(spW * 0.24, pTop + pH * 0.66);
+        sc.lineTo(spW * 0.26, pTop + pH * 0.42);
+        sc.lineTo(spW * 0.22, pTop + pH * 0.64);
+        sc.lineTo(-spW * 0.22, pTop + pH * 0.64);
+        sc.lineTo(-spW * 0.26, pTop + pH * 0.42);
+        sc.lineTo(-spW * 0.24, pTop + pH * 0.66);
+        sc.closePath();
+        sc.fill();
 
-        ctx.restore();
+        // Neck + dark hair-crowned head
+        sc.fillRect(-headR * 0.42, pTop + headR * 1.45, headR * 0.84, headR * 0.65);
+        sc.beginPath();
+        sc.ellipse(0, pTop + headR * 0.92, headR * 0.92, headR * 1.06, 0, 0, Math.PI * 2);
+        sc.fill();
+
+        // Subtle warm rim catchlight along shoulder & right side of head (no cartoon outline!)
+        sc.strokeStyle = 'rgba(235, 118, 126, ' + (fogA * 0.38).toFixed(2) + ')';
+        sc.lineWidth = 1.2;
+        sc.beginPath();
+        sc.arc(0, pTop + headR * 0.92, headR * 0.94, -Math.PI * 0.35, Math.PI * 0.28);
+        sc.stroke();
+        sc.beginPath();
+        sc.moveTo(spW * 0.14, pTop + pH * 0.20);
+        sc.quadraticCurveTo(spW * 0.35, pTop + pH * 0.22, spW * 0.39, pTop + pH * 0.34);
+        sc.stroke();
+
+        sc.restore();
       }
     }
 
-    // 4. PS1/VHS Post-FX (Bayer dithering + VHS tracking tear + film grain)
-    if (window.HorrorFX && typeof window.HorrorFX.drawPostFX === 'function') {
-      window.HorrorFX.drawPostFX(ctx, viewW, viewH, now, Math.max(0.5, currentTension), 'vhs');
-    } else {
-      var tearY = ((now * 140) % (viewH + 40)) - 20;
-      ctx.fillStyle = 'rgba(255, 190, 195, 0.12)';
-      ctx.fillRect(0, tearY, viewW, 6);
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-      ctx.fillRect(0, tearY + 6, viewW, 3);
+    // 4. Suster Ngesot's own gaunt crawling forearms & splayed fingers pulling along wet tiles
+    function drawCrawlHand(cx, lift, mirror) {
+      var baseY = H + 8 - lift;
+      sc.save();
+      sc.translate(cx, baseY);
+      sc.scale(mirror, 1);
+
+      // Soft forearm drop shadow onto ceramic tiles
+      var hGrad = sc.createLinearGradient(0, -44, 0, 12);
+      hGrad.addColorStop(0, 'rgba(62, 16, 20, 0.85)');
+      hGrad.addColorStop(0.55, 'rgba(28, 6, 9, 0.92)');
+      hGrad.addColorStop(1, 'rgba(10, 2, 3, 0.96)');
+      sc.fillStyle = hGrad;
+
+      // Tapered wrist & palm silhouette
+      sc.beginPath();
+      sc.moveTo(-12, 12);
+      sc.quadraticCurveTo(-14, -14, -9, -28);
+      sc.quadraticCurveTo(0, -34, 11, -26);
+      sc.quadraticCurveTo(14, -10, 11, 12);
+      sc.closePath();
+      sc.fill();
+
+      // Four crooked splayed fingers clawing downward
+      var fingers = [
+        { bx: -7, by: -27, tx: -14, ty: -41 },
+        { bx: -2, by: -30, tx: -4, ty: -46 },
+        { bx: 4, by: -29, tx: 6, ty: -44 },
+        { bx: 9, by: -25, tx: 15, ty: -36 }
+      ];
+      sc.strokeStyle = 'rgba(72, 18, 22, 0.86)';
+      sc.lineCap = 'round';
+      sc.lineWidth = 3.2;
+      for (var fi2 = 0; fi2 < fingers.length; fi2++) {
+        var fg = fingers[fi2];
+        sc.beginPath();
+        sc.moveTo(fg.bx, fg.by);
+        sc.quadraticCurveTo((fg.bx + fg.tx) * 0.5, fg.ty + 4, fg.tx, fg.ty);
+        sc.stroke();
+      }
+      // Subtle crimson rim highlight along knuckles
+      sc.strokeStyle = 'rgba(210, 74, 82, 0.28)';
+      sc.lineWidth = 1;
+      sc.beginPath();
+      sc.moveTo(-8, -26);
+      sc.quadraticCurveTo(1, -33, 10, -25);
+      sc.stroke();
+      sc.restore();
+    }
+    var handLift = Math.max(0, Math.sin(monster.walkPhase)) * 22;
+    var handLiftR = Math.max(0, Math.sin(monster.walkPhase + Math.PI)) * 22;
+    drawCrawlHand(28, handLift, 1);
+    drawCrawlHand(W - 28, handLiftR, -1);
+
+    // 5. Psychic Link Overload Reflection: Suster's face bleeds into the CRT link when heat > 0.6!
+    if (sightJackHeat > 0.60 && susterFrames.length > 0) {
+      var bleed = (sightJackHeat - 0.60) / 0.40;
+      var sf = susterFrames[Math.floor(now * 6) % 2];
+      sc.save();
+      sc.globalAlpha = bleed * 0.42 * (Math.sin(now * 24) > -0.2 ? 1 : 0.35);
+      sc.drawImage(sf, (W - 148) * 0.5, (H - 188) * 0.42, 148, 188);
+      sc.restore();
     }
 
-    // 5. Update Sight-Jack HUD Intel
-    var mRoom = getRoomName(monster.x, monster.y);
-    dom.sjRoomLabel.textContent = 'MATA ENTITAS: ' + mRoom;
+    // 6. Per-pixel CRT Scanlines + Bayer 4x4 Dither + Heavy RGB Chromatic Aberration!
+    if (window.HorrorArtisanal) {
+      window.HorrorArtisanal.renderNightPass(sceneCtx, ctx, outImg, {
+        mode: 'crt',
+        beamCx: W * 0.5,
+        beamCy: H * 0.45,
+        beamRadius: 175,
+        beamPower: 1.05,
+        ambient: 0.42,
+        panic: Math.max(0.58, currentTension, sightJackHeat),
+        chromaShift: (playerVisibleInSJ || sightJackHeat > 0.7) ? 2 : 1,
+        scanlines: true,
+        time: now
+      });
+    } else {
+      ctx.drawImage(sceneCanvas, 0, 0);
+    }
 
-    var sigPct = Math.max(12, Math.min(99, Math.round((1 - dP / 440) * 100)));
-    dom.sjSignal.textContent = 'SINYAL: ' + sigPct + '%';
+    // 7. Analog VHS tracking tear bar
+    var tearY = ((now * 115) % (H + 30)) - 15;
+    ctx.fillStyle = 'rgba(255, 186, 192, 0.14)';
+    ctx.fillRect(0, tearY, W, 5);
+    ctx.fillStyle = 'rgba(12, 0, 2, 0.30)';
+    ctx.fillRect(0, tearY + 5, W, 2);
+
+    // 8. Update Sight-Jack HUD Intel (authentic lowercase Indonesian)
+    dom.sjRoomLabel.textContent = 'MATA ENTITAS: ' + getRoomName(monster.x, monster.y);
+    var sigPct = clamp(Math.round((1 - dP / 440) * 100), 12, 99);
+    dom.sjSignal.textContent = 'SINYAL ' + sigPct + '%';
 
     dom.sjCrosshair.classList.toggle('locked', playerCenteredInSJ || staringAtHidingCurtain);
-    dom.sjAlertText.classList.toggle('danger', playerVisibleInSJ || staringAtHidingCurtain);
+    dom.sjAlertText.classList.toggle('danger', playerVisibleInSJ || staringAtHidingCurtain || sightJackOverloaded);
 
     if (playerVisibleInSJ) {
       dom.sjAlertText.textContent = playerCenteredInSJ
-        ? '⚠ ITU PUNGGUNGMU — DIA TEPAT DI BELAKANGMU!'
-        : '⚠ BAYANGANMU TERLIHAT DI SUDUT MATANYA!';
+        ? 'itu punggungmu. dia tepat di belakangmu.'
+        : 'bayanganmu tertangkap di sudut matanya.';
       if (!sightJackSelfShocked) {
         sightJackSelfShocked = true;
         window.HospitalAudio.playSightJackSelfShock();
-        // Terrifying 3D HRTF close whisper right behind your neck!
         window.HospitalAudio.playVocalHorror('whisper_close', (Math.random() < 0.5 ? -0.35 : 0.35), 0, 0.72, 1.0);
-        window.HospitalAudio.haptic([80, 30, 120], 'lg');
+        window.HospitalAudio.haptic([75, 30, 110], 'lg');
       }
     } else if (staringAtHidingCurtain) {
       dom.sjAlertText.textContent = monster.sawPlayerHide
-        ? '⚠ DIA TAHU KAU DI BALIK TIRAI ITU!'
-        : 'DIA MENATAP TIRAI TEMPATMU BERSEMBUNYI... DIAM!';
+        ? 'dia tahu kamu di balik tirai itu.'
+        : 'dia berhenti menatap tiraimu. jangan bergerak.';
       if (!sightJackSelfShocked) {
         sightJackSelfShocked = true;
         window.HospitalAudio.playSightJackSelfShock();
         window.HospitalAudio.playVocalHorror('whisper_close', 0, 0, -0.35, 0.88);
-        window.HospitalAudio.haptic([50, 40, 60], 'sm');
+        window.HospitalAudio.haptic([45, 35, 55], 'sm');
       }
+    } else if (sightJackOverloaded) {
+      dom.sjAlertText.textContent = 'tautan terlalu lama — dia merasakan arahmu.';
+    } else if (sightJackHeat > 0.72) {
+      dom.sjAlertText.textContent = 'tautan memanas... lepas sebelum dia merasakanmu.';
     } else if (monster.state === 'CHASE') {
-      dom.sjAlertText.textContent = 'ENTITAS SEDANG MEMBURUMU!';
+      dom.sjAlertText.textContent = 'seretannya mempercepat ke arahmu.';
     } else if (monster.state === 'INVESTIGATE') {
-      dom.sjAlertText.textContent = 'DIA MENDENGAR SESUATU... SEDANG MENYISIR LORONG';
+      dom.sjAlertText.textContent = 'dia mendengar sesuatu dan menyisir lorong.';
     } else {
-      dom.sjAlertText.textContent = 'PATROLI — SERETAN TIANG INFUS TERDENGAR';
+      dom.sjAlertText.textContent = 'merayap pelan menyusuri ubin koridor.';
+    }
+  }
+
+  // =========================================================================
+  // RENDERER 3: 0.35s DREAD-BEAT + 3-FRAME LUNGING SUSTER JUMPSCARE
+  // =========================================================================
+  function updateAndRenderScare(dt) {
+    scareTimer += dt;
+    var W = VIEW_W, H = VIEW_H;
+
+    if (scareTimer < 0.35) {
+      // 0.35s Vacuum Silence Dread-Beat: cold snapped close-up of Suster staring in the dark!
+      var sc = sceneCtx;
+      sc.fillStyle = '#040506';
+      sc.fillRect(0, 0, W, H);
+      if (susterFrames.length > 0) {
+        var z = 1.0 + (scareTimer / 0.35) * 0.22;
+        var dw = 116 * z, dh = 148 * z;
+        sc.drawImage(susterFrames[0], (W - dw) * 0.5, (H - dh) * 0.46, dw, dh);
+      }
+      if (window.HorrorArtisanal) {
+        window.HorrorArtisanal.renderNightPass(sceneCtx, ctx, outImg, {
+          mode: 'flashlight',
+          beamCx: W * 0.5,
+          beamCy: H * 0.46,
+          beamRadius: 110,
+          beamPower: 0.95,
+          ambient: 0.04,
+          panic: 0.95,
+          chromaShift: 2,
+          time: elapsedTime + scareTimer
+        });
+      } else {
+        ctx.drawImage(sceneCanvas, 0, 0);
+      }
+      return;
+    }
+
+    if (!scareLungeTriggered) {
+      scareLungeTriggered = true;
+      window.HospitalAudio.playDeathScare();
+      window.HospitalAudio.playVocalHorror('shriek_scare', 0, 0, -0.25, 1.0);
+      window.HospitalAudio.haptic([110, 35, 160, 35, 220], 'lg');
+    }
+
+    var lungeProgress = clamp((scareTimer - 0.35) / 0.85, 0, 1);
+    if (window.HorrorArtisanal) {
+      window.HorrorArtisanal.drawLungingScare(ctx, W, H, 'suster', lungeProgress);
+    } else {
+      ctx.fillStyle = '#1a0204';
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    if (scareTimer >= 1.22) {
+      finishGameOverScare();
     }
   }
 
   function loop(now) {
     if (!lastFrameTime) lastFrameTime = now;
-    // STRICT dt <= 0.05 clamp
     var dt = Math.min(0.05, Math.max(0, (now - lastFrameTime) / 1000));
     lastFrameTime = now;
 
-    if (mode === 'playing') {
+    if (mode === 'start') {
+      renderStartBackdrop(dt);
+    } else if (mode === 'playing') {
       update(dt);
-      if (isSightJackHeld) {
-        renderSightJack();
-      } else {
-        renderWorld();
+      if (mode === 'playing') {
+        if (isSightJackHeld) {
+          renderSightJack(dt);
+        } else {
+          renderWorld(dt);
+        }
       }
+    } else if (mode === 'scare') {
+      updateAndRenderScare(dt);
     } else if (mode === 'paused' || mode === 'lore') {
-      // Keep last world frame rendered cleanly
-      renderWorld();
+      renderWorld(0);
     }
 
     rafId = requestAnimationFrame(loop);
@@ -2093,16 +2608,15 @@
 
     dom.btnHardMode.addEventListener('click', function () {
       hardMode = !hardMode;
-      dom.btnHardMode.classList.toggle('active', hardMode);
-      dom.hardModeText.textContent = hardMode
-        ? 'SHIFT MALAM EKSTREM: AKTIF (LEBIH GANAS)'
-        : 'SHIFT MALAM EKSTREM: NONAKTIF';
+      dom.btnHardMode.classList.toggle('active-blood', hardMode);
+      dom.btnHardMode.setAttribute('aria-pressed', hardMode ? 'true' : 'false');
+      dom.hardModeText.textContent = hardMode ? 'Ekstrem: On' : 'Ekstrem';
     });
 
     if (dom.btnMicToggle) {
       dom.btnMicToggle.addEventListener('click', function () {
         if (!micSensor) {
-          if (dom.micToggleText) dom.micToggleText.textContent = '🎙️ MODE MIKROFON: TIDAK DIDUKUNG';
+          dom.btnMicToggle.classList.add('denied');
           return;
         }
         if (micSensor.isEnabled()) {
@@ -2110,17 +2624,40 @@
           syncMicUI();
           return;
         }
-        if (dom.micToggleText) dom.micToggleText.textContent = '🎙️ MEMINTA IZIN MIKROFON...';
+        dom.micToggleText.textContent = 'Mic...';
         micSensor.enable().then(function (res) {
           if (res && res.ok) {
+            dom.btnMicToggle.classList.remove('denied');
             syncMicUI();
           } else {
             dom.btnMicToggle.classList.remove('active');
-            if (dom.micToggleText) {
-              dom.micToggleText.textContent = (res && res.status === 'denied')
-                ? '🎙️ MODE MIKROFON: IZIN DITOLAK (OPSIONAL)'
-                : '🎙️ MODE MIKROFON: TIDAK DIDUKUNG';
-            }
+            dom.btnMicToggle.classList.add('denied');
+            dom.micToggleText.textContent = 'Mic: Off';
+          }
+        });
+      });
+    }
+
+    if (dom.btnGyroToggle) {
+      dom.btnGyroToggle.addEventListener('click', function () {
+        if (!gyroSensor) {
+          dom.btnGyroToggle.classList.add('denied');
+          return;
+        }
+        if (gyroSensor.isEnabled && gyroSensor.isEnabled()) {
+          gyroSensor.disable();
+          syncGyroUI();
+          return;
+        }
+        dom.gyroToggleText.textContent = 'Gyro...';
+        gyroSensor.enable().then(function (res) {
+          if (res && res.ok) {
+            dom.btnGyroToggle.classList.remove('denied');
+            syncGyroUI();
+          } else {
+            dom.btnGyroToggle.classList.remove('active');
+            dom.btnGyroToggle.classList.add('denied');
+            dom.gyroToggleText.textContent = 'Gyro: Off';
           }
         });
       });
@@ -2133,30 +2670,28 @@
     });
 
     dom.btnHelp.addEventListener('click', function () {
-      if (mode === 'playing') {
-        setPausedState(true);
-      } else if (mode === 'paused') {
-        resumeGame();
-      }
+      if (mode === 'playing') setPausedState(true);
+      else if (mode === 'paused') resumeGame();
     });
 
     dom.btnResume.addEventListener('click', resumeGame);
     dom.btnPauseRestart.addEventListener('click', startGame);
     dom.btnCloseLore.addEventListener('click', closeLoreModal);
 
-    // Contextual Action Button (supports tap for Hide/Lore/Lift AND hold for Fuse Box)
+    // Contextual Action Button with pointer capture (screen shake never drops fuse hold!)
     dom.btnAction.addEventListener('pointerdown', function (e) {
       e.preventDefault();
       if (dom.btnAction.disabled) return;
+      try { dom.btnAction.setPointerCapture(e.pointerId); } catch (err) {}
       triggerActionPress();
     });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (evt) {
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (evt) {
       dom.btnAction.addEventListener(evt, function () {
         if (isActionHeld) releaseActionPress();
       });
     });
 
-    // Sight-Jack HOLD Button (pointer capture prevents screen-shake/wiggle from firing pointerleave)
+    // Sight-Jack HOLD Button with pointer capture (screen shake NEVER drops hold!)
     dom.btnSightjack.addEventListener('pointerdown', function (e) {
       e.preventDefault();
       try { dom.btnSightjack.setPointerCapture(e.pointerId); } catch (err) {}
@@ -2174,14 +2709,12 @@
       e.preventDefault();
       if (stick.active) return;
       var rect = canvas.getBoundingClientRect();
-      var sx = (e.clientX - rect.left) * (viewW / rect.width);
-      var sy = (e.clientY - rect.top) * (viewH / rect.height);
+      var sx = (e.clientX - rect.left) * (VIEW_W / rect.width);
+      var sy = (e.clientY - rect.top) * (VIEW_H / rect.height);
       stick.active = true;
       stick.pointerId = e.pointerId;
       stick.originX = sx;
       stick.originY = sy;
-      stick.currX = sx;
-      stick.currY = sy;
       stick.dx = 0;
       stick.dy = 0;
       try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
@@ -2191,11 +2724,11 @@
       if (!stick.active || e.pointerId !== stick.pointerId) return;
       e.preventDefault();
       var rect = canvas.getBoundingClientRect();
-      var sx = (e.clientX - rect.left) * (viewW / rect.width);
-      var sy = (e.clientY - rect.top) * (viewH / rect.height);
+      var sx = (e.clientX - rect.left) * (VIEW_W / rect.width);
+      var sy = (e.clientY - rect.top) * (VIEW_H / rect.height);
       var vx = sx - stick.originX;
       var vy = sy - stick.originY;
-      var maxR = 38;
+      var maxR = 28;
       var m = Math.hypot(vx, vy);
       if (m > maxR) {
         vx = (vx / m) * maxR;
@@ -2214,8 +2747,9 @@
     }
     canvas.addEventListener('pointerup', endStick);
     canvas.addEventListener('pointercancel', endStick);
+    canvas.addEventListener('lostpointercapture', endStick);
 
-    // Desktop Keyboard Support (WASD/Arrows + E/F Action + Space/Shift Sight-Jack + Esc/P Pause + M Mute)
+    // Desktop Keyboard Support
     window.addEventListener('keydown', function (e) {
       keys[e.code] = true;
       if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
@@ -2254,9 +2788,9 @@
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {
         if (mode === 'playing') {
-          document.title = 'DIA MENUNGGUMU DI BANGSAL 13...';
+          document.title = 'dia menunggu di bangsal 13...';
           releaseHeldInputs();
-          window.HospitalAudio.setSightJack(false, 0);
+          window.HospitalAudio.setSightJack(false, 0, 0);
           window.HospitalAudio.setPaused(true);
         }
       } else {
@@ -2265,12 +2799,10 @@
           window.HospitalAudio.setPaused(false);
           lastFrameTime = performance.now();
           window.HospitalAudio.playTabReturnWhisper();
-          showToast('Kau baru saja mengalihkan pandangan... seretan tiang infusnya terasa lebih dekat.', true, 4.2);
+          showToast('kamu sempat mengalihkan pandangan. suara seretannya terasa lebih dekat.', true, 4.2);
         }
       }
     });
-
-    window.addEventListener('resize', resizeCanvas);
   }
 
   function cacheDom() {
@@ -2279,11 +2811,15 @@
     dom.hudRoom = document.getElementById('hud-room');
     dom.hudHardBadge = document.getElementById('hud-hard-badge');
     dom.hudFuses = document.getElementById('hud-fuses');
+    dom.hudFusesTxt = document.getElementById('hud-fuses-txt');
     dom.hudLore = document.getElementById('hud-lore');
+    dom.hudLoreTxt = document.getElementById('hud-lore-txt');
     dom.hudMicIndicator = document.getElementById('hud-mic-indicator');
     dom.hudMicDot = dom.hudMicIndicator ? dom.hudMicIndicator.querySelector('.mic-live-dot') : null;
     dom.hudClock = document.getElementById('hud-clock');
     dom.btnMute = document.getElementById('btn-mute');
+    dom.icoSoundOn = document.getElementById('ico-sound-on');
+    dom.icoSoundOff = document.getElementById('ico-sound-off');
     dom.btnHelp = document.getElementById('btn-help');
 
     dom.radarTop = document.getElementById('radar-top');
@@ -2297,7 +2833,9 @@
     dom.sjCrosshair = document.getElementById('sj-crosshair');
     dom.sjRoomLabel = document.getElementById('sj-room-label');
     dom.sjAlertText = document.getElementById('sj-alert-text');
-    dom.scareFlash = document.getElementById('scare-flash');
+    dom.sjLinkFill = document.getElementById('sj-link-fill');
+    dom.sjHeatBar = document.getElementById('sj-heat-bar');
+    dom.sjBtnSub = document.getElementById('sj-btn-sub');
     dom.toastBanner = document.getElementById('toast-banner');
     dom.fuseProgressWrap = document.getElementById('fuse-progress-wrap');
     dom.fuseProgressFill = document.getElementById('fuse-progress-fill');
@@ -2319,6 +2857,8 @@
     dom.hardModeText = document.getElementById('hard-mode-text');
     dom.btnMicToggle = document.getElementById('btn-mic-toggle');
     dom.micToggleText = document.getElementById('mic-toggle-text');
+    dom.btnGyroToggle = document.getElementById('btn-gyro-toggle');
+    dom.gyroToggleText = document.getElementById('gyro-toggle-text');
     dom.btnStart = document.getElementById('btn-start');
 
     dom.modalHelp = document.getElementById('modal-help');
@@ -2335,27 +2875,106 @@
 
     dom.screenGameover = document.getElementById('screen-gameover');
     dom.deathReason = document.getElementById('death-reason');
+    dom.deathTip = document.getElementById('death-tip');
     dom.deathStats = document.getElementById('death-stats');
     dom.btnRetry = document.getElementById('btn-retry');
 
     dom.screenVictory = document.getElementById('screen-victory');
     dom.victoryKicker = document.getElementById('victory-kicker');
+    dom.victoryTitle = document.getElementById('victory-title');
+    dom.victoryDesc = document.getElementById('victory-desc');
+    dom.victoryNoteHead = document.getElementById('victory-note-head');
+    dom.victoryNoteBody = document.getElementById('victory-note-body');
+    dom.victoryEndingsBar = document.getElementById('victory-endings-bar');
     dom.victoryStats = document.getElementById('victory-stats');
     dom.btnReplay = document.getElementById('btn-replay');
 
     canvas = document.getElementById('game-canvas');
+    canvas.width = VIEW_W;
+    canvas.height = VIEW_H;
     ctx = canvas.getContext('2d');
+
+    sceneCanvas = document.createElement('canvas');
+    sceneCanvas.width = VIEW_W;
+    sceneCanvas.height = VIEW_H;
+    sceneCtx = sceneCanvas.getContext('2d', { willReadFrequently: true });
+
+    lightCanvas = document.createElement('canvas');
+    lightCanvas.width = VIEW_W;
+    lightCanvas.height = VIEW_H;
+    lightCtx = lightCanvas.getContext('2d');
+
+    outImg = ctx.createImageData(VIEW_W, VIEW_H);
   }
 
   function init() {
     cacheDom();
+    bakeArtisanalAssets();
     loadSave();
     syncMuteUI();
     updateClocks();
     setInterval(updateClocks, 10000);
     updateStartScreenMeta();
-    resizeCanvas();
     bindEvents();
+
+    // WarungIndieSDK parent iframe mute/pause command hooks
+    if (window.WarungIndieSDK && typeof window.WarungIndieSDK.onParentCommand === 'function') {
+      window.WarungIndieSDK.onParentCommand('mute', function (muted) {
+        saveData.muted = !!muted;
+        writeSave();
+        syncMuteUI();
+      });
+      window.WarungIndieSDK.onParentCommand('pause', function (paused) {
+        if (paused) {
+          if (mode === 'playing') setPausedState(true);
+          else if (window.HospitalAudio) window.HospitalAudio.setPaused(true);
+        } else {
+          if (mode === 'paused') resumeGame();
+          else if (window.HospitalAudio) window.HospitalAudio.setPaused(false);
+        }
+      });
+    }
+
+    // Clean inspection helper for automated QA verification
+    window.__G08_QA = {
+      getState: function () {
+        return {
+          mode: mode,
+          player: { x: player.x, y: player.y, angle: player.angle, hiding: player.hiding },
+          monster: { x: monster.x, y: monster.y, angle: monster.angle, state: monster.state },
+          sightJack: isSightJackHeld,
+          sightJackHeat: sightJackHeat,
+          fuses: runFusesDone,
+          elevatorUnlocked: elevatorUnlocked
+        };
+      },
+      stageSusterEncounter: function () {
+        if (mode !== 'playing') return;
+        // Position player & Suster in open southern corridor facing each other in beam
+        player.hiding = false;
+        player.x = 5.5 * TILE;
+        player.y = 15.5 * TILE;
+        player.angle = 0;
+        monster.x = 9.6 * TILE;
+        monster.y = 15.5 * TILE;
+        monster.angle = Math.PI;
+        monster.state = 'INVESTIGATE';
+        monster.waitTimer = 3.5;
+        monster.path = [];
+        camera.x = clamp(player.x - VIEW_W / 2, 0, WORLD_W - VIEW_W);
+        camera.y = clamp(player.y - VIEW_H / 2, 0, WORLD_H - VIEW_H);
+      },
+      triggerScarePreview: function () {
+        triggerGameOver('kedua tangannya mencengkeram pergelangan kakimu dan menyeretmu mundur ke kamar mayat.');
+      },
+      triggerVictoryPreview: function () {
+        runFusesDone = 3;
+        elevatorUnlocked = true;
+        updateHudCounts();
+        triggerVictory();
+      }
+    };
+
     rafId = requestAnimationFrame(loop);
   }
 

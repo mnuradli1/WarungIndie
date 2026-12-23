@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#050608">
+  <meta name="theme-color" content="#030305">
+  <link rel="icon" href="data:,">
   <title>GANG BUNTU 02:00 — Gang Melati</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../../warungindie-embed.css" />
@@ -11,254 +12,202 @@
 <body>
   <div id="phone-shell" class="phone-shell">
 
-    <!-- START SCREEN -->
-    <section id="screen-start" class="screen screen-active" aria-label="Layar Mulai">
-      <div class="start-bg-noise" aria-hidden="true"></div>
-      <div class="start-content">
-        <div class="rec-badge">
-          <span class="rec-dot"></span>
-          <span>KAMERA HP &bull; <span id="start-real-clock">02:00</span></span>
-        </div>
+    <!-- ==================== FULL-BLEED LIVE ALLEYWAY STAGE ==================== -->
+    <div id="stage-wrap" class="stage-wrap">
+      <canvas id="alley-canvas" width="240" height="380" aria-label="Gang Melati 02:00"></canvas>
 
-        <header class="title-block">
-          <p class="title-kicker">GANG MELATI &bull; ARSIP 05</p>
-          <h1 class="game-title">GANG BUNTU<span class="title-time">02:00</span></h1>
-          <p class="title-sub">Lorong perumahan yang tidak pernah sampai ke jalan raya.</p>
-        </header>
+      <!-- Subtle optical edge cues -->
+      <div id="edge-left" class="edge-cue edge-left" aria-hidden="true"></div>
+      <div id="edge-right" class="edge-cue edge-right" aria-hidden="true"></div>
+      <div id="edge-rear" class="edge-cue edge-rear" aria-hidden="true"></div>
+      <div id="edge-top" class="edge-cue edge-top" aria-hidden="true"></div>
 
-        <div class="earphone-banner">
-          <span class="ear-icon" aria-hidden="true">&#127911;</span>
-          <div>
-            <strong>GUNAKAN EARPHONE &mdash; MATIKAN LAMPU</strong>
-            <small>Beberapa kejanggalan hanya terdengar dari kiri atau kanan.</small>
+      <!-- Minimal translucent HUD (shown during gameplay) -->
+      <header id="hud-top" class="hud-top" hidden>
+        <div class="hud-left">
+          <div class="hud-rec">
+            <span class="rec-dot"></span>
+            <span id="hud-clock" class="hud-clock">02:00</span>
+            <span id="hud-mic-dot" class="mic-dot" hidden title="Mikrofon Aktif"></span>
+          </div>
+          <div class="hud-meta-row">
+            <span id="hud-gang" class="hud-tag">GANG 0/8</span>
+            <span id="hud-dist" class="hud-dist">160m</span>
           </div>
         </div>
 
-        <div id="returning-memory" class="memory-box hidden"></div>
-
-        <div class="rules-card">
-          <h2>PANTANGAN GANG MELATI</h2>
-          <ul>
-            <li><span class="rule-num">01</span> Telusuri gang dari <strong>GANG 0</strong> hingga <strong>GANG 8 (Jalan Raya)</strong>.</li>
-            <li><span class="rule-num">02</span> Jika semua tampak &amp; terdengar <strong>NORMAL</strong>, terus maju lewat gerbang depan.</li>
-            <li><span class="rule-num">03</span> Jika ada <strong>ANOMALI</strong> sekecil apa pun, tekan <strong>BALIK 180&deg;</strong> dan keluar lewat gerbang belakang.</li>
-            <li><span class="rule-num">04</span> Jika senter HP meredup/berkedip, tekan <strong>TEPUK SENTER</strong> (atau ketuk 2x layar).</li>
-          </ul>
-          <p class="controls-note">Geser layar kiri/kanan untuk menoleh &bull; Desktop: WASD / Panah, Q (180&deg;), F (Senter).</p>
-        </div>
-
-        <button id="btn-start" class="btn-primary" type="button">
-          MULAI MELANGKAH
-        </button>
-
-        <button id="btn-codex-start" class="btn-codex" type="button">
-          &#128196; ARSIP ANOMALI (<span id="codex-btn-count-start">0</span>/15)
-        </button>
-
-        <button id="btn-mic-toggle" class="btn-mic-pill" type="button" aria-pressed="false">
-          &#127897;&#65039; MODE MIKROFON: MATI (OPSIONAL)
-        </button>
-
-        <button id="btn-gyro-toggle" class="btn-mic-pill btn-gyro-pill" type="button" aria-pressed="false">
-          &#129517; GYROSCOPE: MATI (OPSIONAL)
-        </button>
-
-        <div class="start-footer">
-          <span id="start-stats" class="stats-pill">Anomali terungkap: 0/15</span>
-          <a href="../index.html" class="back-link">&larr; Kembali ke Menu Antologi</a>
-        </div>
-      </div>
-    </section>
-
-    <!-- GAMEPLAY SCREEN -->
-    <section id="screen-game" class="screen" aria-label="Permainan">
-      <div id="viewport-wrap" class="viewport-wrap">
-        <canvas id="ray-canvas" width="160" height="224" aria-label="Tampilan 3D Gang Melati"></canvas>
-
-        <!-- Atmospheric Overlays -->
-        <div class="vignette-overlay" aria-hidden="true"></div>
-        <div class="scanline-overlay" aria-hidden="true"></div>
-        <div id="turn-sweep" class="turn-sweep" aria-hidden="true"></div>
-        <div id="audio-cue-left" class="audio-cue audio-cue-left" aria-hidden="true"></div>
-        <div id="audio-cue-right" class="audio-cue audio-cue-right" aria-hidden="true"></div>
-        <div id="audio-cue-rear" class="audio-cue audio-cue-rear" aria-hidden="true"></div>
-        <div id="flash-overlay" class="flash-overlay" aria-hidden="true"></div>
-        <div id="static-overlay" class="static-overlay" aria-hidden="true"></div>
-
-        <!-- Top Camera HUD -->
-        <div class="hud-top">
-          <div class="hud-left">
-            <div class="hud-rec">
-              <span class="rec-dot"></span> REC <span id="hud-clock">02:00</span>
-              <span id="hud-mic-dot" class="hud-mic-dot hidden" title="Mikrofon Aktif" aria-label="Mikrofon Aktif"></span>
-            </div>
-            <div class="hud-gang-badge">
-              <span id="hud-gang-label">GANG 0</span>
-              <span class="hud-gang-target">/ 8</span>
-            </div>
-          </div>
-
-          <div class="hud-right">
-            <div class="hud-meters">
-              <div class="meter-row" title="Ketenangan / Kesempatan">
-                <span class="meter-lbl">NYALI</span>
-                <div id="hud-sanity-pips" class="sanity-pips" aria-label="Sisa kesempatan">
-                  <span class="pip on"></span>
-                  <span class="pip on"></span>
-                  <span class="pip on"></span>
-                  <span class="pip on"></span>
-                </div>
-              </div>
-              <div class="meter-row" title="Stabilitas Senter">
-                <span class="meter-lbl">SENTER</span>
-                <div class="bar-track"><div id="hud-torch-bar" class="bar-fill"></div></div>
+        <div class="hud-right">
+          <div class="hud-vitals">
+            <div class="vital-line">
+              <span id="hud-bpm" class="hud-bpm">72 BPM</span>
+              <div id="hud-nyali" class="nyali-pips" aria-label="Kesempatan">
+                <span class="pip on"></span>
+                <span class="pip on"></span>
+                <span class="pip on"></span>
               </div>
             </div>
-            <button id="btn-mute" class="icon-btn" type="button" aria-label="Suara" title="Suara">&#128266;</button>
+            <div class="breath-track" title="Napas">
+              <div id="hud-breath-bar" class="breath-fill"></div>
+            </div>
           </div>
+          <button id="btn-mute" class="hud-icon" type="button" aria-label="Suara">
+            <svg id="ico-sound-on" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"/></svg>
+            <svg id="ico-sound-off" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" hidden><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          </button>
+          <button id="btn-codex-hud" class="hud-icon" type="button" aria-label="Arsip Anomali" title="Arsip Anomali">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+          </button>
         </div>
+      </header>
 
-        <!-- Subtle Walking Stride Compass & Distance Cue -->
-        <div id="alley-compass" class="alley-compass" aria-hidden="true">
-          <span id="compass-dir" class="compass-dir">&#9650; DEPAN</span>
-          <div class="compass-track">
-            <div id="compass-dot" class="compass-dot"></div>
-          </div>
-          <span id="compass-dist" class="compass-dist">13m</span>
-        </div>
+      <!-- Subtle diegetic status strip (look-back / holding breath / stalker pause) -->
+      <div id="view-badge" class="view-badge" hidden>BELAKANG</div>
 
-        <!-- Subtle Center Crosshair Dot -->
-        <div class="center-dot" aria-hidden="true"></div>
+      <!-- Gyro recenter micro-button -->
+      <button id="btn-gyro-recenter" class="gyro-recenter" type="button" hidden>Pusatkan</button>
 
-        <!-- Directional Gate Prompt -->
-        <div id="gate-hint" class="gate-hint hidden"></div>
+      <!-- Minimalist serif inner thought caption -->
+      <div id="alley-caption" class="alley-caption" hidden></div>
 
-        <!-- Whisper / Narration Subtitle -->
-        <div id="whisper-box" class="whisper-box hidden" role="status" aria-live="polite"></div>
-
-        <!-- Atmospheric Gang Transition Overlay -->
-        <div id="gang-transition" class="gang-transition hidden" aria-hidden="true">
-          <p id="gang-transition-title" class="gang-transition-title">GANG 1</p>
-          <p id="gang-transition-sub" class="gang-transition-sub">TETAP WASPADA...</p>
-        </div>
-
-        <!-- Reset Scare Banner -->
-        <div id="reset-banner" class="reset-banner hidden">
-          <p class="reset-code">TERTIPU... KEMBALI KE GANG 0</p>
-          <p id="reset-reason" class="reset-reason"></p>
-        </div>
+      <!-- Subtle Gang transition whisper -->
+      <div id="gang-flash" class="gang-flash" hidden>
+        <span id="gang-flash-title" class="gf-title">GANG 1</span>
+        <span id="gang-flash-sub" class="gf-sub">masih 140 meter lagi</span>
       </div>
 
-      <!-- Ergonomic Mobile 1-Thumb Control Deck -->
-      <div class="control-deck" aria-label="Kontrol Gerak">
-        <div class="deck-row deck-row-main">
-          <button id="btn-left" class="ctrl-btn ctrl-side" type="button" aria-label="Toleh Kiri">
-            <span class="ctrl-ico">&#9664;</span>
-            <span class="ctrl-txt">KIRI</span>
+      <!-- Bottom Tactile Mobile Deck (1-Thumb Ergonomics + setPointerCapture) -->
+      <div id="control-deck" class="control-deck" hidden>
+        <div class="deck-row deck-secondary">
+          <button id="btn-lookback" class="tac-btn tac-look" type="button" aria-label="Toleh Belakang">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+            <span class="tac-main">TOLEH BELAKANG</span>
+            <span class="tac-sub">tahan</span>
           </button>
-          <button id="btn-forward" class="ctrl-btn ctrl-forward" type="button" aria-label="Maju">
-            <span class="ctrl-ico">&#9650;</span>
-            <span class="ctrl-txt">MAJU</span>
-          </button>
-          <button id="btn-right" class="ctrl-btn ctrl-side" type="button" aria-label="Toleh Kanan">
-            <span class="ctrl-ico">&#9654;</span>
-            <span class="ctrl-txt">KANAN</span>
+
+          <button id="btn-hold" class="tac-btn tac-hold" type="button" aria-label="Tahan Napas dan Diam">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C5 20 1 12 1 12a21.8 21.8 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            <span class="tac-main">TAHAN NAPAS</span>
+            <span id="hold-sub" class="tac-sub">diam</span>
           </button>
         </div>
-        <div class="deck-row deck-row-actions">
-          <button id="btn-turn180" class="ctrl-btn ctrl-action" type="button" aria-label="Balik 180 Derajat">
-            <span class="ctrl-ico">&#8634;</span>
-            <span class="ctrl-txt">BALIK 180&deg;</span>
+
+        <div class="deck-row deck-primary">
+          <button id="btn-torch" class="tac-btn tac-torch active" type="button" aria-pressed="true" aria-label="Senter HP">
+            <svg id="ico-torch-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12v4z"/><line x1="6" y1="6" x2="18" y2="6"/><line x1="12" y1="12" x2="12" y2="12.01"/></svg>
+            <span class="tac-main">SENTER</span>
+            <span id="torch-sub" class="tac-sub">nyala</span>
           </button>
-          <button id="btn-torch" class="ctrl-btn ctrl-action ctrl-torch" type="button" aria-label="Tepuk Senter">
-            <span class="ctrl-ico">&#9889;</span>
-            <span class="ctrl-txt">TEPUK SENTER</span>
+
+          <button id="btn-walk" class="tac-btn tac-walk" type="button" aria-label="Jalan Maju">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+            <span class="tac-main">JALAN</span>
+            <span id="walk-sub" class="tac-sub">tahan untuk melangkah</span>
           </button>
         </div>
       </div>
-    </section>
+    </div>
 
-    <!-- GAME OVER SCREEN -->
-    <section id="screen-gameover" class="screen screen-end screen-gameover" aria-label="Game Over">
-      <div class="end-content">
-        <p class="end-tag danger-tag">SINYAL HILANG &bull; 02:00</p>
-        <h2 class="end-title">TERJEBAK DI GANG MELATI</h2>
-        <p id="gameover-desc" class="end-desc">
-          Senter HP-mu padam sepenuhnya. Di ujung gang, seseorang menirukan langkah kakimu.
+    <!-- ==================== START VEIL (LIVE RAINY ALLEY BEHIND) ==================== -->
+    <section id="screen-start" class="start-veil" aria-label="Layar Mulai">
+      <div class="start-top-row">
+        <a href="../index.html" class="minimal-link">
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>Antologi</span>
+        </a>
+        <div class="sensor-icons">
+          <button id="btn-mic-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Mode Mikrofon">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+            <span id="mic-chip-lbl">Mic: Mati</span>
+          </button>
+          <button id="btn-gyro-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Gyroscope">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+            <span id="gyro-chip-lbl">Gyro: Mati</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="start-center">
+        <p id="start-real-clock" class="start-clock">02:00 WIB</p>
+        <h1 class="start-title">GANG BUNTU</h1>
+        <p class="start-sub">GANG MELATI &bull; RT 04 / RW 02</p>
+        <p class="start-epigraph">jangan lari kalau langkah di belakangmu berhenti.</p>
+        <p id="returning-memory" class="start-memory" hidden></p>
+      </div>
+
+      <div class="start-bottom">
+        <p class="start-earphone">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z"/><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+          <span>Gunakan earphone. Matikan lampu.</span>
         </p>
 
-        <div class="end-stats-card">
-          <div class="stat-item">
-            <span>Gang Terjauh</span>
-            <strong id="go-best-gang">GANG 0</strong>
-          </div>
-          <div class="stat-item">
-            <span>Salah Langkah</span>
-            <strong id="go-mistakes">4</strong>
-          </div>
-          <div class="stat-item">
-            <span>Anomali Terungkap</span>
-            <strong id="go-anomalies">0 / 15</strong>
-          </div>
-          <div class="stat-item">
-            <span>Waktu di Gang</span>
-            <strong id="go-time">00:00</strong>
-          </div>
-        </div>
-
-        <button id="btn-retry" class="btn-primary btn-danger" type="button">COBA LAGI DARI GANG 0</button>
-        <a href="../index.html" class="back-link end-back">&larr; Kembali ke Menu Antologi</a>
-      </div>
-    </section>
-
-    <!-- VICTORY SCREEN -->
-    <section id="screen-victory" class="screen screen-end screen-victory" aria-label="Selamat">
-      <div class="end-content">
-        <p class="end-tag victory-tag">JALAN RAYA &bull; 04:31 SUBUH</p>
-        <h2 class="end-title">KELUAR KE JALAN RAYA &mdash; SELAMAT</h2>
-        <p id="victory-desc" class="end-desc">
-          Lampu jalan aspal menyambut wajahmu. Bau kopi warung dan suara motor pagi terdengar nyata.
-          Saat kamu menoleh sekali lagi ke belakang, plang Gang Melati sudah tidak ada.
-        </p>
-
-        <div class="end-stats-card victory-card">
-          <div class="stat-item">
-            <span>Status</span>
-            <strong>BERHASIL KELUAR</strong>
-          </div>
-          <div class="stat-item">
-            <span>Kesalahan</span>
-            <strong id="win-mistakes">0</strong>
-          </div>
-          <div class="stat-item">
-            <span>Anomali Ditemui</span>
-            <strong id="win-anomalies">0 / 15</strong>
-          </div>
-          <div class="stat-item">
-            <span>Durasi</span>
-            <strong id="win-time">00:00</strong>
-          </div>
-        </div>
-
-        <p id="victory-epilogue" class="epilogue-note"></p>
-
-        <button id="btn-play-again" class="btn-primary btn-victory" type="button">MASUK KE GANG LAGI</button>
-        <button id="btn-codex-win" class="btn-codex" type="button">
-          &#128196; ARSIP ANOMALI (<span id="codex-btn-count-win">0</span>/15)
+        <button id="btn-start" class="btn-enter" type="button">
+          MELANGKAH KE GANG
         </button>
-        <a href="../index.html" class="back-link end-back">&larr; Kembali ke Menu Antologi</a>
+
+        <div class="start-meta-bar">
+          <button id="btn-codex-start" class="minimal-btn" type="button">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span>Arsip Anomali (<span id="codex-btn-count-start">0</span>/15)</span>
+          </button>
+          <span id="start-best" class="start-best">Gerbang: 160m</span>
+        </div>
+
+        <p class="start-hint">Tahan JALAN untuk maju &bull; Tahan TOLEH untuk cek belakang &bull; Matikan senter &amp; tahan napas saat sunyi</p>
       </div>
     </section>
 
-    <!-- ANOMALI CODEX MODAL -->
-    <div id="modal-codex" class="codex-modal hidden" role="dialog" aria-modal="true" aria-labelledby="codex-title">
-      <div class="codex-sheet">
-        <div class="codex-header">
+    <!-- ==================== GAME OVER VEIL ==================== -->
+    <section id="screen-gameover" class="end-veil bad" hidden aria-label="Game Over">
+      <div class="end-inner end-card">
+        <div id="gameover-kicker" class="end-kicker">02:00 WIB &mdash; GANG MELATI</div>
+        <h2 class="end-title">TERTINGGAL DI GANG</h2>
+        <p id="gameover-desc" class="end-cause"></p>
+        <p id="gameover-tip" class="end-tip"></p>
+        <div class="end-stats-grid">
+          <div class="stat-cell"><span>Sisa Jarak</span><strong id="go-dist">160m</strong></div>
+          <div class="stat-cell"><span>Gang Terjauh</span><strong id="go-best-gang">GANG 0</strong></div>
+          <div class="stat-cell"><span>Anomali</span><strong id="go-anomalies">0 / 15</strong></div>
+          <div class="stat-cell"><span>Durasi</span><strong id="go-time">00:00</strong></div>
+        </div>
+        <button id="btn-retry" class="btn-enter" type="button">ULANGI DARI GANG 0</button>
+        <a href="../index.html" class="minimal-link center">Kembali ke Antologi</a>
+      </div>
+    </section>
+
+    <!-- ==================== VICTORY VEIL ==================== -->
+    <section id="screen-victory" class="end-veil dawn victory" hidden aria-label="Selamat">
+      <div class="end-inner end-card">
+        <div id="victory-kicker" class="end-kicker">04:31 WIB &mdash; JALAN RAYA</div>
+        <h2 id="victory-title" class="end-title">SAMPAI DI JALAN RAYA</h2>
+        <p id="victory-desc" class="end-cause"></p>
+        <div class="epilogue-box">
+          <div id="victory-note-head" class="epi-head">CATATAN PULANG</div>
+          <p id="victory-epilogue" class="epi-body"></p>
+        </div>
+        <div id="victory-endings-bar" class="endings-row"></div>
+        <div class="end-stats-grid">
+          <div class="stat-cell"><span>Kesalahan</span><strong id="win-mistakes">0</strong></div>
+          <div class="stat-cell"><span>Anomali</span><strong id="win-anomalies">0 / 15</strong></div>
+          <div class="stat-cell"><span>Durasi</span><strong id="win-time">00:00</strong></div>
+          <div class="stat-cell"><span>Total Lolos</span><strong id="win-escapes">1x</strong></div>
+        </div>
+        <button id="btn-play-again" class="btn-enter dawn-btn" type="button">MASUK KE GANG LAGI</button>
+        <button id="btn-codex-win" class="minimal-btn full" type="button">
+          <span>Arsip Anomali (<span id="codex-btn-count-win">0</span>/15)</span>
+        </button>
+        <a href="../index.html" class="minimal-link center">Kembali ke Antologi</a>
+      </div>
+    </section>
+
+    <!-- ==================== ANOMALI CODEX MODAL ==================== -->
+    <div id="modal-codex" class="modal-veil" hidden role="dialog" aria-modal="true" aria-labelledby="codex-title">
+      <div class="modal-sheet">
+        <div class="modal-head">
           <div>
             <p class="codex-kicker">CATATAN RT 04 / RW 02</p>
-            <h2 id="codex-title">ARSIP ANOMALI</h2>
+            <h2 id="codex-title" class="codex-title">ARSIP ANOMALI</h2>
           </div>
-          <button id="btn-codex-close" class="icon-btn codex-close" type="button" aria-label="Tutup Arsip">&times;</button>
+          <button id="btn-codex-close" class="modal-x" type="button" aria-label="Tutup">Tutup</button>
         </div>
         <div class="codex-progress-row">
           <span id="codex-count">0 / 15 Terungkap</span>
@@ -275,9 +224,10 @@
   <script src="../shared/horror-mic.js" defer></script>
   <script src="../shared/horror-gyro.js" defer></script>
   <script src="../shared/horror-share.js" defer></script>
+  <script src="../shared/horror-artisanal.js" defer></script>
+  <script src="../shared/warungindie-sdk.js" defer></script>
   <script src="audio.js" defer></script>
   <script src="game.js" defer></script>
-  <script src="../shared/warungindie-sdk.js" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>
 </html>

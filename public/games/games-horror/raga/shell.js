@@ -37,7 +37,7 @@ let deck = null;
 function cards(list, done) { deck = { list, i: -1, t: 0, a: 0, done }; mode = 'card'; prompt(''); $('#cap').style.opacity = $('#snd').style.opacity = 0; nextCard(); }
 function nextCard() {
   const d = deck; if (++d.i >= d.list.length) { deck = null; show('#card', false); mode = 'play'; d.done(); return; }
-  const c = d.list[d.i]; $('#card h2').textContent = c[0]; $('#card p').textContent = c[1]; d.t = c[2] || Math.max(3.4, 1.8 + c[1].length * .058); d.a = 0; if (c[3]) c[3](); show('#card', true);
+  const c = d.list[d.i]; $('#card small').textContent = Kendali.cara === 'tc' ? 'Ketuk: lanjut' : Kendali.nama('E') + ': lanjut'; $('#card h2').textContent = c[0]; $('#card p').textContent = c[1]; d.t = c[2] || Math.max(3.4, 1.8 + c[1].length * .058); d.a = 0; if (c[3]) c[3](); show('#card', true);
 }
 
 /* ---------- pilihan: judul, isi (html), [[teks, fungsi], ...] ---------- */

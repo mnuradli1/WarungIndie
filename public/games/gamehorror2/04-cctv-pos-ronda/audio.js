@@ -1,4 +1,8 @@
-/* SHIFT MALAM: CCTV POS RONDA — Pure Procedural Web Audio Engine */
+/* ============================================================================
+   SHIFT MALAM: CCTV POS RONDA — Physically Modeled Kampung Foley & 3D Audio
+   Powered by HorrorAudioPro (HRTF 3D + Convolver Reverb + 3-Formant Vocals)
+   Zero External Assets • Zero Electronic Beeps • Vacuum Silence Dread-Beat
+   ============================================================================ */
 (function (global) {
   'use strict';
 
@@ -9,6 +13,7 @@
   var compressor = null;
   var noiseBuffer = null;
   var brownBuffer = null;
+  var pinkBuffer = null;
 
   var isReady = false;
   var isMuted = false;
@@ -22,17 +27,23 @@
   var humOsc = null;
   var humGain = null;
   var staticGain = null;
+  var whineOsc = null;
+  var whineGain = null;
+  var rainRoofGain = null;
   var windGain = null;
 
   // Dynamic state
-  var cricketsSilent = false;
+  var wildlifeSilent = false;
   var monitorOn = true;
-  var cricketTimer = null;
-  var tensionLevel = 0; // 0..1
+  var wildlifeTimer = null;
+  var tokekTimer = null;
+  var tensionLevel = 0;
+  var interferenceLevel = 0;
 
   function createNoiseBuffers(audioCtx) {
     var rate = audioCtx.sampleRate;
     var len = rate * 2;
+
     var wBuf = audioCtx.createBuffer(1, len, rate);
     var wData = wBuf.getChannelData(0);
     for (var i = 0; i < len; i++) {
@@ -44,12 +55,28 @@
     var last = 0;
     for (var j = 0; j < len; j++) {
       var white = Math.random() * 2 - 1;
-      last = (last + 0.035 * white) / 1.035;
-      bData[j] = last * 3.1;
+      last = (last + 0.032 * white) / 1.032;
+      bData[j] = last * 3.2;
+    }
+
+    var pBuf = audioCtx.createBuffer(1, len, rate);
+    var pData = pBuf.getChannelData(0);
+    var b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+    for (var k = 0; k < len; k++) {
+      var w = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + w * 0.0555179;
+      b1 = 0.99332 * b1 + w * 0.0750759;
+      b2 = 0.96900 * b2 + w * 0.1538520;
+      b3 = 0.86650 * b3 + w * 0.3104856;
+      b4 = 0.55000 * b4 + w * 0.5329522;
+      b5 = -0.7616 * b5 - w * 0.0168980;
+      pData[k] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11;
+      b6 = w * 0.115926;
     }
 
     noiseBuffer = wBuf;
     brownBuffer = bBuf;
+    pinkBuffer = pBuf;
   }
 
   function makePanner(panVal) {
@@ -65,24 +92,24 @@
     if (!ctx) return;
     var now = ctx.currentTime;
 
-    // 1. Sub-bass dread drone (45 Hz + 47.4 Hz beating)
+    // 1. Sub-bass dread floor (42 Hz + 44.1 Hz slow beating)
     droneGain = ctx.createGain();
-    droneGain.gain.setValueAtTime(0.055, now);
+    droneGain.gain.setValueAtTime(0.048, now);
 
     var droneFilter = ctx.createBiquadFilter();
     droneFilter.type = 'lowpass';
-    droneFilter.frequency.setValueAtTime(115, now);
+    droneFilter.frequency.setValueAtTime(108, now);
 
     droneOsc1 = ctx.createOscillator();
     droneOsc1.type = 'sine';
-    droneOsc1.frequency.setValueAtTime(45, now);
+    droneOsc1.frequency.setValueAtTime(42, now);
 
     droneOsc2 = ctx.createOscillator();
     droneOsc2.type = 'triangle';
-    droneOsc2.frequency.setValueAtTime(47.3, now);
+    droneOsc2.frequency.setValueAtTime(44.1, now);
 
     var osc2Gain = ctx.createGain();
-    osc2Gain.gain.value = 0.28;
+    osc2Gain.gain.value = 0.26;
 
     droneOsc1.connect(droneFilter);
     droneOsc2.connect(osc2Gain);
@@ -93,9 +120,9 @@
     droneOsc1.start(now);
     droneOsc2.start(now);
 
-    // 2. CRT / CCTV electrical hum + faint static floor
+    // 2. CRT transformer 50Hz/100Hz electrical hum + analog tape hiss
     humGain = ctx.createGain();
-    humGain.gain.setValueAtTime(0.022, now);
+    humGain.gain.setValueAtTime(0.019, now);
 
     humOsc = ctx.createOscillator();
     humOsc.type = 'sawtooth';
@@ -103,8 +130,8 @@
 
     var humFilter = ctx.createBiquadFilter();
     humFilter.type = 'bandpass';
-    humFilter.frequency.setValueAtTime(120, now);
-    humFilter.Q.setValueAtTime(3.2, now);
+    humFilter.frequency.setValueAtTime(112, now);
+    humFilter.Q.setValueAtTime(3.6, now);
 
     humOsc.connect(humFilter);
     humFilter.connect(humGain);
@@ -117,29 +144,64 @@
 
     var staticFilter = ctx.createBiquadFilter();
     staticFilter.type = 'bandpass';
-    staticFilter.frequency.setValueAtTime(2800, now);
-    staticFilter.Q.setValueAtTime(0.7, now);
+    staticFilter.frequency.setValueAtTime(2600, now);
+    staticFilter.Q.setValueAtTime(0.8, now);
 
     staticGain = ctx.createGain();
-    staticGain.gain.setValueAtTime(0.012, now);
+    staticGain.gain.setValueAtTime(0.011, now);
 
     staticSrc.connect(staticFilter);
     staticFilter.connect(staticGain);
     staticGain.connect(masterGain);
     staticSrc.start(now);
 
-    // 3. Night wind & drizzle outside tin roof
+    // 3. Entity-on-camera high-frequency CRT interference whine
+    whineGain = ctx.createGain();
+    whineGain.gain.setValueAtTime(0.0001, now);
+
+    whineOsc = ctx.createOscillator();
+    whineOsc.type = 'sawtooth';
+    whineOsc.frequency.setValueAtTime(3120, now);
+
+    var whineFilter = ctx.createBiquadFilter();
+    whineFilter.type = 'bandpass';
+    whineFilter.frequency.setValueAtTime(3120, now);
+    whineFilter.Q.setValueAtTime(14, now);
+
+    whineOsc.connect(whineFilter);
+    whineFilter.connect(whineGain);
+    whineGain.connect(masterGain);
+    whineOsc.start(now);
+
+    // 4. 3-Layer Kampung Rain: Corrugated Tin Roof Drizzle + Low Wet Wind
+    var rainSrc = ctx.createBufferSource();
+    rainSrc.buffer = pinkBuffer;
+    rainSrc.loop = true;
+
+    var rainFilter = ctx.createBiquadFilter();
+    rainFilter.type = 'bandpass';
+    rainFilter.frequency.setValueAtTime(1450, now);
+    rainFilter.Q.setValueAtTime(0.65, now);
+
+    rainRoofGain = ctx.createGain();
+    rainRoofGain.gain.setValueAtTime(0.048, now);
+
+    rainSrc.connect(rainFilter);
+    rainFilter.connect(rainRoofGain);
+    rainRoofGain.connect(masterGain);
+    rainSrc.start(now);
+
     var windSrc = ctx.createBufferSource();
     windSrc.buffer = brownBuffer;
     windSrc.loop = true;
 
     var windFilter = ctx.createBiquadFilter();
     windFilter.type = 'bandpass';
-    windFilter.frequency.setValueAtTime(420, now);
-    windFilter.Q.setValueAtTime(0.9, now);
+    windFilter.frequency.setValueAtTime(310, now);
+    windFilter.Q.setValueAtTime(1.1, now);
 
     windGain = ctx.createGain();
-    windGain.gain.setValueAtTime(0.055, now);
+    windGain.gain.setValueAtTime(0.052, now);
 
     windSrc.connect(windFilter);
     windFilter.connect(windGain);
@@ -147,16 +209,28 @@
     windSrc.start(now);
 
     scheduleCrickets();
+    scheduleTokek();
   }
 
   function scheduleCrickets() {
-    if (cricketTimer) clearTimeout(cricketTimer);
-    var delay = 650 + Math.random() * 1450;
-    cricketTimer = setTimeout(function () {
-      if (isReady && !isMuted && !isPaused && !cricketsSilent && ctx && ctx.state === 'running') {
+    if (wildlifeTimer) clearTimeout(wildlifeTimer);
+    var delay = 720 + Math.random() * 1550;
+    wildlifeTimer = setTimeout(function () {
+      if (isReady && !isMuted && !isPaused && !wildlifeSilent && ctx && ctx.state === 'running') {
         playCricketChirp();
       }
       scheduleCrickets();
+    }, delay);
+  }
+
+  function scheduleTokek() {
+    if (tokekTimer) clearTimeout(tokekTimer);
+    var delay = 19000 + Math.random() * 24000;
+    tokekTimer = setTimeout(function () {
+      if (isReady && !isMuted && !isPaused && !wildlifeSilent && ctx && ctx.state === 'running') {
+        playDistantTokek();
+      }
+      scheduleTokek();
     }, delay);
   }
 
@@ -169,15 +243,13 @@
 
     var osc = ctx.createOscillator();
     osc.type = 'sine';
-    var baseFreq = 4150 + Math.random() * 380;
-    osc.frequency.setValueAtTime(baseFreq, now);
+    osc.frequency.setValueAtTime(4180 + Math.random() * 340, now);
 
-    // 3 quick insect pulses
     var pulses = 2 + Math.floor(Math.random() * 2);
     for (var i = 0; i < pulses; i++) {
-      var t = now + i * 0.055;
+      var t = now + i * 0.056;
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(0.016, t + 0.01);
+      g.gain.linearRampToValueAtTime(0.013, t + 0.01);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.044);
     }
 
@@ -186,7 +258,52 @@
     pan.connect(masterGain);
 
     osc.start(now);
-    osc.stop(now + pulses * 0.055 + 0.06);
+    osc.stop(now + pulses * 0.056 + 0.06);
+  }
+
+  // Authentic Javanese night tokek call ("to-keeek") filtered in damp distance
+  function playDistantTokek() {
+    if (!ctx) return;
+    var now = ctx.currentTime;
+    var pan = makePanner(Math.random() < 0.5 ? -0.7 : 0.7);
+    pan.connect(masterGain);
+
+    var reps = 2 + Math.floor(Math.random() * 2);
+    for (var i = 0; i < reps; i++) {
+      var t = now + i * 0.88;
+      // "to"
+      var o1 = ctx.createOscillator();
+      o1.type = 'sawtooth';
+      o1.frequency.setValueAtTime(340, t);
+      o1.frequency.exponentialRampToValueAtTime(215, t + 0.14);
+      var f1 = ctx.createBiquadFilter();
+      f1.type = 'bandpass';
+      f1.frequency.setValueAtTime(580, t);
+      f1.Q.setValueAtTime(3.2, t);
+      var g1 = ctx.createGain();
+      g1.gain.setValueAtTime(0.0001, t);
+      g1.gain.linearRampToValueAtTime(0.036, t + 0.02);
+      g1.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+      o1.connect(f1); f1.connect(g1); g1.connect(pan);
+      o1.start(t); o1.stop(t + 0.17);
+
+      // "kek"
+      var t2 = t + 0.21;
+      var o2 = ctx.createOscillator();
+      o2.type = 'sawtooth';
+      o2.frequency.setValueAtTime(510, t2);
+      o2.frequency.exponentialRampToValueAtTime(295, t2 + 0.24);
+      var f2 = ctx.createBiquadFilter();
+      f2.type = 'bandpass';
+      f2.frequency.setValueAtTime(860, t2);
+      f2.Q.setValueAtTime(3.8, t2);
+      var g2 = ctx.createGain();
+      g2.gain.setValueAtTime(0.0001, t2);
+      g2.gain.linearRampToValueAtTime(0.044, t2 + 0.025);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t2 + 0.26);
+      o2.connect(f2); f2.connect(g2); g2.connect(pan);
+      o2.start(t2); o2.stop(t2 + 0.28);
+    }
   }
 
   function init() {
@@ -201,7 +318,7 @@
       compressor.release.setValueAtTime(0.15, ctx.currentTime);
 
       masterGain = ctx.createGain();
-      masterGain.gain.setValueAtTime(isMuted ? 0 : 0.85, ctx.currentTime);
+      masterGain.gain.setValueAtTime(isMuted ? 0 : 0.88, ctx.currentTime);
 
       masterGain.connect(compressor);
       compressor.connect(ctx.destination);
@@ -226,7 +343,9 @@
   function setMuted(muted) {
     isMuted = !!muted;
     if (masterGain && ctx) {
-      masterGain.gain.setTargetAtTime((isMuted || isPaused) ? 0 : 0.85, ctx.currentTime, 0.04);
+      var now = ctx.currentTime;
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.setTargetAtTime((isMuted || isPaused) ? 0 : 0.88, now, 0.04);
     }
     if (proAudio) {
       proAudio.setMuted(isMuted || isPaused);
@@ -241,10 +360,90 @@
   function setPaused(paused) {
     isPaused = !!paused;
     if (masterGain && ctx) {
-      masterGain.gain.setTargetAtTime((isMuted || isPaused) ? 0 : 0.85, ctx.currentTime, 0.05);
+      var now = ctx.currentTime;
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.setTargetAtTime((isMuted || isPaused) ? 0 : 0.88, now, 0.04);
     }
     if (proAudio) {
       proAudio.setMuted(isMuted || isPaused);
+    }
+    if (ctx) {
+      try {
+        if (isPaused) {
+          if (ctx.state === 'running' && typeof ctx.suspend === 'function') {
+            var sp = ctx.suspend();
+            if (sp && sp.catch) sp.catch(function () {});
+          }
+        } else {
+          if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+            var rp = ctx.resume();
+            if (rp && rp.catch) rp.catch(function () {});
+          }
+        }
+      } catch (e) {}
+    }
+  }
+
+  function stopAmbientTimers() {
+    if (wildlifeTimer) {
+      clearTimeout(wildlifeTimer);
+      wildlifeTimer = null;
+    }
+    if (tokekTimer) {
+      clearTimeout(tokekTimer);
+      tokekTimer = null;
+    }
+  }
+
+  function resetForRun() {
+    isPaused = false;
+    wildlifeSilent = false;
+    monitorOn = true;
+    tensionLevel = 0;
+    interferenceLevel = 0;
+    if (ctx) {
+      if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+        try {
+          var rp = ctx.resume();
+          if (rp && rp.catch) rp.catch(function () {});
+        } catch (e) {}
+      }
+      var now = ctx.currentTime;
+      if (masterGain) {
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setValueAtTime(isMuted ? 0 : 0.88, now);
+      }
+      if (humGain) humGain.gain.setTargetAtTime(0.019, now, 0.05);
+      if (staticGain) staticGain.gain.setTargetAtTime(0.011, now, 0.05);
+      if (whineGain) whineGain.gain.setTargetAtTime(0.0001, now, 0.05);
+      if (droneGain) droneGain.gain.setTargetAtTime(0.048, now, 0.08);
+    }
+    if (proAudio) {
+      proAudio.setMuted(isMuted);
+      proAudio.setInfrasound(0);
+    }
+    if (isReady) {
+      scheduleCrickets();
+      scheduleTokek();
+    }
+  }
+
+  function cleanupForEnd() {
+    wildlifeSilent = true;
+    interferenceLevel = 0;
+    tensionLevel = 0;
+    stopAmbientTimers();
+    if (ctx) {
+      var now = ctx.currentTime;
+      if (masterGain) {
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setTargetAtTime((isMuted || isPaused) ? 0 : 0.88, now, 0.08);
+      }
+      if (whineGain) whineGain.gain.setTargetAtTime(0.0001, now, 0.08);
+      if (droneGain) droneGain.gain.setTargetAtTime(0.032, now, 0.25);
+    }
+    if (proAudio) {
+      proAudio.setInfrasound(0);
     }
   }
 
@@ -252,8 +451,11 @@
     monitorOn = !!isOn;
     if (!ctx || !humGain || !staticGain) return;
     var now = ctx.currentTime;
-    humGain.gain.setTargetAtTime(monitorOn ? 0.022 : 0.0001, now, 0.06);
-    staticGain.gain.setTargetAtTime(monitorOn ? (0.012 + tensionLevel * 0.028) : 0.0001, now, 0.06);
+    humGain.gain.setTargetAtTime(monitorOn ? 0.019 : 0.0001, now, 0.06);
+    staticGain.gain.setTargetAtTime(monitorOn ? (0.011 + tensionLevel * 0.025) : 0.0001, now, 0.06);
+    if (whineGain) {
+      whineGain.gain.setTargetAtTime(monitorOn ? interferenceLevel * 0.032 : 0.0001, now, 0.08);
+    }
   }
 
   function setTension(level) {
@@ -263,10 +465,19 @@
     }
     if (!ctx || !droneGain) return;
     var now = ctx.currentTime;
-    droneGain.gain.setTargetAtTime(0.05 + tensionLevel * 0.14, now, 0.25);
+    droneGain.gain.setTargetAtTime(0.045 + tensionLevel * 0.14, now, 0.25);
     if (staticGain && monitorOn) {
-      staticGain.gain.setTargetAtTime(0.012 + tensionLevel * 0.035, now, 0.2);
+      staticGain.gain.setTargetAtTime(0.011 + tensionLevel * 0.032, now, 0.2);
     }
+  }
+
+  function setInterference(level) {
+    interferenceLevel = Math.max(0, Math.min(1, level));
+    if (!ctx || !whineGain || !whineOsc) return;
+    var now = ctx.currentTime;
+    var targetGain = monitorOn ? (0.0001 + interferenceLevel * 0.036) : 0.0001;
+    whineGain.gain.setTargetAtTime(targetGain, now, 0.08);
+    whineOsc.frequency.setTargetAtTime(2800 + interferenceLevel * 980, now, 0.12);
   }
 
   function triggerVacuumSilence(durationSec) {
@@ -276,33 +487,69 @@
     }
   }
 
-  function setCricketsSilent(silent) {
-    cricketsSilent = !!silent;
+  // 0.35s dread-beat: sharp drop to near-silence with low sub thump before jumpscare
+  function playDreadBeat() {
+    if (!isReady || isMuted || isPaused || !ctx) return;
+    var now = ctx.currentTime;
+    if (masterGain) {
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.setValueAtTime(0.04, now);
+      masterGain.gain.setValueAtTime(0.04, now + 0.34);
+      masterGain.gain.linearRampToValueAtTime(0.88, now + 0.36);
+    }
+    // Single muffled chest thump inside the vacuum
+    var th = ctx.createOscillator();
+    th.type = 'sine';
+    th.frequency.setValueAtTime(52, now + 0.04);
+    th.frequency.exponentialRampToValueAtTime(26, now + 0.22);
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0.28, now + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+    th.connect(g);
+    g.connect(compressor);
+    th.start(now + 0.04);
+    th.stop(now + 0.26);
   }
 
+  function setCricketsSilent(silent) {
+    wildlifeSilent = !!silent;
+  }
+
+  // Authentic BNC analog switcher relay click + snow pop
   function playCamSwitch() {
-    if (!isReady || isMuted) return;
+    if (!isReady || isMuted || isPaused || !noiseBuffer) return;
     var now = ctx.currentTime;
 
-    // Mechanical relay click
-    var osc = ctx.createOscillator();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(880, now);
-    osc.frequency.exponentialRampToValueAtTime(160, now + 0.032);
-    var g = ctx.createGain();
-    g.gain.setValueAtTime(0.14, now);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.038);
-    osc.connect(g);
-    g.connect(masterGain);
-    osc.start(now);
-    osc.stop(now + 0.045);
+    // Sharp mechanical spring relay click (noise impulse through resonant metal filter)
+    var clkSrc = ctx.createBufferSource();
+    clkSrc.buffer = noiseBuffer;
+    var bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(2400, now);
+    bp.Q.setValueAtTime(4.5, now);
+    var cg = ctx.createGain();
+    cg.gain.setValueAtTime(0.32, now);
+    cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.022);
+    clkSrc.connect(bp); bp.connect(cg); cg.connect(masterGain);
+    clkSrc.start(now, Math.random() * 0.8, 0.028);
 
-    // Brief analog static pop
-    playStaticBurst(0.08, 0.12);
+    // Low console chassis thud
+    var th = ctx.createOscillator();
+    th.type = 'triangle';
+    th.frequency.setValueAtTime(165, now);
+    th.frequency.exponentialRampToValueAtTime(58, now + 0.03);
+    var tg = ctx.createGain();
+    tg.gain.setValueAtTime(0.16, now);
+    tg.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
+    th.connect(tg); tg.connect(masterGain);
+    th.start(now); th.stop(now + 0.04);
+
+    // Brief analog static snow pop
+    playStaticBurst(0.09, 0.13);
   }
 
   function playStaticBurst(duration, level) {
-    if (!isReady || isMuted || !noiseBuffer) return;
+    if (!isReady || isMuted || isPaused || !noiseBuffer) return;
     var now = ctx.currentTime;
     var dur = duration || 0.14;
     var lvl = level || 0.15;
@@ -311,8 +558,8 @@
     src.buffer = noiseBuffer;
     var filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(1600 + Math.random() * 1400, now);
-    filter.Q.setValueAtTime(0.6, now);
+    filter.frequency.setValueAtTime(1650 + Math.random() * 1400, now);
+    filter.Q.setValueAtTime(0.65, now);
 
     var g = ctx.createGain();
     g.gain.setValueAtTime(lvl, now);
@@ -324,196 +571,257 @@
     src.start(now, Math.random() * 1.2, dur + 0.02);
   }
 
+  // Heavy relay clack + halogen floodlight discharge hum
   function playFloodlight() {
-    if (!isReady || isMuted) return;
+    if (!isReady || isMuted || isPaused) return;
     var now = ctx.currentTime;
 
-    // Heavy relay CLACK
     var osc = ctx.createOscillator();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(340, now);
-    osc.frequency.exponentialRampToValueAtTime(62, now + 0.07);
+    osc.frequency.setValueAtTime(320, now);
+    osc.frequency.exponentialRampToValueAtTime(58, now + 0.068);
     var g = ctx.createGain();
-    g.gain.setValueAtTime(0.32, now);
+    g.gain.setValueAtTime(0.34, now);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
-    osc.connect(g);
-    g.connect(masterGain);
-    osc.start(now);
-    osc.stop(now + 0.1);
+    osc.connect(g); g.connect(masterGain);
+    osc.start(now); osc.stop(now + 0.1);
 
-    // High-voltage xenon/halogen discharge hum
     var z = ctx.createOscillator();
     z.type = 'sawtooth';
-    z.frequency.setValueAtTime(185, now + 0.015);
-    z.frequency.exponentialRampToValueAtTime(92, now + 0.42);
+    z.frequency.setValueAtTime(178, now + 0.015);
+    z.frequency.exponentialRampToValueAtTime(88, now + 0.42);
     var zf = ctx.createBiquadFilter();
     zf.type = 'bandpass';
-    zf.frequency.setValueAtTime(900, now);
+    zf.frequency.setValueAtTime(880, now);
     var zg = ctx.createGain();
     zg.gain.setValueAtTime(0.14, now + 0.015);
-    zg.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
-    z.connect(zf);
-    zf.connect(zg);
-    zg.connect(masterGain);
-    z.start(now + 0.015);
-    z.stop(now + 0.46);
+    zg.gain.exponentialRampToValueAtTime(0.0001, now + 0.46);
+    z.connect(zf); zf.connect(zg); zg.connect(masterGain);
+    z.start(now + 0.015); z.stop(now + 0.48);
   }
 
-  function playResetSignal() {
-    if (!isReady || isMuted) return;
+  // Player-struck Pos Ronda hollow bamboo KENTONGAN (strong dual-cavity + wet kampung echoes)
+  function playPlayerKentongan() {
+    if (!isReady || isMuted || isPaused || !ctx) return;
     var now = ctx.currentTime;
+    var hits = [0, 0.22, 0.44];
+    for (var i = 0; i < hits.length; i++) {
+      var t = now + hits[i];
+      var pitch = i === 1 ? 1.04 : 1.0;
 
-    var osc = ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(420, now);
-    osc.frequency.exponentialRampToValueAtTime(1480, now + 0.18);
-    osc.frequency.exponentialRampToValueAtTime(620, now + 0.45);
-    var g = ctx.createGain();
-    g.gain.setValueAtTime(0.12, now);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
-    osc.connect(g);
-    g.connect(masterGain);
-    osc.start(now);
-    osc.stop(now + 0.5);
+      // Primary hollow bamboo slit resonance (~268 Hz)
+      var o1 = ctx.createOscillator();
+      o1.type = 'sine';
+      o1.frequency.setValueAtTime(274 * pitch, t);
+      o1.frequency.exponentialRampToValueAtTime(244 * pitch, t + 0.22);
 
-    playStaticBurst(0.36, 0.18);
-  }
+      // Upper wood cavity harmonic (~564 Hz)
+      var o2 = ctx.createOscillator();
+      o2.type = 'triangle';
+      o2.frequency.setValueAtTime(568 * pitch, t);
+      o2.frequency.exponentialRampToValueAtTime(510 * pitch, t + 0.14);
 
-  function playPowerToggle(turningOn) {
-    if (!isReady || isMuted) return;
-    var now = ctx.currentTime;
+      // Mallet wood impact click (noise impulse)
+      var nSrc = ctx.createBufferSource();
+      nSrc.buffer = noiseBuffer;
+      var nf = ctx.createBiquadFilter();
+      nf.type = 'bandpass';
+      nf.frequency.setValueAtTime(1280, t);
+      nf.Q.setValueAtTime(3.2, t);
+      var ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.34, t);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.032);
+      nSrc.connect(nf); nf.connect(ng); ng.connect(masterGain);
+      nSrc.start(t, Math.random() * 0.8, 0.04);
 
-    // Physical switch clunk
-    var thump = ctx.createOscillator();
-    thump.type = 'sine';
-    thump.frequency.setValueAtTime(turningOn ? 110 : 145, now);
-    thump.frequency.exponentialRampToValueAtTime(40, now + 0.12);
-    var tg = ctx.createGain();
-    tg.gain.setValueAtTime(0.28, now);
-    tg.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
-    thump.connect(tg);
-    tg.connect(masterGain);
-    thump.start(now);
-    thump.stop(now + 0.15);
+      var g1 = ctx.createGain();
+      g1.gain.setValueAtTime(0.42, t);
+      g1.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
 
-    // CRT flyback whine up or down
-    var crt = ctx.createOscillator();
-    crt.type = 'sine';
-    if (turningOn) {
-      crt.frequency.setValueAtTime(900, now);
-      crt.frequency.exponentialRampToValueAtTime(5800, now + 0.28);
-    } else {
-      crt.frequency.setValueAtTime(5200, now);
-      crt.frequency.exponentialRampToValueAtTime(220, now + 0.3);
+      var g2 = ctx.createGain();
+      g2.gain.setValueAtTime(0.18, t);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+
+      o1.connect(g1); g1.connect(masterGain);
+      o2.connect(g2); g2.connect(masterGain);
+      o1.start(t); o2.start(t);
+      o1.stop(t + 0.28); o2.stop(t + 0.17);
+
+      // Slap-back kampung alley echo (+240ms left, +460ms right)
+      var echoes = [{ d: 0.24, pan: -0.58, amp: 0.11 }, { d: 0.46, pan: 0.58, amp: 0.05 }];
+      for (var e = 0; e < echoes.length; e++) {
+        var eT = t + echoes[e].d;
+        var p = makePanner(echoes[e].pan);
+        p.connect(masterGain);
+        var oe = ctx.createOscillator();
+        oe.type = 'sine';
+        oe.frequency.setValueAtTime(258 * pitch, eT);
+        oe.frequency.exponentialRampToValueAtTime(232 * pitch, eT + 0.18);
+        var ge = ctx.createGain();
+        ge.gain.setValueAtTime(echoes[e].amp, eT);
+        ge.gain.exponentialRampToValueAtTime(0.0001, eT + 0.20);
+        oe.connect(ge); ge.connect(p);
+        oe.start(eT); oe.stop(eT + 0.22);
+      }
     }
-    var cg = ctx.createGain();
-    cg.gain.setValueAtTime(0.045, now);
-    cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
-    crt.connect(cg);
-    cg.connect(masterGain);
-    crt.start(now);
-    crt.stop(now + 0.34);
   }
 
-  function playCurtain(closing) {
-    if (!isReady || isMuted || !noiseBuffer) return;
+  // Analog RF frequency resync burst (filtered noise sweep, no electronic beep!)
+  function playResetSignal() {
+    if (!isReady || isMuted || isPaused || !noiseBuffer) return;
     var now = ctx.currentTime;
 
     var src = ctx.createBufferSource();
     src.buffer = noiseBuffer;
+    var bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(480, now);
+    bp.frequency.exponentialRampToValueAtTime(3400, now + 0.22);
+    bp.frequency.exponentialRampToValueAtTime(820, now + 0.48);
+    bp.Q.setValueAtTime(3.2, now);
 
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0.24, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.52);
+
+    src.connect(bp); bp.connect(g); g.connect(masterGain);
+    src.start(now, Math.random() * 0.6, 0.55);
+
+    playCamSwitch();
+  }
+
+  function playPowerToggle(turningOn) {
+    if (!isReady || isMuted || isPaused) return;
+    var now = ctx.currentTime;
+
+    // Heavy bakelite breaker clunk
+    var thump = ctx.createOscillator();
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(turningOn ? 115 : 150, now);
+    thump.frequency.exponentialRampToValueAtTime(38, now + 0.12);
+    var tg = ctx.createGain();
+    tg.gain.setValueAtTime(0.30, now);
+    tg.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+    thump.connect(tg); tg.connect(masterGain);
+    thump.start(now); thump.stop(now + 0.15);
+
+    // Subtle CRT flyback capacitor discharge
+    var crt = ctx.createOscillator();
+    crt.type = 'sine';
+    if (turningOn) {
+      crt.frequency.setValueAtTime(1100, now);
+      crt.frequency.exponentialRampToValueAtTime(6200, now + 0.26);
+    } else {
+      crt.frequency.setValueAtTime(5400, now);
+      crt.frequency.exponentialRampToValueAtTime(240, now + 0.28);
+    }
+    var cg = ctx.createGain();
+    cg.gain.setValueAtTime(0.036, now);
+    cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.30);
+    crt.connect(cg); cg.connect(masterGain);
+    crt.start(now); crt.stop(now + 0.32);
+  }
+
+  function playCurtain(closing) {
+    if (!isReady || isMuted || isPaused || !noiseBuffer) return;
+    var now = ctx.currentTime;
+
+    var src = ctx.createBufferSource();
+    src.buffer = noiseBuffer;
     var filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(closing ? 1300 : 850, now);
-    filter.frequency.linearRampToValueAtTime(closing ? 650 : 1450, now + 0.28);
-    filter.Q.setValueAtTime(1.4, now);
+    filter.frequency.setValueAtTime(closing ? 1350 : 820, now);
+    filter.frequency.linearRampToValueAtTime(closing ? 620 : 1480, now + 0.28);
+    filter.Q.setValueAtTime(1.5, now);
 
     var g = ctx.createGain();
     g.gain.setValueAtTime(0.001, now);
     g.gain.linearRampToValueAtTime(0.18, now + 0.06);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
 
-    src.connect(filter);
-    filter.connect(g);
-    g.connect(masterGain);
+    src.connect(filter); filter.connect(g); g.connect(masterGain);
     src.start(now, 0.2, 0.35);
+
+    // Wooden latch bolt click when sealing
+    if (closing) {
+      var bolt = ctx.createOscillator();
+      bolt.type = 'triangle';
+      bolt.frequency.setValueAtTime(290, now + 0.16);
+      bolt.frequency.exponentialRampToValueAtTime(95, now + 0.22);
+      var bg = ctx.createGain();
+      bg.gain.setValueAtTime(0.22, now + 0.16);
+      bg.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+      bolt.connect(bg); bg.connect(masterGain);
+      bolt.start(now + 0.16); bolt.stop(now + 0.25);
+    }
   }
 
+  // Stick-slip wood creak (rocking chair / rusted gate / well pulley)
   function playRockingCreak() {
-    if (!isReady || isMuted) return;
+    if (!isReady || isMuted || isPaused) return;
     var now = ctx.currentTime;
     var osc = ctx.createOscillator();
     osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(118, now);
-    osc.frequency.linearRampToValueAtTime(92, now + 0.35);
-    osc.frequency.linearRampToValueAtTime(132, now + 0.65);
+    osc.frequency.setValueAtTime(112, now);
+    osc.frequency.linearRampToValueAtTime(86, now + 0.35);
+    osc.frequency.linearRampToValueAtTime(126, now + 0.65);
 
     var filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(540, now);
-    filter.Q.setValueAtTime(7.5, now);
+    filter.frequency.setValueAtTime(520, now);
+    filter.Q.setValueAtTime(8.0, now);
 
     var g = ctx.createGain();
     g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(0.09, now + 0.14);
+    g.gain.linearRampToValueAtTime(0.088, now + 0.14);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.7);
 
-    osc.connect(filter);
-    filter.connect(g);
-    g.connect(masterGain);
-    osc.start(now);
-    osc.stop(now + 0.72);
+    osc.connect(filter); filter.connect(g); g.connect(masterGain);
+    osc.start(now); osc.stop(now + 0.72);
   }
 
+  // Binaural left/right glass & wooden frame knocking
   function playWindowKnock(panVal, urgent) {
-    if (!isReady || isMuted) return;
+    if (!isReady || isMuted || isPaused) return;
     var now = ctx.currentTime;
     var pan = makePanner(panVal || 0);
     pan.connect(masterGain);
 
-    // Sync glass transient with HorrorAudioPro HRTF spatial knock spacing (0.46s)
-    var knocks = proAudio ? [0, 0.46, 0.92] : (urgent ? [0, 0.16, 0.31] : [0, 0.24, 0.46]);
+    var knocks = proAudio ? [0, 0.44, 0.88] : (urgent ? [0, 0.16, 0.31] : [0, 0.24, 0.46]);
     for (var i = 0; i < knocks.length; i++) {
       var t = now + knocks[i];
 
       if (!proAudio) {
-        // Fallback wood/glass tap resonance when proAudio is unavailable
         var osc = ctx.createOscillator();
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(urgent ? 255 : 210, t);
-        osc.frequency.exponentialRampToValueAtTime(78, t + 0.065);
-
+        osc.frequency.setValueAtTime(urgent ? 250 : 205, t);
+        osc.frequency.exponentialRampToValueAtTime(75, t + 0.065);
         var g = ctx.createGain();
         g.gain.setValueAtTime(urgent ? 0.44 : 0.34, t);
         g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
-
-        osc.connect(g);
-        g.connect(pan);
-        osc.start(t);
-        osc.stop(t + 0.09);
+        osc.connect(g); g.connect(pan);
+        osc.start(t); osc.stop(t + 0.09);
       }
 
-      // Sharp glass rattle transient layered cleanly on top of 3D HRTF wood knock
+      // Cold pane glass rattle transient
       var glass = ctx.createOscillator();
       glass.type = 'sine';
-      glass.frequency.setValueAtTime(1280 + i * 70, t);
+      glass.frequency.setValueAtTime(1240 + i * 75, t);
       var gg = ctx.createGain();
-      gg.gain.setValueAtTime(urgent ? 0.12 : 0.09, t);
+      gg.gain.setValueAtTime(urgent ? 0.13 : 0.09, t);
       gg.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
-      glass.connect(gg);
-      gg.connect(pan);
-      glass.start(t);
-      glass.stop(t + 0.055);
+      glass.connect(gg); gg.connect(pan);
+      glass.start(t); glass.stop(t + 0.055);
     }
   }
 
   function playFootstepsLeave(startPan) {
-    if (!isReady || isMuted || !noiseBuffer) return;
+    if (!isReady || isMuted || isPaused || !noiseBuffer) return;
     var now = ctx.currentTime;
     var steps = 5;
     for (var i = 0; i < steps; i++) {
       var t = now + i * 0.44;
-      var vol = 0.22 * Math.pow(0.68, i);
+      var vol = 0.24 * Math.pow(0.68, i);
       var pan = makePanner((startPan || 0) * (1 - i * 0.12));
       pan.connect(masterGain);
 
@@ -521,182 +829,125 @@
       src.buffer = noiseBuffer;
       var f = ctx.createBiquadFilter();
       f.type = 'bandpass';
-      f.frequency.setValueAtTime(480 + (i % 2) * 140, t);
+      f.frequency.setValueAtTime(460 + (i % 2) * 140, t);
       f.Q.setValueAtTime(1.8, t);
 
       var g = ctx.createGain();
       g.gain.setValueAtTime(vol, t);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
 
-      src.connect(f);
-      f.connect(g);
-      g.connect(pan);
+      src.connect(f); f.connect(g); g.connect(pan);
       src.start(t, (i * 0.23) % 1.4, 0.18);
     }
   }
 
+  // Distant eerie unexplained kampung kentongan (when threat arrives)
   function playKentongan() {
-    if (!isReady || isMuted) return;
+    if (!isReady || isMuted || isPaused) return;
     var now = ctx.currentTime;
-    // Deep hollow Indonesian bamboo slit-drum kentongan rhythm: tok ... tok-tok ... tok
     var hits = [0, 0.56, 0.84, 1.6];
     for (var i = 0; i < hits.length; i++) {
       var t = now + hits[i];
-      var panVal = i % 2 === 0 ? -0.45 : 0.45;
+      var panVal = i % 2 === 0 ? -0.55 : 0.55;
       var pan = makePanner(panVal);
       pan.connect(masterGain);
 
-      // Mode 1: Deep hollow bamboo body (~238 Hz)
       var o1 = ctx.createOscillator();
       o1.type = 'sine';
-      o1.frequency.setValueAtTime(244, t);
-      o1.frequency.exponentialRampToValueAtTime(218, t + 0.22);
+      o1.frequency.setValueAtTime(236, t);
+      o1.frequency.exponentialRampToValueAtTime(210, t + 0.22);
 
-      // Mode 2: Hollow slit cavity harmonic (~496 Hz)
       var o2 = ctx.createOscillator();
       o2.type = 'triangle';
-      o2.frequency.setValueAtTime(508, t);
-      o2.frequency.exponentialRampToValueAtTime(462, t + 0.14);
-
-      // Mode 3: Sharp woody mallet knock transient (~1140 Hz)
-      var o3 = ctx.createOscillator();
-      o3.type = 'square';
-      o3.frequency.setValueAtTime(1140, t);
-      o3.frequency.exponentialRampToValueAtTime(520, t + 0.032);
-      var f3 = ctx.createBiquadFilter();
-      f3.type = 'bandpass';
-      f3.frequency.setValueAtTime(980, t);
-      f3.Q.setValueAtTime(2.6, t);
+      o2.frequency.setValueAtTime(492, t);
+      o2.frequency.exponentialRampToValueAtTime(448, t + 0.14);
 
       var g1 = ctx.createGain();
-      g1.gain.setValueAtTime(0.34, t);
+      g1.gain.setValueAtTime(0.30, t);
       g1.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
 
       var g2 = ctx.createGain();
-      g2.gain.setValueAtTime(0.15, t);
+      g2.gain.setValueAtTime(0.14, t);
       g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
 
-      var g3 = ctx.createGain();
-      g3.gain.setValueAtTime(0.12, t);
-      g3.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
-
-      o1.connect(g1);
-      o2.connect(g2);
-      o3.connect(f3);
-      f3.connect(g3);
-      g1.connect(pan);
-      g2.connect(pan);
-      g3.connect(pan);
-
-      o1.start(t);
-      o2.start(t);
-      o3.start(t);
-      o1.stop(t + 0.28);
-      o2.stop(t + 0.17);
-      o3.stop(t + 0.05);
-
-      // Faint outdoor alleyway slap-back echo (+210ms)
-      var eT = t + 0.21;
-      var oe = ctx.createOscillator();
-      oe.type = 'sine';
-      oe.frequency.setValueAtTime(232, eT);
-      oe.frequency.exponentialRampToValueAtTime(210, eT + 0.16);
-      var ge = ctx.createGain();
-      ge.gain.setValueAtTime(0.065, eT);
-      ge.gain.exponentialRampToValueAtTime(0.0001, eT + 0.18);
-      oe.connect(ge);
-      ge.connect(pan);
-      oe.start(eT);
-      oe.stop(eT + 0.2);
+      o1.connect(g1); o2.connect(g2);
+      g1.connect(pan); g2.connect(pan);
+      o1.start(t); o2.start(t);
+      o1.stop(t + 0.28); o2.stop(t + 0.17);
     }
   }
 
+  // Authentic walkie-talkie HT squelch crackle (no synthetic alarm beep)
   function playRadioSquelch(eerie) {
-    if (!isReady || isMuted || !noiseBuffer) return;
+    if (!isReady || isMuted || isPaused || !noiseBuffer) return;
     var now = ctx.currentTime;
 
-    // Bandpass radio static squelch burst (walkie-talkie HT crackle)
     var src = ctx.createBufferSource();
     src.buffer = noiseBuffer;
     var bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(eerie ? 1550 : 2150, now);
-    bp.Q.setValueAtTime(2.4, now);
+    bp.frequency.setValueAtTime(eerie ? 1480 : 2100, now);
+    bp.Q.setValueAtTime(2.6, now);
 
     var sg = ctx.createGain();
     sg.gain.setValueAtTime(0.001, now);
-    sg.gain.linearRampToValueAtTime(0.18, now + 0.015);
-    sg.gain.setValueAtTime(0.14, now + 0.11);
+    sg.gain.linearRampToValueAtTime(0.18, now + 0.014);
+    sg.gain.setValueAtTime(0.13, now + 0.11);
     sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
 
-    src.connect(bp);
-    bp.connect(sg);
-    sg.connect(masterGain);
+    src.connect(bp); bp.connect(sg); sg.connect(masterGain);
     src.start(now, Math.random() * 1.1, 0.22);
 
-    // Classic HT PTT click + roger beep chirp
-    var beep = ctx.createOscillator();
-    beep.type = eerie ? 'sawtooth' : 'sine';
-    beep.frequency.setValueAtTime(eerie ? 1320 : 1860, now + 0.03);
-    if (eerie) {
-      beep.frequency.exponentialRampToValueAtTime(640, now + 0.16);
-    }
-    var bg = ctx.createGain();
-    bg.gain.setValueAtTime(0.08, now + 0.03);
-    bg.gain.exponentialRampToValueAtTime(0.0001, now + (eerie ? 0.18 : 0.085));
-    beep.connect(bg);
-    bg.connect(masterGain);
-    beep.start(now + 0.03);
-    beep.stop(now + 0.2);
+    // Physical PTT mic button click
+    var click = ctx.createOscillator();
+    click.type = 'triangle';
+    click.frequency.setValueAtTime(eerie ? 380 : 540, now + 0.02);
+    click.frequency.exponentialRampToValueAtTime(120, now + 0.055);
+    var cg = ctx.createGain();
+    cg.gain.setValueAtTime(0.12, now + 0.02);
+    cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+    click.connect(cg); cg.connect(masterGain);
+    click.start(now + 0.02); click.stop(now + 0.065);
   }
 
   function playDogHowl() {
-    if (!isReady || isMuted) return;
+    if (!isReady || isMuted || isPaused) return;
     var now = ctx.currentTime;
     var pan = makePanner(Math.random() < 0.5 ? -0.68 : 0.68);
     pan.connect(masterGain);
 
-    // Distant mournful village night dog howl (lolongan anjing)
     var osc = ctx.createOscillator();
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(295, now);
-    osc.frequency.exponentialRampToValueAtTime(535, now + 0.65);
-    osc.frequency.linearRampToValueAtTime(505, now + 1.45);
-    osc.frequency.exponentialRampToValueAtTime(265, now + 2.45);
+    osc.frequency.exponentialRampToValueAtTime(530, now + 0.65);
+    osc.frequency.linearRampToValueAtTime(500, now + 1.45);
+    osc.frequency.exponentialRampToValueAtTime(260, now + 2.45);
 
-    // Subtle organic throat vibrato
     var lfo = ctx.createOscillator();
     lfo.type = 'sine';
     lfo.frequency.setValueAtTime(5.4, now);
     var lfoGain = ctx.createGain();
     lfoGain.gain.setValueAtTime(9, now);
-    lfo.connect(lfoGain);
-    lfoGain.connect(osc.frequency);
+    lfo.connect(lfoGain); lfoGain.connect(osc.frequency);
 
-    // Distant outdoor lowpass + formant resonance
     var filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(620, now);
+    filter.frequency.setValueAtTime(600, now);
     filter.Q.setValueAtTime(2.6, now);
 
     var g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(0.11, now + 0.55);
-    g.gain.setValueAtTime(0.095, now + 1.35);
+    g.gain.linearRampToValueAtTime(0.10, now + 0.55);
+    g.gain.setValueAtTime(0.088, now + 1.35);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 2.55);
 
-    osc.connect(filter);
-    filter.connect(g);
-    g.connect(pan);
-
-    osc.start(now);
-    lfo.start(now);
-    osc.stop(now + 2.6);
-    lfo.stop(now + 2.6);
+    osc.connect(filter); filter.connect(g); g.connect(pan);
+    osc.start(now); lfo.start(now);
+    osc.stop(now + 2.6); lfo.stop(now + 2.6);
   }
 
   function playThunder(intensity) {
-    if (!isReady || isMuted || !brownBuffer) return;
+    if (!isReady || isMuted || isPaused || !brownBuffer) return;
     var now = ctx.currentTime;
     var lvl = 0.22 + (intensity || 0.6) * 0.22;
 
@@ -706,8 +957,8 @@
 
     var lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(210, now);
-    lp.frequency.exponentialRampToValueAtTime(62, now + 2.2);
+    lp.frequency.setValueAtTime(200, now);
+    lp.frequency.exponentialRampToValueAtTime(58, now + 2.2);
 
     var g = ctx.createGain();
     g.gain.setValueAtTime(0.001, now);
@@ -715,16 +966,13 @@
     g.gain.linearRampToValueAtTime(lvl * 0.68, now + 0.72);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 2.45);
 
-    src.connect(lp);
-    lp.connect(g);
-    g.connect(masterGain);
+    src.connect(lp); lp.connect(g); g.connect(masterGain);
     src.start(now, Math.random() * 0.8, 2.5);
   }
 
   function playGamelanPelog() {
-    if (!isReady || isMuted) return;
+    if (!isReady || isMuted || isPaused) return;
     var now = ctx.currentTime;
-    // Detuned Javanese Pelog scale frequencies (haunting phrase)
     var notes = [311.1, 293.7, 466.2, 349.2, 291.5];
     for (var i = 0; i < notes.length; i++) {
       var t = now + i * 0.72;
@@ -732,7 +980,6 @@
       var pan = makePanner(Math.sin(i * 1.4) * 0.65);
       pan.connect(masterGain);
 
-      // FM bronze saron / bonang shimmer
       var carrier = ctx.createOscillator();
       carrier.type = 'sine';
       carrier.frequency.setValueAtTime(freq, t);
@@ -747,23 +994,18 @@
 
       var env = ctx.createGain();
       env.gain.setValueAtTime(0.001, t);
-      env.gain.linearRampToValueAtTime(0.2, t + 0.018);
+      env.gain.linearRampToValueAtTime(0.19, t + 0.018);
       env.gain.exponentialRampToValueAtTime(0.0001, t + 1.55);
 
-      mod.connect(modGain);
-      modGain.connect(carrier.frequency);
-      carrier.connect(env);
-      env.connect(pan);
-
-      carrier.start(t);
-      mod.start(t);
-      carrier.stop(t + 1.6);
-      mod.stop(t + 1.6);
+      mod.connect(modGain); modGain.connect(carrier.frequency);
+      carrier.connect(env); env.connect(pan);
+      carrier.start(t); mod.start(t);
+      carrier.stop(t + 1.6); mod.stop(t + 1.6);
     }
   }
 
   function playHeartbeat(intensity) {
-    if (!isReady || isMuted) return;
+    if (!isReady || isMuted || isPaused) return;
     var now = ctx.currentTime;
     var lvl = 0.14 + (intensity || 0.5) * 0.24;
 
@@ -772,22 +1014,20 @@
       var t = now + beats[i];
       var osc = ctx.createOscillator();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(i === 0 ? 58 : 49, t);
-      osc.frequency.exponentialRampToValueAtTime(30, t + 0.14);
+      osc.frequency.setValueAtTime(i === 0 ? 56 : 47, t);
+      osc.frequency.exponentialRampToValueAtTime(28, t + 0.14);
 
       var g = ctx.createGain();
       g.gain.setValueAtTime(i === 0 ? lvl : lvl * 0.72, t);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
 
-      osc.connect(g);
-      g.connect(masterGain);
-      osc.start(t);
-      osc.stop(t + 0.18);
+      osc.connect(g); g.connect(masterGain);
+      osc.start(t); osc.stop(t + 0.18);
     }
   }
 
   function playWhisper() {
-    if (!isReady || isMuted || !noiseBuffer) return;
+    if (!isReady || isMuted || isPaused || !noiseBuffer) return;
     var now = ctx.currentTime;
     var pan = makePanner(Math.random() < 0.5 ? -0.75 : 0.75);
     pan.connect(masterGain);
@@ -797,86 +1037,76 @@
 
     var f = ctx.createBiquadFilter();
     f.type = 'bandpass';
-    f.frequency.setValueAtTime(1400, now);
-    f.frequency.linearRampToValueAtTime(2200, now + 0.45);
-    f.frequency.linearRampToValueAtTime(950, now + 0.95);
-    f.Q.setValueAtTime(6.5, now);
+    f.frequency.setValueAtTime(1380, now);
+    f.frequency.linearRampToValueAtTime(2150, now + 0.45);
+    f.frequency.linearRampToValueAtTime(920, now + 0.95);
+    f.Q.setValueAtTime(6.8, now);
 
     var g = ctx.createGain();
     g.gain.setValueAtTime(0.001, now);
     g.gain.linearRampToValueAtTime(0.16, now + 0.25);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 1.0);
 
-    src.connect(f);
-    f.connect(g);
-    g.connect(pan);
+    src.connect(f); f.connect(g); g.connect(pan);
     src.start(now, Math.random() * 0.8, 1.05);
   }
 
   function playJumpscare() {
-    if (!isReady || isMuted) return;
+    if (!isReady || isMuted || isPaused) return;
     var now = ctx.currentTime;
 
-    // Sub slam
     var sub = ctx.createOscillator();
     sub.type = 'sawtooth';
-    sub.frequency.setValueAtTime(110, now);
-    sub.frequency.exponentialRampToValueAtTime(32, now + 0.65);
+    sub.frequency.setValueAtTime(108, now);
+    sub.frequency.exponentialRampToValueAtTime(30, now + 0.65);
     var sg = ctx.createGain();
-    sg.gain.setValueAtTime(0.55, now);
-    sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.7);
-    sub.connect(sg);
-    sg.connect(masterGain);
-    sub.start(now);
-    sub.stop(now + 0.72);
+    sg.gain.setValueAtTime(0.56, now);
+    sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
+    sub.connect(sg); sg.connect(masterGain);
+    sub.start(now); sub.stop(now + 0.74);
 
-    // Dissonant shrieking cluster
-    var freqs = [585, 622, 1175, 1690];
+    var freqs = [570, 612, 1160, 1680];
     for (var i = 0; i < freqs.length; i++) {
       var o = ctx.createOscillator();
       o.type = i % 2 === 0 ? 'sawtooth' : 'square';
       o.frequency.setValueAtTime(freqs[i], now);
-      o.frequency.linearRampToValueAtTime(freqs[i] * 0.82, now + 0.75);
+      o.frequency.linearRampToValueAtTime(freqs[i] * 0.80, now + 0.75);
       var og = ctx.createGain();
       og.gain.setValueAtTime(0.14, now);
       og.gain.exponentialRampToValueAtTime(0.0001, now + 0.78);
-      o.connect(og);
-      og.connect(masterGain);
-      o.start(now);
-      o.stop(now + 0.8);
+      o.connect(og); og.connect(masterGain);
+      o.start(now); o.stop(now + 0.8);
     }
 
-    playStaticBurst(0.75, 0.34);
+    playStaticBurst(0.76, 0.34);
   }
 
   function playDawnChime() {
-    if (!isReady || isMuted) return;
+    if (!isReady || isMuted || isPaused) return;
     var now = ctx.currentTime;
     var chord = [261.63, 329.63, 392.0, 523.25];
     for (var i = 0; i < chord.length; i++) {
-      var t = now + i * 0.14;
+      var t = now + i * 0.16;
       var o = ctx.createOscillator();
       o.type = 'sine';
       o.frequency.setValueAtTime(chord[i], t);
       var g = ctx.createGain();
       g.gain.setValueAtTime(0.001, t);
-      g.gain.linearRampToValueAtTime(0.1, t + 0.1);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
-      o.connect(g);
-      g.connect(masterGain);
-      o.start(t);
-      o.stop(t + 2.3);
+      g.gain.linearRampToValueAtTime(0.09, t + 0.12);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
+      o.connect(g); g.connect(masterGain);
+      o.start(t); o.stop(t + 2.5);
     }
   }
 
   function haptic(pattern, shakeType) {
     try {
-      if (global.navigator && typeof global.navigator.vibrate === 'function') {
+      var canVib = global.navigator && typeof global.navigator.vibrate === 'function' &&
+        !!(global.navigator.userActivation && global.navigator.userActivation.isActive);
+      if (canVib) {
         global.navigator.vibrate(pattern);
       }
-    } catch (e) {
-      // Ignore vibrate errors on restricted webviews
-    }
+    } catch (e) {}
     if (shakeType) {
       var shell = document.getElementById('phone-shell');
       if (shell) {
@@ -894,13 +1124,18 @@
     setMuted: setMuted,
     getMuted: getMuted,
     setPaused: setPaused,
+    resetForRun: resetForRun,
+    cleanupForEnd: cleanupForEnd,
     setMonitorPower: setMonitorPower,
     setTension: setTension,
+    setInterference: setInterference,
     triggerVacuumSilence: triggerVacuumSilence,
+    playDreadBeat: playDreadBeat,
     setCricketsSilent: setCricketsSilent,
     playCamSwitch: playCamSwitch,
     playStaticBurst: playStaticBurst,
     playFloodlight: playFloodlight,
+    playPlayerKentongan: playPlayerKentongan,
     playResetSignal: playResetSignal,
     playPowerToggle: playPowerToggle,
     playCurtain: playCurtain,

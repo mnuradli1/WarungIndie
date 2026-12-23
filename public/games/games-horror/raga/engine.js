@@ -86,9 +86,36 @@ const Engine = (() => {
     return { mips, cut, w, h, canvas: c };
   }
 
+  /* ---------- kulit cahaya: tekstur unik per permukaan, cahaya dimasak ke dalam texel ---------- */
+  const p2 = n => { let k = 8; while (k < n) k <<= 1; return k; };
+  /* q: {o,u,v (vektor satuan), lu,lv (meter), n, src, du,dv (texel sumber per meter), su,sv (geser texel)} */
+  function kulit(q) {
+    const w = q.w = Math.max(8, Math.round(q.lu * q.du)), h = q.h = Math.max(8, Math.round(q.lv * q.dv)), W2 = p2(w), H2 = p2(h), mips = []; let a = W2, b = H2;
+    for (;;) { mips.push({ d: new Uint32Array(a * b).fill(0xff000000), w: a, h: b, sh: Math.log2(a) | 0 }); if (a <= 8 || b <= 8) break; a >>= 1; b >>= 1; }
+    q.tex = { mips, cut: false, w: W2, h: H2 }; q.ku = w / W2 / q.lu; q.kv = h / H2 / q.lv; return q;
+  }
+  /* terang(p,n,out): cahaya rgb (persen) dan AO di out[3]; matahari(q): fungsi texel atau null */
+  const LX = .1;
+  function masak(q, terang, amb, lamp, matahari) {
+    const nx = Math.max(2, Math.ceil(q.lu / LX) + 1), ny = Math.max(2, Math.ceil(q.lv / LX) + 1), G = new Float32Array(nx * ny * 6), o = [0, 0, 0, 1, 1, 1], B = new Float32Array(nx * ny * 6);
+    for (let j = 0, k = 0; j < ny; j++) for (let i = 0; i < nx; i++, k += 6) { const s = Math.min(q.lu - .015, Math.max(.015, i / (nx - 1) * q.lu)), t = Math.min(q.lv - .015, Math.max(.015, j / (ny - 1) * q.lv)); terang(q.o[0] + q.u[0] * s + q.v[0] * t + q.n[0] * .01, q.o[1] + q.u[1] * s + q.v[1] * t + q.n[1] * .01, q.o[2] + q.u[2] * s + q.v[2] * t + q.n[2] * .01, q.n, o); G[k] = o[0]; G[k + 1] = o[1]; G[k + 2] = o[2]; G[k + 3] = o[3]; G[k + 4] = o[4]; G[k + 5] = o[5]; }
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) for (let c = 0; c < 6; c++) { let s = 0, n = 0; for (let y = Math.max(0, j - 1); y <= Math.min(ny - 1, j + 1); y++) for (let x = Math.max(0, i - 1); x <= Math.min(nx - 1, i + 1); x++) { const b = (x === i ? 2 : 1) * (y === j ? 2 : 1); s += G[(y * nx + x) * 6 + c] * b; n += b; } B[(j * nx + i) * 6 + c] = s / n; }
+    let mx = 4; for (let k = 0; k < B.length; k += 6) for (let c = 0; c < 3; c++) mx = Math.max(mx, B[k + c] / lamp[c]); if (matahari) mx = Math.max(mx, matahari.puncak); q.L = mx = Math.min(195, mx);
+    const S = q.src.mips[0], m = q.tex.mips[0], d = m.d, sw = S.w - 1, sh = S.h - 1, dn = [0, 1, 2].map(c => 1 / (amb[c] + mx * lamp[c] / 100));
+    for (let y = 0; y < q.h; y++) { const fy = y / (q.h - 1) * (ny - 1), j = Math.min(ny - 2, fy | 0), ty = fy - j, sy = ((y + q.sv) & sh) * S.w;
+      for (let x = 0; x < q.w; x++) { const fx = x / (q.w - 1) * (nx - 1), i = Math.min(nx - 2, fx | 0), tx = fx - i, k = (j * nx + i) * 6, a = (1 - tx) * (1 - ty), b = tx * (1 - ty), c = (1 - tx) * ty, e = tx * ty, k2 = k + nx * 6, f = n => B[k + n] * a + B[k + 6 + n] * b + B[k2 + n] * c + B[k2 + 6 + n] * e;
+        let r = f(0), g = f(1), l = f(2); const ao = f(3); if (matahari) { const su = x / q.w * q.lu, sv = y / q.h * q.lv; let z = matahari.nilai[0](su, sv); if (z > 0) z *= f(4); if (matahari.nilai[1]) { const z1 = matahari.nilai[1](su, sv); if (z1 > 0) z += z1 * f(5); } if (z > 0) { r += matahari.rgb[0] * z; g += matahari.rgb[1] * z; l += matahari.rgb[2] * z; } }
+        const p = S.d[sy + ((x + q.su) & sw)], R = (p & 255) * (amb[0] * ao + r / 100) * dn[0], Gn = (p >> 8 & 255) * (amb[1] * ao + g / 100) * dn[1], Bl = (p >> 16 & 255) * (amb[2] * ao + l / 100) * dn[2];
+        d[y * m.w + x] = 0xff000000 | (Bl > 255 ? 255 : Bl) << 16 | (Gn > 255 ? 255 : Gn) << 8 | (R > 255 ? 255 : R); } }
+    /* isi tepi sisa agar mip tidak menyedot hitam */
+    for (let y = 0; y < q.h; y++) for (let x = q.w; x < m.w; x++) d[y * m.w + x] = d[y * m.w + (x > (m.w + q.w) / 2 ? 0 : q.w - 1)]; for (let y = q.h; y < m.h; y++) d.copyWithin(y * m.w, (y > (m.h + q.h) / 2 ? 0 : q.h - 1) * m.w, ((y > (m.h + q.h) / 2 ? 0 : q.h - 1) + 1) * m.w);
+    for (let l = 1; l < q.tex.mips.length; l++) { const A = q.tex.mips[l - 1], M = q.tex.mips[l]; for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) { const i = y * 2 * A.w + x * 2, a = A.d[i], b = A.d[i + 1], c = A.d[i + A.w], e = A.d[i + A.w + 1]; M.d[y * M.w + x] = 0xff000000 | ((a & 0xff00ff) + (b & 0xff00ff) + (c & 0xff00ff) + (e & 0xff00ff) >>> 2 & 0xff00ff) | ((a >> 8 & 255) + (b >> 8 & 255) + (c >> 8 & 255) + (e >> 8 & 255) >> 2) << 8; } }
+  }
+
   /* ---------- pembangun mesh ---------- */
   class Builder {
-    constructor() { this.p = []; this.n = []; this.t = []; this.groups = new Map(); this.at(0, 0, 0, 0); }
+    constructor() { this.p = []; this.n = []; this.t = []; this.groups = new Map(); this.kk = []; this.at(0, 0, 0, 0); }
+    kotakDunia(x0, y0, z0, x1, y1, z1) { const c = Math.abs(this.ca), s = Math.abs(this.sa), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, hx = (x1 - x0) / 2, hz = (z1 - z0) / 2, X = mx * this.ca + mz * this.sa + this.ox, Z = -mx * this.sa + mz * this.ca + this.oz, a = hx * c + hz * s, b = hx * s + hz * c; this.kk.push([X - a, y0 + this.oy, Z - b, X + a, y1 + this.oy, Z + b]); }
     at(x, y, z, a = 0) { this.ox = x; this.oy = y; this.oz = z; this.ca = Math.cos(a); this.sa = Math.sin(a); return this; }
     vert(x, y, z, nx, ny, nz, u, v) {
       const c = this.ca, s = this.sa;
@@ -122,7 +149,7 @@ const Engine = (() => {
     /* kotak: pusat-bawah di (x,y,z). tex tunggal atau {f,k,l,r,t,b} */
     box(x, y, z, w, h, d, tex, o = {}) {
       const X = w / 2, Z = d / 2, s = tex.mips ? null : tex, T = k => s ? (s[k] || s.s) : tex;
-      const x0 = x - X, x1 = x + X, y1 = y + h, z0 = z - Z, z1 = z + Z, r = o.rep || 0;
+      const x0 = x - X, x1 = x + X, y1 = y + h, z0 = z - Z, z1 = z + Z, r = o.rep || 0; this.kotakDunia(x0, y, z0, x1, y1, z1);
       const q = (a, b, c, dd, k, lu, lv) => { const m = T(k); if (m) this.quad(a, b, c, dd, m, r ? { ...o, u1: lu * r, v1: lv * r } : o); };
       q([x0, y, z1], [x1, y, z1], [x1, y1, z1], [x0, y1, z1], 'f', w, h);
       q([x1, y, z0], [x0, y, z0], [x0, y1, z0], [x1, y1, z0], 'k', w, h);
@@ -134,7 +161,7 @@ const Engine = (() => {
     }
     /* permukaan putar; prof = [[jari2, y, geserZ?], ...] dari bawah ke atas; depan (+z) di u=0.5 */
     lathe(x, z, prof, seg, tex, o = {}) {
-      const sx = o.sx || 1, sz = o.sz || 1, base = this.p.length / 3, idx = this.grp(tex, o), m = prof.length;
+      const sx = o.sx || 1, sz = o.sz || 1, base = this.p.length / 3, idx = this.grp(tex, o), m = prof.length; { const q = Math.max(...prof.map(p => p[0])) * .8, ys = prof.map(p => p[1]); this.kotakDunia(x - q * sx, Math.min(...ys), z - q * sz, x + q * sx, Math.max(...ys), z + q * sz); }
       for (let j = 0; j < m; j++) {
         const pa = prof[Math.max(0, j - 1)], pb = prof[Math.min(m - 1, j + 1)];
         const dy = pb[1] - pa[1], dr = pb[0] - pa[0], L = Math.hypot(dy, dr) || 1;
@@ -160,6 +187,12 @@ const Engine = (() => {
         const k = base + j * (su + 1) + i; idx.push(k, k + 1, k + su + 2, k, k + su + 2, k + su + 1);
       }
       return this;
+    }
+    /* kisi bebas: f(i,j) -> [x,y,z,u,v]; normal dihitung dari bentuknya */
+    kisi(n, m, f, tex, o = {}) {
+      const base = this.p.length / 3, idx = this.grp(tex, o), P = []; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) P.push(f(i, j)); const at = (i, j) => P[Math.max(0, Math.min(m, j)) * (n + 1) + Math.max(0, Math.min(n, i))];
+      for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const a = at(i - 1, j), b = at(i + 1, j), c = at(i, j - 1), d = at(i, j + 1), ex = b[0] - a[0], ey = b[1] - a[1], ez = b[2] - a[2], fx = d[0] - c[0], fy = d[1] - c[1], fz = d[2] - c[2]; let nx = ey * fz - ez * fy, ny = ez * fx - ex * fz, nz = ex * fy - ey * fx; const l = Math.hypot(nx, ny, nz) || 1, q = at(i, j); this.vert(q[0], q[1], q[2], nx / l, ny / l, nz / l, q[3], q[4]); }
+      for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const k = base + j * (n + 1) + i; idx.push(k, k + 1, k + n + 2, k, k + n + 2, k + n + 1); } return this;
     }
     limb(ax, ay, az, bx, by, bz, r1, r2, seg, tex, o = {}) {
       const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz) || 1, wx = dx / L, wy = dy / L, wz = dz / L;
@@ -209,10 +242,10 @@ const Engine = (() => {
 
   /* inst: {x,y,z,ry,s,lamp,warp,alpha} atau {m:[9 putaran, 3 geser],lamp,alpha} untuk tulang; null untuk mesh statis yang sudah dipanggang */
   function draw(m, inst) {
-    let ox = 0, oy = 0, oz = 0, c = 1, s = 0, sc = 1, lampK = null, warp = null, M = null; dz = 8;
+    let ox = 0, oy = 0, oz = 0, c = 1, s = 0, sc = 1, lampK = null, warp = null, M = null, A = null; dz = 8;
     if (inst) {
       ox = inst.x || 0; oy = inst.y || 0; oz = inst.z || 0; sc = inst.s || 1; c = Math.cos(inst.ry || 0); s = Math.sin(inst.ry || 0);
-      lampK = inst.lamp; warp = inst.warp || null; M = inst.m || null; if (inst.alpha !== undefined) { dz = Math.round(inst.alpha * 8); if (dz < 1) return; }
+      lampK = inst.lamp; if (lampK && lampK.length) { A = lampK; lampK = A[3]; } warp = inst.warp || null; M = inst.m || null; if (inst.alpha !== undefined) { dz = Math.round(inst.alpha * 8); if (dz < 1) return; }
     }
     const mc = m.c; let wx, wy, wz;
     if (M) { wx = M[0] * mc[0] + M[1] * mc[1] + M[2] * mc[2] + M[9] - cam.x; wy = M[3] * mc[0] + M[4] * mc[1] + M[5] * mc[2] + M[10] - cam.y; wz = M[6] * mc[0] + M[7] * mc[1] + M[8] * mc[2] + M[11] - cam.z; }
@@ -237,7 +270,7 @@ const Engine = (() => {
       x -= cam.x; y -= cam.y; z -= cam.z;
       const d = Math.sqrt(x * x + y * y + z * z) || 1, dot = -(nx * x + ny * y + nz * z) / d;
       SF[i] = 60 + 180 * (dot < 0 ? -dot * 0.8 : dot);
-      SL[i] = lampK === null || lampK === undefined ? m.lamp[i] : lampK * (0.75 + 0.35 * ny);
+      if (A) { const t = (nx * A[0] + ny * A[1] + nz * A[2]) * .85 + .15; SL[i] = A[3] * (.8 + .2 * ny) + (t > 0 ? A[4] * t : 0); } else SL[i] = lampK === null || lampK === undefined ? m.lamp[i] : lampK * (0.75 + 0.35 * ny);
       const zz = x * fx + y * fy + z * fz;
       X[i] = x * rx + y * ry + z * rz; Y[i] = x * ux + y * uy + z * uz; Z[i] = zz;
       if (zz > NEAR) { const iz = 1 / zz; IZ[i] = iz; SX[i] = HW + X[i] * FOC * iz; SY[i] = HH - Y[i] * FOC * iz; }
@@ -316,6 +349,7 @@ const Engine = (() => {
       let x0 = Math.ceil(xl), x1 = Math.ceil(xr) - 1; if (x0 < 0) x0 = 0; if (x1 >= W) x1 = W - 1; if (x0 > x1) continue;
       const px = x0 - ax, py = y - ay;
       let iz = z0 + zx * px + zy * py, u = u0 + uxx * px + uyy * py, v = v0 + vx * px + vy * py, l = l0 + lx * px + ly * py, f = f0 + ffx * px + ffy * py;
+      if (tx.bayang) { for (let i = y * W + x0, e = y * W + x1; i <= e; i++) { if (iz >= zb[i]) { const z = 1 / iz, k = td[(((v * z) & mv) << sh) | ((u * z) & mu)] & 255, q0 = 256 - (k * l * z / 300 | 0), q = q0 < 0 ? 0 : q0, p = col[i]; if (q < 255) col[i] = 0xff000000 | ((p & 0xff00ff) * q >>> 8 & 0xff00ff) | ((p >>> 8 & 255) * q >>> 8) << 8; } iz += zx; u += uxx; v += vx; l += lx; } continue; }
       for (let i = y * W + x0, e = y * W + x1; i <= e; i++) {
         if (iz > zb[i]) {
           const z = 1 / iz, p = td[(((v * z) & mv) << sh) | ((u * z) & mu)];
@@ -325,6 +359,23 @@ const Engine = (() => {
           }
         }
         iz += zx; u += uxx; v += vx; l += lx; f += ffx;
+      }
+    }
+  }
+
+  const LR = new Float32Array(256), LG = new Float32Array(256), LB = new Float32Array(256), TR = new Int32Array(1024), TG = new Int32Array(1024), TB = new Int32Array(1024), GN = new Float32Array(8192 + 1024); let VV = null, vvK = -1;
+  function selesaiCepat(o, ar, ag, ab, lr, lg, lb, lk, gk, tr, tg, tb, vig, sk, hor) {
+    for (let i = 0; i < 256; i++) { const L = i >= 200 ? i * .01 : i * lk; LR[i] = (ar + L * lr) * tr; LG[i] = (ag + L * lg) * tg; LB[i] = (ab + L * lb) * tb; } for (let i = 0; i < 1024; i++) { const t = tone[i] & 0xfc; TR[i] = t; TG[i] = t << 8; TB[i] = 0xff000000 | t << 16; }
+    if (!VV || VV.length !== W * H || vvK !== vig) { vvK = vig; VV = new Float32Array(W * H); for (let i = 0; i < W * H; i++) VV[i] = 1 - vig * vg[i]; }
+    const sky = o.sky, V = VV, [gr, gg, gb] = o.fog;
+    for (let y = il ? ph : 0; y < H; y += 1 + il) {
+      let i = y * W, nz = (Math.random() * 7000) | 0; const by = (y & 3) << 2, b0 = BAY[by] * .7, b1 = BAY[by | 1] * .7, b2 = BAY[by | 2] * .7, b3 = BAY[by | 3] * .7;
+      for (let x = 0; x < W; x++, i++, nz++) {
+        const gn = noise[nz] * gk + ((x & 2) ? (x & 1) ? b3 : b2 : (x & 1) ? b1 : b0); let c, r, g, b;
+        if (zb[i] === 0) { const v1 = V[i]; if (sky) { const s = sky.mips[0], u = ((colAng[x] + cam.yaw) * 0.15915494 * s.w) & (s.w - 1); let v = ((y - hor) / FOC * 0.62 + 1) * s.h | 0; v = v < 0 ? 0 : v >= s.h ? s.h - 1 : v; const p = s.d[(v << s.sh) | u]; r = (p & 255) * sk * tr * v1; g = (p >> 8 & 255) * sk * tg * v1; b = (p >> 16 & 255) * sk * tb * v1; } else { r = gr * tr * v1; g = gg * tg * v1; b = gb * tb * v1; } }
+        else { c = col[i]; const L = lit[i] >> 8, v = V[i]; r = (c & 255) * LR[L] * v; g = (c >> 8 & 255) * LG[L] * v; b = (c >> 16 & 255) * LB[L] * v; }
+        let R = (r + gn) | 0, G = (g + gn) | 0, B = (b + gn) | 0; if (R < 0) R = 0; else if (R > 1023) R = 1023; if (G < 0) G = 0; else if (G > 1023) G = 1023; if (B < 0) B = 0; else if (B > 1023) B = 1023;
+        out[i] = TB[B] | TG[G] | TR[R];
       }
     }
   }
@@ -339,7 +390,8 @@ const Engine = (() => {
     const mx = lim + Math.max(-lim, Math.min(lim, (o.mx || 0) * H | 0)), my = limy + Math.max(-limy, Math.min(limy, (o.my || 0) * H | 0));
     let nz = (Math.random() * 8192) | 0; const sky = o.sky;
     const hor = H / 2 + Math.tan(cam.pitch) * FOC;
-    for (let y = il ? ph : 0, i = y * W; y < H; y += 1 + il, i += il * W) {
+    const cepat = !o.flash && ds < .02 && !globalThis.LAMBAT; if (cepat) selesaiCepat(o, ar, ag, ab, lr, lg, lb, lk, gk, tr, tg, tb, vig, sk, hor);
+    else for (let y = il ? ph : 0, i = y * W; y < H; y += 1 + il, i += il * W) {
       let mi = (y + my) * MW + mx; const by = (y & 3) << 2;
       for (let x = 0; x < W; x++, i++, mi++) {
         const iz = zb[i]; let r, g, b;
@@ -426,5 +478,5 @@ const Engine = (() => {
     quality.mode = q; quality.ceil = 5; il = q === 'darurat' ? 1 : 0;
     quality.tier = q === 'kentang' || q === 'darurat' ? 0 : q === 'ringan' ? 1 : q === 'sedang' ? 3 : q === 'tinggi' ? 5 : 2; fit();
   }
-  return { get il() { return il; }, init, resize, snap, setMask, get fov() { return fov; }, setFov, setTone, setAtt, tex, Builder, begin, draw, resolve, bake, lampAt, cam, stats, quality, fit, tune, setQuality, get W() { return W; }, get H() { return H; } };
+  return { kulit, masak, get il() { return il; }, init, resize, snap, setMask, get fov() { return fov; }, setFov, setTone, setAtt, tex, Builder, begin, draw, resolve, bake, lampAt, cam, stats, quality, fit, tune, setQuality, get W() { return W; }, get H() { return H; } };
 })();

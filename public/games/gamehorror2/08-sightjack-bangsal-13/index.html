@@ -3,60 +3,66 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#070a09">
+  <meta name="theme-color" content="#030505">
   <title>SIGHT-JACK: BANGSAL 13</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
-  <script src="../shared/horror-fx.js" defer></script>
-  <script src="../shared/horror-audio-pro.js" defer></script>
-  <script src="../shared/horror-mic.js" defer></script>
-  <script defer src="audio.js"></script>
-  <script defer src="game.js"></script>
   <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
 <body>
   <div id="phone-shell" class="phone-shell">
-    <!-- TOP HUD -->
-    <header id="hud-top" class="hud-top hidden">
-      <div class="hud-left">
-        <div class="hud-room-row">
-          <span id="hud-room" class="hud-room">KAMAR MAYAT</span>
-          <span id="hud-hard-badge" class="hard-badge hidden">EKSTREM</span>
-        </div>
-        <div class="hud-stats-row">
-          <span id="hud-fuses" class="hud-chip">⚡ SEKRING 0/3</span>
-          <span id="hud-lore" class="hud-chip chip-dim">📄 0/3</span>
-        </div>
-      </div>
-      <div class="hud-right">
-        <span id="hud-mic-indicator" class="hud-mic-indicator hidden" title="Mikrofon Aktif" aria-label="Mikrofon Aktif"><i class="mic-live-dot"></i></span>
-        <span id="hud-clock" class="hud-clock">02:00</span>
-        <button id="btn-mute" class="icon-btn" type="button" aria-label="Suara">🔊</button>
-        <button id="btn-help" class="icon-btn" type="button" aria-label="Pantangan dan Jeda">?</button>
-      </div>
-    </header>
 
-    <!-- MAIN GAME VIEWPORT -->
+    <!-- ==================== FULL-BLEED LIVE HOSPITAL STAGE ==================== -->
     <main id="stage-wrap" class="stage-wrap">
-      <canvas id="game-canvas" width="360" height="520" aria-label="Area Bangsal 13"></canvas>
+      <canvas id="game-canvas" width="240" height="360" aria-label="Bangsal 13"></canvas>
 
-      <!-- DIRECTIONAL AUDIO-RADAR EDGE GLOWS -->
-      <div id="radar-top" class="radar-edge radar-top"></div>
-      <div id="radar-bottom" class="radar-edge radar-bottom"></div>
-      <div id="radar-left" class="radar-edge radar-left"></div>
-      <div id="radar-right" class="radar-edge radar-right"></div>
+      <!-- Directional Audio-Radar Edge Glows -->
+      <div id="radar-top" class="radar-edge radar-top" aria-hidden="true"></div>
+      <div id="radar-bottom" class="radar-edge radar-bottom" aria-hidden="true"></div>
+      <div id="radar-left" class="radar-edge radar-left" aria-hidden="true"></div>
+      <div id="radar-right" class="radar-edge radar-right" aria-hidden="true"></div>
 
-      <!-- HIDING OVERLAY -->
-      <div id="hide-overlay" class="hide-overlay hidden">
-        <div class="hide-tag">BERSEMBUNYI — TAHAN NAPAS</div>
+      <!-- Minimal Translucent Top HUD -->
+      <header id="hud-top" class="hud-top hidden">
+        <div class="hud-left">
+          <div class="hud-room-row">
+            <span id="hud-room" class="hud-room">KAMAR MAYAT</span>
+            <span id="hud-hard-badge" class="hard-badge hidden">EKSTREM</span>
+          </div>
+          <div class="hud-stats-row">
+            <span id="hud-fuses" class="hud-stat">
+              <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span id="hud-fuses-txt">SEKRING 0/3</span>
+            </span>
+            <span id="hud-lore" class="hud-stat dim">
+              <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <span id="hud-lore-txt">0/3</span>
+            </span>
+          </div>
+        </div>
+        <div class="hud-right">
+          <span id="hud-mic-indicator" class="hud-mic-indicator hidden" title="Mikrofon Aktif" aria-label="Mikrofon Aktif"><i class="mic-live-dot"></i></span>
+          <span id="hud-clock" class="hud-clock">02:00</span>
+          <button id="btn-mute" class="hud-icon" type="button" aria-label="Suara">
+            <svg id="ico-sound-on" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"/></svg>
+            <svg id="ico-sound-off" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="hidden"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          </button>
+          <button id="btn-help" class="hud-icon" type="button" aria-label="Catatan dan Jeda">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Hiding Curtain Slit Overlay -->
+      <div id="hide-overlay" class="hide-overlay hidden" aria-hidden="true">
+        <div class="hide-tag">di balik tirai — tahan napas</div>
       </div>
 
-      <!-- SIGHT-JACK VHS CRIMSON OVERLAY -->
-      <div id="sj-overlay" class="sj-overlay hidden">
-        <div class="sj-scanlines"></div>
-        <div class="sj-vignette"></div>
+      <!-- Sight-Jack Crimson CRT Overlay -->
+      <div id="sj-overlay" class="sj-overlay hidden" aria-hidden="true">
         <div class="sj-hud-top">
-          <span class="sj-rec"><i class="rec-dot"></i> SIGHT-JACK // CH-13</span>
-          <span id="sj-signal" class="sj-signal">SINYAL: --</span>
+          <span class="sj-rec"><i class="rec-dot"></i> TAUTAN // CH-13</span>
+          <span id="sj-signal" class="sj-signal">SINYAL --%</span>
         </div>
         <div id="sj-crosshair" class="sj-crosshair">
           <span class="ch-tl"></span><span class="ch-tr"></span>
@@ -64,159 +70,168 @@
         </div>
         <div class="sj-hud-bottom">
           <div id="sj-room-label" class="sj-room-label">MATA ENTITAS: KORIDOR UTARA</div>
-          <div id="sj-alert-text" class="sj-alert-text">MENYELARASKAN PENGLIHATAN...</div>
+          <div id="sj-alert-text" class="sj-alert-text">menyelaraskan penglihatan...</div>
+          <div class="sj-link-track">
+            <div id="sj-link-fill" class="sj-link-fill"></div>
+          </div>
         </div>
       </div>
 
-      <!-- JUMPSCARE FLASH OVERLAY -->
-      <div id="scare-flash" class="scare-flash hidden"></div>
+      <!-- Subtle Inner Thought / Atmospheric Caption -->
+      <div id="toast-banner" class="room-caption hidden" role="status" aria-live="polite"></div>
 
-      <!-- CONTEXTUAL / META TOAST -->
-      <div id="toast-banner" class="toast-banner hidden"></div>
-
-      <!-- FUSE PROGRESS BAR -->
+      <!-- Fuse Repair Progress Bar -->
       <div id="fuse-progress-wrap" class="fuse-progress-wrap hidden">
-        <div class="fuse-progress-label">MEMASANG SEKRING...</div>
+        <div class="fuse-progress-label">MENYAMBUNG SEKRING...</div>
         <div class="fuse-progress-track">
           <div id="fuse-progress-fill" class="fuse-progress-fill"></div>
         </div>
       </div>
+
+      <!-- Bottom Tactile Thumb Deck (Overlaid Cleanly on Viewport) -->
+      <footer id="controls-deck" class="controls-deck hidden">
+        <button id="btn-action" class="tac-btn btn-action" type="button" disabled>
+          <span id="btn-action-icon" class="tac-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+          </span>
+          <span id="btn-action-label" class="tac-main">DEKATI OBJEK</span>
+          <span id="btn-action-sub" class="tac-sub">sekring / tirai / lift</span>
+        </button>
+
+        <button id="btn-sightjack" class="tac-btn btn-sightjack" type="button">
+          <span class="tac-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          </span>
+          <span class="tac-main">SIGHT-JACK</span>
+          <span id="sj-btn-sub" class="tac-sub">tahan: intip matanya</span>
+          <span id="sj-heat-bar" class="tac-bar"></span>
+        </button>
+      </footer>
     </main>
 
-    <!-- BOTTOM THUMB DECK -->
-    <footer id="controls-deck" class="controls-deck hidden">
-      <button id="btn-action" class="deck-btn btn-action" type="button" disabled>
-        <span id="btn-action-icon" class="deck-icon">✋</span>
-        <span id="btn-action-label" class="deck-label">DEKATI OBJEK</span>
-        <span id="btn-action-sub" class="deck-sub">SEKRING / TIRAI / LIFT</span>
-      </button>
-      <button id="btn-sightjack" class="deck-btn btn-sightjack" type="button">
-        <span class="deck-icon">👁️</span>
-        <span class="deck-label">PEKA / SIGHT-JACK</span>
-        <span class="deck-sub">TAHAN: INTIP MATA ENTITAS</span>
-      </button>
-    </footer>
-
-    <!-- START SCREEN -->
-    <section id="screen-start" class="overlay-screen">
-      <div class="screen-inner">
-        <div class="start-top-meta">
-          <span class="hospital-stamp">RSUD LAMA // LT. 13 TERSEGEL</span>
-          <span id="start-clock" class="hospital-clock">00:00 WIB</span>
+    <!-- ==================== DIEGETIC START VEIL ==================== -->
+    <section id="screen-start" class="start-veil" aria-label="Layar Mulai">
+      <div class="start-top-row">
+        <a href="../index.html" class="minimal-link">← antologi</a>
+        <div class="sensor-row">
+          <button id="btn-hard-mode" class="sensor-chip" type="button" aria-pressed="false" title="Shift Malam Ekstrem">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L4 7v6c0 5 3.5 8.5 8 9 4.5-.5 8-4 8-9V7l-8-5z"/></svg>
+            <span id="hard-mode-text">Ekstrem</span>
+          </button>
+          <button id="btn-mic-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Mode Mikrofon">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+            <span id="mic-toggle-text">Mic</span>
+          </button>
+          <button id="btn-gyro-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Gyroscope">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+            <span id="gyro-toggle-text">Gyro</span>
+          </button>
         </div>
+      </div>
 
-        <div class="title-block">
-          <p class="title-kicker">BERKAS KASUS #13 — 1998</p>
-          <h1 class="game-title">SIGHT-JACK:<br><span>BANGSAL 13</span></h1>
-          <p class="title-tagline">Jangan percaya koridor yang sunyi. Intip lewat matanya sebelum dia berdiri tepat di belakangmu.</p>
+      <div class="start-center">
+        <p id="start-clock" class="start-clock">02:00 WIB • RSUD LAMA</p>
+        <p class="start-kicker">SIGHT-JACK</p>
+        <h1 class="start-title">BANGSAL 13</h1>
+        <p class="start-sub">lantai tersegel • arsip 1998</p>
+        <p id="start-meta-msg" class="start-memory"></p>
+      </div>
+
+      <div class="start-bottom">
+        <div class="start-meta-strip">
+          <span id="stat-wins">lolos 0</span>
+          <span class="meta-sep">·</span>
+          <span id="stat-lore">arsip 0/3</span>
+          <span class="meta-sep">·</span>
+          <span id="stat-deaths">gugur 0</span>
         </div>
-
-        <div class="earphone-banner">
-          <span>🎧</span> GUNAKAN EARPHONE — MATIKAN LAMPU
-        </div>
-
-        <p id="start-meta-msg" class="meta-whisper"></p>
-
-        <div class="pantangan-box">
-          <div class="pantangan-title">PANTANGAN BANGSAL 13</div>
-          <ul>
-            <li><strong>Geser layar</strong> (atau WASD) untuk berjalan &amp; mengarahkan senter.</li>
-            <li><strong>Tahan PEKA / SIGHT-JACK</strong> untuk membajak penglihatan <em>Suster Tanpa Wajah</em> secara langsung.</li>
-            <li>Pasang <strong>3 Sekring Listrik</strong>, bersembunyi di balik <strong>tirai/kolong ranjang</strong>, lalu kabur lewat <strong>Lift Darurat</strong>.</li>
-          </ul>
-        </div>
-
-        <div class="start-stats-bar">
-          <span id="stat-wins">Lolos: 0</span>
-          <span id="stat-lore">Rekam Medis: 0/3</span>
-          <span id="stat-deaths">Gugur: 0</span>
-        </div>
-
-        <button id="btn-hard-mode" class="mode-toggle-btn" type="button">
-          <span class="mode-dot"></span>
-          <span id="hard-mode-text">SHIFT MALAM EKSTREM: NONAKTIF</span>
-        </button>
-
-        <button id="btn-mic-toggle" class="mode-toggle-btn mic-toggle-btn" type="button">
-          <span class="mode-dot"></span>
-          <span id="mic-toggle-text">🎙️ MODE MIKROFON: MATI (OPSIONAL)</span>
-        </button>
-
-        <button id="btn-start" class="primary-btn" type="button">
+        <p class="start-earphone">gunakan earphone. matikan lampu kamar.</p>
+        <button id="btn-start" class="btn-enter" type="button">
           MASUK BANGSAL 13
         </button>
-
-        <div class="start-footer-links">
-          <a href="../index.html" class="back-link">← Kembali ke Menu Antologi</a>
-        </div>
+        <p class="start-hint">geser layar untuk jalan • tahan sight-jack untuk intip matanya • pasang 3 sekring lalu buka lift</p>
       </div>
     </section>
 
-    <!-- HELP / PAUSE MODAL -->
-    <section id="modal-help" class="overlay-screen modal-dim hidden">
-      <div class="modal-card">
-        <div class="modal-header">
-          <h2>PANTANGAN &amp; JEDA</h2>
-          <span class="modal-tag">WAKTU DIHENTIKAN</span>
+    <!-- ==================== PAUSE / FIELD NOTES MODAL ==================== -->
+    <section id="modal-help" class="modal-veil hidden" role="dialog" aria-modal="true" aria-label="Catatan dan Jeda">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <span>CATATAN JAGA • JEDA</span>
+          <button id="btn-resume" class="modal-x" type="button">Lanjutkan</button>
         </div>
-        <div class="modal-body">
-          <ul class="help-list">
-            <li><strong>👁️ SIGHT-JACK (Tahan / Spasi):</strong> Lihat koridor persis dari mata Suster. Jika kau melihat <em>punggungmu sendiri</em> di layar merah—dia tepat di belakangmu!</li>
-            <li><strong>🛏️ BERSEMBUNYI (E / Tombol Aksi):</strong> Masuk ke balik tirai atau kolong ranjang sebelum dia melihatmu masuk. Kau tetap bisa menahan <em>Sight-Jack</em> sambil bersembunyi!</li>
-            <li><strong>⚡ SEKRING (Tahan 2 detik):</strong> Percikan listrik bisa memancing perhatiannya jika dia dekat.</li>
-            <li><strong>🔴 RADAR TEPI LAYAR:</strong> Cahaya merah di tepi layar menandakan arah langkah &amp; seretan tiang infusnya.</li>
+        <div class="crumpled-note">
+          <p class="cn-stamp">RSUD LAMA • LANTAI 13</p>
+          <ul class="cn-list">
+            <li><strong>sight-jack (tahan / spasi):</strong> lihat koridor langsung dari mata suster ngesot yang merayap. kalau punggungmu tampak di layar merah, dia sudah tepat di belakangmu.</li>
+            <li class="blood">jangan tahan sight-jack terlalu lama. tautan optik membuat dia merasakan arahmu.</li>
+            <li><strong>sembunyi (e / tombol aksi):</strong> masuk ke balik tirai sebelum dia melihatmu. kamu tetap bisa menahan sight-jack dari dalam tirai.</li>
+            <li><strong>3 sekring listrik:</strong> tahan 2 detik untuk menyambung. percikannya memancing dia mendekat.</li>
           </ul>
-          <div id="help-lore-progress" class="help-lore-box">Rekam Medis ditemukan: 0/3</div>
+          <p id="help-lore-progress" class="cn-sign">rekam medis ditemukan: 0/3</p>
         </div>
-        <div class="modal-actions">
-          <button id="btn-resume" class="primary-btn" type="button">LANJUTKAN</button>
-          <button id="btn-pause-restart" class="secondary-btn" type="button">ULANGI DARI KAMAR MAYAT</button>
-          <a href="../index.html" class="back-link">← Kembali ke Menu Antologi</a>
+        <div class="modal-foot-actions">
+          <button id="btn-pause-restart" class="btn-ghost" type="button">Ulangi dari Kamar Mayat</button>
+          <a href="../index.html" class="minimal-link center">← kembali ke antologi</a>
         </div>
       </div>
     </section>
 
-    <!-- MEDICAL LORE NOTE MODAL -->
-    <section id="modal-lore" class="overlay-screen modal-dim hidden">
-      <div class="modal-card lore-card">
-        <div class="lore-header">
-          <span id="lore-code" class="lore-code">REKAM MEDIS #01</span>
-          <span id="lore-date" class="lore-date">13 OKT 1998</span>
+    <!-- ==================== MEDICAL LORE CHART MODAL ==================== -->
+    <section id="modal-lore" class="modal-veil hidden" role="dialog" aria-modal="true" aria-label="Rekam Medis">
+      <div class="modal-sheet lore-sheet">
+        <div class="lore-meta">
+          <span id="lore-code">REKAM MEDIS #01</span>
+          <span id="lore-date">13 OKT 1998</span>
         </div>
-        <h3 id="lore-title" class="lore-title">Catatan Jaga Malam</h3>
+        <h3 id="lore-title" class="lore-title">catatan jaga malam</h3>
         <p id="lore-body" class="lore-body"></p>
-        <div class="lore-stamp">RSUD LAMA — ARSIP TERSEGEL</div>
-        <button id="btn-close-lore" class="primary-btn" type="button">TUTUP BERKAS</button>
+        <p class="lore-stamp">arsip rsud lama • disegel november 1998</p>
+        <button id="btn-close-lore" class="btn-enter small" type="button">SIMPAN BERKAS</button>
       </div>
     </section>
 
-    <!-- GAME OVER SCREEN -->
-    <section id="screen-gameover" class="overlay-screen screen-blood hidden">
-      <div class="screen-inner center-screen">
-        <p class="end-kicker">SINYAL TERPUTUS // BANGSAL 13</p>
-        <h2 class="end-title blood-title">KAU TERTANGKAP</h2>
-        <p id="death-reason" class="end-desc">Suster Tanpa Wajah menemukanmu di kegelapan.</p>
-        <div id="death-stats" class="end-stats-card"></div>
-        <button id="btn-retry" class="primary-btn danger-btn" type="button">BANGUN DI KAMAR MAYAT</button>
-        <a href="../index.html" class="back-link">← Kembali ke Menu Antologi</a>
+    <!-- ==================== GAME OVER VEIL ==================== -->
+    <section id="screen-gameover" class="end-veil bad hidden" aria-label="Tertangkap">
+      <div class="end-inner">
+        <div class="end-kicker">SINYAL TERPUTUS • BANGSAL 13</div>
+        <h2 class="end-title">KAMU TIDAK TURUN</h2>
+        <p id="death-reason" class="end-cause">suster ngesot menemukanmu sebelum pintu lift sempat menyala.</p>
+        <p id="death-tip" class="end-tip">tahan sight-jack singkat sebelum melintasi persimpangan, dan hindari menahan terlalu lama saat dia sudah dekat.</p>
+        <div id="death-stats" class="end-stats"></div>
+        <button id="btn-retry" class="btn-enter" type="button">BANGUN DI KAMAR MAYAT</button>
+        <a href="../index.html" class="minimal-link center">← kembali ke antologi</a>
       </div>
     </section>
 
-    <!-- VICTORY SCREEN -->
-    <section id="screen-victory" class="overlay-screen screen-escape hidden">
-      <div class="screen-inner center-screen">
-        <p id="victory-kicker" class="end-kicker escape-kicker">LIFT DARURAT TERBUKA — LANTAI DASAR</p>
-        <h2 class="end-title escape-title">LOLOS DARI BANGSAL 13</h2>
-        <p id="victory-desc" class="end-desc">Pintu lift menutup tepat saat tiang infus berkarat menghantam celah besi. Tapi di pantulan cermin lift, matamu masih menyisakan bias merah.</p>
-        <div id="victory-stats" class="end-stats-card"></div>
-        <button id="btn-replay" class="primary-btn escape-btn" type="button">MASUK KEMBALI</button>
-        <a href="../index.html" class="back-link">← Kembali ke Menu Antologi</a>
+    <!-- ==================== VICTORY VEIL ==================== -->
+    <section id="screen-victory" class="end-veil dawn hidden" aria-label="Lolos">
+      <div class="end-inner">
+        <div id="victory-kicker" class="end-kicker">LIFT DARURAT • LANTAI DASAR</div>
+        <h2 id="victory-title" class="end-title">PINTU BESI MENUTUP</h2>
+        <p id="victory-desc" class="end-cause"></p>
+        <div class="final-note-card">
+          <div id="victory-note-head" class="fn-head">CATATAN LIFT • 04:13</div>
+          <div id="victory-note-body" class="fn-body"></div>
+        </div>
+        <div id="victory-endings-bar" class="endings-row"></div>
+        <div id="victory-stats" class="end-stats"></div>
+        <button id="btn-replay" class="btn-enter dawn-btn" type="button">MASUK KEMBALI</button>
+        <a href="../index.html" class="minimal-link center">← kembali ke antologi</a>
       </div>
     </section>
   </div>
+
+  <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/horror-audio-pro.js" defer></script>
+  <script src="../shared/horror-mic.js" defer></script>
+  <script src="../shared/horror-gyro.js" defer></script>
+  <script src="../shared/horror-artisanal.js" defer></script>
   <script src="../shared/horror-share.js" defer></script>
-  <script>window.addEventListener('DOMContentLoaded',function(){if(window.HorrorShare)HorrorShare.attachAuto({"title":"SIGHT-JACK: BANGSAL 13","code":"ARSIP #08","ghostKind":"kuntilanak","storageKey":"sightjack_rs13_v1"});});</script>
   <script src="../shared/warungindie-sdk.js" defer></script>
+  <script src="audio.js" defer></script>
+  <script src="game.js" defer></script>
+  <script>window.addEventListener('DOMContentLoaded',function(){if(window.HorrorShare)HorrorShare.attachAuto({"title":"SIGHT-JACK: BANGSAL 13","code":"ARSIP #08","ghostKind":"kuntilanak","storageKey":"sightjack_rs13_v1"});});</script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>
 </html>

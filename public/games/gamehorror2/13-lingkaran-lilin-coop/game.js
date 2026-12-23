@@ -1,21 +1,60 @@
 /* ============================================================================
    game.js — LINGKARAN LILIN (2–6 PEMAIN, 1 HP PASS-AND-PLAY) — Game 13
-   Pure Vanilla JS • Mobile-First Portrait 9:16 • Works online & offline
+   10x Loop Artisanal Horror Overhaul:
+   Loop 1: Baked wood/plaster ritual room, woven tikar, brass incense, melting wax
+   Loop 2: 2-frame 6 FPS uncanny entity portraits + creeping shadow fingers
+   Loop 3: Per-pixel candle night-pass, Bayer 4x4 dither, RGB aberration, draft
+   Loop 4: Zero-emoji diegetic veils, SVG icons, setPointerCapture hold controls
+   Loop 5: Spatial 3D binaural foley, crackle, circling steps, vacuum dread-beat
+   Loop 6: Interactive cold draft flame-shielding, mic/gyro tension, peripheral cues
+   Loop 7: Authentic lowercase Indonesian prompts/clues + 5 replayable endings
+   Loop 8: 0.35s vacuum dread-beat + 3-frame lunging jumpscare + dawn payoff
    ============================================================================ */
 (function () {
   'use strict';
 
   var STORAGE_KEY = 'lingkaran_lilin_v1';
   var DEFAULT_NAMES = ['Raka', 'Sari', 'Dimas', 'Nadia', 'Bima', 'Tari'];
-  var CANDLE_NAMES = ['Lilin Utara (#1)', 'Lilin Timur (#2)', 'Lilin Selatan (#3)'];
-  var NIGHT_CLOCKS = ['02:00 WIB', '02:45 WIB', '03:30 WIB', '04:10 WIB', '04:30 SUBUH'];
+  var CANDLE_NAMES = ['lilin utara (#1)', 'lilin timur (#2)', 'lilin selatan (#3)'];
+  var NIGHT_CLOCKS = ['02:00 WIB', '02:44 WIB', '03:18 WIB', '03:56 WIB', '04:30 SUBUH'];
   var HOLD_DURATION_MS = 450;
   var BASE_TITLE = 'Lingkaran Lilin (2–6 Pemain) — Antologi Malam 02:00';
 
+  var VW = 240;
+  var VH = 360;
+
+  // Authentic lowercase Indonesian folk-horror ritual whisper prompts
+  var RITUAL_WHISPERS = [
+    'jangan menoleh ke belakang bahu kirimu sampai giliranmu selesai.',
+    'pegang ponsel dengan kedua tangan. api lilin membaca getaran jarimu.',
+    'tatap teman di sebelah kananmu sejenak. perhatikan apakah ia berkedip.',
+    'bau kemenyan di tengah tikar baru saja berubah amis dan dingin.',
+    'jangan sebut nama aslimu keras-keras selama lilin utara masih menyala.',
+    'kalau terdengar ketukan papan di belakangmu, tetap tundukkan kepala.',
+    'bayangan di dinding tadi bergerak setengah detik lebih lambat dari kita.',
+    'tahan napas tiga hitungan sebelum mengunci giliranmu malam ini.',
+    'ada satu pasang lutut yang terasa lebih dingin dari lantai kayu ini.',
+    'sebutkan satu nama dalam hati. sosok di luar kapur ikut mendengarnya.'
+  ];
+
+  var ENDINGS_META = [
+    { id: 'subuh_bersih', label: 'Subuh Bersih' },
+    { id: 'subuh_redup', label: 'Sisa Bara' },
+    { id: 'api_padam', label: 'Lilin Padam' },
+    { id: 'lingkaran_runtuh', label: 'Lingkaran Runtuh' },
+    { id: 'inang_menang', label: 'Inang Berkuasa' }
+  ];
+
+  var ROLE_SVGS = {
+    kesurupan: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>',
+    orang_pintar: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M3 12h18"/><circle cx="12" cy="12" r="3"/></svg>',
+    warga: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c2 3.5 4 6 4 9a4 4 0 0 1-8 0c0-3 2-5.5 4-9z"/><path d="M12 15v7"/></svg>'
+  };
+
   // --------------------------------------------------------------------------
-  // PERSISTENCE (localStorage: lingkaran_lilin_v1)
+  // PERSISTENCE (localStorage: lingkaran_lilin_v1 — Hub Compatible)
   // --------------------------------------------------------------------------
-  var saveData = { wins: 0, deaths: 0, gamesPlayed: 0, muted: false };
+  var saveData = { wins: 0, deaths: 0, gamesPlayed: 0, muted: false, endings: [] };
 
   function loadSave() {
     try {
@@ -27,6 +66,7 @@
           saveData.deaths = Number(parsed.deaths) || 0;
           saveData.gamesPlayed = Number(parsed.gamesPlayed) || 0;
           saveData.muted = !!parsed.muted;
+          saveData.endings = Array.isArray(parsed.endings) ? parsed.endings.slice(0, 12) : [];
         }
       }
     } catch (e) {}
@@ -38,25 +78,42 @@
     } catch (e) {}
   }
 
+  function unlockEnding(id) {
+    if (!id) return;
+    if (saveData.endings.indexOf(id) === -1) {
+      saveData.endings.push(id);
+    }
+  }
+
   // --------------------------------------------------------------------------
   // DOM REFERENCES
   // --------------------------------------------------------------------------
   var $ = function (id) { return document.getElementById(id); };
 
   var el = {
+    shell: $('phone-shell'),
+    canvas: $('circle-canvas'),
+    draftEdge: $('draft-edge'),
+    flashOverlay: $('flash-overlay'),
+
+    hudTop: $('hud-top'),
     hudNight: $('hud-night'),
     hudPhase: $('hud-phase'),
     hudCandles: $('hud-candles'),
     hudCandlesText: $('hud-candles-text'),
+    micDot: $('mic-live-dot'),
     btnHelp: $('btn-help'),
     btnMute: $('btn-mute'),
     iconSoundOn: $('icon-sound-on'),
     iconSoundOff: $('icon-sound-off'),
     whisperToast: $('whisper-toast'),
-    flashOverlay: $('flash-overlay'),
 
-    // Start / Setup
+    // Start veil
     screenStart: $('screen-start'),
+    btnMicToggle: $('btn-mic-toggle'),
+    micChipLbl: $('mic-chip-lbl'),
+    btnGyroToggle: $('btn-gyro-toggle'),
+    gyroChipLbl: $('gyro-chip-lbl'),
     startClockFlavor: $('start-clock-flavor'),
     startMemoryFlavor: $('start-memory-flavor'),
     btnSoloBot: $('btn-solo-bot'),
@@ -77,8 +134,10 @@
     secretPlayerTag: $('secret-player-tag'),
     secretRoleBadge: $('secret-role-badge'),
     secretRoleBox: $('secret-role-box'),
+    secretRoleIcon: $('secret-role-icon'),
     secretRoleTitle: $('secret-role-title'),
     secretRoleDesc: $('secret-role-desc'),
+    secretWhisperText: $('secret-whisper-text'),
     secretVisionBox: $('secret-vision-box'),
     actionPrompt: $('action-prompt'),
     actionChoices: $('action-choices'),
@@ -90,11 +149,15 @@
     botWaitTitle: $('bot-wait-title'),
     botWaitSub: $('bot-wait-sub'),
 
-    // Phase 2: Night Canvas
+    // Phase 2: Night Resolution
     viewNight: $('view-night'),
-    circleCanvas: $('circle-canvas'),
-    nightEventBanner: $('night-event-banner'),
     nightClockTag: $('night-clock-tag'),
+    draftWarningTag: $('draft-warning-tag'),
+    nightCaption: $('night-caption'),
+    draftControlWrap: $('draft-control-wrap'),
+    flameMeterFill: $('flame-meter-fill'),
+    btnHoldFlame: $('btn-hold-flame'),
+    flameSub: $('flame-sub'),
     nightClueList: $('night-clue-list'),
     btnToDiscuss: $('btn-to-discuss'),
 
@@ -114,41 +177,64 @@
     btnSkipVote: $('btn-skip-vote'),
     btnNextNight: $('btn-next-night'),
 
-    // Help Modal
+    // Modal & Ends
     modalHelp: $('modal-help'),
     btnCloseHelp: $('btn-close-help'),
     btnResumeHelp: $('btn-resume-help'),
     btnBackSetup: $('btn-back-setup'),
 
-    // End Screens
     screenVictory: $('screen-victory'),
+    victoryKicker: $('victory-kicker'),
     victoryTitle: $('victory-title'),
     victoryDesc: $('victory-desc'),
     victoryRoles: $('victory-roles'),
+    victoryEndings: $('victory-endings'),
     victoryStats: $('victory-stats'),
     btnReplayWin: $('btn-replay-win'),
+    btnSetupWin: $('btn-setup-win'),
 
     screenGameover: $('screen-gameover'),
+    gameoverKicker: $('gameover-kicker'),
     gameoverTitle: $('gameover-title'),
     gameoverDesc: $('gameover-desc'),
+    gameoverTip: $('gameover-tip'),
     gameoverRoles: $('gameover-roles'),
+    gameoverEndings: $('gameover-endings'),
     gameoverStats: $('gameover-stats'),
-    btnReplayOver: $('btn-replay-over')
+    btnReplayOver: $('btn-replay-over'),
+    btnSetupOver: $('btn-setup-over')
   };
+
+  // --------------------------------------------------------------------------
+  // RENDER SURFACES & ARTISANAL PRE-BAKED ASSETS
+  // --------------------------------------------------------------------------
+  var ctx = null;
+  var sceneCanvas = null;
+  var sceneCtx = null;
+  var outImg = null;
+  var bakedWood = null;
+  var bakedWall = null;
+  var portraits = {};
+  var dustMotes = [];
+  var petalSeeds = [];
+
+  var micSensor = null;
+  var gyroSensor = null;
 
   // --------------------------------------------------------------------------
   // GAME STATE
   // --------------------------------------------------------------------------
   var state = {
-    phase: 'setup', // 'setup' | 'pass' | 'night' | 'vote' | 'ended'
+    phase: 'setup', // 'setup' | 'pass' | 'night' | 'vote' | 'scare' | 'ended'
     playerCount: 4,
     soloMode: false,
     savedNames: DEFAULT_NAMES.slice(),
-    players: [],    // { id, name, role, alive, isBot, seat, cursedNight, botMem }
+    players: [],
     candles: [true, true, true],
+    waxHeight: [1.0, 1.0, 1.0],
     night: 1,
 
-    // Phase 1 turn tracking
+    // Pass phase
     passQueue: [],
     passIndex: 0,
     currentActionType: null,
@@ -156,43 +242,130 @@
     seerLocked: false,
     nightActions: {},
 
-    // Phase 2 resolution & animation
+    // Night resolution & interactive draft
     resolution: null,
     nightAnimTime: 0,
-    nightStage: 0, // 0: gather, 1: ghost loom, 2: climax fired, 3: done
+    nightStage: 0, // 0: gather, 1: cold draft + looming entity, 2: climax fired, 3: done
+    draftActive: false,
+    draftIntensity: 0,
+    draftDir: 1,
+    flameShieldHeld: false,
+    flameStability: 1.0,
+    draftShieldSuccess: false,
     smokeParticles: [],
+    incenseParticles: [],
     wardPulse: 0,
     cursePulse: 0,
 
-    // Phase 3 voting
+    // Peripheral hallucination & visual flashes
+    peripheralTimer: 4.5,
+    peripheralVis: 0,
+    peripheralSide: 1,
+    peripheralKind: 'shadow',
+    flashPower: 0,
+    darkBlind: 0,
+    dawnFactor: 0,
+
+    // Jumpscare choreography (0.35s dread-beat + 0.95s 3-frame lunge)
+    scareTimer: 0,
+    scareArchetype: 'kuntilanak',
+    scareShriekFired: false,
+    scareCallback: null,
+
+    // Voting phase
     selectedSuspectId: null,
     voteResolved: false,
     voteTimeLeft: 90,
     voteTimerAcc: 0,
 
-    // Meta
-    tension: 0.2,
+    // Meta & timing
+    paused: false,
+    tension: 0.22,
     totalTime: 0,
     lastFrameTs: 0,
     toastTimer: null,
     tabLeftCount: 0
   };
 
-  // Shared HorrorFX controllers
-  var darkAdapt = null;
-  var peripheral = null;
-  var cctx = null;
+  var runTimers = [];
 
-  // Hold-to-reveal tracking
+  function scheduleRun(fn, ms) {
+    var id = setTimeout(function () {
+      var idx = runTimers.indexOf(id);
+      if (idx !== -1) runTimers.splice(idx, 1);
+      fn();
+    }, ms);
+    runTimers.push(id);
+    return id;
+  }
+
+  function clearAllRunTimers() {
+    for (var i = 0; i < runTimers.length; i++) {
+      clearTimeout(runTimers[i]);
+    }
+    runTimers = [];
+    if (state.toastTimer) {
+      clearTimeout(state.toastTimer);
+      state.toastTimer = null;
+    }
+  }
+
+  function resetHoldInputs() {
+    if (holdState.rafId) {
+      cancelAnimationFrame(holdState.rafId);
+      holdState.rafId = 0;
+    }
+    holdState.active = false;
+    holdState.pointerId = null;
+    if (el.btnRevealRole) el.btnRevealRole.classList.remove('holding');
+    if (el.holdFill) el.holdFill.style.width = '0%';
+
+    state.flameShieldHeld = false;
+    flamePointerId = null;
+    if (el.btnHoldFlame) el.btnHoldFlame.classList.remove('held');
+
+    if (window.RitualAudio) window.RitualAudio.stopHoldHum();
+  }
+
+  function clearAllTransient() {
+    clearAllRunTimers();
+    resetHoldInputs();
+    state.scareCallback = null;
+    state.scareTimer = 0;
+    state.scareShriekFired = false;
+    state.flashPower = 0;
+    state.darkBlind = 0;
+    state.wardPulse = 0;
+    state.cursePulse = 0;
+    if (el.whisperToast) el.whisperToast.hidden = true;
+    if (el.flashOverlay) el.flashOverlay.classList.remove('flash-red', 'flash-gold');
+    if (el.draftEdge) el.draftEdge.classList.remove('active', 'blood');
+    if (window.RitualAudio && window.RitualAudio.stopTransient) {
+      window.RitualAudio.stopTransient();
+    }
+  }
+
+  function setPaused(isPaused) {
+    state.paused = !!isPaused;
+    if (state.paused) resetHoldInputs();
+    if (window.RitualAudio && window.RitualAudio.setPaused) {
+      window.RitualAudio.setPaused(state.paused);
+    }
+  }
+
   var holdState = {
     active: false,
+    pointerId: null,
     startTs: 0,
     rafId: 0
   };
 
+  var flamePointerId = null;
+
   // --------------------------------------------------------------------------
-  // UTILITY HELPERS
+  // HELPERS
   // --------------------------------------------------------------------------
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
   function pad2(n) { return String(n).padStart(2, '0'); }
 
   function shuffle(arr) {
@@ -235,42 +408,51 @@
   function roleLabel(role) {
     if (role === 'kesurupan') return 'YANG KESURUPAN';
     if (role === 'orang_pintar') return 'ORANG PINTAR';
-    return 'PENYINTAS / WARGA';
+    return 'PENYINTAS';
   }
 
   function showToast(msg, durationMs) {
     if (!el.whisperToast) return;
     el.whisperToast.textContent = msg;
-    el.whisperToast.classList.remove('hidden');
+    el.whisperToast.hidden = false;
     if (state.toastTimer) clearTimeout(state.toastTimer);
     state.toastTimer = setTimeout(function () {
-      el.whisperToast.classList.add('hidden');
-    }, durationMs || 3400);
+      el.whisperToast.hidden = true;
+    }, durationMs || 3600);
   }
 
   function triggerFlash(kind) {
+    state.flashPower = kind === 'gold' ? 0.45 : 0.72;
     if (!el.flashOverlay) return;
     el.flashOverlay.classList.remove('flash-red', 'flash-gold');
     void el.flashOverlay.offsetWidth;
     el.flashOverlay.classList.add(kind === 'gold' ? 'flash-gold' : 'flash-red');
-    setTimeout(function () {
-      el.flashOverlay.classList.remove('flash-red', 'flash-gold');
-    }, 280);
+    scheduleRun(function () {
+      if (el.flashOverlay) el.flashOverlay.classList.remove('flash-red', 'flash-gold');
+    }, 260);
+  }
+
+  function setActiveView(viewName) {
+    el.viewPass.hidden = viewName !== 'pass';
+    el.viewNight.hidden = viewName !== 'night';
+    el.viewVote.hidden = viewName !== 'vote';
+    el.hudTop.hidden = (viewName === 'none' || state.phase === 'setup' || state.phase === 'scare' || state.phase === 'ended');
   }
 
   function updateHUD() {
     el.hudNight.textContent = 'MALAM ' + state.night;
     var pMap = {
       setup: 'PERSIAPAN',
-      pass: 'RAHASIA',
+      pass: 'GILIRAN',
       night: 'RITUAL',
       vote: 'DISKUSI',
+      scare: 'PADAM',
       ended: 'SELESAI'
     };
     el.hudPhase.textContent = pMap[state.phase] || 'RITUAL';
 
     var lit = 0;
-    var dots = el.hudCandles.querySelectorAll('.candle-dot');
+    var dots = el.hudCandles.querySelectorAll('.candle-flame');
     for (var i = 0; i < 3; i++) {
       if (state.candles[i]) {
         lit++;
@@ -281,62 +463,678 @@
     }
     el.hudCandlesText.textContent = lit + '/3';
 
-    // Escalate tension as candles die or nights deepen
-    var baseTen = (3 - lit) * 0.28 + (state.night - 1) * 0.1;
-    if (state.phase === 'night') baseTen += 0.16;
-    state.tension = Math.min(1, Math.max(0.18, baseTen));
-    if (window.RitualAudio) window.RitualAudio.setTension(state.tension);
-  }
+    var baseTen = (3 - lit) * 0.27 + (state.night - 1) * 0.11;
+    if (state.phase === 'night') baseTen += 0.18;
+    if (state.draftActive) baseTen += 0.22;
+    state.tension = clamp(baseTen, 0.2, 1.0);
 
-  function setActiveView(viewName) {
-    el.viewPass.classList.toggle('hidden', viewName !== 'pass');
-    el.viewNight.classList.toggle('hidden', viewName !== 'night');
-    el.viewVote.classList.toggle('hidden', viewName !== 'vote');
+    if (window.RitualAudio) {
+      window.RitualAudio.setTension(state.tension);
+      window.RitualAudio.setLitCandles(lit);
+    }
   }
 
   function syncMuteUI() {
     var m = saveData.muted;
-    el.iconSoundOn.classList.toggle('hidden', m);
-    el.iconSoundOff.classList.toggle('hidden', !m);
+    el.iconSoundOn.hidden = m;
+    el.iconSoundOff.hidden = !m;
     if (window.RitualAudio) window.RitualAudio.setMuted(m);
   }
 
   // --------------------------------------------------------------------------
-  // SETUP SCREEN RENDER & FLAVOR
+  // ARTISANAL PROCEDURAL CANVAS SETUP (Loop 1 & 2)
+  // --------------------------------------------------------------------------
+  function initCanvasAssets() {
+    if (!el.canvas) return;
+    el.canvas.width = VW;
+    el.canvas.height = VH;
+    ctx = el.canvas.getContext('2d', { alpha: false });
+    outImg = ctx.createImageData(VW, VH);
+
+    sceneCanvas = document.createElement('canvas');
+    sceneCanvas.width = VW;
+    sceneCanvas.height = VH;
+    sceneCtx = sceneCanvas.getContext('2d', { alpha: false, willReadFrequently: true });
+
+    var HA = window.HorrorArtisanal;
+    if (HA) {
+      bakedWood = HA.bakeSurface(VW, VH, 'wood', 13);
+      bakedWall = HA.bakeSurface(VW, 74, 'plaster', 31);
+      function featherPortrait(kind, frame) {
+        var raw = HA.bakePortrait(kind, frame, { w: 96, h: 124 });
+        var fc = document.createElement('canvas');
+        fc.width = raw.width;
+        fc.height = raw.height;
+        var fctx = fc.getContext('2d');
+        fctx.drawImage(raw, 0, 0);
+        fctx.globalCompositeOperation = 'destination-out';
+        var fg = fctx.createLinearGradient(0, fc.height * 0.68, 0, fc.height);
+        fg.addColorStop(0, 'rgba(0,0,0,0)');
+        fg.addColorStop(1, 'rgba(0,0,0,1)');
+        fctx.fillStyle = fg;
+        fctx.fillRect(0, fc.height * 0.68, fc.width, fc.height * 0.34);
+        fctx.globalCompositeOperation = 'source-over';
+        return fc;
+      }
+      portraits.kuntilanak = [featherPortrait('kuntilanak', 0), featherPortrait('kuntilanak', 1)];
+      portraits.old_woman = [featherPortrait('old_woman', 0), featherPortrait('old_woman', 1)];
+      portraits.shadow = [featherPortrait('shadow', 0), featherPortrait('shadow', 1)];
+      dustMotes = HA.createDustMotes(26, VW, VH);
+    }
+
+    // Scattered melati jasmine petals around the mat
+    petalSeeds = [];
+    for (var i = 0; i < 18; i++) {
+      var ang = (i / 18) * Math.PI * 2 + (i % 3) * 0.19;
+      var rad = 28 + ((i * 17) % 52);
+      petalSeeds.push({
+        x: Math.round(120 + Math.cos(ang) * rad),
+        y: Math.round(196 + Math.sin(ang) * rad * 0.72),
+        w: (i % 2) + 2,
+        h: 1 + (i % 2)
+      });
+    }
+  }
+
+  function getCandlePos(index) {
+    var cx = VW * 0.5;
+    var cy = 198;
+    var r = 31;
+    var angle = -Math.PI * 0.5 + index * ((Math.PI * 2) / 3);
+    return {
+      x: cx + Math.cos(angle) * r,
+      y: cy + Math.sin(angle) * r * 0.72
+    };
+  }
+
+  function getSeatPos(index, total) {
+    var cx = VW * 0.5;
+    var cy = 200;
+    var rx = 82;
+    var ry = 58;
+    var angle = -Math.PI * 0.5 + (index / Math.max(1, total)) * Math.PI * 2;
+    return {
+      x: cx + Math.cos(angle) * rx,
+      y: cy + Math.sin(angle) * ry
+    };
+  }
+
+  function spawnCandleSmoke(candleIdx, count) {
+    var pos = getCandlePos(candleIdx);
+    var n = count || 18;
+    for (var i = 0; i < n; i++) {
+      state.smokeParticles.push({
+        x: pos.x + (Math.random() - 0.5) * 4,
+        y: pos.y - 12,
+        vx: (Math.random() - 0.5) * 9 + state.draftDir * 6,
+        vy: -(12 + Math.random() * 18),
+        r: 2 + Math.random() * 3.5,
+        life: 1.0,
+        maxLife: 1.4 + Math.random() * 1.1
+      });
+    }
+  }
+
+  // Draw articulated creeping shadow hand reaching across chalk line (Loop 2)
+  function drawCreepingHand(g, tipX, tipY, reach01, fromLeft) {
+    if (reach01 <= 0.02) return;
+    g.save();
+    g.globalAlpha = clamp(reach01 * 0.85, 0, 0.85);
+    g.strokeStyle = '#070405';
+    g.fillStyle = '#070405';
+    var dir = fromLeft ? 1 : -1;
+    var baseX = tipX - dir * (28 + (1 - reach01) * 18);
+    var baseY = tipY + 10;
+
+    // Forearm shadow
+    g.lineWidth = 7;
+    g.beginPath();
+    g.moveTo(baseX - dir * 32, baseY + 14);
+    g.lineTo(baseX, baseY);
+    g.stroke();
+
+    // Knobby palm
+    g.beginPath();
+    g.ellipse(baseX + dir * 4, baseY - 1, 6, 4.5, dir * -0.2, 0, Math.PI * 2);
+    g.fill();
+
+    // 5 elongated crooked fingers reaching toward the candle with faint cold rim
+    var spreads = [-8, -4, 0, 4, 8];
+    var lengths = [15, 20, 23, 19, 14];
+    for (var f = 0; f < 5; f++) {
+      var fx = baseX + dir * 7;
+      var fy = baseY - 2 + spreads[f] * 0.45;
+      var midX = fx + dir * (lengths[f] * 0.55);
+      var midY = fy + spreads[f] * 0.5 - 2;
+      var endX = fx + dir * lengths[f] * reach01;
+      var endY = fy + spreads[f] * 0.72 + Math.sin(state.totalTime * 6 + f) * 1.2;
+      g.strokeStyle = '#050304';
+      g.lineWidth = 2.4;
+      g.beginPath();
+      g.moveTo(fx, fy);
+      g.lineTo(midX, midY);
+      g.lineTo(endX, endY);
+      g.stroke();
+
+      g.strokeStyle = 'rgba(154, 178, 206, 0.34)';
+      g.lineWidth = 0.8;
+      g.beginPath();
+      g.moveTo(fx, fy - 0.8);
+      g.lineTo(midX, midY - 0.8);
+      g.lineTo(endX, endY - 0.8);
+      g.stroke();
+    }
+    g.restore();
+  }
+
+  // --------------------------------------------------------------------------
+  // FULL-BLEED 240x360 LIVE CANDLE CIRCLE RENDERER (Loops 1–3 & 8)
+  // --------------------------------------------------------------------------
+  function renderLiveStage(dt) {
+    if (!ctx || !sceneCtx) return;
+    var t = state.totalTime;
+    var HA = window.HorrorArtisanal;
+
+    // LOOP 8: 0.35s Dread-Beat + 3-Frame Lunging Jumpscare Choreography
+    if (state.phase === 'scare') {
+      state.scareTimer += dt;
+      if (state.scareTimer < 0.35) {
+        // Absolute pitch dread-beat: sudden darkness with pinpoint staring eyes
+        ctx.fillStyle = '#020102';
+        ctx.fillRect(0, 0, VW, VH);
+        if (state.scareTimer > 0.14) {
+          var eyeAlpha = (state.scareTimer - 0.14) / 0.21;
+          ctx.fillStyle = 'rgba(218, 42, 48, ' + (eyeAlpha * 0.85).toFixed(2) + ')';
+          ctx.fillRect(104, 148, 3, 2);
+          ctx.fillRect(133, 148, 3, 2);
+        }
+        return;
+      }
+
+      if (!state.scareShriekFired) {
+        state.scareShriekFired = true;
+        if (window.RitualAudio) {
+          window.RitualAudio.playShriek(0.98);
+          window.RitualAudio.vibrate([160, 45, 240], true);
+        }
+      }
+
+      var lungeProg = clamp((state.scareTimer - 0.35) / 0.95, 0, 1);
+      if (HA && HA.drawLungingScare) {
+        HA.drawLungingScare(ctx, VW, VH, state.scareArchetype || 'kuntilanak', lungeProg);
+      } else {
+        ctx.fillStyle = '#180305';
+        ctx.fillRect(0, 0, VW, VH);
+      }
+
+      if (lungeProg >= 1) {
+        var cb = state.scareCallback;
+        state.scareCallback = null;
+        if (cb) cb();
+      }
+      return;
+    }
+
+    var g = sceneCtx;
+    var litCount = litCandleIndices().length;
+    var cx = VW * 0.5;
+    var cy = 200;
+
+    // 1. Baked wooden floor + damp plaster rear wall
+    if (bakedWood) {
+      g.drawImage(bakedWood, 0, 0);
+    } else {
+      g.fillStyle = '#1d1410';
+      g.fillRect(0, 0, VW, VH);
+    }
+
+    // Floorboard dark seam perspective lines
+    g.strokeStyle = 'rgba(0, 0, 0, 0.44)';
+    g.lineWidth = 1;
+    for (var py = 76; py < VH; py += 26) {
+      g.beginPath();
+      g.moveTo(0, py);
+      g.lineTo(VW, py);
+      g.stroke();
+    }
+
+    // Rear wall plaster & wooden baseboard + slatted night window (top 74px)
+    if (bakedWall) {
+      g.drawImage(bakedWall, 0, 0);
+    } else {
+      g.fillStyle = '#1a1816';
+      g.fillRect(0, 0, VW, 74);
+    }
+    // Baseboard shadow trim
+    g.fillStyle = '#140e0b';
+    g.fillRect(0, 68, VW, 6);
+    g.fillStyle = 'rgba(0,0,0,0.65)';
+    g.fillRect(0, 74, VW, 5);
+
+    // Narrow louvered wooden window (bovenlicht) centered on rear wall
+    var winGlow = state.dawnFactor > 0.01
+      ? 'rgba(138, 178, 198, ' + (0.28 + state.dawnFactor * 0.55).toFixed(2) + ')'
+      : (state.draftIntensity > 0.1
+        ? 'rgba(72, 108, 148, ' + (0.18 + state.draftIntensity * 0.35).toFixed(2) + ')'
+        : 'rgba(38, 46, 58, 0.25)');
+    g.fillStyle = '#09090c';
+    g.fillRect(76, 14, 88, 34);
+    g.fillStyle = winGlow;
+    for (var sy = 18; sy < 44; sy += 7) {
+      g.fillRect(80, sy, 80, 3);
+    }
+    g.strokeStyle = '#2a201b';
+    g.strokeRect(76, 14, 88, 34);
+
+    // 2. Woven pandan tikar (mat) & chalk ritual circle on the floor
+    g.save();
+    g.fillStyle = '#33281d';
+    g.beginPath();
+    g.ellipse(cx, cy, 90, 64, 0, 0, Math.PI * 2);
+    g.fill();
+    // Subtle woven texture crosshatch on tikar
+    g.strokeStyle = 'rgba(18, 12, 8, 0.32)';
+    g.lineWidth = 1;
+    for (var wx = cx - 84; wx <= cx + 84; wx += 8) {
+      g.beginPath();
+      g.moveTo(wx, cy - 56);
+      g.lineTo(wx, cy + 56);
+      g.stroke();
+    }
+    // Outer tikar border
+    g.strokeStyle = '#4d3a27';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.ellipse(cx, cy, 90, 64, 0, 0, Math.PI * 2);
+    g.stroke();
+
+    // Hand-drawn rough chalk sigil circle
+    g.strokeStyle = 'rgba(218, 206, 184, ' + (0.24 + litCount * 0.08).toFixed(2) + ')';
+    g.lineWidth = 1.2;
+    g.setLineDash([5, 4]);
+    g.beginPath();
+    g.ellipse(cx, cy, 80, 56, 0, 0, Math.PI * 2);
+    g.stroke();
+
+    // Inner sacred triangle linking the 3 candles
+    g.setLineDash([]);
+    g.strokeStyle = 'rgba(196, 142, 82, 0.32)';
+    var c0 = getCandlePos(0);
+    var c1 = getCandlePos(1);
+    var c2 = getCandlePos(2);
+    g.beginPath();
+    g.moveTo(c0.x, c0.y + 4);
+    g.lineTo(c1.x, c1.y + 4);
+    g.lineTo(c2.x, c2.y + 4);
+    g.closePath();
+    g.stroke();
+    g.restore();
+
+    // Scattered jasmine (melati) petals
+    g.fillStyle = 'rgba(214, 206, 188, 0.56)';
+    for (var mp = 0; mp < petalSeeds.length; mp++) {
+      var pt = petalSeeds[mp];
+      g.fillRect(pt.x, pt.y, pt.w, pt.h);
+    }
+
+    // 3. Central Tarnished Brass Incense Bowl (Pedupaan Kemenyan)
+    g.fillStyle = 'rgba(0,0,0,0.6)';
+    g.beginPath();
+    g.ellipse(cx, cy + 5, 13, 6, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#5c4628';
+    g.beginPath();
+    g.ellipse(cx, cy + 1, 10, 5, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#251a12';
+    g.beginPath();
+    g.ellipse(cx, cy - 1, 7, 3, 0, 0, Math.PI * 2);
+    g.fill();
+    // Glowing kemenyan coal ember
+    var coalGlow = 0.55 + 0.35 * Math.sin(t * 5.2);
+    g.fillStyle = 'rgba(235, 86, 36, ' + coalGlow.toFixed(2) + ')';
+    g.fillRect(cx - 2, cy - 2, 4, 2);
+
+    // Emit gentle curling incense smoke
+    if (Math.random() < 0.25) {
+      state.incenseParticles.push({
+        x: cx + (Math.random() - 0.5) * 3,
+        y: cy - 3,
+        vx: state.draftIntensity * state.draftDir * 14 + (Math.random() - 0.5) * 3,
+        vy: -(8 + Math.random() * 8),
+        life: 1.0
+      });
+    }
+    for (var ip = state.incenseParticles.length - 1; ip >= 0; ip--) {
+      var ipk = state.incenseParticles[ip];
+      ipk.x += (ipk.vx + Math.sin(t * 3 + ip) * 3) * dt;
+      ipk.y += ipk.vy * dt;
+      ipk.life -= dt * 0.42;
+      if (ipk.life <= 0) {
+        state.incenseParticles.splice(ip, 1);
+        continue;
+      }
+      g.fillStyle = 'rgba(182, 180, 176, ' + (ipk.life * 0.26).toFixed(2) + ')';
+      g.fillRect(ipk.x | 0, ipk.y | 0, 2, 2);
+    }
+
+    // 4. Player Seats & Outer Small Red/White Seat Candles (2–6 players)
+    var seatsCount = state.players.length > 0 ? state.players.length : state.playerCount;
+    for (var sIdx = 0; sIdx < seatsCount; sIdx++) {
+      var sp = getSeatPos(sIdx, seatsCount);
+      var pl = state.players[sIdx] || null;
+      var isAlive = !pl || pl.alive;
+      var isCursed = pl && state.resolution && state.resolution.cursedPlayer &&
+                     state.resolution.cursedPlayer.id === pl.id && state.cursePulse > 0.01;
+
+      // Seat shadow cushion
+      g.fillStyle = isAlive ? 'rgba(20, 15, 13, 0.85)' : 'rgba(10, 8, 9, 0.65)';
+      g.beginPath();
+      g.ellipse(sp.x, sp.y, 12, 8, 0, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = isCursed
+        ? 'rgba(196, 138, 240, 0.88)'
+        : (isAlive ? 'rgba(196, 144, 84, 0.42)' : 'rgba(120, 38, 42, 0.4)');
+      g.lineWidth = 1;
+      g.stroke();
+
+      // Seat label (crisp high-contrast seat number)
+      g.font = 'bold 8px "Courier New", monospace';
+      g.textAlign = 'center';
+      g.fillStyle = isAlive ? '#efe3cc' : '#6e5858';
+      var lbl = pl ? ('#' + pl.seat) : ('P' + (sIdx + 1));
+      g.fillText(isAlive ? lbl : 'X', sp.x | 0, (sp.y + 3) | 0);
+    }
+
+    // 5. Loop 2: 2-Frame 6 FPS Uncanny Entity Looming Outside the Candle Rim
+    var entityAlpha = 0;
+    var entityX = cx;
+    var entityY = 66;
+    var entityKind = 'kuntilanak';
+    var reachAmt = 0;
+
+    if (state.phase === 'night' && state.resolution && state.nightAnimTime > 0.9 && state.nightAnimTime < 5.6) {
+      var res = state.resolution;
+      entityKind = res.ghostKind || 'kuntilanak';
+      if (state.nightAnimTime < 1.9) {
+        entityAlpha = (state.nightAnimTime - 0.9) / 1.0;
+      } else if (state.nightAnimTime < 4.5) {
+        entityAlpha = 0.95;
+      } else {
+        entityAlpha = clamp(1 - (state.nightAnimTime - 4.5) / 1.1, 0, 1);
+      }
+
+      if (res.targetCandle >= 0) {
+        var tc = getCandlePos(res.targetCandle);
+        entityX = tc.x + (res.targetCandle === 1 ? 26 : res.targetCandle === 2 ? -26 : 0);
+        entityY = 62;
+        reachAmt = state.draftActive ? clamp(0.45 + state.draftIntensity * 0.55, 0, 1) : 0.35;
+      } else if (res.cursedPlayer) {
+        var cpSeat = getSeatPos(res.cursedPlayer.seat - 1, seatsCount);
+        entityX = clamp(cpSeat.x, 54, VW - 54);
+        entityY = 64;
+        reachAmt = 0.55;
+      }
+    } else if (state.peripheralVis > 0.02) {
+      // Psychological peripheral fake-out outside the candlelight rim!
+      entityAlpha = state.peripheralVis * 0.72;
+      entityX = state.peripheralSide < 0 ? 34 : VW - 34;
+      entityY = 78;
+      entityKind = state.peripheralKind;
+    }
+
+    if (entityAlpha > 0.03 && portraits[entityKind]) {
+      var frameIdx = Math.floor(t * 6) % 2; // 6 FPS uncanny stop-motion stutter!
+      var sprite = portraits[entityKind][frameIdx];
+      var jitterX = (Math.floor(t * 12) % 3 === 0 && state.draftActive) ? ((Math.random() - 0.5) * 3) : 0;
+      var bobY = Math.sin(t * 2.4) * 2.2;
+      var sw = 88;
+      var sh = 114;
+      var drawX = (entityX - sw * 0.5 + jitterX) | 0;
+      var drawY = (entityY - sh * 0.36 + bobY) | 0;
+
+      g.save();
+      // Soft feathered ambient darkening behind the looming silhouette (no hard oval edge!)
+      var shCx = entityX | 0;
+      var shCy = (drawY + sh * 0.62) | 0;
+      var shGrad = g.createRadialGradient(shCx, shCy, 6, shCx, shCy, 52);
+      shGrad.addColorStop(0, 'rgba(0, 0, 0, ' + (clamp(entityAlpha * 0.52, 0, 0.52)).toFixed(2) + ')');
+      shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = shGrad;
+      g.fillRect(shCx - 54, shCy - 46, 108, 92);
+      g.globalAlpha = clamp(entityAlpha, 0, 0.96);
+      g.drawImage(sprite, drawX, drawY, sw, sh);
+      g.restore();
+
+      if (reachAmt > 0.05 && state.resolution && state.resolution.targetCandle >= 0) {
+        var tgtPos = getCandlePos(state.resolution.targetCandle);
+        drawCreepingHand(g, tgtPos.x, tgtPos.y - 8, reachAmt, entityX < tgtPos.x);
+      }
+    }
+
+    // 5B. Diegetic cold-draft wind streaks & golden flame-shield aura
+    if (state.draftIntensity > 0.06) {
+      g.save();
+      g.strokeStyle = 'rgba(156, 196, 236, ' + (state.draftIntensity * 0.24).toFixed(2) + ')';
+      g.lineWidth = 1;
+      for (var wIdx = 0; wIdx < 6; wIdx++) {
+        var wy = 148 + wIdx * 18 + Math.sin(t * 4 + wIdx) * 3;
+        var wxBase = ((t * 115 * state.draftDir + wIdx * 57) % (VW + 40) + (VW + 40)) % (VW + 40) - 20;
+        g.beginPath();
+        g.moveTo(wxBase, wy);
+        g.lineTo(wxBase + state.draftDir * 24, wy + Math.sin(wIdx + t * 5) * 2);
+        g.stroke();
+      }
+      g.restore();
+    }
+
+    if (state.draftActive && state.flameShieldHeld) {
+      g.save();
+      var shieldAlpha = 0.26 + 0.12 * Math.sin(t * 10);
+      g.strokeStyle = 'rgba(246, 206, 126, ' + shieldAlpha.toFixed(2) + ')';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.ellipse(cx, cy - 2, 46, 33, 0, 0, Math.PI * 2);
+      g.stroke();
+      g.restore();
+    }
+
+    // 6. 3 Sacred Ritual Candles (real melting wax + organic radial flame halo)
+    var swayWind = state.draftDir * state.draftIntensity * 5.2;
+
+    for (var ci = 0; ci < 3; ci++) {
+      var cp = getCandlePos(ci);
+      var isLit = state.candles[ci];
+      var waxH = Math.round(10 + state.waxHeight[ci] * 10); // melts over time!
+      var candleTopY = cp.y + 6 - waxH;
+
+      // Protective ward ring pulse
+      if (state.wardPulse > 0.01 && state.resolution && state.resolution.targetCandle === ci) {
+        g.save();
+        g.strokeStyle = 'rgba(116, 224, 178, ' + state.wardPulse.toFixed(2) + ')';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(cp.x, cp.y - 4, 12 + (1 - state.wardPulse) * 22, 0, Math.PI * 2);
+        g.stroke();
+        g.restore();
+      }
+
+      // Melted wax puddle on wooden/tikar dish
+      g.fillStyle = 'rgba(0,0,0,0.55)';
+      g.beginPath();
+      g.ellipse(cp.x, cp.y + 7, 9, 3.5, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = ci === 0 ? '#a83430' : '#cfc0a4'; // North candle is red ritual wax!
+      g.beginPath();
+      g.ellipse(cp.x, cp.y + 6, 7, 2.5, 0, 0, Math.PI * 2);
+      g.fill();
+
+      // Candle wax body
+      g.fillStyle = isLit
+        ? (ci === 0 ? '#b83c34' : '#ded0b4')
+        : (ci === 0 ? '#5a2624' : '#6b6258');
+      g.fillRect((cp.x - 4) | 0, candleTopY | 0, 8, waxH);
+      // Wax drip highlight
+      g.fillStyle = isLit ? 'rgba(255,245,220,0.28)' : 'rgba(255,255,255,0.08)';
+      g.fillRect((cp.x - 3) | 0, (candleTopY + 1) | 0, 2, Math.max(3, waxH - 4));
+
+      // Charred wick
+      g.fillStyle = '#181210';
+      g.fillRect((cp.x - 0.5) | 0, (candleTopY - 3) | 0, 1, 3);
+
+      if (isLit) {
+        var flick = Math.sin(t * 16 + ci * 2.3) * 1.1 + swayWind;
+        var fScale = (0.86 + 0.14 * Math.sin(t * 23 + ci)) * (state.draftActive ? (0.55 + state.flameStability * 0.5) : 1.0);
+        var flameH = Math.max(5, 11 * fScale);
+
+        // Organic radial flame glow halo (zero rectangular emissive box artifact!)
+        var haloR = 24 * fScale;
+        var halo = g.createRadialGradient(cp.x + flick * 0.4, candleTopY - 4, 1, cp.x, candleTopY - 3, haloR);
+        if (state.draftIntensity > 0.35) {
+          halo.addColorStop(0, 'rgba(176, 212, 248, 0.65)');
+          halo.addColorStop(0.45, 'rgba(130, 152, 198, 0.24)');
+        } else {
+          halo.addColorStop(0, 'rgba(255, 224, 146, 0.72)');
+          halo.addColorStop(0.45, 'rgba(232, 128, 42, 0.24)');
+        }
+        halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        g.fillStyle = halo;
+        g.beginPath();
+        g.arc(cp.x, candleTopY - 3, haloR, 0, Math.PI * 2);
+        g.fill();
+
+        // Cold draft turns outer flame spectral blue
+        g.fillStyle = state.draftIntensity > 0.35 ? '#86b4e6' : '#f2922c';
+        g.beginPath();
+        g.moveTo(cp.x, candleTopY - 2);
+        g.quadraticCurveTo(cp.x - 4, candleTopY - 2 - flameH * 0.5, cp.x + flick, candleTopY - 2 - flameH);
+        g.quadraticCurveTo(cp.x + 4, candleTopY - 2 - flameH * 0.5, cp.x, candleTopY - 2);
+        g.fill();
+
+        // Bright white-gold inner core
+        g.fillStyle = '#fff8dc';
+        g.fillRect((cp.x + flick * 0.3 - 1) | 0, (candleTopY - 2 - flameH * 0.58) | 0, 2, Math.max(3, (flameH * 0.44) | 0));
+      } else {
+        // Dying ember glow on snuffed wick
+        g.fillStyle = 'rgba(218, 66, 36, 0.7)';
+        g.fillRect((cp.x - 1) | 0, (candleTopY - 3) | 0, 2, 2);
+      }
+    }
+
+    // 7. Rising smoke plumes from snuffed candles
+    for (var s = state.smokeParticles.length - 1; s >= 0; s--) {
+      var spk = state.smokeParticles[s];
+      spk.x += spk.vx * dt + Math.sin(t * 4 + s) * 4 * dt;
+      spk.y += spk.vy * dt;
+      spk.r += 2.6 * dt;
+      spk.life -= dt / spk.maxLife;
+      if (spk.life <= 0) {
+        state.smokeParticles.splice(s, 1);
+        continue;
+      }
+      g.fillStyle = 'rgba(176, 174, 170, ' + (spk.life * 0.36).toFixed(2) + ')';
+      g.beginPath();
+      g.arc(spk.x, spk.y, spk.r, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    // Continuous faint wisp from snuffed candles
+    if (Math.random() < 0.18) {
+      for (var dIdx = 0; dIdx < 3; dIdx++) {
+        if (!state.candles[dIdx]) {
+          var dp = getCandlePos(dIdx);
+          state.smokeParticles.push({
+            x: dp.x,
+            y: dp.y - 10,
+            vx: (Math.random() - 0.5) * 4 + state.draftDir * state.draftIntensity * 8,
+            vy: -(10 + Math.random() * 10),
+            r: 1.8,
+            life: 0.65,
+            maxLife: 1.3
+          });
+        }
+      }
+    }
+
+    // 8. Floating volumetric ash dust motes
+    if (HA && HA.updateAndDrawDust) {
+      HA.updateAndDrawDust(g, dustMotes, dt, t, VW, VH, 'rgba(232, 198, 146, 0.44)');
+    }
+
+    // 9. Loop 3: Per-Pixel Candle Night-Pass + Bayer 4x4 Dither + RGB Chromatic Aberration
+    var gyroShiftX = 0;
+    var gyroShiftY = 0;
+    if (gyroSensor && gyroSensor.isEnabled()) {
+      var gs = gyroSensor.getState();
+      gyroShiftX = gs.x * 16;
+      gyroShiftY = gs.y * 12;
+    }
+
+    var flickerRad = Math.sin(t * 15.7) * 5 + Math.cos(t * 27.3) * 3;
+    var baseRad = litCount > 0
+      ? (68 + litCount * 36 + flickerRad) * (state.draftActive ? (0.64 + state.flameStability * 0.38) : 1.0)
+      : 38;
+    var beamCx = cx + swayWind * 2.2 + gyroShiftX + Math.sin(t * 9.3) * 2;
+    var beamCy = cy - 10 + gyroShiftY;
+
+    var mode = state.dawnFactor > 0.25 ? 'flashlight' : 'candle';
+    var effAmbient = state.dawnFactor > 0.05
+      ? (0.14 + state.dawnFactor * 0.44)
+      : (litCount > 0 ? (0.08 + litCount * 0.03) : 0.04);
+    var effPower = litCount > 0
+      ? (0.95 + litCount * 0.24) * (state.flameShieldHeld ? 1.14 : 1.0)
+      : 0.25;
+
+    var panicVal = clamp(state.tension * 0.72 + state.draftIntensity * 0.42, 0, 1);
+
+    if (HA && HA.renderNightPass) {
+      HA.renderNightPass(sceneCtx, ctx, outImg, {
+        mode: mode,
+        beamCx: beamCx,
+        beamCy: beamCy,
+        beamRadius: baseRad,
+        beamPower: effPower,
+        ambient: effAmbient,
+        flash: state.flashPower,
+        darkBlind: state.darkBlind,
+        panic: panicVal,
+        chromaShift: panicVal > 0.90 ? 2 : (state.draftIntensity > 0.35 || panicVal > 0.52 ? 1 : 0),
+        time: t
+      });
+    } else {
+      ctx.drawImage(sceneCanvas, 0, 0);
+    }
+
+    // Decay visual pulses
+    if (state.flashPower > 0) state.flashPower = Math.max(0, state.flashPower - dt * 2.4);
+    if (state.darkBlind > 0) state.darkBlind = Math.max(0, state.darkBlind - dt * 0.7);
+    if (state.wardPulse > 0) state.wardPulse = Math.max(0, state.wardPulse - dt * 0.9);
+    if (state.cursePulse > 0) state.cursePulse = Math.max(0, state.cursePulse - dt * 0.55);
+  }
+
+  // --------------------------------------------------------------------------
+  // SETUP SCREEN & SENSORS
   // --------------------------------------------------------------------------
   function updateClockAndMemoryFlavor() {
     var now = new Date();
-    var hh = now.getHours();
-    var mm = now.getMinutes();
-    var timeStr = pad2(hh) + ':' + pad2(mm) + ' WIB';
-
-    if (hh >= 0 && hh < 5) {
-      el.startClockFlavor.textContent =
-        'Sekarang pukul ' + timeStr + '... jam seperti ini biasanya ada yang ikut duduk di lingkaran.';
-    } else if (hh >= 20) {
-      el.startClockFlavor.textContent =
-        'Sudah pukul ' + timeStr + '. Matikan lampu kamar, duduk melingkar, dan jaga 3 lilin tetap menyala.';
-    } else {
-      el.startClockFlavor.textContent =
-        'Di luar baru ' + timeStr + ', tapi begitu lingkaran dinyalakan, ruangan ini selalu pukul 02:00.';
-    }
+    var timeStr = pad2(now.getHours()) + ':' + pad2(now.getMinutes()) + ' WIB';
+    el.startClockFlavor.textContent = timeStr + ' • ARSIP #13';
 
     if (saveData.gamesPlayed > 0) {
-      el.startMemoryFlavor.classList.remove('hidden');
+      el.startMemoryFlavor.hidden = false;
       if (saveData.deaths > saveData.wins) {
         el.startMemoryFlavor.textContent =
-          'Catatan arsip: Lingkaran ini sudah padam ' + saveData.deaths + 'x. Masih berani menyalakannya lagi?';
+          'lingkaran ini sudah padam ' + saveData.deaths + ' kali. apinya masih ingat namamu.';
       } else {
         el.startMemoryFlavor.textContent =
-          'Catatan arsip: ' + saveData.wins + 'x selamat • ' + saveData.deaths + 'x padam (' + saveData.gamesPlayed + ' ritual).';
+          saveData.wins + 'x selamat • ' + saveData.deaths + 'x padam • ' + saveData.endings.length + '/5 akhir terbuka.';
       }
     } else {
-      el.startMemoryFlavor.classList.add('hidden');
+      el.startMemoryFlavor.hidden = true;
     }
   }
 
   function renderSetupInputs() {
-    // Capture any current edits first
     var existing = el.playerInputs.querySelectorAll('input');
     for (var k = 0; k < existing.length; k++) {
       var val = existing[k].value.trim();
@@ -344,16 +1142,16 @@
     }
 
     var n = state.playerCount;
-    var wargaCount = Math.max(1, n - 2);
-    el.roleCompHint.textContent = '1 Kesurupan • 1 Orang Pintar • ' + wargaCount + ' Warga';
-
-    var soloLabelEl = el.btnSoloBot.querySelector('.solo-label');
-    if (soloLabelEl) {
-      soloLabelEl.textContent = '🤖 MODE SOLO (1 PEMAIN + ' + (n - 1) + ' BOT)';
+    if (n === 2) {
+      el.roleCompHint.textContent = 'duel 2 pemain: 1 kesurupan • 1 penyintas (bisa menerawang)';
+    } else {
+      var wargaCount = Math.max(1, n - 2);
+      el.roleCompHint.textContent = '1 kesurupan • 1 orang pintar • ' + wargaCount + ' penyintas';
     }
+
     el.btnSoloBot.classList.toggle('active', state.soloMode);
     el.btnSoloBot.setAttribute('aria-pressed', state.soloMode ? 'true' : 'false');
-    el.soloStateTag.textContent = state.soloMode ? 'AKTIF' : 'MATI';
+    el.soloStateTag.textContent = state.soloMode ? ('SOLO+' + (n - 1)) : 'SOLO';
 
     el.playerInputs.innerHTML = '';
     for (var i = 0; i < n; i++) {
@@ -384,7 +1182,7 @@
           chip.textContent = 'BOT';
         }
       } else {
-        chip.textContent = 'P' + (i + 1);
+        chip.textContent = '#' + (i + 1);
       }
 
       wrap.appendChild(inp);
@@ -392,26 +1190,74 @@
       el.playerInputs.appendChild(wrap);
     }
 
-    // Highlight active count button
     var btns = document.querySelectorAll('.count-btn');
     for (var b = 0; b < btns.length; b++) {
       btns[b].classList.toggle('active', Number(btns[b].dataset.count) === n);
     }
   }
 
+  function toggleMic() {
+    if (!micSensor) return;
+    if (micSensor.isEnabled()) {
+      micSensor.disable();
+      el.btnMicToggle.classList.remove('active');
+      el.btnMicToggle.setAttribute('aria-pressed', 'false');
+      el.micChipLbl.textContent = 'Mic: Mati';
+      el.micDot.hidden = true;
+      return;
+    }
+    micSensor.enable().then(function (res) {
+      if (res.ok) {
+        el.btnMicToggle.classList.add('active');
+        el.btnMicToggle.classList.remove('denied');
+        el.btnMicToggle.setAttribute('aria-pressed', 'true');
+        el.micChipLbl.textContent = 'Mic: Aktif';
+        el.micDot.hidden = false;
+      } else {
+        el.btnMicToggle.classList.add('denied');
+        el.micChipLbl.textContent = 'Mic: Ditolak';
+      }
+    });
+  }
+
+  function toggleGyro() {
+    if (!gyroSensor) return;
+    if (gyroSensor.isEnabled()) {
+      gyroSensor.disable();
+      el.btnGyroToggle.classList.remove('active');
+      el.btnGyroToggle.setAttribute('aria-pressed', 'false');
+      el.gyroChipLbl.textContent = 'Gyro: Mati';
+      return;
+    }
+    gyroSensor.enable().then(function (res) {
+      if (res.ok) {
+        el.btnGyroToggle.classList.add('active');
+        el.btnGyroToggle.classList.remove('denied');
+        el.btnGyroToggle.setAttribute('aria-pressed', 'true');
+        el.gyroChipLbl.textContent = 'Gyro: Aktif';
+      } else {
+        el.btnGyroToggle.classList.add('denied');
+        el.gyroChipLbl.textContent = 'Gyro: Tidak Ada';
+      }
+    });
+  }
+
   // --------------------------------------------------------------------------
   // START NEW RITUAL MATCH
   // --------------------------------------------------------------------------
   function startNewGame() {
+    clearAllTransient();
+    state.paused = false;
+
     if (window.RitualAudio) {
       window.RitualAudio.ensure();
-      window.RitualAudio.playGamelan(0, 0.55, 0);
-      setTimeout(function () {
-        if (window.RitualAudio) window.RitualAudio.playWhisper(0.65, 0, 0.7, 0.65);
-      }, 380);
+      window.RitualAudio.setPaused(false);
+      window.RitualAudio.playMatchStrike();
+      scheduleRun(function () {
+        if (window.RitualAudio) window.RitualAudio.playGamelan(0, 0.45, 0);
+      }, 260);
     }
 
-    // Read final names from inputs
     var inputs = el.playerInputs.querySelectorAll('input');
     var names = [];
     for (var i = 0; i < state.playerCount; i++) {
@@ -421,9 +1267,13 @@
       names.push(clean);
     }
 
-    // Assign secret roles: 1 Kesurupan, 1 Orang Pintar, rest Warga
-    var rolePool = ['kesurupan', 'orang_pintar'];
-    while (rolePool.length < state.playerCount) rolePool.push('warga');
+    var rolePool;
+    if (state.playerCount === 2) {
+      rolePool = ['kesurupan', 'orang_pintar'];
+    } else {
+      rolePool = ['kesurupan', 'orang_pintar'];
+      while (rolePool.length < state.playerCount) rolePool.push('warga');
+    }
     rolePool = shuffle(rolePool);
 
     state.players = [];
@@ -445,29 +1295,33 @@
     }
 
     state.candles = [true, true, true];
+    state.waxHeight = [1.0, 1.0, 1.0];
     state.night = 1;
     state.nightActions = {};
     state.resolution = null;
     state.selectedSuspectId = null;
+    state.voteResolved = false;
     state.smokeParticles = [];
+    state.incenseParticles = [];
     state.tabLeftCount = 0;
+    state.dawnFactor = 0;
+    state.draftActive = false;
+    state.draftIntensity = 0;
+    state.flameStability = 1.0;
 
     saveData.gamesPlayed += 1;
     persistSave();
 
-    el.screenStart.classList.add('hidden');
-    el.screenStart.classList.remove('active');
-    el.screenVictory.classList.add('hidden');
-    el.screenVictory.classList.remove('active');
-    el.screenGameover.classList.add('hidden');
-    el.screenGameover.classList.remove('active');
-    el.modalHelp.classList.add('hidden');
+    el.screenStart.hidden = true;
+    el.screenVictory.hidden = true;
+    el.screenGameover.hidden = true;
+    el.modalHelp.hidden = true;
 
     beginPassPhase();
   }
 
   // --------------------------------------------------------------------------
-  // PHASE 1: PASS & PEEK (PRIVACY SHIELD + SECRET NIGHT ACTION)
+  // PHASE 1: PASS & PEEK (PRIVACY VEIL + HOLD-TO-UNSEAL + SECRET TURN)
   // --------------------------------------------------------------------------
   function beginPassPhase() {
     state.phase = 'pass';
@@ -479,7 +1333,6 @@
     updateHUD();
 
     if (state.passQueue.length === 0) {
-      // Fallback safety: go straight to bot resolution
       runBotsAndEnterNight();
       return;
     }
@@ -492,9 +1345,9 @@
     state.currentTarget = null;
     state.seerLocked = false;
 
-    el.passShield.classList.remove('hidden');
-    el.passSecret.classList.add('hidden');
-    el.passBotsWait.classList.add('hidden');
+    el.passShield.hidden = false;
+    el.passSecret.hidden = true;
+    el.passBotsWait.hidden = true;
 
     if (state.soloMode) {
       el.passProgress.textContent = 'GILIRANMU • MALAM ' + state.night;
@@ -504,19 +1357,26 @@
     }
     el.passPlayerName.textContent = p.name.toUpperCase();
     el.holdFill.style.width = '0%';
-    el.holdHint.textContent = 'Sentuh & tahan tombol di atas tanpa melepas.';
+    el.holdHint.textContent = 'pegang ponsel stabil saat giliranmu terbuka.';
     el.btnRevealRole.classList.remove('holding');
   }
 
   function startHoldReveal(ev) {
     if (ev && ev.preventDefault) ev.preventDefault();
-    if (state.phase !== 'pass' || el.passShield.classList.contains('hidden')) return;
+    if (state.phase !== 'pass' || el.passShield.hidden) return;
     if (holdState.active) return;
+
+    try {
+      if (ev && ev.pointerId !== undefined && el.btnRevealRole.setPointerCapture) {
+        el.btnRevealRole.setPointerCapture(ev.pointerId);
+        holdState.pointerId = ev.pointerId;
+      }
+    } catch (e) {}
 
     holdState.active = true;
     holdState.startTs = performance.now();
     el.btnRevealRole.classList.add('holding');
-    el.holdHint.textContent = 'Membuka segel rahasia...';
+    el.holdHint.textContent = 'membuka segel lilin...';
     if (window.RitualAudio) window.RitualAudio.startHoldHum();
 
     function step(now) {
@@ -528,8 +1388,8 @@
         el.btnRevealRole.classList.remove('holding');
         if (window.RitualAudio) {
           window.RitualAudio.stopHoldHum();
-          window.RitualAudio.playGamelan(2, 0.32, 0);
-          window.RitualAudio.vibrate(35, false);
+          window.RitualAudio.playGamelan(2, 0.28, 0);
+          window.RitualAudio.vibrate(32, false);
         }
         revealCurrentPlayerSecret();
         return;
@@ -539,88 +1399,98 @@
     holdState.rafId = requestAnimationFrame(step);
   }
 
-  function cancelHoldReveal() {
+  function cancelHoldReveal(ev) {
     if (!holdState.active) return;
+    if (ev && holdState.pointerId !== null && ev.pointerId !== undefined && ev.pointerId !== holdState.pointerId) return;
     holdState.active = false;
+    holdState.pointerId = null;
     if (holdState.rafId) cancelAnimationFrame(holdState.rafId);
     el.btnRevealRole.classList.remove('holding');
     el.holdFill.style.width = '0%';
-    el.holdHint.textContent = 'Terlalu cepat! Tahan terus 0.5 detik untuk membuka segel.';
+    el.holdHint.textContent = 'terlalu cepat. tahan terus setengah detik tanpa melepas.';
     if (window.RitualAudio) window.RitualAudio.stopHoldHum();
   }
 
   function revealCurrentPlayerSecret() {
     var p = state.passQueue[state.passIndex];
-    el.passShield.classList.add('hidden');
-    el.passSecret.classList.remove('hidden');
+    el.passShield.hidden = true;
+    el.passSecret.hidden = false;
 
-    el.secretPlayerTag.textContent = p.name.toUpperCase() + ' (KURSI #' + p.seat + ')';
-    el.secretRoleBadge.className = 'role-badge role-' + p.role;
+    el.secretPlayerTag.textContent = p.name.toUpperCase() + ' • KURSI #' + p.seat;
+    el.secretRoleBadge.className = 'role-tag role-' + p.role;
     el.secretRoleBadge.textContent = roleLabel(p.role);
 
     el.secretRoleBox.className = 'secret-role-box box-' + p.role;
-    el.secretVisionBox.classList.add('hidden');
+    el.secretRoleIcon.innerHTML = ROLE_SVGS[p.role] || ROLE_SVGS.warga;
+    el.secretVisionBox.hidden = true;
     el.secretVisionBox.textContent = '';
-    el.targetSection.classList.add('hidden');
+    el.targetSection.hidden = true;
     el.targetChoices.innerHTML = '';
     el.btnPassNext.disabled = true;
 
+    // Pick authentic Indonesian whisper/dare prompt for this turn
+    var wIdx = (state.night * 3 + p.seat + state.passIndex) % RITUAL_WHISPERS.length;
+    el.secretWhisperText.textContent = RITUAL_WHISPERS[wIdx];
+
     if (p.role === 'kesurupan') {
-      el.secretRoleTitle.textContent = '👁️ KAU YANG KESURUPAN';
+      el.secretRoleTitle.textContent = 'kau yang kesurupan';
       el.secretRoleDesc.textContent =
-        'Padamkan seluruh 3 Lilin Ritual atau bertahan hingga tersisa 2 orang. Berpura-puralah takut saat diskusi!';
-      el.actionPrompt.textContent = 'PILIH AKSI GELAP MALAM INI:';
+        'padamkan ketiga lilin ritual atau bertahan sampai lingkaran runtuh. pura-puralah gemetar saat diskusi nanti.';
+      el.actionPrompt.textContent = 'pilih aksi gelap malam ini:';
       renderActionButtons([
         {
           id: 'padamkan',
-          title: '🌬️ Padamkan Lilin',
-          sub: 'Tiup 1 lilin menyala (gagal jika dijaga Warga)',
+          title: 'PADAMKAN LILIN',
+          sub: 'tiup satu lilin yang menyala (gagal jika dijaga)',
           evil: true
         },
         {
           id: 'goda',
-          title: '🕯️ Goda Pemain',
-          sub: 'Sebar bau melati untuk memfitnah 1 pemain',
+          title: 'GODA PEMAIN',
+          sub: 'titipkan bau melati di kursi satu teman untuk memfitnah',
           evil: true
         }
       ], p);
     } else if (p.role === 'orang_pintar') {
-      el.secretRoleTitle.textContent = '🔮 KAU ORANG PINTAR';
+      el.secretRoleTitle.textContent = 'kau orang pintar';
       el.secretRoleDesc.textContent =
-        'Terawang aura 1 pemain lain malam ini. Gunakan petunjukmu dengan cerdas saat diskusi!';
-      el.actionPrompt.textContent = 'AKSI BATIN MALAM INI:';
+        'terawang aura satu pemain lain atau jaga lilin. hati-hati membuka jati dirimu saat diskusi.';
+      el.actionPrompt.textContent = 'pilih aksi batin malam ini:';
       renderActionButtons([
         {
           id: 'terawang',
-          title: '👁️ Terawang Aura Pemain',
-          sub: 'Pilih 1 nama di bawah untuk melihat apakah ia dirasuki',
+          title: 'TERAWANG AURA',
+          sub: 'lihat apakah bayangan api satu pemain terbalik',
           seer: true
+        },
+        {
+          id: 'jaga',
+          title: 'JAGA LILIN',
+          sub: 'lindungi satu lilin dari hembusan angin dingin'
         }
       ], p);
-      // Immediately open target picker for Orang Pintar
-      selectActionType('terawang', p);
     } else {
-      el.secretRoleTitle.textContent = '🕯️ KAU PENYINTAS / WARGA';
+      el.secretRoleTitle.textContent = 'kau penyintas';
       el.secretRoleDesc.textContent =
-        'Lindungi lilin yang menyala atau baca doa untuk memancing arah pergerakan sosok gelap.';
-      el.actionPrompt.textContent = 'PILIH AKSI PENYINTAS MALAM INI:';
+        'lindungi lilin yang menyala atau baca doa untuk membuka arah kursi sosok gelap.';
+      el.actionPrompt.textContent = 'pilih aksi malam ini:';
       renderActionButtons([
         {
           id: 'jaga',
-          title: '🛡️ Jaga Lilin',
-          sub: 'Tahan angin pada 1 lilin agar gagal dipadamkan'
+          title: 'JAGA LILIN',
+          sub: 'tahan angin pada satu lilin agar tidak padam'
         },
         {
           id: 'doa',
-          title: '📿 Baca Doa',
-          sub: 'Tenangkan lingkaran & buka petunjuk arah sosok'
+          title: 'BACA DOA',
+          sub: 'tenangkan lingkaran dan pancing petunjuk arah kursi'
         }
       ], p);
     }
 
     el.btnPassNext.textContent = state.soloMode
-      ? 'KUNCI AKSI & PEJAMKAN MATA →'
-      : 'KUNCI LAYAR & SERAHKAN HP →';
+      ? 'KUNCI AKSI & PEJAMKAN MATA'
+      : 'TIUP & AKHIRI GILIRAN';
   }
 
   function renderActionButtons(actions, player) {
@@ -637,7 +1507,7 @@
         '<span class="choice-sub">' + act.sub + '</span>';
       btn.addEventListener('click', function () {
         if (state.seerLocked) return;
-        if (window.RitualAudio) window.RitualAudio.playTap(act.evil ? 190 : 280);
+        if (window.RitualAudio) window.RitualAudio.playTap(act.evil ? 185 : 275);
         selectActionType(act.id, player);
       });
       el.actionChoices.appendChild(btn);
@@ -655,27 +1525,28 @@
       btns[i].classList.remove('selected', 'selected-evil', 'selected-seer');
       if (isSel) {
         if (player.role === 'kesurupan') btns[i].classList.add('selected-evil');
-        else if (player.role === 'orang_pintar') btns[i].classList.add('selected-seer');
+        else if (actionId === 'terawang') btns[i].classList.add('selected-seer');
         else btns[i].classList.add('selected');
       }
     }
 
     if (actionId === 'doa') {
-      el.targetSection.classList.add('hidden');
+      el.targetSection.hidden = true;
       state.currentTarget = 'circle';
       el.btnPassNext.disabled = false;
       return;
     }
 
-    el.targetSection.classList.remove('hidden');
+    el.targetSection.hidden = false;
     el.targetChoices.innerHTML = '';
 
     if (actionId === 'padamkan' || actionId === 'jaga') {
       el.targetPrompt.textContent = actionId === 'padamkan'
-        ? 'PILIH LILIN YANG INGIN DIPADAMKAN:'
-        : 'PILIH LILIN YANG INGIN KAU JAGA:';
+        ? 'pilih lilin untuk dipadamkan:'
+        : 'pilih lilin untuk dijaga:';
       el.targetChoices.classList.remove('cols-2');
 
+      var shortLabels = ['UTARA #1', 'TIMUR #2', 'SELATAN #3'];
       for (var c = 0; c < 3; c++) {
         (function (candleIdx) {
           var tBtn = document.createElement('button');
@@ -683,10 +1554,10 @@
           tBtn.className = 'target-btn';
           var isLit = state.candles[candleIdx];
           tBtn.disabled = !isLit;
-          tBtn.textContent = isLit ? ('🕯️ #' + (candleIdx + 1)) : ('✕ #' + (candleIdx + 1));
+          tBtn.textContent = isLit ? shortLabels[candleIdx] : ('PADAM #' + (candleIdx + 1));
           tBtn.addEventListener('click', function () {
             if (!isLit) return;
-            if (window.RitualAudio) window.RitualAudio.playTap(actionId === 'padamkan' ? 170 : 320);
+            if (window.RitualAudio) window.RitualAudio.playTap(actionId === 'padamkan' ? 170 : 310);
             state.currentTarget = candleIdx;
             highlightTargetButton(tBtn, actionId === 'padamkan');
             el.btnPassNext.disabled = false;
@@ -696,8 +1567,8 @@
       }
     } else if (actionId === 'goda' || actionId === 'terawang') {
       el.targetPrompt.textContent = actionId === 'goda'
-        ? 'PILIH PEMAIN UNTUK DIGODA / DIFITNAH:'
-        : 'PILIH 1 PEMAIN UNTUK DITERAWANG AURANYA:';
+        ? 'pilih teman yang akan digoda:'
+        : 'pilih satu teman untuk diterawang:';
       el.targetChoices.classList.add('cols-2');
 
       var others = alivePlayers().filter(function (other) { return other.id !== player.id; });
@@ -713,7 +1584,6 @@
           el.btnPassNext.disabled = false;
 
           if (actionId === 'terawang') {
-            // Immediately reveal private aura vision and lock so Orang Pintar only inspects 1 player!
             state.seerLocked = true;
             var allT = el.targetChoices.querySelectorAll('.target-btn');
             for (var k = 0; k < allT.length; k++) {
@@ -721,18 +1591,18 @@
             }
             var isEvil = other.role === 'kesurupan';
             el.secretVisionBox.className = 'secret-vision-box ' + (isEvil ? 'vision-evil' : 'vision-clean');
-            el.secretVisionBox.classList.remove('hidden');
+            el.secretVisionBox.hidden = false;
             if (isEvil) {
               el.secretVisionBox.textContent =
-                '👁️ AURA HITAM PEKAT! Di balik mata ' + other.name + ', bayangan api terbalik — DIA YANG KESURUPAN!';
+                'bayangan api di pupil ' + other.name + ' terbalik. dinginnya bukan berasal dari ruangan ini — dia yang kesurupan.';
               if (window.RitualAudio) {
                 window.RitualAudio.playGroan(0, 0.72);
-                window.RitualAudio.vibrate([50, 40, 80], false);
+                window.RitualAudio.vibrate([45, 40, 75], false);
               }
             } else {
               el.secretVisionBox.textContent =
-                '🕯️ AURA BERSIH — Napas ' + other.name + ' hangat. Ia bukan yang kesurupan.';
-              if (window.RitualAudio) window.RitualAudio.playGamelan(4, 0.35, 0);
+                'napas ' + other.name + ' hangat dan bayangannya normal. ia bukan inang sosok itu.';
+              if (window.RitualAudio) window.RitualAudio.playGamelan(4, 0.32, 0);
             }
           } else {
             if (window.RitualAudio) window.RitualAudio.playTap(185);
@@ -762,9 +1632,8 @@
 
     if (window.RitualAudio) window.RitualAudio.playTap(230);
 
-    // Wipe secret box immediately before advancing
-    el.secretVisionBox.classList.add('hidden');
-    el.passSecret.classList.add('hidden');
+    el.secretVisionBox.hidden = true;
+    el.passSecret.hidden = true;
 
     state.passIndex += 1;
     if (state.passIndex < state.passQueue.length) {
@@ -780,9 +1649,9 @@
   // SOLO + BOT AI NIGHT ACTIONS
   // --------------------------------------------------------------------------
   function runBotsAndEnterNight() {
-    el.passShield.classList.add('hidden');
-    el.passSecret.classList.add('hidden');
-    el.passBotsWait.classList.remove('hidden');
+    el.passShield.hidden = true;
+    el.passSecret.hidden = true;
+    el.passBotsWait.hidden = false;
 
     var bots = alivePlayers().filter(function (p) { return p.isBot; });
     var lit = litCandleIndices();
@@ -790,7 +1659,6 @@
     bots.forEach(function (bot) {
       var others = alivePlayers().filter(function (o) { return o.id !== bot.id; });
       if (bot.role === 'kesurupan') {
-        // Smart Kesurupan: if only 1 candle left, ALWAYS try to snuff it; else 72% snuff, 28% frame
         var willSnuff = lit.length <= 1 || Math.random() < 0.72;
         if (willSnuff && lit.length > 0) {
           state.nightActions[bot.id] = {
@@ -818,7 +1686,6 @@
           }
         }
       } else {
-        // Warga bot: guards candles more often when candles are low, otherwise mixes with Baca Doa
         var guardChance = lit.length <= 2 ? 0.75 : 0.6;
         if (lit.length > 0 && Math.random() < guardChance) {
           state.nightActions[bot.id] = {
@@ -831,14 +1698,14 @@
       }
     });
 
-    if (window.RitualAudio) window.RitualAudio.playFalseCue('step_behind');
-    setTimeout(function () {
+    if (window.RitualAudio) window.RitualAudio.playCirclingSteps(3);
+    scheduleRun(function () {
       if (state.phase === 'pass') enterNightResolution();
-    }, 1250);
+    }, 1350);
   }
 
   // --------------------------------------------------------------------------
-  // PHASE 2: RITUAL NIGHT RESOLUTION (#circle-canvas 2D CANVAS)
+  // PHASE 2: LIVE NIGHT RESOLUTION + INTERACTIVE COLD DRAFT
   // --------------------------------------------------------------------------
   function computeNightResolution() {
     var possessed = getPossessedPlayer();
@@ -862,36 +1729,32 @@
       outcome: 'calm', // 'snuffed' | 'blocked' | 'cursed' | 'calm'
       targetCandle: -1,
       cursedPlayer: null,
-      ghostKind: 'hooded_entity',
+      ghostKind: 'kuntilanak',
       clues: [],
-      bannerText: '',
-      bannerDanger: false
+      captionText: ''
     };
 
-    // Reset cursed marker for new night
     state.players.forEach(function (p) {
       if (p.cursedNight === state.night) p.cursedNight = 0;
     });
 
     if (evilAct && evilAct.type === 'padamkan' && typeof evilAct.target === 'number' && state.candles[evilAct.target]) {
       res.targetCandle = evilAct.target;
-      res.ghostKind = 'hooded_entity';
+      res.ghostKind = state.night % 2 === 1 ? 'old_woman' : 'kuntilanak';
       var guards = guardsByCandle[evilAct.target] || [];
       if (guards.length > 0) {
         res.outcome = 'blocked';
-        res.bannerText = 'ANGIN DINGIN TERTAHAN! ' + CANDLE_NAMES[evilAct.target].toUpperCase() + ' SELAMAT!';
-        res.bannerDanger = false;
+        res.captionText = 'angin dingin tertahan. ' + CANDLE_NAMES[evilAct.target] + ' masih menyala.';
         res.clues.push({
           tone: 'safe',
-          text: 'Seseorang mencoba meniup ' + CANDLE_NAMES[evilAct.target] + ', tetapi tangan seorang penjaga berhasil menahan api!'
+          text: 'seseorang meniup ' + CANDLE_NAMES[evilAct.target] + ', tetapi ada tangan yang berhasil menahan apinya.'
         });
       } else {
         res.outcome = 'snuffed';
-        res.bannerText = CANDLE_NAMES[evilAct.target].toUpperCase() + ' PADAM!';
-        res.bannerDanger = true;
+        res.captionText = CANDLE_NAMES[evilAct.target] + ' baru saja padam.';
         res.clues.push({
           tone: 'danger',
-          text: 'Hembusan dingin memadamkan ' + CANDLE_NAMES[evilAct.target] + '! Asap putih mengepul pekat di tengah ruangan.'
+          text: 'hembusan dingin memadamkan ' + CANDLE_NAMES[evilAct.target] + '. asap putih mengepul tepat di atas tikar.'
         });
       }
     } else if (evilAct && evilAct.type === 'goda') {
@@ -901,38 +1764,38 @@
       res.ghostKind = 'kuntilanak';
       if (cursed) {
         cursed.cursedNight = state.night;
-        res.bannerText = 'BAU MELATI MENYENGAT DI DEKAT ' + cursed.name.toUpperCase() + '!';
-        res.bannerDanger = true;
+        res.captionText = 'bau melati basah menempel di sekitar kursi ' + cursed.name + '.';
         res.clues.push({
           tone: 'danger',
-          text: 'Semua lilin tetap menyala, namun bau melati menyengat di sekitar kursi ' + cursed.name + ' (#' + cursed.seat + ').'
+          text: 'ketiga lilin selamat, tetapi bau melati menyengat di dekat ' + cursed.name + ' (#' + cursed.seat + ').'
         });
         res.clues.push({
           tone: 'mystic',
-          text: 'Hati-hati: bisa jadi ' + cursed.name + ' sedang digoda sosok itu untuk mengalihkan curiga.'
+          text: 'hati-hati — bau melati sering ditinggalkan untuk mengalihkan curiga.'
         });
       }
     } else {
       res.outcome = 'calm';
-      res.bannerText = 'LINGKARAN TERASA SUNYI... TERLALU SUNYI.';
+      res.ghostKind = 'shadow';
+      res.captionText = 'terlalu sunyi. suara jangkrik di luar berhenti bersamaan.';
       res.clues.push({
         tone: 'mystic',
-        text: 'Tidak ada lilin yang padam malam ini, namun terdengar ketukan pelan dari balik papan kayu.'
+        text: 'tidak ada lilin yang padam malam ini, namun terdengar langkah pelan memutari belakang lingkaran.'
       });
     }
 
-    // Prayer directional clue (rewards Warga who chose Baca Doa!)
     if (praying.length > 0 && possessed) {
-      var seatParity = (possessed.seat % 2 === 1) ? 'GANJIL (#1, #3, #5)' : 'GENAP (#2, #4, #6)';
-      var halfSide = possessed.seat <= Math.ceil(state.players.length / 2)
-        ? 'separuh AWAL lingkaran (Kursi #1–#' + Math.ceil(state.players.length / 2) + ')'
-        : 'separuh AKHIR lingkaran (Kursi #' + (Math.ceil(state.players.length / 2) + 1) + '–#' + state.players.length + ')';
+      var seatParity = (possessed.seat % 2 === 1) ? 'ganjil (#1, #3, #5)' : 'genap (#2, #4, #6)';
+      var halfBound = Math.ceil(state.players.length / 2);
+      var halfSide = possessed.seat <= halfBound
+        ? 'separuh awal lingkaran (kursi #1–#' + halfBound + ')'
+        : 'separuh akhir lingkaran (kursi #' + (halfBound + 1) + '–#' + state.players.length + ')';
 
       var prayerHint = (state.night % 2 === 1)
-        ? 'Doa penyintas memaksa sosok itu mundur ke arah kursi bernomor ' + seatParity + '.'
-        : 'Doa penyintas menyibak hawa dingin dari ' + halfSide + '.';
+        ? 'doa penyintas memaksa sosok itu mundur ke arah kursi bernomor ' + seatParity + '.'
+        : 'doa penyintas menyibak hawa dingin dari ' + halfSide + '.';
 
-      res.clues.push({ tone: 'mystic', text: '📿 ' + prayerHint });
+      res.clues.push({ tone: 'mystic', text: prayerHint });
     }
 
     return res;
@@ -945,23 +1808,54 @@
     state.nightStage = 0;
     state.wardPulse = 0;
     state.cursePulse = 0;
+    state.draftActive = false;
+    state.draftIntensity = 0;
+    state.draftDir = Math.random() < 0.5 ? -1 : 1;
+    state.flameStability = 0.85;
+    state.flameShieldHeld = false;
+    state.draftShieldSuccess = false;
+
+    // Melt lit candles slightly each night
+    for (var i = 0; i < 3; i++) {
+      if (state.candles[i]) {
+        state.waxHeight[i] = Math.max(0.28, state.waxHeight[i] - 0.17);
+      }
+    }
 
     setActiveView('night');
     updateHUD();
 
     var clockIdx = Math.min(NIGHT_CLOCKS.length - 1, state.night - 1);
     el.nightClockTag.textContent = NIGHT_CLOCKS[clockIdx];
-    el.nightEventBanner.classList.add('hidden');
-    el.btnToDiscuss.classList.add('hidden');
-    el.nightClueList.innerHTML = '<li class="clue-mystic">Lilin berkedip... sesuatu merangkak masuk ke lingkaran.</li>';
+    el.draftWarningTag.hidden = true;
+    el.draftControlWrap.hidden = true;
+    el.nightClueList.hidden = true;
+    el.nightClueList.innerHTML = '';
+    el.btnToDiscuss.hidden = true;
+    el.nightCaption.textContent = 'api lilin merendah. sesuatu berjalan pelan di luar garis kapur.';
 
     if (window.RitualAudio) {
-      window.RitualAudio.triggerVacuum(1.4);
-      setTimeout(function () {
+      window.RitualAudio.triggerVacuum(1.1);
+      scheduleRun(function () {
         if (state.phase === 'night' && window.RitualAudio) {
-          window.RitualAudio.playWhisper(Math.random() < 0.5 ? -0.8 : 0.8, 0.1, 0.65, 0.85);
+          window.RitualAudio.playCirclingSteps(4);
         }
-      }, 450);
+      }, 320);
+    }
+  }
+
+  function beginNightDraft() {
+    state.draftActive = true;
+    el.draftWarningTag.hidden = false;
+    el.draftControlWrap.hidden = false;
+    el.draftEdge.classList.add('active');
+    el.nightCaption.textContent = 'angin dingin menyapu belakang lingkaran — tahan api sekarang.';
+    el.flameSub.textContent = 'tahan dan jaga ponsel tetap tenang';
+    updateHUD();
+
+    if (window.RitualAudio) {
+      window.RitualAudio.playColdDraft(state.draftDir);
+      window.RitualAudio.playWhisper(state.draftDir * 0.8, 0.05, 0.65, 0.82);
     }
   }
 
@@ -969,46 +1863,72 @@
     var res = state.resolution;
     if (!res) return;
 
-    el.nightEventBanner.textContent = res.bannerText;
-    el.nightEventBanner.classList.toggle('banner-danger', !!res.bannerDanger);
-    el.nightEventBanner.classList.remove('hidden');
+    state.draftActive = false;
+    state.flameShieldHeld = false;
+    flamePointerId = null;
+    el.btnHoldFlame.classList.remove('held');
+    if (window.RitualAudio) window.RitualAudio.stopHoldHum();
+    el.draftWarningTag.hidden = true;
+    el.draftControlWrap.hidden = true;
+    el.draftEdge.classList.remove('active', 'blood');
+
+    // Reward steady flame holding: if stability stayed high, reveal a bonus seating clue!
+    if (state.flameStability >= 0.72) {
+      state.draftShieldSuccess = true;
+      var evilP = getPossessedPlayer();
+      if (evilP && res.clues.length < 3) {
+        var nearIdx = evilP.seat === 1 ? state.players.length : evilP.seat - 1;
+        res.clues.push({
+          tone: 'safe',
+          text: 'tanganmu berhasil menahan angin dingin. asap kemenyan condong ke sekitar kursi #' + evilP.seat + ' atau #' + nearIdx + '.'
+        });
+      }
+    } else if (state.flameStability < 0.25 && res.outcome === 'calm') {
+      // Failing to hold during a calm night still spooks the room
+      res.clues.push({
+        tone: 'danger',
+        text: 'api sempat hampir padam karena angin dingin dibiarkan masuk.'
+      });
+    }
+
+    el.nightCaption.textContent = res.captionText;
 
     if (res.outcome === 'snuffed' && res.targetCandle >= 0) {
       state.candles[res.targetCandle] = false;
       updateHUD();
-      spawnCandleSmoke(res.targetCandle);
-      if (darkAdapt) darkAdapt.triggerFlash(0.82);
+      spawnCandleSmoke(res.targetCandle, 22);
+      state.darkBlind = 0.78;
       triggerFlash('red');
       if (window.RitualAudio) {
         var pan = res.targetCandle === 0 ? 0 : (res.targetCandle === 1 ? 0.6 : -0.6);
         window.RitualAudio.playCandleSnuff(pan);
-        setTimeout(function () {
-          if (window.RitualAudio) window.RitualAudio.playGroan(pan, 0.82);
+        scheduleRun(function () {
+          if (state.phase === 'night' && window.RitualAudio) window.RitualAudio.playGroan(pan, 0.84);
         }, 280);
-        window.RitualAudio.vibrate([100, 60, 160], true);
+        window.RitualAudio.vibrate([90, 50, 140], true);
       }
     } else if (res.outcome === 'blocked') {
       state.wardPulse = 1.0;
       triggerFlash('gold');
       if (window.RitualAudio) {
         window.RitualAudio.playWardBlock();
-        setTimeout(function () {
-          if (window.RitualAudio) window.RitualAudio.playSob(0.5, 0.6);
-        }, 260);
-        window.RitualAudio.vibrate([45, 45], false);
+        scheduleRun(function () {
+          if (state.phase === 'night' && window.RitualAudio) window.RitualAudio.playSob(0.5, 0.62);
+        }, 240);
+        window.RitualAudio.vibrate([40, 40], false);
       }
     } else if (res.outcome === 'cursed') {
       state.cursePulse = 1.0;
       triggerFlash('red');
       if (window.RitualAudio) {
-        window.RitualAudio.playLaugh(-0.65, 0.72);
-        window.RitualAudio.vibrate([70, 50, 70], false);
+        window.RitualAudio.playLaugh(-0.65, 0.74);
+        window.RitualAudio.vibrate([60, 45, 65], false);
       }
     } else {
+      if (state.draftShieldSuccess) triggerFlash('gold');
       if (window.RitualAudio) window.RitualAudio.playKnock(0.85, 3);
     }
 
-    // Populate Night Clues
     el.nightClueList.innerHTML = '';
     res.clues.forEach(function (c) {
       var li = document.createElement('li');
@@ -1016,358 +1936,57 @@
       li.textContent = c.text;
       el.nightClueList.appendChild(li);
     });
+    el.nightClueList.hidden = false;
   }
 
   function finishNightAnimation() {
     var litCount = litCandleIndices().length;
     if (litCount <= 0) {
-      // All 3 candles snuffed -> Kesurupan wins!
       triggerCandleOutEnding();
       return;
     }
-    el.btnToDiscuss.classList.remove('hidden');
+    el.btnToDiscuss.hidden = false;
+  }
+
+  // --------------------------------------------------------------------------
+  // LOOP 8: 0.35s VACUUM DREAD-BEAT + 3-FRAME LUNGING JUMPSCARE
+  // --------------------------------------------------------------------------
+  function triggerArtisanalScare(archetype, onDone) {
+    resetHoldInputs();
+    state.phase = 'scare';
+    state.scareTimer = 0;
+    state.scareArchetype = archetype || 'kuntilanak';
+    state.scareShriekFired = false;
+    state.scareCallback = onDone;
+
+    setActiveView('none');
+    el.modalHelp.hidden = true;
+    el.draftEdge.classList.remove('active', 'blood');
+    el.whisperToast.hidden = true;
+
+    if (window.RitualAudio) {
+      window.RitualAudio.triggerVacuum(1.3);
+    }
   }
 
   function triggerCandleOutEnding() {
     var humanIsEvil = state.soloMode && state.players[0] && state.players[0].role === 'kesurupan';
     if (humanIsEvil) {
-      endGame(true,
-        'SEMUA LILIN PADAM — KAU MENANG!',
-        'Kegelapan menelan lingkaran tanpa seorang pun sempat mencurigaimu. Ruangan ini kini milikmu.'
+      endGame(true, 'inang_menang',
+        '03:33 WIB — KEGELAPAN MENANG',
+        'SEMUA LILIN PADAM',
+        'kegelapan menelan tikar tanpa seorang pun sempat mencurigaimu. ruangan ini kini milikmu.'
       );
       return;
     }
 
-    if (window.RitualAudio) {
-      window.RitualAudio.playShriek(0.95);
-      window.RitualAudio.vibrate([160, 50, 240], true);
-    }
-    if (window.HorrorFX && window.HorrorFX.triggerCinematicScare) {
-      window.HorrorFX.triggerCinematicScare({
-        kind: 'kuntilanak',
-        durationMs: 850,
-        onDone: function () {
-          endGame(false,
-            'SEMUA LILIN PADAM!',
-            'Lilin terakhir mati dalam gelap. Seseorang di sampingmu perlahan berhenti bernapas... lalu tertawa.'
-          );
-        }
-      });
-    } else {
-      endGame(false,
-        'SEMUA LILIN PADAM!',
-        'Lilin terakhir mati dalam gelap. Seseorang di sampingmu perlahan berhenti bernapas... lalu tertawa.'
+    triggerArtisanalScare('kuntilanak', function () {
+      endGame(false, 'api_padam',
+        '03:33 WIB — LILIN TERAKHIR PADAM',
+        'LINGKARAN PADAM',
+        'lilin ketiga mati dalam sekali hembusan. di dalam gelap, seseorang di sampingmu berhenti bernapas lalu tertawa pelan.'
       );
-    }
-  }
-
-  // --------------------------------------------------------------------------
-  // 2D CANVAS RENDERER (#circle-canvas)
-  // --------------------------------------------------------------------------
-  function getCandlePos(index, w, h) {
-    var cx = w * 0.5;
-    var cy = h * 0.52;
-    var r = Math.min(w, h) * 0.16;
-    var angle = -Math.PI * 0.5 + index * ((Math.PI * 2) / 3);
-    return {
-      x: cx + Math.cos(angle) * r,
-      y: cy + Math.sin(angle) * r * 0.88
-    };
-  }
-
-  function getSeatPos(index, total, w, h) {
-    var cx = w * 0.5;
-    var cy = h * 0.52;
-    var rx = w * 0.37;
-    var ry = h * 0.35;
-    var angle = -Math.PI * 0.5 + (index / Math.max(1, total)) * Math.PI * 2;
-    return {
-      x: cx + Math.cos(angle) * rx,
-      y: cy + Math.sin(angle) * ry
-    };
-  }
-
-  function spawnCandleSmoke(candleIdx) {
-    var pos = getCandlePos(candleIdx, 360, 400);
-    for (var i = 0; i < 16; i++) {
-      state.smokeParticles.push({
-        x: pos.x + (Math.random() - 0.5) * 6,
-        y: pos.y - 12,
-        vx: (Math.random() - 0.5) * 14,
-        vy: -(18 + Math.random() * 26),
-        r: 4 + Math.random() * 6,
-        life: 1.0,
-        maxLife: 1.5 + Math.random() * 1.1
-      });
-    }
-  }
-
-  function renderCircleCanvas(dt) {
-    if (!cctx || state.phase !== 'night') return;
-    var W = 360;
-    var H = 400;
-    var t = state.totalTime;
-
-    // 1. Dark Javanese wooden floor base
-    cctx.fillStyle = '#120b09';
-    cctx.fillRect(0, 0, W, H);
-
-    // Subtle wooden plank lines
-    cctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
-    cctx.lineWidth = 1.2;
-    for (var py = 24; py < H; py += 36) {
-      cctx.beginPath();
-      cctx.moveTo(0, py);
-      cctx.lineTo(W, py);
-      cctx.stroke();
-    }
-
-    // Apply HorrorFX wood grunge texture
-    if (window.HorrorFX && window.HorrorFX.applyGrunge) {
-      window.HorrorFX.applyGrunge(cctx, 0, 0, W, H, 'wood', 0.44, 404);
-    }
-
-    // 2. Ambient warm candlelight pool on floor (scales with lit candles)
-    var litCount = litCandleIndices().length;
-    var flicker = 0.92 + 0.08 * Math.sin(t * 17.3) + 0.05 * Math.cos(t * 29.1);
-    var cx = W * 0.5;
-    var cy = H * 0.52;
-
-    if (litCount > 0) {
-      var lightRad = (95 + litCount * 48) * flicker;
-      var floorGlow = cctx.createRadialGradient(cx, cy, 8, cx, cy, lightRad);
-      floorGlow.addColorStop(0, 'rgba(248, 158, 62, ' + (0.14 + litCount * 0.08).toFixed(2) + ')');
-      floorGlow.addColorStop(0.55, 'rgba(130, 56, 20, ' + (0.08 + litCount * 0.05).toFixed(2) + ')');
-      floorGlow.addColorStop(1, 'rgba(6, 4, 5, 0)');
-      cctx.fillStyle = floorGlow;
-      cctx.fillRect(0, 0, W, H);
-    }
-
-    // 3. Chalk ritual circle & sacred triangle connecting the 3 candles
-    cctx.save();
-    cctx.strokeStyle = 'rgba(218, 198, 170, ' + (0.14 + litCount * 0.05).toFixed(2) + ')';
-    cctx.lineWidth = 1.4;
-    cctx.setLineDash([7, 5]);
-    cctx.beginPath();
-    cctx.ellipse(cx, cy, W * 0.37, H * 0.35, 0, 0, Math.PI * 2);
-    cctx.stroke();
-
-    cctx.setLineDash([]);
-    cctx.strokeStyle = 'rgba(198, 138, 78, 0.24)';
-    cctx.beginPath();
-    var c0 = getCandlePos(0, W, H);
-    var c1 = getCandlePos(1, W, H);
-    var c2 = getCandlePos(2, W, H);
-    cctx.moveTo(c0.x, c0.y);
-    cctx.lineTo(c1.x, c1.y);
-    cctx.lineTo(c2.x, c2.y);
-    cctx.closePath();
-    cctx.stroke();
-    cctx.restore();
-
-    // 4. Looming 6 FPS Chiaroscuro Ghost during Night Resolution
-    var res = state.resolution;
-    if (res && state.nightAnimTime > 1.2 && state.nightAnimTime < 4.5) {
-      var ghostVis = 0;
-      if (state.nightAnimTime < 2.2) {
-        ghostVis = (state.nightAnimTime - 1.2) / 1.0;
-      } else if (state.nightAnimTime < 3.5) {
-        ghostVis = 0.94;
-      } else {
-        ghostVis = Math.max(0, 1 - (state.nightAnimTime - 3.5) / 1.0);
-      }
-
-      var gx = cx;
-      var gy = cy - 42;
-      if (res.targetCandle >= 0) {
-        var tp = getCandlePos(res.targetCandle, W, H);
-        gx = tp.x;
-        gy = tp.y - 46;
-      } else if (res.cursedPlayer) {
-        var sp = getSeatPos(res.cursedPlayer.seat - 1, state.players.length, W, H);
-        gx = sp.x;
-        gy = sp.y - 34;
-      }
-
-      if (window.HorrorFX && window.HorrorFX.drawChiaroscuroGhost) {
-        window.HorrorFX.drawChiaroscuroGhost(
-          cctx, gx, gy, 1.35, res.ghostKind || 'hooded_entity', t, ghostVis * 0.92,
-          {
-            fps: 6,
-            scream: state.nightStage >= 2 && res.outcome !== 'blocked',
-            agitated: state.nightStage >= 2,
-            eyeColor: res.outcome === 'cursed' ? '#c8a6ff' : '#ffcf7a',
-            rimColor: res.outcome === 'blocked' ? 'rgba(90, 224, 168, 0.35)' : 'rgba(235, 130, 52, 0.32)'
-          }
-        );
-      }
-    }
-
-    // 5. Player Seats around the Circle
-    for (var pIdx = 0; pIdx < state.players.length; pIdx++) {
-      var pl = state.players[pIdx];
-      var pos = getSeatPos(pIdx, state.players.length, W, H);
-
-      cctx.save();
-      // Seat cushion / chalk ring
-      cctx.beginPath();
-      cctx.arc(pos.x, pos.y, 17, 0, Math.PI * 2);
-      if (!pl.alive) {
-        cctx.fillStyle = 'rgba(22, 18, 18, 0.72)';
-        cctx.strokeStyle = 'rgba(130, 42, 48, 0.45)';
-      } else if (res && res.cursedPlayer && res.cursedPlayer.id === pl.id && state.cursePulse > 0.01) {
-        cctx.fillStyle = 'rgba(82, 24, 106, ' + (0.45 + state.cursePulse * 0.4).toFixed(2) + ')';
-        cctx.strokeStyle = '#d998ff';
-      } else {
-        cctx.fillStyle = 'rgba(28, 20, 16, 0.9)';
-        cctx.strokeStyle = 'rgba(228, 164, 92, 0.48)';
-      }
-      cctx.lineWidth = 1.6;
-      cctx.fill();
-      cctx.stroke();
-
-      // Seat number inside circle
-      cctx.font = 'bold 11px "Courier New", monospace';
-      cctx.textAlign = 'center';
-      cctx.fillStyle = pl.alive ? '#f5dfc0' : '#6e5e5e';
-      cctx.fillText(pl.alive ? ('#' + pl.seat) : '✕', pos.x, pos.y + 4);
-
-      // Player name pill below seat
-      cctx.font = 'bold 11px -apple-system, sans-serif';
-      cctx.fillStyle = pl.alive ? '#f0e6d8' : '#736565';
-      cctx.fillText(pl.name.slice(0, 10), pos.x, pos.y + 30);
-      cctx.restore();
-    }
-
-    // 6. 3 Ritual Candles inside inner triangle
-    for (var ci = 0; ci < 3; ci++) {
-      var cp = getCandlePos(ci, W, H);
-      var isLit = state.candles[ci];
-
-      // Protective ward ring pulse if blocked
-      if (state.wardPulse > 0.01 && res && res.targetCandle === ci) {
-        cctx.save();
-        cctx.strokeStyle = 'rgba(110, 238, 182, ' + state.wardPulse.toFixed(2) + ')';
-        cctx.lineWidth = 3;
-        cctx.beginPath();
-        cctx.arc(cp.x, cp.y - 6, 18 + (1 - state.wardPulse) * 28, 0, Math.PI * 2);
-        cctx.stroke();
-        cctx.restore();
-      }
-
-      // Wax dish shadow
-      cctx.fillStyle = 'rgba(0,0,0,0.55)';
-      cctx.beginPath();
-      cctx.ellipse(cp.x, cp.y + 10, 12, 4.5, 0, 0, Math.PI * 2);
-      cctx.fill();
-
-      // Candle wax body
-      cctx.fillStyle = isLit ? '#dfd0b4' : '#6c6258';
-      cctx.fillRect(cp.x - 5.5, cp.y - 10, 11, 20);
-      cctx.strokeStyle = 'rgba(72, 52, 36, 0.7)';
-      cctx.lineWidth = 1;
-      cctx.strokeRect(cp.x - 5.5, cp.y - 10, 11, 20);
-
-      // Wick
-      cctx.strokeStyle = '#201815';
-      cctx.beginPath();
-      cctx.moveTo(cp.x, cp.y - 10);
-      cctx.lineTo(cp.x, cp.y - 14);
-      cctx.stroke();
-
-      if (isLit) {
-        var sway = Math.sin(t * 11 + ci * 2.1) * 1.4;
-        var fScale = 0.92 + 0.12 * Math.sin(t * 19 + ci);
-
-        // Flame halo
-        var fg = cctx.createRadialGradient(cp.x + sway, cp.y - 19, 1, cp.x, cp.y - 17, 30 * fScale);
-        fg.addColorStop(0, 'rgba(255, 214, 120, 0.65)');
-        fg.addColorStop(0.5, 'rgba(235, 118, 34, 0.22)');
-        fg.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        cctx.fillStyle = fg;
-        cctx.beginPath();
-        cctx.arc(cp.x, cp.y - 18, 30 * fScale, 0, Math.PI * 2);
-        cctx.fill();
-
-        // Outer flame teardrop
-        cctx.fillStyle = '#f59632';
-        cctx.beginPath();
-        cctx.moveTo(cp.x, cp.y - 13);
-        cctx.quadraticCurveTo(cp.x - 6, cp.y - 19, cp.x + sway, cp.y - 28 * fScale + 4);
-        cctx.quadraticCurveTo(cp.x + 6, cp.y - 19, cp.x, cp.y - 13);
-        cctx.fill();
-
-        // Inner white-gold core
-        cctx.fillStyle = '#fff4cf';
-        cctx.beginPath();
-        cctx.ellipse(cp.x + sway * 0.4, cp.y - 18, 2.2, 4.2, 0, 0, Math.PI * 2);
-        cctx.fill();
-      } else {
-        // Faint red glowing ember tip on freshly snuffed wick
-        cctx.fillStyle = 'rgba(210, 62, 34, 0.55)';
-        cctx.beginPath();
-        cctx.arc(cp.x, cp.y - 14, 1.8, 0, Math.PI * 2);
-        cctx.fill();
-      }
-
-      // Candle label
-      cctx.font = 'bold 9.5px "Courier New", monospace';
-      cctx.textAlign = 'center';
-      cctx.fillStyle = isLit ? '#f6cf8a' : '#736560';
-      cctx.fillText('#' + (ci + 1), cp.x, cp.y + 22);
-    }
-
-    // 7. Rising smoke particles from snuffed candles
-    for (var s = state.smokeParticles.length - 1; s >= 0; s--) {
-      var spk = state.smokeParticles[s];
-      spk.x += spk.vx * dt + Math.sin(t * 4 + s) * 6 * dt;
-      spk.y += spk.vy * dt;
-      spk.r += 5 * dt;
-      spk.life -= dt / spk.maxLife;
-      if (spk.life <= 0) {
-        state.smokeParticles.splice(s, 1);
-        continue;
-      }
-      cctx.fillStyle = 'rgba(182, 178, 174, ' + (spk.life * 0.34).toFixed(2) + ')';
-      cctx.beginPath();
-      cctx.arc(spk.x, spk.y, spk.r, 0, Math.PI * 2);
-      cctx.fill();
-    }
-
-    // Continuous faint wisp for already-dead candles
-    if (Math.random() < 0.14) {
-      for (var dIdx = 0; dIdx < 3; dIdx++) {
-        if (!state.candles[dIdx]) {
-          var dp = getCandlePos(dIdx, W, H);
-          state.smokeParticles.push({
-            x: dp.x,
-            y: dp.y - 14,
-            vx: (Math.random() - 0.5) * 6,
-            vy: -(12 + Math.random() * 12),
-            r: 2.5,
-            life: 0.7,
-            maxLife: 1.4
-          });
-        }
-      }
-    }
-
-    // Decay pulses
-    if (state.wardPulse > 0) state.wardPulse = Math.max(0, state.wardPulse - dt * 0.9);
-    if (state.cursePulse > 0) state.cursePulse = Math.max(0, state.cursePulse - dt * 0.6);
-
-    // 8. Peripheral scare + Post-FX + Dark Adaptation
-    if (peripheral) {
-      peripheral.update(dt, state.tension, 0);
-      peripheral.draw(cctx, W, H, t);
-    }
-    if (window.HorrorFX && window.HorrorFX.drawPostFX) {
-      window.HorrorFX.drawPostFX(cctx, W, H, t, state.tension, 'chiaroscuro');
-    }
-    if (darkAdapt) {
-      darkAdapt.update(dt);
-      darkAdapt.draw(cctx, W, H);
-    }
+    });
   }
 
   // --------------------------------------------------------------------------
@@ -1383,36 +2002,35 @@
     setActiveView('vote');
     updateHUD();
 
-    el.voteEyebrow.textContent = 'DISKUSI KELOMPOK • MALAM ' + state.night + ' • SISA ' + litCandleIndices().length + '/3 LILIN';
+    el.voteEyebrow.textContent = 'DISKUSI • MALAM ' + state.night + ' • ' + litCandleIndices().length + '/3 LILIN';
     el.voteTimer.textContent = '01:30';
     el.voteTimer.classList.remove('urgent');
 
-    // Night clue summary strip
     var clueLines = (state.resolution && state.resolution.clues)
-      ? state.resolution.clues.map(function (c) { return '• ' + c.text; }).join(' ')
-      : 'Diskusikan siapa yang gerak-geriknya paling mencurigakan.';
+      ? state.resolution.clues.map(function (c) { return c.text; }).join(' ')
+      : 'diskusikan siapa yang gerak-geriknya berubah sejak lilin pertama dinyalakan.';
     el.voteClueSummary.textContent = clueLines;
 
-    el.voteResultBox.classList.add('hidden');
-    el.voteActionBar.classList.remove('hidden');
-    el.voteContinueBar.classList.add('hidden');
+    el.voteResultBox.hidden = true;
+    el.voteActionBar.hidden = false;
+    el.voteContinueBar.hidden = true;
     el.btnConfirmVote.disabled = true;
-    el.btnConfirmVote.textContent = 'USIR PEMAIN TERPILIH';
+    el.btnConfirmVote.textContent = 'KELUARKAN DARI LINGKARAN';
 
     if (state.soloMode) {
-      el.suspectHint.textContent = 'Dengarkan bisikan temanmu, lalu pilih 1 nama untuk diusir bersama:';
+      el.suspectHint.textContent = 'dengarkan bisikan temanmu, lalu tunjuk satu nama:';
       renderBotDiscussion();
     } else {
-      el.suspectHint.textContent = 'Berdebatlah secara langsung! Setelah sepakat, tap 1 nama untuk diusir:';
-      el.botChatBox.classList.add('hidden');
+      el.suspectHint.textContent = 'tatap mata temanmu. sepakat satu nama untuk dikeluarkan dari lingkaran:';
+      el.botChatBox.hidden = true;
     }
 
     renderSuspectGrid();
-    if (window.RitualAudio) window.RitualAudio.playGamelan(1, 0.35, 0);
+    if (window.RitualAudio) window.RitualAudio.playGamelan(1, 0.34, 0);
   }
 
   function renderBotDiscussion() {
-    el.botChatBox.classList.remove('hidden');
+    el.botChatBox.hidden = false;
     el.botChatList.innerHTML = '';
 
     var alive = alivePlayers();
@@ -1429,42 +2047,40 @@
         if (bot.botMem.knownEvilId) {
           var evilP = getPlayerById(bot.botMem.knownEvilId);
           if (evilP && evilP.alive) {
-            line = 'Aku merinding hebat saat menatap ' + evilP.name + '... Percayalah padaku, usir ' + evilP.name + ' sekarang!';
+            line = 'tadi aku lihat bayangan api di mata ' + evilP.name + ' terbalik. percaya aku, keluarkan ' + evilP.name + ' sekarang.';
           }
         }
         if (!line && bot.botMem.knownCleanIds.length > 0) {
           var cleanId = bot.botMem.knownCleanIds[bot.botMem.knownCleanIds.length - 1];
           var cleanP = getPlayerById(cleanId);
           if (cleanP && cleanP.alive) {
-            line = 'Firasatku ' + cleanP.name + ' aman. Kita harus curiga ke kursi lain.';
+            line = 'firasatku ' + cleanP.name + ' masih bersih. jangan buang suara ke sana.';
           }
         }
       } else if (bot.role === 'kesurupan') {
-        // Plausible lie / deflection
         if (res && res.cursedPlayer && res.cursedPlayer.id !== bot.id) {
-          line = 'Kalian cium bau melati di sebelah ' + res.cursedPlayer.name + ' kan? Tangannya gemetar sejak tadi!';
+          line = 'kalian cium bau melati di sebelah ' + res.cursedPlayer.name + ' kan? dari tadi dia tidak berani menatap lilin.';
         } else if (randOther) {
-          line = 'Aku tadi jaga lilin, sumpah! Tapi aku dengar napas berat dari arah ' + randOther.name + '.';
+          line = 'aku jaga lilin, serius. tapi tadi ada suara napas berat dari arah kursi ' + randOther.name + '.';
         }
       } else {
-        // Warga bot
         if (act && act.type === 'jaga' && typeof act.target === 'number') {
           if (res && res.outcome === 'blocked' && res.targetCandle === act.target) {
-            line = 'Aku yang jaga ' + CANDLE_NAMES[act.target] + '! Tadi hampir padam ditiup angin dingin!';
+            line = 'aku yang jaga ' + CANDLE_NAMES[act.target] + '. anginnya hampir mematikan api tepat di depan wajahku.';
           } else {
-            line = 'Aku jaga ' + CANDLE_NAMES[act.target] + ' malam ini. ' +
+            line = 'aku jaga ' + CANDLE_NAMES[act.target] + ' malam ini. ' +
               (res && res.cursedPlayer && res.cursedPlayer.id !== bot.id
-                ? 'Bau melati di dekat ' + res.cursedPlayer.name + ' bikin ragu...'
-                : 'Siapa yang tadi bergerak?');
+                ? 'bau melati di dekat ' + res.cursedPlayer.name + ' bikin ragu.'
+                : 'siapa yang tadi bergeser?');
           }
         } else {
-          line = 'Aku tadi baca doa agar lingkaran tenang. Perhatikan petunjuk kursi malam ini!';
+          line = 'aku tadi baca doa. cocokkan petunjuk arah kursi sebelum salah pilih.';
         }
       }
 
-      if (!line) line = 'Jangan buru-buru menuduh, nanti kita salah usir...';
+      if (!line) line = 'jangan buru-buru menuduh, nanti kita usir orang yang salah.';
       var li = document.createElement('li');
-      li.innerHTML = '<b>' + bot.name + ' (#' + bot.seat + '):</b> “' + line + '”';
+      li.innerHTML = '<b>' + bot.name + ' (#' + bot.seat + '):</b> "' + line + '"';
       el.botChatList.appendChild(li);
     });
   }
@@ -1480,11 +2096,11 @@
       card.disabled = !p.alive || state.voteResolved;
 
       var statusText = !p.alive
-        ? 'Sudah diusir (' + roleLabel(p.role) + ')'
-        : (p.isBot ? 'Bot di lingkaran' : (state.soloMode ? 'Dirimu sendiri' : 'Masih di lingkaran'));
+        ? 'dikeluarkan (' + roleLabel(p.role).toLowerCase() + ')'
+        : (p.isBot ? 'di lingkaran' : (state.soloMode ? 'kamu' : 'masih di lingkaran'));
 
       var cursedBadge = (p.alive && p.cursedNight === state.night)
-        ? '<span class="suspect-tag-cursed">🌸 Bau Melati</span>'
+        ? '<span class="suspect-tag-cursed">bau melati</span>'
         : '';
 
       card.innerHTML =
@@ -1500,7 +2116,7 @@
         state.selectedSuspectId = p.id;
         if (window.RitualAudio) window.RitualAudio.playTap(220);
         el.btnConfirmVote.disabled = false;
-        el.btnConfirmVote.textContent = 'USIR ' + p.name.toUpperCase() + ' DARI LINGKARAN';
+        el.btnConfirmVote.textContent = 'KELUARKAN ' + p.name.toUpperCase();
         renderSuspectGrid();
       });
       el.suspectGrid.appendChild(card);
@@ -1515,13 +2131,10 @@
     var tallyNote = '';
 
     if (state.soloMode) {
-      // Combine human vote + smart bot votes
       var counts = {};
-      var human = state.players[0];
       if (!isSkip && state.selectedSuspectId) {
-        counts[state.selectedSuspectId] = (counts[state.selectedSuspectId] || 0) + 1.5; // Slight tie-breaker weight for human player
+        counts[state.selectedSuspectId] = (counts[state.selectedSuspectId] || 0) + 1.5;
       }
-
       var alive = alivePlayers();
       var res = state.resolution;
       alive.forEach(function (bot) {
@@ -1540,7 +2153,6 @@
             pickId = others[Math.floor(Math.random() * others.length)].id;
           }
         } else {
-          // Warga bot: if human voted someone & it's plausible, 45% follow; else prefer cursed or random non-self
           if (!isSkip && state.selectedSuspectId && state.selectedSuspectId !== bot.id && Math.random() < 0.45) {
             pickId = state.selectedSuspectId;
           } else if (res && res.cursedPlayer && res.cursedPlayer.alive && res.cursedPlayer.id !== bot.id && Math.random() < 0.55) {
@@ -1564,131 +2176,127 @@
       if (!isSkip || topScore >= 2) {
         chosenPlayer = topId ? getPlayerById(topId) : null;
       }
-      if (chosenPlayer) {
-        tallyNote = 'Hasil suara lingkaran jatuh pada ' + chosenPlayer.name + '. ';
-      } else if (human) {
-        tallyNote = 'Suara lingkaran terpecah — tidak ada yang diusir. ';
-      }
+      tallyNote = chosenPlayer
+        ? ('suara lingkaran jatuh pada ' + chosenPlayer.name + '. ')
+        : 'suara lingkaran terpecah — tidak ada yang dikeluarkan. ';
     } else {
-      // Pass-and-Play group vote
       if (!isSkip && state.selectedSuspectId) {
         chosenPlayer = getPlayerById(state.selectedSuspectId);
       }
     }
 
-    el.voteActionBar.classList.add('hidden');
+    el.voteActionBar.hidden = true;
     renderSuspectGrid();
 
     if (!chosenPlayer) {
       el.voteResultBox.className = 'vote-result-box';
-      el.voteResultBox.classList.remove('hidden');
+      el.voteResultBox.hidden = false;
       el.voteResultBox.textContent =
-        tallyNote + 'Lingkaran memilih menahan diri malam ini. Tidak ada yang diusir... namun hawa dingin kian mendekat.';
+        tallyNote + 'kalian menahan diri malam ini. tidak ada yang dikeluarkan, namun hawa dingin kian dekat.';
       if (window.RitualAudio) window.RitualAudio.playFalseCue('creak');
 
-      // Check night limit (if Malam 4 ended and Kesurupan survived)
       if (state.night >= 4) {
-        setTimeout(function () {
-          triggerPossessedOutlastEnding('Fajar hampir tiba, tapi Yang Kesurupan masih duduk tenang di antara kalian.');
-        }, 1800);
+        scheduleRun(function () {
+          triggerPossessedOutlastEnding('fajar hampir tiba, tapi yang kesurupan masih duduk tenang di depan matamu.');
+        }, 1700);
       } else {
-        el.voteContinueBar.classList.remove('hidden');
+        el.voteContinueBar.hidden = false;
       }
       return;
     }
 
-    // Eliminate chosen player
     chosenPlayer.alive = false;
     var wasEvil = chosenPlayer.role === 'kesurupan';
     renderSuspectGrid();
 
-    el.voteResultBox.classList.remove('hidden');
+    el.voteResultBox.hidden = false;
     if (wasEvil) {
       el.voteResultBox.className = 'vote-result-box res-evil';
       el.voteResultBox.textContent =
-        tallyNote + chosenPlayer.name.toUpperCase() + ' ADALAH YANG KESURUPAN! Begitu ia melangkah keluar garis kapur, asap hitam pecah dari tubuhnya!';
+        tallyNote + chosenPlayer.name + ' adalah yang kesurupan. begitu ia melangkah keluar garis kapur, asap hitam pecah dari pundaknya.';
       triggerFlash('gold');
+      state.dawnFactor = 0.65;
       if (window.RitualAudio) {
         window.RitualAudio.playVictoryChord();
-        window.RitualAudio.vibrate([50, 40, 90], false);
+        window.RitualAudio.vibrate([45, 40, 85], false);
       }
 
       var humanWasEvil = state.soloMode && state.players[0].id === chosenPlayer.id;
-      setTimeout(function () {
+      var litLeft = litCandleIndices().length;
+      scheduleRun(function () {
         if (humanWasEvil) {
-          endGame(false,
-            'IDENTITASMU TERBONGKAR!',
-            'Lingkaran berhasil membaca gerak-gerikmu dan mengusirmu sebelum lilin terakhir padam.'
+          endGame(false, 'lingkaran_runtuh',
+            '04:15 WIB — TERBONGKAR',
+            'KEDOKMU TERBUKA',
+            'lingkaran membaca gelagatmu sebelum lilin terakhir padam. garis kapur menutup di depanmu.'
+          );
+        } else if (litLeft === 3) {
+          endGame(true, 'subuh_bersih',
+            '04:30 WIB — SUBUH BERSIH',
+            'SUBUH TANPA KORBAN',
+            chosenPlayer.name + ' terusir dari lingkaran. ketiga lilin tetap menyala sampai azan subuh terdengar dari jauh.'
           );
         } else {
-          endGame(true,
-            'YANG KESURUPAN TERUNGKAP!',
-            chosenPlayer.name + ' berhasil diusir dari lingkaran. Ketiga lilin kembali tenang menjelang Subuh.'
+          endGame(true, 'subuh_redup',
+            '04:30 WIB — SISA BARA',
+            'FAJAR DI SISA BARA',
+            chosenPlayer.name + ' berhasil dikeluarkan. hanya tersisa ' + litLeft + ' lilin yang masih hangat, tapi kalian selamat sampai pagi.'
           );
         }
-      }, 1900);
+      }, 1850);
       return;
     }
 
-    // Innocent was eliminated!
     el.voteResultBox.className = 'vote-result-box res-innocent';
     el.voteResultBox.textContent =
-      tallyNote + chosenPlayer.name.toUpperCase() + ' BUKAN YANG KESURUPAN... Ia hanyalah ' +
-      roleLabel(chosenPlayer.role) + '. Kalian baru saja mengusir teman sendiri ke dalam gelap.';
+      tallyNote + chosenPlayer.name + ' bukan yang kesurupan. ia hanya ' +
+      roleLabel(chosenPlayer.role).toLowerCase() + '. kalian baru saja mengeluarkan teman sendiri ke dalam gelap.';
     triggerFlash('red');
     if (window.RitualAudio) {
-      window.RitualAudio.playGroan(0, 0.78);
-      window.RitualAudio.vibrate([90, 50, 120], true);
+      window.RitualAudio.playGroan(0, 0.8);
+      window.RitualAudio.vibrate([85, 45, 115], true);
     }
 
-    // Check Solo human eliminated
     if (state.soloMode && state.players[0].id === chosenPlayer.id) {
-      setTimeout(function () {
-        triggerPossessedOutlastEnding('Teman-temanmu salah menuduh dan mengusirmu keluar lingkaran. Pintu kayu menutup di belakangmu.');
-      }, 1900);
+      scheduleRun(function () {
+        triggerPossessedOutlastEnding('teman-temanmu salah menuduh dan mengeluarkanmu dari lingkaran. pintu kayu menutup di belakangmu.');
+      }, 1750);
       return;
     }
 
-    // Check Kesurupan outlast condition (<= 2 players left)
     var remaining = alivePlayers();
-    if (remaining.length <= 2) {
+    var collapseLimit = state.playerCount === 2 ? 1 : 2;
+    if (remaining.length <= collapseLimit) {
       var humanEvilWin = state.soloMode && state.players[0].role === 'kesurupan' && state.players[0].alive;
-      setTimeout(function () {
+      scheduleRun(function () {
         if (humanEvilWin) {
-          endGame(true,
-            'LINGKARAN RUNTUH — KAU MENANG!',
-            'Hanya tersisa 2 orang di dalam ruangan. Tidak ada lagi yang sanggup menghentikanmu.'
+          endGame(true, 'inang_menang',
+            '03:45 WIB — INANG BERKUASA',
+            'LINGKARAN RUNTUH',
+            'tidak ada lagi yang sanggup menghentikanmu. kau meniup lilin terakhir perlahan.'
           );
         } else {
           var evilP = getPossessedPlayer();
           triggerPossessedOutlastEnding(
-            'Hanya tersisa 2 orang di lingkaran. ' + (evilP ? evilP.name : 'Yang Kesurupan') +
-            ' tersenyum pelan lalu meniup lilin terakhir di depan matamu.'
+            'lingkaran tak lagi utuh. ' + (evilP ? evilP.name : 'yang kesurupan') +
+            ' tersenyum tipis lalu meniup lilin terakhir di depan matamu.'
           );
         }
-      }, 1900);
+      }, 1750);
       return;
     }
 
-    el.voteContinueBar.classList.remove('hidden');
+    el.voteContinueBar.hidden = false;
   }
 
   function triggerPossessedOutlastEnding(reasonText) {
-    if (window.RitualAudio) {
-      window.RitualAudio.playShriek(0.95);
-      window.RitualAudio.vibrate([150, 50, 220], true);
-    }
-    if (window.HorrorFX && window.HorrorFX.triggerCinematicScare) {
-      window.HorrorFX.triggerCinematicScare({
-        kind: 'hooded_entity',
-        durationMs: 840,
-        onDone: function () {
-          endGame(false, 'YANG KESURUPAN MENANG', reasonText);
-        }
-      });
-    } else {
-      endGame(false, 'YANG KESURUPAN MENANG', reasonText);
-    }
+    triggerArtisanalScare('old_woman', function () {
+      endGame(false, 'lingkaran_runtuh',
+        '03:33 WIB — LINGKARAN RUNTUH',
+        'LINGKARAN DIRAMPAS',
+        reasonText
+      );
+    });
   }
 
   // --------------------------------------------------------------------------
@@ -1698,57 +2306,96 @@
     return state.players.map(function (p) {
       var isEvil = p.role === 'kesurupan';
       return '<div class="end-role-row ' + (isEvil ? 'is-evil' : '') + '">' +
-        '<span><b>#' + p.seat + ' ' + p.name + '</b>' + (p.alive ? '' : ' (Diusir)') + '</span>' +
+        '<span>#' + p.seat + ' ' + p.name + (p.alive ? '' : ' (keluar)') + '</span>' +
         '<span>' + roleLabel(p.role) + '</span>' +
       '</div>';
     }).join('');
   }
 
-  function buildStatsHTML() {
-    var lit = litCandleIndices().length;
-    return '' +
-      '<div class="stat-chip"><span>LILIN NYALA</span><b>' + lit + '/3</b></div>' +
-      '<div class="stat-chip"><span>MALAM</span><b>KE-' + state.night + '</b></div>' +
-      '<div class="stat-chip"><span>REKOR MENANG</span><b>' + saveData.wins + 'x</b></div>';
+  function buildEndingsHTML() {
+    return ENDINGS_META.map(function (m) {
+      var got = saveData.endings.indexOf(m.id) !== -1;
+      return '<span class="ending-chip ' + (got ? 'got' : '') + '">' + m.label + '</span>';
+    }).join('');
   }
 
-  function endGame(isVictory, title, desc) {
+  function getGameOverTip(endingId, title) {
+    if (endingId === 'api_padam') {
+      return 'catatan: bagi penjagaan lilin yang tersisa dan tahan tombol api saat angin dingin lewat agar asap kemenyan menyingkap arah kursi sosok.';
+    }
+    if (title === 'KEDOKMU TERBUKA') {
+      return 'catatan: sesekali pilih goda pemain untuk menyebar bau melati di kursi lain agar lingkaran tidak mengarah padamu.';
+    }
+    return 'catatan: padukan terawang orang pintar, petunjuk doa kursi ganjil/genap, dan arah asap kemenyan sebelum mengeluarkan teman.';
+  }
+
+  function endGame(isVictory, endingId, kicker, title, desc) {
+    clearAllRunTimers();
+    resetHoldInputs();
     state.phase = 'ended';
+    el.modalHelp.hidden = true;
+    setActiveView('none');
     updateHUD();
 
-    if (isVictory) saveData.wins += 1;
-    else saveData.deaths += 1;
+    if (isVictory) {
+      saveData.wins += 1;
+      state.dawnFactor = 1.0;
+    } else {
+      saveData.deaths += 1;
+      state.dawnFactor = 0;
+    }
+    unlockEnding(endingId);
     persistSave();
 
     var rolesHtml = buildRolesHTML();
-    var statsHtml = buildStatsHTML();
+    var endingsHtml = buildEndingsHTML();
+    var statsText = 'lilin tersisa: ' + litCandleIndices().length + '/3 • malam ke-' + state.night +
+      ' • menang ' + saveData.wins + 'x • akhir ' + saveData.endings.length + '/' + ENDINGS_META.length;
 
     if (isVictory) {
+      el.victoryKicker.textContent = kicker;
       el.victoryTitle.textContent = title;
       el.victoryDesc.textContent = desc;
       el.victoryRoles.innerHTML = rolesHtml;
-      el.victoryStats.innerHTML = statsHtml;
-      el.screenVictory.classList.remove('hidden');
-      el.screenVictory.classList.add('active');
+      el.victoryEndings.innerHTML = endingsHtml;
+      el.victoryStats.textContent = statsText;
+      el.screenVictory.hidden = false;
     } else {
+      el.gameoverKicker.textContent = kicker;
       el.gameoverTitle.textContent = title;
       el.gameoverDesc.textContent = desc;
+      if (el.gameoverTip) el.gameoverTip.textContent = getGameOverTip(endingId, title);
       el.gameoverRoles.innerHTML = rolesHtml;
-      el.gameoverStats.innerHTML = statsHtml;
-      el.screenGameover.classList.remove('hidden');
-      el.screenGameover.classList.add('active');
+      el.gameoverEndings.innerHTML = endingsHtml;
+      el.gameoverStats.textContent = statsText;
+      el.screenGameover.hidden = false;
     }
   }
 
   function returnToSetup() {
+    clearAllTransient();
+    state.paused = false;
+    if (window.RitualAudio && window.RitualAudio.setPaused) {
+      window.RitualAudio.setPaused(false);
+    }
     state.phase = 'setup';
-    el.modalHelp.classList.add('hidden');
-    el.screenVictory.classList.add('hidden');
-    el.screenVictory.classList.remove('active');
-    el.screenGameover.classList.add('hidden');
-    el.screenGameover.classList.remove('active');
-    el.screenStart.classList.remove('hidden');
-    el.screenStart.classList.add('active');
+    state.dawnFactor = 0;
+    state.draftActive = false;
+    state.draftIntensity = 0;
+    state.candles = [true, true, true];
+    state.waxHeight = [1.0, 1.0, 1.0];
+    state.players = [];
+    state.passQueue = [];
+    state.nightActions = {};
+    state.resolution = null;
+    state.selectedSuspectId = null;
+    state.voteResolved = false;
+    state.smokeParticles = [];
+    state.incenseParticles = [];
+    el.modalHelp.hidden = true;
+    el.screenVictory.hidden = true;
+    el.screenGameover.hidden = true;
+    el.screenStart.hidden = false;
     setActiveView('none');
     updateClockAndMemoryFlavor();
     renderSetupInputs();
@@ -1756,34 +2403,100 @@
   }
 
   // --------------------------------------------------------------------------
-  // MAIN ANIMATION LOOP (dt <= 0.05 clamp)
+  // MAIN ANIMATION LOOP (dt <= 0.05 clamp, 60 FPS)
   // --------------------------------------------------------------------------
   function mainLoop(now) {
     if (!state.lastFrameTs) state.lastFrameTs = now;
     var rawDt = (now - state.lastFrameTs) * 0.001;
     state.lastFrameTs = now;
-    var dt = Math.min(Math.max(rawDt, 0), 0.05); // Strict dt <= 0.05 clamp
+    if (state.paused) {
+      requestAnimationFrame(mainLoop);
+      return;
+    }
+    var dt = Math.min(Math.max(rawDt, 0), 0.05);
     state.totalTime += dt;
 
-    // Phase 2 Night Resolution timeline + 2D canvas render
+    // Sample optional mic sensor
+    var micSpiked = false;
+    if (micSensor && micSensor.isEnabled()) {
+      var ms = micSensor.sample(dt);
+      micSpiked = ms.spiked;
+      el.micDot.classList.toggle('hot', ms.spiked || ms.level > 0.45);
+    }
+
+    // Peripheral hallucination scheduler during setup/pass/vote
+    if (state.phase === 'pass' || state.phase === 'setup') {
+      state.peripheralTimer -= dt;
+      if (state.peripheralTimer <= 0) {
+        state.peripheralVis = 1.0;
+        state.peripheralSide = Math.random() < 0.5 ? -1 : 1;
+        state.peripheralKind = Math.random() < 0.5 ? 'shadow' : 'kuntilanak';
+        state.peripheralTimer = 7.5 + Math.random() * 6.0;
+        if (state.phase === 'pass' && window.RitualAudio && Math.random() < 0.5) {
+          window.RitualAudio.playFalseCue('creak');
+        }
+      }
+      if (state.peripheralVis > 0) {
+        state.peripheralVis = Math.max(0, state.peripheralVis - dt * 1.4);
+      }
+    } else {
+      state.peripheralVis = 0;
+    }
+
+    // Phase 2 Night Resolution timeline + interactive cold draft
     if (state.phase === 'night') {
       state.nightAnimTime += dt;
-      if (state.nightStage === 0 && state.nightAnimTime >= 1.2) {
+      if (state.nightStage === 0 && state.nightAnimTime >= 1.1) {
         state.nightStage = 1;
+        beginNightDraft();
       }
-      if (state.nightStage === 1 && state.nightAnimTime >= 2.85) {
+
+      if (state.draftActive) {
+        state.draftIntensity = clamp(state.draftIntensity + dt * 1.4, 0, 1);
+
+        // Drain flame stability during cold draft unless held steady
+        var drain = 0.24;
+        if (micSpiked) {
+          drain += 0.35;
+          el.flameSub.textContent = 'suara keras menggetarkan api — tenang!';
+        }
+        if (gyroSensor && gyroSensor.isEnabled()) {
+          var gs = gyroSensor.getState();
+          if (Math.abs(gs.x) > 0.48 || Math.abs(gs.y) > 0.48) {
+            drain += 0.14;
+            el.flameSub.textContent = 'ponsel miring — tahan lurus!';
+          }
+        }
+
+        if (state.flameShieldHeld) {
+          state.flameStability = clamp(state.flameStability + (0.34 - (micSpiked ? 0.22 : 0)) * dt, 0, 1);
+          if (!micSpiked) el.flameSub.textContent = 'api tertahan... jangan lepaskan dulu';
+        } else {
+          state.flameStability = clamp(state.flameStability - drain * dt, 0, 1);
+        }
+
+        el.flameMeterFill.style.width = Math.round(state.flameStability * 100) + '%';
+        if (state.flameStability < 0.32) {
+          el.draftEdge.classList.add('blood');
+        } else {
+          el.draftEdge.classList.remove('blood');
+        }
+      } else {
+        state.draftIntensity = Math.max(0, state.draftIntensity - dt * 1.8);
+      }
+
+      if (state.nightStage === 1 && state.nightAnimTime >= 3.6) {
         state.nightStage = 2;
         triggerNightClimax();
       }
-      if (state.nightStage === 2 && state.nightAnimTime >= 4.35) {
+      if (state.nightStage === 2 && state.nightAnimTime >= 4.9) {
         state.nightStage = 3;
         finishNightAnimation();
       }
-      renderCircleCanvas(dt);
     }
 
     // Phase 3 Discussion countdown timer
-    if (state.phase === 'vote' && !state.voteResolved && el.modalHelp.classList.contains('hidden')) {
+    if (state.phase === 'vote' && !state.voteResolved && el.modalHelp.hidden) {
       if (state.voteTimeLeft > 0) {
         state.voteTimerAcc += dt;
         if (state.voteTimerAcc >= 1) {
@@ -1795,23 +2508,26 @@
           if (state.voteTimeLeft <= 15) {
             el.voteTimer.classList.add('urgent');
             if (window.RitualAudio && state.voteTimeLeft > 0 && state.voteTimeLeft % 5 === 0) {
-              window.RitualAudio.playTap(340);
+              window.RitualAudio.playTap(320);
             }
           }
           if (state.voteTimeLeft === 0) {
             el.voteTimer.textContent = '00:00';
-            showToast('Waktu diskusi habis — segera tentukan siapa yang diusir!', 3800);
+            showToast('waktu diskusi habis. segera tentukan siapa yang dikeluarkan.', 3800);
             if (window.RitualAudio) window.RitualAudio.playKnock(-0.8, 2);
           }
         }
       }
     }
 
+    // Render full-bleed live pixelated candle circle EVERY frame
+    renderLiveStage(dt);
+
     requestAnimationFrame(mainLoop);
   }
 
   // --------------------------------------------------------------------------
-  // META-HORROR: VISIBILITY CHANGE & DYNAMIC TITLE
+  // META-HORROR: VISIBILITY CHANGE
   // --------------------------------------------------------------------------
   function setupMetaHorror() {
     document.addEventListener('visibilitychange', function () {
@@ -1819,67 +2535,114 @@
         if (state.phase !== 'setup' && state.phase !== 'ended') {
           state.tabLeftCount += 1;
           document.title = litCandleIndices().length <= 1
-            ? 'Lilin terakhir hampir padam...'
-            : 'Jangan tinggalkan lingkaran...';
+            ? 'lilin terakhir hampir padam...'
+            : 'jangan tinggalkan lingkaran...';
         } else {
-          document.title = 'Seseorang menunggu di lingkaran...';
+          document.title = 'seseorang menunggu di tikar...';
         }
       } else {
         document.title = BASE_TITLE;
         if (state.phase !== 'setup' && state.phase !== 'ended') {
           showToast(
             state.tabLeftCount > 1
-              ? 'Kau menoleh pergi lagi. Jumlah bayangan di ruangan bertambah satu.'
-              : 'Jangan alihkan layar... sesuatu ikut masuk saat kau pergi barusan.',
-            4200
+              ? 'kau berpaling lagi. jumlah bayangan di belakang tikar bertambah satu.'
+              : 'jangan keluar dari layar. sesuatu sempat mendekati lilin barusan.',
+            4000
           );
-          if (window.RitualAudio) window.RitualAudio.playWhisper(-0.9, 0, 0.75, 0.7);
+          if (window.RitualAudio) window.RitualAudio.playWhisper(-0.85, 0, 0.72, 0.7);
         }
       }
     });
   }
 
   // --------------------------------------------------------------------------
-  // WIRE EVENTS & BOOTSTRAP
+  // EVENT WIRING & BOOTSTRAP
   // --------------------------------------------------------------------------
   function bindEvents() {
-    // Player count buttons (3 / 4 / 5 / 6)
     var countBtns = document.querySelectorAll('.count-btn');
     for (var i = 0; i < countBtns.length; i++) {
       countBtns[i].addEventListener('click', function (ev) {
         state.playerCount = Number(ev.currentTarget.dataset.count) || 4;
-        if (window.RitualAudio) window.RitualAudio.playTap(260);
+        if (window.RitualAudio) window.RitualAudio.playTap(250);
         renderSetupInputs();
       });
     }
 
-    // Solo + Bot quick toggle
     el.btnSoloBot.addEventListener('click', function () {
       state.soloMode = !state.soloMode;
-      if (window.RitualAudio) window.RitualAudio.playTap(state.soloMode ? 310 : 210);
+      if (window.RitualAudio) window.RitualAudio.playTap(state.soloMode ? 300 : 210);
       renderSetupInputs();
     });
 
-    // Start ritual
+    el.btnMicToggle.addEventListener('click', toggleMic);
+    el.btnGyroToggle.addEventListener('click', toggleGyro);
     el.btnStart.addEventListener('click', startNewGame);
 
-    // Hold-to-reveal role button (touch + mouse via Pointer Events)
+    // Hold-to-unseal button with setPointerCapture + lostpointercapture
     el.btnRevealRole.addEventListener('pointerdown', startHoldReveal);
     el.btnRevealRole.addEventListener('pointerup', cancelHoldReveal);
-    el.btnRevealRole.addEventListener('pointerleave', cancelHoldReveal);
     el.btnRevealRole.addEventListener('pointercancel', cancelHoldReveal);
+    el.btnRevealRole.addEventListener('lostpointercapture', cancelHoldReveal);
     el.btnRevealRole.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
-    // Pass to next player
+    // Hold-to-shield candle flame button with setPointerCapture + lostpointercapture
+    function beginFlameHold(ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      if (!state.draftActive || state.flameShieldHeld) return;
+      try {
+        if (ev && ev.pointerId !== undefined && el.btnHoldFlame.setPointerCapture) {
+          el.btnHoldFlame.setPointerCapture(ev.pointerId);
+          flamePointerId = ev.pointerId;
+        }
+      } catch (e) {}
+      state.flameShieldHeld = true;
+      el.btnHoldFlame.classList.add('held');
+      if (window.RitualAudio) window.RitualAudio.startHoldHum();
+    }
+    function releaseFlameHold(ev) {
+      if (!state.flameShieldHeld) return;
+      if (ev && flamePointerId !== null && ev.pointerId !== undefined && ev.pointerId !== flamePointerId) return;
+      state.flameShieldHeld = false;
+      flamePointerId = null;
+      el.btnHoldFlame.classList.remove('held');
+      if (window.RitualAudio) window.RitualAudio.stopHoldHum();
+    }
+    el.btnHoldFlame.addEventListener('pointerdown', beginFlameHold);
+    el.btnHoldFlame.addEventListener('pointerup', releaseFlameHold);
+    el.btnHoldFlame.addEventListener('pointercancel', releaseFlameHold);
+    el.btnHoldFlame.addEventListener('lostpointercapture', releaseFlameHold);
+    el.btnHoldFlame.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+    // Keyboard parity for hold controls & modal escape
+    window.addEventListener('keydown', function (ev) {
+      if (ev.repeat) return;
+      if (ev.key === 'Escape' && !el.modalHelp.hidden) {
+        el.modalHelp.hidden = true;
+        return;
+      }
+      if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA')) return;
+      if (ev.code === 'Space' || ev.key === 'Enter') {
+        if (state.phase === 'pass' && !el.passShield.hidden && el.modalHelp.hidden) {
+          startHoldReveal(ev);
+        } else if (state.phase === 'night' && state.draftActive && el.modalHelp.hidden) {
+          beginFlameHold(ev);
+        }
+      }
+    });
+    window.addEventListener('keyup', function (ev) {
+      if (ev.code === 'Space' || ev.key === 'Enter') {
+        if (holdState.active) cancelHoldReveal();
+        if (state.flameShieldHeld) releaseFlameHold();
+      }
+    });
+
     el.btnPassNext.addEventListener('click', onPassNext);
 
-    // Phase 2 -> Phase 3
     el.btnToDiscuss.addEventListener('click', function () {
-      if (window.RitualAudio) window.RitualAudio.playTap(250);
+      if (window.RitualAudio) window.RitualAudio.playTap(245);
       enterVotePhase();
     });
 
-    // Phase 3 voting buttons
     el.btnConfirmVote.addEventListener('click', function () {
       if (!state.selectedSuspectId) return;
       resolveVote(false);
@@ -1889,44 +2652,41 @@
     });
     el.btnNextNight.addEventListener('click', function () {
       state.night += 1;
-      if (window.RitualAudio) window.RitualAudio.playGamelan(0, 0.4, 0);
+      if (window.RitualAudio) window.RitualAudio.playGamelan(0, 0.38, 0);
       beginPassPhase();
     });
 
-    // Help / Panduan Modal
     el.btnHelp.addEventListener('click', function () {
-      if (window.RitualAudio) window.RitualAudio.playTap(270);
-      el.modalHelp.classList.remove('hidden');
+      if (window.RitualAudio) window.RitualAudio.playTap(265);
+      el.modalHelp.hidden = false;
     });
-    el.btnCloseHelp.addEventListener('click', function () {
-      el.modalHelp.classList.add('hidden');
-    });
-    el.btnResumeHelp.addEventListener('click', function () {
-      el.modalHelp.classList.add('hidden');
-    });
+    el.btnCloseHelp.addEventListener('click', function () { el.modalHelp.hidden = true; });
+    el.btnResumeHelp.addEventListener('click', function () { el.modalHelp.hidden = true; });
     el.btnBackSetup.addEventListener('click', returnToSetup);
 
-    // Mute button
     el.btnMute.addEventListener('click', function () {
       saveData.muted = !saveData.muted;
       persistSave();
       syncMuteUI();
       if (!saveData.muted && window.RitualAudio) {
         window.RitualAudio.ensure();
-        window.RitualAudio.playTap(300);
+        window.RitualAudio.playTap(290);
       }
     });
 
-    // Replay buttons
-    el.btnReplayWin.addEventListener('click', returnToSetup);
-    el.btnReplayOver.addEventListener('click', returnToSetup);
+    el.btnReplayWin.addEventListener('click', startNewGame);
+    el.btnReplayOver.addEventListener('click', startNewGame);
+    if (el.btnSetupWin) el.btnSetupWin.addEventListener('click', returnToSetup);
+    if (el.btnSetupOver) el.btnSetupOver.addEventListener('click', returnToSetup);
 
-    // WarungIndie parent mute hook
     if (window.WarungIndieSDK && window.WarungIndieSDK.onParentCommand) {
       window.WarungIndieSDK.onParentCommand('mute', function (muted) {
         saveData.muted = !!muted;
         persistSave();
         syncMuteUI();
+      });
+      window.WarungIndieSDK.onParentCommand('pause', function (paused) {
+        setPaused(!!paused);
       });
     }
   }
@@ -1934,26 +2694,57 @@
   function init() {
     loadSave();
     syncMuteUI();
+    initCanvasAssets();
 
-    if (el.circleCanvas) {
-      el.circleCanvas.width = 360;
-      el.circleCanvas.height = 400;
-      cctx = el.circleCanvas.getContext('2d');
+    if (window.HorrorMic && window.HorrorMic.create) {
+      micSensor = window.HorrorMic.create();
     }
-
-    if (window.HorrorFX) {
-      if (window.HorrorFX.createDarkAdaptation) darkAdapt = window.HorrorFX.createDarkAdaptation();
-      if (window.HorrorFX.createPeripheralController) peripheral = window.HorrorFX.createPeripheralController();
+    if (window.HorrorGyro && window.HorrorGyro.create) {
+      gyroSensor = window.HorrorGyro.create({ maxDeg: 32 });
     }
 
     if (window.HorrorShare && window.HorrorShare.attachAuto) {
       window.HorrorShare.attachAuto({
         title: 'LINGKARAN LILIN (2–6 PEMAIN)',
         code: 'ARSIP #13',
-        ghostKind: 'hooded_entity',
+        ghostKind: 'kuntilanak',
         storageKey: STORAGE_KEY
       });
     }
+
+    // Minimal diagnostic handle for headless QA verification
+    window.__G13_QA = {
+      getState: function () {
+        var evil = getPossessedPlayer();
+        return {
+          phase: state.phase,
+          night: state.night,
+          litCandles: litCandleIndices().length,
+          draftActive: state.draftActive,
+          flameStability: state.flameStability,
+          playerCount: state.players.length,
+          soloMode: state.soloMode,
+          paused: state.paused,
+          pendingTimers: runTimers.length,
+          evilId: evil ? evil.id : null,
+          evilName: evil ? evil.name : null
+        };
+      },
+      triggerScareDemo: function () {
+        triggerCandleOutEnding();
+      },
+      triggerGameOverDemo: function () {
+        triggerPossessedOutlastEnding('lilin ketiga mati dalam sekali hembusan. di dalam gelap, seseorang di sampingmu berhenti bernapas.');
+      },
+      triggerVictoryDemo: function () {
+        var evil = getPossessedPlayer();
+        endGame(true, 'subuh_bersih',
+          '04:30 WIB — SUBUH BERSIH',
+          'SUBUH TANPA KORBAN',
+          (evil ? evil.name : 'Sosok itu') + ' terusir dari lingkaran. ketiga lilin tetap menyala sampai azan subuh terdengar dari jauh.'
+        );
+      }
+    };
 
     updateClockAndMemoryFlavor();
     renderSetupInputs();

@@ -20,9 +20,9 @@
     st.id = 'horror-share-css';
     st.textContent =
       '.btn-share-nyali{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:340px;' +
-      'margin:8px auto 0;padding:11px 14px;border-radius:11px;border:1px solid rgba(217,164,65,0.52);' +
-      'background:linear-gradient(160deg,rgba(44,28,14,0.92),rgba(20,13,9,0.96));color:#f6d99a;' +
-      'font-family:"Courier New",Courier,monospace;font-size:12px;font-weight:700;letter-spacing:0.8px;' +
+      'margin:8px auto 0;padding:11px 14px;border-radius:4px;border:1px solid rgba(196,164,108,0.46);' +
+      'background:linear-gradient(180deg,rgba(28,22,16,0.92),rgba(14,11,9,0.96));color:#ebd3a2;' +
+      'font-family:"Courier New",Courier,monospace;font-size:11px;font-weight:700;letter-spacing:1.2px;' +
       'cursor:pointer;text-transform:uppercase;box-shadow:0 4px 16px rgba(0,0,0,0.45);transition:transform .12s,border-color .18s;}' +
       '.btn-share-nyali:active{transform:scale(0.97);border-color:#ffd77a;}' +
       '.nyali-modal-backdrop{position:fixed;inset:0;z-index:9990;background:rgba(3,3,6,0.92);' +
@@ -424,7 +424,7 @@
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn-share-nyali';
-        btn.textContent = '📸 SIMPAN KARTU NYALI (PNG)';
+        btn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>SIMPAN KARTU NYALI (PNG)</span>';
         (function (targetEl) {
           btn.addEventListener('click', function () {
             openShareModal(scrapeEndScreen(targetEl, c));

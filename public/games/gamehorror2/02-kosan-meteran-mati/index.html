@@ -3,250 +3,303 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#07080b">
-  <title>KOSAN 02:00: METERAN MATI</title>
+  <meta name="theme-color" content="#030305">
+  <link rel="icon" href="data:,">
+  <title>KOSAN 02:00 — Meteran Mati</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
 <body>
   <div id="phone-shell" class="phone-shell">
-    <!-- TOP HUD -->
-    <header id="hud-top" class="hud-top hidden" aria-label="Status Permainan">
-      <div class="hud-row">
-        <div class="hud-clock-box">
-          <span class="hud-label">JAM</span>
-          <strong id="hud-clock" class="hud-clock">02:00</strong>
-        </div>
 
-        <div class="hud-meter-box" id="hud-meter-box">
-          <div class="hud-meter-head">
-            <span class="hud-label">TOKEN PLN</span>
-            <span id="hud-meter-pct" class="hud-meter-pct">72%</span>
-          </div>
-          <div class="bar-track">
-            <div id="hud-meter-bar" class="bar-fill bar-meter" style="width:72%"></div>
-          </div>
-        </div>
+    <!-- ==================== FULL-BLEED LIVE CORRIDOR STAGE ==================== -->
+    <div id="stage-wrap" class="stage-wrap">
+      <canvas id="game-canvas" width="240" height="380" aria-label="Lorong Kosan 02:00"></canvas>
 
-        <div class="hud-breath-box">
-          <div class="hud-meter-head">
-            <span class="hud-label">NAPAS</span>
-            <span id="hud-breath-pct" class="hud-meter-pct">100%</span>
-          </div>
-          <div class="bar-track">
-            <div id="hud-breath-bar" class="bar-fill bar-breath" style="width:100%"></div>
-          </div>
-        </div>
+      <!-- Subtle optical edge cues -->
+      <div id="edge-left" class="edge-cue edge-left" aria-hidden="true"></div>
+      <div id="edge-right" class="edge-cue edge-right" aria-hidden="true"></div>
+      <div id="edge-top" class="edge-cue edge-top" aria-hidden="true"></div>
+      <div id="edge-bottom" class="edge-cue edge-bottom" aria-hidden="true"></div>
 
-        <button id="btn-mute-hud" class="hud-icon-btn hud-mute-btn" type="button" title="Suara" aria-label="Toggle Suara">&#x266B;</button>
-        <button id="btn-rules-hud" class="hud-icon-btn" type="button" title="Baca Pantangan" aria-label="Pantangan">!</button>
+      <!-- Minimal translucent top HUD (gameplay only) -->
+      <header id="hud-top" class="hud-top" hidden>
+        <div class="hud-left">
+          <span id="hud-clock" class="hud-clock">02:00</span>
+          <span id="hud-zone" class="hud-zone">DEPAN KM 04</span>
+        </div>
+        <div class="hud-right">
+          <span id="hud-mic-dot" class="mic-dot" hidden title="Mikrofon Aktif"></span>
+          <span id="hud-kwh" class="hud-kwh" title="Sisa Token PLN">
+            <span id="hud-kwh-led" class="kwh-led"></span>
+            <span id="hud-kwh-val">72%</span>
+          </span>
+          <span id="hud-bpm" class="hud-bpm">68</span>
+          <button id="btn-mute" class="hud-icon" type="button" aria-label="Suara">
+            <svg id="ico-sound-on" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"/></svg>
+            <svg id="ico-sound-off" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" hidden><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          </button>
+          <button id="btn-notes" class="hud-icon" type="button" aria-label="Catatan Lorong" title="Catatan">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+            <span id="notes-count-badge" class="icon-badge" hidden>0</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Subtle corridor progress & facing indicator -->
+      <div id="corridor-strip" class="corridor-strip" hidden>
+        <span id="strip-dir" class="strip-dir">ARAH: PANEL PLN</span>
+        <div class="strip-track">
+          <div id="strip-pos" class="strip-pos"></div>
+          <span class="strip-tick t-room" title="Kamar 04"></span>
+          <span class="strip-tick t-k05" title="Kamar 05"></span>
+          <span class="strip-tick t-pln" title="Meteran PLN"></span>
+        </div>
+        <span id="strip-trip" class="strip-trip">PADAM 1/3</span>
       </div>
 
-      <div class="hud-status-strip">
-        <span class="hud-room-wrap">
-          <span id="hud-mic-dot" class="hud-mic-dot hidden" title="Sensor Mikrofon Aktif" aria-label="Mikrofon Aktif"></span>
-          <span id="hud-room" class="hud-room">KAMAR TIDUR</span>
+      <!-- Subtle crouch breath bar (only visible while crouching or recovering) -->
+      <div id="breath-strip" class="breath-strip" hidden>
+        <span class="breath-lbl">NAPAS</span>
+        <div class="breath-track">
+          <div id="breath-fill" class="breath-fill"></div>
+        </div>
+      </div>
+
+      <!-- Gyro recenter micro-button -->
+      <button id="btn-gyro-recenter" class="gyro-recenter" type="button" hidden>Pusatkan</button>
+
+      <!-- Subtle inner monologue / sensory whisper -->
+      <div id="room-caption" class="room-caption" hidden></div>
+
+      <!-- Crouch / hiding dark whisper -->
+      <div id="crouch-caption" class="crouch-caption" hidden>jangan bersuara... tunggu langkahnya lewat...</div>
+
+      <!-- Context-sensitive diegetic action bar (Meter Box / Door / Lore Scrap) -->
+      <button id="btn-context" class="context-bar" type="button" hidden>
+        <span id="ctx-icon" class="ctx-icon">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
         </span>
-        <span id="hud-lore" class="hud-lore">CATATAN 0/3</span>
-        <span id="hud-alert" class="hud-alert">TENANG</span>
+        <span id="ctx-label" class="ctx-label">BUKA PANEL METERAN PLN</span>
+      </button>
+
+      <!-- Bottom Tactile Corridor Deck (gameplay only) -->
+      <div id="corridor-deck" class="corridor-deck" hidden>
+        <div class="deck-row">
+          <button id="btn-step" class="tac-btn tac-step" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+            <span id="step-main" class="tac-main">MAJU</span>
+            <span id="step-sub" class="tac-sub">tahan jalan</span>
+          </button>
+
+          <button id="btn-turn" class="tac-btn tac-turn" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            <span class="tac-main">TOLEH</span>
+            <span id="turn-sub" class="tac-sub">cek belakang</span>
+          </button>
+
+          <button id="btn-torch" class="tac-btn tac-torch active" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18"/><path d="M15 4l5 5-3 3-5-5 3-3z"/><path d="M12 12l-5 5-2-2 5-5"/></svg>
+            <span class="tac-main">SENTER</span>
+            <span id="torch-sub" class="tac-sub">nyala</span>
+          </button>
+
+          <button id="btn-crouch" class="tac-btn tac-crouch" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C5 20 1 12 1 12a21.8 21.8 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            <span class="tac-main">SEMBUNYI</span>
+            <span id="crouch-sub" class="tac-sub">tahan napas</span>
+          </button>
+        </div>
       </div>
-    </header>
+    </div>
 
-    <!-- MAIN 2D CANVAS VIEWPORT -->
-    <main class="stage-wrap">
-      <canvas id="game-canvas" width="360" height="520" aria-label="Layar Permainan Kosan 02:00"></canvas>
+    <!-- ==================== DIEGETIC PLN METER / MCB BREAKER PANEL ==================== -->
+    <section id="panel-meter" class="meter-overlay" aria-label="Panel Meteran PLN" hidden>
+      <div class="meter-chassis">
+        <div class="meter-plate-head">
+          <div class="meter-stamp">
+            <span class="meter-brand">PLN PRABAYAR • KWH 04/05</span>
+            <span id="meter-serial" class="meter-serial">NO. 1420-8805-04</span>
+          </div>
+          <div class="meter-hazard">AWAS TEGANGAN</div>
+        </div>
 
-      <!-- Subtle CRT & Danger Vignette -->
-      <div id="vignette-overlay" class="vignette-overlay"></div>
-      <!-- Directional Off-Screen Edge Glow Cues -->
-      <div id="edge-top" class="edge-glow edge-top" aria-hidden="true"></div>
-      <div id="edge-bottom" class="edge-glow edge-bottom" aria-hidden="true"></div>
-      <div id="edge-left" class="edge-glow edge-left" aria-hidden="true"></div>
-      <div id="edge-right" class="edge-glow edge-right" aria-hidden="true"></div>
-      <div id="jumpscare-layer" class="jumpscare-layer hidden" aria-hidden="true"></div>
+        <!-- Glowing Red/Amber 7-Segment Style LCD -->
+        <div class="meter-lcd-bezel">
+          <div class="meter-lcd-top">
+            <span id="meter-led-dot" class="meter-led-dot"></span>
+            <span id="meter-lcd-status" class="meter-lcd-status">KREDIT KRITIS</span>
+          </div>
+          <div id="meter-lcd-num" class="meter-lcd-num">00.4 kWh</div>
+          <div id="meter-lcd-hint" class="meter-lcd-hint">naikkan mcb yang turun lalu tahan isi token</div>
+        </div>
 
-      <!-- Subtitle / Whisper Toast -->
-      <div id="whisper-box" class="whisper-box hidden" role="status" aria-live="polite"></div>
+        <!-- 4 Physical MCB Flip Switches -->
+        <div class="mcb-rail" role="group" aria-label="Sakelar MCB">
+          <button class="mcb-unit" data-mcb="0" type="button" aria-pressed="false">
+            <span class="mcb-code">C10</span>
+            <span class="mcb-slot"><span class="mcb-lever"></span></span>
+            <span class="mcb-state">OFF</span>
+            <span class="mcb-lbl">UTAMA</span>
+          </button>
+          <button class="mcb-unit" data-mcb="1" type="button" aria-pressed="false">
+            <span class="mcb-code">C06</span>
+            <span class="mcb-slot"><span class="mcb-lever"></span></span>
+            <span class="mcb-state">OFF</span>
+            <span class="mcb-lbl">LORONG</span>
+          </button>
+          <button class="mcb-unit" data-mcb="2" type="button" aria-pressed="false">
+            <span class="mcb-code">C06</span>
+            <span class="mcb-slot"><span class="mcb-lever"></span></span>
+            <span class="mcb-state">OFF</span>
+            <span class="mcb-lbl">KM 04</span>
+          </button>
+          <button class="mcb-unit mcb-cursed" data-mcb="3" type="button" aria-pressed="true">
+            <span class="mcb-code">C04</span>
+            <span class="mcb-slot"><span class="mcb-lever"></span></span>
+            <span class="mcb-state">ON</span>
+            <span class="mcb-lbl">KM 05</span>
+          </button>
+        </div>
 
-      <!-- Interaction Progress Pill -->
-      <div id="action-progress" class="action-progress hidden">
-        <span id="action-progress-label">MENGISI TOKEN...</span>
-        <div class="progress-track">
-          <div id="action-progress-fill" class="progress-fill"></div>
+        <!-- Token Input / Hold Bypass Keypad -->
+        <div class="meter-token-wrap">
+          <button id="btn-token-hold" class="btn-token-hold" type="button">
+            <span id="token-hold-fill" class="token-hold-fill"></span>
+            <span class="token-hold-content">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span id="token-hold-lbl">TAHAN: INPUT TOKEN DARURAT</span>
+            </span>
+          </button>
+        </div>
+
+        <!-- Behind-You Sensory Warning Strip inside Meter Panel -->
+        <div id="meter-behind-warn" class="meter-behind-warn" hidden>
+          <span class="behind-dot"></span>
+          <span id="meter-behind-text">langkah basah berhenti tepat di belakangmu...</span>
+        </div>
+
+        <div class="meter-footer-row">
+          <button id="btn-meter-close" class="meter-foot-btn" type="button">TUTUP PANEL</button>
+          <button id="btn-meter-peek" class="meter-foot-btn danger" type="button">TOLEH BELAKANG</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== DIEGETIC OPENING / TITLE OVERLAY ==================== -->
+    <section id="screen-start" class="start-veil" aria-label="Layar Mulai">
+      <div class="start-top-row">
+        <a href="../index.html" class="minimal-link">&larr; Antologi</a>
+        <div class="sensor-icons">
+          <button id="btn-nightmare-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Mode Malam Kedua (Sulit)">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <span id="nightmare-chip-lbl">Normal</span>
+          </button>
+          <button id="btn-mic-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Mode Mikrofon (Opsional)">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+            <span id="mic-chip-lbl">Mic</span>
+          </button>
+          <button id="btn-gyro-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Gyroscope (Opsional)">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+            <span id="gyro-chip-lbl">Gyro</span>
+          </button>
         </div>
       </div>
 
-      <!-- On-canvas 1-time onboarding hint for first 8 seconds -->
-      <div id="drag-hint" class="drag-hint hidden">
-        Geser jempol untuk berjalan &bull; Cari Meteran PLN di lorong kanan
+      <div class="start-center">
+        <p id="real-clock-label" class="start-clock">02:00 WIB &bull; LORONG LT. 2</p>
+        <h1 class="start-title">METERAN MATI</h1>
+        <p class="start-sub">Kosan 02:00 &bull; Kamar 04 — Panel PLN</p>
+        <p id="returning-memory" class="start-memory" hidden></p>
       </div>
-    </main>
 
-    <!-- BOTTOM THUMB CONTROLS -->
-    <footer id="controls-bar" class="controls-bar hidden">
-      <button id="btn-interact" class="ctrl-btn ctrl-interact" type="button" disabled>
-        <span id="btn-interact-prog" class="ctrl-prog-fill" aria-hidden="true"></span>
-        <span class="ctrl-tag"><span id="btn-interact-icon" class="ctrl-icon">&bull;</span> AKSI</span>
-        <strong id="btn-interact-label">INTERAKSI</strong>
-      </button>
+      <div class="start-bottom">
+        <p class="start-earphone">gunakan earphone. dengarkan bunyi meteran di ujung lorong.</p>
+        <button id="btn-start" class="btn-enter" type="button">
+          KELUAR KE LORONG
+        </button>
+        <p class="start-hint">geser layar arahkan senter &bull; tahan maju ke panel pln &bull; matikan senter saat langkah mendekat</p>
+      </div>
+    </section>
 
-      <button id="btn-hide" class="ctrl-btn ctrl-hide" type="button">
-        <span class="ctrl-tag">TAHAN TOMBOL</span>
-        <strong id="btn-hide-label">MATIKAN SENTER &amp; TAHAN NAPAS</strong>
-      </button>
-    </footer>
-
-    <!-- START SCREEN -->
-    <section id="screen-start" class="overlay-screen">
-      <div class="overlay-card start-card">
-        <div class="eyebrow">ANTOLOGI HOROR 02 • SURVIVAL 02:00–04:30</div>
-        <h1 class="game-title">KOSAN 02:00:<br><span>METERAN MATI</span></h1>
-        <p class="subtitle">Hujan gerimis. Token listrik sekarat. Dan ada yang jalan pelan di lorong depan kamarmu.</p>
-
-        <div class="earphone-badge">
-          <span class="pulse-dot"></span>
-          GUNAKAN EARPHONE — MATIKAN LAMPU
+    <!-- ==================== CRUMPLED CORRIDOR NOTES / PAUSE MODAL ==================== -->
+    <div id="modal-notes" class="modal-veil" hidden role="dialog" aria-modal="true" aria-label="Catatan Lorong">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <span>CATATAN LORONG &bull; JEDA</span>
+          <button id="btn-close-notes" class="modal-x" type="button">Lanjutkan</button>
         </div>
-
-        <p id="meta-clock-note" class="meta-note"></p>
-        <p id="meta-memory-note" class="meta-memory hidden"></p>
-
-        <div class="pantangan-preview">
-          <div class="pantangan-title">CATATAN PENGHUNI LAMA (PANTANGAN)</div>
-          <ul>
-            <li><strong>Meteran PLN:</strong> Bunyi <em>TIT.. TIT..</em> berarti token hampir habis. Jangan sampai 0%.</li>
-            <li><strong>Keran &amp; Bisikan Jendela:</strong> Jika menyala atau gorden terbuka + terdengar tawa lirih, segera tutup.</li>
-            <li><strong>Ketukan 3x &amp; Langkah:</strong> <em>Matikan senter &amp; tahan napas.</em> <u>Jangan pernah sorot sosoknya.</u></li>
+        <div class="crumpled-note">
+          <div class="cn-stamp">KERTAS DI BALIK PINTU 04</div>
+          <ul class="cn-rules">
+            <li>meteran pln di ujung lorong. kalau bunyi <em>tit.. tit..</em> jangan tunggu sampai padam.</li>
+            <li>kamar 05 sudah kosong dua tahun. kalau pintunya terbuka sedikit, jangan disorot lama.</li>
+            <li>dengar langkah basah? matikan senter lalu tahan sembunyi sampai sepi lagi.</li>
           </ul>
+          <div id="lore-archive-list" class="lore-archive-list"></div>
+          <p class="cn-sign">— raka, eks kamar 04</p>
         </div>
+        <p class="modal-foot">waktu berhenti saat catatan terbuka.</p>
+      </div>
+    </div>
 
-        <label class="mode-toggle-card" for="mode-nightmare-toggle" id="mode-toggle-card">
-          <div class="mode-toggle-top">
-            <span class="mode-toggle-title">MODE MALAM KEDUA <em id="mode-nightmare-badge" class="mode-badge">PERINGATAN</em></span>
-            <input type="checkbox" id="mode-nightmare-toggle" class="mode-checkbox">
-          </div>
-          <span id="mode-nightmare-desc" class="mode-toggle-desc">Token mulai 50%, meteran cepat turun, patroli &amp; bisikan jendela lebih agresif.</span>
-        </label>
-
-        <button id="btn-mic-toggle" class="mic-toggle-pill" type="button" aria-pressed="false">
-          🎙️ MODE MIKROFON: MATI (OPSIONAL)
-        </button>
-
-        <button id="btn-start" class="primary-btn" type="button">
-          NYALAKAN SENTER HP
-        </button>
-
-        <div class="start-footer-links">
-          <span class="ctrl-footnote">HP: Geser layar (jalan &amp; senter) • PC: WASD + Mouse + E + Shift</span>
-          <a href="../index.html" class="back-link">&larr; Kembali ke Menu Antologi</a>
+    <!-- ==================== LORE SCRAP DISCOVERY MODAL ==================== -->
+    <div id="modal-lore" class="modal-veil" hidden role="dialog" aria-modal="true" aria-label="Sobekan Catatan">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <span id="lore-modal-tag">SOBEKAN CATATAN 1/3</span>
+          <button id="btn-close-lore" class="modal-x" type="button">Simpan</button>
+        </div>
+        <div class="crumpled-note">
+          <h2 id="lore-modal-title" class="cn-title">catatan lama</h2>
+          <p id="lore-modal-body" class="cn-body"></p>
+          <p id="lore-modal-sign" class="cn-sign"></p>
         </div>
       </div>
-    </section>
+    </div>
 
-    <!-- PANTANGAN MODAL -->
-    <section id="modal-rules" class="overlay-screen modal-dim hidden" role="dialog" aria-modal="true" aria-label="Catatan Pantangan">
-      <div class="overlay-card rules-card">
-        <div class="eyebrow">SOBEKAN KERTAS DI MEJA BELAJAR</div>
-        <h2 class="modal-heading">PANTANGAN KOSAN NO. 04</h2>
-        <ol class="rules-list">
-          <li>Jangan biarkan <strong>Meteran Listrik</strong> mati total. Dalam gelap pekat, <em>dia</em> tidak lagi cuma lewat.</li>
-          <li><strong>Keran kamar mandi</strong> sering dibuka dari dalam. Matikan secepatnya—suara air mengaburkan langkahnya.</li>
-          <li>Jika <strong>gorden jendela</strong> tersibak sendiri, jangan tatap kaca terlalu lama. Segera tarik kembali.</li>
-          <li>Kalau jangkrik tiba-tiba <strong>hening</strong> atau pintu diketuk <strong>3 kali pelan</strong>: <strong>MATIKAN SENTER &amp; TAHAN NAPAS</strong> sampai langkahnya menjauh.</li>
-          <li>Jangan pernah arahkan cahaya senter tepat ke wajahnya. Bertahanlah sampai <strong>04:30 Subuh</strong>.</li>
-        </ol>
-        <button id="btn-close-rules" class="primary-btn" type="button">TUTUP CATATAN</button>
+    <!-- ==================== GAME OVER SCREEN ==================== -->
+    <section id="screen-gameover" class="end-veil bad" hidden aria-label="Game Over">
+      <div class="end-inner">
+        <p id="gameover-time" class="end-kicker">02:47 WIB — LORONG KOSAN</p>
+        <h2 class="end-title">SENTER PADAM</h2>
+        <p id="gameover-cause" class="end-cause"></p>
+        <p id="gameover-tip" class="end-tip"></p>
+        <p id="gameover-stats" class="end-stats"></p>
+        <button id="btn-retry" class="btn-enter" type="button">ULANGI DARI 02:00</button>
+        <a href="../index.html" class="minimal-link center">&larr; Kembali ke Antologi</a>
       </div>
     </section>
 
-    <!-- LORE SCRAP MODAL (CATATAN PENGHUNI LAMA) -->
-    <section id="modal-lore" class="overlay-screen modal-dim hidden" role="dialog" aria-modal="true" aria-label="Catatan Penghuni Lama">
-      <div class="overlay-card lore-card">
-        <div id="lore-eyebrow" class="eyebrow">TEMPELAN KERTAS KUSUT • 1/3</div>
-        <h2 id="lore-title" class="modal-heading">CATATAN PENGHUNI LAMA</h2>
-        <div id="lore-body" class="lore-paper"></div>
-        <div id="lore-count" class="lore-footer-count">Catatan Terkumpul: 1/3 • Waktu berhenti sejenak saat membaca.</div>
-        <button id="btn-close-lore" class="primary-btn" type="button">SIMPAN &amp; LANJUTKAN</button>
-      </div>
-    </section>
-
-    <!-- GAME OVER SCREEN -->
-    <section id="screen-gameover" class="overlay-screen hidden">
-      <div class="overlay-card end-card fail-card">
-        <div class="eyebrow danger-text">KAMAR NO. 04 — TIDAK ADA JAWABAN</div>
-        <h2 class="end-title danger-text">SENTER PADAM</h2>
-        <p id="gameover-reason" class="end-desc">Sesuatu menemukanmu di lorong gelap.</p>
-
-        <div class="stats-grid stats-grid-4">
-          <div class="stat-item">
-            <span class="stat-label">BERTAHAN</span>
-            <strong id="go-time">02:47</strong>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">TOKEN</span>
-            <strong id="go-tokens">0x</strong>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">ANOMALI</span>
-            <strong id="go-fixes">0x</strong>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">CATATAN</span>
-            <strong id="go-lore">0/3</strong>
-          </div>
+    <!-- ==================== VICTORY SCREEN ==================== -->
+    <section id="screen-victory" class="end-veil dawn" hidden aria-label="Subuh">
+      <div class="end-inner">
+        <p id="victory-badge" class="end-kicker">04:30 WIB — SUBUH</p>
+        <h2 id="victory-title" class="end-title">LISTRIK MENYALA</h2>
+        <p id="victory-epilogue" class="end-cause"></p>
+        <div class="final-note-card">
+          <div id="victory-note-head" class="fn-head">ibu kos &bull; 04:34</div>
+          <div id="victory-note-body" class="fn-body"></div>
         </div>
-
-        <p id="go-tip" class="end-tip"></p>
-
-        <button id="btn-retry" class="primary-btn danger-btn" type="button">COBA MALAM INI LAGI</button>
-        <a href="../index.html" class="back-link">&larr; Kembali ke Menu Antologi</a>
+        <div id="victory-endings-bar" class="endings-row"></div>
+        <p id="victory-stats" class="end-stats"></p>
+        <button id="btn-play-again" class="btn-enter dawn-btn" type="button">ULANGI MALAM</button>
+        <a href="../index.html" class="minimal-link center">&larr; Kembali ke Antologi</a>
       </div>
     </section>
 
-    <!-- VICTORY SCREEN -->
-    <section id="screen-victory" class="overlay-screen hidden">
-      <div class="overlay-card end-card win-card">
-        <div id="win-mode-badge" class="eyebrow dawn-text">04:30 WIB • FAJAR MENYINGSING</div>
-        <h2 class="end-title dawn-text">SELAMAT SAMPAI SUBUH</h2>
-        <p id="win-desc" class="end-desc">
-          Sayup-sayup suara subuh terdengar dari mushola ujung gang. Lampu lorong kembali menyala stabil, dan ubin basah di depan pintumu perlahan mengering... seolah tak pernah ada siapa-siapa.
-        </p>
-
-        <div class="stats-grid stats-grid-4">
-          <div class="stat-item">
-            <span class="stat-label">SELESAI</span>
-            <strong>04:30</strong>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">TOKEN</span>
-            <strong id="win-tokens">0x</strong>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">ANOMALI</span>
-            <strong id="win-fixes">0x</strong>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">CATATAN</span>
-            <strong id="win-lore">0/3</strong>
-          </div>
-        </div>
-
-        <p class="end-tip">Kamar sebelah masih kosong sejak bulan lalu. Tapi besok malam, token listrik akan turun lagi.</p>
-
-        <button id="btn-play-again" class="primary-btn dawn-btn" type="button">ULANGI MALAM</button>
-        <a href="../index.html" class="back-link">&larr; Kembali ke Menu Antologi</a>
-      </div>
-    </section>
   </div>
 
   <script src="../shared/horror-fx.js" defer></script>
   <script src="../shared/horror-audio-pro.js" defer></script>
   <script src="../shared/horror-mic.js" defer></script>
-  <script defer src="audio.js"></script>
-  <script defer src="game.js"></script>
+  <script src="../shared/horror-gyro.js" defer></script>
+  <script src="../shared/horror-artisanal.js" defer></script>
   <script src="../shared/horror-share.js" defer></script>
-  <script>window.addEventListener('DOMContentLoaded',function(){if(window.HorrorShare)HorrorShare.attachAuto({"title":"KOSAN 02:00: METERAN MATI","code":"ARSIP #02","ghostKind":"shadow_tall","storageKey":"kosan02_memory_v1"});});</script>
   <script src="../shared/warungindie-sdk.js" defer></script>
+  <script src="audio.js" defer></script>
+  <script src="game.js" defer></script>
+  <script>window.addEventListener('DOMContentLoaded',function(){if(window.HorrorShare)HorrorShare.attachAuto({"title":"KOSAN 02:00: METERAN MATI","code":"ARSIP #02","ghostKind":"pocong","storageKey":"kosan02_memory_v1"});});</script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>
 </html>

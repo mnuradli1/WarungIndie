@@ -1,192 +1,90 @@
-/* GANG BUNTU 02:00 — Pure-Code 2.5D DDA Software Raycaster + Indonesian Alley Loop */
+/* ============================================================================
+   GANG BUNTU 02:00 — Artisanal First-Person Indonesian Alleyway Stalker
+   240x380 Pixelated Night-Camera Renderer + HorrorArtisanal NightPass & Portraits
+   Pure Vanilla JS • Zero External Assets • 60 FPS Portrait Mobile-First
+   ============================================================================ */
 (function () {
   'use strict';
 
-  // ==================== CONSTANTS ====================
-  var RW = 160;
-  var RH = 224;
-  var TEX = 64;
+  var HA = window.HorrorArtisanal;
+  var W = 240;
+  var H = 380;
+  var TOTAL_DIST = 160; // meters (8 blocks x 20m = Gang 0..8)
+  var BLOCK_LEN = 20;
   var TARGET_GANG = 8;
-  var MAX_NYALI = 4;
+  var MAX_NYALI = 3;
   var SAVE_KEY = 'gang_buntu_0200_v1';
 
-  // Texture IDs
-  var T_WALL = 1;
-  var T_DOOR = 2;
-  var T_WINDOW = 3;
-  var T_POSTER = 4;
-  var T_POSTER_ANOM = 5;
-  var T_GATE = 6;
-  var T_DOOR_EYES = 7;
-  var T_WALL_BLOOD = 8;
-  var T_BRICK_DEAD = 9;
-  var T_SIGN = 10;
-  var T_EXIT_ROAD = 11;
-  var T_DOOR_GAMELAN = 12;
-  var T_WALL_CHALK = 13;
-  var T_DOOR_REVERSE = 14;
-
-  // Sprite IDs
-  var S_LAMP = 0;
-  var S_LAUNDRY = 1;
-  var S_LAUNDRY_ANOM = 2;
-  var S_POCONG = 3;
-  var S_SHADOW = 4;
-  var S_BUCKET = 5;
-  var S_PEEKER = 6;
-  var S_LAMP_GREEN = 7;
-  var S_BAKSO = 8;
-  var S_WALLHEAD = 9;
-
-  // 15 Iconic Indonesian Night-Alley Anomalies
+  // ==================== 15 ICONIC ALLEY ANOMALIES (CODEX) ====================
   var ANOMALIES = [
-    {
-      id: 'poster',
-      name: 'Poster Terkutuk',
-      failMsg: 'Poster di dinding berubah menjadi tulisan darah "JANGAN MENOLEH". Seharusnya kamu putar balik.',
-      codexNote: 'Kertas "DIKONTRAKKAN" di tembok kanan berlumur darah bertuliskan "JANGAN NOLEH BELAKANG".'
-    },
-    {
-      id: 'pocong',
-      name: 'Sosok Kafan di Ujung Gang',
-      failMsg: 'Ada sosok berkain kafan berdiri di ujung gang tadi. Jangan pernah menghampirinya.',
-      codexNote: 'Sosok terbungkus kain kafan berdiri diam di bawah lampu ujung gang, lalu lenyap saat senter berkedip.'
-    },
-    {
-      id: 'eyes',
-      name: 'Pintu Mengintip',
-      failMsg: 'Pintu kayu di sebelah kiri sedikit terbuka... ada sepasang mata mengintipmu dari dalam.',
-      codexNote: 'Celah pintu kayu kiri terbuka sedikit dengan jari pucat dan sepasang mata dingin mengawasi.'
-    },
-    {
-      id: 'blood',
-      name: 'Tembok Rembes Darah',
-      failMsg: 'Tembok lembap gang merembes cairan merah gelap. Itu bukan lumut biasa.',
-      codexNote: 'Rembesan cairan merah pekat menetes dari kanopi seng ke sepanjang dinding beton yang lembap.'
-    },
-    {
-      id: 'laundry',
-      name: 'Jemuran Melambai Sendiri',
-      failMsg: 'Kain jemuran putih bergoyang kencang meski udara sunyi. Ada yang menariknya.',
-      codexNote: 'Kain putih di tali jemuran berlumur telapak tangan merah dan bergoyang kencang tanpa angin.'
-    },
-    {
-      id: 'redsky',
-      name: 'Langit Merah Darah',
-      failMsg: 'Langit dan kabut gang berubah merah darah. Jangan terus berjalan ke arahnya.',
-      codexNote: 'Langit malam di atas Gang Melati memerah pekat seperti bara, membuat kabut berubah kemerahan.'
-    },
-    {
-      id: 'footsteps',
-      name: 'Langkah Menyeret di Belakang',
-      failMsg: 'Terdengar langkah kaki berat menyeret tepat di belakangmu saat jangkrik terdiam.',
-      codexNote: 'Setiap langkahmu disusul seretan kaki basah tepat di belakang; bayangan tinggi muncul saat menoleh.'
-    },
-    {
-      id: 'gamelan',
-      name: 'Gamelan Pelog dari Balik Pintu',
-      failMsg: 'Alunan gamelan sumbang terdengar dari balik pintu kayu kiri. Itu bukan rumah berpenghuni.',
-      codexNote: 'Dentingan gamelan pelog sumbang bergema dari rumah kosong kiri dengan cahaya kuning redup di kolong pintu.'
-    },
-    {
-      id: 'deadend',
-      name: 'Gang Buntu',
-      failMsg: 'Ujung gang tertutup tembok bata bertuliskan "BUNTU". Jangan dekati jalan buntu.',
-      codexNote: 'Gerbang keluar menghilang dan berganti dinding bata kasar bertuliskan "GANG BUNTU".'
-    },
-    {
-      id: 'longstrobe',
-      name: 'Lorong Tanpa Ujung & Senter Korslet',
-      failMsg: 'Gang memanjang tak wajar dan sentermu korslet hebat. Lorong itu sedang menjebakmu.',
-      codexNote: 'Lorong mendadak memanjang dua kali lipat sementara LED senter HP berkedip tak terkendali.'
-    },
-    {
-      id: 'bakso',
-      name: 'Mangkok Bakso Tengah Malam',
-      failMsg: 'Bunyi "ting... ting... ting..." mangkok bakso terdengar di gang kosong tanpa penjual.',
-      codexNote: 'Gerobak dan bangku kayu kosong berdiri sendiri di tengah gang, disertai dentingan sendok mangkok bakso.'
-    },
-    {
-      id: 'wallhead',
-      name: 'Kepala Mengintip dari Atas Tembok',
-      failMsg: 'Ada kepala berambut panjang mengintip dari atas tembok samping, mengawasimu lewat.',
-      codexNote: 'Wajah pucat berambut kusut muncul dari balik batas tembok kiri, menatap diam saat kamu melintas.'
-    },
-    {
-      id: 'greenlamp',
-      name: 'Lampu Gang Hijau Pekat',
-      failMsg: 'Lampu gang berubah hijau pekat dan memantul di genangan air. Aura gang itu tidak wajar.',
-      codexNote: 'Seluruh bohlam gang menyala hijau keramat yang memantul dingin di permukaan aspal basah.'
-    },
-    {
-      id: 'chalk',
-      name: 'Tulisan Kapur "PULANG"',
-      failMsg: 'Coretan kapur putih "PULANG" dan "JANGAN MASUK" memenuhi tembok gang.',
-      codexNote: 'Peringatan kapur putih "PULANG" dan "JANGAN MASUK" dicoret panik di sepanjang tembok beton.'
-    },
-    {
-      id: 'reverse_whisper',
-      name: 'Gamelan & Bisikan Terbalik',
-      failMsg: 'Suara gamelan dan bisikan yang diputar terbalik terdengar dari pintu tengah.',
-      codexNote: 'Alunan gamelan dan bisikan terputar mundur memuncak dari balik pintu tengah lalu putus mendadak.'
-    }
+    { id: 'footsteps', name: 'Langkah Tertinggal', codexNote: 'Setiap kali berhenti melangkah, masih terdengar satu tapak kaki basah menyusul 0.6 detik di belakang.' },
+    { id: 'pocong', name: 'Sosok Kafan Bawah Lampu', codexNote: 'Sosok terbungkus kain kafan kotor berdiri kaku tepat di bawah lampu sodium yang berkedip.' },
+    { id: 'wallhead', name: 'Kepala Atas Tembok', codexNote: 'Wajah pucat berambut panjang basah mengintip diam dari balik batas tembok beton kiri.' },
+    { id: 'eyes', name: 'Celah Pintu Warung', codexNote: 'Papan penutup warung kayu sedikit renggang dengan sepasang mata dingin mengawasi dari dalam.' },
+    { id: 'laundry', name: 'Jemuran Berbekas Tangan', codexNote: 'Kain putih di tali jemuran bergoyang kencang tanpa angin dengan noda telapak tangan merah gelap.' },
+    { id: 'poster', name: 'Selebaran Darah', codexNote: 'Kertas kontrakan di tembok kanan berubah menjadi tulisan merah basah: jangan menoleh.' },
+    { id: 'blood', name: 'Tetesan Kanopi Seng', codexNote: 'Air hujan yang menetes dari kanopi seng berkarat berubah pekat merah gelap di sepanjang tembok.' },
+    { id: 'redsky', name: 'Langit Memerah', codexNote: 'Celah langit sempit di atas Gang Melati memerah seperti bara saat hujan masih turun.' },
+    { id: 'gamelan', name: 'Pelog dari Rumah Kosong', codexNote: 'Dentingan gamelan pelog sumbang merembes pelan dari balik pintu kayu yang tergembok rapat.' },
+    { id: 'bakso', name: 'Gerobak Kosong 02:00', codexNote: 'Gerobak bakso tanpa penjual berdiri di pinggir gang disertai bunyi sendok beradu mangkok.' },
+    { id: 'greenlamp', name: 'Lampu Hijau Keramat', codexNote: 'Bohlam lampu gang berubah hijau pekat dan memantul dingin di permukaan genangan aspal.' },
+    { id: 'chalk', name: 'Coretan Kapur Pulang', codexNote: 'Tulisan kapur putih "pulang" dicoret berulang dan terburu-buru di dinding beton lembap.' },
+    { id: 'deadend', name: 'Tembok Buntu Mendadak', codexNote: 'Ujung gang tertutup tembok bata mentah sebelum lenyap lagi saat lampu senter dimatikan.' },
+    { id: 'longstrobe', name: 'Senter Korslet di Lorong', codexNote: 'Lampu senter HP meredup dan berkedip liar sementara ujung gang terasa menjauh kembali.' },
+    { id: 'reverse_whisper', name: 'Bisikan Terbalik', codexNote: 'Tarikan napas dan bisikan terputar mundur mendekat tepat di belakang daun telinga lalu putus.' }
   ];
 
-  // ==================== DOM ELEMENTS ====================
+  // ==================== DOM REFERENCES ====================
   var shellEl = document.getElementById('phone-shell');
+  var stageWrap = document.getElementById('stage-wrap');
+  var canvas = document.getElementById('alley-canvas');
+  var mainCtx = canvas.getContext('2d', { alpha: false });
+  var outImg = mainCtx.createImageData(W, H);
+
+  // Offscreen scene canvas rendered cleanly before HorrorArtisanal.renderNightPass
+  var sceneCanvas = document.createElement('canvas');
+  sceneCanvas.width = W;
+  sceneCanvas.height = H;
+  var sctx = sceneCanvas.getContext('2d', { alpha: false, willReadFrequently: true });
+
   var screenStart = document.getElementById('screen-start');
-  var screenGame = document.getElementById('screen-game');
   var screenGameover = document.getElementById('screen-gameover');
   var screenVictory = document.getElementById('screen-victory');
+  var hudTop = document.getElementById('hud-top');
+  var controlDeck = document.getElementById('control-deck');
+
+  var edgeLeft = document.getElementById('edge-left');
+  var edgeRight = document.getElementById('edge-right');
+  var edgeRear = document.getElementById('edge-rear');
+  var edgeTop = document.getElementById('edge-top');
 
   var startRealClock = document.getElementById('start-real-clock');
   var returningMemoryEl = document.getElementById('returning-memory');
-  var startStatsEl = document.getElementById('start-stats');
+  var startBestEl = document.getElementById('start-best');
 
-  var viewportWrap = document.getElementById('viewport-wrap');
-  var canvas = document.getElementById('ray-canvas');
-  var ctx = canvas.getContext('2d', { alpha: false });
-  var imgData = ctx.createImageData(RW, RH);
-  var buf32 = new Uint32Array(imgData.data.buffer);
-  var isLittleEndian = new Uint8Array(new Uint32Array([0x11223344]).buffer)[0] === 0x44;
-  var zBuffer = new Float32Array(RW);
-
-  var hudClockEl = document.getElementById('hud-clock');
-  var hudGangLabel = document.getElementById('hud-gang-label');
-  var hudSanityPips = document.getElementById('hud-sanity-pips');
-  var hudTorchBar = document.getElementById('hud-torch-bar');
-  var gateHintEl = document.getElementById('gate-hint');
-  var whisperBoxEl = document.getElementById('whisper-box');
-  var flashOverlay = document.getElementById('flash-overlay');
-  var staticOverlay = document.getElementById('static-overlay');
-  var turnSweepEl = document.getElementById('turn-sweep');
-  var audioCueLeft = document.getElementById('audio-cue-left');
-  var audioCueRight = document.getElementById('audio-cue-right');
-  var audioCueRear = document.getElementById('audio-cue-rear');
-  var compassDirEl = document.getElementById('compass-dir');
-  var compassDotEl = document.getElementById('compass-dot');
-  var compassDistEl = document.getElementById('compass-dist');
-  var gangTransEl = document.getElementById('gang-transition');
-  var gangTransTitleEl = document.getElementById('gang-transition-title');
-  var gangTransSubEl = document.getElementById('gang-transition-sub');
-  var resetBanner = document.getElementById('reset-banner');
-  var resetReasonEl = document.getElementById('reset-reason');
+  var hudClock = document.getElementById('hud-clock');
+  var hudMicDot = document.getElementById('hud-mic-dot');
+  var hudGang = document.getElementById('hud-gang');
+  var hudDist = document.getElementById('hud-dist');
+  var hudBpm = document.getElementById('hud-bpm');
+  var hudNyali = document.getElementById('hud-nyali');
+  var hudBreathBar = document.getElementById('hud-breath-bar');
+  var viewBadge = document.getElementById('view-badge');
+  var alleyCaption = document.getElementById('alley-caption');
+  var gangFlash = document.getElementById('gang-flash');
+  var gangFlashTitle = document.getElementById('gang-flash-title');
+  var gangFlashSub = document.getElementById('gang-flash-sub');
 
   var btnStart = document.getElementById('btn-start');
   var btnRetry = document.getElementById('btn-retry');
   var btnPlayAgain = document.getElementById('btn-play-again');
   var btnMute = document.getElementById('btn-mute');
-  var btnLeft = document.getElementById('btn-left');
-  var btnRight = document.getElementById('btn-right');
-  var btnForward = document.getElementById('btn-forward');
-  var btnTurn180 = document.getElementById('btn-turn180');
-  var btnTorch = document.getElementById('btn-torch');
+  var icoSoundOn = document.getElementById('ico-sound-on');
+  var icoSoundOff = document.getElementById('ico-sound-off');
   var btnCodexStart = document.getElementById('btn-codex-start');
+  var btnCodexHud = document.getElementById('btn-codex-hud');
   var btnCodexWin = document.getElementById('btn-codex-win');
   var btnCodexClose = document.getElementById('btn-codex-close');
-  var btnMicToggle = document.getElementById('btn-mic-toggle');
-  var btnGyroToggle = document.getElementById('btn-gyro-toggle');
-  var hudMicDot = document.getElementById('hud-mic-dot');
   var modalCodex = document.getElementById('modal-codex');
   var codexListEl = document.getElementById('codex-list');
   var codexCountEl = document.getElementById('codex-count');
@@ -194,813 +92,166 @@
   var codexBtnCountStart = document.getElementById('codex-btn-count-start');
   var codexBtnCountWin = document.getElementById('codex-btn-count-win');
 
+  var btnMicToggle = document.getElementById('btn-mic-toggle');
+  var micChipLbl = document.getElementById('mic-chip-lbl');
+  var btnGyroToggle = document.getElementById('btn-gyro-toggle');
+  var gyroChipLbl = document.getElementById('gyro-chip-lbl');
+  var btnGyroRecenter = document.getElementById('btn-gyro-recenter');
+
+  var btnWalk = document.getElementById('btn-walk');
+  var walkSub = document.getElementById('walk-sub');
+  var btnLookback = document.getElementById('btn-lookback');
+  var btnHold = document.getElementById('btn-hold');
+  var holdSub = document.getElementById('hold-sub');
+  var btnTorch = document.getElementById('btn-torch');
+  var torchSub = document.getElementById('torch-sub');
+
   // ==================== SHARED HORROR ENGINES ====================
-  var darkAdapt = (window.HorrorFX && window.HorrorFX.createDarkAdaptation)
-    ? window.HorrorFX.createDarkAdaptation()
-    : null;
-  var peripheral = (window.HorrorFX && window.HorrorFX.createPeripheralController)
-    ? window.HorrorFX.createPeripheralController()
-    : null;
-  var mic = (window.HorrorMic && window.HorrorMic.create)
-    ? window.HorrorMic.create()
-    : null;
-  var gyro = (window.HorrorGyro && window.HorrorGyro.create)
-    ? window.HorrorGyro.create()
-    : null;
+  var mic = (window.HorrorMic && window.HorrorMic.create) ? window.HorrorMic.create() : null;
+  var gyro = (window.HorrorGyro && window.HorrorGyro.create) ? window.HorrorGyro.create() : null;
 
-  function playVocal(type, x, y, z, intensity) {
-    if (window.GangAudio && window.GangAudio.playVocalHorror) {
-      window.GangAudio.playVocalHorror(type, x, y, z, intensity);
-    }
-  }
-
-  function triggerVacuum(dur) {
-    if (window.GangAudio && window.GangAudio.triggerVacuumSilence) {
-      window.GangAudio.triggerVacuumSilence(dur || 1.2);
-    }
-  }
-
-  function triggerFalseCue(kind) {
-    if (window.GangAudio && window.GangAudio.playFalseCue) {
-      window.GangAudio.playFalseCue(kind || 'step_behind');
-    }
-  }
-
-  // ==================== TINY 3x5 BITMAP FONT ====================
-  var FONT_3X5 = {
-    '0': [7, 5, 5, 5, 7], '1': [2, 6, 2, 2, 7], '2': [7, 1, 7, 4, 7],
-    '3': [7, 1, 7, 1, 7], '4': [5, 5, 7, 1, 1], '5': [7, 4, 7, 1, 7],
-    '6': [7, 4, 7, 5, 7], '7': [7, 1, 2, 2, 2], '8': [7, 5, 7, 5, 7],
-    '9': [7, 5, 7, 1, 7], 'A': [2, 5, 7, 5, 5], 'B': [6, 5, 6, 5, 6],
-    'C': [7, 4, 4, 4, 7], 'D': [6, 5, 5, 5, 6], 'E': [7, 4, 6, 4, 7],
-    'G': [7, 4, 5, 5, 7], 'H': [5, 5, 7, 5, 5], 'I': [7, 2, 2, 2, 7],
-    'J': [1, 1, 1, 5, 7], 'K': [5, 5, 6, 5, 5], 'L': [4, 4, 4, 4, 7],
-    'M': [5, 7, 7, 5, 5], 'N': [5, 7, 7, 7, 5], 'O': [7, 5, 5, 5, 7],
-    'P': [7, 5, 7, 4, 4], 'R': [6, 5, 6, 5, 5], 'S': [7, 4, 7, 1, 7],
-    'T': [7, 2, 2, 2, 2], 'U': [5, 5, 5, 5, 7], 'W': [5, 5, 7, 7, 5],
-    'Y': [5, 5, 2, 2, 2], ' ': [0, 0, 0, 0, 0], '-': [0, 0, 7, 0, 0], '/': [1, 1, 2, 4, 4]
+  // ==================== PROCEDURAL ASSETS (BAKED ONCE AT BOOT) ====================
+  var assets = {
+    wallLeft: null,
+    wallRight: null,
+    shutter: null,
+    brick: null,
+    portraits: {},
+    dustMotes: null
   };
 
-  function hash2d(x, y, seed) {
-    var n = (x * 374761393 + y * 668265263 + seed * 1442695041) | 0;
-    n = (n ^ (n >> 13)) * 1274126177;
-    return ((n ^ (n >> 16)) >>> 0) / 4294967295;
-  }
-
-  function clamp255(v) {
-    return v < 0 ? 0 : (v > 255 ? 255 : v | 0);
-  }
-
-  function setPix(arr, x, y, r, g, b, a) {
-    if (x < 0 || x >= TEX || y < 0 || y >= TEX) return;
-    var idx = ((y * TEX + x) << 2);
-    arr[idx] = clamp255(r);
-    arr[idx + 1] = clamp255(g);
-    arr[idx + 2] = clamp255(b);
-    arr[idx + 3] = clamp255(a === undefined ? 0 : a);
-  }
-
-  function fillRect(arr, x0, y0, w, h, r, g, b, a) {
-    for (var y = y0; y < y0 + h; y++) {
-      for (var x = x0; x < x0 + w; x++) {
-        setPix(arr, x, y, r, g, b, a);
-      }
-    }
-  }
-
-  function drawText(arr, text, ox, oy, scale, r, g, b, a) {
-    var cx = ox;
-    for (var i = 0; i < text.length; i++) {
-      var ch = FONT_3X5[text[i]];
-      if (ch) {
-        for (var row = 0; row < 5; row++) {
-          var bits = ch[row];
-          for (var col = 0; col < 3; col++) {
-            if (bits & (4 >> col)) {
-              fillRect(arr, cx + col * scale, oy + row * scale, scale, scale, r, g, b, a);
-            }
-          }
+  function bakeWallSurface(seed) {
+    var c = HA.bakeSurface(128, 128, 'bunker_concrete', seed);
+    var g = c.getContext('2d');
+    var img = g.getImageData(0, 0, 128, 128);
+    var d = img.data;
+    for (var y = 0; y < 128; y++) {
+      for (var x = 0; x < 128; x++) {
+        var idx = (y * 128 + x) * 4;
+        // Creeping dark green-black kampung moss near bottom
+        var mossLine = 84 + Math.sin(x * 0.12 + seed) * 10 + (HA.vnoise(x * 0.08, seed) - 0.5) * 16;
+        if (y > mossLine) {
+          var m = Math.min(1, (y - mossLine) / 28);
+          d[idx] = Math.max(8, d[idx] * (1 - m * 0.58));
+          d[idx + 1] = Math.max(12, d[idx + 1] * (1 - m * 0.34));
+          d[idx + 2] = Math.max(8, d[idx + 2] * (1 - m * 0.56));
         }
-      }
-      cx += 4 * scale;
-    }
-  }
-
-  // ==================== PROCEDURAL TEXTURE & SPRITE GENERATOR ====================
-  var textures = [];
-  var spritesTex = [];
-
-  function makeConcreteBase(seed, bloodDrips) {
-    var arr = new Uint8Array(TEX * TEX * 4);
-    for (var y = 0; y < TEX; y++) {
-      for (var x = 0; x < TEX; x++) {
-        var n1 = hash2d(x, y, seed);
-        var n2 = hash2d(x >> 2, y >> 2, seed + 17);
-        var stain = hash2d(x >> 1, 0, seed + 91);
-
-        // Top corrugated zinc awning rim (kanopi seng bergelombang)
-        if (y < 5) {
-          var rib = ((x & 3) < 2) ? 14 : -14;
-          var rust = hash2d(x >> 1, y, seed + 131) > 0.68 ? 1 : 0;
-          var zr = 58 + rib + (rust ? 28 : 0) + (n1 - 0.5) * 10;
-          var zg = 62 + rib + (rust ? 6 : 0) + (n1 - 0.5) * 10;
-          var zb = 66 + rib - (rust ? 14 : 0) + (n1 - 0.5) * 10;
-          if (y === 4) { zr -= 24; zg -= 24; zb -= 24; }
-          setPix(arr, x, y, zr, zg, zb, 0);
-          continue;
+        // Rain seepage vertical dark streaks
+        var streak = HA.vnoise(x * 0.25 + seed, 1.3);
+        if (streak > 0.68 && y < 110 * streak) {
+          d[idx] *= 0.78;
+          d[idx + 1] *= 0.79;
+          d[idx + 2] *= 0.80;
         }
-
-        // Damp yellowish-gray Indonesian plaster wall
-        var base = 86 + (n1 - 0.5) * 26 + (n2 - 0.5) * 24;
-        var r = base + 5;
-        var g = base + 3;
-        var b = base - 7;
-
-        // Deep overhang shadow + rust drips under zinc awning
-        if (y < 10) {
-          var ov = (10 - y) / 5;
-          r -= ov * 32;
-          g -= ov * 30;
-          b -= ov * 28;
-        }
-        if (hash2d(x >> 1, 1, seed + 149) > 0.8 && y < 18) {
-          r += 12; g -= 6; b -= 14;
-        }
-
-        // Creeping green/black damp moss tendrils near base (lumut basah)
-        var mossCreep = 44 + Math.floor(hash2d(x >> 1, 2, seed + 59) * 10);
-        if (y > mossCreep) {
-          var m = Math.min(1, (y - mossCreep) / 16);
-          var mossNoise = hash2d(x >> 1, y >> 1, seed + 55);
-          r -= m * (48 + mossNoise * 22);
-          g -= m * (16 + mossNoise * 14);
-          b -= m * (46 + mossNoise * 20);
-          if (y > 57) {
-            r -= 14; g -= 12; b -= 10;
-          }
-        }
-
-        // Vertical rainwater seepage streaks
-        if (stain > 0.7 && y < 50 * stain) {
-          r -= 17;
-          g -= 15;
-          b -= 15;
-        }
-
-        // Weathered plaster cracks (branching diagonal + horizontal)
-        var crackDiag = Math.abs((x - 18) - (y - 22) * 1.4);
-        var crackBranch = Math.abs((x - 36) + (y - 34) * 1.1);
-        if (
-          ((y === 29 || y === 30) && x > 10 && x < 44 && hash2d(x, y, 7) > 0.35) ||
-          (crackDiag < 1.1 && y > 18 && y < 40 && hash2d(x, y, seed + 13) > 0.25) ||
-          (crackBranch < 0.9 && y > 28 && y < 46 && hash2d(x, y, seed + 19) > 0.3)
-        ) {
-          r -= 34; g -= 34; b -= 32;
-        }
-
-        // Exposed dark concrete patch
-        if (n2 > 0.86 && y > 14 && y < 44) {
-          r -= 20; g -= 18; b -= 16;
-        }
-
-        // Blood drips for Anomaly #4
-        if (bloodDrips) {
-          var colSeed = hash2d(x >> 1, 3, seed + 203);
-          var dripLen = colSeed > 0.32 ? 18 + colSeed * 44 : 8;
-          if (y < dripLen) {
-            var thick = 0.75 + hash2d(x, y, seed + 300) * 0.25;
-            r = 112 * thick;
-            g = 9 * thick;
-            b = 11 * thick;
-          }
-          if (y > 53 && hash2d(x >> 1, y, seed + 404) > 0.32) {
-            r = 84; g = 8; b = 10;
-          }
-        }
-
-        setPix(arr, x, y, r, g, b, 0);
-      }
-    }
-    return arr;
-  }
-
-  function makeDoorTexture(mode) {
-    // mode: 'normal', 'eyes', 'gamelan'
-    var arr = makeConcreteBase(31, false);
-    // Concrete door frame with recessed dark trim
-    fillRect(arr, 10, 7, 44, 57, 44, 42, 40, 0);
-    fillRect(arr, 12, 9, 40, 54, 24, 22, 20, 0);
-    // Weathered teak wooden door planks with vertical grooves & bottom damp rot
-    for (var y = 10; y < 63; y++) {
-      for (var x = 14; x < 50; x++) {
-        var grain = (hash2d(x, y >> 2, 88) - 0.5) * 20;
-        var plank = (x % 9 === 5) ? -28 : ((x % 9 === 6) ? 10 : 0);
-        var rot = (y > 53) ? -((y - 53) * 2.2) : 0;
-        var knot = (Math.hypot(x - 24, y - 31) < 2.2 || Math.hypot(x - 38, y - 47) < 2.0) ? -22 : 0;
-        var r = 70 + grain + plank + rot + knot;
-        var g = 44 + grain * 0.7 + plank + rot * 0.8 + knot;
-        var b = 27 + grain * 0.5 + plank + rot * 0.7 + knot;
-        setPix(arr, x, y, r, g, b, 0);
-      }
-    }
-    // Transom vent above door (angin-angin)
-    fillRect(arr, 14, 10, 36, 7, 10, 11, 14, 0);
-    for (var vx = 18; vx < 48; vx += 6) {
-      fillRect(arr, vx, 10, 2, 7, 52, 34, 22, 0);
-    }
-    // Horizontal brace crossbars & rusted hinge plates
-    fillRect(arr, 14, 17, 36, 3, 48, 30, 18, 0);
-    fillRect(arr, 14, 38, 36, 3, 48, 30, 18, 0);
-    fillRect(arr, 14, 22, 4, 3, 62, 42, 34, 0);
-    fillRect(arr, 14, 48, 4, 3, 62, 42, 34, 0);
-    // Brass handle plate & rusted iron padlock (gembok)
-    fillRect(arr, 42, 32, 5, 9, 118, 94, 44, 0);
-    fillRect(arr, 43, 34, 3, 4, 188, 156, 72, 0);
-    if (mode !== 'eyes') {
-      // Iron hasp & hanging rusted padlock
-      fillRect(arr, 45, 42, 5, 2, 58, 52, 48, 0);
-      fillRect(arr, 46, 44, 3, 2, 86, 68, 56, 0);
-      fillRect(arr, 45, 46, 5, 5, 102, 56, 34, 0);
-      setPix(arr, 47, 48, 22, 18, 16, 0);
-    }
-    // Concrete step
-    fillRect(arr, 10, 61, 44, 3, 72, 70, 66, 0);
-
-    if (mode === 'eyes') {
-      // Door cracked ajar on right side -> pitch black gap
-      fillRect(arr, 41, 17, 9, 44, 3, 3, 4, 0);
-      // Pale bony fingertips gripping door edge
-      fillRect(arr, 40, 35, 2, 2, 142, 134, 126, 0);
-      fillRect(arr, 40, 38, 2, 2, 138, 130, 122, 0);
-      fillRect(arr, 40, 41, 2, 2, 132, 124, 116, 0);
-      // Glowing pale peering eyes inside crack! (emissive = 255)
-      fillRect(arr, 43, 26, 2, 2, 245, 250, 215, 255);
-      fillRect(arr, 47, 26, 2, 2, 245, 250, 215, 255);
-      setPix(arr, 44, 27, 95, 100, 88, 210);
-      setPix(arr, 47, 27, 95, 100, 88, 210);
-    } else if (mode === 'gamelan') {
-      // Eerie sickly golden-green glow from transom & under door
-      fillRect(arr, 15, 11, 34, 5, 145, 126, 44, 220);
-      for (var gx = 18; gx < 48; gx += 6) {
-        fillRect(arr, gx, 10, 2, 7, 46, 30, 18, 0);
-      }
-      fillRect(arr, 14, 60, 36, 2, 178, 148, 50, 238);
-    } else if (mode === 'reverse') {
-      // Uncanny pale violet-blue cold mist seeping around the middle door seam
-      fillRect(arr, 15, 11, 34, 5, 120, 104, 178, 210);
-      for (var rx = 18; rx < 48; rx += 6) {
-        fillRect(arr, rx, 10, 2, 7, 38, 30, 44, 0);
-      }
-      fillRect(arr, 14, 60, 36, 2, 138, 118, 198, 225);
-      fillRect(arr, 48, 18, 2, 42, 108, 92, 156, 170);
-    }
-    return arr;
-  }
-
-  function makeChalkWallTexture() {
-    var arr = makeConcreteBase(79, false);
-    // Frantic repeated white chalk warnings "PULANG" & "JANGAN MASUK"
-    drawText(arr, 'PULANG', 7, 13, 2, 236, 238, 232, 140);
-    drawText(arr, 'PULANG', 16, 27, 1, 226, 230, 224, 115);
-    drawText(arr, 'JANGAN', 12, 36, 1, 236, 238, 232, 135);
-    drawText(arr, 'MASUK', 20, 44, 1, 236, 238, 232, 135);
-    // Chalk dust scratch marks
-    for (var cx = 8; cx < 54; cx += 3) {
-      if (hash2d(cx, 25, 411) > 0.35) {
-        fillRect(arr, cx, 24, 2, 1, 210, 214, 210, 70);
-      }
-    }
-    return arr;
-  }
-
-  function makeWindowTexture() {
-    var arr = makeConcreteBase(47, false);
-    // Small zinc overhang shadow above window
-    fillRect(arr, 10, 12, 44, 3, 34, 36, 40, 0);
-    // Window wood frame & weathered side shutters
-    fillRect(arr, 12, 14, 40, 30, 56, 38, 26, 0);
-    // Dark glass interior with dusty reflection
-    for (var y = 17; y < 41; y++) {
-      for (var x = 15; x < 49; x++) {
-        var diag = ((x + y) % 19 === 0) ? 16 : (((x + y) % 19 === 1) ? 8 : 0);
-        var dust = (y > 35) ? 9 : 0;
-        setPix(arr, x, y, 7 + diag + dust, 10 + diag + dust, 16 + diag + dust, 0);
-      }
-    }
-    // Rusted iron security bars (teralis)
-    for (var bx = 20; bx <= 44; bx += 6) {
-      fillRect(arr, bx, 17, 2, 24, 42, 40, 42, 0);
-      setPix(arr, bx, 24, 78, 46, 32, 0);
-      setPix(arr, bx + 1, 34, 78, 46, 32, 0);
-    }
-    fillRect(arr, 15, 28, 34, 2, 40, 40, 44, 0);
-    // Concrete sill with moss stain
-    fillRect(arr, 10, 44, 44, 3, 98, 95, 88, 0);
-    fillRect(arr, 11, 47, 42, 2, 42, 48, 38, 0);
-    return arr;
-  }
-
-  function makePosterTexture(isAnomaly) {
-    var arr = makeConcreteBase(63, false);
-    // Paper sheet taped on concrete wall
-    for (var y = 14; y < 48; y++) {
-      for (var x = 14; x < 50; x++) {
-        var n = (hash2d(x, y, 121) - 0.5) * 14;
-        var r = isAnomaly ? 196 + n : 204 + n;
-        var g = isAnomaly ? 182 + n : 196 + n;
-        var b = isAnomaly ? 168 + n : 168 + n;
-        setPix(arr, x, y, r, g, b, 0);
-      }
-    }
-    // Tape corners
-    fillRect(arr, 13, 13, 6, 3, 130, 126, 110, 0);
-    fillRect(arr, 45, 13, 6, 3, 130, 126, 110, 0);
-
-    if (!isAnomaly) {
-      // Normal "DIKONTRAKKAN" poster
-      fillRect(arr, 16, 17, 32, 8, 34, 62, 112, 0);
-      drawText(arr, 'KONTRAK', 18, 19, 1, 232, 232, 224, 0);
-      fillRect(arr, 18, 28, 28, 2, 55, 55, 58, 0);
-      fillRect(arr, 18, 33, 22, 2, 68, 68, 70, 0);
-      fillRect(arr, 18, 38, 26, 2, 68, 68, 70, 0);
-      // Tear-off phone tabs
-      for (var tx = 16; tx < 48; tx += 5) {
-        fillRect(arr, tx, 43, 1, 5, 95, 90, 82, 0);
-      }
-    } else {
-      // Anomaly #1: Blood-red "JANGAN MENOLEH" + crimson smears (slightly emissive!)
-      fillRect(arr, 15, 15, 34, 32, 175, 158, 146, 0);
-      drawText(arr, 'JANGAN', 19, 18, 1, 195, 16, 16, 160);
-      drawText(arr, 'NOLEH', 21, 26, 1, 210, 12, 12, 190);
-      drawText(arr, 'BELAKANG', 16, 34, 1, 175, 10, 10, 140);
-      // Blood drips running down off the paper
-      for (var dx = 18; dx < 46; dx += 4) {
-        var len = 6 + Math.floor(hash2d(dx, 9, 77) * 16);
-        fillRect(arr, dx, 42, 2, len, 148, 12, 14, 90);
-      }
-    }
-    return arr;
-  }
-
-  function makeGateTexture() {
-    var arr = makeConcreteBase(99, false);
-    // Dark archway opening in center
-    fillRect(arr, 10, 10, 44, 54, 4, 5, 8, 0);
-    // Classic green Indonesian alley portal header ("GANG MELATI")
-    fillRect(arr, 6, 4, 52, 11, 24, 78, 48, 0);
-    fillRect(arr, 7, 5, 50, 9, 30, 92, 56, 0);
-    drawText(arr, 'MELATI', 20, 7, 1, 226, 236, 224, 90);
-    // Rusted iron archway side bars
-    for (var y = 15; y < 64; y++) {
-      var rust = hash2d(3, y, 51) > 0.5 ? 25 : 0;
-      fillRect(arr, 10, y, 3, 1, 56 + rust, 38 + (rust >> 1), 32, 0);
-      fillRect(arr, 51, y, 3, 1, 56 + rust, 38 + (rust >> 1), 32, 0);
-    }
-    // Faint warm distant mist at bottom of portal
-    for (var py = 46; py < 64; py++) {
-      var glow = (py - 46) * 1.1;
-      fillRect(arr, 13, py, 38, 1, 8 + glow * 0.5, 10 + glow * 0.5, 14 + glow * 0.7, 0);
-    }
-    return arr;
-  }
-
-  function makeBrickDeadEndTexture() {
-    var arr = new Uint8Array(TEX * TEX * 4);
-    for (var y = 0; y < TEX; y++) {
-      var row = y >> 3;
-      var mortarY = (y % 8 === 0);
-      for (var x = 0; x < TEX; x++) {
-        var bx = (x + (row % 2) * 8) % 16;
-        var mortarX = (bx === 0);
-        var n = (hash2d(x, y, 311) - 0.5) * 24;
-        if (mortarY || mortarX) {
-          setPix(arr, x, y, 52 + n * 0.4, 48 + n * 0.4, 44 + n * 0.4, 0);
-        } else {
-          var brickVar = (hash2d((x + (row % 2) * 8) >> 4, row, 312) - 0.5) * 28;
-          setPix(arr, x, y, 108 + brickVar + n, 46 + brickVar * 0.5 + n * 0.5, 34 + n * 0.4, 0);
+        // Subtle horizontal plaster joints
+        if (y === 42 || y === 84) {
+          d[idx] *= 0.65;
+          d[idx + 1] *= 0.65;
+          d[idx + 2] *= 0.65;
         }
       }
     }
-    // Dark bloody scrawl "GANG BUNTU" right across the bricks
-    drawText(arr, 'GANG', 16, 17, 2, 185, 18, 18, 150);
-    drawText(arr, 'BUNTU', 12, 31, 2, 205, 14, 14, 190);
-    return arr;
+    g.putImageData(img, 0, 0);
+    return c;
   }
 
-  function makeExitRoadTexture() {
-    var arr = new Uint8Array(TEX * TEX * 4);
-    // Warm dawn sky + bright streetlamp highway vista
-    for (var y = 0; y < TEX; y++) {
-      for (var x = 0; x < TEX; x++) {
-        if (y < 38) {
-          var t = y / 38;
-          var r = 42 + t * 145;
-          var g = 46 + t * 115;
-          var b = 68 + t * 65;
-          setPix(arr, x, y, r, g, b, 210);
-        } else {
-          // Open asphalt road with white dashed center stripe
-          var r2 = 44 + (hash2d(x, y, 901) - 0.5) * 14;
-          setPix(arr, x, y, r2, r2, r2 + 6, 140);
-        }
-      }
-    }
-    // Glowing golden streetlamp sun/orb
-    for (var ly = 14; ly < 28; ly++) {
-      for (var lx = 25; lx < 39; lx++) {
-        var d = Math.hypot(lx - 32, ly - 21);
-        if (d < 6.5) {
-          setPix(arr, lx, ly, 255, 240, 195, 255);
-        }
-      }
-    }
-    // Road stripes
-    fillRect(arr, 30, 44, 4, 6, 235, 225, 195, 200);
-    fillRect(arr, 30, 55, 4, 7, 235, 225, 195, 200);
-    // Green portal top banner
-    fillRect(arr, 0, 0, 64, 11, 26, 92, 54, 120);
-    drawText(arr, 'JALAN RAYA', 12, 3, 1, 250, 252, 240, 230);
-    // Archway pillars
-    fillRect(arr, 0, 11, 8, 53, 54, 52, 48, 0);
-    fillRect(arr, 56, 11, 8, 53, 54, 52, 48, 0);
-    return arr;
+  function bakeShutterSurface() {
+    var c = HA.bakeSurface(64, 96, 'wood', 47);
+    var g = c.getContext('2d');
+    // Vertical wooden warung planks + crossbars
+    g.fillStyle = 'rgba(12, 8, 6, 0.52)';
+    for (var x = 8; x < 64; x += 8) g.fillRect(x, 0, 1, 96);
+    g.fillStyle = 'rgba(28, 18, 12, 0.8)';
+    g.fillRect(0, 18, 64, 6);
+    g.fillRect(0, 68, 64, 6);
+    // Padlock hardware
+    g.fillStyle = '#4c3e32';
+    g.fillRect(28, 44, 8, 10);
+    g.fillStyle = '#14100e';
+    g.fillRect(30, 48, 4, 4);
+    return c;
   }
 
-  function makeSignTexture(gangNum) {
-    var arr = makeConcreteBase(17, false);
-    // Faded blue-white Indonesian RT/RW enamel alley plaque
-    fillRect(arr, 9, 13, 46, 35, 224, 228, 226, 0);
-    fillRect(arr, 11, 15, 42, 10, 32, 72, 122, 0);
-    fillRect(arr, 11, 25, 42, 21, 212, 220, 224, 0);
-    // Subtle weathering & faded enamel speckle
-    for (var sy = 15; sy < 46; sy++) {
-      for (var sx = 11; sx < 53; sx++) {
-        if (hash2d(sx, sy, 277) > 0.88) {
-          var si = (sy * TEX + sx) << 2;
-          arr[si] = clamp255(arr[si] - 26);
-          arr[si + 1] = clamp255(arr[si + 1] - 24);
-          arr[si + 2] = clamp255(arr[si + 2] - 20);
-        }
+  function bakeBrickSurface() {
+    var c = document.createElement('canvas');
+    c.width = 96; c.height = 96;
+    var g = c.getContext('2d');
+    g.fillStyle = '#2d2622';
+    g.fillRect(0, 0, 96, 96);
+    for (var row = 0; row < 12; row++) {
+      var off = (row % 2) * 8;
+      for (var col = -1; col < 7; col++) {
+        var n = HA.hash2(col + 10, row + 10);
+        var r = Math.round(78 + n * 34);
+        var gr = Math.round(34 + n * 16);
+        var b = Math.round(26 + n * 12);
+        g.fillStyle = 'rgb(' + r + ',' + gr + ',' + b + ')';
+        g.fillRect(col * 16 + off + 1, row * 8 + 1, 14, 6);
       }
     }
-    // RT/RW top bar text + crisp GANG number below
-    drawText(arr, 'RT04/RW02', 14, 17, 1, 236, 242, 248, 70);
-    drawText(arr, 'GANG', 16, 27, 1, 24, 58, 102, 40);
-    drawText(arr, String(gangNum), 39, 27, 2, 18, 48, 88, 110);
-    // Rusted screw bolts + rust drips down wall
-    fillRect(arr, 10, 14, 2, 2, 92, 48, 26, 0);
-    fillRect(arr, 52, 14, 2, 2, 92, 48, 26, 0);
-    fillRect(arr, 10, 45, 2, 5, 86, 46, 26, 0);
-    fillRect(arr, 52, 45, 2, 6, 86, 46, 26, 0);
-    return arr;
+    g.fillStyle = 'rgba(162, 22, 24, 0.78)';
+    g.font = 'bold 13px monospace';
+    g.textAlign = 'center';
+    g.fillText('BUNTU', 48, 52);
+    return c;
   }
 
-  function makeLampSprite(isGreen) {
-    var arr = new Uint8Array(TEX * TEX * 4);
-    // Conduit cable from dark alley overhead wire
-    fillRect(arr, 31, 0, 2, 15, 26, 28, 32, 255);
-    fillRect(arr, 29, 13, 6, 2, 48, 44, 40, 255);
-    // Rusted enamel conical shade with inner rim glow
-    for (var y = 14; y < 22; y++) {
-      var hw = 3 + (y - 14) * 1.65;
-      var shadeCol = 54 + (y - 14) * 2;
-      fillRect(arr, Math.floor(32 - hw), y, Math.ceil(hw * 2), 1, shadeCol + 14, shadeCol + 4, shadeCol - 4, 255);
+  function initAssets() {
+    assets.wallLeft = bakeWallSurface(17);
+    assets.wallRight = bakeWallSurface(53);
+    assets.shutter = bakeShutterSurface();
+    assets.brick = bakeBrickSurface();
+    assets.dustMotes = HA.createDustMotes(26, W, H);
+
+    // Pre-bake 2-frame uncanny portraits for 6 FPS stutter
+    var kinds = ['shadow', 'old_woman', 'pocong', 'kuntilanak'];
+    for (var i = 0; i < kinds.length; i++) {
+      var k = kinds[i];
+      assets.portraits[k] = [
+        HA.bakePortrait(k, 0, { w: 96, h: 124 }),
+        HA.bakePortrait(k, 1, { w: 96, h: 124 })
+      ];
     }
-    if (isGreen) {
-      fillRect(arr, 20, 21, 24, 1, 78, 215, 122, 254);
-    } else {
-      fillRect(arr, 20, 21, 24, 1, 180, 145, 78, 254);
-    }
-    // Multi-ring glowing bulb & atmospheric halo (emissive alpha = 254)
-    for (var by = 18; by < 44; by++) {
-      for (var bx = 14; bx < 50; bx++) {
-        var d = Math.hypot(bx - 32, by - 25);
-        if (d < 4.2) {
-          if (isGreen) setPix(arr, bx, by, 195, 255, 205, 254);
-          else setPix(arr, bx, by, 255, 248, 214, 254);
-        } else if (d < 8.4 && ((bx + by) & 1) === 0) {
-          if (isGreen) setPix(arr, bx, by, 68, 235, 118, 254);
-          else setPix(arr, bx, by, 240, 198, 108, 254);
-        } else if (d < 14.5 && ((bx & 1) === 0 && (by & 1) === 0)) {
-          if (isGreen) setPix(arr, bx, by, 28, 165, 74, 254);
-          else setPix(arr, bx, by, 168, 120, 48, 254);
-        }
-      }
-    }
-    return arr;
+    // Pre-bake closeup frames so jumpscare has zero stutter
+    HA.bakePortrait('old_woman', 0, { w: 160, h: 200 });
+    HA.bakePortrait('old_woman', 1, { w: 160, h: 200 });
+    HA.bakePortrait('old_woman', 2, { w: 160, h: 200 });
+    HA.bakePortrait('pocong', 2, { w: 160, h: 200 });
+    HA.bakePortrait('kuntilanak', 2, { w: 160, h: 200 });
   }
 
-  function makeBaksoCartSprite() {
-    var arr = new Uint8Array(TEX * TEX * 4);
-    // Unmanned weathered Indonesian wooden bakso cart & stool silhouette
-    // Canopy top & support poles
-    fillRect(arr, 10, 10, 44, 4, 38, 64, 88, 255);
-    fillRect(arr, 13, 14, 2, 16, 62, 42, 26, 255);
-    fillRect(arr, 49, 14, 2, 16, 62, 42, 26, 255);
-    // Glass display case (dim eerie pale glow inside)
-    fillRect(arr, 14, 18, 22, 14, 44, 52, 48, 255);
-    fillRect(arr, 16, 20, 18, 10, 122, 132, 106, 254);
-    // Porcelain bakso bowl (mangkok putih) + metal spoon gleaming on counter
-    fillRect(arr, 38, 26, 10, 4, 235, 238, 234, 254);
-    fillRect(arr, 40, 30, 6, 2, 195, 200, 196, 255);
-    fillRect(arr, 45, 21, 2, 6, 215, 222, 230, 254);
-    // Wooden cart lower body (faded blue-brown wood)
-    for (var y = 32; y < 52; y++) {
-      for (var x = 12; x < 52; x++) {
-        var g = (hash2d(x, y, 811) - 0.5) * 16;
-        var stripe = (y < 36) ? 14 : 0;
-        setPix(arr, x, y, 66 + g - stripe, 48 + g + stripe, 34 + g + stripe * 1.4, 255);
-      }
-    }
-    // Wheels & wooden support leg
-    for (var wy = 49; wy < 62; wy++) {
-      for (var wx = 16; wx < 30; wx++) {
-        var wd = Math.hypot(wx - 23, wy - 55);
-        if (wd < 6.2 && wd > 2.2) setPix(arr, wx, wy, 28, 28, 30, 255);
-        else if (wd <= 2.2) setPix(arr, wx, wy, 82, 74, 68, 255);
-      }
-    }
-    fillRect(arr, 44, 52, 3, 10, 56, 38, 24, 255);
-    return arr;
-  }
-
-  function makeWallHeadSprite() {
-    var arr = new Uint8Array(TEX * TEX * 4);
-    // Pale dark-haired head peeking over top of side alley wall
-    // Tangled pitch-black hair cascading around face
-    for (var y = 14; y < 48; y++) {
-      var hw = y < 24 ? (8 + (y - 14) * 0.7) : (15 - (y - 24) * 0.12);
-      for (var x = Math.floor(32 - hw); x <= Math.ceil(32 + hw); x++) {
-        if (y > 36 && ((x * 3 + y) % 5 === 0)) continue;
-        var n = hash2d(x, y, 919) * 8;
-        setPix(arr, x, y, 6 + n, 6 + n, 9 + n, 255);
-      }
-    }
-    // Ghostly pale face oval
-    for (var fy = 20; fy < 40; fy++) {
-      for (var fx = 23; fx < 41; fx++) {
-        var d = Math.hypot((fx - 32) / 7.2, (fy - 29.5) / 8.8);
-        if (d < 1.0) {
-          var sh = 1 - d * 0.25;
-          setPix(arr, fx, fy, 198 * sh, 202 * sh, 194 * sh, 255);
-        }
-      }
-    }
-    // Strands of black hair falling over forehead
-    fillRect(arr, 26, 20, 2, 7, 8, 8, 10, 255);
-    fillRect(arr, 31, 20, 2, 5, 8, 8, 10, 255);
-    fillRect(arr, 36, 20, 2, 8, 8, 8, 10, 255);
-    // Deep sunken dark eyes + cold staring white glow (emissive alpha = 254)
-    fillRect(arr, 26, 27, 4, 3, 10, 10, 14, 255);
-    fillRect(arr, 34, 27, 4, 3, 10, 10, 14, 255);
-    setPix(arr, 28, 28, 240, 248, 232, 254);
-    setPix(arr, 36, 28, 240, 248, 232, 254);
-    // Faint dark mouth line
-    fillRect(arr, 29, 34, 6, 2, 22, 16, 18, 255);
-    // Pale gripping fingers perched along wall ledge below chin
-    fillRect(arr, 17, 40, 6, 3, 175, 178, 170, 255);
-    fillRect(arr, 41, 40, 6, 3, 175, 178, 170, 255);
-    return arr;
-  }
-
-  function makeLaundrySprite(isAnomaly) {
-    var arr = new Uint8Array(TEX * TEX * 4);
-    // Sagging clothesline wire
-    for (var wx = 2; wx < 62; wx++) {
-      var sag = Math.round(Math.sin((wx / 64) * Math.PI) * 2.5);
-      fillRect(arr, wx, 7 + sag, 1, 2, 32, 34, 38, 255);
-    }
-    // White draped cloth (kain jemuran) with realistic folds & wet bottom hem
-    for (var y = 10; y < 56; y++) {
-      var t = (y - 10) / 46;
-      var sway = isAnomaly
-        ? Math.round(Math.sin(y * 0.24) * (2 + t * 5.5))
-        : Math.round(Math.sin(y * 0.13) * (1 + t * 1.4));
-      var left = 13 + sway;
-      var right = 51 + sway - (y > 46 ? ((y - 46) >> 1) : 0);
-      for (var x = left; x < right; x++) {
-        // Torn flutter gap at bottom for anomaly
-        if (isAnomaly && y > 49 && ((x * 5 + y) % 11) < 3) continue;
-        var fold = Math.sin((x - sway) * 0.42 + t * 1.8) * 22;
-        var wetHem = (y > 48) ? -22 : 0;
-        var r = 206 + fold + wetHem;
-        var g = 208 + fold + wetHem;
-        var b = 216 + fold + wetHem;
-        if (isAnomaly) {
-          // Sinister crimson-brown blood palm smear & dripping streaks
-          var dist = Math.hypot(x - 32, y - 29);
-          var fingers = (y >= 19 && y <= 26 && (x === 28 || x === 30 || x === 32 || x === 34 || x === 36));
-          if (dist < 8.5 || fingers || (y > 30 && x > 27 && x < 37 && hash2d(x, y, 71) > 0.34)) {
-            r = 126 + fold * 0.3; g = 15; b = 17;
-          }
-        }
-        setPix(arr, x, y, r, g, b, 255);
-      }
-    }
-    // Wooden clothespins
-    fillRect(arr, 16, 6, 3, 6, 134, 96, 54, 255);
-    fillRect(arr, 45, 6, 3, 6, 134, 96, 54, 255);
-    return arr;
-  }
-
-  function makePocongSprite() {
-    var arr = new Uint8Array(TEX * TEX * 4);
-    // Upgraded shrouded Pocong with iconic tied top knot (tali pocong) & grave-soiled linen
-    for (var y = 2; y < 62; y++) {
-      var halfW = 0;
-      if (y < 9) {
-        // Flared candy-wrapper tied linen top ears (ikatan pocong atas)
-        halfW = 4.6 - (y - 2) * 0.35;
-      } else if (y < 12) {
-        // Tight top knot cinch (tali pocong)
-        halfW = 2.0;
-      } else if (y < 24) {
-        // Oval shrouded head
-        var dy = (y - 18) / 6;
-        halfW = Math.sqrt(Math.max(0, 1 - dy * dy)) * 7.8;
-      } else if (y < 27) {
-        // Tight neck tie
-        halfW = 4.8;
-      } else if (y < 54) {
-        // Shrouded torso tapering toward ankles
-        halfW = 9.8 - ((y - 27) / 27) * 3.6;
-      } else {
-        // Ankle tie & narrow wrapped feet
-        halfW = 4.2 - ((y - 54) / 8) * 1.4;
-      }
-
-      var x0 = Math.floor(32 - halfW);
-      var x1 = Math.ceil(32 + halfW);
-      for (var x = x0; x <= x1; x++) {
-        // Split top linen ears slightly at crown
-        if (y < 6 && Math.abs(x - 32) < 1) continue;
-        var edge = Math.abs(x - 32) / Math.max(1, halfW);
-        var dirty = (hash2d(x, y, 505) - 0.5) * 26;
-        var fold = Math.sin((x - 32) * 0.85) * 14;
-        var soil = (y > 40) ? ((y - 40) / 22) * 42 : 0;
-        var shade = (1 - edge * 0.42);
-        var r = (196 + dirty + fold - soil * 0.65) * shade;
-        var g = (192 + dirty + fold - soil * 0.75) * shade;
-        var b = (176 + dirty + fold - soil * 0.9) * shade;
-
-        // Distinct weathered cloth bindings (tali kafan)
-        if (y === 10 || y === 11 || y === 25 || y === 26 || y === 41 || y === 42 || y === 55) {
-          r -= 54; g -= 52; b -= 46;
-        }
-        setPix(arr, x, y, r, g, b, 255);
-      }
-    }
-
-    // Deeply sunken darkened face hollow inside shroud
-    for (var fy = 14; fy <= 22; fy++) {
-      for (var fx = 27; fx <= 37; fx++) {
-        var fd = Math.hypot((fx - 32) * 1.05, (fy - 18.2) * 1.15);
-        if (fd < 4.8) {
-          var rim = fd > 3.6 ? 24 : 8;
-          setPix(arr, fx, fy, rim, rim - 1, rim, 255);
-        }
-      }
-    }
-    // Hollow black eye sockets + pale eerie pinprick pupils (emissive alpha = 254)
-    fillRect(arr, 29, 17, 2, 2, 4, 4, 5, 255);
-    fillRect(arr, 33, 17, 2, 2, 4, 4, 5, 255);
-    setPix(arr, 30, 17, 232, 236, 212, 254);
-    setPix(arr, 34, 17, 232, 236, 212, 254);
-    // Faint dark parted mouth hollow
-    fillRect(arr, 31, 20, 3, 2, 3, 2, 3, 255);
-    return arr;
-  }
-
-  function makePeekerSprite() {
-    var arr = new Uint8Array(TEX * TEX * 4);
-    // Terrifying half-hidden silhouette peeking out from right edge of doorway/corner
-    for (var y = 10; y < 58; y++) {
-      var xStart = 0;
-      var xEnd = 0;
-      if (y < 26) {
-        // Tilted gaunt head leaning out sideways
-        var dy = (y - 18) / 8;
-        var w = Math.sqrt(Math.max(0, 1 - dy * dy)) * 13;
-        xStart = 2;
-        xEnd = Math.floor(14 + w);
-      } else if (y < 32) {
-        // Thin crooked neck
-        xStart = 2;
-        xEnd = 16;
-      } else {
-        // Hunched dark shoulder
-        xStart = 2;
-        xEnd = Math.floor(22 - (y - 32) * 0.2);
-      }
-      for (var x = xStart; x <= xEnd; x++) {
-        var n = hash2d(x, y, 733) * 7;
-        setPix(arr, x, y, 3 + n, 3 + n, 5 + n, 255);
-      }
-    }
-    // Long pale fingers gripping the wall/door frame edge
-    fillRect(arr, 18, 35, 7, 2, 136, 130, 124, 255);
-    fillRect(arr, 19, 39, 7, 2, 130, 124, 118, 255);
-    fillRect(arr, 18, 43, 6, 2, 122, 116, 112, 255);
-    // Unblinking cold white eyes tilted unnaturally (emissive alpha = 254)
-    fillRect(arr, 15, 16, 3, 2, 244, 248, 230, 254);
-    fillRect(arr, 21, 18, 3, 2, 244, 248, 230, 254);
-    setPix(arr, 16, 17, 50, 52, 48, 255);
-    setPix(arr, 22, 19, 50, 52, 48, 255);
-    return arr;
-  }
-
-  function makeShadowSprite() {
-    var arr = new Uint8Array(TEX * TEX * 4);
-    // Tall pitch-black gaunt figure with pale glowing eyes
-    for (var y = 3; y < 63; y++) {
-      var halfW = 0;
-      if (y < 14) {
-        var dy = (y - 8.5) / 5.5;
-        halfW = Math.sqrt(Math.max(0, 1 - dy * dy)) * 6.5;
-      } else if (y < 17) {
-        halfW = 3.5;
-      } else if (y < 36) {
-        halfW = 11 - (y - 17) * 0.15;
-      } else {
-        // Two long legs with slight gap
-        halfW = 7.5;
-      }
-      var x0 = Math.floor(32 - halfW);
-      var x1 = Math.ceil(32 + halfW);
-      for (var x = x0; x <= x1; x++) {
-        if (y >= 38 && Math.abs(x - 32) < 1.8) continue;
-        var n = hash2d(x, y, 666) * 8;
-        setPix(arr, x, y, 4 + n, 4 + n, 6 + n, 255);
-      }
-    }
-    // Glowing cold eyes (emissive alpha = 254)
-    fillRect(arr, 29, 8, 2, 2, 235, 240, 225, 254);
-    fillRect(arr, 33, 8, 2, 2, 235, 240, 225, 254);
-    return arr;
-  }
-
-  function makeBucketSprite() {
-    var arr = new Uint8Array(TEX * TEX * 4);
-    for (var y = 34; y < 60; y++) {
-      var hw = 12 - (y - 34) * 0.14;
-      for (var x = Math.floor(32 - hw); x <= Math.ceil(32 + hw); x++) {
-        var edge = Math.abs(x - 32) / hw;
-        var s = 1 - edge * 0.45;
-        setPix(arr, x, y, 32 * s, 72 * s, 96 * s, 255);
-      }
-    }
-    fillRect(arr, 19, 33, 26, 3, 52, 94, 118, 255);
-    return arr;
-  }
-
-  function buildAssets() {
-    textures[T_WALL] = makeConcreteBase(11, false);
-    textures[T_DOOR] = makeDoorTexture('normal');
-    textures[T_WINDOW] = makeWindowTexture();
-    textures[T_POSTER] = makePosterTexture(false);
-    textures[T_POSTER_ANOM] = makePosterTexture(true);
-    textures[T_GATE] = makeGateTexture();
-    textures[T_DOOR_EYES] = makeDoorTexture('eyes');
-    textures[T_WALL_BLOOD] = makeConcreteBase(29, true);
-    textures[T_BRICK_DEAD] = makeBrickDeadEndTexture();
-    textures[T_SIGN] = makeSignTexture(0);
-    textures[T_EXIT_ROAD] = makeExitRoadTexture();
-    textures[T_DOOR_GAMELAN] = makeDoorTexture('gamelan');
-    textures[T_WALL_CHALK] = makeChalkWallTexture();
-    textures[T_DOOR_REVERSE] = makeDoorTexture('reverse');
-
-    spritesTex[S_LAMP] = makeLampSprite(false);
-    spritesTex[S_LAUNDRY] = makeLaundrySprite(false);
-    spritesTex[S_LAUNDRY_ANOM] = makeLaundrySprite(true);
-    spritesTex[S_POCONG] = makePocongSprite();
-    spritesTex[S_SHADOW] = makeShadowSprite();
-    spritesTex[S_BUCKET] = makeBucketSprite();
-    spritesTex[S_PEEKER] = makePeekerSprite();
-    spritesTex[S_LAMP_GREEN] = makeLampSprite(true);
-    spritesTex[S_BAKSO] = makeBaksoCartSprite();
-    spritesTex[S_WALLHEAD] = makeWallHeadSprite();
-  }
-
-  // ==================== PERSISTENCE & META-HORROR ====================
+  // ==================== PERSISTENCE (HUB-COMPATIBLE!) ====================
   var saveData = {
     visits: 0,
     bestGang: 0,
     escapes: 0,
+    resets: 0,
     totalResets: 0,
-    anomaliesSeen: []
+    anomaliesSeen: [],
+    discovered: [],
+    endings: []
   };
 
   function loadSave() {
     try {
       var raw = localStorage.getItem(SAVE_KEY);
       if (raw) {
-        var parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') {
-          saveData.visits = parsed.visits || 0;
-          saveData.bestGang = parsed.bestGang || 0;
-          saveData.escapes = parsed.escapes || 0;
-          saveData.totalResets = parsed.totalResets || 0;
-          saveData.anomaliesSeen = Array.isArray(parsed.anomaliesSeen) ? parsed.anomaliesSeen : [];
+        var p = JSON.parse(raw);
+        if (p && typeof p === 'object') {
+          saveData.visits = p.visits || 0;
+          saveData.bestGang = p.bestGang || 0;
+          saveData.escapes = p.escapes || 0;
+          saveData.resets = p.resets || p.totalResets || 0;
+          saveData.totalResets = saveData.resets;
+          var seen = Array.isArray(p.anomaliesSeen) ? p.anomaliesSeen : [];
+          var disc = Array.isArray(p.discovered) ? p.discovered : [];
+          var merged = seen.slice();
+          for (var i = 0; i < disc.length; i++) {
+            if (merged.indexOf(disc[i]) === -1) merged.push(disc[i]);
+          }
+          saveData.anomaliesSeen = merged;
+          saveData.discovered = merged.slice();
+          saveData.endings = Array.isArray(p.endings) ? p.endings : [];
         }
       }
     } catch (e) {}
@@ -1009,13 +260,15 @@
   }
 
   function persistSave() {
-    try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
-    } catch (e) {}
+    saveData.totalResets = saveData.resets;
+    saveData.deaths = saveData.resets;
+    saveData.discovered = saveData.anomaliesSeen.slice();
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {}
   }
 
-  function recordAnomalySeen(id) {
-    if (!id || id === 'none') return;
+  function recordAnomaly(id) {
+    if (!id) return;
+    if (state.runAnomalies.indexOf(id) === -1) state.runAnomalies.push(id);
     if (saveData.anomaliesSeen.indexOf(id) === -1) {
       saveData.anomaliesSeen.push(id);
       persistSave();
@@ -1024,11 +277,9 @@
   }
 
   function updateCodexBadges() {
-    var seen = saveData.anomaliesSeen.length;
-    var total = ANOMALIES.length;
-    startStatsEl.textContent = 'Anomali terungkap: ' + seen + '/' + total;
-    if (codexBtnCountStart) codexBtnCountStart.textContent = String(seen);
-    if (codexBtnCountWin) codexBtnCountWin.textContent = String(seen);
+    var n = saveData.anomaliesSeen.length;
+    if (codexBtnCountStart) codexBtnCountStart.textContent = String(n);
+    if (codexBtnCountWin) codexBtnCountWin.textContent = String(n);
   }
 
   function renderCodex() {
@@ -1036,1960 +287,2021 @@
     var total = ANOMALIES.length;
     codexCountEl.textContent = seen + ' / ' + total + ' Terungkap';
     codexBarFillEl.style.width = Math.round((seen / total) * 100) + '%';
-
     var html = '';
     for (var i = 0; i < total; i++) {
       var a = ANOMALIES[i];
       var found = saveData.anomaliesSeen.indexOf(a.id) !== -1;
       var num = String(i + 1).padStart(2, '0');
       html += '<div class="codex-item ' + (found ? 'discovered' : 'locked') + '">';
-      html += '<div class="codex-item-top">';
-      html += '<span class="codex-name">' + (found ? a.name : '???') + '</span>';
-      html += '<span class="codex-num">ARSIP #' + num + '</span>';
-      html += '</div>';
-      html += '<p class="codex-note">' + (found ? a.codexNote : 'Belum ditemui di Gang Melati.') + '</p>';
-      html += '</div>';
+      html += '<div class="codex-item-top"><span class="codex-name">' + (found ? a.name : '---') + '</span>';
+      html += '<span class="codex-num">ARSIP #' + num + '</span></div>';
+      html += '<p class="codex-note">' + (found ? a.codexNote : 'Belum ditemui di Gang Melati.') + '</p></div>';
     }
     codexListEl.innerHTML = html;
   }
 
   function openCodex() {
     renderCodex();
-    modalCodex.classList.remove('hidden');
+    modalCodex.hidden = false;
   }
 
   function closeCodex() {
-    modalCodex.classList.add('hidden');
+    modalCodex.hidden = true;
   }
 
-  function getRealTimeString() {
+  function getRealTimeStr() {
     var d = new Date();
-    var hh = String(d.getHours()).padStart(2, '0');
-    var mm = String(d.getMinutes()).padStart(2, '0');
-    return hh + ':' + mm;
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function formatDuration(sec) {
+    var s = Math.max(0, Math.floor(sec));
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
   }
 
   function updateStartMetaUI() {
-    var realTime = getRealTimeString();
-    var hr = new Date().getHours();
-    startRealClock.textContent = realTime + ' WIB';
+    var rt = getRealTimeStr();
+    startRealClock.textContent = rt + ' WIB';
     updateCodexBadges();
-
-    var memMsg = '';
-    if (saveData.escapes > 0) {
-      memMsg = 'Kamu sudah ' + saveData.escapes + 'x keluar ke Jalan Raya... tapi pukul ' + realTime + ' ini kakimu melangkah masuk lagi.';
-    } else if (saveData.totalResets > 0) {
-      memMsg = 'Sudah ' + saveData.totalResets + ' kali kamu ditarik kembali ke Gang 0. Rekor terjauhmu: GANG ' + saveData.bestGang + '.';
-    } else if (hr >= 0 && hr < 5) {
-      memMsg = 'Jam HP-mu menunjukkan pukul ' + realTime + '. Jangan menoleh ke belakang saat berjalan di gang ini.';
-    } else if (saveData.visits > 1) {
-      memMsg = 'Kamu kembali lagi pada pukul ' + realTime + '. Gang Melati tidak pernah berubah.';
+    if (startBestEl) {
+      startBestEl.textContent = saveData.escapes > 0
+        ? ('Lolos: ' + saveData.escapes + 'x')
+        : ('Terjauh: Gang ' + saveData.bestGang + '/8');
     }
 
-    if (memMsg) {
-      returningMemoryEl.textContent = memMsg;
-      returningMemoryEl.classList.remove('hidden');
+    var msg = '';
+    if (saveData.escapes > 0) {
+      msg = 'kamu sudah ' + saveData.escapes + ' kali sampai ke jalan raya. tapi pukul ' + rt + ' ini kakimu masuk lagi.';
+    } else if (saveData.resets > 0) {
+      msg = 'sudah ' + saveData.resets + ' kali kamu tertinggal di gang ini. terjauhmu baru gang ' + saveData.bestGang + '.';
+    } else if (new Date().getHours() < 5) {
+      msg = 'sudah pukul ' + rt + '. hujan di luar gang belum juga reda.';
+    }
+    if (msg) {
+      returningMemoryEl.textContent = msg;
+      returningMemoryEl.hidden = false;
     } else {
-      returningMemoryEl.classList.add('hidden');
+      returningMemoryEl.hidden = true;
     }
   }
 
   // ==================== GAME STATE ====================
-  var state = {
-    mode: 'start', // 'start' | 'playing' | 'resetting' | 'gameover' | 'victory'
-    gang: 0,
-    nyali: MAX_NYALI,
-    mistakesRun: 0,
-    runStartTime: 0,
-    bestGangRun: 0,
-
-    // Map & anomaly
-    mapW: 4,
-    mapH: 16,
-    map: [],
-    sprites: [],
-    anomaly: null, // null for NORMAL, or anomaly object
-    anomalyDeck: [],
-    normalStreak: 0,
-
-    // Anomaly trigger flags
-    pocongState: 0, // 0=standing, 1=vanished
-    footstepActive: false,
-    shadowSpawned: false,
-    deadEndSealed: false,
-    creakPlayed: false,
-    posterWhispered: false,
-
-    // Player 2.5D transform
-    px: 2.0,
-    py: 2.35,
-    angle: Math.PI / 2, // facing +Y down alley
-    walkPhase: 0,
-    stepSign: 1,
-    turn180Active: false,
-    turn180StartAngle: 0,
-    turn180T: 0,
-    dragStepQueued: 0,
-
-    // Flashlight
-    torchPower: 1.0,
-    torchFlickerTimer: 8.0,
-    torchGlitching: false,
-    torchStrobe: 0,
-
-    // Timers & atmosphere FX
-    elapsed: 0,
-    gamelanTimer: 0,
-    baksoTimer: 0,
-    reverseTimer: 0,
-    dripTimer: 0,
-    clothTimer: 0,
-    heartbeatTimer: 0,
-    whisperTimer: 0,
-    clockGlitchTimer: 16.0,
-    showingRealClock: 0,
-    fadeAlpha: 0,
-    skyLightning: 0,
-    lightningTimer: 9.5,
-    lightningSecond: 0,
-    thunderDelay: 0,
-    dogHowlTimer: 18.0,
-    peekerRetracted: false,
-    wallheadWhispered: false,
-    chalkWhispered: false,
-    hauntedEchoTimer: 999,
-    falseCueTimer: 999,
-    micWhisperCooldown: 0,
-    micSpikeVisualTimer: 0,
-    lastDragDir: 0,
-    lastAnomId: 'none'
-  };
-
-  function computeTension() {
-    if (state.gang >= TARGET_GANG) return 0.06;
-    if (state.gang === 0) return 0.12;
-    var t = 0.18 + (state.gang / TARGET_GANG) * 0.42;
-    if (state.anomaly) t += 0.18;
-    if (state.nyali <= 1) t += 0.18;
-    if (state.footstepActive || state.torchGlitching) t += 0.15;
-    return Math.min(1, Math.max(0, t));
+  var runTimers = [];
+  function addRunTimeout(fn, ms) {
+    var id = setTimeout(function () {
+      var idx = runTimers.indexOf(id);
+      if (idx !== -1) runTimers.splice(idx, 1);
+      fn();
+    }, ms);
+    runTimers.push(id);
+    return id;
   }
+  function clearRunTimers() {
+    for (var i = 0; i < runTimers.length; i++) {
+      clearTimeout(runTimers[i]);
+    }
+    runTimers.length = 0;
+  }
+
+  var state = {
+    mode: 'start', // 'start' | 'playing' | 'dread' | 'scare' | 'gameover' | 'victory'
+    paused: false,
+    elapsed: 0,
+    runStart: 0,
+    dist: 0,           // 0 .. 160m
+    gang: 0,           // 0 .. 8
+    bestGangRun: 0,
+    nyali: MAX_NYALI,
+    mistakes: 0,
+    breath: 100,       // 0 .. 100
+    gaspLock: 0,
+    bpm: 72,
+    runAnomalies: [],
+
+    // View & flashlight
+    torchOn: true,
+    torchFlicker: 1.0,
+    torchGlitchTimer: 0,
+    darkBlind: 0,
+    panX: 0,           // -1 .. +1 horizontal flashlight aim
+    lookBack: false,
+    lookBackBlend: 0,  // 0 = forward, 1 = backward
+    lookBackHoldTime: 0,
+    lookBackStallCd: 0,
+    everCaughtStare: false,
+
+    // Walking & trailing footsteps
+    walking: false,
+    holdingBreath: false,
+    walkPhase: 0,
+    stepDistAcc: 0,
+    stepSide: 1,
+    wasWalking: false,
+    trailingSteps: [], // [{ t: sec, dist: m, drag: bool }]
+    trailCaptionShown: false,
+
+    // Stalker AI ("Penguntit di Belakang")
+    stalkerDist: 14.0,     // meters behind player (1.5m = fatal!)
+    stalkerPhase: 'tail',  // 'tail' | 'hunt_warn' | 'hunt_pass' | 'retreat'
+    stalkerTimer: 0,
+    huntCooldown: 14.0,
+    huntSafeTime: 0,
+    huntStepTimer: 0,
+    stalkerVisibleSide: 0,
+
+    // Front alley anomaly & fake-out events
+    blockEvents: [],       // generated per Gang 1..7
+    activeFront: null,     // { kind, zDist, side, resolved, calmTime, warned }
+    activeBlockAnom: null, // visual alley anomaly active in current Gang block
+    fakeCat: null,         // { zDist, x, vx }
+    coatSpots: [],         // world Z positions of neighbor's hanging raincoat fake-outs
+
+    // Atmosphere timers
+    lightning: 0,
+    lightningTimer: 11.0,
+    thunderDelay: 0,
+    tokekTimer: 9.0,
+    dogTimer: 19.0,
+    dripTimer: 4.5,
+    heartbeatTimer: 0,
+    anomAudioTimer: 0,
+    captionTimer: 0,
+    gangFlashTimer: 0,
+    hitInvuln: 0,
+
+    // Scare choreography (0.35s dread-beat + 0.75s 3-frame lunge)
+    dreadTimer: 0,
+    scareTimer: 0,
+    scareArchetype: 'old_woman',
+    scareReason: '',
+    scareTip: '',
+    scareFromBehind: true,
+
+    // Mic & Gyro
+    micAlertCd: 0,
+    micHotTimer: 0
+  };
 
   var input = {
-    forward: false,
-    backward: false,
-    left: false,
-    right: false
+    walk: false,
+    lookBack: false,
+    holdBreath: false,
+    panLeft: false,
+    panRight: false
   };
 
-  // ==================== ANOMALY DECK & MAP BUILDER ====================
-  function refillAnomalyDeck() {
-    var list = ANOMALIES.slice();
-    for (var i = list.length - 1; i > 0; i--) {
+  // ==================== CAPTION & HUD HELPERS ====================
+  function showCaption(text, dread, dur) {
+    alleyCaption.textContent = text;
+    alleyCaption.classList.toggle('dread', !!dread);
+    alleyCaption.hidden = false;
+    state.captionTimer = dur || 3.4;
+  }
+
+  function showGangMarker(gangNum) {
+    var rem = Math.max(0, Math.round(TOTAL_DIST - state.dist));
+    gangFlashTitle.textContent = gangNum >= TARGET_GANG ? 'GERBANG JALAN RAYA' : ('GANG ' + gangNum);
+    gangFlashSub.textContent = gangNum >= TARGET_GANG ? 'lampu jalan sudah dekat' : ('sisa ' + rem + ' meter lagi');
+    gangFlash.hidden = false;
+    state.gangFlashTimer = 2.2;
+  }
+
+  function syncMuteUI() {
+    var m = window.GangAudio && window.GangAudio.isMuted();
+    icoSoundOn.hidden = m;
+    icoSoundOff.hidden = !m;
+  }
+
+  function syncNyaliUI() {
+    var pips = hudNyali.querySelectorAll('.pip');
+    for (var i = 0; i < pips.length; i++) {
+      pips[i].classList.remove('on', 'low');
+      if (i < state.nyali) {
+        pips[i].classList.add(state.nyali === 1 ? 'low' : 'on');
+      }
+    }
+  }
+
+  function syncTorchUI() {
+    btnTorch.classList.toggle('active', state.torchOn);
+    btnTorch.setAttribute('aria-pressed', state.torchOn ? 'true' : 'false');
+    torchSub.textContent = state.torchOn ? 'nyala' : 'mati';
+  }
+
+  // ==================== RUN GENERATOR (BLOCKS 1..7 + FAKE-OUTS) ====================
+  function buildAlleySchedule() {
+    // Visual/audio atmospheric anomalies distributed across Gang 1..7 (all 15 anomalies obtainable!)
+    var atmosPool = ['poster', 'eyes', 'blood', 'laundry', 'redsky', 'gamelan', 'bakso', 'greenlamp', 'chalk', 'longstrobe', 'reverse_whisper'];
+    for (var i = atmosPool.length - 1; i > 0; i--) {
       var j = Math.floor(Math.random() * (i + 1));
-      var tmp = list[i];
-      list[i] = list[j];
-      list[j] = tmp;
+      var tmp = atmosPool[i]; atmosPool[i] = atmosPool[j]; atmosPool[j] = tmp;
     }
-    state.anomalyDeck = list;
+
+    // Front hazard encounters placed on specific Gang blocks (always fair & distinct!)
+    var hazardBlocks = [
+      { gang: 2, kind: 'wallhead', archetype: 'kuntilanak', side: -1 },
+      { gang: 4, kind: 'pocong', archetype: 'pocong', side: 0 },
+      { gang: 6, kind: 'deadend', archetype: 'old_woman', side: 0 },
+      { gang: 7, kind: 'pocong', archetype: 'pocong', side: 0 }
+    ];
+
+    state.blockEvents = [];
+    for (var g = 0; g <= TARGET_GANG; g++) {
+      var haz = null;
+      for (var h = 0; h < hazardBlocks.length; h++) {
+        if (hazardBlocks[h].gang === g) { haz = hazardBlocks[h]; break; }
+      }
+      state.blockEvents.push({
+        gang: g,
+        atmos: (g >= 1 && g <= 7) ? atmosPool[(g - 1) % atmosPool.length] : null,
+        hazard: haz ? { kind: haz.kind, archetype: haz.archetype, side: haz.side, spawned: false } : null,
+        catTriggered: false,
+        atmosLogged: false
+      });
+    }
+
+    // Harmless hanging raincoat fake-outs so shadowy silhouettes keep you guessing
+    state.coatSpots = [26, 68, 114];
   }
 
-  function pickAnomalyForGang(gangNum) {
-    // Gang 0 is ALWAYS normal to establish the baseline reference!
-    if (gangNum === 0 || gangNum >= TARGET_GANG) {
-      state.normalStreak = 0;
-      return null;
-    }
-    var wantNormal = state.normalStreak < 2 && Math.random() < 0.34;
-    if (wantNormal) {
-      state.normalStreak++;
-      return null;
-    }
-    state.normalStreak = 0;
-    if (state.anomalyDeck.length === 0) refillAnomalyDeck();
-    return state.anomalyDeck.pop();
+  function clearEdgeCues() {
+    edgeLeft.classList.remove('active');
+    edgeRight.classList.remove('active');
+    edgeRear.classList.remove('active');
+    edgeTop.classList.remove('active');
   }
 
-  function buildAlleySegment(gangNum, isFreshStart) {
-    state.gang = gangNum;
-    if (gangNum > state.bestGangRun) state.bestGangRun = gangNum;
-    if (gangNum > saveData.bestGang) {
-      saveData.bestGang = gangNum;
-      persistSave();
+  function releaseAllInputs() {
+    input.walk = false;
+    input.lookBack = false;
+    input.holdBreath = false;
+    input.panLeft = false;
+    input.panRight = false;
+    dragId = null;
+    clearButtonStates();
+  }
+
+  function setPaused(isPaused) {
+    state.paused = !!isPaused;
+    if (state.paused) {
+      releaseAllInputs();
     }
-
-    var anom = pickAnomalyForGang(gangNum);
-    state.anomaly = anom;
-    var anomId = anom ? anom.id : 'none';
-
-    // Update Gang plaque texture dynamically
-    textures[T_SIGN] = makeSignTexture(gangNum);
-
-    // Map dimensions
-    state.mapW = 4;
-    state.mapH = (anomId === 'longstrobe') ? 26 : 16;
-    var H = state.mapH;
-    var map = new Uint8Array(4 * H);
-
-    // Fill walls & walkable center (x=1,2)
-    for (var y = 0; y < H; y++) {
-      map[y * 4 + 0] = T_WALL;
-      map[y * 4 + 1] = 0;
-      map[y * 4 + 2] = 0;
-      map[y * 4 + 3] = T_WALL;
+    if (window.GangAudio && window.GangAudio.setPaused) {
+      window.GangAudio.setPaused(state.paused);
     }
+  }
 
-    // Entrance gate (y=0) & Exit gate (y=H-1)
-    map[0 * 4 + 1] = T_GATE;
-    map[0 * 4 + 2] = T_GATE;
-
-    var exitTex = T_GATE;
-    if (gangNum >= TARGET_GANG) {
-      exitTex = T_EXIT_ROAD;
-    } else if (anomId === 'deadend') {
-      exitTex = T_BRICK_DEAD;
-    }
-    map[(H - 1) * 4 + 1] = exitTex;
-    map[(H - 1) * 4 + 2] = exitTex;
-
-    // Standard residential alley wall features
-    map[3 * 4 + 3] = T_SIGN;
-    map[5 * 4 + 0] = T_DOOR;
-    map[5 * 4 + 3] = T_WINDOW;
-    map[7 * 4 + 3] = (anomId === 'poster') ? T_POSTER_ANOM : T_POSTER;
-    map[8 * 4 + 0] = (anomId === 'eyes')
-      ? T_DOOR_EYES
-      : (anomId === 'gamelan' ? T_DOOR_GAMELAN : (anomId === 'reverse_whisper' ? T_DOOR_REVERSE : T_DOOR));
-    map[10 * 4 + 3] = T_DOOR;
-    map[10 * 4 + 0] = T_WINDOW;
-    map[12 * 4 + 3] = T_WINDOW;
-    map[(H - 3) * 4 + 0] = T_SIGN;
-
-    // Extra repeating walls for Anomaly #10 (Double-length corridor)
-    if (anomId === 'longstrobe') {
-      map[14 * 4 + 0] = T_DOOR;
-      map[14 * 4 + 3] = T_WINDOW;
-      map[17 * 4 + 3] = T_POSTER;
-      map[19 * 4 + 0] = T_DOOR;
-      map[21 * 4 + 3] = T_WINDOW;
-    }
-
-    // Blood-weeping damp walls for Anomaly #4
-    if (anomId === 'blood') {
-      var bloodCoords = [
-        [0, 4], [3, 4], [0, 6], [3, 6], [0, 9], [3, 9], [0, 11], [3, 11], [0, 12]
-      ];
-      for (var b = 0; b < bloodCoords.length; b++) {
-        map[bloodCoords[b][1] * 4 + bloodCoords[b][0]] = T_WALL_BLOOD;
-      }
-    }
-
-    // Frantic white chalk "PULANG" walls for Anomaly #14
-    if (anomId === 'chalk') {
-      var chalkCoords = [
-        [0, 4], [3, 4], [0, 6], [3, 6], [0, 9], [3, 9], [0, 11]
-      ];
-      for (var ch = 0; ch < chalkCoords.length; ch++) {
-        map[chalkCoords[ch][1] * 4 + chalkCoords[ch][0]] = T_WALL_CHALK;
-      }
-    }
-
-    state.map = map;
-
-    // Sprites setup
-    var sp = [];
-    var lampSpriteId = (anomId === 'greenlamp') ? S_LAMP_GREEN : S_LAMP;
-    // Overhead streetlamps
-    sp.push({ id: lampSpriteId, x: 2.0, y: 5.5, scale: 0.72, vMove: -28, type: 'lamp' });
-    sp.push({ id: lampSpriteId, x: 2.0, y: 11.5, scale: 0.72, vMove: -28, type: 'lamp' });
-    if (anomId === 'longstrobe') {
-      sp.push({ id: lampSpriteId, x: 2.0, y: 17.5, scale: 0.72, vMove: -28, type: 'lamp' });
-      sp.push({ id: lampSpriteId, x: 2.0, y: 22.5, scale: 0.72, vMove: -28, type: 'lamp' });
-    }
-
-    // Hanging white laundry (normal vs violent anomaly #5)
-    sp.push({
-      id: (anomId === 'laundry') ? S_LAUNDRY_ANOM : S_LAUNDRY,
-      x: 1.55,
-      baseX: 1.55,
-      y: 9.2,
-      scale: 0.78,
-      vMove: -16,
-      type: 'laundry'
-    });
-
-    // Everyday plastic bucket prop
-    sp.push({ id: S_BUCKET, x: 2.66, y: 6.2, scale: 0.48, vMove: 36, type: 'prop' });
-
-    // Anomaly #2: White shrouded Pocong standing dead still at far end
-    if (anomId === 'pocong') {
-      sp.push({
-        id: S_POCONG,
-        x: 2.0,
-        y: 13.0,
-        scale: 0.96,
-        vMove: 4,
-        type: 'pocong',
-        visible: true
-      });
-    }
-
-    // Close-up peeking shadow silhouette in dark doorway/alley corner
-    if (anomId === 'eyes') {
-      sp.push({
-        id: S_PEEKER,
-        x: 1.24,
-        baseX: 1.24,
-        y: 8.35,
-        scale: 0.94,
-        vMove: 6,
-        type: 'peeker',
-        visible: true,
-        retracting: 0
-      });
-    } else if (anom && gangNum >= 4 && (anomId === 'blood' || anomId === 'redsky' || anomId === 'gamelan')) {
-      sp.push({
-        id: S_PEEKER,
-        x: 1.22,
-        baseX: 1.22,
-        y: 12.6,
-        scale: 0.92,
-        vMove: 6,
-        type: 'peeker',
-        visible: true,
-        retracting: 0
-      });
-    }
-
-    // Anomaly #11: Unmanned midnight bakso cart & porcelain bowl silhouette
-    if (anomId === 'bakso') {
-      sp.push({
-        id: S_BAKSO,
-        x: 2.46,
-        y: 10.6,
-        scale: 0.88,
-        vMove: 12,
-        type: 'bakso',
-        visible: true
-      });
-    }
-
-    // Anomaly #12: Pale dark-haired head peeking over top of side alley wall
-    if (anomId === 'wallhead') {
-      sp.push({
-        id: S_WALLHEAD,
-        x: 1.24,
-        y: 9.2,
-        scale: 0.76,
-        vMove: -30,
-        type: 'wallhead',
-        visible: true
-      });
-    }
-
-    state.sprites = sp;
-
-    // Reset player transform inside entrance
-    state.px = 2.0;
-    state.py = 2.35;
-    state.angle = Math.PI / 2;
-    if (gyro && gyro.isEnabled()) gyro.recenter();
-    state.walkPhase = 0;
-    state.turn180Active = false;
-    state.turn180T = 0;
-    state.dragStepQueued = 0;
-    if (turnSweepEl) turnSweepEl.classList.remove('active');
-    viewportWrap.classList.remove('turning-180');
-
-    // Reset anomaly trigger flags
-    state.pocongState = 0;
-    state.footstepActive = false;
-    state.shadowSpawned = false;
-    state.deadEndSealed = false;
-    state.creakPlayed = false;
-    state.posterWhispered = false;
-    state.peekerRetracted = false;
-    state.wallheadWhispered = false;
-    state.chalkWhispered = false;
-    state.skyLightning = 0;
-    state.lightningSecond = 0;
-    state.thunderDelay = 0;
-    state.lightningTimer = 7.5 + Math.random() * 9.0;
-    state.dogHowlTimer = (anomId === 'wallhead' || anomId === 'greenlamp') ? 3.2 : (13.0 + Math.random() * 14.0);
-    state.hauntedEchoTimer = (anom && gangNum >= 1 && gangNum < TARGET_GANG) ? (2.6 + Math.random() * 3.8) : 999;
-    state.falseCueTimer = (anom && gangNum >= 2 && gangNum < TARGET_GANG) ? (3.8 + Math.random() * 4.8) : 999;
-    if (peripheral && (gangNum < 2 || !anom || gangNum >= TARGET_GANG)) {
-      peripheral.reset();
-    }
-
-    state.gamelanTimer = 0.8;
-    state.baksoTimer = 0.75;
-    state.reverseTimer = 1.1;
-    state.dripTimer = 0.9;
-    state.clothTimer = 0.7;
-    state.torchGlitching = (anomId === 'longstrobe');
-    state.torchFlickerTimer = (anomId === 'longstrobe') ? 1.4 : (7.5 + Math.random() * 8.0);
-    if (anomId !== 'longstrobe') {
-      state.torchPower = Math.max(0.78, state.torchPower);
-    }
-
-    // Audio atmosphere per segment
-    if (gangNum >= TARGET_GANG) {
-      window.GangAudio.setDawnAmbience(true);
-      showWhisper('Cahaya Jalan Raya di ujung sana... terus maju untuk keluar!', false, 4.5);
+  function startNewRun() {
+    clearRunTimers();
+    window.GangAudio.init();
+    window.GangAudio.resume();
+    if (window.GangAudio.resetRun) {
+      window.GangAudio.resetRun();
     } else {
       window.GangAudio.setDawnAmbience(false);
-      // Crickets cut to dead silence immediately on overtly eerie visual anomalies
-      var immediateSilence = (
-        anomId === 'redsky' || anomId === 'blood' || anomId === 'laundry' ||
-        anomId === 'pocong' || anomId === 'longstrobe' ||
-        anomId === 'bakso' || anomId === 'greenlamp'
-      );
-      window.GangAudio.setCricketsSilent(immediateSilence);
-      window.GangAudio.setTension(0.15 + (gangNum / TARGET_GANG) * 0.55 + (anom ? 0.16 : 0));
-
-      if (gangNum === 0 && isFreshStart) {
-        showWhisper('GANG 0 — Perhatikan sekeliling. Jika normal, terus maju. Jika janggal, BALIK 180°.', false, 4.8);
-      } else if (gangNum === 0) {
-        showWhisper('Kembali di GANG 0... ingat baik-baik bentuk gang yang normal.', false, 3.6);
-      } else if (anomId === 'redsky') {
-        showWhisper('Langit di atas gang terasa tidak beres...', true, 3.0);
-      }
+      window.GangAudio.setCricketsSilent(false);
+      window.GangAudio.setTension(0.14);
+      window.GangAudio.setRoadProximity(0);
     }
 
-    updateHUD();
+    state.mode = 'playing';
+    state.paused = false;
+    state.runStart = performance.now();
+    state.dist = 0;
+    state.gang = 0;
+    state.bestGangRun = 0;
+    state.nyali = MAX_NYALI;
+    state.mistakes = 0;
+    state.breath = 100;
+    state.gaspLock = 0;
+    state.bpm = 72;
+    state.runAnomalies = [];
+
+    state.torchOn = true;
+    state.torchFlicker = 1.0;
+    state.torchGlitchTimer = 0;
+    state.darkBlind = 0.25;
+    state.panX = 0;
+    state.lookBack = false;
+    state.lookBackBlend = 0;
+    state.lookBackHoldTime = 0;
+    state.lookBackStallCd = 0;
+    state.everCaughtStare = false;
+
+    state.walking = false;
+    state.holdingBreath = false;
+    state.walkPhase = 0;
+    state.stepDistAcc = 0;
+    state.wasWalking = false;
+    state.trailingSteps = [];
+    state.trailCaptionShown = false;
+
+    state.stalkerDist = 14.5;
+    state.stalkerPhase = 'tail';
+    state.stalkerTimer = 0;
+    state.huntCooldown = 16.0;
+    state.huntSafeTime = 0;
+    state.huntStepTimer = 0;
+    state.stalkerVisibleSide = 0;
+
+    state.activeFront = null;
+    state.activeBlockAnom = null;
+    state.fakeCat = null;
+    state.hitInvuln = 0;
+    state.lightning = 0;
+    state.lightningTimer = 10.0;
+    state.thunderDelay = 0;
+    state.tokekTimer = 7.5;
+    state.dogTimer = 17.0;
+    state.dripTimer = 3.2;
+    state.heartbeatTimer = 0;
+    state.anomAudioTimer = 0;
+    state.captionTimer = 0;
+    state.gangFlashTimer = 0;
+    state.dreadTimer = 0;
+    state.scareTimer = 0;
+    state.scareReason = '';
+    state.scareTip = '';
+    state.micAlertCd = 0;
+    state.micHotTimer = 0;
+
+    releaseAllInputs();
+    clearEdgeCues();
+    buildAlleySchedule();
+
+    screenStart.hidden = true;
+    screenGameover.hidden = true;
+    screenVictory.hidden = true;
+    modalCodex.hidden = true;
+    hudTop.hidden = false;
+    controlDeck.hidden = false;
+    viewBadge.hidden = true;
+    alleyCaption.hidden = true;
+    gangFlash.hidden = true;
+    if (btnGyroRecenter) btnGyroRecenter.hidden = !(gyro && gyro.isEnabled());
+    if (hudClock) hudClock.textContent = '02:00';
+    if (walkSub) walkSub.textContent = 'tahan untuk melangkah';
+    if (holdSub) holdSub.textContent = 'diam';
+
+    syncNyaliUI();
+    syncTorchUI();
+    syncMuteUI();
+    updateHudDisplay();
+    showCaption('gang melati harusnya cuma seratus enam puluh meter. jalan pelan aja.', false, 4.2);
   }
 
-  // ==================== HUD & FEEDBACK HELPERS ====================
-  function updateHUD() {
-    hudGangLabel.textContent = (state.gang >= TARGET_GANG) ? 'JALAN RAYA' : ('GANG ' + state.gang);
-
-    var pips = hudSanityPips.children;
-    for (var i = 0; i < pips.length; i++) {
-      pips[i].className = 'pip';
-      if (i < state.nyali) {
-        pips[i].classList.add(state.nyali <= 1 ? 'low' : 'on');
-      }
-    }
-
-    var pct = Math.round(Math.max(0, Math.min(1, state.torchPower)) * 100);
-    hudTorchBar.style.width = pct + '%';
-    if (state.torchPower < 0.45 || state.torchGlitching) {
-      hudTorchBar.classList.add('low');
-      btnTorch.classList.add('torch-alert');
-    } else {
-      hudTorchBar.classList.remove('low');
-      btnTorch.classList.remove('torch-alert');
-    }
-
-    // Dynamic flashlight vignette & soft chromatic glitch when dread is close or Nyali is low
-    var vigInner = Math.round(24 + Math.max(0, Math.min(1, state.torchPower)) * 22);
-    var vigMid = Math.round(58 + Math.max(0, Math.min(1, state.torchPower)) * 20);
-    viewportWrap.style.setProperty('--vig-inner', vigInner + '%');
-    viewportWrap.style.setProperty('--vig-mid', vigMid + '%');
-
-    var anomalyNear = !!(state.anomaly && (
-      state.footstepActive ||
-      state.torchGlitching ||
-      state.anomaly.id === 'redsky' ||
-      (state.py > 5.2 && state.gang < TARGET_GANG)
-    ));
-    viewportWrap.classList.toggle('dread-near', anomalyNear);
-    viewportWrap.classList.toggle('nyali-low', state.nyali <= 1);
-    viewportWrap.classList.toggle('glitch-soft', anomalyNear || state.nyali <= 1);
+  function clearButtonStates() {
+    btnWalk.classList.remove('held');
+    btnLookback.classList.remove('held');
+    btnHold.classList.remove('held', 'urgent');
+    btnTorch.classList.remove('urgent');
   }
 
-  function showWhisper(text, isDread, durationSec) {
-    whisperBoxEl.textContent = text;
-    whisperBoxEl.classList.remove('hidden', 'whisper-dread');
-    if (isDread) whisperBoxEl.classList.add('whisper-dread');
-    state.whisperTimer = durationSec || 3.2;
-  }
-
-  function flashScreen(type, ms) {
-    flashOverlay.classList.remove('flash-red', 'flash-white');
-    flashOverlay.classList.add(type === 'white' ? 'flash-white' : 'flash-red');
-    setTimeout(function () {
-      flashOverlay.classList.remove('flash-red', 'flash-white');
-    }, ms || 140);
-  }
-
-  function formatDuration(ms) {
-    var sec = Math.max(0, Math.floor(ms / 1000));
-    var m = Math.floor(sec / 60);
-    var s = sec % 60;
-    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
-  }
-
-  function setActiveScreen(el) {
-    screenStart.classList.remove('screen-active');
-    screenGame.classList.remove('screen-active');
-    screenGameover.classList.remove('screen-active');
-    screenVictory.classList.remove('screen-active');
-    el.classList.add('screen-active');
-  }
-
-  // ==================== FLASHLIGHT & 180 TURN ====================
-  function tapFlashlight() {
+  // ==================== ACTIONS (TORCH, HIT, SCARE, VICTORY) ====================
+  function toggleTorch() {
     if (state.mode !== 'playing') return;
-    window.GangAudio.playTorchClick();
-    window.GangAudio.vibrate(20, shellEl, false);
-
-    state.torchPower = 1.0;
-    state.torchGlitching = false;
-    state.torchStrobe = 0;
-
-    // On Anomaly #10 (longstrobe), flashlight starts glitching again quickly!
-    var isStrobeAnom = state.anomaly && state.anomaly.id === 'longstrobe';
-    state.torchFlickerTimer = isStrobeAnom ? 2.4 : (9.0 + Math.random() * 8.0);
-    if (darkAdapt) darkAdapt.triggerFlash(0.62);
-    flashScreen('white', 80);
-    updateHUD();
-
-    // Anomaly #2: Tapping flashlight blinks & makes Pocong vanish!
-    if (state.anomaly && state.anomaly.id === 'pocong' && state.pocongState === 0) {
-      vanishPocong();
-    }
+    window.GangAudio.resume();
+    state.torchOn = !state.torchOn;
+    state.darkBlind = state.torchOn ? 0.14 : 0.42;
+    window.GangAudio.playTorchClick(state.torchOn);
+    window.GangAudio.vibrate(10, null, false);
+    syncTorchUI();
   }
 
-  function vanishPocong() {
-    state.pocongState = 1;
-    for (var i = 0; i < state.sprites.length; i++) {
-      if (state.sprites[i].type === 'pocong') {
-        state.sprites[i].visible = false;
-      }
-    }
-    triggerVacuum(1.2);
-    window.GangAudio.playWhisper(0);
-    playVocal('kuntilanak_laugh', 0, 0.15, -1.2, 0.72);
-    window.GangAudio.vibrate([35, 30, 50], shellEl, false);
-    showWhisper('Barusan... ada sesuatu berdiri di ujung gang, lalu hilang!', true, 3.2);
-  }
+  function triggerCloseCallOrScare(archetype, reason, tip, fromBehind) {
+    if (state.mode !== 'playing' || state.hitInvuln > 0) return;
+    state.mistakes++;
+    state.everCaughtStare = true;
 
-  var cueTimers = { left: 0, right: 0, rear: 0 };
-  function triggerAudioCue(side) {
-    var el = side === 'left' ? audioCueLeft : (side === 'right' ? audioCueRight : audioCueRear);
-    if (!el) return;
-    el.classList.remove('pulse');
-    void el.offsetWidth;
-    el.classList.add('pulse');
-    if (cueTimers[side]) clearTimeout(cueTimers[side]);
-    cueTimers[side] = setTimeout(function () {
-      el.classList.remove('pulse');
-    }, side === 'rear' ? 620 : 520);
-  }
+    if (state.nyali > 1) {
+      // Non-fatal violent close-call: phone glitches, alley pulls you back 12m!
+      state.nyali--;
+      state.hitInvuln = 3.2;
+      syncNyaliUI();
+      window.GangAudio.playHitStinger();
+      window.GangAudio.playVocalHorror(fromBehind ? 'guttural_groan' : 'whisper_close', 0, 0, fromBehind ? 0.4 : -0.4, 0.92);
+      window.GangAudio.vibrate([50, 35, 95], shellEl, true);
 
-  function triggerPanCue(pan) {
-    if (pan < -0.18) triggerAudioCue('left');
-    else if (pan > 0.18) triggerAudioCue('right');
-    else {
-      triggerAudioCue('left');
-      triggerAudioCue('right');
-    }
-  }
+      // Spatial Gang Buntu loop-back distortion!
+      state.dist = Math.max(0, state.dist - 12);
+      state.gang = Math.min(TARGET_GANG, Math.floor(state.dist / BLOCK_LEN));
+      state.stalkerDist = 11.5;
+      state.stalkerPhase = 'tail';
+      state.huntCooldown = 14.0;
+      state.activeFront = null;
+      state.torchGlitchTimer = 1.6;
+      state.darkBlind = 0.65;
+      state.lookBack = false;
+      input.lookBack = false;
+      btnLookback.classList.remove('held');
 
-  function updateCompass(dirX, dirY) {
-    if (!compassDirEl || !compassDotEl || !compassDistEl) return;
-    var pct = Math.max(0, Math.min(1, (state.py - 1.25) / Math.max(1, state.mapH - 2.6)));
-    compassDotEl.style.left = Math.round(pct * 100) + '%';
-
-    var facingBack = dirY < -0.45;
-    if (dirY > 0.45) {
-      compassDirEl.textContent = '\u25B2 DEPAN';
-    } else if (facingBack) {
-      compassDirEl.textContent = '\u25BC BELAKANG';
-    } else if (dirX < 0) {
-      compassDirEl.textContent = '\u25C0 KIRI';
-    } else {
-      compassDirEl.textContent = '\u25B6 KANAN';
-    }
-    compassDirEl.classList.toggle('facing-back', facingBack);
-
-    var distGate = facingBack ? Math.max(0, state.py - 1.28) : Math.max(0, (state.mapH - 1.38) - state.py);
-    compassDistEl.textContent = Math.max(1, Math.round(distGate)) + 'm';
-  }
-
-  var gangTransTimerId = 0;
-  function showGangTransition(gangNum) {
-    if (!gangTransEl) return;
-    var title = (gangNum >= TARGET_GANG) ? 'JALAN RAYA' : ('GANG ' + gangNum);
-    var subs = [
-      'PERHATIKAN YANG NORMAL...',
-      'JANGAN TERBURU-BURU...',
-      'DENGARKAN SEKITARMU...',
-      'TETAP WASPADA...',
-      'SEMAKIN SEPI...',
-      'JANGAN PERCAYA BAYANGAN...',
-      'JANGAN LENGAH...',
-      'SATU LANGKAH LAGI...',
-      'CAHAYA SUBUH DI DEPAN'
-    ];
-    gangTransTitleEl.textContent = title;
-    gangTransSubEl.textContent = subs[Math.min(gangNum, subs.length - 1)];
-    gangTransEl.classList.remove('hidden');
-    void gangTransEl.offsetWidth;
-    gangTransEl.classList.add('active');
-    if (gangTransTimerId) clearTimeout(gangTransTimerId);
-    gangTransTimerId = setTimeout(function () {
-      gangTransEl.classList.remove('active');
-      setTimeout(function () {
-        gangTransEl.classList.add('hidden');
-      }, 250);
-    }, 560);
-  }
-
-  function syncMuteButton() {
-    if (!btnMute || !window.GangAudio) return;
-    btnMute.textContent = window.GangAudio.isMuted() ? '\uD83D\uDD07' : '\uD83D\uDD0A';
-  }
-
-  function rotateCamera(deltaRad) {
-    if (!deltaRad) return;
-    state.angle += deltaRad;
-    while (state.angle >= Math.PI * 2) state.angle -= Math.PI * 2;
-    while (state.angle < 0) state.angle += Math.PI * 2;
-  }
-
-  function triggerTurn180() {
-    if (state.mode !== 'playing') return;
-    if (state.turn180Active) return;
-    state.turn180Active = true;
-    state.turn180StartAngle = state.angle;
-    state.turn180T = 0;
-    if (turnSweepEl) turnSweepEl.classList.add('active');
-    viewportWrap.classList.add('turning-180');
-    window.GangAudio.playTurnWhoosh();
-    window.GangAudio.vibrate(16, null, false);
-  }
-
-  // ==================== DECISION / RESET / WIN FLOW ====================
-  function handleSegmentTransition(wentForward) {
-    if (state.mode !== 'playing') return;
-
-    // Victory at Gang 8!
-    if (state.gang >= TARGET_GANG) {
-      if (wentForward) {
-        triggerVictory();
-      } else {
-        state.py = 1.55;
-        showWhisper('Jalan raya sudah di depan mata. Jangan kembali ke gang gelap itu!', false, 2.6);
-      }
+      showCaption(reason + ' gangnya terasa mundur lagi.', true, 4.2);
       return;
     }
 
-    var hasAnomaly = state.anomaly !== null;
-    var correct = (wentForward && !hasAnomaly) || (!wentForward && hasAnomaly);
+    // FATAL: 0.35s Dread-Beat -> Camera-Snap -> 0.75s 3-Frame Lunging Scare!
+    clearRunTimers();
+    state.nyali = 0;
+    syncNyaliUI();
+    state.mode = 'dread';
+    state.dreadTimer = 0.35;
+    state.scareTimer = 0;
+    state.scareArchetype = archetype || 'old_woman';
+    state.scareReason = reason;
+    state.scareTip = tip;
+    state.scareFromBehind = !!fromBehind;
+    if (fromBehind) state.lookBackBlend = 1.0;
 
-    if (correct) {
-      if (hasAnomaly) {
-        recordAnomalySeen(state.anomaly.id);
-      }
-      var nextGang = state.gang + 1;
-      window.GangAudio.playAdvanceCue();
-      flashScreen('white', 95);
-      showGangTransition(nextGang);
-      buildAlleySegment(nextGang, false);
-    } else {
-      // Wrong choice!
-      var reason = hasAnomaly
-        ? state.anomaly.failMsg
-        : 'Gang tadi aman dan normal. Ketakutanmu sendiri menipumu.';
-      if (hasAnomaly) {
-        recordAnomalySeen(state.anomaly.id);
-      }
-      triggerMistakeReset(reason);
-    }
+    hudTop.hidden = true;
+    controlDeck.hidden = true;
+    viewBadge.hidden = true;
+    alleyCaption.hidden = true;
+    gangFlash.hidden = true;
+    modalCodex.hidden = true;
+    if (btnGyroRecenter) btnGyroRecenter.hidden = true;
+    clearEdgeCues();
+    releaseAllInputs();
+
+    window.GangAudio.playDreadBeat();
+    window.GangAudio.vibrate(45, shellEl, false);
   }
 
-  function triggerMistakeReset(reason) {
-    state.mode = 'resetting';
-    state.mistakesRun++;
-    state.nyali = Math.max(0, state.nyali - 1);
-    state.lastAnomId = state.anomaly ? state.anomaly.id : 'none';
-    saveData.totalResets++;
-    persistSave();
-    updateHUD();
-
-    // Scare audio + cinematic chiaroscuro scare + static glitch + haptics
-    var scareKind = 'peeker_face';
-    if (state.lastAnomId === 'pocong') scareKind = 'pocong';
-    else if (state.lastAnomId === 'wallhead') scareKind = 'kuntilanak';
-    else if (Math.random() < 0.45) scareKind = 'pocong';
-
-    if (window.HorrorFX && window.HorrorFX.triggerCinematicScare) {
-      window.HorrorFX.triggerCinematicScare({ kind: scareKind, durationMs: 780 });
-    }
-    playVocal('shriek_scare', 0, 0, 0.15, 0.98);
-    window.GangAudio.playResetStinger();
-    window.GangAudio.vibrate([90, 40, 140, 40, 180], shellEl, true);
-    flashScreen('red', 260);
-    staticOverlay.classList.add('active');
-    resetReasonEl.textContent = reason;
-    resetBanner.classList.remove('hidden');
-
-    // Clear held inputs
-    input.forward = input.backward = input.left = input.right = false;
-    clearPressedButtons();
-
-    setTimeout(function () {
-      staticOverlay.classList.remove('active');
-      resetBanner.classList.add('hidden');
-
-      if (state.nyali <= 0) {
-        triggerGameOver(reason);
-      } else {
-        state.mode = 'playing';
-        buildAlleySegment(0, false);
-      }
-    }, 1850);
-  }
-
-  function triggerGameOver(lastReason) {
+  function finishGameOver() {
+    clearRunTimers();
     state.mode = 'gameover';
-    window.GangAudio.setCricketsSilent(true);
-    window.GangAudio.setTension(0.85);
-    document.title = 'TERJEBAK DI GANG 0 — 02:00';
+    clearEdgeCues();
+    releaseAllInputs();
+    saveData.resets++;
+    if (state.bestGangRun > saveData.bestGang) saveData.bestGang = state.bestGangRun;
+    persistSave();
 
-    if (window.HorrorFX && window.HorrorFX.triggerCinematicScare) {
-      window.HorrorFX.triggerCinematicScare({
-        kind: state.lastAnomId === 'pocong' ? 'pocong' : 'peeker_face',
-        durationMs: 820
-      });
-    }
-    playVocal('shriek_scare', 0, 0, 0.1, 1.0);
-
-    document.getElementById('gameover-desc').textContent = lastReason + ' Senter HP-mu padam sepenuhnya di tengah Gang Melati.';
+    var rem = Math.max(0, Math.round(TOTAL_DIST - state.dist));
+    var dur = (performance.now() - state.runStart) / 1000;
+    document.getElementById('gameover-kicker').textContent = getRealTimeStr() + ' WIB — GANG ' + state.gang;
+    document.getElementById('gameover-desc').textContent = state.scareReason || 'sentermu padam sebelum sampai ke jalan raya.';
+    document.getElementById('gameover-tip').textContent = state.scareTip || 'kalau suasana mendadak sunyi dan langkah di belakang berhenti, matikan senter dan tahan napas sampai suaranya lewat.';
+    document.getElementById('go-dist').textContent = rem + 'm';
     document.getElementById('go-best-gang').textContent = 'GANG ' + state.bestGangRun;
-    document.getElementById('go-mistakes').textContent = String(state.mistakesRun);
     document.getElementById('go-anomalies').textContent = saveData.anomaliesSeen.length + ' / ' + ANOMALIES.length;
-    document.getElementById('go-time').textContent = formatDuration(Date.now() - state.runStartTime);
+    document.getElementById('go-time').textContent = formatDuration(dur);
 
-    setActiveScreen(screenGameover);
+    screenGameover.hidden = false;
   }
 
   function triggerVictory() {
+    clearRunTimers();
     state.mode = 'victory';
+    state.gang = TARGET_GANG;
+    state.bestGangRun = TARGET_GANG;
     saveData.escapes++;
     saveData.bestGang = TARGET_GANG;
+
+    // Determine Ending ID (3 replayable endings!)
+    var endingId = 'jalan_raya';
+    var title = 'SAMPAI DI JALAN RAYA';
+    var desc = 'lampu jalan aspal menyambut wajahmu. bau kopi warung dan suara motor pagi terdengar nyata. saat kamu menoleh sekali lagi, plang gang melati sudah tidak ada.';
+    var noteHead = 'ENDING 1/3 • JALAN RAYA';
+    var epi = 'pukul 04:31. air hujan di sepatu masih dingin, tapi langkah di belakang akhirnya berhenti ikut.';
+
+    if (saveData.anomaliesSeen.length >= 6 || state.runAnomalies.length >= 5) {
+      endingId = 'arsip_lengkap';
+      title = 'SAKSI GANG MELATI';
+      desc = 'kamu keluar menembus kabut subuh dengan catatan penuh di kepala. di pos ronda seberang jalan, kertas lama menyebut gang ini mengarah ke kosan bu ratna.';
+      noteHead = 'ENDING 3/3 • ARSIP TERHUBUNG';
+      epi = 'di sobekan kertas dekat gerbang tertulis samar: "kalau masih dengar gamelan, jangan masuk kamar 07."';
+    } else if (state.mistakes === 0 && !state.everCaughtStare) {
+      endingId = 'tanpa_menoleh';
+      title = 'PANTANGAN TERJAGA';
+      desc = 'kamu melangkah keluar ke aspal jalan raya tanpa sekali pun tertangkap oleh yang membuntuti. tanganmu gemetar saat membuka layar HP.';
+      noteHead = 'ENDING 2/3 • TANPA TERKEJAR';
+      epi = 'di galeri HP tersimpan satu foto baru pukul 02:14 — diambil dari jarak setengah meter tepat di belakang bahumu.';
+    }
+
+    if (saveData.endings.indexOf(endingId) === -1) saveData.endings.push(endingId);
     persistSave();
     updateCodexBadges();
 
     window.GangAudio.playVictoryDawn();
-    window.GangAudio.vibrate([40, 60, 40], null, false);
-    document.title = 'SELAMAT — JALAN RAYA 04:31';
+    hudTop.hidden = true;
+    controlDeck.hidden = true;
+    viewBadge.hidden = true;
+    alleyCaption.hidden = true;
+    gangFlash.hidden = true;
+    modalCodex.hidden = true;
+    if (btnGyroRecenter) btnGyroRecenter.hidden = true;
+    clearEdgeCues();
+    releaseAllInputs();
 
-    document.getElementById('win-mistakes').textContent = String(state.mistakesRun);
+    var dur = (performance.now() - state.runStart) / 1000;
+    document.getElementById('victory-kicker').textContent = '04:31 WIB — JALAN RAYA';
+    document.getElementById('victory-title').textContent = title;
+    document.getElementById('victory-desc').textContent = desc;
+    document.getElementById('victory-note-head').textContent = noteHead;
+    document.getElementById('victory-epilogue').textContent = epi;
+    document.getElementById('win-mistakes').textContent = String(state.mistakes);
     document.getElementById('win-anomalies').textContent = saveData.anomaliesSeen.length + ' / ' + ANOMALIES.length;
-    document.getElementById('win-time').textContent = formatDuration(Date.now() - state.runStartTime);
+    document.getElementById('win-time').textContent = formatDuration(dur);
+    document.getElementById('win-escapes').textContent = saveData.escapes + 'x';
 
-    var ep = document.getElementById('victory-epilogue');
-    var totalA = ANOMALIES.length;
-    if (saveData.anomaliesSeen.length < totalA) {
-      ep.textContent = 'Masih ada ' + (totalA - saveData.anomaliesSeen.length) + ' kejanggalan lain di Gang Melati yang belum kamu temui...';
-    } else {
-      ep.textContent = 'Kamu telah menyaksikan ke-' + totalA + ' kejanggalan Gang Melati dan pulang dengan selamat.';
+    // Ending chips
+    var allEnds = [
+      { id: 'jalan_raya', label: 'Jalan Raya' },
+      { id: 'tanpa_menoleh', label: 'Pantangan' },
+      { id: 'arsip_lengkap', label: 'Saksi Arsip' }
+    ];
+    var bar = document.getElementById('victory-endings-bar');
+    bar.innerHTML = '';
+    for (var i = 0; i < allEnds.length; i++) {
+      var chip = document.createElement('span');
+      var got = saveData.endings.indexOf(allEnds[i].id) !== -1;
+      chip.className = 'ending-chip' + (got ? ' got' : '');
+      chip.textContent = (got ? '[OK] ' : '') + allEnds[i].label;
+      bar.appendChild(chip);
     }
 
-    setActiveScreen(screenVictory);
+    screenVictory.hidden = false;
   }
 
-  function startNewRun() {
-    window.GangAudio.init();
-    window.GangAudio.resume();
-    document.title = 'GANG BUNTU 02:00 — Gang Melati';
-
-    state.mode = 'playing';
-    state.nyali = MAX_NYALI;
-    state.mistakesRun = 0;
-    state.bestGangRun = 0;
-    state.runStartTime = Date.now();
-    state.torchPower = 1.0;
-    state.torchGlitching = false;
-    state.normalStreak = 0;
-    refillAnomalyDeck();
-
-    setActiveScreen(screenGame);
-    buildAlleySegment(0, true);
+  // ==================== UPDATE SIMULATION ====================
+  function computeTension() {
+    if (state.mode !== 'playing') return 0.12;
+    var prog = state.dist / TOTAL_DIST;
+    var t = 0.14 + prog * 0.28;
+    if (state.stalkerDist < 8) t += (8 - state.stalkerDist) * 0.065;
+    if (state.stalkerPhase === 'hunt_warn' || state.stalkerPhase === 'hunt_pass') t += 0.34;
+    if (state.activeFront && !state.activeFront.resolved) t += 0.24;
+    if (state.nyali === 1) t += 0.16;
+    return HA.clamp(t, 0, 1);
   }
 
-  // ==================== UPDATE LOOP ====================
+  function updateHudDisplay() {
+    var rem = Math.max(0, Math.round(TOTAL_DIST - state.dist));
+    hudGang.textContent = 'GANG ' + state.gang + '/' + TARGET_GANG;
+    hudDist.textContent = rem + 'm';
+    if (hudClock) {
+      // Diegetic alley time creeps from 02:00 toward 04:30 as player nears Jalan Raya
+      var mins = Math.floor(HA.clamp(state.dist / TOTAL_DIST, 0, 1) * 150);
+      var hh = 2 + Math.floor(mins / 60);
+      var mm = mins % 60;
+      hudClock.textContent = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+    }
+    hudBpm.textContent = Math.round(state.bpm) + ' BPM';
+    hudBpm.classList.toggle('high', state.bpm >= 112);
+
+    hudBreathBar.style.width = Math.round(state.breath) + '%';
+    hudBreathBar.classList.toggle('low', state.breath < 28);
+
+    // Tactile sub-labels for instant feedback
+    var blockedByFront = !!(state.activeFront && !state.activeFront.resolved && state.activeFront.zDist < 3.6);
+    if (walkSub) {
+      walkSub.textContent = blockedByFront ? 'terhalang' : (state.walking ? 'melangkah...' : 'tahan untuk melangkah');
+    }
+    if (holdSub) {
+      holdSub.textContent = state.gaspLock > 0 ? 'terengah...' : (state.holdingBreath ? 'tahan...' : 'diam');
+    }
+
+    // Subtle edge cues
+    var huntUrgent = (state.stalkerPhase === 'hunt_warn' || state.stalkerPhase === 'hunt_pass');
+    var rearClose = state.stalkerDist < 5.5 || huntUrgent;
+    edgeRear.classList.toggle('active', rearClose && !state.lookBack);
+    edgeTop.classList.toggle('active', !!(state.activeFront && !state.activeFront.resolved && state.activeFront.zDist < 9));
+    edgeLeft.classList.toggle('active', !!(state.activeFront && state.activeFront.side < 0 && !state.activeFront.resolved));
+    edgeRight.classList.toggle('active', !!(state.activeFront && state.activeFront.side > 0 && !state.activeFront.resolved));
+
+    btnHold.classList.toggle('urgent', huntUrgent && !state.holdingBreath);
+    btnTorch.classList.toggle('urgent', huntUrgent && state.torchOn);
+
+    if (state.lookBackBlend > 0.55) {
+      viewBadge.textContent = 'MENOLEH BELAKANG';
+      viewBadge.classList.remove('calm');
+      viewBadge.hidden = false;
+    } else if (state.holdingBreath) {
+      viewBadge.textContent = 'TAHAN NAPAS';
+      viewBadge.classList.add('calm');
+      viewBadge.hidden = false;
+    } else {
+      viewBadge.hidden = true;
+    }
+  }
+
   function updateGame(dt) {
-    if (state.mode !== 'playing') return;
     state.elapsed += dt;
 
-    // 1. Smooth cubic ease-out 180-degree quick turn with cinematic vignette sweep
-    if (state.turn180Active) {
-      state.turn180T += dt / 0.34;
-      if (state.turn180T >= 1) {
-        state.angle = state.turn180StartAngle + Math.PI;
-        state.turn180Active = false;
-        state.turn180T = 0;
-        if (turnSweepEl) turnSweepEl.classList.remove('active');
-        viewportWrap.classList.remove('turning-180');
-        if (gyro && gyro.isEnabled()) gyro.recenter();
-      } else {
-        var invT = 1 - state.turn180T;
-        var easeOut = 1 - invT * invT * invT;
-        state.angle = state.turn180StartAngle + Math.PI * easeOut;
-      }
-    }
-
-    // 2. Manual rotation (+angle = left, -angle = right) & Opt-In Gyroscope Look
-    var rotSpeed = 2.15;
-    if (input.left) rotateCamera(rotSpeed * dt);
-    if (input.right) rotateCamera(-rotSpeed * dt);
-
-    if (gyro && gyro.hasSignal()) {
-      var gyroDx = gyro.consumeDeltaX();
-      if (!state.turn180Active && Math.abs(gyroDx) > 0.01) {
-        var clampedGyroDx = Math.max(-18, Math.min(18, gyroDx));
-        rotateCamera(-clampedGyroDx * 0.022);
-        if (clampedGyroDx > 0.35) state.lastDragDir = 1;
-        else if (clampedGyroDx < -0.35) state.lastDragDir = -1;
-      }
-    }
-
-    // Normalize angle
-    while (state.angle >= Math.PI * 2) state.angle -= Math.PI * 2;
-    while (state.angle < 0) state.angle += Math.PI * 2;
-
-    var dirX = Math.cos(state.angle);
-    var dirY = Math.sin(state.angle);
-
-    // 3. Walking movement + collision + footsteps
-    var moveDir = (input.forward ? 1 : 0) - (input.backward ? 1 : 0);
-    if (moveDir !== 0) {
-      var speed = moveDir > 0 ? 2.65 : 1.75;
-      var nx = state.px + dirX * speed * moveDir * dt;
-      var ny = state.py + dirY * speed * moveDir * dt;
-
-      // Corridor collision boundaries (walkable x in [1.26, 2.74])
-      if (nx < 1.26) nx = 1.26;
-      if (nx > 2.74) nx = 2.74;
-      if (ny < 1.15) ny = 1.15;
-      if (ny > state.mapH - 1.15) ny = state.mapH - 1.15;
-
-      state.px = nx;
-      state.py = ny;
-
-      state.walkPhase += dt * 9.5;
-      var s = Math.sin(state.walkPhase);
-      if (s < -0.75 && state.stepSign > 0) {
-        state.stepSign = -1;
-        window.GangAudio.playStep(true);
-        if (state.footstepActive) {
-          state.dragStepQueued = 0.24;
-        }
-      } else if (s > 0.75 && state.stepSign < 0) {
-        state.stepSign = 1;
-        window.GangAudio.playStep(false);
-        if (state.footstepActive) {
-          state.dragStepQueued = 0.26;
-        }
-      }
-    } else {
-      // Gently settle head-bob when standing still
-      state.walkPhase *= 0.88;
-    }
-
-    // Check exit / entrance transition zones
-    if (state.py >= state.mapH - 1.38) {
-      handleSegmentTransition(true);
-      return;
-    }
-    if (state.py <= 1.28) {
-      handleSegmentTransition(false);
-      return;
-    }
-
-    // Contextual gate hint
-    if (state.py > state.mapH - 2.9 && dirY > 0.25) {
-      gateHintEl.classList.remove('hidden', 'hint-back');
-      if (state.gang >= TARGET_GANG) {
-        gateHintEl.textContent = 'TERUS MAJU — KELUAR KE JALAN RAYA »';
-      } else if (state.anomaly && state.anomaly.id === 'deadend') {
-        gateHintEl.textContent = 'TERTUTUP TEMBOK BATA — GANG BUNTU!';
-        gateHintEl.classList.add('hint-back');
-      } else {
-        gateHintEl.textContent = 'GERBANG DEPAN (PILIH: NORMAL) »';
-      }
-    } else if (state.py < 2.25 && dirY < -0.25 && state.gang < TARGET_GANG) {
-      gateHintEl.classList.remove('hidden');
-      gateHintEl.classList.add('hint-back');
-      gateHintEl.textContent = '« GERBANG BELAKANG (PILIH: ADA ANOMALI)';
-    } else {
-      gateHintEl.classList.add('hidden');
-    }
-
-    // 4. Flashlight flicker mechanic
-    state.torchFlickerTimer -= dt;
-    if (state.torchFlickerTimer <= 0) {
-      var isStrobe = state.anomaly && state.anomaly.id === 'longstrobe';
-      state.torchGlitching = true;
-      state.torchFlickerTimer = isStrobe ? (1.8 + Math.random() * 1.4) : (10.0 + Math.random() * 8.0);
-      window.GangAudio.playFlickerBuzz();
-      if (state.anomaly && state.anomaly.id === 'pocong' && state.pocongState === 0 && state.py > 5.2) {
-        vanishPocong();
-      }
-    }
-
-    if (state.torchGlitching) {
-      state.torchStrobe += dt * 24;
-      state.torchPower = Math.max(0.14, state.torchPower - dt * 0.42);
-      if (Math.random() < dt * 2.2) {
-        window.GangAudio.playFlickerBuzz();
-      }
-    } else {
-      state.torchPower = Math.min(1.0, state.torchPower + dt * 0.25);
-    }
-
-    // 4b. Occasional distant sky lightning flash + delayed thunder rumble + midnight dog howl
-    if (state.gang < TARGET_GANG) {
-      if (state.skyLightning > 0) {
-        state.skyLightning = Math.max(0, state.skyLightning - dt * 3.8);
-      }
-      if (state.lightningSecond > 0) {
-        state.lightningSecond -= dt;
-        if (state.lightningSecond <= 0) {
-          state.skyLightning = 0.72;
-          if (darkAdapt) darkAdapt.triggerFlash(0.45);
-        }
-      }
-      if (state.thunderDelay > 0) {
-        state.thunderDelay -= dt;
-        if (state.thunderDelay <= 0) {
-          window.GangAudio.playThunderRumble();
-        }
-      }
+    // Start-screen idle live alley animation
+    if (state.mode === 'start') {
+      state.walkPhase += dt * 0.9;
+      state.panX = Math.sin(state.elapsed * 0.32) * 0.22;
       state.lightningTimer -= dt;
       if (state.lightningTimer <= 0) {
-        state.skyLightning = 1.0;
-        if (darkAdapt) darkAdapt.triggerFlash(0.88);
-        state.lightningSecond = 0.16;
-        state.thunderDelay = 0.42;
-        state.lightningTimer = 11.5 + Math.random() * 11.5;
+        state.lightning = 0.72;
+        state.lightningTimer = 9 + Math.random() * 10;
       }
-      // Eerie distant midnight dog howl on tense alleys
-      if (state.gang >= 2) {
-        state.dogHowlTimer -= dt;
-        if (state.dogHowlTimer <= 0) {
-          window.GangAudio.playDogHowl((Math.random() > 0.5 ? 1 : -1) * (0.55 + Math.random() * 0.3));
-          state.dogHowlTimer = 17.0 + Math.random() * 18.0;
+      state.lightning = Math.max(0, state.lightning - dt * 3.8);
+      return;
+    }
+
+    // 0.35s Dread-Beat choreography
+    if (state.mode === 'dread') {
+      state.dreadTimer -= dt;
+      if (state.dreadTimer <= 0) {
+        state.mode = 'scare';
+        state.scareTimer = 0.78;
+        window.GangAudio.playScare();
+        window.GangAudio.vibrate([70, 30, 140, 30, 120], shellEl, true);
+      }
+      return;
+    }
+
+    // 0.78s 3-Frame Lunging Jumpscare
+    if (state.mode === 'scare') {
+      state.scareTimer -= dt;
+      if (state.scareTimer <= 0) {
+        finishGameOver();
+      }
+      return;
+    }
+
+    if (state.mode !== 'playing') return;
+
+    if (state.hitInvuln > 0) state.hitInvuln = Math.max(0, state.hitInvuln - dt);
+    if (state.gaspLock > 0) state.gaspLock = Math.max(0, state.gaspLock - dt);
+    if (state.lookBackStallCd > 0) state.lookBackStallCd = Math.max(0, state.lookBackStallCd - dt);
+    if (state.darkBlind > 0) state.darkBlind = Math.max(0, state.darkBlind - dt * 0.55);
+    if (state.micAlertCd > 0) state.micAlertCd = Math.max(0, state.micAlertCd - dt);
+
+    // Caption & gang flash fade timers
+    if (state.captionTimer > 0) {
+      state.captionTimer -= dt;
+      if (state.captionTimer <= 0) alleyCaption.hidden = true;
+    }
+    if (state.gangFlashTimer > 0) {
+      state.gangFlashTimer -= dt;
+      if (state.gangFlashTimer <= 0) gangFlash.hidden = true;
+    }
+
+    // Gyroscope & keyboard horizontal flashlight pan
+    if (gyro && gyro.isEnabled()) {
+      var gDelta = gyro.readDelta();
+      state.panX = HA.clamp(state.panX + gDelta * 0.045, -1, 1);
+    }
+    if (input.panLeft) state.panX = HA.clamp(state.panX - dt * 1.9, -1, 1);
+    if (input.panRight) state.panX = HA.clamp(state.panX + dt * 1.9, -1, 1);
+
+    // Look-back smooth 180° shoulder sweep
+    var wantLookBack = input.lookBack;
+    if (wantLookBack !== state.lookBack) {
+      state.lookBack = wantLookBack;
+      window.GangAudio.playTurnRustle();
+    }
+    var lbTarget = state.lookBack ? 1 : 0;
+    state.lookBackBlend += (lbTarget - state.lookBackBlend) * Math.min(1, dt * 12);
+
+    // Holding breath
+    var canHold = input.holdBreath && state.gaspLock <= 0 && !state.lookBack;
+    if (canHold && !state.holdingBreath) {
+      window.GangAudio.playBreathHold();
+    }
+    state.holdingBreath = canHold;
+    if (state.holdingBreath) {
+      state.breath = Math.max(0, state.breath - dt * 21.5);
+      if (state.breath <= 0.5) {
+        state.holdingBreath = false;
+        state.gaspLock = 2.0;
+        window.GangAudio.playBreathGasp();
+        showCaption('napasku habis... terengah.', true, 2.2);
+        if (state.stalkerPhase === 'hunt_pass') {
+          triggerCloseCallOrScare('old_woman', 'suara napasmu terdengar tepat di sampingnya.', 'lepas tahan napas sebelum habis, atau atur napas sebelum lampu berkedip.', true);
+          return;
         }
       }
     } else {
-      state.skyLightning = 0;
+      state.breath = Math.min(100, state.breath + dt * 26);
     }
 
-    // 5. Anomaly-specific live behaviors & audio telegraphing
-    updateAnomalyBehaviors(dt, dirX, dirY);
+    // Walking forward (cannot walk while looking back or holding breath)
+    var blockedByFront = state.activeFront && !state.activeFront.resolved && state.activeFront.zDist < 3.6;
+    state.walking = input.walk && !state.lookBack && !state.holdingBreath && !blockedByFront;
 
-    // 5b. Shared HorrorFX dark adaptation, peripheral edge peeks (Gang 2+ haunted), & Opt-In Mic Terror
-    var curTension = computeTension();
-    if (darkAdapt) darkAdapt.update(dt);
-    if (peripheral && state.gang >= 2 && state.gang < TARGET_GANG && state.anomaly !== null) {
-      var lookSide = (input.left || state.lastDragDir < 0) ? -1 : ((input.right || state.lastDragDir > 0) ? 1 : 0);
-      peripheral.update(dt, curTension, lookSide);
+    if (state.walking) {
+      var speed = state.torchOn ? 2.45 : 1.78;
+      if (state.activeBlockAnom === 'longstrobe') speed *= 0.72;
+      state.dist += speed * dt;
+      state.walkPhase += dt * (state.torchOn ? 7.2 : 5.6);
+      state.stepDistAcc += speed * dt;
+      if (state.stepDistAcc >= 1.12) {
+        state.stepDistAcc -= 1.12;
+        state.stepSide = -state.stepSide;
+        var inPuddle = (Math.floor(state.dist) % 5 === 0) || (Math.floor(state.dist) % 7 === 0);
+        window.GangAudio.playStep(inPuddle, state.stepSide);
+        // Schedule stalker mirror step slightly behind you
+        if (state.dist > 8 && state.stalkerPhase === 'tail' && Math.random() < 0.72) {
+          state.trailingSteps.push({
+            t: 0.24 + Math.random() * 0.14,
+            dist: state.stalkerDist,
+            drag: state.stalkerDist < 7.0
+          });
+        }
+      }
+    } else if (state.wasWalking) {
+      // SIGNATURE INDONESIAN ALLEY TERROR:
+      // 1-2 wet footsteps echo 0.35s & 0.65s AFTER you stop walking!
+      if (state.dist > 10 && state.stalkerPhase === 'tail') {
+        state.trailingSteps.push({ t: 0.34, dist: state.stalkerDist, drag: true });
+        if (state.stalkerDist < 9.5) {
+          state.trailingSteps.push({ t: 0.66, dist: Math.max(2.5, state.stalkerDist - 0.7), drag: true });
+        }
+        recordAnomaly('footsteps');
+        if (!state.trailCaptionShown) {
+          state.trailCaptionShown = true;
+          showCaption('tadi aku sudah berhenti. tapi masih ada satu langkah lagi di belakang.', true, 4.0);
+        }
+      }
     }
-    state.lastDragDir = 0;
+    state.wasWalking = state.walking;
 
-    if (state.micWhisperCooldown > 0) state.micWhisperCooldown -= dt;
-    if (state.micSpikeVisualTimer > 0) state.micSpikeVisualTimer -= dt;
+    // Drain scheduled trailing footsteps
+    for (var ts = state.trailingSteps.length - 1; ts >= 0; ts--) {
+      state.trailingSteps[ts].t -= dt;
+      if (state.trailingSteps[ts].t <= 0) {
+        var ev = state.trailingSteps.splice(ts, 1)[0];
+        window.GangAudio.playStalkerStep(ev.dist, state.lookBackBlend > 0.5, ev.drag);
+      }
+    }
+
+    // Check victory (reached Gerbang Jalan Raya at 160m!)
+    if (state.dist >= TOTAL_DIST) {
+      triggerVictory();
+      return;
+    }
+
+    // Distant highway hum fades in during final 35m
+    window.GangAudio.setRoadProximity(HA.clamp((state.dist - 120) / 40, 0, 1));
+
+    // Block transition (GANG 0..8)
+    var newGang = Math.min(TARGET_GANG, Math.floor(state.dist / BLOCK_LEN));
+    if (newGang !== state.gang) {
+      var advanced = newGang > state.gang;
+      state.gang = newGang;
+      if (state.gang > state.bestGangRun) state.bestGangRun = state.gang;
+      if (advanced) {
+        showGangMarker(state.gang);
+        onEnterBlock(state.gang);
+      }
+    }
+
+    // Active block atmospheric anomaly cues
+    updateBlockAnomalies(dt);
+
+    // Front hazard encounter logic
+    updateFrontEncounter(dt);
+
+    // Stalker AI (Tail / Look-Back / Hunt Pause)
+    updateStalkerAI(dt);
+
+    // Opt-in Microphone check (loud noise during stealth exposes you!)
     if (mic && mic.isEnabled()) {
-      var micSample = mic.sample(dt);
-      if (hudMicDot) {
-        hudMicDot.classList.remove('hidden');
-        hudMicDot.classList.toggle('mic-warm', micSample.level > 0.32 && !micSample.spiked && state.micSpikeVisualTimer <= 0);
-        hudMicDot.classList.toggle('mic-spiked', micSample.spiked || state.micSpikeVisualTimer > 0);
-      }
-      if (micSample.spiked) {
-        state.micSpikeVisualTimer = 0.7;
-        if (state.anomaly !== null && state.gang < TARGET_GANG && state.micWhisperCooldown <= 0) {
-          state.micWhisperCooldown = 3.2;
-          state.torchGlitching = true;
-          state.torchPower = Math.max(0.18, state.torchPower - 0.34);
-          window.GangAudio.playFlickerBuzz();
-          playVocal('whisper_close', (Math.random() < 0.5 ? -0.55 : 0.55), 0, 0.9, 0.95);
-          triggerAudioCue('rear');
-          window.GangAudio.vibrate([30, 25, 50], shellEl, false);
-          showWhisper('Suaramu memantul di gang...', true, 3.0);
+      var lvl = mic.getLevel ? mic.getLevel() : 0;
+      if (lvl > 0.24) {
+        state.micHotTimer = 0.28;
+        if (state.micAlertCd <= 0 && (state.stalkerPhase === 'hunt_pass' || state.stalkerPhase === 'hunt_warn')) {
+          state.micAlertCd = 3.5;
+          triggerCloseCallOrScare('old_woman', 'suaramu terdengar jelas di gang yang sunyi.', 'tahan suara saat mode mikrofon aktif dan suasana mendadak sunyi.', true);
+          return;
         }
       }
-    } else if (hudMicDot) {
-      hudMicDot.classList.add('hidden');
-      hudMicDot.classList.remove('mic-warm', 'mic-spiked');
+      if (state.micHotTimer > 0) state.micHotTimer -= dt;
+      hudMicDot.hidden = false;
+      hudMicDot.classList.toggle('hot', state.micHotTimer > 0);
+    } else {
+      hudMicDot.hidden = true;
     }
 
-    // 5c. Haunted alley echoes (kuntilanak laugh / distant sob) & rear false cues on Gang 2+
-    if (state.anomaly !== null && state.gang >= 1 && state.gang < TARGET_GANG) {
-      var curAnomId = state.anomaly.id;
-      state.hauntedEchoTimer -= dt;
-      if (state.hauntedEchoTimer <= 0 && state.py > 4.0) {
-        var echoKind = (curAnomId === 'pocong' || curAnomId === 'redsky' || curAnomId === 'wallhead' || Math.random() < 0.5)
-          ? 'kuntilanak_laugh'
-          : 'distant_sob';
-        var echoX = Math.random() < 0.5 ? -0.85 : 0.85;
-        playVocal(echoKind, echoX, 0.15, -1.6, 0.68);
-        state.hauntedEchoTimer = 9.0 + Math.random() * 8.0;
-      }
-      if (state.gang >= 2) {
-        state.falseCueTimer -= dt;
-        if (state.falseCueTimer <= 0 && state.py > 3.6) {
-          triggerFalseCue('step_behind');
-          triggerAudioCue('rear');
-          state.falseCueTimer = 7.5 + Math.random() * 8.5;
-        }
-      }
+    // Flashlight flicker & sodium streetlamp hum
+    var nearestLampDist = Math.abs(((state.dist + 9) % 18) - 9);
+    var lampProx = HA.clamp(1 - nearestLampDist / 8, 0, 1);
+    var sputter = (state.stalkerPhase === 'hunt_warn' || state.activeBlockAnom === 'longstrobe') && Math.random() < dt * 2.4;
+    window.GangAudio.setLampHum(lampProx, sputter);
+
+    if (state.torchGlitchTimer > 0) {
+      state.torchGlitchTimer -= dt;
+      state.torchFlicker = Math.random() < 0.45 ? 0.18 : 0.88;
+    } else if (state.activeBlockAnom === 'longstrobe' || state.stalkerPhase === 'hunt_warn') {
+      state.torchFlicker = Math.sin(state.elapsed * 31) > 0.35 ? 0.92 : 0.34;
+    } else {
+      state.torchFlicker = 0.96 + Math.sin(state.elapsed * 9.5) * 0.04;
     }
 
-    // 6. Subtle heartbeat at high gang or active anomaly dread
-    if (state.gang >= 4 || state.footstepActive || (state.anomaly && state.anomaly.id === 'redsky')) {
+    // Ambient Indonesian night realism (lightning, tokek, distant dog, drips)
+    updateAmbienceTimers(dt);
+
+    // Dynamic BPM & heartbeat
+    var tens = computeTension();
+    window.GangAudio.setTension(tens);
+    var targetBpm = 68 + tens * 74 + (state.holdingBreath ? 14 : 0);
+    state.bpm += (targetBpm - state.bpm) * Math.min(1, dt * 3.0);
+    if (tens > 0.48) {
       state.heartbeatTimer -= dt;
       if (state.heartbeatTimer <= 0) {
-        var intensity = state.footstepActive ? 0.85 : (0.3 + state.gang * 0.06);
-        window.GangAudio.playHeartbeat(intensity);
-        state.heartbeatTimer = Math.max(0.75, 1.55 - intensity * 0.65);
+        window.GangAudio.playHeartbeat(tens);
+        state.heartbeatTimer = Math.max(0.42, 60 / state.bpm);
       }
     }
 
-    // 7. Whisper timer & subtle real-clock meta glitch
-    if (state.whisperTimer > 0) {
-      state.whisperTimer -= dt;
-      if (state.whisperTimer <= 0) {
-        whisperBoxEl.classList.add('hidden');
+    updateHudDisplay();
+  }
+
+  function onEnterBlock(g) {
+    var ev = state.blockEvents[g];
+    if (!ev) return;
+    state.activeBlockAnom = ev.atmos;
+    state.anomAudioTimer = 1.6;
+
+    if (ev.atmos && !ev.atmosLogged) {
+      ev.atmosLogged = true;
+      recordAnomaly(ev.atmos);
+      var captions = {
+        poster: 'kertas kontrakan di dinding kanan... tulisannya bukan nomor telepon.',
+        eyes: 'papan warung di sebelah kiri sedikit terbuka.',
+        blood: 'tetesan dari kanopi seng warnanya gelap sekali.',
+        laundry: 'jemuran itu bergoyang sendiri padahal anginnya mati.',
+        redsky: 'langit di atas gang kelihatan kemerahan.',
+        gamelan: 'ada suara gamelan pelan dari balik pintu yang digembok.',
+        bakso: 'gerobak bakso di tengah gang kosong. tidak ada orangnya.',
+        greenlamp: 'lampu tiang di depan berubah hijau.',
+        chalk: 'ada tulisan kapur di tembok: pulang.',
+        longstrobe: 'lampu senterku berkedip liar... ujung gangnya kelihatan makin jauh.',
+        reverse_whisper: 'barusan ada suara napas di belakang telinga.'
+      };
+      if (captions[ev.atmos]) showCaption(captions[ev.atmos], true, 3.6);
+    }
+
+    // Spawn block hazard encounter ahead if scheduled
+    if (ev.hazard && !ev.hazard.spawned) {
+      ev.hazard.spawned = true;
+      state.activeFront = {
+        kind: ev.hazard.kind,
+        archetype: ev.hazard.archetype,
+        side: ev.hazard.side,
+        zDist: 13.5,
+        resolved: false,
+        calmTime: 0,
+        warned: false
+      };
+      recordAnomaly(ev.hazard.kind);
+    }
+
+    // Harmless stray cat fake-out at Gang 1 or Gang 5!
+    if ((g === 1 || g === 5) && !ev.catTriggered) {
+      ev.catTriggered = true;
+      state.fakeCat = { zDist: 9.5, x: -0.95, vx: 1.55 };
+      window.GangAudio.playCatSplash(-0.4);
+      addRunTimeout(function () {
+        if (state.mode === 'playing') showCaption('cuma kucing liar lewat genangan.', false, 2.5);
+      }, 650);
+    }
+  }
+
+  function updateBlockAnomalies(dt) {
+    // Fake cat dash
+    if (state.fakeCat) {
+      state.fakeCat.x += state.fakeCat.vx * dt;
+      if (state.walking) state.fakeCat.zDist -= 2.2 * dt;
+      if (state.fakeCat.x > 1.35 || state.fakeCat.zDist < 1.2) state.fakeCat = null;
+    }
+
+    // Subtle raincoat fake-out caption when walking past one
+    for (var i = 0; i < state.coatSpots.length; i++) {
+      var dz = state.coatSpots[i] - state.dist;
+      if (dz > 2.2 && dz < 3.0 && state.torchOn && !state.lookBack) {
+        state.coatSpots[i] = -999; // trigger once
+        showCaption('cuma jas hujan tetangga di jemuran. bukan siapa-siapa.', false, 2.8);
       }
     }
 
-    state.clockGlitchTimer -= dt;
-    if (state.clockGlitchTimer <= 0) {
-      state.showingRealClock = 2.2;
-      state.clockGlitchTimer = 18 + Math.random() * 16;
+    // Block anomaly spatial audio cues
+    if (!state.activeBlockAnom) return;
+    state.anomAudioTimer -= dt;
+    if (state.anomAudioTimer <= 0) {
+      if (state.activeBlockAnom === 'gamelan') {
+        window.GangAudio.playPelogNote(-0.85, 0.14);
+        state.anomAudioTimer = 2.6 + Math.random() * 1.4;
+      } else if (state.activeBlockAnom === 'bakso') {
+        window.GangAudio.playBaksoChime(0.4, 0.13);
+        state.anomAudioTimer = 3.8 + Math.random() * 1.6;
+      } else if (state.activeBlockAnom === 'eyes') {
+        window.GangAudio.playDoorCreak(-0.9);
+        state.anomAudioTimer = 5.5;
+      } else if (state.activeBlockAnom === 'reverse_whisper') {
+        window.GangAudio.playReverseSwell(Math.random() < 0.5 ? -0.8 : 0.8);
+        state.anomAudioTimer = 5.2;
+      } else {
+        state.anomAudioTimer = 99;
+      }
     }
-    if (state.showingRealClock > 0) {
-      state.showingRealClock -= dt;
-      hudClockEl.textContent = getRealTimeString();
+  }
+
+  function updateFrontEncounter(dt) {
+    var f = state.activeFront;
+    if (!f || f.resolved) return;
+
+    if (state.walking) {
+      f.zDist -= (state.torchOn ? 2.45 : 1.78) * dt;
+    }
+
+    if (f.zDist < 10.5 && !f.warned) {
+      f.warned = true;
+      window.GangAudio.setCricketsSilent(true);
+      if (f.kind === 'pocong') {
+        window.GangAudio.playVocalHorror('distant_sob', 0, 0, -0.9, 0.72);
+        showCaption('ada yang berdiri di bawah lampu depan. matikan senter, tahan napas.', true, 4.0);
+      } else if (f.kind === 'wallhead') {
+        window.GangAudio.playVocalHorror('whisper_close', -0.9, 0.4, -0.5, 0.75);
+        showCaption('jangan sorot ke atas tembok kiri. diam sebentar sampai hilang.', true, 3.8);
+      } else if (f.kind === 'deadend') {
+        window.GangAudio.playLampSputter();
+        showCaption('ujung gangnya buntu... padahal tadi tembus. matikan senter, tahan napas.', true, 4.0);
+      }
+    }
+
+    // Resolution: Turn flashlight OFF and hold breath (or stay completely still in the dark)
+    if (!state.torchOn && state.holdingBreath && f.zDist < 11.5) {
+      f.calmTime += dt;
+      if (f.calmTime >= 1.65) {
+        f.resolved = true;
+        state.activeFront = null;
+        window.GangAudio.setCricketsSilent(false);
+        showCaption('sudah tidak ada. jalan lagi.', false, 2.6);
+        return;
+      }
     } else {
-      hudClockEl.textContent = (state.gang >= TARGET_GANG) ? '04:30' : '02:00';
+      f.calmTime = Math.max(0, f.calmTime - dt * 0.6);
     }
 
-    updateCompass(dirX, dirY);
-    updateHUD();
+    // Hazard: walking too close with flashlight ON provokes lunge!
+    if (f.zDist < 3.9 && state.torchOn && !state.holdingBreath) {
+      var msg = f.kind === 'pocong'
+        ? 'kamu menyorot wajah kafan itu terlalu dekat.'
+        : (f.kind === 'wallhead'
+          ? 'sosok di atas tembok kiri melompat turun tepat di depanmu.'
+          : 'dinding buntu itu tidak terbuka karena sentermu terus menyala.');
+      var tip = 'saat ada sosok atau jalan buntu di depan, matikan senter lalu tahan napas sebentar sampai hilang.';
+      triggerCloseCallOrScare(f.archetype, msg, tip, false);
+    }
   }
 
-  function updateAnomalyBehaviors(dt, dirX, dirY) {
-    var anomId = state.anomaly ? state.anomaly.id : 'none';
+  function updateStalkerAI(dt) {
+    // No hunts in Gang 0 safe intro or last 12m sprint to the main road
+    var safeZone = state.dist < 14 || state.dist > TOTAL_DIST - 12;
 
-    // #1 Poster: crickets silence + eerie stereo whisper near poster (y ~ 7)
-    if (anomId === 'poster' && !state.posterWhispered && state.py > 5.4) {
-      state.posterWhispered = true;
-      window.GangAudio.setCricketsSilent(true);
-      window.GangAudio.playWhisper(0.82);
-      triggerAudioCue('right');
-    }
+    if (state.stalkerPhase === 'tail') {
+      // Stalker slowly creeps closer if you stand around with flashlight ON, or steadily tails you
+      if (!safeZone) {
+        var creepRate = state.walking ? 0.16 : (state.torchOn ? 0.42 : 0.08);
+        if (state.holdingBreath && !state.torchOn) creepRate = -0.25;
+        state.stalkerDist = HA.clamp(state.stalkerDist - creepRate * dt, 2.4, 15.0);
+      }
 
-    // #2 Pocong: subtle eerie bobbing, vanishes in a flash if player gets close
-    if (anomId === 'pocong' && state.pocongState === 0) {
-      for (var pIdx = 0; pIdx < state.sprites.length; pIdx++) {
-        if (state.sprites[pIdx].type === 'pocong') {
-          state.sprites[pIdx].vMove = 4 + Math.sin(state.elapsed * 2.5) * 3.5;
+      // Looking back logic
+      if (state.lookBackBlend > 0.65) {
+        state.lookBackHoldTime += dt;
+        // Brief glance with flashlight ON stalls stalker slightly
+        if (state.torchOn && state.lookBackHoldTime > 0.25 && state.lookBackStallCd <= 0 && state.stalkerDist > 3.8) {
+          state.stalkerDist = Math.min(13.5, state.stalkerDist + 2.2);
+          state.lookBackStallCd = 5.5;
+          showCaption('dia berhenti begitu kena senter. jangan tatap lama-lama.', false, 2.6);
+        }
+        // Staring too long (>2.1s) or glancing when right behind you provokes attack!
+        if (state.lookBackHoldTime > 2.15 && !safeZone) {
+          triggerCloseCallOrScare('old_woman', 'kamu menoleh terlalu lama. dia sudah tepat di depan wajahmu.', 'toleh belakang sekilas saja untuk cek jarak, lalu cepat hadap depan lagi.', true);
+          return;
+        }
+      } else {
+        state.lookBackHoldTime = Math.max(0, state.lookBackHoldTime - dt * 2.0);
+      }
+
+      // Trigger Hunt Pause ("Langkahnya Berhenti") periodically
+      if (!safeZone && (!state.activeFront || state.activeFront.resolved)) {
+        state.huntCooldown -= dt;
+        if (state.huntCooldown <= 0 || state.stalkerDist <= 3.6) {
+          state.stalkerPhase = 'hunt_warn';
+          state.stalkerTimer = 2.2; // fair 2.2s reaction window
+          state.huntSafeTime = 0;
+          state.huntStepTimer = 0.4;
+          window.GangAudio.setCricketsSilent(true);
+          window.GangAudio.triggerVacuumSilence(2.2);
+          window.GangAudio.playVocalHorror('whisper_close', Math.random() < 0.5 ? -0.9 : 0.9, 0.1, 0.75, 0.92);
+          showCaption('suasana mendadak sunyi. langkahnya berhenti. matikan senter, tahan napas.', true, 3.8);
+          recordAnomaly('reverse_whisper');
         }
       }
-      if (state.py > 7.8) {
-        state.torchGlitching = true;
-        state.torchPower = 0.25;
-        window.GangAudio.playFlickerBuzz();
-        vanishPocong();
+    } else if (state.stalkerPhase === 'hunt_warn') {
+      state.stalkerTimer -= dt;
+      if (state.lookBackBlend > 0.7 && state.stalkerTimer < 1.5) {
+        triggerCloseCallOrScare('old_woman', 'kamu menoleh saat dia sudah berhenti tepat di belakang tengkukmu.', 'jangan menoleh saat suasana mendadak sunyi. matikan senter dan tahan napas.', true);
+        return;
       }
-    }
+      if (state.stalkerTimer <= 0) {
+        state.stalkerPhase = 'hunt_pass';
+        state.stalkerTimer = 2.6;
+        state.huntStepTimer = 0.15;
+      }
+    } else if (state.stalkerPhase === 'hunt_pass') {
+      state.stalkerTimer -= dt;
+      state.huntStepTimer -= dt;
+      if (state.huntStepTimer <= 0) {
+        // Heavy wet dragging footsteps shuffling right past your shoulder!
+        window.GangAudio.playStalkerStep(1.4 + state.stalkerTimer * 0.4, false, true);
+        state.huntStepTimer = 0.62;
+      }
 
-    // Gentle night-breeze micro-sway on normal laundry
-    if (anomId !== 'laundry') {
-      for (var lIdx = 0; lIdx < state.sprites.length; lIdx++) {
-        var lsp = state.sprites[lIdx];
-        if (lsp.type === 'laundry') {
-          lsp.x = lsp.baseX + Math.sin(state.elapsed * 1.15) * 0.035;
-        }
+      var hiddenSafe = !state.walking && !state.torchOn && state.holdingBreath && state.lookBackBlend < 0.35;
+      if (hiddenSafe) {
+        state.huntSafeTime += dt;
+      } else if (state.stalkerTimer < 2.25) {
+        var why = state.walking
+          ? 'kamu lari saat langkah di belakangmu berhenti.'
+          : (state.torchOn
+            ? 'senter HP-mu masih menyala saat dia lewat di sampingmu.'
+            : (state.lookBackBlend >= 0.35
+              ? 'kamu menoleh saat dia berdiri sejengkal di belakangmu.'
+              : 'deru napasmu menarik perhatiannya di dalam gelap.'));
+        triggerCloseCallOrScare('old_woman', why, 'saat sunyi mendadak dan lampu berkedip: berhenti berjalan, matikan SENTER, lalu tahan TAHAN NAPAS sampai suaranya lewat.', true);
+        return;
       }
-    }
 
-    // Peeking shadow silhouette pulls back into dark wall/doorway when player approaches
-    for (var pk = 0; pk < state.sprites.length; pk++) {
-      var psp = state.sprites[pk];
-      if (psp.type === 'peeker' && psp.visible) {
-        var distPk = Math.hypot(psp.x - state.px, psp.y - state.py);
-        if (psp.retracting === 0 && distPk < 3.4) {
-          psp.retracting = 1;
-          if (!state.peekerRetracted) {
-            state.peekerRetracted = true;
-            window.GangAudio.playWhisper(-0.78);
-            triggerAudioCue('left');
-          }
-        }
-        if (psp.retracting > 0) {
-          psp.x -= dt * 1.45;
-          if (psp.x < 0.72) psp.visible = false;
-        }
-      }
-    }
-
-    // #3 Door Eyes: wooden creak & silence as you pass near (0, 8)
-    if (anomId === 'eyes' && !state.creakPlayed && state.py > 5.2) {
-      state.creakPlayed = true;
-      window.GangAudio.setCricketsSilent(true);
-      window.GangAudio.playDoorCreak(-0.85);
-      triggerAudioCue('left');
-    }
-
-    // #4 Blood walls: periodic echoing wet drips
-    if (anomId === 'blood') {
-      state.dripTimer -= dt;
-      if (state.dripTimer <= 0) {
-        window.GangAudio.playWaterDrip((Math.random() - 0.5) * 1.4);
-        state.dripTimer = 0.8 + Math.random() * 1.3;
-      }
-    }
-
-    // #5 Laundry swaying abnormally & loud cloth flapping
-    if (anomId === 'laundry') {
-      for (var i = 0; i < state.sprites.length; i++) {
-        var sp = state.sprites[i];
-        if (sp.type === 'laundry') {
-          sp.x = sp.baseX + Math.sin(state.elapsed * 6.8) * 0.44;
-          sp.vMove = -16 + Math.sin(state.elapsed * 13.6) * 5;
-        }
-      }
-      state.clothTimer -= dt;
-      if (state.clothTimer <= 0) {
-        window.GangAudio.playClothFlap(-0.45);
-        triggerAudioCue('left');
-        state.clothTimer = 0.65 + Math.random() * 0.45;
-      }
-    }
-
-    // #7 Dragging footsteps behind player + shadow apparition on 180° turn!
-    if (anomId === 'footsteps') {
-      if (!state.footstepActive && state.py > 5.3) {
-        state.footstepActive = true;
-        window.GangAudio.setCricketsSilent(true);
-        if (window.GangAudio.setInfrasound) window.GangAudio.setInfrasound(computeTension());
-        triggerVacuum(1.2);
-        playVocal('whisper_close', 0.5, 0, 0.9, 0.9);
-        state.dragStepQueued = 0.35;
-        showWhisper('Suara jangkrik berhenti... ada langkah menyeret di belakangmu!', true, 3.4);
-      }
-      if (state.dragStepQueued > 0) {
-        state.dragStepQueued -= dt;
-        if (state.dragStepQueued <= 0) {
-          window.GangAudio.playDragStep((Math.random() - 0.5) * 0.7);
-          triggerAudioCue('rear');
-        }
-      }
-      // When player turns back to face -Y, briefly flash tall dark shadow figure!
-      if (state.footstepActive && !state.shadowSpawned && dirY < -0.58) {
-        state.shadowSpawned = true;
-        var sy = Math.max(2.6, state.py - 2.3);
-        var shadowSpr = {
-          id: S_SHADOW,
-          x: 2.0,
-          y: sy,
-          scale: 1.05,
-          vMove: 2,
-          type: 'shadow',
-          ttl: 0.95
-        };
-        state.sprites.push(shadowSpr);
-        window.GangAudio.playWhisper(0);
-        playVocal('whisper_close', -0.45, 0, 0.85, 0.95);
-        window.GangAudio.vibrate([45, 30, 75], shellEl, false);
-      }
-    }
-
-    // Fade out temporary shadow sprite
-    for (var k = state.sprites.length - 1; k >= 0; k--) {
-      if (state.sprites[k].type === 'shadow') {
-        state.sprites[k].ttl -= dt;
-        if (state.sprites[k].ttl <= 0) {
-          state.sprites.splice(k, 1);
-        }
-      }
-    }
-
-    // #8 Detuned Pelog Gamelan spatialized from wooden door at (0.5, 8.5)
-    if (anomId === 'gamelan') {
-      var distDoor = Math.hypot(0.5 - state.px, 8.5 - state.py);
-      if (distDoor < 7.5) {
-        window.GangAudio.setCricketsSilent(true);
-      }
-      state.gamelanTimer -= dt;
-      if (state.gamelanTimer <= 0) {
-        // Compute stereo pan relative to player's right vector (dirY, -dirX)
-        var vx = (0.5 - state.px) / Math.max(0.5, distDoor);
-        var vy = (8.5 - state.py) / Math.max(0.5, distDoor);
-        var rightX = dirY;
-        var rightY = -dirX;
-        var pan = Math.max(-0.95, Math.min(0.95, vx * rightX + vy * rightY));
-        var vol = Math.max(0.05, 0.25 - distDoor * 0.018);
-        window.GangAudio.playPelogNote(pan, vol);
-        triggerPanCue(pan);
-        state.gamelanTimer = 0.75 + Math.random() * 1.1;
-      }
-    }
-
-    // #9 Dead-end ("GANG BUNTU") masonry scrape when approaching middle
-    if (anomId === 'deadend' && !state.deadEndSealed && state.py > 5.0) {
-      state.deadEndSealed = true;
-      window.GangAudio.setCricketsSilent(true);
-      triggerVacuum(1.2);
-      window.GangAudio.playMasonryScrape();
-      window.GangAudio.vibrate(60, shellEl, false);
-      showWhisper('Ujung gang tertutup tembok bata... jalan ini buntu.', true, 3.2);
-    }
-
-    // #11 Mangkok Bakso Tengah Malam: eerie "ting... ting... ting..." spatialized toward unmanned cart
-    if (anomId === 'bakso') {
-      state.baksoTimer -= dt;
-      if (state.baksoTimer <= 0) {
-        var distBakso = Math.hypot(2.46 - state.px, 10.6 - state.py);
-        var bvx = (2.46 - state.px) / Math.max(0.5, distBakso);
-        var bvy = (10.6 - state.py) / Math.max(0.5, distBakso);
-        var bPan = Math.max(-0.95, Math.min(0.95, bvx * dirY - bvy * dirX));
-        var bVol = Math.max(0.06, 0.24 - distBakso * 0.015);
-        window.GangAudio.playBaksoChime(bPan, bVol);
-        triggerPanCue(bPan);
-        state.baksoTimer = 2.6 + Math.random() * 1.4;
-      }
-    }
-
-    // #12 Kepala Mengintip dari Atas Tembok: eerie bobbing & whisper as you pass beneath
-    if (anomId === 'wallhead') {
-      for (var wi = 0; wi < state.sprites.length; wi++) {
-        if (state.sprites[wi].type === 'wallhead') {
-          state.sprites[wi].vMove = -30 + Math.sin(state.elapsed * 2.1) * 2.5;
-        }
-      }
-      if (!state.wallheadWhispered && state.py > 5.4) {
-        state.wallheadWhispered = true;
-        window.GangAudio.setCricketsSilent(true);
-        triggerVacuum(1.2);
-        window.GangAudio.playWhisper(-0.88);
-        playVocal('whisper_close', -0.5, 0.2, 0.9, 0.92);
-        triggerAudioCue('left');
-        showWhisper('Jangan lihat ke atas tembok sebelah kiri...', true, 3.0);
-      }
-    }
-
-    // #14 Tulisan Kapur "PULANG": silence + urgent whisper on approaching chalked walls
-    if (anomId === 'chalk' && !state.chalkWhispered && state.py > 4.2) {
-      state.chalkWhispered = true;
-      window.GangAudio.setCricketsSilent(true);
-      window.GangAudio.playWhisper(0.72);
-      triggerAudioCue('right');
-    }
-
-    // #15 Gamelan & Bisikan Terbalik: reverse-envelope swell from middle wooden doorway (0.5, 8.5)
-    if (anomId === 'reverse_whisper') {
-      var distRev = Math.hypot(0.5 - state.px, 8.5 - state.py);
-      if (distRev < 7.8) {
-        window.GangAudio.setCricketsSilent(true);
-      }
-      state.reverseTimer -= dt;
-      if (state.reverseTimer <= 0) {
-        var rvx = (0.5 - state.px) / Math.max(0.5, distRev);
-        var rvy = (8.5 - state.py) / Math.max(0.5, distRev);
-        var rPan = Math.max(-0.95, Math.min(0.95, rvx * dirY - rvy * dirX));
-        var rVol = Math.max(0.06, 0.25 - distRev * 0.018);
-        window.GangAudio.playReverseSwell(rPan, rVol);
-        playVocal('whisper_close', rPan >= 0 ? 0.5 : -0.5, 0, 0.9, 0.85);
-        triggerPanCue(rPan);
-        state.reverseTimer = 2.35 + Math.random() * 1.1;
+      if (state.stalkerTimer <= 0) {
+        state.stalkerPhase = 'tail';
+        state.stalkerDist = 12.0;
+        state.huntCooldown = 19.0 + Math.random() * 6.0;
+        window.GangAudio.setCricketsSilent(false);
+        showCaption('langkahnya menjauh... aman buat jalan lagi.', false, 2.8);
       }
     }
   }
 
-  // ==================== 2.5D DDA SOFTWARE RAYCASTER ====================
+  function updateAmbienceTimers(dt) {
+    // Distant sheet lightning
+    state.lightningTimer -= dt;
+    if (state.lightningTimer <= 0) {
+      state.lightning = 0.85;
+      state.thunderDelay = 0.8 + Math.random() * 0.9;
+      state.lightningTimer = 14 + Math.random() * 14;
+    }
+    state.lightning = Math.max(0, state.lightning - dt * 4.2);
+    if (state.thunderDelay > 0) {
+      state.thunderDelay -= dt;
+      if (state.thunderDelay <= 0) window.GangAudio.playThunderRumble();
+    }
+
+    // Authentic Indonesian midnight tokek call
+    state.tokekTimer -= dt;
+    if (state.tokekTimer <= 0) {
+      if (state.stalkerPhase === 'tail') {
+        window.GangAudio.playTokek(Math.random() < 0.5 ? -1.2 : 1.2);
+      }
+      state.tokekTimer = 15 + Math.random() * 14;
+    }
+
+    // Distant stray dog howl
+    state.dogTimer -= dt;
+    if (state.dogTimer <= 0) {
+      if (state.stalkerPhase === 'tail' && state.gang >= 2) {
+        window.GangAudio.playDogHowl(Math.random() < 0.5 ? -0.8 : 0.8);
+      }
+      state.dogTimer = 24 + Math.random() * 16;
+    }
+
+    // Gutter water drips
+    state.dripTimer -= dt;
+    if (state.dripTimer <= 0) {
+      window.GangAudio.playWaterDrip((Math.random() - 0.5) * 1.4);
+      state.dripTimer = 3.2 + Math.random() * 4.5;
+    }
+  }
+
+  // ==================== FIRST-PERSON ALLEYWAY RENDERER (240x380) ====================
+  function drawAlleyScene() {
+    var t = state.elapsed;
+    var lookingBack = state.lookBackBlend > 0.5;
+    var bobY = state.walking ? Math.sin(state.walkPhase * 2) * 3.8 : Math.sin(t * 1.4) * 0.9;
+    var bobX = state.walking ? Math.cos(state.walkPhase) * 2.6 : 0;
+
+    // Smooth shoulder turn horizontal sweep
+    var turnSwing = Math.sin(state.lookBackBlend * Math.PI) * 34;
+    var vpX = W * 0.5 - state.panX * 28 + bobX + turnSwing;
+    var vpY = H * 0.44 + bobY;
+
+    var dawnAmt = HA.clamp((state.dist - 122) / 38, 0, 1);
+    if (lookingBack) dawnAmt *= 0.25;
+    var isRedSky = state.activeBlockAnom === 'redsky';
+    var isGreenLamp = state.activeBlockAnom === 'greenlamp';
+    var isBlood = state.activeBlockAnom === 'blood';
+
+    // 1. NARROW RAIN-DARK SKY STRIP ABOVE ALLEYWAY
+    var skyGrad = sctx.createLinearGradient(0, 0, 0, vpY + 8);
+    if (isRedSky) {
+      skyGrad.addColorStop(0, '#1e0608');
+      skyGrad.addColorStop(1, '#4c1414');
+    } else if (dawnAmt > 0.05) {
+      skyGrad.addColorStop(0, 'rgb(' + Math.round(14 + dawnAmt * 38) + ',' + Math.round(18 + dawnAmt * 46) + ',' + Math.round(28 + dawnAmt * 56) + ')');
+      skyGrad.addColorStop(1, 'rgb(' + Math.round(24 + dawnAmt * 110) + ',' + Math.round(26 + dawnAmt * 84) + ',' + Math.round(34 + dawnAmt * 54) + ')');
+    } else {
+      skyGrad.addColorStop(0, '#070a10');
+      skyGrad.addColorStop(1, '#141922');
+    }
+    sctx.fillStyle = skyGrad;
+    sctx.fillRect(0, 0, W, vpY + 12);
+
+    // 2. WET RAIN-SLICKED ASPHALT ROAD FLOOR
+    var floorGrad = sctx.createLinearGradient(0, vpY, 0, H);
+    floorGrad.addColorStop(0, isRedSky ? '#1a0a0c' : '#101318');
+    floorGrad.addColorStop(0.45, '#191d22');
+    floorGrad.addColorStop(1, '#262b30');
+    sctx.fillStyle = floorGrad;
+    sctx.fillRect(0, vpY, W, H - vpY);
+
+    // Collect emissive streetlight/gate boxes for HorrorArtisanal.renderNightPass
+    var emissiveBoxes = [];
+
+    // 3. PERSPECTIVE CONVERGING KAMPUNG WALLS, WARUNG SHUTTERS, TIN CANOPIES & PUDDLES
+    // Draw from far (20m) to near (0.8m) in discrete alley bays (each bay = 4m)
+    var bayLen = 4.0;
+    var scrollDist = lookingBack ? -state.dist : state.dist;
+    var baseBay = Math.floor(scrollDist / bayLen);
+    var frac = ((scrollDist % bayLen) + bayLen) % bayLen;
+
+    // Perspective helper: maps (alleyX in [-1..+1], alleyY in [-1..+1], zDist in meters) -> screen (sx, sy)
+    function proj(ax, ay, z) {
+      var zz = Math.max(0.45, z);
+      var scale = 192 / zz;
+      return {
+        x: vpX + ax * scale * 0.72,
+        y: vpY + ay * scale * 0.92,
+        s: scale
+      };
+    }
+
+    // Draw distant vanishing alley fog glow or main road exit archway
+    if (!lookingBack && TOTAL_DIST - state.dist < 34) {
+      var gateZ = Math.max(2.2, TOTAL_DIST - state.dist);
+      var gTL = proj(-0.95, -0.82, gateZ);
+      var gBR = proj(0.95, 0.85, gateZ);
+      var gw = gBR.x - gTL.x;
+      var gh = gBR.y - gTL.y;
+      var gGrad = sctx.createRadialGradient(vpX, vpY, 2, vpX, vpY, Math.max(22, gw * 0.85));
+      gGrad.addColorStop(0, 'rgba(255, 226, 162, 0.95)');
+      gGrad.addColorStop(0.55, 'rgba(205, 152, 86, 0.42)');
+      gGrad.addColorStop(1, 'rgba(30, 26, 22, 0)');
+      sctx.fillStyle = gGrad;
+      sctx.fillRect(gTL.x - 16, gTL.y - 16, gw + 32, gh + 32);
+      // Green Indonesian gang portal arch header
+      sctx.fillStyle = '#245238';
+      sctx.fillRect(gTL.x, gTL.y, gw, Math.max(4, gh * 0.14));
+    }
+
+    // Draw alley bays far -> near
+    for (var b = 5; b >= 0; b--) {
+      var zFar = (b + 1) * bayLen - frac + 0.5;
+      var zNear = b * bayLen - frac + 0.5;
+      if (zFar <= 0.6) continue;
+      if (zNear < 0.52) zNear = 0.52;
+
+      var worldIdx = baseBay + b;
+      var fog = HA.clamp(1.0 - (zNear / 22), 0.14, 1.0);
+
+      // Wall corners (left & right)
+      var lFarT = proj(-1, -1.05, zFar), lFarB = proj(-1, 0.92, zFar);
+      var lNearT = proj(-1, -1.05, zNear), lNearB = proj(-1, 0.92, zNear);
+      var rFarT = proj(1, -1.05, zFar), rFarB = proj(1, 0.92, zFar);
+      var rNearT = proj(1, -1.05, zNear), rNearB = proj(1, 0.92, zNear);
+
+      // Left concrete wall quad clipped + textured
+      sctx.save();
+      sctx.beginPath();
+      sctx.moveTo(lNearT.x, lNearT.y);
+      sctx.lineTo(lFarT.x, lFarT.y);
+      sctx.lineTo(lFarB.x, lFarB.y);
+      sctx.lineTo(lNearB.x, lNearB.y);
+      sctx.closePath();
+      sctx.clip();
+      var lMinX = Math.min(lNearT.x, lFarT.x);
+      var lMaxX = Math.max(lNearT.x, lFarT.x);
+      var lMinY = Math.min(lNearT.y, lFarT.y);
+      var lMaxY = Math.max(lNearB.y, lFarB.y);
+      sctx.drawImage(assets.wallLeft, lMinX, lMinY, Math.max(1, lMaxX - lMinX), Math.max(1, lMaxY - lMinY));
+
+      // Warung closed wooden shutter on alternating left bays
+      if ((Math.abs(worldIdx) % 2) === 0) {
+        var sw = (lMaxX - lMinX) * 0.58;
+        var sh = (lMaxY - lMinY) * 0.64;
+        var sx = lMinX + (lMaxX - lMinX) * 0.22;
+        var sy = lMaxY - sh;
+        sctx.drawImage(assets.shutter, sx, sy, Math.max(1, sw), Math.max(1, sh));
+
+        // Anomaly #4: Eyes peering from cracked shutter!
+        if (!lookingBack && state.activeBlockAnom === 'eyes' && b === 2) {
+          sctx.fillStyle = '#030304';
+          sctx.fillRect(sx + sw * 0.72, sy + sh * 0.14, Math.max(2, sw * 0.16), sh * 0.72);
+          sctx.fillStyle = '#f2f0d4';
+          sctx.fillRect(sx + sw * 0.76, sy + sh * 0.34, 2, 1);
+          sctx.fillRect(sx + sw * 0.82, sy + sh * 0.34, 2, 1);
+        }
+        // Anomaly #9: Warm eerie pelog glow leaking under shutter
+        if (!lookingBack && state.activeBlockAnom === 'gamelan' && b === 2) {
+          sctx.fillStyle = 'rgba(218, 178, 72, 0.85)';
+          sctx.fillRect(sx + 1, lMaxY - 3, Math.max(4, sw - 2), 3);
+        }
+      }
+
+      // Anomaly #12: White chalk "pulang" scrawl on left wall
+      if (!lookingBack && state.activeBlockAnom === 'chalk' && b === 1) {
+        sctx.fillStyle = 'rgba(232, 234, 228, 0.75)';
+        sctx.font = 'bold 9px monospace';
+        sctx.fillText('pulang', lMinX + (lMaxX - lMinX) * 0.25, (lMinY + lMaxY) * 0.52);
+      }
+
+      // Anomaly #7: Dark crimson drips down wall under zinc roof
+      if (isBlood) {
+        sctx.fillStyle = 'rgba(135, 14, 18, 0.62)';
+        for (var dx = 0; dx < 5; dx++) {
+          var rx = lMinX + ((dx + 0.3) / 5) * (lMaxX - lMinX);
+          sctx.fillRect(rx, lMinY, 2, (lMaxY - lMinY) * (0.35 + (dx % 3) * 0.18));
+        }
+      }
+
+      // Depth fog darkening on left wall
+      sctx.fillStyle = 'rgba(4, 6, 8, ' + (1 - fog) * 0.82 + ')';
+      sctx.fillRect(lMinX, lMinY, lMaxX - lMinX + 1, lMaxY - lMinY + 1);
+      sctx.restore();
+
+      // Right concrete wall quad clipped + textured
+      sctx.save();
+      sctx.beginPath();
+      sctx.moveTo(rNearT.x, rNearT.y);
+      sctx.lineTo(rFarT.x, rFarT.y);
+      sctx.lineTo(rFarB.x, rFarB.y);
+      sctx.lineTo(rNearB.x, rNearB.y);
+      sctx.closePath();
+      sctx.clip();
+      var rMinX = Math.min(rNearT.x, rFarT.x);
+      var rMaxX = Math.max(rNearT.x, rFarT.x);
+      var rMinY = Math.min(rNearT.y, rFarT.y);
+      var rMaxY = Math.max(rNearB.y, rFarB.y);
+      sctx.drawImage(assets.wallRight, rMinX, rMinY, Math.max(1, rMaxX - rMinX), Math.max(1, rMaxY - rMinY));
+
+      // Blue-white RT/RW enamel Gang plaque on right wall every 3 bays (weathered damp albedo)
+      if ((Math.abs(worldIdx) % 3) === 1 && b <= 2) {
+        var pw = Math.max(4, (rMaxX - rMinX) * 0.28);
+        var ph = Math.max(4, (rMaxY - rMinY) * 0.11);
+        var px = rMinX + (rMaxX - rMinX) * 0.34;
+        var py = rMinY + (rMaxY - rMinY) * 0.30;
+        sctx.fillStyle = '#6c7370';
+        sctx.fillRect(px, py, pw, ph);
+        sctx.fillStyle = '#1b3a5e';
+        sctx.fillRect(px + 1, py + 1, Math.max(1, pw - 2), Math.max(2, ph * 0.44));
+      }
+
+      // Paper flyer ("DIKONTRAKKAN" or crimson smeared during 'poster' anomaly)
+      if ((Math.abs(worldIdx) % 3) === 2 && b <= 2) {
+        var fw = Math.max(4, (rMaxX - rMinX) * 0.22);
+        var fh = Math.max(5, (rMaxY - rMinY) * 0.16);
+        var fx = rMinX + (rMaxX - rMinX) * 0.38;
+        var fy = rMinY + (rMaxY - rMinY) * 0.37;
+        sctx.fillStyle = (state.activeBlockAnom === 'poster') ? '#8c1e1c' : '#857d6e';
+        sctx.fillRect(fx, fy, fw, fh);
+        if (state.activeBlockAnom === 'poster') {
+          sctx.fillStyle = '#4a080a';
+          sctx.fillRect(fx + 1, fy + fh, 2, fh * 0.4);
+        }
+      }
+
+      if (isBlood) {
+        sctx.fillStyle = 'rgba(135, 14, 18, 0.58)';
+        for (var dx2 = 0; dx2 < 4; dx2++) {
+          var rx2 = rMinX + ((dx2 + 0.4) / 4) * (rMaxX - rMinX);
+          sctx.fillRect(rx2, rMinY, 2, (rMaxY - rMinY) * (0.3 + (dx2 % 2) * 0.25));
+        }
+      }
+
+      sctx.fillStyle = 'rgba(4, 6, 8, ' + (1 - fog) * 0.82 + ')';
+      sctx.fillRect(rMinX, rMinY, rMaxX - rMinX + 1, rMaxY - rMinY + 1);
+      sctx.restore();
+
+      // Wall base curbside gutter line (got beton)
+      sctx.strokeStyle = 'rgba(10, 12, 14, 0.85)';
+      sctx.lineWidth = 2;
+      sctx.beginPath();
+      sctx.moveTo(lNearB.x, lNearB.y); sctx.lineTo(lFarB.x, lFarB.y);
+      sctx.moveTo(rNearB.x, rNearB.y); sctx.lineTo(rFarB.x, rFarB.y);
+      sctx.stroke();
+
+      // Corrugated rusted tin roof eaves (kanopi seng) jutting slightly over alley
+      var lRoofIn = proj(-0.68, -1.02, zNear), lRoofInF = proj(-0.68, -1.02, zFar);
+      var rRoofIn = proj(0.68, -1.02, zNear), rRoofInF = proj(0.68, -1.02, zFar);
+      sctx.fillStyle = '#1f2328';
+      sctx.beginPath();
+      sctx.moveTo(lNearT.x, lNearT.y); sctx.lineTo(lRoofIn.x, lRoofIn.y);
+      sctx.lineTo(lRoofInF.x, lRoofInF.y); sctx.lineTo(lFarT.x, lFarT.y);
+      sctx.closePath(); sctx.fill();
+
+      sctx.beginPath();
+      sctx.moveTo(rNearT.x, rNearT.y); sctx.lineTo(rRoofIn.x, rRoofIn.y);
+      sctx.lineTo(rRoofInF.x, rRoofInF.y); sctx.lineTo(rFarT.x, rFarT.y);
+      sctx.closePath(); sctx.fill();
+
+      // Sagging black PLN electric cables overhead every bay
+      var cableSway = Math.sin(t * 1.8 + worldIdx) * 2.2;
+      sctx.strokeStyle = 'rgba(8, 9, 12, 0.92)';
+      sctx.lineWidth = Math.max(1, 2.2 / Math.max(1, zNear * 0.45));
+      sctx.beginPath();
+      sctx.moveTo(lFarT.x, lFarT.y + 3);
+      sctx.quadraticCurveTo(vpX, (lFarT.y + rFarT.y) * 0.5 + 10 + cableSway, rFarT.x, rFarT.y + 3);
+      sctx.stroke();
+
+      // SODIUM STREETLAMPS + SPECULAR WET PUDDLE REFLECTIONS (every 3rd bay)
+      var isLampBay = ((Math.abs(worldIdx) % 3) === 0);
+      if (isLampBay) {
+        var zLamp = (zNear + zFar) * 0.5;
+        var lampSide = (Math.abs(worldIdx) % 6 === 0) ? -1 : 1;
+        var lp = proj(lampSide * 0.62, -0.82, zLamp);
+        var wallMount = proj(lampSide * 0.98, -0.78, zLamp);
+
+        var lampFlicker = 0.88 + Math.sin(t * 21 + worldIdx) * 0.08;
+        if (state.stalkerPhase === 'hunt_warn' && b <= 2) {
+          lampFlicker = Math.sin(t * 42) > 0.2 ? 0.82 : 0.14;
+        }
+
+        // Lamp bracket pole
+        sctx.strokeStyle = '#2a2d32';
+        sctx.lineWidth = Math.max(1, 2.5 / Math.max(1, zLamp * 0.35));
+        sctx.beginPath();
+        sctx.moveTo(wallMount.x, wallMount.y);
+        sctx.lineTo(lp.x, lp.y);
+        sctx.stroke();
+
+        // Conical volumetric sodium (or keramat green) light halo — smooth radial falloff, ZERO square boxes!
+        var haloR = HA.clamp(190 / zLamp, 16, 86);
+        sctx.save();
+        sctx.globalCompositeOperation = 'lighter';
+        var hGrad = sctx.createRadialGradient(lp.x, lp.y, 1, lp.x, lp.y, haloR);
+        if (isGreenLamp) {
+          hGrad.addColorStop(0, 'rgba(220, 255, 228, ' + (0.95 * lampFlicker) + ')');
+          hGrad.addColorStop(0.22, 'rgba(84, 224, 132, ' + (0.52 * lampFlicker) + ')');
+          hGrad.addColorStop(0.58, 'rgba(26, 96, 52, ' + (0.18 * lampFlicker) + ')');
+          hGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        } else {
+          hGrad.addColorStop(0, 'rgba(255, 244, 200, ' + (0.96 * lampFlicker) + ')');
+          hGrad.addColorStop(0.22, 'rgba(242, 178, 76, ' + (0.54 * lampFlicker) + ')');
+          hGrad.addColorStop(0.58, 'rgba(116, 68, 22, ' + (0.18 * lampFlicker) + ')');
+          hGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        }
+        sctx.fillStyle = hGrad;
+        sctx.beginPath();
+        sctx.arc(lp.x, lp.y, haloR, 0, Math.PI * 2);
+        sctx.fill();
+
+        // Wet Asphalt Specular Puddle Reflection directly underneath the streetlamp!
+        var pud = proj(lampSide * 0.16, 0.90, zLamp);
+        var pudW = HA.clamp(98 / zLamp, 12, 66);
+        var pudH = HA.clamp(34 / zLamp, 5, 24);
+        var pGrad = sctx.createRadialGradient(pud.x, pud.y, 1, pud.x, pud.y, pudW);
+        if (isGreenLamp) {
+          pGrad.addColorStop(0, 'rgba(130, 248, 162, ' + (0.48 * lampFlicker) + ')');
+          pGrad.addColorStop(0.48, 'rgba(42, 134, 72, ' + (0.20 * lampFlicker) + ')');
+          pGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        } else {
+          pGrad.addColorStop(0, 'rgba(252, 204, 114, ' + (0.46 * lampFlicker) + ')');
+          pGrad.addColorStop(0.48, 'rgba(148, 96, 36, ' + (0.18 * lampFlicker) + ')');
+          pGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        }
+        sctx.save();
+        sctx.translate(pud.x, pud.y);
+        sctx.scale(1, pudH / Math.max(1, pudW));
+        sctx.fillStyle = pGrad;
+        sctx.beginPath();
+        sctx.arc(0, 0, pudW, 0, Math.PI * 2);
+        sctx.fill();
+        // Soft elongated wet-asphalt specular shimmer (feathered ellipse, zero hard rect!)
+        var shGrad = sctx.createRadialGradient(0, 0, 1, 0, 0, pudW * 0.42);
+        shGrad.addColorStop(0, isGreenLamp
+          ? ('rgba(155, 250, 185, ' + (0.34 * lampFlicker) + ')')
+          : ('rgba(255, 224, 148, ' + (0.32 * lampFlicker) + ')'));
+        shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        sctx.fillStyle = shGrad;
+        sctx.beginPath();
+        sctx.ellipse(0, pudW * 0.08, pudW * 0.22, pudW * 0.45, 0, 0, Math.PI * 2);
+        sctx.fill();
+        // Raindrop ripple ring inside puddle
+        var rip = ((t * 1.8 + worldIdx * 0.7) % 1);
+        sctx.strokeStyle = 'rgba(255, 232, 180, ' + ((1 - rip) * 0.32) + ')';
+        sctx.lineWidth = 1;
+        sctx.beginPath();
+        sctx.arc(Math.sin(worldIdx) * 8, 0, rip * pudW * 0.45, 0, Math.PI * 2);
+        sctx.stroke();
+        sctx.restore();
+        sctx.restore();
+      }
+
+      // Hanging Jemuran Laundry Line (every 4th bay, violent sway + palm print during 'laundry' anomaly)
+      if ((Math.abs(worldIdx) % 4) === 2 && b >= 1 && b <= 3) {
+        var zLaun = (zNear + zFar) * 0.5;
+        var lcL = proj(-0.92, -0.58, zLaun);
+        var lcR = proj(0.92, -0.58, zLaun);
+        var isAnomLaun = (state.activeBlockAnom === 'laundry' && !lookingBack);
+        var sway = Math.sin(t * (isAnomLaun ? 8.5 : 1.9) + worldIdx) * (isAnomLaun ? 8 : 2);
+        sctx.strokeStyle = '#20242a';
+        sctx.lineWidth = 1;
+        sctx.beginPath();
+        sctx.moveTo(lcL.x, lcL.y);
+        sctx.lineTo(lcR.x, lcR.y);
+        sctx.stroke();
+
+        var clothW = (lcR.x - lcL.x) * 0.30;
+        var clothH = clothW * 1.25;
+        var clothX = (lcL.x + lcR.x) * 0.5 - clothW * 0.5;
+        var cShade = Math.round(52 + fog * 68);
+        sctx.fillStyle = 'rgb(' + cShade + ',' + Math.round(cShade * 1.03) + ',' + Math.round(cShade * 1.06) + ')';
+        sctx.beginPath();
+        sctx.moveTo(clothX, lcL.y);
+        sctx.lineTo(clothX + clothW, lcL.y);
+        sctx.lineTo(clothX + clothW + sway, lcL.y + clothH);
+        sctx.lineTo(clothX + sway, lcL.y + clothH);
+        sctx.closePath();
+        sctx.fill();
+        if (isAnomLaun) {
+          sctx.fillStyle = 'rgba(138, 18, 22, ' + (0.45 + fog * 0.4) + ')';
+          sctx.fillRect(clothX + clothW * 0.35 + sway * 0.4, lcL.y + clothH * 0.38, Math.max(3, clothW * 0.28), Math.max(4, clothH * 0.25));
+        }
+      }
+
+      // Unmanned Bakso Cart silhouette during 'bakso' anomaly
+      if (!lookingBack && state.activeBlockAnom === 'bakso' && b === 2) {
+        var zBak = (zNear + zFar) * 0.5;
+        var bp = proj(0.42, 0.88, zBak);
+        var bh = HA.clamp(120 / zBak, 18, 72);
+        var bw = bh * 0.72;
+        sctx.fillStyle = '#2b241e';
+        sctx.fillRect(bp.x - bw * 0.5, bp.y - bh, bw, bh);
+        sctx.fillStyle = '#48524a';
+        sctx.fillRect(bp.x - bw * 0.42, bp.y - bh * 0.82, bw * 0.84, bh * 0.34);
+        // White porcelain bowl on cart
+        sctx.fillStyle = '#d6dad4';
+        sctx.fillRect(bp.x - bw * 0.14, bp.y - bh * 0.46, Math.max(4, bw * 0.24), Math.max(3, bh * 0.1));
+      }
+    }
+
+    // 4. HARMLESS FAKE-OUTS: HANGING NEIGHBOR RAINCOAT & DARTING STRAY CAT
+    if (!lookingBack) {
+      for (var c = 0; c < state.coatSpots.length; c++) {
+        var zCoat = state.coatSpots[c] - state.dist;
+        if (zCoat > 1.8 && zCoat < 16) {
+          var cp = proj(0.68, 0.82, zCoat);
+          var ch = HA.clamp(135 / zCoat, 16, 86);
+          var cw = ch * 0.36;
+          // Suspicious human-sized silhouette hanging on bamboo rack!
+          sctx.fillStyle = '#2d2b22';
+          sctx.beginPath();
+          sctx.moveTo(cp.x - cw * 0.35, cp.y - ch);
+          sctx.lineTo(cp.x + cw * 0.35, cp.y - ch);
+          sctx.lineTo(cp.x + cw * 0.55, cp.y - ch * 0.18);
+          sctx.lineTo(cp.x - cw * 0.55, cp.y - ch * 0.18);
+          sctx.closePath();
+          sctx.fill();
+          // Hood droop
+          sctx.fillStyle = '#22201a';
+          sctx.fillRect(cp.x - cw * 0.22, cp.y - ch - cw * 0.25, cw * 0.44, cw * 0.3);
+        }
+      }
+
+      if (state.fakeCat) {
+        var catP = proj(state.fakeCat.x, 0.88, state.fakeCat.zDist);
+        var catS = HA.clamp(38 / state.fakeCat.zDist, 6, 22);
+        sctx.fillStyle = '#07080a';
+        sctx.fillRect(catP.x - catS * 0.5, catP.y - catS * 0.45, catS, catS * 0.45);
+        sctx.fillRect(catP.x + catS * 0.35, catP.y - catS * 0.72, catS * 0.35, catS * 0.35);
+        // Tiny reflective cat eyes
+        sctx.fillStyle = '#d4e89a';
+        sctx.fillRect(catP.x + catS * 0.52, catP.y - catS * 0.62, 2, 1);
+      }
+    }
+
+    // 5. MULTI-FRAME FULL-HEIGHT UNCANNY ENTITIES (6 FPS 2-FRAME STUTTER!)
+    var animFrame = (Math.floor(t * 6) & 1); // 6 FPS uncanny stop-motion stutter!
+
+    // Helper: Draws a full-height standing Indonesian apparition with grounded body + wet puddle reflection
+    function drawStandingEntity(arch, footX, footY, totalH, alpha) {
+      var spList = assets.portraits[arch] || assets.portraits.shadow;
+      var sp = spList[animFrame];
+      var isPocong = arch === 'pocong';
+      var bodyW = totalH * (isPocong ? 0.28 : 0.34);
+
+      sctx.save();
+      sctx.globalAlpha = alpha;
+
+      // Ground contact shadow + faint inverted wet-asphalt reflection
+      sctx.fillStyle = 'rgba(0, 0, 0, 0.74)';
+      sctx.beginPath();
+      sctx.ellipse(footX, footY, bodyW * 0.68, Math.max(3, bodyW * 0.18), 0, 0, Math.PI * 2);
+      sctx.fill();
+
+      var refGrad = sctx.createLinearGradient(0, footY, 0, footY + totalH * 0.38);
+      refGrad.addColorStop(0, isPocong ? 'rgba(155, 148, 128, 0.22)' : 'rgba(6, 7, 10, 0.44)');
+      refGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      sctx.fillStyle = refGrad;
+      sctx.fillRect(footX - bodyW * 0.34, footY + 1, bodyW * 0.68, totalH * 0.36);
+
+      if (isPocong) {
+        // Tall full-body grave-soiled burial shroud (kain kafan) tapering to bound ankles
+        var shroudGrad = sctx.createLinearGradient(footX - bodyW * 0.5, footY - totalH, footX + bodyW * 0.5, footY);
+        shroudGrad.addColorStop(0, '#c2baa2');
+        shroudGrad.addColorStop(0.45, '#9d957f');
+        shroudGrad.addColorStop(0.82, '#6c6556');
+        shroudGrad.addColorStop(1, '#3d3930');
+        sctx.fillStyle = shroudGrad;
+        sctx.beginPath();
+        sctx.moveTo(footX - bodyW * 0.48, footY - totalH * 0.62);
+        sctx.lineTo(footX + bodyW * 0.48, footY - totalH * 0.62);
+        sctx.lineTo(footX + bodyW * 0.34, footY - totalH * 0.14);
+        sctx.lineTo(footX + bodyW * 0.20, footY);
+        sctx.lineTo(footX - bodyW * 0.20, footY);
+        sctx.lineTo(footX - bodyW * 0.34, footY - totalH * 0.14);
+        sctx.closePath();
+        sctx.fill();
+
+        // Dark vertical linen crease & horizontal cloth rope ties (tali pocong pinggang & kaki)
+        sctx.fillStyle = 'rgba(26, 22, 18, 0.55)';
+        sctx.fillRect(footX - 1, footY - totalH * 0.60, 2, totalH * 0.56);
+        sctx.fillRect(footX - bodyW * 0.41, footY - totalH * 0.42, bodyW * 0.82, Math.max(2, totalH * 0.025));
+        sctx.fillRect(footX - bodyW * 0.29, footY - totalH * 0.14, bodyW * 0.58, Math.max(2, totalH * 0.025));
+
+        // Chiaroscuro multi-frame shrouded head & shoulders perched seamlessly atop body
+        var headH = totalH * 0.46;
+        var headW = headH * (sp.width / sp.height);
+        sctx.drawImage(sp, footX - headW * 0.5, footY - totalH, headW, headH);
+      } else {
+        // Tall gaunt rain-soaked dark silhouette / torn long dress down to wet asphalt
+        var gownGrad = sctx.createLinearGradient(footX, footY - totalH * 0.68, footX, footY);
+        gownGrad.addColorStop(0, '#0a0b0e');
+        gownGrad.addColorStop(0.65, '#121318');
+        gownGrad.addColorStop(1, '#050608');
+        sctx.fillStyle = gownGrad;
+        sctx.beginPath();
+        sctx.moveTo(footX - bodyW * 0.44, footY - totalH * 0.64);
+        sctx.lineTo(footX + bodyW * 0.44, footY - totalH * 0.64);
+        sctx.lineTo(footX + bodyW * 0.56, footY);
+        sctx.lineTo(footX - bodyW * 0.56, footY);
+        sctx.closePath();
+        sctx.fill();
+
+        // Hanging gaunt arms along sides
+        sctx.strokeStyle = 'rgba(18, 19, 24, 0.9)';
+        sctx.lineWidth = Math.max(2, bodyW * 0.14);
+        sctx.beginPath();
+        sctx.moveTo(footX - bodyW * 0.42, footY - totalH * 0.60);
+        sctx.lineTo(footX - bodyW * 0.54, footY - totalH * 0.24);
+        sctx.moveTo(footX + bodyW * 0.42, footY - totalH * 0.60);
+        sctx.lineTo(footX + bodyW * 0.54, footY - totalH * 0.24);
+        sctx.stroke();
+
+        // Chiaroscuro multi-frame uncanny face & wet hair seamlessly atop tall shoulders
+        var pH = totalH * 0.44;
+        var pW = pH * (sp.width / sp.height);
+        sctx.drawImage(sp, footX - pW * 0.5, footY - totalH, pW, pH);
+      }
+
+      sctx.restore();
+    }
+
+    // A. Start-screen tall distant silhouette standing beneath wet alley mist
+    if (state.mode === 'start') {
+      var stVis = (Math.sin(t * 0.7) > 0.25 || state.lightning > 0.2) ? 0.84 : 0.34;
+      var stP = proj(0.05, 0.90, 11.2);
+      drawStandingEntity('shadow', stP.x, stP.y, 112, stVis);
+    }
+
+    // B. Front Alley Hazard (when looking forward)
+    if (!lookingBack && state.activeFront && !state.activeFront.resolved && state.mode === 'playing') {
+      var f = state.activeFront;
+      var fz = Math.max(1.8, f.zDist);
+      if (f.kind === 'deadend') {
+        var bTL = proj(-1.02, -1.04, fz);
+        var bBR = proj(1.02, 0.94, fz);
+        sctx.drawImage(assets.brick, bTL.x, bTL.y, bBR.x - bTL.x, bBR.y - bTL.y);
+      } else if (f.kind === 'wallhead') {
+        var whSp = (assets.portraits.kuntilanak || assets.portraits.old_woman)[animFrame];
+        var whP = proj(-0.74, -0.35, fz);
+        var whH = HA.clamp(140 / fz, 26, 160);
+        var whW = whH * (whSp.width / whSp.height);
+        var whFade = HA.clamp(1.0 - f.calmTime * 0.55, 0.15, 1.0);
+        sctx.save();
+        sctx.globalAlpha = whFade;
+        // Grounding shadow & pale gripping fingers clinging to left concrete wall crest
+        sctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+        sctx.beginPath();
+        sctx.ellipse(whP.x, whP.y - 1, whW * 0.44, Math.max(3, whH * 0.08), 0, 0, Math.PI * 2);
+        sctx.fill();
+        sctx.drawImage(whSp, whP.x - whW * 0.5, whP.y - whH, whW, whH);
+        sctx.fillStyle = 'rgba(176, 174, 162, 0.72)';
+        for (var fi = -1; fi <= 1; fi++) {
+          sctx.fillRect(whP.x + whW * 0.22 + fi * 2.5, whP.y - 3, 1.5, Math.max(3, whH * 0.07));
+        }
+        sctx.restore();
+      } else {
+        var fp = proj(0.0, 0.91, fz);
+        var fh = HA.clamp(290 / fz, 34, 245);
+        var fFade = HA.clamp(1.0 - f.calmTime * 0.55, 0.15, 1.0);
+        drawStandingEntity(f.archetype || 'pocong', fp.x, fp.y, fh, fFade);
+      }
+    }
+
+    // C. THE STALKER BEHIND YOU (visible when holding TOLEH BELAKANG!)
+    if (lookingBack && state.mode !== 'start') {
+      var sDist = (state.stalkerPhase === 'hunt_pass' || state.stalkerPhase === 'hunt_warn')
+        ? 2.4
+        : Math.max(2.2, state.stalkerDist);
+      var arch = sDist < 6.2 ? 'old_woman' : 'shadow';
+      var stalkX = Math.sin(t * 0.9) * 0.05;
+      var spPt = proj(stalkX, 0.92, sDist);
+      var sh = HA.clamp(310 / sDist, 38, 265);
+      var jx = (sDist < 5.0) ? (Math.random() - 0.5) * 2.2 : 0;
+      drawStandingEntity(arch, spPt.x + jx, spPt.y, sh, 0.96);
+    }
+
+    // 6. VOLUMETRIC FALLING RAIN STREAKS & DRIFTING ALLEY MIST/DUST MOTES
+    sctx.strokeStyle = 'rgba(178, 194, 212, 0.24)';
+    sctx.lineWidth = 1;
+    var rTick = t * 240;
+    sctx.beginPath();
+    for (var r = 0; r < 24; r++) {
+      var rx = ((r * 37 + rTick * 0.25) % W);
+      var ry = ((r * 61 + rTick * (1.2 + (r % 3) * 0.3)) % H);
+      sctx.moveTo(rx, ry);
+      sctx.lineTo(rx - 2, ry + 11);
+    }
+    sctx.stroke();
+
+    HA.updateAndDrawDust(sctx, assets.dustMotes, 1 / 60, t, W, H, 'rgba(204, 198, 184, 0.34)');
+
+    return {
+      vpX: vpX,
+      vpY: vpY,
+      emissiveBoxes: emissiveBoxes,
+      dawnAmt: dawnAmt
+    };
+  }
+
   function renderFrame() {
-    var anomId = state.anomaly ? state.anomaly.id : 'none';
-    var isRedSky = (anomId === 'redsky');
-    var isGreenLamp = (anomId === 'greenlamp');
-    var isDawn = (state.gang >= TARGET_GANG);
-
-    // Effective flashlight intensity (with flicker/strobe)
-    var torch = state.torchPower;
-    if (state.torchGlitching) {
-      var pulse = Math.sin(state.torchStrobe) * 0.5 + 0.5;
-      torch = Math.max(0.08, torch * (pulse > 0.35 ? 1.0 : 0.22));
+    // 3-Frame Lunging Jumpscare directly on main canvas!
+    if (state.mode === 'scare') {
+      var prog = 1.0 - HA.clamp(state.scareTimer / 0.78, 0, 1);
+      HA.drawLungingScare(mainCtx, W, H, state.scareArchetype, prog);
+      return;
     }
 
-    // Walking head-bob & subtle sway
-    var bobY = Math.round(Math.sin(state.walkPhase) * 4.2);
-    var swayX = Math.cos(state.walkPhase * 0.5) * 3.5;
-    var horizon = (RH >> 1) + bobY;
+    var sceneInfo = drawAlleyScene();
+    var t = state.elapsed;
+    var tens = computeTension();
 
-    // Atmosphere fog color + distant sky lightning illumination
-    var bolt = state.skyLightning;
-    var fogR = (isRedSky ? 42 : (isGreenLamp ? 6 : (isDawn ? 85 : 7))) + bolt * (isRedSky ? 42 : 28);
-    var fogG = (isRedSky ? 6 : (isGreenLamp ? 30 : (isDawn ? 76 : 9))) + bolt * (isRedSky ? 10 : 34);
-    var fogB = (isRedSky ? 8 : (isGreenLamp ? 14 : (isDawn ? 68 : 14))) + bolt * (isRedSky ? 14 : 46);
-    var fogDensity = isDawn ? 0.018 : (isRedSky ? 0.045 : (isGreenLamp ? 0.048 : 0.058));
+    // Handheld phone flashlight center & power
+    var beamCx = W * 0.5 + state.panX * 36 + (state.walking ? Math.cos(state.walkPhase) * 6 : Math.sin(t * 1.1) * 3);
+    var beamCy = H * 0.47 + (state.walking ? Math.sin(state.walkPhase * 2) * 5 : Math.cos(t * 0.9) * 2);
+    var beamPower = state.mode === 'start'
+      ? 0.85
+      : (state.torchOn ? 1.24 * state.torchFlicker : 0.05);
+    var ambient = state.mode === 'start'
+      ? 0.22
+      : (0.14 + sceneInfo.dawnAmt * 0.56 + (state.torchOn ? 0.04 : 0));
 
-    // 2. Camera vectors (Portrait FOV tuned for narrow alley, right = (dirY, -dirX))
-    var dirX = Math.cos(state.angle);
-    var dirY = Math.sin(state.angle);
-    var planeScale = 0.56;
-    var planeX = dirY * planeScale;
-    var planeY = -dirX * planeScale;
-
-    // Precompute screen projection of hanging lamps for wet glistening floor reflection bands
-    var lampRefl = [];
-    var invDetL = 1.0 / (planeX * dirY - dirX * planeY);
-    for (var li = 0; li < state.sprites.length; li++) {
-      var lsp = state.sprites[li];
-      if (lsp.type !== 'lamp') continue;
-      var ldx = lsp.x - state.px;
-      var ldy = lsp.y - state.py;
-      var ltx = invDetL * (dirY * ldx - dirX * ldy);
-      var lty = invDetL * (-planeY * ldx + planeX * ldy);
-      if (lty > 0.35 && lty < 15.0) {
-        var lxScreen = (RW * 0.5) * (1 + ltx / lty);
-        var lFlicker = 0.84 + Math.sin(state.elapsed * 19 + lsp.y) * 0.16;
-        lampRefl.push({ sx: lxScreen, dist: lty, glow: lFlicker });
-      }
-    }
-    var lampReflLen = lampRefl.length;
-
-    // 1. Render Sky (with lightning-lit clouds) & Wet Alley Pavement (with lamp reflections)
-    var flashCX = (RW >> 1) + swayX;
-    var flashCY = horizon + 12;
-
-    for (var y = 0; y < RH; y++) {
-      var rowOffset = y * RW;
-      if (y < horizon) {
-        // Night sky / crimson sky / Subuh dawn gradient + storm cloud glow during lightning
-        var skyT = y / Math.max(1, horizon);
-        var sr, sg, sb;
-        if (isRedSky) {
-          sr = 18 + skyT * 52 + bolt * 85;
-          sg = 2 + skyT * 8 + bolt * 24;
-          sb = 4 + skyT * 10 + bolt * 26;
-        } else if (isDawn) {
-          sr = 24 + skyT * 96;
-          sg = 32 + skyT * 82;
-          sb = 54 + skyT * 58;
-        } else {
-          sr = 4 + skyT * 9 + bolt * 58;
-          sg = 6 + skyT * 12 + bolt * 68;
-          sb = 11 + skyT * 18 + bolt * 92;
-        }
-
-        if (bolt > 0.08 && !isDawn) {
-          // Subtle backlit cloud bands across upper sky during lightning flash
-          var cloudBand = Math.sin(y * 0.14 + state.angle * 2.5) * 0.5 + 0.5;
-          for (var sx = 0; sx < RW; sx++) {
-            var cWave = (Math.sin(sx * 0.09 + y * 0.07 + state.angle * 4.0) * 0.5 + 0.5) * cloudBand;
-            var cr = clamp255(sr + cWave * bolt * (isRedSky ? 40 : 32));
-            var cg = clamp255(sg + cWave * bolt * (isRedSky ? 12 : 38));
-            var cb = clamp255(sb + cWave * bolt * (isRedSky ? 14 : 48));
-            buf32[rowOffset + sx] = isLittleEndian
-              ? (0xFF000000 | (cb << 16) | (cg << 8) | cr)
-              : ((cr << 24) | (cg << 16) | (cb << 8) | 0xFF);
-          }
-        } else {
-          var skyCol = isLittleEndian
-            ? (0xFF000000 | (clamp255(sb) << 16) | (clamp255(sg) << 8) | clamp255(sr))
-            : ((clamp255(sr) << 24) | (clamp255(sg) << 16) | (clamp255(sb) << 8) | 0xFF);
-          for (var sx2 = 0; sx2 < RW; sx2++) {
-            buf32[rowOffset + sx2] = skyCol;
-          }
-        }
-      } else {
-        // Wet alley ground illuminated by smartphone flashlight cone + hanging lamp reflections
-        var dy = y - horizon + 1;
-        var rowDist = (RH * 0.48) / dy;
-        var baseAtt = 1.0 / (1.0 + rowDist * rowDist * fogDensity);
-        var dyBeam = (y - flashCY) * 0.015;
-
-        // Check if this pavement depth band sits near a hanging alley lamp puddle reflection
-        var rowLampR = 0;
-        var rowLampG = 0;
-        var rowLampB = 0;
-        var activeLampSX = -999;
-        var activeLampSpan = 1;
-        for (var lr = 0; lr < lampReflLen; lr++) {
-          var lObj = lampRefl[lr];
-          var dDepth = Math.abs(rowDist - lObj.dist);
-          if (dDepth < 2.2) {
-            var depthGlow = (1.0 - dDepth / 2.2) * lObj.glow * baseAtt;
-            if (depthGlow > rowLampR) {
-              rowLampR = depthGlow;
-              activeLampSX = lObj.sx;
-              activeLampSpan = Math.max(8, 34 / Math.max(1, lObj.dist * 0.45));
-            }
-          }
-        }
-
-        for (var fx = 0; fx < RW; fx++) {
-          var dxBeam = (fx - flashCX) * 0.016;
-          var cone = Math.max(0, 1.0 - (dxBeam * dxBeam + dyBeam * dyBeam) * 1.15);
-          var light = (isDawn ? 0.58 : (0.08 + bolt * 0.24)) + cone * cone * torch * 1.12;
-          var sh = baseAtt * light;
-
-          // Subtle wet concrete grit & glistening puddle sheen
-          var puddleHash = ((fx * 13 + y * 29) ^ (y * 7)) & 7;
-          var grit = puddleHash * 2.2;
-          var addR = 0, addG = 0, addB = 0;
-
-          if (rowLampR > 0.02) {
-            var hDist = Math.abs(fx - activeLampSX) / activeLampSpan;
-            if (hDist < 1.0) {
-              var spec = (1.0 - hDist) * (1.0 - hDist) * rowLampR;
-              var shimmer = (puddleHash > 3) ? 1.35 : 0.72;
-              if (isGreenLamp) {
-                addR = spec * 32 * shimmer;
-                addG = spec * 142 * shimmer;
-                addB = spec * 58 * shimmer;
-              } else {
-                addR = spec * 128 * shimmer;
-                addG = spec * 96 * shimmer;
-                addB = spec * 42 * shimmer;
-              }
-            }
-          }
-
-          var fr = clamp255((36 + grit) * sh + fogR * (1 - baseAtt) + addR);
-          var fg = clamp255((37 + grit) * sh + fogG * (1 - baseAtt) + addG);
-          var fb = clamp255((42 + grit) * sh + fogB * (1 - baseAtt) + addB);
-
-          buf32[rowOffset + fx] = isLittleEndian
-            ? (0xFF000000 | (fb << 16) | (fg << 8) | fr)
-            : ((fr << 24) | (fg << 16) | (fb << 8) | 0xFF);
-        }
-      }
+    // Dread-beat snaps flashlight sputter right on the entity!
+    if (state.mode === 'dread') {
+      beamPower = state.dreadTimer > 0.18 ? 1.65 : 0.10;
+      ambient = 0.06;
     }
 
-    var map = state.map;
-    var mapH = state.mapH;
+    var eyelid = state.holdingBreath ? 0.18 : 0;
+    var chroma = (state.torchGlitchTimer > 0 || state.stalkerPhase === 'hunt_pass' || tens > 0.72) ? 2 : (tens > 0.45 ? 1 : 0);
 
-    // 3. DDA Wall Raycasting per column
-    for (var x = 0; x < RW; x++) {
-      var cameraX = (2 * x) / RW - 1;
-      var rayDirX = dirX + planeX * cameraX;
-      var rayDirY = dirY + planeY * cameraX;
-
-      var mapX = state.px | 0;
-      var mapY = state.py | 0;
-
-      var deltaDistX = (rayDirX === 0) ? 1e10 : Math.abs(1 / rayDirX);
-      var deltaDistY = (rayDirY === 0) ? 1e10 : Math.abs(1 / rayDirY);
-
-      var stepX, stepY, sideDistX, sideDistY;
-      if (rayDirX < 0) {
-        stepX = -1;
-        sideDistX = (state.px - mapX) * deltaDistX;
-      } else {
-        stepX = 1;
-        sideDistX = (mapX + 1.0 - state.px) * deltaDistX;
-      }
-      if (rayDirY < 0) {
-        stepY = -1;
-        sideDistY = (state.py - mapY) * deltaDistY;
-      } else {
-        stepY = 1;
-        sideDistY = (mapY + 1.0 - state.py) * deltaDistY;
-      }
-
-      var hit = 0;
-      var side = 0;
-      var steps = 0;
-      while (hit === 0 && steps < 34) {
-        if (sideDistX < sideDistY) {
-          sideDistX += deltaDistX;
-          mapX += stepX;
-          side = 0;
-        } else {
-          sideDistY += deltaDistY;
-          mapY += stepY;
-          side = 1;
-        }
-        if (mapX < 0 || mapX >= 4 || mapY < 0 || mapY >= mapH) {
-          hit = T_WALL;
-          break;
-        }
-        var cell = map[mapY * 4 + mapX];
-        if (cell > 0) hit = cell;
-        steps++;
-      }
-
-      var perpWallDist = (side === 0) ? (sideDistX - deltaDistX) : (sideDistY - deltaDistY);
-      if (perpWallDist < 0.08) perpWallDist = 0.08;
-      zBuffer[x] = perpWallDist;
-
-      var lineHeight = Math.floor((RH * 0.94) / perpWallDist);
-      var drawStart = horizon - (lineHeight >> 1);
-      var drawEnd = drawStart + lineHeight;
-      var clampedStart = drawStart < 0 ? 0 : drawStart;
-      var clampedEnd = drawEnd >= RH ? RH - 1 : drawEnd;
-
-      // Exact texture X coordinate
-      var wallX = (side === 0)
-        ? (state.py + perpWallDist * rayDirY)
-        : (state.px + perpWallDist * rayDirX);
-      wallX -= Math.floor(wallX);
-
-      var texX = (wallX * TEX) | 0;
-      if ((side === 0 && rayDirX > 0) || (side === 1 && rayDirY < 0)) {
-        texX = TEX - texX - 1;
-      }
-
-      var tex = textures[hit] || textures[T_WALL];
-      var distAtt = 1.0 / (1.0 + perpWallDist * perpWallDist * fogDensity);
-      var sideMul = (side === 1) ? 0.84 : 1.0;
-
-      // Flashlight horizontal beam falloff for this column
-      var dxC = (x - flashCX) * 0.0155;
-      var dx2 = dxC * dxC;
-
-      var stepTex = TEX / Math.max(1, lineHeight);
-      var texPos = (clampedStart - drawStart) * stepTex;
-
-      for (var wy = clampedStart; wy <= clampedEnd; wy++) {
-        var texY = (texPos | 0) & (TEX - 1);
-        texPos += stepTex;
-
-        var ti = ((texY * TEX + texX) << 2);
-        var tr = tex[ti];
-        var tg = tex[ti + 1];
-        var tb = tex[ti + 2];
-        var emissive = tex[ti + 3];
-
-        var dyC = (wy - flashCY) * 0.014;
-        var coneW = Math.max(0, 1.0 - (dx2 + dyC * dyC) * 1.1);
-        var ambient = (isDawn ? 0.62 : (isRedSky ? 0.16 : 0.085)) + bolt * 0.28;
-        var shade = (ambient + coneW * coneW * torch * 1.25) * distAtt * sideMul;
-
-        if (emissive > 0) {
-          var emFactor = (emissive / 255) * (0.45 + 0.55 * distAtt);
-          if (emFactor > shade) shade = emFactor;
-        }
-
-        var r = clamp255(tr * shade + fogR * (1 - distAtt));
-        var g = clamp255(tg * shade + fogG * (1 - distAtt));
-        var b = clamp255(tb * shade + fogB * (1 - distAtt));
-
-        buf32[wy * RW + x] = isLittleEndian
-          ? (0xFF000000 | (b << 16) | (g << 8) | r)
-          : ((r << 24) | (g << 16) | (b << 8) | 0xFF);
-      }
-    }
-
-    // 4. Z-Buffered 2D Sprites (lamps, laundry, pocong, shadow, props)
-    renderSprites(dirX, dirY, planeX, planeY, horizon, flashCX, flashCY, torch, fogR, fogG, fogB, fogDensity, isDawn);
-
-    // 5. Falling alley rain + glistening wet-lens raindrop streaks (ultra-fast)
-    if (!isDawn) {
-      var rainCol = isLittleEndian ? 0xFF5D524C : 0x4C525DFF;
-      var dropBright = isLittleEndian ? 0xFFA8988C : 0x8C98A8FF;
-      var dropTail = isLittleEndian ? 0xFF4C4440 : 0x40444CFF;
-      var tick = (state.elapsed * 60) | 0;
-      for (var rIdx = 0; rIdx < 16; rIdx++) {
-        var rx = ((rIdx * 37 + tick * 3) % (RW - 2)) + 1;
-        var ry = ((rIdx * 53 + tick * 7) % (RH - 8)) + 2;
-        buf32[ry * RW + rx] = rainCol;
-        buf32[(ry + 2) * RW + (rx - 1)] = rainCol;
-      }
-      // 5 slow wet-lens raindrop streaks trickling vertically down the smartphone camera lens
-      var slowTick = (state.elapsed * 11) | 0;
-      for (var dIdx = 0; dIdx < 5; dIdx++) {
-        var dxL = (dIdx * 31 + 19) % (RW - 8) + 4;
-        var dyL = (dIdx * 47 + slowTick * (1 + (dIdx & 1))) % (RH - 14) + 6;
-        buf32[dyL * RW + dxL] = dropBright;
-        buf32[(dyL - 2) * RW + dxL] = dropTail;
-        buf32[(dyL - 4) * RW + dxL] = dropTail;
-      }
-    }
-
-    ctx.putImageData(imgData, 0, 0);
-
-    // 6. Chiaroscuro peripheral edge peek (Gang 2+ haunted), dark adaptation & PS1/Bodycam post-FX pass
-    if (peripheral && state.gang >= 2 && state.gang < TARGET_GANG && state.anomaly !== null) {
-      peripheral.draw(ctx, RW, RH, state.elapsed);
-    }
-    if (darkAdapt) {
-      darkAdapt.draw(ctx, RW, RH);
-    }
-    if (window.HorrorFX && window.HorrorFX.drawPostFX) {
-      window.HorrorFX.drawPostFX(ctx, RW, RH, state.elapsed, computeTension(), 'bodycam');
-    }
+    HA.renderNightPass(sctx, mainCtx, outImg, {
+      mode: 'flashlight',
+      beamCx: beamCx,
+      beamCy: beamCy,
+      beamRadius: state.torchOn ? 148 : 96,
+      beamPower: beamPower,
+      ambient: ambient,
+      flash: state.lightning,
+      darkBlind: state.darkBlind,
+      panic: tens,
+      eyelidAmt: eyelid,
+      time: t,
+      chromaShift: chroma,
+      emissiveBoxes: sceneInfo.emissiveBoxes
+    });
   }
 
-  function renderSprites(dirX, dirY, planeX, planeY, horizon, flashCX, flashCY, torch, fogR, fogG, fogB, fogDensity, isDawn) {
-    var list = state.sprites;
-    if (!list.length) return;
-
-    // Sort indices far-to-near
-    var order = [];
-    for (var i = 0; i < list.length; i++) {
-      if (list[i].visible === false) continue;
-      var dx = list[i].x - state.px;
-      var dy = list[i].y - state.py;
-      order.push({ sp: list[i], dist2: dx * dx + dy * dy });
-    }
-    order.sort(function (a, b) { return b.dist2 - a.dist2; });
-
-    var invDet = 1.0 / (planeX * dirY - dirX * planeY);
-
-    for (var s = 0; s < order.length; s++) {
-      var sp = order[s].sp;
-      var sprX = sp.x - state.px;
-      var sprY = sp.y - state.py;
-
-      var transformX = invDet * (dirY * sprX - dirX * sprY);
-      var transformY = invDet * (-planeY * sprX + planeX * sprY);
-      if (transformY <= 0.25) continue;
-
-      var spriteScreenX = Math.floor((RW / 2) * (1 + transformX / transformY));
-      var vMoveScreen = Math.floor((sp.vMove || 0) / transformY);
-
-      var spriteH = Math.abs(Math.floor((RH * 0.94 * (sp.scale || 1)) / transformY));
-      var spriteW = Math.floor(spriteH * 0.85);
-      if (spriteH < 2 || spriteW < 2) continue;
-
-      var drawStartY = horizon - (spriteH >> 1) + vMoveScreen;
-      var drawEndY = drawStartY + spriteH;
-      var drawStartX = spriteScreenX - (spriteW >> 1);
-      var drawEndX = drawStartX + spriteW;
-
-      var sx0 = drawStartX < 0 ? 0 : drawStartX;
-      var sx1 = drawEndX >= RW ? RW - 1 : drawEndX;
-      var sy0 = drawStartY < 0 ? 0 : drawStartY;
-      var sy1 = drawEndY >= RH ? RH - 1 : drawEndY;
-
-      var tex = spritesTex[sp.id];
-      if (!tex) continue;
-
-      var distAtt = 1.0 / (1.0 + transformY * transformY * fogDensity);
-      var lampFlicker = (sp.type === 'lamp') ? (0.85 + Math.sin(state.elapsed * 19 + sp.y) * 0.15) : 1.0;
-
-      for (var stripe = sx0; stripe <= sx1; stripe++) {
-        if (transformY >= zBuffer[stripe]) continue;
-        var texX = Math.floor(((stripe - drawStartX) * TEX) / spriteW);
-        if (texX < 0 || texX >= TEX) continue;
-
-        var dxC = (stripe - flashCX) * 0.0155;
-        var dx2 = dxC * dxC;
-
-        for (var y = sy0; y <= sy1; y++) {
-          var texY = Math.floor(((y - drawStartY) * TEX) / spriteH);
-          if (texY < 0 || texY >= TEX) continue;
-
-          var ti = ((texY * TEX + texX) << 2);
-          var alpha = tex[ti + 3];
-          if (alpha < 128) continue;
-
-          var tr = tex[ti];
-          var tg = tex[ti + 1];
-          var tb = tex[ti + 2];
-
-          var r, g, b;
-          if (alpha === 254) {
-            // Self-lit emissive pixel (lamp bulb / glowing eyes)
-            var em = (0.55 + 0.45 * distAtt) * lampFlicker;
-            r = clamp255(tr * em);
-            g = clamp255(tg * em);
-            b = clamp255(tb * em);
-          } else {
-            var dyC = (y - flashCY) * 0.014;
-            var cone = Math.max(0, 1.0 - (dx2 + dyC * dyC) * 1.05);
-            var shade = ((isDawn ? 0.58 : 0.1) + cone * cone * torch * 1.25) * distAtt;
-            r = clamp255(tr * shade + fogR * (1 - distAtt));
-            g = clamp255(tg * shade + fogG * (1 - distAtt));
-            b = clamp255(tb * shade + fogB * (1 - distAtt));
-          }
-
-          buf32[y * RW + stripe] = isLittleEndian
-            ? (0xFF000000 | (b << 16) | (g << 8) | r)
-            : ((r << 24) | (g << 16) | (b << 8) | 0xFF);
-        }
-      }
-    }
-  }
-
-  // ==================== CONTROLS (1-THUMB TOUCH + DESKTOP) ====================
-  function clearPressedButtons() {
-    btnForward.classList.remove('pressed');
-    btnLeft.classList.remove('pressed');
-    btnRight.classList.remove('pressed');
-    btnTurn180.classList.remove('pressed');
-    btnTorch.classList.remove('pressed');
-  }
-
-  function bindHoldButton(btn, key) {
+  // ==================== INPUTS (setPointerCapture ON ALL HOLD BUTTONS!) ====================
+  function bindHoldControl(btn, key, onDownExtra) {
+    var activeId = null;
     function down(e) {
+      if (state.mode !== 'playing') return;
       e.preventDefault();
       window.GangAudio.resume();
+      activeId = e.pointerId;
+      if (btn.setPointerCapture) {
+        try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+      }
       input[key] = true;
-      btn.classList.add('pressed');
-      window.GangAudio.vibrate(10, null, false);
+      btn.classList.add('held');
+      window.GangAudio.vibrate(8, null, false);
+      if (onDownExtra) onDownExtra();
     }
     function up(e) {
-      e.preventDefault();
+      if (activeId !== null && e.pointerId !== undefined && e.pointerId !== activeId) return;
+      activeId = null;
       input[key] = false;
-      btn.classList.remove('pressed');
+      btn.classList.remove('held');
     }
     btn.addEventListener('pointerdown', down);
     btn.addEventListener('pointerup', up);
     btn.addEventListener('pointercancel', up);
-    btn.addEventListener('pointerleave', up);
+    btn.addEventListener('lostpointercapture', up);
   }
 
-  bindHoldButton(btnForward, 'forward');
-  bindHoldButton(btnLeft, 'left');
-  bindHoldButton(btnRight, 'right');
-
-  window.addEventListener('pointerup', function () {
-    input.forward = input.left = input.right = false;
-    clearPressedButtons();
-  });
-
-  btnTurn180.addEventListener('pointerdown', function (e) {
-    e.preventDefault();
-    window.GangAudio.resume();
-    btnTurn180.classList.add('pressed');
-    triggerTurn180();
-  });
-  btnTurn180.addEventListener('pointerup', function () { btnTurn180.classList.remove('pressed'); });
-  btnTurn180.addEventListener('pointercancel', function () { btnTurn180.classList.remove('pressed'); });
+  bindHoldControl(btnWalk, 'walk');
+  bindHoldControl(btnLookback, 'lookBack');
+  bindHoldControl(btnHold, 'holdBreath');
 
   btnTorch.addEventListener('pointerdown', function (e) {
     e.preventDefault();
-    window.GangAudio.resume();
-    btnTorch.classList.add('pressed');
-    tapFlashlight();
-  });
-  btnTorch.addEventListener('pointerup', function () { btnTorch.classList.remove('pressed'); });
-  btnTorch.addEventListener('pointercancel', function () { btnTorch.classList.remove('pressed'); });
-
-  btnMute.addEventListener('click', function () {
-    window.GangAudio.init();
-    window.GangAudio.toggleMute();
-    syncMuteButton();
+    toggleTorch();
   });
 
-  // Canvas drag-to-look + double-tap flashlight
-  var dragActive = false;
-  var dragPointerId = null;
-  var lastDragX = 0;
-  var dragStartX = 0;
-  var dragStartY = 0;
-  var lastTapTime = 0;
-
-  viewportWrap.addEventListener('pointerdown', function (e) {
-    if (e.target.closest('button')) return;
-    if (state.mode !== 'playing') return;
+  // Canvas drag to aim handheld flashlight + double-tap to toggle flashlight
+  var dragId = null, dragLastX = 0, dragStartX = 0, dragStartY = 0, lastTap = 0;
+  stageWrap.addEventListener('pointerdown', function (e) {
+    if (e.target.closest('button') || state.mode !== 'playing') return;
     e.preventDefault();
     window.GangAudio.resume();
-    dragActive = true;
-    dragPointerId = e.pointerId;
-    lastDragX = e.clientX;
+    dragId = e.pointerId;
+    dragLastX = e.clientX;
     dragStartX = e.clientX;
     dragStartY = e.clientY;
-    if (viewportWrap.setPointerCapture) {
-      try { viewportWrap.setPointerCapture(e.pointerId); } catch (err) {}
+    if (stageWrap.setPointerCapture) {
+      try { stageWrap.setPointerCapture(e.pointerId); } catch (err) {}
     }
   });
-
-  viewportWrap.addEventListener('pointermove', function (e) {
-    if (!dragActive || e.pointerId !== dragPointerId || state.mode !== 'playing') return;
-    e.preventDefault();
-    var dx = e.clientX - lastDragX;
-    lastDragX = e.clientX;
-    if (dx > 1.5) state.lastDragDir = 1;
-    else if (dx < -1.5) state.lastDragDir = -1;
-    rotateCamera(-dx * 0.0085);
+  stageWrap.addEventListener('pointermove', function (e) {
+    if (dragId === null || e.pointerId !== dragId || state.mode !== 'playing') return;
+    var dx = e.clientX - dragLastX;
+    dragLastX = e.clientX;
+    state.panX = HA.clamp(state.panX + dx * 0.008, -1, 1);
   });
-
-  function endDrag(e) {
-    if (!dragActive || e.pointerId !== dragPointerId) return;
-    dragActive = false;
-    dragPointerId = null;
-
-    // Detect crisp tap -> double-tap to stabilize flashlight
-    var moved = Math.hypot(e.clientX - dragStartX, e.clientY - dragStartY);
-    if (moved < 14) {
+  function endStageDrag(e) {
+    if (dragId === null || e.pointerId !== dragId) return;
+    dragId = null;
+    if (Math.hypot(e.clientX - dragStartX, e.clientY - dragStartY) < 14) {
       var now = Date.now();
-      if (now - lastTapTime < 340) {
-        tapFlashlight();
-        lastTapTime = 0;
+      if (now - lastTap < 320) {
+        toggleTorch();
+        lastTap = 0;
       } else {
-        lastTapTime = now;
+        lastTap = now;
       }
     }
   }
-  viewportWrap.addEventListener('pointerup', endDrag);
-  viewportWrap.addEventListener('pointercancel', endDrag);
+  stageWrap.addEventListener('pointerup', endStageDrag);
+  stageWrap.addEventListener('pointercancel', endStageDrag);
 
-  // Desktop keyboard support
+  // Desktop keyboard controls
   window.addEventListener('keydown', function (e) {
     if (state.mode !== 'playing') return;
     var k = e.key.toLowerCase();
-    if (k === 'w' || e.key === 'ArrowUp') { input.forward = true; btnForward.classList.add('pressed'); }
-    else if (k === 's' || e.key === 'ArrowDown') { input.backward = true; }
-    else if (k === 'a' || e.key === 'ArrowLeft') { input.left = true; btnLeft.classList.add('pressed'); }
-    else if (k === 'd' || e.key === 'ArrowRight') { input.right = true; btnRight.classList.add('pressed'); }
-    else if (k === 'q' || k === 'r' || e.key === 'Shift') { triggerTurn180(); }
-    else if (k === 'f' || e.code === 'Space') { e.preventDefault(); tapFlashlight(); }
-    else if (k === 'm') {
-      window.GangAudio.toggleMute();
-      syncMuteButton();
-    }
+    if (k === 'w' || e.key === 'ArrowUp') { input.walk = true; btnWalk.classList.add('held'); }
+    else if (k === 's' || e.key === 'ArrowDown' || k === 'q') { input.lookBack = true; btnLookback.classList.add('held'); }
+    else if (k === 'shift' || e.code === 'Space') { e.preventDefault(); input.holdBreath = true; btnHold.classList.add('held'); }
+    else if (k === 'a' || e.key === 'ArrowLeft') { input.panLeft = true; }
+    else if (k === 'd' || e.key === 'ArrowRight') { input.panRight = true; }
+    else if (k === 'f' && !e.repeat) { toggleTorch(); }
+    else if (k === 'm' && !e.repeat) { window.GangAudio.toggleMute(); syncMuteUI(); }
   });
-
   window.addEventListener('keyup', function (e) {
     var k = e.key.toLowerCase();
-    if (k === 'w' || e.key === 'ArrowUp') { input.forward = false; btnForward.classList.remove('pressed'); }
-    else if (k === 's' || e.key === 'ArrowDown') { input.backward = false; }
-    else if (k === 'a' || e.key === 'ArrowLeft') { input.left = false; btnLeft.classList.remove('pressed'); }
-    else if (k === 'd' || e.key === 'ArrowRight') { input.right = false; btnRight.classList.remove('pressed'); }
+    if (k === 'w' || e.key === 'ArrowUp') { input.walk = false; btnWalk.classList.remove('held'); }
+    else if (k === 's' || e.key === 'ArrowDown' || k === 'q') { input.lookBack = false; btnLookback.classList.remove('held'); }
+    else if (k === 'shift' || e.code === 'Space') { input.holdBreath = false; btnHold.classList.remove('held'); }
+    else if (k === 'a' || e.key === 'ArrowLeft') { input.panLeft = false; }
+    else if (k === 'd' || e.key === 'ArrowRight') { input.panRight = false; }
   });
 
-  // Start, replay & Codex modal buttons
+  // UI Buttons
   btnStart.addEventListener('click', startNewRun);
   btnRetry.addEventListener('click', startNewRun);
   btnPlayAgain.addEventListener('click', startNewRun);
+  btnMute.addEventListener('click', function () {
+    window.GangAudio.init();
+    window.GangAudio.toggleMute();
+    syncMuteUI();
+  });
+
   if (btnCodexStart) btnCodexStart.addEventListener('click', openCodex);
+  if (btnCodexHud) btnCodexHud.addEventListener('click', openCodex);
   if (btnCodexWin) btnCodexWin.addEventListener('click', openCodex);
   if (btnCodexClose) btnCodexClose.addEventListener('click', closeCodex);
-  if (modalCodex) {
-    modalCodex.addEventListener('click', function (e) {
-      if (e.target === modalCodex) closeCodex();
-    });
-  }
+  modalCodex.addEventListener('click', function (e) { if (e.target === modalCodex) closeCodex(); });
 
-  // Opt-In Microphone Terror Toggle (NEVER auto-prompts on load!)
+  // Opt-in Microphone toggle (no emojis!)
   if (btnMicToggle) {
     btnMicToggle.addEventListener('click', function () {
       if (!mic || !mic.isSupported()) {
-        btnMicToggle.textContent = '\uD83C\uDF99\uFE0F MIKROFON TIDAK DIDUKUNG';
-        btnMicToggle.setAttribute('aria-pressed', 'false');
-        btnMicToggle.classList.remove('mic-active');
-        btnMicToggle.classList.add('mic-denied');
+        micChipLbl.textContent = 'Mic: N/A';
+        btnMicToggle.classList.add('denied');
         return;
       }
       if (mic.isEnabled()) {
         mic.disable();
-        btnMicToggle.textContent = '\uD83C\uDF99\uFE0F MODE MIKROFON: MATI (OPSIONAL)';
+        micChipLbl.textContent = 'Mic: Mati';
         btnMicToggle.setAttribute('aria-pressed', 'false');
-        btnMicToggle.classList.remove('mic-active', 'mic-denied');
-        if (hudMicDot) hudMicDot.classList.add('hidden');
+        btnMicToggle.classList.remove('active', 'denied');
         return;
       }
-      btnMicToggle.textContent = '\uD83C\uDF99\uFE0F MEMINTA IZIN MIKROFON...';
+      micChipLbl.textContent = 'Mic: ...';
       mic.enable().then(function (res) {
         if (res && res.ok) {
-          btnMicToggle.textContent = '\uD83C\uDF99\uFE0F MODE MIKROFON: AKTIF (JANGAN BERTERIAK)';
+          micChipLbl.textContent = 'Mic: Aktif';
           btnMicToggle.setAttribute('aria-pressed', 'true');
-          btnMicToggle.classList.add('mic-active');
-          btnMicToggle.classList.remove('mic-denied');
-          if (hudMicDot) hudMicDot.classList.remove('hidden');
+          btnMicToggle.classList.add('active');
+          btnMicToggle.classList.remove('denied');
         } else {
-          btnMicToggle.textContent = (res && res.status === 'unsupported')
-            ? '\uD83C\uDF99\uFE0F MIKROFON TIDAK DIDUKUNG'
-            : '\uD83C\uDF99\uFE0F MIKROFON DITOLAK (MODE NORMAL)';
+          micChipLbl.textContent = 'Mic: Ditolak';
           btnMicToggle.setAttribute('aria-pressed', 'false');
-          btnMicToggle.classList.remove('mic-active');
-          btnMicToggle.classList.add('mic-denied');
-          if (hudMicDot) hudMicDot.classList.add('hidden');
+          btnMicToggle.classList.remove('active');
+          btnMicToggle.classList.add('denied');
         }
       });
     });
   }
 
-  // Opt-In Gyroscope Look Toggle (NEVER auto-prompts on load; iOS requestPermission safe)
+  // Opt-in Gyroscope toggle (no emojis!)
   if (btnGyroToggle) {
     btnGyroToggle.addEventListener('click', function () {
       if (!gyro || !gyro.isSupported()) {
-        btnGyroToggle.textContent = '\uD83E\uDDED GYROSCOPE TIDAK DIDUKUNG';
-        btnGyroToggle.setAttribute('aria-pressed', 'false');
-        btnGyroToggle.classList.remove('gyro-active');
-        btnGyroToggle.classList.add('mic-denied');
+        gyroChipLbl.textContent = 'Gyro: N/A';
+        btnGyroToggle.classList.add('denied');
         return;
       }
       if (gyro.isEnabled()) {
         gyro.disable();
-        btnGyroToggle.textContent = '\uD83E\uDDED GYROSCOPE: MATI (OPSIONAL)';
+        gyroChipLbl.textContent = 'Gyro: Mati';
         btnGyroToggle.setAttribute('aria-pressed', 'false');
-        btnGyroToggle.classList.remove('gyro-active', 'mic-denied');
+        btnGyroToggle.classList.remove('active', 'denied');
+        btnGyroRecenter.hidden = true;
         return;
       }
-      btnGyroToggle.textContent = '\uD83E\uDDED MEMINTA IZIN GYROSCOPE...';
+      gyroChipLbl.textContent = 'Gyro: ...';
       gyro.enable().then(function (res) {
         if (res && res.ok) {
-          btnGyroToggle.textContent = '\uD83E\uDDED GYROSCOPE: AKTIF (MIRINGKAN HP)';
+          gyroChipLbl.textContent = 'Gyro: Aktif';
           btnGyroToggle.setAttribute('aria-pressed', 'true');
-          btnGyroToggle.classList.add('gyro-active');
-          btnGyroToggle.classList.remove('mic-denied');
+          btnGyroToggle.classList.add('active');
+          btnGyroToggle.classList.remove('denied');
+          btnGyroRecenter.hidden = false;
         } else {
-          btnGyroToggle.textContent = (res && res.status === 'unsupported')
-            ? '\uD83E\uDDED GYROSCOPE TIDAK DIDUKUNG'
-            : '\uD83E\uDDED GYROSCOPE DITOLAK (MODE SENTUH)';
+          gyroChipLbl.textContent = 'Gyro: Ditolak';
           btnGyroToggle.setAttribute('aria-pressed', 'false');
-          btnGyroToggle.classList.remove('gyro-active');
-          btnGyroToggle.classList.add('mic-denied');
+          btnGyroToggle.classList.remove('active');
+          btnGyroToggle.classList.add('denied');
         }
       });
     });
   }
 
-  // ==================== VISIBILITY CHANGE META-HORROR ====================
+  if (btnGyroRecenter) {
+    btnGyroRecenter.addEventListener('click', function () {
+      state.panX = 0;
+    });
+  }
+
+  // Release stuck controls on window blur
+  window.addEventListener('blur', function () {
+    releaseAllInputs();
+  });
+
+  // Tab-switch meta-horror + clean audio suspend/resume
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
-      if (state.mode === 'playing') {
-        document.title = 'DIA MASIH DI BELAKANGMU...';
-      } else {
-        document.title = 'GANG MELATI — 02:00';
-      }
+      releaseAllInputs();
+      if (window.GangAudio && window.GangAudio.setPaused) window.GangAudio.setPaused(true);
+      document.title = state.mode === 'playing' ? 'langkahnya berhenti...' : 'GANG BUNTU 02:00';
     } else {
       document.title = 'GANG BUNTU 02:00 — Gang Melati';
-      if (state.mode === 'playing') {
+      if (!state.paused && window.GangAudio && window.GangAudio.setPaused) {
+        window.GangAudio.setPaused(false);
+      }
+      if (state.mode === 'playing' && !state.paused) {
         window.GangAudio.resume();
-        window.GangAudio.playWhisper(Math.random() > 0.5 ? 0.9 : -0.9);
-        state.torchGlitching = true;
-        state.torchPower = 0.28;
-        showWhisper('Kamu barusan pergi ke mana? Di gang ini waktunya tetap 02:00.', true, 4.0);
+        window.GangAudio.playVocalHorror('whisper_close', 0.85, 0, 0.7, 0.75);
+        state.torchGlitchTimer = 1.2;
+        showCaption('kamu sempat berpaling dari layar. di sini waktunya tetap 02:00.', true, 3.5);
       }
     }
   });
 
-  // ==================== MAIN ANIMATION LOOP ====================
-  var lastTime = performance.now();
+  // ==================== MAIN 60 FPS LOOP ====================
+  var lastNow = performance.now();
   function loop(now) {
-    var dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000));
-    lastTime = now;
-
-    var codexOpen = modalCodex && !modalCodex.classList.contains('hidden');
-    if (!document.hidden && !codexOpen && (state.mode === 'playing' || state.mode === 'resetting')) {
+    var dt = Math.max(0, Math.min(0.05, (now - lastNow) / 1000));
+    lastNow = now;
+    if (!document.hidden && !state.paused && modalCodex.hidden) {
       updateGame(dt);
       renderFrame();
     }
-
     requestAnimationFrame(loop);
   }
 
+  // Verification hook for headless QA (read-only state + deterministic preview helpers)
+  window.__G05 = {
+    getState: function () {
+      return {
+        mode: state.mode,
+        dist: state.dist,
+        gang: state.gang,
+        nyali: state.nyali,
+        stalkerDist: state.stalkerDist,
+        stalkerPhase: state.stalkerPhase,
+        torchOn: state.torchOn,
+        lookBack: state.lookBack,
+        anomaliesCount: saveData.anomaliesSeen.length
+      };
+    },
+    previewLookbackEntity: function () {
+      if (state.mode !== 'playing') startNewRun();
+      state.dist = 48;
+      state.gang = 2;
+      state.stalkerDist = 4.2;
+      state.torchOn = true;
+      input.lookBack = true;
+      state.lookBack = true;
+      state.lookBackBlend = 1.0;
+      btnLookback.classList.add('held');
+      showCaption('dia berdiri di bawah lampu belakang. jangan tatap lama-lama.', true, 5.0);
+    },
+    previewFrontEntity: function () {
+      if (state.mode !== 'playing') startNewRun();
+      state.dist = 82;
+      state.gang = 4;
+      state.lookBack = false;
+      input.lookBack = false;
+      state.lookBackBlend = 0;
+      state.activeFront = { kind: 'pocong', archetype: 'pocong', side: 0, zDist: 6.2, resolved: false, calmTime: 0, warned: true };
+      showCaption('ada yang berdiri di bawah lampu depan. matikan senter, tahan napas.', true, 5.0);
+    },
+    previewScare: function () {
+      if (state.mode !== 'playing') startNewRun();
+      state.nyali = 1;
+      state.mode = 'scare';
+      state.scareTimer = 0.55;
+      state.scareArchetype = 'old_woman';
+      state.scareReason = 'kamu menoleh terlalu lama saat langkah di belakang berhenti.';
+      state.scareTip = 'saat suasana mendadak sunyi, matikan senter dan tahan napas sampai suaranya lewat.';
+      hudTop.hidden = true;
+      controlDeck.hidden = true;
+      viewBadge.hidden = true;
+      alleyCaption.hidden = true;
+      renderFrame();
+    },
+    previewVictory: function () {
+      if (state.mode !== 'playing') startNewRun();
+      state.dist = TOTAL_DIST;
+      triggerVictory();
+    }
+  };
+
   // ==================== BOOT ====================
   loadSave();
-  buildAssets();
+  initAssets();
   updateStartMetaUI();
-  syncMuteButton();
+  syncMuteUI();
+  if (window.WarungIndieSDK && window.WarungIndieSDK.onParentCommand) {
+    window.WarungIndieSDK.onParentCommand('mute', function (isMuted) {
+      if (window.GangAudio && window.GangAudio.setMuted) {
+        window.GangAudio.setMuted(isMuted, false);
+        syncMuteUI();
+      }
+    });
+    window.WarungIndieSDK.onParentCommand('pause', function (isPaused) {
+      setPaused(isPaused);
+    });
+  }
   if (window.HorrorShare && window.HorrorShare.attachAuto) {
     window.HorrorShare.attachAuto({
       title: 'GANG BUNTU 02:00',
       code: 'ARSIP #05',
       ghostKind: 'pocong',
-      storageKey: 'gang_buntu_0200_v1'
+      storageKey: SAVE_KEY
     });
   }
   setInterval(function () {
     if (state.mode === 'start') {
-      startRealClock.textContent = getRealTimeString() + ' WIB';
+      startRealClock.textContent = getRealTimeStr() + ' WIB';
     }
   }, 15000);
 

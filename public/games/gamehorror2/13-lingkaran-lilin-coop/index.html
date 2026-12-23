@@ -3,326 +3,336 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#090707">
+  <meta name="theme-color" content="#030203">
+  <link rel="icon" href="data:,">
   <title>Lingkaran Lilin (2–6 Pemain) — Antologi Malam 02:00</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
 <body>
-  <div id="app" class="app-shell">
-    <!-- Atmospheric Overlays -->
-    <div id="vignette-overlay" class="vignette-overlay" aria-hidden="true"></div>
-    <div id="flash-overlay" class="flash-overlay" aria-hidden="true"></div>
+  <div id="phone-shell" class="phone-shell">
 
-    <!-- Top HUD -->
-    <header class="top-hud">
-      <div class="hud-left">
-        <span id="hud-night" class="badge badge-night">MALAM 1</span>
-        <span id="hud-phase" class="badge badge-phase">RITUAL</span>
-      </div>
-      <div class="hud-center" aria-live="polite">
-        <span id="hud-candles" class="candle-pill" title="Lilin Ritual Menyala">
-          <i class="candle-dot lit" data-c="0"></i>
-          <i class="candle-dot lit" data-c="1"></i>
-          <i class="candle-dot lit" data-c="2"></i>
-          <b id="hud-candles-text">3/3</b>
-        </span>
-      </div>
-      <div class="hud-actions">
-        <button id="btn-help" class="icon-btn" type="button" aria-label="Panduan Ritual" title="Panduan &amp; Pantangan">?</button>
-        <button id="btn-mute" class="icon-btn" type="button" aria-label="Suara" title="Matikan / Nyalakan Suara">
-          <svg id="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-          </svg>
-          <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-            <line x1="23" y1="9" x2="17" y2="15"></line>
-            <line x1="17" y1="9" x2="23" y2="15"></line>
-          </svg>
-        </button>
-      </div>
-    </header>
+    <!-- ==================== FULL-BLEED LIVE CANDLE CIRCLE STAGE ==================== -->
+    <!-- Always alive behind every veil for seamless nocturnal immersion -->
+    <div id="stage-wrap" class="stage-wrap">
+      <canvas id="circle-canvas" width="240" height="360" aria-label="Lingkaran Lilin Ritual"></canvas>
 
-    <!-- Meta-horror Whisper Toast -->
-    <div id="whisper-toast" class="whisper-toast hidden" role="status" aria-live="polite"></div>
+      <!-- Subtle optical draft & dread edge cues -->
+      <div id="draft-edge" class="draft-edge" aria-hidden="true"></div>
+      <div id="flash-overlay" class="flash-overlay" aria-hidden="true"></div>
 
-    <!-- =========================================================
-         MAIN GAMEPLAY VIEWS (Pass & Peek / Night Canvas / Voting)
-         ========================================================= -->
-    <main class="main-stage">
-
-      <!-- PHASE 1: PASS & PEEK (PRIVACY SHIELD + SECRET ROLE/ACTION) -->
-      <section id="view-pass" class="phase-view hidden" aria-label="Giliran Rahasia">
-        <!-- Privacy Shield (before holding reveal) -->
-        <div id="pass-shield" class="pass-card shield-card">
-          <div class="pass-eyebrow" id="pass-progress">PEMAIN 1 DARI 4 • MALAM 1</div>
-          <div class="pass-crest" aria-hidden="true">
-            <svg viewBox="0 0 64 64" width="54" height="54" fill="none">
-              <circle cx="32" cy="32" r="28" stroke="#8a5a32" stroke-width="1.4" stroke-dasharray="4 4" opacity="0.65"/>
-              <path d="M32 11C35.5 17 39 21 39 26.5C39 30.6 35.9 33.8 32 33.8C28.1 33.8 25 30.6 25 26.5C25 21 28.5 17 32 11Z" fill="#f39c3d"/>
-              <path d="M32 18C33.8 21.5 35.4 23.6 35.4 26.5C35.4 28.5 33.9 30 32 30C30.1 30 28.6 28.5 28.6 26.5C28.6 23.6 30.2 21.5 32 18Z" fill="#fff2cc"/>
-              <rect x="27" y="35" width="10" height="18" rx="2" fill="#d4c4a8" stroke="#6c523c" stroke-width="1.2"/>
-            </svg>
-          </div>
-          <p class="pass-label">SERAHKAN HP KE</p>
-          <h2 id="pass-player-name" class="pass-player-name">RAKA</h2>
-          <p class="pass-warn">Pastikan layar tidak diintip teman sebelahmu. Jangan sebutkan peranmu keras-keras.</p>
-
-          <button id="btn-reveal-role" class="btn-hold-reveal" type="button">
-            <span class="hold-fill" id="hold-fill"></span>
-            <span class="hold-text">TAHAN UNTUK INTIP PERAN &amp; AKSI</span>
-            <span class="hold-sub">Tahan 0.5 detik untuk membuka segel</span>
+      <!-- Minimal translucent top HUD (visible during gameplay) -->
+      <header id="hud-top" class="hud-top" hidden>
+        <div class="hud-left">
+          <span id="hud-night" class="hud-clock">MALAM 1</span>
+          <span id="hud-phase" class="hud-zone">RITUAL</span>
+        </div>
+        <div class="hud-center" aria-live="polite">
+          <span id="hud-candles" class="candle-rack" title="Lilin Ritual Menyala">
+            <i class="candle-flame lit" data-c="0"></i>
+            <i class="candle-flame lit" data-c="1"></i>
+            <i class="candle-flame lit" data-c="2"></i>
+            <b id="hud-candles-text">3/3</b>
+          </span>
+        </div>
+        <div class="hud-right">
+          <span id="mic-live-dot" class="mic-dot" hidden title="Mikrofon Aktif"></span>
+          <button id="btn-help" class="hud-icon" type="button" aria-label="Catatan Ritual" title="Catatan &amp; Pantangan">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
           </button>
-          <p id="hold-hint" class="hold-hint">Sentuh &amp; tahan tombol di atas tanpa melepas.</p>
+          <button id="btn-mute" class="hud-icon" type="button" aria-label="Suara" title="Suara">
+            <svg id="icon-sound-on" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"/></svg>
+            <svg id="icon-sound-off" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" hidden><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Subtle meta-horror whisper strip -->
+      <div id="whisper-toast" class="whisper-toast" role="status" aria-live="polite" hidden></div>
+
+      <!-- ==================== PHASE 1: PASS & PEEK OVERLAY ==================== -->
+      <section id="view-pass" class="phase-veil" aria-label="Giliran Rahasia" hidden>
+
+        <!-- 1A. Privacy Pass-the-Phone Veil -->
+        <div id="pass-shield" class="pass-veil-body">
+          <div class="pass-head-meta">
+            <span id="pass-progress" class="mono-kicker">PEMAIN 1 DARI 4 • MALAM 1</span>
+          </div>
+
+          <div class="pass-center-block">
+            <p class="pass-eyebrow">serahkan hp ke</p>
+            <h2 id="pass-player-name" class="pass-name">RAKA</h2>
+            <p class="pass-subline">jangan biarkan api padam. pastikan layar tidak terlihat dari samping.</p>
+          </div>
+
+          <div class="pass-bottom-block">
+            <button id="btn-reveal-role" class="hold-seal-btn" type="button">
+              <span id="hold-fill" class="hold-fill"></span>
+              <svg class="hold-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c2 3.5 4 6 4 9a4 4 0 0 1-8 0c0-3 2-5.5 4-9z"/><path d="M12 15v7"/></svg>
+              <span class="hold-main">TAHAN UNTUK BUKA SEGEL</span>
+              <span class="hold-sub">tahan 0.5 detik tanpa melepas</span>
+            </button>
+            <p id="hold-hint" class="hold-hint">pegang ponsel stabil saat giliranmu terbuka.</p>
+          </div>
         </div>
 
-        <!-- Secret Role & Night Action Panel (unlocked after hold) -->
-        <div id="pass-secret" class="pass-card secret-card hidden">
+        <!-- 1B. Secret Role, Whisper Dare & Night Action Sheet -->
+        <div id="pass-secret" class="secret-sheet" hidden>
           <div class="secret-top">
-            <span id="secret-player-tag" class="secret-player-tag">RAKA</span>
-            <span id="secret-role-badge" class="role-badge role-warga">PENYINTAS / WARGA</span>
+            <span id="secret-player-tag" class="secret-player-tag">RAKA • #1</span>
+            <span id="secret-role-badge" class="role-tag role-warga">PENYINTAS</span>
           </div>
 
           <div id="secret-role-box" class="secret-role-box">
-            <h3 id="secret-role-title" class="secret-role-title">PENYINTAS</h3>
-            <p id="secret-role-desc" class="secret-role-desc">Lindungi 3 Lilin Ritual dan temukan siapa yang dirasuki.</p>
+            <div class="secret-role-head">
+              <span id="secret-role-icon" class="role-svg" aria-hidden="true"></span>
+              <h3 id="secret-role-title" class="secret-role-title">PENYINTAS</h3>
+            </div>
+            <p id="secret-role-desc" class="secret-role-desc">jaga lilin tetap menyala dan baca gelagat teman di sekelilingmu.</p>
           </div>
 
-          <!-- Private Seer Vision / Feedback Box -->
-          <div id="secret-vision-box" class="secret-vision-box hidden" aria-live="polite"></div>
+          <!-- Lowercase Indonesian Folk-Horror Whisper / Ritual Dare -->
+          <div id="secret-whisper-box" class="ritual-whisper-box">
+            <span class="rw-kicker">bisikan lingkaran</span>
+            <p id="secret-whisper-text" class="rw-text">jangan menoleh ke belakang bahu kirimu sampai giliranmu selesai.</p>
+          </div>
 
-          <!-- Night Action Selector -->
+          <!-- Private Seer Aura Vision -->
+          <div id="secret-vision-box" class="secret-vision-box" aria-live="polite" hidden></div>
+
+          <!-- Night Action Choices -->
           <div class="action-section">
-            <p id="action-prompt" class="action-prompt">PILIH AKSI MALAM RAHASIAMU:</p>
+            <p id="action-prompt" class="mono-prompt">pilih aksi malam:</p>
             <div id="action-choices" class="action-choices"></div>
-            <div id="target-section" class="target-section hidden">
-              <p id="target-prompt" class="target-prompt">PILIH TARGET:</p>
+            <div id="target-section" class="target-section" hidden>
+              <p id="target-prompt" class="mono-prompt">pilih sasaran:</p>
               <div id="target-choices" class="target-choices"></div>
             </div>
           </div>
 
-          <button id="btn-pass-next" class="btn-primary btn-lock-pass" type="button" disabled>
-            KUNCI LAYAR &amp; SERAHKAN HP →
+          <button id="btn-pass-next" class="btn-enter compact" type="button" disabled>
+            TIUP &amp; AKHIRI GILIRAN
           </button>
         </div>
 
-        <!-- Solo Bot Thinking Veil -->
-        <div id="pass-bots-wait" class="pass-card shield-card hidden">
-          <p class="pass-eyebrow">MALAM MENYELIMUTI LINGKARAN</p>
-          <h2 class="pass-player-name" id="bot-wait-title">YANG LAIN MEMEJAMKAN MATA...</h2>
-          <p class="pass-warn" id="bot-wait-sub">Dengarkan napas di sekeliling ruangan. Salah satu dari mereka sedang bangkit.</p>
-          <div class="candle-loader" aria-hidden="true">
-            <span></span><span></span><span></span>
+        <!-- 1C. Solo Bot Waiting Veil -->
+        <div id="pass-bots-wait" class="pass-veil-body" hidden>
+          <div class="pass-head-meta">
+            <span class="mono-kicker">02:00 WIB • LINGKARAN TERTUTUP</span>
+          </div>
+          <div class="pass-center-block">
+            <h2 id="bot-wait-title" class="pass-name small">yang lain memejamkan mata...</h2>
+            <p id="bot-wait-sub" class="pass-subline">dengarkan langkah papan kayu di belakangmu. seseorang baru saja bergeser.</p>
+          </div>
+          <div class="pass-bottom-block">
+            <div class="ember-pulse" aria-hidden="true"><span></span><span></span><span></span></div>
           </div>
         </div>
       </section>
 
-      <!-- PHASE 2: RITUAL NIGHT RESOLUTION (2D CANVAS + NIGHT CLUES) -->
-      <section id="view-night" class="phase-view hidden" aria-label="Resolusi Malam Ritual">
-        <div class="canvas-stage">
-          <canvas id="circle-canvas" width="360" height="400" aria-label="Lingkaran Lilin Ritual"></canvas>
-          <div id="night-event-banner" class="night-event-banner hidden" aria-live="assertive"></div>
+      <!-- ==================== PHASE 2: LIVE NIGHT RESOLUTION ==================== -->
+      <section id="view-night" class="night-overlay" aria-label="Resolusi Malam Ritual" hidden>
+        <div class="night-top-meta">
+          <span id="night-clock-tag" class="night-clock">02:15 WIB</span>
+          <span id="draft-warning-tag" class="draft-tag" hidden>ANGIN DINGIN DI BELAKANG</span>
         </div>
 
-        <div class="night-log-panel">
-          <div class="night-log-head">
-            <span class="log-title">CATATAN MALAM</span>
-            <span id="night-clock-tag" class="log-clock">02:15 WIB</span>
-          </div>
-          <ul id="night-clue-list" class="night-clue-list"></ul>
-          <button id="btn-to-discuss" class="btn-primary hidden" type="button">
-            BUKA MATA — MULAI DISKUSI →
-          </button>
-        </div>
-      </section>
+        <div class="night-bottom-deck">
+          <p id="night-caption" class="room-caption">api lilin mengecil. sesuatu berhenti tepat di luar garis kapur.</p>
 
-      <!-- PHASE 3: DISKUSI & VOTING -->
-      <section id="view-vote" class="phase-view hidden" aria-label="Diskusi dan Voting">
-        <div class="vote-header">
-          <div class="vote-title-row">
-            <div>
-              <p class="vote-eyebrow" id="vote-eyebrow">DISKUSI KELOMPOK • MALAM 1</p>
-              <h2 class="vote-heading">SIAPA YANG KESURUPAN?</h2>
+          <!-- Interactive Hold-to-Shield Candle during Cold Draft -->
+          <div id="draft-control-wrap" class="draft-control" hidden>
+            <div class="flame-meter">
+              <div id="flame-meter-fill" class="flame-meter-fill"></div>
             </div>
-            <div id="vote-timer" class="vote-timer" title="Batas Waktu Diskusi">01:30</div>
+            <button id="btn-hold-flame" class="tac-flame-btn" type="button">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c2 3.5 4 6 4 9a4 4 0 0 1-8 0c0-3 2-5.5 4-9z"/><path d="M5 14c1.5 2.5 4 4 7 4s5.5-1.5 7-4"/></svg>
+              <span class="tac-main">TAHAN API — LINDUNGI LILIN</span>
+              <span id="flame-sub" class="tac-sub">tahan sampai angin dingin lewat</span>
+            </button>
           </div>
-          <div id="vote-clue-summary" class="vote-clue-summary"></div>
-        </div>
 
-        <!-- Bot Alibi / Discussion Strip (only visible in Solo+Bot mode) -->
-        <div id="bot-chat-box" class="bot-chat-box hidden">
-          <div class="bot-chat-title">BISIKAN DALAM LINGKARAN</div>
-          <ul id="bot-chat-list" class="bot-chat-list"></ul>
-        </div>
+          <ul id="night-clue-list" class="night-clue-list" hidden></ul>
 
-        <!-- Suspect Grid -->
-        <div class="suspect-wrap">
-          <p class="suspect-hint" id="suspect-hint">Diskusikan secara langsung, lalu pilih 1 nama untuk diusir dari lingkaran:</p>
-          <div id="suspect-grid" class="suspect-grid" role="radiogroup" aria-label="Daftar Pemain"></div>
-        </div>
-
-        <!-- Vote Result Banner (briefly shown when vote resolves) -->
-        <div id="vote-result-box" class="vote-result-box hidden" aria-live="assertive"></div>
-
-        <!-- Vote Buttons -->
-        <div class="vote-actions" id="vote-action-bar">
-          <button id="btn-confirm-vote" class="btn-danger" type="button" disabled>
-            USIR PEMAIN TERPILIH
-          </button>
-          <button id="btn-skip-vote" class="btn-ghost" type="button">
-            LEWATI VOTING (TAHAN DULU)
-          </button>
-        </div>
-        <div class="vote-actions hidden" id="vote-continue-bar">
-          <button id="btn-next-night" class="btn-primary" type="button">
-            LANJUT KE MALAM BERIKUTNYA →
+          <button id="btn-to-discuss" class="btn-enter compact" type="button" hidden>
+            BUKA MATA — MULAI DISKUSI
           </button>
         </div>
       </section>
 
-    </main>
-
-    <!-- =========================================================
-         START / SETUP SCREEN (#screen-start)
-         ========================================================= -->
-    <div id="screen-start" class="overlay-screen active">
-      <div class="overlay-card start-card">
-        <div class="start-crest" aria-hidden="true">
-          <svg viewBox="0 0 84 64" width="76" height="58" fill="none">
-            <ellipse cx="42" cy="54" rx="36" ry="7" stroke="#b5672c" stroke-width="1.3" stroke-dasharray="4 3" opacity="0.7"/>
-            <!-- Left Candle -->
-            <path d="M18 20C20 24 22 26.5 22 29.5C22 31.8 20.2 33.5 18 33.5C15.8 33.5 14 31.8 14 29.5C14 26.5 16 24 18 20Z" fill="#f39a3b"/>
-            <rect x="14.5" y="34" width="7" height="17" rx="1.5" fill="#d9c9ac"/>
-            <!-- Center Candle -->
-            <path d="M42 7C45 13 48 16.5 48 21C48 24.4 45.3 27 42 27C38.7 27 36 24.4 36 21C36 16.5 39 13 42 7Z" fill="#ffad42"/>
-            <path d="M42 13C43.5 16.2 44.8 18 44.8 20.5C44.8 22.1 43.5 23.4 42 23.4C40.5 23.4 39.2 22.1 39.2 20.5C39.2 18 40.5 16.2 42 13Z" fill="#fff3cf"/>
-            <rect x="37" y="28" width="10" height="24" rx="2" fill="#e5d7be" stroke="#7d6045" stroke-width="1.2"/>
-            <!-- Right Candle -->
-            <path d="M66 20C68 24 70 26.5 70 29.5C70 31.8 68.2 33.5 66 33.5C63.8 33.5 62 31.8 62 29.5C62 26.5 64 24 66 20Z" fill="#f39a3b"/>
-            <rect x="62.5" y="34" width="7" height="17" rx="1.5" fill="#d9c9ac"/>
-          </svg>
-        </div>
-
-        <p class="eyebrow">ARSIP #13 • HOROR DEDUKSI SOSIAL</p>
-        <h1 class="game-title">LINGKARAN LILIN</h1>
-        <p class="game-subtitle">2–6 PEMAIN • 1 HP PASS-AND-PLAY</p>
-
-        <p id="start-clock-flavor" class="clock-flavor">Malam terasa sunyi di sekitar lingkaran ini.</p>
-        <p id="start-memory-flavor" class="memory-flavor hidden"></p>
-
-        <div class="earphone-notice">GUNAKAN EARPHONE — MATIKAN LAMPU</div>
-
-        <!-- Solo + Bot Quick Toggle -->
-        <button id="btn-solo-bot" class="solo-toggle" type="button" aria-pressed="false">
-          <span class="solo-dot" aria-hidden="true"></span>
-          <span class="solo-label">🤖 MODE SOLO (1 PEMAIN + 3 BOT)</span>
-          <span class="solo-state" id="solo-state-tag">MATI</span>
-        </button>
-
-        <!-- Player Count Selector (3 / 4 / 5 / 6) -->
-        <div class="setup-block">
-          <div class="setup-row-head">
-            <label class="setup-label">JUMLAH PEMAIN DI LINGKARAN</label>
-            <span id="role-comp-hint" class="setup-sub">1 Kesurupan • 1 Orang Pintar • 2 Warga</span>
+      <!-- ==================== PHASE 3: DISKUSI & VOTING ==================== -->
+      <section id="view-vote" class="vote-veil" aria-label="Diskusi dan Voting" hidden>
+        <div class="vote-sheet">
+          <div class="vote-head">
+            <div>
+              <p id="vote-eyebrow" class="mono-kicker">DISKUSI • MALAM 1</p>
+              <h2 class="vote-title">siapa yang bukan dirinya?</h2>
+            </div>
+            <div id="vote-timer" class="vote-timer" title="Sisa Waktu Diskusi">01:30</div>
           </div>
-          <div class="count-selector" role="group" aria-label="Pilih Jumlah Pemain">
-            <button type="button" class="count-btn" data-count="3">3</button>
-            <button type="button" class="count-btn active" data-count="4">4</button>
-            <button type="button" class="count-btn" data-count="5">5</button>
-            <button type="button" class="count-btn" data-count="6">6</button>
+
+          <div id="vote-clue-summary" class="vote-clue-summary"></div>
+
+          <!-- Solo Bot Whispers -->
+          <div id="bot-chat-box" class="bot-chat-box" hidden>
+            <div class="mono-prompt">bisikan di sekitar tikar:</div>
+            <ul id="bot-chat-list" class="bot-chat-list"></ul>
+          </div>
+
+          <div class="suspect-wrap">
+            <p id="suspect-hint" class="suspect-hint">tatap mata temanmu. sepakat satu nama untuk dikeluarkan dari lingkaran:</p>
+            <div id="suspect-grid" class="suspect-grid" role="radiogroup" aria-label="Daftar Pemain"></div>
+          </div>
+
+          <div id="vote-result-box" class="vote-result-box" aria-live="assertive" hidden></div>
+
+          <div id="vote-action-bar" class="vote-actions">
+            <button id="btn-confirm-vote" class="btn-danger-raw" type="button" disabled>
+              KELUARKAN DARI LINGKARAN
+            </button>
+            <button id="btn-skip-vote" class="btn-ghost-raw" type="button">
+              TAHAN DULU (LEWATI)
+            </button>
+          </div>
+
+          <div id="vote-continue-bar" class="vote-actions" hidden>
+            <button id="btn-next-night" class="btn-enter compact" type="button">
+              PEJAMKAN MATA — MALAM BERIKUTNYA
+            </button>
           </div>
         </div>
+      </section>
 
-        <!-- Editable Player Names -->
-        <div class="setup-block">
-          <label class="setup-label">NAMA PEMAIN (TAP UNTUK UBAH)</label>
+      <!-- ==================== DIEGETIC START / SETUP VEIL ==================== -->
+      <section id="screen-start" class="start-veil" aria-label="Layar Mulai">
+        <div class="start-top-row">
+          <a href="../index.html" class="minimal-link">← Antologi</a>
+          <div class="sensor-icons">
+            <button id="btn-mic-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Mikrofon (Opsional)">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+              <span id="mic-chip-lbl">Mic: Mati</span>
+            </button>
+            <button id="btn-gyro-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Gyroscope (Opsional)">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+              <span id="gyro-chip-lbl">Gyro: Mati</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="start-center">
+          <p id="start-clock-flavor" class="start-clock">02:00 WIB • ARSIP #13</p>
+          <h1 class="start-title">LINGKARAN LILIN</h1>
+          <p class="start-sub">2–6 pemain • satu ponsel dalam gelap</p>
+          <p id="start-memory-flavor" class="start-memory" hidden></p>
+        </div>
+
+        <div class="start-setup">
+          <div class="setup-bar">
+            <span class="setup-lbl">PESERTA</span>
+            <div class="count-row" role="group" aria-label="Jumlah Pemain">
+              <button type="button" class="count-btn" data-count="2">2</button>
+              <button type="button" class="count-btn" data-count="3">3</button>
+              <button type="button" class="count-btn active" data-count="4">4</button>
+              <button type="button" class="count-btn" data-count="5">5</button>
+              <button type="button" class="count-btn" data-count="6">6</button>
+            </div>
+            <button id="btn-solo-bot" class="solo-chip" type="button" aria-pressed="false">
+              <span class="solo-dot" aria-hidden="true"></span>
+              <span id="solo-state-tag">SOLO</span>
+            </button>
+          </div>
+
+          <p id="role-comp-hint" class="role-comp-hint">1 kesurupan • 1 orang pintar • 2 penyintas</p>
+
           <div id="player-inputs" class="player-inputs"></div>
+
+          <p class="start-earphone">matikan lampu ruangan. duduk melingkar. pakai earphone bila sendiri.</p>
+          <button id="btn-start" class="btn-enter" type="button">
+            NYALAKAN LINGKARAN
+          </button>
         </div>
+      </section>
 
-        <button id="btn-start" class="btn-start" type="button">
-          NYALAKAN LINGKARAN LILIN
-        </button>
-
-        <a href="../index.html" class="back-link">← Kembali ke Menu Antologi</a>
-      </div>
-    </div>
-
-    <!-- =========================================================
-         HELP / PANDUAN MODAL
-         ========================================================= -->
-    <div id="modal-help" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
-      <div class="overlay-card modal-card">
-        <div class="modal-head">
-          <h2 id="help-title">PANDUAN &amp; PANTANGAN</h2>
-          <button id="btn-close-help" class="icon-btn" type="button" aria-label="Tutup">✕</button>
-        </div>
-        <div class="help-body">
-          <p class="help-lead">Satu HP diedarkan melingkar dalam gelap. Salah satu di antara kalian diam-diam telah <strong>KESURUPAN</strong>.</p>
-
-          <div class="help-role-item role-k">
-            <strong>👁️ YANG KESURUPAN (1 Orang)</strong>
-            <p>Padamkan ketiga <em>Lilin Ritual</em> sebelum ketahuan, atau bertahan hingga tersisa 2 orang di lingkaran. Bisa memilih <em>Padamkan Lilin</em> atau <em>Goda Pemain</em> (meninggalkan bau melati palsu pada korban).</p>
+      <!-- ==================== CATATAN / PANDUAN MODAL ==================== -->
+      <div id="modal-help" class="modal-veil" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
+        <div class="modal-sheet">
+          <div class="modal-head">
+            <span id="help-title">CATATAN RITUAL • PANTANGAN</span>
+            <button id="btn-close-help" class="modal-x" type="button">Tutup</button>
           </div>
-          <div class="help-role-item role-op">
-            <strong>🔮 ORANG PINTAR (1 Orang)</strong>
-            <p>Setiap malam dapat melakukan <em>Terawang Aura</em> pada 1 pemain lain untuk mengetahui apakah ia bersih atau dirasuki. Jaga rahasiamu saat diskusi!</p>
+          <div class="help-body">
+            <p class="help-lead">satu ponsel diedarkan melingkar. tiga lilin menyala di atas tikar. salah satu di antara kalian sudah tidak sendiri.</p>
+            <div class="help-item danger">
+              <span class="help-tag">YANG KESURUPAN</span>
+              <p>padamkan ketiga lilin ritual atau bertahan hingga lingkaran runtuh. gunakan bau melati untuk memfitnah orang lain.</p>
+            </div>
+            <div class="help-item seer">
+              <span class="help-tag">ORANG PINTAR</span>
+              <p>terawang aura satu teman setiap malam untuk melihat apakah bayangan apinya terbalik.</p>
+            </div>
+            <div class="help-item warm">
+              <span class="help-tag">PENYINTAS</span>
+              <p>jaga lilin agar tidak padam, baca doa untuk memancing arah kursi sosok, dan tahan api saat angin dingin lewat.</p>
+            </div>
+            <ul class="pantangan-list">
+              <li>jangan intip layar saat ponsel di tangan temanmu.</li>
+              <li>saat angin dingin menyapu lingkaran, tahan tombol api dengan tenang.</li>
+              <li>usir yang kesurupan sebelum lilin ketiga padam.</li>
+            </ul>
           </div>
-          <div class="help-role-item role-w">
-            <strong>🕯️ PENYINTAS / WARGA (Sisanya)</strong>
-            <p>Pilih <em>Jaga Lilin</em> (jika cocok dengan target sosok, api gagal padam!) atau <em>Baca Doa</em> (menguatkan lingkaran &amp; membuka petunjuk arah sosok).</p>
+          <div class="modal-actions">
+            <button id="btn-resume-help" class="btn-enter compact" type="button">LANJUTKAN RITUAL</button>
+            <button id="btn-back-setup" class="btn-ghost-raw" type="button">KEMBALI KE AWAL</button>
           </div>
-
-          <ul class="pantangan-ul">
-            <li>Jangan intip layar saat giliran pemain lain memegang HP.</li>
-            <li>Saat fase <strong>Diskusi &amp; Voting</strong>, berdebatlah secara langsung!</li>
-            <li>Usir <strong>Yang Kesurupan</strong> untuk menang — atau padamnya lilin ke-3 mengakhiri semuanya.</li>
-          </ul>
-        </div>
-        <div class="modal-footer-btns">
-          <button id="btn-resume-help" class="btn-primary" type="button">MENGERTI — LANJUTKAN</button>
-          <button id="btn-back-setup" class="btn-ghost" type="button">KEMBALI KE SETUP</button>
         </div>
       </div>
-    </div>
 
-    <!-- =========================================================
-         VICTORY SCREEN (#screen-victory)
-         ========================================================= -->
-    <div id="screen-victory" class="overlay-screen hidden">
-      <div class="overlay-card end-card victory-card">
-        <p class="end-badge victory-badge">RITUAL SELAMAT • SUBUH MENJELANG</p>
-        <h2 id="victory-title" class="end-title">YANG KESURUPAN TERUNGKAP!</h2>
-        <p id="victory-desc" class="end-desc">Api lilin kembali tenang. Sosok gelap itu terusir dari tubuh inangnya sebelum fajar menyingsing.</p>
-        <div id="victory-roles" class="end-roles-list"></div>
-        <div id="victory-stats" class="end-stats-row"></div>
-        <button id="btn-replay-win" class="btn-start" type="button">MAIN LAGI</button>
-        <a href="../index.html" class="back-link">← Kembali ke Menu Antologi</a>
-      </div>
-    </div>
+      <!-- ==================== VICTORY VEIL ==================== -->
+      <section id="screen-victory" class="end-veil dawn" aria-label="Subuh" hidden>
+        <div class="end-inner">
+          <div id="victory-kicker" class="end-kicker">04:30 WIB — SUBUH</div>
+          <h2 id="victory-title" class="end-title">API KEMBALI TENANG</h2>
+          <p id="victory-desc" class="end-cause"></p>
+          <div id="victory-roles" class="end-roles"></div>
+          <div id="victory-endings" class="endings-row"></div>
+          <div id="victory-stats" class="end-stats"></div>
+          <button id="btn-replay-win" class="btn-enter dawn-btn" type="button">NYALAKAN LAGI</button>
+          <div class="end-links back-link">
+            <button id="btn-setup-win" class="minimal-link-btn" type="button">Atur Peserta</button>
+            <a href="../index.html" class="minimal-link">← Kembali ke Antologi</a>
+          </div>
+        </div>
+      </section>
 
-    <!-- =========================================================
-         GAME OVER SCREEN (#screen-gameover)
-         ========================================================= -->
-    <div id="screen-gameover" class="overlay-screen hidden">
-      <div class="overlay-card end-card gameover-card">
-        <p class="end-badge over-badge">LINGKARAN PADAM • 03:33 WIB</p>
-        <h2 id="gameover-title" class="end-title">YANG KESURUPAN MENANG</h2>
-        <p id="gameover-desc" class="end-desc">Lilin terakhir padam. Di dalam gelap, seseorang di sebelahmu mulai tertawa pelan.</p>
-        <div id="gameover-roles" class="end-roles-list"></div>
-        <div id="gameover-stats" class="end-stats-row"></div>
-        <button id="btn-replay-over" class="btn-danger" type="button">ULANGI RITUAL</button>
-        <a href="../index.html" class="back-link">← Kembali ke Menu Antologi</a>
-      </div>
+      <!-- ==================== GAME OVER VEIL ==================== -->
+      <section id="screen-gameover" class="end-veil bad" aria-label="Lingkaran Padam" hidden>
+        <div class="end-inner">
+          <div id="gameover-kicker" class="end-kicker">03:33 WIB — LINGKARAN PADAM</div>
+          <h2 id="gameover-title" class="end-title">SEMUA LILIN MATI</h2>
+          <p id="gameover-desc" class="end-cause"></p>
+          <div id="gameover-tip" class="end-tip"></div>
+          <div id="gameover-roles" class="end-roles"></div>
+          <div id="gameover-endings" class="endings-row"></div>
+          <div id="gameover-stats" class="end-stats"></div>
+          <button id="btn-replay-over" class="btn-enter" type="button">ULANGI RITUAL</button>
+          <div class="end-links back-link">
+            <button id="btn-setup-over" class="minimal-link-btn" type="button">Atur Peserta</button>
+            <a href="../index.html" class="minimal-link">← Kembali ke Antologi</a>
+          </div>
+        </div>
+      </section>
+
     </div>
   </div>
 
-  <!-- Shared Engines First, Then Game Modules (Classic defer order: works online & offline) -->
+  <!-- Shared Engines First, Including HorrorArtisanal Before game.js -->
   <script src="../shared/horror-fx.js" defer></script>
   <script src="../shared/horror-audio-pro.js" defer></script>
+  <script src="../shared/horror-mic.js" defer></script>
+  <script src="../shared/horror-gyro.js" defer></script>
   <script src="../shared/horror-share.js" defer></script>
   <script src="../shared/warungindie-sdk.js" defer></script>
+  <script src="../shared/horror-artisanal.js" defer></script>
   <script src="audio.js" defer></script>
   <script src="game.js" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>

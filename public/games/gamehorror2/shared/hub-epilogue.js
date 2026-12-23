@@ -186,7 +186,7 @@
     function refreshUI() {
       var st = collectAnthologyState();
       if (btnMedals) {
-        btnMedals.textContent = '🏆 Medali Nyali (' + st.unlockedMedals + '/' + st.medals.length + ')';
+        btnMedals.textContent = 'MEDALI NYALI (' + st.unlockedMedals + '/' + st.medals.length + ')';
       }
       if (secretBadge && secretDesc) {
         if (st.epi.completed) {
@@ -198,7 +198,7 @@
           secretBadge.className = 'badge featured';
           secretDesc.textContent = 'Kunci arsip telah terpenuhi. Ketuk untuk membuka Pintu 00:00 dan mengetahui siapa penerima sinyal ke-13...';
         } else {
-          secretBadge.textContent = '🔒 TERKUNCI (' + st.clearedCount + '/3)';
+          secretBadge.textContent = 'TERKUNCI (' + st.clearedCount + '/3)';
           secretBadge.className = 'badge';
           secretDesc.textContent = 'Tamatkan minimal 3 game untuk membuka kunci otomatis — atau ketuk untuk memasukkan 4 digit Kode Arsip rahasia (petunjuk ada di Kamar 07).';
         }

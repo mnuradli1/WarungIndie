@@ -1,17 +1,26 @@
-/* GEMA: BUNKER BELANDA — Pure Vanilla JS Lidar Horror Engine */
+/* ============================================================================
+   GEMA: BUNKER BELANDA 1942 — Artisanal PSX Echolocation Horror Engine
+   - 240x360 pixelated low-res canvas + HorrorArtisanal Bayer 4x4 Night Pass
+   - Pre-baked damp colonial bunker concrete revealed ONLY along sonar wavefronts
+   - 2-frame 6 FPS uncanny corpse/shadow echo snapshots + 0.35s dread-beat lunge
+   - 4 tattered 1942 expedition notes + 3 endings + gema_bunker_v1 persistence
+   ============================================================================ */
 (function () {
   'use strict';
 
   var STORAGE_KEY = 'gema_bunker_v1';
   var WORLD_W = 960;
   var WORLD_H = 960;
-  var CANVAS_W = 360;
-  var CANVAS_H = 640;
-  var MAX_POINTS = 1400;
+  var CANVAS_W = 220;
+  var CANVAS_H = 440;
+  var WORLD_SCALE = 2 / 3; // 960 -> 640px baked bunker map
+  var BAKE_W = Math.round(WORLD_W * WORLD_SCALE);
+  var BAKE_H = Math.round(WORLD_H * WORLD_SCALE);
+  var MAX_POINTS = 1100;
 
-  // ================= PERSISTENCE =================
+  // ================= PERSISTENCE (COMPATIBLE WITH ANTHOLOGY HUB) =================
   function loadStats() {
-    var def = { wins: 0, hardWins: 0, deaths: 0, bestKeys: 0, muted: false };
+    var def = { wins: 0, hardWins: 0, deaths: 0, bestKeys: 0, muted: false, endings: [] };
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return def;
@@ -21,7 +30,8 @@
         hardWins: Number(parsed.hardWins) || 0,
         deaths: Number(parsed.deaths) || 0,
         bestKeys: Number(parsed.bestKeys) || 0,
-        muted: !!parsed.muted
+        muted: !!parsed.muted,
+        endings: Array.isArray(parsed.endings) ? parsed.endings : []
       };
     } catch (e) {
       return def;
@@ -29,40 +39,91 @@
   }
 
   function saveStats(s) {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
-    } catch (e) {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
   }
 
   var stats = loadStats();
 
   // ================= DOM REFS =================
   var screenStart = document.getElementById('screen-start');
-  var screenGame = document.getElementById('screen-game');
   var screenGameOver = document.getElementById('screen-gameover');
   var screenVictory = document.getElementById('screen-victory');
 
   var canvas = document.getElementById('bunker-canvas');
-  var ctx = canvas.getContext('2d', { alpha: false });
+  var mainCtx = canvas.getContext('2d', { alpha: false });
+  mainCtx.imageSmoothingEnabled = false;
+
+  // Offscreen scene buffer + ImageData for HorrorArtisanal.renderNightPass
+  var sceneCanvas = document.createElement('canvas');
+  sceneCanvas.width = CANVAS_W;
+  sceneCanvas.height = CANVAS_H;
+  var sceneCtx = sceneCanvas.getContext('2d', { willReadFrequently: true });
+  sceneCtx.imageSmoothingEnabled = false;
+  var outImg = mainCtx.createImageData(CANVAS_W, CANVAS_H);
+
+  function syncCanvasAspect() {
+    var shell = document.getElementById('phone-shell');
+    if (!shell) return;
+    var r = shell.getBoundingClientRect();
+    if (r.width < 10 || r.height < 10) return;
+    var targetH = Math.max(340, Math.min(480, Math.round(CANVAS_W * (r.height / r.width))));
+    if (targetH !== CANVAS_H || canvas.width !== CANVAS_W || canvas.height !== targetH) {
+      CANVAS_H = targetH;
+      canvas.width = CANVAS_W;
+      canvas.height = CANVAS_H;
+      sceneCanvas.width = CANVAS_W;
+      sceneCanvas.height = CANVAS_H;
+      mainCtx.imageSmoothingEnabled = false;
+      sceneCtx.imageSmoothingEnabled = false;
+      outImg = mainCtx.createImageData(CANVAS_W, CANVAS_H);
+      if (window.HorrorArtisanal && window.HorrorArtisanal.createDustMotes) {
+        dustMotes = window.HorrorArtisanal.createDustMotes(26, CANVAS_W, CANVAS_H);
+      }
+    }
+  }
+
+  // Offscreen 640x640 pre-baked colonial bunker architecture + fading acoustic light mask
+  var worldBakeCanvas = document.createElement('canvas');
+  worldBakeCanvas.width = BAKE_W;
+  worldBakeCanvas.height = BAKE_H;
+  var worldBakeCtx = worldBakeCanvas.getContext('2d');
+
+  var echoMaskCanvas = document.createElement('canvas');
+  echoMaskCanvas.width = BAKE_W;
+  echoMaskCanvas.height = BAKE_H;
+  var echoMaskCtx = echoMaskCanvas.getContext('2d');
+
+  var hudTop = document.getElementById('hud-top');
+  var controlsDeck = document.getElementById('controls-deck');
+  var whisperBox = document.getElementById('whisper-box');
+  var whisperText = document.getElementById('whisper-text');
 
   var btnStart = document.getElementById('btn-start');
   var btnHardMode = document.getElementById('btn-hard-mode');
   var hardModeLabel = document.getElementById('hard-mode-label');
   var btnMicToggle = document.getElementById('btn-mic-toggle');
   var micModeLabel = document.getElementById('mic-mode-label');
-  var hudMicIndicator = document.getElementById('hud-mic-indicator');
-  var hudMicDot = document.getElementById('hud-mic-dot');
+  var btnGyroToggle = document.getElementById('btn-gyro-toggle');
+  var gyroModeLabel = document.getElementById('gyro-mode-label');
+
+  var btnClap = document.getElementById('btn-clap');
   var btnSonar = document.getElementById('btn-sonar');
   var btnPebble = document.getElementById('btn-pebble');
   var btnSneak = document.getElementById('btn-sneak');
   var btnHelp = document.getElementById('btn-help');
   var btnMute = document.getElementById('btn-mute');
+  var icoSoundOn = document.getElementById('ico-sound-on');
+  var icoSoundOff = document.getElementById('ico-sound-off');
   var btnResume = document.getElementById('btn-resume');
   var btnQuit = document.getElementById('btn-quit');
   var btnRetry = document.getElementById('btn-retry');
   var btnReplay = document.getElementById('btn-replay');
 
   var modalPause = document.getElementById('modal-pause');
+  var arsipCountEl = document.getElementById('arsip-count');
+  var arsipListEl = document.getElementById('arsip-list');
+  var hudNotesPip = document.getElementById('hud-notes-pip');
+
   var metaClockMsg = document.getElementById('meta-clock-msg');
   var metaRecordMsg = document.getElementById('meta-record-msg');
   var metaReturnOverlay = document.getElementById('meta-return-overlay');
@@ -70,21 +131,24 @@
 
   var hudKeys = document.getElementById('hud-keys');
   var hudKeysBox = document.getElementById('hud-keys-box');
-  var hudGoal = document.getElementById('hud-goal');
   var hudSector = document.getElementById('hud-sector');
-  var hudNoiseState = document.getElementById('hud-noise-state');
+  var hudBearing = document.getElementById('hud-bearing');
+  var hudMicIndicator = document.getElementById('hud-mic-indicator');
   var hudBpm = document.getElementById('hud-bpm');
   var hudBpmBox = document.getElementById('hud-bpm-box');
   var heartDot = document.getElementById('heart-dot');
 
   var stealthBanner = document.getElementById('stealth-banner');
   var stealthText = document.getElementById('stealth-text');
-  var whisperText = document.getElementById('whisper-text');
+  var breathFill = document.getElementById('breath-fill');
+  var breathBtnBar = document.getElementById('breath-btn-bar');
 
-  var pebbleCountEl = document.getElementById('pebble-count');
-  var pebbleCdBar = document.getElementById('pebble-cd-bar');
+  var clapSubEl = document.getElementById('clap-sub');
+  var clapCdBar = document.getElementById('clap-cd-bar');
   var sonarCdText = document.getElementById('sonar-cd-text');
   var sonarCdBar = document.getElementById('sonar-cd-bar');
+  var pebbleCountEl = document.getElementById('pebble-count');
+  var pebbleCdBar = document.getElementById('pebble-cd-bar');
   var sneakSubEl = document.getElementById('sneak-sub');
 
   var radarTop = document.getElementById('radar-top');
@@ -95,166 +159,417 @@
   var goKeysStat = document.getElementById('go-keys-stat');
   var goCause = document.getElementById('go-cause');
   var goTip = document.getElementById('go-tip');
+  var goStats = document.getElementById('go-stats');
+
   var vicTime = document.getElementById('vic-time');
   var vicTitle = document.getElementById('vic-title');
   var vicSubtitle = document.getElementById('vic-subtitle');
+  var vicDesc = document.getElementById('vic-desc');
+  var vicEndingsBar = document.getElementById('vic-endings-bar');
   var vicStats = document.getElementById('vic-stats');
 
-  // ================= BUNKER MAP (960 x 960 MULTI-LOOP) =================
-  // Every doorway is >= 95px wide so neither player (r=12) nor predator (r=15) ever snags.
+  // ================= BUNKER ARCHITECTURE (960 x 960 MULTI-LOOP) =================
   var WALLS = [
-    // Outer perimeter
+    // Outer reinforced concrete perimeter
     { x: 0, y: 0, w: 960, h: 28, kind: 'concrete' },
     { x: 0, y: 932, w: 960, h: 28, kind: 'concrete' },
     { x: 0, y: 0, w: 28, h: 960, kind: 'concrete' },
     { x: 932, y: 0, w: 28, h: 960, kind: 'concrete' },
 
-    // Horizontal divider y=310 (doors: x=95..195, x=440..550, x=755..855)
+    // Horizontal divider y=300 (doorways: 95..195, 440..550, 755..855)
     { x: 28, y: 300, w: 67, h: 22, kind: 'concrete' },
     { x: 195, y: 300, w: 245, h: 22, kind: 'concrete' },
     { x: 550, y: 300, w: 205, h: 22, kind: 'concrete' },
     { x: 855, y: 300, w: 77, h: 22, kind: 'concrete' },
 
-    // Horizontal divider y=625 (doors: x=140..240, x=440..550, x=755..855)
+    // Horizontal divider y=616 (doorways: 140..240, 440..550, 755..855)
     { x: 28, y: 616, w: 112, h: 22, kind: 'concrete' },
     { x: 240, y: 616, w: 200, h: 22, kind: 'concrete' },
     { x: 550, y: 616, w: 205, h: 22, kind: 'concrete' },
     { x: 855, y: 616, w: 77, h: 22, kind: 'concrete' },
 
-    // Vertical divider West x=330 (doors: y=115..220, y=420..525, y=745..850)
+    // Vertical divider West x=320 (doorways: 115..220, 420..525, 745..850)
     { x: 320, y: 28, w: 22, h: 87, kind: 'concrete' },
     { x: 320, y: 220, w: 22, h: 200, kind: 'concrete' },
     { x: 320, y: 525, w: 22, h: 220, kind: 'concrete' },
     { x: 320, y: 850, w: 22, h: 82, kind: 'concrete' },
 
-    // Vertical divider East x=646 (doors: y=115..220, y=420..525, open south barak loop)
+    // Vertical divider East x=640
     { x: 640, y: 28, w: 22, h: 87, kind: 'concrete' },
     { x: 640, y: 220, w: 22, h: 200, kind: 'concrete' },
     { x: 640, y: 525, w: 22, h: 113, kind: 'concrete' },
 
-    // Interior Tactical Pillars, Iron Cells & Machinery
-    // Ruang Ventilasi (SW) pillar
+    // Interior colonial pillars, iron cells, crates & generator
     { x: 205, y: 745, w: 38, h: 38, kind: 'concrete' },
-    // Gudang Amunisi (W) iron crate & pillar
     { x: 105, y: 420, w: 50, h: 34, kind: 'iron' },
     { x: 205, y: 492, w: 40, h: 40, kind: 'concrete' },
-    // Sel Tahanan / Koridor Barat (NW) rusted iron cell bar wall
     { x: 158, y: 120, w: 24, h: 98, kind: 'iron' },
-    // Ruang Interogasi (Center) twin stealth pillars
     { x: 425, y: 410, w: 36, h: 36, kind: 'concrete' },
     { x: 528, y: 502, w: 36, h: 36, kind: 'concrete' },
-    // Lorong Utara (N) blast pillar
     { x: 472, y: 142, w: 42, h: 42, kind: 'concrete' },
-    // Ruang Genset (E) heavy iron generator
     { x: 745, y: 432, w: 78, h: 56, kind: 'iron' },
-    // Barak Tentara (SE) concrete bunk partitions
     { x: 492, y: 745, w: 24, h: 105, kind: 'concrete' },
     { x: 695, y: 740, w: 112, h: 24, kind: 'iron' }
   ];
 
-  // Named Bunker Sectors
   var SECTORS = [
-    { name: 'RUANG VENTILASI', x1: 0, y1: 625, x2: 330, y2: 960 },
+    { name: 'VENTILASI', x1: 0, y1: 625, x2: 330, y2: 960 },
     { name: 'GUDANG AMUNISI', x1: 0, y1: 310, x2: 330, y2: 625 },
-    { name: 'SEL TAHANAN BARAT', x1: 0, y1: 0, x2: 330, y2: 310 },
+    { name: 'SEL TAHANAN', x1: 0, y1: 0, x2: 330, y2: 310 },
     { name: 'LORONG UTARA', x1: 330, y1: 0, x2: 650, y2: 310 },
-    { name: 'RUANG INTEROGASI', x1: 330, y1: 310, x2: 650, y2: 625 },
+    { name: 'INTEROGASI', x1: 330, y1: 310, x2: 650, y2: 625 },
     { name: 'BARAK TENTARA', x1: 330, y1: 625, x2: 960, y2: 960 },
     { name: 'RUANG GENSET', x1: 650, y1: 310, x2: 960, y2: 625 },
-    { name: 'GERBANG BAJA KELUAR', x1: 650, y1: 0, x2: 960, y2: 310 }
+    { name: 'GERBANG BAJA', x1: 650, y1: 0, x2: 960, y2: 310 }
   ];
 
-  // 22-Node Connected Navigation Graph for Blind Predator (100% unobstructed LOS on every edge!)
+  // 23-Node Unobstructed Nav Graph for Blind Predator
   var NAV_NODES = [
-    { x: 145, y: 800, adj: [1, 2] },           // 0: SW Ruang Ventilasi
-    { x: 190, y: 626, adj: [0, 3] },           // 1: Door SW-W
-    { x: 331, y: 798, adj: [0, 11] },          // 2: Door SW-SE
-    { x: 175, y: 472, adj: [1, 4, 5] },        // 3: W Gudang Amunisi
-    { x: 145, y: 311, adj: [3, 6] },           // 4: Door W-NW
-    { x: 331, y: 472, adj: [3, 8] },           // 5: Door W-Center
-    { x: 245, y: 168, adj: [4, 7] },           // 6: NW Sel Tahanan
-    { x: 331, y: 168, adj: [6, 9] },           // 7: Door NW-N
-    { x: 495, y: 468, adj: [5, 10, 12, 13] },  // 8: Center Ruang Interogasi
-    { x: 495, y: 235, adj: [7, 10, 14] },      // 9: N Lorong Utara
-    { x: 495, y: 311, adj: [8, 9] },           // 10: Door Center-N
-    { x: 430, y: 798, adj: [2, 12, 20] },      // 11: SE Barak West
-    { x: 495, y: 626, adj: [8, 11, 22] },      // 12: Door Center-SE
-    { x: 651, y: 472, adj: [8, 16] },          // 13: Door Center-E
-    { x: 651, y: 168, adj: [9, 18] },          // 14: Door N-NE
-    { x: 862, y: 835, adj: [20, 17] },         // 15: SE Barak East
-    { x: 805, y: 552, adj: [13, 17, 21] },     // 16: E Ruang Genset South
-    { x: 805, y: 626, adj: [22, 15, 16] },     // 17: Door SE-E
-    { x: 805, y: 175, adj: [14, 19] },         // 18: NE Exit Vestibule
-    { x: 805, y: 311, adj: [18, 21] },         // 19: Door E-NE
-    { x: 495, y: 892, adj: [11, 15] },         // 20: SE Barak South aisle (clears bunk wall)
-    { x: 872, y: 460, adj: [16, 19] },         // 21: E Ruang Genset East aisle (clears generator)
-    { x: 635, y: 682, adj: [12, 17] }          // 22: SE Barak North aisle (clears divider wall)
+    { x: 145, y: 800, adj: [1, 2] },
+    { x: 190, y: 626, adj: [0, 3] },
+    { x: 331, y: 798, adj: [0, 11] },
+    { x: 175, y: 472, adj: [1, 4, 5] },
+    { x: 145, y: 311, adj: [3, 6] },
+    { x: 331, y: 472, adj: [3, 8] },
+    { x: 245, y: 168, adj: [4, 7] },
+    { x: 331, y: 168, adj: [6, 9] },
+    { x: 495, y: 468, adj: [5, 10, 12, 13] },
+    { x: 495, y: 235, adj: [7, 10, 14] },
+    { x: 495, y: 311, adj: [8, 9] },
+    { x: 430, y: 798, adj: [2, 12, 20] },
+    { x: 495, y: 626, adj: [8, 11, 22] },
+    { x: 651, y: 472, adj: [8, 16] },
+    { x: 651, y: 168, adj: [9, 18] },
+    { x: 862, y: 835, adj: [20, 17] },
+    { x: 805, y: 552, adj: [13, 17, 21] },
+    { x: 805, y: 626, adj: [22, 15, 16] },
+    { x: 805, y: 175, adj: [14, 19] },
+    { x: 805, y: 311, adj: [18, 21] },
+    { x: 495, y: 892, adj: [11, 15] },
+    { x: 872, y: 460, adj: [16, 19] },
+    { x: 635, y: 682, adj: [12, 17] }
   ];
 
-  // Curated Key Spawn Candidates (6 chambers; 3 picked from distinct zones each run)
   var KEY_CANDIDATES = [
-    { x: 88, y: 535, sector: 'Gudang Amunisi' },
-    { x: 90, y: 112, sector: 'Sel Tahanan Barat' },
-    { x: 495, y: 382, sector: 'Ruang Interogasi' },
-    { x: 565, y: 858, sector: 'Barak Tentara' },
-    { x: 870, y: 462, sector: 'Ruang Genset' },
-    { x: 862, y: 855, sector: 'Barak Timur' }
+    { x: 88, y: 535, sector: 'gudang amunisi' },
+    { x: 90, y: 112, sector: 'sel tahanan barat' },
+    { x: 495, y: 382, sector: 'ruang interogasi' },
+    { x: 565, y: 858, sector: 'barak tentara' },
+    { x: 870, y: 462, sector: 'ruang genset' },
+    { x: 862, y: 855, sector: 'barak timur' }
   ];
 
-  // Gravel Refill Piles (walking over refills +1 pebble)
+  // 4 Tattered 1942 / Expedition Notes scattered across bunker chambers
+  var LORE_NOTES = [
+    {
+      id: 'n1',
+      x: 110, y: 710,
+      title: 'catatan 14 maret 1942',
+      text: 'pintu sektor empat dikunci dari luar. jangan tiup peluit di lorong bawah. sesuatu di dalam sini buta, tapi ia hafal suara napas orang takut.'
+    },
+    {
+      id: 'n2',
+      x: 245, y: 410,
+      title: 'sobekan saku kopral',
+      text: 'tinggal tiga kunci baja untuk gerbang timur laut. kalau sentermu mati, tepuk pelan saja. teriak cuma mengundang langkah basah itu berlari.'
+    },
+    {
+      id: 'n3',
+      x: 410, y: 545,
+      title: 'coretan ruang interogasi',
+      text: 'dia tidak punya mata. tapi tiap air menetes, kepalanya langsung menoleh. kalau dia lewat di sebelahmu, tahan napas sampai dadamu perih.'
+    },
+    {
+      id: 'n4',
+      x: 720, y: 840,
+      title: 'catatan ekspedisi 2019',
+      text: 'aku cuma mau rekam konten malam di goa belanda. senterku mati di ventilasi. tiap aku berhenti jalan, ada suara sepatu basah ikut mundur di belakang.'
+    }
+  ];
+
   var GRAVEL_SPOTS = [
-    { x: 85, y: 700 },
+    { x: 85, y: 760 },
     { x: 265, y: 245 },
     { x: 585, y: 555 },
     { x: 878, y: 692 },
     { x: 705, y: 245 }
   ];
 
-  // Dripping Underground Water Spots (ambient visual/audio ripples + noisy puddle if stepped fast!)
+  var WATER_DRIPS_INIT = [1.4, 2.8, 4.1, 2.2, 4.9];
   var WATER_DRIPS = [
-    { x: 255, y: 390, r: 28, timer: 1.5 },
-    { x: 495, y: 260, r: 30, timer: 3.2 },
-    { x: 575, y: 705, r: 28, timer: 4.4 },
-    { x: 715, y: 555, r: 28, timer: 2.4 },
-    { x: 865, y: 235, r: 26, timer: 5.1 }
+    { x: 255, y: 390, r: 28, timer: 1.4 },
+    { x: 495, y: 260, r: 30, timer: 2.8 },
+    { x: 575, y: 705, r: 28, timer: 4.1 },
+    { x: 715, y: 555, r: 28, timer: 2.2 },
+    { x: 865, y: 235, r: 26, timer: 4.9 }
   ];
 
-  var EXIT_GATE = { x: 798, y: 46, r: 30 };
+  var EXIT_GATE = { x: 798, y: 46, r: 32 };
+
+  var ENDING_DEFS = [
+    { id: 'lolos_gelap', label: 'I • PINTU BAJA' },
+    { id: 'arsip_1942', label: 'II • SAKSI 1942' },
+    { id: 'sunyi_ekstrem', label: 'III • TANPA JEJAK' }
+  ];
+
+  // ================= PRE-BAKE ARTISANAL BUNKER & UNCANNY PORTRAITS =================
+  var corpseSprites = [null, null];
+  var shadowSprites = [null, null];
+  var dustMotes = [];
+  var mistWisps = [];
+
+  function featherPortrait(src) {
+    if (!src) return null;
+    var c = document.createElement('canvas');
+    c.width = src.width;
+    c.height = src.height;
+    var g = c.getContext('2d');
+    g.drawImage(src, 0, 0);
+    // Softly dissolve bottom shroud & side borders so portrait never shows a hard rectangle edge
+    g.globalCompositeOperation = 'destination-in';
+    var rg = g.createRadialGradient(
+      c.width * 0.5, c.height * 0.44, c.width * 0.14,
+      c.width * 0.5, c.height * 0.48, c.width * 0.52
+    );
+    rg.addColorStop(0, 'rgba(255,255,255,1)');
+    rg.addColorStop(0.68, 'rgba(255,255,255,0.92)');
+    rg.addColorStop(0.88, 'rgba(255,255,255,0.35)');
+    rg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = rg;
+    g.fillRect(0, 0, c.width, c.height);
+
+    var vg = g.createLinearGradient(0, c.height * 0.62, 0, c.height);
+    vg.addColorStop(0, 'rgba(255,255,255,1)');
+    vg.addColorStop(0.65, 'rgba(255,255,255,0.45)');
+    vg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = vg;
+    g.fillRect(0, 0, c.width, c.height);
+    return c;
+  }
+
+  function initArtisanalAssets() {
+    var HA = window.HorrorArtisanal;
+
+    // 1. Pre-bake 2-frame uncanny corpse & shadow portraits (6 FPS stutter in echoes, softly feathered!)
+    if (HA && HA.bakePortrait) {
+      corpseSprites[0] = featherPortrait(HA.bakePortrait('corpse', 0, { w: 72, h: 92 }));
+      corpseSprites[1] = featherPortrait(HA.bakePortrait('corpse', 1, { w: 72, h: 92 }));
+      shadowSprites[0] = featherPortrait(HA.bakePortrait('shadow', 0, { w: 72, h: 92 }));
+      shadowSprites[1] = featherPortrait(HA.bakePortrait('shadow', 1, { w: 72, h: 92 }));
+      dustMotes = HA.createDustMotes(26, CANVAS_W, CANVAS_H);
+    }
+
+    // Floating cave mist wisps
+    mistWisps = [];
+    for (var i = 0; i < 8; i++) {
+      mistWisps.push({
+        x: Math.random() * CANVAS_W,
+        y: Math.random() * CANVAS_H,
+        r: 26 + Math.random() * 34,
+        vx: (Math.random() - 0.5) * 7,
+        vy: 2 + Math.random() * 4
+      });
+    }
+
+    // 2. Pre-bake damp 1942 colonial bunker world (640x640 crisp PSX texels)
+    bakeColonialBunker();
+  }
+
+  function bakeColonialBunker() {
+    var HA = window.HorrorArtisanal;
+    var ctx = worldBakeCtx;
+
+    // Concrete floor slabs tiled from HorrorArtisanal.bakeSurface('bunker_concrete')
+    var concreteTile = HA ? HA.bakeSurface(128, 128, 'bunker_concrete', 42) : null;
+    var steelTile = HA ? HA.bakeSurface(96, 96, 'morgue_steel', 19) : null;
+
+    ctx.fillStyle = '#3a4242';
+    ctx.fillRect(0, 0, BAKE_W, BAKE_H);
+
+    if (concreteTile) {
+      for (var ty = 0; ty < BAKE_H; ty += 128) {
+        for (var tx = 0; tx < BAKE_W; tx += 128) {
+          ctx.drawImage(concreteTile, tx, ty);
+        }
+      }
+    }
+
+    // Darken floor slightly so concrete walls pop with strong chiaroscuro depth
+    ctx.fillStyle = 'rgba(10, 14, 16, 0.36)';
+    ctx.fillRect(0, 0, BAKE_W, BAKE_H);
+
+    // Colonial poured concrete expansion joint grid
+    ctx.strokeStyle = 'rgba(14, 19, 20, 0.55)';
+    ctx.lineWidth = 1;
+    for (var gx = 0; gx < BAKE_W; gx += 32) {
+      ctx.beginPath(); ctx.moveTo(gx + 0.5, 0); ctx.lineTo(gx + 0.5, BAKE_H); ctx.stroke();
+    }
+    for (var gy = 0; gy < BAKE_H; gy += 32) {
+      ctx.beginPath(); ctx.moveTo(0, gy + 0.5); ctx.lineTo(BAKE_W, gy + 0.5); ctx.stroke();
+    }
+
+    // Environmental storytelling: dried rust/blood drag marks near Sel Tahanan Barat
+    ctx.strokeStyle = 'rgba(68, 20, 22, 0.58)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(118 * WORLD_SCALE, 148 * WORLD_SCALE);
+    ctx.quadraticCurveTo(190 * WORLD_SCALE, 185 * WORLD_SCALE, 250 * WORLD_SCALE, 170 * WORLD_SCALE);
+    ctx.stroke();
+
+    // Rusty drainage grates in Ruang Interogasi & Ventilasi
+    var grates = [
+      { x: 140, y: 810 }, { x: 492, y: 465 }, { x: 780, y: 540 }
+    ];
+    for (var gi = 0; gi < grates.length; gi++) {
+      var grx = Math.round(grates[gi].x * WORLD_SCALE) - 10;
+      var gry = Math.round(grates[gi].y * WORLD_SCALE) - 10;
+      ctx.fillStyle = '#141819';
+      ctx.fillRect(grx, gry, 20, 20);
+      ctx.strokeStyle = '#5d6766';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(grx, gry, 20, 20);
+      for (var bar = 4; bar < 20; bar += 4) {
+        ctx.beginPath(); ctx.moveTo(grx + bar, gry); ctx.lineTo(grx + bar, gry + 20); ctx.stroke();
+      }
+    }
+
+    // Flooded underground water puddles around drip points
+    for (var di = 0; di < WATER_DRIPS.length; di++) {
+      var dr = WATER_DRIPS[di];
+      var px = dr.x * WORLD_SCALE;
+      var py = dr.y * WORLD_SCALE;
+      var pr = dr.r * WORLD_SCALE;
+      var pg = ctx.createRadialGradient(px, py, 2, px, py, pr);
+      pg.addColorStop(0, 'rgba(32, 74, 88, 0.85)');
+      pg.addColorStop(0.7, 'rgba(18, 42, 52, 0.65)');
+      pg.addColorStop(1, 'rgba(12, 22, 26, 0)');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.arc(px, py, pr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(126, 188, 202, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(px, py, pr * 0.55, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Faded 1942 Dutch colonial stencils painted on bunker concrete floors!
+    ctx.save();
+    ctx.font = 'bold 10px "Courier New", monospace';
+    ctx.fillStyle = 'rgba(195, 204, 194, 0.42)';
+    ctx.fillText('1942 // SEKTOR IV', Math.round(62 * WORLD_SCALE), Math.round(872 * WORLD_SCALE));
+    ctx.fillText('VERBODEN', Math.round(62 * WORLD_SCALE), Math.round(256 * WORLD_SCALE));
+    ctx.fillText('INTEROGASI IV', Math.round(418 * WORLD_SCALE), Math.round(472 * WORLD_SCALE));
+    ctx.fillText('GENSET 1942', Math.round(728 * WORLD_SCALE), Math.round(522 * WORLD_SCALE));
+    ctx.fillStyle = 'rgba(156, 212, 184, 0.55)';
+    ctx.fillText('NOODUITGANG', Math.round(722 * WORLD_SCALE), Math.round(108 * WORLD_SCALE));
+    ctx.restore();
+
+    // Heavy Dutch Steel Exit Blast Gate at NE (EXIT_GATE)
+    var ex = Math.round(EXIT_GATE.x * WORLD_SCALE);
+    var ey = Math.round(EXIT_GATE.y * WORLD_SCALE);
+    ctx.fillStyle = '#2d453d';
+    ctx.fillRect(ex - 26, ey - 16, 52, 16);
+    ctx.strokeStyle = '#92d6ba';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(ex - 26, ey - 16, 52, 16);
+    // Rivets
+    ctx.fillStyle = '#c4e4d6';
+    for (var rv = -20; rv <= 20; rv += 10) {
+      ctx.fillRect(ex + rv - 1, ey - 13, 2, 2);
+      ctx.fillRect(ex + rv - 1, ey - 4, 2, 2);
+    }
+
+    // Walls & Rusted Iron Machinery with cast drop shadows & bright top bevels!
+    for (var wIdx = 0; wIdx < WALLS.length; wIdx++) {
+      var w = WALLS[wIdx];
+      var wx = Math.round(w.x * WORLD_SCALE);
+      var wy = Math.round(w.y * WORLD_SCALE);
+      var ww = Math.max(4, Math.round(w.w * WORLD_SCALE));
+      var wh = Math.max(4, Math.round(w.h * WORLD_SCALE));
+
+      // Ambient contact shadow along wall foot
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.62)';
+      ctx.fillRect(wx + 3, wy + 3, ww + 2, wh + 2);
+
+      // Textured wall body
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(wx, wy, ww, wh);
+      ctx.clip();
+      if (w.kind === 'iron' && steelTile) {
+        ctx.drawImage(steelTile, wx, wy, Math.max(ww, 96), Math.max(wh, 96));
+        ctx.fillStyle = 'rgba(116, 54, 28, 0.34)'; // Colonial iron rust wash
+        ctx.fillRect(wx, wy, ww, wh);
+      } else if (concreteTile) {
+        ctx.drawImage(concreteTile, wx % 64, wy % 64, 128, 128, wx, wy, ww, wh);
+        ctx.fillStyle = 'rgba(148, 166, 168, 0.24)'; // Brighter acoustic wall top
+        ctx.fillRect(wx, wy, ww, wh);
+      } else {
+        ctx.fillStyle = w.kind === 'iron' ? '#6d5c54' : '#7b8a8c';
+        ctx.fillRect(wx, wy, ww, wh);
+      }
+      ctx.restore();
+
+      // Sharp specular concrete/iron contour rim so echoes read effortlessly
+      ctx.strokeStyle = w.kind === 'iron' ? 'rgba(210, 152, 114, 0.82)' : 'rgba(196, 232, 238, 0.78)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(wx + 0.5, wy + 0.5, ww - 1, wh - 1);
+
+      // Inner dark recess
+      if (ww > 8 && wh > 8) {
+        ctx.strokeStyle = 'rgba(14, 20, 22, 0.55)';
+        ctx.strokeRect(wx + 2.5, wy + 2.5, ww - 5, wh - 5);
+      }
+    }
+  }
 
   // ================= STATE =================
   var gameState = 'start'; // start | playing | paused | capture | gameover | victory
   var hardMode = false;
   var elapsedSec = 0;
+  var titleTime = 0;
+  var titlePingTimer = 0.6;
   var lastFrameTime = 0;
   var whisperTimer = 0;
   var metaReturnTimer = 0;
   var currentTension = 0;
-  var falseCueTimer = 18;
+  var falseCueTimer = 17;
+  var ironGroanTimer = 26;
   var micBusy = false;
   var micSpikeFlash = 0;
+  var loudEchoCount = 0;
+  var notesFoundCount = 0;
 
-  // Shared HorrorFX Dark Adaptation & Opt-In Microphone Sensor
   var darkAdapt = (window.HorrorFX && typeof window.HorrorFX.createDarkAdaptation === 'function')
     ? window.HorrorFX.createDarkAdaptation()
     : null;
   var micSensor = (window.HorrorMic && typeof window.HorrorMic.create === 'function')
     ? window.HorrorMic.create()
     : null;
+  var gyroSensor = (window.HorrorGyro && typeof window.HorrorGyro.create === 'function')
+    ? window.HorrorGyro.create({ maxDeg: 32, smooth: 0.2 })
+    : null;
+  var gyroBusy = false;
 
   var player = {
-    x: 120, y: 830, r: 12,
-    angle: -Math.PI * 0.45,
+    x: 122, y: 835, r: 12,
+    angle: -Math.PI * 0.42,
     vx: 0, vy: 0,
     moving: false,
     sneaking: false,
+    breath: 1.0,
+    gaspedCooldown: 0,
     keys: 0,
     pebbles: 3,
     maxPebbles: 3,
     pebbleRecharge: 0,
+    clapCd: 0,
     sonarCd: 0,
     pebbleCd: 0,
     stepTimer: 0,
-    lastNoiseReason: 'Suara langkah kakimu menariknya.',
+    lastNoiseReason: 'suara langkahmu menariknya di gelap.',
     lastNoiseType: 'step'
   };
 
@@ -268,35 +583,39 @@
     graceTimer: 3.5,
     sniffTimer: 2.0,
     scrapeTimer: 1.4,
-    stepRippleTimer: 0.4,
+    stepRippleTimer: 0.45,
     alertCooldown: 0,
-    vocalCooldown: 0,
-    lastSeenPing: 0,
+    vocalCooldown: 2.5,
+    echoAlertFlash: 0,
     patrolNode: 18
   };
 
   var keysList = [];
+  var notesList = [];
   var gravelList = [];
   var pebblesFlying = [];
-  var waves = []; // expanding sonar/sound/ripple rings
-  var dustMotes = [];
-  var captureTimer = 0;
+  var waves = [];
+  var echoApparitions = []; // { x, y, angle, life, maxLife, phantom }
 
-  // Ring-buffer Lidar Point Cloud
+  // Ring-buffer crisp sonar contour points (layering over revealed concrete!)
   var points = new Array(MAX_POINTS);
   var pointHead = 0;
   var pointCount = 0;
 
+  // Capture choreography (0.35s dread-beat + 0.85s 3-frame lunging scare)
+  var captureElapsed = 0;
+  var captureLungeStarted = false;
+
   // Heartbeat
-  var currentBpm = 66;
-  var heartTimer = 0.8;
+  var currentBpm = 64;
+  var heartTimer = 0.85;
   var heartBeatFlash = 0;
 
-  // Camera
-  var camX = 0;
-  var camY = 0;
+  // Camera (in world coordinates)
+  var camX = 122 - (CANVAS_W / WORLD_SCALE) * 0.5;
+  var camY = 835 - (CANVAS_H / WORLD_SCALE) * 0.48;
 
-  // Input (Virtual Thumb-Stick + Keyboard)
+  // Input
   var keysDown = {};
   var stick = {
     active: false,
@@ -308,38 +627,18 @@
     startTime: 0
   };
   var sneakHeldBtn = false;
+  var sneakPointerId = null;
   var sneakHeldKey = false;
 
-  // ================= INIT DUST MOTES =================
-  function initDust() {
-    dustMotes = [];
-    for (var i = 0; i < 24; i++) {
-      dustMotes.push({
-        x: Math.random() * CANVAS_W,
-        y: Math.random() * CANVAS_H,
-        vx: (Math.random() - 0.5) * 6,
-        vy: 3 + Math.random() * 7,
-        a: 0.04 + Math.random() * 0.08
-      });
-    }
-  }
-  initDust();
-
   // ================= UI HELPERS =================
-  function showScreen(screenEl) {
-    screenStart.classList.remove('active');
-    screenGame.classList.remove('active');
-    screenGameOver.classList.remove('active');
-    screenVictory.classList.remove('active');
-    screenEl.classList.add('active');
-  }
-
   function setWhisper(msg, tone, duration) {
+    if (!whisperText || !whisperBox) return;
+    whisperBox.hidden = false;
     whisperText.textContent = msg;
     whisperText.classList.remove('alert', 'good');
     if (tone) whisperText.classList.add(tone);
     whisperText.style.opacity = '1';
-    whisperTimer = duration || 3.6;
+    whisperTimer = duration || 3.8;
   }
 
   function formatTime(sec) {
@@ -348,88 +647,126 @@
     return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
   }
 
+  function updateSoundIcons() {
+    if (icoSoundOn) icoSoundOn.hidden = !!stats.muted;
+    if (icoSoundOff) icoSoundOff.hidden = !stats.muted;
+  }
+
   function refreshStartMeta() {
     var now = new Date();
     var hh = (now.getHours() < 10 ? '0' : '') + now.getHours();
     var mm = (now.getMinutes() < 10 ? '0' : '') + now.getMinutes();
-    var h = now.getHours();
-    var mood = (h >= 22 || h < 5)
-      ? 'Pukul ' + hh + ':' + mm + ' — waktu paling sunyi untuk turun ke bawah tanah.'
-      : 'Pukul ' + hh + ':' + mm + ' di atas sana. Di dalam bunker ini, matahari tak pernah terbit.';
-    metaClockMsg.textContent = mood;
+    metaClockMsg.textContent = 'GOA BELANDA • SEKTOR IV • ' + hh + ':' + mm + ' WIB';
 
     if (stats.wins > 0 || stats.deaths > 0) {
-      metaRecordMsg.classList.remove('hidden');
+      metaRecordMsg.hidden = false;
       if (stats.wins > 0) {
-        var extra = stats.hardWins > 0 ? ' (' + stats.hardWins + '× Ekstrem)' : '';
-        metaRecordMsg.textContent = 'Kau pernah keluar ' + stats.wins + '×' + extra + '... kenapa kembali turun ke gelap? (' + stats.deaths + '× tertangkap)';
+        var extra = stats.endings.length > 0 ? ' • ' + stats.endings.length + '/3 akhir terbuka' : '';
+        metaRecordMsg.textContent = 'kamu pernah keluar ' + stats.wins + 'x' + extra + '. kenapa turun lagi ke gelap?';
       } else {
-        metaRecordMsg.textContent = 'Jejak kakimu masih basah di lorong ini... (' + stats.deaths + '× tertangkap, rekor ' + stats.bestKeys + '/3 kunci)';
+        metaRecordMsg.textContent = 'jejak kakimu masih basah di ruang ventilasi (' + stats.deaths + 'x tertangkap, rekor ' + stats.bestKeys + '/3 kunci).';
       }
     } else {
-      metaRecordMsg.classList.add('hidden');
+      metaRecordMsg.hidden = true;
     }
 
-    if (window.BunkerAudio) {
-      window.BunkerAudio.setMuted(stats.muted);
-    }
-    btnMute.textContent = stats.muted ? '🔇' : '🔊';
+    if (window.BunkerAudio) window.BunkerAudio.setMuted(stats.muted);
+    updateSoundIcons();
   }
 
   function updateHardToggleUI() {
-    btnHardMode.classList.toggle('active', hardMode);
+    btnHardMode.classList.toggle('danger-active', hardMode);
     btnHardMode.setAttribute('aria-pressed', hardMode ? 'true' : 'false');
-    hardModeLabel.textContent = hardMode
-      ? 'MODE BUNKER EKSTREM: AKTIF'
-      : 'MODE BUNKER EKSTREM: MATI';
+    hardModeLabel.textContent = hardMode ? 'Ekstrem: Aktif' : 'Ekstrem';
   }
 
   function updateMicHudVisibility() {
     if (!hudMicIndicator) return;
     var active = !!(micSensor && micSensor.isEnabled());
-    hudMicIndicator.classList.toggle('hidden', !active);
+    hudMicIndicator.hidden = !active;
     if (!active) {
       hudMicIndicator.classList.remove('spiked');
-      if (hudMicDot) hudMicDot.style.transform = 'scale(1)';
+      hudMicIndicator.style.transform = 'scale(1)';
     }
   }
 
   function setMicToggleUI(state) {
     if (!btnMicToggle || !micModeLabel) return;
-    btnMicToggle.classList.remove('active', 'denied');
+    btnMicToggle.classList.remove('active', 'danger-active', 'denied');
     if (state === 'active') {
-      btnMicToggle.classList.add('active');
+      btnMicToggle.classList.add('danger-active');
       btnMicToggle.setAttribute('aria-pressed', 'true');
-      micModeLabel.textContent = '🎙️ MODE MIKROFON: AKTIF (JANGAN BERSUARA!)';
+      micModeLabel.textContent = 'Mic: Aktif';
     } else if (state === 'pending') {
       btnMicToggle.setAttribute('aria-pressed', 'false');
-      micModeLabel.textContent = '🎙️ MEMINTA IZIN MIKROFON...';
-    } else if (state === 'denied') {
+      micModeLabel.textContent = 'Mic: ...';
+    } else if (state === 'denied' || state === 'unsupported') {
       btnMicToggle.classList.add('denied');
       btnMicToggle.setAttribute('aria-pressed', 'false');
-      micModeLabel.textContent = '🎙️ MODE MIKROFON: IZIN DITOLAK';
-    } else if (state === 'unsupported') {
-      btnMicToggle.classList.add('denied');
-      btnMicToggle.setAttribute('aria-pressed', 'false');
-      micModeLabel.textContent = '🎙️ MODE MIKROFON: TIDAK DIDUKUNG';
+      micModeLabel.textContent = state === 'denied' ? 'Mic: Ditolak' : 'Mic: N/A';
     } else {
       btnMicToggle.setAttribute('aria-pressed', 'false');
-      micModeLabel.textContent = '🎙️ MODE MIKROFON: MATI (OPSIONAL)';
+      micModeLabel.textContent = 'Mic: Mati';
     }
     updateMicHudVisibility();
   }
 
-  // ================= LIDAR POINT CLOUD =================
+  function setGyroToggleUI(state) {
+    if (!btnGyroToggle || !gyroModeLabel) return;
+    btnGyroToggle.classList.remove('active', 'denied');
+    if (state === 'active') {
+      btnGyroToggle.classList.add('active');
+      btnGyroToggle.setAttribute('aria-pressed', 'true');
+      gyroModeLabel.textContent = 'Gyro: Aktif';
+    } else if (state === 'pending') {
+      gyroModeLabel.textContent = 'Gyro: ...';
+    } else if (state === 'denied' || state === 'unsupported') {
+      btnGyroToggle.classList.add('denied');
+      gyroModeLabel.textContent = state === 'denied' ? 'Gyro: Ditolak' : 'Gyro: N/A';
+    } else {
+      btnGyroToggle.setAttribute('aria-pressed', 'false');
+      gyroModeLabel.textContent = 'Gyro: Mati';
+    }
+  }
+
+  function renderArsipList() {
+    if (!arsipListEl || !arsipCountEl) return;
+    arsipCountEl.textContent = notesFoundCount + '/' + notesList.length;
+    arsipListEl.innerHTML = '';
+    for (var i = 0; i < notesList.length; i++) {
+      var n = notesList[i];
+      var li = document.createElement('li');
+      if (n.collected) {
+        li.className = 'arsip-item';
+        li.innerHTML = '<strong>' + n.title + '</strong>' + n.text;
+      } else {
+        li.className = 'arsip-item locked';
+        li.textContent = '[sobekan catatan belum ditemukan di lorong gelap]';
+      }
+      arsipListEl.appendChild(li);
+    }
+  }
+
+  function setGameplayHudVisible(vis) {
+    hudTop.hidden = !vis;
+    controlsDeck.hidden = !vis;
+    if (!vis) {
+      whisperBox.hidden = true;
+      stealthBanner.hidden = true;
+    }
+  }
+
+  // ================= LIDAR CONTOUR POINTS =================
   function addPoint(x, y, kind, lifeScale, size) {
-    var baseLife = hardMode ? 2.05 : 2.65;
+    var baseLife = hardMode ? 2.0 : 2.65;
     var maxLife = baseLife * (lifeScale || 1);
     points[pointHead] = {
       x: x,
       y: y,
-      kind: kind, // 'concrete' | 'iron' | 'key' | 'exit' | 'exitLocked' | 'predator' | 'water' | 'gravel' | 'pebble'
+      kind: kind,
       life: maxLife,
       maxLife: maxLife,
-      size: size || 2.1
+      size: size || 2.0
     };
     pointHead = (pointHead + 1) % MAX_POINTS;
     if (pointCount < MAX_POINTS) pointCount++;
@@ -438,6 +775,7 @@
   function clearPoints() {
     pointHead = 0;
     pointCount = 0;
+    echoMaskCtx.clearRect(0, 0, BAKE_W, BAKE_H);
   }
 
   // ================= COLLISION & RAYCASTING =================
@@ -457,7 +795,6 @@
           ent.x += (dx / dist) * overlap;
           ent.y += (dy / dist) * overlap;
         } else {
-          // Fallback push out to nearest edge
           var dl = ent.x - w.x;
           var dr = (w.x + w.w) - ent.x;
           var dt = ent.y - w.y;
@@ -474,7 +811,6 @@
     ent.y = Math.max(30 + r, Math.min(WORLD_H - 30 - r, ent.y));
   }
 
-  // Fast AABB slab ray intersection
   function raycastWall(ox, oy, dx, dy, maxDist) {
     var bestT = maxDist;
     var hitKind = null;
@@ -516,15 +852,19 @@
     return hit.dist >= dist - 2;
   }
 
-  // ================= SOUND WAVES & LIDAR PINGING =================
+  // ================= ACOUSTIC WAVEFRONT & CONCRETE REVEAL =================
   function emitWave(ox, oy, maxRadius, speed, numRays, colorType, lifeScale) {
     var rays = [];
+    var polyPts = [];
     var step = (Math.PI * 2) / numRays;
     for (var i = 0; i < numRays; i++) {
-      var ang = i * step + (Math.random() - 0.5) * step * 0.45;
+      var ang = i * step;
       var dx = Math.cos(ang);
       var dy = Math.sin(ang);
       var hit = raycastWall(ox, oy, dx, dy, maxRadius);
+      // Extend polygon slightly into the hit wall (+8px) so the wall's concrete texture is lit!
+      var polyDist = Math.min(maxRadius, hit.dist + (hit.kind ? 14 : 0));
+      polyPts.push({ x: (ox + dx * polyDist) * WORLD_SCALE, y: (oy + dy * polyDist) * WORLD_SCALE });
       if (hit.kind) {
         rays.push({
           x: hit.x,
@@ -543,50 +883,115 @@
       prevRadius: 0,
       maxRadius: maxRadius,
       speed: speed,
-      colorType: colorType, // 'sonar' | 'step' | 'pebble' | 'water' | 'predator'
+      colorType: colorType, // 'clap' | 'sonar' | 'step' | 'pebble' | 'water' | 'predator' | 'voice'
       lifeScale: lifeScale || 1,
       rays: rays,
+      polyPts: polyPts,
       paintedPredator: false,
       paintedKeys: {},
+      paintedNotes: {},
       paintedExit: false,
       paintedGravel: {}
     });
   }
 
-  function paintPredatorSilhouette(px, py, angle, lifeScale) {
+  // Stamp expanding sonar annulus clipped to true LOS polygon onto echoMaskCanvas!
+  function stampEchoMask(w) {
+    var mctx = echoMaskCtx;
+    var pts = w.polyPts;
+    if (!pts || pts.length < 3) return;
+
+    var ox = w.x * WORLD_SCALE;
+    var oy = w.y * WORLD_SCALE;
+    var rNow = w.radius * WORLD_SCALE;
+    var rPrev = Math.max(0, (w.prevRadius - 10) * WORLD_SCALE);
+    var t = 1 - w.radius / w.maxRadius;
+    if (t <= 0) return;
+
+    var strength = (w.colorType === 'sonar') ? 0.96 :
+                   (w.colorType === 'clap' || w.colorType === 'pebble') ? 0.78 :
+                   (w.colorType === 'water') ? 0.45 :
+                   (w.colorType === 'predator' || w.colorType === 'voice') ? 0.65 : 0.42;
+
+    mctx.save();
+    mctx.beginPath();
+    mctx.moveTo(pts[0].x, pts[0].y);
+    for (var i = 1; i < pts.length; i++) {
+      mctx.lineTo(pts[i].x, pts[i].y);
+    }
+    mctx.closePath();
+    mctx.clip();
+
+    // Paint bright illuminated band along wave front (reveals real concrete walls & 1942 floor!)
+    mctx.globalCompositeOperation = 'source-over';
+    var alpha = Math.min(1, t * strength + 0.14);
+    mctx.strokeStyle = 'rgba(255, 255, 255, ' + alpha.toFixed(3) + ')';
+    mctx.lineWidth = Math.max(6, (rNow - rPrev) + 8);
+    mctx.beginPath();
+    mctx.arc(ox, oy, (rNow + rPrev) * 0.5, 0, Math.PI * 2);
+    mctx.stroke();
+
+    if (rPrev <= 4) {
+      mctx.fillStyle = 'rgba(255, 255, 255, ' + (alpha * 0.9).toFixed(3) + ')';
+      mctx.beginPath();
+      mctx.arc(ox, oy, rNow + 3, 0, Math.PI * 2);
+      mctx.fill();
+    }
+    mctx.restore();
+  }
+
+  function spawnEchoApparition(px, py, angle, life, isPhantom) {
+    echoApparitions.push({
+      x: px,
+      y: py,
+      angle: angle,
+      life: life || 1.65,
+      maxLife: life || 1.65,
+      phantom: !!isPhantom
+    });
+    if (echoApparitions.length > 6) echoApparitions.shift();
+  }
+
+  function paintPredatorEcho(px, py, angle, lifeScale) {
+    spawnEchoApparition(px, py, angle, (lifeScale || 1) * 1.65, false);
+    // Crisp crimson lidar contour points around hunched torso + outstretched claws
     var cos = Math.cos(angle);
     var sin = Math.sin(angle);
-    // Head + hunched shoulders + spine + outstretched twin claws!
     var offsets = [
-      [8, 0], [5, -4], [5, 4], [2, -8], [2, 8],
-      [-2, -11], [-2, 11], [-6, -9], [-6, 9], [-10, -4], [-10, 4], [-13, 0],
-      // Twin outstretched claws
-      [13, -7], [18, -9], [13, 7], [18, 9]
+      [8, 0], [5, -5], [5, 5], [1, -9], [1, 9],
+      [-4, -10], [-4, 10], [-10, -4], [-10, 4],
+      [14, -7], [19, -9], [14, 7], [19, 9]
     ];
     for (var i = 0; i < offsets.length; i++) {
       var ox = offsets[i][0];
       var oy = offsets[i][1];
-      var wx = px + ox * cos - oy * sin + (Math.random() - 0.5) * 1.8;
-      var wy = py + ox * sin + oy * cos + (Math.random() - 0.5) * 1.8;
-      addPoint(wx, wy, 'predator', lifeScale || 0.92, i < 3 ? 2.8 : 2.3);
+      var wx = px + ox * cos - oy * sin + (Math.random() - 0.5) * 2;
+      var wy = py + ox * sin + oy * cos + (Math.random() - 0.5) * 2;
+      addPoint(wx, wy, 'predator', lifeScale || 0.95, i < 3 ? 2.5 : 2.0);
     }
-    predator.lastSeenPing = 1.6;
+    predator.echoAlertFlash = Math.max(predator.echoAlertFlash, 1.0);
   }
 
   function paintKeyCluster(kx, ky) {
     for (var i = 0; i < 8; i++) {
       var a = (i / 8) * Math.PI * 2;
       var rr = i === 0 ? 0 : 5 + Math.random() * 4;
-      addPoint(kx + Math.cos(a) * rr, ky + Math.sin(a) * rr, 'key', 1.25, 2.7);
+      addPoint(kx + Math.cos(a) * rr, ky + Math.sin(a) * rr, 'key', 1.3, 2.5);
+    }
+  }
+
+  function paintNoteCluster(nx, ny) {
+    for (var i = 0; i < 6; i++) {
+      var a = (i / 6) * Math.PI * 2;
+      addPoint(nx + Math.cos(a) * 5, ny + Math.sin(a) * 4, 'note', 1.25, 2.2);
     }
   }
 
   function paintExitCluster() {
-    var unlocked = player.keys >= 3;
-    var k = unlocked ? 'exit' : 'exitLocked';
+    var k = player.keys >= 3 ? 'exit' : 'exitLocked';
     for (var i = -4; i <= 4; i++) {
-      addPoint(EXIT_GATE.x + i * 7, EXIT_GATE.y - 12, k, 1.35, 2.7);
-      addPoint(EXIT_GATE.x + i * 6, EXIT_GATE.y + 4, k, 1.2, 2.2);
+      addPoint(EXIT_GATE.x + i * 7, EXIT_GATE.y - 10, k, 1.4, 2.5);
+      addPoint(EXIT_GATE.x + i * 6, EXIT_GATE.y + 4, k, 1.25, 2.1);
     }
   }
 
@@ -600,14 +1005,12 @@
 
   // ================= ACOUSTIC ALERT TO BLIND PREDATOR =================
   function notifyPredatorNoise(nx, ny, hearRadius, priority, reasonText, noiseType) {
-    var mult = hardMode ? 1.25 : 1.0;
+    var mult = hardMode ? 1.24 : 1.0;
     var effectiveR = hearRadius * mult;
     var dist = Math.hypot(predator.x - nx, predator.y - ny);
-
     if (dist > effectiveR) return;
     if (predator.graceTimer > 0 && priority < 2) return;
 
-    // Pebble decoys can hijack even active hunting if reasonably close!
     var isDecoy = (noiseType === 'pebble');
     if (isDecoy || priority >= 2 || predator.state !== 'HUNT') {
       var wasCalm = (predator.state === 'PATROL');
@@ -616,7 +1019,7 @@
       predator.path = computePath(predator.x, predator.y, nx, ny);
       predator.searchTimer = 0;
 
-      if (!isDecoy && (dist < (hardMode ? 210 : 165) || priority >= 3)) {
+      if (!isDecoy && (dist < (hardMode ? 215 : 165) || priority >= 3)) {
         predator.state = 'HUNT';
       } else {
         predator.state = 'INVESTIGATE';
@@ -633,14 +1036,14 @@
         var inten = Math.max(0.25, 1 - dist / 460);
         if (window.BunkerAudio) {
           if (!isDecoy && predator.state === 'HUNT') {
-            window.BunkerAudio.triggerVacuumSilence(1.2);
+            window.BunkerAudio.triggerVacuumSilence(0.9);
           }
           window.BunkerAudio.playPredatorAlert(pan, inten);
         }
         if (isDecoy) {
-          setWhisper('Ia terpecah... berlari menuju arah batu yang kau lempar!', 'good', 3.0);
+          setWhisper('ia tertipu. langkah basahnya berbelok ke arah batu tadi.', 'good', 3.2);
         } else if (predator.state === 'HUNT' && noiseType !== 'mic') {
-          setWhisper('GERAMAN DEKAT! Ia mendengar posisimu — pindah atau tiarap!', 'alert', 3.2);
+          setWhisper('geraman dari lorong sebelah. ia berlari ke titik suaramu — geser atau tahan napas.', 'alert', 3.4);
           if (window.BunkerAudio) window.BunkerAudio.vibrate([45, 35, 55], 'light');
         }
       }
@@ -648,8 +1051,7 @@
   }
 
   function getStereoPan(tx, ty) {
-    var dx = tx - player.x;
-    return Math.max(-1, Math.min(1, dx / 220));
+    return Math.max(-1, Math.min(1, (tx - player.x) / 220));
   }
 
   function getSpatialCoords(tx, ty) {
@@ -659,28 +1061,22 @@
     };
   }
 
-  // ================= BFS PATHFINDING ON 20-NODE GRAPH =================
+  // ================= BFS PATHFINDING =================
   function nearestNavNode(x, y) {
     var best = 0;
     var bestD = 1e9;
     for (var i = 0; i < NAV_NODES.length; i++) {
       var n = NAV_NODES[i];
       var d = (n.x - x) * (n.x - x) + (n.y - y) * (n.y - y);
-      if (d < bestD) {
-        bestD = d;
-        best = i;
-      }
+      if (d < bestD) { bestD = d; best = i; }
     }
     return best;
   }
 
   function computePath(sx, sy, tx, ty) {
-    if (hasLineOfSight(sx, sy, tx, ty)) {
-      return [{ x: tx, y: ty }];
-    }
+    if (hasLineOfSight(sx, sy, tx, ty)) return [{ x: tx, y: ty }];
     var startIdx = nearestNavNode(sx, sy);
     var goalIdx = nearestNavNode(tx, ty);
-
     var visited = {};
     var prev = {};
     var queue = [startIdx];
@@ -713,40 +1109,66 @@
   }
 
   // ================= PLAYER ACTIONS =================
-  function triggerSonar() {
+  // Quiet hand-clap: short reveal, low hunter draw radius!
+  function triggerClapQuiet() {
+    if (gameState !== 'playing') return;
+    if (player.clapCd > 0) return;
+
+    player.clapCd = hardMode ? 0.95 : 0.72;
+    var radius = hardMode ? 128 : 148;
+    emitWave(player.x, player.y, radius, 215, 68, 'clap', 0.82);
+
+    if (window.BunkerAudio) {
+      window.BunkerAudio.playClapQuiet();
+      window.BunkerAudio.vibrate(10);
+    }
+
+    notifyPredatorNoise(
+      player.x, player.y, 132, 1,
+      'tepukan pelanmu terdengar karena ia sudah berada tepat di lorong yang sama.',
+      'clap'
+    );
+  }
+
+  // Loud echo / shout: massive sector scan, draws blind predator from far away!
+  function triggerEchoLoud() {
     if (gameState !== 'playing') return;
     if (player.sonarCd > 0) return;
 
-    player.sonarCd = hardMode ? 1.75 : 1.35;
-    var radius = hardMode ? 255 : 285;
-    emitWave(player.x, player.y, radius, 255, 112, 'sonar', 1.0);
+    loudEchoCount++;
+    player.sonarCd = hardMode ? 2.0 : 1.65;
+    var radius = hardMode ? 270 : 300;
+    emitWave(player.x, player.y, radius, 265, 108, 'sonar', 1.15);
 
-    // Subtle Dark Adaptation rebound flash when firing loud Sonar close to a concrete wall
+    // Subtle acoustic wall-rebound flash if firing loud echo right against concrete
     if (darkAdapt && waves.length > 0) {
-      var latestWave = waves[waves.length - 1];
-      var minWallDist = 999;
-      for (var wi = 0; wi < latestWave.rays.length; wi++) {
-        if (latestWave.rays[wi].dist < minWallDist) {
-          minWallDist = latestWave.rays[wi].dist;
-        }
+      var lw = waves[waves.length - 1];
+      var minD = 999;
+      for (var i = 0; i < lw.rays.length; i++) {
+        if (lw.rays[i].dist < minD) minD = lw.rays[i].dist;
       }
-      if (minWallDist < 76) {
-        darkAdapt.triggerFlash(0.32 + (1 - minWallDist / 76) * 0.28);
-      }
+      if (minD < 72) darkAdapt.triggerFlash(0.28 + (1 - minD / 72) * 0.24);
     }
 
     if (window.BunkerAudio) {
-      window.BunkerAudio.playSonarPing();
-      window.BunkerAudio.vibrate(18);
+      window.BunkerAudio.playEchoLoud();
+      window.BunkerAudio.vibrate(22);
     }
 
-    // Catch-22: Loud sonar attracts the blind predator!
+    // Rare psychological peripheral fake-out silhouette at edge of loud echo
+    if (currentTension > 0.25 && currentTension < 0.72 && Math.random() < 0.28) {
+      var pAng = player.angle + (Math.random() > 0.5 ? 1.1 : -1.1);
+      var pDist = 140 + Math.random() * 55;
+      var px = Math.max(55, Math.min(WORLD_W - 55, player.x + Math.cos(pAng) * pDist));
+      var py = Math.max(55, Math.min(WORLD_H - 55, player.y + Math.sin(pAng) * pDist));
+      if (hasLineOfSight(player.x, player.y, px, py) && Math.hypot(px - predator.x, py - predator.y) > 95) {
+        spawnEchoApparition(px, py, pAng + Math.PI, 0.72, true);
+      }
+    }
+
     notifyPredatorNoise(
-      player.x,
-      player.y,
-      395,
-      2,
-      'Ia mendengar pantulan gema sonarmu dan melesat ke titik terakhirmu.',
+      player.x, player.y, 415, 2,
+      'gema kerasmu memantul di beton basah dan menariknya lurus ke posisimu.',
       'sonar'
     );
   }
@@ -755,24 +1177,28 @@
     if (gameState !== 'playing') return;
     if (player.pebbleCd > 0) return;
     if (player.pebbles <= 0) {
-      setWhisper('Kerikil habis! Tunggu isi ulang atau cari tumpukan batu di sudut bunker.', 'alert', 2.4);
+      setWhisper('kerikil habis. cari tumpukan batu di sudut lorong atau tunggu isi ulang.', 'alert', 2.4);
       return;
     }
 
     player.pebbles--;
-    player.pebbleCd = 1.15;
+    player.pebbleCd = 1.1;
     if (player.pebbleRecharge <= 0) {
       player.pebbleRecharge = hardMode ? 22 : 16;
     }
 
+    var aimAngle = player.angle;
+    if (gyroSensor && gyroSensor.isEnabled()) {
+      aimAngle += gyroSensor.getNormX() * 0.45;
+    }
+
     var speed = 285;
     pebblesFlying.push({
-      x: player.x + Math.cos(player.angle) * 14,
-      y: player.y + Math.sin(player.angle) * 14,
-      vx: Math.cos(player.angle) * speed,
-      vy: Math.sin(player.angle) * speed,
-      life: 0.56,
-      bounced: false
+      x: player.x + Math.cos(aimAngle) * 14,
+      y: player.y + Math.sin(aimAngle) * 14,
+      vx: Math.cos(aimAngle) * speed,
+      vy: Math.sin(aimAngle) * speed,
+      life: 0.56
     });
 
     if (window.BunkerAudio) {
@@ -782,22 +1208,54 @@
   }
 
   function updateSneakState() {
-    var active = sneakHeldBtn || sneakHeldKey;
+    var active = (sneakHeldBtn || sneakHeldKey) && player.gaspedCooldown <= 0;
+    if (active && !player.sneaking && window.BunkerAudio) {
+      window.BunkerAudio.playBreathHold();
+    }
     player.sneaking = active;
     btnSneak.classList.toggle('active-hold', active);
-    sneakSubEl.textContent = active ? 'SENYAP AKTIF' : 'TAHAN: DIAM';
+    sneakSubEl.textContent = player.gaspedCooldown > 0 ? 'terengah' : (active ? 'senyap' : 'tahan');
   }
 
-  // ================= NEW GAME SETUP =================
+  function resetInputState() {
+    sneakHeldBtn = false;
+    sneakPointerId = null;
+    sneakHeldKey = false;
+    keysDown = {};
+    stick.active = false;
+    stick.pointerId = null;
+    stick.dx = 0;
+    stick.dy = 0;
+    stick.movedMax = 0;
+    player.sneaking = false;
+    updateSneakState();
+  }
+
+  // ================= NEW RUN SETUP =================
   function setupRun() {
     clearPoints();
     waves = [];
     pebblesFlying = [];
+    echoApparitions = [];
     elapsedSec = 0;
-    captureTimer = 0;
+    captureElapsed = 0;
+    captureLungeStarted = false;
     currentTension = 0;
-    falseCueTimer = 16 + Math.random() * 12;
+    whisperTimer = 0;
+    metaReturnTimer = 0;
+    falseCueTimer = 15 + Math.random() * 11;
+    ironGroanTimer = 22 + Math.random() * 14;
     micSpikeFlash = 0;
+    loudEchoCount = 0;
+    notesFoundCount = 0;
+
+    var shell = document.getElementById('phone-shell');
+    if (shell) shell.classList.remove('shake-light', 'shake-heavy');
+
+    for (var di = 0; di < WATER_DRIPS.length; di++) {
+      WATER_DRIPS[di].timer = WATER_DRIPS_INIT[di] || 2.5;
+    }
+
     darkAdapt = (window.HorrorFX && typeof window.HorrorFX.createDarkAdaptation === 'function')
       ? window.HorrorFX.createDarkAdaptation()
       : null;
@@ -809,39 +1267,43 @@
     player.vy = 0;
     player.moving = false;
     player.sneaking = false;
-    sneakHeldBtn = false;
-    sneakHeldKey = false;
+    player.breath = 1.0;
+    player.gaspedCooldown = 0;
     player.keys = 0;
     player.maxPebbles = hardMode ? 2 : 3;
     player.pebbles = player.maxPebbles;
     player.pebbleRecharge = 0;
+    player.clapCd = 0;
     player.sonarCd = 0;
     player.pebbleCd = 0;
     player.stepTimer = 0;
+    player.lastNoiseReason = 'suara langkahmu menariknya di gelap.';
+    player.lastNoiseType = 'step';
 
-    // Pick 3 well-separated keys from candidates
+    resetInputState();
+
+    // Pick 3 well-separated keys
     var pool = KEY_CANDIDATES.slice();
     for (var i = pool.length - 1; i > 0; i--) {
       var j = Math.floor(Math.random() * (i + 1));
-      var tmp = pool[i];
-      pool[i] = pool[j];
-      pool[j] = tmp;
+      var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
     }
     keysList = [];
     for (var k = 0; k < 3; k++) {
-      keysList.push({
-        x: pool[k].x,
-        y: pool[k].y,
-        sector: pool[k].sector,
-        collected: false
-      });
+      keysList.push({ x: pool[k].x, y: pool[k].y, sector: pool[k].sector, collected: false });
     }
+
+    notesList = LORE_NOTES.map(function (n) {
+      return { id: n.id, x: n.x, y: n.y, title: n.title, text: n.text, collected: false };
+    });
+    renderArsipList();
+    if (hudNotesPip) hudNotesPip.hidden = true;
 
     gravelList = GRAVEL_SPOTS.map(function (g) {
       return { x: g.x, y: g.y, cooldown: 0 };
     });
 
-    // Spawn predator far away in NE/N sector with initial grace patrol
+    // Spawn predator far in NE sector
     predator.x = 805;
     predator.y = 175;
     predator.angle = Math.PI;
@@ -854,29 +1316,36 @@
     predator.graceTimer = hardMode ? 2.2 : 3.6;
     predator.sniffTimer = 2.4;
     predator.scrapeTimer = 1.6;
+    predator.stepRippleTimer = 0.45;
     predator.alertCooldown = 0;
     predator.vocalCooldown = 2.5;
-    predator.lastSeenPing = 0;
+    predator.echoAlertFlash = 0;
 
-    camX = player.x - CANVAS_W / 2;
-    camY = player.y - CANVAS_H / 2;
+    camX = player.x - (CANVAS_W / WORLD_SCALE) * 0.5;
+    camY = player.y - (CANVAS_H / WORLD_SCALE) * 0.48;
 
-    currentBpm = 66;
-    heartTimer = 0.8;
+    currentBpm = 64;
+    heartTimer = 0.85;
+    heartBeatFlash = 0;
+    if (heartDot) heartDot.classList.remove('beat');
+    if (hudBpmBox) hudBpmBox.classList.remove('high');
 
     hudKeys.textContent = '0/3';
     hudKeysBox.classList.remove('unlocked');
-    hudGoal.textContent = 'CARI KUNCI';
     updateSneakState();
     updateMicHudVisibility();
-    modalPause.classList.add('hidden');
-    metaReturnOverlay.classList.add('hidden');
+    modalPause.hidden = true;
+    metaReturnOverlay.hidden = true;
+    screenGameOver.hidden = true;
+    screenVictory.hidden = true;
+    screenStart.hidden = true;
+    setGameplayHudVisible(true);
 
-    document.title = 'GEMA [0/3] — BUNKER KALIURANG';
-    setWhisper('Senter mati total. Tap GEMA atau layar untuk mendengar bentuk ruangan...', null, 4.5);
+    document.title = 'GEMA [0/3] — Sektor IV';
+    setWhisper('senter mati. tepuk pelan untuk membaca dinding basah di depanmu.', null, 4.6);
 
-    // Subtle soft starting ripple right at feet so player isn't confused for 0.1s
-    emitWave(player.x, player.y, 105, 165, 42, 'step', 0.85);
+    // Gentle starting echo so the player immediately sees the damp 1942 concrete around them
+    emitWave(player.x, player.y, 138, 185, 64, 'clap', 0.95);
   }
 
   function startGame() {
@@ -888,13 +1357,11 @@
     }
     setupRun();
     gameState = 'playing';
-    showScreen(screenGame);
     lastFrameTime = performance.now();
   }
 
   // ================= UPDATE SIMULATION =================
   function updatePlayer(dt) {
-    // Combine keyboard & virtual stick
     var ix = 0;
     var iy = 0;
     if (keysDown.ArrowUp || keysDown.KeyW) iy -= 1;
@@ -908,10 +1375,36 @@
     }
 
     var mag = Math.hypot(ix, iy);
-    if (mag > 1) {
-      ix /= mag;
-      iy /= mag;
-      mag = 1;
+    if (mag > 1) { ix /= mag; iy /= mag; mag = 1; }
+
+    // Breath stamina management while holding TAHAN NAPAS
+    if (player.gaspedCooldown > 0) {
+      player.gaspedCooldown = Math.max(0, player.gaspedCooldown - dt);
+      if (player.gaspedCooldown === 0) updateSneakState();
+    }
+
+    if (player.sneaking) {
+      var drainRate = hardMode ? (1 / 5.6) : (1 / 7.2);
+      player.breath = Math.max(0, player.breath - drainRate * dt);
+      if (player.breath <= 0) {
+        // Forced involuntary gasp!
+        player.sneaking = false;
+        player.gaspedCooldown = 2.0;
+        updateSneakState();
+        emitWave(player.x, player.y, 195, 220, 48, 'voice', 0.78);
+        if (window.BunkerAudio) {
+          window.BunkerAudio.playBreathGasp();
+          window.BunkerAudio.vibrate([35, 25, 45], 'light');
+        }
+        setWhisper('paru-parumu habis napas — tarikan napas keras menggema di lorong.', 'alert', 3.0);
+        notifyPredatorNoise(
+          player.x, player.y, 310, 2,
+          'kamu kehabisan napas saat menahannya terlalu lama, dan ia mendengarmu terengah.',
+          'breath'
+        );
+      }
+    } else {
+      player.breath = Math.min(1.0, player.breath + 0.30 * dt);
     }
 
     var baseSpeed = player.sneaking ? 34 : 84;
@@ -926,7 +1419,7 @@
       circleRectResolve(player);
     }
 
-    // Cooldowns & Pebble Recharge
+    if (player.clapCd > 0) player.clapCd = Math.max(0, player.clapCd - dt);
     if (player.sonarCd > 0) player.sonarCd = Math.max(0, player.sonarCd - dt);
     if (player.pebbleCd > 0) player.pebbleCd = Math.max(0, player.pebbleCd - dt);
 
@@ -938,42 +1431,38 @@
       }
     }
 
-    // Check wet puddle under feet
     var inPuddle = false;
     for (var d = 0; d < WATER_DRIPS.length; d++) {
-      var dr = WATER_DRIPS[d];
-      if (Math.hypot(player.x - dr.x, player.y - dr.y) < dr.r) {
+      if (Math.hypot(player.x - WATER_DRIPS[d].x, player.y - WATER_DRIPS[d].y) < WATER_DRIPS[d].r) {
         inPuddle = true;
         break;
       }
     }
 
-    // Footstep sound & local tactile wall ripple
     if (player.moving) {
       player.stepTimer -= dt;
       if (player.stepTimer <= 0) {
         if (player.sneaking) {
           player.stepTimer = 0.68;
-          // Almost completely silent crawl; tiny 36px ripple only
-          emitWave(player.x, player.y, 38, 120, 14, 'step', 0.45);
+          emitWave(player.x, player.y, 44, 130, 18, 'step', 0.42);
           if (window.BunkerAudio) window.BunkerAudio.playFootstep(true, false);
         } else {
           player.stepTimer = 0.42;
-          var rippleR = inPuddle ? 95 : 64;
-          emitWave(player.x, player.y, rippleR, 175, inPuddle ? 26 : 18, inPuddle ? 'water' : 'step', 0.6);
+          var rippleR = inPuddle ? 105 : 68;
+          emitWave(player.x, player.y, rippleR, 175, inPuddle ? 30 : 22, inPuddle ? 'water' : 'step', 0.62);
           if (window.BunkerAudio) window.BunkerAudio.playFootstep(false, inPuddle);
 
           if (inPuddle) {
             notifyPredatorNoise(
-              player.x, player.y, 265, 2,
-              'Kecipak genangan air di bawah kakimu memecah sunyi bunker.',
+              player.x, player.y, 270, 2,
+              'kecipak genangan air di bawah kakimu memecah sunyi lorong beton.',
               'puddle'
             );
-            setWhisper('Cipratan air! Tahan TIARAP saat melewati genangan.', 'alert', 2.2);
+            setWhisper('kecipak air. tahan napas saat melintasi genangan.', 'alert', 2.4);
           } else {
             notifyPredatorNoise(
-              player.x, player.y, 155, 1,
-              'Derap langkahmu terdengar jelas di lorong beton yang sempit.',
+              player.x, player.y, 152, 1,
+              'derap langkah kakimu terdengar di lorong beton yang sempit.',
               'step'
             );
           }
@@ -986,7 +1475,7 @@
     // Collect Keys
     for (var k = 0; k < keysList.length; k++) {
       var key = keysList[k];
-      if (!key.collected && Math.hypot(player.x - key.x, player.y - key.y) < 25) {
+      if (!key.collected && Math.hypot(player.x - key.x, player.y - key.y) < 26) {
         key.collected = true;
         player.keys++;
         if (player.keys > stats.bestKeys) {
@@ -995,33 +1484,40 @@
         }
 
         hudKeys.textContent = player.keys + '/3';
+        emitWave(key.x, key.y, 118, 210, 40, 'pebble', 0.78);
         if (window.BunkerAudio) {
           window.BunkerAudio.playKeyPickup();
           window.BunkerAudio.vibrate([25, 35, 35]);
         }
 
-        // Key clink emits a subtle alert + Pelog dread escalation!
         if (player.keys >= 3) {
           hudKeysBox.classList.add('unlocked');
-          hudGoal.textContent = 'PINTU TERBUKA!';
-          document.title = 'GEMA [3/3] — LARI KE PINTU BAJA!';
-          if (window.BunkerAudio) {
-            window.BunkerAudio.playExitUnlock();
-            window.BunkerAudio.playPelogDread();
-          }
+          document.title = 'GEMA [3/3] — Gerbang Baja Terbuka';
+          if (window.BunkerAudio) window.BunkerAudio.playExitUnlock();
           paintExitCluster();
-          setWhisper('3/3 KUNCI TERKUMPUL! Pintu Baja di TIMUR LAUT terbuka—segera keluar!', 'good', 5.0);
-          // Predator hears the distant steel lock echo
-          notifyPredatorNoise(player.x, player.y, 340, 2, 'Gema kunci besi memancing Penunggu ke arahmu.', 'key');
+          setWhisper('tiga kunci terkumpul. gerbang baja di timur laut mulai berderit terbuka.', 'good', 5.0);
+          notifyPredatorNoise(player.x, player.y, 340, 2, 'denting kunci besi memantul di beton dan menariknya.', 'key');
         } else {
-          document.title = 'GEMA [' + player.keys + '/3] — BUNKER KALIURANG';
-          if (window.BunkerAudio) window.BunkerAudio.playPelogDread();
-          setWhisper('Kunci Besi ' + player.keys + '/3 ditemukan! Cari sisa kunci di lorong lain.', 'good', 3.8);
+          document.title = 'GEMA [' + player.keys + '/3] — Sektor IV';
+          setWhisper('kunci baja ' + player.keys + '/3 ditemukan. masih ada sisa kunci di sektor lain.', 'good', 3.6);
         }
       }
     }
 
-    // Pick up gravel refills
+    // Collect Tattered 1942 Notes (silent lore pickup)
+    for (var ni = 0; ni < notesList.length; ni++) {
+      var note = notesList[ni];
+      if (!note.collected && Math.hypot(player.x - note.x, player.y - note.y) < 26) {
+        note.collected = true;
+        notesFoundCount++;
+        renderArsipList();
+        if (hudNotesPip) hudNotesPip.hidden = false;
+        if (window.BunkerAudio) window.BunkerAudio.playPaperRustle();
+        setWhisper(note.title + ': "' + note.text + '"', 'good', 6.5);
+      }
+    }
+
+    // Collect Gravel Refills
     for (var g = 0; g < gravelList.length; g++) {
       var gr = gravelList[g];
       if (gr.cooldown > 0) {
@@ -1030,17 +1526,17 @@
         player.pebbles++;
         gr.cooldown = 32;
         if (window.BunkerAudio) window.BunkerAudio.playFootstep(true, false);
-        setWhisper('Memungut kerikil umpan (+1 Batu).', 'good', 2.0);
+        setWhisper('memungut kerikil dingin dari lantai (+1 batu).', 'good', 2.2);
       }
     }
 
-    // Check Exit Gate Escape!
+    // Check Exit Blast Gate
     var distExit = Math.hypot(player.x - EXIT_GATE.x, player.y - EXIT_GATE.y);
     if (distExit < EXIT_GATE.r) {
       if (player.keys >= 3) {
         triggerVictory();
       } else if (whisperTimer <= 0.4) {
-        setWhisper('Pintu Baja terkunci rapat! Butuh ' + (3 - player.keys) + ' Kunci Besi lagi.', 'alert', 2.6);
+        setWhisper('gerbang baja terkunci rapat. kurang ' + (3 - player.keys) + ' kunci lagi.', 'alert', 2.8);
       }
     }
   }
@@ -1052,38 +1548,28 @@
       var nx = p.x + p.vx * dt;
       var ny = p.y + p.vy * dt;
 
-      // Simple wall bounce check
       var hitX = false;
       var hitY = false;
       for (var w = 0; w < WALLS.length; w++) {
         var wall = WALLS[w];
-        if (nx > wall.x - 4 && nx < wall.x + wall.w + 4 && p.y > wall.y - 4 && p.y < wall.y + wall.h + 4) {
-          hitX = true;
-        }
-        if (p.x > wall.x - 4 && p.x < wall.x + wall.w + 4 && ny > wall.y - 4 && ny < wall.y + wall.h + 4) {
-          hitY = true;
-        }
+        if (nx > wall.x - 4 && nx < wall.x + wall.w + 4 && p.y > wall.y - 4 && p.y < wall.y + wall.h + 4) hitX = true;
+        if (p.x > wall.x - 4 && p.x < wall.x + wall.w + 4 && ny > wall.y - 4 && ny < wall.y + wall.h + 4) hitY = true;
       }
 
-      if (hitX) p.vx *= -0.48;
-      else p.x = nx;
-      if (hitY) p.vy *= -0.48;
-      else p.y = ny;
+      if (hitX) p.vx *= -0.48; else p.x = nx;
+      if (hitY) p.vy *= -0.48; else p.y = ny;
 
       p.vx *= Math.pow(0.28, dt);
       p.vy *= Math.pow(0.28, dt);
-
-      // Trail dot
-      addPoint(p.x, p.y, 'pebble', 0.28, 1.8);
+      addPoint(p.x, p.y, 'pebble', 0.30, 1.8);
 
       if (p.life <= 0 || Math.hypot(p.vx, p.vy) < 28) {
-        // Impact clatter decoy!
-        emitWave(p.x, p.y, 175, 225, 58, 'pebble', 0.9);
+        emitWave(p.x, p.y, 185, 225, 62, 'pebble', 0.92);
         var distToPlayer = Math.hypot(p.x - player.x, p.y - player.y);
         if (window.BunkerAudio) {
           window.BunkerAudio.playPebbleClatter(getStereoPan(p.x, p.y), Math.min(1, distToPlayer / 380));
         }
-        notifyPredatorNoise(p.x, p.y, 460, 3, '', 'pebble');
+        notifyPredatorNoise(p.x, p.y, 470, 3, '', 'pebble');
         pebblesFlying.splice(i, 1);
       }
     }
@@ -1095,56 +1581,67 @@
       w.prevRadius = w.radius;
       w.radius += w.speed * dt;
 
-      // Paint wall points crossed by wave front
+      // Reveal real damp concrete walls & floors inside expanding wave front!
+      stampEchoMask(w);
+
       for (var r = 0; r < w.rays.length; r++) {
         var ray = w.rays[r];
         if (!ray.done && ray.dist <= w.radius) {
           ray.done = true;
-          addPoint(ray.x, ray.y, ray.kind, w.lifeScale, w.colorType === 'sonar' ? 2.2 : 1.7);
+          addPoint(ray.x, ray.y, ray.kind, w.lifeScale, w.colorType === 'sonar' ? 2.1 : 1.6);
         }
       }
 
-      // Paint Keys if wave reaches them with line of sight
-      for (var k = 0; k < keysList.length; k++) {
-        var key = keysList[k];
-        if (!key.collected && !w.paintedKeys[k]) {
-          var kd = Math.hypot(key.x - w.x, key.y - w.y);
-          if (kd <= w.radius && kd <= w.maxRadius && hasLineOfSight(w.x, w.y, key.x, key.y)) {
-            w.paintedKeys[k] = true;
-            paintKeyCluster(key.x, key.y);
-          }
-        }
-      }
-
-      // Paint Exit Gate
-      if (!w.paintedExit) {
-        var ed = Math.hypot(EXIT_GATE.x - w.x, EXIT_GATE.y - w.y);
-        if (ed <= w.radius && ed <= w.maxRadius && hasLineOfSight(w.x, w.y, EXIT_GATE.x, EXIT_GATE.y)) {
-          w.paintedExit = true;
-          paintExitCluster();
-        }
-      }
-
-      // Paint Gravel Piles
-      if (w.colorType === 'sonar') {
-        for (var g = 0; g < gravelList.length; g++) {
-          var gr = gravelList[g];
-          if (gr.cooldown <= 0 && !w.paintedGravel[g]) {
-            var gd = Math.hypot(gr.x - w.x, gr.y - w.y);
-            if (gd <= w.radius && gd <= w.maxRadius && hasLineOfSight(w.x, w.y, gr.x, gr.y)) {
-              w.paintedGravel[g] = true;
-              paintGravelCluster(gr.x, gr.y);
+      if (gameState === 'playing') {
+        for (var k = 0; k < keysList.length; k++) {
+          var key = keysList[k];
+          if (!key.collected && !w.paintedKeys[k]) {
+            var kd = Math.hypot(key.x - w.x, key.y - w.y);
+            if (kd <= w.radius && kd <= w.maxRadius && hasLineOfSight(w.x, w.y, key.x, key.y)) {
+              w.paintedKeys[k] = true;
+              paintKeyCluster(key.x, key.y);
             }
           }
         }
-      }
 
-      // Paint Blind Predator silhouette when Sonar/Pebble hits it!
-      if (!w.paintedPredator && w.colorType !== 'predator') {
-        var pd = Math.hypot(predator.x - w.x, predator.y - w.y);
-        if (pd <= w.radius && pd <= w.maxRadius && hasLineOfSight(w.x, w.y, predator.x, predator.y)) {
-          w.paintedPredator = true;
-          paintPredatorSilhouette(predator.x, predator.y, predator.angle, w.colorType === 'sonar' ? 1.05 : 0.72);
+        for (var ni = 0; ni < notesList.length; ni++) {
+          var nt = notesList[ni];
+          if (!nt.collected && !w.paintedNotes[ni]) {
+            var nd = Math.hypot(nt.x - w.x, nt.y - w.y);
+            if (nd <= w.radius && nd <= w.maxRadius && hasLineOfSight(w.x, w.y, nt.x, nt.y)) {
+              w.paintedNotes[ni] = true;
+              paintNoteCluster(nt.x, nt.y);
+            }
+          }
+        }
+
+        if (!w.paintedExit) {
+          var ed = Math.hypot(EXIT_GATE.x - w.x, EXIT_GATE.y - w.y);
+          if (ed <= w.radius && ed <= w.maxRadius && hasLineOfSight(w.x, w.y, EXIT_GATE.x, EXIT_GATE.y)) {
+            w.paintedExit = true;
+            paintExitCluster();
+          }
+        }
+
+        if (w.colorType === 'sonar' || w.colorType === 'clap') {
+          for (var g = 0; g < gravelList.length; g++) {
+            var gr = gravelList[g];
+            if (gr.cooldown <= 0 && !w.paintedGravel[g]) {
+              var gd = Math.hypot(gr.x - w.x, gr.y - w.y);
+              if (gd <= w.radius && gd <= w.maxRadius && hasLineOfSight(w.x, w.y, gr.x, gr.y)) {
+                w.paintedGravel[g] = true;
+                paintGravelCluster(gr.x, gr.y);
+              }
+            }
+          }
+        }
+
+        if (!w.paintedPredator && w.colorType !== 'predator') {
+          var pd = Math.hypot(predator.x - w.x, predator.y - w.y);
+          if (pd <= w.radius && pd <= w.maxRadius && hasLineOfSight(w.x, w.y, predator.x, predator.y)) {
+            w.paintedPredator = true;
+            paintPredatorEcho(predator.x, predator.y, predator.angle, w.colorType === 'sonar' ? 1.15 : 0.85);
+          }
         }
       }
 
@@ -1158,30 +1655,29 @@
     if (predator.graceTimer > 0) predator.graceTimer -= dt;
     if (predator.alertCooldown > 0) predator.alertCooldown -= dt;
     if (predator.vocalCooldown > 0) predator.vocalCooldown -= dt;
-    if (predator.lastSeenPing > 0) predator.lastSeenPing -= dt;
+    if (predator.echoAlertFlash > 0) predator.echoAlertFlash = Math.max(0, predator.echoAlertFlash - dt * 0.7);
 
     var distToPlayer = Math.hypot(predator.x - player.x, predator.y - player.y);
     var pan = getStereoPan(predator.x, predator.y);
+    var sp = getSpatialCoords(predator.x, predator.y);
 
-    // Escalation speed bonus as player collects more keys + Hard Mode
     var keyBoost = 1 + player.keys * (hardMode ? 0.1 : 0.065);
     var hardMult = hardMode ? 1.2 : 1.0;
 
-    // Close-range breathing sense: if player is NOT holding Tiarap/Diam and stands too close (< 72px), predator senses breath!
-    if (predator.graceTimer <= 0 && distToPlayer < (player.sneaking ? 30 : 74) && hasLineOfSight(predator.x, predator.y, player.x, player.y)) {
+    // Close-range breathing sense
+    if (predator.graceTimer <= 0 && distToPlayer < (player.sneaking ? 28 : 74) && hasLineOfSight(predator.x, predator.y, player.x, player.y)) {
       if (!player.sneaking || player.moving) {
         predator.state = 'HUNT';
         predator.targetX = player.x;
         predator.targetY = player.y;
         predator.path = [{ x: player.x, y: player.y }];
         player.lastNoiseReason = player.sneaking
-          ? 'Kau bergerak terlalu dekat saat ia mengendus tepat di hadapanmu.'
-          : 'Deru napasmu terdengar jelas dari jarak sedekat itu.';
+          ? 'kamu bergerak terlalu dekat saat ia mengendus di hadapanmu.'
+          : 'suara napasmu terdengar jelas dari jarak sedekat itu.';
         player.lastNoiseType = 'breath';
       }
     }
 
-    // State speeds
     var speed = 48;
     if (predator.state === 'PATROL') speed = 46 * keyBoost * hardMult;
     else if (predator.state === 'INVESTIGATE') speed = 78 * keyBoost * hardMult;
@@ -1190,26 +1686,23 @@
 
     if (predator.state === 'SEARCH') {
       predator.searchTimer -= dt;
-      // Head sweeping side to side sniffing!
       predator.angle += Math.sin(elapsedSec * 4.5) * 1.9 * dt;
       if (predator.searchTimer <= 0) {
         predator.state = 'PATROL';
         pickNextPatrolTarget();
       }
     } else {
-      // Follow path waypoints
       if (!predator.path || predator.path.length === 0) {
         if (predator.state === 'PATROL') {
           pickNextPatrolTarget();
         } else {
-          // Arrived at sound origin -> enter tense SEARCH/SNIFF state!
           predator.state = 'SEARCH';
           predator.searchTimer = hardMode ? 2.2 : 2.9;
-          if (distToPlayer < 320 && window.BunkerAudio) {
-            window.BunkerAudio.playPredatorSniff(pan, Math.max(0.2, 1 - distToPlayer / 340));
+          if (distToPlayer < 340 && window.BunkerAudio) {
+            window.BunkerAudio.playPredatorSniff(pan, Math.max(0.2, 1 - distToPlayer / 350), sp.x, sp.z);
           }
-          if (distToPlayer < 170) {
-            paintPredatorSilhouette(predator.x, predator.y, predator.angle, 0.55);
+          if (distToPlayer < 175) {
+            paintPredatorEcho(predator.x, predator.y, predator.angle, 0.72);
           }
         }
       } else {
@@ -1228,20 +1721,19 @@
       }
     }
 
-    // Predator Audio Telegraphing (Stereo-Panned Sniffing, Claw Scrapes & Spatial 3D HRTF Vocal Horror!)
+    // 3D HRTF binaural sniffing, wet footsteps, claw scrapes & 3-formant vocal groans
     predator.sniffTimer -= dt;
     if (predator.sniffTimer <= 0) {
       predator.sniffTimer = (predator.state === 'HUNT' ? 1.15 : (predator.state === 'SEARCH' ? 1.25 : 2.8)) + Math.random() * 0.9;
       if (distToPlayer < 380 && window.BunkerAudio) {
-        window.BunkerAudio.playPredatorSniff(pan, Math.max(0.12, 1 - distToPlayer / 400));
+        window.BunkerAudio.playPredatorSniff(pan, Math.max(0.14, 1 - distToPlayer / 400), sp.x, sp.z);
       }
     }
 
-    if (predator.vocalCooldown <= 0 && distToPlayer < 245 && (predator.state === 'HUNT' || predator.state === 'SEARCH' || distToPlayer < 160)) {
+    if (predator.vocalCooldown <= 0 && distToPlayer < 245 && (predator.state === 'HUNT' || predator.state === 'SEARCH' || distToPlayer < 165)) {
       predator.vocalCooldown = (predator.state === 'HUNT' ? 3.8 : 5.4) + Math.random() * 2.2;
       if (window.BunkerAudio) {
-        var sp = getSpatialCoords(predator.x, predator.y);
-        var vocalType = (distToPlayer < 125 && predator.state !== 'HUNT') ? 'whisper_close' : (Math.random() < 0.42 && distToPlayer < 155 ? 'whisper_close' : 'guttural_groan');
+        var vocalType = (distToPlayer < 125 && predator.state !== 'HUNT') ? 'whisper_close' : 'guttural_groan';
         var vInten = Math.max(0.35, Math.min(1.0, 1 - distToPlayer / 285));
         window.BunkerAudio.playVocalHorror(vocalType, sp.x, 0, sp.z, vInten);
       }
@@ -1249,25 +1741,28 @@
 
     predator.scrapeTimer -= dt;
     if (predator.scrapeTimer <= 0 && predator.state !== 'SEARCH') {
-      predator.scrapeTimer = (predator.state === 'HUNT' ? 0.58 : 1.7) + Math.random() * 0.55;
+      predator.scrapeTimer = (predator.state === 'HUNT' ? 0.58 : 1.75) + Math.random() * 0.55;
       if (distToPlayer < 370 && window.BunkerAudio) {
         window.BunkerAudio.playPredatorScrape(pan, Math.max(0.1, 1 - distToPlayer / 390));
       }
     }
 
-    // Subtle blood-red sound ripples when predator sprints or walks nearby!
     predator.stepRippleTimer -= dt;
     if (predator.stepRippleTimer <= 0 && predator.state !== 'SEARCH') {
       predator.stepRippleTimer = predator.state === 'HUNT' ? 0.34 : 0.78;
-      if (distToPlayer < 260) {
-        emitWave(predator.x, predator.y, predator.state === 'HUNT' ? 78 : 48, 170, 14, 'predator', 0.45);
-        if (distToPlayer < 130) {
-          paintPredatorSilhouette(predator.x, predator.y, predator.angle, 0.42);
+      if (distToPlayer < 300) {
+        if (window.BunkerAudio) {
+          window.BunkerAudio.playPredatorStep(sp.x, sp.z, Math.max(0.15, 1 - distToPlayer / 320), predator.state === 'HUNT');
+        }
+        if (distToPlayer < 250) {
+          emitWave(predator.x, predator.y, predator.state === 'HUNT' ? 84 : 50, 175, 16, 'predator', 0.45);
+          if (distToPlayer < 135) {
+            paintPredatorEcho(predator.x, predator.y, predator.angle, 0.52);
+          }
         }
       }
     }
 
-    // Check Capture! (Crouching motionless gives slightly tighter capture radius for intense brush-past moments!)
     var catchDist = (player.sneaking && !player.moving) ? 18 : 24;
     if (predator.graceTimer <= 0 && distToPlayer < catchDist) {
       triggerCapture();
@@ -1277,7 +1772,6 @@
   function pickNextPatrolTarget() {
     var cur = nearestNavNode(predator.x, predator.y);
     var adj = NAV_NODES[cur].adj;
-    // Prefer wandering across different rooms rather than oscillating in place
     var nextIdx = adj[Math.floor(Math.random() * adj.length)];
     if (adj.length > 1 && nextIdx === predator.patrolNode) {
       nextIdx = adj[(adj.indexOf(nextIdx) + 1) % adj.length];
@@ -1293,25 +1787,32 @@
       var dr = WATER_DRIPS[i];
       dr.timer -= dt;
       if (dr.timer <= 0) {
-        dr.timer = 4.2 + Math.random() * 4.5;
+        dr.timer = 4.0 + Math.random() * 4.4;
         var dist = Math.hypot(dr.x - player.x, dr.y - player.y);
-        if (dist < 380) {
-          emitWave(dr.x, dr.y, 72, 130, 16, 'water', 0.55);
-          if (window.BunkerAudio) {
-            window.BunkerAudio.playWaterDrip(getStereoPan(dr.x, dr.y), dist / 400);
+        if (dist < 400) {
+          emitWave(dr.x, dr.y, 76, 130, 18, 'water', 0.55);
+          if (window.BunkerAudio && gameState === 'playing') {
+            window.BunkerAudio.playWaterDrip(getStereoPan(dr.x, dr.y), dist / 420);
           }
         }
       }
     }
   }
 
-  function updateFalseCues(dt) {
+  function updateFalseCuesAndIron(dt) {
     falseCueTimer -= dt;
     if (falseCueTimer <= 0) {
-      falseCueTimer = 20 + Math.random() * 18;
+      falseCueTimer = 19 + Math.random() * 17;
       var dist = Math.hypot(predator.x - player.x, predator.y - player.y);
       if (dist > 140 && window.BunkerAudio) {
         window.BunkerAudio.playFalseCue('step_behind');
+      }
+    }
+    ironGroanTimer -= dt;
+    if (ironGroanTimer <= 0) {
+      ironGroanTimer = 26 + Math.random() * 22;
+      if (window.BunkerAudio) {
+        window.BunkerAudio.playIronGroan(Math.random() > 0.5 ? 0.72 : -0.72, 0.14);
       }
     }
   }
@@ -1319,46 +1820,60 @@
   function updateMicInput(dt) {
     if (!micSensor || !micSensor.isEnabled()) return;
     var sample = micSensor.sample(dt);
-    if (micSpikeFlash > 0) {
-      micSpikeFlash = Math.max(0, micSpikeFlash - dt);
-    }
-    if (hudMicDot) {
-      var dotScale = 1 + Math.min(1, sample.level) * 0.85;
-      hudMicDot.style.transform = 'scale(' + dotScale.toFixed(2) + ')';
-    }
+    if (micSpikeFlash > 0) micSpikeFlash = Math.max(0, micSpikeFlash - dt);
     if (hudMicIndicator) {
+      var dotScale = 1 + Math.min(1, sample.level) * 0.8;
+      hudMicIndicator.style.transform = 'scale(' + dotScale.toFixed(2) + ')';
       hudMicIndicator.classList.toggle('spiked', micSpikeFlash > 0 || sample.spiked);
     }
     if (sample.spiked) {
       micSpikeFlash = 0.85;
       emitWave(player.x, player.y, 265, 240, 68, 'voice', 0.95);
       notifyPredatorNoise(
-        player.x,
-        player.y,
-        520,
-        3,
-        'Suara napas atau teriakanmu menggema di lorong beton—ia menerjang lurus ke arahmu!',
+        player.x, player.y, 520, 3,
+        'suara napas atau ucapanmu menggema di lorong beton dan membuatnya menerjang lurus.',
         'mic'
       );
-      setWhisper('Suaramu menggema di bunker! Ia berlari ke arahmu!', 'alert', 3.4);
-      if (window.BunkerAudio) {
-        window.BunkerAudio.vibrate([45, 30, 55], 'light');
-      }
+      setWhisper('suaramu menggema di bunker. ia berlari ke arahmu.', 'alert', 3.4);
+      if (window.BunkerAudio) window.BunkerAudio.vibrate([45, 30, 55], 'light');
     }
   }
 
-  function updatePointsAndDust(dt) {
+  function updateDecayAndMist(dt) {
+    // Decay persistent acoustic light mask smoothly back into pitch blackness
+    var fadeAmt = hardMode ? (dt * 0.52) : (dt * 0.36);
+    echoMaskCtx.save();
+    echoMaskCtx.globalCompositeOperation = 'destination-out';
+    echoMaskCtx.fillStyle = 'rgba(0, 0, 0, ' + Math.min(0.18, fadeAmt).toFixed(4) + ')';
+    echoMaskCtx.fillRect(0, 0, BAKE_W, BAKE_H);
+    echoMaskCtx.restore();
+
     for (var i = 0; i < pointCount; i++) {
-      var p = points[i];
-      if (p && p.life > 0) {
-        p.life -= dt;
-      }
+      if (points[i] && points[i].life > 0) points[i].life -= dt;
     }
-    for (var m = 0; m < dustMotes.length; m++) {
-      var d = dustMotes[m];
-      d.x = (d.x + d.vx * dt + CANVAS_W) % CANVAS_W;
-      d.y = (d.y + d.vy * dt + CANVAS_H) % CANVAS_H;
+
+    for (var a = echoApparitions.length - 1; a >= 0; a--) {
+      echoApparitions[a].life -= dt;
+      if (echoApparitions[a].life <= 0) echoApparitions.splice(a, 1);
     }
+
+    for (var m = 0; m < mistWisps.length; m++) {
+      var mw = mistWisps[m];
+      mw.x = (mw.x + mw.vx * dt + CANVAS_W + 40) % (CANVAS_W + 80) - 40;
+      mw.y = (mw.y + mw.vy * dt + CANVAS_H + 40) % (CANVAS_H + 80) - 40;
+    }
+  }
+
+  function bearingLabel(dx, dy) {
+    var ang = Math.atan2(dy, dx) * 180 / Math.PI;
+    if (ang >= -22.5 && ang < 22.5) return 'T';
+    if (ang >= 22.5 && ang < 67.5) return 'TG';
+    if (ang >= 67.5 && ang < 112.5) return 'S';
+    if (ang >= 112.5 && ang < 157.5) return 'BD';
+    if (ang >= 157.5 || ang < -157.5) return 'B';
+    if (ang >= -157.5 && ang < -112.5) return 'BL';
+    if (ang >= -112.5 && ang < -67.5) return 'U';
+    return 'TL';
   }
 
   function updateHudAndTension(dt) {
@@ -1368,37 +1883,29 @@
     var tension = Math.min(1, proximity + huntBonus);
     currentTension = tension;
 
-    if (window.BunkerAudio) {
-      window.BunkerAudio.setDreadLevel(tension);
-    }
+    if (window.BunkerAudio) window.BunkerAudio.setDreadLevel(tension);
 
-    // Dynamic BPM
-    var targetBpm = 64 + Math.round(tension * 94);
-    if (player.sneaking && !player.moving && tension < 0.7) {
-      targetBpm = Math.max(58, targetBpm - 10);
-    }
+    var targetBpm = 62 + Math.round(tension * 96);
+    if (player.sneaking && !player.moving && tension < 0.7) targetBpm = Math.max(56, targetBpm - 10);
     currentBpm += (targetBpm - currentBpm) * Math.min(1, dt * 3.5);
     var displayBpm = Math.round(currentBpm);
     hudBpm.textContent = String(displayBpm);
     hudBpmBox.classList.toggle('high', displayBpm >= 112);
 
-    // Lub-Dub Heartbeat Timing
-    var interval = 60 / Math.max(56, currentBpm);
+    var interval = 60 / Math.max(54, currentBpm);
     heartTimer -= dt;
     if (heartTimer <= 0) {
       heartTimer = interval;
       heartBeatFlash = 0.14;
       heartDot.classList.add('beat');
-      if (tension > 0.22 && window.BunkerAudio) {
-        window.BunkerAudio.playHeartbeat(tension);
-      }
+      if (tension > 0.22 && window.BunkerAudio) window.BunkerAudio.playHeartbeat(tension);
     }
     if (heartBeatFlash > 0) {
       heartBeatFlash -= dt;
       if (heartBeatFlash <= 0) heartDot.classList.remove('beat');
     }
 
-    // Directional Crimson Audio-Radar (4 edges!)
+    // 4-Edge Acoustic Dread Radar
     var dx = predator.x - player.x;
     var dy = predator.y - player.y;
     var dSafe = Math.max(1, dist);
@@ -1412,7 +1919,7 @@
     radarTop.style.opacity = (ny < -0.18 ? Math.min(1, -ny * radarStrength * 1.35) : 0).toFixed(3);
     radarBottom.style.opacity = (ny > 0.18 ? Math.min(1, ny * radarStrength * 1.35) : 0).toFixed(3);
 
-    // Sector Name
+    // Sector + diegetic compass bearing / state
     for (var s = 0; s < SECTORS.length; s++) {
       var sec = SECTORS[s];
       if (player.x >= sec.x1 && player.x <= sec.x2 && player.y >= sec.y1 && player.y <= sec.y2) {
@@ -1421,99 +1928,130 @@
       }
     }
 
-    // Noise / Stealth State Pill
-    hudNoiseState.classList.remove('loud', 'danger', 'silent');
+    hudBearing.classList.remove('loud', 'danger', 'silent');
     if (predator.state === 'HUNT' && dist < 240) {
-      hudNoiseState.textContent = 'IA MEMBURU!';
-      hudNoiseState.classList.add('danger');
+      hudBearing.textContent = 'IA MEMBURU';
+      hudBearing.classList.add('danger');
+    } else if ((predator.state === 'SEARCH' || predator.state === 'INVESTIGATE') && dist < 200) {
+      hudBearing.textContent = 'IA MENGENDUS';
+      hudBearing.classList.add('danger');
+    } else if (player.keys >= 3) {
+      var exDx = EXIT_GATE.x - player.x;
+      var exDy = EXIT_GATE.y - player.y;
+      var meters = Math.max(1, Math.round(Math.hypot(exDx, exDy) / 14));
+      hudBearing.textContent = 'GERBANG ' + bearingLabel(exDx, exDy) + ' • ' + meters + 'M';
+      hudBearing.classList.add('silent');
     } else if (player.sneaking && !player.moving) {
-      hudNoiseState.textContent = 'DIAM TOTAL';
-      hudNoiseState.classList.add('silent');
+      hudBearing.textContent = 'DIAM TOTAL';
+      hudBearing.classList.add('silent');
     } else if (player.sneaking) {
-      hudNoiseState.textContent = 'MERAYAP SENYAP';
-      hudNoiseState.classList.add('silent');
+      hudBearing.textContent = 'MERAYAP SENYAP';
+      hudBearing.classList.add('silent');
     } else if (player.moving) {
-      hudNoiseState.textContent = 'LANGKAH TERDENGAR';
-      hudNoiseState.classList.add('loud');
+      hudBearing.textContent = 'LANGKAH TERDENGAR';
+      hudBearing.classList.add('loud');
     } else {
-      hudNoiseState.textContent = 'SUNYI';
+      hudBearing.textContent = 'SEKTOR IV • SUNYI';
     }
 
-    // Hold Breath / Stealth Banner
-    if (player.sneaking) {
-      stealthBanner.classList.remove('hidden');
-      if (dist < 115) {
+    // Breath & Stealth Banner
+    if (player.sneaking || player.breath < 0.96) {
+      stealthBanner.hidden = false;
+      breathFill.style.width = (player.breath * 100).toFixed(0) + '%';
+      if (player.sneaking && dist < 115) {
         stealthBanner.classList.add('tense');
-        stealthText.textContent = 'JANGAN BERGERAK — IA DI SEBELAHMU!';
+        stealthText.textContent = 'jangan bergerak — ia di sebelahmu';
+      } else if (player.breath < 0.28) {
+        stealthBanner.classList.add('tense');
+        stealthText.textContent = 'dada mulai sesak...';
       } else {
         stealthBanner.classList.remove('tense');
-        stealthText.textContent = player.moving ? 'TIARAP — MERAYAP SENYAP' : 'TIARAP — TAHAN NAPAS';
+        stealthText.textContent = player.sneaking ? (player.moving ? 'merayap senyap' : 'tahan napas') : 'mengatur napas';
       }
     } else {
-      stealthBanner.classList.add('hidden');
+      stealthBanner.hidden = true;
     }
 
-    // Sonar & Pebble Button UI
-    var maxSonarCd = hardMode ? 1.75 : 1.35;
+    breathBtnBar.style.width = (player.breath * 100).toFixed(0) + '%';
+    btnSneak.classList.toggle('low-air', player.breath < 0.28 || player.gaspedCooldown > 0);
+
+    // Clap, Sonar, Pebble Cooldowns
+    var maxClapCd = hardMode ? 0.95 : 0.72;
+    if (player.clapCd > 0) {
+      btnClap.classList.add('cooldown');
+      clapSubEl.textContent = player.clapCd.toFixed(1) + 'd';
+      clapCdBar.style.width = ((player.clapCd / maxClapCd) * 100).toFixed(0) + '%';
+    } else {
+      btnClap.classList.remove('cooldown');
+      clapSubEl.textContent = 'pelan';
+      clapCdBar.style.width = '0%';
+    }
+
+    var maxSonarCd = hardMode ? 2.0 : 1.65;
     if (player.sonarCd > 0) {
       btnSonar.classList.add('cooldown');
       sonarCdText.textContent = player.sonarCd.toFixed(1) + 'd';
-      sonarCdBar.style.width = ((player.sonarCd / maxSonarCd) * 100).toFixed(1) + '%';
+      sonarCdBar.style.width = ((player.sonarCd / maxSonarCd) * 100).toFixed(0) + '%';
     } else {
       btnSonar.classList.remove('cooldown');
-      sonarCdText.textContent = 'SIAP';
+      sonarCdText.textContent = 'siap';
       sonarCdBar.style.width = '0%';
     }
 
-    pebbleCountEl.textContent = player.pebbles + ' / ' + player.maxPebbles;
+    pebbleCountEl.textContent = player.pebbles + '/' + player.maxPebbles;
     btnPebble.classList.toggle('cooldown', player.pebbles <= 0 || player.pebbleCd > 0);
     if (player.pebbles < player.maxPebbles) {
       var totalRe = hardMode ? 22 : 16;
-      pebbleCdBar.style.width = (((totalRe - player.pebbleRecharge) / totalRe) * 100).toFixed(1) + '%';
+      pebbleCdBar.style.width = (((totalRe - player.pebbleRecharge) / totalRe) * 100).toFixed(0) + '%';
     } else {
       pebbleCdBar.style.width = '100%';
     }
 
-    // Dynamic Document Title on High Danger
     if (predator.state === 'HUNT' && dist < 170) {
-      document.title = 'GEMA — IA DI BELAKANGMU!';
+      document.title = 'GEMA — ia di belakangmu';
     }
 
     if (whisperTimer > 0) {
       whisperTimer -= dt;
-      if (whisperTimer <= 0) {
-        whisperText.style.opacity = '0.28';
-      }
+      if (whisperTimer <= 0) whisperText.style.opacity = '0.26';
     }
     if (metaReturnTimer > 0) {
       metaReturnTimer -= dt;
-      if (metaReturnTimer <= 0) metaReturnOverlay.classList.add('hidden');
+      if (metaReturnTimer <= 0) metaReturnOverlay.hidden = true;
     }
 
-    // Smooth camera follow clamped cleanly inside world
-    var targetCamX = player.x - CANVAS_W * 0.5;
-    var targetCamY = player.y - CANVAS_H * 0.46;
-    camX += (targetCamX - camX) * Math.min(1, dt * 8.5);
-    camY += (targetCamY - camY) * Math.min(1, dt * 8.5);
+    // Smooth camera follow in world coordinates (+ subtle gyro aim offset if enabled)
+    var gxOff = (gyroSensor && gyroSensor.isEnabled()) ? gyroSensor.getNormX() * 24 : 0;
+    var gyOff = (gyroSensor && gyroSensor.isEnabled()) ? gyroSensor.getNormY() * 18 : 0;
+    var viewW = CANVAS_W / WORLD_SCALE;
+    var viewH = CANVAS_H / WORLD_SCALE;
+    var targetCamX = Math.max(0, Math.min(WORLD_W - viewW, player.x - viewW * 0.5 + gxOff));
+    var targetCamY = Math.max(0, Math.min(WORLD_H - viewH, player.y - viewH * 0.46 + gyOff));
+    camX += (targetCamX - camX) * Math.min(1, dt * 8.0);
+    camY += (targetCamY - camY) * Math.min(1, dt * 8.0);
   }
 
-  // ================= ENDINGS =================
+  // ================= CAPTURE (0.35s DREAD-BEAT + 3-FRAME LUNGING SCARE) =================
   function triggerCapture() {
     gameState = 'capture';
-    captureTimer = 0.82;
+    captureElapsed = 0;
+    captureLungeStarted = false;
     stats.deaths++;
     saveStats(stats);
 
+    resetInputState();
+    clearRadars();
+    setGameplayHudVisible(false);
+    modalPause.hidden = true;
+    metaReturnOverlay.hidden = true;
+
+    // 0.35s Vacuum Silence Dread-Beat before lunge!
     if (window.BunkerAudio) {
-      window.BunkerAudio.cutSilence(0.2);
-      window.BunkerAudio.playScareStinger();
-      window.BunkerAudio.playVocalHorror('shriek_scare', 0, 0, -0.25, 1.0);
-      window.BunkerAudio.vibrate([120, 40, 220], 'heavy');
+      window.BunkerAudio.triggerVacuumSilence(0.42);
+      window.BunkerAudio.playPredatorSniff(0, 0.72, 0, -0.35);
+      window.BunkerAudio.vibrate(40, 'light');
     }
-    if (window.HorrorFX && typeof window.HorrorFX.triggerCinematicScare === 'function') {
-      window.HorrorFX.triggerCinematicScare({ kind: 'peeker_face', durationMs: 820 });
-    }
-    document.title = 'GEMA — SUARAMU TERHENTI';
+    document.title = 'GEMA — suaramu terhenti';
   }
 
   function finishGameOver() {
@@ -1521,19 +2059,25 @@
     if (window.BunkerAudio) window.BunkerAudio.stopAmbience();
     clearRadars();
 
-    goKeysStat.textContent = 'KUNCI: ' + player.keys + ' / 3' + (hardMode ? ' • EKSTREM' : '');
-    goCause.textContent = player.lastNoiseReason || 'Cakar dingin menyambar lehermu dari balik gelap.';
+    goKeysStat.textContent = 'SEKTOR IV • KUNCI ' + player.keys + '/3' + (hardMode ? ' • EKSTREM' : '');
+    goCause.textContent = player.lastNoiseReason || 'cakar dingin menyambar lehermu dari balik gelap.';
 
     var tipMap = {
-      sonar: 'TIPS: Gema sonar menarik Penunggu ke titik tempatmu berdiri. Setelah memicu GEMA, segera bergeser atau lempar UMPAN BATU ke arah berlawanan.',
-      step: 'TIPS: Tahan TIARAP saat radar tepi layar mulai memerah agar langkahmu tak terdengar.',
-      puddle: 'TIPS: Genangan air tetesan menciptakan cipratan keras. Merayaplah (tahan TIARAP) saat melintasi titik biru air.',
-      breath: 'TIPS: Jika Penunggu sudah sangat dekat, tahan TIARAP dan BERHENTI TOTAL agar ia lewat tanpa menyadarimu.',
-      key: 'TIPS: Bunyi kunci besi bergema di beton. Siapkan UMPAN BATU sebelum atau tepat setelah mengambil kunci!',
-      mic: 'TIPS: Mode Mikrofon aktif! Tahan napas dan jangan bersuara saat Penunggu berada di lorong yang sama.'
+      sonar: 'gema keras menariknya ke titik tempatmu berdiri. pakai tepuk pelan untuk mengintip lorong, atau segera bergeser setelah berteriak.',
+      clap: 'ia sudah terlalu dekat saat kamu bertepuk. tahan napas dulu dan tunggu langkah basahnya menjauh.',
+      step: 'tahan tombol napas saat radar tepi layar mulai memerah agar langkahmu tak menggema.',
+      puddle: 'genangan air tetesan menciptakan cipratan keras. merayaplah sambil menahan napas di sekitar air.',
+      breath: 'kalau ia melintas tepat di sebelahmu, tahan napas dan berhenti total — tapi jangan tahan sampai paru-parumu terengah.',
+      key: 'denting kunci besi memantul di beton. siapkan batu umpan segera setelah mengambil kunci.',
+      mic: 'mode mikrofon aktif — jaga ruanganmu tetap hening saat ia berada di lorong yang sama.'
     };
     goTip.textContent = tipMap[player.lastNoiseType] || tipMap.sonar;
-    showScreen(screenGameOver);
+    goStats.textContent = 'catatan 1942: ' + notesFoundCount + '/4 • waktu: ' + formatTime(elapsedSec) + ' • tertangkap: ' + stats.deaths + 'x';
+    screenGameOver.hidden = false;
+  }
+
+  function unlockEnding(id) {
+    if (stats.endings.indexOf(id) === -1) stats.endings.push(id);
   }
 
   function triggerVictory() {
@@ -1541,21 +2085,59 @@
     stats.wins++;
     if (hardMode) stats.hardWins++;
     stats.bestKeys = 3;
+
+    // Determine Ending!
+    var endingId = 'lolos_gelap';
+    if (hardMode || loudEchoCount <= 2) {
+      endingId = 'sunyi_ekstrem';
+      unlockEnding('sunyi_ekstrem');
+    } else if (notesFoundCount >= 3) {
+      endingId = 'arsip_1942';
+      unlockEnding('arsip_1942');
+    } else {
+      unlockEnding('lolos_gelap');
+    }
     saveStats(stats);
 
+    resetInputState();
     clearRadars();
+    setGameplayHudVisible(false);
+    modalPause.hidden = true;
+    metaReturnOverlay.hidden = true;
     if (window.BunkerAudio) {
       window.BunkerAudio.stopAmbience();
       window.BunkerAudio.playEscapeBreeze();
       window.BunkerAudio.vibrate([30, 50, 80]);
     }
 
-    vicTime.textContent = formatTime(elapsedSec) + (hardMode ? ' • EKSTREM' : '');
-    vicTitle.textContent = hardMode ? 'SELAMAT DARI EKSTREM' : 'LOLOS DARI BUNKER';
-    vicSubtitle.textContent = hardMode ? 'BUNKER KALIURANG DITAKLUKKAN' : 'PINTU BAJA TERBUKA';
-    vicStats.textContent = 'Waktu pelarian: ' + formatTime(elapsedSec) + ' • Total lolos: ' + stats.wins + '× • Tertangkap: ' + stats.deaths + '×';
-    document.title = 'GEMA — LOLOS DARI BUNKER';
-    showScreen(screenVictory);
+    vicTime.textContent = 'SEKTOR IV • ' + formatTime(elapsedSec) + (hardMode ? ' • EKSTREM' : '');
+    if (endingId === 'arsip_1942') {
+      vicTitle.textContent = 'SAKSI SEKTOR IV';
+      vicSubtitle.textContent = 'kamu keluar membawa sobekan arsip 1942 yang selama ini dikubur.';
+      vicDesc.textContent = 'gerbang baja berderit menutup di belakangmu. di bawah cahaya bulan lereng gunung, kertas basah di sakumu mencatat satu kalimat terakhir: pintu sektor empat tidak pernah dibuat untuk menahan musuh dari luar.';
+    } else if (endingId === 'sunyi_ekstrem') {
+      vicTitle.textContent = 'LOLOS TANPA JEJAK';
+      vicSubtitle.textContent = 'hampir tanpa gema. penghuni bunker tak pernah tahu kamu lewat.';
+      vicDesc.textContent = 'kamu mendorong gerbang baja hingga terkunci kembali. dari balik beton tebal, hanya terdengar suara air menetes dan langkah basah yang kebingungan mencari sumber napas yang sudah hilang.';
+    } else {
+      vicTitle.textContent = 'PINTU BAJA TERBUKA';
+      vicSubtitle.textContent = 'udara malam menerpa wajahmu yang dingin.';
+      vicDesc.textContent = 'daun pintu baja menutup keras tepat saat cakaran menyambar dari balik gelap. kamu selamat keluar dari sektor empat — meski di dalam sana, masih ada catatan 1942 yang belum sempat kamu baca.';
+    }
+
+    vicEndingsBar.innerHTML = '';
+    for (var i = 0; i < ENDING_DEFS.length; i++) {
+      var ed = ENDING_DEFS[i];
+      var chip = document.createElement('span');
+      var got = stats.endings.indexOf(ed.id) !== -1;
+      chip.className = 'ending-chip' + (got ? ' got' : '');
+      chip.textContent = (got ? '✓ ' : '') + ed.label;
+      vicEndingsBar.appendChild(chip);
+    }
+
+    vicStats.textContent = 'gema keras: ' + loudEchoCount + 'x • catatan: ' + notesFoundCount + '/4 • lolos: ' + stats.wins + 'x';
+    document.title = 'GEMA — Lolos dari Sektor IV';
+    screenVictory.hidden = false;
   }
 
   function clearRadars() {
@@ -1565,248 +2147,364 @@
     radarRight.style.opacity = '0';
   }
 
-  // ================= RENDER (100% DARKNESS + LIDAR POINT-CLOUD) =================
-  function render() {
-    // True pitch black canvas
-    ctx.fillStyle = '#010203';
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  // ================= TITLE SCREEN LIVE BACKGROUND =================
+  function updateTitlePreview(dt) {
+    titleTime += dt;
+    // Slowly orbit camera around the eerie Ruang Interogasi / Sektor IV intersection
+    var focusX = 495 + Math.cos(titleTime * 0.24) * 58;
+    var focusY = 468 + Math.sin(titleTime * 0.19) * 46;
+    var viewW = CANVAS_W / WORLD_SCALE;
+    var viewH = CANVAS_H / WORLD_SCALE;
+    camX = Math.max(0, Math.min(WORLD_W - viewW, focusX - viewW * 0.5));
+    camY = Math.max(0, Math.min(WORLD_H - viewH, focusY - viewH * 0.48));
 
-    // Subtle floating bunker dust motes
-    ctx.fillStyle = 'rgba(130, 185, 200, 0.14)';
-    for (var m = 0; m < dustMotes.length; m++) {
-      var dm = dustMotes[m];
-      ctx.fillRect(dm.x, dm.y, 1.2, 1.2);
+    titlePingTimer -= dt;
+    if (titlePingTimer <= 0) {
+      titlePingTimer = 2.45;
+      var px = focusX + (Math.random() - 0.5) * 44;
+      var py = focusY + (Math.random() - 0.5) * 44;
+      emitWave(px, py, 210, 175, 76, 'clap', 1.0);
+      // Occasional eerie ghost silhouette glimpsed in corridor edge on title screen!
+      if (Math.random() < 0.45) {
+        spawnEchoApparition(focusX + 68, focusY - 56, Math.PI * 0.8, 1.35, true);
+      }
     }
 
-    ctx.save();
-    ctx.translate(-Math.round(camX), -Math.round(camY));
+    updateWaves(dt);
+    updateDecayAndMist(dt);
+  }
 
-    // 1. Expanding Sonar / Sound / Drip Waves
+  // ================= RENDER PIPELINE (PSX SQUARE-PIXEL + TRUE PITCH-BLACK ECHO MASK + BAYER 4x4) =================
+  function renderScene() {
+    var sctx = sceneCtx;
+    var HA = window.HorrorArtisanal;
+
+    // 1. Start transparent so 'source-in' strictly reveals ONLY echo-lit bunker concrete!
+    sctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+
+    // 2. Composite ECHO-REVEALED 1942 Colonial Bunker Concrete (true LOS acoustic mask!)
+    var sx = Math.max(0, Math.min(BAKE_W - CANVAS_W, Math.round(camX * WORLD_SCALE)));
+    var sy = Math.max(0, Math.min(BAKE_H - CANVAS_H, Math.round(camY * WORLD_SCALE)));
+
+    sctx.save();
+    sctx.drawImage(echoMaskCanvas, sx, sy, CANVAS_W, CANVAS_H, 0, 0, CANVAS_W, CANVAS_H);
+    sctx.globalCompositeOperation = 'source-in';
+    sctx.drawImage(worldBakeCanvas, sx, sy, CANVAS_W, CANVAS_H, 0, 0, CANVAS_W, CANVAS_H);
+    // Subtle cold colonial dampness tint ONLY on revealed concrete pixels
+    sctx.globalCompositeOperation = 'source-atop';
+    sctx.fillStyle = 'rgba(130, 198, 210, 0.24)';
+    sctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    // Fill velvety pitch-black abyss BEHIND revealed concrete!
+    sctx.globalCompositeOperation = 'destination-over';
+    sctx.fillStyle = '#020304';
+    sctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    sctx.restore();
+
+    // 3. World-Space Overlays (Waves, Crisp Contour Points, Keys, Notes, Uncanny Echo Apparitions, Player)
+    sctx.save();
+    sctx.scale(WORLD_SCALE, WORLD_SCALE);
+    sctx.translate(-camX, -camY);
+
+    // 3a. Expanding Acoustic Wave Rings
     for (var i = 0; i < waves.length; i++) {
       var w = waves[i];
       var t = 1 - w.radius / w.maxRadius;
       if (t <= 0) continue;
 
-      ctx.beginPath();
-      ctx.arc(w.x, w.y, w.radius, 0, Math.PI * 2);
+      sctx.beginPath();
+      sctx.arc(w.x, w.y, w.radius, 0, Math.PI * 2);
       if (w.colorType === 'sonar') {
-        ctx.strokeStyle = 'rgba(110, 245, 255, ' + (t * 0.58).toFixed(3) + ')';
-        ctx.lineWidth = 2.0;
+        sctx.strokeStyle = 'rgba(176, 240, 248, ' + (t * 0.65).toFixed(3) + ')';
+        sctx.lineWidth = 2.4;
+      } else if (w.colorType === 'clap') {
+        sctx.strokeStyle = 'rgba(138, 212, 222, ' + (t * 0.48).toFixed(3) + ')';
+        sctx.lineWidth = 1.6;
       } else if (w.colorType === 'pebble') {
-        ctx.strokeStyle = 'rgba(255, 196, 82, ' + (t * 0.62).toFixed(3) + ')';
-        ctx.lineWidth = 1.8;
+        sctx.strokeStyle = 'rgba(222, 184, 102, ' + (t * 0.62).toFixed(3) + ')';
+        sctx.lineWidth = 1.8;
       } else if (w.colorType === 'water') {
-        ctx.strokeStyle = 'rgba(80, 175, 255, ' + (t * 0.4).toFixed(3) + ')';
-        ctx.lineWidth = 1.2;
-      } else if (w.colorType === 'predator') {
-        ctx.strokeStyle = 'rgba(255, 36, 52, ' + (t * 0.55).toFixed(3) + ')';
-        ctx.lineWidth = 1.7;
-      } else if (w.colorType === 'voice') {
-        ctx.strokeStyle = 'rgba(255, 68, 52, ' + (t * 0.72).toFixed(3) + ')';
-        ctx.lineWidth = 2.1;
+        sctx.strokeStyle = 'rgba(98, 178, 212, ' + (t * 0.42).toFixed(3) + ')';
+        sctx.lineWidth = 1.3;
+      } else if (w.colorType === 'predator' || w.colorType === 'voice') {
+        sctx.strokeStyle = 'rgba(232, 42, 54, ' + (t * 0.68).toFixed(3) + ')';
+        sctx.lineWidth = 2.0;
       } else {
-        ctx.strokeStyle = 'rgba(130, 210, 225, ' + (t * 0.28).toFixed(3) + ')';
-        ctx.lineWidth = 1.1;
+        sctx.strokeStyle = 'rgba(128, 184, 194, ' + (t * 0.28).toFixed(3) + ')';
+        sctx.lineWidth = 1.2;
       }
-      ctx.stroke();
+      sctx.stroke();
     }
 
-    // 2. Lingering Lidar Point-Cloud Dots
+    // 3b. Crisp Acoustic Contour & Prop Glint Points
+    var viewW = CANVAS_W / WORLD_SCALE;
+    var viewH = CANVAS_H / WORLD_SCALE;
     for (var pIdx = 0; pIdx < pointCount; pIdx++) {
       var p = points[pIdx];
       if (!p || p.life <= 0) continue;
-      // View frustum cull for potato-phone 60 FPS!
-      if (p.x < camX - 12 || p.x > camX + CANVAS_W + 12 || p.y < camY - 12 || p.y > camY + CANVAS_H + 12) {
-        continue;
-      }
+      if (p.x < camX - 16 || p.x > camX + viewW + 16 || p.y < camY - 16 || p.y > camY + viewH + 16) continue;
 
       var a = p.life / p.maxLife;
-      var sz = p.size * (0.55 + 0.55 * a);
-      var jx = 0;
-      var jy = 0;
+      var sz = p.size * (0.65 + 0.55 * a);
+      var jx = 0, jy = 0;
 
       if (p.kind === 'concrete') {
-        ctx.fillStyle = a > 0.68
-          ? 'rgba(195, 252, 255, ' + (a * 0.95).toFixed(3) + ')'
-          : 'rgba(65, 215, 232, ' + (a * 0.85).toFixed(3) + ')';
+        sctx.fillStyle = a > 0.65
+          ? 'rgba(218, 246, 250, ' + (a * 0.92).toFixed(3) + ')'
+          : 'rgba(110, 198, 212, ' + (a * 0.78).toFixed(3) + ')';
       } else if (p.kind === 'iron') {
-        ctx.fillStyle = 'rgba(182, 198, 212, ' + (a * 0.88).toFixed(3) + ')';
+        sctx.fillStyle = 'rgba(212, 158, 120, ' + (a * 0.88).toFixed(3) + ')';
       } else if (p.kind === 'key') {
-        ctx.fillStyle = 'rgba(255, 196, 62, ' + Math.min(1, a * 1.15).toFixed(3) + ')';
-        sz += 0.6;
-      } else if (p.kind === 'exit') {
-        ctx.fillStyle = 'rgba(56, 245, 160, ' + Math.min(1, a * 1.2).toFixed(3) + ')';
-        sz += 0.7;
-      } else if (p.kind === 'exitLocked') {
-        ctx.fillStyle = 'rgba(95, 185, 155, ' + (a * 0.88).toFixed(3) + ')';
-      } else if (p.kind === 'predator') {
-        jx = (Math.random() - 0.5) * 1.4;
-        jy = (Math.random() - 0.5) * 1.4;
-        ctx.fillStyle = 'rgba(255, 34, 52, ' + Math.min(1, a * 1.15).toFixed(3) + ')';
+        sctx.fillStyle = 'rgba(245, 198, 92, ' + Math.min(1, a * 1.2).toFixed(3) + ')';
+        sz += 0.8;
+      } else if (p.kind === 'note') {
+        sctx.fillStyle = 'rgba(235, 224, 194, ' + Math.min(1, a * 1.1).toFixed(3) + ')';
         sz += 0.5;
+      } else if (p.kind === 'exit') {
+        sctx.fillStyle = 'rgba(92, 232, 168, ' + Math.min(1, a * 1.2).toFixed(3) + ')';
+        sz += 0.9;
+      } else if (p.kind === 'exitLocked') {
+        sctx.fillStyle = 'rgba(116, 178, 156, ' + (a * 0.85).toFixed(3) + ')';
+      } else if (p.kind === 'predator') {
+        jx = (Math.random() - 0.5) * 1.8;
+        jy = (Math.random() - 0.5) * 1.8;
+        sctx.fillStyle = 'rgba(248, 42, 56, ' + Math.min(1, a * 1.2).toFixed(3) + ')';
+        sz += 0.7;
       } else if (p.kind === 'water') {
-        ctx.fillStyle = 'rgba(78, 172, 255, ' + (a * 0.85).toFixed(3) + ')';
-      } else if (p.kind === 'gravel' || p.kind === 'pebble') {
-        ctx.fillStyle = 'rgba(235, 195, 118, ' + (a * 0.9).toFixed(3) + ')';
+        sctx.fillStyle = 'rgba(104, 186, 226, ' + (a * 0.82).toFixed(3) + ')';
+      } else {
+        sctx.fillStyle = 'rgba(218, 188, 128, ' + (a * 0.86).toFixed(3) + ')';
       }
 
-      ctx.fillRect(p.x + jx - sz * 0.5, p.y + jy - sz * 0.5, sz, sz);
+      sctx.fillRect(p.x + jx - sz * 0.5, p.y + jy - sz * 0.5, sz, sz);
     }
 
-    // 2b. Close-Range 6 FPS Blood-Red Chiaroscuro Apparition inside Sonar Ping!
-    if (window.HorrorFX && predator.lastSeenPing > 0) {
-      var mDist = Math.hypot(predator.x - player.x, predator.y - player.y);
-      if (mDist < 130) {
-        var proxVis = Math.max(0, 1 - mDist / 138);
-        var pingVis = Math.min(1, predator.lastSeenPing / 1.15);
-        var vis = Math.min(0.84, pingVis * (0.38 + proxVis * 0.62));
-        if (vis > 0.04) {
-          ctx.save();
-          var redGlow = ctx.createRadialGradient(predator.x, predator.y - 6, 2, predator.x, predator.y - 6, 36);
-          redGlow.addColorStop(0, 'rgba(185, 14, 26, ' + (vis * 0.44).toFixed(3) + ')');
-          redGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = redGlow;
-          ctx.beginPath();
-          ctx.arc(predator.x, predator.y - 6, 36, 0, Math.PI * 2);
-          ctx.fill();
-          window.HorrorFX.drawChiaroscuroGhost(
-            ctx,
-            predator.x,
-            predator.y,
-            0.72,
-            'shadow_tall',
-            elapsedSec,
-            vis,
-            { eyeColor: '#ff2233', fps: 6 }
-          );
-          ctx.restore();
+    // 3c. Uncanny 2-Frame 6 FPS Echo Apparitions (Corpse / Shadow Portraits frozen in acoustic relief!)
+    var stutterFrame = (Math.floor((gameState === 'start' ? titleTime : elapsedSec) * 6) & 1);
+    for (var ai = 0; ai < echoApparitions.length; ai++) {
+      var ap = echoApparitions[ai];
+      var aa = Math.max(0, ap.life / ap.maxLife);
+      var sp = ap.phantom ? shadowSprites[stutterFrame] : corpseSprites[stutterFrame];
+      if (!sp) continue;
+
+      sctx.save();
+      var glow = sctx.createRadialGradient(ap.x, ap.y - 4, 2, ap.x, ap.y - 4, 34);
+      if (ap.phantom) {
+        glow.addColorStop(0, 'rgba(150, 212, 224, ' + (aa * 0.32).toFixed(3) + ')');
+      } else {
+        glow.addColorStop(0, 'rgba(215, 24, 38, ' + (aa * 0.52).toFixed(3) + ')');
+      }
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      sctx.fillStyle = glow;
+      sctx.beginPath();
+      sctx.arc(ap.x, ap.y - 4, 34, 0, Math.PI * 2);
+      sctx.fill();
+
+      // Articulated shadow claws reaching in facing direction
+      if (!ap.phantom) {
+        var ca = Math.cos(ap.angle), sa = Math.sin(ap.angle);
+        sctx.strokeStyle = 'rgba(240, 62, 74, ' + (aa * 0.72).toFixed(3) + ')';
+        sctx.lineWidth = 2.0;
+        sctx.beginPath();
+        sctx.moveTo(ap.x - sa * 10, ap.y + ca * 10);
+        sctx.lineTo(ap.x + ca * 22 - sa * 12, ap.y + sa * 22 + ca * 12);
+        sctx.moveTo(ap.x + sa * 10, ap.y - ca * 10);
+        sctx.lineTo(ap.x + ca * 22 + sa * 12, ap.y + sa * 22 - ca * 12);
+        sctx.stroke();
+      }
+
+      // Subtle elliptical grounding shadow anchoring apparition onto bunker concrete
+      sctx.save();
+      sctx.translate(ap.x, ap.y + 18);
+      sctx.scale(1.35, 0.52);
+      var grnd = sctx.createRadialGradient(0, 0, 2, 0, 0, 18);
+      grnd.addColorStop(0, 'rgba(0, 0, 0, ' + (aa * 0.72).toFixed(3) + ')');
+      grnd.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      sctx.fillStyle = grnd;
+      sctx.beginPath();
+      sctx.arc(0, 0, 18, 0, Math.PI * 2);
+      sctx.fill();
+      sctx.restore();
+
+      // 2-frame uncanny chiaroscuro portrait in stark white/cyan relief
+      sctx.globalAlpha = Math.min(0.96, aa * (ap.phantom ? 0.58 : 1.15));
+      var pw = 48;
+      var ph = 62;
+      var jx2 = ap.phantom ? 0 : (Math.random() - 0.5) * 2.2;
+      sctx.drawImage(sp, ap.x - pw * 0.5 + jx2, ap.y - ph * 0.56, pw, ph);
+      sctx.restore();
+    }
+
+    // 3d. Gameplay Player Marker, Aim Line & Exit Bearing Pip
+    if (gameState === 'playing' || gameState === 'paused') {
+      // Subtle warm brass glint on uncollected keys if very close (< 46px tactile bump)
+      for (var ki = 0; ki < keysList.length; ki++) {
+        var key = keysList[ki];
+        if (!key.collected && Math.hypot(key.x - player.x, key.y - player.y) < 52) {
+          sctx.fillStyle = 'rgba(235, 192, 92, 0.75)';
+          sctx.beginPath();
+          sctx.arc(key.x, key.y, 4.2, 0, Math.PI * 2);
+          sctx.fill();
         }
       }
-    }
-
-    // 3. Faint Directional Compass Pip toward Exit once 3/3 Keys Collected!
-    if (player.keys >= 3) {
-      var exAng = Math.atan2(EXIT_GATE.y - player.y, EXIT_GATE.x - player.x);
-      var exDist = Math.hypot(EXIT_GATE.x - player.x, EXIT_GATE.y - player.y);
-      if (exDist > 60) {
-        var indX = player.x + Math.cos(exAng) * 30;
-        var indY = player.y + Math.sin(exAng) * 30;
-        var ePulse = 0.5 + 0.5 * Math.sin(elapsedSec * 5.5);
-        ctx.fillStyle = 'rgba(53, 242, 156, ' + (0.45 + ePulse * 0.45).toFixed(3) + ')';
-        ctx.beginPath();
-        ctx.arc(indX, indY, 3.2, 0, Math.PI * 2);
-        ctx.fill();
+      // Subtle pale paper glint on close 1942 note
+      for (var ni2 = 0; ni2 < notesList.length; ni2++) {
+        var nt2 = notesList[ni2];
+        if (!nt2.collected && Math.hypot(nt2.x - player.x, nt2.y - player.y) < 52) {
+          sctx.fillStyle = 'rgba(232, 224, 196, 0.72)';
+          sctx.fillRect(nt2.x - 4, nt2.y - 3, 8, 6);
+        }
       }
+
+      // Exit Compass Pip once 3/3 keys found
+      if (player.keys >= 3) {
+        var exAng = Math.atan2(EXIT_GATE.y - player.y, EXIT_GATE.x - player.x);
+        var exDist = Math.hypot(EXIT_GATE.x - player.x, EXIT_GATE.y - player.y);
+        if (exDist > 60) {
+          var ep = 0.5 + 0.5 * Math.sin(elapsedSec * 5.2);
+          sctx.fillStyle = 'rgba(92, 232, 168, ' + (0.48 + ep * 0.45).toFixed(3) + ')';
+          sctx.beginPath();
+          sctx.arc(player.x + Math.cos(exAng) * 28, player.y + Math.sin(exAng) * 28, 3.6, 0, Math.PI * 2);
+          sctx.fill();
+        }
+      }
+
+      // Player facing indicator & minimal tactile pulse
+      var pPulse = 0.68 + 0.32 * Math.sin(elapsedSec * (player.sneaking ? 2.2 : 4.2));
+      var aimAng = player.angle + ((gyroSensor && gyroSensor.isEnabled()) ? gyroSensor.getNormX() * 0.45 : 0);
+      sctx.strokeStyle = player.sneaking ? 'rgba(98, 214, 158, 0.52)' : 'rgba(154, 228, 238, 0.56)';
+      sctx.lineWidth = 1.6;
+      sctx.beginPath();
+      sctx.moveTo(player.x, player.y);
+      sctx.lineTo(player.x + Math.cos(aimAng) * 16, player.y + Math.sin(aimAng) * 16);
+      sctx.stroke();
+
+      sctx.beginPath();
+      sctx.arc(player.x, player.y, player.sneaking ? 8 : 10.5, 0, Math.PI * 2);
+      sctx.strokeStyle = player.sneaking
+        ? 'rgba(98, 214, 158, ' + (0.32 * pPulse).toFixed(3) + ')'
+        : 'rgba(154, 228, 238, ' + (0.36 * pPulse).toFixed(3) + ')';
+      sctx.lineWidth = 1.3;
+      sctx.stroke();
+
+      sctx.beginPath();
+      sctx.arc(player.x, player.y, player.sneaking ? 3.8 : 4.6, 0, Math.PI * 2);
+      sctx.fillStyle = player.sneaking ? '#84e4b4' : '#e4f8fa';
+      sctx.fill();
     }
 
-    // 4. Tiny Player Pulse Dot & Aiming Micro-Cone (Only permanent light on screen!)
-    var pPulse = 0.65 + 0.35 * Math.sin(elapsedSec * (player.sneaking ? 2.4 : 4.2));
-    // Aim direction arrow dot
-    var aimX = player.x + Math.cos(player.angle) * 15;
-    var aimY = player.y + Math.sin(player.angle) * 15;
-    ctx.strokeStyle = player.sneaking
-      ? 'rgba(53, 242, 156, 0.42)'
-      : 'rgba(110, 245, 255, 0.48)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(player.x, player.y);
-    ctx.lineTo(aimX, aimY);
-    ctx.stroke();
+    sctx.restore();
 
-    // Soft halo ring
-    ctx.beginPath();
-    ctx.arc(player.x, player.y, player.sneaking ? 8 : 10, 0, Math.PI * 2);
-    ctx.strokeStyle = player.sneaking
-      ? 'rgba(53, 242, 156, ' + (0.25 * pPulse).toFixed(3) + ')'
-      : 'rgba(110, 245, 255, ' + (0.3 * pPulse).toFixed(3) + ')';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    // Core dot
-    ctx.beginPath();
-    ctx.arc(player.x, player.y, player.sneaking ? 3.5 : 4.3, 0, Math.PI * 2);
-    ctx.fillStyle = player.sneaking ? '#6ff5b8' : '#d6fcff';
-    ctx.fill();
-
-    ctx.restore();
-
-    // 4b. Dark Adaptation Glare / Post-Flash Blindness (Close-Wall Sonar Rebound)
-    if (darkAdapt) {
-      var fl = darkAdapt.getFlash();
-      darkAdapt.draw(
-        ctx,
-        CANVAS_W,
-        CANVAS_H,
-        fl > 0.01 ? ('rgba(130, 245, 255, ' + (fl * 0.26).toFixed(3) + ')') : null
-      );
+    // 4. Volumetric Cave Mist & Dust Motes
+    for (var mi = 0; mi < mistWisps.length; mi++) {
+      var mw = mistWisps[mi];
+      var mg = sctx.createRadialGradient(mw.x, mw.y, 1, mw.x, mw.y, mw.r);
+      mg.addColorStop(0, 'rgba(96, 128, 134, 0.08)');
+      mg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      sctx.fillStyle = mg;
+      sctx.beginPath();
+      sctx.arc(mw.x, mw.y, mw.r, 0, Math.PI * 2);
+      sctx.fill();
     }
 
-    // 4c. Light Lidar Phosphor Grain & Deep Chiaroscuro Corner Vignette
-    if (window.HorrorFX && gameState !== 'capture') {
-      window.HorrorFX.drawPostFX(ctx, CANVAS_W, CANVAS_H, elapsedSec, currentTension, 'lidar');
+    if (HA && HA.updateAndDrawDust && dustMotes.length) {
+      HA.updateAndDrawDust(sctx, dustMotes, 0.016, gameState === 'start' ? titleTime : elapsedSec, CANVAS_W, CANVAS_H, 'rgba(182, 212, 218, 0.34)');
     }
 
-    // 5. Floating Translucent Virtual Thumb-Stick
-    if (stick.active && stick.movedMax >= 9 && gameState === 'playing') {
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(stick.startX, stick.startY, 44, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(110, 245, 255, 0.28)';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
+    // 5. Final Per-Pixel Bayer 4x4 Dither + RGB Chromatic Aberration + Dark Adaptation Pass
+    var pScreenX = (gameState === 'playing' || gameState === 'paused') ? (player.x - camX) * WORLD_SCALE : CANVAS_W * 0.5;
+    var pScreenY = (gameState === 'playing' || gameState === 'paused') ? (player.y - camY) * WORLD_SCALE : CANVAS_H * 0.46;
+    var daFlash = darkAdapt ? darkAdapt.getFlash() : 0;
+    var daBlind = darkAdapt ? darkAdapt.getBlind() : 0;
+    var breathLid = (gameState === 'playing' && player.sneaking && player.breath < 0.42)
+      ? (1 - player.breath / 0.42) * 0.24
+      : 0;
+    var chroma = (predator.echoAlertFlash > 0.2 || currentTension > 0.62) ? 2 : (currentTension > 0.35 ? 1 : 0);
 
-      ctx.beginPath();
-      ctx.arc(stick.curX, stick.curY, 17, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(110, 245, 255, 0.22)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(110, 245, 255, 0.62)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      ctx.restore();
+    if (HA && HA.renderNightPass) {
+      HA.renderNightPass(sceneCtx, mainCtx, outImg, {
+        mode: 'crt',
+        beamCx: pScreenX,
+        beamCy: pScreenY,
+        beamRadius: 165,
+        beamPower: 0.78,
+        ambient: 0.88,
+        flash: daFlash * 0.45,
+        darkBlind: daBlind * 0.65,
+        panic: Math.max(currentTension, predator.echoAlertFlash * 0.75),
+        eyelidAmt: breathLid,
+        chromaShift: chroma,
+        scanlines: true,
+        time: gameState === 'start' ? titleTime : elapsedSec
+      });
+    } else {
+      mainCtx.drawImage(sceneCanvas, 0, 0);
     }
 
-    // 6. Earned Blood-Red Lidar Scare Climax during Capture!
-    if (gameState === 'capture') {
-      renderCaptureScare();
+    // 6. Subtle Floating Virtual Thumb-Stick Overlay (drawn sharp after night pass)
+    if (stick.active && stick.movedMax >= 7 && gameState === 'playing') {
+      mainCtx.save();
+      mainCtx.beginPath();
+      mainCtx.arc(stick.startX, stick.startY, 28, 0, Math.PI * 2);
+      mainCtx.strokeStyle = 'rgba(136, 216, 226, 0.34)';
+      mainCtx.lineWidth = 1.2;
+      mainCtx.stroke();
+
+      mainCtx.beginPath();
+      mainCtx.arc(stick.curX, stick.curY, 10, 0, Math.PI * 2);
+      mainCtx.fillStyle = 'rgba(136, 216, 226, 0.24)';
+      mainCtx.fill();
+      mainCtx.strokeStyle = 'rgba(186, 240, 246, 0.72)';
+      mainCtx.lineWidth = 1.2;
+      mainCtx.stroke();
+      mainCtx.restore();
     }
   }
 
-  function renderCaptureScare() {
-    var prog = 1 - Math.max(0, captureTimer / 0.82);
-    var scale = 0.65 + prog * 1.45;
-    var cx = CANVAS_W * 0.5 + (Math.random() - 0.5) * 14;
-    var cy = CANVAS_H * 0.44 + (Math.random() - 0.5) * 14;
-
-    ctx.fillStyle = 'rgba(140, 5, 14, ' + (0.28 + prog * 0.35).toFixed(3) + ')';
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-
-    // Procedural Point-Cloud Blind Predator Face & Claws rushing forward
-    ctx.fillStyle = '#ff2a3c';
-    for (var i = 0; i < 120; i++) {
-      var ang = (i / 120) * Math.PI * 2;
-      var rx = (56 + Math.sin(ang * 5) * 8) * scale;
-      var ry = (78 + Math.cos(ang * 3) * 10) * scale;
-      var px = cx + Math.cos(ang) * rx + (Math.random() - 0.5) * 7;
-      var py = cy + Math.sin(ang) * ry + (Math.random() - 0.5) * 7;
-      ctx.fillRect(px, py, 3.2, 3.2);
-    }
-
-    // Hollow blind eye sockets (dark) & jagged open mouth points
-    ctx.fillStyle = '#020001';
-    ctx.beginPath();
-    ctx.ellipse(cx - 22 * scale, cy - 16 * scale, 13 * scale, 9 * scale, 0.2, 0, Math.PI * 2);
-    ctx.ellipse(cx + 22 * scale, cy - 16 * scale, 13 * scale, 9 * scale, -0.2, 0, Math.PI * 2);
-    ctx.ellipse(cx, cy + 28 * scale, 22 * scale, 30 * scale, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Claw slash streaks
-    ctx.strokeStyle = 'rgba(255, 70, 82, 0.9)';
-    ctx.lineWidth = 3.2;
-    for (var s = -1; s <= 1; s++) {
-      ctx.beginPath();
-      ctx.moveTo(cx - 110 + s * 28, cy - 140);
-      ctx.lineTo(cx + 95 + s * 28, cy + 155);
-      ctx.stroke();
+  function renderCaptureSequence() {
+    var HA = window.HorrorArtisanal;
+    if (captureElapsed < 0.35) {
+      // 0.35s Dread-Beat: Vacuum Silence freeze-frame with giant predator face emerging in stark relief!
+      sceneCtx.fillStyle = '#030203';
+      sceneCtx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      var sp = corpseSprites[0];
+      if (sp) {
+        var zoom = 1.65 + (captureElapsed / 0.35) * 0.35;
+        var dw = sp.width * zoom;
+        var dh = sp.height * zoom;
+        var jx = (Math.random() - 0.5) * 4;
+        var jy = (Math.random() - 0.5) * 3;
+        sceneCtx.drawImage(sp, (CANVAS_W - dw) * 0.5 + jx, (CANVAS_H - dh) * 0.44 + jy, dw, dh);
+      }
+      if (HA && HA.renderNightPass) {
+        HA.renderNightPass(sceneCtx, mainCtx, outImg, {
+          mode: 'crt',
+          beamCx: CANVAS_W * 0.5,
+          beamCy: CANVAS_H * 0.44,
+          beamRadius: 120,
+          beamPower: 1.05,
+          ambient: 0.14,
+          panic: 0.95,
+          chromaShift: 3,
+          scanlines: true,
+          time: captureElapsed
+        });
+      } else {
+        mainCtx.drawImage(sceneCanvas, 0, 0);
+      }
+    } else {
+      // 0.85s 3-Frame Lunging Jumpscare!
+      if (!captureLungeStarted) {
+        captureLungeStarted = true;
+        if (window.BunkerAudio) {
+          window.BunkerAudio.playScareStinger();
+          window.BunkerAudio.playVocalHorror('shriek_scare', 0, 0, -0.25, 1.0);
+          window.BunkerAudio.vibrate([120, 40, 220], 'heavy');
+        }
+      }
+      var lungeProg = Math.min(1, (captureElapsed - 0.35) / 0.85);
+      if (HA && HA.drawLungingScare) {
+        HA.drawLungingScare(mainCtx, CANVAS_W, CANVAS_H, 'corpse', lungeProg);
+      }
     }
   }
 
@@ -1818,7 +2516,10 @@
     var dt = Math.min(0.05, Math.max(0, (now - lastFrameTime) / 1000));
     lastFrameTime = now;
 
-    if (gameState === 'playing') {
+    if (gameState === 'start') {
+      updateTitlePreview(dt);
+      renderScene();
+    } else if (gameState === 'playing') {
       elapsedSec += dt;
       updatePlayer(dt);
       if (gameState === 'playing') {
@@ -1826,17 +2527,17 @@
         updateWaves(dt);
         updatePredator(dt);
         updateAmbientDrips(dt);
-        updateFalseCues(dt);
+        updateFalseCuesAndIron(dt);
         updateMicInput(dt);
         if (darkAdapt) darkAdapt.update(dt);
-        updatePointsAndDust(dt);
+        updateDecayAndMist(dt);
         updateHudAndTension(dt);
       }
-      render();
+      renderScene();
     } else if (gameState === 'capture') {
-      captureTimer -= dt;
-      render();
-      if (captureTimer <= 0) {
+      captureElapsed += dt;
+      renderCaptureSequence();
+      if (captureElapsed >= 1.20) {
         finishGameOver();
       }
     }
@@ -1880,7 +2581,7 @@
     var dist = Math.hypot(rawDx, rawDy);
     if (dist > stick.movedMax) stick.movedMax = dist;
 
-    var maxR = 44;
+    var maxR = 28;
     if (dist > maxR) {
       stick.curX = stick.startX + (rawDx / dist) * maxR;
       stick.curY = stick.startY + (rawDy / dist) * maxR;
@@ -1897,57 +2598,64 @@
   function endStick(e) {
     if (!stick.active || (e && e.pointerId !== undefined && e.pointerId !== stick.pointerId)) return;
     var dur = performance.now() - stick.startTime;
-    var wasTap = stick.movedMax < 10 && dur < 250;
+    var wasTap = stick.movedMax < 7 && dur < 260;
     stick.active = false;
     stick.pointerId = null;
     stick.dx = 0;
     stick.dy = 0;
 
     if (wasTap && gameState === 'playing') {
-      triggerSonar();
+      triggerClapQuiet();
     }
   }
 
   canvas.addEventListener('pointerup', endStick);
   canvas.addEventListener('pointercancel', endStick);
+  canvas.addEventListener('lostpointercapture', endStick);
 
-  // Thumb Deck Buttons
-  btnSonar.addEventListener('pointerdown', function (e) {
-    e.preventDefault();
-    triggerSonar();
-  });
+  // Thumb Deck Buttons (0ms pointerdown + click keyboard/a11y parity + setPointerCapture/lostpointercapture on NAPAS!)
+  function bindInstantTapButton(btn, fn) {
+    var lastPtr = 0;
+    btn.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      lastPtr = performance.now();
+      fn();
+    });
+    btn.addEventListener('click', function (e) {
+      if (performance.now() - lastPtr < 380) return;
+      e.preventDefault();
+      fn();
+    });
+  }
 
-  btnPebble.addEventListener('pointerdown', function (e) {
-    e.preventDefault();
-    triggerPebble();
-  });
+  bindInstantTapButton(btnClap, triggerClapQuiet);
+  bindInstantTapButton(btnSonar, triggerEchoLoud);
+  bindInstantTapButton(btnPebble, triggerPebble);
 
   btnSneak.addEventListener('pointerdown', function (e) {
     e.preventDefault();
     sneakHeldBtn = true;
+    sneakPointerId = e.pointerId;
+    try { btnSneak.setPointerCapture(e.pointerId); } catch (err) {}
     updateSneakState();
   });
 
-  function releaseSneakBtn() {
+  function releaseSneakBtn(e) {
     if (!sneakHeldBtn) return;
+    if (e && e.pointerId !== undefined && sneakPointerId !== null && e.pointerId !== sneakPointerId) return;
     sneakHeldBtn = false;
+    sneakPointerId = null;
     updateSneakState();
   }
 
   btnSneak.addEventListener('pointerup', releaseSneakBtn);
   btnSneak.addEventListener('pointercancel', releaseSneakBtn);
-  btnSneak.addEventListener('pointerleave', releaseSneakBtn);
+  btnSneak.addEventListener('lostpointercapture', releaseSneakBtn);
+
   window.addEventListener('blur', function () {
-    releaseSneakBtn();
-    sneakHeldKey = false;
-    keysDown = {};
-    stick.active = false;
-    stick.dx = 0;
-    stick.dy = 0;
-    updateSneakState();
+    resetInputState();
   });
 
-  // Keyboard Controls
   window.addEventListener('keydown', function (e) {
     keysDown[e.code] = true;
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyC') {
@@ -1955,9 +2663,12 @@
       updateSneakState();
     }
     if (gameState === 'playing') {
-      if (e.code === 'Space') {
+      if (e.code === 'KeyQ' || e.code === 'KeyF') {
         e.preventDefault();
-        triggerSonar();
+        triggerClapQuiet();
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+        triggerEchoLoud();
       } else if (e.code === 'KeyE') {
         e.preventDefault();
         triggerPebble();
@@ -1981,17 +2692,20 @@
     }
   });
 
-  // Pause / Help / Mute / Start / Hard Mode
+  // Pause / Arsip / Mute / Start / Sensors
   function openPause() {
     if (gameState !== 'playing') return;
     gameState = 'paused';
-    modalPause.classList.remove('hidden');
+    resetInputState();
+    renderArsipList();
+    if (hudNotesPip) hudNotesPip.hidden = true;
+    modalPause.hidden = false;
     if (window.BunkerAudio) window.BunkerAudio.setPaused(true);
   }
 
   function closePause() {
     if (gameState !== 'paused') return;
-    modalPause.classList.add('hidden');
+    modalPause.hidden = true;
     gameState = 'playing';
     lastFrameTime = performance.now();
     if (window.BunkerAudio) window.BunkerAudio.setPaused(false);
@@ -2000,7 +2714,7 @@
   function toggleMute() {
     stats.muted = !stats.muted;
     saveStats(stats);
-    btnMute.textContent = stats.muted ? '🔇' : '🔊';
+    updateSoundIcons();
     if (window.BunkerAudio) window.BunkerAudio.setMuted(stats.muted);
   }
 
@@ -2009,16 +2723,22 @@
   btnMute.addEventListener('click', toggleMute);
 
   btnQuit.addEventListener('click', function () {
-    modalPause.classList.add('hidden');
+    modalPause.hidden = true;
+    metaReturnOverlay.hidden = true;
     gameState = 'start';
+    resetInputState();
+    clearPoints();
+    waves = [];
+    echoApparitions = [];
     clearRadars();
+    setGameplayHudVisible(false);
+    screenStart.hidden = false;
     if (window.BunkerAudio) {
       window.BunkerAudio.setPaused(false);
       window.BunkerAudio.stopAmbience();
     }
-    document.title = 'GEMA: BUNKER BELANDA';
+    document.title = 'GEMA — Bunker Belanda 1942';
     refreshStartMeta();
-    showScreen(screenStart);
   });
 
   btnHardMode.addEventListener('click', function () {
@@ -2042,14 +2762,34 @@
       setMicToggleUI('pending');
       micSensor.enable().then(function (res) {
         micBusy = false;
-        if (res && res.ok) {
-          setMicToggleUI('active');
-        } else {
-          setMicToggleUI((res && res.status) || 'denied');
-        }
+        setMicToggleUI((res && res.ok) ? 'active' : ((res && res.status) || 'denied'));
       }).catch(function () {
         micBusy = false;
         setMicToggleUI('denied');
+      });
+    });
+  }
+
+  if (btnGyroToggle) {
+    btnGyroToggle.addEventListener('click', function () {
+      if (!gyroSensor || gyroBusy) return;
+      if (gyroSensor.isEnabled()) {
+        gyroSensor.disable();
+        setGyroToggleUI('off');
+        return;
+      }
+      if (!gyroSensor.isSupported()) {
+        setGyroToggleUI('unsupported');
+        return;
+      }
+      gyroBusy = true;
+      setGyroToggleUI('pending');
+      gyroSensor.enable().then(function (res) {
+        gyroBusy = false;
+        setGyroToggleUI((res && res.ok) ? 'active' : ((res && res.status) || 'denied'));
+      }).catch(function () {
+        gyroBusy = false;
+        setGyroToggleUI('denied');
       });
     });
   }
@@ -2058,36 +2798,84 @@
   btnRetry.addEventListener('click', startGame);
   btnReplay.addEventListener('click', startGame);
 
-  // ================= META-HORROR: VISIBILITY CHANGE =================
+  // ================= META-HORROR: TAB VISIBILITY =================
   var returnLines = [
-    'Layar redup tak menyembunyikan detak jantungmu...',
-    'Ia tetap menunggu di balik gelap saat kau pergi.',
-    'Jangan tutup layar—suara napasmu masih bergema di sini.'
+    'layar redup tak menyembunyikan suara napasmu.',
+    'ia tetap berdiri di lorong yang sama saat kamu pergi.',
+    'jangan tutup layar — gema detak jantungmu masih terdengar.'
   ];
 
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
       if (gameState === 'playing') {
-        document.title = 'Jangan bersuara...';
+        document.title = 'jangan bersuara...';
         if (window.BunkerAudio) window.BunkerAudio.setPaused(true);
       }
-    } else {
-      if (gameState === 'playing') {
-        lastFrameTime = performance.now();
-        document.title = 'GEMA [' + player.keys + '/3] — BUNKER KALIURANG';
-        if (window.BunkerAudio) {
-          window.BunkerAudio.setPaused(false);
-          window.BunkerAudio.playPredatorSniff(Math.random() > 0.5 ? 0.8 : -0.8, 0.55);
-        }
-        metaReturnText.textContent = returnLines[Math.floor(Math.random() * returnLines.length)];
-        metaReturnOverlay.classList.remove('hidden');
-        metaReturnTimer = 2.1;
+    } else if (gameState === 'playing') {
+      lastFrameTime = performance.now();
+      document.title = 'GEMA [' + player.keys + '/3] — Sektor IV';
+      if (window.BunkerAudio) {
+        window.BunkerAudio.setPaused(false);
+        window.BunkerAudio.playPredatorSniff(Math.random() > 0.5 ? 0.8 : -0.8, 0.55);
       }
+      metaReturnText.textContent = returnLines[Math.floor(Math.random() * returnLines.length)];
+      metaReturnOverlay.hidden = false;
+      metaReturnTimer = 2.1;
     }
   });
 
+  // Read-only diagnostic & QA inspection hook
+  window.__gemaInspect = {
+    state: function () { return gameState; },
+    player: function () { return { x: player.x, y: player.y, keys: player.keys, breath: player.breath, pebbles: player.pebbles }; },
+    predator: function () { return { x: predator.x, y: predator.y, state: predator.state }; },
+    stageHunterNear: function () {
+      if (gameState !== 'playing') return;
+      predator.x = player.x + 56;
+      predator.y = player.y - 108;
+      predator.angle = Math.atan2(player.y - predator.y, player.x - predator.x);
+      predator.state = 'HUNT';
+      predator.graceTimer = 2.5;
+      player.sonarCd = 0;
+      triggerEchoLoud();
+    },
+    triggerCaptureNow: function () {
+      if (gameState === 'playing') triggerCapture();
+    },
+    triggerVictoryNow: function () {
+      if (gameState === 'playing') {
+        player.keys = 3;
+        notesFoundCount = 3;
+        triggerVictory();
+      }
+    }
+  };
+
+  // ================= WARUNGINDIE SDK PARENT COMMAND HOOKS =================
+  if (window.WarungIndieSDK && typeof window.WarungIndieSDK.onParentCommand === 'function') {
+    window.WarungIndieSDK.onParentCommand('mute', function (m) {
+      stats.muted = !!m;
+      saveStats(stats);
+      updateSoundIcons();
+      if (window.BunkerAudio) window.BunkerAudio.setMuted(stats.muted);
+    });
+    window.WarungIndieSDK.onParentCommand('pause', function (p) {
+      if (p) {
+        if (gameState === 'playing') openPause();
+        if (window.BunkerAudio) window.BunkerAudio.setPaused(true);
+      } else {
+        if (gameState === 'paused') closePause();
+        else if (window.BunkerAudio) window.BunkerAudio.setPaused(false);
+      }
+    });
+  }
+
   // ================= BOOT =================
+  syncCanvasAspect();
+  window.addEventListener('resize', syncCanvasAspect);
+  initArtisanalAssets();
   refreshStartMeta();
   updateHardToggleUI();
+  setGameplayHudVisible(false);
   requestAnimationFrame(loop);
 })();

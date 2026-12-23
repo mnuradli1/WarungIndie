@@ -1,8 +1,10 @@
 /* ============================================================================
-   ANGKRINGAN 02:00 — Procedural Web Audio Engine (audio.js)
-   Integrates HorrorAudioPro ('forest_booth') + Kettle Steam, Night Crickets
-   Silence-Cut, Pouring Hot Water, Pelog Gamelan FM, Bulb Buzz, Heartbeat
-   Zero external files • Pure Web Audio API
+   ANGKRINGAN 02:00 — Artisanal Acoustic Foley & Spatial 3D Audio Engine
+   Uses HorrorAudioPro ('alley') HRTF 3D + Convolver Reverb + 3-Formant Vocals
+   Physically-modeled: Drizzle on plastic tarpaulin, sizzling charcoal anglo,
+   boiling kettle steam, crickets (vacuum-cut), distant tokek, muffled pelog
+   gamelan, wooden bench stick-slip creak, salt hiss, 0.35s vacuum dread-beat!
+   Zero external files • Pure Web Audio API • Guarded vibration
    Exposes window.WarungAudio
    ============================================================================ */
 (function (global) {
@@ -10,20 +12,25 @@
 
   var ctx = null;
   var masterGain = null;
+  var compressor = null;
   var ambientGain = null;
   var noiseBuffer = null;
   var pro = null;
 
-  // Continuous ambient nodes
+  // Continuous acoustic beds
   var droneGain = null;
+  var rainGain = null;
   var kettleGain = null;
   var cricketGain = null;
-  var windGain = null;
 
   var started = false;
   var muted = false;
+  var paused = false;
   var cricketsSilent = false;
   var cricketTimer = null;
+  var crackleTimer = null;
+  var tokekTimer = null;
+  var tarpVocalTimer = null;
   var hbAccum = 0;
 
   function clamp(v, lo, hi) {
@@ -31,18 +38,24 @@
   }
 
   function makeNoiseBuffer(ac) {
-    var len = Math.floor(ac.sampleRate * 2.5);
+    var len = Math.floor(ac.sampleRate * 3.0);
     var buf = ac.createBuffer(1, len, ac.sampleRate);
     var ch = buf.getChannelData(0);
+    var b0 = 0, b1 = 0, b2 = 0;
     for (var i = 0; i < len; i++) {
-      ch[i] = Math.random() * 2 - 1;
+      var w = Math.random() * 2 - 1;
+      // Slightly pinked organic noise floor
+      b0 = 0.997 * b0 + w * 0.029;
+      b1 = 0.985 * b1 + w * 0.032;
+      b2 = 0.950 * b2 + w * 0.048;
+      ch[i] = clamp((b0 + b1 + b2 + w * 0.42) * 0.72, -1, 1);
     }
     return buf;
   }
 
   function ensure() {
     if (ctx) {
-      if (ctx.state === 'suspended') {
+      if (!paused && ctx.state === 'suspended') {
         try { ctx.resume(); } catch (e) {}
       }
       return true;
@@ -53,8 +66,20 @@
     try {
       ctx = new AC();
       masterGain = ctx.createGain();
-      masterGain.gain.value = muted ? 0.0001 : 0.9;
-      masterGain.connect(ctx.destination);
+      masterGain.gain.value = muted ? 0.0001 : 0.92;
+
+      if (typeof ctx.createDynamicsCompressor === 'function') {
+        compressor = ctx.createDynamicsCompressor();
+        compressor.threshold.value = -12;
+        compressor.knee.value = 18;
+        compressor.ratio.value = 6;
+        compressor.attack.value = 0.004;
+        compressor.release.value = 0.15;
+        masterGain.connect(compressor);
+        compressor.connect(ctx.destination);
+      } else {
+        masterGain.connect(ctx.destination);
+      }
 
       ambientGain = ctx.createGain();
       ambientGain.gain.value = 1.0;
@@ -63,12 +88,13 @@
       noiseBuffer = makeNoiseBuffer(ctx);
 
       if (global.HorrorAudioPro && global.HorrorAudioPro.create) {
-        pro = global.HorrorAudioPro.create('forest_booth');
+        pro = global.HorrorAudioPro.create('alley');
         pro.ensure(ctx, masterGain);
+        if (muted && pro.setMuted) pro.setMuted(true);
       }
 
       setupAmbientLayers();
-      if (ctx.state === 'suspended') ctx.resume();
+      if (!paused && ctx.state === 'suspended') ctx.resume();
       started = true;
       return true;
     } catch (e) {
@@ -77,19 +103,19 @@
   }
 
   function setupAmbientLayers() {
-    // 1. Sub-bass cemetery dread drone (43 Hz + 49.5 Hz)
+    // 1. Sub-bass cemetery night hum
     droneGain = ctx.createGain();
-    droneGain.gain.value = 0.035;
+    droneGain.gain.value = 0.028;
     var droneLP = ctx.createBiquadFilter();
     droneLP.type = 'lowpass';
-    droneLP.frequency.value = 105;
+    droneLP.frequency.value = 96;
 
     var d1 = ctx.createOscillator();
     var d2 = ctx.createOscillator();
     d1.type = 'sine';
     d2.type = 'triangle';
-    d1.frequency.value = 43.2;
-    d2.frequency.value = 49.6;
+    d1.frequency.value = 41.8;
+    d2.frequency.value = 47.2;
     d1.connect(droneLP);
     d2.connect(droneLP);
     droneLP.connect(droneGain);
@@ -97,62 +123,67 @@
     d1.start();
     d2.start();
 
-    // 2. Boiling aluminum kettle steam (ceret di atas anglo)
+    // 2. 3-Layer Drizzle on Plastic Tarpaulin (Terpal) & Wet Roadside Mist
+    rainGain = ctx.createGain();
+    rainGain.gain.value = 0.09;
+    rainGain.connect(ambientGain);
+
+    // Layer A: Soft tarp pattering midrange
+    var rainSrcA = ctx.createBufferSource();
+    rainSrcA.buffer = noiseBuffer;
+    rainSrcA.loop = true;
+    var bpA = ctx.createBiquadFilter();
+    bpA.type = 'bandpass';
+    bpA.frequency.value = 680;
+    bpA.Q.value = 0.9;
+    rainSrcA.connect(bpA);
+    bpA.connect(rainGain);
+    rainSrcA.start();
+
+    // Layer B: Fine drizzle hiss on asphalt
+    var rainSrcB = ctx.createBufferSource();
+    rainSrcB.buffer = noiseBuffer;
+    rainSrcB.loop = true;
+    var hpB = ctx.createBiquadFilter();
+    hpB.type = 'highpass';
+    hpB.frequency.value = 2800;
+    var gB = ctx.createGain();
+    gB.gain.value = 0.34;
+    rainSrcB.connect(hpB);
+    hpB.connect(gB);
+    gB.connect(rainGain);
+    rainSrcB.start(0, 0.7);
+
+    // 3. Boiling aluminum kettle (Ceret) steam hiss + charcoal heat
     kettleGain = ctx.createGain();
-    kettleGain.gain.value = 0.05;
+    kettleGain.gain.value = 0.052;
     var kettleSrc = ctx.createBufferSource();
     kettleSrc.buffer = noiseBuffer;
     kettleSrc.loop = true;
-
     var kettleBP = ctx.createBiquadFilter();
     kettleBP.type = 'bandpass';
-    kettleBP.frequency.value = 1750;
-    kettleBP.Q.value = 1.8;
-
-    var kettleHP = ctx.createBiquadFilter();
-    kettleHP.type = 'highpass';
-    kettleHP.frequency.value = 780;
-
-    kettleSrc.connect(kettleHP);
-    kettleHP.connect(kettleBP);
+    kettleBP.frequency.value = 1880;
+    kettleBP.Q.value = 2.1;
+    kettleSrc.connect(kettleBP);
     kettleBP.connect(kettleGain);
     kettleGain.connect(ambientGain);
-    kettleSrc.start();
+    kettleSrc.start(0, 1.3);
 
-    // 3. Soft roadside night breeze through cemetery trees
-    windGain = ctx.createGain();
-    windGain.gain.value = 0.04;
-    var windSrc = ctx.createBufferSource();
-    windSrc.buffer = noiseBuffer;
-    windSrc.loop = true;
-    var windBP = ctx.createBiquadFilter();
-    windBP.type = 'bandpass';
-    windBP.frequency.value = 340;
-    windBP.Q.value = 1.4;
-    var windLFO = ctx.createOscillator();
-    var windLFOG = ctx.createGain();
-    windLFO.frequency.value = 0.14;
-    windLFOG.gain.value = 120;
-    windLFO.connect(windLFOG);
-    windLFOG.connect(windBP.frequency);
-    windSrc.connect(windBP);
-    windBP.connect(windGain);
-    windGain.connect(ambientGain);
-    windSrc.start();
-    windLFO.start();
-
-    // 4. Night crickets channel (pulsed via lightweight timer so it can cut dead-silent!)
+    // 4. Night crickets channel (can be cut dead-silent instantly)
     cricketGain = ctx.createGain();
-    cricketGain.gain.value = 0.065;
+    cricketGain.gain.value = 0.062;
     cricketGain.connect(ambientGain);
+
     scheduleCricketPulse();
+    scheduleEmberCrackle();
+    scheduleDistantTokek();
   }
 
   function scheduleCricketPulse() {
     if (cricketTimer) clearTimeout(cricketTimer);
-    var nextMs = 520 + Math.random() * 680;
+    var nextMs = 560 + Math.random() * 720;
     cricketTimer = setTimeout(function () {
-      if (ctx && started && !muted && !cricketsSilent && ctx.state === 'running') {
+      if (ctx && started && !muted && !paused && !cricketsSilent && ctx.state === 'running') {
         playSingleCricketChirp();
       }
       scheduleCricketPulse();
@@ -162,29 +193,105 @@
   function playSingleCricketChirp() {
     var now = ctx.currentTime;
     var pulses = 2 + Math.floor(Math.random() * 2);
-    var panVal = (Math.random() * 1.4) - 0.7;
     var dest = cricketGain;
     if (ctx.createStereoPanner) {
       var sp = ctx.createStereoPanner();
-      sp.pan.value = panVal;
+      sp.pan.value = (Math.random() * 1.5) - 0.75;
       sp.connect(cricketGain);
       dest = sp;
     }
-    var baseFreq = 4150 + Math.random() * 380;
+    var baseFreq = 4180 + Math.random() * 340;
     for (var i = 0; i < pulses; i++) {
-      var t0 = now + i * 0.068;
+      var t0 = now + i * 0.066;
       var osc = ctx.createOscillator();
       var g = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(baseFreq, t0);
-      osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.94, t0 + 0.048);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.94, t0 + 0.046);
       g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(0.28, t0 + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.052);
+      g.gain.exponentialRampToValueAtTime(0.24, t0 + 0.009);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.05);
       osc.connect(g);
       g.connect(dest);
       osc.start(t0);
-      osc.stop(t0 + 0.058);
+      osc.stop(t0 + 0.055);
+    }
+  }
+
+  // Sizzling charcoal anglo embers + occasional vinyl raindrop ping
+  function scheduleEmberCrackle() {
+    if (crackleTimer) clearTimeout(crackleTimer);
+    var nextMs = 420 + Math.random() * 1100;
+    crackleTimer = setTimeout(function () {
+      if (ctx && started && !muted && !paused && ctx.state === 'running') {
+        var now = ctx.currentTime;
+        var ns = ctx.createBufferSource();
+        ns.buffer = noiseBuffer;
+        var bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = Math.random() < 0.6 ? (2600 + Math.random() * 1800) : (480 + Math.random() * 260);
+        bp.Q.value = 4.2;
+        var g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(0.045, now + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
+        var dest = ambientGain;
+        if (ctx.createStereoPanner) {
+          var sp = ctx.createStereoPanner();
+          sp.pan.value = -0.45 + Math.random() * 0.3; // left side anglo!
+          sp.connect(ambientGain);
+          dest = sp;
+        }
+        ns.connect(bp);
+        bp.connect(g);
+        g.connect(dest);
+        ns.start(now, Math.random() * 1.5, 0.035);
+      }
+      scheduleEmberCrackle();
+    }, nextMs);
+  }
+
+  // Authentic distant Javanese gecko ("to-kek") call when crickets are alive
+  function scheduleDistantTokek() {
+    if (tokekTimer) clearTimeout(tokekTimer);
+    var nextMs = 15000 + Math.random() * 18000;
+    tokekTimer = setTimeout(function () {
+      if (ctx && started && !muted && !paused && !cricketsSilent && ctx.state === 'running') {
+        playTokekCall();
+      }
+      scheduleDistantTokek();
+    }, nextMs);
+  }
+
+  function playTokekCall() {
+    var now = ctx.currentTime;
+    var dest = pro && pro.createSpatialNode
+      ? pro.createSpatialNode(Math.random() < 0.5 ? -2.2 : 2.2, 0.8, -2.5, true)
+      : ambientGain;
+    // Two-syllable resonant croak: "to... kek!"
+    var calls = [
+      { t: 0.0, f0: 420, f1: 310, dur: 0.14, amp: 0.06 },
+      { t: 0.24, f0: 720, f1: 360, dur: 0.22, amp: 0.085 }
+    ];
+    for (var i = 0; i < calls.length; i++) {
+      var c = calls[i];
+      var osc = ctx.createOscillator();
+      var bp = ctx.createBiquadFilter();
+      var g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(c.f0, now + c.t);
+      osc.frequency.exponentialRampToValueAtTime(c.f1, now + c.t + c.dur);
+      bp.type = 'bandpass';
+      bp.frequency.value = 820;
+      bp.Q.value = 3.2;
+      g.gain.setValueAtTime(0.0001, now + c.t);
+      g.gain.exponentialRampToValueAtTime(c.amp, now + c.t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + c.t + c.dur);
+      osc.connect(bp);
+      bp.connect(g);
+      g.connect(dest);
+      osc.start(now + c.t);
+      osc.stop(now + c.t + c.dur + 0.02);
     }
   }
 
@@ -193,9 +300,9 @@
     if (!ctx || !cricketGain) return;
     var now = ctx.currentTime;
     cricketGain.gain.cancelScheduledValues(now);
-    cricketGain.gain.setTargetAtTime(cricketsSilent ? 0.0001 : 0.065, now, cricketsSilent ? 0.04 : 0.35);
+    cricketGain.gain.setTargetAtTime(cricketsSilent ? 0.0001 : 0.062, now, cricketsSilent ? 0.035 : 0.35);
     if (cricketsSilent && useVacuum && pro && pro.triggerVacuumSilence) {
-      pro.triggerVacuumSilence(1.6, ambientGain);
+      pro.triggerVacuumSilence(1.3, ambientGain);
     }
   }
 
@@ -204,10 +311,10 @@
     var t = clamp(level01 || 0, 0, 1);
     var now = ctx.currentTime;
     if (droneGain) {
-      droneGain.gain.setTargetAtTime(0.03 + t * 0.14, now, 0.35);
+      droneGain.gain.setTargetAtTime(0.026 + t * 0.13, now, 0.35);
     }
-    if (windGain) {
-      windGain.gain.setTargetAtTime(0.035 + t * 0.06, now, 0.4);
+    if (rainGain) {
+      rainGain.gain.setTargetAtTime(0.095 - t * 0.035, now, 0.4);
     }
     if (pro && pro.setInfrasound) {
       pro.setInfrasound(t);
@@ -215,11 +322,11 @@
   }
 
   function updateHeartbeat(dt, tension) {
-    if (!ctx || !started || muted || tension < 0.28) {
+    if (!ctx || !started || muted || tension < 0.30) {
       hbAccum = 0;
       return;
     }
-    var interval = 1.15 - clamp(tension, 0, 1) * 0.62;
+    var interval = 1.12 - clamp(tension, 0, 1) * 0.58;
     hbAccum += dt;
     if (hbAccum >= interval) {
       hbAccum = 0;
@@ -230,129 +337,165 @@
   function playHeartbeat(tension) {
     if (!ctx || muted) return;
     var now = ctx.currentTime;
-    var vol = 0.12 + clamp(tension, 0, 1) * 0.24;
+    var vol = 0.10 + clamp(tension, 0, 1) * 0.22;
     function thump(offset, freq, amp) {
       var o = ctx.createOscillator();
       var g = ctx.createGain();
       o.type = 'sine';
       o.frequency.setValueAtTime(freq, now + offset);
-      o.frequency.exponentialRampToValueAtTime(30, now + offset + 0.14);
+      o.frequency.exponentialRampToValueAtTime(28, now + offset + 0.14);
       g.gain.setValueAtTime(0.0001, now + offset);
-      g.gain.exponentialRampToValueAtTime(amp, now + offset + 0.02);
+      g.gain.exponentialRampToValueAtTime(amp, now + offset + 0.018);
       g.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.17);
       o.connect(g);
       g.connect(masterGain);
       o.start(now + offset);
       o.stop(now + offset + 0.19);
     }
-    thump(0, 66, vol);
-    thump(0.18, 55, vol * 0.72);
+    thump(0, 62, vol);
+    thump(0.18, 52, vol * 0.72);
   }
 
-  // Pouring hot water from kettle + glass/bowl clink
+  // Physical liquid pouring + ceramic glass/bowl clink
   function playServeSound(menuId) {
     if (!ensure() || muted) return;
     var now = ctx.currentTime;
 
-    // 1. Hot water pour (rising bandpass noise)
     var src = ctx.createBufferSource();
     src.buffer = noiseBuffer;
     var bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(620, now);
-    bp.frequency.exponentialRampToValueAtTime(1950, now + 0.52);
-    bp.Q.value = 3.2;
+    bp.frequency.setValueAtTime(560, now);
+    bp.frequency.exponentialRampToValueAtTime(1920, now + 0.48);
+    bp.Q.value = 3.4;
 
     var g = ctx.createGain();
     g.gain.setValueAtTime(0.001, now);
-    g.gain.exponentialRampToValueAtTime(0.24, now + 0.08);
-    g.gain.exponentialRampToValueAtTime(0.16, now + 0.42);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.58);
+    g.gain.exponentialRampToValueAtTime(0.22, now + 0.07);
+    g.gain.exponentialRampToValueAtTime(0.14, now + 0.38);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.54);
 
     src.connect(bp);
     bp.connect(g);
     g.connect(masterGain);
     src.start(now);
-    src.stop(now + 0.62);
+    src.stop(now + 0.58);
 
-    // 2. Spoon/glass ceramic clink
-    var clinkFreq = menuId === 'mie' ? 1420 : 2180;
+    // Ceramic glass tap + spoon clink (inharmonic resonant body, not a beep)
+    var clinkBase = menuId === 'mie' ? 1320 : 2040;
     for (var i = 0; i < 2; i++) {
-      var t0 = now + 0.34 + i * 0.14;
-      var o = ctx.createOscillator();
+      var t0 = now + 0.32 + i * 0.13;
+      var o1 = ctx.createOscillator();
+      var o2 = ctx.createOscillator();
       var cg = ctx.createGain();
-      o.type = 'sine';
-      o.frequency.setValueAtTime(clinkFreq + i * 190, t0);
-      cg.gain.setValueAtTime(0.11, t0);
-      cg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.13);
-      o.connect(cg);
+      o1.type = 'sine';
+      o2.type = 'sine';
+      o1.frequency.setValueAtTime(clinkBase + i * 160, t0);
+      o2.frequency.setValueAtTime((clinkBase + i * 160) * 2.38, t0);
+      cg.gain.setValueAtTime(0.085, t0);
+      cg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.11);
+      o1.connect(cg);
+      o2.connect(cg);
       cg.connect(masterGain);
-      o.start(t0);
-      o.stop(t0 + 0.15);
+      o1.start(t0);
+      o2.start(t0);
+      o1.stop(t0 + 0.12);
+      o2.stop(t0 + 0.12);
     }
   }
 
-  // Coin/rupiah reward chime
-  function playCashChime() {
+  // Subtle paper/coin settle on saucer (no arcade coin chime!)
+  function playCashSettle() {
     if (!ensure() || muted) return;
     var now = ctx.currentTime;
-    var freqs = [880, 1175];
-    for (var i = 0; i < freqs.length; i++) {
-      var t0 = now + i * 0.08;
-      var o = ctx.createOscillator();
-      var g = ctx.createGain();
-      o.type = 'triangle';
-      o.frequency.setValueAtTime(freqs[i], t0);
-      g.gain.setValueAtTime(0.09, t0);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22);
-      o.connect(g);
-      g.connect(masterGain);
-      o.start(t0);
-      o.stop(t0 + 0.24);
+    // Soft metallic rupiah coin clink + bill tap
+    var ns = ctx.createBufferSource();
+    ns.buffer = noiseBuffer;
+    var bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 3400;
+    bp.Q.value = 6.0;
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.exponentialRampToValueAtTime(0.12, now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+    ns.connect(bp);
+    bp.connect(g);
+    g.connect(masterGain);
+    ns.start(now, 0.3, 0.16);
+  }
+
+  // Granular sea salt (garam krosok) scatter + spiritual ember hiss
+  function playSaltScatter(hitGhost) {
+    if (!ensure() || muted) return;
+    var now = ctx.currentTime;
+    var ns = ctx.createBufferSource();
+    ns.buffer = noiseBuffer;
+    var hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = hitGhost ? 2200 : 3600;
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.exponentialRampToValueAtTime(hitGhost ? 0.28 : 0.14, now + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + (hitGhost ? 0.48 : 0.24));
+    ns.connect(hp);
+    hp.connect(g);
+    g.connect(masterGain);
+    ns.start(now, 0.1, 0.52);
+
+    if (hitGhost && pro && pro.playVocalHorror) {
+      pro.playVocalHorror('guttural_groan', 0, 0.1, -0.8, 0.62);
     }
   }
 
-  // Inspect sound: wood bench creak (feet) or paper/leaf rustle (money)
+  // Inspect foley: stick-slip wooden bench creak (kolong) or crisp leaf/paper rustle (bayar)
   function playInspectSound(mode, isUncanny) {
     if (!ensure() || muted) return;
     var now = ctx.currentTime;
     if (mode === 'feet') {
+      // Stick-slip wooden stool creak
       var o = ctx.createOscillator();
+      var lfo = ctx.createOscillator();
+      var lfoG = ctx.createGain();
+      var bp = ctx.createBiquadFilter();
       var g = ctx.createGain();
       o.type = 'sawtooth';
-      o.frequency.setValueAtTime(125, now);
-      o.frequency.exponentialRampToValueAtTime(78, now + 0.22);
-      var bp = ctx.createBiquadFilter();
+      o.frequency.setValueAtTime(118, now);
+      o.frequency.exponentialRampToValueAtTime(72, now + 0.26);
+      lfo.frequency.value = 26;
+      lfoG.gain.value = 18;
+      lfo.connect(lfoG);
+      lfoG.connect(o.frequency);
       bp.type = 'bandpass';
-      bp.frequency.value = 260;
-      bp.Q.value = 4.5;
+      bp.frequency.value = 290;
+      bp.Q.value = 5.0;
       g.gain.setValueAtTime(0.001, now);
-      g.gain.exponentialRampToValueAtTime(0.12, now + 0.05);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+      g.gain.exponentialRampToValueAtTime(0.11, now + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
       o.connect(bp);
       bp.connect(g);
       g.connect(masterGain);
       o.start(now);
-      o.stop(now + 0.26);
+      lfo.start(now);
+      o.stop(now + 0.30);
+      lfo.stop(now + 0.30);
     } else {
       var ns = ctx.createBufferSource();
       ns.buffer = noiseBuffer;
       var f = ctx.createBiquadFilter();
       f.type = 'bandpass';
-      f.frequency.value = isUncanny ? 2800 : 1900;
-      f.Q.value = 2.4;
+      f.frequency.value = isUncanny ? 3100 : 1850;
+      f.Q.value = 2.6;
       var ng = ctx.createGain();
       ng.gain.setValueAtTime(0.001, now);
-      ng.gain.exponentialRampToValueAtTime(0.16, now + 0.03);
-      ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+      ng.gain.exponentialRampToValueAtTime(0.15, now + 0.025);
+      ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.20);
       ns.connect(f);
       f.connect(ng);
       ng.connect(masterGain);
-      ns.start(now);
-      ns.stop(now + 0.2);
+      ns.start(now, 0.2, 0.22);
     }
 
-    // Subtle chill sting when spotting an uncanny tell for the first time
     if (isUncanny) {
       playChillSting();
     }
@@ -363,40 +506,44 @@
     var now = ctx.currentTime;
     var o1 = ctx.createOscillator();
     var o2 = ctx.createOscillator();
+    var lp = ctx.createBiquadFilter();
     var g = ctx.createGain();
     o1.type = 'sine';
     o2.type = 'triangle';
-    o1.frequency.setValueAtTime(246, now);
-    o1.frequency.exponentialRampToValueAtTime(232, now + 0.65);
-    o2.frequency.setValueAtTime(261, now); // minor second unease
-    o2.frequency.exponentialRampToValueAtTime(244, now + 0.65);
+    o1.frequency.setValueAtTime(196, now);
+    o1.frequency.exponentialRampToValueAtTime(182, now + 0.72);
+    o2.frequency.setValueAtTime(208, now);
+    o2.frequency.exponentialRampToValueAtTime(192, now + 0.72);
+    lp.type = 'lowpass';
+    lp.frequency.value = 460;
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.exponentialRampToValueAtTime(0.11, now + 0.05);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
-    o1.connect(g);
-    o2.connect(g);
+    g.gain.exponentialRampToValueAtTime(0.11, now + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.78);
+    o1.connect(lp);
+    o2.connect(lp);
+    lp.connect(g);
     g.connect(masterGain);
     o1.start(now);
     o2.start(now);
-    o1.stop(now + 0.76);
-    o2.stop(now + 0.76);
+    o1.stop(now + 0.82);
+    o2.stop(now + 0.82);
   }
 
-  // Hanging tungsten bulb electrical buzz/flicker
+  // Hanging 5W tungsten bulb filament buzz/flicker (50Hz mains harmonic)
   function playBulbFlicker(heavy) {
     if (!ensure() || muted) return;
     var now = ctx.currentTime;
-    var dur = heavy ? 0.34 : 0.14;
+    var dur = heavy ? 0.30 : 0.13;
     var o = ctx.createOscillator();
     var g = ctx.createGain();
     o.type = 'sawtooth';
-    o.frequency.value = 100; // 50Hz Indonesian mains 2nd harmonic buzz
+    o.frequency.value = 100;
     var bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.value = heavy ? 680 : 420;
-    bp.Q.value = 3.5;
+    bp.frequency.value = heavy ? 640 : 410;
+    bp.Q.value = 3.8;
     g.gain.setValueAtTime(0.001, now);
-    g.gain.exponentialRampToValueAtTime(heavy ? 0.22 : 0.08, now + 0.02);
+    g.gain.exponentialRampToValueAtTime(heavy ? 0.18 : 0.075, now + 0.02);
     g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
     o.connect(bp);
     bp.connect(g);
@@ -405,20 +552,43 @@
     o.stop(now + dur + 0.03);
   }
 
-  // Bulb glass burst + ghost lunge scare
+  // 0.35s Vacuum Silence Dread-Beat before Jumpscare!
+  function playDreadBeat() {
+    if (!ensure() || muted) return;
+    var now = ctx.currentTime;
+    if (ambientGain) {
+      ambientGain.gain.cancelScheduledValues(now);
+      ambientGain.gain.setValueAtTime(0.0001, now);
+      ambientGain.gain.setValueAtTime(0.0001, now + 0.36);
+      ambientGain.gain.exponentialRampToValueAtTime(1.0, now + 1.8);
+    }
+    // Single hollow bulb filament pop + deep sub thud
+    var o = ctx.createOscillator();
+    var g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(78, now);
+    o.frequency.exponentialRampToValueAtTime(24, now + 0.32);
+    g.gain.setValueAtTime(0.28, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+    o.connect(g);
+    g.connect(masterGain);
+    o.start(now);
+    o.stop(now + 0.35);
+  }
+
+  // Bulb glass shatter + 3-formant horror lunge scare
   function playBulbBurstScare() {
     if (!ensure() || muted) return;
     var now = ctx.currentTime;
 
-    // Glass pop transient
     var ns = ctx.createBufferSource();
     ns.buffer = noiseBuffer;
     var hp = ctx.createBiquadFilter();
     hp.type = 'highpass';
-    hp.frequency.value = 2400;
+    hp.frequency.value = 2500;
     var ng = ctx.createGain();
-    ng.gain.setValueAtTime(0.45, now);
-    ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
+    ng.gain.setValueAtTime(0.42, now);
+    ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
     ns.connect(hp);
     hp.connect(ng);
     ng.connect(masterGain);
@@ -426,11 +596,11 @@
     ns.stop(now + 0.22);
 
     if (pro && pro.playVocalHorror) {
-      pro.playVocalHorror('shriek_scare', 0, 0.1, -0.25, 0.92);
+      pro.playVocalHorror('shriek_scare', 0, 0.1, -0.2, 0.92);
     }
   }
 
-  // Detuned Javanese Pelog Gamelan FM chime drifting from cemetery
+  // Muffled distant Javanese Pelog Gamelan bronze chime drifting from cemetery
   function playGamelanNote(panX) {
     if (!ensure() || muted) return;
     var now = ctx.currentTime;
@@ -438,28 +608,32 @@
     var f = pelog[Math.floor(Math.random() * pelog.length)] * (0.985 + Math.random() * 0.03);
 
     var dest = pro && pro.createSpatialNode
-      ? pro.createSpatialNode(panX || (Math.random() < 0.5 ? -1.4 : 1.4), 0.2, -1.6, true)
+      ? pro.createSpatialNode(panX || (Math.random() < 0.5 ? -1.6 : 1.6), 0.2, -1.8, true)
       : masterGain;
 
     var carrier = ctx.createOscillator();
     var mod = ctx.createOscillator();
     var modG = ctx.createGain();
     var env = ctx.createGain();
+    var lp = ctx.createBiquadFilter();
 
     carrier.type = 'sine';
     carrier.frequency.setValueAtTime(f, now);
     mod.type = 'sine';
-    mod.frequency.setValueAtTime(f * 2.74, now); // metallic bronze inharmonic ratio
-    modG.gain.setValueAtTime(f * 0.72, now);
+    mod.frequency.setValueAtTime(f * 2.74, now);
+    modG.gain.setValueAtTime(f * 0.65, now);
     modG.gain.exponentialRampToValueAtTime(4, now + 1.8);
+    lp.type = 'lowpass';
+    lp.frequency.value = 1350;
 
     env.gain.setValueAtTime(0.0001, now);
-    env.gain.exponentialRampToValueAtTime(0.14, now + 0.025);
+    env.gain.exponentialRampToValueAtTime(0.11, now + 0.03);
     env.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
 
     mod.connect(modG);
     modG.connect(carrier.frequency);
-    carrier.connect(env);
+    carrier.connect(lp);
+    lp.connect(env);
     env.connect(dest);
 
     carrier.start(now);
@@ -468,69 +642,82 @@
     mod.stop(now + 2.5);
   }
 
-  // Tarp drop & banish prayer sweep
+  // Heavy blue tarpaulin drop + wooden dowel thud
   function playTarpBanish(wasGhost) {
     if (!ensure() || muted) return;
     var now = ctx.currentTime;
 
-    // Heavy plastic tarp flap/drop
     var ns = ctx.createBufferSource();
     ns.buffer = noiseBuffer;
     var lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(980, now);
-    lp.frequency.exponentialRampToValueAtTime(220, now + 0.45);
+    lp.frequency.setValueAtTime(920, now);
+    lp.frequency.exponentialRampToValueAtTime(190, now + 0.46);
     var g = ctx.createGain();
     g.gain.setValueAtTime(0.001, now);
-    g.gain.exponentialRampToValueAtTime(0.32, now + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.32, now + 0.055);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.52);
     ns.connect(lp);
     lp.connect(g);
     g.connect(masterGain);
     ns.start(now);
-    ns.stop(now + 0.55);
+    ns.stop(now + 0.56);
+
+    // Wooden bottom rod thud against cart rail
+    var th = ctx.createOscillator();
+    var tg = ctx.createGain();
+    th.type = 'triangle';
+    th.frequency.setValueAtTime(124, now + 0.24);
+    th.frequency.exponentialRampToValueAtTime(48, now + 0.38);
+    tg.gain.setValueAtTime(0.001, now + 0.24);
+    tg.gain.exponentialRampToValueAtTime(0.22, now + 0.25);
+    tg.gain.exponentialRampToValueAtTime(0.0001, now + 0.40);
+    th.connect(tg);
+    tg.connect(masterGain);
+    th.start(now + 0.24);
+    th.stop(now + 0.42);
 
     if (wasGhost && pro && pro.playVocalHorror) {
-      // Receding eerie whisper from the cemetery side!
       var side = Math.random() < 0.5 ? -1.8 : 1.8;
-      setTimeout(function () {
-        if (!muted && pro) {
-          pro.playVocalHorror(Math.random() < 0.5 ? 'whisper_close' : 'distant_sob', side, 0.2, -1.8, 0.65);
+      if (tarpVocalTimer) clearTimeout(tarpVocalTimer);
+      tarpVocalTimer = setTimeout(function () {
+        tarpVocalTimer = null;
+        if (!muted && !paused && pro) {
+          pro.playVocalHorror(Math.random() < 0.5 ? 'whisper_close' : 'distant_sob', side, 0.2, -1.8, 0.62);
         }
-      }, 210);
+      }, 220);
     }
   }
 
-  // Approaching footsteps on roadside gravel (ghosts barely make sound or drag softly!)
+  // Approaching wet gravel footsteps vs weightless cloth drag
   function playApproachFootsteps(isGhost) {
     if (!ensure() || muted) return;
     var now = ctx.currentTime;
     var steps = isGhost ? 2 : 4;
     for (var i = 0; i < steps; i++) {
-      var t0 = now + i * (isGhost ? 0.52 : 0.34);
+      var t0 = now + i * (isGhost ? 0.54 : 0.34);
       var ns = ctx.createBufferSource();
       ns.buffer = noiseBuffer;
       var bp = ctx.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.frequency.value = isGhost ? 280 : 920;
-      bp.Q.value = isGhost ? 2.8 : 1.4;
+      bp.frequency.value = isGhost ? 260 : 960;
+      bp.Q.value = isGhost ? 3.0 : 1.5;
       var g = ctx.createGain();
       g.gain.setValueAtTime(0.001, t0);
-      g.gain.exponentialRampToValueAtTime(isGhost ? 0.06 : 0.14, t0 + 0.025);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + (isGhost ? 0.32 : 0.14));
+      g.gain.exponentialRampToValueAtTime(isGhost ? 0.055 : 0.13, t0 + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + (isGhost ? 0.34 : 0.14));
 
       var dest = masterGain;
       if (ctx.createStereoPanner) {
         var sp = ctx.createStereoPanner();
-        sp.pan.value = -0.65 + (i / Math.max(1, steps - 1)) * 0.65;
+        sp.pan.value = -0.68 + (i / Math.max(1, steps - 1)) * 0.68;
         sp.connect(masterGain);
         dest = sp;
       }
       ns.connect(bp);
       bp.connect(g);
       g.connect(dest);
-      ns.start(t0);
-      ns.stop(t0 + 0.36);
+      ns.start(t0, Math.random() * 1.2, 0.38);
     }
   }
 
@@ -548,29 +735,86 @@
     if (!ensure() || muted) return;
     var now = ctx.currentTime;
     setCricketsSilent(false, false);
-    var chord = [261.63, 329.63, 392.0, 523.25];
+    if (rainGain) rainGain.gain.setTargetAtTime(0.02, now, 1.2);
+    // Warm soft predawn pad
+    var chord = [220.0, 277.18, 329.63, 440.0];
     for (var i = 0; i < chord.length; i++) {
       var o = ctx.createOscillator();
       var g = ctx.createGain();
       o.type = 'sine';
       o.frequency.value = chord[i];
-      g.gain.setValueAtTime(0.0001, now + i * 0.14);
-      g.gain.exponentialRampToValueAtTime(0.08, now + i * 0.14 + 0.35);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 3.2);
+      g.gain.setValueAtTime(0.0001, now + i * 0.18);
+      g.gain.exponentialRampToValueAtTime(0.06, now + i * 0.18 + 0.45);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 3.6);
       o.connect(g);
       g.connect(masterGain);
-      o.start(now + i * 0.14);
-      o.stop(now + 3.3);
+      o.start(now + i * 0.18);
+      o.stop(now + 3.8);
     }
   }
 
   function setMuted(isMuted) {
     muted = !!isMuted;
+    if (muted && tarpVocalTimer) {
+      clearTimeout(tarpVocalTimer);
+      tarpVocalTimer = null;
+    }
     if (ctx && masterGain) {
-      masterGain.gain.setTargetAtTime(muted ? 0.0001 : 0.9, ctx.currentTime, 0.05);
+      masterGain.gain.cancelScheduledValues(ctx.currentTime);
+      masterGain.gain.setTargetAtTime(muted ? 0.0001 : 0.92, ctx.currentTime, 0.04);
     }
     if (pro && pro.setMuted) {
       pro.setMuted(muted);
+    }
+  }
+
+  function setPaused(isPaused) {
+    paused = !!isPaused;
+    if (paused && tarpVocalTimer) {
+      clearTimeout(tarpVocalTimer);
+      tarpVocalTimer = null;
+    }
+    if (!ctx) return;
+    try {
+      if (paused && ctx.state === 'running') {
+        ctx.suspend();
+      } else if (!paused && ctx.state === 'suspended') {
+        ctx.resume();
+      }
+    } catch (e) {}
+  }
+
+  function resetRun() {
+    if (tarpVocalTimer) {
+      clearTimeout(tarpVocalTimer);
+      tarpVocalTimer = null;
+    }
+    hbAccum = 0;
+    cricketsSilent = false;
+    if (!ctx) return;
+    var now = ctx.currentTime;
+    if (ambientGain) {
+      ambientGain.gain.cancelScheduledValues(now);
+      ambientGain.gain.setTargetAtTime(1.0, now, 0.08);
+    }
+    if (rainGain) {
+      rainGain.gain.cancelScheduledValues(now);
+      rainGain.gain.setTargetAtTime(0.09, now, 0.12);
+    }
+    if (kettleGain) {
+      kettleGain.gain.cancelScheduledValues(now);
+      kettleGain.gain.setTargetAtTime(0.052, now, 0.12);
+    }
+    if (cricketGain) {
+      cricketGain.gain.cancelScheduledValues(now);
+      cricketGain.gain.setTargetAtTime(0.062, now, 0.12);
+    }
+    if (droneGain) {
+      droneGain.gain.cancelScheduledValues(now);
+      droneGain.gain.setTargetAtTime(0.028, now, 0.12);
+    }
+    if (pro && pro.setInfrasound) {
+      pro.setInfrasound(0.14);
     }
   }
 
@@ -580,7 +824,8 @@
 
   function vibrate(pattern) {
     try {
-      if (navigator && typeof navigator.vibrate === 'function') {
+      if (navigator && typeof navigator.vibrate === 'function' &&
+          navigator.userActivation && navigator.userActivation.isActive) {
         navigator.vibrate(pattern);
       }
     } catch (e) {}
@@ -592,9 +837,11 @@
     setTension: setTension,
     updateHeartbeat: updateHeartbeat,
     playServeSound: playServeSound,
-    playCashChime: playCashChime,
+    playCashSettle: playCashSettle,
+    playSaltScatter: playSaltScatter,
     playInspectSound: playInspectSound,
     playBulbFlicker: playBulbFlicker,
+    playDreadBeat: playDreadBeat,
     playBulbBurstScare: playBulbBurstScare,
     playGamelanNote: playGamelanNote,
     playTarpBanish: playTarpBanish,
@@ -603,6 +850,8 @@
     playFalseCue: playFalseCue,
     playSubuhRelief: playSubuhRelief,
     setMuted: setMuted,
+    setPaused: setPaused,
+    resetRun: resetRun,
     isMuted: isMuted,
     vibrate: vibrate
   };

@@ -22,7 +22,9 @@ const Raga = (() => {
   function titik(p, s) { for (let i = 1; i < p.length; i++) { const l = dist(...p[i - 1], ...p[i]); if (s <= l || i === p.length - 1) { const k = l ? clamp(s / l, 0, 1) : 0; return { x: lerp(p[i - 1][0], p[i][0], k), z: lerp(p[i - 1][1], p[i][1], k), yaw: Math.atan2(p[i][0] - p[i - 1][0], -(p[i][1] - p[i - 1][1])) }; } s -= l; } }
 
   /* di mana sebuah benda, dan berapa menit untuk mendapatkannya bila tahu persis */
-  function letak(st, b) {
+  const HAFAL = [1, .6, .4, .3], hafal = (st, d) => Math.min(3, ((st.hafal || {})[d] || 0) + (st.bocor === d ? 1 : 0));
+  function letak(st, b) { const L = letak0(st, b); if (b !== 'kursi') { L.h = hafal(st, st[b].di); if (L.h && L.m) L.m = Math.max(2, Math.round(L.m * HAFAL[L.h])); } return L; }
+  function letak0(st, b) {
     if (b === 'kursi') return { p: [st.kursi.x, st.kursi.z], m: 3, teras: st.kursi.z > 6.5, j: 'kursi' }; const d = st[b].di;
     if (d === 'kaleng') return { p: [2.62, -1.6], j: 'kaleng', m: 28 }; if (d === 'karung') return { p: [2.5, -2.2], j: 'karung', m: 25 }; if (d === 'es') return { p: [D.ES.px, D.ES.pz], j: 'es', m: st.gas ? 40 : 120 }; if (d === 'tini') return { p: [2.75, 7.3], j: 'tini', m: 55, teras: true }; if (d === 'genggam') return { p: RANJANG, j: 'genggam', m: 0 };
     if (d === 'lantai') return { p: [st[b].x, st[b].z], j: 'lantai', m: 2, teras: st[b].z > 6.5 }; return { p: [TP[d].px, TP[d].pz], j: 'tempat', m: TP[d].mnt, id: d };
@@ -51,10 +53,10 @@ const Raga = (() => {
       const L = letak(st, b), nama = { kunci: 'kunci', pisau: 'pisau', kursi: 'kursi' }[b]; H.urut.push(L.j === 'tempat' ? L.id : L.j);
       const dapat = () => { if (b !== 'kursi') bawa.push(b); else bawa.push('kursi'); H.dapat.push(b); K('ambil', { b }); return true; };
       if (L.j === 'genggam') return dapat(); if (L.teras) keTeras(...L.p, 'pergi ke teras'); else jalan(...L.p, 'mencari ' + nama);
-      if (L.j === 'kaleng') { const ur = [0, 1, 2].sort(() => r() - .5), isi = r() * 3 | 0; for (const i of ur) { const k = D.KALENG[i]; K('garap', { apa: 'kaleng' }); if (!kerja(28 + (st.plester ? 14 : 0), 'membuka kaleng ' + (st.plester ? 'berplester' : 'biskuit'), { yaw: hadap(k.x, k.z), apa: 'kaleng' })) return false; K('buka', { apa: 'kaleng', i }); H.buka++; if (i === isi) return dapat(); } }
-      else if (L.j === 'karung') { const ur = [0, 1, 2].sort(() => r() - .5), isi = r() * 3 | 0; for (const i of ur) { const k = D.KARUNG[i]; K('garap', { apa: 'karung' }); if (!kerja(25, 'membongkar karung arang', { yaw: hadap(k.x, k.z), apa: 'karung' })) return false; K('buka', { apa: 'karung', i }); H.buka++; if (i === isi) return dapat(); } }
-      else if (L.j === 'es') { kerja(2, 'membuka kulkas', { yaw: hadap(D.ES.x, D.ES.z), apa: 'kulkas' }); K('buka', { apa: 'kulkas' }); if (st.gas) { jalan(D.KOMPOR.px, D.KOMPOR.pz, 'membawa gelas es'); K('kompor'); if (!kerja(38, 'mencairkan es di atas kompor, dengan tangan telanjang', { yaw: 0, apa: 'kompor' })) return false; H.luka++; H.sebab = 'kompor'; } else if (!kerja(118, 'menggenggam gelas es sampai cair', { sikap: 'diam', yaw: 0, apa: 'es' })) return false; K('buka', { apa: 'es' }); return dapat(); }
-      else if (L.j === 'tini') { K('tini', { d: st.janji ? 0 : 1 }); const ok = kerja(st.janji ? 40 : 50, st.janji ? 'memohon di jendela Bu Tini' : 'mengetuk jendela Bu Tini', { sikap: 'diam', yaw: Math.PI / 2, apa: 'tini' }); if (st.janji) { H.ditolak = true; return false; } if (!ok) return false; return dapat(); }
+      if (L.j === 'kaleng') { const ur = [0, 1, 2].sort(() => r() - .5), isi = r() * 3 | 0; for (const i of ur) { const k = D.KALENG[i]; K('garap', { apa: 'kaleng' }); if (!kerja(L.m + (st.plester ? 14 : 0), 'membuka kaleng ' + (st.plester ? 'berplester' : 'biskuit'), { yaw: hadap(k.x, k.z), apa: 'kaleng' })) return false; K('buka', { apa: 'kaleng', i }); H.buka++; if (i === isi) return dapat(); } }
+      else if (L.j === 'karung') { const ur = [0, 1, 2].sort(() => r() - .5), isi = r() * 3 | 0; for (const i of ur) { const k = D.KARUNG[i]; K('garap', { apa: 'karung' }); if (!kerja(L.m, 'membongkar karung arang', { yaw: hadap(k.x, k.z), apa: 'karung' })) return false; K('buka', { apa: 'karung', i }); H.buka++; if (i === isi) return dapat(); } }
+      else if (L.j === 'es') { kerja(2, 'membuka kulkas', { yaw: hadap(D.ES.x, D.ES.z), apa: 'kulkas' }); K('buka', { apa: 'kulkas' }); if (st.gas) { jalan(D.KOMPOR.px, D.KOMPOR.pz, 'membawa gelas es'); K('kompor'); if (!kerja(L.m - 2, 'mencairkan es di atas kompor, dengan tangan telanjang', { yaw: 0, apa: 'kompor' })) return false; H.luka++; H.sebab = 'kompor'; } else if (!kerja(L.m - 2, 'menggenggam gelas es sampai cair', { sikap: 'diam', yaw: 0, apa: 'es' })) return false; K('buka', { apa: 'es' }); return dapat(); }
+      else if (L.j === 'tini') { K('tini', { d: st.janji ? 0 : 1, b }); const ok = kerja(st.janji ? 40 : Math.max(8, L.m - 5), st.janji ? 'memohon di jendela Bu Tini' : 'mengetuk jendela Bu Tini', { sikap: 'diam', yaw: Math.PI / 2, apa: 'tini' }); if (st.janji) { H.ditolak = true; return false; } if (!ok) return false; return dapat(); }
       else if (L.j === 'kursi') { if (!kerja(3, 'mengangkat kursi', { yaw: hadap(...L.p) })) return false; return dapat(); }
       else { K('garap', { apa: 'tempat', id: L.id }); if (!kerja(L.m, 'mengambil ' + nama + (L.id ? ' ' + TP[L.id].di : ' di lantai'), { yaw: L.id ? hadap(TP[L.id].x, TP[L.id].z) : 0, apa: 'tempat', id: L.id })) return false; if (L.id) K('buka', { apa: L.id }); return dapat(); }
       return false;
@@ -77,13 +79,13 @@ const Raga = (() => {
       const kosong = h > 1 && !pas.kunci && !pas.pisau && !pas.kursi; if (kosong) { H.luka++; H.sebab = H.sebab || 'pintu'; H.paksa = true; K('paksa'); }
       H.hold = (h === 1 ? 60 : h === 2 ? 45 : 25) + (h > 1 ? (pas.kunci ? 25 : 0) + (pas.pisau ? 30 : 0) + (h > 2 && pas.kursi ? 20 : 0) : 0);
       if (!kosong && h > 2 && H.hold < 60) { H.luka++; H.sebab = H.sebab || 'pintu'; H.paksa = true; K('paksa'); }
-      const jaga = (b, ket = kosong ? 'menahan pintu dengan tangan dan bahu' : 'menahan pintu') => S(b, 'jaga', { x: PINTU[0], z: PINTU[1], yaw: 0, sikap: 'tahan', ket });
+      const jaga = (b, ket = h < 4 ? (kosong ? 'berdiri di pintu belakang, bahunya menekan kayu' : 'berdiri di pintu belakang, kedua tangannya menempel di kayu') : kosong ? 'menahan pintu dengan tangan dan bahu' : 'menahan pintu') => S(b, 'jaga', { x: PINTU[0], z: PINTU[1], yaw: 0, sikap: 'tahan', ket });
       if (h === 2) { /* sesudah kamu dituntun pulang ke ranjang, ia bangun lagi dan menghadap kamera */
         jaga(240); K('sadar'); jalan(...RANJANG, 'kembali ke ranjang', { kec: 1.6 }); S(t + 8, 'tidur', { x: D.TIDUR.x, z: D.TIDUR.z }); const k = st.kamera;
         if (k) { const f = [k.x + Math.sin(k.a) * .95, k.z - Math.cos(k.a) * .95]; const q = Geo.snap(...f), ok = q >= 0 && Geo.free(...f); const T = ok ? f : titik(jalur([k.x + Math.sin(k.a) * .5, k.z - Math.cos(k.a) * .5], RANJANG), .4), T2 = ok ? f : [T.x, T.z]; pos = RANJANG.slice(); jalan(...T2, 'mendatangi kamera'); K('kamera'); S(Math.max(t + 40, 330), 'bicara', { x: pos[0], z: pos[1], yaw: hadap(k.x, k.z), sikap: 'kamera', ket: 'berdiri menghadap kamera, bibirnya bergerak' }); K('angkat'); bawa.push('kamera'); S(t + 2, 'kerja', { x: pos[0], z: pos[1], yaw: hadap(k.x, k.z), sikap: 'geledah', ket: 'mengangkat kamera' }); jalan(1, -2.45, 'membawa kamera ke lorong'); bawa.pop(); K('taruh', { cam: { x: 1, z: -2.45, a: 0 } }); jalan(...PINTU, 'kembali ke pintu belakang'); }
         else { pos = RANJANG.slice(); jalan(...PINTU, 'kembali ke pintu belakang'); } jaga(FAJAR);
       } else if (h === 3) { /* ronde kedua: seseorang menuntunnya */
-        jaga(262); jalan(...RANJANG, 'kembali ke ranjang'); S(t + 10, 'tidur', { x: D.TIDUR.x, z: D.TIDUR.z }); K('tuntun'); pos = RANJANG.slice(); for (const q of TUNTUN) jalan(...q, 'berjalan, tangannya digandeng', { gandeng: true }); jaga(FAJAR, 'menahan pintu berdua');
+        jaga(262); jalan(...RANJANG, 'kembali ke ranjang'); S(t + 10, 'tidur', { x: D.TIDUR.x, z: D.TIDUR.z }); K('tuntun'); pos = RANJANG.slice(); for (const q of TUNTUN) jalan(...q, 'berjalan, tangannya digandeng', { gandeng: true }); jaga(FAJAR, 'berdiri di pintu belakang, tidak sendirian');
       } else if (h === 4) { jaga(230); K('sadar'); jaga(FAJAR); } else jaga(FAJAR);
     }
     H.pas = pas; H.akhir = keadaan(H, FAJAR); H.jejak = jejak(H); return H;
@@ -123,15 +125,15 @@ const Raga = (() => {
   function taksir(h, st) {
     const o = []; const N = { kunci: 'Kunci', pisau: 'Pisau', kursi: 'Kursi' };
     for (const b of h === 1 ? ['kunci'] : h === 2 ? ['kunci', 'pisau'] : ['kunci', 'pisau', 'kursi']) {
-      if (st.pasang[b]) { o.push([N[b], { kunci: 'mengunci pintu belakang', pisau: 'mengancing selot', kursi: 'mengganjal gagang' }[b], 0, 'sudah terpasang']); continue; } const L = letak(st, b), d = b === 'kursi' ? '' : st[b].di;
-      if (L.j === 'kaleng') o.push([N[b], 'di salah satu dari tiga kaleng' + (st.plester ? ', diplester' : ''), (28 + (st.plester ? 14 : 0)) * 2, 'ia tidak tahu kaleng yang mana']); else if (L.j === 'karung') o.push([N[b], 'di salah satu dari tiga karung arang', 50, 'ia tidak tahu karung yang mana']);
-      else if (L.j === 'es') o.push([N[b], 'beku di dalam gelas es', L.m, st.gas ? 'kompor masih menyala, ia bisa mencairkannya' : 'tanpa kompor, ia harus menunggu cair']); else if (L.j === 'tini') o.push([N[b], 'dititipkan ke Bu Tini', 55, st.janji ? 'Bu Tini sudah berjanji tidak memberikannya' : 'ia bisa memintanya, dengan suaramu']);
-      else if (L.j === 'genggam') o.push([N[b], 'di genggamanmu sendiri', 0, 'ia tidak perlu mencari']); else if (b === 'kursi') o.push([N[b], 'di ' + (Geo.inRoom(st.kursi.x, st.kursi.z) || { n: 'rumah' }).n.toLowerCase(), L.m, L.teras ? 'ia butuh kunci untuk keluar' : 'ia tahu persis tempatnya']); else o.push([N[b], d === 'lantai' ? 'tergeletak di lantai' : TP[d].di, L.m, 'ia tahu persis tempatnya']);
+      if (st.pasang[b]) { o.push([N[b], { kunci: 'mengunci pintu belakang', pisau: 'mengancing selot', kursi: 'mengganjal gagang' }[b], 0, 'sudah terpasang']); continue; } const L = letak(st, b), d = b === 'kursi' ? '' : st[b].di, hf = b === 'kursi' ? '' : (st.bocor === d ? '. Suara di telepon sudah menyebut tempat ini' : '') + (((st.hafal || {})[d] || 0) ? '. Tempat ini pernah kamu pakai, tangannya sudah hafal' : '');
+      if (L.j === 'kaleng') o.push([N[b], 'di salah satu dari tiga kaleng' + (st.plester ? ', diplester' : ''), (L.m + (st.plester ? 14 : 0)) * 2, 'ia tidak tahu kaleng yang mana' + hf]); else if (L.j === 'karung') o.push([N[b], 'di salah satu dari tiga karung arang', L.m * 2, 'ia tidak tahu karung yang mana' + hf]);
+      else if (L.j === 'es') o.push([N[b], 'beku di dalam gelas es', L.m, (st.gas ? 'kompor masih menyala, ia bisa mencairkannya' : 'tanpa kompor, ia harus menunggu cair') + hf]); else if (L.j === 'tini') o.push([N[b], 'dititipkan ke Bu Tini', L.m, (st.janji ? 'Bu Tini sudah berjanji tidak memberikannya' : 'ia bisa memintanya, dengan suaramu') + hf]);
+      else if (L.j === 'genggam') o.push([N[b], 'di genggamanmu sendiri', 0, 'ia tidak perlu mencari']); else if (b === 'kursi') o.push([N[b], 'di ' + (Geo.inRoom(st.kursi.x, st.kursi.z) || { n: 'rumah' }).n.toLowerCase(), L.m, L.teras ? 'ia butuh kunci untuk keluar' : 'ia tahu persis tempatnya']); else o.push([N[b], d === 'lantai' ? 'tergeletak di lantai' : TP[d].di, L.m, 'ia tahu persis tempatnya' + hf]);
     } return o;
   }
 
   /* ---------- reka ulang: satu malam dalam beberapa baris ---------- */
-  function cerita(H) { const o = [], tb = (t, s) => { const l = o[o.length - 1]; if (l && l[1] === s) return; o.push([t, s]); }; for (const g of H.seg) { if (g.j === 'tidur') tb(g.a, g.a ? 'Kembali tidur.' : 'Tidur.'); else if (g.ket) tb(g.a, g.ket[0].toUpperCase() + g.ket.slice(1) + '.'); } return o.map(([t, s]) => [jamT(t), s]); }
+  function cerita(H) { const o = [], tb = (t, s) => { const l = o[o.length - 1]; if (l && l[1] === s) return; o.push([t, s]); }; for (const g of H.seg) { if (H.h === 1 && g.a >= JAM - .01) tb(g.a, 'Tidak ada yang tahu.'); else if (g.j === 'tidur') tb(g.a, g.a ? 'Kembali tidur.' : 'Tidur.'); else if (g.ket) tb(g.a, g.ket[0].toUpperCase() + g.ket.slice(1) + '.'); } return o.map(([t, s]) => [jamT(t), s]); }
 
   /* ---------- pertanyaan pagi: hanya yang buktinya benar-benar ada ---------- */
   function soal(H) {

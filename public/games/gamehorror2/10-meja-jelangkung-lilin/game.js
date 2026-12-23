@@ -1,135 +1,148 @@
-/* =========================================================
-   MEJA JELANGKUNG: TARUHAN LILIN — Game Engine & Canvas AI
-   Loop-3 Gold Standard | Zero External Dependencies
-   ========================================================= */
-
+/* ============================================================================
+   MEJA JELANGKUNG: TARUHAN LILIN — 10x Artisanal Psychological Horror Engine
+   - Full-bleed 240x360 pixelated Javanese pendopo séance table
+   - Per-pixel procedural teak wood & damp plaster + HorrorArtisanal candlelight
+     pass (Bayer 4x4 dither, RGB chromatic aberration, cold draft tint, dark adapt)
+   - Multi-frame 6 FPS uncanny entity portraits (old_woman / kuntilanak / shadow)
+   - Tactile Jelangkung séance mechanics: Bilah Suci/Kutukan betting, 4 ritual
+     items, Tanya Jelangkung letter-by-letter spelling, Lindungi Lilin cold draft,
+     Tahan Jelangkung surge, Pamit Pulang dismissal, 0.35s dread-beat + 3-frame scare
+   - Exact localStorage compatibility: meja_jelangkung_v1
+   ============================================================================ */
 (function (global) {
   'use strict';
 
-  const STORAGE_KEY = 'meja_jelangkung_v1';
-  const ORIGINAL_TITLE = 'Meja Jelangkung: Taruhan Lilin';
-  const AUDIO = global.RitualAudio;
-  const FX = global.HorrorFX || null;
-  const proAudio = (AUDIO && AUDIO.pro)
-    ? AUDIO.pro
-    : ((global.HorrorAudioPro && typeof global.HorrorAudioPro.create === 'function')
-        ? global.HorrorAudioPro.create('kosan')
-        : null);
-  const darkAdapt = (FX && typeof FX.createDarkAdaptation === 'function')
-    ? FX.createDarkAdaptation()
-    : null;
-  const peripheral = (FX && typeof FX.createPeripheralController === 'function')
-    ? FX.createPeripheralController()
-    : null;
+  var STORAGE_KEY = 'meja_jelangkung_v1';
+  var ORIGINAL_TITLE = 'Meja Jelangkung: Taruhan Lilin';
+  var AUDIO = global.RitualAudio;
+  var ART = global.HorrorArtisanal;
+  var FX = global.HorrorFX || null;
 
-  /* ---------------- ITEM CATALOG ---------------- */
-  const ITEMS = {
+  var W = 240;
+  var H = 360;
+
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  /* ---------------- RITUAL ITEMS (1.5px inline SVG) ---------------- */
+  var ITEMS = {
     incense: {
       id: 'incense',
       name: 'Kemenyan',
-      short: 'Intip Bilah',
-      desc: 'Asap membuka rahasia bilah teratas.',
-      svg: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#78c8c0" stroke-width="1.8" stroke-linecap="round"><path d="M9 19h6l1.5-4h-9L9 19z"/><path d="M12 13c0-2.5 2-3 2-5.5S12 4 12 3"/><path d="M8.5 12.5c0-1.8 1.4-2.2 1.4-4"/></svg>'
+      short: 'intip',
+      desc: 'asap membuka sifat bilah teratas.',
+      svg: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#78bdb5" stroke-width="1.5" stroke-linecap="round"><path d="M8 19h8l1.5-4h-11L8 19z"/><path d="M12 13c0-2.5 2-3 2-5.5S12 4 12 3"/><path d="M8.5 12.5c0-1.8 1.4-2.2 1.4-4"/></svg>'
     },
     salt: {
       id: 'salt',
-      name: 'Garam Kasar',
-      short: 'Lewati Lawan',
-      desc: 'Mengikat dan melewati 1 giliran lawan.',
-      svg: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#d8e4ec" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="6.5" stroke-dasharray="2.5 3"/><circle cx="10" cy="12" r="1" fill="#d8e4ec"/><circle cx="14" cy="14" r="1" fill="#d8e4ec"/><circle cx="12" cy="9.5" r="0.9" fill="#d8e4ec"/></svg>'
+      name: 'Garam',
+      short: 'ikat',
+      desc: 'menahan satu giliran sosok di depan.',
+      svg: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#cfdbe2" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="13" r="6.5" stroke-dasharray="2.5 3"/><circle cx="10" cy="12" r="0.9" fill="#cfdbe2"/><circle cx="14" cy="14" r="0.9" fill="#cfdbe2"/><circle cx="12" cy="9.5" r="0.8" fill="#cfdbe2"/></svg>'
     },
     mirror: {
       id: 'mirror',
-      name: 'Cermin Retak',
-      short: 'Balik Bilah',
-      desc: 'Membalik sifat bilah teratas (Suci ↔ Kutukan).',
-      svg: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#b4a2e6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="10" rx="5.5" ry="6.5"/><path d="M12 16.5V21"/><path d="M9.5 6.5L13 10.5L10.5 13.5"/></svg>'
+      name: 'Cermin',
+      short: 'balik',
+      desc: 'membalik sifat bilah teratas.',
+      svg: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#a898d4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="10" rx="5.5" ry="6.5"/><path d="M12 16.5V21"/><path d="M9.5 6.5L13 10.5L10.5 13.5"/></svg>'
     },
     mantra: {
       id: 'mantra',
-      name: 'Mantra Lilin',
-      short: '2× Kerusakan',
-      desc: 'Tarikan berikut memadamkan 2 lilin.',
-      svg: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#ff7a3d" stroke-width="1.8" stroke-linecap="round"><path d="M12 3c2.5 4.2 5 6.8 5 10.5a5 5 0 0 1-10 0C7 9.8 9.5 7.2 12 3z"/><path d="M12 10.5c1.2 1.8 2 3 2 4.3a2 2 0 0 1-4 0c0-1.3.8-2.5 2-4.3z" fill="#ff7a3d"/></svg>'
+      name: 'Mantra',
+      short: '2x padam',
+      desc: 'tarikan berikut memadamkan dua lilin.',
+      svg: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#e56a35" stroke-width="1.5" stroke-linecap="round"><path d="M12 3c2.4 4 4.8 6.6 4.8 10.2a4.8 4.8 0 0 1-9.6 0C7.2 9.6 9.6 7 12 3z"/><path d="M12 10.5c1.1 1.7 1.8 2.8 1.8 4a1.8 1.8 0 0 1-3.6 0c0-1.2.7-2.3 1.8-4z" fill="#e56a35"/></svg>'
     }
   };
-  const ITEM_KEYS = ['incense', 'salt', 'mirror', 'mantra'];
+  var ITEM_KEYS = ['incense', 'salt', 'mirror', 'mantra'];
 
-  /* ---------------- INDONESIAN TAUNTS & FLAVOR ---------------- */
-  const TAUNTS = {
+  /* ---------------- NATURAL LOWERCASE INDONESIAN DIALOGUE ---------------- */
+  var WHISPERS = {
     deal: [
-      '“Bilah sudah dikocok. Jangan gemetar saat memilih.”',
-      '“Hitung baik-baik... salah langkah, lilinmu padam.”',
-      '“Bambu ini mengingat setiap janji yang kau langgar.”',
-      '“Tarik untukmu, atau sodorkan padaku... kita lihat siapa bertahan.”'
+      'bilahnya sudah dibalik. jangan gemetar.',
+      'hitung pelan-pelan... lilinmu tipis malam ini.',
+      'kursi di depanmu baru saja ditarik lebih dekat.',
+      'tarik untukmu sendiri, atau sodorkan ke sini.'
     ],
     playerSuciSelf: [
-      '“Beruntung sekali... giliranmu masih menyala.”',
-      '“Api kecilmu bertahan. Tarik lagi kalau berani.”',
-      '“Hmph... bambu putih menunda gelapmu.”'
+      'masih putih... apimu belum mau padam.',
+      'kebetulan saja. tarik lagi kalau tanganmu tenang.',
+      'sumbu kecil itu masih bertahan.'
     ],
     playerKutukanSelf: [
-      '“Hahaha... kau meniup lilinmu sendiri!”',
-      '“Sumbu yang rapuh. Satu nyala lagi lenyap.”',
-      '“Bau asap lilinmu... terasa manis sekali.”'
+      'kamu meniup lilinmu sendiri.',
+      'asapnya naik pelan... baunya hangat.',
+      'satu lagi berkurang. kursi ini makin dingin.'
     ],
     entityHit: [
-      '“Grrhh...! Berani-beraninya kau membakar lilinku!”',
-      '“Tanganmu dingin... tapi keberuntunganmu tipis.”',
-      '“Aghh—! Lilin merahku tidak padam tanpa balasan!”'
+      'sshh... jangan sentuh lilin merahku.',
+      'tanganmu dingin, tapi berani juga.',
+      'satu padam. masih ada sisa malam ini.'
     ],
     entitySafeFromPlayer: [
-      '“Bilah suci... terima kasih sudah menyerahkan giliranmu.”',
-      '“Salah tebak. Sekarang mejaku yang bicara.”',
-      '“Haha... kau memberiku kesempatan cuma-cuma.”'
+      'putih. terima kasih sudah memberi giliran.',
+      'salah tebak. sekarang giliranku memegang meja.',
+      'pelan-pelan... giliranmu habis.'
     ],
     entityThink: [
-      '“Hmm... aku bisa mencium mana yang berdarah.”',
-      '“Sumbu mana yang akan padam malam ini?”',
-      '“Tunggu sebentar... aku masih menghitung napasmu.”',
-      '“Jangan bergerak. Aku sedang membaca kayu ini.”'
+      'sebentar... aku dengar napasmu dari sini.',
+      'bambu mana yang terasa lebih berat ya...',
+      'jangan menoleh ke belakang dulu.',
+      'tunggu. mejanya sedang bergetar.'
     ],
     entitySelfSuci: [
-      '“Suci. Giliranku belum berakhir...”',
-      '“Aman. Mari kita lanjutkan taruhannya.”'
+      'putih... aku masih boleh menarik lagi.',
+      'aman. duduklah diam di situ.'
     ],
     entitySelfKutukan: [
-      '“Sial...! Bilah terkutuk ini menggigit tuannya!”',
-      '“Hrrgh... bara api yang salah alamat.”'
+      'cch... bilah ini membalik sendiri.',
+      'panasnya kena ke sini...'
     ],
     entityHitsPlayer: [
-      '“Padamlah! Satu langkah lebih dekat ke gelap!”',
-      '“Bilah kutukan untukmu. Rasakan dinginnya rumah ini.”',
-      '“Lilinmu mengecil... kursimu mulai dingin.”'
+      'padam satu. ruangannya tambah gelap ya.',
+      'merah untukmu. rasakan anginnya.',
+      'lilinmu mengecil... wajahmu hampir tak kelihatan.'
     ],
     entityMissesPlayer: [
-      '“Tch... bilah putih menyelamatkan lehermu.”',
-      '“Belum waktunya rupanya. Giliranmu.”'
+      'putih... belum waktunya rupanya.',
+      'selamat sekali lagi. giliranmu.'
     ],
     idleTap: [
-      '“Kenapa diam? Lilin tidak menunggu orang ragu.”',
-      '“Suara ketukan ini... dari jariku, atau dari balik pintu?”',
-      '“Pilih saja. Malam ini masih panjang.”'
+      'kenapa diam... lilinnya meleleh terus.',
+      'ketukan itu dari jari di meja, atau dari pintu belakang?',
+      'pilih saja. subuh masih jauh.'
     ]
   };
 
-  function pick(arr) {
-    return arr[Math.floor(Math.random() * arr.length)];
-  }
+  // Eerie letter-by-letter Jelangkung answers (mix of genuine slip clues + chilling lore)
+  var DOLL_QUESTIONS = [
+    { q: 'bilah teratas aman?', type: 'peek_hint' },
+    { q: 'siapa yang duduk di depan?', type: 'lore', ans: ['bukan nenekmu', 'pemilik kursi', 'yang ikut pulang'] },
+    { q: 'kenapa ruangannya dingin?', type: 'lore', ans: ['di belakangmu', 'pintu terbuka', 'dia mendekat'] }
+  ];
 
-  /* ---------------- PERSISTENT SAVE ---------------- */
+  var ENDINGS_META = [
+    { id: 'subuh_selamat', label: 'lilin menyala' },
+    { id: 'pamit_sempurna', label: 'pamit sempurna' },
+    { id: 'taruhan_kliwon', label: 'malam kliwon' }
+  ];
+
+  /* ---------------- PERSISTENT SAVE (EXACT HUB COMPATIBILITY) ---------------- */
   function loadSave() {
-    const fallback = { wins: 0, hardWins: 0, deaths: 0, bestStreak: 0, muted: false };
+    var fallback = { wins: 0, hardWins: 0, deaths: 0, bestStreak: 0, muted: false, endings: [] };
     try {
-      const raw = global.localStorage.getItem(STORAGE_KEY);
+      var raw = global.localStorage.getItem(STORAGE_KEY);
       if (!raw) return fallback;
-      const parsed = JSON.parse(raw);
+      var parsed = JSON.parse(raw);
       return {
         wins: Number(parsed.wins) || 0,
         hardWins: Number(parsed.hardWins) || 0,
         deaths: Number(parsed.deaths) || 0,
         bestStreak: Number(parsed.bestStreak) || 0,
-        muted: Boolean(parsed.muted)
+        muted: Boolean(parsed.muted),
+        endings: Array.isArray(parsed.endings) ? parsed.endings : []
       };
     } catch (e) {
       return fallback;
@@ -137,98 +150,145 @@
   }
 
   function writeSave(data) {
-    try {
-      global.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch (e) { /* ignore private mode */ }
+    try { global.localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+  }
+
+  function unlockEnding(id) {
+    if (save.endings.indexOf(id) === -1) {
+      save.endings.push(id);
+    }
   }
 
   /* ---------------- DOM REFERENCES ---------------- */
-  const dom = {
+  var dom = {
     app: document.getElementById('app'),
-    vignette: document.getElementById('vignette-overlay'),
-    damageFlash: document.getElementById('damage-flash'),
     canvas: document.getElementById('table-canvas'),
+    edgeDraft: document.getElementById('edge-draft'),
+    edgeDanger: document.getElementById('edge-danger'),
+    damageFlash: document.getElementById('damage-flash'),
+
+    hudTop: document.getElementById('hud-top'),
     hudRound: document.getElementById('hud-round'),
     hudModeTag: document.getElementById('hud-mode-tag'),
     hudDeckCount: document.getElementById('hud-deck-count'),
     hudSuciLeft: document.getElementById('hud-suci-left'),
     hudKutukanLeft: document.getElementById('hud-kutukan-left'),
+    micLiveDot: document.getElementById('mic-live-dot'),
+    btnMute: document.getElementById('btn-mute'),
+    iconSoundOn: document.getElementById('icon-sound-on'),
+    iconSoundOff: document.getElementById('icon-sound-off'),
+    btnHelp: document.getElementById('btn-help'),
+
+    whisperStrip: document.getElementById('whisper-strip'),
     turnIndicator: document.getElementById('turn-indicator'),
+    entityInvSummary: document.getElementById('entity-inv-summary'),
     entitySpeech: document.getElementById('entity-speech'),
+    boardSpell: document.getElementById('board-spell'),
+
     dealBanner: document.getElementById('deal-banner'),
     dealBannerTitle: document.getElementById('deal-banner-title'),
     dealBannerCounts: document.getElementById('deal-banner-counts'),
     dealBannerSub: document.getElementById('deal-banner-sub'),
     toastMsg: document.getElementById('toast-msg'),
+
+    controlDeck: document.getElementById('control-deck'),
     activeEffects: document.getElementById('active-effects'),
     revealedHistory: document.getElementById('revealed-history'),
-    playerItems: document.getElementById('player-items'),
-    entityInvSummary: document.getElementById('entity-inv-summary'),
+    ritualHoldWrap: document.getElementById('ritual-hold-wrap'),
+    ritualHoldPrompt: document.getElementById('ritual-hold-prompt'),
+    btnRitualHold: document.getElementById('btn-ritual-hold'),
+    icoHoldCandle: document.getElementById('ico-hold-candle'),
+    icoHoldDoll: document.getElementById('ico-hold-doll'),
+    ritualHoldMain: document.getElementById('ritual-hold-main'),
+    ritualHoldSub: document.getElementById('ritual-hold-sub'),
+    ritualHoldBar: document.getElementById('ritual-hold-bar'),
 
-    btnStart: document.getElementById('btn-start'),
-    btnHardMode: document.getElementById('btn-hard-mode'),
-    hardModeDesc: document.getElementById('hard-mode-desc'),
-    btnHelp: document.getElementById('btn-help'),
-    btnCloseHelp: document.getElementById('btn-close-help'),
-    btnResumeHelp: document.getElementById('btn-resume-help'),
-    btnMute: document.getElementById('btn-mute'),
-    iconSoundOn: document.getElementById('icon-sound-on'),
-    iconSoundOff: document.getElementById('icon-sound-off'),
+    tacticalWrap: document.getElementById('tactical-wrap'),
+    playerItems: document.getElementById('player-items'),
     btnDrawSelf: document.getElementById('btn-draw-self'),
+    btnAskDoll: document.getElementById('btn-ask-doll'),
+    askSub: document.getElementById('ask-sub'),
     btnDrawEntity: document.getElementById('btn-draw-entity'),
-    btnRetry: document.getElementById('btn-retry'),
-    btnReplay: document.getElementById('btn-replay'),
-    btnKliwonContinue: document.getElementById('btn-kliwon-continue'),
-    btnKliwonClaim: document.getElementById('btn-kliwon-claim'),
 
     screenStart: document.getElementById('screen-start'),
-    modalHelp: document.getElementById('modal-help'),
-    modalKliwon: document.getElementById('modal-kliwon'),
-    screenGameover: document.getElementById('screen-gameover'),
-    screenVictory: document.getElementById('screen-victory'),
-    scareReturn: document.getElementById('scare-return'),
-    scareReturnSub: document.getElementById('scare-return-sub'),
-
+    btnMicToggle: document.getElementById('btn-mic-toggle'),
+    micChipLbl: document.getElementById('mic-chip-lbl'),
+    btnGyroToggle: document.getElementById('btn-gyro-toggle'),
+    gyroChipLbl: document.getElementById('gyro-chip-lbl'),
     startClockFlavor: document.getElementById('start-clock-flavor'),
     startMemoryFlavor: document.getElementById('start-memory-flavor'),
     startStats: document.getElementById('start-stats'),
+    btnHardMode: document.getElementById('btn-hard-mode'),
+    hardModeDesc: document.getElementById('hard-mode-desc'),
+    btnStart: document.getElementById('btn-start'),
+
+    modalHelp: document.getElementById('modal-help'),
+    btnCloseHelp: document.getElementById('btn-close-help'),
+    btnResumeHelp: document.getElementById('btn-resume-help'),
+
+    modalKliwon: document.getElementById('modal-kliwon'),
+    kliwonTitle: document.getElementById('kliwon-title'),
+    kliwonDesc: document.getElementById('kliwon-desc'),
+    btnKliwonContinue: document.getElementById('btn-kliwon-continue'),
+    btnKliwonClaim: document.getElementById('btn-kliwon-claim'),
+
+    screenGameover: document.getElementById('screen-gameover'),
     gameoverReason: document.getElementById('gameover-reason'),
+    gameoverTip: document.getElementById('gameover-tip'),
     gameoverStats: document.getElementById('gameover-stats'),
+    btnRetry: document.getElementById('btn-retry'),
+
+    screenVictory: document.getElementById('screen-victory'),
     victoryBadge: document.getElementById('victory-badge'),
     victoryTitle: document.getElementById('victory-title'),
     victoryDesc: document.getElementById('victory-desc'),
+    victoryEndingsBar: document.getElementById('victory-endings-bar'),
     victoryStats: document.getElementById('victory-stats'),
-    kliwonTitle: document.getElementById('kliwon-title'),
-    kliwonDesc: document.getElementById('kliwon-desc')
+    btnReplay: document.getElementById('btn-replay'),
+
+    scareReturn: document.getElementById('scare-return'),
+    scareReturnSub: document.getElementById('scare-return-sub')
   };
 
-  const ctx = dom.canvas.getContext('2d');
-  const CW = 360;
-  const CH = 420;
-  dom.canvas.width = CW;
-  dom.canvas.height = CH;
+  /* ---------------- CANVAS & PROCEDURAL ARTISANAL BAKING ---------------- */
+  var dstCtx = dom.canvas.getContext('2d');
+  dom.canvas.width = W;
+  dom.canvas.height = H;
+  dstCtx.imageSmoothingEnabled = false;
 
-  // Potato-phone safe rounded rect helper (no ctx.roundRect dependency)
-  function pathRoundRect(c, x, y, w, h, r) {
-    const rad = Math.min(r, w * 0.5, h * 0.5);
-    c.beginPath();
-    c.moveTo(x + rad, y);
-    c.lineTo(x + w - rad, y);
-    c.quadraticCurveTo(x + w, y, x + w, y + rad);
-    c.lineTo(x + w, y + h - rad);
-    c.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-    c.lineTo(x + rad, y + h);
-    c.quadraticCurveTo(x, y + h, x, y + h - rad);
-    c.lineTo(x, y + rad);
-    c.quadraticCurveTo(x, y, x + rad, y);
-    c.closePath();
+  var srcCanvas = document.createElement('canvas');
+  srcCanvas.width = W;
+  srcCanvas.height = H;
+  var srcCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
+  srcCtx.imageSmoothingEnabled = false;
+
+  var outImg = dstCtx.createImageData(W, H);
+
+  // Pre-bake procedural Javanese pendopo wall & aged teak wood surfaces
+  var wallTex = ART ? ART.bakeSurface(W, 178, 'plaster', 41) : null;
+  var woodTex = ART ? ART.bakeSurface(W, 210, 'wood', 19) : null;
+
+  // Pre-bake multi-frame uncanny ghost portraits (2-frame 6 FPS stutter + frame 2 lunge)
+  var portraits = { old_woman: [], kuntilanak: [], shadow: [] };
+  if (ART) {
+    ['old_woman', 'kuntilanak', 'shadow'].forEach(function (kind) {
+      for (var f = 0; f < 3; f++) {
+        portraits[kind][f] = ART.bakePortrait(kind, f, { w: 96, h: 124 });
+      }
+    });
   }
 
-  /* ---------------- GAME STATE ---------------- */
-  let save = loadSave();
+  // Optional Mic & Gyro sensors
+  var micSensor = (global.HorrorMic && typeof global.HorrorMic.create === 'function')
+    ? global.HorrorMic.create() : null;
+  var gyroSensor = (global.HorrorGyro && typeof global.HorrorGyro.create === 'function')
+    ? global.HorrorGyro.create({ maxDeg: 28, smooth: 0.16 }) : null;
 
-  const state = {
-    phase: 'start', // start | dealing | player_turn | animating | entity_turn | kliwon_choice | gameover | victory
+  /* ---------------- GAME STATE ---------------- */
+  var save = loadSave();
+
+  var state = {
+    phase: 'start', // start | dealing | player_turn | animating | entity_turn | hold_event | dismiss_ritual | kliwon_choice | dread_beat | jumpscare | gameover | victory
     paused: false,
     hardMode: false,
     round: 1,
@@ -243,73 +303,135 @@
     damageTakenTotal: 0,
     slipsDrawnTotal: 0,
     itemsUsedTotal: 0,
+    questionsAskedTotal: 0,
+    askedThisDeal: false,
+    draftsSurvived: 0,
 
-    // Deck of { type: 'suci'|'kutukan', originalType: 'suci'|'kutukan', inverted: boolean }
     deck: [],
     revealedHistory: [],
     topInvertedUnknown: false,
 
     playerItems: [],
     entityItems: [],
-    playerPeek: null, // null | 'suci' | 'kutukan'
-    entityPeek: null, // null | 'suci' | 'kutukan'
+    playerPeek: null,
+    entityPeek: null,
     mantraActive: false,
-    entitySkipped: false, // bound by player's salt
-    playerSkipped: false, // bound by entity's salt
+    entitySkipped: false,
+    playerSkipped: false,
 
-    // Game-clock scheduler & timers
-    time: 0,
-    tasks: [],
-    idleTapTimer: 0,
-    heartbeatTimer: 0,
-    whisperTimer: 8.5,
-    falseCueTimer: 16.0,
-    infraSyncTimer: 0,
-    lastTension: 0,
-    snuffBlackout: 0,
-    toastTimer: 0,
-    hiddenAt: 0,
+    // Jelangkung doll position & spelling animation
+    dollX: 110,
+    dollY: 204,
+    dollTargetX: 110,
+    dollTargetY: 204,
+    dollTilt: 0,
+    dollSpellText: '',
+    dollSpellRevealed: '',
+    dollSpellTimer: 0,
+    dollSpellCharIdx: 0,
+    dollActiveLetter: '',
 
-    // Visual / Canvas animation states
+    // Entity presence & gaze parallax
+    entityProximity: 0.25, // 0..1 leans closer across table!
     entityTilt: 0,
     entityTiltTarget: 0,
-    entityLunge: 0,
     entityHurt: 0,
     entityAngryGlow: 0,
+    entityLunge: 0,
     fingerTapAnim: 0,
+    lookX: 0, // subtle head sway (-1..+1)
+    dragStartX: null,
+
+    // Tactile Hold Emergency ('draft' | 'surge' | 'dismiss')
+    holdEvent: null, // { kind, duration, progress, elapsed, maxTime, holding, nextOwner }
+    holdPointerId: null,
+    draftStrength: 0, // 0..1 cold wind bending flames blue!
+
+    // Peripheral shadow apparition fake-out
+    peekerSide: 0, // -1 left, +1 right, 0 none
+    peekerAlpha: 0,
+    peekerTimer: 16,
+
+    // Scare & visual FX timers
+    scareTimer: 0,
+    scareSelfInflicted: false,
+    scareCustomReason: '',
+    scareDeathKind: 'entity_kutukan',
+    helpOpen: false,
+    parentPaused: false,
+    darkBlind: 0,
+    flashAmt: 0,
     dealPreviewTimer: 0,
     dealPreviewSlips: [],
     incenseFx: 0,
     mirrorFx: 0,
     saltFx: 0,
     mantraFx: 0,
-    slipAnim: null, // { target: 'player'|'entity', type: 'suci'|'kutukan', t: 0, dur: 1.05, flipped: false }
+    slipAnim: null,
     particles: [],
-    dustMotes: []
+    smokeWisps: [],
+    dustMotes: ART ? ART.createDustMotes(26, W, H) : [],
+
+    // Scheduler & loops
+    time: 0,
+    tasks: [],
+    idleTapTimer: 0,
+    heartbeatTimer: 0,
+    whisperTimer: 10,
+    falseCueTimer: 16,
+    sindenTimer: 22,
+    infraSyncTimer: 0,
+    lastTension: 0,
+    toastTimer: 0,
+    hiddenAt: 0,
+    turnsSinceDraft: 0
   };
 
-  // Seed ambient dust motes
-  for (let i = 0; i < 18; i++) {
-    state.dustMotes.push({
-      x: Math.random() * CW,
-      y: Math.random() * CH,
-      r: 0.7 + Math.random() * 1.4,
-      vx: (Math.random() - 0.5) * 6,
-      vy: -3 - Math.random() * 7,
-      a: 0.12 + Math.random() * 0.3
-    });
+  var scareReturnTimer = null;
+  function clearScareReturnTimer() {
+    if (scareReturnTimer) {
+      clearTimeout(scareReturnTimer);
+      scareReturnTimer = null;
+    }
   }
 
-  /* ---------------- SCHEDULER (PAUSE-SAFE) ---------------- */
+  function syncPauseState() {
+    var shouldPause = !!(state.helpOpen || state.parentPaused);
+    state.paused = shouldPause;
+    if (AUDIO && AUDIO.setPaused) AUDIO.setPaused(shouldPause);
+    if (shouldPause) {
+      if (state.holdEvent) {
+        state.holdEvent.holding = false;
+        state.holdPointerId = null;
+        dom.btnRitualHold.classList.remove('held');
+        AUDIO.setShielding(false);
+      }
+      AUDIO.setInfrasound(0);
+    }
+  }
+
+  function clearDollSpelling() {
+    state.dollSpellText = '';
+    state.dollSpellRevealed = '';
+    state.dollSpellCharIdx = 0;
+    state.dollSpellTimer = 0;
+    state.dollActiveLetter = '';
+    dom.boardSpell.hidden = true;
+  }
+
   function scheduleTask(delaySec, fn) {
     state.tasks.push({ remain: Math.max(0.01, delaySec), fn: fn });
   }
+  function clearTasks() { state.tasks.length = 0; }
 
-  function clearTasks() {
-    state.tasks.length = 0;
+  function getEntityKind() {
+    if (state.hardMode) return state.round % 2 === 1 ? 'old_woman' : 'kuntilanak';
+    if (state.round === 1) return 'old_woman';
+    if (state.round === 2) return 'kuntilanak';
+    return 'shadow';
   }
 
-  /* ---------------- VISUAL FEEDBACK HELPERS ---------------- */
+  /* ---------------- VISUAL / AUDIO HELPERS ---------------- */
   function triggerShake(heavy) {
     dom.app.classList.remove('shake-light', 'shake-heavy');
     void dom.app.offsetWidth;
@@ -320,11 +442,12 @@
     dom.damageFlash.classList.remove('flash-red', 'flash-suci');
     void dom.damageFlash.offsetWidth;
     dom.damageFlash.classList.add(isDanger ? 'flash-red' : 'flash-suci');
+    state.flashAmt = isDanger ? 0.35 : 0.25;
   }
 
   function showToast(msg, durSec) {
     dom.toastMsg.textContent = msg;
-    dom.toastMsg.classList.remove('hidden');
+    dom.toastMsg.hidden = false;
     state.toastTimer = durSec || 2.1;
   }
 
@@ -333,81 +456,77 @@
   }
 
   function spawnParticles(x, y, color, count, speed, gravity, life) {
-    for (let i = 0; i < count; i++) {
-      if (state.particles.length >= 70) state.particles.shift();
-      const ang = Math.random() * Math.PI * 2;
-      const spd = speed * (0.35 + Math.random() * 0.85);
+    for (var i = 0; i < count; i++) {
+      if (state.particles.length >= 64) state.particles.shift();
+      var ang = Math.random() * Math.PI * 2;
+      var spd = speed * (0.35 + Math.random() * 0.8);
       state.particles.push({
-        x: x + (Math.random() - 0.5) * 10,
-        y: y + (Math.random() - 0.5) * 6,
+        x: x + (Math.random() - 0.5) * 8,
+        y: y + (Math.random() - 0.5) * 4,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - speed * 0.35,
+        vy: Math.sin(ang) * spd - speed * 0.3,
         g: gravity,
-        r: 1.8 + Math.random() * 2.8,
+        r: 1.2 + Math.random() * 1.8,
         color: color,
-        life: life * (0.65 + Math.random() * 0.55),
+        life: life * (0.65 + Math.random() * 0.5),
         maxLife: life
       });
     }
   }
 
-  function spawnCandleSmoke(side, candleIndex, maxCandles) {
-    const pos = getCandlePos(side, candleIndex, maxCandles);
-    for (let i = 0; i < 12; i++) {
-      if (state.particles.length >= 70) state.particles.shift();
+  function getCandlePos(side, index, maxCandles) {
+    var spread = maxCandles <= 2 ? 56 : (maxCandles === 3 ? 42 : 34);
+    var startX = W * 0.5 - ((maxCandles - 1) * spread) * 0.5;
+    return {
+      x: startX + index * spread,
+      y: side === 'entity' ? 162 : 288
+    };
+  }
+
+  function spawnCandleSmoke(side, idx, maxC) {
+    var pos = getCandlePos(side, idx, maxC);
+    for (var i = 0; i < 10; i++) {
+      if (state.particles.length >= 64) state.particles.shift();
       state.particles.push({
-        x: pos.x + (Math.random() - 0.5) * 6,
-        y: pos.y - 26,
-        vx: (Math.random() - 0.5) * 12,
-        vy: -22 - Math.random() * 24,
-        g: -4,
-        r: 3 + Math.random() * 4.5,
-        color: 'rgba(185,175,168,0.65)',
-        life: 1.1 + Math.random() * 0.7,
-        maxLife: 1.8
+        x: pos.x + (Math.random() - 0.5) * 4,
+        y: pos.y - 16,
+        vx: (Math.random() - 0.5) * 9,
+        vy: -16 - Math.random() * 18,
+        g: -3,
+        r: 2 + Math.random() * 2.5,
+        color: 'rgba(182,174,166,0.58)',
+        life: 1.0 + Math.random() * 0.6,
+        maxLife: 1.6
       });
     }
   }
 
-  /* ---------------- CLOCK & META-HORROR ---------------- */
+  /* ---------------- START META & TENSION ---------------- */
   function updateStartMeta() {
-    const now = new Date();
-    const hh = String(now.getHours()).padStart(2, '0');
-    const mm = String(now.getMinutes()).padStart(2, '0');
-    const h = now.getHours();
+    var now = new Date();
+    var hh = String(now.getHours()).padStart(2, '0');
+    var mm = String(now.getMinutes()).padStart(2, '0');
+    dom.startClockFlavor.textContent = hh + ':' + mm + ' WIB';
 
-    if (h >= 0 && h < 4) {
-      dom.startClockFlavor.textContent = 'Pukul ' + hh + ':' + mm + '... waktu terbaik membuka meja taruhan.';
-    } else if (h >= 4 && h < 6) {
-      dom.startClockFlavor.textContent = 'Pukul ' + hh + ':' + mm + ' — subuh belum benar-benar tiba di rumah ini.';
-    } else if (h >= 18) {
-      dom.startClockFlavor.textContent = 'Pukul ' + hh + ':' + mm + ' — lampu teplok baru saja dinyalakan untukmu.';
-    } else {
-      dom.startClockFlavor.textContent = 'Pukul ' + hh + ':' + mm + ' — di dalam rumah tua ini, hari selalu tengah malam.';
-    }
-
-    // Returning player eerie memory
     if (save.deaths > 0 || save.wins > 0 || save.hardWins > 0) {
-      let mem = '';
+      var mem = '';
       if (save.hardWins > 0) {
-        mem = 'Sosok itu masih mengingatmu dari Malam Kliwon (Rekor ' + save.bestStreak + ' babak).';
+        mem = 'dia masih mengingatmu dari malam kliwon. rekor ' + save.bestStreak + ' babak.';
       } else if (save.deaths > save.wins) {
-        mem = 'Lilinmu sudah padam ' + save.deaths + ' kali di meja ini. Sumbunya masih hangat.';
+        mem = 'lilinmu sudah padam ' + save.deaths + ' kali di meja ini. sumbunya masih hangat.';
       } else if (save.wins > 0) {
-        mem = 'Kau pernah lolos ' + save.wins + ' kali... kenapa kembali duduk di kursi yang sama?';
+        mem = 'kamu pernah lolos ' + save.wins + ' kali... kenapa duduk lagi di kursi yang sama?';
       }
       dom.startMemoryFlavor.textContent = mem;
-      dom.startMemoryFlavor.classList.remove('hidden');
+      dom.startMemoryFlavor.hidden = false;
 
       dom.startStats.textContent =
-        'Menang: ' + save.wins +
-        ' • Kliwon: ' + save.hardWins +
-        ' • Padam: ' + save.deaths +
-        ' • Rekor Babak: ' + save.bestStreak;
-      dom.startStats.classList.remove('hidden');
+        'selamat ' + save.wins + ' • kliwon ' + save.hardWins +
+        ' • padam ' + save.deaths + ' • ending ' + save.endings.length + '/3';
+      dom.startStats.hidden = false;
     } else {
-      dom.startMemoryFlavor.classList.add('hidden');
-      dom.startStats.classList.add('hidden');
+      dom.startMemoryFlavor.hidden = true;
+      dom.startStats.hidden = true;
     }
 
     syncMuteUI();
@@ -415,42 +534,45 @@
 
   function syncMuteUI() {
     AUDIO.setMuted(save.muted);
-    if (proAudio) proAudio.setMuted(save.muted);
-    dom.iconSoundOn.classList.toggle('hidden', save.muted);
-    dom.iconSoundOff.classList.toggle('hidden', !save.muted);
+    dom.iconSoundOn.hidden = save.muted;
+    dom.iconSoundOff.hidden = !save.muted;
   }
 
   function computeTension() {
-    if (state.phase === 'start') return 0.2;
+    if (state.phase === 'start') return 0.22;
     if (state.phase === 'victory') return 0.05;
-    if (state.phase === 'gameover') return 0.85;
+    if (state.phase === 'gameover' || state.phase === 'jumpscare' || state.phase === 'dread_beat') return 0.95;
 
-    let ten = state.round === 1 ? 0.16 : (state.round === 2 ? 0.34 : 0.48);
+    var ten = state.round === 1 ? 0.18 : (state.round === 2 ? 0.36 : 0.54);
     if (state.hardMode) ten += 0.14;
-    if (state.playerCandles <= 1) {
-      ten = Math.max(ten + 0.32, 0.78);
-    } else if (state.playerCandles === 2 && state.playerMaxCandles >= 3) {
-      ten += 0.14;
-    }
-    if (state.entityCandles === 1) ten += 0.1;
+    if (state.playerCandles <= 1) ten = Math.max(ten + 0.32, 0.80);
+    else if (state.playerCandles === 2 && state.playerMaxCandles >= 3) ten += 0.12;
+    if (state.entityCandles === 1) ten += 0.10;
     if (state.mantraActive) ten += 0.22;
-    if (state.entityAngryGlow > 0.05) ten += state.entityAngryGlow * 0.16;
-    if (state.slipAnim) ten += 0.12;
-    return Math.max(0, Math.min(1, ten));
+    if (state.holdEvent) ten = Math.max(ten + 0.20, 0.72);
+    return clamp(ten, 0, 1);
   }
 
-  /* ---------------- ROUND & DEAL SETUP ---------------- */
+  /* ---------------- GAME LIFECYCLE ---------------- */
+  function setGameplayHUD(visible) {
+    dom.hudTop.hidden = !visible;
+    dom.whisperStrip.hidden = !visible;
+    dom.controlDeck.hidden = !visible;
+  }
+
   function startNewGame() {
     AUDIO.unlock();
-    if (proAudio) {
-      proAudio.ensure(AUDIO.ctx);
-      proAudio.setMuted(save.muted);
-    }
+    if (AUDIO.resetForNewRun) AUDIO.resetForNewRun();
+    AUDIO.setShielding(false);
     AUDIO.startAmbient();
     AUDIO.playGamelanSting('deal');
+    AUDIO.playChairCreak();
 
     clearTasks();
-    if (peripheral) peripheral.reset();
+    clearScareReturnTimer();
+    clearDollSpelling();
+    state.helpOpen = false;
+    state.parentPaused = false;
     state.paused = false;
     state.round = 1;
     state.roundsCleared = 0;
@@ -458,17 +580,59 @@
     state.damageTakenTotal = 0;
     state.slipsDrawnTotal = 0;
     state.itemsUsedTotal = 0;
-    state.snuffBlackout = 0;
-    state.whisperTimer = 9.0;
-    state.falseCueTimer = 14.0 + Math.random() * 8.0;
-    state.particles.length = 0;
+    state.questionsAskedTotal = 0;
+    state.draftsSurvived = 0;
+    state.turnsSinceDraft = 0;
+    state.darkBlind = 0;
+    state.flashAmt = 0;
+    state.draftStrength = 0;
+    state.holdEvent = null;
+    state.holdPointerId = null;
     state.slipAnim = null;
+    state.particles.length = 0;
+    state.dealPreviewTimer = 0;
+    state.incenseFx = 0;
+    state.mirrorFx = 0;
+    state.saltFx = 0;
+    state.mantraFx = 0;
+    state.toastTimer = 0;
+    state.entityHurt = 0;
+    state.entityLunge = 0;
+    state.entityTilt = 0;
+    state.entityTiltTarget = 0;
+    state.fingerTapAnim = 0;
+    state.lookX = 0;
+    state.dragStartX = null;
+    state.dollX = 110;
+    state.dollY = 204;
+    state.dollTargetX = 110;
+    state.dollTargetY = 204;
+    state.dollTilt = 0;
+    state.peekerSide = 0;
+    state.peekerAlpha = 0;
+    state.peekerTimer = 16;
+    state.scareTimer = 0;
+    state.scareCustomReason = '';
+    state.scareSelfInflicted = false;
+    state.scareDeathKind = 'entity_kutukan';
+    state.idleTapTimer = 0;
+    state.heartbeatTimer = 0.25;
+    state.whisperTimer = 10;
+    state.falseCueTimer = 16;
+    state.sindenTimer = 22;
 
-    dom.screenStart.classList.add('hidden');
-    dom.screenGameover.classList.add('hidden');
-    dom.screenVictory.classList.add('hidden');
-    dom.modalHelp.classList.add('hidden');
-    dom.modalKliwon.classList.add('hidden');
+    dom.btnRitualHold.classList.remove('held');
+    dom.edgeDraft.classList.remove('active');
+    dom.edgeDanger.classList.remove('active');
+    dom.dealBanner.hidden = true;
+    dom.toastMsg.hidden = true;
+    dom.scareReturn.hidden = true;
+    dom.screenStart.hidden = true;
+    dom.screenGameover.hidden = true;
+    dom.screenVictory.hidden = true;
+    dom.modalHelp.hidden = true;
+    dom.modalKliwon.hidden = true;
+    setGameplayHUD(true);
 
     document.title = ORIGINAL_TITLE;
     setupRound(1);
@@ -488,25 +652,23 @@
     state.topInvertedUnknown = false;
     state.entityTiltTarget = 0;
     state.entityAngryGlow = 0;
+    state.entityProximity = clamp(0.22 + (roundNum - 1) * 0.16 + (state.hardMode ? 0.10 : 0), 0.22, 0.78);
+    state.dollTargetX = 110;
+    state.dollTargetY = 204;
 
     if (state.hardMode) {
       state.playerMaxCandles = 4;
       state.entityMaxCandles = 4;
     } else {
-      // Babak 1: 2 candles, Babak 2: 3 candles, Babak 3: 4 candles
-      const c = Math.min(4, roundNum + 1);
+      var c = Math.min(4, roundNum + 1);
       state.playerMaxCandles = c;
       state.entityMaxCandles = c;
     }
-
     state.playerCandles = state.playerMaxCandles;
     state.entityCandles = state.entityMaxCandles;
 
-    const roundLabel = state.hardMode
-      ? 'KLIWON • B' + roundNum
-      : 'BABAK ' + roundNum + '/3';
-    dom.hudRound.textContent = roundLabel;
-    dom.hudModeTag.classList.toggle('hidden', !state.hardMode);
+    dom.hudRound.textContent = state.hardMode ? ('KLIWON B' + roundNum) : ('BABAK ' + roundNum + '/3');
+    dom.hudModeTag.hidden = !state.hardMode;
 
     updateUI();
     dealNewChamber('player', true);
@@ -519,100 +681,255 @@
     state.mantraActive = false;
     state.topInvertedUnknown = false;
     state.revealedHistory = [];
+    state.askedThisDeal = false;
+    dom.boardSpell.hidden = true;
 
-    // Choose fair, escalating chamber size
-    let suciCount = 2;
-    let kutukanCount = 1;
-
+    var suciCount = 2;
+    var kutukanCount = 1;
     if (state.hardMode) {
-      const total = 5 + Math.floor(Math.random() * 4); // 5..8 slips
-      kutukanCount = Math.max(2, Math.min(total - 2, Math.round(total * 0.5) + (Math.random() < 0.35 ? 1 : 0)));
+      var total = 5 + Math.floor(Math.random() * 4);
+      kutukanCount = clamp(Math.round(total * 0.5) + (Math.random() < 0.35 ? 1 : 0), 2, total - 2);
       suciCount = total - kutukanCount;
     } else if (state.round === 1) {
-      const combos = [[2, 1], [2, 2], [3, 1], [3, 2]];
-      const c = pick(combos);
-      suciCount = c[0];
-      kutukanCount = c[1];
+      var c1 = pick([[2, 1], [2, 2], [3, 1], [3, 2]]);
+      suciCount = c1[0]; kutukanCount = c1[1];
     } else if (state.round === 2) {
-      const combos = [[3, 2], [3, 3], [2, 3], [4, 2]];
-      const c = pick(combos);
-      suciCount = c[0];
-      kutukanCount = c[1];
+      var c2 = pick([[3, 2], [3, 3], [2, 3], [4, 2]]);
+      suciCount = c2[0]; kutukanCount = c2[1];
     } else {
-      const combos = [[3, 3], [4, 3], [3, 4], [4, 4]];
-      const c = pick(combos);
-      suciCount = c[0];
-      kutukanCount = c[1];
+      var c3 = pick([[3, 3], [4, 3], [3, 4], [4, 4]]);
+      suciCount = c3[0]; kutukanCount = c3[1];
     }
 
-    // Build & Fisher-Yates shuffle deck
-    const deck = [];
-    for (let i = 0; i < suciCount; i++) {
-      deck.push({ type: 'suci', originalType: 'suci', inverted: false });
-    }
-    for (let i = 0; i < kutukanCount; i++) {
-      deck.push({ type: 'kutukan', originalType: 'kutukan', inverted: false });
-    }
-    // Keep ordered copy for visible preview fan before shuffle
+    var deck = [];
+    for (var i = 0; i < suciCount; i++) deck.push({ type: 'suci', originalType: 'suci', inverted: false });
+    for (var j = 0; j < kutukanCount; j++) deck.push({ type: 'kutukan', originalType: 'kutukan', inverted: false });
     state.dealPreviewSlips = deck.map(function (s) { return s.type; });
 
-    for (let i = deck.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      const tmp = deck[i];
-      deck[i] = deck[j];
-      deck[j] = tmp;
+    for (var k = deck.length - 1; k > 0; k--) {
+      var r = Math.floor(Math.random() * (k + 1));
+      var tmp = deck[k]; deck[k] = deck[r]; deck[r] = tmp;
     }
     state.deck = deck;
 
-    // Grant tactical items (up to 4 max per side)
-    const playerGrant = state.hardMode ? 3 : (state.round === 3 ? 3 : 2);
-    const entityGrant = state.hardMode ? 3 : (state.round === 1 ? 0 : (state.round === 2 ? 2 : 3));
-
+    var playerGrant = state.hardMode ? 3 : (state.round === 3 ? 3 : 2);
+    var entityGrant = state.hardMode ? 3 : (state.round === 1 ? 0 : (state.round === 2 ? 2 : 3));
     grantItems(state.playerItems, playerGrant);
     grantItems(state.entityItems, entityGrant);
 
-    // Show announcement banner + preview fan on canvas
-    state.dealPreviewTimer = 2.15;
+    state.dealPreviewTimer = 2.05;
     dom.dealBannerTitle.textContent = isRoundStart
-      ? (state.hardMode ? 'TARUHAN KLIWON — BABAK ' + state.round : 'BABAK ' + state.round + ' DIMULAI')
-      : 'BILAH HABIS — PEMBAGIAN BARU';
+      ? (state.hardMode ? 'taruhan kliwon • babak ' + state.round : 'babak ' + state.round + ' dimulai')
+      : 'bilah habis • pembagian baru';
     dom.dealBannerCounts.innerHTML =
-      '<span style="color:#efe6d0">' + suciCount + ' BILAH SUCI</span> &nbsp;•&nbsp; ' +
-      '<span style="color:#ff6e66">' + kutukanCount + ' BILAH KUTUKAN</span>';
+      '<span style="color:#ece2cc">' + suciCount + ' suci</span> &nbsp;/&nbsp; ' +
+      '<span style="color:#e66b66">' + kutukanCount + ' kutukan</span>';
     dom.dealBannerSub.textContent = entityGrant > 0
-      ? '+' + playerGrant + ' Barang Ritual dibagikan ke meja...'
-      : 'Hafalkan jumlahnya. Bilah dibalik & dikocok...';
-    dom.dealBanner.classList.remove('hidden');
+      ? '+' + playerGrant + ' barang ritual diletakkan di meja'
+      : 'hafalkan jumlahnya sebelum dibalik...';
+    dom.dealBanner.hidden = false;
 
     AUDIO.playSlipSlide();
-    scheduleTask(0.28, function () { AUDIO.playWoodTap(-0.25, false); });
-    scheduleTask(0.55, function () { AUDIO.playWoodTap(0.25, false); });
-    setSpeech(pick(TAUNTS.deal));
+    scheduleTask(0.32, function () { AUDIO.playWoodTap(-0.25, false); });
+    scheduleTask(0.62, function () { AUDIO.playWoodTap(0.25, false); });
+    setSpeech(pick(WHISPERS.deal));
     updateUI();
 
-    scheduleTask(2.15, function () {
-      dom.dealBanner.classList.add('hidden');
+    scheduleTask(2.05, function () {
+      dom.dealBanner.hidden = true;
       AUDIO.playSlipSlide();
       beginTurn(nextTurnOwner || 'player');
     });
   }
 
-  function grantItems(targetList, count) {
-    for (let i = 0; i < count; i++) {
-      if (targetList.length >= 4) break;
-      // Slight bias against 3 identical items in hand
-      let chosen = pick(ITEM_KEYS);
-      const sameCount = targetList.filter(function (x) { return x === chosen; }).length;
-      if (sameCount >= 2) {
-        chosen = pick(ITEM_KEYS);
+  function grantItems(list, count) {
+    for (var i = 0; i < count; i++) {
+      if (list.length >= 4) break;
+      var chosen = pick(ITEM_KEYS);
+      var same = list.filter(function (x) { return x === chosen; }).length;
+      if (same >= 2) chosen = pick(ITEM_KEYS);
+      list.push(chosen);
+    }
+  }
+
+  /* ---------------- JELANGKUNG SÉANCE: TANYA / DRAFT / SURGE / DISMISS ---------------- */
+  function askJelangkung() {
+    if (state.phase !== 'player_turn' || state.paused || state.askedThisDeal || state.deck.length === 0) return;
+    state.askedThisDeal = true;
+    state.questionsAskedTotal++;
+    state.entityProximity = clamp(state.entityProximity + 0.11, 0, 1);
+
+    AUDIO.playChairCreak();
+    var top = state.deck[0];
+    // 70% cryptic genuine hint about top slip, 30% unsettling lore whisper
+    var answerText = '';
+    var questionText = '';
+    if (Math.random() < 0.72) {
+      questionText = 'kamu berbisik: "bilah di atas aman?"';
+      if (top.type === 'suci') {
+        answerText = pick(['ya putih', 'aman', 'bukan darah']);
+      } else {
+        answerText = pick(['tidak merah', 'padam', 'darah']);
       }
-      targetList.push(chosen);
+    } else {
+      var qObj = pick(DOLL_QUESTIONS.slice(1));
+      questionText = 'kamu berbisik: "' + qObj.q + '"';
+      answerText = pick(qObj.ans);
+    }
+
+    setSpeech(questionText);
+    startDollSpelling(answerText);
+    updateUI();
+  }
+
+  function startDollSpelling(text) {
+    state.dollSpellText = text.toLowerCase();
+    state.dollSpellRevealed = '';
+    state.dollSpellCharIdx = 0;
+    state.dollSpellTimer = 0.12;
+    dom.boardSpell.textContent = '...';
+    dom.boardSpell.hidden = false;
+  }
+
+  function getBoardPosForChar(ch) {
+    if (ch === 'y' || ch === 'a') return { x: 76, y: 185 };
+    if (ch === 't' || ch === 'n' || ch === 'k') return { x: 150, y: 185 };
+    if (ch === 'p' || ch === 'u' || ch === 'l') return { x: 114, y: 224 };
+    var code = ch.charCodeAt(0) - 97;
+    var frac = clamp(code / 25, 0, 1);
+    return {
+      x: 72 + frac * 84,
+      y: 200 + Math.sin(frac * Math.PI) * 12
+    };
+  }
+
+  function startHoldEvent(kind, nextOwner) {
+    // kind: 'draft' (protect candle) | 'surge' (hold doll steady) | 'dismiss' (pamit pulang)
+    clearDollSpelling();
+    state.phase = kind === 'dismiss' ? 'dismiss_ritual' : 'hold_event';
+    var dur = kind === 'dismiss' ? 2.6 : (kind === 'draft' ? 2.3 : 2.1);
+    var maxT = kind === 'dismiss' ? 9.5 : (kind === 'draft' ? 5.6 : 5.2);
+
+    state.holdEvent = {
+      kind: kind,
+      duration: dur,
+      progress: 0,
+      elapsed: 0,
+      maxTime: maxT,
+      holding: false,
+      nextOwner: nextOwner || 'player'
+    };
+
+    dom.ritualHoldBar.style.width = '0%';
+    dom.btnRitualHold.className = 'tac-hold-btn';
+    dom.ritualHoldPrompt.className = 'ritual-hold-prompt';
+
+    if (kind === 'draft') {
+      AUDIO.playDraftGust(maxT);
+      dom.icoHoldCandle.hidden = false;
+      dom.icoHoldDoll.hidden = true;
+      dom.ritualHoldPrompt.textContent = 'angin dingin masuk dari pendopo... lindungi lilinmu.';
+      dom.ritualHoldMain.textContent = 'LINDUNGI LILIN';
+      dom.ritualHoldSub.textContent = 'tahan sampai angin reda';
+      setSpeech('anginnya dingin sekali... awas apimu mati.');
+    } else if (kind === 'surge') {
+      AUDIO.playDollSlide(0);
+      AUDIO.playChairCreak();
+      dom.btnRitualHold.classList.add('danger-mode');
+      dom.icoHoldCandle.hidden = true;
+      dom.icoHoldDoll.hidden = false;
+      dom.ritualHoldPrompt.textContent = 'jelangkung menggeser sendiri... jangan lepas peganganmu.';
+      dom.ritualHoldMain.textContent = 'TAHAN JELANGKUNG';
+      dom.ritualHoldSub.textContent = 'tahan sampai tenang';
+      startDollSpelling('jangan lepas');
+      setSpeech('pegangannya jangan diangkat sebelum selesai.');
+    } else {
+      // 'dismiss' — Pamit Pulang
+      AUDIO.playDraftGust(4.5);
+      AUDIO.playSindenHum();
+      dom.btnRitualHold.classList.add('dismiss-mode');
+      dom.ritualHoldPrompt.classList.add('dismiss');
+      dom.icoHoldCandle.hidden = true;
+      dom.icoHoldDoll.hidden = false;
+      dom.ritualHoldPrompt.textContent = 'lilin merahnya habis. antar boneka ke tulisan pulang.';
+      dom.ritualHoldMain.textContent = 'PAMIT PULANG';
+      dom.ritualHoldSub.textContent = 'tahan: "pulanglah..."';
+      state.dollTargetX = 114;
+      state.dollTargetY = 240;
+      setSpeech('datang tak dijemput... antarkan aku pulang.');
+    }
+
+    updateUI();
+  }
+
+  function finishHoldEvent(succeeded) {
+    var ev = state.holdEvent;
+    if (!ev) return;
+    state.holdEvent = null;
+    state.holdPointerId = null;
+    AUDIO.setShielding(false);
+    dom.btnRitualHold.classList.remove('held');
+
+    if (ev.kind === 'dismiss') {
+      if (succeeded) {
+        state.dollTargetX = 114;
+        state.dollTargetY = 244;
+        AUDIO.playDollSlide(0);
+        showToast('jelangkung berhenti tepat di tulisan pulang.', 2.0);
+        triggerVictory(true);
+      } else {
+        // Failed dismissal -> terrifying last lunge!
+        triggerDreadAndScare(false, 'kamu melepas pegangan sebelum mantra pamit selesai. kursi di depan tidak pernah kosong.', 'dismiss');
+      }
+      return;
+    }
+
+    if (succeeded) {
+      state.draftsSurvived++;
+      if (ev.kind === 'draft') {
+        showToast('apimu tetap menyala melewati angin dingin.', 1.9);
+        setSpeech('tanganmu hangat... apinya tidak padam.');
+      } else {
+        showToast('boneka jelangkung kembali diam di atas kertas.', 1.9);
+        setSpeech('bagus... kamu tidak melepasnya.');
+      }
+      updateUI();
+      scheduleTask(0.65, function () { beginTurn(ev.nextOwner); });
+    } else {
+      // Failed draft or doll surge!
+      AUDIO.playCandleSnuff(false);
+      AUDIO.playWoodTap(0, true);
+      AUDIO.vibrate([90, 40, 90], function () { triggerShake(true); });
+      triggerFlash(true);
+      state.darkBlind = 0.85;
+      state.entityProximity = clamp(state.entityProximity + 0.18, 0, 1);
+
+      if (state.playerCandles > 1) {
+        spawnCandleSmoke('player', state.playerCandles - 1, state.playerMaxCandles);
+        state.playerCandles--;
+        state.damageTakenTotal++;
+        showToast(ev.kind === 'draft'
+          ? 'angin dingin memadamkan satu lilin nyawamu.'
+          : 'pegangan terlepas... satu lilinmu mati tertiup.', 2.2);
+        setSpeech('satu lilin padam tanpa bilah... sayang sekali.');
+        updateUI();
+        scheduleTask(1.05, function () { beginTurn('entity'); });
+      } else {
+        // Down to last candle -> snuff it & trigger dread-beat scare!
+        spawnCandleSmoke('player', 0, state.playerMaxCandles);
+        state.playerCandles = 0;
+        state.damageTakenTotal++;
+        triggerDreadAndScare(false, ev.kind === 'draft'
+          ? 'angin dingin dari pendopo meniup lilin terakhirmu sampai padam.'
+          : 'kamu melepas boneka jelangkung saat ia masih bergerak. sumbumu langsung mati.', ev.kind);
+      }
     }
   }
 
   /* ---------------- TURN FLOW ---------------- */
   function beginTurn(owner) {
-    if (state.phase === 'gameover' || state.phase === 'victory' || state.phase === 'kliwon_choice') return;
+    if (state.phase === 'gameover' || state.phase === 'victory' ||
+        state.phase === 'kliwon_choice' || state.phase === 'dread_beat' || state.phase === 'jumpscare') return;
 
     if (state.deck.length === 0) {
       dealNewChamber(owner, false);
@@ -620,15 +937,25 @@
     }
 
     state.idleTapTimer = 0;
+    state.turnsSinceDraft++;
+
+    // Periodic tactile séance events (Draft or Doll Surge) before player's turn
+    var canTriggerEvent = owner === 'player' && !state.playerSkipped && state.turnsSinceDraft >= (state.round === 1 ? 4 : 3);
+    if (canTriggerEvent && Math.random() < (state.round === 1 ? 0.38 : 0.52)) {
+      state.turnsSinceDraft = 0;
+      var evKind = (state.round >= 2 && Math.random() < 0.45) ? 'surge' : 'draft';
+      startHoldEvent(evKind, 'player');
+      return;
+    }
 
     if (owner === 'player') {
       if (state.playerSkipped) {
         state.playerSkipped = false;
-        showToast('Taburan garam Sosok mengikatmu — giliran dilewati!', 2.0);
+        showToast('garam dari seberang menahan giliranmu.', 1.9);
         AUDIO.playSalt();
-        setSpeech('“Garamku menahan tanganmu. Giliranku lagi...”');
+        setSpeech('garamnya menahan tanganmu. giliranku lagi.');
         updateUI();
-        scheduleTask(1.1, function () { beginTurn('entity'); });
+        scheduleTask(1.05, function () { beginTurn('entity'); });
         return;
       }
       state.phase = 'player_turn';
@@ -637,42 +964,41 @@
     } else {
       if (state.entitySkipped) {
         state.entitySkipped = false;
-        showToast('Garam Kasar mengikat Sosok — giliranmu berlanjut!', 2.0);
+        showToast('garam kasar mengikat sosok di seberang.', 1.9);
         AUDIO.playSalt();
-        setSpeech('“Grrhh... garam kasar ini membakar tanganku!”');
+        setSpeech('garam pasar ini perih... lanjutkan giliranmu.');
         state.entityHurt = 0.45;
         updateUI();
-        scheduleTask(1.0, function () { beginTurn('player'); });
+        scheduleTask(0.95, function () { beginTurn('player'); });
         return;
       }
       state.phase = 'entity_turn';
       state.entityTiltTarget = (Math.random() > 0.5 ? 1 : -1) * 0.14;
-      setSpeech(pick(TAUNTS.entityThink));
+      setSpeech(pick(WHISPERS.entityThink));
       updateUI();
-      scheduleTask(0.95, entityThinkStep);
+      scheduleTask(0.92, entityThinkStep);
     }
   }
 
   /* ---------------- ITEM USAGE ---------------- */
   function usePlayerItem(slotIndex) {
     if (state.phase !== 'player_turn' || state.paused) return;
-    const itemId = state.playerItems[slotIndex];
+    var itemId = state.playerItems[slotIndex];
     if (!itemId || state.deck.length === 0) return;
 
     if (itemId === 'incense' && state.playerPeek !== null) {
-      showToast('Asap kemenyan sudah menyingkap bilah teratas.');
+      showToast('asap kemenyan sudah menyingkap bilah teratas.');
       return;
     }
     if (itemId === 'salt' && state.entitySkipped) {
-      showToast('Sosok sudah terikat taburan garam!');
+      showToast('sosok di seberang sudah terikat garam.');
       return;
     }
     if (itemId === 'mantra' && state.mantraActive) {
-      showToast('Mantra Lilin sudah berkobar (2× kerusakan)!');
+      showToast('mantra lilin sudah menyala (2x padam).');
       return;
     }
 
-    // Consume item
     state.playerItems.splice(slotIndex, 1);
     state.itemsUsedTotal++;
     applyItemEffect('player', itemId);
@@ -680,92 +1006,79 @@
   }
 
   function applyItemEffect(actor, itemId) {
-    const isPlayer = actor === 'player';
-    const topSlip = state.deck[0];
+    var isPlayer = actor === 'player';
+    var topSlip = state.deck[0];
 
     if (itemId === 'incense') {
       AUDIO.playIncense();
-      state.incenseFx = 1.6;
-      spawnParticles(CW * 0.5, 224, 'rgba(130, 222, 212, 0.85)', 14, 34, -14, 1.0);
+      state.incenseFx = 1.5;
+      spawnParticles(52, 224, 'rgba(128, 210, 202, 0.85)', 12, 26, -12, 1.0);
       if (isPlayer) {
         state.playerPeek = topSlip.type;
-        const label = topSlip.type === 'kutukan' ? 'KUTUKAN (MERAH)' : 'SUCI (PUTIH)';
-        showToast('Asap Kemenyan berbisik: Bilah teratas ' + label + '!', 2.6);
-        setSpeech('“Asap itu membocorkan rahasia meja... pintar.”');
+        showToast('asap kemenyan menyingkap: ' + (topSlip.type === 'kutukan' ? 'bilah kutukan (merah)' : 'bilah suci (putih)'), 2.5);
+        setSpeech('asap kemenyan membocorkan isi meja...');
       } else {
         state.entityPeek = topSlip.type;
         state.entityTiltTarget = -0.18;
-        showToast('Sosok membakar Kemenyan dan mengintip bilah teratas...', 1.9);
-        setSpeech('“Hmm... asapnya bicara padaku. Aku tahu isinya.”');
+        showToast('sosok membakar kemenyan dan mengintip bilah teratas...', 1.8);
+        setSpeech('asapnya berbisik... aku tahu mana isinya.');
       }
     } else if (itemId === 'salt') {
       AUDIO.playSalt();
-      state.saltFx = 1.3;
+      state.saltFx = 1.25;
       if (isPlayer) {
         state.entitySkipped = true;
-        spawnParticles(CW * 0.5, 166, 'rgba(230, 240, 248, 0.9)', 18, 48, 12, 0.8);
-        showToast('Garam Kasar ditabur! Giliran Sosok berikutnya dilewati.', 2.2);
-        setSpeech('“Tch... garam pasar! Kau mengikat langkahku.”');
+        spawnParticles(W * 0.5, 174, 'rgba(220, 232, 240, 0.9)', 14, 38, 10, 0.8);
+        showToast('garam ditabur — satu giliran sosok terikat.', 2.1);
+        setSpeech('garam kasar... kamu mengikat tanganku.');
       } else {
         state.playerSkipped = true;
-        spawnParticles(CW * 0.5, 318, 'rgba(230, 240, 248, 0.9)', 18, 48, 12, 0.8);
-        showToast('Sosok menabur Garam Kasar! Giliranmu berikutnya terikat!', 2.1);
-        setSpeech('“Duduk diamlah. Garam ini menahan giliranmu.”');
+        spawnParticles(W * 0.5, 256, 'rgba(220, 232, 240, 0.9)', 14, 38, 10, 0.8);
+        showToast('sosok menabur garam — giliranmu berikutnya terikat.', 2.0);
+        setSpeech('diam dulu di kursimu.');
       }
     } else if (itemId === 'mirror') {
       AUDIO.playMirror();
-      state.mirrorFx = 1.25;
-      spawnParticles(CW * 0.5, 224, 'rgba(195, 178, 250, 0.92)', 16, 56, 10, 0.75);
-
-      const wasKnownByPlayer = state.playerPeek !== null || isDeckCertain();
+      state.mirrorFx = 1.2;
+      spawnParticles(164, 218, 'rgba(186, 170, 238, 0.9)', 14, 44, 8, 0.75);
+      var wasKnown = state.playerPeek !== null || isDeckCertain();
       topSlip.type = topSlip.type === 'suci' ? 'kutukan' : 'suci';
       topSlip.inverted = !topSlip.inverted;
-
-      if (state.playerPeek !== null) {
-        state.playerPeek = topSlip.type;
-      }
-      if (state.entityPeek !== null) {
-        state.entityPeek = topSlip.type;
-      }
-      if (!wasKnownByPlayer) {
-        state.topInvertedUnknown = true;
-      }
+      if (state.playerPeek !== null) state.playerPeek = topSlip.type;
+      if (state.entityPeek !== null) state.entityPeek = topSlip.type;
+      if (!wasKnown) state.topInvertedUnknown = true;
 
       if (isPlayer) {
-        if (state.playerPeek !== null) {
-          showToast('Cermin Retak membalik bilah menjadi ' + (state.playerPeek === 'kutukan' ? 'KUTUKAN!' : 'SUCI!'), 2.4);
-        } else {
-          showToast('Cermin Retak membalik sifat bilah teratas!', 2.2);
-        }
-        setSpeech('“Cermin tua itu memelintir nasib... menarik.”');
+        showToast(state.playerPeek !== null
+          ? 'cermin membalik bilah menjadi ' + (state.playerPeek === 'kutukan' ? 'kutukan.' : 'suci.')
+          : 'cermin retak membalik sifat bilah teratas.', 2.2);
+        setSpeech('cermin tua itu memelintir nasib...');
       } else {
-        showToast('Sosok mengangkat Cermin Retak — bilah teratas dibalik!', 2.1);
-        setSpeech('“Apa yang putih jadi merah... atau sebaliknya.”');
+        showToast('sosok membalik bilah teratas dengan cermin retak.', 2.0);
+        setSpeech('yang putih jadi merah... atau sebaliknya.');
       }
     } else if (itemId === 'mantra') {
       AUDIO.playMantra();
       state.mantraActive = true;
       state.mantraFx = 1.4;
-      state.entityAngryGlow = 0.75;
-      spawnParticles(CW * 0.5, 224, 'rgba(255, 118, 52, 0.95)', 20, 62, -18, 0.85);
-      AUDIO.vibrate([35, 30, 50], function () { triggerShake(false); });
+      state.entityAngryGlow = 0.78;
+      spawnParticles(W * 0.5, 214, 'rgba(242, 112, 48, 0.92)', 16, 48, -16, 0.85);
+      AUDIO.vibrate([30, 25, 45], function () { triggerShake(false); });
       if (isPlayer) {
-        showToast('Mantra Lilin berkobar! Tarikan berikutnya = 2× Kerusakan!', 2.3);
-        setSpeech('“Api berlipat ganda... awas kalau mengenai dirimu sendiri.”');
+        showToast('mantra lilin aktif — tarikan berikut memadamkan 2 lilin.', 2.2);
+        setSpeech('api berlipat dua... hati-hati mengenai dirimu.');
       } else {
-        if (proAudio) proAudio.playVocalHorror('guttural_groan', 0, 0.1, -0.5, 0.95);
-        showToast('Sosok merapal Mantra Lilin! Kerusakan berikutnya 2×!', 2.1);
-        setSpeech('“Dua lilin sekaligus. Mari kita lihat seberapa terang nyawamu.”');
+        AUDIO.playEntityGroan(true);
+        showToast('sosok merapal mantra lilin (2x padam).', 2.0);
+        setSpeech('dua lilin sekaligus. lihat seberapa terang nyawamu.');
       }
     }
   }
 
   function isDeckCertain() {
-    let s = 0;
-    let k = 0;
-    for (let i = 0; i < state.deck.length; i++) {
-      if (state.deck[i].type === 'suci') s++;
-      else k++;
+    var s = 0, k = 0;
+    for (var i = 0; i < state.deck.length; i++) {
+      if (state.deck[i].type === 'suci') s++; else k++;
     }
     return s === 0 || k === 0;
   }
@@ -774,71 +1087,63 @@
   function executeDraw(actor, target) {
     if (state.deck.length === 0) return;
 
+    clearDollSpelling();
     state.phase = 'animating';
-    const slip = state.deck.shift();
+    var slip = state.deck.shift();
     state.slipsDrawnTotal++;
 
-    // Clear per-slip peek & unknown inversion flag now that it's being revealed
     state.playerPeek = null;
     state.entityPeek = null;
     state.topInvertedUnknown = false;
 
-    const damage = state.mantraActive ? 2 : 1;
+    var damage = state.mantraActive ? 2 : 1;
     state.mantraActive = false;
 
-    // Dramatic vacuum silence right before doubled-damage Mantra draw or final round draw!
     if (damage > 1 || state.round >= state.maxRounds || state.hardMode) {
-      if (proAudio) {
-        proAudio.triggerVacuumSilence(1.2, AUDIO.ambientGain);
-      }
-      AUDIO.cutAmbientSilence(1200);
+      AUDIO.triggerVacuumSilence(1.1);
     } else if (slip.type === 'kutukan' || state.playerCandles === 1 || state.entityCandles === 1) {
-      AUDIO.cutAmbientSilence(950);
+      AUDIO.cutAmbientSilence(880);
     }
 
     AUDIO.playSlipSlide();
     if (actor === 'entity') {
-      state.entityLunge = target === 'player' ? 1.0 : 0.45;
+      state.entityLunge = target === 'player' ? 1.0 : 0.42;
     }
 
-    // Start 2D canvas flip animation
     state.slipAnim = {
       actor: actor,
       target: target,
       type: slip.type,
       t: 0,
-      dur: 1.05,
+      dur: 1.02,
       revealed: false
     };
 
     updateUI();
 
-    // Mid-animation reveal beat
-    scheduleTask(0.46, function () {
+    scheduleTask(0.45, function () {
       if (state.slipAnim) state.slipAnim.revealed = true;
       state.revealedHistory.push(slip.type);
       AUDIO.playSlipReveal(slip.type === 'kutukan');
 
-      const destY = target === 'player' ? 305 : 162;
+      var destY = target === 'player' ? 256 : 168;
       if (slip.type === 'kutukan') {
-        spawnParticles(CW * 0.5, destY, 'rgba(255, 68, 52, 0.95)', 22, 85, 25, 0.85);
+        spawnParticles(W * 0.5, destY, 'rgba(240, 62, 48, 0.95)', 18, 62, 20, 0.85);
         resolveCandleDamage(actor, target, damage);
       } else {
-        spawnParticles(CW * 0.5, destY, 'rgba(250, 224, 155, 0.92)', 16, 54, -10, 0.75);
+        spawnParticles(W * 0.5, destY, 'rgba(242, 214, 148, 0.9)', 14, 42, -8, 0.72);
         triggerFlash(false);
         resolveSafeOutcome(actor, target);
       }
       updateUI();
     });
 
-    // Post-animation turn transition
-    scheduleTask(1.38, function () {
+    scheduleTask(1.34, function () {
       state.slipAnim = null;
       state.entityLunge = 0;
 
-      // Check victory / defeat first
       if (state.playerCandles <= 0) {
-        triggerGameOver(actor === 'player');
+        triggerDreadAndScare(actor === 'player');
         return;
       }
       if (state.entityCandles <= 0) {
@@ -846,16 +1151,9 @@
         return;
       }
 
-      // Determine next turn owner (Buckshot Roulette momentum rule)
-      let nextOwner;
-      if (slip.type === 'suci' && actor === target) {
-        // Drew Suci for self -> BONUS TURN!
-        nextOwner = actor;
-      } else {
-        // Otherwise turn passes to opponent (salt skip checked inside beginTurn)
-        nextOwner = actor === 'player' ? 'entity' : 'player';
-      }
-
+      var nextOwner = (slip.type === 'suci' && actor === target)
+        ? actor
+        : (actor === 'player' ? 'entity' : 'player');
       beginTurn(nextOwner);
     });
   }
@@ -864,79 +1162,70 @@
     AUDIO.playCandleSnuff(damage > 1);
 
     if (target === 'player') {
-      const actualDmg = Math.min(state.playerCandles, damage);
-      for (let i = 0; i < actualDmg; i++) {
-        const idx = state.playerCandles - 1 - i;
-        spawnCandleSmoke('player', idx, state.playerMaxCandles);
+      var actualDmg = Math.min(state.playerCandles, damage);
+      for (var i = 0; i < actualDmg; i++) {
+        spawnCandleSmoke('player', state.playerCandles - 1 - i, state.playerMaxCandles);
       }
       state.playerCandles = Math.max(0, state.playerCandles - damage);
       state.damageTakenTotal += actualDmg;
-
-      // Dramatic sudden pitch-black plunge & slow eye dark adaptation back to remaining candlelight!
-      if (darkAdapt) darkAdapt.triggerFlash(1.0);
-      state.snuffBlackout = damage > 1 ? 0.34 : 0.22;
+      state.entityProximity = clamp(state.entityProximity + 0.14, 0, 1);
+      state.darkBlind = damage > 1 ? 0.95 : 0.78;
 
       if (state.playerCandles === 1) {
-        state.whisperTimer = 9.0 + Math.random() * 5.0;
-        scheduleTask(0.85, function () {
-          if (state.phase !== 'gameover' && state.phase !== 'victory' && state.playerCandles === 1 && proAudio) {
-            const side = Math.random() < 0.5 ? -0.9 : 0.9;
-            proAudio.playVocalHorror('whisper_close', side, 0, 0.7, 0.92);
+        state.whisperTimer = 8.5 + Math.random() * 4.5;
+        scheduleTask(0.8, function () {
+          if (state.phase !== 'gameover' && state.phase !== 'victory' && state.playerCandles === 1) {
+            AUDIO.playVocalHorror('whisper_close', Math.random() < 0.5 ? -0.9 : 0.9, 0, 0.7, 0.9);
           }
         });
       }
 
       triggerFlash(true);
-      AUDIO.vibrate(damage > 1 ? [90, 45, 130] : [80, 40, 70], function () {
-        triggerShake(true);
-      });
+      AUDIO.vibrate(damage > 1 ? [90, 40, 120] : [75, 35, 65], function () { triggerShake(true); });
 
       if (actor === 'player') {
-        setSpeech(pick(TAUNTS.playerKutukanSelf));
-        showToast('BILAH KUTUKAN! -' + actualDmg + ' Lilin Nyawamu padam!', 1.8);
+        setSpeech(pick(WHISPERS.playerKutukanSelf));
+        showToast('bilah kutukan — ' + actualDmg + ' lilin nyawamu padam.', 1.8);
       } else {
-        setSpeech(pick(TAUNTS.entityHitsPlayer));
-        showToast('Sosok membakarmu! -' + actualDmg + ' Lilin Nyawa padam!', 1.8);
+        setSpeech(pick(WHISPERS.entityHitsPlayer));
+        showToast('sosok membakarmu — ' + actualDmg + ' lilin nyawa padam.', 1.8);
       }
     } else {
-      const actualDmg = Math.min(state.entityCandles, damage);
-      for (let i = 0; i < actualDmg; i++) {
-        const idx = state.entityCandles - 1 - i;
-        spawnCandleSmoke('entity', idx, state.entityMaxCandles);
+      var eDmg = Math.min(state.entityCandles, damage);
+      for (var j = 0; j < eDmg; j++) {
+        spawnCandleSmoke('entity', state.entityCandles - 1 - j, state.entityMaxCandles);
       }
       state.entityCandles = Math.max(0, state.entityCandles - damage);
       state.entityHurt = 1.0;
       state.entityAngryGlow = 1.0;
+      state.darkBlind = 0.42;
 
-      // Subtle dark dip when entity's crimson candle snuffs out + 3-formant guttural groan
-      if (darkAdapt) darkAdapt.triggerFlash(0.55);
       AUDIO.playEntityGroan(true);
-      if (proAudio) proAudio.playVocalHorror('guttural_groan', 0, 0.1, -0.5, damage > 1 ? 1.05 : 0.9);
-      AUDIO.vibrate([45, 30, 60], function () { triggerShake(false); });
+      AUDIO.vibrate([45, 25, 55], function () { triggerShake(false); });
 
       if (actor === 'player') {
-        setSpeech(pick(TAUNTS.entityHit));
-        showToast('KUTUKAN MENGENAI SOSOK! -' + actualDmg + ' Lilin Merah padam!', 1.8);
+        setSpeech(pick(WHISPERS.entityHit));
+        showToast('kutukan mengenai sosok — ' + eDmg + ' lilin merah padam.', 1.8);
       } else {
-        setSpeech(pick(TAUNTS.entitySelfKutukan));
-        showToast('Sosok menarik Kutukan sendiri! -' + actualDmg + ' Lilin Merah!', 1.8);
+        setSpeech(pick(WHISPERS.entitySelfKutukan));
+        showToast('sosok menarik kutukan sendiri — ' + eDmg + ' lilin merah padam.', 1.8);
       }
     }
   }
 
   function resolveSafeOutcome(actor, target) {
     if (actor === 'player' && target === 'player') {
-      setSpeech(pick(TAUNTS.playerSuciSelf));
-      showToast('BILAH SUCI! Lilin aman + BONUS GILIRAN!', 1.7);
+      setSpeech(pick(WHISPERS.playerSuciSelf));
+      showToast('bilah suci — lilin aman, bonus giliran.', 1.6);
     } else if (actor === 'player' && target === 'entity') {
-      setSpeech(pick(TAUNTS.entitySafeFromPlayer));
-      showToast('Bilah Suci — Sosok tak terluka. Giliran berpindah.', 1.7);
+      setSpeech(pick(WHISPERS.entitySafeFromPlayer));
+      showToast('bilah suci — giliran berpindah ke seberang.', 1.6);
     } else if (actor === 'entity' && target === 'entity') {
-      setSpeech(pick(TAUNTS.entitySelfSuci));
-      showToast('Sosok menarik Bilah Suci — Bonus Giliran Sosok!', 1.6);
+      setSpeech(pick(WHISPERS.entitySelfSuci));
+      showToast('sosok menarik bilah suci — bonus giliran.', 1.6);
     } else {
-      setSpeech(pick(TAUNTS.entityMissesPlayer));
-      showToast('Bilah Suci! Lilinmu selamat!', 1.7);
+      setSpeech(pick(WHISPERS.entityMissesPlayer));
+      showToast('bilah suci — lilinmu selamat.', 1.6);
     }
   }
 
@@ -948,96 +1237,70 @@
       return;
     }
 
-    // Count remaining slips fairly (AI only counts deck composition, never hidden order unless peeked)
-    let remSuci = 0;
-    let remKutukan = 0;
-    for (let i = 0; i < state.deck.length; i++) {
-      if (state.deck[i].type === 'suci') remSuci++;
-      else remKutukan++;
+    var remSuci = 0, remKutukan = 0;
+    for (var i = 0; i < state.deck.length; i++) {
+      if (state.deck[i].type === 'suci') remSuci++; else remKutukan++;
     }
-    const total = state.deck.length;
-    const pKutukan = remKutukan / total;
-    const knownTop = state.entityPeek || (remSuci === 0 ? 'kutukan' : (remKutukan === 0 ? 'suci' : null));
-
-    const canUseItems = state.hardMode || state.round >= 2;
+    var total = state.deck.length;
+    var pKutukan = remKutukan / total;
+    var knownTop = state.entityPeek || (remSuci === 0 ? 'kutukan' : (remKutukan === 0 ? 'suci' : null));
+    var canUseItems = state.hardMode || state.round >= 2;
 
     if (canUseItems && state.entityItems.length > 0) {
-      // 1. Use Kemenyan if uncertain
-      const idxIncense = state.entityItems.indexOf('incense');
-      if (idxIncense !== -1 && knownTop === null && total > 1) {
-        state.entityItems.splice(idxIncense, 1);
+      var idxInc = state.entityItems.indexOf('incense');
+      if (idxInc !== -1 && knownTop === null && total > 1) {
+        state.entityItems.splice(idxInc, 1);
         applyItemEffect('entity', 'incense');
-        updateUI();
-        scheduleTask(1.05, entityThinkStep);
-        return;
-      }
-
-      // 2. If knows top is SUCI and holds Cermin Retak -> flip into guaranteed KUTUKAN and attack!
-      const idxMirror = state.entityItems.indexOf('mirror');
-      if (idxMirror !== -1 && knownTop === 'suci') {
-        const shouldFlip = state.hardMode || state.playerCandles <= 2 || state.entityItems.indexOf('mantra') !== -1 || Math.random() < 0.72;
-        if (shouldFlip) {
-          state.entityItems.splice(idxMirror, 1);
-          applyItemEffect('entity', 'mirror');
-          updateUI();
-          scheduleTask(1.05, entityThinkStep);
-          return;
-        }
-      }
-
-      // 3. Use Garam Kasar to chain turns when confident or low HP
-      const idxSalt = state.entityItems.indexOf('salt');
-      if (idxSalt !== -1 && !state.playerSkipped && total >= 2 && (knownTop === 'kutukan' || pKutukan >= 0.5 || state.entityCandles === 1)) {
-        state.entityItems.splice(idxSalt, 1);
-        applyItemEffect('entity', 'salt');
         updateUI();
         scheduleTask(1.0, entityThinkStep);
         return;
       }
 
-      // 4. Use Mantra Lilin when attacking with known Kutukan or high odds
-      const idxMantra = state.entityItems.indexOf('mantra');
-      if (idxMantra !== -1 && !state.mantraActive && state.playerCandles >= 2 && (knownTop === 'kutukan' || pKutukan >= 0.68)) {
-        state.entityItems.splice(idxMantra, 1);
+      var idxMir = state.entityItems.indexOf('mirror');
+      if (idxMir !== -1 && knownTop === 'suci') {
+        if (state.hardMode || state.playerCandles <= 2 || state.entityItems.indexOf('mantra') !== -1 || Math.random() < 0.72) {
+          state.entityItems.splice(idxMir, 1);
+          applyItemEffect('entity', 'mirror');
+          updateUI();
+          scheduleTask(1.0, entityThinkStep);
+          return;
+        }
+      }
+
+      var idxSalt = state.entityItems.indexOf('salt');
+      if (idxSalt !== -1 && !state.playerSkipped && total >= 2 && (knownTop === 'kutukan' || pKutukan >= 0.5 || state.entityCandles === 1)) {
+        state.entityItems.splice(idxSalt, 1);
+        applyItemEffect('entity', 'salt');
+        updateUI();
+        scheduleTask(0.95, entityThinkStep);
+        return;
+      }
+
+      var idxMan = state.entityItems.indexOf('mantra');
+      if (idxMan !== -1 && !state.mantraActive && state.playerCandles >= 2 && (knownTop === 'kutukan' || pKutukan >= 0.68)) {
+        state.entityItems.splice(idxMan, 1);
         applyItemEffect('entity', 'mantra');
         updateUI();
-        scheduleTask(1.05, entityThinkStep);
+        scheduleTask(1.0, entityThinkStep);
         return;
       }
     }
 
-    // Choose target: 'player' (attack) vs 'entity' (draw self for bonus turn)
-    let target = 'player';
-
-    if (knownTop === 'kutukan') {
-      target = 'player';
-    } else if (knownTop === 'suci') {
-      target = 'entity';
-    } else {
-      // Probabilistic decision (slightly more fallible in Normal Babak 1, sharp in Babak 2-3 & Kliwon)
-      const noise = (!state.hardMode && state.round === 1) ? (Math.random() - 0.5) * 0.24 : (Math.random() - 0.5) * 0.08;
-      if (pKutukan + noise >= 0.52) {
-        target = 'player';
-      } else {
-        target = 'entity';
-      }
+    var target = 'player';
+    if (knownTop === 'kutukan') target = 'player';
+    else if (knownTop === 'suci') target = 'entity';
+    else {
+      var noise = (!state.hardMode && state.round === 1) ? (Math.random() - 0.5) * 0.24 : (Math.random() - 0.5) * 0.08;
+      target = (pKutukan + noise >= 0.52) ? 'player' : 'entity';
     }
 
     AUDIO.playWoodTap(0.15, true);
     state.fingerTapAnim = 1.0;
-
-    if (target === 'player') {
-      setSpeech('“Bilah ini untukmu...”');
-    } else {
-      setSpeech('“Aku tarik sendiri bilah ini...”');
-    }
-
-    scheduleTask(0.52, function () {
-      executeDraw('entity', target);
-    });
+    setSpeech(target === 'player' ? 'bilah ini untukmu...' : 'aku tarik sendiri yang ini...');
+    scheduleTask(0.50, function () { executeDraw('entity', target); });
   }
 
-  /* ---------------- ROUND CLEAR, VICTORY & GAME OVER ---------------- */
+  /* ---------------- ROUND CLEAR, DREAD-BEAT JUMPSCARE & ENDINGS ---------------- */
   function handleEntityDefeated() {
     state.roundsCleared++;
     if (state.roundsCleared > save.bestStreak) {
@@ -1050,189 +1313,248 @@
         if (!state.kliwonWinRecorded) {
           state.kliwonWinRecorded = true;
           save.hardWins++;
+          unlockEnding('taruhan_kliwon');
           writeSave(save);
         }
         state.phase = 'kliwon_choice';
         AUDIO.playGamelanSting('victory');
-        dom.kliwonTitle.textContent = 'BABAK ' + state.round + ' KLIWON TAKLUK!';
+        dom.kliwonTitle.textContent = 'babak ' + state.round + ' kliwon selesai';
         dom.kliwonDesc.textContent =
-          'Runtutan saat ini: ' + state.roundsCleared + ' Babak (Rekor: ' + save.bestStreak + '). ' +
-          'Bawa jiwamu pulang sekarang, atau teruskan taruhan tanpa batas?';
-        dom.modalKliwon.classList.remove('hidden');
+          'runtutan saat ini ' + state.roundsCleared + ' babak (rekor ' + save.bestStreak + '). ' +
+          'kamu boleh pamit pulang sekarang, atau teruskan taruhan sampai subuh.';
+        dom.modalKliwon.hidden = false;
         updateUI();
         return;
       }
-
-      // Advance to Babak 2 / 3 in Kliwon
       AUDIO.playGamelanSting('deal');
-      showToast('Lilin Merah Sosok padam! Memasuki Babak ' + (state.round + 1) + '...', 2.1);
-      setSpeech('“Belum selesai... malam Kliwon masih menagihmu.”');
-      scheduleTask(2.0, function () { setupRound(state.round + 1); });
+      showToast('lilin merahnya padam — masuk babak ' + (state.round + 1) + '.', 2.0);
+      setSpeech('belum selesai... malam kliwon masih panjang.');
+      scheduleTask(1.9, function () { setupRound(state.round + 1); });
       return;
     }
 
-    // Normal mode (3 Babak Ritual)
     if (state.round < state.maxRounds) {
       AUDIO.playGamelanSting('deal');
-      showToast('Babak ' + state.round + ' dimenangkan! Lilin dinyalakan ulang...', 2.1);
-      setSpeech('“Satu babak kau menang... tapi api di babak berikutnya lebih kejam.”');
-      scheduleTask(2.1, function () { setupRound(state.round + 1); });
+      showToast('babak ' + state.round + ' selesai — lilin dinyalakan ulang.', 2.0);
+      setSpeech('satu babak lewat... kursi ini belum kosong.');
+      scheduleTask(2.0, function () { setupRound(state.round + 1); });
     } else {
-      triggerVictory();
+      // Babak 3 cleared -> initiate Pamit Pulang dismissal ritual!
+      startHoldEvent('dismiss', 'player');
     }
   }
 
-  function triggerGameOver(selfInflicted) {
+  // Loop 6 & 8: 0.35s vacuum dread-beat -> 0.85s 3-frame lunging jumpscare -> Game Over!
+  function triggerDreadAndScare(selfInflicted, customReason, deathKind) {
+    if (state.phase === 'dread_beat' || state.phase === 'jumpscare' || state.phase === 'gameover') return;
+    clearTasks();
+    clearScareReturnTimer();
+    clearDollSpelling();
+    state.phase = 'dread_beat';
+    state.helpOpen = false;
+    state.parentPaused = false;
+    state.paused = false;
+    state.holdEvent = null;
+    state.holdPointerId = null;
+    state.scareTimer = 0;
+    state.scareSelfInflicted = !!selfInflicted;
+    state.scareCustomReason = customReason || '';
+    state.scareDeathKind = deathKind || (selfInflicted ? 'self_kutukan' : 'entity_kutukan');
+    AUDIO.setShielding(false);
+    dom.btnRitualHold.classList.remove('held');
+    dom.dealBanner.hidden = true;
+    dom.toastMsg.hidden = true;
+    dom.modalHelp.hidden = true;
+    dom.modalKliwon.hidden = true;
+    dom.scareReturn.hidden = true;
+    dom.edgeDraft.classList.remove('active');
+    dom.edgeDanger.classList.remove('active');
+    setGameplayHUD(false);
+    AUDIO.playDreadBeat();
+  }
+
+  function finalizeGameOver() {
     state.phase = 'gameover';
     clearTasks();
+    clearScareReturnTimer();
     save.deaths++;
     writeSave(save);
 
+    AUDIO.setShielding(false);
     AUDIO.playGamelanSting('gameover');
-    AUDIO.playEntityGroan(false);
-    if (proAudio) {
-      proAudio.playVocalHorror('shriek_scare', 0, 0, -0.2, 1.0);
-      proAudio.setInfrasound(0.22);
+    AUDIO.setInfrasound(0);
+    document.title = 'lilinmu sudah padam...';
+
+    if (state.scareCustomReason) {
+      dom.gameoverReason.textContent = state.scareCustomReason;
+    } else {
+      dom.gameoverReason.textContent = state.scareSelfInflicted
+        ? 'tanganmu sendiri menarik bilah kutukan terakhir. asap tipis naik dari sumbu yang mati, dan kursi di depanmu mendadak kosong.'
+        : 'sosok di seberang menyodorkan kutukan terakhir. pintu pendopo terkunci dari luar — tinggal kursi kosong dan sisa lilin.';
     }
-    if (FX && typeof FX.triggerCinematicScare === 'function') {
-      FX.triggerCinematicScare({ kind: 'hooded_entity', durationMs: 880 });
+
+    if (dom.gameoverTip) {
+      var tipMap = {
+        draft: 'catatan meja: saat tepi layar membiru dan angin masuk, tekan lalu tahan LINDUNGI LILIN hingga bilah penuh.',
+        surge: 'catatan meja: saat boneka jelangkung bergerak sendiri, tahan TAHAN JELANGKUNG tanpa dilepas sampai tenang.',
+        dismiss: 'catatan meja: di akhir babak terakhir, tahan PAMIT PULANG sampai boneka berhenti tepat di tulisan PULANG.',
+        self_kutukan: 'catatan meja: hitung bilah yang sudah terbuka, atau pakai kemenyan dan cermin sebelum menarik sendiri.',
+        entity_kutukan: 'catatan meja: ikat giliran sosok dengan garam atau balik bilah teratas dengan cermin saat kutukan tersisa banyak.'
+      };
+      dom.gameoverTip.textContent = tipMap[state.scareDeathKind] || tipMap.entity_kutukan;
     }
-    AUDIO.vibrate([120, 40, 180], function () { triggerShake(true); });
-    document.title = 'Lilinmu sudah padam...';
 
-    dom.gameoverReason.textContent = selfInflicted
-      ? 'Tanganmu sendiri menarik bilah kutukan terakhir. Asap tipis naik dari sumbumu yang mati, sementara sosok di seberang tersenyum dalam gelap.'
-      : 'Sosok berkerudung menyodorkan kutukan terakhir tepat ke dadamu. Pintu rumah terkunci dari luar — kursimu kini kosong.';
+    dom.gameoverStats.textContent =
+      (state.hardMode ? 'malam kliwon' : 'ritual standar') + ' • babak ' + state.round +
+      ' • ' + state.slipsDrawnTotal + ' bilah • ' + state.questionsAskedTotal + ' pertanyaan';
 
-    dom.gameoverStats.innerHTML =
-      'Mode: <strong>' + (state.hardMode ? 'Taruhan Kliwon' : 'Ritual Standar') + '</strong><br>' +
-      'Bertahan hingga: <strong>Babak ' + state.round + '</strong> (' + state.roundsCleared + ' babak selesai)<br>' +
-      'Bilah ditarik: <strong>' + state.slipsDrawnTotal + '</strong> • Barang dipakai: <strong>' + state.itemsUsedTotal + '</strong>';
-
-    dom.screenGameover.classList.remove('hidden');
+    dom.toastMsg.hidden = true;
+    dom.dealBanner.hidden = true;
+    dom.screenGameover.hidden = false;
+    setGameplayHUD(false);
     updateUI();
   }
 
-  function triggerVictory() {
+  function triggerVictory(dismissedClean) {
     state.phase = 'victory';
     clearTasks();
+    clearScareReturnTimer();
+    clearDollSpelling();
+    dom.toastMsg.hidden = true;
+    dom.dealBanner.hidden = true;
+    dom.edgeDraft.classList.remove('active');
+    dom.edgeDanger.classList.remove('active');
+    setGameplayHUD(false);
 
     if (!state.hardMode) {
       save.wins++;
-      writeSave(save);
     }
+
+    var flawless = state.damageTakenTotal === 0 && dismissedClean;
+    if (state.hardMode) {
+      unlockEnding('taruhan_kliwon');
+    } else if (flawless) {
+      unlockEnding('pamit_sempurna');
+      unlockEnding('subuh_selamat');
+    } else {
+      unlockEnding('subuh_selamat');
+    }
+    writeSave(save);
 
     AUDIO.playGamelanSting('victory');
-    if (proAudio) proAudio.setInfrasound(0);
-    document.title = 'Subuh — Lilin Tetap Menyala';
+    AUDIO.setInfrasound(0);
+    document.title = 'subuh — lilin tetap menyala';
 
-    const flawless = state.damageTakenTotal === 0;
-
-    if (flawless) {
-      dom.victoryBadge.textContent = state.hardMode ? 'ENDING SEMPURNA • KLIWON' : 'ENDING SEMPURNA (2/2)';
-      dom.victoryTitle.textContent = 'MENANG TANPA TERLUKA';
+    if (state.hardMode) {
+      dom.victoryBadge.textContent = 'ending 3/3 • saksi malam kliwon';
+      dom.victoryTitle.textContent = 'PAMIT SEBELUM SUBUH';
       dom.victoryDesc.textContent =
-        'Tak satu pun Lilin Nyawamu pernah padam! Sang Penjaga Meja menundukkan kerudungnya dalam bungkam, seluruh lilin merahnya retak berkeping, dan namamu terhapus selamanya dari kitab taruhan.';
+        'kamu mengantar jelangkung pulang di tengah malam kliwon. lilin merah di seberang retak menjadi abu, dan embun subuh masuk pelan lewat celah papan jati.';
+    } else if (flawless) {
+      dom.victoryBadge.textContent = 'ending 2/3 • pamit sempurna';
+      dom.victoryTitle.textContent = 'PULANG TANPA LUKA';
+      dom.victoryDesc.textContent =
+        'tak satu pun lilinmu padam, dan boneka jelangkung berhenti tepat di tulisan pulang. kursi jati di seberang berderit mundur pelan, lalu rumah kembali hening.';
     } else {
-      dom.victoryBadge.textContent = state.hardMode ? 'KEMENANGAN TARUHAN KLIWON' : 'ENDING UTAMA (1/2)';
-      dom.victoryTitle.textContent = 'LILIN TETAP MENYALA';
+      dom.victoryBadge.textContent = 'ending 1/3 • lilin tetap menyala';
+      dom.victoryTitle.textContent = 'SUBUH MENYINGSING';
       dom.victoryDesc.textContent =
-        'Cahaya subuh menerobos celah papan kayu lapuk. Meski beberapa lilinmu sempat padam oleh kutukan, nyala terakhirmu bertahan hingga sosok berkerudung hitam luruh menjadi abu kemenyan.';
+        'cahaya pagi tipis menyusup dari celah pendopo. nyala lilin terakhirmu bertahan sampai mantra pamit selesai, menyisakan bau kemenyan dingin di atas meja.';
     }
 
-    dom.victoryStats.innerHTML =
-      'Mode: <strong>' + (state.hardMode ? 'Taruhan Kliwon (Endless/Hard)' : 'Ritual Standar (3 Babak)') + '</strong><br>' +
-      'Babak Ditaklukkan: <strong>' + state.roundsCleared + '</strong> • Lilin Padam: <strong>' + state.damageTakenTotal + '</strong><br>' +
-      'Total Menang: <strong>' + save.wins + '</strong> • Rekor Babak: <strong>' + save.bestStreak + '</strong>';
+    dom.victoryEndingsBar.innerHTML = ENDINGS_META.map(function (em) {
+      var ok = save.endings.indexOf(em.id) !== -1;
+      return '<span class="ending-pill' + (ok ? ' unlocked' : '') + '">' + (ok ? '✓ ' : '') + em.label + '</span>';
+    }).join('');
 
-    dom.screenVictory.classList.remove('hidden');
+    dom.victoryStats.textContent =
+      'babak ' + state.roundsCleared + ' • lilin padam ' + state.damageTakenTotal +
+      ' • angin dilewati ' + state.draftsSurvived + ' • total selamat ' + save.wins;
+
+    dom.screenVictory.hidden = false;
     updateUI();
   }
 
   /* ---------------- UI SYNCHRONIZATION ---------------- */
   function updateUI() {
-    // Remaining deck counts (honest without leaking unknown Mirror flips)
-    let origSuci = 0;
-    let origKutukan = 0;
-    for (let i = 0; i < state.deck.length; i++) {
-      const s = state.deck[i];
-      const shownType = (state.topInvertedUnknown && i === 0) ? s.originalType : s.type;
-      if (shownType === 'suci') origSuci++;
-      else origKutukan++;
+    var origSuci = 0, origKutukan = 0;
+    for (var i = 0; i < state.deck.length; i++) {
+      var s = state.deck[i];
+      var shown = (state.topInvertedUnknown && i === 0) ? s.originalType : s.type;
+      if (shown === 'suci') origSuci++; else origKutukan++;
     }
 
-    dom.hudDeckCount.textContent = 'Sisa ' + state.deck.length;
-    dom.hudSuciLeft.textContent = state.topInvertedUnknown ? origSuci + '~' : String(origSuci);
-    dom.hudKutukanLeft.textContent = state.topInvertedUnknown ? origKutukan + '~' : String(origKutukan);
+    dom.hudDeckCount.textContent = state.deck.length + ' bilah';
+    dom.hudSuciLeft.textContent = state.topInvertedUnknown ? (origSuci + '~') : String(origSuci);
+    dom.hudKutukanLeft.textContent = state.topInvertedUnknown ? (origKutukan + '~') : String(origKutukan);
 
-    // Turn pill
-    const isPlayerActive = state.phase === 'player_turn';
-    dom.turnIndicator.textContent = isPlayerActive
-      ? 'GILIRANMU'
-      : (state.phase === 'entity_turn' ? 'GILIRAN SOSOK' : 'RITUAL');
-    dom.turnIndicator.className = 'turn-pill ' + (isPlayerActive ? 'turn-player' : 'turn-entity');
+    var isPlayer = state.phase === 'player_turn';
+    dom.turnIndicator.textContent = isPlayer
+      ? 'giliranmu'
+      : (state.phase === 'entity_turn' ? 'giliran seberang'
+        : (state.holdEvent ? (state.holdEvent.kind === 'dismiss' ? 'pamit pulang' : 'waspada') : 'ritual'));
+    dom.turnIndicator.className = 'turn-tag ' + (isPlayer ? 'player' : 'entity');
 
-    // Danger vignette at 1 candle
-    const lowDanger = state.playerCandles === 1 && state.phase !== 'start' && state.phase !== 'victory';
-    dom.vignette.classList.toggle('danger-low', lowDanger);
+    // Optical edge cues
+    var inGame = state.phase !== 'start' && state.phase !== 'victory' && state.phase !== 'gameover';
+    dom.edgeDanger.classList.toggle('active', inGame && state.playerCandles === 1);
+    dom.edgeDraft.classList.toggle('active', inGame && state.draftStrength > 0.25);
 
-    // Active status chips
-    const chips = [];
-    if (state.mantraActive) {
-      chips.push('<span class="effect-chip chip-mantra">MANTRA 2×</span>');
+    // Toggle hold panel vs tactical panel
+    var inHold = !!state.holdEvent;
+    dom.ritualHoldWrap.hidden = !inHold;
+    dom.tacticalWrap.hidden = inHold;
+
+    // Status chips
+    var chips = [];
+    if (state.holdEvent) {
+      if (state.holdEvent.kind === 'draft') chips.push('<span class="effect-chip chip-salt">angin dingin</span>');
+      else if (state.holdEvent.kind === 'surge') chips.push('<span class="effect-chip chip-peek-kutukan">jelangkung bergerak</span>');
+      else chips.push('<span class="effect-chip chip-mantra">mantra pamit</span>');
     }
-    if (state.entitySkipped) {
-      chips.push('<span class="effect-chip chip-salt">SOSOK TERIKAT</span>');
-    }
-    if (state.playerSkipped) {
-      chips.push('<span class="effect-chip chip-salt">KAMU TERIKAT</span>');
-    }
-    if (state.playerPeek === 'suci') {
-      chips.push('<span class="effect-chip chip-peek-suci">ASAP: SUCI</span>');
-    } else if (state.playerPeek === 'kutukan') {
-      chips.push('<span class="effect-chip chip-peek-kutukan">ASAP: KUTUKAN</span>');
-    }
-    if (chips.length === 0) {
-      chips.push('<span class="chip-idle">Meja tenang...</span>');
-    }
+    if (state.mantraActive) chips.push('<span class="effect-chip chip-mantra">mantra 2x</span>');
+    if (state.entitySkipped) chips.push('<span class="effect-chip chip-salt">seberang terikat</span>');
+    if (state.playerSkipped) chips.push('<span class="effect-chip chip-salt">kamu terikat</span>');
+    if (state.playerPeek === 'suci') chips.push('<span class="effect-chip chip-peek-suci">asap: suci</span>');
+    else if (state.playerPeek === 'kutukan') chips.push('<span class="effect-chip chip-peek-kutukan">asap: kutukan</span>');
+    if (chips.length === 0) chips.push('<span class="chip-idle">meja tenang</span>');
     dom.activeEffects.innerHTML = chips.join('');
 
     // Revealed history pips
     if (state.revealedHistory.length === 0) {
-      dom.revealedHistory.innerHTML = '<span class="hist-label">Belum terbuka</span>';
+      dom.revealedHistory.innerHTML = '<span class="hist-label">belum terbuka</span>';
     } else {
-      let html = '<span class="hist-label">Terbuka:</span>';
-      const maxShow = Math.min(8, state.revealedHistory.length);
-      for (let i = state.revealedHistory.length - maxShow; i < state.revealedHistory.length; i++) {
-        const cls = state.revealedHistory[i] === 'kutukan' ? 'hist-kutukan' : 'hist-suci';
-        html += '<span class="hist-pip ' + cls + '"></span>';
+      var html = '<span class="hist-label">terbuka</span>';
+      var start = Math.max(0, state.revealedHistory.length - 8);
+      for (var h = start; h < state.revealedHistory.length; h++) {
+        html += '<span class="hist-pip ' + (state.revealedHistory[h] === 'kutukan' ? 'hist-kutukan' : 'hist-suci') + '"></span>';
       }
       dom.revealedHistory.innerHTML = html;
     }
 
     // Entity inventory summary
     if (state.entityItems.length === 0) {
-      dom.entityInvSummary.textContent = 'Sosok: tidak pegang barang';
+      dom.entityInvSummary.textContent = 'seberang: kosong';
     } else {
-      const names = state.entityItems.map(function (id) { return ITEMS[id].name.split(' ')[0]; });
-      dom.entityInvSummary.textContent = 'Sosok (' + state.entityItems.length + '): ' + names.join(', ');
+      var names = state.entityItems.map(function (id) { return ITEMS[id].name.toLowerCase(); });
+      dom.entityInvSummary.textContent = 'seberang: ' + names.join(', ');
     }
 
-    // Render 4 Player Inventory Slots
-    const canAct = state.phase === 'player_turn' && !state.paused && state.deck.length > 0;
-    let slotsHtml = '';
-    for (let i = 0; i < 4; i++) {
-      const itemId = state.playerItems[i];
+    // 4 Player Item Slots
+    var canAct = state.phase === 'player_turn' && !state.paused && state.deck.length > 0;
+    var slotsHtml = '';
+    for (var slot = 0; slot < 4; slot++) {
+      var itemId = state.playerItems[slot];
       if (!itemId) {
-        slotsHtml += '<button class="item-slot empty" type="button" disabled><span class="item-name">Kosong</span></button>';
+        slotsHtml += '<button class="item-slot empty" type="button" disabled><span class="item-name">—</span></button>';
       } else {
-        const item = ITEMS[itemId];
+        var it = ITEMS[itemId];
         slotsHtml +=
-          '<button class="item-slot type-' + item.id + '" type="button" data-slot="' + i + '"' +
-          (canAct ? '' : ' disabled') + ' title="' + item.desc + '">' +
-          '<span class="item-icon">' + item.svg + '</span>' +
-          '<span class="item-name">' + item.name + '</span>' +
-          '<span class="item-hint">' + item.short + '</span>' +
+          '<button class="item-slot type-' + it.id + '" type="button" data-slot="' + slot + '"' +
+          (canAct ? '' : ' disabled') + ' title="' + it.desc + '">' +
+          '<span class="item-icon">' + it.svg + '</span>' +
+          '<span class="item-name">' + it.name + '</span>' +
+          '<span class="item-hint">' + it.short + '</span>' +
           '</button>';
       }
     }
@@ -1240,871 +1562,758 @@
 
     dom.btnDrawSelf.disabled = !canAct;
     dom.btnDrawEntity.disabled = !canAct;
+    dom.btnAskDoll.disabled = !canAct || state.askedThisDeal;
+    dom.askSub.textContent = state.askedThisDeal ? 'sudah tanya' : 'jelangkung';
   }
 
-  /* ---------------- CANVAS 2D SCENE RENDERER ---------------- */
-  function getCandlePos(side, index, maxCandles) {
-    const spread = maxCandles <= 2 ? 78 : (maxCandles === 3 ? 62 : 52);
-    const startX = CW * 0.5 - ((maxCandles - 1) * spread) * 0.5;
-    return {
-      x: startX + index * spread,
-      y: side === 'entity' ? 168 : 374
-    };
-  }
+  /* ============================================================================
+     ARTISANAL 240x360 CANDLELIT JAVANESE SÉANCE TABLE RENDERER
+     ============================================================================ */
+  function renderScene() {
+    var t = state.time;
 
-  function renderCanvas() {
-    const t = state.time;
-    const tension = computeTension();
-    const flicker = 0.91 + Math.sin(t * 11.3) * 0.045 + Math.sin(t * 23.7) * 0.03 + Math.cos(t * 7.1) * 0.025;
-
-    // Room brightness responds to total lit candles (plunges darkly when few remain)
-    const totalLit = state.playerCandles + state.entityCandles;
-    const totalMax = Math.max(2, state.playerMaxCandles + state.entityMaxCandles);
-    const lightRatio = 0.22 + (totalLit / totalMax) * 0.78;
-
-    // 1. Pitch-black aged Javanese house wall backdrop
-    const wallGrad = ctx.createLinearGradient(0, 0, 0, 195);
-    wallGrad.addColorStop(0, '#040303');
-    wallGrad.addColorStop(0.55, '#090605');
-    wallGrad.addColorStop(1, '#050303');
-    ctx.fillStyle = wallGrad;
-    ctx.fillRect(0, 0, CW, CH);
-
-    // Subtle aged Javanese timber planks & soot seams on the back wall
-    ctx.strokeStyle = 'rgba(34, 21, 14, 0.36)';
-    ctx.lineWidth = 1;
-    for (let x = 22; x < CW; x += 36) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, 185);
-      ctx.stroke();
+    // Loop 8: Dread-Beat pitch black -> 3-Frame Lunging Jumpscare!
+    if (state.phase === 'dread_beat') {
+      dstCtx.fillStyle = '#020202';
+      dstCtx.fillRect(0, 0, W, H);
+      return;
     }
-    // Horizontal aged wooden wall beam molding
-    ctx.fillStyle = 'rgba(12, 7, 5, 0.72)';
-    ctx.fillRect(0, 144, CW, 12);
-    ctx.strokeStyle = 'rgba(72, 46, 30, 0.24)';
-    ctx.beginPath();
-    ctx.moveTo(0, 144);
-    ctx.lineTo(CW, 144);
-    ctx.stroke();
-
-    // Procedural damp plaster grunge over the Javanese back wall
-    if (FX && typeof FX.applyGrunge === 'function') {
-      FX.applyGrunge(ctx, 0, 0, CW, 195, 'plaster', 0.44, 41);
+    if (state.phase === 'jumpscare') {
+      if (ART && ART.drawLungingScare) {
+        ART.drawLungingScare(dstCtx, W, H, getEntityKind(), clamp(state.scareTimer / 0.85, 0, 1));
+      } else {
+        dstCtx.fillStyle = '#180406';
+        dstCtx.fillRect(0, 0, W, H);
+      }
+      return;
     }
 
-    // Flickering warm oil-lamp (lampu teplok) ambient wall halo behind the entity
-    const lampGrad = ctx.createRadialGradient(CW * 0.5, 114, 10, CW * 0.5, 124, 198);
-    const lampAlpha = (0.21 * lightRatio) * flicker;
-    if (state.mantraActive || state.entityAngryGlow > 0.25) {
-      lampGrad.addColorStop(0, 'rgba(215, 76, 38, ' + (lampAlpha + 0.07).toFixed(3) + ')');
-      lampGrad.addColorStop(0.5, 'rgba(112, 24, 16, ' + (lampAlpha * 0.5).toFixed(3) + ')');
+    var tension = computeTension();
+    var swayX = Math.round(state.lookX * 10);
+    var draft = state.draftStrength;
+    var shieldMul = (state.holdEvent && state.holdEvent.holding && state.holdEvent.kind === 'draft') ? 0.25 : 1.0;
+    var effectiveDraft = draft * shieldMul;
+
+    var flicker = 0.90 + Math.sin(t * 10.7) * 0.045 + Math.sin(t * 21.3) * 0.03 + Math.cos(t * 6.4) * 0.025;
+    if (effectiveDraft > 0.1) flicker *= (0.72 + Math.sin(t * 34) * 0.16);
+
+    var totalLit = Math.max(0, state.playerCandles + state.entityCandles);
+    var totalMax = Math.max(2, state.playerMaxCandles + state.entityMaxCandles);
+    var lightRatio = 0.24 + (totalLit / totalMax) * 0.76;
+
+    // 1. BACK JAVANESE PENDOPO WALL (per-pixel baked plaster + dark teak timber planks)
+    srcCtx.fillStyle = '#080605';
+    srcCtx.fillRect(0, 0, W, H);
+    if (wallTex) {
+      srcCtx.save();
+      srcCtx.globalAlpha = 0.72;
+      srcCtx.drawImage(wallTex, swayX * 0.35 - 6, 0, W + 12, 174);
+      srcCtx.restore();
+    }
+
+    // Dark teak pendopo wall pillars & horizontal lintel beam
+    srcCtx.fillStyle = '#110b08';
+    for (var px = 14; px < W; px += 42) {
+      srcCtx.fillRect(px + swayX * 0.35, 0, 3, 168);
+    }
+    srcCtx.fillStyle = '#0d0806';
+    srcCtx.fillRect(0, 140, W, 12);
+    // Faint dark doorway alcove behind opposite chair
+    srcCtx.fillStyle = '#050404';
+    srcCtx.fillRect(66 + swayX * 0.35, 22, 108, 124);
+    srcCtx.strokeStyle = '#241812';
+    srcCtx.lineWidth = 2;
+    srcCtx.strokeRect(66 + swayX * 0.35, 22, 108, 124);
+
+    // 2. OPPOSITE ANTIQUE TEAK CHAIR BACKREST
+    var chairShift = Math.sin(t * 1.4) * (state.entityProximity * 1.2);
+    var cx = W * 0.5 + swayX * 0.55 + chairShift;
+    srcCtx.fillStyle = '#1c120c';
+    srcCtx.fillRect(cx - 34, 88, 5, 68);
+    srcCtx.fillRect(cx + 29, 88, 5, 68);
+    srcCtx.fillRect(cx - 34, 88, 68, 7);
+    srcCtx.fillRect(cx - 30, 106, 60, 4);
+    srcCtx.fillRect(cx - 30, 122, 60, 4);
+
+    // 3. MULTI-FRAME 6 FPS UNCANNY ENTITY PORTRAIT ACROSS THE TABLE!
+    drawEntityAcrossTable(t, cx, tension);
+
+    // Peripheral shadow apparition fake-out on far left/right pendopo edge
+    if (state.peekerAlpha > 0.02 && state.peekerSide !== 0 && portraits.shadow[0]) {
+      srcCtx.save();
+      srcCtx.globalAlpha = state.peekerAlpha * 0.72;
+      var pFrame = (Math.floor(t * 6) % 2);
+      var pxEdge = state.peekerSide < 0 ? -18 : W - 54;
+      srcCtx.drawImage(portraits.shadow[pFrame], pxEdge + swayX * 0.3, 44, 72, 94);
+      srcCtx.restore();
+    }
+
+    // 4. ANTIQUE TEAK TABLE PERSPECTIVE TRAPEZOID (y = 152 .. 360)
+    srcCtx.save();
+    srcCtx.beginPath();
+    srcCtx.moveTo(16 + swayX * 0.4, 152);
+    srcCtx.lineTo(W - 16 + swayX * 0.4, 152);
+    srcCtx.lineTo(W + 24 + swayX * 0.9, H);
+    srcCtx.lineTo(-24 + swayX * 0.9, H);
+    srcCtx.closePath();
+    srcCtx.clip();
+
+    if (woodTex) {
+      srcCtx.drawImage(woodTex, swayX * 0.6 - 10, 152, W + 20, 210);
     } else {
-      lampGrad.addColorStop(0, 'rgba(232, 138, 56, ' + lampAlpha.toFixed(3) + ')');
-      lampGrad.addColorStop(0.5, 'rgba(118, 46, 18, ' + (lampAlpha * 0.44).toFixed(3) + ')');
-    }
-    lampGrad.addColorStop(1, 'rgba(5, 3, 3, 0)');
-    ctx.fillStyle = lampGrad;
-    ctx.fillRect(0, 0, CW, 220);
-
-    // 1b. Peripheral silent shadows peeking behind the hooded entity on Babak 2 & 3 (or Kliwon)
-    if (peripheral && (state.round >= 2 || state.hardMode)) {
-      peripheral.draw(ctx, CW, 210, t);
+      srcCtx.fillStyle = '#2c1c12';
+      srcCtx.fillRect(0, 152, W, 208);
     }
 
-    // 2. Sang Penjaga Meja (Chiaroscuro 6-7 FPS Hooded Entity across the table)
-    drawEntity(t, flicker, lightRatio);
+    // Subtle dark bevel shading & table planks perspective lines
+    var tblGrad = srcCtx.createLinearGradient(0, 152, 0, H);
+    tblGrad.addColorStop(0, 'rgba(6, 4, 3, 0.72)');
+    tblGrad.addColorStop(0.24, 'rgba(18, 10, 6, 0.24)');
+    tblGrad.addColorStop(0.75, 'rgba(10, 6, 4, 0.42)');
+    tblGrad.addColorStop(1, 'rgba(3, 2, 2, 0.88)');
+    srcCtx.fillStyle = tblGrad;
+    srcCtx.fillRect(0, 152, W, H - 152);
 
-    // 3. Weathered Javanese Teak Ritual Table (wood grunge + burned wax rings + scratch marks)
-    drawTable(t, flicker, lightRatio);
-
-    // 3b. Creepy long shadowed fingers gripping & tapping over the weathered wood rim
-    drawEntityHand(CW * 0.5 - 94, 154, -1, 0, t, flicker);
-    drawEntityHand(CW * 0.5 + 94, 154, 1, state.fingerTapAnim, t, flicker);
-
-    // 4. Salt Binding Rings (if Garam Kasar active)
-    if (state.entitySkipped) {
-      drawSaltRing(CW * 0.5, 166, 108, 22, t);
+    srcCtx.strokeStyle = 'rgba(12, 7, 4, 0.45)';
+    srcCtx.lineWidth = 1;
+    for (var pl = -2; pl <= 2; pl++) {
+      srcCtx.beginPath();
+      srcCtx.moveTo(W * 0.5 + pl * 36 + swayX * 0.45, 152);
+      srcCtx.lineTo(W * 0.5 + pl * 58 + swayX * 0.9, H);
+      srcCtx.stroke();
     }
-    if (state.playerSkipped) {
-      drawSaltRing(CW * 0.5, 366, 122, 24, t);
+    srcCtx.restore();
+
+    // Far table lip edge highlight
+    srcCtx.fillStyle = '#3d281a';
+    srcCtx.fillRect(16 + swayX * 0.4, 152, W - 32, 2);
+
+    // Gnarled shadowy fingers gripping far table edge (taps when idle/thinking!)
+    drawEntityFingers(t, swayX);
+
+    // 5. YELLOWED HAND-DRAWN JELANGKUNG RITUAL PAPER BOARD
+    drawJelangkungBoard(swayX, t);
+
+    // 6. BRASS KEMENYAN INCENSE BRAZIER (PEDUPAAN) ON LEFT
+    drawIncenseBrazier(t, swayX);
+
+    // 7. RITUAL BAMBOO SLIPS DECK ON RIGHT-CENTER
+    drawBambooDeck(t, swayX);
+
+    // 8. HANDCRAFTED JELANGKUNG DOLL + DYNAMIC CAST SHADOW
+    drawJelangkungDoll(t, swayX, effectiveDraft);
+
+    // 9. ENTITY CRIMSON CANDLES (FAR) & PLAYER WHITE TALLOW CANDLES (NEAR)
+    for (var ei = 0; ei < state.entityMaxCandles; ei++) {
+      var ePos = getCandlePos('entity', ei, state.entityMaxCandles);
+      var eLit = ei < state.entityCandles;
+      drawCandle(ePos.x + swayX * 0.52, ePos.y, eLit, true, t + ei * 1.1, effectiveDraft);
+    }
+    for (var pi = 0; pi < state.playerMaxCandles; pi++) {
+      var pPos = getCandlePos('player', pi, state.playerMaxCandles);
+      var pLit = pi < state.playerCandles;
+      drawCandle(pPos.x + swayX * 0.85, pPos.y, pLit, false, t + pi * 1.5, effectiveDraft);
     }
 
-    // 5. Entity Blood-Red Candles (Top row)
-    for (let i = 0; i < state.entityMaxCandles; i++) {
-      const pos = getCandlePos('entity', i, state.entityMaxCandles);
-      drawCandle(pos.x, pos.y, i < state.entityCandles, true, t + i * 1.3, flicker, 0.86);
-    }
+    // 10. DEAL PREVIEW FAN OR ACTIVE SLIP FLIP ANIMATION
+    if (state.dealPreviewTimer > 0) drawDealPreview(swayX);
+    if (state.slipAnim) drawSlipAnimation(swayX);
 
-    // 6. Center Bamboo Ritual Slips (Deal Preview OR Stack)
-    if (state.dealPreviewTimer > 0) {
-      drawDealPreview(t);
-    } else {
-      drawSlipStack(t);
-    }
-
-    // 7. Kemenyan Incense Smoke / Cermin Retak FX over center stack
-    if (state.incenseFx > 0 || state.playerPeek !== null) {
-      drawIncenseAura(t);
+    // 11. SALT RING / MIRROR SHIMMER / MANTRA GLOW EFFECTS
+    if (state.entitySkipped || state.saltFx > 0) {
+      srcCtx.save();
+      srcCtx.strokeStyle = 'rgba(214, 226, 234, ' + (state.saltFx > 0 ? 0.72 : 0.42) + ')';
+      srcCtx.setLineDash([2, 3]);
+      srcCtx.beginPath();
+      srcCtx.ellipse(W * 0.5 + swayX * 0.55, 166, 74, 10, 0, 0, Math.PI * 2);
+      srcCtx.stroke();
+      srcCtx.restore();
     }
     if (state.mirrorFx > 0) {
-      drawMirrorFlash();
+      srcCtx.save();
+      srcCtx.strokeStyle = 'rgba(190, 174, 240, ' + clamp(state.mirrorFx, 0, 0.85) + ')';
+      srcCtx.lineWidth = 1.5;
+      srcCtx.beginPath();
+      srcCtx.moveTo(154 + swayX * 0.7, 198);
+      srcCtx.lineTo(176 + swayX * 0.7, 236);
+      srcCtx.moveTo(178 + swayX * 0.7, 202);
+      srcCtx.lineTo(156 + swayX * 0.7, 232);
+      srcCtx.stroke();
+      srcCtx.restore();
     }
 
-    // 8. Animated Drawn / Flipping Slip
-    if (state.slipAnim) {
-      drawActiveSlipAnim();
+    // 12. PARTICLES & VOLUMETRIC DUST MOTES
+    drawParticles(swayX);
+    if (ART && state.dustMotes.length) {
+      ART.updateAndDrawDust(srcCtx, state.dustMotes, 0.016, t, W, H,
+        effectiveDraft > 0.2 ? 'rgba(155, 198, 220, 0.45)' : 'rgba(235, 198, 142, 0.42)');
     }
 
-    // 9. Player Warm Beeswax Candles (Bottom row)
-    for (let i = 0; i < state.playerMaxCandles; i++) {
-      const pos = getCandlePos('player', i, state.playerMaxCandles);
-      drawCandle(pos.x, pos.y, i < state.playerCandles, false, t + i * 1.7 + 4, flicker, 1.0);
+    // Cold blue veil tint over srcCtx during icy draft so renderNightPass preserves chilling palette!
+    if (effectiveDraft > 0.05) {
+      srcCtx.fillStyle = 'rgba(42, 94, 138, ' + (effectiveDraft * 0.34).toFixed(3) + ')';
+      srcCtx.fillRect(0, 0, W, H);
     }
 
-    // 10. Particles & Floating Dust Motes
-    drawParticles();
-
-    // 11. Dark Adaptation Plunge when Lilin Nyawa snuffs out (pitch-black drop -> slow eye recovery)
-    if (state.snuffBlackout > 0.005) {
-      ctx.save();
-      ctx.fillStyle = 'rgba(2, 1, 2, ' + Math.min(0.95, state.snuffBlackout * 3.4).toFixed(3) + ')';
-      ctx.fillRect(0, 0, CW, CH);
-      ctx.restore();
-    }
-    if (darkAdapt) {
-      const fVal = darkAdapt.getFlash();
-      const snuffTint = fVal > 0.01
-        ? 'rgba(8, 2, 2, ' + (fVal * 0.92).toFixed(3) + ')'
-        : undefined;
-      darkAdapt.draw(ctx, CW, CH, snuffTint);
+    // Shielding hand silhouette edges when player holds LINDUNGI LILIN
+    if (state.holdEvent && state.holdEvent.holding && state.holdEvent.kind === 'draft') {
+      srcCtx.fillStyle = 'rgba(14, 9, 7, 0.75)';
+      srcCtx.beginPath();
+      srcCtx.moveTo(0, 290); srcCtx.lineTo(54, 238); srcCtx.lineTo(74, 290); srcCtx.closePath();
+      srcCtx.fill();
+      srcCtx.beginPath();
+      srcCtx.moveTo(W, 290); srcCtx.lineTo(W - 54, 238); srcCtx.lineTo(W - 74, 290); srcCtx.closePath();
+      srcCtx.fill();
     }
 
-    // 12. Chiaroscuro Analog Post-FX (film grain + optical vignette + crimson stress at 1 candle!)
-    if (FX && typeof FX.drawPostFX === 'function') {
-      FX.drawPostFX(ctx, CW, CH, t, tension, 'chiaroscuro');
-    }
-  }
+    // 13. ROUTE THROUGH HORROR ARTISANAL PER-PIXEL CANDLELIGHT + BAYER 4x4 DITHER PASS!
+    if (ART && ART.renderNightPass) {
+      var beamX = W * 0.5 + swayX * 0.45 + Math.sin(t * 7.3) * 3.5 + effectiveDraft * 22;
+      var beamY = 216 + Math.cos(t * 5.9) * 2.5 - state.entityProximity * 14;
+      var baseRadius = 112 + lightRatio * 84 - effectiveDraft * 34;
+      var power = (0.98 + lightRatio * 0.58) * flicker - effectiveDraft * 0.28;
+      var amb = 0.14 + lightRatio * 0.12;
+      var chroma = (effectiveDraft > 0.35 || state.mantraActive || tension > 0.72) ? 2 : (tension > 0.48 ? 1 : 0);
 
-  function drawEntity(t, flicker, lightRatio) {
-    // Quantized 6 FPS recoil clock when entity's red candle burns out!
-    const recoilT = (FX && typeof FX.uncannyTime === 'function')
-      ? FX.uncannyTime(t, 6)
-      : Math.floor(t * 6) / 6;
-    const isHurt = state.entityHurt > 0.01;
-    const breath = Math.sin(t * 1.45) * 2.4;
-    const hurtShakeX = isHurt ? Math.sin(recoilT * 97.3) * 11.5 * state.entityHurt : 0;
-    const hurtRecoilY = isHurt ? (-15 + Math.cos(recoilT * 61.7) * 5.5) * state.entityHurt : 0;
-    const hurtTilt = isHurt ? Math.sin(recoilT * 73.1) * 0.19 * state.entityHurt : 0;
-    const lungeY = state.entityLunge * 15;
-
-    const ex = CW * 0.5 + hurtShakeX;
-    const ey = 104 + breath + hurtRecoilY + lungeY;
-    const angry = Math.max(state.entityAngryGlow, state.mantraActive ? 0.68 : 0);
-    const agitated = isHurt || angry > 0.45 || state.entityLunge > 0.35;
-
-    const rimColor = angry > 0.25
-      ? 'rgba(235, 68, 46, ' + ((0.32 + angry * 0.42) * flicker).toFixed(2) + ')'
-      : 'rgba(232, 146, 66, ' + ((0.24 + lightRatio * 0.2) * flicker).toFixed(2) + ')';
-    const eyeColor = angry > 0.28
-      ? 'rgba(255, 64, 48, ' + (0.92 * flicker).toFixed(2) + ')'
-      : 'rgba(255, 194, 104, ' + (0.86 * flicker).toFixed(2) + ')';
-
-    // Broad hunched lower cloak silhouette grounding the entity behind the far wood edge
-    ctx.save();
-    ctx.translate(ex, ey);
-    ctx.rotate(state.entityTilt + hurtTilt);
-
-    // Oppressive dark aura behind shoulders
-    const backAura = ctx.createRadialGradient(0, 6, 18, 0, 8, 122);
-    backAura.addColorStop(0, 'rgba(0, 0, 0, 0.92)');
-    backAura.addColorStop(0.65, 'rgba(2, 1, 2, 0.58)');
-    backAura.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = backAura;
-    ctx.beginPath();
-    ctx.arc(0, 8, 122, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Extended hunched shoulders fading into the table shadow
-    const shGrad = ctx.createLinearGradient(0, -10, 0, 74);
-    shGrad.addColorStop(0, '#0d0908');
-    shGrad.addColorStop(0.55, '#070505');
-    shGrad.addColorStop(1, '#020202');
-    ctx.fillStyle = shGrad;
-    ctx.beginPath();
-    ctx.moveTo(-112, 74);
-    ctx.quadraticCurveTo(-92, 2, -52, -16);
-    ctx.lineTo(52, -16);
-    ctx.quadraticCurveTo(92, 2, 112, 74);
-    ctx.closePath();
-    ctx.fill();
-
-    // Eerie candlelit shoulder rim glow (warm flickering edge light from candles below)
-    ctx.strokeStyle = rimColor;
-    ctx.lineWidth = 2.0;
-    ctx.beginPath();
-    ctx.moveTo(-104, 62);
-    ctx.quadraticCurveTo(-86, 4, -50, -16);
-    ctx.moveTo(104, 62);
-    ctx.quadraticCurveTo(86, 4, 50, -16);
-    ctx.stroke();
-
-    // Soft secondary candlelight bounce beneath shoulders
-    const rimGlow = ctx.createRadialGradient(0, 56, 12, 0, 44, 108);
-    rimGlow.addColorStop(0, angry > 0.25
-      ? 'rgba(220, 46, 32, ' + (0.16 * flicker).toFixed(3) + ')'
-      : 'rgba(238, 148, 62, ' + (0.14 * lightRatio * flicker).toFixed(3) + ')');
-    rimGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = rimGlow;
-    ctx.fillRect(-115, -20, 230, 96);
-    ctx.restore();
-
-    // Flagship 6-7 FPS Chiaroscuro Hooded Entity via HorrorFX
-    if (FX && typeof FX.drawChiaroscuroGhost === 'function') {
-      FX.drawChiaroscuroGhost(ctx, ex, ey, 1.28, 'hooded_entity', t, 1, {
-        agitated: agitated,
-        eyeColor: eyeColor,
-        rimColor: rimColor,
-        fps: isHurt ? 6 : 7,
-        tilt: state.entityTilt + hurtTilt,
-        jitter: isHurt ? 2.6 : (0.65 + angry * 0.9)
+      ART.renderNightPass(srcCtx, dstCtx, outImg, {
+        mode: effectiveDraft > 0.42 ? 'flashlight' : 'candle',
+        beamCx: beamX,
+        beamCy: beamY,
+        beamRadius: clamp(baseRadius, 78, 210),
+        beamPower: clamp(power, 0.62, 1.58),
+        ambient: amb,
+        flash: state.flashAmt,
+        darkBlind: state.darkBlind,
+        panic: tension,
+        time: t,
+        chromaShift: chroma
       });
-    }
-
-    // Subtle candle-reflection pinpoint halos over the sunken eyes when agitated/mantra
-    if (angry > 0.22 || isHurt) {
-      ctx.save();
-      ctx.translate(ex, ey);
-      ctx.rotate(state.entityTilt + hurtTilt);
-      ctx.fillStyle = angry > 0.28
-        ? 'rgba(255, 42, 34, ' + (0.28 * flicker).toFixed(2) + ')'
-        : 'rgba(255, 178, 86, ' + (0.18 * flicker).toFixed(2) + ')';
-      ctx.beginPath();
-      ctx.arc(-9, -33, 6.5, 0, Math.PI * 2);
-      ctx.arc(9, -32.5, 6.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-
-  function drawEntityHand(x, y, dir, tapAnim, t, flicker) {
-    ctx.save();
-    ctx.translate(x, y);
-
-    // Subtle uncanny 6 FPS idle finger micro-twitch on Babak 2+ or entity turn
-    const ut = (FX && typeof FX.uncannyTime === 'function') ? FX.uncannyTime(t, 6) : Math.floor(t * 6) / 6;
-    const idleTwitch = (state.round >= 2 || state.hardMode || state.phase === 'entity_turn')
-      ? Math.sin(ut * 11.3 + dir * 2.1) * 0.9
-      : 0;
-
-    // Dark wrist/sleeve shadow cuff gripping the far edge of the table
-    ctx.fillStyle = 'rgba(5, 3, 3, 0.92)';
-    ctx.beginPath();
-    ctx.ellipse(dir * 7, -2, 16, 6.5, dir * 0.14, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 4 gaunt, elongated shadowed fingers resting/tapping over the wood edge
-    const lengths = [16, 22, 20, 14];
-    for (let i = 0; i < 4; i++) {
-      const fx = (i - 1.5) * 6.4 * dir;
-      const isTapping = (i === 1 && tapAnim > 0);
-      const lift = isTapping ? -Math.sin(tapAnim * Math.PI) * 6.5 : (i === 2 ? idleTwitch : 0);
-      const len = lengths[i];
-      const angle = (i - 1.5) * 0.075 * dir;
-
-      ctx.save();
-      ctx.translate(fx, 0);
-      ctx.rotate(angle);
-
-      // Cast dark shadow on the tabletop beneath each finger
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.62)';
-      ctx.beginPath();
-      ctx.ellipse(1.5, len * 0.55 + 3, 2.8, len * 0.52, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Gaunt bony finger gradient (candlelit pale ridge fading into deep shadow)
-      const fGrad = ctx.createLinearGradient(-2.2, 0, 2.2, len);
-      fGrad.addColorStop(0, '#2a201c');
-      fGrad.addColorStop(0.55, '#665448');
-      fGrad.addColorStop(1, '#3b2e28');
-      ctx.fillStyle = fGrad;
-      ctx.strokeStyle = 'rgba(18, 12, 10, 0.85)';
-      ctx.lineWidth = 0.9;
-
-      ctx.beginPath();
-      ctx.moveTo(-2.3, -2 + lift);
-      ctx.lineTo(2.3, -2 + lift);
-      ctx.lineTo(1.7, len - 3 + lift);
-      ctx.quadraticCurveTo(0, len + 2 + lift, -1.7, len - 3 + lift);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Knuckle crease & candlelit highlight ridge
-      ctx.strokeStyle = 'rgba(218, 168, 118, ' + (0.24 * flicker).toFixed(2) + ')';
-      ctx.lineWidth = 0.8;
-      ctx.beginPath();
-      ctx.moveTo(-0.5, 2 + lift);
-      ctx.lineTo(-0.4, len - 5 + lift);
-      ctx.stroke();
-
-      ctx.strokeStyle = 'rgba(14, 9, 7, 0.68)';
-      ctx.beginPath();
-      ctx.moveTo(-1.8, len * 0.46 + lift);
-      ctx.lineTo(1.8, len * 0.46 + lift);
-      ctx.stroke();
-
-      // Long dark fingernail tip
-      ctx.fillStyle = '#17100e';
-      ctx.beginPath();
-      ctx.moveTo(-1.3, len - 3 + lift);
-      ctx.lineTo(1.3, len - 3 + lift);
-      ctx.lineTo(0, len + 3.2 + lift);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.restore();
-    }
-    ctx.restore();
-  }
-
-  function drawTable(t, flicker, lightRatio) {
-    // Tabletop trapezoid
-    const topY = 154;
-    const botY = CH;
-    const topLeft = 36;
-    const topRight = CW - 36;
-
-    const tableGrad = ctx.createLinearGradient(0, topY, 0, botY);
-    tableGrad.addColorStop(0, '#180f0a');
-    tableGrad.addColorStop(0.45, '#24160f');
-    tableGrad.addColorStop(1, '#110a07');
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(topLeft, topY);
-    ctx.lineTo(topRight, topY);
-    ctx.lineTo(CW + 14, botY);
-    ctx.lineTo(-14, botY);
-    ctx.closePath();
-    ctx.fillStyle = tableGrad;
-    ctx.fill();
-
-    // Clip procedural wood grunge, scorch marks & scratch grooves inside the tabletop!
-    ctx.clip();
-
-    if (FX && typeof FX.applyGrunge === 'function') {
-      FX.applyGrunge(ctx, 0, topY, CW, CH - topY, 'wood', 0.48, 73);
-    }
-
-    // Woodgrain plank seams
-    ctx.strokeStyle = 'rgba(8, 4, 3, 0.68)';
-    ctx.lineWidth = 1.4;
-    const seamY = [196, 246, 304, 366];
-    for (let i = 0; i < seamY.length; i++) {
-      ctx.beginPath();
-      ctx.moveTo(0, seamY[i]);
-      ctx.lineTo(CW, seamY[i]);
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(105, 68, 42, 0.14)';
-      ctx.beginPath();
-      ctx.moveTo(0, seamY[i] + 1.4);
-      ctx.lineTo(CW, seamY[i] + 1.4);
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(8, 4, 3, 0.68)';
-    }
-
-    // Old frantic fingernail scratch marks & ritual knife gouges etched into the teak
-    const scratches = [
-      [58, 174, 72, 188], [63, 173, 76, 186], [68, 175, 79, 185],
-      [284, 172, 272, 187], [289, 174, 278, 188],
-      [42, 278, 76, 294], [46, 283, 72, 296],
-      [298, 298, 326, 316], [292, 304, 318, 319],
-      [52, 344, 82, 352], [276, 346, 314, 358]
-    ];
-    for (let s = 0; s < scratches.length; s++) {
-      const sc = scratches[s];
-      ctx.strokeStyle = 'rgba(6, 3, 2, 0.62)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(sc[0], sc[1]);
-      ctx.lineTo(sc[2], sc[3]);
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(154, 108, 72, 0.18)';
-      ctx.lineWidth = 0.7;
-      ctx.beginPath();
-      ctx.moveTo(sc[0] + 0.8, sc[1] + 0.9);
-      ctx.lineTo(sc[2] + 0.8, sc[3] + 0.9);
-      ctx.stroke();
-    }
-
-    // Burned candle wax rings & dark scorch marks baked into the wood beneath candle slots
-    for (let i = 0; i < state.entityMaxCandles; i++) {
-      const ep = getCandlePos('entity', i, state.entityMaxCandles);
-      drawWaxBurnRing(ep.x, ep.y + 3, true);
-    }
-    for (let i = 0; i < state.playerMaxCandles; i++) {
-      const pp = getCandlePos('player', i, state.playerMaxCandles);
-      drawWaxBurnRing(pp.x, pp.y + 4, false);
-    }
-
-    // Worn ritual cloth / aged batik center mat
-    ctx.fillStyle = 'rgba(24, 14, 11, 0.78)';
-    ctx.strokeStyle = 'rgba(145, 98, 56, 0.36)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(106, 190);
-    ctx.lineTo(CW - 106, 190);
-    ctx.lineTo(CW - 82, 286);
-    ctx.lineTo(82, 286);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Subtle fabric texture inside ritual mat
-    if (FX && typeof FX.applyGrunge === 'function') {
-      FX.applyGrunge(ctx, 82, 190, CW - 164, 96, 'fabric', 0.25, 19);
-    }
-
-    // Faint carved Javanese ritual sigil circle on cloth
-    ctx.strokeStyle = state.mantraActive
-      ? 'rgba(255, 110, 48, 0.62)'
-      : 'rgba(195, 148, 92, 0.2)';
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.ellipse(CW * 0.5, 238, 54, 24, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(CW * 0.5, 238, 38, 16, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Dynamic candlelight warm wash across the table center
-    const poolAlpha = (0.16 * lightRatio) * flicker;
-    const pool = ctx.createRadialGradient(CW * 0.5, 250, 12, CW * 0.5, 260, 178);
-    pool.addColorStop(0, state.mantraActive
-      ? 'rgba(255, 108, 42, ' + (poolAlpha + 0.12).toFixed(3) + ')'
-      : 'rgba(246, 168, 72, ' + poolAlpha.toFixed(3) + ')');
-    pool.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = pool;
-    ctx.fillRect(0, topY, CW, CH - topY);
-
-    ctx.restore();
-
-    // Far edge bevel highlight
-    ctx.strokeStyle = 'rgba(136, 90, 54, 0.44)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(topLeft, topY);
-    ctx.lineTo(topRight, topY);
-    ctx.stroke();
-
-    // Side labels subtle on wood
-    ctx.fillStyle = 'rgba(205, 168, 134, 0.38)';
-    ctx.font = '700 9px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('LILIN SOSOK (' + state.entityCandles + '/' + state.entityMaxCandles + ')', CW * 0.5, 184);
-    ctx.fillText('LILIN NYAWAMU (' + state.playerCandles + '/' + state.playerMaxCandles + ')', CW * 0.5, 408);
-  }
-
-  function drawWaxBurnRing(x, y, isEntity) {
-    ctx.save();
-    // Charred soot scorch ring on wood
-    const scorch = ctx.createRadialGradient(x, y, 4, x, y, 22);
-    scorch.addColorStop(0, 'rgba(4, 2, 2, 0.72)');
-    scorch.addColorStop(0.65, 'rgba(14, 7, 5, 0.38)');
-    scorch.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = scorch;
-    ctx.beginPath();
-    ctx.ellipse(x, y, 22, 8, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Hardened old candle wax puddle ring
-    ctx.strokeStyle = isEntity ? 'rgba(138, 36, 30, 0.34)' : 'rgba(218, 198, 162, 0.28)';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.ellipse(x, y, 14.5, 5.2, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawCandle(x, y, lit, isEntity, phase, flicker, scale) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(scale, scale);
-
-    // Wax base plate shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-    ctx.beginPath();
-    ctx.ellipse(0, 4, 13, 4.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Candle wax pillar (blood-red for entity, warm ivory for player)
-    const w = 13;
-    const h = lit ? 28 : 16;
-    const waxTop = -h;
-    const grad = ctx.createLinearGradient(-w * 0.5, 0, w * 0.5, 0);
-    if (isEntity) {
-      grad.addColorStop(0, lit ? '#591212' : '#2e0d0d');
-      grad.addColorStop(0.5, lit ? '#9f201e' : '#4a1717');
-      grad.addColorStop(1, lit ? '#4a0f0f' : '#250a0a');
     } else {
-      grad.addColorStop(0, lit ? '#8c7a60' : '#473e33');
-      grad.addColorStop(0.5, lit ? '#e7d9bf' : '#6f6251');
-      grad.addColorStop(1, lit ? '#7a6850' : '#3a3229');
+      dstCtx.drawImage(srcCanvas, 0, 0);
+    }
+  }
+
+  function drawEntityAcrossTable(t, cx, tension) {
+    var kind = getEntityKind();
+    var frames = portraits[kind];
+    if (!frames || !frames[0]) return;
+
+    // 2-frame 6 FPS uncanny stutter; frame 2 on lunge or anger!
+    var frameIdx = 0;
+    if (state.entityLunge > 0.35 || state.entityAngryGlow > 0.55 || state.entityHurt > 0.3) {
+      frameIdx = 2;
+    } else if (tension > 0.38 || state.phase === 'entity_turn' || (Math.sin(t * 1.7) > 0.65)) {
+      frameIdx = (Math.floor(t * 6) % 2);
     }
 
-    ctx.fillStyle = grad;
-    pathRoundRect(ctx, -w * 0.5, waxTop, w, h + 2, 2.5);
-    ctx.fill();
+    var sp = frames[frameIdx];
+    var prox = state.entityProximity + state.entityLunge * 0.25;
+    var scale = 0.78 + prox * 0.36;
+    var dw = sp.width * scale * 1.12;
+    var dh = sp.height * scale * 0.86;
+    var bobY = Math.sin(t * 1.6) * 1.6;
+    var hurtX = state.entityHurt > 0 ? Math.sin(t * 52) * state.entityHurt * 5 : 0;
 
-    // Melted wax drip
-    ctx.fillStyle = isEntity ? (lit ? '#b92b27' : '#531b19') : (lit ? '#f2e6cf' : '#7b6c59');
-    ctx.beginPath();
-    ctx.ellipse(0, waxTop + 1, w * 0.5, 2.4, 0, 0, Math.PI * 2);
-    ctx.fill();
-    pathRoundRect(ctx, 2.5, waxTop + 1, 2.6, 8, 1.3);
-    ctx.fill();
+    srcCtx.save();
+    srcCtx.translate(cx + hurtX, 98 + prox * 12 + bobY);
+    srcCtx.rotate(state.entityTilt + (frameIdx === 1 ? 0.04 : 0));
+    srcCtx.globalAlpha = clamp(0.68 + prox * 0.32, 0.65, 1.0);
+    srcCtx.drawImage(sp, -dw * 0.5, -dh * 0.5, dw, dh);
+
+    // Subtle dark shroud shoulders blending into far table shadow
+    srcCtx.fillStyle = 'rgba(6, 4, 4, 0.85)';
+    srcCtx.beginPath();
+    srcCtx.ellipse(0, dh * 0.44, dw * 0.62, 22, 0, 0, Math.PI * 2);
+    srcCtx.fill();
+    srcCtx.restore();
+  }
+
+  function drawEntityFingers(t, swayX) {
+    var tapY = Math.sin(state.fingerTapAnim * Math.PI) * 4;
+    var baseY = 152;
+    var hands = [54 + swayX * 0.45, 174 + swayX * 0.45];
+    var lens = [4, 6, 7, 5];
+
+    for (var h = 0; h < 2; h++) {
+      var hx = hands[h];
+      // Soft dark hand shadow curling from beyond the table lip
+      srcCtx.fillStyle = 'rgba(5, 3, 3, 0.72)';
+      srcCtx.beginPath();
+      srcCtx.ellipse(hx + 6, baseY + 3, 10, 4, 0, 0, Math.PI * 2);
+      srcCtx.fill();
+
+      // Articulated pale-ash weathered fingers gripping over the teak lip
+      for (var i = 0; i < 4; i++) {
+        var fx = hx + i * 3.5;
+        var lift = ((h === 0 && i === 2) || (h === 1 && i === 1)) ? -tapY : 0;
+        var flen = lens[h === 0 ? i : (3 - i)];
+        // Shadow side of finger
+        srcCtx.fillStyle = '#362c25';
+        srcCtx.fillRect(Math.round(fx), Math.round(baseY - 1 + lift), 3, flen + 2);
+        // Pale bone-lit knuckle ridge
+        srcCtx.fillStyle = '#6c5c4e';
+        srcCtx.fillRect(Math.round(fx), Math.round(baseY - 1 + lift), 2, Math.max(2, flen - 1));
+        // Dark fingernail tip
+        srcCtx.fillStyle = '#1f1612';
+        srcCtx.fillRect(Math.round(fx), Math.round(baseY + flen - 1 + lift), 2, 1);
+      }
+    }
+  }
+
+  function drawJelangkungBoard(swayX, t) {
+    var bx = 46 + swayX * 0.68;
+    var by = 174;
+    var bw = 128;
+    var bh = 60;
+
+    // Aged weathered Javanese séance paper laid in perspective (muted sepia, zero blowout)
+    srcCtx.save();
+    srcCtx.fillStyle = '#736149';
+    srcCtx.beginPath();
+    srcCtx.moveTo(bx + 6, by);
+    srcCtx.lineTo(bx + bw - 6, by);
+    srcCtx.lineTo(bx + bw + 4, by + bh);
+    srcCtx.lineTo(bx - 4, by + bh);
+    srcCtx.closePath();
+    srcCtx.fill();
+
+    // Subtle darkened edge vignette on parchment
+    srcCtx.strokeStyle = 'rgba(32, 20, 12, 0.75)';
+    srcCtx.lineWidth = 1.5;
+    srcCtx.stroke();
+    srcCtx.strokeStyle = 'rgba(42, 28, 16, 0.42)';
+    srcCtx.lineWidth = 1;
+    srcCtx.beginPath();
+    srcCtx.moveTo(bx + bw * 0.5, by);
+    srcCtx.lineTo(bx + bw * 0.5, by + bh);
+    srcCtx.moveTo(bx + 2, by + bh * 0.5);
+    srcCtx.lineTo(bx + bw - 2, by + bh * 0.5);
+    srcCtx.stroke();
+
+    // Hand-inked YA / TIDAK / Alphabet Arc / PULANG markings
+    srcCtx.font = 'bold 7px monospace';
+    srcCtx.textAlign = 'center';
+    srcCtx.fillStyle = '#1c1009';
+    srcCtx.fillText('YA', bx + 26, by + 12);
+    srcCtx.fillText('TIDAK', bx + bw - 28, by + 12);
+
+    srcCtx.font = '6px monospace';
+    srcCtx.fillStyle = '#2a1a10';
+    srcCtx.fillText('A B C D E F G H I J K L M', bx + bw * 0.5, by + 26);
+    srcCtx.fillText('N O P Q R S T U V W X Y Z', bx + bw * 0.5, by + 36);
+
+    // PULANG box at bottom (glows subtly during dismissal ritual!)
+    var isDismiss = state.phase === 'dismiss_ritual';
+    srcCtx.fillStyle = isDismiss ? '#6e1410' : '#1c1009';
+    srcCtx.font = 'bold 7px monospace';
+    srcCtx.fillText('PULANG', bx + bw * 0.5, by + 53);
+    if (isDismiss) {
+      srcCtx.strokeStyle = 'rgba(235, 178, 92, ' + (0.45 + Math.sin(t * 7) * 0.35) + ')';
+      srcCtx.strokeRect(bx + bw * 0.5 - 24, by + 45, 48, 11);
+    }
+
+    // Active spelled letter ink halo
+    if (state.dollActiveLetter) {
+      srcCtx.fillStyle = 'rgba(156, 22, 20, 0.28)';
+      srcCtx.beginPath();
+      srcCtx.arc(state.dollX + swayX * 0.68, state.dollY + 8, 9, 0, Math.PI * 2);
+      srcCtx.fill();
+    }
+    srcCtx.restore();
+  }
+
+  function drawIncenseBrazier(t, swayX) {
+    var ix = 30 + swayX * 0.72;
+    var iy = 224;
+    // Brass pedupaan bowl
+    srcCtx.fillStyle = '#4a3420';
+    srcCtx.fillRect(ix - 8, iy + 2, 16, 6);
+    srcCtx.fillStyle = '#684c30';
+    srcCtx.fillRect(ix - 10, iy - 1, 20, 4);
+    srcCtx.fillStyle = '#18100c';
+    srcCtx.fillRect(ix - 7, iy - 2, 14, 3);
+
+    // Glowing red kemenyan embers
+    var glow = 0.65 + Math.sin(t * 5.2) * 0.25 + (state.incenseFx > 0 ? 0.4 : 0);
+    srcCtx.fillStyle = 'rgba(232, 84, 34, ' + clamp(glow, 0.3, 1) + ')';
+    srcCtx.fillRect(ix - 4, iy - 2, 3, 2);
+    srcCtx.fillRect(ix + 1, iy - 3, 3, 2);
+
+    // Rising incense smoke curls
+    srcCtx.strokeStyle = state.incenseFx > 0 ? 'rgba(145, 224, 214, 0.55)' : 'rgba(186, 178, 168, 0.28)';
+    srcCtx.lineWidth = 1;
+    srcCtx.beginPath();
+    srcCtx.moveTo(ix, iy - 4);
+    for (var s = 1; s <= 6; s++) {
+      var sx = ix + Math.sin(t * 2.4 + s * 0.9) * (2.5 + s * 1.1) + state.draftStrength * s * 3.5;
+      srcCtx.lineTo(sx, iy - 4 - s * 7);
+    }
+    srcCtx.stroke();
+  }
+
+  function drawBambooDeck(t, swayX) {
+    var dx = 194 + swayX * 0.72;
+    var dy = 216;
+    var count = state.phase === 'start' ? 4 : state.deck.length;
+
+    // Stacked bamboo slips on right side of table
+    for (var i = 0; i < Math.min(count, 8); i++) {
+      var sy = dy + 16 - i * 2.5;
+      srcCtx.fillStyle = i === Math.min(count, 8) - 1 ? '#5e4630' : '#3d2c1e';
+      srcCtx.fillRect(dx - 11, sy, 22, 14);
+      srcCtx.strokeStyle = '#20150d';
+      srcCtx.strokeRect(dx - 11, sy, 22, 14);
+    }
+
+    // Kemenyan peek aura or Mantra ember aura on top slip!
+    if (count > 0 && state.phase !== 'start' && (state.playerPeek || state.mantraActive)) {
+      srcCtx.strokeStyle = state.playerPeek
+        ? (state.playerPeek === 'kutukan'
+          ? 'rgba(235, 62, 54, ' + (0.65 + Math.sin(t * 8) * 0.25) + ')'
+          : 'rgba(136, 224, 212, ' + (0.65 + Math.sin(t * 8) * 0.25) + ')')
+        : 'rgba(242, 118, 52, ' + (0.62 + Math.sin(t * 9) * 0.28) + ')';
+      srcCtx.lineWidth = 1.5;
+      var topY = dy + 16 - (Math.min(count, 8) - 1) * 2.5;
+      srcCtx.strokeRect(dx - 12, topY - 1, 24, 16);
+    }
+  }
+
+  function drawJelangkungDoll(t, swayX, draft) {
+    var x = state.dollX + swayX * 0.68;
+    var y = state.dollY;
+    var tremble = (state.holdEvent && (state.holdEvent.kind === 'surge' || state.holdEvent.kind === 'dismiss'))
+      ? (Math.sin(t * 42) * 1.8) : 0;
+
+    // Dynamic elongated cast shadow away from candles across the paper board
+    srcCtx.save();
+    srcCtx.fillStyle = 'rgba(8, 5, 4, 0.56)';
+    srcCtx.beginPath();
+    srcCtx.ellipse(x + 9 + draft * 6, y + 6, 15, 5, -0.22, 0, Math.PI * 2);
+    srcCtx.fill();
+
+    srcCtx.translate(x + tremble, y);
+    srcCtx.rotate(state.dollTilt + Math.sin(t * 2.1) * 0.03);
+
+    // Weathered bamboo vertical shaft & handle (bottom touches paper)
+    srcCtx.fillStyle = '#6f5637';
+    srcCtx.fillRect(-1.5, -15, 3, 25);
+    // Horizontal bamboo arms crossbar
+    srcCtx.fillRect(-13, -7, 26, 2.5);
+    // Twine cross-lashing at shoulders
+    srcCtx.fillStyle = '#9a8462';
+    srcCtx.fillRect(-3, -8, 6, 4);
+
+    // Ragged soga-brown & indigo parang batik cloth draped unevenly
+    srcCtx.fillStyle = '#332016';
+    srcCtx.beginPath();
+    srcCtx.moveTo(-10, -6);
+    srcCtx.lineTo(10, -6);
+    srcCtx.lineTo(8, 7);
+    srcCtx.lineTo(3, 5);
+    srcCtx.lineTo(0, 8);
+    srcCtx.lineTo(-4, 6);
+    srcCtx.lineTo(-8, 8);
+    srcCtx.closePath();
+    srcCtx.fill();
+    // Faded ochre batik flecks
+    srcCtx.fillStyle = '#755836';
+    srcCtx.fillRect(-5, -3, 2, 1);
+    srcCtx.fillRect(2, -2, 2, 1);
+    srcCtx.fillRect(-3, 1, 2, 1);
+    srcCtx.fillRect(3, 3, 2, 1);
+
+    // Dark weathered fibrous coconut-shell head (batok kelapa) — unsettling folk craft
+    srcCtx.fillStyle = '#3a2417';
+    srcCtx.beginPath();
+    srcCtx.ellipse(0, -14, 6.5, 5.8, 0, 0, Math.PI * 2);
+    srcCtx.fill();
+    // Subtle dark left-side shell shading & hairline crack
+    srcCtx.fillStyle = '#24150d';
+    srcCtx.beginPath();
+    srcCtx.ellipse(-2, -14, 3.8, 5.2, 0, 0, Math.PI * 2);
+    srcCtx.fill();
+    srcCtx.strokeStyle = '#160c07';
+    srcCtx.lineWidth = 1;
+    srcCtx.beginPath();
+    srcCtx.ellipse(0, -14, 6.5, 5.8, 0, 0, Math.PI * 2);
+    srcCtx.stroke();
+
+    // Uncanny narrow chalk-rimmed hollow eye slits & thin carved slit mouth
+    srcCtx.fillStyle = '#a89c86';
+    srcCtx.fillRect(-4, -15, 3, 2);
+    srcCtx.fillRect(1, -15, 3, 2);
+    srcCtx.fillStyle = '#090504';
+    srcCtx.fillRect(-3, -15, 2, 2);
+    srcCtx.fillRect(2, -15, 2, 2);
+    srcCtx.fillRect(-2, -11, 4, 1);
+
+    // Crooked dried melati (jasmine) strand draped at neck
+    srcCtx.fillStyle = '#bfb7a2';
+    srcCtx.fillRect(3, -9, 2, 1);
+    srcCtx.fillRect(5, -8, 2, 1);
+    srcCtx.fillRect(6, -6, 1, 2);
+
+    srcCtx.restore();
+  }
+
+  function drawCandle(x, y, lit, isEntity, phase, draft) {
+    var cw = isEntity ? 7 : 9;
+    var ch = isEntity ? 17 : 22;
+
+    // Cast shadow pooling on wood beneath candle
+    srcCtx.fillStyle = 'rgba(6, 4, 3, 0.56)';
+    srcCtx.beginPath();
+    srcCtx.ellipse(x + 2, y + 2, cw * 0.9, 3, 0, 0, Math.PI * 2);
+    srcCtx.fill();
+
+    // Wax cylinder body
+    srcCtx.fillStyle = isEntity ? (lit ? '#6e1d1c' : '#3a1414') : (lit ? '#bfb198' : '#5e5549');
+    srcCtx.fillRect(x - cw * 0.5, y - ch, cw, ch);
+    // Wax drip beads
+    srcCtx.fillStyle = isEntity ? '#962b28' : '#d8cdb6';
+    srcCtx.fillRect(x - cw * 0.5 + 1, y - ch, 2, 6);
+    srcCtx.fillRect(x + cw * 0.5 - 2, y - ch, 2, 5);
 
     // Wick
-    ctx.strokeStyle = '#1b1412';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(0, waxTop);
-    ctx.lineTo(0, waxTop - 5);
-    ctx.stroke();
+    srcCtx.fillStyle = '#16110e';
+    srcCtx.fillRect(x - 0.5, y - ch - 3, 1, 3);
 
-    if (lit) {
-      const sway = Math.sin(phase * 4.5) * 1.6 + Math.cos(phase * 9.2) * 0.6;
-      const boost = state.mantraActive ? 1.38 : 1.0;
-      const fh = (14 + Math.sin(phase * 7.8) * 1.6) * boost;
-      const fw = 5.4 * (state.mantraActive ? 1.2 : 1.0);
+    if (!lit) return;
 
-      // Soft warm glow halo
-      const glow = ctx.createRadialGradient(sway * 0.4, waxTop - fh * 0.55, 2, 0, waxTop - fh * 0.45, 34 * boost);
-      if (state.mantraActive || isEntity) {
-        glow.addColorStop(0, 'rgba(255, 118, 48, ' + (0.48 * flicker).toFixed(2) + ')');
-        glow.addColorStop(0.5, 'rgba(215, 52, 24, ' + (0.18 * flicker).toFixed(2) + ')');
-      } else {
-        glow.addColorStop(0, 'rgba(255, 198, 92, ' + (0.46 * flicker).toFixed(2) + ')');
-        glow.addColorStop(0.5, 'rgba(235, 128, 36, ' + (0.16 * flicker).toFixed(2) + ')');
-      }
-      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(0, waxTop - fh * 0.45, 34 * boost, 0, Math.PI * 2);
-      ctx.fill();
+    // Flickering flame (tilts sharply & turns cold blue during draft!)
+    var sway = Math.sin(phase * 11.4) * 1.4 + draft * 6.5;
+    var fH = (isEntity ? 8 : 10) + Math.sin(phase * 17.2) * 1.2 - draft * 2.2;
+    var fW = isEntity ? 3.0 : 3.8;
 
-      // Outer flame teardrop
-      ctx.fillStyle = state.mantraActive ? '#ff5924' : (isEntity ? '#ff6933' : '#f59c2e');
-      ctx.beginPath();
-      ctx.moveTo(0, waxTop - 3);
-      ctx.quadraticCurveTo(-fw, waxTop - fh * 0.55, sway, waxTop - 4 - fh);
-      ctx.quadraticCurveTo(fw, waxTop - fh * 0.55, 0, waxTop - 3);
-      ctx.fill();
-
-      // Inner bright core
-      ctx.fillStyle = '#fff3c4';
-      ctx.beginPath();
-      ctx.moveTo(0, waxTop - 4);
-      ctx.quadraticCurveTo(-fw * 0.45, waxTop - fh * 0.45, sway * 0.55, waxTop - 4 - fh * 0.62);
-      ctx.quadraticCurveTo(fw * 0.45, waxTop - fh * 0.45, 0, waxTop - 4);
-      ctx.fill();
+    var fy = y - ch - 3;
+    srcCtx.save();
+    // Soft organic radial halo (NO rectangular emissive box!)
+    var haloR = isEntity ? 16 : 24;
+    var halo = srcCtx.createRadialGradient(x + sway * 0.5, fy - fH * 0.4, 1, x + sway * 0.5, fy - fH * 0.4, haloR);
+    if (draft > 0.35 && !isEntity) {
+      halo.addColorStop(0, 'rgba(130, 210, 248, 0.65)');
+      halo.addColorStop(0.5, 'rgba(70, 148, 198, 0.25)');
+      halo.addColorStop(1, 'rgba(30, 80, 120, 0)');
+    } else if (isEntity) {
+      halo.addColorStop(0, 'rgba(235, 68, 48, 0.68)');
+      halo.addColorStop(0.5, 'rgba(165, 32, 24, 0.26)');
+      halo.addColorStop(1, 'rgba(120, 14, 12, 0)');
     } else {
-      // Subtle fading ember glow on snuffed wick
-      ctx.fillStyle = 'rgba(210, 75, 32, 0.32)';
-      ctx.beginPath();
-      ctx.arc(0, waxTop - 5, 1.5, 0, Math.PI * 2);
-      ctx.fill();
+      halo.addColorStop(0, state.mantraActive ? 'rgba(255, 118, 42, 0.72)' : 'rgba(248, 178, 76, 0.68)');
+      halo.addColorStop(0.5, 'rgba(198, 114, 34, 0.26)');
+      halo.addColorStop(1, 'rgba(140, 72, 16, 0)');
     }
+    srcCtx.fillStyle = halo;
+    srcCtx.beginPath();
+    srcCtx.arc(x + sway * 0.5, fy - fH * 0.4, haloR, 0, Math.PI * 2);
+    srcCtx.fill();
 
-    ctx.restore();
+    // Outer flame teardrop
+    srcCtx.fillStyle = (draft > 0.35 && !isEntity)
+      ? '#74c8f2'
+      : (isEntity ? '#e24134' : (state.mantraActive ? '#ff742a' : '#f2a442'));
+    srcCtx.beginPath();
+    srcCtx.moveTo(x, fy);
+    srcCtx.quadraticCurveTo(x - fW, fy - fH * 0.45, x + sway, fy - fH);
+    srcCtx.quadraticCurveTo(x + fW, fy - fH * 0.45, x, fy);
+    srcCtx.fill();
+
+    // Hot white-gold core
+    srcCtx.fillStyle = (draft > 0.35 && !isEntity) ? '#ddf6ff' : '#fff3ce';
+    srcCtx.beginPath();
+    srcCtx.moveTo(x, fy - 1);
+    srcCtx.quadraticCurveTo(x - fW * 0.45, fy - fH * 0.35, x + sway * 0.5, fy - fH * 0.62);
+    srcCtx.quadraticCurveTo(x + fW * 0.45, fy - fH * 0.35, x, fy - 1);
+    srcCtx.fill();
+    srcCtx.restore();
   }
 
-  function drawSaltRing(cx, cy, rx, ry, t) {
-    ctx.save();
-    ctx.strokeStyle = 'rgba(225, 238, 248, ' + (0.55 + Math.sin(t * 4) * 0.12).toFixed(2) + ')';
-    ctx.lineWidth = 2.2;
-    ctx.setLineDash([3, 5]);
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
-  }
-
-  function drawDealPreview(t) {
-    const slips = state.dealPreviewSlips;
-    const count = slips.length;
-    if (count === 0) return;
-
-    const spacing = Math.min(34, 240 / count);
-    const startX = CW * 0.5 - ((count - 1) * spacing) * 0.5;
-    const cy = 236;
-
-    for (let i = 0; i < count; i++) {
-      const x = startX + i * spacing;
-      const bob = Math.sin(t * 4 + i * 0.6) * 2;
-      drawSingleSlip(x, cy + bob, 24, 52, slips[i], true, 0);
-    }
-  }
-
-  function drawSlipStack(t) {
-    const count = state.deck.length;
-    if (count === 0) return;
-
-    const cx = CW * 0.5;
-    const cy = 236;
-
-    // Stacked depth layers
-    const visibleLayers = Math.min(6, count);
-    for (let i = visibleLayers - 1; i >= 0; i--) {
-      const oy = i * 2.4;
-      const ox = (i % 2 === 0 ? -1 : 1) * i * 0.7;
-      drawSingleSlip(cx + ox, cy + oy, 36, 66, 'back', false, (i === 0 ? Math.sin(t * 1.8) * 0.015 : 0));
-    }
-
-    // If player peeked via Kemenyan, softly render glowing glyph on top slip
-    if (state.playerPeek !== null) {
-      const isK = state.playerPeek === 'kutukan';
-      ctx.save();
-      ctx.strokeStyle = isK ? 'rgba(255, 86, 78, 0.85)' : 'rgba(130, 226, 214, 0.85)';
-      ctx.lineWidth = 1.6;
-      ctx.strokeRect(cx - 18, cy - 33, 36, 66);
-      ctx.fillStyle = isK ? '#ff7c74' : '#aef3ea';
-      ctx.font = '800 9px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(isK ? 'KUTUKAN' : 'SUCI', cx, cy + 4);
-      ctx.restore();
+  function drawDealPreview(swayX) {
+    var slips = state.dealPreviewSlips;
+    var n = slips.length;
+    if (!n) return;
+    var spacing = Math.min(20, 148 / n);
+    var startX = W * 0.5 - ((n - 1) * spacing) * 0.5 + swayX * 0.65;
+    var y = 204;
+    for (var i = 0; i < n; i++) {
+      var isK = slips[i] === 'kutukan';
+      srcCtx.fillStyle = isK ? '#9c2220' : '#dfd4be';
+      srcCtx.fillRect(startX + i * spacing - 6, y, 12, 22);
+      srcCtx.strokeStyle = '#1b120c';
+      srcCtx.strokeRect(startX + i * spacing - 6, y, 12, 22);
     }
   }
 
-  function drawSingleSlip(cx, cy, w, h, face, showLabel, angle) {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(angle || 0);
+  function drawSlipAnimation(swayX) {
+    var a = state.slipAnim;
+    var p = clamp(a.t / a.dur, 0, 1);
+    var destY = a.target === 'player' ? 248 : 172;
+    var curX = lerp(194, W * 0.5, clamp(p * 2.2, 0, 1)) + swayX * 0.7;
+    var curY = lerp(218, destY, clamp(p * 2.2, 0, 1));
 
-    // Shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-    pathRoundRect(ctx, -w * 0.5 + 3, -h * 0.5 + 5, w, h, 4);
-    ctx.fill();
-
-    if (face === 'back') {
-      // Face-down weathered bamboo slip
-      const g = ctx.createLinearGradient(-w * 0.5, 0, w * 0.5, 0);
-      g.addColorStop(0, '#513924');
-      g.addColorStop(0.5, '#7a5938');
-      g.addColorStop(1, '#48311d');
-      ctx.fillStyle = g;
-      pathRoundRect(ctx, -w * 0.5, -h * 0.5, w, h, 4);
-      ctx.fill();
-
-      ctx.strokeStyle = '#291b10';
-      ctx.lineWidth = 1.3;
-      ctx.stroke();
-
-      // Bamboo node & mystic carving
-      ctx.strokeStyle = 'rgba(32, 19, 10, 0.65)';
-      ctx.beginPath();
-      ctx.moveTo(-w * 0.45, -h * 0.16);
-      ctx.lineTo(w * 0.45, -h * 0.16);
-      ctx.moveTo(-w * 0.45, h * 0.22);
-      ctx.lineTo(w * 0.45, h * 0.22);
-      ctx.stroke();
-
-      ctx.strokeStyle = 'rgba(210, 165, 110, 0.32)';
-      ctx.beginPath();
-      ctx.arc(0, 2, w * 0.2, 0, Math.PI * 2);
-      ctx.stroke();
-    } else if (face === 'suci') {
-      // Ivory-gold SUCI slip
-      const g = ctx.createLinearGradient(0, -h * 0.5, 0, h * 0.5);
-      g.addColorStop(0, '#f4ecda');
-      g.addColorStop(1, '#cfc09f');
-      ctx.fillStyle = g;
-      pathRoundRect(ctx, -w * 0.5, -h * 0.5, w, h, 4);
-      ctx.fill();
-
-      ctx.strokeStyle = '#9c7d48';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      // Lotus/Sun sacred emblem
-      ctx.strokeStyle = '#8b682e';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.arc(0, showLabel ? -7 : 0, w * 0.24, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = '#c49641';
-      ctx.beginPath();
-      ctx.arc(0, showLabel ? -7 : 0, w * 0.1, 0, Math.PI * 2);
-      ctx.fill();
-
-      if (showLabel) {
-        ctx.fillStyle = '#473317';
-        ctx.font = '800 8px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('SUCI', 0, h * 0.34);
-      }
+    var flipScaleX = a.revealed ? 1 : Math.max(0.12, Math.abs(Math.cos(clamp((p - 0.25) * 4, 0, 1) * Math.PI * 0.5)));
+    srcCtx.save();
+    srcCtx.translate(curX, curY);
+    srcCtx.scale(flipScaleX, 1);
+    if (!a.revealed) {
+      srcCtx.fillStyle = '#5c432e';
     } else {
-      // Charred Crimson KUTUKAN slip
-      const g = ctx.createLinearGradient(0, -h * 0.5, 0, h * 0.5);
-      g.addColorStop(0, '#4f1210');
-      g.addColorStop(0.5, '#8c1d18');
-      g.addColorStop(1, '#2d0807');
-      ctx.fillStyle = g;
-      pathRoundRect(ctx, -w * 0.5, -h * 0.5, w, h, 4);
-      ctx.fill();
-
-      ctx.strokeStyle = '#ff6b5f';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      // Jagged crimson curse seal
-      ctx.strokeStyle = '#ff9c94';
-      ctx.lineWidth = 1.6;
-      const cyOff = showLabel ? -7 : 0;
-      ctx.beginPath();
-      ctx.moveTo(-w * 0.22, cyOff - 8);
-      ctx.lineTo(w * 0.22, cyOff + 8);
-      ctx.moveTo(w * 0.22, cyOff - 8);
-      ctx.lineTo(-w * 0.22, cyOff + 8);
-      ctx.stroke();
-
-      if (showLabel) {
-        ctx.fillStyle = '#ffd0cb';
-        ctx.font = '800 7px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('KUTUKAN', 0, h * 0.34);
-      }
+      srcCtx.fillStyle = a.type === 'kutukan' ? '#b82522' : '#e5dcc6';
     }
-
-    ctx.restore();
+    srcCtx.fillRect(-10, -16, 20, 32);
+    srcCtx.strokeStyle = '#18100a';
+    srcCtx.strokeRect(-10, -16, 20, 32);
+    if (a.revealed) {
+      srcCtx.fillStyle = a.type === 'kutukan' ? '#ff9c94' : '#3a2a1c';
+      srcCtx.font = 'bold 7px monospace';
+      srcCtx.textAlign = 'center';
+      srcCtx.fillText(a.type === 'kutukan' ? 'X' : 'O', 0, 3);
+    }
+    srcCtx.restore();
   }
 
-  function drawActiveSlipAnim() {
-    const a = state.slipAnim;
-    const p = Math.min(1, a.t / a.dur);
-
-    // Slide from center (236) toward target (player: 298, entity: 178)
-    const startY = 236;
-    const endY = a.target === 'player' ? 296 : 178;
-    const moveP = Math.min(1, p / 0.45);
-    const ease = 1 - Math.pow(1 - moveP, 3);
-    const y = startY + (endY - startY) * ease;
-
-    // 3D-like horizontal flip around p = 0.30..0.55
-    let scaleX = 1;
-    let face = 'back';
-    if (p > 0.28 && p < 0.56) {
-      const fp = (p - 0.28) / 0.28;
-      scaleX = Math.max(0.06, Math.abs(Math.cos(fp * Math.PI)));
-      face = fp >= 0.5 ? a.type : 'back';
-    } else if (p >= 0.56) {
-      face = a.type;
-    }
-
-    const scale = 1.0 + Math.sin(Math.min(1, p * 1.4) * Math.PI) * 0.24;
-
-    ctx.save();
-    ctx.translate(CW * 0.5, y);
-    ctx.scale(scale * scaleX, scale);
-    drawSingleSlip(0, 0, 44, 78, face, face !== 'back', 0);
-    ctx.restore();
-  }
-
-  function drawIncenseAura(t) {
-    ctx.save();
-    const alpha = state.incenseFx > 0 ? Math.min(0.6, state.incenseFx * 0.45) : 0.25;
-    for (let i = 0; i < 3; i++) {
-      const wave = Math.sin(t * 2.2 + i * 2.1) * 14;
-      ctx.strokeStyle = 'rgba(138, 224, 214, ' + (alpha * (0.7 - i * 0.16)).toFixed(2) + ')';
-      ctx.lineWidth = 3 - i * 0.6;
-      ctx.beginPath();
-      ctx.moveTo(CW * 0.5 + (i - 1) * 12, 266);
-      ctx.bezierCurveTo(
-        CW * 0.5 + wave, 245,
-        CW * 0.5 - wave, 218,
-        CW * 0.5 + wave * 0.7, 190
-      );
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  function drawMirrorFlash() {
-    const p = Math.min(1, state.mirrorFx / 1.25);
-    ctx.save();
-    ctx.strokeStyle = 'rgba(205, 190, 255, ' + (p * 0.85).toFixed(2) + ')';
-    ctx.fillStyle = 'rgba(180, 162, 235, ' + (p * 0.18).toFixed(2) + ')';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(CW * 0.5, 236, 36 * (1.2 - p * 0.2), 46 * (1.2 - p * 0.2), 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    // Crack line
-    ctx.beginPath();
-    ctx.moveTo(CW * 0.5 - 18, 214);
-    ctx.lineTo(CW * 0.5 + 4, 236);
-    ctx.lineTo(CW * 0.5 - 8, 258);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawParticles() {
-    // Dust motes
-    for (let i = 0; i < state.dustMotes.length; i++) {
-      const d = state.dustMotes[i];
-      ctx.fillStyle = 'rgba(242, 198, 132, ' + d.a.toFixed(2) + ')';
-      ctx.beginPath();
-      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Active FX particles
-    for (let i = 0; i < state.particles.length; i++) {
-      const pt = state.particles[i];
-      const alpha = Math.max(0, pt.life / pt.maxLife);
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = pt.color;
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+  function drawParticles(swayX) {
+    for (var i = 0; i < state.particles.length; i++) {
+      var pt = state.particles[i];
+      var a = clamp(pt.life / pt.maxLife, 0, 1);
+      srcCtx.save();
+      srcCtx.globalAlpha = a;
+      srcCtx.fillStyle = pt.color;
+      srcCtx.fillRect(Math.round(pt.x + swayX * 0.7), Math.round(pt.y), Math.ceil(pt.r), Math.ceil(pt.r));
+      srcCtx.restore();
     }
   }
 
-  /* ---------------- MAIN LOOP (STRICT dt <= 0.05) ---------------- */
-  let lastFrameTs = 0;
-
+  /* ============================================================================
+     MAIN SIMULATION LOOP (STRICT dt <= 0.05)
+     ============================================================================ */
+  var lastTs = 0;
   function tick(ts) {
-    if (!lastFrameTs) lastFrameTs = ts;
-    const rawDt = (ts - lastFrameTs) / 1000;
-    lastFrameTs = ts;
-    const dt = Math.min(0.05, Math.max(0, rawDt));
+    if (!lastTs) lastTs = ts;
+    var dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+    lastTs = ts;
 
-    if (!state.paused) {
-      updateSimulation(dt);
-    }
-    renderCanvas();
+    if (!state.paused) updateSimulation(dt);
+    renderScene();
     global.requestAnimationFrame(tick);
   }
 
   function updateSimulation(dt) {
     state.time += dt;
 
-    // Scheduled game tasks
-    for (let i = state.tasks.length - 1; i >= 0; i--) {
-      const task = state.tasks[i];
-      task.remain -= dt;
-      if (task.remain <= 0) {
+    // 1. Dread-beat & 3-Frame Lunging Jumpscare progression
+    if (state.phase === 'dread_beat') {
+      state.scareTimer += dt;
+      if (state.scareTimer >= 0.35) {
+        state.phase = 'jumpscare';
+        state.scareTimer = 0;
+        AUDIO.playJumpscare();
+        AUDIO.vibrate([120, 35, 180], function () { triggerShake(true); });
+      }
+      return;
+    }
+    if (state.phase === 'jumpscare') {
+      state.scareTimer += dt;
+      if (state.scareTimer >= 0.85) {
+        finalizeGameOver();
+      }
+      return;
+    }
+
+    // 2. Scheduled pause-safe tasks
+    for (var i = state.tasks.length - 1; i >= 0; i--) {
+      state.tasks[i].remain -= dt;
+      if (state.tasks[i].remain <= 0) {
+        var fn = state.tasks[i].fn;
         state.tasks.splice(i, 1);
-        task.fn();
+        fn();
       }
     }
 
-    // Smooth entity animation parameters
-    state.entityTilt += (state.entityTiltTarget - state.entityTilt) * Math.min(1, dt * 5);
+    // 3. Optional Gyroscope subtle head sway & Microphone noise sensitivity
+    if (gyroSensor && gyroSensor.isEnabled()) {
+      var g = gyroSensor.sample();
+      state.lookX = lerp(state.lookX, clamp(g.normX, -1, 1), dt * 6);
+    }
+    if (micSensor && micSensor.isEnabled()) {
+      var m = micSensor.sample(dt);
+      dom.micLiveDot.hidden = false;
+      dom.micLiveDot.classList.toggle('hot', m.level > 0.45);
+      if (m.spiked && state.phase === 'player_turn') {
+        state.entityProximity = clamp(state.entityProximity + 0.08, 0, 1);
+        AUDIO.playChairCreak();
+        setSpeech('sshh... suara dari kamarmu terdengar sampai sini.');
+      }
+    }
+
+    // 4. Jelangkung Doll smooth glide & letter-by-letter spelling!
+    state.dollX = lerp(state.dollX, state.dollTargetX, clamp(dt * 5.5, 0, 1));
+    state.dollY = lerp(state.dollY, state.dollTargetY, clamp(dt * 5.5, 0, 1));
+    if (state.dollSpellText && state.dollSpellCharIdx < state.dollSpellText.length) {
+      state.dollSpellTimer -= dt;
+      if (state.dollSpellTimer <= 0) {
+        var ch = state.dollSpellText.charAt(state.dollSpellCharIdx);
+        state.dollSpellCharIdx++;
+        state.dollSpellRevealed += (ch === ' ' ? '  ' : (ch + ' '));
+        dom.boardSpell.textContent = state.dollSpellRevealed.trim();
+        if (ch !== ' ') {
+          var pos = getBoardPosForChar(ch);
+          state.dollTargetX = pos.x;
+          state.dollTargetY = pos.y;
+          state.dollActiveLetter = ch;
+          state.dollTilt = (Math.random() - 0.5) * 0.16;
+          AUDIO.playDollSlide((pos.x / W - 0.5) * 1.2);
+          state.dollSpellTimer = 0.24;
+        } else {
+          state.dollSpellTimer = 0.14;
+        }
+      }
+    } else if (state.dollActiveLetter) {
+      state.dollActiveLetter = '';
+      state.dollTilt = lerp(state.dollTilt, 0, dt * 4);
+    }
+
+    // 5. Tactile Hold Emergency Simulation (Draft / Surge / Dismiss)
+    var targetDraft = 0;
+    if (state.holdEvent) {
+      var ev = state.holdEvent;
+      // Fairness: actively holding slows timeout depletion so late-but-valid holds succeed cleanly
+      ev.elapsed += ev.holding ? dt * 0.35 : dt;
+      if (ev.kind === 'draft' || ev.kind === 'dismiss') targetDraft = 0.92;
+      if (ev.kind === 'surge') {
+        // Doll wanders erratically unless held steady!
+        if (!ev.holding) {
+          state.dollTargetX = 112 + Math.sin(state.time * 9.5) * 32;
+          state.dollTargetY = 212 + Math.cos(state.time * 7.2) * 16;
+        } else {
+          state.dollTargetX = 112;
+          state.dollTargetY = 214;
+        }
+      }
+
+      if (ev.holding) {
+        ev.progress += dt / ev.duration;
+        if (ev.kind === 'dismiss') {
+          state.dollTargetX = 114;
+          state.dollTargetY = lerp(214, 244, clamp(ev.progress, 0, 1));
+        }
+      } else {
+        ev.progress = Math.max(0, ev.progress - dt * 0.22);
+      }
+
+      dom.ritualHoldBar.style.width = Math.round(clamp(ev.progress, 0, 1) * 100) + '%';
+
+      if (ev.progress >= 1.0) {
+        finishHoldEvent(true);
+      } else if (ev.elapsed >= ev.maxTime) {
+        finishHoldEvent(false);
+      }
+    }
+    state.draftStrength = lerp(state.draftStrength, targetDraft, clamp(dt * 4.5, 0, 1));
+    dom.edgeDraft.classList.toggle('active', state.draftStrength > 0.22);
+
+    // 6. Smooth decays
+    state.entityTilt = lerp(state.entityTilt, state.entityTiltTarget, clamp(dt * 5, 0, 1));
     if (state.entityHurt > 0) state.entityHurt = Math.max(0, state.entityHurt - dt * 1.8);
     if (state.entityAngryGlow > 0) state.entityAngryGlow = Math.max(0, state.entityAngryGlow - dt * 0.55);
     if (state.fingerTapAnim > 0) state.fingerTapAnim = Math.max(0, state.fingerTapAnim - dt * 4.2);
@@ -2113,40 +2322,41 @@
     if (state.mirrorFx > 0) state.mirrorFx = Math.max(0, state.mirrorFx - dt);
     if (state.saltFx > 0) state.saltFx = Math.max(0, state.saltFx - dt);
     if (state.mantraFx > 0) state.mantraFx = Math.max(0, state.mantraFx - dt);
+    if (state.darkBlind > 0) state.darkBlind = Math.max(0, state.darkBlind - dt * 0.95);
+    if (state.flashAmt > 0) state.flashAmt = Math.max(0, state.flashAmt - dt * 2.2);
+    if (state.slipAnim) state.slipAnim.t += dt;
 
-    if (state.slipAnim) {
-      state.slipAnim.t += dt;
-    }
-
-    // Dark adaptation recovery & snuff blackout decay
-    if (darkAdapt) darkAdapt.update(dt);
-    if (state.snuffBlackout > 0) {
-      state.snuffBlackout = Math.max(0, state.snuffBlackout - dt * 0.95);
-    }
-
-    // Tension -> Infrasound dread layer + Babak 2 & 3 peripheral shadow apparitions
-    const inGame = state.phase === 'player_turn' || state.phase === 'entity_turn' || state.phase === 'animating';
-    const tension = computeTension();
-    state.infraSyncTimer -= dt;
-    if (proAudio && (state.infraSyncTimer <= 0 || Math.abs(tension - state.lastTension) > 0.08)) {
-      state.infraSyncTimer = 0.25;
-      state.lastTension = tension;
-      proAudio.setInfrasound(inGame ? tension : 0);
-    }
-
-    if (peripheral && inGame && (state.round >= 2 || state.hardMode)) {
-      peripheral.update(dt, tension, 0);
-    }
-
-    // Toast fade
     if (state.toastTimer > 0) {
       state.toastTimer -= dt;
-      if (state.toastTimer <= 0) {
-        dom.toastMsg.classList.add('hidden');
-      }
+      if (state.toastTimer <= 0) dom.toastMsg.hidden = true;
     }
 
-    // Impatient finger tapping on wood when player hesitates > 7.5s
+    // 7. Ambient horror pacing during active game
+    var inGame = state.phase === 'player_turn' || state.phase === 'entity_turn' || state.phase === 'animating' || state.phase === 'hold_event';
+    var tension = computeTension();
+
+    state.infraSyncTimer -= dt;
+    if (state.infraSyncTimer <= 0 || Math.abs(tension - state.lastTension) > 0.08) {
+      state.infraSyncTimer = 0.28;
+      state.lastTension = tension;
+      AUDIO.setInfrasound(inGame ? tension : 0);
+    }
+
+    // Peripheral apparition fake-out (Babak 2+ or 1 candle)
+    if (inGame && (state.round >= 2 || state.hardMode || state.playerCandles === 1)) {
+      state.peekerTimer -= dt;
+      if (state.peekerTimer <= 0) {
+        state.peekerSide = Math.random() < 0.5 ? -1 : 1;
+        state.peekerAlpha = 1.0;
+        state.peekerTimer = 14 + Math.random() * 14;
+      }
+    }
+    if (state.peekerAlpha > 0) {
+      state.peekerAlpha = Math.max(0, state.peekerAlpha - dt * 0.55);
+      if (state.peekerAlpha <= 0.02) state.peekerSide = 0;
+    }
+
+    // Impatient finger tapping when hesitating > 7.5s
     if (state.phase === 'player_turn') {
       state.idleTapTimer += dt;
       if (state.idleTapTimer >= 7.5) {
@@ -2160,72 +2370,53 @@
             AUDIO.playWoodTap(0.35, false);
           }
         });
-        setSpeech(pick(TAUNTS.idleTap));
+        setSpeech(pick(WHISPERS.idleTap));
       }
     }
 
-    // Lub-dub heartbeat & behind-the-ear 3-formant whispers when down to 1 candle!
+    // Heartbeat & behind-the-ear whispers at 1 candle
     if (inGame && state.playerCandles === 1) {
       state.heartbeatTimer -= dt;
       if (state.heartbeatTimer <= 0) {
         AUDIO.playHeartbeat(state.mantraActive ? 1.0 : 0.72);
         state.heartbeatTimer = state.mantraActive ? 0.72 : 1.05;
       }
-
       state.whisperTimer -= dt;
       if (state.whisperTimer <= 0) {
-        state.whisperTimer = 9.5 + Math.random() * 6.5;
-        if (proAudio) {
-          const side = Math.random() < 0.5 ? -0.9 : 0.9;
-          proAudio.playVocalHorror('whisper_close', side, 0, 0.7, 0.85);
-        }
+        state.whisperTimer = 10 + Math.random() * 6;
+        AUDIO.playVocalHorror('whisper_close', Math.random() < 0.5 ? -0.9 : 0.9, 0, 0.7, 0.84);
       }
     } else {
       state.heartbeatTimer = 0.25;
     }
 
-    // Occasional HRTF false acoustic cues behind your chair (footstep / wood creak / door handle)
+    // Distant sinden hum & false spatial cues behind chair
     if (inGame) {
       state.falseCueTimer -= dt * (0.75 + tension * 0.65);
       if (state.falseCueTimer <= 0) {
-        state.falseCueTimer = 15.0 + Math.random() * 14.0;
-        if (proAudio) {
-          proAudio.playFalseCue(pick(['step_behind', 'creak', 'handle']));
-        }
+        state.falseCueTimer = 15 + Math.random() * 14;
+        AUDIO.playFalseCue(pick(['step_behind', 'creak', 'handle']));
+      }
+      state.sindenTimer -= dt;
+      if (state.sindenTimer <= 0) {
+        state.sindenTimer = 24 + Math.random() * 18;
+        if (Math.random() < 0.6) AUDIO.playSindenHum();
       }
     }
 
-    // Update dust motes
-    for (let i = 0; i < state.dustMotes.length; i++) {
-      const d = state.dustMotes[i];
-      d.x += d.vx * dt;
-      d.y += d.vy * dt;
-      if (d.y < -4) {
-        d.y = CH + 4;
-        d.x = Math.random() * CW;
-      }
-      if (d.x < -4) d.x = CW + 4;
-      if (d.x > CW + 4) d.x = -4;
-    }
-
-    // Update particles
-    for (let i = state.particles.length - 1; i >= 0; i--) {
-      const pt = state.particles[i];
+    // Particles
+    for (var p = state.particles.length - 1; p >= 0; p--) {
+      var pt = state.particles[p];
       pt.life -= dt;
-      if (pt.life <= 0) {
-        state.particles.splice(i, 1);
-      } else {
-        pt.x += pt.vx * dt;
-        pt.y += pt.vy * dt;
-        pt.vy += pt.g * dt;
-      }
+      if (pt.life <= 0) state.particles.splice(p, 1);
+      else { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += pt.g * dt; }
     }
   }
 
-  /* ---------------- EVENT LISTENERS ---------------- */
-  dom.btnStart.addEventListener('click', function () {
-    startNewGame();
-  });
+  /* ============================================================================
+     TACTILE INPUT & SENSOR BINDINGS (setPointerCapture SAFE!)
+     ============================================================================ */
+  dom.btnStart.addEventListener('click', startNewGame);
 
   dom.btnHardMode.addEventListener('click', function () {
     AUDIO.unlock();
@@ -2234,10 +2425,83 @@
     dom.btnHardMode.classList.toggle('active', state.hardMode);
     dom.btnHardMode.setAttribute('aria-pressed', String(state.hardMode));
     dom.hardModeDesc.textContent = state.hardMode
-      ? 'AKTIF — Sulit & Tanpa Batas (AI Cerdas, 4 Lilin)'
-      : 'Mati — Ritual Standar (3 Babak)';
+      ? 'aktif • 4 lilin, tanpa batas, ai tajam'
+      : 'standar • 3 babak ritual';
   });
 
+  // Optional Mic & Gyro toggles
+  dom.btnMicToggle.addEventListener('click', function () {
+    if (!micSensor) return;
+    if (micSensor.isEnabled()) {
+      micSensor.disable();
+      dom.btnMicToggle.classList.remove('active');
+      dom.btnMicToggle.setAttribute('aria-pressed', 'false');
+      dom.micChipLbl.textContent = 'Mic: Mati';
+      dom.micLiveDot.hidden = true;
+    } else {
+      micSensor.enable().then(function (res) {
+        dom.btnMicToggle.classList.toggle('active', res.ok);
+        dom.btnMicToggle.setAttribute('aria-pressed', String(res.ok));
+        dom.micChipLbl.textContent = res.ok ? 'Mic: Aktif' : (res.status === 'unsupported' ? 'Mic: N/A' : 'Mic: Ditolak');
+      });
+    }
+  });
+
+  dom.btnGyroToggle.addEventListener('click', function () {
+    if (!gyroSensor) return;
+    if (gyroSensor.isEnabled()) {
+      gyroSensor.disable();
+      dom.btnGyroToggle.classList.remove('active');
+      dom.btnGyroToggle.setAttribute('aria-pressed', 'false');
+      dom.gyroChipLbl.textContent = 'Gyro: Mati';
+    } else {
+      gyroSensor.enable().then(function (res) {
+        dom.btnGyroToggle.classList.toggle('active', res.ok);
+        dom.btnGyroToggle.setAttribute('aria-pressed', String(res.ok));
+        dom.gyroChipLbl.textContent = res.ok ? 'Gyro: Aktif' : 'Gyro: N/A';
+      });
+    }
+  });
+
+  // Subtle horizontal drag parallax across the candlelit séance table
+  dom.canvas.addEventListener('pointerdown', function (e) {
+    state.dragStartX = e.clientX;
+  });
+  dom.canvas.addEventListener('pointermove', function (e) {
+    if (state.dragStartX === null) return;
+    var dx = (e.clientX - state.dragStartX) / 140;
+    state.lookX = clamp(dx, -1, 1);
+  });
+  function releaseDrag() { state.dragStartX = null; }
+  dom.canvas.addEventListener('pointerup', releaseDrag);
+  dom.canvas.addEventListener('pointercancel', releaseDrag);
+
+  // Tactile Emergency Hold Button with setPointerCapture (shake-proof!)
+  dom.btnRitualHold.addEventListener('pointerdown', function (e) {
+    if (!state.holdEvent || state.paused) return;
+    e.preventDefault();
+    AUDIO.unlock();
+    try { dom.btnRitualHold.setPointerCapture(e.pointerId); } catch (err) {}
+    state.holdPointerId = e.pointerId;
+    state.holdEvent.holding = true;
+    dom.btnRitualHold.classList.add('held');
+    if (state.holdEvent.kind === 'draft') AUDIO.setShielding(true);
+    AUDIO.playWoodTap(0, false);
+  });
+
+  function releaseHold(e) {
+    if (!state.holdEvent) return;
+    if (state.holdPointerId !== null && e && e.pointerId !== undefined && e.pointerId !== state.holdPointerId) return;
+    state.holdEvent.holding = false;
+    state.holdPointerId = null;
+    dom.btnRitualHold.classList.remove('held');
+    AUDIO.setShielding(false);
+  }
+  dom.btnRitualHold.addEventListener('pointerup', releaseHold);
+  dom.btnRitualHold.addEventListener('pointercancel', releaseHold);
+  dom.btnRitualHold.addEventListener('lostpointercapture', releaseHold);
+
+  // Core Action Buttons
   dom.btnDrawSelf.addEventListener('click', function () {
     if (state.phase !== 'player_turn' || state.paused) return;
     AUDIO.unlock();
@@ -2250,10 +2514,16 @@
     executeDraw('player', 'entity');
   });
 
+  dom.btnAskDoll.addEventListener('click', function () {
+    if (state.phase !== 'player_turn' || state.paused) return;
+    AUDIO.unlock();
+    askJelangkung();
+  });
+
   dom.playerItems.addEventListener('click', function (ev) {
-    const btn = ev.target.closest('button[data-slot]');
+    var btn = ev.target.closest('button[data-slot]');
     if (!btn) return;
-    const idx = Number(btn.getAttribute('data-slot'));
+    var idx = Number(btn.getAttribute('data-slot'));
     if (!isNaN(idx)) {
       AUDIO.unlock();
       usePlayerItem(idx);
@@ -2262,21 +2532,20 @@
 
   // Help / Pause Modal
   function setHelpOpen(open) {
-    dom.modalHelp.classList.toggle('hidden', !open);
-    state.paused = open;
-    if (proAudio && open) proAudio.setInfrasound(0);
+    dom.modalHelp.hidden = !open;
+    state.helpOpen = open;
+    syncPauseState();
     updateUI();
   }
-
   dom.btnHelp.addEventListener('click', function () {
     AUDIO.unlock();
     AUDIO.playWoodTap(-0.2, false);
-    setHelpOpen(dom.modalHelp.classList.contains('hidden'));
+    setHelpOpen(dom.modalHelp.hidden);
   });
   dom.btnCloseHelp.addEventListener('click', function () { setHelpOpen(false); });
   dom.btnResumeHelp.addEventListener('click', function () { setHelpOpen(false); });
 
-  // Persistent Mute Toggle
+  // Mute Toggle
   dom.btnMute.addEventListener('click', function () {
     AUDIO.unlock();
     save.muted = !save.muted;
@@ -2284,57 +2553,179 @@
     syncMuteUI();
   });
 
-  // Retry & Replay
-  dom.btnRetry.addEventListener('click', function () {
-    startNewGame();
-  });
-  dom.btnReplay.addEventListener('click', function () {
-    startNewGame();
+  // Keyboard Parity (Desktop & Accessibility)
+  function startKeyHold() {
+    if (!state.holdEvent || state.paused || state.holdEvent.holding) return;
+    AUDIO.unlock();
+    state.holdEvent.holding = true;
+    dom.btnRitualHold.classList.add('held');
+    if (state.holdEvent.kind === 'draft') AUDIO.setShielding(true);
+    AUDIO.playWoodTap(0, false);
+  }
+
+  function stopKeyHold() {
+    if (!state.holdEvent || !state.holdEvent.holding) return;
+    state.holdEvent.holding = false;
+    state.holdPointerId = null;
+    dom.btnRitualHold.classList.remove('held');
+    AUDIO.setShielding(false);
+  }
+
+  global.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var code = e.code;
+
+    if (code === 'Escape') {
+      if (state.phase !== 'start' && state.phase !== 'gameover' && state.phase !== 'victory' &&
+          state.phase !== 'dread_beat' && state.phase !== 'jumpscare') {
+        e.preventDefault();
+        setHelpOpen(dom.modalHelp.hidden);
+      }
+      return;
+    }
+
+    if (code === 'KeyM') {
+      e.preventDefault();
+      AUDIO.unlock();
+      save.muted = !save.muted;
+      writeSave(save);
+      syncMuteUI();
+      return;
+    }
+
+    if (code === 'Enter') {
+      if (state.phase === 'start' || state.phase === 'gameover' || state.phase === 'victory') {
+        e.preventDefault();
+        startNewGame();
+      }
+      return;
+    }
+
+    if (state.paused) return;
+
+    if (code === 'Space') {
+      if (state.holdEvent) {
+        e.preventDefault();
+        if (!e.repeat) startKeyHold();
+      }
+      return;
+    }
+
+    if (state.phase !== 'player_turn' || state.deck.length === 0) return;
+
+    if (code === 'ArrowDown' || code === 'KeyS' || code === 'KeyA') {
+      e.preventDefault();
+      AUDIO.unlock();
+      executeDraw('player', 'player');
+    } else if (code === 'ArrowUp' || code === 'KeyW' || code === 'KeyD') {
+      e.preventDefault();
+      AUDIO.unlock();
+      executeDraw('player', 'entity');
+    } else if (code === 'KeyQ' || code === 'KeyT') {
+      e.preventDefault();
+      AUDIO.unlock();
+      askJelangkung();
+    } else if (code === 'Digit1' || code === 'Digit2' || code === 'Digit3' || code === 'Digit4') {
+      e.preventDefault();
+      AUDIO.unlock();
+      usePlayerItem(Number(code.charAt(5)) - 1);
+    }
   });
 
-  // Kliwon Endless Choice
+  global.addEventListener('keyup', function (e) {
+    if (e.code === 'Space') stopKeyHold();
+  });
+
+  global.addEventListener('blur', function () {
+    releaseDrag();
+    stopKeyHold();
+  });
+
+  // WarungIndie.com Parent Iframe Mute / Pause Hooks
+  if (global.WarungIndieSDK && typeof global.WarungIndieSDK.onParentCommand === 'function') {
+    global.WarungIndieSDK.onParentCommand('mute', function (muted) {
+      save.muted = !!muted;
+      syncMuteUI();
+    });
+    global.WarungIndieSDK.onParentCommand('pause', function (paused) {
+      state.parentPaused = !!paused;
+      syncPauseState();
+      updateUI();
+    });
+  }
+
+  dom.btnRetry.addEventListener('click', startNewGame);
+  dom.btnReplay.addEventListener('click', startNewGame);
+
   dom.btnKliwonContinue.addEventListener('click', function () {
-    dom.modalKliwon.classList.add('hidden');
+    dom.modalKliwon.hidden = true;
     AUDIO.playGamelanSting('deal');
     setupRound(state.round + 1);
   });
   dom.btnKliwonClaim.addEventListener('click', function () {
-    dom.modalKliwon.classList.add('hidden');
-    triggerVictory();
+    dom.modalKliwon.hidden = true;
+    startHoldEvent('dismiss', 'player');
   });
 
-  // Meta-Horror Visibility Change (tab switch / minimize reaction)
+  // Meta-Horror Visibility Change
   document.addEventListener('visibilitychange', function () {
-    const activePlay = state.phase !== 'start' && state.phase !== 'gameover' && state.phase !== 'victory';
+    var active = state.phase !== 'start' && state.phase !== 'gameover' && state.phase !== 'victory';
     if (document.hidden) {
       state.hiddenAt = Date.now();
-      if (activePlay) {
-        document.title = 'Jangan kabur dari meja...';
-      } else {
-        document.title = 'Lilinnya masih menyala...';
-      }
+      document.title = active ? 'jangan tinggalkan meja...' : 'lilinnya masih menyala...';
     } else {
       document.title = ORIGINAL_TITLE;
-      if (activePlay && state.hiddenAt > 0 && (Date.now() - state.hiddenAt) > 1500) {
-        const secs = Math.max(2, Math.round((Date.now() - state.hiddenAt) / 1000));
-        dom.scareReturnSub.textContent = 'Dia menunggumu ' + secs + ' detik di seberang meja.';
-        dom.scareReturn.classList.remove('hidden');
+      if (active && state.hiddenAt > 0 && (Date.now() - state.hiddenAt) > 1500) {
+        var secs = Math.max(2, Math.round((Date.now() - state.hiddenAt) / 1000));
+        dom.scareReturnSub.textContent = 'dia menunggumu ' + secs + ' detik di kursi seberang.';
+        dom.scareReturn.hidden = false;
         AUDIO.playWoodTap(-0.5, true);
         AUDIO.playGamelanSting('scare');
-        if (proAudio) {
-          const side = Math.random() < 0.5 ? -0.9 : 0.9;
-          proAudio.playSpatialKnock(side, 0, 0.85, 2, 0.85);
-        }
-        AUDIO.vibrate([50, 40, 80], function () { triggerShake(false); });
-        setSpeech('“Jangan kabur dari meja taruhan... duduk kembali.”');
-
-        setTimeout(function () {
-          dom.scareReturn.classList.add('hidden');
-        }, 2550);
+        AUDIO.playSpatialKnock(Math.random() < 0.5 ? -0.9 : 0.9, 0, 0.85, 2, 0.85);
+        AUDIO.vibrate([50, 35, 70], function () { triggerShake(false); });
+        setSpeech('jangan tinggalkan meja saat lilin masih menyala.');
+        clearScareReturnTimer();
+        scareReturnTimer = setTimeout(function () {
+          scareReturnTimer = null;
+          dom.scareReturn.hidden = true;
+        }, 2400);
       }
       state.hiddenAt = 0;
     }
   });
+
+  /* ---------------- OPTIONAL QA HOOK (?qa=1 ONLY) ---------------- */
+  if (global.location && global.location.search.indexOf('qa=1') !== -1) {
+    global.__G10_QA__ = {
+      getState: function () {
+        return {
+          phase: state.phase,
+          round: state.round,
+          playerCandles: state.playerCandles,
+          entityCandles: state.entityCandles,
+          deckLen: state.deck.length,
+          askedThisDeal: state.askedThisDeal,
+          entityProximity: state.entityProximity,
+          draftStrength: state.draftStrength
+        };
+      },
+      triggerDraft: function () {
+        state.entityProximity = 0.85;
+        state.playerCandles = 1;
+        state.draftStrength = 0.92;
+        startHoldEvent('draft', 'player');
+      },
+      triggerScare: function () {
+        state.phase = 'jumpscare';
+        state.scareTimer = 0.42;
+        setGameplayHUD(false);
+      },
+      triggerEnd: function (win) {
+        if (win) triggerVictory(true);
+        else finalizeGameOver();
+      }
+    };
+  }
 
   /* ---------------- BOOT ---------------- */
   updateStartMeta();

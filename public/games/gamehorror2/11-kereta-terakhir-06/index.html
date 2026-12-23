@@ -3,279 +3,238 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#050708">
-  <meta name="description" content="Kereta Terakhir: Gerbong 06 — Horor komuter tengah malam. Periksa bayangan penumpang di kaca, menunduk saat terowongan gelap, dan capai Lokomotif Gerbong 01.">
+  <meta name="theme-color" content="#030506">
+  <meta name="description" content="Kereta Terakhir: Gerbong 06 — Horor komuter tengah malam 00:40. Periksa bayangan penumpang di kaca gelap, menunduk saat terowongan padam, dan capai Lokomotif 01.">
+  <link rel="icon" href="data:,">
   <title>KERETA TERAKHIR: GERBONG 06</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
 <body>
   <div id="phone-shell" class="phone-shell">
-    <!-- Directional Edge-Glow Audio Radar -->
-    <div id="radar-top" class="radar-edge radar-top" aria-hidden="true"></div>
-    <div id="radar-left" class="radar-edge radar-left" aria-hidden="true"></div>
-    <div id="radar-right" class="radar-edge radar-right" aria-hidden="true"></div>
 
-    <!-- Subtle CRT / Train Glass Grain Overlay -->
-    <div class="grain-overlay" aria-hidden="true"></div>
+    <!-- ==================== FULL-BLEED LIVE CARRIAGE STAGE ==================== -->
+    <!-- Renders live swaying late-night Gerbong 06 behind start veil & during play -->
+    <div id="stage-wrap" class="stage-wrap">
+      <canvas id="train-canvas" width="240" height="380" aria-label="Interior Gerbong 06"></canvas>
 
-    <!-- ==================== START SCREEN ==================== -->
-    <section id="screen-start" class="screen screen-start active" aria-label="Layar Mulai">
-      <div class="start-top-row">
-        <a href="../index.html" class="anthology-link" aria-label="Kembali ke Menu Antologi">&larr; Menu Antologi</a>
-        <span id="clock-chip" class="clock-chip">00:47 WIB</span>
-      </div>
+      <!-- Subtle optical directional cues -->
+      <div id="radar-top" class="edge-cue edge-top" aria-hidden="true"></div>
+      <div id="radar-left" class="edge-cue edge-left" aria-hidden="true"></div>
+      <div id="radar-right" class="edge-cue edge-right" aria-hidden="true"></div>
 
-      <div class="ticket-header">
-        <div class="ticket-code">KA MALAM 00:47 &bull; LINTAS SELATAN</div>
-        <h1 class="game-title">
-          <span class="title-sub">KERETA TERAKHIR</span>
-          <span class="title-main">GERBONG 06</span>
-        </h1>
-        <p class="game-tagline">
-          Kau tertidur di kereta terakhir. Bangun di Gerbong 06, melewati stasiun-stasiun mati.
-          Capai <strong>Lokomotif (Gerbong 01)</strong> dan tarik rem darurat.
-        </p>
-      </div>
-
-      <div class="earphone-banner">
-        <span class="earphone-icon" aria-hidden="true">&#9835;</span>
-        <span>GUNAKAN EARPHONE &mdash; MATIKAN LAMPU</span>
-      </div>
-
-      <div id="returning-msg" class="returning-msg hidden" role="status"></div>
-
-      <div class="pantangan-card">
-        <div class="pantangan-title">PANTANGAN GERBONG MALAM</div>
-        <ol class="pantangan-list">
-          <li>Tekan <strong>INTIP KACA</strong> untuk memeriksa bayangan 3 penumpang, LED, pegangan, &amp; lantai. <em>Ketuk anomali di layar</em> untuk menandai.</li>
-          <li>Jika <strong>GERBONG AMAN</strong>, tekan <strong>PINDAH GERBONG</strong>. Jika ada <strong>ENTITAS</strong>, tekan <strong>TUNGGU STASIUN</strong> agar ia turun dulu.</li>
-          <li>Saat <strong>TEROWONGAN GELAP</strong>, <strong>TAHAN MENUNDUK</strong> sampai lampu menyala lagi. Jangan menatap ke gelap.</li>
-        </ol>
-      </div>
-
-      <div class="start-controls">
-        <button id="btn-hard-mode" type="button" class="mode-toggle" aria-pressed="false">
-          <span class="mode-dot" aria-hidden="true"></span>
-          <span class="mode-label">MODE KERETA HANTU EKSTREM: <strong id="hard-mode-state">MATI</strong></span>
-        </button>
-
-        <button id="btn-mic-toggle" type="button" class="mode-toggle mic-toggle" aria-pressed="false">
-          <span class="mode-dot mic-dot" aria-hidden="true"></span>
-          <span id="mic-toggle-label" class="mode-label">&#127897;&#65039; MODE MIKROFON: MATI (OPSIONAL)</span>
-        </button>
-
-        <button id="btn-start" type="button" class="btn-primary-start">
-          <span class="btn-start-main">TERBANGUN DI GERBONG 06</span>
-          <span class="btn-start-sub">Ketuk untuk membuka mata &amp; audio</span>
-        </button>
-      </div>
-
-      <div id="start-stats" class="start-stats"></div>
-    </section>
-
-    <!-- ==================== GAMEPLAY SCREEN ==================== -->
-    <section id="screen-game" class="screen screen-game" aria-label="Permainan Gerbong">
-      <!-- Top HUD -->
-      <header class="hud-top">
-        <div class="hud-row-1">
-          <div class="hud-carriage-badge">
-            <span id="hud-carriage-label" class="carriage-label">GERBONG 06</span>
-            <span id="hud-hard-badge" class="hard-badge hidden">EKSTREM</span>
-            <span id="hud-mic-pill" class="hud-mic-pill hidden" aria-label="Mikrofon Aktif">
-              <span id="hud-mic-dot" class="hud-mic-dot" aria-hidden="true"></span>
-              <span>MIK</span>
+      <!-- Minimal translucent top HUD (hidden on start screen) -->
+      <header id="hud-top" class="hud-top" hidden>
+        <div class="hud-row">
+          <div class="hud-left">
+            <span id="hud-carriage-label" class="hud-carriage">G06</span>
+            <div id="carriage-strip" class="carriage-pips" aria-label="Progres Gerbong 06 ke 01">
+              <span class="pip active" data-g="6"></span>
+              <span class="pip" data-g="5"></span>
+              <span class="pip" data-g="4"></span>
+              <span class="pip" data-g="3"></span>
+              <span class="pip" data-g="2"></span>
+              <span class="pip loco" data-g="1"></span>
+            </div>
+            <span id="hud-hard-badge" class="hud-tag danger" hidden>EKSTREM</span>
+            <span id="tunnel-pill" class="hud-tag">
+              <span class="tag-dot"></span>
+              <span id="tunnel-status">REL TERBUKA</span>
             </span>
           </div>
 
-          <div class="hud-actions">
-            <button id="btn-mute" type="button" class="icon-btn" aria-label="Bisukan Suara" title="Suara (M)">
-              <span id="mute-icon">&#128266;</span>
+          <div class="hud-right">
+            <span id="hud-mic-pill" class="mic-dot" hidden title="Mikrofon Aktif"></span>
+            <span id="live-clock-hud" class="hud-clock">00:40</span>
+            <button id="btn-mute" class="hud-icon" type="button" aria-label="Suara">
+              <svg id="ico-sound-on" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"/></svg>
+              <svg id="ico-sound-off" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" hidden><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
             </button>
-            <button id="btn-help" type="button" class="icon-btn" aria-label="Pantangan dan Jeda" title="Pantangan / Jeda (?)">
-              ?
+            <button id="btn-help" class="hud-icon" type="button" aria-label="Catatan Perjalanan & Jeda" title="Catatan / Jeda">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
             </button>
           </div>
         </div>
 
-        <!-- Carriage Progress Strip G6 -> G1 -->
-        <div id="carriage-strip" class="carriage-strip" aria-label="Progres Gerbong 06 ke 01">
-          <span class="strip-node active" data-g="6">G6</span>
-          <span class="strip-line"></span>
-          <span class="strip-node" data-g="5">G5</span>
-          <span class="strip-line"></span>
-          <span class="strip-node" data-g="4">G4</span>
-          <span class="strip-line"></span>
-          <span class="strip-node" data-g="3">G3</span>
-          <span class="strip-line"></span>
-          <span class="strip-node" data-g="2">G2</span>
-          <span class="strip-line"></span>
-          <span class="strip-node loco" data-g="1">G1</span>
-        </div>
-
-        <!-- Gauges Row: Kewarasan + Napas + Tunnel Alert -->
-        <div class="hud-meters">
-          <div class="meter-box">
-            <div class="meter-head">
-              <span>KETENANGAN</span>
-              <span id="sanity-val">100%</span>
-            </div>
-            <div class="meter-track">
-              <div id="sanity-bar" class="meter-fill sanity-fill"></div>
-            </div>
+        <!-- Ultra-slim diegetic vitals bars -->
+        <div class="hud-vitals">
+          <div class="vital-item">
+            <span class="vital-lbl">TENANG</span>
+            <div class="vital-track"><div id="sanity-bar" class="vital-fill sanity"></div></div>
+            <span id="sanity-val" class="vital-num">100</span>
           </div>
-
-          <div class="meter-box">
-            <div class="meter-head">
-              <span>NAPAS</span>
-              <span id="breath-val">100%</span>
-            </div>
-            <div class="meter-track">
-              <div id="breath-bar" class="meter-fill breath-fill"></div>
-            </div>
-          </div>
-
-          <div class="tunnel-pill" id="tunnel-pill">
-            <span class="tunnel-dot"></span>
-            <span id="tunnel-status">REL TERBUKA</span>
+          <div class="vital-item">
+            <span class="vital-lbl">NAPAS</span>
+            <div class="vital-track"><div id="breath-bar" class="vital-fill breath"></div></div>
+            <span id="breath-val" class="vital-num">100</span>
           </div>
         </div>
       </header>
 
-      <!-- Main 2D Canvas Stage -->
-      <main class="stage-wrap">
-        <canvas id="train-canvas" width="360" height="400" aria-label="Interior Gerbong Kereta"></canvas>
+      <!-- Gyro recenter micro-button -->
+      <button id="btn-gyro-recenter" class="gyro-recenter" type="button" hidden>Pusatkan</button>
 
-        <!-- Contextual Whisper / Onboarding / Alert Toast inside Stage -->
-        <div id="stage-banner" class="stage-banner hidden" role="status" aria-live="polite"></div>
+      <!-- Subtle reflection focus mode indicator -->
+      <div id="reflect-indicator" class="reflect-pill" hidden>fokus kaca gelap &bull; ketuk anomali</div>
 
-        <!-- Onboarding Tip for Gerbong 06 -->
-        <div id="onboarding-tip" class="onboarding-tip hidden"></div>
+      <!-- Subtle blackout dread prompt -->
+      <div id="blackout-alert" class="blackout-caption" hidden>
+        <span class="bo-main">lampu padam.</span>
+        <span class="bo-sub">tahan menunduk... jangan lihat ke lorong.</span>
+      </div>
 
-        <!-- Reflection Mode Indicator Badge -->
-        <div id="reflect-indicator" class="reflect-indicator hidden">FOKUS BAYANGAN KACA &bull; KETUK ANOMALI</div>
+      <!-- Subtle inner monologue / whisper caption -->
+      <div id="stage-banner" class="stage-caption" role="status" aria-live="polite" hidden></div>
 
-        <!-- Blackout Warning Overlay Text -->
-        <div id="blackout-alert" class="blackout-alert hidden">
-          <div class="blackout-title">TEROWONGAN GELAP!</div>
-          <div class="blackout-sub">TAHAN [MENUNDUK] &mdash; JANGAN MENATAP!</div>
-        </div>
+      <!-- Door / Station transition veil -->
+      <div id="door-curtain" class="door-curtain" hidden>
+        <div id="door-curtain-station" class="curtain-kicker">stasiun tanpa nama</div>
+        <div id="door-curtain-text" class="curtain-line">pintu geser terbuka perlahan...</div>
+      </div>
 
-        <!-- Transition Curtains (Sliding Door / Station Fog) -->
-        <div id="door-curtain" class="door-curtain hidden">
-          <div id="door-curtain-text" class="door-curtain-text">BERPINDAH GERBONG...</div>
-        </div>
-      </main>
-
-      <!-- Bottom Thumb Control Deck -->
-      <footer class="control-deck">
-        <div class="status-line">
-          <span id="carriage-status-text" class="status-text">Periksa bayangan kaca sebelum melangkah...</span>
-          <span id="live-clock-hud" class="live-clock-hud">00:47</span>
+      <!-- Bottom Tactile Control Deck (only shown during gameplay) -->
+      <footer id="control-deck" class="control-deck" hidden>
+        <div class="deck-status">
+          <span id="carriage-status-text" class="status-whisper">periksa bayangan di kaca sebelum melangkah...</span>
+          <span id="onboarding-hint" class="status-hint" hidden></span>
         </div>
 
         <div class="deck-grid">
-          <button id="btn-reflect" type="button" class="deck-btn btn-reflect" aria-pressed="false">
-            <span class="btn-kicker">PEMERIKSAAN</span>
-            <span class="btn-label" id="btn-reflect-label">INTIP KACA</span>
+          <button id="btn-reflect" type="button" class="tac-btn tac-reflect" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span id="btn-reflect-label" class="tac-main">INTIP KACA</span>
+            <span class="tac-sub">cek pantulan</span>
           </button>
 
-          <button id="btn-duck" type="button" class="deck-btn btn-duck" aria-pressed="false">
-            <span class="btn-kicker">TAHAN SAAT GELAP</span>
-            <span class="btn-label" id="btn-duck-label">MENUNDUK</span>
+          <button id="btn-duck" type="button" class="tac-btn tac-duck" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C5 20 1 12 1 12a21.8 21.8 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            <span id="btn-duck-label" class="tac-main">MENUNDUK</span>
+            <span class="tac-sub">tahan saat gelap</span>
           </button>
 
-          <button id="btn-wait-station" type="button" class="deck-btn btn-station">
-            <span class="btn-kicker">ADA ENTITAS</span>
-            <span class="btn-label" id="btn-station-label">TUNGGU STASIUN</span>
+          <button id="btn-wait-station" type="button" class="tac-btn tac-station">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="1"/><line x1="12" y1="3" x2="12" y2="21"/><polyline points="8 10 6 12 8 14"/><polyline points="16 10 18 12 16 14"/></svg>
+            <span id="btn-station-label" class="tac-main">TUNGGU STASIUN</span>
+            <span id="btn-station-sub" class="tac-sub">usir entitas</span>
           </button>
 
-          <button id="btn-advance" type="button" class="deck-btn btn-advance">
-            <span class="btn-kicker" id="btn-advance-kicker">GERBONG AMAN</span>
-            <span class="btn-label" id="btn-advance-label">PINDAH GERBONG</span>
+          <button id="btn-advance" type="button" class="tac-btn tac-advance">
+            <svg id="ico-advance" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            <svg id="ico-brake" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" hidden><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span id="btn-advance-label" class="tac-main">PINDAH GERBONG</span>
+            <span id="btn-advance-kicker" class="tac-sub">bila aman</span>
+            <span id="brake-bar" class="tac-bar"></span>
           </button>
         </div>
       </footer>
+    </div>
+
+    <!-- ==================== DIEGETIC START VEIL ==================== -->
+    <section id="screen-start" class="start-veil" aria-label="Layar Mulai">
+      <div class="start-top-row">
+        <a href="../index.html" class="minimal-link">&larr; Antologi</a>
+        <div class="sensor-chips">
+          <button id="btn-hard-mode" type="button" class="sensor-chip" aria-pressed="false" title="Mode Kereta Hantu Ekstrem">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span id="hard-mode-state">Ekstrem</span>
+          </button>
+          <button id="btn-mic-toggle" type="button" class="sensor-chip" aria-pressed="false" title="Mode Mikrofon (Opsional)">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+            <span id="mic-toggle-label">Mic</span>
+          </button>
+          <button id="btn-gyro-toggle" type="button" class="sensor-chip" aria-pressed="false" title="Gyroscope (Opsional)">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+            <span id="gyro-chip-lbl">Gyro</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="start-center">
+        <p id="clock-chip" class="start-clock">00:40 WIB &bull; KA MALAM</p>
+        <h1 class="start-title">GERBONG 06</h1>
+        <p class="start-sub">Kereta Terakhir &bull; Lintas Selatan</p>
+        <p id="returning-msg" class="start-memory" hidden></p>
+      </div>
+
+      <div class="start-bottom">
+        <p class="start-earphone">gunakan earphone. matikan lampu.</p>
+        <button id="btn-start" type="button" class="btn-enter">
+          TERBANGUN DI GERBONG 06
+        </button>
+        <p id="start-stats" class="start-hint">cek pantulan kaca &bull; usir entitas di stasiun &bull; tahan menunduk saat gelap</p>
+      </div>
     </section>
 
-    <!-- ==================== PAUSE / PANTANGAN MODAL ==================== -->
-    <div id="modal-help" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-help-title">
-      <div class="modal-card">
+    <!-- ==================== COMMUTER NOTEBOOK / PAUSE MODAL ==================== -->
+    <div id="modal-help" class="modal-veil" hidden role="dialog" aria-modal="true" aria-labelledby="modal-help-title">
+      <div class="modal-sheet">
         <div class="modal-head">
-          <h2 id="modal-help-title">PANTANGAN &amp; JEDA</h2>
-          <span class="modal-tag">PERMAINAN DIJEDA</span>
+          <span id="modal-help-title">CATATAN PENUMPANG &bull; JEDA</span>
+          <button id="btn-resume" type="button" class="modal-x">Lanjutkan</button>
         </div>
 
-        <div class="modal-body">
-          <p class="modal-intro">Kereta berhenti sejenak di benakmu. Ingat aturan bertahan hidup:</p>
-          <ul class="modal-rules">
-            <li><strong>INTIP KACA:</strong> Lihat bayangan 3 penumpang di jendela. Cari yang <em>tanpa bayangan, tersenyum robek, bermata putih, berkain kafan, berkepala terbalik, atau kursi kosong yang berisi</em>. Perhatikan juga <strong>LED merah, pegangan terbalik, &amp; jejak basah</strong>.</li>
-            <li><strong>KETUK ANOMALI:</strong> Ketuk langsung penumpang/objek aneh di layar untuk menguncinya. Menandai anomali memulihkan ketenangan saat diusir.</li>
-            <li><strong>TUNGGU STASIUN:</strong> Gunakan jika gerbong <strong>BERHANTU</strong> agar entitas turun di peron gelap. Jangan tekan saat gerbong aman, atau sesuatu akan naik!</li>
-            <li><strong>PINDAH GERBONG:</strong> Maju ke gerbong depan saat gerbong sudah <strong>AMAN</strong>.</li>
-            <li><strong>TAHAN MENUNDUK:</strong> Saat lampu padam di terowongan, tahan tombol MENUNDUK sampai terang kembali.</li>
+        <div class="crumpled-note">
+          <div class="cn-stamp">KA 00:40 &bull; MANGGARAI &rarr; KOTA &rarr; ---</div>
+          <h2 class="cn-title">jangan tidur setelah gerbong 06</h2>
+          <ul class="cn-list">
+            <li>tekan <strong>intip kaca</strong> untuk memeriksa bayangan penumpang, papan led, pegangan gantung, dan lantai. ketuk anomali langsung di layar.</li>
+            <li>kalau ada yang tidak beres, tekan <strong>tunggu stasiun</strong> supaya ia turun dulu ke peron. jangan berhenti saat gerbong aman.</li>
+            <li>jika gerbong sudah bersih, tekan <strong>pindah gerbong</strong> menuju lokomotif 01.</li>
+            <li class="blood">saat lampu mati di terowongan, tahan <strong>menunduk</strong>. jangan menatap ke lorong dan jaga napasmu.</li>
           </ul>
-          <p class="modal-keys">Pintasan Desktop: [R] Intip Kaca &bull; [Spasi] Tahan Menunduk &bull; [A] Tunggu Stasiun &bull; [D] Pindah &bull; [M] Suara</p>
+          <div id="log-entries" class="cn-logs"></div>
+          <p class="cn-sign">&mdash; bekas sobekan tiket di kursi 6b</p>
         </div>
 
-        <div class="modal-actions">
-          <button id="btn-resume" type="button" class="btn-modal-primary">LANJUTKAN PERJALANAN</button>
-          <div class="modal-sub-actions">
-            <button id="btn-quit-start" type="button" class="btn-modal-ghost">Ke Layar Judul</button>
-            <a href="../index.html" class="btn-modal-ghost">Menu Antologi</a>
-          </div>
+        <div class="modal-foot-row">
+          <button id="btn-quit-start" type="button" class="modal-ghost">Ke Layar Judul</button>
+          <a href="../index.html" class="modal-ghost">Menu Antologi</a>
         </div>
       </div>
     </div>
 
     <!-- ==================== GAME OVER SCREEN ==================== -->
-    <section id="screen-gameover" class="screen screen-end screen-gameover" aria-label="Tamat">
-      <div class="end-badge danger">KARTU PENUMPANG HANGUS</div>
-      <h2 id="gameover-title" class="end-title">KAU TIDAK PERNAH TURUN</h2>
-      <p id="gameover-reason" class="end-reason">
-        Sesuatu di Gerbong 06 menarikmu sebelum pintu sempat tertutup.
-      </p>
-
-      <div id="gameover-summary" class="end-summary"></div>
-
-      <div class="end-actions">
-        <button id="btn-retry" type="button" class="btn-primary-start btn-danger">
-          <span class="btn-start-main">TERBANGUN LAGI DI GERBONG 06</span>
-          <span class="btn-start-sub">Kereta 00:47 berputar kembali</span>
-        </button>
-        <a href="../index.html" class="end-anthology-link">&larr; Kembali ke Menu Antologi</a>
+    <section id="screen-gameover" class="end-veil bad" hidden aria-label="Tamat">
+      <div class="end-inner end-card">
+        <div id="gameover-kicker" class="end-kicker">00:40 WIB &mdash; KARTU PENUMPANG HANGUS</div>
+        <h2 id="gameover-title" class="end-title">KAU TIDAK PERNAH TURUN</h2>
+        <p id="gameover-reason" class="end-cause"></p>
+        <p id="gameover-tip" class="end-tip"></p>
+        <div id="gameover-summary" class="end-stats"></div>
+        <button id="btn-retry" type="button" class="btn-enter">ULANGI DARI GERBONG 06</button>
+        <a href="../index.html" class="minimal-link center">&larr; Kembali ke Antologi</a>
       </div>
     </section>
 
     <!-- ==================== VICTORY SCREEN ==================== -->
-    <section id="screen-victory" class="screen screen-end screen-victory" aria-label="Selamat">
-      <div class="end-badge safe">04:32 WIB &bull; REM DARURAT AKTIF</div>
-      <h2 id="victory-title" class="end-title">KERETA BERHENTI DI FAJAR</h2>
-      <p id="victory-reason" class="end-reason">
-        Desis angin rem darurat memekakkan telinga. Saat pintu lokomotif terbuka, udara dingin Subuh menyambutmu di peron kosong yang nyata.
-        Ketika kau menoleh ke belakang, rangkaian Gerbong 06 sudah lenyap di balik kabut.
-      </p>
-
-      <div id="victory-summary" class="end-summary"></div>
-
-      <div class="end-actions">
-        <button id="btn-replay" type="button" class="btn-primary-start btn-victory">
-          <span class="btn-start-main">NAIK KERETA LAGI</span>
-          <span class="btn-start-sub">Coba Mode Kereta Hantu Ekstrem?</span>
-        </button>
-        <a href="../index.html" class="end-anthology-link">&larr; Kembali ke Menu Antologi</a>
+    <section id="screen-victory" class="end-veil dawn" hidden aria-label="Selamat">
+      <div class="end-inner end-card">
+        <div id="victory-kicker" class="end-kicker">04:32 WIB &mdash; REM DARURAT AKTIF</div>
+        <h2 id="victory-title" class="end-title">KERETA BERHENTI DI FAJAR</h2>
+        <p id="victory-reason" class="end-cause"></p>
+        <div class="final-dispatch">
+          <div id="victory-dispatch-head" class="fd-head">ARSIP DINAS KA &bull; 04:35</div>
+          <div id="victory-dispatch-body" class="fd-body"></div>
+        </div>
+        <div id="victory-endings-bar" class="endings-row"></div>
+        <div id="victory-summary" class="end-stats"></div>
+        <button id="btn-replay" type="button" class="btn-enter dawn-btn">NAIK KERETA LAGI</button>
+        <a href="../index.html" class="minimal-link center">&larr; Kembali ke Antologi</a>
       </div>
     </section>
+
   </div>
 
   <script src="../shared/horror-fx.js" defer></script>
   <script src="../shared/horror-audio-pro.js" defer></script>
   <script src="../shared/horror-mic.js" defer></script>
-  <script defer src="audio.js"></script>
-  <script defer src="game.js"></script>
+  <script src="../shared/horror-gyro.js" defer></script>
+  <script src="../shared/horror-artisanal.js" defer></script>
+  <script src="../shared/warungindie-sdk.js" defer></script>
+  <script src="audio.js" defer></script>
+  <script src="game.js" defer></script>
   <script src="../shared/horror-share.js" defer></script>
   <script>window.addEventListener('DOMContentLoaded',function(){if(window.HorrorShare)HorrorShare.attachAuto({"title":"KERETA TERAKHIR: GERBONG 06","code":"ARSIP #11","ghostKind":"train_reflection","storageKey":"kereta_06_v1"});});</script>
-  <script src="../shared/warungindie-sdk.js" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>
 </html>

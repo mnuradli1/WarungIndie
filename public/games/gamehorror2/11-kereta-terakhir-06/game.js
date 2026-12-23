@@ -1,92 +1,113 @@
-/* ============================================================
-   KERETA TERAKHIR: GERBONG 06 — Main Game Engine & 2D Renderer
-   Pure Vanilla JS, 60 FPS potato-phone ready, dt <= 0.05 clamp.
-   ============================================================ */
+/* ============================================================================
+   KERETA TERAKHIR: GERBONG 06 — Artisanal 240x380 Night-Camera Horror Engine
+   - Per-pixel procedural KAI/KRL steel carriage + volumetric dust motes
+   - 2-frame 6 FPS anatomical ghost portraits (HorrorArtisanal.bakePortrait)
+   - Per-pixel dual-cone fluorescent/blackout lighting + Bayer 4x4 dithering
+     + RGB chromatic aberration + dark adaptation (HorrorArtisanal.renderNightPass)
+   - 0.35s vacuum dread-beat + 3-frame lunging jumpscare (drawLungingScare)
+   - Mobile-first 9:16 • setPointerCapture • Gyro + Mic opt-in • 3 Endings
+   ============================================================================ */
 
 (function (global) {
   'use strict';
 
+  var W = 240;
+  var H = 380;
   var STORAGE_KEY = 'kereta_06_v1';
   var DEFAULT_TITLE = 'KERETA TERAKHIR: GERBONG 06';
 
-  // Shared Chiaroscuro FX, HRTF 3D Pro Audio & Opt-In Microphone Engines
+  var HA = global.HorrorArtisanal || null;
   var FX = global.HorrorFX || null;
   var proAudio = (global.TrainAudio && global.TrainAudio.proAudio)
     ? global.TrainAudio.proAudio
     : ((global.HorrorAudioPro && typeof global.HorrorAudioPro.create === 'function')
       ? global.HorrorAudioPro.create('train')
       : null);
-  var darkAdapt = (FX && typeof FX.createDarkAdaptation === 'function')
-    ? FX.createDarkAdaptation()
-    : null;
-  var peripheral = (FX && typeof FX.createPeripheralController === 'function')
-    ? FX.createPeripheralController()
-    : null;
   var mic = (global.HorrorMic && typeof global.HorrorMic.create === 'function')
     ? global.HorrorMic.create()
     : null;
+  var gyro = (global.HorrorGyro && typeof global.HorrorGyro.create === 'function')
+    ? global.HorrorGyro.create({ maxDeg: 28, deadzone: 1.5, smooth: 0.2 })
+    : null;
 
   var PHANTOM_STATIONS = [
-    'STASIUN KALI MATI',
-    'STASIUN RAWA PENING',
-    'STASIUN KUBURAN LAMA',
-    'STASIUN TANPA NAMA',
-    'STASIUN BUNTU KM 19',
-    'PERON MATI 00:47'
+    'stasiun manggarai (jalur mati)',
+    'stasiun kota • peron 09',
+    'stasiun kali mati',
+    'stasiun rawa pening',
+    'stasiun tanpa nama',
+    'peron buntu km 19'
   ];
 
   var NORMAL_LED_TEXTS = [
-    'KA MALAM 00:47 • LINTAS SELATAN • HARAP JAGA BARANG BAWAAN',
-    'GERBONG EKONOMI • DILARANG MEMBUKA PINTU SAAT KERETA BERJALAN',
-    'PERJALANAN MALAM • PERHATIKAN CELAH PERON SAAT TURUN'
+    'GERBONG 06 • KA MALAM 00:40 • STASIUN BERIKUTNYA: MANGGARAI',
+    'LINTAS SELATAN • PERHATIKAN CELAH PERON SAAT TURUN',
+    'HARAP TIDAK BERSANDAR DI PINTU PENGHUBUNG ANTAR GERBONG'
   ];
 
   var CURSED_LED_TEXTS = [
-    'STASIUN BERIKUTNYA: KUBURAN • JANGAN MENOLEH KE KACA',
-    'DIA DUDUK DI DEPANMU • HITUNG LAGI BAYANGANNYA',
-    'GERBONG 06 TIDAK TERDAFTAR • SEMUA PENUMPANG SUDAH TURUN'
+    'GERBONG 06 • STASIUN BERIKUTNYA: --- TIDAK TERDAFTAR ---',
+    'HITUNG LAGI BAYANGAN DI KACA • SATU KURSI TIDAK KOSONG',
+    'RANGKAIAN 06 DIHAPUS 1998 • SEMUA PENUMPANG SUDAH TURUN'
   ];
 
-  // Seat layout in 360x400 logical canvas
+  var CARRIAGE_LOGS = {
+    6: '00:40 — terbangun di gerbong 06. kaca basah, papan led hanya berputar antara manggarai dan stasiun kosong.',
+    5: '00:52 — ada sobekan karcis tahun 1998 terselip di bawah bangku prioritas. tintanya masih lembap.',
+    4: '01:08 — pengumuman masinis terdengar seperti rekaman diputar terbalik. semua penumpang menunduk diam.',
+    3: '01:24 — melewati stasiun kota, tapi lampu peron mati semua. orang-orang di luar hanya berdiri menatap gerbong.',
+    2: '01:41 — pintu penghubung ke lokomotif dingin sekali. bau solar bercampur tanah basah dari celah besi.',
+    1: '01:55 — ruang masinis kosong. kaca depan dingin, dan rem darurat terkunci sampai terowongan terakhir lewat.'
+  };
+
+  // Three window & bench seat bays across wider 284px carriage interior (camera pans -22..+22)
+  var WORLD_W = 284;
   var SEATS = [
-    { x: 66,  winX: 16,  winW: 100, pan: -0.75, label: 'Kursi Kiri' },
-    { x: 180, winX: 130, winW: 100, pan:  0.0,  label: 'Kursi Tengah' },
-    { x: 294, winX: 244, winW: 100, pan:  0.75, label: 'Kursi Kanan' }
+    { x: 56,  winX: 16,  winW: 80, pan: -0.75, label: 'kursi kiri' },
+    { x: 142, winX: 102, winW: 80, pan:  0.0,  label: 'kursi tengah' },
+    { x: 228, winX: 188, winW: 80, pan:  0.75, label: 'kursi kanan' }
   ];
 
   var PASSENGER_STYLES = [
-    { name: 'jaket', coat: '#1e2c33', hood: false, hijab: false, bag: true },
-    { name: 'kerudung', coat: '#2b2433', hood: false, hijab: true, bag: true },
-    { name: 'kemeja', coat: '#26302b', hood: false, hijab: false, bag: false },
-    { name: 'hoodie', coat: '#21262c', hood: true, hijab: false, bag: false }
+    { name: 'jaket',    coat: '#1c262c', hood: false, hijab: false, bag: true  },
+    { name: 'kerudung', coat: '#241e2b', hood: false, hijab: true,  bag: true  },
+    { name: 'kemeja',   coat: '#222b28', hood: false, hijab: false, bag: false },
+    { name: 'hoodie',   coat: '#1d2227', hood: true,  hijab: false, bag: false }
   ];
 
   var ANOMALY_INFO = {
-    no_reflection:    { name: 'Penumpang Tanpa Bayangan', target: 'seat' },
-    hollow_grin:      { name: 'Senyum Robek di Kaca',     target: 'seat' },
-    white_eyes:       { name: 'Mata Putih Melotot',       target: 'seat' },
-    pocong:           { name: 'Bayangan Kain Kafan',      target: 'seat' },
-    ghost_empty_seat: { name: 'Kursi Kosong Berhantu',    target: 'seat' },
-    twisted_head:     { name: 'Kepala Terbalik di Kaca',  target: 'seat' },
-    whisper_lean:     { name: 'Wajah Mendekat ke Kaca',   target: 'seat' },
-    cursed_led:       { name: 'LED Stasiun Terkutuk',     target: 'led'  },
-    inverted_strap:   { name: 'Pegangan Gantung Terbalik',target: 'strap'},
-    wet_footprints:   { name: 'Jejak Kaki Basah',         target: 'floor'}
+    no_reflection:    { name: 'penumpang tanpa bayangan', archetype: 'shadow' },
+    hollow_grin:      { name: 'bayangan mulut menganga',  archetype: 'corpse' },
+    white_eyes:       { name: 'mata putih menatap kaca',  archetype: 'old_woman' },
+    pocong:           { name: 'kain kafan di kaca',       archetype: 'pocong' },
+    ghost_empty_seat: { name: 'kursi kosong berisi',      archetype: 'kuntilanak' },
+    twisted_head:     { name: 'kepala terbalik 180 derajat', archetype: 'old_woman' },
+    whisper_lean:     { name: 'wajah menempel di kaca',   archetype: 'corpse' },
+    cursed_led:       { name: 'papan led tidak terdaftar', archetype: 'shadow' },
+    inverted_strap:   { name: 'pegangan gantung terbalik', archetype: 'shadow' },
+    wet_footprints:   { name: 'jejak kaki basah di lantai', archetype: 'kuntilanak' }
   };
 
-  // ==================== PERSISTENCE ====================
+  var ENDINGS_META = [
+    { id: 'fajar_selamat',  label: 'peron subuh' },
+    { id: 'pengamat_jernih', label: 'saksi 1998' },
+    { id: 'ekstrem_tembus', label: 'lintas ekstrem' }
+  ];
+
+  // ==================== PERSISTENCE (100% Hub Compatible) ====================
   function loadSave() {
-    var base = { wins: 0, hardWins: 0, deaths: 0, bestCarriage: 6, muted: false };
+    var base = { wins: 0, hardWins: 0, deaths: 0, bestCarriage: 6, muted: false, endings: [] };
     try {
       var raw = global.localStorage.getItem(STORAGE_KEY);
       if (!raw) return base;
-      var parsed = JSON.parse(raw);
+      var p = JSON.parse(raw);
       return {
-        wins: Number(parsed.wins) || 0,
-        hardWins: Number(parsed.hardWins) || 0,
-        deaths: Number(parsed.deaths) || 0,
-        bestCarriage: typeof parsed.bestCarriage === 'number' ? Math.max(1, Math.min(6, parsed.bestCarriage)) : 6,
-        muted: !!parsed.muted
+        wins: Number(p.wins) || 0,
+        hardWins: Number(p.hardWins) || 0,
+        deaths: Number(p.deaths) || 0,
+        bestCarriage: typeof p.bestCarriage === 'number' ? Math.max(1, Math.min(6, p.bestCarriage)) : 6,
+        muted: !!p.muted,
+        endings: Array.isArray(p.endings) ? p.endings.slice() : []
       };
     } catch (e) {
       return base;
@@ -94,9 +115,13 @@
   }
 
   function writeSave(data) {
-    try {
-      global.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch (e) {}
+    try { global.localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+  }
+
+  function unlockEnding(id) {
+    if (saveData.endings.indexOf(id) === -1) {
+      saveData.endings.push(id);
+    }
   }
 
   function formatLocalClock() {
@@ -110,84 +135,148 @@
   var dom = {};
   function cacheDom() {
     var ids = [
-      'phone-shell', 'radar-top', 'radar-left', 'radar-right',
-      'screen-start', 'screen-game', 'screen-gameover', 'screen-victory',
-      'clock-chip', 'returning-msg', 'start-stats',
-      'btn-hard-mode', 'hard-mode-state', 'btn-mic-toggle', 'mic-toggle-label', 'btn-start',
-      'hud-carriage-label', 'hud-hard-badge', 'hud-mic-pill', 'hud-mic-dot', 'carriage-strip',
-      'btn-mute', 'mute-icon', 'btn-help',
-      'sanity-val', 'sanity-bar', 'breath-val', 'breath-bar',
-      'tunnel-pill', 'tunnel-status',
-      'train-canvas', 'stage-banner', 'onboarding-tip', 'reflect-indicator',
-      'blackout-alert', 'door-curtain', 'door-curtain-text',
-      'carriage-status-text', 'live-clock-hud',
+      'phone-shell', 'stage-wrap', 'train-canvas',
+      'radar-top', 'radar-left', 'radar-right',
+      'hud-top', 'hud-carriage-label', 'carriage-strip', 'hud-hard-badge',
+      'tunnel-pill', 'tunnel-status', 'hud-mic-pill', 'live-clock-hud',
+      'btn-mute', 'ico-sound-on', 'ico-sound-off', 'btn-help',
+      'sanity-bar', 'sanity-val', 'breath-bar', 'breath-val',
+      'btn-gyro-recenter', 'reflect-indicator', 'blackout-alert',
+      'stage-banner', 'door-curtain', 'door-curtain-station', 'door-curtain-text',
+      'control-deck', 'carriage-status-text', 'onboarding-hint',
       'btn-reflect', 'btn-reflect-label',
       'btn-duck', 'btn-duck-label',
-      'btn-wait-station', 'btn-station-label',
-      'btn-advance', 'btn-advance-kicker', 'btn-advance-label',
-      'modal-help', 'btn-resume', 'btn-quit-start',
-      'gameover-title', 'gameover-reason', 'gameover-summary', 'btn-retry',
-      'victory-title', 'victory-reason', 'victory-summary', 'btn-replay'
+      'btn-wait-station', 'btn-station-label', 'btn-station-sub',
+      'btn-advance', 'btn-advance-label', 'btn-advance-kicker', 'ico-advance', 'ico-brake', 'brake-bar',
+      'screen-start', 'clock-chip', 'returning-msg', 'start-stats',
+      'btn-hard-mode', 'hard-mode-state', 'btn-mic-toggle', 'mic-toggle-label',
+      'btn-gyro-toggle', 'gyro-chip-lbl', 'btn-start',
+      'modal-help', 'btn-resume', 'btn-quit-start', 'log-entries',
+      'screen-gameover', 'gameover-kicker', 'gameover-title', 'gameover-reason', 'gameover-tip', 'gameover-summary', 'btn-retry',
+      'screen-victory', 'victory-kicker', 'victory-title', 'victory-reason',
+      'victory-dispatch-head', 'victory-dispatch-body', 'victory-endings-bar', 'victory-summary', 'btn-replay'
     ];
     for (var i = 0; i < ids.length; i++) {
       dom[ids[i]] = document.getElementById(ids[i]);
     }
   }
 
-  // ==================== GAME STATE ====================
-  var saveData = loadSave();
+  // ==================== PROCEDURAL SURFACES & PORTRAITS ====================
   var ctx = null;
+  var offCanvas = null;
+  var offCtx = null;
+  var outImg = null;
+  var textures = { steel: null, ceiling: null, floor: null };
+  var dustMotes = [];
+
+  function initArtisanalAssets() {
+    offCanvas = document.createElement('canvas');
+    offCanvas.width = W;
+    offCanvas.height = H;
+    offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+    outImg = ctx ? ctx.createImageData(W, H) : null;
+
+    if (HA) {
+      textures.steel = HA.bakeSurface(WORLD_W, 210, 'morgue_steel', 11);
+      textures.ceiling = HA.bakeSurface(WORLD_W, 74, 'plaster', 23);
+      textures.floor = HA.bakeSurface(WORLD_W, 130, 'bunker_concrete', 37);
+      dustMotes = HA.createDustMotes(26, W, H);
+      // Pre-warm primary ghost portrait caches (0 & 1 frames for 6 FPS stutter)
+      var kinds = ['pocong', 'kuntilanak', 'old_woman', 'corpse', 'shadow'];
+      for (var i = 0; i < kinds.length; i++) {
+        HA.bakePortrait(kinds[i], 0, { w: 72, h: 92 });
+        HA.bakePortrait(kinds[i], 1, { w: 72, h: 92 });
+      }
+    }
+  }
+
+  // ==================== STATE ====================
+  var saveData = loadSave();
+  var runId = 0;
+  var pendingTimers = [];
+
+  function scheduleRunTimer(fn, ms) {
+    var myRun = runId;
+    var id = setTimeout(function () {
+      var idx = pendingTimers.indexOf(id);
+      if (idx !== -1) pendingTimers.splice(idx, 1);
+      if (myRun !== runId || state.screen !== 'game') return;
+      fn();
+    }, ms);
+    pendingTimers.push(id);
+    return id;
+  }
+
+  function clearRunTimers() {
+    runId++;
+    for (var i = 0; i < pendingTimers.length; i++) {
+      clearTimeout(pendingTimers[i]);
+    }
+    pendingTimers.length = 0;
+  }
 
   var state = {
+    lastDt: 0.016,
     screen: 'start',       // 'start' | 'game' | 'gameover' | 'victory'
     paused: false,
     hardMode: false,
 
-    carriage: 6,           // 6 down to 1 (1 = Lokomotif)
-    safeCarriagesGiven: 0, // guarantees at least 1 safe carriage in G5-G2
+    carriage: 6,
+    safeCarriagesGiven: 0,
     anomaliesSpotted: 0,
     entitiesExpelled: 0,
     tunnelsSurvived: 0,
+    mistakesMade: 0,
     runStartTime: 0,
+    discoveredLogs: [6],
 
     sanity: 100,
     breath: 100,
     breathLockTimer: 0,
 
     reflectMode: false,
-    reflectBlend: 0,       // 0..1 smooth camera/glass focus
+    reflectBlend: 0,
     isDucking: false,
-    duckBlend: 0,          // 0..1 smooth crouch transition
+    duckBlend: 0,
+
+    // Camera subtle pan (-22 .. +22 px inside 284px world)
+    panX: 0,
+    targetPanX: 0,
+    dragging: false,
+    dragStartX: 0,
+    dragStartY: 0,
+    dragMoved: false,
+    dragOriginPan: 0,
 
     // Tunnel blackout state
     tunnelState: 'open',   // 'open' | 'warning' | 'blackout'
     tunnelTimer: 12,
-    blackoutExposure: 0,   // time spent NOT ducking in haunted blackout
+    blackoutExposure: 0,
     blackoutWhisperTimer: 0,
     blackoutSparkTimer: 0,
     sparkFlash: 0,
+    darkBlind: 0,
 
-    // Transition lock (door slide / station stop / victory brake)
+    // Transition lock
     transitionLock: false,
-    transitionTimer: 0,
     transitionKind: null,
 
-    // Lokomotif G1 special state
+    // Lokomotif G1
     locoPhase: 'none',     // 'none' | 'approach' | 'brake' | 'stopping'
     brakeHold: false,
-    brakeProgress: 0,      // 0..100
-    dawnGlow: 0,           // 0..1
+    brakeProgress: 0,
+    dawnGlow: 0,
 
     // Current carriage content
-    passengers: [],        // length 3
-    anomalies: [],         // array of { type, seatIndex, strapIndex, spotted }
-    ledText: '',
+    passengers: [],
+    anomalies: [],
+    ledText: NORMAL_LED_TEXTS[0],
     ledScroll: 0,
     isCursedLed: false,
     invertedStrapIndex: -1,
     footprintSeatIndex: -1,
 
-    // Visual ambiance & feedback timers
+    // Visual ambiance & psychological fake-outs
     time: 0,
     trainSpeed: 1.0,
     sceneryScroll: 0,
@@ -195,94 +284,113 @@
     swayPhase: 0,
     lightPower: 1.0,
     flickerTimer: 0,
-    tapPulse: null,        // { x, y, t, ok }
+    tapPulse: null,
     bannerTimer: 0,
     ambientWhisperTimer: 6,
     falseCueTimer: 11,
-    lastLookSide: 0,
-    lookSideTimer: 0,
+    fakeoutWindowIdx: -1,
+    fakeoutTimer: 0,
     micPenaltyCooldown: 0,
     micSpikeFlash: 0,
-    tension: 0.15,
+    tension: 0.16,
     radarLeft: 0,
     radarRight: 0,
     radarTop: 0,
     radarLeftWhisper: false,
     radarRightWhisper: false,
     radarTopDanger: false,
-    jumpscareFlash: 0
+
+    // 0.35s Vacuum Dread-Beat + 3-frame Lunging Scare choreography
+    scarePhase: 'none',    // 'none' | 'beat' | 'lunge'
+    scareTimer: 0,
+    scareArch: 'corpse',
+    pendingDeathTitle: '',
+    pendingDeathReason: '',
+    pendingDeathTip: '',
+
+    // Non-fatal scare flash
+    jumpscareFlash: 0,
+    jumpscareArch: 'shadow'
   };
 
-  // Pre-build deterministic rain streaks (lightweight array, zero per-frame allocations)
   function initRain() {
     state.rainDrops = [];
-    for (var i = 0; i < 42; i++) {
+    for (var i = 0; i < 38; i++) {
       state.rainDrops.push({
-        x: Math.random() * 360,
-        y: 88 + Math.random() * 140,
-        len: 10 + Math.random() * 16,
-        speed: 220 + Math.random() * 180
+        x: Math.random() * WORLD_W,
+        y: 88 + Math.random() * 114,
+        len: 8 + Math.random() * 14,
+        speed: 190 + Math.random() * 160
       });
     }
   }
 
-  // ==================== START SCREEN & META ====================
+  // ==================== START SCREEN PREVIEW PASSENGERS ====================
+  function setupStartPreviewCarriage() {
+    state.carriage = 6;
+    state.tunnelState = 'open';
+    state.reflectMode = false;
+    state.reflectBlend = 0.25;
+    state.isDucking = false;
+    state.duckBlend = 0;
+    state.isCursedLed = false;
+    state.invertedStrapIndex = -1;
+    state.footprintSeatIndex = -1;
+    state.ledText = 'GERBONG 06 • KA MALAM 00:40 • STASIUN BERIKUTNYA: ---';
+    state.ledScroll = 152;
+    state.anomalies = [];
+    state.passengers = [
+      { seatIndex: 0, present: true,  style: PASSENGER_STYLES[0], headTilt: -0.06, phase: 0.4, leanAmount: 0, anomalyType: null },
+      { seatIndex: 1, present: false, style: PASSENGER_STYLES[1], headTilt: 0.04,  phase: 1.8, leanAmount: 0, anomalyType: 'ghost_empty_seat' },
+      { seatIndex: 2, present: true,  style: PASSENGER_STYLES[3], headTilt: 0.07,  phase: 3.1, leanAmount: 0, anomalyType: null }
+    ];
+  }
+
+  // ==================== META & SENSOR UI ====================
   function updateMetaUI() {
     var clockStr = formatLocalClock();
-    if (dom['clock-chip']) dom['clock-chip'].textContent = clockStr + ' WIB';
+    if (dom['clock-chip']) dom['clock-chip'].textContent = clockStr + ' WIB • KA MALAM';
     if (dom['live-clock-hud']) dom['live-clock-hud'].textContent = clockStr;
 
-    // Returning player eerie message
     var msgEl = dom['returning-msg'];
     if (msgEl) {
       if (saveData.wins > 0 || saveData.deaths > 0) {
-        var text = '';
-        if (saveData.wins > 0 && saveData.hardWins > 0) {
-          text = 'Pukul ' + clockStr + ' — Kau sudah menaklukkan Kereta Hantu Ekstrem (' + saveData.hardWins + 'x), tapi kursi Gerbong 06 masih hangat menunggumu.';
+        if (saveData.hardWins > 0) {
+          msgEl.textContent = 'pukul ' + clockStr + ' — rangkaian ekstrem sudah kau tembus, tapi kursi 6b masih hangat.';
         } else if (saveData.wins > 0) {
-          text = 'Pukul ' + clockStr + ' — Kau kira sudah turun di fajar? KA Malam 00:47 selalu menjemput penumpang yang sama kembali.';
+          msgEl.textContent = 'pukul ' + clockStr + ' — kau kira sudah turun di subuh tadi? kereta 00:40 selalu memutar balik.';
         } else {
-          text = 'Pukul ' + clockStr + ' — Kondektur masih menyimpan tiketmu. Sudah ' + saveData.deaths + ' kali kau tak pernah mencapai Lokomotif (terjauh: Gerbong 0' + saveData.bestCarriage + ').';
+          msgEl.textContent = 'pukul ' + clockStr + ' — tiketmu masih di saku kondektur. terjauh: gerbong 0' + saveData.bestCarriage + '.';
         }
-        msgEl.textContent = text;
-        msgEl.classList.remove('hidden');
+        msgEl.hidden = false;
       } else {
-        msgEl.classList.add('hidden');
+        msgEl.hidden = true;
       }
     }
 
     if (dom['start-stats']) {
       if (saveData.wins > 0 || saveData.deaths > 0) {
         dom['start-stats'].textContent =
-          'Selamat: ' + saveData.wins +
-          ' | Ekstrem: ' + saveData.hardWins +
-          ' | Terjebak: ' + saveData.deaths +
-          ' | Rekor: G0' + saveData.bestCarriage;
+          'selamat ' + saveData.wins + 'x • ekstrem ' + saveData.hardWins +
+          'x • terjebak ' + saveData.deaths + 'x • ending ' + saveData.endings.length + '/' + ENDINGS_META.length;
       } else {
-        dom['start-stats'].textContent = 'Gerbong 06 \u2192 Lokomotif 01 \u2022 100% Audio Prosedural';
+        dom['start-stats'].textContent = 'cek pantulan kaca • usir entitas di stasiun • tahan menunduk saat gelap';
       }
     }
   }
 
   function updateMuteUI() {
-    if (dom['btn-mute']) {
-      dom['btn-mute'].classList.toggle('muted', !!saveData.muted);
-    }
-    if (dom['mute-icon']) {
-      dom['mute-icon'].innerHTML = saveData.muted ? '&#128263;' : '&#128266;';
-    }
-    if (global.TrainAudio) {
-      global.TrainAudio.setMuted(saveData.muted);
-    }
-    if (proAudio) {
-      proAudio.setMuted(saveData.muted || state.paused);
-    }
+    if (dom['btn-mute']) dom['btn-mute'].classList.toggle('muted', !!saveData.muted);
+    if (dom['ico-sound-on']) dom['ico-sound-on'].hidden = !!saveData.muted;
+    if (dom['ico-sound-off']) dom['ico-sound-off'].hidden = !saveData.muted;
+    if (global.TrainAudio) global.TrainAudio.setMuted(saveData.muted);
+    if (proAudio) proAudio.setMuted(saveData.muted || state.paused);
   }
 
   function updateMicUI(statusOverride) {
     var btn = dom['btn-mic-toggle'];
     var lbl = dom['mic-toggle-label'];
-    var pill = dom['hud-mic-pill'];
+    var dot = dom['hud-mic-pill'];
     var active = !!(mic && mic.isEnabled());
 
     if (btn) {
@@ -291,45 +399,73 @@
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     }
     if (lbl) {
-      if (active) {
-        lbl.textContent = '\uD83C\uDF99\uFE0F MODE MIKROFON: AKTIF (TAHAN SUARA!)';
-      } else if (statusOverride === 'denied') {
-        lbl.textContent = '\uD83C\uDF99\uFE0F MODE MIKROFON: IZIN DITOLAK';
-      } else if (statusOverride === 'unsupported') {
-        lbl.textContent = '\uD83C\uDF99\uFE0F MODE MIKROFON: TIDAK DIDUKUNG';
-      } else {
-        lbl.textContent = '\uD83C\uDF99\uFE0F MODE MIKROFON: MATI (OPSIONAL)';
-      }
+      lbl.textContent = active ? 'Mic: Aktif' : (statusOverride === 'denied' ? 'Mic: Ditolak' : 'Mic');
     }
-    if (pill) {
-      pill.classList.toggle('hidden', !active);
-      if (!active) pill.classList.remove('hot', 'spiked');
+    if (dot) {
+      dot.hidden = !active;
+      if (!active) dot.classList.remove('hot', 'spiked');
+    }
+  }
+
+  function updateGyroUI(statusOverride) {
+    var btn = dom['btn-gyro-toggle'];
+    var lbl = dom['gyro-chip-lbl'];
+    var rec = dom['btn-gyro-recenter'];
+    var active = !!(gyro && gyro.isEnabled());
+
+    if (btn) {
+      btn.classList.toggle('active', active);
+      btn.classList.toggle('denied', statusOverride === 'denied' || statusOverride === 'unsupported');
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+    if (lbl) {
+      lbl.textContent = active ? 'Gyro: Aktif' : (statusOverride === 'denied' ? 'Gyro: Ditolak' : 'Gyro');
+    }
+    if (rec) {
+      rec.hidden = !(active && state.screen === 'game');
     }
   }
 
   function updateHardModeUI() {
     if (dom['btn-hard-mode']) {
-      dom['btn-hard-mode'].classList.toggle('active', state.hardMode);
+      dom['btn-hard-mode'].classList.toggle('hard-on', state.hardMode);
       dom['btn-hard-mode'].setAttribute('aria-pressed', state.hardMode ? 'true' : 'false');
     }
     if (dom['hard-mode-state']) {
-      dom['hard-mode-state'].textContent = state.hardMode ? 'AKTIF' : 'MATI';
+      dom['hard-mode-state'].textContent = state.hardMode ? 'Ekstrem: On' : 'Ekstrem';
     }
     if (dom['hud-hard-badge']) {
-      dom['hud-hard-badge'].classList.toggle('hidden', !state.hardMode);
+      dom['hud-hard-badge'].hidden = !state.hardMode;
     }
   }
 
   function showScreen(name) {
     state.screen = name;
-    var screens = ['start', 'game', 'gameover', 'victory'];
-    for (var i = 0; i < screens.length; i++) {
-      var el = dom['screen-' + screens[i]];
-      if (el) el.classList.toggle('active', screens[i] === name);
-    }
+    if (dom['screen-start']) dom['screen-start'].hidden = (name !== 'start');
+    if (dom['hud-top']) dom['hud-top'].hidden = (name !== 'game' || state.scarePhase !== 'none');
+    if (dom['control-deck']) dom['control-deck'].hidden = (name !== 'game' || state.scarePhase !== 'none');
+    if (dom['screen-gameover']) dom['screen-gameover'].hidden = (name !== 'gameover');
+    if (dom['screen-victory']) dom['screen-victory'].hidden = (name !== 'victory');
+    if (dom['btn-gyro-recenter']) dom['btn-gyro-recenter'].hidden = !(name === 'game' && gyro && gyro.isEnabled());
+
     if (name === 'start') {
       document.title = DEFAULT_TITLE;
+      setupStartPreviewCarriage();
       updateMetaUI();
+    }
+  }
+
+  function renderLogEntries() {
+    if (!dom['log-entries']) return;
+    dom['log-entries'].innerHTML = '';
+    for (var i = 0; i < state.discoveredLogs.length; i++) {
+      var g = state.discoveredLogs[i];
+      var text = CARRIAGE_LOGS[g];
+      if (!text) continue;
+      var div = document.createElement('div');
+      div.className = 'cn-log-item';
+      div.textContent = text;
+      dom['log-entries'].appendChild(div);
     }
   }
 
@@ -338,12 +474,13 @@
     var el = dom['stage-banner'];
     if (!el) return;
     el.textContent = text;
-    el.className = 'stage-banner' + (kind ? ' ' + kind : '');
+    el.className = 'stage-caption' + (kind ? ' ' + kind : '');
+    el.hidden = false;
     state.bannerTimer = duration || 3.2;
   }
 
   function hideBanner() {
-    if (dom['stage-banner']) dom['stage-banner'].classList.add('hidden');
+    if (dom['stage-banner']) dom['stage-banner'].hidden = true;
   }
 
   function setStatusText(text) {
@@ -352,157 +489,17 @@
 
   function updateCarriageStrip() {
     var strip = dom['carriage-strip'];
-    if (!strip) return;
-    var nodes = strip.querySelectorAll('.strip-node');
-    var lines = strip.querySelectorAll('.strip-line');
-    for (var i = 0; i < nodes.length; i++) {
-      var g = Number(nodes[i].getAttribute('data-g'));
-      nodes[i].classList.remove('active', 'passed');
-      if (g > state.carriage) {
-        nodes[i].classList.add('passed');
-      } else if (g === state.carriage) {
-        nodes[i].classList.add('active');
+    if (strip) {
+      var pips = strip.querySelectorAll('.pip');
+      for (var i = 0; i < pips.length; i++) {
+        var g = Number(pips[i].getAttribute('data-g'));
+        pips[i].classList.remove('active', 'passed');
+        if (g > state.carriage) pips[i].classList.add('passed');
+        else if (g === state.carriage) pips[i].classList.add('active');
       }
     }
-    for (var j = 0; j < lines.length; j++) {
-      // line 0 is between G6 and G5, passed when carriage <= 5
-      lines[j].classList.toggle('passed', state.carriage <= (5 - j));
-    }
-
     if (dom['hud-carriage-label']) {
-      dom['hud-carriage-label'].textContent = state.carriage === 1
-        ? 'GERBONG 01 • LOKOMOTIF'
-        : 'GERBONG 0' + state.carriage;
-    }
-  }
-
-  function updateHUD() {
-    var san = Math.max(0, Math.min(100, Math.round(state.sanity)));
-    var br = Math.max(0, Math.min(100, Math.round(state.breath)));
-
-    if (dom['sanity-val']) dom['sanity-val'].textContent = san + '%';
-    if (dom['sanity-bar']) {
-      dom['sanity-bar'].style.width = san + '%';
-      dom['sanity-bar'].classList.toggle('low', san <= 35);
-    }
-    if (dom['breath-val']) dom['breath-val'].textContent = br + '%';
-    if (dom['breath-bar']) {
-      dom['breath-bar'].style.width = br + '%';
-      dom['breath-bar'].classList.toggle('low', br <= 30);
-    }
-
-    // Tunnel status pill
-    var pill = dom['tunnel-pill'];
-    var tStat = dom['tunnel-status'];
-    if (pill && tStat) {
-      pill.classList.remove('warning', 'blackout');
-      if (state.tunnelState === 'blackout') {
-        pill.classList.add('blackout');
-        tStat.textContent = 'TEROWONGAN!';
-      } else if (state.tunnelState === 'warning') {
-        pill.classList.add('warning');
-        tStat.textContent = 'LAMPU KEDIP';
-      } else {
-        tStat.textContent = 'REL TERBUKA';
-      }
-    }
-
-    // Buttons state
-    if (dom['btn-reflect']) {
-      dom['btn-reflect'].classList.toggle('active', state.reflectMode);
-      dom['btn-reflect'].setAttribute('aria-pressed', state.reflectMode ? 'true' : 'false');
-      dom['btn-reflect'].disabled = state.transitionLock || state.tunnelState === 'blackout' || state.locoPhase === 'stopping';
-    }
-    if (dom['btn-reflect-label']) {
-      dom['btn-reflect-label'].textContent = state.reflectMode ? 'TUTUP FOKUS' : 'INTIP KACA';
-    }
-    if (dom['reflect-indicator']) {
-      var showRef = state.reflectMode && state.tunnelState !== 'blackout' && !state.isDucking;
-      dom['reflect-indicator'].classList.toggle('hidden', !showRef);
-    }
-
-    if (dom['btn-duck']) {
-      dom['btn-duck'].classList.toggle('active', state.isDucking);
-      dom['btn-duck'].setAttribute('aria-pressed', state.isDucking ? 'true' : 'false');
-      var urgentDuck = (state.tunnelState === 'blackout' || state.tunnelState === 'warning') && !state.isDucking && hasActiveEntity();
-      dom['btn-duck'].classList.toggle('urgent', urgentDuck);
-    }
-    if (dom['btn-duck-label']) {
-      dom['btn-duck-label'].textContent = state.isDucking ? 'MENAHAN NAPAS...' : 'MENUNDUK';
-    }
-
-    // Blackout overlay alert
-    if (dom['blackout-alert']) {
-      var showAlert = state.tunnelState === 'blackout' && !state.isDucking && hasActiveEntity();
-      dom['blackout-alert'].classList.toggle('hidden', !showAlert);
-    }
-
-    // Station & Advance buttons
-    var lockActions = state.transitionLock || state.tunnelState === 'blackout' || state.locoPhase === 'stopping';
-    if (state.carriage === 1) {
-      // Lokomotif mode
-      if (dom['btn-wait-station']) {
-        dom['btn-wait-station'].disabled = true;
-        dom['btn-wait-station'].classList.remove('suggested');
-      }
-      if (dom['btn-station-label']) dom['btn-station-label'].textContent = 'TIDAK ADA PERON';
-
-      if (dom['btn-advance']) {
-        var canBrake = state.locoPhase === 'brake' && !lockActions;
-        dom['btn-advance'].disabled = !canBrake;
-        dom['btn-advance'].classList.toggle('brake-mode', canBrake);
-      }
-      if (dom['btn-advance-kicker']) {
-        dom['btn-advance-kicker'].textContent = state.locoPhase === 'brake'
-          ? 'TAHAN / KETUK CEPAT (' + Math.round(state.brakeProgress) + '%)'
-          : 'BERTAHAN DI TEROWONGAN';
-      }
-      if (dom['btn-advance-label']) {
-        dom['btn-advance-label'].textContent = state.locoPhase === 'brake'
-          ? 'TARIK REM DARURAT!'
-          : 'REM TERKUNCI';
-      }
-    } else {
-      if (dom['btn-wait-station']) {
-        dom['btn-wait-station'].disabled = lockActions;
-        var spottedAny = hasSpottedAnomaly();
-        dom['btn-wait-station'].classList.toggle('suggested', spottedAny && !lockActions);
-      }
-      if (dom['btn-station-label']) {
-        dom['btn-station-label'].textContent = hasSpottedAnomaly() ? 'USIR DI STASIUN' : 'TUNGGU STASIUN';
-      }
-      if (dom['btn-advance']) {
-        dom['btn-advance'].disabled = lockActions;
-        dom['btn-advance'].classList.remove('brake-mode');
-      }
-      if (dom['btn-advance-kicker']) {
-        dom['btn-advance-kicker'].textContent = 'GERBONG AMAN';
-      }
-      if (dom['btn-advance-label']) {
-        dom['btn-advance-label'].textContent = state.carriage === 2 ? 'MASUK LOKOMOTIF' : 'PINDAH GERBONG';
-      }
-    }
-
-    // Onboarding tip on Carriage 6
-    updateOnboardingTip();
-  }
-
-  function updateOnboardingTip() {
-    var tip = dom['onboarding-tip'];
-    if (!tip) return;
-    if (state.carriage !== 6 || state.screen !== 'game' || state.tunnelState === 'blackout' || state.transitionLock) {
-      tip.classList.add('hidden');
-      return;
-    }
-    tip.classList.remove('hidden');
-    if (state.anomalies.length === 0) {
-      tip.innerHTML = '<strong>Gerbong 06 sudah BERSIH!</strong> Sekarang tekan <strong>PINDAH GERBONG</strong> untuk maju ke Gerbong 05.';
-    } else if (hasSpottedAnomaly()) {
-      tip.innerHTML = '<strong>Anomali terkunci!</strong> Tekan <strong>USIR DI STASIUN</strong> agar ia turun di peron gelap sebelum pindah gerbong.';
-    } else if (state.reflectMode) {
-      tip.innerHTML = '<strong>Perhatikan kaca gelap di belakang penumpang.</strong> Ketuk penumpang/bayangan yang aneh di layar!';
-    } else {
-      tip.innerHTML = '<strong>Petunjuk Gerbong 06:</strong> Tekan <strong>INTIP KACA</strong> untuk mengecek bayangan penumpang di jendela.';
+      dom['hud-carriage-label'].textContent = state.carriage === 1 ? 'LOKO 01' : 'G0' + state.carriage;
     }
   }
 
@@ -517,6 +514,129 @@
     return false;
   }
 
+  function updateHUD() {
+    var san = Math.max(0, Math.min(100, Math.round(state.sanity)));
+    var br = Math.max(0, Math.min(100, Math.round(state.breath)));
+
+    if (dom['sanity-val']) dom['sanity-val'].textContent = String(san);
+    if (dom['sanity-bar']) {
+      dom['sanity-bar'].style.width = san + '%';
+      dom['sanity-bar'].classList.toggle('low', san <= 35);
+    }
+    if (dom['breath-val']) dom['breath-val'].textContent = String(br);
+    if (dom['breath-bar']) {
+      dom['breath-bar'].style.width = br + '%';
+      dom['breath-bar'].classList.toggle('low', br <= 30);
+    }
+
+    var pill = dom['tunnel-pill'];
+    var tStat = dom['tunnel-status'];
+    if (pill && tStat) {
+      pill.classList.remove('warning', 'blackout');
+      if (state.tunnelState === 'blackout') {
+        pill.classList.add('blackout');
+        tStat.textContent = 'TEROWONGAN';
+      } else if (state.tunnelState === 'warning') {
+        pill.classList.add('warning');
+        tStat.textContent = 'LAMPU KEDIP';
+      } else {
+        tStat.textContent = 'REL TERBUKA';
+      }
+    }
+
+    var inScare = state.scarePhase !== 'none';
+    if (state.screen === 'game') {
+      if (dom['hud-top']) dom['hud-top'].hidden = inScare;
+      if (dom['control-deck']) dom['control-deck'].hidden = inScare;
+    }
+    var lockActions = inScare || state.transitionLock || state.tunnelState === 'blackout' || state.locoPhase === 'stopping';
+
+    if (dom['btn-reflect']) {
+      dom['btn-reflect'].classList.toggle('active', state.reflectMode);
+      dom['btn-reflect'].setAttribute('aria-pressed', state.reflectMode ? 'true' : 'false');
+      dom['btn-reflect'].disabled = lockActions;
+    }
+    if (dom['btn-reflect-label']) {
+      dom['btn-reflect-label'].textContent = state.reflectMode ? 'TUTUP KACA' : 'INTIP KACA';
+    }
+    if (dom['reflect-indicator']) {
+      dom['reflect-indicator'].hidden = !(state.reflectMode && state.tunnelState !== 'blackout' && !state.isDucking && !inScare);
+    }
+
+    if (dom['btn-duck']) {
+      dom['btn-duck'].classList.toggle('active', state.isDucking);
+      dom['btn-duck'].classList.toggle('held', state.isDucking);
+      dom['btn-duck'].setAttribute('aria-pressed', state.isDucking ? 'true' : 'false');
+      var urgentDuck = (state.tunnelState === 'blackout' || state.tunnelState === 'warning') && !state.isDucking && hasActiveEntity() && !inScare;
+      dom['btn-duck'].classList.toggle('urgent', urgentDuck);
+      dom['btn-duck'].disabled = inScare;
+    }
+    if (dom['btn-duck-label']) {
+      dom['btn-duck-label'].textContent = state.isDucking ? 'TAHAN NAPAS' : 'MENUNDUK';
+    }
+
+    if (dom['blackout-alert']) {
+      dom['blackout-alert'].hidden = !(state.tunnelState === 'blackout' && !state.isDucking && hasActiveEntity() && !inScare);
+    }
+
+    if (state.carriage === 1) {
+      if (dom['btn-wait-station']) {
+        dom['btn-wait-station'].disabled = true;
+        dom['btn-wait-station'].classList.remove('suggested');
+      }
+      if (dom['btn-station-label']) dom['btn-station-label'].textContent = 'TANPA PERON';
+      if (dom['btn-station-sub']) dom['btn-station-sub'].textContent = 'lokomotif';
+
+      var canBrake = state.locoPhase === 'brake' && !lockActions;
+      if (dom['btn-advance']) {
+        dom['btn-advance'].disabled = !canBrake;
+        dom['btn-advance'].classList.remove('ready-safe');
+        dom['btn-advance'].classList.toggle('brake-mode', canBrake);
+      }
+      if (dom['ico-advance']) dom['ico-advance'].hidden = true;
+      if (dom['ico-brake']) dom['ico-brake'].hidden = false;
+      if (dom['btn-advance-label']) dom['btn-advance-label'].textContent = canBrake ? 'TARIK REM' : 'REM TERKUNCI';
+      if (dom['btn-advance-kicker']) {
+        dom['btn-advance-kicker'].textContent = canBrake
+          ? 'tahan ' + Math.round(state.brakeProgress) + '%'
+          : 'tunggu gelap lewat';
+      }
+      if (dom['brake-bar']) dom['brake-bar'].style.width = state.brakeProgress + '%';
+    } else {
+      var spotted = hasSpottedAnomaly();
+      if (dom['btn-wait-station']) {
+        dom['btn-wait-station'].disabled = lockActions;
+        dom['btn-wait-station'].classList.toggle('suggested', spotted && !lockActions);
+      }
+      if (dom['btn-station-label']) dom['btn-station-label'].textContent = spotted ? 'USIR DI STASIUN' : 'TUNGGU STASIUN';
+      if (dom['btn-station-sub']) dom['btn-station-sub'].textContent = spotted ? 'turunkan entitas' : 'bila ada entitas';
+
+      if (dom['btn-advance']) {
+        dom['btn-advance'].disabled = lockActions;
+        dom['btn-advance'].classList.remove('brake-mode');
+        dom['btn-advance'].classList.toggle('ready-safe', state.anomalies.length === 0 && !lockActions);
+      }
+      if (dom['ico-advance']) dom['ico-advance'].hidden = false;
+      if (dom['ico-brake']) dom['ico-brake'].hidden = true;
+      if (dom['btn-advance-label']) dom['btn-advance-label'].textContent = state.carriage === 2 ? 'KE LOKOMOTIF' : 'PINDAH GERBONG';
+      if (dom['btn-advance-kicker']) dom['btn-advance-kicker'].textContent = state.anomalies.length === 0 ? 'gerbong bersih' : 'bila aman';
+      if (dom['brake-bar']) dom['brake-bar'].style.width = '0%';
+    }
+
+    // Subtle micro-hint on Gerbong 06 onboarding
+    if (dom['onboarding-hint']) {
+      if (state.carriage === 6 && !lockActions) {
+        dom['onboarding-hint'].hidden = false;
+        if (state.anomalies.length === 0) dom['onboarding-hint'].textContent = 'pindah gerbong ->';
+        else if (hasSpottedAnomaly()) dom['onboarding-hint'].textContent = 'usir di stasiun';
+        else if (state.reflectMode) dom['onboarding-hint'].textContent = 'ketuk yg aneh';
+        else dom['onboarding-hint'].textContent = 'intip kaca dulu';
+      } else {
+        dom['onboarding-hint'].hidden = true;
+      }
+    }
+  }
+
   // ==================== CARRIAGE GENERATION ====================
   function pickRandom(arr) {
     return arr[Math.floor(Math.random() * arr.length)];
@@ -528,42 +648,48 @@
     state.reflectBlend = 0;
     state.isDucking = false;
     state.duckBlend = 0;
+    state.panX = 0;
+    state.targetPanX = 0;
     state.anomalies = [];
     state.isCursedLed = false;
     state.invertedStrapIndex = -1;
     state.footprintSeatIndex = -1;
-    state.ledScroll = 0;
+    state.ledScroll = 148;
     state.tunnelState = 'open';
     state.blackoutExposure = 0;
     state.brakeHold = false;
     state.brakeProgress = 0;
     state.dawnGlow = 0;
     state.locoPhase = 'none';
+    state.fakeoutWindowIdx = -1;
+    state.fakeoutTimer = 0;
     state.trainSpeed = 1.0 + (6 - num) * 0.08 + (state.hardMode ? 0.16 : 0);
 
-    // Best carriage record
+    if (state.discoveredLogs.indexOf(num) === -1) {
+      state.discoveredLogs.push(num);
+    }
+    renderLogEntries();
+
     if (num < saveData.bestCarriage) {
       saveData.bestCarriage = num;
       writeSave(saveData);
     }
 
     updateCarriageStrip();
-    document.title = 'Gerbong 0' + num + ' — KA Malam 00:47';
+    document.title = 'Gerbong 0' + num + ' — KA Malam 00:40';
 
-    // Special Lokomotif G1
     if (num === 1) {
       state.passengers = [];
       state.locoPhase = 'approach';
-      state.ledText = 'LOKOMOTIF 01 • MASINIS TIDAK DITEMUKAN • REM DARURAT TERKUNCI';
+      state.ledText = 'LOKOMOTIF 01 • MASINIS TIDAK ADA • REM DARURAT TERKUNCI';
       state.tunnelTimer = state.hardMode ? 4.2 : 5.2;
-      setStatusText('LOKOMOTIF! Bersiap menunduk saat terowongan terakhir!');
-      showBanner('GERBONG 01 (LOKOMOTIF) — Masinis hilang. Terowongan terakhir di depan!', 'warn', 4.0);
+      setStatusText('ruang masinis kosong. bersiap menunduk saat terowongan terakhir...');
+      showBanner('lokomotif 01 — rem darurat terkunci. satu terowongan lagi di depan.', 'warn', 4.0);
       if (global.TrainAudio) global.TrainAudio.playPelogNote(4, 0);
       updateHUD();
       return;
     }
 
-    // Generate 3 passengers (at least 2 occupied, max 1 empty seat)
     var emptyIdx = Math.random() < 0.45 ? Math.floor(Math.random() * 3) : -1;
     state.passengers = [];
     for (var s = 0; s < 3; s++) {
@@ -579,12 +705,11 @@
       });
     }
 
-    // Decide whether carriage is Haunted or Safe
     var haunted = true;
     if (num === 6) {
-      haunted = true; // Onboarding guaranteed clear anomaly
+      haunted = true;
     } else if (num === 2 && state.safeCarriagesGiven === 0) {
-      haunted = false; // Guarantee at least 1 safe carriage per run
+      haunted = false;
     } else {
       var safeChance = state.hardMode ? 0.25 : 0.34;
       haunted = Math.random() >= safeChance;
@@ -594,22 +719,20 @@
       state.safeCarriagesGiven++;
       state.ledText = pickRandom(NORMAL_LED_TEXTS);
       state.tunnelTimer = state.hardMode ? (11 + Math.random() * 5) : (16 + Math.random() * 6);
-      setStatusText('Gerbong 0' + num + ' — Periksa bayangan semua penumpang di kaca.');
+      setStatusText('gerbong 0' + num + ' — periksa semua pantulan di kaca.');
     } else {
-      // Spawn 1 anomaly (or 2 in Hard Mode G3-G2)
       var count = (state.hardMode && num <= 3 && Math.random() < 0.5) ? 2 : 1;
       spawnCarriageAnomalies(num, count);
       state.tunnelTimer = state.hardMode ? (7.2 + Math.random() * 3.8) : (10.5 + Math.random() * 5.0);
-      setStatusText('Gerbong 0' + num + ' — Ada sesuatu yang terasa janggal...');
+      setStatusText('gerbong 0' + num + ' — ada yang terasa ganjil di sekitar bangku...');
     }
 
     if (!state.isCursedLed) {
       state.ledText = pickRandom(NORMAL_LED_TEXTS);
     }
 
-    state.ambientWhisperTimer = 4.0 + Math.random() * 4.5;
-    state.falseCueTimer = 11.0 + Math.random() * 8.0;
-    if (peripheral) peripheral.reset();
+    state.ambientWhisperTimer = 4.2 + Math.random() * 4.2;
+    state.falseCueTimer = 9.5 + Math.random() * 7.5;
     updateHUD();
   }
 
@@ -617,7 +740,6 @@
     var seatAnomalies = ['no_reflection', 'hollow_grin', 'white_eyes', 'pocong', 'twisted_head', 'whisper_lean'];
     var envAnomalies = ['cursed_led', 'inverted_strap', 'wet_footprints'];
 
-    // First anomaly
     var firstPool = carriageNum === 6
       ? ['hollow_grin', 'pocong', 'no_reflection', 'ghost_empty_seat']
       : seatAnomalies.concat(['ghost_empty_seat'], envAnomalies);
@@ -627,9 +749,7 @@
 
     if (count > 1) {
       var secondPool = envAnomalies.filter(function (t) { return t !== type1; });
-      if (secondPool.length > 0) {
-        applyAnomaly(pickRandom(secondPool));
-      }
+      if (secondPool.length > 0) applyAnomaly(pickRandom(secondPool));
     }
   }
 
@@ -658,7 +778,7 @@
     }
 
     if (type === 'inverted_strap') {
-      var sIdx = 1 + Math.floor(Math.random() * 3); // straps 1..3 (visible central straps)
+      var sIdx = 1 + Math.floor(Math.random() * 3);
       state.invertedStrapIndex = sIdx;
       state.anomalies.push({ type: 'inverted_strap', seatIndex: Math.min(2, Math.floor(sIdx / 2)), strapIndex: sIdx, spotted: false });
       return;
@@ -671,7 +791,6 @@
       return;
     }
 
-    // Passenger reflection anomaly
     var targetSeat = occupied.length > 0 ? pickRandom(occupied) : Math.floor(Math.random() * 3);
     state.passengers[targetSeat].present = true;
     state.passengers[targetSeat].anomalyType = type;
@@ -680,7 +799,9 @@
 
   // ==================== PLAYER ACTIONS ====================
   function startNewGame() {
+    clearRunTimers();
     if (global.TrainAudio) {
+      global.TrainAudio.cleanup();
       global.TrainAudio.init(dom['phone-shell']);
       global.TrainAudio.setMuted(saveData.muted);
       global.TrainAudio.setPaused(false);
@@ -700,36 +821,55 @@
     state.anomaliesSpotted = 0;
     state.entitiesExpelled = 0;
     state.tunnelsSurvived = 0;
+    state.mistakesMade = 0;
+    state.discoveredLogs = [6];
     state.transitionLock = false;
+    state.transitionKind = null;
+    state.dragging = false;
+    state.dragMoved = false;
+    state.isDucking = false;
+    state.duckBlend = 0;
+    state.reflectMode = false;
+    state.reflectBlend = 0;
+    state.brakeHold = false;
+    state.brakeProgress = 0;
+    state.dawnGlow = 0;
+    state.locoPhase = 'none';
+    state.tapPulse = null;
+    state.bannerTimer = 0;
+    state.fakeoutWindowIdx = -1;
+    state.fakeoutTimer = 0;
     state.runStartTime = Date.now();
     state.micPenaltyCooldown = 0;
     state.micSpikeFlash = 0;
-    state.lastLookSide = 0;
-    state.lookSideTimer = 0;
-    state.falseCueTimer = 12 + Math.random() * 7;
-    state.tension = 0.15;
+    state.tension = 0.16;
     state.radarLeft = 0;
     state.radarRight = 0;
     state.radarTop = 0;
+    state.darkBlind = 0;
+    state.sparkFlash = 0;
     state.jumpscareFlash = 0;
-    if (peripheral) peripheral.reset();
-    updateMicUI();
+    state.scarePhase = 'none';
+    state.scareTimer = 0;
 
-    if (dom['modal-help']) dom['modal-help'].classList.add('hidden');
-    if (dom['door-curtain']) dom['door-curtain'].classList.add('hidden');
+    if (dom['modal-help']) dom['modal-help'].hidden = true;
+    if (dom['door-curtain']) dom['door-curtain'].hidden = true;
+    if (dom['blackout-alert']) dom['blackout-alert'].hidden = true;
+    if (dom['reflect-indicator']) dom['reflect-indicator'].hidden = true;
+    hideBanner();
+    updateRadarDOM(1);
 
     showScreen('game');
     setupCarriage(6);
-    showBanner('Kau terbangun di Gerbong 06. KA Malam 00:47 melaju tanpa masinis...', '', 3.5);
+    showBanner('terbangun di gerbong 06. kereta 00:40 melaju melewati stasiun mati...', '', 3.6);
   }
 
   function toggleReflect() {
-    if (state.screen !== 'game' || state.paused || state.transitionLock || state.tunnelState === 'blackout') return;
+    if (state.screen !== 'game' || state.paused || state.transitionLock || state.tunnelState === 'blackout' || state.scarePhase !== 'none') return;
     if (state.isDucking) return;
     state.reflectMode = !state.reflectMode;
     if (global.TrainAudio) global.TrainAudio.playFocusClick(state.reflectMode);
 
-    // Subtle chill when entering reflection mode in haunted carriage
     if (state.reflectMode && state.anomalies.length > 0) {
       var a = state.anomalies[0];
       var pan = SEATS[a.seatIndex] ? SEATS[a.seatIndex].pan : 0;
@@ -746,12 +886,12 @@
   }
 
   function setDucking(active) {
-    if (state.screen !== 'game' || state.paused) {
+    if (state.screen !== 'game' || state.paused || state.scarePhase !== 'none') {
       state.isDucking = false;
       return;
     }
     if (active && state.breathLockTimer > 0) {
-      showBanner('Napasmu habis! Ambil napas sejenak...', 'warn', 1.2);
+      showBanner('napasmu habis... tarik napas sebentar.', 'warn', 1.2);
       return;
     }
     if (active && state.reflectMode) {
@@ -762,57 +902,46 @@
   }
 
   function handleCanvasTap(clientX, clientY) {
-    if (state.screen !== 'game' || state.paused || state.transitionLock) return;
+    if (state.screen !== 'game' || state.paused || state.transitionLock || state.scarePhase !== 'none') return;
     if (state.isDucking || state.tunnelState === 'blackout') return;
     if (!dom['train-canvas']) return;
 
     var rect = dom['train-canvas'].getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
 
-    var lx = ((clientX - rect.left) / rect.width) * 360;
-    var ly = ((clientY - rect.top) / rect.height) * 400;
+    var sx = ((clientX - rect.left) / rect.width) * W;
+    var sy = ((clientY - rect.top) / rect.height) * H;
+    // Convert screen X to world X inside 284px carriage
+    var wx = sx + (WORLD_W - W) * 0.5 + state.panX;
 
-    // Tell peripheral apparition controller which side player just looked at
-    if (lx < 120) {
-      state.lastLookSide = -1;
-      state.lookSideTimer = 0.55;
-    } else if (lx > 240) {
-      state.lastLookSide = 1;
-      state.lookSideTimer = 0.55;
-    }
-
-    // Lokomotif windshield inspection
     if (state.carriage === 1) {
-      state.tapPulse = { x: lx, y: ly, t: 0.6, ok: true };
+      state.tapPulse = { x: sx, y: sy, t: 0.6, ok: true };
       if (state.locoPhase === 'approach') {
-        showBanner('Bayangan Masinis menatap dari kaca depan... Siap MENUNDUK saat gelap!', 'warn', 2.6);
+        showBanner('bayangan di kaca depan tidak bergerak... siap menunduk saat gelap.', 'warn', 2.8);
         if (global.TrainAudio) global.TrainAudio.playPelogNote(3, 0);
       }
       return;
     }
 
-    // Check if player tapped any active anomaly hitbox
     var matched = null;
     for (var i = 0; i < state.anomalies.length; i++) {
       var a = state.anomalies[i];
       if (a.type === 'cursed_led') {
-        if (ly >= 26 && ly <= 88 && lx >= 50 && lx <= 310) matched = a;
+        if (sy >= 28 && sy <= 92 && wx >= 38 && wx <= 246) matched = a;
       } else if (a.type === 'inverted_strap') {
-        var strapX = 48 + a.strapIndex * 66;
-        if (ly >= 60 && ly <= 155 && Math.abs(lx - strapX) <= 44) matched = a;
+        var strapX = 42 + a.strapIndex * 50;
+        if (sy >= 34 && sy <= 142 && Math.abs(wx - strapX) <= 38) matched = a;
       } else if (a.type === 'wet_footprints') {
         var fSeatX = SEATS[a.seatIndex].x;
-        if ((ly >= 305 && ly <= 398) || (ly >= 120 && ly <= 330 && Math.abs(lx - fSeatX) <= 56)) {
+        if ((sy >= 234 && sy <= 360) || (sy >= 120 && sy <= 290 && Math.abs(wx - fSeatX) <= 48)) {
           matched = a;
         }
       } else {
-        // Seat reflection anomaly
-        var sx = SEATS[a.seatIndex].x;
-        if (ly >= 95 && ly <= 335 && Math.abs(lx - sx) <= 58) {
-          // Require reflection mode to spot reflection-only anomalies cleanly (or let them know!)
+        var seatX = SEATS[a.seatIndex].x;
+        if (sy >= 84 && sy <= 284 && Math.abs(wx - seatX) <= 44) {
           if (!state.reflectMode) {
-            state.tapPulse = { x: lx, y: ly, t: 0.45, ok: false };
-            showBanner('Tekan [INTIP KACA] dulu untuk memastikan bayangannya!', 'warn', 2.2);
+            state.tapPulse = { x: sx, y: sy, t: 0.45, ok: false };
+            showBanner('tekan intip kaca dulu untuk memastikan bayangannya.', 'warn', 2.2);
             if (global.TrainAudio) global.TrainAudio.playFocusClick(false);
             return;
           }
@@ -823,46 +952,45 @@
     }
 
     if (matched) {
-      state.tapPulse = { x: lx, y: ly, t: 0.75, ok: true };
+      state.tapPulse = { x: sx, y: sy, t: 0.72, ok: true };
       if (!matched.spotted) {
         matched.spotted = true;
         state.anomaliesSpotted++;
-        var info = ANOMALY_INFO[matched.type] || { name: 'Anomali' };
+        var info = ANOMALY_INFO[matched.type] || { name: 'anomali' };
         var pan = SEATS[matched.seatIndex] ? SEATS[matched.seatIndex].pan : 0;
         if (global.TrainAudio) {
           global.TrainAudio.playPelogNote(2, pan);
           global.TrainAudio.vibrate(45, 'light');
         }
         if (proAudio) {
-          var vocalKind = (matched.type === 'ghost_empty_seat' || matched.type === 'hollow_grin' || matched.type === 'twisted_head')
+          var vKind = (matched.type === 'ghost_empty_seat' || matched.type === 'hollow_grin' || matched.type === 'twisted_head')
             ? 'kuntilanak_laugh'
             : 'distant_sob';
-          proAudio.playVocalHorror(vocalKind, pan, 0, -0.5, 0.85);
+          proAudio.playVocalHorror(vKind, pan, 0, -0.5, 0.85);
         }
         pulseSideRadar(pan, false);
-        showBanner('ANOMALI TERDETEKSI: ' + info.name + '! Tekan [USIR DI STASIUN].', 'danger', 3.4);
-        setStatusText('Entitas terdeteksi — tekan USIR DI STASIUN!');
+        showBanner('terdeteksi: ' + info.name + '. tekan usir di stasiun.', 'danger', 3.4);
+        setStatusText('entitas terkunci — tekan usir di stasiun.');
       } else {
-        showBanner('Sudah ditandai! Tekan [USIR DI STASIUN] untuk menurunkannya.', 'warn', 2.0);
+        showBanner('sudah ditandai. tekan usir di stasiun agar ia turun.', 'warn', 2.0);
       }
       updateHUD();
       return;
     }
 
-    // Tapped a normal spot
-    state.tapPulse = { x: lx, y: ly, t: 0.45, ok: false };
-    if (ly >= 95 && ly <= 335) {
+    state.tapPulse = { x: sx, y: sy, t: 0.42, ok: false };
+    if (sy >= 84 && sy <= 284) {
       if (state.reflectMode) {
-        showBanner('Bayangan di kursi ini tampak normal...', '', 1.6);
+        showBanner('pantulan di kursi ini terlihat wajar...', '', 1.6);
       } else {
-        showBanner('Aktifkan [INTIP KACA] untuk melihat bayangan di jendela.', '', 1.8);
+        showBanner('aktifkan intip kaca untuk memeriksa bayangan jendela.', '', 1.8);
       }
       if (global.TrainAudio) global.TrainAudio.playFocusClick(false);
     }
   }
 
   function handleWaitStation() {
-    if (state.screen !== 'game' || state.paused || state.transitionLock) return;
+    if (state.screen !== 'game' || state.paused || state.transitionLock || state.scarePhase !== 'none') return;
     if (state.tunnelState === 'blackout' || state.carriage === 1) return;
 
     state.reflectMode = false;
@@ -880,24 +1008,27 @@
       global.TrainAudio.vibrate([35, 60, 40], 'light');
     }
 
-    if (dom['door-curtain'] && dom['door-curtain-text']) {
-      dom['door-curtain-text'].textContent = 'PINTU TERBUKA • ' + stationName;
-      dom['door-curtain'].classList.remove('hidden');
+    if (dom['door-curtain']) {
+      if (dom['door-curtain-station']) dom['door-curtain-station'].textContent = stationName;
+      if (dom['door-curtain-text']) {
+        dom['door-curtain-text'].textContent = hadEntity
+          ? 'pintu terbuka... bayangan dingin melangkah keluar ke peron.'
+          : 'pintu terbuka di peron gelap. angin dingin masuk ke gerbong...';
+      }
+      dom['door-curtain'].hidden = false;
     }
 
-    var delay = hadEntity ? (hadSpotted ? 1350 : 1950) : 1650;
-    state.trainSpeed = 0.22;
+    var delay = hadEntity ? (hadSpotted ? 1300 : 1850) : 1600;
+    state.trainSpeed = 0.2;
     updateHUD();
 
-    setTimeout(function () {
-      if (state.screen !== 'game') return;
-      if (dom['door-curtain']) dom['door-curtain'].classList.add('hidden');
+    scheduleRunTimer(function () {
+      if (dom['door-curtain']) dom['door-curtain'].hidden = true;
       state.transitionLock = false;
       state.transitionKind = null;
       state.trainSpeed = 1.0 + (6 - state.carriage) * 0.08 + (state.hardMode ? 0.16 : 0);
 
       if (hadEntity) {
-        // Expel all anomalies cleanly!
         state.anomalies = [];
         state.isCursedLed = false;
         state.invertedStrapIndex = -1;
@@ -913,14 +1044,14 @@
 
         if (hadSpotted) {
           state.sanity = Math.min(100, state.sanity + 12);
-          showBanner('Entitas melangkah turun ke peron berkabut (+12% Ketenangan). Gerbong AMAN!', 'safe', 3.4);
+          showBanner('ia turun ke peron berkabut (+12 tenang). gerbong sekarang bersih.', 'safe', 3.4);
         } else {
           state.sanity = Math.max(5, state.sanity - 4);
-          showBanner('Sesuatu turun ke kabut peron. Gerbong kini AMAN — segera PINDAH GERBONG!', 'safe', 3.4);
+          showBanner('sesuatu melangkah turun ke kabut. gerbong bersih — pindah sekarang.', 'safe', 3.4);
         }
-        setStatusText('Gerbong 0' + state.carriage + ' AMAN — Tekan PINDAH GERBONG!');
+        setStatusText('gerbong 0' + state.carriage + ' bersih — pindah ke depan.');
       } else {
-        // Carriage was already SAFE! Something boards from the dark platform!
+        state.mistakesMade++;
         var dmg = state.hardMode ? 28 : 18;
         state.sanity = Math.max(0, state.sanity - dmg);
         if (global.TrainAudio) {
@@ -929,15 +1060,17 @@
           global.TrainAudio.vibrate([80, 40, 80], 'heavy');
         }
         if (state.sanity <= 0) {
-          triggerGameOver(
-            'KAU MEMBUKA PINTU BAGI MEREKA',
-            'Gerbong 0' + state.carriage + ' tadinya aman. Saat kau berhenti di ' + stationName + ', penumpang tak diundang naik dan langsung duduk tepat di sebelahmu.'
+          triggerFatalScare(
+            'shadow',
+            'pintu terbuka bagi yang salah',
+            'gerbong 0' + state.carriage + ' tadinya aman. saat kau berhenti di ' + stationName + ', sesuatu naik dan duduk tepat di sampingmu.',
+            'jangan tekan tunggu stasiun jika semua pantulan kaca, led, pegangan, dan lantai normal.'
           );
           return;
         }
         spawnCarriageAnomalies(state.carriage, 1);
-        showBanner('GERBONG TADI AMAN! Sesuatu baru saja NAIK dari peron gelap (-' + dmg + '% Ketenangan)!', 'danger', 3.8);
-        setStatusText('PERINGATAN: Entitas baru naik! Periksa kaca lagi!');
+        showBanner('gerbong tadi aman... sesuatu baru saja naik dari peron gelap (-' + dmg + ' tenang).', 'danger', 3.8);
+        setStatusText('ada penumpang baru naik — cek kaca lagi.');
       }
 
       updateHUD();
@@ -945,10 +1078,9 @@
   }
 
   function handleAdvance() {
-    if (state.screen !== 'game' || state.paused || state.transitionLock) return;
+    if (state.screen !== 'game' || state.paused || state.transitionLock || state.scarePhase !== 'none') return;
     if (state.tunnelState === 'blackout') return;
 
-    // Lokomotif Brake Tap boost (supports both Hold & rapid Tap!)
     if (state.carriage === 1) {
       if (state.locoPhase === 'brake') {
         state.brakeProgress = Math.min(100, state.brakeProgress + 16);
@@ -956,49 +1088,52 @@
           global.TrainAudio.vibrate(25, 'light');
           global.TrainAudio.playLightSpark();
         }
-        if (state.brakeProgress >= 100) {
-          triggerVictorySequence();
-        }
+        if (state.brakeProgress >= 100) triggerVictorySequence();
         updateHUD();
       }
       return;
     }
 
-    // Check if carriage is truly SAFE
     if (state.anomalies.length > 0) {
-      // Punish rushing past an active entity!
+      state.mistakesMade++;
       state.reflectMode = false;
-      state.jumpscareFlash = 0.65;
-      if (global.TrainAudio) {
-        global.TrainAudio.playStinger(true);
-        global.TrainAudio.flashRed();
-        global.TrainAudio.vibrate([120, 40, 160], 'heavy');
-      }
+      var firstArch = (ANOMALY_INFO[state.anomalies[0].type] && ANOMALY_INFO[state.anomalies[0].type].archetype) || 'corpse';
 
       if (state.hardMode) {
-        triggerGameOver(
-          'TERTANGKAP DI PINTU PENGHUBUNG',
-          'Di Mode Ekstrem, tak ada ampun. Kau berlari melewati entitas di Gerbong 0' + state.carriage + ' sebelum menurunkannya di stasiun.'
+        triggerFatalScare(
+          firstArch,
+          'tertangkap di pintu penghubung',
+          'di lintas ekstrem tidak ada kesempatan kedua. kau melangkah melewati entitas di gerbong 0' + state.carriage + ' sebelum menurunkannya.',
+          'di mode ekstrem, selalu cek pantulan kaca dan usir entitas di stasiun sebelum pindah gerbong.'
         );
         return;
       }
 
       state.sanity = Math.max(0, state.sanity - 52);
       if (state.sanity <= 0) {
-        triggerGameOver(
-          'TANGAN DINGIN MENAHAN PINTU',
-          'Kau nekat melangkah ke gerbong depan saat masih ada entitas di Gerbong 0' + state.carriage + '. Pintu geser menutup di belakangmu... bersama mereka.'
+        triggerFatalScare(
+          firstArch,
+          'tangan dingin menahan pintu',
+          'kau nekat membuka pintu penghubung saat gerbong 0' + state.carriage + ' masih berisi. pintu geser menutup kembali di belakangmu.',
+          'cek pantulan semua penumpang lewat intip kaca dan usir anomali di stasiun terlebih dulu.'
         );
         return;
       }
 
-      showBanner('PINTU MACET! Masih ada ENTITAS di gerbong ini (-52% Ketenangan). Tekan [TUNGGU STASIUN] dulu!', 'danger', 4.0);
-      setStatusText('BAHAYA! Cek kaca dan usir entitas di stasiun dulu!');
+      state.jumpscareFlash = 0.62;
+      state.jumpscareArch = firstArch;
+      if (global.TrainAudio) {
+        global.TrainAudio.playStinger(true);
+        global.TrainAudio.flashRed();
+        global.TrainAudio.vibrate([120, 40, 160], 'heavy');
+      }
+      showBanner('pintu macet — masih ada entitas di gerbong ini (-52 tenang). usir di stasiun dulu.', 'danger', 4.0);
+      setStatusText('masih ada entitas — cek kaca lalu tunggu stasiun.');
       updateHUD();
       return;
     }
 
-    // SAFE! Advance to next carriage
+    // SAFE! Advance forward
     state.reflectMode = false;
     state.isDucking = false;
     state.transitionLock = true;
@@ -1010,27 +1145,94 @@
       global.TrainAudio.vibrate(35, 'light');
     }
 
-    if (dom['door-curtain'] && dom['door-curtain-text']) {
-      dom['door-curtain-text'].textContent = nextNum === 1
-        ? 'MEMBUKA PINTU LOKOMOTIF (GERBONG 01)...'
-        : 'MELANGKAH KE GERBONG 0' + nextNum + '...';
-      dom['door-curtain'].classList.remove('hidden');
+    if (dom['door-curtain']) {
+      if (dom['door-curtain-station']) {
+        dom['door-curtain-station'].textContent = nextNum === 1 ? 'gerbong 01 • lokomotif' : 'sambungan antar gerbong';
+      }
+      if (dom['door-curtain-text']) {
+        dom['door-curtain-text'].textContent = nextNum === 1
+          ? 'membuka pintu besi ruang masinis...'
+          : 'melangkah melewati sambungan karet menuju gerbong 0' + nextNum + '...';
+      }
+      dom['door-curtain'].hidden = false;
     }
 
     updateHUD();
 
-    setTimeout(function () {
-      if (state.screen !== 'game') return;
-      if (dom['door-curtain']) dom['door-curtain'].classList.add('hidden');
+    scheduleRunTimer(function () {
+      if (dom['door-curtain']) dom['door-curtain'].hidden = true;
       state.transitionLock = false;
       state.transitionKind = null;
       state.sanity = Math.min(100, state.sanity + 8);
       setupCarriage(nextNum);
-    }, 980);
+    }, 950);
   }
 
+  // ==================== 0.35s DREAD-BEAT + 3-FRAME LUNGING SCARE ====================
+  function triggerFatalScare(archetype, title, reason, tip) {
+    if (state.screen !== 'game' || state.scarePhase !== 'none') return;
+    clearRunTimers();
+    state.transitionLock = false;
+    state.transitionKind = null;
+    state.isDucking = false;
+    state.brakeHold = false;
+    state.reflectMode = false;
+    state.dragging = false;
+    state.paused = false;
+
+    state.scarePhase = 'beat';
+    state.scareTimer = 0.35; // Exact 0.35s vacuum silence dread-beat!
+    state.scareArch = archetype || 'corpse';
+    state.pendingDeathTitle = title;
+    state.pendingDeathReason = reason;
+    state.pendingDeathTip = tip || 'perhatikan pantulan kaca, papan led, pegangan gantung, dan selalu menunduk saat terowongan padam.';
+
+    if (dom['door-curtain']) dom['door-curtain'].hidden = true;
+    if (dom['modal-help']) dom['modal-help'].hidden = true;
+    if (dom['btn-gyro-recenter']) dom['btn-gyro-recenter'].hidden = true;
+    if (dom['reflect-indicator']) dom['reflect-indicator'].hidden = true;
+    if (dom['blackout-alert']) dom['blackout-alert'].hidden = true;
+    state.radarLeft = 0;
+    state.radarRight = 0;
+    state.radarTop = 0;
+    updateRadarDOM(1);
+
+    if (global.TrainAudio) {
+      global.TrainAudio.triggerVacuumSilence(0.36);
+      global.TrainAudio.setInfrasound(1.0);
+    }
+    hideBanner();
+    updateHUD();
+  }
+
+  function finishFatalScareToGameOver() {
+    clearRunTimers();
+    state.scarePhase = 'none';
+    saveData.deaths++;
+    writeSave(saveData);
+
+    if (global.TrainAudio) global.TrainAudio.stopAmbience();
+    document.title = 'terjebak di gerbong 0' + state.carriage;
+
+    if (dom['gameover-kicker']) dom['gameover-kicker'].textContent = formatLocalClock() + ' WIB — GERBONG 0' + state.carriage;
+    if (dom['gameover-title']) dom['gameover-title'].textContent = state.pendingDeathTitle || 'KAU TIDAK PERNAH TURUN';
+    if (dom['gameover-reason']) dom['gameover-reason'].textContent = state.pendingDeathReason;
+    if (dom['gameover-tip']) dom['gameover-tip'].textContent = state.pendingDeathTip;
+    if (dom['gameover-summary']) {
+      dom['gameover-summary'].textContent =
+        'gerbong 0' + state.carriage + ' • mode ' + (state.hardMode ? 'ekstrem' : 'normal') +
+        ' • anomali ditandai: ' + state.anomaliesSpotted +
+        ' • terowongan: ' + state.tunnelsSurvived +
+        ' • total terjebak: ' + saveData.deaths + 'x';
+    }
+
+    showScreen('gameover');
+  }
+
+  // ==================== VICTORY & 3 ENDINGS ====================
   function triggerVictorySequence() {
     if (state.locoPhase === 'stopping') return;
+    clearRunTimers();
     state.locoPhase = 'stopping';
     state.brakeHold = false;
     state.brakeProgress = 100;
@@ -1041,93 +1243,100 @@
       global.TrainAudio.vibrate([120, 50, 90, 50, 200], 'heavy');
     }
 
-    showBanner('REM DARURAT DITARIK! Roda besi berdecit menghentikan kereta...', 'safe', 2.8);
-    setStatusText('04:32 WIB — Kereta melambat menuju fajar...');
+    showBanner('rem darurat tertarik penuh... roda besi berdecit menahan laju kereta.', 'safe', 2.8);
+    setStatusText('04:32 wib — kereta berhenti perlahan di peron fajar...');
     updateHUD();
 
-    setTimeout(function () {
-      if (state.screen !== 'game') return;
+    scheduleRunTimer(function () {
       saveData.wins++;
       if (state.hardMode) saveData.hardWins++;
       saveData.bestCarriage = 1;
+
+      var endingId = 'fajar_selamat';
+      if (state.hardMode) {
+        endingId = 'ekstrem_tembus';
+      } else if (state.mistakesMade === 0 && state.sanity >= 75 && state.anomaliesSpotted >= 3) {
+        endingId = 'pengamat_jernih';
+      }
+      unlockEnding(endingId);
+      if (state.hardMode) unlockEnding('fajar_selamat');
       writeSave(saveData);
 
       if (global.TrainAudio) global.TrainAudio.stopAmbience();
-      document.title = '04:32 WIB — Selamat dari Gerbong 06';
+      document.title = '04:32 WIB — Peron Subuh';
 
       var elapsedSec = Math.max(1, Math.round((Date.now() - state.runStartTime) / 1000));
       var mins = Math.floor(elapsedSec / 60);
       var secs = String(elapsedSec % 60).padStart(2, '0');
 
-      if (dom['victory-title']) {
-        dom['victory-title'].textContent = state.hardMode
-          ? 'KERETA HANTU EKSTREM DITAKLUKKAN'
-          : 'KERETA BERHENTI DI FAJAR';
+      if (endingId === 'ekstrem_tembus') {
+        if (dom['victory-kicker']) dom['victory-kicker'].textContent = '04:32 WIB — ENDING EKSTREM';
+        if (dom['victory-title']) dom['victory-title'].textContent = 'RANGKAIAN TERAKHIR BERHENTI';
+        if (dom['victory-reason']) {
+          dom['victory-reason'].textContent = 'kau menembus seluruh gerbong lintas ekstrem tanpa jatuh. saat pintu lokomotif terbuka, rel di belakangmu kosong — hanya kabut subuh di atas bantalan kayu basah.';
+        }
+        if (dom['victory-dispatch-head']) dom['victory-dispatch-head'].textContent = 'CATATAN PPKA MANGGARAI • 04:36';
+        if (dom['victory-dispatch-body']) {
+          dom['victory-dispatch-body'].textContent = '"jalur 9 bersih sejak 23:55. tapi kamera peron menangkap satu penumpang turun dari udara kosong sambil memegang sobekan karcis gerbong 06."';
+        }
+      } else if (endingId === 'pengamat_jernih') {
+        if (dom['victory-kicker']) dom['victory-kicker'].textContent = '04:32 WIB — TRUE ENDING • SAKSI 1998';
+        if (dom['victory-title']) dom['victory-title'].textContent = 'BUKU DINAS GERBONG 06';
+        if (dom['victory-reason']) {
+          dom['victory-reason'].textContent = 'kau menandai setiap kejanggalan dengan kepala dingin. di dekat tuas rem darurat kau menemukan buku dinas masinis tahun 1998 — gerbong 06 sudah dirucat setelah kecelakaan perlintasan manggarai, tapi rutenya tidak pernah benar-benar ditutup.';
+        }
+        if (dom['victory-dispatch-head']) dom['victory-dispatch-head'].textContent = 'ARSIP DEPO BUKIT DURI • 1998';
+        if (dom['victory-dispatch-body']) {
+          dom['victory-dispatch-body'].textContent = '"rangkaian krl-06 ditarik dari dinas november 1998. apabila sinyal jalur selatan berbunyi pukul 00:40, petugas dilarang menengok ke kaca gerbong terakhir."';
+        }
+      } else {
+        if (dom['victory-kicker']) dom['victory-kicker'].textContent = '04:32 WIB — REM DARURAT AKTIF';
+        if (dom['victory-title']) dom['victory-title'].textContent = 'KERETA BERHENTI DI FAJAR';
+        if (dom['victory-reason']) {
+          dom['victory-reason'].textContent = 'desis angin rem darurat memekakkan telinga. udara dingin subuh masuk saat pintu lokomotif terbuka di peron nyata. ketika kau menoleh, gerbong 06 sudah lenyap di balik kabut.';
+        }
+        if (dom['victory-dispatch-head']) dom['victory-dispatch-head'].textContent = 'PESAN MASUK • 04:34';
+        if (dom['victory-dispatch-body']) {
+          dom['victory-dispatch-body'].textContent = '"mas, kereta terakhir tadi malam cuma 5 gerbong kok. gerbong 06 udah lama nggak ikut rangkaian."';
+        }
       }
+
+      if (dom['victory-endings-bar']) {
+        dom['victory-endings-bar'].innerHTML = '';
+        for (var e = 0; e < ENDINGS_META.length; e++) {
+          var em = ENDINGS_META[e];
+          var chip = document.createElement('span');
+          var got = saveData.endings.indexOf(em.id) !== -1;
+          chip.className = 'ending-chip' + (got ? ' got' : '');
+          chip.textContent = em.label;
+          dom['victory-endings-bar'].appendChild(chip);
+        }
+      }
+
       if (dom['victory-summary']) {
-        dom['victory-summary'].innerHTML =
-          'Mode: <strong>' + (state.hardMode ? 'KERETA HANTU EKSTREM' : 'NORMAL') + '</strong><br>' +
-          'Waktu Bertahan: <strong>' + mins + 'm ' + secs + 'd</strong><br>' +
-          'Anomali Ditandai: <strong>' + state.anomaliesSpotted + '</strong> &bull; Entitas Diusir: <strong>' + state.entitiesExpelled + '</strong><br>' +
-          'Terowongan Dilewati: <strong>' + state.tunnelsSurvived + '</strong> &bull; Ketenangan Sisa: <strong>' + Math.round(state.sanity) + '%</strong>';
+        dom['victory-summary'].textContent =
+          'waktu ' + mins + 'm ' + secs + 'd • anomali ' + state.anomaliesSpotted +
+          ' • diusir ' + state.entitiesExpelled +
+          ' • terowongan ' + state.tunnelsSurvived +
+          ' • tenang ' + Math.round(state.sanity) + '%';
       }
 
       showScreen('victory');
-    }, 2600);
+    }, 2500);
   }
 
-  function triggerGameOver(title, reason) {
-    if (state.screen !== 'game') return;
-    state.transitionLock = false;
-    state.isDucking = false;
-    state.brakeHold = false;
-
-    saveData.deaths++;
-    writeSave(saveData);
-
-    if (proAudio) {
-      proAudio.playVocalHorror('shriek_scare', 0, 0, -0.25, 1.0);
-    }
-    if (FX && typeof FX.triggerCinematicScare === 'function') {
-      FX.triggerCinematicScare({ kind: 'train_reflection', durationMs: 820 });
-    }
-    if (global.TrainAudio) {
-      global.TrainAudio.playStinger(true);
-      global.TrainAudio.stopAmbience();
-      global.TrainAudio.vibrate([180, 60, 220], 'heavy');
-    }
-
-    document.title = 'TERJEBAK DI GERBONG 0' + state.carriage;
-    if (dom['gameover-title']) dom['gameover-title'].textContent = title;
-    if (dom['gameover-reason']) dom['gameover-reason'].textContent = reason;
-    if (dom['gameover-summary']) {
-      dom['gameover-summary'].innerHTML =
-        'Terhenti di: <strong>GERBONG 0' + state.carriage + '</strong><br>' +
-        'Mode: <strong>' + (state.hardMode ? 'KERETA HANTU EKSTREM' : 'NORMAL') + '</strong><br>' +
-        'Anomali Ditandai: <strong>' + state.anomaliesSpotted + '</strong> &bull; Terowongan Dilewati: <strong>' + state.tunnelsSurvived + '</strong><br>' +
-        'Total Terjebak: <strong>' + saveData.deaths + ' kali</strong>';
-    }
-
-    showScreen('gameover');
-  }
-
-  // ==================== PAUSE / PANTANGAN MODAL ====================
+  // ==================== PAUSE / NOTEBOOK ====================
   function setPaused(flag) {
-    if (state.screen !== 'game') return;
+    if (state.screen !== 'game' || state.scarePhase !== 'none') return;
     state.paused = !!flag;
     if (state.paused) {
       state.isDucking = false;
       state.brakeHold = false;
+      renderLogEntries();
     }
-    if (dom['modal-help']) {
-      dom['modal-help'].classList.toggle('hidden', !state.paused);
-    }
-    if (global.TrainAudio) {
-      global.TrainAudio.setPaused(state.paused);
-    }
-    if (proAudio) {
-      proAudio.setMuted(saveData.muted || state.paused);
-    }
+    if (dom['modal-help']) dom['modal-help'].hidden = !state.paused;
+    if (global.TrainAudio) global.TrainAudio.setPaused(state.paused);
+    if (proAudio) proAudio.setMuted(saveData.muted || state.paused);
     updateHUD();
   }
 
@@ -1140,119 +1349,154 @@
       state.radarRight = 1.0;
       state.radarRightWhisper = !!isWhisper;
     } else {
-      state.radarLeft = 0.75;
-      state.radarRight = 0.75;
+      state.radarLeft = 0.72;
+      state.radarRight = 0.72;
       state.radarLeftWhisper = !!isWhisper;
       state.radarRightWhisper = !!isWhisper;
     }
   }
 
   function updateRadarDOM(dt) {
-    state.radarLeft = Math.max(0, state.radarLeft - dt * 1.15);
-    state.radarRight = Math.max(0, state.radarRight - dt * 1.15);
-    state.radarTop = Math.max(0, state.radarTop - dt * 1.1);
+    state.radarLeft = Math.max(0, state.radarLeft - dt * 1.2);
+    state.radarRight = Math.max(0, state.radarRight - dt * 1.2);
+    state.radarTop = Math.max(0, state.radarTop - dt * 1.15);
 
     if (dom['radar-left']) {
-      dom['radar-left'].style.opacity = String(state.radarLeft.toFixed(2));
+      dom['radar-left'].style.opacity = state.radarLeft.toFixed(2);
       dom['radar-left'].classList.toggle('whisper', state.radarLeftWhisper);
     }
     if (dom['radar-right']) {
-      dom['radar-right'].style.opacity = String(state.radarRight.toFixed(2));
+      dom['radar-right'].style.opacity = state.radarRight.toFixed(2);
       dom['radar-right'].classList.toggle('whisper', state.radarRightWhisper);
     }
     if (dom['radar-top']) {
-      dom['radar-top'].style.opacity = String(state.radarTop.toFixed(2));
+      dom['radar-top'].style.opacity = state.radarTop.toFixed(2);
       dom['radar-top'].classList.toggle('danger', state.radarTopDanger);
     }
   }
 
-  // ==================== UPDATE LOOP (dt <= 0.05 CLAMPED) ====================
-  function updateGame(dt) {
-    if (state.screen !== 'game' || state.paused) return;
-
+  // ==================== UPDATE LOOP ====================
+  function updateRainAndAmbient(dt) {
     state.time += dt;
-    state.swayPhase += dt * (2.6 * state.trainSpeed);
-    state.sceneryScroll = (state.sceneryScroll + dt * 310 * state.trainSpeed) % 360;
-    state.ledScroll += dt * 44;
+    state.swayPhase += dt * (2.5 * state.trainSpeed);
+    state.sceneryScroll = (state.sceneryScroll + dt * 240 * state.trainSpeed) % WORLD_W;
+    state.ledScroll += dt * 36;
 
-    // Rain update
     for (var r = 0; r < state.rainDrops.length; r++) {
       var drop = state.rainDrops[r];
       drop.x -= dt * drop.speed * Math.max(0.25, state.trainSpeed);
-      drop.y += dt * 45;
-      if (drop.x < -20) {
-        drop.x = 375;
-        drop.y = 88 + Math.random() * 140;
+      drop.y += dt * 38;
+      if (drop.x < -16) {
+        drop.x = WORLD_W + 12;
+        drop.y = 88 + Math.random() * 114;
       }
-      if (drop.y > 236) {
-        drop.y = 88;
+      if (drop.y > 205) drop.y = 88;
+    }
+  }
+
+  function updateGame(dt) {
+    // Live atmospheric carriage sway on Start Screen too!
+    if (state.screen === 'start') {
+      state.trainSpeed = 0.85;
+      updateRainAndAmbient(dt);
+      state.panX = Math.sin(state.time * 0.35) * 14;
+      state.flickerTimer -= dt;
+      if (state.flickerTimer <= 0) {
+        state.lightPower = Math.random() < 0.18 ? (0.58 + Math.random() * 0.25) : 1.0;
+        state.flickerTimer = 0.12 + Math.random() * 0.35;
       }
+      return;
     }
 
-    // Smooth camera blends
+    if (state.screen !== 'game' || state.paused) return;
+
+    // 0.35s Dread-Beat -> 3-Frame Lunging Scare choreography
+    if (state.scarePhase === 'beat') {
+      state.time += dt;
+      state.scareTimer -= dt;
+      state.lightPower = 0;
+      if (state.scareTimer <= 0) {
+        state.scarePhase = 'lunge';
+        state.scareTimer = 0.78;
+        if (proAudio) proAudio.playVocalHorror('shriek_scare', 0, 0, -0.2, 1.0);
+        if (global.TrainAudio) {
+          global.TrainAudio.playStinger(true);
+          global.TrainAudio.flashRed();
+          global.TrainAudio.vibrate([180, 50, 220], 'heavy');
+        }
+      }
+      return;
+    }
+
+    if (state.scarePhase === 'lunge') {
+      state.time += dt;
+      state.scareTimer -= dt;
+      if (state.scareTimer <= 0) {
+        finishFatalScareToGameOver();
+      }
+      return;
+    }
+
+    updateRainAndAmbient(dt);
+
+    // Smooth gyro + drag camera pan (-22 .. +22)
+    if (gyro && gyro.isEnabled() && gyro.hasSignal() && !state.dragging) {
+      state.targetPanX = gyro.getNormX() * 22;
+    }
+    state.panX += (state.targetPanX - state.panX) * Math.min(1, dt * 7.5);
+
     var targetRef = (state.reflectMode && !state.isDucking && state.tunnelState !== 'blackout') ? 1 : 0;
     state.reflectBlend += (targetRef - state.reflectBlend) * Math.min(1, dt * 8.5);
     var targetDuck = state.isDucking ? 1 : 0;
     state.duckBlend += (targetDuck - state.duckBlend) * Math.min(1, dt * 10);
 
-    // Tap pulse decay
+    if (state.darkBlind > 0) state.darkBlind = Math.max(0, state.darkBlind - dt * 0.65);
     if (state.tapPulse) {
       state.tapPulse.t -= dt;
       if (state.tapPulse.t <= 0) state.tapPulse = null;
     }
-
-    // Banner decay
     if (state.bannerTimer > 0) {
       state.bannerTimer -= dt;
       if (state.bannerTimer <= 0) hideBanner();
     }
-
-    // Jumpscare flash decay
     if (state.jumpscareFlash > 0) {
-      state.jumpscareFlash = Math.max(0, state.jumpscareFlash - dt * 1.4);
+      state.jumpscareFlash = Math.max(0, state.jumpscareFlash - dt * 1.45);
+    }
+    if (state.fakeoutTimer > 0) {
+      state.fakeoutTimer -= dt;
+      if (state.fakeoutTimer <= 0) state.fakeoutWindowIdx = -1;
     }
 
-    // Dark adaptation & look-side timer updates
-    if (darkAdapt) darkAdapt.update(dt);
-    if (state.lookSideTimer > 0) {
-      state.lookSideTimer -= dt;
-      if (state.lookSideTimer <= 0) state.lastLookSide = 0;
-    }
-
-    // Opt-in Microphone Terror sampling & HUD dot feedback
+    // Opt-in Microphone Terror sampling
     if (state.micPenaltyCooldown > 0) state.micPenaltyCooldown -= dt;
     if (state.micSpikeFlash > 0) state.micSpikeFlash -= dt;
     if (mic && mic.isEnabled()) {
       var micSample = mic.sample(dt);
-      var micPill = dom['hud-mic-pill'];
-      var micDot = dom['hud-mic-dot'];
-      if (micDot) {
-        var dotScale = 1 + Math.min(0.85, micSample.level * 1.1);
-        micDot.style.transform = 'scale(' + dotScale.toFixed(2) + ')';
+      var dot = dom['hud-mic-pill'];
+      if (dot) {
+        var dotScale = 1 + Math.min(0.8, micSample.level * 1.1);
+        dot.style.transform = 'scale(' + dotScale.toFixed(2) + ')';
+        dot.classList.toggle('hot', micSample.level > 0.42 && state.micSpikeFlash <= 0);
+        dot.classList.toggle('spiked', state.micSpikeFlash > 0);
       }
-      if (micPill) {
-        micPill.classList.toggle('hot', micSample.level > 0.42 && state.micSpikeFlash <= 0);
-        micPill.classList.toggle('spiked', state.micSpikeFlash > 0);
-      }
-      // If player gasps/makes sound while ducking during a Tunnel Blackout!
       if (micSample.spiked && state.tunnelState === 'blackout' && state.isDucking && state.micPenaltyCooldown <= 0) {
         state.micPenaltyCooldown = 1.65;
         state.micSpikeFlash = 0.85;
         state.sanity = Math.max(0, state.sanity - 18);
         var micSide = Math.random() < 0.5 ? -0.65 : 0.65;
         pulseSideRadar(micSide, false);
-        if (proAudio) {
-          proAudio.playVocalHorror('whisper_close', micSide, 0, 0.65, 1.0);
-        }
+        if (proAudio) proAudio.playVocalHorror('whisper_close', micSide, 0, 0.65, 1.0);
         if (global.TrainAudio) {
           global.TrainAudio.flashRed();
           global.TrainAudio.vibrate([70, 40, 100], 'heavy');
         }
-        showBanner('Ssshh... penumpang di belakangmu menoleh... (-18% Ketenangan)', 'danger', 3.4);
+        showBanner('ssshh... sesuatu di belakang kursimu berhenti melangkah (-18 tenang).', 'danger', 3.4);
         if (state.sanity <= 0) {
-          triggerGameOver(
-            'IA MENDENGAR NAPASMU',
-            'Kau terkesiap di dalam gelap terowongan Gerbong 0' + state.carriage + '. Tepat di belakang kursimu, sesuatu berhenti bernapas dan perlahan menoleh.'
+          triggerFatalScare(
+            'shadow',
+            'ia mendengar napasmu',
+            'kau bersuara di dalam gelap terowongan gerbong 0' + state.carriage + '. tepat di belakang bangkumu, sesuatu menoleh.',
+            'saat mikrofon aktif, jaga hening sepenuhnya ketika menunduk di terowongan.'
           );
           return;
         }
@@ -1260,7 +1504,7 @@
       }
     }
 
-    // Dawn glow & brake deceleration on victory
+    // Victory deceleration
     if (state.locoPhase === 'stopping') {
       state.trainSpeed = Math.max(0, state.trainSpeed - dt * 0.55);
       state.dawnGlow = Math.min(1, state.dawnGlow + dt * 0.45);
@@ -1274,7 +1518,7 @@
     // Lokomotif continuous brake hold
     if (state.carriage === 1 && state.locoPhase === 'brake' && state.brakeHold && !state.transitionLock) {
       state.brakeProgress = Math.min(100, state.brakeProgress + dt * 62);
-      if (Math.random() < dt * 8) state.sparkFlash = 0.25;
+      if (Math.random() < dt * 8) state.sparkFlash = 0.28;
       if (state.brakeProgress >= 100) {
         triggerVictorySequence();
         return;
@@ -1282,12 +1526,10 @@
       updateHUD();
     }
 
-    // Breath management
-    if (state.breathLockTimer > 0) {
-      state.breathLockTimer -= dt;
-    }
+    // Breath
+    if (state.breathLockTimer > 0) state.breathLockTimer -= dt;
     if (state.isDucking) {
-      var drainRate = state.hardMode ? 16.5 : 13.5;
+      var drainRate = state.hardMode ? 16.0 : 13.0;
       state.breath = Math.max(0, state.breath - drainRate * dt);
       if (state.breath <= 0) {
         state.isDucking = false;
@@ -1296,34 +1538,34 @@
           global.TrainAudio.playWhisper(0);
           global.TrainAudio.vibrate(60, 'light');
         }
-        showBanner('Napasmu habis! Kau terengah-engah mengangkat kepala!', 'danger', 1.8);
+        showBanner('napasmu habis... kepalamu terangkat sendiri.', 'danger', 1.8);
         updateHUD();
       }
     } else {
       state.breath = Math.min(100, state.breath + 26 * dt);
     }
 
-    // Fluorescent light flicker physics
+    // Fluorescent tube flicker
     state.flickerTimer -= dt;
     var lightFlicker = false;
     if (state.tunnelState === 'blackout') {
       state.lightPower = 0;
-      if (state.sparkFlash > 0) state.sparkFlash = Math.max(0, state.sparkFlash - dt * 4.5);
+      if (state.sparkFlash > 0) state.sparkFlash = Math.max(0, state.sparkFlash - dt * 4.2);
     } else if (state.tunnelState === 'warning') {
       lightFlicker = true;
-      state.lightPower = Math.random() < 0.4 ? (0.15 + Math.random() * 0.45) : 0.92;
+      state.lightPower = Math.random() < 0.42 ? (0.12 + Math.random() * 0.44) : 0.92;
       state.radarTop = Math.max(state.radarTop, 0.78);
       state.radarTopDanger = false;
     } else {
       if (state.flickerTimer <= 0) {
         var glitchChance = state.anomalies.length > 0 ? 0.34 : 0.12;
-        state.lightPower = Math.random() < glitchChance ? (0.52 + Math.random() * 0.3) : 1.0;
+        state.lightPower = Math.random() < glitchChance ? (0.50 + Math.random() * 0.30) : 1.0;
         lightFlicker = state.lightPower < 0.8;
         state.flickerTimer = 0.08 + Math.random() * 0.28;
       }
     }
 
-    // Whisper-lean animation & subtle dread if staring too long in reflection
+    // Whisper-lean closer & slight dread while staring into haunted glass
     if (state.reflectMode && state.anomalies.length > 0 && state.tunnelState === 'open') {
       for (var i = 0; i < state.anomalies.length; i++) {
         var an = state.anomalies[i];
@@ -1331,11 +1573,10 @@
           state.passengers[an.seatIndex].leanAmount = Math.min(1, state.passengers[an.seatIndex].leanAmount + dt * 0.32);
         }
       }
-      // Very gentle dread if staring continuously into haunted glass
-      state.sanity = Math.max(10, state.sanity - (state.hardMode ? 1.6 : 0.8) * dt);
+      state.sanity = Math.max(10, state.sanity - (state.hardMode ? 1.5 : 0.75) * dt);
     }
 
-    // Ambient haunted whispers / radar tells
+    // Ambient haunted cues
     if (state.anomalies.length > 0 && state.tunnelState === 'open' && !state.transitionLock) {
       state.ambientWhisperTimer -= dt;
       if (state.ambientWhisperTimer <= 0) {
@@ -1353,14 +1594,21 @@
       }
     }
 
-    // Occasional false acoustic cues behind your seat for paranoia
+    // Psychological peripheral fake-outs (fleeting glass knock / silhouette flash outside window)
     if (state.tunnelState === 'open' && !state.transitionLock && state.carriage > 1) {
       state.falseCueTimer -= dt;
       if (state.falseCueTimer <= 0) {
-        if (proAudio && state.tension > 0.16) {
+        var fIdx = Math.floor(Math.random() * 3);
+        state.fakeoutWindowIdx = fIdx;
+        state.fakeoutTimer = 0.42;
+        var fPan = SEATS[fIdx].pan;
+        if (Math.random() < 0.55 && global.TrainAudio) {
+          global.TrainAudio.playGlassKnock(fPan);
+        } else if (proAudio) {
           proAudio.playFalseCue(pickRandom(['step_behind', 'handle', 'creak']));
         }
-        state.falseCueTimer = state.hardMode ? (11 + Math.random() * 8) : (15 + Math.random() * 10);
+        pulseSideRadar(fPan, true);
+        state.falseCueTimer = state.hardMode ? (10 + Math.random() * 7) : (14 + Math.random() * 9);
       }
     }
 
@@ -1375,52 +1623,45 @@
           global.TrainAudio.playTunnelApproach();
           global.TrainAudio.vibrate([40, 60, 40], 'light');
         }
-        showBanner('MEMASUKI TEROWONGAN GELAP — Siap tahan [MENUNDUK]!', 'warn', 2.4);
+        showBanner('memasuki terowongan... bersiap tahan menunduk.', 'warn', 2.4);
         updateHUD();
       } else if (state.tunnelState === 'warning' && state.tunnelTimer <= 0) {
         state.tunnelState = 'blackout';
         state.reflectMode = false;
         state.blackoutExposure = 0;
-        state.blackoutWhisperTimer = 0.95;
-        state.blackoutSparkTimer = 1.1;
+        state.blackoutWhisperTimer = 0.9;
+        state.blackoutSparkTimer = 1.0;
+        state.darkBlind = 0.72;
         state.tunnelTimer = state.carriage === 1
-          ? (state.hardMode ? 5.2 : 4.6)
-          : (state.hardMode ? (4.4 + Math.random() * 1.3) : (4.0 + Math.random() * 1.4));
-        if (darkAdapt) darkAdapt.triggerFlash(0.68);
+          ? (state.hardMode ? 5.0 : 4.5)
+          : (state.hardMode ? (4.3 + Math.random() * 1.2) : (3.9 + Math.random() * 1.3));
         if (global.TrainAudio) {
           global.TrainAudio.playLightSpark();
-          global.TrainAudio.triggerVacuumSilence(1.1);
+          global.TrainAudio.triggerVacuumSilence(0.9);
           global.TrainAudio.vibrate(90, 'heavy');
-        } else if (proAudio) {
-          proAudio.triggerVacuumSilence(1.1);
         }
         updateHUD();
       } else if (state.tunnelState === 'blackout') {
         state.radarTop = Math.max(state.radarTop, 0.9);
         state.radarTopDanger = true;
 
-        // Periodic sparks & pacing whispers inside blackout
         state.blackoutSparkTimer -= dt;
         if (state.blackoutSparkTimer <= 0) {
           state.sparkFlash = 0.95;
-          if (darkAdapt) darkAdapt.triggerFlash(0.32);
+          state.darkBlind = Math.max(state.darkBlind, 0.35);
           if (global.TrainAudio) global.TrainAudio.playLightSpark();
-          state.blackoutSparkTimer = 0.9 + Math.random() * 1.1;
+          state.blackoutSparkTimer = 0.88 + Math.random() * 1.05;
         }
 
         state.blackoutWhisperTimer -= dt;
         if (state.blackoutWhisperTimer <= 0 && hasActiveEntity()) {
           var side = Math.random() < 0.5 ? -0.85 : 0.85;
-          pulseSideRadar(side, !state.isDucking ? false : true);
-          if (proAudio) {
-            proAudio.playVocalHorror('whisper_close', side, 0, 0.65, 0.95);
-          } else if (global.TrainAudio) {
-            global.TrainAudio.playWhisper(side);
-          }
-          state.blackoutWhisperTimer = 1.25 + Math.random() * 0.95;
+          pulseSideRadar(side, state.isDucking);
+          if (proAudio) proAudio.playVocalHorror('whisper_close', side, 0, 0.65, 0.95);
+          else if (global.TrainAudio) global.TrainAudio.playWhisper(side);
+          state.blackoutWhisperTimer = 1.2 + Math.random() * 0.9;
         }
 
-        // Danger check if entity is present and player refuses to duck
         if (hasActiveEntity() && !state.isDucking) {
           state.blackoutExposure += dt;
           var grace = state.hardMode ? 0.95 : 1.25;
@@ -1432,9 +1673,13 @@
               global.TrainAudio.vibrate(65, 'heavy');
             }
             if (state.sanity <= 0) {
-              triggerGameOver(
-                'MENATAP KE DALAM GELAP',
-                'Kau tidak menunduk saat terowongan memadamkan lampu di Gerbong 0' + state.carriage + '. Saat listrik menyala kembali, hanya pantulan wajahmu yang tersisa di kaca.'
+              var bArch = (state.anomalies[0] && ANOMALY_INFO[state.anomalies[0].type])
+                ? ANOMALY_INFO[state.anomalies[0].type].archetype : 'shadow';
+              triggerFatalScare(
+                bArch,
+                'menatap ke dalam gelap',
+                'kau tidak menunduk saat terowongan memadamkan lampu di gerbong 0' + state.carriage + '. ketika neon menyala lagi, hanya pantulan wajahmu yang tersisa di kaca.',
+                'tahan tombol menunduk sejak lampu mulai berkedip sampai terowongan benar-benar lewat.'
               );
               return;
             }
@@ -1443,42 +1688,34 @@
           state.blackoutExposure = Math.max(0, state.blackoutExposure - dt * 1.5);
         }
 
-        // Exit tunnel blackout
         if (state.tunnelTimer <= 0) {
           state.tunnelState = 'open';
           state.tunnelsSurvived++;
-          state.sparkFlash = 0.6;
-          if (darkAdapt) darkAdapt.triggerFlash(0.95);
+          state.sparkFlash = 0.55;
+          state.darkBlind = 0.55;
           if (global.TrainAudio) global.TrainAudio.playLightSpark();
 
           if (state.carriage === 1 && state.locoPhase === 'approach') {
             state.locoPhase = 'brake';
             state.tunnelTimer = 999;
-            showBanner('TEROWONGAN BERAKHIR! SEKARANG TAHAN [TARIK REM DARURAT!]!', 'safe', 4.5);
-            setStatusText('TAHAN / KETUK [TARIK REM DARURAT!] SEKARANG!');
+            showBanner('terowongan lewat — sekarang tahan tombol tarik rem darurat.', 'safe', 4.5);
+            setStatusText('tahan tarik rem darurat sekarang!');
             if (global.TrainAudio) global.TrainAudio.playPelogNote(5, 0);
           } else {
             state.tunnelTimer = state.hardMode ? (10 + Math.random() * 4.5) : (14.5 + Math.random() * 5.5);
-            showBanner('Lampu menyala kembali. Kau bisa mengangkat kepala.', '', 2.2);
+            showBanner('lampu menyala lagi. kau boleh mengangkat kepala.', '', 2.2);
           }
           updateHUD();
         }
       }
     }
 
-    // Update continuous audio engine & peripheral apparition controller
     var dread = Math.max(
       (100 - state.sanity) / 100,
-      state.tunnelState === 'blackout' ? 0.92 : (state.tunnelState === 'warning' ? 0.62 : (state.anomalies.length > 0 ? (state.reflectMode ? 0.54 : 0.36) : 0.14))
+      state.tunnelState === 'blackout' ? 0.92 : (state.tunnelState === 'warning' ? 0.62 : (state.anomalies.length > 0 ? (state.reflectMode ? 0.54 : 0.34) : 0.14))
     );
     state.tension = dread;
-    if (peripheral) {
-      var perTension = state.reflectMode ? Math.max(0.58, dread) : dread * 0.65;
-      peripheral.update(dt, perTension, state.lastLookSide);
-    }
-    if (proAudio) {
-      proAudio.setInfrasound(dread);
-    }
+    if (proAudio) proAudio.setInfrasound(dread);
     if (global.TrainAudio) {
       global.TrainAudio.update(dt, {
         inTunnel: state.tunnelState === 'blackout',
@@ -1494,1096 +1731,922 @@
     updateHUD();
   }
 
-  // ==================== 2D CANVAS RENDERER (360 x 400) ====================
+  // ==================== 240x380 ARTISANAL CARRIAGE RENDERER ====================
   function renderFrame() {
-    if (!ctx || state.screen !== 'game') return;
+    if (!ctx || !offCtx) return;
 
-    var W = 360;
-    var H = 400;
-    var swayX = Math.sin(state.swayPhase) * 2.2 * state.trainSpeed;
-    var swayY = Math.abs(Math.sin(state.swayPhase * 2)) * 1.6 * state.trainSpeed;
-
-    ctx.save();
-    ctx.clearRect(0, 0, W, H);
-
-    // Apply subtle camera zoom during Reflection Focus or crouch shift when Ducking
-    var zoom = 1 + state.reflectBlend * 0.11;
-    var camY = -state.reflectBlend * 14 + state.duckBlend * 115;
-    ctx.translate(W / 2 + swayX * 0.6, H / 2 + camY + swayY * 0.6);
-    ctx.scale(zoom, zoom);
-    ctx.translate(-W / 2, -H / 2);
-
-    if (state.carriage === 1) {
-      renderLocomotive(W, H, swayX, swayY);
-    } else {
-      renderPassengerCarriage(W, H, swayX, swayY);
+    // 3-frame lunging jumpscare overrides canvas cleanly
+    if (state.scarePhase === 'lunge' && HA) {
+      var progress = 1 - Math.max(0, state.scareTimer / 0.78);
+      HA.drawLungingScare(ctx, W, H, state.scareArch, progress);
+      return;
     }
 
-    ctx.restore();
-
-    // Ducking floor overlay (when holding #btn-duck)
-    if (state.duckBlend > 0.08) {
-      renderDuckingOverlay(W, H);
-    }
-
-    // Tunnel Blackout darkness & spark silhouettes
-    if (state.tunnelState === 'blackout') {
-      renderBlackoutOverlay(W, H);
-    }
-
-    // Tap inspection pulse feedback
-    if (state.tapPulse) {
-      var p = state.tapPulse;
-      var prog = 1 - p.t / 0.75;
-      ctx.save();
-      ctx.strokeStyle = p.ok ? 'rgba(255, 76, 76, ' + (1 - prog) + ')' : 'rgba(158, 240, 214, ' + (1 - prog) + ')';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 10 + prog * 26, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Jumpscare momentary phantom face overlay
-    if (state.jumpscareFlash > 0) {
-      renderJumpscareFlash(W, H, state.jumpscareFlash);
-    }
-
-    // Peripheral "Did I just see that?!" silent face pressing at edge of carriage glass
-    if (peripheral && state.tunnelState !== 'blackout' && !state.isDucking && (state.reflectBlend > 0.12 || state.tension > 0.35)) {
-      peripheral.draw(ctx, W, H, state.time);
-    }
-
-    // Reflection green-cyan vignette frame
-    if (state.reflectBlend > 0.05 && state.tunnelState !== 'blackout') {
-      ctx.save();
-      var grd = ctx.createRadialGradient(W / 2, H / 2 - 20, 90, W / 2, H / 2, 232);
-      grd.addColorStop(0, 'rgba(0,0,0,0)');
-      grd.addColorStop(1, 'rgba(4, 20, 18, ' + (0.72 * state.reflectBlend) + ')');
-      ctx.fillStyle = grd;
+    // 0.35s vacuum dread-beat: sudden blackout flash with faint lurking eyes
+    if (state.scarePhase === 'beat') {
+      ctx.fillStyle = '#020203';
       ctx.fillRect(0, 0, W, H);
-      ctx.restore();
+      if (HA) {
+        var spBeat = HA.bakePortrait(state.scareArch, 0, { w: 96, h: 124 });
+        ctx.save();
+        ctx.globalAlpha = 0.22;
+        ctx.drawImage(spBeat, (W - 112) * 0.5, (H - 144) * 0.42, 112, 144);
+        ctx.restore();
+      }
+      return;
     }
 
-    // Human-eye dark adaptation glare & post-flash blindness
-    if (darkAdapt) {
-      var glare = darkAdapt.getFlash();
-      var glareTint = glare > 0.01 ? 'rgba(210, 248, 236, ' + (glare * 0.82).toFixed(3) + ')' : null;
-      darkAdapt.draw(ctx, W, H, glareTint);
+    // Non-fatal scare flash
+    if (state.jumpscareFlash > 0.15 && HA) {
+      var progF = 1 - state.jumpscareFlash / 0.62;
+      HA.drawLungingScare(ctx, W, H, state.jumpscareArch, Math.min(0.65, progF));
+      return;
     }
 
-    // Flagship VHS Midnight Train post-processing pass (grain, scanlines, chromatic tear, cabin vignette)
-    if (FX && typeof FX.drawPostFX === 'function') {
-      var postTension = state.tunnelState === 'blackout'
-        ? Math.max(0.86, state.tension)
-        : Math.min(1, state.tension + (state.reflectBlend * 0.14));
-      FX.drawPostFX(ctx, W, H, state.time, postTension, 'vhs');
+    var swayX = Math.sin(state.swayPhase) * 1.4 * state.trainSpeed;
+    var swayY = Math.abs(Math.sin(state.swayPhase * 2)) * 1.0 * state.trainSpeed;
+    var camOffsetX = -(WORLD_W - W) * 0.5 - state.panX + swayX;
+
+    offCtx.save();
+    offCtx.clearRect(0, 0, W, H);
+
+    // Subtle zoom when focusing on glass reflection or crouching down
+    var zoom = 1 + state.reflectBlend * 0.06;
+    var camY = state.duckBlend * 54 + swayY * 0.5;
+    offCtx.translate(W * 0.5, H * 0.5 + camY);
+    offCtx.scale(zoom, zoom);
+    offCtx.translate(-W * 0.5, -H * 0.5);
+
+    var emissiveBoxes = [];
+
+    if (state.carriage === 1 && state.screen === 'game') {
+      renderLocomotiveOffscreen(offCtx, swayX, swayY, emissiveBoxes);
+    } else {
+      offCtx.save();
+      offCtx.translate(camOffsetX, 0);
+      renderPassengerCarriageOffscreen(offCtx, swayX, swayY, camOffsetX, emissiveBoxes);
+      offCtx.restore();
+    }
+
+    offCtx.restore();
+
+    // Transform scene emissive boxes through the exact camera zoom + camY so glow aligns pixel-perfect!
+    for (var ei = 0; ei < emissiveBoxes.length; ei++) {
+      var eb = emissiveBoxes[ei];
+      eb.x = (eb.x - W * 0.5) * zoom + W * 0.5;
+      eb.y = (eb.y - H * 0.5) * zoom + H * 0.5 + camY;
+      eb.w = eb.w * zoom;
+      eb.h = eb.h * zoom;
+    }
+
+    // Volumetric floating dust motes caught in cabin fluorescent cone
+    if (HA && state.tunnelState !== 'blackout') {
+      HA.updateAndDrawDust(offCtx, dustMotes, state.lastDt || 0.016, state.time, W, H, 'rgba(182, 218, 206, 0.44)');
+    }
+
+    // Ducking peripheral view: ragged shroud hem passing along vibrating floor
+    if (state.duckBlend > 0.15 && state.tunnelState === 'blackout' && hasActiveEntity()) {
+      var stepT = Math.floor(state.time * 6) / 6;
+      var paceX = ((stepT * 64) % (W + 80)) - 40;
+      offCtx.fillStyle = 'rgba(155, 162, 152, 0.35)';
+      offCtx.fillRect(paceX - 16, 108, 32, 42);
+      offCtx.fillStyle = 'rgba(20, 22, 24, 0.85)';
+      offCtx.fillRect(paceX - 10, 146, 7, 10);
+      offCtx.fillRect(paceX + 4, 146, 7, 10);
+    }
+
+    // Blackout stalking silhouette in aisle during electrical sparks!
+    if (state.tunnelState === 'blackout' && !state.isDucking && hasActiveEntity() && state.sparkFlash > 0.08 && HA) {
+      var stFrame = Math.floor(state.time * 6) % 2;
+      var bArch = (state.anomalies[0] && ANOMALY_INFO[state.anomalies[0].type])
+        ? ANOMALY_INFO[state.anomalies[0].type].archetype : 'shadow';
+      var bSprite = HA.bakePortrait(bArch === 'shadow' ? 'corpse' : bArch, stFrame, { w: 96, h: 124 });
+      var bScale = 1.38 + state.blackoutExposure * 0.34;
+      var bw = bSprite.width * bScale;
+      var bh = bSprite.height * bScale;
+      offCtx.save();
+      offCtx.globalAlpha = Math.min(0.96, 0.35 + state.sparkFlash * 0.85);
+      offCtx.drawImage(bSprite, (W - bw) * 0.5, (H - bh) * 0.38, bw, bh);
+      offCtx.restore();
+      emissiveBoxes.push({ x: (W - bw) * 0.5 + 14, y: (H - bh) * 0.38 + 18, w: bw - 28, h: bh - 36, boost: 0.38 * state.sparkFlash });
+    }
+
+    // Tap confirmation ripple
+    if (state.tapPulse) {
+      var tp = state.tapPulse;
+      var prog = 1 - tp.t / 0.72;
+      offCtx.strokeStyle = tp.ok ? 'rgba(255, 72, 78, ' + (1 - prog) + ')' : 'rgba(148, 216, 196, ' + (1 - prog) + ')';
+      offCtx.lineWidth = 1.5;
+      offCtx.beginPath();
+      offCtx.arc(tp.x, tp.y, 6 + prog * 18, 0, Math.PI * 2);
+      offCtx.stroke();
+    }
+
+    // Per-Pixel Night-Camera / Fluorescent / Blackout Lighting + Bayer 4x4 Dithering + RGB Aberration!
+    if (HA && outImg) {
+      var isBlackout = state.tunnelState === 'blackout';
+      var lp = state.lightPower;
+      var beamCx = W * 0.5 + swayX * 2 - state.panX * 0.4;
+      var beamCy = state.reflectMode ? H * 0.40 : H * 0.34;
+      var beamPow = isBlackout
+        ? (state.sparkFlash * 1.15)
+        : (0.95 * lp + state.reflectBlend * 0.25);
+      var amb = isBlackout
+        ? (0.04 + state.sparkFlash * 0.24)
+        : (0.20 * lp + state.dawnGlow * 0.45);
+      var mode = isBlackout ? 'flashlight' : (state.reflectMode ? 'crt' : 'flashlight');
+      var panicVal = Math.max(state.tension, isBlackout ? 0.78 : 0);
+
+      HA.renderNightPass(offCtx, ctx, outImg, {
+        mode: mode,
+        beamCx: beamCx,
+        beamCy: beamCy,
+        beamRadius: state.reflectMode ? 150 : 168,
+        beamPower: beamPow,
+        ambient: amb,
+        flash: state.sparkFlash * 0.45,
+        darkBlind: state.darkBlind,
+        panic: panicVal,
+        eyelidAmt: state.duckBlend * 0.58,
+        time: state.time,
+        chromaShift: isBlackout ? 2 : (panicVal > 0.62 ? 1 : 0),
+        scanlines: state.reflectMode || isBlackout,
+        emissiveBoxes: emissiveBoxes
+      });
+    } else {
+      ctx.drawImage(offCanvas, 0, 0);
     }
   }
 
-  function renderPassengerCarriage(W, H, swayX, swayY) {
+  function renderPassengerCarriageOffscreen(g, swayX, swayY, camOffsetX, emissiveBoxes) {
+    // 1. Pre-baked corroded KAI steel cabin wall + damp ceiling + ribbed floor
+    if (textures.ceiling) g.drawImage(textures.ceiling, 0, 0);
+    else { g.fillStyle = '#181e20'; g.fillRect(0, 0, WORLD_W, 74); }
+
+    if (textures.steel) g.drawImage(textures.steel, 0, 68);
+    else { g.fillStyle = '#1d272b'; g.fillRect(0, 68, WORLD_W, 210); }
+
+    if (textures.floor) g.drawImage(textures.floor, 0, 266);
+    else { g.fillStyle = '#14191b'; g.fillRect(0, 266, WORLD_W, 114); }
+
+    // Tint steel walls with cold Indonesian late-night blue-slate commuter paint
+    g.fillStyle = 'rgba(18, 34, 42, 0.52)';
+    g.fillRect(0, 68, WORLD_W, 200);
+    g.fillStyle = 'rgba(8, 12, 14, 0.58)';
+    g.fillRect(0, 0, WORLD_W, 68);
+
+    // Overhead riveted bulkhead panel seams
+    g.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    for (var rx = 14; rx < WORLD_W; rx += 86) {
+      g.fillRect(rx, 0, 2, 68);
+    }
+
+    // Flickering overhead fluorescent tube fixture (dark mercury ends)
     var lp = state.lightPower;
+    g.fillStyle = '#0a0e10';
+    g.fillRect(42, 22, WORLD_W - 84, 9);
+    g.fillStyle = lp > 0.05 ? 'rgba(204, 245, 232, ' + (0.9 * lp) + ')' : '#182022';
+    g.fillRect(50, 24, WORLD_W - 100, 5);
+    g.fillStyle = 'rgba(18, 16, 12, 0.72)';
+    g.fillRect(50, 24, 11, 5);
+    g.fillRect(WORLD_W - 61, 24, 11, 5);
 
-    // 1. Grimy rusted midnight economy train wall base
-    var wallGrad = ctx.createLinearGradient(0, 0, 0, H);
-    wallGrad.addColorStop(0, '#0c1214');
-    wallGrad.addColorStop(0.28, '#131c1e');
-    wallGrad.addColorStop(0.62, '#101719');
-    wallGrad.addColorStop(1, '#070a0b');
-    ctx.fillStyle = wallGrad;
-    ctx.fillRect(0, 0, W, H);
-
-    // Worn damp plaster/paint wall grime across cabin bulkheads
-    if (FX) {
-      FX.applyGrunge(ctx, 0, 62, W, 252, 'plaster', 0.36, 29);
+    if (lp > 0.2 && state.tunnelState !== 'blackout') {
+      emissiveBoxes.push({ x: 50 + camOffsetX, y: 22, w: WORLD_W - 100, h: 10, boost: 0.7 * lp });
     }
 
-    // Overhead corroded steel ceiling panel + riveted ribs
-    var ceilGrad = ctx.createLinearGradient(0, 0, 0, 64);
-    ceilGrad.addColorStop(0, '#070b0c');
-    ceilGrad.addColorStop(1, '#10181a');
-    ctx.fillStyle = ceilGrad;
-    ctx.fillRect(0, 0, W, 62);
-    if (FX) {
-      FX.applyGrunge(ctx, 0, 0, W, 64, 'rust', 0.44, 17);
-    }
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
-    ctx.lineWidth = 1.5;
-    for (var rx = 18; rx < W; rx += 114) {
-      ctx.beginPath();
-      ctx.moveTo(rx, 0);
-      ctx.lineTo(rx, 62);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = 'rgba(140, 210, 190, 0.1)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, 62);
-    ctx.lineTo(W, 62);
-    ctx.stroke();
+    // 2. Red glowing LED dot-matrix route display
+    var ledX = 48, ledY = 44, ledW = WORLD_W - 96, ledH = 18;
+    g.fillStyle = '#07090a';
+    g.fillRect(ledX, ledY, ledW, ledH);
+    g.strokeStyle = state.isCursedLed ? '#d8343c' : '#3a4a4e';
+    g.lineWidth = 1;
+    g.strokeRect(ledX + 0.5, ledY + 0.5, ledW - 1, ledH - 1);
 
-    // Flickering overhead fluorescent tube with blackened burned ends & harsh downward chiaroscuro cone
-    ctx.save();
-    ctx.fillStyle = '#07090a';
-    ctx.fillRect(36, 10, W - 72, 12);
-    ctx.fillStyle = 'rgba(176, 242, 218, ' + (0.86 * lp) + ')';
-    ctx.fillRect(46, 12, W - 92, 7);
-    // Burned dark mercury ends of old fluorescent tube
-    ctx.fillStyle = 'rgba(16, 14, 10, 0.78)';
-    ctx.fillRect(46, 12, 16, 7);
-    ctx.fillRect(W - 62, 12, 16, 7);
-    var glow = ctx.createRadialGradient(W / 2, 16, 12, W / 2, 120, 225);
-    glow.addColorStop(0, 'rgba(155, 232, 206, ' + (0.28 * lp) + ')');
-    glow.addColorStop(0.45, 'rgba(98, 152, 138, ' + (0.09 * lp) + ')');
-    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 16, W, 240);
-    ctx.restore();
+    g.save();
+    g.beginPath();
+    g.rect(ledX + 2, ledY + 2, ledW - 4, ledH - 4);
+    g.clip();
+    g.font = 'bold 8px "Courier New", monospace';
+    g.fillStyle = state.isCursedLed
+      ? (Math.sin(state.time * 16) > -0.3 ? '#ff444c' : '#801016')
+      : '#ff9642';
+    var lTxt = state.ledText || 'GERBONG 06 • KA MALAM 00:40';
+    var lTw = Math.max(180, g.measureText(lTxt).width + 24);
+    var lOff = (state.ledScroll % (lTw + ledW));
+    g.fillText(lTxt, ledX + ledW - lOff, ledY + 12);
+    g.restore();
 
-    // 2. Overhead Red LED Scrolling Sign
-    renderLedSign(W);
+    emissiveBoxes.push({
+      x: ledX + camOffsetX,
+      y: ledY,
+      w: ledW,
+      h: ledH,
+      boost: state.isCursedLed ? 1.05 : 0.85
+    });
 
-    // 3. Three Dark Commuter Windows (passing midnight forest + 6 FPS CHIAROSCURO REFLECTION!)
+    // Emergency exit red LED lamp in top-right corner
+    g.fillStyle = '#ff2834';
+    g.fillRect(WORLD_W - 22, 42, 7, 5);
+    emissiveBoxes.push({ x: WORLD_W - 24 + camOffsetX, y: 40, w: 12, h: 10, boost: 1.0 });
+
+    // 3. Three dark rain-streaked commuter windows + 6 FPS anatomical ghost reflections!
     for (var i = 0; i < 3; i++) {
-      renderWindowAndReflection(SEATS[i], state.passengers[i], i, swayX, swayY);
+      renderWindowAndReflection(g, SEATS[i], state.passengers[i], i, swayY);
     }
 
-    // Corroded steel window pillars + rust drip stains under window sills
-    var pillars = [0, 118, 232, 346];
+    // Steel window pillars + rust streaks + KAI priority seat sticker
+    var pillars = [0, 96, 182, 268];
     for (var pi = 0; pi < pillars.length; pi++) {
       var px = pillars[pi];
-      var pw = (pi === 0 || pi === 3) ? 14 : 10;
-      ctx.fillStyle = '#0e1416';
-      ctx.fillRect(px, 82, pw, 156);
-      if (FX) FX.applyGrunge(ctx, px, 82, pw, 156, 'rust', 0.48, 37 + pi * 7);
-      // Rust streak dripping down lower panel
-      var streakG = ctx.createLinearGradient(0, 236, 0, 260);
-      streakG.addColorStop(0, 'rgba(56, 24, 12, 0.55)');
-      streakG.addColorStop(1, 'rgba(56, 24, 12, 0)');
-      ctx.fillStyle = streakG;
-      ctx.fillRect(px + 2, 236, Math.max(4, pw - 4), 24);
+      var pw = (pi === 0 || pi === 3) ? 16 : 6;
+      g.fillStyle = '#182226';
+      g.fillRect(px, 78, pw, 136);
+      g.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      g.fillRect(px + pw - 1, 78, 1, 136);
+      // Rust stain below sill
+      g.fillStyle = 'rgba(72, 34, 18, 0.45)';
+      g.fillRect(px + 1, 214, Math.max(3, pw - 2), 18);
     }
 
-    // 4. Lower cabin wall & worn Indonesian economy commuter bench
-    ctx.fillStyle = '#0d1416';
-    ctx.fillRect(0, 236, W, 80);
-    if (FX) {
-      FX.applyGrunge(ctx, 0, 236, W, 80, 'plaster', 0.34, 41);
-    }
-    // Worn soiled rust-brown economy bench cushion with fabric weave grit
-    var benchGrad = ctx.createLinearGradient(0, 258, 0, 314);
-    benchGrad.addColorStop(0, '#3e2214');
-    benchGrad.addColorStop(0.45, '#2b160c');
-    benchGrad.addColorStop(1, '#120804');
-    ctx.fillStyle = benchGrad;
-    ctx.fillRect(10, 258, W - 20, 54);
-    if (FX) {
-      FX.applyGrunge(ctx, 10, 258, W - 20, 54, 'fabric', 0.52, 43);
-    }
-    // Deep bench crevice & worn vinyl seam shadows
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-    ctx.fillRect(10, 290, W - 20, 4);
-    ctx.strokeStyle = 'rgba(210, 150, 110, 0.12)';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(10, 258, W - 20, 54);
+    // Authentic Indonesian commuter props on bulkhead: faded yellow KURSI PRIORITAS sticker + scratched 00:40
+    g.fillStyle = 'rgba(182, 138, 42, 0.42)';
+    g.fillRect(104, 217, 26, 10);
+    g.fillStyle = '#121210';
+    g.font = 'bold 5px monospace';
+    g.fillText('PRIORITAS', 105, 224);
 
-    // Seat dividers (corroded metal armrests)
-    ctx.fillStyle = '#121618';
-    ctx.fillRect(122, 258, 5, 54);
-    ctx.fillRect(235, 258, 5, 54);
+    g.fillStyle = 'rgba(185, 195, 190, 0.22)';
+    g.font = '6px monospace';
+    g.fillText('00:40', 240, 224);
 
+    // 4. Long side economy vinyl commuter bench
+    g.fillStyle = '#2d1c16';
+    g.fillRect(10, 228, WORLD_W - 20, 42);
+    // Soiled vinyl backrest & cushion highlight
+    g.fillStyle = '#422820';
+    g.fillRect(10, 228, WORLD_W - 20, 14);
+    g.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    g.fillRect(10, 250, WORLD_W - 20, 3);
+    // Corroded steel seat dividers
+    g.fillStyle = '#1a2224';
+    g.fillRect(98, 228, 4, 42);
+    g.fillRect(184, 228, 4, 42);
     // Deep shadow beneath bench
-    var underBench = ctx.createLinearGradient(0, 312, 0, 344);
-    underBench.addColorStop(0, 'rgba(0, 0, 0, 0.85)');
-    underBench.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = underBench;
-    ctx.fillRect(0, 312, W, 32);
+    g.fillStyle = 'rgba(0, 0, 0, 0.78)';
+    g.fillRect(8, 270, WORLD_W - 16, 14);
 
-    // 5. Ribbed corroded steel train floor
-    var floorGrad = ctx.createLinearGradient(0, 314, 0, H);
-    floorGrad.addColorStop(0, '#0d1214');
-    floorGrad.addColorStop(1, '#050708');
-    ctx.fillStyle = floorGrad;
-    ctx.fillRect(0, 314, W, H - 314);
-    if (FX) {
-      FX.applyGrunge(ctx, 0, 314, W, H - 314, 'rust', 0.46, 59);
+    // 5. Perspective steel floor ribs + crumpled paper ticket
+    g.strokeStyle = 'rgba(155, 185, 180, 0.14)';
+    g.lineWidth = 1;
+    for (var fx = 16; fx < WORLD_W; fx += 24) {
+      g.beginPath();
+      g.moveTo(fx, 272);
+      g.lineTo(fx + (fx - WORLD_W * 0.5) * 0.35, H);
+      g.stroke();
     }
 
-    // Floor perspective steel ribs
-    ctx.strokeStyle = 'rgba(130, 165, 160, 0.08)';
-    ctx.lineWidth = 1;
-    for (var fx = 24; fx < W; fx += 28) {
-      ctx.beginPath();
-      ctx.moveTo(fx, 314);
-      ctx.lineTo(fx + (fx - W / 2) * 0.28, H);
-      ctx.stroke();
-    }
+    // Crumpled KRL paper ticket on floor
+    g.fillStyle = 'rgba(195, 186, 164, 0.48)';
+    g.fillRect(68, 326, 7, 4);
+    g.fillStyle = 'rgba(148, 36, 40, 0.55)';
+    g.fillRect(70, 327, 3, 1);
 
-    // Anomaly: Wet barefoot tracks across the floor!
+    // Anomaly: Wet barefoot footprints leading to haunted seat
     if (state.footprintSeatIndex >= 0) {
-      renderWetFootprints(state.footprintSeatIndex);
+      renderWetFootprints(g, state.footprintSeatIndex);
     }
 
-    // 6. Foreground Passengers (moody chiaroscuro commuters — sink into shadow in reflection mode!)
-    var fgAlpha = 1 - state.reflectBlend * 0.56;
-    ctx.save();
-    ctx.globalAlpha = fgAlpha;
+    // 6. Foreground seated commuters (sink slightly into shadow when INTIP KACA is focused)
+    var fgAlpha = 1 - state.reflectBlend * 0.55;
+    g.save();
+    g.globalAlpha = fgAlpha;
     for (var p = 0; p < 3; p++) {
       if (state.passengers[p] && state.passengers[p].present) {
-        renderForegroundPassenger(SEATS[p].x, state.passengers[p], swayX, swayY);
+        renderForegroundPassenger(g, SEATS[p].x, state.passengers[p], swayY);
       }
     }
-    ctx.restore();
+    g.restore();
 
-    // 7. Overhead horizontal stainless rail + 5 swaying hand-straps
-    renderHandStraps(W, swayX);
+    // 7. Overhead stainless rail & 5 swaying hand-straps
+    renderHandStraps(g);
 
-    // 8. Spotted anomaly confirmation reticles
-    renderSpottedMarkers();
-
-    // Heavy chiaroscuro cabin shadow when fluorescent tube dips
-    if (lp < 0.95) {
-      ctx.fillStyle = 'rgba(2, 4, 5, ' + ((1 - lp) * 0.78) + ')';
-      ctx.fillRect(0, 0, W, H);
-    }
+    // 8. Spotted anomaly reticle brackets
+    renderSpottedMarkers(g, camOffsetX, emissiveBoxes);
   }
 
-  function renderLedSign(W) {
-    var x = 66, y = 34, w = W - 132, h = 22;
-    ctx.fillStyle = '#070a0b';
-    ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = state.isCursedLed ? 'rgba(224, 54, 54, 0.7)' : 'rgba(130, 170, 165, 0.25)';
-    ctx.lineWidth = 1.2;
-    ctx.strokeRect(x, y, w, h);
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(x + 3, y + 2, w - 6, h - 4);
-    ctx.clip();
-
-    ctx.font = 'bold 10px ui-monospace, monospace';
-    ctx.fillStyle = state.isCursedLed
-      ? (Math.sin(state.time * 18) > -0.3 ? '#ff3838' : '#7a0c0c')
-      : '#e28836';
-    var txt = state.ledText || 'KA MALAM 00:47';
-    var tw = Math.max(200, txt.length * 6.5);
-    var offset = (state.ledScroll % (tw + w)) - w;
-    ctx.fillText(txt, x + w - offset, y + 14.5);
-    ctx.restore();
-  }
-
-  function renderWindowAndReflection(seat, passenger, idx, swayX, swayY) {
+  function renderWindowAndReflection(g, seat, passenger, idx, swayY) {
     var wx = seat.winX;
-    var wy = 86;
+    var wy = 84;
     var ww = seat.winW;
-    var wh = 148;
+    var wh = 128;
 
-    // Window outer frame
-    ctx.fillStyle = '#0b1113';
-    ctx.fillRect(wx - 4, wy - 4, ww + 8, wh + 8);
+    // Dark rubber gasket frame
+    g.fillStyle = '#090d0f';
+    g.fillRect(wx - 2, wy - 2, ww + 4, wh + 4);
 
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(wx, wy, ww, wh);
-    ctx.clip();
+    g.save();
+    g.beginPath();
+    g.rect(wx, wy, ww, wh);
+    g.clip();
 
-    // Pitch-black midnight sky outside
-    var skyGrad = ctx.createLinearGradient(wx, wy, wx, wy + wh);
-    skyGrad.addColorStop(0, '#020508');
-    skyGrad.addColorStop(1, '#071116');
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(wx, wy, ww, wh);
+    // Midnight sky & rushing tunnel/forest outside
+    g.fillStyle = '#04070a';
+    g.fillRect(wx, wy, ww, wh);
 
-    // Passing dark trees & electric poles outside
     var scroll = state.sceneryScroll;
-    ctx.fillStyle = '#04090d';
-    for (var t = -1; t < 4; t++) {
-      var tx = wx + ((t * 70 - scroll * 0.85) % 210 + 210) % 210 - 50;
-      ctx.beginPath();
-      ctx.moveTo(tx, wy + wh);
-      ctx.lineTo(tx + 24, wy + 52 + (t % 2) * 14);
-      ctx.lineTo(tx + 54, wy + wh);
-      ctx.fill();
+    // Passing dark silhouettes of trees & concrete pillars
+    g.fillStyle = '#091015';
+    for (var t = -1; t < 3; t++) {
+      var tx = wx + ((t * 62 - scroll * 0.9) % 186 + 186) % 186 - 38;
+      g.beginPath();
+      g.moveTo(tx, wy + wh);
+      g.lineTo(tx + 18, wy + 46 + (t % 2) * 14);
+      g.lineTo(tx + 44, wy + wh);
+      g.fill();
     }
 
-    // Occasional distant yellow pole light zipping past
-    var poleX = wx + (((-scroll * 1.4 + idx * 110) % 420) + 420) % 420 - 60;
-    if (poleX > wx - 10 && poleX < wx + ww + 10) {
-      ctx.fillStyle = 'rgba(230, 170, 75, 0.22)';
-      ctx.fillRect(poleX, wy, 4, wh);
-      ctx.fillStyle = 'rgba(255, 210, 120, 0.55)';
-      ctx.beginPath();
-      ctx.arc(poleX + 2, wy + 36, 4, 0, Math.PI * 2);
-      ctx.fill();
+    // Flashing warm sodium station/tunnel pole lamp zipping past
+    var poleX = wx + (((-scroll * 1.45 + idx * 96) % 340) + 340) % 340 - 40;
+    if (poleX > wx - 8 && poleX < wx + ww + 8) {
+      g.fillStyle = 'rgba(230, 166, 78, 0.25)';
+      g.fillRect(poleX, wy, 3, wh);
+      g.fillStyle = 'rgba(255, 214, 130, 0.72)';
+      g.fillRect(poleX, wy + 24, 3, 5);
     }
 
     // Slanting rain streaks on glass
-    ctx.strokeStyle = 'rgba(170, 225, 220, 0.22)';
-    ctx.lineWidth = 1;
+    g.strokeStyle = 'rgba(176, 224, 218, 0.28)';
+    g.lineWidth = 1;
     for (var r = 0; r < state.rainDrops.length; r++) {
       var d = state.rainDrops[r];
-      if (d.x >= wx - 12 && d.x <= wx + ww + 12) {
-        ctx.beginPath();
-        ctx.moveTo(d.x, d.y);
-        ctx.lineTo(d.x - d.len * 0.7, d.y + 4);
-        ctx.stroke();
+      if (d.x >= wx - 10 && d.x <= wx + ww + 10) {
+        g.beginPath();
+        g.moveTo(d.x, d.y);
+        g.lineTo(d.x - d.len * 0.6, d.y + 3);
+        g.stroke();
       }
     }
 
-    // ==================== GLASS REFLECTION LAYER ====================
-    // Faint when normal view (0.14), razor-clear when INTIP KACA is active (0.94)!
-    var refAlpha = 0.13 + state.reflectBlend * 0.82;
-    ctx.save();
-    ctx.globalAlpha = refAlpha;
-    renderPassengerReflection(seat.x, wy + 12, passenger, swayX, swayY);
-    ctx.restore();
+    // Psychological fake-out: pale palm print / fleeting face outside glass!
+    if (state.fakeoutWindowIdx === idx && state.fakeoutTimer > 0 && HA) {
+      var fSp = HA.bakePortrait('shadow', 1, { w: 72, h: 92 });
+      g.save();
+      g.globalAlpha = Math.min(0.65, state.fakeoutTimer * 1.8);
+      g.drawImage(fSp, seat.x - 32, wy + 22, 64, 82);
+      g.restore();
+    }
 
-    // Diagonal glass reflection sheen
-    ctx.fillStyle = 'rgba(158, 240, 214, ' + (0.04 + state.reflectBlend * 0.08) + ')';
-    ctx.beginPath();
-    ctx.moveTo(wx, wy + 24);
-    ctx.lineTo(wx + 38, wy);
-    ctx.lineTo(wx + 58, wy);
-    ctx.lineTo(wx, wy + 58);
-    ctx.closePath();
-    ctx.fill();
+    // GLASS REFLECTION LAYER: subliminal normally, razor-clear when INTIP KACA is active!
+    var refAlpha = (state.screen === 'start' ? 0.24 : 0.10) + state.reflectBlend * 0.88;
+    g.save();
+    g.globalAlpha = refAlpha;
+    renderPassengerReflection(g, seat.x, wy, ww, wh, passenger, swayY);
+    g.restore();
 
-    ctx.restore();
+    // Diagonal glass sheen
+    g.fillStyle = 'rgba(154, 226, 206, ' + (0.05 + state.reflectBlend * 0.08) + ')';
+    g.beginPath();
+    g.moveTo(wx, wy + 22);
+    g.lineTo(wx + 28, wy);
+    g.lineTo(wx + 42, wy);
+    g.lineTo(wx, wy + 44);
+    g.closePath();
+    g.fill();
 
-    // Crisp rubber window seal border
-    ctx.strokeStyle = state.reflectBlend > 0.3 ? 'rgba(158, 240, 214, 0.35)' : 'rgba(120, 155, 150, 0.18)';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(wx, wy, ww, wh);
+    g.restore();
+
+    // Crisp aluminum trim border
+    g.strokeStyle = state.reflectBlend > 0.3 ? 'rgba(158, 232, 212, 0.45)' : 'rgba(120, 152, 148, 0.24)';
+    g.lineWidth = 1;
+    g.strokeRect(wx + 0.5, wy + 0.5, ww - 1, wh - 1);
   }
 
-  function renderPassengerReflection(cx, topY, p, swayX, swayY) {
+  function renderPassengerReflection(g, cx, wy, ww, wh, p, swayY) {
     if (!p) return;
     var anom = p.anomalyType;
-    var rx = cx + Math.sin(state.swayPhase + p.phase) * 1.4;
-    var ry = topY + 60 + swayY * 0.45;
+    var rx = cx + Math.sin(state.swayPhase + p.phase) * 1.0;
+    var ry = wy + 18 + swayY * 0.4;
+    var stutterFrame = Math.floor(state.time * 6) % 2;
 
-    // 1. NO REFLECTION anomaly: seat occupied in cabin, glass completely empty!
+    // 1. NO REFLECTION: seated passenger casts ZERO reflection in glass — eerie soft void halo
     if (anom === 'no_reflection') {
-      // Faint eerie dark void vignette where a reflection SHOULD be
-      var voidG = ctx.createRadialGradient(rx, ry + 8, 4, rx, ry + 12, 42);
-      voidG.addColorStop(0, 'rgba(0, 0, 0, 0.45)');
-      voidG.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = voidG;
-      ctx.beginPath();
-      ctx.arc(rx, ry + 12, 42, 0, Math.PI * 2);
-      ctx.fill();
+      var vGrad = g.createRadialGradient(rx, ry + 54, 4, rx, ry + 54, 34);
+      vGrad.addColorStop(0, 'rgba(0, 0, 0, 0.54)');
+      vGrad.addColorStop(0.65, 'rgba(0, 0, 0, 0.24)');
+      vGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = vGrad;
+      g.beginPath();
+      g.arc(rx, ry + 54, 34, 0, Math.PI * 2);
+      g.fill();
       return;
     }
 
-    // 2. GHOST IN EMPTY SEAT — 6 FPS Uncanny Kuntilanak Reflection in the rain-streaked glass!
-    if (anom === 'ghost_empty_seat') {
-      if (FX) {
-        FX.drawChiaroscuroGhost(ctx, rx, ry + 26, 0.88, 'kuntilanak', state.time, 0.96, {
-          fps: 6,
-          scream: true,
-          eyeColor: '#ff3842',
-          jitter: 1.4
-        });
-      }
+    // 2. GHOST IN EMPTY SEAT: 6 FPS Kuntilanak portrait visible only in window reflection!
+    if (anom === 'ghost_empty_seat' && HA) {
+      var kSp = HA.bakePortrait('kuntilanak', stutterFrame, { w: 72, h: 92 });
+      g.drawImage(kSp, rx - 34, ry + 8, 68, 88);
       return;
     }
 
-    // Normal empty seat -> no reflection
     if (!p.present) return;
 
-    // 3. POCONG SHROUD — 6 FPS Uncanny Chiaroscuro Pocong Reflection!
-    if (anom === 'pocong') {
-      if (FX) {
-        FX.drawChiaroscuroGhost(ctx, rx, ry + 26, 0.88, 'pocong', state.time, 0.96, {
-          fps: 6,
-          scream: true,
-          jitter: 1.2
-        });
-      }
+    // 3. POCONG SHROUD reflection
+    if (anom === 'pocong' && HA) {
+      var pSp = HA.bakePortrait('pocong', stutterFrame, { w: 72, h: 92 });
+      g.drawImage(pSp, rx - 34, ry + 4, 68, 92);
       return;
     }
 
-    // 4. HOLLOW GRIN — 6 FPS Distorted Train Reflection with gaping hollow mouth & fingers on glass!
-    if (anom === 'hollow_grin') {
-      if (FX) {
-        FX.drawChiaroscuroGhost(ctx, rx, ry + 14, 0.92, 'train_reflection', state.time, 0.97, {
-          fps: 6,
-          scream: true,
-          hands: true,
-          eyeColor: '#e4f7f2',
-          jitter: 1.5
-        });
-      }
+    // 4. HOLLOW GRIN (jaw-dropped corpse + articulated pale fingers on glass)
+    if (anom === 'hollow_grin' && HA) {
+      var cSp = HA.bakePortrait('corpse', stutterFrame === 1 ? 2 : 1, { w: 72, h: 92 });
+      g.drawImage(cSp, rx - 35, ry + 8, 70, 90);
+      drawGlassFingers(g, rx, ry + 56, 0.72);
       return;
     }
 
-    // 5. WHITE EYES — 6 FPS Neck-Snapped Peeker Face with piercing cold white pinpricks!
-    if (anom === 'white_eyes') {
-      if (FX) {
-        FX.drawChiaroscuroGhost(ctx, rx, ry + 14, 0.88, 'peeker_face', state.time, 0.97, {
-          fps: 6,
-          tilt: 0.78,
-          scream: false,
-          eyeColor: '#ffffff',
-          jitter: 1.25
-        });
-      }
+    // 5. WHITE EYES (old_woman staring unblinking with cold pinpoint catchlights)
+    if (anom === 'white_eyes' && HA) {
+      var wSp = HA.bakePortrait('old_woman', stutterFrame, { w: 72, h: 92 });
+      g.drawImage(wSp, rx - 34, ry + 10, 68, 88);
+      // Piercing white catchlight emphasis
+      g.fillStyle = '#ffffff';
+      g.fillRect(rx - 9, ry + 46, 2, 2);
+      g.fillRect(rx + 6, ry + 46, 2, 2);
       return;
     }
 
-    // 6. TWISTED HEAD — 6 FPS Inverted Upside-Down Crawler hanging in the window reflection!
-    if (anom === 'twisted_head') {
-      if (FX) {
-        FX.drawChiaroscuroGhost(ctx, rx, ry + 24, 0.90, 'upside_down', state.time, 0.97, {
-          fps: 6,
-          scream: true,
-          eyeColor: '#d4ecff',
-          jitter: 1.4
-        });
-      }
+    // 6. TWISTED HEAD (180° inverted upside-down old_woman hanging in glass!)
+    if (anom === 'twisted_head' && HA) {
+      var tSp = HA.bakePortrait('old_woman', stutterFrame, { w: 72, h: 92 });
+      g.save();
+      g.translate(rx, ry + 52);
+      g.rotate(Math.PI + (stutterFrame ? 0.08 : -0.06));
+      g.drawImage(tSp, -34, -44, 68, 88);
+      g.restore();
       return;
     }
 
-    // 7. WHISPER LEAN — 6 FPS Uncanny Train Reflection pressing closer with breath fog on glass!
-    if (anom === 'whisper_lean') {
-      ctx.save();
-      var fogR = 18 + p.leanAmount * 22;
-      var fogG = ctx.createRadialGradient(rx, ry + 18, 2, rx, ry + 18, fogR);
-      fogG.addColorStop(0, 'rgba(176, 218, 212, ' + (0.22 + p.leanAmount * 0.34).toFixed(2) + ')');
-      fogG.addColorStop(1, 'rgba(176, 218, 212, 0)');
-      ctx.fillStyle = fogG;
-      ctx.beginPath();
-      ctx.arc(rx, ry + 18, fogR, 0, Math.PI * 2);
-      ctx.fill();
-      if (FX) {
-        FX.drawChiaroscuroGhost(ctx, rx, ry + 12, 0.86 + p.leanAmount * 0.44, 'train_reflection', state.time, 0.97, {
-          fps: 6,
-          scream: true,
-          hands: true,
-          eyeColor: '#9ef0d6',
-          jitter: 1.85
-        });
-      }
-      ctx.restore();
+    // 7. WHISPER LEAN (corpse pressing closer to glass with warm breath fog & fingers!)
+    if (anom === 'whisper_lean' && HA) {
+      var fogR = 14 + p.leanAmount * 18;
+      var fogG = g.createRadialGradient(rx, ry + 58, 2, rx, ry + 58, fogR);
+      fogG.addColorStop(0, 'rgba(186, 224, 218, ' + (0.26 + p.leanAmount * 0.34).toFixed(2) + ')');
+      fogG.addColorStop(1, 'rgba(186, 224, 218, 0)');
+      g.fillStyle = fogG;
+      g.fillRect(rx - fogR, ry + 58 - fogR, fogR * 2, fogR * 2);
+
+      var lScale = 1 + p.leanAmount * 0.32;
+      var lSp = HA.bakePortrait('corpse', stutterFrame, { w: 72, h: 92 });
+      var lw = 68 * lScale, lh = 88 * lScale;
+      g.drawImage(lSp, rx - lw * 0.5, ry + 52 - lh * 0.5, lw, lh);
+      drawGlassFingers(g, rx, ry + 54, 0.85);
       return;
     }
 
-    // NORMAL COMMUTER REFLECTION: dim, bowed chiaroscuro silhouette drowned in midnight glass shadow
-    ctx.save();
-    ctx.translate(rx, ry);
+    // NORMAL COMMUTER REFLECTION: calm, bowed nocturnal silhouette in dark window glass (no oval visor)
+    g.save();
+    g.translate(rx, ry + 44);
 
-    // Slumped coat/shoulder reflection in dim glass
-    var shG = ctx.createLinearGradient(0, 14, 0, 86);
-    shG.addColorStop(0, 'rgba(120, 162, 156, 0.34)');
-    shG.addColorStop(0.45, 'rgba(54, 78, 76, 0.24)');
-    shG.addColorStop(1, 'rgba(8, 12, 14, 0.05)');
-    ctx.fillStyle = shG;
-    ctx.beginPath();
-    ctx.moveTo(-28, 86);
-    ctx.bezierCurveTo(-28, 42, -20, 24, -8, 21);
-    ctx.lineTo(8, 21);
-    ctx.bezierCurveTo(20, 24, 28, 42, 28, 86);
-    ctx.closePath();
-    ctx.fill();
+    // Slumped coat / shoulder silhouette with soft vertical fade into window sill
+    var shGrad = g.createLinearGradient(0, 12, 0, 68);
+    shGrad.addColorStop(0, 'rgba(110, 146, 140, 0.44)');
+    shGrad.addColorStop(0.55, 'rgba(72, 102, 98, 0.34)');
+    shGrad.addColorStop(1, 'rgba(24, 38, 36, 0.12)');
+    g.fillStyle = shGrad;
+    g.beginPath();
+    g.moveTo(-22, 66);
+    g.bezierCurveTo(-22, 30, -17, 17, -7, 14);
+    g.lineTo(7, 14);
+    g.bezierCurveTo(17, 17, 22, 30, 22, 66);
+    g.closePath();
+    g.fill();
 
-    // Bowed head silhouette (drowned in shadow — calm, downcast, NOT staring)
-    ctx.save();
-    ctx.rotate(p.headTilt);
-    var headG = ctx.createRadialGradient(-2, -9, 2, 0, 3, 18);
-    headG.addColorStop(0, 'rgba(148, 186, 178, 0.44)');
-    headG.addColorStop(0.5, 'rgba(52, 68, 68, 0.34)');
-    headG.addColorStop(1, 'rgba(6, 10, 12, 0.55)');
-    ctx.fillStyle = headG;
-    ctx.beginPath();
-    if (p.style.hijab || p.style.hood) {
-      ctx.moveTo(0, -16);
-      ctx.bezierCurveTo(16, -15, 19, 2, 15, 21);
-      ctx.lineTo(-15, 21);
-      ctx.bezierCurveTo(-19, 2, -16, -15, 0, -16);
-    } else {
-      ctx.moveTo(0, -15);
-      ctx.bezierCurveTo(12, -14, 13, 4, 8, 14);
-      ctx.quadraticCurveTo(0, 18, -8, 14);
-      ctx.bezierCurveTo(-13, 4, -12, -14, 0, -15);
-    }
-    ctx.closePath();
-    ctx.fill();
+    // Subtle coat collar & shoulder seam shadow
+    g.fillStyle = 'rgba(8, 14, 16, 0.36)';
+    g.fillRect(-2, 18, 4, 42);
 
-    // Deep overhead brow shadow (no staring face for normal commuters)
-    ctx.fillStyle = 'rgba(4, 8, 10, 0.68)';
-    ctx.beginPath();
-    ctx.ellipse(0, 4, 9.5, 8.5, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // Bowed shadowed head with natural vertical rim lighting (crown lit by overhead tube, chin shadowed)
+    g.rotate(p.headTilt);
+    var headW = p.style.hijab || p.style.hood ? 11.5 : 9;
+    var hGrad = g.createLinearGradient(0, -14, 0, 13);
+    hGrad.addColorStop(0, 'rgba(136, 174, 168, 0.48)');
+    hGrad.addColorStop(0.38, 'rgba(54, 74, 72, 0.42)');
+    hGrad.addColorStop(0.75, 'rgba(18, 26, 28, 0.56)');
+    hGrad.addColorStop(1, 'rgba(8, 12, 14, 0.68)');
+    g.fillStyle = hGrad;
+    g.beginPath();
+    g.moveTo(0, -13);
+    g.bezierCurveTo(headW, -12, headW, 4, headW * 0.52, 12);
+    g.quadraticCurveTo(0, 14.5, -headW * 0.52, 12);
+    g.bezierCurveTo(-headW, 4, -headW, -12, 0, -13);
+    g.closePath();
+    g.fill();
 
-    // Subtle crimson LED glint ONLY if linked to cursed_led anomaly
+    // Subtle bowed hair / hood edge on upper crown
+    g.fillStyle = 'rgba(10, 16, 18, 0.52)';
+    g.beginPath();
+    g.ellipse(0, -6, headW * 0.86, 5.5, 0, Math.PI, Math.PI * 2);
+    g.fill();
+
+    // Faint crimson LED glint if linked to cursed_led
     if (state.isCursedLed && state.anomalies.some(function (a) { return a.type === 'cursed_led' && a.seatIndex === p.seatIndex; })) {
-      ctx.fillStyle = 'rgba(255, 52, 52, 0.78)';
-      ctx.fillRect(-4.5, 0.5, 1.8, 1.4);
-      ctx.fillRect(2.8, 0.5, 1.8, 1.4);
+      g.fillStyle = '#ff3842';
+      g.fillRect(-4, 0, 2, 1.5);
+      g.fillRect(2, 0, 2, 1.5);
     }
 
-    ctx.restore();
-    ctx.restore();
+    g.restore();
   }
 
-  function renderForegroundPassenger(cx, p, swayX, swayY) {
-    var breathe = Math.sin(state.time * 1.4 + p.phase) * 0.9;
-    var px = cx + Math.sin(state.swayPhase + p.phase) * 1.8;
-    var py = 186 + swayY * 0.65 + breathe * 0.35;
+  function drawGlassFingers(g, cx, y, alpha) {
+    if (state.reflectBlend < 0.35) return;
+    g.save();
+    g.globalAlpha = alpha * Math.min(1, (state.reflectBlend - 0.35) * 1.6);
+    // Faint condensation palm smears + tapered shadowed fingers pressed to cold glass
+    var smearL = g.createRadialGradient(cx - 26, y + 6, 1, cx - 26, y + 6, 10);
+    smearL.addColorStop(0, 'rgba(155, 178, 174, 0.32)');
+    smearL.addColorStop(1, 'rgba(155, 178, 174, 0)');
+    g.fillStyle = smearL;
+    g.fillRect(cx - 36, y - 4, 20, 20);
 
-    ctx.save();
-    ctx.translate(px, py);
+    var smearR = g.createRadialGradient(cx + 26, y + 6, 1, cx + 26, y + 6, 10);
+    smearR.addColorStop(0, 'rgba(155, 178, 174, 0.32)');
+    smearR.addColorStop(1, 'rgba(155, 178, 174, 0)');
+    g.fillStyle = smearR;
+    g.fillRect(cx + 16, y - 4, 20, 20);
 
-    // Grounded under-seat cast shadow
-    var castG = ctx.createRadialGradient(0, 168, 6, 0, 168, 36);
-    castG.addColorStop(0, 'rgba(0, 0, 0, 0.85)');
-    castG.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = castG;
-    ctx.beginPath();
-    ctx.ellipse(0, 168, 34, 9, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Draped shadowed trousers & worn commuter shoes
-    var legGrad = ctx.createLinearGradient(0, 106, 0, 170);
-    legGrad.addColorStop(0, '#12171b');
-    legGrad.addColorStop(0.55, '#090c0e');
-    legGrad.addColorStop(1, '#040607');
-    ctx.fillStyle = legGrad;
-    ctx.beginPath();
-    ctx.moveTo(-19, 108); ctx.lineTo(-4, 108); ctx.lineTo(-6, 166); ctx.lineTo(-17, 166); ctx.closePath();
-    ctx.moveTo(4, 108); ctx.lineTo(19, 108); ctx.lineTo(17, 166); ctx.lineTo(6, 166); ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#050708';
-    ctx.beginPath();
-    ctx.ellipse(-11, 167, 8.5, 3.8, -0.08, 0, Math.PI * 2);
-    ctx.ellipse(11, 167, 8.5, 3.8, 0.08, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Moody slumped commuter torso / coat / hijab drape with chiaroscuro gradient + fabric grunge!
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(-31, 114);
-    ctx.bezierCurveTo(-33, 72, -31, 42, -16, 32);
-    ctx.quadraticCurveTo(0, 26, 16, 32);
-    ctx.bezierCurveTo(31, 42, 33, 72, 31, 114);
-    ctx.closePath();
-
-    var coatGrad = ctx.createLinearGradient(0, 26, 0, 114);
-    coatGrad.addColorStop(0, p.style.coat);
-    coatGrad.addColorStop(0.45, '#11161a');
-    coatGrad.addColorStop(1, '#050709');
-    ctx.fillStyle = coatGrad;
-    ctx.fill();
-
-    // Clip fabric weave grunge strictly inside commuter garment!
-    ctx.clip();
-    if (FX) {
-      FX.applyGrunge(ctx, -34, 24, 68, 94, 'fabric', 0.48, 71 + p.seatIndex * 13);
+    g.fillStyle = 'rgba(138, 152, 148, 0.58)';
+    var heights = [8, 11, 10, 7];
+    for (var f = 0; f < 4; f++) {
+      var fh = heights[f];
+      g.fillRect(cx - 31 + f * 3, y + 4 - fh, 1.5, fh);
+      g.fillRect(cx + 22 + f * 3, y + 4 - fh, 1.5, fh);
     }
-    // Deep center fold & hunched chest shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
-    ctx.beginPath();
-    ctx.moveTo(-8, 32);
-    ctx.quadraticCurveTo(0, 56, 6, 114);
-    ctx.lineTo(-10, 114);
-    ctx.closePath();
-    ctx.fill();
-    // Side arm crease shadows
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-20, 48); ctx.quadraticCurveTo(-22, 82, -18, 112);
-    ctx.moveTo(20, 48); ctx.quadraticCurveTo(22, 82, 18, 112);
-    ctx.stroke();
-    ctx.restore();
+    g.restore();
+  }
 
-    // Cold overhead fluorescent rim highlight along slumped shoulders
-    ctx.strokeStyle = 'rgba(154, 224, 202, ' + (0.22 * state.lightPower).toFixed(2) + ')';
-    ctx.lineWidth = 1.25;
-    ctx.beginPath();
-    ctx.moveTo(-27, 46);
-    ctx.quadraticCurveTo(0, 25, 27, 46);
-    ctx.stroke();
+  function renderForegroundPassenger(g, cx, p, swayY) {
+    var breathe = Math.sin(state.time * 1.35 + p.phase) * 0.7;
+    var px = cx + Math.sin(state.swayPhase + p.phase) * 1.1;
+    var py = 180 + swayY * 0.5 + breathe * 0.3;
 
-    // Worn commuter bag hugged tightly on lap
+    g.save();
+    g.translate(px, py);
+
+    // Under-bench grounded shadow
+    g.fillStyle = 'rgba(0, 0, 0, 0.76)';
+    g.beginPath();
+    g.ellipse(0, 118, 24, 6, 0, 0, Math.PI * 2);
+    g.fill();
+
+    // Trousers & commuter shoes
+    g.fillStyle = '#14191e';
+    g.fillRect(-13, 78, 10, 40);
+    g.fillRect(3, 78, 10, 40);
+    g.fillStyle = '#090b0d';
+    g.fillRect(-15, 114, 12, 5);
+    g.fillRect(3, 114, 12, 5);
+
+    // Slumped coat / jacket torso with chiaroscuro fold
+    g.fillStyle = p.style.coat;
+    g.beginPath();
+    g.moveTo(-24, 82);
+    g.bezierCurveTo(-25, 48, -22, 26, -11, 20);
+    g.quadraticCurveTo(0, 16, 11, 20);
+    g.bezierCurveTo(22, 26, 25, 48, 24, 82);
+    g.closePath();
+    g.fill();
+
+    // Center shadow crease
+    g.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    g.fillRect(-3, 22, 6, 60);
+
+    // Overhead fluorescent shoulder rim highlight
+    g.strokeStyle = 'rgba(170, 228, 212, ' + (0.28 * state.lightPower).toFixed(2) + ')';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(-20, 32);
+    g.quadraticCurveTo(0, 16, 20, 32);
+    g.stroke();
+
+    // Lap commuter bag
     if (p.style.bag) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect ? ctx.roundRect(-18, 74, 36, 30, 4) : ctx.rect(-18, 74, 36, 30);
-      var bagG = ctx.createLinearGradient(0, 74, 0, 104);
-      bagG.addColorStop(0, '#181e22');
-      bagG.addColorStop(1, '#07090b');
-      ctx.fillStyle = bagG;
-      ctx.fill();
-      ctx.clip();
-      if (FX) FX.applyGrunge(ctx, -18, 74, 36, 30, 'fabric', 0.45, 97 + p.seatIndex);
-      ctx.restore();
-      ctx.strokeStyle = 'rgba(140, 185, 175, 0.12)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(-18, 74, 36, 30);
-      // Shadowed forearms resting across bag
-      ctx.fillStyle = '#090c0e';
-      ctx.fillRect(-24, 80, 11, 14);
-      ctx.fillRect(13, 80, 11, 14);
+      g.fillStyle = '#181e22';
+      g.fillRect(-14, 52, 28, 22);
+      g.strokeStyle = 'rgba(150, 185, 178, 0.16)';
+      g.strokeRect(-14.5, 52.5, 29, 21);
     }
 
-    // Neck cavity shadow
-    ctx.fillStyle = '#030405';
-    ctx.beginPath();
-    ctx.ellipse(0, 29, 10, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Bowed Head Drowned in Overhead Chiaroscuro Shadow (NO cartoon ovals or two-dash eyes!)
-    ctx.save();
-    ctx.translate(0, 4 + breathe * 0.4);
-    ctx.rotate(p.headTilt);
+    // Bowed head drowned in overhead shadow
+    g.save();
+    g.translate(0, 2 + breathe * 0.3);
+    g.rotate(p.headTilt);
 
     if (p.style.hijab) {
-      // Draped dark hijab contour with fabric grit
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(0, -14);
-      ctx.bezierCurveTo(18, -12, 22, 10, 18, 30);
-      ctx.quadraticCurveTo(0, 36, -18, 30);
-      ctx.bezierCurveTo(-22, 10, -18, -12, 0, -14);
-      ctx.closePath();
-      var hijG = ctx.createLinearGradient(0, -14, 0, 34);
-      hijG.addColorStop(0, '#2a2033');
-      hijG.addColorStop(0.55, '#15101c');
-      hijG.addColorStop(1, '#07050a');
-      ctx.fillStyle = hijG;
-      ctx.fill();
-      ctx.clip();
-      if (FX) FX.applyGrunge(ctx, -22, -16, 44, 52, 'fabric', 0.52, 103 + p.seatIndex);
-      ctx.restore();
+      g.fillStyle = '#251c2e';
+      g.beginPath();
+      g.moveTo(0, -11);
+      g.bezierCurveTo(14, -9, 16, 8, 13, 22);
+      g.quadraticCurveTo(0, 26, -13, 22);
+      g.bezierCurveTo(-16, 8, -14, -9, 0, -11);
+      g.closePath();
+      g.fill();
     } else if (p.style.hood) {
-      // Heavy slumped hoodie cowl casting pitch shadow over face
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(0, -16);
-      ctx.bezierCurveTo(20, -14, 22, 8, 17, 27);
-      ctx.lineTo(-17, 27);
-      ctx.bezierCurveTo(-22, 8, -20, -14, 0, -16);
-      ctx.closePath();
-      var hdG = ctx.createLinearGradient(0, -16, 0, 28);
-      hdG.addColorStop(0, '#1e262c');
-      hdG.addColorStop(0.55, '#0e1317');
-      hdG.addColorStop(1, '#040608');
-      ctx.fillStyle = hdG;
-      ctx.fill();
-      ctx.clip();
-      if (FX) FX.applyGrunge(ctx, -22, -18, 44, 48, 'fabric', 0.5, 113 + p.seatIndex);
-      ctx.restore();
+      g.fillStyle = '#1a2228';
+      g.beginPath();
+      g.moveTo(0, -12);
+      g.bezierCurveTo(15, -10, 16, 6, 12, 20);
+      g.lineTo(-12, 20);
+      g.bezierCurveTo(-16, 6, -15, -10, 0, -12);
+      g.closePath();
+      g.fill();
     }
 
-    // Sculpted gaunt face contour (80% drowned in downward overhead shadow!)
-    var faceG = ctx.createRadialGradient(0, -4, 1, 0, 7, 17);
-    faceG.addColorStop(0, 'rgba(98, 92, 84, 0.72)');
-    faceG.addColorStop(0.45, 'rgba(34, 32, 30, 0.88)');
-    faceG.addColorStop(1, 'rgba(4, 5, 6, 0.98)');
-    ctx.fillStyle = faceG;
-    ctx.beginPath();
-    ctx.moveTo(0, -10);
-    ctx.bezierCurveTo(11.5, -9, 11.5, 6, 6.5, 17);
-    ctx.quadraticCurveTo(0, 21, -6.5, 17);
-    ctx.bezierCurveTo(-11.5, 6, -11.5, -9, 0, -10);
-    ctx.closePath();
-    ctx.fill();
+    // Shadowed gaunt face drowned in downward overhead shadow (natural vertical gradient, no visor oval)
+    var fGrad = g.createLinearGradient(0, -6, 0, 15);
+    fGrad.addColorStop(0, '#07080a');
+    fGrad.addColorStop(0.42, '#141517');
+    fGrad.addColorStop(0.78, '#463f39');
+    fGrad.addColorStop(1, '#26221e');
+    g.fillStyle = fGrad;
+    g.beginPath();
+    g.moveTo(0, -8);
+    g.bezierCurveTo(8.5, -7, 8.5, 6, 4.5, 14);
+    g.quadraticCurveTo(0, 16, -4.5, 14);
+    g.bezierCurveTo(-8.5, 6, -8.5, -7, 0, -8);
+    g.closePath();
+    g.fill();
 
-    // Heavy overhead brow shadow concealing downcast eye sockets naturally
-    var browShadow = ctx.createLinearGradient(0, -4, 0, 12);
-    browShadow.addColorStop(0, 'rgba(2, 3, 4, 0.92)');
-    browShadow.addColorStop(0.6, 'rgba(4, 5, 6, 0.72)');
-    browShadow.addColorStop(1, 'rgba(4, 5, 6, 0.25)');
-    ctx.fillStyle = browShadow;
-    ctx.beginPath();
-    ctx.ellipse(0, 3.5, 10.5, 6.5, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // Subtle nose bridge & lowered chin highlight
+    g.fillStyle = 'rgba(130, 122, 114, 0.25)';
+    g.fillRect(-1, 5, 2, 4);
 
-    // Faint cold overhead catchlight on nose bridge & shadowed cheekbones only
-    ctx.fillStyle = 'rgba(140, 152, 144, 0.16)';
-    ctx.fillRect(-1, 5, 2, 5.5);
-
-    // Messy dark hair crown if bare-headed
     if (!p.style.hijab && !p.style.hood) {
-      ctx.fillStyle = '#07090b';
-      ctx.beginPath();
-      ctx.moveTo(-12, 2);
-      ctx.bezierCurveTo(-14, -12, -6, -16, 0, -16);
-      ctx.bezierCurveTo(7, -16, 14, -11, 12, 2);
-      ctx.quadraticCurveTo(6, -5, 0, -4);
-      ctx.quadraticCurveTo(-6, -5, -12, 2);
-      ctx.closePath();
-      ctx.fill();
+      g.fillStyle = '#090b0e';
+      g.beginPath();
+      g.arc(0, -2, 9.5, Math.PI * 0.92, Math.PI * 2.08);
+      g.fill();
     }
 
-    // Faint cold fluorescent rim line on crown of bowed head
-    ctx.strokeStyle = 'rgba(165, 232, 212, ' + (0.24 * state.lightPower).toFixed(2) + ')';
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.arc(0, -3, 12.5, Math.PI * 1.18, Math.PI * 1.82);
-    ctx.stroke();
-
-    ctx.restore();
-    ctx.restore();
+    g.restore();
+    g.restore();
   }
 
-  function renderHandStraps(W, swayX) {
-    // Horizontal stainless overhead grab bar
-    ctx.fillStyle = '#47595a';
-    ctx.fillRect(0, 68, W, 5);
-    ctx.fillStyle = 'rgba(210, 250, 240, 0.25)';
-    ctx.fillRect(0, 68, W, 1.5);
+  function renderHandStraps(g) {
+    // Horizontal stainless steel grab pole
+    g.fillStyle = '#536668';
+    g.fillRect(0, 68, WORLD_W, 3);
+    g.fillStyle = 'rgba(220, 248, 240, 0.35)';
+    g.fillRect(0, 68, WORLD_W, 1);
 
     for (var i = 0; i < 5; i++) {
-      var sx = 48 + i * 66;
+      var sx = 42 + i * 50;
       var inverted = (i === state.invertedStrapIndex);
       var angle = inverted
         ? Math.sin(state.time * 1.4) * 0.04
         : Math.sin(state.swayPhase * 1.05 + i * 0.65) * (0.16 * state.trainSpeed);
 
-      ctx.save();
-      ctx.translate(sx, 71);
+      g.save();
+      g.translate(sx, 70);
+      g.rotate(angle);
       if (inverted) {
-        // ANOMALY: Hand-strap defies gravity, pointing rigid straight UP!
-        ctx.rotate(angle);
-        ctx.strokeStyle = '#9aaea9';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(0, -28);
-        ctx.stroke();
+        g.strokeStyle = '#aabcb8';
+        g.lineWidth = 1.8;
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.lineTo(0, -20);
+        g.stroke();
 
-        ctx.strokeStyle = '#d4e2de';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(0, -37, 9, 0, Math.PI * 2);
-        ctx.stroke();
+        g.strokeStyle = '#dce6e2';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(0, -26, 6, 0, Math.PI * 2);
+        g.stroke();
 
-        // Dripping dark liquid from inverted strap
-        var dripY = ((state.time * 36) % 34);
-        ctx.fillStyle = 'rgba(18, 8, 8, 0.85)';
-        ctx.beginPath();
-        ctx.arc(0, -20 + dripY, 2.5, 0, Math.PI * 2);
-        ctx.fill();
+        // Dark liquid drip falling from inverted strap
+        var dripY = ((state.time * 28) % 26);
+        g.fillStyle = 'rgba(30, 8, 10, 0.9)';
+        g.fillRect(-1, -14 + dripY, 2, 3);
       } else {
-        ctx.rotate(angle);
-        ctx.strokeStyle = '#607372';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(0, 26);
-        ctx.stroke();
+        g.strokeStyle = '#687a7a';
+        g.lineWidth = 1.6;
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.lineTo(0, 20);
+        g.stroke();
 
-        ctx.strokeStyle = '#9bb0ac';
-        ctx.lineWidth = 2.8;
-        ctx.beginPath();
-        ctx.arc(0, 35, 9, 0, Math.PI * 2);
-        ctx.stroke();
+        g.strokeStyle = '#9fb4b0';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(0, 26, 6, 0, Math.PI * 2);
+        g.stroke();
       }
-      ctx.restore();
+      g.restore();
     }
   }
 
-  function renderWetFootprints(seatIdx) {
-    var targetX = SEATS[seatIdx] ? SEATS[seatIdx].x : 180;
-    ctx.save();
+  function renderWetFootprints(g, seatIdx) {
+    var targetX = SEATS[seatIdx] ? SEATS[seatIdx].x : 142;
     var steps = [
-      { x: 180 + (targetX - 180) * 0.15, y: 386, side: -1 },
-      { x: 180 + (targetX - 180) * 0.42, y: 370, side: 1 },
-      { x: 180 + (targetX - 180) * 0.72, y: 354, side: -1 },
-      { x: targetX,                       y: 336, side: 1 }
+      { x: 142 + (targetX - 142) * 0.18, y: 304, side: -1 },
+      { x: 142 + (targetX - 142) * 0.48, y: 292, side:  1 },
+      { x: 142 + (targetX - 142) * 0.76, y: 280, side: -1 },
+      { x: targetX,                      y: 268, side:  1 }
     ];
     for (var i = 0; i < steps.length; i++) {
       var st = steps[i];
-      ctx.fillStyle = 'rgba(8, 12, 13, 0.92)';
-      ctx.beginPath();
-      ctx.ellipse(st.x + st.side * 6, st.y, 5.5, 10, st.side * 0.15, 0, Math.PI * 2);
-      ctx.fill();
-      // Wet glistening edge highlight
-      ctx.strokeStyle = 'rgba(130, 195, 185, 0.32)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
+      var fx = st.x + st.side * 5;
+      var puddle = g.createRadialGradient(fx, st.y, 1, fx, st.y, 11);
+      puddle.addColorStop(0, 'rgba(4, 10, 12, 0.85)');
+      puddle.addColorStop(1, 'rgba(4, 10, 12, 0)');
+      g.fillStyle = puddle;
+      g.beginPath();
+      g.arc(fx, st.y, 11, 0, Math.PI * 2);
+      g.fill();
+
+      g.fillStyle = 'rgba(6, 10, 12, 0.94)';
+      g.beginPath();
+      g.ellipse(fx, st.y, 4, 7.5, st.side * 0.15, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = 'rgba(155, 215, 208, 0.52)';
+      g.lineWidth = 1;
+      g.stroke();
     }
-    ctx.restore();
   }
 
-  function renderSpottedMarkers() {
+  function renderSpottedMarkers(g, camOffsetX, emissiveBoxes) {
     for (var i = 0; i < state.anomalies.length; i++) {
       var a = state.anomalies[i];
       if (!a.spotted) continue;
 
-      var mx = SEATS[a.seatIndex] ? SEATS[a.seatIndex].x : 180;
-      var my = 160;
-      if (a.type === 'cursed_led') { mx = 180; my = 45; }
-      else if (a.type === 'inverted_strap') { mx = 48 + a.strapIndex * 66; my = 50; }
-      else if (a.type === 'wet_footprints') { my = 358; }
+      var mx = SEATS[a.seatIndex] ? SEATS[a.seatIndex].x : 142;
+      var my = 148;
+      if (a.type === 'cursed_led') { mx = 142; my = 49; }
+      else if (a.type === 'inverted_strap') { mx = 42 + a.strapIndex * 50; my = 48; }
+      else if (a.type === 'wet_footprints') { my = 282; }
 
       var pulse = 0.65 + 0.35 * Math.sin(state.time * 8);
-      ctx.save();
-      ctx.strokeStyle = 'rgba(255, 72, 72, ' + pulse + ')';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([5, 4]);
-      ctx.strokeRect(mx - 28, my - 22, 56, 44);
-      ctx.setLineDash([]);
-      ctx.fillStyle = '#ff6b6b';
-      ctx.font = 'bold 9px ui-monospace, monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('ANOMALI', mx, my - 26);
-      ctx.restore();
+      g.save();
+      g.strokeStyle = 'rgba(255, 72, 78, ' + pulse + ')';
+      g.lineWidth = 1.5;
+      g.setLineDash([4, 3]);
+      g.strokeRect(mx - 22, my - 18, 44, 36);
+      g.setLineDash([]);
+      g.fillStyle = '#ff6870';
+      g.font = 'bold 7px monospace';
+      g.textAlign = 'center';
+      g.fillText('ANOMALI', mx, my - 21);
+      g.restore();
+
+      emissiveBoxes.push({ x: mx - 24 + camOffsetX, y: my - 28, w: 48, h: 48, boost: 0.42 });
     }
   }
 
-  // ==================== LOKOMOTIF (GERBONG 01) RENDERER ====================
-  function renderLocomotive(W, H, swayX, swayY) {
-    // Corroded dark metal locomotive cab walls
-    ctx.fillStyle = '#0a0e10';
-    ctx.fillRect(0, 0, W, H);
-    if (FX) {
-      FX.applyGrunge(ctx, 0, 0, W, H, 'rust', 0.44, 67);
-    }
+  // ==================== LOKOMOTIF (GERBONG 01) 240x380 ====================
+  function renderLocomotiveOffscreen(g, swayX, swayY, emissiveBoxes) {
+    if (textures.steel) g.drawImage(textures.steel, -20, 0, W + 40, H);
+    else { g.fillStyle = '#141a1d'; g.fillRect(0, 0, W, H); }
+    g.fillStyle = 'rgba(10, 16, 18, 0.56)';
+    g.fillRect(0, 0, W, H);
 
-    // Front huge windshield
-    var wx = 26, wy = 44, ww = W - 52, wh = 196;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(wx, wy, ww, wh);
-    ctx.clip();
+    // Split front locomotive windshield
+    var wx = 18, wy = 56, ww = W - 36, wh = 162;
+    g.save();
+    g.beginPath();
+    g.rect(wx, wy, ww, wh);
+    g.clip();
 
-    // Sky outside: pitch black -> warm Subuh orange-blue dawn during victory brake!
-    var sky = ctx.createLinearGradient(0, wy, 0, wy + wh);
+    // Pitch-black night -> Subuh dawn glow during brake stop!
+    var sky = g.createLinearGradient(0, wy, 0, wy + wh);
     if (state.dawnGlow > 0.02) {
-      sky.addColorStop(0, 'rgba(26, 38, 56, 1)');
-      sky.addColorStop(0.65, 'rgba(135, 84, 48, ' + state.dawnGlow + ')');
-      sky.addColorStop(1, 'rgba(240, 175, 102, ' + state.dawnGlow + ')');
+      sky.addColorStop(0, '#1d2d44');
+      sky.addColorStop(0.6, 'rgba(148, 92, 52, ' + state.dawnGlow + ')');
+      sky.addColorStop(1, 'rgba(244, 184, 108, ' + state.dawnGlow + ')');
     } else {
       sky.addColorStop(0, '#020406');
-      sky.addColorStop(1, '#081014');
+      sky.addColorStop(1, '#091216');
     }
-    ctx.fillStyle = sky;
-    ctx.fillRect(wx, wy, ww, wh);
+    g.fillStyle = sky;
+    g.fillRect(wx, wy, ww, wh);
 
-    // Rushing parallel train tracks & headlamp cone
-    var vpX = W / 2 + swayX * 1.5;
-    var vpY = wy + 96;
+    var vpX = W * 0.5 + swayX * 1.4;
+    var vpY = wy + 76;
 
-    // Headlamp yellow cone
-    var lamp = ctx.createRadialGradient(vpX, vpY + 55, 8, vpX, vpY + 40, 130);
-    lamp.addColorStop(0, 'rgba(255, 224, 145, 0.38)');
-    lamp.addColorStop(1, 'rgba(255, 224, 145, 0)');
-    ctx.fillStyle = lamp;
-    ctx.fillRect(wx, wy, ww, wh);
+    // Headlamp cone on steel tracks
+    var lamp = g.createRadialGradient(vpX, vpY + 46, 6, vpX, vpY + 34, 96);
+    lamp.addColorStop(0, 'rgba(255, 224, 148, 0.45)');
+    lamp.addColorStop(1, 'rgba(255, 224, 148, 0)');
+    g.fillStyle = lamp;
+    g.fillRect(wx, wy, ww, wh);
 
-    // Steel rails converging to vanishing point
-    ctx.strokeStyle = 'rgba(185, 210, 205, 0.42)';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(vpX - 8, vpY); ctx.lineTo(wx + 24, wy + wh);
-    ctx.moveTo(vpX + 8, vpY); ctx.lineTo(wx + ww - 24, wy + wh);
-    ctx.stroke();
+    // Converging steel rails
+    g.strokeStyle = 'rgba(190, 215, 210, 0.5)';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(vpX - 6, vpY); g.lineTo(wx + 16, wy + wh);
+    g.moveTo(vpX + 6, vpY); g.lineTo(wx + ww - 16, wy + wh);
+    g.stroke();
 
-    // Moving sleepers
-    ctx.strokeStyle = 'rgba(130, 150, 148, 0.25)';
-    ctx.lineWidth = 2;
+    // Moving wooden sleepers
+    g.strokeStyle = 'rgba(135, 152, 148, 0.3)';
+    g.lineWidth = 1.5;
     for (var s = 0; s < 7; s++) {
-      var frac = ((s / 7 + (state.sceneryScroll / 360)) % 1);
-      var sy = vpY + frac * frac * (wh - 96);
-      var half = 10 + frac * frac * 125;
-      ctx.beginPath();
-      ctx.moveTo(vpX - half, sy);
-      ctx.lineTo(vpX + half, sy);
-      ctx.stroke();
+      var frac = ((s / 7 + (state.sceneryScroll / WORLD_W)) % 1);
+      var sy = vpY + frac * frac * (wh - 76);
+      var half = 8 + frac * frac * 84;
+      g.beginPath();
+      g.moveTo(vpX - half, sy);
+      g.lineTo(vpX + half, sy);
+      g.stroke();
     }
 
-    // 6 FPS Uncanny Chiaroscuro Phantom Machinist Reflection in windshield (fades as dawn breaks!)
-    var ghostAlpha = (1 - state.dawnGlow) * (0.34 + state.reflectBlend * 0.56);
-    if (ghostAlpha > 0.04 && FX) {
-      FX.drawChiaroscuroGhost(ctx, W / 2, wy + 104, 1.32, 'train_reflection', state.time, ghostAlpha, {
-        fps: 6,
-        scream: state.locoPhase === 'approach',
-        hands: true,
-        eyeColor: '#ffffff',
-        jitter: 1.4
-      });
-      // Shadowed peaked machinist cap visor above chiaroscuro apparition
-      ctx.save();
-      ctx.globalAlpha = ghostAlpha * 0.85;
-      ctx.fillStyle = '#05080a';
-      ctx.beginPath();
-      ctx.moveTo(W / 2 - 34, wy + 72);
-      ctx.quadraticCurveTo(W / 2, wy + 52, W / 2 + 34, wy + 72);
-      ctx.lineTo(W / 2 + 28, wy + 80);
-      ctx.lineTo(W / 2 - 28, wy + 80);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
+    // 6 FPS Phantom Machinist face in windshield (fades as Subuh dawn breaks!)
+    var ghostAlpha = (1 - state.dawnGlow) * (0.42 + state.reflectBlend * 0.52);
+    if (ghostAlpha > 0.04 && HA) {
+      var mFrame = Math.floor(state.time * 6) % 2;
+      var mSp = HA.bakePortrait('corpse', mFrame, { w: 96, h: 124 });
+      g.save();
+      g.globalAlpha = ghostAlpha;
+      g.drawImage(mSp, W * 0.5 - 42, wy + 24, 84, 108);
+      g.restore();
     }
 
-    ctx.restore();
+    g.restore();
 
-    // Windshield frame & corroded center stanchion
-    ctx.strokeStyle = '#253135';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(wx, wy, ww, wh);
-    ctx.fillStyle = '#131a1d';
-    ctx.fillRect(W / 2 - 3, wy, 6, wh);
+    // Windshield steel frame & center stanchion
+    g.strokeStyle = '#2c393e';
+    g.lineWidth = 3;
+    g.strokeRect(wx, wy, ww, wh);
+    g.fillStyle = '#161e22';
+    g.fillRect(W * 0.5 - 2, wy, 4, wh);
 
-    // Control Console Dashboard with weathered rust/plaster steel finish
-    ctx.fillStyle = '#11181b';
-    ctx.fillRect(10, 248, W - 20, 146);
-    if (FX) {
-      FX.applyGrunge(ctx, 10, 248, W - 20, 146, 'rust', 0.42, 79);
-    }
-    ctx.strokeStyle = 'rgba(158, 240, 214, 0.16)';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(10, 248, W - 20, 146);
+    // Locomotive Control Console
+    g.fillStyle = '#151d20';
+    g.fillRect(10, 224, W - 20, 146);
+    g.strokeStyle = 'rgba(152, 210, 196, 0.2)';
+    g.lineWidth = 1;
+    g.strokeRect(10.5, 224.5, W - 21, 145);
 
     // Flashing red hazard lamps
     var hazardOn = Math.sin(state.time * 10) > 0;
-    ctx.fillStyle = hazardOn ? '#ff3838' : '#4a0d0d';
-    ctx.beginPath();
-    ctx.arc(46, 276, 8, 0, Math.PI * 2);
-    ctx.arc(W - 46, 276, 8, 0, Math.PI * 2);
-    ctx.fill();
+    g.fillStyle = hazardOn ? '#ff343c' : '#4a0d10';
+    g.fillRect(28, 240, 10, 8);
+    g.fillRect(W - 38, 240, 10, 8);
+    if (hazardOn) {
+      emissiveBoxes.push({ x: 24, y: 236, w: 18, h: 16, boost: 0.9 });
+      emissiveBoxes.push({ x: W - 42, y: 236, w: 18, h: 16, boost: 0.9 });
+    }
 
     // Speedometer dial
-    ctx.strokeStyle = '#6c8782';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(105, 318, 30, 0, Math.PI * 2);
-    ctx.stroke();
+    g.strokeStyle = '#7c9690';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.arc(70, 278, 22, 0, Math.PI * 2);
+    g.stroke();
     var needleAng = -Math.PI * 0.8 + state.trainSpeed * 1.45;
-    ctx.strokeStyle = '#ff6b6b';
-    ctx.beginPath();
-    ctx.moveTo(105, 318);
-    ctx.lineTo(105 + Math.cos(needleAng) * 24, 318 + Math.sin(needleAng) * 24);
-    ctx.stroke();
+    g.strokeStyle = '#ff5c64';
+    g.beginPath();
+    g.moveTo(70, 278);
+    g.lineTo(70 + Math.cos(needleAng) * 18, 278 + Math.sin(needleAng) * 18);
+    g.stroke();
 
-    // EMERGENCY BRAKE LEVER (REM DARURAT)
-    var leverX = 248;
-    var leverY = 338;
+    // Emergency Brake Lever (REM DARURAT)
+    var leverX = 166;
     var pullFrac = state.brakeProgress / 100;
-    ctx.fillStyle = '#090d0e';
-    ctx.fillRect(leverX - 18, 272, 36, 92);
-    ctx.strokeStyle = state.locoPhase === 'brake' ? '#ff4444' : '#3d4f52';
-    ctx.strokeRect(leverX - 18, 272, 36, 92);
+    g.fillStyle = '#090d0f';
+    g.fillRect(leverX - 14, 242, 28, 68);
+    g.strokeStyle = state.locoPhase === 'brake' ? '#ff444c' : '#3d4f52';
+    g.strokeRect(leverX - 14, 242, 28, 68);
 
-    var handleY = 286 + pullFrac * 62;
-    ctx.strokeStyle = '#9aaea9';
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.moveTo(leverX, leverY);
-    ctx.lineTo(leverX, handleY);
-    ctx.stroke();
+    var handleY = 252 + pullFrac * 46;
+    g.strokeStyle = '#9aaea9';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(leverX, 294);
+    g.lineTo(leverX, handleY);
+    g.stroke();
 
-    ctx.fillStyle = state.locoPhase === 'brake' ? '#ff2b2b' : '#632020';
-    ctx.fillRect(leverX - 26, handleY - 8, 52, 16);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 9px ui-monospace, monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('REM DARURAT', leverX, 378);
-  }
-
-  // ==================== OVERLAYS (DUCKING, BLACKOUT, JUMPSCARE) ====================
-  function renderDuckingOverlay(W, H) {
-    ctx.save();
-    ctx.globalAlpha = state.duckBlend;
-
-    // Dark vignette looking down at vibrating steel floor
-    var g = ctx.createRadialGradient(W / 2, H * 0.72, 35, W / 2, H * 0.5, 230);
-    g.addColorStop(0, 'rgba(8, 12, 14, 0.35)');
-    g.addColorStop(0.55, 'rgba(3, 5, 6, 0.88)');
-    g.addColorStop(1, 'rgba(1, 2, 3, 0.98)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
-
-    // Subtle passing ragged shroud hem & bare ankles at top peripheral edge during haunted blackout!
-    if (state.tunnelState === 'blackout' && hasActiveEntity()) {
-      var paceT = FX ? FX.uncannyTime(state.time, 6) : state.time;
-      var paceX = ((paceT * 82) % (W + 140)) - 70;
-      var hemG = ctx.createLinearGradient(paceX, 24, paceX, 100);
-      hemG.addColorStop(0, 'rgba(14, 16, 18, 0.92)');
-      hemG.addColorStop(0.65, 'rgba(138, 146, 140, 0.24)');
-      hemG.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = hemG;
-      ctx.beginPath();
-      ctx.moveTo(paceX - 24, 24);
-      ctx.lineTo(paceX + 24, 24);
-      ctx.lineTo(paceX + 18, 92);
-      ctx.lineTo(paceX + 8, 86);
-      ctx.lineTo(paceX - 2, 95);
-      ctx.lineTo(paceX - 18, 89);
-      ctx.closePath();
-      ctx.fill();
+    g.fillStyle = state.locoPhase === 'brake' ? '#ff2c34' : '#632024';
+    g.fillRect(leverX - 19, handleY - 5, 38, 10);
+    if (state.locoPhase === 'brake') {
+      emissiveBoxes.push({ x: leverX - 22, y: handleY - 8, w: 44, h: 16, boost: 0.85 });
     }
-
-    // Breathing condensation pulse at bottom
-    var breathPulse = 0.08 + 0.08 * Math.sin(state.time * 4.2);
-    ctx.fillStyle = 'rgba(180, 225, 220, ' + breathPulse + ')';
-    ctx.beginPath();
-    ctx.ellipse(W / 2, H - 10, 120, 48, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = 'rgba(158, 240, 214, 0.65)';
-    ctx.font = 'bold 11px ui-monospace, monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('MENUNDUK • TAHAN NAPAS', W / 2, H - 24);
-    ctx.restore();
+    g.fillStyle = '#dfe6e2';
+    g.font = 'bold 7px monospace';
+    g.textAlign = 'center';
+    g.fillText('REM DARURAT', leverX, 322);
   }
 
-  function renderBlackoutOverlay(W, H) {
-    ctx.save();
-    // Near total pitch blackness except faint emergency red lamp + spark flashes
-    var darkAlpha = Math.max(0.28, 0.96 - state.sparkFlash * 0.62);
-    ctx.fillStyle = 'rgba(2, 3, 4, ' + darkAlpha + ')';
-    ctx.fillRect(0, 0, W, H);
-
-    // Faint red emergency exit LED glow in upper corner
-    var redGlow = ctx.createRadialGradient(W - 28, 22, 2, W - 28, 22, 85);
-    redGlow.addColorStop(0, 'rgba(235, 35, 35, 0.55)');
-    redGlow.addColorStop(1, 'rgba(235, 35, 35, 0)');
-    ctx.fillStyle = redGlow;
-    ctx.fillRect(0, 0, W, 120);
-
-    // If NOT ducking and an entity is present, a 6 FPS Chiaroscuro phantom looms in the aisle during sparks!
-    if (!state.isDucking && hasActiveEntity() && state.sparkFlash > 0.15 && FX) {
-      var scale = 1.75 + state.blackoutExposure * 0.52;
-      FX.drawChiaroscuroGhost(ctx, W / 2, H / 2 - 12, scale, 'shadow_tall', state.time, Math.min(0.95, state.sparkFlash * 1.15), {
-        fps: 6,
-        scream: true,
-        eyeColor: '#ff3344',
-        jitter: 2.2
-      });
-    }
-
-    ctx.restore();
-  }
-
-  function renderJumpscareFlash(W, H, alpha) {
-    ctx.save();
-    ctx.globalAlpha = Math.min(0.96, alpha * 1.3);
-    ctx.fillStyle = '#050102';
-    ctx.fillRect(0, 0, W, H);
-    if (FX) {
-      FX.drawChiaroscuroGhost(ctx, W / 2, H / 2 + 8, 3.0, 'train_reflection', state.time, Math.min(1, alpha * 1.35), {
-        fps: 12,
-        scream: true,
-        hands: true,
-        eyeColor: '#ff2233',
-        jitter: 3.0
-      });
-    }
-    ctx.restore();
-  }
-
-  // ==================== MAIN ANIMATION LOOP ====================
+  // ==================== MAIN RAF LOOP ====================
   var lastTs = 0;
   function frame(ts) {
     if (!lastTs) lastTs = ts;
     var rawDt = (ts - lastTs) / 1000;
     lastTs = ts;
-    // Strict potato-phone dt <= 0.05 clamp!
     var dt = Math.min(0.05, Math.max(0, rawDt));
+    state.lastDt = dt;
 
     updateGame(dt);
     renderFrame();
@@ -2592,7 +2655,6 @@
 
   // ==================== EVENT BINDINGS ====================
   function bindEvents() {
-    // Hard Mode toggle
     if (dom['btn-hard-mode']) {
       dom['btn-hard-mode'].addEventListener('click', function () {
         state.hardMode = !state.hardMode;
@@ -2600,20 +2662,14 @@
       });
     }
 
-    // Opt-In Microphone Terror toggle (NEVER auto-prompts on load!)
     if (dom['btn-mic-toggle']) {
       dom['btn-mic-toggle'].addEventListener('click', function () {
-        if (!mic) {
-          updateMicUI('unsupported');
-          return;
-        }
+        if (!mic) { updateMicUI('unsupported'); return; }
         if (mic.isEnabled()) {
           mic.disable();
           updateMicUI('off');
         } else {
-          if (dom['mic-toggle-label']) {
-            dom['mic-toggle-label'].textContent = '\uD83C\uDF99\uFE0F MEMINTA IZIN MIKROFON...';
-          }
+          if (dom['mic-toggle-label']) dom['mic-toggle-label'].textContent = 'Mic...';
           mic.enable().then(function (res) {
             updateMicUI(res && res.ok ? 'active' : (res ? res.status : 'denied'));
           });
@@ -2621,12 +2677,32 @@
       });
     }
 
-    // Start / Retry / Replay
+    if (dom['btn-gyro-toggle']) {
+      dom['btn-gyro-toggle'].addEventListener('click', function () {
+        if (!gyro) { updateGyroUI('unsupported'); return; }
+        if (gyro.isEnabled()) {
+          gyro.disable();
+          updateGyroUI('off');
+        } else {
+          if (dom['gyro-chip-lbl']) dom['gyro-chip-lbl'].textContent = 'Gyro...';
+          gyro.enable().then(function (res) {
+            updateGyroUI(res && res.ok ? 'active' : (res ? res.status : 'denied'));
+          });
+        }
+      });
+    }
+
+    if (dom['btn-gyro-recenter']) {
+      dom['btn-gyro-recenter'].addEventListener('click', function () {
+        if (gyro) gyro.recenter();
+        state.targetPanX = 0;
+      });
+    }
+
     if (dom['btn-start']) dom['btn-start'].addEventListener('click', startNewGame);
     if (dom['btn-retry']) dom['btn-retry'].addEventListener('click', startNewGame);
     if (dom['btn-replay']) dom['btn-replay'].addEventListener('click', startNewGame);
 
-    // Mute toggle (persistent)
     if (dom['btn-mute']) {
       dom['btn-mute'].addEventListener('click', function () {
         saveData.muted = !saveData.muted;
@@ -2635,83 +2711,120 @@
       });
     }
 
-    // Pause / Pantangan Modal
-    if (dom['btn-help']) {
-      dom['btn-help'].addEventListener('click', function () {
-        setPaused(!state.paused);
-      });
-    }
-    if (dom['btn-resume']) {
-      dom['btn-resume'].addEventListener('click', function () {
-        setPaused(false);
-      });
-    }
+    if (dom['btn-help']) dom['btn-help'].addEventListener('click', function () { setPaused(!state.paused); });
+    if (dom['btn-resume']) dom['btn-resume'].addEventListener('click', function () { setPaused(false); });
     if (dom['btn-quit-start']) {
       dom['btn-quit-start'].addEventListener('click', function () {
+        clearRunTimers();
         state.paused = false;
-        if (dom['modal-help']) dom['modal-help'].classList.add('hidden');
+        state.transitionLock = false;
+        state.transitionKind = null;
+        state.isDucking = false;
+        state.brakeHold = false;
+        state.reflectMode = false;
+        state.dragging = false;
+        state.scarePhase = 'none';
+        if (dom['modal-help']) dom['modal-help'].hidden = true;
+        if (dom['door-curtain']) dom['door-curtain'].hidden = true;
+        if (dom['reflect-indicator']) dom['reflect-indicator'].hidden = true;
+        if (dom['blackout-alert']) dom['blackout-alert'].hidden = true;
+        hideBanner();
+        state.radarLeft = 0;
+        state.radarRight = 0;
+        state.radarTop = 0;
+        updateRadarDOM(1);
         if (global.TrainAudio) global.TrainAudio.stopAmbience();
         showScreen('start');
       });
     }
 
-    // Reflection focus toggle
-    if (dom['btn-reflect']) {
-      dom['btn-reflect'].addEventListener('click', toggleReflect);
-    }
+    if (dom['btn-reflect']) dom['btn-reflect'].addEventListener('click', toggleReflect);
 
-    // Hold Duck button (rock-solid pointer + touch release handling)
+    // Hold Duck button with setPointerCapture + lostpointercapture so screen shake NEVER drops hold!
     if (dom['btn-duck']) {
-      var duckDown = function (e) {
+      dom['btn-duck'].addEventListener('pointerdown', function (e) {
         e.preventDefault();
+        try { dom['btn-duck'].setPointerCapture(e.pointerId); } catch (err) {}
         setDucking(true);
-      };
-      var duckUp = function (e) {
-        if (e) e.preventDefault();
+      });
+      var duckEnd = function (e) {
+        if (e && e.cancelable) e.preventDefault();
         setDucking(false);
       };
-      dom['btn-duck'].addEventListener('pointerdown', duckDown);
-      dom['btn-duck'].addEventListener('pointerup', duckUp);
-      dom['btn-duck'].addEventListener('pointercancel', duckUp);
-      dom['btn-duck'].addEventListener('pointerleave', duckUp);
+      dom['btn-duck'].addEventListener('pointerup', duckEnd);
+      dom['btn-duck'].addEventListener('pointercancel', duckEnd);
+      dom['btn-duck'].addEventListener('lostpointercapture', duckEnd);
     }
 
-    // Global safety release for hold controls
-    global.addEventListener('pointerup', function () {
-      if (state.isDucking) setDucking(false);
-      state.brakeHold = false;
-    });
-    global.addEventListener('blur', function () {
-      if (state.isDucking) setDucking(false);
-      state.brakeHold = false;
-    });
-
-    // Wait Station button
-    if (dom['btn-wait-station']) {
-      dom['btn-wait-station'].addEventListener('click', handleWaitStation);
-    }
-
-    // Advance / Emergency Brake button (supports hold on Lokomotif + click on normal)
+    // Hold Emergency Brake / Tap Advance with setPointerCapture + lostpointercapture
     if (dom['btn-advance']) {
-      dom['btn-advance'].addEventListener('pointerdown', function () {
+      dom['btn-advance'].addEventListener('pointerdown', function (e) {
         if (state.carriage === 1 && state.locoPhase === 'brake') {
+          try { dom['btn-advance'].setPointerCapture(e.pointerId); } catch (err) {}
           state.brakeHold = true;
         }
       });
-      dom['btn-advance'].addEventListener('pointerup', function () {
-        state.brakeHold = false;
-      });
-      dom['btn-advance'].addEventListener('pointercancel', function () {
-        state.brakeHold = false;
-      });
+      var advUp = function () { state.brakeHold = false; };
+      dom['btn-advance'].addEventListener('pointerup', advUp);
+      dom['btn-advance'].addEventListener('pointercancel', advUp);
+      dom['btn-advance'].addEventListener('lostpointercapture', advUp);
       dom['btn-advance'].addEventListener('click', handleAdvance);
     }
 
-    // Canvas direct tap to spot anomalies
+    if (dom['btn-wait-station']) dom['btn-wait-station'].addEventListener('click', handleWaitStation);
+
+    global.addEventListener('blur', function () {
+      if (state.isDucking) setDucking(false);
+      state.brakeHold = false;
+      state.dragging = false;
+    });
+
+    // Canvas swipe-pan + crisp tap anomaly detection
     if (dom['train-canvas']) {
       dom['train-canvas'].addEventListener('pointerdown', function (e) {
+        if (state.screen !== 'game') return;
         e.preventDefault();
-        handleCanvasTap(e.clientX, e.clientY);
+        try { dom['train-canvas'].setPointerCapture(e.pointerId); } catch (err) {}
+        state.dragging = true;
+        state.dragMoved = false;
+        state.dragStartX = e.clientX;
+        state.dragStartY = e.clientY;
+        state.dragOriginPan = state.targetPanX;
+      });
+      dom['train-canvas'].addEventListener('pointermove', function (e) {
+        if (!state.dragging || state.screen !== 'game') return;
+        var dx = e.clientX - state.dragStartX;
+        var dy = e.clientY - state.dragStartY;
+        if (Math.abs(dx) > 8 || Math.abs(dy) > 8) state.dragMoved = true;
+        if (state.dragMoved) {
+          state.targetPanX = Math.max(-22, Math.min(22, state.dragOriginPan - dx * 0.25));
+        }
+      });
+      var canvasUp = function (e) {
+        if (!state.dragging) return;
+        state.dragging = false;
+        if (!state.dragMoved) {
+          handleCanvasTap(e.clientX, e.clientY);
+        }
+      };
+      dom['train-canvas'].addEventListener('pointerup', canvasUp);
+      dom['train-canvas'].addEventListener('pointercancel', function () { state.dragging = false; });
+      dom['train-canvas'].addEventListener('lostpointercapture', function () { state.dragging = false; });
+    }
+
+    // WarungIndie parent iframe mute/pause bridge
+    if (global.WarungIndieSDK && typeof global.WarungIndieSDK.onParentCommand === 'function') {
+      global.WarungIndieSDK.onParentCommand('mute', function (muted) {
+        saveData.muted = !!muted;
+        writeSave(saveData);
+        updateMuteUI();
+      });
+      global.WarungIndieSDK.onParentCommand('pause', function (paused) {
+        if (state.screen === 'game') {
+          setPaused(!!paused);
+        } else if (global.TrainAudio) {
+          global.TrainAudio.setPaused(!!paused);
+        }
       });
     }
 
@@ -2732,50 +2845,38 @@
       }
       if (state.paused) return;
 
-      if (e.key === 'r' || e.key === 'R') {
-        toggleReflect();
-      } else if (e.code === 'Space' || e.key === 's' || e.key === 'S' || e.code === 'ArrowDown') {
+      if (e.key === 'r' || e.key === 'R') toggleReflect();
+      else if (e.code === 'Space' || e.key === 's' || e.key === 'S' || e.code === 'ArrowDown') {
         e.preventDefault();
         setDucking(true);
-      } else if (e.key === 'a' || e.key === 'A') {
-        handleWaitStation();
-      } else if (e.key === 'd' || e.key === 'D' || e.code === 'Enter') {
-        if (state.carriage === 1 && state.locoPhase === 'brake') {
-          state.brakeHold = true;
-        }
+      } else if (e.key === 'a' || e.key === 'A') handleWaitStation();
+      else if (e.key === 'd' || e.key === 'D' || e.code === 'Enter') {
+        if (state.carriage === 1 && state.locoPhase === 'brake') state.brakeHold = true;
         handleAdvance();
-      }
+      } else if (e.code === 'ArrowLeft') state.targetPanX = Math.max(-22, state.targetPanX - 11);
+      else if (e.code === 'ArrowRight') state.targetPanX = Math.min(22, state.targetPanX + 11);
     });
 
     global.addEventListener('keyup', function (e) {
-      if (e.code === 'Space' || e.key === 's' || e.key === 'S' || e.code === 'ArrowDown') {
-        setDucking(false);
-      }
-      if (e.key === 'd' || e.key === 'D' || e.code === 'Enter') {
-        state.brakeHold = false;
-      }
+      if (e.code === 'Space' || e.key === 's' || e.key === 'S' || e.code === 'ArrowDown') setDucking(false);
+      if (e.key === 'd' || e.key === 'D' || e.code === 'Enter') state.brakeHold = false;
     });
 
-    // Meta-Horror: visibilitychange reaction & safe pause
+    // Meta-Horror visibilitychange reaction
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {
         if (state.screen === 'game') {
-          document.title = 'DIA MASIH DUDUK DI SANA...';
+          document.title = 'dia masih duduk di sana...';
           state.isDucking = false;
           state.brakeHold = false;
-          if (!state.paused) {
-            state.paused = true;
-            if (dom['modal-help']) dom['modal-help'].classList.remove('hidden');
-            if (global.TrainAudio) global.TrainAudio.setPaused(true);
-            if (proAudio) proAudio.setMuted(true);
-          }
+          if (!state.paused && state.scarePhase === 'none') setPaused(true);
         } else {
-          document.title = 'Gerbong 06 menunggumu...';
+          document.title = 'gerbong 06 menunggumu...';
         }
       } else {
         if (state.screen === 'game') {
-          document.title = 'Gerbong 0' + state.carriage + ' — KA Malam 00:47';
-          showBanner('Saat kau memalingkan pandangan, seseorang pindah duduk lebih dekat...', 'danger', 3.6);
+          document.title = 'Gerbong 0' + state.carriage + ' — KA Malam 00:40';
+          showBanner('saat kau memalingkan layar, seseorang pindah duduk lebih dekat...', 'danger', 3.6);
         } else {
           document.title = DEFAULT_TITLE;
         }
@@ -2783,7 +2884,6 @@
       }
     });
 
-    // Periodic local clock sync
     setInterval(updateMetaUI, 20000);
   }
 
@@ -2791,18 +2891,54 @@
   function init() {
     cacheDom();
     if (dom['train-canvas']) {
-      // Strictly capped logical canvas 360x400 (pixelRatio <= 1 for potato-phone 60fps)
-      dom['train-canvas'].width = 360;
-      dom['train-canvas'].height = 400;
+      dom['train-canvas'].width = W;
+      dom['train-canvas'].height = H;
       ctx = dom['train-canvas'].getContext('2d');
     }
+    initArtisanalAssets();
     initRain();
+    setupStartPreviewCarriage();
     updateMuteUI();
     updateHardModeUI();
     updateMicUI('off');
+    updateGyroUI('off');
     updateMetaUI();
     bindEvents();
     global.requestAnimationFrame(frame);
+
+    // Lightweight state inspector for automated QA verification
+    global.__G11 = {
+      getState: function () {
+        return {
+          screen: state.screen,
+          carriage: state.carriage,
+          tunnelState: state.tunnelState,
+          reflectMode: state.reflectMode,
+          isDucking: state.isDucking,
+          sanity: state.sanity,
+          anomalies: state.anomalies.map(function (a) { return { type: a.type, seatIndex: a.seatIndex, spotted: a.spotted }; }),
+          scarePhase: state.scarePhase
+        };
+      },
+      triggerBlackoutTest: function () {
+        if (state.screen !== 'game') return;
+        state.tunnelState = 'blackout';
+        state.tunnelTimer = 6;
+        state.sparkFlash = 1.0;
+        state.blackoutSparkTimer = 0.12;
+        state.lightPower = 0;
+        hideBanner();
+        updateHUD();
+      },
+      triggerScareTest: function () {
+        if (state.screen !== 'game') return;
+        state.scarePhase = 'lunge';
+        state.scareTimer = 0.52;
+        state.scareArch = 'corpse';
+        hideBanner();
+        updateHUD();
+      }
+    };
   }
 
   if (document.readyState === 'loading') {

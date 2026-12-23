@@ -178,10 +178,12 @@ html, body {
 
 .hud-icon {
   background: rgba(12, 12, 16, 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  color: #b7b1a6;
-  width: 28px;
-  height: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #c6c0b4;
+  min-width: 34px;
+  min-height: 34px;
+  width: 34px;
+  height: 34px;
   border-radius: 6px;
   display: inline-flex;
   align-items: center;
@@ -200,14 +202,14 @@ html, body {
   position: absolute;
   left: 18px;
   right: 18px;
-  bottom: 136px;
+  bottom: 142px;
   z-index: 14;
   text-align: center;
   font-family: var(--serif);
   font-style: italic;
   font-size: 13px;
   line-height: 1.45;
-  color: rgba(232, 224, 210, 0.9);
+  color: rgba(232, 224, 210, 0.92);
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.96), 0 0 4px #000;
   pointer-events: none;
 }
@@ -291,16 +293,17 @@ html, body {
   top: 44%;
   transform: translateY(-50%);
   z-index: 12;
-  width: 30px;
+  width: 36px;
   height: 54px;
-  background: rgba(6, 6, 9, 0.42);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: rgba(220, 214, 204, 0.65);
+  background: rgba(6, 6, 9, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(224, 218, 208, 0.72);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   padding: 0;
+  touch-action: none;
 }
 .pan-arrow.left { left: 0; border-left: 0; border-radius: 0 6px 6px 0; }
 .pan-arrow.right { right: 0; border-right: 0; border-radius: 6px 0 0 6px; }
@@ -437,24 +440,46 @@ html, body {
   background: #d8c290;
 }
 
+.tac-bolt-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 0%;
+  background: linear-gradient(90deg, #a61e26, #ff626b);
+  transition: width 0.06s linear;
+}
+
+.tac-eyes-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 0%;
+  background: linear-gradient(90deg, #8c2c38, #e4848e);
+  transition: width 0.06s linear;
+}
+
 /* Diegetic Phone Edge Grab Bar */
 .phone-grab-bar, .phone-lower-bar {
   width: 100%;
+  min-height: 42px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 9px 12px;
+  padding: 10px 12px;
   border-radius: 10px 10px 4px 4px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-bottom: 0;
   background: linear-gradient(180deg, #121719 0%, #090c0e 100%);
-  color: #b7c2be;
+  color: #c2cdc9;
   font-family: var(--mono);
   font-size: 10.5px;
   letter-spacing: 1.5px;
   cursor: pointer;
   position: relative;
+  touch-action: none;
 }
 
 .phone-grab-bar.has-unread {
@@ -543,6 +568,7 @@ html, body {
   flex-direction: column;
   align-items: center;
   gap: 6px;
+  touch-action: none;
 }
 
 .rp-speaker {
@@ -750,6 +776,33 @@ html, body {
   margin-top: 3px;
 }
 
+/* Realistic dark grainy photo attachment inside WA bubble */
+.wa-photo-wrap {
+  margin: 4px 0 6px;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: #040506;
+}
+
+.wa-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  filter: contrast(1.08);
+}
+
+.wa-photo-meta {
+  padding: 4px 7px;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: #7c8480;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  justify-content: space-between;
+}
+
 .wa-typing {
   padding: 4px 14px 8px;
   font-size: 11.5px;
@@ -768,6 +821,7 @@ html, body {
 
 .reply-btn {
   width: 100%;
+  min-height: 42px;
   text-align: left;
   padding: 10px 12px;
   border-radius: 6px;
@@ -913,17 +967,18 @@ html, body {
 }
 
 .minimal-link {
-  color: #8c867c;
+  color: #a6a095;
   text-decoration: none;
   font-family: var(--mono);
   font-size: 11px;
   letter-spacing: 0.6px;
+  padding: 6px 2px;
 }
 
 .minimal-link.center {
   display: block;
   text-align: center;
-  margin-top: 12px;
+  margin-top: 8px;
 }
 
 .sensor-icons {
@@ -935,12 +990,13 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: rgba(8, 8, 12, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #9e988e;
+  min-height: 34px;
+  background: rgba(8, 8, 12, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #b0aa9e;
   font-family: var(--mono);
   font-size: 10px;
-  padding: 5px 8px;
+  padding: 6px 9px;
   border-radius: 4px;
   cursor: pointer;
 }
@@ -1017,7 +1073,8 @@ html, body {
 
 .btn-enter {
   width: 100%;
-  padding: 14px 18px;
+  min-height: 44px;
+  padding: 13px 18px;
   background: rgba(138, 22, 30, 0.86);
   border: 1px solid rgba(224, 68, 78, 0.55);
   border-radius: 4px;
@@ -1050,7 +1107,7 @@ html, body {
   text-align: center;
   font-size: 11px;
   line-height: 1.45;
-  color: #6b665f;
+  color: #8f8980;
   max-width: 320px;
 }
 
@@ -1230,9 +1287,9 @@ html, body {
   inset: 0;
   z-index: 70;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 24px 20px;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
 }
 
@@ -1247,9 +1304,10 @@ html, body {
 .end-inner {
   width: 100%;
   max-width: 340px;
+  margin: auto 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 11px;
 }
 
 .end-kicker {
@@ -1333,12 +1391,22 @@ html, body {
   margin: 0;
   font-family: var(--mono);
   font-size: 10.5px;
-  color: #78746d;
+  color: #938e86;
 }
 
 /* Screen shake feedback */
 .shake-light { animation: skLight 0.24s linear; }
 .shake-heavy { animation: skHeavy 0.42s linear; }
+
+/* Align injected WarungIndie Share button cleanly to our non-AI aesthetic */
+.btn-share-nyali {
+  border-radius: 4px !important;
+  background: rgba(18, 16, 14, 0.9) !important;
+  border: 1px solid rgba(196, 164, 108, 0.45) !important;
+  font-size: 11px !important;
+  letter-spacing: 1.4px !important;
+  padding: 11px 12px !important;
+}
 
 @keyframes skLight {
   0%, 100% { transform: translate(0, 0); }
@@ -1354,4 +1422,108 @@ html, body {
   45% { transform: translate(-6px, -3px); }
   60% { transform: translate(6px, 5px); }
   80% { transform: translate(-3px, 2px); }
+}
+
+/* ==================== COMPACT MOBILE VIEWPORT (360x640) ==================== */
+@media (max-height: 700px) {
+  .start-veil {
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  .start-center {
+    padding-bottom: 10px;
+  }
+  .start-title {
+    font-size: 34px;
+    letter-spacing: 6px;
+  }
+  .start-sub {
+    margin-top: 6px;
+  }
+  .start-memory {
+    margin-top: 10px;
+    font-size: 12px;
+  }
+  .start-bottom {
+    gap: 8px;
+  }
+  .btn-enter {
+    padding: 12px 14px;
+    font-size: 12px;
+  }
+  .hud-top {
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 6px;
+  }
+  .room-deck {
+    padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+    gap: 6px;
+  }
+  .tac-btn {
+    padding: 8px 4px;
+    min-height: 48px;
+  }
+  .room-caption {
+    bottom: 126px;
+    font-size: 12px;
+  }
+  .notif-pill {
+    top: calc(44px + env(safe-area-inset-top, 0px));
+    padding: 7px 10px;
+  }
+  .overlay-call {
+    padding: 28px 20px 26px;
+  }
+  .call-ring-pulse {
+    width: 96px;
+    height: 96px;
+  }
+  .call-avatar {
+    width: 68px;
+    height: 68px;
+    font-size: 22px;
+  }
+  .end-veil {
+    padding: 14px 16px;
+  }
+  .end-inner {
+    gap: 8px;
+  }
+  .end-title {
+    font-size: 23px;
+  }
+  .end-cause {
+    font-size: 12.5px;
+    line-height: 1.44;
+  }
+  .end-tip {
+    padding: 8px 10px;
+    font-size: 11.5px;
+  }
+  .final-wa-card {
+    padding: 9px 10px;
+  }
+  .fw-body {
+    font-size: 12px;
+    line-height: 1.42;
+  }
+  .btn-share-nyali {
+    margin-top: 2px !important;
+    padding: 9px 10px !important;
+  }
+  .minimal-link.center {
+    margin-top: 2px;
+  }
+}
+
+@media (max-width: 370px) {
+  .start-title {
+    font-size: 32px;
+    letter-spacing: 5px;
+  }
+  .hud-left, .hud-right {
+    gap: 5px;
+  }
+  .tac-main {
+    font-size: 10px;
+    letter-spacing: 0.6px;
+  }
 }

@@ -3,234 +3,215 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#060408">
-  <title>PETAK UMPET BONEKA — Ritual 02:00</title>
+  <meta name="theme-color" content="#030305">
+  <link rel="icon" href="data:,">
+  <title>PETAK UMPET BONEKA — Ritual 03:00</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
 <body>
   <div id="phone-shell" class="phone-shell">
 
-    <!-- TOP HUD -->
-    <header id="hud-top" class="hud-top hidden" aria-label="Status Ritual">
-      <div class="hud-row">
-        <div class="hud-box hud-clock-box">
-          <span class="hud-label">WIB</span>
-          <strong id="hud-clock" class="hud-clock">02:00</strong>
-        </div>
+    <!-- ==================== FULL-BLEED LIVE HOUSE STAGE ==================== -->
+    <main id="stage-wrap" class="stage-wrap">
+      <canvas id="house-canvas" width="240" height="380" aria-label="Ruangan Rumah Gelap Petak Umpet Boneka"></canvas>
 
-        <div class="hud-box hud-salt-box" id="hud-salt-box">
-          <span class="hud-label">GARAM KASAR</span>
-          <strong id="hud-salt" class="hud-salt">0 / 3</strong>
-        </div>
+      <!-- Subtle 4-edge spatial acoustic cues -->
+      <div id="radar-top" class="edge-cue edge-top" aria-hidden="true"></div>
+      <div id="radar-bottom" class="edge-cue edge-bottom" aria-hidden="true"></div>
+      <div id="radar-left" class="edge-cue edge-left" aria-hidden="true"></div>
+      <div id="radar-right" class="edge-cue edge-right" aria-hidden="true"></div>
 
-        <div class="hud-box hud-breath-box">
-          <div class="hud-meter-head">
-            <span class="hud-label">NAPAS</span>
-            <span id="hud-breath-pct" class="hud-meter-pct">100%</span>
+      <!-- Minimal translucent top HUD (gameplay only) -->
+      <header id="hud-top" class="hud-top" hidden aria-label="Status Ritual">
+        <div class="hud-row">
+          <div class="hud-left">
+            <span id="hud-clock" class="hud-clock">03:00</span>
+            <span id="hud-room" class="hud-zone">RUANG TAMU</span>
           </div>
-          <div class="bar-track">
-            <div id="hud-breath-bar" class="bar-fill bar-breath" style="width:100%"></div>
+
+          <div class="hud-right">
+            <span id="hud-mic-dot" class="mic-dot" hidden title="Mikrofon Aktif"></span>
+            <span id="hud-salt-box" class="hud-salt-pill" title="Air Garam">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12l-1.5 14a2 2 0 0 1-2 1.8h-5a2 2 0 0 1-2-1.8L6 4z"/><path d="M7.2 11h9.6"/></svg>
+              <span id="hud-salt">0/3</span>
+            </span>
+
+            <button id="btn-mute" class="hud-icon" type="button" aria-label="Suara" title="Suara (M)">
+              <svg id="ico-sound-on" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"/></svg>
+              <svg id="ico-sound-off" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" hidden><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+            </button>
+
+            <button id="btn-help" class="hud-icon" type="button" aria-label="Catatan Ritual" title="Catatan & Jeda (?)">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+            </button>
           </div>
         </div>
 
-        <button id="btn-mute" class="hud-icon-btn" type="button" title="Suara (M)" aria-label="Toggle Suara">&#x266A;</button>
-        <button id="btn-help" class="hud-icon-btn" type="button" title="Pantangan &amp; Jeda (?)" aria-label="Pantangan dan Jeda">?</button>
+        <div class="hud-subrow">
+          <span id="hud-spot-status" class="hud-spot">kolong meja</span>
+          <div class="hud-breath-wrap" aria-label="Sisa Napas">
+            <span class="hud-breath-lbl">NAPAS</span>
+            <div class="breath-track">
+              <div id="hud-breath-bar" class="breath-fill" style="width:100%"></div>
+            </div>
+            <span id="hud-breath-pct" class="hud-breath-pct">100</span>
+          </div>
+          <span id="hud-alert" class="hud-alert">sepi</span>
+        </div>
+      </header>
+
+      <!-- Gyro recenter micro-button -->
+      <button id="btn-gyro-recenter" class="gyro-recenter" type="button" hidden>pusatkan</button>
+
+      <!-- Hiding & Peeking subtle status -->
+      <div id="hide-banner" class="hide-banner" hidden>
+        <span id="hide-spot-name">kolong meja</span> • tahan napas
       </div>
 
-      <div class="hud-status-strip">
-        <span class="hud-room-wrap">
-          <span id="hud-mic-dot" class="hud-mic-dot hidden" title="Mikrofon Aktif — Jangan Bersuara Saat Sembunyi" aria-label="Mikrofon Aktif"></span>
-          <strong id="hud-room" class="hud-room">RUANG TAMU</strong>
-        </span>
-        <span id="hud-spot-status" class="hud-spot-status">KOLONG MEJA</span>
-        <span id="hud-alert" class="hud-alert">SEPI</span>
-      </div>
-    </header>
-
-    <!-- MAIN 2D CANVAS VIEWPORT -->
-    <main class="stage-wrap">
-      <canvas id="house-canvas" width="360" height="460" aria-label="Ruangan Rumah Gelap Petak Umpet Boneka"></canvas>
-
-      <!-- 4-Edge Directional Audio Radar -->
-      <div id="radar-top" class="radar-edge radar-top" aria-hidden="true"></div>
-      <div id="radar-bottom" class="radar-edge radar-bottom" aria-hidden="true"></div>
-      <div id="radar-left" class="radar-edge radar-left" aria-hidden="true"></div>
-      <div id="radar-right" class="radar-edge radar-right" aria-hidden="true"></div>
-
-      <!-- Whisper / Subtitle Banner -->
-      <div id="whisper-banner" class="whisper-banner hidden" role="status" aria-live="polite"></div>
-
-      <!-- Grabbing / Transition Progress Pill -->
-      <div id="action-pill" class="action-pill hidden">
-        <span id="action-pill-label">MENGAMBIL GARAM KASAR...</span>
+      <!-- Grabbing Salt Progress Strip -->
+      <div id="action-pill" class="action-pill" hidden>
+        <span id="action-pill-label">mengambil garam kasar...</span>
         <div class="pill-track">
           <div id="action-pill-fill" class="pill-fill"></div>
         </div>
       </div>
 
-      <!-- Hiding Peeking Label -->
-      <div id="hide-banner" class="hide-banner hidden">
-        BERSEMBUNYI DI <span id="hide-spot-name">KOLONG MEJA</span> &bull; TAHAN NAPAS
-      </div>
+      <!-- Atmospheric inner monologue / doll whisper -->
+      <div id="whisper-banner" class="room-caption" hidden role="status" aria-live="polite"></div>
+
+      <!-- Bottom Tactile Thumb Deck (translucent over stage) -->
+      <footer id="controls-panel" class="room-deck" hidden>
+        <!-- Connected doorway navigation -->
+        <nav id="room-nav" class="room-nav" aria-label="Pindah Ruangan"></nav>
+
+        <!-- Contextual ritual actions -->
+        <div class="room-actions-row">
+          <button id="btn-grab" class="tac-btn tac-grab" type="button" disabled>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12l-1.5 14a2 2 0 0 1-2 1.8h-5a2 2 0 0 1-2-1.8L6 4z"/><path d="M7.5 12h9"/></svg>
+            <span id="btn-grab-label" class="tac-main">TIDAK ADA GARAM</span>
+            <span id="btn-grab-sub" class="tac-sub">cari di ruang lain</span>
+          </button>
+
+          <button id="btn-salt-splash" class="tac-btn tac-splash" type="button" disabled>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            <span id="btn-splash-label" class="tac-main">AIR GARAM (0/3)</span>
+            <span id="btn-splash-sub" class="tac-sub">akhiri ritual</span>
+          </button>
+        </div>
+
+        <!-- Wide ergonomic hold-to-hide button with setPointerCapture -->
+        <button id="btn-hide" class="tac-hide" type="button">
+          <div class="tac-hide-head">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span id="btn-hide-label" class="tac-hide-main">SEMBUNYI &amp; TAHAN NAPAS</span>
+          </div>
+          <span id="btn-hide-sub" class="tac-hide-sub">tahan untuk sembunyi di kolong meja</span>
+        </button>
+      </footer>
     </main>
 
-    <!-- BOTTOM THUMB CONTROLS -->
-    <footer id="controls-panel" class="controls-panel hidden">
-      <!-- Doorway Navigation Pills -->
-      <nav id="room-nav" class="room-nav" aria-label="Pindah Ruangan"></nav>
-
-      <!-- Action Buttons Row -->
-      <div class="action-row">
-        <button id="btn-grab" class="act-btn act-grab" type="button" disabled>
-          <span class="act-sub">AMBIL ITEM</span>
-          <strong id="btn-grab-label">TIDAK ADA GARAM</strong>
-        </button>
-
-        <button id="btn-salt-splash" class="act-btn act-splash" type="button" disabled>
-          <span class="act-sub">AKHIRI RITUAL</span>
-          <strong id="btn-splash-label">SIRAM AIR GARAM</strong>
-        </button>
+    <!-- ==================== ATMOSPHERIC START VEIL ==================== -->
+    <section id="screen-start" class="start-veil" aria-label="Layar Mulai">
+      <div class="start-top-row">
+        <a href="../index.html" class="minimal-link">← Antologi</a>
+        <div class="sensor-icons">
+          <button id="btn-hard-mode" class="sensor-chip" type="button" aria-pressed="false" title="Mode Malam Kliwon">
+            <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1.8 2.6 3.5 4.4 3.5 7a3.5 3.5 0 0 1-7 0c0-2.6 1.7-4.4 3.5-7z"/><line x1="12" y1="13" x2="12" y2="22"/><line x1="9" y1="22" x2="15" y2="22"/></svg>
+            <span id="hard-chip-lbl">Kliwon</span>
+          </button>
+          <button id="btn-mic-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Sensor Mikrofon (Opsional)">
+            <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+            <span id="mic-chip-lbl">Mic</span>
+          </button>
+          <button id="btn-gyro-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Gyroscope (Opsional)">
+            <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+            <span id="gyro-chip-lbl">Gyro</span>
+          </button>
+        </div>
       </div>
 
-      <!-- Hold to Hide & Hold Breath Button -->
-      <button id="btn-hide" class="hide-btn" type="button">
-        <span class="hide-sub" id="btn-hide-sub">TAHAN TOMBOL &bull; JANGAN BERSEMBUNYI 2X DI TEMPAT SAMA</span>
-        <strong id="btn-hide-label">SEMBUNYI &amp; TAHAN NAPAS</strong>
-      </button>
-    </footer>
+      <div class="start-center">
+        <p id="meta-clock-note" class="start-clock">03:00 WIB • ARSIP #16</p>
+        <h1 class="start-title">PETAK UMPET<br><span>BONEKA</span></h1>
+        <p class="start-sub">rumah kosong • hitori kakurenbo</p>
+        <p id="meta-memory-note" class="start-memory" hidden></p>
+      </div>
 
-    <!-- START SCREEN -->
-    <section id="screen-start" class="overlay-screen">
-      <div class="overlay-card start-card">
-        <div class="eyebrow">ARSIP #16 &bull; RITUAL HITORI KAKURENBO</div>
-        <h1 class="game-title">PETAK UMPET<br><span>BONEKA</span></h1>
-        <p class="subtitle">
-          Lampu sudah kau matikan. TV ruang tamu menyala sendiri. <em>Boneka Kain Merah</em> itu tidak lagi ada di bak kamar mandi—sekarang gilirannya mencari.
-        </p>
+      <div class="start-bottom">
+        <p class="start-earphone">gunakan earphone. matikan lampu kamar.</p>
+        <button id="btn-start" class="btn-enter" type="button">
+          MULAI RITUAL — 03:00
+        </button>
+        <p class="start-hint">kumpulkan 3 garam kasar • sembunyi &amp; intip saat langkah mendekat • jangan sembunyi dua kali di tempat yang sama</p>
+      </div>
+    </section>
 
-        <div class="earphone-badge">
-          <span class="pulse-dot"></span>
-          GUNAKAN EARPHONE — MATIKAN LAMPU
+    <!-- ==================== CRUMPLED RITUAL NOTE / PAUSE MODAL ==================== -->
+    <div id="modal-help" class="modal-veil" hidden role="dialog" aria-modal="true" aria-label="Catatan Ritual dan Jeda">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <span>CATATAN RITUAL • JEDA</span>
+          <button id="btn-close-help" class="modal-x" type="button">Lanjutkan</button>
         </div>
 
-        <p id="meta-clock-note" class="meta-note"></p>
-        <p id="meta-memory-note" class="meta-memory hidden"></p>
-
-        <div class="pantangan-box">
-          <div class="pantangan-title">ATURAN &amp; PANTANGAN RITUAL (SEBELUM 04:00 WIB)</div>
-          <ul>
-            <li><strong>Cari 3 Garam Kasar:</strong> Pindah antar 5 ruangan gelap dan kumpulkan 3 segenggam garam.</li>
-            <li><strong>Sembunyi &amp; Tahan Napas:</strong> Dengar langkah cepat <em>tap-tap-tap</em> di kiri/kanan/atas, lalu tahan tombol <strong>SEMBUNYI</strong>.</li>
-            <li><strong>Pantangan Berkemah:</strong> Boneka <u>mengingat persembunyian terakhirmu!</u> Sembunyi 2 patroli di tempat sama &rarr; ia akan membongkarmu.</li>
-            <li><strong>Akhiri Kutukan:</strong> Setelah memegang <strong>3/3 Garam</strong>, tunggu ia masuk lalu tekan <strong>SIRAM AIR GARAM</strong> sebelum ia menerkam!</li>
+        <div class="crumpled-note">
+          <div class="cn-stamp">KERTAS SOBEKAN • DI SAMPING TV</div>
+          <h2 class="cn-title">aturan petak umpet sendiri</h2>
+          <ul class="cn-list">
+            <li>tv ruang tamu dibiarkan menyala. kalau gambarnya mulai bergetar keras, dia sudah dekat.</li>
+            <li>kumpulkan 3 bungkus <strong>garam kasar</strong> di lima ruangan gelap untuk memenuhi gelas air garam di mulutmu.</li>
+            <li>saat mendengar langkah kecil <em>tap-tap-tap</em> atau gesekan gunting, tahan <strong>sembunyi</strong> dan atur napas.</li>
+            <li class="blood">jangan pernah bersembunyi dua kali di tempat yang sama. bonekanya mengingat persembunyian terakhirmu.</li>
+            <li>setelah 3/3 garam terkumpul, hadapi boneka itu di ruangan yang sama lalu tekan <strong>siram air garam</strong> sebelum 04:00.</li>
           </ul>
+          <div id="lore-scraps-wrap" class="cn-scraps" hidden>
+            <div class="cn-scraps-head">catatan kecil di bungkus garam:</div>
+            <ul id="lore-scraps-list" class="cn-scraps-list"></ul>
+          </div>
+          <p class="cn-sign">— tertulis dengan spidol merah</p>
         </div>
 
-        <div class="toggles-row">
-          <button id="btn-hard-mode" class="toggle-pill" type="button" aria-pressed="false">
-            &#x1F56F; RITUAL KLIWON (HARD): MATI
-          </button>
-          <button id="btn-mic-toggle" class="toggle-pill" type="button" aria-pressed="false">
-            &#x1F399; SENSOR MIKROFON: MATI
-          </button>
-        </div>
-
-        <button id="btn-start" class="primary-btn" type="button">
-          MULAI PETAK UMPET
-        </button>
-
-        <div class="start-footer">
-          <span class="ctrl-hint">HP: Ketuk pintu &amp; tahan Sembunyi &bull; PC: 1-3 Pindah, E Ambil, Spasi Sembunyi, F Siram</span>
-          <a href="../index.html" class="back-link">&larr; Kembali ke Menu Antologi</a>
-        </div>
+        <p class="modal-foot">pc: 1-3 pindah ruang • e ambil garam • spasi sembunyi • f siram</p>
+        <a href="../index.html" class="minimal-link center">← Kembali ke Antologi</a>
       </div>
-    </section>
+    </div>
 
-    <!-- PANTANGAN & PAUSE MODAL -->
-    <section id="modal-help" class="overlay-screen modal-dim hidden" role="dialog" aria-modal="true" aria-label="Pantangan dan Jeda">
-      <div class="overlay-card help-card">
-        <div class="eyebrow">RITUAL DIJEDA &bull; BUKU CATATAN</div>
-        <h2 class="modal-heading">PANTANGAN PETAK UMPET BONEKA</h2>
-        <ol class="rules-list">
-          <li><strong>5 Ruangan Gelap:</strong> Ruang Tamu, Dapur, Kamar Tidur, Kamar Mandi, dan Loteng. Perhatikan tepi layar merah/biru (radar suara 3D) untuk melacak arah boneka.</li>
-          <li><strong>Jangan Sembunyi 2x di Tempat Sama:</strong> Jika kamu selamat dari patroli di satu tempat, <em>segera pindah ke ruangan lain</em> begitu langkahnya menjauh.</li>
-          <li><strong>Kelola Napas &amp; Suara:</strong> Jangan biarkan bar Napas 0%. Jika Mikrofon aktif, berisik saat bersembunyi akan langsung membocorkan posisimu.</li>
-          <li><strong>Siram Air Garam (3/3):</strong> Begitu mengumpulkan 3/3 Garam Kasar, hadapi boneka saat ia masuk ruanganmu lalu tekan <strong>SIRAM AIR GARAM</strong> secepatnya!</li>
-          <li><strong>Batas Waktu 04:00 WIB:</strong> Akhiri ritual sebelum jam 04:00 atau boneka itu mengikatmu selamanya.</li>
-        </ol>
-        <div class="modal-actions">
-          <button id="btn-close-help" class="primary-btn" type="button">LANJUTKAN RITUAL</button>
-          <a href="../index.html" class="back-link">&larr; Kembali ke Menu Antologi</a>
-        </div>
+    <!-- ==================== TAB-SWITCH META OVERLAY ==================== -->
+    <div id="overlay-meta" class="modal-veil" hidden>
+      <div class="modal-sheet meta">
+        <p id="meta-return-msg" class="meta-line">tadi kamu sempat menutup layar. langkah kecilnya berhenti tepat di luar pintu.</p>
+        <button id="btn-meta-dismiss" class="btn-enter small" type="button">Lanjutkan</button>
       </div>
-    </section>
+    </div>
 
-    <!-- GAME OVER SCREEN -->
-    <section id="screen-gameover" class="overlay-screen hidden">
-      <div class="overlay-card end-card fail-card">
-        <div class="eyebrow danger-text">KETEMU... GILIRANMU JADI BONEKA</div>
-        <h2 class="end-title danger-text">TERTANGKAP</h2>
-        <p id="gameover-reason" class="end-desc">Boneka Kain Merah menemukan persembunyianmu dalam gelap.</p>
-
-        <div class="stats-grid">
-          <div class="stat-item">
-            <span class="stat-label">WAKTU</span>
-            <strong id="go-clock">02:44</strong>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">GARAM</span>
-            <strong id="go-salt">1 / 3</strong>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">LOLOS PATROLI</span>
-            <strong id="go-evades">2x</strong>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">RUANGAN</span>
-            <strong id="go-room">DAPUR</strong>
-          </div>
-        </div>
-
+    <!-- ==================== GAME OVER SCREEN ==================== -->
+    <section id="screen-gameover" class="end-veil bad" hidden aria-label="Tertangkap">
+      <div class="end-inner end-card">
+        <div id="go-kicker" class="end-kicker">03:24 WIB • KETEMU</div>
+        <h2 class="end-title">GILIRANMU JADI BONEKA</h2>
+        <p id="gameover-reason" class="end-cause"></p>
         <p id="go-tip" class="end-tip"></p>
-
-        <button id="btn-retry" class="primary-btn danger-btn" type="button">ULANGI RITUAL</button>
-        <a href="../index.html" class="back-link">&larr; Kembali ke Menu Antologi</a>
+        <p id="go-stats" class="end-stats"></p>
+        <button id="btn-retry" class="btn-enter" type="button">ULANGI RITUAL — 03:00</button>
+        <a href="../index.html" class="minimal-link center">← Kembali ke Antologi</a>
       </div>
     </section>
 
-    <!-- VICTORY SCREEN -->
-    <section id="screen-victory" class="overlay-screen hidden">
-      <div class="overlay-card end-card win-card">
-        <div id="win-badge" class="eyebrow dawn-text">RITUAL BERAKHIR &bull; KUTUKAN PATAH</div>
-        <h2 class="end-title dawn-text">AKU MENANG!</h2>
-        <p id="win-desc" class="end-desc">
-          Siraman air garam kasar membakar benang merah di tubuh boneka itu. Asap tipis mengepul, TV ruang tamu mendadak padam, dan suara jangkrik malam kembali terdengar normal.
-        </p>
-
-        <div class="stats-grid">
-          <div class="stat-item">
-            <span class="stat-label">SELESAI PUKUL</span>
-            <strong id="win-clock">03:18</strong>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">GARAM</span>
-            <strong>3 / 3</strong>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">LOLOS PATROLI</span>
-            <strong id="win-evades">4x</strong>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">MODE</span>
-            <strong id="win-mode">NORMAL</strong>
-          </div>
+    <!-- ==================== VICTORY SCREEN ==================== -->
+    <section id="screen-victory" class="end-veil dawn" hidden aria-label="Ritual Berakhir">
+      <div class="end-inner end-card">
+        <div id="win-badge" class="end-kicker">03:42 WIB • KUTUKAN PATAH</div>
+        <h2 id="win-title" class="end-title">AKU MENANG</h2>
+        <p id="win-desc" class="end-cause"></p>
+        <div class="final-note-card">
+          <div id="win-note-head" class="fn-head">CATATAN AKHIR • LANTAI RUANG TAMU</div>
+          <div id="win-note-body" class="fn-body"></div>
         </div>
-
-        <p class="end-tip">Jangan lupa membakar bonekanya sebelum fajar. Tapi… kenapa matamu merasa ada satu kancing merah yang hilang dari lantai?</p>
-
-        <button id="btn-play-again" class="primary-btn dawn-btn" type="button">MAIN LAGI</button>
-        <a href="../index.html" class="back-link">&larr; Kembali ke Menu Antologi</a>
+        <div id="victory-endings-bar" class="endings-row"></div>
+        <p id="win-stats" class="end-stats"></p>
+        <button id="btn-play-again" class="btn-enter dawn-btn" type="button">MAIN LAGI</button>
+        <a href="../index.html" class="minimal-link center">← Kembali ke Antologi</a>
       </div>
     </section>
 
@@ -239,8 +220,10 @@
   <script src="../shared/horror-fx.js" defer></script>
   <script src="../shared/horror-audio-pro.js" defer></script>
   <script src="../shared/horror-mic.js" defer></script>
+  <script src="../shared/horror-gyro.js" defer></script>
   <script src="../shared/horror-share.js" defer></script>
   <script src="../shared/warungindie-sdk.js" defer></script>
+  <script src="../shared/horror-artisanal.js" defer></script>
   <script src="audio.js" defer></script>
   <script src="game.js" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>

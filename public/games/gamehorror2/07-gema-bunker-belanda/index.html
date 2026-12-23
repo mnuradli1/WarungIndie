@@ -1,197 +1,217 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#030507">
-<title>GEMA: BUNKER BELANDA</title>
-<link rel="stylesheet" href="style.css">
-<script src="../shared/horror-fx.js" defer></script>
-<script src="../shared/horror-audio-pro.js" defer></script>
-<script src="../shared/horror-mic.js" defer></script>
-<script defer src="audio.js"></script>
-<script defer src="game.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#020304">
+  <link rel="icon" href="data:,">
+  <title>GEMA — Bunker Belanda 1942</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/horror-audio-pro.js" defer></script>
+  <script src="../shared/horror-mic.js" defer></script>
+  <script src="../shared/horror-gyro.js" defer></script>
+  <script src="../shared/horror-artisanal.js" defer></script>
+  <script src="../shared/horror-share.js" defer></script>
+  <script src="../shared/warungindie-sdk.js" defer></script>
+  <script src="audio.js" defer></script>
+  <script src="game.js" defer></script>
   <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
 <body>
-<div id="phone-shell">
+  <div id="phone-shell" class="phone-shell">
 
-  <!-- LAYAR AWAL -->
-  <section id="screen-start" class="screen active" aria-label="Layar Mulai">
-    <div class="start-bg-grid" aria-hidden="true"></div>
-    <div class="start-inner">
-      <a href="../index.html" class="back-link">&larr; Kembali ke Menu Antologi</a>
+    <!-- ==================== FULL-BLEED LIVE BUNKER CANVAS STAGE ==================== -->
+    <div id="stage-wrap" class="stage-wrap">
+      <canvas id="bunker-canvas" width="240" height="360" aria-label="Bunker Belanda 1942"></canvas>
 
-      <div class="sonar-emblem" aria-hidden="true">
-        <span class="emblem-ring r1"></span>
-        <span class="emblem-ring r2"></span>
-        <span class="emblem-core"></span>
+      <!-- Directional 4-Edge Acoustic Dread Radar -->
+      <div id="radar-top" class="edge-radar top" aria-hidden="true"></div>
+      <div id="radar-bottom" class="edge-radar bottom" aria-hidden="true"></div>
+      <div id="radar-left" class="edge-radar left" aria-hidden="true"></div>
+      <div id="radar-right" class="edge-radar right" aria-hidden="true"></div>
+
+      <!-- Minimal Diegetic Top HUD (Gameplay Only) -->
+      <header id="hud-top" class="hud-top" hidden>
+        <div class="hud-left">
+          <div id="hud-keys-box" class="hud-key-pill" aria-label="Kunci Baja">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.8 12.2L20 3"/><path d="M16.5 6.5L19 9"/><path d="M14 9l2.2 2.2"/></svg>
+            <span id="hud-keys">0/3</span>
+          </div>
+          <div class="hud-sector-col">
+            <span id="hud-sector" class="hud-sector">VENTILASI</span>
+            <span id="hud-bearing" class="hud-bearing">SEKTOR IV • SUNYI</span>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <span id="hud-mic-indicator" class="mic-live-dot" hidden title="Mikrofon Aktif"></span>
+          <div id="hud-bpm-box" class="hud-bpm" title="Detak Jantung">
+            <span id="heart-dot" class="heart-dot"></span>
+            <span id="hud-bpm">64</span>
+          </div>
+          <button id="btn-mute" class="hud-icon" type="button" aria-label="Suara">
+            <svg id="ico-sound-on" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"/></svg>
+            <svg id="ico-sound-off" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" hidden><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          </button>
+          <button id="btn-help" class="hud-icon" type="button" aria-label="Arsip & Jeda" title="Arsip 1942 & Jeda">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+            <span id="hud-notes-pip" class="notes-pip" hidden></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Hold-Breath & Stealth Status Strip -->
+      <div id="stealth-banner" class="stealth-strip" hidden aria-live="polite">
+        <span class="stealth-dot"></span>
+        <span id="stealth-text">tahan napas...</span>
+        <span class="breath-track"><span id="breath-fill" class="breath-fill"></span></span>
       </div>
 
-      <p class="sector-tag">BUNKER KALIURANG &bull; SEKTOR BAWAH TANAH 1943</p>
-      <h1 class="game-title">GEMA</h1>
-      <p class="subtitle">Sentermu mati. Hanya gema yang menampakkan dinding&mdash;dan memanggil penghuninya.</p>
-
-      <div class="earphone-badge">
-        <span class="badge-dot"></span>
-        <span>GUNAKAN EARPHONE &mdash; MATIKAN LAMPU</span>
+      <!-- Subtle Inner Thought / Acoustic Whisper -->
+      <div id="whisper-box" class="whisper-box" hidden aria-live="polite">
+        <p id="whisper-text"></p>
       </div>
 
-      <p id="meta-clock-msg" class="meta-msg"></p>
-      <p id="meta-record-msg" class="meta-record hidden"></p>
+      <!-- Tactile Bottom Thumb Deck (Gameplay Only) -->
+      <footer id="controls-deck" class="controls-deck" hidden>
+        <div class="deck-row">
+          <button id="btn-clap" class="tac-btn tac-clap" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M8.5 8.5a5 5 0 0 0 0 7"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+            <span class="tac-main">TEPUK</span>
+            <span id="clap-sub" class="tac-sub">pelan</span>
+            <span id="clap-cd-bar" class="tac-cd"></span>
+          </button>
 
-      <div class="pantangan-box">
-        <h2>PANTANGAN BUNKER</h2>
-        <ul>
-          <li><strong>Geser layar</strong> untuk berjalan &amp; mengarahkan langkah. Temukan <strong>3 Kunci Besi</strong> (titik <span class="c-amber">kuning</span>) lalu keluar lewat <strong>Pintu Baja</strong> (titik <span class="c-emerald">hijau</span>).</li>
-          <li><strong>GEMA / SONAR</strong> (atau tap layar): menampakkan dinding &amp; sosok buta (<span class="c-red">merah</span>). <em>Hati-hati</em>&mdash;suara gema menariknya ke posisimu!</li>
-          <li><strong>UMPAN BATU</strong>: lempar kerikil searah hadapmu untuk mengecoh <em>Penunggu Bunker</em> ke lorong lain.</li>
-          <li><strong>TIARAP / DIAM (Tahan)</strong>: merayap tanpa suara atau menahan napas saat ia melintas tepat di sebelahmu.</li>
-        </ul>
+          <button id="btn-sonar" class="tac-btn tac-loud" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4"/><path d="M4.6 4.6a10.5 10.5 0 0 0 0 14.8"/><path d="M19.4 4.6a10.5 10.5 0 0 1 0 14.8"/></svg>
+            <span class="tac-main">GEMA KERAS</span>
+            <span id="sonar-cd-text" class="tac-sub">siap</span>
+            <span id="sonar-cd-bar" class="tac-cd"></span>
+          </button>
+
+          <button id="btn-pebble" class="tac-btn tac-pebble" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16l4-8 6 2 3 6-5 4-8-4z"/><line x1="12" y1="3" x2="12" y2="6"/></svg>
+            <span class="tac-main">BATU</span>
+            <span id="pebble-count" class="tac-sub">3/3</span>
+            <span id="pebble-cd-bar" class="tac-cd"></span>
+          </button>
+
+          <button id="btn-sneak" class="tac-btn tac-breath" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"/><path d="M5 10c2 0 4 2 4 5s-2 4-4 4"/><path d="M19 10c-2 0-4 2-4 5s2 4 4 4"/></svg>
+            <span class="tac-main">NAPAS</span>
+            <span id="sneak-sub" class="tac-sub">tahan</span>
+            <span id="breath-btn-bar" class="tac-cd"></span>
+          </button>
+        </div>
+      </footer>
+
+      <!-- Meta Return Overlay -->
+      <div id="meta-return-overlay" class="meta-overlay" hidden>
+        <p id="meta-return-text" class="meta-line">layar redup tak menyembunyikan suara napasmu.</p>
       </div>
-
-      <button id="btn-hard-mode" class="hard-toggle" type="button" aria-pressed="false">
-        <span class="hard-dot"></span>
-        <span id="hard-mode-label">MODE BUNKER EKSTREM: MATI</span>
-      </button>
-
-      <button id="btn-mic-toggle" class="mic-toggle" type="button" aria-pressed="false">
-        <span class="mic-dot"></span>
-        <span id="mic-mode-label">🎙️ MODE MIKROFON: MATI (OPSIONAL)</span>
-      </button>
-
-      <button id="btn-start" class="btn-primary" type="button">TURUN KE DALAM BUNKER</button>
-      <p class="tiny-hint">Desktop: WASD/Panah jalan &bull; Spasi Gema &bull; E Batu &bull; Shift Tiarap</p>
     </div>
-  </section>
 
-  <!-- LAYAR PERMAINAN -->
-  <section id="screen-game" class="screen" aria-label="Permainan Gema Bunker Belanda">
-    <canvas id="bunker-canvas" width="360" height="640"></canvas>
-
-    <!-- RADAR AUDIO ARAH (4 SISI) -->
-    <div id="radar-top" class="audio-radar top" aria-hidden="true"></div>
-    <div id="radar-bottom" class="audio-radar bottom" aria-hidden="true"></div>
-    <div id="radar-left" class="audio-radar left" aria-hidden="true"></div>
-    <div id="radar-right" class="audio-radar right" aria-hidden="true"></div>
-
-    <!-- HUD ATAS -->
-    <header id="hud-top">
-      <div class="hud-left">
-        <div class="keys-badge" id="hud-keys-box" aria-label="Kunci ditemukan">
-          <span class="key-icon" aria-hidden="true">&#9919;</span>
-          <span id="hud-keys">0/3</span>
-          <span class="hud-sub-tag" id="hud-goal">CARI KUNCI</span>
+    <!-- ==================== ATMOSPHERIC START VEIL (LIVE CANVAS BEHIND) ==================== -->
+    <section id="screen-start" class="start-veil" aria-label="Layar Mulai">
+      <div class="start-top-row">
+        <a href="../index.html" class="minimal-link">← Antologi</a>
+        <div class="sensor-row">
+          <button id="btn-hard-mode" class="sensor-chip" type="button" aria-pressed="false" title="Mode Ekstrem">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L3 20h18L12 2z"/><line x1="12" y1="9" x2="12" y2="14"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span id="hard-mode-label">Ekstrem</span>
+          </button>
+          <button id="btn-mic-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Mikrofon Opsional">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+            <span id="mic-mode-label">Mic: Mati</span>
+          </button>
+          <button id="btn-gyro-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Gyroscope Opsional">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+            <span id="gyro-mode-label">Gyro: Mati</span>
+          </button>
         </div>
       </div>
 
-      <div class="hud-center">
-        <span id="hud-sector">RUANG VENTILASI</span>
-        <span id="hud-noise-state" class="noise-pill">SUNYI</span>
+      <div class="start-center">
+        <p id="meta-clock-msg" class="start-kicker">GOA BELANDA • SEKTOR IV • 1942</p>
+        <h1 class="start-title">GEMA</h1>
+        <p class="start-sub">BUNKER BELANDA 1942</p>
+        <p class="start-tagline">sentermu mati. tepuk tangan menampakkan beton basah — dan memanggil penghuninya.</p>
+        <p id="meta-record-msg" class="start-memory" hidden></p>
       </div>
 
-      <div class="hud-right">
-        <div id="hud-mic-indicator" class="mic-hud-pill hidden" title="Sensor Mikrofon Aktif" aria-label="Sensor Mikrofon Aktif">
-          <span id="hud-mic-dot" class="mic-hud-dot"></span>
-          <span class="mic-hud-txt">MIC</span>
+      <div class="start-bottom">
+        <p class="start-earphone">gunakan earphone • matikan lampu kamar</p>
+        <button id="btn-start" class="btn-enter" type="button">TURUN KE BUNKER</button>
+        <p class="start-hint">geser layar untuk berjalan • cari 3 kunci baja • tahan napas saat ia melintas</p>
+      </div>
+    </section>
+
+    <!-- ==================== PAUSE & 1942 ARSIP MODAL ==================== -->
+    <div id="modal-pause" class="modal-veil" hidden role="dialog" aria-modal="true" aria-label="Arsip dan Jeda">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <span>ARSIP SEKTOR IV • JEDA</span>
+          <button id="btn-resume" class="modal-x" type="button">Lanjutkan</button>
         </div>
-        <div class="bpm-box" id="hud-bpm-box" title="Detak Jantung">
-          <span class="heart-dot" id="heart-dot"></span>
-          <span id="hud-bpm">66</span>
+
+        <div class="arsip-box">
+          <div class="arsip-label">CATATAN DITEMUKAN (<span id="arsip-count">0/4</span>)</div>
+          <ul id="arsip-list" class="arsip-list"></ul>
         </div>
-        <button id="btn-help" class="icon-btn" type="button" aria-label="Pantangan dan Jeda">?</button>
-        <button id="btn-mute" class="icon-btn" type="button" aria-label="Matikan atau Nyalakan Suara">&#128266;</button>
-      </div>
-    </header>
 
-    <!-- INDIKATOR STATUS BAHAYA / TIARAP -->
-    <div id="stealth-banner" class="hidden" aria-live="polite">
-      <span class="stealth-dot"></span>
-      <span id="stealth-text">TIARAP &mdash; TAHAN NAPAS</span>
-    </div>
+        <div class="tactic-note">
+          <div><strong>tepuk pelan</strong> — lihat dinding terdekat tanpa menariknya dari jauh.</div>
+          <div><strong>gema keras</strong> — pindai lorong luas, tapi ia langsung mengejar titik suaramu.</div>
+          <div><strong>batu</strong> — lempar ke arah hadapmu untuk mengecoh langkahnya.</div>
+          <div><strong>tahan napas</strong> — diam membeku atau merayap pelan saat radar tepi memerah.</div>
+        </div>
 
-    <!-- PETUNJUK TEKS ATMOSFER -->
-    <div id="whisper-box" aria-live="polite">
-      <p id="whisper-text">Gelap pekat. Tap GEMA atau geser layar perlahan...</p>
-    </div>
-
-    <!-- KONTROL BAWAH (THUMB DECK) -->
-    <footer id="controls-deck">
-      <button id="btn-pebble" class="ctrl-btn ctrl-side" type="button">
-        <span class="ctrl-icon" aria-hidden="true">&#9672;</span>
-        <span class="ctrl-label">UMPAN BATU</span>
-        <span id="pebble-count" class="ctrl-sub">3 / 3</span>
-        <span id="pebble-cd-bar" class="cd-bar"></span>
-      </button>
-
-      <button id="btn-sonar" class="ctrl-btn ctrl-main" type="button">
-        <span class="ctrl-icon" aria-hidden="true">&#9678;</span>
-        <span class="ctrl-label">GEMA / SONAR</span>
-        <span id="sonar-cd-text" class="ctrl-sub">SIAP</span>
-        <span id="sonar-cd-bar" class="cd-bar"></span>
-      </button>
-
-      <button id="btn-sneak" class="ctrl-btn ctrl-side" type="button">
-        <span class="ctrl-icon" aria-hidden="true">&#9663;</span>
-        <span class="ctrl-label">TIARAP</span>
-        <span id="sneak-sub" class="ctrl-sub">TAHAN: DIAM</span>
-      </button>
-    </footer>
-
-    <!-- OVERLAY META SAAT KEMBALI TAB -->
-    <div id="meta-return-overlay" class="hidden">
-      <p id="meta-return-text">Layar redup tak menyembunyikan detak jantungmu...</p>
-    </div>
-
-    <!-- MODAL JEDA & PANTANGAN -->
-    <div id="modal-pause" class="pause-modal hidden" role="dialog" aria-modal="true" aria-label="Jeda dan Pantangan">
-      <div class="pause-card">
-        <h3>JEDA &mdash; PANTANGAN BUNKER</h3>
-        <ul class="pause-list">
-          <li><strong>GEMA / SONAR:</strong> Memetakan dinding (<span class="c-cyan">biru</span>), kunci (<span class="c-amber">kuning</span>), pintu keluar (<span class="c-emerald">hijau</span>), dan Penunggu (<span class="c-red">merah</span>). Segera pindah setelah memicu gema!</li>
-          <li><strong>UMPAN BATU:</strong> Lempar searah pandangan untuk memancing makhluk buta menjauh. Tumpukan kerikil di sudut bunker mengisi ulang batumu.</li>
-          <li><strong>TIARAP / DIAM (Tahan):</strong> Merayap senyap atau diam membeku saat ia mengendus di dekatmu.</li>
-          <li><strong>RADAR MERAH TEPI LAYAR:</strong> Menunjukkan arah datangnya napas &amp; cakaran di balik gelap.</li>
-        </ul>
-        <button id="btn-resume" class="btn-primary" type="button">LANJUTKAN</button>
-        <button id="btn-quit" class="btn-ghost" type="button">Kembali ke Layar Awal</button>
+        <button id="btn-quit" class="minimal-btn" type="button">Kembali ke Layar Awal</button>
       </div>
     </div>
-  </section>
 
-  <!-- LAYAR KALAH -->
-  <section id="screen-gameover" class="screen" aria-label="Layar Kalah">
-    <div class="end-inner danger">
-      <div class="end-stat-badge" id="go-keys-stat">KUNCI: 0 / 3</div>
-      <h2 class="end-title">TERTANGKAP DI GELAP</h2>
-      <p id="go-cause" class="end-desc">Cakar dingin menyambar lehermu sebelum gema terakhir sempat memudar.</p>
-      <p id="go-tip" class="end-tip"></p>
-      <div class="end-actions">
-        <button id="btn-retry" class="btn-primary" type="button">COBA LAGI DI BUNKER</button>
-        <a href="../index.html" class="btn-ghost">Kembali ke Menu Antologi</a>
+    <!-- ==================== GAME OVER VEIL ==================== -->
+    <section id="screen-gameover" class="end-veil bad" hidden aria-label="Layar Kalah">
+      <div class="end-inner">
+        <div id="go-keys-stat" class="end-kicker">SEKTOR IV • KUNCI 0/3</div>
+        <h2 class="end-title">SUARAMU TERHENTI</h2>
+        <p id="go-cause" class="end-cause"></p>
+        <p id="go-tip" class="end-tip"></p>
+        <div id="go-stats" class="end-stats"></div>
+        <button id="btn-retry" class="btn-enter" type="button">TURUN LAGI KE BUNKER</button>
+        <a href="../index.html" class="minimal-link center">← Kembali ke Antologi</a>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- LAYAR MENANG -->
-  <section id="screen-victory" class="screen" aria-label="Layar Menang">
-    <div class="end-inner escape">
-      <div class="end-stat-badge escape-badge" id="vic-time">02:18</div>
-      <h2 class="end-title escape-title" id="vic-title">LOLOS DARI BUNKER</h2>
-      <p class="end-subtitle" id="vic-subtitle">PINTU BAJA TERBUKA</p>
-      <p class="end-desc" id="vic-desc">Daun pintu baja berderit berat. Angin dingin lereng Kaliurang menerpa wajahmu saat kau menutup paksa gerbang di belakangmu&mdash;meninggalkan cakaran putus asa di balik beton.</p>
-      <p id="vic-stats" class="end-tip"></p>
-      <div class="end-actions">
-        <button id="btn-replay" class="btn-primary escape-btn" type="button">MASUK BUNKER LAGI</button>
-        <a href="../index.html" class="btn-ghost">Kembali ke Menu Antologi</a>
+    <!-- ==================== VICTORY VEIL ==================== -->
+    <section id="screen-victory" class="end-veil escape" hidden aria-label="Layar Menang">
+      <div class="end-inner">
+        <div id="vic-time" class="end-kicker">SEKTOR IV • 02:18</div>
+        <h2 id="vic-title" class="end-title">PINTU BAJA TERBUKA</h2>
+        <div id="vic-subtitle" class="end-subtitle">udara malam kaliurang menerpa wajahmu.</div>
+        <p id="vic-desc" class="end-cause"></p>
+        <div id="vic-endings-bar" class="endings-row"></div>
+        <div id="vic-stats" class="end-stats"></div>
+        <button id="btn-replay" class="btn-enter escape-btn" type="button">MASUK BUNKER LAGI</button>
+        <a href="../index.html" class="minimal-link center">← Kembali ke Antologi</a>
       </div>
-    </div>
-  </section>
+    </section>
 
-</div>
-  <script src="../shared/horror-share.js" defer></script>
-  <script>window.addEventListener('DOMContentLoaded',function(){if(window.HorrorShare)HorrorShare.attachAuto({"title":"GEMA: BUNKER BELANDA","code":"ARSIP #07","ghostKind":"shadow_tall","storageKey":"gema_bunker_v1"});});</script>
-  <script src="../shared/warungindie-sdk.js" defer></script>
+  </div>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', function () {
+      if (window.HorrorShare) {
+        HorrorShare.attachAuto({
+          title: 'GEMA: BUNKER BELANDA',
+          code: 'ARSIP #07',
+          ghostKind: 'shadow_tall',
+          storageKey: 'gema_bunker_v1'
+        });
+      }
+    });
+  </script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>
 </html>

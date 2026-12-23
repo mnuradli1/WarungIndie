@@ -40,13 +40,13 @@ const Geo = (() => {
   /* ---------- ruang dan dinding ---------- */
   const T0 = .07;
   function room(s, r) {
-    const b = new Engine.Builder(), H = r.h || 3, W = r.x1 - r.x0, D = r.z1 - r.z0, tl = r.tile || 1.6;
-    for (let z = r.z0; z < r.z1 - .01; z += 2) for (let x = r.x0; x < r.x1 - .01; x += 2) { const X = Math.min(r.x1, x + 2), Z = Math.min(r.z1, z + 2), u = { u0: (x + 40) / tl, u1: (X + 40) / tl, v0: (z + 40) / tl, v1: (Z + 40) / tl }; if (!r.hole || !r.hole(x, z)) b.quad([x, 0, Z], [X, 0, Z], [X, 0, z], [x, 0, z], r.floor, u); if (r.ceil) b.quad([x, H, z], [X, H, z], [X, H, Z], [x, H, Z], r.ceil, u); }
+    const b = new Engine.Builder(), K = r.kb = new Engine.Builder(), sf = r.sf = []; r.lintel = []; const H = r.h || 3, W = r.x1 - r.x0, D = r.z1 - r.z0, tl = r.tile || 1.6; const mkK = (o, u, v, lu, lv, n, src, du, dv, su, sv) => { const q = Engine.kulit({ o, u, v, lu, lv, n, src, du, dv, su: su | 0, sv: sv | 0, i0: 0, i1: 0 }); sf.push(q); return q; }, dl = r.floor.w / tl, kF = mkK([r.x0, 0, r.z0], [1, 0, 0], [0, 0, 1], W, D, [0, 1, 0], r.floor, dl, dl, (r.x0 + 40) * dl, (r.z0 + 40) * dl), dc = r.ceil && r.ceil.w / tl, kC = r.ceil && mkK([r.x0, H, r.z0], [1, 0, 0], [0, 0, 1], W, D, [0, -1, 0], r.ceil, dc, dc, (r.x0 + 40) * dc, (r.z0 + 40) * dc);
+    for (let z = r.z0; z < r.z1 - .01; z += 2) for (let x = r.x0; x < r.x1 - .01; x += 2) { const X = Math.min(r.x1, x + 2), Z = Math.min(r.z1, z + 2), u = { u0: (x - r.x0) * kF.ku, u1: (X - r.x0) * kF.ku, v0: (z - r.z0) * kF.kv, v1: (Z - r.z0) * kF.kv }, uc = kC && { u0: (x - r.x0) * kC.ku, u1: (X - r.x0) * kC.ku, v0: (z - r.z0) * kC.kv, v1: (Z - r.z0) * kC.kv }; if (!r.hole || !r.hole(x, z)) K.quad([x, 0, Z], [X, 0, Z], [X, 0, z], [x, 0, z], kF.tex, u); if (r.ceil) K.quad([x, H, z], [X, H, z], [X, H, Z], [x, H, Z], kC.tex, { u0: uc.u0, u1: uc.u1, v0: uc.v1, v1: uc.v0 }); }
     const side = (ax, az, bx, bz, nx, nz) => {
       const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, gaps = [];
       for (const d of s.doors) { const q = (d.x - ax) * ux + (d.z - az) * uz, o = Math.abs((d.x - ax) * nx + (d.z - az) * nz); if (o < .05 && q > 0 && q < L) { gaps.push([q - d.w / 2, q + d.w / 2, d.h || 2.15, d]); if (!d.rooms.includes(r)) d.rooms.push(r); } }
-      gaps.sort((a, c) => a[0] - c[0]); const pt = (q, y, k = T0) => [ax + ux * q + nx * k, y, az + uz * q + nz * k], rep = r.rep || 2.7;
-      const pane = (a, c, y0, y1) => { if (c - a < .02 || y1 - y0 < .02) return; b.quad(pt(a, y0), pt(c, y0), pt(c, y1), pt(a, y1), r.wall, { nu: Math.max(1, Math.round((c - a) / 1.3)), nv: y1 - y0 > 1.8 ? 2 : 1, u0: a / rep, u1: c / rep, v0: 1 - y1 / H, v1: 1 - y0 / H }); };
+      gaps.sort((a, c) => a[0] - c[0]); const pt0 = (q, y, k = T0) => [ax + ux * q + nx * k, y, az + uz * q + nz * k]; for (const [a, c, h] of gaps) { const A = pt0(a, h, 0), C = pt0(c, H, 0); r.lintel.push([Math.min(A[0], C[0]) - .05, h, Math.min(A[2], C[2]) - .05, Math.max(A[0], C[0]) + .05, H, Math.max(A[2], C[2]) + .05]); } const pt = (q, y, k = T0) => [ax + ux * q + nx * k, y, az + uz * q + nz * k], rep = r.rep || 2.7; const kW = mkK(pt0(0, H), [ux, 0, uz], [0, -1, 0], L, H, [nx, 0, nz], r.wall, r.wall.w / rep, r.wall.h / H, 0, 0);
+      const pane = (a, c, y0, y1) => { if (c - a < .02 || y1 - y0 < .02) return; K.quad(pt(a, y0), pt(c, y0), pt(c, y1), pt(a, y1), kW.tex, { nu: Math.max(1, Math.round((c - a) / 1.3)), nv: y1 - y0 > 1.8 ? 2 : 1, u0: a * kW.ku, u1: c * kW.ku, v0: (H - y1) * kW.kv, v1: (H - y0) * kW.kv }); };
       let p = 0; for (const [a, c, h] of gaps) { pane(p, a, 0, H); if (p < a) s.walls.push([ax + ux * p, az + uz * p, ax + ux * a, az + uz * a]); pane(a, c, h, H); for (const e of [a, c]) b.quad(pt(e, 0, 0), pt(e, 0), pt(e, h), pt(e, h, 0), r.jamb || r.wall, { ds: true, u1: .1 }); b.quad(pt(a, h), pt(c, h), pt(c, h, 0), pt(a, h, 0), r.jamb || r.wall, { ds: true, v1: .1 }); p = c; }
       pane(p, L, 0, H); if (p < L) s.walls.push([ax + ux * p, az + uz * p, bx, bz]);
     };
@@ -63,6 +63,6 @@ const Geo = (() => {
         let a = wrap(Math.atan2(d.seg[0] - x, -(d.seg[1] - z)) - yaw), c = wrap(Math.atan2(d.seg[2] - x, -(d.seg[3] - z)) - yaw); if (a > c) { const t = a; a = c; c = t; } if (c - a > Math.PI) continue; const l = Math.max(lo, a), h = Math.min(hi, c); if (l < h) go(o, l, h, n + 1, d); }
     }; go(from, -half, half, 0, null); return out;
   }
-  function finish(s) { for (const r of s.rooms) { r.doors = s.doors.filter(d => d.rooms.includes(r)); r.m = r.b.build(); r.b = null; } }
+  function finish(s) { for (const r of s.rooms) { r.doors = s.doors.filter(d => d.rooms.includes(r)); r.kk = r.b.kk; r.m = r.b.build(); r.k3 = r.kb.build(); r.b = r.kb = null; for (const q of r.sf) q.g = r.k3.groups.find(g => g.tex === q.tex); } }
   return { hit, blocked, wallBlocked, collide, grid, regrid, free, snap, flow, far, next, room, door, inRoom, visible, finish };
 })();
