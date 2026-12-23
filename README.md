@@ -10,7 +10,7 @@
 - **Setelah main** minimal 30 detik, muncul ajakan berkomentar dan dua saran game (`src/components/AfterPlay.tsx`).
 - **Pustaka dan Wishlist** tersimpan di browser pemain. Tidak ada keranjang atau pembayaran.
 - Game tanpa `playUrl` di `src/data/games.ts` otomatis disembunyikan sampai versi browsernya ada.
-- Game di `HIDDEN_GAME_IDS` (`src/data/games.ts`) disembunyikan sementara. Saat ini berisi 16 game dari GameHorror2 dan Masih Mengetik. Hapus id-nya untuk menampilkannya lagi.
+- Game di `HIDDEN_GAME_IDS` (`src/data/games.ts`) disembunyikan sementara. Saat ini berisi 16 game dari GameHorror2. Hapus id-nya untuk menampilkannya lagi.
 - **Komentar** pemain ada di tiap halaman game dan langsung tampil. Jempol suka/kurang suka opsional. Tautan ditolak, dan satu alamat internet dibatasi 5 komentar per 10 menit. Isian ulasan di `games.ts` tidak ditampilkan.
 - **Tautan bagikan** `/g/<slug>/` punya judul dan gambar pratinjau per game. Halaman ini dan sampul kecil `/art/kecil/*.webp` dibuat otomatis saat build (`vite.config.ts`). Simpan sampul baru di bawah 300 KB supaya pratinjau WhatsApp muncul.
 - **Dasbor** pengelola ada di `/admin/` (tidak ada di menu): statistik, sembunyikan atau hapus komentar, dan kiriman game. Passwordnya rahasia Cloudflare bernama `ADMIN_PASSWORD`, minimal 12 karakter. Tanpa itu dasbor terkunci. Mengganti password mengeluarkan semua sesi:

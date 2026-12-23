@@ -37,7 +37,6 @@ export const HIDDEN_GAME_IDS: string[] = [
   'alas-roban-0100',
   'angkringan-0200',
   'petak-umpet-boneka',
-  'masih-mengetik',
 ];
 
 export const GAMES: Game[] = [
