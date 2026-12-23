@@ -122,3 +122,20 @@ if (fs.existsSync(gh1Source)) {
 } else {
   console.log(`[sync-games] Skipping Games Horror (source not found, using committed build)`);
 }
+
+// Mesin Games Horror mendengarkan `resize` sebelum kanvasnya siap, jadi mengubah ukuran jendela
+// saat memuat memicu TypeError. Dipasang di sini supaya tetap ada setelah game disalin ulang.
+function guardEarlyFit(gamesDir) {
+  if (!fs.existsSync(gamesDir)) return;
+  for (const entry of fs.readdirSync(gamesDir, { withFileTypes: true })) {
+    const enginePath = path.join(gamesDir, entry.name, 'engine.js');
+    if (!entry.isDirectory() || !fs.existsSync(enginePath)) continue;
+    const code = fs.readFileSync(enginePath, 'utf8');
+    const fixed = code.replace(
+      /(\n  function fit\(\) \{)(\r?\n)(?!    if \(!canvas\) return;)/,
+      '$1$2    if (!canvas) return;$2'
+    );
+    if (fixed !== code) fs.writeFileSync(enginePath, fixed, 'utf8');
+  }
+}
+guardEarlyFit(gh1Target);

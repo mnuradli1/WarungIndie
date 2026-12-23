@@ -405,6 +405,7 @@ const Engine = (() => {
   const TIERS = [180, 240, 320, 400, 480, 640];
   const quality = { mode: 'auto', tier: 2, ceil: 5, acc: 0, ms: 0, n: 0 };
   function fit() {
+    if (!canvas) return;
     const w = TIERS[quality.tier], asp = Math.max(1, Math.min(2.4, innerWidth / Math.max(1, innerHeight)));
     resize(w, Math.max(100, Math.round(w / asp)));
   }
