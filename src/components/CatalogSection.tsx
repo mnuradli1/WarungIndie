@@ -4,7 +4,15 @@ import { useStore } from '../context/StoreContext';
 import { formatIdr } from '../data/games';
 import { GameCard } from './GameCard';
 
-export type QuickFilter = 'all' | 'web' | 'games-horror' | 'gamehorror2' | 'paid' | 'discount';
+export type QuickFilter =
+  | 'all'
+  | 'web'
+  | 'desktop-opt'
+  | 'mobile-opt'
+  | 'games-horror'
+  | 'gamehorror2'
+  | 'paid'
+  | 'discount';
 
 interface CatalogSectionProps {
   searchQuery: string;
@@ -29,6 +37,8 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
     const q = searchQuery.trim().toLowerCase();
     return games.filter((g) => {
       if (quickFilter === 'web' && !g.webPlayFree) return false;
+      if (quickFilter === 'desktop-opt' && g.deviceOptimization !== 'desktop') return false;
+      if (quickFilter === 'mobile-opt' && g.deviceOptimization !== 'mobile') return false;
       if (quickFilter === 'games-horror' && g.sessionSource !== 'Games Horror') return false;
       if (quickFilter === 'gamehorror2' && g.sessionSource !== '@GameHorror2') return false;
       if (quickFilter === 'paid' && g.playMode !== 'download-only') return false;
@@ -62,11 +72,14 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
 
   const previewGame = filtered.find((g) => g.id === hoveredId) ?? filtered[0] ?? null;
 
+  const desktopCount = games.filter((g) => g.deviceOptimization === 'desktop').length;
+  const mobileCount = games.filter((g) => g.deviceOptimization === 'mobile').length;
+
   const tabs: { id: QuickFilter; label: string }[] = [
     { id: 'all', label: 'Baru & Populer' },
-    { id: 'web', label: '⚡ Main di Browser (10)' },
-    { id: 'games-horror', label: 'Games Horror 3D (4)' },
-    { id: 'gamehorror2', label: '@GameHorror2 (6)' },
+    { id: 'desktop-opt', label: `🖥️ Desktop Optimized (${desktopCount})` },
+    { id: 'mobile-opt', label: `📱 Mobile Optimized (${mobileCount})` },
+    { id: 'web', label: '⚡ Semua Web (10)' },
     { id: 'discount', label: 'Promo' },
     { id: 'paid', label: 'Beli & Unduh' },
   ];
@@ -167,21 +180,42 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                           </div>
 
                           <div
-                            className={`mt-0.5 flex items-center gap-1.5 ${
+                            className={`mt-0.5 flex flex-wrap items-center gap-1.5 ${
                               isActive ? 'text-[#2b4254]' : 'text-[#677989]'
                             }`}
                           >
+                            {game.deviceOptimization === 'desktop' ? (
+                              <span
+                                className={`inline-flex items-center gap-1 rounded-[2px] px-1.5 py-0.5 font-mono-tech text-[9px] font-bold uppercase ${
+                                  isActive
+                                    ? 'bg-[#1b2838] text-[#66c0f4]'
+                                    : 'bg-[#2a475e]/90 text-[#66c0f4]'
+                                }`}
+                              >
+                                <Monitor className="h-2.5 w-2.5" />
+                                Desktop Opt
+                              </span>
+                            ) : (
+                              <span
+                                className={`inline-flex items-center gap-1 rounded-[2px] px-1.5 py-0.5 font-mono-tech text-[9px] font-bold uppercase ${
+                                  isActive
+                                    ? 'bg-[#1b2838] text-[#59bf40]'
+                                    : 'bg-[#1c3d2e] text-[#7ee868]'
+                                }`}
+                              >
+                                <Smartphone className="h-2.5 w-2.5" />
+                                Mobile Opt
+                              </span>
+                            )}
                             {game.playUrl && (
                               <Globe
                                 className={`h-3 w-3 ${isActive ? 'text-[#a35c00]' : 'text-[#f5a623]'}`}
                               />
                             )}
-                            <Monitor className="h-3 w-3" />
-                            {game.playUrl && <Smartphone className="h-3 w-3" />}
                             {game.sessionSource && (
                               <span
-                                className={`ml-1 font-mono-tech text-[10px] font-bold ${
-                                  isActive ? 'text-[#203344]' : 'text-[#66c0f4]'
+                                className={`font-mono-tech text-[10px] font-bold ${
+                                  isActive ? 'text-[#203344]' : 'text-[#8f98a0]'
                                 }`}
                               >
                                 {game.sessionSource}
@@ -265,6 +299,12 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                       <div>
                         <strong className="text-[#66c0f4]">{previewGame.reviewLabel}</strong>{' '}
                         <span className="text-[#8f98a0]">({previewGame.reviewCount})</span>
+                      </div>
+                      <div className="mt-1 border-t border-white/10 pt-1 font-mono-tech text-[10px] text-[#f5a623]">
+                        {previewGame.deviceOptimization === 'desktop'
+                          ? '🖥️ DESKTOP OPTIMIZED'
+                          : '📱 MOBILE OPTIMIZED'}{' '}
+                        • {previewGame.deviceNote}
                       </div>
                     </div>
 

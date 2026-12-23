@@ -149,12 +149,21 @@ export const HeroSpotlight: React.FC = () => {
                   {current.webPlayFree ? 'Tersedia Main di Browser' : 'Tersedia Sekarang'}
                 </div>
                 <div className="mt-1.5 flex flex-wrap gap-1">
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-[2px] px-1.5 py-0.5 font-mono-tech text-[10px] font-bold uppercase ${
+                      current.deviceOptimization === 'desktop'
+                        ? 'bg-[#2a475e] text-[#66c0f4]'
+                        : 'bg-[#1c3d2e] text-[#7ee868]'
+                    }`}
+                  >
+                    {current.deviceOptimization === 'desktop' ? '🖥️ DESKTOP OPT' : '📱 MOBILE OPT'}
+                  </span>
                   {current.sessionSource && (
                     <span className="rounded-[2px] bg-[#f5a623]/20 px-1.5 py-0.5 font-mono-tech text-[11px] font-semibold text-[#f5a623]">
                       {current.sessionSource}
                     </span>
                   )}
-                  {current.tags.slice(0, 3).map((tag) => (
+                  {current.tags.slice(0, 2).map((tag) => (
                     <span
                       key={tag}
                       className="rounded-[2px] bg-white/10 px-1.5 py-0.5 text-[11px] text-[#c7d5e0]"

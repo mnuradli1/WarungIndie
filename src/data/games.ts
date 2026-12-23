@@ -29,6 +29,8 @@ export const GAMES: Game[] = [
     playMode: 'web-free',
     playUrl: '/games/games-horror/kampung-kosong/index.html',
     preferredViewport: 'desktop',
+    deviceOptimization: 'desktop',
+    deviceNote: 'Optimal di Desktop PC (WASD + Mouse Pointer-Lock & Headphone HRTF)',
     coverImage: '/art/kampung-kosong.jpg',
     screenshots: [
       {
@@ -177,6 +179,8 @@ export const GAMES: Game[] = [
     playMode: 'web-free',
     playUrl: '/games/games-horror/langsir/index.html',
     preferredViewport: 'desktop',
+    deviceOptimization: 'desktop',
+    deviceNote: 'Optimal di Desktop PC (Mouse Look + Tombol E/Q/R/F/J)',
     coverImage: '/art/langsir.jpg',
     screenshots: [
       {
@@ -325,6 +329,8 @@ export const GAMES: Game[] = [
     playMode: 'web-free',
     playUrl: '/games/games-horror/malam-ketujuh/index.html',
     preferredViewport: 'desktop',
+    deviceOptimization: 'desktop',
+    deviceNote: 'Optimal di Desktop PC (WASD + Mouse + E/F/Spasi)',
     coverImage: '/art/malam-ketujuh.jpg',
     screenshots: [
       {
@@ -472,6 +478,8 @@ export const GAMES: Game[] = [
     playMode: 'web-free',
     playUrl: '/games/games-horror/pos-ronda/index.html',
     preferredViewport: 'desktop',
+    deviceOptimization: 'desktop',
+    deviceNote: 'Optimal di Desktop PC (Mouse + Tombol 1–5, B, E, F)',
     coverImage: '/art/pos-ronda.jpg',
     screenshots: [
       {
@@ -624,6 +632,8 @@ export const GAMES: Game[] = [
     playMode: 'web-free',
     playUrl: '/games/gamehorror2/01-kamar-07-ketindihan/index.html',
     preferredViewport: 'mobile',
+    deviceOptimization: 'mobile',
+    deviceNote: 'Optimal di HP Potret 9:16 (Sentuh & Swipe) — Juga nyaman di PC',
     coverImage: '/art/kamar-07-ketindihan.jpg',
     screenshots: [
       {
@@ -753,6 +763,8 @@ export const GAMES: Game[] = [
     playMode: 'web-free',
     playUrl: '/games/gamehorror2/02-kosan-meteran-mati/index.html',
     preferredViewport: 'mobile',
+    deviceOptimization: 'mobile',
+    deviceNote: 'Optimal di HP Potret (Kontrol 1 Jempol) — Mendukung WASD di PC',
     coverImage: '/art/kosan-meteran-mati.jpg',
     screenshots: [
       { src: '/art/kosan-meteran-mati.jpg', caption: 'Key Art — Sorotan senter HP dan meteran listrik PLN merah di kosan.', badge: 'KEY ART' },
@@ -858,6 +870,8 @@ export const GAMES: Game[] = [
     playMode: 'web-free',
     playUrl: '/games/gamehorror2/03-hp-hilang-kamar-07/index.html',
     preferredViewport: 'mobile',
+    deviceOptimization: 'mobile',
+    deviceNote: 'Optimal di HP Potret (Simulasi Smartphone & Usap Layar) — Nyaman di PC',
     coverImage: '/art/hp-hilang-kamar-07.jpg',
     screenshots: [
       { src: '/art/hp-hilang-kamar-07.jpg', caption: 'Key Art — Ponsel retak milik Raka ditemukan di lantai Kamar No. 7.', badge: 'KEY ART' },
@@ -962,6 +976,8 @@ export const GAMES: Game[] = [
     playMode: 'web-free',
     playUrl: '/games/gamehorror2/04-cctv-pos-ronda/index.html',
     preferredViewport: 'mobile',
+    deviceOptimization: 'mobile',
+    deviceNote: 'Optimal di HP Potret (Panel 6 Kamera Sentuh) — Nyaman di PC',
     coverImage: '/art/cctv-pos-ronda.jpg',
     screenshots: [
       { src: '/art/cctv-pos-ronda.jpg', caption: 'Key Art — Monitor CRT hijau-fosfor di pos ronda saat hujan tengah malam.', badge: 'KEY ART' },
@@ -1067,6 +1083,8 @@ export const GAMES: Game[] = [
     playMode: 'web-free',
     playUrl: '/games/gamehorror2/05-gang-buntu-0200/index.html',
     preferredViewport: 'mobile',
+    deviceOptimization: 'mobile',
+    deviceNote: 'Optimal di HP Potret (1 Jempol + Swipe) — Mendukung WASD/Q/F di PC',
     coverImage: '/art/gang-buntu-0200.jpg',
     screenshots: [
       { src: '/art/gang-buntu-0200.jpg', caption: 'Key Art — Gang Melati pukul 02:00 di bawah lampu sodium yang berkedip.', badge: 'KEY ART' },
@@ -1172,6 +1190,8 @@ export const GAMES: Game[] = [
     playMode: 'web-free',
     playUrl: '/games/gamehorror2/06-ketindihan-0230/index.html',
     preferredViewport: 'mobile',
+    deviceOptimization: 'mobile',
+    deviceNote: 'Optimal di HP Potret (Swipe Lirikan & Tahan Layar) — Nyaman di PC',
     coverImage: '/art/ketindihan-0230.jpg',
     screenshots: [
       { src: '/art/ketindihan-0230.jpg', caption: 'Key Art — Terjaga di kasur pukul 02:30 dengan sosok gelap di langit-langit kamar.', badge: 'KEY ART' },
@@ -1276,6 +1296,8 @@ export const GAMES: Game[] = [
     releaseDate: 'Q1 2027',
     status: 'Full Release',
     playMode: 'download-only',
+    deviceOptimization: 'desktop',
+    deviceNote: 'Optimal di Desktop PC / Steam Deck (Windows, macOS, Linux)',
     coverImage: '/art/warung-kopi-malam.jpg',
     screenshots: [
       { src: '/art/warung-kopi-malam.jpg', caption: 'Key Art — Warung kopi angkringan hangat di tengah hujan deras larut malam.', badge: 'KEY ART' },
@@ -1354,6 +1376,8 @@ export const GAMES: Game[] = [
     releaseDate: 'Nov 2026',
     status: 'Full Release',
     playMode: 'download-only',
+    deviceOptimization: 'desktop',
+    deviceNote: 'Optimal di Desktop PC (Gamepad / Keyboard 60 FPS)',
     coverImage: '/art/sakti-gema-nusantara.jpg',
     screenshots: [
       { src: '/art/sakti-gema-nusantara.jpg', caption: 'Key Art — Pendekar berselendang batik menatap kepulauan candi melayang.', badge: 'KEY ART' },
@@ -1432,6 +1456,8 @@ export const GAMES: Game[] = [
     releaseDate: 'Segera Hadir 2027',
     status: 'Coming Soon',
     playMode: 'download-only',
+    deviceOptimization: 'desktop',
+    deviceNote: 'Optimal di Desktop PC (Visual Novel Layar Lebar)',
     coverImage: '/art/sudirman-2089.jpg',
     screenshots: [
       { src: '/art/sudirman-2089.jpg', caption: 'Key Art — Jembatan layang neon Sudirman tahun 2089 di bawah hujan asam.', badge: 'KEY ART' },

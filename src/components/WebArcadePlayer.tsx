@@ -145,11 +145,15 @@ export const WebArcadePlayer: React.FC = () => {
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-[#59bf40]" />
             <h2 className="text-[14px] font-semibold text-white">{game.title}</h2>
-            {game.sessionSource && (
-              <span className="hidden rounded-[2px] bg-[#2a475e] px-1.5 py-0.5 font-mono-tech text-[10px] font-bold text-[#66c0f4] xl:inline">
-                {game.sessionSource}
-              </span>
-            )}
+            <span
+              className={`hidden rounded-[2px] px-1.5 py-0.5 font-mono-tech text-[10px] font-bold uppercase sm:inline ${
+                game.deviceOptimization === 'desktop'
+                  ? 'bg-[#2a475e] text-[#66c0f4]'
+                  : 'bg-[#163326] text-[#7ee868]'
+              }`}
+            >
+              {game.deviceOptimization === 'desktop' ? '🖥️ Desktop Opt' : '📱 Mobile Opt'}
+            </span>
           </div>
 
           {telemetry && (

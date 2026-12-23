@@ -42,7 +42,38 @@ export const SteamSidebar: React.FC<SteamSidebarProps> = ({
         </div>
       </div>
 
-      {/* Steam Sidebar Group 1: Koleksi */}
+      {/* Steam Sidebar Group 1: Optimalisasi Perangkat */}
+      <div>
+        <h3 className="mb-1.5 text-[11px] font-bold tracking-[0.08em] text-[#536f86] uppercase">
+          OPTIMALISASI PERANGKAT
+        </h3>
+        <ul className="space-y-1">
+          <li>
+            <button
+              onClick={() => {
+                onSelectGenre('Semua');
+                onQuickFilter('desktop-opt');
+              }}
+              className="text-left font-medium text-[#66c0f4] transition hover:text-white"
+            >
+              🖥️ Desktop Optimized ({games.filter((g) => g.deviceOptimization === 'desktop').length})
+            </button>
+          </li>
+          <li>
+            <button
+              onClick={() => {
+                onSelectGenre('Semua');
+                onQuickFilter('mobile-opt');
+              }}
+              className="text-left font-medium text-[#7ee868] transition hover:text-white"
+            >
+              📱 Mobile Optimized ({games.filter((g) => g.deviceOptimization === 'mobile').length})
+            </button>
+          </li>
+        </ul>
+      </div>
+
+      {/* Steam Sidebar Group 2: Koleksi */}
       <div>
         <h3 className="mb-1.5 text-[11px] font-bold tracking-[0.08em] text-[#536f86] uppercase">
           KOLEKSI SENJU STUDIO

@@ -190,11 +190,20 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 onClick={() => {
                   navigateStore();
-                  onQuickFilter?.('gamehorror2');
+                  onQuickFilter?.('desktop-opt');
                 }}
                 className="px-3 py-1.5 transition hover:bg-white/10 hover:text-white"
               >
-                Baru &amp; Menarik
+                🖥️ Desktop Optimized
+              </button>
+              <button
+                onClick={() => {
+                  navigateStore();
+                  onQuickFilter?.('mobile-opt');
+                }}
+                className="px-3 py-1.5 transition hover:bg-white/10 hover:text-white"
+              >
+                📱 Mobile Optimized
               </button>
               <button
                 onClick={navigateWebArcade}
@@ -208,18 +217,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                   navigateStore();
                   onQuickFilter?.('discount');
                 }}
-                className="px-3 py-1.5 transition hover:bg-white/10 hover:text-white"
+                className="hidden px-3 py-1.5 transition hover:bg-white/10 hover:text-white md:inline-block"
               >
                 Promo Khusus
-              </button>
-              <button
-                onClick={() => {
-                  navigateStore();
-                  onQuickFilter?.('paid');
-                }}
-                className="hidden px-3 py-1.5 transition hover:bg-white/10 hover:text-white sm:inline-block"
-              >
-                Beli &amp; Unduh
               </button>
             </div>
 

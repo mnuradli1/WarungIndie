@@ -88,6 +88,8 @@ export interface Game {
   playMode: GamePlayMode;
   playUrl?: string;
   preferredViewport?: 'mobile' | 'desktop';
+  deviceOptimization: 'mobile' | 'desktop';
+  deviceNote: string;
   coverImage: string;
   screenshots: GameScreenshot[];
   taglineQuote: string;

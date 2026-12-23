@@ -16,9 +16,11 @@ import {
   Keyboard,
   Lock,
   Maximize2,
+  Monitor,
   Play,
   Share2,
   ShieldAlert,
+  Smartphone,
   ThumbsDown,
   ThumbsUp,
   Trophy,
@@ -780,6 +782,27 @@ export const GameDetailView: React.FC = () => {
           {/* Steam Feature Flags List */}
           <div className="bg-black/25 p-3.5 text-[12px]">
             <div className="space-y-1.5">
+              <div
+                className={`flex items-start gap-2.5 px-2.5 py-2 ${
+                  game.deviceOptimization === 'desktop'
+                    ? 'bg-[#1c3247] text-[#66c0f4]'
+                    : 'bg-[#163326] text-[#7ee868]'
+                }`}
+              >
+                {game.deviceOptimization === 'desktop' ? (
+                  <Monitor className="mt-0.5 h-4 w-4 shrink-0" />
+                ) : (
+                  <Smartphone className="mt-0.5 h-4 w-4 shrink-0" />
+                )}
+                <div>
+                  <div className="font-mono-tech text-[11px] font-bold uppercase">
+                    {game.deviceOptimization === 'desktop'
+                      ? 'Desktop Optimized'
+                      : 'Mobile Optimized'}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-[#c7d5e0]">{game.deviceNote}</div>
+                </div>
+              </div>
               <div className="flex items-center gap-2.5 bg-[#1a2a3a] px-2.5 py-1.5 text-[#66c0f4]">
                 <Zap className="h-4 w-4 shrink-0 text-[#f5a623]" />
                 <span>

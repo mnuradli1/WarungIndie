@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Foto Arwah</title>
+<style>
+:root{--c:#ddd2b6;--r:#8e2417;--k:#0a0807;--s:"Hoefler Text",Garamond,"Book Antiqua",Georgia,serif}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}html,body{height:100%;background:var(--k);color:var(--c);overflow:hidden;font-family:var(--s)}
+#cv{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;background:#000}
+.lay{position:fixed;inset:0;display:none}.on{display:flex!important}
+#hud{pointer-events:none}#hud.on{display:block!important}
+/* bintik buta di tengah pandangan */
+#scot{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse 44vmin 38vmin at 50% 48%,#0b0b0df5 0 38%,#0c0c0ed0 58%,#0c0c0e00 100%)}
+#lid,#white{position:absolute;inset:0;opacity:0;background:#000}#white{background:#fff4dc}
+#vf{position:absolute;inset:0;display:none}#vf>i{position:absolute;width:9vmin;height:9vmin;border:2px solid #ddd2b6aa}#vf>i:nth-of-type(1){left:9%;top:9%;border-width:2px 0 0 2px}#vf>i:nth-of-type(2){right:9%;top:9%;border-width:2px 2px 0 0}#vf>i:nth-of-type(3){left:9%;bottom:9%;border-width:0 0 2px 2px}#vf>i:nth-of-type(4){right:9%;bottom:9%;border-width:0 2px 2px 0}
+#ring{position:absolute;left:50%;top:50%;width:38vmin;height:38vmin;margin:-19vmin;border:2px solid #ddd2b688;border-radius:50%}#ring.f{border-color:#fff5d8;border-width:3px}#ring.m{border:8px solid #d5301c}
+#gauge{position:absolute;left:50%;bottom:5%;width:120px;height:52px;margin-left:-60px;overflow:hidden;border-bottom:2px solid #ddd2b688}#gauge:before{content:"";position:absolute;left:4px;top:4px;width:112px;height:112px;border:2px dashed #ddd2b688;border-radius:50%}#ndl{position:absolute;left:59px;bottom:0;width:2px;height:46px;background:#d5301c;transform-origin:50% 100%}
+#flm{position:absolute;right:11%;bottom:11.5%;font-size:20px;letter-spacing:.06em;text-shadow:0 0 5px #000}#rlb{position:absolute;right:11%;bottom:10%;width:110px;height:4px;background:#0009}#rl{height:100%;width:100%;background:var(--c)}
+#foto{position:absolute;right:4%;top:7%;width:212px;background:#e4dcc4;color:#33261a;padding:9px 9px 6px;transform:translateX(130%) rotate(4deg);font-size:16px;text-align:center;visibility:hidden}#foto canvas{display:block;width:100%;background:#000}#foto span{display:block;min-height:22px;padding-top:4px}#foto.v{visibility:visible;animation:ft 3.4s ease-out}@keyframes ft{0%{transform:translateX(130%) rotate(8deg)}10%,85%{transform:translateX(0) rotate(2deg)}100%{transform:translateX(130%) rotate(4deg);visibility:hidden}}
+#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:var(--c);opacity:.5}
+#pr{position:absolute;left:0;right:0;top:64%;text-align:center;font-size:20px;text-shadow:0 1px 3px #000,0 0 8px #000}#pr b{border:1px solid var(--c);background:#000a;padding:0 8px;margin-right:8px;font-weight:400}
+#bar{position:absolute;left:50%;top:70%;width:180px;height:6px;margin-left:-90px;background:#000c;display:none}#bar i{display:block;height:100%;width:0;background:var(--c)}
+#cap,#snd{position:absolute;left:12%;right:12%;text-align:center;text-shadow:0 0 6px #000,0 1px 3px #000,0 0 14px #000;transition:opacity .3s;opacity:0}
+#cap{bottom:19%;font-size:22px;line-height:1.4}#snd{bottom:13%;font-size:18px;font-style:italic;color:#b8c2b4}
+#info{position:absolute;left:22px;top:16px;font-size:18px;letter-spacing:.04em;opacity:.85;text-shadow:0 1px 3px #000}
+#card{background:#060504;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px}
+#card h2{font:400 clamp(32px,6vw,60px)/1.1 var(--s)}#card p{margin-top:18px;max-width:640px;font-size:21px;line-height:1.6;color:#b5a98d;white-space:pre-line}
+#menu,#pause{align-items:center;justify-content:flex-end;padding:3vh 6vw;overflow:auto}#pause{background:#000a}
+/* kartu foto studio */
+.box{background:#e0d6bb;color:#2b2017;padding:26px 30px 22px;width:min(480px,100%);max-height:100%;overflow:auto;margin:auto 0;border:10px solid #efe8d2;outline:1px solid #a99a74}
+h1{font:400 clamp(46px,7vw,76px)/.95 var(--s);margin-bottom:12px}
+.box p{line-height:1.45;font-size:17px;margin-bottom:12px}
+button{display:block;width:100%;text-align:left;font:20px var(--s);color:#2b2017;background:none;border:0;border-bottom:1px solid #a99a74;padding:9px 4px;cursor:pointer}button:hover,button:focus-visible{background:#2b2017;color:#efe8d2;outline:none;padding-left:14px}
+label{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:17px;padding:5px 0}label input[type=range]{width:170px;accent-color:var(--r)}select{font:inherit;background:#efe8d2;color:#2b2017;border:1px solid #a99a74;padding:4px 8px;width:200px}input[type=checkbox]{width:19px;height:19px;accent-color:var(--r)}label:last-of-type{margin-bottom:10px}
+.box .warn{font-size:14.5px;margin:12px 0 0}.box #rec:empty{display:none}kbd{font:inherit;border:1px solid #6d5d40;padding:0 6px}.keys{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:15.5px;margin:4px 0 12px}
+#read{align-items:center;justify-content:center;background:#000a;padding:14px}#paper{width:min(900px,96vw);max-height:94vh;overflow:auto;background:#d3c39b;color:#33261a;padding:24px 30px;font:17px/1.45 var(--s)}
+#paper h3{font-size:25px;font-weight:400;margin-bottom:8px}#two{display:flex;gap:26px;flex-wrap:wrap}#two>div{flex:1 1 380px}#two ul{padding-left:20px;margin-top:10px}#two li{margin-bottom:6px}#map{width:300px;height:360px;flex:none}#paper small{display:block;margin-top:12px;font-size:14px}#alb{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}figure{width:104px;background:#efe8d2;padding:5px;font-size:12px;text-align:center;line-height:1.2}figure img{width:100%;display:block;margin-bottom:3px}
+</style>  <link rel="stylesheet" href="../../warungindie-embed.css" />
+</head><body>
+<canvas id="cv" aria-label="Tampilan permainan"></canvas>
+<div id="hud" class="lay"><div id="scot"></div><div id="vf"><i></i><i></i><i></i><i></i><div id="ring"></div><div id="gauge"><div id="ndl"></div></div><div id="flm"></div><div id="rlb"><div id="rl"></div></div></div><div id="lid"></div><div id="white"></div><div id="foto"><canvas width="192" height="116"></canvas><span></span></div><div id="dot"></div><div id="info"></div><div id="pr"></div><div id="bar"><i></i></div><div id="cap" aria-live="polite"></div><div id="snd" aria-live="polite"></div></div>
+<div id="read" class="lay"><div id="paper"></div></div>
+<div id="card" class="lay"><h2></h2><p></p></div>
+<div id="menu" class="lay on"><div class="box"><h1>Foto Arwah</h1>
+ <div id="pMain"><p>Matamu hampir tidak berfungsi. Kamera tua ini melihat lebih banyak daripada yang kamu mau. Pakai headphone.</p>
+  <label>Kesulitan <select id="dif"><option value="0">Santai</option><option value="1">Biasa</option><option value="2">Kelam</option></select></label>
+  <button id="bCont" hidden>Lanjutkan</button><button id="bPlay">Permainan baru</button><button id="bHow">Cara bermain</button><button id="bSet">Pengaturan</button><button id="bFull">Layar penuh</button>
+  <p class="warn">Berisi kejutan mendadak, bunyi keras, kilat kamera (paling banyak dua kali per detik), dan tema kematian, termasuk kematian anak. Kilat dan kejutan bisa dilembutkan di Pengaturan. Tempat dan semua tokohnya karangan.</p><p class="warn" id="rec"></p></div>
+ <div id="pHow" hidden><p>Kumpulkan lima klise dan tenangkan arwah di dalamnya. Arwah hanya terlihat, dan hanya bisa diusir, lewat kamera. Bidikan paling kuat datang tepat sebelum ia menyentuhmu, jadi kamu harus menunggu.</p>
+  <div class="keys"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Berjalan, <kbd>Shift</kbd> berlari</span><span>Mouse / panah</span><span>Menoleh</span><span>Klik kanan / <kbd>Q</kbd></span><span>Angkat kamera (tahan / tekan sekali)</span><span>Klik kiri / <kbd>Spasi</kbd></span><span>Memotret</span><kbd>F</kbd><span>Ganti film biasa atau perak</span><kbd>E</kbd><span>Ambil, buka, simpan</span><kbd>J</kbd><span>Catatan, album, dan denah</span><kbd>Esc</kbd><span>Jeda</span></div>
+  <p>Ruang tunggu aman selama lampunya menyala. Di mejanya kamu bisa menyimpan dan mengisi film.</p><button data-back>Kembali</button></div>
+ <div id="pSet" hidden></div></div></div>
+<div id="pause" class="lay"><div class="box"><h1>Jeda</h1><div id="pPause"><button id="bRes">Lanjutkan</button><button id="bSet2">Pengaturan</button><button id="bFull2">Layar penuh</button><button id="bQuit">Kembali ke menu</button></div><div id="pSet2" hidden></div></div></div>
+<script>const GAME = { key: 'fa_', title: 'Foto Arwah', away: 'Sudah siap? Senyum.',
+ touch: [['E', 'KeyE', 'right:20px;bottom:110px', 1], ['Mata', 'KeyQ', 'right:98px;bottom:70px'], ['Foto', 'Space', 'right:20px;bottom:30px'], ['Film', 'KeyF', 'right:176px;bottom:24px'], ['J', 'KeyJ', 'left:20px;top:56px'], ['II', 'Escape', 'left:98px;top:56px']],
+ pad: { 0: 'KeyE', 2: 'KeyF', 3: 'KeyJ', 4: 'KeyQ', 5: 'Space', 7: 'Space', 9: 'Escape' } };</script>
+<script src="engine.js"></script><script src="audio.js"></script><script src="kendali.js"></script><script src="shell.js"></script><script src="geo.js"></script><script src="art.js"></script><script src="world.js"></script><script src="game.js"></script>
+  <script defer src="../../warungindie-bridge.js"></script>
+</body></html>

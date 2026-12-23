@@ -1,5 +1,5 @@
 import React from 'react';
-import { Globe, Monitor, Zap } from 'lucide-react';
+import { Globe, Monitor, Smartphone, Zap } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { formatIdr } from '../data/games';
 import type { Game } from '../types/game';
@@ -24,6 +24,25 @@ export const GameCard: React.FC<GameCardProps> = ({ game }) => {
           loading="lazy"
           className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
         />
+        <span
+          className={`absolute top-2 left-2 inline-flex items-center gap-1 rounded-[2px] px-1.5 py-0.5 font-mono-tech text-[9px] font-bold uppercase shadow ${
+            game.deviceOptimization === 'desktop'
+              ? 'bg-[#171a21]/90 text-[#66c0f4]'
+              : 'bg-[#132920]/90 text-[#7ee868]'
+          }`}
+        >
+          {game.deviceOptimization === 'desktop' ? (
+            <>
+              <Monitor className="h-2.5 w-2.5" />
+              Desktop Opt
+            </>
+          ) : (
+            <>
+              <Smartphone className="h-2.5 w-2.5" />
+              Mobile Opt
+            </>
+          )}
+        </span>
         {game.webPlayFree && (
           <button
             onClick={(e) => {

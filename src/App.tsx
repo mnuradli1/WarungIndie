@@ -19,13 +19,19 @@ const WarungIndieShell: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [quickFilter, setQuickFilter] = useState<QuickFilter>('all');
   const [selectedGenre, setSelectedGenre] = useState<string>('Semua');
+  const [arcadeDeviceFilter, setArcadeDeviceFilter] = useState<'all' | 'desktop' | 'mobile'>('all');
 
   const liveWebGames = games.filter((g) => Boolean(g.playUrl));
+  const filteredArcadeGames = liveWebGames.filter((g) =>
+    arcadeDeviceFilter === 'all' ? true : g.deviceOptimization === arcadeDeviceFilter
+  );
 
   const handleNavQuickFilter = (f: string) => {
     if (
       f === 'all' ||
       f === 'web' ||
+      f === 'desktop-opt' ||
+      f === 'mobile-opt' ||
       f === 'games-horror' ||
       f === 'gamehorror2' ||
       f === 'paid' ||
@@ -101,9 +107,50 @@ const WarungIndieShell: React.FC = () => {
               </div>
             </section>
 
-            {/* All 10 Playable Web Games Grid in Sharp Steam Capsule Style */}
+            {/* Device Optimization Filter Strip in Web Arcade */}
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#16202d] px-3 py-2">
+              <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
+                <button
+                  onClick={() => setArcadeDeviceFilter('all')}
+                  className={`rounded-[2px] px-3 py-1.5 font-semibold transition ${
+                    arcadeDeviceFilter === 'all'
+                      ? 'bg-[#2a475e] text-white'
+                      : 'text-[#8f98a0] hover:text-white'
+                  }`}
+                >
+                  Semua Game Web ({liveWebGames.length})
+                </button>
+                <button
+                  onClick={() => setArcadeDeviceFilter('desktop')}
+                  className={`rounded-[2px] px-3 py-1.5 font-semibold transition ${
+                    arcadeDeviceFilter === 'desktop'
+                      ? 'bg-[#66c0f4] text-[#171a21]'
+                      : 'bg-[#1b2838] text-[#66c0f4] hover:text-white'
+                  }`}
+                >
+                  🖥️ Desktop Optimized (
+                  {liveWebGames.filter((g) => g.deviceOptimization === 'desktop').length})
+                </button>
+                <button
+                  onClick={() => setArcadeDeviceFilter('mobile')}
+                  className={`rounded-[2px] px-3 py-1.5 font-semibold transition ${
+                    arcadeDeviceFilter === 'mobile'
+                      ? 'bg-[#7ee868] text-[#171a21]'
+                      : 'bg-[#163326] text-[#7ee868] hover:text-white'
+                  }`}
+                >
+                  📱 Mobile Optimized (
+                  {liveWebGames.filter((g) => g.deviceOptimization === 'mobile').length})
+                </button>
+              </div>
+              <span className="text-[11px] text-[#8f98a0]">
+                Player otomatis menyesuaikan Mode Lebar (Desktop) atau Mode HP (Mobile)
+              </span>
+            </div>
+
+            {/* Playable Web Games Grid in Sharp Steam Capsule Style */}
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-              {liveWebGames.map((g) => (
+              {filteredArcadeGames.map((g) => (
                 <div
                   key={g.id}
                   className="group flex flex-col bg-[#16202d] shadow-[0_0_6px_rgba(0,0,0,0.45)]"
@@ -117,6 +164,15 @@ const WarungIndieShell: React.FC = () => {
                       alt={g.title}
                       className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
                     />
+                    <span
+                      className={`absolute top-2 right-2 rounded-[2px] px-2 py-0.5 font-mono-tech text-[9px] font-bold uppercase ${
+                        g.deviceOptimization === 'desktop'
+                          ? 'bg-[#171a21]/90 text-[#66c0f4]'
+                          : 'bg-[#132920]/90 text-[#7ee868]'
+                      }`}
+                    >
+                      {g.deviceOptimization === 'desktop' ? '🖥️ DESKTOP OPT' : '📱 MOBILE OPT'}
+                    </span>
                     <span className="absolute top-2 left-2 rounded-[2px] bg-[#171a21]/90 px-2 py-0.5 font-mono-tech text-[10px] font-bold text-[#f5a623]">
                       {g.episodeCode}
                     </span>

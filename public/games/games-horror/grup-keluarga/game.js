@@ -1,0 +1,284 @@
+'use strict';
+/* Aturan malam: siapa datang, apa yang salah padanya, dan apa yang naik tangga. */
+const CFG = [
+  { F: 3, bad: 4, sabar: 120, bat: 86, dr: .035, naik: 2, C: 0, bisik: 1, dua: 1 },
+  { F: 4, bad: 3, sabar: 92, bat: 74, dr: .045, naik: 2, C: 0, bisik: 1, dua: .75 },
+  { F: 5, bad: 2, sabar: 72, bat: 66, dr: .052, naik: 3, C: 1, bisik: .5, dua: .45 }
+];
+let G = null, K = null, B = null, T = null, F = null, X = null, V = null, lay = 'Grup', nyala = true, gelapT = 0, amb = null, mus = null, wkt = 0, lampu = 0, tatap = 0, sosok = 0, buka = 0, scr = 0, petaT = 0, bk = 0, kn = 0;
+const Z = () => CFG[G.dif], N = () => 5 + Z().F, aft = (t, f, tag) => jobs.push({ t: now + t, f, tag }), batal = tag => jobs = jobs.filter(j => j.tag !== tag);
+const di = id => G.in[id] === 'asli', orangDalam = () => HIDUP.filter(di), petik = s => s.replace(/\n/g, ' ');
+
+/* ---------- bunyi ponsel ---------- */
+const bny = {
+  pesan() { Snd.tone({ f: 784, d: .16, g: .13 }); Snd.tone({ f: 1047, d: .3, g: .12, t: .09 }); }, kirim() { Snd.tone({ f: 520, f2: 700, d: .09, g: .1 }); },
+  ibu() { Snd.tone({ f: 784, f2: 700, d: .5, g: .1 }); Snd.tone({ f: 1047, f2: 880, d: .9, g: .08, t: .12 }); }, tut() { Snd.tone({ f: 425, d: .9, g: .08 }); },
+  dering(salah) { [0, .18, .36].forEach(t => { Snd.tone({ type: 'triangle', f: salah ? 622 : 659, d: .16, g: .2, t }); Snd.tone({ type: 'triangle', f: salah ? 880 : 988, d: .16, g: .16, t: t + .09 }); }); bny.getar(); },
+  getar() { Snd.noise({ type: 'lowpass', f: 210, d: .35, g: .3 }); getar(90); }, bel() { Snd.tone({ f: 932, d: 1.1, g: .16 }); Snd.tone({ f: 740, d: 1.4, g: .16, t: .45 }); },
+  kunci() { Snd.fx.click(); Snd.noise({ f: 420, d: .16, g: .5, t: .12 }); Snd.tone({ f: 140, f2: 80, d: .16, g: .4, t: .12 }); }, derit() { Snd.fx.creak(Snd.once(-3, 0, -1, { ref: 2 })); },
+  langkah(k = 1) { Snd.noise({ f: 190, d: .2, g: .9 * k, to: Snd.once(-2, 0, -.6, { ref: 1.6 }) }); Snd.tone({ f: 72, f2: 44, d: .18, g: .5 * k }); }
+};
+const getar = ms => { if (!opt.shake) return; try { if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(ms); } catch (e) { } };
+
+/* ---------- obrolan ---------- */
+const jam = () => { const s = 286 / N(), m = 1367 + Math.min(286, G.ci * s + Math.min(s * .85, (G.tk || 0) * .16)); return String((m / 60 | 0) % 24).padStart(2, '0') + '.' + String(m % 60 | 0).padStart(2, '0'); };
+function gmbr(d) { return d.j === 'keluarga' ? Gbr.keluarga(d.n) : d.j === 'dalam' ? Gbr.dalam(d.n) : Gbr.teras(d.id, d.t, d.sd); }
+function gel(id, sd) { const c = Gbr.cvs(130, 26), g = c.getContext('2d'); g.fillStyle = ORG[id].w; for (let i = 0; i < 32; i++) { const h = 3 + Math.abs(Math.sin(i * 1.7 + sd) * Math.cos(i * .6 + sd * 3)) * 20; g.fillRect(i * 4, 13 - h / 2, 2.4, h); } return c; }
+function bubble(m, i) {
+  const e = document.createElement('div'); if (m.f === 'sis') { e.className = 'sis' + (m.p ? ' p' : ''); e.textContent = m.t; return e; }
+  const prv = G.log[i - 1]; e.className = 'm ' + m.f + (prv && prv.f === m.f && !m.pr ? ' sm' : ''); const b = document.createElement('b'); b.textContent = ORG[m.f].n + (m.pr ? ' (pesan pribadi)' : ''); b.style.color = m.f === 'asing' || m.f === 'ibu' ? '' : ORG[m.f].w; if (m.f !== 'aku') e.append(b);
+  if (m.k === 'foto') { const q = document.createElement('button'), c = gmbr(m.d); c.className = 'f'; q.append(c); q.setAttribute('aria-label', 'Lihat foto'); q.onclick = () => bukaFoto(m.d); e.append(q); }
+  else if (m.k === 'suara') { const q = document.createElement('button'); q.className = 'vn'; q.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#2c2f55"/><path d="M9.500 7v10l8-5z" fill="#fff"/></svg>'; q.append(gel(m.f, m.d.sd)); q.setAttribute('aria-label', 'Putar pesan suara'); const tr = document.createElement('div'); tr.className = 'tr'; if (m.d.dgr) tr.textContent = trans(m); q.onclick = () => putar(m, tr); e.append(q, tr); }
+  else e.append(m.t); const s = document.createElement('small'); s.textContent = m.j; e.append(s); return e;
+}
+const LTR = { null: '[hujan di latar] ', senyap: '[tidak ada hujan sama sekali di latarnya] ', ulang: '[kalimat yang sama diulang dengan nada yang persis sama] ', dua: '[dua suara bicara bersamaan] ', mundur: '[napasnya terbalik, terdengar masuk saat bicara] ' };
+const trans = m => (opt.cap ? LTR[m.d.t] || '[hujan di latar] ' : '') + '“' + (m.d.t === 'ulang' ? m.t + '. ' + m.t : m.t) + '”';
+function putar(m, tr) {
+  if (!m.d.dgr) pakai(1); m.d.dgr = 1; tr.textContent = trans(m); gulung(); const o = ORG[m.f], d = m.d.t, to = null;
+  if (d !== 'senyap') { Snd.noise({ type: 'highpass', f: 1500, a: .1, d: 4.5, g: .16 }); Snd.noise({ f: 600, a: .1, d: 4.5, g: .12 }); }
+  const L = Snd.voice(m.t, o.f, to, { g: .55, step: .13, max: 22, breath: d === 'mundur' ? 1.4 : .1, fall: d === 'mundur' ? 1.35 : .93 }); if (d === 'dua') Snd.voice(m.t, o.f * .53, to, { g: .5, step: .13, max: 22 }); if (d === 'ulang') Snd.voice(m.t, o.f, to, { g: .55, step: .13, max: 22, t: L + .25 });
+}
+function gulung() { const l = $('#log'); l.scrollTop = l.scrollHeight; }
+function kirim(m) {
+  m.j = jam(); G.log.push(m); if (G.log.length > 170) G.log.splice(0, 40); const l = $('#log'), e = bubble(m, G.log.length - 1); l.insertBefore(e, $('#tik')); while (l.children.length > 120) l.firstChild.remove(); gulung();
+  if (m.f === 'aku') bny.kirim(); else if (m.f !== 'sis') { m.f === 'ibu' ? bny.ibu() : bny.pesan(); if (lay !== 'Grup') tanda('Grup', 1); if (!nyala) cue('ponsel bergetar'); }
+}
+const sis = (t, p) => kirim({ f: 'sis', t, p }), tx = (f, t, a) => kirim(Object.assign({ f, t }, a)), aku = t => kirim({ f: 'aku', t });
+const foto = (f, d) => kirim({ f, t: '', k: 'foto', d }), suara = (f, t, c) => kirim({ f, t, k: 'suara', d: { t: c || null, sd: Math.random() * 9 } });
+function ngetik(id) { const n = id && ORG[id].n + ' sedang mengetik…'; $('#sub').textContent = n || (anggota() + ' anggota'); $('#sub').classList.toggle('tik', !!id); $('#tik').textContent = n || ''; show('#tik', id); if (id && $('#log').scrollHeight - $('#log').scrollTop - $('#log').clientHeight < 90) gulung(); }
+const anggota = () => 8 - Object.keys(G.lost).length;
+/* rangkaian pesan: [jeda, pengirim, isi]. Isi boleh berupa fungsi. */
+function bicara(L, done, tag = 'cerita') { let i = 0; const lanjut = () => { if (i >= L.length) { ngetik(); done && done(); return; } const [w, f, t] = L[i++], isF = typeof t === 'function', n = isF ? 1.1 : clamp(String(t).length * .036, .7, 2.5); aft(w, () => { if (f) ngetik(f); aft(f ? n : 0, () => { ngetik(); isF ? t() : tx(f, t); lanjut(); }, tag); }, tag); }; lanjut(); }
+/* balasan cepat */
+function tanya(L) { const b = $('#balas'); b.innerHTML = ''; L.forEach((o, i) => { const q = document.createElement('button'); q.textContent = o.t; if (o.bhy) q.className = 'bhy'; q.onclick = () => { if (T || B) return; b.innerHTML = ''; if (!o.diam) aku(o.isi || o.t); o.f && o.f(); }; b.append(q); }); gulung(); }
+
+/* ---------- layar ---------- */
+function ke(t) { if (lay !== t) Snd.fx.tick(null); lay = t; for (const s of ['Grup', 'Telp', 'Peta', 'Pintu']) { show('#s' + s, s === t); } $$('nav [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t)); tanda(t, 0); tatap = 0; if (t === 'Telp') kontak(); if (t === 'Peta') { if (wkt - petaT > 15) { pakai(1); petaT = wkt; } } if (t === 'Grup') gulung(); bk = 0; ui(); }
+const tanda = (t, on) => $(`nav [data-t=${t}]`).classList.toggle('ada', !!on);
+const pakai = n => { G.bat = Math.max(0, G.bat - n); };
+function status(id) { if (id === 'ibu') return 'terakhir dilihat: sekarang'; if (G.lost[id]) return 'dikeluarkan dari grup'; if (K && K.on && K.who === id) return 'mengaku di depan pintu'; if (G.in[id]) return 'di dalam rumah'; return 'masih di jalan'; }
+function kontak() { const e = $('#ktk'); e.innerHTML = ''; for (const id of ['raka', 'wiwik', 'darto', 'sisi', 'mbah', 'bapak', 'ibu']) { const b = document.createElement('button'); b.className = 'ko'; b.dataset.id = id; const s = document.createElement('span'); s.innerHTML = `${ORG[id].n}<small>${status(id)}</small>`; b.append(Gbr.avatar(id), s); b.onclick = () => profil(id); e.append(b); } }
+function profil(id) {
+  const e = $('#prof>div'), o = ORG[id]; e.innerHTML = ''; const h = document.createElement('div'); h.className = 'pf'; const t = document.createElement('div'); t.innerHTML = `<h2>${o.n}</h2>${o.ap}<br>${status(id)}`; h.append(Gbr.avatar(id), t);
+  const n = document.createElement('div'); n.id = 'nt'; n.innerHTML = '<b>Catatan Ibu di kontak ini</b>'; n.append(id === 'ibu' ? 'Kartu nomor ini masih ada di laci kamar Ibu. Tulisan ini bukan tulisanmu.' : o.note); e.append(h, n);
+  const tb = (t, c, f, off) => { const b = document.createElement('button'); b.className = 'tb ' + c; b.textContent = t; b.disabled = !!off; b.onclick = f; e.append(b); return b; };
+  tb('Telepon (3% baterai)', '', () => { tutup('#prof'); telepon(id); }, !!V); if (K && K.on && K.who === id) { tb('Buka pintu untuk ' + o.n, 'y', () => { tutup('#prof'); bukaPintu(); }); const b = tb('Keluarkan dari grup', 'n', () => { if (!b.y) { b.y = 1; b.textContent = 'Yakin? Tekan sekali lagi'; } else { tutup('#prof'); keluarkan(); } }); } tb('Tutup', '', () => tutup('#prof')); show('#prof', true); if (H.kb) $('#prof .tb').focus();
+}
+const tutup = id => show(id, false);
+/* melihat foto dari dekat */
+const TITIK = [[0, 0, 1], [.5, .4, 2.3], [.22, .68, 2.3], [.8, .32, 2.3], [.5, .9, 2.3]], TTK2 = [[0, 0, 1], [.3, .4, 2.2], [.72, .4, 2.2], [.5, .5, 2.6]]; let fi = 0, ft = null;
+function bukaFoto(d) { const e = $('#foto>div'), c = gmbr(d); e.innerHTML = ''; e.append(c); ft = { c, d, t: 0, x: 0, y: 0, z: 1 }; fi = 0; show('#foto', true); atur(0, 0, 1); let p = null, gs = 0; e.onpointerdown = q => { p = [q.clientX, q.clientY]; gs = 0; }; e.onpointermove = q => { if (!p || !q.buttons) return; const dx = q.clientX - p[0], dy = q.clientY - p[1]; gs += Math.abs(dx) + Math.abs(dy); p = [q.clientX, q.clientY]; if (ft.z > 1) { const r = c.getBoundingClientRect(); atur(ft.x - dx / r.width, ft.y - dy / r.height, ft.z); } }; e.onpointerup = q => { if (gs < 9 && p) { const r = c.getBoundingClientRect(); ft.z > 1 ? atur(0, 0, 1) : atur((q.clientX - r.left) / r.width, (q.clientY - r.top) / r.height, 2.4); } p = null; }; if (H.kb) $('#fz').focus(); }
+function atur(x, y, z) { const e = $('#foto>div'), w = e.clientWidth, h = e.clientHeight, ch = w * ft.c.height / ft.c.width; ft.x = clamp(x, 0, 1); ft.y = clamp(y, 0, 1); ft.z = z; ft.c.style.top = '0'; ft.c.style.transform = z === 1 ? `translate(0,${(h - ch) / 2}px)` : `translate(${w / 2 - ft.x * w * z}px,${h / 2 - ft.y * ch * z}px) scale(${z})`; }
+
+/* ---------- telepon ---------- */
+function panggil(id, st) { const c = $('#call canvas'); c.getContext('2d').drawImage(Gbr.avatar(id), 0, 0); $('#call h2').textContent = ORG[id].n; $('#cs').textContent = st; $('#ct').textContent = ''; $('#cb').innerHTML = ''; show('#call', true); tutup('#foto'); tutup('#prof'); }
+function tomb(L) { const e = $('#cb'); e.innerHTML = ''; for (const [t, c, f] of L) { const b = document.createElement('button'); b.className = 'tb ' + c; b.textContent = t; b.onclick = f; e.append(b); } if (H.kb) e.firstChild.focus(); }
+function akhiri() { V = null; show('#call', false); batal('telp'); ui(); }
+function ucap(id, t, o) { $('#ct').textContent = t; Snd.voice(t, ORG[id].f, null, Object.assign({ g: .5, step: .12, max: 26 }, o)); }
+function telepon(id) {
+  if (V || B) return; pakai(3); V = { id, keluar: 1 }; panggil(id, 'Memanggil…'); bny.tut(); tomb([['Batal', 'n', akhiri]]); aft(1.6, bny.tut, 'telp');
+  aft(2.8, () => {
+    $('#cs').textContent = 'Tersambung'; const o = ORG[id]; V.sambung = 1;
+    if (id === 'ibu') { ucap('ibu', G.laci ? '[Berdering. Tidak diangkat.]' : '[Berdering. Dering yang sama terdengar pelan dari laci kamar sebelah, lalu berhenti, seperti ada yang mengangkatnya.]', { whisper: true, breath: 1.2 }); G.laci = 1; Snd.fx.creak(Snd.once(3, 1, 0, { ref: 2 })); tomb([['Tutup', 'n', akhiri]]); return; }
+    if (F && id === 'bapak') { ucap(id, 'Nara? Bapak masih di jembatan, hujannya deras sekali. Menulis apa? Bapak tidak menulis apa-apa sejak tadi.'); F.bukti = 1; tomb([['Tutup', 'n', akhiri]]); return; }
+    if (G.lost[id] && !(K && K.who === id)) { $('#ct').textContent = '[Diangkat. Hanya napas, dan jauh di belakangnya ada yang memanggil namamu.]'; Snd.voice('haaa haaa', 60, null, { whisper: true, breath: 1.4, step: .5, g: .8 }); tomb([['Tutup', 'n', akhiri]]); return; }
+    if (!(K && K.on && K.who === id)) { ucap(id, tulisLisan(id, G.in[id] ? pick(['Aku di bawah, kok telepon? Sudah, kamu istirahat.', 'Ruang tamu aman. Cuma jamnya mati terus.']) : pick(['Masih di jalan, hujannya deras, suaramu putus-putus.', 'Masih muter lewat jembatan. Jangan tidur dulu ya.']))); tomb([['Tutup', 'n', akhiri]]); return; }
+    const salah = K.bad.includes('telepon'), bocor = G.leak[id]; ucap(id, salah ? pick(['Halo… halo… halo.', 'Iya. Aku. Bukakan.']) : tulisLisan(id, 'Halo, Nara? Bukakan dong, aku di depan.')); K.telp = 1;
+    const men = () => tomb([[o.tanya, '', () => { ucap(id, salah && !bocor ? o.slh : o.jwb, salah ? { breath: .5 } : {}); men2(); }], ['Kamu sekarang di mana?', '', () => { ucap(id, salah ? 'Di depan. Kamu di kamar yang mana?' : 'Di teras, dekat pot. Basah semua.'); men(); }], ['Tutup', 'n', akhiri]]), men2 = () => tomb([['Tutup', 'n', akhiri]]); men();
+  }, 'telp');
+}
+const tulisLisan = (id, t) => id === 'mbah' ? 'Ngger… ' + t : id === 'raka' ? t.replace(/\bAku\b/g, 'Gua').replace(/\baku\b/g, 'gua') : ({ wiwik: 'Tante', darto: 'Om', bapak: 'Bapak' }[id] ? t.replace(/\b[Aa]ku\b/g, { wiwik: 'Tante', darto: 'Om', bapak: 'Bapak' }[id]) : t);
+/* panggilan masuk */
+function masuk(id, done) {
+  if (V) akhiri(); V = { id, dering: 9, n: 0, done }; panggil(id, id === 'aku' ? 'Nomormu sendiri menelepon' : 'Panggilan masuk'); if (!nyala) layar(true); const beres = () => { const d = V && V.done; akhiri(); d && aft(2, d); };
+  V.lewat = () => { sis('Panggilan tidak terjawab dari ' + ORG[id].n); beres(); };
+  tomb([['Angkat', 'y', () => {
+    V.dering = 0; $('#cs').textContent = 'Tersambung';
+    if (id === 'ibu') { G.percaya++; dekat(-1); Snd.duck(8); Snd.fx.hum(); $('#ct').textContent = '[Hujan. Seseorang bersenandung pelan, lagu yang dulu dipakai Ibu supaya kamu tidur.]'; cue('senandung', 5); aft(6, () => { $('#ct').textContent = pick(['“…na ra… sa tu sa ja yang sa lah… bu kan di a…”', '“…ja ngan bi lang ka mu di ma na…”']); Snd.voice('na ra sa tu sa la bu ka di a', 200, null, { whisper: true, breath: .9, step: .3, g: .6 }); }, 'telp'); aft(11, beres, 'telp'); tomb([['Tutup', 'n', beres]]); }
+    else { dekat(1); $('#ct').textContent = id === 'aku' ? '“Halo? Ini Nara. Kamu siapa, kok ada di kamarku?”' : '[Napas. Lalu bunyi tangga dari dalam telepon, dan bunyi yang sama dari luar kamarmu.]'; id === 'aku' ? Snd.voice('halo ini nara kamu siapa ada di kamarku', 168, null, { g: .5, step: .13 }) : (Snd.voice('haaa', 55, null, { whisper: true, breath: 1.5, step: 1, g: .8 }), bny.derit()); aft(5, beres, 'telp'); tomb([['Tutup', 'n', beres]]); }
+  }], ['Tolak', 'n', () => { sis('Kamu menolak panggilan dari ' + ORG[id].n); beres(); }]]);
+}
+
+/* ---------- orang di depan pintu ---------- */
+const KEJ = { foto: ['cermin', 'jari', 'mata', 'bayang', 'dalam', 'pundak'], suara: ['senyap', 'ulang', 'dua', 'mundur'], pintu: ['tinggi', 'balik', 'kaki', 'kosong', 'banyak'], peta: ['jauh', 'makam', 'dobel'] };
+const jarang = (k) => { const L = KEJ[k].filter(x => !G.pernah.includes(x)), x = pick(L.length ? L : KEJ[k]); G.pernah.push(x); return x; };
+function rencana(d) { const n = CFG[d].F; let L; do { L = mix([...Array(4).fill('A'), ...Array(n - 1).fill('P')]); } while (/AAA|PPP/.test('AP' + L.join(''))); return ['A', 'P', ...L]; }
+function kasus() {
+  if (HIDUP.every(id => G.lost[id])) return tamat('sendiri'); if (G.ci >= N()) return penutup();
+  G.tk = 0; simpan(); const sisa = G.urut.filter(id => !G.in2[id] && !G.lost[id]); let real = G.plan[G.ci] === 'A' && sisa.length > 0, who;
+  if (real) who = sisa[0]; else { const sdh = HIDUP.filter(id => G.in2[id] || G.lost[id]), blm = sisa, C = mix([...blm, ...(G.ci > 2 ? sdh : []), ...(G.ci > 1 ? ['bapak'] : [])]).filter(x => x !== G.akhirP); who = G.ci === 1 ? 'sisi' : C[0] || 'bapak'; if (G.ci === 1 && G.lost.sisi) who = 'wiwik'; G.akhirP = who; }
+  const ch = mix(['teks', 'suara', 'telepon', 'peta', 'pintu', ...(who === 'mbah' ? [] : ['foto'])]); let bad = []; if (!real) { bad = ch.slice(0, Z().bad); const mudah = ['teks', 'foto', 'suara']; if (G.dif < 2 && !bad.some(b => mudah.includes(b))) bad[0] = who === 'mbah' ? 'suara' : pick(mudah); }
+  const o = ORG[who]; K = { who, real, bad, sisa: Z().sabar, max: Z().sabar, on: false, t: 0, ph: bad.includes('foto') ? jarang('foto') : null, su: bad.includes('suara') ? jarang('suara') : null, pi: bad.includes('pintu') ? jarang('pintu') : null, pe: bad.includes('peta') ? jarang('peta') : null, sd: Math.random() * 9 | 0 };
+  if (K.pe === 'dobel' && G.in2[who]) K.pe = 'makam'; const teks = !bad.includes('teks'), mb = who === 'mbah' && teks, kt = (s) => mb ? () => suara(who, s.toLowerCase(), K && K.su) : tulis(who, s, teks), L = [];
+  if (G.lost[who] && !real) L.push([1, who, kt('Kenapa aku dikeluarkan? Aku masih di sini.')]); else if (G.in[who] === 'palsu' && real) L.push([1, who, kt('Kok di grup ditulis aku sudah di dalam? Aku baru sampai.')]);
+  L.push([1.5, who, kt(o.tiba[0])], [1, who, kt(o.tiba[1])]); if (who !== 'mbah') L.push([1.4, who, () => foto(who, { j: 'teras', id: who, t: K.ph, sd: K.sd })]); if (!mb) L.push([1.6, who, () => suara(who, o.vn, K.su)]);
+  bicara(L.slice(0, -2), () => { K.on = true; bny.bel(); cue('bel pintu'); tanda('Pintu', 1); ui(); bicara(L.slice(-2), () => { pilihan(); bisik(); }, 'kasus'); }, 'kasus');
+}
+function pilihan() {
+  const o = ORG[K.who], teks = !K.bad.includes('teks'), P = K.pl = K.pl || {}, mb = K.who === 'mbah', j = s => mb && teks ? suara(K.who, s.toLowerCase(), K.su) : tx(K.who, tulis(K.who, s, teks)), lagi = () => aft(1.2, () => K && K.on && pilihan(), 'kasus'), L = [];
+  if (!P.a) L.push({ t: 'Sebentar, aku cek dulu ya.', f() { P.a = 1; K.sisa = Math.min(K.max, K.sisa + 12); aft(1.8, () => j(K.real ? o.vh : pick(['Tidak usah dicek.', 'Kenapa harus dicek. Buka saja.', 'Iya. Aku tunggu. Aku bisa menunggu lama sekali.'])), 'kasus'); lagi(); } });
+  if (!P.b) L.push({ t: mb ? 'Mbah, coba kirim suara lagi.' : 'Kirim satu foto lagi dong.', f() { P.b = 1; K.sisa = Math.max(9, K.sisa - 6); const d = Math.random() < Z().dua; aft(3, () => { if (mb) suara('mbah', K.real ? 'iki lho ngger, mbah, kademen' : 'nara nara nara', K.real ? null : K.su || (d ? jarang('suara') : null)); else foto(K.who, { j: 'teras', id: K.who, t: K.real ? null : d ? jarang('foto') : null, sd: K.sd + 3 }); }, 'kasus'); lagi(); } });
+  if (!P.c && !K.real && K.who !== 'mbah' && G.dif > 0 && !G.leak[K.who] && !P.z && Math.random() < .5) { P.z = 1; aft(5, () => { if (!K || !K.on) return; j(`Buktikan dulu kamu benar Nara. ${o.tanya.replace('Kamu', 'Aku').replace(/kamu/g, 'aku').replace('Tante', 'Tante')} Tulis di sini.`); tanya([{ t: `Tulis: “${o.kunci}”`, isi: o.kunci + '. Masa lupa.', f() { G.leak[K.who] = 1; lagi(); } }, { t: 'Kamu dulu yang jawab.', f() { aft(1.6, () => j('…'), 'kasus'); lagi(); } }]); }, 'kasus'); }
+  if (!P.c) L.push({ t: 'Aku di kamar atas, kakiku sakit.', f() { P.c = 1; if (!K.real) { dekat(1); aft(2, () => j('Kamar atas. Yang pintunya ada tulisan namamu.'), 'kasus'); } else { K.sisa = Math.min(K.max, K.sisa + 18); aft(2, () => j('Jangan turun kalau begitu.'), 'kasus'); } lagi(); } });
+  tanya(L);
+}
+/* Ibu mencoba memberi tahu saluran yang salah */
+function bisik() {
+  aft(R(11, 20), () => {
+    if (!K || !K.on) return; if (!K.real && G.ci >= 4 && G.dif && !G.neat) { G.neat = 1; bicara([[.2, 'ibu', 'Itu benar dia. Bukakan pintunya, Nak.']], null, 'kasus'); return; }
+    if (Math.random() > Z().bisik && G.ci > 1) return; ngetik('ibu'); aft(R(2.5, 4.5), () => { if (!K) return; ngetik(); tx('ibu', pick(BISIK[K.real ? 'asli' : pick(K.bad)])); }, 'kasus');
+  }, 'kasus');
+}
+function selesai() { batal('kasus'); ngetik(); $('#balas').innerHTML = ''; const k = K; K = null; lampu = 0; tatap = 0; tanda('Pintu', 0); if (V && V.keluar) akhiri(); G.ci++; ui(); return k; }
+const sebab = k => 'Itu bukan ' + ORG[k.who].n + ': ' + k.bad.map(b => PETUNJUK[b]).join(', ') + '.';
+function bukaPintu() {
+  if (!K || !K.on || B) return; const k = selesai(), o = ORG[k.who], mb = k.who === 'mbah'; bny.kunci(); sis('Kamu membuka pintu untuk ' + o.n); ke('Grup');
+  if (k.real) { G.in[k.who] = 'asli'; G.in2[k.who] = 1; G.benar++; bicara([[3, k.who, mb ? () => suara('mbah', o.masuk.toLowerCase()) : tulis(k.who, o.masuk)]], () => aft(3, antara)); }
+  else { if (!G.in[k.who]) G.in[k.who] = 'palsu'; G.palsu++; Snd.duck(5); bicara([[3.5, k.who, tulis(k.who, o.masuk, !k.bad.includes('teks'))], [3, null, () => { bny.langkah(1.3); cue('langkah basah di lantai bawah, lebih dari dua kaki'); sis(sebab(k), 1); dekat(Z().naik); }]], () => aft(4, antara)); }
+}
+function keluarkan() {
+  if (!K || !K.on || B) return; const k = selesai(), o = ORG[k.who]; Snd.tone({ f: 330, f2: 160, d: .3, g: .16 }); sis('Kamu mengeluarkan ' + o.n + ' dari grup'); ke('Grup');
+  if (k.real) { G.lost[k.who] = 1; G.salah++; if (G.in[k.who] === 'palsu') delete G.in[k.who]; aft(3.2, () => { Snd.duck(5); k.who === 'mbah' ? kirim({ f: 'mbah', t: o.hilang.toLowerCase(), k: 'suara', pr: 1, d: { t: null, sd: 2 } }) : tx(k.who, tulis(k.who, o.hilang).replace('\n— Bapak', ''), { pr: 1 }); }); aft(6.5, () => { sis(o.n + ' yang asli tertinggal di luar.', 1); Snd.gong(70, .25); }); aft(10, antara); }
+  else { G.benar++; dekat(-1); aft(2.5, () => { Snd.fx.knock(Snd.once(-1, -2, -4, { ref: 3 }), 2, .3); cue('sesuatu memukul pintu depan, lalu pergi'); sis(sebab(k), 1); }); const inn = di(k.who); aft(5.5, () => { if (k.who === 'bapak') { sis('Bapak bergabung lewat tautan undangan'); bicara([[1, 'bapak', tulis('bapak', 'Nara, Bapak kok keluar dari grup? Bapak masih di jalan.')]], () => aft(2, antara)); } else if (G.lost[k.who]) antara(); else { sis('Kamu menambahkan ' + o.n + ' kembali'); const t = inn ? 'Aku di ruang tamu dari tadi. Yang di luar itu siapa?' : 'Tadi akunku keluar sendiri. Aku masih di jalan.'; k.who === 'mbah' ? suara('mbah', 'ngger, sing neng njaba mau sopo') : 0; bicara(k.who === 'mbah' ? [] : [[1.5, k.who, tulis(k.who, tulisLisan(k.who, t))]], () => aft(2.5, antara)); } }); }
+}
+function terlambat() {
+  const k = selesai(), o = ORG[k.who]; sis(o.n + ' berhenti menunggu'); if (k.real) { G.lost[k.who] = 1; G.salah++; bicara([[2, k.who, k.who === 'mbah' ? () => suara('mbah', 'yo wis ngger, mbah lewat mburi wae') : tulis(k.who, 'Ya sudah, aku lewat pintu belakang saja.')], [4, null, () => { Snd.voice('aaa', o.f, Snd.once(2, 0, -6, { ref: 2 }), { g: .5, step: .5 }); cue('teriakan pendek dari kebun belakang'); sis(o.n + ' yang asli tidak pernah sampai ke pintu belakang.', 1); }]], () => aft(4, antara)); }
+  else { bny.kunci(); cue('gagang pintu depan diputar berkali-kali'); aft(3, () => { sis(sebab(k), 1); dekat(1); aft(4, antara); }); }
+}
+
+/* ---------- ancaman ---------- */
+const DMN = ['di luar pagar', 'di pagar', 'di teras', 'di ruang tamu', 'di tangga', 'di depan kamarmu'];
+function dekat(n) { const a = G.C; G.C = clamp(G.C + n, 0, 5); if (G.C > a) { G.puncak = Math.max(G.puncak, G.C); bny.langkah(1); getar(60); if (G.C >= 3) tanda('Pintu', 1); aft(1.4, () => { bny.langkah(.8); cue(G.C >= 5 ? 'pintu kamarmu terbuka' : 'langkah, sekarang ' + DMN[Math.min(5, G.C + 1)]); }); if (G.C >= 5) { batal('cerita'); batal('kasus'); K = null; aft(2.4, () => tertangkap()); } } ui(); }
+function tertangkap() { if (!nyala) layar(true); Snd.duck(3); cue('senyap'); jobs = []; B = null; T = null; akhiri(); aft(2.2, () => { muka(1); aft(1.3, () => tamat('kamar')); }); }
+function muka(k) { const c = $('#cMuka'); mk = { t: 0, k }; Gbr.muka(c.getContext('2d'), c.width, c.height, opt.soft ? 0 : .2); show('#muka', true); Snd.fx.scream(opt.soft ? .3 : 1); getar(250); if (opt.shake && !opt.soft) { $('#hp').classList.remove('getar'); void $('#hp').offsetWidth; $('#hp').classList.add('getar'); } }
+let mk = null;
+/* ia naik: matikan layar sampai langkahnya menjauh */
+function buru(done, pertama) {
+  const go = () => { if (V) akhiri(); tutup('#foto'); B = { ph: 'tanda', t: pertama ? 8 : [7, 5.5, 4.2][G.dif], done, n: 0, on: 0 }; Snd.duck(12); bny.derit(); cue('papan tangga berderit', 5); ui(); };
+  pertama ? bicara([[1, orangDalam()[0] || 'bapak', () => { const w = orangDalam()[0] || 'bapak'; w === 'mbah' ? suara('mbah', 'ngger, sing munggah tangga kuwi sopo') : tx(w, tulis(w, w === 'bapak' ? 'Nara, siapa yang naik tangga? Di peta ada titik tanpa nama.' : 'Nara, yang naik tangga itu kamu?')); }], [1.6, 'ibu', 'ma ti kan la yar']], go) : go();
+}
+function langkahBuru() {
+  B.t -= dt; const b = B; b.s = (b.s || 0) - dt;
+  if (b.ph === 'tanda') { sosok = 0; if (b.s < 0) { b.s = 1.15; bny.langkah(.4 + .4 * (1 - b.t / 7)); if (b.t < 3) bny.derit(); } if (b.t <= 0) { b.ph = 'lewat'; b.t = b.L = R(8, 11) + G.C * .7; b.s = 0; b.i = 0; } return; }
+  if (b.ph === 'lewat') {
+    const u = 1 - b.t / b.L; b.a = Math.sin(clamp(u * 1.15, 0, 1) * Math.PI); if (b.s < 0) { b.s = 2.3; const C = ['gagang pintu kamarmu diputar', 'langkah di samping tempat tidur', 'napas, dekat sekali', 'ia diam. ia mendengarkan']; cue(C[Math.min(3, b.i++)], 2.2); b.i === 1 ? Snd.fx.door(Snd.once(-2, 1, 0, { ref: 1.4 })) : b.i === 3 ? Snd.voice('haaa', 62, Snd.once(-.6, 0, -.3, { ref: .8 }), { whisper: true, breath: 1.4, step: 1, g: .9 }) : bny.langkah(.7); if (b.i > 3) Snd.fx.heart(.5); }
+    if (nyala) { b.on += dt; if (b.on > (opt.soft ? 1.6 : 1.1)) { B = null; muka(1); cue('ia melihat cahaya layarmu', 3); G.tampak++; const d = b.done; dekat(1); aft(6, () => d && d()); } } else b.on = 0;
+    if (b.t <= 0 && B) { b.ph = 'pergi'; b.t = 3; cue('langkah menjauh, turun tangga', 4); bny.langkah(.5); b.s = .8; } return;
+  }
+  b.a = Math.max(0, (b.a || 0) - dt); if (b.s < 0) { b.s = .9; bny.langkah(.25); } if (b.t <= 0) { B = null; G.lolos++; dekat(-1); const d = b.done; ui(); d && aft(1.5, d); }
+}
+function layar(on) { if (nyala === on) return; nyala = on; show('#mati', !on); gelapT = 0; Snd.fx.click(); if (on) { ui(); tutup('#foto'); } }
+/* ponsel mengetik sendiri */
+function ketik(done) { ke('Grup'); tutup('#prof'); tutup('#foto'); const s = pick(['aku sendirian di kamar atas. pintunya tidak dikunci', 'naik saja. aku di kamar paling ujung', 'mereka semua tidur. aku yang masih bangun']); T = { s, n: 0, t: [7.5, 8.5, 9.5][G.dif], done }; Snd.duck(9); cue('ponselmu mengetik sendiri', 3); $('#balas').innerHTML = ''; const b = document.createElement('button'); b.className = 'bhy'; b.textContent = 'Hapus! (tekan terus sampai berhenti)'; b.onclick = hapus; $('#balas').append(b); }
+function hapus() { if (!T) return; T.n = Math.max(0, T.n - 4); Snd.fx.tick(null, true); }
+function jalanKetik() { T.t -= dt; const a = T.n | 0; T.n += dt * [5.5, 8, 10][G.dif]; if ((T.n | 0) !== a) Snd.fx.tick(null); const e = $('#kotak'); e.classList.add('isi'); e.textContent = T.s.slice(0, T.n | 0) + '|'; const d = T.done, up = () => { T = null; e.classList.remove('isi'); e.textContent = 'Tulis pesan'; $('#balas').innerHTML = ''; }; if (T.n >= T.s.length) { const s = T.s; up(); aku(s); dekat(1); aft(3, () => { tx('asing', 'terima kasih.'); aft(3, d); }); } else if (T.t <= 0) { up(); cue('papan ketik diam'); aft(2.5, d); } }
+
+/* ---------- jeda antartamu ---------- */
+function antara() {
+  if (G.C >= 5) return; if (HIDUP.every(id => G.lost[id])) return tamat('sendiri'); const n = G.ci, L = { 2: d => masuk('ibu', d), 3: d => buru(d, 1), 4: d => { G.pin = 1; sis('Pesan yang disematkan disunting'); pinned(); ketik(d); }, 5: fotoGrup, 6: d => masuk('aku', d), 7: d => buru(d), 8: d => masuk('ibu', d), 9: d => ketik(d) }, E = {
+    kirimDalam(d) { const k = { 2: 'tamu', 3: 'tangga', 4: 'kamar' }[G.C]; if (!k || G.kd[k]) return d(); G.kd[k] = 1; bicara([[1.5, null, () => { if (!G.asing) { G.asing = 1; sis('Nomor tidak dikenal bergabung lewat tautan undangan'); } }], [1.5, 'asing', () => foto('asing', { j: 'dalam', n: k })], [1.4, 'asing', { tamu: 'rumahmu bagus', tangga: 'tangganya empat belas ya', kamar: 'nara' }[k]]], () => aft(2.5, d)); },
+    lanjut() { G.C >= 3 && n !== 3 && n !== 7 ? buru(() => aft(R(3, 6), kasus)) : aft(R(4, 8), kasus); }
+  };
+  const mbl = d => { const r = obrol(n); r ? bicara(r, () => aft(1.5, d)) : d(); };
+  mbl(() => E.kirimDalam(() => (L[n] || (d => d()))(E.lanjut)));
+}
+function obrol(n) {
+  const a = orangDalam(), u = pick(a.filter(x => x !== 'mbah')) || null, s = (id, t) => tulis(id, tulisLisan(id, t)); if (!u) return n === 1 ? null : [[1, 'bapak', s('bapak', 'Nara, kok sepi sekali di grup.')]];
+  return { 1: [[1.5, 'ibu~', 3], [1, u, s(u, 'Nomor Ibu ngetik lagi.')]], 2: [[1.5, u, s(u, 'Aku barusan dengar orang jalan di kamar Ibu.')]], 5: null, 6: [[1.5, u, s(u, 'Jamnya mati semua di sini. Berhenti di 03.33.')]], 7: [[1.5, u, s(u, 'Yang di sofa ini siapa ya. Dari tadi diam.')]], 8: [[1.5, u, s(u, 'Nara, kamu barusan turun? Aku lihat punggungmu di dapur.')]] }[n];
+}
+function fotoGrup(d) { const u = orangDalam().filter(x => x !== 'mbah')[0] || 'bapak'; bicara([[1.5, u, tulis(u, 'Coba lihat foto grup. Tadi bukan begitu, kan?')]], () => { segarkan(); let t = 0; const tunggu = () => { t++; if (G.lihatF || t > 12) aft(3, d); else aft(1, tunggu); }; G.lihatF = 0; tunggu(); }); }
+const tahap = () => clamp(Math.floor((G.ci - 1) * .85), 0, 6);
+function segarkan() { const b = $('#fg'), n = G ? tahap() : 0; b.innerHTML = ''; b.append(Gbr.keluarga(n)); }
+function pinned() { const e = $('#pin'); e.innerHTML = '<b>Disematkan Bapak</b> '; if (G.pin) e.innerHTML += '<i>(disunting)</i> '; e.append('ketuk untuk membaca\n' + PIN[G.pin]); }
+
+/* ---------- pukul 03.33 ---------- */
+function penutup() {
+  G.tk = 0; simpan(); G.pin = 2; pinned(); sis('Pesan yang disematkan disunting'); Snd.duck(6); const u = orangDalam().filter(x => x !== 'mbah')[0], s = (id, t) => tulis(id, tulisLisan(id, t)); F = { t: [120, 95, 75][G.dif], on: 0 };
+  bicara([[3, 'bapak', 'Nara. Semua ini gara-gara nomor Ibu.'], [2, 'bapak', 'Kamu adminnya. Keluarkan nomor itu sekarang.'], ...(u ? [[2, u, s(u, 'Iya Nara, keluarkan saja. Aku takut.')]] : []), [2, 'ibu~', 4], [.8, 'ibu', 'ja ngan'], [1.5, 'bapak', 'Itu bukan ibumu. Lihat peta kalau tidak percaya. Dia sudah di depan rumah.']], () => { F.on = 1; pilihAkhir(); bicara([[16, 'ibu', 'te le pon ba pak'], [14, 'bapak', 'Kenapa lama sekali.'], [12, 'bapak', 'Nara.'], [6, 'bapak', 'Nara.']], null, 'akhir'); });
+}
+function pilihAkhir() { tanya([{ t: 'Keluarkan Ibu', diam: 1, bhy: 1, f: () => putus('ibu') }, { t: 'Keluarkan Bapak', diam: 1, bhy: 1, f: () => putus('bapak') }, { t: 'Aku keluar dari grup ini', diam: 1, bhy: 1, f: () => putus('keluar') }]); }
+function putus(p) {
+  batal('akhir'); batal('cerita'); F.on = 0; if (V) akhiri(); ngetik(); Snd.duck(6);
+  if (p === 'ibu') { sis('Kamu mengeluarkan Ibu dari grup'); aft(3, () => tx('bapak', 'Pintar.')); aft(5, () => sis('Kamu bukan lagi admin')); aft(7, () => { bny.kunci(); cue('kunci pintu depan terbuka'); }); aft(9, () => { for (let i = 0; i < 5; i++) aft(i * .32, () => bny.langkah(1)); }); aft(11.2, () => muka(1)); aft(12.6, () => tamat('ibu')); }
+  else if (p === 'keluar') { sis('Kamu keluar'); aft(3, () => { tx('aku', 'hai semua, maaf lama. ini nara'); }); aft(6, () => tx('aku', 'pintunya sudah aku buka ya')); aft(9, () => tamat('keluar')); }
+  else { sis('Kamu mengeluarkan Bapak dari grup'); Snd.fx.knock(Snd.once(-2, 0, -.4, { ref: 1.4 }), 5, .2); cue('pintu kamarmu dipukul dari luar, lalu tidak ada apa-apa'); aft(4, () => { ngetik('ibu'); }); aft(8, () => { ngetik(); tx('ibu', 'pin tar a nak i bu'); Snd.fx.hum(); }); aft(13, () => tamat(HIDUP.every(di) ? 'utuh' : 'kursi')); }
+}
+function tamat(id) {
+  const A = store.get('akhir', []); if (!A.includes(id)) { A.push(id); store.set('akhir', A); } store.del('save'); H.hasil = id; const g = G; henti(); toMenu(); $('#pEnd h2').textContent = AKHIR[id][0]; $('#pEnd p').textContent = AKHIR[id][1]; $('#pEnd p.warn').textContent = `Selamat di dalam: ${HIDUP.filter(i => g.in[i] === 'asli').length} dari 5. Penilaian benar: ${g.benar} dari ${g.ci}. Peniru yang kamu bukakan pintu: ${g.palsu}. Akhir ditemukan: ${A.length} dari 7.`; tab('pEnd'); $('#menu').scrollTop = 0; Snd.gong(id === 'utuh' ? 131 : 65, .3);
+}
+function henti() { if (amb) { for (const k in amb) amb[k].set(0, 1); } B = K = T = F = V = null; nyala = true; for (const i of ['#prof', '#foto', '#call', '#mati', '#muka', '#tamu']) show(i, false); $('#hp').classList.remove('tm'); $('#balas').innerHTML = ''; $('#kotak').textContent = 'Tulis pesan'; $('#kotak').classList.remove('isi'); }
+function simpan() { store.set('save', G); }
+
+/* ---------- tampilan tetap ---------- */
+let uiT = 0;
+function ui() {
+  if (!G || mode === 'menu') return; $('#jam').textContent = jam(); const p = Math.ceil(G.bat); $('#bt').textContent = p + '%'; $('#bt').classList.toggle('lemah', p < 20); $('#pb').hidden = !(G.pb && p < 45); const o = K && K.on, e = $('#tamu'); show('#tamu', o || F && F.on); $('#hp').classList.toggle('tm', !!(o || F && F.on));
+  if (o) { e.firstChild.textContent = ORG[K.who].n + (nyala ? ' minta dibukakan pintu' : ''); e.lastChild.style.transform = `scaleX(${clamp(K.sisa / K.max, 0, 1).toFixed(3)})`; } else if (F && F.on) { e.firstChild.textContent = '03.33. Siapa yang kamu keluarkan?'; e.lastChild.style.transform = `scaleX(${clamp(F.t / 120, 0, 1).toFixed(3)})`; }
+  const s = document.documentElement.style, rd = (clamp(G.ci / N(), 0, 1) * .34 + G.C * .05).toFixed(2); if (ui.rd !== rd) { ui.rd = rd; s.setProperty('--redup', rd); }
+  if (lay === 'Pintu') { const w = o ? ORG[K.who].n : null; $('#pt').textContent = w ? `${w} mengaku ada di depan pintu.` : F ? 'Ada yang berdiri membelakangi pintu.' : 'Tidak ada yang menunggu.'; $('#bBuka').disabled = $('#bKick').disabled = !o; $('#bLampu').disabled = lampu > 0; $('#bKick').textContent = bk ? 'Yakin? Tekan lagi' : 'Keluarkan' + (w ? ' ' + w : ''); $$('#sen span').forEach((q, i) => q.classList.toggle('on', G.C === i + 1 || B && B.ph !== 'tanda' && i === 4 || B && B.ph === 'tanda' && i === 3)); }
+}
+function gambarLayar() {
+  if (lay === 'Pintu') { const g = $('#cPintu').getContext('2d'), o = K && K.on; Gbr.kamera(g, 300, 270, { id: o ? K.who : null, t: o ? K.pi : null, lampu: lampu > 0, tatap: o && !K.real ? clamp((tatap - 5) / 5, 0, 1) : 0, waktu: wkt, jam: jam(), ibu: !!F }); }
+  if (lay === 'Peta') { const L = [], g = $('#cPeta').getContext('2d'), n = N(); HIDUP.concat('bapak').forEach((id, i) => { if (G.lost[id] && !(K && K.who === id)) return; let p, o = K && K.on && K.who === id; const jalan = Gbr.diJalan(id === 'bapak' ? .04 + G.ci * .025 : clamp(.08 + G.ci / n * .62 - i * .03, 0, .86)); if (o) p = K.pe === 'jauh' ? Gbr.diJalan(.2) : K.pe === 'makam' ? [40, 84] : [212, 96]; else p = G.in[id] ? [200 + i * 9, 72 + (i % 2) * 12] : jalan; L.push({ p, w: ORG[id].w, h: ORG[id].n.replace('Tante ', '').replace('Om ', '')[0] }); if (o && K.pe === 'dobel') L.push({ p: Gbr.diJalan(.42), w: ORG[id].w, h: L[L.length - 1].h }); });
+    const u = clamp(G.ci / n, 0, 1), ib = F ? [218, 104] : [lerp(52, 176, u), lerp(74, 100, u)]; L.push({ p: ib, w: '#8f8773', h: 'I' }); if (G.C) L.push({ p: [[250, 118], [240, 106], [214, 80], [222, 74], [226, 68], [226, 68]][G.C], w: '#111', h: '?', pudar: 1 }); Gbr.peta(g, 300, 400, L, wkt); }
+}
+function kunci(g) { const n = store.get('akhir', []).length; g.drawImage(Gbr.keluarga(Math.min(6, 1 + n)), 120, 0, 148, 300, 0, 0, 180, 364); g.fillStyle = '#0a0c1c66'; g.fillRect(0, 0, 180, 364); }
+
+/* ---------- putaran ---------- */
+H.frame = () => {
+  wkt += dt; kn -= dt; const main = mode === 'play' && G;
+  if (main) {
+    if (mk) { mk.t += dt; if (!opt.soft && mk.t < .5) Gbr.muka($('#cMuka').getContext('2d'), 180, 364, .2 + mk.t * 1.6); if (mk.t > (opt.soft ? .8 : 1)) { mk = null; show('#muka', false); } }
+    if (B) langkahBuru(); else { now += dt; runJobs(); if (mode !== 'play') return; }
+    if (T && !B) jalanKetik(); if (V && V.dering > 0 && !B) { V.n -= dt; if (V.n < 0) { V.n = 1.7; bny.dering(V.id !== 'bapak' && V.id !== 'raka'); } V.dering -= dt; if (V.dering <= 0) V.lewat(); }
+    if (K && !B) { K.t += dt; G.tk += dt; if (K.on) { K.sisa -= dt; for (const [q, i] of [[.55, 0], [.24, 1]]) if (K.sisa < K.max * q && !K['l' + i]) { K['l' + i] = 1; const o = ORG[K.who], tk = !K.bad.includes('teks'), t = i && !K.real ? pick(['Aku dengar kamu di atas.', 'Aku bisa lihat cahaya ponselmu dari sini.', 'Buka. Buka. Buka.']) : o.lama[i]; K.who === 'mbah' && tk ? suara('mbah', t.toLowerCase(), K.su) : tx(K.who, tulis(K.who, t, tk)); } if (K.sisa <= 0) terlambat(); } }
+    if (F && F.on && !B) { F.t -= dt; if (F.t <= 0) { F.on = 0; batal('akhir'); $('#balas').innerHTML = ''; tx('bapak', 'Ya sudah. Bapak naik sendiri.'); aft(3, () => { G.C = 5; tertangkap(); }); } }
+    if (nyala) { G.bat -= dt * Z().dr * (lampu > 0 ? 1.8 : 1); if (G.bat <= 0) { G.bat = 0; cue('ponsel mati'); return tamat('baterai'); } if (G.bat < 15 && !G.wb) { G.wb = 1; sis('Baterai lemah'); } } else gelapT += dt;
+    lampu = Math.max(0, lampu - dt); if (bk > 0) bk = Math.max(0, bk - dt);
+    if (lay === 'Pintu' && nyala && K && K.on && !K.real && K.pi !== 'kosong' && !B && !V) { tatap += dt; if (tatap > 10.5 && !K.tt) { K.tt = 1; tatap = 0; muka(.6); dekat(1); ke('Grup'); } } else tatap = Math.max(0, tatap - dt);
+    if (ft && $('#foto').classList.contains('on')) { ft.t += dt; if (ft.d.t === 'mata' && ft.t > 4 && !ft.b) { ft.b = 1; const c = Gbr.teras(ft.d.id, 'mata2', ft.d.sd); ft.c.getContext('2d').drawImage(c, 0, 0); Snd.gong(58, .2); } }
+    const an = B ? .75 : G.C / 6; mus && mus.tick(dt, an); if (amb) { amb.hujan.set(B && B.ph === 'lewat' ? .05 : .34, .5); amb.dengung.set(.06 + G.C * .05); amb.takut.set(B && B.ph === 'lewat' ? .13 : 0, .5); }
+    if ((uiT -= dt) < 0) { uiT = .25; ui(); }
+  }
+  /* gambar hanya 8 kali per detik: cukup untuk kamera murah dan ringan untuk PC lama */
+  if (kn > 0) return; kn = B || !nyala ? .09 : .125;
+  const kB = B && B.ph === 'lewat' ? B.a : 0, C = main ? G.C : 1; buka += ((B ? (B.ph === 'lewat' ? 1 : .12) : [0, 0, .05, .12, .25, 1][C]) - buka) * .3; sosok += ((B ? kB : C >= 4 ? .22 : 0) - sosok) * .4;
+  if (innerWidth / innerHeight > .75) Gbr.kamar($('#kamar').getContext('2d'), 400, 225, { buka, sosok: sosok > .03 ? sosok : 0, masuk: B ? kB * .8 : 0, layar: nyala ? 1 : 0, waktu: wkt, luar: main && G.ci > 3 && (wkt % 47) < 5 });
+  if (main) { if (!nyala) Gbr.pantul($('#cMati').getContext('2d'), 180, 364, { a: kB, w: wkt, salah: !B && gelapT > 6 && G.ci > 4 }); else gambarLayar(); }
+};
+
+/* ---------- mulai ---------- */
+H.menu = () => { henti(); G = null; $('#dif').value = store.get('dif', 1); kunci($('#kc').getContext('2d')); const A = store.get('akhir', []); $('#rec').textContent = A.length ? 'Akhir ditemukan: ' + A.map(a => AKHIR[a][0]).join(', ') + ` (${A.length} dari 7)` : ''; };
+H.start = cont => {
+  if (!amb) { amb = { hujan: Snd.loop('rain'), dengung: Snd.loop('drone'), takut: Snd.loop('fear') }; mus = Snd.score(); } henti(); mk = null; lampu = tatap = 0; petaT = -99; const s = cont && store.get('save', null);
+  if (s) G = s; else { const d = +$('#dif').value; store.set('dif', d); const pl = rencana(d); G = { v: 1, dif: d, ci: 0, tk: 0, bat: CFG[d].bat, pb: 1, C: CFG[d].C, plan: pl, urut: ['raka', ...mix(['wiwik', 'darto', 'sisi', 'mbah'])], in: {}, in2: {}, lost: {}, leak: {}, kd: {}, pernah: [], percaya: 0, pin: 0, benar: 0, salah: 0, palsu: 0, puncak: 0, tampak: 0, lolos: 0, log: [], sem: 0 }; }
+  const l = $('#log'); l.innerHTML = ''; const t = document.createElement('div'); t.id = 'tik'; l.append(t); G.log.slice(-70).forEach((m, i, a) => l.append(bubble(m, G.log.length - a.length + i))); l.append(t); $('#pin').hidden = !G.sem; $('#pin').classList.remove('buka'); pinned(); segarkan(); ke('Grup'); ngetik(); gulung();
+  if (s) { sis('Kamu tersambung kembali'); aft(2.5, kasus); } else pembuka();
+};
+function pembuka() {
+  sis('Anggota: Bapak, Ibu, Raka, Tante Wiwik, Om Darto, Sisi, Mbah Uti, Kamu'); let i = 0; const lanjut = () => {
+    if (i >= PEMBUKA.length) return aft(3, kasus); const [w, f, t] = PEMBUKA[i++];
+    if (f === 'aku?') return aft(1, () => tanya([{ t: 'Sudah. Hati-hati di jalan ya.', f: lanjut }, { t: 'Belum. Di sini gelap sekali.', f: lanjut }]));
+    if (f === 'ibu~') return aft(w, () => { ngetik('ibu'); Snd.duck(t); aft(t, () => { ngetik(); lanjut(); }); });
+    if (f === 'bapak!') return bicara([[w, 'bapak', tulis('bapak', 'Bapak sematkan aturan malam ini. Baca, Nara.')]], () => { G.sem = 1; pinned(); $('#pin').hidden = false; $('#pin').classList.add('buka'); sis('Bapak menyematkan pesan'); aft(9, () => { $('#pin').classList.remove('buka'); lanjut(); }); });
+    if (t[0] === '#') return bicara([[w, f, () => foto(f, { j: 'keluarga', n: 0 })]], lanjut); if (t[0] === '@') return bicara([[w, f, () => suara(f, t.slice(1))]], lanjut); bicara([[w, f, tulis(f, t)]], lanjut);
+  }; lanjut();
+}
+const bicara0 = bicara; bicara = function (L, d, tag) { return bicara0(L.map(x => x[1] && x[1].endsWith('~') ? [x[0], null, () => { }] : x), d, tag); };
+
+/* ---------- tombol ---------- */
+$('#jd').onclick = pause; $('#pwr').onclick = () => layar(false); $('#mati').onclick = () => layar(true); $('#tamu').onclick = () => ke(K ? 'Pintu' : 'Grup'); $('#pin').onclick = () => $('#pin').classList.toggle('buka');
+$('#pb').onclick = () => { G.pb = 0; G.bat = Math.min(100, G.bat + 22); sis('Baterai cadangan dipakai. Hanya cukup sekali.'); if (B) dekat(1); ui(); }; $('#fg').onclick = () => { G.lihatF = 1; bukaFoto({ j: 'keluarga', n: tahap() }); };
+$$('nav [data-t]').forEach(b => b.onclick = () => ke(b.dataset.t)); $('#bLampu').onclick = () => { pakai(2); lampu = 9; Snd.fx.click(); ui(); }; $('#bBuka').onclick = bukaPintu; $('#bKick').onclick = () => { if (bk > 0) { bk = 0; keluarkan(); } else { bk = 3.5; ui(); } };
+$('#ft').onclick = () => { tutup('#foto'); ft = null; }; $('#fz').onclick = () => { const L = ft.d.j === 'keluarga' ? TTK2 : TITIK; fi = (fi + 1) % L.length; atur(...L[fi]); };
+const ada = s => $(s).classList.contains('on');
+H.nav = () => !nyala ? null : ada('#foto') ? '#foto' : ada('#call') ? '#call' : ada('#prof') ? '#prof' : '#hp'; H.rep = c => c === 'Backspace';
+H.back = () => { if (!nyala) { layar(true); return 1; } if (ada('#foto')) { $('#ft').click(); return 1; } if (ada('#prof')) { tutup('#prof'); return 1; } if (ada('#call') && V && V.sambung) { akhiri(); return 1; } if (lay !== 'Grup') { ke('Grup'); return 1; } };
+H.key = (c, e) => {
+  if (!nyala) { if (c === 'Space' || c === 'Enter') { e && e.preventDefault(); layar(true); } return; } if (c === 'Backspace') return hapus(); if (c === 'Space') { if (!ada('#call')) layar(false); return; } if (ada('#call') || ada('#foto')) { const b = $$(ada('#call') ? '#cb button' : '#foto footer button')[+c.slice(-1) - 1]; if (/^Digit/.test(c) && b) b.click(); return; }
+  const t = { KeyG: 'Grup', KeyK: 'Telp', KeyM: 'Peta', KeyP: 'Pintu' }[c]; if (t) { tutup('#prof'); ke(t); } else if (/^Digit[1-4]$/.test(c)) { const b = $$('#balas button')[c[5] - 1]; if (b) b.click(); }
+};
+H.pad = (k, on) => { if (!on) return; if (!nyala) { layar(true); return; } if (k === 'y') layar(false); else if (k === 'x') hapus(); else if (k === 'b') H.back(); else if (k === 'l' || k === 'r') { const L = ['Grup', 'Telp', 'Peta', 'Pintu']; ke(L[(L.indexOf(lay) + (k === 'r' ? 1 : 3)) % 4]); } };
+H.apply = () => document.documentElement.style.setProperty('--b', opt.besar); H.quit = () => { };
+addEventListener('resize', () => { if (ft) atur(ft.x, ft.y, ft.z); });
+boot();
