@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Share2 } from 'lucide-react';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { shareGameChallenge } from './lib/communityApi';
@@ -15,10 +15,21 @@ import { SubmitGameModal } from './components/SubmitGameModal';
 import { Footer } from './components/Footer';
 
 const WarungIndieShell: React.FC = () => {
-  const { activePage, toastMessage, achievementToast, games, navigateStore, showToast } = useStore();
+  const { activePage, selectedGameSlug, toastMessage, achievementToast, games, navigateStore, showToast } =
+    useStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [deviceFilter, setDeviceFilter] = useState<DeviceFilter>('all');
   const searching = searchQuery.trim().length > 0;
+
+  // Judul tab mengikuti halaman yang dibuka.
+  useEffect(() => {
+    const game = activePage === 'detail' ? games.find((g) => g.slug === selectedGameSlug) : undefined;
+    document.title = game
+      ? `${game.title}: main gratis di WarungIndie`
+      : activePage === 'library'
+        ? 'Pustaka: WarungIndie'
+        : 'WarungIndie: game indie Indonesia, main langsung di browser';
+  }, [activePage, selectedGameSlug, games]);
 
   const goHome = () => {
     setSearchQuery('');

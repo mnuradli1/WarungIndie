@@ -2,6 +2,7 @@ import React from 'react';
 import { Monitor, Play, Smartphone } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { suitsDevice, type Game } from '../types/game';
+import { thumb } from '../lib/thumb';
 
 export const GameCard: React.FC<{ game: Game }> = ({ game }) => {
   const { openGameDetail, launchWebGame } = useStore();
@@ -13,7 +14,7 @@ export const GameCard: React.FC<{ game: Game }> = ({ game }) => {
       <button onClick={() => openGameDetail(game.slug)} className="group flex flex-1 flex-col text-left">
         <span className="relative block aspect-video w-full overflow-hidden bg-black">
           <img
-            src={game.coverImage}
+            src={thumb(game.coverImage)}
             alt=""
             loading="lazy"
             className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"

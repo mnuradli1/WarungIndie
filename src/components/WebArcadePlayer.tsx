@@ -29,6 +29,7 @@ import { useStore } from '../context/StoreContext';
 import { trackEvent } from '../lib/analytics';
 import { playStereoAudioCheck, shareGameChallenge } from '../lib/communityApi';
 import { suitsDevice } from '../types/game';
+import { thumb } from '../lib/thumb';
 
 type SidebarTab = 'panduan' | 'pencapaian' | 'episode';
 
@@ -697,7 +698,7 @@ export const WebArcadePlayer: React.FC = () => {
                         }`}
                       >
                         <img
-                          src={pg.coverImage}
+                          src={thumb(pg.coverImage)}
                           alt={pg.title}
                           className="h-9 w-16 shrink-0 object-cover"
                         />

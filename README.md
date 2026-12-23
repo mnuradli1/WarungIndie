@@ -7,7 +7,9 @@
 - **Beranda sederhana**: satu game unggulan (`FEATURED_GAME_ID` di `src/data/games.ts`), lalu daftar semua game dengan pencarian dan 3 filter (Semua, Cocok di HP, Cocok di PC).
 - **Pustaka dan Wishlist** tersimpan di browser pemain. Tidak ada keranjang atau pembayaran.
 - Game tanpa `playUrl` di `src/data/games.ts` otomatis disembunyikan sampai versi browsernya ada.
-- Game di `HIDDEN_GAME_IDS` (`src/data/games.ts`) disembunyikan sementara. Saat ini berisi 16 game dari GameHorror2. Hapus id-nya untuk menampilkannya lagi.
+- Game di `HIDDEN_GAME_IDS` (`src/data/games.ts`) disembunyikan sementara. Saat ini berisi 16 game dari GameHorror2 dan Masih Mengetik. Hapus id-nya untuk menampilkannya lagi.
+- **Ulasan** hanya dari pemain (database D1). Isian ulasan di `games.ts` tidak ditampilkan.
+- **Tautan bagikan** `/g/<slug>/` punya judul dan gambar pratinjau per game. Halaman ini dan sampul kecil `/art/kecil/*.webp` dibuat otomatis saat build (`vite.config.ts`). Simpan sampul baru di bawah 300 KB supaya pratinjau WhatsApp muncul.
 - Halaman analitik tidak ada di menu, alamatnya `#analytics`.
 - **6 Game Live dari Sesi `@GameHorror2` (*Antologi Malam 02:00*)**:
   1. **Kamar 07: Ketindihan** — Hybrid Found-Phone OS + Sleep Paralysis

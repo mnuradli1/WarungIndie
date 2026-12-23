@@ -8,7 +8,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { GAMES, HIDDEN_GAME_IDS } from '../data/games';
+import { GAMES, PLAYABLE_GAMES } from '../data/games';
 import { detectDevice, fetchAnalyticsSummary, trackEvent } from '../lib/analytics';
 import {
   suitsDevice,
@@ -27,11 +27,6 @@ interface Route {
   slug: string | null;
   tab: LibraryTab;
 }
-
-/** Yang tampil di situs: bisa dimainkan di browser dan tidak sedang disembunyikan. */
-const PLAYABLE_GAMES = GAMES.filter(
-  (g) => Boolean(g.playUrl) && !HIDDEN_GAME_IDS.includes(g.id)
-);
 
 function parseHash(hash: string): Route {
   if (hash.startsWith('#game/')) {

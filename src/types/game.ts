@@ -116,6 +116,7 @@ export interface Game {
   originalPriceIdr?: number;
   discountPercent?: number;
   webPlayFree: boolean;
+  /** Lima isian ulasan di bawah tidak ditampilkan: situs hanya memakai ulasan pemain dari database. */
   ratingPercent: number;
   reviewLabel: string;
   reviewCount: number;

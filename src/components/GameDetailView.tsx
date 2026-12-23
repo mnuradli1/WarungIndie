@@ -31,6 +31,7 @@ import {
   voteGameReview,
 } from '../lib/communityApi';
 import type { GameReview } from '../types/game';
+import { thumb } from '../lib/thumb';
 
 export const GameDetailView: React.FC = () => {
   const {
@@ -93,7 +94,10 @@ export const GameDetailView: React.FC = () => {
   const localOnlyReviews = (userReviews[game.id] ?? []).filter(
     (lr) => !d1Reviews.some((dr) => dr.content === lr.content && dr.author === lr.author)
   );
-  const allReviews = [...d1Reviews, ...localOnlyReviews, ...game.initialReviews];
+  const allReviews = [...d1Reviews, ...localOnlyReviews];
+  const recommendedPct = Math.round(
+    (allReviews.filter((r) => r.recommended).length / Math.max(1, allReviews.length)) * 100
+  );
   const liveStat = liveGameStats[game.id];
   const myPlaytimeMins = Math.max(1, Math.round((library[game.id]?.playtimeSeconds ?? 0) / 60));
   const relatedGames = games
@@ -324,8 +328,9 @@ export const GameDetailView: React.FC = () => {
                   ULASAN:
                 </dt>
                 <dd className="text-[#66c0f4]">
-                  {game.reviewLabel}{' '}
-                  <span className="text-[#556772]">({game.reviewCount})</span>
+                  {allReviews.length === 0
+                    ? 'Belum ada ulasan'
+                    : `${recommendedPct}% merekomendasikan (${allReviews.length} ulasan)`}
                 </dd>
               </div>
               <div className="flex gap-2">
@@ -881,7 +886,7 @@ export const GameDetailView: React.FC = () => {
                   className="group flex w-full items-center gap-2.5 bg-[#16202d] p-1.5 text-left transition hover:bg-[#213347]"
                 >
                   <img
-                    src={rg.coverImage}
+                    src={thumb(rg.coverImage)}
                     alt={rg.title}
                     className="h-12 w-24 shrink-0 object-cover"
                   />

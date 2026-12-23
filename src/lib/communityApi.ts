@@ -297,7 +297,8 @@ export async function shareGameChallenge(opts: {
   playtimeMinutes?: number;
   achievementTitle?: string;
 }): Promise<'shared' | 'copied'> {
-  const url = `https://warungindie.com/#game/${opts.slug}`;
+  // Alamat ini punya gambar dan judul pratinjau sendiri (dibuat di vite.config.ts).
+  const url = `https://warungindie.com/g/${opts.slug}/`;
   const text = opts.achievementTitle
     ? `Aku baru buka pencapaian "${opts.achievementTitle}" di ${opts.title}! Berani coba main langsung di browser tanpa install?`
     : opts.playtimeMinutes && opts.playtimeMinutes > 0

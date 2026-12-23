@@ -9,6 +9,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { thumb } from '../lib/thumb';
 
 export const LibraryView: React.FC = () => {
   const {
@@ -120,7 +121,7 @@ export const LibraryView: React.FC = () => {
                     }`}
                   >
                     <img
-                      src={g.coverImage}
+                      src={thumb(g.coverImage)}
                       alt=""
                       className="h-10 w-16 shrink-0 rounded-[2px] object-cover lg:h-5 lg:w-5"
                     />
@@ -284,7 +285,7 @@ export const LibraryView: React.FC = () => {
                   onClick={() => openGameDetail(g.slug)}
                   className="flex cursor-pointer items-center gap-4"
                 >
-                  <img src={g.coverImage} alt={g.title} className="h-16 w-28 shrink-0 object-cover sm:h-20 sm:w-40" />
+                  <img src={thumb(g.coverImage)} alt={g.title} className="h-16 w-28 shrink-0 object-cover sm:h-20 sm:w-40" />
                   <div>
                     <h3 className="text-[17px] font-semibold text-white hover:text-[#66c0f4]">
                       {g.title}

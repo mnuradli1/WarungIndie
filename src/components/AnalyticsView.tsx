@@ -26,6 +26,7 @@ import {
   updateSubmissionStatus,
   type PartnerSubmission,
 } from '../lib/communityApi';
+import { thumb } from '../lib/thumb';
 
 export const AnalyticsView: React.FC = () => {
   const { games, openGameDetail, showToast } = useStore();
@@ -446,7 +447,7 @@ export const AnalyticsView: React.FC = () => {
                           <div className="flex items-center gap-2">
                             {g && (
                               <img
-                                src={g.coverImage}
+                                src={thumb(g.coverImage)}
                                 alt=""
                                 className="h-7 w-12 shrink-0 object-cover"
                               />
