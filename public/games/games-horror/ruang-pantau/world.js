@@ -39,6 +39,9 @@ const World = (() => {
     M.phone = mk(q => { q.box(0, 0, 0, .2, .26, .07, T.dark); q.box(0, .2, .05, .24, .06, .06, T.phone); q.box(0, .02, .05, .1, .1, .02, T.enamel); }); M.poster = mk(q => pic(q, 0, 0, 0, 1, 1.25, T.poster, 0)); M.posterX = mk(q => pic(q, 0, 0, 0, 1, 1.25, T.posterX, 0)); M.foot = mk(q => q.quad([-.3, .02, .4], [.3, .02, .4], [.3, .02, -.4], [-.3, .02, -.4], T.foot, { ds: true })); M.win = mk(q => pic(q, 0, 0, 0, 1.3, 1.2, T.night, 0)); M.winO = mk(q => { pic(q, 0, 0, 0, 1.3, 1.2, T.black, 0); for (const k of [-1, 1]) pic(q, k * .95, 0, .28, .7, 1.2, T.night, -k * 1.1); });
     M.plant = mk(q => { q.lathe(0, 0, [[.16, 0], [.2, .34]], 8, T.rust, { ds: true }); for (const a of [0, 1.05, 2.1]) { q.at(0, 0, 0, a); q.quad([-.6, .26, 0], [.6, .26, 0], [.6, 1.5, 0], [-.6, 1.5, 0], T.plant, { ds: true }); } });
 
+    /* bayangan bintik di bawah perabot berkaki dan orang */
+    M.blob = mk(q => q.quad([-.5, .015, .5], [.5, .015, .5], [.5, .015, -.5], [-.5, .015, -.5], T.blob, { ds: true })); for (const [k, w, d] of [['chairs', 2.5, .8], ['wheel', .8, .9], ['bed', 1.15, 2.25], ['iv', .5, .5], ['cart', 1, .7], ['gurney', .9, 2.2], ['crib', .7, 1.05], ['stool', .5, .5], ['chair', .6, .6], ['bin', .55, .55], ['op', .9, 2.1], ['doll', .4, .4], ['cab', 1.3, .7]]) M[k].sh = [w, d];
+
     /* ---------- orang ---------- */
     const F = M.F = {}, hands = (q, x, y, z, t, d = 1) => { q.ball(x, y, z, .035, .05, .03, 6, 4, t); for (let i = 0; i < 4; i++) q.limb(x + (i - 1.5) * .016, y - .03, z, x + (i - 1.5) * .024, y - .03 - .1 * d, z + .02, .009, .005, 4, t); };
     F.pat = mk(q => { q.lathe(0, 0, [[.29, .5], [.25, .8], [.17, 1.15], [.22, 1.48], [.2, 1.58], [.07, 1.68]], 10, T.gown, { ds: true, sz: .7, wob: .05 }); for (const k of [-1, 1]) { q.limb(k * .1, .6, 0, k * .11, .3, .03, .055, .04, 6, T.pale); q.limb(k * .11, .3, .03, k * .11, .04, 0, .042, .03, 6, T.pale); q.box(k * .11, 0, .07, .08, .05, .24, T.pale); } q.limb(.2, 1.54, 0, .36, 1.2, .1, .05, .038, 6, T.pale); q.limb(.36, 1.2, .1, .42, 1.32, .32, .036, .026, 6, T.pale); q.ball(.42, 1.34, .34, .035, .05, .035, 6, 4, T.pale); q.limb(-.2, 1.54, 0, -.3, 1.1, .02, .05, .036, 6, T.pale); q.limb(-.3, 1.1, .02, -.31, .56, .08, .034, .022, 6, T.pale); hands(q, -.31, .52, .08, T.pale, 1.8); q.limb(0, 1.62, 0, 0, 1.76, .03, .05, .045, 6, T.gauze); });
@@ -140,12 +143,13 @@ const World = (() => {
     if (r.lit === mode) return; r.lit = mode; for (const l of r.lamps) l.on = mode !== 'off'; const L = r.lamps.slice(); if (r.spot) L.push(r.spot); r.L = L; E.bake([r.base], L); r.lamp = new Map();
   }
   const lampAt = (r, x, y, z) => { const k = (x * 8 | 0) + ',' + (y * 4 | 0) + ',' + (z * 8 | 0); let v = r.lamp.get(k); if (v === undefined) { if (r.lamp.size > 400) r.lamp.clear(); r.lamp.set(k, v = E.lampAt(x, y, z, r.L)); } return v; };
-  const FLIP = (x, y, z) => [-x, -y, z];
+  const FLIP = (x, y, z) => [-x, -y, z], WB = [0, 0, 0];
+  const blob = (x, z, w, d = w, ry = 0) => E.draw(M.blob, { x, z, ry, lamp: 0, warp: (a, b, c) => { WB[0] = a * w; WB[1] = b; WB[2] = c * d; return WB; } });
   function draw(r, act) {
     E.draw(r.base); const set = {}, hide = new Set(), add = [];
     for (const a of act) { if (a.set) for (const k in a.set) set[k] = { ...set[k], ...a.set[k] }; if (a.hide) a.hide.forEach(k => hide.add(k)); if (a.add) add.push(...a.add); }
-    const one = o => { if (o.m) E.draw(o.m, { x: o.x, y: o.y, z: o.z, ry: o.ry, s: o.s, warp: o.flip ? FLIP : null, lamp: lampAt(r, o.x, o.y + .7, o.z) }); };
+    const one = o => { if (o.m && o.m.sh && o.y < .1 && !o.flip) blob(o.x, o.z, o.m.sh[0] * (o.s || 1), o.m.sh[1] * (o.s || 1), o.ry); if (o.m) E.draw(o.m, { x: o.x, y: o.y, z: o.z, ry: o.ry, s: o.s, warp: o.flip ? FLIP : null, lamp: lampAt(r, o.x, o.y + .7, o.z) }); };
     for (const o of r.objs) if (!hide.has(o.k)) one(set[o.k] ? { ...o, ...set[o.k] } : o); add.forEach(one);
   }
-  return { build, draw, light, lampAt, S, M, mk, pic };
+  return { build, draw, blob, light, lampAt, S, M, mk, pic };
 })();

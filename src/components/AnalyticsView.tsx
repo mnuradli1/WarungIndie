@@ -8,6 +8,7 @@ import {
   Eye,
   Gamepad2,
   Globe,
+  Inbox,
   Monitor,
   RefreshCw,
   ShoppingCart,
@@ -20,19 +21,37 @@ import {
   fetchAnalyticsSummary,
   type AnalyticsSummaryResponse,
 } from '../lib/analytics';
+import {
+  fetchPartnerSubmissions,
+  updateSubmissionStatus,
+  type PartnerSubmission,
+} from '../lib/communityApi';
 
 export const AnalyticsView: React.FC = () => {
-  const { games, openGameDetail } = useStore();
+  const { games, openGameDetail, showToast } = useStore();
   const [range, setRange] = useState<'7d' | '30d' | 'all'>('7d');
   const [data, setData] = useState<AnalyticsSummaryResponse | null>(null);
+  const [submissions, setSubmissions] = useState<PartnerSubmission[]>([]);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const res = await fetchAnalyticsSummary(range);
+    const [res, subRes] = await Promise.all([
+      fetchAnalyticsSummary(range),
+      fetchPartnerSubmissions(),
+    ]);
     setData(res);
+    setSubmissions(subRes.submissions);
     setLoading(false);
   }, [range]);
+
+  const handleStatusChange = async (id: number, status: 'pending' | 'reviewed' | 'approved') => {
+    const ok = await updateSubmissionStatus(id, status);
+    if (ok) {
+      setSubmissions((prev) => prev.map((s) => (s.id === id ? { ...s, status } : s)));
+      showToast(`Status pengajuan #${id} diubah ke ${status.toUpperCase()}`);
+    }
+  };
 
   useEffect(() => {
     load();
@@ -508,6 +527,87 @@ export const AnalyticsView: React.FC = () => {
             )}
           </div>
         </div>
+      </div>
+
+      {/* === PARTNER DEVELOPER SUBMISSIONS INBOX (CLOUDFLARE D1) === */}
+      <div className="bg-[#16202d] p-4 shadow">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+          <h2 className="flex items-center gap-2 text-[13px] font-semibold tracking-wider text-white uppercase">
+            <Inbox className="h-4 w-4 text-[#66c0f4]" />
+            INBOX PENGAJUAN GAME PARTNER ({submissions.length})
+          </h2>
+          <span className="text-[11px] text-[#8f98a0]">
+            Kiriman dari tombol &ldquo;Upload Game Indie&rdquo; tersimpan langsung di Cloudflare D1
+          </span>
+        </div>
+
+        {submissions.length === 0 ? (
+          <div className="py-8 text-center text-[12px] text-[#8f98a0]">
+            Belum ada pengajuan game dari developer partner. Coba kirim lewat tombol{' '}
+            <strong className="text-white">Upload Game Indie</strong> di kanan atas!
+          </div>
+        ) : (
+          <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2">
+            {submissions.map((sub) => (
+              <div key={sub.id} className="border border-white/5 bg-[#0f1922] p-3 text-[12px]">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-semibold text-white">
+                      #{sub.id} — {sub.title}
+                    </div>
+                    <div className="text-[11px] text-[#66c0f4]">
+                      {sub.studio}
+                      {sub.contactEmail ? ` · ${sub.contactEmail}` : ''}
+                    </div>
+                  </div>
+                  <select
+                    value={sub.status}
+                    onChange={(e) =>
+                      handleStatusChange(
+                        sub.id,
+                        e.target.value as 'pending' | 'reviewed' | 'approved'
+                      )
+                    }
+                    className="rounded-[2px] border border-[#2a475e] bg-[#16202d] px-2 py-1 font-mono-tech text-[10px] font-bold uppercase text-[#beee11] focus:outline-none"
+                  >
+                    <option value="pending">PENDING</option>
+                    <option value="reviewed">REVIEWED</option>
+                    <option value="approved">APPROVED</option>
+                  </select>
+                </div>
+
+                {sub.pitch && (
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-[#acb2b8]">{sub.pitch}</p>
+                )}
+
+                <div className="mt-2 flex flex-wrap items-center gap-2 font-mono-tech text-[10px]">
+                  <span className="rounded-[2px] bg-[#2a475e] px-1.5 py-0.5 text-[#66c0f4] uppercase">
+                    {sub.distributionMode}
+                  </span>
+                  <span className="rounded-[2px] bg-[#1c3d2e] px-1.5 py-0.5 text-[#7ee868] uppercase">
+                    {sub.deviceOptimization} opt
+                  </span>
+                  {sub.enableOnSiteBuy && (
+                    <span className="rounded-[2px] bg-[#4c6b22] px-1.5 py-0.5 text-[#beee11]">
+                      Beli di Sini: YA
+                    </span>
+                  )}
+                  {sub.externalUrl && (
+                    <a
+                      href={sub.externalUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-0.5 text-[#f5a623] hover:underline"
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                      Buka Link
+                    </a>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

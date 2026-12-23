@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#050706">
+  <meta name="description" content="ALAS ROBAN 01:00 — Horor menyetir malam orang pertama melintasi jalur hutan berkabut Alas Roban dari KM 0 hingga KM 10.">
+  <title>ALAS ROBAN 01:00 — Jalur Hutan Malam</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../../warungindie-embed.css" />
+</head>
+<body>
+  <div id="phone-shell" class="phone-shell">
+    <!-- Directional Edge-Glow Audio Radar -->
+    <div id="radar-top" class="radar-edge radar-top" aria-hidden="true"></div>
+    <div id="radar-left" class="radar-edge radar-left" aria-hidden="true"></div>
+    <div id="radar-right" class="radar-edge radar-right" aria-hidden="true"></div>
+
+    <!-- Subtle Analog Grain Overlay -->
+    <div class="grain-overlay" aria-hidden="true"></div>
+
+    <!-- ==================== START SCREEN ==================== -->
+    <section id="screen-start" class="screen screen-start active" aria-label="Layar Mulai">
+      <div class="start-top-row">
+        <a href="../index.html" class="anthology-link" aria-label="Kembali ke Menu Antologi">&larr; Menu Antologi</a>
+        <span id="clock-chip" class="clock-chip">01:00 WIB</span>
+      </div>
+
+      <div class="route-header">
+        <div class="route-code">JALUR PANTURA LAMA &bull; KM 00 &rarr; KM 10</div>
+        <h1 class="game-title">
+          <span class="title-main">ALAS ROBAN</span>
+          <span class="title-sub">01:00 WIB</span>
+        </h1>
+        <p class="game-tagline">
+          Hujan gerimis dan kabut pekat menyelimuti hutan jati tua. Kemudikan mobil tuamu keluar dari
+          <strong>KM 0 hingga KM 10</strong> tanpa menabrak, mogok di kegelapan, atau membiarkan penumpang gelap di kursi belakang mengambil alih.
+        </p>
+      </div>
+
+      <div class="earphone-banner">
+        <span class="earphone-icon" aria-hidden="true">&#127911;</span>
+        <span>GUNAKAN EARPHONE &mdash; MATIKAN LAMPU</span>
+      </div>
+
+      <div id="returning-msg" class="returning-msg hidden" role="status"></div>
+
+      <div class="pantangan-card">
+        <div class="pantangan-title">PANTANGAN JALUR ALAS ROBAN</div>
+        <ol class="pantangan-list">
+          <li><strong>Belok Kiri / Kanan</strong> (atau geser layar) untuk menghindari lubang jalan &amp; batang jati tumbang.</li>
+          <li><strong>LAMPU JAUH</strong> memperjelas bahaya di kabut, tapi <strong>MATIKAN ke Lampu Dekat</strong> saat <em>Penyeberang Putih</em> melintas &mdash; jika tersorot, mesin <strong>MOGOK</strong> dan harus tekan <strong>STARTER 3&times;</strong> cepat!</li>
+          <li>Saat terdengar napas berat di belakang jok + radar merah atas, <strong>TAHAN SPION TENGAH</strong> lalu tekan <strong>LAMPU KABIN / DOA</strong> untuk mengusirnya. <em>Jangan tatap &gt; 2,5 detik!</em></li>
+        </ol>
+      </div>
+
+      <div class="start-controls">
+        <button id="btn-hard-mode" type="button" class="mode-toggle" aria-pressed="false">
+          <span class="mode-dot" aria-hidden="true"></span>
+          <span class="mode-label">MODE ALAS ROBAN KLIWON: <strong id="hard-mode-state">MATI</strong></span>
+        </button>
+
+        <button id="btn-mic-toggle" type="button" class="mode-toggle mic-toggle" aria-pressed="false">
+          <span class="mode-dot mic-dot" aria-hidden="true"></span>
+          <span id="mic-toggle-label" class="mode-label">&#127897;&#65039; SENSOR MIKROFON KABIN: MATI (OPSIONAL)</span>
+        </button>
+
+        <button id="btn-start" type="button" class="btn-primary-start">
+          <span class="btn-start-main">NYALAKAN MESIN &mdash; MASUK HUTAN</span>
+          <span class="btn-start-sub">Ketuk untuk menyalakan mesin &amp; audio 3D</span>
+        </button>
+      </div>
+
+      <div id="start-stats" class="start-stats">Arsip Jalur: 0 Lolos &bull; 0 Kecelakaan &bull; Rekor Terjauh KM 0.0</div>
+    </section>
+
+    <!-- ==================== GAMEPLAY SCREEN ==================== -->
+    <section id="screen-game" class="screen screen-game" aria-label="Kokpit Kemudi Alas Roban">
+      <!-- Top HUD -->
+      <header class="hud-top">
+        <div class="hud-row-1">
+          <div class="hud-route-badge">
+            <span id="hud-km" class="km-label">KM 0.0 / 10.0</span>
+            <span id="hud-hard-badge" class="hard-badge hidden">KLIWON</span>
+            <span id="hud-mic-pill" class="hud-mic-pill hidden" aria-label="Mikrofon Kabin Aktif">
+              <span id="hud-mic-dot" class="hud-mic-dot" aria-hidden="true"></span>
+              <span>MIK</span>
+            </span>
+          </div>
+
+          <div class="hud-actions">
+            <button id="btn-mute" type="button" class="icon-btn" aria-label="Bisukan Suara" title="Suara (M)">
+              <span id="mute-icon">&#128266;</span>
+            </button>
+            <button id="btn-help" type="button" class="icon-btn" aria-label="Pantangan dan Jeda" title="Pantangan / Jeda (?)">
+              ?
+            </button>
+          </div>
+        </div>
+
+        <!-- KM Route Progress Strip -->
+        <div class="km-track-wrap" aria-label="Progres Kilometer 0 sampai 10">
+          <div class="km-track">
+            <div id="km-bar" class="km-fill" style="width: 0%;"></div>
+            <span class="km-tick" style="left: 30%;" title="KM 3"></span>
+            <span class="km-tick" style="left: 60%;" title="KM 6"></span>
+            <span class="km-tick" style="left: 90%;" title="KM 9"></span>
+          </div>
+          <span id="hud-speed" class="hud-speed">58 KM/J</span>
+        </div>
+
+        <!-- Gauges: Kondisi Mobil + Kewarasan + Status Lampu -->
+        <div class="hud-meters">
+          <div class="meter-box">
+            <div class="meter-head">
+              <span>MOBIL</span>
+              <span id="hull-val">100%</span>
+            </div>
+            <div class="meter-track">
+              <div id="hull-bar" class="meter-fill hull-fill" style="width: 100%;"></div>
+            </div>
+          </div>
+
+          <div class="meter-box">
+            <div class="meter-head">
+              <span>KEWARASAN</span>
+              <span id="sanity-val">100%</span>
+            </div>
+            <div class="meter-track">
+              <div id="sanity-bar" class="meter-fill sanity-fill" style="width: 100%;"></div>
+            </div>
+          </div>
+
+          <div id="beam-pill" class="beam-pill low">
+            <span class="beam-dot"></span>
+            <span id="beam-status">DEKAT</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main 2D First-Person Windshield & Mirror Stage -->
+      <main class="stage-wrap">
+        <canvas id="drive-canvas" width="360" height="430" aria-label="Kaca Depan Mobil dan Spion Tengah Alas Roban"></canvas>
+
+        <!-- Narrative / Warning Toast -->
+        <div id="stage-banner" class="stage-banner hidden" role="status" aria-live="polite"></div>
+
+        <!-- Mirror Stare Warning Pill -->
+        <div id="mirror-alert" class="mirror-alert hidden">
+          <span id="mirror-alert-text">SOSOK DI KURSI BELAKANG &mdash; TEKAN LAMPU KABIN!</span>
+        </div>
+
+        <!-- Emergency Ignition Starter Button (visible when stalled) -->
+        <button id="btn-starter" type="button" class="btn-starter hidden" aria-label="Engkol Starter Mesin">
+          <span class="starter-kicker">MESIN MOGOK! KETUK CEPAT</span>
+          <span id="starter-label" class="starter-main">&#128273; STARTER MESIN (0/3)</span>
+        </button>
+      </main>
+
+      <!-- Bottom Thumb Control Deck -->
+      <footer class="control-deck">
+        <div class="status-line">
+          <span id="drive-status-text" class="status-text">Wiper menyapu hujan... jaga kemudi di jalur aspal.</span>
+          <span id="live-clock-hud" class="live-clock-hud">01:00</span>
+        </div>
+
+        <!-- Steering Row -->
+        <div class="steer-row">
+          <button id="btn-steer-left" type="button" class="steer-btn" aria-label="Belok Kiri">
+            <span class="steer-arrow">&larr;</span>
+            <span class="steer-label">KIRI</span>
+          </button>
+          <button id="btn-steer-right" type="button" class="steer-btn" aria-label="Belok Kanan">
+            <span class="steer-label">KANAN</span>
+            <span class="steer-arrow">&rarr;</span>
+          </button>
+        </div>
+
+        <!-- Car Systems Row -->
+        <div class="systems-row">
+          <button id="btn-highbeam" type="button" class="sys-btn btn-highbeam" aria-pressed="false">
+            <span class="sys-kicker" id="highbeam-kicker">SOROT JALAN</span>
+            <span class="sys-label" id="highbeam-label">LAMPU JAUH</span>
+          </button>
+
+          <button id="btn-mirror" type="button" class="sys-btn btn-mirror" aria-pressed="false">
+            <span class="sys-kicker">TAHAN INTIP</span>
+            <span class="sys-label">SPION TENGAH</span>
+          </button>
+
+          <button id="btn-cabin-light" type="button" class="sys-btn btn-cabin" aria-pressed="false">
+            <span class="sys-kicker" id="cabin-kicker">USIR / DOA</span>
+            <span class="sys-label" id="cabin-label">LAMPU KABIN</span>
+          </button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ==================== PAUSE / PANTANGAN MODAL ==================== -->
+    <div id="modal-help" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-help-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 id="modal-help-title">PANTANGAN &amp; JEDA</h2>
+          <span class="modal-tag">MESIN DIJEDA</span>
+        </div>
+
+        <div class="modal-body">
+          <p class="modal-intro">Jalur Alas Roban membeku sejenak. Ingat aturan agar sampai di KM 10:</p>
+          <ul class="modal-rules">
+            <li><strong>KEMUDI:</strong> Tahan tombol Kiri/Kanan atau seret langsung kaca depan untuk menghindari lubang &amp; batang pohon di 3 lajur jalan.</li>
+            <li><strong>LAMPU JAUH vs PENYEBERANG PUTIH:</strong> Lampu Jauh membuat lubang terlihat dari jauh, namun saat jangkrik mendadak diam &amp; sosok putih melintas, segera pindah ke <strong>LAMPU DEKAT</strong>. Jika tersorot, mesin <strong>MOGOK</strong> &mdash; ketuk tombol <strong>STARTER 3&times;</strong> cepat!</li>
+            <li><strong>SPION TENGAH &amp; LAMPU KABIN:</strong> Saat napas berat terdengar dari kursi belakang + radar atas berkedip merah, <strong>TAHAN SPION TENGAH</strong> lalu tekan <strong>LAMPU KABIN / DOA</strong> untuk mengusirnya. Jangan menatapnya lebih dari <strong>2,5 detik</strong>!</li>
+            <li><strong>SENSOR MIKROFON (OPSIONAL):</strong> Jika aktif, jangan teriak atau menarik napas keras saat sosok belakang hadir!</li>
+          </ul>
+          <p class="modal-keys">Pintasan PC: [A/D] atau [&larr;/&rarr;] Belok &bull; [F] Lampu Jauh &bull; [W/Shift] Tahan Spion &bull; [Spasi/E] Lampu Kabin &amp; Starter &bull; [M] Suara</p>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-resume" type="button" class="btn-modal-primary">LANJUTKAN MENYETIR</button>
+          <div class="modal-sub-actions">
+            <button id="btn-quit-start" type="button" class="btn-modal-ghost">Ke Layar Judul</button>
+            <a href="../index.html" class="btn-modal-ghost">Menu Antologi</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== GAME OVER SCREEN ==================== -->
+    <section id="screen-gameover" class="screen screen-end screen-gameover" aria-label="Tamat">
+      <div class="end-badge danger">ARSIP KECELAKAAN &bull; JALUR ALAS ROBAN</div>
+      <h2 id="gameover-title" class="end-title">MOBILMU DITEMUKAN KOSONG</h2>
+      <p id="gameover-reason" class="end-reason">
+        Warga hanya menemukan mobil dengan wiper masih menyala di pinggir jurang Alas Roban.
+      </p>
+
+      <div id="gameover-summary" class="end-summary"></div>
+
+      <div class="end-actions">
+        <button id="btn-retry" type="button" class="btn-primary-start btn-danger">
+          <span class="btn-start-main">ULANGI DARI KM 00</span>
+          <span class="btn-start-sub">Jam kembali menunjuk 01:00 WIB</span>
+        </button>
+        <a href="../index.html" class="end-anthology-link">&larr; Kembali ke Menu Antologi</a>
+      </div>
+    </section>
+
+    <!-- ==================== VICTORY SCREEN ==================== -->
+    <section id="screen-victory" class="screen screen-end screen-victory" aria-label="Selamat">
+      <div class="end-badge safe">KM 10.0 &bull; GERBANG PANTURA BATANG</div>
+      <h2 id="victory-title" class="end-title">KAU LOLOS DARI ALAS ROBAN</h2>
+      <p id="victory-reason" class="end-reason">
+        Lampu jalan oranye Pantura akhirnya memecah kabut hutan jati. Kau menepi di depan warung kopi terang dengan tangan masih gemetar.
+        Saat kau menoleh ke kursi belakang untuk mengambil jaket, lantai karpetnya basah oleh dua jejak kaki telanjang berlumpur.
+      </p>
+
+      <div id="victory-summary" class="end-summary"></div>
+
+      <div class="end-actions">
+        <button id="btn-replay" type="button" class="btn-primary-start btn-victory">
+          <span class="btn-start-main">LEWATI ALAS ROBAN LAGI</span>
+          <span class="btn-start-sub">Berani coba Mode Alas Roban Kliwon?</span>
+        </button>
+        <a href="../index.html" class="end-anthology-link">&larr; Kembali ke Menu Antologi</a>
+      </div>
+    </section>
+  </div>
+
+  <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/horror-audio-pro.js" defer></script>
+  <script src="../shared/horror-mic.js" defer></script>
+  <script src="../shared/horror-share.js" defer></script>
+  <script src="../shared/warungindie-sdk.js" defer></script>
+  <script src="audio.js" defer></script>
+  <script src="game.js" defer></script>
+  <script defer src="../../warungindie-bridge.js"></script>
+</body>
+</html>

@@ -1,5 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ExternalLink, Globe, Monitor, Play, Smartphone, Zap } from 'lucide-react';
+import {
+  Clock,
+  ExternalLink,
+  Flame,
+  Globe,
+  Monitor,
+  Play,
+  Smartphone,
+  X,
+  Zap,
+} from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { formatIdr } from '../data/games';
 import { GameCard } from './GameCard';
@@ -32,7 +42,28 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
   selectedGenre,
   onSelectGenre,
 }) => {
-  const { games, openGameDetail, launchWebGame, trackExternalPlay, getGameAchievementProgress } = useStore();
+  const {
+    games,
+    openGameDetail,
+    launchWebGame,
+    trackExternalPlay,
+    getGameAchievementProgress,
+    selectedDeveloper,
+    filterByDeveloper,
+    liveGameStats,
+    trendingGameIds,
+  } = useStore();
+
+  const [durationFilter, setDurationFilter] = useState<'all' | 'short' | 'medium' | 'long'>('all');
+  const [scareFilter, setScareFilter] = useState<'all' | '5' | '4plus'>('all');
+
+  const parseMinMinutes = (dur: string): number => {
+    const m = dur.match(/(\d+)/);
+    if (!m) return 20;
+    const n = parseInt(m[1], 10);
+    if (dur.toLowerCase().includes('jam')) return n * 60;
+    return n;
+  };
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -46,6 +77,17 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
       if (quickFilter === 'paid' && g.playMode !== 'download-only' && !g.canBuyOnSite) return false;
       if (quickFilter === 'discount' && !g.discountPercent) return false;
       if (selectedGenre !== 'Semua' && !g.genres.includes(selectedGenre)) return false;
+      if (selectedDeveloper && g.developer !== selectedDeveloper && g.publisher !== selectedDeveloper) {
+        return false;
+      }
+      if (durationFilter !== 'all') {
+        const mins = parseMinMinutes(g.estimatedDuration);
+        if (durationFilter === 'short' && mins > 15) return false;
+        if (durationFilter === 'medium' && (mins <= 15 || mins > 30)) return false;
+        if (durationFilter === 'long' && mins <= 30) return false;
+      }
+      if (scareFilter === '5' && g.scareLevel < 5) return false;
+      if (scareFilter === '4plus' && g.scareLevel < 4) return false;
       if (q) {
         const hay = [
           g.title,
@@ -62,7 +104,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
       }
       return true;
     });
-  }, [games, quickFilter, selectedGenre, searchQuery]);
+  }, [games, quickFilter, selectedGenre, selectedDeveloper, durationFilter, scareFilter, searchQuery]);
 
   const [hoveredId, setHoveredId] = useState<string>(filtered[0]?.id ?? games[0].id);
 
@@ -113,26 +155,98 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
             })}
           </div>
 
-          {(selectedGenre !== 'Semua' || searchQuery) && (
-            <div className="mb-1 flex items-center gap-2 text-[11px] text-[#8f98a0]">
-              <span>
-                Filter:{' '}
-                <strong className="text-white">
-                  {selectedGenre !== 'Semua' ? selectedGenre : ''} {searchQuery}
-                </strong>
-              </span>
+          {(selectedGenre !== 'Semua' ||
+            searchQuery ||
+            selectedDeveloper ||
+            durationFilter !== 'all' ||
+            scareFilter !== 'all') && (
+            <div className="mb-1 flex flex-wrap items-center gap-2 text-[11px] text-[#8f98a0]">
+              {selectedDeveloper && (
+                <span className="inline-flex items-center gap-1 rounded-[2px] bg-[#2a475e] px-2 py-0.5 font-semibold text-white">
+                  Studio: {selectedDeveloper}
+                  <button onClick={() => filterByDeveloper(null)} className="hover:text-[#f5a623]">
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              )}
               <button
                 onClick={() => {
                   onSelectGenre('Semua');
                   onSearchChange('');
                   onQuickFilterChange('all');
+                  filterByDeveloper(null);
+                  setDurationFilter('all');
+                  setScareFilter('all');
                 }}
                 className="text-[#66c0f4] underline hover:text-white"
               >
-                Reset
+                Reset Filter
               </button>
             </div>
           )}
+        </div>
+
+        {/* Duration & Scare Level Filter Micro-Bar + Partner Legend */}
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-[#16202d]/95 px-3 py-2 text-[11px]">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 text-[#8f98a0]">
+              <Clock className="h-3 w-3 text-[#66c0f4]" />
+              Durasi:
+            </span>
+            {(
+              [
+                ['all', 'Semua'],
+                ['short', '≤ 15 mnt'],
+                ['medium', '16–30 mnt'],
+                ['long', '30+ mnt'],
+              ] as const
+            ).map(([id, lbl]) => (
+              <button
+                key={id}
+                onClick={() => setDurationFilter(id)}
+                className={`rounded-[2px] px-2 py-0.5 transition ${
+                  durationFilter === id
+                    ? 'bg-[#2a475e] font-semibold text-white'
+                    : 'bg-black/25 text-[#8f98a0] hover:text-white'
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+
+            <span className="ml-1 inline-flex items-center gap-1 text-[#8f98a0]">
+              <Flame className="h-3 w-3 text-[#f5a623]" />
+              Seram:
+            </span>
+            {(
+              [
+                ['all', 'Semua'],
+                ['4plus', '4+/5'],
+                ['5', '5/5 Ekstrem'],
+              ] as const
+            ).map(([id, lbl]) => (
+              <button
+                key={id}
+                onClick={() => setScareFilter(id)}
+                className={`rounded-[2px] px-2 py-0.5 transition ${
+                  scareFilter === id
+                    ? 'bg-[#f5a623] font-bold text-[#171a21]'
+                    : 'bg-black/25 text-[#8f98a0] hover:text-white'
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+
+          <div className="hidden items-center gap-2.5 text-[10px] text-[#8f98a0] xl:flex">
+            <span title="Langsung jalan di browser WarungIndie tanpa install">
+              <strong className="text-[#f5a623]">⚡ WEB</strong> = Main di Tempat
+            </span>
+            <span title="Membuka situs resmi developer partner">
+              <strong className="text-[#66c0f4]">↗ DEV</strong> = Situs Developer
+            </span>
+          </div>
         </div>
 
         {/* Steam Split Panel: Left List (64%) + Right Pale-Steel Preview Card (36%) */}
@@ -329,7 +443,14 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                         </div>
                         <p className="mt-1 line-clamp-2">{previewGame.shortDescription}</p>
                         <div className="mt-1.5 flex items-center justify-between border-t border-white/10 pt-1.5 font-mono-tech text-[10px] text-[#8f98a0]">
-                          <span>{previewGame.screenshots.length} Screenshot</span>
+                          <span>
+                            {trendingGameIds.includes(previewGame.id)
+                              ? '🔥 Trending 7 Hari'
+                              : `${previewGame.screenshots.length} Screenshot`}
+                            {liveGameStats[previewGame.id]?.plays
+                              ? ` • ${liveGameStats[previewGame.id].plays}x main`
+                              : ''}
+                          </span>
                           <span>
                             🏆 {getGameAchievementProgress(previewGame.id).unlocked}/
                             {getGameAchievementProgress(previewGame.id).total}

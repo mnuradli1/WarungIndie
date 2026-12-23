@@ -3,10 +3,11 @@
 const Kendali = (() => {
   const send = (code, down) => document.body.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: true }));
   const tap = code => { send(code, true); setTimeout(() => send(code, false), 60); };
-  let o, held = {}, pad = {};
+  let o, held = {}, pad = {}, dev = 'key';
   const hold = (code, on) => { if (!!held[code] === on) return; held[code] = on; send(code, on); };
   function init(cfg) { o = cfg; if (matchMedia('(pointer: coarse)').matches) touch(); else addEventListener('touchstart', touch, { once: true, passive: true }); }
   function touch() {
+    dev = 'touch';
     if (document.querySelector('#tc')) return; const css = document.createElement('style');
     css.textContent = '#tc{position:fixed;inset:0;pointer-events:none;display:none;z-index:5}#hud.on~#tc{display:block}#tc button{position:absolute;width:64px;height:64px;margin:0;padding:0;border:1px solid #fff5;border-radius:50%;background:#0007;color:#fffc;font:14px sans-serif;text-align:center;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}#cv{touch-action:none}#stk{position:absolute;width:110px;height:110px;margin:-55px;border:1px solid #fff3;border-radius:50%;display:none}#dlg.v{pointer-events:auto;bottom:96px}'; document.head.append(css);
     const box = document.createElement('div'); box.id = 'tc'; box.innerHTML = '<div id="stk"></div>'; document.querySelector('#hud').after(box); const stk = box.firstChild;
@@ -22,8 +23,8 @@ const Kendali = (() => {
     if (!navigator.getGamepads) return; let g = null; try { for (const p of navigator.getGamepads()) if (p && p.connected && p.axes.length > 3) { g = p; break; } } catch (e) { return; } if (!g) return;
     const z = v => Math.abs(v) < .16 ? 0 : v; if (o.stick) { const x = z(g.axes[0]), y = z(g.axes[1]); if (x || y || pad.mv) { stick(x, y); hold('ShiftLeft', g.buttons[10] && g.buttons[10].pressed || g.buttons[6] && g.buttons[6].pressed); pad.mv = x || y; } }
     const lx = z(g.axes[2]), ly = z(g.axes[3]); if (lx || ly) o.look(lx * Math.abs(lx) * 1100 * dt, ly * Math.abs(ly) * 700 * dt);
-    for (const i in o.pad) { const d = !!(g.buttons[i] && g.buttons[i].pressed); if (d !== !!pad[i]) { pad[i] = d; send(o.pad[i], d); } }
+    for (const i in o.pad) { const d = !!(g.buttons[i] && g.buttons[i].pressed); if (d !== !!pad[i]) { pad[i] = d; dev = 'pad'; send(o.pad[i], d); } }
   }
   function full() { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(() => { }); }
-  return { init, poll, full };
+  return { init, poll, full, get dev() { return dev; }, set dev(v) { dev = v; } };
 })();

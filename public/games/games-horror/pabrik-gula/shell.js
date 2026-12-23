@@ -9,46 +9,58 @@ const store = {
   set(k, v) { try { localStorage.setItem(GAME.key + k, JSON.stringify(v)); } catch (e) { } },
   del(k) { try { localStorage.removeItem(GAME.key + k); } catch (e) { } }
 };
-const opt = Object.assign({ vol: .8, sens: 1, bright: 1, q: 'auto', cap: true, soft: false, shake: true, hrtf: true, dif: 1 }, store.get('opt', {}));
+const opt = Object.assign({ vol: .8, sens: 1, bright: 1, q: 'auto', cap: true, soft: false, shake: true, hrtf: true, dif: 1, teks: 1, tunggu: false }, store.get('opt', {}));
 const H = {}; let mode = 'menu', keys = {}, P = { x: 0, y: 1.6, z: 0, yaw: 0, pitch: 0, mx: 0, my: 0 }, dt = 0, now = 0, locked = false, drag = false, jobs = [];
 
 /* ---------- waktu permainan: ikut berhenti saat jeda ---------- */
 const after = (t, f) => jobs.push({ t: now + t, f });
 function runJobs() { for (let i = 0; i < jobs.length; i++) if (jobs[i].t <= now) { const j = jobs.splice(i--, 1)[0]; j.f(); } }
 
+/* ---------- alat masukan yang sedang dipakai: petunjuk tombol mengikutinya ---------- */
+let alat = matchMedia('(pointer:coarse)').matches ? 'sentuh' : 'kb'; const NPAD = { 0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'LB', 5: 'RB', 6: 'LT', 7: 'RT', 9: 'Start' };
+const tb = k => { if (alat === 'sentuh') { const t = GAME.touch.find(q => q[1] === k); if (t) return 'tombol ' + t[0]; } if (alat === 'pad') for (const i in GAME.pad) if (GAME.pad[i] === k) return NPAD[i]; return k === 'Space' ? 'Spasi' : k.replace('Key', ''); };
+/* riwayat cerita dan teks, bisa dibaca ulang dari catatan */
+let cerita = [], teks = []; const ingat = t => { if (!t || teks[teks.length - 1] === t) return; teks.push(t); if (teks.length > 14) teks.shift(); };
+const aman = t => String(t).replace(/[&<>"]/g, q => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[q]));
+const arsip = () => `<div id="ars"><h3>Cerita</h3>${cerita.length ? cerita.map(q => `<p>${q[0] ? `<b>${aman(q[0])}</b><br>` : ''}${aman(q[1]).replace(/\n/g, '<br>')}</p>`).join('') : '<p>Belum ada.</p>'}<h3>Yang baru terdengar</h3><p>${teks.map(aman).join('<br>')}</p></div>`;
+
 /* ---------- teks ---------- */
 let capT = 0, sndT = 0;
 function show(id, on) { $(id).classList.toggle('on', on); }
-function say(t, d) { const c = $('#cap'); c.textContent = t; c.style.opacity = t ? 1 : 0; capT = d || Math.max(2.8, t.length * .068); }
+function say(t, d) { if (mode === 'play') ingat(t); const c = $('#cap'); c.textContent = t; c.style.opacity = t ? 1 : 0; capT = d || Math.max(2.8, t.length * .068); }
 /* teks bunyi, dengan arah bila sumbernya diketahui */
 function cue(t, x, z, d) {
   if (!opt.cap) return; let a = '';
   if (x !== undefined && x !== null) { const r = wrap(Math.atan2(x - P.x, -(z - P.z)) - P.yaw), q = Math.abs(r); a = q < .6 ? ' ▲ depan' : q > 2.5 ? ' ▼ belakang' : r > 0 ? ' ► kanan' : ' ◄ kiri'; }
-  const c = $('#snd'); c.textContent = '[' + t + ']' + a; c.style.opacity = 1; sndT = d || 2.4;
+  const c = $('#snd'); c.textContent = '[' + t + ']' + a; c.style.opacity = 1; sndT = d || 2.4; ingat('[' + t + ']');
 }
 function texts() { if (capT > 0 && (capT -= dt) <= 0) $('#cap').style.opacity = 0; if (sndT > 0 && (sndT -= dt) <= 0) $('#snd').style.opacity = 0; }
-let pr = '', br = -1;
-function prompt(t, bar = 0) { if (t !== pr) { pr = t; $('#pr').innerHTML = t ? '<b>E</b>' + t : ''; } const b = Math.round(bar * 50); if (b !== br) { br = b; $('#bar').style.display = b ? 'block' : 'none'; $('#bar i').style.width = b * 2 + '%'; } }
+let pr = '', br = -1, pa0 = '';
+function prompt(t, bar = 0) { if (t !== pr || alat !== pa0) { pr = t; pa0 = alat; $('#pr').innerHTML = t ? `<b>${alat === 'pad' ? 'A' : 'E'}</b>` + t : ''; } const b = Math.round(bar * 50); if (b !== br) { br = b; $('#bar').style.display = b ? 'block' : 'none'; $('#bar i').style.width = b * 2 + '%'; } }
 
 /* ---------- kartu cerita: [[judul, isi, detik], ...] ---------- */
 let deck = null;
 function cards(list, done) { deck = { list, i: -1, t: 0, a: 0, done }; mode = 'card'; prompt(''); $('#cap').style.opacity = $('#snd').style.opacity = 0; nextCard(); }
 function nextCard() {
   const d = deck; if (++d.i >= d.list.length) { deck = null; show('#card', false); mode = 'play'; d.done(); return; }
-  const c = d.list[d.i]; $('#card h2').textContent = c[0]; $('#card p').textContent = c[1]; d.t = c[2] || Math.max(3.4, 1.8 + c[1].length * .058); d.a = 0; if (c[3]) c[3](); show('#card', true);
+  const c = d.list[d.i]; $('#card h2').textContent = c[0]; $('#card p').textContent = c[1]; d.t = c[2] || Math.max(3.4, 1.8 + c[1].length * .058); d.a = 0; $('#card small').textContent = opt.tunggu ? (alat === 'sentuh' ? 'Ketuk untuk lanjut' : tb('KeyE') + ' untuk lanjut') : ''; if (c[1] && !c[4] && !cerita.some(q => q[1] === c[1])) { cerita.push([c[0], c[1]]); if (cerita.length > 40) cerita.shift(); store.set('cerita', cerita); } if (c[3]) c[3](); show('#card', true);
 }
 
 /* ---------- menu, jeda, setelan ---------- */
 const tab = id => { for (const p of ['pMain', 'pHow', 'pSet']) $('#' + p).hidden = p !== id; };
-function toMenu() { mode = 'menu'; jobs = []; deck = null; show('#card', false); show('#pause', false); show('#read', false); show('#menu', true); $('#hud').classList.remove('on'); tab('pMain'); prompt(''); $('#cap').style.opacity = $('#snd').style.opacity = 0; if (document.pointerLockElement) document.exitPointerLock(); $('#bCont').hidden = !store.get('save', null); H.menu(); }
-function begin(cont) { opt.dif = +$('#dif').value; store.set('opt', opt); Snd.init(); Snd.hrtf = opt.hrtf; Snd.setVol(opt.vol); Snd.resume(); document.activeElement && document.activeElement.blur(); show('#menu', false); show('#pause', false); $('#hud').classList.add('on'); jobs = []; keys = {}; lock(); mode = 'play'; H.start(cont); }
+function toMenu() { mode = 'menu'; jobs = []; deck = null; show('#card', false); show('#pause', false); show('#read', false); show('#menu', true); $('#hud').classList.remove('on'); tab('pMain'); prompt(''); $('#cap').style.opacity = $('#snd').style.opacity = 0; if (document.pointerLockElement) document.exitPointerLock(); $('#bCont').hidden = !store.get('save', null); $('#bPil').hidden = !store.get('ends', []).length || !store.get('pilih', null); $('#rVar').hidden = !store.get('ends', []).length; daftar(); H.menu(); }
+/* daftar akhir: yang belum terbuka hanya memberi isyarat */
+function daftar() { const e = store.get('ends', []); $('#rec').innerHTML = e.length ? 'Akhir yang sudah terbuka:<br>' + GAME.akhir.map(a => e.includes(a[0]) ? `<b>${a[1]}</b>` : `<i>${a[2]}</i>`).join('<br>') : ''; }
+function begin(cont) { cerita = cont ? store.get('cerita', []) : []; teks = []; opt.vari = $('#vari') ? $('#vari').value : '0'; opt.dif = +$('#dif').value; store.set('opt', opt); Snd.init(); Snd.hrtf = opt.hrtf; Snd.setVol(opt.vol); Snd.resume(); document.activeElement && document.activeElement.blur(); show('#menu', false); show('#pause', false); $('#hud').classList.add('on'); jobs = []; keys = {}; lock(); mode = 'play'; H.start(cont); }
 function lock() { try { const p = $('#cv').requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
 let was = 'play';
 function pause() { if (mode !== 'play' && mode !== 'card') return; was = mode; mode = 'pause'; keys = {}; drag = false; show('#pause', true); $('#pPause').hidden = false; $('#pSet2').hidden = true; Snd.suspend(); if (document.pointerLockElement) document.exitPointerLock(); }
 function resume() { show('#pause', false); mode = was; Snd.resume(); lock(); }
-function read(html) { mode = 'read'; keys = {}; $('#paper').innerHTML = html; show('#read', true); Snd.fx.paper(); prompt(''); }
-function unread() { show('#read', false); mode = 'play'; Snd.fx.paper(); if (H.readClose) H.readClose(); }
-function apply(k) { if (!k || k === 'vol') Snd.setVol(opt.vol); if (!k || k === 'bright') E.setTone(opt.bright); if (!k || k === 'q') E.setQuality(opt.q); if (k === 'hrtf') Snd.hrtf = opt.hrtf; }
+let lembar = [];
+function read(html, ...lain) { mode = 'read'; keys = {}; lembar = lain; $('#paper').innerHTML = html + (lain.length ? `<small class="lj">${alat === 'sentuh' ? 'Ketuk' : tb('KeyJ')}: halaman berikutnya</small>` : ''); $('#paper').scrollTop = 0; show('#read', true); Snd.fx.paper(); prompt(''); }
+const balik = () => lembar.length ? (() => { const [a, ...b] = lembar; read(a, ...b); })() : unread();
+function unread() { lembar = []; show('#read', false); mode = 'play'; Snd.fx.paper(); if (H.readClose) H.readClose(); }
+function apply(k) { if (!k || k === 'vol') Snd.setVol(opt.vol); if (!k || k === 'bright') E.setTone(opt.bright); if (!k || k === 'q') E.setQuality(opt.q); if (k === 'hrtf') Snd.hrtf = opt.hrtf; if (!k || k === 'teks') document.documentElement.style.setProperty('--t', opt.teks); }
 function settings(el, back) {
   el.innerHTML = '';
   const row = (t, type, k, a = {}) => {
@@ -59,7 +71,7 @@ function settings(el, back) {
   };
   row('Volume', 'range', 'vol', { min: 0, max: 1, step: .05 }); row('Kepekaan mouse', 'range', 'sens', { min: .2, max: 3, step: .1 }); row('Kecerahan', 'range', 'bright', { min: .5, max: 2.4, step: .1 });
   row('Grafis', 'select', 'q', { o: [['auto', 'Otomatis'], ['darurat', 'Darurat (paling ringan)'], ['kentang', 'Kentang'], ['ringan', 'Ringan'], ['sedang', 'Sedang'], ['tinggi', 'Tinggi']] });
-  row('Suara 3D (matikan jika tersendat)', 'checkbox', 'hrtf'); row('Teks untuk bunyi penting', 'checkbox', 'cap'); row('Kejutan lebih lembut', 'checkbox', 'soft'); row('Goyangan kamera', 'checkbox', 'shake');
+  row('Suara 3D (matikan jika tersendat)', 'checkbox', 'hrtf'); row('Teks untuk bunyi penting', 'checkbox', 'cap'); row('Ukuran teks', 'select', 'teks', { o: [['0.85', 'Kecil'], ['1', 'Biasa'], ['1.25', 'Besar'], ['1.5', 'Sangat besar']] }); row('Kartu cerita menunggu tombol', 'checkbox', 'tunggu'); row('Kejutan lebih lembut', 'checkbox', 'soft'); row('Goyangan kamera', 'checkbox', 'shake');
   const b = document.createElement('button'); b.textContent = 'Kembali'; b.onclick = back; el.append(b);
 }
 
@@ -69,12 +81,12 @@ document.addEventListener('mousemove', e => {
   if (mode !== 'play' || !(locked || drag)) return; const k = .0021 * opt.sens, x = clamp(e.movementX, -180, 180), y = clamp(e.movementY, -180, 180);
   P.yaw += x * k; P.pitch = clamp(P.pitch - y * k, -1.3, 1.3); P.mx = clamp(P.mx - x * .0009, -.16, .16); P.my = clamp(P.my - y * .0009, -.12, .12);
 });
-addEventListener('mousedown', e => { if (mode === 'card') { if (deck.a > .7) nextCard(); return; } if (e.target.id !== 'cv') return; if (mode === 'play' && !locked) { drag = true; lock(); } if (mode === 'play' && e.button === 2) { keys.Zoom = true; H.key('Mouse2'); } else if (mode === 'play' && e.button === 0 && locked) H.key('Mouse0'); });
+addEventListener('mousedown', e => { alat = e.isTrusted && alat !== 'sentuh' ? 'kb' : alat; if (mode === 'card') { if (deck.a > .7) nextCard(); return; } if (e.target.id !== 'cv') return; if (mode === 'play' && !locked) { drag = true; lock(); } if (mode === 'play' && e.button === 2) { keys.Zoom = true; H.key('Mouse2'); } else if (mode === 'play' && e.button === 0 && locked) H.key('Mouse0'); });
 addEventListener('mouseup', e => { drag = false; if (e.button === 2) { keys.Zoom = false; if (H.up && mode === 'play') H.up('Mouse2'); } }); addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.isTrusted) alat = 'kb'; if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   if (/^(Arrow|Space|Tab)/.test(e.code) && mode !== 'menu' && mode !== 'pause') e.preventDefault(); if (e.repeat) return;
-  if (mode === 'read') { if (/^(KeyE|KeyJ|Escape|Enter|Space)$/.test(e.code)) unread(); return; }
+  if (mode === 'read') { if (e.code === 'KeyJ' || e.code === 'KeyE' && alat === 'sentuh') balik(); else if (/^(KeyE|Escape|Enter|Space)$/.test(e.code)) unread(); else if (/^Arrow(Up|Down)$/.test(e.code)) $('#paper').scrollTop += e.code === 'ArrowDown' ? 90 : -90; return; }
   if (mode === 'pause') { if (e.code === 'Escape') resume(); return; }
   if (mode === 'card') { if (e.code === 'Escape') pause(); else if (/^(KeyE|Enter|Space)$/.test(e.code) && deck.a > .7) nextCard(); return; }
   if (mode !== 'play') return; keys[e.code] = true; if (e.code === 'Escape' || e.code === 'KeyP') pause(); else H.key(e.code);
@@ -96,7 +108,7 @@ function padMenu(g) {
 /* ---------- putaran utama ---------- */
 function step(d) {
   dt = clamp(d, .001, .05); if (mode === 'pause' || mode === 'read') return; texts();
-  if (mode === 'card') { deck.t -= dt; deck.a += dt; if (deck.t <= 0) nextCard(); return; }
+  if (mode === 'card') { deck.t -= dt; deck.a += dt; if (deck.t <= 0 && !opt.tunggu) nextCard(); return; }
   now += dt; if (mode === 'play') runJobs(); if (mode === 'card') return;
   if (mode === 'play') { const k = 1 - Math.min(1, dt * 9); P.mx *= k; P.my *= k; }
   H.frame();
@@ -104,10 +116,10 @@ function step(d) {
 let last = 0;
 function loop(t) { requestAnimationFrame(loop); const d = (t - last) / 1000; if (d < .0145) return; last = t; Kendali.poll(d); const a = performance.now(); try { step(d); } catch (e) { console.error(e); } if (mode === 'play' || mode === 'menu') E.tune(d, performance.now() - a); }
 function boot() {
-  $('#bCont').onclick = () => begin(true); $('#bPlay').onclick = () => begin(false); $('#bHow').onclick = () => tab('pHow'); $('#bSet').onclick = () => { settings($('#pSet'), () => tab('pMain')); tab('pSet'); }; $('[data-back]').onclick = () => tab('pMain');
-  $('#dif').value = opt.dif; $('#bFull').onclick = $('#bFull2').onclick = Kendali.full; $('#bRes').onclick = resume; $('#bQuit').onclick = () => { Snd.resume(); toMenu(); }; $('#bSet2').onclick = () => { $('#pPause').hidden = true; $('#pSet2').hidden = false; settings($('#pSet2'), () => { $('#pPause').hidden = false; $('#pSet2').hidden = true; }); };
+  $('#bCont').onclick = () => begin(true); $('#bPlay').onclick = () => begin(false); $('#bPil').onclick = () => begin('pilih'); $('#bHow').onclick = () => tab('pHow'); $('#bSet').onclick = () => { settings($('#pSet'), () => tab('pMain')); tab('pSet'); }; $('[data-back]').onclick = () => tab('pMain');
+  $('#dif').value = opt.dif; $('#bFull').onclick = $('#bFull2').onclick = Kendali.full; $('#bRes').onclick = resume; $('#bQuit').onclick = () => { if (H.quit) H.quit(); Snd.resume(); toMenu(); }; $('#bSet2').onclick = () => { $('#pPause').hidden = true; $('#pSet2').hidden = false; settings($('#pSet2'), () => { $('#pPause').hidden = false; $('#pSet2').hidden = true; }); };
   Kendali.init({ stick: true, look, buttons: GAME.touch, pad: GAME.pad, close: [['#read', 'KeyE']], menu: padMenu });
-  E.init($('#cv')); apply(); toMenu(); requestAnimationFrame(loop);
+  E.init($('#cv')); const kl = store.get('mutu', null); if (kl) { E.quality.awal = kl[0]; } E.quality.simpan = (t, c) => store.set('mutu', [t, c]); E.quality.tier = E.quality.awal; if (GAME.jalur !== undefined) Snd.jalur = Jalur.dengar; apply(); toMenu(); requestAnimationFrame(loop);
 }
 /* jalan kaki dengan tombol; mengembalikan jarak tempuh */
 function walkInput(sp, run) {
@@ -121,3 +133,30 @@ function aim(list, minC = .86) {
   let b = null, q = 0; const cp = Math.cos(P.pitch), fx = Math.sin(P.yaw) * cp, fy = Math.sin(P.pitch), fz = -Math.cos(P.yaw) * cp;
   for (const o of list) { const dx = o.x - P.x, dy = o.y - P.y, dz = o.z - P.z, h = Math.hypot(dx, dz); if (h > o.r) continue; const d = Math.hypot(h, dy) || 1, c = (dx * fx + dy * fy + dz * fz) / d, m = o.c || (d < 1 ? minC - .2 : minC); if (c > m && c - m > q - (o.pri || 0)) { q = c - m + (o.pri || 0); b = o; } } return b;
 }
+
+/* ---------- bunyi lewat bukaan ----------
+   Bunyi di balik tembok terdengar dari pintu yang dilewatinya, lebih jauh dan lebih teredam. Peta dihitung paling banyak dua kali sedetik. */
+const Jalur = (() => {
+  let F = null, t = -9, px = 1e9, pz = 0;
+  const peta = () => { if (now - t > .5 && dist(px, pz, P.x, P.z) > .4 || now < t) { t = now; px = P.x; pz = P.z; F = Geo.flow(F, P.x, P.z); } return F; };
+  const far = (x, z) => { const f = peta(); return f ? Geo.far(f, x, z) : 999; };
+  function dengar(x, z) {
+    if (mode === 'menu' || !Geo.wallBlocked(P.x, P.z, x, z)) return [x, z, 0]; const lurus = dist(x, z, P.x, P.z); if (!GAME.jalur) return [x, z, .42]; const f = peta(); if (!f) return [x, z, .4];
+    const jauh = Geo.far(f, x, z); if (jauh > 90) return [x, z, .5]; let a = x, b = z; for (let i = 0; i < 60; i++) { const n = Geo.next(f, a, b, 2); if (!n) break; a = n[0]; b = n[1]; if (!Geo.wallBlocked(P.x, P.z, a, b)) break; }
+    const d = dist(a, b, P.x, P.z) || 1, k = Math.max(jauh, lurus) / d; return [P.x + (a - P.x) * k, P.z + (b - P.z) * k, clamp(.16 + (jauh - d) * .022, .16, .55)];
+  }
+  return { dengar, far, reset() { F = null; t = -9; px = 1e9; } };
+})();
+
+/* ---------- sutradara: tegang, senyap, dan jeda ----------
+   k: rasa terancam 0..1. Sesudah puncak selalu ada masa tenang; sebelum kejutan ada senyap yang panjangnya acak, dan sepertiganya kosong. */
+const Sutradara = (() => {
+  let k = 0, puncak = 0, reda = 0, bisu = 0, mus = null, tunggu = null;
+  return {
+    get k() { return k; }, get reda() { return reda; }, reset() { k = puncak = reda = bisu = 0; tunggu = null; Jalur.reset(); },
+    tick(v) { mus = mus || Snd.score(); k += (v - k) * Math.min(1, dt * (v > k ? 2.2 : .5)); if (v > .75) puncak = Math.min(8, puncak + dt); if (puncak > 1.2 && v < .25) { puncak = 0; reda = R(30, 45); bisu = R(1.5, 4); Snd.duck(bisu); } reda = Math.max(0, reda - dt); bisu = Math.max(0, bisu - dt); mus.tick(dt, k, bisu > 0); if (tunggu && (tunggu.t -= dt) <= 0) { const f = tunggu.f; tunggu = null; f(); } },
+    boleh() { return !tunggu && reda <= 0 && k < .35; },
+    /* f mengembalikan benar bila kejutannya jadi */
+    kejut(f, kosong) { const t = Math.random() < .3 ? R(4.5, 9) : R(1.5, 4); bisu = t + .4; Snd.duck(t); tunggu = { t, f: Math.random() < .33 ? (kosong || (() => { })) : f }; }
+  };
+})();

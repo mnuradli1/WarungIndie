@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Raga</title>
+<style>
+:root{--c:#e9e4d8;--k:#07090d;--a:#d9a35b;--d:#8a8f9a;--h:"Bahnschrift","DIN Alternate","Avenir Next Condensed","Arial Narrow",sans-serif;--b:Candara,"Segoe UI","Helvetica Neue",sans-serif}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}html,body{height:100%;background:var(--k);color:var(--c);overflow:hidden;font-family:var(--b)}
+#cv{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;background:#000}
+.lay{position:fixed;inset:0;display:none}.on{display:flex!important}#hud{pointer-events:none}#hud.on{display:block!important}
+/* kelopak mata: dua lengkung yang menutup dari atas dan bawah */
+.lid{position:absolute;left:-12%;right:-12%;height:64%;background:#030304}#lidA{top:0;border-radius:0 0 50% 50%/0 0 34% 34%;transform:translateY(-102%)}#lidB{bottom:0;border-radius:50% 50% 0 0/34% 34% 0 0;transform:translateY(102%)}
+#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:var(--c);opacity:.5}
+#pr{position:absolute;left:0;right:0;top:63%;text-align:center;font-size:20px;text-shadow:0 1px 3px #000,0 0 8px #000}#pr b{font-family:var(--h);font-weight:600;background:var(--c);color:var(--k);padding:1px 9px;margin-right:9px}
+#bar{position:absolute;left:50%;top:70%;width:180px;height:5px;margin-left:-90px;background:#000c;display:none}#bar i{display:block;height:100%;width:0;background:var(--a)}
+#cap,#snd{position:absolute;left:12%;right:12%;text-align:center;text-shadow:0 0 6px #000,0 1px 3px #000,0 0 14px #000;transition:opacity .3s;opacity:0}
+#cap{bottom:17%;font-size:23px;line-height:1.4}#cap.h{color:#c9d6d2}#cap.r{color:#c3c9dd}#cap.g{color:var(--a)}#snd{bottom:11%;font-size:17px;color:var(--d)}
+#info{position:absolute;left:24px;top:18px;font:600 19px var(--h);text-shadow:0 1px 3px #000}#info i{display:inline-block;width:9px;height:15px;margin-left:4px;border:1px solid var(--a);vertical-align:-2px}#info i.p{background:var(--a)}#info small{font:400 15px var(--b);color:var(--a);margin-left:10px}
+#tugas{position:absolute;left:24px;top:48px;max-width:min(420px,44vw);font-size:16px;line-height:1.5;color:#c9c6bd;text-shadow:0 1px 3px #000,0 0 8px #000}#tugas b{display:block;font-weight:400;color:var(--d)}#tugas s{color:#7d8088}
+#jam{position:absolute;left:0;right:0;top:41%;text-align:center;font:300 clamp(58px,13vw,150px)/1 var(--h);color:#4b5363;opacity:0;transition:opacity .8s}#jam.m{color:#a53c2c}#jam small{display:block;font:400 16px var(--b);color:#5d6370;margin-top:16px;min-height:22px}
+#sadar{position:absolute;left:50%;bottom:7%;width:240px;margin-left:-120px;height:4px;background:#ffffff1c;opacity:0;transition:opacity .4s}#sadar i{display:block;height:100%;width:0;background:#a53c2c}#sadar span{position:absolute;left:0;right:0;top:9px;text-align:center;font-size:14px;color:var(--d)}
+#pita{position:absolute;inset:0;display:none;font:600 clamp(17px,2.6vw,28px) var(--h);color:#dfe8e4;text-shadow:0 0 8px #000}#pita span{position:absolute}#pt1{left:5%;top:7%}#pt2{right:5%;top:7%}#pt3{left:5%;bottom:12%;font:400 16px var(--b)}#garis{position:absolute;left:5%;right:5%;bottom:7%;height:18px;background:linear-gradient(#0000 8px,#dfe8e455 8px 9px,#0000 9px)}#garis i{position:absolute;top:4px;height:9px;background:#dfe8e488}#garis b{position:absolute;top:0;width:2px;height:18px;background:var(--a)}
+#flash{position:absolute;inset:0;background:#e9e4d8;opacity:0}
+#card{background:var(--k);align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px}#card h2{font:300 clamp(36px,7vw,72px)/1.05 var(--h)}#card h2:empty{display:none}#card p{margin-top:20px;max-width:680px;font-size:21px;line-height:1.6;color:#a9acb4;white-space:pre-line}
+#menu,#pause{padding:4vh 7vw;overflow:auto;align-items:flex-start}#pause{background:#07090dd0}
+.box{width:min(470px,100%);margin:auto 0}
+h1{position:relative;font:300 clamp(72px,min(17vw,24vh),190px)/.86 var(--h);margin:0 0 20px -.05em}
+/* bayangan judul: badan yang berjalan sendiri */
+#menu h1:after{content:"Raga";position:absolute;left:0;top:0;color:#d9a35b;opacity:0;animation:jalan 13s 2.5s infinite cubic-bezier(.4,0,.5,1)}@keyframes jalan{0%,8%{transform:none;opacity:0}14%{opacity:.34}62%{transform:translateX(38vw);opacity:.2}72%,100%{transform:translateX(44vw);opacity:0}}@media (prefers-reduced-motion:reduce){#menu h1:after{animation:none}}
+#pause h1{font-size:clamp(48px,8vw,84px)}.box p{line-height:1.5;font-size:17px;margin-bottom:14px;color:#c4c3bd}
+button{display:block;width:100%;text-align:left;font:400 22px var(--h);color:var(--c);background:none;border:0;border-left:2px solid #ffffff22;padding:9px 16px;cursor:pointer}button:hover,button:focus-visible{border-color:var(--a);background:#d9a35b1c;outline:none;color:#fff}
+label{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:17px;padding:6px 0}label input[type=range]{width:170px;accent-color:var(--a)}select{font:inherit;background:#12161e;color:var(--c);border:1px solid #ffffff33;padding:5px 9px;width:200px}input[type=checkbox]{width:19px;height:19px;accent-color:var(--a)}label:last-of-type{margin-bottom:12px}
+.box .warn{font-size:14.5px;margin:16px 0 0;color:var(--d)}#rec{display:flex;flex-wrap:wrap;gap:6px 14px}#rec:empty{display:none}kbd{font:600 14px var(--h);background:#ffffff18;padding:1px 7px}.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:16px;margin:4px 0 14px;color:#c4c3bd}
+#read,#pilih{align-items:center;justify-content:center;background:#07090dcc;padding:14px}
+#paper{width:min(880px,96vw);max-height:94vh;overflow:auto;background:#d5ccb4;color:#26221c;padding:26px 32px;font-size:17px;line-height:1.5}#paper h3{font:600 27px/1.15 var(--h);margin-bottom:10px}#paper h4{font:600 18px var(--h);margin:16px 0 4px}#paper p{margin-bottom:9px;white-space:pre-line}#paper small{display:block;margin-top:14px;color:#6b6250;font-size:14.5px}#paper table{border-collapse:collapse;width:100%;margin:6px 0}#paper td{padding:5px 12px 5px 0;border-bottom:1px solid #26221c22;vertical-align:top}#paper td:first-child{white-space:nowrap;font:600 17px var(--h)}#paper.t{font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive;width:min(560px,94vw);background:#cdc19c}#paper svg{width:min(330px,100%);height:auto;float:right;margin:0 0 10px 20px}#paper .ok{color:#38633a}#paper .no{color:#94331f}
+#pilih>div{width:min(640px,96vw);max-height:94vh;overflow:auto;background:#0d1118;padding:26px 28px;border-top:2px solid var(--a)}#pilih h3{font:400 25px/1.25 var(--h);margin-bottom:8px}#pilih p{color:#a9acb4;font-size:17px;line-height:1.5;margin-bottom:14px;white-space:pre-line}#pilih button{font:400 19px var(--b)}#pilih button u{text-decoration:none;color:var(--a);font-family:var(--h);margin-right:12px}#pilih table{width:100%;border-collapse:collapse;margin-bottom:14px;font-size:16px}#pilih td{padding:7px 10px 7px 0;border-bottom:1px solid #ffffff1c;vertical-align:top;color:#c4c3bd}#pilih td:first-child{font:600 17px var(--h);color:var(--c)}#pilih td:last-child{text-align:right;white-space:nowrap;color:var(--a)}
+@media (max-height:520px){#paper{padding:14px 20px;font-size:15px}#pilih>div{padding:14px 18px}#pilih button{padding:6px 12px;font-size:17px}h1{font-size:64px;margin-bottom:8px}#jam{top:30%}#cap{font-size:19px}}
+@media (max-width:640px){#paper svg{float:none;margin:0 auto 10px;display:block}#tugas{font-size:14px;max-width:60vw}}
+/* layar sentuh: teks naik agar tidak tertindih tombol */
+@media (pointer:coarse){#cap{bottom:auto;top:24%;left:22%;right:22%;font-size:18px}#snd{bottom:auto;top:40%;font-size:15px}#info,#tugas{left:14px}#info{top:8px}#tugas{top:34px;font-size:14px}}
+</style>  <link rel="stylesheet" href="../../warungindie-embed.css" />
+</head><body>
+<canvas id="cv" aria-label="Tampilan permainan"></canvas>
+<div id="hud" class="lay"><div id="pita"><span id="pt1"></span><span id="pt2"></span><span id="pt3"></span><div id="garis"></div></div><div class="lid" id="lidA"></div><div class="lid" id="lidB"></div><div id="flash"></div><div id="jam"><span></span><small></small></div><div id="dot"></div><div id="info"></div><div id="tugas"></div><div id="pr"></div><div id="bar"><i></i></div><div id="sadar"><i></i><span></span></div><div id="cap" aria-live="polite"></div><div id="snd" aria-live="polite"></div></div>
+<div id="read" class="lay"><div id="paper"></div></div><div id="pilih" class="lay"><div></div></div>
+<div id="card" class="lay"><h2></h2><p></p></div>
+<div id="menu" class="lay on"><div class="box"><h1>Raga</h1>
+ <div id="pMain"><p>Setiap malam tubuhmu bangun dan berjalan tanpa kamu. Ia tahu semua yang kamu tahu. Lima malam untuk mencari tahu apa maunya. Pakai headphone.</p>
+  <label>Kesulitan <select id="dif"><option value="0">Santai</option><option value="1">Biasa</option><option value="2">Kelam</option></select></label>
+  <button id="bCont" hidden>Lanjutkan</button><button id="bPlay">Permainan baru</button><button id="bHow">Cara bermain</button><button id="bSet">Pengaturan</button><button id="bFull">Layar penuh</button>
+  <p class="warn">Berisi kejutan mendadak, bunyi keras, gelap lama, gangguan tidur, benda tajam, dan bayangan tangan yang terluka. Kejutan bisa dilembutkan di Pengaturan. Tempat dan semua tokohnya karangan.</p><p class="warn" id="rec"></p></div>
+ <div id="pHow" hidden><p>Sore hari kamu menata rumah dengan tenaga terbatas. Malam hari ragamu berjalan, dan kamu hanya mendengar. Pagi hari kamu mencari bekasnya dan menyimpulkan apa yang terjadi.</p>
+  <p>Benda yang kamu simpan sambil melihat akan ia temukan dalam hitungan menit. Yang kamu acak sambil merem harus ia cari satu per satu.</p>
+  <div class="keys"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Berjalan, <kbd>Shift</kbd> lebih cepat</span><span>Mouse / panah</span><span>Menoleh</span><kbd>E</kbd><span>Ambil, buka, pasang (kadang harus ditahan)</span><kbd>Q</kbd><span>Kembalikan benda yang dipegang</span><kbd>J</kbd><span>Jurnal: catatan, denah, pertanyaan pagi</span><kbd>Spasi</kbd><span>Malam: mengintip. Terbangun: merem</span><kbd>Esc</kbd><span>Jeda</span></div><button data-back>Kembali</button></div>
+ <div id="pSet" hidden></div></div></div>
+<div id="pause" class="lay"><div class="box"><h1>Jeda</h1><div id="pPause"><button id="bRes">Lanjutkan</button><button id="bSet2">Pengaturan</button><button id="bFull2">Layar penuh</button><button id="bQuit">Kembali ke menu</button></div><div id="pSet2" hidden></div></div></div>
+<script>const GAME = { key: 'raga_', title: 'Raga', away: 'Tidur saja. Biar aku.',
+ touch: [['E', 'KeyE', 'right:20px;bottom:104px', 1], ['Merem', 'Space', 'right:20px;bottom:26px', 1], ['Q', 'KeyQ', 'right:98px;bottom:66px'], ['J', 'KeyJ', 'right:98px;top:14px'], ['II', 'Escape', 'right:20px;top:14px']],
+ pad: { 0: 'KeyE', 1: 'KeyQ', 2: 'Space', 3: 'KeyJ', 5: 'Space', 7: 'KeyE', 9: 'Escape' } };</script>
+<script src="engine.js"></script><script src="rekaman.js"></script><script src="audio.js"></script><script src="kendali.js"></script><script src="shell.js"></script><script src="geo.js"></script><script src="art.js"></script><script src="world.js"></script><script src="naskah.js"></script><script src="raga.js"></script><script src="game.js"></script><script src="malam.js"></script>
+  <script defer src="../../warungindie-bridge.js"></script>
+</body></html>

@@ -42,6 +42,10 @@
     var d10 = readJSON('meja_jelangkung_v1') || {};
     var d11 = readJSON('kereta_06_v1') || {};
     var d12 = readJSON('siaran_996fm_v1') || {};
+    var d13 = readJSON('lingkaran_lilin_v1') || {};
+    var d14 = readJSON('alas_roban_v1') || {};
+    var d15 = readJSON('angkringan_0200_v1') || {};
+    var d16 = readJSON('petak_umpet_v1') || {};
     var epi = getEpilogueSave();
 
     var e1 = Array.isArray(d1.endings) ? d1.endings.length : 0;
@@ -59,16 +63,22 @@
       g09: (d9.wins || 0) > 0 || (d9.hardWins || 0) > 0,
       g10: (d10.wins || 0) > 0 || (d10.hardWins || 0) > 0,
       g11: (d11.wins || 0) > 0 || (d11.hardWins || 0) > 0,
-      g12: (d12.wins || 0) > 0 || (d12.hardWins || 0) > 0
+      g12: (d12.wins || 0) > 0 || (d12.hardWins || 0) > 0,
+      g13: (d13.wins || 0) > 0,
+      g14: (d14.wins || 0) > 0 || (d14.hardWins || 0) > 0,
+      g15: (d15.wins || 0) > 0 || (d15.hardWins || 0) > 0,
+      g16: (d16.wins || 0) > 0 || (d16.hardWins || 0) > 0
     };
 
     var clearedCount = Object.keys(w).filter(function (k) { return w[k]; }).length;
     var anyHard = (d2.nightmareWins || 0) > 0 || (d4.extremeWins || 0) > 0 || (d6.hardEscapes || 0) > 0 ||
       (d7.hardWins || 0) > 0 || (d8.hardWins || 0) > 0 || (d9.hardWins || 0) > 0 ||
-      (d10.hardWins || 0) > 0 || (d11.hardWins || 0) > 0 || (d12.hardWins || 0) > 0;
+      (d10.hardWins || 0) > 0 || (d11.hardWins || 0) > 0 || (d12.hardWins || 0) > 0 ||
+      (d14.hardWins || 0) > 0 || (d15.hardWins || 0) > 0 || (d16.hardWins || 0) > 0;
     var totalDeaths = (d1.deaths || 0) + (d2.deaths || 0) + (d3.deaths || 0) + (d4.deaths || 0) +
       (d5.resets || 0) + (d6.deaths || 0) + (d7.deaths || 0) + (d8.deaths || 0) +
-      (d9.deaths || 0) + (d10.deaths || 0) + (d11.deaths || 0) + (d12.deaths || 0);
+      (d9.deaths || 0) + (d10.deaths || 0) + (d11.deaths || 0) + (d12.deaths || 0) +
+      (d13.deaths || 0) + (d14.deaths || 0) + (d15.deaths || 0) + (d16.deaths || 0);
 
     var medals = [
       { id: 'first', icon: '🕯️', name: 'Penyintas Pertama', desc: 'Tamatkan minimal 1 game di Antologi Malam 02:00.', ok: clearedCount >= 1 },
@@ -84,6 +94,10 @@
       { id: 'm10', icon: '🔥', name: 'Raja Meja Lilin', desc: 'Menangkan taruhan di Meja Jelangkung.', ok: w.g10 },
       { id: 'm11', icon: '🚆', name: 'Penumpang Terakhir', desc: 'Tarik rem darurat di Kereta Terakhir: Gerbong 06.', ok: w.g11 },
       { id: 'm12', icon: '📻', name: 'Penyiar Tengah Malam', desc: 'Jaga pemancar sampai 04:30 di Siaran 99.6 FM.', ok: w.g12 },
+      { id: 'm13', icon: '🕯️', name: 'Lingkaran Tongkrongan', desc: 'Tangkap Yang Kesurupan di Lingkaran Lilin (2–6 Pemain).', ok: w.g13 },
+      { id: 'm14', icon: '🚗', name: 'Supir Alas Roban', desc: 'Tembus KM 10 tanpa tumbang di Alas Roban 01:00.', ok: w.g14 },
+      { id: 'm15', icon: '☕', name: 'Juragan Angkringan', desc: 'Selesaikan shift 04:30 di Angkringan 02:00.', ok: w.g15 },
+      { id: 'm16', icon: '🧸', name: 'Penakluk Boneka', desc: 'Siram air garam & akhiri ritual di Petak Umpet Boneka.', ok: w.g16 },
       { id: 'hard', icon: '🩸', name: 'Nyali Malam Jumat Kliwon', desc: 'Tamatkan minimal 1 game dalam Mode Hard / Kliwon.', ok: anyHard },
       { id: 'door00', icon: '🚪', name: 'Penjaga Pintu 00:00', desc: 'Buka dan selesaikan Epilog Rahasia Pintu 00:00.', ok: !!epi.completed }
     ];
@@ -195,7 +209,7 @@
     function openMedalsModal() {
       var st = refreshUI();
       if (!modalMedals || !medalsGrid) return;
-      medalsSummary.textContent = st.unlockedMedals + ' / ' + st.medals.length + ' Medali Terbuka • ' + st.clearedCount + '/12 Game Ditamatkan';
+      medalsSummary.textContent = st.unlockedMedals + ' / ' + st.medals.length + ' Medali Terbuka • ' + st.clearedCount + '/16 Game Ditamatkan';
       medalsGrid.innerHTML = '';
       st.medals.forEach(function (m) {
         var row = document.createElement('div');
@@ -214,21 +228,21 @@
     function shareAnthologyCard() {
       var st = collectAnthologyState();
       if (!global.HorrorShare) return;
-      var rank = st.clearedCount >= 12 ? 'LEGENDA MALAM' :
-        st.clearedCount >= 6 ? 'PEMBURU ANOMALI' :
+      var rank = st.clearedCount >= 16 ? 'LEGENDA MALAM' :
+        st.clearedCount >= 8 ? 'PEMBURU ANOMALI' :
         st.clearedCount >= 3 ? 'NYALI BAJA' :
         st.clearedCount >= 1 ? 'PENYINTAS AWAL' : 'PENGUNJUNG BARU';
       global.HorrorShare.openShareModal({
         anthology: true,
         won: st.clearedCount >= 3,
         gameTitle: 'ANTOLOGI MALAM 02:00',
-        code: 'WARUNGINDIE • 12 GAME',
+        code: 'WARUNGINDIE • 16 GAME',
         ghostKind: st.epi.completed ? 'hooded_entity' : 'kuntilanak',
-        stamp: st.clearedCount + '/12 TAMAT',
+        stamp: st.clearedCount + '/16 TAMAT',
         headline: 'SERTIFIKAT NYALI ANTOLOGI',
-        summary: 'Telah menguji nyali di 12 game horor web lokal Indonesia (Pure Code, HRTF Binaural, Chiaroscuro).',
+        summary: 'Telah menguji nyali di 16 game horor web lokal Indonesia (Pure Code, HRTF Binaural, Chiaroscuro).',
         stats: [
-          { k: 'GAME DITAMATKAN', v: st.clearedCount + ' / 12' },
+          { k: 'GAME DITAMATKAN', v: st.clearedCount + ' / 16' },
           { k: 'MEDALI NYALI', v: st.unlockedMedals + ' / ' + st.medals.length },
           { k: 'RANK NYALI', v: rank },
           { k: 'TOTAL TEWAS', v: st.totalDeaths + 'x' }

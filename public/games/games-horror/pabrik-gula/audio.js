@@ -1,7 +1,7 @@
 'use strict';
 /* Semua bunyi disintesis langsung di browser. Tidak ada berkas audio. */
 const Snd = (() => {
-  let c, master, comp, rev, wet, dry, amb, nb, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0;
+  let c, irs, ir0 = 1, irT = 0, jalur = null, master, comp, rev, wet, dry, amb, nb, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0;
   const R = (a, b) => a + Math.random() * (b - a);
   function init() {
     if (c) { c.resume(); return; }
@@ -12,15 +12,16 @@ const Snd = (() => {
     master.connect(comp); comp.connect(cap); cap.connect(c.destination);
     dry = c.createGain(); dry.connect(master); amb = c.createGain(); amb.connect(dry);
     rev = c.createConvolver(); wet = c.createGain(); wet.gain.value = 0.5; rev.connect(wet); wet.connect(master);
-    const len = c.sampleRate * 1.3 | 0, ir = c.createBuffer(2, len, c.sampleRate);
-    for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let l = 0; for (let i = 0; i < len; i++) { l += (Math.random() * 2 - 1 - l) * 0.45; d[i] = l * Math.pow(1 - i / len, 3.2) * 0.7; } }
-    rev.buffer = ir;
+    irs = [0.45, 1.3, 2.4].map((sec, q) => { const len = c.sampleRate * sec | 0, ir = c.createBuffer(2, len, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let l = 0; for (let i = 0; i < len; i++) { l += (Math.random() * 2 - 1 - l) * (0.55 - q * 0.1); d[i] = l * Math.pow(1 - i / len, 3.2) * (0.8 - q * 0.1); } } return ir; });
+    rev.buffer = irs[1]; ir0 = 1;
     nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   const now = () => c.currentTime;
   /* kirim perubahan hanya bila berarti; antrean lama dibuang agar tidak menumpuk */
   function glide(p, v, t) { if (p._v !== undefined && Math.abs(p._v - v) <= Math.max(0.004, Math.abs(p._v) * 0.02) && !(v === 0 && p._v !== 0)) return; p._v = v; const n = now(); if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(n); else { const q = p.value; p.cancelScheduledValues(n); p.setValueAtTime(q, n); } p.setTargetAtTime(v, n, t); }
   function setVol(v) { vol = v; if (c) master.gain.setTargetAtTime(v, now(), 0.05); }
+  /* gema mengikuti besar ruang: 0 kamar kecil, 1 lorong, 2 aula; diganti saat gaungnya sedang diturunkan */
+  function ruang(k) { if (!c || k === ir0 || now() < irT) return; ir0 = k; irT = now() + 1; const t = now(), g = wet.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0, t, 0.04); setTimeout(() => { rev.buffer = irs[k]; g.setTargetAtTime([0.38, 0.5, 0.62][k], now(), 0.12); }, 220); }
   function out(node, send = 0.4) { node.connect(dry); if (send) { const g = c.createGain(); g.gain.value = send; node.connect(g); g.connect(rev); } return node; }
   /* sumber bunyi di dunia; .muffle(0..1) meredam di balik tembok */
   function at(x, y, z, o = {}) {
@@ -31,11 +32,12 @@ const Snd = (() => {
     const s = {
       in: inp, move(X, Y, Z) { if (s.X !== undefined && Math.abs(s.X - X) + Math.abs(s.Z - Z) < 0.03) return; s.X = X; s.Z = Z; if (p.positionX) { p.positionX.value = X; p.positionY.value = Y; p.positionZ.value = Z; } else p.setPosition(X, Y, Z); },
       muffle(k) { glide(lp.frequency, 18000 * Math.pow(0.03, k), 0.12); },
+      redam(k) { lp.frequency.value = 18000 * Math.pow(0.03, k); lp.frequency._v = undefined; },
       gain(v) { glide(inp.gain, v, 0.1); }, kill() { setTimeout(() => { inp.disconnect(); lp.disconnect(); p.disconnect(); }, 200); }
     };
     s.move(x, y, z); return s;
   }
-  function once(x, y, z, o, life = 4) { const s = at(x, y, z, o); setTimeout(() => s.kill(), life * 1000); return s.in; }
+  function once(x, y, z, o, life = 4) { let m = 0; if (jalur && !(o && o.lurus)) { const q = jalur(x, z); x = q[0]; z = q[1]; m = q[2]; } const s = at(x, y, z, o); if (m > 0.02) s.redam(m); setTimeout(() => s.kill(), life * 1000); return s.in; }
   function listen(cam) {
     if (!c || (Math.abs(cam.x - lx) + Math.abs(cam.z - lz) + Math.abs(cam.yaw - ly) < 0.012)) return; lx = cam.x; lz = cam.z; ly = cam.yaw; const l = c.listener, fx = Math.sin(cam.yaw), fz = -Math.cos(cam.yaw);
     if (l.positionX) { l.positionX.value = cam.x; l.positionY.value = cam.y; l.positionZ.value = cam.z; l.forwardX.value = fx; l.forwardY.value = 0; l.forwardZ.value = fz; l.upY.value = 1; l.upX.value = 0; l.upZ.value = 0; }
@@ -81,7 +83,7 @@ const Snd = (() => {
   function gong(f, g, rev, to) { if (!c) return; [[1, 1], [2.03, 0.5], [2.74, 0.42], [4.11, 0.2], [5.43, 0.13]].forEach(([k, a]) => tone({ f: f * k * R(0.995, 1.006), f2: f * k * 0.992, a: rev ? 2.4 : 0.006, d: rev ? 2.75 : 5.5 / Math.sqrt(k), g: g * a, to })); }
   function score() {
     let n = 3, u = 6, lv = 0;
-    return { tick(dt, k) { if (!c) return;
+    return { get lv() { return lv; }, tick(dt, k, bisu) { if (!c) return; if (bisu) { lv *= 1 - Math.min(1, dt * 2); n = Math.max(n, 4); u = Math.max(u, 3); return; }
       lv += (k - lv) * Math.min(1, dt * 1.5); n -= dt; u -= dt;
       if (n < 0) { n = R(7, 15) - lv * 5; const f = 82 * SL[Math.random() * 5 | 0] * (Math.random() < 0.3 ? 2 : 1); gong(f, 0.05 + lv * 0.05, Math.random() < 0.3 + lv * 0.4); if (lv > 0.3) gong(f * 1.06, 0.045 * lv, false); }
       if (u < 0) { u = 2.1; if (lv > 0.25) for (let i = 0; i < 3; i++) { const f = R(180, 240) * (1 + lv) * SL[i]; tone({ type: 'sawtooth', f, f2: f * (1.03 + lv * 0.09), a: 1.1, d: 2.6, g: 0.012 + lv * 0.022 }); } }
@@ -120,13 +122,15 @@ const Snd = (() => {
       [610, 655, 912, 1290].forEach(f => tone({ type: 'sawtooth', f, f2: f * R(0.55, 0.8), a: 0.01, d: 1.45, g: 0.32 * k, to: a })); noise({ f: 1700, f2: 600, q: 0.5, d: 1.35, g: 0.9 * k, to: a }); tone({ f: 80, f2: 28, d: 1.2, g: 0.8 * k });
     },
     thunder(far = 0.5) { const s = once(R(-9, 9), 8, -14, { ref: 6, send: 0.7 }, 7); noise({ type: 'lowpass', f: 700 - far * 450, f2: 60, a: 0.02 + far * 0.3, d: 3.6, g: 1.5 - far * 0.6, to: s }); noise({ type: 'lowpass', f: 160, f2: 40, a: 0.5, d: 5, g: 1.1, t: 0.3, to: s }); },
-    hum(to) { [0, 2, 1, 3, 2, 1, 0, 1, 0].forEach((i, k) => { const f = 262 * SL[i]; tone({ type: 'triangle', f, f2: f * 0.985, a: 0.12, d: 0.78, g: 0.5, t: k * 0.62, to }); tone({ f: f * 2.01, a: 0.12, d: 0.6, g: 0.1, t: k * 0.62, to }); }); },
+    hum(to, f0 = 262, st = 0.62) { [0, 2, 1, 3, 2, 1, 0, 1, 0].forEach((i, k) => { const f = f0 * SL[i]; tone({ type: 'triangle', f, f2: f * 0.985, a: 0.12, d: st * 1.25, g: 0.5, t: k * st, to }); tone({ f: f * 2.01, a: 0.12, d: st, g: 0.1, t: k * st, to }); }); },
+    hirup(to, d = 0.42, g = 1) { noise({ f: 700, f2: 2600, q: 1.4, a: d * 0.85, d: d + 0.03, g: 1.1 * g, to }); },
     kentongan(to, g = 0.8) { tone({ type: 'triangle', f: 415, f2: 385, d: 0.24, g, to }); tone({ f: 830, d: 0.09, g: g * 0.4, to }); noise({ f: 1200, q: 2, d: 0.05, g: g * 0.6, to }); },
     paper() { for (let i = 0; i < 5; i++) noise({ f: R(2500, 5200), d: 0.08, g: 0.08, t: i * 0.04 }); }
   };
-  const api = { init, now, setVol, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, fx, R, get ready() { return !!c; }, set hrtf(v) { hrtf = v; }, suspend() { c && c.suspend(); }, resume() { c && c.resume(); } };
+  const putus = n => { if (c && n && n.gain) { const t = now(); n.gain.cancelScheduledValues(t); n.gain.setTargetAtTime(0, t, 0.015); } };
+  const api = { putus, jalurDi: (x, z) => jalur ? jalur(x, z) : [x, z, 0], ruang, set jalur(f) { jalur = f; }, init, now, setVol, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, fx, R, get ready() { return !!c; }, set hrtf(v) { hrtf = v; }, suspend() { c && c.suspend(); }, resume() { c && c.resume(); } };
   /* tanpa perangkat suara gim tetap jalan, hanya bisu */
-  const nol = { in: null, move() { }, muffle() { }, gain() { }, kill() { } }, diam = { now: () => 0, at: () => nol, once: () => null, loop: () => ({ set() { }, stop() { } }), voice: () => 1 };
+  const nol = { in: null, move() { }, muffle() { }, redam() { }, gain() { }, kill() { } }, diam = { now: () => 0, at: () => nol, once: () => null, loop: () => ({ set() { }, stop() { } }), voice: () => 1 };
   const jaga = (o, k) => { const f = o[k]; o[k] = (...a) => c ? f(...a) : diam[k] ? diam[k]() : undefined; };
   for (const k of ['now', 'duck', 'gong', 'at', 'once', 'listen', 'loop', 'noise', 'tone', 'voice']) jaga(api, k);
   for (const k in fx) jaga(fx, k);

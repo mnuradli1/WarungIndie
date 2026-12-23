@@ -41,7 +41,7 @@ const Geo = (() => {
   const T0 = .07;
   function room(s, r) {
     const b = new Engine.Builder(), H = r.h || 3, W = r.x1 - r.x0, D = r.z1 - r.z0, tl = r.tile || 1.6;
-    for (let z = r.z0; z < r.z1 - .01; z += 2) for (let x = r.x0; x < r.x1 - .01; x += 2) { const X = Math.min(r.x1, x + 2), Z = Math.min(r.z1, z + 2), u = { u0: (x + 40) / tl, u1: (X + 40) / tl, v0: (z + 40) / tl, v1: (Z + 40) / tl }; if (!r.hole || !r.hole(x, z)) b.quad([x, 0, Z], [X, 0, Z], [X, 0, z], [x, 0, z], r.floor, u); if (r.ceil) b.quad([x, H, z], [X, H, z], [X, H, Z], [x, H, Z], r.ceil, u); }
+    const q0 = r.sel || 2; for (let z = r.z0; z < r.z1 - .01; z += q0) for (let x = r.x0; x < r.x1 - .01; x += q0) { const X = Math.min(r.x1, x + q0), Z = Math.min(r.z1, z + q0), u = { u0: (x + 40) / tl, u1: (X + 40) / tl, v0: (z + 40) / tl, v1: (Z + 40) / tl }; if (!r.hole || !r.hole(x, z)) b.quad([x, 0, Z], [X, 0, Z], [X, 0, z], [x, 0, z], r.floor, u); if (r.ceil && !(r.bolong && r.bolong(x, z))) b.quad([x, H, z], [X, H, z], [X, H, Z], [x, H, Z], r.ceil, u); }
     const side = (ax, az, bx, bz, nx, nz) => {
       const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, gaps = [];
       for (const d of s.doors) { const q = (d.x - ax) * ux + (d.z - az) * uz, o = Math.abs((d.x - ax) * nx + (d.z - az) * nz); if (o < .05 && q > 0 && q < L) { gaps.push([q - d.w / 2, q + d.w / 2, d.h || 2.15, d]); if (!d.rooms.includes(r)) d.rooms.push(r); } }
@@ -62,6 +62,6 @@ const Geo = (() => {
         let a = wrap(Math.atan2(d.seg[0] - x, -(d.seg[1] - z)) - yaw), c = wrap(Math.atan2(d.seg[2] - x, -(d.seg[3] - z)) - yaw); if (a > c) { const t = a; a = c; c = t; } if (c - a > Math.PI) continue; const l = Math.max(lo, a), h = Math.min(hi, c); if (l < h) go(o, l, h, n + 1, d); }
     }; go(from, -half, half, 0, null); return out;
   }
-  function finish(s) { for (const r of s.rooms) { r.doors = s.doors.filter(d => d.rooms.includes(r)); r.m = r.b.build(); r.b = null; } }
+  function finish(s) { for (const r of s.rooms) { r.doors = s.doors.filter(d => d.rooms.includes(r)); r.m = r.b.build(); r.m.pal = r.pal || 0; r.b = null; } }
   return { hit, blocked, wallBlocked, collide, grid, regrid, free, snap, flow, far, next, room, door, inRoom, visible, finish };
 })();

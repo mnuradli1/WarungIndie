@@ -6,12 +6,12 @@ const World = (() => {
   const LAMP = { x: 0, y: 1.92, z: -.25, r: 4.6, i: 1.7, on: true };
   function build() {
     S = { dents: [], sheets: { kiri: Art.carbon(), kanan: Art.carbon(), belakang: Art.carbon(), atas: Art.carbon() } }; const m = S.m = {};
-    const n = { nu: 9, nv: 6 };
+    const n = { nu: 16, nv: 11 };
     m.kiri = mk(q => q.quad([-X, 0, Z1], [-X, 0, Z0], [-X, H0, Z0], [-X, H0, Z1], T.wall, { ...n, u1: 2, v1: 1.2 })); m.kanan = mk(q => q.quad([X, 0, Z0], [X, 0, Z1], [X, H0, Z1], [X, H0, Z0], T.wall, { ...n, u1: 2, v1: 1.2 }));
     m.depan = mk(q => q.quad([-X, 0, Z0], [X, 0, Z0], [X, H0, Z0], [-X, H0, Z0], T.wall, { ...n, u1: 1.3, v1: 1.2 }));
-    m.belakang = mk(q => { q.quad([X, 0, Z1], [.45, 0, Z1], [.45, H0, Z1], [X, H0, Z1], T.wall, { nu: 3, nv: 5, u1: .4, v1: 1.2 }); q.quad([-.45, 0, Z1], [-X, 0, Z1], [-X, H0, Z1], [-.45, H0, Z1], T.wall, { nu: 3, nv: 5, u1: .4, v1: 1.2 }); q.quad([.45, 1.95, Z1], [-.45, 1.95, Z1], [-.45, H0, Z1], [.45, H0, Z1], T.wall, { u1: .5, v1: .2 }); });
-    m.atas = mk(q => q.quad([-X, H0, Z0], [X, H0, Z0], [X, H0, Z1], [-X, H0, Z1], T.roof, { nu: 6, nv: 10, u1: 1.2, v1: 2 }));
-    m.lantai = mk(q => q.quad([-X, 0, Z1], [X, 0, Z1], [X, 0, Z0], [-X, 0, Z0], T.floor, { nu: 4, nv: 6, u1: 3, v1: 5 }));
+    m.belakang = mk(q => { q.quad([X, 0, Z1], [.45, 0, Z1], [.45, H0, Z1], [X, H0, Z1], T.wall, { nu: 5, nv: 11, u1: .4, v1: 1.2 }); q.quad([-.45, 0, Z1], [-X, 0, Z1], [-X, H0, Z1], [-.45, H0, Z1], T.wall, { nu: 5, nv: 11, u1: .4, v1: 1.2 }); q.quad([.45, 1.95, Z1], [-.45, 1.95, Z1], [-.45, H0, Z1], [.45, H0, Z1], T.wall, { u1: .5, v1: .2 }); });
+    m.atas = mk(q => q.quad([-X, H0, Z0], [X, H0, Z0], [X, H0, Z1], [-X, H0, Z1], T.roof, { nu: 11, nv: 16, u1: 1.2, v1: 2 }));
+    m.lantai = mk(q => q.quad([-X, 0, Z1], [X, 0, Z1], [X, 0, Z0], [-X, 0, Z0], T.floor, { nu: 10, nv: 15, u1: 3, v1: 5 }));
     m.isi = mk(q => {
       // meja kendali
       q.quad([-X, .78, -1.36], [X, .78, -1.36], [X, .98, Z0], [-X, .98, Z0], T.panel, { nu: 6, nv: 2, u1: 2, v1: .5 }); q.quad([-X, 0, -1.36], [X, 0, -1.36], [X, .78, -1.36], [-X, .78, -1.36], T.panel, { nu: 5, nv: 2, u1: 2, v1: .7 });
@@ -34,7 +34,7 @@ const World = (() => {
       // engsel pintu, tiang
       for (const y of [.3, 1.1, 1.8]) q.box(.5, y, 1.86, .1, .12, .05, T.dark); for (const z of [-.65, .55]) q.box(0, 2.14, z, 2.4, .07, .08, T.dark); q.box(-.62, 2, 1.87, .1, .1, .05, T.brass);
     });
-    Engine.bake(Object.values(m), [LAMP], null); S.lampAt = (x, y, z) => Engine.lampAt(x, y, z, [LAMP], null);
+    for (const k in m) { m[k].p0 = m[k].pos.slice(); m[k].n0 = m[k].nor.slice(); m[k].dir = SISI[k]; } penyok(); S.lampAt = (x, y, z) => Engine.lampAt(x, y, z, [LAMP], null);
     const D = S.d = {};
     D.door = mk(q => { q.box(-.45, .02, 0, .9, 1.92, .06, { f: T.door, k: T.door, s: T.dark }); q.quad([-.72, 1.6, -.034], [-.18, 1.6, -.034], [-.18, 1.72, -.034], [-.72, 1.72, -.034], T.lPintu, { u0: 1, u1: 0, ds: true }); });
     D.wheel = mk(q => { for (let i = 0; i < 12; i++) { const a = i * .5236, b = a + .5236; q.limb(Math.cos(a) * .19, Math.sin(a) * .19, 0, Math.cos(b) * .19, Math.sin(b) * .19, 0, .022, .022, 5, T.red); } for (let i = 0; i < 3; i++) { const a = i * 1.047; q.limb(-Math.cos(a) * .19, -Math.sin(a) * .19, 0, Math.cos(a) * .19, Math.sin(a) * .19, 0, .014, .014, 4, T.metal); } q.ball(0, 0, 0, .045, .045, .04, 6, 5, T.brass); });
@@ -52,15 +52,24 @@ const World = (() => {
     D.sheet = {}; for (const k in S.sheets) D.sheet[k] = face(S.sheets[k].t, .44, .44, { em: 118 });
     const arm = mk(q => { q.limb(0, 0, 0, .05, .02, -.55, .055, .042, 6, T.suit); q.limb(.05, .02, -.55, 0, 0, -1.05, .04, .028, 6, T.skin); q.ball(0, 0, -1.1, .045, .025, .06, 6, 5, T.skin); for (let i = 0; i < 4; i++) q.limb((i - 1.5) * .022, 0, -1.13, (i - 1.5) * .045, .01 - Math.abs(i - 1.5) * .01, -1.33, .013, .008, 4, T.skin); q.limb(.04, 0, -1.08, .1, .02, -1.2, .013, .009, 4, T.skin); }); D.arm = arm;
     // penumpang duduk dan berdiri
-    const head = q => { q.ball(0, 0, 0, .12, .16, .13, 12, 9, T.pFace); q.lathe(0, 0, [[.135, .08], [.13, .2], [.001, .21]], 10, T.peci, { ds: true }); q.ball(0, .03, -.03, .125, .14, .12, 8, 5, T.peci); }; D.pHead = mk(head);
+    const head = v => q => { q.ball(0, 0, 0, [.12, .112, .13, .12][v], [.16, .175, .15, .165][v], .13, 14, 11, T.pFace, { f: Engine.tengkorak({ mata: [.55, .34], mulut: -.6, rongga: [.24, .3, .2, .27][v], buka: [.18, .3, .12, .24][v], rahang: [.2, .5, .06, .32][v], tirus: [.22, .4, .1, .3][v], miring: [0, .1, 0, -.16][v] }) }); q.lathe(0, 0, [[.135, .08], [.13, .2], [.001, .21]], 10, T.peci, { ds: true }); q.ball(0, .03, -.03, .125, .14, .12, 8, 5, T.peci); }; D.heads = [0, 1, 2, 3].map(v => mk(head(v))); D.pHead = D.heads[0];
     D.sit = mk(q => { q.lathe(0, 0, [[.2, .45], [.18, .7], [.22, .98], [.08, 1.1]], 9, T.suit, { sz: .7, ds: true }); for (const k of [-1, 1]) { q.limb(k * .1, .5, .05, k * .12, .5, .45, .085, .07, 6, T.suit); q.limb(k * .12, .5, .45, k * .12, .04, .45, .065, .05, 6, T.suit); q.limb(k * .21, .98, 0, k * .27, .7, .12, .055, .045, 6, T.suit); q.limb(k * .27, .7, .12, k * .1, .57, .4, .04, .03, 6, T.skin); } });
     D.stand = mk(q => { q.lathe(0, 0, [[.17, .8], [.18, 1.05], [.23, 1.42], [.08, 1.54]], 9, T.suit, { sz: .7, ds: true }); for (const k of [-1, 1]) { q.limb(k * .1, .85, 0, k * .11, 0, .02, .09, .06, 6, T.suit); q.limb(k * .22, 1.42, 0, k * .3, 1.05, .05, .055, .045, 6, T.suit); q.limb(k * .3, 1.05, .05, k * .28, .72, .12, .04, .03, 6, T.skin); } });
     return S;
   }
-  /* penyok: [dinding, a, b, jari2, dalam] ditambah desakan sesaat */
-  function warp(k, push) {
-    const ds = S.dents.filter(d => d[0] === k), sgn = { kiri: [1, 0, 0], kanan: [-1, 0, 0], depan: [0, 0, 1], belakang: [0, 0, -1], atas: [0, -1, 0] }[k]; if (!ds.length && !push) return null;
-    return (x, y, z) => { const a = k === 'kiri' || k === 'kanan' || k === 'atas' ? z : x, b = k === 'atas' ? x : y; let e = 0; for (const d of ds) { const q = ((a - d[1]) ** 2 + (b - d[2]) ** 2) / (d[3] * d[3]); if (q < 4) e += d[4] * Math.exp(-q * 1.6); } if (push) e += push(a, b); return [x + sgn[0] * e, y + sgn[1] * e, z + sgn[2] * e]; };
+  const SISI = { kiri: [1, 0, 0], kanan: [-1, 0, 0], depan: [0, 0, 1], belakang: [0, 0, -1], atas: [0, -1, 0] };
+  /* perabot yang menghalangi cahaya lampu: [x0,y0,z0,x1,y1,z1] */
+  const HALANG = [[-1.2, 0, -1.9, 1.2, .74, -1.4], [-1.14, .37, .72, -.72, .44, 1.78], [.87, 0, -.53, 1.17, .86, -.07], [.9, 0, .6, 1.1, .56, .84]];
+  const teduh = (x, z, lx, lz, y, ly) => HALANG.some(b => { let a = 0, c = 1; for (const [p, d, lo, hi] of [[x, lx - x, b[0], b[3]], [y, ly - y, b[1], b[4]], [z, lz - z, b[2], b[5]]]) { if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) return false; continue; } let u = (lo - p) / d, v = (hi - p) / d; if (u > v) [u, v] = [v, u]; a = Math.max(a, u); c = Math.min(c, v); if (a > c) return false; } return true; });
+  /* penyok: [dinding, a, b, jari2, dalam]. Bentuk, arah permukaan, dan cahayanya dihitung sekali tiap ada pukulan baru */
+  const sumbu = (k, x, y, z) => [k === 'kiri' || k === 'kanan' || k === 'atas' ? z : x, k === 'atas' ? x : y];
+  function penyok() {
+    const m = S.m; for (const k in m) { const q = m[k], g = q.dir; if (!g) continue; const ds = S.dents.filter(d => d[0] === k), f = (a, b) => { let e = 0; for (const d of ds) { const w = ((a - d[1]) ** 2 + (b - d[2]) ** 2) / (d[3] * d[3]); if (w < 4) e += d[4] * Math.exp(-w * 1.6); } return e; };
+      q.pos.set(q.p0); q.nor.set(q.n0); if (ds.length) for (let i = 0; i < q.n; i++) { const j = i * 3, [a, b] = sumbu(k, q.p0[j], q.p0[j + 1], q.p0[j + 2]), e = f(a, b); if (e < .002) continue; const da = (f(a + .02, b) - f(a - .02, b)) / .04, db = (f(a, b + .02) - f(a, b - .02)) / .04, A = k === 'depan' || k === 'belakang' ? 0 : 2, C = k === 'atas' ? 0 : 1, n = [...g]; n[A] -= da * 1.5; n[C] -= db * 1.5; const L = Math.hypot(...n); for (let h = 0; h < 3; h++) { q.pos[j + h] += g[h] * e; q.nor[j + h] = n[h] / L; } } }
+    /* dua set cahaya, lampu berayun ke kiri dan ke kanan; tiap gambar tinggal dicampur */
+    const l = Object.values(m); for (const [n, dx] of [['lk', -.34], ['lr', .34]]) { Engine.bake(l, [{ ...LAMP, x: dx, y: LAMP.y + .03 }], teduh); for (const q of l) q[n] = q.lamp.slice(); }
   }
-  return { build, warp, get S() { return S; } };
+  function ayun(s) { s = Math.max(0, Math.min(1, .5 + s)); for (const k in S.m) { const q = S.m[k], a = q.lk, b = q.lr, o = q.lamp; for (let i = 0; i < o.length; i++) o[i] = a[i] + (b[i] - a[i]) * s; } }
+  function warp(k, push) { if (!push) return null; const g = SISI[k]; return (x, y, z) => { const [a, b] = sumbu(k, x, y, z), e = push(a, b); return [x + g[0] * e, y + g[1] * e, z + g[2] * e]; }; }
+  return { build, warp, penyok, ayun, get S() { return S; } };
 })();

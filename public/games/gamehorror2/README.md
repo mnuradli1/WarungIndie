@@ -1,10 +1,10 @@
-# ANTOLOGI MALAM 02:00 — 12 Game Horor Web Mobile-First (Pure Code)
+# ANTOLOGI MALAM 02:00 — 16 Game Horor Web Mobile-First (Pure Code)
 
-Koleksi **12 game horor web lokal Indonesia** yang dirancang khusus **Mobile-First (Portrait 9:16)** dengan **100% Pure Code** (HTML5, CSS3, Vanilla JS, 2D Canvas, dan Procedural Web Audio API) — tanpa framework, tanpa CDN, tanpa aset gambar/MP3 berat, dan tanpa WebGL sehingga mulus **60 FPS bahkan di HP kentang**.
+Koleksi **16 game horor web lokal Indonesia** (+ 1 Epilog Rahasia *Pintu 00:00*) yang dirancang khusus **Mobile-First (Portrait 9:16)** untuk **WarungIndie.com** dengan **100% Pure Code** (HTML5, CSS3, Vanilla JS, 2D Canvas, dan Procedural Web Audio API) — tanpa framework, tanpa CDN, tanpa aset gambar/MP3 berat, dan tanpa WebGL sehingga mulus **60 FPS bahkan di HP kentang**.
 
-## Daftar 12 Game
+## Daftar 16 Game
 
-Buka `index.html` di root untuk masuk ke **Hub Antologi** (lengkap dengan filter kategori, pelacak progres otomatis 0/12 dari `localStorage`, dan toggle audio *Suasana Malam*), atau jalankan masing-masing subfolder secara langsung:
+Buka `index.html` di root untuk masuk ke **Hub Antologi** (lengkap dengan filter kategori termasuk **Party 2–6 Pemain**, 19 Medali Nyali, Kartu Sertifikat Nyali PNG, Epilog Rahasia *Pintu 00:00*, dan toggle audio *Suasana Malam*), atau impor `warungindie-catalog.json` langsung ke **WarungIndie.com**:
 
 | # | Folder | Judul & Subgenre | Mekanik Utama |
 | :-: | :--- | :--- | :--- |
@@ -20,16 +20,21 @@ Buka `index.html` di root untuk masuk ke **Hub Antologi** (lengkap dengan filter
 | **10** | `10-meja-jelangkung-lilin/` | **MEJA JELANGKUNG: TARUHAN LILIN** *(Tabletop Ritual)* | Ritual taruhan nyawa bergantian ala *Buckshot Roulette* dengan 4 item taktis lokal (*Kemenyan, Garam Kasar, Cermin Retak, Mantra Lilin*) & Mode Kliwon. |
 | **11** | `11-kereta-terakhir-06/` | **KERETA TERAKHIR: GERBONG 06** *(Ghost Train Reflections)* | 6 gerbong KA Malam: cek refleksi penumpang di kaca jendela (10 anomali), menunduk saat blackout terowongan, & tarik rem darurat di Lokomotif. |
 | **12** | `12-siaran-996fm-malam/` | **SIARAN 99.6 FM: PEMANCAR MALAM** *(Analog FM Broadcast)* | Putar dial FM analog dengan osiloskop live, saring 14 penelepon manusia vs entitas gaib, blokir siaran sinden pembajak, & jaga jendela studio hutan. |
+| **13** | `13-lingkaran-lilin-coop/` | **LINGKARAN LILIN (2–6 PEMAIN)** *(Pass-and-Play Social Deduction)* | Main bareng 2–6 teman di 1 HP (plus Mode Solo 3 Bot)! 1 orang diam-diam Kesurupan & memadamkan lilin—intip aura, diskusi, & voting siapa pelakunya! |
+| **14** | `14-alas-roban-0100/` | **ALAS ROBAN 01:00** *(Night Driving & Rearview Mirror)* | Menyetir malam KM 0–10 menembus hutan berkabut Alas Roban. Dilema lampu jauh vs Penyeberang Putih, cek spion tengah untuk sosok jok belakang, & Opt-In Mic. |
+| **15** | `15-angkringan-0200/` | **ANGKRINGAN 02:00** *(Late-Night Warung Sim)* | Jaga angkringan pinggir kuburan `00:00–04:30`. Seduh pesanan 14 pembeli malam sambil intip kolong meja & cek uang daun—layani manusia, usir pembeli gaib! |
+| **16** | `16-petak-umpet-boneka/` | **PETAK UMPET BONEKA** *(Hitori Kakurenbo Hide & Seek)* | Ritual petak umpet tengah malam di rumah 5 ruangan dengan boneka kain terkutuk. Berpindah persembunyian (anti-camping), cari 3 garam, & siram air garam! |
 
-## Arsitektur Shared Pure-Code Engine (`shared/`)
+## Arsitektur Shared Pure-Code Engine (`shared/`) & Integrasi WarungIndie.com
 
-Seluruh 12 game ditenagai oleh 3 engine *pure code* super ringan (~48 KB total, tanpa dependensi eksternal):
+Seluruh 16 game ditenagai oleh 6 modul *pure code* super ringan tanpa dependensi eksternal:
 - `shared/horror-fx.js` — Tekstur grunge prosedural (*plaster, wood, fabric, tile, rust*), Bayer 4×4 dithering, film grain + VHS/PS1/Bodycam/Chiaroscuro post-pass, *Dark Adaptation*, animasi hantu patah-patah 6–7 FPS, renderer **Chiaroscuro Ghost**, *Peripheral Ghost*, dan jumpscare sinematik multi-frame.
 - `shared/horror-audio-pro.js` — **HRTF 3D Binaural**, 7 preset **ConvolverNode Room Reverb** sintetis (`kosan, hospital, bunker, morgue, train, forest_booth, alley`), **3-Formant Human Vocal Horror** (bisikan dekat, tawa Kuntilanak, tangisan jauh, erangan, jeritan), *Vacuum Silence*, *False Acoustic Cues*, dan *Infrasound* 34–38 Hz.
 - `shared/horror-mic.js` — Sensor **Mikrofon HP Opt-In** (aktif di 8 game stealth/hening: `01, 02, 05, 06, 07, 08, 11, 12`) dengan auto-kalibrasi kebisingan ruangan & fallback aman.
 - `shared/horror-gyro.js` — Sensor **Gyroscope Look Opt-In** (`DeviceOrientationEvent`, iOS `requestPermission` safe, auto-center) untuk game sudut pandang ruang (`01, 05, 06`).
 - `shared/horror-share.js` — Generator **Kartu Sertifikat Nyali PNG 9:16** (*Polaroid/CCTV*, Web Share API + fallback unduh, branded `WarungIndie.com` + `postMessage` iframe-ready) di layar Victory/Game Over seluruh 12 game.
-- `shared/hub-epilogue.js` — Sistem **15 Medali Nyali Antologi** dan **Epilog Meta-Horror Rahasia "Pintu 00:00 — Arsip Terakhir"** di Hub utama.
+- `shared/hub-epilogue.js` — Sistem **19 Medali Nyali Antologi** dan **Epilog Meta-Horror Rahasia "Pintu 00:00 — Arsip Terakhir"** di Hub utama.
+- `shared/warungindie-sdk.js` & `warungindie-catalog.json` — Jembatan `postMessage` standar (`WARUNGINDIE_READY`, `GAME_START`, `GAME_WIN`, `GAME_OVER`, `MEDAL`, `SHARE_CARD`) + katalog JSON lengkap 16 game siap impor ke **WarungIndie.com**.
 
 ## Cara Menjalankan
 

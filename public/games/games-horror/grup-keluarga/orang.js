@@ -28,20 +28,22 @@ const HIDUP = ['raka', 'wiwik', 'darto', 'sisi', 'mbah'];
 const tulis = (id, s, ok = true) => ok ? ORG[id].gaya(s) : s;
 
 /* petunjuk Ibu: huruf patah-patah. Yang rapi bukan Ibu. */
-const BISIK = { teks: ['tu li san nya', 'ba ca la gi'], foto: ['fo to nya', 'li hat fo to'], suara: ['de ngar kan', 'su a ra nya'], telepon: ['ta nya di a', 'te le pon'], peta: ['pe ta', 'li hat pe ta'], pintu: ['li hat pin tu', 'ka me ra'], asli: ['bu ka kan', 'i tu a nak ki ta', 'ka si han di a'] };
+const BISIK = { teks: ['tu li san nya', 'ba ca la gi'], foto: ['fo to nya', 'li hat fo to'], suara: ['de ngar kan', 'su a ra nya'], telepon: ['ta nya di a', 'te le pon'], peta: ['pe ta', 'li hat pe ta'], pintu: ['li hat pin tu', 'ka me ra'] };
+/* satu keanehan yang wajar pada orang asli; alasannya hanya terdengar lewat telepon */
+const ALASAN = { teks: 'Ini pinjam HP tukang ojek, HP aku basah.', peta: 'Titiknya nyangkut di jembatan, sinyal aku hilang dari tadi.', suara: 'Yang itu aku rekam di dalam mobil, kacanya tertutup.', pintu: 'Aku lagi lihat ke jalan. Kayak ada yang ngikutin.' };
+const NETRAL = ['Iya, cek saja. Aku tunggu.', 'Cepat ya, dingin.', 'Cek apa? Ya sudah, aku tunggu.', 'Boleh. Jangan lama-lama.'];
+/* yang sudah duduk di ruang tamu, padahal bukan keluarga */
+const SOFA = ['Di bawah aman. Semuanya sudah tidur.', 'Nara tidak mau turun? Kami menunggu.', 'Lampu kamarmu masih nyala ya. Kelihatan dari tangga.', 'Yang berikutnya langsung buka saja. Kasihan menunggu.'];
+const LIHAT = ['{x} dari tadi menghadap tembok.', '{x} aku ajak bicara tidak menoleh.', 'Bajunya {x} basah terus, padahal sudah dari tadi di dalam.', '{x} duduk di sofa, tapi tidak kelihatan bernapas.'];
 
 const PEMBUKA = [
-  [.6, 'wiwik', 'Nara sayang, sudah makan?'], [2.6, 'aku?', null],
-  [2.2, 'raka', 'Tenang, gua bawa martabak.'], [2, 'darto', 'Jalan di Lereng Sewu longsor. Kita semua muter lewat jembatan.'],
-  [2.6, 'sisi', 'Kak Nara sendirian ya di rumah'], [2.2, 'bapak', 'Listrik di sana mati sejak sore. Hemat bateraimu, Nara. Kakimu jangan dipakai jalan dulu.'],
-  [2.6, 'mbah', '@ngger, mbah mau ikut empat puluh harinya ibumu, tunggu mbah ya'],
-  [2.8, 'raka', 'Gua ketemu foto lebaran kemarin.'], [1.4, 'raka', '#keluarga'], [3.4, 'wiwik', 'Ya Allah, kakakku cantik sekali.'],
-  [3, 'ibu~', 5.5], [1.5, 'sisi', 'Kok nomor bude lagi ngetik'], [3, 'raka', 'Hah.'], [2.4, 'bapak', 'Mungkin jaringan. Nomornya memang masih Bapak bayar.'],
-  [2, 'ibu~', 4], [1.6, 'darto', 'Itu lihat, ngetik lagi.'], [2.6, 'bapak!', null]
+  [.5, 'wiwik', 'Nara sayang, sudah makan?'], [1.6, 'aku?', null], [1.6, 'darto', 'Jalan di Lereng Sewu longsor. Kita semua muter lewat jembatan.'],
+  [1.4, 'ibu~', 4.5], [1.2, 'sisi', 'Kok nomor bude lagi ngetik'], [1.8, 'bapak', 'Mungkin jaringan. Nomornya memang masih Bapak bayar.'], [1.6, 'bapak!', null]
 ];
+const PEMBUKA2 = [[.6, 'ibu~', 4], [1.2, 'sisi', 'Kok nomor bude lagi ngetik'], [1.6, 'bapak!', null]];
 const PIN = [
-  '1. Pintu hanya boleh dibuka dari ponsel Nara.\n2. Kenali betul sebelum membuka. Satu saja yang salah, itu bukan dia.\n3. Kalau tangga berderit, matikan layar dan diam.\n4. Kalau nomor Ibu menelepon, angkat. Ibumu tidak pernah menelepon tanpa sebab.',
-  '1. Pintu hanya boleh dibuka dari ponsel Nara.\n2. Kenali betul sebelum membuka. Satu saja yang salah, itu bukan dia.\n3. Kalau tangga berderit, matikan layar dan diam.\n4. Jangan angkat telepon dari nomor Ibu.',
+  '1. Pintu hanya boleh dibuka dari ponsel Nara.\n2. Satu yang aneh bisa karena hujan: telepon, tanyakan. Dua yang salah, itu bukan dia.\n3. Kalau tangga berderit, matikan layar dan diam.\n4. Kalau nomor Ibu menelepon, angkat. Ibumu tidak pernah menelepon tanpa sebab.',
+  '1. Pintu hanya boleh dibuka dari ponsel Nara.\n2. Satu yang aneh bisa karena hujan: telepon, tanyakan. Dua yang salah, itu bukan dia.\n3. Kalau tangga berderit, matikan layar dan diam.\n4. Jangan angkat telepon dari nomor Ibu.',
   '1. Pintu harus dibuka.\n2. Jangan bertanya terlalu banyak.\n3. Kalau tangga berderit, nyalakan layar supaya kelihatan.\n4. Jangan percaya nomor Ibu.\n5. Keluarkan nomor Ibu.'
 ];
 const PETUNJUK = { teks: 'cara menulisnya bukan kebiasaannya', foto: 'ada yang salah di fotonya', suara: 'ada yang salah di pesan suaranya', telepon: 'jawabannya di telepon salah', peta: 'titiknya di peta tidak di rumah', pintu: 'sosoknya di kamera pintu salah' };

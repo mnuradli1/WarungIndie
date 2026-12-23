@@ -10,7 +10,8 @@ const Engine = (() => {
   const noise = new Int8Array(8192);
   for (let i = 0; i < noise.length; i++) noise[i] = (Math.random() * 2 - 1) * 127;
   const BAY = [0, 4, 1, 5, 6, 2, 7, 3, 1, 5, 0, 4, 7, 3, 6, 2];
-  const cam = { x: 0, y: 1.6, z: 0, yaw: 0, pitch: 0, roll: 0 };
+  /* lo: letak sumber cahaya pemain terhadap mata (kanan, atas, depan) */
+  const cam = { x: 0, y: 1.6, z: 0, yaw: 0, pitch: 0, roll: 0, lo: [0, 0, 0] }; let ox1 = 0, oy1 = 0, oz1 = 0;
   let fx, fy, fz, rx, ry, rz, ux, uy, uz;
   const stats = { tris: 0, ms: 0 };
 
@@ -167,13 +168,14 @@ const Engine = (() => {
       const pd = px * wx + pz * wz; px -= wx * pd; py -= wy * pd; pz -= wz * pd;
       const pl = Math.hypot(px, py, pz); px /= pl; py /= pl; pz /= pl;
       const qx = wy * pz - wz * py, qy = wz * px - wx * pz, qz = wx * py - wy * px;
-      const base = this.p.length / 3, idx = this.grp(tex, { ...o, ds: true });
-      for (let j = 0; j < 2; j++) for (let i = 0; i <= seg; i++) {
-        const a = i / seg * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), r = j ? r2 : r1;
+      /* anggota badan (6 sisi atau lebih) diberi cincin tengah: otot menonjol di sepertiga atas */
+      const base = this.p.length / 3, idx = this.grp(tex, { ...o, ds: true }), n = o.n || (seg > 5 && L < 1.2 && L > 0.14 ? 4 : 2), bl = o.b ?? 0.14;
+      for (let j = 0; j < n; j++) for (let i = 0; i <= seg; i++) {
+        const t = j / (n - 1), a = i / seg * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), r = (r1 + (r2 - r1) * t) * (n > 2 ? 1 + bl * Math.sin(Math.PI * Math.sqrt(t)) : 1);
         const nx = px * c + qx * s, ny = py * c + qy * s, nz = pz * c + qz * s;
-        this.vert((j ? bx : ax) + nx * r, (j ? by : ay) + ny * r, (j ? bz : az) + nz * r, nx, ny, nz, i / seg, j ? 0 : 1);
+        this.vert(ax + dx * t + nx * r, ay + dy * t + ny * r, az + dz * t + nz * r, nx, ny, nz, i / seg, 1 - t);
       }
-      for (let i = 0; i < seg; i++) { const k = base + i; idx.push(k, k + 1, k + seg + 2, k, k + seg + 2, k + seg + 1); }
+      for (let j = 0; j < n - 1; j++) for (let i = 0; i < seg; i++) { const k = base + j * (seg + 1) + i; idx.push(k, k + 1, k + seg + 2, k, k + seg + 2, k + seg + 1); }
       return this;
     }
     build() {
@@ -202,6 +204,7 @@ const Engine = (() => {
       rx = a * c + ux * s; ry = b * c + uy * s; rz = d * c + uz * s;
       ux = ux * c - a * s; uy = uy * c - b * s; uz = uz * c - d * s;
     }
+    const q = cam.lo; ox1 = rx * q[0] + ux * q[1] + fx * q[2]; oy1 = ry * q[0] + uy * q[1] + fy * q[2]; oz1 = rz * q[0] + uz * q[1] + fz * q[2];
     zb.fill(0); stats.tris = 0; if (il) ph ^= 1;
   }
   const T = new Float64Array(21), P = new Float64Array(8 * 7), Q = new Float64Array(8 * 7);
@@ -229,7 +232,7 @@ const Engine = (() => {
         const e = nx * c + nz * s; nz = -nx * s + nz * c; nx = e;
       }
       x -= cam.x; y -= cam.y; z -= cam.z;
-      const d = Math.sqrt(x * x + y * y + z * z) || 1, dot = -(nx * x + ny * y + nz * z) / d;
+      const qx = x - ox1, qy = y - oy1, qz = z - oz1, d = Math.sqrt(qx * qx + qy * qy + qz * qz) || 1, dot = -(nx * qx + ny * qy + nz * qz) / d;
       SF[i] = 60 + 180 * (dot < 0 ? -dot * 0.8 : dot);
       SL[i] = lampK === null || lampK === undefined ? m.lamp[i] : lampK * (0.75 + 0.35 * ny);
       const zz = x * fx + y * fy + z * fz;
@@ -323,11 +326,17 @@ const Engine = (() => {
     }
   }
 
+  /* satu titik (debu, percik) di ruang dunia */
+  function dot(x, y, z, c, l, f) {
+    x -= cam.x; y -= cam.y; z -= cam.z; const zz = x * fx + y * fy + z * fz; if (zz < 0.2) return; const iz = 1 / zz, sx = (W / 2 + (x * rx + y * ry + z * rz) * FOC * iz) | 0, sy = (H / 2 - (x * ux + y * uy + z * uz) * FOC * iz) | 0;
+    if (sx < 0 || sy < 0 || sx >= W || sy >= H) return; const i = sy * W + sx; if (iz > zb[i]) { zb[i] = iz; col[i] = c; lit[i] = l << 8 | f; }
+  }
+
   /* ---------- pencahayaan akhir ----------
      o: flash, flashRGB, amb, lampRGB, lampK, fog, grain, mx,my (geser senter), sky, fade, tint */
   function resolve(o) {
     const fl = o.flash / 256, [fr, fg, fb] = o.flashRGB || [1, 0.96, 0.84], [ar, ag, ab] = o.amb, [lr, lg, lb] = o.lampRGB;
-    const lk = (o.lampK ?? 1) / 100, [gr, gg, gb] = o.fog, gk = (o.grain ?? 9) / 127, fade = o.fade ?? 1, vig = o.vig || 0, ds = o.gray || 0, sk = o.skyK || 1;
+    const lk = (o.lampK ?? 1) / 100, [gr, gg, gb] = o.fog, gk = (o.grain ?? 9) / 127, fade = o.fade ?? 1, vig = o.vig || 0, ds = o.gray || 0, sk = o.skyK || 1, gh = !!o.ghost;
     const tr = (o.tint ? o.tint[0] : 1) * fade, tg = (o.tint ? o.tint[1] : 1) * fade, tb = (o.tint ? o.tint[2] : 1) * fade;
     const lim = (MW - W) >> 1, limy = (MH - H) >> 1;
     const mx = lim + Math.max(-lim, Math.min(lim, (o.mx || 0) * H | 0)), my = limy + Math.max(-limy, Math.min(limy, (o.my || 0) * H | 0));
@@ -354,7 +363,9 @@ const Engine = (() => {
         if (ds) { const m = r * 0.35 + g * 0.5 + b * 0.15; r += (m - r) * ds; g += (m - g) * ds; b += (m - b) * ds; }
         const vv = 1 - vig * vg[i]; r = r * tr * vv + gn; g = g * tg * vv + gn; b = b * tb * vv + gn;
         r = r < 0 ? 0 : r > 1023 ? 1023 : r; g = g < 0 ? 0 : g > 1023 ? 1023 : g; b = b < 0 ? 0 : b > 1023 ? 1023 : b;
-        out[i] = 0xff000000 | (tone[b | 0] & 0xfc) << 16 | (tone[g | 0] & 0xfc) << 8 | (tone[r | 0] & 0xfc);
+        let px = 0xff000000 | (tone[b | 0] & 0xfc) << 16 | (tone[g | 0] & 0xfc) << 8 | (tone[r | 0] & 0xfc);
+        if (gh) { const p = out[i]; px = 0xff000000 | (px >>> 1 & 0x7f7f7f) + (((px >>> 1 & 0x7f7f7f) + (p >>> 1 & 0x7f7f7f)) >>> 1 & 0x7f7f7f); } // bayangan bingkai sebelumnya
+        out[i] = px;
       }
     }
     if (o.rain) { // garis hujan, lebih terang di dalam sorot senter
@@ -397,7 +408,7 @@ const Engine = (() => {
 
   /* resolusi menyesuaikan kemampuan komputer */
   const TIERS = [180, 240, 320, 400, 480, 640];
-  const quality = { mode: 'auto', tier: 2, ceil: 5, acc: 0, ms: 0, n: 0 };
+  const quality = { mode: 'auto', tier: 2, ceil: 5, acc: 0, ms: 0, n: 0, f: 0 };
   function fit() {
     const w = TIERS[quality.tier], asp = Math.max(1, Math.min(2.4, innerWidth / Math.max(1, innerHeight)));
     resize(w, Math.max(100, Math.round(w / asp)));
@@ -405,9 +416,9 @@ const Engine = (() => {
   function tune(dt, ms) {
     stats.ms = stats.ms * 0.95 + ms * 0.05;
     if (quality.mode !== 'auto' || dt > 0.25) return;
-    quality.acc += dt; quality.ms += ms; quality.n++;
+    quality.acc += dt; quality.f++; if (stats.held) { stats.held = false; return; } quality.ms += ms; quality.n++; // bingkai yang ditahan tidak dihitung
     if (quality.n < 80 && !(quality.acc > 0.9 && quality.n > 10 && quality.ms > 20 * quality.n)) return; // sangat lambat: turunkan segera
-    const f = quality.acc / quality.n * 1000, w = quality.ms / quality.n; quality.acc = quality.ms = quality.n = 0;
+    const f = quality.acc / quality.f * 1000, w = quality.ms / quality.n; quality.acc = quality.ms = quality.n = quality.f = 0;
     if (quality.tier === 0 && w > 19 && !il) il = 1; else if (il && w < 6) { il = 0; quality.ceil = 0; }
     if ((w > 15 || (f > 27 && w > 9)) && quality.tier > 0) { quality.tier--; quality.ceil = quality.tier; fit(); }
     else if (w < 5 && f < 19 && quality.tier < Math.min(4, quality.ceil)) { quality.tier++; fit(); }
@@ -416,5 +427,5 @@ const Engine = (() => {
     quality.mode = q; quality.ceil = 5; il = q === 'darurat' ? 1 : 0;
     quality.tier = q === 'kentang' || q === 'darurat' ? 0 : q === 'ringan' ? 1 : q === 'sedang' ? 3 : q === 'tinggi' ? 5 : 2; fit();
   }
-  return { get il() { return il; }, init, resize, snap, setMask, get fov() { return fov; }, setFov, setTone, setAtt, tex, Builder, begin, draw, resolve, bake, lampAt, cam, stats, quality, fit, tune, setQuality, get W() { return W; }, get H() { return H; } };
+  return { get il() { return il; }, init, resize, snap, setMask, get fov() { return fov; }, setFov, setTone, setAtt, tex, Builder, begin, draw, dot, resolve, bake, lampAt, cam, stats, quality, fit, tune, setQuality, get W() { return W; }, get H() { return H; } };
 })();

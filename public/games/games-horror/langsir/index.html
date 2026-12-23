@@ -10,9 +10,11 @@
 #dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:var(--c);opacity:.6}
 #pr{position:absolute;left:0;right:0;top:58%;text-align:center;font-size:19px;text-shadow:0 1px 3px #000,0 0 8px #000}#pr b{background:var(--c);color:var(--k);padding:0 8px;margin-right:8px;font-weight:600}
 #bar{position:absolute;left:50%;top:64%;width:180px;height:7px;margin-left:-90px;background:#000c;display:none}#bar i{display:block;height:100%;width:0;background:var(--c)}
+#klik{position:absolute;right:22px;top:18px;font-size:15px;opacity:.7;display:none;text-shadow:0 1px 3px #000}
 #cap,#snd{position:absolute;left:12%;right:12%;text-align:center;text-shadow:0 0 6px #000,0 1px 3px #000,0 0 14px #000;transition:opacity .3s;opacity:0}
 #cap{bottom:15%;font-size:22px;line-height:1.4}#snd{bottom:8%;font-size:18px;color:#a9b58f}
 #info{position:absolute;left:22px;top:16px;font-size:18px;line-height:1.45;white-space:pre-line;opacity:.85;text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums}
+@keyframes muncul{from{opacity:0;transform:translateY(5px)}}#card{animation:muncul .45s}#card h2{animation:muncul .8s backwards}#card p{animation:muncul 1s .35s backwards}
 #card{background:#050605;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px}
 #card h2{font:600 clamp(32px,6vw,62px)/1.1 var(--s);color:var(--c)}#card p{margin-top:18px;max-width:640px;font-size:21px;line-height:1.55;color:#b9b092;white-space:pre-line}
 #menu,#pause{align-items:center;padding:3vh 5vw;overflow:auto}#pause{background:#000a}
@@ -29,7 +31,7 @@ label{display:flex;justify-content:space-between;align-items:center;gap:16px;fon
 </style>  <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head><body>
 <canvas id="cv" aria-label="Tampilan permainan"></canvas>
-<div id="hud" class="lay"><div id="dot"></div><div id="info"></div><div id="pr"></div><div id="bar"><i></i></div><div id="cap" aria-live="polite"></div><div id="snd" aria-live="polite"></div></div>
+<div id="hud" class="lay"><div id="dot"></div><div id="klik">Klik layar untuk menoleh dengan mouse</div><div id="info"></div><div id="pr"></div><div id="bar"><i></i></div><div id="cap" aria-live="polite"></div><div id="snd" aria-live="polite"></div></div>
 <div id="read" class="lay"><div id="paper"></div></div>
 <div id="card" class="lay"><h2></h2><p></p></div>
 <div id="menu" class="lay on"><div class="box"><h1>Langsir</h1>
@@ -38,7 +40,7 @@ label{display:flex;justify-content:space-between;align-items:center;gap:16px;fon
   <p class="warn">Berisi kejutan mendadak, bunyi keras, ruang sempit, sesak napas, dan tema kematian. Tidak ada kilatan cepat. Tempat dan semua tokohnya karangan.</p><p class="warn" id="rec"></p></div>
  <div id="pHow" hidden><p>Rekam enam patok di terowongan, lalu pulang. Jangan melihat keluar dan jangan buka pintu. Jalankan lori dari meja kendali, dan percayai telingamu.</p>
   <div class="keys"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Berjalan di kabin</span><span>Mouse / panah</span><span>Menoleh</span><kbd>E</kbd><span>Pakai alat. Sebagian harus ditahan</span><span><kbd>E</kbd> <kbd>Q</kbd></span><span>Di tuas gas: maju dan mundur satu tingkat</span><kbd>R</kbd><span>Pukul badan lori: cek gema, balas ketukan ganjil</span><kbd>F</kbd><span>Lampu kabin</span><kbd>J</kbd><span>Instruksi kerja dan peta</span><kbd>Esc</kbd><span>Jeda</span></div>
-  <p>Permainan tersimpan tiap kali satu patok selesai direkam.</p><button data-back>Kembali</button></div>
+  <p>Permainan tersimpan tiap kali satu patok selesai direkam, dan dua kali di jalan pulang.</p><button data-back>Kembali</button></div>
  <div id="pSet" hidden></div></div></div>
 <div id="pause" class="lay"><div class="box"><h1>Jeda</h1><div id="pPause"><button id="bRes">Lanjutkan</button><button id="bSet2">Pengaturan</button><button id="bQuit">Kembali ke menu</button></div><div id="pSet2" hidden></div></div></div>
 <script>const GAME = { key: 'ls_', title: 'Langsir', away: 'Tok. Tok. Tok.', ruang: 'baja' };</script>

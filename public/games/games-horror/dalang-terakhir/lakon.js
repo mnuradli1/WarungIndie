@@ -88,10 +88,32 @@ const LAKON = [
     'Penonton {3*mengetuk}, {4*mengetuk}, {6*mengetuk}, {7*mengetuk}.',
     'Kitab di pangkuanmu berhenti di sini. Halaman terakhirnya {6^sobek}.'] }
 ];
+/* baris lain untuk malam berikutnya. Angka 1 di belakang: memakai pantangan tambahan malam itu */
+const LAIN = {
+  '3:2': [['Ia {4vmembungkuk} mengendus. {6!>mendekati kalian}', 0]],
+  '3:5': [['Ia {3>menerkam}, Jaka mengelak. {6!*ketuk dari sana}', 0]],
+  '3:7': [['“Kembalilah jika lakonmu {4vtamat}.” {7!vtidurlah di sini}', 0]],
+  '4:3': [['“Yang di pojok itu {4>siapa}?” {7!>duduk di sebelahnya}', 0]],
+  '4:6': [['Penonton tertawa lama sekali. {4!^angkat wajahmu} {7*Dhog}.', 0]],
+  '5:1': [['Ia {3vmemungut} selendang Jaka. {6!<menoleh sekarang}', 0]],
+  '5:3': [['Dari dalam ada yang {4*membalas}. {7!*ketuk sekali lagi}', 0]],
+  '5:6': [['{3!<pulanglah} Ia {6^menatap} langit untuk mereka.', 0]],
+  '6:1': [['Ia bangkit, {3^menghunus} keris. {7!vmenciumnya} dengan takzim.', 0], ['Ia bangkit, {3^menghunus} keris. {6!<membuangnya} ke tanah.', 1]],
+  '6:3': [['“Kau tidak punya api.” {4!<Ia surut}. Ia {6>maju}.', 1]],
+  '6:6': [['Perut raksasa retak. {3!vIa bersimpuh}. Ia {6^mengangkat} keris.', 0], ['Perut raksasa retak. {4!<Ia berpaling}. Ia {6^mengangkat} keris.', 1]],
+  '7:2': [['Bangku mereka basah oleh tanah. {4!<Ia surut}. Ia {6>terus}.', 0], ['Bangku mereka basah oleh tanah. {3!vIa tiarap}. Ia {6>terus}.', 1]],
+  '7:4': [['“Dulu dalangnya berhenti.” {3!vSembunyilah}. Ia {6>mendekat}.', 1]],
+  '7:6': [['{3!vTunduk}, {5!vtunduk}. Ia {7>tidak pergi}.', 1]],
+  '8:1': [['Di dalam sana semua api Karang Asat {4^menyala}. {7!vPejamkan matamu}', 0]]
+};
+/* pantangan tambahan: arah, sisa bagi dua ketukannya, dan bunyinya di kartu */
+const TAMBAH = { 6: ['<', 0, 'Malam ini ia juga tidak mundur pada ketukan genap.'], 7: ['v', 1, 'Malam ini ia juga tidak merunduk pada ketukan ganjil.'] };
+/* halaman yang ditulis belakangan. Dua baris pertama menyuruh menikam; sisanya kosong */
+const KITAB = ['Di bawah sobekan itu ada tulisan baru. Jaka Wening {4>menikam}.', 'Tintanya masih basah. Ia {3>menikam}. Ia {6>menikam}.', 'Kitabnya kosong. Ratusan orang menahan napas.', 'Nyala itu masih di tangan Jaka Wening.', 'Nyala itu mulai mengecil.'];
 /* tiga sobekan catatan guru, didapat dari adegan yang dimainkan bersih */
-const LEMBAR = ['Catatan Ki Lengkara, sobekan pertama: “Empat puluh tahun lalu tanah Watu Ireng longsor saat lakon ini dimainkan. Dalangnya lari. Mereka tidak.”', 'Sobekan kedua: “Mereka datang setiap tahun. Bukan mau dalangnya. Mereka mau tahu akhirnya.”', 'Sobekan ketiga: “Jangan bunuh Kala Murka di akhir. Kitab itu diubah orang yang malu. Berikan nyalanya kepada mereka, lalu pamit.”'];
+const LEMBAR = ['Catatan Ki Lengkara, sobekan pertama: “Empat puluh tahun lalu tanah Watu Ireng longsor saat lakon ini dimainkan. Dalangnya lari. Mereka tidak.”', 'Sobekan kedua: “Mereka datang setiap tahun. Bukan mau dalangnya. Mereka mau tahu akhirnya.”', 'Sobekan ketiga: “Dalang yang lari itu aku. Halaman terakhir kuubah sendiri karena malu. Jangan menikam. Berikan nyalanya kepada mereka, lalu pamit.”'];
 const AKHIR = {
-  pulang: ['Penonton Pulang', 'Jaka Wening tidak menghunus kerisnya. Ia mengambil nyala itu dan mengulurkannya ke arah penonton.\n\nDi balik kelir, satu per satu pelita kecil menyala. Lalu bergerak menjauh, menuruni bukit, ke arah makam lama.\n\nTepuk tangan terakhir terdengar sangat pelan, seperti tanah jatuh.\n\nKayon kamu tancapkan. Lakon ini sudah tamat.'],
+  pulang: ['Penonton Pulang', 'Jaka Wening tidak menghunus kerisnya. Ia mengambil nyala itu dan mengulurkannya ke arah penonton.\n\nDi balik kelir, satu per satu pelita kecil menyala. Lalu bergerak menjauh, menuruni bukit, ke arah makam lama.\n\nDi bangku paling belakang Ki Lengkara duduk memegang pelitanya sendiri. Ia mengangguk kepadamu, lalu menyusul mereka. Pelitanya padam paling akhir.\n\nLakon ini sudah tamat.'],
   tancep: ['Tancep Kayon', 'Kala Murka mati. Gamelan ditutup dengan gong.\n\nPenonton diam sebentar, lalu pulang tanpa bertepuk tangan. Di bangku mereka tertinggal tanah basah dan karcis tahun depan.\n\nMalam ini kamu selamat. Lakonnya belum.'],
   pengganti: ['Dalang Pengganti', 'Kayon kamu tancapkan, tetapi tanganmu tidak mau turun.\n\nKi Lengkara bangun dari tikar, membersihkan bajunya, dan pulang tanpa menoleh.\n\nTahun depan, di malam yang sama, tanganmu mulai lagi dari adegan pertama.'],
   robek: ['Kelir Robek', 'Kain itu robek dari bawah, sepanjang satu kuku.\n\nPenonton tidak pernah ingin melihat bayangan. Mereka ingin melihat siapa yang menggerakkannya.'],
@@ -101,4 +123,4 @@ const AKHIR = {
 };
 const urai = s => { const ev = [], pot = []; let k = 0; s.replace(/\{(\d)(!?)([<>^v*])([^}]*)\}/g, (m, b, f, d, w, i) => { if (i > k) pot.push(s.slice(k, i)); const e = { b: +b, d, w, f: !!f, st: 0 }; ev.push(e); pot.push(e); k = i + m.length; }); if (k < s.length) pot.push(s.slice(k)); return { ev, pot }; };
 /* pemeriksa naskah untuk pengujian: perintah asli tidak boleh melanggar pantangan tokohnya */
-const periksa = () => LAKON.flatMap((a, i) => a.l.flatMap((s, j) => urai(s).ev.filter(e => !e.f && e.d === TOKOH[a.main].tabu || e.f && a.b === 2 && e.d !== TOKOH[a.main].tabu).map(e => `${i}:${j} ${e.w}`)));
+const periksa = () => LAKON.flatMap((a, i) => a.l.flatMap((s0, j) => [[s0, 0], ...(LAIN[i + ':' + j] || [])].flatMap(([s, x]) => { const t = TOKOH[a.main].tabu, m = TAMBAH[i], ev = urai(s).ev, kena = e => m && e.d === m[0] && e.b % 2 === m[1]; return ev.filter((e, k) => !e.f && (e.d === t || kena(e)) || e.f && a.b === 2 && !(x ? kena(e) : e.d === t) || k && ev[k - 1].b >= e.b).map(e => `${i}:${j} ${e.w}`); })));

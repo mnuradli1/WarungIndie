@@ -10,11 +10,14 @@ export type GameStatus =
 
 export interface GameReview {
   id: string;
+  dbId?: number;
   author: string;
   recommended: boolean;
   playtimeMinutes: number;
   date: string;
   content: string;
+  helpfulCount?: number;
+  funnyCount?: number;
 }
 
 export interface GameSpec {

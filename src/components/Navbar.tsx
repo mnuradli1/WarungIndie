@@ -1,5 +1,15 @@
-import React from 'react';
-import { BarChart3, Gamepad2, Search, ShoppingCart, UploadCloud, Zap } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  BarChart3,
+  Gamepad2,
+  Monitor,
+  Play,
+  Search,
+  ShoppingCart,
+  Smartphone,
+  UploadCloud,
+  Zap,
+} from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { formatIdr } from '../data/games';
 
@@ -27,10 +37,51 @@ export const Navbar: React.FC<NavbarProps> = ({
     setSubmitModalOpen,
     library,
     games,
+    openGameDetail,
+    launchWebGame,
   } = useStore();
 
   const libraryCount = Object.keys(library).length;
   const webGameCount = games.filter((g) => Boolean(g.playUrl)).length;
+  const [searchFocused, setSearchFocused] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchBoxRef = useRef<HTMLDivElement>(null);
+
+  // Press '/' anywhere outside input/textarea to focus search immediately
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== '/') return;
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      e.preventDefault();
+      searchInputRef.current?.focus();
+      setSearchFocused(true);
+    };
+    const onClickOutside = (e: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
+        setSearchFocused(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('mousedown', onClickOutside);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('mousedown', onClickOutside);
+    };
+  }, []);
+
+  const instantMatches = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    return games
+      .filter((g) =>
+        [g.title, g.subtitle, g.developer, g.sessionSource ?? '', ...g.genres, ...g.tags]
+          .join(' ')
+          .toLowerCase()
+          .includes(q)
+      )
+      .slice(0, 6);
+  }, [games, searchQuery]);
 
   return (
     <div className="w-full">
@@ -247,25 +298,102 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             </div>
 
-            {/* Recessed Steam Blue Search Box */}
-            <div className="steam-search-input flex w-full items-center rounded-[3px] sm:w-64">
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => {
-                  onSearchChange(e.target.value);
-                  if (activePage !== 'store') navigateStore();
-                }}
-                placeholder="cari di warungindie..."
-                className="w-full bg-transparent px-2.5 py-1 text-[13px] text-white placeholder-[#0e1c25] placeholder:italic focus:outline-none"
-              />
-              <button
-                type="button"
-                aria-label="Cari"
-                className="m-0.5 flex h-6 w-7 shrink-0 items-center justify-center rounded-[2px] bg-[#66c0f4] text-[#171a21] transition hover:bg-[#8cd0f7]"
-              >
-                <Search className="h-3.5 w-3.5 stroke-[2.5]" />
-              </button>
+            {/* Recessed Steam Blue Search Box with Live Instant Dropdown */}
+            <div ref={searchBoxRef} className="relative w-full sm:w-72">
+              <div className="steam-search-input flex w-full items-center rounded-[3px]">
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  value={searchQuery}
+                  onFocus={() => setSearchFocused(true)}
+                  onChange={(e) => {
+                    onSearchChange(e.target.value);
+                    setSearchFocused(true);
+                    if (activePage !== 'store') navigateStore();
+                  }}
+                  placeholder="cari game... (tekan /)"
+                  className="w-full bg-transparent px-2.5 py-1 text-[13px] text-white placeholder-[#0e1c25] placeholder:italic focus:outline-none"
+                />
+                <button
+                  type="button"
+                  aria-label="Cari"
+                  onClick={() => searchInputRef.current?.focus()}
+                  className="m-0.5 flex h-6 w-7 shrink-0 items-center justify-center rounded-[2px] bg-[#66c0f4] text-[#171a21] transition hover:bg-[#8cd0f7]"
+                >
+                  <Search className="h-3.5 w-3.5 stroke-[2.5]" />
+                </button>
+              </div>
+
+              {searchFocused && searchQuery.trim().length > 0 && (
+                <div className="absolute top-full right-0 left-0 z-50 mt-1 border border-[#2a475e] bg-[#1b2838] shadow-[0_12px_30px_rgba(0,0,0,0.85)]">
+                  {instantMatches.length === 0 ? (
+                    <div className="px-3 py-3 text-[12px] text-[#8f98a0]">
+                      Tidak ada game cocok dengan &ldquo;{searchQuery}&rdquo;.
+                    </div>
+                  ) : (
+                    <>
+                      {instantMatches.map((g) => (
+                        <div
+                          key={g.id}
+                          onClick={() => {
+                            setSearchFocused(false);
+                            openGameDetail(g.slug);
+                          }}
+                          className="flex cursor-pointer items-center justify-between gap-2 border-b border-white/5 px-2.5 py-2 transition hover:bg-[#2a475e]"
+                        >
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <img
+                              src={g.coverImage}
+                              alt={g.title}
+                              className="h-9 w-16 shrink-0 object-cover"
+                            />
+                            <div className="min-w-0">
+                              <div className="truncate text-[12px] font-semibold text-white">
+                                {g.title}
+                              </div>
+                              <div className="mt-0.5 flex items-center gap-1.5 font-mono-tech text-[9px]">
+                                <span
+                                  className={
+                                    g.deviceOptimization === 'desktop'
+                                      ? 'inline-flex items-center gap-0.5 text-[#66c0f4]'
+                                      : 'inline-flex items-center gap-0.5 text-[#7ee868]'
+                                  }
+                                >
+                                  {g.deviceOptimization === 'desktop' ? (
+                                    <Monitor className="h-2.5 w-2.5" />
+                                  ) : (
+                                    <Smartphone className="h-2.5 w-2.5" />
+                                  )}
+                                  {g.deviceOptimization === 'desktop' ? 'PC' : 'HP'}
+                                </span>
+                                <span className="text-[#beee11]">{formatIdr(g.priceIdr)}</span>
+                              </div>
+                            </div>
+                          </div>
+                          {g.playUrl && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSearchFocused(false);
+                                launchWebGame(g.id);
+                              }}
+                              className="wi-btn-instant inline-flex shrink-0 items-center gap-1 rounded-[2px] px-2 py-1 text-[10px] font-extrabold"
+                            >
+                              <Play className="h-2.5 w-2.5 fill-current" />
+                              Main
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                      <div className="bg-[#131c26] px-2.5 py-1.5 text-center text-[10px] text-[#8f98a0]">
+                        Menampilkan {instantMatches.length} hasil teratas • Tekan Esc atau klik luar
+                        untuk menutup
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>

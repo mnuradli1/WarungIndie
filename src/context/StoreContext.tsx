@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { GAMES, HORROR_ANTHOLOGY_BUNDLE } from '../data/games';
-import { trackEvent } from '../lib/analytics';
+import { detectDevice, fetchAnalyticsSummary, trackEvent } from '../lib/analytics';
 import type {
   CartItem,
   Game,
@@ -11,6 +11,12 @@ import type {
 } from '../types/game';
 
 export type ActivePage = 'store' | 'web-arcade' | 'library' | 'detail' | 'analytics';
+
+export interface LiveGameStat {
+  views: number;
+  plays: number;
+  playtimeSeconds: number;
+}
 
 interface StoreState {
   activePage: ActivePage;
@@ -32,12 +38,20 @@ interface StoreState {
 interface StoreContextValue extends StoreState {
   games: Game[];
   bundle: typeof HORROR_ANTHOLOGY_BUNDLE;
+  isMobileDevice: boolean;
+  selectedDeveloper: string | null;
+  liveGameStats: Record<string, LiveGameStat>;
+  trendingGameIds: string[];
+  onlineNow: number;
+  recentlyPlayed: LibraryEntry[];
   navigateStore: () => void;
   navigateWebArcade: () => void;
   navigateLibrary: () => void;
   navigateAnalytics: () => void;
+  filterByDeveloper: (developer: string | null) => void;
   openGameDetail: (slug: string) => void;
   launchWebGame: (gameId: string) => void;
+  launchRandomWebGame: (matchDevice?: boolean) => void;
   trackExternalPlay: (gameId: string) => void;
   closeWebGame: () => void;
   unlockAchievement: (gameId: string, achievementId: string) => void;
@@ -147,6 +161,49 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [cartOpen, setCartOpen] = useState(false);
   const [submitModalOpen, setSubmitModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [selectedDeveloper, setSelectedDeveloper] = useState<string | null>(null);
+  const [isMobileDevice, setIsMobileDevice] = useState<boolean>(() => detectDevice() === 'mobile');
+  const [liveGameStats, setLiveGameStats] = useState<Record<string, LiveGameStat>>({});
+  const [trendingGameIds, setTrendingGameIds] = useState<string[]>([]);
+  const [onlineNow, setOnlineNow] = useState<number>(0);
+
+  useEffect(() => {
+    const onResize = () => setIsMobileDevice(detectDevice() === 'mobile');
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // Load real Cloudflare D1 play counts & trending badges for the storefront
+  useEffect(() => {
+    let active = true;
+    fetchAnalyticsSummary('7d').then((res) => {
+      if (!active || !res?.ok) return;
+      const map: Record<string, LiveGameStat> = {};
+      const topIds: string[] = [];
+      for (const row of res.topGames || []) {
+        const plays = (row.webPlays || 0) + (row.externalClicks || 0);
+        map[row.gameId] = {
+          views: row.views || 0,
+          plays,
+          playtimeSeconds: row.playtimeSeconds || 0,
+        };
+        if (plays > 0 || row.views > 0) topIds.push(row.gameId);
+      }
+      setLiveGameStats(map);
+      setTrendingGameIds(topIds.slice(0, 5));
+      setOnlineNow(res.summary?.onlineNow ?? 0);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const recentlyPlayed = useMemo(() => {
+    return Object.values(library)
+      .filter((entry) => Boolean(entry.lastPlayedAt))
+      .sort((a, b) => (b.lastPlayedAt || '').localeCompare(a.lastPlayedAt || ''))
+      .slice(0, 4);
+  }, [library]);
 
   useEffect(() => {
     try {
@@ -261,6 +318,35 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     window.history.replaceState(null, '', '#');
     trackEvent('pageview', { page: '#store' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const filterByDeveloper = (developer: string | null) => {
+    setSelectedDeveloper(developer);
+    if (developer) {
+      setActivePage('store');
+      setSelectedGameSlug(null);
+      window.history.replaceState(null, '', '#');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast(`Menampilkan katalog dari ${developer}`);
+    }
+  };
+
+  const launchRandomWebGame = (matchDevice = false) => {
+    const pool = GAMES.filter((g) => {
+      if (!g.playUrl) return false;
+      if (matchDevice) {
+        return isMobileDevice
+          ? g.deviceOptimization === 'mobile'
+          : g.deviceOptimization === 'desktop';
+      }
+      return true;
+    });
+    const list = pool.length > 0 ? pool : GAMES.filter((g) => Boolean(g.playUrl));
+    const pick = list[Math.floor(Math.random() * list.length)];
+    if (pick) {
+      showToast(`🎲 Horror Roulette memilih: ${pick.title}!`);
+      launchWebGame(pick.id);
+    }
   };
 
   const navigateWebArcade = () => {
@@ -464,6 +550,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       value={{
         games: GAMES,
         bundle: HORROR_ANTHOLOGY_BUNDLE,
+        isMobileDevice,
+        selectedDeveloper,
+        liveGameStats,
+        trendingGameIds,
+        onlineNow,
+        recentlyPlayed,
         activePage,
         selectedGameSlug,
         activePlayerGameId,
@@ -482,8 +574,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         navigateWebArcade,
         navigateLibrary,
         navigateAnalytics,
+        filterByDeveloper,
         openGameDetail,
         launchWebGame,
+        launchRandomWebGame,
         trackExternalPlay,
         closeWebGame,
         unlockAchievement,

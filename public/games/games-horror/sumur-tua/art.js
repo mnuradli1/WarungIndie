@@ -11,7 +11,7 @@ const Art = (() => {
   const cloth = (r, gg, b, n = 26) => X(64, 64, (g, w, h) => { g.fillStyle = rgb(r, gg, b); g.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { g.fillStyle = rgb(0, 0, 0, R(.05, .24)); g.fillRect(R(0, w), 0, R(1, 4), h); } speck(g, w, h, 200, .25); for (let i = 0; i < 4; i++) stain(g, R(0, w), R(20, h), R(8, 20), '30,18,8', .5); });
   const stone = (g, x, y, r, c, d) => { g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.ellipse(x + 1.5, y + 2, r, r * .7, .3, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.ellipse(x, y, r, r * .7, .3, 0, 7); g.fill(); g.fillStyle = d; g.beginPath(); g.ellipse(x - r * .25, y - r * .25, r * .5, r * .3, .3, 0, 7); g.fill(); };
   function soil(g, w, h, base, dk, n) {
-    g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) blot(g, w, h, R(14, 40), dk, R(.15, .42)); for (let i = 0; i < 8; i++) blot(g, w, h, R(10, 26), '190,150,100', R(.05, .14)); speck(g, w, h, 900, .24); speck(g, w, h, 300, .12, false);
+    g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) blot(g, w, h, R(14, 40), dk, R(.15, .42)); for (let i = 0; i < 8; i++) blot(g, w, h, R(10, 26), '190,150,100', R(.05, .14)); const q = w * h / 16384; for (let i = 0; i < 10 * (q - 1); i++) blot(g, w, h, R(12, 34), dk, R(.12, .36)); speck(g, w, h, 900 * q, .24); speck(g, w, h, 300 * q, .12, false); n *= q;
     for (let i = 0; i < n; i++) stone(g, R(8, w - 8), R(8, h - 8), R(2, 6), '#6d5f4c', '#8b7b62');
   }
   /* bekas cangkul: garis miring pendek */
@@ -35,15 +35,15 @@ const Art = (() => {
   });
   const metal = (r, gg, b) => X(64, 64, (g, w, h) => { g.fillStyle = rgb(r, gg, b); g.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { g.fillStyle = Math.random() < .5 ? rgb(0, 0, 0, R(.02, .12)) : rgb(255, 255, 255, R(.02, .08)); g.fillRect(0, R(0, h), w, 1); } for (let i = 0; i < 6; i++) stain(g, R(0, w), R(0, h), R(8, 20), '90,44,14', .5); speck(g, w, h, 90, .3); });
   function make() {
-    T.w1 = X(128, 128, (g, w, h) => { soil(g, w, h, '#7a5636', '34,18,8', 16); dig(g, w, h, 34); });
-    T.f1 = X(128, 128, (g, w, h) => { soil(g, w, h, '#64482f', '24,14,8', 22); }); T.c1 = X(128, 128, (g, w, h) => { soil(g, w, h, '#5c4129', '20,12,6', 10); dig(g, w, h, 14); });
-    T.w2 = X(128, 128, (g, w, h) => { soil(g, w, h, '#5f6353', '14,22,18', 8); for (let i = 0; i < 26; i++) { g.fillStyle = rgb(20, 34, 26, R(.1, .35)); g.fillRect(R(0, w), 0, R(1, 5), h); } g.fillStyle = 'rgba(12,18,12,.55)'; g.fillRect(0, 100, w, 28); g.fillStyle = 'rgba(150,170,130,.25)'; g.fillRect(0, 98, w, 2); });
-    T.f2 = X(128, 128, (g, w, h) => { soil(g, w, h, '#4b4d3f', '10,14,10', 26); }); T.c2 = X(128, 128, (g, w, h) => { soil(g, w, h, '#4a4c40', '12,16,12', 4); });
-    const brick = (g, w, h, base, bh, bw) => { g.fillStyle = '#1d1512'; g.fillRect(0, 0, w, h); for (let y = 0, r = 0; y < h; y += bh, r++) for (let x = -(r % 2) * bw / 2; x < w; x += bw) { const k = R(.7, 1.12); g.fillStyle = rgb(base[0] * k, base[1] * k, base[2] * k); g.fillRect(x + 1, y + 1, bw - 2, bh - 2); g.fillStyle = 'rgba(255,220,190,.09)'; g.fillRect(x + 1, y + 1, bw - 2, 1.5); } speck(g, w, h, 800, .25); for (let i = 0; i < 9; i++) blot(g, w, h, R(14, 34), '14,20,12', R(.25, .55)); };
-    T.w3 = X(128, 128, (g, w, h) => { brick(g, w, h, [122, 66, 46], 12.8, 32); stain(g, 64, 134, 76, '8,8,6', .6); });
-    T.f3 = X(128, 128, (g, w, h) => { brick(g, w, h, [88, 70, 58], 32, 32); }); T.c3 = X(128, 128, (g, w, h) => { brick(g, w, h, [74, 44, 34], 16, 32); stain(g, 64, 64, 60, '0,0,0', .4); });
-    T.w4 = X(128, 128, (g, w, h) => { soil(g, w, h, '#6b7472', '10,18,24', 0); for (let i = 0; i < 40; i++) { g.fillStyle = rgb(200, 215, 210, R(.02, .12)); g.fillRect(R(0, w), 0, R(1, 6), h); } for (let i = 0; i < 20; i++) { g.fillStyle = rgb(0, 6, 10, R(.1, .3)); g.fillRect(R(0, w), 0, R(1, 4), h); } });
-    T.f4 = X(128, 128, (g, w, h) => { soil(g, w, h, '#5b615c', '8,14,18', 34); }); T.c4 = X(128, 128, (g, w, h) => { soil(g, w, h, '#4c5452', '6,12,16', 0); });
+    T.w1 = X(256, 128, (g, w, h) => { soil(g, w, h, '#7a5636', '34,18,8', 16); dig(g, w, h, 74); });
+    T.f1 = X(256, 256, (g, w, h) => { soil(g, w, h, '#64482f', '24,14,8', 22); }); T.c1 = X(128, 128, (g, w, h) => { soil(g, w, h, '#5c4129', '20,12,6', 10); dig(g, w, h, 14); });
+    T.w2 = X(256, 128, (g, w, h) => { soil(g, w, h, '#5f6353', '14,22,18', 8); for (let i = 0; i < 70; i++) { g.fillStyle = rgb(20, 34, 26, R(.1, .35)); g.fillRect(R(0, w), 0, R(1, 2.5), R(.4, 1) * h); } g.fillStyle = 'rgba(12,18,12,.55)'; g.fillRect(0, 100, w, 28); g.fillStyle = 'rgba(150,170,130,.25)'; g.fillRect(0, 98, w, 2); });
+    T.f2 = X(256, 256, (g, w, h) => { soil(g, w, h, '#4b4d3f', '10,14,10', 26); }); T.c2 = X(128, 128, (g, w, h) => { soil(g, w, h, '#4a4c40', '12,16,12', 4); });
+    const brick = (g, w, h, base, bh, bw) => { g.fillStyle = '#1d1512'; g.fillRect(0, 0, w, h); for (let y = 0, r = 0; y < h; y += bh, r++) for (let x = -(r % 2) * bw / 2; x < w; x += bw) { const k = R(.7, 1.12); g.fillStyle = rgb(base[0] * k, base[1] * k, base[2] * k); g.fillRect(x + 1, y + 1, bw - 2, bh - 2); g.fillStyle = 'rgba(255,220,190,.09)'; g.fillRect(x + 1, y + 1, bw - 2, 1.5); } speck(g, w, h, 800 * w * h / 16384, .25); for (let i = 0; i < 9 * w / 128; i++) blot(g, w, h, R(14, 34), '14,20,12', R(.25, .55)); };
+    T.w3 = X(256, 128, (g, w, h) => { brick(g, w, h, [122, 66, 46], 12.8, 32); for (const x of [0, 64, 128, 192, 256]) stain(g, x, 134, 60, '8,8,6', .4); });
+    T.f3 = X(256, 256, (g, w, h) => { brick(g, w, h, [88, 70, 58], 32, 42.67); }); T.c3 = X(128, 128, (g, w, h) => { brick(g, w, h, [74, 44, 34], 16, 32); stain(g, 64, 64, 60, '0,0,0', .4); });
+    T.w4 = X(256, 128, (g, w, h) => { soil(g, w, h, '#6b7472', '10,18,24', 0); for (let i = 0; i < 90; i++) { g.fillStyle = rgb(200, 215, 210, R(.02, .13)); g.fillRect(R(0, w), 0, R(1, 3), h); } for (let i = 0; i < 46; i++) { g.fillStyle = rgb(0, 6, 10, R(.1, .32)); g.fillRect(R(0, w), 0, R(1, 2.5), h); } });
+    T.f4 = X(256, 256, (g, w, h) => { soil(g, w, h, '#5b615c', '8,14,18', 34); }); T.c4 = X(128, 128, (g, w, h) => { soil(g, w, h, '#4c5452', '6,12,16', 0); });
     T.wood = X(64, 64, (g, w, h) => { g.fillStyle = '#6e4d30'; g.fillRect(0, 0, w, h); for (let i = 0; i < 44; i++) { g.fillStyle = rgb(0, 0, 0, R(.04, .26)); g.fillRect(R(0, w), 0, R(1, 2), h); } speck(g, w, h, 120, .3); stain(g, 32, 60, 30, '10,14,8', .5); });
     T.rope = X(32, 32, (g, w, h) => { g.fillStyle = '#a58a5a'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(50,34,14,.8)'; g.lineWidth = 3; for (let i = -32; i < 64; i += 8) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 16, 32); g.stroke(); } });
     T.iron = metal(92, 84, 76); T.brass = metal(150, 116, 52); T.black = flat(6, 6, 7, .1); T.dark = flat(26, 22, 18, .3); T.pit = X(32, 32, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#3a2a1c'); q.addColorStop(.6, '#060403'); q.addColorStop(1, '#000'); g.fillStyle = q; g.fillRect(0, 0, w, h); });
@@ -63,7 +63,11 @@ const Art = (() => {
     T.can = X(32, 32, (g, w, h) => { g.fillStyle = '#7a2f20'; g.fillRect(0, 0, w, h); g.fillStyle = '#c8b27c'; g.fillRect(0, 11, w, 11); g.fillStyle = '#2a1a10'; g.fillRect(4, 14, 24, 2); g.fillRect(8, 18, 16, 1.5); speck(g, w, h, 90, .35); });
     T.box = X(32, 32, (g, w, h) => { g.fillStyle = '#b8a04a'; g.fillRect(0, 0, w, h); g.fillStyle = '#8a2a1c'; g.fillRect(3, 6, 26, 20); g.fillStyle = '#e0cf90'; g.fillRect(12, 9, 8, 13); });
     T.root = X(64, 64, g => { g.clearRect(0, 0, 64, 64); for (let i = 0; i < 9; i++) { let x = R(6, 58); g.strokeStyle = i % 2 ? '#3d2a1a' : '#5a4028'; g.lineWidth = R(1.5, 4); g.beginPath(); g.moveTo(x, 0); const l = R(26, 62); for (let y = 0; y < l; y += 6) { x += R(-3, 3); g.lineTo(x, y); } g.stroke(); } });
-    T.gold = flat(190, 150, 60, .2);
+    T.gold = flat(190, 150, 60, .2); T.sleeve = cloth(74, 70, 62, 20);
+    /* bayangan: siluet bintik-bintik, makin renggang di ujung */
+    T.shade = X(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#050404'; const at = (x, y) => { const u = (x - 32) / 32, v = 1 - y / 64, a = Math.abs(u); return v < .42 ? Math.abs(a - .2) < .13 : v < .78 ? a < .34 || Math.abs(a - .52 + (v - .42) * .5) < .1 : v < .84 ? a < .1 : Math.hypot(u, (v - .92) * 1.6) < .17; }; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (at(x, y) && ((x + y) & 1 || (y > 40 && !((x & 1) && (y & 1))))) g.fillRect(x, y, 1, 1); });
+    T.blob = X(32, 32, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#050404'; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const d = Math.hypot(x - 15.5, y - 15.5); if (d < 15.5 && ((x + y) & 1) && (d < 10 || x & 1)) g.fillRect(x, y, 1, 1); } });
+    T.foot = X(32, 32, g => { g.clearRect(0, 0, 32, 32); g.fillStyle = '#0d1a1c'; for (const [x, y] of [[10, 9], [21, 22]]) { g.beginPath(); g.ellipse(x, y, 3, 5.5, 0, 0, 7); g.fill(); for (let i = 0; i < 5; i++) g.fillRect(x - 3.5 + i * 1.6, y - 8, 1.2, 1.6); } });
   }
   return { T, make };
 })();

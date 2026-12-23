@@ -9,7 +9,7 @@
 #pr{position:absolute;left:0;right:0;top:57%;text-align:center;font-size:19px;text-shadow:0 1px 4px #000,0 0 8px #000}#pr b{border:1px solid #d9cdb4aa;padding:0 7px;margin-right:8px;font-weight:400}
 #bar{position:absolute;left:50%;top:63%;width:170px;height:5px;margin-left:-85px;background:#0009;display:none}#bar i{display:block;height:100%;width:0;background:#e08a35}
 #cap,#snd{position:absolute;left:12%;right:12%;text-align:center;text-shadow:0 0 6px #000,0 1px 3px #000,0 0 14px #000;transition:opacity .3s;opacity:0}
-#cap{bottom:15%;font-size:22px;line-height:1.4}#snd{bottom:8%;font-size:18px;font-style:italic;color:#b9ab8c}
+#cap{bottom:max(15%,calc(8% + 54px));font-size:22px;line-height:1.4}#snd{bottom:8%;font-size:18px;font-style:italic;color:#b9ab8c}
 #info{position:absolute;left:22px;top:16px;font-size:17px;line-height:1.5;white-space:pre-line;opacity:.85;text-shadow:0 1px 3px #000}#info.bad{color:#ef9a7c;opacity:1}
 #card{background:#050302;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px;z-index:6}#card h2{font:400 clamp(34px,6.6vw,68px)/1.12 "Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;color:#f0e2c0}#card p{margin-top:20px;max-width:660px;font-size:21px;line-height:1.6;color:#b9ab8c;white-space:pre-line}
 #menu,#pause{align-items:center;justify-content:flex-end;padding:5vh 6vw;background:linear-gradient(270deg,#080604f2 0 36%,#08060400 76%);overflow:auto;z-index:7}
@@ -20,12 +20,13 @@ button{display:inline-block;font:inherit;font-size:19px;color:#f0e2c0;background
 label{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:17px;padding:5px 0}label input[type=range]{width:180px;accent-color:#e08a35}select{font:inherit;background:#170f0a;color:#f0e2c0;border:1px solid #6a503a;padding:5px 8px;width:210px}input[type=checkbox]{width:19px;height:19px;accent-color:#e08a35}
 .warn{font-size:15px!important;margin-top:10px}kbd{font:inherit;border:1px solid #6a503a;padding:0 6px;color:#f0e2c0}.keys{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;font-size:16px;margin:4px 0 12px;color:#b9ab8c}.keys>*{justify-self:start}
 #read{align-items:center;justify-content:center;background:#000b;padding:14px;z-index:6}#paper{width:min(560px,96vw);max-height:94vh;overflow:auto;background:#b9a67c;color:#2a1a0e;padding:26px 32px;box-shadow:0 14px 60px #000;font:20px/1.55 "Segoe Print","Bradley Hand","Comic Sans MS",cursive}#paper h3{font-size:24px;font-weight:400;margin-bottom:8px}#paper h4{font-size:19px;font-weight:400;margin:14px 0 2px;color:#6e2414}#paper small{display:block;margin-top:16px;font:15px "Palatino Linotype",Georgia,serif}
-@media(max-width:760px){#cap{font-size:18px;bottom:36%}#snd{font-size:16px;bottom:30%}#info{font-size:15px}#menu,#pause{background:#080604c8}}
-@media(max-height:460px){#cap{font-size:18px;bottom:24%}#snd{font-size:15px;bottom:14%;left:20%;right:30%}#info{font-size:14px;top:8px}h1{font-size:44px}}
+#tip{position:absolute;width:max-content;box-sizing:border-box;left:50%;top:15%;transform:translateX(-50%);max-width:min(620px,88vw);padding:9px 18px;background:#080604cc;border-left:3px solid #e08a35;font-size:18px;line-height:1.45;opacity:0;transition:opacity .35s;z-index:3}#tip b{font-weight:400;border:1px solid #e08a35;padding:0 7px;color:#f0e2c0}#snd{white-space:pre-line}
+@media(max-width:760px){#tip{font-size:16px;top:17%}#cap{font-size:18px;bottom:36%}#snd{font-size:16px;bottom:30%}#info{font-size:15px}#menu,#pause{background:#080604c8}}
+@media(max-height:460px){#tip{font-size:14px;top:10%;max-width:60vw;padding:5px 12px}#cap{font-size:18px;bottom:24%}#snd{font-size:15px;bottom:14%;left:20%;right:30%}#info{font-size:14px;top:8px}h1{font-size:44px}}
 </style>  <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head><body>
 <canvas id="cv" aria-label="Tampilan permainan"></canvas>
-<div id="hud" class="lay"><div id="dot"></div><div id="info"></div><div id="pr"></div><div id="bar"><i></i></div><div id="cap" aria-live="polite"></div><div id="snd" aria-live="polite"></div></div>
+<div id="hud" class="lay"><div id="dot"></div><div id="info"></div><div id="pr"></div><div id="tip" aria-live="polite"></div><div id="bar"><i></i></div><div id="cap" aria-live="polite"></div><div id="snd" aria-live="polite"></div></div>
 <div id="read" class="lay"><div id="paper"></div></div>
 <div id="card" class="lay"><h2></h2><p></p></div>
 <div id="menu" class="lay on"><div class="box"><h1>Sumur <br>Tua</h1>
@@ -34,12 +35,12 @@ label{display:flex;justify-content:space-between;align-items:center;gap:16px;fon
   <button id="bCont" hidden>Lanjutkan</button><button id="bPlay">Turun</button><button id="bHow">Cara bermain</button><button id="bSet">Pengaturan</button><button id="bFull">Layar penuh</button>
   <p class="warn">Berisi kejutan mendadak, bunyi keras, ruang sempit, gelap, tenggelam, dan kematian orang tua. Tidak ada kilatan cepat. Semua tokoh dan tempatnya karangan.</p><p class="warn" id="rec"></p></div>
  <div id="pHow" hidden><p><b>Cahaya</b> menjaga kewarasanmu, tetapi juga membuatmu terlihat. <b>Gelap</b> menyembunyikanmu, lalu membuat matamu berbohong. Yang tinggal di bawah tidak bisa dilawan. Jangan dipandang.</p>
-  <div class="keys"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Berjalan</span><span>Mouse / panah</span><span>Menoleh</span><kbd>Shift</kbd><span>Lari. Terdengar dari jauh</span><kbd>F</kbd><span>Nyalakan atau padamkan lentera</span><span>Tahan <kbd>Q</kbd></span><span>Pegang tali. Tali tidak pernah bohong</span><span><kbd>E</kbd> / tahan</span><span>Ambil, nyalakan obor, putar, turun</span><kbd>J</kbd><span>Buku Bapak</span><kbd>Esc</kbd><span>Jeda</span></div>
-  <p><b>Obor</b> menahan makhluk itu, memulihkan napasmu, dan menyimpan permainan. Butuh satu korek, dan apinya tidak lama.</p>
+  <div class="keys"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Berjalan</span><span>Mouse / panah</span><span>Menoleh</span><kbd>Shift</kbd><span>Lari. Terdengar dari jauh</span><kbd>F</kbd><span>Nyalakan atau padamkan lentera</span><span>Tahan <kbd>Q</kbd></span><span>Pegang tali. Tali tidak pernah bohong, tetapi terlalu lama dipegang akan terasa sampai ke ujung sana</span><span><kbd>E</kbd> / tahan</span><span>Ambil, nyalakan obor, putar, turun</span><kbd>J</kbd><span>Buku Bapak</span><kbd>Esc</kbd><span>Jeda</span></div>
+  <p><b>Obor</b> menahan makhluk itu, memulihkan napasmu, dan menyimpan permainan. Butuh satu korek, dan apinya tidak lama. <b>Kode tali</b>: satu tarikan berhenti, dua naik, tiga Bapak pegang.</p>
   <p>Gamepad: tongkat untuk jalan dan menoleh, LT lari, A pakai, X lentera, LB/RB tali, Y buku.</p><button data-back>Kembali</button></div>
  <div id="pSet" hidden></div></div></div>
 <div id="pause" class="lay"><div class="box"><h1>Jeda</h1><div id="pPause"><button id="bRes">Lanjutkan</button><button id="bSet2">Pengaturan</button><button id="bFull2">Layar penuh</button><button id="bQuit">Kembali ke menu</button></div><div id="pSet2" hidden></div></div></div>
-<script>const GAME = { key: 'st_', title: 'Sumur Tua', away: 'Nak, sini' };</script>
+<script>const GAME = { key: 'st_', title: 'Sumur Tua', away: 'Nak, sini', btn: { E: ['E', 'A', 'Pakai'], F: ['F', 'X', 'Lentera'], Q: ['Q', 'LB', 'Tali'], J: ['J', 'Y', 'Buku'], W: ['W', 'Tongkat kiri', 'Geser kiri layar'], M: ['Mouse', 'Tongkat kanan', 'Geser kanan layar'] } };</script>
 <script src="engine.js"></script><script src="audio.js"></script><script src="kendali.js"></script><script src="shell.js"></script><script src="art.js"></script><script src="world.js"></script><script src="game.js"></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body></html>

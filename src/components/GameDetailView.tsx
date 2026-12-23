@@ -21,6 +21,7 @@ import {
   Share2,
   ShieldAlert,
   Smartphone,
+  Smile,
   ThumbsDown,
   ThumbsUp,
   Trophy,
@@ -30,6 +31,13 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { formatIdr } from '../data/games';
+import {
+  fetchGameReviews,
+  postGameReview,
+  shareGameChallenge,
+  voteGameReview,
+} from '../lib/communityApi';
+import type { GameReview } from '../types/game';
 
 export const GameDetailView: React.FC = () => {
   const {
@@ -51,6 +59,9 @@ export const GameDetailView: React.FC = () => {
     showToast,
     unlockedAchievements,
     getGameAchievementProgress,
+    filterByDeveloper,
+    library,
+    liveGameStats,
   } = useStore();
 
   const game = useMemo(
@@ -64,10 +75,25 @@ export const GameDetailView: React.FC = () => {
   const [reviewAuthor, setReviewAuthor] = useState('');
   const [reviewContent, setReviewContent] = useState('');
   const [reviewRecommended, setReviewRecommended] = useState(true);
+  const [d1Reviews, setD1Reviews] = useState<GameReview[]>([]);
+  const [reviewsSource, setReviewsSource] = useState<'cloudflare-d1' | 'local'>('local');
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [votedIds, setVotedIds] = useState<Record<string, boolean>>({});
+  const [localVotes, setLocalVotes] = useState<Record<string, { helpful: number; funny: number }>>({});
 
   useEffect(() => {
     setSlideIdx(0);
     setInlinePlaying(false);
+    if (!game?.id) return;
+    let active = true;
+    fetchGameReviews(game.id).then((res) => {
+      if (!active) return;
+      setD1Reviews(res.reviews);
+      setReviewsSource(res.source);
+    });
+    return () => {
+      active = false;
+    };
   }, [game?.id]);
 
   if (!game) return null;
@@ -82,7 +108,12 @@ export const GameDetailView: React.FC = () => {
   const ownedPaid = isOwnedPaid(game.id);
   const inLib = isInLibrary(game.id);
   const inCart = isInCart(game.id);
-  const allReviews = [...(userReviews[game.id] ?? []), ...game.initialReviews];
+  const localOnlyReviews = (userReviews[game.id] ?? []).filter(
+    (lr) => !d1Reviews.some((dr) => dr.content === lr.content && dr.author === lr.author)
+  );
+  const allReviews = [...d1Reviews, ...localOnlyReviews, ...game.initialReviews];
+  const liveStat = liveGameStats[game.id];
+  const myPlaytimeMins = Math.max(1, Math.round((library[game.id]?.playtimeSeconds ?? 0) / 60));
   const relatedGames = games
     .filter((g) => g.id !== game.id)
     .sort((a, b) => (a.sessionSource === game.sessionSource ? -1 : 1) - (b.sessionSource === game.sessionSource ? -1 : 1))
@@ -91,22 +122,78 @@ export const GameDetailView: React.FC = () => {
   const achPct =
     achProgress.total > 0 ? Math.round((achProgress.unlocked / achProgress.total) * 100) : 0;
 
-  const handleSubmitReview = (e: React.FormEvent) => {
+  const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reviewContent.trim()) return;
-    addReview(game.id, {
-      author: reviewAuthor.trim() || 'PemainWarung',
+    if (!reviewContent.trim() || submittingReview) return;
+    setSubmittingReview(true);
+    const author = reviewAuthor.trim() || 'PemainWarung';
+    const content = reviewContent.trim();
+    const saved = await postGameReview({
+      gameId: game.id,
+      author,
       recommended: reviewRecommended,
-      playtimeMinutes: 18,
-      content: reviewContent.trim(),
+      playtimeMinutes: myPlaytimeMins,
+      content,
     });
+    if (saved) {
+      setD1Reviews((prev) => [saved, ...prev]);
+      setReviewsSource('cloudflare-d1');
+      showToast('Ulasan kamu berhasil disimpan ke WarungIndie D1!');
+    } else {
+      addReview(game.id, {
+        author,
+        recommended: reviewRecommended,
+        playtimeMinutes: myPlaytimeMins,
+        content,
+      });
+    }
     setReviewContent('');
+    setSubmittingReview(false);
   };
 
-  const handleShare = () => {
-    const shareUrl = `https://warungindie.com/#game/${game.slug}`;
-    navigator.clipboard?.writeText(shareUrl).catch(() => {});
-    showToast(`Link disalin: ${shareUrl}`);
+  const handleVoteReview = async (rev: GameReview, vote: 'helpful' | 'funny') => {
+    const key = `${rev.id}:${vote}`;
+    if (votedIds[key]) return;
+    setVotedIds((prev) => ({ ...prev, [key]: true }));
+
+    if (rev.dbId) {
+      const updated = await voteGameReview(rev.dbId, vote);
+      if (updated) {
+        setD1Reviews((prev) =>
+          prev.map((r) =>
+            r.id === rev.id
+              ? { ...r, helpfulCount: updated.helpfulCount, funnyCount: updated.funnyCount }
+              : r
+          )
+        );
+        return;
+      }
+    }
+    setLocalVotes((prev) => {
+      const cur = prev[rev.id] ?? { helpful: rev.helpfulCount ?? 0, funny: rev.funnyCount ?? 0 };
+      return {
+        ...prev,
+        [rev.id]: {
+          helpful: cur.helpful + (vote === 'helpful' ? 1 : 0),
+          funny: cur.funny + (vote === 'funny' ? 1 : 0),
+        },
+      };
+    });
+  };
+
+  const handleShare = async () => {
+    const mode = await shareGameChallenge({
+      title: game.title,
+      slug: game.slug,
+      playtimeMinutes: library[game.id]?.playtimeSeconds
+        ? Math.floor((library[game.id]?.playtimeSeconds ?? 0) / 60)
+        : undefined,
+    });
+    showToast(
+      mode === 'shared'
+        ? 'Link & tantangan berhasil dibagikan!'
+        : `Teks tantangan & link ${game.title} disalin ke clipboard!`
+    );
   };
 
   return (
@@ -156,7 +243,7 @@ export const GameDetailView: React.FC = () => {
               className="steam-btn-blue inline-flex items-center gap-1.5 rounded-[2px] px-3 py-1.5 text-[12px] font-medium"
             >
               <Share2 className="h-3.5 w-3.5" />
-              Bagikan Link
+              Tantang Teman
             </button>
           </div>
         </div>
@@ -309,13 +396,29 @@ export const GameDetailView: React.FC = () => {
                 <dt className="w-28 shrink-0 text-[10px] tracking-wider text-[#556772] uppercase">
                   DEVELOPER:
                 </dt>
-                <dd className="text-[#66c0f4]">{game.developer}</dd>
+                <dd>
+                  <button
+                    type="button"
+                    onClick={() => filterByDeveloper(game.developer)}
+                    className="text-left text-[#66c0f4] hover:text-white hover:underline"
+                  >
+                    {game.developer}
+                  </button>
+                </dd>
               </div>
               <div className="flex gap-2">
                 <dt className="w-28 shrink-0 text-[10px] tracking-wider text-[#556772] uppercase">
                   PENERBIT:
                 </dt>
-                <dd className="text-[#66c0f4]">{game.publisher}</dd>
+                <dd>
+                  <button
+                    type="button"
+                    onClick={() => filterByDeveloper(game.publisher)}
+                    className="text-left text-[#66c0f4] hover:text-white hover:underline"
+                  >
+                    {game.publisher}
+                  </button>
+                </dd>
               </div>
               {game.sessionSource && (
                 <div className="flex gap-2">
@@ -395,7 +498,17 @@ export const GameDetailView: React.FC = () => {
         <div className="flex items-center gap-2 text-[12px] text-[#8f98a0]">
           <Users className="h-3.5 w-3.5 text-[#59bf40]" />
           <span>
-            <strong className="text-[#c7d5e0]">{game.activePlayers}</strong> sedang bermain sekarang
+            {liveStat && liveStat.plays > 0 ? (
+              <>
+                <strong className="text-[#f5a623]">{liveStat.plays}x</strong> dimainkan minggu ini
+                <span className="ml-1.5 text-[#677989]">({liveStat.views} dilihat)</span>
+              </>
+            ) : (
+              <>
+                <strong className="text-[#c7d5e0]">{game.activePlayers}</strong> pemain aktif minggu
+                ini
+              </>
+            )}
           </span>
         </div>
       </div>
@@ -724,9 +837,16 @@ export const GameDetailView: React.FC = () => {
 
           {/* Steam Section: Ulasan Pelanggan */}
           <div>
-            <h2 className="border-b border-[#3a6e8c]/60 pb-1 text-[14px] font-medium tracking-[0.06em] text-white uppercase">
-              ULASAN PENGGUNA ({allReviews.length})
-            </h2>
+            <div className="flex items-center justify-between border-b border-[#3a6e8c]/60 pb-1">
+              <h2 className="text-[14px] font-medium tracking-[0.06em] text-white uppercase">
+                ULASAN PENGGUNA ({allReviews.length})
+              </h2>
+              <span className="font-mono-tech text-[10px] text-[#59bf40]">
+                {reviewsSource === 'cloudflare-d1'
+                  ? '● TERSIMPAN LIVE DI CLOUDFLARE D1'
+                  : 'KOMUNITAS WARUNGINDIE'}
+              </span>
+            </div>
 
             <form onSubmit={handleSubmitReview} className="mt-3 bg-[#16202d] p-4">
               <div className="text-[13px] font-semibold text-[#66c0f4]">
@@ -777,15 +897,21 @@ export const GameDetailView: React.FC = () => {
               <div className="mt-2 flex justify-end">
                 <button
                   type="submit"
-                  className="steam-btn-blue rounded-[2px] px-4 py-1.5 text-[12px] font-semibold"
+                  disabled={submittingReview}
+                  className="steam-btn-blue rounded-[2px] px-4 py-1.5 text-[12px] font-semibold disabled:opacity-50"
                 >
-                  Kirim Ulasan
+                  {submittingReview ? 'Menyimpan...' : 'Kirim Ulasan'}
                 </button>
               </div>
             </form>
 
             <div className="mt-3 space-y-2.5">
-              {allReviews.map((rev) => (
+              {allReviews.map((rev) => {
+                const helpful = localVotes[rev.id]?.helpful ?? rev.helpfulCount ?? 0;
+                const funny = localVotes[rev.id]?.funny ?? rev.funnyCount ?? 0;
+                const votedHelpful = Boolean(votedIds[`${rev.id}:helpful`]);
+                const votedFunny = Boolean(votedIds[`${rev.id}:funny`]);
+                return (
                 <div key={rev.id} className="grid grid-cols-1 bg-[#16202d] sm:grid-cols-12">
                   <div className="border-b border-black/20 p-3 sm:col-span-3 sm:border-r sm:border-b-0">
                     <div className="truncate text-[13px] font-bold text-[#c1dbf4]">
@@ -820,9 +946,37 @@ export const GameDetailView: React.FC = () => {
                     <p className="mt-2.5 text-[13px] leading-relaxed text-[#acb2b8]">
                       {rev.content}
                     </p>
+                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/5 pt-2 text-[11px] text-[#8091a2]">
+                      <span>Apakah ulasan ini membantu?</span>
+                      <button
+                        type="button"
+                        onClick={() => handleVoteReview(rev, 'helpful')}
+                        className={`inline-flex items-center gap-1 rounded-[2px] px-2 py-0.5 transition ${
+                          votedHelpful
+                            ? 'bg-[#66c0f4] font-semibold text-[#171a21]'
+                            : 'bg-[#212c3d] text-[#66c0f4] hover:bg-[#2a475e] hover:text-white'
+                        }`}
+                      >
+                        <ThumbsUp className="h-3 w-3" />
+                        Membantu {helpful > 0 ? `(${helpful})` : ''}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleVoteReview(rev, 'funny')}
+                        className={`inline-flex items-center gap-1 rounded-[2px] px-2 py-0.5 transition ${
+                          votedFunny
+                            ? 'bg-[#f5a623] font-semibold text-[#171a21]'
+                            : 'bg-[#212c3d] text-[#66c0f4] hover:bg-[#2a475e] hover:text-white'
+                        }`}
+                      >
+                        <Smile className="h-3 w-3" />
+                        Lucu {funny > 0 ? `(${funny})` : ''}
+                      </button>
+                    </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>

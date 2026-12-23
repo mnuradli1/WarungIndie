@@ -17,22 +17,27 @@ const after = (t, f) => jobs.push({ t: now + t, f });
 function runJobs() { for (let i = 0; i < jobs.length; i++) if (jobs[i].t <= now) { const j = jobs.splice(i--, 1)[0]; j.f(); } }
 
 /* ---------- teks ---------- */
-let capT = 0, sndT = 0;
+/* nama tombol menurut alat yang sedang dipakai: papan ketik, gamepad, atau layar sentuh */
+const nm = k => { const b = GAME.btn[k]; return b ? b[{ key: 0, pad: 1, touch: 2 }[Kendali.dev]] : k; };
+let capT = 0, sndL = [], tp = '';
+function tip(t) { if (t !== tp) { tp = t; const e = $('#tip'); e.innerHTML = t.replace(/\[(\w+)\]/g, (a, k) => '<b>' + nm(k) + '</b>'); e.style.opacity = t ? 1 : 0; } }
 function show(id, on) { $(id).classList.toggle('on', on); }
 function say(t, d) { const c = $('#cap'); c.textContent = t; c.style.opacity = t ? 1 : 0; capT = d || Math.max(2.8, t.length * .068); }
 /* teks bunyi, dengan arah bila sumbernya diketahui */
 function cue(t, x, z, d) {
   if (!opt.cap) return; let a = '';
   if (x !== undefined && x !== null) { const r = wrap(Math.atan2(x - P.x, -(z - P.z)) - P.yaw), q = Math.abs(r); a = q < .6 ? ' ▲ depan' : q > 2.5 ? ' ▼ belakang' : r > 0 ? ' ► kanan' : ' ◄ kiri'; }
-  const c = $('#snd'); c.textContent = '[' + t + ']' + a; c.style.opacity = 1; sndT = d || 2.4;
+  const s = '[' + t + ']' + a; sndL = sndL.filter(q => q.s !== s).slice(-1); sndL.push({ s, t: d || 2.6 }); sndShow();
 }
-function texts() { if (capT > 0 && (capT -= dt) <= 0) $('#cap').style.opacity = 0; if (sndT > 0 && (sndT -= dt) <= 0) $('#snd').style.opacity = 0; }
+/* dua baris sekaligus, supaya bunyi penting tidak tertimpa bunyi berikutnya */
+function sndShow() { const c = $('#snd'); if (sndL.length) c.textContent = sndL.map(q => q.s).join('\n'); c.style.opacity = sndL.length ? 1 : 0; }
+function texts() { if (capT > 0 && (capT -= dt) <= 0) $('#cap').style.opacity = 0; if (sndL.length) { const n = sndL.length; for (const q of sndL) q.t -= dt; sndL = sndL.filter(q => q.t > 0); if (sndL.length !== n) sndShow(); } }
 let pr = '', br = -1;
-function prompt(t, bar = 0) { if (t !== pr) { pr = t; $('#pr').innerHTML = t ? '<b>E</b>' + t : ''; } const b = Math.round(bar * 50); if (b !== br) { br = b; $('#bar').style.display = b ? 'block' : 'none'; $('#bar i').style.width = b * 2 + '%'; } }
+function prompt(t, bar = 0) { const h = t ? '<b>' + nm('E') + '</b>' + t : ''; if (h !== pr) { pr = h; $('#pr').innerHTML = h; } const b = Math.round(bar * 50); if (b !== br) { br = b; $('#bar').style.display = b ? 'block' : 'none'; $('#bar i').style.width = b * 2 + '%'; } }
 
 /* ---------- kartu cerita: [[judul, isi, detik], ...] ---------- */
 let deck = null;
-function cards(list, done) { deck = { list, i: -1, t: 0, a: 0, done }; mode = 'card'; prompt(''); $('#cap').style.opacity = $('#snd').style.opacity = 0; nextCard(); }
+function cards(list, done) { tip(''); sndL = []; deck = { list, i: -1, t: 0, a: 0, done }; mode = 'card'; prompt(''); $('#cap').style.opacity = $('#snd').style.opacity = 0; nextCard(); }
 function nextCard() {
   const d = deck; if (++d.i >= d.list.length) { deck = null; show('#card', false); mode = 'play'; d.done(); return; }
   const c = d.list[d.i]; $('#card h2').textContent = c[0]; $('#card p').textContent = c[1]; d.t = c[2] || Math.max(3.4, 1.8 + c[1].length * .058); d.a = 0; if (c[3]) c[3](); show('#card', true);
@@ -40,7 +45,7 @@ function nextCard() {
 
 /* ---------- menu, jeda, setelan ---------- */
 const tab = id => { for (const p of ['pMain', 'pHow', 'pSet']) $('#' + p).hidden = p !== id; };
-function toMenu() { mode = 'menu'; jobs = []; deck = null; show('#card', false); show('#pause', false); show('#read', false); show('#menu', true); $('#hud').classList.remove('on'); tab('pMain'); prompt(''); $('#cap').style.opacity = $('#snd').style.opacity = 0; if (document.pointerLockElement) document.exitPointerLock(); $('#bCont').hidden = !store.get('save', null); H.menu(); }
+function toMenu() { mode = 'menu'; tip(''); sndL = []; jobs = []; deck = null; show('#card', false); show('#pause', false); show('#read', false); show('#menu', true); $('#hud').classList.remove('on'); tab('pMain'); prompt(''); $('#cap').style.opacity = $('#snd').style.opacity = 0; if (document.pointerLockElement) document.exitPointerLock(); $('#bCont').hidden = !store.get('save', null); H.menu(); }
 function begin(cont) { Snd.init(); Snd.hrtf = opt.hrtf; Snd.setVol(opt.vol); Snd.resume(); show('#menu', false); show('#pause', false); $('#hud').classList.add('on'); jobs = []; keys = {}; lock(); mode = 'play'; H.start(cont); }
 function lock() { if (GAME.free) return; try { const p = $('#cv').requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
 let was = 'play';
@@ -60,6 +65,7 @@ function settings(el, back) {
   row('Volume', 'range', 'vol', { min: 0, max: 1, step: .05 }); row('Kepekaan mouse', 'range', 'sens', { min: .2, max: 3, step: .1 }); row('Kecerahan', 'range', 'bright', { min: .5, max: 2.4, step: .1 });
   row('Grafis', 'select', 'q', { o: [['auto', 'Otomatis'], ['kentang', 'Kentang (paling ringan)'], ['ringan', 'Ringan'], ['sedang', 'Sedang'], ['tinggi', 'Tinggi'], ['darurat', 'Darurat (setengah baris)']] });
   row('Suara 3D (matikan jika tersendat)', 'checkbox', 'hrtf'); row('Teks untuk bunyi penting', 'checkbox', 'cap'); row('Kejutan lebih lembut', 'checkbox', 'soft'); row('Goyangan kamera', 'checkbox', 'shake');
+  const u = document.createElement('button'); u.textContent = 'Uji suara'; u.onclick = () => { Snd.init(); Snd.setVol(opt.vol); Snd.resume(); ['kiri', 'depan', 'kanan', 'belakang'].forEach((n, i) => setTimeout(() => { const a = P.yaw + [-1.57, 0, 1.57, 3.14][i]; u.textContent = Snd.ready ? 'Bunyi: ' + n : 'Tidak ada perangkat suara'; Snd.fx.knock(Snd.once(P.x + Math.sin(a) * 1.5, P.y, P.z - Math.cos(a) * 1.5, { ref: 1.5 }), 2, .25); }, i * 900)); setTimeout(() => { u.textContent = 'Uji suara'; if (mode === 'pause') Snd.suspend(); }, 4200); }; el.append(u);
   const b = document.createElement('button'); b.textContent = 'Kembali'; b.onclick = back; el.append(b);
 }
 
@@ -79,6 +85,7 @@ function nav(c) {
   else if (/Arrow(Left|Right)/.test(c) && i >= 0) { const e = l[i], k = c === 'ArrowRight' ? 1 : -1; if (e.tagName === 'SELECT') e.selectedIndex = clamp(e.selectedIndex + k, 0, e.options.length - 1); else if (e.type === 'range') k > 0 ? e.stepUp() : e.stepDown(); else return; e.dispatchEvent(new Event('input')); }
 }
 addEventListener('keydown', e => {
+  if (e.isTrusted) Kendali.dev = 'key';
   if (!e.isTrusted && (mode === 'menu' || mode === 'pause') && e.code !== 'Escape') return nav(e.code);
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   if (/^(Arrow|Space|Tab)/.test(e.code) && mode !== 'menu' && mode !== 'pause') e.preventDefault(); if (e.repeat) return;

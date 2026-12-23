@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0907">
+  <title>ANGKRINGAN 02:00 — Warung Pinggir Kuburan</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../../warungindie-embed.css" />
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <!-- Subtle Edge Warning Glow & Flash Overlays -->
+    <div id="fx-edge-warn" class="fx-edge-warn" aria-hidden="true"></div>
+    <div id="fx-flash" class="fx-flash" aria-hidden="true"></div>
+
+    <!-- ==================== START SCREEN ==================== -->
+    <section id="screen-start" class="screen screen-start active" aria-label="Layar Mulai">
+      <div class="start-top-row">
+        <a href="../index.html" class="back-link">&larr; Menu Antologi</a>
+        <span id="start-real-clock" class="real-clock-chip">WAKTU LOKAL --:--</span>
+      </div>
+
+      <div class="start-hero">
+        <div class="warung-badge">
+          <span class="bulb-dot"></span>
+          <span>ARSIP #15 &bull; WARUNG TEPI MAKAM</span>
+        </div>
+        <h1 class="game-title">ANGKRINGAN 02:00<span class="title-sub">JAGA GEROBAK HINGGA SUBUH</span></h1>
+        <p class="premise-text">
+          Buka warung di pinggir makam tua dari <strong>00:00 hingga 04:30 WIB</strong>. Layani warga malam yang benar-benar manusia, dan <em>jangan pernah menyuguhkan minuman kepada "mereka"</em>.
+        </p>
+      </div>
+
+      <div class="earphone-banner">
+        <span class="earphone-icon" aria-hidden="true">&#127911;</span>
+        <span>GUNAKAN EARPHONE &mdash; MATIKAN LAMPU</span>
+      </div>
+
+      <div id="returning-msg" class="returning-msg hidden"></div>
+
+      <div class="pantangan-card">
+        <div class="pantangan-title">PANTANGAN PENJAGA ANGKRINGAN</div>
+        <ul class="pantangan-list">
+          <li><strong>Dengar Tanda Alam:</strong> Bila jangkrik mendadak <em>bungkam</em> &amp; bohlam berkedip liar, waspadai tamu yang datang.</li>
+          <li><strong>Intip Kolong Meja:</strong> Periksa kaki tamu. Manusia menapak tanah; arwah <em>melayang, terbalik, atau berkain kafan</em>.</li>
+          <li><strong>Cek Uang &amp; Wajah:</strong> Manusia membayar rupiah biasa; tamu gaib menyodorkan <em>daun nangka, koran 1984, atau uang bertanah makam</em>.</li>
+          <li><strong>Tindakan Tepat:</strong> Sajikan menu sesuai pesanan warga asli. Untuk tamu gaib, tekan <em>TOLAK HALUS / TUTUP TERPAL &amp; DOA</em>!</li>
+        </ul>
+      </div>
+
+      <div class="start-controls">
+        <button id="btn-hard-mode" type="button" class="btn-toggle-hard" aria-pressed="false">
+          <span class="hard-indicator"></span>
+          <span class="hard-text">
+            <strong>MODE MALAM JUMAT KLIWON</strong>
+            <small>9 tamu, arwah pandai menyamar bicara normal &mdash; wajib cek kaki &amp; uang</small>
+          </span>
+        </button>
+
+        <button id="btn-start" type="button" class="btn-primary btn-start">
+          BUKA TERPAL &bull; 00:00 WIB
+        </button>
+
+        <div id="start-stats-line" class="start-stats-line">
+          Catatan Warung: 0 Subuh &bull; 0 Gugur &bull; 0 Arwah Ditolak
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GAMEPLAY SCREEN ==================== -->
+    <main id="screen-game" class="screen screen-game" aria-label="Gerobak Angkringan">
+      <!-- Top HUD -->
+      <header class="hud-header">
+        <div class="hud-left">
+          <span id="warung-status-pill" class="status-pill open">BUKA</span>
+          <div class="clock-block">
+            <span id="shift-clock" class="shift-clock">00:00</span>
+            <span class="shift-target">/ 04:30</span>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <span id="customer-counter" class="counter-chip">TAMU 0/8</span>
+          <span id="omzet-display" class="omzet-chip">Rp0</span>
+        </div>
+
+        <div class="hud-right">
+          <button id="btn-mute" type="button" class="icon-btn" aria-label="Bisu atau Suara" title="Suara">
+            <span id="mute-icon">&#128266;</span>
+          </button>
+          <button id="btn-help" type="button" class="icon-btn" aria-label="Pantangan dan Jeda" title="Pantangan / Jeda">
+            ?
+          </button>
+        </div>
+      </header>
+
+      <!-- Dual Telemetry Bars -->
+      <section class="meters-bar" aria-label="Kewarasan dan Reputasi Warung">
+        <div class="meter-item">
+          <div class="meter-label-row">
+            <span>KEWARASAN</span>
+            <span id="val-sanity" class="meter-val">100%</span>
+          </div>
+          <div class="meter-track">
+            <div id="bar-sanity" class="meter-fill sanity" style="width: 100%;"></div>
+          </div>
+        </div>
+        <div class="meter-item">
+          <div class="meter-label-row">
+            <span>PELANGGAN</span>
+            <span id="val-rep" class="meter-val">100%</span>
+          </div>
+          <div class="meter-track">
+            <div id="bar-rep" class="meter-fill rep" style="width: 100%;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Warung Canvas Viewport -->
+      <section class="viewport-wrap" aria-label="Tampilan Gerobak Angkringan">
+        <canvas id="warung-canvas" width="360" height="270" aria-label="Suasana Warung Malam"></canvas>
+
+        <!-- View Mode & Patience Overlays -->
+        <div class="viewport-hud-top">
+          <span id="cam-mode-badge" class="cam-badge">GEROBAK DEPAN</span>
+          <span id="cricket-badge" class="cricket-badge">JANGKRIK: RAMAI</span>
+        </div>
+
+        <div id="patience-wrap" class="patience-wrap hidden" aria-hidden="true">
+          <div id="patience-fill" class="patience-fill" style="width: 100%;"></div>
+        </div>
+
+        <!-- Subtle floating inspection finding banner inside viewport -->
+        <div id="inspect-note" class="inspect-note hidden"></div>
+
+        <!-- Toast Event Banner -->
+        <div id="toast-banner" class="toast-banner hidden" role="status" aria-live="polite"></div>
+      </section>
+
+      <!-- Customer Dialogue Card -->
+      <section class="dialogue-panel" aria-label="Percakapan Tamu">
+        <div class="dialogue-head">
+          <span id="cust-name" class="cust-name">Menunggu tamu malam...</span>
+          <span id="cust-order-tag" class="cust-order-tag hidden">PESANAN</span>
+        </div>
+        <p id="cust-dialogue" class="cust-dialogue">
+          Ceret mendidih pelan di atas anglo. Angin kuburan berembus di balik terpal biru...
+        </p>
+      </section>
+
+      <!-- Tactile Control Deck -->
+      <section class="control-deck" aria-label="Kontrol Pemeriksaan dan Penyajian">
+        <!-- Row 1: Two Inspection Tools -->
+        <div class="inspect-row">
+          <button id="btn-check-feet" type="button" class="btn-inspect" aria-pressed="false">
+            <span class="btn-ic" aria-hidden="true">&#128065;</span>
+            <span class="btn-tx">
+              <strong>INTIP KOLONG MEJA</strong>
+              <small>Cek kaki tamu</small>
+            </span>
+          </button>
+
+          <button id="btn-check-money" type="button" class="btn-inspect" aria-pressed="false">
+            <span class="btn-ic" aria-hidden="true">&#128181;</span>
+            <span class="btn-tx">
+              <strong>CEK UANG &amp; WAJAH</strong>
+              <small>Teliti pembayaran</small>
+            </span>
+          </button>
+        </div>
+
+        <!-- Row 2: 4 Menu Serving Buttons -->
+        <div class="menu-grid" role="group" aria-label="Menu Angkringan">
+          <button id="btn-menu-kopi" type="button" class="btn-menu" data-menu="kopi">
+            <span class="menu-ic" aria-hidden="true">&#9749;</span>
+            <span class="menu-label">KOPI HITAM</span>
+            <span class="menu-price">Rp5rb</span>
+          </button>
+          <button id="btn-menu-teh" type="button" class="btn-menu" data-menu="teh">
+            <span class="menu-ic" aria-hidden="true">&#127861;</span>
+            <span class="menu-label">TEH HANGAT</span>
+            <span class="menu-price">Rp4rb</span>
+          </button>
+          <button id="btn-menu-mie" type="button" class="btn-menu" data-menu="mie">
+            <span class="menu-ic" aria-hidden="true">&#127836;</span>
+            <span class="menu-label">MIE REBUS</span>
+            <span class="menu-price">Rp10rb</span>
+          </button>
+          <button id="btn-menu-jahe" type="button" class="btn-menu" data-menu="jahe">
+            <span class="menu-ic" aria-hidden="true">&#129379;</span>
+            <span class="menu-label">WEDANG JAHE</span>
+            <span class="menu-price">Rp6rb</span>
+          </button>
+        </div>
+
+        <!-- Row 3: Banish / Close Tarp & Pray -->
+        <button id="btn-banish" type="button" class="btn-banish">
+          <span class="banish-ic" aria-hidden="true">&#128737;</span>
+          <span>TOLAK HALUS / TUTUP TERPAL &amp; DOA</span>
+        </button>
+      </section>
+    </main>
+
+    <!-- ==================== HELP / PAUSE MODAL ==================== -->
+    <div id="modal-help" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 id="help-title">PANTANGAN &amp; JEDA</h2>
+          <span class="pause-pill">JEDA</span>
+        </div>
+        <ul class="pantangan-list compact">
+          <li><strong>INTIP KOLONG MEJA:</strong> Tahan atau ketuk untuk melihat bawah bangku. Kaki melayang, terbalik, atau kain kafan = <em>ARWAH</em>.</li>
+          <li><strong>CEK UANG &amp; WAJAH:</strong> Tahan atau ketuk untuk melihat uang &amp; wajah dekat. Daun nangka, koran 1984, uang bertanah makam = <em>ARWAH</em>.</li>
+          <li><strong>SAJIKAN MENU:</strong> Ketuk minuman/mie sesuai pesanan untuk <em>MANUSIA ASLI</em> (+Rp &amp; +Kewarasan). Jangan pernah sajikan ke arwah!</li>
+          <li><strong>TOLAK HALUS / TUTUP TERPAL:</strong> Usir tamu gaib dengan aman. Mengusir manusia asli menurunkan kepercayaan pelanggan.</li>
+          <li><strong>TANDA ALAM:</strong> Jangkrik mendadak diam + bohlam berkedip + bisikan = bahaya besar!</li>
+        </ul>
+        <div class="modal-actions">
+          <button id="btn-resume" type="button" class="btn-primary">LANJUTKAN JAGA WARUNG</button>
+          <button id="btn-restart-mid" type="button" class="btn-secondary">ULANG DARI 00:00</button>
+          <a href="../index.html" class="back-link center-link">&larr; Kembali ke Menu Antologi</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== GAME OVER SCREEN ==================== -->
+    <section id="screen-gameover" class="screen screen-end" aria-label="Layar Gugur">
+      <div class="end-card gameover">
+        <div class="end-stamp danger">TERCATAT GUGUR</div>
+        <h2 id="over-title" class="end-title">WARUNG PADAM DI 02:00</h2>
+        <p id="over-reason" class="end-desc">
+          Bohlam meledak pecah. Terpal biru robek diterpa angin dingin dari arah makam...
+        </p>
+        <div id="over-stats" class="end-stats-grid"></div>
+        <div class="end-actions">
+          <button id="btn-retry-over" type="button" class="btn-primary">BUKA WARUNG LAGI</button>
+          <a href="../index.html" class="back-link center-link">&larr; Kembali ke Menu Antologi</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VICTORY SCREEN ==================== -->
+    <section id="screen-victory" class="screen screen-end" aria-label="Layar Selamat">
+      <div class="end-card victory">
+        <div class="end-stamp safe">SELAMAT HINGGA SUBUH</div>
+        <h2 id="win-title" class="end-title">AZAN SUBUH BERKUMANDANG</h2>
+        <p id="win-desc" class="end-desc">
+          Langit timur mulai membiru di balik pepohonan makam. Gerobak angkringan selamat sampai 04:30 WIB, dan kabut dingin perlahan surut kembali ke tanah.
+        </p>
+        <div id="win-stats" class="end-stats-grid"></div>
+        <div class="end-actions">
+          <button id="btn-retry-win" type="button" class="btn-primary">JAGA MALAM BERIKUTNYA</button>
+          <a href="../index.html" class="back-link center-link">&larr; Kembali ke Menu Antologi</a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Shared Anthology Engines (Classic defer order for local server and direct file open) -->
+  <script defer src="../shared/horror-fx.js"></script>
+  <script defer src="../shared/horror-audio-pro.js"></script>
+  <script defer src="../shared/horror-share.js"></script>
+  <script defer src="../shared/warungindie-sdk.js"></script>
+  <!-- Game 15 Engine -->
+  <script defer src="audio.js"></script>
+  <script defer src="game.js"></script>
+  <script defer src="../../warungindie-bridge.js"></script>
+</body>
+</html>

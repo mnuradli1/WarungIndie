@@ -101,6 +101,13 @@ const Snd = (() => {
     });
     return t - (o.t || 0);
   }
+  const larik = {};
+  function rakit(k, len, f) { if (!larik[k]) { const r = 22050, b = c.createBuffer(1, len * r | 0, r), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = f(i / r); larik[k] = b; } return larik[k]; }
+  function putar(b, o = {}) {
+    if (!b) return null; const t = now() + (o.t || 0), s = c.createBufferSource(), g = c.createGain(); let z = g; s.buffer = b; s.playbackRate.value = o.rate || 1; g.gain.value = o.g ?? .3; s.connect(g);
+    if (o.pan && c.createStereoPanner) { z = c.createStereoPanner(); z.pan.value = o.pan; g.connect(z); } if (o.to) z.connect(o.to); else out(z, o.send ?? .35); s.start(t); s.onended = () => { g.disconnect(); z.disconnect(); };
+    return { redam(d = 0) { g.gain.setTargetAtTime(.0001, now() + d, .035); } };
+  }
   const fx = {
     step(run, wood) { noise({ f: wood ? 260 : 420, q: 0.9, d: 0.11, g: run ? 0.34 : 0.15 }); noise({ f: 1800, d: 0.04, g: run ? 0.07 : 0.03 }); tone({ f: 88, f2: 52, d: 0.09, g: run ? 0.22 : 0.09 }); },
     click() { noise({ f: 3200, q: 2, d: 0.03, g: 0.22 }); noise({ f: 1700, q: 2, d: 0.03, g: 0.16, t: 0.045 }); },
@@ -124,11 +131,11 @@ const Snd = (() => {
     kentongan(to, g = 0.8) { tone({ type: 'triangle', f: 415, f2: 385, d: 0.24, g, to }); tone({ f: 830, d: 0.09, g: g * 0.4, to }); noise({ f: 1200, q: 2, d: 0.05, g: g * 0.6, to }); },
     paper() { for (let i = 0; i < 5; i++) noise({ f: R(2500, 5200), d: 0.08, g: 0.08, t: i * 0.04 }); }
   };
-  const api = { init, now, setVol, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, fx, R, get ready() { return !!c; }, set hrtf(v) { hrtf = v; }, suspend() { c && c.suspend(); }, resume() { c && c.resume(); } };
+  const api = { init, now, setVol, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, rakit, putar, fx, R, get ready() { return !!c; }, set hrtf(v) { hrtf = v; }, suspend() { c && c.suspend(); }, resume() { c && c.resume(); } };
   /* tanpa perangkat suara gim tetap jalan, hanya bisu */
-  const nol = { in: null, move() { }, muffle() { }, gain() { }, kill() { } }, diam = { now: () => 0, at: () => nol, once: () => null, loop: () => ({ set() { }, stop() { } }), voice: () => 1 };
+  const nol = { in: null, move() { }, muffle() { }, gain() { }, kill() { } }, diam = { now: () => 0, at: () => nol, once: () => null, loop: () => ({ set() { }, stop() { } }), voice: () => 1, rakit: () => null, putar: () => null };
   const jaga = (o, k) => { const f = o[k]; o[k] = (...a) => c ? f(...a) : diam[k] ? diam[k]() : undefined; };
-  for (const k of ['now', 'duck', 'gong', 'at', 'once', 'listen', 'loop', 'noise', 'tone', 'voice']) jaga(api, k);
+  for (const k of ['now', 'duck', 'gong', 'at', 'once', 'listen', 'loop', 'noise', 'tone', 'voice', 'rakit', 'putar']) jaga(api, k);
   for (const k in fx) jaga(fx, k);
   return api;
 })();
