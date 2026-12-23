@@ -1276,6 +1276,13 @@ body {
   color: #9c927d;
 }
 
+.btn-gyro-pill.gyro-active {
+  border-color: rgba(88, 196, 138, 0.72);
+  background: rgba(14, 48, 32, 0.88);
+  color: #ccf7de;
+  box-shadow: 0 0 14px rgba(45, 138, 88, 0.34), inset 0 0 8px rgba(120, 235, 170, 0.14);
+}
+
 .hud-mic-dot {
   display: inline-block;
   width: 7px;

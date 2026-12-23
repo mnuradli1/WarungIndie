@@ -183,6 +183,186 @@
       transition: width 0.4s ease;
     }
 
+    .hub-action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .hub-mini-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: #dfd8cb;
+      border-radius: 9px;
+      padding: 8px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.3px;
+      transition: border-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .hub-mini-btn:active {
+      transform: scale(0.97);
+    }
+
+    .hub-mini-btn.gold {
+      border-color: rgba(201, 150, 59, 0.45);
+      background: rgba(201, 150, 59, 0.1);
+      color: #f3d28e;
+    }
+
+    .card.secret-card {
+      margin-top: 14px;
+      cursor: pointer;
+      background: linear-gradient(155deg, #1b0a10 0%, #09060b 100%);
+      border: 1px dashed rgba(224, 43, 53, 0.48);
+    }
+
+    .hub-modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 9500;
+      background: rgba(3, 3, 6, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      backdrop-filter: blur(4px);
+    }
+
+    .hub-modal-bg.open {
+      display: flex;
+    }
+
+    .hub-modal-box {
+      width: 100%;
+      max-width: 420px;
+      max-height: 86vh;
+      background: #0d0d13;
+      border: 1px solid #2a2430;
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      overflow: hidden;
+    }
+
+    .hub-modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: "Courier New", monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #f0cf88;
+      letter-spacing: 0.8px;
+    }
+
+    .hub-close-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid #303042;
+      color: #e2e0da;
+      border-radius: 8px;
+      padding: 4px 10px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .medals-scroll {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 2px;
+    }
+
+    .medal-item {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid #1e1e2a;
+      opacity: 0.62;
+    }
+
+    .medal-item.unlocked {
+      opacity: 1;
+      background: rgba(52, 168, 110, 0.1);
+      border-color: rgba(52, 168, 110, 0.42);
+    }
+
+    .medal-ico {
+      font-size: 19px;
+      width: 28px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .medal-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #f2eee6;
+    }
+
+    .medal-desc {
+      font-size: 11px;
+      color: #9893a3;
+      line-height: 1.35;
+    }
+
+    .pin-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .pin-input {
+      flex: 1;
+      background: #07070b;
+      border: 1px solid #352b35;
+      color: #f4efe6;
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-family: "Courier New", monospace;
+      font-size: 18px;
+      letter-spacing: 6px;
+      text-align: center;
+    }
+
+    .epi-canvas {
+      width: 100%;
+      height: 220px;
+      border-radius: 10px;
+      border: 1px solid #2b1d24;
+      background: #030306;
+      object-fit: cover;
+    }
+
+    .epi-tag {
+      font-family: "Courier New", monospace;
+      font-size: 11px;
+      color: #e84855;
+      letter-spacing: 1px;
+    }
+
+    .epi-text {
+      font-size: 13px;
+      line-height: 1.55;
+      color: #e6e2da;
+      white-space: pre-line;
+      min-height: 82px;
+    }
+
+    .epi-choices {
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
     .warning-bar {
       display: flex;
       align-items: center;
@@ -398,6 +578,10 @@
         <strong id="anthologyCount">0 / 12 DITAMATKAN</strong>
       </div>
       <div class="progress-track"><div class="progress-fill" id="anthologyFill"></div></div>
+      <div class="hub-action-row">
+        <button id="btnMedals" class="hub-mini-btn" type="button">🏆 Medali Nyali (0/15)</button>
+        <button id="btnShareAnthology" class="hub-mini-btn gold" type="button">📸 Kartu Antologi</button>
+      </div>
     </section>
 
     <div class="warning-bar">
@@ -608,6 +792,65 @@
       </a>
     </section>
 
+    <div class="card secret-card" id="card-secret-00" role="button" tabindex="0">
+      <div class="card-top">
+        <span class="num">13 / EPILOG RAHASIA</span>
+        <div class="badges">
+          <span class="badge" id="secretBadge">🔒 TERKUNCI (0/3)</span>
+        </div>
+      </div>
+      <h2>PINTU 00:00 — ARSIP TERAKHIR</h2>
+      <p id="secretDesc">Tamatkan minimal 3 game untuk membuka kunci otomatis — atau ketuk untuk memasukkan 4 digit Kode Arsip rahasia (petunjuk ada di Kamar 07).</p>
+      <div class="meta-row">
+        <span>Meta-Horror Interaktif • Semua 12 Berkas Terhubung</span>
+        <span class="play-cta">BUKA PINTU →</span>
+      </div>
+    </div>
+
+    <div class="hub-modal-bg" id="modalMedals">
+      <div class="hub-modal-box">
+        <div class="hub-modal-head">
+          <span>🏆 MEDALI NYALI ANTOLOGI</span>
+          <button type="button" class="hub-close-btn" id="btnCloseMedals">✕</button>
+        </div>
+        <div style="font-size:11.5px;color:#9a96a6;" id="medalsSummary">0 / 15 Medali Terbuka</div>
+        <div class="medals-scroll" id="medalsGrid"></div>
+        <button type="button" class="hub-mini-btn gold" id="btnModalShare" style="width:100%;padding:10px;">📸 SIMPAN KARTU ANTOLOGI (PNG)</button>
+      </div>
+    </div>
+
+    <div class="hub-modal-bg" id="modalSecretPin">
+      <div class="hub-modal-box">
+        <div class="hub-modal-head">
+          <span>🔒 KODE ARSIP PINTU 00:00</span>
+          <button type="button" class="hub-close-btn" id="btnCloseSecretPin">✕</button>
+        </div>
+        <p style="margin:0;font-size:12px;color:#a8a3b2;line-height:1.45;">Tamatkan 3 game mana saja untuk membuka otomatis, atau masukkan 4 digit kode arsip tersembunyi dari Kamar 07:</p>
+        <div class="pin-row">
+          <input id="secretPinInput" class="pin-input" type="tel" maxlength="4" placeholder="____" autocomplete="off" />
+          <button type="button" class="hub-mini-btn gold" id="btnUnlockSecretPin" style="padding:0 16px;">BUKA</button>
+        </div>
+        <div id="secretPinErr" style="font-size:11px;color:#f0656f;min-height:15px;"></div>
+      </div>
+    </div>
+
+    <div class="hub-modal-bg" id="modalEpilogue">
+      <div class="hub-modal-box">
+        <div class="hub-modal-head">
+          <span>🚪 PINTU 00:00 — ARSIP KE-13</span>
+          <button type="button" class="hub-close-btn" id="epiCloseBtn">✕</button>
+        </div>
+        <canvas id="epilogueCanvas" class="epi-canvas" width="320" height="200"></canvas>
+        <div class="epi-tag" id="epiTag">BERKAS #13</div>
+        <div class="epi-text" id="epiText"></div>
+        <button type="button" class="hub-mini-btn gold" id="epiNextBtn" style="width:100%;padding:11px;">LANJUTKAN BERKAS →</button>
+        <div class="epi-choices" id="epiChoices">
+          <button type="button" class="hub-mini-btn gold" id="epiChoiceCut" style="padding:11px 6px;">⚡ PUTUSKAN SINYAL</button>
+          <button type="button" class="hub-mini-btn" id="epiChoiceOpen" style="padding:11px 6px;border-color:#d93644;color:#ff9ba3;">👁️ BUKA PINTU 00:00</button>
+        </div>
+      </div>
+    </div>
+
     <footer class="eerie-note" id="eerieNote">
       Pure HTML5 • CSS3 • Vanilla JS • Web Audio API<br />
       <span id="nightHint">Jangan bermain sendirian setelah tengah malam.</span>
@@ -802,5 +1045,9 @@
       });
     })();
   </script>
+  <script src="./shared/horror-fx.js" defer></script>
+  <script src="./shared/horror-audio-pro.js" defer></script>
+  <script src="./shared/horror-share.js" defer></script>
+  <script src="./shared/hub-epilogue.js" defer></script>
 </body>
 </html>

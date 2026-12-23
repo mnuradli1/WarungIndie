@@ -1,0 +1,455 @@
+/* ============================================================================
+   shared/horror-share.js — "Sertifikat Nyali" 9:16 Polaroid/CCTV PNG Generator
+   + Web Share API (WA/IG/TikTok) + WarungIndie.com iframe-safe postMessage
+   Zero external dependencies • Pure Canvas 2D • Works on http:// & file://
+   Exposes window.HorrorShare
+   ============================================================================ */
+(function (global) {
+  'use strict';
+
+  var previewOverlay = null;
+  var lastDataUrl = null;
+  var lastFileName = 'sertifikat-nyali.png';
+  var lastShareText = '';
+  var stylesInjected = false;
+
+  function injectStyles() {
+    if (stylesInjected) return;
+    stylesInjected = true;
+    var st = document.createElement('style');
+    st.id = 'horror-share-css';
+    st.textContent =
+      '.btn-share-nyali{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:340px;' +
+      'margin:8px auto 0;padding:11px 14px;border-radius:11px;border:1px solid rgba(217,164,65,0.52);' +
+      'background:linear-gradient(160deg,rgba(44,28,14,0.92),rgba(20,13,9,0.96));color:#f6d99a;' +
+      'font-family:"Courier New",Courier,monospace;font-size:12px;font-weight:700;letter-spacing:0.8px;' +
+      'cursor:pointer;text-transform:uppercase;box-shadow:0 4px 16px rgba(0,0,0,0.45);transition:transform .12s,border-color .18s;}' +
+      '.btn-share-nyali:active{transform:scale(0.97);border-color:#ffd77a;}' +
+      '.nyali-modal-backdrop{position:fixed;inset:0;z-index:9990;background:rgba(3,3,6,0.92);' +
+      'display:none;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(4px);}' +
+      '.nyali-modal-backdrop.open{display:flex;}' +
+      '.nyali-modal-box{width:100%;max-width:360px;background:#0c0c12;border:1px solid #2b242c;border-radius:14px;' +
+      'padding:14px;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 18px 46px rgba(0,0,0,0.85);}' +
+      '.nyali-modal-head{width:100%;display:flex;justify-content:space-between;align-items:center;' +
+      'font-family:"Courier New",monospace;font-size:11.5px;color:#e0b86c;letter-spacing:1px;}' +
+      '.nyali-close-btn{background:rgba(255,255,255,0.06);border:1px solid #323242;color:#d6d3de;' +
+      'border-radius:8px;padding:4px 10px;font-size:12px;cursor:pointer;}' +
+      '.nyali-preview-img{width:100%;max-height:56vh;object-fit:contain;border-radius:8px;border:1px solid #2a2428;background:#050507;}' +
+      '.nyali-actions{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;}' +
+      '.nyali-act-btn{padding:10px 8px;border-radius:9px;border:1px solid #3a2a2e;background:#1a1216;color:#f3e6e8;' +
+      'font-size:11.5px;font-weight:700;cursor:pointer;letter-spacing:0.4px;}' +
+      '.nyali-act-btn.primary{background:linear-gradient(160deg,#8e1a22,#5c1015);border-color:#d83a44;color:#fff;}' +
+      '.nyali-status{font-size:11px;color:#9a96a6;text-align:center;min-height:14px;}';
+    document.head.appendChild(st);
+  }
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
+  function formatNow() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) +
+      ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ' WIB';
+  }
+
+  function wrapLines(ctx, text, maxW, maxLines) {
+    var words = String(text || '').replace(/\s+/g, ' ').trim().split(' ');
+    var lines = [];
+    var cur = '';
+    for (var i = 0; i < words.length; i++) {
+      var test = cur ? (cur + ' ' + words[i]) : words[i];
+      if (ctx.measureText(test).width > maxW && cur) {
+        lines.push(cur);
+        cur = words[i];
+        if (lines.length >= (maxLines || 3)) break;
+      } else {
+        cur = test;
+      }
+    }
+    if (cur && lines.length < (maxLines || 3)) lines.push(cur);
+    return lines;
+  }
+
+  /**
+   * Render a crisp 720x1280 (9:16 IG Story / WA Status) Polaroid/CCTV Horror Card PNG
+   */
+  function renderCard(opts) {
+    var o = opts || {};
+    var W = 720, H = 1280;
+    var c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    var ctx = c.getContext('2d');
+    var won = !!o.won;
+    var isAnthology = !!o.anthology;
+
+    // 1. Deep nocturnal background gradient
+    var bg = ctx.createRadialGradient(W * 0.5, H * 0.28, 40, W * 0.5, H * 0.5, H * 0.78);
+    if (won) {
+      bg.addColorStop(0, '#102421');
+      bg.addColorStop(0.5, '#080e12');
+      bg.addColorStop(1, '#030406');
+    } else if (isAnthology) {
+      bg.addColorStop(0, '#221218');
+      bg.addColorStop(0.55, '#0a080d');
+      bg.addColorStop(1, '#030305');
+    } else {
+      bg.addColorStop(0, '#290a0e');
+      bg.addColorStop(0.52, '#0c0507');
+      bg.addColorStop(1, '#030203');
+    }
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Apply shared procedural grunge if loaded
+    if (global.HorrorFX && global.HorrorFX.applyGrunge) {
+      global.HorrorFX.applyGrunge(ctx, 0, 0, W, H, 'plaster', 0.34, 707);
+    }
+
+    // Outer technical CCTV frame
+    ctx.strokeStyle = won ? 'rgba(84, 212, 152, 0.34)' : 'rgba(224, 52, 64, 0.42)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(28, 28, W - 56, H - 56);
+
+    // Corner brackets
+    ctx.strokeStyle = won ? '#5be0a4' : '#e63946';
+    ctx.lineWidth = 5;
+    var bk = 34;
+    // TL
+    ctx.beginPath(); ctx.moveTo(28, 28 + bk); ctx.lineTo(28, 28); ctx.lineTo(28 + bk, 28); ctx.stroke();
+    // TR
+    ctx.beginPath(); ctx.moveTo(W - 28 - bk, 28); ctx.lineTo(W - 28, 28); ctx.lineTo(W - 28, 28 + bk); ctx.stroke();
+    // BL
+    ctx.beginPath(); ctx.moveTo(28, H - 28 - bk); ctx.lineTo(28, H - 28); ctx.lineTo(28 + bk, H - 28); ctx.stroke();
+    // BR
+    ctx.beginPath(); ctx.moveTo(W - 28 - bk, H - 28); ctx.lineTo(W - 28, H - 28); ctx.lineTo(W - 28, H - 28 - bk); ctx.stroke();
+
+    // 2. Top REC header
+    ctx.fillStyle = won ? '#4be39a' : '#ff3344';
+    ctx.beginPath();
+    ctx.arc(68, 76, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.font = 'bold 22px "Courier New", monospace';
+    ctx.fillStyle = '#e5e0d8';
+    ctx.fillText((o.code || 'ARSIP #00') + '  •  SERTIFIKAT NYALI', 90, 84);
+
+    ctx.font = '20px "Courier New", monospace';
+    ctx.fillStyle = '#9a96a6';
+    ctx.fillText(formatNow(), 60, 122);
+
+    // 3. Polaroid / Evidence Viewport Box (with Chiaroscuro Ghost!)
+    var px = 64, py = 156, pw = W - 128, ph = 400;
+    ctx.fillStyle = '#050508';
+    ctx.fillRect(px, py, pw, ph);
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(px, py, pw, ph);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(px, py, pw, ph);
+    ctx.clip();
+    // Ambient moon/red glow inside evidence window
+    var evG = ctx.createRadialGradient(px + pw * 0.5, py + ph * 0.45, 20, px + pw * 0.5, py + ph * 0.5, pw * 0.7);
+    evG.addColorStop(0, won ? 'rgba(72, 168, 136, 0.25)' : 'rgba(175, 24, 34, 0.28)');
+    evG.addColorStop(1, 'rgba(2, 2, 4, 0.96)');
+    ctx.fillStyle = evG;
+    ctx.fillRect(px, py, pw, ph);
+
+    if (global.HorrorFX && global.HorrorFX.drawChiaroscuroGhost) {
+      global.HorrorFX.drawChiaroscuroGhost(
+        ctx,
+        px + pw * 0.5,
+        py + ph * 0.56,
+        2.5,
+        o.ghostKind || (won ? 'shadow_tall' : 'kuntilanak'),
+        1.7,
+        won ? 0.55 : 0.96,
+        { scream: !won, hands: !won, eyeColor: won ? '#7ef0c0' : '#ff3344', fps: 7 }
+      );
+    }
+    // Scanlines inside photo
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    for (var sy = py; sy < py + ph; sy += 4) ctx.fillRect(px, sy, pw, 1);
+    ctx.restore();
+
+    // Tilted Rubber Stamp ("SELAMAT" / "TERCATAT TEWAS" / "ANTOLOGI")
+    ctx.save();
+    ctx.translate(px + pw - 150, py + ph - 72);
+    ctx.rotate(-0.14);
+    var stampCol = won ? '#5be0a4' : (isAnthology ? '#f0c36a' : '#ff3b4a');
+    ctx.strokeStyle = stampCol;
+    ctx.lineWidth = 5;
+    ctx.strokeRect(-124, -34, 248, 68);
+    ctx.fillStyle = 'rgba(0,0,0,0.65)';
+    ctx.fillRect(-122, -32, 244, 64);
+    ctx.font = 'bold 28px "Courier New", monospace';
+    ctx.fillStyle = stampCol;
+    ctx.textAlign = 'center';
+    ctx.fillText(o.stamp || (won ? 'SELAMAT' : 'TEWAS'), 0, 10);
+    ctx.restore();
+    ctx.textAlign = 'left';
+
+    // 4. Title & Outcome Headline
+    ctx.font = 'bold 22px "Courier New", monospace';
+    ctx.fillStyle = '#d9a441';
+    ctx.fillText((o.gameTitle || 'ANTOLOGI MALAM 02:00').toUpperCase(), 64, 610);
+
+    ctx.font = 'bold 42px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillStyle = '#f5f1e8';
+    var headLines = wrapLines(ctx, o.headline || (won ? 'BERTAHAN HINGGA SUBUH' : 'TERTARIK KE KEGELAPAN'), W - 128, 2);
+    for (var hi = 0; hi < headLines.length; hi++) {
+      ctx.fillText(headLines[hi], 64, 662 + hi * 50);
+    }
+
+    var afterHeadY = 662 + headLines.length * 50 + 6;
+    if (o.summary) {
+      ctx.font = '23px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillStyle = '#b0acb8';
+      var sumLines = wrapLines(ctx, o.summary, W - 128, 3);
+      for (var si = 0; si < sumLines.length; si++) {
+        ctx.fillText(sumLines[si], 64, afterHeadY + si * 32);
+      }
+      afterHeadY += sumLines.length * 32 + 16;
+    }
+
+    // 5. Stat Boxes (2x2 grid)
+    var stats = o.stats && o.stats.length ? o.stats.slice(0, 4) : [
+      { k: 'STATUS', v: won ? 'PENYINTAS' : 'KORBAN' },
+      { k: 'RANK NYALI', v: o.rank || (won ? 'NYALI BAJA' : 'PERLU DOA') },
+      { k: 'WAKTU LOKAL', v: pad2(new Date().getHours()) + ':' + pad2(new Date().getMinutes()) + ' WIB' },
+      { k: 'PLATFORM', v: 'WARUNGINDIE.COM' }
+    ];
+    var boxY = Math.max(820, Math.min(860, afterHeadY));
+    var boxW = (W - 128 - 18) / 2;
+    var boxH = 92;
+    for (var stIdx = 0; stIdx < stats.length; stIdx++) {
+      var col = stIdx % 2;
+      var row = Math.floor(stIdx / 2);
+      var bx = 64 + col * (boxW + 18);
+      var by = boxY + row * (boxH + 16);
+      ctx.fillStyle = 'rgba(20, 20, 28, 0.88)';
+      ctx.fillRect(bx, by, boxW, boxH);
+      ctx.strokeStyle = 'rgba(255,255,255,0.11)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(bx, by, boxW, boxH);
+
+      ctx.font = 'bold 16px "Courier New", monospace';
+      ctx.fillStyle = '#8b8796';
+      ctx.fillText(String(stats[stIdx].k || '').toUpperCase().slice(0, 20), bx + 16, by + 32);
+
+      ctx.font = 'bold 26px "Courier New", monospace';
+      ctx.fillStyle = '#f3ece0';
+      ctx.fillText(String(stats[stIdx].v || '-').slice(0, 18), bx + 16, by + 70);
+    }
+
+    // 6. WarungIndie.com Branding Footer
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.beginPath();
+    ctx.moveTo(64, H - 146);
+    ctx.lineTo(W - 64, H - 146);
+    ctx.stroke();
+
+    ctx.font = 'bold 24px "Courier New", monospace';
+    ctx.fillStyle = '#f2c977';
+    ctx.fillText('WARUNGINDIE.COM', 64, H - 102);
+
+    ctx.font = '19px "Courier New", monospace';
+    ctx.fillStyle = '#8c8896';
+    ctx.fillText('ANTOLOGI MALAM 02:00 • 12 GAME HOROR WEB INDONESIA', 64, H - 68);
+
+    // Apply subtle VHS post-pass on full card
+    if (global.HorrorFX && global.HorrorFX.drawPostFX) {
+      global.HorrorFX.drawPostFX(ctx, W, H, 2.3, won ? 0.18 : 0.48, 'chiaroscuro');
+    }
+
+    return c.toDataURL('image/png');
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    var parts = dataUrl.split(',');
+    var bin = atob(parts[1]);
+    var arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: 'image/png' });
+  }
+
+  function ensurePreviewModal() {
+    injectStyles();
+    if (previewOverlay) return previewOverlay;
+    var el = document.createElement('div');
+    el.className = 'nyali-modal-backdrop';
+    el.id = 'horror-share-modal';
+    el.innerHTML =
+      '<div class="nyali-modal-box">' +
+        '<div class="nyali-modal-head">' +
+          '<span>📸 SERTIFIKAT NYALI (9:16 PNG)</span>' +
+          '<button type="button" class="nyali-close-btn" id="nyali-close">✕</button>' +
+        '</div>' +
+        '<img class="nyali-preview-img" id="nyali-img" alt="Kartu Sertifikat Nyali" />' +
+        '<div class="nyali-actions">' +
+          '<button type="button" class="nyali-act-btn primary" id="nyali-share-btn">📤 BAGIKAN</button>' +
+          '<button type="button" class="nyali-act-btn" id="nyali-dl-btn">⬇ SIMPAN PNG</button>' +
+        '</div>' +
+        '<div class="nyali-status" id="nyali-status">Siap dibagikan ke WA Status / IG Story / TikTok</div>' +
+      '</div>';
+    document.body.appendChild(el);
+    el.querySelector('#nyali-close').addEventListener('click', function () {
+      el.classList.remove('open');
+    });
+    el.addEventListener('click', function (e) {
+      if (e.target === el) el.classList.remove('open');
+    });
+    el.querySelector('#nyali-dl-btn').addEventListener('click', function () {
+      if (!lastDataUrl) return;
+      var a = document.createElement('a');
+      a.href = lastDataUrl;
+      a.download = lastFileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      el.querySelector('#nyali-status').textContent = '✓ Tersimpan sebagai ' + lastFileName;
+    });
+    el.querySelector('#nyali-share-btn').addEventListener('click', function () {
+      var st = el.querySelector('#nyali-status');
+      if (!lastDataUrl) return;
+      try {
+        var blob = dataUrlToBlob(lastDataUrl);
+        var file = new File([blob], lastFileName, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({
+            title: 'Sertifikat Nyali — WarungIndie.com',
+            text: lastShareText,
+            files: [file]
+          }).then(function () {
+            st.textContent = '✓ Kartu berhasil dibagikan!';
+          }).catch(function () {
+            st.textContent = 'Bagikan dibatalkan — kamu bisa tekan SIMPAN PNG.';
+          });
+          return;
+        }
+      } catch (e) {}
+      // Fallback to download
+      el.querySelector('#nyali-dl-btn').click();
+      st.textContent = 'Browser tidak mendukung direct share — PNG langsung diunduh!';
+    });
+    previewOverlay = el;
+    return el;
+  }
+
+  function openShareModal(opts) {
+    var modal = ensurePreviewModal();
+    lastDataUrl = renderCard(opts);
+    var slug = String((opts && opts.gameTitle) || 'antologi').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    lastFileName = 'nyali-' + slug + '.png';
+    lastShareText = (opts && opts.won ? 'Saya selamat di ' : 'Saya tewas di ') +
+      ((opts && opts.gameTitle) || 'Antologi Malam 02:00') + ' — Mainkan di WarungIndie.com!';
+    modal.querySelector('#nyali-img').src = lastDataUrl;
+    modal.querySelector('#nyali-status').textContent = 'Siap dibagikan ke WA Status / IG Story / TikTok';
+    modal.classList.add('open');
+
+    // Notify WarungIndie.com parent frame if embedded
+    try {
+      if (global.parent && global.parent !== global) {
+        global.parent.postMessage({
+          type: 'WARUNGINDIE_SHARE_CARD',
+          game: (opts && opts.gameTitle) || document.title,
+          won: !!(opts && opts.won)
+        }, '*');
+      }
+    } catch (e) {}
+    return lastDataUrl;
+  }
+
+  // Extract clean text summary from an end-screen DOM container
+  function scrapeEndScreen(container, cfg) {
+    var h = container.querySelector('h1, h2, .end-title, .over-title, .victory-title, [id*="title"]');
+    var p = container.querySelector('p, .end-desc, .over-desc, .victory-desc, [id*="reason"], [id*="desc"]');
+    var headline = h ? h.textContent.trim() : (cfg.won ? 'SELAMAT HINGGA SUBUH' : 'TEWAS DI KEGELAPAN');
+    var summary = p ? p.textContent.trim() : '';
+    var won = /selamat|subuh|lolos|selesai|menang|berhasil|bangun|rem darurat|true ending|victory|win/i.test(
+      (container.id || '') + ' ' + (container.className || '') + ' ' + headline
+    );
+
+    // Pull up to 4 stats from storage if available
+    var stats = [];
+    stats.push({ k: 'STATUS', v: won ? 'PENYINTAS' : 'KORBAN' });
+    stats.push({ k: 'RANK NYALI', v: won ? 'NYALI BAJA' : 'PERLU DOA' });
+    try {
+      var raw = cfg.storageKey ? localStorage.getItem(cfg.storageKey) : null;
+      if (raw) {
+        var d = JSON.parse(raw);
+        var wins = d.wins || d.escapes || (Array.isArray(d.endings) ? d.endings.length : 0) || 0;
+        var deaths = d.deaths || 0;
+        stats.push({ k: 'REKOR SELAMAT', v: wins + 'x' });
+        stats.push({ k: 'TOTAL TEWAS', v: deaths + 'x' });
+      }
+    } catch (e) {}
+    if (stats.length < 4) {
+      stats.push({ k: 'WAKTU LOKAL', v: pad2(new Date().getHours()) + ':' + pad2(new Date().getMinutes()) + ' WIB' });
+      stats.push({ k: 'PORTAL', v: 'WARUNGINDIE.COM' });
+    }
+
+    return {
+      gameTitle: cfg.title || document.title.split('—')[0].trim(),
+      code: cfg.code || 'ARSIP',
+      ghostKind: cfg.ghostKind || 'kuntilanak',
+      won: won,
+      stamp: won ? 'SELAMAT' : 'TEWAS',
+      headline: headline,
+      summary: summary,
+      stats: stats
+    };
+  }
+
+  /**
+   * Auto-injects "📸 SIMPAN KARTU NYALI (PNG)" button into Game Over & Victory screens
+   * AND posts WARUNGINDIE_GAME_RESULT event to parent iframe when end screens appear.
+   */
+  function attachAuto(cfg) {
+    injectStyles();
+    var c = cfg || {};
+    var selectors = [
+      '#screen-gameover', '#screen-victory', '#screen-ending',
+      '#overlay-end', '#end-screen', '#screen-over', '#screen-win'
+    ];
+
+    function mountButtons() {
+      var mounted = 0;
+      for (var i = 0; i < selectors.length; i++) {
+        var el = document.querySelector(selectors[i]);
+        if (!el || el.querySelector('.btn-share-nyali')) continue;
+        var card = el.querySelector('.end-card, .modal-card, .card, .screen-card, .result-card, .overlay-card') || el;
+        var anchor = card.querySelector('a[href*="index.html"], .back-link, .btn-back');
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-share-nyali';
+        btn.textContent = '📸 SIMPAN KARTU NYALI (PNG)';
+        (function (targetEl) {
+          btn.addEventListener('click', function () {
+            openShareModal(scrapeEndScreen(targetEl, c));
+          });
+        })(el);
+        if (anchor && anchor.parentNode) {
+          anchor.parentNode.insertBefore(btn, anchor);
+        } else {
+          card.appendChild(btn);
+        }
+        mounted++;
+      }
+      return mounted;
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', mountButtons);
+    } else {
+      mountButtons();
+    }
+  }
+
+  global.HorrorShare = {
+    renderCard: renderCard,
+    openShareModal: openShareModal,
+    attachAuto: attachAuto
+  };
+})(window);

@@ -23,6 +23,9 @@ const WarungIndieShell: React.FC = () => {
   const [arcadeDeviceFilter, setArcadeDeviceFilter] = useState<'all' | 'desktop' | 'mobile'>('all');
 
   const liveWebGames = games.filter((g) => Boolean(g.playUrl));
+  const gh1Count = liveWebGames.filter((g) => g.sessionSource === 'Games Horror').length;
+  const gh2Count = liveWebGames.filter((g) => g.sessionSource === '@GameHorror2').length;
+  const totalWebAchievements = liveWebGames.reduce((sum, g) => sum + g.achievements.length, 0);
   const filteredArcadeGames = liveWebGames.filter((g) =>
     arcadeDeviceFilter === 'all' ? true : g.deviceOptimization === arcadeDeviceFilter
   );
@@ -91,11 +94,11 @@ const WarungIndieShell: React.FC = () => {
                   </h1>
                   <p className="mt-1.5 text-[13px] leading-relaxed text-[#acb2b8]">
                     Berbeda dari toko game konvensional yang mewajibkan unduh gigabyte, di
-                    WarungIndie seluruh <strong className="text-white">16 game horor web</strong>{' '}
-                    (4 game 3D First-Person dari <strong className="text-[#66c0f4]">Games Horror</strong>{' '}
-                    + 12 game lengkap dari <strong className="text-[#66c0f4]">@GameHorror2</strong>)
+                    WarungIndie seluruh <strong className="text-white">{liveWebGames.length} game horor web</strong>{' '}
+                    ({gh1Count} game dari <strong className="text-[#66c0f4]">Games Horror</strong>{' '}
+                    + {gh2Count} game lengkap dari <strong className="text-[#66c0f4]">@GameHorror2</strong>)
                     langsung berjalan di browser dengan Steam-style Overlay, Telemetri Live,
-                    pengatur Gamma, dan 64 Pencapaian otomatis.
+                    pengatur Gamma, dan {totalWebAchievements} Pencapaian otomatis.
                   </p>
                 </div>
 

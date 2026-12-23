@@ -19,6 +19,7 @@ export const SteamSidebar: React.FC<SteamSidebarProps> = ({
   const genres = ['Semua', 'Horor', 'First-Person', 'Psikologis', 'Survival', 'Misteri', 'Simulasi', 'Aksi', 'Visual Novel'];
   const gh3d = games.filter((g) => g.sessionSource === 'Games Horror');
   const gh2 = games.filter((g) => g.sessionSource === '@GameHorror2');
+  const webCount = games.filter((g) => Boolean(g.playUrl)).length;
 
   return (
     <aside className="hidden w-[205px] shrink-0 space-y-6 pt-1 text-[13px] lg:block">
@@ -32,10 +33,10 @@ export const SteamSidebar: React.FC<SteamSidebarProps> = ({
           WARUNGINDIE ARCADE
         </div>
         <div className="mt-1 text-[13px] font-bold leading-snug text-white">
-          16 Game Horor Main Langsung di Browser
+          {webCount} Game Horor Main Langsung di Browser
         </div>
         <p className="mt-1 text-[11px] leading-relaxed text-[#8f98a0]">
-          4 game 3D First-Person + 12 game Antologi Malam 02:00. Tanpa install!
+          {gh3d.length} game Games Horror + {gh2.length} game Antologi Malam 02:00. Tanpa install!
         </p>
         <div className="mt-2 inline-block text-[11px] font-semibold text-[#66c0f4] hover:text-white">
           Buka Arcade →
@@ -109,7 +110,7 @@ export const SteamSidebar: React.FC<SteamSidebarProps> = ({
               }}
               className="text-left font-medium text-[#f5a623] transition hover:text-white"
             >
-              ⚡ Semua Game Web (16)
+              ⚡ Semua Game Web ({webCount})
             </button>
           </li>
         </ul>

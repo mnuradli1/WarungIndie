@@ -50,6 +50,7 @@
     metaClock: $('meta-clock-msg'), metaRec: $('meta-record-msg'),
     btnHard: $('btn-hard-mode'), hardLbl: $('hard-mode-label'),
     btnMic: $('btn-mic-toggle'), micLbl: $('mic-mode-label'), hudMicDot: $('hud-mic-dot'),
+    btnGyro: $('btn-gyro-toggle'), gyroLbl: $('gyro-mode-label'),
     btnStart: $('btn-start'), btnRetry: $('btn-retry'), btnReplay: $('btn-replay'),
     canvas: $('bedroom-canvas'), radarL: $('radar-left'), radarR: $('radar-right'), radarT: $('radar-top'),
     hudTop: $('hud-top'), hudClock: $('hud-clock'), hudZone: $('hud-zone-name'),
@@ -72,6 +73,7 @@
   var FX = W.HorrorFX || null;
   var proAudio = W.HorrorAudioPro ? W.HorrorAudioPro.create('kosan') : null;
   var mic = W.HorrorMic ? W.HorrorMic.create() : null;
+  var gyro = W.HorrorGyro ? W.HorrorGyro.create({ maxDeg: 32, deadzone: 1.5, smooth: 0.22 }) : null;
   var darkAdapt = FX ? FX.createDarkAdaptation() : null;
   var peripheral = FX ? FX.createPeripheralController() : null;
   function relX(zone) { return clamp((zone - S.gaze) * 1.15, -2.2, 2.2); }
@@ -95,7 +97,7 @@
 
   var S = {
     mode: 'start', paused: false, manualPause: false, elapsed: 0, progress: 0, hard: false,
-    gaze: 1.05, targetGaze: 1.05, lid: 0, holdEyes: false, autoBlink: 0, nextBlink: 4.5,
+    gaze: 1.05, targetGaze: 1.05, gyroManual: false, lastGyroX: 0, lid: 0, holdEyes: false, autoBlink: 0, nextBlink: 4.5,
     panic: 12, maxPanic: 12, chest: 0, ketActive: false, ketCd: 24, ketDoa: 0, ketSide: 1, ketWarn: 0, lastBreath: 0, breathPh: 0,
     flashT: 0, flashCd: 0, flashMax: 5.0, heartT: 0.7,
     clockT: 0.9, clockTok: false, clockFrozen: false, clockSlow: 0, pendAngle: 0, dogT: 26,
@@ -150,6 +152,19 @@
     }
   }
 
+  function syncGyroUI(statusOverride) {
+    if (!E.btnGyro || !E.gyroLbl) return;
+    var on = !!(gyro && gyro.isEnabled());
+    var st = statusOverride || (gyro ? gyro.getStatus() : 'unsupported');
+    E.btnGyro.classList.toggle('active', on);
+    E.btnGyro.classList.toggle('denied', !on && (st === 'denied' || st === 'unsupported'));
+    E.btnGyro.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (on) E.gyroLbl.textContent = '🧭 GYROSCOPE: AKTIF (MIRINGKAN HP)';
+    else if (st === 'denied') E.gyroLbl.textContent = '🧭 GYROSCOPE DITOLAK (OPSIONAL)';
+    else if (st === 'unsupported') E.gyroLbl.textContent = '🧭 GYROSCOPE TIDAK DIDUKUNG';
+    else E.gyroLbl.textContent = '🧭 GYROSCOPE: MATI (OPSIONAL)';
+  }
+
   function pingRadar(zone) {
     if (S.mode !== 'playing' || S.paused) return;
     var el = zone === 3 ? E.radarT : (zone < S.gaze - 0.35 ? E.radarL : (zone > S.gaze + 0.35 ? E.radarR : null));
@@ -174,7 +189,7 @@
   }
 
   function updateStartMeta() {
-    syncHardUI(); syncMuteUI(); syncMicUI();
+    syncHardUI(); syncMuteUI(); syncMicUI(); syncGyroUI();
     var clk = realClock(), hr = new Date().getHours();
     E.metaClock.textContent = hr < 5
       ? 'Jam aslimu sekarang ' + clk + '. Malam terlalu sunyi—jangan lupa cek sudut plafon kamarmu.'
@@ -215,11 +230,12 @@
   function startRun() {
     audio.init(); audio.setPaused(false); audio.resetForRun();
     if (proAudio) proAudio.ensure(audio.ctx, audio.compressor);
-    syncMuteUI(); syncMicUI();
+    syncMuteUI(); syncMicUI(); syncGyroUI();
+    if (gyro && gyro.isEnabled()) gyro.recenter();
     darkAdapt = FX ? FX.createDarkAdaptation() : null;
     if (peripheral) peripheral.reset();
     S.hard = !!rec.hardMode;
-    S.paused = false; S.manualPause = false; S.elapsed = 0; S.progress = 0; S.gaze = 1.05; S.targetGaze = 1.05; S.lid = 0.95; S.holdEyes = false;
+    S.paused = false; S.manualPause = false; S.elapsed = 0; S.progress = 0; S.gaze = 1.05; S.targetGaze = 1.05; S.gyroManual = false; S.lastGyroX = 0; S.lid = 0.95; S.holdEyes = false;
     S.autoBlink = 0; S.nextBlink = 5; S.panic = S.hard ? 20 : 14; S.maxPanic = S.panic;
     if (proAudio) proAudio.setInfrasound(S.panic / 100);
     S.chest = 0; S.ketActive = false; S.ketCd = S.hard ? 20 : 28; S.ketDoa = 0; S.ketSide = 1; S.ketWarn = 0;
@@ -528,6 +544,17 @@
     if (S.mode !== 'playing' || S.paused) return;
     S.elapsed += dt; S.progress = clamp(S.elapsed / DUR, 0, 1);
     if (S.progress >= 1) { victory(); return; }
+
+    // Opt-In Gyroscope Look: smoothly map normX (-1..+1) across the 4 panoramic bedroom zones (0..3)
+    if (gyro && gyro.hasSignal() && !drag) {
+      var gx = gyro.getNormX();
+      if (S.gyroManual && M.abs(gx - S.lastGyroX) > 0.045) S.gyroManual = false;
+      if (!S.gyroManual) {
+        var gyroZone = clamp((gx + 1) * 1.5, 0, 3);
+        S.targetGaze = lerp(S.targetGaze, gyroZone, clamp(dt * (S.ketActive ? 4.5 : 9.0), 0, 1));
+        S.lastGyroX = gx;
+      }
+    }
 
     S.gaze = lerp(S.gaze, S.targetGaze, clamp(dt * (S.ketActive ? 2.6 : 5.4), 0, 1));
     var tLid = S.holdEyes ? 1 : 0;
@@ -1301,6 +1328,11 @@
   var lastT = performance.now();
   function loop(now) { var dt = M.min((now - lastT) / 1000, 0.05); lastT = now; if (S.mode === 'playing') { update(dt); render(); } W.requestAnimationFrame(loop); }
 
+  function markManualGaze() {
+    S.gyroManual = true;
+    S.lastGyroX = (gyro && gyro.hasSignal()) ? gyro.getNormX() : 0;
+  }
+
   var drag = false, lastX = 0;
   E.canvas.addEventListener('pointerdown', function (e) {
     if (S.mode !== 'playing' || S.paused) return;
@@ -1310,13 +1342,14 @@
   E.canvas.addEventListener('pointermove', function (e) {
     if (!drag || S.mode !== 'playing' || S.paused) return;
     var dx = e.clientX - lastX; lastX = e.clientX;
+    if (M.abs(dx) > 0.5) markManualGaze();
     S.targetGaze = clamp(S.targetGaze + dx * (S.ketActive ? 0.0042 : 0.0085), 0, 3);
   });
   function endDrag() { drag = false; }
   E.canvas.addEventListener('pointerup', endDrag); E.canvas.addEventListener('pointercancel', endDrag);
 
-  E.gL.addEventListener('click', function () { if (S.mode === 'playing' && !S.paused) { S.targetGaze = clamp(M.round(S.targetGaze) - 1, 0, 3); vib(8); } });
-  E.gR.addEventListener('click', function () { if (S.mode === 'playing' && !S.paused) { S.targetGaze = clamp(M.round(S.targetGaze) + 1, 0, 3); vib(8); } });
+  E.gL.addEventListener('click', function () { if (S.mode === 'playing' && !S.paused) { markManualGaze(); S.targetGaze = clamp(M.round(S.targetGaze) - 1, 0, 3); vib(8); } });
+  E.gR.addEventListener('click', function () { if (S.mode === 'playing' && !S.paused) { markManualGaze(); S.targetGaze = clamp(M.round(S.targetGaze) + 1, 0, 3); vib(8); } });
 
   function setEyes(d) { if (S.mode !== 'playing' || (d && S.paused)) return; S.holdEyes = !!d; E.btnEyes.classList.toggle('pressed', S.holdEyes); if (d) vib(12); }
   E.btnEyes.addEventListener('pointerdown', function (e) { e.preventDefault(); setEyes(true); });
@@ -1350,6 +1383,20 @@
       }
     });
   }
+  if (E.btnGyro) {
+    E.btnGyro.addEventListener('click', function () {
+      vib(10);
+      if (!gyro) { syncGyroUI('unsupported'); return; }
+      if (gyro.isEnabled()) {
+        gyro.disable(); syncGyroUI('off');
+      } else {
+        E.gyroLbl.textContent = '🧭 MEMINTA IZIN GYROSCOPE...';
+        gyro.enable().then(function (res) {
+          syncGyroUI(res && res.status ? res.status : (res && res.ok ? 'active' : 'denied'));
+        });
+      }
+    });
+  }
   E.btnStart.addEventListener('click', function () { vib(15); startRun(); });
   E.btnRetry.addEventListener('click', function () { vib(15); updateStartMeta(); startRun(); });
   E.btnReplay.addEventListener('click', function () { vib(15); updateStartMeta(); startRun(); });
@@ -1359,14 +1406,22 @@
     if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); setManualPause(!S.manualPause); return; }
     if (S.paused) return;
     if (e.repeat && (e.code === 'Space' || e.code === 'KeyF' || e.code === 'KeyE')) return;
-    if (e.code === 'ArrowLeft' || e.code === 'KeyA') S.targetGaze = clamp(S.targetGaze - 0.55, 0, 3);
-    else if (e.code === 'ArrowRight' || e.code === 'KeyD') S.targetGaze = clamp(S.targetGaze + 0.55, 0, 3);
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') { markManualGaze(); S.targetGaze = clamp(S.targetGaze - 0.55, 0, 3); }
+    else if (e.code === 'ArrowRight' || e.code === 'KeyD') { markManualGaze(); S.targetGaze = clamp(S.targetGaze + 0.55, 0, 3); }
     else if (e.code === 'Space') { e.preventDefault(); setEyes(true); }
     else if (e.code === 'KeyF') flashPhone();
     else if (e.code === 'KeyE' || e.code === 'Enter') tapBreath();
   });
   W.addEventListener('keyup', function (e) { if (e.code === 'Space') setEyes(false); });
 
+  if (W.HorrorShare && W.HorrorShare.attachAuto) {
+    W.HorrorShare.attachAuto({
+      title: 'KETINDIHAN 02:30',
+      code: 'ARSIP #06',
+      ghostKind: 'upside_down',
+      storageKey: STORE
+    });
+  }
   updateStartMeta();
   W.requestAnimationFrame(loop);
 })(window);

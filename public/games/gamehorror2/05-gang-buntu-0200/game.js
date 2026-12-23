@@ -185,6 +185,7 @@
   var btnCodexWin = document.getElementById('btn-codex-win');
   var btnCodexClose = document.getElementById('btn-codex-close');
   var btnMicToggle = document.getElementById('btn-mic-toggle');
+  var btnGyroToggle = document.getElementById('btn-gyro-toggle');
   var hudMicDot = document.getElementById('hud-mic-dot');
   var modalCodex = document.getElementById('modal-codex');
   var codexListEl = document.getElementById('codex-list');
@@ -202,6 +203,9 @@
     : null;
   var mic = (window.HorrorMic && window.HorrorMic.create)
     ? window.HorrorMic.create()
+    : null;
+  var gyro = (window.HorrorGyro && window.HorrorGyro.create)
+    ? window.HorrorGyro.create()
     : null;
 
   function playVocal(type, x, y, z, intensity) {
@@ -1389,6 +1393,7 @@
     state.px = 2.0;
     state.py = 2.35;
     state.angle = Math.PI / 2;
+    if (gyro && gyro.isEnabled()) gyro.recenter();
     state.walkPhase = 0;
     state.turn180Active = false;
     state.turn180T = 0;
@@ -1638,6 +1643,13 @@
     btnMute.textContent = window.GangAudio.isMuted() ? '\uD83D\uDD07' : '\uD83D\uDD0A';
   }
 
+  function rotateCamera(deltaRad) {
+    if (!deltaRad) return;
+    state.angle += deltaRad;
+    while (state.angle >= Math.PI * 2) state.angle -= Math.PI * 2;
+    while (state.angle < 0) state.angle += Math.PI * 2;
+  }
+
   function triggerTurn180() {
     if (state.mode !== 'playing') return;
     if (state.turn180Active) return;
@@ -1814,6 +1826,7 @@
         state.turn180T = 0;
         if (turnSweepEl) turnSweepEl.classList.remove('active');
         viewportWrap.classList.remove('turning-180');
+        if (gyro && gyro.isEnabled()) gyro.recenter();
       } else {
         var invT = 1 - state.turn180T;
         var easeOut = 1 - invT * invT * invT;
@@ -1821,14 +1834,24 @@
       }
     }
 
-    // 2. Manual rotation (+angle = left, -angle = right)
+    // 2. Manual rotation (+angle = left, -angle = right) & Opt-In Gyroscope Look
     var rotSpeed = 2.15;
-    if (input.left) state.angle += rotSpeed * dt;
-    if (input.right) state.angle -= rotSpeed * dt;
+    if (input.left) rotateCamera(rotSpeed * dt);
+    if (input.right) rotateCamera(-rotSpeed * dt);
+
+    if (gyro && gyro.hasSignal()) {
+      var gyroDx = gyro.consumeDeltaX();
+      if (!state.turn180Active && Math.abs(gyroDx) > 0.01) {
+        var clampedGyroDx = Math.max(-18, Math.min(18, gyroDx));
+        rotateCamera(-clampedGyroDx * 0.022);
+        if (clampedGyroDx > 0.35) state.lastDragDir = 1;
+        else if (clampedGyroDx < -0.35) state.lastDragDir = -1;
+      }
+    }
 
     // Normalize angle
-    if (state.angle > Math.PI * 2) state.angle -= Math.PI * 2;
-    if (state.angle < 0) state.angle += Math.PI * 2;
+    while (state.angle >= Math.PI * 2) state.angle -= Math.PI * 2;
+    while (state.angle < 0) state.angle += Math.PI * 2;
 
     var dirX = Math.cos(state.angle);
     var dirY = Math.sin(state.angle);
@@ -2781,7 +2804,7 @@
     lastDragX = e.clientX;
     if (dx > 1.5) state.lastDragDir = 1;
     else if (dx < -1.5) state.lastDragDir = -1;
-    state.angle -= dx * 0.0085;
+    rotateCamera(-dx * 0.0085);
   });
 
   function endDrag(e) {
@@ -2880,6 +2903,42 @@
     });
   }
 
+  // Opt-In Gyroscope Look Toggle (NEVER auto-prompts on load; iOS requestPermission safe)
+  if (btnGyroToggle) {
+    btnGyroToggle.addEventListener('click', function () {
+      if (!gyro || !gyro.isSupported()) {
+        btnGyroToggle.textContent = '\uD83E\uDDED GYROSCOPE TIDAK DIDUKUNG';
+        btnGyroToggle.setAttribute('aria-pressed', 'false');
+        btnGyroToggle.classList.remove('gyro-active');
+        btnGyroToggle.classList.add('mic-denied');
+        return;
+      }
+      if (gyro.isEnabled()) {
+        gyro.disable();
+        btnGyroToggle.textContent = '\uD83E\uDDED GYROSCOPE: MATI (OPSIONAL)';
+        btnGyroToggle.setAttribute('aria-pressed', 'false');
+        btnGyroToggle.classList.remove('gyro-active', 'mic-denied');
+        return;
+      }
+      btnGyroToggle.textContent = '\uD83E\uDDED MEMINTA IZIN GYROSCOPE...';
+      gyro.enable().then(function (res) {
+        if (res && res.ok) {
+          btnGyroToggle.textContent = '\uD83E\uDDED GYROSCOPE: AKTIF (MIRINGKAN HP)';
+          btnGyroToggle.setAttribute('aria-pressed', 'true');
+          btnGyroToggle.classList.add('gyro-active');
+          btnGyroToggle.classList.remove('mic-denied');
+        } else {
+          btnGyroToggle.textContent = (res && res.status === 'unsupported')
+            ? '\uD83E\uDDED GYROSCOPE TIDAK DIDUKUNG'
+            : '\uD83E\uDDED GYROSCOPE DITOLAK (MODE SENTUH)';
+          btnGyroToggle.setAttribute('aria-pressed', 'false');
+          btnGyroToggle.classList.remove('gyro-active');
+          btnGyroToggle.classList.add('mic-denied');
+        }
+      });
+    });
+  }
+
   // ==================== VISIBILITY CHANGE META-HORROR ====================
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
@@ -2920,6 +2979,14 @@
   buildAssets();
   updateStartMetaUI();
   syncMuteButton();
+  if (window.HorrorShare && window.HorrorShare.attachAuto) {
+    window.HorrorShare.attachAuto({
+      title: 'GANG BUNTU 02:00',
+      code: 'ARSIP #05',
+      ghostKind: 'pocong',
+      storageKey: 'gang_buntu_0200_v1'
+    });
+  }
   setInterval(function () {
     if (state.mode === 'start') {
       startRealClock.textContent = getRealTimeString() + ' WIB';

@@ -84,29 +84,41 @@ function copyRecursive(src, dest, depth = 0, skipDirs = []) {
   }
 }
 
-// 1. Sync @GameHorror2 (6 games)
+// 1. Sync @GameHorror2 (12 games)
 const gh2Source = path.resolve(projectRoot, '..', 'GameHorror2');
 const gh2Target = path.resolve(projectRoot, 'public', 'games', 'gamehorror2');
 if (fs.existsSync(gh2Source)) {
   fs.mkdirSync(gh2Target, { recursive: true });
   copyRecursive(gh2Source, gh2Target);
-  console.log(`[sync-games] Synced @GameHorror2 -> ${gh2Target}`);
+  console.log(`[sync-games] Synced @GameHorror2 (12 games) -> ${gh2Target}`);
 } else {
   console.log(`[sync-games] Skipping @GameHorror2 (source not found, using committed build)`);
 }
 
-// 2. Sync Games Horror (4 3D First-Person games)
+// 2. Sync Games Horror (only ready playable builds with index.html or game.js)
 const gh1Source = path.resolve(projectRoot, '..', 'Games Horror');
 const gh1Target = path.resolve(projectRoot, 'public', 'games', 'games-horror');
 if (fs.existsSync(gh1Source)) {
   fs.mkdirSync(gh1Target, { recursive: true });
-  copyRecursive(gh1Source, gh1Target, 0, ['reports', 'research_notes']);
+  const skipGh1 = ['reports', 'research_notes'];
+  for (const entry of fs.readdirSync(gh1Source, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name.startsWith('.') || skipGh1.includes(entry.name)) continue;
+    const sub = path.join(gh1Source, entry.name);
+    const hasEntry = fs.existsSync(path.join(sub, 'index.html')) || fs.existsSync(path.join(sub, 'game.js'));
+    if (!hasEntry) {
+      skipGh1.push(entry.name);
+      const staleDir = path.join(gh1Target, entry.name);
+      if (fs.existsSync(staleDir)) fs.rmSync(staleDir, { recursive: true, force: true });
+    }
+  }
+  copyRecursive(gh1Source, gh1Target, 0, skipGh1);
   // Ensure Langsir has its full runnable index.html wrapper
   const langsirIndex = path.join(gh1Target, 'langsir', 'index.html');
   if (fs.existsSync(path.join(gh1Target, 'langsir', 'game.js')) && !fs.existsSync(langsirIndex)) {
     fs.writeFileSync(langsirIndex, LANGSIR_INDEX_HTML, 'utf8');
   }
-  console.log(`[sync-games] Synced Games Horror (4 3D games) -> ${gh1Target}`);
+  const syncedCount = fs.readdirSync(gh1Target, { withFileTypes: true }).filter((e) => e.isDirectory()).length;
+  console.log(`[sync-games] Synced Games Horror (${syncedCount} ready games) -> ${gh1Target}`);
 } else {
   console.log(`[sync-games] Skipping Games Horror (source not found, using committed build)`);
 }

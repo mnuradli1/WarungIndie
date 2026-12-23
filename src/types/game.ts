@@ -3,6 +3,7 @@ export type GamePlayMode = 'web-free' | 'external-web' | 'web-demo' | 'download-
 export type GameStatus =
   | 'In Development (@GameHorror2)'
   | 'Full Web Release (Games Horror 3D)'
+  | 'Full Web Release (Games Horror)'
   | 'Playable Beta'
   | 'Full Release'
   | 'Coming Soon';

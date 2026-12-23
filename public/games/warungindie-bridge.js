@@ -24,7 +24,13 @@
     { match: 'kampung-kosong', id: 'kampung-kosong', storage: 'kk_save' },
     { match: 'langsir', id: 'langsir', storage: 'ls_save' },
     { match: 'malam-ketujuh', id: 'malam-ketujuh', storage: 'mk_save' },
-    { match: 'pos-ronda', id: 'pos-ronda', storage: 'pr_save' }
+    { match: 'pos-ronda', id: 'pos-ronda', storage: 'pr_save' },
+    { match: 'dalang-terakhir', id: 'dalang-terakhir', storage: 'dt_save' },
+    { match: 'foto-arwah', id: 'foto-arwah', storage: 'fa_save' },
+    { match: 'grup-keluarga', id: 'masih-mengetik', storage: 'mm_save' },
+    { match: 'pabrik-gula', id: 'musim-giling', storage: 'mg_save' },
+    { match: 'ruang-pantau', id: 'ruang-pantau', storage: 'rp_save' },
+    { match: 'sumur-tua', id: 'sumur-tua', storage: 'st_save' }
   ];
 
   var gameMeta = GAME_MAP.find(function (g) {
@@ -317,6 +323,97 @@
         if (isVisible('book')) unlock('pr-buku-warga');
         if (clock >= '02:00') unlock('pr-late-night');
       }
+    } else if (gameId === 'dalang-terakhir') {
+      clock = txt('jd') || 'KELIR';
+      primaryLabel = 'Pentas';
+      primaryValue = isVisible('pilih') ? 'Pilih Wayang' : 'Saron 8-Beat';
+      secondaryLabel = 'Blencong';
+      secondaryValue = isVisible('henti') ? 'Jeda Kelir' : 'Menyala';
+      if (!isVisible('menu')) {
+        status = 'playing';
+        unlock('dt-open-kelir');
+        if (isVisible('pilih')) unlock('dt-kayon-choice');
+      }
+      var dtEnds = readStorage('dt_ends');
+      if (Array.isArray(dtEnds) && dtEnds.length > 0) {
+        status = 'victory';
+        unlock('dt-ending');
+        if (dtEnds.length >= 2) unlock('dt-master-dalang');
+      }
+    } else if (gameId === 'foto-arwah') {
+      var faInfo = txt('info').split('\n');
+      clock = 'KAMERA';
+      primaryLabel = 'Klise';
+      primaryValue = faInfo[0] || '0/5 Film';
+      secondaryLabel = 'Lensa';
+      secondaryValue = isVisible('vf') ? 'Bidik Aktif' : (faInfo[1] || 'Studio Lama');
+      if (!isVisible('menu')) {
+        status = 'playing';
+        unlock('fa-enter-studio');
+        if (isVisible('vf')) unlock('fa-first-frame');
+        if (isVisible('read')) unlock('fa-darkroom-notes');
+      }
+      var faEnds = readStorage('fa_ends');
+      if (Array.isArray(faEnds) && faEnds.length > 0) { status = 'victory'; unlock('fa-ending'); }
+    } else if (gameId === 'masih-mengetik') {
+      clock = txt('jam') || '23:41';
+      primaryLabel = 'Baterai';
+      primaryValue = txt('bt') || '100%';
+      secondaryLabel = 'Layar HP';
+      secondaryValue = isVisible('mati') ? 'Layar Mati' : (isVisible('sPintu') ? 'Kamera Pintu' : 'Grup Keluarga');
+      if (!isVisible('menu')) {
+        status = 'playing';
+        unlock('mm-open-chat');
+        if (isVisible('sPintu')) unlock('mm-door-cam');
+        if (isVisible('mati')) unlock('mm-screen-off');
+      }
+      var mmEnds = readStorage('mm_ends');
+      if (Array.isArray(mmEnds) && mmEnds.length > 0) { status = 'victory'; unlock('mm-ending'); }
+    } else if (gameId === 'musim-giling') {
+      var mgInfo = txt('info').split('\n');
+      clock = '1997';
+      primaryLabel = 'Pabrik';
+      primaryValue = mgInfo[0] || 'Ruang Giling';
+      secondaryLabel = 'Status';
+      secondaryValue = isVisible('celah') ? 'Bersembunyi' : (mgInfo[1] || 'Waspada Mandor');
+      if (!isVisible('menu')) {
+        status = 'playing';
+        unlock('mg-enter-mill');
+        if (isVisible('celah')) unlock('mg-first-hide');
+        if (isVisible('read')) unlock('mg-mill-map');
+      }
+      var mgEnds = readStorage('mg_ends');
+      if (Array.isArray(mgEnds) && mgEnds.length > 0) { status = 'victory'; unlock('mg-ending'); }
+    } else if (gameId === 'ruang-pantau') {
+      clock = txt('jam') || '00:00';
+      var rpInfo = txt('info').split('\n');
+      primaryLabel = 'Kamera';
+      primaryValue = txt('lab') || rpInfo[0] || 'Pos Pantau';
+      secondaryLabel = 'Monitor';
+      secondaryValue = isVisible('mon') ? '8-Cam CCTV' : 'Meja Jaga';
+      if (!isVisible('menu')) {
+        status = 'playing';
+        unlock('rp-start-shift');
+        if (isVisible('mon')) unlock('rp-open-cctv');
+        if (isVisible('read')) unlock('rp-buku-jaga');
+      }
+      var rpEnds = readStorage('rp_ends');
+      if (Array.isArray(rpEnds) && rpEnds.length > 0) { status = 'victory'; unlock('rp-ending'); }
+    } else if (gameId === 'sumur-tua') {
+      var stInfo = txt('info').split('\n');
+      clock = 'SUMUR';
+      primaryLabel = 'Kedalaman';
+      primaryValue = stInfo[0] || 'Bibir Sumur';
+      secondaryLabel = 'Lentera';
+      secondaryValue = stInfo[1] || 'Minyak & Kewarasan';
+      if (!isVisible('menu')) {
+        status = 'playing';
+        unlock('st-descend');
+        if (isVisible('read')) unlock('st-father-book');
+      }
+      if (save && (save.torches >= 2 || save.depth >= 2)) unlock('st-deep-water');
+      var stEnds = readStorage('st_ends');
+      if (Array.isArray(stEnds) && stEnds.length > 0) { status = 'victory'; unlock('st-ending'); }
     }
 
     post({

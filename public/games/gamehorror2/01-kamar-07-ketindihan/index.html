@@ -49,6 +49,9 @@
         <button id="btn-mic-toggle" class="btn-mic-pill" type="button" aria-pressed="false">
           🎙️ MODE MIKROFON: MATI (OPSIONAL)
         </button>
+        <button id="btn-gyro-toggle" class="btn-mic-pill btn-gyro-pill" type="button" aria-pressed="false">
+          🧭 GYROSCOPE: MATI (OPSIONAL)
+        </button>
         <button id="btn-start" class="btn-primary-horror" type="button">
           MULAI MALAM INI (02:00)
         </button>
@@ -202,6 +205,11 @@
             <!-- Quick pan arrow taps for one-hand / desktop convenience -->
             <button id="btn-pan-left" class="pan-edge-btn pan-left" type="button" aria-label="Lihat Kiri">‹</button>
             <button id="btn-pan-right" class="pan-edge-btn pan-right" type="button" aria-label="Lihat Kanan">›</button>
+
+            <!-- Tiny Gyroscope recenter button (shown only when opt-in Gyro is active) -->
+            <button id="btn-gyro-recenter" class="btn-gyro-recenter" type="button" aria-label="Pusatkan Ulang Gyroscope" title="Pusatkan ulang kamera Gyroscope" hidden>
+              🧭 PUSATKAN
+            </button>
           </div>
 
           <!-- Bottom Room Thumb Controls -->
@@ -333,6 +341,8 @@
   <script src="../shared/horror-fx.js" defer></script>
   <script src="../shared/horror-audio-pro.js" defer></script>
   <script src="../shared/horror-mic.js" defer></script>
+  <script src="../shared/horror-gyro.js" defer></script>
+  <script src="../shared/horror-share.js" defer></script>
   <script defer src="audio.js"></script>
   <script defer src="game.js"></script>
   <script defer src="../../warungindie-bridge.js"></script>

@@ -16,6 +16,16 @@ const BASE = 'http://localhost:5173';
 const PORT = 9231;
 
 const ONLY_NEW = process.argv.includes('--new-only');
+const ONLY_GH6 = process.argv.includes('--gh6');
+
+const GH6_TARGETS = [
+  { id: 'dalang-terakhir', url: `${BASE}/games/games-horror/dalang-terakhir/index.html`, startSel: '#bPlay', w: 1280, h: 720, skipCards: true },
+  { id: 'foto-arwah', url: `${BASE}/games/games-horror/foto-arwah/index.html`, startSel: '#bPlay', w: 1280, h: 720, skipCards: true },
+  { id: 'grup-keluarga', url: `${BASE}/games/games-horror/grup-keluarga/index.html`, startSel: '#bPlay', w: 960, h: 540, skipCards: false },
+  { id: 'pabrik-gula', url: `${BASE}/games/games-horror/pabrik-gula/index.html`, startSel: '#bPlay', w: 1280, h: 720, skipCards: true },
+  { id: 'ruang-pantau', url: `${BASE}/games/games-horror/ruang-pantau/index.html`, startSel: '#bPlay', w: 1280, h: 720, skipCards: true },
+  { id: 'sumur-tua', url: `${BASE}/games/games-horror/sumur-tua/index.html`, startSel: '#bPlay', w: 1280, h: 720, skipCards: true },
+];
 
 const NEW_TARGETS = [
   { id: 'gema-bunker-belanda', url: `${BASE}/games/gamehorror2/07-gema-bunker-belanda/index.html`, startSel: '#btn-start', w: 960, h: 540 },
@@ -40,7 +50,7 @@ const ALL_TARGETS = [
   { id: 'pos-ronda', url: `${BASE}/games/games-horror/pos-ronda/index.html`, startSel: '#bPlay', w: 1280, h: 720, skipCards: true },
 ];
 
-const TARGETS = ONLY_NEW ? NEW_TARGETS : ALL_TARGETS;
+const TARGETS = ONLY_GH6 ? GH6_TARGETS : ONLY_NEW ? NEW_TARGETS : [...ALL_TARGETS, ...GH6_TARGETS];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 class CDPClient {

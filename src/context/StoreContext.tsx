@@ -57,13 +57,19 @@ interface StoreContextValue extends StoreState {
   getGameAchievementProgress: (gameId: string) => { unlocked: number; total: number };
 }
 
-const STORAGE_KEY = 'warungindie_store_v4';
+const STORAGE_KEY = 'warungindie_store_v5';
 
 const defaultLibrary: Record<string, LibraryEntry> = {
   'kampung-kosong': { gameId: 'kampung-kosong', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
   langsir: { gameId: 'langsir', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'malam-ketujuh': { gameId: 'malam-ketujuh', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'pos-ronda': { gameId: 'pos-ronda', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'dalang-terakhir': { gameId: 'dalang-terakhir', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'foto-arwah': { gameId: 'foto-arwah', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'masih-mengetik': { gameId: 'masih-mengetik', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'musim-giling': { gameId: 'musim-giling', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'ruang-pantau': { gameId: 'ruang-pantau', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'sumur-tua': { gameId: 'sumur-tua', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'kamar-07-ketindihan': { gameId: 'kamar-07-ketindihan', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'kosan-meteran-mati': { gameId: 'kosan-meteran-mati', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'hp-hilang-kamar-07': { gameId: 'hp-hilang-kamar-07', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },

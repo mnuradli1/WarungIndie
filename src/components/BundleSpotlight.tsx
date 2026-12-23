@@ -8,6 +8,12 @@ export const BundleSpotlight: React.FC = () => {
 
   const allOwned = bundle.gameIds.every((id) => isOwnedPaid(id));
   const offerGames = games.filter((g) => g.discountPercent && g.id !== 'kamar-07-ketindihan').slice(0, 2);
+  const gh1Count = games.filter((g) => g.sessionSource === 'Games Horror').length;
+  const gh2Count = games.filter((g) => g.sessionSource === '@GameHorror2').length;
+  const totalBundleGames = bundle.gameIds.length;
+  const totalAchievements = games
+    .filter((g) => bundle.gameIds.includes(g.id))
+    .reduce((sum, g) => sum + g.achievements.length, 0);
 
   return (
     <section>
@@ -37,17 +43,17 @@ export const BundleSpotlight: React.FC = () => {
               className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
             />
             <span className="absolute top-2 left-2 rounded-[2px] bg-[#171a21]/90 px-2 py-0.5 font-mono-tech text-[10px] font-bold text-[#f5a623]">
-              PAKET 16 GAME • HORROR COMPLETE
+              PAKET {totalBundleGames} GAME • HORROR COMPLETE
             </span>
           </div>
 
           <div className="flex flex-1 flex-col justify-between p-3.5">
             <div>
               <div className="text-[12px] font-semibold tracking-wide text-white uppercase">
-                HORROR COMPLETE PACK (16 GAME)
+                HORROR COMPLETE PACK ({totalBundleGames} GAME)
               </div>
               <p className="mt-1 text-[11px] leading-snug text-[#acdbf5]">
-                4 Game 3D Games Horror + 12 Game @GameHorror2 + 64 Pencapaian WarungIndie.
+                {gh1Count} Game Games Horror + {gh2Count} Game @GameHorror2 + {totalAchievements} Pencapaian WarungIndie.
               </p>
             </div>
 

@@ -11,6 +11,7 @@
   const FX = window.HorrorFX || null;
   var proAudio = window.HorrorAudioPro ? window.HorrorAudioPro.create("kosan") : null;
   var micSensor = window.HorrorMic ? window.HorrorMic.create() : null;
+  var gyroSensor = window.HorrorGyro ? window.HorrorGyro.create({ maxDeg: 30, deadzone: 1.6, smooth: 0.22 }) : null;
   const darkAdapt = FX && FX.createDarkAdaptation ? FX.createDarkAdaptation() : null;
   const peripheral = FX && FX.createPeripheralController ? FX.createPeripheralController() : null;
 
@@ -29,6 +30,7 @@
   const realClockLabel = $("real-clock-label");
   const returningMemory = $("returning-memory");
   const btnMicToggle = $("btn-mic-toggle");
+  const btnGyroToggle = $("btn-gyro-toggle");
   const btnStart = $("btn-start");
   const btnRetry = $("btn-retry");
   const btnPlayAgain = $("btn-play-again");
@@ -109,6 +111,7 @@
   const eyesClosedLabel = $("eyes-closed-label");
   const btnPanLeft = $("btn-pan-left");
   const btnPanRight = $("btn-pan-right");
+  const btnGyroRecenter = $("btn-gyro-recenter");
   const btnFlash = $("btn-flash");
   const flashSub = $("flash-sub");
   const flashCdBar = $("flash-cd-bar");
@@ -291,9 +294,12 @@
       // Room camera & controls
       pan: 0.0, // -1.0 (Jendela) .. +1.0 (Pintu)
       targetPan: 0.0,
+      gyroOffset: 0.0,
       dragging: false,
       dragStartX: 0,
       dragStartPan: 0,
+      dragMoved: false,
+      lastCanvasTapTs: 0,
       hasPanned: false,
 
       flashIntensity: 0, // 0..1 visual brightness
@@ -719,6 +725,13 @@
       updateBadges();
     } else {
       dotKamar.hidden = true;
+      if (gyroSensor && gyroSensor.isEnabled()) {
+        gyroSensor.recenter();
+        state.gyroOffset = state.targetPan;
+      }
+      if (btnGyroRecenter) {
+        btnGyroRecenter.hidden = !(gyroSensor && gyroSensor.isEnabled());
+      }
     }
   }
 
@@ -2734,6 +2747,23 @@
         }
       }
 
+      // Opt-In Gyroscope Look smooth bedroom panning (Jendela ← Lemari → Pintu)
+      if (
+        gyroSensor &&
+        gyroSensor.isEnabled() &&
+        gyroSensor.hasSignal() &&
+        state.mode === "kamar" &&
+        !state.dragging &&
+        !state.eyesHeld
+      ) {
+        const gx = gyroSensor.getNormX();
+        state.targetPan = Math.max(-1, Math.min(1, state.gyroOffset + gx));
+        if (!state.hasPanned && Math.abs(gx) > 0.2) {
+          state.hasPanned = true;
+          panHint.style.opacity = "0";
+        }
+      }
+
       // Peripheral silent 0.35s edge apparition controller
       if (peripheral && state.mode === "kamar" && state.eyelidProgress < 0.6) {
         const lookingSide = state.pan < -0.52 ? -1 : state.pan > 0.52 ? 1 : 0;
@@ -2779,6 +2809,12 @@
     }
     if (peripheral) peripheral.reset();
     if (micLiveDot) micLiveDot.hidden = !(micSensor && micSensor.isEnabled());
+    if (gyroSensor && gyroSensor.isEnabled()) {
+      gyroSensor.recenter();
+    }
+    if (btnGyroRecenter) {
+      btnGyroRecenter.hidden = !(gyroSensor && gyroSensor.isEnabled());
+    }
     AudioFX.onHeartbeatCallback = () => {
       if (state) state.heartPulse = 1.0;
       heartIcon.classList.add("beat");
@@ -2804,6 +2840,10 @@
     edgeCueRight.classList.remove("active");
     edgeCueTop.classList.remove("active", "amber");
     switchKamar.classList.remove("threat-pulse");
+    panHint.textContent =
+      gyroSensor && gyroSensor.isEnabled()
+        ? "🧭 Miringkan HP • Ketuk 2x untuk pusatkan"
+        : "◀ Geser layar untuk melihat sekitar ▶";
     panHint.style.opacity = "1";
     signalStatusEl.textContent = "Sinyal Lemah";
     signalStatusEl.style.color = "";
@@ -2874,6 +2914,64 @@
     });
   }
 
+  // Opt-In Gyroscope Look Toggle (NEVER auto-prompt on load; iOS requestPermission safe)
+  if (btnGyroToggle) {
+    btnGyroToggle.addEventListener("click", () => {
+      if (!gyroSensor) {
+        btnGyroToggle.textContent = "🧭 GYROSCOPE TIDAK DIDUKUNG";
+        btnGyroToggle.classList.add("denied");
+        return;
+      }
+      if (gyroSensor.isEnabled()) {
+        gyroSensor.disable();
+        btnGyroToggle.textContent = "🧭 GYROSCOPE: MATI (OPSIONAL)";
+        btnGyroToggle.setAttribute("aria-pressed", "false");
+        btnGyroToggle.classList.remove("active", "denied");
+        if (btnGyroRecenter) btnGyroRecenter.hidden = true;
+        return;
+      }
+      btnGyroToggle.textContent = "🧭 MEMINTA IZIN GYROSCOPE...";
+      btnGyroToggle.disabled = true;
+      gyroSensor.enable().then((res) => {
+        btnGyroToggle.disabled = false;
+        if (res && res.ok) {
+          btnGyroToggle.textContent = "🧭 GYROSCOPE: AKTIF (MIRINGKAN HP)";
+          btnGyroToggle.setAttribute("aria-pressed", "true");
+          btnGyroToggle.classList.add("active");
+          btnGyroToggle.classList.remove("denied");
+          if (btnGyroRecenter && state && state.phase === "playing") {
+            btnGyroRecenter.hidden = false;
+          }
+        } else if (res && res.status === "unsupported") {
+          btnGyroToggle.textContent = "🧭 GYROSCOPE TIDAK DIDUKUNG";
+          btnGyroToggle.setAttribute("aria-pressed", "false");
+          btnGyroToggle.classList.remove("active");
+          btnGyroToggle.classList.add("denied");
+        } else {
+          btnGyroToggle.textContent = "🧭 IZIN GYROSCOPE DITOLAK (MATI)";
+          btnGyroToggle.setAttribute("aria-pressed", "false");
+          btnGyroToggle.classList.remove("active");
+          btnGyroToggle.classList.add("denied");
+        }
+      });
+    });
+  }
+
+  function recenterGyro(showFeedback) {
+    if (!gyroSensor || !gyroSensor.isEnabled() || !state) return;
+    gyroSensor.recenter();
+    state.gyroOffset = 0;
+    state.targetPan = 0;
+    AudioFX.tapHaptic();
+    if (showFeedback && state.mode === "kamar") {
+      showRoomWhisper("🧭 Kamera Gyroscope dipusatkan ulang.", 1600);
+    }
+  }
+
+  if (btnGyroRecenter) {
+    btnGyroRecenter.addEventListener("click", () => recenterGyro(true));
+  }
+
   btnStart.addEventListener("click", startGame);
   btnRetry.addEventListener("click", startGame);
   btnPlayAgain.addEventListener("click", startGame);
@@ -2920,6 +3018,7 @@
     state.dragging = true;
     state.dragStartX = e.clientX;
     state.dragStartPan = state.targetPan;
+    state.dragMoved = false;
     if (roomCanvas.setPointerCapture) {
       try { roomCanvas.setPointerCapture(e.pointerId); } catch (err) {}
     }
@@ -2928,6 +3027,7 @@
   roomCanvas.addEventListener("pointermove", (e) => {
     if (!state || !state.dragging) return;
     const dx = e.clientX - state.dragStartX;
+    if (Math.abs(dx) > 10) state.dragMoved = true;
     // Natural drag: swipe left to look right (like turning head / dragging panorama)
     const sensitivity = 1 / Math.max(120, roomCanvas.clientWidth * 0.55);
     state.targetPan = Math.max(-1, Math.min(1, state.dragStartPan - dx * sensitivity));
@@ -2938,7 +3038,24 @@
   });
 
   const endDrag = () => {
-    if (state) state.dragging = false;
+    if (!state) return;
+    const wasTap = state.dragging && !state.dragMoved;
+    state.dragging = false;
+    if (gyroSensor && gyroSensor.isEnabled()) {
+      if (wasTap) {
+        const now = performance.now();
+        if (now - state.lastCanvasTapTs < 320) {
+          state.lastCanvasTapTs = 0;
+          recenterGyro(true);
+          return;
+        }
+        state.lastCanvasTapTs = now;
+      } else if (gyroSensor.hasSignal()) {
+        // Rebase gyro around manual drag destination so touch-drag overrides seamlessly
+        gyroSensor.recenter();
+        state.gyroOffset = state.targetPan;
+      }
+    }
   };
   roomCanvas.addEventListener("pointerup", endDrag);
   roomCanvas.addEventListener("pointercancel", endDrag);
@@ -2947,11 +3064,19 @@
   btnPanLeft.addEventListener("click", () => {
     if (!state || state.eyesHeld) return;
     state.targetPan = Math.max(-1, state.targetPan - 0.65);
+    if (gyroSensor && gyroSensor.isEnabled() && gyroSensor.hasSignal()) {
+      gyroSensor.recenter();
+      state.gyroOffset = state.targetPan;
+    }
     panHint.style.opacity = "0";
   });
   btnPanRight.addEventListener("click", () => {
     if (!state || state.eyesHeld) return;
     state.targetPan = Math.min(1, state.targetPan + 0.65);
+    if (gyroSensor && gyroSensor.isEnabled() && gyroSensor.hasSignal()) {
+      gyroSensor.recenter();
+      state.gyroOffset = state.targetPan;
+    }
     panHint.style.opacity = "0";
   });
 
@@ -3020,9 +3145,17 @@
     } else if (state.mode === "kamar") {
       if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
         state.targetPan = Math.max(-1, state.targetPan - 0.45);
+        if (gyroSensor && gyroSensor.isEnabled() && gyroSensor.hasSignal()) {
+          gyroSensor.recenter();
+          state.gyroOffset = state.targetPan;
+        }
         panHint.style.opacity = "0";
       } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
         state.targetPan = Math.min(1, state.targetPan + 0.45);
+        if (gyroSensor && gyroSensor.isEnabled() && gyroSensor.hasSignal()) {
+          gyroSensor.recenter();
+          state.gyroOffset = state.targetPan;
+        }
         panHint.style.opacity = "0";
       } else if (e.key === "f" || e.key === "F") {
         triggerFlash();
@@ -3082,4 +3215,13 @@
   loadMutePref();
   updateStartMetaFlavor();
   setInterval(updateStartMetaFlavor, 30000);
+
+  if (window.HorrorShare && typeof window.HorrorShare.attachAuto === "function") {
+    window.HorrorShare.attachAuto({
+      title: "KAMAR 07: KETINDIHAN",
+      code: "ARSIP #01",
+      ghostKind: "upside_down",
+      storageKey: STORAGE_KEY,
+    });
+  }
 })();

@@ -27,6 +27,9 @@ Seluruh 12 game ditenagai oleh 3 engine *pure code* super ringan (~48 KB total, 
 - `shared/horror-fx.js` — Tekstur grunge prosedural (*plaster, wood, fabric, tile, rust*), Bayer 4×4 dithering, film grain + VHS/PS1/Bodycam/Chiaroscuro post-pass, *Dark Adaptation*, animasi hantu patah-patah 6–7 FPS, renderer **Chiaroscuro Ghost**, *Peripheral Ghost*, dan jumpscare sinematik multi-frame.
 - `shared/horror-audio-pro.js` — **HRTF 3D Binaural**, 7 preset **ConvolverNode Room Reverb** sintetis (`kosan, hospital, bunker, morgue, train, forest_booth, alley`), **3-Formant Human Vocal Horror** (bisikan dekat, tawa Kuntilanak, tangisan jauh, erangan, jeritan), *Vacuum Silence*, *False Acoustic Cues*, dan *Infrasound* 34–38 Hz.
 - `shared/horror-mic.js` — Sensor **Mikrofon HP Opt-In** (aktif di 8 game stealth/hening: `01, 02, 05, 06, 07, 08, 11, 12`) dengan auto-kalibrasi kebisingan ruangan & fallback aman.
+- `shared/horror-gyro.js` — Sensor **Gyroscope Look Opt-In** (`DeviceOrientationEvent`, iOS `requestPermission` safe, auto-center) untuk game sudut pandang ruang (`01, 05, 06`).
+- `shared/horror-share.js` — Generator **Kartu Sertifikat Nyali PNG 9:16** (*Polaroid/CCTV*, Web Share API + fallback unduh, branded `WarungIndie.com` + `postMessage` iframe-ready) di layar Victory/Game Over seluruh 12 game.
+- `shared/hub-epilogue.js` — Sistem **15 Medali Nyali Antologi** dan **Epilog Meta-Horror Rahasia "Pintu 00:00 — Arsip Terakhir"** di Hub utama.
 
 ## Cara Menjalankan
 

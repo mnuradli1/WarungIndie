@@ -409,6 +409,13 @@ body {
   color: #d9b980;
 }
 
+.btn-gyro-pill.active {
+  background: rgba(44, 128, 168, 0.22);
+  border-color: rgba(112, 204, 245, 0.62);
+  color: #d6f1ff;
+  box-shadow: 0 0 16px rgba(72, 168, 214, 0.28);
+}
+
 .btn-primary-horror {
   width: 100%;
   padding: 15px 18px;
@@ -1242,6 +1249,29 @@ body {
 
 .pan-left { left: 4px; }
 .pan-right { right: 4px; }
+
+.btn-gyro-recenter {
+  position: absolute;
+  top: 38px;
+  right: 10px;
+  z-index: 6;
+  padding: 4px 9px;
+  border-radius: 99px;
+  border: 1px solid rgba(118, 202, 240, 0.42);
+  background: rgba(8, 15, 22, 0.78);
+  color: #cbeaff;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.btn-gyro-recenter:active {
+  transform: scale(0.94);
+  background: rgba(34, 78, 108, 0.85);
+}
 
 /* Bottom Room Action Controls */
 .room-controls {
