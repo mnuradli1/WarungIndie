@@ -20,24 +20,7 @@ const ID_TEXT_LANG = [
 export const FEATURED_GAME_ID = 'sketsa';
 
 /** Game yang disembunyikan sementara. Hapus id dari daftar ini untuk menampilkannya lagi. */
-export const HIDDEN_GAME_IDS: string[] = [
-  'kamar-07-ketindihan',
-  'kosan-meteran-mati',
-  'hp-hilang-kamar-07',
-  'cctv-pos-ronda',
-  'gang-buntu-0200',
-  'ketindihan-0230',
-  'gema-bunker-belanda',
-  'sightjack-bangsal-13',
-  'shift-kamar-jenazah',
-  'meja-jelangkung-lilin',
-  'kereta-terakhir-06',
-  'siaran-996fm-malam',
-  'lingkaran-lilin-coop',
-  'alas-roban-0100',
-  'angkringan-0200',
-  'petak-umpet-boneka',
-];
+export const HIDDEN_GAME_IDS: string[] = [];
 
 export const GAMES: Game[] = [
   // =========================================================================
