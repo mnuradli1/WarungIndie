@@ -16,11 +16,481 @@ const ID_TEXT_LANG = [
   { name: 'English', ui: false, audio: false, sub: false },
 ];
 
+/** Game yang tampil besar di beranda. */
+export const FEATURED_GAME_ID = 'sketsa';
+
+/** Game yang disembunyikan sementara. Hapus id dari daftar ini untuk menampilkannya lagi. */
+export const HIDDEN_GAME_IDS: string[] = [
+  'kamar-07-ketindihan',
+  'kosan-meteran-mati',
+  'hp-hilang-kamar-07',
+  'cctv-pos-ronda',
+  'gang-buntu-0200',
+  'ketindihan-0230',
+  'gema-bunker-belanda',
+  'sightjack-bangsal-13',
+  'shift-kamar-jenazah',
+  'meja-jelangkung-lilin',
+  'kereta-terakhir-06',
+  'siaran-996fm-malam',
+  'lingkaran-lilin-coop',
+  'alas-roban-0100',
+  'angkringan-0200',
+  'petak-umpet-boneka',
+];
+
 export const GAMES: Game[] = [
   // =========================================================================
-  // KOLEKSI GAMESHORROR3 (3 GAME LIVE)
+  // KOLEKSI GAMESHORROR3 (7 GAME LIVE)
   // Game baru: belum punya ulasan atau data pemain, jadi angkanya memang nol.
   // =========================================================================
+  {
+    id: 'genggam',
+    slug: 'genggam',
+    title: 'Genggam',
+    subtitle: 'Horor Orang Pertama — Genggam Tangan Adikmu, dan Pastikan Itu Tangannya',
+    episodeCode: '3D FP • GAMESHORROR3',
+    anthology: 'Koleksi GamesHorror3',
+    sessionSource: 'GamesHorror3',
+    developer: 'Senju Studio',
+    publisher: 'WarungIndie Originals',
+    releaseDate: 'Des 2026 (Web Build)',
+    status: 'Full Web Release (GamesHorror3)',
+    playMode: 'web-free',
+    playUrl: '/games/gameshorror3/genggam/index.html',
+    preferredViewport: 'desktop',
+    deviceOptimization: 'desktop',
+    bothDevices: true,
+    deviceNote: 'PC: WASD + Mouse, tahan klik untuk menggenggam. HP: tombol sentuh, posisi mendatar',
+    coverImage: '/art/genggam.jpg',
+    screenshots: [
+      {
+        src: '/art/genggam.jpg',
+        caption: 'Menggandeng Rara lewat lorong rumah Nenek, diambil langsung dari dalam game.',
+        badge: 'IN-GAME',
+      },
+      {
+        src: '/screenshots/genggam-1.jpg',
+        caption: 'Layar Utama — Sebuah tangan terulur dari gelap. Tahan untuk menggenggamnya.',
+        badge: 'MENU LIVE',
+      },
+      {
+        src: '/screenshots/genggam-2.jpg',
+        caption: 'Gameplay First-Person — Dua tangan di balik sprei. Hanya satu milik Rara.',
+        badge: 'GAMEPLAY LIVE',
+      },
+    ],
+    taglineQuote: '“Listrik mati di rumah Nenek. Tahan klik kiri untuk menggenggam tangan adikmu.”',
+    storySections: [
+      {
+        heading: 'Pukul 01.40, Rumah Nenek',
+        body: 'Ayah dan Ibu mengantar Nenek ke rumah sakit. Kamu menjaga Rara, adikmu. Ia minta ditemani ke kamar mandi, lalu listrik padam.',
+      },
+      {
+        heading: 'Sebuah Tangan',
+        body: 'Di dalam gelap ada tangan kecil yang mencari tanganmu. Selama kamu menggenggamnya, langkah kaki itu berhenti. Lalu Rara memanggilmu dari lantai atas.',
+      },
+      {
+        heading: 'Ingat Cara Ia Membalas',
+        body: 'Rara selalu membalas remasanmu lebih satu, dan kamu sendiri yang memasang plester di jarinya. Kamu akan butuh dua ingatan itu.',
+      },
+    ],
+    contentWarning:
+      'Untuk usia 18 tahun ke atas. Ceritanya tentang anak kecil yang berada dalam bahaya. Sebagian besar sangat gelap, dengan satu kilatan lampu dan satu bunyi mendadak yang bisa dilembutkan di layar peringatan.',
+    languages: ID_LANG,
+    accentColor: 'amber',
+    shortDescription:
+      'Listrik mati di rumah Nenek. Tahan tombol untuk menggenggam tangan adikmu, dan pastikan yang kamu genggam memang dia.',
+    fullDescription: [
+      'Genggam adalah horor orang pertama dengan satu tombol utama: tahan untuk menggandeng, lepas untuk melepas.',
+      'Tidak ada mati atau kalah. Pilihanmu mengubah akhir cerita, lalu Jejak malam memperlihatkan apa yang sebenarnya terjadi.',
+    ],
+    rulesOrFeatures: [
+      'Tahan klik kiri atau Spasi untuk menggenggam tangan.',
+      'Remas (klik kanan atau F) dan hitung balasannya.',
+      'Lepaskan genggaman untuk benda yang butuh dua tangan.',
+      'Ada tiga akhir cerita, ditutup dengan peta perjalananmu malam itu.',
+    ],
+    genres: ['Horor', 'First-Person', 'Psikologis', 'Misteri'],
+    tags: ['Main di Web', '3D First-Person', 'Cerita', 'Multi-Ending', 'GamesHorror3'],
+    priceIdr: 0,
+    webPlayFree: true,
+    ratingPercent: 0,
+    reviewLabel: 'Belum ada ulasan',
+    reviewCount: 0,
+    activePlayers: 0,
+    estimatedDuration: '± 10 Menit (perkiraan)',
+    scareLevel: 5,
+    difficultyLabel: 'Santai',
+    endingsLabel: '3 Akhir Cerita',
+    specs: {
+      engine: 'Three.js (WebGL 2) + audio terekam',
+      size: '± 2,4 MB',
+      controls: 'WASD + Mouse + tahan klik kiri/Spasi + klik kanan/F + E, atau layar sentuh',
+      audio: 'Headphone disarankan (audio spasial)',
+      platforms: ['Web Browser (PC & Laptop)', 'Browser HP & tablet (posisi mendatar)'],
+      minSystem: 'Browser dengan WebGL 2',
+      recSystem: 'Chrome/Edge, GPU aktif, headphone stereo',
+    },
+    keymaps: [
+      { key: 'W A S D + Mouse', action: 'Berjalan & melihat' },
+      { key: 'Tahan klik kiri / Spasi', action: 'Menggenggam tangan' },
+      { key: 'Klik kanan / F', action: 'Meremas' },
+      { key: 'E / Esc', action: 'Memakai benda / jeda' },
+    ],
+    achievements: [
+      { id: 'gg-mulai', title: 'Pukul 01.40', description: 'Mulai menjaga Rara di rumah Nenek.', rarity: 'Umum', icon: '🩹' },
+      { id: 'gg-menunggu', title: 'Tetap di Depan Pintu', description: 'Selesaikan malam tanpa meninggalkan pintu saat HP berdering.', rarity: 'Langka', icon: '🚪' },
+      { id: 'gg-jejak', title: 'Jejak Malam', description: 'Selesaikan malam dan lihat apa yang terjadi.', rarity: 'Epik', icon: '👣' },
+      { id: 'gg-tidak-tertukar', title: 'Tidak Tertukar', description: 'Selesaikan malam tanpa keliru menggandeng yang lain.', rarity: 'Legendaris', icon: '🤝' },
+    ],
+    changelog: [
+      {
+        version: 'v1.0 (Rilis Perdana GamesHorror3)',
+        date: '24 Des 2026',
+        highlights: ['Rilis pertama Genggam di WarungIndie Web Arcade.', '4 Pencapaian WarungIndie.'],
+      },
+    ],
+    featured: true,
+    badgeText: 'BARU • 3 AKHIR CERITA',
+    initialReviews: [],
+  },
+  {
+    id: 'hitung',
+    slug: 'hitung',
+    title: 'Hitung',
+    subtitle: 'Horor Analog — Tonton Kasetnya, Hitung Orangnya',
+    episodeCode: 'VHS HORROR • GAMESHORROR3',
+    anthology: 'Koleksi GamesHorror3',
+    sessionSource: 'GamesHorror3',
+    developer: 'Senju Studio',
+    publisher: 'WarungIndie Originals',
+    releaseDate: 'Des 2026 (Web Build)',
+    status: 'Full Web Release (GamesHorror3)',
+    playMode: 'web-free',
+    playUrl: '/games/gameshorror3/hitung/index.html',
+    preferredViewport: 'desktop',
+    deviceOptimization: 'desktop',
+    bothDevices: true,
+    deviceNote: 'PC: mouse + keyboard. HP: tombol sentuh, tegak atau mendatar',
+    coverImage: '/art/hitung.jpg',
+    screenshots: [
+      {
+        src: '/art/hitung.jpg',
+        caption: 'Kaset tahun 1993 di TV studio, diambil langsung dari dalam game.',
+        badge: 'IN-GAME',
+      },
+      {
+        src: '/screenshots/hitung-1.jpg',
+        caption: 'Layar Utama — Yang memegang kamera tidak usah dihitung.',
+        badge: 'MENU LIVE',
+      },
+      {
+        src: '/screenshots/hitung-2.jpg',
+        caption: 'Gameplay — Sorot gambarnya dengan kaca pembesar dan cari siapa yang berdiri di ujung sana.',
+        badge: 'GAMEPLAY LIVE',
+      },
+    ],
+    taglineQuote: '“Kami berlima. Tolong tulis jumlah orang di tiap kaset. Yang memegang kamera tidak usah dihitung.”',
+    storySections: [
+      {
+        heading: 'Studio Cahaya Foto & Video, 1998',
+        body: 'Kamu operator malam. Seorang ibu menitipkan tujuh kaset keluarga dan satu permintaan: tonton sampai habis, lalu tulis jumlah orang di tiap kaset.',
+      },
+      {
+        heading: 'Kaca Pembesar dan Lorong di Belakangmu',
+        body: 'Jeda kasetnya, ulang, dan periksa sudut yang gelap. Selama kamu menatap TV, lorong dan pintu depan ada di belakangmu.',
+      },
+      {
+        heading: 'Hitungannya Mulai Janggal',
+        body: 'Jawaban salah tidak menghukum, tetapi telepon akan berdering. Setelah kaset ketujuh, menghitung saja tidak cukup.',
+      },
+    ],
+    contentWarning:
+      'Untuk usia 18 tahun ke atas. Berisi kejutan dan bunyi mendadak, gambar berkedip, orang asing di dalam rumah, serta kehilangan anggota keluarga. Hindari kalau kamu punya epilepsi fotosensitif atau gangguan jantung. Ada mode tanpa kejutan.',
+    languages: ID_EN_LANG,
+    accentColor: 'crimson',
+    shortDescription:
+      'Operator studio foto tahun 1998 menerima tujuh kaset keluarga. Tonton, hitung orangnya, dan jangan abaikan bunyi di belakangmu.',
+    fullDescription: [
+      'Hitung adalah horor analog tentang tugas yang terdengar mudah: menghitung orang di rekaman keluarga.',
+      'Kemajuan tersimpan otomatis di tiap kaset. Ceritanya rekaan, dan semua orang di gambar dibuat dengan AI.',
+    ],
+    rulesOrFeatures: [
+      'Tonton tiap kaset dan tulis jumlah orang di buku catatan.',
+      'Gerakkan kaca pembesar untuk memeriksa bagian yang gelap.',
+      'Dengarkan dengungnya, dan menoleh kalau terasa dekat.',
+      'Ada enam akhir cerita.',
+    ],
+    genres: ['Horor', 'Psikologis', 'Misteri', 'Puzzle'],
+    tags: ['Main di Web', 'Horor Analog', 'VHS', 'Multi-Ending', 'GamesHorror3'],
+    priceIdr: 0,
+    webPlayFree: true,
+    ratingPercent: 0,
+    reviewLabel: 'Belum ada ulasan',
+    reviewCount: 0,
+    activePlayers: 0,
+    estimatedDuration: '10–20 Menit (perkiraan)',
+    scareLevel: 5,
+    difficultyLabel: 'Sedang',
+    endingsLabel: '6 Akhir Cerita',
+    specs: {
+      engine: 'JavaScript + WebGL 2 (efek VHS)',
+      size: '± 8,3 MB',
+      controls: 'Mouse + A/D/S + Spasi + R + C, atau layar sentuh',
+      audio: 'Headphone disarankan (audio spasial)',
+      platforms: ['Web Browser (PC & Laptop)', 'Browser HP & tablet'],
+      minSystem: 'Browser dengan WebGL 2',
+      recSystem: 'Chrome/Edge, GPU aktif, headphone stereo',
+    },
+    keymaps: [
+      { key: 'Mouse / Tahan klik', action: 'Kaca pembesar & senter / menghapus' },
+      { key: 'A D S / Panah', action: 'Menoleh ke sekeliling studio' },
+      { key: 'Spasi / R', action: 'Jeda kaset / ulang' },
+      { key: 'C lalu angka', action: 'Tulis jumlah orang' },
+      { key: 'Esc', action: 'Jeda game' },
+    ],
+    achievements: [
+      { id: 'ht-kaset', title: 'Operator Malam', description: 'Mulai menonton kaset titipan.', rarity: 'Umum', icon: '📼' },
+      { id: 'ht-hitung', title: 'Kami Berlima', description: 'Selesaikan kaset pertama.', rarity: 'Umum', icon: '✍️' },
+      { id: 'ht-telepon', title: 'Telepon dari Bu Ratna', description: 'Selesaikan ketujuh kaset keluarga.', rarity: 'Epik', icon: '☎️' },
+      { id: 'ht-akhir', title: 'Kaset Delapan', description: 'Capai salah satu akhir cerita.', rarity: 'Legendaris', icon: '🎥' },
+    ],
+    changelog: [
+      {
+        version: 'v1.0 (Rilis Perdana GamesHorror3)',
+        date: '24 Des 2026',
+        highlights: ['Rilis pertama Hitung di WarungIndie Web Arcade.', '4 Pencapaian WarungIndie.'],
+      },
+    ],
+    featured: true,
+    badgeText: 'BARU • 6 AKHIR CERITA',
+    initialReviews: [],
+  },
+  {
+    id: 'air-hitam',
+    slug: 'air-hitam',
+    title: 'Air Hitam',
+    subtitle: '3D First-Person Horor Spinosaurus — Bendungan Retak, dan Ada yang Ikut Masuk',
+    episodeCode: '3D SURVIVAL • GAMESHORROR3',
+    anthology: 'Koleksi GamesHorror3',
+    sessionSource: 'GamesHorror3',
+    developer: 'Senju Studio',
+    publisher: 'WarungIndie Originals',
+    releaseDate: 'Des 2026 (Web Build)',
+    status: 'Full Web Release (GamesHorror3)',
+    playMode: 'web-free',
+    playUrl: '/games/gameshorror3/air-hitam/index.html',
+    preferredViewport: 'desktop',
+    deviceOptimization: 'desktop',
+    bothDevices: true,
+    deviceNote: 'PC: WASD + Mouse. HP: tombol sentuh, posisi mendatar',
+    coverImage: '/art/air-hitam.jpg',
+    screenshots: [
+      {
+        src: '/art/air-hitam.jpg',
+        caption: 'Spinosaurus di aula turbin yang terendam, diambil langsung dari dalam game.',
+        badge: 'IN-GAME',
+      },
+      {
+        src: '/screenshots/air-hitam-1.jpg',
+        caption: 'Layar Utama 3D — PLTA Karang Hitam, pukul dua pagi.',
+        badge: 'MENU LIVE',
+      },
+      {
+        src: '/screenshots/air-hitam-2.jpg',
+        caption: 'Gameplay First-Person — Ruang kendali PLTA. Dari sini airnya harus kamu naikkan sendiri.',
+        badge: 'GAMEPLAY LIVE',
+      },
+    ],
+    taglineQuote: '“Kalau punggungnya di atas air, ia memakai mata. Kalau airnya kosong, jangan percaya.”',
+    storySections: [
+      {
+        heading: 'PLTA Karang Hitam, Pukul Dua Pagi',
+        body: 'Bendungan retak, turbin terendam, dan regu malam tidak menjawab radio sejak pukul satu. Tinggal kamu, dan sesuatu yang ikut masuk bersama airnya.',
+      },
+      {
+        heading: 'Di Atas Air Ia Melihat, di Bawah Air Ia Meraba',
+        body: 'Kalau kepalanya di atas air, menyelamlah. Kalau ia menyelam, berhenti bergerak atau naik ke tempat kering. Kaleng cat kosong bisa memancingnya ke arah lain.',
+      },
+      {
+        heading: 'Tiga Katup, Satu Cerobong',
+        body: 'Jalan keluar ada tiga meter di atas lantai aula. Buka tiga katup supaya airnya naik, lalu berenang ke pintu cerobong. Makin tinggi airnya, makin luas tempat ia berburu.',
+      },
+    ],
+    contentWarning:
+      'Berisi kejutan, suara keras, kedalaman, dan adegan tenggelam. Peka terhadap cahaya? Nyalakan "Kurangi kilatan dan guncangan" di Pengaturan game.',
+    languages: ID_TEXT_LANG,
+    accentColor: 'cyan',
+    shortDescription:
+      'Bertahan di bendungan yang kebanjiran bersama seekor Spinosaurus. Buka tiga katup, naikkan airnya, dan berenang ke jalan keluar.',
+    fullDescription: [
+      'Air Hitam adalah horor bertahan hidup dengan satu pemburu yang melihat di atas air dan merasakan getaran di bawahnya.',
+      'Seluruh dunia 3D dan suaranya dibuat dari kode, tanpa berkas aset, sehingga game terbuka cepat di browser.',
+    ],
+    rulesOrFeatures: [
+      'Buka tiga katup untuk menaikkan air ke pintu cerobong.',
+      'Menyelam saat ia melihat; diam total saat ia menyelam.',
+      'Napasmu cukup untuk empat belas detik.',
+      'Lempar kaleng cat ke air untuk memancingnya pergi.',
+    ],
+    genres: ['Horor', 'First-Person', 'Survival'],
+    tags: ['Main di Web', '3D First-Person', 'Dinosaurus', 'Spinosaurus', 'GamesHorror3'],
+    priceIdr: 0,
+    webPlayFree: true,
+    ratingPercent: 0,
+    reviewLabel: 'Belum ada ulasan',
+    reviewCount: 0,
+    activePlayers: 0,
+    estimatedDuration: 'Belum diukur',
+    scareLevel: 5,
+    difficultyLabel: 'Tinggi',
+    endingsLabel: '1 Akhir',
+    specs: {
+      engine: 'Engine WebGL kustom + audio prosedural',
+      size: '± 450 KB (Instan di Browser)',
+      controls: 'WASD + Mouse + Spasi + C + Shift + E + F + Klik kiri + Tab/M, atau layar sentuh',
+      audio: 'Headphone disarankan (audio spasial)',
+      platforms: ['Web Browser (PC & Laptop)', 'Browser HP & tablet (posisi mendatar)'],
+      minSystem: 'Browser dengan WebGL',
+      recSystem: 'Chrome/Edge, GPU aktif, headphone stereo',
+    },
+    keymaps: [
+      { key: 'W A S D + Mouse', action: 'Bergerak, melihat, dan mengarahkan saat menyelam' },
+      { key: 'Spasi / C', action: 'Tahan untuk menyelam / bergerak pelan' },
+      { key: 'Shift', action: 'Cepat, tetapi mengguncang air' },
+      { key: 'E / F', action: 'Ambil & buka (tahan untuk katup) / senter' },
+      { key: 'Klik kiri / Tab', action: 'Lempar kaleng / denah' },
+    ],
+    achievements: [
+      { id: 'ah-jaga', title: 'Jaga Malam', description: 'Mulai jaga malam di PLTA Karang Hitam.', rarity: 'Umum', icon: '🌊' },
+      { id: 'ah-katup', title: 'Katup Pertama', description: 'Buka satu dari tiga katup.', rarity: 'Umum', icon: '🔧' },
+      { id: 'ah-menara', title: 'Pintu Cerobong', description: 'Capai menara cerobong.', rarity: 'Epik', icon: '🪜' },
+      { id: 'ah-mercu', title: 'Air Sampai di Hilir', description: 'Lolos ke mercu bendungan.', rarity: 'Legendaris', icon: '🦖' },
+    ],
+    changelog: [
+      {
+        version: 'v1.0 (Rilis Perdana GamesHorror3)',
+        date: '24 Des 2026',
+        highlights: ['Rilis pertama Air Hitam di WarungIndie Web Arcade.', '4 Pencapaian WarungIndie.'],
+      },
+    ],
+    featured: true,
+    badgeText: 'BARU • HOROR SPINOSAURUS',
+    initialReviews: [],
+  },
+  {
+    id: 'jangan-padam',
+    slug: 'jangan-padam',
+    title: 'Jangan Padam',
+    subtitle: '3D First-Person Horor Tambang — Mereka Tidak Masuk ke Cahaya',
+    episodeCode: '3D SURVIVAL • GAMESHORROR3',
+    anthology: 'Koleksi GamesHorror3',
+    sessionSource: 'GamesHorror3',
+    developer: 'Senju Studio',
+    publisher: 'WarungIndie Originals',
+    releaseDate: 'Des 2026 (Web Build)',
+    status: 'Full Web Release (GamesHorror3)',
+    playMode: 'web-free',
+    playUrl: '/games/gameshorror3/jangan-padam/index.html',
+    preferredViewport: 'desktop',
+    deviceOptimization: 'desktop',
+    bothDevices: true,
+    deviceNote: 'PC: WASD + Mouse. HP: tombol sentuh, posisi mendatar',
+    coverImage: '/art/jangan-padam.jpg',
+    screenshots: [
+      {
+        src: '/art/jangan-padam.jpg',
+        caption: 'Kawanan Troodon di depan sangkar Lubang 9, diambil langsung dari dalam game.',
+        badge: 'IN-GAME',
+      },
+      {
+        src: '/screenshots/jangan-padam-1.jpg',
+        caption: 'Layar Utama 3D — Lubang 9, ditutup setelah 41 penambang hilang.',
+        badge: 'MENU LIVE',
+      },
+      {
+        src: '/screenshots/jangan-padam-2.jpg',
+        caption: 'Gameplay First-Person — Galeri tambang dalam cahaya lampu karbit.',
+        badge: 'GAMEPLAY LIVE',
+      },
+    ],
+    taglineQuote: '“Lampu kepala tidak boleh padam. Mereka tidak masuk ke cahaya. Jangan tanya siapa mereka.”',
+    storySections: [
+      {
+        heading: 'Lubang 9',
+        body: 'Tambang ini ditutup tahun 1931 setelah 41 penambang hilang. Kamu turun untuk mengukurnya, lalu sangkarnya anjlok.',
+      },
+      {
+        heading: 'Yang Mengambilmu Datang dari Belakang',
+        body: 'Kawanan Troodon menjauhi cahaya dan menunggu kamu berhenti menoleh. Jaga api lampu karbit, hemat isinya, dan simpan suar untuk saat terdesak.',
+      },
+      {
+        heading: 'Empat Panel, Satu Lori',
+        body: 'Nyalakan listrik di empat sektor supaya derek lori hidup. Di bawah ada yang lebih besar. Ia tidak punya mata, tetapi ia mendengar pasir di bawah sepatumu.',
+      },
+    ],
+    contentWarning:
+      'Berisi kegelapan, kejutan, darah, suara keras mendadak, dan lampu berkedip. Peka terhadap kilatan? Nyalakan "Kurangi kilatan dan guncangan" di Pengaturan game.',
+    languages: ID_TEXT_LANG,
+    accentColor: 'amber',
+    shortDescription:
+      'Terjebak di tambang tua bersama kawanan Troodon yang takut cahaya. Jaga lampumu, nyalakan empat panel, lalu kabur naik lori.',
+    fullDescription: [
+      'Jangan Padam adalah horor bertahan hidup tentang cahaya: lampu terang mengusir mereka tetapi cepat habis, lampu redup awet tetapi mengundang.',
+      'Seluruh dunia 3D dan suaranya dibuat dari kode, tanpa berkas aset, sehingga game terbuka cepat di browser.',
+    ],
+    rulesOrFeatures: [
+      'Nyalakan empat panel listrik, lalu putar derek di ruang mesin.',
+      'Tahan R untuk menggoyangkan lampu dan mengisi karbit.',
+      'Sering-seringlah menoleh; mereka datang dari belakang.',
+      'Berdiri diam kalau yang besar lewat.',
+    ],
+    genres: ['Horor', 'First-Person', 'Survival'],
+    tags: ['Main di Web', '3D First-Person', 'Dinosaurus', 'Tambang', 'GamesHorror3'],
+    priceIdr: 0,
+    webPlayFree: true,
+    ratingPercent: 0,
+    reviewLabel: 'Belum ada ulasan',
+    reviewCount: 0,
+    activePlayers: 0,
+    estimatedDuration: 'Belum diukur',
+    scareLevel: 5,
+    difficultyLabel: 'Tinggi',
+    endingsLabel: '1 Akhir',
+    specs: {
+      engine: 'Engine WebGL kustom + audio prosedural',
+      size: '± 500 KB (Instan di Browser)',
+      controls: 'WASD + Mouse + Shift + C + E + F + R + G/Klik kiri + Q/Klik kanan + M, atau layar sentuh',
+      audio: 'Headphone disarankan (audio spasial)',
+      platforms: ['Web Browser (PC & Laptop)', 'Browser HP & tablet (posisi mendatar)'],
+      minSystem: 'Browser dengan WebGL',
+      recSystem: 'Chrome/Edge, GPU aktif, headphone stereo',
+    },
+    keymaps: [
+      { key: 'W A S D + Mouse', action: 'Berjalan & menoleh' },
+      { key: 'Shift / C', action: 'Lari (api goyah) / jongkok (senyap)' },
+      { key: 'F / R', action: 'Terang atau redup / tahan untuk menyalakan & mengisi' },
+      { key: 'G / Q', action: 'Lempar suar / bakar suar di tangan' },
+      { key: 'E / M', action: 'Ambil & tarik tuas / peta' },
+    ],
+    achievements: [
+      { id: 'jp-turun', title: 'Turun ke Lubang 9', description: 'Mulai mengukur tambang tua.', rarity: 'Umum', icon: '⛏️' },
+      { id: 'jp-panel', title: 'Sektor Pertama', description: 'Nyalakan satu dari empat panel.', rarity: 'Umum', icon: '💡' },
+      { id: 'jp-lori', title: 'Lorong Miring', description: 'Naik lori menuju permukaan.', rarity: 'Epik', icon: '🛤️' },
+      { id: 'jp-naik', title: 'Satu Naik', description: 'Keluar dari Lubang 9.', rarity: 'Legendaris', icon: '🦖' },
+    ],
+    changelog: [
+      {
+        version: 'v1.0 (Rilis Perdana GamesHorror3)',
+        date: '24 Des 2026',
+        highlights: ['Rilis pertama Jangan Padam di WarungIndie Web Arcade.', '4 Pencapaian WarungIndie.'],
+      },
+    ],
+    featured: true,
+    badgeText: 'BARU • HOROR TAMBANG',
+    initialReviews: [],
+  },
   {
     id: 'kandang-13',
     slug: 'kandang-13',
@@ -37,7 +507,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/gameshorror3/kandang-13/index.html',
     preferredViewport: 'desktop',
     deviceOptimization: 'desktop',
-    deviceNote: 'Khusus Desktop PC (WASD + Mouse + Shift Lari + C Jongkok + Spasi Tahan Napas)',
+    bothDevices: true,
+    deviceNote: 'PC: WASD + Mouse. HP: tombol sentuh, posisi mendatar',
     coverImage: '/art/kandang-13.jpg',
     screenshots: [
       {
@@ -102,11 +573,11 @@ export const GAMES: Game[] = [
     endingsLabel: '1 Akhir',
     specs: {
       engine: 'Engine WebGL kustom + audio prosedural',
-      size: '± 260 KB (Instan di Browser)',
+      size: '± 320 KB (Instan di Browser)',
       controls: 'WASD + Mouse + Shift + C/Ctrl + E + F + Spasi + Klik kiri + Tab',
       audio: 'Headphone disarankan (audio spasial)',
-      platforms: ['Web Browser (Desktop)', 'Windows/Mac/Linux Web'],
-      minSystem: 'Browser dengan WebGL + Mouse & Keyboard',
+      platforms: ['Web Browser (PC & Laptop)', 'Browser HP & tablet (posisi mendatar)'],
+      minSystem: 'Browser dengan WebGL',
       recSystem: 'Chrome/Edge, GPU aktif, headphone stereo',
     },
     keymaps: [
@@ -123,6 +594,11 @@ export const GAMES: Game[] = [
       { id: 'k13-lift', title: 'Lift Sampai di Atas', description: 'Lolos dari Kandang 13.', rarity: 'Legendaris', icon: '🦖' },
     ],
     changelog: [
+      {
+        version: 'v1.1 (Pembaruan GamesHorror3)',
+        date: '24 Des 2026',
+        highlights: ['Kontrol sentuh untuk HP dan tablet.', 'Petunjuk di layar mengikuti alat yang dipakai.'],
+      },
       {
         version: 'v1.0 (Rilis Perdana GamesHorror3)',
         date: '24 Des 2026',
@@ -149,7 +625,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/gameshorror3/jangan-bergerak/index.html',
     preferredViewport: 'desktop',
     deviceOptimization: 'desktop',
-    deviceNote: 'Khusus Desktop PC (WASD + Mouse + G Suar + M Peta + Q Lihat Belakang)',
+    bothDevices: true,
+    deviceNote: 'PC: WASD + Mouse. HP: tombol sentuh, posisi mendatar',
     coverImage: '/art/jangan-bergerak.jpg',
     screenshots: [
       {
@@ -213,11 +690,11 @@ export const GAMES: Game[] = [
     endingsLabel: '1 Akhir',
     specs: {
       engine: 'Engine WebGL kustom + audio prosedural',
-      size: '± 270 KB (Instan di Browser)',
+      size: '± 300 KB (Instan di Browser)',
       controls: 'WASD + Mouse + Shift + C + E + F + G/Klik kanan + M + Q',
       audio: 'Headphone disarankan (audio spasial)',
-      platforms: ['Web Browser (Desktop)', 'Windows/Mac/Linux Web'],
-      minSystem: 'Browser dengan WebGL + Mouse & Keyboard',
+      platforms: ['Web Browser (PC & Laptop)', 'Browser HP & tablet (posisi mendatar)'],
+      minSystem: 'Browser dengan WebGL',
       recSystem: 'Chrome/Edge, GPU aktif, headphone stereo',
     },
     keymaps: [
@@ -234,6 +711,11 @@ export const GAMES: Game[] = [
       { id: 'jb-gerbang', title: 'Gerbang Tertutup', description: 'Lolos dari sektor Rex.', rarity: 'Legendaris', icon: '🦖' },
     ],
     changelog: [
+      {
+        version: 'v1.1 (Pembaruan GamesHorror3)',
+        date: '24 Des 2026',
+        highlights: ['Kontrol sentuh untuk HP dan tablet.', 'Petunjuk di layar mengikuti alat yang dipakai.'],
+      },
       {
         version: 'v1.0 (Rilis Perdana GamesHorror3)',
         date: '24 Des 2026',
@@ -260,7 +742,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/gameshorror3/kiriman/index.html',
     preferredViewport: 'desktop',
     deviceOptimization: 'desktop',
-    deviceNote: 'Optimal di Desktop PC (WASD + Mouse + F Senter + E Pakai); mendukung layar sentuh & gamepad',
+    bothDevices: true,
+    deviceNote: 'PC: WASD + Mouse atau gamepad. HP: tombol sentuh, posisi mendatar',
     coverImage: '/art/kiriman.jpg',
     screenshots: [
       {
@@ -324,10 +807,10 @@ export const GAMES: Game[] = [
     endingsLabel: '4 Akhir Cerita',
     specs: {
       engine: 'Three.js (WebGL 2) + audio terekam',
-      size: '± 5,5 MB',
+      size: '± 4,9 MB',
       controls: 'WASD + Mouse + Shift + C + F + E/Klik, layar sentuh, atau gamepad',
       audio: 'Headphone disarankan (suara teredam antar ruang)',
-      platforms: ['Web Browser (Desktop Direkomendasikan)', 'Browser HP posisi mendatar'],
+      platforms: ['Web Browser (PC & Laptop)', 'Browser HP & tablet (posisi mendatar)'],
       minSystem: 'Browser dengan WebGL 2',
       recSystem: 'Chrome/Edge, headphone stereo, ruang gelap',
     },
@@ -344,6 +827,11 @@ export const GAMES: Game[] = [
       { id: 'kr-semua', title: 'Empat Cap Pos', description: 'Lihat keempat akhir cerita.', rarity: 'Legendaris', icon: '📮' },
     ],
     changelog: [
+      {
+        version: 'v1.1 (Pembaruan GamesHorror3)',
+        date: '24 Des 2026',
+        highlights: ['Versi terbaru dari GamesHorror3.', 'Kontrol sentuh yang disempurnakan untuk HP.'],
+      },
       {
         version: 'v1.0 (Rilis Perdana GamesHorror3)',
         date: '24 Des 2026',
@@ -1974,7 +2462,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/games-horror/sketsa/index.html',
     preferredViewport: 'desktop',
     deviceOptimization: 'desktop',
-    deviceNote: 'Optimal di Desktop PC (WASD + Mouse + Meja Gambar Interaktif + E/F/C/T/J/Spasi)',
+    bothDevices: true,
+    deviceNote: 'PC: WASD + Mouse. HP: tombol sentuh',
     coverImage: '/art/sketsa.jpg',
     screenshots: [
       {

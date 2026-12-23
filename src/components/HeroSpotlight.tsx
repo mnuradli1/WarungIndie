@@ -1,12 +1,12 @@
 import React from 'react';
 import { Play } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { FEATURED_GAME_ID } from '../data/games';
 
-/** Satu game unggulan: yang terbaru dan cocok dengan perangkat pengunjung. */
+/** Satu game unggulan. Ganti pilihannya lewat FEATURED_GAME_ID di src/data/games.ts. */
 export const HeroSpotlight: React.FC = () => {
-  const { games, isMobileDevice, openGameDetail, launchWebGame } = useStore();
-  const device = isMobileDevice ? 'mobile' : 'desktop';
-  const game = games.find((g) => g.featured && g.deviceOptimization === device) ?? games[0];
+  const { games, openGameDetail, launchWebGame } = useStore();
+  const game = games.find((g) => g.id === FEATURED_GAME_ID) ?? games[0];
   if (!game) return null;
 
   return (

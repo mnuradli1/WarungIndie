@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#000000">
 <title>JANGAN BERGERAK</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -49,6 +49,12 @@ select{font:inherit;background:#14110e;color:#d9d0bd;border:1px solid #5b5345;pa
 #load{background:#000;z-index:9} #bar{width:min(420px,70vw);height:2px;background:#221e18;margin-top:26px} #bar i{display:block;height:100%;width:0;background:#a3281c}
 #load p{color:#8d8574;margin-top:14px;min-height:1.5em}
 #err p{max-width:34em;margin:14px 24px}
+html.sentuh .lay{touch-action:pan-y;overflow-y:auto}html.sentuh .lay>*{flex:none}html.sentuh #map{touch-action:none;overflow:hidden}html.sentuh #title{padding:12px calc(24px + env(safe-area-inset-right)) 16px calc(34px + env(safe-area-inset-left));justify-content:safe flex-end}
+html.sentuh #obj{left:calc(20px + env(safe-area-inset-left));top:14px;max-width:32vw;font-size:14px}html.sentuh #inv{right:calc(136px + env(safe-area-inset-right));top:14px;bottom:auto;font-size:13px;line-height:1.35}html.sentuh #sub{bottom:15%;width:46vw;font-size:15px}html.sentuh #prompt{top:60%}html.sentuh #hold{top:69%}
+html.sentuh #dmg{left:50%;transform:translateX(-50%);bottom:10px;white-space:nowrap;font-size:14px}html.sentuh #eye{top:8px}html.sentuh #map canvas{max-width:62vw;max-height:88vh}
+@media(max-height:480px){html.sentuh h1{font-size:54px}html.sentuh #title p{margin:8px 0 10px;font-size:14px;max-width:34em}html.sentuh #title .warn{margin:4px 0 0;font-size:12px}html.sentuh .panel{padding:16px 22px}html.sentuh .panel h2{font-size:28px;margin-bottom:6px}html.sentuh .row{margin:4px 0}html.sentuh #dead p{margin:10px 20px 14px;font-size:15px}html.sentuh #noteB{padding:18px 24px;font-size:15px;line-height:1.4}html.sentuh #note small{margin-top:8px}}
+@media(orientation:portrait){html.sentuh #obj{max-width:44vw}html.sentuh #sub{width:86vw;bottom:30%}html.sentuh #inv{right:14px;top:70px}html.sentuh #eye{top:70px}html.sentuh #map canvas{max-width:94vw}html.sentuh .row{flex-wrap:wrap}html.sentuh .panel{padding:18px}}
+@media(max-width:640px) and (orientation:landscape){html.sentuh #sub{width:36vw;font-size:14px}}
 </style>
   <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
@@ -65,17 +71,17 @@ select{font:inherit;background:#14110e;color:#d9d0bd;border:1px solid #5b5345;pa
   <p class="warn">Game ini memakai kilatan petir dan suara keras mendadak. Jika kamu sensitif cahaya, nyalakan "Kurangi kilatan" di Pengaturan. Headphone disarankan.</p></div>
 <div id="how" class="lay"><div class="panel"><h2>Cara bermain</h2>
   <p style="text-align:left">Cari empat suku cadang, pasang di jip, lalu lari dari pulau ini. T-Rex melihat gerakan: langkahmu, dan juga gerakan kepalamu yang terlalu cepat. Saat ia berhenti dan menggeram, lepaskan semua tombol. Kalau serangga mendadak diam, ia sudah dekat.</p>
-  <div class="keys"><kbd>W A S D</kbd><span>Jalan (menyetir di jip)</span><kbd>Mouse</kbd><span>Melihat</span><kbd>Shift</kbd><span>Lari, mudah terlihat dan terdengar</span><kbd>C</kbd><span>Jongkok, pelan dan samar</span><kbd>E</kbd><span>Ambil, baca, pasang (tahan)</span><kbd>F</kbd><span>Senter</span><kbd>G / klik kanan</kbd><span>Lempar suar untuk mengalihkan T-Rex</span><kbd>M</kbd><span>Peta wisata</span><kbd>Q</kbd><span>Menoleh ke belakang saat menyetir</span><kbd>Esc</kbd><span>Jeda</span></div>
+  <p class="hp-saja" style="text-align:left;margin:12px 0">Ibu jari kiri untuk jalan dan menyetir; dorong jauh untuk lari, tapi kamu jadi mudah terlihat. Geser sisi kanan untuk melihat. Tombol aksi muncul saat ada yang bisa dipakai. Suar mengalihkan T-Rex. Saat ia menatap, angkat kedua ibu jarimu.</p><div class="keys pc-saja"><kbd>W A S D</kbd><span>Jalan (menyetir di jip)</span><kbd>Mouse</kbd><span>Melihat</span><kbd>Shift</kbd><span>Lari, mudah terlihat dan terdengar</span><kbd>C</kbd><span>Jongkok, pelan dan samar</span><kbd>E</kbd><span>Ambil, baca, pasang (tahan)</span><kbd>F</kbd><span>Senter</span><kbd>G / klik kanan</kbd><span>Lempar suar untuk mengalihkan T-Rex</span><kbd>M</kbd><span>Peta wisata</span><kbd>Q</kbd><span>Menoleh ke belakang saat menyetir</span><kbd>Esc</kbd><span>Jeda</span></div>
   <button data-back>Kembali</button></div></div>
 <div id="set" class="lay"><div class="panel"><h2 id="setT">Pengaturan</h2>
-  <label class="row">Sensitivitas mouse <input id="sSens" type="range" min="0.2" max="2.5" step="0.05"></label>
+  <label class="row">Sensitivitas lihat <input id="sSens" type="range" min="0.2" max="2.5" step="0.05"></label>
   <label class="row">Volume <input id="sVol" type="range" min="0" max="1" step="0.05"></label>
   <label class="row">Kecerahan <input id="sBri" type="range" min="0.7" max="2" step="0.05"></label>
   <label class="row">Kualitas grafis <select id="sQ"><option value="auto">Otomatis</option><option value="0">Kentang</option><option value="2">Rendah</option><option value="4">Sedang</option><option value="6">Tinggi</option></select></label>
   <label class="row">Kurangi kilatan (sensitif cahaya) <input id="sFlash" type="checkbox"></label>
   <label class="row">Kurangi guncangan kamera <input id="sShake" type="checkbox"></label>
   <div style="margin-top:18px"><button class="pri" id="bRes">Lanjutkan</button><button id="bQuit">Ke judul</button><button data-back id="bBack">Kembali</button></div></div></div>
-<div id="note" class="lay"><div id="noteB"></div><small>Tekan E untuk menutup</small></div>
+<div id="note" class="lay"><div id="noteB"></div><small><span class="pc-saja">Tekan E untuk menutup</span><span class="hp-saja">Ketuk untuk menutup</span></small></div>
 <div id="map" class="lay"><canvas id="mapC" width="760" height="760"></canvas></div>
 <div id="dead" class="lay"><h1 id="deadT">Kamu bergerak</h1><p id="deadP"></p><div><button class="pri" id="bRetry">Coba lagi</button><button id="bQuit2">Ke judul</button></div></div>
 <div id="win" class="lay"><h1 id="winT">Kamu lolos</h1><p id="winP"></p><p id="winS"></p><div style="margin-top:20px"><button class="pri" id="bAgain">Main lagi</button></div></div>
@@ -85,7 +91,23 @@ select{font:inherit;background:#14110e;color:#d9d0bd;border:1px solid #5b5345;pa
 <script src="js/theropod.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/world.js"></script>
+<script src="js/sentuh.js"></script>
 <script src="js/game.js"></script>
+<script>
+Sentuh.init({
+  z: 4, main: () => ['play', 'ignite', 'drive'].includes(G.mode), jeda: pause, lanjut: resume, catatan: () => G.mode === 'note', mulai: '#bPlay,#bRes,#bRetry', getar: () => opt.shake ? 0 : P.shake,
+  teks: [['M membuka peta wisata', 'Tombol Peta membuka peta wisata'], ['A dan D menyetir, Q menoleh, G lempar suar', 'Stik kiri menyetir, Toleh melihat ke belakang'], ['Tahan E.', 'Tahan tombol Starter.'], ['G untuk melempar suar', 'Ketuk Suar untuk melempar'], ['lepaskan semua tombol', 'angkat kedua ibu jarimu'], ['jangan sentuh tombol jalan', 'jangan sentuh stik']],
+  tombol: {
+    aksi: { key: 'KeyE', kelas: 'utama', right: 22, bottom: 22, ada: () => G.mode === 'ignite' || G.mode === 'play' && $('prompt').style.opacity === '1' && !/^(Suar penuh|Belum)/.test($('prompt').textContent), label: () => G.mode === 'ignite' ? 'Starter' : $('prompt').textContent },
+    toleh: { key: 'KeyQ', nama: 'Toleh', kelas: 'utama', right: 22, bottom: 22, ada: () => G.mode === 'drive' },
+    jongkok: { key: 'KeyC', nama: 'Jongkok', right: 122, bottom: 22, ada: () => G.mode === 'play', nyala: () => P.crouch },
+    suar: { key: 'KeyG', nama: 'Suar', right: 33, bottom: 122, ada: () => G.mode !== 'ignite' && P.flares > 0 },
+    senter: { key: 'KeyF', nama: 'Senter', right: 112, bottom: 98, ada: () => G.mode === 'play', nyala: () => P.lamp },
+    peta: { key: 'KeyM', nama: 'Peta', kelas: 'kecil', right: 74, top: 14, ada: () => G.mode === 'play', nyala: () => G.map },
+    jeda: { tap: pause, nama: 'Jeda', kelas: 'kecil', right: 18, top: 14 }
+  }
+});
+</script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>
 </html>

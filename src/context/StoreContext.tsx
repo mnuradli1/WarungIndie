@@ -8,14 +8,15 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { GAMES } from '../data/games';
+import { GAMES, HIDDEN_GAME_IDS } from '../data/games';
 import { detectDevice, fetchAnalyticsSummary, trackEvent } from '../lib/analytics';
-import type {
-  Game,
-  GameAchievement,
-  GameReview,
-  LibraryEntry,
-  LiveTelemetry,
+import {
+  suitsDevice,
+  type Game,
+  type GameAchievement,
+  type GameReview,
+  type LibraryEntry,
+  type LiveTelemetry,
 } from '../types/game';
 
 export type ActivePage = 'store' | 'library' | 'detail' | 'analytics';
@@ -27,8 +28,10 @@ interface Route {
   tab: LibraryTab;
 }
 
-/** Hanya game yang benar-benar bisa dimainkan di browser yang tampil di situs. */
-const PLAYABLE_GAMES = GAMES.filter((g) => Boolean(g.playUrl));
+/** Yang tampil di situs: bisa dimainkan di browser dan tidak sedang disembunyikan. */
+const PLAYABLE_GAMES = GAMES.filter(
+  (g) => Boolean(g.playUrl) && !HIDDEN_GAME_IDS.includes(g.id)
+);
 
 function parseHash(hash: string): Route {
   if (hash.startsWith('#game/')) {
@@ -88,6 +91,10 @@ interface StoreContextValue extends StoreState {
 const STORAGE_KEY = 'warungindie_store_v6';
 
 const defaultLibrary: Record<string, LibraryEntry> = {
+  genggam: { gameId: 'genggam', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  hitung: { gameId: 'hitung', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'air-hitam': { gameId: 'air-hitam', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'jangan-padam': { gameId: 'jangan-padam', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'kandang-13': { gameId: 'kandang-13', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'jangan-bergerak': { gameId: 'jangan-bergerak', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
   kiriman: { gameId: 'kiriman', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
@@ -222,7 +229,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const recentlyPlayed = useMemo(() => {
     return Object.values(library)
-      .filter((entry) => Boolean(entry.lastPlayedAt))
+      .filter(
+        (entry) => entry.lastPlayedAt && PLAYABLE_GAMES.some((g) => g.id === entry.gameId)
+      )
       .sort((a, b) => (b.lastPlayedAt || '').localeCompare(a.lastPlayedAt || ''))
       .slice(0, 4);
   }, [library]);
@@ -370,9 +379,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const launchRandomWebGame = (matchDevice = false) => {
     const pool = PLAYABLE_GAMES.filter((g) => {
       if (matchDevice) {
-        return isMobileDevice
-          ? g.deviceOptimization === 'mobile'
-          : g.deviceOptimization === 'desktop';
+        return suitsDevice(g, isMobileDevice ? 'mobile' : 'desktop');
       }
       return true;
     });

@@ -40,7 +40,11 @@
     { match: 'games-horror/sketsa', id: 'sketsa', storage: 'sk_save' },
     { match: 'gameshorror3/kandang-13', id: 'kandang-13' },
     { match: 'gameshorror3/jangan-bergerak', id: 'jangan-bergerak' },
-    { match: 'gameshorror3/kiriman', id: 'kiriman', storage: 'kiriman.simpan' }
+    { match: 'gameshorror3/kiriman', id: 'kiriman', storage: 'kiriman.simpan' },
+    { match: 'gameshorror3/air-hitam', id: 'air-hitam' },
+    { match: 'gameshorror3/jangan-padam', id: 'jangan-padam' },
+    { match: 'gameshorror3/hitung', id: 'hitung', storage: 'hitung.v1' },
+    { match: 'gameshorror3/genggam', id: 'genggam' }
   ];
 
   var gameMeta = GAME_MAP.find(function (g) {
@@ -476,6 +480,85 @@
       if (save.b >= 2) unlock('kr-bersama');
       if (krEnds >= 1) unlock('kr-akhir');
       if (krEnds >= 4) unlock('kr-semua');
+    } else if (gameId === 'air-hitam') {
+      // window.G adalah state game itu sendiri; di sini hanya dibaca.
+      var ah = window.G || {};
+      var ahP = ah.P || {};
+      clock = '02:00';
+      primaryLabel = 'Katup';
+      primaryValue = (ah.stage || 0) + '/3';
+      secondaryLabel = 'Senter';
+      secondaryValue = Math.ceil((ahP.bat === undefined ? 1 : ahP.bat) * 100) + '%';
+      if (ah.st === 'win') { status = 'victory'; unlock('ah-mercu'); }
+      else if (ah.st === 'dead' || ah.st === 'kill') { status = 'gameover'; }
+      else if (ah.st && ah.st !== 'load' && ah.st !== 'title') {
+        status = 'playing';
+        unlock('ah-jaga');
+        if ((ah.stage || 0) >= 1) unlock('ah-katup');
+        if (ahP.tower) { primaryLabel = 'Menara'; primaryValue = 'Naik'; unlock('ah-menara'); }
+      }
+    } else if (gameId === 'jangan-padam') {
+      var jp = window.G || {};
+      // P (pemain) adalah variabel global skrip game, bukan milik window.
+      var jpP = (typeof P !== 'undefined' && P) || {};
+      clock = '1931';
+      primaryLabel = 'Panel';
+      primaryValue = (jpP.on || 0) + '/4';
+      secondaryLabel = 'Suar';
+      secondaryValue = (jpP.flares || 0) + '/3';
+      if (jp.st === 'win') { status = 'victory'; unlock('jp-naik'); }
+      else if (jp.st === 'dead' || jp.st === 'kill') { status = 'gameover'; }
+      else if (jp.st && jp.st !== 'load' && jp.st !== 'title') {
+        status = 'playing';
+        unlock('jp-turun');
+        if ((jpP.on || 0) >= 1) unlock('jp-panel');
+        if (jp.st === 'ride') { primaryLabel = 'Lori'; primaryValue = 'Melaju'; unlock('jp-lori'); }
+      }
+    } else if (gameId === 'hitung') {
+      var htEnds = Array.isArray(save.akhir) ? save.akhir.length : 0;
+      var htBab = Number(save.bab) || 0;
+      clock = '22.40';
+      primaryLabel = 'Kaset';
+      primaryValue = htBab >= 12 ? '8/8' : (htBab >= 7 ? 'Menghapus' : (htBab + 1) + '/8');
+      secondaryLabel = 'Akhir';
+      secondaryValue = htEnds + '/6';
+      // Tombol aksi di #bar hanya ada selama permainan berjalan.
+      if (document.querySelector('#bar button') && !document.querySelector('.gerbang, .menu')) {
+        status = 'playing';
+        unlock('ht-kaset');
+      }
+      if (htBab >= 1) unlock('ht-hitung');
+      if (htBab >= 7) unlock('ht-telepon');
+      if (htEnds >= 1) unlock('ht-akhir');
+    } else if (gameId === 'genggam') {
+      // Game ini tidak membuka state-nya; layar akhirnya berisi catatan malam itu.
+      var ggHud = document.getElementById('hud');
+      var ggHasil = txt('hasil');
+      if (!document.getElementById('wi-genggam')) {
+        // Di HP, tombol WarungIndie ada di tengah atas; petunjuk game diturunkan ke bawahnya.
+        var ggCss = document.createElement('style');
+        ggCss.id = 'wi-genggam';
+        ggCss.textContent = '.sentuh #petunjuk{top:max(11vh,60px)}';
+        document.head.appendChild(ggCss);
+      }
+      clock = '01.40';
+      primaryLabel = 'Malam';
+      primaryValue = 'Belum mulai';
+      secondaryLabel = 'Tangan';
+      secondaryValue = 'Rara?';
+      if (ggHasil) {
+        status = 'victory';
+        primaryValue = 'Jejak malam';
+        unlock('gg-jejak');
+        if (/tetap di depan pintu/.test(ggHasil)) unlock('gg-menunggu');
+        // Di babak 8 "yang lain" selalu menggenggam pemain sekitar 4 detik; itu tidak dihitung.
+        var ggLain = /yang lain selama (\d+ menit)? ?(?:(\d+) detik)?/.exec(ggHasil);
+        if (!ggLain || (!ggLain[1] && +ggLain[2] <= 5)) unlock('gg-tidak-tertukar');
+      } else if (ggHud && !ggHud.hidden) {
+        status = 'playing';
+        primaryValue = 'Di rumah Nenek';
+        unlock('gg-mulai');
+      }
     } else if (gameId === 'jamuan') {
       clock = 'SIANG';
       primaryLabel = 'Tatapan';

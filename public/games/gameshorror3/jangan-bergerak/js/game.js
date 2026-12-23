@@ -26,8 +26,8 @@ let flare = null, spots = [], cues = 0, sub = [], loops = {}, D = null, K = null
 
 const dist = () => hyp(X.p[0] - P.p[0], X.p[2] - P.p[2]);
 const eyeP = () => [P.p[0], P.p[1] + P.h, P.p[2]];
-const say = (t, d, delay) => sub.push({ t, d: d || 4, w: delay || 0 });
-const objective = (b, s) => { $('obj').innerHTML = `<b>${b}</b>${s || ''}`; $('obj').style.opacity = 1; G.objT = 9; };
+const say = (t, d, delay) => sub.push({ t: Sentuh.t(t), d: d || 4, w: delay || 0 });
+const objective = (b, s) => { $('obj').innerHTML = `<b>${b}</b>${Sentuh.t(s) || ''}`; $('obj').style.opacity = 1; G.objT = 9; };
 const aggr = () => clamp((P.inv.length + P.done.length) / 4, 0, 1);
 const snd = (n, o) => S.play(n, o);
 
@@ -197,7 +197,7 @@ function killTick(dt) {
   if (t > 2.7) { const early = G.stat.time - (G.lastDeath || -999) < 100; G.quick = early ? G.quick + 1 : 1; G.lastDeath = G.stat.time; G.deaths++; G.wasDrive = false; dead(); }
 }
 const WHY = { lihat: ['Kamu bergerak', 'Ia menoleh saat kamu bergerak. Begitu ia berhenti dan menggeram, lepaskan semua tombol sampai langkahnya terdengar lagi.'], wajah: ['Kamu bergerak', 'Ia hanya mencium, belum melihat. Saat wajahnya tepat di depanmu, jangan sentuh tombol jalan. Tunggu sampai ia menegakkan kepala.'], keluar: ['Kamu keluar terlalu cepat', 'Ia masih menunggu di luar. Tetap di dalam sampai langkahnya menjauh.'], jip: ['Tertangkap di jalan', 'Setiap tabrakan memperlambat jip. Lihat spion: kalau kepalanya mendekat dari satu sisi, banting setir ke sisi lain.'], cepat: ['Kamu bergerak', 'Ia tahu ada yang hidup di dalam jip. Di antara putaran starter, lepaskan semuanya.'] };
-function dead() { G.mode = 'dead'; const w = WHY[G.why] || WHY.lihat; $('deadT').textContent = w[0]; $('deadP').textContent = w[1] + ' Suku cadang yang sudah kamu ambil tetap tersimpan.'; show('dead'); black(0, .3); Input.unlock(); X.hide = true; S.heart(0, 0); }
+function dead() { G.mode = 'dead'; const w = WHY[G.why] || WHY.lihat; $('deadT').textContent = w[0]; $('deadP').textContent = Sentuh.t(w[1]) + ' Suku cadang yang sudah kamu ambil tetap tersimpan.'; show('dead'); black(0, .3); Input.unlock(); X.hide = true; S.heart(0, 0); }
 
 /* ============================ PEMAIN: TICK ============================ */
 function look(dt, lim) { const s = .0021 * Input.sens, dx = Input.dx * s, dy = Input.dy * s; P.yaw += dx; P.pitch = clamp(P.pitch - dy, lim ? -.6 : -1.35, lim ? .5 : 1.35); if (dt > 0) P.turn = damp(P.turn || 0, Math.hypot(dx, dy) / dt, 12, dt); }
@@ -219,7 +219,7 @@ function interact(dt) {
   const e = eyeP(), f = dirOf(P.yaw, P.pitch); let best = null, bs = .80, txt = ''; const chk = (p, r) => { const d = [p[0] - e[0], p[1] - e[1], p[2] - e[2]], l = Math.hypot(...d); if (l > r) return -1; return (d[0] * f[0] + d[1] * f[1] + d[2] * f[2]) / l + (l < .9 ? .1 : 0); };
   const inS = W.shelterAt(P.p[0], P.p[2]); for (const s of spots) { if (s.taken) continue; const ss = W.shelterAt(s.p[0], s.p[2]); if (ss && ss.c === undefined && ss !== inS) continue; /* tidak bisa menembus dinding */ const q = chk([s.p[0], s.p[1] + .1, s.p[2]], 2.5); if (q > bs) { bs = q; best = s; } } const near = hyp(P.p[0] - W.hood[0], P.p[2] - W.hood[2]) < 2.5 && chk(W.hood, 3) > .55; if (!best && near) best = { kind: 'jip' };
   if (best) { if (best.kind === 'part') txt = `[E] Ambil ${PARTS[best.id].toLowerCase()}`; else if (best.kind === 'flare') txt = P.flares >= 2 ? 'Suar penuh' : '[E] Ambil suar'; else if (best.kind === 'note') txt = '[E] Baca'; else txt = P.inv.length ? `[E] Tahan: pasang ${PARTS[P.inv[0]].toLowerCase()}` : P.done.length === 4 ? '[E] Nyalakan jip' : 'Belum ada suku cadang untuk dipasang'; }
-  $('prompt').textContent = txt; $('prompt').style.opacity = txt ? 1 : 0; const hold = best && best.kind === 'jip' && P.inv.length;
+  $('prompt').textContent = Sentuh.t(txt); $('prompt').style.opacity = txt ? 1 : 0; const hold = best && best.kind === 'jip' && P.inv.length;
   if (hold && Input.k.KeyE) { P.hold = (P.hold || 0) + dt / 2.4; P.motion = Math.max(P.motion, .35); if (!P.hs) { P.hs = 1; snd('creak', { pos: W.hood, vol: .5 }); } if (P.hold >= 1) { P.hold = 0; P.hs = 0; const id = P.inv.shift(); P.done.push(id); hudInv(); snd('metal_bang', { pos: W.hood, vol: .5 }); say(`${PARTS[id]} terpasang.`, 2); if (P.done.length === 4) objective('Nyalakan jip', 'Ia pasti mendengarnya'); else if (!P.inv.length) objective(`${P.done.length} dari 4 terpasang`, partsLeft()); } } else { P.hold = 0; P.hs = 0; } $('hold').style.display = P.hold > 0 ? 'block' : 'none'; $('hold').firstChild.style.width = P.hold * 100 + '%';
   if (!Input.hit.KeyE || !best) return;
   if (best.kind === 'part') { best.taken = true; P.inv.push(best.id); P.motion += .3; G.lastLM = best.lm; snd('pickup', { vol: .8 }); syncObjs(); hudInv(); const n = P.inv.length + P.done.length; objective(n < 4 ? `${n} dari 4 suku cadang` : 'Kembali ke jip', partsLeft()); if (n === 1) { G.reveal = 1; if (X.st === 'INTRO') setSt('AWAY', 40); } if (best.id === 'kunci') { say('Telur di dekat tanganmu bergerak.', 3.5); if (['AWAY', 'INTRO', 'LEAVE'].includes(X.st)) X.t = Math.min(X.t, 14); setTimeout(() => { if (G.mode === 'play') snd('rex_roar', { pos: mouthP(), vol: 1 }); }, 4200); } else if (n === 4) say('Semua sudah lengkap. Kembali ke jip.', 3.5); }
@@ -239,7 +239,7 @@ function ignite(dt) {
   const g = G.ig; g.t += dt; look(dt, true); P.yaw = G.jy + clamp(angDiff(G.jy, P.yaw), -1.5, 1.5); const d = dist(), stop = [30, 18, 10][g.n] || 10, away = Math.max(stop, 0);
   const freeze = g.freeze > 0; if (freeze) { g.freeze -= dt; lookAt(dt, eyeP(), 3); X.down = damp(X.down, .35 + .3 * g.n / 2, 1.5, dt); moveRex(dt, P.p[0], P.p[2], d > stop + 1 ? 3.4 : 0, { stop, noAvoid: true }); if (g.freeze < g.fl - .5) g.ex += dt * ((Input.k.KeyE ? 1.6 : 0) + (Input.k.KeyW || Input.k.KeyA || Input.k.KeyS || Input.k.KeyD ? 1.6 : 0) + Math.max(0, P.turn - .7) * .7); X.susp = clamp(g.ex / .7, 0, 1); if (g.ex > .7) { G.why = 'cepat'; X.p = [P.p[0] + Math.cos(G.jy) * 9, X.p[1], P.p[2] + Math.sin(G.jy) * 9]; return kill('cepat'); } if (g.freeze <= 0) { g.ex = 0; X.susp = 0; X.down = 0; say(g.n === 1 ? 'Sekarang. Sekali lagi.' : 'Ayo, menyala!', 2.2); } }
   else { moveRex(dt, P.p[0], P.p[2], g.n ? .6 : 0, { stop, noAvoid: true }); X.hy = damp(X.hy, Math.sin(g.t) * .3, 1, dt); }
-  $('prompt').textContent = freeze ? '' : '[E] Tahan: putar starter'; $('prompt').style.opacity = freeze ? 0 : 1;
+  $('prompt').textContent = freeze ? '' : Sentuh.t('[E] Tahan: putar starter'); $('prompt').style.opacity = freeze ? 0 : 1;
   if (!freeze && Input.k.KeyE) { if (!g.on) { g.on = 1; g.snd = snd('engine_crank', { vol: .9 }); } g.crank += dt; P.shake = Math.max(P.shake, .12); G.head = .35 + .65 * Math.abs(Math.sin(g.t * 9)); if (g.crank > 2) { g.crank = 0; g.on = 0; g.n++; if (g.n >= 3) { snd('rex_roar', { pos: mouthP(), vol: 1 }); black(1, .12); setTimeout(() => { startDrive(); black(0, .5); }, 650); G.mode = 'wait'; return; } g.fl = g.freeze = rand(3.4, 5); snd('rex_growl', { pos: mouthP(), vol: 1 }); say(g.n === 1 ? 'Mesin mati. Lampu menyala. Ia melihat ke sini.' : 'Jangan bergerak.', 3); if (g.n === 1) strike(true); } } else { if (g.on) { g.on = 0; g.snd.stop(.1); } g.crank = Math.max(0, g.crank - dt * .7); G.head = damp(G.head || 0, freeze ? .55 : .12, 3, dt); }
   $('hold').style.display = g.crank > 0 ? 'block' : 'none'; $('hold').firstChild.style.width = g.crank / 2 * 100 + '%';
 }

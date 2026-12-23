@@ -1,11 +1,12 @@
 import React from 'react';
 import { Monitor, Play, Smartphone } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import type { Game } from '../types/game';
+import { suitsDevice, type Game } from '../types/game';
 
 export const GameCard: React.FC<{ game: Game }> = ({ game }) => {
   const { openGameDetail, launchWebGame } = useStore();
-  const mobile = game.deviceOptimization === 'mobile';
+  const mobile = suitsDevice(game, 'mobile');
+  const desktop = suitsDevice(game, 'desktop');
 
   return (
     <article className="flex flex-col bg-[#16202d] shadow-[0_0_6px_rgba(0,0,0,0.4)]">
@@ -22,8 +23,9 @@ export const GameCard: React.FC<{ game: Game }> = ({ game }) => {
               mobile ? 'text-[#7ee868]' : 'text-[#66c0f4]'
             }`}
           >
-            {mobile ? <Smartphone className="h-3 w-3" /> : <Monitor className="h-3 w-3" />}
-            {mobile ? 'HP' : 'PC'}
+            {desktop && <Monitor className="h-3 w-3" />}
+            {mobile && <Smartphone className="h-3 w-3" />}
+            {mobile && desktop ? 'PC & HP' : mobile ? 'HP' : 'PC'}
           </span>
         </span>
         <span className="block px-3 pt-2.5">

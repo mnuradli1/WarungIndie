@@ -406,7 +406,7 @@ class Renderer {
   attrs(list) { const gl = this.gl, m = list.reduce((s, a) => a[0] >= 0 ? s | 1 << a[0] : s, 0); for (let i = 0; i < 8; i++) { const b = 1 << i; if ((m & b) && !(this.am & b)) gl.enableVertexAttribArray(i); else if (!(m & b) && (this.am & b)) gl.disableVertexAttribArray(i); } this.am = m; for (const a of list) if (a[0] >= 0) gl.vertexAttribPointer(a[0], a[1], a[2], a[3], a[4], a[5]); }
   setLevel(l, force) {
     l = clamp(l, 0, QL.length - 1); if (l === this.level && !force) return; this.level = l;
-    const gl = this.gl, q = QL[l], asp = clamp(innerWidth / Math.max(innerHeight, 1), .6, 2.6), dh = Math.round(innerHeight * Math.min(devicePixelRatio || 1, 1.5));
+    const gl = this.gl, q = QL[l], asp = clamp(innerWidth / Math.max(innerHeight, 1), .42, 2.6), dh = Math.round(innerHeight * Math.min(devicePixelRatio || 1, 1.5));
     const h = Math.max(120, Math.min(q.h, dh)), w = Math.round(h * asp);
     this.w = w; this.h = h; this.q = q; this.canvas.width = w; this.canvas.height = h;
     this.canvas.style.imageRendering = h < 330 ? 'pixelated' : 'auto';

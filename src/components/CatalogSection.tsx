@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Dices } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { GameCard } from './GameCard';
+import { suitsDevice } from '../types/game';
 
 export type DeviceFilter = 'all' | 'mobile' | 'desktop';
 
@@ -24,7 +25,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
   const filtered = useMemo(() => {
     const device = isMobileDevice ? 'mobile' : 'desktop';
     return games
-      .filter((g) => deviceFilter === 'all' || g.deviceOptimization === deviceFilter)
+      .filter((g) => deviceFilter === 'all' || suitsDevice(g, deviceFilter))
       .filter((g) =>
         [g.title, g.subtitle, g.shortDescription, ...g.genres, ...g.tags]
           .join(' ')
@@ -32,12 +33,12 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
           .includes(query)
       )
       .sort(
-        (a, b) => Number(b.deviceOptimization === device) - Number(a.deviceOptimization === device)
+        (a, b) => Number(suitsDevice(b, device)) - Number(suitsDevice(a, device))
       );
   }, [games, deviceFilter, query, isMobileDevice]);
 
   const count = (d: DeviceFilter) =>
-    d === 'all' ? games.length : games.filter((g) => g.deviceOptimization === d).length;
+    d === 'all' ? games.length : games.filter((g) => suitsDevice(g, d)).length;
 
   const filters: { id: DeviceFilter; label: string }[] = [
     { id: 'all', label: 'Semua' },

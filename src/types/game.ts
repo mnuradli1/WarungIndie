@@ -97,6 +97,8 @@ export interface Game {
   canBuyOnSite?: boolean;
   preferredViewport?: 'mobile' | 'desktop';
   deviceOptimization: 'mobile' | 'desktop';
+  /** Nyaman di PC dan HP: masuk kedua filter dan tanpa peringatan perangkat. */
+  bothDevices?: boolean;
   deviceNote: string;
   coverImage: string;
   screenshots: GameScreenshot[];
@@ -129,6 +131,14 @@ export interface Game {
   featured?: boolean;
   badgeText?: string;
   initialReviews: GameReview[];
+}
+
+/** Apakah game nyaman dimainkan di perangkat ini. */
+export function suitsDevice(
+  game: Pick<Game, 'deviceOptimization' | 'bothDevices'>,
+  device: 'mobile' | 'desktop'
+): boolean {
+  return Boolean(game.bothDevices) || game.deviceOptimization === device;
 }
 
 export interface LibraryEntry {

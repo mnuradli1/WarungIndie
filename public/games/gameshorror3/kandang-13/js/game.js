@@ -23,8 +23,8 @@ const calm = () => CFG.f ? .35 : 1;
 
 /* ---------- teks ---------- */
 let subT = 0, objT = 0;
-function sub(t, s) { $('sub').textContent = t; $('sub').style.opacity = 1; subT = s || 4; }
-function obj(t, s) { if (t) $('obj').textContent = t; $('obj').style.opacity = 1; objT = s || 7; }
+function sub(t, s) { $('sub').textContent = Sentuh.t(t); $('sub').style.opacity = 1; subT = s || 4; }
+function obj(t, s) { if (t) $('obj').textContent = Sentuh.t(t); $('obj').style.opacity = 1; objT = s || 7; }
 function screen(n) { for (const e of document.querySelectorAll('.scr')) e.classList.toggle('on', e.id === n); if (n !== 'load') $('load').style.display = 'none'; $('hud').style.display = n ? 'none' : 'block'; }
 
 /* ---------- pemain ---------- */
@@ -169,7 +169,7 @@ function updKill(dt) {
   const lunge = smooth(.42, .58, t), sh = t > .58 ? Math.sin(t * 43) : 0, ds = lerp(1.0, .27, lunge) + sh * .02; A.yaw = c + Math.PI + sh * .05; A.hyT = 0; A.hy = 0; A.tl = t > .58 ? Math.sin(t * 29) * .13 : .32 * (1 - lunge); A.neck = -.1; A.hp = lerp(-.05, -.02, lunge); A.crouch = .3; A.jawK = t < .4 ? .07 : .62 + sh * .06; A.lean = 0;
   A.aim = [e[0] + Math.cos(c) * ds, G.eye - lerp(.08, .02, lunge), e[1] + Math.sin(c) * ds];
   if (t > .40 && !k.s) { k.s = 1; Snd.play('raptor_screech', { vol: 1.5 }); Snd.play('sting', { vol: 1.2 }); G.shake = 1.3; } if (t > 1.02 && !k.b) { k.b = 1; Snd.play('door_hit', { vol: 1 }); Snd.play('whoosh', { vol: 1 }); R.post.red = .85; }
-  R.post.glitch = t > .42 && t < .52 || t > 1.02 ? .28 * calm() : 0; R.post.fade = t > 1.18 ? 0 : 1; if (t > 2.6) { G.st = 'dead'; G.stats.deaths++; G.ease = G.stats.deaths > 1 ? .85 : 1; Input.unlock(); $('dTip').textContent = TIPS[G.why] || TIPS.noise; screen('dead'); Snd.tension(0); Snd.heart(60, 0); }
+  R.post.glitch = t > .42 && t < .52 || t > 1.02 ? .28 * calm() : 0; R.post.fade = t > 1.18 ? 0 : 1; if (t > 2.6) { G.st = 'dead'; G.stats.deaths++; G.ease = G.stats.deaths > 1 ? .85 : 1; Input.unlock(); $('dTip').textContent = Sentuh.t(TIPS[G.why] || TIPS.noise); screen('dead'); Snd.tension(0); Snd.heart(60, 0); }
 }
 
 /* ============================ INTERAKSI ==================================== */
@@ -187,10 +187,10 @@ function items() {
 function take(q) {
   q.got = true; if (q.dyn) q.dyn.hide = true; Snd.play('pickup', { vol: .7 }); noise(P.x, P.z, 2.5);
   if (q.k === 'fuse') { P.fuses++; q.done = true; const n = P.fuses + P.placed; obj(n < 4 ? `Cari sekring (${n}/4)` : 'Bawa sekring ke ruang generator'); onFuse(n); } else if (q.k === 'bottle') { P.bottles = Math.min(2, P.bottles + 1); if (!G.tB) { G.tB = 1; sub('Botol kaca. Klik kiri untuk melempar dan memancingnya.', 4); } } else if (q.k === 'bat') { P.bat = Math.min(1, P.bat + .55); sub('Baterai senter terisi.', 2.5); }
-  else { G.st = 'paper'; $('paper').firstElementChild.innerHTML = ''; $('paper').firstElementChild.textContent = NOTES[q.n]; const s = document.createElement('small'); s.textContent = 'E untuk menutup'; $('paper').firstElementChild.append(s); $('paper').classList.add('on'); G.read = (G.read || 0) + 1; } hud();
+  else { G.st = 'paper'; $('paper').firstElementChild.innerHTML = ''; $('paper').firstElementChild.textContent = NOTES[q.n]; const s = document.createElement('small'); s.textContent = Sentuh.t('E untuk menutup'); $('paper').firstElementChild.append(s); $('paper').classList.add('on'); G.read = (G.read || 0) + 1; } hud();
 }
 function hud() { $('inv').innerHTML = `Sekring ${P.fuses + P.placed}/4<br>Botol ${P.bottles}<br>Baterai ${Math.ceil(P.bat * 100)}%`; }
-function enterLocker(l) { P.lock = l; P.lockT = 0; P.hidT = 0; P.hides++; P.lockYaw = P.yaw; P.from = [P.x, P.z]; A.sus = 0; A.warn = false; P.crouch = false; Snd.play('locker', { vol: .8 }); noise(l.x, l.z, 4); if (!G.tL) { G.tL = 1; after(1, () => sub('Tahan Spasi untuk menahan napas saat ia mendekat. E untuk keluar.', 5)); } }
+function enterLocker(l) { P.lock = l; P.lockT = 0; P.hidT = 0; P.hides++; P.lockYaw = P.yaw; P.from = [P.x, P.z]; A.sus = 0; A.warn = false; P.crouch = false; $('prompt').style.display = 'none'; Snd.play('locker', { vol: .8 }); noise(l.x, l.z, 4); if (!G.tL) { G.tL = 1; after(1, () => sub('Tahan Spasi untuk menahan napas saat ia mendekat. E untuk keluar.', 5)); } }
 function leaveLocker() { const l = P.lock; P.lock = null; P.x = l.x + Math.cos(l.yaw) * .95; P.z = l.z + Math.sin(l.yaw) * .95; P.yaw = l.yaw + P.pk; $('slat').style.display = 'none'; Snd.play('locker', { vol: .6 }); noise(l.x, l.z, 4); }
 function throwB() { if (P.bottles < 1 || P.lock) return; P.bottles--; hud(); const v = dirOf(P.yaw, P.pitch + .16); G.shots.push({ p: [P.x + v[0] * .4, G.eye - .1, P.z + v[2] * .4], v: [v[0] * 12, v[1] * 12 + 1, v[2] * 12], a: 0, dyn: G.bottleDyn }); G.bottleDyn.hide = false; Snd.play('throw', { vol: .6 }); }
 function updShots(dt) {
@@ -250,7 +250,7 @@ function updPlayer(dt) {
   const run = (k.ShiftLeft || k.ShiftRight) && mz > 0 && !P.wind; if (run) P.crouch = false; const sp = (P.crouch ? 1.35 : run ? 4.75 : 2.55) * (mz < 0 ? .75 : 1); if (run && l) { P.sta -= dt / 7; if (P.sta <= 0) { P.wind = true; P.sta = 0; Snd.play('breath_scared', { vol: .7 }); } } else { P.sta = Math.min(1, P.sta + dt / (l ? 9 : 6)); if (P.sta > .35) P.wind = false; }
   const c = Math.cos(P.yaw), n = Math.sin(P.yaw), tx = (c * mz - n * mx) * sp, tz = (n * mz + c * mx) * sp; P.vx = damp(P.vx, tx, 11, dt); P.vz = damp(P.vz, tz, 11, dt); const q = blocked(P.x + P.vx * dt, P.z + P.vz * dt, RAD), mvd = hyp(q[0] - P.x, q[1] - P.z); P.x = q[0]; P.z = q[1]; P.still = mvd < .002 ? P.still + dt : 0;
   P.h = damp(P.h, P.crouch ? CR : E, 9, dt); P.bob += mvd * (P.crouch ? 2.1 : run ? 1.75 : 2.05); P.lean = damp(P.lean, mx * -.012, 6, dt); P.stepAcc += mvd; const sl = P.crouch ? 1.1 : run ? 1.55 : 1.2; if (P.stepAcc > sl) { P.stepAcc = 0; const fl = Level.floorAt ? Level.floorAt(P.x, P.z) : 'step_hard'; Snd.play(fl, { vol: P.crouch ? .12 : run ? .75 : .38, reverb: .2 }); noise(P.x, P.z, P.crouch ? 1.4 : run ? 12.5 : 4.6, 'step'); }
-  if (h.Mouse0) throwB(); const it = items(), pr = $('prompt'); if (it) { pr.style.display = 'block'; pr.firstElementChild.textContent = it.txt; if (it.hold) { if (k.KeyE && G.hid === it.id) { G.hv += dt; if (it.txt.includes('engkol') && (G.crk = (G.crk || 0) - dt) < 0) { G.crk = .7; Snd.play('creak', { vol: .8 }); noise(P.x, P.z, 9); } } else { G.hv = 0; G.hid = it.id; } pr.lastElementChild.style.width = clamp(G.hv / it.hold, 0, 1) * 100 + '%'; if (G.hv > it.hold) { G.hv = 0; it.f(); } } else { pr.lastElementChild.style.width = 0; if (h.KeyE) it.f(); } } else { pr.style.display = 'none'; G.hv = 0; }
+  if (h.Mouse0) throwB(); const it = items(), pr = $('prompt'); if (it) { pr.style.display = 'block'; pr.firstElementChild.textContent = Sentuh.t(it.txt); if (it.hold) { if (k.KeyE && G.hid === it.id) { G.hv += dt; if (it.txt.includes('engkol') && (G.crk = (G.crk || 0) - dt) < 0) { G.crk = .7; Snd.play('creak', { vol: .8 }); noise(P.x, P.z, 9); } } else { G.hv = 0; G.hid = it.id; } pr.lastElementChild.style.width = clamp(G.hv / it.hold, 0, 1) * 100 + '%'; if (G.hv > it.hold) { G.hv = 0; it.f(); } } else { pr.lastElementChild.style.width = 0; if (h.KeyE) it.f(); } } else { pr.style.display = 'none'; G.hv = 0; }
 }
 function updRoom() {
   const c = Level.CELL, cx = Math.floor(P.x / c), cz = Math.floor(P.z / c); for (let j = -2; j < 3; j++) for (let i = -2; i < 3; i++) if (!Level.solid(cx + i, cz + j) && losP((cx + i + .5) * c, (cz + j + .5) * c)) G.seen.add((cz + j) * Level.W + cx + i);

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JANGAN PADAM</title>
+<style>
+:root{--kapur:#ddd6c4;--pudar:#9b9484;--karbit:#f2b83c;--papan:#15120e;--garis:#3d372c}
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;background:#000;overflow:hidden;color:var(--kapur);font:16px/1.5 Rockwell,"Rockwell Nova","Roboto Slab",Georgia,"Times New Roman",serif;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100vw;height:100vh;display:block;background:#000}
+.scr{position:fixed;inset:0;display:none;z-index:20}.on{display:flex}
+button{font:inherit;color:var(--kapur);background:none;border:0;cursor:pointer;text-align:left;display:block;position:relative;padding:7px 14px 7px 30px;font-size:19px;min-width:270px}
+button:before{content:"";position:absolute;left:4px;top:50%;width:14px;height:2px;margin-top:-1px;background:var(--pudar);transform:rotate(-7deg);transition:width .12s}
+button:hover,button:focus-visible{color:var(--karbit);outline:0}button:hover:before,button:focus-visible:before{width:20px;height:3px;background:var(--karbit)}
+canvas.kapur{display:block;max-width:100%;flex:none}
+#load{background:#000;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:var(--pudar)}#bar{width:260px;height:3px;background:#1d1a15}#bar i{display:block;height:100%;width:0;background:var(--karbit)}
+#title{flex-direction:column;justify-content:center;align-items:flex-start;padding:0 0 0 6vw;background:linear-gradient(90deg,rgba(0,0,0,.82),rgba(0,0,0,.35) 44%,transparent 66%)}
+#title .tag{max-width:40ch;margin:12px 0 18px;color:#c4bca8}#title .kecil{max-width:56ch;margin-top:18px;font-size:13.5px;color:var(--pudar)}
+.panel{align-items:center;justify-content:center;background:rgba(0,0,0,.72)}
+.papan{width:min(560px,92vw);max-height:94vh;overflow:auto;background:var(--papan);border:9px solid #2b2115;outline:1px solid #46371f;outline-offset:-10px;padding:24px 30px;box-shadow:0 0 90px #000,inset 0 0 90px rgba(0,0,0,.65)}
+.papan canvas{margin:0 0 14px}
+label{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:6px 0;color:#c4bca8;border-bottom:1px dashed var(--garis)}input[type=range]{width:200px;accent-color:var(--karbit)}select{background:#0d0b08;color:var(--kapur);border:1px solid var(--garis);font:inherit;font-size:15px;padding:3px 6px;width:200px}input[type=checkbox]{accent-color:var(--karbit);width:18px;height:18px}
+table{border-collapse:collapse;width:100%;font-size:15.5px}td{padding:4px 0;color:#c4bca8;border-bottom:1px dashed var(--garis);vertical-align:top}td:first-child{color:var(--karbit);width:9.5em;padding-right:12px}
+#paper{align-items:center;justify-content:center;background:rgba(0,0,0,.55)}#paper div{width:min(500px,88vw);max-height:90vh;overflow:auto;background:#b9ad8d;background-image:radial-gradient(circle at 82% 88%,rgba(30,20,8,.55),transparent 34%),radial-gradient(circle at 8% 12%,rgba(50,34,14,.4),transparent 28%),linear-gradient(100deg,transparent 49.6%,rgba(60,44,20,.28) 50%,transparent 50.6%);color:#241d12;padding:32px 36px;box-shadow:0 0 90px #000;transform:rotate(1.2deg);white-space:pre-line;font-style:italic;font-size:17px}#paper small{display:block;margin-top:18px;color:#5d4f33;font-style:normal;font-size:14px}
+#dead,#win{background:#000;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:0 20px}#dead p,#win p{max-width:52ch;color:#b5ad9a}#dead button,#win button{min-width:300px}
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none;display:none;text-shadow:0 0 5px #000,0 0 2px #000}
+#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:rgba(230,220,195,.45)}
+#prompt{position:absolute;left:50%;top:58%;transform:translateX(-50%);white-space:nowrap;display:none}#prompt b{display:inline-block;min-width:1.5em;text-align:center;border:1px solid var(--pudar);border-radius:3px;font-weight:400;color:var(--karbit);margin-right:9px;padding:0 5px;background:rgba(0,0,0,.5)}#prompt i{display:block;height:3px;background:var(--karbit);margin-top:6px;width:0}
+#sub{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:min(60ch,86vw);text-align:center;font-size:18px;opacity:0;transition:opacity .45s}
+#obj{position:absolute;left:26px;top:20px;max-width:34ch;opacity:0;transition:opacity .8s;color:#cfc7b3}#obj canvas{margin-bottom:2px}
+#gauge{position:absolute;left:20px;bottom:16px}#room{position:absolute;right:26px;top:22px;color:var(--pudar);font-size:15px;font-style:italic;opacity:0;transition:opacity 1s}
+#vein{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 42%,rgba(46,4,0,.55) 78%,rgba(20,0,0,.92))}
+#map{position:fixed;left:50%;bottom:3vh;transform:translate(-50%,0) rotate(-1.2deg);z-index:12;display:none;box-shadow:0 0 70px #000;max-width:94vw;max-height:84vh}
+#black{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:15}
+@media(max-height:680px){#map{bottom:14vh;max-height:75vh}button{font-size:17px;padding-top:5px;padding-bottom:5px}#title .tag{margin:8px 0 10px}#title .kecil{margin-top:10px;font-size:13px}.papan{padding:16px 24px}td,label{padding:3px 0}}
+</style>  <link rel="stylesheet" href="../../warungindie-embed.css" />
+</head><body>
+<canvas id="c"></canvas><div id="vein"></div><canvas id="map" width="900" height="600"></canvas><div id="black"></div>
+<div id="hud"><div id="dot"></div><div id="obj"><canvas id="turus" width="150" height="44"></canvas><span></span></div><div id="room"></div><div id="prompt"><span></span><i></i></div><div id="sub"></div><canvas id="gauge" width="236" height="92"></canvas></div>
+<div id="load" class="scr on"><div id="lt">Menurunkan sangkar</div><div id="bar"><i></i></div></div>
+<div id="title" class="scr"><canvas class="kapur" id="kT" width="520" height="190"></canvas><p class="tag">Lubang 9, ditutup tahun 1931 setelah 41 penambang hilang. Kamu turun untuk mengukurnya. Sangkarnya anjlok.</p>
+<button id="bPlay">Turun</button><button id="bHow">Cara bertahan</button><button data-opt>Pengaturan</button>
+<p class="kecil">Permainan horor: gelap, kejutan, darah, suara keras mendadak, lampu berkedip. Peka terhadap kilatan? Nyalakan "Kurangi kilatan dan guncangan" di Pengaturan. Paling baik dengan headphone.</p></div>
+<div id="how" class="scr panel" style="z-index:30"><div class="papan"><canvas class="kapur" data-k="CARA BERTAHAN" height="46" width="480"></canvas><table>
+<tr><td>WASD, mouse</td><td>Berjalan dan menoleh. Sering-seringlah menoleh.</td></tr><tr><td>Shift / C</td><td>Lari (api lampu goyah) / jongkok (senyap)</td></tr><tr><td>E</td><td>Ambil, baca, tarik tuas</td></tr><tr><td>F</td><td>Lampu terang atau redup. Redup jauh lebih hemat.</td></tr><tr><td>R (tahan)</td><td>Goyangkan lampu: menyalakan lagi, mengisi karbit</td></tr><tr><td>G / klik kiri</td><td>Lempar suar magnesium</td></tr><tr><td>Q / klik kanan</td><td>Bakar suar di tangan</td></tr><tr><td>M / Tab</td><td>Peta</td></tr><tr><td>Esc</td><td>Jeda</td></tr></table><button data-back style="margin-top:10px">Kembali</button></div></div>
+<div id="pause" class="scr panel"><div class="papan" style="width:min(420px,92vw)"><canvas class="kapur" data-k="JEDA" height="54" width="300"></canvas><button id="bRes">Lanjutkan</button><button id="bHow2">Cara bertahan</button><button data-opt>Pengaturan</button><button id="bQuit">Kembali ke judul</button></div></div>
+<div id="opt" class="scr panel" style="z-index:30"><div class="papan"><canvas class="kapur" data-k="PENGATURAN" height="46" width="420"></canvas>
+<label>Kualitas grafis<select id="oQ"><option value="auto">Otomatis</option><option value="0">Paling ringan</option><option value="2">Rendah</option><option value="4">Sedang</option><option value="5">Tinggi</option><option value="7">Maksimal</option></select></label>
+<label>Volume<input type="range" id="oV" min="0" max="1" step=".05"></label><label>Sensitivitas mouse<input type="range" id="oS" min=".3" max="2.5" step=".1"></label><label>Kecerahan<input type="range" id="oB" min=".7" max="2" step=".05"></label><label>Kurangi kilatan dan guncangan<input type="checkbox" id="oF"></label><button id="bOk" style="margin-top:12px">Selesai</button></div></div>
+<div id="paper" class="scr"><div></div></div>
+<div id="dead" class="scr"><canvas class="kapur" id="kD" width="620" height="170"></canvas><p id="dTip"></p><button id="bRetry">Nyalakan lagi</button><button id="bNew">Mulai dari awal</button><button id="bQuit2">Kembali ke judul</button></div>
+<div id="win" class="scr"><canvas class="kapur" id="kW" width="620" height="170"></canvas><p id="wT"></p><p id="wS" style="color:var(--karbit)"></p><button id="bAgain">Turun lagi</button><button id="bQuit3">Kembali ke judul</button></div>
+<div id="err" class="scr panel" style="z-index:40;background:#000"><div class="papan"><canvas class="kapur" data-k="LAMPU TIDAK MENYALA" height="40" width="480"></canvas><p id="errP"></p><button onclick="location.reload()" style="margin-top:12px">Coba muat ulang</button></div></div>
+<script src="js/engine.js"></script><script src="js/touch.js"></script><script src="js/theropod.js"></script><script src="js/troodon.js"></script><script src="js/audio.js"></script><script src="js/level.js"></script><script src="js/game.js"></script><script src="js/kontrol.js"></script>
+  <script defer src="../../warungindie-bridge.js"></script>
+</body></html>

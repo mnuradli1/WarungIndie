@@ -28,6 +28,7 @@ import {
 import { useStore } from '../context/StoreContext';
 import { trackEvent } from '../lib/analytics';
 import { playStereoAudioCheck, shareGameChallenge } from '../lib/communityApi';
+import { suitsDevice } from '../types/game';
 
 type SidebarTab = 'panduan' | 'pencapaian' | 'episode';
 
@@ -71,7 +72,7 @@ export const WebArcadePlayer: React.FC = () => {
     const nextGame = games.find((g) => g.id === activePlayerGameId);
     if (nextGame) {
       setViewport(nextGame.preferredViewport === 'desktop' ? 'theater' : 'mobile');
-      setImmersiveMobile(isMobileDevice && nextGame.deviceOptimization === 'mobile');
+      setImmersiveMobile(isMobileDevice && suitsDevice(nextGame, 'mobile'));
     }
   }, [activePlayerGameId, games, isMobileDevice]);
 
@@ -168,7 +169,12 @@ export const WebArcadePlayer: React.FC = () => {
     >
       {/* Floating minimal pill in Fullscreen Immersive Mobile Mode */}
       {immersiveMobile ? (
-        <div className="fixed top-2 right-2 z-50 flex items-center gap-1.5">
+        /* Game bothDevices punya tombol Jeda/Menu sendiri di pojok kanan atas, jadi tombol toko di tengah. */
+        <div
+          className={`fixed top-2 z-50 flex items-center gap-1.5 ${
+            game.bothDevices ? 'left-1/2 -translate-x-1/2' : 'right-2'
+          }`}
+        >
           <button
             onClick={() => setCheatsheetOpen((v) => !v)}
             className="flex h-8 w-8 items-center justify-center rounded-[2px] border border-[#66c0f4]/40 bg-[#171a21]/85 text-[#66c0f4] backdrop-blur"
@@ -221,7 +227,11 @@ export const WebArcadePlayer: React.FC = () => {
                   : 'bg-[#163326] text-[#7ee868]'
               }`}
             >
-              {game.deviceOptimization === 'desktop' ? '🖥️ Desktop Opt' : '📱 Mobile Opt'}
+              {game.bothDevices
+                ? '🖥️ PC & 📱 HP'
+                : game.deviceOptimization === 'desktop'
+                  ? '🖥️ Desktop Opt'
+                  : '📱 Mobile Opt'}
             </span>
           </div>
 
@@ -407,7 +417,7 @@ export const WebArcadePlayer: React.FC = () => {
       )}
 
       {/* Subtle warning when playing a Desktop-Optimized 3D game on a Mobile screen */}
-      {isMobileDevice && game.deviceOptimization === 'desktop' && !dismissedDesktopWarn && (
+      {isMobileDevice && !suitsDevice(game, 'mobile') && !dismissedDesktopWarn && (
         <div className="flex items-center justify-between gap-2 border-b border-[#f5a623]/40 bg-[#2a1f10] px-3 py-2 text-[11px] text-[#ffd584]">
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 shrink-0 text-[#f5a623]" />
@@ -449,7 +459,7 @@ export const WebArcadePlayer: React.FC = () => {
               src={game.playUrl}
               title={`Main ${game.title} di WarungIndie`}
               className="h-full w-full border-0"
-              allow="autoplay; fullscreen; pointer-lock; microphone"
+              allow="autoplay; fullscreen; pointer-lock; microphone; screen-wake-lock"
             />
           </div>
 

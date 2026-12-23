@@ -58,7 +58,7 @@ const WarungIndieShell: React.FC = () => {
 
       {/* Authentic Steam-Style Dark Steel Achievement Unlocked Toast */}
       {achievementToast && (
-        <div className="fixed right-4 bottom-20 z-[60] flex w-80 items-center gap-3 border border-[#4c6b8a] bg-[#1b2838] p-3 shadow-[0_0_20px_rgba(0,0,0,0.85)] md:bottom-4">
+        <div className="pointer-events-none fixed right-4 bottom-20 z-[60] flex w-80 items-center gap-3 border border-[#4c6b8a] bg-[#1b2838] p-3 shadow-[0_0_20px_rgba(0,0,0,0.85)] md:bottom-4 [@media(max-height:520px)]:top-24 [@media(max-height:520px)]:right-1/2 [@media(max-height:520px)]:bottom-auto [@media(max-height:520px)]:translate-x-1/2">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-[#66c0f4]/50 bg-[#171a21] text-2xl">
             {achievementToast.achievement.icon}
           </div>
@@ -88,7 +88,7 @@ const WarungIndieShell: React.FC = () => {
                 mode === 'shared' ? 'Pencapaian dibagikan!' : 'Teks pencapaian disalin ke clipboard!'
               );
             }}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[2px] bg-[#2a475e] text-[#66c0f4] hover:bg-[#66c0f4] hover:text-[#171a21]"
+            className="pointer-events-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-[2px] bg-[#2a475e] text-[#66c0f4] hover:bg-[#66c0f4] hover:text-[#171a21]"
           >
             <Share2 className="h-3.5 w-3.5" />
           </button>

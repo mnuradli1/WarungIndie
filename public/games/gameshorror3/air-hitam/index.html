@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AIR HITAM</title>
+<style>
+:root{--ink:#030809;--foam:#c3d8d2;--dim:#7f9a95;--haz:#e0ab1b;--deep:#0b2324;--cond:"DIN Condensed","Avenir Next Condensed","Bahnschrift SemiBold Condensed","Roboto Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;background:#000;overflow:hidden;color:var(--foam);font:16px/1.5 "Avenir Next","Segoe UI","Helvetica Neue",Arial,sans-serif;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100vw;height:100vh;display:block;background:#000}
+.scr{position:fixed;inset:0;display:none;z-index:20}.on{display:flex}
+button{background:none;border:0;color:var(--foam);font:700 23px/1 var(--cond);letter-spacing:.05em;padding:13px 20px 11px;cursor:pointer;position:relative;text-align:left}
+button:before{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:repeating-linear-gradient(-45deg,var(--haz) 0 7px,#14110a 7px 14px);transform:scaleX(0);transform-origin:left;transition:transform .16s}
+button:hover:before,button:focus-visible:before{transform:none}button:hover,button:focus-visible{color:#fff;outline:0}
+button.main{background:var(--haz);color:#0c0a03}button.main:hover,button.main:focus-visible{color:#000;background:#f1c040}button.main:before{background:repeating-linear-gradient(-45deg,#0c0a03 0 7px,var(--haz) 7px 14px)}
+/* muat */
+#load{display:flex;align-items:flex-end;justify-content:flex-start;background:#000;padding:0 0 8vh 7vw;z-index:40}#load .t{width:min(420px,80vw)}#bar{height:58vh;width:10px;position:absolute;left:3vw;bottom:8vh;background:repeating-linear-gradient(0deg,#233534 0 2px,transparent 2px 5.8vh)}#bar i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(0deg,#0b2324,#2d6460);display:block;transition:height .15s}#lt{color:var(--dim);font-size:17px}
+/* judul */
+#title{flex-direction:column;justify-content:space-between;padding:7vh 6vw 5vh;background:linear-gradient(180deg,rgba(1,5,6,.72),transparent 46%,transparent 68%,rgba(1,5,6,.86))}
+h1{position:relative;font:700 clamp(74px,17.5vw,250px)/.84 var(--cond);letter-spacing:.015em;color:#d5e4df;height:.78em;white-space:nowrap}
+h1 span{position:absolute;left:0;top:0}h1 .a{clip-path:inset(-10% -5% 40% -5%)}h1 .b{clip-path:inset(61% -5% -10% -5%);color:#4d7a75;opacity:.62;filter:blur(1.4px);animation:sway 5.5s ease-in-out infinite alternate;transform-origin:0 61%}
+h1:after{content:"";position:absolute;left:-6vw;width:100vw;top:.51em;height:1px;background:linear-gradient(90deg,transparent,rgba(195,216,210,.75) 20%,rgba(195,216,210,.25) 70%,transparent)}
+@keyframes sway{from{transform:skewX(-9deg) translateX(-.02em)}to{transform:skewX(6deg) translateX(.03em)}}
+#title .low{display:flex;align-items:flex-end;justify-content:space-between;gap:40px}#title p{max-width:40ch;text-shadow:0 0 10px #000}#title .warn{font-size:13px;line-height:1.45;color:var(--dim);max-width:38ch;text-align:right}
+#title nav{display:flex;gap:6px;margin-top:18px;margin-left:-2px}
+/* panel */
+.panel{align-items:center;justify-content:center;background:rgba(1,6,7,.84)}.card{width:min(560px,92vw);max-height:94vh}.card h2{font:700 60px/.9 var(--cond);margin-bottom:18px;color:#dfebe7}.card nav{margin:16px 0 0 -20px;display:flex;flex-wrap:wrap}
+#pause nav{flex-direction:column;align-items:flex-start}
+label{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:6px 0}input[type=range]{width:220px;accent-color:var(--haz)}select{background:#061213;color:var(--foam);border:1px solid #2f4a48;font:inherit;padding:4px 8px;width:220px}input[type=checkbox]{accent-color:var(--haz);width:19px;height:19px}
+.keys{display:grid;grid-template-columns:max-content 1fr;gap:5px 24px}.keys b{font:700 20px/1.25 var(--cond);letter-spacing:.04em;color:var(--haz)}
+/* catatan */
+#paper{align-items:center;justify-content:center;background:rgba(1,6,7,.7)}#paper div{width:min(540px,90vw);max-height:92vh;color:#1a2420;padding:26px 40px 26px 64px;font:italic 18px/28px "Bradley Hand","Segoe Print","Noteworthy","Comic Sans MS",cursive;white-space:pre-line;box-shadow:0 0 100px #000;transform:rotate(.7deg);
+background:radial-gradient(120% 60% at 88% 104%,rgba(24,52,50,.62),transparent 62%),linear-gradient(90deg,transparent 47px,#a2543f 47px 48px,transparent 48px),repeating-linear-gradient(180deg,transparent 0 27px,rgba(50,90,100,.32) 27px 28px),#b9c4ae}
+#paper h3{font:700 21px/28px var(--cond);letter-spacing:.06em;font-style:normal;margin-bottom:28px;color:#33423b}#paper small{display:block;font:14px/28px "Avenir Next","Segoe UI",sans-serif;color:#3a4a44;margin-top:14px}
+/* mati & menang */
+#dead,#win{background:#000;flex-direction:column;align-items:flex-start;justify-content:center;padding:0 9vw;gap:16px}#dead h2,#win h2{font:700 clamp(54px,9.5vw,124px)/.88 var(--cond);color:#9fbdb6}#dead p{font-size:20px;max-width:44ch;color:#d3e0dc}#dead nav,#win nav{display:flex;flex-wrap:wrap;margin:14px 0 0;gap:8px}
+#win{background:linear-gradient(180deg,#000,#04100f)}#win p{max-width:56ch;font-size:17px}#wS{display:grid;grid-template-columns:repeat(4,max-content);gap:4px 44px;margin-top:6px}#wS b{font:700 40px/1 var(--cond);color:var(--haz);display:block}#wS span{color:var(--dim);font-size:14px}
+/* saat bermain */
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none;display:none;text-shadow:0 0 6px #000,0 1px 2px #000}#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:rgba(195,216,210,.5)}
+#gauge{position:absolute;left:18px;top:50%;margin-top:-130px;opacity:.85}
+#prompt{position:absolute;left:50%;top:58%;transform:translateX(-50%);white-space:nowrap;display:none;text-align:center;color:#eaf3f0}#prompt b{font:700 19px/1 var(--cond);background:var(--haz);color:#0c0a03;padding:4px 8px 2px;margin-right:9px;text-shadow:none}#prompt i{display:block;height:4px;margin-top:9px;width:200px;background:rgba(195,216,210,.22);visibility:hidden}#prompt i:after{content:"";display:block;height:4px;width:calc(var(--p,0)*100%);background:var(--haz)}
+#sub{position:absolute;left:50%;bottom:17%;transform:translateX(-50%);width:max-content;max-width:min(56ch,80vw);text-align:center;font-size:18px;color:#e6f0ec;opacity:0;transition:opacity .4s}
+#obj{position:absolute;right:26px;top:22px;text-align:right;max-width:32ch;opacity:0;transition:opacity .8s;font:700 24px/1.1 var(--cond);letter-spacing:.02em}#obj small{display:block;font:14px/1.4 "Avenir Next","Segoe UI",sans-serif;color:#a9c0ba;margin-top:4px;letter-spacing:0}
+#inv{position:absolute;right:26px;bottom:20px;display:flex;gap:18px;align-items:flex-end;font-size:13px;color:#a9c0ba}#inv b{font:700 25px/1 var(--cond);color:var(--foam);margin-right:5px}
+#wave{position:absolute;left:50%;bottom:16px;margin-left:-130px}
+#room{position:absolute;left:78px;bottom:20px;font:700 20px/1 var(--cond);letter-spacing:.05em;color:var(--dim);opacity:0;transition:opacity 1s}
+#map{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12;display:none;max-width:92vw;max-height:88vh}
+@media(max-height:680px){#title{padding-top:4vh}.card h2{font-size:44px;margin-bottom:8px}label{padding:3px 0}#paper div{padding-top:14px;padding-bottom:12px}#paper h3{margin-bottom:0}}
+@media(prefers-reduced-motion:reduce){h1 .b{animation:none}}
+</style>  <link rel="stylesheet" href="../../warungindie-embed.css" />
+</head><body>
+<canvas id="c"></canvas><canvas id="map" width="1000" height="660"></canvas>
+<div id="hud"><div id="dot"></div><canvas id="gauge" width="52" height="260"></canvas><div id="obj"></div><div id="prompt"><span></span><i></i></div><div id="sub"></div><div id="inv"></div><canvas id="wave" width="260" height="40"></canvas><div id="room"></div></div>
+<div id="load" class="scr"><div id="bar"><i></i></div><div class="t"><div id="lt">Air naik</div></div></div>
+<div id="title" class="scr"><h1><span class="a">AIR HITAM</span><span class="b" aria-hidden="true">AIR HITAM</span>&nbsp;</h1>
+<div class="low"><div><p>PLTA Karang Hitam, pukul dua pagi. Bendungan retak, turbin terendam, dan ada yang ikut masuk bersama airnya.</p><nav><button id="bPlay" class="main">Mulai jaga malam</button><button id="bKeys">Kendali</button><button data-opt>Pengaturan</button></nav></div>
+<p class="warn">Berisi kejutan, suara keras, kedalaman, dan adegan tenggelam. Peka terhadap cahaya? Nyalakan "Kurangi kilatan dan guncangan" di Pengaturan. Paling baik dengan headphone.</p></div></div>
+<div id="keys" class="scr panel" style="z-index:30"><div class="card"><h2>Kendali</h2><div class="keys"><b>W A S D</b><span>bergerak</span><b>MOUSE</b><span>melihat, dan mengarahkan saat menyelam</span><b>SPASI</b><span>tahan untuk menyelam, lepas untuk naik</span><b>C / CTRL</b><span>pelan: jongkok, atau berenang tanpa riak</span><b>SHIFT</b><span>cepat, tetapi mengguncang air</span><b>E</b><span>ambil dan buka; tahan untuk memutar katup</span><b>F</b><span>senter kepala</span><b>KLIK KIRI</b><span>lempar kaleng cat</span><b>TAB / M</b><span>denah PLTA</span><b>ESC</b><span>jeda</span></div><nav><button id="bKOk">Tutup</button></nav></div></div>
+<div id="pause" class="scr panel"><div class="card"><h2>Jeda</h2><nav><button id="bRes">Lanjutkan</button><button id="bKeys2">Kendali</button><button data-opt>Pengaturan</button><button id="bQuit">Kembali ke judul</button></nav></div></div>
+<div id="opt" class="scr panel" style="z-index:30"><div class="card"><h2>Pengaturan</h2>
+<label>Kualitas gambar<select id="oQ"><option value="auto">Otomatis</option><option value="0">Paling ringan (180p)</option><option value="2">Rendah (300p)</option><option value="4">Sedang (450p)</option><option value="5">Tinggi (540p)</option><option value="7">Tertinggi (900p)</option></select></label>
+<label>Volume<input type="range" id="oV" min="0" max="1" step=".05"></label><label>Kepekaan mouse<input type="range" id="oS" min=".3" max="2.5" step=".1"></label><label>Kecerahan<input type="range" id="oB" min=".7" max="2" step=".05"></label><label>Kurangi kilatan dan guncangan<input type="checkbox" id="oF"></label><nav><button id="bOk">Selesai</button></nav></div></div>
+<div id="paper" class="scr"><div></div></div>
+<div id="dead" class="scr"><h2 id="dH"></h2><p id="dTip"></p><nav><button id="bRetry" class="main">Coba lagi</button><button id="bNew">Mulai dari awal</button></nav></div>
+<div id="win" class="scr"><h2 id="wH"></h2><p id="wT"></p><div id="wS"></div><nav><button id="bAgain" class="main">Jaga malam lagi</button><button id="bTitle">Ke judul</button></nav></div>
+<div id="err" class="scr" style="z-index:50;background:#000;align-items:center;justify-content:center;padding:8vw"><p style="max-width:52ch;font-size:18px"></p></div>
+<script src="js/engine.js"></script><script src="js/touch.js"></script><script src="js/theropod.js"></script><script src="js/spino.js"></script><script src="js/audio.js"></script><script src="js/level.js"></script><script src="js/water.js"></script><script src="js/game.js"></script><script src="js/kontrol.js"></script>
+  <script defer src="../../warungindie-bridge.js"></script>
+</body></html>

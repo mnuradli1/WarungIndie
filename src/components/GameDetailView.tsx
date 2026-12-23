@@ -740,9 +740,11 @@ export const GameDetailView: React.FC = () => {
                 )}
                 <div>
                   <div className="font-mono-tech text-[11px] font-bold uppercase">
-                    {game.deviceOptimization === 'desktop'
-                      ? 'Desktop Optimized'
-                      : 'Mobile Optimized'}
+                    {game.bothDevices
+                      ? 'PC & HP'
+                      : game.deviceOptimization === 'desktop'
+                        ? 'Desktop Optimized'
+                        : 'Mobile Optimized'}
                   </div>
                   <div className="mt-0.5 text-[11px] text-[#c7d5e0]">{game.deviceNote}</div>
                 </div>
@@ -888,7 +890,11 @@ export const GameDetailView: React.FC = () => {
                       {rg.title}
                     </div>
                     <div className="mt-0.5 text-[12px] text-[#aeb5be]">
-                      {rg.deviceOptimization === 'mobile' ? 'Cocok di HP' : 'Cocok di PC'}
+                      {rg.bothDevices
+                        ? 'Cocok di PC & HP'
+                        : rg.deviceOptimization === 'mobile'
+                          ? 'Cocok di HP'
+                          : 'Cocok di PC'}
                     </div>
                   </div>
                 </button>

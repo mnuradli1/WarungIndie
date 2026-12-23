@@ -4,9 +4,10 @@
 
 ## Fitur Utama
 
-- **Beranda sederhana**: satu game unggulan, lalu daftar semua game dengan pencarian dan 3 filter (Semua, Cocok di HP, Cocok di PC).
+- **Beranda sederhana**: satu game unggulan (`FEATURED_GAME_ID` di `src/data/games.ts`), lalu daftar semua game dengan pencarian dan 3 filter (Semua, Cocok di HP, Cocok di PC).
 - **Pustaka dan Wishlist** tersimpan di browser pemain. Tidak ada keranjang atau pembayaran.
 - Game tanpa `playUrl` di `src/data/games.ts` otomatis disembunyikan sampai versi browsernya ada.
+- Game di `HIDDEN_GAME_IDS` (`src/data/games.ts`) disembunyikan sementara. Saat ini berisi 16 game dari GameHorror2. Hapus id-nya untuk menampilkannya lagi.
 - Halaman analitik tidak ada di menu, alamatnya `#analytics`.
 - **6 Game Live dari Sesi `@GameHorror2` (*Antologi Malam 02:00*)**:
   1. **Kamar 07: Ketindihan** — Hybrid Found-Phone OS + Sleep Paralysis
@@ -15,10 +16,14 @@
   4. **Shift Malam: CCTV Pos Ronda** — Analog 6-Cam 12 FPS Surveillance
   5. **Gang Buntu 02:00** — 2.5D Software Raycaster Anomaly Loop + Anomaly Codex
   6. **Ketindihan 02:30** — Ultra-Minimalist Binaural Sleep Paralysis + Hard Mode
-- **3 Game Live dari `GamesHorror3`** (`public/games/gameshorror3/`):
+- **7 Game Live dari `GamesHorror3`** (`public/games/gameshorror3/`):
   1. **Kandang 13** — Stealth 3D melawan raptor di fasilitas bawah tanah
   2. **Jangan Bergerak** — T-Rex yang hanya melihat gerakan
   3. **Kiriman** — Jaga rumah bersama rekaman penjaga sebelumnya (4 akhir cerita)
+  4. **Air Hitam** — Bertahan dari Spinosaurus di bendungan yang kebanjiran
+  5. **Jangan Padam** — Kawanan Troodon yang takut cahaya di tambang tua
+  6. **Hitung** — Horor analog menghitung orang di kaset keluarga (6 akhir cerita)
+  7. **Genggam** — Genggam tangan adikmu di rumah yang gelap (3 akhir cerita)
 - **WarungIndie Bridge SDK (`public/games/warungindie-bridge.js`)**:
   - Live Telemetry (`Jam`, `Panik`, `Token PLN`, `Daya CCTV`, `Lokasi Gang`, `BPM`), 24+ Steam Achievement otomatis dengan popup notifikasi, pengatur Gamma layar, Mode Gelap Total, Marathon Mode (`Ep. Berikutnya`), serta intersepsi tombol keluar kembali ke WarungIndie.
 

@@ -152,6 +152,10 @@ const GH3_GAMES = [
   { id: 'kandang-13', from: 'kandang-13' },
   { id: 'jangan-bergerak', from: 'jangan-bergerak' },
   { id: 'kiriman', from: 'kiriman/dist' },
+  { id: 'air-hitam', from: 'air-hitam' },
+  { id: 'jangan-padam', from: 'jangan-padam' },
+  { id: 'hitung', from: 'hitung/dist' },
+  { id: 'genggam', from: 'genggam/dist' },
 ];
 
 /** Berkas lokal yang dirujuk index.html tetapi tidak ada di folder game. */

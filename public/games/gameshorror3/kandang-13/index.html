@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KANDANG 13</title>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#000000"><title>KANDANG 13</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;background:#000;overflow:hidden;color:#cfd2cc;font:15px/1.55 "Courier New",Courier,monospace;user-select:none}
 #c{position:fixed;inset:0;width:100vw;height:100vh;display:block;background:#000}
@@ -24,6 +24,13 @@ label{display:flex;justify-content:space-between;align-items:center;gap:20px;pad
 #slat{position:fixed;inset:0;z-index:9;pointer-events:none;display:none;background:repeating-linear-gradient(180deg,#060706 0 2.2vh,rgba(6,7,6,.96) 2.2vh 2.7vh,transparent 3.2vh 16.6vh,rgba(40,44,40,.9) 17.1vh 17.4vh)}#slat:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#030303 7%,transparent 12% 88%,#030303 93%),linear-gradient(180deg,#030303 12.6%,transparent 12.8% 82.2%,#030303 82.4%)}
 #map{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12;display:none;image-rendering:pixelated;background:rgba(4,8,6,.88);border:1px solid #2c332d}
 @media(max-height:680px){#title h1{font-size:64px}#title button{padding-top:7px;padding-bottom:7px}}
+html.sentuh{font-size:14px}html.sentuh .scr{touch-action:pan-y;overflow-y:auto}html.sentuh #title{padding:12px calc(24px + env(safe-area-inset-right)) 12px calc(34px + env(safe-area-inset-left));justify-content:safe center}
+html.sentuh .card,html.sentuh #title>*{flex:none}html.sentuh button{min-height:44px}html.sentuh select,html.sentuh input[type=range]{min-height:36px}
+html.sentuh #inv{right:calc(136px + env(safe-area-inset-right));top:14px;bottom:auto;font-size:12px;line-height:1.35}html.sentuh #obj{left:calc(20px + env(safe-area-inset-left));top:14px;max-width:34vw;font-size:13px}
+html.sentuh #room{left:50%;transform:translateX(-50%);bottom:10px}html.sentuh #sta{bottom:34px}html.sentuh #sub{bottom:17%;max-width:46vw;width:46vw;font-size:14px}html.sentuh #map{max-width:62vw;max-height:84vh}html.sentuh #prompt{top:60%}
+@media(max-height:480px){html.sentuh #title h1{font-size:50px}html.sentuh #title h1 br{display:none}html.sentuh .tag{margin:6px 0 8px;font-size:12px;line-height:1.35;max-width:52vw}html.sentuh #title button{display:inline-block;margin:2px 0}html.sentuh #dead{gap:6px}html.sentuh #dead h2,html.sentuh #win h2{font-size:42px}html.sentuh .card h2{font-size:28px;margin-bottom:6px}html.sentuh label{padding:2px 0}html.sentuh #paper div{padding:20px 26px;font-size:14px}html.sentuh #paper small{margin-top:10px}}
+@media(orientation:portrait){html.sentuh #obj{max-width:44vw}html.sentuh #sub{max-width:86vw;width:86vw;bottom:30%}html.sentuh #inv{right:14px;top:70px}html.sentuh #map{max-width:94vw}html.sentuh button,html.sentuh #dead button,html.sentuh #win button{min-width:0;width:min(300px,82vw)}html.sentuh label{flex-wrap:wrap}html.sentuh #title .keys{grid-template-columns:1fr}}
+@media(max-width:640px) and (orientation:landscape){html.sentuh #sub{max-width:36vw;width:36vw;font-size:13px}}@media(max-height:345px){html.sentuh #title h1{font-size:36px}html.sentuh .tag{margin:3px 0 4px;font-size:11px;max-width:60vw}html.sentuh #title button{min-height:38px;padding-top:6px;padding-bottom:6px}}
 </style>  <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head><body>
 <canvas id="c"></canvas><div id="slat"></div><canvas id="map" width="832" height="640"></canvas>
@@ -31,14 +38,29 @@ label{display:flex;justify-content:space-between;align-items:center;gap:20px;pad
 <div id="load" class="scr"><div id="bar"><i></i></div><div id="lt">Menyalakan daya cadangan</div></div>
 <div id="title" class="scr"><h1>KANDANG<br><b>13</b></h1><p class="tag">Fasilitas penetasan bawah tanah. Listrik mati, lift berhenti, dan satu kandang terbuka dari dalam.</p>
 <button id="bPlay">Turun ke bawah</button><button data-opt>Pengaturan</button>
-<div class="keys"><span><b>WASD</b> jalan</span><span><b>Mouse</b> melihat</span><span><b>Shift</b> lari (berisik)</span><span><b>C / Ctrl</b> jongkok (senyap)</span><span><b>E</b> ambil, buka, sembunyi</span><span><b>F</b> senter</span><span><b>Klik kiri</b> lempar botol</span><span><b>Spasi</b> tahan napas</span><span><b>Tab</b> peta</span><span><b>Esc</b> jeda</span></div><p class="tag" style="font-size:13px;margin-top:22px">Lampu berkedip dan suara keras mendadak. Sensitif cahaya? Nyalakan "Kurangi kedipan" di Pengaturan. Headphone disarankan.</p></div>
+<div class="keys pc-saja"><span><b>WASD</b> jalan</span><span><b>Mouse</b> melihat</span><span><b>Shift</b> lari (berisik)</span><span><b>C / Ctrl</b> jongkok (senyap)</span><span><b>E</b> ambil, buka, sembunyi</span><span><b>F</b> senter</span><span><b>Klik kiri</b> lempar botol</span><span><b>Spasi</b> tahan napas</span><span><b>Tab</b> peta</span><span><b>Esc</b> jeda</span></div><p class="tag hp-saja">Ibu jari kiri untuk jalan, dorong jauh untuk lari (berisik). Geser sisi kanan untuk melihat. Tombol aksi muncul saat ada yang bisa dipakai.</p><p class="tag" style="font-size:13px;margin-top:22px">Lampu berkedip dan suara keras mendadak. Sensitif cahaya? Nyalakan "Kurangi kedipan" di Pengaturan. Headphone disarankan.</p></div>
 <div id="pause" class="scr panel"><div class="card"><h2>JEDA</h2><button id="bRes">Lanjutkan</button><button data-opt>Pengaturan</button><button id="bQuit">Kembali ke judul</button></div></div>
 <div id="opt" class="scr panel" style="z-index:30"><div class="card"><h2>PENGATURAN</h2>
 <label>Kualitas grafis<select id="oQ"><option value="auto">Otomatis</option><option value="0">Kentang (180p)</option><option value="2">Rendah (300p)</option><option value="4">Sedang (450p)</option><option value="5">Tinggi (540p)</option><option value="7">Maksimal (900p)</option></select></label>
-<label>Volume<input type="range" id="oV" min="0" max="1" step=".05"></label><label>Sensitivitas mouse<input type="range" id="oS" min=".3" max="2.5" step=".1"></label><label>Kecerahan<input type="range" id="oB" min=".7" max="2" step=".05"></label><label>Kurangi kedipan dan guncangan<input type="checkbox" id="oF"></label><button id="bOk" style="margin-top:14px">Selesai</button></div></div>
+<label>Volume<input type="range" id="oV" min="0" max="1" step=".05"></label><label>Sensitivitas lihat<input type="range" id="oS" min=".3" max="2.5" step=".1"></label><label>Kecerahan<input type="range" id="oB" min=".7" max="2" step=".05"></label><label>Kurangi kedipan dan guncangan<input type="checkbox" id="oF"></label><button id="bOk" style="margin-top:14px">Selesai</button></div></div>
 <div id="paper" class="scr"><div></div></div>
 <div id="dead" class="scr"><h2>KAMU DITEMUKAN</h2><p id="dTip"></p><button id="bRetry">Coba lagi, sekring tetap tersimpan</button><button id="bNew">Mulai dari awal</button></div>
 <div id="win" class="scr"><h2 id="wH"></h2><p id="wT"></p><button id="bAgain">Main lagi</button></div>
-<script src="js/engine.js"></script><script src="js/theropod.js"></script><script src="js/audio.js"></script><script src="js/level.js"></script><script src="js/game.js"></script>
+<script src="js/engine.js"></script><script src="js/theropod.js"></script><script src="js/audio.js"></script><script src="js/level.js"></script><script src="js/sentuh.js"></script><script src="js/game.js"></script>
+<script>
+Sentuh.init({
+  z: 13, main: () => G.st === 'play', jeda: pause, lanjut: resume, catatan: () => G.st === 'paper', mulai: '#bPlay,#bRes,#bRetry,#bNew,#bAgain', getar: () => CFG.f ? 0 : G.shake,
+  teks: [['Klik kiri untuk melempar', 'Ketuk Botol untuk melempar'], ['Tahan Spasi untuk menahan napas', 'Tahan tombol Napas'], ['tahan Spasi', 'tahan tombol Napas'], ['E untuk keluar', 'Ketuk Keluar untuk pergi'], ['E untuk menutup', 'Ketuk untuk menutup']],
+  tombol: {
+    aksi: { key: 'KeyE', kelas: 'utama', right: 22, bottom: 22, ada: () => P.lock ? P.lockT > .6 : $('prompt').style.display === 'block', label: () => P.lock ? 'Keluar' : $('prompt').firstElementChild.textContent },
+    napas: { key: 'Space', nama: 'Napas', kelas: 'utama', right: 122, bottom: 22, ada: () => P.lock, nyala: () => P.hold },
+    jongkok: { key: 'KeyC', nama: 'Jongkok', right: 122, bottom: 22, ada: () => !P.lock, nyala: () => P.crouch },
+    botol: { key: 'Mouse0', nama: 'Botol', right: 33, bottom: 122, ada: () => !P.lock && P.bottles > 0 },
+    senter: { key: 'KeyF', nama: 'Senter', right: 112, bottom: 98, ada: () => !P.lock, nyala: () => P.light },
+    peta: { key: 'Tab', nama: 'Peta', kelas: 'kecil', right: 74, top: 14, nyala: () => G.mapOn },
+    jeda: { tap: pause, nama: 'Jeda', kelas: 'kecil', right: 18, top: 14 }
+  }
+});
+</script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body></html>
