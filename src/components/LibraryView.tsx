@@ -90,8 +90,8 @@ export const LibraryView: React.FC = () => {
                   ['Pencapaian', `${unlocked} dari ${total}`],
                 ].map(([label, value]) => (
                   <div key={label}>
-                    <dt className="text-[13px] text-redup md:text-[15px]">{label}</dt>
-                    <dd className="mt-1 text-[18px] leading-tight font-bold text-krem md:text-[28px]">{value}</dd>
+                    <dt className="text-[12px] text-redup sm:text-[13px] md:text-[15px]">{label}</dt>
+                    <dd className="mt-1 text-[15px] leading-tight font-bold text-krem sm:text-[18px] md:text-[28px]">{value}</dd>
                   </div>
                 ))}
               </dl>
@@ -101,8 +101,8 @@ export const LibraryView: React.FC = () => {
                   const ach = getGameAchievementProgress(g.id);
                   return (
                     <li key={g.id} className="flex items-center gap-3 rounded-xl bg-panel p-2.5 pr-3.5">
-                      <GameLink slug={g.slug} className="group flex min-w-0 flex-1 items-center gap-3.5">
-                        <img src={thumb(g.coverImage)} alt="" className="h-[72px] w-28 shrink-0 rounded-lg object-cover" />
+                      <GameLink slug={g.slug} className="group flex min-w-0 flex-1 items-center gap-3">
+                        <img src={thumb(g.coverImage)} alt="" className="h-14 w-22 shrink-0 rounded-lg object-cover sm:h-[72px] sm:w-28" />
                         <span className="min-w-0">
                           <span className="block truncate text-[16px] font-bold text-krem group-hover:text-lampu">
                             {g.title}

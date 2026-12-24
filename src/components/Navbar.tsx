@@ -32,22 +32,22 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
   };
 
   const navClass = (active: boolean) =>
-    `h-11 rounded-full px-4 text-[15px] font-semibold transition ${
+    `h-11 rounded-full px-3 text-[15px] font-semibold transition lg:px-4 ${
       active ? 'bg-panel2 text-krem' : 'text-teks hover:text-krem'
     }`;
 
   return (
     <header>
       <div className="bg-kayu">
-        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-3 md:gap-x-5">
-          <button onClick={goHome} aria-label="WarungIndie, ke Beranda" className="flex items-center gap-2.5">
-            <Logo className="h-10 w-10" />
-            <span className="font-papan text-[23px] leading-none text-krem md:text-[26px]">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-2.5 gap-y-2.5 px-4 py-3 md:flex-nowrap md:gap-x-3 lg:gap-x-5">
+          <button onClick={goHome} aria-label="WarungIndie, ke Beranda" className="flex shrink-0 items-center gap-2">
+            <Logo className="h-9 w-9 sm:h-10 sm:w-10" />
+            <span className="font-papan text-[22px] leading-none text-krem sm:text-[23px] lg:text-[26px]">
               Warung<span className="text-lampu">Indie</span>
             </span>
           </button>
 
-          <nav aria-label="Menu utama" className="hidden items-center gap-1 md:flex">
+          <nav aria-label="Menu utama" className="hidden shrink-0 items-center gap-1 md:flex">
             <button onClick={goHome} className={navClass(activePage === 'store' || activePage === 'detail')}>
               Beranda
             </button>
@@ -56,11 +56,11 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
             </button>
           </nav>
 
-          <div className="ml-auto md:order-last md:ml-0">
+          <div className="ml-auto shrink-0 md:order-last md:ml-0">
             <AmbienceButton />
           </div>
 
-          <div className="flex w-full items-center rounded-full bg-panel px-3.5 focus-within:ring-2 focus-within:ring-lampu md:ml-auto md:w-72">
+          <div className="flex w-full items-center rounded-full bg-panel px-3.5 focus-within:ring-2 focus-within:ring-lampu md:ml-auto md:w-48 md:shrink lg:w-72">
             <Search className="h-4 w-4 shrink-0 text-redup" />
             <input
               ref={inputRef}

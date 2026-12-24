@@ -173,9 +173,13 @@ export const CommentsSection: React.FC<Props> = ({
       </form>
 
       {comments === null && (
-        <p className="mt-3 text-[14px] text-redup">
-          Komentar gagal dimuat.{' '}
-          <button type="button" onClick={onRetry} className="text-lampu underline">
+        <p className="mt-3 flex flex-wrap items-center gap-1 text-[14px] text-redup">
+          <span>Komentar gagal dimuat.</span>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="inline-flex min-h-10 items-center px-2 font-semibold text-lampu underline"
+          >
             Coba lagi
           </button>
         </p>

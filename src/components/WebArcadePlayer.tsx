@@ -119,7 +119,7 @@ export const WebArcadePlayer: React.FC = () => {
       {immersive ? (
         /* Game bothDevices punya tombol Jeda/Menu sendiri di pojok kanan atas, jadi tombol situs di tengah. */
         <div
-          className={`fixed top-2 z-50 flex items-center gap-1.5 ${
+          className={`fixed top-[max(0.5rem,env(safe-area-inset-top))] z-50 flex items-center gap-1.5 ${
             game.bothDevices ? 'left-1/2 -translate-x-1/2' : 'right-2'
           }`}
         >
@@ -148,14 +148,14 @@ export const WebArcadePlayer: React.FC = () => {
           </button>
         </div>
       ) : (
-        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-3 py-2">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="flex items-center justify-between gap-2 px-2.5 py-2 sm:px-3">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button onClick={closeWebGame} className={`${BAR_BUTTON} shrink-0 bg-cabe text-white hover:bg-[#dd5a43]`}>
               <X className="h-4 w-4" />
-              Keluar
+              <span className="hidden min-[400px]:inline">Keluar</span>
             </button>
-            <h2 className="truncate text-[16px] font-bold text-krem">{game.title}</h2>
-            <span className="text-[14px] text-redup tabular-nums">{clock}</span>
+            <h2 className="truncate text-[15px] font-bold text-krem sm:text-[16px]">{game.title}</h2>
+            <span className="hidden shrink-0 text-[14px] text-redup tabular-nums sm:inline">{clock}</span>
             {telemetry && (
               <span className="hidden truncate text-[14px] text-teks xl:inline">
                 {telemetry.clock}, {telemetry.primaryLabel} {telemetry.primaryValue}, {telemetry.secondaryLabel}{' '}
@@ -164,14 +164,16 @@ export const WebArcadePlayer: React.FC = () => {
             )}
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             <button
               onClick={() => setHelpOpen((v) => !v)}
               aria-expanded={helpOpen}
+              aria-label="Bantuan"
+              title="Bantuan"
               className={`${BAR_BUTTON} ${helpOpen ? 'btn-main' : 'btn-2'}`}
             >
               <HelpCircle className="h-4 w-4" />
-              Bantuan
+              <span className="hidden sm:inline">Bantuan</span>
             </button>
             <button
               onClick={() => setGamma((g) => (g === 1 ? 1.18 : g === 1.18 ? 1.35 : 1))}
@@ -180,7 +182,7 @@ export const WebArcadePlayer: React.FC = () => {
               className={`${BAR_BUTTON} tabular-nums ${gamma > 1 ? 'btn-main' : 'btn-2'}`}
             >
               <Sun className="h-4 w-4" />
-              <span className="hidden sm:inline">{Math.round(gamma * 100)}%</span>
+              <span className="hidden md:inline">{Math.round(gamma * 100)}%</span>
             </button>
             <button
               onClick={() => setReloadKey((k) => k + 1)}
@@ -200,9 +202,14 @@ export const WebArcadePlayer: React.FC = () => {
                 <Smartphone className="h-4 w-4" />
               </button>
             ) : (
-              <button onClick={handleFullscreen} title="Layar penuh" className={`${BAR_BUTTON} btn-2`}>
+              <button
+                onClick={handleFullscreen}
+                title="Layar penuh"
+                aria-label="Layar penuh"
+                className={`${BAR_BUTTON} btn-2`}
+              >
                 <Maximize className="h-4 w-4" />
-                Layar penuh
+                <span className="hidden lg:inline">Layar penuh</span>
               </button>
             )}
           </div>
@@ -274,16 +281,16 @@ export const WebArcadePlayer: React.FC = () => {
                         : 'Suara belum aktif, ketuk layar dulu'
                     )
                   }
-                  className="btn-2 inline-flex h-11 items-center justify-center gap-2 rounded-full text-[14px] font-semibold"
+                  className="btn-2 inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap sm:text-[14px]"
                 >
-                  <Volume2 className="h-4 w-4" />
-                  Tes headphone
+                  <Volume2 className="h-4 w-4 shrink-0" />
+                  Tes audio
                 </button>
                 <button
                   onClick={handleShare}
-                  className="btn-2 inline-flex h-11 items-center justify-center gap-2 rounded-full text-[14px] font-semibold"
+                  className="btn-2 inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap sm:text-[14px]"
                 >
-                  <Share2 className="h-4 w-4" />
+                  <Share2 className="h-4 w-4 shrink-0" />
                   Bagikan
                 </button>
               </div>

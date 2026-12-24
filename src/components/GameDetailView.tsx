@@ -61,6 +61,8 @@ export const GameDetailView: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [zoomed]);
 
+  const isCompactGrid = typeof window !== 'undefined' ? window.innerWidth < 768 : isMobileDevice;
+
   // Dihitung sekali per game, supaya daftar tidak berubah saat waktu main bertambah.
   const nextGames = useMemo(
     () =>
@@ -70,11 +72,11 @@ export const GameDetailView: React.FC = () => {
             (id) => library[id]?.playtimeSeconds ?? 0,
             isMobileDevice ? 'mobile' : 'desktop',
             game.id,
-            isMobileDevice ? 4 : 3
+            isCompactGrid ? 4 : 3
           )
         : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [games, game?.id, isMobileDevice]
+    [games, game?.id, isMobileDevice, isCompactGrid]
   );
 
   if (!game) return null;
@@ -144,14 +146,14 @@ export const GameDetailView: React.FC = () => {
               ))}
           </div>
           {slides.length > 1 && (
-            <div className="mt-3 hidden gap-3 md:flex">
+            <div className="tanpa-gulir mt-2.5 flex gap-2.5 overflow-x-auto p-1 md:mt-3 md:gap-3">
               {slides.map((s, i) => (
                 <button
-                  key={s.src}
+                  key={`${s.src}-${i}`}
                   onClick={() => setSlideIdx(i)}
                   aria-label={`Gambar ${i + 1}: ${s.caption}`}
                   aria-current={i === slideIdx}
-                  className={`aspect-video w-36 overflow-hidden rounded-lg transition ${
+                  className={`aspect-video w-24 shrink-0 overflow-hidden rounded-lg transition sm:w-28 md:w-36 ${
                     i === slideIdx ? 'ring-3 ring-lampu' : 'opacity-60 hover:opacity-100'
                   }`}
                 >
@@ -163,7 +165,9 @@ export const GameDetailView: React.FC = () => {
         </div>
 
         <div className="flex flex-col">
-          <h1 className="font-papan text-[42px] leading-[1.02] text-krem md:text-[54px]">{game.title}</h1>
+          <h1 className="font-papan text-[34px] leading-[1.04] break-words text-krem sm:text-[42px] md:text-[52px]">
+            {game.title}
+          </h1>
           <p className="mt-3 text-[16px] leading-relaxed text-teks md:text-[17px]">{game.shortDescription}</p>
 
           <ul className="order-last mt-6 space-y-2 text-[15px] text-teks lg:order-none lg:mt-4">
@@ -177,7 +181,7 @@ export const GameDetailView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => document.getElementById('komentar')?.scrollIntoView()}
-                className="flex items-center gap-2.5 text-left hover:text-krem hover:underline"
+                className="-ml-1 inline-flex min-h-10 items-center gap-2.5 px-1 py-1.5 text-left hover:text-krem hover:underline"
               >
                 <MessageCircle className="h-[18px] w-[18px] shrink-0 text-lampu" />
                 {comments?.length ? `${comments.length} komentar pemain` : 'Tulis komentar'}

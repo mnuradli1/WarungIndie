@@ -44,7 +44,7 @@ const WarungIndieShell: React.FC = () => {
   };
 
   return (
-    <div className="cahaya flex min-h-screen flex-col">
+    <div className="cahaya flex min-h-screen flex-col overflow-x-clip">
       <Navbar searchQuery={searchQuery} onSearchChange={setSearchQuery} />
 
       <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 pt-3 md:pt-6">
@@ -82,7 +82,7 @@ const WarungIndieShell: React.FC = () => {
 
       {/* Pencapaian baru */}
       {achievementToast && (
-        <div className="pointer-events-none fixed right-4 bottom-20 z-[60] flex w-80 items-center gap-3 rounded-2xl bg-panel2 p-3 shadow-[0_0_20px_rgba(0,0,0,0.85)] md:bottom-4 [@media(max-height:520px)]:top-24 [@media(max-height:520px)]:right-1/2 [@media(max-height:520px)]:bottom-auto [@media(max-height:520px)]:translate-x-1/2">
+        <div className="pointer-events-none fixed right-4 bottom-20 z-[60] flex w-80 max-w-[calc(100vw-2rem)] items-center gap-3 rounded-2xl bg-panel2 p-3 shadow-[0_0_20px_rgba(0,0,0,0.85)] md:bottom-4 [@media(max-height:520px)]:top-24 [@media(max-height:520px)]:right-1/2 [@media(max-height:520px)]:bottom-auto [@media(max-height:520px)]:translate-x-1/2">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-lampu/50 bg-kayu text-2xl">
             {achievementToast.achievement.icon}
           </div>
@@ -121,9 +121,9 @@ const WarungIndieShell: React.FC = () => {
 
       {/* Global Utility Toast */}
       {toastMessage && (
-        <div className="fixed bottom-20 left-4 z-[60] flex items-center gap-2 rounded-full bg-panel2 px-4 py-2.5 text-[14px] font-medium text-teks shadow-2xl md:bottom-4">
+        <div className="fixed right-4 bottom-20 left-4 z-[60] flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full bg-panel2 px-4 py-2.5 text-[14px] font-medium text-teks shadow-2xl sm:right-auto md:bottom-4">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#59bf40]" />
-          <span>{toastMessage}</span>
+          <span className="truncate">{toastMessage}</span>
         </div>
       )}
     </div>

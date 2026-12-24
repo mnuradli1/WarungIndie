@@ -30,8 +30,8 @@ export const GameCard: React.FC<{ game: Game }> = ({ game }) => {
             />
           )}
         </span>
-        <span className="block pt-2.5 pr-13">
-          <span className="line-clamp-2 text-[16px] leading-snug font-bold text-krem group-hover:text-lampu md:text-[17px]">
+        <span className="block pt-2.5 pr-11 sm:pr-13">
+          <span className="line-clamp-2 text-[15px] leading-snug font-bold text-krem group-hover:text-lampu sm:text-[16px] md:text-[17px]">
             {game.title}
           </span>
           <span className="mt-0.5 block text-[13px] text-redup md:text-[14px]">
@@ -49,9 +49,9 @@ export const GameCard: React.FC<{ game: Game }> = ({ game }) => {
           onClick={() => launchWebGame(game.id)}
           aria-label={`Main ${game.title}`}
           title={`Main ${game.title}`}
-          className="btn-main pointer-events-auto absolute right-2.5 -bottom-6 flex h-12 w-12 items-center justify-center rounded-full ring-4 ring-malam"
+          className="btn-main pointer-events-auto absolute right-2 -bottom-5 flex h-10 w-10 items-center justify-center rounded-full ring-4 ring-malam sm:right-2.5 sm:-bottom-6 sm:h-12 sm:w-12"
         >
-          <Play className="ml-0.5 h-5 w-5 fill-current" />
+          <Play className="ml-0.5 h-4 w-4 fill-current sm:h-5 sm:w-5" />
         </button>
       </div>
     </article>
