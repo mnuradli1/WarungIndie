@@ -93,6 +93,10 @@ function filmFrame(dt) {
             : "Di radio, hanya hujan.",
       ],
     ];
+    if(end&&fourthSignal()){
+     finale[1]=["KANAL DARURAT   /   93 FM","DINI   “Putar mundur. Itu bunyi pintu kereta.”"];
+     finale[2]=["JAKARTA   /   MENJELANG FAJAR","SARI   “Dimas, jangan naik. Kami turun.”"];
+    }
     const line = (end ? finale : intro)[shot];
     setText("slate", line[0]);
     setText("sub", line[1]);

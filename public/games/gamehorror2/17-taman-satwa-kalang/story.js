@@ -105,7 +105,10 @@ function closest(list) {
     null,
   );
 }
-function objective() {
+function objective() {if(run.pin==="silver"&&!bossActive())return [closest(silverSites),"Cermin 017"];
+  if (run.pin === "trace9" && run.dispatch?.cache && !bossActive())
+    return [run.dispatch.cache, "Tas lama"];
+  if (run.pin === "signal" && !bossActive()) return signalGoal();
   const g = campaignGoal();
   if (g) return g;
   if (run.pin === "east" && !bossActive() && !run.frontier?.done.includes(9))
@@ -287,6 +290,7 @@ function drawNorthMap(c) {
 }
 function photograph() {
   if (mode !== "play" || death) return;
+  if (dispatchPhoto()) return;
   if (nearEcho >= 0) return captureWitness();
   if (dreadPhoto()) {
     sfx("click");
@@ -311,6 +315,11 @@ function photograph() {
   c.width = Math.round(280 * Math.min(1, src.width / src.height));
   c.height = Math.round(280 * Math.min(1, src.height / src.width));
   ecosystem.frame(clock, true);
+  if (mode === "film") {
+    dispatchFrame(clock, true);
+    livingFrame(clock, true);
+    instinctsFrame(clock, true);
+  }
   renderer.render(scene, cam);
   c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
   let digit = run.freq[run.photos.size];
@@ -694,6 +703,12 @@ function journal(tab = 0, homeOnly = false) {
     homeOnly
       ? [["KEMBALI", back]]
       : [
+          ...(tab === 0
+            ? [
+                ["RADIO 03", dispatchBook],
+                ["7 POS PANTAU", () => wingsMenu()],
+              ]
+            : []),
           ...(tab === 0 && run.route?.mode === "campaign"
             ? []
             : [["BAB", campaignJournal]]),
@@ -1179,6 +1194,11 @@ function filmTick(dt) {
   }
   chronicleFilm(name, u);
   campaignFilm(name, u);
+  if (mode === "film") {
+    dispatchFrame(clock, true);
+    livingFrame(clock, true);
+    instinctsFrame(clock, true);
+  }
   renderer.render(scene, cam);
 }
 

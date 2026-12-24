@@ -599,6 +599,7 @@ function chapterOpen(i) {
     run.bag.cell = Math.max(50, run.bag.cell);
   }
   saveShift(true);
+  rememberChapter();
   beginFilm("chapter" + i);
 }
 
@@ -1107,7 +1108,8 @@ function skipCampaignFilm() {
   torch.color.setHex(0xffedd0);
   if (replayClip) {
     replayClip = false;
-    endingGallery();
+    if (film.id.startsWith("chapter")) chapterShelf();
+    else endingGallery();
   } else routeBrief();
   return true;
 }
@@ -1278,6 +1280,7 @@ function campaignEnd(id, fallen = false) {
         : body) +
       "</p>" +
       extra +
+      dispatchEpilogue() +
       "<p><b>" +
       modeName(q.mode) +
       " · " +
@@ -1339,6 +1342,7 @@ function galleryMenu() {
     [
       ["MONSTER 3D", () => openSpecimen(0)],
       ["GALERI AKHIR", endingGallery],
+      ["PILIH BAB", chapterShelf],
       ["ARSIP 017", archiveStart],
       ["KEMBALI", home],
     ],

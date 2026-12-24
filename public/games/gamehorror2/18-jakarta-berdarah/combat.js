@@ -84,7 +84,7 @@ function impact() {
       e,
       w.damage,
       false,
-      index === 2,
+      index === 2 || (!index && kit().tool === 3),
       index + 6,
       index === 2 ? 1.45 : 1.27,
       g.reverse ? -0.18 : 0.18,

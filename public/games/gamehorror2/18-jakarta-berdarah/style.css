@@ -1893,3 +1893,76 @@ article:has(.storySheet) h2 {
     margin-top: 3px;
   }
 }
+
+#hud #bag {
+  pointer-events: auto;
+  left: calc(var(--pad) + var(--map) + 80px);
+  top: calc(var(--top) + var(--map) + 6px);
+  padding: 0 10px;
+  height: 34px;
+  font: 600 12px Mono;
+  color: #9ce6d4;
+  background: #041518e6;
+  border: 1px solid #82c0ae82;
+}
+#hud #bag.infected {
+  color: #ff8374;
+  border-color: #ff8374;
+}
+#memoryFilm {
+  display: block;
+  width: 100%;
+  margin: 12px auto;
+}
+.kitGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+#panel .kitGrid button {
+  background: #0d2024;
+  height: auto;
+  min-height: 57px;
+  display: block;
+  text-transform: none;
+  text-align: left;
+  padding: 9px 11px;
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: 0.02em;
+  color: #daeae7;
+  border: 1px solid #9cbcb23d;
+}
+#panel .kitGrid button:hover {
+  border-color: #7ae2cd;
+}
+#panel .kitGrid button:disabled {
+  opacity: 0.5;
+}
+#panel .kitGrid small,
+.kitMsg {
+  display: block;
+  font: 12px/1.3 Mono;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #8ad8c4;
+  margin: 4px 0 0;
+}
+.kitMsg {
+  margin-bottom: 8px;
+  color: #ffdb9f;
+}
+#panel h4 {
+  margin: 18px 0 6px;
+  color: #ffc384;
+  font: 14px Mono;
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #hud #bag {
+    top: calc(var(--top) + 35px);
+    left: calc(var(--pad) + var(--map) * 2 + 91px);
+    height: 29px;
+    font-size: 10px;
+    padding: 0 6px;
+  }
+}

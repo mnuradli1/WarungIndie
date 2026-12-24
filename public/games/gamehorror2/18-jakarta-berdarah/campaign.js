@@ -125,6 +125,7 @@ function decide(convoy, dual = false) {
   resumeGame();
 }
 function ending() {
+  if (fourthSignal()) return lastSignal;
   if (g.field.dual)
     return (
       "Bayu mencabut kabel kulkas begitu Mira menerima tabungnya. Di lantai heli, tujuh ampul kosong berguling bersama. Sari meremas tanganku. Dari radio Ratih terdengar dua ketuk, lalu tiga. Kali ini dari arah Pluit. Aku mengambil mikrofon. “Sebutkan berapa orang. Kami putar balik.”" +
@@ -253,7 +254,12 @@ function advance() {
   g.safe = 2.2;
   g.stamina = 100;
   saveProgress(points[g.stage - 1]);
-  note("Misi " + chapterNumber(g.stage) + " selesai · Checkpoint tersimpan", 3.25);
+  note(
+    "Misi " +
+      chapterNumber(g.stage) +
+      (g.runMode === "nightmare" ? " selesai · satu nyawa" : " selesai · Checkpoint tersimpan"),
+    3.25,
+  );
   dispatch();
   play("reload", 0.57, 1.18);
   if (state === "play" && !sideGoal() && storyStages[g.stage].act !== storyStages[g.stage - 1].act)

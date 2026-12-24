@@ -425,12 +425,20 @@
   var scope=document.getElementById('microscope');
   var slideButton=document.getElementById('slide-open'),slideText=document.getElementById('slide-status');
   var lens=scope.querySelector('canvas').getContext('2d');
+  var scopeGuide=scope.querySelector('p:not([id])');
+  var evidenceSlip=document.createElement('p');
+  evidenceSlip.id='evidence-slip';
+  rune.closest('label').after(evidenceSlip);
   var planes=['permukaan','tengah','dasar'],lamps=['putih','biru','merah'];
   var specimen=['Dua helai kapas saling melilit.','Terbaca angka 100 di lingkaran tembaga.','Serpihan karat menempel di ujung runcing.'];
   function tuneScope(){
     var f=state.lab;
     var focus=f.depth===f.target, light=f.light===f.filter;
     f.clear=focus&&light;
+    scope.dataset.ready=f.clear?'yes':'no';
+    document.getElementById('slide-plane').classList.toggle('aligned',focus);
+    document.getElementById('slide-light').classList.toggle('aligned',light);
+    scopeGuide.textContent='Ketenangan '+Math.ceil(state.calm)+'% · Salah pilih −9. '+(f.clear?'Pilih benda yang meninggalkan jejak.':'Selaraskan fokus dan lampu dulu.');
     document.getElementById('slide-plane').textContent='Fokus · '+planes[f.depth];
     document.getElementById('slide-light').textContent='Lampu · '+lamps[f.light];
     slideText.textContent=!focus?'Sampel kabur. Atur fokus ke '+planes[f.target]+'.':
@@ -448,6 +456,12 @@
     }
     c.save();c.rotate(.21*Math.sin(t));
     if(f.clear){
+      // Partial fingerprint, visible only in the matching filter.
+      c.save();c.translate(29,19);c.rotate(-.62);c.lineWidth=1.4;c.strokeStyle='#472b28ac';
+      for(var ridge=1;ridge<10;ridge++){
+        c.beginPath();c.ellipse(0,ridge*.66,ridge*2,ridge*3,0,-.42+ridge*.06,5.7);c.stroke();
+      }
+      c.restore();
       c.lineWidth=4;c.strokeStyle='#372c2c';c.fillStyle='#3d2923';
       if(state.traceType===0){
         for(var m=0;m<2;m++){
@@ -465,13 +479,19 @@
     }
     c.restore();
     if(f.rare||f.errors){
-      c.globalAlpha=.29+.26*Math.sin(t*3);
+      c.globalAlpha=(f.clear?.14:.29)+(f.clear?.07:.26)*Math.sin(t*3);
       c.drawImage(portraitCorpse[Math.sin(t*2)>0?0:1],-57,-63,114,145);
     }
     c.restore();
     c.strokeStyle='#aebeb8';c.lineWidth=1;
     for(var k=0;k<18;k++){c.beginPath();c.moveTo(19,13+7*k);c.lineTo(k%4?26:39,13+7*k);c.stroke();}
     c.fillStyle='#aebeb8';c.font='12px monospace';c.fillText('×'+(f.depth+1)*40,221,77);
+    c.fillStyle=f.clear?'#9ed9b7':'#d7ac7a';c.fillText(f.clear?'COCOK':'ATUR',221,97);
+    c.strokeStyle=c.fillStyle;
+    for(var side=-1;side<=1;side+=2){
+      var offset=side*(f.depth===f.target?51:61);
+      c.beginPath();c.moveTo(140+offset,63);c.lineTo(140+offset,81);c.stroke();
+    }
   }
   slideButton.onclick=function(){
     var lk=state.lockers[state.activeLocker];
@@ -485,7 +505,14 @@
     tuneScope();scopeView(0);scope.showModal();
   };
   scope.addEventListener('cancel',function(e){e.preventDefault();scope.close();});
-  window.addEventListener('keydown',function(e){if(scope.open)e.stopImmediatePropagation();},true);
+  window.addEventListener('keydown',function(e){
+    if(!scope.open)return;
+    e.stopImmediatePropagation();
+    if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
+    var target={KeyF:'#slide-plane',KeyL:'#slide-light',Digit1:'[data-match="0"]',Digit2:'[data-match="1"]',Digit3:'[data-match="2"]'}[e.code];
+    if(target){e.preventDefault();scope.querySelector(target).click();}
+  },true);
+  if(matchMedia('(pointer:fine)').matches)scope.querySelector('small').textContent+=' · F fokus / L lampu / 1–3 bukti';
   document.getElementById('slide-close').onclick=function(){scope.close();};
   document.getElementById('slide-plane').onclick=function(){state.lab.depth=(state.lab.depth+1)%3;Audio.playSteelTap();tuneScope();};
   document.getElementById('slide-light').onclick=function(){state.lab.light=(state.lab.light+1)%3;Audio.playSteelTap();tuneScope();};
@@ -1377,6 +1404,8 @@
     state.sealOpen = true;
     rune.value='-1';
     rune.options[0].textContent=state.nightmare?'Wajib pilih ikatan':'Segel biasa';
+    evidenceSlip.hidden=!state.lab.proved;
+    if(state.lab.proved)evidenceSlip.textContent='Hasil lab · '+state.lab.rm+' · ikat dengan '+remedies[state.traceType]+'. Cocokkan nomor gelang.';
     btnConfirmSeal.textContent = 'PILIH LOKER';
     state.selectedSealIdx = -1;
     renderSealOptions();
@@ -1393,7 +1422,7 @@
       var sel = i === state.selectedSealIdx;
       html += '<button type="button" class="seal-opt' + (sel ? ' selected' : '') + '" data-seal="' + i + '">';
       html += '<div class="seal-opt-info">';
-      html += '<strong>LOKER ' + lk.code + ' — ' + (lk.checkedTag ? lk.name : 'belum dicek') + '</strong>';
+      html += '<strong>LOKER ' + lk.code + ' — ' + (lk.checkedTag&&!lk.changed ? lk.name+(state.lab.proved?' · '+lk.rm:'') : 'belum dicek') + '</strong>';
       html += '<span>' + (cnt > 0 ? lk.anomaliesFound.map(function (id) { return id === 'kamper_recoil' ? 'kamper' : (id === 'wet_breath' || id === 'eyes_open' ? 'kafan' : 'label & suhu'); }).join(' + ') : 'belum ada anomali') + '</span>';
       html += '</div>';
       html += '<span class="seal-opt-badge' + (cnt > 0 ? ' hot' : '') + '">' + cnt + ' BUKTI</span>';

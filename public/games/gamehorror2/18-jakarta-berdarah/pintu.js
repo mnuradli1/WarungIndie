@@ -161,6 +161,11 @@ function gateOccupied(a) {
   );
 }
 function toggleGate(a) {
+  if (kit().boards[a.b.id]) {
+    delete kit().boards[a.b.id];
+    play("clang", 0.49, 0.61);
+    return note("Barikade dilepas");
+  }
   if (movingGates.has(a)) return;
   if (a.open && gateOccupied(a)) return note("Jalur pintu terhalang", 1);
   a.open = !a.open;
@@ -372,6 +377,7 @@ function takeParcel(item) {
     note("Bekal " + f.meals + "/2 · otomatis saat lelah", 2);
   }
   f.taken[item.key] = 1;
+  addSupply();
   play("reload", 0.37, 1.22);
   saveProgress(item.b);
 }
@@ -390,7 +396,7 @@ function localAction() {
   const room = roomAt(g.x, g.z);
   if (room) {
     for (const n of neighbors) {
-      if (n.b !== room || g.field.saved[n.id] || n === escort) continue;
+      if (n.b !== room || kit().lost[n.id] || g.field.saved[n.id] || n === escort) continue;
       if (delta(n.x, n.z) < 2.52 && visibleFromHere(n)) return { label: "Ajak " + n.name, person: n };
     }
     for (const item of stock) {
@@ -408,7 +414,16 @@ function localAction() {
     const x = a.glass ? 0 : Math.sign(r),
       z = a.glass ? Math.sign(r) : 0;
     if (d > 0.01 && wallDist(g.x, g.z, x, z, d, 0, 1.48, null, a.wall) < d - 0.01) continue;
-    return { label: a.glass ? "Pecah kaca" : a.open ? "Tutup pintu" : "Buka pintu", gate: a };
+    return {
+      label: a.glass
+        ? "Pecah kaca"
+        : kit().boards[a.b.id]
+          ? "Geser meja"
+          : a.open
+            ? "Tutup pintu"
+            : "Buka pintu",
+      gate: a,
+    };
   }
   return null;
 }

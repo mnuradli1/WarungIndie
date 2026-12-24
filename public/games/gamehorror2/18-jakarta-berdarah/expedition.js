@@ -75,6 +75,7 @@ function resetField(cp) {
   resetFuel(g.field.spent);
   resetNeighbors();
   restoreShops();
+  resetSurvival(cp);
   g.hunt = null;
   g.generator = 0;
   g.near = null;
@@ -82,6 +83,7 @@ function resetField(cp) {
   if (dangerZone) dangerZone.visible = false;
 }
 function saveProgress(at = null) {
+  if (g.runMode !== "story") return;
   if (at) g.field.respawn = { x: at.x, z: at.z };
   checkpoint = {
     version: 2,
@@ -114,12 +116,14 @@ function sideGoal() {
   return null;
 }
 function travelTarget() {
+  if (arcadeMode()) return arcadeTarget();
   const main = points[g.stage];
   if (g.boss || g.relay || (g.zone && delta(main.x, main.z) < (main.room ? 5 : 8))) return main;
   if (g.hunt) return people[g.hunt.local].site;
   return sideGoal() || main;
 }
 function sideTask(o) {
+  if (o?.district) return districtTask(o);
   if (escort || trackedNeighbor()) return escortTask(o);
   const i = g.field.track,
     n = people[i];
@@ -177,21 +181,23 @@ function witnessLog() {
   return entries + neighborLog();
 }
 function ledger() {
+  if (arcadeMode() && g.runMode !== "roam") return arcadeInfo();
   if (state !== "play" && state !== "paused") return;
   state = "paused";
   suspend();
   const f = g.field,
     route = travelTarget();
-  let html =
-    '<div class="dossier"><button data-go="main" class="mainLead"><span>CERITA UTAMA　/　' +
-    chapterNumber(g.stage + 1) +
-    " DARI 11</span>" +
-    storyStages[g.stage].destination +
-    " · " +
-    storyOrder() +
-    "<small>" +
-    (route === points[g.stage] ? "Sedang diikuti" : "Ikuti lagi rute kuning") +
-    '</small></button><div class="leadLabel">Opsional · Buka siaran ganda</div>';
+  let html = arcadeMode()
+    ? '<div class="dossier"><button data-go="main">Kembali ke posko</button>'
+    : '<div class="dossier"><button data-go="main" class="mainLead"><span>CERITA UTAMA　/　' +
+      chapterNumber(g.stage + 1) +
+      " DARI 11</span>" +
+      storyStages[g.stage].destination +
+      " · " +
+      storyOrder() +
+      "<small>" +
+      (route === points[g.stage] ? "Sedang diikuti" : "Ikuti lagi rute kuning") +
+      '</small></button><div class="leadLabel">Opsional · Buka siaran ganda</div>';
   people.forEach((n, i) => {
     let q = f.quests[i],
       locked = g.stage > 8 || q === 2,
@@ -225,6 +231,8 @@ function ledger() {
   html +=
     '<div class="leadLabel">Opsional · Evakuasi warga</div>' +
     neighborLeads() +
+    '<div class="leadLabel">Opsional · Jelajah kota</div>' +
+    districtLeads() +
     '<div class="leadLabel">Rahasia</div>';
   html +=
     '<button data-go="secret"><span>FREKUENSI 93　/　' +
@@ -359,6 +367,7 @@ function searchRoom(b) {
   const f = g.field;
   if (!f.checked[b.id]) {
     f.checked[b.id] = true;
+    addSupply(g.runMode === "nightmare" ? 1 : 2);
     f.parts++;
     resupply(0.28);
     if (b.kind === 0) g.med = Math.min(5, g.med + 1);

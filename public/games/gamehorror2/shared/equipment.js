@@ -32,6 +32,8 @@ css.textContent=`
  #mix-levels output{text-align:right;font:13px monospace}
  #voice-check{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-block:6px}
  #voice-check select{background:#141414;border:1px solid #625039;color:#ecd9b6;min-height:44px;padding:0 10px;flex:1}
+ #voice-check select{min-width:0;max-width:100%;flex-basis:160px}
+ #voice-check #voice-example{flex-basis:100%}
  :is(.quiet-night,.dimmed) :is(#fx-flash,#flash-overlay,#damage-flash,.fx-flash){opacity:.06!important;animation:none!important}
  :is(.quiet-night,.steady) :is(.shake-light,.shake-heavy,.shake,.shaking){animation:none!important}
  .southpaw :is(.controls-deck,.action-grid,.vote-actions,.pm-actions,.call-actions,.room-actions-row,.deck-row,.inspect-row,.defense-row,.actions-row,.caller-actions,.systems-row,.deck-grid,.action-row){direction:rtl}
@@ -53,6 +55,20 @@ if(hub){
    hub.querySelector('#mix-levels').append(label);
  }
  const sample=hub.querySelector('#voice-example'),listen=hub.querySelector('#voice-play');
+ const roles=document.createElement('select');
+ roles.id='voice-role';roles.setAttribute('aria-label','Pilih suara');
+ sample.after(roles);
+ const oldIds=new Set(Array.from(sample.options,o=>+o.value));
+ const titles=['Kamar 07','Meteran Mati','HP Hilang','CCTV Pos Ronda','Gang Buntu','Ketindihan','Gema Bunker','Bangsal 13','Kamar Jenazah','Meja Jelangkung','Gerbong 06','Radio 99.6','Lingkaran Lilin','Alas Roban','Angkringan','Petak Umpet'];
+ sample.replaceChildren(...titles.map((title,i)=>new Option(String(i+1).padStart(2,'0')+' · '+title,i+1)));
+ sample.value='8';
+ function choices(){
+   const n=+sample.value;
+   roles.replaceChildren();
+   if(oldIds.has(n))roles.add(new Option('Dialog utama','original'));
+   ['Suara penunggu','Pesan suara',[2,4,5,7,9,11,14,15].includes(n)?'Petugas malam':'Saksi di luar'].forEach((name,i)=>roles.add(new Option(name,i)));
+ }
+ choices();
  const caption=hub.querySelector('#voice-caption'),preview=new Audio();
  const cache=new Map();
  let epoch=0;
@@ -66,22 +82,26 @@ if(hub){
    listen.disabled=!options.voice;
  }
  previewVolume();
- function fetchLine(n){
-   if(cache.has(n))return cache.get(n);
+ function fetchLine(n,role=roles.value){
+   const extra=role!=='original',key=(extra?'cast':'vo')+n;
+   const select=source=>extra?source[+role]:source;
+   if(cache.has(key))return cache.get(key).then(select);
    const script=document.createElement('script');
    const promise=new Promise((resolve,reject)=>{
      script.onload=()=>{
        script.remove();
-       if(window.MalamRecording?.game===n)resolve(window.MalamRecording);
+       if(extra&&window.NightTakes?.[n])resolve(window.NightTakes[n]);
+       else if(!extra&&window.MalamRecording?.game===n)resolve(window.MalamRecording);
        else reject();
      };
-     script.onerror=()=>{script.remove();cache.delete(n);reject()};
-     script.src='./shared/audio/vo'+n+'.js';document.head.append(script);
+     script.onerror=()=>{script.remove();cache.delete(key);reject()};
+     script.src='./shared/audio/'+key+'.js';document.head.append(script);
    });
-   cache.set(n,promise);return promise;
+   cache.set(key,promise);return promise.then(select);
  }
  preview.onended=stopPreview;
- sample.onchange=()=>{stopPreview();previewVolume()};
+ sample.onchange=()=>{stopPreview();choices();previewVolume();fetchLine(+sample.value).catch(()=>{})};
+ roles.onchange=()=>{stopPreview();previewVolume();fetchLine(+sample.value).catch(()=>{})};
  hub.addEventListener('toggle',()=>{
    if(!hub.open)stopPreview();
    else {previewVolume();fetchLine(+sample.value).catch(()=>{})}

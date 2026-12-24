@@ -1220,7 +1220,11 @@ html, body {
 @keyframes ikat{to{transform:scaleY(.4);filter:brightness(1.35)}}
 @media(prefers-reduced-motion:reduce){#trust-result.third-knot::after{animation:none}}
 #trust-cloth summary{cursor:pointer;min-height:32px;line-height:1.6}
-#trust-cloth button{min-height:42px}
+#trust-cloth button{min-height:44px;overflow-wrap:anywhere}
+#trust-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#trust-pair button:disabled[aria-pressed=false]{opacity:.48;cursor:default}
+#trust-cloth #tie-cloth{width:100%}
+.suspect-card.knotted{box-shadow:inset 0 -3px #ad4930}
 #tie-cloth:disabled{opacity:.5}
 #trust-cloth:has(#trust-pair button[aria-pressed=true]:disabled){border-color:#ad3f2d;box-shadow:inset 0 -3px #79251a}
 #ledger summary {cursor:pointer;min-height:27px;line-height:27px;}

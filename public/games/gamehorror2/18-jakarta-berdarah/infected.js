@@ -11,11 +11,16 @@ const artReady = Promise.all(
 );
 let skinMaterial;
 function createSkin() {
-  let atlas = texture(2048, 1024, (c) => {
-    c.drawImage(sourceArt.faces, 0, 0, 1024, 1024);
-    c.drawImage(sourceArt.cloth, 1024, 0, 1024, 1024);
-    pathology(c);
-  });
+  let atlas = texture(
+    2048,
+    1024,
+    (c) => {
+      c.drawImage(sourceArt.faces, 0, 0, 1024, 1024);
+      c.drawImage(sourceArt.cloth, 1024, 0, 1024, 1024);
+      pathology(c);
+    },
+    { willReadFrequently: true },
+  );
   skinMaterial = new T.MeshPhongMaterial({
     map: atlas,
     vertexColors: true,
@@ -34,18 +39,20 @@ function createSkin() {
  float span = vMapUv.y < .5 ? .19 : .171;
  vec2 at = vec2(abs(f.x-.5)-span, f.y-eyeY);
  float r=length(at*vec2(1.,1.36));
- float iris=1.-smoothstep(.021,.043,r);
+ float iris=1.-smoothstep(.015,.036,r);
  float ring=1.-smoothstep(.001,.005,abs(r-.019));
  float glint=1.-smoothstep(.001,.006,length(at-vec2(.009,.01)));
  vec3 glow=vMapUv.y>.5 ? vec3(.43,.73,.62):vec3(1.,.26,.032);
- totalEmissiveRadiance+=glow*iris*(.065+.79*smoothstep(.005,.012,r)+.41*ring)+vec3(glint);
+ float pupil=smoothstep(.004,.011,length(at*vec2(1.2,1.6)));
+ float reflection=pow(max(0.,1.-r*12.),3.);
+ totalEmissiveRadiance+=glow*iris*(.032+.68*pupil+.42*ring)+vec3(glint+reflection*.048);
  }
  `,
     );
   };
 }
 // Each template is built once in bind space. One skinned draw per infected, including hands.
-function infected(look, detail = 0) {
+function infected(look, detail = 0, kind = "") {
   const low = detail > 0,
     far = detail === 2;
   let jaw;
@@ -109,9 +116,9 @@ function infected(look, detail = 0) {
             fy = (1.841 - y) / 0.276;
           u = clamp(0.5 + fx, 0.08, 0.92);
           v = clamp(fy, 0.014, 0.978);
+          const lump = (cx, cy, w, d) =>
+            Math.exp(-(((Math.abs(fx) - cx) / w) ** 2 + ((fy - cy) / d) ** 2));
           if (front) {
-            const lump = (cx, cy, w, d) =>
-              Math.exp(-(((Math.abs(fx) - cx) / w) ** 2 + ((fy - cy) / d) ** 2));
             zz +=
               cs *
               (0.047 * lump(0, 0.486, 0.094, 0.124) +
@@ -136,7 +143,12 @@ function infected(look, detail = 0) {
               bone = jaw;
               blend = 1 - lower;
             }
-            light *= 1 - 0.19 * Math.abs(fx);
+            // Compressed folds beneath the eyes and beside the nasolabial crease.
+            const fold = Math.abs(fx) - 0.088 - 0.44 * (fy - 0.48);
+            const ridge = Math.exp(-(((fy - 0.591) / 0.103) ** 2 + (fold / 0.028) ** 2));
+            zz += cs * (0.007 * lump(0.123, 0.555, 0.086, 0.117) - 0.006 * ridge);
+            light *=
+              (1 - 0.19 * Math.abs(fx)) * (1 - 0.37 * ridge - 0.22 * lump(0.164, 0.329, 0.085, 0.064));
           }
         } else if (kind === "shirt") {
           u = 0.5 + 0.405 * sn;
@@ -794,6 +806,7 @@ function infected(look, detail = 0) {
         0xeacc91,
       );
     }
+  if (kind) strainAnatomy(kind, loft, spike, joints, arms, neck, jaw, spine, hip, low, far);
   // Additional cuts share the skeleton and appear only where the infected was hit.
   const skullCut = joint(neck, 0.046, 1.785, 0.202),
     chestCut = joint(spine, -0.063, 1.338, 0.17);
@@ -898,6 +911,14 @@ function infected(look, detail = 0) {
 }
 
 const retiredRigs = [];
+// Specialized bind geometry is generated only on first sight and shared per LOD.
+const strainMeshes = new Map();
+function actorSurface(e, lod) {
+  if (!e.terror) return zombies[e.look === 8 && !e.armor ? 2 : e.look][lod];
+  let levels = strainMeshes.get(e.terror);
+  if (!levels) strainMeshes.set(e.terror, (levels = []));
+  return levels[lod] ?? (levels[lod] = infected(e.look, lod, e.terror));
+}
 function newActor(type) {
   const spare = retiredRigs.findIndex((m) => m.userData.look === type);
   if (spare >= 0) {
@@ -1029,8 +1050,7 @@ function pose(e, t, viewer = g) {
     range = distance / scale;
   const lod =
     range > (lite ? 12 * autoResolution : 20) ? 2 : range > (lite ? 5.8 : 9) || e.reduce ? 1 : 0;
-  const { geo, arms, legs, jaw, skullCut, chestCut } =
-    zombies[e.look === 8 && !e.armor ? 2 : e.look][lod];
+  const { geo, arms, legs, jaw, skullCut, chestCut } = actorSurface(e, lod);
   model.geometry = geo;
   b[skullCut].scale.setScalar(e.skullCut ? 1 : 0.001);
   b[chestCut].scale.setScalar(e.chestCut ? 1 : 0.001);
@@ -1042,6 +1062,11 @@ function pose(e, t, viewer = g) {
     fall = Math.max(smooth01(e.sleep || 0), smooth01((dead - 0.045) / (e.heavyHit ? 0.41 : 0.58))),
     alive = 1 - fall;
   const clock = dead || e.sleep === 1 ? e.deathClock : t;
+  const braceDown = e.tell > 0 ? smooth01(1 - e.tell / 0.62) : 0;
+  const leap = e.leap > 0 ? Math.sin((PI * e.leap) / 0.55) : 0;
+  const stalk = e.terror === "pengintai" && !e.frozen;
+  const listening = e.terror === "buta" && e.listening;
+  const rooted = e.terror === "sarang";
   const a = e.stride + e.phase,
     s = Math.sin(a),
     walk = e.walk * alive;
@@ -1051,10 +1076,10 @@ function pose(e, t, viewer = g) {
     Math.sin(clock * 11 + e.phase) * Math.pow(Math.max(0, Math.sin(clock * 2.4 + e.phase)), 6);
   const limp = fast ? 0 : (0.5 + 0.5 * twist * s) * walk;
   const hand = e.hand,
-    prepare = e.windup > 0 ? clamp(1 - e.windup / e.windTime, 0, 1) : 0;
+    prepare = e.windup > 0 ? clamp(1 - e.windup / e.windTime, 0, 1) : e.pound || 0;
   const recover = clamp(e.swing / 0.39, 0, 1);
   const draw = smooth01(prepare * 1.65) * (1 - smooth01((prepare - 0.61) / 0.38));
-  const rake = smooth01((prepare - 0.6) / 0.4) + smooth01(recover);
+  const rake = Math.max(smooth01((prepare - 0.6) / 0.4), smooth01(recover));
   const through = Math.sin(PI * recover);
   const aim = smooth01((4.5 - range) / 3);
   const agony = e.flinch,
@@ -1075,6 +1100,9 @@ function pose(e, t, viewer = g) {
   const weight = walk * (0.5 - 0.5 * Math.cos(2 * a));
   const hips =
     (fast ? 0.826 : 0.855) -
+    0.19 * braceDown -
+    (stalk ? 0.095 : 0) -
+    (rooted ? 0.17 : 0) -
     0.032 * weight -
     0.023 * limp -
     0.105 * injury -
@@ -1085,6 +1113,10 @@ function pose(e, t, viewer = g) {
     0.034 * rake;
   let bend =
     (fast ? 0.323 : heavy ? 0.173 : 0.232) +
+    0.31 * braceDown +
+    0.27 * leap +
+    (stalk ? 0.18 : 0) +
+    (rooted ? 0.29 : 0) +
     0.16 * clamp((e.burst || 0) * 3, 0, 1) +
     0.033 * breath +
     0.061 * limp +
@@ -1110,7 +1142,7 @@ function pose(e, t, viewer = g) {
   const sink = Math.max(0, dead - 1.94) * 1.72;
   const bounce = Math.sin(PI * clamp((dead - (e.heavyHit ? 0.44 : 0.61)) / 0.15, 0, 1)) * 0.044;
   const back = e.fallDir;
-  model.position.y = -sink;
+  model.position.y = -sink + alive * leap * 0.184;
   model.rotation.set(0, 0, 0);
   b[0].position.set(
     0.031 * walk * s + flop * 0.091 * fall,
@@ -1129,7 +1161,13 @@ function pose(e, t, viewer = g) {
       alive,
     bank * alive + 0.16 * flop * fall,
   );
-  b[1].scale.setScalar(e.fuse > 0 ? 1.06 + 0.071 * Math.sin(t * 26) : 1);
+  b[1].scale.setScalar(
+    e.fuse > 0
+      ? 1.06 + 0.071 * Math.sin(t * 26)
+      : rooted
+        ? 1.05 + 0.048 * Math.sin(t * 4) + 0.089 * gag
+        : 1,
+  );
   const track = clamp(angleDiff(Math.atan2(viewer.x - e.x, viewer.z - e.z), e.yaw), -0.57, 0.57);
   const pitch = clamp(
     Math.atan2(1.675 * scale + e.floor - 1.56 - (viewer === g ? g.y : 0), Math.max(0.85, distance)),
@@ -1147,7 +1185,8 @@ function pose(e, t, viewer = g) {
       0.24 * howl) *
       alive +
       0.18 * back * fall,
-    (track -
+    (track +
+      (listening ? 0.37 * Math.sin(t * 1.87) : 0) -
       hand * (0.28 * draw - 0.29 * rake) +
       0.132 * s * walk -
       0.11 * hand * draw +
@@ -1156,6 +1195,7 @@ function pose(e, t, viewer = g) {
       alive +
       flop * 0.69 * fall,
     (-bank * 0.56 +
+      (listening ? 0.43 : e.frozen ? 0.33 : 0) +
       0.126 * twist +
       0.076 * Math.sin(clock * 2.6 + e.phase) +
       0.15 * tremor +
@@ -1164,6 +1204,8 @@ function pose(e, t, viewer = g) {
   );
   b[jaw].rotation.set(
     -0.044 +
+      (e.call ? 0.28 + 0.11 * Math.sin(t * 24) : 0) +
+      (stalk ? 0.084 : 0) +
       0.067 * breath +
       0.104 * aim +
       0.15 * draw +
@@ -1224,7 +1266,7 @@ function pose(e, t, viewer = g) {
     const liftArm = (striking ? draw : draw * 0.19) + (heavy ? 0.28 * draw : 0);
     const brace = e.type === 1 ? 0.36 * rake : e.type === 3 ? 0.31 * casting : 0;
     const attack = striking ? rake : 0.23 * rake;
-    const reach = (side === twist ? 0.9 : 0.56) * aim;
+    const reach = (side === twist ? 0.9 : 0.56) * aim + 0.52 * leap;
     const pendulum = k * walk * (fast ? 0.75 : 0.47);
     let upper =
       -bend -
@@ -1241,6 +1283,8 @@ function pose(e, t, viewer = g) {
       0.56 * gag -
       1.3 * howl;
     if (e.ascent) upper = -2.39 + 0.6 * k;
+    if (listening) upper = side < 0 ? -1.49 : -0.58;
+    if (rooted) upper = 0.42 + 0.13 * Math.cos(t * 4 + side);
     let abduction =
       side * (0.065 + 0.055 * breath + 0.099 * reach + 0.73 * liftArm + 0.49 * howl + 0.26 * agony);
     let cross = side * (0.035 + 0.21 * liftArm - 0.21 * attack - (striking ? 0.53 * through : 0));
@@ -1250,6 +1294,9 @@ function pose(e, t, viewer = g) {
       abduction * alive + side * (0.52 + 0.27 * flop * side) * fall,
       "YXZ",
     );
+    // Retract the off-hand and roll the shoulder back before following through.
+    if (!striking) b[arm].rotation.x += 0.37 * through * alive;
+    b[arm].rotation.z += side * (0.18 * braceDown + 0.13 * leap + 0.18 * through) * alive;
     b[elbow].rotation.set(
       (-((fast ? 0.92 : 0.46) + 0.18 * side * breath) * (1 - 0.67 * aim) -
         0.46 * liftArm +

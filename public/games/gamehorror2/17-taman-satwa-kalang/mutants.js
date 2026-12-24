@@ -17,6 +17,124 @@ const warning = new T.Mesh(
 warning.rotation.x = -pi / 2;
 warning.visible = false;
 scene.add(warning);
+// The same small tiled relief maps cover all fifteen rigs. Separate RNG keeps
+// visual fur and scale detail independent of mission randomization.
+const coatBank = new Map();
+function animalCoat(id) {
+  const style = [3, 7, 15].includes(id)
+    ? "scales"
+    : [2, 12, 17].includes(id)
+      ? "hide"
+      : "fur";
+  const motif = [0, 6, 7, 8].includes(id) ? id : style;
+  if (coatBank.has(motif)) return coatBank.get(motif);
+  let seed = 271;
+  const rand = () =>
+    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const map = texture(256, 256, (c) => {
+    c.fillStyle = "#cdcbc5";
+    c.fillRect(0, 0, 256, 256);
+    if (style === "scales") {
+      for (let row = -2; row <= 24; row++)
+        for (let col = -1; col <= 16; col++) {
+          const x = col * 16 + (row % 2) * 8,
+            y = (row * 256) / 22;
+          c.fillStyle = "#4c4943";
+          c.beginPath();
+          c.ellipse(x, y, 8.1, 9, 0, 0, 2 * pi);
+          c.fill();
+          const g = c.createLinearGradient(x - 3, y - 7, x + 3, y + 8);
+          g.addColorStop(0, "#807e72");
+          g.addColorStop(0.72, rand() < 0.5 ? "#e3decf" : "#faf6eb");
+          g.addColorStop(1, "#8b867c");
+          c.fillStyle = g;
+          c.beginPath();
+          c.ellipse(x, y, 7.3, 8, 0, 0, 2 * pi);
+          c.fill();
+        }
+    }
+    if (style === "hide") {
+      for (let i = 0; i < 2400; i++) {
+        const x = rand() * 256,
+          y = rand() * 256,
+          r = rand() * 4;
+        c.fillStyle = "rgba(78,62,53,.24)";
+        c.beginPath();
+        c.arc(x, y, r, 0, 2 * pi);
+        c.fill();
+        c.fillStyle = "rgba(248,237,199,.69)";
+        c.beginPath();
+        c.arc(x - 0.4, y - 0.4, r * 0.87, 0, 2 * pi);
+        c.fill();
+      }
+    }
+    for (let i = 0; i < 8000; i++) {
+      const x = rand() * 256,
+        y = rand() * 256;
+      c.strokeStyle =
+        rand() < 0.38 ? "rgba(43,30,23,.28)" : "rgba(255,253,242,.59)";
+      c.lineWidth = 0.4 + rand() * 0.65;
+      c.beginPath();
+      c.moveTo(x, y);
+      if (style === "fur") {
+        const a =
+            0.43 * Math.sin(y * 0.073 + x * 0.024) +
+            0.26 * Math.cos(x * 0.049) +
+            0.28 * (rand() - 0.5),
+          l = 3 + rand() * 14;
+        c.quadraticCurveTo(
+          x + a * l * 0.44,
+          y + l * 0.4,
+          x + (a + 0.15) * l,
+          y + l,
+        );
+      } else c.lineTo(x + 0.7, y + 0.88);
+      c.stroke();
+    }
+    // Coat markings follow the UV meridians of each anatomical mass.
+    if (id === 0 || id === 7) {
+      c.globalCompositeOperation = "multiply";
+      c.fillStyle = id === 0 ? "#16140f" : "#40361b";
+      for (let i = 0; i < 9; i++) {
+        const x = 14 + i * 28,
+          tip = 80 + rand() * 126;
+        c.beginPath();
+        c.moveTo(x - 8, 0);
+        c.bezierCurveTo(x + 20, 51, x - 24, tip * 0.7, x + 7, tip);
+        c.bezierCurveTo(x - 5, tip * 0.64, x + 25, tip * 0.49, x + 6, 0);
+        c.fill();
+        if (i % 2) {
+          c.beginPath();
+          c.moveTo(x, 54);
+          c.quadraticCurveTo(x + 20, 29, x + 19, 12);
+          c.quadraticCurveTo(x + 25, 32, x, 72);
+          c.fill();
+        }
+      }
+    } else if (id === 8 || id === 6) {
+      c.globalCompositeOperation = id === 8 ? "multiply" : "screen";
+      c.fillStyle = id === 8 ? "#4a3020" : "#efe1c2";
+      for (let i = 0; i < 8; i++)
+        for (let j = 0; j < 8; j++) {
+          const x = 16 + i * 32 + rand() * 4,
+            y = 16 + j * 32 + rand() * 4;
+          c.beginPath();
+          for (let v = 0; v < 8; v++) {
+            const a = ((v + 0.2 * rand()) * pi) / 4,
+              r = (id === 8 ? 15 : 4) * (0.78 + 0.36 * rand());
+            c.lineTo(x + r * Math.sin(a), y + r * Math.cos(a));
+          }
+          c.closePath();
+          c.fill();
+        }
+    }
+  });
+  map.colorSpace = T.NoColorSpace;
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  map.repeat.set(style === "fur" ? 2 : 1.5, 1);
+  coatBank.set(motif, map);
+  return map;
+}
 function organism(b) {
   const id = b.id,
     root = groupIn(scene),
@@ -30,6 +148,10 @@ function organism(b) {
       0x4d2327, 0x543a3d,
     ][id],
   );
+  skin.map = skin.bumpMap = animalCoat(id);
+  skin.bumpScale = b.wet ? 0.0045 : 0.0021;
+  skin.shininess = b.wet ? 62 : 16;
+  if (b.wet) skin.specular.setHex(0x62594b);
   const eyes = new T.MeshBasicMaterial({ color: b.color });
   function ell(g, m, x, y, z, w, h, d, tilt = 0) {
     let o = piece(g, m, orb);
@@ -338,26 +460,81 @@ function organism(b) {
           insect ? 0.67 - k * 0.46 : front ? 0.57 : -0.56,
         );
         legs.push(arm);
+
+        const rootX = s * reach,
+          kneeX = rootX * 0.74,
+          kneeY = insect ? 0.91 : -height * 0.54,
+          kneeZ = front ? 0.22 : -0.27,
+          footZ = insect ? (1.5 - k) * 0.61 : 0.12;
+        const shank = groupIn(arm, kneeX, kneeY, kneeZ);
+        arm.userData.lowerIndex = 0;
+        const thigh =
+          id === 2 ? 0.32 : insect ? 0.14 : id === 12 ? 0.24 : 0.205;
         tube(
           arm,
           skin,
           [
             [0, 0, 0],
-            [
-              s * reach * 0.74,
-              insect ? 0.91 : -height * 0.54,
-              front ? 0.22 : -0.27,
-            ],
-            [s * reach, 0.157 - height, insect ? (1.5 - k) * 0.61 : 0.12],
+            [kneeX * 0.57, kneeY * 0.52, kneeZ * 0.77],
+            [kneeX, kneeY, kneeZ],
           ],
-          [
-            id === 2 ? 0.33 : 0.202,
-            insect ? 0.107 : 0.154,
-            insect ? 0.004 : 0.09,
-          ],
+          [thigh, thigh * 1.08, thigh * 0.67],
         );
-        if (!insect)
-          ell(arm, mane, s * reach, 0.178 - height, 0.171, 0.14, 0.114, 0.24);
+        ell(
+          arm,
+          skin,
+          kneeX,
+          kneeY,
+          kneeZ,
+          thigh * 0.74,
+          thigh * 0.77,
+          thigh * 0.76,
+        );
+        const dx = rootX - kneeX,
+          dy = 0.157 - height - kneeY,
+          dz = footZ - kneeZ;
+        tube(
+          shank,
+          skin,
+          [
+            [0, 0, 0],
+            [dx * 0.65, dy * 0.54, dz * 0.64 - (insect ? 0 : 0.099)],
+            [dx, dy, dz],
+          ],
+          [thigh * 0.68, thigh * 0.53, insect ? 0.005 : thigh * 0.44],
+        );
+        if (!insect) {
+          ell(shank, mane, dx, dy + 0.025, dz + 0.05, 0.145, 0.113, 0.217);
+          for (let claw = -1; claw <= 1; claw++) {
+            const cx = dx + claw * 0.073;
+            ell(shank, mane, cx, dy - 0.005, dz + 0.181, 0.06, 0.073, 0.109);
+            tube(
+              shank,
+              skin,
+              [
+                [cx, dy + 0.024, dz + 0.205],
+                [cx + claw * 0.011, dy + 0.012, dz + 0.288],
+                [cx + claw * 0.018, dy - 0.032, dz + 0.328],
+              ],
+              [0.031, 0.021, 0.002],
+            );
+          }
+        } else {
+          for (let j = 0; j < 4; j++) {
+            let v = j / 7;
+            tube(
+              arm,
+              skin,
+              [
+                [kneeX * v, kneeY * v, kneeZ * v],
+                [kneeX * v - 0.03 * s, kneeY * v + 0.14, kneeZ * v - 0.03],
+                [kneeX * v - 0.063 * s, kneeY * v + 0.29, kneeZ * v - 0.11],
+              ],
+              [0.033, 0.022, 0.001],
+            );
+          }
+        }
+        compact(shank);
       }
     }
     if (insect)
@@ -401,6 +578,82 @@ function organism(b) {
       [0.31, 0.223, 0.151, 0.015],
     );
   }
+
+  // Bony arches sit on the rib cage. One moving organ tracks respiration.
+  const growth = groupIn(torso, 0, height, 0);
+  const depth = flat ? 0.295 : width;
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < 6; j++) {
+      const f = 0.54 - j * 0.201,
+        z = f * length,
+        k = Math.sqrt(1 - f * f);
+      const point = (a, shift) => [
+        side * width * k * Math.cos(a),
+        height + depth * k * Math.sin(a),
+        z + shift,
+      ];
+      tube(
+        torso,
+        skin,
+        [
+          point(1.08, 0),
+          point(0.47, -0.048),
+          point(-0.14, -0.074),
+          point(-0.81, -0.023),
+        ],
+        [0.058, 0.047, 0.039, 0.018],
+      );
+      if (j % 2 === 0) {
+        const x = side * width * k * 0.91,
+          y = depth * k * 0.4;
+        tube(
+          growth,
+          ivory,
+          [
+            [x * 0.79, y, z],
+            [x * 1.14, y + 0.08, z - 0.064],
+            [x * 1.36, y + 0.26, z - 0.28],
+          ],
+          [0.064, 0.041, 0.001],
+        );
+        tube(
+          growth,
+          eyes,
+          [
+            [x * 0.96, y - 0.05, z],
+            [x * 1.05, y - 0.15, z + 0.043],
+            [x * 0.91, y - 0.28, z],
+          ],
+          [0.011, 0.022, 0.003],
+        );
+      }
+    }
+    if (!bird && !flat && !insect && id !== 7) {
+      ell(
+        torso,
+        skin,
+        side * width * 0.51,
+        height + 0.025,
+        length * 0.5,
+        width * 0.58,
+        width * 0.79,
+        length * 0.42,
+        side * 0.12,
+      );
+      ell(
+        torso,
+        skin,
+        side * width * 0.49,
+        height - 0.039,
+        -length * 0.59,
+        width * 0.55,
+        width * 0.68,
+        length * 0.36,
+        side * 0.21,
+      );
+    }
+  }
+  compact(growth);
   wings.forEach(compact);
   legs.forEach(compact);
   traits(id, skullRig, torso, skin, eyes, ell, tube, H);
@@ -408,7 +661,20 @@ function organism(b) {
   compact(torso);
   shadow(0, 0, 3, 4, root);
   root.children.at(-1).position.y = 0.157;
-  return { root, skullRig, legs, wings, H, Z, jaw, tail, torso, eyes, pose: 0 };
+  return {
+    root,
+    skullRig,
+    legs,
+    wings,
+    H,
+    Z,
+    jaw,
+    tail,
+    torso,
+    eyes,
+    growth,
+    pose: 0,
+  };
 }
 function resetPens(retry) {
   doorway = null;
@@ -446,6 +712,8 @@ function changePen(next) {
   Object.assign(next, {
     mob: { x: next.x + 7, z: next.z + (p.z > next.z ? -8 : 8) },
     stride: 0,
+    feint: null,
+    feintUsed: false,
     running: false,
     age: 0,
     heard: false,
@@ -475,6 +743,8 @@ function penUV() {
       left: Math.max(0.35, 4.6 - range),
     };
     b.freeze = 4.8;
+    b.feint = null;
+    b.feintUsed = true;
     b.phase = 0;
     b.aim = null;
     b.cycle = b.age + 6;
@@ -511,6 +781,30 @@ function localHunt(dt, dx, dz, sprint, backwards) {
     push.left -= travel;
   }
   if (t < 1 || b.freeze > 0) return;
+
+  if (
+    !b.feintUsed &&
+    [3, 10, 18].includes(b.id) &&
+    !sprint &&
+    t > 1.36 &&
+    d > 5.1 &&
+    d < 14 &&
+    facing(m) > 0.63
+  ) {
+    b.feintUsed = true;
+    b.feint = { until: t + 3.8, rise: 0 };
+    b.running = false;
+    ambience.sound("jejak", 0.48, m, 0.68);
+  }
+  if (b.feint) {
+    const f = b.feint;
+    if (!f.rise && (d < 5.3 || sprint || t > f.until || facing(m) < -0.4)) {
+      f.rise = t;
+      ambience.sound("rattle", 0.51, m, 0.74);
+    }
+    if (!f.rise || t - f.rise < 0.69) return;
+    b.feint = null;
+  }
   let speed = 3.38,
     goal = p;
   // Each telegraphed lunge commits to its target even if the player dodges.
@@ -699,6 +993,7 @@ function drawPens(t, menu) {
     else if (b.freeze <= 0)
       r.root.rotation.y += gap * (1 - Math.exp(-delta * (b.aim ? 17 : 10)));
     const stunned = on && b.freeze > 0;
+    const feigning = on && b.feint && !b.feint.rise;
     const gait = on && b.running && !stunned;
     const windup = on && b.aim && b.age < b.phase;
     const reach = on && !stunned ? Math.max(0, 1 - distance(p, m) / 7) : 0;
@@ -706,7 +1001,8 @@ function drawPens(t, menu) {
       breath = Math.sin(t * 2.4 + b.id);
     r.lastPose = t;
     r.pose +=
-      ((b.done || stunned ? 1 : 0) - r.pose) * (1 - Math.exp(-delta * 7));
+      ((b.done || stunned || feigning ? 1 : 0) - r.pose) *
+      (1 - Math.exp(-delta * 7));
     const brace = windup ? 1 - Math.min(1, (b.phase - b.age) * 1.55) : 0;
     const lunge =
       on && !stunned && b.aim && !windup
@@ -714,6 +1010,20 @@ function drawPens(t, menu) {
         : 0;
     const slump = r.pose,
       arch = b.id === 7 ? Math.sin(t * 4) * 0.22 : 0;
+    const stage = Math.min(
+      1,
+      Math.max(count() / 6, (run?.route?.chapter || 0) / 7),
+    );
+    r.growth.visible = !lowPower && stage > 0.05 && !b.done;
+    if (r.growth.visible)
+      r.growth.scale.set(
+        0.87 + 0.22 * stage + 0.025 * breath,
+        0.66 + 0.54 * stage,
+        1,
+      );
+    const collapse = on && b.feint ? slump : 0;
+    r.root.position.y -= r.growth.position.y * 0.38 * collapse;
+    r.root.rotation.z += 0.51 * collapse;
     r.torso.scale.y =
       1 + 0.014 * breath - 0.06 * slump - 0.09 * brace + 0.045 * lunge;
     r.torso.rotation.x = 0.072 * brace - 0.076 * lunge;
@@ -732,7 +1042,8 @@ function drawPens(t, menu) {
       r.H - 0.16 * slump + (windup ? 0.11 : 0) + breath * 0.021,
       r.Z + (windup ? -0.16 : 0.13 * reach) - retract + 0.14 * lunge,
     );
-    r.skullRig.rotation.z = slump * 0.61 + Math.sin(t * 1.8) * 0.095;
+    r.skullRig.rotation.z =
+      collapse * 0.61 + slump * 0.61 + Math.sin(t * 1.8) * 0.095;
     r.skullRig.rotation.y =
       arch +
       (gait ? 0.19 * Math.sin(gap) : 0) +
@@ -749,14 +1060,29 @@ function drawPens(t, menu) {
     r.eyes.color
       .setHex(b.color)
       .multiplyScalar(
-        b.done ? 0.16 : stunned ? 0.38 : 1 + 0.15 * breath + reach * 0.4,
+        feigning
+          ? 0.025
+          : b.done
+            ? 0.16
+            : stunned
+              ? 0.38
+              : 1 + 0.15 * breath + reach * 0.4,
       );
     if (r.tail)
       r.tail.rotation.y =
         Math.sin(pace - 1.1) * (gait ? 0.4 : 0.13) * (1 - slump * 0.75);
     r.legs.forEach((leg, i) => {
       const phase = pace + ((i % 2) ^ Number(i >= r.legs.length / 2)) * pi;
-      leg.rotation.x = Math.sin(phase) * (gait ? 0.48 : 0.022);
+
+      const lift = gait ? Math.max(0, Math.cos(phase)) : 0;
+      const fold =
+        (b.id === 17 ? 0.19 : 0.6) * lift + 0.31 * slump + 0.19 * brace;
+      const fore = leg.position.z > 0;
+      const lower = leg.children[leg.userData.lowerIndex];
+      if (lower) lower.rotation.x = (fore ? 1 : -1) * fold;
+      leg.rotation.x =
+        Math.sin(phase) * (gait ? 0.43 : 0.022) - (fore ? 1 : -1) * fold * 0.34;
+      leg.position.y = r.growth.position.y + lift * 0.058 - 0.086 * slump;
       leg.rotation.z =
         (leg.position.x < 0 ? -1 : 1) *
         (0.22 * slump +

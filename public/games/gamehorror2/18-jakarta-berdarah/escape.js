@@ -308,6 +308,8 @@ function contextAction() {
   if (b) return hideInside(b);
   const local = localAction();
   if (local) return interactShop(local);
+  const use = districtAction() || meleePrompt();
+  if (use) return use.run();
   if (g.y < 0.35) inspect();
 }
 function escapeHUD() {
@@ -325,7 +327,7 @@ function escapeHUD() {
         ? "Panjat atap"
         : wardrobeHere()
           ? "Sembunyi"
-          : localAction()?.label;
+          : localAction()?.label || districtAction()?.label || meleePrompt()?.label;
   if (action) {
     $("inspect").hidden = false;
     setText("inspect", prefix + action);

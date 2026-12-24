@@ -378,7 +378,7 @@ html, body {
 /* Studio Telephone Line Strip */
 #console-deck:has(#spectrum:not([hidden]))>:not(#spectrum){display:none}
 #spectrum {color:#d5dcaa;background:#0c1616;padding:9px 12px;font:12px/1.4 monospace;max-height:58vh;overflow:auto}
-#band-map{display:block;width:100%;height:auto;image-rendering:pixelated}
+#band-map{display:block;width:100%;height:auto;image-rendering:pixelated;touch-action:pan-y;cursor:crosshair}
 #notch{width:100%;height:32px;margin:0;accent-color:#edb258}
 .band-buttons{display:grid;grid-template-columns:1fr 1.45fr 1fr;gap:5px}
 .band-buttons button{font:inherit;border:1px solid #7b835a;color:#efdcb6;background:#25322d;min-height:42px;cursor:pointer}

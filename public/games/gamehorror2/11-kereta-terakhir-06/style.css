@@ -553,6 +553,9 @@ html, body {
 #dispatch-ledger{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:6px 0}
 #dispatch-ledger button,#carbon-copy{width:100%;min-height:42px;font:12px monospace;padding:4px}
 #dispatch-ledger button{white-space:pre-line}
+#dispatch-ledger [data-stub]{color:#b8d4ef;border:1px dashed #90a8be;background:repeating-linear-gradient(#17232d 0 3px,#1c2934 3px 4px)}
+#dispatch-ledger [data-stub][aria-pressed=true],#dispatch-ledger .same-coach{box-shadow:inset 3px 0 #e6b65e;background-color:#3b2f18}
+#dispatch-ledger [data-depart]:disabled{text-decoration:line-through;color:#beb498}
 #departures .red-ink:not(:disabled){border-color:#d27d64;color:#febda4}
 .ticket-slots {display: grid;grid-template-columns:repeat(3,1fr);gap:6px;}
 .stage-wrap:has(.ticket-case:not([hidden])) .stage-caption { bottom: calc(205px + env(safe-area-inset-bottom,0px)); }

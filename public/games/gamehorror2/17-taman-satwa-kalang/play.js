@@ -100,6 +100,7 @@ function home() {
   dreadClear();
   clearWeathering();
   playingShift = false;
+  practiceShift = false;
   hideEcho();
   page(
     "title",
@@ -201,12 +202,17 @@ function start(retry, data = null) {
   tanksReset();
   if ((retry || data) && active) spawn(39);
   saveShift(true);
+  if (!data && !retry && run.route?.mode === "campaign") rememberChapter();
   if (data) {
     resume();
     notify(
       "Shift dilanjutkan dari persimpangan terdekat. Buka Buku untuk memilih misi.",
     );
     return;
+  }
+  if (retry && config.assist && !run.nightmare && run.deaths >= 2) {
+    grace = 18;
+    run.bag.bandages = Math.max(1, run.bag.bandages);
   }
   if (retry) resume();
   else beginFilm(campaignIntro());
@@ -261,6 +267,8 @@ function pause() {
       ["LANJUTKAN", resume],
       ["BUKU PIKET", () => journal()],
       ["TAS", pack],
+      ["MODE FOTO", photoStudio],
+      ["7 POS PANTAU", () => wingsMenu()],
       ["PENGATURAN", () => preferences(true)],
       ["MENU UTAMA", home],
     ],
@@ -463,7 +471,7 @@ function act() {
     return;
   }
   if (inRide() && expansionAct()) return;
-  if (campaignAct() || frontierAct()) return;
+  if (campaignAct() || dispatchAct() || frontierAct()) return;
   if (tanksAct() || chronicleAct() || expansionAct() || kitAct() || storyAct())
     return;
   if (!evidence && distance(p, surgery) < 3.4) {
@@ -633,6 +641,14 @@ function facing(a) {
   );
 }
 onkeydown = (e) => {
+  if (bindingKey(e)) return;
+  const mapped = boundCode(e.code);
+  if (mapped !== e.code)
+    e = {
+      code: mapped,
+      repeat: e.repeat,
+      preventDefault: e.preventDefault.bind(e),
+    };
   keys[e.code] = true;
   if (e.repeat) return;
   if (mode === "film") {
@@ -678,7 +694,10 @@ onkeydown = (e) => {
     else pause();
   }
 };
-onkeyup = (e) => (keys[e.code] = false);
+onkeyup = (e) => {
+  keys[e.code] = false;
+  keys[config.bindings?.[e.code] || e.code] = false;
+};
 onblur = pause;
 document.onpointerlockchange = () => {
   if (!document.pointerLockElement && mode === "play" && !death) pause();
@@ -786,7 +805,7 @@ let winded = false;
 let lastTask = "";
 function visitorCanWalk(x, z, r = 0.36) {
   return (
-    !blocked(x, z, r, true) &&
+    !blocked(x, z, r, true) && !(Math.abs(x+16.68)<.38&&(Math.abs(z-52)<.88||Math.abs(z+108)<.88))&&
     !(Math.abs(x) < 1.62 && Math.abs(z + 78.32) < 0.79) &&
     !(
       Math.abs(Math.abs(x) - 9) < 1.08 &&
@@ -900,7 +919,7 @@ function update(dt) {
         hunter,
         flareActive() && !blocked(flare.x, flare.z)
           ? flare
-          : survivalLure() || p,
+          : survivalLure() || instinctsTarget(),
       );
     }
     let d = distance(hunter, target),
@@ -1051,7 +1070,11 @@ function update(dt) {
   campaignTick(dt);
   tanksTick(dt);
   updateDanger(dist);
-  if (mode === "play") guideTick();
+  if (mode === "play" && !death) {
+    instinctsTick(dt);
+    dispatchTick(dt);
+    guideTick();
+  }
   saveShift();
   $("zone").textContent += "  ·  " + compass;
 }
@@ -1161,6 +1184,9 @@ function render() {
   wildlifeFrame(t, menu);
   tanksFrame(t, menu);
   ecosystem.frame(t, menu);
+  dispatchFrame(t, menu);
+  livingFrame(t, menu);
+  instinctsFrame(t, menu);
   renderer.render(scene, cam);
   if (!menu && scare > 0 && kind !== 3) apparition(t);
 }
@@ -1186,6 +1212,7 @@ function loop(now) {
     update(dt);
     if (death) {
       if (!deathLogged) {
+        recordLastWalk();
         dreadDeath();
         deathLogged = true;
       }

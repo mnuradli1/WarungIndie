@@ -1903,6 +1903,79 @@ article:has(.storySheet) h2 {
     margin-top: 3px;
   }
 }
+
+#hud #bag {
+  pointer-events: auto;
+  left: calc(var(--pad) + var(--map) + 80px);
+  top: calc(var(--top) + var(--map) + 6px);
+  padding: 0 10px;
+  height: 34px;
+  font: 600 12px Mono;
+  color: #9ce6d4;
+  background: #041518e6;
+  border: 1px solid #82c0ae82;
+}
+#hud #bag.infected {
+  color: #ff8374;
+  border-color: #ff8374;
+}
+#memoryFilm {
+  display: block;
+  width: 100%;
+  margin: 12px auto;
+}
+.kitGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+#panel .kitGrid button {
+  background: #0d2024;
+  height: auto;
+  min-height: 57px;
+  display: block;
+  text-transform: none;
+  text-align: left;
+  padding: 9px 11px;
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: 0.02em;
+  color: #daeae7;
+  border: 1px solid #9cbcb23d;
+}
+#panel .kitGrid button:hover {
+  border-color: #7ae2cd;
+}
+#panel .kitGrid button:disabled {
+  opacity: 0.5;
+}
+#panel .kitGrid small,
+.kitMsg {
+  display: block;
+  font: 12px/1.3 Mono;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #8ad8c4;
+  margin: 4px 0 0;
+}
+.kitMsg {
+  margin-bottom: 8px;
+  color: #ffdb9f;
+}
+#panel h4 {
+  margin: 18px 0 6px;
+  color: #ffc384;
+  font: 14px Mono;
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #hud #bag {
+    top: calc(var(--top) + 35px);
+    left: calc(var(--pad) + var(--map) * 2 + 91px);
+    height: 29px;
+    font-size: 10px;
+    padding: 0 6px;
+  }
+}
 </style>
   </head>
   <body>
@@ -1927,13 +2000,14 @@ article:has(.storySheet) h2 {
         <nav>
           <button class="primary" id="start"><span data-icon="play"></span>Mode Cerita</button>
           <button id="resume" hidden><span data-icon="resume"></span>Lanjutkan Cerita</button>
+          <button id="modes"><span data-icon="map"></span>Mode Lain</button>
           <button id="guide"><span data-icon="guide"></span>Panduan Bermain</button>
           <button id="settings"><span data-icon="gear"></span>Pengaturan</button>
         </nav>
       </main>
       <footer>
         <div class="row"><span data-icon="phones"></span>Disarankan memakai headphone</div>
-        <div class="version">V.5.5.0</div>
+        <div class="version">V.6.0.0</div>
       </footer>
     </div>
     <section id="hud" hidden>
@@ -1946,7 +2020,7 @@ article:has(.storySheet) h2 {
       <div id="wound"></div>
       <div id="radar"><canvas id="mini" width="260" height="260"></canvas></div>
       <button id="bait" aria-label="Lempar umpan">Umpan</button>
-      <button id="leads">Jejak</button><button id="inspect" hidden></button>
+      <button id="bag" title="Tas lapangan (I)">Tas</button><button id="leads">Jejak</button><button id="inspect" hidden></button>
       <button id="mission" title="Buka rincian misi (L)"><small id="district"></small><strong id="task"></strong></button>
       <div id="bar">
         <button id="map" data-icon="map" aria-label="Peta"></button
@@ -2282,7 +2356,7 @@ function back() {
     modal === "map" ||
     modal === "armory" ||
     modal === "journal" ||
-    ["leads", "room", "tape", "find", "contact", "lock"].includes(modal)
+    ["bag", "arcade", "memory", "leads", "room", "tape", "find", "contact", "lock"].includes(modal)
   )
     resumeGame();
   else if (state === "paused") pauseGame();
@@ -2291,6 +2365,7 @@ $("close").onclick = back;
 function guide() {
   let controls = mobile
     ? [
+        ["Merunduk / tendang / rakit", "Tas"],
         ["Bergerak / lari", "Stik kiri / dorong penuh"],
         ["Bidik", "Usap sisi kanan"],
         ["Lompat / panjat", "Panah atas"],
@@ -2305,6 +2380,8 @@ function guide() {
         ["Obati / isi ulang", "Plus / putar"],
       ]
     : [
+        ["Tas / senter", "I / U"],
+        ["Mengendap / tendang", "Z / K"],
         ["Bergerak / lari", "WASD / Shift"],
         ["Arah / tembak", "Mouse / klik kiri atau E"],
         ["Bidik / isi ulang", "Klik kanan / R"],
@@ -2322,7 +2399,7 @@ function guide() {
     "guide",
     "Panduan Bermain",
     "Operasi evakuasi",
-    "<p>Ikuti penunjuk kuning untuk cerita utama dan toska untuk Jejak pilihan. Ketuk tujuan di kiri atas atau tekan L untuk melihat misi dan kembali ke jalur cerita.</p><p>Tekan G atau ketuk tombol aksi di dekat pintu gulung. Pecahkan kaca bergaris dengan tembakan, tebasan atau tombol aksi. Suaranya menarik kawanan. Cari tanda hijau di atas meja untuk mengambil obat dan bekal. Bekal dimakan otomatis saat stamina tinggal 15.</p><p>Pilih nama warga di Jejak. Dekati tanda kuning dan ajak satu orang ke Posko 04. Tetap dekat, jauhkan zombie, lalu bertahan tiga detik di lingkaran. Kalau kamu mengganti rute di Jejak, warga kembali bersembunyi.</p><p>Lompati barikade. Naiki tangga kuning dengan tombol lompat. Ikuti jembatan di atap sebelum Pelari menyusul. Turun dari ketinggian mengundang kawanan.</p><p>Di dalam gedung, dekati pintu lemari hijau. Tekan G atau ketuk Sembunyi. Putus pandangan musuh dulu atau pancing dengan umpan. Keluar sebelum napas habis.</p><p>Pilih Jejak (N) untuk menemui penyintas. Ketuk blok di peta untuk memeriksanya. Di pusat gedung, tekan G atau tombol interaksi. Geledah tiga lokasi untuk merakit Laras Arus (V). Bantu Bayu untuk mendapat busur (0).</p><p>Ikuti garis kuning di radar. Garis toska menandai pintu masuk. Dekati barang bukti untuk mengambilnya, pertahankan pemancar, dan buru ketiga bos. Peti hijau berisi perbekalan.</p>" +
+    "<p>Buka Tas untuk crafting, antivirus, modifikasi atau mengganti pisau. Mengendap dari belakang lalu tekan Habisi. Mengendap dan hindar untuk meluncur. Rekaman Sari terbuka saat kamu menggeledah gedung.</p><p>Ikuti penunjuk kuning untuk cerita utama dan toska untuk Jejak pilihan. Ketuk tujuan di kiri atas atau tekan L untuk melihat misi dan kembali ke jalur cerita.</p><p>Tekan G atau ketuk tombol aksi di dekat pintu gulung. Pecahkan kaca bergaris dengan tembakan, tebasan atau tombol aksi. Suaranya menarik kawanan. Cari tanda hijau di atas meja untuk mengambil obat dan bekal. Bekal dimakan otomatis saat stamina tinggal 15.</p><p>Pilih nama warga di Jejak. Dekati tanda kuning dan ajak satu orang ke Posko 04. Tetap dekat, jauhkan zombie, lalu bertahan tiga detik di lingkaran. Kalau kamu mengganti rute di Jejak, warga kembali bersembunyi.</p><p>Lompati barikade. Naiki tangga kuning dengan tombol lompat. Ikuti jembatan di atap sebelum Pelari menyusul. Turun dari ketinggian mengundang kawanan.</p><p>Di dalam gedung, dekati pintu lemari hijau. Tekan G atau ketuk Sembunyi. Putus pandangan musuh dulu atau pancing dengan umpan. Keluar sebelum napas habis.</p><p>Pilih Jejak (N) untuk menemui penyintas. Ketuk blok di peta untuk memeriksanya. Di pusat gedung, tekan G atau tombol interaksi. Geledah tiga lokasi untuk merakit Laras Arus (V). Bantu Bayu untuk mendapat busur (0).</p><p>Ikuti garis kuning di radar. Garis toska menandai pintu masuk. Dekati barang bukti untuk mengambilnya, pertahankan pemancar, dan buru ketiga bos. Peti hijau berisi perbekalan.</p>" +
       controls.map(([a, b]) => "<label>" + a + "<b>" + b + "</b></label>").join("") +
       "<p>Slot 7–9 untuk pertarungan jarak dekat. Saat lingkaran oranye muncul, tangkis cakaran dari depan untuk membalas dan memulihkan stamina. Hindari serangan khusus. Garis kuning di bawah nyawa menunjukkan kebisingan. Jika penuh, kawanan datang. Tekan T atau ketuk Umpan untuk melempar radio. Dua ketuk memancing zombie selama 5 detik. Bos dan zombie yang baru terluka mengabaikannya.</p><p>Tempatkan umpan di dekat drum merah, lalu tembak drum dari jauh. Tembak panel BBM di sisi mobil atau bus untuk memancing zombie dengan alarm sebelum ledakan. Api bisa menyambar tangki lain dan melukaimu. Tiga eliminasi dalam satu rangkaian ledakan langsung memulihkan umpan.</p><p>Peludah berleher hijau menyemburkan asam. Keluar dari lingkarannya. Peledak berduri merah meledak saat mati. Untuk Lapis Baja, incar kepala atau hancurkan zirahnya dengan kapak.</p><p>Tembak kaki zombie biasa untuk memperlambatnya, lalu incar kepala. Pistol punya cadangan tak terbatas. DMR menembus barisan musuh. Pelontar meledak saat mengenai sasaran. Ada kejutan mendadak dan kilatan cahaya yang bisa dikurangi di pengaturan.</p>",
     [["Kembali", back]],
@@ -2520,6 +2597,256 @@ function impactMask() {
   });
 }
 
+// Attach silhouettes directly to the bind-pose geometry. All markings share the
+// atlas and skin weights, including the throat and wrists during attacks.
+function strainAnatomy(kind, loft, spike, joints, arms, neck, jaw, spine, hip, low, far) {
+  const skin = 7,
+    cloth = 6;
+  const organ = (bone, x, y, z, w, h, d, tint) => {
+    loft(
+      bone,
+      skin,
+      tint,
+      [
+        [y - h, 0.004, 0.004, z, x],
+        [y - h * 0.55, w * 0.82, d * 0.88, z, x],
+        [y, w, d, z, x],
+        [y + h * 0.73, w * 0.71, d * 0.69, z, x],
+        [y + h, 0.003, 0.003, z, x],
+      ],
+      low ? 5 : 8,
+      "",
+      0.106,
+    );
+  };
+  if (kind === "sarang") {
+    // Roots splay out onto the road, bright egg sacs run along the shoulder.
+    for (let i = 0; i < (far ? 6 : low ? 10 : 16); i++) {
+      const a = i * 2.4,
+        x = Math.sin(a),
+        z = Math.cos(a);
+      const reach = 0.64 + 0.19 * Math.cos(i * 5);
+      spike(
+        hip,
+        x * 0.084,
+        0.89,
+        z * 0.082,
+        x * reach,
+        0.014,
+        z * reach,
+        0.105,
+        i % 3 ? 0x79262b : 0xb06845,
+      );
+      if (!far)
+        spike(
+          hip,
+          x * 0.095,
+          0.711,
+          z * 0.091,
+          x * reach * 1.33,
+          0.012,
+          z * reach * 1.33,
+          0.044,
+          0xdbc5a2,
+        );
+    }
+    for (let i = 0; i < (low ? 8 : 18); i++) {
+      const a = 2.41 * i,
+        r = 0.102 + 0.053 * Math.sin(i * 3.68);
+      const y = 1.17 + 0.285 * Math.sin(i * 1.45);
+      organ(
+        spine,
+        Math.sin(a) * 0.28,
+        y,
+        Math.cos(a) * 0.199,
+        r,
+        r * 1.44,
+        r,
+        i % 3 ? 0xb83728 : 0xf0bf3b,
+      );
+    }
+  }
+  if (kind === "pengintai") {
+    // Tar-dark hood. The torn edge droops from the nape down one shoulder.
+    loft(
+      neck,
+      cloth,
+      0x182b31,
+      [
+        [1.775, 0.159, 0.158, 0.042],
+        [1.83, 0.144, 0.16, 0.066],
+        [1.901, 0.112, 0.118, 0.079],
+        [1.958, 0.013, 0.022, 0.033],
+      ],
+      low ? 8 : 15,
+      "rag",
+    );
+    for (let i = 0; i < (low ? 6 : 14); i++) {
+      const a = 1.03 + (4.22 * i) / (low ? 5 : 13);
+      spike(
+        neck,
+        0.124 * Math.sin(a),
+        1.819,
+        0.078 + 0.123 * Math.cos(a),
+        0.202 * Math.sin(a),
+        1.35 + 0.21 * Math.cos(i * 2.4),
+        0.029 + 0.199 * Math.cos(a),
+        0.052,
+        0x1a2528,
+        cloth,
+      );
+    }
+  }
+  if (kind === "buta") {
+    // Blood-stained hospital wraps and two trailing ties cover the eye sockets.
+    for (let j = 0; j < 3; j++) {
+      const y = 1.712 + 0.029 * j;
+      loft(
+        neck,
+        cloth,
+        j === 1 ? 0x8e4840 : 0xf8e1c8,
+        [
+          [y, 0.146, 0.163, 0.093, 0.005 * j],
+          [y + 0.038, 0.146, 0.162, 0.092, -0.003 * j],
+        ],
+        low ? 8 : 18,
+        "rag",
+        0.031,
+      );
+    }
+    for (const s of [-1, 1]) {
+      spike(
+        neck,
+        -0.109,
+        1.737,
+        -0.02,
+        -0.226,
+        1.433 + s * 0.072,
+        -0.119 + 0.056 * s,
+        0.044,
+        0xe4bc94,
+        cloth,
+      );
+      for (let i = 0; i < 3; i++)
+        spike(
+          neck,
+          s * 0.108,
+          1.69,
+          0.06,
+          s * (0.2 + i * 0.027),
+          1.641 + i * 0.107,
+          -0.029,
+          0.039,
+          i ? 0xbe6242 : 0x7c1621,
+        );
+    }
+  }
+  if (kind === "peniru") {
+    organ(neck, 0, 1.53, 0.157, 0.107, 0.097, 0.103, 0xad2933);
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 4; i++) {
+        const y = 1.46 + 0.034 * i;
+        spike(neck, 0.123 * s, y, 0.114, 0.016 * s, y - 0.062, 0.287, 0.023, 0xe2cbb4);
+      }
+      spike(jaw, 0.062 * s, 1.604, 0.196, 0.093 * s, 1.389, 0.266, 0.025, 0x982337);
+    }
+    // Remnants of the medical collar, lit by the player's torch.
+    loft(
+      spine,
+      cloth,
+      0x69c0b1,
+      [
+        [1.386, 0.284, 0.175, 0.022],
+        [1.472, 0.237, 0.18, 0.032],
+        [1.516, 0.123, 0.098, 0.042],
+      ],
+      low ? 7 : 13,
+      "rag",
+    );
+  }
+  if (kind === "pemanjat" || kind === "pemburu") {
+    const heavy = kind === "pemburu";
+    for (let i = 0; i < 2; i++) {
+      const [arm, elbow, wrist] = arms[i],
+        x = joints[wrist].x,
+        s = i ? 1 : -1;
+      for (let j = -1; j <= 1; j++) {
+        const dx = x + 0.045 * j;
+        spike(
+          wrist,
+          dx,
+          0.731,
+          0.045,
+          dx + j * 0.043,
+          0.512 - 0.058 * (j === 0),
+          0.179,
+          0.026,
+          heavy ? 0xc28c65 : 0xe0d499,
+        );
+        spike(elbow, x, 0.933 + 0.083 * j, 0, x + 0.12 * s, 1.08 + 0.067 * j, -0.098, 0.04, 0x8a5640);
+      }
+      if (!heavy) {
+        organ(arm, x - 0.055 * s, 1.43, 0.053, 0.092, 0.124, 0.109, 0x752c27);
+        spike(arm, x - 0.04 * s, 1.41, 0, x + 0.14 * s, 1.69, -0.081, 0.044, 0xd1bc9e);
+      } else {
+        organ(spine, 0.245 * s, 1.39, -0.032, 0.194, 0.206, 0.199, 0x493c36);
+        for (let j = 0; j < 4; j++)
+          spike(
+            spine,
+            0.241 * s,
+            1.42,
+            -0.09,
+            0.51 * s,
+            1.81 - j * 0.129,
+            0.086 - j * 0.069,
+            0.063,
+            0xc5a683,
+          );
+      }
+    }
+    if (heavy) {
+      loft(
+        neck,
+        cloth,
+        0x332d27,
+        [
+          [1.782, 0.181, 0.196, 0.105],
+          [1.815, 0.181, 0.196, 0.105],
+          [1.832, 0.157, 0.155, 0.085],
+          [1.923, 0.113, 0.131, 0.058],
+          [1.949, 0.013, 0.017, 0.065],
+        ],
+        low ? 9 : 14,
+        "rag",
+      );
+      loft(
+        spine,
+        cloth,
+        0x632d25,
+        [
+          [0.952, 0.237, 0.172, 0.006],
+          [1.19, 0.298, 0.233, 0.026],
+          [1.413, 0.344, 0.212, 0.031],
+          [1.496, 0.288, 0.193, 0.042],
+        ],
+        low ? 9 : 15,
+        "rag",
+      );
+      for (let i = 0; i < 2; i++)
+        loft(
+          spine,
+          skin,
+          0xe8b354,
+          [
+            [1.12 + i * 0.19, 0.339, 0.244, 0.029],
+            [1.15 + i * 0.19, 0.344, 0.248, 0.03],
+          ],
+          low ? 9 : 14,
+        );
+    }
+  }
+}
+
 </script>
     <script>"use strict";
 // The atlas is embedded to support file:// WebGL texture uploads.
@@ -2534,11 +2861,16 @@ const artReady = Promise.all(
 );
 let skinMaterial;
 function createSkin() {
-  let atlas = texture(2048, 1024, (c) => {
-    c.drawImage(sourceArt.faces, 0, 0, 1024, 1024);
-    c.drawImage(sourceArt.cloth, 1024, 0, 1024, 1024);
-    pathology(c);
-  });
+  let atlas = texture(
+    2048,
+    1024,
+    (c) => {
+      c.drawImage(sourceArt.faces, 0, 0, 1024, 1024);
+      c.drawImage(sourceArt.cloth, 1024, 0, 1024, 1024);
+      pathology(c);
+    },
+    { willReadFrequently: true },
+  );
   skinMaterial = new T.MeshPhongMaterial({
     map: atlas,
     vertexColors: true,
@@ -2557,18 +2889,20 @@ function createSkin() {
  float span = vMapUv.y < .5 ? .19 : .171;
  vec2 at = vec2(abs(f.x-.5)-span, f.y-eyeY);
  float r=length(at*vec2(1.,1.36));
- float iris=1.-smoothstep(.021,.043,r);
+ float iris=1.-smoothstep(.015,.036,r);
  float ring=1.-smoothstep(.001,.005,abs(r-.019));
  float glint=1.-smoothstep(.001,.006,length(at-vec2(.009,.01)));
  vec3 glow=vMapUv.y>.5 ? vec3(.43,.73,.62):vec3(1.,.26,.032);
- totalEmissiveRadiance+=glow*iris*(.065+.79*smoothstep(.005,.012,r)+.41*ring)+vec3(glint);
+ float pupil=smoothstep(.004,.011,length(at*vec2(1.2,1.6)));
+ float reflection=pow(max(0.,1.-r*12.),3.);
+ totalEmissiveRadiance+=glow*iris*(.032+.68*pupil+.42*ring)+vec3(glint+reflection*.048);
  }
  `,
     );
   };
 }
 // Each template is built once in bind space. One skinned draw per infected, including hands.
-function infected(look, detail = 0) {
+function infected(look, detail = 0, kind = "") {
   const low = detail > 0,
     far = detail === 2;
   let jaw;
@@ -2632,9 +2966,9 @@ function infected(look, detail = 0) {
             fy = (1.841 - y) / 0.276;
           u = clamp(0.5 + fx, 0.08, 0.92);
           v = clamp(fy, 0.014, 0.978);
+          const lump = (cx, cy, w, d) =>
+            Math.exp(-(((Math.abs(fx) - cx) / w) ** 2 + ((fy - cy) / d) ** 2));
           if (front) {
-            const lump = (cx, cy, w, d) =>
-              Math.exp(-(((Math.abs(fx) - cx) / w) ** 2 + ((fy - cy) / d) ** 2));
             zz +=
               cs *
               (0.047 * lump(0, 0.486, 0.094, 0.124) +
@@ -2659,7 +2993,12 @@ function infected(look, detail = 0) {
               bone = jaw;
               blend = 1 - lower;
             }
-            light *= 1 - 0.19 * Math.abs(fx);
+            // Compressed folds beneath the eyes and beside the nasolabial crease.
+            const fold = Math.abs(fx) - 0.088 - 0.44 * (fy - 0.48);
+            const ridge = Math.exp(-(((fy - 0.591) / 0.103) ** 2 + (fold / 0.028) ** 2));
+            zz += cs * (0.007 * lump(0.123, 0.555, 0.086, 0.117) - 0.006 * ridge);
+            light *=
+              (1 - 0.19 * Math.abs(fx)) * (1 - 0.37 * ridge - 0.22 * lump(0.164, 0.329, 0.085, 0.064));
           }
         } else if (kind === "shirt") {
           u = 0.5 + 0.405 * sn;
@@ -3317,6 +3656,7 @@ function infected(look, detail = 0) {
         0xeacc91,
       );
     }
+  if (kind) strainAnatomy(kind, loft, spike, joints, arms, neck, jaw, spine, hip, low, far);
   // Additional cuts share the skeleton and appear only where the infected was hit.
   const skullCut = joint(neck, 0.046, 1.785, 0.202),
     chestCut = joint(spine, -0.063, 1.338, 0.17);
@@ -3421,6 +3761,14 @@ function infected(look, detail = 0) {
 }
 
 const retiredRigs = [];
+// Specialized bind geometry is generated only on first sight and shared per LOD.
+const strainMeshes = new Map();
+function actorSurface(e, lod) {
+  if (!e.terror) return zombies[e.look === 8 && !e.armor ? 2 : e.look][lod];
+  let levels = strainMeshes.get(e.terror);
+  if (!levels) strainMeshes.set(e.terror, (levels = []));
+  return levels[lod] ?? (levels[lod] = infected(e.look, lod, e.terror));
+}
 function newActor(type) {
   const spare = retiredRigs.findIndex((m) => m.userData.look === type);
   if (spare >= 0) {
@@ -3552,8 +3900,7 @@ function pose(e, t, viewer = g) {
     range = distance / scale;
   const lod =
     range > (lite ? 12 * autoResolution : 20) ? 2 : range > (lite ? 5.8 : 9) || e.reduce ? 1 : 0;
-  const { geo, arms, legs, jaw, skullCut, chestCut } =
-    zombies[e.look === 8 && !e.armor ? 2 : e.look][lod];
+  const { geo, arms, legs, jaw, skullCut, chestCut } = actorSurface(e, lod);
   model.geometry = geo;
   b[skullCut].scale.setScalar(e.skullCut ? 1 : 0.001);
   b[chestCut].scale.setScalar(e.chestCut ? 1 : 0.001);
@@ -3565,6 +3912,11 @@ function pose(e, t, viewer = g) {
     fall = Math.max(smooth01(e.sleep || 0), smooth01((dead - 0.045) / (e.heavyHit ? 0.41 : 0.58))),
     alive = 1 - fall;
   const clock = dead || e.sleep === 1 ? e.deathClock : t;
+  const braceDown = e.tell > 0 ? smooth01(1 - e.tell / 0.62) : 0;
+  const leap = e.leap > 0 ? Math.sin((PI * e.leap) / 0.55) : 0;
+  const stalk = e.terror === "pengintai" && !e.frozen;
+  const listening = e.terror === "buta" && e.listening;
+  const rooted = e.terror === "sarang";
   const a = e.stride + e.phase,
     s = Math.sin(a),
     walk = e.walk * alive;
@@ -3574,10 +3926,10 @@ function pose(e, t, viewer = g) {
     Math.sin(clock * 11 + e.phase) * Math.pow(Math.max(0, Math.sin(clock * 2.4 + e.phase)), 6);
   const limp = fast ? 0 : (0.5 + 0.5 * twist * s) * walk;
   const hand = e.hand,
-    prepare = e.windup > 0 ? clamp(1 - e.windup / e.windTime, 0, 1) : 0;
+    prepare = e.windup > 0 ? clamp(1 - e.windup / e.windTime, 0, 1) : e.pound || 0;
   const recover = clamp(e.swing / 0.39, 0, 1);
   const draw = smooth01(prepare * 1.65) * (1 - smooth01((prepare - 0.61) / 0.38));
-  const rake = smooth01((prepare - 0.6) / 0.4) + smooth01(recover);
+  const rake = Math.max(smooth01((prepare - 0.6) / 0.4), smooth01(recover));
   const through = Math.sin(PI * recover);
   const aim = smooth01((4.5 - range) / 3);
   const agony = e.flinch,
@@ -3598,6 +3950,9 @@ function pose(e, t, viewer = g) {
   const weight = walk * (0.5 - 0.5 * Math.cos(2 * a));
   const hips =
     (fast ? 0.826 : 0.855) -
+    0.19 * braceDown -
+    (stalk ? 0.095 : 0) -
+    (rooted ? 0.17 : 0) -
     0.032 * weight -
     0.023 * limp -
     0.105 * injury -
@@ -3608,6 +3963,10 @@ function pose(e, t, viewer = g) {
     0.034 * rake;
   let bend =
     (fast ? 0.323 : heavy ? 0.173 : 0.232) +
+    0.31 * braceDown +
+    0.27 * leap +
+    (stalk ? 0.18 : 0) +
+    (rooted ? 0.29 : 0) +
     0.16 * clamp((e.burst || 0) * 3, 0, 1) +
     0.033 * breath +
     0.061 * limp +
@@ -3633,7 +3992,7 @@ function pose(e, t, viewer = g) {
   const sink = Math.max(0, dead - 1.94) * 1.72;
   const bounce = Math.sin(PI * clamp((dead - (e.heavyHit ? 0.44 : 0.61)) / 0.15, 0, 1)) * 0.044;
   const back = e.fallDir;
-  model.position.y = -sink;
+  model.position.y = -sink + alive * leap * 0.184;
   model.rotation.set(0, 0, 0);
   b[0].position.set(
     0.031 * walk * s + flop * 0.091 * fall,
@@ -3652,7 +4011,13 @@ function pose(e, t, viewer = g) {
       alive,
     bank * alive + 0.16 * flop * fall,
   );
-  b[1].scale.setScalar(e.fuse > 0 ? 1.06 + 0.071 * Math.sin(t * 26) : 1);
+  b[1].scale.setScalar(
+    e.fuse > 0
+      ? 1.06 + 0.071 * Math.sin(t * 26)
+      : rooted
+        ? 1.05 + 0.048 * Math.sin(t * 4) + 0.089 * gag
+        : 1,
+  );
   const track = clamp(angleDiff(Math.atan2(viewer.x - e.x, viewer.z - e.z), e.yaw), -0.57, 0.57);
   const pitch = clamp(
     Math.atan2(1.675 * scale + e.floor - 1.56 - (viewer === g ? g.y : 0), Math.max(0.85, distance)),
@@ -3670,7 +4035,8 @@ function pose(e, t, viewer = g) {
       0.24 * howl) *
       alive +
       0.18 * back * fall,
-    (track -
+    (track +
+      (listening ? 0.37 * Math.sin(t * 1.87) : 0) -
       hand * (0.28 * draw - 0.29 * rake) +
       0.132 * s * walk -
       0.11 * hand * draw +
@@ -3679,6 +4045,7 @@ function pose(e, t, viewer = g) {
       alive +
       flop * 0.69 * fall,
     (-bank * 0.56 +
+      (listening ? 0.43 : e.frozen ? 0.33 : 0) +
       0.126 * twist +
       0.076 * Math.sin(clock * 2.6 + e.phase) +
       0.15 * tremor +
@@ -3687,6 +4054,8 @@ function pose(e, t, viewer = g) {
   );
   b[jaw].rotation.set(
     -0.044 +
+      (e.call ? 0.28 + 0.11 * Math.sin(t * 24) : 0) +
+      (stalk ? 0.084 : 0) +
       0.067 * breath +
       0.104 * aim +
       0.15 * draw +
@@ -3747,7 +4116,7 @@ function pose(e, t, viewer = g) {
     const liftArm = (striking ? draw : draw * 0.19) + (heavy ? 0.28 * draw : 0);
     const brace = e.type === 1 ? 0.36 * rake : e.type === 3 ? 0.31 * casting : 0;
     const attack = striking ? rake : 0.23 * rake;
-    const reach = (side === twist ? 0.9 : 0.56) * aim;
+    const reach = (side === twist ? 0.9 : 0.56) * aim + 0.52 * leap;
     const pendulum = k * walk * (fast ? 0.75 : 0.47);
     let upper =
       -bend -
@@ -3764,6 +4133,8 @@ function pose(e, t, viewer = g) {
       0.56 * gag -
       1.3 * howl;
     if (e.ascent) upper = -2.39 + 0.6 * k;
+    if (listening) upper = side < 0 ? -1.49 : -0.58;
+    if (rooted) upper = 0.42 + 0.13 * Math.cos(t * 4 + side);
     let abduction =
       side * (0.065 + 0.055 * breath + 0.099 * reach + 0.73 * liftArm + 0.49 * howl + 0.26 * agony);
     let cross = side * (0.035 + 0.21 * liftArm - 0.21 * attack - (striking ? 0.53 * through : 0));
@@ -3773,6 +4144,9 @@ function pose(e, t, viewer = g) {
       abduction * alive + side * (0.52 + 0.27 * flop * side) * fall,
       "YXZ",
     );
+    // Retract the off-hand and roll the shoulder back before following through.
+    if (!striking) b[arm].rotation.x += 0.37 * through * alive;
+    b[arm].rotation.z += side * (0.18 * braceDown + 0.13 * leap + 0.18 * through) * alive;
     b[elbow].rotation.set(
       (-((fast ? 0.92 : 0.46) + 0.18 * side * breath) * (1 - 0.67 * aim) -
         0.46 * liftArm +
@@ -4271,23 +4645,17 @@ function makeCity() {
   let asphalt = cityTiles[3];
   asphalt.wrapS = asphalt.wrapT = T.RepeatWrapping;
   asphalt.repeat.set(86, 86);
-  flat(
-    worldRoot,
-    new T.MeshPhongMaterial({
-      map: asphalt,
-      color: 0xb6c4d1,
-      bumpMap: asphalt,
-      bumpScale: 0.011,
-      shininess: 38,
-      specular: 0x385461,
-    }),
-    0,
-    0,
-    0,
-    540,
-    540,
-  );
+  cityAsphalt = new T.MeshPhongMaterial({
+    map: asphalt,
+    color: 0xb6c4d1,
+    bumpMap: asphalt,
+    bumpScale: 0.008,
+    shininess: 54,
+    specular: 0x435a6c,
+  });
+  flat(worldRoot, cityAsphalt, 0, 0, 0, 540, 540);
   const fac = [0, 1, 2].map(facade);
+  cityFacades = fac;
   let roads = group(worldRoot);
   // Paint lane dashes in one repeating strip per lane instead of several thousand quads.
   const dashMap = texture(8, 64, (c) => {
@@ -4532,6 +4900,7 @@ function weather(t, p) {
   scene.fog.density = 1.67 / distance + dark * 0.035;
   emergency(t, p);
   sceneDetail(t, p);
+  sinemaFrame(t, p, strike, dark);
   drawRouteCues();
 }
 function resize() {
@@ -4580,6 +4949,7 @@ function initWorld() {
   lifeOnTheCurb();
   makeModels();
   setupRouteCues();
+  setupSinema(sun);
   resize();
 }
 
@@ -4598,17 +4968,14 @@ function landmarks() {
     }
   });
   wetLightMap = shimmer;
-  const reflections = [0xf02410, 0xffb262, 0x75bdff].map(
-    (color) =>
-      new T.MeshBasicMaterial({
-        map: shimmer,
-        color,
-        transparent: true,
-        opacity: 0.35,
-        depthWrite: false,
-        blending: T.AdditiveBlending,
-      }),
-  );
+  const redStreak = new T.MeshBasicMaterial({
+    map: shimmer,
+    color: 0xf02410,
+    transparent: true,
+    opacity: 0.35,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+  });
   let oil = texture(256, 256, (c, w, h) => {
     for (let i = 0; i < 420; i++) {
       let a = random() * PI * 2,
@@ -4627,11 +4994,10 @@ function landmarks() {
   }));
   for (let a of lamps) {
     let dir = a.x > 0 ? 1 : -1;
-    flat(p, reflections[1], a.x, 0.028, a.z + 2, 3.6, 13);
-    flat(p, reflections[2], a.x - dir * 0.8, 0.027, a.z - 4, 2.1, 8);
+
     if (random() > 0.5) flat(p, stain, a.x - dir * 0.9, 0.03, a.z, 3, 5).rotation.z = random() * 4;
   }
-  for (let a of blazes) flat(p, reflections[0], a.x, 0.038, a.z + 4, 5, 14);
+
   flat(p, stain, -1.5, 0.023, 136, 1.84, 2.42);
   for (let [x, z] of [
     [-4.1, 132],
@@ -4653,7 +5019,7 @@ function landmarks() {
     solid(x, z, 3.68, 0.73, 0.94);
     let glow = sprite(scene, glowMap, x, 1.33, z, 5.3, 5.3, 0xff2210);
     strobes.push(glow);
-    flat(p, reflections[0], x, 0.042, z + 3, 4.6, 11);
+    flat(p, redStreak, x, 0.042, z + 3, 4.6, 11);
     flat(p, blazes.pool, x, 0.032, z, 8, 8);
     for (let s of [-1, 1]) {
       mesh(p, coneG, 0xf55619, x + 2 * s, 0.4, z + 0.61, 0.49, 0.82, 0.49);
@@ -4919,6 +5285,28 @@ function officeGlass(type) {
           c.fillRect(x + grain() * dx * 0.5 + 3, y + dy * 0.69, dx * 0.34, dy * 0.26);
           if (grain() < 0.6) for (let k = 0; k < 6; k++) c.fillRect(x + 2, y + 10 + k * 5, dx - 4, 2);
           c.globalAlpha = 1;
+          // Desks, privacy blinds, one figure in an otherwise quiet office.
+          const room = (i * 7 + j * 11 + type) % 5;
+          c.fillStyle = "#0c1822d1";
+          if (room === 1 || room === 4) {
+            c.fillRect(x + dx * 0.38, y + dy * 0.58, dx * 0.37, dy * 0.13);
+            c.fillRect(x + dx * 0.54, y + dy * 0.7, dx * 0.055, dy * 0.09);
+            c.fillRect(x + dx * 0.24, y + dy * 0.77, dx * 0.66, dy * 0.18);
+          } else if (room === 2) {
+            c.beginPath();
+            c.ellipse(x + dx * 0.37, y + dy * 0.49, dx * 0.063, dy * 0.052, 0, 0, Math.PI * 2);
+            c.fill();
+            c.beginPath();
+            c.ellipse(x + dx * 0.37, y + dy * 0.718, dx * 0.11, dy * 0.19, 0, 0, Math.PI * 2);
+            c.fill();
+          }
+        } else if ((i * 5 + j * 17 + type) % 13 === 0) {
+          c.fillStyle = "#141d23";
+          c.fillRect(x + 5, y + dy * 0.32, dx * 0.79, dy * 0.43);
+          c.fillStyle = "#6a82824d";
+          c.fillRect(x + 5, y + dy * 0.72, dx * 0.79, 3);
+          c.fillStyle = "#ffa05a8f";
+          c.fillRect(x + dx * 0.67, y + dy * 0.44, 3, 2);
         }
         c.fillStyle = "#0e1920bc";
         c.fillRect(x, y, 2, dy);
@@ -5017,6 +5405,12 @@ function driftingSmoke(t) {
   for (const a of lamps) {
     const d = (a.x - v.x) ** 2 + (a.z - v.z) ** 2;
     if (d < 2116) puff(fireGlints, a.x, a.y, a.z, 4, 4, 0xffac54, Math.min(1, (2116 - d) / 900));
+    if (d > 19 && d < (mobile ? 460 : 750)) {
+      // Mist caught beneath the lamp, soft enough to preserve enemy contrast.
+      const rain = monsoonPhase.value.w;
+      puff(fireGlints, a.x, 4.31, a.z, 3.18, 6.85, 0xffb468, 0.1 * rain);
+      if (!mobile) puff(fireGlints, a.x, 1.22, a.z, 6.82, 3.25, 0xffcb8e, 0.055 * rain);
+    }
   }
   for (const b of blazes) {
     const d = (b.x - v.x) ** 2 + (b.z - v.z) ** 2;
@@ -5988,8 +6382,43 @@ function makeGun(type) {
     metal = 0x657079,
     olive = 0x544c39;
   let len = [0.88, 1.02, 0.54, 0.78, 1.27, 0.96][type];
-  box(p, black, 0, 0, -0.26, 0.144, 0.167, 0.49);
-  box(p, steel, 0, 0.052, -0.285, 0.152, 0.094, 0.486);
+  // Chamfered receiver catches glancing light without another material.
+  const profile = new T.Shape(
+    [
+      [-0.072, -0.072],
+      [-0.072, 0.042],
+      [-0.047, 0.087],
+      [0.047, 0.087],
+      [0.072, 0.042],
+      [0.072, -0.072],
+      [0.056, -0.084],
+      [-0.056, -0.084],
+    ].map(([x, y]) => new T.Vector2(x, y)),
+  );
+  mesh(
+    p,
+    new T.ExtrudeGeometry(profile, {
+      depth: 0.483,
+      bevelSegments: 1,
+      bevelThickness: 0.004,
+      bevelSize: 0.003,
+    }),
+    black,
+    0,
+    0,
+    -0.504,
+  );
+  box(p, steel, 0, 0.055, -0.285, 0.126, 0.083, 0.486);
+  for (const side of [-1, 1]) {
+    box(p, 0x212929, side * 0.072, 0.005, -0.22, 0.009, 0.068, 0.31);
+    box(p, 0x788684, side * 0.071, 0.079, -0.285, 0.006, 0.006, 0.422);
+    for (let i = 0; i < 3; i++) {
+      cyl(p, 0x768280, side * 0.078, 0.019, -0.1 - i * 0.11, 0.017, 0.006, 0.017).rotation.z = PI / 2;
+      cyl(p, black, side * 0.082, 0.019, -0.1 - i * 0.11, 0.008, 0.002, 0.008).rotation.z = PI / 2;
+    }
+  }
+  box(p, 0x0f1014, -0.079, -0.003, -0.29, 0.006, 0.047, 0.151);
+  box(p, 0x99562e, -0.084, -0.002, -0.234, 0.009, 0.009, 0.035);
   for (let s of [-1, 1]) {
     box(p, metal, s * 0.074, 0.052, -0.27, 0.008, 0.018, 0.433);
     for (let j = 0; j < 7; j++)
@@ -6028,7 +6457,24 @@ function makeGun(type) {
     cyl(p, black, 0, 0.042, -len, 0.09, 0.152, 0.09).rotation.x = PI / 2;
     if (pump) cyl(p, steel, 0, -0.041, -0.783, 0.061, 0.3, 0.061).rotation.x = PI / 2;
     box(p, black, 0, 0.04, -0.35, 0.108, 0.17, 0.63);
-    for (let i = 0; i < 21; i++) box(p, metal, 0, 0.128, -0.05 - 0.028 * i, 0.113, 0.015, 0.014);
+    for (let i = 0; i < 20; i++) {
+      const z = -0.08 - 0.028 * i;
+      box(p, 0x353c40, 0, 0.129, z, 0.102, 0.013, 0.015);
+      box(p, 0x536062, 0, 0.136, z - 0.002, 0.087, 0.004, 0.012);
+    }
+    for (let j = 0; j < 2; j++)
+      for (let k = 0; k < 5; k++)
+        box(
+          p,
+          0x181d20,
+          -0.128 + j * 0.012,
+          -0.05 - j * 0.029,
+          -0.516 - k * 0.042,
+          0.036,
+          0.026,
+          0.029,
+        ).rotation.z = 0.26;
+    cyl(p, 0x262723, -0.139, -0.131, -0.481, 0.182, 0.066, 0.162).rotation.x = 0.9;
     if (type === 4) {
       for (let s of [-1, 1]) box(p, steel, 0, 0.159, -0.36 + s * 0.17, 0.09, 0.073, 0.06);
       cyl(p, 0x161f24, 0, 0.224, -0.379, 0.163, 0.578, 0.163).rotation.x = PI / 2;
@@ -6039,10 +6485,17 @@ function makeGun(type) {
       for (let i = 0; i < 6; i++)
         cyl(p, black, 0, 0.042, -1.14 - i * 0.03, 0.084, 0.019, 0.084).rotation.x = PI / 2;
     } else {
-      for (let s of [-1, 1]) box(p, black, s * 0.066, 0.184, -0.32, 0.024, 0.136, 0.062);
-      box(p, steel, 0, 0.251, -0.32, 0.15, 0.026, 0.062);
-      box(p, black, 0, 0.161, -0.717, 0.032, 0.12, 0.039);
-      box(p, "!#ff4532", 0, 0.216, -0.7, 0.013, 0.018, 0.012);
+      const ring = new T.TorusGeometry(0.052, 0.009, 6, 20);
+      mesh(p, ring, 0x222b31, 0, 0.194, -0.45);
+      mesh(p, ring, 0x4a5152, 0, 0.194, -0.443, 0.96, 0.96, 0.6);
+      box(p, black, 0, 0.141, -0.45, 0.112, 0.03, 0.076);
+      for (let s of [-1, 1]) {
+        cyl(p, 0x293031, s * 0.062, 0.174, -0.45, 0.041, 0.028, 0.041).rotation.z = PI / 2;
+        box(p, 0x1f2222, s * 0.045, 0.156, -0.45, 0.019, 0.064, 0.044).rotation.z = -0.26 * s;
+        box(p, "!#8ed8b1", s * 0.046, 0.179, -0.425, 0.006, 0.006, 0.004);
+      }
+      box(p, black, 0, 0.151, -0.747, 0.018, 0.101, 0.031);
+      box(p, "!#ff754c", 0, 0.201, -0.729, 0.007, 0.013, 0.009);
     }
     ball(p, 0x24211c, -0.076, -0.084, -0.571, 0.175, 0.195, 0.223);
     for (let i = 0; i < 4; i++)
@@ -6098,7 +6551,102 @@ function makeBlade(i) {
     });
     mesh(m, geo, color, 0, 0, z - depth / 2);
   }
-  if (i === 2) {
+  if (i >= 3) {
+    const staff = i === 6,
+      crow = i === 5;
+    cyl(
+      m,
+      staff ? 0xa48a48 : crow ? 0x922e1c : 0x563226,
+      0,
+      staff ? 0.07 : -0.122,
+      0,
+      0.063,
+      staff ? 1.43 : 0.336,
+      0.069,
+    );
+    if (i === 3) {
+      forge(
+        [
+          [-0.037, 0],
+          [-0.082, 0.33],
+          [-0.07, 0.496],
+          [0.076, 0.566],
+          [0.032, 0.054],
+        ],
+        0.037,
+        steel,
+      );
+      forge(
+        [
+          [-0.037, 0.016],
+          [-0.082, 0.33],
+          [-0.07, 0.496],
+          [0.076, 0.566],
+          [-0.048, 0.488],
+          [-0.055, 0.33],
+        ],
+        0.041,
+        edge,
+      );
+    } else if (i === 4) {
+      const crescent = [];
+      for (let j = 0; j <= 18; j++) {
+        let a = (PI * j) / 18;
+        crescent.push([-0.135 + 0.231 * Math.sin(a), 0.287 - 0.274 * Math.cos(a)]);
+      }
+      for (let j = 18; j >= 0; j--) {
+        let a = (PI * j) / 18;
+        crescent.push([-0.135 + 0.153 * Math.sin(a), 0.287 - 0.274 * Math.cos(a)]);
+      }
+      forge(crescent, 0.032, edge);
+      forge(
+        [
+          [-0.031, 0],
+          [-0.018, 0.25],
+          [0.059, 0.209],
+          [0.027, 0.01],
+        ],
+        0.034,
+        steel,
+      );
+    } else if (crow) {
+      forge(
+        [
+          [-0.026, 0],
+          [-0.028, 0.47],
+          [-0.059, 0.5],
+          [-0.16, 0.425],
+          [-0.119, 0.515],
+          [-0.05, 0.56],
+          [0.026, 0.513],
+          [0.028, 0],
+        ],
+        0.058,
+        0xa03222,
+      );
+      forge(
+        [
+          [-0.159, 0.425],
+          [-0.119, 0.515],
+          [-0.074, 0.501],
+        ],
+        0.061,
+        steel,
+      );
+    } else {
+      forge(
+        [
+          [-0.031, 0.772],
+          [0.032, 0.932],
+          [0.031, 0.77],
+        ],
+        0.043,
+        0xdac384,
+      );
+      for (let j = 0; j < 5; j++) cyl(m, 0x5c5727, 0, 0.083 + j * 0.158, 0, 0.072, 0.017, 0.074);
+    }
+    for (let j = 0; j < 5; j++) cyl(m, j === 0 ? brass : 0x242226, 0, j * 0.014, 0, 0.084, 0.012, 0.084);
+  } else if (i === 2) {
     cyl(m, 0x864329, 0, 0.065, 0, 0.067, 0.81, 0.059);
     for (let j = 0; j < 4; j++) cyl(m, 0x281817, 0, 0.2 + j * 0.026, 0, 0.072, 0.015, 0.068);
     forge(
@@ -6243,6 +6791,9 @@ function makeModels() {
   let light = new T.DirectionalLight(0xffe7bd, 1.7);
   light.position.set(-1, 3, 1);
   weaponScene.add(light);
+  const rim = new T.DirectionalLight(0x95c8d6, 1.12);
+  rim.position.set(1, 2, -2);
+  weaponScene.add(rim);
   muzzle = new T.PointLight(0xff8a26, 0, 1.65);
   weaponScene.add(muzzle);
   gun = group(weaponScene);
@@ -6291,16 +6842,16 @@ function animateWeapon(g, t) {
   let offset = Math.min(1, camera.aspect * 1.37);
   const narrow = Math.max(0, 1 - camera.aspect);
   gun.scale.setScalar(1 - 0.43 * narrow);
-  gun.visible = !(g.slot === 4 && aiming > 0.76);
+  gun.visible = !((g.slot === 4 || equippedMod("scope")) && aiming > 0.76);
   $("scope").hidden = gun.visible;
   gun.position.set(
     (0.247 - aiming * 0.247) * offset + Math.sin(g.bob) * 0.012 * (1 - aiming),
     -0.294 +
-      aiming * (g.slot === 2 ? 0.123 : g.slot === 3 ? 0.102 : g.slot === 5 ? 0.112 : 0.043) -
+      aiming * (g.slot === 2 ? 0.123 : g.slot === 3 ? 0.102 : g.slot === 5 ? 0.112 : 0.077) -
       Math.abs(Math.cos(g.bob)) * 0.015 * (1 - aiming) -
       load * 0.32 -
       sl * 0.42,
-    -0.386 + fire * 0.079,
+    -0.436 + fire * 0.066 - load * 0.064,
   );
   gun.rotation.set(0.04 + fire * 0.14 + load * 0.47, 0.102 * (1 - aiming), -0.02 + load * 0.87);
   guns.forEach((m, i) => {
@@ -6312,7 +6863,7 @@ function animateWeapon(g, t) {
   knife.visible = isBlade(g.slot) || g.slash > 0;
   if (knife.visible) {
     const i = g.slash ? g.edge : g.slot - 6;
-    knife.children.forEach((m, j) => (m.visible = i === j));
+    knife.children.forEach((m, j) => (m.visible = j === (!i && kit().tool ? kit().tool + 2 : i)));
     let w = blades[i],
       phase = g.slash ? 1 - g.slash / w.delay : 0,
       block = Math.min(1, g.guard * 10);
@@ -6362,6 +6913,21 @@ function animateWeapon(g, t) {
       0.25 + swing + 1.02 * block + Math.sin(g.bob) * 0.026,
       "ZXY",
     );
+  }
+  animateMechanism(g, t, load);
+  const inspection = opt.calm ? 0 : Math.sin((PI * g.examine) / 1.65);
+  const held = knife.visible ? knife : gun;
+  held.position.y += inspection * 0.117 + (opt.calm ? 0 : Math.sin(t * 2.13) * 0.004);
+  held.position.x -= 0.18 * inspection;
+  held.rotation.y -= inspection * 0.87;
+  held.rotation.z += inspection * 0.31;
+  for (const p of gun.children) {
+    const key = p.userData.attachment;
+    if (!key) continue;
+    p.visible = equippedMod(key);
+    if (key === "silencer") p.position.z = -[1.095, 1.24, 0.76, 1, 1.49][g.slot] || 0;
+    if (key === "scope") p.position.z = -0.49;
+    if (key === "mag") p.position.y = -load * 0.2;
   }
   muzzle.position.copy(gun.position);
   muzzle.position.z -= 0.56;
@@ -6418,6 +6984,83 @@ function inVan(x, z, r) {
   return (
     ambulance?.visible && Math.abs(x + 3.5) < 1.1 + r && Math.abs(z - ambulance.position.z) < 2.92 + r
   );
+}
+
+// Shared moving parts use the weapon camera. Spent brass follows a ballistic arc.
+let rifleBolt, spareMag, shellBatch;
+function setupMechanism() {
+  rifleBolt = group(gun);
+  box(rifleBolt, 0x0d1215, 0, 0, 0, 0.106, 0.007, 0.121);
+  box(rifleBolt, 0x3d474d, -0.063, 0, 0.048, 0.049, 0.026, 0.041);
+  cyl(rifleBolt, 0x25282b, -0.106, 0, 0.048, 0.031, 0.064, 0.031).rotation.z = PI / 2;
+  for (let n = 0; n < 3; n++)
+    cyl(rifleBolt, 0x62686b, -0.128 + n * 0.012, 0, 0.048, 0.034, 0.005, 0.034).rotation.z = PI / 2;
+  batch(rifleBolt);
+  spareMag = group(weaponScene);
+  box(spareMag, 0x282d2c, 0, 0.03, 0, 0.086, 0.266, 0.124);
+  for (const s of [-1, 1]) {
+    cyl(spareMag, 0xe6ae65, s * 0.013, 0.154, 0, 0.024, 0.115, 0.024).rotation.x = PI / 2;
+    cyl(spareMag, 0x7c4b25, s * 0.013, 0.154, -0.066, 0.022, 0.025, 0.004).rotation.x = PI / 2;
+    for (let j = 0; j < 3; j++)
+      box(spareMag, 0x4b5354, s * 0.043, 0.026, -0.033 + j * 0.033, 0.007, 0.218, 0.014);
+  }
+  ball(spareMag, 0x322e29, -0.04, -0.05, -0.02, 0.14, 0.148, 0.18);
+  for (let j = 0; j < 4; j++)
+    ball(spareMag, 0x51473c, 0, 0.01 - j * 0.034, 0.049, 0.124, 0.044, 0.068).rotation.z = 0.23;
+  ball(spareMag, 0x283136, -0.094, -0.189, 0.044, 0.134, 0.27, 0.19).rotation.z = -0.34;
+  batch(spareMag);
+  shellBatch = new T.InstancedMesh(
+    cylG,
+    new T.MeshPhongMaterial({ color: 0xb8833c, shininess: 53, specular: 0xefda94 }),
+    6,
+  );
+  shellBatch.count = 0;
+  shellBatch.frustumCulled = false;
+  weaponScene.add(shellBatch);
+}
+function animateMechanism(g, t, load) {
+  const gunType = g.slot,
+    reload = g.reload ? 1 - g.reload / g.loadDuration : 0;
+  const slide = Math.sin(PI * clamp((reload - 0.72) * 5, 0, 1));
+  rifleBolt.visible = gunType === 0 || gunType === 1 || gunType === 4;
+  rifleBolt.position.set(0, 0.139, -0.255 + 0.113 * slide + 0.089 * g.kick * g.kick);
+  spareMag.visible = reload > 0.14 && reload < 0.79 && [0, 2, 3, 4].includes(gunType);
+  if (spareMag.visible) {
+    const q = (reload - 0.14) / 0.65,
+      lift = Math.sin(PI * q);
+    spareMag.position.set(-0.19 - 0.15 * lift + 0.28 * q, -0.76 + 0.56 * lift, -0.58 - 0.12 * q);
+    spareMag.rotation.set(-0.62 + 0.88 * q, 0.72 - 0.53 * q, 0.49 - 0.52 * q);
+  }
+  if (!opt.calm && load) {
+    gun.rotation.y -= 0.67 * load;
+    gun.position.y += 0.24 * load;
+    gun.rotation.z -= 0.21 * slide;
+    gun.position.z -= slide * 0.04;
+  }
+  shellBatch.count = 0;
+  for (let i = g.casings.length - 1; i >= 0; i--) {
+    const a = g.casings[i],
+      s = t - a.t;
+    if (s > 0.56) {
+      g.casings.splice(i, 1);
+      continue;
+    }
+    if (opt.calm || s < 0.019) continue;
+    fuelInstance(
+      shellBatch,
+      0.19 * (1 - g.zoom) + s * 0.78,
+      -0.16 + 1.12 * s - 4.86 * s * s,
+      -0.65 + 0.87 * s,
+      0.018,
+      0.049,
+      0.018,
+      s * 23,
+      a.spin + s * 18,
+      s * 29,
+    );
+  }
+  shellBatch.visible = !!shellBatch.count;
+  if (shellBatch.visible) shellBatch.instanceMatrix.needsUpdate = true;
 }
 
 </script>
@@ -6548,6 +7191,7 @@ function decide(convoy, dual = false) {
   resumeGame();
 }
 function ending() {
+  if (fourthSignal()) return lastSignal;
   if (g.field.dual)
     return (
       "Bayu mencabut kabel kulkas begitu Mira menerima tabungnya. Di lantai heli, tujuh ampul kosong berguling bersama. Sari meremas tanganku. Dari radio Ratih terdengar dua ketuk, lalu tiga. Kali ini dari arah Pluit. Aku mengambil mikrofon. “Sebutkan berapa orang. Kami putar balik.”" +
@@ -6676,7 +7320,12 @@ function advance() {
   g.safe = 2.2;
   g.stamina = 100;
   saveProgress(points[g.stage - 1]);
-  note("Misi " + chapterNumber(g.stage) + " selesai · Checkpoint tersimpan", 3.25);
+  note(
+    "Misi " +
+      chapterNumber(g.stage) +
+      (g.runMode === "nightmare" ? " selesai · satu nyawa" : " selesai · Checkpoint tersimpan"),
+    3.25,
+  );
   dispatch();
   play("reload", 0.57, 1.18);
   if (state === "play" && !sideGoal() && storyStages[g.stage].act !== storyStages[g.stage - 1].act)
@@ -6934,7 +7583,7 @@ function impact() {
       e,
       w.damage,
       false,
-      index === 2,
+      index === 2 || (!index && kit().tool === 3),
       index + 6,
       index === 2 ? 1.45 : 1.27,
       g.reverse ? -0.18 : 0.18,
@@ -7671,6 +8320,7 @@ function resetField(cp) {
   resetFuel(g.field.spent);
   resetNeighbors();
   restoreShops();
+  resetSurvival(cp);
   g.hunt = null;
   g.generator = 0;
   g.near = null;
@@ -7678,6 +8328,7 @@ function resetField(cp) {
   if (dangerZone) dangerZone.visible = false;
 }
 function saveProgress(at = null) {
+  if (g.runMode !== "story") return;
   if (at) g.field.respawn = { x: at.x, z: at.z };
   checkpoint = {
     version: 2,
@@ -7710,12 +8361,14 @@ function sideGoal() {
   return null;
 }
 function travelTarget() {
+  if (arcadeMode()) return arcadeTarget();
   const main = points[g.stage];
   if (g.boss || g.relay || (g.zone && delta(main.x, main.z) < (main.room ? 5 : 8))) return main;
   if (g.hunt) return people[g.hunt.local].site;
   return sideGoal() || main;
 }
 function sideTask(o) {
+  if (o?.district) return districtTask(o);
   if (escort || trackedNeighbor()) return escortTask(o);
   const i = g.field.track,
     n = people[i];
@@ -7773,21 +8426,23 @@ function witnessLog() {
   return entries + neighborLog();
 }
 function ledger() {
+  if (arcadeMode() && g.runMode !== "roam") return arcadeInfo();
   if (state !== "play" && state !== "paused") return;
   state = "paused";
   suspend();
   const f = g.field,
     route = travelTarget();
-  let html =
-    '<div class="dossier"><button data-go="main" class="mainLead"><span>CERITA UTAMA　/　' +
-    chapterNumber(g.stage + 1) +
-    " DARI 11</span>" +
-    storyStages[g.stage].destination +
-    " · " +
-    storyOrder() +
-    "<small>" +
-    (route === points[g.stage] ? "Sedang diikuti" : "Ikuti lagi rute kuning") +
-    '</small></button><div class="leadLabel">Opsional · Buka siaran ganda</div>';
+  let html = arcadeMode()
+    ? '<div class="dossier"><button data-go="main">Kembali ke posko</button>'
+    : '<div class="dossier"><button data-go="main" class="mainLead"><span>CERITA UTAMA　/　' +
+      chapterNumber(g.stage + 1) +
+      " DARI 11</span>" +
+      storyStages[g.stage].destination +
+      " · " +
+      storyOrder() +
+      "<small>" +
+      (route === points[g.stage] ? "Sedang diikuti" : "Ikuti lagi rute kuning") +
+      '</small></button><div class="leadLabel">Opsional · Buka siaran ganda</div>';
   people.forEach((n, i) => {
     let q = f.quests[i],
       locked = g.stage > 8 || q === 2,
@@ -7821,6 +8476,8 @@ function ledger() {
   html +=
     '<div class="leadLabel">Opsional · Evakuasi warga</div>' +
     neighborLeads() +
+    '<div class="leadLabel">Opsional · Jelajah kota</div>' +
+    districtLeads() +
     '<div class="leadLabel">Rahasia</div>';
   html +=
     '<button data-go="secret"><span>FREKUENSI 93　/　' +
@@ -7955,6 +8612,7 @@ function searchRoom(b) {
   const f = g.field;
   if (!f.checked[b.id]) {
     f.checked[b.id] = true;
+    addSupply(g.runMode === "nightmare" ? 1 : 2);
     f.parts++;
     resupply(0.28);
     if (b.kind === 0) g.med = Math.min(5, g.med + 1);
@@ -8409,6 +9067,10 @@ function filmFrame(dt) {
             : "Di radio, hanya hujan.",
       ],
     ];
+    if(end&&fourthSignal()){
+     finale[1]=["KANAL DARURAT   /   93 FM","DINI   “Putar mundur. Itu bunyi pintu kereta.”"];
+     finale[2]=["JAKARTA   /   MENJELANG FAJAR","SARI   “Dimas, jangan naik. Kami turun.”"];
+    }
     const line = (end ? finale : intro)[shot];
     setText("slate", line[0]);
     setText("sub", line[1]);
@@ -8895,6 +9557,8 @@ function contextAction() {
   if (b) return hideInside(b);
   const local = localAction();
   if (local) return interactShop(local);
+  const use = districtAction() || meleePrompt();
+  if (use) return use.run();
   if (g.y < 0.35) inspect();
 }
 function escapeHUD() {
@@ -8912,7 +9576,7 @@ function escapeHUD() {
         ? "Panjat atap"
         : wardrobeHere()
           ? "Sembunyi"
-          : localAction()?.label;
+          : localAction()?.label || districtAction()?.label || meleePrompt()?.label;
   if (action) {
     $("inspect").hidden = false;
     setText("inspect", prefix + action);
@@ -10663,6 +11327,11 @@ function gateOccupied(a) {
   );
 }
 function toggleGate(a) {
+  if (kit().boards[a.b.id]) {
+    delete kit().boards[a.b.id];
+    play("clang", 0.49, 0.61);
+    return note("Barikade dilepas");
+  }
   if (movingGates.has(a)) return;
   if (a.open && gateOccupied(a)) return note("Jalur pintu terhalang", 1);
   a.open = !a.open;
@@ -10874,6 +11543,7 @@ function takeParcel(item) {
     note("Bekal " + f.meals + "/2 · otomatis saat lelah", 2);
   }
   f.taken[item.key] = 1;
+  addSupply();
   play("reload", 0.37, 1.22);
   saveProgress(item.b);
 }
@@ -10892,7 +11562,7 @@ function localAction() {
   const room = roomAt(g.x, g.z);
   if (room) {
     for (const n of neighbors) {
-      if (n.b !== room || g.field.saved[n.id] || n === escort) continue;
+      if (n.b !== room || kit().lost[n.id] || g.field.saved[n.id] || n === escort) continue;
       if (delta(n.x, n.z) < 2.52 && visibleFromHere(n)) return { label: "Ajak " + n.name, person: n };
     }
     for (const item of stock) {
@@ -10910,7 +11580,16 @@ function localAction() {
     const x = a.glass ? 0 : Math.sign(r),
       z = a.glass ? Math.sign(r) : 0;
     if (d > 0.01 && wallDist(g.x, g.z, x, z, d, 0, 1.48, null, a.wall) < d - 0.01) continue;
-    return { label: a.glass ? "Pecah kaca" : a.open ? "Tutup pintu" : "Buka pintu", gate: a };
+    return {
+      label: a.glass
+        ? "Pecah kaca"
+        : kit().boards[a.b.id]
+          ? "Geser meja"
+          : a.open
+            ? "Tutup pintu"
+            : "Buka pintu",
+      gate: a,
+    };
   }
   return null;
 }
@@ -11057,6 +11736,7 @@ function escortGoal() {
 function inviteNeighbor(n) {
   if (escort) return note("Antar " + escort.name + " ke posko dulu", 2);
   if (g.field.saved[n.id]) return;
+  n.peril = 0;
   escort = n;
   g.field.track = "r" + n.id;
   saveProgress(n.b);
@@ -11152,14 +11832,17 @@ function guideNeighbor(dt) {
   if (!n) return;
   const d = delta(n.x, n.z),
     atPost = delta(shelter.x, shelter.z, n) < 3 && delta(shelter.x, shelter.z) < 2.35;
-  const fear = enemies.some(
-    (e) =>
-      !e.dead &&
-      !e.sleep &&
-      e.floor < 1.5 &&
-      delta(e.x, e.z, n) < (atPost ? 5 : 2.45) &&
-      pathClear(n, e.x, e.z),
-  );
+  const fear =
+    !g.cover &&
+    enemies.some(
+      (e) =>
+        !e.dead &&
+        !e.sleep &&
+        e.floor < 1.5 &&
+        delta(e.x, e.z, n) < (atPost ? 5 : 2.45) &&
+        pathClear(n, e.x, e.z),
+    );
+  if (neighborDanger(n, dt, fear)) return;
   const wait = d > (n.wait ? 10 : 13) || g.y > 1.45 || !!g.hiding;
   if (fear !== n.fear || wait !== n.wait) {
     n.fear = fear;
@@ -11186,7 +11869,7 @@ function showNeighbors(t) {
     const { root, legs, head, arm } = n.rig;
     const safe = g.field.saved[n.id];
     n.pin.visible = !safe;
-    root.visible = delta(n.x, n.z) < (n === escort ? 45 : safe ? 12 : 22);
+    root.visible = !kit().lost[n.id] && delta(n.x, n.z) < (n === escort ? 45 : safe ? 12 : 22);
     if (!root.visible) continue;
     const walking = n === escort && n.walk > 0.0001,
       swing = walking ? 0.62 * Math.sin(n.phase) : 0;
@@ -11231,6 +11914,7 @@ function neighborLog() {
 function neighborLeads() {
   return neighbors
     .map((n) => {
+      if (kit().lost[n.id]) return "<button disabled>" + n.name + " · Gugur</button>";
       const done = g.field.saved[n.id],
         active = n === escort || n === trackedNeighbor();
       return (
@@ -11263,7 +11947,7 @@ function mapNeighbors(c, big) {
   c.fillStyle = "#72ffd8";
   c.fillRect(shelter.x - 2.5, shelter.z - 2.5, 5, 5);
   for (const n of neighbors) {
-    if (g.field.saved[n.id] || (!big && delta(n.x, n.z) > 46)) continue;
+    if (kit().lost[n.id] || g.field.saved[n.id] || (!big && delta(n.x, n.z) > 46)) continue;
     c.fillStyle = n.fear ? "#ff905d" : "#ffda6b";
     c.beginPath();
     c.arc(n.x, n.z, big ? 4 : 2, 0, PI * 2);
@@ -11468,6 +12152,7 @@ function objectiveHUD(dest, d) {
   $("mission").classList.toggle("secondary", !primary);
 }
 function briefing(mode) {
+  if (mode === "live" && arcadeMode()) return arcadeInfo();
   const newAct = mode === "act";
   const live = mode === "live" || newAct,
     cp = mode === "continue" ? checkpoint : null;
@@ -11968,6 +12653,2767 @@ function layRouteCues(marks, goal) {
 
 </script>
     <script>"use strict";
+// Lighting for a single forward pass. Clouds, road film and facade reflections
+// share the same small tile and clock. No capture cameras or post-process pass.
+let cityAsphalt, cityFacades, citySun;
+const monsoonPhase = { value: new T.Vector4() };
+
+// Seamless value noise. R stores low cloud and puddle contours, G fine ripples,
+// B broken streaks on glass. Use a private sequence to preserve saved layouts.
+function stormTile() {
+  const n = 256,
+    source = new Float32Array(n * n),
+    data = new Uint8Array(n * n * 4);
+  let seed = 9043;
+  for (let i = 0; i < source.length; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    source[i] = seed / 4294967296;
+  }
+  function sample(x, z, s) {
+    const a = x & -s,
+      b = z & -s,
+      c = (a + s) & 255,
+      d = (b + s) & 255;
+    let f = (x - a) / s,
+      g = (z - b) / s;
+    f = f * f * (3 - 2 * f);
+    g = g * g * (3 - 2 * g);
+    return (
+      (source[a + 256 * b] * (1 - f) + source[c + 256 * b] * f) * (1 - g) +
+      (source[a + 256 * d] * (1 - f) + source[c + 256 * d] * f) * g
+    );
+  }
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const k = (j * n + i) * 4;
+      const fine = sample(i, j, 4) * 0.55 + sample(i, j, 2) * 0.29 + source[k / 4] * 0.16;
+      data[k] =
+        255 *
+        (0.37 * sample(i, j, 64) +
+          0.26 * sample(i, j, 32) +
+          0.19 * sample(i, j, 16) +
+          0.11 * sample(i, j, 8) +
+          0.07 * fine);
+      data[k + 1] = 255 * fine;
+      data[k + 2] = 255 * (source[k / 4] * 0.23 + 0.77 * sample(i, (j >> 3) * 2, 4));
+      data[k + 3] = 255;
+    }
+  const tex = new T.DataTexture(data, n, n);
+  tex.wrapS = tex.wrapT = T.RepeatWrapping;
+  tex.magFilter = T.LinearFilter;
+  tex.minFilter = T.LinearMipmapLinearFilter;
+  tex.generateMipmaps = tex.needsUpdate = true;
+  return tex;
+}
+
+// City-scale light mask. Baked once in world space, not per block or frame.
+// R measures obstruction of the blue sky. G and B store warm reflected light.
+function cityShade() {
+  const n = mobile ? 512 : 1024;
+  const map = texture(
+    n,
+    n,
+    (c) => {
+      c.scale(n / 512, n / 512);
+      c.translate(256, 256);
+      c.fillStyle = "#ff0000";
+      c.fillRect(-256, -256, 512, 512);
+      for (const b of buildings) {
+        // Occlusion in the two gutters alongside each avenue.
+        c.fillStyle = "#0000002e";
+        c.fillRect(b.x - 15.2, b.z - 15.2, 30.4, 30.4);
+        c.fillStyle = "#0000003d";
+        c.fillRect(b.x - 14, b.z - 14, 28, 28);
+      }
+      for (const w of walls) {
+        if (w.base || w.h <= 0 || w.h > 4 || w.fuel?.drum) continue;
+        const sx = w.r - w.l,
+          sz = w.b - w.t;
+        if (sx < 0.22 || sz < 0.22) continue;
+        const length = Math.min(w.h, 2.3);
+        for (let k = 0; k < 3; k++) {
+          c.fillStyle = k ? "#00000052" : "#00000088";
+          c.fillRect(w.l - length * k * 0.27 - 0.28, w.t + length * k * 0.31 - 0.2, sx + 0.56, sz + 0.5);
+        }
+      }
+      c.globalCompositeOperation = "lighter";
+      const lamp = document.createElement("canvas");
+      lamp.width = lamp.height = 48;
+      const lc = lamp.getContext("2d");
+      for (const [sources, color] of [
+        [lamps, "#00db00"],
+        [blazes, "#0000f4"],
+      ]) {
+        const grad = lc.createRadialGradient(24, 24, 0, 24, 24, 24);
+        grad.addColorStop(0, color);
+        grad.addColorStop(1, color + "00");
+        lc.clearRect(0, 0, 48, 48);
+        lc.fillStyle = grad;
+        lc.fillRect(0, 0, 48, 48);
+        for (const a of sources) c.drawImage(lamp, a.x - 5, a.z - 5, 10, 10);
+      }
+    },
+    { willReadFrequently: true },
+  );
+  map.colorSpace = T.NoColorSpace;
+  map.anisotropy = 1;
+  return map;
+}
+
+function citySurface(material, tile, code, extra = {}) {
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { uStorm: monsoonPhase, uGrain: { value: tile } }, extra);
+    shader.vertexShader =
+      "varying vec3 vCity;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\n vCity=(modelMatrix*vec4(position,1.)).xyz;",
+      );
+    shader.fragmentShader =
+      "varying vec3 vCity; uniform vec4 uStorm; uniform sampler2D uGrain;\n" +
+      Object.keys(extra)
+        .map((k) => "uniform sampler2D " + k + ";")
+        .join("\n") +
+      "\n" +
+      shader.fragmentShader.replace("#include <opaque_fragment>", code + "\n#include <opaque_fragment>");
+  };
+  // Three's shader cache uses function source by default. This shared closure
+  // must distinguish the sky, windows and road even with identical defines.
+  const key =
+    material === sky.material
+      ? "monsoonSky"
+      : material === cityAsphalt
+        ? "monsoonStreet"
+        : "monsoonWindow";
+  material.customProgramCacheKey = () => key;
+}
+
+function setupSinema(sun) {
+  citySun = sun;
+  const penumbra = shadow.clone();
+  penumbra.opacity = 0.65;
+  limbShadows = fuelPool(planeG, penumbra, 77);
+  const tile = stormTile();
+  citySurface(
+    sky.material,
+    tile,
+    `
+    vec3 ray=normalize(vCity-cameraPosition);
+    float high=max(ray.y,0.);
+    float dawn=uStorm.y;
+    vec2 deck=ray.xz/(high+.22);
+    vec3 noise=texture2D(uGrain,deck*.128+vec2(.0018,-.0007)*uStorm.x).rgb;
+    float lower=texture2D(uGrain,deck*.315+vec2(-.0021,.0006)*uStorm.x).r;
+    float density=noise.r*.67 + lower*.33;
+    float volume=smoothstep(.29,.73,density);
+    float cloudBand=smoothstep(.055,.25,high);
+    float veil=smoothstep(.4,.7,density)*cloudBand;
+    float silver=1.-smoothstep(.005,.12,abs(density-.46));
+    vec3 base=outgoingLight;
+    float crater=texture2D(uGrain,vMapUv*vec2(28.,14.)).r;
+    base*=1.-smoothstep(.17,.68,base.b)*(.51*crater-.18);
+    float moon=dot(max(base-vec3(.12),vec3(0.)),vec3(.4,.4,.2));
+    vec3 sunDir=normalize(vec3(.36,.055+dawn*.12,-1.));
+    float east=clamp(dot(ray,sunDir),0.,1.);
+    float haze=1.-smoothstep(.02,.64,high);
+    float skyVisible=smoothstep(.025,.24,high);
+    // Warm under-light on the cloud shelf, cold light above it.
+    vec3 firstLight=vec3(.33,.108,.063)*haze*(.42+.58*east)
+      + vec3(.075,.124,.204)*(.5+high*.5);
+    firstLight+=vec3(1.22,.56,.186)*pow(east,23.)*(1.-.65*veil);
+    firstLight+=vec3(3.5,2.4,1.15)*smoothstep(.99932,.99957,east)*(1.-veil);
+    vec3 cloudTone=vec3(.011,.023,.039)*(1.-volume)+vec3(.012,.019,.024)*silver;
+    cloudTone+=vec3(.082,.108,.14)*uStorm.z*silver;
+    outgoingLight=base*(1.06-.63*veil)*(1.-dawn*.34)
+      +cloudTone*cloudBand*(.34+.68*uStorm.w)
+      +dawn*firstLight*(.16+.84*skyVisible)*(1.-.66*volume*cloudBand)
+      +dawn*vec3(.19,.081,.047)*silver*skyVisible*haze;
+    outgoingLight=max(vec3(.0),outgoingLight-vec3(moon*dawn*.28));
+  `,
+  );
+  for (const mat of cityFacades)
+    citySurface(
+      mat,
+      tile,
+      `
+    vec3 viewDir=normalize(vCity-cameraPosition);
+    vec2 q=mod(vCity.xz,40.)-20.;
+    float xFace=step(abs(q.y),abs(q.x));
+    vec3 side=vec3(xFace,0.,1.-xFace);
+    vec3 bounced=reflect(viewDir,side);
+    vec2 skyUv=bounced.xz/(max(.0,bounced.y)+.33)*.115;
+    float clouds=texture2D(uGrain,skyUv+uStorm.x*vec2(.0018,-.0007)).r;
+    float stripes=texture2D(uGrain,vMapUv*vec2(1.8,.4)).b;
+    float edge=pow(1.-abs(dot(viewDir,side)),2.);
+    float shade=smoothstep(4.,26.,vCity.y);
+    float sun=pow(max(dot(bounced,normalize(vec3(.36,.2,-1.))),0.),8.);
+    vec3 ambientGlass=mix(vec3(.015,.044,.064),vec3(.158,.19,.24),uStorm.y);
+    vec3 highlight=ambientGlass*(.22+edge*.65)+vec3(.53,.21,.094)*sun*uStorm.y;
+    float litWindow=smoothstep(.085,.43,max(outgoingLight.r,outgoingLight.g));
+    vec2 floorCell=floor(vCity.xz/40.);
+    float outage=fract(dot(floorCell,vec2(.327,.799))+.173);
+    float layer=floor(vMapUv.y*6.);
+    float pane=floor(vMapUv.x*10.);
+    float shuffle=fract((layer*.17+pane*.95+.345)*outage*24.81);
+    float emergency=step(.965,shuffle)*litWindow;
+    outgoingLight=mix(outgoingLight,outgoingLight*vec3(1.43,.28,.16),emergency);
+    float blackout=smoothstep(.22,.47,outage+.07*layer);
+    outgoingLight*=.58+.44*shade+litWindow*(.36+.8*blackout)*(1.-.57*uStorm.y);
+    outgoingLight+=highlight*clouds*(.57+stripes)*(.21+shade)*(1.-litWindow);
+    outgoingLight+=vec3(.056,.096,.13)*uStorm.z*(.2+edge);
+  `,
+    );
+
+  citySurface(
+    cityAsphalt,
+    tile,
+    `
+    vec2 p=vCity.xz;
+    vec3 eye=normalize(cameraPosition-vCity);
+    float wet=uStorm.w;
+    vec3 film=texture2D(uGrain,p*.113).rgb;
+    vec3 spray=texture2D(uGrain,p*.51+vec2(.016,-.051)*uStorm.x).rgb;
+    vec3 pools=texture2D(uShade,vec2(.5)+vec2(p.x,-p.y)/512.).rgb;
+    float puddle=smoothstep(.43,.59,film.r+.038*(spray.g-.5)+wet*.027);
+    float gloss=mix(.14,.91,puddle);
+    vec3 reflected=vec3(-eye.x,eye.y,-eye.z);
+    reflected.y=clamp(reflected.y+(spray.g-.5)*.043+(film.g-.5)*.073,.004,.992);
+    vec2 skyUV=vec2(atan(reflected.z,-reflected.x)*.159155+.5,.5+asin(reflected.y)*.31831);
+    vec3 skyColor=texture2D(uHorizon,skyUV,1.5).rgb;
+    float dawn=uStorm.y;
+    skyColor+=vec3(.012,.027,.037)+vec3(.066,.075,.10)*dawn;
+    float east=max(0.,dot(reflected,normalize(vec3(.36,.22,-1.))));
+    skyColor+=vec3(.56,.155,.062)*dawn*pow(east,10.);
+    // The street grid is 40 m wide with a 16 m gap between towers. Intersect
+    // a reflected view ray with that block's nearest plane, replacing it
+    // with sky over the crossings. No secondary render target is required.
+    vec2 block=mod(p+20.,40.)-20.;
+    float across=step(abs(block.y),abs(block.x));
+    vec2 street=mix(block,block.yx,across);
+    vec2 ray=mix(reflected.xz,reflected.zx,across);
+    float dist=(8.-street.x*sign(ray.x))/max(.015,abs(ray.x));
+    float side=street.y+ray.y*dist;
+    float h=reflected.y*dist;
+    float body=smoothstep(5.7,9.,abs(mod(side+20.,40.)-20.))*
+      (1.-smoothstep(22.,51.,dist))*(1.-smoothstep(22.,39.,h));
+    vec2 windowUV=vec2(side/24.,h/20.)+vec2(film.g-.5,spray.b-.5)*.054;
+    vec3 windows=texture2D(uOffices,windowUV,1.4).rgb;
+    vec3 city=mix(skyColor,windows*vec3(.79,.88,.91)+.14*skyColor,body);
+    float grazing=1.-eye.y;
+    float mirror=(.135+.69*grazing*grazing)*gloss;
+    float sparkle=.67+.61*spray.g;
+    vec3 spill=vec3(.089,.041,.008)*pools.g+vec3(.25,.023,.002)*pools.b;
+    vec3 asphalt=outgoingLight*(.95-.36*puddle)+spill*(.58+film.b);
+    vec3 water=city*mirror*sparkle+vec3(.026,.041,.069)*uStorm.z*gloss;
+    outgoingLight=(asphalt+water)*(.29+.71*pools.r);
+  `,
+    {
+      uShade: { value: cityShade() },
+      uOffices: { value: cityFacades[1].map },
+      uHorizon: { value: sky.material.map },
+    },
+  );
+}
+
+const nightAir = new T.Color(0x8abdd7),
+  dayAir = new T.Color(0xf3ddc0);
+const moonTint = new T.Color(0xb2d7fb),
+  sunriseTint = new T.Color(0xffb077);
+const morningMist = new T.Color(0x987471);
+let lastRun = null;
+
+function sinemaFrame(t, p, strike, dark) {
+  const phase = monsoonPhase.value;
+  const time = g?.time || 0,
+    stage = g?.stage || 0;
+  // Free play and timed runs have no story chapters. Give each its own light.
+  const mode = g?.runMode;
+  const clock =
+    mode === "roam"
+      ? 0.5 - 0.5 * Math.cos(time / 161)
+      : mode === "horde"
+        ? 0.125 + 0.06 * Math.sin(time * 0.035)
+        : mode === "extraction"
+          ? 0.54 + Math.min(0.46, time / 280)
+          : smooth01((stage - 2) / 8);
+  const dawn = mode === "nightmare" ? clock * 0.56 : clock;
+  const wet = clamp(
+    0.77 + 0.18 * Math.sin(time * 0.086 + 0.5) + 0.1 * Math.sin(time * 0.27) - dawn * 0.37,
+    0.19,
+    1,
+  );
+  if (lastRun !== g) {
+    phase.y = dawn;
+    phase.w = wet;
+    lastRun = g;
+  }
+  const step = clamp((t - phase.x) * 0.31, 0, 0.08);
+  phase.x = t;
+  phase.z = strike;
+  phase.w += (wet - phase.w) * step;
+  phase.y += (dawn - phase.y) * step;
+  citySun.color.copy(moonTint).lerp(sunriseTint, phase.y);
+  citySun.intensity = (1.06 + phase.y * 0.57) * (1 - dark * 0.46);
+  citySun.position.set(-0.12 + 0.48 * phase.y, 0.57 - 0.37 * phase.y, -1);
+  castLimbShadows(p, phase.y);
+  ambient.color.copy(nightAir).lerp(dayAir, phase.y * 0.61);
+  ambient.intensity *= 1.04 + phase.y * 0.33;
+  scene.fog.color.lerp(morningMist, 0.68 * phase.y * (1 - dark));
+  scene.fog.density *= 0.89 + 0.19 * phase.w;
+  rainMesh.material.opacity = 0.102 + 0.148 * phase.w;
+  rainMesh.geometry.setDrawRange(0, 2 * Math.floor(760 * phase.w));
+  torch.color.setHex(0xfff1d4);
+  torch.penumbra = 0.83;
+  torch.intensity *= 0.84;
+  roadGlow.material.opacity = 0.42 + 0.19 * phase.w;
+  const v = camera.position;
+  for (const a of lamps) {
+    if ((a.x - v.x) ** 2 + (a.z - v.z) ** 2 > 975) continue;
+    reflection(a.x, a.z, 0xe99249, 2.63, 10.7);
+  }
+  for (const a of blazes) {
+    if ((a.x - v.x) ** 2 + (a.z - v.z) ** 2 > 1160) continue;
+    reflection(a.x, a.z, 0xdb4517, 4.55, 12.8);
+  }
+  if (roadGlow.count) {
+    roadGlow.visible = true;
+    roadGlow.instanceColor.needsUpdate = roadGlow.instanceMatrix.needsUpdate = true;
+  }
+}
+
+// At street level, project the visible articulated limbs onto the local floor.
+// Eleven soft stamps per nearby attacker, batched into one draw. The projection
+// follows the torch in front of the player and the low sun near dawn.
+let limbShadows;
+const shadeFrom = new T.Vector3(),
+  shadeTo = new T.Vector3();
+function shadeLink(bones, a, b, y, scale, dx, dz, width) {
+  const u = shadeFrom.setFromMatrixPosition(bones[a].matrixWorld);
+  const v = shadeTo.setFromMatrixPosition(bones[b].matrixWorld);
+  u.x += (u.y - y) * dx;
+  u.z += (u.y - y) * dz;
+  v.x += (v.y - y) * dx;
+  v.z += (v.y - y) * dz;
+  const size = width * scale;
+  fuelInstance(
+    limbShadows,
+    (u.x + v.x) * 0.5,
+    y + 0.034,
+    (u.z + v.z) * 0.5,
+    size,
+    size + 1.32 * Math.hypot(v.x - u.x, v.z - u.z),
+    1,
+    Math.atan2(v.x - u.x, v.z - u.z),
+    -PI / 2,
+  );
+}
+function castLimbShadows(p, dawn) {
+  const m = limbShadows;
+  m.count = 0;
+  if ((state === "play" || state === "bench") && !g.hiding) {
+    const limit = opt.quality === 0 ? 3 : mobile ? 4 : 7;
+    for (const e of enemies) {
+      if (!e.model.visible || e.sleep || e.dead || e.ascent) continue;
+      const d = delta(e.x, e.z, p);
+      if (d > 15 || d < 0.3) continue;
+      const scale = e.model.scale.x;
+      const x = (e.x - p.x) / d,
+        z = (e.z - p.z) / d;
+      const facing = -Math.sin(g.yaw) * x - Math.cos(g.yaw) * z;
+      const light =
+        g.lamp === false
+          ? 0
+          : clamp((facing - 0.76) * 5, 0, 1) * clamp(1.3 - d / 11, 0, 1) * (1 - dawn * 0.72);
+      const dx = x * light * 1.31 + (0.14 - 0.58 * dawn) * (1 - light);
+      const dz = z * light * 1.31 + (0.77 + dawn * 0.7) * (1 - light);
+      const skel = e.model.children[0].skeleton.bones;
+      const rig = zombies[e.look][0];
+      e.model.updateMatrixWorld(true);
+      const y = e.floor;
+      shadeLink(skel, 0, 1, y, scale, dx, dz, 1.21);
+      shadeLink(skel, 1, 2, y, scale, dx, dz, 1.32);
+      shadeLink(skel, 2, 2, y, scale, dx, dz, 0.91);
+      for (let side = 0; side < 2; side++) {
+        const arm = rig.arms[side],
+          leg = rig.legs[side];
+        shadeLink(skel, arm[0], arm[1], y, scale, dx, dz, 0.51);
+        shadeLink(skel, arm[1], arm[2], y, scale, dx, dz, 0.46);
+        shadeLink(skel, leg[0], leg[1], y, scale, dx, dz, 0.735);
+        shadeLink(skel, leg[1], leg[2], y, scale, dx, dz, 0.577);
+      }
+      if (m.count >= limit * 11) break;
+    }
+  }
+  m.visible = m.count > 0;
+  if (m.visible) m.instanceMatrix.needsUpdate = true;
+}
+
+</script>
+    <script>"use strict";
+// One director per run. The save contains only compact world state, never actors or geometry.
+const terrorTypes = {
+  pengintai: [1, 99, 4.1],
+  peniru: [0, 131, 2.4],
+  pemanjat: [1, 84, 4.7],
+  buta: [0, 169, 3.5],
+  sarang: [2, 355, 0],
+  pemburu: [2, 530, 3.1],
+};
+const director = { sites: [], trace: {} };
+function setupTerror() {
+  director.sites.length = 0;
+  // Set nests on the pavement, off the campaign's interaction circles.
+  for (const [x, z] of [
+    [-4, 102],
+    [92, 43],
+    [134, -4],
+    [164, -99],
+    [208, -154],
+    [4, -199],
+    [-151, -164],
+    [-83, -54],
+    [-40, -15],
+    [35, 4],
+    [4, -110],
+    [-37, 80],
+    [76, 164],
+    [122, 203],
+    [-183, 5],
+  ]) {
+    for (const [u, v] of [
+      [0, 0],
+      [0, 3],
+      [3, 0],
+      [0, -3],
+      [-3, 0],
+    ]) {
+      if (collides(x + u, z + v, 0.86) || blocked[cell(x + u, z + v)] || roomAt(x + u, z + v)) continue;
+      director.sites.push({ x: x + u, z: z + v, key: x + "," + z });
+      break;
+    }
+  }
+}
+function resetTerror(cp) {
+  const old = cp?.field?.terror;
+  g.field.terror = {
+    nests: { ...old?.nests },
+    risen: old?.risen || 0,
+    windows: { ...old?.windows },
+    hunter: old?.hunter ?? null,
+    hunterDown: !!old?.hunterDown,
+    beat: old?.beat || 0,
+  };
+  Object.assign(director, {
+    x: g.x,
+    z: g.z,
+    noise: g.noise,
+    heard: 0,
+    room: null,
+    step: 0,
+    quiet: 0,
+    beat: 7,
+    climb: 0,
+    shock: 4,
+    peek: 4,
+    hunterIn: old?.hunter ? 18 : 0,
+    gateHits: new Map(),
+    dark: 0,
+  });
+  for (let i = 0; i < remains.length; i++) {
+    for (const m of remains[i].children) m.visible = !(g.field.terror.risen & (1 << i));
+  }
+}
+function terrorAlter(e, kind) {
+  const [, hp, speed] = terrorTypes[kind];
+  e.terror = kind;
+  e.hp = e.max = hp * (0.65 + 0.35 * level());
+  e.speed = e.basePace = speed * (0.71 + 0.29 * level());
+  e.pursuit = 999;
+  e.sense = 0;
+  if (kind === "sarang") e.root = { x: e.x, z: e.z };
+  e.trick = kind === "sarang" ? 3.1 : kind === "pemburu" ? 2.9 : 0.6;
+  return e;
+}
+function terrorSpawn(kind, x, z) {
+  const type = terrorTypes[kind][0];
+  return terrorAlter(enemy(x, z, type), kind);
+}
+function terrorRetire(e) {
+  const f = g.field?.terror;
+  if (!f || !e.terror) return;
+  if (e.nestKey) {
+    f.nests[e.nestKey] = 0;
+    director.quiet = 4.5;
+  }
+  if (e.persistentHunter) {
+    f.hunter = 0;
+    f.hunterDown = true;
+    director.quiet = 6;
+  }
+  if (e.nestKey || e.persistentHunter) {
+    drop(e.x, e.z, e.floor >= deckHeight ? deckHeight : 0);
+    if (!g.message)
+      note(e.nestKey ? "Sarang hancur · ambil suplai" : "Pemburu tumbang · ambil suplai", 1.75);
+  }
+}
+function terrorPan(e) {
+  return Math.sin(g.yaw - Math.atan2(g.x - e.x, g.z - e.z));
+}
+function stalkerSound(e, name, volume, pitch, length = 0) {
+  const d = delta(e.x, e.z);
+  if (d < 29) play(name, volume * (1 - d / 34), pitch, false, 0, terrorPan(e), length);
+}
+function terrorHint(text) {
+  if (!g.message && !g.shock && !g.relay && !g.boss && !g.hunt) note(text, 1.7);
+}
+function terrorCapacity() {
+  return enemies.length < (mobile ? 22 : 30);
+}
+function terrorClear(e, d) {
+  return (
+    Math.abs(g.y - e.floor) < 1.5 &&
+    wallDist(e.x, e.z, (g.x - e.x) / d, (g.z - e.z) / d, d, 0, e.floor + 1.17) > d - 0.15
+  );
+}
+function terrorWait(e, dt, dir) {
+  if (dir != null) e.yaw += angleDiff(dir, e.yaw) * Math.min(1, dt * 6);
+  e.swing = Math.max(0, e.swing - dt);
+  e.windup = 0;
+  e.atk = Math.max(0.1, e.atk - dt);
+  gait(e, dt, 0);
+  return true;
+}
+function terrorStride(e, dt, dir, speed) {
+  const x = e.x,
+    z = e.z;
+  e.yaw += angleDiff(dir, e.yaw) * Math.min(1, dt * 13);
+  move(e, Math.sin(dir) * speed * dt, Math.cos(dir) * speed * dt, 0.35);
+  e.swing = Math.max(0, e.swing - dt);
+  e.atk = Math.max(0, e.atk - dt);
+  gait(e, dt, Math.hypot(e.x - x, e.z - z));
+  return true;
+}
+// Use the same first solid hit as a bullet. A wall or parked car prevents remote door damage.
+function batterGate(e, d, dt, dir) {
+  let a = e.battering;
+  e.checkDoor = (e.checkDoor || 0) - dt;
+  if (e.checkDoor <= 0) {
+    e.checkDoor = 0.16;
+    const trace = director.trace;
+    const dist = wallDist(e.x, e.z, (g.x - e.x) / d, (g.z - e.z) / d, Math.min(4.8, d), 0, 1.12, trace);
+    a = e.battering = trace.wall?.gate || null;
+    e.threshold = dist;
+  }
+  if (!a || a.open || movingGates.has(a)) return false;
+  const lateral = a.glass ? Math.abs(e.x - a.x) : Math.abs(e.z - a.z);
+  if (lateral > 2.32) return false;
+  if (e.threshold > 1.13) return terrorStride(e, dt, dir, e.basePace || e.speed);
+  e.bang = (e.bang ?? 0.52) - dt;
+  e.pound = clamp(1 - e.bang / 0.49, 0, 1);
+  if (e.bang <= 0) {
+    e.bang = e.terror === "pemburu" ? 0.64 : 1.04;
+    e.hand *= -1;
+    e.swing = 0.39;
+    const hits = director.gateHits;
+    const n = (hits.get(a) || 0) + (e.type === 2 ? 2 : 1);
+    if (a.glass) {
+      breakPane(a);
+      e.stagger = 0.26;
+    } else {
+      stalkerSound(e, "clang", 0.67, 0.61);
+      if (!damageBarricade(a, e.type === 2 ? 2 : 1)) {
+        hits.set(a, n);
+        if (n >= 3) {
+          hits.delete(a);
+          toggleGate(a);
+          terrorHint("Pintu jebol!");
+          e.stagger = 0.55;
+        } else if (n === 1) terrorHint("Mereka mendobrak pintu");
+      }
+    }
+  }
+  return terrorWait(e, dt, dir);
+}
+// Roles keep the normal actor's rig, wounds, parry, melee and path following.
+function terrorAI(e, d, dt) {
+  if (e.type >= 3 || !g.field.terror) return false;
+  const kind = e.terror;
+  e.pound = 0;
+  if (e.nestKey) g.field.terror.nests[e.nestKey] = e.hp;
+  if (e.persistentHunter) g.field.terror.hunter = e.hp;
+  const dir = Math.atan2(g.x - e.x, g.z - e.z);
+  if (g.sheltered) return terrorWait(e, dt, null);
+  if (kind === "sarang") {
+    // The growth is rooted even when the rest of the crowd is distracted.
+    e.x = e.root.x;
+    e.z = e.root.z;
+    e.pushX = e.pushZ = 0;
+    if (!e.stagger && !g.hiding && g.y < 1.5 && d < 18 && (e.trick -= dt) <= 0) {
+      e.trick = 6.9;
+      e.spitting = 0.48;
+      if (g.runMode === "horde") {
+        const p = patches.find((q) => !q.life);
+        if (p && terrorClear(e, d)) spit(p, e);
+      } else if (terrorCapacity()) {
+        for (let j = 0; j < 6; j++) {
+          const a = dir + j * 1.047,
+            x = e.x + 1.17 * Math.sin(a),
+            z = e.z + 1.17 * Math.cos(a);
+          if (collides(x, z, 0.49) || delta(x, z) < 2) continue;
+          const child = enemy(x, z, 1);
+          child.sleep = 0.95;
+          child.deathClock = elapsed;
+          stalkerSound(e, "acid", 0.8, 0.79);
+          terrorHint("Hancurkan Sarang sebelum menetas lagi");
+          break;
+        }
+      }
+    }
+    return terrorWait(e, dt, dir);
+  }
+  if (e.stagger || e.fuse || e.windup || e.charge) return false;
+  if (g.hiding || g.decoy || liveFuel.length) {
+    if (g.hiding || (g.decoy && lure(e, d)) || (liveFuel.length && drawToAlarm(e, d))) {
+      e.leap = e.tell = 0;
+      return false;
+    }
+  }
+  const alert = director.heard > 0 && d < director.radius;
+  if (alert || e.wound > 0 || d < 1.46) e.sense = kind === "buta" ? 3.7 : 2.25;
+  else e.sense = Math.max(0, (e.sense || 0) - dt);
+  if (kind === "buta" && !e.sense) {
+    if (!e.intro && d < 9) {
+      e.intro = true;
+      terrorHint("Si Buta · diam atau merunduk");
+    }
+    e.listening = 1;
+    return terrorWait(e, dt, e.yaw + Math.sin(elapsed * 1.8 + e.phase) * 0.11);
+  }
+  e.listening = 0;
+  if (!e.sense && g.runMode !== "horde" && g.sneak && d > 1.46 && kind !== "pemburu") {
+    const light = g.lamp && Math.abs(angleDiff(g.yaw, dir)) < 0.62;
+    if ((!g.lamp&&Math.cos(dir-e.yaw)<-.25)||d > (light ? 13 : 4) || !terrorClear(e, d)) return terrorWait(e, dt, null);
+  }
+  if (e.windowTime > 0 && !e.wound) {
+    e.windowTime -= dt;
+    e.pound = 0.47 + 0.18 * Math.sin(elapsed * 4);
+    return terrorWait(e, dt, dir);
+  }
+  if (!e.lost && e.floor < 0.4 && g.y < 1.5 && d < 14 && batterGate(e, d, dt, dir)) return true;
+  if (!kind) return false;
+  e.trick = Math.max(0, e.trick - dt);
+  if (kind === "pengintai") {
+    const seen = Math.abs(angleDiff(g.yaw, dir)) < 0.64 && d < 20 && terrorClear(e, d);
+    if (seen && d > 2.17 && !e.wound) {
+      if (!e.frozen) {
+        e.frozen = true;
+        stalkerSound(e, "stalker", 0.49, 0.73, 0.55);
+        terrorHint("Pengintai · jangan berpaling");
+      }
+      return terrorWait(e, dt, dir);
+    }
+    e.frozen = false;
+    e.speed = e.basePace * (seen ? 0.87 : 1.49);
+  }
+  if (kind === "peniru" && !e.trick && d < 15 && !g.radio && !g.relay) {
+    e.trick = 15;
+    e.spitting = 0.48;
+    stalkerSound(e, "radiofx", 0.81, 0.69, 0.66);
+    if (!g.knocks) signal(2);
+    radio("93 FM · “Mas, tunggu di sini…” [suara berulang]", 2.8);
+    e.call = 1.55;
+  }
+  if (e.call) {
+    e.call = Math.max(0, e.call - dt);
+    if (!e.call) {
+      if (!g.quiet) g.noise = Math.min(100, g.noise + 24);
+      stalkerSound(e, "scream", 0.62, 0.85, 0.78);
+      terrorHint("Peniru memanggil kawanan!");
+    } else if (d > 2) return terrorWait(e, dt, dir);
+  }
+  if (kind === "pemanjat" && g.y >= deckHeight - 0.15 && e.floor < 0.3) {
+    const lot = roofLots.find((b) => Math.abs(b.x - g.x) < 12 && Math.abs(b.z - g.z) < 12);
+    if (lot && delta(lot.ladder.x, lot.ladder.z, e) < 1.28) {
+      e.ascent = { l: lot.ladder, t: 0 };
+      e.yaw = PI / 2;
+      stalkerSound(e, "clang", 0.6, 0.93);
+      return true;
+    }
+    if (lot && delta(lot.ladder.x, lot.ladder.z, e) < 8) {
+      const l = lot.ladder,
+        dist = Math.max(0.1, delta(l.x, l.z, e));
+      if (wallDist(e.x, e.z, (l.x - e.x) / dist, (l.z - e.z) / dist, dist, 0, 0.85) >= dist - 0.06)
+        return terrorStride(e, dt, Math.atan2(l.x - e.x, l.z - e.z), e.speed);
+    }
+  }
+  if (kind === "pemburu" || kind === "pemanjat") {
+    if (e.wound && e.limp) {
+      e.tell = e.leap = 0;
+    }
+    if (e.leap > 0) {
+      e.leap = Math.max(0, e.leap - dt);
+      if (d > 1.27) return terrorStride(e, dt, e.locked, kind === "pemburu" ? 10.3 : 8.7);
+      e.leap = 0;
+    }
+    if (e.tell > 0) {
+      e.tell = Math.max(0, e.tell - dt);
+      if (!e.tell) {
+        e.leap = 0.55;
+        e.atk = 0;
+      }
+      return terrorWait(e, dt, e.locked);
+    }
+    if (!e.trick && d > 3.3 && d < 8.4 && !e.limp && terrorClear(e, d)) {
+      e.tell = 0.62;
+      e.trick = 5.6;
+      e.locked = dir;
+      stalkerSound(e, "roar", 0.69, kind === "pemburu" ? 0.64 : 1.32, 0.64);
+      terrorHint(kind === "pemburu" ? "Pemburu · hindari terjangan" : "Pemanjat · geser ke samping");
+    }
+  }
+  return false;
+}
+
+// Keep special threats separated from story beats. Motion checks use actual distance
+// travelled, so pushing against a solid wall does not make running footfalls.
+function terrorTick(dt) {
+  if (!g.field.terror) return;
+  const t = director,
+    f = g.field.terror;
+  const pace = delta(t.x, t.z) / dt;
+  t.x = g.x;
+  t.z = g.z;
+  const loud =
+    g.noise > t.noise + 0.15 || g.dash > 0 || (g.fire > 0 && g.slot !== 9 && !isBlade(g.slot)&&!equippedMod("silencer")&&g.kick>0);
+  t.noise = g.noise;
+  t.heard = Math.max(0, t.heard - dt);
+  if (loud) {
+    t.heard = 0.95;
+    t.radius = 24;
+  } else if (!t.heard && !g.sneak && pace > 1.3 && pace < 14) {
+    t.heard = 0.16;
+    t.radius = pace > 5.3 ? 14 : 7.5;
+  }
+  t.dark = Math.max(0, t.dark - dt);
+  if (g.runMode === "horde") return;
+  t.beat -= dt;
+  t.step -= dt;
+  t.peek -= dt;
+  t.shock -= dt;
+  t.hunterIn -= dt;
+  t.quiet = Math.max(0, t.quiet - dt);
+  if (t.step > 0) return;
+  t.step = 0.23;
+  // Ascending runners from the existing roof encounter become hooked climbers.
+  for (const e of enemies) if (e.ascent && !e.terror && !e.dead) terrorAlter(e, "pemanjat");
+  if (g.sheltered || insideBase() || g.hiding || g.climbing || g.shock) return;
+  const room = g.y < 0.35 ? roomAt(g.x, g.z) : null;
+  const busy =
+    g.boss ||
+    g.hunt ||
+    g.relay ||
+    g.generator ||
+    (g.zone && delta(points[g.stage].x, points[g.stage].z) < 15);
+  if (busy) {
+    t.beat = Math.max(5, t.beat);
+    return;
+  }
+  if (room !== t.room) {
+    t.room = room;
+    if (room && t.peek <= 0 && !opt.calm) {
+      t.dark = 1.6;
+      g.blackout = Math.max(g.blackout, 1.7);
+      play("clang", 0.18, 0.72, false, 0, -0.46, 0.37);
+    }
+  }
+  const nightmare = g.runMode === "nightmare";
+  const nearby = enemies.filter((e) => !e.dead && !e.sleep && delta(e.x, e.z) < 11).length;
+  if ((g.hp < 26 && nearby > 2) || nearby > (nightmare ? 8 : 5)) {
+    t.quiet = Math.max(t.quiet, 2.25);
+    t.beat = Math.max(t.beat, 4.5);
+  }
+  if (t.quiet > 0) {
+    g.spawn = Math.max(g.spawn, 1.2);
+    return;
+  }
+  if (!terrorCapacity() || g.time < 3.5) return;
+  if (opt.scares && t.shock <= 0 && !g.sneak) {
+    for (let i = 0; i < remains.length; i++) {
+      if (f.risen & (1 << i) || i % 3 === 1) continue;
+      const p = remains[i].position,
+        d = delta(p.x, p.z);
+      if (Math.abs(p.y - g.y) > 1 || d > 3.45 || d < 1.28 || collides(p.x, p.z, 0.37, g.y)) continue;
+      if (wallDist(g.x, g.z, (p.x - g.x) / d, (p.z - g.z) / d, d, 0, 1.08) < d - 0.08) continue;
+      const corpse = enemy(p.x, p.z, 0);
+      corpse.yaw = remains[i].rotation.y;
+      corpse.sleep = 0.995;
+      corpse.deathClock = elapsed;
+      corpse.floor = p.y - 0.01;
+      corpse.atk = 0.57;
+      f.risen |= 1 << i;
+      for (const m of remains[i].children) m.visible = false;
+      stalkerSound(corpse, "stalker", 0.86, 0.87, 0.91);
+      t.shock = 16;
+      t.beat = Math.max(t.beat, 4);
+      return;
+    }
+  }
+  if (g.y > 1 || room?.district === "mrt") return;
+  if (t.peek <= 0 && opt.scares && !g.sneak) {
+    for (const a of gates) {
+      if (!a.glass || a.open || f.windows[a.b.id]) continue;
+      const dz = g.z - a.z,
+        dx = g.x - a.x;
+      if (
+        Math.abs(dx) > 4 ||
+        Math.abs(dz) > 10 ||
+        Math.abs(dz) < 2.8 ||
+        Math.abs(angleDiff(g.yaw, Math.atan2(dx, dz))) > 0.51
+      )
+        continue;
+      const z = a.z - Math.sign(dz) * 0.88;
+      const d = Math.hypot(dx, g.z - z);
+      if (
+        collides(a.x, z, 0.48) ||
+        wallDist(g.x, g.z, -dx / d, (z - g.z) / d, d, 0, 1.3, null, a.wall) < d - 0.04
+      )
+        continue;
+      const watcher = terrorSpawn("peniru", a.x, z);
+      watcher.windowTime = 2.45;
+      watcher.trick = 1.8;
+      f.windows[a.b.id] = 1;
+      stalkerSound(watcher, "knock", 0.85, 0.76);
+      t.peek = 35;
+      t.beat = Math.max(5, t.beat);
+      t.shock = 8;
+      return;
+    }
+  }
+  if (t.beat > 0) return;
+  t.beat = 1.65;
+  const active = enemies.filter((e) => e.terror && !e.dead);
+  if (active.length >= (nightmare ? 5 : 3)) return;
+  if (!active.some((e) => e.nestKey)) {
+    for (const site of t.sites) {
+      if (f.nests[site.key] === 0) continue;
+      const d = delta(site.x, site.z);
+      if (d < 12 || d > 29 || flow[cell(site.x, site.z)] > 23) continue;
+      const nest = terrorSpawn("sarang", site.x, site.z);
+      nest.nestKey = site.key;
+      nest.hp = f.nests[site.key] || nest.max;
+      t.beat = nightmare ? 5 : 9;
+      return;
+    }
+  }
+  const index = f.beat % 6;
+  const kind =
+    !f.hunterDown &&
+    t.hunterIn <= 0 &&
+    !active.some((e) => e.persistentHunter) &&
+    (f.hunter || g.time > (nightmare ? 27 : 72) || g.stage >= 3)
+      ? "pemburu"
+      : ["pengintai", "buta", "peniru", "pemanjat", "pengintai", "buta"][index];
+  const behind = kind === "pengintai" && opt.scares && !g.sneak;
+  for (let i = 0; i < 15; i++) {
+    const yaw = g.yaw + (behind ? PI + (rnd() - 0.5) * 1.7 : (i % 2 ? 1 : -1) * (1.04 + rnd() * 1.8));
+    const d = (behind ? 5.5 : kind === "pemburu" ? 17 : 10) + rnd() * 6;
+    const x = g.x - Math.sin(yaw) * d,
+      z = g.z - Math.cos(yaw) * d;
+    if (
+      Math.abs(x) > 245 ||
+      Math.abs(z) > 245 ||
+      collides(x, z, 0.72) ||
+      flow[cell(x, z)] > 22 ||
+      enemies.some((e) => delta(x, z, e) < 1.44)
+    )
+      continue;
+    if (behind && wallDist(g.x, g.z, (x - g.x) / d, (z - g.z) / d, d, 0, 1.13) < d - 0.1) continue;
+    const e = terrorSpawn(kind, x, z);
+    if (behind) {
+      e.stagger = 0.69;
+      stalkerSound(e, "steps", 0.82, 0.68, 0.54);
+      stalkerSound(e, "stalker", 0.62, 0.81, 0.57);
+      t.shock = 9;
+    }
+    if (kind === "pemburu") {
+      e.persistentHunter = true;
+      e.hp = f.hunter || e.max;
+      f.hunter = e.hp;
+      t.hunterIn = 25;
+      play("titan", 0.62, 0.76);
+      terrorHint("Pemburu · tembak kakinya sebelum menerjang");
+    }
+    f.beat++;
+    t.beat = (nightmare ? 7 : 12) + rnd() * 7 + (g.sneak ? 5 : 0);
+    return;
+  }
+  // No valid unseen approach from this room. Try a different tactic next beat.
+  if (behind) f.beat++;
+}
+function terrorVisual(time) {
+  // Drive the existing indoor light, without adding a shadow or shader pass.
+  if (director.dark > 0 && !opt.calm && indoorLamp) {
+    indoorLamp.color.setHex(0xff6226);
+    indoorLamp.intensity = 9 + 7 * Math.sin(time * 5);
+  }
+}
+
+</script>
+    <script>"use strict";
+
+// Reuse ground-floor lots, their doors, lockers and navigation cells. The
+// extra geometry is local to each block. Nothing here consumes the city seed.
+const districtSites = [
+  [
+    "mini",
+    20,
+    60,
+    "MINIMARKET 24",
+    "KASIR • KEBUTUHAN HARIAN",
+    "#9d2725",
+    "Ambil logistik di kasir. Putuskan alarm dulu di kotak biru agar kawanan tidak datang.",
+  ],
+  [
+    "gang",
+    -60,
+    140,
+    "GANG MELATI",
+    "KAMPUNG • RT 04 / RW 08",
+    "#744129",
+    "Susuri gang dan cari kunci kotak perkakas di jemuran. Buka kotak di ujung seberang.",
+  ],
+  [
+    "masjid",
+    -20,
+    60,
+    "MASJID AN NUR",
+    "POS KESEHATAN • TEMPAT BERLINDUNG",
+    "#195346",
+    "Cari kotak pertolongan. Pulihkan diri dan berlindung 12 detik tanpa menembak.",
+  ],
+  [
+    "apartemen",
+    140,
+    100,
+    "RUSUN CEMPAKA",
+    "BLOK C • UNIT 02",
+    "#334877",
+    "Naiki tangga di blok C. Periksa koper darurat di lantai dua.",
+  ],
+  [
+    "loket",
+    60,
+    20,
+    "MRT • DUKUH",
+    "PINTU B • PERON BAWAH",
+    "#095176",
+    "Lewati gerbang tiket di sisi timur untuk turun ke peron bawah tanah.",
+  ],
+  [
+    "mrt",
+    60,
+    -20,
+    "PERON BAWAH",
+    "MRT • KELUAR LEWAT PINTU B",
+    "#0e415c",
+    "Bergerak senyap menuju panel daya. Tembakan dan langkah cepat membangunkan Si Buta.",
+  ],
+  [
+    "rs",
+    100,
+    20,
+    "RS MERDEKA",
+    "FORENSIK • LABORATORIUM",
+    "#186a67",
+    "Ambil gelang pasien di kamar jenazah lalu cocokkan di laboratorium untuk mendapat serum.",
+  ],
+  [
+    "mal",
+    140,
+    20,
+    "PLAZA NUSANTARA",
+    "ATRIUM • LANTAI 02",
+    "#802454",
+    "Lawan kawanan di atrium. Naiki eskalator dan ambil persediaan di lantai dua.",
+  ],
+  [
+    "spbu",
+    -100,
+    20,
+    "SPBU 31",
+    "BAHAYA • JAUHKAN API",
+    "#a7261d",
+    "Pancing kawanan ke deretan drum lalu tembak dari jauh. Tunggu api padam sebelum memeriksa pompa.",
+  ],
+  [
+    "sekolah",
+    100,
+    100,
+    "SDN 04",
+    "TITIK EVAKUASI • KELAS VI",
+    "#224f75",
+    "Baca daftar evakuasi di kelas. Jika bel berbunyi, putus pandangan lalu sembunyi di lemari hijau.",
+  ],
+].map(([key, x, z, name, sub, color, hint]) => ({ key, x, z, name, sub, color, hint, actions: [] }));
+let districtNow = null,
+  districtClock = 0;
+function districtLabel(title, sub, bg) {
+  return new T.MeshBasicMaterial({
+    map: texture(384, 96, (c) => {
+      c.fillStyle = bg;
+      c.fillRect(0, 0, 384, 96);
+      c.strokeStyle = "#fff5d288";
+      c.lineWidth = 2;
+      c.strokeRect(5, 5, 374, 86);
+      c.textAlign = "center";
+      c.fillStyle = "#fff9de";
+      c.font = "900 43px Arial";
+      c.fillText(title, 192, 52, 348);
+      c.fillStyle = "#ffe199";
+      c.font = "bold 19px Arial";
+      c.fillText(sub, 192, 78, 348);
+    }),
+  });
+}
+function setupDistricts() {
+  for (const site of districtSites) {
+    const b = (site.b = shopRooms.get(lot(site.x, site.z)));
+    b.district = site.key;
+    b.room = site.name;
+    // Replace only the shared furniture of non-mission shops without existing pickups.
+    if (b.props) {
+      scene.remove(b.props);
+      b.props = null;
+    }
+    const outer = (site.outer = group(scene, b.x, 0, b.z));
+    const facade = districtLabel(site.name, site.sub, site.color);
+    for (let i = 0; i < 4; i++) {
+      const front = group(outer);
+      front.rotation.y = (i * PI) / 2;
+      mesh(front, planeG, facade, 0, 4.23, 12.28, 8.84, 1.48);
+      box(front, "!#ffe6a6", 0, 3.455, 12.63, 8.54, 0.045, 0.09);
+      for (const s of [-1, 1]) box(front, site.color, s * 4.7, 4.165, 12.28, 0.43, 1.54, 0.12);
+    }
+    batch(outer);
+    freezeScenery(outer);
+    outer.visible = false;
+    districtInterior(site);
+    site.inner.visible = false;
+  }
+}
+function districtInterior(site) {
+  const { b, key } = site,
+    p = (site.inner = group(scene, b.x, 0, b.z));
+  const metal = 0x31393b,
+    ivory = 0xc2bba3,
+    teal = 0x27716b,
+    ink = 0x171b21;
+  const A = [-1, 1],
+    rack = (x, z, y = 0) => group(p, x, y, z);
+  // Counter blocks already have solid bounds from buildShop. Most new
+  // furniture fits inside those bounds and keeps the four aisles open.
+  function signAt(text, sub, x, y, z, w, angle = 0, color = site.color) {
+    const m = districtLabel(text, sub, color);
+    const tag = group(p, x, y, z);
+    tag.rotation.y = angle;
+    box(tag, ink, 0, 0, 0, w + 0.13, w * 0.25 + 0.105, 0.09);
+    for (const s of A) {
+      const suspension = (y > 5 ? deckHeight + 3.45 : 4.62) - y;
+      box(tag, metal, s * w * 0.39, suspension / 2, 0, 0.047, suspension, 0.047);
+    }
+    for (const s of A) mesh(tag, planeG, m, 0, 0, s * 0.05, w, w * 0.25).rotation.y = s < 0 ? PI : 0;
+  }
+  function switchBox(x, z, side) {
+    const q = rack(x, z);
+    box(q, 0x205373, 0, 1.299, 0, 0.83, 0.962, 0.37);
+    box(q, 0x121e2a, 0, 1.38, 0.205 * side, 0.647, 0.374, 0.064);
+    for (let j = -1; j <= 1; j++)
+      box(q, j === -1 ? "!#ff4331" : "!#ffd66a", j * 0.166, 1.393, 0.263 * side, 0.106, 0.229, 0.071);
+    box(q, 0xe8c379, 0, 0.992, 0.214 * side, 0.61, 0.092, 0.033);
+  }
+  function marker(id, x, z, y = 0) {
+    const obj = group(scene, b.x + x, y + 1.77, b.z + z);
+    box(obj, "!#65f8df", 0, 0, 0, 0.144, 0.144, 0.144).rotation.z = PI / 4;
+    box(obj, "!#edfff5", 0, -0.195, 0, 0.032, 0.116, 0.032);
+    batch(obj);
+    obj.visible = false;
+    site.actions.push({ id, x: b.x + x, z: b.z + z, y, obj });
+  }
+  const cabinet = (x, z, tint, h = 1.22) => {
+    const q = rack(x, z);
+    box(q, tint, 0, 0.17 + h * 0.5, 0, 4.22, h, 3.26);
+    box(q, ivory, 0, 0.19 + h, 0, 4.27, 0.068, 3.29);
+    for (const s of A) box(q, metal, 0, 0.24, s * 1.64, 4.15, 0.086, 0.023);
+    return q;
+  };
+  const crate = (x, y, z) => {
+    box(p, 0x735d38, x, y + 0.32, z, 1.06, 0.64, 0.8);
+    for (const s of A) box(p, ink, x + s * 0.342, y + 0.332, z, 0.09, 0.682, 0.819);
+    box(p, "!#5ef4c1", x, y + 0.678, z, 0.54, 0.04, 0.32);
+  };
+  flat(p, key === "masjid" ? 0x265849 : key === "mrt" ? 0x18252d : 0x505857, 0, 0.172, 0, 23.6, 23.6);
+  for (let j = -5; j <= 5; j++) {
+    flat(
+      p,
+      key === "masjid" ? 0xcca655 : 0x30373a,
+      j * 2,
+      0.184,
+      0,
+      key === "masjid" ? 0.079 : 0.021,
+      23.6,
+    );
+    if (key !== "masjid") flat(p, 0x30373a, 0, 0.185, j * 2, 23.6, 0.021);
+  }
+  for (const s of A)
+    for (const a of A) {
+      const x = a * 6.72,
+        z = s * 6.4;
+      box(p, metal, x, 4.555, z, 3.51, 0.131, 0.435);
+      box(
+        p,
+        key === "mrt" ? "!#327672" : key === "masjid" ? "!#ffe5a7" : "!#b6ddd8",
+        x,
+        4.48,
+        z,
+        3.33,
+        0.034,
+        0.38,
+      );
+      if (key === "mini") {
+        if (a === 1 && s === -1) {
+          const q = cabinet(x, z, 0x9a2621, 1.03);
+          box(q, ink, -1.1, 1.44, 0.83, 0.65, 0.43, 0.83);
+          box(q, "!#8ffeee", -1.435, 1.5, 0.84, 0.042, 0.21, 0.56);
+          box(q, 0xf6ca46, -0.96, 1.253, -0.27, 1.48, 0.045, 0.94);
+        } else {
+          const q = cabinet(x, z, 0x303f46, 0.32);
+          for (let tier = 0; tier < 4; tier++) {
+            box(q, ivory, 0, 0.54 + tier * 0.561, 0, 4.23, 0.078, 3.23);
+            for (let k = 0; k < 8; k++)
+              for (const side of A)
+                box(
+                  q,
+                  [0x8c2819, 0xb78927, 0x356f68, 0xa5afa3, 0x6b3257][(k + tier) % 5],
+                  k * 0.487 - 1.7,
+                  0.805 + tier * 0.561,
+                  side * 1.313,
+                  0.416,
+                  0.46,
+                  0.47,
+                );
+          }
+          for (const side of A) box(q, 0xc93523, side * 2, 1.44, 0, 0.18, 2.47, 3.21);
+        }
+      } else if (key === "gang") {
+        const q = cabinet(x, z, a === s ? 0x874d39 : 0x3d7059, 3.93);
+        for (const side of A) {
+          box(q, 0x33221a, side * 2.134, 1.4, 0.38, 0.058, 2.42, 1.03);
+          for (let k = -1; k <= 1; k++)
+            box(q, 0x886044, side * 2.168, 1.48, 0.38 + k * 0.287, 0.04, 1.93, 0.22);
+          box(q, ink, 0, 1.85, side * 1.664, 2.31, 1.53, 0.055);
+          for (let k = -3; k <= 3; k++)
+            box(q, k === 1 ? "!#c29f60" : 0x4e6860, k * 0.307, 1.85, side * 1.71, 0.244, 1.38, 0.042);
+        }
+        box(q, 0x7f3522, 0, 3.31, 0, 4.98, 0.185, 4.26);
+        for (let k = -2; k <= 2; k++)
+          cyl(q, 0x945438, k * 0.592, 3.415, 0, 0.123, 4.22, 0.123).rotation.x = PI / 2;
+      } else if (key === "masjid") {
+        const q = cabinet(x, z, 0x7f4e2f, 0.63);
+        for (const k of [-1.4, 0, 1.4]) {
+          cyl(q, 0xb39959, k, 1.21, 0, 0.48, 0.78, 0.48);
+          cyl(q, 0xdac499, k, 3.029, 0, 0.22, 3.16, 0.22);
+          for (const h of [1.68, 4.31]) cyl(q, 0xaa862e, k, h, 0, 0.41, 0.21, 0.41);
+        }
+        for (const side of A)
+          for (let l = -2; l <= 2; l++)
+            box(q, side === s ? teal : 0x9c6831, l * 0.66, 0.995, side, 0.58, 0.33, 0.39);
+        for (let row = 0; row < 4; row++) {
+          flat(p, 0xc6a15a, a * (row * 2 + 1), 0.198, s * 2, 1.78, 2.6);
+          flat(p, 0x1d503a, a * (row * 2 + 1), 0.202, s * 2, 1.674, 2.48);
+        }
+      } else if (key === "apartemen" || key === "mal") {
+        if (a === 1 && s === -1) {
+          const q = rack(x, z);
+          for (let k = 0; k < 13; k++) {
+            const h = 0.26 + k * 0.321;
+            box(q, metal, k * 0.325 - 1.942, 0.16 + h * 0.5, 0, 0.34, h, 3.15);
+            box(
+              q,
+              k % 3 || key === "mal" ? 0xb3a789 : 0xf5a83a,
+              k * 0.325 - 1.942,
+              0.17 + h,
+              0,
+              0.33,
+              0.028,
+              3.16,
+            );
+          }
+          for (const side of A) {
+            box(q, 0x3c5158, 0, 2.633, side * 1.57, 5.74, 0.71, 0.109).rotation.z = 0.785;
+            box(q, "!#63d6d3", 0, 3.07, side * 1.575, 5.78, 0.055, 0.121).rotation.z = 0.785;
+          }
+        } else if (key === "mal") {
+          const q = cabinet(x, z, a === 1 ? 0x8c3768 : teal, 0.91);
+          for (const k of [-1, 0, 1]) {
+            cyl(q, metal, k, 1.78, 0, 0.069, 1.42, 0.069);
+            box(q, [0xa7342a, 0x3c4d65, ivory][k + 1], k, 2.03, 0, 0.68, 0.846, 0.348);
+            ball(q, 0xa5a197, k, 2.748, 0, 0.436, 0.535, 0.422);
+          }
+          box(q, 0x74203a, 0, 3.446, 0, 4.31, 0.27, 3.34);
+        } else {
+          const q = cabinet(x, z, 0x835c3d, 0.51);
+          box(q, 0x687776, 0, 0.855, 0, 3.74, 0.26, 2.918);
+          box(q, ivory, -1.26, 1.079, 0, 0.739, 0.236, 2.615);
+          box(q, 0x7f2924, 0.761, 0.994, 0, 1.86, 0.04, 2.786);
+        }
+      } else if (key === "loket" || key === "mrt") {
+        const q = cabinet(x, z, 0x253746, 0.8);
+        if (key === "loket") {
+          for (const k of [-1.5, 0, 1.5]) {
+            box(q, 0x707d84, k, 1.257, 0, 0.498, 0.57, 2.78);
+            box(q, "!#6ee0aa", k, 1.534, -s * 1.19, 0.312, 0.04, 0.191);
+            box(q, 0x284753, k + 0.5, 1.68, 0, 0.645, 0.95, 0.079);
+          }
+        } else {
+          box(q, 0x9da9a7, 0, 2.11, 0, 4.16, 2.731, 3.212);
+          for (const side of A) {
+            box(q, 0x115c6b, 0, 1.408, side * 1.635, 4.12, 0.29, 0.043);
+            for (const k of [-1.22, 0, 1.22]) {
+              box(q, 0x142b32, k, 2.35, side * 1.645, 1.029, 1.184, 0.048);
+              box(q, 0x293e46, k, 2.788, side * 1.675, 0.86, 0.058, 0.015);
+            }
+            box(q, ink, side * 2.099, 2.33, 0, 0.06, 1.34, 2.65);
+            for (const u of A) box(q, "!#a7311d", side * 2.129, 1.375, u * 0.987, 0.079, 0.197, 0.218);
+          }
+          for (const edge of A) flat(p, 0xc79125, x, 0.202, z + edge * 2.04, 4.7, 0.175);
+        }
+      } else if (key === "rs") {
+        const q = cabinet(x, z, s < 0 ? 0x6c797e : 0x30585b, s < 0 ? 2.42 : 0.981);
+        if (s < 0) {
+          for (const side of A)
+            for (const i of [-1, 1])
+              for (let k = 0; k < 3; k++) {
+                box(q, 0x273034, i, 0.65 + k * 0.734, side * 1.665, 1.878, 0.684, 0.041);
+                box(q, 0x768683, i, 0.656 + k * 0.734, side * 1.697, 1.804, 0.607, 0.031);
+                box(q, metal, i, 0.649 + k * 0.734, side * 1.739, 0.483, 0.067, 0.067);
+                box(q, ivory, i + 0.64, 0.806 + k * 0.734, side * 1.733, 0.408, 0.129, 0.029);
+              }
+        } else {
+          for (let k = 0; k < 6; k++) {
+            cyl(q, k % 2 ? "!#58bb9d" : "!#863d3a", -1.46 + k * 0.476, 1.581, 0.45, 0.211, 0.792, 0.211);
+            cyl(q, metal, -1.46 + k * 0.476, 2.032, 0.45, 0.246, 0.132, 0.246);
+          }
+          box(q, ink, 0, 1.761, -0.714, 1.42, 1.136, 0.26);
+          box(q, "!#46a395", 0, 1.811, -0.86, 1.183, 0.817, 0.047);
+        }
+      } else if (key === "spbu") {
+        const q = cabinet(x, z, 0x435958, 0.21);
+        for (const side of A) {
+          box(q, 0xaf2517, side * 0.897, 1.443, 0, 1.193, 2.14, 0.971);
+          for (const face of A) {
+            box(q, ivory, side * 0.897, 1.931, face * 0.507, 1.087, 0.894, 0.068);
+            box(q, "!#80eaaa", side * 0.897, 2.087, face * 0.548, 0.838, 0.252, 0.044);
+            box(q, metal, side * 0.897, 1.711, face * 0.548, 0.838, 0.185, 0.044);
+          }
+          box(q, ink, side * 1.611, 1.398, 0, 0.094, 1.853, 0.162);
+        }
+        box(q, 0xc5371b, 0, 3.559, 0, 5.21, 0.47, 3.88);
+        box(q, "!#f7cda3", 0, 3.282, 0, 4.62, 0.088, 2.794);
+      } else if (key === "sekolah") {
+        const q = rack(x, z);
+        for (const i of A)
+          for (const j of A) {
+            box(q, 0x99662f, i * 0.987, 1.024, j * 0.779, 1.802, 0.131, 0.719);
+            for (const l of A)
+              box(q, metal, i * 0.987 + l * 0.727, 0.583, j * 0.779, 0.099, 0.812, 0.127);
+            box(q, 0x825129, i * 0.987, 0.493, j * 0.779 + 0.472, 1.562, 0.637, 0.428);
+            box(q, ivory, i * 0.93, 1.1, j * 0.719, 0.563, 0.012, 0.392).rotation.y = 0.31 * i * j;
+          }
+        box(q, 0x684221, 0, 2.52, s * 1.57, 4.12, 1.707, 0.102);
+        box(q, 0x174234, 0, 2.52, s * 1.497, 3.98, 1.561, 0.062);
+        for (let k = 0; k < 7; k++)
+          box(
+            q,
+            ivory,
+            -0.58 + k * 0.11,
+            3 - k * 0.161,
+            s * 1.453,
+            1.35 + (k % 3) * 0.415,
+            0.022,
+            0.011,
+          );
+      }
+    }
+
+  if (key === "mini") {
+    switchBox(-5.5, -4.575, 1);
+    signAt("KASIR 01", "PEMBAYARAN", 6.4, 2.922, -5.42, 3.41);
+    signAt("ALARM", "MATIKAN DI SINI", -5.5, 3, -4.591, 2.72, 0, "#125479");
+    marker("alarm", -5.5, -4.05);
+    marker("kasir", 5.69, -4.09);
+  } else if (key === "gang") {
+    for (const z of [-6.5, 6.5]) {
+      box(p, ink, 0, 3.29, z, 11, 0.028, 0.029);
+      for (let i = -4; i <= 4; i++)
+        box(
+          p,
+          [teal, 0xa56d37, 0x7c323b, ivory][Math.abs(i) % 4],
+          i,
+          2.921,
+          z,
+          0.66,
+          0.79,
+          0.032,
+        ).rotation.z = 0.134 * Math.sin(i);
+      for (const a of A) {
+        const x = a * 3.09;
+        box(p, 0x604431, x, 1.78, z, 0.278, 3.38, 4.13);
+        solid(b.x + x, b.z + z, 0.278, 4.13, 3.47);
+        for (let j = -2; j <= 2; j++)
+          box(p, 0x8a7258, x - a * 0.167, 1.72, z + j * 0.8, 0.05, 3.023, 0.67);
+      }
+    }
+    crate(2.37, 0.166, 7.53);
+    marker("kunci", -1.78, -7.23);
+    marker("alat", 1.42, 7.53);
+    solid(b.x + 2.37, b.z + 7.53, 1.07, 0.82, 0.87);
+  } else if (key === "masjid") {
+    box(p, teal, 5.83, 1.207, -4.971, 0.739, 0.719, 0.64);
+    for (const j of [0, 1])
+      box(p, "!#fcffee", 5.83, 1.207, -4.643, j ? 0.478 : 0.131, j ? 0.131 : 0.478, 0.052);
+    signAt("POS SEHAT", "RELAWAN AN NUR", 6.65, 2.647, -4.51, 3.58);
+    marker("rest", 5.83, -4.04);
+    for (const side of A) {
+      ball(p, 0xe8b24a, side * 4.32, 3.73, 0, 0.633, 0.912, 0.633);
+      cyl(p, metal, side * 4.32, 4.346, 0, 0.071, 0.8, 0.071);
+    }
+  } else if (key === "apartemen" || key === "mal") {
+    const apt = key === "apartemen";
+    signAt(apt ? "TANGGA C" : "ESKALATOR", "NAIK KE LANTAI 2", 6.36, 3.37, -4.06, 3.69);
+    marker("naik", 6.354, -3.78);
+    // An enclosed second level on a real walkable roof. Preserve the western
+    // fire escape, the antenna, and the connection to the sky bridges.
+    const h = deckHeight;
+    for (const s of A) {
+      for (const k of A) {
+        if (k < 0 && s === (apt ? 1 : -1)) continue;
+        const x = k * 4.953,
+          z = s * 9.052;
+        box(p, 0x4c5c65, x, h + 1.67, z, 6.64, 3.34, 0.223);
+        walls.push({
+          l: b.x + x - 3.32,
+          r: b.x + x + 3.32,
+          t: b.z + z - 0.122,
+          b: b.z + z + 0.122,
+          h: h + 3.34,
+          base: h - 0.018,
+        });
+        box(p, 0x142028, x, h + 1.91, z - s * 0.142, 5.61, 1.628, 0.056);
+        for (let j = -2; j <= 2; j++)
+          box(
+            p,
+            j % 3 ? 0x205260 : "!#93753d",
+            x + j * 1.01,
+            h + 1.91,
+            z - s * 0.189,
+            0.92,
+            1.452,
+            0.035,
+          );
+      }
+      box(p, 0x414849, s * 4.56, h + 3.55, 0, 8.62, 0.212, 18.47);
+      box(p, "!#ffe6b8", s * 4.56, h + 3.41, 0, 0.178, 0.07, 14.63);
+    }
+    districtUpper(site, p, apt);
+    signAt(apt ? "UNIT C 02" : "LT 02", "PERSEDIAAN", 4.96, h + 2.279, -8.74, 3.92);
+    signAt("TURUN", "LANTAI DASAR", -0.01, h + 2.51, 8.807, 2.947);
+    marker("turun", 0, 7.7, h);
+    crate(4.84, h, -7.49);
+    walls.push({
+      l: b.x + 4.31,
+      r: b.x + 5.37,
+      t: b.z - 7.9,
+      b: b.z - 7.08,
+      h: h + 0.677,
+      base: h - 0.016,
+    });
+    marker(apt ? "koper" : "paket", 4.84, -6.51, h);
+  } else if (key === "mrt" || key === "loket") {
+    const underground = key === "mrt";
+    signAt(
+      underground ? "KELUAR" : "PERON BAWAH",
+      underground ? "KE LOKET" : "TURUN DI SINI",
+      6.61,
+      3.26,
+      -4.272,
+      3.3,
+    );
+    marker(underground ? "keluar" : "peron", 6.41, -3.75);
+    if (underground) {
+      marker("daya", -7.44, 4.04);
+      signAt("PANEL", "DAYA DARURAT", -7.44, 3.14, 4.46, 3.05, PI);
+      switchBox(-7.44, 4.564, -1);
+      districtTunnel(site, p);
+      for (let j = -5; j <= 5; j++) {
+        box(p, metal, 0, 3.985, j * 2, 23.72, 0.159, 0.172);
+        for (const s of A) box(p, "!#344c57", s * 2.27, 3.806, j * 2, 0.047, 0.106, 2);
+      }
+    }
+  } else if (key === "rs") {
+    signAt("KAMAR JENAZAH", "IDENTIFIKASI", 6.44, 3.26, -4.47, 4.154);
+    signAt("LAB 04", "ANALISIS SAMPEL", -7.44, 3.26, 4.47, 3.5, PI);
+    marker("gelang", 6.41, -4.07);
+    marker("lab", -7.44, 4.07);
+  } else if (key === "sekolah") {
+    signAt("DAFTAR HADIR", "KELAS VI B", 6.66, 2.27, -4.43, 3.35);
+    marker("absen", 6.39, -4.05);
+  } else if (key === "spbu") {
+    site.drums = [];
+    for (const x of [-6, -2, 2, 6]) {
+      solid(b.x + x, b.z - 3.5, 0.8, 0.8, 1.18);
+      site.drums.push(fuelSite(walls.at(-1), b.x + x, b.z - 3.5, false, false, true));
+    }
+    signAt("POMPA 04", "DARURAT", 6.76, 2.933, 4.51, 3.44, PI);
+    marker("pompa", 6.7, 4.155);
+  }
+  batch(p);
+  freezeScenery(p);
+}
+function resetDistricts(cp) {
+  g.field.district = { ...cp?.field?.district };
+  g.sheltered = 0;
+  districtNow = null;
+  districtClock = 0;
+  for (const site of districtSites) site.delay = 0;
+}
+function districtVisual(t) {
+  const v = camera.position;
+  for (const site of districtSites) {
+    const d = (site.x - v.x) ** 2 + (site.z - v.z) ** 2;
+    site.outer.visible = d < 2500;
+    site.inner.visible = d < 1050;
+    if (site.warning)
+      site.warning.visible = site === districtNow && (districtClock > 0.8 || site.delay > 12.4);
+    for (const a of site.actions) {
+      a.obj.visible = d < 470 && (!g.field.district?.[a.id] || a.id === "absen");
+      if (a.obj.visible) {
+        a.obj.rotation.y = t * 2;
+        a.obj.position.y = a.y + 1.737 + (opt.calm ? 0 : 0.073 * Math.sin(t * 3));
+      }
+    }
+  }
+  if (districtNow?.key === "mrt" && !g.field.district?.daya) {
+    indoorLamp.intensity = 2;
+    ambient.intensity *= 0.22;
+    scene.fog.density = 0.109;
+    scene.fog.color.setRGB(0.001, 0.008, 0.012);
+  }
+  if (
+    g.y >= deckHeight &&
+    (districtNow?.key === "apartemen" || districtNow?.key === "mal") &&
+    Math.abs(g.x - districtNow.x) < 8.38 &&
+    Math.abs(g.z - districtNow.z) < 9.04
+  )
+    rainMesh.visible = false;
+}
+function districtRush(n, buta = false) {
+  if (g.runMode === "horde") return;
+  for (let j = 0; j < n && enemies.length < (mobile ? 22 : 30); j++) {
+    if (buta && typeof terrorSpawn === "function") {
+      const s = g.z < districtNow.z ? 1 : -1;
+      terrorSpawn("buta", districtNow.x + (j ? 1 : -1), districtNow.z + 9 * s);
+    } else spawn(true, j % 2);
+  }
+}
+function districtTick(dt) {
+  const b = roomAt(g.x, g.z);
+  const s = b?.district ? districtSites.find((a) => a.b === b) : null;
+  const f = (g.field.district ??= {});
+  if (districtNow !== s) {
+    districtNow = s;
+    districtClock = 0;
+    if (s) {
+      if (!g.radio) radio(s.name + " · " + s.hint, 5);
+      if (s.key === "mal" && !f.rush) {
+        f.rush = 1;
+        districtRush(5);
+        play("roar", 0.78, 0.73);
+        note("Kawanan di atrium!", 2);
+      }
+    }
+  }
+  if (g.sheltered) {
+    g.sheltered = s?.key === "masjid" && !g.kick && !g.slash ? Math.max(0, g.sheltered - dt) : 0;
+    if (g.sheltered) {
+      g.safe = Math.max(g.safe, 0.25);
+      g.noise = 0;
+    }
+  }
+  if (!s) return;
+  s.delay = Math.max(0, s.delay - dt);
+  if (s.key === "mrt" && !s.delay) {
+    if (g.kick > 0.2 || g.dash || g.noise >= 40) districtClock = 1.8;
+    else if (!g.sneak && g.bob !== s.lastBob) {
+      if (districtClock < 0.8 && districtClock + dt >= 0.8)
+        note("Langkahmu bergema · bergerak senyap", 1.25);
+      districtClock += dt;
+    } else districtClock = Math.max(0, districtClock - dt * 0.75);
+    s.lastBob = g.bob;
+    if (districtClock >= 1.78) {
+      districtClock = 0;
+      s.delay = 16;
+      play("stalker", 0.76, 0.91);
+      note("Si Buta mendengar langkahmu!", 2);
+      districtRush(2, true);
+    }
+  }
+}
+const districtLabels = {
+  alarm: "Putus alarm",
+  kasir: "Ambil logistik",
+  kunci: "Ambil kunci",
+  alat: "Buka perkakas",
+  rest: "Berlindung",
+  naik: "Naik ke lantai 2",
+  turun: "Turun ke lobi",
+  koper: "Buka koper",
+  paket: "Ambil persediaan",
+  keluar: "Kembali ke loket",
+  peron: "Turun ke peron",
+  daya: "Pulihkan daya",
+  gelang: "Periksa jenazah",
+  lab: "Uji di lab",
+  absen: "Baca daftar",
+  pompa: "Periksa pompa",
+};
+function districtAction() {
+  if (g.hiding || g.climbing || g.shock || g.air) return null;
+  const b = roomAt(g.x, g.z);
+  if (!b?.district) return null;
+  const site = districtSites.find((s) => s.b === b);
+  const item = site.actions.find(
+    (a) =>
+      Math.abs(g.y - a.y) < 0.3 &&
+      delta(a.x, a.z) < 2.63 &&
+      (!g.field.district?.[a.id] || a.id === "absen"),
+  );
+  if (!item) return null;
+  return { label: districtLabels[item.id], run: () => useDistrict(site, item.id) };
+}
+function useDistrict(site, id) {
+  const f = (g.field.district ??= {});
+  if (["naik", "turun", "keluar", "peron"].includes(id)) {
+    if (typeof escort !== "undefined" && escort) return note("Antar warga ke posko dulu");
+    const up = id === "naik",
+      down = id === "turun";
+    const target =
+      up || down ? site : districtSites.find((s) => s.key === (id === "keluar" ? "loket" : "mrt"));
+    const x = target.x + (up ? 0.08 : down ? 3.1 : 2.24),
+      z = target.z + (up ? 4.22 : down ? -2.35 : -2.54),
+      y = up ? deckHeight : 0;
+    if (collides(x, z, 0.36, y)) return note("Jalur terhalang");
+    Object.assign(g, { x, z, y, vy: 0, pitch: 0, yaw: up ? -0.22 : down ? PI : 2.21, safe: 1.24 });
+    if (g.field.track === "b" + site.b.id) g.field.track = "b" + target.b.id;
+    lastCell = -1;
+    field();
+    play("steps", 0.44, 0.89);
+    return note(up ? "Lantai 2 · cek peti hijau" : down ? "Lantai dasar" : target.name, 2);
+  }
+  if (id === "absen" && f.absen)
+    return radio(
+      "WALI KELAS · 31 anak sudah naik bus. Foto kelas masih berisi 32 wajah. Yang terakhir ada di lemari.",
+      6,
+    );
+  if (f[id]) return;
+  if (id === "alat" && !f.kunci) return note("Cari kunci di jemuran seberang");
+  if (id === "lab" && !f.gelang) return note("Periksa kamar jenazah dulu");
+  if (id === "pompa" && !site.drums.every((d) => d.spent && !d.burn))
+    return note("Ledakkan semua drum dan tunggu api padam", 2);
+  f[id] = 1;
+  play("reload", 0.35, 1.23);
+  let text = "";
+  if (id === "alarm") text = "Alarm kasir mati";
+  if (id === "kunci") text = "Kunci perkakas · cari peti di ujung gang";
+  if (id === "gelang") text = "Gelang 217 · bawa ke Lab 04";
+  if (id === "rest") {
+    g.sheltered = 12;
+    g.hp = g.stamina = 100;
+    g.noise = 0;
+    g.safe = 1;
+    if (g.field.survival) g.field.survival.infection = 0;
+    text = "Pulih · berlindung 12 dtk tanpa menyerang";
+  }
+  if (id === "kasir" && !f.alarm) {
+    g.noise = 100;
+    play("radiofx", 0.73, 1.76);
+    districtRush(3);
+    text = "Alarm menyala!";
+  }
+  if (id === "lab") {
+    text = "Identitas cocok · antivirus +1";
+    const bag = g.field.survival?.stash;
+    if (!bag) g.med = Math.min(5, g.med + 1);
+    else if (typeof packLoad !== "function" || packLoad({ ...bag, serum: bag.serum + 1 }) <= 8)
+      bag.serum++;
+    else {
+      g.field.survival.infection = 0;
+      text = "Tas penuh · antivirus langsung dipakai";
+    }
+  }
+  if (id === "absen") {
+    radio(
+      "WALI KELAS · 31 anak sudah naik bus. Foto kelas masih berisi 32 wajah. Yang terakhir ada di lemari.",
+      6,
+    );
+    play("clang", 0.76, 1.79);
+    districtRush(3);
+    text = "Bel berbunyi · sembunyi di lemari";
+  }
+  if (id === "daya") {
+    if (g.field.survival) g.field.survival.battery = 100;
+    text = "Daya peron pulih";
+  }
+  if (["pompa", "kasir", "alat", "koper", "paket"].includes(id)) {
+    resupply(0.56);
+    g.field.parts++;
+    const count = typeof addSupply === "function" ? addSupply(2) : 0;
+    text = (text ? text + " · " : "") + "Amunisi & komponen +1" + (count ? " · bahan +" + count : "");
+  }
+  if (g.field.track === "b" + site.b.id && districtDone(site.key)) {
+    g.field.track = null;
+    plotRoute();
+  }
+  if (!g.runMode || g.runMode === "story" || g.runMode === "nightmare") saveProgress(site.b);
+  note(text, 2.55);
+}
+const districtFinish = {
+  mini: "kasir",
+  gang: "alat",
+  masjid: "rest",
+  apartemen: "koper",
+  loket: "daya",
+  mrt: "daya",
+  rs: "lab",
+  mal: "paket",
+  spbu: "pompa",
+  sekolah: "absen",
+};
+function districtDone(key) {
+  return !!g.field.district?.[districtFinish[key]];
+}
+function districtTask(b) {
+  const key = b.district;
+  if (Math.max(Math.abs(g.x - b.x), Math.abs(g.z - b.z)) > 12) return "Masuk ke " + b.room;
+  const f = g.field.district || {};
+  if (districtDone(key)) return g.y >= 4 ? "Turun ke lobi" : "Periksa peti di tengah";
+  switch (key) {
+    case "mini":
+      return f.alarm ? "Ambil logistik di kasir" : "Cari panel alarm biru";
+    case "gang":
+      return f.kunci ? "Buka peti perkakas" : "Cari kunci di jemuran";
+    case "masjid":
+      return "Dekati pos kesehatan";
+    case "mal":
+      return g.y >= 4 ? "Buka peti lantai 2" : "Naiki eskalator";
+    case "apartemen":
+      return g.y >= 4 ? "Cari koper unit C 02" : "Cari tangga C";
+    case "loket":
+      return "Turun lewat gerbang tiket";
+    case "mrt":
+      return "Mengendap ke panel daya";
+    case "rs":
+      return f.gelang ? "Bawa gelang ke Lab 04" : "Cari kamar jenazah";
+    case "spbu": {
+      const { drums } = districtSites.find((s) => s.key === key);
+      return drums.some((d) => !d.spent)
+        ? "Tembak drum dari jauh"
+        : drums.some((d) => d.burn)
+          ? "Tunggu api padam"
+          : "Periksa pompa 04";
+    }
+    case "sekolah":
+      return "Baca daftar kelas VI B";
+    default:
+      return "Periksa " + b.room;
+  }
+}
+function districtLeads() {
+  return districtSites
+    .filter((s) => s.key !== "mrt")
+    .map(
+      (s) =>
+        '<button data-go="b' +
+        s.b.id +
+        '" class="' +
+        (g.field.track === "b" + s.b.id ? "active" : "") +
+        '"><span>' +
+        (districtDone(s.key) ? "SELESAI" : "JELAJAH") +
+        "　/　" +
+        Math.round(delta(s.x, s.z)) +
+        " m</span>" +
+        s.name +
+        "<small>" +
+        s.hint +
+        "</small></button>",
+    )
+    .join("");
+}
+function mapDistricts(c, big) {
+  c.save();
+  c.fillStyle = "#80dafa";
+  c.textAlign = "center";
+  c.font = "bold 7px Arial";
+  for (const s of districtSites) {
+    if (!big && delta(s.x, s.z) > 43) continue;
+    if (big) c.fillText(s.name, s.x, s.z + 7, 31);
+    else c.fillRect(s.x - 1.3, s.z - 1.3, 2.6, 2.6);
+  }
+  c.restore();
+}
+
+function districtUpper(site, p, apt) {
+  const q = group(p, 0, deckHeight, 0);
+  function raised(x, z, w, d, h) {
+    walls.push({
+      l: site.x + x - w / 2,
+      r: site.x + x + w / 2,
+      t: site.z + z - d / 2,
+      b: site.z + z + d / 2,
+      h: deckHeight + h,
+      base: deckHeight - 0.02,
+    });
+  }
+  flat(q, apt ? 0x82472a : 0x586565, 1, 0.032, 0, 14, 16.9);
+  for (let i = -7; i <= 7; i++) flat(q, 0x21272a, 1, 0.042, i, 14, 0.023);
+  // Balconies leave both the ladder approach and the emergency footbridge clear.
+  for (const side of [-1, 1]) {
+    const x = 8.32 * side;
+    for (let j = -3; j <= 3; j++) {
+      if (side < 0 && j === -2) continue;
+      box(q, 0x293943, x, 1.63, j * 2.59, 0.182, 3.31, 0.17);
+      box(q, 0x3d5358, x, 0.462, j * 2.59, 0.233, 0.924, 2.61);
+      box(q, 0xa5a29b, x, 1.06, j * 2.59, 0.201, 0.116, 2.61);
+      box(q, 0x304253, x, 3.132, j * 2.59, 0.265, 0.547, 2.61);
+      raised(x, j * 2.59, 0.248, 2.61, 1.11);
+    }
+    const unit = group(q, side * 4.94, 0, -2.6);
+    if (apt) {
+      box(unit, 0x844e2e, 0, 0.314, 0, 3.6, 0.524, 2.81);
+      box(unit, 0xb0a695, 0, 0.661, 0, 3.4, 0.19, 2.698);
+      for (const k of [-1, 1]) box(unit, 0xeae0bf, side * 1.214, 0.825, k * 0.646, 0.68, 0.156, 1.147);
+      box(unit, side === 1 ? 0x29495c : 0x803f32, -side * 0.62, 0.814, 0, 2.22, 0.14, 2.751);
+      for (let j = -3; j <= 3; j++)
+        box(unit, 0xd4bb88, -side * 0.62, 0.89, j * 0.374, 2.214, 0.029, 0.052);
+      box(unit, 0x5e3826, side * 1.74, 0.677, 0, 0.176, 1.37, 2.891);
+      raised(side * 4.94, -2.6, 3.63, 2.81, 0.881);
+    } else {
+      box(unit, 0x713545, 0, 0.481, 0, 3.472, 0.89, 2.031);
+      box(unit, 0xbaab80, 0, 0.993, 0, 3.62, 0.093, 2.13);
+      for (const k of [-1, 1]) box(unit, 0x313948, k * 1.51, 1.84, 0, 0.113, 1.87, 0.126);
+      for (let j = -4; j <= 4; j++) {
+        box(unit, j % 2 ? 0x782746 : 0xe9cb83, j * 0.431, 2.763, 0, 0.434, 0.17, 2.58);
+        cyl(unit, j % 3 ? 0xac6f34 : 0xa39b87, j * 0.323, 1.177, 0.49, 0.18, 0.33, 0.18);
+      }
+      raised(side * 4.94, -2.6, 3.57, 2.1, 1.07);
+    }
+  }
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 5; i++) {
+      const x = side * (1.31 + i * 0.79);
+      box(q, 0xbeb191, x, 1.445, 2.278, 0.156, 2.852, 0.365);
+      box(q, apt ? 0x42625c : 0x6d3849, x, 2.88, 2.278, 0.811, 0.395, 0.42);
+      raised(x, 2.278, 0.164, 0.383, 2.88);
+    }
+  }
+}
+function districtTunnel(site, p) {
+  // A ribbed tunnel with suspended cables, edge lights, a line diagram and
+  // rails buried underneath the trains. Leave the central corridor walkable.
+  const line = districtLabel("MRT • PERON 2", "BLOK M     ●━━●━━●     DUKUH", "#124059");
+  for (const side of [-1, 1]) {
+    for (let j = -1; j <= 1; j++) {
+      const z = j * 7.8;
+      box(p, 0x23343c, side * 9.8, 1.7, z, 0.417, 3.42, 0.451);
+      box(p, 0x537381, side * 9.027, 3.645, z, 2.396, 0.232, 0.493).rotation.z = -0.782 * side;
+    }
+    for (let n = 0; n < 4; n++)
+      cyl(
+        p,
+        n === 1 ? 0x754428 : 0x17202a,
+        side * 3 + n * 0.213,
+        3.838,
+        0,
+        0.102,
+        23.52,
+        0.102,
+      ).rotation.x = PI / 2;
+    for (const i of [-1, 1]) {
+      const x = i * 6.72,
+        z = side * 6.4;
+      for (const k of [-1, 1]) box(p, 0x898880, x, 0.225, z + k * 1.72, 8.118, 0.125, 0.103);
+      for (let j = -5; j <= 5; j++) box(p, 0x312525, x + j * 0.604, 0.19, z, 0.208, 0.094, 3.79);
+      for (let j = -2; j <= 2; j++)
+        box(p, "!#eea83a", x + j * 0.86, 0.201, z - side * 2.33, 0.504, 0.024, 0.065);
+      box(p, 0x153e4d, x, 2.972, z - side * 1.688, 4.215, 0.187, 0.063);
+      mesh(p, planeG, line, x, 3.251, z - side * 1.76, 2.045, 0.501).rotation.y = side === 1 ? PI : 0;
+      for (let j = -1; j < 2; j++) {
+        const dx = x + 1.22 * j;
+        box(p, 0x0c1218, dx, 2.294, z - side * 1.685, 0.556, 0.751, 0.059);
+        ball(p, 0x111722, dx, 2.701, z - side * 1.699, 0.338, 0.397, 0.133);
+      }
+    }
+    flat(p, 0xd09735, side * 3.072, 0.191, 0, 0.218, 23.12);
+    for (let n = -4; n <= 4; n++) flat(p, 0x80551e, side * 3.072, 0.197, n * 2.518, 0.24, 0.106);
+  }
+  // Amber strips turn red as the player's footsteps build up, before a hunt.
+  const warning = (site.warning = group(scene, site.x, 0, site.z));
+  for (const side of [-1, 1])
+    for (let n = -4; n <= 4; n++)
+      box(warning, "!#e33122", side * 2.213, 3.64, n * 2.51, 0.137, 0.093, 1.945);
+  batch(warning);
+  freezeScenery(warning);
+  warning.visible = false;
+}
+
+</script>
+    <script>"use strict";
+const kitRecipes = {
+  serum: ["Antivirus", 3],
+  cell: ["Baterai", 1],
+  molotov: ["Molotov", 2],
+  trip: ["Ranjau", 2],
+  lure: ["Umpan", 1],
+};
+const handTools = [
+  { ...blades[0] },
+  {
+    name: "Golok",
+    delay: 0.48,
+    wind: 0.145,
+    damage: 134,
+    range: 2.56,
+    arc: 1.12,
+    cost: 7,
+    push: 0.46,
+    targets: 3,
+  },
+  {
+    name: "Celurit",
+    delay: 0.39,
+    wind: 0.129,
+    damage: 119,
+    range: 2.28,
+    arc: 1.41,
+    cost: 6,
+    push: 0.32,
+    targets: 4,
+  },
+  {
+    name: "Linggis",
+    delay: 0.64,
+    wind: 0.22,
+    damage: 189,
+    range: 2.55,
+    arc: 0.7,
+    cost: 13,
+    push: 0.91,
+    targets: 1,
+  },
+  {
+    name: "Bambu runcing",
+    delay: 0.52,
+    wind: 0.16,
+    damage: 132,
+    range: 3.96,
+    arc: 0.34,
+    cost: 8,
+    push: 0.78,
+    targets: 2,
+  },
+];
+let kitWood, kitFire, kitMetal, kitAmmo;
+const kit = () => g.field.survival;
+const packLoad = (s) =>
+  Object.keys(s).reduce((n, k) => n + Math.ceil(s[k] / (k === "scrap" ? 3 : 2)), 0);
+function setupKit() {
+  setupMechanism();
+  kitWood = fuelPool(boxG, mat(0x87522f), 96);
+  kitFire = fuelPool(boxG, mat("!#ff912b"), 96);
+  kitMetal = fuelPool(boxG, mat(0x373e41), 64);
+  kitAmmo = weapons.map((w) => w.size || 0);
+  for (let i = 3; i <= 6; i++) makeBlade(i);
+  for (const m of ["silencer", "scope", "mag"]) {
+    const p = group(gun);
+    p.userData.attachment = m;
+    if (m === "mag") {
+      box(p, 0x414538, 0, -0.235, -0.31, 0.1, 0.32, 0.145).rotation.x = 0.13;
+      for (let i = 0; i < 4; i++) box(p, 0x171e1a, 0, -0.31 - i * 0.021, -0.317, 0.106, 0.009, 0.151);
+    } else {
+      const scope = m === "scope",
+        y = scope ? 0.176 : 0.04;
+      for (let j = 0; j < 7; j++)
+        cyl(
+          p,
+          j === 6 && scope ? "!#479ba1" : j % 2 ? 0x313535 : 0x12191b,
+          0,
+          y,
+          j * 0.036,
+          0.088 + (scope && j > 4 ? 0.021 : 0),
+          0.036,
+          0.093,
+        ).rotation.x = PI / 2;
+      if (scope) box(p, 0x151617, 0, 0.101, 0.097, 0.064, 0.1, 0.14);
+    }
+    batch(p);
+  }
+}
+function resetSurvival(cp) {
+  const hard = g.runMode === "nightmare",
+    old = cp?.field?.survival;
+  g.field.survival = {
+    infection: 0,
+    battery: 100,
+    base: null,
+    rank: 0,
+    boards: {},
+    mods: {},
+    tool: 0,
+    lost: {},
+    records: {},
+    stash: {
+      scrap: hard ? 1 : 3,
+      serum: hard ? 0 : 1,
+      cell: hard ? 1 : 2,
+      molotov: 0,
+      trip: 0,
+      lure: 1,
+    },
+    ...(old ? JSON.parse(JSON.stringify(old)) : {}),
+  };
+  g.devices = [];
+  g.casings = [];
+  g.cover = 0;
+  g.recovery = 0;
+  g.examine = 0;
+  g.slide = false;
+  g.crouch = 0;
+  changeTool(kit().tool);
+  for (let i = 0; i < 6; i++) {
+    weapons[i].size = kitAmmo[i] + (kit().mods[i]?.mag ? Math.ceil(kitAmmo[i] * 0.5) : 0);
+    g.ammo[i] = weapons[i].size;
+    if (hard) g.reserve[i] = Math.floor(g.reserve[i] * 0.37);
+  }
+  if (hard) g.med = 1;
+}
+function changeTool(i) {
+  kit().tool = i;
+  Object.assign(blades[0], handTools[i]);
+  weaponRoles[6] = i
+    ? handTools[i].range + " m · " + handTools[i].cost + " stamina"
+    : "Tusuk cepat · gratis";
+}
+function addSupply(count = 1) {
+  const s = kit().stash;
+  let n = 0;
+  while (n < count) {
+    s.scrap++;
+    if (packLoad(s) > 8) {
+      s.scrap--;
+      break;
+    }
+    n++;
+  }
+  return n;
+}
+function equippedMod(k) {
+  return !!kit().mods[g.slot]?.[k];
+}
+function insideBase() {
+  const b = shopRooms.get(kit().base);
+  return !!b && g.y < 0.5 && Math.abs(g.x - b.x) < 10 && Math.abs(g.z - b.z) < 10;
+}
+function damageBarricade(a, amount) {
+  const b = kit().boards,
+    id = a.b.id;
+  if (!b[id]) return false;
+  if ((b[id] -= amount) <= 0) {
+    delete b[id];
+    note("Barikade jebol");
+    play("clang", 0.67, 0.81);
+  }
+  return true;
+}
+function eyeLevel() {
+  return 1.56 + g.y - (g.crouch || 0);
+}
+function sneakSwitch() {
+  g.sneak = !g.sneak;
+  note(g.sneak ? "Mengendap · elak untuk meluncur" : "Berdiri", 1.3);
+}
+function toggleLight() {
+  g.lamp = !g.lamp && kit().battery > 0;
+  note(g.lamp ? "Senter menyala" : kit().battery > 0 ? "Senter mati" : "Baterai habis · buka Tas");
+}
+function exposure() {
+  if (enemies.some((e) => !e.dead && delta(e.x, e.z) < 2.8 && Math.abs(e.floor - g.y) < 1.6)) {
+    const k = kit();
+    k.infection = Math.min(100, k.infection + (g.runMode === "nightmare" ? 18 : 9));
+    if (k.infection >= 70) note("Infeksi " + k.infection + "% · antivirus di Tas", 2);
+  }
+}
+function meleePrompt() {
+  if (g.fire > 0 || g.slash || g.guard || g.hiding || g.climbing || g.air || g.reload) return;
+  for (const e of enemies) {
+    if (
+      e.dead ||
+      e.type >= 3 ||
+      e.terror === "sarang" ||
+      delta(e.x, e.z) > 2.16 ||
+      Math.abs(e.floor - g.y) > 1.2
+    )
+      continue;
+    const a = Math.atan2(g.x - e.x, g.z - e.z);
+    if (Math.abs(angleDiff(g.yaw, a)) > 0.64 || !visibleFromHere(e)) continue;
+    const quiet = g.sneak && (e.sleep || Math.cos(e.yaw - a) < -0.28);
+    if (!quiet && e.hp > e.max * 0.36 && !e.crippled) continue;
+    return {
+      label: quiet ? "Habisi senyap" : "Habisi",
+      run() {
+        g.edge = 0;
+        g.fire = 0.58;
+        g.slash = blades[0].delay;
+        g.contact = 0;
+        g.safe = 0.32;
+        g.punch = 1;
+        strike(e, e.hp + 20, false, true, 6, 1.55);
+        play("blade", 0.51, 0.8);
+        note(quiet ? "Senyap" : "Tumbang", 0.85);
+      },
+    };
+  }
+}
+function bootKick(slide = false) {
+  if (g.hiding || g.climbing || g.air || g.recovery || (!slide && g.stamina < 14)) return;
+  if (!slide) g.stamina -= 14;
+  g.recovery = 0.62;
+  g.punch = 1;
+  play("steps", 0.58, 0.7, false, 1.03, 0, 0.41);
+  for (const e of enemies) {
+    const d = delta(e.x, e.z);
+    if (
+      e.dead ||
+      d > 2.68 ||
+      Math.abs(e.floor - g.y) > 1.3 ||
+      Math.abs(angleDiff(g.yaw, Math.atan2(g.x - e.x, g.z - e.z))) > 0.97 ||
+      !visibleFromHere(e)
+    )
+      continue;
+    strike(e, slide ? 39 : 27, false, false, 6, slide ? 0.4 : 1.1);
+    if (e.type < 3) {
+      e.windup = 0;
+      e.stagger = 0.76;
+      e.pushX = -Math.sin(g.yaw) * 19;
+      e.pushZ = -Math.cos(g.yaw) * 19;
+    }
+  }
+}
+function survivalTick(dt) {
+  const k = kit(),
+    home = insideBase();
+  g.cover = Math.max(0, g.cover - dt);
+  g.crouch += ((g.slide ? 0.88 : g.sneak ? 0.43 : 0) - g.crouch) * Math.min(1, dt * 12);
+  if (g.slide && g.dash < 0.22) {
+    g.slide = false;
+    bootKick(true);
+  }
+  g.recovery = Math.max(0, g.recovery - dt);
+  g.examine = Math.max(0, g.examine - dt);
+  if (home) {
+    k.battery = Math.min(100, k.battery + dt * 4 * k.rank);
+    g.hp = Math.min(100, g.hp + dt * k.rank * 1.7);
+    if (k.rank > 1) k.infection = Math.max(0, k.infection - dt * 2);
+  } else if (g.lamp && !g.hiding) {
+    k.battery = Math.max(0, k.battery - dt * (g.runMode === "nightmare" ? 0.62 : 0.27));
+    if (!k.battery) toggleLight();
+  }
+  if (k.infection >= 100) {
+    g.hp = Math.max(0, g.hp - 2 * dt);
+    if (!g.hp) return endGame(false);
+  }
+  for (let i = g.devices.length - 1; i >= 0; i--) {
+    const a = g.devices[i];
+    a.t -= dt;
+    if (a.trip) {
+      if (!enemies.some((e) => !e.dead && Math.abs(e.floor - a.y) < 1.7 && delta(e.x, e.z, a) < 1.94))
+        continue;
+      blast(a.x, a.z, 292, a.y);
+      g.devices.splice(i, 1);
+      continue;
+    }
+    if (a.t <= 0) {
+      g.devices.splice(i, 1);
+      continue;
+    }
+    if ((a.next -= dt) <= 0) {
+      a.next = 0.46;
+      for (const e of enemies) {
+        const d = Math.max(0.01, delta(a.x, a.z, e));
+        if (
+          !e.dead &&
+          Math.abs(e.floor - a.y) < 1.5 &&
+          d < 3.4 &&
+          wallDist(a.x, a.z, (e.x - a.x) / d, (e.z - a.z) / d, d, 0, a.y + 0.6) >= d - 0.05
+        )
+          strike(e, 39, false, false, 5, 0.9, 0, a.x, a.z);
+      }
+    }
+  }
+}
+function kitVisual() {
+  if (!g.lamp || !kit().battery) torch.intensity = 0;
+  else if (kit().battery < 12) torch.intensity *= 0.6;
+  kitWood.count = kitFire.count = kitMetal.count = 0;
+  for (const id in kit().boards) {
+    const b = shopRooms.get(+id);
+    if (!b || delta(b.x, b.z) > 38 || kitWood.count >= 92) continue;
+    for (const side of [-1, 1]) {
+      const x = b.x - Math.sign(b.x) * 12 + side * 0.18;
+      for (const h of [-1, 1]) fuelInstance(kitWood, x, 1.45, b.z, 0.12, 0.32, 5.1, 0, h * 0.38);
+    }
+  }
+  for (const a of g.devices) {
+    if (a.trip) {
+      fuelInstance(kitMetal, a.x, a.y + 0.21, a.z, 0.51, 0.12, 0.32);
+      fuelInstance(kitFire, a.x, a.y + 0.28, a.z, 0.06, 0.04, 0.06);
+    } else
+      for (let j = 0; j < 14; j++) {
+        const h = (0.3 + 0.33 * (1 + Math.sin(j * 7 + elapsed * 14))) * Math.min(a.t, 1);
+        fuelInstance(
+          kitFire,
+          a.x + Math.sin(j * 2.4) * j * 0.179,
+          a.y + 0.13 + h * 0.5,
+          a.z + Math.cos(j * 2.4) * j * 0.179,
+          0.19,
+          h,
+          0.23,
+          elapsed + j,
+          0.21,
+          0.24,
+        );
+      }
+  }
+  for (const p of [kitMetal, kitFire, kitWood]) {
+    p.visible = !!p.count;
+    if (p.count) p.instanceMatrix.needsUpdate = true;
+  }
+}
+function kitHUD() {
+  const k = kit();
+  setText(
+    "bag",
+    (g.sneak ? "↓ " : "") +
+      (mobile ? "Tas" : "I · Tas") +
+      " " +
+      (k.infection > 0 ? Math.ceil(k.infection) + "%" : !g.lamp ? "○" : Math.ceil(k.battery) + "⚡"),
+  );
+  $("bag").classList.toggle("infected", k.infection >= 70);
+}
+$("bag").onclick = () => openBag();
+
+function openBag(msg = "") {
+  if ((state !== "play" && state !== "paused") || g.climbing || g.hiding || g.shock) return;
+  state = "paused";
+  suspend();
+  const k = kit(),
+    s = k.stash,
+    items = [],
+    room = roomAt(g.x, g.z),
+    a = localAction()?.gate;
+  function button(label, desc, fn, disabled = false) {
+    const id = items.push(fn) - 1;
+    return (
+      '<button data-kit="' +
+      id +
+      '" ' +
+      (disabled ? "disabled" : "") +
+      ">" +
+      label +
+      "<small>" +
+      desc +
+      "</small></button>"
+    );
+  }
+  function playNow(fn) {
+    return () => {
+      resumeGame();
+      fn();
+    };
+  }
+  function keep(t) {
+    if (checkpoint) saveProgress();
+    openBag(t);
+  }
+  function build(type, cost) {
+    if (s.scrap < cost) return;
+    const test = { ...s, scrap: s.scrap - cost, [type]: s[type] + 1 };
+    if (packLoad(test) > 8) return openBag("Tas penuh · pakai satu barang");
+    Object.assign(s, test);
+    keep(kitRecipes[type][0] + " siap");
+  }
+  let h = '<div class="kitGrid">';
+  h += button(g.sneak ? "Berdiri" : "Mengendap", "Z · elak untuk slide", playNow(sneakSwitch));
+  h += button("Tendang", "K · dorong musuh", playNow(bootKick));
+  h += button(
+    g.lamp ? "Matikan senter" : "Nyalakan senter",
+    "U · " + Math.ceil(k.battery) + "%",
+    playNow(toggleLight),
+  );
+  h += button(
+    "Inspeksi",
+    weapons[g.slot].name,
+    playNow(() => {
+      g.examine = 1.65;
+      play("reload", 0.32, 0.8);
+    }),
+  );
+  h += memoryButtons(button);
+  if (a && !a.glass && !a.open && !k.boards[a.b.id])
+    h += button(
+      "Ganjal pintu",
+      "Geser meja · 1 bahan",
+      () => {
+        s.scrap--;
+        k.boards[a.b.id] = 6;
+        keep("Barikade terpasang");
+      },
+      !s.scrap,
+    );
+  if (
+    room &&
+    !room.district &&
+    g.y < 0.4 &&
+    (room.id !== k.base || k.rank < 2) &&
+    g.runMode !== "horde"
+  ) {
+    const upgrade = k.base === room.id;
+    h += button(
+      upgrade ? "Tingkatkan markas" : k.base == null ? "Bangun markas" : "Pindah markas",
+      upgrade ? "Penawar otomatis · 4 bahan" : "Isi daya dan pulihkan HP · 3 bahan",
+      () => {
+        s.scrap -= upgrade ? 4 : 3;
+        k.base = room.id;
+        k.rank = upgrade ? 2 : 1;
+        keep("Markas siap di " + room.room);
+      },
+      s.scrap < (upgrade ? 4 : 3),
+    );
+  }
+  h += "</div><h4>Perbekalan · " + s.scrap + ' bahan</h4><div class="kitGrid">';
+  for (const [id, [title, cost]] of Object.entries(kitRecipes)) {
+    h += button(
+      title + " ×" + s[id],
+      {
+        serum: "Bersihkan infeksi",
+        cell: "Isi penuh",
+        molotov: "Lempar ke depan",
+        trip: "Pasang di kaki",
+        lure: "Umpan tambahan",
+      }[id],
+      () => useKit(id),
+      !s[id],
+    );
+    h += button("Rakit +1", cost + " bahan", () => build(id, cost), s.scrap < cost);
+  }
+  h += '</div><h4>Senjata tangan · slot 7</h4><div class="kitGrid">';
+  handTools.forEach(
+    (w, i) =>
+      (h += button(
+        (k.tool === i ? "✓ " : "") + w.name,
+        w.damage + " dmg · " + w.range + " m",
+        playNow(() => {
+          changeTool(i);
+          swap(6);
+          g.slash = g.contact = 0;
+          g.examine = 1.5;
+          if (checkpoint) saveProgress();
+        }),
+      )),
+  );
+  h += "</div><h4>Modifikasi · " + weapons[g.slot].name + '</h4><div class="kitGrid">';
+  if (g.slot < 5) {
+    for (const [id, label] of [
+      ["silencer", "Peredam"],
+      ["scope", "Optik"],
+      ["mag", "Magazen +50%"],
+    ]) {
+      if (id === "scope" && g.slot === 4) continue;
+      const i = g.slot;
+      h += button(
+        label,
+        equippedMod(id) ? "Terpasang" : "3 bahan",
+        () => {
+          s.scrap -= 3;
+          (k.mods[i] ??= {})[id] = true;
+          if (id === "mag") weapons[i].size += Math.ceil(kitAmmo[i] * 0.5);
+          keep(label + " terpasang");
+        },
+        s.scrap < 3 || equippedMod(id),
+      );
+    }
+  } else h += "Pilih senjata api 1–5.";
+  h +=
+    "</div><p>Periksa gedung untuk bahan. Bangun markas di toko biasa. Ganjal pintu tertutup dari dekat. Infeksi 100% menguras HP.</p>";
+  dialog(
+    "bag",
+    "Tas lapangan",
+    packLoad(s) + "/8 slot  ·  Infeksi " + Math.ceil(k.infection) + "%  ·  " + s.scrap + " bahan",
+    '<div class="kitMsg">' + (msg || (insideBase() ? "Di markas · pemulihan aktif" : "")) + "</div>" + h,
+    [["Kembali", resumeGame]],
+  );
+  for (const b of $("panel").querySelectorAll("[data-kit]")) b.onclick = items[b.dataset.kit];
+}
+function useKit(id) {
+  const k = kit(),
+    s = k.stash;
+  if (!s[id]) return;
+  if (id === "cell") {
+    if (k.battery >= 100) return openBag("Baterai penuh");
+    k.battery = 100;
+    g.lamp = true;
+  }
+  if (id === "serum") {
+    if (!k.infection) return openBag("Tidak ada infeksi");
+    k.infection = 0;
+  }
+  if (id === "trip" || id === "molotov") {
+    if (g.air || g.devices.length >= 6) return openBag("Butuh pijakan dan maksimal 6 perangkat aktif");
+    const trip = id === "trip",
+      dx = -Math.sin(g.yaw),
+      dz = -Math.cos(g.yaw),
+      d = trip ? 0 : wallDist(g.x, g.z, dx, dz, 13, 0, g.y + 1.1) - 0.38;
+    if (!trip && d < 2) return openBag("Terlalu dekat dengan dinding");
+    const x = g.x + d * dx,
+      z = g.z + d * dz;
+    const y = surface(x, z, g.y + 0.2) || 0;
+    g.devices.push({ x, z, y, t: 6, trip, next: 0.45 });
+    if (!trip) blast(x, z, 90, y);
+  }
+  if (id === "lure") {
+    if (g.decoy || g.knocks) return openBag("Tunggu umpan selesai");
+    const cd = g.decoyCD;
+    g.decoyCD = 0;
+    resumeGame();
+    decoy();
+    if (!g.decoy) {
+      g.decoyCD = cd;
+      return;
+    }
+  }
+  s[id]--;
+  if (checkpoint) saveProgress();
+  if (state === "paused") resumeGame();
+  play("reload", 0.44, 1.14);
+  note(kitRecipes[id][0] + " dipakai");
+}
+
+</script>
+    <script>"use strict";
+const lastSignal =
+  "Aku tutup mikrofon. Tiga orang di tenda ikut diam. Ketukan keempat masih terdengar. Dini memutar rekaman dari belakang. Bukan ketukan. Bunyi pintu gerbong menutup. Sari meraih radio. “Dimas, jangan naik. Kami turun.” Saat fajar, kami mengeluarkan tiga puluh satu orang dari peron. Di foto terakhir Dimas, aku menghitung tiga puluh dua bayangan.";
+const recovered = [
+  [
+    "00:43 WIB · CCTV IGD",
+    "Di pintu ambulans, Sari menghitung enam pasien. Bayangannya baru bergerak dua detik setelah dia pergi.",
+  ],
+  [
+    "01:09 WIB · Ponsel Dimas",
+    "Kak, aku di bawah loket. Ada dua Kak Sari. Yang satu manggil nama lengkapku. Yang asli selalu bilang Bungsu.",
+  ],
+  [
+    "01:51 WIB · CCTV peron",
+    "Di kaca gerbong yang kosong, seseorang mengetuk. Sari menulis di embun kaca dari sisi seberang. JANGAN BALAS.",
+  ],
+];
+function fourthSignal() {
+  const f = g.field;
+  return f.secret && f.dual && f.saved.every(Boolean) && kit().records[2] === "diam";
+}
+function memoryButtons(button) {
+  if (arcadeMode()) return "";
+  const total = Object.keys(g.field.checked).length;
+  let html = "";
+  for (let i = 0; i < 3; i++) {
+    if (total < 1 + i * 2) {
+      html += button("Arsip " + (i + 1), "Geledah " + (1 + i * 2) + " gedung", null, true);
+      break;
+    }
+    if (i && !kit().records[i - 1]) break;
+    html += button(kit().records[i] ? "Putar ulang" : "Pulihkan data", recovered[i][0], () =>
+      playMemory(i),
+    );
+  }
+  return html;
+}
+function playMemory(i) {
+  const choices = kit().records[i]
+    ? [["Kembali", () => openBag()]]
+    : [
+        ["Diam dan dengarkan", () => reply("diam")],
+        ["Balas lewat radio", () => reply("balas")],
+      ];
+  function reply(ans) {
+    kit().records[i] = ans;
+    if (ans === "diam") {
+      g.quiet = 22;
+      addSupply(1);
+    } else {
+      g.noise = 100;
+      g.med = Math.min(5, g.med + 1);
+      spawn(true, 1);
+    }
+    if (checkpoint) saveProgress();
+    resumeGame();
+    radio(
+      ans === "diam"
+        ? [
+            "RAKA · Ada suara pintu otomatis di belakangnya. Aku simpan salinannya.",
+            "RAKA · Bungsu. Ibu dulu juga memanggilku begitu.",
+            "SARI · Temukan kaset Ibu. Bawa ketiga saksi ke tenda dan siarkan di dua kanal.",
+          ][i]
+        : "POSKO · Kami dengar. Obat sudah dititipkan. Putuskan sambungan, ada yang mengikuti frekuensimu!",
+      6,
+    );
+  }
+  dialog(
+    "memory",
+    "Arsip " + (i + 1),
+    recovered[i][0],
+    '<canvas width="480" height="190" id="memoryFilm"></canvas><p>' + recovered[i][1] + "</p>",
+    choices,
+  );
+  const canvas = $("memoryFilm"),
+    ctx = canvas.getContext("2d"),
+    begin = performance.now();
+  play("radiofx", 0.52, 0.7);
+  function film(t) {
+    if (!canvas.isConnected || modal !== "memory") return;
+    const time = Math.min(7, (t - begin) * 0.001);
+    const bg = ctx.createRadialGradient(204, 90, 8, 235, 99, 248);
+    bg.addColorStop(0, "#a3beba");
+    bg.addColorStop(1, "#041514");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 480, 190);
+    for (let j = 0; j < 6; j++) {
+      ctx.fillStyle = "#0b2220ac";
+      ctx.fillRect(j * 94 - 28, 22, 76, 72);
+      ctx.fillStyle = "#77928e";
+      ctx.fillRect(j * 94 - 22, 25, 63, 62);
+      ctx.fillStyle = "#172e2c";
+      ctx.fillRect(j * 94 - 33, 14, 4, 123);
+    }
+    for (let j = 0; j < 4; j++) {
+      const x = 73 + time * 45 - j * 63 + i * 17,
+        walk = opt.calm ? 0 : Math.sin(time * 8 + j) * 13;
+      ctx.fillStyle = ctx.strokeStyle = j ? "#122324bb" : "#19251fee";
+      ctx.beginPath();
+      ctx.arc(x, 68, 9, 0, PI * 2);
+      ctx.fill();
+      ctx.fillRect(x - 11, 77, 22, 37);
+      for (const s of [-1, 1]) {
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(x + s * 6, 109);
+        ctx.lineTo(x + s * walk, 145);
+        ctx.moveTo(x + s * 10, 81);
+        ctx.lineTo(x - s * walk, 108);
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = "#01131035";
+    for (let y = 0; y < 190; y += 3) ctx.fillRect(0, y, 480, 1);
+    ctx.fillStyle = "#d9ffff";
+    ctx.font = "12px monospace";
+    ctx.fillText(
+      "CAM 0" + (i + 1) + "   " + recovered[i][0].slice(0, 5) + ":" + chapterNumber(Math.floor(time)),
+      14,
+      18,
+    );
+    if (time < 7) requestAnimationFrame(film);
+  }
+  requestAnimationFrame(film);
+}
+function neighborDanger(n, dt, fear) {
+  n.peril = Math.max(0, (n.peril || 0) + (fear ? dt : -dt * 1.5));
+  if (n.peril < 8 || state !== "play") return false;
+  n.peril = 0;
+  state = "paused";
+  suspend();
+  const choices = [];
+  if (g.med)
+    choices.push([
+      "Pakai 1 medis",
+      () => {
+        g.med--;
+        g.cover = 10;
+        resumeGame();
+      },
+    ]);
+  choices.push(
+    [
+      "Lindungi dengan tubuh · 25 HP",
+      () => {
+        resumeGame();
+        g.cover = 10;
+        g.hp = Math.max(0, g.hp - 25);
+        if (!g.hp) endGame(false);
+      },
+    ],
+    [
+      "Tinggalkan " + n.name + " · permanen",
+      () => {
+        kit().lost[n.id] = true;
+        escort = null;
+        g.field.track = null;
+        saveProgress();
+        plotRoute();
+        resumeGame();
+        radio("POSKO · " + n.name + " gugur. Kami sudah tutup jalur itu.", 5);
+      },
+    ],
+  );
+  dialog(
+    "rescue",
+    "Terluka",
+    n.name + "  /  Evakuasi",
+    "<p>“Tolong. Aku nggak kuat lari lagi.”</p><p>Balut lukanya atau lindungi dia selama sepuluh detik. Jika ditinggalkan, dia tidak akan kembali.</p>",
+    choices,
+    false,
+  );
+  return true;
+}
+
+</script>
+    <script>"use strict";
+const trials = {
+  horde: [
+    "Horde",
+    "Bertahan di sekitar posko. Tiap gelombang makin ramai. Tumbangkan pemburu setiap gelombang ketiga. Pasokan tiba saat jeda.",
+  ],
+  extraction: [
+    "Ekstraksi",
+    "Ambil tiga sampel wabah di minimarket, rumah sakit dan stasiun MRT. Kembali ke titik jemput dan jaga selama 10 detik. Helikopter pergi setelah 9 menit.",
+  ],
+  nightmare: [
+    "Nightmare",
+    "Cerita lengkap dalam satu nyawa. Infeksi lebih cepat, peluru dan bahan langka. Mati berarti ulang dari awal.",
+  ],
+  roam: [
+    "Jelajah bebas",
+    "Jelajahi kota, kawal warga, uji senjata dan tandai lokasi di peta. Tak ada batas waktu.",
+  ],
+};
+function arcadeMode() {
+  return !!g?.runMode && !["story", "nightmare"].includes(g.runMode);
+}
+function chooseTrial() {
+  dialog(
+    "modes",
+    "Pilih tantangan",
+    "Checkpoint cerita tetap aman",
+    '<div class="dossier">' +
+      Object.entries(trials)
+        .map(([id, [title, desc]]) => {
+          const locked = id === "roam" && !read("cleared");
+          return (
+            '<button data-trial="' +
+            id +
+            '" ' +
+            (locked ? "disabled" : "") +
+            "><span>" +
+            (locked
+              ? "TAMATKAN CERITA DAHULU"
+              : id === "horde"
+                ? "REKOR GELOMBANG  " + (read("wave") || 0)
+                : id === "extraction"
+                  ? "09:00  /  TIGA SAMPEL"
+                  : id === "nightmare"
+                    ? "PERMADEATH"
+                    : "SELURUH SENJATA") +
+            "</span>" +
+            title +
+            "<small>" +
+            desc +
+            "</small></button>"
+          );
+        })
+        .join("") +
+      "</div>",
+    [["Kembali", back]],
+  );
+  for (const b of $("panel").querySelectorAll("[data-trial]"))
+    b.onclick = () => startGame(null, b.dataset.trial === "nightmare", b.dataset.trial);
+}
+$("modes").onclick = chooseTrial;
+function startArcade() {
+  updateObjective();
+  beacon.visible = objectiveProp.visible = false;
+  const a = (g.trial = {
+    wave: 0,
+    left: 0,
+    rest: 2,
+    delay: 0,
+    pack: 0,
+    hold: 0,
+    out: false,
+    post: { x: g.x, z: g.z, name: "Titik jemput" },
+    sites: ["mini", "rs", "mrt"].map((key) => districtSites.find((d) => d.key === key)),
+  });
+  if (g.runMode === "roam") {
+    g.field.coil = true;
+    g.field.quests[0] = 1;
+    g.field.survival.stash.scrap = 9;
+  }
+  if (g.runMode === "extraction") {
+    beacon.visible = true;
+    g.yaw = Math.atan2(g.x - a.sites[0].x, g.z - a.sites[0].z);
+  }
+  plotRoute();
+  homeToGame();
+  arcadeInfo();
+}
+function arcadeTarget() {
+  const a = g.trial;
+  if (!a) return points[0];
+  if (g.runMode === "extraction") return a.sites[a.pack] || a.post;
+  if (g.runMode === "roam") return sideGoal() || shelter;
+  return a.post;
+}
+function arcadeInfo() {
+  state = "paused";
+  suspend();
+  const [name, text] = trials[g.runMode];
+  dialog(
+    "arcade",
+    name,
+    "Jakarta  /  " + clockTime(g.time),
+    "<p>" + text + "</p><p>" + arcadeOrder() + "</p>",
+    [
+      ["Lanjutkan", resumeGame],
+      ["Tas lapangan", openBag],
+      ["Peta", () => pauseGame(true)],
+    ],
+  );
+}
+function arcadeOrder() {
+  const a = g.trial;
+  if (g.runMode === "extraction")
+    return a.pack === 3
+      ? "Pertahankan titik · " + Math.ceil(10 - a.hold) + " dtk"
+      : "Masuk ke tengah · sampel " + (a.pack + 1) + "/3";
+  if (g.runMode === "horde")
+    return delta(a.post.x, a.post.z) > 28
+      ? "Kembali ke posko · " + Math.ceil(9 - a.out) + " dtk"
+      : a.rest > 0
+        ? "Gelombang berikut · " + Math.ceil(a.rest) + " dtk"
+        : "Musuh tersisa · " + (a.left + enemies.filter((e) => !e.dead).length);
+  return sideGoal() ? sideTask(sideGoal()) : "Tandai lokasi di peta";
+}
+function arcadeHUD(dest, d) {
+  const name =
+    g.runMode === "horde"
+      ? "Gelombang " + Math.max(1, g.trial.wave)
+      : g.runMode === "roam"
+        ? "Jelajah"
+        : clockTime(Math.max(0, 540 - g.time));
+  setText(
+    "district",
+    name + "  ·  " + (dest.name || dest.room || "Posko") + "  " + Math.round(d) + " m",
+  );
+  setText("task", arcadeOrder());
+  $("mission").classList.add("secondary");
+}
+function arcadeTick(dt) {
+  const a = g.trial;
+  if (g.runMode === "roam") return;
+  if (g.runMode === "extraction") {
+    if (g.time >= 540) return finishArcade(false);
+    const o = arcadeTarget();
+    beacon.position.set(o.x, a.pack < 3 ? 0.19 : 0.06, o.z);
+    const here = !g.hiding && g.y < 0.4 && delta(o.x, o.z) < (a.pack < 3 ? 4 : 6);
+    if (a.pack === 3) {
+      a.hold = here ? a.hold + dt : 0;
+      if (a.hold >= 10) finishArcade(true);
+    } else if (here) {
+      a.pack++;
+      addSupply(2);
+      plotRoute();
+      g.spawn = 0;
+      play("radiofx", 0.6);
+      note("Sampel " + a.pack + "/3 · ke " + arcadeTarget().name, 3);
+      for (let i = 0; i < a.pack; i++) spawn(true, 1);
+    }
+    return;
+  }
+  a.out = delta(a.post.x, a.post.z) > 28 ? a.out + dt : 0;
+  if (a.out >= 9) return finishArcade(false);
+  if (a.rest > 0) {
+    a.rest -= dt;
+    if (a.rest > 0) return;
+    a.wave++;
+    a.left = 4 + 3 * a.wave;
+    note("Gelombang " + a.wave, 2);
+    a.delay = 0;
+    if (a.wave % 3 === 0) terrorSpawn("pemburu", a.post.x, a.post.z - 15);
+  }
+  if (a.left > 0 && (a.delay -= dt) <= 0 && enemies.length < (mobile ? 18 : 25)) {
+    const count = enemies.length;
+    spawn(false, a.left % 5 === 0 ? 2 : (a.left + a.wave) % 3 === 0 ? 1 : 0);
+    if (enemies.length > count) {
+      if (a.left % 4 === 0)
+        terrorAlter(
+          enemies.at(-1),
+          ["buta", "pengintai", "peniru", "pemanjat"][(a.wave + a.left / 4) % 4],
+        );
+      a.left--;
+      a.delay = Math.max(0.22, 1.05 - a.wave * 0.085);
+    }
+  }
+  if (!a.left && !enemies.some((e) => !e.dead)) {
+    save("wave", Math.max(read("wave") || 0, a.wave));
+    a.rest = 9;
+    resupply(0.5);
+    addSupply(3);
+    g.med = Math.min(5, g.med + 1);
+    note("Area bersih · suplai tiba", 2);
+  }
+}
+function finishArcade(won) {
+  state = "end";
+  suspend();
+  const m = g.runMode;
+  const detail =
+    m === "horde"
+      ? "Gelombang " + g.trial.wave + " · rekor tuntas " + (read("wave") || 0)
+      : m === "extraction"
+        ? g.trial.pack + "/3 sampel · " + (won ? "Sampel aman di udara." : "Evakuasi gagal.")
+        : m === "nightmare"
+          ? "Sinyal putus di misi " + (g.stage + 1) + ". Satu nyawa."
+          : "Perjalanan berakhir.";
+  dialog(
+    "end",
+    trials[m][0],
+    won ? "Sampai di pangkalan" : "Radio hening",
+    "<p>" + detail + "</p><p>" + clockTime(g.time) + " · " + g.kills + " eliminasi</p>",
+    [
+      ["Coba lagi", () => startGame(null, m === "nightmare", m)],
+      ["Menu utama", home],
+    ],
+    false,
+  );
+}
+
+</script>
+    <script>"use strict";
 const weapons = [
   { name: "SS-2", size: 30, delay: 0.112, reload: 1.55, damage: 41, shots: 1, rate: 1 },
   { name: "Pompa 12", size: 7, delay: 0.68, reload: 2.04, damage: 35, shots: 8, rate: 0.69 },
@@ -12321,7 +15767,7 @@ function resetWorld() {
   for (let b of depots) drop(b.x, b.z, b.y);
   lastCell = -1;
 }
-async function startGame(cp = null, intro = false) {
+async function startGame(cp = null, intro = false, runMode = "story") {
   await artReady;
   initAudio();
   if (!renderer) {
@@ -12337,7 +15783,10 @@ async function startGame(cp = null, intro = false) {
       huntProps();
       setupShops();
       setupNeighbors();
+      setupDistricts();
       initField();
+      setupTerror();
+      setupKit();
     } catch (err) {
       console.error(err);
       renderer = null;
@@ -12355,6 +15804,9 @@ async function startGame(cp = null, intro = false) {
   let stage = (cp?.version === 2 ? cp.stage : legacy[cp?.stage]) || 0,
     loc = cp?.field?.respawn || points[stage - 1] || safeStreet;
   g = {
+    runMode,
+    sneak: false,
+    lamp: true,
     bodies: new Set(),
     y: 0,
     vy: 0,
@@ -12369,7 +15821,7 @@ async function startGame(cp = null, intro = false) {
     yaw: Math.atan2(loc.x - points[stage].x, loc.z - points[stage].z),
     pitch: 0,
     stage,
-    mode: cp?.mode ?? opt.mode,
+    mode: runMode === "nightmare" ? 2 : (cp?.mode ?? opt.mode),
     hp: 100,
     stamina: 100,
     med: Math.max(2, cp?.med || 0),
@@ -12422,11 +15874,14 @@ async function startGame(cp = null, intro = false) {
   };
   for (const a of loot) a.model.visible = delta(a.x, a.z) < 45 && (a.model.position.y < 1 || g.y > 2);
   resetField(cp);
-  if (!cp) {
+  resetDistricts(cp);
+  resetTerror(cp);
+  if (!cp && runMode === "story") {
     checkpoint = null;
     save("checkpoint", null);
   }
   field();
+  if (arcadeMode()) return startArcade();
   if (!cp) {
     enemy(0, 134);
     enemy(2.3, 130, 1);
@@ -12446,6 +15901,7 @@ async function startGame(cp = null, intro = false) {
 }
 function hurt(n, direction) {
   if (g.safe > 0 || g.dash > 0) return;
+  exposure();
   g.hurtDir = direction ?? g.yaw;
   g.hp = Math.max(0, g.hp - n * level());
   g.safe = 0.79;
@@ -12494,6 +15950,11 @@ function ai(dt) {
       continue;
     }
 
+    if (g.cover > 0 && escort && e.type < 3 && delta(e.x, e.z, escort) < 6) {
+      terrorWait(e, dt, null);
+      continue;
+    }
+    if (terrorAI(e, d, dt)) continue;
     let dx = g.x - e.x,
       dz = g.z - e.z,
       dir = Math.atan2(dx, dz);
@@ -12645,7 +16106,7 @@ function ai(dt) {
     );
     g.groan = 2.5 + rnd() * 3.6;
   }
-  if (!g.hiding && (g.spawn -= dt) <= 0) {
+  if (g.runMode !== "horde" && !insideBase() && !g.sheltered && !g.hiding && (g.spawn -= dt) <= 0) {
     if (
       !g.zone &&
       !g.boss &&
@@ -12812,11 +16273,19 @@ function strike(
   if (e.hp <= 0 && e.type >= 2) play(e.type >= 3 ? "titan" : "stalker", 0.65, 0.84);
   if (e.type < 3) e.stagger = e.type === 2 ? 0.06 : 0.125;
   wound(e, power, head, source, y, side, originX, originZ);
+  if (!e.crippled && e.hp > 0 && e.type < 3 && !head && y < 0.72 && power >= 24) {
+    e.speed *= 0.32;
+    e.crippled = true;
+    e.stagger = 0.54;
+    note("Lutut hancur", 0.8);
+  }
   if (e.hp <= 0) {
     e.dead = 0.001;
+    terrorRetire(e);
     e.deathClock = elapsed;
     e.swing = e.windup = 0;
     g.kills++;
+    if (g.kills % (g.runMode === "nightmare" ? 12 : 6) === 0) addSupply();
     g.headshots += head ? 1 : 0;
     g.combo = g.chain > 0 ? g.combo + 1 : 1;
     g.chain = 2.2;
@@ -12836,7 +16305,7 @@ function traceInfected(dx, dz, slope, max, hit) {
     let scale = e.model.scale.x;
     if (d < 0 || d > max + 0.01) continue;
     let x = Math.abs(ex * dz - ez * dx) / scale,
-      y = (1.56 + g.y + slope * d - e.floor) / scale;
+      y = (eyeLevel() + slope * d - e.floor) / scale;
     const crown = 1.91 - 0.11 * clamp(e.limp * 2, 0, 1) - 0.041 * (e.type === 1);
     if (e.sleep) y += 1.32 * smooth01(e.sleep);
     let pad = mobile ? 0.12 : 0.045;
@@ -12862,14 +16331,16 @@ function shoot() {
     else swap(2);
     return;
   }
-  if (i !== 9) scatter(g.x, g.z, i === 5 ? 54 : 27);
+  const muted = equippedMod("silencer");
+  if (i !== 9 && !muted) scatter(g.x, g.z, i === 5 ? 54 : 27);
   g.ammo[i]--;
-  if (!g.quiet) g.noise = Math.min(100, g.noise + [4, 14, 3, 3, 11, 28, 0, 0, 0, 0, 9][i]);
+  if (i < 5 && g.casings.length < 6) g.casings.push({ t: elapsed, spin: rnd() * 6, type: i });
+  if (!g.quiet && !muted) g.noise = Math.min(100, g.noise + [4, 14, 3, 3, 11, 28, 0, 0, 0, 0, 9][i]);
   g.fire = w.delay;
   g.kick = 1;
   play(
     ["shot", "shotgun", "shot", "smg", "shotgun", "smg", null, null, null, "blade", "acid"][i],
-    [0.37, 0.86, 0.36, 0.47, 0.74, 0.69, 0, 0, 0, 0.61, 0.72][i],
+    (muted ? 0.3 : 1) * [0.37, 0.86, 0.36, 0.47, 0.74, 0.69, 0, 0, 0, 0.61, 0.72][i],
     w.rate * (0.97 + rnd() * 0.06),
   );
   if (i === 10) play("clang", 0.36, 1.48);
@@ -12888,16 +16359,16 @@ function shoot() {
       g.z,
       dx,
       dz,
-      i === 5 ? Math.min(38, (1.56 + g.y) / Math.max(0.01, -slope)) : i === 4 ? 82 : 57,
+      i === 5 ? Math.min(38, eyeLevel() / Math.max(0.01, -slope)) : i === 4 ? 82 : 57,
       slope,
-      1.56 + g.y,
+      eyeLevel(),
       shotTrace,
     );
     shotTrace.victim = null;
     max = traceInfected(dx, dz, slope, max, shotTrace);
     const { victim, hitY, hitSide, head } = shotTrace;
     if (!victim) {
-      const f = fuelTarget(shotTrace.wall, g.x + dx * max, 1.56 + g.y + slope * max, g.z + dz * max);
+      const f = fuelTarget(shotTrace.wall, g.x + dx * max, eyeLevel() + slope * max, g.z + dz * max);
       if (f) primeFuel(f);
       else if (shotTrace.wall?.gate?.glass) breakPane(shotTrace.wall.gate);
     }
@@ -12911,7 +16382,7 @@ function shoot() {
         g.x + dx * (max - 0.12),
         g.z + dz * (max - 0.12),
         w.damage,
-        victim?.floor ?? (1.56 + g.y + slope * max >= deckHeight ? deckHeight : 0),
+        victim?.floor ?? (eyeLevel() + slope * max >= deckHeight ? deckHeight : 0),
       );
     } else if (victim) {
       strike(victim, w.damage, head, false, i === 9 ? 4 : i, hitY, hitSide);
@@ -12927,8 +16398,8 @@ function shoot() {
             along > max &&
             along < max + 12 &&
             Math.abs(relX * dz - relZ * dx) < 0.38 &&
-            wallDist(g.x, g.z, dx, dz, along, slope, 1.56 + g.y) >= along - 0.03 &&
-            Math.abs(1.56 + g.y - e.floor + slope * along - 1.16 * e.model.scale.x) < e.model.scale.x
+            wallDist(g.x, g.z, dx, dz, along, slope, eyeLevel()) >= along - 0.03 &&
+            Math.abs(eyeLevel() - e.floor + slope * along - 1.16 * e.model.scale.x) < e.model.scale.x
           )
             strike(e, 98, false);
         }
@@ -12950,14 +16421,14 @@ function aimAssist(dt) {
         Math.atan2((1.49 - 0.1 * clamp(e.limp * 2, 0, 1)) * e.model.scale.x + e.floor - 1.56 - g.y, d) -
         g.pitch;
     // Preserve a deliberate headshot. Only guide pitch outside the silhouette of the head.
-    const height = (1.56 + g.y + Math.tan(g.pitch) * d - e.floor) / e.model.scale.x;
+    const height = (eyeLevel() + Math.tan(g.pitch) * d - e.floor) / e.model.scale.x;
     const crown = 1.91 - 0.11 * clamp(e.limp * 2, 0, 1) - 0.041 * (e.type === 1);
     if (height > crown - 0.29 && height < crown + 0.035) dy = 0;
     let score = Math.hypot(dx, dy * 0.66) + d * 0.002;
     if (
       e.sleep ||
       score >= best ||
-      wallDist(g.x, g.z, (e.x - g.x) / d, (e.z - g.z) / d, d, (e.floor - g.y) / d, 1.56 + g.y) < d - 0.1
+      wallDist(g.x, g.z, (e.x - g.x) / d, (e.z - g.z) / d, d, (e.floor - g.y) / d, eyeLevel()) < d - 0.1
     )
       continue;
     target = { dx, dy };
@@ -12972,7 +16443,8 @@ function aimAssist(dt) {
 function dash() {
   if (g.hiding || g.climbing || g.air) return;
   if (g.stamina < 24 || g.dash) return;
-  g.dash = 0.22;
+  g.dash = g.sneak ? 0.34 : 0.22;
+  if (g.sneak) g.slide = true;
   g.stamina -= 24;
   g.safe = Math.max(0.35, g.safe);
 }
@@ -13034,7 +16506,8 @@ function player(dt) {
       g.stamina > 1 &&
       !g.exhausted &&
       !aiming;
-  let speed = g.dash ? 14 : fast ? 7.4 : aiming ? 3.1 : 4.75;
+  if (g.sneak) fast = false;
+  let speed = g.dash ? 14 : g.sneak ? 2.87 : fast ? 7.4 : aiming ? 3.1 : 4.75;
   if (len > 1) {
     x /= len;
     z /= len;
@@ -13055,10 +16528,10 @@ function player(dt) {
     let foot = Math.floor(g.bob / 4);
     g.bob += dt * speed * 2.19;
     if (!g.air && Math.floor(g.bob / 4) !== foot) {
-      wake(g.x, g.z, g.y, fast ? 0.61 : 0.38);
+      if (!g.sneak) wake(g.x, g.z, g.y, fast ? 0.61 : 0.38);
       play(
         "steps",
-        g.room ? 0.22 : 0.37,
+        g.sneak ? 0.08 : g.room ? 0.22 : 0.37,
         0.92 + rnd() * 0.23,
         false,
         [0, 1.04, 2.04, 3.03][foot % 4],
@@ -13076,6 +16549,7 @@ function player(dt) {
       delta(o.x, o.z) < 1.95 &&
       (g.med < 5 || g.reserve.some((n, i) => available(i) && n < reserveLimit[i]))
     ) {
+      addSupply();
       resupply(g.mode === 2 ? 0.63 : 1);
       g.med = Math.min(5, g.med + 1);
       play("reload", 0.57, 1.25);
@@ -13101,16 +16575,22 @@ function step(dt) {
   updateChips(dt);
   player(dt);
   eatMeal();
+  survivalTick(dt);
+  if (state !== "play") return;
+  districtTick(dt);
+  terrorTick(dt);
   if (state !== "play") return;
   sleepingPatient();
   ai(dt);
   if (state !== "play") return;
   if (!g.hiding && !g.climbing && g.y < 1.5) {
     patrol(dt);
-    objective(dt);
+    if (!arcadeMode()) objective(dt);
   } else g.near = null;
   if (state !== "play") return;
-  rescue();
+  if (arcadeMode()) arcadeTick(dt);
+  else rescue();
+  if (state !== "play") return;
   guideNeighbor(dt);
   for (let i = particles.length - 1; i >= 0; i--) {
     let a = particles[i];
@@ -13134,7 +16614,7 @@ function render() {
   showNeighbors(elapsed);
   camera.position.set(
     g.x,
-    1.56 + g.y + (opt.calm ? 0 : Math.sin(g.bob * 2) * 0.021 - 0.115 * Math.sin(g.landing * PI)),
+    eyeLevel() + (opt.calm ? 0 : Math.sin(g.bob * 2) * 0.021 - 0.115 * Math.sin(g.landing * PI)),
     g.z,
   );
   const punch = opt.calm ? 0 : g.punch * g.punch;
@@ -13145,10 +16625,15 @@ function render() {
     "YXZ",
   );
   camera.fov =
-    (camera.aspect < 0.84 ? 85 : 70) - g.zoom * (g.slot === 4 ? 41 : 22) + (g.dash && !opt.calm ? 7 : 0);
+    (camera.aspect < 0.84 ? 85 : 70) -
+    g.zoom * (g.slot === 4 ? 41 : equippedMod("scope") ? 34 : 22) +
+    (g.dash && !opt.calm ? 7 : 0);
   camera.updateProjectionMatrix();
   animateCrowd(elapsed);
   weather(elapsed, g);
+  districtVisual(elapsed);
+  terrorVisual(elapsed);
+  kitVisual();
   soundscape();
   animateWeapon(g, elapsed);
   drawHits();
@@ -13230,6 +16715,8 @@ function drawMap(big = false) {
     }
   for (const f of liveFuel)
     if (big || delta(f.x, f.z) < 39) dot(f, "#fa591d99", f.burn ? (f.drum ? 2.55 : 3.25) : 5.3);
+  const base = shopRooms.get(kit().base);
+  if (base) dot(base, "#48fcb6", big ? 5 : 3.5);
   if (recorder.visible) dot(recorder.position, "#3dffff", 2.4);
   if (ambulance.visible) dot(ambulance.position, "#ffffff", 2.4);
   for (const b of roofLots)
@@ -13256,7 +16743,7 @@ function drawMap(big = false) {
         o.type >= 3 ? 2.5 : o.look >= 6 ? 1.96 : 1.42,
       );
   points.forEach((o, i) => {
-    if (!big && g.stage !== i) return;
+    if (arcadeMode() || (!big && g.stage !== i)) return;
     dot(o, i === g.stage ? "#ffc64e" : i < g.stage ? "#4ccaa5" : "#88989b", big ? 4 : 2.3);
     if (big) {
       c.fillStyle = "white";
@@ -13273,6 +16760,7 @@ function drawMap(big = false) {
       c.fillText(o.name, labelX, o.z - 7);
     }
   });
+  mapDistricts(c, big);
   mapNeighbors(c, big);
   mapLeads(c, big);
   c.translate(g.x, g.z);
@@ -13326,7 +16814,9 @@ function hud() {
     bend = !boss && !g.relay && g.y < 1.5 && d > 4 && routeTurn(dest),
     guide = bend || target,
     a = angleDiff(g.yaw, Math.atan2(g.x - guide.x, g.z - guide.z));
-  objectiveHUD(dest, d);
+  if (arcadeMode()) arcadeHUD(dest, d);
+  else objectiveHUD(dest, d);
+  kitHUD();
   setText("hp", String(Math.ceil(g.hp)));
   setText("meds", "+ " + g.med);
   $("status").querySelector(".track i").style.width = g.hp + "%";
@@ -13492,11 +16982,17 @@ function pauseGame(map = false) {
     dialog(
       "pause",
       "Misi Dijeda",
-      points[g.stage].name + "  //  " + clockTime(g.time) + "  ·  " + g.kills + " eliminasi",
-      "<p>" + transmission(g.stage) + "</p>",
+      (arcadeMode() ? trials[g.runMode][0] : points[g.stage].name) +
+        "  //  " +
+        clockTime(g.time) +
+        "  ·  " +
+        g.kills +
+        " eliminasi",
+      "<p>" + (arcadeMode() ? arcadeOrder() : transmission(g.stage)) + "</p>",
       [
         ["Lanjutkan", resumeGame],
-        ["Tujuan cerita", () => briefing("live")],
+        [arcadeMode() ? "Tujuan" : "Tujuan cerita", () => briefing("live")],
+        ["Tas lapangan", openBag],
         ["Jejak kota", ledger],
         ["Peta Jakarta", () => pauseGame(true)],
         [
@@ -13517,6 +17013,8 @@ function clockTime(s) {
   return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 }
 function endGame(won, seen = false) {
+  if (arcadeMode() || (!won && g.runMode === "nightmare")) return finishArcade(won);
+  if (won) save("cleared", true);
   if (won && !seen) {
     playFilm(true);
     return;
@@ -13525,22 +17023,25 @@ function endGame(won, seen = false) {
   suspend();
   let best = read("best") || 0;
   if (g.kills > best) save("best", (best = g.kills));
-  if (won) {
+  if (won && g.runMode === "story") {
     checkpoint = null;
     save("checkpoint", null);
   }
   let text = won ? ending() : "Radio hening. Gerombolan itu menelan suara langkah terakhirmu.";
-  const actions = checkpoint ? [["Ulang dari checkpoint", () => startGame(checkpoint)]] : [];
-  actions.push(["Mulai lagi", () => startGame()], ["Menu utama", home]);
+  const actions =
+    checkpoint && g.runMode === "story" ? [["Ulang dari checkpoint", () => startGame(checkpoint)]] : [];
+  actions.push(["Mulai lagi", () => startGame(null, true, g.runMode)], ["Menu utama", home]);
   dialog(
     "end",
     won ? "Lolos dari Jakarta" : "Kamu terinfeksi",
     won
-      ? g.field.dual
-        ? "Akhir 3 / Dua kanal"
-        : g.convoy
-          ? "Akhir 1 / Tiga ketuk"
-          : "Akhir 2 / Kanal sunyi"
+      ? fourthSignal()
+        ? "Akhir 4 / Suara asli"
+        : g.field.dual
+          ? "Akhir 3 / Dua kanal"
+          : g.convoy
+            ? "Akhir 1 / Tiga ketuk"
+            : "Akhir 2 / Kanal sunyi"
       : "Sinyal hilang",
     "<p>" +
       text +
@@ -13589,6 +17090,7 @@ window.addEventListener("blur", () => {
 document.addEventListener("contextmenu", (e) => e.preventDefault());
 document.addEventListener("keydown", (e) => {
   if (e.repeat) return;
+  if (state === "paused" && modal === "bag" && e.code === "KeyI") return resumeGame();
   if (state === "paused" && modal === "briefing" && e.code === "KeyL") {
     e.preventDefault();
     resumeGame();
@@ -13614,6 +17116,10 @@ document.addEventListener("keydown", (e) => {
   if (k === "KeyM") pauseGame(true);
   if (k === "KeyG") return contextAction();
   if (g.hiding || g.climbing || g.shock) return;
+  if (k === "KeyI") return openBag();
+  if (k === "KeyZ") return sneakSwitch();
+  if (k === "KeyK") return bootKick();
+  if (k === "KeyU") return toggleLight();
   if (k === "KeyC") jump();
   if (k === "KeyR") reload();
   if (k === "KeyQ") swap();
@@ -13658,7 +17164,7 @@ document.addEventListener(
     }
     if (state !== "play") return;
     let id = e.target.closest("button")?.id;
-    if (id === "mission" || id === "bait" || id === "leads" || id === "inspect") return;
+    if (id === "bag" || id === "mission" || id === "bait" || id === "leads" || id === "inspect") return;
     if (g.shock || g.hiding || g.climbing || id === "pause" || id === "map" || e.target.closest("#ammo"))
       return;
     e.preventDefault();

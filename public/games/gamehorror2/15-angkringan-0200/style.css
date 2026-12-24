@@ -344,7 +344,14 @@ html, body {
 #supplies {margin-top:5px;border-top:1px dashed #60351c}
 #purse{cursor:pointer;min-height:32px;padding:8px 0 2px}
 #supplies [data-buy=credit]{width:100%;margin-top:4px}
-#cashbook{max-height:56vh;overflow:auto}
+#cashbook{max-height:56vh;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+#purse.due-now{color:#781c0e}
+#purse.due-now::after{content:" • bunga segera"}
+#cashbook[data-balance=exact] #cash-hint{color:#134624}
+#cashbook[data-balance=exact] #cash-hint::before{content:"✓ Pas • "}
+#cashbook[data-balance=over] #cash-hint{color:#7a1a0e}
+#cashbook[data-balance=over] #cash-hint::before{content:"Lebih • "}
+#change-drawer #undo-note{background:#60331e}
 #cashbook {background:repeating-linear-gradient(#e0c992 0 21px,#c9b07f 21px 22px);color:#2b1d12;padding:7px 9px;font: bold 11px/1.4 var(--mono);border-left:4px solid #97362a}
 #change-drawer,.settle {display:flex;gap:5px;margin-top:5px}
 #cashbook button {flex:1;min-height:42px;background:#36291d;color:#ffeecf;border:1px solid #775632;font:inherit;cursor:pointer;touch-action:manipulation}

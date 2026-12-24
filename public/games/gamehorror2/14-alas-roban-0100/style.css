@@ -481,6 +481,8 @@ html, body {
 #btn-brake small{font-size:10px}
 #btn-brake.warning{border-color:#ffba6e;color:#fed49c}
 #btn-brake[aria-pressed=true]{box-shadow:inset 0 0 0 2px #fcba63}
+#btn-brake.safe-limit{border-color:#8cd7a9;color:#c9ffda}
+#btn-brake.safe-limit[aria-pressed=true]{box-shadow:inset 0 0 0 2px #8cd7a9}
 #gear-tip { font-size:10px; }
 #btn-gear.hot { color:#ffe0cf; background:#632822; }
 .steer-row {

@@ -12,8 +12,43 @@ function makeGun(type) {
     metal = 0x657079,
     olive = 0x544c39;
   let len = [0.88, 1.02, 0.54, 0.78, 1.27, 0.96][type];
-  box(p, black, 0, 0, -0.26, 0.144, 0.167, 0.49);
-  box(p, steel, 0, 0.052, -0.285, 0.152, 0.094, 0.486);
+  // Chamfered receiver catches glancing light without another material.
+  const profile = new T.Shape(
+    [
+      [-0.072, -0.072],
+      [-0.072, 0.042],
+      [-0.047, 0.087],
+      [0.047, 0.087],
+      [0.072, 0.042],
+      [0.072, -0.072],
+      [0.056, -0.084],
+      [-0.056, -0.084],
+    ].map(([x, y]) => new T.Vector2(x, y)),
+  );
+  mesh(
+    p,
+    new T.ExtrudeGeometry(profile, {
+      depth: 0.483,
+      bevelSegments: 1,
+      bevelThickness: 0.004,
+      bevelSize: 0.003,
+    }),
+    black,
+    0,
+    0,
+    -0.504,
+  );
+  box(p, steel, 0, 0.055, -0.285, 0.126, 0.083, 0.486);
+  for (const side of [-1, 1]) {
+    box(p, 0x212929, side * 0.072, 0.005, -0.22, 0.009, 0.068, 0.31);
+    box(p, 0x788684, side * 0.071, 0.079, -0.285, 0.006, 0.006, 0.422);
+    for (let i = 0; i < 3; i++) {
+      cyl(p, 0x768280, side * 0.078, 0.019, -0.1 - i * 0.11, 0.017, 0.006, 0.017).rotation.z = PI / 2;
+      cyl(p, black, side * 0.082, 0.019, -0.1 - i * 0.11, 0.008, 0.002, 0.008).rotation.z = PI / 2;
+    }
+  }
+  box(p, 0x0f1014, -0.079, -0.003, -0.29, 0.006, 0.047, 0.151);
+  box(p, 0x99562e, -0.084, -0.002, -0.234, 0.009, 0.009, 0.035);
   for (let s of [-1, 1]) {
     box(p, metal, s * 0.074, 0.052, -0.27, 0.008, 0.018, 0.433);
     for (let j = 0; j < 7; j++)
@@ -52,7 +87,24 @@ function makeGun(type) {
     cyl(p, black, 0, 0.042, -len, 0.09, 0.152, 0.09).rotation.x = PI / 2;
     if (pump) cyl(p, steel, 0, -0.041, -0.783, 0.061, 0.3, 0.061).rotation.x = PI / 2;
     box(p, black, 0, 0.04, -0.35, 0.108, 0.17, 0.63);
-    for (let i = 0; i < 21; i++) box(p, metal, 0, 0.128, -0.05 - 0.028 * i, 0.113, 0.015, 0.014);
+    for (let i = 0; i < 20; i++) {
+      const z = -0.08 - 0.028 * i;
+      box(p, 0x353c40, 0, 0.129, z, 0.102, 0.013, 0.015);
+      box(p, 0x536062, 0, 0.136, z - 0.002, 0.087, 0.004, 0.012);
+    }
+    for (let j = 0; j < 2; j++)
+      for (let k = 0; k < 5; k++)
+        box(
+          p,
+          0x181d20,
+          -0.128 + j * 0.012,
+          -0.05 - j * 0.029,
+          -0.516 - k * 0.042,
+          0.036,
+          0.026,
+          0.029,
+        ).rotation.z = 0.26;
+    cyl(p, 0x262723, -0.139, -0.131, -0.481, 0.182, 0.066, 0.162).rotation.x = 0.9;
     if (type === 4) {
       for (let s of [-1, 1]) box(p, steel, 0, 0.159, -0.36 + s * 0.17, 0.09, 0.073, 0.06);
       cyl(p, 0x161f24, 0, 0.224, -0.379, 0.163, 0.578, 0.163).rotation.x = PI / 2;
@@ -63,10 +115,17 @@ function makeGun(type) {
       for (let i = 0; i < 6; i++)
         cyl(p, black, 0, 0.042, -1.14 - i * 0.03, 0.084, 0.019, 0.084).rotation.x = PI / 2;
     } else {
-      for (let s of [-1, 1]) box(p, black, s * 0.066, 0.184, -0.32, 0.024, 0.136, 0.062);
-      box(p, steel, 0, 0.251, -0.32, 0.15, 0.026, 0.062);
-      box(p, black, 0, 0.161, -0.717, 0.032, 0.12, 0.039);
-      box(p, "!#ff4532", 0, 0.216, -0.7, 0.013, 0.018, 0.012);
+      const ring = new T.TorusGeometry(0.052, 0.009, 6, 20);
+      mesh(p, ring, 0x222b31, 0, 0.194, -0.45);
+      mesh(p, ring, 0x4a5152, 0, 0.194, -0.443, 0.96, 0.96, 0.6);
+      box(p, black, 0, 0.141, -0.45, 0.112, 0.03, 0.076);
+      for (let s of [-1, 1]) {
+        cyl(p, 0x293031, s * 0.062, 0.174, -0.45, 0.041, 0.028, 0.041).rotation.z = PI / 2;
+        box(p, 0x1f2222, s * 0.045, 0.156, -0.45, 0.019, 0.064, 0.044).rotation.z = -0.26 * s;
+        box(p, "!#8ed8b1", s * 0.046, 0.179, -0.425, 0.006, 0.006, 0.004);
+      }
+      box(p, black, 0, 0.151, -0.747, 0.018, 0.101, 0.031);
+      box(p, "!#ff754c", 0, 0.201, -0.729, 0.007, 0.013, 0.009);
     }
     ball(p, 0x24211c, -0.076, -0.084, -0.571, 0.175, 0.195, 0.223);
     for (let i = 0; i < 4; i++)
@@ -122,7 +181,102 @@ function makeBlade(i) {
     });
     mesh(m, geo, color, 0, 0, z - depth / 2);
   }
-  if (i === 2) {
+  if (i >= 3) {
+    const staff = i === 6,
+      crow = i === 5;
+    cyl(
+      m,
+      staff ? 0xa48a48 : crow ? 0x922e1c : 0x563226,
+      0,
+      staff ? 0.07 : -0.122,
+      0,
+      0.063,
+      staff ? 1.43 : 0.336,
+      0.069,
+    );
+    if (i === 3) {
+      forge(
+        [
+          [-0.037, 0],
+          [-0.082, 0.33],
+          [-0.07, 0.496],
+          [0.076, 0.566],
+          [0.032, 0.054],
+        ],
+        0.037,
+        steel,
+      );
+      forge(
+        [
+          [-0.037, 0.016],
+          [-0.082, 0.33],
+          [-0.07, 0.496],
+          [0.076, 0.566],
+          [-0.048, 0.488],
+          [-0.055, 0.33],
+        ],
+        0.041,
+        edge,
+      );
+    } else if (i === 4) {
+      const crescent = [];
+      for (let j = 0; j <= 18; j++) {
+        let a = (PI * j) / 18;
+        crescent.push([-0.135 + 0.231 * Math.sin(a), 0.287 - 0.274 * Math.cos(a)]);
+      }
+      for (let j = 18; j >= 0; j--) {
+        let a = (PI * j) / 18;
+        crescent.push([-0.135 + 0.153 * Math.sin(a), 0.287 - 0.274 * Math.cos(a)]);
+      }
+      forge(crescent, 0.032, edge);
+      forge(
+        [
+          [-0.031, 0],
+          [-0.018, 0.25],
+          [0.059, 0.209],
+          [0.027, 0.01],
+        ],
+        0.034,
+        steel,
+      );
+    } else if (crow) {
+      forge(
+        [
+          [-0.026, 0],
+          [-0.028, 0.47],
+          [-0.059, 0.5],
+          [-0.16, 0.425],
+          [-0.119, 0.515],
+          [-0.05, 0.56],
+          [0.026, 0.513],
+          [0.028, 0],
+        ],
+        0.058,
+        0xa03222,
+      );
+      forge(
+        [
+          [-0.159, 0.425],
+          [-0.119, 0.515],
+          [-0.074, 0.501],
+        ],
+        0.061,
+        steel,
+      );
+    } else {
+      forge(
+        [
+          [-0.031, 0.772],
+          [0.032, 0.932],
+          [0.031, 0.77],
+        ],
+        0.043,
+        0xdac384,
+      );
+      for (let j = 0; j < 5; j++) cyl(m, 0x5c5727, 0, 0.083 + j * 0.158, 0, 0.072, 0.017, 0.074);
+    }
+    for (let j = 0; j < 5; j++) cyl(m, j === 0 ? brass : 0x242226, 0, j * 0.014, 0, 0.084, 0.012, 0.084);
+  } else if (i === 2) {
     cyl(m, 0x864329, 0, 0.065, 0, 0.067, 0.81, 0.059);
     for (let j = 0; j < 4; j++) cyl(m, 0x281817, 0, 0.2 + j * 0.026, 0, 0.072, 0.015, 0.068);
     forge(
@@ -267,6 +421,9 @@ function makeModels() {
   let light = new T.DirectionalLight(0xffe7bd, 1.7);
   light.position.set(-1, 3, 1);
   weaponScene.add(light);
+  const rim = new T.DirectionalLight(0x95c8d6, 1.12);
+  rim.position.set(1, 2, -2);
+  weaponScene.add(rim);
   muzzle = new T.PointLight(0xff8a26, 0, 1.65);
   weaponScene.add(muzzle);
   gun = group(weaponScene);
@@ -315,16 +472,16 @@ function animateWeapon(g, t) {
   let offset = Math.min(1, camera.aspect * 1.37);
   const narrow = Math.max(0, 1 - camera.aspect);
   gun.scale.setScalar(1 - 0.43 * narrow);
-  gun.visible = !(g.slot === 4 && aiming > 0.76);
+  gun.visible = !((g.slot === 4 || equippedMod("scope")) && aiming > 0.76);
   $("scope").hidden = gun.visible;
   gun.position.set(
     (0.247 - aiming * 0.247) * offset + Math.sin(g.bob) * 0.012 * (1 - aiming),
     -0.294 +
-      aiming * (g.slot === 2 ? 0.123 : g.slot === 3 ? 0.102 : g.slot === 5 ? 0.112 : 0.043) -
+      aiming * (g.slot === 2 ? 0.123 : g.slot === 3 ? 0.102 : g.slot === 5 ? 0.112 : 0.077) -
       Math.abs(Math.cos(g.bob)) * 0.015 * (1 - aiming) -
       load * 0.32 -
       sl * 0.42,
-    -0.386 + fire * 0.079,
+    -0.436 + fire * 0.066 - load * 0.064,
   );
   gun.rotation.set(0.04 + fire * 0.14 + load * 0.47, 0.102 * (1 - aiming), -0.02 + load * 0.87);
   guns.forEach((m, i) => {
@@ -336,7 +493,7 @@ function animateWeapon(g, t) {
   knife.visible = isBlade(g.slot) || g.slash > 0;
   if (knife.visible) {
     const i = g.slash ? g.edge : g.slot - 6;
-    knife.children.forEach((m, j) => (m.visible = i === j));
+    knife.children.forEach((m, j) => (m.visible = j === (!i && kit().tool ? kit().tool + 2 : i)));
     let w = blades[i],
       phase = g.slash ? 1 - g.slash / w.delay : 0,
       block = Math.min(1, g.guard * 10);
@@ -386,6 +543,21 @@ function animateWeapon(g, t) {
       0.25 + swing + 1.02 * block + Math.sin(g.bob) * 0.026,
       "ZXY",
     );
+  }
+  animateMechanism(g, t, load);
+  const inspection = opt.calm ? 0 : Math.sin((PI * g.examine) / 1.65);
+  const held = knife.visible ? knife : gun;
+  held.position.y += inspection * 0.117 + (opt.calm ? 0 : Math.sin(t * 2.13) * 0.004);
+  held.position.x -= 0.18 * inspection;
+  held.rotation.y -= inspection * 0.87;
+  held.rotation.z += inspection * 0.31;
+  for (const p of gun.children) {
+    const key = p.userData.attachment;
+    if (!key) continue;
+    p.visible = equippedMod(key);
+    if (key === "silencer") p.position.z = -[1.095, 1.24, 0.76, 1, 1.49][g.slot] || 0;
+    if (key === "scope") p.position.z = -0.49;
+    if (key === "mag") p.position.y = -load * 0.2;
   }
   muzzle.position.copy(gun.position);
   muzzle.position.z -= 0.56;
@@ -442,4 +614,81 @@ function inVan(x, z, r) {
   return (
     ambulance?.visible && Math.abs(x + 3.5) < 1.1 + r && Math.abs(z - ambulance.position.z) < 2.92 + r
   );
+}
+
+// Shared moving parts use the weapon camera. Spent brass follows a ballistic arc.
+let rifleBolt, spareMag, shellBatch;
+function setupMechanism() {
+  rifleBolt = group(gun);
+  box(rifleBolt, 0x0d1215, 0, 0, 0, 0.106, 0.007, 0.121);
+  box(rifleBolt, 0x3d474d, -0.063, 0, 0.048, 0.049, 0.026, 0.041);
+  cyl(rifleBolt, 0x25282b, -0.106, 0, 0.048, 0.031, 0.064, 0.031).rotation.z = PI / 2;
+  for (let n = 0; n < 3; n++)
+    cyl(rifleBolt, 0x62686b, -0.128 + n * 0.012, 0, 0.048, 0.034, 0.005, 0.034).rotation.z = PI / 2;
+  batch(rifleBolt);
+  spareMag = group(weaponScene);
+  box(spareMag, 0x282d2c, 0, 0.03, 0, 0.086, 0.266, 0.124);
+  for (const s of [-1, 1]) {
+    cyl(spareMag, 0xe6ae65, s * 0.013, 0.154, 0, 0.024, 0.115, 0.024).rotation.x = PI / 2;
+    cyl(spareMag, 0x7c4b25, s * 0.013, 0.154, -0.066, 0.022, 0.025, 0.004).rotation.x = PI / 2;
+    for (let j = 0; j < 3; j++)
+      box(spareMag, 0x4b5354, s * 0.043, 0.026, -0.033 + j * 0.033, 0.007, 0.218, 0.014);
+  }
+  ball(spareMag, 0x322e29, -0.04, -0.05, -0.02, 0.14, 0.148, 0.18);
+  for (let j = 0; j < 4; j++)
+    ball(spareMag, 0x51473c, 0, 0.01 - j * 0.034, 0.049, 0.124, 0.044, 0.068).rotation.z = 0.23;
+  ball(spareMag, 0x283136, -0.094, -0.189, 0.044, 0.134, 0.27, 0.19).rotation.z = -0.34;
+  batch(spareMag);
+  shellBatch = new T.InstancedMesh(
+    cylG,
+    new T.MeshPhongMaterial({ color: 0xb8833c, shininess: 53, specular: 0xefda94 }),
+    6,
+  );
+  shellBatch.count = 0;
+  shellBatch.frustumCulled = false;
+  weaponScene.add(shellBatch);
+}
+function animateMechanism(g, t, load) {
+  const gunType = g.slot,
+    reload = g.reload ? 1 - g.reload / g.loadDuration : 0;
+  const slide = Math.sin(PI * clamp((reload - 0.72) * 5, 0, 1));
+  rifleBolt.visible = gunType === 0 || gunType === 1 || gunType === 4;
+  rifleBolt.position.set(0, 0.139, -0.255 + 0.113 * slide + 0.089 * g.kick * g.kick);
+  spareMag.visible = reload > 0.14 && reload < 0.79 && [0, 2, 3, 4].includes(gunType);
+  if (spareMag.visible) {
+    const q = (reload - 0.14) / 0.65,
+      lift = Math.sin(PI * q);
+    spareMag.position.set(-0.19 - 0.15 * lift + 0.28 * q, -0.76 + 0.56 * lift, -0.58 - 0.12 * q);
+    spareMag.rotation.set(-0.62 + 0.88 * q, 0.72 - 0.53 * q, 0.49 - 0.52 * q);
+  }
+  if (!opt.calm && load) {
+    gun.rotation.y -= 0.67 * load;
+    gun.position.y += 0.24 * load;
+    gun.rotation.z -= 0.21 * slide;
+    gun.position.z -= slide * 0.04;
+  }
+  shellBatch.count = 0;
+  for (let i = g.casings.length - 1; i >= 0; i--) {
+    const a = g.casings[i],
+      s = t - a.t;
+    if (s > 0.56) {
+      g.casings.splice(i, 1);
+      continue;
+    }
+    if (opt.calm || s < 0.019) continue;
+    fuelInstance(
+      shellBatch,
+      0.19 * (1 - g.zoom) + s * 0.78,
+      -0.16 + 1.12 * s - 4.86 * s * s,
+      -0.65 + 0.87 * s,
+      0.018,
+      0.049,
+      0.018,
+      s * 23,
+      a.spin + s * 18,
+      s * 29,
+    );
+  }
+  shellBatch.visible = !!shellBatch.count;
+  if (shellBatch.visible) shellBatch.instanceMatrix.needsUpdate = true;
 }

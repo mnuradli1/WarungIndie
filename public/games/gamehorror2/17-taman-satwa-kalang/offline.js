@@ -1,5 +1,5 @@
 "use strict";
-const key = "kalang-17-v8";
+const key = "kalang-17-v9";
 const files = [
   "./portable/Kalang.html",
   "./kalang.webmanifest",

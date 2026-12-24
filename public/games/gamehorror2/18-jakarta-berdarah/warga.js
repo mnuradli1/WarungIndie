@@ -126,6 +126,7 @@ function escortGoal() {
 function inviteNeighbor(n) {
   if (escort) return note("Antar " + escort.name + " ke posko dulu", 2);
   if (g.field.saved[n.id]) return;
+  n.peril = 0;
   escort = n;
   g.field.track = "r" + n.id;
   saveProgress(n.b);
@@ -221,14 +222,17 @@ function guideNeighbor(dt) {
   if (!n) return;
   const d = delta(n.x, n.z),
     atPost = delta(shelter.x, shelter.z, n) < 3 && delta(shelter.x, shelter.z) < 2.35;
-  const fear = enemies.some(
-    (e) =>
-      !e.dead &&
-      !e.sleep &&
-      e.floor < 1.5 &&
-      delta(e.x, e.z, n) < (atPost ? 5 : 2.45) &&
-      pathClear(n, e.x, e.z),
-  );
+  const fear =
+    !g.cover &&
+    enemies.some(
+      (e) =>
+        !e.dead &&
+        !e.sleep &&
+        e.floor < 1.5 &&
+        delta(e.x, e.z, n) < (atPost ? 5 : 2.45) &&
+        pathClear(n, e.x, e.z),
+    );
+  if (neighborDanger(n, dt, fear)) return;
   const wait = d > (n.wait ? 10 : 13) || g.y > 1.45 || !!g.hiding;
   if (fear !== n.fear || wait !== n.wait) {
     n.fear = fear;
@@ -255,7 +259,7 @@ function showNeighbors(t) {
     const { root, legs, head, arm } = n.rig;
     const safe = g.field.saved[n.id];
     n.pin.visible = !safe;
-    root.visible = delta(n.x, n.z) < (n === escort ? 45 : safe ? 12 : 22);
+    root.visible = !kit().lost[n.id] && delta(n.x, n.z) < (n === escort ? 45 : safe ? 12 : 22);
     if (!root.visible) continue;
     const walking = n === escort && n.walk > 0.0001,
       swing = walking ? 0.62 * Math.sin(n.phase) : 0;
@@ -300,6 +304,7 @@ function neighborLog() {
 function neighborLeads() {
   return neighbors
     .map((n) => {
+      if (kit().lost[n.id]) return "<button disabled>" + n.name + " · Gugur</button>";
       const done = g.field.saved[n.id],
         active = n === escort || n === trackedNeighbor();
       return (
@@ -332,7 +337,7 @@ function mapNeighbors(c, big) {
   c.fillStyle = "#72ffd8";
   c.fillRect(shelter.x - 2.5, shelter.z - 2.5, 5, 5);
   for (const n of neighbors) {
-    if (g.field.saved[n.id] || (!big && delta(n.x, n.z) > 46)) continue;
+    if (kit().lost[n.id] || g.field.saved[n.id] || (!big && delta(n.x, n.z) > 46)) continue;
     c.fillStyle = n.fear ? "#ff905d" : "#ffda6b";
     c.beginPath();
     c.arc(n.x, n.z, big ? 4 : 2, 0, PI * 2);

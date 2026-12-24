@@ -2712,25 +2712,32 @@
     wrap.hidden=state.night===4;wrap.open=false;
     list.replaceChildren();
     if(wrap.hidden)return;
-    $('trust-result').textContent='Pilih dua orang. Jika keduanya bertahan, dua saksi jujur menyalakan satu lilin. Bila salah satunya kesurupan, roh pindah ke pasangannya.';
+    var seal=$('tie-cloth');
+    seal.disabled=true;seal.textContent='Pilih dua saksi';
+    $('trust-result').textContent='Jika keduanya bertahan, dua saksi jujur menyalakan satu lilin. Kalau salah satunya kesurupan, roh pindah ke pasangannya. Ketuk nama lagi untuk melepasnya.';
     alivePlayers().forEach(function(person){
       var b=document.createElement('button');b.type='button';b.dataset.pledge=person.id;
-      b.textContent=person.name+' • '+(p.scores[person.id]||0)+' ikrar';
+      b.textContent='#'+person.seat+' '+person.name+' • '+(p.scores[person.id]||0)+' ikrar';
       b.setAttribute('aria-pressed','false');
       b.onclick=function(){
         if(state.paused||state.phase!=='vote'||state.voteResolved||p.locked)return;
         var i=p.link.indexOf(person);
         if(i>=0)p.link.splice(i,1);
         else if(p.link.length<2)p.link.push(person);
-        b.setAttribute('aria-pressed',String(p.link.includes(person)));
-        $('tie-cloth').disabled=p.link.length!==2;
+        list.querySelectorAll('button').forEach(function(button){
+          var tied=p.link.some(w=>String(w.id)===button.dataset.pledge);
+          button.setAttribute('aria-pressed',String(tied));
+          button.disabled=p.link.length===2&&!tied;
+        });
+        seal.disabled=p.link.length!==2;
+        seal.textContent=p.link.length===2?'Segel • '+p.link.map(w=>'#'+w.seat).join(' ↔ '):p.link.length?'Pilih pasangan untuk #'+p.link[0].seat:'Pilih dua saksi';
       };
       list.appendChild(b);
     });
-    $('tie-cloth').disabled=true;
-    $('tie-cloth').onclick=function(){
+    seal.onclick=function(){
       if(p.link.length!==2||p.locked||state.paused||state.voteResolved||state.phase!=='vote')return;
       p.locked=true;this.disabled=true;
+      this.textContent='Ikrar tersegel';
       var pair=p.link.map(w=>w.name).join(' ↔ ');
       p.pairs.push(pair);
       for(var w of p.link){
@@ -2740,6 +2747,7 @@
       $('trust-result').textContent=pair+(p.rare?' • Tiga simpul mengencang. Siapa yang ikut memegang kain?':' • Ikatan disegel. Pastikan kesaksian mereka sebelum memilih.');
       state.inquiries.echo=3;
       $('trust-result').classList.toggle('third-knot',!!p.rare);
+      renderSuspectGrid();
       window.RitualAudio?.playTap(160);
     };
   }
@@ -2754,13 +2762,20 @@
       var to=p.link.find(person=>person!==host);
       host.role=to.role;to.role='kesurupan';p.moves++;
       p.scores[host.id]=p.scores[to.id]=0;
-      // Knowledge about last night's host cannot identify the new host.
+      // A previous clearance no longer applies to either end of the knot.
+      for(var witness of p.link){
+        witness.clearedByWord=false;witness.clearedByPrayer=false;witness.disputed=false;
+      }
       state.players.forEach(function(person){
-        if(person.botMem)person.botMem.knownEvilId=null;
+        if(person.botMem){
+          person.botMem.knownEvilId=null;
+          person.botMem.knownCleanIds=person.botMem.knownCleanIds.filter(id=>id!==host.id&&id!==to.id);
+          person.botMem.inspectedIds=person.botMem.inspectedIds.filter(id=>id!==host.id&&id!==to.id);
+        }
         person.frames=null;
       });
       triggerFlash('red');
-      return 'Di bawah kain ada dua denyut yang bertukar tempat. Periksa peran rahasia lagi malam depan. ';
+      return 'Di bawah kain ada dua denyut yang bertukar tempat. Bukti lama kedua saksi gugur. Cek peran rahasiamu lagi malam depan. ';
     }
     var wick=state.candles.indexOf(false);
     if(wick<0)return 'Kedua ujung kain masih hangat. Ketiga lilin tetap menyala. ';
@@ -2882,10 +2897,17 @@
 
   function renderSuspectGrid() {
     el.suspectGrid.innerHTML = '';
+    var pact=state.pacts;
+    if(pact.locked&&!state.voteResolved){
+      var atRisk=pact.link.some(w=>w.id===state.selectedSuspectId);
+      el.suspectHint.textContent=atRisk?'Kalau nama itu keluar, ikrar putus dan tak ada lilin yang pulih.':'Ikrar '+pact.link.map(w=>w.name).join(' ↔ ')+'. Keduanya harus bertahan.';
+    }
     state.players.forEach(function (p) {
       var card = document.createElement('button');
       card.type = 'button';
       card.className = 'suspect-card';
+      card.setAttribute('role','radio');
+      card.setAttribute('aria-checked',String(state.selectedSuspectId===p.id));
       if (!p.alive) card.classList.add('eliminated');
       if (state.selectedSuspectId === p.id) card.classList.add('selected');
       card.disabled = !p.alive || state.voteResolved;
@@ -2902,6 +2924,10 @@
         card.classList.add('cleared');
       }
       if (p.alive && p.disputed) statusText += ' • alibi janggal';
+      if(!state.voteResolved&&pact.locked&&pact.link.includes(p)){
+        card.classList.add('knotted');
+        statusText+=' • terikat #'+pact.link.find(w=>w!==p).seat;
+      }
       var cursedBadge = (p.alive && p.cursedNight === state.night)
         ? '<span class="suspect-tag-cursed">bau melati</span>'
         : '';

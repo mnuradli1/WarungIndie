@@ -1,5 +1,11 @@
 # Antologi Malam 02:00
 
+## Suara tambahan per judul
+
+Buka **Suara, kenyamanan & mode luring**, pilih judul dan peran, lalu tekan **Coba dialog**. Ada tiga rekaman tambahan per judul. Suara penunggu, pesan suara, dan peringatan saksi atau petugas bergantian sesuai sesi. Ketiga pilihan dialog utama lama masih tersedia untuk Bangsal 13, CCTV Pos Ronda, dan Petak Umpet.
+
+Setiap game memuat satu paket `shared/audio/castN.js`. Isinya rekaman bahasa Indonesia dari Sound yang disunting menjadi MP3 mono 24 kHz, peran, naskah dan durasi. Volume mengikuti pengaturan Dialog. Suara tambahan menunggu jeda di luar adegan penting. Satu klip hanya diputar sekali per sesi, dengan jeda minimal 31 detik antarklip tambahan. Sesi singkat bisa berakhir sebelum semua suara terdengar. Di sesi berikutnya, suara tambahan pertama berbeda dari yang terakhir diputar bila penyimpanan tersedia. Suara lama dan balasan penyelamatan tetap tersedia.
+
 ## Ronda malam
 
 Di hub, buka **Ronda malam · Tantangan dan galeri**. Satu judul dipilih menurut tanggal lokal. Aturannya bergilir antara jurnal senyap, sulit, dan mimpi buruk. Satu kesempatan terpakai begitu permainan dimulai. Memuat ulang atau mengulang permainan tidak menambah kesempatan. Pilihan biasa di hub selalu terbuka.

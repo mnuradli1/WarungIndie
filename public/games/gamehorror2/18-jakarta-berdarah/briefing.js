@@ -18,6 +18,7 @@ function objectiveHUD(dest, d) {
   $("mission").classList.toggle("secondary", !primary);
 }
 function briefing(mode) {
+  if (mode === "live" && arcadeMode()) return arcadeInfo();
   const newAct = mode === "act";
   const live = mode === "live" || newAct,
     cp = mode === "continue" ? checkpoint : null;

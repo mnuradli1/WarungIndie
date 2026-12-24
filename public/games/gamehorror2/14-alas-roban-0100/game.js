@@ -1243,7 +1243,10 @@
       p.burnt=true;
       showCaption('Kampas panas. Rem blong sampai suhu turun. Lepas pedal!','danger',3);
     }
-    if(p.burnt&&p.heat<=26&&!p.down)p.burnt=false;
+    if(p.burnt&&p.heat<=26&&!p.down){
+      p.burnt=false;
+      if(p.warning)showCaption('Kampas sudah dingin. Tahan rem lagi sampai rambu lewat.','safe',2);
+    }
     var gap=descents[p.step]-state.km;
     if(!p.warning && gap<.13){
       p.warning=true;
@@ -1263,13 +1266,18 @@
         showCaption('Lolos turunan. Lepas rem. +5 tenang.','safe',2.2);
       }
     }
-    var key=[Math.round(p.heat),p.burnt,p.warning,p.down].join('/');
+    var safe=p.warning&&state.speedKmh<=p.limit&&!p.burnt;
+    var cooling=Math.ceil(Math.max(0,p.heat-26)/18);
+    var key=[Math.round(p.heat),p.burnt,p.warning,p.down,safe,cooling].join('/');
     if(key===p.last)return;
     p.last=key;
     var b=$('btn-brake');
     b.style.setProperty('--heat',Math.round(p.heat)+'%');
     b.classList.toggle('warning',p.warning||p.burnt);
-    $('pad-temp').textContent=p.burnt?'LEPAS':p.warning?'≤ '+p.limit+' km/j':Math.round(p.heat)+'% panas';
+    b.classList.toggle('safe-limit',safe);
+    var status=p.burnt?(p.down?'LEPAS':'Tunggu '+cooling+' dtk'):p.warning?(safe?'JAGA ≤ ':'≤ ')+p.limit:Math.round(p.heat)+'% panas';
+    $('pad-temp').textContent=status;
+    b.setAttribute('aria-label',p.burnt?(p.down?'Lepas rem':'Dinginkan rem '+cooling+' detik'):p.warning?'Tahan rem S sampai rambu, maksimal '+p.limit+' kilometer per jam':'Rem S. Kampas '+Math.round(p.heat)+' persen panas');
   }
 
   function drawDescent(g,t) {
@@ -1283,9 +1291,16 @@
       g.fillStyle='#dcbb80';g.strokeStyle='#923a24';g.lineWidth=3;
       g.beginPath();g.arc(0,0,14,0,Math.PI*2);g.fill();g.stroke();
       g.fillStyle='#151611';g.font='bold 13px monospace';g.textAlign='center';g.fillText(p.limit,0,4);g.restore();
-      g.fillStyle='#080c10dc';g.fillRect(47,99,146,18);
-      g.fillStyle=state.speedKmh>p.limit?'#ffb887':'#a6dfb0';g.font='bold 10px monospace';g.textAlign='center';
-      g.fillText('REM '+state.speedKmh+'/'+p.limit+' • '+Math.max(0,Math.ceil((descents[p.step]-state.km)*1000))+' m',120,111);
+      g.save();
+      var safe=state.speedKmh<=p.limit&&!p.burnt;
+      var cue=p.burnt?(p.down?'LEPAS':'DINGINKAN'):safe?'JAGA':'REM';
+      g.fillStyle='#080c10ed';g.fillRect(38,99,164,22);
+      g.fillStyle=safe?'#a6dfb0':'#ffb887';g.font='bold 10px monospace';g.textAlign='center';
+      g.fillText(cue+' '+state.speedKmh+'/'+p.limit+' • '+Math.ceil(130*(1-progress))+' m',120,111);
+      // Remaining distance contracts toward the final reflector at the bend.
+      g.fillStyle='#45403b';g.fillRect(44,115,152,3);
+      g.fillStyle=safe?'#71bc88':'#ee854e';g.fillRect(44,115,152*(1-progress),3);
+      g.fillStyle='#f4d69b';g.fillRect(43,114,2,5);g.restore();
     }
     if(p.ghost>0){
       g.save();g.translate(120,76+Math.sin(t*4)*5);g.rotate(Math.PI);
@@ -1305,6 +1320,7 @@
     var e = state.engine;
     var advice = state.stalled ? 'MOGOK' : e.climb >= 0 ? (e.low ? 'MENDAKI' : 'GANTI 2 ↑') :
       (e.low ? 'GANTI D' : e.fog > .1 ? 'KIPAS' : 'GIGI • G');
+    if(!state.stalled && state.pads?.warning)advice=e.low?'TAHAN 2':'2 • REM';
     if (e.low && e.fog > .72) advice = 'EMBUN • D';
     var readout = (e.low ? '2' : 'D') + ' ' + Math.round(e.temp) + '°C';
     if (readout + advice === e.lastReadout) return;

@@ -354,6 +354,7 @@ const ambience = (() => {
     );
     smooth(clip.src.playbackRate, rate);
   }
+  let bootStep = 0;
   function frame() {
     if (!ctx || mode !== "play") return;
     if (death || bossActive() || scare > 0) sequence = [];
@@ -441,10 +442,38 @@ const ambience = (() => {
       }
     }
     bed("denyut", pulse * 0.59, 0.8 + pulse * 0.54);
+    const surface =
+      wet || below
+        ? "puddle"
+        : tile || indoor
+          ? "grate"
+          : grass
+            ? "leaves"
+            : p.z < -119
+              ? "mud"
+              : null;
+    if (step < bootStep) bootStep = 0;
+    if (
+      surface &&
+      moving &&
+      !inRide() &&
+      !hidden &&
+      !death &&
+      !hush &&
+      step - bootStep > 2.05
+    ) {
+      bootStep = step;
+      sound(
+        surface,
+        [0.34, 0.18, 0.075][field17.stance],
+        null,
+        between(0.93, 1.07),
+      );
+    }
     bed(
       "jejak",
       moving && !inRide() && !hidden && !death
-        ? (grass ? 0.29 : tile ? 0.49 : 0.41) * [1, 0.54, 0.21][field17.stance]
+        ? (surface ? 0.095 : 0.41) * [1, 0.54, 0.21][field17.stance]
         : 0,
       field17.noise > 0.86
         ? 1.58

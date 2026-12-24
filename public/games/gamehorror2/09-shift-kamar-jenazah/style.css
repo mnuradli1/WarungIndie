@@ -1579,5 +1579,9 @@ html, body {
 #microscope button{display:block;position:static;flex:1;min-height:45px;height:auto;padding:7px 3px;color:#d7e1da;border:1px solid #435750;background:#16211e;font:13px monospace;touch-action:manipulation;white-space:normal}
 #microscope #slide-close{color:#dbb681;background:#241b14;margin-top:8px;width:100%;border-color:#705f43}
 #microscope #slide-status{min-height:44px;color:#aad4c6}
+#microscope button.aligned{border-color:#8ec9ae;box-shadow:inset 0 -3px #8ec9ae}
+#microscope[data-ready=no] [data-match]{background:#101614;color:#a9b8b4}
+#microscope[data-ready=yes] [data-match]{border-color:#d5b98d;color:#ffdeb1}
+#evidence-slip:not([hidden]){font:12px/1.4 monospace;color:#b8dace;border-left:2px solid #80af9d;background:#17221f;margin:4px 0;padding:5px 8px}
 #trace #slide-open{border-color:#aa8259;color:#efd3b4}
 #trace:has(#slide-open:not([hidden])) button{padding:4px 7px}

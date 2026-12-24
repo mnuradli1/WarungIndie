@@ -352,7 +352,7 @@ function resetWorld() {
   for (let b of depots) drop(b.x, b.z, b.y);
   lastCell = -1;
 }
-async function startGame(cp = null, intro = false) {
+async function startGame(cp = null, intro = false, runMode = "story") {
   await artReady;
   initAudio();
   if (!renderer) {
@@ -368,7 +368,10 @@ async function startGame(cp = null, intro = false) {
       huntProps();
       setupShops();
       setupNeighbors();
+      setupDistricts();
       initField();
+      setupTerror();
+      setupKit();
     } catch (err) {
       console.error(err);
       renderer = null;
@@ -386,6 +389,9 @@ async function startGame(cp = null, intro = false) {
   let stage = (cp?.version === 2 ? cp.stage : legacy[cp?.stage]) || 0,
     loc = cp?.field?.respawn || points[stage - 1] || safeStreet;
   g = {
+    runMode,
+    sneak: false,
+    lamp: true,
     bodies: new Set(),
     y: 0,
     vy: 0,
@@ -400,7 +406,7 @@ async function startGame(cp = null, intro = false) {
     yaw: Math.atan2(loc.x - points[stage].x, loc.z - points[stage].z),
     pitch: 0,
     stage,
-    mode: cp?.mode ?? opt.mode,
+    mode: runMode === "nightmare" ? 2 : (cp?.mode ?? opt.mode),
     hp: 100,
     stamina: 100,
     med: Math.max(2, cp?.med || 0),
@@ -453,11 +459,14 @@ async function startGame(cp = null, intro = false) {
   };
   for (const a of loot) a.model.visible = delta(a.x, a.z) < 45 && (a.model.position.y < 1 || g.y > 2);
   resetField(cp);
-  if (!cp) {
+  resetDistricts(cp);
+  resetTerror(cp);
+  if (!cp && runMode === "story") {
     checkpoint = null;
     save("checkpoint", null);
   }
   field();
+  if (arcadeMode()) return startArcade();
   if (!cp) {
     enemy(0, 134);
     enemy(2.3, 130, 1);
@@ -477,6 +486,7 @@ async function startGame(cp = null, intro = false) {
 }
 function hurt(n, direction) {
   if (g.safe > 0 || g.dash > 0) return;
+  exposure();
   g.hurtDir = direction ?? g.yaw;
   g.hp = Math.max(0, g.hp - n * level());
   g.safe = 0.79;
@@ -525,6 +535,11 @@ function ai(dt) {
       continue;
     }
 
+    if (g.cover > 0 && escort && e.type < 3 && delta(e.x, e.z, escort) < 6) {
+      terrorWait(e, dt, null);
+      continue;
+    }
+    if (terrorAI(e, d, dt)) continue;
     let dx = g.x - e.x,
       dz = g.z - e.z,
       dir = Math.atan2(dx, dz);
@@ -676,7 +691,7 @@ function ai(dt) {
     );
     g.groan = 2.5 + rnd() * 3.6;
   }
-  if (!g.hiding && (g.spawn -= dt) <= 0) {
+  if (g.runMode !== "horde" && !insideBase() && !g.sheltered && !g.hiding && (g.spawn -= dt) <= 0) {
     if (
       !g.zone &&
       !g.boss &&
@@ -843,11 +858,19 @@ function strike(
   if (e.hp <= 0 && e.type >= 2) play(e.type >= 3 ? "titan" : "stalker", 0.65, 0.84);
   if (e.type < 3) e.stagger = e.type === 2 ? 0.06 : 0.125;
   wound(e, power, head, source, y, side, originX, originZ);
+  if (!e.crippled && e.hp > 0 && e.type < 3 && !head && y < 0.72 && power >= 24) {
+    e.speed *= 0.32;
+    e.crippled = true;
+    e.stagger = 0.54;
+    note("Lutut hancur", 0.8);
+  }
   if (e.hp <= 0) {
     e.dead = 0.001;
+    terrorRetire(e);
     e.deathClock = elapsed;
     e.swing = e.windup = 0;
     g.kills++;
+    if (g.kills % (g.runMode === "nightmare" ? 12 : 6) === 0) addSupply();
     g.headshots += head ? 1 : 0;
     g.combo = g.chain > 0 ? g.combo + 1 : 1;
     g.chain = 2.2;
@@ -867,7 +890,7 @@ function traceInfected(dx, dz, slope, max, hit) {
     let scale = e.model.scale.x;
     if (d < 0 || d > max + 0.01) continue;
     let x = Math.abs(ex * dz - ez * dx) / scale,
-      y = (1.56 + g.y + slope * d - e.floor) / scale;
+      y = (eyeLevel() + slope * d - e.floor) / scale;
     const crown = 1.91 - 0.11 * clamp(e.limp * 2, 0, 1) - 0.041 * (e.type === 1);
     if (e.sleep) y += 1.32 * smooth01(e.sleep);
     let pad = mobile ? 0.12 : 0.045;
@@ -893,14 +916,16 @@ function shoot() {
     else swap(2);
     return;
   }
-  if (i !== 9) scatter(g.x, g.z, i === 5 ? 54 : 27);
+  const muted = equippedMod("silencer");
+  if (i !== 9 && !muted) scatter(g.x, g.z, i === 5 ? 54 : 27);
   g.ammo[i]--;
-  if (!g.quiet) g.noise = Math.min(100, g.noise + [4, 14, 3, 3, 11, 28, 0, 0, 0, 0, 9][i]);
+  if (i < 5 && g.casings.length < 6) g.casings.push({ t: elapsed, spin: rnd() * 6, type: i });
+  if (!g.quiet && !muted) g.noise = Math.min(100, g.noise + [4, 14, 3, 3, 11, 28, 0, 0, 0, 0, 9][i]);
   g.fire = w.delay;
   g.kick = 1;
   play(
     ["shot", "shotgun", "shot", "smg", "shotgun", "smg", null, null, null, "blade", "acid"][i],
-    [0.37, 0.86, 0.36, 0.47, 0.74, 0.69, 0, 0, 0, 0.61, 0.72][i],
+    (muted ? 0.3 : 1) * [0.37, 0.86, 0.36, 0.47, 0.74, 0.69, 0, 0, 0, 0.61, 0.72][i],
     w.rate * (0.97 + rnd() * 0.06),
   );
   if (i === 10) play("clang", 0.36, 1.48);
@@ -919,16 +944,16 @@ function shoot() {
       g.z,
       dx,
       dz,
-      i === 5 ? Math.min(38, (1.56 + g.y) / Math.max(0.01, -slope)) : i === 4 ? 82 : 57,
+      i === 5 ? Math.min(38, eyeLevel() / Math.max(0.01, -slope)) : i === 4 ? 82 : 57,
       slope,
-      1.56 + g.y,
+      eyeLevel(),
       shotTrace,
     );
     shotTrace.victim = null;
     max = traceInfected(dx, dz, slope, max, shotTrace);
     const { victim, hitY, hitSide, head } = shotTrace;
     if (!victim) {
-      const f = fuelTarget(shotTrace.wall, g.x + dx * max, 1.56 + g.y + slope * max, g.z + dz * max);
+      const f = fuelTarget(shotTrace.wall, g.x + dx * max, eyeLevel() + slope * max, g.z + dz * max);
       if (f) primeFuel(f);
       else if (shotTrace.wall?.gate?.glass) breakPane(shotTrace.wall.gate);
     }
@@ -942,7 +967,7 @@ function shoot() {
         g.x + dx * (max - 0.12),
         g.z + dz * (max - 0.12),
         w.damage,
-        victim?.floor ?? (1.56 + g.y + slope * max >= deckHeight ? deckHeight : 0),
+        victim?.floor ?? (eyeLevel() + slope * max >= deckHeight ? deckHeight : 0),
       );
     } else if (victim) {
       strike(victim, w.damage, head, false, i === 9 ? 4 : i, hitY, hitSide);
@@ -958,8 +983,8 @@ function shoot() {
             along > max &&
             along < max + 12 &&
             Math.abs(relX * dz - relZ * dx) < 0.38 &&
-            wallDist(g.x, g.z, dx, dz, along, slope, 1.56 + g.y) >= along - 0.03 &&
-            Math.abs(1.56 + g.y - e.floor + slope * along - 1.16 * e.model.scale.x) < e.model.scale.x
+            wallDist(g.x, g.z, dx, dz, along, slope, eyeLevel()) >= along - 0.03 &&
+            Math.abs(eyeLevel() - e.floor + slope * along - 1.16 * e.model.scale.x) < e.model.scale.x
           )
             strike(e, 98, false);
         }
@@ -981,14 +1006,14 @@ function aimAssist(dt) {
         Math.atan2((1.49 - 0.1 * clamp(e.limp * 2, 0, 1)) * e.model.scale.x + e.floor - 1.56 - g.y, d) -
         g.pitch;
     // Preserve a deliberate headshot. Only guide pitch outside the silhouette of the head.
-    const height = (1.56 + g.y + Math.tan(g.pitch) * d - e.floor) / e.model.scale.x;
+    const height = (eyeLevel() + Math.tan(g.pitch) * d - e.floor) / e.model.scale.x;
     const crown = 1.91 - 0.11 * clamp(e.limp * 2, 0, 1) - 0.041 * (e.type === 1);
     if (height > crown - 0.29 && height < crown + 0.035) dy = 0;
     let score = Math.hypot(dx, dy * 0.66) + d * 0.002;
     if (
       e.sleep ||
       score >= best ||
-      wallDist(g.x, g.z, (e.x - g.x) / d, (e.z - g.z) / d, d, (e.floor - g.y) / d, 1.56 + g.y) < d - 0.1
+      wallDist(g.x, g.z, (e.x - g.x) / d, (e.z - g.z) / d, d, (e.floor - g.y) / d, eyeLevel()) < d - 0.1
     )
       continue;
     target = { dx, dy };
@@ -1003,7 +1028,8 @@ function aimAssist(dt) {
 function dash() {
   if (g.hiding || g.climbing || g.air) return;
   if (g.stamina < 24 || g.dash) return;
-  g.dash = 0.22;
+  g.dash = g.sneak ? 0.34 : 0.22;
+  if (g.sneak) g.slide = true;
   g.stamina -= 24;
   g.safe = Math.max(0.35, g.safe);
 }
@@ -1065,7 +1091,8 @@ function player(dt) {
       g.stamina > 1 &&
       !g.exhausted &&
       !aiming;
-  let speed = g.dash ? 14 : fast ? 7.4 : aiming ? 3.1 : 4.75;
+  if (g.sneak) fast = false;
+  let speed = g.dash ? 14 : g.sneak ? 2.87 : fast ? 7.4 : aiming ? 3.1 : 4.75;
   if (len > 1) {
     x /= len;
     z /= len;
@@ -1086,10 +1113,10 @@ function player(dt) {
     let foot = Math.floor(g.bob / 4);
     g.bob += dt * speed * 2.19;
     if (!g.air && Math.floor(g.bob / 4) !== foot) {
-      wake(g.x, g.z, g.y, fast ? 0.61 : 0.38);
+      if (!g.sneak) wake(g.x, g.z, g.y, fast ? 0.61 : 0.38);
       play(
         "steps",
-        g.room ? 0.22 : 0.37,
+        g.sneak ? 0.08 : g.room ? 0.22 : 0.37,
         0.92 + rnd() * 0.23,
         false,
         [0, 1.04, 2.04, 3.03][foot % 4],
@@ -1107,6 +1134,7 @@ function player(dt) {
       delta(o.x, o.z) < 1.95 &&
       (g.med < 5 || g.reserve.some((n, i) => available(i) && n < reserveLimit[i]))
     ) {
+      addSupply();
       resupply(g.mode === 2 ? 0.63 : 1);
       g.med = Math.min(5, g.med + 1);
       play("reload", 0.57, 1.25);
@@ -1132,16 +1160,22 @@ function step(dt) {
   updateChips(dt);
   player(dt);
   eatMeal();
+  survivalTick(dt);
+  if (state !== "play") return;
+  districtTick(dt);
+  terrorTick(dt);
   if (state !== "play") return;
   sleepingPatient();
   ai(dt);
   if (state !== "play") return;
   if (!g.hiding && !g.climbing && g.y < 1.5) {
     patrol(dt);
-    objective(dt);
+    if (!arcadeMode()) objective(dt);
   } else g.near = null;
   if (state !== "play") return;
-  rescue();
+  if (arcadeMode()) arcadeTick(dt);
+  else rescue();
+  if (state !== "play") return;
   guideNeighbor(dt);
   for (let i = particles.length - 1; i >= 0; i--) {
     let a = particles[i];
@@ -1165,7 +1199,7 @@ function render() {
   showNeighbors(elapsed);
   camera.position.set(
     g.x,
-    1.56 + g.y + (opt.calm ? 0 : Math.sin(g.bob * 2) * 0.021 - 0.115 * Math.sin(g.landing * PI)),
+    eyeLevel() + (opt.calm ? 0 : Math.sin(g.bob * 2) * 0.021 - 0.115 * Math.sin(g.landing * PI)),
     g.z,
   );
   const punch = opt.calm ? 0 : g.punch * g.punch;
@@ -1176,10 +1210,15 @@ function render() {
     "YXZ",
   );
   camera.fov =
-    (camera.aspect < 0.84 ? 85 : 70) - g.zoom * (g.slot === 4 ? 41 : 22) + (g.dash && !opt.calm ? 7 : 0);
+    (camera.aspect < 0.84 ? 85 : 70) -
+    g.zoom * (g.slot === 4 ? 41 : equippedMod("scope") ? 34 : 22) +
+    (g.dash && !opt.calm ? 7 : 0);
   camera.updateProjectionMatrix();
   animateCrowd(elapsed);
   weather(elapsed, g);
+  districtVisual(elapsed);
+  terrorVisual(elapsed);
+  kitVisual();
   soundscape();
   animateWeapon(g, elapsed);
   drawHits();
@@ -1261,6 +1300,8 @@ function drawMap(big = false) {
     }
   for (const f of liveFuel)
     if (big || delta(f.x, f.z) < 39) dot(f, "#fa591d99", f.burn ? (f.drum ? 2.55 : 3.25) : 5.3);
+  const base = shopRooms.get(kit().base);
+  if (base) dot(base, "#48fcb6", big ? 5 : 3.5);
   if (recorder.visible) dot(recorder.position, "#3dffff", 2.4);
   if (ambulance.visible) dot(ambulance.position, "#ffffff", 2.4);
   for (const b of roofLots)
@@ -1287,7 +1328,7 @@ function drawMap(big = false) {
         o.type >= 3 ? 2.5 : o.look >= 6 ? 1.96 : 1.42,
       );
   points.forEach((o, i) => {
-    if (!big && g.stage !== i) return;
+    if (arcadeMode() || (!big && g.stage !== i)) return;
     dot(o, i === g.stage ? "#ffc64e" : i < g.stage ? "#4ccaa5" : "#88989b", big ? 4 : 2.3);
     if (big) {
       c.fillStyle = "white";
@@ -1304,6 +1345,7 @@ function drawMap(big = false) {
       c.fillText(o.name, labelX, o.z - 7);
     }
   });
+  mapDistricts(c, big);
   mapNeighbors(c, big);
   mapLeads(c, big);
   c.translate(g.x, g.z);
@@ -1357,7 +1399,9 @@ function hud() {
     bend = !boss && !g.relay && g.y < 1.5 && d > 4 && routeTurn(dest),
     guide = bend || target,
     a = angleDiff(g.yaw, Math.atan2(g.x - guide.x, g.z - guide.z));
-  objectiveHUD(dest, d);
+  if (arcadeMode()) arcadeHUD(dest, d);
+  else objectiveHUD(dest, d);
+  kitHUD();
   setText("hp", String(Math.ceil(g.hp)));
   setText("meds", "+ " + g.med);
   $("status").querySelector(".track i").style.width = g.hp + "%";
@@ -1523,11 +1567,17 @@ function pauseGame(map = false) {
     dialog(
       "pause",
       "Misi Dijeda",
-      points[g.stage].name + "  //  " + clockTime(g.time) + "  ·  " + g.kills + " eliminasi",
-      "<p>" + transmission(g.stage) + "</p>",
+      (arcadeMode() ? trials[g.runMode][0] : points[g.stage].name) +
+        "  //  " +
+        clockTime(g.time) +
+        "  ·  " +
+        g.kills +
+        " eliminasi",
+      "<p>" + (arcadeMode() ? arcadeOrder() : transmission(g.stage)) + "</p>",
       [
         ["Lanjutkan", resumeGame],
-        ["Tujuan cerita", () => briefing("live")],
+        [arcadeMode() ? "Tujuan" : "Tujuan cerita", () => briefing("live")],
+        ["Tas lapangan", openBag],
         ["Jejak kota", ledger],
         ["Peta Jakarta", () => pauseGame(true)],
         [
@@ -1548,6 +1598,8 @@ function clockTime(s) {
   return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 }
 function endGame(won, seen = false) {
+  if (arcadeMode() || (!won && g.runMode === "nightmare")) return finishArcade(won);
+  if (won) save("cleared", true);
   if (won && !seen) {
     playFilm(true);
     return;
@@ -1556,22 +1608,25 @@ function endGame(won, seen = false) {
   suspend();
   let best = read("best") || 0;
   if (g.kills > best) save("best", (best = g.kills));
-  if (won) {
+  if (won && g.runMode === "story") {
     checkpoint = null;
     save("checkpoint", null);
   }
   let text = won ? ending() : "Radio hening. Gerombolan itu menelan suara langkah terakhirmu.";
-  const actions = checkpoint ? [["Ulang dari checkpoint", () => startGame(checkpoint)]] : [];
-  actions.push(["Mulai lagi", () => startGame()], ["Menu utama", home]);
+  const actions =
+    checkpoint && g.runMode === "story" ? [["Ulang dari checkpoint", () => startGame(checkpoint)]] : [];
+  actions.push(["Mulai lagi", () => startGame(null, true, g.runMode)], ["Menu utama", home]);
   dialog(
     "end",
     won ? "Lolos dari Jakarta" : "Kamu terinfeksi",
     won
-      ? g.field.dual
-        ? "Akhir 3 / Dua kanal"
-        : g.convoy
-          ? "Akhir 1 / Tiga ketuk"
-          : "Akhir 2 / Kanal sunyi"
+      ? fourthSignal()
+        ? "Akhir 4 / Suara asli"
+        : g.field.dual
+          ? "Akhir 3 / Dua kanal"
+          : g.convoy
+            ? "Akhir 1 / Tiga ketuk"
+            : "Akhir 2 / Kanal sunyi"
       : "Sinyal hilang",
     "<p>" +
       text +
@@ -1620,6 +1675,7 @@ window.addEventListener("blur", () => {
 document.addEventListener("contextmenu", (e) => e.preventDefault());
 document.addEventListener("keydown", (e) => {
   if (e.repeat) return;
+  if (state === "paused" && modal === "bag" && e.code === "KeyI") return resumeGame();
   if (state === "paused" && modal === "briefing" && e.code === "KeyL") {
     e.preventDefault();
     resumeGame();
@@ -1645,6 +1701,10 @@ document.addEventListener("keydown", (e) => {
   if (k === "KeyM") pauseGame(true);
   if (k === "KeyG") return contextAction();
   if (g.hiding || g.climbing || g.shock) return;
+  if (k === "KeyI") return openBag();
+  if (k === "KeyZ") return sneakSwitch();
+  if (k === "KeyK") return bootKick();
+  if (k === "KeyU") return toggleLight();
   if (k === "KeyC") jump();
   if (k === "KeyR") reload();
   if (k === "KeyQ") swap();
@@ -1689,7 +1749,7 @@ document.addEventListener(
     }
     if (state !== "play") return;
     let id = e.target.closest("button")?.id;
-    if (id === "mission" || id === "bait" || id === "leads" || id === "inspect") return;
+    if (id === "bag" || id === "mission" || id === "bait" || id === "leads" || id === "inspect") return;
     if (g.shock || g.hiding || g.climbing || id === "pause" || id === "map" || e.target.closest("#ammo"))
       return;
     e.preventDefault();

@@ -178,6 +178,28 @@ function officeGlass(type) {
           c.fillRect(x + grain() * dx * 0.5 + 3, y + dy * 0.69, dx * 0.34, dy * 0.26);
           if (grain() < 0.6) for (let k = 0; k < 6; k++) c.fillRect(x + 2, y + 10 + k * 5, dx - 4, 2);
           c.globalAlpha = 1;
+          // Desks, privacy blinds, one figure in an otherwise quiet office.
+          const room = (i * 7 + j * 11 + type) % 5;
+          c.fillStyle = "#0c1822d1";
+          if (room === 1 || room === 4) {
+            c.fillRect(x + dx * 0.38, y + dy * 0.58, dx * 0.37, dy * 0.13);
+            c.fillRect(x + dx * 0.54, y + dy * 0.7, dx * 0.055, dy * 0.09);
+            c.fillRect(x + dx * 0.24, y + dy * 0.77, dx * 0.66, dy * 0.18);
+          } else if (room === 2) {
+            c.beginPath();
+            c.ellipse(x + dx * 0.37, y + dy * 0.49, dx * 0.063, dy * 0.052, 0, 0, Math.PI * 2);
+            c.fill();
+            c.beginPath();
+            c.ellipse(x + dx * 0.37, y + dy * 0.718, dx * 0.11, dy * 0.19, 0, 0, Math.PI * 2);
+            c.fill();
+          }
+        } else if ((i * 5 + j * 17 + type) % 13 === 0) {
+          c.fillStyle = "#141d23";
+          c.fillRect(x + 5, y + dy * 0.32, dx * 0.79, dy * 0.43);
+          c.fillStyle = "#6a82824d";
+          c.fillRect(x + 5, y + dy * 0.72, dx * 0.79, 3);
+          c.fillStyle = "#ffa05a8f";
+          c.fillRect(x + dx * 0.67, y + dy * 0.44, 3, 2);
         }
         c.fillStyle = "#0e1920bc";
         c.fillRect(x, y, 2, dy);
@@ -276,6 +298,12 @@ function driftingSmoke(t) {
   for (const a of lamps) {
     const d = (a.x - v.x) ** 2 + (a.z - v.z) ** 2;
     if (d < 2116) puff(fireGlints, a.x, a.y, a.z, 4, 4, 0xffac54, Math.min(1, (2116 - d) / 900));
+    if (d > 19 && d < (mobile ? 460 : 750)) {
+      // Mist caught beneath the lamp, soft enough to preserve enemy contrast.
+      const rain = monsoonPhase.value.w;
+      puff(fireGlints, a.x, 4.31, a.z, 3.18, 6.85, 0xffb468, 0.1 * rain);
+      if (!mobile) puff(fireGlints, a.x, 1.22, a.z, 6.82, 3.25, 0xffcb8e, 0.055 * rain);
+    }
   }
   for (const b of blazes) {
     const d = (b.x - v.x) ** 2 + (b.z - v.z) ** 2;

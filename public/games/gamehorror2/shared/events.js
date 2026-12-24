@@ -518,7 +518,9 @@ function tick(){
    return;
  }
  conduct();reportCall();pulse();
- if(remaining>6||remaining<0)nextTake();
+ if(remaining>6||remaining<0||remaining===1)nextTake();
+ // Never suspend discovery indefinitely if subtitle timers are throttled.
+ if(remaining<=1&&remaining>-6&&!caption.hidden){remaining--;return}
  if(--remaining>0)return;
  // Wait for a lull between gestures. Don't hold back an entry forever
  // during continuous driving or thumbstick movement.
@@ -542,10 +544,11 @@ function begin(){
  const prior=read(takeKey);
  cast=takes.map((_,i)=>i);
  if(cast.length>1){
-   const start=prior===''?(haunted?0:1):(+prior+1)%cast.length;
+   const start=prior===''?(haunted?0:plus?2:1):(+prior+1+Math.floor(Math.random()*(cast.length-1)))%cast.length;
    cast.push(...cast.splice(0,start));
+   if(cast.length===3&&Math.random()<.5)[cast[1],cast[2]]=[cast[2],cast[1]];
  }
- holdLine=0;nextLine=18;
+ holdLine=0;nextLine=14;
  if(patrol){
    startTime=performance.now();unsettled=true;
    ranked=patrol.chosen===id&&query.get('ronda')===String(patrol.day)&&!read(patrol.stamp);

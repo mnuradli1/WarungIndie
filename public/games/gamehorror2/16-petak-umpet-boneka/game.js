@@ -742,6 +742,7 @@
     state.double=route.length>1?{route:route,index:0,t:0,delay:2.8,used:false,
       room:'tamu',hidden:false,notice:0,mirror:0,repeat:0}:null;
     footprints.hidden=!state.double;
+    footprints.classList.remove('changing');
     footprints.disabled=true;
     footprints.textContent='Ada yang mengulang langkahmu semalam…';
   }
@@ -759,17 +760,28 @@
       }
     }
     var there=e.room!==state.playerRoom;
-    var locked=!there||e.used||state.bent||state.isHiding||state.grabTimer>0||state.choosing||state.doll.inRoom||
-        state.tvTrap||state.snare||state.breath<25;
-    footprints.disabled=!!locked;
-    var label='Jejak lama • '+ROOMS[e.room].name+(e.hidden?' (sembunyi)':'');
-    var msg=e.used?' • umpan habis':!there?' • ambil jalan lain':' • pancing ke sana (−20 napas)';
+    // Skip crouch/reveal samples. A lure changes target only on a room change.
+    if(e.nextIndex==null||e.nextIndex<=e.index){
+      e.nextIndex=e.index+1;
+      while(e.route[e.nextIndex]?.room===e.room)e.nextIndex++;
+    }
+    var next=e.route[e.nextIndex],secs=next?Math.ceil(next.at+e.delay-e.t):0;
+    var reason=e.used?'umpan habis':state.doll.inRoom?'boneka di sini':state.isHiding?'sedang sembunyi':
+      state.bent||state.grabTimer>0||state.choosing||state.tvTrap||state.snare?'tunggu aman':
+      !there?'ambil jalan lain':state.breath<25?'butuh 25 napas':'';
+    footprints.disabled=!!reason;
+    var label='Jejak • '+ROOMS[e.room].name+(e.hidden?' (sembunyi)':'');
+    var msg=' • '+(reason||'pancing −20 napas');
+    if(!e.used&&next&&secs<=5)msg+='\n→ '+ROOMS[next.room].name+' dalam '+secs+' dtk';
+    if(e.used&&e.target)msg+=' • target '+ROOMS[e.target].name;
+    var urgent=!e.used&&next&&secs<=2;
+    if(!!urgent!==!!e.urgent){e.urgent=!!urgent;footprints.classList.toggle('changing',e.urgent);}
     if(label+msg!==e.label){e.label=label+msg;footprints.textContent=e.label;}
   }
   footprints.onclick=function(){
     var e=state.double;
     if(!e||e.used||state.phase!=='playing'||state.paused||footprints.disabled||state.playerRoom===e.room)return;
-    e.used=true;e.notice=3;e.lured=e.room;
+    e.used=true;e.notice=3;e.lured=e.room;e.target=e.room;
     state.breath=Math.max(1,state.breath-20);
     if(state.doll.room===e.room){
       state.doll.destination=null;

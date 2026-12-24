@@ -1466,7 +1466,8 @@
   var handOver = document.getElementById('hand-over');
   var resetCash = document.getElementById('reset-cash');
   var drawer = document.getElementById('change-drawer');
-  var bills = drawer.querySelectorAll('button');
+  var bills = drawer.querySelectorAll('[data-bill]');
+  var undoNote = $('undo-note');
   function closeBill() {
     state.bill = null;
     cashbook.hidden = true;
@@ -1477,15 +1478,19 @@
     var f=state.fund;
     $('purse').textContent='Kas '+formatRp(f.wallet)+' • utang arang '+formatRp(f.due);
     var c=state.current;
-    var due=f.borrowers.reduce((sum,b)=>sum+b.amount,0);
+    var due=f.borrowers.map(b=>b.name.split(' •')[0]+' '+formatRp(b.amount)+' (selesai tamu '+b.at+')');
+    var chargeAt=state.custIndex+2-state.custIndex%2;
     $('supply-note').textContent=(f.rare&&f.due?'Penagih di pagar memakai wajah Ibu. ':'')+
-      (f.due?'Bunga 1rb tiap dua pembeli. ':'Arang lunas. ')+
-      (due?'Bon warga '+formatRp(due)+'. ':'')+'Jamu +12 tenang. Bon dibayar dua tamu lagi.';
+      (f.due?(chargeAt<=state.totalCustomers?'Bunga +1rb seusai tamu '+chargeAt+'. ':'Tak ada bunga lagi. '):'Arang lunas. ')+
+      (due.length?'Bon '+due.join(', ')+'. ':'')+'Jamu +12 tenang.';
+    $('purse').classList.toggle('due-now',!!f.due&&chargeAt===state.custIndex+1);
     document.querySelector('[data-buy=pay]').disabled=!f.due||f.wallet<Math.min(4000,f.due);
     document.querySelector('[data-buy=pay]').textContent='Cicil '+Math.min(4000,f.due)/1000+'rb';
     document.querySelector('[data-buy=salt]').disabled=f.wallet<3000||!!c.boughtSalt;
     document.querySelector('[data-buy=tea]').disabled=f.wallet<2000||!!c.boughtTea;
     document.querySelector('[data-buy=credit]').disabled=state.custIndex+2>state.totalCustomers;
+    document.querySelector('[data-buy=credit]').textContent=state.custIndex+2>state.totalCustomers?
+      'Bon tutup • tamu terakhir':'Bon penuh • cair seusai tamu '+(state.custIndex+2);
   }
   function buyStock(kind) {
     if(!state.bill||state.phase!=='playing'||state.flow!=='waiting')return;
@@ -1544,6 +1549,9 @@
     document.getElementById('receipt').textContent = MENU_INFO[b.id].name + ' ' + formatRp(MENU_INFO[b.id].price) +
       ' • ' + (b.paid ? 'bayar ' + formatRp(b.paid) : 'tanpa rupiah');
     drawer.hidden = due <= 0;
+    undoNote.disabled=!b.stack.length;
+    undoNote.textContent=b.stack.length?'↶ −'+b.stack[b.stack.length-1]+'rb':'↶ Urung';
+    cashbook.dataset.balance=due<=0?'':b.change===due?'exact':b.change>due?'over':'short';
     resetCash.hidden = due === 0 || !b.paid;
     resetCash.textContent = due < 0 ? 'Catat bon' : 'Kosongkan';
     handOver.textContent = !b.paid ? 'Beri gratis' : due < 0 ? 'Ikhlaskan' : 'Serahkan';
@@ -1580,10 +1588,11 @@
         showToast('tukar uang kecil ke warung sebelah • sabar −10%', '', 2300);
       }
     }
-    state.bill = {id:menuId, paid:paid, used:{1:0,2:0,5:0}, change:0};
+    state.bill = {id:menuId, paid:paid, used:{1:0,2:0,5:0}, change:0,stack:[]};
     elCartDeck.classList.add('counting');
     cashbook.hidden = false;
     $('supplies').open=false;
+    cashbook.scrollTop=0;
     showFunds();
     showCash();
   }
@@ -1593,7 +1602,7 @@
     var due = b.paid - MENU_INFO[b.id].price;
     if (action === 'back') { closeBill(); setControlsEnabled(true); return; }
     if (action === 'reset' && due >= 0) {
-      b.used = {1:0,2:0,5:0}; b.change = 0; showCash(); return;
+      b.used = {1:0,2:0,5:0}; b.change = 0;b.stack.length=0; showCash(); return;
     }
     if (due > 0 && b.change !== due) {
       state.patience = Math.max(0, state.patience - 0.08);
@@ -1631,10 +1640,18 @@
       var amount = Number(btn.dataset.bill);
       if (state.bill.used[amount] >= state.drawer[amount]) return;
       state.bill.used[amount]++;
+      state.bill.stack.push(amount);
       state.bill.change += 1000 * amount;
       showCash();
     };
   });
+  undoNote.onclick=function(){
+    var b=state.bill;
+    if(!b||!b.stack.length||state.phase!=='playing'||state.flow!=='waiting')return;
+    var amount=b.stack.pop();
+    b.used[amount]--;b.change-=amount*1000;
+    showCash();
+  };
   handOver.onclick = function () { checkout('pay'); };
   resetCash.onclick = function () { checkout('reset'); };
   document.getElementById('put-back').onclick = function () { checkout('back'); };

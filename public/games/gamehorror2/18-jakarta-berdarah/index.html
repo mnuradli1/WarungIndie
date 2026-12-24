@@ -33,13 +33,14 @@
         <nav>
           <button class="primary" id="start"><span data-icon="play"></span>Mode Cerita</button>
           <button id="resume" hidden><span data-icon="resume"></span>Lanjutkan Cerita</button>
+          <button id="modes"><span data-icon="map"></span>Mode Lain</button>
           <button id="guide"><span data-icon="guide"></span>Panduan Bermain</button>
           <button id="settings"><span data-icon="gear"></span>Pengaturan</button>
         </nav>
       </main>
       <footer>
         <div class="row"><span data-icon="phones"></span>Disarankan memakai headphone</div>
-        <div class="version">V.5.5.0</div>
+        <div class="version">V.6.0.0</div>
       </footer>
     </div>
     <section id="hud" hidden>
@@ -52,7 +53,7 @@
       <div id="wound"></div>
       <div id="radar"><canvas id="mini" width="260" height="260"></canvas></div>
       <button id="bait" aria-label="Lempar umpan">Umpan</button>
-      <button id="leads">Jejak</button><button id="inspect" hidden></button>
+      <button id="bag" title="Tas lapangan (I)">Tas</button><button id="leads">Jejak</button><button id="inspect" hidden></button>
       <button id="mission" title="Buka rincian misi (L)"><small id="district"></small><strong id="task"></strong></button>
       <div id="bar">
         <button id="map" data-icon="map" aria-label="Peta"></button
@@ -125,6 +126,12 @@
     <script src="story.js"></script>
     <script src="briefing.js"></script>
     <script src="arah.js"></script>
+    <script src="sinema.js"></script>
+    <script src="teror.js"></script>
+    <script src="distrik.js"></script>
+    <script src="survival.js"></script>
+    <script src="memori.js"></script>
+    <script src="runmode.js"></script>
     <script src="game.js"></script>
     <script defer src="../../warungindie-bridge.js"></script>
 </body>

@@ -24,6 +24,8 @@ const config = Object.assign(
     quiet: false,
     music: true,
     voice: true,
+    assist: true,
+    bindings: {},
     binaural: true,
     sensitivity: 1,
     steady: matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -100,6 +102,11 @@ function preferences(inGame) {
         ? "Indonesian dialogue. Text stays on."
         : "Narasi bahasa Indonesia. Teks tetap tampil.",
     ],
+    [
+      "assist",
+      "Bantuan adaptif",
+      "Sesudah dua kematian, mulai ulang dengan perban dan jeda aman lebih panjang.",
+    ],
     ["music", "Musik", "Musik eksplorasi dan pengejaran."],
     ["quiet", "Hening", "Matikan semua suara."],
     [
@@ -142,6 +149,7 @@ function preferences(inGame) {
         config.lang === "en" ? "TEST 360°" : "UJI SUARA 360°",
         () => ambience.preview(),
       ],
+      ["KONTROL", () => controlDesk(inGame)],
       ["KEMBALI", back],
     ],
     back,
@@ -173,7 +181,7 @@ function preferences(inGame) {
   );
 }
 function saveShift(force = false) {
-  if (!playingShift || !run) return;
+  if (!playingShift || !run || practiceShift) return;
   if (run.route?.mode === "permadeath" && death) {
     retireSlot();
     return;

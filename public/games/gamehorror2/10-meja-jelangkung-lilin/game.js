@@ -559,6 +559,14 @@
 
   var bargain=document.getElementById('bargain'),parley=document.getElementById('parley');
   var parleyInk=parley.querySelector('canvas').getContext('2d');
+  var priceTag=document.getElementById('parley-price');
+  priceTag.setAttribute('aria-live','polite');
+  parleyInk.canvas.style.cursor='pointer';
+  parleyInk.canvas.onclick=function(e){
+    var bounds=this.getBoundingClientRect();
+    var target=Math.floor((e.clientX-bounds.left)*state.dealings.count/bounds.width);
+    parley.querySelector('[data-spirit="'+target+'"]')?.click();
+  };
   var sellers=[
     {name:'Ratri',art:'old_woman',likes:'incense',offer:'“Kubaca bilah teratas. Asap bikin suaraku jernih.”',bonus:'Satu barang lawan ikut hangus.'},
     {name:'Karto',art:'shadow',likes:'salt',offer:'“Kutahan tangan lawan satu giliran. Garam bikin talinya kuat.”',bonus:'Lawan kehilangan hak mengintip dari kursi.'},
@@ -586,6 +594,18 @@
         g.beginPath();g.moveTo(k*3,45);g.lineTo(k*4,30);g.lineTo(k*4+2,24+Math.sin(t*4+k)*3);g.stroke();
       }
       g.restore();
+      if(chosen){
+        var favorite=state.playerItems[d.pay]===sellers[i].likes;
+        g.fillStyle=favorite?'#deb66f':'#b86348';
+        g.fillRect(i*w+5,99,w-10,2);
+        if(favorite){
+          for(var dust=0;dust<7;dust++){
+            g.globalAlpha=.5+.4*Math.sin(t*3+dust);
+            g.fillRect(i*w+8+(dust*37)%(w-18),94-(dust*11+t*16)%64,2,2);
+          }
+          g.globalAlpha=1;
+        }
+      }
     }
   }
   function quoteDeal(){
@@ -593,11 +613,22 @@
     var liked=item===s.likes,seen=d.signed.includes(s.name);
     var blocked=!item||d.which===1&&state.entitySkipped||d.which===2&&state.deck.length<2||d.which===3&&state.playerCandles>=state.playerMaxCandles;
     document.getElementById('parley-line').textContent=s.offer+' Favoritnya '+ITEMS[s.likes].name.toLowerCase()+'.';
-    document.getElementById('parley-price').textContent=blocked?'Jasa belum bisa dipakai. Pilih arwah lain.':
-      'Bayar '+ITEMS[item].name+'. '+(liked?s.bonus:'Ia akan mendekat.')+(seen?' Ia ingat namamu dan mengintip saat gilirannya.':'');
+    var extra=s.bonus;
+    if(d.which===0&&!state.entityItems.length)extra='Lawan tak punya barang untuk dibakar.';
+    if(d.which===1&&(seen||!state.chairs.owed))extra=seen?'Utang lama lunas, tapi kau berutang lagi.':'Tidak ada utang intip.';
+    if(d.which===3&&state.entitySkipped)extra='Giliran sudah ditahan. Efeknya tidak bertumpuk.';
+    priceTag.textContent=blocked?['Tak ada sesaji.','Lawan sudah terikat. Pilih arwah lain.','Bilah terakhir tak bisa dipindah.','Lilinmu masih lengkap.'][d.which]:
+      'Bayar '+ITEMS[item].name+'. '+(liked?extra:'Ia akan mendekat.')+(seen?' Ia akan mengintip di giliran berikut.':'');
+    priceTag.dataset.tone=blocked?'locked':seen||!liked?'risk':'reward';
     document.getElementById('parley-ok').disabled=blocked;
-    parley.querySelectorAll('[data-spirit]').forEach(function(b,i){b.classList.toggle('chosen',i===d.which);});
-    parley.querySelectorAll('[data-pay]').forEach(function(b,i){b.classList.toggle('chosen',i===d.pay);});
+    parley.querySelectorAll('[data-spirit]').forEach(function(b,i){
+      b.classList.toggle('chosen',i===d.which);b.setAttribute('aria-pressed',String(i===d.which));
+      b.classList.toggle('familiar',d.signed.includes(sellers[i].name));
+    });
+    parley.querySelectorAll('[data-pay]').forEach(function(b,i){
+      b.classList.toggle('chosen',i===d.pay);b.setAttribute('aria-pressed',String(i===d.pay));
+      b.classList.toggle('favorite',state.playerItems[i]===s.likes);
+    });
     paintSellers(state.time);
   }
   bargain.onclick=function(){

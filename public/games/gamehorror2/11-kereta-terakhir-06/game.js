@@ -1228,20 +1228,33 @@
     var a=book.audit,slip=document.getElementById('dispatch-slip');
     var ledger=document.getElementById('dispatch-ledger');
     var label=function(r){return 'G0'+r.coach+' / '+r.seat+' • '+r.time;};
-    document.getElementById('ticket-hint').textContent=a.warning+'Empat catatan berangkat, hanya tiga cap. Cocokkan dengan salinan. Coret catatan palsu.';
-    slip.textContent=a.reading?book.records.map(label).join(' · '):
+    document.getElementById('ticket-hint').textContent=a.reading?'Ketuk satu cap asli untuk menyematkannya di buku.':
+      a.warning+'Cari gerbong yang tercatat dua kali. Coret baris yang berbeda dari salinan.';
+    slip.textContent=a.reading?book.records.map(label).join(' · '):a.pin?'Cap asli • '+a.pin.station+' '+label(a.pin):
       a.rare?'Kondektur tanpa kepala menulis namamu di baris berikutnya.':'Buku keberangkatan • tinta di satu baris belum kering.';
     ledger.replaceChildren();
-    a.rows.forEach(function(row,i){
-      var btn=document.createElement('button');btn.type='button';btn.disabled=a.reading;
+    (a.reading?book.records:a.rows).forEach(function(row,i){
+      var btn=document.createElement('button');btn.type='button';
+      if(a.reading){
+        btn.dataset.stub=i;btn.textContent=row.station+'\n'+label(row);
+        btn.setAttribute('aria-pressed',String(row===a.pin));
+        btn.onclick=function(){
+          if(state.paused||state.ticket!==book||ticketCase.hidden||!book.open||book.audit!==a||!a.reading)return;
+          a.pin=row;a.reading=false;paintDepartures(book);
+        };
+        ledger.appendChild(btn);return;
+      }
       btn.dataset.depart=i;btn.textContent=row.station+'\n'+label(row);
       if(a.rare && row===book.audit.rows[0])btn.className='red-ink';
+      if(a.pin && row.coach===a.pin.coach)btn.classList.add('same-coach');
+      btn.disabled=!!row.verified;
       btn.onclick=function(){
         if(state.paused||state.ticket!==book||ticketCase.hidden||!book.open||book.audit!==a||a.reading)return;
         if(row!==a.copy) {
           book.disturbances++;state.mistakesMade++;
           state.sanity=Math.max(0,state.sanity-9);
-          a.warning='Tinta menembus kulit. −9 tenang. ';
+          row.verified=true;
+          a.warning='Baris asli. −9 tenang. ';
           global.TrainAudio?.playGlassKnock(0);
           if(!state.sanity)return triggerFatalScare('corpse','Baris kelima','Namamu sekarang tercetak di daftar orang hilang.','Periksa gerbong, kursi dan waktu pada salinan karbon.');
           paintDepartures(book);
@@ -1255,6 +1268,7 @@
       ledger.appendChild(btn);
     });
     var toggle=document.getElementById('carbon-copy');
+    toggle.setAttribute('aria-pressed',String(a.reading));
     toggle.textContent=a.reading?'Balik ke buku':'Lihat salinan karbon';
     toggle.onclick=function(){if(state.paused||book.audit!==a)return;a.reading=!a.reading;paintDepartures(book);};
   }

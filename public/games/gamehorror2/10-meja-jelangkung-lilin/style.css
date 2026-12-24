@@ -1338,3 +1338,9 @@ html, body {
 #parley button{position:static;flex:1;min-height:45px;height:auto;padding:5px 2px;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation;color:#d5bf98;border:1px solid #5c4733;background:#201913;font:12px/1.22 monospace}
 #parley button.chosen,#parley #parley-ok{color:#fff2d2;background:#533315;border-color:#b68854}
 #parley #parley-ok:disabled{opacity:.48}
+#parley #parley-price{border-left:2px solid currentColor;padding-left:8px}
+#parley #parley-price[data-tone=risk]{color:#f0a88e}
+#parley #parley-price[data-tone=reward]{color:#e6ce90}
+#parley button.favorite::after,#parley button.familiar::after{display:block;font:10px/1.2 monospace;margin-top:3px}
+#parley button.favorite::after{content:"favorit";color:#ffda90}
+#parley button.familiar::after{content:"ingat";color:#f6a488}

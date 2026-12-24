@@ -1393,7 +1393,7 @@
     if(player.muster.active)disturbRanks();else startMuster();
     loudEchoCount++;
     if(player.dive?.flood){
-      player.dive.air=Math.max(1,player.dive.air-13);
+      player.dive.air=Math.max(0,player.dive.air-13);
       player.dive.reach=2.1;
       setWhisper('Teriakanmu terperangkap di balik air. Tepuk saat gelembung sampai.', 'alert',2.7);
     }
@@ -1732,9 +1732,9 @@
     var label=floor+' • '+(player.drained?'SUMUR':'POMPA')+' '+arrow+' '+Math.round(Math.hypot(player.x-goal.x,player.y-goal.y)/14)+' M';
     var d=player.dive;
     if(d?.flood){
-      label='O₂ '+Math.ceil(d.air)+'% · '+(d.ready?'SERAP • TEPUK':d.pulse>0?'TUNGGU':'TEPUK')+' · POMPA '+arrow;
+      label='O₂ '+Math.ceil(d.air)+'% · '+(player.clapCd>0?'JEDA':d.ready?'SERAP • TEPUK':d.pulse>0?'TUNGGU':'TEPUK')+' · POMPA '+arrow;
     }else if(d&&d.air<99)label='O₂ '+Math.ceil(d.air)+'% ↑ · '+label;
-    floorReading.classList.toggle('air-ready',!!d?.ready);
+    floorReading.classList.toggle('air-ready',!!d?.ready&&!player.clapCd);
     floorReading.classList.toggle('air-danger',!!d?.flood&&d.air<35&&!d.ready);
     if(label!==floorReading.textContent)floorReading.textContent=label;
     pump.hidden=!(nearPipe(well)||(!player.drained&&nearPipe(sump)));
@@ -2583,7 +2583,7 @@
     btnClap.classList.toggle('intake-wait',!!signal&&!dive.ready);
     if(signal){
       var openAt=dive.lure?2:2.45;
-      var delay=dive.ready?dive.pulse:dive.pulse-openAt;
+      var delay=dive.ready?player.clapCd||dive.pulse:dive.pulse-openAt;
       btnClap.classList.toggle('cooldown',player.clapCd>0);
       clapSubEl.textContent=(player.clapCd>0&&dive.ready?'Jeda ':dive.ready?'SERAP ':'Tunggu ')+(Math.ceil(delay*10)/10).toFixed(1);
       clapCdBar.style.width=Math.round(100*delay/(dive.ready?openAt:3.8-openAt))+'%';

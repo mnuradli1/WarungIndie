@@ -1149,6 +1149,19 @@
         this._drawBand(s);
       };
       $('notch').oninput=e=>adjust(e.target.value);
+      // The map and the thumb slider share a scale, even after a resize.
+      const map=$('band-map');
+      const point=e=>{
+        const box=map.getBoundingClientRect();
+        if(!box.width)return;
+        const hz=100+((e.clientX-box.left)*map.width/box.width-12)/.33;
+        adjust(Math.round(hz/10)*10);
+      };
+      map.onpointerdown=e=>{
+        if(!e.isPrimary||e.button!==0)return;
+        map.setPointerCapture(e.pointerId);point(e);
+      };
+      map.onpointermove=e=>{if(map.hasPointerCapture(e.pointerId))point(e);};
       $('band-minus').onclick=()=>adjust(+$('notch').value-10);
       $('band-plus').onclick=()=>adjust(+$('notch').value+10);
       $('band-lock').onclick=()=>{
@@ -1170,7 +1183,9 @@
     _nextBand(s) {
       var peaks=shuffle([200,360,510,650,800]).slice(0,3);
       s.peaks=peaks.map(n=>n+(Math.floor(Math.random()*7)-3)*10).sort((a,b)=>a-b);
-      s.noise=shuffle(s.peaks)[0];
+      // The next notch cannot already be locked under the previous cursor.
+      const last=+$('notch').value;
+      s.noise=shuffle(s.peaks.filter(hz=>Math.abs(hz-last)>30))[0];
       s.line=s.round?'“Satu suara lagi di belakang saya.” ':
         s.flip?'Di layar, mulut Wawan membuka dari bawah ke atas. ':'Ada tiga jejak. Hanya dua orang di ruang siar. ';
     }
@@ -1198,11 +1213,14 @@
       }
       g.globalAlpha=1;g.textAlign='center';g.font='bold 11px monospace';g.fillStyle='#b9d4b0';
       for(var peak of s.peaks)g.fillText(peak,x(peak),95);
-      g.fillStyle='#f9aa4c';g.fillRect(x(tune),0,2,84);
+      g.fillStyle='#edad422e';g.fillRect(x(tune)-4.95,0,9.9,82);
+      g.fillStyle='#f9aa4c';g.fillRect(x(tune)-.5,0,1,84);
+      g.beginPath();g.moveTo(x(tune)-6,0);g.lineTo(x(tune)+6,0);g.lineTo(x(tune),8);g.fill();
       $('band-clock').textContent='SPEKTROGRAM '+(s.round+1)+'/'+s.count+' • '+Math.ceil(s.time)+' dtk';
       var near=s.peaks.find(n=>Math.abs(n-tune)<=16);
       $('band-read').textContent=tune+' Hz'+(!near?'':near===s.noise?' • tetap':' • berdenyut');
-      $('band-tip').textContent=s.line+' Geser garis jingga ke jejak lurus yang tetap. Kunci dalam ±10 Hz.';
+      const tip=s.line+'Ketuk jejak lurus atau geser garis jingga. Kunci dalam ±10 Hz.';
+      if($('band-tip').textContent!==tip)$('band-tip').textContent=tip;
     }
 
     _endSpectrum(ok) {

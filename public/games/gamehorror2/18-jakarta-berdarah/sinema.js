@@ -47,7 +47,7 @@ function stormTile() {
   const tex = new T.DataTexture(data, n, n);
   tex.wrapS = tex.wrapT = T.RepeatWrapping;
   tex.magFilter = T.LinearFilter;
-  tex.minFilter = T.LinearMipMapLinearFilter;
+  tex.minFilter = T.LinearMipmapLinearFilter;
   tex.generateMipmaps = tex.needsUpdate = true;
   return tex;
 }
@@ -125,11 +125,20 @@ function citySurface(material, tile, code, extra = {}) {
   };
   // Three's shader cache uses function source by default. This shared closure
   // must distinguish the sky, windows and road even with identical defines.
-  material.customProgramCacheKey = () => code;
+  const key =
+    material === sky.material
+      ? "monsoonSky"
+      : material === cityAsphalt
+        ? "monsoonStreet"
+        : "monsoonWindow";
+  material.customProgramCacheKey = () => key;
 }
 
 function setupSinema(sun) {
   citySun = sun;
+  const penumbra = shadow.clone();
+  penumbra.opacity = 0.65;
+  limbShadows = fuelPool(planeG, penumbra, 77);
   const tile = stormTile();
   citySurface(
     sky.material,
@@ -147,6 +156,8 @@ function setupSinema(sun) {
     float veil=smoothstep(.4,.7,density)*cloudBand;
     float silver=1.-smoothstep(.005,.12,abs(density-.46));
     vec3 base=outgoingLight;
+    float crater=texture2D(uGrain,vMapUv*vec2(28.,14.)).r;
+    base*=1.-smoothstep(.17,.68,base.b)*(.51*crater-.18);
     float moon=dot(max(base-vec3(.12),vec3(0.)),vec3(.4,.4,.2));
     vec3 sunDir=normalize(vec3(.36,.055+dawn*.12,-1.));
     float east=clamp(dot(ray,sunDir),0.,1.);
@@ -163,7 +174,7 @@ function setupSinema(sun) {
       +cloudTone*cloudBand*(.34+.68*uStorm.w)
       +dawn*firstLight*(.16+.84*skyVisible)*(1.-.66*volume*cloudBand)
       +dawn*vec3(.19,.081,.047)*silver*skyVisible*haze;
-    outgoingLight-=vec3(moon*dawn*.28);
+    outgoingLight=max(vec3(.0),outgoingLight-vec3(moon*dawn*.28));
   `,
   );
   for (const mat of cityFacades)
@@ -188,6 +199,10 @@ function setupSinema(sun) {
     vec2 floorCell=floor(vCity.xz/40.);
     float outage=fract(dot(floorCell,vec2(.327,.799))+.173);
     float layer=floor(vMapUv.y*6.);
+    float pane=floor(vMapUv.x*10.);
+    float shuffle=fract((layer*.17+pane*.95+.345)*outage*24.81);
+    float emergency=step(.965,shuffle)*litWindow;
+    outgoingLight=mix(outgoingLight,outgoingLight*vec3(1.43,.28,.16),emergency);
     float blackout=smoothstep(.22,.47,outage+.07*layer);
     outgoingLight*=.58+.44*shade+litWindow*(.36+.8*blackout)*(1.-.57*uStorm.y);
     outgoingLight+=highlight*clouds*(.57+stripes)*(.21+shade)*(1.-litWindow);
@@ -205,8 +220,8 @@ function setupSinema(sun) {
     vec3 film=texture2D(uGrain,p*.113).rgb;
     vec3 spray=texture2D(uGrain,p*.51+vec2(.016,-.051)*uStorm.x).rgb;
     vec3 pools=texture2D(uShade,vec2(.5)+vec2(p.x,-p.y)/512.).rgb;
-    float patch=smoothstep(.43,.59,film.r+.038*(spray.g-.5)+wet*.027);
-    float gloss=mix(.14,.91,patch);
+    float puddle=smoothstep(.43,.59,film.r+.038*(spray.g-.5)+wet*.027);
+    float gloss=mix(.14,.91,puddle);
     vec3 reflected=vec3(-eye.x,eye.y,-eye.z);
     reflected.y=clamp(reflected.y+(spray.g-.5)*.043+(film.g-.5)*.073,.004,.992);
     vec2 skyUV=vec2(atan(reflected.z,-reflected.x)*.159155+.5,.5+asin(reflected.y)*.31831);
@@ -234,7 +249,7 @@ function setupSinema(sun) {
     float mirror=(.135+.69*grazing*grazing)*gloss;
     float sparkle=.67+.61*spray.g;
     vec3 spill=vec3(.089,.041,.008)*pools.g+vec3(.25,.023,.002)*pools.b;
-    vec3 asphalt=outgoingLight*(.95-.36*patch)+spill*(.58+film.b);
+    vec3 asphalt=outgoingLight*(.95-.36*puddle)+spill*(.58+film.b);
     vec3 water=city*mirror*sparkle+vec3(.026,.041,.069)*uStorm.z*gloss;
     outgoingLight=(asphalt+water)*(.29+.71*pools.r);
   `,
@@ -285,7 +300,8 @@ function sinemaFrame(t, p, strike, dark) {
   phase.y += (dawn - phase.y) * step;
   citySun.color.copy(moonTint).lerp(sunriseTint, phase.y);
   citySun.intensity = (1.06 + phase.y * 0.57) * (1 - dark * 0.46);
-  citySun.position.set(-0.38, 0.83 - phase.y * 0.5, -0.67);
+  citySun.position.set(-0.12 + 0.48 * phase.y, 0.57 - 0.37 * phase.y, -1);
+  castLimbShadows(p, phase.y);
   ambient.color.copy(nightAir).lerp(dayAir, phase.y * 0.61);
   ambient.intensity *= 1.04 + phase.y * 0.33;
   scene.fog.color.lerp(morningMist, 0.68 * phase.y * (1 - dark));
@@ -309,4 +325,71 @@ function sinemaFrame(t, p, strike, dark) {
     roadGlow.visible = true;
     roadGlow.instanceColor.needsUpdate = roadGlow.instanceMatrix.needsUpdate = true;
   }
+}
+
+// At street level, project the visible articulated limbs onto the local floor.
+// Eleven soft stamps per nearby attacker, batched into one draw. The projection
+// follows the torch in front of the player and the low sun near dawn.
+let limbShadows;
+const shadeFrom = new T.Vector3(),
+  shadeTo = new T.Vector3();
+function shadeLink(bones, a, b, y, scale, dx, dz, width) {
+  const u = shadeFrom.setFromMatrixPosition(bones[a].matrixWorld);
+  const v = shadeTo.setFromMatrixPosition(bones[b].matrixWorld);
+  u.x += (u.y - y) * dx;
+  u.z += (u.y - y) * dz;
+  v.x += (v.y - y) * dx;
+  v.z += (v.y - y) * dz;
+  const size = width * scale;
+  fuelInstance(
+    limbShadows,
+    (u.x + v.x) * 0.5,
+    y + 0.034,
+    (u.z + v.z) * 0.5,
+    size,
+    size + 1.32 * Math.hypot(v.x - u.x, v.z - u.z),
+    1,
+    Math.atan2(v.x - u.x, v.z - u.z),
+    -PI / 2,
+  );
+}
+function castLimbShadows(p, dawn) {
+  const m = limbShadows;
+  m.count = 0;
+  if ((state === "play" || state === "bench") && !g.hiding) {
+    const limit = opt.quality === 0 ? 3 : mobile ? 4 : 7;
+    for (const e of enemies) {
+      if (!e.model.visible || e.sleep || e.dead || e.ascent) continue;
+      const d = delta(e.x, e.z, p);
+      if (d > 15 || d < 0.3) continue;
+      const scale = e.model.scale.x;
+      const x = (e.x - p.x) / d,
+        z = (e.z - p.z) / d;
+      const facing = -Math.sin(g.yaw) * x - Math.cos(g.yaw) * z;
+      const light =
+        g.lamp === false
+          ? 0
+          : clamp((facing - 0.76) * 5, 0, 1) * clamp(1.3 - d / 11, 0, 1) * (1 - dawn * 0.72);
+      const dx = x * light * 1.31 + (0.14 - 0.58 * dawn) * (1 - light);
+      const dz = z * light * 1.31 + (0.77 + dawn * 0.7) * (1 - light);
+      const skel = e.model.children[0].skeleton.bones;
+      const rig = zombies[e.look][0];
+      e.model.updateMatrixWorld(true);
+      const y = e.floor;
+      shadeLink(skel, 0, 1, y, scale, dx, dz, 1.21);
+      shadeLink(skel, 1, 2, y, scale, dx, dz, 1.32);
+      shadeLink(skel, 2, 2, y, scale, dx, dz, 0.91);
+      for (let side = 0; side < 2; side++) {
+        const arm = rig.arms[side],
+          leg = rig.legs[side];
+        shadeLink(skel, arm[0], arm[1], y, scale, dx, dz, 0.51);
+        shadeLink(skel, arm[1], arm[2], y, scale, dx, dz, 0.46);
+        shadeLink(skel, leg[0], leg[1], y, scale, dx, dz, 0.735);
+        shadeLink(skel, leg[1], leg[2], y, scale, dx, dz, 0.577);
+      }
+      if (m.count >= limit * 11) break;
+    }
+  }
+  m.visible = m.count > 0;
+  if (m.visible) m.instanceMatrix.needsUpdate = true;
 }

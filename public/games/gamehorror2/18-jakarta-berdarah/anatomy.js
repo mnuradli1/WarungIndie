@@ -126,3 +126,253 @@ function impactMask() {
     }
   });
 }
+
+// Attach silhouettes directly to the bind-pose geometry. All markings share the
+// atlas and skin weights, including the throat and wrists during attacks.
+function strainAnatomy(kind, loft, spike, joints, arms, neck, jaw, spine, hip, low, far) {
+  const skin = 7,
+    cloth = 6;
+  const organ = (bone, x, y, z, w, h, d, tint) => {
+    loft(
+      bone,
+      skin,
+      tint,
+      [
+        [y - h, 0.004, 0.004, z, x],
+        [y - h * 0.55, w * 0.82, d * 0.88, z, x],
+        [y, w, d, z, x],
+        [y + h * 0.73, w * 0.71, d * 0.69, z, x],
+        [y + h, 0.003, 0.003, z, x],
+      ],
+      low ? 5 : 8,
+      "",
+      0.106,
+    );
+  };
+  if (kind === "sarang") {
+    // Roots splay out onto the road, bright egg sacs run along the shoulder.
+    for (let i = 0; i < (far ? 6 : low ? 10 : 16); i++) {
+      const a = i * 2.4,
+        x = Math.sin(a),
+        z = Math.cos(a);
+      const reach = 0.64 + 0.19 * Math.cos(i * 5);
+      spike(
+        hip,
+        x * 0.084,
+        0.89,
+        z * 0.082,
+        x * reach,
+        0.014,
+        z * reach,
+        0.105,
+        i % 3 ? 0x79262b : 0xb06845,
+      );
+      if (!far)
+        spike(
+          hip,
+          x * 0.095,
+          0.711,
+          z * 0.091,
+          x * reach * 1.33,
+          0.012,
+          z * reach * 1.33,
+          0.044,
+          0xdbc5a2,
+        );
+    }
+    for (let i = 0; i < (low ? 8 : 18); i++) {
+      const a = 2.41 * i,
+        r = 0.102 + 0.053 * Math.sin(i * 3.68);
+      const y = 1.17 + 0.285 * Math.sin(i * 1.45);
+      organ(
+        spine,
+        Math.sin(a) * 0.28,
+        y,
+        Math.cos(a) * 0.199,
+        r,
+        r * 1.44,
+        r,
+        i % 3 ? 0xb83728 : 0xf0bf3b,
+      );
+    }
+  }
+  if (kind === "pengintai") {
+    // Tar-dark hood. The torn edge droops from the nape down one shoulder.
+    loft(
+      neck,
+      cloth,
+      0x182b31,
+      [
+        [1.775, 0.159, 0.158, 0.042],
+        [1.83, 0.144, 0.16, 0.066],
+        [1.901, 0.112, 0.118, 0.079],
+        [1.958, 0.013, 0.022, 0.033],
+      ],
+      low ? 8 : 15,
+      "rag",
+    );
+    for (let i = 0; i < (low ? 6 : 14); i++) {
+      const a = 1.03 + (4.22 * i) / (low ? 5 : 13);
+      spike(
+        neck,
+        0.124 * Math.sin(a),
+        1.819,
+        0.078 + 0.123 * Math.cos(a),
+        0.202 * Math.sin(a),
+        1.35 + 0.21 * Math.cos(i * 2.4),
+        0.029 + 0.199 * Math.cos(a),
+        0.052,
+        0x1a2528,
+        cloth,
+      );
+    }
+  }
+  if (kind === "buta") {
+    // Blood-stained hospital wraps and two trailing ties cover the eye sockets.
+    for (let j = 0; j < 3; j++) {
+      const y = 1.712 + 0.029 * j;
+      loft(
+        neck,
+        cloth,
+        j === 1 ? 0x8e4840 : 0xf8e1c8,
+        [
+          [y, 0.146, 0.163, 0.093, 0.005 * j],
+          [y + 0.038, 0.146, 0.162, 0.092, -0.003 * j],
+        ],
+        low ? 8 : 18,
+        "rag",
+        0.031,
+      );
+    }
+    for (const s of [-1, 1]) {
+      spike(
+        neck,
+        -0.109,
+        1.737,
+        -0.02,
+        -0.226,
+        1.433 + s * 0.072,
+        -0.119 + 0.056 * s,
+        0.044,
+        0xe4bc94,
+        cloth,
+      );
+      for (let i = 0; i < 3; i++)
+        spike(
+          neck,
+          s * 0.108,
+          1.69,
+          0.06,
+          s * (0.2 + i * 0.027),
+          1.641 + i * 0.107,
+          -0.029,
+          0.039,
+          i ? 0xbe6242 : 0x7c1621,
+        );
+    }
+  }
+  if (kind === "peniru") {
+    organ(neck, 0, 1.53, 0.157, 0.107, 0.097, 0.103, 0xad2933);
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 4; i++) {
+        const y = 1.46 + 0.034 * i;
+        spike(neck, 0.123 * s, y, 0.114, 0.016 * s, y - 0.062, 0.287, 0.023, 0xe2cbb4);
+      }
+      spike(jaw, 0.062 * s, 1.604, 0.196, 0.093 * s, 1.389, 0.266, 0.025, 0x982337);
+    }
+    // Remnants of the medical collar, lit by the player's torch.
+    loft(
+      spine,
+      cloth,
+      0x69c0b1,
+      [
+        [1.386, 0.284, 0.175, 0.022],
+        [1.472, 0.237, 0.18, 0.032],
+        [1.516, 0.123, 0.098, 0.042],
+      ],
+      low ? 7 : 13,
+      "rag",
+    );
+  }
+  if (kind === "pemanjat" || kind === "pemburu") {
+    const heavy = kind === "pemburu";
+    for (let i = 0; i < 2; i++) {
+      const [arm, elbow, wrist] = arms[i],
+        x = joints[wrist].x,
+        s = i ? 1 : -1;
+      for (let j = -1; j <= 1; j++) {
+        const dx = x + 0.045 * j;
+        spike(
+          wrist,
+          dx,
+          0.731,
+          0.045,
+          dx + j * 0.043,
+          0.512 - 0.058 * (j === 0),
+          0.179,
+          0.026,
+          heavy ? 0xc28c65 : 0xe0d499,
+        );
+        spike(elbow, x, 0.933 + 0.083 * j, 0, x + 0.12 * s, 1.08 + 0.067 * j, -0.098, 0.04, 0x8a5640);
+      }
+      if (!heavy) {
+        organ(arm, x - 0.055 * s, 1.43, 0.053, 0.092, 0.124, 0.109, 0x752c27);
+        spike(arm, x - 0.04 * s, 1.41, 0, x + 0.14 * s, 1.69, -0.081, 0.044, 0xd1bc9e);
+      } else {
+        organ(spine, 0.245 * s, 1.39, -0.032, 0.194, 0.206, 0.199, 0x493c36);
+        for (let j = 0; j < 4; j++)
+          spike(
+            spine,
+            0.241 * s,
+            1.42,
+            -0.09,
+            0.51 * s,
+            1.81 - j * 0.129,
+            0.086 - j * 0.069,
+            0.063,
+            0xc5a683,
+          );
+      }
+    }
+    if (heavy) {
+      loft(
+        neck,
+        cloth,
+        0x332d27,
+        [
+          [1.782, 0.181, 0.196, 0.105],
+          [1.815, 0.181, 0.196, 0.105],
+          [1.832, 0.157, 0.155, 0.085],
+          [1.923, 0.113, 0.131, 0.058],
+          [1.949, 0.013, 0.017, 0.065],
+        ],
+        low ? 9 : 14,
+        "rag",
+      );
+      loft(
+        spine,
+        cloth,
+        0x632d25,
+        [
+          [0.952, 0.237, 0.172, 0.006],
+          [1.19, 0.298, 0.233, 0.026],
+          [1.413, 0.344, 0.212, 0.031],
+          [1.496, 0.288, 0.193, 0.042],
+        ],
+        low ? 9 : 15,
+        "rag",
+      );
+      for (let i = 0; i < 2; i++)
+        loft(
+          spine,
+          skin,
+          0xe8b354,
+          [
+            [1.12 + i * 0.19, 0.339, 0.244, 0.029],
+            [1.15 + i * 0.19, 0.344, 0.248, 0.03],
+          ],
+          low ? 9 : 14,
+        );
+    }
+  }
+}

@@ -39,6 +39,9 @@ const fieldHands = (() => {
   }
   // Right hand. Four fingers wrap under the barrel and the thumb rests next to the switch.
   const g = instrument;
+  const thumb = groupIn(g, 0.069, 0.002, 0.104),
+    thumbSkin = groupIn(thumb, -0.069, -0.002, -0.104);
+  const tips = [];
   sleeve(g, 1);
   mass(g, pad, 0.046, -0.018, 0.076, 0.044, 0.061, 0.073);
   joint(
@@ -80,7 +83,7 @@ const fieldHands = (() => {
     mass(g, nail, -0.036, 0.042, z, 0.009, 0.0022, 0.007, -0.53);
   }
   joint(
-    g,
+    thumbSkin,
     skin,
     [
       [0.069, 0.002, 0.104],
@@ -90,8 +93,8 @@ const fieldHands = (() => {
     ],
     [0.024, 0.021, 0.017, 0.014],
   );
-  dot(g, skin, 0.004, 0.06, 0.032, 0.014);
-  mass(g, nail, 0.007, 0.072, 0.035, 0.011, 0.003, 0.009, -0.22);
+  dot(thumbSkin, skin, 0.004, 0.06, 0.032, 0.014);
+  mass(thumbSkin, nail, 0.007, 0.072, 0.035, 0.011, 0.003, 0.009, -0.22);
   joint(
     g,
     seam,
@@ -133,19 +136,32 @@ const fieldHands = (() => {
       ],
       [r * 1.28, r * 1.24, r * 1.12],
     );
+    const middle = groupIn(f, 0, 0.004, -0.47 * L);
+    const distal = groupIn(middle, 0, -0.004, 0.47 * L);
+    tips.push(middle);
     joint(
       f,
       skin,
       [
         [0, 0.004, -0.018],
+        [0, 0.005, -0.34 * L],
+        [0, 0.004, -0.47 * L],
+      ],
+      [r, r * 0.97, r * 0.92],
+    );
+    joint(
+      distal,
+      skin,
+      [
+        [0, 0.004, -0.42 * L],
         [0, 0.004, -0.47 * L],
         [0, -0.007, -0.77 * L],
         [0, -0.021, -L],
       ],
       [r, r * 0.96, r * 0.89, r * 0.72],
     );
-    dot(f, skin, 0, -0.021, -L, r * 0.73);
-    let n = mass(f, nail, 0, -0.011, -L + 0.005, 0.006, 0.002, 0.009);
+    dot(distal, skin, 0, -0.021, -L, r * 0.73);
+    let n = mass(distal, nail, 0, -0.011, -L + 0.005, 0.006, 0.002, 0.009);
     n.rotation.x = -0.49;
     for (let k = 0; k < 2; k++)
       mass(
@@ -242,6 +258,21 @@ const fieldHands = (() => {
     cap.position.z = z;
   }
   mass(left, pad, 0.01, -0.012, 0.004, 0.043, 0.03, 0.048);
+  // Leather fan folds and a brass keeper on the watch strap.
+  for (let i = 0; i < 4; i++) {
+    const z = 0.015 + 0.008 * i;
+    joint(
+      left,
+      strap,
+      [
+        [-0.042, 0.008, z],
+        [-0.024, 0.02, z - 0.01],
+        [0.018, 0.015, z - 0.005],
+      ],
+      [0.0014, 0.0021, 0.0013],
+    );
+  }
+  compact(thumbSkin);
   compact(left);
   compact(g);
   for (let f of fingers) compact(f);
@@ -305,9 +336,31 @@ const fieldHands = (() => {
     const q = inspect > 0.02 ? objective()[0] : null;
     needle.rotation.y = -yaw + (q ? Math.atan2(p.x - q.x, p.z - q.z) : 0);
     needle.children[0].material = q ? tracker : materials["#ff733c"];
+    const close =
+      enclosure && !enclosure.done
+        ? distance(p, enclosure.mob)
+        : active
+          ? distance(p, hunter)
+          : 100;
+    const fear = reduce ? 0 : Math.max(0, 1 - close / 13);
+    const twitch = fear * (Math.sin(t * 22.6) + 0.5 * Math.sin(t * 31.7));
+    const grasp = reduce
+      ? 0
+      : Math.max(0, Math.sin(((time - handTime - 0.23) * pi) / 0.43)) *
+        (time - handTime < 0.66 && time >= handTime ? 1 : 0);
+    left.position.y += twitch * 0.0025;
+    left.rotation.z += twitch * 0.023 + grasp * 0.19;
+    thumb.rotation.z = 0.112 * recoil + 0.036 * grasp;
+    g.rotation.z += twitch * 0.011;
     fingers.forEach((f, i) => {
       f.rotation.x = -0.33 - i * 0.04 - fast * 0.48 + u * 6 - recoil * 0.36;
-      f.rotation.y = (1.5 - i) * 0.175;
+      const extension = reach * (i === 3 ? 0.59 : 0.42);
+      f.rotation.x += extension - grasp * (0.81 - 0.08 * i) - fear * 0.1;
+      f.rotation.y = (1.5 - i) * (0.16 + 0.075 * reach - 0.08 * grasp);
+      tips[i].rotation.x =
+        -(0.095 + 0.48 * fast + 0.59 * grasp + 0.32 * recoil + 0.19 * fear) +
+        extension * 0.19 +
+        twitch * 0.024;
     });
     g.rotation.x += recoil * 0.14;
   }
