@@ -655,7 +655,7 @@ function useDistrict(site, id) {
     if (g.field.track === "b" + site.b.id) g.field.track = "b" + target.b.id;
     lastCell = -1;
     field();
-    play("steps", 0.44, 0.89);
+    if (up || down || !objectSound("fare", 0.39)) play("steps", 0.44, 0.89);
     return note(up ? "Lantai 2 · cek peti hijau" : down ? "Lantai dasar" : target.name, 2);
   }
   if (id === "absen" && f.absen)
@@ -669,7 +669,13 @@ function useDistrict(site, id) {
   if (id === "pompa" && !site.drums.every((d) => d.spent && !d.burn))
     return note("Ledakkan semua drum dan tunggu api padam", 2);
   f[id] = 1;
-  play("reload", 0.35, 1.23);
+  const fx =
+    id === "alarm" || id === "daya"
+      ? "breaker"
+      : ["rest", "lab", "koper", "paket", "alat", "kasir"].includes(id)
+        ? "pack"
+        : null;
+  if (!fx || !objectSound(fx, 0.54)) play("reload", 0.35, 1.23);
   let text = "";
   if (id === "alarm") text = "Alarm kasir mati";
   if (id === "kunci") text = "Kunci perkakas · cari peti di ujung gang";
@@ -704,7 +710,7 @@ function useDistrict(site, id) {
       "WALI KELAS · 31 anak sudah naik bus. Foto kelas masih berisi 32 wajah. Yang terakhir ada di lemari.",
       6,
     );
-    play("clang", 0.76, 1.79);
+    if (!objectSound("bell", 0.39)) play("clang", 0.76, 1.79);
     districtRush(3);
     text = "Bel berbunyi · sembunyi di lemari";
   }

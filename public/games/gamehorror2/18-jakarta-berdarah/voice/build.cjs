@@ -30,12 +30,26 @@ function cues() {
   return lines;
 }
 function embedDialogue() {
-  const out = {};
-  for (const [line, { id }] of Object.entries(cues())) {
-    const file = path.join(__dirname, id + ".mp3");
-    if (fs.existsSync(file)) out[line] = fs.readFileSync(file).toString("base64");
+  const file = fs.readFileSync(path.join(__dirname, "bank.js"), "utf8");
+  const bank = JSON.parse(
+    file
+      .slice(file.indexOf("const soundBank=") + 16)
+      .trim()
+      .replace(/;$/, ""),
+  );
+  const script = fs.readFileSync(path.join(__dirname, "../dialogue.js"), "utf8");
+  const entries = JSON.parse(
+    script.match(/const voiceKeys\s*=\s*(\{[\s\S]*?\});/)[1].replace(/,\s*}/, "}"),
+  );
+  for (const [line, { id, words }] of Object.entries(cues())) {
+    if (bank[id] && entries[words] !== id) throw Error("Dialogue key mismatch: " + line);
+    const f = path.join(__dirname, id + ".mp3");
+    if (fs.existsSync(f)) bank[id] = [fs.readFileSync(f).toString("base64"), bank[id]?.[1] || 0];
   }
-  return JSON.stringify(out);
+  for (const [id, [data, duration]] of Object.entries(bank)) {
+    if (!data || duration <= 0) throw Error("Invalid audio: " + id);
+  }
+  return bank;
 }
 if (require.main === module)
   fs.writeFileSync(path.join(__dirname, "dialogue.json"), JSON.stringify(cues(), null, 2) + "\n");

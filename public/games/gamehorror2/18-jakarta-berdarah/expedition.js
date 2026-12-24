@@ -198,50 +198,53 @@ function ledger() {
       "<small>" +
       (route === points[g.stage] ? "Sedang diikuti" : "Ikuti lagi rute kuning") +
       '</small></button><div class="leadLabel">Opsional · Buka siaran ganda</div>';
-  people.forEach((n, i) => {
-    let q = f.quests[i],
-      locked = g.stage > 8 || q === 2,
-      wait = q === 1 && g.stage < n.min;
-    let target = q ? n.site : n;
-    let info =
-      q === 2
-        ? "Selesai"
-        : locked
-          ? "Kanal ditutup"
-          : wait
-            ? "Selesaikan " + points[n.min - 1].name + " dahulu"
-            : (q ? n.task : n.place) + " · " + Math.round(delta(target.x, target.z)) + " m";
-    html +=
-      '<button data-go="' +
-      i +
-      '" ' +
-      (locked || wait ? "disabled" : "") +
-      ' class="' +
-      (route === target ? "active" : "") +
-      '"><span>' +
-      n.name +
-      "　/　" +
-      info +
-      "</span>" +
-      n.title +
-      "<small>" +
-      (q === 2 ? n.done : q === 1 ? n.clue : n.reward) +
-      "</small></button>";
-  });
+  if (!arcadeMode())
+    people.forEach((n, i) => {
+      let q = f.quests[i],
+        locked = g.stage > 8 || q === 2,
+        wait = q === 1 && g.stage < n.min;
+      let target = q ? n.site : n;
+      let info =
+        q === 2
+          ? "Selesai"
+          : locked
+            ? "Kanal ditutup"
+            : wait
+              ? "Selesaikan " + points[n.min - 1].name + " dahulu"
+              : (q ? n.task : n.place) + " · " + Math.round(delta(target.x, target.z)) + " m";
+      html +=
+        '<button data-go="' +
+        i +
+        '" ' +
+        (locked || wait ? "disabled" : "") +
+        ' class="' +
+        (route === target ? "active" : "") +
+        '"><span>' +
+        n.name +
+        "　/　" +
+        info +
+        "</span>" +
+        n.title +
+        "<small>" +
+        (q === 2 ? n.done : q === 1 ? n.clue : n.reward) +
+        "</small></button>";
+    });
   html +=
     '<div class="leadLabel">Opsional · Evakuasi warga</div>' +
     neighborLeads() +
     '<div class="leadLabel">Opsional · Jelajah kota</div>' +
-    districtLeads() +
-    '<div class="leadLabel">Rahasia</div>';
-  html +=
-    '<button data-go="secret"><span>FREKUENSI 93　/　' +
-    (f.secret ? "TERBUKA" : "TERKUNCI") +
-    "</span>Loker tanpa nama<small>" +
-    (f.secret
-      ? "Kaset keluarga · dengarkan kembali di kantor pos."
-      : "Tiga angka terselip dalam ucapan Bayu, Mira dan Ratih. Ikuti urutan ini.") +
-    "</small></button></div>";
+    districtLeads();
+  if (arcadeMode()) html += "</div>";
+  else
+    html +=
+      '<div class="leadLabel">Rahasia</div>' +
+      '<button data-go="secret"><span>FREKUENSI 93　/　' +
+      (f.secret ? "TERBUKA" : "TERKUNCI") +
+      "</span>Loker tanpa nama<small>" +
+      (f.secret
+        ? "Kaset keluarga · dengarkan kembali di kantor pos."
+        : "Tiga angka terselip dalam ucapan Bayu, Mira dan Ratih. Ikuti urutan ini.") +
+      "</small></button></div>";
   dialog(
     "leads",
     "Jejak kota",
@@ -308,19 +311,21 @@ function talk(i) {
       ["Lanjutkan", resumeGame],
     ],
   );
+  sayLine(q === 2 ? n.done : n.offer);
 }
 function question(i) {
+  stopDialogue();
   const line = [
     [
-      "Kapan terakhir kali lihat Sari?",
-      "Tadi malam. Dia balik ke klinik ini buat pinjam kunci inggris. Katanya kalau sinyal mati, kakaknya tetap bisa tahu dia di mana. Aku baru paham waktu dengar suara pipa di radio.",
+      "Terakhir lihat Sari kapan?",
+      "Tadi malam, Mas. Sari balik ke sini buat pinjam kunci inggris. Katanya kalau sinyal mati, kakaknya tetap bisa tahu dia di mana. Aku baru paham waktu dengar suara pipa di radio.",
     ],
     [
       "Kenapa Dimas nggak mau melepas tabung itu?",
-      "Ibunya peneliti pertama yang berhasil menyimpan serum hidup. Dimas pikir selama tabungnya masih dingin, ibunya masih ada di situ. Tadi dia minta maaf karena tangannya hangat.",
+      "Ibunya peneliti pertama yang berhasil menyimpan serum hidup. Dimas pikir selama tabungnya masih dingin, ibunya masih ada di situ. Dimas takut tabung itu jadi hangat. Dia sampai minta maaf.",
     ],
     [
-      "Kok bisa terdengar persis seperti ibumu?",
+      "Itu benar suara ibumu?",
       "Aku pernah memutar kaset Ibu di sini. Penyiar memungut suara dari semua yang pernah masuk ke antena itu. Tapi di kasetku ada satu bunyi yang tak bisa ia tiru. Ibu tertawa sebelum aku selesai cerita.",
     ],
   ][i];
@@ -337,6 +342,7 @@ function question(i) {
       "</p></div>",
     [["Kembali", () => talk(i)]],
   );
+  playInterview(i, line);
 }
 // A short testimony is paired with location-specific evidence. Recurring sites form a trail.
 const voices = [
@@ -399,12 +405,15 @@ function searchRoom(b) {
   dialog(
     "find",
     b.room,
-    "Blok " + (b.id + 1) + "　/　" + f.parts + " komponen",
+    "Blok " + (b.id + 1) + "　/　" + f.parts + " komponen  ·  " + kit().stash.scrap + " bahan",
     "<p>" +
       finds[b.shop ?? b.id % 8] +
       " " +
       voices[(b.id + Math.floor(b.id / 12) * 5) % 12] +
       "</p><p>" +
+      (!arcadeMode() && [1, 3, 5].includes(Object.keys(f.checked).length)
+        ? "Arsip Sari ditemukan. Buka Tas untuk memulihkannya.</p><p>"
+        : "") +
       (f.coil
         ? "Komponen cadangan bisa ditukar dengan amunisi."
         : "Periksa tiga gedung berbeda untuk merakit Laras Arus. Listriknya menyambar musuh di sekitar sasaran.") +
@@ -459,6 +468,7 @@ function inspect() {
   state = "paused";
   suspend();
   const actions = [];
+  if (arcadeMode()) return searchRoom(b);
   if (i >= 0) actions.push(["Bicara dengan " + people[i].name, () => talk(i)]);
   if (b.id === lot(-20, 100)) actions.push(["Periksa loker", () => locker()]);
   if (b.id === lot(60, 100) && f.quests[0] === 1 && !g.generator)

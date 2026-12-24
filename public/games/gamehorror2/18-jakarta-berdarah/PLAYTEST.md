@@ -1,3 +1,56 @@
+# Jakarta Berdarah 6.2 · Percakapan dan lokasi
+
+24 Desember 2026. Pengujian Chrome offline dengan profil terpisah. Edisi lengkap menambah enam rekaman dialog dan 17 efek. Total durasi unik dalam `voice/bank.js` sekitar 6 menit 42 detik, di luar 21 klip lama di `assets`.
+
+| Hasil `node tests/suara.cjs` | Klip berhasil didekode | Pemeriksaan lulus | Batas cache |
+| --- | ---: | ---: | ---: |
+| Lengkap · desktop | 112 | 42 | 10 |
+| Ringan · simulasi HP | 42 | 17 | 5 |
+| Sumber · simulasi HP | 112 | 42 | 5 |
+
+- Percakapan diuji untuk tiga tokoh, termasuk peralihan otomatis ke jawaban, pemilihan langsung jawaban, penghentian serta kontrol yang disembunyikan pada versi Ringan.
+- Tes memeriksa pemilihan suara di sepuluh lokasi, putaran mesin genset, transisi ke atap, peredaman di lemari dan efek cadangan saat efek lokasi dimatikan.
+- Hasil rekaman keluaran Web Audio untuk tiga percakapan diperiksa sampai akhir. Pelafalan sesekali kurang alami, terutama pada pertanyaan tentang Dimas. Teks memuat rincian tambahan yang tidak disuarakan.
+- Panel percakapan Ratih diperiksa di 390 × 844 dan 844 × 390. Setelah tombol dipindah ke baris nama, tombol Kembali terlihat tanpa menggulir pada kedua ukuran.
+- Uji regresi `node tests/escape.cjs` lulus pada 1366 × 768, 390 × 844, 844 × 390, 1024 × 768 dan 768 × 1024. Masing-masing mencakup 40 pemeriksaan malam serta skenario bahan bakar, toko dan cerita. Pengujian ini memakai kondisi terkendali di browser. Perangkat fisik dan permainan manual dari awal sampai tamat belum diuji untuk edisi ini.
+
+# Jakarta Berdarah 6.1 · Audio Indonesia
+
+24 Desember 2026. Pengujian browser menggunakan Chrome dengan jaringan dinonaktifkan dan profil terpisah. Tidak ada pengukuran perangkat fisik.
+
+| Uji audio | Klip baru berhasil didekode | Pemeriksaan | Batas cache |
+| --- | ---: | ---: | ---: |
+| Lengkap · desktop | 89 | 17 | 10 |
+| Ringan · simulasi HP | 42 | 14 | 5 |
+| Sumber · simulasi HP | 89 | 17 | 5 |
+
+Jalankan `node tests/suara.cjs` dengan Chrome dan `playwright-core`. Pengujian memeriksa awal sinematik, perpindahan ke misi pertama, pemutaran ulang transmisi, pembatalan dialog lama, siaran palsu dengan rekaman yang sama, batas cache, tombol suara, kontrol volume dan penghentian saat jeda. Pemeriksaan tambahan edisi lengkap mencakup rekaman warga, tugas sampingan dan suasana MRT.
+
+Rekaman campuran dari browser pada pembukaan diperiksa sampai panggilan pertama Sari di Sudirman. Pemeriksaan klip menunjukkan variasi pelafalan. Beberapa sulih suara dipersingkat untuk mempertahankan bagian yang jelas. Teks layar tetap lengkap. Dialog terakhir Raka di jalur dua kanal masih berupa teks. Waktu audio gabungan mencakup semua cabang dan efek, sekitar 4 menit 51 detik sebelum pemakaian ulang klip di berbagai adegan.
+
+Uji regresi `node tests/escape.cjs` pada edisi lengkap lulus untuk lima profil layar, termasuk 40 pemeriksaan di `tests/malam.cjs` per profil. Skenario memakai kondisi terkendali. Belum ada playthrough manual penuh edisi ini.
+
+# Jakarta Berdarah 6.0 · Suara Keempat
+
+24 Desember 2026. Versi portabel berukuran 3.830.412 byte, bertambah 121.586 byte dari 5.5. Tangkapan layar pengujian terpisah dari HTML.
+
+[Sudut pandang pemain](tests/jalan-6.0.jpg) · [Pemburu di HP lanskap](tests/pemburu-6.0.jpg) · [Tas lapangan](tests/tas-6.0.jpg)
+
+### Hasil pengujian
+
+- Chrome offline dengan SwiftShader menuntaskan `node tests/escape.cjs` pada kelima profil. Untuk mengulang, gunakan Node.js dengan `playwright-core` dan Chrome di lingkungan pengujian. Tidak ada dependensi Playwright saat bermain.
+- Selain pemeriksaan rute, 11 misi, toko, warga dan BBM, [tests/malam.cjs](tests/malam.cjs) menjalankan 40 pemeriksaan tambahan per profil. Termasuk kapasitas tas, crafting, senjata, barikade, markas, serangan senyap, animasi, infeksi, nasib warga, ketiga rekaman 3D, syarat akhir keempat, pemuatan ulang dan isolasi checkpoint. Skenario terpisah memeriksa satu gelombang Horde, pengambilan tiga sampel dan ekstraksi, kematian di Nightmare dan akses senjata saat menjelajah.
+- Uji kontrol tambahan melalui halaman sumber pada desktop dan HP lanskap membuka Mode Cerita, melewati pembukaan, mengaktifkan gerak senyap dan membuka Tas. Bantuan bidik mati. Pada HTML portabel, menu Ekstraksi dapat dibuka lewat Mode Lain di desktop serta HP tegak dan lanskap.
+- Adegan tetap di bawah memakai 18 zombie. Setiap profil mencatat jumlah panggilan gambar yang sama dengan versi 5.5. Jumlah segitiga sedikit berubah menurut pose. Angka ini mengukur kerumitan satu gambar. FPS, panas dan konsumsi baterai perangkat fisik belum diukur. Pengujian memakai adegan dan status terkontrol, tanpa sesi manual utuh dari awal sampai tamat di versi 6.0.
+
+| Profil | Panggilan gambar | Segitiga |
+| --- | ---: | ---: |
+| Desktop 1366 × 768 | 128 | 97.605 |
+| HP 390 × 844 | 100 | 65.565 |
+| HP 844 × 390 | 113 | 70.727 |
+| Tablet 1024 × 768 | 111 | 70.681 |
+| Tablet 768 × 1024 | 109 | 70.649 |
+
 # Jakarta Berdarah 5.5 · Mode Cerita
 
 24 Desember 2026. Lima profil layar di Chrome dengan SwiftShader dan jaringan dinonaktifkan lulus `node tests/escape.cjs`. Termasuk pengujian BBM, lingkungan, warga, dan 35 pemeriksaan per profil di `tests/story.cjs`. Uji memakai posisi tetap tanpa bot kampanye atau bantuan bidik. Belum mencakup permainan utuh sampai tamat atau pengukuran FPS perangkat fisik.

@@ -1,4 +1,4 @@
-# Jakarta Berdarah 5.5 — Dua Ketuk
+# Jakarta Berdarah 6.2 — Suara Keempat
 
 FPS horor pemain tunggal. Jakarta, pukul 02.17 WIB. Kamu Raka. Adikmu, Sari, terjebak bersama enam pasien di ambulans. Sambungan radio hampir putus. Ada satu cara untuk mengenali suara adikmu di antara siaran yang saling meniru. Dengarkan ketukannya.
 
@@ -10,7 +10,55 @@ Jika penampil file di ponsel memblokir JavaScript, buka lewat browser atau sajik
 
 Mulai dengan volume rendah. Ada suara mengejutkan, adegan horor, dan kilatan cahaya. Jumpscare serta guncangan dan kilatan bisa diatur secara terpisah. Untuk perangkat yang kesulitan mempertahankan laju gambar, pilih **Grafis → Ringan**.
 
-## Mode Cerita · 5.5
+## Audio Indonesia · 6.2
+
+| Edisi offline | Ukuran | Paket dialog dan efek |
+| --- | ---: | --- |
+| [Lengkap](portable/Jakarta-Berdarah.html) | 6,95 MB | 83 potongan suara dan 29 efek lokasi serta benda |
+| [Ringan](portable/Jakarta-Berdarah-Ringan.html) | 4,82 MB | 42 potongan suara untuk sinematik, radio misi dan panel pemancar |
+
+Kedua edisi memuat cerita, mode dan peta yang sama. Pilih satu file untuk meneruskan perjalanan. Browser dapat memisahkan penyimpanan checkpoint tiap alamat file.
+
+- **Pengaturan → Volume dialog** mengubah volume suara secara terpisah. Setel ke nol untuk memakai teks saja. Di edisi lengkap, ada sakelar **Komentar saat bermain** dan **Efek lokasi dan benda**.
+- **Log radio** di menu jeda atau tombol **J** memuat tombol putar ulang untuk transmisi yang punya rekaman. Saat suara karakter masuk, volume latar dan efek turun sementara.
+- Sembilan peran memakai suara fiktif berbahasa Indonesia dari Sound. Dengarkan bagaimana siaran 93 FM meniru suara yang sudah dikenal. Sejumlah dialog hanya menyuarakan bagian dari teks. Baca teks lengkap untuk angka, alamat dan instruksi. Sebagian adegan serta percakapan opsional masih berupa teks saja.
+- **Tanya tentang…** di Klinik Sudirman, IGD Cikini atau Klinik Harmoni membuka percakapan Raka dengan Bayu, dr. Mira atau Ratih. Di edisi lengkap, pertanyaan dan jawaban diputar berurutan. Gunakan tombol di sebelah nama untuk menghentikan atau memutar ulang. Menutup panel menghentikan percakapan.
+- **Efek lokasi dan benda** di edisi lengkap menambah suara di sepuluh lokasi khusus, di jalan, dan di atap. Dengarkan langkah di rusun, tetesan air dan gonggongan di Gang Melati, serta bunyi kereta di loket. Suara genset mengikuti jarak dan arah pandang selama misi Bayu.
+- Gerbang MRT, sakelar, tas, tangga, bel sekolah dan kaca pecah punya efek tersendiri. Kaca yang pecah di dekatmu terdengar berbeda dari kejauhan. Efek zombie memakai koleksi sebelumnya.
+
+## Apa yang berubah di 6.0
+
+[Sudut pandang pemain](tests/jalan-6.0.jpg) · [Pemburu di HP lanskap](tests/pemburu-6.0.jpg) · [Tas lapangan](tests/tas-6.0.jpg) · [Hasil pengujian](PLAYTEST.md)
+
+**Coba jalur ini terlebih dahulu.** Buka Mode Cerita dan dengarkan panggilan Sari. Nyalakan pemancar Bundaran HI. Lalu buka **Jejak → Jelajah kota**, pilih minimarket, cari panel biru dan matikan alarm sebelum ke kasir. Periksa peti di tengah gedung. Dari **Tas → Pulihkan data**, putar arsip IGD dan tentukan apakah Raka menjawab panggilan.
+
+### Mode Lain
+
+| Mode | Tujuan |
+| --- | --- |
+| Horde | Bertahan dalam radius 28 meter. Kembali dalam 9 detik bila keluar. Gelombang ketiga dan kelipatannya membawa Pemburu. Rekor menyimpan gelombang terakhir yang dituntaskan. |
+| Ekstraksi | Masuk ke tengah minimarket, rumah sakit dan peron MRT secara berurutan. Kembali ke titik awal dan jaga 10 detik. Batas waktu 9 menit. |
+| Nightmare | Tuntaskan 11 misi dengan satu nyawa. Mulai dengan satu obat, cadangan peluru terbatas dan infeksi lebih cepat. |
+| Jelajah bebas | Terbuka setelah menamatkan cerita. Semua senjata tersedia, rute bebas, tanpa batas waktu. |
+
+Keempat mode ini berjalan terpisah dari checkpoint Mode Cerita. **Sulit** di Pengaturan adalah tingkat kesulitan kampanye dengan checkpoint.
+
+### Bertahan hidup
+
+- **I** membuka **Tas**. Maksimal delapan slot. Satu slot menampung tiga bahan atau dua barang sejenis. Geledah gedung, ambil persediaan dan tumbangkan musuh untuk menambah bahan. Komponen Laras Arus dihitung terpisah.
+- **U** menyalakan senter. Rakit baterai, antivirus, molotov, ranjau atau umpan cadangan. Arahkan pandangan sebelum melempar molotov. Saat infeksi mencapai 100%, HP terus berkurang. Pakai antivirus atau cari pos kesehatan.
+- Di toko biasa, buka Tas untuk membangun markas pemulihan dengan tiga bahan. Tingkatkan dengan empat bahan untuk mengatasi infeksi. Dekati pintu gulung tertutup untuk memasang barikade dengan satu bahan. Gunakan tombol interaksi untuk melepaskannya.
+- **Z** untuk mengendap, **K** untuk menendang. Mengendap lalu hindar untuk meluncur. Dekati zombie dari belakang dengan senter mati atau lumpuhkan kakinya, lalu gunakan **G / Habisi** bila muncul. Di layar sentuh, buka **Tas** untuk gerak senyap, tendangan dan senter.
+- Ganti senjata slot 7 di Tas antara pisau, golok, celurit, linggis dan bambu runcing. Pilih senjata api 1–5 untuk memasang peredam, optik atau magazen tambahan. DMR sudah punya optik.
+- Perhatikan Pengintai saat mundur. Si Buta mendengar langkah dan tembakan. Peniru memakai suara radio sebagai umpan. Pemanjat mengejar di atap. Sarang melahirkan pelari, sedangkan Pemburu bisa kembali setelah kamu lolos.
+
+### Jejak dan arsip
+
+Sembilan tujuan baru mencakup minimarket, gang kampung, masjid, apartemen, MRT, rumah sakit, mal, SPBU dan sekolah. Gunakan interaksi di tangga atau eskalator untuk pindah lantai. Loket dan peron gelap menempati dua ruang terhubung. Perhatikan petunjuk di HUD saat masuk ke tujuan Jejak.
+
+Setelah menggeledah 1, 3 dan 5 gedung berbeda, buka tiga arsip berurutan lewat Tas. Respons pertama tersimpan. Jika warga yang dikawal terancam terlalu lama, pilih menggunakan obat, mengorbankan 25 HP untuk melindunginya, atau meninggalkannya secara permanen.
+
+## Mode Cerita
 
 Pilih **Mode Cerita → Mulai Cerita**. Misi pertama dimulai di Sudirman. Ikuti panah kuning sekitar 62 meter ke Bundaran HI. Masuk ke lingkaran kuning dan bertahan selama 12 detik. Saat hitungan berhenti, dekati panel dua garis lalu tekan **G** atau ketuk **Sambung panel**. Kembali ke lingkaran sampai waktunya habis.
 
@@ -70,7 +118,7 @@ Ada 17 korban di sepanjang rute. Petugas, penumpang, tas dan dokumen yang tercec
 - Lompat melewati barikade dengan **C**. Dekati tangga kuning di sebelah barat Klinik Sudirman, lalu tekan **C** atau **G** untuk naik. Coba menyeberang ke gudang. Pelari bisa menyusul lewat tangga. Jatuh ke jalan menimbulkan bunyi dan menguras stamina.
 - Tiap gedung punya lemari hijau. Putus pandangan musuh atau lempar umpan, tekan **G** di depan lemari lalu intip lewat kisi-kisinya. Tekan **G** lagi sebelum napas habis. Kalau zombie melihatmu masuk, ia bisa mendobrak pintu. Lemari terkunci selama pertarungan bos dan saat menjaga genset.
 - Perhatikan ketukan dan tanda garis di panel pemancar. Hitungan pertahanan terhenti ketika sambungan rusak. Ada mayat di dalam gedung yang bangun kalau kamu mendekat atau membuat suara keras.
-- Bidikan sentuh sekarang manual secara bawaan. Bantuan bidik bisa diaktifkan di pengaturan. Hati-hati dengan pelontar jarak dekat di Normal dan Mimpi buruk.
+- Bidikan sentuh sekarang manual secara bawaan. Bantuan bidik bisa diaktifkan di pengaturan. Hati-hati dengan pelontar jarak dekat di Normal, Sulit dan Nightmare.
 
 ## Petunjuk antarmuka dan pertempuran
 
@@ -82,7 +130,7 @@ Ada 17 korban di sepanjang rute. Petugas, penumpang, tas dan dokumen yang tercec
 
 ## Gerakan dan pertarungan
 
-Saat zombie menarik satu tangan ke belakang, bersiap menangkis atau hindari arah cakaran. Pelari menyerang lebih cepat. Musuh besar perlu waktu lebih lama untuk mengayun. Tembakan ke kaki menghambat zombie biasa selama sekitar satu detik. Tembakan kepala menghasilkan reaksi yang lebih kuat. Bilah punya gerakan tusuk, sapuan, dan hantaman dari atas dengan jeda singkat saat mengenai sasaran.
+Saat zombie menarik satu tangan ke belakang, bersiap menangkis atau hindari arah cakaran. Pelari menyerang lebih cepat. Musuh besar perlu waktu lebih lama untuk mengayun. Tembakan kuat ke lutut memperlambat zombie biasa secara permanen. Tembakan kepala menghasilkan reaksi yang lebih kuat. Bilah punya gerakan tusuk, sapuan, dan hantaman dari atas dengan jeda singkat saat mengenai sasaran.
 
 Opsi **Kurangi kilatan, guncangan & percikan** mematikan percikan di layar dan jeda benturan. Luka dan partikel di dunia 3D tetap terlihat.
 
@@ -98,11 +146,11 @@ Untuk misi pilihan, pilih **Jejak** atau tekan **N**. Bayu ada di klinik sekitar
 
 Untuk memburu bos wilayah, terima permintaan penyintas dan ikuti rutenya lewat Jejak. Mereka kembali ke wilayah asal jika pemain menjauh lebih dari 44 meter. Setelah membantu warga, gelombang biasa berhenti muncul di sekitar tempat mereka berlindung selama tidak ada pertahanan aktif. Musuh yang sudah mengejar tetap bisa masuk.
 
-Ada tiga kemungkinan akhir. Keputusan di studio radio menutup misi penyintas. Untuk membuka pilihan tambahan, selesaikan ketiganya sebelum bersiaran. Jika memilih siaran ganda, Ratih mengalihkan kawanan sebentar pada detik kesembilan pertahanan terakhir. Log radio menyimpan petunjuk untuk loker kantor pos. Adegan pembuka dan penutup memakai kamera dalam game dan bisa dilewati.
+Ada empat kemungkinan akhir. Keputusan di studio radio menutup misi penyintas. Untuk membuka pilihan tambahan, selesaikan ketiganya sebelum bersiaran. Jika memilih siaran ganda, Ratih mengalihkan kawanan sebentar pada detik kesembilan pertahanan terakhir. Log radio menyimpan petunjuk untuk loker kantor pos. Adegan pembuka dan penutup memakai kamera dalam game dan bisa dilewati.
 
 ## Misi utama
 
-Peta fiktif berukuran 502 × 502 meter. Semua 140 blok gedung punya lantai dasar yang dapat dimasuki. Sebanyak 30 atap memiliki tangga dan ada 11 jembatan antargedung. Bagian dalam lantai atas dan Monas berfungsi sebagai latar. Ketuk blok di peta lalu pilih namanya untuk memasang rute. Ruangan yang selesai diperiksa berubah gelap di peta. Peti medis hijau diambil otomatis ketika persediaan berkurang. Geledah peti investigasi di tiap lokasi untuk mendapat komponen satu kali. Rakit Laras Arus di peti setelah mengumpulkan tiga komponen. Sisanya bisa ditukar dengan amunisi. Ikuti garis kuning ke tujuan berikutnya.
+Peta fiktif berukuran 502 × 502 meter. Semua 140 blok gedung punya lantai dasar yang dapat dimasuki. Sebanyak 30 atap memiliki tangga dan ada 11 jembatan antargedung. Apartemen dan mal memiliki lantai tambahan. Lantai atas lainnya dan Monas berfungsi sebagai latar. Ketuk blok di peta lalu pilih namanya untuk memasang rute. Ruangan yang selesai diperiksa berubah gelap di peta. Peti medis hijau diambil otomatis ketika persediaan berkurang. Geledah peti investigasi di tiap lokasi untuk mendapat komponen satu kali. Rakit Laras Arus di peti setelah mengumpulkan tiga komponen. Sisanya bisa ditukar dengan amunisi. Ikuti garis kuning ke tujuan berikutnya.
 
 1. Dari Sudirman, pertahankan pemancar **Bundaran HI** selama 12 detik. Saat listrik mati, sambungkan panel dua garis.
 2. Masuk ke **IGD Cikini** dan ambil serum di tengah gedung.
@@ -177,13 +225,16 @@ Pada layar sentuh, tahan tombol tembak saat memakai DMR untuk menggunakan teropo
 - **story.js** berisi narasi dan instruksi tiap misi. **briefing.js** menggambar peta dan menampilkan progres. **arah.js** menggambar hingga empat panah jalan memakai satu tekstur Canvas kecil.
 - **game.js**, **combat.js** dan **campaign.js** mengatur navigasi, misi, pertempuran, musuh, checkpoint dan input.
 - **expedition.js** menangani penyintas, jejak, perburuan, inventaris dan loker. **survivors.js** membuat model warga, genset dan senjata hadiah. **streets.js** mengatur toko dan perabot bersama. **cinema.js** mengendalikan kamera dan adegan cerita.
+- **runmode.js** mengatur tantangan. **survival.js** mengatur tas, senjata tangan, jebakan, modifikasi, markas dan infeksi. **memori.js** merender arsip dengan kamera 3D kecil dan menyimpan pilihan cerita.
+- **sinema.js** menangani langit, cahaya, pantulan dan bayangan. **teror.js** mengatur enam varian dan ritme teror. **distrik.js** menambahkan tujuan dan interaksi khusus.
 - **pintu.js** mengelola pintu, kaca, pecahan, persediaan dan tombol aksi. **warga.js** mengelola pengawalan dan Posko 04 dengan peta jarak yang juga dipakai oleh zombie.
 - **kota.js** menangani gerobak, motor, papan, kipas, dan cerita di ruko. **hujan.js** menggerakkan hujan, dedaunan, bendera dan burung.
 - **city.js** dan **districts.js** membangun kota, interior, cuaca, pencahayaan dan penyesuaian resolusi otomatis di HP.
 - **infected.js** menghasilkan mesh, tulang, animasi langkah dan serangan zombie. Tiga tingkat detail berbagi tekstur yang sama. **anatomy.js** menggambar detail permukaan dan percikan lewat Canvas. Animasi kaki memakai jarak tempuh dan sudut sendi paha serta lutut. Di perangkat sentuh dan mode Ringan, maksimal empat model terdekat memakai detail penuh. **models.js** membuat senjata dan helikopter.
 - **ui.js**, **style.css** dan **index.html** menangani menu, suara dan preferensi.
-- **assets/audio.js**, **assets/effects.js** dan **assets/foley.js** memuat 21 klip Sound terkompresi untuk Web Audio. Dialog radio tetap berupa teks. Rekaman mendapat penyesuaian volume, posisi stereo, efek pantulan dalam ruangan, dan pemotongan pada beberapa efek.
-- **dialogue.js** menyiapkan pemutaran suara per baris. Paket ini belum menyertakan rekaman dialog. Jalankan `node voice/build.cjs` untuk memperbarui [daftar dialog](voice/dialogue.json). Setelah mengubah naskah, cocokkan kembali ID dengan isi rekaman. Letakkan klip berizin di `voice/<id>.mp3` dan jalankan `node pack.cjs` agar klip tersimpan dalam HTML portabel. Hanya baris aktif yang didekode. Baris tanpa klip tetap muncul sebagai teks.
+- **assets/audio.js**, **assets/effects.js** dan **assets/foley.js** memuat 21 klip Sound terkompresi untuk Web Audio. Rekaman mendapat penyesuaian volume, posisi stereo, efek pantulan dalam ruangan, dan pemotongan pada beberapa efek.
+- **voice/bank.js** memuat potongan MP3 lokal dari Sound. Hanya klip terpicu yang didekode. **dialogue.js** mengelola filter, prioritas dialog dan cache hingga lima klip di perangkat sentuh atau sepuluh di desktop. Versi sumber memuat paket lengkap.
+- Jalankan `node voice/build.cjs` untuk memperbarui [daftar dialog utama](voice/dialogue.json). Jaga kesesuaian ID dan teks di **dialogue.js** bila mengubah urutan dialog. Letakkan rekaman pengganti berizin untuk ID yang sudah ada di `voice/<id>.mp3` dan jalankan `node pack.cjs` untuk menghasilkan kedua file portabel. Jangan masukkan berkas sumber rekaman privat ke paket.
 - **assets/materials.js** memuat tiga lembar tekstur WebP. [Catatan ilustrasi](ART.md) memuat prompt dan lokasi aset ImageGen. Game tidak mengunduh model 3D atau aset saat dimainkan.
 - Three.js r160, Anton, Barlow Condensed, dan IBM Plex Mono disertakan lokal. Teks lisensi masing-masing berada di `vendor`.
 

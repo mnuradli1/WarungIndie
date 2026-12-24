@@ -124,8 +124,8 @@ function makeGun(type) {
         box(p, 0x1f2222, s * 0.045, 0.156, -0.45, 0.019, 0.064, 0.044).rotation.z = -0.26 * s;
         box(p, "!#8ed8b1", s * 0.046, 0.179, -0.425, 0.006, 0.006, 0.004);
       }
-      box(p, black, 0, 0.151, -0.747, 0.018, 0.101, 0.031);
-      box(p, "!#ff754c", 0, 0.201, -0.729, 0.007, 0.013, 0.009);
+      box(p, black, 0, 0.143, -0.747, 0.013, 0.079, 0.031);
+      box(p, "!#ff754c", 0, 0.184, -0.729, 0.007, 0.013, 0.009);
     }
     ball(p, 0x24211c, -0.076, -0.084, -0.571, 0.175, 0.195, 0.223);
     for (let i = 0; i < 4; i++)
@@ -564,8 +564,15 @@ function animateWeapon(g, t) {
   muzzle.intensity = opt.calm || g.slot >= 6 || g.slash ? 0 : fire * 1.55;
   flash.intensity = opt.calm || g.slot >= 6 || g.slash ? 0 : fire * 36;
   rotor.rotation.y = t * 26;
-  chopper.visible = !!points[g.stage].exit;
-  chopper.position.set(0, 4.68 + Math.sin(t * 2) * 0.19, -40);
+  const pickup = g.runMode === "extraction" && g.trial?.pack === 3;
+  chopper.visible = pickup || !!points[g.stage].exit;
+  if (pickup)
+    chopper.position.set(
+      g.trial.post.x,
+      7.4 + Math.max(0, 8 - g.trial.hold) * 1.9 + Math.sin(t * 2) * 0.19,
+      g.trial.post.z - 3,
+    );
+  else chopper.position.set(0, 4.68 + Math.sin(t * 2) * 0.19, -40);
   chopper.rotation.y = 0.53;
 }
 

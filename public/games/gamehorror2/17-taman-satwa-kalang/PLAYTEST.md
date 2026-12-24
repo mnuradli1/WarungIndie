@@ -85,3 +85,13 @@ Chrome Playwright membuka seluruh 30 pita pada 390 × 844 dan 1024 × 768 dengan
 - Chrome Playwright 390 × 844 dan 1024 × 768. Cerita dipilih dari menu baru, tujuan awal tampil 4 m, panel membuka peta, simpanan setelah mengambil karcis memulihkan tujuan pagar rusa. Simulasi berjalan memakai update dan penanda belokan mencapai pagar rusa dan bel, lalu membuka Malam 1.
 - Pemeriksaan rute antarlokasi dengan kondisi misi disiapkan. Posisi tepat di pintu lab tertutup tidak memberikan jalur keluar. Setelah membuka lab, jalur ke pita 29 dan dari sana ke sekering barat ditemukan. Jalur Sektor 0 diuji dengan akses terbuka. Penanda mengikuti geometri dan tidak menjamin jalur bebas monster.
 - Chrome desktop Ekspedisi dengan status disiapkan, 15 kandang dan tujuh akhir. Pemeriksaan terpisah atas bantuan teka-teki mencakup 750 kasus. PWA berhasil masuk Cerita sesudah muat ulang offline. Belum diuji pada perangkat fisik atau dalam satu permainan Cerita penuh tanpa bantuan.
+
+## Kalang v9 · Radio 03
+
+Edisi portabel 5.053.081 byte. Pengujian otomatis memakai Chrome dengan Playwright dan WebGL perangkat lunak. Sebagian uji memakai posisi dan progres yang ditentukan langsung.
+
+- 390 × 844 dan 900 × 540. Panggilan Sari, bingkai foto dua sosok, pilihan yang benar, dua penyintas, epilog dan sinyal palsu. Nol program shader gagal dalam pemeriksaan adegan.
+- Cermin menuju utara, tas setelah kematian, pemutaran lintasan, tukar E dan F, serta pemeriksaan isi simpanan lokal sebelum dan setelah latihan bab. Kartu mode foto dan lintasan diperiksa secara visual setelah perbaikan CSS.
+- Prolog mulai dan lanjut dari simpanan, menuju pagar rusa dan bel. Pengujian jalur sekering barat memerlukan lab yang sudah terbuka. Titik tengah pintu tertutup sengaja tidak bisa dilewati.
+- Pengujian komponen meliputi tujuh pos kamera dengan status akhir dan hadiah, 15 model satwa, tiga perilaku pura-pura mati dan pembatalan oleh UV. Chrome desktop melewati 15 teka-teki, Operator, tujuh akhir dan muat ulang. PWA berhasil mulai offline.
+- Belum ada uji perangkat fisik, Safari, gamepad fisik, pengukuran daya, atau satu permainan penuh semua cabang tanpa bantuan. Pantulan air dan siluet cermin disimulasikan. Bekas kerusakan permukaan bersifat visual.

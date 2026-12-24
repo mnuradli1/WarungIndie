@@ -110,7 +110,17 @@ function terrorPan(e) {
 }
 function stalkerSound(e, name, volume, pitch, length = 0) {
   const d = delta(e.x, e.z);
-  if (d < 29) play(name, volume * (1 - d / 34), pitch, false, 0, terrorPan(e), length);
+  if (d < 29)
+    play(
+      name,
+      volume * (1 - d / 34),
+      pitch,
+      false,
+      0,
+      terrorPan(e),
+      length,
+      d > 1 && !terrorClear(e, d),
+    );
 }
 function terrorHint(text) {
   if (!g.message && !g.shock && !g.relay && !g.boss && !g.hunt) note(text, 1.7);
@@ -230,7 +240,7 @@ function terrorAI(e, d, dt) {
   const alert = director.heard > 0 && d < director.radius;
   if (alert || e.wound > 0 || d < 1.46) e.sense = kind === "buta" ? 3.7 : 2.25;
   else e.sense = Math.max(0, (e.sense || 0) - dt);
-  if (kind === "buta" && !e.sense) {
+  if (kind === "buta" && !e.sense && g.runMode !== "horde") {
     if (!e.intro && d < 9) {
       e.intro = true;
       terrorHint("Si Buta · diam atau merunduk");
@@ -241,7 +251,8 @@ function terrorAI(e, d, dt) {
   e.listening = 0;
   if (!e.sense && g.runMode !== "horde" && g.sneak && d > 1.46 && kind !== "pemburu") {
     const light = g.lamp && Math.abs(angleDiff(g.yaw, dir)) < 0.62;
-    if ((!g.lamp&&Math.cos(dir-e.yaw)<-.25)||d > (light ? 13 : 4) || !terrorClear(e, d)) return terrorWait(e, dt, null);
+    if ((!g.lamp && Math.cos(dir - e.yaw) < -0.25) || d > (light ? 13 : 4) || !terrorClear(e, d))
+      return terrorWait(e, dt, null);
   }
   if (e.windowTime > 0 && !e.wound) {
     e.windowTime -= dt;
@@ -333,7 +344,9 @@ function terrorTick(dt) {
   t.x = g.x;
   t.z = g.z;
   const loud =
-    g.noise > t.noise + 0.15 || g.dash > 0 || (g.fire > 0 && g.slot !== 9 && !isBlade(g.slot)&&!equippedMod("silencer")&&g.kick>0);
+    g.noise > t.noise + 0.15 ||
+    g.dash > 0 ||
+    (g.fire > 0 && g.slot !== 9 && !isBlade(g.slot) && !equippedMod("silencer") && g.kick > 0);
   t.noise = g.noise;
   t.heard = Math.max(0, t.heard - dt);
   if (loud) {

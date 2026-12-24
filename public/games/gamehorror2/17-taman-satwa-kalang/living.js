@@ -63,12 +63,38 @@ const livingFrame = (() => {
     tex.anisotropy = compactGPU ? 1 : 3;
     return tex;
   }
+  const charMap = texture(512, 512, () => {});
+  charMap.colorSpace = T.NoColorSpace;
+  let scarRun,
+    scarCount = -1;
+  function updateScars() {
+    const ids = run?.spentTanks || [];
+    if (scarRun === run && ids.length === scarCount) return;
+    scarRun = run;
+    scarCount = ids.length;
+    const c = charMap.image.getContext("2d");
+    c.clearRect(0, 0, 512, 512);
+    for (const id of ids) {
+      const q = pressureWorks.points[id];
+      if (!q || q.water) continue;
+      const x = q.x + 140,
+        z = 512 - (q.z + 320);
+      const grad = c.createRadialGradient(x, z, 0, x, z, 7.5);
+      grad.addColorStop(0, "#fff");
+      grad.addColorStop(0.48, "#ffffffdf");
+      grad.addColorStop(1, "#fff0");
+      c.fillStyle = grad;
+      c.fillRect(x - 8, z - 8, 16, 16);
+    }
+    charMap.needsUpdate = true;
+  }
   function hook(material, tag, apply) {
     const previous = material.onBeforeCompile;
     material.customProgramCacheKey = () => tag;
     material.onBeforeCompile = function (shader, renderer) {
       previous.call(this, shader, renderer);
       Object.assign(shader.uniforms, {
+        lvChar: { value: charMap },
         lvTime: wind,
         lvDay: day,
         lvRain: rainfall,
@@ -81,7 +107,7 @@ const livingFrame = (() => {
     material.needsUpdate = true;
   }
   const common =
-    "uniform sampler2D lvCloud,lvFloor; uniform float lvTime,lvDay,lvRain,lvMove;\n";
+    "uniform sampler2D lvCloud,lvFloor,lvChar; uniform float lvTime,lvDay,lvRain,lvMove;\n";
   function surfaces() {
     hook(ground.material, "lv-road", (s) => {
       s.vertexShader =
@@ -113,6 +139,8 @@ const livingFrame = (() => {
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.31,.195,.063),stripe*smoothstep(.34,.77,damp.y+stone.r*.23));
         float moss=curb*smoothstep(2.3,3.9,verge+damp.y*.5)*smoothstep(.18,.7,damp.x);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.039,.059,.025)*stone.r,moss*.86);
+        float lvAsh=texture2D(lvChar,(lvP+vec2(140.,320.))/512.).a;
+        diffuseColor.rgb*=mix(vec3(1.),vec3(.24,.14,.11),smoothstep(.15,.8,lvAsh+stone.r*.21));
         // Wind-blown tree shadows stretch onto the paths in daylight.
         float shade=texture2D(lvCloud,lvP*.061+vec2(lvTime*.003,0.)).r;
         diffuseColor.rgb*=mix(1.,.59+.63*smoothstep(.17,.78,shade),lvDay);
@@ -121,7 +149,8 @@ const livingFrame = (() => {
     });
     // Dominant-axis UV projection prevents one giant stretched patch on walls.
     hook(staticLit, "lv-park", (s) => {
-      const varying = "varying vec3 lvSurface; varying vec2 lvIncline;\n";
+      const varying =
+        "varying vec2 lvWorld; varying vec3 lvSurface; varying vec2 lvIncline;\n";
       s.vertexShader =
         varying +
         s.vertexShader.replace(
@@ -131,7 +160,7 @@ const livingFrame = (() => {
         vec3 wp=(instanceMatrix*vec4(position,1.)).xyz;
         vec3 an=abs(normalize(mat3(instanceMatrix)*normal));
         vec2 planeUV=an.y>.7?wp.xz:(an.x>an.z?wp.zy:wp.xy);
-        lvSurface=vec3(planeUV,wp.y);
+        lvWorld=wp.xz; lvSurface=vec3(planeUV,wp.y);
         lvIncline=vec2(an.y,max(length(instanceMatrix[0].xyz),length(instanceMatrix[2].xyz)));
       `,
         );
@@ -154,6 +183,8 @@ const livingFrame = (() => {
         diffuseColor.rgb*=mix(vec3(1.),tint,low*.8);
         diffuseColor.rgb*=mix(1.,(.5+chip.g*.5)*(.72+chip.b*.49),brick);
         float rust=smoothstep(.68,1.,wear.r*chip.r+.21*wear.y)*upright;
+        float soot=texture2D(lvChar,(lvWorld+vec2(140.,320.))/512.).a;
+        diffuseColor.rgb*=mix(vec3(1.),vec3(.19,.11,.08),smoothstep(.05,.68,soot-lvSurface.z*.105+chip.r*.13));
         diffuseColor.rgb+=rust*vec3(.055,.012,.003);
       `,
         );
@@ -537,6 +568,7 @@ const livingFrame = (() => {
       for (const pen of pens.values()) board(pen);
       overgrowth();
     }
+    updateScars();
     motion.value = reduce || !quality ? 0 : 1;
     wind.value = motion.value * t;
     day.value = Math.min(1, Math.max(0, (scene.background.r - 0.055) * 4.7));

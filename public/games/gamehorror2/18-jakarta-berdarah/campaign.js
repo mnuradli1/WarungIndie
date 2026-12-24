@@ -86,6 +86,7 @@ function journal() {
   dialog("journal", "Dua Ketuk", "Log radio　/　93 FM", '<div id="logs">' + logs + "</div>", [
     ["Lanjutkan", resumeGame],
   ]);
+  replayControls();
 }
 function studio() {
   state = "paused";
@@ -260,15 +261,16 @@ function advance() {
       (g.runMode === "nightmare" ? " selesai · satu nyawa" : " selesai · Checkpoint tersimpan"),
     3.25,
   );
-  dispatch();
   play("reload", 0.57, 1.18);
-  if (state === "play" && !sideGoal() && storyStages[g.stage].act !== storyStages[g.stage - 1].act)
+  if (state === "play" && !sideGoal() && storyStages[g.stage].act !== storyStages[g.stage - 1].act) {
+    g.pendingVoice = transmission(g.stage);
     briefing("act");
+  } else dispatch();
 }
 function objective(dt) {
   const dest = points[g.stage],
     d = delta(dest.x, dest.z);
-  if (d < (dest.exit ? 28 : 39) && !g.whispered && g.radio < 2.6) {
+  if (d < (dest.exit ? 28 : 39) && !g.whispered && g.radio < 2.6 && !talking) {
     g.whispered = true;
     g.blackout = 6.1;
     dispatch(true);

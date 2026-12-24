@@ -805,7 +805,11 @@ let winded = false;
 let lastTask = "";
 function visitorCanWalk(x, z, r = 0.36) {
   return (
-    !blocked(x, z, r, true) && !(Math.abs(x+16.68)<.38&&(Math.abs(z-52)<.88||Math.abs(z+108)<.88))&&
+    !blocked(x, z, r, true) &&
+    !(
+      Math.abs(x + 16.68) < 0.38 &&
+      (Math.abs(z - 47.5) < 0.88 || Math.abs(z + 108) < 0.88)
+    ) &&
     !(Math.abs(x) < 1.62 && Math.abs(z + 78.32) < 0.79) &&
     !(
       Math.abs(Math.abs(x) - 9) < 1.08 &&
@@ -1073,7 +1077,7 @@ function update(dt) {
   if (mode === "play" && !death) {
     instinctsTick(dt);
     dispatchTick(dt);
-    guideTick();
+    if (mode === "play") guideTick();
   }
   saveShift();
   $("zone").textContent += "  ·  " + compass;

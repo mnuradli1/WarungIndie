@@ -10,7 +10,8 @@ function guideAction(goal, label) {
     en = config.lang === "en",
     use = mobile ? (en ? "ACT" : "AKSI") : "E";
   const say = (id, eng) => (en ? eng : id);
-  if(run.pin==="silver"&&!bossActive())return "Hadap cermin";if (run.pin === "trace9" && !bossActive()) return "Ambil bekal";
+  if (run.pin === "silver" && !bossActive()) return "Hadap cermin";
+  if (run.pin === "trace9" && !bossActive()) return "Ambil bekal";
   if (run.pin === "signal" && !bossActive()) return signalAction();
   if (bossActive())
     return broadcast.armed
@@ -266,7 +267,8 @@ function guideTick() {
   const close = d < 2.85;
   const key = mobile ? (config.lang === "en" ? "ACT" : "AKSI") : "E";
   const caption =
-    close && !(run.pin==="signal"&&run.dispatch?.stage===1)&&
+    close &&
+    !(run.pin === "signal" && run.dispatch?.stage === 1) &&
     (!label.startsWith("Pintu ") || label === "Pintu lab") &&
     !label.startsWith("Foto") &&
     !bossActive()

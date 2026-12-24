@@ -1957,12 +1957,69 @@ article:has(.storySheet) h2 {
   color: #ffc384;
   font: 14px Mono;
 }
-@media (max-height: 540px) and (orientation: landscape) {
+@media (max-height: 600px) and (orientation: landscape) {
+  main:has(#resume:not([hidden])) {
+    width: 56vh;
+    top: 52%;
+  }
+  main:has(#resume:not([hidden])) nav button:not(.primary) {
+    height: 6.7vh;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
   #hud #bag {
     top: calc(var(--top) + 35px);
     left: calc(var(--pad) + var(--map) * 2 + 91px);
     height: 29px;
     font-size: 10px;
     padding: 0 6px;
+  }
+}
+#panel .testimony button.playLine,
+#panel #logs button.playLine {
+  display: inline-flex;
+  height: 34px;
+  width: auto;
+  margin: 2px 0 14px;
+  padding: 7px 11px;
+  border: 1px solid #8dddc466;
+  font: 600 12px Mono;
+  color: #93dec7;
+  background: #0c2424;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+#panel .testimony:has(.playLine) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+}
+#panel .testimony:has(.playLine) p {
+  grid-column: 1 / -1;
+  margin: 0 0 8px;
+}
+#panel .testimony:has(.playLine) small {
+  font: 600 13px Mono;
+  color: #93dec7;
+  margin: 0;
+}
+#panel .testimony button.playLine {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  min-width: 124px;
+  justify-content: center;
+}
+#panel .testimony button.playLine:last-child {
+  grid-row: 3;
+}
+@media (max-height: 440px) and (min-width: 650px) {
+  article:has(.testimony .playLine) {
+    width: min(92vw, 640px);
+  }
+  #panel .testimony button.playLine {
+    height: 32px;
   }
 }

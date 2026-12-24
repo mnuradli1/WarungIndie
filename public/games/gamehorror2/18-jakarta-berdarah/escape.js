@@ -107,7 +107,7 @@ function jump() {
     g.dash = g.slash = g.contact = 0;
     g.pitch = 0.25;
     g.yaw = -PI / 2;
-    play("clang", 0.42, 0.88);
+    if (!objectSound("rungs", 0.53)) play("clang", 0.42, 0.88);
   } else {
     g.vy = 7.25;
     play("steps", 0.32, 1.22, false, 1.04, 0, 0.24);
@@ -222,7 +222,8 @@ function hideInside(b) {
   g.guard = g.dash = g.slash = g.contact = g.zoom = 0;
   g.noise = 0;
   resetInputs();
-  play("clang", 0.36, 0.7);
+  detailSound("locker", 0.57);
+  play("clang", 0.26, 0.7);
 }
 function exitHide(forced = false) {
   if (!g.hiding) return;
@@ -235,6 +236,7 @@ function exitHide(forced = false) {
     g.safe = Math.max(0.45, g.safe);
     g.noise = 87;
     g.blackout = 4;
+    callout("chase", 13);
     note("Pintunya jebol! Lari!", 1.6);
     if (opt.scares) {
       g.scareTime = 0;

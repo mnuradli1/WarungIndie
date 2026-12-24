@@ -105,7 +105,9 @@ function closest(list) {
     null,
   );
 }
-function objective() {if(run.pin==="silver"&&!bossActive())return [closest(silverSites),"Cermin 017"];
+function objective() {
+  if (run.pin === "silver" && !bossActive())
+    return [closest(silverSites), "Cermin 017"];
   if (run.pin === "trace9" && run.dispatch?.cache && !bossActive())
     return [run.dispatch.cache, "Tas lama"];
   if (run.pin === "signal" && !bossActive()) return signalGoal();

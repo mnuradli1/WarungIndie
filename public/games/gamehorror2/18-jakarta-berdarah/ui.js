@@ -45,6 +45,9 @@ let mobile = matchMedia("(pointer:coarse)").matches,
 const opt = {
   sound: true,
   music: 60,
+  speech: 90,
+  barks: true,
+  environ: true,
   sens: 100,
   assist: false,
   scares: true,
@@ -140,6 +143,10 @@ function initAudio() {
   if (!window.AudioContext && !window.webkitAudioContext) return;
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   master = audioCtx.createGain();
+  duckBus = audioCtx.createGain();
+  voiceBus = audioCtx.createGain();
+  duckBus.connect(master);
+  voiceBus.connect(master);
   const limiter = audioCtx.createDynamicsCompressor();
   limiter.threshold.value = -11;
   limiter.knee.value = 13;
@@ -157,7 +164,7 @@ function initAudio() {
   echo.connect(tone);
   tone.connect(bounce);
   bounce.connect(echo);
-  bounce.connect(master);
+  bounce.connect(duckBus);
   roomSend = echo;
   mix();
   for (let [n, data] of Object.entries(tracks)) {
@@ -170,20 +177,28 @@ function initAudio() {
     });
   }
 }
-function play(n, volume = 1, rate = 1, loop = false, offset = 0, pan = 0, length = 0) {
+function play(n, volume = 1, rate = 1, loop = false, offset = 0, pan = 0, length = 0, muffled = false) {
   if (!sounds[n]) return;
   let src = audioCtx.createBufferSource(),
     g = audioCtx.createGain();
   src.buffer = sounds[n];
   src.playbackRate.value = rate;
   src.loop = loop;
-  src.connect(g);
+  if (muffled) {
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 1120;
+    filter.Q.value = 0.45;
+    src.connect(filter);
+    filter.connect(g);
+    volume *= 0.57;
+  } else src.connect(g);
   if (pan && audioCtx.createStereoPanner) {
     let stereo = audioCtx.createStereoPanner();
     stereo.pan.value = clamp(pan, -1, 1);
     g.connect(stereo);
-    stereo.connect(master);
-  } else g.connect(master);
+    stereo.connect(duckBus);
+  } else g.connect(duckBus);
   g.gain.value = volume;
   if (!loop && state === "play" && window.playInRoom) g.connect(roomSend);
   if (length) {
@@ -196,6 +211,9 @@ function play(n, volume = 1, rate = 1, loop = false, offset = 0, pan = 0, length
 function mix() {
   $("sound").innerHTML = icon(opt.sound ? "audio" : "mute");
   if (!master) return;
+  if (!opt.sound || !opt.speech) stopDialogue();
+  if (!opt.sound || !opt.environ || state !== "play" || document.hidden) fadePlace();
+  if (voiceBus) voiceBus.gain.setTargetAtTime(opt.speech / 90, audioCtx.currentTime, 0.012);
   master.gain.value = opt.sound && !document.hidden ? 0.82 : 0;
   if (beds.night)
     beds.night.gain.setTargetAtTime(
@@ -216,6 +234,7 @@ function decodeTrack(data) {
 function soundscape() {
   if (!audioCtx || g.nextMix > elapsed) return;
   g.nextMix = elapsed + 0.21;
+  locationAudio();
   let count = 0;
   for (let e of enemies) if (!e.dead && !e.sleep && delta(e.x, e.z) < 17) count++;
   window.playInRoom = !!g.room;
@@ -244,6 +263,8 @@ $("sound").onclick = () => {
 document.addEventListener("pointerdown", initAudio, { once: true });
 mix();
 function home() {
+  if (master) stopDialogue();
+  if (document.pointerLockElement) document.exitPointerLock?.();
   state = "menu";
   modal = "";
   $("home").hidden = false;
@@ -319,7 +340,7 @@ function guide() {
     "guide",
     "Panduan Bermain",
     "Operasi evakuasi",
-    "<p>Buka Tas untuk crafting, antivirus, modifikasi atau mengganti pisau. Mengendap dari belakang lalu tekan Habisi. Mengendap dan hindar untuk meluncur. Rekaman Sari terbuka saat kamu menggeledah gedung.</p><p>Ikuti penunjuk kuning untuk cerita utama dan toska untuk Jejak pilihan. Ketuk tujuan di kiri atas atau tekan L untuk melihat misi dan kembali ke jalur cerita.</p><p>Tekan G atau ketuk tombol aksi di dekat pintu gulung. Pecahkan kaca bergaris dengan tembakan, tebasan atau tombol aksi. Suaranya menarik kawanan. Cari tanda hijau di atas meja untuk mengambil obat dan bekal. Bekal dimakan otomatis saat stamina tinggal 15.</p><p>Pilih nama warga di Jejak. Dekati tanda kuning dan ajak satu orang ke Posko 04. Tetap dekat, jauhkan zombie, lalu bertahan tiga detik di lingkaran. Kalau kamu mengganti rute di Jejak, warga kembali bersembunyi.</p><p>Lompati barikade. Naiki tangga kuning dengan tombol lompat. Ikuti jembatan di atap sebelum Pelari menyusul. Turun dari ketinggian mengundang kawanan.</p><p>Di dalam gedung, dekati pintu lemari hijau. Tekan G atau ketuk Sembunyi. Putus pandangan musuh dulu atau pancing dengan umpan. Keluar sebelum napas habis.</p><p>Pilih Jejak (N) untuk menemui penyintas. Ketuk blok di peta untuk memeriksanya. Di pusat gedung, tekan G atau tombol interaksi. Geledah tiga lokasi untuk merakit Laras Arus (V). Bantu Bayu untuk mendapat busur (0).</p><p>Ikuti garis kuning di radar. Garis toska menandai pintu masuk. Dekati barang bukti untuk mengambilnya, pertahankan pemancar, dan buru ketiga bos. Peti hijau berisi perbekalan.</p>" +
+    "<p>Putar ulang transmisi di Log radio (J). Volume dialog bisa diatur terpisah. Teks di layar memuat instruksi lengkap.</p><p>Buka Tas untuk crafting, antivirus, modifikasi atau mengganti pisau. Mengendap dari belakang lalu tekan Habisi. Mengendap dan hindar untuk meluncur. Rekaman Sari terbuka saat kamu menggeledah gedung.</p><p>Ikuti penunjuk kuning untuk cerita utama dan toska untuk Jejak pilihan. Ketuk tujuan di kiri atas atau tekan L untuk melihat misi dan kembali ke jalur cerita.</p><p>Tekan G atau ketuk tombol aksi di dekat pintu gulung. Pecahkan kaca bergaris dengan tembakan, tebasan atau tombol aksi. Suaranya menarik kawanan. Cari tanda hijau di atas meja untuk mengambil obat dan bekal. Bekal dimakan otomatis saat stamina tinggal 15.</p><p>Pilih nama warga di Jejak. Dekati tanda kuning dan ajak satu orang ke Posko 04. Tetap dekat, jauhkan zombie, lalu bertahan tiga detik di lingkaran. Kalau kamu mengganti rute di Jejak, warga kembali bersembunyi.</p><p>Lompati barikade. Naiki tangga kuning dengan tombol lompat. Ikuti jembatan di atap sebelum Pelari menyusul. Turun dari ketinggian mengundang kawanan.</p><p>Di dalam gedung, dekati pintu lemari hijau. Tekan G atau ketuk Sembunyi. Putus pandangan musuh dulu atau pancing dengan umpan. Keluar sebelum napas habis.</p><p>Pilih Jejak (N) untuk menemui penyintas. Ketuk blok di peta untuk memeriksanya. Di pusat gedung, tekan G atau tombol interaksi. Geledah tiga lokasi untuk merakit Laras Arus (V). Bantu Bayu untuk mendapat busur (0).</p><p>Ikuti garis kuning di radar. Garis toska menandai pintu masuk. Dekati barang bukti untuk mengambilnya, pertahankan pemancar, dan buru ketiga bos. Peti hijau berisi perbekalan.</p>" +
       controls.map(([a, b]) => "<label>" + a + "<b>" + b + "</b></label>").join("") +
       "<p>Slot 7–9 untuk pertarungan jarak dekat. Saat lingkaran oranye muncul, tangkis cakaran dari depan untuk membalas dan memulihkan stamina. Hindari serangan khusus. Garis kuning di bawah nyawa menunjukkan kebisingan. Jika penuh, kawanan datang. Tekan T atau ketuk Umpan untuk melempar radio. Dua ketuk memancing zombie selama 5 detik. Bos dan zombie yang baru terluka mengabaikannya.</p><p>Tempatkan umpan di dekat drum merah, lalu tembak drum dari jauh. Tembak panel BBM di sisi mobil atau bus untuk memancing zombie dengan alarm sebelum ledakan. Api bisa menyambar tangki lain dan melukaimu. Tiga eliminasi dalam satu rangkaian ledakan langsung memulihkan umpan.</p><p>Peludah berleher hijau menyemburkan asam. Keluar dari lingkarannya. Peledak berduri merah meledak saat mati. Untuk Lapis Baja, incar kepala atau hancurkan zirahnya dengan kapak.</p><p>Tembak kaki zombie biasa untuk memperlambatnya, lalu incar kepala. Pistol punya cadangan tak terbatas. DMR menembus barisan musuh. Pelontar meledak saat mengenai sasaran. Ada kejutan mendadak dan kilatan cahaya yang bisa dikurangi di pengaturan.</p>",
     [["Kembali", back]],
@@ -329,6 +350,13 @@ $("guide").onclick = guide;
 function settings() {
   let rows = [
     ["sound", "Suara"],
+    ["speech", "Volume dialog", 0, 100],
+    ...(soundBank.breath
+      ? [
+          ["barks", "Komentar saat bermain"],
+          ["environ", "Efek lokasi dan benda"],
+        ]
+      : []),
     ["music", "Volume musik", 0, 100],
     ["sens", "Sensitivitas", 35, 200],
     ["quality", "Grafis", ["Ringan", "Standar", "Tinggi"]],
@@ -336,8 +364,7 @@ function settings() {
     ["scares", "Jumpscare"],
     ["calm", "Kurangi kilatan, guncangan & percikan"],
   ];
-  if (state === "menu")
-    rows.unshift(["mode", "Kesulitan misi baru", ["Santai", "Normal", "Mimpi buruk"]]);
+  if (state === "menu") rows.unshift(["mode", "Kesulitan misi baru", ["Santai", "Normal", "Sulit"]]);
   dialog(
     "settings",
     "Pengaturan",

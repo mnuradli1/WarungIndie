@@ -205,6 +205,9 @@ async function check(browser, width, height, isMobile) {
   console.log(width, "story", story);
   assert.deepEqual(errors, []);
   for (const [key, val] of Object.entries(story.checks)) assert.ok(val, key);
+  const malam = await require("./malam.cjs")(p);
+  console.log(width, "malam", malam.length);
+  assert.deepEqual(errors, []);
   await p.close();
 }
 (async () => {

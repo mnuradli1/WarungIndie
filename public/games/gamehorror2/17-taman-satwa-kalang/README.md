@@ -2,6 +2,17 @@
 
 **Main offline** · Buka [Kalang.html](portable/Kalang.html) di browser dengan WebGL. Pilih **Cerita → Mulai Cerita** untuk shift pertama. Pemain dengan simpanan aktif dapat memilih Lanjut atau memakai slot kosong.
 
+## Radio 03 dan tujuh pos pantau
+
+- **Buku → Radio 03 → Lacak sinyal** membuka kasus Sari. Jawab panggilan di jam loket, dekati garis foto dan hadap utara. Tekan Aksi untuk meluruskan bidikan lalu Foto. Bandingkan mata dan bayangan sebelum memilih. Petunjuk dalam Buku tetap dapat dipercaya saat radio mulai mengganggu.
+- Setelah identifikasi berhasil, **Lacak Cermin** membuka jalan pintas dua arah. Hadap ke permukaan kaca dan gunakan Aksi. Pilihan pertolongan pada Malam 2 dapat mengubah biaya evakuasi.
+- Sesudah tertangkap, buka **Radio 03** untuk memutar ulang peta pergerakan hingga 30 detik terakhir dan mencari tas yang tertinggal. Permadeath tetap menghapus slot. Permainan merekam koordinat di perangkat, tanpa video atau mikrofon.
+- **Buku → 7 Pos Pantau** berisi tujuh adegan kamera interaktif, masing-masing dengan tantangan dan persediaan satu kali. Lokasinya meliputi akuarium, rumah reptil, safari, kamar mayat satwa, hotel, lab bawah tanah dan bianglala.
+- **Jeda → Mode Foto** menyembunyikan tangan saat mengambil foto. Atur filter dan zoom lalu simpan JPG. Gunakan tombol FOTO biasa untuk puzzle.
+- **Galeri → Pilih Bab** memutar adegan yang terbuka. Bab yang dimulai pada versi ini juga dapat dilatih dari rekaman lokal terakhir untuk bab itu, terpisah dari progres slot. Foto lama dalam latihan hanya menyimpan kode kalung. Prestasi tetap dibagikan.
+- **Pengaturan → Kontrol** menukar fungsi tombol keyboard dalam daftar. Teks bantuan tetap memakai tombol bawaan. Bantuan adaptif opsional menambah waktu aman dan persediaan setelah dua kekalahan di luar Nightmare.
+- Tingkat Medium atau High menampilkan lebih banyak detail lingkungan. Jarak tampilan vegetasi dan efek menyesuaikan tingkat grafis. Potato memprioritaskan keringanan.
+
 ## Petunjuk misi
 
 Panel kiri atas menunjukkan bab, langkah, tindakan dan jarak langsung. Ikuti ◆ emas menuju sasaran atau ◇ hijau ke belokan berikutnya. Angka di penanda hijau menunjukkan jarak ke belokan. Ketuk panel untuk melihat peta tujuan beserta jalur putus-putus. Jika penanda hilang saat pencarian rute, periksa arah sasaran dan jalur terbuka di peta. Tekan **E** atau **AKSI** saat dekat.
@@ -16,7 +27,7 @@ Buka **Pengaturan → Uji suara 360°** dengan volume rendah. Geraman bergerak d
 
 Suara jeruji, langkah, geraman dan bisikan mengikuti posisi sumber. Dinding meredam frekuensi tinggi. Latar berubah saat memasuki terowongan, bersembunyi, atau keluar ke taman. Musik cello dan piano mereda ketika pengejaran dimulai atau radio aktif. Relai 1, 3 dan 5 menambahkan pesan tertulis dengan efek dari arah berbeda. Baca kembali lewat **Buku → Catatan**. 
 
-Seluruh 30 pita memiliki dialog Indonesia dari Ratri, Arga, Sari, dan Damar. Buka Buku → Arsip lalu pilih pita yang ditemukan. Baris pertama mengikuti dialog yang terdengar. Catatan arsip menyimpan versi panjang, termasuk detail cerita dan petunjuk. Beberapa adegan bab masih menggunakan penggalan suara. Putar ulang pesan radio lewat Buku → Catatan. Pengaturan → Suara karakter mengatur dialog secara terpisah. Semua 45 klip dibuat dengan Sound dan tertanam dalam voices.js serta edisi portabel.
+Seluruh 30 pita memiliki dialog Indonesia dari Ratri, Arga, Sari, dan Damar. Buka Buku → Arsip lalu pilih pita yang ditemukan. Baris pertama mengikuti dialog yang terdengar. Catatan arsip menyimpan versi panjang, termasuk detail cerita dan petunjuk. Beberapa adegan bab masih menggunakan penggalan suara. Putar ulang pesan radio lewat Buku → Catatan. Pengaturan → Suara karakter mengatur dialog secara terpisah. Seluruh 48 klip dialog, termasuk tiga respons Sari, dibuat dengan Sound dan tertanam dalam voices.js, field-bank.js dan edisi portabel. Efek langkah baru juga berasal dari Sound.
 
 Rekaman mist, sump, rattle, stalk dan lament dibuat melalui Sound. Jalankan **node portable.cjs** untuk memperbarui spatial-bank.js dan versi portabel setelah mengubah audio. File master tidak diperlukan saat bermain.
 

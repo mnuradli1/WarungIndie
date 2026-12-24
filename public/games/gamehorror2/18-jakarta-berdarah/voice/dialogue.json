@@ -54,6 +54,16 @@
     "role": "RAKA",
     "words": "Di radio, hanya hujan."
   },
+  "DINI   “Putar mundur. Itu bunyi pintu kereta.”": {
+    "id": "film-12",
+    "role": "DINI",
+    "words": "Putar mundur. Itu bunyi pintu kereta."
+  },
+  "SARI   “Dimas, jangan naik. Kami turun.”": {
+    "id": "film-13",
+    "role": "SARI",
+    "words": "Dimas, jangan naik. Kami turun."
+  },
   "SARI · Mas, aku terjebak di ambulans sama enam pasien. Nyalakan pemancar HI. Aku takut mereka dengar suaraku.": {
     "id": "radio-01",
     "role": "SARI",

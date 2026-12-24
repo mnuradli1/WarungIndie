@@ -60,7 +60,7 @@ const packLoad = (s) =>
 function setupKit() {
   setupMechanism();
   kitWood = fuelPool(boxG, mat(0x87522f), 96);
-  kitFire = fuelPool(boxG, mat("!#ff912b"), 96);
+  kitFire = fuelPool(planeG, fireClouds.material, 96);
   kitMetal = fuelPool(boxG, mat(0x373e41), 64);
   kitAmmo = weapons.map((w) => w.size || 0);
   for (let i = 3; i <= 6; i++) makeBlade(i);
@@ -160,6 +160,7 @@ function damageBarricade(a, amount) {
   if (!b[id]) return false;
   if ((b[id] -= amount) <= 0) {
     delete b[id];
+    detailSound("splinter", 0.74);
     note("Barikade jebol");
     play("clang", 0.67, 0.81);
   }
@@ -220,6 +221,7 @@ function bootKick(slide = false) {
   g.recovery = 0.62;
   g.punch = 1;
   play("steps", 0.58, 0.7, false, 1.03, 0, 0.41);
+  let struck = false;
   for (const e of enemies) {
     const d = delta(e.x, e.z);
     if (
@@ -230,6 +232,8 @@ function bootKick(slide = false) {
       !visibleFromHere(e)
     )
       continue;
+    if (!struck) detailSound(slide ? "thud" : "kick", 0.82);
+    struck = true;
     strike(e, slide ? 39 : 27, false, false, 6, slide ? 0.4 : 1.1);
     if (e.type < 3) {
       e.windup = 0;
@@ -256,7 +260,10 @@ function survivalTick(dt) {
     if (k.rank > 1) k.infection = Math.max(0, k.infection - dt * 2);
   } else if (g.lamp && !g.hiding) {
     k.battery = Math.max(0, k.battery - dt * (g.runMode === "nightmare" ? 0.62 : 0.27));
-    if (!k.battery) toggleLight();
+    if (!k.battery) {
+      toggleLight();
+      callout("lamp");
+    }
   }
   if (k.infection >= 100) {
     g.hp = Math.max(0, g.hp - 2 * dt);
@@ -306,7 +313,7 @@ function kitVisual() {
   for (const a of g.devices) {
     if (a.trip) {
       fuelInstance(kitMetal, a.x, a.y + 0.21, a.z, 0.51, 0.12, 0.32);
-      fuelInstance(kitFire, a.x, a.y + 0.28, a.z, 0.06, 0.04, 0.06);
+      fuelInstance(kitFire, a.x, a.y + 0.28, a.z, 0.17, 0.17, 1, g.yaw);
     } else
       for (let j = 0; j < 14; j++) {
         const h = (0.3 + 0.33 * (1 + Math.sin(j * 7 + elapsed * 14))) * Math.min(a.t, 1);
@@ -315,12 +322,12 @@ function kitVisual() {
           a.x + Math.sin(j * 2.4) * j * 0.179,
           a.y + 0.13 + h * 0.5,
           a.z + Math.cos(j * 2.4) * j * 0.179,
-          0.19,
-          h,
-          0.23,
-          elapsed + j,
-          0.21,
-          0.24,
+          1.24,
+          h * 2.36,
+          1,
+          g.yaw,
+          0,
+          0.15 * Math.sin(j + elapsed * 2),
         );
       }
   }
@@ -406,6 +413,7 @@ function openBag(msg = "") {
       () => {
         s.scrap--;
         k.boards[a.b.id] = 6;
+        detailSound("board", 0.54);
         keep("Barikade terpasang");
       },
       !s.scrap,
@@ -534,6 +542,8 @@ function useKit(id) {
   s[id]--;
   if (checkpoint) saveProgress();
   if (state === "paused") resumeGame();
-  play("reload", 0.44, 1.14);
+  const fx = { cell: "cell", trip: "mine", molotov: "bottle" }[id];
+  if (fx && soundBank[fx] && opt.environ) detailSound(fx, 0.57);
+  else play("reload", 0.44, 1.14);
   note(kitRecipes[id][0] + " dipakai");
 }

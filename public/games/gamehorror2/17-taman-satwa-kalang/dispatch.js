@@ -49,7 +49,15 @@ function dispatchBook() {
         : "Hanya Sari yang sampai di gerbang.",
   ];
   const options = [];
-  if(a.steps?.length)options.push(["PUTAR JEJAK TERAKHIR",playWalk]);if(a.picture&&!a.lost&&a.stage>=2)options.push(["LACAK CERMIN",()=>{run.pin="silver";resume()}]);
+  if (a.steps?.length) options.push(["PUTAR JEJAK TERAKHIR", playWalk]);
+  if (a.unlocked && !a.lost && a.stage >= 2)
+    options.push([
+      "LACAK CERMIN",
+      () => {
+        run.pin = "silver";
+        resume();
+      },
+    ]);
   if (a.stage < 3) options.push(["LACAK SINYAL", signalTravel]);
   if (a.cache)
     options.push([
@@ -66,7 +74,7 @@ function dispatchBook() {
     "<p>" +
       desc[a.stage] +
       "</p>" +
-      (a.picture
+      (a.picture && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(a.picture)
         ? '<img style="max-width:100%;max-height:24vh" src="' + a.picture + '">'
         : "") +
       (a.cache
@@ -87,7 +95,8 @@ function signalSet(n) {
 }
 function dispatchAct() {
   const a = dispatchState();
-  if(silverAction())return true;if (a.cache && distance(p, a.cache) < 2.8) {
+  if (silverAction()) return true;
+  if (a.cache && distance(p, a.cache) < 2.8) {
     delete a.cache;
     if (run.pin === "trace9") run.pin = "main";
     run.bag.cell = Math.min(100, run.bag.cell + 24);
@@ -124,7 +133,9 @@ function dispatchAct() {
     ambience.speak("sCall", true);
     return true;
   }
-  if (a.stage === 1 && distance(p, signalCamera) < 3) {yaw=0;pitch=-.055;
+  if (a.stage === 1 && distance(p, signalCamera) < 3) {
+    yaw = 0;
+    pitch = -0.055;
     notify("Bidikan sejajar. Tekan FOTO.");
     return true;
   }
@@ -176,7 +187,13 @@ function alignedSignal() {
 }
 function dispatchPhoto() {
   const a = dispatchState();
-  if (run.pin !== "signal" || a.stage !== 1||enclosure||distance(p,signalCamera)>12) return false;
+  if (
+    run.pin !== "signal" ||
+    a.stage !== 1 ||
+    enclosure ||
+    distance(p, signalCamera) > 12
+  )
+    return false;
   if (!alignedSignal()) {
     notify("Dekati garis foto, hadap utara dan luruskan kamera.");
     return true;
@@ -217,9 +234,13 @@ function dispatchPhoto() {
       notify("Yang keluar dari foto tidak berkedip.", 5);
       return;
     }
+    a.unlocked = true;
     earn("twinPhoto");
     signalSet(2);
-    notify("Sari asli · Buka jalur evakuasi di pos rusa.", 6);
+    notify(
+      "Sari asli · Buka jalur di pos rusa. Cermin di Buku → Radio 03 terbuka.",
+      6,
+    );
   };
   sheet(
     "FOTO TERAKHIR  /  01.57",
@@ -236,7 +257,9 @@ function dispatchPhoto() {
   ambience.speak("sWait", true);
   return true;
 }
-function recordLastWalk() {dispatchState().steps=lastRoute.slice();lastRoute=[];
+function recordLastWalk() {
+  dispatchState().steps = lastRoute.slice();
+  lastRoute = [];
   const a = dispatchState();
   if (!inRide() && run.route?.mode !== "permadeath")
     a.cache = { x: p.x, z: p.z, angle: yaw, t: Math.floor(time) };
@@ -254,7 +277,12 @@ function dispatchEpilogue() {
     "</p>"
   );
 }
-function dispatchTick(dt) {recordSteps();if(silverNear())$("hint").textContent=(mobile?"AKSI":"[E]")+" · CERMIN 017";
+function dispatchTick(dt) {
+  recordSteps();
+  radioHaunt();
+  if (mode !== "play") return;
+  if (silverNear())
+    $("hint").textContent = (mobile ? "AKSI" : "[E]") + " · CERMIN 017";
   const a = dispatchState();
   if (a.cache && distance(p, a.cache) < 2.8)
     $("hint").textContent = (mobile ? "AKSI" : "[E]") + " · TAS LAMA";
@@ -265,7 +293,7 @@ function dispatchTick(dt) {recordSteps();if(silverNear())$("hint").textContent=(
         a.stage === 1
           ? alignedSignal()
             ? (mobile ? "FOTO" : "[F]") + " · AMBIL GAMBAR"
-            : "↑ HADAP UTARA · LURUSKAN"
+            : (mobile ? "AKSI" : "E") + " · LURUSKAN KE UTARA"
           : (mobile ? "AKSI" : "[E]") + " · " + signalAction();
     if (a.stage === 1 && d < 9 && !a.whispered) {
       a.whispered = true;
@@ -296,10 +324,7 @@ function buildSignal() {
     cube = new T.BoxGeometry();
   function part(parent, col, x, y, z, w, h, d, round = true) {
     if (!material.has(col))
-      material.set(
-        col,
-        new T.MeshPhongMaterial({color:col,shininess:9}),
-      );
+      material.set(col, new T.MeshPhongMaterial({ color: col, shininess: 9 }));
     const m = new T.Mesh(round ? sphere : cube, material.get(col));
     m.position.set(x, y, z);
     m.scale.set(w, h, d);
@@ -352,6 +377,20 @@ function buildSignal() {
       );
       eye.material = eye.material.clone();
       eyes.push(eye);
+      part(
+        g,
+        0x503025,
+        s * 0.082,
+        1.299,
+        0.101,
+        0.02,
+        0.195,
+        0.016,
+        false,
+      ).rotation.z = s * 0.35;
+      part(g, 0xd9be86, s * 0.225, 1.145, 0.015, 0.08, 0.026, 0.092);
+      part(g, 0x54332d, s * 0.23, 0.87, 0.096, 0.073, 0.033, 0.076);
+      part(g, 0x181c1b, s * 0.09, 0.22, 0, 0.084, 0.172, 0.099);
       part(g, 0x242833, s * 0.089, 0.45, 0, 0.08, 0.397, 0.099);
       part(g, 0x17191b, s * 0.087, 0.065, 0.034, 0.085, 0.067, 0.145);
       part(g, jacket, s * 0.218, 1.12, 0.012, 0.077, 0.23, 0.085).rotation.z =
@@ -442,7 +481,8 @@ function buildSignal() {
   ).rotation.z = 0.33;
   return { figures, bag, dial };
 }
-function dispatchFrame(t, menu) {silverFrame(t,menu);
+function dispatchFrame(t, menu) {
+  silverFrame(t, menu);
   const state = run?.dispatch;
   const active = !menu && !!state && run.pin === "signal";
   if (!signalSetPieces && !active && !state?.cache) return;
@@ -471,7 +511,19 @@ function dispatchFrame(t, menu) {silverFrame(t,menu);
 function rememberChapter() {
   if (practiceShift || run.route?.mode !== "campaign" || !checkpoint) return;
   const data = JSON.parse(JSON.stringify(checkpoint));
-  data.notes.photos.forEach((row) => (row[1].img = "data:image/jpeg;base64,"));
+  // Bound chapter thumbnails without discarding the collar numbers.
+  if (data.notes.photos.length > 0) {
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = 40;
+    const c = cv.getContext("2d");
+    c.fillStyle = "#142221";
+    c.fillRect(0, 0, 40, 40);
+    c.fillStyle = "#e1b58a";
+    c.font = "17px monospace";
+    c.fillText("017", 4, 26);
+    const thumb = cv.toDataURL("image/jpeg", 0.5);
+    data.notes.photos.forEach((row) => (row[1].img = thumb));
+  }
   if (data.notes.dispatch) delete data.notes.dispatch.picture;
   try {
     localStorage.setItem(
@@ -628,12 +680,15 @@ function photoStudio() {
   function capture() {
     const was = keeperBody.visible,
       shown = instrument.visible;
+    const leftShown = fieldHands.left.visible;
+    fieldHands.left.visible = false;
     keeperBody.visible = instrument.visible = false;
     cam.fov = fov / z;
     cam.updateProjectionMatrix();
     renderer.render(scene, cam);
     ctx.filter = tone[i];
     ctx.drawImage(src, 0, 0, c.width, c.height);
+    fieldHands.left.visible = leftShown;
     keeperBody.visible = was;
     instrument.visible = shown;
     cam.fov = fov;
@@ -675,3 +730,65 @@ function photoStudio() {
   $("proof9").append(c);
   capture();
 }
+
+let falseSignalAt = 0,
+  signalRun = null;
+function radioHaunt() {
+  if (signalRun !== run) {
+    signalRun = run;
+    falseSignalAt = 0;
+  }
+  const a = dispatchState();
+  if (
+    !a.unlocked ||
+    a.lost ||
+    a.answer ||
+    !a.both ||
+    inRide() ||
+    bossActive() ||
+    hidden ||
+    enclosure ||
+    scare > 0 ||
+    death ||
+    ambience.duck() ||
+    time < messageUntil ||
+    (active && distance(p, hunter) < 20)
+  )
+    return;
+  if (!falseSignalAt) falseSignalAt = time + 12;
+  if (time < falseSignalAt) return;
+  a.answer = "wait";
+  sheet(
+    "RADIO 03  /  01.57",
+    "Ratri?",
+    "<p>“Dik? Kenapa kau belum pulang?”</p><p>Suara kakakmu menyuruhmu mematikan senter dan kembali ke loket sendirian. Di layar radio, jarum jam berputar mundur.</p>",
+    [
+      [
+        "TANYA KODE",
+        () => {
+          a.answer = "code";
+          run.bag.cell = 100;
+          resume();
+          earn("outOfTune");
+          notify(
+            "Dua ketukan. Lalu tiga. Ratri tak pernah mengetuk tiga kali. Daya pulih.",
+            6,
+          );
+        },
+      ],
+      [
+        "IKUTI SUARA",
+        () => {
+          a.answer = "follow";
+          run.bag.lit = false;
+          resume();
+          fright(0, 0.55);
+          notify("Sari • Jangan ikuti dia! Nyalakan senter lewat Tas.", 6);
+        },
+      ],
+      ["PUTUSKAN", resume],
+    ],
+  );
+  ambience.speak("face", true);
+}
+badges.outOfTune = ["Ketukan ketiga", "Uji siapa yang menjawab panggilanmu."];

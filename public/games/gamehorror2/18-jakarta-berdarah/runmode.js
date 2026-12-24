@@ -70,7 +70,7 @@ function startArcade() {
     pack: 0,
     hold: 0,
     out: false,
-    post: { x: g.x, z: g.z, name: "Titik jemput" },
+    post: { x: g.x, z: g.z, name: g.runMode === "horde" ? "Posko" : "Titik jemput" },
     sites: ["mini", "rs", "mrt"].map((key) => districtSites.find((d) => d.key === key)),
   });
   if (g.runMode === "roam") {
@@ -79,6 +79,7 @@ function startArcade() {
     g.field.survival.stash.scrap = 9;
   }
   if (g.runMode === "extraction") {
+    g.startCall = "evac";
     beacon.visible = true;
     g.yaw = Math.atan2(g.x - a.sites[0].x, g.z - a.sites[0].z);
   }
@@ -146,6 +147,7 @@ function arcadeTick(dt) {
     beacon.position.set(o.x, a.pack < 3 ? 0.19 : 0.06, o.z);
     const here = !g.hiding && g.y < 0.4 && delta(o.x, o.z) < (a.pack < 3 ? 4 : 6);
     if (a.pack === 3) {
+      if (here && !a.hold) callout("final", 9);
       a.hold = here ? a.hold + dt : 0;
       if (a.hold >= 10) finishArcade(true);
     } else if (here) {
@@ -168,13 +170,18 @@ function arcadeTick(dt) {
     a.left = 4 + 3 * a.wave;
     note("Gelombang " + a.wave, 2);
     a.delay = 0;
-    if (a.wave % 3 === 0) terrorSpawn("pemburu", a.post.x, a.post.z - 15);
+    a.hunter = a.wave % 3 === 0;
+    callout(a.hunter ? "surge" : a.wave % 2 ? "wave" : "rear", 6);
   }
   if (a.left > 0 && (a.delay -= dt) <= 0 && enemies.length < (mobile ? 18 : 25)) {
     const count = enemies.length;
     spawn(false, a.left % 5 === 0 ? 2 : (a.left + a.wave) % 3 === 0 ? 1 : 0);
     if (enemies.length > count) {
-      if (a.left % 4 === 0)
+      if (a.hunter) {
+        a.hunter = false;
+        terrorAlter(enemies.at(-1), "pemburu");
+        note("Pemburu masuk!", 1.8);
+      } else if (a.left % 4 === 0)
         terrorAlter(
           enemies.at(-1),
           ["buta", "pengintai", "peniru", "pemanjat"][(a.wave + a.left / 4) % 4],
@@ -183,18 +190,21 @@ function arcadeTick(dt) {
       a.delay = Math.max(0.22, 1.05 - a.wave * 0.085);
     }
   }
+  if (!a.left) for (const e of enemies) if (!e.dead && delta(e.x, e.z) > 21) e.sense = 3;
   if (!a.left && !enemies.some((e) => !e.dead)) {
     save("wave", Math.max(read("wave") || 0, a.wave));
     a.rest = 9;
     resupply(0.5);
     addSupply(3);
     g.med = Math.min(5, g.med + 1);
+    callout("clear", 5);
     note("Area bersih · suplai tiba", 2);
   }
 }
 function finishArcade(won) {
   state = "end";
   suspend();
+  if (opt.barks) speak(won ? "arrive" : "lost");
   const m = g.runMode;
   const detail =
     m === "horde"

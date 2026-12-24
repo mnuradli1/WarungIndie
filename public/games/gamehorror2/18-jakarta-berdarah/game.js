@@ -318,7 +318,7 @@ function radio(s, t = 6) {
   play("radiofx", 0.41, 0.93 + rnd() * 0.13);
   $("radio").textContent = s;
   sayLine(s);
-  g.radio = t;
+  g.radio = opt.speech && opt.sound ? Math.max(t, (soundBank[voiceId(s)]?.[1] || 0) * 1.08 + 0.18) : t;
 }
 function scare() {
   if (!opt.scares || g.scareTime > 0) return;
@@ -355,6 +355,8 @@ function resetWorld() {
 async function startGame(cp = null, intro = false, runMode = "story") {
   await artReady;
   initAudio();
+  stopDialogue();
+  fadePlace();
   if (!renderer) {
     try {
       initWorld();
@@ -494,6 +496,7 @@ function hurt(n, direction) {
   play("thump", 0.42, 0.75, false, 0, Math.sin(g.yaw - g.hurtDir));
   play("roar", 0.55, 0.74 + rnd() * 0.26, false, 0.19, Math.sin(g.yaw - g.hurtDir));
   if (g.hp < 34 && !g.panic) {
+    if (g.hp > 0) callout("low", 25);
     g.panic = 1;
     scare();
     if (g.med) note(mobile ? "Tekan + untuk berobat" : "Tekan H untuk berobat", 2);
@@ -503,6 +506,7 @@ function hurt(n, direction) {
 function ai(dt) {
   field();
   let close = 99,
+    muffled = false,
     pan = 0;
   for (let i = enemies.length - 1; i >= 0; i--) {
     let e = enemies[i],
@@ -511,7 +515,7 @@ function ai(dt) {
     let d = Math.max(0.001, delta(e.x, e.z));
     e.stagger = Math.max(0, e.stagger - dt);
     e.flinch = Math.max(0, e.flinch - dt * 4.75);
-    e.limp = Math.max(0, e.limp - dt);
+    e.limp = Math.max(e.crippled ? 0.58 : 0, e.limp - dt);
     if (e.slam > 0) e.slam = Math.max(0, e.slam - dt);
     if (e.spitting > 0) e.spitting = Math.max(0, e.spitting - dt);
     if (Math.abs(e.pushX) + Math.abs(e.pushZ) > 0.025) {
@@ -543,13 +547,14 @@ function ai(dt) {
     let dx = g.x - e.x,
       dz = g.z - e.z,
       dir = Math.atan2(dx, dz);
-    if (d < close) {
-      close = d;
-      pan = Math.sin(g.yaw - dir);
-    }
     const clear =
       Math.abs(e.floor - g.y) < (boss ? 2.6 : 1.45) &&
       wallDist(e.x, e.z, dx / d, dz / d, d, 0, e.floor + 0.48) >= d - 0.1;
+    if (d < close) {
+      close = d;
+      pan = Math.sin(g.yaw - dir);
+      muffled = !clear;
+    }
     if (!clear) {
       let index = cell(e.x, e.z),
         best = index;
@@ -688,6 +693,8 @@ function ai(dt) {
       false,
       0,
       pan,
+      0,
+      muffled,
     );
     g.groan = 2.5 + rnd() * 3.6;
   }
@@ -721,6 +728,7 @@ function reload() {
     note("Amunisi habis");
     return;
   }
+  g.examine = 0;
   g.loadDuration = g.reload = w.reload * (g.field.quests[0] === 2 ? 0.76 : 1);
   play("reload", 0.82, 1.4 / w.reload);
 }
@@ -731,6 +739,7 @@ function swap(i = cycleWeapon()) {
       2.5,
     );
   g.slot = i;
+  g.examine = 0;
   g.guard = g.slash = g.contact = g.zoom = 0;
   aiming = false;
   g.reload = 0;
@@ -860,6 +869,7 @@ function strike(
   wound(e, power, head, source, y, side, originX, originZ);
   if (!e.crippled && e.hp > 0 && e.type < 3 && !head && y < 0.72 && power >= 24) {
     e.speed *= 0.32;
+    if (e.basePace) e.basePace *= 0.32;
     e.crippled = true;
     e.stagger = 0.54;
     note("Lutut hancur", 0.8);
@@ -907,13 +917,17 @@ function traceInfected(dx, dz, slope, max, hit) {
 }
 function shoot() {
   if (g.shock || g.hiding || g.climbing) return;
+  g.examine = 0;
   let i = g.slot,
     w = weapons[i];
   if (g.fire > 0 || g.reload || g.slash) return;
   if (isBlade(i)) return slash();
   if (!g.ammo[i]) {
     if (g.reserve[i]) reload();
-    else swap(2);
+    else {
+      callout("empty", 16);
+      swap(2);
+    }
     return;
   }
   const muted = equippedMod("silencer");
@@ -927,11 +941,16 @@ function shoot() {
     ["shot", "shotgun", "shot", "smg", "shotgun", "smg", null, null, null, "blade", "acid"][i],
     (muted ? 0.3 : 1) * [0.37, 0.86, 0.36, 0.47, 0.74, 0.69, 0, 0, 0, 0.61, 0.72][i],
     w.rate * (0.97 + rnd() * 0.06),
+    false,
+    0,
+    0,
+    0,
+    muted,
   );
   if (i === 10) play("clang", 0.36, 1.48);
   if (i === 9) play("knock", 0.43, 1.6);
   if (i === 1) play("reload", 0.38, 1.12);
-  if (i === 4) play("shot", 0.22, 0.82);
+  if (i === 4 && !muted) play("shot", 0.22, 0.82);
   for (let s = 0; s < w.shots; s++) {
     let spread = i === 1 ? 0.13 : i === 3 ? 0.036 : i === 4 ? 0.002 : 0.008 * (1 - g.zoom),
       yaw = g.yaw + (rnd() - 0.5) * spread,
@@ -1102,6 +1121,7 @@ function player(dt) {
     0,
     100,
   );
+  if (g.stamina < 1 && !g.exhausted) callout("breath", 32);
   if (g.stamina < 1) g.exhausted = true;
   if (g.stamina > 27) g.exhausted = false;
   g.yaw += (keys.has("ArrowLeft") - keys.has("ArrowRight")) * dt * 2.43;
@@ -1302,6 +1322,7 @@ function drawMap(big = false) {
     if (big || delta(f.x, f.z) < 39) dot(f, "#fa591d99", f.burn ? (f.drum ? 2.55 : 3.25) : 5.3);
   const base = shopRooms.get(kit().base);
   if (base) dot(base, "#48fcb6", big ? 5 : 3.5);
+  if (arcadeMode()) dot(arcadeTarget(), "#5dfed5", big ? 5 : 3);
   if (recorder.visible) dot(recorder.position, "#3dffff", 2.4);
   if (ambulance.visible) dot(ambulance.position, "#ffffff", 2.4);
   for (const b of roofLots)
@@ -1528,6 +1549,7 @@ function lock() {
   }
 }
 function homeToGame() {
+  if (modal === "journal" || modal === "contact" || modal === "tape") stopDialogue();
   resetInputs();
   modal = "";
   state = "play";
@@ -1537,6 +1559,15 @@ function homeToGame() {
   prev = performance.now();
   mix();
   lock();
+  if (g.pendingVoice) {
+    const line = g.pendingVoice;
+    delete g.pendingVoice;
+    radio(line, 7.4);
+  }
+  if (g.startCall) {
+    callout(g.startCall, 5);
+    delete g.startCall;
+  }
   render();
 }
 function resumeGame() {
@@ -1562,7 +1593,9 @@ function pauseGame(map = false) {
       [["Lanjutkan", resumeGame]],
     );
     drawMap(true);
-    $("atlas").onclick = pinLot;
+    if (g.runMode === "extraction" || g.runMode === "horde")
+      $("panel").querySelector("p").textContent = arcadeOrder();
+    else $("atlas").onclick = pinLot;
   } else
     dialog(
       "pause",
@@ -1606,6 +1639,7 @@ function endGame(won, seen = false) {
   }
   state = "end";
   suspend();
+  if (!won && opt.barks) speak("lost");
   let best = read("best") || 0;
   if (g.kills > best) save("best", (best = g.kills));
   if (won && g.runMode === "story") {
@@ -1613,6 +1647,14 @@ function endGame(won, seen = false) {
     save("checkpoint", null);
   }
   let text = won ? ending() : "Radio hening. Gerombolan itu menelan suara langkah terakhirmu.";
+  if (won && Object.keys(kit().lost).length)
+    text +=
+      " Di tenda, kursi kosong itu masih bertuliskan " +
+      neighbors
+        .filter((n) => kit().lost[n.id])
+        .map((n) => n.name)
+        .join(", ") +
+      ".";
   const actions =
     checkpoint && g.runMode === "story" ? [["Ulang dari checkpoint", () => startGame(checkpoint)]] : [];
   actions.push(["Mulai lagi", () => startGame(null, true, g.runMode)], ["Menu utama", home]);

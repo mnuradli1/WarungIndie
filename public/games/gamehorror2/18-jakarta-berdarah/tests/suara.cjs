@@ -1,0 +1,180 @@
+// Offline audio integration, fresh local storage for every profile.
+const { chromium } = require("playwright-core");
+const assert = require("node:assert/strict");
+const { pathToFileURL } = require("node:url");
+const path = require("node:path");
+(async () => {
+  const browser = await chromium.launch({
+    channel: "chrome",
+    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+  });
+  try {
+    for (const [file, mobile] of [
+      ["portable/Jakarta-Berdarah.html", false],
+      ["portable/Jakarta-Berdarah-Ringan.html", true],
+      ["index.html", true],
+    ]) {
+      const page = await browser.newPage({
+        viewport: mobile ? { width: 844, height: 390 } : { width: 1366, height: 768 },
+        hasTouch: mobile,
+        isMobile: mobile,
+      });
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.context().setOffline(true);
+      await page.goto(pathToFileURL(path.resolve(__dirname, "..", file)).href);
+      await page.click("#start");
+      await page.click("#briefStart");
+      await page.waitForFunction(
+        () => typeof talking !== "undefined" && talking?.id === "film-01" && talking.source,
+      );
+      await page.click("#skip");
+      await page.waitForFunction(() => state === "play" && talking?.id === "radio-01" && talking.source);
+      const result = await page.evaluate(async () => {
+        const checks = [];
+        function ok(label, v) {
+          if (!v) throw new Error(label);
+          checks.push(label);
+        }
+        const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+        const full = !!soundBank.storm;
+        ok("Web Audio", audioCtx.state === "running");
+        journal();
+        ok("paused", !talking && modal === "journal");
+        let replay = document.querySelector("#logs .playLine");
+        ok("replay button", replay);
+        replay.click();
+        await wait(100);
+        ok("replay active", talking?.id === "radio-01" && talking.source);
+        replay.click();
+        ok("replay stopped", !talking);
+        for (let i = 0; i < 3; i++) {
+          question(i);
+          const btns = $("panel").querySelectorAll(".testimony .playLine");
+          ok("conversation controls " + i, btns.length === (full ? 2 : 0));
+          if (full) {
+            await clipFor("ask" + i);
+            ok("ask " + i, talking?.id === "ask" + i && !!talking.source);
+            // Let one exchange run in real time and interrupt the others.
+            if (i === 0) {
+              for (let n = 0; n < 65 && talking?.id === "ask0"; n++) await wait(80);
+            } else btns[1].click();
+            await clipFor("reply" + i);
+            ok("answer " + i, talking?.id === "reply" + i && !!talking.source);
+            btns[1].click();
+            ok("answer cancelled", !talking);
+          }
+        }
+        const ids = Object.keys(soundBank);
+        let decoded = 0;
+        for (const key of ids) {
+          const b = await clipFor(key);
+          if (
+            !b ||
+            !Number.isFinite(b.duration) ||
+            b.duration <= 0.15 ||
+            Math.abs(b.duration - soundBank[key][1]) > 0.17
+          )
+            throw Error(key + " decode");
+          decoded++;
+        }
+        ok("cache bounded", soundCache.size <= (mobile ? 5 : 10));
+        ok(
+          "all story transmissions",
+          calls.flat().every((s) => soundBank[voiceId(s)]),
+        );
+        if (full) {
+          ok(
+            "rescues",
+            neighbors.every((n) => voiceId(n.line)),
+          );
+          ok(
+            "side quests",
+            people.every((n) => [n.clue, n.done, n.offer].every((s) => voiceId(s))),
+          );
+        }
+        await sayLine(calls[0][0]);
+        const original = talking.source;
+        await sayLine(calls[7][1]);
+        ok(
+          "false transmission",
+          talking.source.buffer === original.buffer && talking.source.playbackRate.value < 1,
+        );
+        const first = sayLine(calls[0][1]),
+          next = sayLine(calls[2][0]);
+        await Promise.all([first, next]);
+        ok("newest wins", talking.id === "radio-05");
+        opt.sound = false;
+        mix();
+        ok("master mute", !talking && master.gain.value === 0);
+        opt.sound = true;
+        opt.speech = 0;
+        mix();
+        await sayLine(calls[0][0]);
+        ok("voice mute", !talking && master.gain.value > 0);
+        opt.speech = 90;
+        mix();
+        resumeGame();
+        g.safe = 20;
+        g.radio = 0;
+        g.voiceAt = 0;
+        callout("low");
+        ok("optional barks", full ? talking?.id === "low" : !talking);
+        if (full) {
+          stopDialogue();
+          fadePlace();
+          const saved = districtNow;
+          districtNow = { key: "mrt" };
+          locationAudio();
+          ok("platform", placeSound?.id === "tunnel");
+          for (const site of districtSites.filter((s) => s.key !== "mrt")) {
+            districtNow = site;
+            locationAudio();
+            ok(
+              site.key,
+              !!placeSound &&
+                placeSound.id === districtSounds[site.key] &&
+                Number.isFinite(placeVolumes[placeSound.id]),
+            );
+          }
+          districtNow = saved;
+          const player = { x: g.x, z: g.z, y: g.y, generator: g.generator, hiding: g.hiding };
+          Object.assign(g, { x: 63, z: 100, y: 0, generator: 1 });
+          locationAudio();
+          await clipFor("diesel");
+          ok("generator running", placeSound?.id === "diesel" && placeSound.source?.loop);
+          locationAudio();
+          g.x = 85;
+          g.y = deckHeight;
+          locationAudio();
+          ok("wind on roof", placeSound?.id === "roofwind");
+          g.hiding = {};
+          locationAudio();
+          ok("locker muffles location", !placeSound);
+          Object.assign(g, player);
+          opt.environ = false;
+          ok("legacy fallback", !objectSound("bell", 0.3));
+          opt.environ = true;
+        }
+        pauseGame();
+        ok("pause stops", !talking && !placeSound);
+        settings();
+        const controls = $("panel").textContent;
+        ok(
+          "preferences",
+          controls.includes("Volume dialog") && controls.includes("Komentar saat bermain") === full,
+        );
+        return { checks: checks.length, decoded, cache: soundCache.size };
+      });
+      assert.equal(result.decoded, file.includes("Ringan") ? 42 : 112);
+      assert.deepEqual(errors, []);
+      console.log(file, result);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

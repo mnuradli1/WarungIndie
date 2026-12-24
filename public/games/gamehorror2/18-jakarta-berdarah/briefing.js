@@ -82,7 +82,11 @@ function briefing(mode) {
     '<div class="storyCols"><div class="storyText"><div class="chapterLine">BABAK ' +
     chapterNumber(entry.act) +
     "　/　" +
-    (newAct ? "Checkpoint tersimpan" : entry.chapter) +
+    (newAct
+      ? g.runMode === "nightmare"
+        ? "Nightmare · satu nyawa"
+        : "Checkpoint tersimpan"
+      : entry.chapter) +
     "</div>" +
     "<h3>" +
     entry.title +

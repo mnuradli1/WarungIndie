@@ -4,6 +4,8 @@
 let reel = null;
 function playFilm(outro = false) {
   if (reel) return;
+  stopDialogue();
+  fadePlace();
   resetInputs();
   state = "film";
   modal = "";
@@ -60,10 +62,17 @@ function filmFrame(dt) {
   const end = r.outro,
     t = r.time;
   const shot = t < 3 ? 0 : t < 6.35 ? 1 : 2;
+  // Hold a cut for the actual performance, including slower decoding on phones.
+  if (r.shot >= 0 && (shot !== r.shot || t >= 9.8) && talking && r.waitTime < 0.88) {
+    r.time -= dt;
+    r.waitTime += dt;
+    return;
+  }
   if (t >= 9.8) return finishFilm();
   const p = opt.calm ? 0.54 : smooth01((t - [0, 3, 6.35][shot]) / [3, 3.35, 3.45][shot]);
   if (r.shot !== shot) {
     r.shot = shot;
+    r.waitTime = 0;
     const intro = [
       ["02.17 WIB   /   MONAS", "Tujuh menit sejak jaringan telepon Jakarta mati."],
       ["KANAL DARURAT   /   93 FM", "SARI   “Mas, kalau dengar aku, jangan jawab pakai suara.”"],
@@ -93,9 +102,9 @@ function filmFrame(dt) {
             : "Di radio, hanya hujan.",
       ],
     ];
-    if(end&&fourthSignal()){
-     finale[1]=["KANAL DARURAT   /   93 FM","DINI   “Putar mundur. Itu bunyi pintu kereta.”"];
-     finale[2]=["JAKARTA   /   MENJELANG FAJAR","SARI   “Dimas, jangan naik. Kami turun.”"];
+    if (end && fourthSignal()) {
+      finale[1] = ["KANAL DARURAT   /   93 FM", "DINI   “Putar mundur. Itu bunyi pintu kereta.”"];
+      finale[2] = ["JAKARTA   /   MENJELANG FAJAR", "SARI   “Dimas, jangan naik. Kami turun.”"];
     }
     const line = (end ? finale : intro)[shot];
     setText("slate", line[0]);

@@ -13,7 +13,7 @@ body {
   letter-spacing: 2px;
   overflow: hidden;
 }
-canvas,
+body > canvas,
 #screen,
 #shade,
 #grain,
@@ -23,7 +23,7 @@ canvas,
   width: 100%;
   height: 100%;
 }
-canvas {
+body > canvas {
   z-index: -3;
 }
 #shade,
@@ -33,7 +33,7 @@ canvas {
   background: radial-gradient(ellipse, transparent 25%, #0005 65%, #000e);
 }
 #grain {
-  opacity: 0.038;
+  opacity: 0.026;
 }
 #screen {
   background: linear-gradient(90deg, #020505e8, #03060688 39%, transparent 75%);
@@ -1243,3 +1243,6 @@ button:focus-visible {
 #hud #task b{color:#ffc789}
 @media(min-width:701px){#hud #task,#hud #track{min-width:215px}}
 @media(max-width:360px){#hud #task,#hud #track{min-width:0;width:calc(92vw - 142px);padding:0 4px}}
+
+#proof9 canvas,#lastRoute{display:block;position:static;max-width:100%;height:auto;object-fit:contain;margin:auto;z-index:auto}
+@media(max-height:510px){#hud #task{line-height:1.55;font-size:11px}#hud #track{top:calc(6% + 36px);font-size:10px}#hud #vitals{top:calc(6% + 60px)}}

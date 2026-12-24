@@ -540,8 +540,8 @@ function aimedFuel() {
   const dx = -Math.sin(g.yaw),
     dz = -Math.cos(g.yaw),
     slope = Math.tan(g.pitch);
-  const d = wallDist(g.x, g.z, dx, dz, 32, slope, 1.56 + g.y, sightTrace);
-  const f = fuelTarget(sightTrace.wall, g.x + d * dx, 1.56 + g.y + d * slope, g.z + d * dz);
+  const d = wallDist(g.x, g.z, dx, dz, 32, slope, eyeLevel(), sightTrace);
+  const f = fuelTarget(sightTrace.wall, g.x + d * dx, eyeLevel() + d * slope, g.z + d * dz);
   if (!f || f.fuse || traceInfected(dx, dz, slope, d, null)) return null;
   return f;
 }

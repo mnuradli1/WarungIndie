@@ -174,6 +174,14 @@ function toggleGate(a) {
   if (a.open) g.field.raised[a.b.id] = 1;
   else delete g.field.raised[a.b.id];
   play("clang", 0.39, a.open ? 0.69 : 0.55);
+  const dist = delta(a.x, a.z);
+  if (dist < 18)
+    detailSound(
+      "shutter",
+      0.58 * (1 - dist / 18),
+      Math.sin(g.yaw - Math.atan2(g.x - a.x, g.z - a.z)),
+      a.open ? 1 : 0.83,
+    );
   play("reload", 0.36, 0.71);
   if (!g.quiet) g.noise = Math.min(100, g.noise + 6);
 }
@@ -195,9 +203,12 @@ function breakPane(a) {
   refreshGate(a, true);
   const dist = delta(a.x, a.z),
     volume = clamp(1 - dist / 34, 0.06, 1);
-  play("clang", 0.52 * volume, 1.8);
-  play("blade", 0.62 * volume, 1.49);
-  play("reload", 0.45 * volume, 1.7);
+  const pan = Math.sin(g.yaw - Math.atan2(g.x - a.x, g.z - a.z));
+  if (!objectSound(dist < 3 ? "shards" : "shatter", 0.76 * volume, pan)) {
+    play("clang", 0.52 * volume, 1.8);
+    play("blade", 0.62 * volume, 1.49);
+    play("reload", 0.45 * volume, 1.7);
+  }
   scatter(a.x, a.z, 30);
   if (!g.quiet && dist < 22) g.noise = Math.min(100, g.noise + 33);
   for (const e of enemies) if (!e.dead && e.sleep === 1 && delta(a.x, a.z, e) < 12) e.sleep = 0.99;
@@ -231,7 +242,7 @@ function hitGlass(range) {
   const trace = {},
     dx = -Math.sin(g.yaw),
     dz = -Math.cos(g.yaw);
-  wallDist(g.x, g.z, dx, dz, range, Math.tan(g.pitch), 1.56 + g.y, trace);
+  wallDist(g.x, g.z, dx, dz, range, Math.tan(g.pitch), eyeLevel(), trace);
   if (trace.wall?.gate?.glass) {
     breakPane(trace.wall.gate);
     g.kick = 0.28;
@@ -378,7 +389,7 @@ function takeParcel(item) {
   }
   f.taken[item.key] = 1;
   addSupply();
-  play("reload", 0.37, 1.22);
+  if (!objectSound("pack", 0.48, 0, item.med ? 1.1 : 0.95)) play("reload", 0.37, 1.22);
   saveProgress(item.b);
 }
 function eatMeal() {
@@ -395,10 +406,11 @@ function localAction() {
   if (g.y > 0.35 || g.climbing || g.hiding || g.shock) return null;
   const room = roomAt(g.x, g.z);
   if (room) {
-    for (const n of neighbors) {
-      if (n.b !== room || kit().lost[n.id] || g.field.saved[n.id] || n === escort) continue;
-      if (delta(n.x, n.z) < 2.52 && visibleFromHere(n)) return { label: "Ajak " + n.name, person: n };
-    }
+    if (g.runMode !== "extraction" && g.runMode !== "horde")
+      for (const n of neighbors) {
+        if (n.b !== room || kit().lost[n.id] || g.field.saved[n.id] || n === escort) continue;
+        if (delta(n.x, n.z) < 2.52 && visibleFromHere(n)) return { label: "Ajak " + n.name, person: n };
+      }
     for (const item of stock) {
       if (item.b !== room || g.field.taken[item.key] || delta(item.x, item.z) > 2.48) continue;
       if (visibleFromHere(item)) return { label: item.med ? "Ambil obat" : "Ambil bekal", item };

@@ -76,52 +76,131 @@ function playMemory(i) {
     ctx = canvas.getContext("2d"),
     begin = performance.now();
   play("radiofx", 0.52, 0.7);
+  const cameraScene = archiveView(i, ctx);
+  let last = -1;
   function film(t) {
     if (!canvas.isConnected || modal !== "memory") return;
-    const time = Math.min(7, (t - begin) * 0.001);
-    const bg = ctx.createRadialGradient(204, 90, 8, 235, 99, 248);
-    bg.addColorStop(0, "#a3beba");
-    bg.addColorStop(1, "#041514");
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, 480, 190);
-    for (let j = 0; j < 6; j++) {
-      ctx.fillStyle = "#0b2220ac";
-      ctx.fillRect(j * 94 - 28, 22, 76, 72);
-      ctx.fillStyle = "#77928e";
-      ctx.fillRect(j * 94 - 22, 25, 63, 62);
-      ctx.fillStyle = "#172e2c";
-      ctx.fillRect(j * 94 - 33, 14, 4, 123);
-    }
-    for (let j = 0; j < 4; j++) {
-      const x = 73 + time * 45 - j * 63 + i * 17,
-        walk = opt.calm ? 0 : Math.sin(time * 8 + j) * 13;
-      ctx.fillStyle = ctx.strokeStyle = j ? "#122324bb" : "#19251fee";
-      ctx.beginPath();
-      ctx.arc(x, 68, 9, 0, PI * 2);
-      ctx.fill();
-      ctx.fillRect(x - 11, 77, 22, 37);
-      for (const s of [-1, 1]) {
-        ctx.lineWidth = 7;
-        ctx.beginPath();
-        ctx.moveTo(x + s * 6, 109);
-        ctx.lineTo(x + s * walk, 145);
-        ctx.moveTo(x + s * 10, 81);
-        ctx.lineTo(x - s * walk, 108);
-        ctx.stroke();
+    const time = clamp((t - begin) * 0.001, 0, 7);
+    if (time - last > 0.095 || time === 7) {
+      last = time;
+      cameraScene(time);
+      ctx.fillStyle = "#0718143a";
+      for (let y = 0; y < 190; y += 3) ctx.fillRect(0, y, 480, 1);
+      ctx.fillStyle = "#031714b5";
+      ctx.fillRect(8, 7, 184, 20);
+      ctx.fillStyle = "#d9ffff";
+      ctx.font = "12px monospace";
+      ctx.fillText(
+        "CAM 0" + (i + 1) + "   " + recovered[i][0].slice(0, 5) + ":" + chapterNumber(Math.floor(time)),
+        14,
+        21,
+      );
+      ctx.fillStyle = "#e97766";
+      ctx.fillRect(177, 14, 6, 6);
+      if (i === 2 && time > 4.5) {
+        ctx.font = "italic 22px monospace";
+        ctx.fillStyle = "#e0f3e5bf";
+        ctx.fillText("JANGAN BALAS".slice(0, Math.floor((time - 4.5) * 7)), 293, 144);
       }
     }
-    ctx.fillStyle = "#01131035";
-    for (let y = 0; y < 190; y += 3) ctx.fillRect(0, y, 480, 1);
-    ctx.fillStyle = "#d9ffff";
-    ctx.font = "12px monospace";
-    ctx.fillText(
-      "CAM 0" + (i + 1) + "   " + recovered[i][0].slice(0, 5) + ":" + chapterNumber(Math.floor(time)),
-      14,
-      18,
-    );
     if (time < 7) requestAnimationFrame(film);
   }
   requestAnimationFrame(film);
+}
+// A small 10 Hz camera feed. Reuse scenery buffers and survivor rigs, never move gameplay objects.
+let tapeKit;
+function archiveView(i, ctx) {
+  const width = 480,
+    height = 190;
+  if (!tapeKit) {
+    const stage = new T.Scene(),
+      cam = new T.PerspectiveCamera(39, width / height, 0.07, 32);
+    const light = new T.PointLight(0xb2eaff, 4.7, 9);
+    stage.add(light, new T.HemisphereLight(0xcbdbde, 0x31454a, 1.39));
+    stage.background = new T.Color(0x0b2022);
+    stage.fog = new T.FogExp2(0x17272a, 0.093);
+    const cast = [survivor(1, true), survivor(1, true)];
+    for (const r of cast) {
+      stage.add(r.root);
+      flat(r.root, shadow, 0, 0.03, 0.04, 1.32, 0.85);
+    }
+    const van = ambulance.clone();
+    stage.add(van);
+    van.position.set(-3.6, 0.2, -2.2);
+    van.rotation.set(0, 0.73, 0);
+    const sets = ["rs", "loket", "mrt"].map((key) => {
+      const site = districtSites.find((s) => s.key === key);
+      const p = group(stage, -site.x, 0, -site.z);
+      const copy = site.inner.clone();
+      copy.visible = true;
+      p.add(copy);
+      return p;
+    });
+    tapeKit = {
+      stage,
+      cam,
+      cast,
+      sets,
+      van,
+      light,
+      target: new T.WebGLRenderTarget(width, height),
+      raw: new Uint8Array(width * height * 4),
+      frame: ctx.createImageData(width, height),
+    };
+  }
+  const { stage, cam, cast, sets, van, light, target, raw, frame } = tapeKit;
+  sets.forEach((s, j) => (s.visible = i === j));
+  van.visible = i === 0;
+  light.position.set(-1, 3.3, 2);
+  cam.position.set(i === 1 ? -0.7 : 1.06, i === 1 ? 1.7 : 2.95, i === 2 ? 3.83 : 5.32);
+  cam.lookAt(0, 1.14, 0);
+  return (t) => {
+    light.intensity = opt.calm ? 4 : 4 + 0.86 * Math.sin(3 * t);
+    for (let j = 0; j < 2; j++) {
+      const r = cast[j],
+        phase = Math.max(0, t - j * 1.94);
+      const moving = i === 2 ? 0 : Math.min(1, phase * 2) * clamp((5.7 - phase) * 3, 0, 1);
+      const stride = 0.47 * moving * Math.sin(phase * 7);
+      r.root.position.set(
+        i === 2 ? -0.54 + j * 1.7 : -3.48 + Math.min(5.7, phase) * 1.14,
+        0.176 + 0.04 * Math.abs(stride),
+        j ? -0.92 : 0.4,
+      );
+      r.root.rotation.y = (i === 2 ? -0.16 : 1.5) - smooth01(clamp((phase - 4.4) / 1.25, 0, 1)) * 1.13;
+      r.head.rotation.y = -0.29 + 0.29 * Math.cos(phase * 1.7);
+      r.head.rotation.z = j ? 0.37 * smooth01(clamp(phase / 3, 0, 1)) : 0;
+      r.arm.rotation.x = i === 2 ? -1.12 + 0.35 * Math.sin(phase * 6) : -stride * 0.91;
+      for (let q = 0; q < 2; q++) {
+        const sign = q ? 1 : -1;
+        r.legs[q].rotation.x = sign * stride;
+        r.legs[q].knee.rotation.x = moving * Math.max(0, sign * Math.cos(phase * 7)) * 0.64;
+      }
+    }
+    const prior = renderer.getRenderTarget();
+    try {
+      renderer.setRenderTarget(target);
+      renderer.clear();
+      renderer.render(stage, cam);
+      renderer.readRenderTargetPixels(target, 0, 0, width, height, raw);
+    } finally {
+      renderer.setRenderTarget(prior);
+    }
+    const data = frame.data;
+    for (let y = 0; y < height; y++)
+      for (let x = 0; x < width; x++) {
+        const n = (y * width + x) * 4,
+          k = ((height - y - 1) * width + x) * 4;
+        const l =
+          Math.sqrt(0.23 * raw[k] + 0.68 * raw[k + 1] + 0.09 * raw[k + 2]) * (i === 2 ? 21 : 18) -
+          16 +
+          ((x * 41 + y * 73 + Math.floor(t * 10)) % 17);
+        data[n] = l * 0.72;
+        data[n + 1] = l;
+        data[n + 2] = l * 0.93;
+        data[n + 3] = 255;
+      }
+    ctx.putImageData(frame, 0, 0);
+  };
 }
 function neighborDanger(n, dt, fear) {
   n.peril = Math.max(0, (n.peril || 0) + (fear ? dt : -dt * 1.5));
