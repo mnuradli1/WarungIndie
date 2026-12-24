@@ -84,6 +84,11 @@
       </button>
 
       <!-- Bottom Tactile Corridor Deck (gameplay only) -->
+      <div id="coin-lure" hidden>
+        <span id="coin-sense" aria-live="polite"></span>
+        <button type="button" data-coin="-1">↙ KM 04</button>
+        <button type="button" data-coin="1">PANEL ↗</button>
+      </div>
       <div id="corridor-deck" class="corridor-deck" hidden>
         <div class="deck-row">
           <button id="btn-step" class="tac-btn tac-step" type="button">
@@ -234,7 +239,8 @@
           <ul class="cn-rules">
             <li>meteran pln di ujung lorong. kalau bunyi <em>tit.. tit..</em> jangan tunggu sampai padam.</li>
             <li>kamar 05 sudah kosong dua tahun. kalau pintunya terbuka sedikit, jangan disorot lama.</li>
-            <li>dengar langkah basah? matikan senter lalu tahan sembunyi sampai sepi lagi.</li>
+            <li>dengan senter mati, langkah di ubin kering tak terdengar. geser jemuran untuk menghadang jalan. setelah ia lewat, tunggu pintu menutup sebelum berdiri.</li>
+            <li>dengar langkah basah? padamkan senter lalu tahan sembunyi. atau lempar koin melewati sosok itu. jangan ulangi arah yang sama.</li>
           </ul>
           <div id="lore-archive-list" class="lore-archive-list"></div>
           <p class="cn-sign">— raka, eks kamar 04</p>
@@ -291,13 +297,19 @@
   </div>
 
   <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/knocks.js" defer></script>
+  <script src="../shared/audio/kos.js" defer></script>
+  <script src="../shared/audio/foley.js" defer></script>
+  <script src="../shared/audio/presence.js" defer></script>
+  <script src="../shared/soundscape.js" data-presence="rantai" data-volume="0.26" data-rate="0.88" data-cutoff="4900" data-clips="kain kertas kunci petir radio" defer></script>
   <script src="../shared/horror-audio-pro.js" defer></script>
   <script src="../shared/horror-mic.js" defer></script>
   <script src="../shared/horror-gyro.js" defer></script>
-  <script src="../shared/horror-artisanal.js" defer></script>
+  <script src="../shared/horror-artisanal.js" data-encounter="2" defer></script>
   <script src="../shared/horror-share.js" defer></script>
   <script src="../shared/warungindie-sdk.js" defer></script>
   <script src="audio.js" defer></script>
+  <script src="../shared/events.js" data-title="02" defer></script>
   <script src="game.js" defer></script>
   <script>window.addEventListener('DOMContentLoaded',function(){if(window.HorrorShare)HorrorShare.attachAuto({"title":"KOSAN 02:00: METERAN MATI","code":"ARSIP #02","ghostKind":"pocong","storageKey":"kosan02_memory_v1"});});</script>
   <script defer src="../../warungindie-bridge.js"></script>

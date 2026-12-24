@@ -321,6 +321,7 @@
   }
 
   function setRoomAtmosphere(roomId, tension01, hiding) {
+    if (pro && pro.mix) pro.mix.shelter(hiding);
     currentTension = clamp(tension01 || 0, 0, 1);
     currentRoom = roomId || 'tamu';
     if (!ctx || !initialized) return;
@@ -600,6 +601,7 @@
 
   function playMoveRoom() {
     if (!unlock() || muted) return;
+    if (pro) pro.playFoley('kunci', 0.12, 0.6, 0.83);
     var now = ctx.currentTime;
     for (var i = 0; i < 2; i++) {
       var t0 = now + i * 0.16;
@@ -623,6 +625,7 @@
   // Wardrobe slat / cloth hide rustle + held-breath hush
   function playHideRustle(entering) {
     if (!unlock() || muted) return;
+    if (pro) pro.playFoley('kain', 0.2);
     var now = ctx.currentTime;
     var ns = ctx.createBufferSource();
     ns.buffer = noiseBuf;
@@ -645,6 +648,7 @@
   // Coarse salt plastic packet crinkle
   function playSaltGrab() {
     if (!unlock() || muted) return;
+    if (pro) pro.playFoley('kertas', 0.13);
     var now = ctx.currentTime;
     var ns = ctx.createBufferSource();
     ns.buffer = noiseBuf;
@@ -702,6 +706,7 @@
   // Climax: splash salt water + hiss/sizzle + doll fading cry + CRT power-off thump
   function playSaltSplash() {
     if (!unlock() || muted) return;
+    if (pro) pro.playFoley('air', 0.35);
     var now = ctx.currentTime;
 
     var sp = ctx.createBufferSource();
@@ -757,6 +762,7 @@
 
   function playThunder() {
     if (!unlock() || muted) return;
+    if (pro) pro.playFoley('petir', 0.33, -1);
     var now = ctx.currentTime;
     var ns = ctx.createBufferSource();
     ns.buffer = noiseBuf;

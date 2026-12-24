@@ -94,6 +94,34 @@
 
       <!-- Bottom Tactile Control Deck (only shown during gameplay) -->
       <footer id="control-deck" class="control-deck" hidden>
+        <section id="identity-check" hidden aria-label="Pemeriksaan penumpang">
+          <strong id="identity-clock"></strong>
+          <p id="identity-story" role="status"></p>
+          <div id="identity-choices">
+            <button type="button" data-face="0"></button>
+            <button type="button" data-face="1"></button>
+            <button type="button" data-face="2"></button>
+          </div>
+          <button type="button" id="identity-compare">Buka daftar asli</button>
+        </section>
+        <button type="button" id="era-open" hidden></button>
+        <section id="era-controls" hidden aria-label="Gerbong masa lalu">
+          <div id="era-time"></div>
+          <p id="era-story" aria-live="polite"></p>
+          <div id="era-objects"></div>
+          <button id="era-leave" type="button">Tinggalkan penumpang • −15 tenang</button>
+        </section>
+        <section id="ticket-case" class="ticket-case" aria-label="Karcis pulang Ibu" hidden>
+          <button type="button" id="ticket-open" aria-expanded="false" aria-controls="ticket-tray">Karcis Ibu</button>
+          <div id="ticket-tray" hidden>
+            <p id="ticket-hint" aria-live="polite"></p>
+            <div class="ticket-slots">
+              <button type="button" data-tear="0">A</button>
+              <button type="button" data-tear="1">B</button>
+              <button type="button" data-tear="2">C</button>
+            </div>
+          </div>
+        </section>
         <div class="deck-status">
           <span id="carriage-status-text" class="status-whisper">periksa bayangan di kaca sebelum melangkah...</span>
           <span id="onboarding-hint" class="status-hint" hidden></span>
@@ -178,7 +206,10 @@
           <h2 class="cn-title">jangan tidur setelah gerbong 06</h2>
           <ul class="cn-list">
             <li>tekan <strong>intip kaca</strong> untuk memeriksa bayangan penumpang, papan led, pegangan gantung, dan lantai. ketuk anomali langsung di layar.</li>
-            <li>kalau ada yang tidak beres, tekan <strong>tunggu stasiun</strong> supaya ia turun dulu ke peron. jangan berhenti saat gerbong aman.</li>
+            <li>Sebelum pindah, terkadang dua penumpang memakai nama yang sama. Bandingkan dengan daftar asli lalu tandai kursi yang mencuri nama. Di putaran lanjutan, tandai juga pemilik nama.</li>
+            <li>Di gerbong 05 dan 03, buka arsip penumpang. Sentuh benda sesuai kesaksian sebelum kereta melewati peron. Nasib mereka akan tercatat di buku perjalanan.</li>
+            <li>buka <strong>Karcis Ibu</strong> di gerbong 06, 04, 02. intip kaca untuk membaca petunjuk, lalu tutup kaca dan periksa kursinya. di lokomotif, susun jam dari paling awal sebelum menarik rem untuk akhir rahasia.</li>
+            <li>ketuk kejanggalan sebelum <strong>tunggu stasiun</strong>. di lintas ekstrem tandai semuanya. bila gerbong aman, langsung pindah.</li>
             <li>jika gerbong sudah bersih, tekan <strong>pindah gerbong</strong> menuju lokomotif 01.</li>
             <li class="blood">saat lampu mati di terowongan, tahan <strong>menunduk</strong>. jangan menatap ke lorong dan jaga napasmu.</li>
           </ul>
@@ -226,12 +257,18 @@
   </div>
 
   <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/knocks.js" defer></script>
+  <script src="../shared/audio/kereta.js" defer></script>
+  <script src="../shared/audio/foley.js" defer></script>
+  <script src="../shared/audio/presence.js" defer></script>
+  <script src="../shared/soundscape.js" data-presence="rantai" data-volume="0.28" data-rate="1" data-cutoff="6100" data-clips="gesek kunci radio" defer></script>
   <script src="../shared/horror-audio-pro.js" defer></script>
   <script src="../shared/horror-mic.js" defer></script>
   <script src="../shared/horror-gyro.js" defer></script>
-  <script src="../shared/horror-artisanal.js" defer></script>
+  <script src="../shared/horror-artisanal.js" data-encounter="11" defer></script>
   <script src="../shared/warungindie-sdk.js" defer></script>
   <script src="audio.js" defer></script>
+  <script src="../shared/events.js" data-title="11" defer></script>
   <script src="game.js" defer></script>
   <script src="../shared/horror-share.js" defer></script>
   <script>window.addEventListener('DOMContentLoaded',function(){if(window.HorrorShare)HorrorShare.attachAuto({"title":"KERETA TERAKHIR: GERBONG 06","code":"ARSIP #11","ghostKind":"train_reflection","storageKey":"kereta_06_v1"});});</script>

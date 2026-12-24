@@ -432,6 +432,7 @@
     // Physical spring-loaded plastic MCB breaker snap ("KLEK-TAK!")
     function playMcbFlip(isOn, isCursed) {
       if (!ensure() || muted || paused) return;
+      if (pro) pro.playFoley('kunci', 0.19, 0, isOn ? 1.3 : 1.05);
       var now = ctx.currentTime;
 
       // Sharp plastic spring release click
@@ -668,6 +669,7 @@
 
     function playFlashClick(isOn) {
       if (!ensure() || muted || paused) return;
+      if (pro) pro.playFoley('radio', 0.13);
       var now = ctx.currentTime;
       var ns = ctx.createBufferSource();
       ns.buffer = whiteBuf;
@@ -684,6 +686,7 @@
 
     function playTurnRustle() {
       if (!ensure() || muted || paused) return;
+      if (pro) pro.playFoley('kain', 0.1);
       var now = ctx.currentTime;
       var ns = ctx.createBufferSource();
       ns.buffer = brownBuf;
@@ -699,6 +702,7 @@
 
     function playPaperRustle() {
       if (!ensure() || muted || paused) return;
+      if (pro) pro.playFoley('kertas', 0.24);
       var now = ctx.currentTime;
       var ns = ctx.createBufferSource();
       ns.buffer = whiteBuf;
@@ -733,8 +737,10 @@
 
     function playThunder() {
       if (!ensure() || muted || paused) return;
+      var stormPan = (Math.random() - 0.5) * 1.2;
+      if (pro) pro.playFoley('petir', 0.26, stormPan);
       var now = ctx.currentTime;
-      var dest = makeSpatial((Math.random() - 0.5) * 1.2, 0.8, -1.6, true);
+      var dest = makeSpatial(stormPan, 0.8, -1.6, true);
       var src = ctx.createBufferSource();
       src.buffer = brownBuf;
       var lp = ctx.createBiquadFilter();
@@ -809,6 +815,7 @@
     }
 
     function setCrouched(isC) {
+      if (pro && pro.mix) pro.mix.shelter(isC);
       crouched = !!isC;
       if (!ctx || !envLP) return;
       var now = ctx.currentTime;

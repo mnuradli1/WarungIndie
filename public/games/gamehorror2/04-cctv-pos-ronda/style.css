@@ -364,6 +364,20 @@ html, body {
 .osd-signal.weak { color: var(--amber); }
 .osd-signal.bad { color: var(--blood-glow); }
 
+#watch-report {position:absolute; bottom:32px; left:50%; transform:translateX(-50%);
+  width:min(91%,340px); display:grid; grid-template-columns:repeat(3,1fr); gap:4px;
+  padding:5px; background:#071009e6; border:1px solid #537759; pointer-events:auto;}
+#watch-caption {grid-column:1/-1; text-align:center; color:#c8dab9; font:bold 11px/1.4 monospace;}
+#watch-report button {font:bold 12px monospace; border:1px solid #557c5f; color:#d2e0c6; min-height:38px; background:#102819;cursor:pointer;}
+#watch-report button:disabled {opacity:.55;}
+#vhs-decoy {
+  position:absolute; top:29px; right:11px; pointer-events:auto;
+  min-height:35px; padding:6px 10px; border:1px solid #487553;
+  color:#acdfb6; background:rgba(6,15,9,.91); font:10px var(--mono);
+  cursor:pointer; touch-action:manipulation; border-radius:3px;
+}
+#vhs-decoy.ready {border-color:#b28d5c; color:#ffdc9d;}
+#vhs-decoy:disabled {opacity:.67;}
 .osd-warning {
   align-self: center;
   background: rgba(120, 16, 22, 0.86);
@@ -610,6 +624,22 @@ html, body {
   transition: transform 0.07s ease, border-color 0.12s ease, background-color 0.12s ease;
 }
 
+.cam-btn::after {
+  content: "";
+  position: absolute;
+  inset: auto auto 0 0;
+  width: var(--dwell, 0%);
+  height: 2px;
+  background: #a1d7c2;
+}
+.cam-btn.logged::before {
+  content: "✓";
+  position: absolute;
+  left: 5px;
+  top: 3px;
+  font-size: 11px;
+  color: #9ad5b2;
+}
 .cam-btn:active {
   transform: scale(0.97);
 }

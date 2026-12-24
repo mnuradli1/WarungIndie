@@ -81,7 +81,8 @@
   var ENDING_META = [
     { id: 'lolos_buta', label: 'lantai dasar' },
     { id: 'arsip_lengkap', label: 'arsip 1998' },
-    { id: 'shift_ekstrem', label: 'shift ekstrem' }
+    { id: 'shift_ekstrem', label: 'shift ekstrem' },
+    { id:'saksi', label:'saksi kebakaran' }
   ];
 
   var PATROL_POINTS = [
@@ -473,7 +474,7 @@
           mctx.fillRect(x, y, TILE, TILE);
 
           // Crisp RSUD ceramic tile seams
-          mctx.strokeStyle = 'rgba(5, 10, 9, 0.52)';
+          mctx.strokeStyle = 'rgba(5, 10, 9, 0.16)';
           mctx.lineWidth = 1;
           mctx.strokeRect(x + 0.5, y + 0.5, TILE - 1, TILE - 1);
 
@@ -481,17 +482,59 @@
           var seed = ((r * 37 + c * 73) % 23);
           if (seed === 2 || seed === 9) {
             mctx.fillStyle = 'rgba(14, 20, 17, 0.42)';
-            mctx.fillRect(x + 4, y + 7, 11, 7);
+            for (var spot=0;spot<19;spot++) {
+              mctx.beginPath();
+              mctx.ellipse(x+9+Math.sin(spot*19)*7,y+9+Math.cos(spot*17)*4,1+spot%3,1,.37,0,Math.PI*2);
+              mctx.fill();
+            }
           }
         }
       }
     }
 
+    // Wet ceramic tiles mirror failed fluorescent strips in broken streaks.
+    var stainSeed = 131998;
+    function drip() { stainSeed = (stainSeed * 16807) % 2147483647; return stainSeed/2147483647; }
+    mctx.save();
+    for (var tile=0; tile<900; tile++) {
+      var ptx = drip()*WORLD_W, pty = drip()*WORLD_H;
+      if (isWallTile(Math.floor(ptx/TILE), Math.floor(pty/TILE))) continue;
+      mctx.fillStyle = drip() < .65 ? 'rgba(8,20,19,.35)' : 'rgba(196,229,208,.33)';
+      mctx.fillRect(ptx, pty, drip()*6, 1);
+    }
+    FLUORESCENT_LAMPS.forEach(function(lamp) {
+      var sheen = mctx.createRadialGradient(lamp.x,lamp.y,3,lamp.x,lamp.y,63);
+      sheen.addColorStop(0,'rgba(156,217,194,.29)'); sheen.addColorStop(1,'rgba(101,143,135,0)');
+      mctx.fillStyle = sheen;
+      mctx.fillRect(lamp.x-63,lamp.y-63,126,126);
+      for(var ripple=0; ripple<57; ripple++) {
+        mctx.fillStyle = 'rgba(184,232,217,.30)';
+        mctx.fillRect(lamp.x+drip()*18-12,lamp.y+(drip()-.5)*52,drip()*6,.6);
+      }
+    });
+    mctx.restore();
+
     // 3. Environmental storytelling: dried crimson drag streak from Kamar Mayat up toward Ruang Bedah!
     mctx.save();
     mctx.strokeStyle = 'rgba(98, 18, 24, 0.46)';
-    mctx.lineWidth = 7;
+    mctx.lineWidth = 4;
     mctx.lineCap = 'round';
+    for(var drag=0;drag<7;drag++){
+      mctx.strokeStyle = 'rgba(60,9,14,.36)';
+      mctx.lineWidth = 1+drip();
+      mctx.beginPath(); mctx.moveTo(113+drag,545);
+      mctx.bezierCurveTo(117+drag*2,574,179,549+drag*2,220,512+drag*2);
+      mctx.stroke();
+    }
+    for(var drop=0;drop<140;drop++) {
+      var rand=drip();
+      mctx.fillStyle = drip()>.4 ? '#551e1e' : '#792623';
+      mctx.beginPath();
+      mctx.ellipse(110+111*rand+drip()*12,566-rand*rand*49+drip()*16-12,drip()*2.6,.6,-rand,0,Math.PI*2);
+      mctx.fill();
+    }
+    mctx.strokeStyle = 'rgba(72,18,22,.52)';
+    mctx.lineWidth = 4;
     mctx.beginPath();
     mctx.moveTo(4.5 * TILE, 18.6 * TILE);
     mctx.quadraticCurveTo(8.5 * TILE, 16.0 * TILE, 9.5 * TILE, 14.2 * TILE);
@@ -505,11 +548,30 @@
     mctx.stroke();
     mctx.restore();
 
+    // Torn transfer chart, glass ampoules and a length of cord leading to the operating trolley.
+    mctx.save(); mctx.translate(147,588);mctx.rotate(.32);
+    mctx.strokeStyle='#51554b';mctx.lineWidth=1;
+    mctx.beginPath();mctx.moveTo(-33,-33);mctx.bezierCurveTo(-18,1,11,-37,8,3);mctx.stroke();
+    mctx.fillStyle='#323028';mctx.fillRect(-7,-8,14,18);
+    mctx.fillStyle='#b8af90';mctx.fillRect(-6,-8,12,16);
+    mctx.fillStyle='#732a1d';mctx.fillRect(-5,-6,8,2);
+    mctx.fillStyle='#454336';
+    for(var line=0;line<4;line++) mctx.fillRect(-4,-2+line*2,6+line%2*3,1);
+    for(var vial=0;vial<3;vial++){
+      mctx.rotate(.52);mctx.fillStyle='#334139';mctx.fillRect(15,-4,4,8);
+      mctx.fillStyle='#a9b59a';mctx.fillRect(15,-4,1,7);mctx.fillRect(15,-3,4,1);
+    }
+    mctx.restore();
+
     // 4. Stenciled Indonesian RSUD floor markings
     mctx.font = 'bold 8px "Courier New", monospace';
     mctx.textAlign = 'center';
-    mctx.fillStyle = 'rgba(176, 206, 192, 0.34)';
-    mctx.fillText('KAMAR MAYAT', 4.5 * TILE, 17.6 * TILE);
+    mctx.fillStyle = 'rgba(187, 214, 199, 0.58)';
+    mctx.save();
+    mctx.fillStyle='#25352e'; mctx.fillRect(86,535,53,10);
+    mctx.fillStyle='#b8cec0'; mctx.font='bold 7px monospace';
+    mctx.fillText('KAMAR MAYAT', 112,543);
+    mctx.restore();
     mctx.fillText('LIFT DARURAT', 15.5 * TILE, 17.6 * TILE);
     mctx.fillText('BANGSAL A', 4.0 * TILE, 7.6 * TILE);
     mctx.fillText('POS PERAWAT', 10.0 * TILE, 7.6 * TILE);
@@ -544,8 +606,23 @@
         mctx.strokeStyle = '#253134';
         mctx.strokeRect(bx + 4.5, by + 3.5, TILE - 9, TILE - 7);
         // Dried stain on table
-        mctx.fillStyle = 'rgba(116, 20, 26, 0.52)';
-        mctx.fillRect(bx + 9, by + 13, 11, 8);
+        // Rails, straps and a collapsed shroud, with toes protruding under the hem.
+        mctx.save(); mctx.translate(bx+16,by+16);
+        mctx.fillStyle='#17211e'; mctx.fillRect(-10,-11,20,22);
+        mctx.fillStyle='#532a1e'; mctx.fillRect(-9,-10,18,21);
+        mctx.fillStyle='#a59676'; mctx.fillRect(-3,8,2,5); mctx.fillRect(1,8,2,4);
+        var sheet = mctx.createLinearGradient(-8,0,8,0);
+        sheet.addColorStop(0,'#453f36'); sheet.addColorStop(.46,'#9f9b86'); sheet.addColorStop(1,'#676854');
+        mctx.fillStyle=sheet;
+        mctx.beginPath(); mctx.ellipse(0,-8,3.8,4.1,0,0,Math.PI*2); mctx.fill();
+        mctx.beginPath(); mctx.moveTo(-8,-3); mctx.quadraticCurveTo(0,-9,7,-4);
+        mctx.lineTo(4,9); mctx.lineTo(-4,10); mctx.fill();
+        mctx.strokeStyle='#696859'; mctx.lineWidth=.7;
+        mctx.beginPath(); mctx.moveTo(-6,-3);mctx.lineTo(3,1);mctx.lineTo(-4,4);mctx.stroke();
+        mctx.fillStyle='rgba(94,20,13,.77)';
+        for (var bleed=0;bleed<22;bleed++) mctx.fillRect(drip()*5,drip()*6-5,1.4,1);
+        mctx.fillStyle='#c1cabe';mctx.fillRect(-11,-12,1,24);mctx.fillRect(10,-12,1,24);
+        mctx.restore();
       } else {
         // Rusted Iron Ward Bed with stained mattress & yellowed pillow
         mctx.fillStyle = '#2d2622';
@@ -731,6 +808,7 @@
   }
 
   function alertMonsterAt(tx, ty, chaseImmediately) {
+    if (monster.stunnedFor>0) return;
     monster.targetX = tx;
     monster.targetY = ty;
     monster.path = computePath(monster.x, monster.y, tx, ty);
@@ -764,8 +842,90 @@
     monster.path = computePath(monster.x, monster.y, monster.targetX, monster.targetY);
   }
 
+  var watchers=[
+    {name:'Lastri',sight:1.36,ear:82,patience:10,warning:'Bu Lastri masih keliling. Kalau kau bisa lihat lampunya, dia bisa lihat kau. Belok di tikungan.'},
+    {name:'Pasien',sight:.71,ear:224,patience:8,warning:'Pasien bedah itu buta sebelah. Tapi roda brankar saja bisa membangunkannya. Jalan pelan.'},
+    {name:'Penjaga',sight:1,ear:124,patience:5,warning:'Seno masih hafal tempat kita ngumpet. Jangan pakai tirai yang sama dua kali.'}
+  ];
+  var stairs={x:48,y:48};
+  function canTakeStairs(){return runFusesDone>=2 && runLoreCount>=(monster.nightmare?3:2);}
+  function checkHiding(dt) {
+    var spot=player.hideSpot;
+    if(!player.hiding||!spot||monster.sawPlayerHide)return;
+    spot.timer-=dt;
+    if(spot.timer<2.8&&!spot.rustle) {
+      spot.rustle=true;
+      alertMonsterAt(spot.x,spot.y,false);
+      showToast(spot.cart?'Roda troli mulai bergerak. Keluar!':'Kainnya tertarik dari luar. Pindah!',true,2.7);
+    }
+    if(spot.timer<=0){
+      monster.sawPlayerHide=true;
+      alertMonsterAt(spot.x,spot.y,true);
+      showToast('Dia sudah tahu. Lari!',true,2);
+    }
+  }
+  var wingLabels=['','BARAT','TIMUR','UTARA'];
+  function fuseWanted(){return player.plus&&runFusesDone<3?player.order[runFusesDone]:0;}
+  function stopFeign(){
+    monster.feint=null;
+    monster.feintCooldown=6+Math.random()*5;
+  }
+  // She keeps moving her eyes while turning her back. Crossing a wall during
+  // that short interval leaves her with only the last observed tile.
+  function tryFeign(dt,canSee,distance,angle){
+    monster.feintCooldown=Math.max(0,monster.feintCooldown-dt);
+    if(!monster.feint){
+      if(!canSee||graceTimer>0||monster.feintCooldown||monster.state==='CHASE'||
+          player.hiding||distance<65||distance>182)return false;
+      monster.feint={
+        x:player.x,y:player.y,
+        time:Math.max(.94,(player.plus?1.5:2.15)-.19*player.reverseCount-.24*(window.Malam?.pressure||0)),
+        angle:angle+Math.PI*(monster.feints%2?.76:-.76)
+      };
+      monster.feints++;
+      showToast('Dia lewat begitu saja. Tapi jari telunjuknya masih mengarah padamu. Belok sekarang.',true,2);
+      window.HospitalAudio.playGurneySqueak(player.x<monster.x?-.65:.65);
+    }
+    var f=monster.feint;
+    monster.angle=lerpAngle(monster.angle,f.angle,Math.min(1,dt*6));
+    monster.walkPhase+=dt*1.3;
+    f.time-=dt;
+    if(distance>=35&&f.time>0)return true;
+    var caught=hasLineOfSight(monster.x,monster.y,player.x,player.y)&&distance<203;
+    stopFeign();
+    if(caught){
+      monster.sawPlayerHide=player.hiding;
+      monster.angle=angle;
+      monster.linkSenseBoost=1.45;
+      alertMonsterAt(player.x,player.y,true);
+      showToast('Dia pura-pura tak melihatmu. Lari!',true,2.4);
+    }else {
+      monster.evaded++;
+      alertMonsterAt(f.x,f.y,false);
+    }
+    return false;
+  }
+  window.Malam?.incident?.(function(e){
+    if(mode!=='playing'||monster.stunnedFor||monster.feint)return;
+    var bed=beds[e.index%beds.length];
+    if(!bed)return;
+    monster.visit={x:bed.x,y:bed.y,life:e.rare?4:2,side:e.phase%2?1:-1};
+    if(e.rare&&monster.state==='PATROL'){
+      alertMonsterAt(bed.x,bed.y,false);
+      window.HospitalAudio.playPagingChime();
+    }
+  });
   function resetGame() {
+    window.Malam?.begin();
+    monster.nightmare=!!window.Malam?.nightmare;
+    player.plus=!!window.Malam?.plus;
+    player.order=[[1,3,2],[3,1,2],[2,3,1],[2,1,3],[3,2,1]][Math.floor(Math.random()*5)];
+    Object.assign(monster,{feint:null,feintCooldown:0,feints:0,evaded:0,visit:null});
+    monster.profile=watchers[Math.floor(Math.random()*watchers.length)];
     parseMap();
+    [[2,15],[17,5]].forEach(function(cell){
+      hidingSpots.push({c:cell[0],r:cell[1],x:(cell[0]+.5)*TILE,y:(cell[1]+.5)*TILE,cart:true});
+    });
     buildStaticMapCanvas();
     releaseHeldInputs();
     keys = {};
@@ -775,6 +935,13 @@
     graceTimer = hardMode ? 3.0 : 5.0;
     runFusesDone = 0;
     runLoreCount = 0;
+    player.insulators = 0;
+    player.reverseCharge = true;
+    player.reverseCount = 0;
+    player.reverseHold = 0;
+    monster.stunnedFor = 0;
+    dom.btnSightjack.classList.remove('reverse-ready');
+    monster.trail = [];
     elevatorUnlocked = false;
     isSightJackHeld = false;
     sightJackHeat = 0;
@@ -824,7 +991,7 @@
     pickNextPatrol();
 
     camera.x = clamp(player.x - VIEW_W / 2, 0, WORLD_W - VIEW_W);
-    camera.y = clamp(player.y - VIEW_H / 2, 0, WORLD_H - VIEW_H);
+    camera.y = clamp(player.y - VIEW_H / 2, -32, WORLD_H - VIEW_H + 48);
 
     dom.hudHardBadge.classList.toggle('hidden', !hardMode);
     dom.hideOverlay.classList.add('hidden');
@@ -838,13 +1005,13 @@
     updateHudCounts();
     updateRadar(0, 0, 0, 0);
 
-    showToast('tiga sekring utama dicabut. sambung semuanya sebelum lift bisa turun.', false, 4.8);
+    showToast(player.plus?'Listrik harus dipasang berurutan. Mulai dari '+wingLabels[fuseWanted()]+'. Cek urutan di atas.':monster.profile.warning, false, 6);
   }
 
   function updateHudCounts() {
-    if (dom.hudFusesTxt) dom.hudFusesTxt.textContent = 'SEKRING ' + runFusesDone + '/3';
+    if (dom.hudFusesTxt) dom.hudFusesTxt.textContent = fuseWanted()?wingLabels[fuseWanted()]+' '+runFusesDone+'/3':'SEKRING ' + runFusesDone + '/3';
     if (dom.hudFuses) dom.hudFuses.classList.toggle('ready', elevatorUnlocked);
-    if (dom.hudLoreTxt) dom.hudLoreTxt.textContent = saveData.loreFound.length + '/3';
+    if (dom.hudLoreTxt) dom.hudLoreTxt.textContent = runLoreCount + '/3';
     if (dom.helpLoreProgress) {
       dom.helpLoreProgress.textContent = 'rekam medis ditemukan: ' + saveData.loreFound.length + '/3';
     }
@@ -912,9 +1079,10 @@
 
   function openLoreModal(item) {
     var note = LORE_NOTES[item.id];
-    if (!note) return;
+    if (!note || item.collected) return;
     item.collected = true;
     runLoreCount++;
+    player.insulators++;
     if (saveData.loreFound.indexOf(item.id) === -1) {
       saveData.loreFound.push(item.id);
       writeSave();
@@ -928,7 +1096,7 @@
     dom.loreCode.textContent = note.code;
     dom.loreDate.textContent = note.date;
     dom.loreTitle.textContent = note.title;
-    dom.loreBody.textContent = note.body;
+    dom.loreBody.textContent = note.body + '\n\nDi lipatan berkas ada selotip isolasi. Sekring berikutnya bisa dipasang tanpa memancing suster.';
     dom.modalLore.classList.remove('hidden');
   }
 
@@ -975,13 +1143,14 @@
   }
 
   function finishGameOverScare() {
+    window.Malam?.end();
     mode = 'gameover';
     dom.deathReason.textContent = scareReason;
     if (dom.deathTip) dom.deathTip.textContent = scareTip;
     dom.deathStats.textContent =
       'mode: ' + (hardMode ? 'shift ekstrem' : 'normal') +
       '  •  sekring: ' + runFusesDone + '/3' +
-      '  •  arsip: ' + saveData.loreFound.length + '/3' +
+      '  •  dibawa: ' + runLoreCount + '/3' +
       '  •  waktu: ' + formatDuration(elapsedTime);
     dom.screenGameover.classList.remove('hidden');
   }
@@ -992,7 +1161,8 @@
     }
   }
 
-  function triggerVictory() {
+  function triggerVictory(route) {
+    window.Malam?.end();
     mode = 'victory';
     releaseHeldInputs();
     window.HospitalAudio.setSightJack(false, 0, 0);
@@ -1011,14 +1181,21 @@
     var vNoteHead = 'PANTULAN CERMIN LIFT • ' + formatClock() + ' WIB';
     var vNoteBody = 'di kaca cermin yang buram, sudut matamu masih menyisakan bias merah tipis. lantai dasar sepi, tapi suara keramik basah belum sepenuhnya hilang dari kepalamu.';
 
-    if (hardMode) {
+    if(route==='stairs'){
+      endingId='saksi';
+      vKicker='TANGGA DARURAT • SAYAP BARAT';
+      vTitle='SAKSI KEBAKARAN';
+      vDesc='Kau jepit pintu dengan dua map supaya yang lain bisa turun. Sepanjang tiga belas lantai kau mendengar sandal rumah sakit menyeret di belakangmu.';
+      vNoteHead='BERITA ACARA • 17 NOVEMBER 1998';
+      vNoteBody='Kata petugas, tangga itu dilas dari luar sebelum api menjalar. Di punggungmu ada bekas telapak tangan. Kata ibu, dulu kau terlalu kecil untuk bisa turun sendiri.';
+    } else if (hardMode) {
       endingId = 'shift_ekstrem';
       vKicker = 'ENDING EKSTREM • SHIFT MALAM SELESAI';
       vTitle = 'KELUAR DARI GELAP';
       vDesc = 'lampu lift menyala pucat saat kabel berderit turun melewati lantai dua belas. di atas langit-langit kabin, sesuatu sempat menggaruk pelan lalu berhenti.';
       vNoteHead = 'LOG OPERATOR • LANTAI 1';
       vNoteBody = 'tombol lantai 13 kembali mati permanen. tidak ada laporan pasien masuk malam ini—tapi bau formalin masih menempel di kerah jaketmu.';
-    } else if (saveData.loreFound.length >= 3) {
+    } else if (runLoreCount >= 3) {
       endingId = 'arsip_lengkap';
       vKicker = 'ENDING ARSIP • REKAM MEDIS 1998 LENGKAP';
       vTitle = 'BERKAS BANGSAL 13 TERBONGKAR';
@@ -1044,6 +1221,12 @@
     dom.victoryTitle.textContent = vTitle;
     dom.victoryDesc.textContent = vDesc;
     dom.victoryNoteHead.textContent = vNoteHead;
+    if (player.reverseCount) {
+      vNoteBody += player.reverseCount > 1 ? ' rekaman lift memperlihatkanmu merangkak. suster ratna yang berdiri di depan cermin.' :
+        ' hanya sekali kau membalik tautan. kini setiap berkedip, kau masih melihat lantai bangsal dari bawah.';
+    }
+    if(monster.evaded)vNoteBody+=' Di rekaman terakhir dia masih mengawasi tikungan tempatmu menghilang.';
+    else if(monster.feints)vNoteBody+=' Di setiap foto dia membelakangimu. Matanya terlihat di kaca lemari obat.';
     dom.victoryNoteBody.textContent = vNoteBody;
 
     // Render replayable ending chips
@@ -1056,8 +1239,8 @@
 
     dom.victoryStats.textContent =
       'waktu: ' + formatDuration(elapsedTime) +
-      '  •  arsip: ' + saveData.loreFound.length + '/3' +
-      '  •  ending: ' + saveData.endings.length + '/3' +
+      '  •  dibawa: ' + runLoreCount + '/3' +
+      '  •  ending: ' + saveData.endings.length + '/4' +
       '  •  lolos: ' + saveData.wins + 'x';
 
     dom.screenVictory.classList.remove('hidden');
@@ -1072,7 +1255,7 @@
     stick.dx = 0;
     stick.dy = 0;
     player.channelingFuse = null;
-    if (dom.btnSightjack) dom.btnSightjack.classList.remove('active', 'hot');
+    if (dom.btnSightjack) dom.btnSightjack.classList.remove('active', 'hot', 'reverse-ready');
     if (dom.btnAction) dom.btnAction.classList.remove('active');
     if (dom.sjOverlay) dom.sjOverlay.classList.add('hidden');
     if (dom.stageWrap) dom.stageWrap.classList.remove('sj-active');
@@ -1085,13 +1268,19 @@
         key: 'unhide',
         type: 'unhide',
         icon: ACTION_SVGS.unhide,
-        label: 'KELUAR TIRAI',
+        label: player.hideSpot.cart?'KELUAR TROLI':'KELUAR TIRAI',
         sub: 'kembali ke lorong',
         style: 'ready'
       };
       return;
     }
 
+    if(dist(player.x,player.y,stairs.x,stairs.y)<31) {
+      currentPrompt={key:'stairs',type:'stairs',icon:ACTION_SVGS.elevator,
+        label:canTakeStairs()?'TURUN TANGGA':'PINTU TERKUNCI',
+        sub:canTakeStairs()?'bawa berkas keluar':'2 sekring + '+(monster.nightmare?3:2)+' map',style:'ready'};
+      return;
+    }
     if (elevatorUnlocked && dist(player.x, player.y, elevatorPos.x, elevatorPos.y) < 38) {
       currentPrompt = {
         key: 'elevator',
@@ -1112,8 +1301,8 @@
           type: 'fuse',
           target: f,
           icon: ACTION_SVGS.fuse,
-          label: 'PASANG SEKRING',
-          sub: 'tahan ' + (hardMode ? '2.6' : '2') + ' detik',
+          label: fuseWanted()&&fuseWanted()!==f.id?'SALAH JALUR':'PASANG SEKRING',
+          sub: fuseWanted()&&fuseWanted()!==f.id?'ke '+wingLabels[fuseWanted()]+' dulu':player.insulators ? 'tahan • senyap' : 'tahan ' + (hardMode ? '2.6' : '2') + ' detik',
           style: 'ready-amber'
         };
         return;
@@ -1145,7 +1334,7 @@
           target: h,
           icon: ACTION_SVGS.hide,
           label: 'SEMBUNYI',
-          sub: 'balik tirai ranjang',
+          sub: h.visits?'dia ingat tempat ini':h.cart?'di troli linen':'balik tirai ranjang',
           style: 'ready'
         };
         return;
@@ -1194,13 +1383,25 @@
   }
 
   function triggerActionPress() {
-    if (mode !== 'playing' || !currentPrompt) return;
+    if (mode !== 'playing' || isSightJackHeld) return;
+    evaluateContextualAction();
+    if (!currentPrompt) return;
+    if(currentPrompt.type==='stairs') {
+      if(canTakeStairs())triggerVictory('stairs');
+      else showToast('Kunci cadangan dijepit di map. Cari '+(monster.nightmare?3:2)+' map dan nyalakan dua sekring.',false,4);
+      return;
+    }
     if (currentPrompt.type === 'hide') {
       player.hiding = true;
       player.hideSpot = currentPrompt.target;
+      var spot=player.hideSpot;
+      spot.visits=(spot.visits||0)+1;
+      spot.timer=Math.max(3.2,(monster.profile.patience+(spot.cart?2:0)) / spot.visits * (monster.nightmare?.7:1));
+      spot.rustle=false;
       player.x = currentPrompt.target.x;
       player.y = currentPrompt.target.y;
       window.HospitalAudio.playHideToggle(true);
+      dom.hideOverlay.querySelector('.hide-tag').textContent=spot.cart?'di troli linen • jangan bergerak':'di balik tirai • tahan napas';
       dom.hideOverlay.classList.remove('hidden');
 
       var dM = dist(player.x, player.y, monster.x, monster.y);
@@ -1221,6 +1422,12 @@
     } else if (currentPrompt.type === 'elevator') {
       triggerVictory();
     } else if (currentPrompt.type === 'fuse') {
+      if(fuseWanted()&&fuseWanted()!==currentPrompt.target.id){
+        showToast('Sekring ini menolak arus. Nyalakan sayap '+wingLabels[fuseWanted()]+' dulu.',true,3);
+        window.HospitalAudio.playFuseTick();
+        alertMonsterAt(player.x,player.y,false);
+        return;
+      }
       isActionHeld = true;
       player.channelingFuse = currentPrompt.target;
       dom.btnAction.classList.add('active');
@@ -1234,30 +1441,55 @@
     dom.fuseProgressWrap.classList.add('hidden');
   }
 
-  function setSightJackActive(active) {
+  function canReverseLink() {
+    return isSightJackHeld && player.reverseCharge && !player.hiding && !monster.stunnedFor &&
+      player.reverseHold >= .72 && sightJackHeat >= .13 && sightJackHeat <= .36 &&
+      dist(player.x,player.y,monster.x,monster.y) <= 210;
+  }
+
+  function reverseLink() {
+    // She loses the trail, but each reversal shortens the next blackout.
+    if(monster.feint){monster.evaded++;stopFeign();}
+    player.reverseCharge = false;
+    monster.stunnedFor = Math.max(1.8, (hardMode ? 3.5 : 4.5) - player.reverseCount*.8);
+    player.reverseCount++;
+    monster.state = 'INVESTIGATE';
+    monster.waitTimer = 0;
+    monster.path = [];
+    monster.sawPlayerHide = false;
+    monster.angle = normalizeAngle(monster.angle+Math.PI);
+    monster.linkSenseBoost = 0;
+    sightJackHeat = .67;
+    window.HospitalAudio.haptic([25,40,25],'sm');
+    showToast('tautan berbalik. dia kehilangan jejakmu. lari sebelum matanya pulih!',false,2.4);
+  }
+
+  function setSightJackActive(active, cancelled) {
     if (mode !== 'playing') {
       isSightJackHeld = false;
       return;
     }
     if (active && !isSightJackHeld) {
       isSightJackHeld = true;
+      player.reverseHold = 0;
       sightJackSelfShocked = false;
       sightJackOverloaded = false;
-      player.channelingFuse = null;
-      isActionHeld = false;
-      dom.fuseProgressWrap.classList.add('hidden');
+      releaseActionPress();
       dom.btnSightjack.classList.add('active');
       dom.sjOverlay.classList.remove('hidden');
       dom.stageWrap.classList.add('sj-active');
       window.HospitalAudio.haptic(24, 'sm');
     } else if (!active && isSightJackHeld) {
+      var reversed = !cancelled && canReverseLink();
+      if (reversed) reverseLink();
+      dom.btnSightjack.classList.remove('reverse-ready');
       isSightJackHeld = false;
       dom.btnSightjack.classList.remove('active');
       dom.sjOverlay.classList.add('hidden');
       dom.stageWrap.classList.remove('sj-active');
       window.HospitalAudio.setSightJack(false, 0, 0);
       // Human eye dark adaptation when snapping out of crimson Sight-Jack
-      darkBlind = Math.max(darkBlind, 0.58);
+      darkBlind = Math.max(darkBlind, reversed ? .12 : .58);
     }
   }
 
@@ -1273,6 +1505,7 @@
   // =========================================================================
   function update(dt) {
     elapsedTime += dt;
+    if(monster.visit&&(monster.visit.life-=dt)<=0)monster.visit=null;
     if (graceTimer > 0) graceTimer = Math.max(0, graceTimer - dt);
     if (toastTimer > 0) {
       toastTimer -= dt;
@@ -1330,15 +1563,15 @@
         if (player.stepTimer <= 0) {
           window.HospitalAudio.playPlayerStep();
           player.stepTimer = 0.36;
-          if (clampedMag > 0.85 && dist(player.x, player.y, monster.x, monster.y) < 115 && monster.state === 'PATROL') {
+          if (clampedMag > (monster.profile===watchers[1]?.58:.85) && dist(player.x, player.y, monster.x, monster.y) < monster.profile.ear*(monster.nightmare?1.32:1) && monster.state === 'PATROL') {
             alertMonsterAt(player.x, player.y, false);
           }
         }
       } else if (gyroSensor && gyroSensor.isEnabled && gyroSensor.isEnabled()) {
         // Subtle optional gyroscope flashlight aim drift while standing still
-        var gState = gyroSensor.getState ? gyroSensor.getState() : null;
-        if (gState && Math.abs(gState.normX) > 0.08) {
-          player.angle = normalizeAngle(player.angle + gState.normX * dt * 1.4);
+        var tilt = gyroSensor.getNormX();
+        if (Math.abs(tilt) > 0.08) {
+          player.angle = normalizeAngle(player.angle + tilt * dt * 1.4);
         }
       }
     }
@@ -1356,10 +1589,10 @@
 
         player.fuseSparkTimer -= dt;
         if (player.fuseSparkTimer <= 0) {
-          window.HospitalAudio.playFuseTick();
+          if (!player.insulators) window.HospitalAudio.playFuseTick();
           player.fuseSparkTimer = 0.34;
-          flashBoost = 0.35;
-          if (dist(player.x, player.y, monster.x, monster.y) < (hardMode ? 240 : 185)) {
+          flashBoost = player.insulators ? 0.08 : 0.35;
+          if (!player.insulators && dist(player.x, player.y, monster.x, monster.y) < (hardMode ? 240 : 185)) {
             alertMonsterAt(f.x, f.y, false);
           }
         }
@@ -1367,9 +1600,12 @@
         if (f.progress >= 1) {
           f.fixed = true;
           runFusesDone++;
+          player.reverseCharge = true;
+          var insulated = player.insulators > 0;
+          if (insulated) player.insulators--;
           window.HospitalAudio.playFuseComplete();
           window.HospitalAudio.haptic([40, 30, 60], 'sm');
-          flashBoost = 0.80;
+          flashBoost = insulated ? 0.26 : 0.80;
           darkBlind = 0.45;
           releaseActionPress();
 
@@ -1379,8 +1615,9 @@
             showToast('panel listrik pulih. lift darurat di selatan sudah menyala.', false, 5.0);
             alertMonsterAt(10 * TILE, 15 * TILE, false);
           } else {
-            showToast('sekring ' + runFusesDone + '/3 tersambung. percikannya bergema di lorong.', false, 3.6);
-            alertMonsterAt(f.x, f.y, false);
+            if(runFusesDone===2)showToast('Jalan pintas lewat tangga pojok barat laut. Kuncinya ada di '+(monster.nightmare?3:2)+' map.',false,5);
+            else showToast('sekring ' + runFusesDone + '/3. ' + (insulated ? 'isolasi meredam percikan.' : 'percikannya bergema di lorong.'), false, 3.6);
+            if (!insulated) alertMonsterAt(f.x, f.y, false);
           }
           updateHudCounts();
         }
@@ -1389,6 +1626,7 @@
 
     // 3. Sight-Jack Psychic Link Buildup (holding too long lets Suster Ngesot sense your link!)
     if (isSightJackHeld) {
+      player.reverseHold += dt;
       var fillRate = hardMode ? 0.25 : 0.17;
       sightJackHeat = Math.min(1, sightJackHeat + dt * fillRate);
       if (sightJackHeat >= 1 && !sightJackOverloaded) {
@@ -1408,11 +1646,12 @@
     if (dom.sjLinkFill) dom.sjLinkFill.style.width = heatPct;
     var isHot = sightJackHeat > 0.70;
     if (dom.btnSightjack) dom.btnSightjack.classList.toggle('hot', isHot);
-    if (dom.sjBtnSub) {
-      dom.sjBtnSub.textContent = isHot
-        ? 'lepas! tautan memanas'
-        : (isSightJackHeld ? 'mengintip matanya...' : 'tahan: intip matanya');
-    }
+    var reverseReady = canReverseLink();
+    dom.btnSightjack.classList.toggle('reverse-ready',reverseReady);
+    var hint = reverseReady ? 'lepas • lumpuhkan' : monster.stunnedFor>0 ?
+      'buta '+monster.stunnedFor.toFixed(1)+' dtk' : isHot ? 'lepas! terlalu panas' :
+      isSightJackHeld ? 'mengintip matanya…' : player.reverseCharge ? 'intip • balik siap' : 'isi di sekring';
+    if(dom.sjBtnSub.textContent!==hint)dom.sjBtnSub.textContent=hint;
 
     // 4. Psychological Peripheral Shadow Fakeout (only when Suster is far)
     if (fakeout) {
@@ -1442,14 +1681,22 @@
     updateMonsterAI(dt);
     if (mode !== 'playing') return;
 
+    // A fading trail of dragged palms records her actual path.
+    var trail = monster.trail;
+    var lastPrint = trail[trail.length - 1];
+    if (!lastPrint || dist(lastPrint.x, lastPrint.y, monster.x, monster.y) > 23) {
+      trail.push({ x: monster.x, y: monster.y, angle: monster.angle, time: elapsedTime });
+    }
+    while (trail.length && elapsedTime - trail[0].time > 12) trail.shift();
+
     // 6. Contextual Action Prompt & HUD
     evaluateContextualAction();
     syncActionButtonUI();
-    dom.hudRoom.textContent = getRoomName(player.x, player.y);
+    dom.hudRoom.textContent = player.hiding ? monster.sawPlayerHide?'LARI!':'SISA '+Math.ceil(player.hideSpot.timer)+' dtk' : getRoomName(player.x, player.y);
 
     // 7. Smooth Camera Track
     var targetCamX = clamp(player.x - VIEW_W / 2, 0, WORLD_W - VIEW_W);
-    var targetCamY = clamp(player.y - VIEW_H / 2, 0, WORLD_H - VIEW_H);
+    var targetCamY = clamp(player.y - VIEW_H / 2, -32, WORLD_H - VIEW_H + 48);
     camera.x += (targetCamX - camera.x) * Math.min(1, dt * 8);
     camera.y += (targetCamY - camera.y) * Math.min(1, dt * 8);
 
@@ -1504,7 +1751,7 @@
           alertMonsterAt(player.x, player.y, false);
           radarPulseBoost = Math.max(radarPulseBoost, 0.9);
           window.HospitalAudio.haptic([35, 25, 45], 'sm');
-          showToast('suaramu terdengar dari balik tirai.', true, 3.0);
+          showToast('suaramu terdengar dari tempat persembunyian.', true, 3.0);
         } else if (dMonster < (hardMode ? 245 : 195)) {
           alertMonsterAt(player.x, player.y, false);
           radarPulseBoost = Math.max(radarPulseBoost, 0.8);
@@ -1544,11 +1791,20 @@
   }
 
   function updateMonsterAI(dt) {
+    if (monster.stunnedFor > 0) {
+      monster.stunnedFor = Math.max(0,monster.stunnedFor-dt);
+      if (!monster.stunnedFor) {
+        monster.linkSenseBoost = 1 + player.reverseCount*.6;
+        if (!monster.path.length) pickNextPatrol();
+      }
+      return;
+    }
     var dPlayer = dist(monster.x, monster.y, player.x, player.y);
     var angToPlayer = Math.atan2(player.y - monster.y, player.x - monster.x);
     var angDiff = Math.abs(normalizeAngle(angToPlayer - monster.angle));
 
-    var sightRange = hardMode ? 205 : 170;
+    checkHiding(dt);
+    var sightRange = (hardMode ? 205 : 170)*monster.profile.sight*(monster.nightmare?1.15:1);
     var sightHalfFov = hardMode ? 0.98 : 0.82;
     var canSeePlayer = false;
 
@@ -1560,6 +1816,7 @@
       }
     }
 
+    if(tryFeign(dt,canSeePlayer,dPlayer,angToPlayer))return;
     if (canSeePlayer && graceTimer <= 0) {
       alertMonsterAt(player.x, player.y, true);
     } else if (monster.state === 'CHASE') {
@@ -1814,12 +2071,43 @@
     // 1. Pre-rendered ceramic-tile RSUD Bangsal 13 map (sliced to visible viewport for max FPS)
     sc.drawImage(mapCanvas, camX, camY, VIEW_W, VIEW_H, camX, camY, VIEW_W, VIEW_H);
 
+    sc.save();
+    sc.fillStyle = '#972c24';
+    monster.trail.forEach(function (mark) {
+      sc.save();
+      sc.translate(mark.x, mark.y);
+      sc.rotate(mark.angle);
+      sc.globalAlpha = 0.85 * (1 - (now - mark.time) / 12);
+      sc.fillRect(-3, -3, 6, 6);
+      for (var finger = 0; finger < 4; finger++) {
+        sc.fillRect(3, finger * 2 - 3, finger === 1 ? 6 : 4, 1);
+      }
+      sc.fillRect(-9, 1, 7, 1);
+      sc.restore();
+    });
+    sc.restore();
+
+    sc.save();sc.translate(stairs.x,stairs.y);
+    sc.fillStyle='#08100f';sc.fillRect(-15,-15,30,30);
+    sc.fillStyle=canTakeStairs()?'#89dcaf':'#c88046';
+    for(var j=0;j<6;j++)sc.fillRect(-13+j*2,-10+j*4,25-j*4,2);
+    sc.restore();
     // 2. Hiding Spots (Hospital Privacy Curtains)
     for (var i = 0; i < hidingSpots.length; i++) {
       var h = hidingSpots[i];
       var isHere = player.hiding && player.hideSpot === h;
       sc.save();
       sc.translate(h.x, h.y);
+      if(h.cart){
+        sc.fillStyle='#222527';sc.fillRect(-13,-10,26,21);
+        sc.strokeStyle=isHere?'#74ddaf':'#a39884';sc.strokeRect(-13,-10,26,21);
+        for(var row=0;row<4;row++){
+          sc.fillStyle=row===2?'#786159':'#848178';
+          sc.fillRect(-10+row%2,-8+row*4,19,3);
+        }
+        sc.fillStyle='#101213';sc.fillRect(-11,11,4,4);sc.fillRect(7,11,4,4);
+        sc.restore();continue;
+      }
       sc.fillStyle = isHere ? 'rgba(66, 134, 108, 0.56)' : 'rgba(54, 96, 82, 0.42)';
       sc.fillRect(-10, -10, 20, 20);
       sc.strokeStyle = isHere ? '#84e4b8' : '#528874';
@@ -1836,6 +2124,18 @@
       sc.restore();
     }
 
+    if(monster.visit){
+      var visit=monster.visit;
+      sc.save();sc.translate(visit.x,visit.y);sc.scale(visit.side,1);
+      sc.globalAlpha=Math.min(1,visit.life);
+      sc.strokeStyle='#ae9580';sc.lineWidth=3;sc.lineCap='round';
+      sc.beginPath();sc.moveTo(2,-5);sc.lineTo(12,0);sc.lineTo(14,10);sc.stroke();
+      sc.lineWidth=1;
+      for(var digit=0;digit<4;digit++){
+        sc.beginPath();sc.moveTo(14,10+digit);sc.lineTo(20+Math.sin(now*6+digit)*2,11+digit*2);sc.stroke();
+      }
+      sc.restore();
+    }
     // 3. Fuse Boxes (Sekring) + Emissive tracking
     var emissiveBoxes = [];
     for (var fi = 0; fi < fuses.length; fi++) {
@@ -1854,6 +2154,10 @@
       sc.arc(0, 0, 3.6, 0, Math.PI * 2);
       sc.fill();
 
+      if(player.plus&&!fuse.fixed){
+        sc.fillStyle=fuse.id===fuseWanted()?'#ffeea7':'#988880';
+        sc.font='bold 8px monospace';sc.fillText(String(player.order.indexOf(fuse.id)+1),-3,-13);
+      }
       // Welding sparks while channeling fuse
       if (player.channelingFuse === fuse && Math.random() < 0.65) {
         sc.fillStyle = '#ffeab8';
@@ -1930,13 +2234,19 @@
 
     if (monsterVisible) {
       var frameIdx = Math.floor(now * 6) % 2;
-      var jx = Math.sin(Math.floor(now * 6) * 19.3) * 1.4;
-      var jy = Math.cos(Math.floor(now * 6) * 13.7) * 1.2;
-      var crawlReach = frameIdx === 0 ? 4.5 : -2.5;
+      var jx = Math.sin(Math.floor(now * 6) * 19.3) * .65;
+      var jy = Math.cos(Math.floor(now * 6) * 13.7) * .7;
+
 
       sc.save();
       sc.translate(monster.x + jx, monster.y + jy);
 
+      if(monster.feint){
+        sc.save();sc.rotate(Math.atan2(player.y-monster.y,player.x-monster.x));
+        sc.strokeStyle='#bba187';sc.lineWidth=3;sc.lineCap='round';
+        sc.beginPath();sc.moveTo(0,0);sc.lineTo(18,9);sc.lineTo(25,4);sc.stroke();
+        sc.lineWidth=1.4;sc.beginPath();sc.moveTo(25,4);sc.lineTo(36+Math.sin(now*11)*2,2);sc.stroke();sc.restore();
+      }
       // Pooling dark shadow halo on tiles
       var mAura = sc.createRadialGradient(0, 0, 4, 0, 0, 28);
       mAura.addColorStop(0, 'rgba(0, 0, 0, 0.92)');
@@ -1949,41 +2259,58 @@
 
       sc.save();
       sc.rotate(monster.angle);
-      // Wet crimson floor drag trail behind crawling torso
-      sc.fillStyle = 'rgba(110, 16, 24, 0.58)';
-      sc.fillRect(-22, -6, 16, 12);
-
-      // Trailing rusted IV drip pole dragged beside her
-      sc.strokeStyle = '#8b9994';
-      sc.lineWidth = 1.6;
-      sc.beginPath();
-      sc.moveTo(0, 8);
-      sc.lineTo(-17, 13);
-      sc.stroke();
-
-      // Outstretched pale crawling arms alternating at 6 FPS
-      sc.strokeStyle = '#c8ccc6';
-      sc.lineWidth = 2.6;
-      sc.beginPath();
-      sc.moveTo(3, -6);
-      sc.lineTo(13 + crawlReach, -8);
-      sc.moveTo(3, 6);
-      sc.lineTo(13 - crawlReach, 8);
-      sc.stroke();
-
-      // Soiled hospital nurse gown torso stretched flat along tiles
-      sc.fillStyle = '#9aa39c';
-      sc.beginPath();
-      sc.ellipse(-5, 0, 12, 8.5, 0, 0, Math.PI * 2);
-      sc.fill();
-      sc.fillStyle = 'rgba(116, 16, 22, 0.68)';
-      sc.fillRect(-11, -4, 9, 8);
+      // A dragging soaked uniform. Hips lag behind each alternating palm strike.
+      var cadence=monster.profile===watchers[0]?5:monster.profile===watchers[1]?8:6;
+      var stride=monster.stunnedFor?.15*Math.sin(now*24):Math.sin(now*(monster.state==='CHASE'?cadence*1.8:cadence));
+      if(monster.profile===watchers[0]){
+        // The matron sweeps the tiles with the slit beam of a failing penlight.
+        var cone=sc.createLinearGradient(8,0,72,0);
+        cone.addColorStop(0,'rgba(204,193,122,.48)');cone.addColorStop(1,'rgba(193,175,111,0)');
+        sc.fillStyle=cone;sc.beginPath();sc.moveTo(8,0);sc.lineTo(72,-21+stride*10);
+        sc.lineTo(72,21+stride*10);sc.fill();
+      }
+      sc.lineCap='round';
+      sc.strokeStyle='#511613'; sc.lineWidth=4;
+      sc.beginPath();sc.moveTo(-12,-2);sc.quadraticCurveTo(-26,stride*4,-36,-3);sc.stroke();
+      for (var side=-1;side<=1;side+=2) {
+        var elbow=side*(16+stride*3);
+        var wrist=18+side*stride*7;
+        sc.beginPath();sc.moveTo(-8,side*7);
+        sc.lineTo(-3-side*stride*5,elbow);sc.lineTo(wrist,side*13);
+        sc.strokeStyle='#292421';sc.lineWidth=6;sc.stroke();
+        sc.strokeStyle='#ad9884';sc.lineWidth=3.7;sc.stroke();
+        sc.strokeStyle='#e1d8be';sc.lineWidth=1;sc.stroke();
+        sc.fillStyle='#94897b';sc.beginPath();sc.ellipse(wrist+1,side*13,4,3,0,0,Math.PI*2);sc.fill();
+        for(var digit=0;digit<5;digit++){
+          sc.beginPath();sc.moveTo(wrist,side*13);
+          sc.lineTo(wrist+4,side*(9+digit*2));sc.lineTo(wrist+7+digit%2*2,side*(8+digit*2.3));
+          sc.strokeStyle='#ac9e87';sc.lineWidth=1.2;sc.stroke();
+        }
+        // Bare heels twisted out beneath the hem.
+        sc.strokeStyle='#968471';sc.lineWidth=3;
+        sc.beginPath();sc.moveTo(-21,side*3);sc.lineTo(-29,side*5+stride*3);sc.lineTo(-31,side*9+stride*3);sc.stroke();
+      }
+      var cotton=sc.createLinearGradient(0,-11,0,11);
+      cotton.addColorStop(0,'#444336'); cotton.addColorStop(.3,'#bab5a2');cotton.addColorStop(.7,'#878275');cotton.addColorStop(1,'#39352f');
+      sc.fillStyle=cotton;sc.beginPath();sc.moveTo(-2,-10);sc.lineTo(-14,-6);
+      sc.lineTo(-26,-10+stride*2);sc.lineTo(-25,9+stride*2);sc.lineTo(-12,6);sc.lineTo(0,10);sc.fill();
+      sc.strokeStyle='#706c60';sc.lineWidth=.8;
+      for(var fold=-2;fold<3;fold++){
+        sc.beginPath();sc.moveTo(-12,fold*1.7);sc.lineTo(-25,fold*3.5+stride*2);sc.stroke();
+      }
+      sc.fillStyle='rgba(82,10,13,.68)';
+      sc.beginPath();sc.ellipse(-17,-3,6,3,.28,0,6.29);sc.fill();
+      // Broken infusion tube still cuffed to the wrist.
+      sc.strokeStyle='#76654c';sc.lineWidth=.9;sc.beginPath();sc.moveTo(14+stride*7,14);
+      sc.bezierCurveTo(8,23,-21,10,-27,22);sc.stroke();
       sc.restore();
 
       // Uncanny 2-frame anatomical Suster portrait (upright for horrifying instant recognition in beam!)
       if (susterFrames.length > 0) {
         var sp = susterFrames[monster.state === 'CHASE' ? (frameIdx === 0 ? 1 : 2) : frameIdx];
-        sc.drawImage(sp, -14, -18, 28, 34);
+        sc.translate(Math.cos(monster.angle)*4,Math.sin(monster.angle)*4);
+        sc.rotate(stride*.11+(monster.profile===watchers[1]?-.34:monster.profile===watchers[2]?.22:0));
+        sc.drawImage(sp, -15, -19, 30, 37);
       }
 
       sc.restore();
@@ -1998,16 +2325,20 @@
       sc.ellipse(0, 3, 9.5, 6.5, 0, 0, Math.PI * 2);
       sc.fill();
       sc.rotate(player.angle);
-      sc.fillStyle = '#48685c';
-      sc.beginPath();
-      sc.ellipse(0, 0, 6.5, 9.5, 0, 0, Math.PI * 2);
-      sc.fill();
-      sc.fillStyle = '#d4dcd6';
-      sc.beginPath();
-      sc.arc(1, 0, 4.8, 0, Math.PI * 2);
-      sc.fill();
-      sc.fillStyle = '#f2dca0';
-      sc.fillRect(5, 3, 5, 2.2);
+      // Stained cotton scrubs. A moving elbow keeps the torch ahead of the body.
+      var gait = player.moving ? Math.sin(now*11)*1.4 : Math.sin(now*2)*.35;
+      sc.fillStyle='#1e322d';sc.fillRect(-7,-7,9,14);
+      sc.fillStyle='#456c61';
+      sc.beginPath();sc.ellipse(-2,0,5.5,9,0,0,Math.PI*2);sc.fill();
+      sc.fillStyle='#25443a';sc.fillRect(-3,-7,2,14);
+      sc.fillStyle='#7d9986';sc.fillRect(-2,-8,6,3);sc.fillRect(-2,6,9,3);
+      sc.fillStyle='#b99778';sc.fillRect(5,5,4,3);sc.fillRect(3+gait,-8,3,3);
+      sc.fillStyle='#232827';sc.fillRect(6,4,6,4);
+      sc.fillStyle='#ffefc0';sc.fillRect(11,4,2,4);
+      sc.fillStyle='#ab8166';sc.beginPath();sc.ellipse(2,0,4,4.7,0,0,Math.PI*2);sc.fill();
+      sc.fillStyle='#211e1a';sc.beginPath();sc.ellipse(.5,0,4.5,4.7,0,0,Math.PI*2);sc.fill();
+      sc.fillStyle='#53483b';sc.fillRect(-2,-3,4,1);
+      sc.fillStyle='#d8e4d3';sc.fillRect(5,-2,1.3,4);
       sc.restore();
     }
 
@@ -2034,16 +2365,37 @@
         beamCy: beamCy,
         beamRadius: player.hiding ? 70 : (hardMode ? 128 : 154),
         beamPower: player.hiding ? 0.55 : 1.18,
-        ambient: hardMode ? 0.16 : 0.25,
+        ambient: hardMode ? 0.22 : 0.32,
         flash: flashBoost,
         darkBlind: darkBlind,
         panic: currentTension,
-        chromaShift: currentTension > 0.52 ? 1 : 0,
+        chromaShift: currentTension > 0.85 ? 1 : 0,
         emissiveBoxes: emissiveBoxes,
         time: now
       });
     } else {
       ctx.drawImage(sceneCanvas, 0, 0);
+    }
+
+    // Pools of failing fluorescent light leave dim visual anchors beyond the torch.
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    FLUORESCENT_LAMPS.forEach(function(lamp) {
+      var x = lamp.x - camera.x, y = lamp.y - camera.y;
+      if(x < -55 || y < -55 || x > VIEW_W+55 || y > VIEW_H+55) return;
+      var fading = dist(lamp.x,lamp.y,monster.x,monster.y)<110;
+      var pool = ctx.createRadialGradient(x,y,1,x,y,55);
+      pool.addColorStop(0, fading?'rgba(121,34,24,.29)':'rgba(81,142,133,.19)');
+      pool.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.globalAlpha = .7 + Math.sin(now*(fading?13:3)+lamp.phase)*.28;
+      ctx.fillStyle = pool; ctx.fillRect(x-55,y-55,110,110);
+    });
+    ctx.restore();
+
+    // One mint stitch on the armband for each remaining insulated repair.
+    if (!player.hiding && player.insulators) {
+      ctx.fillStyle = '#95ffc9';
+      for (var tape = 0; tape < player.insulators; tape++) ctx.fillRect(px - 6 + tape * 5, py + 13, 3, 2);
     }
 
     // 12. Subtle emerald compass chevron toward Lift Darurat once all 3 fuses restored
@@ -2085,7 +2437,7 @@
 
   function applyWallOccludedLighting(now) {
     lightCtx.globalCompositeOperation = 'source-over';
-    lightCtx.fillStyle = hardMode ? 'rgba(2, 4, 4, 0.90)' : 'rgba(2, 5, 4, 0.81)';
+    lightCtx.fillStyle = hardMode ? 'rgba(2, 4, 4, 0.82)' : 'rgba(2, 5, 4, 0.66)';
     lightCtx.fillRect(0, 0, VIEW_W, VIEW_H);
 
     var px = player.x - camera.x;
@@ -2093,7 +2445,7 @@
     lightCtx.globalCompositeOperation = 'destination-out';
 
     // Personal soft aura
-    var auraR = player.hiding ? 32 : 54;
+    var auraR = player.hiding ? 38 : 74;
     var auraGrad = lightCtx.createRadialGradient(px, py, 6, px, py, auraR);
     auraGrad.addColorStop(0, 'rgba(0,0,0,0.95)');
     auraGrad.addColorStop(1, 'rgba(0,0,0,0)');
@@ -2106,13 +2458,15 @@
     if (!player.hiding) {
       var coneHalf = hardMode ? 0.50 : 0.62;
       var coneDist = hardMode ? 172 : 206;
-      var rayCount = 28;
+      var rayCount = 42;
       lightCtx.save();
       lightCtx.beginPath();
       lightCtx.moveTo(px, py);
+      var rim = [];
       for (var i = 0; i <= rayCount; i++) {
         var ang = player.angle - coneHalf + (i / rayCount) * coneHalf * 2;
         var hit = castWallRay(player.x, player.y, ang, coneDist);
+        if (hit.hit) rim.push({x:px + Math.cos(ang)*hit.dist, y:py + Math.sin(ang)*hit.dist, d:hit.dist});
         lightCtx.lineTo(
           (player.x + Math.cos(ang) * hit.dist) - camera.x,
           (player.y + Math.sin(ang) * hit.dist) - camera.y
@@ -2125,6 +2479,13 @@
       beamGrad.addColorStop(1, 'rgba(0,0,0,0)');
       lightCtx.fillStyle = beamGrad;
       lightCtx.fill();
+      // Spill onto the wall itself, stopping before the next tile.
+      lightCtx.fillStyle='rgba(0,0,0,.26)';
+      for(var edge=0;edge<rim.length;edge++){
+        var impact = rim[edge];
+        if (impact.d > 148) continue;
+        lightCtx.beginPath();lightCtx.arc(impact.x,impact.y,7,0,Math.PI*2);lightCtx.fill();
+      }
       lightCtx.restore();
     }
 
@@ -2483,7 +2844,8 @@
     // 8. Update Sight-Jack HUD Intel (authentic lowercase Indonesian)
     dom.sjRoomLabel.textContent = 'MATA ENTITAS: ' + getRoomName(monster.x, monster.y);
     var sigPct = clamp(Math.round((1 - dP / 440) * 100), 12, 99);
-    dom.sjSignal.textContent = 'SINYAL ' + sigPct + '%';
+    dom.sjSignal.textContent = canReverseLink() ? 'LEPAS SEKARANG' :
+      (sightJackHeat > .36 && player.reverseCharge && dP <= 210 ? 'TERLAMBAT' : 'SINYAL ' + sigPct + '%');
 
     dom.sjCrosshair.classList.toggle('locked', playerCenteredInSJ || staringAtHidingCurtain);
     dom.sjAlertText.classList.toggle('danger', playerVisibleInSJ || staringAtHidingCurtain || sightJackOverloaded);
@@ -2500,7 +2862,7 @@
       }
     } else if (staringAtHidingCurtain) {
       dom.sjAlertText.textContent = monster.sawPlayerHide
-        ? 'dia tahu kamu di balik tirai itu.'
+        ? 'dia tahu kamu di sana.'
         : 'dia berhenti menatap tiraimu. jangan bergerak.';
       if (!sightJackSelfShocked) {
         sightJackSelfShocked = true;
@@ -2519,6 +2881,10 @@
     } else {
       dom.sjAlertText.textContent = 'merayap pelan menyusuri ubin koridor.';
     }
+    if(monster.feint&&!canReverseLink())dom.sjAlertText.textContent='dia menoleh palsu. putuskan pandangan!';
+    else if (canReverseLink()) dom.sjAlertText.textContent = 'LEPAS SEKARANG untuk membutakan suster';
+    else if (player.reverseCharge && !player.hiding && !monster.stunnedFor && sightJackHeat <= .36 && dP <= 210)
+      dom.sjAlertText.textContent = 'tahan sebentar untuk membalik tautan…';
   }
 
   // =========================================================================
@@ -2536,7 +2902,13 @@
       if (susterFrames.length > 0) {
         var z = 1.0 + (scareTimer / 0.35) * 0.22;
         var dw = 116 * z, dh = 148 * z;
-        sc.drawImage(susterFrames[0], (W - dw) * 0.5, (H - dh) * 0.46, dw, dh);
+        var attack=scareTimer/.35;
+        var side=monster.profile===watchers[1]?-1:monster.profile===watchers[2]?1:0;
+        sc.save();
+        sc.translate(W*.5+side*55*(1-attack),H*.46+Math.pow(1-attack,2)*43);
+        sc.rotate(side*(1-attack)*.63);
+        sc.drawImage(susterFrames[attack>.76?2:0],-dw/2,-dh*.46,dw,dh);
+        sc.restore();
       }
       if (window.HorrorArtisanal) {
         window.HorrorArtisanal.renderNightPass(sceneCtx, ctx, outImg, {
@@ -2577,6 +2949,7 @@
   }
 
   function loop(now) {
+    if (window.Malam?.frame && !window.Malam.frame(now)) { rafId = requestAnimationFrame(loop); return; }
     if (!lastFrameTime) lastFrameTime = now;
     var dt = Math.min(0.05, Math.max(0, (now - lastFrameTime) / 1000));
     lastFrameTime = now;
@@ -2699,7 +3072,7 @@
     });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (evt) {
       dom.btnSightjack.addEventListener(evt, function () {
-        setSightJackActive(false);
+        setSightJackActive(false, evt!=='pointerup');
       });
     });
 
@@ -2962,7 +3335,7 @@
         monster.waitTimer = 3.5;
         monster.path = [];
         camera.x = clamp(player.x - VIEW_W / 2, 0, WORLD_W - VIEW_W);
-        camera.y = clamp(player.y - VIEW_H / 2, 0, WORLD_H - VIEW_H);
+        camera.y = clamp(player.y - VIEW_H / 2, -32, WORLD_H - VIEW_H + 48);
       },
       triggerScarePreview: function () {
         triggerGameOver('kedua tangannya mencengkeram pergelangan kakimu dan menyeretmu mundur ke kamar mayat.');

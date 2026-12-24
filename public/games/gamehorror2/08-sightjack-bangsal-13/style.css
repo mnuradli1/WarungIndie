@@ -1292,3 +1292,10 @@ html, body {
     font-size: 9.5px;
   }
 }
+
+#btn-sightjack.reverse-ready {
+  color:#e7fff3; border-color:#adffdb; background:#135037;
+  box-shadow:0 0 18px #7acba746;
+}
+#btn-sightjack.reverse-ready .tac-sub { color:#fff; font-weight:bold; }
+#btn-sightjack.reverse-ready .tac-bar { background:#9df9cd; }

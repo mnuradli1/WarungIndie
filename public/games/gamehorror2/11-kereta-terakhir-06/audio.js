@@ -680,6 +680,7 @@
     // Pneumatic sliding carriage door clank + air hiss + ribbed floor steps
     playDoorSlide: function () {
       if (!this.init() || this.muted || this.paused) return;
+      if (this.proAudio) this.proAudio.playFoley('gesek', 0.17, 0.4);
       var now = this.ctx.currentTime;
 
       var osc = this.ctx.createOscillator();
@@ -776,6 +777,7 @@
     // Soft tactile relay click (replaces electronic beep)
     playFocusClick: function (on) {
       if (!this.init() || this.muted || this.paused || !this.noiseBuffer) return;
+      if (this.proAudio) this.proAudio.playFoley('radio', 0.08);
       var now = this.ctx.currentTime;
       var src = this.ctx.createBufferSource();
       src.buffer = this.noiseBuffer;
@@ -795,6 +797,7 @@
     // Pressurized emergency brake hiss + steel wheel screech + Subuh relief
     playEmergencyBrake: function () {
       if (!this.init() || this.muted || this.paused) return;
+      if (this.proAudio) this.proAudio.playFoley('kunci', 0.31, -0.5, 0.79);
       var now = this.ctx.currentTime;
 
       if (this.noiseBuffer) {

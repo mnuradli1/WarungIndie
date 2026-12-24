@@ -95,8 +95,7 @@
             (el.classList.contains('active') || getComputedStyle(el).display !== 'none');
           if (visible && !firedMap[sel]) {
             firedMap[sel] = true;
-            var txt = (el.textContent || '').slice(0, 120);
-            var isWin = /victory|win/i.test(sel) || /selamat|subuh|lolos|selesai|menang|true ending|rem darurat/i.test(txt);
+            var isWin = el.matches('#screen-victory, #screen-win, .victory, .good');
             if (isWin) trackWin({ screen: sel });
             else trackGameOver({ screen: sel });
           } else if (!visible) {

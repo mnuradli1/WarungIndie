@@ -51,7 +51,8 @@
   var ENDING_META = [
     { id: 'subuh_selamat', label: 'Subuh Pos 04' },
     { id: 'arsip_bersih', label: 'Mata Elang' },
-    { id: 'jumat_kliwon', label: 'Jumat Kliwon' }
+    { id: 'jumat_kliwon', label: 'Jumat Kliwon' },
+    { id:'arsip_warga', label:'Pos 01' }
   ];
 
   // --- OFFSCREEN BUFFERS & BAKED SURFACES ---
@@ -411,7 +412,8 @@
       // Mossy stone well rim (Sumur Tua)
       g.save();
       g.beginPath();
-      g.rect(78, 144, 84, 58);
+      g.moveTo(78,144);g.lineTo(162,144);g.lineTo(162,193);
+      g.quadraticCurveTo(120,211,78,193);g.closePath();
       g.clip();
       g.drawImage(plaster, 0, 0);
       g.fillStyle = 'rgba(18, 30, 22, 0.32)';
@@ -655,6 +657,144 @@
 
       return c;
     })();
+    backdrops.slice(0,6).forEach(weatherFeed);
+  }
+
+  // The same house seen through six fixed lenses. Bake fine detail once, before rain and signal loss.
+  function weatherFeed(canvas, cam) {
+    var g=canvas.getContext('2d');
+    var seed=1847+cam*71;
+    function rnd(){seed=seed*16807%2147483647;return seed/2147483647;}
+    function line(x,y,z,v,c,w){
+      g.strokeStyle=c;g.lineWidth=w||1;g.beginPath();g.moveTo(x,y);g.lineTo(z,v);g.stroke();
+    }
+    function bloom(x,y,r,power) {
+      var glow=g.createRadialGradient(x,y,0,x,y,r);
+      glow.addColorStop(0,'rgba(193,216,183,'+power+')');
+      glow.addColorStop(.4,'rgba(128,166,135,'+power*.54+')');
+      glow.addColorStop(1,'rgba(86,118,96,0)');
+      g.fillStyle=glow;g.fillRect(x-r,y-r,2*r,2*r);
+    }
+    // Branching canopy with broken leaf masses and ragged margins.
+    function branch(x,y,d,a,n) {
+      var u=x+Math.cos(a)*d,v=y+Math.sin(a)*d;
+      line(x,y,u,v,'#090e0a',n*.7+.4);
+      if(n>0){
+        branch(u,v,d*(.6+rnd()*.32),a-.15-rnd()*.55,n-1);
+        branch(u,v,d*(.6+rnd()*.3),a+.1+rnd()*.55,n-1);
+      }else{
+        for(var i=0;i<16;i++){
+          var angle=rnd()*6.28,dist=rnd()*14;
+          g.fillStyle=i%3?'#09130def':'#314638bf';
+          g.beginPath();g.ellipse(u+Math.cos(angle)*dist,v+Math.sin(angle)*dist,1+rnd()*3,.5+rnd(),angle,0,6.283);g.fill();
+        }
+      }
+    }
+    g.save();
+    if(cam===0) {
+      g.fillStyle='#141d15';g.fillRect(67,91,106,85);
+      // Lane beyond the locked gate, an upstairs light, and a second, distant gate.
+      bloom(119,123,61,.48);
+      g.fillStyle='#17251e';g.beginPath();g.moveTo(67,95);g.lineTo(112,119);g.lineTo(112,146);g.lineTo(67,176);g.fill();
+      g.fillStyle='#14231b';g.beginPath();g.moveTo(173,88);g.lineTo(128,119);g.lineTo(128,146);g.lineTo(173,176);g.fill();
+      for(var i=0;i<6;i++){
+        var dx=i*7;
+        line(112-dx,119-dx*.55,112-dx,146+dx*.64,'#0a120e',2);
+        line(128+dx,119-dx*.66,128+dx,146+dx*.64,'#0b110d',2);
+        line(113+i*3,126,113+i*3,146,'#334036');
+      }
+      g.fillStyle='#829882';g.fillRect(146,108,11,16);
+      line(152,108,152,124,'#101510',2);
+      branch(0,144,50,-1.3,5);branch(241,85,42,-2.7,5);
+      bloom(177,52,51,.57);
+      // A warped hand-painted arch and an abandoned bicycle leaning into the verge.
+      g.save();g.translate(118,78);g.rotate(-.028);
+      g.fillStyle='#132216';g.fillRect(-63,-7,126,16);
+      g.strokeStyle='#637862';g.strokeRect(-61,-5,122,12);
+      g.fillStyle='#9aac8e';g.font='bold 8px monospace';g.textAlign='center';g.fillText('GANG MELATI  •  RT 04',0,4);
+      g.restore();
+      for(var axle=0;axle<2;axle++) {
+        var hub=13+axle*33;
+        g.beginPath();g.arc(hub,178,13,0,Math.PI*2);g.lineWidth=2.5;g.strokeStyle='#080d09';g.stroke();
+        for(var spoke=0;spoke<12;spoke++)line(hub,178,hub+12*Math.cos(spoke*.524),178+12*Math.sin(spoke*.524),'#364537',.5);
+      }
+      line(13,178,21,162,'#0a0f0b',2);line(21,162,31,178,'#0a0f0b',2);line(31,178,13,178,'#0a0f0b',2);
+      line(31,178,39,161,'#0a0f0b',2);line(37,153,46,178,'#0a0f0b',2);line(37,153,45,150,'#0a0f0b',2);
+      line(17,159,24,159,'#0a0f0b',3);line(21,162,39,161,'#0a0f0b',2);
+      for(var x=45;x<196;x+=131){
+        line(x,86,x,176,'#94aa8d',1.6);line(x+17,86,x+17,176,'#0d1811',4);
+        for(var drip=0;drip<31;drip++){
+          var xx=x+rnd()*19;line(xx,86,xx,92+rnd()*59,'rgba(15,23,15,.30)',rnd()*1.7);
+        }
+        g.fillStyle='#0d1b13';g.fillRect(x+2,104,14,9);
+        g.fillStyle='#a6b9a1';g.font='bold 7px monospace';g.fillText(x===45?'RT':'04',x+5,111);
+      }
+    } else if(cam===1||cam===2){
+      bloom(160,107,84,.36);
+      branch(-8,164,76,-1.35,6);branch(249,157,61,-1.83,6);
+      for(var l=0;l<44;l++){
+        var left=rnd()*230, h=56+rnd()*78;
+        if(cam===2&&left>64&&left<163)continue;
+        g.strokeStyle='#0a130d';g.lineWidth=.4+rnd()*1.4;
+        g.beginPath();g.moveTo(left,20);g.quadraticCurveTo(left-8,70,left+3,h);g.stroke();
+      }
+      if(cam===2){
+        for(var row=0;row<5;row++){
+          var yy=158+row*9;
+          g.beginPath();g.moveTo(79,yy-7);g.quadraticCurveTo(120,yy+6,161,yy-7);g.strokeStyle='#18231a';g.stroke();
+          for(var brick=0;brick<5;brick++){
+            var bx=83+brick*16+(row%2)*7;
+            var by=yy-Math.pow((bx-120)/41,2)*6;
+            line(bx,by,bx,by+8,'#1e2f23');
+          }
+        }
+      }
+    } else if(cam===3){
+      bloom(120,102,52,.44);
+      for(var s=-1;s<=1;s+=2) {
+        for(var c=0;c<7;c++) {
+          var size=36+c*c*2.4;
+          line(120+s*size,131-size,120+s*size,159+size,'#111915',1+c*.5);
+        }
+        line(120+s*32,112,120+s*120,72,'#78917c');
+        line(120+s*32,174,120+s*120,232,'#1a2b20',5);
+      }
+      g.fillStyle='#a1b59b';g.fillRect(105,195,30,2);
+      g.fillStyle='#090f0b';g.fillRect(112,191,6,7);g.fillRect(125,192,5,6);
+    }else if(cam===4){
+      // Venetian slats. A single gap faces the rocker.
+      bloom(138,106,66,.52);
+      for(var v=0;v<12;v++){
+        if(v===7||v===8)continue;
+        line(103,75+v*6,183,77+v*6,'#14251a',4);
+      }
+      for(var lattice=0;lattice<5;lattice++)line(104+lattice*19,76,104+lattice*19,146,'#0b130d',2);
+      for(var tile=0;tile<13;tile++)line(120+(tile-6)*17,178,120+(tile-6)*26,242,'#172419',1);
+      branch(240,220,40,-1.74,4);
+    }else{
+      bloom(146,121,80,.45);
+      g.fillStyle='#15251b';g.fillRect(126,104,59,52);
+      g.fillStyle='#233827';g.fillRect(135,114,20,35);
+      for(var slat=0;slat<5;slat++)line(137+slat*4,115,137+slat*4,148,'#080f09');
+      branch(237,203,70,-1.82,6);
+      for(var strip=0;strip<7;strip++)line(strip*10,58,strip*10,197,'#101814',.8);
+    }
+    // Ceramic glare and the grain of the wet ground.
+    for(var j=0;j<1400;j++){
+      var px=rnd()*W,py=178+rnd()*59;
+      var shine=Math.exp(-Math.pow((px-(cam===0?175:124))/23,2));
+      g.fillStyle=j%3?'rgba(179,207,177,'+(.07+shine*.42)*rnd()+')':'rgba(3,8,5,.44)';
+      g.fillRect(px,py,.6+rnd()*(2+shine*13),.45+rnd());
+    }
+    for(var clump=0;clump<95;clump++){
+      var base=rnd()*W;
+      if(base>54&&base<185)continue;
+      var ground=174+rnd()*56;
+      for(var blade=0;blade<7;blade++){
+        line(base,ground,base+rnd()*12-6,ground-3-rnd()*17,blade%3?'#0a150dec':'#41563abb',.4+rnd());
+      }
+    }
+    g.restore();
   }
 
   // --- GAME STATE ---
@@ -820,6 +960,10 @@
         cooldown: ext ? 38 : 56
       },
 
+      pursuit:{seen:[0,0,0,0,0,0],fixed:0,tracked:0,glances:0,tail:0,trace:null},
+      watch:{wait:15, event:null, resolved:0, failed:0, previous:-1, moved:0, serial:0},
+      vhs: { clip:null, clean:0, source:-1, used:0, count:0, playUntil:0, recording:null },
+      patrol: { hour: -1, seen: 0, dwell: 0, cam: -1, completed: 0 },
       stats: {
         repelled: 0,
         kentonganRepelled: 0,
@@ -887,7 +1031,7 @@
           dom.metaRecordNote.textContent = 'jumat kliwon: rekor ' + pad2(bHE) + ':' + pad2(bME) + '. belum ada penjaga yang pulang.';
         }
       } else if (save.wins > 0) {
-        dom.metaRecordNote.textContent = 'catatan pos: ' + save.wins + 'x sampai subuh • ' + save.endings.length + '/3 arsip terbuka.';
+        dom.metaRecordNote.textContent = 'catatan pos: ' + save.wins + 'x sampai subuh • ' + save.endings.length + '/4 arsip terbuka.';
       } else {
         var bH = Math.floor(save.bestMinutes / 60);
         var bM = save.bestMinutes % 60;
@@ -923,6 +1067,44 @@
     }
   }
 
+  // Three pre-switch fields retained by the recorder. They belong to this shift alone.
+  function retainFeed(cam) {
+    if (!state.running || state.switchStaticTimer > 0 || state.resettingTimer > 0) return;
+    if (!state.tape) state.tape = { bank: [], head: 0, cam: -1, stamp: -1 };
+    var tape = state.tape;
+    if (tape.cam !== cam) {
+      tape.cam = cam;
+      tape.head = 0;
+      tape.stamp = -1;
+    }
+    if (state.elapsed - tape.stamp < .14) return;
+    tape.stamp = state.elapsed;
+    var slot = tape.head++ % 3;
+    var field = tape.bank[slot] || (tape.bank[slot] = createOffscreen(W,H));
+    field.getContext('2d').drawImage(dom.ctx.canvas,0,0);
+  }
+
+  function replayFault(ctx) {
+    var fault = state.tapeFault;
+    if (!fault) return;
+    var age = state.elapsed - fault.start;
+    if (age > .96) { state.tapeFault = null; return; }
+    if (age < .26 || state.gamelan.phase !== 'idle' || state.windowThreat.active || state.resettingTimer > 0) return;
+    var field = fault.frames[Math.floor((age-.26)*7) % fault.frames.length];
+    // Only the outer part of the picture is lost. The live center stays actionable.
+    ctx.save();
+    ctx.globalAlpha = Math.min(.92,(.96-age)*5);
+    ctx.translate(8,115);
+    ctx.fillStyle = '#020704';ctx.fillRect(-2,-11,74,68);
+    ctx.font='bold 7px monospace';ctx.fillStyle='#dbbc82';
+    ctx.fillText('ULANG  '+CAMERAS[fault.cam].id,1,-3);
+    for (var line=0;line<11;line++) {
+      var slip = line===Math.floor(age*30)%11 ? 3 : 0;
+      ctx.drawImage(field,0,42+line*17,W,17,slip,line*5,70,5);
+    }
+    ctx.restore();
+  }
+
   function selectCamera(idx) {
     if (!state || !state.running || state.paused || state.ended || state.scare.active) return;
     if (idx < 0 || idx >= CAMERAS.length) return;
@@ -936,6 +1118,20 @@
 
     Audio.haptic(12);
     if (state.currentCam !== idx) {
+      var tape=state.tape;
+      var disturbed = [state.anomaly,state.stalker,state.prowler].some(function (threat) {
+        return threat.active && threat.cam === state.currentCam;
+      });
+      state.tapeFault = null;
+      if (state.monitorOn && tape && tape.cam===state.currentCam && tape.head && disturbed) {
+        var fault={frames:[],cam:tape.cam,start:state.elapsed};
+        for (var i=0;i<Math.min(3,tape.head);i++) {
+          var saved=createOffscreen(W,H);
+          saved.getContext('2d').drawImage(tape.bank[(tape.head+2-i)%3],0,0);
+          fault.frames.push(saved);
+        }
+        state.tapeFault=fault;
+      }
       state.currentCam = idx;
       state.switchStaticTimer = 0.18;
       Audio.playCamSwitch();
@@ -1185,15 +1381,23 @@
       : 'tok... tok... ada yang mengetuk kaca jendela ' + sideTxt + '.', 'alert');
   }
 
+  window.Malam?.incident?.(function(e){
+    if(!state?.running||state.ended||state.gamelan.phase!=='idle'||state.windowThreat.active)return;
+    state.pursuit.trace={cam:state.currentCam,until:state.elapsed+(e.rare?3.4:1.6),index:e.index};
+    if(e.rare&&!state.watch.event)state.watch.wait=Math.min(3,state.watch.wait);
+  });
   function updateThreats(dt) {
     var hour = getCurrentHourIndex(state.elapsed);
-    var extMult = state.extreme ? 1.26 : 1.0;
+    var extMult = state.nightmare ? 1.38 : state.extreme ? 1.26 : 1.0;
     var pace = (1 + hour * 0.16) * extMult;
     var stareLimit = state.extreme ? 2.9 : 3.5;
 
     // 1. SOSOK PUTIH (Pocong / Kuntilanak: CAM 02 -> CAM 01/04 -> CAM 06 -> Window)
-    var st = state.stalker;
+    var st = state.stalker, ai=state.pursuit;
+    var watching=state.monitorOn&&state.viewMode==='cctv'&&state.switchStaticTimer<=0&&state.resettingTimer<=0;
+    if(watching)ai.seen[state.currentCam]+=dt;
     if (!st.active) {
+      ai.fixed=0;
       st.cooldown -= dt * extMult;
       if (st.cooldown <= 0) {
         st.active = true;
@@ -1207,11 +1411,28 @@
         }
       }
     } else {
-      st.stepTimer -= dt;
+      // A clean live feed pins it in place. Repeatedly cutting away costs time.
+      if(watching&&st.cam===state.currentCam){
+        ai.fixed+=dt;
+        ai.tracked+=dt;
+        if(ai.fixed>=3.5&&ai.fixed-dt<3.5)setTicker('Pak, jangan tatap terus. Dia memegang kabelnya. Sorot sekarang!', 'alert');
+        if(ai.fixed>3.5)state.power=Math.max(0,state.power-2*dt);
+      }else{
+        if(ai.fixed>.25){
+          ai.glances++;
+          ai.tail=1.4;
+        }
+        ai.fixed=0;
+        ai.tail=Math.max(0,ai.tail-dt);
+        var haste=ai.tail>0?1.45+(window.Malam?.pressure||0)*.5:1;
+        st.stepTimer-=dt*haste;
+      }
       if (st.stepTimer <= 0) {
         if (st.stage === 1) {
           st.stage = 2;
-          st.cam = Math.random() < 0.5 ? 0 : 3;
+          // The less checked avenue leads to the rear window.
+          st.cam=st.cam===0?3:st.cam===3?0:ai.seen[0]===ai.seen[3]?
+            (Math.random()<.5?0:3):(ai.seen[0]<ai.seen[3]?0:3);
           st.vocalPlayed = false;
           st.stepTimer = Math.max(7.0, (14.0 - hour * 1.2) / extMult);
           Audio.playStaticBurst(0.14, 0.12);
@@ -1238,10 +1459,10 @@
     if (!pr.active) {
       pr.cooldown -= dt * extMult;
       if (pr.cooldown <= 0 && state.elapsed > 26 && state.gamelan.phase === 'idle') {
-        var candidates = [0, 1, 3, 5].filter(function (c) { return c !== st.cam; });
+        var candidates = [0, 1, 3, 5].filter(function (c) { return c !== st.cam && c !== state.anomaly.cam; });
         pr.active = true;
         pr.kind = Math.random() < 0.58 ? 'genderuwo' : 'shadow';
-        pr.cam = candidates[Math.floor(Math.random() * candidates.length)] || 3;
+        pr.cam = candidates[Math.floor(Math.random() * candidates.length)];
         pr.patience = Math.max(12, (20 - hour * 1.5) / extMult);
         pr.vocalPlayed = false;
         setTicker('bayangan tinggi gelap terlihat di ' + CAMERAS[pr.cam].id.toLowerCase() + '. pukul kentongan.', 'warn');
@@ -1417,6 +1638,229 @@
   }
 
   // --- SIMULATION TICK ---
+  // Log one clean second per feed. This gives quiet stretches a reason to scan.
+  var plaques=['RT 04','RW 02','SUMUR','BLOK C','NO 16','POS 04'];
+  var altered=['RT 00','RW 20','KUBUR','BLOK 0','NO 91','POS 01'];
+  var watchNotes=[
+    'Pak RT, tulisan di papan itu nama gang sebelum kebakaran. Yang masih ingat cuma Bapak.',
+    'Tapaknya makin kecil, Pak. Yang satu ini pas seukuran kaki anak saya.',
+    'Saya kenal orangnya. Kemarin saya yang ikut ngangkat kerandanya.'
+  ];
+  function watchQuiet(){
+    return state.running&&!state.ended&&!state.scare.active&&!state.paused&&!state.blackout&&
+      !state.windowThreat.active&&state.gamelan.phase==='idle';
+  }
+  function watchTick(dt){
+    if(!watchQuiet())return;
+    var w=state.watch;
+    if(!w.event){
+      if((w.wait-=dt)>0||state.elapsed>TOTAL_SHIFT_SECONDS-10)return;
+      var index=(w.previous+1+Math.floor(Math.random()*5))%6;
+      var kind=(w.serial+Math.floor(Math.random()*2))%3;
+      w.serial++;
+      w.event={cam:index,other:(index+1+Math.floor(Math.random()*5))%6,kind:kind,
+        life:state.nightmare?15:state.extreme?19:24, drift:state.nightmare?6:10,lock:0,
+        variant:Math.floor(Math.random()*3),moved:false,verified:0};
+      w.previous=index;
+      setTicker('Pak, coba cek plang ronda. Ada yang beda. Cari di dua kamera yang ditandai.', 'warn');
+      return;
+    }
+    var ev=w.event;
+    if(state.plus&&state.currentCam===ev.other&&state.switchStaticTimer<=0&&state.resettingTimer<=0&&
+       state.monitorOn&&state.viewMode==='cctv')ev.verified=Math.min(1,ev.verified+dt);
+    ev.lock=Math.max(0,ev.lock-dt);
+    ev.life-=dt;
+    if(ev.life<=0){
+      w.failed++;
+      w.wait=12;
+      w.event=null;
+      state.sanity=Math.max(0,state.sanity-(state.nightmare?13:7));
+      setTicker('Laporan ditutup. Ada bekas jari baru di sisi dalam kaca pos.', 'warn');
+      if(!state.sanity)beginScare('anomaly_ignore','Laporan Warga Terabaikan','shadow');
+    }else if(!ev.moved && (ev.drift-=dt)<=0){
+      ev.moved=true;
+      w.moved++;
+      ev.verified=0;
+      ev.origin=ev.cam;
+      ev.departedAt=state.elapsed;
+      ev.cam=ev.other;
+      ev.other=(ev.cam+2)%6;
+      setTicker('Sebentar, Pak. Sekarang sudah pindah. Cek dua lokasi baru.', 'warn');
+    }
+  }
+  function syncWatch(){
+    var e=state.watch.event, panel=dom.watch;
+    panel.hidden=!e||!watchQuiet()||!state.monitorOn||state.viewMode!=='cctv';
+    if(panel.hidden)return;
+    var lo=Math.min(e.cam,e.other)+1,hi=Math.max(e.cam,e.other)+1;
+    var msg='CAM 0'+lo+' / 0'+hi+' • '+Math.ceil(e.life)+' dtk • '+
+      (e.lock?'cek ulang':state.currentCam===e.cam||state.currentCam===e.other?
+       'asli: '+plaques[state.currentCam]:'cari plang');
+    var locked=state.plus&&e.verified<1;
+    if(locked)msg='Arsip • cek CAM 0'+(e.other+1)+' dulu • '+Math.floor(e.verified*100)+'%';
+    if(dom.watchCaption.textContent!==msg)dom.watchCaption.textContent=msg;
+    var off=locked||e.lock>0||state.switchStaticTimer>0||state.resettingTimer>0||
+      (state.currentCam!==e.cam&&state.currentCam!==e.other);
+    for(var i=1;i<4;i++)panel.children[i].disabled=!!off;
+  }
+  function reportWatch(kind){
+    var w=state.watch,e=w.event;
+    if(!watchQuiet()||!e||(state.plus&&e.verified<1)||dom.watch.hidden||e.lock>0||state.switchStaticTimer>0||
+       state.resettingTimer>0||state.viewMode!=='cctv'||!state.monitorOn)return;
+    if(e.cam===state.currentCam && kind===e.kind){
+      w.resolved++;
+      w.event=null;
+      w.wait=state.nightmare?15:24;
+      state.power=Math.min(100,state.power+4);
+      state.sanity=Math.min(100,state.sanity+6);
+      setTicker(watchNotes[kind],'');
+    }else{
+      w.failed++;
+      e.lock=3;
+      state.sanity=Math.max(0,state.sanity-5);
+      setTicker('Pak, itu rekaman yang biasa. Coba periksa lagi di sekitar papan.', 'warn');
+      if(!state.sanity)beginScare('anomaly_ignore','Salah Identifikasi','shadow');
+    }
+    syncWatch();
+  }
+  function drawPlaque(g,index,t){
+    var e=state.watch.event, hit=e&&e.cam===index;
+    var x=[37,169,44,176,45,179][index],y=[112,131,159,102,124,141][index];
+    g.save();
+    g.translate(x,y);
+    g.rotate(index%2 ? .045 : -.05);
+    g.fillStyle='#202a26';g.fillRect(-2,0,4,55);
+    g.fillStyle='#0b100c';g.fillRect(-21,-9,43,21);
+    g.strokeStyle='#838e7d';g.lineWidth=1;g.strokeRect(-20,-8,41,18);
+    g.fillStyle='#dcdcc6';g.font='bold 9px monospace';g.textAlign='center';
+    if(hit && e.kind===0 && e.variant===1)g.scale(-1,1);
+    g.fillText(hit&&e.kind===0?(e.variant===2?'PULANG':altered[index]):plaques[index],0,4);
+    if(e?.origin===index && state.elapsed-e.departedAt<2.5){
+      // Broken phosphor lines linger at the former address.
+      g.save();
+      g.globalAlpha=(1-(state.elapsed-e.departedAt)/2.5)*.62;
+      g.fillStyle='#d9edd1';
+      for(var trail=0;trail<9;trail++){
+        g.fillRect(-14+Math.sin(t*12+trail)*4,-32+trail*4,22-trail,1);
+      }
+      g.restore();
+    }
+    if(hit&&e.kind===1){
+      for(var i=0;i<3;i++){
+        g.save();g.translate(i*7-6,19+i*10);g.rotate(.55*i-1);
+        g.fillStyle=i===0?'#cdd1c2':'#969f92';
+        g.beginPath();g.ellipse(0,0,5,7,0,0,Math.PI*2);g.fill();
+        for(var f=0;f<5;f++)g.fillRect(f*2.5-6,-6,1.7,-(e.variant===0?2:5+4*Math.sin(f*.75)));
+        g.restore();
+      }
+    }
+    if(hit&&e.kind===2){
+      var ghost=Art.bakePortrait(['pocong','old_woman','kuntilanak'][e.variant],Math.floor(t*3)%2,{w:96,h:124});
+      g.drawImage(ghost,-19+Math.sin(t)*4,-51,35,45);
+    }
+    g.restore();
+  }
+
+  function occupied(cam) {
+    if(state.watch.event?.cam===cam)return true;
+    return [state.stalker,state.prowler,state.anomaly].some(function(s){return s.active && s.cam===cam;});
+  }
+
+  function useDecoy() {
+    if(!state.running || state.ended || state.paused || state.scare.active || !state.monitorOn ||
+       state.viewMode!=='cctv' || state.gamelan.phase!=='idle' || state.windowThreat.active ||
+       state.switchStaticTimer>0 || state.resettingTimer>0) return;
+    var v=state.vhs, cam=state.currentCam, st=state.stalker;
+    if(v.playUntil>state.elapsed) return;
+    if(!v.clip){
+      if(occupied(cam) || v.source!==cam || v.clean<1 || v.used & (1<<cam)) return;
+      var still=createOffscreen(W,H);
+      still.getContext('2d').drawImage(dom.ctx.canvas,0,0);
+      v.clip={source:cam,still:still};
+      setTicker('rekaman kosong siap. cari sosok putih di kamera lain lalu tekan putar.', '');
+    } else if (st.active && st.cam===cam && v.clip.source!==cam && !occupied(v.clip.source)) {
+      var src=v.clip.source;
+      v.recording=v.clip;
+      v.clip=null;
+      v.count++;
+      v.used |= 1<<src;
+      v.playUntil=state.elapsed+1.8;
+      st.cam=src;
+      st.stage=1;
+      st.stepTimer=Math.max(6,14-v.count*1.5);
+      state.pursuit.fixed=state.pursuit.tail=0;
+      st.vocalPlayed=false;
+      state.sanity=Math.min(100,state.sanity+4);
+      Audio.playCamSwitch();
+      setTicker('ia masuk '+CAMERAS[src].id+' mengikuti rekaman. sorot di sana sebelum ia kembali.', 'warn');
+    } else if(!occupied(cam)) {
+      v.clip=null;
+      setTicker('kaset dilepas. pilih kamera kosong lain untuk merekam.', '');
+    }
+    syncUI();
+  }
+
+  function syncDecoy() {
+    var button=dom.vhsDecoy;
+    var cam=state.currentCam, v=state.vhs;
+    var label='REKAM KOSONG';
+    var blocked=false;
+    if(v.playUntil>state.elapsed){label='MEMUTAR VHS';blocked=true;}
+    else if(v.clip){
+      var tag=CAMERAS[v.clip.source].id;
+      if(!occupied(cam)) label='LEPAS '+tag;
+      else if(!state.stalker.active || state.stalker.cam!==cam) {label='KHUSUS PUTIH';blocked=true;}
+      else if(v.clip.source===cam || occupied(v.clip.source)) {label=tag+' TERISI';blocked=true;}
+      else label='PUTAR → '+tag;
+    } else if(v.used & (1<<cam)) {label='UMPAN HABIS';blocked=true;}
+    else if(occupied(cam)) {label='ADA GERAK';blocked=true;}
+    else if(v.source!==cam || v.clean<1) {label='REKAM • '+Math.floor((v.source===cam?v.clean:0)*100)+'%';blocked=true;}
+    button.hidden=state.gamelan.phase!=='idle'||state.windowThreat.active;
+    button.disabled=blocked || state.switchStaticTimer>0 || state.resettingTimer>0;
+    if(button.textContent!==label)button.textContent=label;
+    button.classList.toggle('ready',!!v.clip);
+  }
+
+  function updatePatrol(dt) {
+    var v=state.vhs;
+    if(v.source!==state.currentCam){
+      v.source=state.currentCam;
+      v.clean=0;
+    }
+    if(occupied(v.source) || !state.monitorOn || state.viewMode!=='cctv' ||
+       state.switchStaticTimer>0 || state.resettingTimer>0 || state.gamelan.phase!=='idle' ||
+       state.windowThreat.active || state.elapsed<v.playUntil) v.clean=0;
+    else v.clean=Math.min(1,v.clean+dt);
+    var p = state.patrol;
+    var hour = getCurrentHourIndex(state.elapsed);
+    if (p.hour !== hour) {
+      p.hour = hour;
+      p.seen = p.dwell = 0;
+    }
+    if (p.cam !== state.currentCam) {
+      p.cam = state.currentCam;
+      p.dwell = 0;
+    }
+    var bit = 1 << p.cam;
+    if ((p.seen & bit) || state.viewMode !== 'cctv' || !state.monitorOn ||
+        state.switchStaticTimer > 0 || state.resettingTimer > 0 || state.gamelan.phase !== 'idle') {
+      p.dwell = 0;
+      return;
+    }
+    p.dwell += dt;
+    if (p.dwell >= 1) {
+      p.seen |= bit;
+      if (p.seen === 63) {
+        p.completed++;
+        state.sanity = Math.min(100, state.sanity + 8);
+        if (!state.windowThreat.active && !state.prowler.active && !state.stalker.active && !state.anomaly.active) {
+          setTicker('ronda lengkap • tenang +8. ' + (p.completed === 1
+            ? 'ada tanda tangan lain di bawah namamu.' : 'tanda tangan kedua makin mirip tulisanmu.'), '');
+        }
+      }
+    }
+  }
+
   function updateSimulation(dt) {
     if (!state) return;
     state.animTime += dt;
@@ -1458,6 +1902,7 @@
     if (!state.running || state.paused || state.ended) return;
 
     state.elapsed += dt;
+    updatePatrol(dt);
 
     // Victory at 05:00 Subuh!
     if (state.elapsed >= TOTAL_SHIFT_SECONDS) {
@@ -1556,6 +2001,7 @@
 
     // Update all 5 kampung horror threats
     updateThreats(dt);
+    watchTick(dt);
     if (state.ended || state.scare.active) return;
 
     checkEntityVocalSpot();
@@ -1695,6 +2141,8 @@
     dom.edgeTop.classList.toggle('active', gamelanWarn);
 
     if (showOsd) {
+      syncDecoy();
+      syncWatch();
       var cam = CAMERAS[state.currentCam];
       dom.osdCamId.textContent = cam.id;
       dom.osdCamName.textContent = cam.name;
@@ -1784,6 +2232,11 @@
 
       btn.classList.toggle('active', !inWindow && state.currentCam === i);
       btn.classList.toggle('disabled-view', !state.monitorOn);
+      var logged = !!(state.patrol.seen & (1 << i));
+      btn.classList.toggle('logged', logged);
+      var dwell = !logged && state.patrol.cam === i ? state.patrol.dwell : 0;
+      if (dwell) btn.style.setProperty('--dwell', Math.round(dwell * 100) + '%');
+      else if (btn.style.getPropertyValue('--dwell')) btn.style.removeProperty('--dwell');
       btn.classList.toggle('has-threat', isUrgentCam || gamelanWarn);
       btn.classList.toggle('has-anomaly', !isUrgentCam && isAnomalyCam);
 
@@ -1920,6 +2373,21 @@
 
     // Dynamic per-camera environmental props & anomalies
     drawCameraDynamics(sceneCtx, camIdx, t, lFlash);
+    drawPlaque(sceneCtx,camIdx,t);
+    var trace=state.pursuit.trace;
+    if(trace&&trace.cam===camIdx&&trace.until>state.elapsed){
+      var residual=trace.until-state.elapsed;
+      sceneCtx.save();
+      sceneCtx.globalAlpha=Math.min(.55,residual*.42);
+      var image=Art.bakePortrait('shadow',Math.floor(t*3)%2,{w:96,h:124});
+      var edge=trace.index%2?W-48:-26;
+      // The silhouette breaks into horizontal bands as the tape loses tracking.
+      for(var row=0;row<10;row++){
+        var offset=Math.cos(trace.index+row*3+t*8)*residual*1.8;
+        sceneCtx.drawImage(image,0,row*12,96,12,edge+offset,50+row*10,77,10);
+      }
+      sceneCtx.restore();
+    }
 
     // Draw 2-frame 6 FPS uncanny entities (Sosok Putih & Sosok Gelap)
     if (state.running) {
@@ -1979,6 +2447,17 @@
 
     // Post-NVG analog tracking tear, anomaly interference bars & camera-switch snow burst
     drawAnalogArtifacts(dom.ctx, t, onAnomaly, gamelanActive);
+    retainFeed(camIdx);
+    replayFault(dom.ctx);
+    var v=state.vhs;
+    if(v.recording && state.elapsed<v.playUntil && !state.windowThreat.active && state.gamelan.phase==='idle') {
+      dom.ctx.save();
+      dom.ctx.globalAlpha=Math.min(1,(v.playUntil-state.elapsed)*3);
+      dom.ctx.drawImage(v.recording.still,0,41,W,178,8,116,69,51);
+      dom.ctx.fillStyle='#ded99c';dom.ctx.font='bold 7px monospace';
+      dom.ctx.fillText('PLAY '+CAMERAS[v.recording.source].id,8,113);
+      dom.ctx.restore();
+    }
   }
 
   function drawCameraDynamics(ctx, camIdx, t, lFlash) {
@@ -1990,19 +2469,22 @@
       ctx.fillStyle = 'rgba(235, 255, 232, ' + (0.85 * flicker) + ')';
       ctx.fillRect(178, 46, 9, 3);
 
-      var cone = ctx.createRadialGradient(182, 52, 2, 182, 145, 96);
-      cone.addColorStop(0, 'rgba(220, 255, 224, ' + (0.55 * flicker) + ')');
-      cone.addColorStop(1, 'rgba(140, 200, 150, 0)');
-      ctx.fillStyle = cone;
-      ctx.beginPath();
-      ctx.moveTo(175, 48); ctx.lineTo(114, 210); ctx.lineTo(240, 210); ctx.lineTo(190, 48);
-      ctx.fill();
+      ctx.save();
+      ctx.translate(182,84);
+      ctx.scale(1,2.4);
+      var cone=ctx.createRadialGradient(0,-14,1,0,0,60);
+      cone.addColorStop(0,'rgba(212,240,200,'+(.48*flicker)+')');
+      cone.addColorStop(.5,'rgba(167,207,156,'+(.15*flicker)+')');
+      cone.addColorStop(1,'rgba(126,179,123,0)');
+      ctx.fillStyle=cone;ctx.fillRect(-60,-56,120,116);
+      ctx.restore();
 
       // Puddle reflection
-      ctx.fillStyle = 'rgba(200, 240, 205, ' + (0.16 * flicker + lFlash * 0.22) + ')';
-      ctx.beginPath();
-      ctx.ellipse(164, 194, 30, 5, 0, 0, Math.PI * 2);
-      ctx.fill();
+      for(var rs=0;rs<20;rs++) {
+        var drift=Math.sin(t*3.1+rs*13)*5;
+        ctx.fillStyle = 'rgba(172,203,165,'+(.12*flicker+lFlash*.25)+')';
+        ctx.fillRect(159+drift,179+rs*1.6,4+(rs%7)*2,.8);
+      }
 
       if (an && an.kind === 'gate_open') {
         // ANOMALY: Center iron gate swung open + shadow silhouette slipping through
@@ -2190,6 +2672,13 @@
       // Faint warm interior light leaking under rear Pos Ronda door/plank gap
       ctx.fillStyle = 'rgba(215, 235, 195, 0.22)';
       ctx.fillRect(8, 198, 70, 3);
+      // An unseen visitor crosses the slit while the attendance sheet bears two names.
+      if (state.patrol.seen === 63) {
+        var foot = (t * 12) % 92;
+        ctx.fillStyle = '#010401';
+        ctx.fillRect(foot - 12, 198, 9, 3);
+        ctx.fillRect(foot + 3, 198, 8, 3);
+      }
     }
   }
 
@@ -2210,54 +2699,65 @@
     var p = placements[camIdx] || { x: 120, y: 122, scale: 0.60 };
     if (stage === 3) p.scale = Math.min(0.84, p.scale + 0.14);
 
-    var dw = sp.width * p.scale;
-    var dh = sp.height * p.scale;
-    var sway = Math.sin(t * 2.4) * (archetype === 'pocong' ? 1.2 : 2.5);
-    var hop = archetype === 'pocong' ? Math.abs(Math.sin(t * 3.1)) * 2.5 : 0;
-
-    // Soft radial grounded contact shadow beneath entity (no hard oval disc!)
-    var shX = p.x + sway;
-    var shY = p.y + dh * 0.56;
-    var shGrad = ctx.createRadialGradient(shX, shY, 2, shX, shY, dw * 0.42);
-    shGrad.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
-    shGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0.34)');
-    shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.save();
-    ctx.translate(shX, shY);
-    ctx.scale(1, 0.28);
-    ctx.fillStyle = shGrad;
-    ctx.beginPath();
-    ctx.arc(0, 0, dw * 0.42, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // Smoothly shaded full-body shroud/drape bridging portrait seamlessly into ground shadow
-    var drapeTop = p.y + dh * 0.04 - hop;
-    var drapeBot = p.y + dh * 0.58 - hop * 0.4;
-    var dGrad = ctx.createLinearGradient(0, drapeTop, 0, drapeBot);
-    if (archetype === 'pocong') {
-      dGrad.addColorStop(0, 'rgba(138, 140, 124, 0.78)');
-      dGrad.addColorStop(0.68, 'rgba(84, 90, 78, 0.62)');
-      dGrad.addColorStop(1, 'rgba(14, 22, 16, 0.0)');
-    } else if (archetype === 'kuntilanak') {
-      dGrad.addColorStop(0, 'rgba(128, 136, 126, 0.64)');
-      dGrad.addColorStop(0.55, 'rgba(72, 82, 74, 0.52)');
-      dGrad.addColorStop(1, 'rgba(10, 16, 12, 0.0)');
-    } else {
-      dGrad.addColorStop(0, 'rgba(12, 16, 13, 0.88)');
-      dGrad.addColorStop(0.72, 'rgba(8, 12, 9, 0.66)');
-      dGrad.addColorStop(1, 'rgba(6, 10, 7, 0.0)');
+    var dark=archetype==='genderuwo'||archetype==='shadow';
+    var bound=archetype==='pocong';
+    var h=p.scale*(dark ? 188:174);
+    var foot=[184,181,179,198,185,190][camIdx];
+    var tremor=Math.sin(Math.floor(t*5)*6.93)*.8;
+    var step=Math.sin(t*1.95);
+    var near=stage===3?Math.max(0,1-state.stalker.stepTimer/8):0;
+    var attention=dark?0:Math.min(1,state.pursuit.fixed*.45);
+    var neck=step*(2-attention*1.8)+(stage===3?7:1)-near*9;
+    tremor*=1-attention;
+    ctx.save();ctx.translate(p.x,foot);ctx.scale(h/128,h/128);
+    ctx.fillStyle='#020603be';ctx.beginPath();ctx.ellipse(0,0,23,3,0,0,Math.PI*2);ctx.fill();
+    ctx.translate(0,-128-(bound?Math.pow(Math.max(0,step),4)*5:0));
+    // Moving IR catches strips of the robe. All folds disappear when it turns sideways.
+    var cloth=ctx.createLinearGradient(-20,0,20,0);
+    cloth.addColorStop(0,dark?'#080f09':'#263426');cloth.addColorStop(.35,dark?'#1b271e':'#889984');
+    cloth.addColorStop(.68,dark?'#060a07':'#465448');cloth.addColorStop(1,'#0b160c');
+    ctx.fillStyle=cloth;ctx.beginPath();ctx.moveTo(neck-6,23);
+    ctx.bezierCurveTo(-26,36,-13,48,-11,69);
+    ctx.lineTo(bound?-5:-22,121);
+    for(var fold=0;fold<15;fold++)ctx.lineTo((fold-7)*(bound ? .82:3.1),125+Math.cos(fold*23+step)*3);
+    ctx.lineTo(11,64);ctx.bezierCurveTo(18,44,23,34,neck+6,23);ctx.fill();
+    ctx.save();ctx.clip();
+    for(var crease=-7;crease<=7;crease++){
+      ctx.strokeStyle=crease%2?'#09110872':'#7a897653';
+      ctx.lineWidth=.4+Math.abs(Math.sin(crease))*1.3;
+      ctx.beginPath();ctx.moveTo(neck+crease,23);
+      ctx.quadraticCurveTo(crease*1.4,58,crease*2.6+step*2,129);ctx.stroke();
     }
-    ctx.fillStyle = dGrad;
-    ctx.beginPath();
-    ctx.moveTo(p.x - dw * 0.22 + sway, drapeTop);
-    ctx.lineTo(p.x + dw * 0.22 + sway, drapeTop);
-    ctx.lineTo(p.x + dw * 0.30 + sway, drapeBot);
-    ctx.lineTo(p.x - dw * 0.30 + sway, drapeBot);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.drawImage(sp, p.x - dw * 0.5 + sway, p.y - dh * 0.48 - hop, dw, dh);
+    var fade=ctx.createLinearGradient(0,33,0,126);
+    fade.addColorStop(0,'#121c1170');fade.addColorStop(.45,'#1c211924');fade.addColorStop(1,'#061207e6');
+    ctx.fillStyle=fade;ctx.fillRect(-23,31,46,98);
+    if(bound){
+      ctx.strokeStyle='#131910';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(-15,66);ctx.lineTo(13,70);ctx.moveTo(-10,109);ctx.lineTo(9,107);ctx.stroke();
+    }
+    ctx.restore();
+    if(!bound)for(var side=-1;side<=1;side+=2){
+      var reach=stage===3&&side===-1;
+      var handX=side*(reach?31:20+step*3);
+      var handY=reach?26+step*5-near*19:82+side*6;
+      ctx.strokeStyle=dark?'#070c08':'#445246';ctx.lineWidth=6;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(side*12,36);ctx.lineTo(side*(reach?34:17),55+side*3);ctx.lineTo(handX,handY);ctx.stroke();
+      for(var digit=0;digit<4;digit++){
+        var dx=handX+(digit-2)*1.6;
+        ctx.strokeStyle=dark?'#060905':'#899985';ctx.lineWidth=1.2;
+        ctx.beginPath();ctx.moveTo(dx,handY);
+        ctx.lineTo(dx+(digit-2)*1.5,handY+(reach?-1:1)*(10+Math.sin(t*2+digit)*3));ctx.stroke();
+      }
+    }
+    ctx.translate(neck+tremor,28);
+    ctx.rotate((bound ? .07*step:-.25+step*.15)-near*.56+attention*.42);
+    ctx.drawImage(sp,-17,-32,34,44);
+    if(!bound)for(var lock=0;lock<30;lock++){
+      var x=(lock%2?-1:1)*(8+Math.sin(lock)*3);
+      ctx.lineWidth=1;ctx.strokeStyle='#040803cc';ctx.beginPath();ctx.moveTo(x,-12);
+      ctx.bezierCurveTo(x*1.4,0,x+2,16,x+step*3,12+lock*.73);ctx.stroke();
+    }
+    ctx.restore();
   }
 
   function renderGuardWindow(t) {
@@ -2428,6 +2928,7 @@
   function finishGameOver(causeKey, causeLabel) {
     if (!state || state.ended) return;
     state.ended = true;
+    window.Malam?.end();
     state.running = false;
     clearRunTimers();
     if (Audio.cleanupForEnd) Audio.cleanupForEnd();
@@ -2465,6 +2966,7 @@
     dom.endTitle.textContent = 'SHIFT GAGAL';
     dom.endDesc.textContent = descriptions[causeKey] || 'pos ronda 04 ditemukan kosong sebelum subuh.';
     dom.endStats.innerHTML =
+      '<div>Laporan warga: <strong>'+state.watch.resolved+'</strong></div>'+
       '<div>Mode: <strong>' + (state.extreme ? 'Jumat Kliwon' : 'Biasa') + '</strong></div>' +
       '<div>Bertahan: <strong>' + formatShiftTime(state.elapsed) + '</strong></div>' +
       '<div>Sorot / Kentongan: <strong>' + (state.stats.repelled + state.stats.kentonganRepelled) + '</strong></div>' +
@@ -2480,6 +2982,7 @@
   function triggerVictory() {
     if (!state || state.ended) return;
     state.ended = true;
+    window.Malam?.end();
     state.running = false;
     clearRunTimers();
     if (Audio.cleanupForEnd) Audio.cleanupForEnd();
@@ -2508,6 +3011,7 @@
       save.wins += 1;
       save.bestMinutes = TOTAL_SHIFT_MINUTES;
     }
+    if(state.watch.resolved>=3)endingId='arsip_warga';
     if (save.endings.indexOf(endingId) === -1) {
       save.endings.push(endingId);
     }
@@ -2541,10 +3045,20 @@
       dom.endPostscript.textContent = '"kerja bagus. malam nanti gilirannya masih sama."';
     }
 
+    if(state.vhs.count>0) dom.endPostscript.textContent='di label kaset tertulis namamu. rekaman terakhir menampilkan pos dari dalam, diambil tepat di belakang kursimu.';
+    if(endingId==='arsip_warga'){
+      dom.endStamp.textContent='05:00 WIB • BERKAS WARGA';
+      dom.endDesc.textContent='Kaset laporan sudah diputar tiga kali. Di setiap rekaman orang yang sama menunggu sampai kamera beralih, baru menyeberang ke pos.';
+      dom.endTitle.textContent='LAPORAN TERAKHIR POS 01';
+      dom.endPostscript.textContent='Pak RT membuka buku piket. “Mas, semua pelapor ini warga blok lama. Sejak kebakaran, tanahnya masih kosong.”';
+    }
     dom.endStats.innerHTML =
+      '<div>Laporan warga: <strong>'+state.watch.resolved+'</strong></div>'+
       '<div>Mode: <strong>' + (state.extreme ? 'Jumat Kliwon' : 'Biasa') + '</strong></div>' +
+      '<div>Umpan VHS: <strong>'+state.vhs.count+'</strong></div>'+
       '<div>Sorot / Kentongan: <strong>' + (state.stats.repelled + state.stats.kentonganRepelled) + '</strong></div>' +
       '<div>Anomali RF: <strong>' + state.stats.anomaliesCleared + '</strong></div>' +
+      '<div>Ronda lengkap: <strong>' + state.patrol.completed + 'x</strong></div>' +
       '<div>Tahan Pos: <strong>' + (state.stats.knocksSurvived + state.stats.gamelanSurvived) + 'x</strong></div>';
 
     dom.endEndingsBar.innerHTML = ENDING_META.map(function (em) {
@@ -2574,7 +3088,10 @@
     Audio.setTension(selectedExtreme ? 0.14 : 0.05);
     Audio.playPowerToggle(true);
 
+    window.Malam?.begin();
     state = createInitialState(selectedExtreme);
+    state.nightmare=!!window.Malam?.nightmare;
+    state.plus=!!window.Malam?.plus;
     state.running = true;
     state.switchStaticTimer = 0.24;
     lastTs = performance.now();
@@ -2597,6 +3114,7 @@
   }
 
   function loop(ts) {
+    if (window.Malam?.frame && !window.Malam.frame(ts)) { rafId = requestAnimationFrame(loop); return; }
     var dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
     lastTs = ts;
     lastDt = dt;
@@ -2666,6 +3184,13 @@
     dom.btnCurtain.addEventListener('pointercancel', handleCurtainUp);
     dom.btnCurtain.addEventListener('lostpointercapture', handleCurtainUp);
 
+    dom.watch=document.getElementById('watch-report');
+    dom.watchCaption=document.getElementById('watch-caption');
+    dom.watch.addEventListener('click',function(e){
+      if(e.target.dataset.report!==undefined)reportWatch(Number(e.target.dataset.report));
+    });
+    dom.vhsDecoy=document.getElementById('vhs-decoy');
+    dom.vhsDecoy.addEventListener('click',useDecoy);
     dom.btnGuide.addEventListener('click', function () {
       if (state && state.running && !state.ended) {
         resetPointerHold();

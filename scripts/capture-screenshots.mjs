@@ -18,6 +18,12 @@ const PORT = 9231;
 const ONLY_NEW = process.argv.includes('--new-only');
 const ONLY_GH6 = process.argv.includes('--gh6');
 const ONLY_BATCH7 = process.argv.includes('--batch7');
+const ONLY_EP1718 = process.argv.includes('--ep1718');
+
+const EP1718_TARGETS = [
+  { id: 'taman-satwa-kalang', url: `${BASE}/games/gamehorror2/17-taman-satwa-kalang/index.html`, startSel: '#card button.primary, #card button', postSel: '#film button', w: 1280, h: 720 },
+  { id: 'jakarta-berdarah', url: `${BASE}/games/gamehorror2/18-jakarta-berdarah/index.html`, startSel: '#start', postSel: '#skip', w: 1280, h: 720 },
+];
 
 const BATCH7_TARGETS = [
   { id: 'jamuan', url: `${BASE}/games/games-horror/jamuan/index.html`, startSel: '#bBaru', postSel: '#bSurat', w: 1280, h: 720, skipCards: false },
@@ -61,7 +67,7 @@ const ALL_TARGETS = [
   { id: 'pos-ronda', url: `${BASE}/games/games-horror/pos-ronda/index.html`, startSel: '#bPlay', w: 1280, h: 720, skipCards: true },
 ];
 
-const TARGETS = ONLY_BATCH7 ? BATCH7_TARGETS : ONLY_GH6 ? GH6_TARGETS : ONLY_NEW ? NEW_TARGETS : [...ALL_TARGETS, ...GH6_TARGETS, ...BATCH7_TARGETS];
+const TARGETS = ONLY_EP1718 ? EP1718_TARGETS : ONLY_BATCH7 ? BATCH7_TARGETS : ONLY_GH6 ? GH6_TARGETS : ONLY_NEW ? NEW_TARGETS : [...ALL_TARGETS, ...GH6_TARGETS, ...BATCH7_TARGETS, ...EP1718_TARGETS];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 class CDPClient {

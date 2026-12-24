@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
+    />
+    <meta name="theme-color" content="#080d0d" />
+    <title>Jakarta Berdarah — Senju Studio</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="../../warungindie-embed.css" />
+</head>
+  <body>
+    <div id="game"></div>
+    <div id="home">
+      <div class="art"></div>
+      <canvas id="ash"></canvas>
+      <header>
+        <div class="brand">
+          <svg viewBox="0 0 45 35" fill="currentColor" stroke="none">
+            <path d="M1 34 9 6 19 2 9 31ZM14 33 23 4 33 1 23 30ZM28 32 37 4 45 0 36 29Z" /></svg
+          >SENJU<span>STUDIO</span>
+        </div>
+        <div class="row">
+          <button id="sound" aria-label="Suara" title="Suara"></button
+          ><button id="fullscreen" aria-label="Layar penuh" title="Layar penuh"></button>
+        </div>
+      </header>
+      <main>
+        <div class="location"><i></i>JAKARTA, INDONESIA <b>//</b> 02:17 WIB</div>
+        <h1 aria-label="Jakarta Berdarah"><canvas id="logo" width="1500" height="810"></canvas></h1>
+        <nav>
+          <button class="primary" id="start"><span data-icon="play"></span>Mulai Misi</button>
+          <button id="resume" hidden><span data-icon="resume"></span>Lanjutkan Misi</button>
+          <button id="guide"><span data-icon="guide"></span>Panduan Bermain</button>
+          <button id="settings"><span data-icon="gear"></span>Pengaturan</button>
+        </nav>
+      </main>
+      <footer>
+        <div class="row"><span data-icon="phones"></span>Disarankan memakai headphone</div>
+        <div class="version">V.4.1.0</div>
+      </footer>
+    </div>
+    <section id="hud" hidden>
+      <div id="scope" hidden></div>
+      <div id="shade"></div>
+      <div id="blood"></div>
+      <canvas id="spray" width="640" height="360" hidden></canvas>
+      <div id="wound"></div>
+      <div id="radar"><canvas id="mini" width="260" height="260"></canvas></div>
+      <button id="bait" aria-label="Lempar umpan">Umpan</button>
+      <button id="leads">Jejak</button><button id="inspect" hidden></button>
+      <div id="mission"><small id="district"></small><strong id="task"></strong></div>
+      <div id="bar">
+        <button id="map" data-icon="map" aria-label="Peta"></button
+        ><button id="pause" data-icon="pause" aria-label="Jeda"></button>
+      </div>
+      <div id="boss" hidden>INDUK WABAH<meter min="0" max="1" value="1"></meter></div>
+      <div id="waypoint"><span></span></div>
+      <div id="aim"><i></i></div>
+      <div id="hitmark"></div>
+      <div id="notice"></div>
+      <div id="radio"></div>
+      <div id="status">
+        <div><span data-icon="heart"></span><strong id="hp"></strong><span id="meds"></span></div>
+        <div class="track"><i></i></div>
+        <div class="track noise"><i id="noise"></i></div>
+        <div class="track stamina"><i></i></div>
+      </div>
+      <div id="ammo"><small></small><strong></strong><em></em></div>
+      <div id="touch">
+        <div id="stick"><i></i></div>
+        <button id="fire" data-icon="fire" aria-label="Tembak"></button>
+        <button id="swap" data-icon="swap" aria-label="Ganti senjata"></button>
+        <button id="heal" data-icon="heal" aria-label="Obati"></button>
+        <button id="reload" data-icon="reload" aria-label="Isi ulang"></button>
+        <button id="melee" data-icon="knife" aria-label="Tebas"></button>
+        <button id="dash" data-icon="dash" aria-label="Hindar"></button>
+      </div>
+      <div id="shock"></div>
+    </section>
+    <div id="film" hidden>
+      <div id="slate"></div>
+      <div id="sub"></div>
+      <button id="skip">Lewati　›</button>
+    </div>
+    <div id="overlay" hidden>
+      <article>
+        <button id="close" data-icon="x" aria-label="Tutup"></button>
+        <div id="panel"></div>
+      </article>
+    </div>
+    <script src="vendor/three.min.js"></script>
+    <script src="assets/audio.js"></script>
+    <script src="assets/effects.js"></script>
+    <script src="assets/foley.js"></script>
+    <script src="ui.js"></script>
+    <script src="assets/materials.js"></script>
+    <script src="anatomy.js"></script>
+    <script src="infected.js"></script>
+    <script src="districts.js"></script>
+    <script src="city.js"></script>
+    <script src="streets.js"></script>
+    <script src="models.js"></script>
+    <script src="campaign.js"></script>
+    <script src="combat.js"></script>
+    <script src="survivors.js"></script>
+    <script src="expedition.js"></script>
+    <script src="cinema.js"></script>
+    <script src="game.js"></script>
+    <script defer src="../../warungindie-bridge.js"></script>
+</body>
+</html>

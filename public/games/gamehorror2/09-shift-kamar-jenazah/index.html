@@ -73,6 +73,11 @@
       <button id="btn-gyro-recenter" class="gyro-recenter" type="button" hidden>pusatkan</button>
 
       <!-- Atmospheric Lowercase Caption / Inner Thought -->
+      <div id="trace" hidden aria-label="Periksa bekas luka">
+        <button type="button" data-zone="0">Leher</button>
+        <button type="button" data-zone="1">Nadi</button>
+        <button type="button" data-zone="2">Tumit</button>
+      </div>
       <div id="room-caption" class="room-caption" hidden></div>
 
       <!-- Tactile Bottom Control Deck -->
@@ -241,8 +246,12 @@
           <span>SEGEL LOKER &amp; DOA PENUTUP</span>
           <button id="btn-close-seal" class="modal-x" type="button">Batal</button>
         </div>
-        <h2 id="seal-title" class="seal-heading">pilih loker yang berisi</h2>
-        <p class="seal-desc">pastikan minimal dua bukti anomali cocok. menyegel loker yang salah berarti membiarkan jenazah yang sebenarnya bangkit.</p>
+        <h2 id="seal-title" class="seal-heading">pilih loker untuk disegel</h2>
+        <p class="seal-desc">Pilih loker dengan dua bukti. Jika menemukan bekas luka, cocokkan ikatannya. Salah ikat membuatmu menggantikan jenazah.</p>
+        <label class="rune-label">Ikat tanda
+          <select id="rune"><option value="-1">Segel biasa</option><option value="0">Simpul</option>
+          <option value="1">Koin</option><option value="2">Paku</option></select>
+        </label>
         <div id="seal-options" class="seal-options"></div>
         <button id="btn-confirm-seal" class="btn-enter" type="button" disabled>
           SEGEL &amp; KUNCI PERMANEN
@@ -259,10 +268,11 @@
         </div>
         <h2 id="pause-title" class="seal-heading">prosedur jaga malam</h2>
         <ul class="pause-list">
-          <li>tarik loker 01–06 untuk mengecek suhu, label kaki, kain kafan, dan reaksi kamper.</li>
+          <li>setelah mengecek label, periksa leher, nadi, dan tumit. cocokkan bekas luka dengan benda saat menyegel. ikatan wajib di mimpi buruk.</li>
           <li>jika mata di balik kafan bergerak atau napas mengembun, segera tutup loker sebelum ia bangun.</li>
           <li>saat loker digedor dari dalam, pilih loker tersebut lalu tahan <strong>kunci paksa</strong> sampai grendel terkunci.</li>
-          <li>kumpulkan minimal 2 bukti anomali lalu lakukan <strong>segel</strong> sebelum pukul 05:00.</li>
+          <li>gunakan cek laci di loker kosong. kartu danu membuka teka-teki katup di berkas. pulihkan jalur dan kumpulkan tiga bukti untuk ending arsip.</li>
+          <li>kalau dua laci bergeser, periksa ulang gelang bertanda RM?. Kamper menahan jenazah di tempatnya. satu loker rusak bisa menipu termometer. kumpulkan 2 bukti di loker yang sama lalu lakukan <strong>segel</strong> sebelum pukul 05:00.</li>
         </ul>
         <button id="btn-resume-main" class="btn-enter small" type="button">KEMBALI KE RUANG DINGIN</button>
         <a href="../index.html" class="minimal-link center">← Kembali ke Antologi</a>
@@ -307,13 +317,19 @@
   </div>
 
   <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/knocks.js" defer></script>
+  <script src="../shared/audio/bangsal.js" defer></script>
+  <script src="../shared/audio/foley.js" defer></script>
+  <script src="../shared/audio/presence.js" defer></script>
+  <script src="../shared/soundscape.js" data-presence="rantai" data-volume="0.29" data-rate="0.81" data-cutoff="3700" data-clips="gesek kain kunci" defer></script>
   <script src="../shared/horror-audio-pro.js" defer></script>
   <script src="../shared/horror-mic.js" defer></script>
   <script src="../shared/horror-gyro.js" defer></script>
-  <script src="../shared/horror-artisanal.js" defer></script>
+  <script src="../shared/horror-artisanal.js" data-encounter="9" defer></script>
   <script src="../shared/horror-share.js" defer></script>
   <script src="../shared/warungindie-sdk.js" defer></script>
   <script src="audio.js" defer></script>
+  <script src="../shared/events.js" data-title="09" defer></script>
   <script src="game.js" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>

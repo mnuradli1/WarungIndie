@@ -81,6 +81,15 @@
       <!-- Subtle closed-eyelids whisper -->
       <div id="eyes-caption" class="eyes-caption" hidden>jangan dibuka dulu...</div>
 
+      <section id="wake-test" aria-label="Uji kenyataan" hidden>
+        <b id="wake-count"></b>
+        <p id="wake-rule"></p>
+        <p id="wake-evidence" aria-live="polite"></p>
+        <div><button id="wake-real" type="button">NYATA [1]</button>
+        <button id="wake-dream" type="button">MIMPI [2]</button></div>
+      </section>
+      <div id="thread-memory" role="status" aria-live="polite" hidden></div>
+
       <!-- Inner monologue caption (authentic lowercase Indonesian) -->
       <div id="room-caption" class="room-caption" hidden aria-live="polite"></div>
 
@@ -162,9 +171,11 @@
           <button id="btn-resume" class="modal-x" type="button">Lanjutkan</button>
         </div>
         <ul class="note-list">
-          <li><strong>gerak jari:</strong> tap perlahan untuk mengisi saraf bangun hingga 100%. jangan bergerak saat sosok itu menatap lurus ke matamu.</li>
+          <li><strong>gerak jari:</strong> tap perlahan. saraf terkunci di 35% dan 70%. lolos dari tatapan atau tindihan untuk melepas tiap kunci. jangan bergerak saat sosok itu menatap lurus ke matamu.</li>
+          <li><strong>terbangun:</strong> cocokkan pesan nenek dengan jam dan foto. lirik kedua sisi dengan panah untuk mencari petunjuk. semua petunjuk, jawaban tepat, dan satu simpul utuh membuka akhir rahasia.</li>
+          <li><strong>simpul nenek:</strong> saat saraf terkunci, hafalkan arah. setelah tulisan “ulangi” muncul, ketuk panah kiri/kanan sesuai urutan. satu simpul melindungimu sekali. lewati jika perlu.</li>
           <li><strong>pejamkan mata:</strong> tahan saat napas berat turun, jangkrik mendadak mati, atau bayangan di jendela mengetuk kaca.</li>
-          <li><strong>atur napas:</strong> tap pelan berirama untuk menurunkan detak jantung dan melepaskan beban di dadamu.</li>
+          <li><strong>atur napas:</strong> saat ditindih, tahan pejamkan mata sambil tap napas 3 kali pelan. di komputer tahan spasi dan tekan E. tekan F untuk gerak jari.</li>
           <li><strong>lirik kanan / kiri:</strong> geser layar pelan untuk melirik jendela atau celah lemari kayu.</li>
         </ul>
         <button id="btn-quit" class="minimal-link center" type="button">Kembali ke layar awal</button>
@@ -207,13 +218,19 @@
   </div>
 
   <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/knocks.js" defer></script>
+  <script src="../shared/audio/kos.js" defer></script>
+  <script src="../shared/audio/foley.js" defer></script>
+  <script src="../shared/audio/presence.js" defer></script>
+  <script src="../shared/soundscape.js" data-presence="plafon" data-volume="0.22" data-rate="0.94" data-cutoff="3700" data-clips="kain kunci" defer></script>
   <script src="../shared/horror-audio-pro.js" defer></script>
   <script src="../shared/horror-mic.js" defer></script>
   <script src="../shared/horror-gyro.js" defer></script>
   <script src="../shared/horror-share.js" defer></script>
   <script src="../shared/warungindie-sdk.js" defer></script>
-  <script src="../shared/horror-artisanal.js" defer></script>
+  <script src="../shared/horror-artisanal.js" data-encounter="6" defer></script>
   <script src="audio.js" defer></script>
+  <script src="../shared/events.js" data-title="06" defer></script>
   <script src="game.js" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>

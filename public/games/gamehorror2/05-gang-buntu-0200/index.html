@@ -61,6 +61,17 @@
       </header>
 
       <!-- Subtle diegetic status strip (look-back / holding breath / stalker pause) -->
+      <section id="alley-resident" hidden>
+        <p id="resident-voice"></p>
+        <button type="button" id="resident-knock">KETUK</button>
+        <button type="button" id="resident-leave">LEWATI</button>
+      </section>
+      <aside id="route-fork" aria-label="Simpang gang" hidden>
+        <strong id="route-number"></strong>
+        <p id="route-clue"></p>
+        <div><button type="button" id="route-left"></button><button type="button" id="route-right"></button></div>
+        <small id="route-hint"></small>
+      </aside>
       <div id="view-badge" class="view-badge" hidden>BELAKANG</div>
 
       <!-- Gyro recenter micro-button -->
@@ -152,7 +163,7 @@
           <span id="start-best" class="start-best">Gerbang: 160m</span>
         </div>
 
-        <p class="start-hint">Tahan JALAN untuk maju &bull; Tahan TOLEH untuk cek belakang &bull; Matikan senter &amp; tahan napas saat sunyi</p>
+        <p class="start-hint">Baca plang di simpang &bull; Tahan JALAN untuk maju &bull; Tahan TOLEH untuk cek belakang &bull; Matikan senter &amp; tahan napas saat sunyi</p>
       </div>
     </section>
 
@@ -220,13 +231,19 @@
   </div>
 
   <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/knocks.js" defer></script>
+  <script src="../shared/audio/hujan.js" defer></script>
+  <script src="../shared/audio/foley.js" defer></script>
+  <script src="../shared/audio/presence.js" defer></script>
+  <script src="../shared/soundscape.js" data-presence="seret" data-volume="0.32" data-rate="1.04" data-cutoff="8200" data-clips="kain petir radio" defer></script>
   <script src="../shared/horror-audio-pro.js" defer></script>
   <script src="../shared/horror-mic.js" defer></script>
   <script src="../shared/horror-gyro.js" defer></script>
   <script src="../shared/horror-share.js" defer></script>
-  <script src="../shared/horror-artisanal.js" defer></script>
+  <script src="../shared/horror-artisanal.js" data-encounter="5" defer></script>
   <script src="../shared/warungindie-sdk.js" defer></script>
   <script src="audio.js" defer></script>
+  <script src="../shared/events.js" data-title="05" defer></script>
   <script src="game.js" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>

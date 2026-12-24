@@ -376,6 +376,19 @@ html, body {
 }
 
 /* Studio Telephone Line Strip */
+#console-deck:has(#dispatch:not([hidden])) > :not(#dispatch) { display:none; }
+#dispatch { padding:12px; background:#171814fa; border:1px solid #a99a71; max-height:76vh; overflow:auto; color:#f9eec8; font:14px/1.3 Georgia,serif; }
+.dispatch-head {display:flex;justify-content:space-between;color:#fbc271;font:700 12px monospace;text-transform:uppercase}
+#dispatch-tip {margin:9px 0; min-height:3.8em;}
+#street-plan {position:relative;background:repeating-linear-gradient(0deg,#37362a44 0 1px,transparent 1px 16px),repeating-linear-gradient(90deg,#37362a44 0 1px,transparent 1px 16px),#d3c89e;display:grid;grid-template-columns:1fr 1fr;gap:2% 12%;height:210px;padding:0 7%;}
+#street-plan svg {position:absolute;width:100%;height:100%;pointer-events:none;}
+#street-plan path {stroke:#6f6149;stroke-width:3;stroke-dasharray:5 3;fill:none}
+#street-plan #dispatch-trail {stroke:#952817;stroke-width:5;stroke-dasharray:none}
+#street-plan button {position:relative;align-self:center;background:#2a3024;color:#f9edc6;border:1px solid #f9edc6;min-height:42px;font:bold 13px monospace;cursor:pointer;}
+#street-plan button:disabled {background:#c4b995;color:#635c48;border-color:#6d664b;cursor:default;}
+#street-plan button.chosen {background:#751f18;color:#fff1d1;}
+#street-plan button.closed {background:#612820;color:#efcabc;text-decoration:line-through}
+#dispatch-history {margin-top:8px;color:#c7c19e;font:11px/1.4 monospace;}
 .caller-panel {
   background: rgba(13, 12, 11, 0.90);
   border: 1px solid var(--line);
@@ -478,6 +491,10 @@ html, body {
 .caller-transcript .log-warn { color: #e2b878; }
 .caller-transcript .log-danger { color: #ef9296; }
 
+#tape { border-top:1px dashed #9d8560; padding:7px 0; color:#d6c297; font:13px/1.35 monospace;}
+#tape-rule {margin:0 0 6px;}
+#tape div {display:flex;gap:7px;}
+#tape button {flex:1; min-height:42px; background:#2a2114; border:1px solid #b09364; color:#f7e3c1; font:bold 13px monospace;cursor:pointer;}
 .caller-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;

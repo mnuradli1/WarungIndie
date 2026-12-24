@@ -13,7 +13,9 @@
     var timeData = null;
     var enabled = false;
     var calibratedFloor = 0.025;
-    var calibSamples = 0;
+    var calibrationTime = 0;
+    var pending = null;
+    var requestId = 0;
     var currentLevel = 0;
     var spikeCooldown = 0;
     var lastStatus = 'off'; // 'off' | 'active' | 'denied' | 'unsupported'
@@ -28,9 +30,16 @@
         lastStatus = 'unsupported';
         return Promise.resolve({ ok: false, status: 'unsupported' });
       }
-      return navigator.mediaDevices.getUserMedia({
+      if (pending) return pending;
+      var id = ++requestId;
+      pending = navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false }
       }).then(function (s) {
+        if (id !== requestId) {
+          s.getTracks().forEach(function (track) { track.stop(); });
+          return { ok: false, status: 'off' };
+        }
+        pending = null;
         stream = s;
         var AC = global.AudioContext || global.webkitAudioContext;
         ac = new AC();
@@ -42,17 +51,23 @@
         timeData = new Uint8Array(analyser.fftSize);
         enabled = true;
         calibratedFloor = 0.025;
-        calibSamples = 0;
+        calibrationTime = 0;
+        spikeCooldown = 0;
         lastStatus = 'active';
         return { ok: true, status: 'active' };
       }).catch(function () {
+        if (id !== requestId) return { ok: false, status: 'off' };
+        disable();
         lastStatus = 'denied';
         enabled = false;
         return { ok: false, status: 'denied' };
       });
+      return pending;
     }
 
     function disable() {
+      requestId++;
+      pending = null;
       enabled = false;
       currentLevel = 0;
       lastStatus = 'off';
@@ -87,10 +102,11 @@
       }
       var rms = Math.sqrt(sumSq / timeData.length);
 
-      // Auto-calibrate ambient room noise floor during first ~60 frames
-      if (calibSamples < 60) {
-        calibSamples++;
-        calibratedFloor = calibratedFloor * 0.92 + rms * 0.08;
+      // Ignore startup noise for one second, independent of rendering speed.
+      if (calibrationTime < 1) {
+        calibrationTime += d;
+        calibratedFloor += (rms - calibratedFloor) * (1 - Math.exp(-5 * d));
+        return { level: 0, spiked: false };
       } else {
         // Slowly adapt floor downward/gently upward
         calibratedFloor = calibratedFloor * 0.996 + Math.min(rms, calibratedFloor * 1.4) * 0.004;

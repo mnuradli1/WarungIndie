@@ -1076,3 +1076,16 @@ html, body {
     margin-top: 4px;
   }
 }
+
+#wire-panel {
+  position:absolute; z-index:14; top:calc(10% + env(safe-area-inset-top,0px)); left:50%;
+  transform:translateX(-50%); text-align:center; pointer-events:none;
+  font: bold 10px/1.4 monospace; letter-spacing:.6px; color:#a6cfc6;
+  background:rgba(5,12,14,.8); border-left:2px solid #638f87; padding:4px 7px; width:max-content;
+}
+#wire-panel[data-live="true"] { color:#f6ddb1; border-color:#cb9243; }
+#pump, #wire-join { display:block; min-height:42px; padding:5px 12px; margin:4px auto 0;
+  pointer-events:auto; background:#162827; font: bold 11px monospace; color:#c6fff0; border:1px solid #7ca49a; }
+#wire-join[hidden], #wire-panel[hidden] { display:none; }
+
+#pump[hidden]{display:none} #floor-reading{color:#c4bd9e;font-size:10px;}

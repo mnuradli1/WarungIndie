@@ -486,6 +486,20 @@
   // ==========================================================================
   function setupTrip(stageNum) {
     state.tripStage = stageNum;
+    Object.assign(state.pursuit,{noise:null,rack:false,feint:false,flank:0,returning:false});
+    if (state.coins) state.coins.remaining = 0;
+    var ai=state.pursuit;
+    ai.decoy=null;
+    ai.surge=0;
+    ai.lureUsed=false;
+    ai.rattle=0;
+    // The labels on the return visit are replaced by a maintenance slip.
+    ai.sequence=stageNum===2?[0,1,2]:[0,2,1];
+    if(ai.plus){
+      var orders=[[2,0,1],[1,0,2],[2,1,0],[1,2,0]];
+      ai.sequence=orders[(stageNum+Math.floor(Math.random()*2))%orders.length];
+    }
+    state.breakerErrorUntil = 0;
     state.tripNeedReturn = false;
     state.tokenHoldProg = 0;
     state.tokenHoldStep = 0;
@@ -509,6 +523,14 @@
     syncMeterPanelUI();
   }
 
+  // Follow the faded restoration order. The last blackout reverses the branch lines.
+  function nextBreaker() {
+    if (state.tripStage === 1 && !state.pursuit?.plus) return -1;
+    var order = state.pursuit?.sequence || [0,1,2];
+    for (var i = 0; i < order.length; i++) if (!state.mcb[order[i]]) return order[i];
+    return -1;
+  }
+
   function mainBreakersUp() {
     return state.mcb[0] && state.mcb[1] && state.mcb[2];
   }
@@ -521,6 +543,7 @@
     var restored = state.tripNeedReturn;
     elMeterLedDot.classList.toggle('ok', restored);
     elMeterStatus.classList.toggle('ok', restored);
+    elMeterNum.classList.toggle('haunted', state.tripStage === 3 && state.mcb[3] && !restored);
     elMeterNum.classList.toggle('ok', restored);
 
     if (restored) {
@@ -529,16 +552,19 @@
       btnTokenHold.disabled = true;
       elTokenHoldLbl.textContent = 'TOKEN SUDAH TERISI';
     } else if (!allMain) {
-      elMeterStatus.textContent = state.powerOut ? 'PADAM TOTAL' : 'MCB TURUN';
-      elMeterHint.textContent = state.mcb[3] && state.tripStage >= 2
-        ? 'naikkan mcb utama, lorong & km 04. (km 05 menyedot arus...)'
-        : 'naikkan mcb yang turun terlebih dahulu.';
+      elMeterStatus.textContent = state.time < state.breakerErrorUntil ? 'SALAH URUTAN'
+        : state.powerOut ? 'PADAM TOTAL' : 'MCB TURUN';
+      elMeterHint.textContent = state.tripStage === 1 ? 'naikkan sakelar yang turun. km 05 menyedot arus.'
+        : state.tripStage === 2 ? 'urutan • utama → lorong → km 04'
+        : 'tulisan terbalik • utama → km 04 → lorong';
+      if(state.pursuit?.plus)elMeterHint.textContent='nota baru • '+state.pursuit.sequence
+        .filter(function(id){return !state.mcb[id];}).map(function(id){return ['utama','lorong','km 04'][id];}).join(' → ');
       btnTokenHold.disabled = true;
       elTokenHoldLbl.textContent = 'NAIKKAN MCB DULU';
     } else {
       elMeterStatus.textContent = state.powerOut ? 'DARURAT 0 kWh' : 'KREDIT KRITIS';
-      elMeterHint.textContent = state.tripStage === 3 && !state.mcb[3]
-        ? 'jalur kamar 05 terputus. tahan untuk isi token darurat.'
+      elMeterHint.textContent = !state.mcb[3]
+        ? 'km 05 terputus • pengisian lebih cepat 35%'
         : 'tahan tombol token sambil dengarkan suara di belakangmu.';
       btnTokenHold.disabled = false;
       elTokenHoldLbl.textContent = 'TAHAN: INPUT TOKEN DARURAT';
@@ -551,6 +577,7 @@
       var idx = parseInt(btn.getAttribute('data-mcb'), 10);
       var isOn = !!state.mcb[idx];
       btn.classList.toggle('on', isOn);
+      btn.classList.toggle('next-breaker', !state.pursuit?.plus && idx === nextBreaker());
       btn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
       var stEl = btn.querySelector('.mcb-state');
       if (stEl) stEl.textContent = isOn ? 'ON' : 'OFF';
@@ -560,6 +587,7 @@
   function openMeterPanel() {
     if (state.phase !== 'playing' || state.meterOpen) return;
     state.meterOpen = true;
+    coinPanel.hidden=true;
     holdStep = false;
     holdCrouch = false;
     state.crouched = false;
@@ -568,6 +596,7 @@
     elCorridorDeck.hidden = true;
     btnContext.hidden = true;
     Audio.playMcbFlip(false, false);
+    hearAt(4.8,6,'panel');
     syncMeterPanelUI();
 
     // Opening the panel makes noise — stalker may begin creeping behind you!
@@ -599,8 +628,19 @@
       var idx = parseInt(this.getAttribute('data-mcb'), 10);
       // Once token is filled, lock main MCBs UP so UI stays consistent (still allow cutting KM 05 on Trip 3)
       if (state.tripNeedReturn && idx < 3) return;
+      var next = nextBreaker();
+      if (idx < 3 && !state.mcb[idx] && next !== -1 && idx !== next) {
+        Audio.playDoorKnock(-0.6, 2, 0.68);
+        state.kwh = Math.max(0, state.kwh - 1);
+        state.breakerErrorUntil = state.time + 1.4;
+        syncMeterPanelUI();
+        return;
+      }
+      state.breakerErrorUntil = 0;
       state.mcb[idx] = !state.mcb[idx];
+      if (idx === 3 && state.mcb[idx]) state.cutKamar05Final = false;
       Audio.playMcbFlip(state.mcb[idx], idx === 3);
+      hearAt(4.8,6,'panel');
 
       // Flipping cursed Kamar 05 breaker OFF causes an eerie reaction in corridor!
       if (idx === 3 && !state.mcb[3]) {
@@ -844,6 +884,13 @@
       return;
     }
 
+    if(!state.pursuit.rack && Math.abs(state.depth-2.85)<.38){
+      activeContext={kind:'rack'};
+      elCtxLabel.textContent='GESER JEMURAN • HADANG LORONG';
+      btnContext.className='context-bar';
+      btnContext.hidden=false;
+      return;
+    }
     // 3. Nearby unread lore scrap (when torch is ON)
     if (state.torchOn) {
       for (var i = 0; i < LORE_SCRAPS.length; i++) {
@@ -865,7 +912,13 @@
   btnContext.addEventListener('click', function () {
     if (!activeContext || state.phase !== 'playing') return;
     Audio.ensure();
-    if (activeContext.kind === 'meter') {
+    if(activeContext.kind==='rack' && !state.pursuit.rack){
+      state.pursuit.rack=true;
+      hearAt(2.85,6,'jemuran');
+      Audio.playDoorCreak(.65);
+      showCaption('roda jemuran macet. aku bisa menyelinap. dia harus memutar lewat kamar mandi.',3.4,false);
+      updateContextAction();
+    } else if (activeContext.kind === 'meter') {
       openMeterPanel();
     } else if (activeContext.kind === 'lore') {
       openLoreScrap(activeContext.scrap);
@@ -896,10 +949,10 @@
     state.stalker.door05Crack = nextStage === 2 ? 0.35 : 0.65;
 
     if (nextStage === 2) {
-      showCaption('02:48. lampu lorong baru saja padam lagi... pintu kamar 05 terbuka lebih lebar.', 4.4, true);
+      showCaption('02:48. di pintu 05 tertulis dengan kapur, “tolong matikan lampuku.”', 4.4, true);
       Audio.playDoorCreak(-0.7);
     } else {
-      showCaption('03:42. padam total. satu kali lagi sampai subuh... jangan berhenti di dekat kamar 05.', 4.6, true);
+      showCaption('03:42. urutan sakelar berubah. ada bekas jari basah di panel.', 4.6, true);
       Audio.playDoorKnock(-0.75, 3, 0.9);
     }
   }
@@ -908,7 +961,7 @@
   window.addEventListener('keydown', function (e) {
     keys[e.code] = true;
     if (state.phase === 'playing') {
-      if (e.code === 'KeyF') toggleTorch();
+      if (!e.repeat && e.code === 'KeyF') toggleTorch();
       if (e.code === 'KeyQ' || e.code === 'KeyS' || e.code === 'ArrowDown') {
         if (!e.repeat) doTurnAround();
       }
@@ -943,6 +996,7 @@
     Audio.setCrouched(false);
 
     state.phase = 'dread';
+    coinPanel.hidden=true;
     state.dreadTimer = 0.35; // Exact 0.35s vacuum dread-beat!
     state.scareTimer = 0;
     state.scareArchetype = archetype || 'pocong';
@@ -986,6 +1040,7 @@
   }
 
   function finishGameOver() {
+    window.Malam?.end();
     state.phase = 'gameover';
     Audio.stopAmbience();
     meta.deaths = (meta.deaths || 0) + 1;
@@ -1000,7 +1055,9 @@
   }
 
   function triggerVictory() {
+    window.Malam?.end();
     state.phase = 'victory';
+    coinPanel.hidden=true;
     state.dawnAmt = 1.0;
     state.nightTime = 150; // 04:30
     closeMeterPanel(false);
@@ -1048,7 +1105,18 @@
       noteBody = 'terima kasih sudah mematikan lampunya. dua tahun ini tidak ada yang berani memutus jalur kamar 05. malam ini lorong akhirnya benar-benar sepi.';
     }
 
+    if(state.pursuit.catches>=2 && state.cutKamar05Final){
+      endingId='laundry';
+      endingTitle='CUCIAN TERAKHIR';
+      endingBadge='04:30 WIB — ENDING D';
+      epilogue='Di antara seragam yang jatuh, ada satu baju dinas berlabel Nadia. Saku kirinya masih berat. Sebuah kunci, dililit nota penatu.';
+      noteHead='nota penatu • sudah lunas';
+      noteBody='Mas, titip kuncinya ke Ibu ya. Aku sudah pulang. Bilang aja jemuran yang rusak nanti kupotong dari uang jaminan.';
+    }
     meta.wins = (meta.wins || 0) + 1;
+    if(state.pursuit.decoded)noteBody+=' P.S. Kamu dengar dua pasang kaki juga? Ibu sudah angkat semua sandal dari depan kamar.';
+    else if(state.pursuit.fooled)noteBody+=' P.S. Suara yang memanggil dari lorong tadi persis suaramu. Ibu hampir buka pintu.';
+    if(state.pursuit.misled>0&&endingId!=='laundry')epilogue+=' Di lorong, semua jejak basah berhenti tepat di ubin terakhir yang berderit.';
     if (state.nightmare) meta.nightmareWins = (meta.nightmareWins || 0) + 1;
     if (meta.endings.indexOf(endingId) === -1) meta.endings.push(endingId);
     saveMeta(meta);
@@ -1057,12 +1125,14 @@
     elVicTitle.textContent = endingTitle;
     elVicEpilogue.textContent = epilogue;
     elVicNoteHead.textContent = noteHead;
-    elVicNoteBody.textContent = noteBody;
+    elVicNoteBody.textContent = noteBody + (state.coins.saved ? ' p.s. ibu nemu ' + state.coins.saved +
+      ' keping uang logam di bawah pintumu. semuanya masih basah.' : '');
 
     var allEndings = [
       { id: 'normal', lbl: 'A: Listrik Menyala' },
       { id: 'true', lbl: 'B: Kabel Kamar 05' },
-      { id: 'nightmare', lbl: 'C: Malam Kedua' }
+      { id: 'nightmare', lbl: 'C: Malam Kedua' },
+      { id:'laundry',lbl:'D: Cucian Terakhir' }
     ];
     elVicEndings.innerHTML = '';
     for (var i = 0; i < allEndings.length; i++) {
@@ -1080,6 +1150,9 @@
   // START / RESET GAME
   // ==========================================================================
   function startGame() {
+    window.Malam?.begin();
+    state.pursuit={extreme:!!window.Malam?.nightmare, plus:!!window.Malam?.plus,
+      noise:null,catches:0,feints:0,misled:0,fooled:0,decoded:0,rattle:0,rhythm:0};
     Audio.ensure();
     Audio.stopAmbience();
     Audio.setPaused(false);
@@ -1098,6 +1171,8 @@
 
     state.phase = 'playing';
     state.nightTime = 0;
+    state.coins = { left:3, last:0, remaining:0, target:0, learned:false, saved:0 };
+    coinPanel.hidden = true;
     state.depth = 0.15;
     state.facing = 1;
     state.turnAnim = 0;
@@ -1245,8 +1320,8 @@
     }
 
     // Smooth aim + optional gyro tilt
-    if (gyroSensor && gyroSensor.isEnabled()) {
-      var g = gyroSensor.sample();
+    if (gyroSensor && gyroSensor.hasSignal()) {
+      var g = { x: gyroSensor.getNormX(), y: gyroSensor.getNormY() };
       state.targetAimX = clamp(0.5 + g.x * 0.38, 0.10, 0.90);
       state.targetAimY = clamp(0.46 + g.y * 0.28, 0.16, 0.78);
     }
@@ -1317,10 +1392,10 @@
     // Optional Microphone noise check
     var micSpiked = false;
     if (micSensor && micSensor.isEnabled()) {
-      var mLvl = micSensor.sample();
+      var sample = micSensor.sample(dt);
       elHudMicDot.hidden = false;
-      elHudMicDot.classList.toggle('hot', mLvl > 0.24);
-      if (mLvl > 0.30) micSpiked = true;
+      elHudMicDot.classList.toggle('hot', sample.level > 0.24);
+      micSpiked = sample.spiked;
     }
 
     // Walking along the corridor
@@ -1336,6 +1411,7 @@
           state.stepTimer = state.torchOn ? 0.44 : 0.56;
           var wetFloor = state.depth > 3.9 && state.depth < 4.7;
           Audio.playPlayerStep(wetFloor);
+          if(state.torchOn||wetFloor||state.pursuit.extreme) hearAt(state.depth,4,'tapak');
         }
       }
     } else {
@@ -1367,7 +1443,8 @@
 
     // Meter Panel Token Hold Progress
     if (state.meterOpen && holdToken && !btnTokenHold.disabled && !state.tripNeedReturn) {
-      var fillSpeed = state.nightmare ? 0.25 : 0.30; // ~3.3s hold
+      var fillSpeed = state.nightmare ? 0.25 : 0.30;
+      if (!state.mcb[3]) fillSpeed *= 1.35;
       state.tokenHoldProg = clamp(state.tokenHoldProg + dt * fillSpeed, 0, 1);
       var stepNow = Math.floor(state.tokenHoldProg * 8);
       if (stepNow > state.tokenHoldStep) {
@@ -1416,7 +1493,10 @@
     }
 
     // ---- STALKER AI (LOOP 6) ----
+    if(micSpiked||state.breathExhausted) hearAt(state.depth,4,'napas');
     updateStalker(dt, walking, micSpiked);
+    if(state.stalker.state!=='stalking') state.coins.remaining=0;
+    syncCoins();
 
     // ---- HUD, BPM, EDGE CUES & CAPTIONS ----
     var stDist = Math.abs(state.stalker.depth - state.depth);
@@ -1448,7 +1528,10 @@
       } else {
         elBehindWarn.hidden = true;
       }
-      if (state.kwh <= 25 || state.powerOut) syncMeterPanelUI();
+      if (state.breakerErrorUntil && state.time >= state.breakerErrorUntil) {
+        state.breakerErrorUntil = 0;
+        syncMeterPanelUI();
+      } else if (state.kwh <= 25 || state.powerOut) syncMeterPanelUI();
     }
 
     // Top HUD updates
@@ -1474,11 +1557,117 @@
     updateContextAction();
   }
 
+  var coinPanel=$('coin-lure');
+  var coinSense=$('coin-sense');
+  var coinChoices=coinPanel.querySelectorAll('button');
+
+  function syncCoins() {
+    var c=state.coins;
+    var st=state.stalker;
+    coinPanel.hidden=state.phase!=='playing' || state.meterOpen || !c.left ||
+      c.remaining>0 || st.state!=='stalking';
+    if(coinPanel.hidden) return;
+    var side = st.depth>state.depth ? 'panel' : 'km 04';
+    var message = state.pursuit.decoy ? 'dua langkah • diam di gelap' :
+      'langkah di sisi '+side+' • lempar koin ×'+c.left;
+    if(c.last)message+=' • ! ia ingat';
+    if(coinSense.textContent!==message) coinSense.textContent=message;
+    for(var i=0;i<coinChoices.length;i++){
+      coinChoices[i].toggleAttribute('data-known', Number(coinChoices[i].dataset.coin)===c.last);
+    }
+  }
+
+  coinPanel.addEventListener('click',function(e){
+    var side=Number(e.target.dataset.coin);
+    var c=state.coins,st=state.stalker;
+    if(!side || coinPanel.hidden || state.phase!=='playing' || state.meterOpen ||
+       !c.left || c.remaining>0 || st.state!=='stalking') return;
+    c.left--;
+    c.learned = side===c.last;
+    c.last=side;
+    c.target=side<0 ? .25 : 4.75;
+    c.remaining=c.learned ? 1.1 : 4.8;
+    var across=(st.depth-state.depth)*side<0;
+    if(!c.learned && !across) c.saved++;
+    Audio.playMcbFlip(false,false);
+    coinPanel.hidden=true;
+    showCaption(c.learned ? 'ia mengenali bunyinya. sembunyi sekarang!' :
+      across ? 'jalurnya melewatimu! matikan senter dan sembunyi!' :
+      'ia mengejar koin. menjauh sekarang. lain kali ganti arah.',3,across||c.learned);
+  });
+
+  // The corridor is linear. The shared bathroom links 05 to the far end.
+  // A remembered sound has a position and expires even when the player moves.
+  function hearAt(depth,life,source){
+    state.pursuit.noise={depth:depth,life:life,source:source};
+  }
+
+  window.Malam?.incident?.(function(ev){
+    if(state.phase!=='playing')return;
+    var a=state.pursuit;
+    a.rattle=ev.rare?4.5:2.4;
+    a.rhythm=ev.index;
+    if(ev.rare&&!state.meterOpen&&state.stalker.state==='dormant'){
+      state.fakeout={active:true,depth:clamp(state.depth+state.facing*1.55,.55,4.7),xOff:ev.index%2 ? .23 : -.23,life:1.3};
+      Audio.playDoorCreak(state.fakeout.xOff);
+    }
+  });
+
+  // A second pair of footsteps comes from the safe side. Do not follow it.
+  function decoyStep(dt,walking,quiet,st,gap){
+    var a=state.pursuit;
+    if(st.state!=='stalking'||state.coins.remaining>0){a.decoy=null;return;}
+    if(!a.decoy&&!a.lureUsed&&!state.meterOpen&&gap>=1.2&&gap<3.7&&
+       (state.tripStage>=2||state.coins.last||a.plus)){
+      var direction=st.depth>state.depth?-1:1;
+      a.decoy={side:direction,t:0,quiet:0,start:state.facing};
+      a.lureUsed=true;
+      a.rattle=2.8;
+      Audio.playStalkerStep(direction*.85,.26,direction!==state.facing);
+      var where=direction>0?'panel':'kamar 04';
+      showCaption('dari arah '+where+' terdengar suaraku sendiri. matikan senter dan diam untuk mengenali langkah asli.',3.4,true);
+    }
+    var d=a.decoy;
+    if(!d)return;
+    d.t+=dt;
+    d.quiet=quiet?d.quiet+dt:0;
+    if(d.quiet>=.7){
+      a.decoded++;
+      a.decoy=null;
+      st.timer=Math.max(0,st.timer-2.2);
+      showCaption('langkah palsu berhenti. yang asli di sisi '+(d.side>0?'kamar 04':'panel')+'.',2.6,false);
+    }else if(d.t>.42 && state.facing===d.side && (walking||d.start!==state.facing)){
+      a.fooled++;
+      a.decoy=null;
+      a.surge=1.5;
+      hearAt(state.depth,2,'balasan');
+      showCaption('suara itu memancingku. dia menyusul dari sisi lain!',2.4,true);
+    }else if(d.t>3)a.decoy=null;
+  }
   function updateStalker(dt, playerWalking, micSpiked) {
+    var ai=state.pursuit;
+    ai.rattle=Math.max(0,ai.rattle-dt);
+    ai.surge=Math.max(0,(ai.surge||0)-dt);
+    if(ai.noise && (ai.noise.life-=dt)<=0)ai.noise=null;
+    if(ai.flank>0){
+      ai.flank=Math.max(0,ai.flank-dt);
+      if(!ai.flank){
+        // Emerge beyond the player when there is a safe gap, otherwise use the far door.
+        var sideExit=(state.depth>=1.9 && state.depth<=3.25)
+          ? (state.depth<2.85 ? .25 : 4.75)
+          : (state.depth<2.65?4.15:.75);
+        Object.assign(state.stalker,{state:'stalking',depth:sideExit,timer:8,stepTimer:.4,glareTime:0});
+        ai.returning=true;
+        showCaption('pintu kamar mandi terbuka di sisi '+(sideExit<state.depth?'kamar 04':'panel')+'. dia memutar!',3,true);
+        Audio.playDoorCreak(sideExit<state.depth?-.7:.7);
+      }
+      return;
+    }
     var st = state.stalker;
     var dist = Math.abs(st.depth - state.depth);
     var relD = (st.depth - state.depth) * state.facing; // >0 ahead, <0 behind
     var playerHidden = state.crouched && !state.torchOn && !micSpiked;
+    decoyStep(dt,playerWalking,!state.torchOn&&!playerWalking&&!micSpiked,st,dist);
 
     if (st.state === 'dormant') {
       st.timer -= dt;
@@ -1557,8 +1746,47 @@
       if (state.powerOut) moveSpeed *= 1.25;
       if (state.torchOn && !state.crouched) moveSpeed *= 1.18;
       if (playerHidden) moveSpeed *= 0.42;
+      var c=state.coins;
+      var previous=st.depth;
+      if(ai.noise && !c.remaining && !state.torchOn && dist>.7){
+        var delta=ai.noise.depth-st.depth;
+        dirToPlayer=Math.sign(delta);
+        moveSpeed=Math.min(ai.extreme ? .88 : .64,Math.abs(delta)/Math.max(.001,dt));
+        if(Math.abs(delta)<.06 && !ai.noise.checked){
+          ai.noise.checked=true;
+          ai.misled++;
+          showCaption('langkahnya berhenti di tempat bunyi tadi. jalan pelan, jangan injak genangan.',3,false);
+        }
+      }
+      if(c.remaining>0){
+        c.remaining=Math.max(0,c.remaining-dt);
+        var gap=c.target-st.depth;
+        dirToPlayer=Math.sign(gap);
+        moveSpeed=Math.min(1.2,Math.abs(gap)/Math.max(.001,dt));
+        // Contact and flashlight checks below still apply: a bad throw draws it into your path.
+        if(c.remaining===0) {
+          showCaption(c.learned ? 'koin itu dilempar balik. ia tahu posisimu.' : 'bunyi koin berhenti. langkahnya berbalik.',2.4,true);
+          st.timer=Math.max(st.timer,3.5);
+        }
+      }
 
+      if(ai.surge>0&&!c.remaining&&!playerHidden)moveSpeed*=1.33+.22*(window.Malam?.pressure||0);
       st.depth = clamp(st.depth + dirToPlayer * moveSpeed * dt, 0.25, 4.75);
+
+      if(ai.rack && (previous-2.85)*(st.depth-2.85)<=0 && previous!==st.depth && dist>.62){
+        ai.rack=false;
+        state.fluoFlicker=0;
+        ai.catches++;
+        // It remembers the obstruction on subsequent trips.
+        ai.flank=Math.max(1.6,(ai.extreme?3.2:5)-1.6*(ai.catches-1));
+        ai.noise=null;
+        st.state='dormant';
+        st.timer=8;
+        Audio.playDoorCreak(.4);
+        showCaption(ai.catches>1?'dia ingat jalan pintas! matikan senter. siap sembunyi.':
+          'jemurannya roboh! dia menghilang di pintu samping. ada waktu sebentar.',3.2,true);
+        return;
+      }
 
       // Spatial wet footsteps!
       st.stepTimer -= dt;
@@ -1639,13 +1867,28 @@
         st.state = 'retreating';
         st.timer = 3.0;
         state.stealthEscapes++;
-        showCaption('suasana kembali sepi. ia menjauh.', 2.4, false);
+        showCaption('langkahnya mengecil. tunggu sampai bunyi gagang pintu.', 2.4, false);
+        ai.feint=!ai.returning && (state.tripStage>1||ai.extreme);
       }
       return;
     }
 
     if (st.state === 'retreating') {
       st.timer -= dt;
+      if(ai.feint && st.timer<=1.45 && !ai.returning){
+        ai.feint=false;
+        ai.feints++;
+        if(!playerHidden || playerWalking){
+          ai.returning=true;
+          st.state='stalking';
+          st.timer=7;
+          hearAt(state.depth,3,'napas');
+          showCaption('suara kakinya saja yang menjauh. badannya masih di sini!',2.6,true);
+          return;
+        }
+        showCaption('sebentar ada yang menunggu di sebelahku. lalu gagang pintu turun.',2.4,false);
+        Audio.playDoorCreak(-.3);
+      }
       var awayDir = Math.abs(st.depth - state.depth) < 0.35
         ? (state.depth > 2.5 ? -1 : 1)
         : (st.depth >= state.depth ? 1 : -1);
@@ -1717,6 +1960,28 @@
     g.fillRect(0, 0, VW, farR.y1 + 4);
     g.restore();
 
+    // Sagging bundles from the meter are tied to old beams. World coordinates keep the knots fixed.
+    g.save();
+    for (var bay = 5; bay >= 0; bay--) {
+      var z = (bay + .34 - state.depth)*state.facing;
+      if (z < .25 || z > farDepth) continue;
+      var beam = projectCorridorRect(z,vpX,vpY);
+      var next = projectCorridorRect(Math.min(z+1,farDepth),vpX,vpY);
+      var sc = beam.scale;
+      g.fillStyle = '#161b1c'; g.fillRect(beam.x1,beam.y1,beam.x2-beam.x1,11*sc);
+      g.fillStyle = '#465051'; g.fillRect(beam.x1,beam.y1+10*sc,beam.x2-beam.x1,2*sc);
+      for (var wire = 0; wire < 5; wire++) {
+        var anchor = state.facing*(67+wire*3);
+        g.strokeStyle = wire===2 ? '#68382e' : '#07090a';
+        g.lineWidth = Math.max(.8,2*sc);
+        g.beginPath();g.moveTo(vpX+anchor*sc,beam.y1+12*sc);
+        var vibration=(state.pursuit?.rattle||0)*Math.sin(state.time*11+wire+(state.pursuit?.rhythm||0)+bay);
+        g.quadraticCurveTo(vpX+anchor*(sc+next.scale)*.45+vibration,beam.y1+(70+wire*12+vibration)*sc,
+          vpX+anchor*next.scale,next.y1+12*next.scale); g.stroke();
+      }
+    }
+    g.restore();
+
     // 2. CERAMIC FLOOR (perspective tile grid + damp reflections)
     g.save();
     g.beginPath();
@@ -1733,6 +1998,17 @@
     floorGrad.addColorStop(1, 'rgba(8, 10, 12, 0.18)');
     g.fillStyle = floorGrad;
     g.fillRect(0, farR.y2 - 2, VW, VH - farR.y2 + 6);
+
+    if(state.coins && state.coins.remaining>0){
+      var coinZ=(state.coins.target-state.depth)*state.facing;
+      if(coinZ>.3){
+        var coin=projectCorridorRect(coinZ,vpX,vpY);
+        g.fillStyle='#e5bd74';
+        g.beginPath();g.ellipse(vpX+22*coin.scale,coin.y2,4*coin.scale,1.5*coin.scale,0,0,Math.PI*2);g.fill();
+        g.strokeStyle='rgba(199,170,106,.6)';
+        g.beginPath();g.ellipse(vpX+22*coin.scale,coin.y2,coin.scale*(5+(state.time*20)%26),5*coin.scale,0,0,Math.PI*2);g.stroke();
+      }
+    }
 
     // Perspective ceramic tile grout lines
     g.strokeStyle = 'rgba(10, 12, 14, 0.58)';
@@ -1754,6 +2030,42 @@
       g.moveTo(rr.x1, rr.y2);
       g.lineTo(rr.x2, rr.y2);
       g.stroke();
+    }
+
+    // Broken strips of fluorescent light, stretched in the wet tile glaze.
+    g.save();
+    g.globalCompositeOperation = 'screen';
+    var glassPower = Math.min(1, .13+state.fluoPower*state.fluoFlicker);
+    for (var streak=0;streak<82;streak++) {
+      var ry = farR.y2 + streak*1.9;
+      if (ry > VH) break;
+      var offset = Math.sin(streak*625.17)*7;
+      var shine = Math.pow(Math.abs(Math.cos(streak*1.76)),6);
+      g.fillStyle = 'rgba(151,205,208,' + glassPower*(.06 + .28*shine) + ')';
+      g.fillRect(vpX - 8 + offset - streak*.22,ry,16+streak*.44,1);
+      if (streak < 29 && !state.tripNeedReturn) {
+        g.fillStyle = 'rgba(219,54,44,' + (.06 + shine*.28) + ')';
+        g.fillRect(vpX+offset*.6-6,ry,10,1);
+      }
+    }
+    g.restore();
+    // A staggered trail of bare prints begins at 05. One more pair appears each blackout.
+    for(var print=0;print<4+state.tripStage*2;print++) {
+      var printZ = (2.16 + print*.27 - state.depth) * state.facing;
+      if (printZ<=.29 || printZ>=farDepth) continue;
+      var step = projectCorridorRect(printZ,vpX,vpY);
+      var sign = print%2===0?1:-1;
+      g.save();
+      g.translate(vpX+(sign*12 - 85*Math.exp(-print*.56))*step.scale*state.facing,step.y2);
+      g.scale(step.scale,step.scale*state.facing*.48);g.rotate(sign*.17);
+      g.fillStyle = 'rgba(6,11,10,.86)';
+      g.beginPath();g.ellipse(0,6,6,9,0,0,Math.PI*2);
+      g.ellipse(1,-8,8,9,-.16,0,Math.PI*2);g.fill();
+      for(var toe=0;toe<5;toe++) {
+        g.beginPath();g.arc((toe*3-6)*sign,-19+.23*toe*toe,2.5-.34*toe,0,Math.PI*2);g.fill();
+      }
+      g.fillStyle = 'rgba(173,198,181,.42)';g.fillRect(-4,13,7,1.6);
+      g.restore();
     }
 
     // Wet water seepage puddle outside shared bathroom (depth 4.35..4.75)
@@ -1796,6 +2108,24 @@
       wGrad.addColorStop(1, 'rgba(2, 3, 4, 0.88)');
       g.fillStyle = wGrad;
       g.fillRect(0, 0, VW, VH);
+
+      var wallStart=side===-1?nearR.x1:nearR.x2;
+      var wallEnd=side===-1?farR.x1:farR.x2;
+      function strip(top,bottom,tint) {
+        g.fillStyle=tint; g.beginPath();
+        g.moveTo(wallStart,lerp(nearR.y1,nearR.y2,top));g.lineTo(wallEnd,lerp(farR.y1,farR.y2,top));
+        g.lineTo(wallEnd,lerp(farR.y1,farR.y2,bottom));g.lineTo(wallStart,lerp(nearR.y1,nearR.y2,bottom));g.fill();
+      }
+      strip(.57,1,'rgba(31,67,62,.55)');strip(.56,.57,'#6e8078');strip(.574,.58,'#14231f');
+      strip(.94,1,'#111416');strip(.94,.946,'#456262');
+      for(var leak=0;leak<65;leak++) {
+        var leakD=(leak*17%65)/65*5.25;
+        var lRel=(leakD-state.depth)*state.facing;
+        if(lRel<.3||lRel>farDepth)continue;
+        var spot=projectCorridorRect(lRel,vpX,vpY);
+        g.fillStyle='rgba(14,18,12,.31)';
+        g.fillRect(side===-1?spot.x1:spot.x2,spot.y1,1.5*spot.scale,spot.scale*(60+72*Math.cos(leak*.47)));
+      }
 
       // Exposed white-gray PVC electrical conduit pipe along upper wall leading to PLN panel!
       g.strokeStyle = 'rgba(138, 146, 142, 0.45)';
@@ -2046,6 +2376,26 @@
     g.fillRect(Math.min(xN, xF) - 2, Math.min(topN, topF) - 2, Math.abs(xF - xN) + 4, Math.max(botN, botF) - Math.min(topN, topF) + 4);
     g.restore();
 
+    // A handwritten eviction notice. Moisture lifts a corner when someone passes behind 05.
+    if(dr.cursed && Math.abs(xN-xF)>7){
+      g.save();
+      var sheetW=Math.abs(xN-xF)*.48;
+      var sheetH=(botF-topF)*.18;
+      var rise=Math.max(0,state.stalker.door05Crack-.1);
+      g.translate(lerp(xN,xF,.44),lerp(topF,botF,.39));
+      g.transform(1,(topN-topF)/(xN-xF)*.33,0,1,0,0);
+      g.rotate(-.08);
+      g.fillStyle='#181312';g.fillRect(-sheetW*.52+1,2,sheetW,sheetH);
+      g.fillStyle='#ad9c72';g.fillRect(-sheetW*.52,0,sheetW,sheetH);
+      g.fillStyle='#601e17';g.fillRect(-sheetW*.41,sheetH*.1,sheetW*.8,sheetH*.14);
+      for(var stroke=0;stroke<7;stroke++){
+        g.fillStyle='#5b503e';g.fillRect(-sheetW*.4,sheetH*(.3+stroke*.07),sheetW*(.5+stroke%3*.09),.75);
+      }
+      g.fillStyle='#e7d7ac';g.beginPath();g.moveTo(sheetW*.48,sheetH);
+      g.lineTo(sheetW*.49,sheetH*.72);g.lineTo(sheetW*(.29-rise*.45),sheetH-rise*sheetH*(.3+.1*Math.sin(state.time*4)));g.fill();
+      g.restore();
+    }
+
     // Door frame outline
     g.strokeStyle = '#181412';
     g.lineWidth = Math.max(1, 1.4 * rFar.scale);
@@ -2131,6 +2481,13 @@
     g.fillRect(x, y, w, h);
 
     if (lit > 0.15) {
+      g.save();g.translate(vpX,y);g.scale(1,.53);
+      var spill = g.createRadialGradient(0,0,1,0,0,w*1.5);
+      spill.addColorStop(0,'rgba(205,241,255,'+lit*.72+')');
+      spill.addColorStop(.45,'rgba(114,172,193,'+lit*.28+')');
+      spill.addColorStop(1,'rgba(108,142,150,0)');
+      g.fillStyle=spill;g.fillRect(-w*1.5,-w*1.5,w*3,w*3);
+      g.restore();
       // Only push emissive glow if stalker is not standing right in front of the fixture
       var stAhead = state.stalker.state !== 'dormant' && ((state.stalker.depth - state.depth) * state.facing) > 0.18;
       var stCloser = stAhead && ((state.stalker.depth - state.depth) * state.facing) < relZ;
@@ -2153,6 +2510,12 @@
     var rackH = (r.y2 - r.y1) * 0.54;
     var rx = side === 1 ? (r.x2 - rackW - 2) : (r.x1 + 2);
     var ry = r.y2 - rackH;
+    if(state.pursuit?.rack){
+      rackW*=2.7;
+      rx=vpX-rackW*.5;
+      g.fillStyle='#a4874c';
+      g.fillRect(rx,ry-3,rackW,3);
+    }
 
     // Weathered dark aluminum frame
     g.strokeStyle = '#30353a';
@@ -2161,6 +2524,14 @@
 
     // Hanging damp shirt & faded towel swaying slightly (looks uncannily like a figure!)
     var sway = Math.sin(state.time * 1.4) * 1.6 * r.scale;
+    if(state.pursuit?.flank>0){
+      sway+=Math.sin(state.time*9)*rackW*.21;
+      g.strokeStyle='#867465';g.lineWidth=1;
+      for(var hook=1;hook<4;hook++){
+        var hx=rx+rackW*hook*.22;
+        g.beginPath();g.moveTo(hx,ry);g.lineTo(hx+sway,ry+rackH*.25);g.stroke();
+      }
+    }
     g.fillStyle = '#14181d';
     g.beginPath();
     g.moveTo(rx + rackW * 0.14, ry + 2);
@@ -2224,6 +2595,36 @@
     g.restore();
   }
 
+  var burialCloth;
+  function bakeBurialCloth() {
+    var c=document.createElement('canvas');
+    c.width=112;c.height=316;
+    var g=c.getContext('2d'),pix=g.createImageData(c.width,c.height);
+    for (var y=0;y<c.height;y++){
+      var v=y/c.height;
+      var radius=16+20*Math.exp(-Math.pow((v-.23)*4.7,2))+14*Math.sin(v*3.2);
+      radius-=9*Math.exp(-Math.pow((v-.43)*52,2))+13*Math.exp(-Math.pow((v-.87)*30,2));
+      radius*=Math.min(1,(1-v)*31);
+      for (var x=0;x<112;x++){
+        var u=(x-56-3*Math.sin(v*7))/radius;
+        if(Math.abs(u)>1) continue;
+        var fold=u*17+Math.sin(u*4+v*4)+Math.sin(v*17+u*.9)*.8;
+        var warp=76*v+6*Math.cos(4*v+2*u)+Math.sin(fold)*.65;
+        var light=(.13+.87*Math.sqrt(1-u*u))*(1-.54*u);
+        var soil=Math.sin(x*.3+y*.06)*Math.sin(x*.09-y*.05);
+        var grain=Math.random()-.5;
+        var shade=(86+10*Math.sin(fold)+7*Math.sin(2.7*fold)+7*Math.sin(warp)+7*Math.sin(4.1*warp)+29*grain)*light;
+        shade*=Math.min(1,(1-v)*2.8)*(.86+soil*.17);
+        shade*=1-.28*Math.exp(-Math.pow(15*(u-.2+Math.sin(v*11)*.1),2));
+        if(Math.abs(v-.43-.02*u)<.009||Math.abs(v-.87+.015*u)<.013)shade*=.33;
+        var j=(y*112+x)*4;
+        pix.data[j]=shade;pix.data[j+1]=shade*.93;pix.data[j+2]=shade*.82;pix.data[j+3]=255;
+      }
+    }
+    g.putImageData(pix,0,0);
+    return c;
+  }
+
   function drawStalkerEntity(g, relZ, vpX, vpY) {
     var st = state.stalker;
     var r = projectCorridorRect(relZ, vpX, vpY);
@@ -2237,14 +2638,28 @@
 
     var corrH = r.y2 - r.y1;
     var fullH = corrH * (st.state === 'door_peek' ? 0.68 : 0.74);
-    var headH = fullH * 0.38; // Anatomically grounded head/bust proportion!
+    var headH = fullH * (isPocong ? .315 : .34);
     var headW = headH * (sp.width / sp.height);
 
     var screenSideOff = st.sideOffset * state.facing;
     var cx = (r.x1 + r.x2) * 0.5 + (r.x2 - r.x1) * screenSideOff;
     var jitterX = (st.glareTime > 0.2 || frameIdx > 0) ? (Math.random() - 0.5) * 2.8 : 0;
     var feetY = r.y2;
-    var headTopY = feetY - fullH;
+    var gait=state.time*(state.stalker.state==='stalking'?3.45:1.25);
+    var listening=state.pursuit?.noise?.checked && !state.torchOn;
+    var tilt=Math.sin(gait)*.06+Math.min(.39,st.glareTime*.35);
+    if(listening)tilt+=Math.sin(state.time*2)*.28;
+    if(st.state==='retreating'&&state.pursuit?.feint){
+      // Its shoulders recede, but the head swivels back before it attacks.
+      tilt-=.55*Math.min(1,Math.max(0,(3-st.timer)*.8));
+    }
+    var headTopY = feetY - fullH + Math.cos(gait)*fullH*.009;
+    // The shroud does not swing with the body. Feet briefly clear the reflected floor.
+    if(isPocong) {
+      var lift=Math.pow(Math.max(0,Math.sin(gait)),3)*fullH*.053;
+      headTopY-=lift;
+      cx+=fullH*.009*Math.sin(gait);
+    }
 
     // Dark shadow pool beneath standing entity on wet ceramic tiles
     g.fillStyle = 'rgba(0, 0, 0, 0.76)';
@@ -2252,89 +2667,58 @@
     g.ellipse(cx, feetY, headW * 0.62, Math.max(2, 6 * r.scale), 0, 0, Math.PI * 2);
     g.fill();
 
+    if(isPocong)feetY-=lift;
     // Full-body standing anatomy (textured soiled kafan shroud seamlessly joined at neck tie!)
     var shoulderY = headTopY + headH * 0.68;
     if (isPocong) {
-      var neckW = headW * 0.30;
-      var shW = headW * 0.42;
-      var waistW = headW * 0.31;
-      var ankleW = headW * 0.23;
-      g.save();
-      g.beginPath();
-      g.moveTo(cx - neckW + jitterX * 0.4, shoulderY);
-      g.lineTo(cx + neckW + jitterX * 0.4, shoulderY);
-      g.lineTo(cx + shW, lerp(shoulderY, feetY, 0.13));
-      g.lineTo(cx + shW * 0.96, lerp(shoulderY, feetY, 0.32));
-      g.lineTo(cx + waistW, lerp(shoulderY, feetY, 0.52));
-      g.lineTo(cx + shW * 0.78, lerp(shoulderY, feetY, 0.76));
-      g.lineTo(cx + ankleW, feetY - 2);
-      g.lineTo(cx - ankleW, feetY - 2);
-      g.lineTo(cx - shW * 0.78, lerp(shoulderY, feetY, 0.76));
-      g.lineTo(cx - waistW, lerp(shoulderY, feetY, 0.52));
-      g.lineTo(cx - shW * 0.96, lerp(shoulderY, feetY, 0.32));
-      g.lineTo(cx - shW, lerp(shoulderY, feetY, 0.13));
-      g.closePath();
-      g.clip();
-
-      // Gritty per-pixel soiled cotton grain matching the upper portrait!
-      g.drawImage(texPlaster, cx - shW * 1.2, shoulderY - 4, shW * 2.4, feetY - shoulderY + 6);
-      var bodyShade = g.createLinearGradient(cx - shW * 1.05, shoulderY, cx + shW * 1.05, shoulderY);
-      bodyShade.addColorStop(0, 'rgba(8, 7, 6, 0.92)');
-      bodyShade.addColorStop(0.24, 'rgba(66, 60, 48, 0.54)');
-      bodyShade.addColorStop(0.50, 'rgba(86, 80, 66, 0.42)');
-      bodyShade.addColorStop(0.78, 'rgba(24, 21, 17, 0.72)');
-      bodyShade.addColorStop(1, 'rgba(6, 5, 4, 0.95)');
-      g.fillStyle = bodyShade;
-      g.fillRect(cx - shW * 1.3, shoulderY - 4, shW * 2.6, feetY - shoulderY + 8);
-
-      // Vertical damp soil shading from floor upward
-      var soilGrad = g.createLinearGradient(0, shoulderY, 0, feetY);
-      soilGrad.addColorStop(0, 'rgba(10, 9, 7, 0.36)');
-      soilGrad.addColorStop(0.18, 'rgba(0, 0, 0, 0)');
-      soilGrad.addColorStop(0.78, 'rgba(18, 13, 9, 0.35)');
-      soilGrad.addColorStop(1, 'rgba(8, 6, 4, 0.80)');
-      g.fillStyle = soilGrad;
-      g.fillRect(cx - shW * 1.3, shoulderY - 4, shW * 2.6, feetY - shoulderY + 8);
-
-      // Organic vertical fabric crease shadows
-      g.strokeStyle = 'rgba(12, 10, 8, 0.48)';
-      g.lineWidth = Math.max(1, 1.2 * r.scale);
-      g.beginPath();
-      g.moveTo(cx - shW * 0.28, shoulderY + 5); g.lineTo(cx - ankleW * 0.42, feetY - 4);
-      g.moveTo(cx + shW * 0.18, shoulderY + 6); g.lineTo(cx + ankleW * 0.30, feetY - 4);
-      g.stroke();
-
-      // Waist & ankle burial shroud rope ties (pinched softly into folds)
-      g.fillStyle = '#0e0c08';
-      var tie1Y = lerp(shoulderY, feetY, 0.52);
-      var tie2Y = lerp(shoulderY, feetY, 0.86);
-      g.fillRect(cx - shW * 1.1, tie1Y - 1.5, shW * 2.2, Math.max(1.8, 2.8 * r.scale));
-      g.fillRect(cx - shW * 1.1, tie2Y - 1.5, shW * 2.2, Math.max(1.6, 2.5 * r.scale));
-      g.restore();
+      if (!burialCloth) burialCloth=bakeBurialCloth();
+      g.drawImage(burialCloth,cx-fullH*.15,shoulderY-2,fullH*.30,feetY-shoulderY+4);
+      // Wet loose ends flutter sideways, away from the cloth.
+      for(var knot=0;knot<2;knot++){
+        var knotX=cx+(knot ? -.068:.106)*fullH;
+        var knotY=lerp(shoulderY,feetY,knot ? .87 : .43);
+        g.save();g.translate(knotX,knotY);g.scale(fullH/100,fullH/100);
+        g.rotate(Math.sin(gait+knot)*.19);
+        g.fillStyle='#726248';g.beginPath();g.moveTo(-2,-1);g.lineTo(1,0);
+        g.lineTo(1.7,13);g.lineTo(-.7,9);g.lineTo(-1,14);g.fill();g.restore();
+      }
     } else {
-      // Kuntilanak pale soiled daster gown
-      var gW = headW * 0.52;
-      var hemW = headW * 0.82;
-      g.save();
-      g.beginPath();
-      g.moveTo(cx - gW + jitterX * 0.3, shoulderY);
-      g.lineTo(cx + gW + jitterX * 0.3, shoulderY);
-      g.lineTo(cx + hemW, feetY - 1);
-      g.lineTo(cx - hemW, feetY - 1);
-      g.closePath();
-      g.clip();
-      g.drawImage(texPlaster, cx - hemW, shoulderY, hemW * 2, feetY - shoulderY);
-      g.fillStyle = 'rgba(14, 16, 18, 0.62)';
-      g.fillRect(cx - hemW, shoulderY, hemW * 2, feetY - shoulderY);
+      g.save();g.translate(cx,shoulderY);g.scale(fullH/100,fullH/100);
+      var dress=g.createLinearGradient(-16,0,17,0);
+      dress.addColorStop(0,'#171712');dress.addColorStop(.39,'#655d50');
+      dress.addColorStop(.74,'#302b23');dress.addColorStop(1,'#100f0e');
+      g.fillStyle=dress;g.beginPath();g.moveTo(-5,-3);
+      g.quadraticCurveTo(-18,3,-11,21);g.lineTo(-9,30);g.lineTo(-16,75);
+      for(var seam=0;seam<20;seam++)g.lineTo(-16+seam*1.7,75+2*Math.sin(seam*3.57));
+      g.quadraticCurveTo(10,29,11,23);g.quadraticCurveTo(16,1,6,-3);g.closePath();g.fill();
+      g.save();g.clip();
+      for(var pleat=0;pleat<21;pleat++){
+        g.strokeStyle=pleat%3?'#0b0d0f80':'#85786a6b';g.lineWidth=.56;
+        g.beginPath();g.moveTo(pleat-9,9+Math.cos(pleat*8)*9);
+        g.bezierCurveTo(pleat-12,26,pleat-8+4*Math.sin(pleat),46,(pleat-10)*2,78);g.stroke();
+      }
+      var grime=g.createLinearGradient(0,18,0,74);
+      grime.addColorStop(0,'#110f0b00');grime.addColorStop(.8,'#16140f8c');grime.addColorStop(1,'#030405ed');
+      g.fillStyle=grime;g.fillRect(-20,18,40,58);
+      g.restore();
+      for(var side=-1;side<=1;side+=2){
+        var reach=13*side+Math.sin(gait)*1.9;
+        g.strokeStyle='#3f352d';g.lineWidth=4.6;g.lineCap='round';
+        g.beginPath();g.moveTo(11*side,6);g.lineTo(15*side,22);g.lineTo(reach,40+side*4);g.stroke();
+        for(var finger=0;finger<4;finger++){
+          g.strokeStyle='#857362';g.lineWidth=.95;g.beginPath();
+          g.moveTo(reach+finger-1.5,40+side*4);
+          g.quadraticCurveTo(reach+finger-1,45+side*4,reach+finger-3,49+side*4-Math.abs(finger-1));g.stroke();
+        }
+      }
       g.restore();
     }
 
-    // Draw articulated Chiaroscuro head/bust (crop cleanly right at neck rope tie so seam is seamless!)
-    g.save();
+    // Tilt around the neck joint; the hands continue to swing independently.
+    g.save();g.translate(cx,shoulderY);g.rotate(tilt);g.translate(-cx,-shoulderY);
     if (isPocong) {
-      var srcH = Math.floor(sp.height * 0.72);
-      var dstH = headH * 0.72;
-      g.drawImage(sp, 0, 0, sp.width, srcH, cx - headW * 0.5 + jitterX, headTopY, headW, dstH);
+      var dstH = headH;
+      g.drawImage(sp,cx-headW*.5+jitterX,headTopY,headW,headH);
       // Subtle grime glaze so flashlight hotspot preserves skull hollowness instead of blowing out white
       var faceDim = g.createRadialGradient(
         cx + jitterX, headTopY + dstH * 0.52, headW * 0.08,
@@ -2345,11 +2729,18 @@
       faceDim.addColorStop(1, 'rgba(0, 0, 0, 0)');
       g.fillStyle = faceDim;
       g.fillRect(cx - headW * 0.5 + jitterX, headTopY, headW, dstH);
-      // Single pinched dark burial rope tie cleanly binding neck to shroud collar
-      g.fillStyle = '#0e0c08';
-      g.fillRect(cx - headW * 0.31 + jitterX * 0.5, headTopY + dstH - 2, headW * 0.62, Math.max(2, 2.8 * r.scale));
+      g.strokeStyle='#231d16';g.lineWidth=Math.max(1,r.scale*1.4);
+      g.beginPath();g.moveTo(cx-headW*.27,shoulderY+4*r.scale);
+      g.quadraticCurveTo(cx,shoulderY+11*r.scale,cx+headW*.27,shoulderY+5*r.scale);g.stroke();
     } else {
       g.drawImage(sp, cx - headW * 0.5 + jitterX, headTopY, headW, headH);
+      g.translate(cx,shoulderY);g.scale(headW/60,headH/80);
+      for(var strand=0;strand<45;strand++){
+        var sx=(strand%2 ? -1 : 1)*(12+Math.sin(strand*12.24)*6);
+        g.strokeStyle=strand%4 ? '#080708ce':'#241d1abc';g.lineWidth=1.3;
+        g.beginPath();g.moveTo(sx,-19);
+        g.bezierCurveTo(sx*1.56,-1,sx-4,16,sx-5+Math.sin(gait)*3,17+Math.sin(strand)*11+strand*.35);g.stroke();
+      }
     }
     g.restore();
   }
@@ -2476,6 +2867,7 @@
   // ==========================================================================
   var lastTs = performance.now();
   function loop(now) {
+    if (window.Malam?.frame && !window.Malam.frame(now)) { requestAnimationFrame(loop); return; }
     var dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
     lastTs = now;
     lastFrameDt = dt;

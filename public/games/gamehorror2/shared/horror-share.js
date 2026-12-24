@@ -256,7 +256,7 @@
 
     ctx.font = '19px "Courier New", monospace';
     ctx.fillStyle = '#8c8896';
-    ctx.fillText('ANTOLOGI MALAM 02:00 • 12 GAME HOROR WEB INDONESIA', 64, H - 68);
+    ctx.fillText('ANTOLOGI MALAM 02:00 • 16 GAME HOROR WEB INDONESIA', 64, H - 68);
 
     // Apply subtle VHS post-pass on full card
     if (global.HorrorFX && global.HorrorFX.drawPostFX) {
@@ -367,9 +367,8 @@
     var p = container.querySelector('p, .end-desc, .over-desc, .victory-desc, [id*="reason"], [id*="desc"]');
     var headline = h ? h.textContent.trim() : (cfg.won ? 'SELAMAT HINGGA SUBUH' : 'TEWAS DI KEGELAPAN');
     var summary = p ? p.textContent.trim() : '';
-    var won = /selamat|subuh|lolos|selesai|menang|berhasil|bangun|rem darurat|true ending|victory|win/i.test(
-      (container.id || '') + ' ' + (container.className || '') + ' ' + headline
-    );
+    // Endings can mention "subuh" even after a loss. Use the actual screen state.
+    var won = container.matches('#screen-victory, #screen-win, .victory, .good');
 
     // Pull up to 4 stats from storage if available
     var stats = [];

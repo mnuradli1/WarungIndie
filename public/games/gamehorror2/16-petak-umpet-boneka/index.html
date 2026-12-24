@@ -82,6 +82,10 @@
 
       <!-- Bottom Tactile Thumb Deck (translucent over stage) -->
       <footer id="controls-panel" class="room-deck" hidden>
+        <section id="loom" aria-label="Meja jahit Ibu" hidden>
+          <span>Longgarkan semua. Ketuk satu, tiga lainnya berbalik.</span>
+          <div id="spools"><button></button><button></button><button></button><button></button></div>
+        </section>
         <!-- Connected doorway navigation -->
         <nav id="room-nav" class="room-nav" aria-label="Pindah Ruangan"></nav>
 
@@ -160,7 +164,12 @@
           <h2 class="cn-title">aturan petak umpet sendiri</h2>
           <ul class="cn-list">
             <li>tv ruang tamu dibiarkan menyala. kalau gambarnya mulai bergetar keras, dia sudah dekat.</li>
-            <li>kumpulkan 3 bungkus <strong>garam kasar</strong> di lima ruangan gelap untuk memenuhi gelas air garam di mulutmu.</li>
+            <li>di <strong>ruang jahit</strong>, longgarkan semua benang. ketuk satu gulung untuk membalik tiga lainnya. di Main lagi +, yang tetap justru gulungan cerminnya (1 ↔ 4, 2 ↔ 3).</li>
+            <li>boneka mempelajari rute yang kamu ulangi. kalau ada tanda <strong>simpul!</strong>, tunggu gema langkah hilang sebelum lewat agar tidak membunyikan lonceng. di Main lagi +, ia masih ingat jalan favoritmu.</li>
+            <li>mesin memanggil boneka. kamu boleh pergi dan kembali untuk meneruskan. setelah nama bebas, boneka akan tersangkut sekali. tuntaskan ritual di ruang jahit untuk mengingat siapa pemiliknya.</li>
+            <li>di ruang tanpa garam, pilih <strong>ganjal pintu</strong>, lalu ketuk tujuan yang ingin ditutup. kamu juga tidak bisa lewat sampai ganjal dicabut atau didobrak. boneka bisa memutar lewat jalan lain.</li>
+            <li>cara lain untuk menang: bebaskan benang, ambil minimal satu garam, lalu pasang jerat di TV ruang tamu. saat terdengar langkah di ambang, tahan sembunyi. ia harus mengira yang di kaca itu kamu.</li>
+            <li>kumpulkan 3 bungkus <strong>garam kasar</strong>. pintu jingga berarti langkahmu masih bergema. pindah lagi untuk memancing boneka terdekat.</li>
             <li>saat mendengar langkah kecil <em>tap-tap-tap</em> atau gesekan gunting, tahan <strong>sembunyi</strong> dan atur napas.</li>
             <li class="blood">jangan pernah bersembunyi dua kali di tempat yang sama. bonekanya mengingat persembunyian terakhirmu.</li>
             <li>setelah 3/3 garam terkumpul, hadapi boneka itu di ruangan yang sama lalu tekan <strong>siram air garam</strong> sebelum 04:00.</li>
@@ -218,13 +227,19 @@
   </div>
 
   <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/knocks.js" defer></script>
+  <script src="../shared/audio/kos.js" defer></script>
+  <script src="../shared/audio/foley.js" defer></script>
+  <script src="../shared/audio/presence.js" defer></script>
+  <script src="../shared/soundscape.js" data-presence="sendi" data-volume="0.23" data-rate="0.8" data-cutoff="4400" data-clips="air kain kertas kunci petir" defer></script>
   <script src="../shared/horror-audio-pro.js" defer></script>
   <script src="../shared/horror-mic.js" defer></script>
   <script src="../shared/horror-gyro.js" defer></script>
   <script src="../shared/horror-share.js" defer></script>
   <script src="../shared/warungindie-sdk.js" defer></script>
-  <script src="../shared/horror-artisanal.js" defer></script>
+  <script src="../shared/horror-artisanal.js" data-encounter="16" defer></script>
   <script src="audio.js" defer></script>
+  <script src="../shared/events.js" data-title="16" defer></script>
   <script src="game.js" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>

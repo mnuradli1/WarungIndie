@@ -293,6 +293,7 @@
 
     function playMattressCreak(worldX, heavy) {
       if (!ensure() || muted || paused) return;
+      if (pro) pro.playFoley('kain', heavy ? 0.21 : 0.09, relPan(worldX), 0.85);
       var now = ctx.currentTime;
       var dur = heavy ? 1.35 : 0.85;
       var p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
@@ -391,6 +392,7 @@
 
     function playWardrobeCreak() {
       if (!ensure() || muted || paused) return;
+      if (pro) pro.playFoley('kunci', 0.12, relPan(1.05), 0.71);
       var now = ctx.currentTime;
       var dur = 0.92;
       var dest = makeSpatial(1.05, 0.0, -0.4, true);
@@ -483,6 +485,7 @@
     // ------------------------------------------------------------------------
     function playFingerTwitch(progress01, caught) {
       if (!ensure() || muted || paused) return;
+      if (pro) pro.playFoley('kain', 0.055, 0.4, 1.3);
       var now = ctx.currentTime;
       // Soft physical blanket rustle + micro-nerve impulse
       var ns = ctx.createBufferSource();
@@ -728,6 +731,7 @@
     }
 
     function setCricketsSilent(flag) {
+      if (pro && pro.mix) pro.mix.quiet(flag);
       cricketsSilent = !!flag;
     }
 

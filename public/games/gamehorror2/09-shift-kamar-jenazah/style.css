@@ -1547,3 +1547,16 @@ html, body {
   60% { transform: translate(6px, 5px); }
   80% { transform: translate(-3px, 2px); }
 }
+
+.cold-chain { padding:9px; font:12px/1.4 var(--mono); color:#242321;
+  border:1px dashed #845d3e; background:#d8c8a8; }
+.cold-chain p { margin:4px 0 6px; }
+.cold-chain strong { color:#742329; }
+.dos-jump.valve { display:block; min-height:36px; margin:5px 0 0 auto; background:#234744; font-size:11px; }
+
+#trace:not([hidden]){display:flex;justify-content:center;gap:3px;position:absolute;top:calc(86px + env(safe-area-inset-top,0px));left:0;right:0;z-index:15;pointer-events:none;}
+#trace button,#rune{pointer-events:auto;background:#101d20;color:#c3dddd;border:1px solid #53666b;font:12px var(--mono);min-height:38px;padding:4px 9px;}
+#trace button.seen{color:#b9a488;border-color:#745947}
+#trace button.marked{color:#ffd3ba;background:#542e28;}
+.rune-label{display:flex;justify-content:space-between;align-items:center;font:12px var(--mono);color:#e7cab4;margin:6px 0;}
+@media(max-height:650px){#trace:not([hidden]){top:calc(72px + env(safe-area-inset-top,0px))}}

@@ -288,6 +288,7 @@
   // Heavy stainless-steel freezer drawer rail screech & roller slide
   function playDrawerSlide(opening, pan) {
     if (!isUnlocked || isMuted || !ctx || !noiseBuffer) return;
+    if (proAudio) proAudio.playFoley('gesek', 0.18, pan, opening ? 1.1 : 1.29);
     var now = ctx.currentTime;
     var dur = opening ? 0.62 : 0.44;
     var dest = routeSpatial(pan || 0, -0.1, -0.4, true);
@@ -425,6 +426,7 @@
   // Heavy latch slam & iron bolt lock clank when KUNCI PAKSA locks shut
   function playLatchLock(pan) {
     if (!isUnlocked || isMuted || !ctx) return;
+    if (proAudio) proAudio.playFoley('kunci', 0.26, pan);
     var now = ctx.currentTime;
     var dest = routeSpatial(pan || 0, 0, -0.35, true);
 
@@ -515,6 +517,7 @@
   // Stiff damp shroud peel / cotton rustle
   function playClothPeel() {
     if (!isUnlocked || isMuted || !ctx || !noiseBuffer) return;
+    if (proAudio) proAudio.playFoley('kain', 0.24, 0, 0.82);
     var now = ctx.currentTime;
     var src = ctx.createBufferSource();
     src.buffer = noiseBuffer;
@@ -537,6 +540,7 @@
   // Latex glove snap
   function playGloveSnap() {
     if (!isUnlocked || isMuted || !ctx || !noiseBuffer) return;
+    if (proAudio) proAudio.playFoley('kain', 0.11, 0, 1.51);
     var now = ctx.currentTime;
     var src = ctx.createBufferSource();
     src.buffer = noiseBuffer;

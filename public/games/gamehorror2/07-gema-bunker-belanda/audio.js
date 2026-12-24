@@ -682,6 +682,7 @@
   // 7. RUSTED DUTCH IRON DOOR GROAN (Stick-slip metallic resonance)
   function playIronGroan(pan, volScale) {
     if (!canPlay()) return;
+    if (proAudio) proAudio.playFoley('gesek', 0.13, pan, 0.74);
     var now = ctx.currentTime;
     var vol = clamp(volScale || 0.22, 0.06, 0.34);
     var p = createPanner(pan || 0);
@@ -769,6 +770,7 @@
   // 9. PAPER RUSTLE (1942 Expedition Note Pickup)
   function playPaperRustle() {
     if (!canPlay() || !noiseBuffer) return;
+    if (proAudio) proAudio.playFoley('kertas', 0.14);
     var now = ctx.currentTime;
     var src = ctx.createBufferSource();
     src.buffer = noiseBuffer;
@@ -815,6 +817,7 @@
   // 11. RUSTED IRON KEY CLINK (Metallic ring + concrete echo)
   function playKeyPickup() {
     if (!canPlay()) return;
+    if (proAudio) proAudio.playFoley('kunci', 0.13, 0, 1.26);
     var now = ctx.currentTime;
     var freqs = [1640, 2280, 3120];
     for (var i = 0; i < freqs.length; i++) {

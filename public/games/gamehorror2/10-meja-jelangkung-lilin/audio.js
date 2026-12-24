@@ -169,6 +169,7 @@
     }
 
     function setShielding(active) {
+      if (pro && pro.mix) pro.mix.shelter(active);
       if (!ctx || !envLP) return;
       var now = ctx.currentTime;
       envLP.frequency.cancelScheduledValues(now);
@@ -486,6 +487,7 @@
 
     function playSlipSlide() {
       if (!ctx || muted) return;
+      if (pro) pro.playFoley('kertas', 0.12, 0, 1.26);
       var now = ctx.currentTime;
       var src = ctx.createBufferSource();
       src.buffer = whiteBuf;
@@ -550,6 +552,7 @@
 
     function playCandleSnuff(heavy) {
       if (!ctx || muted) return;
+      if (pro) pro.playFoley('lilinPadam', heavy ? 0.32 : 0.21);
       var now = ctx.currentTime;
       var n = ctx.createBufferSource();
       n.buffer = whiteBuf;

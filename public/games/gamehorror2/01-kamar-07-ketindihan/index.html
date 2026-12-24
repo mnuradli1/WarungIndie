@@ -66,6 +66,16 @@
       <!-- Gyro recenter micro-button -->
       <button id="btn-gyro-recenter" class="gyro-recenter" type="button" hidden>Pusatkan</button>
 
+      <button type="button" id="night-job" hidden></button>
+      <section id="laras-key" hidden aria-label="Kunci Laras">
+        <button type="button" id="take-key">AMBIL KUNCI 07</button>
+        <div id="turn-lock" hidden>
+          <div id="key-order" aria-live="polite"></div>
+          <button id="key-left" type="button">↶ KIRI</button>
+          <button id="key-right" type="button">KANAN ↷</button>
+        </div>
+      </section>
+
       <!-- Ketindihan closed-eyelids subtle text -->
       <div id="eyes-caption" class="eyes-caption" hidden>jangan buka dulu...</div>
 
@@ -211,7 +221,7 @@
         <button id="btn-start" class="btn-enter" type="button">
           TERBANGUN DI 02:00
         </button>
-        <p class="start-hint">Geser layar untuk menyorot kamar • Tahan grendel saat pintu diputar • Bertahan sampai 04:30</p>
+        <p class="start-hint">Geser layar untuk menoleh • Saat aman, pejam 2 detik untuk fokus • Bertahan sampai 04:30</p>
       </div>
     </section>
 
@@ -223,7 +233,7 @@
         <p id="call-caller-sub" class="call-sub">Nomor Tidak Dikenal</p>
       </div>
       <div class="call-ring-pulse">
-        <div class="call-avatar">07</div>
+        <div class="call-avatar">06</div>
       </div>
       <p id="call-active-whisper" class="call-whisper" hidden></p>
       <div id="call-buttons-ringing" class="call-btns">
@@ -298,13 +308,20 @@
     </section>
   </div>
 
+  <script src="../shared/horror-artisanal.js" data-encounter="1" defer></script>
   <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/knocks.js" defer></script>
+  <script src="../shared/audio/hujan.js" defer></script>
+  <script src="../shared/audio/foley.js" defer></script>
+  <script src="../shared/audio/presence.js" defer></script>
+  <script src="../shared/soundscape.js" data-presence="plafon" data-volume="0.34" data-rate="0.94" data-cutoff="3200" data-clips="kaca kunci petir" defer></script>
   <script src="../shared/horror-audio-pro.js" defer></script>
   <script src="../shared/horror-mic.js" defer></script>
   <script src="../shared/horror-gyro.js" defer></script>
   <script src="../shared/horror-share.js" defer></script>
   <script src="../shared/warungindie-sdk.js" defer></script>
   <script src="audio.js" defer></script>
+  <script src="../shared/events.js" data-title="01" defer></script>
   <script src="game.js" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>

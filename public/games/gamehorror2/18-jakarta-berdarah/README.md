@@ -1,0 +1,122 @@
+# Jakarta Berdarah 4.1 — Dua Ketuk
+
+FPS horor pemain tunggal. Jakarta, pukul 02.17 WIB. Raka membawa tujuh ampul serum untuk adiknya, Sari, dan enam pasien di ambulans. Di radio ada dua suara Sari. Salah satunya mengulangi kalimat demi kalimat, lengkap dengan tarikan napas yang sama. Perhatikan suara ketukan dan buka **Log radio** di menu jeda untuk membaca kembali pesan yang masuk.
+
+## Mainkan
+
+Buka **[Jakarta-Berdarah.html](portable/Jakarta-Berdarah.html)** di peramban modern dengan WebGL. Semua aset sudah ada di dalam file itu. Untuk versi sumber, buka [index.html](index.html) dan biarkan folder `vendor` serta `assets` berada di sebelahnya. Keduanya berjalan tanpa proses build.
+
+Jika penampil file di ponsel memblokir JavaScript, buka lewat browser atau sajikan file sebagai halaman web statis. Untuk pratinjau di komputer, dari folder ini jalankan `python -m http.server 8080 --bind 127.0.0.1` dan buka [localhost](http://127.0.0.1:8080/). Gunakan alamat, file, dan browser yang sama untuk melanjutkan misi. Checkpoint, rekor, dan pengaturan memakai localStorage bila diizinkan oleh browser.
+
+Mulai dengan volume rendah. Ada suara mengejutkan, adegan horor, dan kilatan cahaya. Jumpscare serta guncangan dan kilatan bisa diatur secara terpisah. Untuk perangkat yang kesulitan mempertahankan laju gambar, pilih **Grafis → Ringan**.
+
+## Perubahan di 4.1
+
+- Berlian emas menandai tujuan. Bila jalur langsung tertutup, panah toska menunjukkan titik berikutnya yang bisa dicapai di rute. Jarak di bawahnya dihitung sampai titik tersebut. Merah menandai boss.
+- Garis di bawah nama misi menunjukkan kemajuan pertahanan. Garis di bawah amunisi menandai waktu isi ulang. Persediaan punya batas sesuai bekal awal dan maksimal lima obat. Peti hijau tetap tersedia jika bekal sudah penuh.
+- Serangan khusus boss punya indikator waktu di bawah bar nyawa. Saat jalur terjangan Induk memerah, geser ke samping. Kalau ia menabrak tembok, gunakan jeda untuk membalas. Peludah melontarkan asam ke posisi pemain saat ia membidik. Segera keluar dari lingkaran hijau.
+- Tiga variasi jumpscare memakai model 3D yang sudah dimuat. Simulasi berhenti sebentar selama wajah memenuhi layar. Opsi kurangi gerakan menahan kamera di satu posisi. Matikan **Jumpscare** untuk meniadakan adegannya.
+- [Catatan playtest dan beban render](PLAYTEST.md) memuat cara mengulang tes kampanye dan batas pengukuran.
+
+## Gerakan dan pertarungan
+
+Saat zombie menarik satu tangan ke belakang, bersiap menangkis atau hindari arah cakaran. Pelari menyerang lebih cepat. Musuh besar perlu waktu lebih lama untuk mengayun. Tembakan ke kaki menghambat zombie biasa selama sekitar satu detik. Tembakan kepala menghasilkan reaksi yang lebih kuat. Bilah punya gerakan tusuk, sapuan, dan hantaman dari atas dengan jeda singkat saat mengenai sasaran.
+
+Opsi **Kurangi kilatan, guncangan & percikan** mematikan percikan di layar dan jeda benturan. Luka dan partikel di dunia 3D tetap terlihat.
+
+## Jejak kota
+
+Sesudah adegan pembuka, pilih **Jejak** atau tekan **N**. Bayu ada di klinik sekitar 20 meter ke timur dari posisi awal. Ikuti garis kuning, masuk lewat pintu toska dan tekan **G** di tengah bangunan atau ketuk tombol interaksi. Pilih lagi **Jalur utama** di Jejak untuk kembali ke kampanye. Misi pilihan tetap tercatat walaupun rute diganti.
+
+| Penyintas | Lokasi dan permintaan | Dampak |
+| --- | --- | --- |
+| Bayu | Klinik Sudirman. Nyalakan genset di toko listrik dan jaga sembilan detik. | Busur senyap saat menerima permintaan. Waktu isi ulang turun 24% setelah selesai. |
+| dr. Mira | IGD Cikini. Sesudah mengambil serum, cari tas sampel yang dibawa Kondektur di simpang rel. | Obat memulihkan 75 HP. Saat tiga jalur merah muncul, geser ke celahnya. |
+| Ratih | Klinik Harmoni. Sesudah menyalin arsip, buru Sang Penyiar di simpang barat. | Jeda umpan turun ke 12 detik. Putus gelombang ungu dengan melempar umpan atau jauhi pusatnya. |
+
+Kedua boss wilayah dapat diburu setelah menerima permintaan terkait. Mereka kembali ke wilayah asal jika pemain menjauh lebih dari 44 meter. Setelah membantu warga, gelombang biasa berhenti muncul di sekitar tempat mereka berlindung selama tidak ada pertahanan aktif. Musuh yang sudah mengejar tetap bisa masuk.
+
+Ada tiga kemungkinan akhir. Keputusan di studio radio menutup misi penyintas. Untuk membuka pilihan tambahan, selesaikan ketiganya sebelum bersiaran. Jika memilih siaran ganda, Ratih mengalihkan kawanan sebentar pada detik kesembilan pertahanan terakhir. Log radio menyimpan petunjuk untuk loker kantor pos. Adegan pembuka dan penutup memakai kamera dalam game dan bisa dilewati.
+
+## Misi utama
+
+Peta fiktif berukuran 502 × 502 meter. Semua 140 blok gedung punya lantai dasar yang dapat dimasuki. Lantai atas dan Monas berfungsi sebagai latar. Ketuk blok di peta lalu pilih namanya untuk memasang rute. Ruangan yang selesai diperiksa berubah gelap di peta. Peti medis hijau diambil otomatis ketika persediaan berkurang. Geledah peti investigasi di tiap lokasi untuk mendapat komponen satu kali. Rakit Laras Arus di peti setelah mengumpulkan tiga komponen. Sisanya bisa ditukar dengan amunisi. Ikuti garis kuning ke tujuan berikutnya.
+
+1. Dari Sudirman, pertahankan pemancar **Bundaran HI** selama 12 detik.
+2. Masuk ke **IGD Cikini** dan ambil serum di tengah gedung.
+3. Bertahan 16 detik di pemancar **Gambir**.
+4. Tembak **Si Penjerit** di Pasar Baru saat ia menarik napas untuk mencegahnya memanggil kawanan.
+5. Cari sekring di **Depot 17, Kemayoran**.
+6. Bertahan di dekat server **Arsip Kota, Kota Tua** selama 10 detik untuk menyalin berkas.
+7. Kalahkan **Si Jagal** di Glodok. Tinggalkan lingkaran merah sebelum hantamannya mendarat.
+8. Pertahankan pemancar terakhir di **Harmoni** selama 20 detik.
+9. Masuki studio **Radio 93 FM, Tanah Abang** dan pilih balasan. Keputusan ini tersimpan di checkpoint dan menentukan akhir cerita.
+10. Hindari terjangan **Induk Wabah** di Monas. Serang kepalanya setelah ia lewat.
+11. Capai helikopter di utara Monas. Jika memandu ambulans, bertahan di lingkaran selama 15 detik.
+
+Keluar dari zona pertahanan menjeda hitungan. Setiap tujuan selesai menyimpan checkpoint. Jika gugur, lanjutkan dari checkpoint terakhir dengan persediaan baru. **Mulai Misi** meminta konfirmasi sebelum mengganti progres yang tersimpan.
+
+## Senjata
+
+| Slot | Senjata | Kegunaan |
+| --- | --- | --- |
+| 1 | SS-2 | Tembakan otomatis untuk jarak sedang |
+| 2 | Pompa 12 | Delapan proyektil per tembakan, efektif dari dekat |
+| 3 | Pistol | Cadangan tak terbatas, tetap perlu isi ulang |
+| 4 | SMG-9 | Rentetan cepat dengan magasin 42 butir |
+| 5 | Rajawali DMR | Bidikan teleskopik dan tembakan yang menembus barisan |
+| 6 | Pelontar 40 | Ledakan radius sekitar lima meter pada titik benturan atau batas jangkauan |
+| 7 | Pisau taktis | Satu sasaran, cepat, tanpa biaya stamina |
+| 8 | Pedang | Menyapu hingga enam musuh, 12 stamina |
+| 9 | Kapak damkar | Memecah zirah, hingga dua sasaran, 19 stamina |
+| 0 | Busur senyap | Satu anak panah per isi ulang tanpa menaikkan kebisingan |
+| V | Laras Arus | Menyambar hingga lima sasaran berdekatan dan membuat zombie biasa terhuyung |
+
+## Bertahan hidup
+
+- Saat memakai senjata jarak dekat, tunggu zombie mengangkat tangan dan muncul lingkaran oranye di bidikan. Tangkis cakaran dari depan untuk membalas dan mengembalikan 28 stamina. Terjangan, asam dan ledakan tetap harus dihindari.
+- Garis kuning di antara nyawa dan stamina menunjukkan kebisingan. Tembakan berturut-turut memancing satu gelombang tambahan. Pakai bilah untuk memberikan waktu agar kebisingan turun.
+- Arahkan ke jalan kosong lalu gunakan **Umpan**. Radio mengulang dua ketukan selama lima detik. Zombie dengan jalur terbuka ke radio akan berbelok. Bos, zombie yang baru tertembak atau telanjur dekat, serta Peledak yang siap meletus akan terus menyerang. Jeda pemakaian 23 detik.
+- **Peludah** (hijau kekuningan) menandai area serangan sebelum asam aktif. **Peledak** (jingga) bisa memicu ledakan berantai. **Lapis Baja** (ungu di radar) rentan terhadap serangan kepala dan kapak.
+
+## Kendali
+
+| Aksi | Komputer | Layar sentuh |
+| --- | --- | --- |
+| Jalan dan lari | WASD dan Shift | Stik kiri, dorong penuh untuk lari |
+| Lihat sekitar | Mouse atau tombol panah | Usap sisi kanan |
+| Tembak | Tahan klik kiri atau E | Tahan tombol bidik dan geser untuk membidik |
+| Bidik | Klik kanan | Bantuan bidik saat menembak |
+| Balik badan | X | Ketuk dua kali di area kanan kosong |
+| Ganti senjata | Q, roda mouse, 1–9, 0 atau V | Dua panah |
+| Jejak kota | N | Jejak |
+| Periksa lokasi / bicara | G | Tombol interaksi di dalam gedung |
+| Lewati adegan | Spasi, Enter atau Esc | Lewati |
+| Buka arsenal | B | Ketuk nama senjata |
+| Isi ulang | R | Panah melingkar |
+| Serang jarak dekat | F atau tahan klik kiri dengan bilah | Pisau atau tahan serang dengan bilah |
+| Tangkis dengan bilah | Klik kanan atau R | Perisai |
+| Lempar radio | T | Umpan di dekat radar |
+| Log radio | J | Jeda lalu Log radio |
+| Hindar | Spasi sambil bergerak | Panah ganda |
+| Obati | H | Tanda plus |
+| Peta dan jeda | M dan P atau Esc | Tombol pojok kanan atas |
+
+Pada layar sentuh, tahan tombol tembak saat memakai DMR untuk menggunakan teropong. Stamina perlu pulih setelah berlari atau menghindar. Ketika darah menipis, detak jantung menguat.
+
+## Berkas pengembangan
+
+- **game.js**, **combat.js** dan **campaign.js** mengatur navigasi, misi, pertempuran, musuh, checkpoint dan input.
+- **expedition.js** menangani penyintas, jejak, perburuan, inventaris dan loker. **survivors.js** membuat model warga, genset dan senjata hadiah. **streets.js** mengatur toko dan perabot bersama. **cinema.js** mengendalikan kamera dan adegan cerita.
+- **city.js** dan **districts.js** membangun kota, interior, cuaca, pencahayaan dan penyesuaian resolusi otomatis di HP.
+- **infected.js** menghasilkan mesh, tulang, animasi langkah dan serangan zombie. Tiga tingkat detail berbagi tekstur yang sama. **anatomy.js** menggambar detail permukaan dan percikan lewat Canvas. Animasi kaki memakai jarak tempuh dan sudut sendi paha serta lutut. Di perangkat sentuh dan mode Ringan, maksimal empat model terdekat memakai detail penuh. **models.js** membuat senjata dan helikopter.
+- **ui.js**, **style.css** dan **index.html** menangani menu, suara dan preferensi.
+- **assets/audio.js**, **assets/effects.js** dan **assets/foley.js** memuat 21 klip Sound terkompresi untuk Web Audio. Dialog radio tetap berupa teks. Rekaman mendapat penyesuaian volume, posisi stereo, efek pantulan dalam ruangan, dan pemotongan pada beberapa efek.
+- **assets/materials.js** memuat tiga lembar tekstur WebP. [Catatan ilustrasi](ART.md) memuat prompt dan lokasi aset ImageGen. Game tidak mengunduh model 3D atau aset saat dimainkan.
+- Three.js r160, Anton, Barlow Condensed, dan IBM Plex Mono disertakan lokal. Teks lisensi masing-masing berada di `vendor`.
+
+Referensi desain meliputi pembahasan [Valve tentang ritme ancaman](https://cdn.fastly.steamstatic.com/apps/valve/2009/ai_systems_of_l4d_mike_booth.pdf) dan [catatan tim audio Techland](https://dyinglightgame.com/news/sounds-of-dying-light-audio-devblog/). Game ini mengatur gelombang berdasarkan kebisingan dan memisahkan bunyi ayunan, benturan dan tangkisan.
+
+Untuk perluasan kota, [panduan Days Gone](https://www.playstation.com/en-dk/editorial/your-survival-guide-to-the-threat-filled-world-of-days-gone/) memberi inspirasi untuk mengurangi ancaman di sekitar tempat yang sudah dibantu. [Panduan Dying Light 2](https://outpost.dyinglightgame.com/img/events/12/DL2SH_The_Pilgrims_Handbook.pdf#page=13) membahas dampak pilihan pemain terhadap warga. Di Jakarta Berdarah, bantuan ketiga penyintas mengubah pilihan terakhir di studio.
+
+Setelah mengubah sumber, jalankan `node pack.cjs` dari folder ini untuk memperbarui versi portabel. Hanya langkah pengemasan ulang ini yang memerlukan Node.js.

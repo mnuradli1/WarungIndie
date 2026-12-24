@@ -370,6 +370,7 @@
   // Match strike & flame catch foley
   function playMatchStrike() {
     if (!ensure() || muted) return;
+    if (pro) pro.playFoley('korek', 0.19, 0, 0.93);
     var now = ctx.currentTime;
     var src = ctx.createBufferSource();
     src.buffer = noiseBuf;
@@ -545,6 +546,7 @@
   // Candle snuff-out: cold breath whoosh + sharp hot wick hiss + low darkness thud
   function playCandleSnuff(panX) {
     if (!ensure() || muted) return;
+    if (pro) pro.playFoley('lilinPadam', 0.25, panX);
     var now = ctx.currentTime;
     var dest = (pro && pro.createSpatialNode)
       ? pro.createSpatialNode(panX || 0, 0, -0.35, true)

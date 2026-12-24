@@ -76,7 +76,7 @@
       }
       var req = global.DeviceOrientationEvent.requestPermission;
       if (typeof req === 'function') {
-        return req().then(function (res) {
+        return req.call(global.DeviceOrientationEvent).then(function (res) {
           if (res === 'granted') {
             enabled = true;
             baseGamma = null;
@@ -103,6 +103,7 @@
 
     function disable() {
       enabled = false;
+      hasEvent = false;
       status = 'off';
       normX = 0;
       normY = 0;
@@ -111,7 +112,7 @@
     }
 
     function recenter() {
-      if (!enabled) return;
+      if (!enabled || !hasEvent) return;
       baseGamma = rawGamma;
       baseBeta = rawBeta;
       prevGamma = rawGamma;

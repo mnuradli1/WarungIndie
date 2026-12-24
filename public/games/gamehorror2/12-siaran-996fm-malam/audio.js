@@ -426,6 +426,7 @@
 
     playSwitchClick(isOn) {
       if (!this.initialized || !this.ctx || this.muted) return;
+      if (this.proAudio) this.proAudio.playFoley('radio', 0.2);
       var now = this.ctx.currentTime;
 
       // Mechanical Bakelite toggle clack
@@ -460,6 +461,7 @@
 
     playThunder() {
       if (!this.initialized || !this.ctx || this.muted || this.paused) return;
+      if (this.proAudio) this.proAudio.playFoley('petir', 0.31, 0.94);
       var now = this.ctx.currentTime;
       var src = this.ctx.createBufferSource();
       src.buffer = this.pinkBuffer;
@@ -715,6 +717,7 @@
 
     playTransmitterPurge() {
       if (!this.initialized || !this.ctx || this.muted) return;
+      if (this.proAudio) this.proAudio.playFoley('kunci', 0.18);
       var now = this.ctx.currentTime;
 
       // High-voltage tube capacitor discharge thump + filtered static flush
@@ -794,6 +797,7 @@
       if (!this.initialized || !this.ctx || this.muted || this.paused) return;
       var now = this.ctx.currentTime;
       var panVal = side === 'left' ? -0.78 : (side === 'right' ? 0.78 : 0);
+      if (this.proAudio) this.proAudio.playFoley('kaca', 0.11, panVal, 0.88);
       var panner = this._makePanner(panVal);
       panner.connect(this.master);
 

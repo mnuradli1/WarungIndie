@@ -3,7 +3,7 @@
    - 240x360 pixelated low-res canvas + HorrorArtisanal Bayer 4x4 Night Pass
    - Pre-baked damp colonial bunker concrete revealed ONLY along sonar wavefronts
    - 2-frame 6 FPS uncanny corpse/shadow echo snapshots + 0.35s dread-beat lunge
-   - 4 tattered 1942 expedition notes + 3 endings + gema_bunker_v1 persistence
+   - 4 tattered 1942 expedition notes + 4 endings + gema_bunker_v1 persistence
    ============================================================================ */
 (function () {
   'use strict';
@@ -309,7 +309,8 @@
   var ENDING_DEFS = [
     { id: 'lolos_gelap', label: 'I • PINTU BAJA' },
     { id: 'arsip_1942', label: 'II • SAKSI 1942' },
-    { id: 'sunyi_ekstrem', label: 'III • TANPA JEJAK' }
+    { id: 'sunyi_ekstrem', label: 'III • TANPA JEJAK' },
+    { id:'sumur', label:'IV • SUMUR TUA' }
   ];
 
   // ================= PRE-BAKE ARTISANAL BUNKER & UNCANNY PORTRAITS =================
@@ -416,6 +417,58 @@
     ctx.quadraticCurveTo(190 * WORLD_SCALE, 185 * WORLD_SCALE, 250 * WORLD_SCALE, 170 * WORLD_SCALE);
     ctx.stroke();
 
+    // Surface chipping, tire ruts and dried silt, all baked under the echo mask.
+    var rustSeed = 1942;
+    function weather() { rustSeed = (rustSeed * 48271) % 2147483647; return rustSeed / 2147483647; }
+    for (var stain = 0; stain < 175; stain++) {
+      var x0 = weather()*BAKE_W, y0 = weather()*BAKE_H;
+      ctx.strokeStyle = 'rgba(9,14,16,.57)';
+      ctx.lineWidth = .8;
+      ctx.beginPath(); ctx.moveTo(x0, y0);
+      for (var fracture = 0; fracture < 10; fracture++) {
+        x0 += (weather() - .6)*9; y0 += weather()*4;
+        ctx.lineTo(x0, y0);
+        ctx.fillStyle = weather() > .25 ? '#16242a' : '#7b8585';
+        ctx.fillRect(x0+weather()*7, y0, weather()*2, 1);
+      }
+      ctx.stroke();
+    }
+    ctx.save();
+    ctx.scale(WORLD_SCALE, WORLD_SCALE);
+    // Bundles of abandoned signal wire sag along the perimeter of the pumping galleries.
+    for (var run = 0; run < 3; run++) {
+      var cableX = 44 + run*7;
+      ctx.lineWidth = run ? 3 : 6;
+      ctx.strokeStyle = run === 2 ? '#744631' : '#10171a';
+      ctx.beginPath(); ctx.moveTo(cableX,32); ctx.lineTo(cableX,740);
+      ctx.bezierCurveTo(cableX,792,115,768,115,802+run*4);
+      ctx.bezierCurveTo(115,833,72,806,77,853); ctx.lineTo(77+run,928); ctx.stroke();
+      ctx.strokeStyle = 'rgba(188,189,154,.45)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+    // A lost pair of boots leaves a one-way trail into each drain.
+    [[140,810],[492,465],[780,540]].forEach(function(site){
+      ctx.save(); ctx.translate(site[0],site[1]);
+      for(var step=0;step<8;step++){
+        ctx.save();
+        ctx.translate(21 + step*14, -13 - step*8 + (step%2 ? 6 : -6));
+        ctx.rotate(1.04 + weather()*.32);
+        ctx.fillStyle = 'rgba(43,15,9,.72)';
+        ctx.beginPath(); ctx.ellipse(0,-3,4.4,6,0,0,Math.PI*2); ctx.fill();
+        ctx.fillRect(-3,5,6,4);
+        ctx.fillStyle = 'rgba(131,90,58,.63)';
+        ctx.fillRect(-4,-4,8,1); ctx.fillRect(-3,0,6,1);
+        ctx.restore();
+      }
+      for(var spill=0;spill<310;spill++){
+        var mx=weather()*60-30, my=weather()*62-31;
+        if(Math.hypot(mx,my)>29)continue;
+        ctx.fillStyle=weather()>.17?'rgba(22,14,10,.64)':'rgba(157,101,51,.68)';
+        ctx.fillRect(mx,my,weather()*4+1,weather()*3+1);
+      }
+      ctx.restore();
+    });
+    ctx.restore();
+
     // Rusty drainage grates in Ruang Interogasi & Ventilasi
     var grates = [
       { x: 140, y: 810 }, { x: 492, y: 465 }, { x: 780, y: 540 }
@@ -423,8 +476,17 @@
     for (var gi = 0; gi < grates.length; gi++) {
       var grx = Math.round(grates[gi].x * WORLD_SCALE) - 10;
       var gry = Math.round(grates[gi].y * WORLD_SCALE) - 10;
-      ctx.fillStyle = '#141819';
+      ctx.fillStyle = '#151616'; ctx.fillRect(grx-4,gry-4,28,28);
+      ctx.fillStyle = '#906340'; ctx.fillRect(grx-3,gry-3,26,26);
+      ctx.fillStyle = '#353532'; ctx.fillRect(grx-2,gry-2,24,24);
+      ctx.fillStyle = '#030809';
       ctx.fillRect(grx, gry, 20, 20);
+      // A white hand is wedged beneath the steel bars.
+      ctx.fillStyle = '#8a9283';
+      for(var finger=0;finger<4;finger++) ctx.fillRect(grx+3+finger*4, gry+5+(finger-1)*(finger-1), 2, 9);
+      ctx.fillStyle = '#636958'; ctx.fillRect(grx+4,gry+12,12,5);
+      ctx.fillStyle = '#b6a27d';
+      for(var bolt=0;bolt<4;bolt++) ctx.fillRect(grx-2+(bolt%2)*22,gry-2+(bolt>>1)*22,1.5,1.5);
       ctx.strokeStyle = '#5d6766';
       ctx.lineWidth = 1;
       ctx.strokeRect(grx, gry, 20, 20);
@@ -453,6 +515,21 @@
       ctx.arc(px, py, pr * 0.55, 0, Math.PI * 2);
       ctx.stroke();
     }
+
+    // Rusting field telephone ripped out of the signal box, cable still attached.
+    ctx.save();ctx.translate(54,493);ctx.rotate(.17);
+    ctx.fillStyle='#151513';ctx.fillRect(-13,-9,28,22);
+    ctx.fillStyle='#727162';ctx.fillRect(-14,-12,27,21);
+    ctx.fillStyle='#343b35';ctx.fillRect(-12,-11,24,18);
+    ctx.strokeStyle='#b8a57d';ctx.lineWidth=1.3;
+    ctx.beginPath();ctx.arc(0,0,5.5,0,6.29);ctx.stroke();
+    for(var dial=0;dial<9;dial++) {
+      ctx.fillStyle='#c7b794';ctx.fillRect(Math.cos(dial*.69)*4,Math.sin(dial*.69)*4,1,1);
+    }
+    ctx.strokeStyle='#0d1110';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(-8,-7);ctx.lineTo(9,-7);ctx.stroke();
+    ctx.fillStyle='#111512';ctx.fillRect(-11,-10,6,6);ctx.fillRect(6,-10,6,6);
+    ctx.restore();
 
     // Faded 1942 Dutch colonial stencils painted on bunker concrete floors!
     ctx.save();
@@ -503,7 +580,8 @@
         ctx.fillStyle = 'rgba(116, 54, 28, 0.34)'; // Colonial iron rust wash
         ctx.fillRect(wx, wy, ww, wh);
       } else if (concreteTile) {
-        ctx.drawImage(concreteTile, wx % 64, wy % 64, 128, 128, wx, wy, ww, wh);
+        ctx.fillStyle = ctx.createPattern(concreteTile, 'repeat');
+        ctx.fillRect(wx, wy, ww, wh);
         ctx.fillStyle = 'rgba(148, 166, 168, 0.24)'; // Brighter acoustic wall top
         ctx.fillRect(wx, wy, ww, wh);
       } else {
@@ -661,7 +739,7 @@
     if (stats.wins > 0 || stats.deaths > 0) {
       metaRecordMsg.hidden = false;
       if (stats.wins > 0) {
-        var extra = stats.endings.length > 0 ? ' • ' + stats.endings.length + '/3 akhir terbuka' : '';
+        var extra = stats.endings.length > 0 ? ' • ' + stats.endings.length + '/4 akhir terbuka' : '';
         metaRecordMsg.textContent = 'kamu pernah keluar ' + stats.wins + 'x' + extra + '. kenapa turun lagi ke gelap?';
       } else {
         metaRecordMsg.textContent = 'jejak kakimu masih basah di ruang ventilasi (' + stats.deaths + 'x tertangkap, rekor ' + stats.bestKeys + '/3 kunci).';
@@ -751,6 +829,7 @@
     hudTop.hidden = !vis;
     controlsDeck.hidden = !vis;
     if (!vis) {
+      wirePanel.hidden = true;
       whisperBox.hidden = true;
       stealthBanner.hidden = true;
     }
@@ -941,6 +1020,9 @@
   }
 
   function spawnEchoApparition(px, py, angle, life, isPhantom) {
+    // Retain only the newest physical echo. Multiple overlapping pulses must
+    // not create extra bodies; hallucinations are independent.
+    if (!isPhantom) echoApparitions = echoApparitions.filter(function (a) { return a.phantom; });
     echoApparitions.push({
       x: px,
       y: py,
@@ -1110,10 +1192,63 @@
 
   // ================= PLAYER ACTIONS =================
   // Quiet hand-clap: short reveal, low hunter draw radius!
+  // Once he learns the loud pulse, the hunter answers with a metallic imitation.
+  // The bad bearing always leads to where he was heard, never to an arbitrary wall.
+  function falseReturn(force) {
+    if(player.keys>=3||lineCount>=2||player.mimic||!nearestKey())return;
+    var learned=player.loudHabit>=(player.plus?1:2);
+    if(!force&&!learned)return;
+    var real=nearestKey(),hx=predator.x-player.x,hy=predator.y-player.y;
+    if(Math.hypot(hx,hy)<75)return;
+    if(Math.cos(Math.atan2(hy,hx)-Math.atan2(real.y-player.y,real.x-player.x))>.9)return;
+    player.mimic={x:predator.x,y:predator.y,delay:.75,pulse:0};
+    player.metalPing=4.4;
+    player.loudHabit=0;
+  }
+  function updateImitation(dt){
+    var m=player.mimic;
+    if(!m)return;
+    if(player.metalPing<=0||lineCount>=2||player.keys>=3){player.mimic=null;return;}
+    m.delay-=dt;
+    if(m.delay<=0&&m.pulse<2){
+      window.BunkerAudio?.playPebbleClatter(getStereoPan(m.x,m.y),.4);
+      m.delay=.31;m.pulse++;
+      if(m.pulse===2)setWhisper('Dua denting. Dia sudah bisa meniru kunci. Tepuk pelan untuk menguji arah.', 'alert',3);
+    }
+    if(Math.hypot(m.x-player.x,m.y-player.y)<48&&m.pulse>=2){
+      player.tricked++;
+      player.mimic=null;
+      notifyPredatorNoise(player.x,player.y,420,3,'kau mengikuti gema palsu sampai ke tangannya.','sonar');
+      spawnEchoApparition(m.x,m.y,predator.angle,.72,false);
+    }
+  }
+  window.Malam?.incident?.(function(e){
+    if(gameState!=='playing')return;
+    var angle=e.index*Math.PI/8, r=55+(e.index%5)*13;
+    var x=player.x+Math.cos(angle)*r,y=player.y+Math.sin(angle)*r;
+    if(hasLineOfSight(player.x,player.y,x,y)){
+      emitWave(x,y,55+e.phase*5,110,18,'water',.45);
+      if(e.rare)spawnEchoApparition(x,y,angle+Math.PI,1.3,true);
+    }
+    if(e.rare)falseReturn(true);
+  });
   function triggerClapQuiet() {
     if (gameState !== 'playing') return;
     if (player.clapCd > 0) return;
 
+    player.loudHabit=0;
+    if(player.mimic){
+      player.checked++;
+      player.mimic=null;player.metalPing=3;
+      setWhisper('Denting kedua putus. Ikuti garis kuning yang tersisa.', 'good',3);
+    }
+    if(player.plus){
+      var key=nearestKey();
+      if(key&&Math.hypot(key.x-player.x,key.y-player.y)<49&&hasLineOfSight(player.x,player.y,key.x,key.y)){
+        key.verified=true;
+        setWhisper('Bunyi tunggal. Kunci asli, ambil sekarang.', 'good',2.5);
+      }
+    }
     player.clapCd = hardMode ? 0.95 : 0.72;
     var radius = hardMode ? 128 : 148;
     emitWave(player.x, player.y, radius, 215, 68, 'clap', 0.82);
@@ -1136,9 +1271,19 @@
     if (player.sonarCd > 0) return;
 
     loudEchoCount++;
+    player.metalPing = 3.8;
+    player.loudHabit++;
+    falseReturn(false);
     player.sonarCd = hardMode ? 2.0 : 1.65;
     var radius = hardMode ? 270 : 300;
     emitWave(player.x, player.y, radius, 265, 108, 'sonar', 1.15);
+    // Return a material-specific answer from the nearest opening the pulse reaches.
+    var best=radius,reply=-1;
+    crossings.forEach(function(c,i){
+      var d=Math.hypot(c[0]-player.x,c[1]-player.y);
+      if(d<best && hasLineOfSight(player.x,player.y,c[0],c[1])){best=d;reply=i;}
+    });
+    if(reply>=0)player.echoReply={i:reply,delay:.24+best/370,distance:best};
 
     // Subtle acoustic wall-rebound flash if firing loud echo right against concrete
     if (darkAdapt && waves.length > 0) {
@@ -1232,7 +1377,198 @@
   }
 
   // ================= NEW RUN SETUP =================
+  var wirePanel = document.getElementById('wire-panel');
+  var wireReading = document.getElementById('wire-reading');
+  var wireJoin = document.getElementById('wire-join');
+  var relays = [], lineCount = 0, wasTracked = false;
+
+  function resetPhones() {
+    relays = [[81,739],[175,472],[430,798],[495,235],[805,552]].map(function (xy, i) {
+      return {x:xy[0], y:xy[1], tag:String.fromCharCode(65+i), live:false, grace:0};
+    });
+    lineCount = 0;
+    wasTracked = false;
+    wirePanel.hidden = wireJoin.hidden = true;
+  }
+
+  function nearestPhone() {
+    var near = null, closest = Infinity;
+    for (var i=0;i<relays.length;i++) {
+      var line=relays[i];
+      if (line.live) continue;
+      var d = Math.hypot(player.x-line.x,player.y-line.y);
+      if (d<closest) {near=line;closest=d;}
+    }
+    return near;
+  }
+
+  function reachablePhone(line) {
+    return line && Math.hypot(player.x-line.x,player.y-line.y) < 38 &&
+      hasLineOfSight(player.x,player.y,line.x,line.y);
+  }
+
+  function joinPhone() {
+    if (gameState !== 'playing') return;
+    var line=nearestPhone();
+    if (!reachablePhone(line)) return;
+    line.live=true;
+    line.grace=5;
+    lineCount++;
+    wasTracked = wasTracked || lineCount>=2;
+    wireJoin.hidden=true;
+    emitWave(line.x,line.y,154,210,36,'pebble',.78);
+    notifyPredatorNoise(line.x,line.y,340,2,'ia mengikuti dering sambungan telepon.','phone');
+    setWhisper(lineCount===1 ? 'suara operator di ujung sana hanya mengulang namamu. sambung satu telepon lagi.' :
+      'jalur hidup. arah dan jarak pemburu muncul di atas. jangan biarkan dia mendekati kabel.', 'good', 4);
+  }
+
+  wireJoin.addEventListener('click', joinPhone);
+  window.addEventListener('keydown',function(e) {
+    if (!e.repeat && e.code==='KeyR') joinPhone();
+  });
+
+  function monitorPhones(dt) {
+    // The creature tears through a live connection when it passes close to it.
+    for (var i=0;i<relays.length;i++) {
+      var line=relays[i];
+      if (!line.live) continue;
+      line.grace=Math.max(0,line.grace-dt);
+      if (!line.grace && Math.hypot(predator.x-line.x,predator.y-line.y)<29 &&
+          hasLineOfSight(predator.x,predator.y,line.x,line.y)) {
+        line.live=false;
+        lineCount--;
+        setWhisper('kabel ' + line.tag + ' dicabut dari dalam gelap. ' +
+          (lineCount<2 ? 'sambung lagi dari telepon mana saja.' : 'saluran cadangan masih hidup.'), 'alert',3.3);
+      }
+    }
+    var next=nearestPhone(), nearby=reachablePhone(next);
+    wirePanel.hidden=false;
+    surveyFloor();
+    answerEcho(dt);
+    if (wirePanel.dataset.live!==String(lineCount>=2)) wirePanel.dataset.live=String(lineCount>=2);
+    wireJoin.hidden=!nearby;
+    if (nearby && wireJoin.dataset.line !== next.tag) {
+      wireJoin.dataset.line=next.tag;
+      wireJoin.textContent='SAMBUNG TELEPON '+next.tag+' [R]';
+    }
+    var target = lineCount>=2 ? predator : next;
+    var dx=target.x-player.x,dy=target.y-player.y;
+    var arrows = ['→','↘','↓','↙','←','↖','↑','↗'];
+    var direction=arrows[(Math.round(Math.atan2(dy,dx)*4/Math.PI)+8)%8];
+    var label=(lineCount>=2 ? 'PEMBURU' : 'TEL '+next.tag)+'  '+direction+' • '+
+      Math.max(1,Math.round(Math.hypot(dx,dy)/14))+' M';
+    var text='JALUR '+lineCount+(lineCount<2?'/2':'')+'  /  '+label;
+    if (wireReading.textContent!==text) wireReading.textContent=text;
+  }
+
+  // Two crossings stay flooded until the sump wheel is turned. The surge is audible
+  // even when crouched. Raised iron grilles remain an alternative in both states.
+  var sump = {x:410,y:545}, well = {x:62,y:58};
+  var crossings = [[190,627],[495,311],[805,627],[145,311],[495,627],[805,311]];
+  var floorReading=document.getElementById('floor-reading'), pump=document.getElementById('pump');
+  function submerged(i) {
+    return !player.drained && (player.nightmare || (i+player.tide)%2===0);
+  }
+  function footing() {
+    for(var i=0;i<crossings.length;i++) {
+      var c=crossings[i];
+      if(Math.abs(player.x-c[0])<50 && Math.abs(player.y-c[1])<52)
+        return submerged(i)?'BANJIR':'BESI';
+    }
+    return 'BETON';
+  }
+  function nearPipe(p) {
+    return Math.hypot(player.x-p.x,player.y-p.y)<43 && hasLineOfSight(player.x,player.y,p.x,p.y);
+  }
+  function turnWheel() {
+    if(gameState!=='playing')return;
+    if(nearPipe(sump)&&!player.drained) {
+      player.drained=true;
+      window.BunkerAudio?.playIronGroan(0,.85);
+      emitWave(sump.x,sump.y,350,180,38,'water',.85);
+      notifyPredatorNoise(sump.x,sump.y,player.nightmare?1100:570,3,'putaran pompa membangunkannya.','puddle');
+      setWhisper('air surut. ada tangga di sumur barat laut. dua gembok. dari bawah, seseorang ikut memutar roda.', 'alert',5);
+    } else if(nearPipe(well)) {
+      if(player.drained&&player.keys>=2&&(!player.nightmare||notesFoundCount>=2))triggerVictory('well');
+      else setWhisper('kuras lewat pompa tengah. perlu dua kunci'+(player.nightmare?' dan dua arsip.':'.'),'alert',3);
+    }
+  }
+  pump.addEventListener('click',turnWheel);
+  window.addEventListener('keydown',function(e){if(!e.repeat&&e.code==='KeyF')turnWheel();});
+  function answerEcho(dt){
+    var reply=player.echoReply;
+    if(!reply)return;
+    reply.delay-=dt;
+    if(reply.delay>0)return;
+    var c=crossings[reply.i],pan=getStereoPan(c[0],c[1]),wet=submerged(reply.i);
+    if(wet)window.BunkerAudio?.playWaterDrip(pan,reply.distance/420);
+    else window.BunkerAudio?.playIronGroan(pan,.65-reply.distance/650);
+    emitWave(c[0],c[1],55,110,14,wet?'water':'step',.5);
+    player.echoReply=null;
+  }
+  function surveyFloor() {
+    var goal=player.drained?well:sump;
+    var angle=Math.atan2(goal.y-player.y,goal.x-player.x);
+    var arrow=['→','↘','↓','↙','←','↖','↑','↗'][(8+Math.round(angle*4/Math.PI))%8];
+    var floor=footing();
+    var label=floor+' • '+(player.drained?'SUMUR':'POMPA')+' '+arrow+' '+Math.round(Math.hypot(player.x-goal.x,player.y-goal.y)/14)+' M';
+    if(label!==floorReading.textContent)floorReading.textContent=label;
+    pump.hidden=!(nearPipe(well)||(!player.drained&&nearPipe(sump)));
+    var command=nearPipe(well)?'BUKA SUMUR [F]':'KURAS • BERISIK [F]';
+    if(!pump.hidden&&pump.textContent!==command)pump.textContent=command;
+    if(floor!==player.floor) {
+      player.floor=floor;
+      if(floor==='BANJIR') {
+        window.BunkerAudio?.playWaterDrip(0,.1);
+        setWhisper('air setinggi lutut. tahan napas sebelum melangkah.', 'alert',2);
+      } else if(floor==='BESI')window.BunkerAudio?.playIronGroan(0,.25);
+    }
+  }
+  function paintDrainage(sctx) {
+    sctx.save();
+    crossings.forEach(function(c,i){
+      if(Math.hypot(player.x-c[0],player.y-c[1])>185)return;
+      var wet=submerged(i);
+      sctx.save();sctx.translate(c[0],c[1]);
+      if(wet){
+        var wash=sctx.createRadialGradient(0,0,6,0,0,60);
+        wash.addColorStop(0,'rgba(35,83,97,.55)');wash.addColorStop(1,'rgba(35,83,97,0)');
+        sctx.fillStyle=wash;sctx.fillRect(-48,-60,96,120);
+      } else {
+        sctx.fillStyle='rgba(55,46,36,.36)';sctx.fillRect(-46,-52,92,104);
+      }
+      for(var j=0;j<23;j++){
+        sctx.fillStyle=wet?'rgba(132,202,211,.35)':'rgba(176,156,114,.22)';
+        sctx.globalAlpha=wet?Math.sin(Math.PI*j/23):1;
+        sctx.fillRect(wet?-33+Math.sin(elapsedSec*2+j*12)*12:-44,j*4.5-51,wet?9+(j*7)%50:88,1);
+      }
+      sctx.globalAlpha=1;
+      if(wet&&player.moving&&Math.hypot(player.x-c[0],player.y-c[1])<55){
+        sctx.strokeStyle='#80a3aa';sctx.beginPath();sctx.ellipse(player.x-c[0],player.y-c[1],(elapsedSec%1)*35,(elapsedSec%1)*18,0,0,6.29);sctx.stroke();
+      }
+      sctx.restore();
+    });
+    [sump,well].forEach(function(v,i){
+      if(Math.hypot(player.x-v.x,player.y-v.y)>160 || !hasLineOfSight(player.x,player.y,v.x,v.y))return;
+      sctx.save();sctx.translate(v.x,v.y);
+      sctx.fillStyle='#040705';sctx.strokeStyle=player.drained?'#81b2ad':'#c28b59';sctx.lineWidth=2;
+      sctx.beginPath();sctx.arc(0,0,16,0,6.29);sctx.fill();sctx.stroke();
+      if(i){
+        sctx.fillStyle=sctx.strokeStyle;
+        [-7,6].forEach(function(x){sctx.fillRect(x,-13,2,26);});
+        for(var j=-9;j<=10;j+=6)sctx.fillRect(-7,j,13,2);
+      }else{
+        if(player.drained)sctx.rotate(.48);
+        for(var k=0;k<3;k++){sctx.rotate(Math.PI/3);sctx.beginPath();sctx.moveTo(-15,0);sctx.lineTo(15,0);sctx.stroke();}
+      }
+      sctx.restore();
+    });
+    sctx.restore();
+  }
   function setupRun() {
+    window.Malam?.begin();
+    Object.assign(player,{drained:false,echoReply:null,tide:Math.floor(Math.random()*2),floor:'',nightmare:!!window.Malam?.nightmare});
+    resetPhones();
     clearPoints();
     waves = [];
     pebblesFlying = [];
@@ -1270,6 +1606,9 @@
     player.breath = 1.0;
     player.gaspedCooldown = 0;
     player.keys = 0;
+    player.silentKeys = 0;
+    player.metalPing = 0;
+    Object.assign(player,{plus:!!window.Malam?.plus,mimic:null,loudHabit:0,checked:0,tricked:0});
     player.maxPebbles = hardMode ? 2 : 3;
     player.pebbles = player.maxPebbles;
     player.pebbleRecharge = 0;
@@ -1342,10 +1681,10 @@
     setGameplayHudVisible(true);
 
     document.title = 'GEMA [0/3] — Sektor IV';
-    setWhisper('senter mati. tepuk pelan untuk membaca dinding basah di depanmu.', null, 4.6);
+    setWhisper(player.plus?'Setiap kunci harus diuji. Tepuk pelan di dekatnya, lalu ambil.':'Gema keras mencari kunci. Kalau dentingnya dua kali, tepuk pelan untuk cek arah.',null,6);
 
     // Gentle starting echo so the player immediately sees the damp 1942 concrete around them
-    emitWave(player.x, player.y, 138, 185, 64, 'clap', 0.95);
+    emitWave(player.x, player.y, 188, 215, 86, 'clap', 0.95);
   }
 
   function startGame() {
@@ -1384,7 +1723,7 @@
     }
 
     if (player.sneaking) {
-      var drainRate = hardMode ? (1 / 5.6) : (1 / 7.2);
+      var drainRate = (hardMode ? (1 / 5.6) : (1 / 7.2))*(footing()==='BANJIR'?1.35:1)*(player.nightmare?1.2:1);
       player.breath = Math.max(0, player.breath - drainRate * dt);
       if (player.breath <= 0) {
         // Forced involuntary gasp!
@@ -1407,7 +1746,7 @@
       player.breath = Math.min(1.0, player.breath + 0.30 * dt);
     }
 
-    var baseSpeed = player.sneaking ? 34 : 84;
+    var baseSpeed = (player.sneaking ? 34 : 84)*(footing()==='BANJIR'?.68:1);
     player.vx = ix * baseSpeed;
     player.vy = iy * baseSpeed;
     player.moving = mag > 0.12;
@@ -1419,6 +1758,8 @@
       circleRectResolve(player);
     }
 
+    player.metalPing = Math.max(0, player.metalPing - dt);
+    updateImitation(dt);
     if (player.clapCd > 0) player.clapCd = Math.max(0, player.clapCd - dt);
     if (player.sonarCd > 0) player.sonarCd = Math.max(0, player.sonarCd - dt);
     if (player.pebbleCd > 0) player.pebbleCd = Math.max(0, player.pebbleCd - dt);
@@ -1431,7 +1772,7 @@
       }
     }
 
-    var inPuddle = false;
+    var inPuddle = footing()==='BANJIR';
     for (var d = 0; d < WATER_DRIPS.length; d++) {
       if (Math.hypot(player.x - WATER_DRIPS[d].x, player.y - WATER_DRIPS[d].y) < WATER_DRIPS[d].r) {
         inPuddle = true;
@@ -1452,7 +1793,10 @@
           emitWave(player.x, player.y, rippleR, 175, inPuddle ? 30 : 22, inPuddle ? 'water' : 'step', 0.62);
           if (window.BunkerAudio) window.BunkerAudio.playFootstep(false, inPuddle);
 
-          if (inPuddle) {
+          if(!inPuddle && footing()==='BESI') {
+            window.BunkerAudio?.playIronGroan(0,.4);
+            notifyPredatorNoise(player.x,player.y,330,2,'kisi besi bergetar. ia mendengarmu.','step');
+          } else if (inPuddle) {
             notifyPredatorNoise(
               player.x, player.y, 270, 2,
               'kecipak genangan air di bawah kakimu memecah sunyi lorong beton.',
@@ -1476,6 +1820,12 @@
     for (var k = 0; k < keysList.length; k++) {
       var key = keysList[k];
       if (!key.collected && Math.hypot(player.x - key.x, player.y - key.y) < 26) {
+        if(player.plus&&!key.verified){
+          if(whisperTimer<.45||!key.advised)setWhisper('Tepuk pelan di sini untuk memastikan kunci asli.', 'alert',2.5);
+          key.advised=true;
+          continue;
+        }
+        player.mimic=null;
         key.collected = true;
         player.keys++;
         if (player.keys > stats.bestKeys) {
@@ -1484,9 +1834,15 @@
         }
 
         hudKeys.textContent = player.keys + '/3';
-        emitWave(key.x, key.y, 118, 210, 40, 'pebble', 0.78);
+        // A steady hand muffles the metal. The last key still opens the gate.
+        var muffled = player.sneaking;
+        if (muffled) player.silentKeys++;
+        if (!muffled) {
+          emitWave(key.x, key.y, 118, 210, 40, 'pebble', 0.78);
+          notifyPredatorNoise(key.x, key.y, 285, 2, 'denting kunci baja membocorkan posisimu.', 'key');
+        }
         if (window.BunkerAudio) {
-          window.BunkerAudio.playKeyPickup();
+          if (!muffled) window.BunkerAudio.playKeyPickup();
           window.BunkerAudio.vibrate([25, 35, 35]);
         }
 
@@ -1495,11 +1851,11 @@
           document.title = 'GEMA [3/3] — Gerbang Baja Terbuka';
           if (window.BunkerAudio) window.BunkerAudio.playExitUnlock();
           paintExitCluster();
-          setWhisper('tiga kunci terkumpul. gerbang baja di timur laut mulai berderit terbuka.', 'good', 5.0);
-          notifyPredatorNoise(player.x, player.y, 340, 2, 'denting kunci besi memantul di beton dan menariknya.', 'key');
+          setWhisper('gerbang timur laut berderit. pancing dia menjauh dengan batu.', 'good', 5.0);
+          notifyPredatorNoise(EXIT_GATE.x, EXIT_GATE.y, 340, 2, 'gerbang baja berderit. ia menunggu di pintu keluar.', 'gate');
         } else {
           document.title = 'GEMA [' + player.keys + '/3] — Sektor IV';
-          setWhisper('kunci baja ' + player.keys + '/3 ditemukan. masih ada sisa kunci di sektor lain.', 'good', 3.6);
+          setWhisper('kunci ' + player.keys + '/3. ' + (muffled ? 'kau meredam bunyinya di telapak tangan.' : 'besi berdenting! tahan napas saat mengambil kunci berikutnya.'), muffled ? 'good' : 'alert', 3.6);
         }
       }
     }
@@ -1864,6 +2220,17 @@
     }
   }
 
+  function nearestKey() {
+    var best = Infinity, found = null;
+    for (var i = 0; i < keysList.length; i++) {
+      var key = keysList[i];
+      if (key.collected) continue;
+      var d = Math.hypot(key.x - player.x, key.y - player.y);
+      if (d < best) { best = d; found = key; }
+    }
+    return found;
+  }
+
   function bearingLabel(dx, dy) {
     var ang = Math.atan2(dy, dx) * 180 / Math.PI;
     if (ang >= -22.5 && ang < 22.5) return 'T';
@@ -1923,7 +2290,7 @@
     for (var s = 0; s < SECTORS.length; s++) {
       var sec = SECTORS[s];
       if (player.x >= sec.x1 && player.x <= sec.x2 && player.y >= sec.y1 && player.y <= sec.y2) {
-        hudSector.textContent = sec.name;
+        if(hudSector.textContent!==sec.name)hudSector.textContent=sec.name;
         break;
       }
     }
@@ -1941,6 +2308,9 @@
       var meters = Math.max(1, Math.round(Math.hypot(exDx, exDy) / 14));
       hudBearing.textContent = 'GERBANG ' + bearingLabel(exDx, exDy) + ' • ' + meters + 'M';
       hudBearing.classList.add('silent');
+    } else if (player.metalPing > 0 && player.metalPing < 3.1) {
+      var metal = player.mimic || nearestKey();
+      if (metal) hudBearing.textContent = (player.mimic?.pulse===2?'TING ×2 ':'BESI ') + bearingLabel(metal.x - player.x, metal.y - player.y);
     } else if (player.sneaking && !player.moving) {
       hudBearing.textContent = 'DIAM TOTAL';
       hudBearing.classList.add('silent');
@@ -2026,7 +2396,7 @@
     var viewW = CANVAS_W / WORLD_SCALE;
     var viewH = CANVAS_H / WORLD_SCALE;
     var targetCamX = Math.max(0, Math.min(WORLD_W - viewW, player.x - viewW * 0.5 + gxOff));
-    var targetCamY = Math.max(0, Math.min(WORLD_H - viewH, player.y - viewH * 0.46 + gyOff));
+    var targetCamY = Math.max(-viewH * 0.12, Math.min(WORLD_H - viewH * 0.78, player.y - viewH * 0.46 + gyOff));
     camX += (targetCamX - camX) * Math.min(1, dt * 8.0);
     camY += (targetCamY - camY) * Math.min(1, dt * 8.0);
   }
@@ -2055,6 +2425,7 @@
   }
 
   function finishGameOver() {
+    window.Malam?.end();
     gameState = 'gameover';
     if (window.BunkerAudio) window.BunkerAudio.stopAmbience();
     clearRadars();
@@ -2080,15 +2451,16 @@
     if (stats.endings.indexOf(id) === -1) stats.endings.push(id);
   }
 
-  function triggerVictory() {
+  function triggerVictory(route) {
+    window.Malam?.end();
     gameState = 'victory';
     stats.wins++;
     if (hardMode) stats.hardWins++;
-    stats.bestKeys = 3;
+    stats.bestKeys = Math.max(stats.bestKeys,player.keys);
 
     // Determine Ending!
     var endingId = 'lolos_gelap';
-    if (hardMode || loudEchoCount <= 2) {
+    if(route==='well'){ endingId='sumur';unlockEnding(endingId); } else if (loudEchoCount <= 2 && player.silentKeys === 3) {
       endingId = 'sunyi_ekstrem';
       unlockEnding('sunyi_ekstrem');
     } else if (notesFoundCount >= 3) {
@@ -2111,13 +2483,17 @@
     }
 
     vicTime.textContent = 'SEKTOR IV • ' + formatTime(elapsedSec) + (hardMode ? ' • EKSTREM' : '');
-    if (endingId === 'arsip_1942') {
+    if(endingId==='sumur'){
+      vicTitle.textContent='SUMUR TUA';
+      vicSubtitle.textContent='kau naik duluan. tangganya masih bergoyang.';
+      vicDesc.textContent='di bibir sumur ada sandal bapak. sebelah kiri ditambal kawat, persis seperti yang kau ingat. dari bawah, suaranya menyuruhmu menutup lubang itu. tangan yang mencengkeram anak tangga sudah ada enam.';
+    } else if (endingId === 'arsip_1942') {
       vicTitle.textContent = 'SAKSI SEKTOR IV';
       vicSubtitle.textContent = 'kamu keluar membawa sobekan arsip 1942 yang selama ini dikubur.';
       vicDesc.textContent = 'gerbang baja berderit menutup di belakangmu. di bawah cahaya bulan lereng gunung, kertas basah di sakumu mencatat satu kalimat terakhir: pintu sektor empat tidak pernah dibuat untuk menahan musuh dari luar.';
     } else if (endingId === 'sunyi_ekstrem') {
       vicTitle.textContent = 'LOLOS TANPA JEJAK';
-      vicSubtitle.textContent = 'hampir tanpa gema. penghuni bunker tak pernah tahu kamu lewat.';
+      vicSubtitle.textContent = 'tiga kunci di tanganmu. tak satu pun sempat berdenting.';
       vicDesc.textContent = 'kamu mendorong gerbang baja hingga terkunci kembali. dari balik beton tebal, hanya terdengar suara air menetes dan langkah basah yang kebingungan mencari sumber napas yang sudah hilang.';
     } else {
       vicTitle.textContent = 'PINTU BAJA TERBUKA';
@@ -2125,6 +2501,10 @@
       vicDesc.textContent = 'daun pintu baja menutup keras tepat saat cakaran menyambar dari balik gelap. kamu selamat keluar dari sektor empat — meski di dalam sana, masih ada catatan 1942 yang belum sempat kamu baca.';
     }
 
+    if(player.checked)vicDesc.textContent+=' Di saku, gigi-gigi kuningan berdenting bersamaan. Dari balik pintu, ada yang mencoba menirukannya lagi.';
+    else if(player.tricked)vicDesc.textContent+=' Sepanjang perjalanan pulang, tiap langkahmu masih terdengar dua kali.';
+    if (lineCount >= 2) vicDesc.textContent += ' di luar, operator akhirnya menjawab. titik pemburu kini ikut bergerak di belakangmu.';
+    else if (wasTracked) vicDesc.textContent += ' kabel terakhir putus. yang tersisa hanya suaramu memanggil dari bawah tanah.';
     vicEndingsBar.innerHTML = '';
     for (var i = 0; i < ENDING_DEFS.length; i++) {
       var ed = ENDING_DEFS[i];
@@ -2135,7 +2515,7 @@
       vicEndingsBar.appendChild(chip);
     }
 
-    vicStats.textContent = 'gema keras: ' + loudEchoCount + 'x • catatan: ' + notesFoundCount + '/4 • lolos: ' + stats.wins + 'x';
+    vicStats.textContent = 'gema keras: ' + loudEchoCount + 'x • kunci senyap: ' + player.silentKeys + '/3 • catatan: ' + notesFoundCount + '/4 • lolos: ' + stats.wins + 'x';
     document.title = 'GEMA — Lolos dari Sektor IV';
     screenVictory.hidden = false;
   }
@@ -2183,8 +2563,8 @@
     sctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
 
     // 2. Composite ECHO-REVEALED 1942 Colonial Bunker Concrete (true LOS acoustic mask!)
-    var sx = Math.max(0, Math.min(BAKE_W - CANVAS_W, Math.round(camX * WORLD_SCALE)));
-    var sy = Math.max(0, Math.min(BAKE_H - CANVAS_H, Math.round(camY * WORLD_SCALE)));
+    var sx = Math.round(camX * WORLD_SCALE);
+    var sy = Math.round(camY * WORLD_SCALE);
 
     sctx.save();
     sctx.drawImage(echoMaskCanvas, sx, sy, CANVAS_W, CANVAS_H, 0, 0, CANVAS_W, CANVAS_H);
@@ -2192,8 +2572,27 @@
     sctx.drawImage(worldBakeCanvas, sx, sy, CANVAS_W, CANVAS_H, 0, 0, CANVAS_W, CANVAS_H);
     // Subtle cold colonial dampness tint ONLY on revealed concrete pixels
     sctx.globalCompositeOperation = 'source-atop';
-    sctx.fillStyle = 'rgba(130, 198, 210, 0.24)';
+    // Fingers on the other side of the drain curl only while the echo reaches them.
+    var grateTime = Math.floor(elapsedSec*6)/6;
+    for(var grate=0;grate<3;grate++){
+      var gx = Math.round([140,492,780][grate]*WORLD_SCALE)-sx;
+      var gy = Math.round([810,465,540][grate]*WORLD_SCALE)-sy;
+      if (gx < -16 || gx > CANVAS_W+16 || gy < -16 || gy > CANVAS_H+16) continue;
+      for(var digit=0;digit<4;digit++){
+        var reach = Math.round(4+Math.sin(grateTime*2+digit*.7)*4);
+        sctx.fillStyle='#090f12';sctx.fillRect(gx-8+digit*4,gy-9,2,13);
+        sctx.fillStyle='#949889';sctx.fillRect(gx-8+digit*4,gy-reach,2,reach+4);
+        sctx.fillStyle='#c7b995';sctx.fillRect(gx-8+digit*4,gy-reach,1.5,2);
+      }
+    }
+    // Grazing sonar strips break over the concrete, keeping stone, rust and water distinct.
+    sctx.fillStyle = 'rgba(155, 205, 218, 0.10)';
     sctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    var sweepY = (elapsedSec * 42 % (CANVAS_H + 40)) - 20;
+    var sweep = sctx.createLinearGradient(0,sweepY-17,0,sweepY+1);
+    sweep.addColorStop(0,'rgba(106,221,224,0)');
+    sweep.addColorStop(1,'rgba(106,221,224,.19)');
+    sctx.fillStyle = sweep; sctx.fillRect(0,sweepY-17,CANVAS_W,18);
     // Fill velvety pitch-black abyss BEHIND revealed concrete!
     sctx.globalCompositeOperation = 'destination-over';
     sctx.fillStyle = '#020304';
@@ -2299,17 +2698,43 @@
       sctx.arc(ap.x, ap.y - 4, 34, 0, Math.PI * 2);
       sctx.fill();
 
-      // Articulated shadow claws reaching in facing direction
       if (!ap.phantom) {
-        var ca = Math.cos(ap.angle), sa = Math.sin(ap.angle);
-        sctx.strokeStyle = 'rgba(240, 62, 74, ' + (aa * 0.72).toFixed(3) + ')';
-        sctx.lineWidth = 2.0;
-        sctx.beginPath();
-        sctx.moveTo(ap.x - sa * 10, ap.y + ca * 10);
-        sctx.lineTo(ap.x + ca * 22 - sa * 12, ap.y + sa * 22 + ca * 12);
-        sctx.moveTo(ap.x + sa * 10, ap.y - ca * 10);
-        sctx.lineTo(ap.x + ca * 22 + sa * 12, ap.y + sa * 22 - ca * 12);
-        sctx.stroke();
+        // Each echo is an impression at the time of contact, facing the source of the noise.
+        sctx.save(); sctx.translate(ap.x,ap.y); sctx.rotate(ap.angle);
+        sctx.globalAlpha=Math.min(1,aa*1.8);
+        sctx.lineCap='round';
+        var stride=Math.sin(elapsedSec*7.5);
+        for(var side=-1;side<=1;side+=2) {
+          var reach=39+stride*side*8;
+          var elbow=side*(25+stride*4);
+          // Folded hind legs and long forearms fold out of the reverberation.
+          sctx.beginPath();sctx.moveTo(-26,side*6);
+          sctx.quadraticCurveTo(-13,side*16,-19,side*25);
+          sctx.quadraticCurveTo(-32,side*19,-43,side*19);sctx.lineTo(-49,side*24);
+          sctx.moveTo(-6,side*10);sctx.quadraticCurveTo(-3,elbow,5,elbow);
+          sctx.quadraticCurveTo(16,elbow+side*2,reach,side*19);
+          sctx.strokeStyle='#0d090c';sctx.lineWidth=9;sctx.stroke();
+          sctx.strokeStyle='#87302c';sctx.lineWidth=5;sctx.stroke();
+          sctx.strokeStyle='#a68b79';sctx.lineWidth=1.25;sctx.stroke();
+          sctx.fillStyle='#3d2420';
+          sctx.beginPath();sctx.ellipse(-21,side*15,9,5,-side*.9,0,Math.PI*2);sctx.fill();
+          sctx.beginPath();sctx.ellipse(-4,side*15,9,5,side*.9,0,Math.PI*2);sctx.fill();
+          sctx.fillStyle='#755243';
+          sctx.beginPath();sctx.ellipse(reach,side*19,5,3,0,0,Math.PI*2);sctx.fill();
+          sctx.lineWidth=1.2;
+          for(var claw=0;claw<4;claw++) {
+            sctx.beginPath();sctx.moveTo(reach,side*19);
+            sctx.lineTo(reach+6,side*(14+claw*3));
+            sctx.lineTo(reach+10+claw%2*4,side*(11+claw*4));sctx.stroke();
+          }
+        }
+        sctx.fillStyle='#130d10';sctx.beginPath();sctx.ellipse(-16,0,21,13,0,0,6.29);sctx.fill();
+        for(var rib=0;rib<7;rib++){
+          sctx.strokeStyle=rib%2?'#92514a':'#723431';sctx.lineWidth=1.65;
+          sctx.beginPath();sctx.moveTo(-34+rib*4,-10);
+          sctx.quadraticCurveTo(-24+rib*4,0,-34+rib*4,10);sctx.stroke();
+        }
+        sctx.restore();
       }
 
       // Subtle elliptical grounding shadow anchoring apparition onto bunker concrete
@@ -2327,10 +2752,13 @@
 
       // 2-frame uncanny chiaroscuro portrait in stark white/cyan relief
       sctx.globalAlpha = Math.min(0.96, aa * (ap.phantom ? 0.58 : 1.15));
-      var pw = 48;
-      var ph = 62;
+      var rise=ap.phantom?0:Math.sin(Math.PI*aa);
+      var pw = 48+rise*7;
+      var ph = 62+rise*13;
       var jx2 = ap.phantom ? 0 : (Math.random() - 0.5) * 2.2;
-      sctx.drawImage(sp, ap.x - pw * 0.5 + jx2, ap.y - ph * 0.56, pw, ph);
+      sctx.translate(ap.x+jx2,ap.y-rise*3);
+      sctx.rotate(rise*Math.sin(ap.angle)*.3);
+      sctx.drawImage(sp,-pw*.5,-ph*.56,pw,ph);
       sctx.restore();
     }
 
@@ -2340,10 +2768,11 @@
       for (var ki = 0; ki < keysList.length; ki++) {
         var key = keysList[ki];
         if (!key.collected && Math.hypot(key.x - player.x, key.y - player.y) < 52) {
-          sctx.fillStyle = 'rgba(235, 192, 92, 0.75)';
-          sctx.beginPath();
-          sctx.arc(key.x, key.y, 4.2, 0, Math.PI * 2);
-          sctx.fill();
+          sctx.save();sctx.translate(key.x,key.y);sctx.rotate(-.8);
+          sctx.lineWidth=1.7;sctx.strokeStyle='#f8d180';
+          sctx.beginPath();sctx.arc(-4,0,3,0,6.29);sctx.moveTo(0,0);sctx.lineTo(8,0);
+          sctx.lineTo(8,3);sctx.moveTo(5,0);sctx.lineTo(5,2);sctx.stroke();
+          sctx.restore();
         }
       }
       // Subtle pale paper glint on close 1942 note
@@ -2365,6 +2794,59 @@
           sctx.beginPath();
           sctx.arc(player.x + Math.cos(exAng) * 28, player.y + Math.sin(exAng) * 28, 3.6, 0, Math.PI * 2);
           sctx.fill();
+        }
+      }
+
+      // Returning metallic resonance indicates bearing, never a path through walls.
+      if (player.metalPing > 0 && player.metalPing < 3.1) {
+        var metal = player.mimic || nearestKey();
+        if (metal) {
+          if(player.mimic?.pulse===2){
+            var ripple=10+(elapsedSec*21)%26;
+            sctx.strokeStyle='rgba(220,118,76,.62)';
+            sctx.beginPath();sctx.ellipse(metal.x,metal.y,ripple,ripple*.6,0,0,6.29);sctx.stroke();
+          }
+          var heading = Math.atan2(metal.y - player.y, metal.x - player.x);
+          sctx.save();
+          sctx.globalAlpha = Math.min(1, player.metalPing);
+          sctx.strokeStyle = '#ffd578';
+          sctx.lineWidth = 3;
+          for (var arc = 0; arc < 3; arc++) {
+            sctx.beginPath();
+            sctx.arc(player.x, player.y, 28 + arc * 9 + (player.metalPing * 12 % 9), heading - 0.22, heading + 0.22);
+            sctx.stroke();
+          }
+          sctx.restore();
+        }
+      }
+
+      paintDrainage(sctx);
+      // Local handset indicators are deliberately short-range, unlike the triangulated readout.
+      for (var ri=0;ri<relays.length;ri++) {
+        var phone=relays[ri];
+        if (Math.hypot(phone.x-player.x,phone.y-player.y)>158 || !hasLineOfSight(player.x,player.y,phone.x,phone.y)) continue;
+        sctx.save();sctx.translate(phone.x,phone.y);
+        if (ri!==0) {
+          sctx.fillStyle='#192220';sctx.fillRect(-13,-11,26,22);
+          sctx.strokeStyle='#bcb59c';sctx.lineWidth=1.5;
+          sctx.strokeRect(-13,-11,26,22);sctx.beginPath();sctx.arc(0,2,5,0,6.29);sctx.stroke();
+          sctx.fillStyle='#a19c82';sctx.fillRect(-9,-8,18,3);
+        }
+        sctx.fillStyle=phone.live ? '#7ef1bf':'#f6d796';
+        sctx.font='bold 14px monospace'; sctx.textAlign='center';
+        sctx.fillText(phone.live?'ON '+phone.tag:'TEL '+phone.tag,0,-24);
+        sctx.fillRect(9,6,3,3);sctx.restore();
+      }
+
+      // Ghost bearings: under stress a second pulse mirrors the player's last step.
+      if (currentTension > .54 && player.moving) {
+        var lag = (elapsedSec % 1.25) / 1.25;
+        var heelX = player.x - Math.cos(player.angle)*42;
+        var heelY = player.y - Math.sin(player.angle)*42;
+        if (hasLineOfSight(player.x, player.y, heelX, heelY)) {
+          sctx.strokeStyle = 'rgba(226,114,94,' + (.52*(1-lag)) + ')';
+          sctx.lineWidth = 1.3;
+          sctx.beginPath(); sctx.arc(heelX,heelY,4+lag*24,0,Math.PI*2); sctx.stroke();
         }
       }
 
@@ -2418,7 +2900,7 @@
     var breathLid = (gameState === 'playing' && player.sneaking && player.breath < 0.42)
       ? (1 - player.breath / 0.42) * 0.24
       : 0;
-    var chroma = (predator.echoAlertFlash > 0.2 || currentTension > 0.62) ? 2 : (currentTension > 0.35 ? 1 : 0);
+    var chroma = predator.echoAlertFlash > 0.2 || currentTension > 0.72 ? 1 : 0;
 
     if (HA && HA.renderNightPass) {
       HA.renderNightPass(sceneCtx, mainCtx, outImg, {
@@ -2466,14 +2948,25 @@
       // 0.35s Dread-Beat: Vacuum Silence freeze-frame with giant predator face emerging in stark relief!
       sceneCtx.fillStyle = '#030203';
       sceneCtx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-      var sp = corpseSprites[0];
+      var sp = corpseSprites[captureElapsed>.24 ? 1 : 0];
       if (sp) {
-        var zoom = 1.65 + (captureElapsed / 0.35) * 0.35;
+        var zoom = 1.45 + Math.pow(captureElapsed/.35,3)*.72;
         var dw = sp.width * zoom;
         var dh = sp.height * zoom;
         var jx = (Math.random() - 0.5) * 4;
         var jy = (Math.random() - 0.5) * 3;
-        sceneCtx.drawImage(sp, (CANVAS_W - dw) * 0.5 + jx, (CANVAS_H - dh) * 0.44 + jy, dw, dh);
+        // First the outline reflects back in broken strips, then the face breaks the surface.
+        var reveal=captureElapsed/.35, bearing=predator.x<player.x?-1:1;
+        sceneCtx.save();
+        sceneCtx.translate(CANVAS_W*.5+bearing*(1-reveal)*32+jx,CANVAS_H*.45+jy);
+        sceneCtx.rotate(bearing*(1-reveal)*.28);
+        for(var band=0;band<18;band++){
+          var drift=Math.sin(band*6.8+reveal*9)*(1-reveal)*18;
+          sceneCtx.globalAlpha=Math.min(1,.15+reveal+band*.022);
+          sceneCtx.drawImage(sp,0,sp.height*band/18,sp.width,sp.height/18,
+            -dw*.5+drift,-dh*.48+band*dh/18,dw,dh/18+1);
+        }
+        sceneCtx.restore();
       }
       if (HA && HA.renderNightPass) {
         HA.renderNightPass(sceneCtx, mainCtx, outImg, {
@@ -2510,6 +3003,7 @@
 
   // ================= MAIN LOOP (STRICT dt <= 0.05) =================
   function loop(now) {
+    if (window.Malam?.frame && !window.Malam.frame(now)) { requestAnimationFrame(loop); return; }
     requestAnimationFrame(loop);
 
     if (!lastFrameTime) lastFrameTime = now;
@@ -2526,6 +3020,7 @@
         updatePebbles(dt);
         updateWaves(dt);
         updatePredator(dt);
+        if (gameState === 'playing') monitorPhones(dt);
         updateAmbientDrips(dt);
         updateFalseCuesAndIron(dt);
         updateMicInput(dt);
@@ -2663,7 +3158,7 @@
       updateSneakState();
     }
     if (gameState === 'playing') {
-      if (e.code === 'KeyQ' || e.code === 'KeyF') {
+      if (e.code === 'KeyQ' || (e.code === 'KeyF' && !nearPipe(well) && !nearPipe(sump))) {
         e.preventDefault();
         triggerClapQuiet();
       } else if (e.code === 'Space') {
@@ -2696,6 +3191,7 @@
   function openPause() {
     if (gameState !== 'playing') return;
     gameState = 'paused';
+    wirePanel.hidden = true;
     resetInputState();
     renderArsipList();
     if (hudNotesPip) hudNotesPip.hidden = true;

@@ -485,8 +485,23 @@ html, body {
   border-color: rgba(217, 43, 54, 0.55);
   color: #c99296;
 }
+.vital-track[data-escapes] {
+  position: relative;
+  height: 5px;
+}
+.vital-track[data-escapes]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 34%, #ffe0ac 34% 35%, transparent 35% 69%, #ffe0ac 69% 70%, transparent 70%);
+}
+.vital-track[data-escapes="1"]::after {
+  background: linear-gradient(90deg, transparent 69%, #ffe0ac 69% 70%, transparent 70%);
+}
+.vital-track[data-escapes="2"]::after { display: none; }
 .tac-finger.locked {
-  opacity: 0.45;
+  border-color: #957857;
+  opacity: 0.85;
 }
 
 .tac-eyes {
@@ -1025,3 +1040,24 @@ html, body {
   .end-inner .btn-share-nyali { min-height: 42px; padding: 9px 12px; font-size: 10px; }
   .minimal-link.center { margin-top: 2px; padding: 6px 0; }
 }
+
+#thread-memory {
+  position:absolute; z-index:12; left:50%; transform:translateX(-50%);
+  top:calc(16% + env(safe-area-inset-top,0px)); width:max-content; max-width:88%;
+  border-bottom:1px solid #ad6558; padding:6px 11px;
+  background:rgba(13,8,9,.85); color:#eed1ad; pointer-events:none;
+  font: bold 12px/1.5 monospace; letter-spacing:.6px; text-align:center;
+}
+#thread-memory[data-state="ward"] { color:#b5e3ce; border-color:#6aa689; }
+.pan-arrow.recall { opacity:1; color:#ffdeb6; border-color:#bd7c69; background:#261412bb; }
+
+#wake-test { position:absolute; z-index:15; bottom:0; left:0; right:0;
+  padding:12px 14px calc(12px + env(safe-area-inset-bottom)); color:#eee1c9;
+  background:linear-gradient(0deg,#090b10 55%,rgba(9,11,16,.88));
+  border-top:1px solid #b09872; text-align:center; font:15px/1.32 Georgia,serif; }
+#wake-test b { font:11px monospace; color:#c8a775; letter-spacing:1px; }
+#wake-test p { margin:6px 0; }
+#wake-evidence { color:#bcd5df; font:12px/1.35 monospace; }
+#wake-test div { display:flex; gap:8px; padding-top:5px; }
+#wake-test button { flex:1; background:#181719; color:#f2dfbe; border:1px solid #886d48;
+  font:bold 12px monospace; min-height:45px; touch-action:manipulation; }

@@ -65,6 +65,17 @@ function injectWarungIndieBridge(htmlPath) {
   fs.writeFileSync(htmlPath, html, 'utf8');
 }
 
+function copyWithBridge(srcPath, destPath) {
+  let html = fs.readFileSync(srcPath, 'utf8');
+  if (!html.includes('warungindie-embed.css')) {
+    html = html.replace('</head>', `  ${BRIDGE_CSS_TAG}\n</head>`);
+  }
+  if (!html.includes('warungindie-bridge.js')) {
+    html = html.replace('</body>', `  ${BRIDGE_JS_TAG}\n</body>`);
+  }
+  fs.writeFileSync(destPath, html, 'utf8');
+}
+
 function copyRecursive(src, dest, depth = 0, skipDirs = []) {
   const entries = fs.readdirSync(src, { withFileTypes: true });
   for (const entry of entries) {
@@ -75,22 +86,23 @@ function copyRecursive(src, dest, depth = 0, skipDirs = []) {
     if (entry.isDirectory()) {
       fs.mkdirSync(destPath, { recursive: true });
       copyRecursive(srcPath, destPath, depth + 1, skipDirs);
+    } else if (depth === 1 && entry.name === 'index.html') {
+      copyWithBridge(srcPath, destPath);
     } else {
       fs.copyFileSync(srcPath, destPath);
-      if (depth === 1 && entry.name === 'index.html') {
-        injectWarungIndieBridge(destPath);
-      }
     }
   }
 }
 
-// 1. Sync @GameHorror2 (16 games)
+// 1. Sync @GameHorror2 (18 games, skip tests folder)
 const gh2Source = path.resolve(projectRoot, '..', 'GameHorror2');
 const gh2Target = path.resolve(projectRoot, 'public', 'games', 'gamehorror2');
 if (fs.existsSync(gh2Source)) {
   fs.mkdirSync(gh2Target, { recursive: true });
-  copyRecursive(gh2Source, gh2Target);
-  console.log(`[sync-games] Synced @GameHorror2 (16 games) -> ${gh2Target}`);
+  const staleTests = path.join(gh2Target, 'tests');
+  if (fs.existsSync(staleTests)) fs.rmSync(staleTests, { recursive: true, force: true });
+  copyRecursive(gh2Source, gh2Target, 0, ['tests', 'node_modules']);
+  console.log(`[sync-games] Synced @GameHorror2 (18 games) -> ${gh2Target}`);
 } else {
   console.log(`[sync-games] Skipping @GameHorror2 (source not found, using committed build)`);
 }

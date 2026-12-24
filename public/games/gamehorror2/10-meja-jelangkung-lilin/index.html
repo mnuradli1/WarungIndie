@@ -64,11 +64,9 @@
         <div id="deal-banner-sub" class="deal-sub">bilah dibalik di atas kertas jelangkung...</div>
       </div>
 
-      <!-- Subtle Toast Feedback -->
-      <div id="toast-msg" class="toast-msg" hidden role="status"></div>
-
       <!-- Bottom Tactile Control Deck (only visible in gameplay) -->
       <footer id="control-deck" class="control-deck" hidden>
+        <div id="toast-msg" class="toast-msg" hidden role="status"></div>
         <!-- Compact Status & Revealed Pips -->
         <div class="status-row">
           <div id="active-effects" class="active-effects"></div>
@@ -89,6 +87,11 @@
 
         <!-- Standard Tactical Deck (hidden during emergency hold) -->
         <div id="tactical-wrap" class="tactical-wrap">
+            <div class="wager" id="wager">
+              <span id="wager-label" role="status">Taruhan 2 bilah</span>
+              <button id="wager-same" type="button">SAMA</button>
+              <button id="wager-different" type="button">BEDA</button>
+            </div>
           <div id="player-items" class="item-grid" role="group" aria-label="Barang Ritual"></div>
 
           <div class="action-row">
@@ -167,7 +170,8 @@
           <ul class="note-list">
             <li><strong>bilah suci (putih):</strong> aman. ditarik sendiri memberi bonus giliran.</li>
             <li><strong>bilah kutukan (merah):</strong> memadamkan satu lilin nyawa.</li>
-            <li><strong>tanya jelangkung:</strong> boneka menggeser huruf untuk memberi petunjuk, tapi sosok di depan makin dekat.</li>
+            <li><strong>taruhan opsional:</strong> sekali per babak tebak dua bilah berikutnya sama atau beda (NG+ menghitung bilah pertama dan ketiga), termasuk tarikan lawan dan efek cermin. benar mengikat lawan satu giliran, salah memadamkan satu lilinmu. taruhan gugur jika salah satu sudah kalah.</li>
+            <li><strong>tanya jelangkung:</strong> di NG+ baca kebiasaan baru tiap babak. biasanya Ratri sering bohong saat bayangannya di kiri, Karto di kanan, Sari saat bayangannya hilang. Bandingkan jawaban dengan kemenyan. Bantah jika yakin. Salah bantah menghabiskan satu lilin. Jika benar, kau boleh membakar satu bilah suci di bawah tumpukan sebelum menarik. Menang setelah membongkar dua pembohong untuk membuka rahasia meja.</li>
             <li><strong>angin dingin &amp; gerak boneka:</strong> tahan tombol saat muncul. jangan lepaskan sebelum reda.</li>
             <li><strong>barang ritual:</strong> kemenyan (intip), garam (ikat giliran), cermin (balik bilah), mantra (2x padam).</li>
             <li><strong>pamit pulang:</strong> setelah lilin merahnya habis di babak akhir, antar boneka ke tulisan pulang.</li>
@@ -230,13 +234,19 @@
   </div>
 
   <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/knocks.js" defer></script>
+  <script src="../shared/audio/lilin.js" defer></script>
+  <script src="../shared/audio/foley.js" defer></script>
+  <script src="../shared/audio/presence.js" defer></script>
+  <script src="../shared/soundscape.js" data-presence="sendi" data-volume="0.43" data-rate="0.94" data-cutoff="6500" data-clips="kertas lilinPadam" defer></script>
   <script src="../shared/horror-audio-pro.js" defer></script>
   <script src="../shared/horror-mic.js" defer></script>
   <script src="../shared/horror-gyro.js" defer></script>
-  <script src="../shared/horror-artisanal.js" defer></script>
+  <script src="../shared/horror-artisanal.js" data-encounter="10" defer></script>
   <script src="../shared/horror-share.js" defer></script>
   <script src="../shared/warungindie-sdk.js" defer></script>
   <script src="audio.js" defer></script>
+  <script src="../shared/events.js" data-title="10" defer></script>
   <script src="game.js" defer></script>
   <script>window.addEventListener('DOMContentLoaded',function(){if(window.HorrorShare)HorrorShare.attachAuto({"title":"MEJA JELANGKUNG: TARUHAN LILIN","code":"ARSIP #10","ghostKind":"old_woman","storageKey":"meja_jelangkung_v1"});});</script>
   <script defer src="../../warungindie-bridge.js"></script>

@@ -296,6 +296,7 @@
   }
 
   function setCricketsSilent(silent, useVacuum) {
+    if (pro && pro.mix) pro.mix.quiet(silent);
     cricketsSilent = !!silent;
     if (!ctx || !cricketGain) return;
     var now = ctx.currentTime;
@@ -359,6 +360,10 @@
   // Physical liquid pouring + ceramic glass/bowl clink
   function playServeSound(menuId) {
     if (!ensure() || muted) return;
+    if (pro) {
+      pro.playFoley('air', 0.09, -0.34, 0.89);
+      pro.playFoley('porselen', 0.22, 0.21, menuId === 'mie' ? 0.82 : 1, 0.32);
+    }
     var now = ctx.currentTime;
 
     var src = ctx.createBufferSource();
@@ -407,6 +412,7 @@
   // Subtle paper/coin settle on saucer (no arcade coin chime!)
   function playCashSettle() {
     if (!ensure() || muted) return;
+    if (pro) pro.playFoley('kertas', 0.21);
     var now = ctx.currentTime;
     // Soft metallic rupiah coin clink + bill tap
     var ns = ctx.createBufferSource();
@@ -645,6 +651,7 @@
   // Heavy blue tarpaulin drop + wooden dowel thud
   function playTarpBanish(wasGhost) {
     if (!ensure() || muted) return;
+    if (pro) pro.playFoley('kain', 0.25, 0.7, 0.73);
     var now = ctx.currentTime;
 
     var ns = ctx.createBufferSource();

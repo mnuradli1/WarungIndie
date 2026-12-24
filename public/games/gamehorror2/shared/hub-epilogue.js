@@ -1,5 +1,5 @@
 /* ============================================================================
-   shared/hub-epilogue.js — Anthology Medals (15 Achievements) +
+   shared/hub-epilogue.js — Anthology Medals (19 Achievements) +
    Secret Playable Meta-Horror Epilogue "PINTU 00:00 — ARSIP TERAKHIR"
    Powered by HorrorFX + HorrorAudioPro + HorrorShare • Pure Code
    ============================================================================ */
@@ -49,7 +49,7 @@
     var epi = getEpilogueSave();
 
     var e1 = Array.isArray(d1.endings) ? d1.endings.length : 0;
-    var e3 = Array.isArray(d3.endings) ? d3.endings.length : (d3.endings ? Object.keys(d3.endings).length : 0);
+    var e3 = Array.isArray(d3.endings) ? d3.endings.length : (d3.endings ? Object.values(d3.endings).filter(Boolean).length : 0);
 
     var w = {
       g01: (d1.wins || 0) > 0 || e1 > 0,
@@ -107,6 +107,7 @@
 
     return {
       clearedCount: clearedCount,
+      cleared: Object.keys(w).filter(function (key) { return w[key]; }).map(function (key) { return Number(key.slice(1)); }),
       totalDeaths: totalDeaths,
       medals: medals,
       unlockedMedals: unlockedMedals,
@@ -125,32 +126,32 @@
 
   var EPILOGUE_SCENES = [
     {
-      tag: 'BERKAS #13 • FREKUENSI TERHUBUNG',
+      tag: 'BERKAS #00 • FREKUENSI TERHUBUNG',
       ghost: 'shadow_tall',
       vis: 0.35,
       vocal: 'whisper_close',
-      text: 'Kamu mengira dua belas malam itu terpisah.\nKosan Melati. Gang Buntu. Bangsal 13. Kamar Jenazah. Bunker Kaliurang. Kereta 06. Pemancar 99.6 FM.'
+      text: 'Di antara enam belas berkas ada satu rekaman tanpa tanggal. Bunyi roda kereta, sendok beradu dengan gelas, lalu suara Laras. “Kamu masih ingat ketukan kita?”'
     },
     {
-      tag: 'BERKAS #13 • POLA YANG SAMA',
+      tag: 'BERKAS #00 • POLA YANG SAMA',
       ghost: 'pocong',
       vis: 0.55,
       vocal: 'distant_sob',
-      text: 'Setiap saksi melaporkan hal yang identik:\njangkrik mendadak mati, nada pelog tipis dari jauh, lalu sebuah layar menyala di tengah gelap.'
+      text: 'Di balik kuitansi angkringan, tulisan Laras masih terbaca. “Balas dari ketukan terakhir ke yang pertama. Biar aku tahu itu kamu.”'
     },
     {
-      tag: 'BERKAS #13 • PEMANCAR KE-13',
+      tag: 'BERKAS #00 • PEMANCAR KE-13',
       ghost: 'kuntilanak',
       vis: 0.72,
       vocal: 'kuntilanak_laugh',
-      text: 'Radio Rimba 99.6 FM tidak pernah menyiarkan suara keluar hutan.\nIa hanya meneruskan satu sinyal — langsung ke perangkat yang sedang kamu pegang sekarang, pukul {TIME} WIB.'
+      text: 'Dengarkan atau lihat tiga ketukan. Balas dengan urutan terbalik.'
     },
     {
-      tag: 'BERKAS #13 • DI BALIK LAYAR',
+      tag: 'BERKAS #00 • DI BALIK LAYAR',
       ghost: 'peeker_face',
       vis: 0.92,
       vocal: 'guttural_groan',
-      text: 'Setiap kali kamu menatap layar ini terlalu lama dalam gelap, jaraknya berkurang satu langkah.\nJangan menoleh ke belakang bahumu dulu. Tentukan pilihanmu sekarang.'
+      text: 'Pukul {TIME}. Ada yang mengetuk dari dalam layar. “Aku Laras.” Di belakangmu, suara yang sama memohon agar pintu tetap tertutup.'
     }
   ];
 
@@ -183,6 +184,108 @@
     var epiChoiceOpen = document.getElementById('epiChoiceOpen');
     var epiCloseBtn = document.getElementById('epiCloseBtn');
 
+    var echo = document.getElementById('epiEcho');
+    var output = document.getElementById('epiEchoOutput');
+    var returnBtn = document.getElementById('epiChoiceReturn');
+    var check = document.getElementById('epiCheck');
+    var evidence = document.getElementById('epiEvidence');
+    var checked;
+    // A physical record from each completed story. The intruder can forge
+    // one label, but cannot bring an object in from a different world.
+    var records = [null,
+      ['Kamar 07','kunci lemari Laras'], ['Meteran Mati','sakelar jalur 05'],
+      ['HP Hilang','foto dari galeri ponsel'], ['Pos Ronda','kaset CCTV'],
+      ['Gang Buntu','kapur penanda gang'], ['Rumah Nenek','foto di kamar nenek'],
+      ['Bunker','telepon lapangan'], ['Bangsal 13','sekring lift'],
+      ['Kamar Jenazah','label loker pendingin'], ['Jelangkung','bilah ramalan'],
+      ['Gerbong 06','karcis kereta'], ['99.6 FM','mikrofon penyiar'],
+      ['Lingkaran Lilin','catatan kesaksian pemain'], ['Alas Roban','spion mobil'],
+      ['Angkringan','buku bon'], ['Petak Umpet','gulungan mesin jahit']
+    ];
+    check.onclick = function () {
+      var pool = collectAnthologyState().cleared;
+      if (checked || pool.length < 3 || !epilogueOpenFlag || epilogueStep !== 3) return;
+      checked = true;
+      epiChoices.style.display = 'none';
+      evidence.replaceChildren();
+      evidence.hidden = false;
+      epiText.textContent = 'Tiga titipan dari tempat yang kamu lewati. Satu label sudah diganti. Bakar barang yang salah alamat sebelum ia menyeberang.';
+      var fake = Math.floor(Math.random()*3);
+      var chosen = [];
+      while (chosen.length < 3) chosen.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+      var others = records.slice(1).filter(function (_,i) { return !chosen.includes(i+1); });
+      var forged = others[Math.floor(Math.random()*others.length)];
+      chosen.forEach(function (id,i) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'hub-mini-btn';
+        b.textContent = records[id][0] + '  /  ' + (i === fake ? forged : records[id])[1];
+        b.onclick = function () {
+          if (evidence.hidden || !epilogueOpenFlag) return;
+          evidence.hidden = true;
+          if (i === fake) {
+            finishEpilogue('ash');
+          } else {
+            if (epilogueAudio) epilogueAudio.playFalseCue('handle');
+            renderEpilogueStep();
+            epiText.textContent = 'Di abu terbaca namamu. Barang palsunya masih utuh. Di balik pintu, sesuatu mulai meniru caramu bernapas.';
+          }
+        };
+        evidence.appendChild(b);
+      });
+    };
+    var pattern, answer, echoTimer, solved, showing;
+    var arrows = ['← KIRI', 'KANAN →'];
+
+    function replayEcho() {
+      clearTimeout(echoTimer);
+      answer = [];
+      showing = true;
+      document.getElementById('echoLeft').disabled = true;
+      document.getElementById('echoRight').disabled = true;
+      var index = 0;
+      function beat() {
+        if (!epilogueOpenFlag || epilogueStep !== 2) return;
+        if (index === pattern.length) {
+          showing = false;
+          document.getElementById('echoLeft').disabled = false;
+          document.getElementById('echoRight').disabled = false;
+          output.textContent = 'Balas dari belakang • 0/3';
+          return;
+        }
+        var side = pattern[index++];
+        output.textContent = index + '/3   ' + arrows[side];
+        if (epilogueAudio) epilogueAudio.playSpatialKnock(side ? 1 : -1, 0, 0.3, 1, 0.88);
+        echoTimer = setTimeout(beat, 920);
+      }
+      beat();
+    }
+
+    function reply(side) {
+      if (showing || epilogueStep !== 2) return;
+      answer.push(side);
+      output.textContent = answer.map(function (n) { return n ? '→' : '←'; }).join('  ') + '   ' + answer.length + '/3';
+      if (answer.length !== pattern.length) return;
+      solved = answer.every(function (n, i) { return n === pattern[2 - i]; });
+      if (solved) nextScene();
+      else {
+        output.textContent = 'Ketukan asing. Coba lagi dari akhir.';
+        answer = [];
+        if (epilogueAudio) epilogueAudio.playFalseCue('handle');
+      }
+    }
+
+    function nextScene() {
+      clearTimeout(echoTimer);
+      epilogueStep++;
+      renderEpilogueStep();
+    }
+    document.getElementById('echoLeft').onclick = function () { reply(0); };
+    document.getElementById('echoRight').onclick = function () { reply(1); };
+    document.getElementById('echoAgain').onclick = replayEcho;
+    document.getElementById('echoSkip').onclick = nextScene;
+    returnBtn.onclick = function () { if (solved) finishEpilogue('return'); };
+
     function refreshUI() {
       var st = collectAnthologyState();
       if (btnMedals) {
@@ -190,9 +293,9 @@
       }
       if (secretBadge && secretDesc) {
         if (st.epi.completed) {
-          secretBadge.textContent = '✓ TERUNGKAP (' + (st.epi.ending === 'cut' ? 'SINYAL PADAM' : 'PENERIMA KE-13') + ')';
+          secretBadge.textContent = '✓ TERUNGKAP (' + (st.epi.ending === 'ash' ? 'ABU ARSIP' : st.epi.ending === 'return' ? 'LARAS PULANG' : st.epi.ending === 'cut' ? 'SINYAL PADAM' : 'PENERIMA KE-13') + ')';
           secretBadge.className = 'badge prog';
-          secretDesc.textContent = 'Arsip ke-13 telah terbuka. Ketuk untuk memutar ulang epilog meta-horror yang menyatukan seluruh 12 malam.';
+          secretDesc.textContent = 'Kamu menemukan ' + (Array.isArray(st.epi.endings) ? st.epi.endings.length : 1) + ' dari 4 akhir. ' + (st.clearedCount < 3 ? 'Tamatkan tiga game untuk memeriksa barang bukti.' : 'Ketuk untuk kembali ke Pintu 00:00.');
         } else if (st.epilogueOpen) {
           secretBadge.textContent = 'TERBUKA';
           secretBadge.className = 'badge featured';
@@ -200,7 +303,7 @@
         } else {
           secretBadge.textContent = 'TERKUNCI (' + st.clearedCount + '/3)';
           secretBadge.className = 'badge';
-          secretDesc.textContent = 'Tamatkan minimal 3 game untuk membuka kunci otomatis — atau ketuk untuk memasukkan 4 digit Kode Arsip rahasia (petunjuk ada di Kamar 07).';
+          secretDesc.textContent = 'Tamatkan 3 game atau masukkan kode empat digit dari Kamar 07.';
         }
       }
       return st;
@@ -252,6 +355,8 @@
 
     function stopEpilogue() {
       epilogueOpenFlag = false;
+      clearTimeout(echoTimer);
+      if (epilogueAudio) epilogueAudio.setMuted(true);
       if (epilogueRaf) { cancelAnimationFrame(epilogueRaf); epilogueRaf = 0; }
       if (epilogueAudio) epilogueAudio.setInfrasound(0);
       if (modalEpi) modalEpi.classList.remove('open');
@@ -263,47 +368,93 @@
       epiTag.textContent = scene.tag;
       epiText.textContent = scene.text.replace('{TIME}', nowHHMM());
       var isLast = epilogueStep === EPILOGUE_SCENES.length - 1;
-      epiNextBtn.style.display = isLast ? 'none' : 'block';
+      echo.style.display = epilogueStep === 2 ? 'grid' : 'none';
+      returnBtn.hidden = !solved;
+      evidence.hidden = true;
+      check.hidden = !isLast || checked || collectAnthologyState().clearedCount < 3;
+      if (epilogueStep === 2) replayEcho();
+      if (isLast && solved) epiText.textContent = 'Kuncinya berputar. Dari sela pintu terdengar suara anak kecil. “Kak, itu suaraku yang dia pakai. Tolong kembalikan.”';
+      epiNextBtn.style.display = isLast || epilogueStep === 2 ? 'none' : 'block';
       epiChoices.style.display = isLast ? 'grid' : 'none';
       if (epilogueAudio) {
         if (epilogueStep === 3) epilogueAudio.triggerVacuumSilence(1.1);
-        epilogueAudio.playVocalHorror(scene.vocal, epilogueStep % 2 === 0 ? -0.6 : 0.6, 0, 0.5, 0.78);
+        if (epilogueStep !== 2) epilogueAudio.playVocalHorror(scene.vocal, epilogueStep % 2 === 0 ? -0.6 : 0.6, 0, 0.5, 0.78);
         epilogueAudio.setInfrasound(0.35 + epilogueStep * 0.2);
       }
       if (navigator.vibrate) try { navigator.vibrate(epilogueStep === 3 ? [60, 40, 110] : 30); } catch (e) {}
     }
 
+    // The strip of light widens between scenes. The visitor is occluded by
+    // the actual door edge, including during the last approach.
     function startEpilogueLoop() {
       var ctx = epiCanvas.getContext('2d');
-      var t0 = performance.now();
+      var w = epiCanvas.width, h = epiCanvas.height;
+      var reduced = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var art = global.HorrorArtisanal;
+      var wood = art.bakeSurface(w, h, 'wood', 27);
+      var wall = art.bakeSurface(w, h, 'plaster', 32);
+      var first = performance.now(), previous = -1, since = first, lastFrame = 0;
       function loop(now) {
         if (!epilogueOpenFlag) return;
-        var t = (now - t0) * 0.001;
-        var w = epiCanvas.width, h = epiCanvas.height;
-        var scene = EPILOGUE_SCENES[epilogueStep] || EPILOGUE_SCENES[0];
-
-        ctx.fillStyle = '#040307';
-        ctx.fillRect(0, 0, w, h);
-        if (global.HorrorFX) {
-          global.HorrorFX.applyGrunge(ctx, 0, 0, w, h, 'plaster', 0.35, 913);
-          // Eerie doorway slit in center
-          var slitW = 14 + epilogueStep * 22;
-          var g = ctx.createLinearGradient(w * 0.5 - slitW, 0, w * 0.5 + slitW, 0);
-          g.addColorStop(0, 'rgba(0,0,0,0)');
-          g.addColorStop(0.5, epilogueStep === 3 ? 'rgba(180,22,34,0.34)' : 'rgba(130,170,190,0.22)');
-          g.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = g;
-          ctx.fillRect(w * 0.5 - slitW, 14, slitW * 2, h - 28);
-
-          global.HorrorFX.drawChiaroscuroGhost(ctx, w * 0.5, h * 0.55, 1.45 + epilogueStep * 0.25, scene.ghost, t, scene.vis, {
-            scream: epilogueStep === 3,
-            hands: epilogueStep >= 2,
-            eyeColor: epilogueStep === 3 ? '#ff2a3c' : '#cdebe4',
-            fps: 6
-          });
-          global.HorrorFX.drawPostFX(ctx, w, h, t, 0.35 + epilogueStep * 0.2, 'vhs');
-        }
         epilogueRaf = requestAnimationFrame(loop);
+        if (now - lastFrame < 1000/24) return;
+        lastFrame = now;
+        if (previous !== epilogueStep) {
+          previous = epilogueStep;
+          since = now;
+        }
+        var step = epilogueStep;
+        var t = reduced ? 0 : (now - first) / 1000;
+        var transition = reduced ? 1 : art.smoothstep(0, 0.93, (now - since)/1000);
+        var edge = [172,146,126,80][step] + (step ? [0,26,20,46][step]*(1-transition) : 0);
+        var x = 181 + Math.sin(t*1.72)*2;
+        var size = [36,80,159,297][step] * (step === 3 ? 0.7 + 0.3*transition : 1);
+        var kind = ['shadow','pocong','kuntilanak','closeup'][step];
+        ctx.fillStyle = '#040609';
+        ctx.fillRect(0,0,w,h);
+        ctx.save();
+        ctx.beginPath();ctx.rect(edge,0,221-edge,h);ctx.clip();
+        var light = ctx.createRadialGradient(193,77,1,180,101,164);
+        light.addColorStop(0,'#788884');light.addColorStop(0.43,'#304049');light.addColorStop(1,'#04070a');
+        ctx.fillStyle = light;ctx.fillRect(0,0,w,h);
+        ctx.globalAlpha = 0.22;ctx.drawImage(wall,0,0);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#080d11';
+        for (var k=0;k<5;k++) ctx.fillRect(154,18+k*6,66,4);
+        ctx.fillRect(166,51,46,122);
+        ctx.fillStyle = '#a5afa6';ctx.fillRect(168,51,1,123);
+        ctx.fillRect(161,175,58,1);
+        var pose = step === 3 && transition>0.76 ? 1 : 0;
+        var face = art.bakePortrait(kind,pose,{w:160,h:200});
+        ctx.fillStyle = '#040608';
+        ctx.beginPath();ctx.ellipse(x,120+size*.41,size*.54,70,0,0,2*Math.PI);ctx.fill();
+        ctx.drawImage(face,x-size/2,90-size*.51+Math.sin(t)*2,size,size*1.25);
+        ctx.restore();
+        ctx.drawImage(wood,edge-w,0);ctx.drawImage(wall,221,0);
+        var shade = ctx.createLinearGradient(0,0,w,0);
+        shade.addColorStop(0,'#020407f8');shade.addColorStop(edge/w,'#11090840');
+        shade.addColorStop(.69,'#0e0d0a55');shade.addColorStop(1,'#010406f8');
+        ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+        ctx.fillStyle='#19100b';ctx.fillRect(edge-11,0,11,h);ctx.fillRect(220,0,14,h);
+        ctx.fillStyle='#cbb79c';ctx.fillRect(edge-1,0,1,h);
+        ctx.fillStyle='#504335';ctx.fillRect(224,0,1,h);
+        ctx.fillStyle='#24190f';ctx.fillRect(edge-69,26,44,31);
+        ctx.fillStyle='#a09174';ctx.font='20px Georgia';ctx.fillText('00',edge-57,48);
+        var knob=ctx.createRadialGradient(edge-32,133,1,edge-36,138,15);
+        knob.addColorStop(0,'#ebcc96');knob.addColorStop(.28,'#746044');knob.addColorStop(1,'#110b06');
+        ctx.fillStyle=knob;ctx.beginPath();ctx.arc(edge-36,138,14,0,Math.PI*2);ctx.fill();
+        if(step>0) {
+          for (k=0;k<4;k++) {
+            var fy=89+k*9+Math.sin(k+t)*1.8;
+            var reach=(step*5+9+Math.sin(k)*6)*transition;
+            var bone=ctx.createLinearGradient(0,fy-4,0,fy+4);
+            bone.addColorStop(0,'#121216');bone.addColorStop(.38,'#a79e87');bone.addColorStop(1,'#211919');
+            ctx.lineCap='round';ctx.lineWidth=7;ctx.strokeStyle=bone;
+            ctx.beginPath();ctx.moveTo(edge+3,fy+1);ctx.lineTo(edge-5,fy-2);
+            ctx.lineTo(edge-reach,fy+2);ctx.stroke();
+          }
+        }
+        global.HorrorFX.drawPostFX(ctx,w,h,t,0.11+step*0.12,'chiaroscuro');
       }
       epilogueRaf = requestAnimationFrame(loop);
     }
@@ -313,7 +464,14 @@
       if (!epilogueAudio && global.HorrorAudioPro) {
         epilogueAudio = global.HorrorAudioPro.create('bunker');
       }
-      if (epilogueAudio) epilogueAudio.ensure();
+      if (epilogueAudio) {
+        epilogueAudio.ensure();
+        epilogueAudio.setMuted(false);
+      }
+      solved = false;
+      checked = false;
+      var first = Math.random() < 0.5 ? 0 : 1;
+      pattern = [first, Math.random() < 0.5 ? 0 : 1, 1 - first];
       epilogueStep = 0;
       epilogueOpenFlag = true;
       modalEpi.classList.add('open');
@@ -325,11 +483,24 @@
       var save = getEpilogueSave();
       save.unlocked = true;
       save.completed = true;
+      if (!Array.isArray(save.endings)) save.endings = save.ending ? [save.ending] : [];
+      if (save.endings.indexOf(choice) < 0) save.endings.push(choice);
       save.ending = choice;
       writeJSON(EPILOGUE_KEY, save);
       refreshUI();
 
-      if (choice === 'open' && global.HorrorFX) {
+      if (choice === 'return' || choice === 'ash') {
+        var ash = choice === 'ash';
+        stopEpilogue();
+        if (global.HorrorShare) global.HorrorShare.openShareModal({
+          anthology: true, won: true, gameTitle: 'PINTU 00:00 — ARSIP TERAKHIR',
+          code: 'EPILOG RAHASIA', ghostKind: 'shadow_tall', stamp: ash ? 'ABU ARSIP' : 'LARAS PULANG',
+          headline: ash ? 'ALAMAT TERAKHIR' : 'LARAS PULANG',
+          summary: ash ? 'Label palsu itu menggulung kena api. Di baliknya tertulis alamat rumahmu. Dari luar, kurir menelepon. “Paket atas nama Laras, sudah saya titipkan ke orang yang mirip sekali sama Kakak.”' : 'Pagi itu ibu kos menemukan dua gelas teh hangat di depan kamar 07. Untuk pertama kalinya dalam enam belas malam, Laras memanggil ibunya dengan suara sendiri.',
+          stats: [{ k: 'AKHIR DITEMUKAN', v: save.endings.length + ' / 4' }]
+        });
+      } else if (choice === 'open' && global.HorrorFX) {
+        epiChoices.style.display = 'none';
         if (epilogueAudio) epilogueAudio.playVocalHorror('shriek_scare', 0, 0, 0.3, 0.95);
         global.HorrorFX.triggerCinematicScare({
           kind: 'peeker_face',
@@ -340,7 +511,7 @@
               global.HorrorShare.openShareModal({
                 anthology: true,
                 won: false,
-                gameTitle: 'PINTU 00:00 — ARSIP KE-13',
+                gameTitle: 'PINTU 00:00 — ARSIP TERAKHIR',
                 code: 'EPILOG RAHASIA',
                 ghostKind: 'peeker_face',
                 stamp: 'PENERIMA #13',
@@ -362,7 +533,7 @@
           global.HorrorShare.openShareModal({
             anthology: true,
             won: true,
-            gameTitle: 'PINTU 00:00 — ARSIP KE-13',
+            gameTitle: 'PINTU 00:00 — ARSIP TERAKHIR',
             code: 'EPILOG RAHASIA',
             ghostKind: 'shadow_tall',
             stamp: 'SINYAL PADAM',
@@ -393,6 +564,9 @@
     });
 
     if (cardSecret) {
+      cardSecret.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cardSecret.click(); }
+      });
       cardSecret.addEventListener('click', function () {
         var st = collectAnthologyState();
         if (st.epilogueOpen) {
@@ -407,6 +581,7 @@
     }
 
     if (btnUnlockPin) {
+      pinInputEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') btnUnlockPin.click(); });
       btnUnlockPin.addEventListener('click', function () {
         var val = (pinInputEl.value || '').trim();
         if (val === '0207' || val === '4107' || val === '0000') {
@@ -417,19 +592,20 @@
           refreshUI();
           launchEpilogue();
         } else {
-          pinErrEl.textContent = 'Kode salah. Petunjuk: nomor jam & kamar Raka (0207) atau tamatkan 3 game.';
+          pinErrEl.textContent = 'Kode salah. Petunjuk: jam malam dan nomor kamar Raka atau tamatkan 3 game.';
         }
       });
     }
     if (btnClosePin) btnClosePin.addEventListener('click', function () { modalPin.classList.remove('open'); });
     if (epiNextBtn) epiNextBtn.addEventListener('click', function () {
-      epilogueStep++;
-      renderEpilogueStep();
+      nextScene();
     });
     if (epiChoiceCut) epiChoiceCut.addEventListener('click', function () { finishEpilogue('cut'); });
     if (epiChoiceOpen) epiChoiceOpen.addEventListener('click', function () { finishEpilogue('open'); });
     if (epiCloseBtn) epiCloseBtn.addEventListener('click', stopEpilogue);
 
+    global.addEventListener('pageshow', refreshUI);
+    global.addEventListener('storage', refreshUI);
     refreshUI();
   }
 

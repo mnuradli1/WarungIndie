@@ -331,6 +331,23 @@ html, body {
   touch-action: none;
 }
 
+.counting .inspect-row, .counting .menu-grid, .counting .defense-row {display:none}
+#stove {background:#1d1711f7;border:1px solid #796043;padding:8px;color:#f7dbb7;font:12px/1.4 var(--mono)}
+#stove button {min-height:44px;flex:1;background:#372d20;border:1px solid #765e42;color:inherit;cursor:pointer;font:inherit}
+#stove #pour {background:#704522}
+#stove .reaching {background:#7c2021;color:white}
+.simmer {height:14px;position:relative;background:#080706;margin:9px 2px}
+.simmer span,.simmer i {position:absolute;height:100%;background:#ba8325}
+.simmer {overflow:hidden;height:20px}
+.simmer i {width:100%;left:0;top:0;height:100%;background:transparent;border-left:3px solid white;pointer-events:none}
+#stove #pour.ready {background:#b78535;color:#110e08;font-weight:bold}
+#cashbook {background:repeating-linear-gradient(#e0c992 0 21px,#c9b07f 21px 22px);color:#2b1d12;padding:7px 9px;font: bold 11px/1.4 var(--mono);border-left:4px solid #97362a}
+#change-drawer,.settle {display:flex;gap:5px;margin-top:5px}
+#cashbook button {flex:1;min-height:42px;background:#36291d;color:#ffeecf;border:1px solid #775632;font:inherit;cursor:pointer;touch-action:manipulation}
+#cashbook button:disabled {opacity:.48}
+#change-drawer button {background:#4d5e4b;border:2px double #263627}
+#cashbook #hand-over {background:#6a251c}
+#cash-hint {padding-top:4px;min-height:18px}
 .patience-wrap {
   width: 100%;
   height: 2px;
@@ -375,6 +392,8 @@ html, body {
 }
 
 .cust-order-tag {
+  cursor:pointer;
+  min-height:32px;
   font-family: var(--mono);
   font-size: 9.5px;
   letter-spacing: 0.8px;
@@ -385,6 +404,8 @@ html, body {
   text-transform: uppercase;
   flex-shrink: 0;
 }
+.cust-order-tag::after{content:" ?";color:#ffd288}
+.cust-order-tag:disabled::after{content:""}
 
 .cust-dialogue {
   margin: 0;

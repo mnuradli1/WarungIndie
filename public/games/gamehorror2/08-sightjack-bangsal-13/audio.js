@@ -314,6 +314,7 @@
   }
 
   function setSightJack(active, intensity, linkHeat) {
+    if (proAudio && proAudio.mix) proAudio.mix.shelter(active);
     isSightJacking = !!active;
     if (!isInitialized || !ctx) return;
     var now = ctx.currentTime;
@@ -620,6 +621,7 @@
 
   function playFuseComplete() {
     if (!isInitialized || !ctx || isMuted || isPaused) return;
+    if (proAudio) proAudio.playFoley('kunci', 0.18);
     var now = ctx.currentTime;
     // Heavy steel breaker clunk
     var src = ctx.createBufferSource();
@@ -657,6 +659,7 @@
 
   function playHideToggle(entering) {
     if (!isInitialized || !ctx || isMuted || isPaused) return;
+    if (proAudio) proAudio.playFoley('kain', 0.17);
     var now = ctx.currentTime;
     // Hospital privacy curtain rings sliding on aluminum rail
     var src = ctx.createBufferSource();
@@ -677,6 +680,7 @@
 
   function playPaperRustle() {
     if (!isInitialized || !ctx || isMuted || isPaused) return;
+    if (proAudio) proAudio.playFoley('kertas', 0.18);
     var now = ctx.currentTime;
     var src = ctx.createBufferSource();
     src.buffer = noiseBuffer;

@@ -115,6 +115,8 @@
       gallery: false,
       voice: false
     },
+    account:newAccount(),
+    timeline: {order:null,next:0,errors:0},
     foundDigits: [null, null, null, null], // [4, 1, 0, 7]
     repelled: 0,
     callTriggered: false,
@@ -404,7 +406,7 @@
       date: '07 nov • 02:14 wib',
       title: '[berkas rusak] jangan percaya bu ratna',
       lockedTitle: '[berkas terkunci — kode 4 digit]',
-      lockedBody: 'catatan terakhir terkunci embun. usap minimal 2 foto di galeri — atau masukkan jam foto jendela (4 digit) untuk membuka paksa.',
+      lockedBody: 'catatan terakhir terkunci embun. susun ulang empat foto malam 7 november di galeri atau masukkan jam foto jendela, empat angka tanpa titik dua.',
       corrupted: true,
       body: 'bu ratna sudah di solo sejak minggu lalu. tadi dia nelepon nyuruh buka pintu tanpa flash, lalu suaranya pecah jadi garukan kuku. dia meniru suara orang yg kita kenal. satu-satunya cara keluar: buka gembok 4107, lalu tembak flash kamera ke celah pintu dulu sebelum melangkah. kalau kamu baca ini, berarti hp-ku sudah di tanganmu.'
     }
@@ -589,11 +591,11 @@
   function normalizeEndings(rawEndings) {
     var list = [];
     if (Array.isArray(rawEndings)) {
-      ['escape', 'trap', 'gameover'].forEach(function (k) {
+      ['escape', 'trap', 'gameover','archive'].forEach(function (k) {
         if (rawEndings.indexOf(k) !== -1) list.push(k);
       });
     } else if (rawEndings && typeof rawEndings === 'object') {
-      ['escape', 'trap', 'gameover'].forEach(function (k) {
+      ['escape', 'trap', 'gameover','archive'].forEach(function (k) {
         if (rawEndings[k]) list.push(k);
       });
     }
@@ -629,14 +631,16 @@
     var hasEsc = hasEnding(save, 'escape');
     var hasTrap = hasEnding(save, 'trap');
     var hasOver = hasEnding(save, 'gameover');
-    var count = (hasEsc ? 1 : 0) + (hasTrap ? 1 : 0) + (hasOver ? 1 : 0);
+    var archive=hasEnding(save,'archive');
+    var count = (archive?1:0) + (hasEsc ? 1 : 0) + (hasTrap ? 1 : 0) + (hasOver ? 1 : 0);
     var html =
       '<span class="es-pill ' + (hasEsc ? 'unlocked' : '') + '">' + (hasEsc ? 'selamat' : '---') + '</span>' +
       '<span class="es-pill ' + (hasTrap ? 'unlocked trap' : '') + '">' + (hasTrap ? 'terjebak' : '---') + '</span>' +
       '<span class="es-pill ' + (hasOver ? 'unlocked bad' : '') + '">' + (hasOver ? 'padam' : '---') + '</span>';
-    if (dom.splashEndCount) dom.splashEndCount.textContent = count + ' / 3';
+    html+='<span class="es-pill '+(archive?'unlocked':'')+'">'+(archive?'arsip':'---')+'</span>';
+    if (dom.splashEndCount) dom.splashEndCount.textContent = count + ' / 4';
     if (dom.splashEndPills) dom.splashEndPills.innerHTML = html;
-    if (dom.endingEndCount) dom.endingEndCount.textContent = count + ' / 3';
+    if (dom.endingEndCount) dom.endingEndCount.textContent = count + ' / 4';
     if (dom.endingEndPills) dom.endingEndPills.innerHTML = html;
   }
 
@@ -645,7 +649,9 @@
     var save = loadSave();
     if (!save.plays) return;
     var msg = '';
-    if (hasEnding(save, 'escape')) {
+    if (hasEnding(save, 'archive')) {
+      msg='Sari mengirim lampiran. Isinya rekaman layar saat kamu menghapus akun Laras.';
+    } else if (hasEnding(save, 'escape')) {
       msg = 'catatan sistem: kamu pernah keluar dari kamar 07. tapi ponsel ini kembali menyala di tanganmu pukul ' + localHHMM() + '.';
     } else if (hasEnding(save, 'trap')) {
       msg = 'catatan sistem: lorong itu memutar balik. dengar rekaman ketiga sebelum melepas rantai.';
@@ -841,7 +847,10 @@
     ctx.stroke();
 
     // Window pane on left with swaying moonlight & subtle rain streaks
-    ctx.fillStyle = '#0b141e';
+    var moonlight = ctx.createLinearGradient(18, 72, 92, 190);
+    moonlight.addColorStop(0, '#314b5a');
+    moonlight.addColorStop(1, '#101824');
+    ctx.fillStyle = moonlight;
     ctx.fillRect(18, 72, 74, 118);
     ctx.strokeStyle = '#1b2026';
     ctx.lineWidth = 3;
@@ -865,6 +874,19 @@
     ctx.strokeStyle = '#241e1a';
     ctx.lineWidth = 2;
     ctx.strokeRect(138, 70, 84, 244);
+
+    // Brass room number and light leaking beneath the door.
+    ctx.fillStyle = '#816a48';
+    ctx.fillRect(172, 97, 20, 12);
+    ctx.fillStyle = '#100e0a';
+    ctx.font = 'bold 10px monospace';
+    ctx.fillText('07', 176, 106);
+    ctx.fillStyle = stage === 0 ? '#aa8156' : '#6f2724';
+    ctx.fillRect(140, 312, 80, 2);
+    ctx.fillStyle = 'rgba(188,138,82,0.15)';
+    ctx.beginPath();
+    ctx.moveTo(140, 314); ctx.lineTo(220, 314);
+    ctx.lineTo(207, 380); ctx.lineTo(56, 380); ctx.fill();
 
     // Escalation stage visuals
     var gFrame = Math.floor(t * 6) % 2;
@@ -978,7 +1000,9 @@
     dom.pillGallery.classList.toggle('done', state.clues.gallery);
     dom.pillVoice.classList.toggle('done', state.clues.voice);
 
-    dom.codePreview.textContent = state.foundDigits.map(function (d) { return d === null ? '_' : d; }).join(' ');
+    dom.codePreview.textContent = photoSequence().map(function(p,i){
+      return state.corruptNoteUnlocked || i < state.timeline.next ? p.digit : '_';
+    }).join(' ');
 
     var unreadChat = Object.values(chats).reduce(function (s, c) { return s + (c.unread || 0); }, 0);
     dom.badgeChat.textContent = unreadChat;
@@ -996,11 +1020,8 @@
     dom.badgeNotes.textContent = state.corruptNoteUnlocked && !state.notesRead ? '!' : notesBadge;
     dom.badgeNotes.classList.toggle('hidden', notesBadge <= 0);
 
-    var hasCode = state.foundDigits.every(function (d) { return d !== null; });
-    dom.btnOpenDoor.classList.toggle('ready', hasCode);
-    dom.doorCardSub.textContent = hasCode
-      ? 'kode 4107 lengkap. ketuk untuk membuka gembok pintu.'
-      : 'temukan 4 digit di galeri (' + (4 - unwipedPhotos) + '/4) & dengarkan rekaman';
+    dom.btnOpenDoor.classList.toggle('ready', hasDoorEvidence());
+    dom.doorCardSub.textContent = doorHint();
 
     dom.sanityPct.textContent = Math.round(state.sanity) + '%';
     dom.sanityFill.style.width = state.sanity + '%';
@@ -1150,6 +1171,124 @@
     }, 85);
   }
 
+  function photoSequence(){
+    return state.plus?PHOTOS.slice().reverse():PHOTOS;
+  }
+  window.Malam?.incident?.(function(ev){
+    if(!state.started||!state.unlocked||state.ended||state.callActive||state.haunt.phase!=='idle')return;
+    var a=state.account;
+    if(ev.rare&&a.lastText){
+      chats.unknown.messages.push({from:'in',sender:'kamar 07',time:localHHMM(),creepy:true,
+        text:'Pesan dipulihkan dari '+chats[a.lastThread].name+' • “'+a.lastText+'”'});
+      chats.unknown.unread++;
+      updateHomeHUD();
+    }
+    if(state.activeView==='gallery'||state.activeView==='chat')triggerGlitch(65+ev.index*3);
+  });
+  function newAccount(){
+    return {lastText:'',lastThread:'',spoof:null,exposed:0,found:false,mail:false,sent:null,leaks:0,err:'',gps:false,verified:false};
+  }
+  function beginPhone(){
+    window.Malam?.begin();
+    state.account=newAccount();
+    state.plus=!!window.Malam?.plus;
+    PADLOCK_CODE=state.plus?'7014':'4107';
+    state.danger=window.Malam?.nightmare?2:window.Malam?.hard?1:0;
+  }
+
+  // The synced account is local fiction. No geolocation, email or contacts are accessed.
+  function renderMailbox(){
+    var a=state.account;
+    var box=document.createElement('section');
+    box.className='lost-account';
+    dom.chatList.prepend(box);
+    function row(tag,value){
+      var el=document.createElement(tag);
+      el.textContent=value;
+      box.appendChild(el);
+      return el;
+    }
+    function action(id,label,fn,locked){
+      var button=row('button',label);
+      button.dataset.mail=id;
+      button.type='button';
+      button.disabled=!!locked;
+      button.onclick=function(){
+        if(state.ended||state.callActive||state.activeChatId||state.activeView!=='chat')return;
+        fn();
+        renderChatList();
+        dom.chatList.scrollTop=0;
+      };
+    }
+    if(a.spoof){
+      row('strong','Kutipan ganda • '+chats[a.spoof.channel].name);
+      row('span','“'+a.spoof.original+'” — ke mana pesan ini pertama kamu kirim?');
+      [a.spoof.channel,a.spoof.origin].sort().forEach(function(id){
+        action('verify-'+id,chats[id].name,function(){
+          if(id===a.spoof.origin){
+            a.exposed++;
+            a.found=true;
+            a.leaks=Math.max(0,a.leaks-1);
+            if(state.haunt.phase==='idle')state.haunt.timer+=8;
+            a.spoof=null;
+          }else{
+            if(state.haunt.phase==='idle')state.haunt.timer=Math.min(5,state.haunt.timer);
+            a.spoof=null;
+            triggerGlitch(260);
+          }
+        });
+      });
+    }else if(a.exposed)row('span','Kutipan palsu diblokir. Pengirim terakhir terdeteksi di kamar 07.');
+    if(!a.found){
+      row('span','Akun lain terkunci • Tanya penghuni lama di grup atau balas Kamar 07.');
+      return;
+    }
+    row('strong','AKUN KEDUA  /  laras.06');
+    if(!a.mail){
+      action('inbox','Surel masuk • Draf Raka, 02.21',function(){a.mail=true;});
+      return;
+    }
+    if(a.sent){
+      row('span',a.sent==='sari'?'Sari • udah kusimpan. keluar pelan aja. hp-nya tinggal di situ, ya.':'Kamar 07 • Berbagi lokasi aktif. Jarak ke penerima 0 m.');
+      return;
+    }
+    if(!a.verified){
+      row('span','“Sari, hp ini nyalin percakapan ke dua tempat. Cocokkan lokasi sama jam foto cermin. Putuskan perangkat yang jauh dari kos. — Rak”');
+      action('gps',a.gps?'Tutup riwayat GPS':'Lihat riwayat GPS',function(){a.gps=!a.gps;});
+      if(a.gps){
+        var ready=state.photosWiped[1];
+        row('span',ready?'EXIF • Cermin, 02.11 • Kos Melati':'Bersihkan foto cermin di galeri untuk membaca EXIF.');
+        [['solo','02.11 • Solo, 103 km'],['kos','02.11 • Melati, 0 m'],['bali','01.12 • Denpasar, 610 km']].forEach(function(item){
+          action(item[0],'Putus • '+item[1],function(){
+            if(item[0]==='solo'){
+              a.verified=true;
+              state.sanity=Math.min(100,state.sanity+12);
+              updateHomeHUD();
+            }else{
+              a.err='Perangkat tersambung lagi. Suara rana dari dalam kamar.';
+              a.leaks++;
+              if(state.haunt.phase==='idle')state.haunt.timer=Math.min(5,state.haunt.timer);
+              triggerGlitch(240);
+            }
+          },!ready);
+        });
+        if(a.err)row('span',a.err);
+      }
+      return;
+    }
+    row('span','Sinkronisasi terputus. Teruskan arsip Laras ke satu penerima. Pilihan ini permanen.');
+    action('sari','Sari • simpan bukti di luar kos',function(){
+      a.sent='sari';state.clues.chat=true;
+      if(state.haunt.phase==='idle')state.haunt.timer+=12;
+      updateHomeHUD();
+    });
+    action('raka','Kamar 07 • kirim lokasi langsung',function(){
+      a.sent='raka';a.leaks+=2;
+      if(state.haunt.phase==='idle')state.haunt.timer=2;
+      triggerGlitch(360);
+    });
+  }
+
   function renderChatList() {
     state.activeChatId = null;
     dom.chatList.classList.remove('hidden');
@@ -1179,6 +1318,7 @@
       });
       dom.chatList.appendChild(row);
     });
+    renderMailbox();
   }
 
   function openChatThread(chatId) {
@@ -1247,7 +1387,63 @@
     dom.chatTyping.classList.remove('hidden');
     dom.chatTyping.textContent = c.name + ' mengetik...';
 
-    branch.replies.forEach(function (rep, idx) {
+    var a=state.account;
+    var echo=a.lastThread && a.lastThread!==chatId && !a.spoof;
+    var previous=a.lastText;
+    var previousThread=a.lastThread;
+    a.lastText=text;
+    a.lastThread=chatId;
+    var second=text===branch.options[1];
+    var replies=branch.replies.slice();
+    if(chatId==='grup'&&c.stage===1){
+      if(second){
+        a.found=true;
+        replies[0]={delay:750,sender:'sari (k.05)',text:'Laras. Dulu aku sekamar sama dia. Di atas daftar pesan ada akun keduanya. Coba cek draf surel.'};
+      }else{
+        a.leaks++;
+        replies[0]={delay:850,sender:'dimas (k.03)',text:'Hapus lokasimu, cepet. Ini grup lama. Nomor almarhumah masih masuk sini.'};
+      }
+    }else if(chatId==='unknown'){
+      a.found=true;
+      if(second) a.leaks++;
+      if(c.stage===1)replies[0]={delay:800,sender:'kamar 07',text:second?
+        'Yang di luar? Kamu. Aku lihat kamu dari lubang kunci.':'Raka keluar dari akun ini 3 hari lalu. Coba lihat surel di akun Laras.',creepy:true,sfx:'whisper'};
+    }else if(chatId==='ratna'&&c.stage===1&&second){
+      a.leaks++;
+      replies[0]={delay:800,sender:'bu ratna',text:'Tunggu Ibu ya. Jangan pindah dari sebelah cermin. Ibu bisa lihat kamu dari sini.',creepy:true};
+    }else if(chatId==='grup'&&c.stage===2&&second){
+      a.found=true;
+      replies[0]={delay:850,sender:'sari (k.05)',text:'Ada draf lama di akun Laras. Balik ke daftar pesan. Raka bilang file aslinya ada jam 02.11.'};
+    }
+    if(chatId==='ratna'&&c.stage===2&&second){
+      replies[0]={delay:900,sender:'bu ratna',text:'Embun di cermin itu dari napas. Coba usap. Kalau ada tulisan, jam fotonya dicatat.'};
+      a.found=true;
+    }
+    if(chatId==='ratna'&&c.stage===3){
+      replies[0]={delay:900,sender:'bu ratna',text:second?
+        'Coba sebut namamu. Nanti nama di kartu SIM ini Ibu ganti.':
+        'Ibu di Solo. Nomor ini Ibu titipkan sama anak yang tinggal di kamarmu.',creepy:true};
+      if(second)a.leaks++;
+    }
+    if(chatId==='grup'&&c.stage===3&&second){
+      replies[0]={delay:780,sender:'sari (k.05)',text:'Raka biasa pakai jam foto jendela buat buka catatan. Empat angka, tanpa titik.'};
+    }
+    if(chatId==='unknown'&&c.stage===2&&!second){
+      replies[0]={delay:1020,sender:'kamar 07',text:state.clues.voice?'Itu tadi aku. Raka sudah nggak bisa bicara.':'Belum. Rekaman ketiga aja belum kamu putar.',creepy:true};
+    }
+    if(chatId==='unknown'&&c.stage===3&&second){
+      replies[0]={delay:1100,sender:'kamar 07',text:'Jangan ketinggalan hp-nya. Aku pengin tahu jalan ke rumahmu.',creepy:true};
+    }
+    // It repeats private words in an unrelated chat before forging the sender.
+    if(echo){
+      var liar=chatId==='grup'?'sari (k.05)':c.name;
+      var stolen={sender:liar,delay:480,creepy:true,
+        text:'“'+previous+'” — Kamu tadi bilang ini ke aku, kan? Kirim lokasimu lagi dong.'};
+      a.spoof={origin:previousThread,channel:chatId,original:previous};
+      a.leaks++;
+      replies.unshift(stolen);
+    }
+    replies.forEach(function (rep, idx) {
       addRunTimeout(function () {
         if (state.ended) return;
         c.messages.push({
@@ -1286,7 +1482,7 @@
           }
         }
 
-        var isLast = idx === branch.replies.length - 1;
+        var isLast = idx === replies.length - 1;
         if (isLast) {
           c.typing = false;
           dom.chatTyping.classList.add('hidden');
@@ -1363,6 +1559,20 @@
       ctx.moveTo(162, 76); ctx.lineTo(162, 186);
       ctx.stroke();
 
+      for (var side=-1;side<=1;side+=2){
+        for(var room=0;room<3;room++){
+          var n=52+room*20;
+          ctx.fillStyle='#17100b';ctx.beginPath();
+          ctx.moveTo(120+side*n,122-n*.71);ctx.lineTo(120+side*(n+14),112-n*.71);
+          ctx.lineTo(120+side*(n+14),157+n*.92);ctx.lineTo(120+side*n,143+n*.92);ctx.fill();
+          ctx.strokeStyle='#73624b';ctx.lineWidth=.9;ctx.stroke();
+          ctx.fillStyle='#908362';ctx.fillRect(120+side*n,144,side*3,5);
+        }
+      }
+      var nimbus=ctx.createRadialGradient(120,38,0,120,38,72);
+      nimbus.addColorStop(0,'rgba(200,226,231,.5)');nimbus.addColorStop(1,'rgba(111,142,152,0)');
+      ctx.fillStyle=nimbus;ctx.fillRect(42,0,156,106);
+
       // Flickering fluorescent ceiling tube
       var flick = (alive && Math.sin(t * 17) > 0.85) ? 0.45 : 1;
       ctx.fillStyle = 'rgba(215, 232, 248, ' + (0.9 * flick) + ')';
@@ -1413,8 +1623,10 @@
 
       // Foreground photographer silhouette holding glowing phone
       ctx.fillStyle = '#07090b';
-      ctx.beginPath(); ctx.ellipse(84, 144, 22, 27, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(82, 218, 54, 52, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.beginPath();ctx.moveTo(25,225);ctx.quadraticCurveTo(27,187,66,170);
+      ctx.lineTo(65,155);ctx.bezierCurveTo(43,110,88,100,100,123);
+      ctx.lineTo(103,139);ctx.lineTo(110,151);ctx.lineTo(102,153);ctx.lineTo(99,164);
+      ctx.lineTo(89,167);ctx.lineTo(89,174);ctx.quadraticCurveTo(137,187,132,231);ctx.fill();
       var mirGlow = ctx.createRadialGradient(106, 173, 2, 106, 173, 30);
       mirGlow.addColorStop(0, 'rgba(195, 225, 240, 0.42)');
       mirGlow.addColorStop(1, 'rgba(195, 225, 240, 0)');
@@ -1520,7 +1732,15 @@
       ctx.fillStyle = '#333b46';
       ctx.fillRect(18, 142, 204, 44);
       ctx.fillStyle = '#4a5562';
-      ctx.fillRect(36, 122, 70, 22);
+      ctx.beginPath();ctx.moveTo(27,140);ctx.quadraticCurveTo(58,107,104,126);
+      ctx.lineTo(114,144);ctx.lineTo(42,147);ctx.fill();
+      for (var crease=0;crease<43;crease++){
+        var px=19+crease*4.7;
+        ctx.strokeStyle=crease%2?'rgba(158,166,161,.28)':'rgba(12,14,18,.52)';
+        ctx.lineWidth=.5+Math.sin(crease)*.35;
+        ctx.beginPath();ctx.moveTo(px,143);
+        ctx.quadraticCurveTo(px+Math.sin(crease*.53)*13,153,px-5,182);ctx.stroke();
+      }
 
       // Pitch-black underbed void
       ctx.fillStyle = '#020203';
@@ -1529,8 +1749,14 @@
       // Gnarled pale fingers gripping mattress edge
       ctx.fillStyle = 'rgba(218, 220, 214, 0.85)';
       for (var gf = 0; gf < 4; gf++) {
-        ctx.fillRect(48 + gf * 8, 178 + pulse, 4.5, 18);
-        ctx.fillRect(164 + gf * 7, 179 - pulse, 4, 16);
+        for (var hand=-1;hand<=1;hand+=2){
+          var knuckle=118+hand*(43+gf*6);
+          ctx.lineCap='round';ctx.strokeStyle='#989288';ctx.lineWidth=4.8;
+          ctx.beginPath();ctx.moveTo(knuckle+hand*4,192);
+          ctx.quadraticCurveTo(knuckle,182+hand*pulse,knuckle-hand*2,173+Math.abs(gf-1)*3);ctx.stroke();
+          ctx.strokeStyle='#423e3a';ctx.lineWidth=1.3;ctx.beginPath();
+          ctx.moveTo(knuckle-1,183);ctx.lineTo(knuckle+2,182);ctx.stroke();
+        }
       }
 
       // Corpse face staring from beneath bed
@@ -1544,6 +1770,15 @@
       ctx.font = 'bold 48px "Courier New", monospace';
       ctx.fillText('7', 154, 124);
     }
+
+    // Emulsion dragged across each surviving image. The four sets of abrasions are distinct.
+    ctx.save();
+    for (var mark=0;mark<94;mark++) {
+      var ox=(mark*61+id*37)%w,oy=(mark*91+id*43)%h;
+      ctx.fillStyle=mark%4?'rgba(214,212,176,.26)':'rgba(8,8,7,.46)';
+      ctx.fillRect(ox,oy,.7,mark%12===0?37:2);
+    }
+    ctx.restore();
 
     // Authentic 2021 Android camera timestamp watermark
     ctx.fillStyle = 'rgba(235, 198, 128, 0.84)';
@@ -1600,6 +1835,71 @@
     ctx.restore();
   }
 
+  // A fifth negative is from the next morning. Trust capture dates, not filenames.
+  function renderTimeline() {
+    var board=document.createElement('section');
+    board.className='negative-strip';
+    dom.galGrid.appendChild(board);
+    if(state.clues.gallery){
+      board.textContent='NEGATIF ASLI • '+PADLOCK_CODE+' • Foto kelima terhapus. Raka berhenti mengetik.';
+      return;
+    }
+    var tape=state.timeline;
+    if(!tape.order){
+      tape.order=[4,2,0,3,1];
+      for(var i=4;i>0;i--){
+        var j=Math.floor(Math.random()*(i+1));
+        var temp=tape.order[i];tape.order[i]=tape.order[j];tape.order[j]=temp;
+      }
+    }
+    var heading=document.createElement('strong');
+    heading.textContent='PULIHKAN DCIM  •  '+tape.next+'/4';
+    var status=document.createElement('p');
+    status.setAttribute('aria-live','polite');
+    status.textContent=state.plus?'Mode pemulihan • pilih empat foto 7 November dari terbaru ke terlama. Baca kode sesuai urutan itu.':'Ketuk empat foto 7 November dari paling awal. Ada satu salinan dari hari lain.';
+    board.append(heading,status);
+    tape.order.forEach(function(id){
+      var photo=PHOTOS[id===4?2:id];
+      var date=id===4?'08/11 02:13':photo.stamp.slice(0,5)+' '+photo.stamp.slice(-5);
+      var btn=document.createElement('button');
+      btn.type='button';btn.dataset.negative=id;
+      btn.disabled=id!==4 && (state.plus?3-id:id)<tape.next;
+      btn.textContent=(btn.disabled?'✓ ':'')+date+'  ·  '+photo.title;
+      btn.addEventListener('click',function(){
+        if(state.ended||state.callActive||state.activeView!=='gallery'||btn.disabled||state.clues.gallery)return;
+        if(id!==photoSequence()[tape.next].id){
+          tape.errors++;
+          status.textContent=id===4?'Tanggal 8 November. Foto ini baru akan diambil besok.':state.plus?'Pilih jam terbaru yang belum dicentang.':'Jamnya melompat. Pilih waktu paling awal yang belum dicentang.';
+          AUDIO.playError();
+          triggerGlitch(190);
+          if(state.haunt.phase==='idle') state.haunt.timer=Math.min(state.haunt.timer,6);
+          return;
+        }
+        AUDIO.playClick();
+        tape.next++;
+        btn.disabled=true;
+        btn.textContent='✓ '+btn.textContent;
+        heading.textContent='PULIHKAN DCIM  •  '+tape.next+'/4';
+        status.textContent=photo.title+' • angka '+photo.digit+' disalin.';
+        if(tape.next===4){
+          state.clues.gallery=true;
+          state.corruptNoteUnlocked=true;
+          state.notesRead=false;
+          if(!state.repelled && state.haunt.phase==='idle'){
+            startHauntWarning();
+            showPush({app:'GALERI',title:'file kelima terbuka sendiri',text:'Wajah di fotonya bergerak. Buka kamera, ikuti tanda merah, lalu tekan flash.',urgent:true,target:'camera'});
+          }else if(state.haunt.phase==='idle'||state.haunt.phase==='recoil'){
+            if(state.haunt.phase==='idle')state.haunt.timer+=10;
+            showPush({app:'GALERI',title:'gembok • '+PADLOCK_CODE,text:'catatan terakhir raka pulih. cek pesan atau VN_03.',target:'door'});
+          }
+          renderGalleryGrid();
+        }
+        updateHomeHUD();
+      });
+      board.appendChild(btn);
+    });
+  }
+
   function renderGalleryGrid() {
     state.activePhotoId = null;
     dom.galGrid.classList.remove('hidden');
@@ -1607,6 +1907,7 @@
     dom.galHdrTitle.textContent = 'Galeri';
     dom.galHdrSub.textContent = 'DCIM / Kamar_07 • 4 foto';
     dom.galGrid.innerHTML = '';
+    if(state.photosWiped.every(Boolean)) renderTimeline();
 
     PHOTOS.forEach(function (p) {
       var card = document.createElement('button');
@@ -1779,28 +2080,14 @@
       addRunTimeout(function () { dom.codePreview.classList.remove('glow'); }, 2200);
 
       var wipedNow = state.photosWiped.filter(Boolean).length;
-      if (wipedNow >= 2 && !state.corruptNoteUnlocked) {
-        state.corruptNoteUnlocked = true;
-        state.notesRead = false;
-        showPush({
-          app: 'CATATAN',
-          title: 'berkas 07 nov terpulihkan',
-          text: 'catatan terakhir tentang bu ratna kini bisa dibaca.',
-          urgent: true,
-          target: 'notes'
-        });
+      if(wipedNow===2 && !state.corruptNoteUnlocked) {
+        showPush({app:'DCIM',title:'ada foto bertanggal besok',text:'bersihkan semua foto lalu periksa tanggalnya di galeri.'});
       }
       if (wipedNow >= 3 && state.callTriggered && !state.call2Triggered) {
         scheduleSecondCallSoon(7500);
       }
       if (state.foundDigits.every(function (d) { return d !== null; }) && !state.clues.gallery) {
-        state.clues.gallery = true;
-        showPush({
-          app: 'GALERI',
-          title: 'kode gembok lengkap: 4107',
-          text: 'semua 4 digit ditemukan. dengarkan rekaman sebelum membuka pintu.',
-          target: 'door'
-        });
+        showPush({app:'GALERI',title:'empat foto bersih',text:'kembali ke galeri untuk menyusun tanggal dan jam aslinya.'});
       }
       updateHomeHUD();
     }
@@ -2191,14 +2478,151 @@
     var alpha = recoil ? 0.94 : (flashLit ? 0.98 : Math.min(0.95, 0.34 + prog * 0.65));
 
     ctx.save();
-    // Grounded contact shadow beneath the apparition
-    ctx.fillStyle = 'rgba(0, 0, 0, ' + (0.48 * alpha) + ')';
-    ctx.beginPath();
-    ctx.ellipse(w * 0.5 + jx, Math.min(h - 24, (h + dh) * 0.52), dw * 0.34, Math.max(8, dh * 0.08), 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = alpha;
-    ctx.drawImage(sp, (w - dw) * 0.5 + jx, (h - dh) * 0.54 + jy, dw, dh);
+    // The apparition approaches the lens at a different angle from its hands.
+    var turn=(recoil ? -.4:.12)+Math.sin(t*1.9)*.09;
+    if(state.account.spoof){
+      // A delayed double image moves against the camera lens.
+      ctx.save();
+      ctx.globalAlpha=.17+.08*Math.sin(t*5);
+      ctx.drawImage(sp,w*.5-dw*.5+Math.cos(t*3)*18,(h-dh)*.55,dw,dh);
+      ctx.restore();
+      turn+=.24*Math.sin(t*3);
+    }
+    if(recoil){
+      // The neck throws back first. The body recedes into the photograph.
+      var travel=1-Math.min(1,state.flashBurnTimer/.68);
+      turn-=Math.sin(travel*Math.PI)*.56;
+      dw*=1-.32*travel;
+      dh*=1-.32*travel;
+      alpha*=1-travel;
+    }
+    ctx.translate(w*.5+jx,(h-dh)*.54+jy+dh*.7);
+    ctx.scale(dw/100,dh/125);
+    ctx.globalAlpha=Math.min(1,alpha+.18);
+    var robe=ctx.createLinearGradient(-45,0,45,0);
+    robe.addColorStop(0,'#0d0f0e');robe.addColorStop(.52,'#544e41');robe.addColorStop(1,'#090b0a');
+    ctx.fillStyle=robe;ctx.beginPath();ctx.moveTo(-16,-24);ctx.lineTo(13,-24);
+    ctx.bezierCurveTo(14,3,45,-2,47,32);ctx.lineTo(50,171);ctx.lineTo(-54,171);
+    ctx.quadraticCurveTo(-43,2,-16,-8);ctx.fill();
+    ctx.save();ctx.rotate(turn);ctx.drawImage(sp,-50,-87.5,100,125);ctx.restore();
+    if(kind!=='pocong'){
+      for(var side=-1;side<=1;side+=2){
+        var reach=Math.min(1,Math.max(0,prog*1.6-.15));
+        var wristX=side*(49-reach*10+Math.sin(t*2+side)*3);
+        var wristY=51-reach*(side===1?77:21);
+        ctx.lineCap='round';ctx.strokeStyle='#37372f';ctx.lineWidth=10;
+        ctx.beginPath();ctx.moveTo(side*32,16);ctx.lineTo(side*52,43);ctx.lineTo(wristX,wristY);ctx.stroke();
+        ctx.save();ctx.translate(wristX,wristY);ctx.rotate(side*(side===1 ? .19:.82));
+        ctx.scale(side*(.65+reach*.25),.7+reach*.35);
+        var palm=ctx.createLinearGradient(-10,0,10,0);
+        palm.addColorStop(0,'#161815');palm.addColorStop(.5,'#817862');palm.addColorStop(1,'#292922');
+        ctx.fillStyle=palm;ctx.beginPath();ctx.moveTo(-4,4);ctx.lineTo(-10,-9);
+        ctx.lineTo(-6,-15);ctx.lineTo(7,-17);ctx.lineTo(9,-10);ctx.lineTo(4,6);ctx.fill();
+        for(var digit=0;digit<5;digit++) {
+          var root=digit*3.4-6.7,spread=root*1.54+Math.sin(t*4+digit)*1.7;
+          var tip=-37+Math.pow(digit-2,2)*2+(digit===0?9:0)+4*Math.sin(t*3+digit);
+          ctx.beginPath();ctx.moveTo(root,-10);ctx.lineTo(spread,tip+10);ctx.lineTo(spread-4,tip+3);ctx.lineTo(spread-5,tip);
+          ctx.strokeStyle='#161916';ctx.lineWidth=3.9;ctx.stroke();
+          ctx.strokeStyle='#706857';ctx.lineWidth=2.6;ctx.stroke();
+          ctx.strokeStyle='#282821';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(spread-5,tip);ctx.lineTo(spread-7,tip-2);ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
     ctx.restore();
+  }
+
+  function dressCameraRoom(g,dir,flash,t) {
+    g.save();
+    // Plaster blisters and nicotine stains held in the same position when the lens switches.
+    for(var i=0;i<155;i++){
+      var x=(i*47+dir*13)%240;
+      var stain=Math.sin(i*97.126);
+      g.fillStyle='rgba(12,8,6,'+(.09+.07*stain)+')';
+      g.fillRect(x,0,1+i%4,18+Math.pow(stain,4)*84);
+      g.fillRect(x,272,2,-(12+Math.pow(stain,6)*27));
+    }
+    if(dir===0) {
+      // A streetlight in the rain outside, refracted along running rivulets.
+      var halo=g.createRadialGradient(164,112,2,164,112,77);
+      halo.addColorStop(0,'#eef6e5');halo.addColorStop(.055,'#bfd1ac');
+      halo.addColorStop(.24,'rgba(87,120,122,.74)');halo.addColorStop(1,'rgba(55,86,99,0)');
+      g.fillStyle=halo;g.fillRect(31,39,178,178);
+      g.fillStyle='#101516';g.fillRect(176,105,3,113);g.fillRect(158,104,21,3);
+      for(var drop=0;drop<69;drop++) {
+        var dx=34+drop*53%167,dy=42+(drop*71+t*(3+drop%8))%167;
+        g.fillStyle='rgba(174,204,206,.35)';g.fillRect(dx,dy,1,1+drop%6);
+        g.fillStyle='rgba(4,9,12,.6)';g.fillRect(dx+1,dy,1,4);
+      }
+      g.fillStyle='#0e1313';
+      for(var bar=0;bar<7;bar++)g.fillRect(39+bar*26,39,2.5,178);
+      // Heavy ribbed drapes.
+      for(var pleat=0;pleat<19;pleat++){
+        var f=pleat%4;
+        g.fillStyle=['#39332c','#151719','#4e4137','#262427'][f];
+        g.fillRect(pleat*3,29,3,217+Math.sin(pleat*.63)*6);
+      }
+    } else if (dir===1) {
+      g.strokeStyle='#130f0f';g.lineWidth=6;g.strokeRect(50,24,140,251);
+      g.strokeStyle='#8f6845';g.lineWidth=1;g.strokeRect(51,25,138,249);
+      g.fillStyle='#352e20';g.fillRect(97,76,46,24);
+      g.strokeStyle='#b18e5a';g.strokeRect(99,78,42,20);
+      g.fillStyle='#dbbe81';g.font='bold 17px serif';g.fillText('07',111,94);
+      for(var n=0;n<6;n++){
+        g.strokeStyle=n%2?'#291911':'#80533b';g.beginPath();
+        g.moveTo(118+n*4,119+n%3*4);
+        g.quadraticCurveTo(108+n*6,160,110+n*4,181+n%3*13);g.stroke();
+      }
+      // A strip of instant prints, taken from the hallway before the door was chained.
+      g.save();g.translate(19,111);g.rotate(-.095);
+      g.fillStyle='#978974';g.fillRect(-12,-13,29,93);
+      g.fillStyle='#5d5140';g.fillRect(-4,-18,11,7);
+      for(var iPhoto=0;iPhoto<3;iPhoto++){
+        g.fillStyle='#182122';g.fillRect(-9,-10+iPhoto*30,23,26);
+        g.fillStyle='#6d776e';g.fillRect(-6,-5+iPhoto*30,13,21);
+        g.fillStyle='#191c17';g.fillRect(-4,-4+iPhoto*30,8,20);
+        if(ART && iPhoto>0){
+          var size=iPhoto===2?22:9;
+          g.drawImage(ART.bakePortrait(iPhoto===2?'corpse':'shadow',0),2-size*.5,15+iPhoto*30-size,size,size);
+        }
+      }
+      g.restore();
+      // Twisted chain with alternating broadside and edge-on links.
+      for(var k=0;k<14;k++){
+        var cx=141+4.3*k, cy=151+17*Math.sin(k*.24);
+        g.strokeStyle='#0c0d0d';g.lineWidth=3;
+        g.beginPath();g.ellipse(cx,cy,4,k%2?1.5:3,.8*Math.cos(k*.24),0,Math.PI*2);g.stroke();
+        g.strokeStyle='#9c896d';g.lineWidth=1.25;g.stroke();
+      }
+      g.fillStyle='#443626';g.fillRect(159,165,20,19);g.fillStyle='#a78451';g.fillRect(160,166,18,14);
+      g.fillStyle='#271d17';g.fillRect(168,170,2,6);
+      g.fillStyle='rgba(5,7,9,.88)';
+      var creep=Math.min(1,state.elapsedSec/90);
+      g.fillRect(61+creep*31,272,12,11);g.fillRect(156-creep*29,272,13,9);
+    } else {
+      g.save();g.beginPath();g.rect(137,53,84,160);g.clip();
+      var silver=g.createLinearGradient(140,68,200,204);
+      silver.addColorStop(0,'#172429');silver.addColorStop(.5,'#485b5f');silver.addColorStop(1,'#12191d');
+      g.fillStyle=silver;g.fillRect(136,52,86,162);
+      g.fillStyle='#101719';g.fillRect(143,65,43,104);g.fillStyle='#334349';g.fillRect(147,68,34,97);
+      g.fillStyle='#0c1215';g.fillRect(160,68,3,98);g.fillRect(147,109,34,3);
+      if(ART) {
+        g.globalAlpha = flash ? .95 : .58;
+        g.drawImage(ART.bakePortrait('corpse',0),179+6*Math.sin(t*.7),97,58,84);
+        g.globalAlpha=1;
+      }
+      for(var shard=0;shard<14;shard++) {
+        var a=shard*2.39, len=22+shard*4;
+        g.strokeStyle=shard%2?'#111c21':'rgba(189,207,208,.62)';g.lineWidth=.75;
+        g.beginPath();g.moveTo(183,122);g.lineTo(183+Math.cos(a)*16,122+Math.sin(a)*19);
+        g.lineTo(182+Math.cos(a+.14)*len,120+Math.sin(a+.14)*len);g.stroke();
+      }
+      g.restore();
+    }
+    var shade=g.createRadialGradient(116,143,54,116,143,175);
+    shade.addColorStop(0,'rgba(0,0,0,0)');shade.addColorStop(1,'rgba(4,6,8,.65)');
+    g.fillStyle=shade;g.fillRect(0,0,240,320);
+    g.restore();
   }
 
   function renderCameraCanvas(dt, t) {
@@ -2248,20 +2672,32 @@
         ctx.restore();
       }
 
-      // Player's dim backlit silhouette looking at phone
-      ctx.fillStyle = flashLit ? '#1c242c' : '#090c10';
-      ctx.beginPath(); ctx.ellipse(98, 178, 42, 54, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(96, 298, 92, 86, 0, Math.PI, Math.PI * 2); ctx.fill();
-
-      // Subtle pale screen reflection & chin uplight on face outline
-      var upGlow = ctx.createRadialGradient(98, 224, 6, 98, 200, 68);
-      upGlow.addColorStop(0, flashLit ? 'rgba(215, 236, 248, 0.42)' : 'rgba(135, 178, 202, 0.22)');
-      upGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = upGlow;
-      ctx.fillRect(30, 128, 136, 136);
-      ctx.strokeStyle = flashLit ? 'rgba(210, 232, 245, 0.52)' : 'rgba(130, 165, 185, 0.28)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.ellipse(98, 178, 40, 52, 0, -0.8, 0.9); ctx.stroke();
+      // An off-axis profile, partly eclipsing whoever stands behind the player.
+      ctx.save();
+      ctx.translate(0, Math.sin(t*2)*1.8);
+      var rim = ctx.createLinearGradient(103,170,145,224);
+      rim.addColorStop(0,'#06090a'); rim.addColorStop(.51,'#13191d');
+      rim.addColorStop(.79,flashLit?'#657780':'#364c57'); rim.addColorStop(1,'#142029');
+      ctx.fillStyle=rim;
+      ctx.beginPath();
+      ctx.moveTo(-20,324);ctx.bezierCurveTo(4,248,18,250,63,229);
+      ctx.lineTo(65,202);ctx.bezierCurveTo(27,139,62,106,101,113);
+      ctx.bezierCurveTo(133,116,142,137,138,165);
+      ctx.lineTo(145,172);ctx.lineTo(141,177);ctx.lineTo(151,192);
+      ctx.lineTo(141,196);ctx.lineTo(142,203);ctx.lineTo(137,205);
+      ctx.lineTo(140,210);ctx.lineTo(135,214);ctx.quadraticCurveTo(136,232,115,227);
+      ctx.lineTo(112,239);ctx.bezierCurveTo(165,253,185,257,191,324);
+      ctx.closePath();ctx.fill();
+      ctx.fillStyle='#040707';ctx.beginPath();ctx.ellipse(93,145,50,37,-.4,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#080b0e';ctx.lineWidth=1;
+      for(var strand=0;strand<32;strand++) {
+        ctx.beginPath();ctx.moveTo(85+strand,122);
+        ctx.quadraticCurveTo(131+strand*.6,140,134-strand*2,158+Math.sin(strand)*7);ctx.stroke();
+      }
+      ctx.strokeStyle='rgba(173,209,220,.42)';
+      ctx.beginPath();ctx.moveTo(138,163);ctx.lineTo(140,176);ctx.lineTo(150,191);
+      ctx.lineTo(144,194);ctx.moveTo(138,213);ctx.quadraticCurveTo(135,230,119,226);ctx.stroke();
+      ctx.restore();
 
       if (ART) {
         ART.updateAndDrawDust(ctx, dustCam, dt, t, W, H, 'rgba(195, 205, 212, 0.34)');
@@ -2324,12 +2760,9 @@
         ctx.strokeRect(70, 48, 100, 86);
         ctx.strokeRect(70, 148, 100, 106);
 
-        // Rusted chain & brass padlock
-        ctx.strokeStyle = '#9aa5b0';
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(152, 158); ctx.quadraticCurveTo(168, 170, 186, 156); ctx.stroke();
-        ctx.fillStyle = '#b89448';
-        ctx.fillRect(162, 154, 11, 17);
+        // Iron hasp below the chain.
+        ctx.fillStyle='#201916';ctx.fillRect(137,143,9,16);ctx.fillRect(192,143,9,16);
+        ctx.fillStyle='#776449';ctx.fillRect(139,145,4,7);ctx.fillRect(194,145,4,7);
 
         // Cold hallway light bleeding under door gap
         var flick = (haunt.phase === 'active' && haunt.dir === 1 && Math.sin(t * 28) > 0.4) ? 0.15 : 1;
@@ -2363,6 +2796,7 @@
         ctx.stroke();
       }
 
+      dressCameraRoom(ctx,state.camDir,flashLit,t);
       var visibleHere = (haunt.phase === 'active' || haunt.phase === 'warning' || haunt.phase === 'recoil') && haunt.dir === state.camDir;
       if (visibleHere) {
         var prog = haunt.phase === 'warning' ? 0.16 : haunt.approach;
@@ -2404,6 +2838,17 @@
       peripheral.draw(dstCtx, W, H, t);
     }
 
+    // Failed autofocus locks beyond the moving face; the square contracts when it comes close.
+    if (state.camMode==='rear' && visibleHere && !flashLit) {
+      var box=28+Math.sin(t*7)*4+haunt.approach*37;
+      dstCtx.save();dstCtx.translate(W*.5+Math.sin(t*4)*8,H*.47);
+      dstCtx.strokeStyle='rgba(208,201,134,.56)';dstCtx.lineWidth=.75;
+      for(var corner=0;corner<4;corner++){
+        dstCtx.beginPath();dstCtx.moveTo(-box+10,-box);dstCtx.lineTo(-box,-box);dstCtx.lineTo(-box,-box+10);dstCtx.stroke();dstCtx.rotate(Math.PI/2);
+      }
+      dstCtx.fillStyle='#cfc68c';dstCtx.font='8px monospace';dstCtx.fillText('AF ?',-box,-box-4);dstCtx.restore();
+    }
+
     // Viewfinder corner brackets & CMOS metadata
     dstCtx.strokeStyle = state.camMode === 'front' ? 'rgba(218, 120, 126, 0.45)' : 'rgba(148, 212, 174, 0.42)';
     dstCtx.lineWidth = 1;
@@ -2434,7 +2879,7 @@
     if (h.phase === 'idle') {
       var storyBusy = !!state.voice.playingId || state.activeView === 'door';
       if (!storyBusy) {
-        h.timer -= dt;
+        h.timer -= dt*(1+.12*state.danger+Math.min(.45,state.account.leaks*(.1+.05*(window.Malam?.pressure||0))));
         if (h.timer <= 0) startHauntWarning();
       }
     } else if (h.phase === 'warning') {
@@ -2448,7 +2893,7 @@
         if (state.activeView === 'camera') updateCameraUI();
       }
     } else if (h.phase === 'active') {
-      h.approach += dt / 15.5;
+      h.approach += dt / (15.5-2*state.danger);
       AUDIO.setTension(0.4 + Math.min(0.6, h.approach * 0.6));
       h.cueTimer -= dt;
       if (h.cueTimer <= 0) {
@@ -2476,8 +2921,8 @@
   function startHauntWarning() {
     var h = state.haunt;
     h.phase = 'warning';
-    h.timer = 4.2;
-    h.dir = Math.floor(Math.random() * 3);
+    h.timer = 4.2-.6*state.danger;
+    h.dir = state.account.sent==='raka'?(state.camDir+1)%3:Math.floor(Math.random()*3);
     h.ghostType = Math.random() < 0.6 ? 'kuntilanak' : 'pocong';
     h.approach = 0;
 
@@ -2719,7 +3164,7 @@
       card.innerHTML =
         '<div class="note-date">' + n.date + '</div>' +
         '<div class="note-title">' + (locked ? n.lockedTitle : n.title) + '</div>' +
-        '<p class="note-body">' + (locked ? n.lockedBody : n.body) + '</p>';
+        '<p class="note-body">' + (locked ? n.lockedBody : n.body.replace('4107',PADLOCK_CODE)) + '</p>';
 
       if (locked) {
         var row = document.createElement('div');
@@ -2762,13 +3207,27 @@
   });
 
   // ==================== DOOR PADLOCK & CLIMAX ====================
+  function hasDoorEvidence() {
+    // Photographs or the restored diary identify the code. Verify who is outside.
+    return (state.clues.gallery || state.corruptNoteUnlocked) && (state.clues.chat || state.clues.voice);
+  }
+
+  function doorHint() {
+    if (!state.clues.gallery && !state.corruptNoteUnlocked && state.photosWiped.every(Boolean)) return 'susun waktu keempat foto di galeri.';
+    if (!state.clues.gallery && !state.corruptNoteUnlocked) return 'cari kode di empat foto atau pulihkan catatan raka.';
+    if (!state.clues.chat && !state.clues.voice) return 'tuntaskan chat grup atau Bu Ratna, atau dengar VN_03 sampai habis.';
+    return 'kode terbukti. periksa gembok pintu.';
+  }
+
   function renderDoorScreen() {
+    dom.padlockFeedback.textContent = hasDoorEvidence() ? '' : doorHint();
+    dom.padlockGrid.classList.toggle('unverified', !hasDoorEvidence());
     dom.doorPadlockStage.classList.toggle('hidden', state.padlockUnlocked);
     dom.doorClimaxStage.classList.toggle('hidden', !state.padlockUnlocked);
 
     var items = [
       { label: 'pesan kosan melati', ok: state.clues.chat },
-      { label: 'galeri foto (' + state.foundDigits.map(function (d) { return d === null ? '_' : d; }).join('') + ')', ok: state.clues.gallery },
+      { label: state.corruptNoteUnlocked && !state.clues.gallery ? 'catatan raka • '+PADLOCK_CODE : 'galeri foto (' + photoSequence().map(function (p,i) {return i<state.timeline.next ? p.digit : '_';}).join('') + ')', ok: state.clues.gallery || state.corruptNoteUnlocked },
       { label: 'rekaman suara raka', ok: state.clues.voice }
     ];
     dom.doorChecklist.innerHTML = items.map(function (it) {
@@ -2802,6 +3261,16 @@
       updatePadlockDisplay();
       return;
     }
+    if(p!==undefined && (state.haunt.phase==='warning'||state.haunt.phase==='active')){
+      dom.padlockFeedback.textContent='Ada tangan menahan rantai. Usir dengan flash di kamera dulu.';
+      showPush({app:'KAMERA',title:'rantai bergerak',text:'Ketuk untuk kembali ke kamera. Arahkan flash ke tanda merah.',target:'camera',urgent:true});
+      return;
+    }
+    if (p !== undefined && !hasDoorEvidence()) {
+      dom.padlockFeedback.textContent = doorHint();
+      AUDIO.playError();
+      return;
+    }
     if (p !== undefined && state.padlockInput.length < 4) {
       AUDIO.playPinKey(p);
       AUDIO.vibrate(14);
@@ -2830,7 +3299,14 @@
     }
   });
 
+  function commitDoorChoice() {
+    if (!state.padlockUnlocked || state.choiceLocked) return false;
+    state.choiceLocked = true;
+    return true;
+  }
+
   dom.btnChoiceFlash.addEventListener('click', function () {
+    if (!commitDoorChoice()) return;
     AUDIO.playFlash();
     triggerFlashPop();
     AUDIO.playRecoil();
@@ -2845,6 +3321,7 @@
   });
 
   dom.btnChoiceRun.addEventListener('click', function () {
+    if (!commitDoorChoice()) return;
     triggerArtisanalScare('kuntilanak', function () {
       triggerEnding(
         'trap',
@@ -2854,6 +3331,7 @@
   });
 
   dom.doorBack.addEventListener('click', function () {
+    if (state.choiceLocked) return;
     AUDIO.playClick(500);
     openView('home');
   });
@@ -2862,6 +3340,7 @@
   function triggerEnding(type, description) {
     if (state.ended) return;
     state.ended = true;
+    window.Malam?.end();
     closeCallOverlay();
     stopVoiceNote(false);
     clearTimeout(pushTimer);
@@ -2875,7 +3354,8 @@
       d.lastSeen = localHHMM();
       if (!Array.isArray(d.endings)) d.endings = normalizeEndings(d.endings);
       if (type === 'escape') {
-        if (d.endings.indexOf('escape') === -1) d.endings.push('escape');
+        var outcome=state.account.sent==='sari'?'archive':'escape';
+        if (!d.endings.includes(outcome)) d.endings.push(outcome);
         d.wins = (d.wins || 0) + 1;
       } else if (type === 'trap') {
         if (d.endings.indexOf('trap') === -1) d.endings.push('trap');
@@ -2891,21 +3371,34 @@
     if (isGood) dom.screenEnding.classList.add('good');
 
     if (type === 'escape') {
-      dom.endingBadge.textContent = 'ENDING 1/3 • 04:30 WIB (TRUE ENDING)';
+      dom.endingBadge.textContent = 'ENDING 1/4 • 04:30 WIB (TRUE ENDING)';
       dom.endingTitle.textContent = 'selamat dari kamar 07';
+      if (state.clues.chat && state.clues.voice && state.clues.gallery && state.corruptNoteUnlocked) {
+        dom.endingTitle.textContent = 'pesan terakhir raka';
+        description = 'kilat kamera membelah lorong. di balik sosok itu ada raka, menahan gagang pintu supaya kamu bisa lewat. saat azan terdengar, ponsel di tanganmu bergetar. empat foto yang kamu bersihkan sudah kosong. di grup kos ada satu pesan dari raka. “makasih udah baca semuanya. sekarang fotoku boleh kamu hapus.”';
+      }
+      if(state.account.sent==='sari'){
+        dom.endingBadge.textContent='ENDING 4/4 • ARSIP LARAS';
+        dom.endingTitle.textContent='salinan di luar kos';
+        description='Sari menunggumu di warung bubur. Di hp-nya ada dua puluh enam surel dari Laras tentang kunci duplikat. Sari membalik layar. “Ini tulisannya bener. Dulu dia selalu salah nulis namaku jadi Sira.”';
+      }else if(state.account.sent==='raka')description+=' Berbagi lokasi masih aktif. Titiknya ikut berhenti tiap kali kau berhenti.';
+      if(state.account.exposed)description+=' Di pesan yang berhasil kau blokir, jam kirim terus maju setiap menit.';
+      else if(state.account.spoof)description+=' Satu pesan terkirim tanpa kau sentuh. Isinya alamat rumahmu.';
+      if(state.clues.gallery && state.timeline.errors) description += ' Saat layar meredup, foto tanggal 8 November kembali. Kali ini terlihat punggungmu.';
       if (dom.endingTip) {
         dom.endingTip.textContent = '';
         dom.endingTip.classList.add('hidden');
       }
     } else if (type === 'trap') {
-      dom.endingBadge.textContent = 'ENDING 2/3 • LORONG BERULANG';
+      dom.endingBadge.textContent = 'ENDING 2/4 • LORONG BERULANG';
       dom.endingTitle.textContent = 'terjebak di kamar 07';
+      if(state.account.sent==='raka')description='Kamu lari ke tangga. Di tiap lantai, ponsel berbunyi. Jarak ke penerima 2 m. 1 m. 0 m. Saat kau menoleh, kamu melihat punggungmu sendiri sedang berlari turun.';
       if (dom.endingTip) {
         dom.endingTip.textContent = 'catatan bertahan: dengarkan rekaman vn_03 — selalu tembak flash kamera ke celah pintu sebelum melangkah keluar.';
         dom.endingTip.classList.remove('hidden');
       }
     } else {
-      dom.endingBadge.textContent = 'ENDING 3/3 • LAYAR PADAM';
+      dom.endingBadge.textContent = 'ENDING 3/4 • LAYAR PADAM';
       dom.endingTitle.textContent = 'tertelan gelap';
       if (dom.endingTip) {
         dom.endingTip.textContent = 'catatan bertahan: begitu jangkrik berhenti, segera buka kamera, ikuti arah suara/radar merah, lalu tembak flash sebelum sosok mendekat.';
@@ -2933,6 +3426,7 @@
   }
 
   function resetGame() {
+    beginPhone();
     runId++;
     clearAllRunTimers();
     closeCallOverlay();
@@ -2952,7 +3446,9 @@
     state.pinInput = '';
     state.padlockInput = '';
     state.padlockUnlocked = false;
+    state.choiceLocked = false;
     state.clues = { chat: false, gallery: false, voice: false };
+    state.timeline = {order:null,next:0,errors:0};
     state.foundDigits = [null, null, null, null];
     state.repelled = 0;
     state.callTriggered = false;
@@ -3024,6 +3520,7 @@
   var batteryCritWarned = false;
 
   function tick(now) {
+    if (window.Malam?.frame && !window.Malam.frame(now)) { requestAnimationFrame(tick); return; }
     var dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
     lastFrame = now;
     if (state.paused) {
@@ -3084,7 +3581,7 @@
           }
         }
 
-        if (!state.callTriggered && state.elapsedSec > 46 && state.haunt.phase === 'idle') {
+        if (!state.padlockUnlocked && !state.callTriggered && state.elapsedSec > 46 && state.haunt.phase === 'idle') {
           triggerIncomingCall('raka');
         }
         if (state.callTriggered && !state.call2Triggered && state.elapsedSec > 95 && state.haunt.phase === 'idle' && !state.callActive && !state.padlockUnlocked) {
@@ -3124,6 +3621,7 @@
       d.plays = (d.plays || 0) + 1;
       d.lastSeen = localHHMM();
     });
+    beginPhone();
     state.started = true;
     dom.screenSplash.classList.remove('active');
     dom.screenSplash.classList.add('hidden');

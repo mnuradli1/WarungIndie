@@ -1,0 +1,29 @@
+# Acuan desain Antologi Malam
+
+Tiga pembanding per judul. Tautan menuju deskripsi resmi di Steam. Kolom terakhir berisi keputusan desain untuk antologi berdasarkan tema dan mekanik pembanding. Kajian ini tidak mencakup sesi bermain langsung di game pihak ketiga.
+
+| Judul | Acuan | Fokus pengujian |
+| --- | --- | --- |
+| 01 Kamar 07 | [Fears to Fathom](https://store.steampowered.com/app/1671340/) · [DreadOut](https://store.steampowered.com/app/269790/) · [Stories Untold](https://store.steampowered.com/app/558420/) | Kenali benda sebelum ada yang mengubahnya. Pesan tetangga harus bisa dibuktikan di kamar. |
+| 02 Meteran Mati | [Alien: Isolation](https://store.steampowered.com/app/214490/) · [Monstrum](https://store.steampowered.com/app/296710/) · [Darkwood](https://store.steampowered.com/app/274520/) | Penghalang memberi waktu. Pemain harus bisa membaca arah kedatangan berikutnya. |
+| 03 HP Hilang | [SIMULACRA](https://store.steampowered.com/app/712730/) · [Her Story](https://store.steampowered.com/app/368370/) · [The Case of the Golden Idol](https://store.steampowered.com/app/1677770/) | Informasi antar-aplikasi harus saling menguji. Lacak posisi dan identitas lewat jejak waktu. |
+| 04 CCTV | [I'm on Observation Duty](https://store.steampowered.com/app/1046820/) · [The Exit 8](https://store.steampowered.com/app/2653790/) · [Papers, Please](https://store.steampowered.com/app/239030/) | Bedakan laporan yang didukung bukti dari tebak-tebakan. Anomali bisa meninggalkan kamera asal. |
+| 05 Gang Buntu | [The Exit 8](https://store.steampowered.com/app/2653790/) · [DreadOut](https://store.steampowered.com/app/269790/) · [Monstrum](https://store.steampowered.com/app/296710/) | Gunakan ingatan spasial dan kesaksian penghuni untuk memutuskan jalan. |
+| 06 Ketindihan | [Fears to Fathom](https://store.steampowered.com/app/1671340/) · [Stories Untold](https://store.steampowered.com/app/558420/) · [The Exit 8](https://store.steampowered.com/app/2653790/) | Lakukan pemeriksaan realitas setelah bangun. Beri petunjuk yang bisa dipercaya saat kamar berubah. |
+| 07 Bunker | [The Vale](https://store.steampowered.com/app/989790/) · [Darkwood](https://store.steampowered.com/app/274520/) · [Monstrum](https://store.steampowered.com/app/296710/) | Material lantai dan tinggi air harus memengaruhi informasi posisi serta keputusan mengambil risiko. |
+| 08 Bangsal 13 | [Alien: Isolation](https://store.steampowered.com/app/214490/) · [Monstrum](https://store.steampowered.com/app/296710/) · [Phasmophobia](https://store.steampowered.com/app/739630/) | Buat pemain mengenali pola pemburu sebelum memilih persembunyian atau jalur keluar. |
+| 09 Kamar Jenazah | [The Mortuary Assistant](https://store.steampowered.com/app/1295920/) · [The Case of the Golden Idol](https://store.steampowered.com/app/1677770/) · [Papers, Please](https://store.steampowered.com/app/239030/) | Dua lapis bukti memisahkan dugaan identitas dan prosedur penanganan. Jaga bahasa laporan tetap tenang. |
+| 10 Jelangkung | [Buckshot Roulette](https://store.steampowered.com/app/2835570/) · [Slay the Spire](https://store.steampowered.com/app/646570/) · [Among Us](https://store.steampowered.com/app/945360/) | Beri lawan kebiasaan yang bisa dibaca. Pemain perlu alasan mengubah peluang sebelum memasang taruhan. |
+| 11 Kereta | [The Exit 8](https://store.steampowered.com/app/2653790/) · [Her Story](https://store.steampowered.com/app/368370/) · [Stories Untold](https://store.steampowered.com/app/558420/) | Tautkan bukti masa lalu dengan penumpang di gerbong lain. Biarkan waktu mengubah arti benda. |
+| 12 Radio | [Killer Frequency](https://store.steampowered.com/app/1903620/) · [Home Safety Hotline](https://store.steampowered.com/app/2357910/) · [Keep Talking and Nobody Explodes](https://store.steampowered.com/app/341800/) | Informasi penelepon tidak lengkap. Rute yang disarankan penyiar harus mengubah panggilan berikutnya. |
+| 13 Lingkaran Lilin | [Among Us](https://store.steampowered.com/app/945360/) · [Keep Talking and Nobody Explodes](https://store.steampowered.com/app/341800/) · [Phasmophobia](https://store.steampowered.com/app/739630/) | Pisahkan informasi publik dan rahasia. Pertahankan manfaat berdiskusi setelah petunjuk pertama terbuka. |
+| 14 Alas Roban | [Pacific Drive](https://store.steampowered.com/app/1458140/) · [Darkwood](https://store.steampowered.com/app/274520/) · [Alien: Isolation](https://store.steampowered.com/app/214490/) | Berhenti memberi kesempatan memperbaiki mobil sekaligus membuka risiko. Pilih sumber daya yang paling dibutuhkan. |
+| 15 Angkringan | [The Closing Shift](https://store.steampowered.com/app/1843090/) · [Papers, Please](https://store.steampowered.com/app/239030/) · [Home Safety Hotline](https://store.steampowered.com/app/2357910/) | Periksa tamu sambil bekerja. Suara pelanggan dan perubahan kecil pada pesanan menjadi bukti penyamaran. |
+| 16 Petak Umpet | [Darkwood](https://store.steampowered.com/app/274520/) · [Alien: Isolation](https://store.steampowered.com/app/214490/) · [Monstrum](https://store.steampowered.com/app/296710/) | Mengganjal pintu mengubah rute kedua pihak. Pancing pemburu ke ruang yang sudah disiapkan. |
+
+## Uji pemain yang masih dibutuhkan
+
+1. Minta pemain baru melakukan satu putaran tanpa penjelasan lisan. Catat keputusan pertama, kapan mereka sadar ada ancaman, dan kapan mereka berhenti karena tidak tahu harus berbuat apa.
+2. Setelah kalah, minta pemain menjelaskan penyebab dan rencana berikutnya. Jika beberapa pemain salah memahami petunjuk yang sama, perbaiki petunjuk lebih dahulu.
+3. Pada permainan kedua, amati apakah strategi berubah atau pemain hanya mengulang urutan tombol. Coba sekali lagi tanpa suara untuk memeriksa keterbacaan petunjuk.
+4. Cek mode Mimpi Buruk dan layar kecil pada perangkat fisik. Bandingkan pemain baru dengan pemain yang sudah tahu rute. Uji Lingkaran Lilin dengan peserta yang benar-benar bergantian memegang satu HP.

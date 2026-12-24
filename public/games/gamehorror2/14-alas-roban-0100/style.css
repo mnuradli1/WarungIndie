@@ -418,6 +418,23 @@ html, body {
   gap: 7px;
 }
 
+#seat-bank { position:absolute; bottom:100%; left:8px; right:8px; background:#100d09f2; color:#eed9ae; font:12px/1.35 monospace; padding:6px; border:1px solid #8c6341; }
+#seat-bank div {display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:4px}
+#seat-bank button {background:#36231b;border:1px solid #b59469;color:#f6ddaf;font:700 11px monospace;min-height:40px;cursor:pointer;padding:3px}
+#seat-bank button:disabled {opacity:.6}
+#seat-bank button:active {background:#713727}
+#vehicle-state {display:flex;justify-content:space-between;gap:4px;padding:3px 5px;color:#e4c388;font:11px/1.2 monospace;background:#120f09e6;border:1px solid #57452d;}
+#vehicle-state .bad {color:#ff9381;}
+#service-stop, .garage-actions button {padding:6px;min-height:40px;background:#221e14;border:1px solid #b09161;color:#ffe6b5;font:bold 12px/1.3 monospace;cursor:pointer;}
+#service-stop {position:absolute;bottom:calc(100% + 3px);right:9px;}
+#garage {background:#17140fff;border:1px solid #7d6448;padding:10px;color:#fae4bb;max-height:50vh;overflow:auto;}
+#garage-clock {font:12px monospace;color:#e6c388;}
+#garage-trace {height:4px;margin-top:5px;background:#271411;}
+#garage-trace div {height:100%;background:#d55b43;}
+#garage-note {font:15px/1.35 Georgia,serif;margin:9px 0;}
+.garage-actions {display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.garage-actions button:disabled {opacity:.5;cursor:default;}
+#control-deck:has(#garage:not([hidden])) > :not(#garage,#vehicle-state) {display:none;}
 .dash-ticker {
   display: flex;
   align-items: center;
@@ -444,10 +461,10 @@ html, body {
 .ticker-text {
   flex: 1;
   min-width: 0;
-  color: #b7b3a8;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: #d1cbbf;
+  white-space: normal;
+  line-height: 1.3;
+  min-height: 2.6em;
 }
 
 .ticker-clock {
@@ -455,9 +472,12 @@ html, body {
   flex-shrink: 0;
 }
 
+#btn-gear { flex-direction:column; gap:2px; font-size:12px; padding:0; letter-spacing:.5px; color:#e6c38c; }
+#gear-tip { font-size:10px; }
+#btn-gear.hot { color:#ffe0cf; background:#632822; }
 .steer-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1.05fr 1fr;
   gap: 8px;
 }
 

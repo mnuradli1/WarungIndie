@@ -1203,6 +1203,15 @@ html, body {
   color: #ff7c86;
 }
 
+#claim-box { display:block; }
+#public-alibi { display:block; margin-top:5px; width:100%; background:#2b2014; color:#f3dfbb; border:1px solid #825731; min-height:37px; font-size:14px; }
+#ledger summary {cursor:pointer;min-height:27px;line-height:27px;}
+#ledger-list {white-space:pre-line;}
+.word-ring { margin:8px 0; padding:8px; border:1px solid #75532e; background:#191208; color:#f5d79e; font:12px/1.45 monospace; }
+.word-ring div+div { margin-top:6px; color:#faf0da; }
+.word-claims { display:grid; grid-template-columns:repeat(auto-fit,minmax(138px,1fr)); gap:3px; font-size:11px; }
+.word-ring button { padding:6px; min-height:36px; margin:5px 4px 0 0; border:1px solid #85663c; color:inherit; background:#302213; cursor:pointer; }
+.word-ring button[aria-pressed=true] { background:#843626; border-color:#edb46b; }
 .vote-clue-summary {
   padding-top: 8px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
@@ -1272,6 +1281,12 @@ html, body {
   flex-direction: column;
   gap: 3px;
 }
+
+.suspect-card.cleared:not(.selected) {
+  border-color: #467969;
+  background: #0c1c18;
+}
+.suspect-card.cleared .suspect-meta { color: #a3decd; }
 
 .suspect-card.selected {
   border-color: var(--blood-glow);

@@ -191,9 +191,9 @@
   };
 
   var THOUGHTS = [
-    { at: 2,  txt: '02:30. matamu terbuka, tapi leher dan bahumu seperti ditahan beton.' },
+    { at: 2,  txt: '02:30. pesan nenek terngiang. “gerakkan satu jari. kalau jangkrik diam, pejamkan mata.”' },
     { at: 14, txt: 'kipas angin di atas terus berputar pelan. ujung selimutmu terasa ditarik.' },
-    { at: 28, txt: 'jam digital di meja samping masih 02:30. angkanya tidak bergerak sejak tadi.' },
+    { at: 28, txt: 'dari balik pintu, suara nenek menghitung jarimu. satu, dua, tiga... enam.' },
     { at: 44, txt: 'kamar belakang rumah nenek ini selalu dingin setiap lewat jam dua.' },
     { at: 62, txt: 'per kasur berderit tipis di dekat kakimu. padahal pintunya terkunci dari dalam.' },
     { at: 82, txt: 'bau kamper dan tanah basah tercium semakin dekat dari ujung selimut.' },
@@ -370,6 +370,78 @@
     pctx.strokeStyle = '#323238';
     pctx.lineWidth = 1;
     pctx.strokeRect(216, 224, 42, 18);
+
+    // Wet lintel, peeling paint, split timber and a second room beyond the door.
+    pctx.save();
+    var seed = 61;
+    function grain() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    var shadow = pctx.createLinearGradient(0, 104, 0, 140);
+    shadow.addColorStop(0, 'rgba(8,9,15,.85)');
+    shadow.addColorStop(1, 'rgba(8,9,15,0)');
+    pctx.fillStyle = shadow;
+    pctx.fillRect(0, 104, PAN_W, 36);
+    for (var flake = 0; flake < 1200; flake++) {
+      var fx = grain() * PAN_W, fy = 104 + Math.pow(grain(), 3) * 33;
+      if (fy > 117 && ((fx > 115 && fx < 185) || fx < 78 || fx > 220)) continue;
+      pctx.fillStyle = grain() < 0.82 ? 'rgba(19,17,13,.32)' : 'rgba(222,204,179,.28)';
+      pctx.fillRect(fx, fy, 1 + grain() * 2, 0.5 + grain() * 3);
+    }
+    for (var split = 0; split < 6; split++) {
+      var sx = [84,110,153,188,210,218][split], sy = 104;
+      pctx.beginPath();
+      pctx.moveTo(sx, sy);
+      for (var j = 0; j < (split === 2 ? 4 : 12); j++) {
+        sx += (grain() - 0.5) * 7; sy += 1 + grain() * 4;
+        pctx.lineTo(sx, sy);
+      }
+      pctx.lineWidth = 0.65;
+      pctx.strokeStyle = 'rgba(20,15,14,.66)';
+      pctx.stroke();
+    }
+    // A photograph in mourning ribbon. The face has been scraped off the paper.
+    pctx.save();
+    pctx.translate(199, 150);
+    pctx.rotate(-0.085);
+    pctx.fillStyle = '#17100b'; pctx.fillRect(-11,-15,22,30);
+    pctx.fillStyle = '#947858'; pctx.fillRect(-10,-14,20,28);
+    pctx.fillStyle = '#342b26'; pctx.fillRect(-9,-13,18,26);
+    pctx.fillStyle = '#aba08a'; pctx.fillRect(-7,-11,14,22);
+    pctx.fillStyle = '#231f1e';
+    pctx.beginPath(); pctx.ellipse(0,-3,4,6,0,0,6.29); pctx.fill();
+    pctx.beginPath(); pctx.ellipse(0,8,7,5,0,0,6.29); pctx.fill();
+    for (var scratch = 0; scratch < 16; scratch++) {
+      pctx.fillStyle = scratch % 3 ? '#d3bda2' : '#654537';
+      pctx.fillRect(-3 + grain()*4, -6 + grain()*7, 2 + grain()*3, 0.7);
+    }
+    pctx.strokeStyle = '#17141a'; pctx.lineWidth = 2.8;
+    pctx.beginPath(); pctx.moveTo(2,-14); pctx.lineTo(10,-5); pctx.stroke();
+    pctx.restore();
+    var hall = pctx.createLinearGradient(139, 0, 178, 0);
+    hall.addColorStop(0, '#080909'); hall.addColorStop(.85, '#493627'); hall.addColorStop(1,'#16130f');
+    pctx.fillStyle = hall; pctx.fillRect(139,126,39,168);
+    pctx.fillStyle = '#08090c'; pctx.fillRect(145,163,19,111);
+    pctx.fillRect(139,126,39,10); pctx.fillRect(141,136,3,131);
+    pctx.fillStyle = '#a36b39'; pctx.fillRect(165,162,1,112);
+    pctx.fillStyle = '#8e6038'; pctx.fillRect(139,273,39,1);
+    pctx.fillStyle = '#170e0b'; pctx.fillRect(139,274,39,20);
+    pctx.strokeStyle = '#64523a'; pctx.lineWidth = 0.8;
+    pctx.beginPath(); pctx.moveTo(166,273); pctx.lineTo(176,294); pctx.stroke();
+    pctx.fillStyle = '#130e0d'; pctx.fillRect(137,132,2,156);
+    for (var panel = 0; panel < 2; panel++) {
+      pctx.strokeStyle = '#22170e'; pctx.lineWidth = 1.3;
+      pctx.strokeRect(124,139+panel*74,10,62);
+      pctx.strokeStyle = '#946b47'; pctx.lineWidth = .6;
+      pctx.strokeRect(125,140+panel*74,9,61);
+    }
+    pctx.fillStyle = '#0e0e0c'; pctx.fillRect(132,198,4,13);
+    pctx.fillStyle = '#997349'; pctx.fillRect(128,201,8,2);
+    pctx.fillStyle = '#e1b781'; pctx.fillRect(128,201,6,.6);
+    pctx.restore();
+
+    // Brass key ring and the frayed red thread left beside the clock.
+    pctx.strokeStyle='#9a7746';pctx.lineWidth=1.2;
+    pctx.beginPath();pctx.arc(211,239,3,0,6.3);pctx.moveTo(211,242);pctx.lineTo(213,254);pctx.lineTo(209,254);pctx.stroke();
+    pctx.strokeStyle='#6c2523';pctx.beginPath();pctx.moveTo(210,238);pctx.quadraticCurveTo(200,257,214,270);pctx.stroke();
 
     // Pre-bake blanket texture (Indonesian sarong / woven plaid blanket)
     texBlanket = document.createElement('canvas');
@@ -569,6 +641,8 @@
     E.btnGyroRecenter.hidden = !(on && S.mode === 'playing');
   }
 
+  var threadBox = $('thread-memory');
+
   function setGameplayHUDVisible(show) {
     E.hudTop.hidden = !show;
     E.vitalStrip.hidden = !show;
@@ -577,6 +651,7 @@
     E.btnRight.hidden = !show;
     E.btnGyroRecenter.hidden = !(show && gyro && gyro.isEnabled());
     if (!show) {
+      threadBox.hidden = true;
       E.caption.hidden = true;
       E.eyesCaption.hidden = true;
       E.breathGuide.hidden = true;
@@ -596,10 +671,10 @@
     var clk = realClock();
     E.startClockLbl.textContent = '02:30 WIB • SEKARANG ' + clk;
     if (rec.deaths > 0 || rec.escapes > 0) {
-      var ends = (rec.endings.calm ? 1 : 0) + (rec.endings.scarred ? 1 : 0) + (rec.endings.falseAwake ? 1 : 0);
+      var ends = (rec.endings.calm ? 1 : 0) + (rec.endings.scarred ? 1 : 0) + (rec.endings.falseAwake ? 1 : 0) + (rec.endings.benang ? 1 : 0);
       E.retMemory.hidden = false;
       if (rec.escapes > 0 && rec.deaths === 0) {
-        E.retMemory.textContent = 'kamu sudah pernah bangun (' + rec.escapes + 'x • ending ' + ends + '/3). tapi malam ini per kasurnya berderit lagi.';
+        E.retMemory.textContent = 'kamu sudah pernah bangun (' + rec.escapes + 'x • ending ' + ends + '/4). tapi malam ini per kasurnya berderit lagi.';
       } else {
         var last = (CAUSES[rec.lastCause] && CAUSES[rec.lastCause].name) || 'gelap kamar';
         E.retMemory.textContent = 'sudah ' + rec.deaths + ' kali gagal bangun' + (rec.escapes > 0 ? ' (lolos ' + rec.escapes + 'x)' : '') +
@@ -616,7 +691,146 @@
   // ==========================================================================
   // LIFECYCLE: START, PAUSE, DREAD -> SCARE -> GAMEOVER, VICTORY (3 ENDINGS!)
   // ==========================================================================
+  var wakePanel = $('wake-test');
+  var wakeCount = $('wake-count');
+  var wakeRule = $('wake-rule');
+  var wakeEvidence = $('wake-evidence');
+
+  // Nenek learns the time between voluntary breaths. A pause breaks the imitation.
+  var rhythm;
+  function resetBreathing() {
+    rhythm={last:-20,period:0,hits:0,listen:0,echo:0,caught:0,broken:0,side:1,visit:0,pattern:0};
+    S.plus=!!W.Malam?.plus;
+  }
+  function hearBreath(){
+    var b=rhythm,gap=S.elapsed-b.last;
+    b.last=S.elapsed;
+    if(b.listen>0){
+      var matched=M.abs(gap-b.period)<(S.plus?.28:.18);
+      b.listen=0;b.hits=0;
+      if(matched){
+        b.caught++;b.echo=.88;
+        S.panic=clamp(S.panic+14,0,96);
+        S.entityDist=M.min(.85,S.entityDist+.12);
+        S.o2=M.max(10,S.o2-12);
+        audio?.playRaspyFaceBreath(b.side*.7,.67);
+        showCaption('Aku menarik napas. Yang mengembuskannya malah dia. Beri jeda lebih lama.', 'urgent',3,3);
+        return true;
+      }
+      breakImitation();
+    }
+    if(gap>=.54&&gap<3.4){
+      b.hits=M.abs(gap-b.period)<.18?b.hits+1:1;
+      b.period=gap;
+      if(b.hits>=(S.plus?2:3)){
+        b.side=S.lookX>0?-1:1;
+        b.listen=gap+.28;
+        audio?.playRaspyFaceBreath(b.side*.6,.35);
+        showCaption('Napas kedua mengikuti iramaku. Tunggu sebentar sebelum menarik lagi.', 'urgent',2.8,3);
+      }
+    }else b.hits=0;
+    return false;
+  }
+  function breakImitation(){
+    rhythm.hits=0;rhythm.listen=0;rhythm.broken++;
+    S.entityDist=M.max(.07,S.entityDist-.075);
+    S.panic=M.max(6,S.panic-5);
+    showCaption('Dia masih bernapas saat aku berhenti. Suaranya menjauh.', 'dawn',2.6,2);
+  }
+  W.Malam?.incident?.(function(event){
+    if(S.mode!=='playing'||S.paused||S.wake)return;
+    rhythm.pattern=event.index;
+    rhythm.visit=event.rare?3.5:1.9;
+    rhythm.side=event.index%2?-1:1;
+    if(event.rare)audio?.playMattressCreak(rhythm.side*.7,true);
+  });
+  function beginAwakening() {
+    var depth = S.layers + 1;
+    var falseRoom = M.random() < .56;
+    var fanRule=S.plus && (depth===1 || M.random()<.55);
+    var direction=M.random()<.5?1:-1;
+    var wrongClock = falseRoom && !fanRule && (depth===1 || M.random()<.5);
+    var clock = depth===1 ? '02:31' : depth===2 ? '04:30' : '05:00';
+    var portraits = depth===3 ? 2 : 1;
+    S.wake = {
+      depth:depth, left:S.nightmare ? 11 : S.hard ? 15 : 20,
+      falseRoom:falseRoom, clock:wrongClock ? '02:30' : clock,
+      portraits:falseRoom && !wrongClock && !fanRule ? 3-portraits : portraits,
+      fan:fanRule?(falseRoom?-direction:direction):0,fanRule:fanRule,seenFan:false,centerTime:0,
+      seenClock:false, seenPhoto:false
+    };
+    S.holdEyes=false; S.wardActive=false; S.winActive=false; eyesPointerId=null; S.lid=0; S.autoBlink=0;
+    S.lookX=S.targetLookX=0;
+    E.btnEyes.classList.remove('held');
+    E.deck.hidden=E.caption.hidden=E.eyesCaption.hidden=threadBox.hidden=true;
+    wakeRule.textContent = [
+      '“Kalau jam sudah lewat setengah tiga, bangunkan Nenek.” Kok aku bisa duduk lagi?',
+      'Ibu bilang subuh jam 04:30. Di dinding cuma ada satu foto Nenek.',
+      'Waktu Ibu pindah, dia memasang foto kedua. Jamnya harus 05:00.'
+    ][depth-1];
+    if(fanRule)wakeRule.textContent='“Kipas di kamar Nenek berputar ke '+(direction>0?'kanan':'kiri')+'. Coba lihat dari tengah.” Jam seharusnya '+clock+'.';
+    wakePanel.hidden=false;
+    if (audio) audio.playMattressCreak(0,false);
+    updateAwakening(0);
+  }
+
+  function updateAwakening(dt) {
+    var w=S.wake;
+    w.left-=dt;
+    S.lookX=lerp(S.lookX,S.targetLookX,clamp(dt*9,0,1));
+    S.fanAngle+=dt*(w.fanRule?w.fan*1.25:w.falseRoom?-.83:1.12);
+    if(M.abs(S.lookX)<.3)w.centerTime+=dt;
+    if(w.centerTime>.38)w.seenFan=true;
+    if (S.lookX > .39) w.seenClock=true;
+    if (S.lookX < -.39) w.seenPhoto=true;
+    E.hudClock.textContent='--:--';
+    E.hudZone.textContent='TERBANGUN?';
+    wakeCount.textContent='LAPIS '+w.depth+'  /  '+M.ceil(w.left)+' DETIK';
+    var clue=(w.depth>1 ? (w.seenPhoto ? w.portraits+' foto' : '← periksa foto')+'   •   ' : '')+
+      (w.seenClock ? 'jam '+w.clock : 'periksa jam →');
+    if(w.fanRule)clue=(w.seenFan?'kipas ke '+(w.fan>0?'kanan':'kiri'):'lihat tengah')+' • '+(w.seenClock?'jam '+w.clock:'periksa jam →');
+    if (clue!==wakeEvidence.textContent) wakeEvidence.textContent=clue;
+    if (w.left<=0) answerWake(null);
+  }
+
+  function answerWake(dream) {
+    var w=S.wake;
+    if (!w || S.mode!=='playing' || S.paused) return;
+    var observed = w.seenClock && (w.fanRule?w.seenFan:(w.depth===1 || w.seenPhoto));
+    S.wake=null; S.layers++; S.targetLookX=0;
+    wakePanel.hidden=true; E.deck.hidden=false;
+    S.captionEnd=0;
+    if (dream===w.falseRoom) {
+      S.clearDreams++;
+      if (observed) S.examined++;
+      S.panic=M.max(6,S.panic-12);
+      S.entityDist=M.max(.09,S.entityDist-.15);
+      showCaption(w.falseRoom ? 'aku belum bangun. kaki di balik selimut itu bukan kakiku.' : 'jamnya benar. ibu memang di luar. tapi aku belum bisa menjawab.', 'dawn',4,3);
+    } else {
+      S.dreamDebt++;
+      S.panic=clamp(S.panic+18,6,94);
+      S.entityDist=M.min(.84,S.entityDist+.27);
+      S.entityState='creeping';S.entityTimer=2.6;
+      S.nerve=M.max(0,S.nerve-9);
+      if (audio) audio.playWindowTap();
+      showCaption('“salah, nduk.” yang tadi duduk di kasur sekarang berlutut di atas dadaku.', 'urgent',3,3);
+    }
+    updateHUD();
+    if(S.nerve>=100)finishEscape();
+  }
+
+  $('wake-real').addEventListener('click',function(){answerWake(false);});
+  $('wake-dream').addEventListener('click',function(){answerWake(true);});
+  W.addEventListener('keydown',function(e){
+    if (!e.repeat && (e.code==='Digit1' || e.code==='Digit2')) answerWake(e.code==='Digit2');
+  });
+
   function startRun() {
+    W.Malam?.begin();
+    S.nightmare=!!W.Malam?.nightmare;
+    resetBreathing();
+    S.wake=null; S.layers=S.clearDreams=S.examined=S.dreamDebt=0;
+    wakePanel.hidden=true;
     if (audio) {
       audio.ensure();
       audio.setPaused(false);
@@ -654,6 +868,11 @@
     S.heartTimer = 0.9;
 
     S.nerve = 0;
+    S.escapes = 0;
+    S.thread = { gate:0, pattern:[], phase:'idle', step:0, time:0, ward:false, saved:false, misses:0 };
+    threadBox.hidden = true;
+    E.btnLeft.classList.remove('recall');
+    E.btnRight.classList.remove('recall');
     S.fingerTwitch = 0;
     S.lastFingerTap = -10;
     S.fingerSpam = 0;
@@ -734,6 +953,24 @@
   // Loop 8: 0.35s vacuum dread-beat -> 3-frame lunging jumpscare -> Game Over!
   function triggerFatal(causeKey, archetype) {
     if (S.mode !== 'playing') return;
+    if (S.thread.ward) {
+      S.thread.ward = false;
+      S.thread.saved = true;
+      threadBox.hidden = true;
+      S.entityState = 'recoil';
+      S.entityTimer = 4;
+      S.chest = S.winThreat = S.wardThreat = 0;
+      S.winActive = S.wardActive = false;
+      S.winCd = 12;
+      S.wardCd = 16;
+      S.entityDist = .21;
+      S.o2 = 75;
+      S.panic = 48;
+      S.escapes++;
+      if (audio) audio.stopLullaby();
+      showCaption('benang merah di pergelanganmu putus. suara nenek berbisik, “sekali ini saja.”', 'dawn', 4, 3);
+      return;
+    }
     S.mode = 'dread';
     S.dreadTimer = 0.35;
     S.scareTimer = 0.85;
@@ -763,6 +1000,7 @@
 
   function finishGameOver() {
     S.mode = 'gameover';
+    W.Malam?.end();
     if (audio && audio.stopRunAudio) audio.stopRunAudio();
     var info = CAUSES[S.scareCause] || CAUSES.stare;
     rec.deaths++;
@@ -778,9 +1016,14 @@
     document.title = '02:30 — TERTARIK KE GELAP';
   }
 
+  function finishEscape(){
+    if(S.layers<(S.nightmare?3:2))beginAwakening();
+    else triggerVictory();
+  }
   function triggerVictory() {
     if (S.mode !== 'playing') return;
     S.mode = 'victory';
+    W.Malam?.end();
     S.holdEyes = false;
     S.manualPause = false;
     S.metaPaused = false;
@@ -794,7 +1037,8 @@
 
     // 3 Replayable Endings!
     // Ending 3 (False Awakening Twist): broke free while entity was perched right on chest (>= 0.78) OR Malam Jumat with panic >= 78
-    var isFalseAwake = (S.entityDist >= 0.78 || (S.hard && S.maxPanic >= 78));
+    var lucid = S.examined >= (S.nightmare ? 3 : 2) && S.thread.ward;
+    var isFalseAwake = !lucid && (S.dreamDebt >= 2 || S.entityDist >= 0.78 || (S.hard && S.maxPanic >= 78));
     // Ending 1 (Lucid Calm Mastery): low panic (< 66) & not false awakening
     var isCalm = !isFalseAwake && S.maxPanic < 66;
 
@@ -804,13 +1048,20 @@
     rec.escapes++;
     rec.bestMin = 120;
     if (S.hard) rec.hardEscapes = (rec.hardEscapes || 0) + 1;
-    if (isFalseAwake) rec.endings.falseAwake = true;
+    if (lucid) rec.endings.benang = true;
+    else if (isFalseAwake) rec.endings.falseAwake = true;
     else if (isCalm) rec.endings.calm = true;
     else rec.endings.scarred = true;
     saveRec(rec);
 
     E.winScreen.classList.remove('dawn', 'false-awake');
-    if (isFalseAwake) {
+    if (lucid) {
+      E.winScreen.classList.add('dawn');
+      E.vicKicker.textContent='05:01 WIB — ENDING IV';
+      E.vicTitle.textContent='YANG MEMBUKA PINTU';
+      E.vicDesc.textContent='Aku ikat ujung benang ke gagang pintu. Di luar, Ibu sedang menarik ujung satunya. Kami sama-sama terbangun. Sudah tujuh tahun kami tak berani membicarakan malam Nenek meninggal.';
+      document.title='05:01 — YANG MEMBUKA PINTU';
+    } else if (isFalseAwake) {
       E.winScreen.classList.add('false-awake');
       E.vicKicker.textContent = '02:31 → 02:30 WIB — ENDING III';
       E.vicTitle.textContent = 'BANGUN PALSU';
@@ -833,7 +1084,8 @@
     var tags = [
       { ok: rec.endings.calm, label: 'I. KENDALI PENUH' },
       { ok: rec.endings.scarred, label: 'II. SUBUH NYARIS' },
-      { ok: rec.endings.falseAwake, label: 'III. BANGUN PALSU' }
+      { ok: rec.endings.falseAwake, label: 'III. BANGUN PALSU' },
+      { ok: rec.endings.benang, label:'IV. BENANG' }
     ];
     E.vicEndingsBar.innerHTML = '';
     for (var i = 0; i < tags.length; i++) {
@@ -843,19 +1095,90 @@
       E.vicEndingsBar.appendChild(sp);
     }
 
-    var endCount = (rec.endings.calm ? 1 : 0) + (rec.endings.scarred ? 1 : 0) + (rec.endings.falseAwake ? 1 : 0);
-    E.vicStats.textContent = 'PANIK PUNCAK: ' + M.round(S.maxPanic) + '% • ENDING: ' + endCount + '/3 • ' + (S.hard ? 'MALAM JUMAT' : 'NORMAL');
+    var endCount = (rec.endings.calm ? 1 : 0) + (rec.endings.scarred ? 1 : 0) + (rec.endings.falseAwake ? 1 : 0) + (rec.endings.benang ? 1 : 0);
+    if(rhythm.caught)E.vicDesc.textContent+=' Di rekaman ponsel, ada yang meneruskan napasku saat aku sudah duduk.';
+    else if(rhythm.broken)E.vicDesc.textContent+=' Untuk pertama kalinya aku bisa mendengar kapan napas Nenek berhenti.';
+    if (S.thread.saved) E.vicDesc.textContent += ' seutas benang putus tertinggal di bantal.';
+    else if (S.thread.ward && !lucid) E.vicDesc.textContent += ' di foto, benang yang tadi melilit tangan nenek kini melingkar di jarimu.';
+    E.vicStats.textContent = 'PANIK PUNCAK: ' + M.round(S.maxPanic) + '% • ENDING: ' + endCount + '/4 • ' + (S.hard ? 'MALAM JUMAT' : 'NORMAL');
     E.winScreen.hidden = false;
   }
 
   // ==========================================================================
   // PLAYER TACTILE ACTIONS: GERAK JARI, PEJAMKAN MATA, ATUR NAPAS
   // ==========================================================================
+  // The body wakes in stages. Each escaped stare or crush releases one joint.
+  function nerveLimit() {
+    return S.escapes >= 2 ? 100 : (S.escapes === 1 ? 70 : 35);
+  }
+
+  // Each locked joint offers a different memory. Threats always take precedence.
+  function updateThread(dt) {
+    var m = S.thread;
+    var safe = S.entityState === 'creeping' && !S.wardActive && !S.winActive && !S.holdEyes;
+    // A threat interrupts recall. Replay the clue after it passes instead of
+    // expecting the player to remember directions through a blackout.
+    if (!safe && m.phase !== 'idle') {
+      m.phase = 'show';
+      m.step = 0;
+      m.time = S.hard ? 2.7 : 3.4;
+    }
+    if (safe && !m.ward && !m.saved && S.nerve >= nerveLimit() && m.gate !== nerveLimit()) {
+      m.gate = nerveLimit();
+      m.phase = 'show';
+      m.step = 0;
+      m.time = S.hard ? 2.7 : 3.4;
+      m.pattern = [];
+      for (var i = 0; i < (S.hard ? 4 : 3); i++) m.pattern.push(M.random() < .5 ? -1 : 1);
+      if (m.pattern.every(function(d){return d===m.pattern[0];})) m.pattern[1] *= -1;
+      showCaption('nenek mengetuk dari dua sisi. hafalkan, lalu ulangi dengan panah untuk mengikat benang.', '', 3.2, 2);
+    }
+    if (safe && m.phase !== 'idle') {
+      m.time -= dt;
+      if (m.time <= 0) {
+        if (m.phase === 'show') {
+          m.phase = 'repeat';
+          m.time = 6;
+        } else m.phase = 'idle';
+      }
+    }
+    var repeat = safe && m.phase === 'repeat';
+    E.btnLeft.classList.toggle('recall', repeat);
+    E.btnRight.classList.toggle('recall', repeat);
+    threadBox.hidden = !safe || (!m.ward && m.phase === 'idle');
+    if (threadBox.hidden) return;
+    var label = m.ward ? 'SIMPUL NENEK • terlindung 1×' :
+      repeat ? 'ULANGI DENGAN PANAH  ' + m.step + '/' + m.pattern.length + ' • ' + M.ceil(m.time) + 's' :
+      'HAFALKAN  ' + m.pattern.map(function (d) { return d < 0 ? '←' : '→'; }).join('  ');
+    if (threadBox.textContent !== label) threadBox.textContent = label;
+    var nextState = m.ward ? 'ward' : m.phase;
+    if (threadBox.dataset.state!==nextState) threadBox.dataset.state=nextState;
+  }
+
+  function rememberDirection(direction) {
+    var m = S.thread;
+    if (S.wake || m.phase !== 'repeat' || S.entityState !== 'creeping' || S.wardActive || S.winActive || S.holdEyes) return;
+    if (m.pattern[m.step] !== direction) {
+      m.phase = 'idle';
+      m.misses++;
+      S.panic = clamp(S.panic + 9, 6, 100);
+      S.entityTimer = M.min(S.entityTimer, 2.5);
+      showCaption('salah arah. yang menjawab dari balik pintu bukan nenek.', 'urgent', 2.4, 2);
+    } else if (++m.step === m.pattern.length) {
+      m.ward = true;
+      m.phase = 'idle';
+      S.targetLookX = 0;
+      showCaption('benang di foto mengikat jarimu. satu serangan maut akan tertahan.', 'dawn', 3.5, 2);
+    }
+    updateThread(0);
+  }
+
   function tapFinger() {
+    if (S.wake) return;
     if (S.mode !== 'playing' || S.paused) return;
 
     // Cannot wiggle fingers cleanly while completely crushed by Tindihan!
-    if (S.entityState === 'chest_crush' && S.chest > 0.35) {
+    if (S.entityState === 'chest_crush') {
       if (audio) audio.playFingerTwitch(S.nerve / 100, true);
       S.panic = clamp(S.panic + 5, 6, 100);
       flashBtn(E.btnFinger, 'tap-warn');
@@ -864,6 +1187,11 @@
       return;
     }
 
+    if (S.entityState === 'warn_stare') return;
+    if (S.entityState !== 'staring' && S.nerve >= nerveLimit()) {
+      showCaption('jarimu terkunci. tunggu jangkrik diam, lalu pejamkan mata.', '', 2.4, 2);
+      return;
+    }
     var dt = S.elapsed - S.lastFingerTap;
     S.lastFingerTap = S.elapsed;
     S.fingerTwitch = 1.0;
@@ -893,7 +1221,7 @@
     if (rhythmic) {
       S.fingerSpam = M.max(0, S.fingerSpam - 1);
       var gain = (S.holdEyes ? 2.4 : 4.2) * (S.hard ? 0.88 : 1.0);
-      S.nerve = clamp(S.nerve + gain, 0, 100);
+      S.nerve = clamp(S.nerve + gain, 0, nerveLimit());
       flashBtn(E.btnFinger, 'tap-ok');
       if (audio) audio.playFingerTwitch(S.nerve / 100, false);
       vib(10);
@@ -903,16 +1231,16 @@
         showCaption('telapak tanganmu sedikit berkedut... sebentar lagi bisa lepas.', 'dawn', 3.2, 2);
       }
       if (S.nerve >= 100) {
-        triggerVictory();
+        finishEscape();
       }
     } else {
       S.fingerSpam++;
-      S.nerve = clamp(S.nerve + 0.9, 0, 100);
+      S.nerve = clamp(S.nerve + 0.9, 0, nerveLimit());
       S.panic = clamp(S.panic + 4.2, 6, 100);
       flashBtn(E.btnFinger, 'tap-warn');
       if (audio) audio.playFingerTwitch(S.nerve / 100, false);
       if (S.nerve >= 100) {
-        triggerVictory();
+        finishEscape();
         return;
       }
       if (S.fingerSpam >= 3) {
@@ -923,29 +1251,28 @@
   }
 
   function tapBreath() {
+    if (S.wake) return;
     if (S.mode !== 'playing' || S.paused) return;
     var dt = S.elapsed - S.lastBreathTap;
     S.lastBreathTap = S.elapsed;
     var calm = dt >= 0.55 || dt < 0;
 
     if (S.entityState === 'chest_crush') {
-      var shut = S.holdEyes || S.lid > 0.65;
+      var shut = S.holdEyes || (S.lid > 0.65 && !S.autoBlink);
       if (calm) {
         if (audio) audio.playBreathAction(true);
         flashBtn(E.btnBreath, 'tap-ok');
         vib(18);
         S.o2 = clamp(S.o2 + 16, 0, 100);
         S.panic = clamp(S.panic - (shut ? 10 : 6), 6, 100);
-        S.chest = clamp(S.chest - (shut ? 0.34 : 0.2), 0, 1);
-        if (shut) {
-          S.crushSteps++;
-        } else if (S.chest <= 0.38) {
-          S.crushSteps = M.max(S.crushSteps, 2);
-        }
+        // Only deliberate, closed-eye breaths unlock the chest. Match the three dots.
+        S.chest = clamp(S.chest - (shut ? 0.24 : 0.08), 0.12, 1);
+        if (shut) S.crushSteps++;
 
-        if (S.crushSteps >= 3 || S.chest <= 0.05) {
+        if (S.crushSteps >= 3) {
           S.chest = 0;
           S.crushSteps = 0;
+          S.escapes++;
           S.entityState = 'recoil';
           S.entityTimer = 4.5;
           S.entityDist = M.max(0.24, S.entityDist - 0.32);
@@ -969,6 +1296,7 @@
       return;
     }
 
+    if(S.entityState==='creeping'&&hearBreath())return;
     if (calm) {
       if (audio) audio.playBreathAction(true);
       flashBtn(E.btnBreath, 'tap-ok');
@@ -987,7 +1315,18 @@
   // ==========================================================================
   function updatePlaying(dt) {
     S.elapsed += dt;
-    var hm = S.hard ? 1.24 : 1.0;
+    if (S.wake) { updateAwakening(dt); return; }
+    rhythm.echo=M.max(0,rhythm.echo-dt);
+    rhythm.visit=M.max(0,rhythm.visit-dt);
+    if(S.entityState!=='creeping'){rhythm.hits=0;rhythm.listen=0;rhythm.last=-20;}
+    else if(rhythm.listen>0 && (rhythm.listen-=dt)<=0)breakImitation();
+    var threshold = [35,75,90][S.layers];
+    if (S.layers<(S.nightmare ? 3 : 2) && S.nerve>=threshold && S.escapes>0 &&
+        !S.holdEyes && (S.entityState==='creeping' || S.entityState==='recoil')) {
+      beginAwakening();
+      return;
+    }
+    var hm = (S.hard ? 1.24 : 1.0) * (S.nightmare ? 1.19 : 1) * (1+S.dreamDebt*.06);
 
     // Optional Gyroscope subtle eye-shift look
     if (gyro && gyro.hasSignal() && !drag) {
@@ -1110,11 +1449,12 @@
       if (S.entityTimer <= 0) {
         if (shut) {
           // Survived direct gaze -> entity shifts back slightly!
+          S.escapes++;
           S.entityState = 'recoil';
           S.entityTimer = 3.6;
           S.entityDist = M.max(0.14, S.entityDist - 0.14);
           if (audio) audio.playMattressCreak(0, false);
-          showCaption('napas beratnya bergeser menjauh. kamu bisa membuka mata pelan.', '', 3.2, 2);
+          showCaption('dia mundur. buka mata dan gerakkan jari lagi.', '', 3.2, 2);
         } else {
           enterChestCrush();
         }
@@ -1242,6 +1582,8 @@
       }
     }
 
+    updateThread(dt);
+
     // ---- OXYGEN, PANIC & HEARTBEAT ----
     if (S.entityState === 'chest_crush') {
       S.o2 -= (7.2 + S.chest * 4.5) * dt;
@@ -1302,17 +1644,18 @@
   }
 
   function updateHUD() {
-    E.hudClock.textContent = S.clockDisplay;
+    if(E.hudClock.textContent!==S.clockDisplay)E.hudClock.textContent = S.clockDisplay;
     E.hudClock.classList.toggle('frozen', S.clockFrozen);
 
     var zoneLabel = S.lookX < -0.42 ? 'JENDELA' : (S.lookX > 0.42 ? 'LEMARI • JAM' : 'UJUNG KASUR');
-    E.hudZone.textContent = zoneLabel;
+    if(E.hudZone.textContent!==zoneLabel)E.hudZone.textContent=zoneLabel;
 
     E.hudBpm.textContent = S.bpm;
     E.hudBpm.classList.toggle('high', S.bpm >= 120);
 
+    E.barNerve.parentNode.dataset.escapes = M.min(S.escapes, 2);
     E.barNerve.style.width = M.round(S.nerve) + '%';
-    E.valNerve.textContent = M.round(S.nerve) + '%';
+    if(E.valNerve.textContent!==E.barNerve.style.width)E.valNerve.textContent=E.barNerve.style.width;
     E.fingerBar.style.width = M.round(S.nerve) + '%';
 
     E.barO2.style.width = M.round(S.o2) + '%';
@@ -1346,11 +1689,12 @@
     E.eyesSub.textContent = S.holdEyes ? 'lepas untuk buka' : (stareDanger ? 'tahan sekarang' : 'tahan');
 
     E.btnFinger.classList.toggle('danger', stareDanger);
-    E.btnFinger.classList.toggle('locked', crushNow && S.chest > 0.35);
-    E.fingerSub.textContent = stareDanger ? 'jangan gerak' : (crushNow ? 'kaku' : 'tap pelan');
+    var stiff = S.nerve >= nerveLimit();
+    E.btnFinger.classList.toggle('locked', crushNow || stiff);
+    E.fingerSub.textContent = stareDanger ? 'jangan gerak' : (crushNow ? 'kaku' : stiff ? 'tunggu tatapan' : S.elapsed - S.lastFingerTap < 0.34 ? 'jeda' : 'tap pelan');
 
     E.btnBreath.classList.toggle('urgent', crushNow || S.o2 < 30);
-    E.breathSub.textContent = crushNow ? ('napas ' + S.crushSteps + '/3') : (S.o2 < 35 ? 'tarik udara' : 'tenang');
+    E.breathSub.textContent = rhythm?.listen>0?'jeda • ditiru':crushNow ? (S.elapsed - S.lastBreathTap < 0.55 ? 'jeda' : 'napas ' + S.crushSteps + '/3') : (S.o2 < 35 ? 'tarik udara' : 'tenang');
 
     // Breathing rhythm ring during Chest Crush
     E.breathGuide.hidden = !crushNow;
@@ -1384,7 +1728,7 @@
   // LOOP 1–3: FULL-BLEED 240x380 PIXELATED BEDROOM & NIGHT-PASS RENDERER
   // ==========================================================================
   function renderScene(dt) {
-    var t = S.mode === 'playing' ? S.elapsed : S.demoTime;
+    var t = S.mode === 'dread' ? S.elapsed+.35-S.dreadTimer : S.mode === 'playing' ? S.elapsed : S.demoTime;
     var playing = (S.mode === 'playing' || S.mode === 'dread');
     var pn = playing ? (S.panic / 100) : 0.12;
 
@@ -1392,6 +1736,20 @@
     if (S.mode === 'scare' && HA) {
       var prog = 1 - clamp(S.scareTimer / 0.85, 0, 1);
       HA.drawLungingScare(ctx, VW, VH, S.scareArchetype, prog);
+      // The involuntary blink becomes the last thing the player can still control.
+      var squeeze=clamp((prog-.66)/.32,0,1);
+      if(squeeze>0){
+        ctx.save();
+        ctx.fillStyle='#020204';
+        var edge=VH*.54*squeeze*squeeze;
+        for(var i=0;i<2;i++){
+          ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,edge+14);
+          ctx.quadraticCurveTo(VW/2,edge-19,VW,edge+14);ctx.lineTo(VW,0);ctx.fill();
+          ctx.translate(0,VH);ctx.scale(1,-1);
+        }
+        drawEyelashFringe(ctx,squeeze*squeeze);
+        ctx.restore();
+      }
       return;
     }
 
@@ -1431,7 +1789,10 @@
     // 5. Glowing Crimson Digital Alarm Clock (02:30) on Nightstand!
     var clkX = wxOff + 219;
     var clkY = wyOff + 228;
-    drawCrimsonAlarmDigits(sctx, clkX, clkY, playing ? S.clockDisplay : '02:30', t);
+    drawCrimsonAlarmDigits(sctx, clkX, clkY, S.wake ? S.wake.clock : (playing ? S.clockDisplay : '02:30'), t);
+    if (S.wake && S.wake.portraits===2) {
+      sctx.drawImage(panoCanvas,185,131,28,38,wxOff+88,wyOff+186,28,38);
+    }
 
     // 6. Slow-Turning 3-Blade Overhead Ceiling Fan (top center)
     var fanAngle = playing ? S.fanAngle : (t * 1.15);
@@ -1440,15 +1801,39 @@
     // 7. Primary Entity Stage 0 (Doorway Shadow) — behind bed!
     var entDist = playing ? S.entityDist : 0.08;
     var frameIdx = (M.floor(t * 6) % 2); // 6 FPS uncanny stutter!
-    if (entDist < 0.32) {
+    if (!S.wake && entDist < 0.32) {
       drawDoorwayEntity(sctx, wxOff + 150, wyOff + 214, entDist, frameIdx, t);
     }
 
+    // A second silhouette stays in the doorway after the first has climbed onto the bed.
+    if (playing && !S.wake && S.escapes && S.clockFrozen && entDist >= 0.32 && sprites.shadow1) {
+      sctx.save();
+      sctx.globalAlpha = 0.72;
+      sctx.drawImage(sprites.shadow1, wxOff + 126, wyOff + 142, 48, 81);
+      sctx.restore();
+    }
+
+    if(playing&&!S.wake&&rhythm&&(rhythm.visit>0||rhythm.echo>0||rhythm.listen>0)){
+      // Breath clouds the glass on the wrong side of the room, revealing scratches.
+      var b=rhythm, strength=M.min(1,M.max(b.visit,b.echo*2,b.listen)*2);
+      sctx.save();sctx.translate(wxOff+(b.side<0?55:235),wyOff+141+b.pattern%6*8);
+      sctx.globalAlpha=strength*(.68+.2*M.cos(t*5));
+      var mist=sctx.createRadialGradient(0,0,1,0,0,32+6*M.sin(t*4));
+      mist.addColorStop(0,'rgba(198,218,210,.55)');mist.addColorStop(1,'rgba(121,162,167,0)');
+      sctx.fillStyle=mist;sctx.fillRect(-40,-40,80,80);
+      sctx.strokeStyle='#242529';sctx.lineWidth=1.4;
+      for(var scratch=0;scratch<3+b.pattern%3;scratch++){
+        var tip=(scratch-2)*6;
+        sctx.beginPath();sctx.moveTo(tip,-12-scratch);
+        sctx.quadraticCurveTo(tip+5,2,tip-4,7+(b.pattern+scratch)%11+4*M.sin(t));sctx.stroke();
+      }
+      sctx.restore();
+    }
     // 8. Foreground Blanket-Covered Knees & Feet (sags visibly as entity climbs!)
     drawBedBlanketAndFingers(sctx, wyOff, t, playing ? S.bedSag : 0, playing ? S.fingerTwitch : 0);
 
     // 9. Primary Entity Stages 1 -> 3 (Foot of Bed -> Crawling Knees -> Chest Crush!)
-    if (entDist >= 0.28) {
+    if (!S.wake && entDist >= 0.28) {
       drawBedClimbingEntity(sctx, wxOff + 150, wyOff, entDist, frameIdx, t);
     }
 
@@ -1460,6 +1845,33 @@
       sctx.drawImage(sprites.shadow1, px, 118, 82, 112);
       sctx.restore();
     }
+
+    // Light leaks through each louvre. Moving air tilts the scatter in unison.
+    sctx.save();
+    sctx.translate(wxOff, wyOff);
+    sctx.globalCompositeOperation = 'screen';
+    var shaft = sctx.createLinearGradient(62, 0, 201, 0);
+    shaft.addColorStop(0, 'rgba(133,182,231,.145)');
+    shaft.addColorStop(1, 'rgba(109,156,211,0)');
+    sctx.fillStyle = shaft;
+    for (var slat = 0; slat < 7; slat++) {
+      var rayY = 136 + slat * 15;
+      sctx.beginPath();
+      sctx.moveTo(66, rayY); sctx.lineTo(210, rayY + 76 + M.sin(t*.42)*2);
+      sctx.lineTo(210, rayY+88); sctx.lineTo(66, rayY+5); sctx.fill();
+    }
+    // A scratch runs down the portrait glass only when the room goes quiet.
+    if (playing && S.clockFrozen) {
+      sctx.fillStyle = 'rgba(240,232,186,.72)';
+      sctx.fillRect(197,146,1,1);
+      sctx.fillRect(201,146,1,1);
+    }
+    // A hallway lamp briefly outlines the visitor before a stare.
+    var halo = sctx.createRadialGradient(165,164,1,165,164,35);
+    halo.addColorStop(0, 'rgba(214,138,64,.36)'); halo.addColorStop(1,'rgba(93,44,12,0)');
+    sctx.globalAlpha = S.clockFrozen ? .08 : .70 + .13 * M.sin(t*3);
+    sctx.fillStyle = halo; sctx.fillRect(130,129,70,70);
+    sctx.restore();
 
     // 11. Volumetric Floating Dust Motes in Moonlight
     if (HA) {
@@ -1703,14 +2115,40 @@
     var scale = lerp(0.55, 0.85, prog);
     var dw = sp.width * scale;
     var dh = sp.height * scale;
-    var sway = M.sin(t * 1.4) * 1.5;
+    var warning=S.entityState==='warn_stare'?clamp(1-S.entityTimer/1.45,0,1):S.entityState==='staring'?1:0;
+    var sway=M.sin(t*1.4)*1.5+warning*4;
+    // The body stays planted. The neck rolls forward before eye contact.
+    if(warning>0){
+      g.save();g.translate(cx+24,cy+3);
+      g.strokeStyle='#70604d';g.lineCap='round';
+      for(var finger=0;finger<4;finger++){
+        var reach=(10+M.sin(finger)*3)*warning;
+        g.lineWidth=2.4;g.beginPath();g.moveTo(3,finger*3);
+        g.quadraticCurveTo(-3,finger*3-2,-reach,finger*3+warning*3);g.stroke();
+      }
+      g.restore();
+    }
 
     g.save();
     g.globalAlpha = clamp(0.55 + prog * 0.42, 0, 0.96);
     // Tall dark torso extending down inside doorway
     g.fillStyle = '#050507';
-    g.fillRect(cx - dw * 0.24 + sway, cy + dh * 0.1, dw * 0.48, 86);
-    g.drawImage(sp, cx - dw * 0.5 + sway, cy - dh * 0.55, dw, dh);
+    g.beginPath();
+    g.moveTo(cx+sway,cy-3);
+    g.bezierCurveTo(cx-dw*.39,cy+4,cx-dw*.26,cy+31,cx-dw*.4,cy+85);
+    g.lineTo(cx+dw*.32,cy+85);
+    g.bezierCurveTo(cx+dw*.23,cy+40,cx+dw*.4,cy+7,cx+sway,cy-3);
+    g.fill();
+    for (var strand = 0; strand < 12; strand++) {
+      var edge = cx + (strand%2 ? 1 : -1) * (dw*.24+strand*.38);
+      g.strokeStyle = 'rgba(6,5,6,.55)';
+      g.lineWidth = .8;
+      g.beginPath(); g.moveTo(cx+sway,cy-4);
+      g.quadraticCurveTo(edge,cy+6,edge + 2*M.sin(t+strand),cy+24+strand*3);
+      g.stroke();
+    }
+    g.save();g.translate(cx+sway,cy);g.rotate(warning*.23);
+    g.drawImage(sp,-dw*.5,-dh*.55,dw,dh);g.restore();
     if (S.mode === 'playing' && (S.entityState === 'warn_stare' || S.entityState === 'staring')) {
       var eg = g.createRadialGradient(cx + sway, cy - dh * 0.14, 2, cx + sway, cy - dh * 0.14, dw * 0.48);
       eg.addColorStop(0, 'rgba(218, 224, 232, 0.28)');
@@ -1825,22 +2263,55 @@
     g.ellipse(ex, ey + dh * 0.36, dw * 0.46, dh * 0.42, 0, 0, M.PI * 2);
     g.fill();
 
-    // Articulated gaunt dark hands gripping the blanket folds on left & right of your knees/chest!
-    if (prog > 0.18) {
-      var handAlpha = clamp((prog - 0.18) * 1.3, 0, 0.92);
-      var hy = lerp(296, 266, prog) + wyOff * 0.4;
-      var hSpread = lerp(34, 68, prog);
-      g.fillStyle = 'rgba(138, 134, 126, ' + (handAlpha * 0.62).toFixed(2) + ')';
-      for (var side = -1; side <= 1; side += 2) {
-        var hx = ex + side * hSpread;
-        for (var f = 0; f < 4; f++) {
-          g.fillRect(hx + f * 3.5 * side, hy + (f % 2) * 2, 2.5, 11 + prog * 6);
-        }
-      }
-    }
-
     // 2-frame 6 FPS uncanny chiaroscuro portrait!
     g.drawImage(sp, ex - dw * 0.5, ey - dh * 0.52, dw, dh);
+
+    // Shoulders push up under the cotton. Each crooked hand lands on a different beat.
+    if (prog > .04) {
+      for (var side=-1; side<=1; side+=2) {
+        var creep = M.sin(t*2.7+side*1.6);
+        g.save();
+        g.translate(ex + side*(46 + prog*51), contactY-6+creep*5);
+        g.scale(side*(.65+prog*.7),.65+prog*.7);
+        g.globalAlpha = clamp(prog*4,0,1);
+        g.fillStyle='rgba(4,5,8,.82)';
+        g.beginPath();g.ellipse(0,17,25,10,-.27,0,6.29);g.fill();
+        // A rumpled sleeve connects the foreshortened wrist to the shoulder.
+        g.fillStyle='#19191c';
+        g.beginPath();g.moveTo(-36,-53);g.quadraticCurveTo(-8,-70,1,-42);
+        g.lineTo(4,-28);g.quadraticCurveTo(-11,-24,-20,-28);g.fill();
+        g.strokeStyle='#3e3733';g.lineWidth=1.4;
+        g.beginPath();g.moveTo(-27,-52);g.quadraticCurveTo(-4,-55,-3,-38);g.stroke();
+        // Thin, mottled wrist narrows before the metacarpals.
+        var skin=g.createLinearGradient(-14,0,14,0);
+        skin.addColorStop(0,'#17171b');skin.addColorStop(.34,'#9a9280');
+        skin.addColorStop(.69,'#585044');skin.addColorStop(1,'#28252a');
+        g.fillStyle=skin;
+        g.beginPath();g.moveTo(-12,-28);g.lineTo(2,-30);
+        g.quadraticCurveTo(10,-20,9,-8);g.lineTo(13,3);
+        g.lineTo(-11,5);g.lineTo(-7,-13);g.fill();
+        g.lineCap='round';
+        for(var digit=0;digit<5;digit++) {
+          var x=-11+digit*5.5, y=digit===0? -4 : 1;
+          var curl=3*M.sin(digit*.8+t*3.4+side);
+          var bend=x+(digit-2)*2;
+          var tip=13+([0,7,10,8,4][digit])+curl;
+          g.strokeStyle='#393336';g.lineWidth=1;
+          g.beginPath();g.moveTo(-1,-18);g.lineTo(x,y);g.stroke();
+          g.strokeStyle='#1a1719';g.lineWidth=5.5;
+          g.beginPath();g.moveTo(x,y);g.lineTo(bend,tip*.44);g.lineTo(bend-2,tip);g.stroke();
+          g.strokeStyle=digit<3?'#918977':'#71685e';g.lineWidth=3.6;g.stroke();
+          g.strokeStyle='#c3b7a1';g.lineWidth=1;
+          g.beginPath();g.moveTo(x-1,y);g.lineTo(bend-1,tip*.44);g.stroke();
+          g.strokeStyle='#221616';g.lineWidth=2.6;
+          g.beginPath();g.moveTo(bend-2,tip-3);g.lineTo(bend-3.5,tip+2);g.stroke();
+        }
+        // A knotted red cord, matching the ribbon on the photograph.
+        g.strokeStyle='#642620';g.lineWidth=1.7;g.beginPath();
+        g.moveTo(-8,-16);g.lineTo(8,-18);g.lineTo(13+creep,-8);g.stroke();
+        g.restore();
+      }
+    }
 
     // Subtle organic moonlight eye glint when staring directly (zero rectangular emissive box!)
     if (S.mode === 'playing' && (S.entityState === 'warn_stare' || S.entityState === 'staring')) {
@@ -1898,6 +2369,7 @@
   // ==========================================================================
   var lastT = performance.now();
   function tick(now) {
+    if (window.Malam?.frame && !window.Malam.frame(now)) { requestAnimationFrame(tick); return; }
     var dt = M.min((now - lastT) / 1000, 0.05);
     lastT = now;
 
@@ -1962,19 +2434,21 @@
     if (S.mode !== 'playing' || S.paused) return;
     markManualLook();
     S.targetLookX = clamp(S.targetLookX - 0.85, -1, 1);
+    rememberDirection(-1);
     vib(8);
   });
   E.btnRight.addEventListener('click', function () {
     if (S.mode !== 'playing' || S.paused) return;
     markManualLook();
     S.targetLookX = clamp(S.targetLookX + 0.85, -1, 1);
+    rememberDirection(1);
     vib(8);
   });
 
   // PEJAMKAN MATA with setPointerCapture + lostpointercapture so screen shake NEVER drops hold!
   var eyesPointerId = null;
   function setEyesHeld(down) {
-    if (S.mode !== 'playing' || (down && S.paused)) return;
+    if (S.wake || S.mode !== 'playing' || (down && S.paused)) return;
     S.holdEyes = !!down;
     E.btnEyes.classList.toggle('held', S.holdEyes);
     if (down) vib(12);
@@ -2100,8 +2574,8 @@
     if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); setManualPause(!S.manualPause); return; }
     if (S.paused) return;
     if (e.repeat && (e.code === 'Space' || e.code === 'KeyF' || e.code === 'KeyE')) return;
-    if (e.code === 'ArrowLeft' || e.code === 'KeyA') { markManualLook(); S.targetLookX = clamp(S.targetLookX - 0.6, -1, 1); }
-    else if (e.code === 'ArrowRight' || e.code === 'KeyD') { markManualLook(); S.targetLookX = clamp(S.targetLookX + 0.6, -1, 1); }
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') { markManualLook(); S.targetLookX = clamp(S.targetLookX - 0.6, -1, 1); if (!e.repeat) rememberDirection(-1); }
+    else if (e.code === 'ArrowRight' || e.code === 'KeyD') { markManualLook(); S.targetLookX = clamp(S.targetLookX + 0.6, -1, 1); if (!e.repeat) rememberDirection(1); }
     else if (e.code === 'Space') { e.preventDefault(); setEyesHeld(true); }
     else if (e.code === 'KeyF') tapFinger();
     else if (e.code === 'KeyE' || e.code === 'Enter') tapBreath();

@@ -295,6 +295,7 @@
     }
 
     function stopRainSuddenly(durationSec) {
+      if (pro && pro.mix) pro.mix.duck(durationSec || 4, 0);
       if (!ctx || !rainRunning) return;
       var dur = durationSec || 4.0;
       var now = ctx.currentTime;
@@ -314,6 +315,7 @@
 
     function playThunder() {
       if (!ensure() || muted || paused) return;
+      if (pro) pro.playFoley('petir', 0.33, relPan(-1));
       var now = ctx.currentTime;
       var dest = makeSpatial(-1.0, 0.7, -1.2, true);
       var src = ctx.createBufferSource();
@@ -411,6 +413,7 @@
 
     function playDoorTwist(worldX) {
       if (!ensure() || muted || paused) return;
+      if (pro) pro.playFoley('kunci', 0.2, relPan(worldX === undefined ? 1 : worldX));
       var now = ctx.currentTime;
       var dest = makeSpatial(worldX !== undefined ? worldX : 1.0, -0.05, -0.3, true);
       var clicks = [0.0, 0.16, 0.39, 0.56];
@@ -469,6 +472,7 @@
 
     function playBoltHold() {
       if (!ensure() || muted || paused) return;
+      if (pro) pro.playFoley('kunci', 0.14, relPan(1), 0.82);
       var now = ctx.currentTime;
       var dest = makeSpatial(1.0, -0.05, -0.25, true);
 
@@ -529,6 +533,7 @@
 
     function playWindowScratch() {
       if (!ensure() || muted || paused) return;
+      if (pro) pro.playFoley('kaca', 0.115, relPan(-1), 0.83);
       var now = ctx.currentTime;
       var dest = makeSpatial(-1.0, 0.15, -0.4, true);
       var src = ctx.createBufferSource();
@@ -788,6 +793,7 @@
     }
 
     function setEyesClosed(closed) {
+      if (pro && pro.mix) pro.mix.shelter(closed);
       eyesClosed = !!closed;
       if (!ctx || !envLP) return;
       var now = ctx.currentTime;

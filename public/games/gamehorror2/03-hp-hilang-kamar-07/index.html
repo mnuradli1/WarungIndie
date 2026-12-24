@@ -74,7 +74,7 @@
           <div id="splash-endings" class="endings-strip">
             <div class="es-head">
               <span>ARSIP ENDING</span>
-              <strong id="splash-end-count">0 / 3</strong>
+              <strong id="splash-end-count">0 / 4</strong>
             </div>
             <div id="splash-end-pills" class="es-pills"></div>
           </div>
@@ -443,7 +443,7 @@
               <div id="door-padlock-stage" class="door-stage">
                 <div class="door-story">
                   pintu kamar dirantai dari dalam dengan gembok karatan. di balik kusen tertempel sobekan kertas tipis:
-                  <em>"urutkan angka dari foto galeri: lorong → cermin → jendela → ranjang."</em>
+                  <em>"kode dari foto atau catatanku. cek siapa yang memanggil dulu lewat pesan atau VN_03. — raka"</em>
                 </div>
                 <div class="door-checklist" id="door-checklist"></div>
                 <div class="padlock-box">
@@ -548,7 +548,7 @@
           <div id="ending-collection" class="endings-strip">
             <div class="es-head">
               <span>KOLEKSI ENDING</span>
-              <strong id="ending-end-count">0 / 3</strong>
+              <strong id="ending-end-count">0 / 4</strong>
             </div>
             <div id="ending-end-pills" class="es-pills"></div>
           </div>
@@ -563,11 +563,17 @@
   </div>
 
   <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/knocks.js" defer></script>
+  <script src="../shared/audio/kos.js" defer></script>
+  <script src="../shared/audio/foley.js" defer></script>
+  <script src="../shared/audio/presence.js" defer></script>
+  <script src="../shared/soundscape.js" data-presence="sinyal" data-volume="0.19" data-rate="1.06" data-cutoff="2800" data-clips="gesek kain kunci" defer></script>
   <script src="../shared/horror-audio-pro.js" defer></script>
-  <script src="../shared/horror-artisanal.js" defer></script>
+  <script src="../shared/horror-artisanal.js" data-encounter="3" defer></script>
   <script src="../shared/horror-share.js" defer></script>
   <script src="../shared/warungindie-sdk.js" defer></script>
   <script src="audio.js" defer></script>
+  <script src="../shared/events.js" data-title="03" defer></script>
   <script src="game.js" defer></script>
   <script>window.addEventListener('DOMContentLoaded',function(){if(window.HorrorShare)HorrorShare.attachAuto({"title":"HP HILANG: KAMAR NO. 7","code":"ARSIP #03","ghostKind":"kuntilanak","storageKey":"hp_hilang_k07_v1"});});</script>
   <script defer src="../../warungindie-bridge.js"></script>

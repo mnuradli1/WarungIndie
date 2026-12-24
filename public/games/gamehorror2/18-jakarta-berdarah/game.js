@@ -1,0 +1,1588 @@
+"use strict";
+const weapons = [
+  { name: "SS-2", size: 30, delay: 0.112, reload: 1.55, damage: 41, shots: 1, rate: 1 },
+  { name: "Pompa 12", size: 7, delay: 0.68, reload: 2.04, damage: 35, shots: 8, rate: 0.69 },
+  { name: "Pistol", size: 14, delay: 0.239, reload: 1.19, damage: 46, shots: 1, rate: 1.17 },
+  { name: "SMG-9", size: 42, delay: 0.071, reload: 1.34, damage: 28, shots: 1, rate: 1.1 },
+  { name: "Rajawali • DMR", size: 9, delay: 0.51, reload: 1.73, damage: 152, shots: 1, rate: 0.9 },
+  { name: "Pelontar 40", size: 3, delay: 0.84, reload: 2.34, damage: 265, shots: 1, rate: 0.72 },
+  ...blades,
+  { name: "Busur senyap", size: 1, delay: 0.48, reload: 0.84, damage: 226, shots: 1, rate: 1.04 },
+  { name: "Laras Arus", size: 6, delay: 0.62, reload: 1.95, damage: 122, shots: 1, rate: 1.1 },
+];
+const weaponRoles = [
+  "Senapan otomatis",
+  "Sebaran jarak dekat",
+  "Cadangan tak terbatas",
+  "Rentetan cepat",
+  "Tembus barisan",
+  "Ledakan radius 5 m",
+  "Tusuk cepat • gratis",
+  "Sapu 6 musuh • 12 stamina",
+  "Pecah zirah • 19 stamina",
+  "Tanpa kebisingan",
+  "Setrum berantai • 5 target",
+];
+const isBlade = (i) => i >= 6 && i <= 8;
+function available(i) {
+  return i < 9 || (i === 9 ? g.field.quests[0] > 0 : g.field.coil);
+}
+function cycleWeapon(direction = 1) {
+  let i = g.slot;
+  do {
+    i = (i + weapons.length + direction) % weapons.length;
+  } while (!available(i));
+  return i;
+}
+function armory() {
+  if (state !== "play") return;
+  state = "paused";
+  suspend();
+  const rows = weapons
+    .map(
+      (w, i) =>
+        '<button data-slot="' +
+        i +
+        '" class="' +
+        (i === g.slot ? "current" : "") +
+        '"><span>' +
+        (i < 9 ? "0" + (i + 1) : i === 9 ? "0" : "V") +
+        "</span><div>" +
+        w.name +
+        "<small>" +
+        (available(i) ? weaponRoles[i] : i === 9 ? "Temui Bayu" : "Rakit • 3 komponen") +
+        "</small></div><b>" +
+        (!available(i)
+          ? "Kunci"
+          : isBlade(i)
+            ? w.range.toFixed(1) + " m"
+            : g.ammo[i] + " / " + (i === 2 ? "∞" : g.reserve[i])) +
+        "</b></button>",
+    )
+    .join("");
+  dialog("armory", "Pilih senjata", "Arsenal  //  Raka", '<div id="rack">' + rows + "</div>", []);
+  $("rack").onclick = (ev) => {
+    let item = ev.target.closest("button");
+    if (item) {
+      if (!available(+item.dataset.slot) && +item.dataset.slot === 9) {
+        ledger();
+        return;
+      }
+      swap(+item.dataset.slot);
+      resumeGame();
+    }
+  };
+}
+$("ammo").onclick = armory;
+const keys = new Set(),
+  pointers = new Map(),
+  joy = { x: 0, y: 0 };
+let g,
+  enemies = [],
+  loot = [],
+  particles = [],
+  shooting = false,
+  aiming = false,
+  elapsed = 0,
+  prev = 0,
+  wasLocked = false;
+const delta = (x, z, o = g) => Math.hypot(x - o.x, z - o.z);
+const angleDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+const level = () => [0.68, 1, 1.31][g.mode];
+const bins = new Map(),
+  empty = [];
+function bin(x, z) {
+  return Math.floor(x / 12) + Math.floor(z / 12) * 64;
+}
+function indexWalls() {
+  for (let b of walls)
+    for (let x = Math.floor((b.l - 1) / 12); x <= Math.floor((b.r + 1) / 12); x++)
+      for (let z = Math.floor((b.t - 1) / 12); z <= Math.floor((b.b + 1) / 12); z++) {
+        let key = x + 64 * z;
+        if (!bins.has(key)) bins.set(key, []);
+        bins.get(key).push(b);
+      }
+}
+function collides(x, z, r) {
+  if (inVan(x, z, r)) return true;
+  for (let b of bins.get(bin(x, z)) || empty)
+    if (x + r > b.l && x - r < b.r && z + r > b.t && z - r < b.b) return true;
+  return false;
+}
+function move(o, dx, dz, r) {
+  if (!collides(o.x + dx, o.z, r)) o.x += dx;
+  if (!collides(o.x, o.z + dz, r)) o.z += dz;
+}
+function wallDist(x, z, dx, dz, max, dy = 0, y = 1.56) {
+  let ix = 1 / (dx || 1e-8),
+    iz = 1 / (dz || 1e-8);
+  const endX = x + dx * max,
+    endZ = z + dz * max;
+  for (let i = Math.floor(Math.min(x, endX) / 12); i <= Math.floor(Math.max(x, endX) / 12); i++)
+    for (let j = Math.floor(Math.min(z, endZ) / 12); j <= Math.floor(Math.max(z, endZ) / 12); j++)
+      for (let b of bins.get(i + 64 * j) || empty) {
+        let a = (b.l - x) * ix,
+          c = (b.r - x) * ix,
+          d = (b.t - z) * iz,
+          e = (b.b - z) * iz;
+        let start = Math.max(0, Math.min(a, c), Math.min(d, e)),
+          end = Math.min(Math.max(a, c), Math.max(d, e), max);
+        if (start <= end && Math.min(y + dy * start, y + dy * end) <= b.h) max = start;
+      }
+  return max;
+}
+// A shared distance field lets the horde route around vehicles and entire city blocks.
+const N = 251,
+  cells = N * N,
+  blocked = new Uint8Array(cells),
+  flow = new Int32Array(cells),
+  queue = new Int32Array(cells);
+let lastCell = -1,
+  pathCells = [];
+function plotRoute() {
+  pathCells = [];
+  g.turn = null;
+  let dest = travelTarget(),
+    i = cell(dest.x, dest.z);
+  if (flow[i] >= 1e6) return;
+  for (let n = 0; n < cells; n++) {
+    pathCells.push([((i % N) - 125) * 2, (Math.floor(i / N) - 125) * 2]);
+    if (!flow[i]) break;
+    let next = i;
+    for (let k of [1, -1, N, -N]) {
+      if (flow[i + k] < flow[next]) next = i + k;
+    }
+    if (next === i) break;
+    i = next;
+  }
+}
+const cell = (x, z) => Math.round(x * 0.5) + 125 + (Math.round(z * 0.5) + 125) * N;
+function initField() {
+  indexWalls();
+  for (let i = 0; i < cells; i++)
+    blocked[i] = collides(((i % N) - 125) * 2, (Math.floor(i / N) - 125) * 2, 0.69) ? 1 : 0;
+}
+function field() {
+  let start = cell(g.x, g.z);
+  if (blocked[start]) {
+    for (let k of [-1, 1, N, -N, N - 1, N + 1, -N + 1, -N - 1])
+      if (blocked[start + k] === 0) {
+        start += k;
+        break;
+      }
+  }
+  if (start === lastCell) return;
+  lastCell = start;
+  flow.fill(1e6);
+  queue[0] = start;
+  flow[start] = 0;
+  let end = 1;
+  // Each walkable cell enters the queue once. Avoid creating an array per visited tile.
+  for (let i = 0; i < end; i++) {
+    const u = queue[i],
+      cost = flow[u] + 1,
+      col = u % N;
+    if (col && !blocked[u - 1] && flow[u - 1] === 1e6) {
+      flow[u - 1] = cost;
+      queue[end++] = u - 1;
+    }
+    if (col < N - 1 && !blocked[u + 1] && flow[u + 1] === 1e6) {
+      flow[u + 1] = cost;
+      queue[end++] = u + 1;
+    }
+    if (u >= N && !blocked[u - N] && flow[u - N] === 1e6) {
+      flow[u - N] = cost;
+      queue[end++] = u - N;
+    }
+    if (u < cells - N && !blocked[u + N] && flow[u + N] === 1e6) {
+      flow[u + N] = cost;
+      queue[end++] = u + N;
+    }
+  }
+  plotRoute();
+}
+function enemy(x, z, type = 0, look = type) {
+  let model = newActor(look);
+  scene.add(model);
+  let hp = [94, 71, 242, 2580, 1120, 1750, 107, 94, 202][look] * (0.65 + 0.35 * level());
+  let e = {
+    model,
+    look,
+    armor: look === 8 ? 150 : 0,
+    type,
+    x,
+    z,
+    hp,
+    max: hp,
+    stride: 0,
+    walk: 0,
+    hand: rnd() < 0.5 ? -1 : 1,
+    windTime: 0.32,
+    flinch: 0,
+    hitSide: 1,
+    limp: 0,
+    fallDir: 1,
+    pushX: 0,
+    pushZ: 0,
+    floor: roomAt(x, z) ? 0.163 : 0,
+    phase: rnd() * 8,
+    dead: 0,
+    stagger: 0,
+    swing: 0,
+    atk: 0.41,
+    windup: 0,
+    yaw: Math.atan2(g.x - x, g.z - z),
+    special: look === 6 ? 1 : 4,
+    charge: 0,
+    warning: 0,
+    speed: [2.19, 4.69, 1.81, 2.96, 3.36, 2.24][type] * (0.85 + rnd() * 0.25) * (0.71 + 0.29 * level()),
+  };
+  enemies.push(e);
+  pose(e, elapsed);
+  return e;
+}
+function spawn(near = false, type = null) {
+  if (enemies.length >= (mobile ? 22 : 30)) return;
+  for (let i = 0; i < 38; i++) {
+    let angle = g.yaw + (i < 8 ? (rnd() - 0.5) * 2.5 : rnd() * PI * 2),
+      d = near ? 7 + rnd() * 4 : 16 + rnd() * 15;
+    let x = g.x - Math.sin(angle) * d,
+      z = g.z - Math.cos(angle) * d;
+    if (Math.abs(x) > 249 || Math.abs(z) > 249 || collides(x, z, 0.75) || flow[cell(x, z)] > 48)
+      continue;
+    let r = rnd();
+    const variant = type === null ? mutation() : 0;
+    if (variant) enemy(x, z, [0, 1, 2][variant - 6], variant);
+    else enemy(x, z, type ?? (r < 0.15 && g.stage >= 1 ? 2 : r < 0.39 ? 1 : 0));
+    return;
+  }
+}
+function note(s, t = 1.65) {
+  $("notice").textContent = s;
+  g.message = t;
+}
+function radio(s, t = 6) {
+  play("radiofx", 0.41, 0.93 + rnd() * 0.13);
+  $("radio").textContent = s;
+  g.radio = t;
+}
+function scare() {
+  if (!opt.scares || g.scareTime > 0) return;
+  if (g.hp <= 0) return;
+  g.shock = 0.52;
+  g.visitor = g.stage >= 9 ? 2 : g.stage === 1 || g.stage === 6 ? 1 : 0;
+  g.safe = Math.max(g.safe, 0.56);
+  play("scream", 0.64, 0.87 + rnd() * 0.19);
+  g.scareTime = 21;
+  play("roar", 0.84, 0.87 + rnd() * 0.23);
+}
+function drop(x, z) {
+  let model = supplyModel.clone();
+  model.visible = false;
+  scene.add(model);
+  model.position.set(x, 0, z);
+  loot.push({ x, z, model });
+}
+function resetWorld() {
+  recorder.visible = ambulance.visible = false;
+  for (let o of [...enemies, ...loot]) retire(o);
+  for (let d of marks) d.visible = false;
+  for (let p of patches) {
+    p.life = 0;
+    p.model.visible = false;
+  }
+  enemies = [];
+  loot = [];
+  particles = [];
+  for (let b of depots) drop(b.x, b.z);
+  lastCell = -1;
+}
+async function startGame(cp = null, intro = false) {
+  await artReady;
+  initAudio();
+  if (!renderer) {
+    try {
+      initWorld();
+      initShadows();
+      initApparition();
+      missionModels();
+      initHits();
+      initAcid();
+      buildRecorder();
+      survivorProps();
+      huntProps();
+      initField();
+    } catch (err) {
+      console.error(err);
+      renderer = null;
+      dialog(
+        "error",
+        "Grafis tidak tersedia",
+        "WebGL",
+        "<p>Aktifkan akselerasi grafis dan buka kembali game di browser modern dengan WebGL.</p>",
+        [["Kembali", home]],
+      );
+      return;
+    }
+  }
+  resetWorld();
+  let stage = (cp?.version === 2 ? cp.stage : legacy[cp?.stage]) || 0,
+    loc = cp?.field?.respawn || points[stage - 1] || safeStreet;
+  g = {
+    x: loc.x,
+    z: loc.z,
+    yaw: Math.atan2(loc.x - points[stage].x, loc.z - points[stage].z),
+    pitch: 0,
+    stage,
+    mode: cp?.mode ?? opt.mode,
+    hp: 100,
+    stamina: 100,
+    med: 2,
+    slot: 0,
+    ammo: weapons.map((w) => w.size || 0),
+    reserve: reserveLimit.slice(),
+    glint: 0,
+    time: cp?.time || 0,
+    kills: cp?.kills || 0,
+    headshots: cp?.headshots || 0,
+    safe: 1.5,
+    spawn: 2.6,
+    progress: 0,
+    zone: false,
+    bob: 0,
+    decoyCD: 0,
+    decoy: 0,
+    slash: 0,
+    edge: 0,
+    guard: 0,
+    guardCD: 0,
+    contact: 0,
+    noise: 0,
+    quiet: 0,
+    knocks: 0,
+    convoy: !!cp?.convoy,
+    kick: 0,
+    punch: 0,
+    spray: 0,
+    punchSide: 1,
+    hold: 0,
+    stain: 0,
+    zoom: 0,
+    fire: 0,
+    reload: 0,
+    dash: 0,
+    pain: 0,
+    hit: 0,
+    radio: 0,
+    message: 0,
+    shock: 0,
+    scareTime: 0,
+    ambush: false,
+    blackout: 0,
+    boss: null,
+    panic: 0,
+    groan: 4,
+    chain: 0,
+    combo: 0,
+  };
+  for (const a of loot) a.model.visible = delta(a.x, a.z) < 45;
+  resetField(cp);
+  if (!cp) {
+    checkpoint = null;
+    save("checkpoint", null);
+  }
+  field();
+  if (!cp) {
+    enemy(0, 134);
+    enemy(2.3, 130, 1);
+    enemy(-3.1, 126, 2);
+    enemy(1.7, 103, 1);
+  } else for (let i = 0; i < 4; i++) spawn();
+  updateObjective();
+  if (!cp) note(mobile ? "Ketuk Jejak untuk mencari Bayu" : "N  /  Cari Bayu di Klinik Sudirman", 4.8);
+  if (!cp && intro) {
+    $("overlay").hidden = $("home").hidden = true;
+    mix();
+    playFilm();
+    return;
+  }
+  homeToGame();
+  dispatch();
+}
+function hurt(n, direction) {
+  if (g.safe > 0 || g.dash > 0) return;
+  g.hurtDir = direction ?? g.yaw;
+  g.hp = Math.max(0, g.hp - n * level());
+  g.safe = 0.79;
+  g.pain = 0.52;
+  play("thump", 0.42, 0.75, false, 0, Math.sin(g.yaw - g.hurtDir));
+  play("roar", 0.55, 0.74 + rnd() * 0.26, false, 0.19, Math.sin(g.yaw - g.hurtDir));
+  if (g.hp < 34 && !g.panic) {
+    g.panic = 1;
+    scare();
+    if (g.med) note(mobile ? "Tekan + untuk berobat" : "Tekan H untuk berobat", 2);
+  }
+  if (g.hp <= 0 && state === "play") endGame(false);
+}
+function ai(dt) {
+  field();
+  let close = 99,
+    pan = 0;
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    let e = enemies[i],
+      boss = e.type >= 3,
+      rad = boss ? 0.72 : 0.35;
+    let d = Math.max(0.001, delta(e.x, e.z));
+    e.stagger = Math.max(0, e.stagger - dt);
+    e.flinch = Math.max(0, e.flinch - dt * 4.75);
+    e.limp = Math.max(0, e.limp - dt);
+    if (e.slam > 0) e.slam = Math.max(0, e.slam - dt);
+    if (e.spitting > 0) e.spitting = Math.max(0, e.spitting - dt);
+    if (Math.abs(e.pushX) + Math.abs(e.pushZ) > 0.025) {
+      move(e, e.pushX * dt, e.pushZ * dt, rad);
+      const drag = Math.exp(-dt * (e.dead ? 7.4 : 11));
+      e.pushX *= drag;
+      e.pushZ *= drag;
+    }
+    if (d < 21) e.floor += ((roomAt(e.x, e.z) ? 0.163 : 0) - e.floor) * Math.min(1, dt * 11);
+    if (e.dead || (!boss && d > 65)) {
+      if (!e.dead || e.dead > 2.6) {
+        retire(e);
+        enemies.splice(i, 1);
+      } else {
+        e.dead += dt;
+        if (e.dead > 1.94) e.model.children[1].visible = false;
+      }
+      continue;
+    }
+
+    let dx = g.x - e.x,
+      dz = g.z - e.z,
+      dir = Math.atan2(dx, dz);
+    if (d < close) {
+      close = d;
+      pan = Math.sin(g.yaw - dir);
+    }
+    const clear = wallDist(e.x, e.z, dx / d, dz / d, d, 0, 0.48) >= d - 0.1;
+    if (!clear) {
+      let index = cell(e.x, e.z),
+        best = index;
+      for (let k of [-1, 1, N, -N]) if (flow[index + k] < flow[best]) best = index + k;
+      if (best === index && flow[index] >= 1e6) {
+        for (let k of [N - 1, N + 1, -N + 1, -N - 1]) if (flow[index + k] < flow[best]) best = index + k;
+      }
+      if (best !== index)
+        dir = Math.atan2(((best % N) - 125) * 2 - e.x, (Math.floor(best / N) - 125) * 2 - e.z);
+    }
+    e.wound = Math.max(0, (e.wound || 0) - dt);
+    const distracted = lure(e, d);
+    if (distracted) {
+      dir = distracted.dir;
+      e.windup = 0;
+    }
+    e.atk -= dt;
+    e.swing = Math.max(0, e.swing - dt);
+    if (!distracted && e.look >= 6 && !boss) {
+      specialAI(e, d, dir, clear, dt);
+      if (state !== "play") return;
+      if (e.dead) continue;
+    }
+    if (boss) {
+      if (e.local) areaPower(e, d, dir, clear, dt);
+      else bossPower(e, d, dir, clear, dt);
+      if (e.dead) continue;
+      if (state !== "play") return;
+    }
+    if (e.charge <= 0 && e.warning <= 0) e.yaw += angleDiff(dir, e.yaw) * Math.min(1, dt * 12);
+    if (e.charge > 0) {
+      dir = e.yaw;
+      e.charge -= dt;
+    }
+    if (d < 0.85 && g.dash === 0) move(e, (-dx / d) * (0.85 - d), (-dz / d) * (0.85 - d), rad);
+    let reach = boss ? (e.type === 4 ? 1.8 : 2.48) : 1.44;
+    // Normal claws give a short audio and animation cue before damage.
+    if (e.windup > 0) {
+      if (e.stagger > 0.05 || e.warning > 0) e.windup = 0;
+      else {
+        e.windup -= dt;
+        if (e.windup <= 0) {
+          if (
+            clear &&
+            d < reach + 0.22 &&
+            Math.abs(angleDiff(dir, e.attackAngle)) < 1.19 &&
+            !parry(e, dir)
+          ) {
+            hurt([13, 10, 21, 28, 18, 30][e.type], dir);
+          } else if (!e.dead && !e.stagger) play("blade", 0.18, 0.83, false, 0, Math.sin(g.yaw - dir));
+          e.atk = boss ? 1.13 : 0.9;
+          e.swing = 0.39;
+          if (state !== "play") return;
+          if (e.dead) continue;
+        }
+      }
+    } else if (d < reach && clear && e.atk <= 0 && e.warning <= 0 && e.stagger < 0.05) {
+      if (e.charge > 0) {
+        hurt(28, dir);
+        e.atk = 1.4;
+        if (state !== "play") return;
+      } else {
+        e.hand = e.type === 5 ? 1 : -e.hand;
+        e.windTime = e.windup = e.type === 1 ? 0.255 : e.type === 2 || boss ? 0.43 : 0.34;
+        e.attackAngle = dir;
+        if (!g.scratch || elapsed > g.scratch) {
+          g.scratch = elapsed + 0.21;
+          play("stalker", 0.38, e.type === 1 ? 1.31 : 1.03, false, 0.04, Math.sin(g.yaw - dir), 0.47);
+        }
+      }
+    }
+    let speed =
+      distracted && distracted.range < 0.87
+        ? 0
+        : e.charge > 0
+          ? 14
+          : e.warning > 0 || e.stagger > 0 || d < reach * 0.74
+            ? 0
+            : e.speed;
+    if (e.limp > 0) speed *= 0.47;
+    if (e.windup > 0 && e.windup < e.windTime * 0.32 && clear && d > 0.94)
+      speed = Math.max(speed, Math.min(3.4, (d - 0.91) * 12));
+    let vx = Math.sin(dir) * speed,
+      vz = Math.cos(dir) * speed;
+    for (let j = 0; j < enemies.length; j++) {
+      let a = enemies[j];
+      if (a === e || a.dead) continue;
+      let diff = delta(a.x, a.z, e),
+        limit = boss || a.type >= 3 ? 1.31 : 0.84;
+      if (diff < limit && diff > 0) {
+        vx += ((e.x - a.x) / diff) * (limit - diff) * 5;
+        vz += ((e.z - a.z) / diff) * (limit - diff) * 5;
+      }
+    }
+    const oldX = e.x,
+      oldZ = e.z;
+    move(e, dt * vx, dt * vz, rad);
+    const travel = Math.hypot(e.x - oldX, e.z - oldZ);
+    if (e.charge > 0 && travel < dt * 6) {
+      e.charge = 0;
+      e.stagger = 1.16;
+      e.flinch = 1;
+      e.headHit = true;
+      play("thump", 0.68, 0.63, false, 0, Math.sin(g.yaw - dir));
+      note("Terbentur · serang!", 1.05);
+    }
+    gait(e, dt, travel);
+  }
+  if (close < 9 && g.groan <= 0) {
+    play(
+      rnd() < 0.65 ? "stalker" : "roar",
+      0.29 + (9 - close) * 0.038,
+      0.74 + rnd() * 0.42,
+      false,
+      0,
+      pan,
+    );
+    g.groan = 2.5 + rnd() * 3.6;
+  }
+  if ((g.spawn -= dt) <= 0) {
+    if (
+      !g.zone &&
+      !g.boss &&
+      !g.hunt &&
+      people.some((n, i) => g.field.quests[i] === 2 && delta(n.x, n.z) < 12)
+    ) {
+      g.spawn = 1;
+      return;
+    }
+    if (g.quiet > 8 && g.quiet < 13 && !g.zone && !g.boss) {
+      g.spawn = 0.5;
+      return;
+    }
+    let zone = g.zone || g.boss || (g.generator > 0 && delta(60, 100) < 6);
+    let rate = zone ? 1.46 : 2.72;
+    g.spawn = ((rate - Math.min(0.52, g.stage * 0.071)) * (0.87 + rnd() * 0.25)) / level();
+    spawn();
+    if (zone && rnd() < 0.31) spawn();
+  }
+}
+function reload() {
+  if (isBlade(g.slot)) return guard();
+  let i = g.slot,
+    w = weapons[i];
+  if (g.reload || g.ammo[i] >= w.size) return;
+  if (!g.reserve[i]) {
+    note("Amunisi habis");
+    return;
+  }
+  g.loadDuration = g.reload = w.reload * (g.field.quests[0] === 2 ? 0.76 : 1);
+  play("reload", 0.82, 1.4 / w.reload);
+}
+function swap(i = cycleWeapon()) {
+  if (!available(i))
+    return note(
+      i === 9 ? "Bantu Bayu di Klinik Sudirman" : "Geledah tiga gedung lalu rakit di peti",
+      2.5,
+    );
+  g.slot = i;
+  g.guard = g.slash = g.contact = g.zoom = 0;
+  aiming = false;
+  g.reload = 0;
+  g.fire = 0.17;
+  if (isBlade(i)) {
+    play("saber", 0.3, 1.35);
+    note(
+      mobile ? "Tahan serang · perisai untuk tangkis" : "Tahan klik kiri · klik kanan untuk tangkis",
+      2,
+    );
+  } else play("reload", 0.42, 1.45, false, 0.24);
+}
+function heal() {
+  if (!g.med) return note("Medis habis");
+  if (g.hp === 100) return note("Kesehatan penuh");
+  g.hp = Math.min(100, g.hp + (g.field.quests[1] === 2 ? 75 : 52));
+  g.med--;
+  g.panic = 0;
+  note("Luka diobati");
+  play("reload", 0.4, 1.35);
+}
+let debris;
+const marks = [],
+  chip = new T.Object3D(),
+  chipColor = new T.Color();
+function initHits() {
+  debris = new T.InstancedMesh(
+    planeG,
+    new T.MeshBasicMaterial({ map: impactMask(), transparent: true, depthWrite: false }),
+    96,
+  );
+  debris.frustumCulled = false;
+  debris.count = 0;
+  debris.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  scene.add(debris);
+  for (let i = 0; i < 12; i++) {
+    let pool = flat(scene, scorch, 0, 0.04, 0, 1, 1);
+    pool.visible = false;
+    marks.push(pool);
+  }
+}
+const chipVelocity = new V(),
+  inverseCamera = new T.Quaternion();
+function drawHits() {
+  inverseCamera.copy(camera.quaternion).invert();
+  debris.count = particles.length;
+  for (let i = 0; i < particles.length; i++) {
+    let a = particles[i];
+    chip.position.copy(a.pos);
+    let scale = a.size * clamp(a.life * 6, 0, 1);
+    const velocity = chipVelocity.copy(a.v).applyQuaternion(inverseCamera);
+    const w = scale * (a.drop ? 0.081 : 0.14);
+    chip.scale.set(w * (a.drop ? Math.min(3.18, 1 + velocity.length() * 0.36) : 1.36), w, 1);
+    chip.quaternion.copy(camera.quaternion);
+    chip.rotateZ(Math.atan2(velocity.y, velocity.x));
+    chip.updateMatrix();
+    debris.setMatrixAt(i, chip.matrix);
+    debris.setColorAt(i, chipColor.setHex(a.color));
+  }
+  if (debris.count) {
+    debris.instanceMatrix.needsUpdate = true;
+    debris.instanceColor.needsUpdate = true;
+  }
+  for (const d of marks)
+    if (d.visible) {
+      const u = d.userData,
+        q = 0.26 + 0.74 * smooth01((elapsed - u.start) * 1.86);
+      d.visible = elapsed < u.until;
+      d.scale.set(q * u.width, q * u.depth, 1);
+    }
+}
+function blast(x, z, damage) {
+  play("boom", 0.69, 0.82 + rnd() * 0.18, false, 0, Math.sin(g.yaw - Math.atan2(g.x - x, g.z - z)));
+  burstLight.position.set(x, 1.32, z);
+  burstLight.intensity = opt.calm ? 0 : 130;
+  for (let j = 0; j < 24 && particles.length < 95; j++) {
+    particles.push({
+      pos: new V(x, 0.75, z),
+      color: j % 3 ? 0xff7714 : 0xfff2ba,
+      size: 1.43,
+      v: new V(rnd() * 15 - 7.5, rnd() * 9, rnd() * 15 - 7.5),
+      life: 0.29 + rnd() * 0.33,
+    });
+  }
+  if (damage)
+    for (let e of enemies) {
+      let d = Math.max(0.01, delta(x, z, e));
+      if (e.dead || d > 5.3) continue;
+      if (wallDist(x, z, (e.x - x) / d, (e.z - z) / d, d) >= d - 0.18)
+        strike(e, damage * (1 - 0.124 * d), false, false, 5, 1.16, 0, x, z);
+    }
+}
+function strike(
+  e,
+  power,
+  head,
+  pierce = false,
+  source = g.slot,
+  y = head ? 1.72 : 1.29,
+  side = 0,
+  originX = g.x,
+  originZ = g.z,
+) {
+  if (e.dead) return;
+  if (e.armor > 0 && !head) {
+    e.armor = pierce ? 0 : Math.max(0, e.armor - power);
+    if (!e.armor || !(g.impact > elapsed)) play("clang", e.armor ? 0.28 : 0.52, e.armor ? 0.8 : 1.1);
+    if (!e.armor) note("Zirah pecah", 0.85);
+    else power *= 0.18;
+  }
+  e.wound = 1.8;
+  e.hp -= power * (head ? 2.5 : 1);
+  g.hit = 0.15;
+  g.critical = head;
+  if (g.impact <= elapsed || !g.impact) {
+    g.impact = elapsed + 0.135;
+    const pan = Math.sin(g.yaw - Math.atan2(g.x - e.x, g.z - e.z));
+    if (!e.armor || head)
+      play("thump", head ? 0.54 : 0.36, head ? 1.32 : 0.81 + rnd() * 0.13, false, 0, pan);
+    if (head || e.hp <= 0) play("steps", 0.34, 0.67 + rnd() * 0.11, false, 1.03, pan, 0.32);
+  }
+  if (e.hp <= 0 && e.type >= 2) play(e.type >= 3 ? "titan" : "stalker", 0.65, 0.84);
+  if (e.type < 3) e.stagger = e.type === 2 ? 0.06 : 0.125;
+  wound(e, power, head, source, y, side, originX, originZ);
+  if (e.hp <= 0) {
+    e.dead = 0.001;
+    e.deathClock = elapsed;
+    e.swing = e.windup = 0;
+    g.kills++;
+    g.headshots += head ? 1 : 0;
+    g.combo = g.chain > 0 ? g.combo + 1 : 1;
+    g.chain = 2.2;
+    if (g.combo >= 3 || head)
+      note((head ? "Headshot" : "Eliminasi") + (g.combo >= 2 ? "  ×" + g.combo : ""), 0.96);
+    if (g.kills % 6 === 0) drop(e.x, e.z);
+    if (e.look === 7) detonate(e);
+  }
+}
+function shoot() {
+  if (g.shock) return;
+  let i = g.slot,
+    w = weapons[i];
+  if (g.fire > 0 || g.reload || g.slash) return;
+  if (isBlade(i)) return slash();
+  if (!g.ammo[i]) {
+    if (g.reserve[i]) reload();
+    else swap(2);
+    return;
+  }
+  g.ammo[i]--;
+  if (!g.quiet) g.noise = Math.min(100, g.noise + [4, 14, 3, 3, 11, 28, 0, 0, 0, 0, 9][i]);
+  g.fire = w.delay;
+  g.kick = 1;
+  play(
+    ["shot", "shotgun", "shot", "smg", "shotgun", "smg", null, null, null, "blade", "acid"][i],
+    [0.37, 0.86, 0.36, 0.47, 0.74, 0.69, 0, 0, 0, 0.61, 0.72][i],
+    w.rate * (0.97 + rnd() * 0.06),
+  );
+  if (i === 10) play("clang", 0.36, 1.48);
+  if (i === 9) play("knock", 0.43, 1.6);
+  if (i === 1) play("reload", 0.38, 1.12);
+  if (i === 4) play("shot", 0.22, 0.82);
+  for (let s = 0; s < w.shots; s++) {
+    let spread = i === 1 ? 0.13 : i === 3 ? 0.036 : i === 4 ? 0.002 : 0.008 * (1 - g.zoom),
+      yaw = g.yaw + (rnd() - 0.5) * spread,
+      pitch = g.pitch + (rnd() - 0.5) * spread;
+    let dx = -Math.sin(yaw),
+      dz = -Math.cos(yaw),
+      slope = Math.tan(pitch);
+    let max = wallDist(
+        g.x,
+        g.z,
+        dx,
+        dz,
+        i === 5 ? Math.min(38, 1.56 / Math.max(0.01, -slope)) : i === 4 ? 82 : 57,
+        slope,
+      ),
+      victim,
+      hitY,
+      hitSide,
+      head;
+    for (let e of enemies) {
+      if (e.dead) continue;
+      let ex = e.x - g.x,
+        ez = e.z - g.z,
+        d = ex * dx + ez * dz;
+      let scale = e.model.scale.x;
+      if (d < 0 || d > max + 0.01) continue;
+      let x = Math.abs(ex * dz - ez * dx) / scale,
+        y = (1.56 + slope * d - e.floor) / scale;
+      const crown = 1.91 - 0.11 * clamp(e.limp * 2, 0, 1) - 0.041 * (e.type === 1);
+      let pad = mobile ? 0.12 : 0.045;
+      if (x > (y > crown - 0.29 ? 0.192 : y < 0.94 ? 0.25 : 0.341) + pad || y < 0 || y > crown + pad)
+        continue;
+      victim = e;
+      head = y > crown - 0.29;
+      hitY = y;
+      hitSide = ex * dz - ez * dx;
+      max = d;
+    }
+    if (i === 10) chainShock(victim, dx, dz, max, slope);
+    if (i === 5) {
+      blast(g.x + dx * (max - 0.12), g.z + dz * (max - 0.12), w.damage);
+    } else if (victim) {
+      strike(victim, w.damage, head, false, i === 9 ? 4 : i, hitY, hitSide);
+      if (i === 10 && victim.type < 3) victim.stagger = 0.75;
+      if (i === 4)
+        for (let e of enemies) {
+          let relX = e.x - g.x,
+            relZ = e.z - g.z,
+            along = relX * dx + relZ * dz;
+          if (
+            !e.dead &&
+            e !== victim &&
+            along > max &&
+            along < max + 12 &&
+            Math.abs(relX * dz - relZ * dx) < 0.38 &&
+            wallDist(g.x, g.z, dx, dz, along, slope) >= along - 0.03 &&
+            Math.abs(1.56 + slope * along - 1.16 * e.model.scale.x) < e.model.scale.x
+          )
+            strike(e, 98, false);
+        }
+    }
+  }
+  if (!g.ammo[i] && g.reserve[i]) reload();
+}
+
+function aimAssist(dt) {
+  let best = 0.34,
+    target = null;
+  for (let e of enemies) {
+    if (e.dead) continue;
+    let d = delta(e.x, e.z);
+    if (d > 34 || d < 0.1) continue;
+    let dx = angleDiff(Math.atan2(g.x - e.x, g.z - e.z), g.yaw),
+      dy =
+        Math.atan2((1.49 - 0.1 * clamp(e.limp * 2, 0, 1)) * e.model.scale.x + e.floor - 1.56, d) -
+        g.pitch;
+    // Preserve a deliberate headshot. Only guide pitch outside the silhouette of the head.
+    const height = (1.56 + Math.tan(g.pitch) * d - e.floor) / e.model.scale.x;
+    const crown = 1.91 - 0.11 * clamp(e.limp * 2, 0, 1) - 0.041 * (e.type === 1);
+    if (height > crown - 0.29 && height < crown + 0.035) dy = 0;
+    let score = Math.hypot(dx, dy * 0.66) + d * 0.002;
+    if (score >= best || wallDist(g.x, g.z, (e.x - g.x) / d, (e.z - g.z) / d, d) < d - 0.1) continue;
+    target = { dx, dy };
+    best = score;
+  }
+  if (target) {
+    let k = Math.min(1, dt * 18);
+    g.yaw += target.dx * k;
+    g.pitch += target.dy * k;
+  }
+}
+function dash() {
+  if (g.stamina < 24 || g.dash) return;
+  g.dash = 0.22;
+  g.stamina -= 24;
+  g.safe = Math.max(0.35, g.safe);
+}
+function player(dt) {
+  for (let k of [
+    "blackout",
+    "glint",
+    "spray",
+    "guard",
+    "guardCD",
+    "quiet",
+    "decoyCD",
+    "safe",
+    "dash",
+    "fire",
+    "slash",
+    "pain",
+    "hit",
+    "radio",
+    "message",
+    "scareTime",
+    "groan",
+    "chain",
+  ])
+    g[k] = Math.max(0, g[k] - dt);
+  decoyStep(dt);
+  combatStep(dt);
+  if (state !== "play") return;
+  if (g.reload) {
+    g.reload = Math.max(0, g.reload - dt);
+    if (!g.reload) {
+      let i = g.slot,
+        n = Math.min(weapons[i].size - g.ammo[i], g.reserve[i]);
+      g.ammo[i] += n;
+      g.reserve[i] -= n;
+    }
+  }
+  g.kick = Math.max(0, g.kick - dt * 7.5);
+  g.punch = Math.max(0, g.punch - dt * 6.3);
+  g.zoom += (Number(aiming || (mobile && shooting && g.slot === 4)) - g.zoom) * Math.min(1, dt * 12);
+  let x = joy.x + keys.has("KeyD") - keys.has("KeyA"),
+    z = joy.y + keys.has("KeyS") - keys.has("KeyW");
+  if (g.dash && Math.hypot(x, z) < 0.1) z = -1;
+  let len = Math.hypot(x, z),
+    fast =
+      len > 0.1 &&
+      (keys.has("ShiftLeft") || keys.has("ShiftRight") || (mobile && len > 0.89)) &&
+      g.stamina > 1 &&
+      !g.exhausted &&
+      !aiming;
+  let speed = g.dash ? 14 : fast ? 7.4 : aiming ? 3.1 : 4.75;
+  if (len > 1) {
+    x /= len;
+    z /= len;
+  }
+  g.stamina = clamp(g.stamina + (fast ? -13 : isBlade(g.slot) ? 17 : 12) * dt, 0, 100);
+  if (g.stamina < 1) g.exhausted = true;
+  if (g.stamina > 27) g.exhausted = false;
+  g.yaw += (keys.has("ArrowLeft") - keys.has("ArrowRight")) * dt * 2.43;
+  g.pitch = clamp(g.pitch + (keys.has("ArrowUp") - keys.has("ArrowDown")) * dt * 1.37, -1.19, 1.19);
+  if (len > 0.05) {
+    let c = Math.cos(g.yaw),
+      s = Math.sin(g.yaw);
+    move(g, (x * c + z * s) * dt * speed, (z * c - x * s) * dt * speed, 0.36);
+    let foot = Math.floor(g.bob / 4);
+    g.bob += dt * speed * 2.19;
+    if (Math.floor(g.bob / 4) !== foot)
+      play(
+        "steps",
+        g.room ? 0.22 : 0.37,
+        0.92 + rnd() * 0.23,
+        false,
+        [0, 1.04, 2.04, 3.03][foot % 4],
+        foot % 2 ? 0.18 : -0.18,
+        0.44,
+      );
+  }
+  for (let i = loot.length - 1; i >= 0; i--) {
+    let o = loot[i];
+    o.model.visible = delta(o.x, o.z) < 45;
+    if (
+      delta(o.x, o.z) < 1.95 &&
+      (g.med < 5 || g.reserve.some((n, i) => available(i) && n < reserveLimit[i]))
+    ) {
+      resupply(g.mode === 2 ? 0.63 : 1);
+      g.med = Math.min(5, g.med + 1);
+      play("reload", 0.57, 1.25);
+      scene.remove(o.model);
+      loot.splice(i, 1);
+      note("+ Amunisi & medis");
+    }
+  }
+  if (shooting || keys.has("KeyE")) {
+    if (mobile) aimAssist(dt);
+    shoot();
+  }
+}
+function step(dt) {
+  if (g.shock) {
+    g.shock = opt.scares ? Math.max(0, g.shock - dt) : 0;
+    return;
+  }
+  elapsed += dt;
+  g.time += dt;
+  burstLight.intensity = Math.max(0, burstLight.intensity - 520 * dt);
+  player(dt);
+  if (state !== "play") return;
+  ai(dt);
+  if (state !== "play") return;
+  patrol(dt);
+  objective(dt);
+  if (state !== "play") return;
+  rescue();
+  for (let i = particles.length - 1; i >= 0; i--) {
+    let a = particles[i];
+    a.v.y -= dt * 15;
+    a.pos.addScaledVector(a.v, dt);
+    if ((a.life -= dt) < 0 || (a.drop && a.pos.y < a.floor)) {
+      particles.splice(i, 1);
+    }
+  }
+}
+function render() {
+  $("hud").classList.toggle("haunted", !!g.shock && opt.scares);
+  if (g.shock && opt.scares) {
+    faceFrame();
+    return;
+  }
+  let shake = opt.calm
+    ? 0
+    : g.kick * (g.slot === 1 || g.slot === 5 ? 0.022 : g.slot === 3 ? 0.006 : 0.011) + g.pain * 0.031;
+  animateLocals(elapsed);
+  camera.position.set(g.x, 1.56 + (opt.calm ? 0 : Math.sin(g.bob * 2) * 0.021), g.z);
+  const punch = opt.calm ? 0 : g.punch * g.punch;
+  camera.rotation.set(
+    g.pitch + shake + punch * 0.012,
+    g.yaw,
+    (rnd() - 0.5) * shake + punch * g.punchSide * 0.016,
+    "YXZ",
+  );
+  camera.fov =
+    (camera.aspect < 0.84 ? 85 : 70) - g.zoom * (g.slot === 4 ? 41 : 22) + (g.dash && !opt.calm ? 7 : 0);
+  camera.updateProjectionMatrix();
+  animateCrowd(elapsed);
+  weather(elapsed, g);
+  soundscape();
+  animateWeapon(g, elapsed);
+  drawHits();
+  renderer.clear();
+  renderer.render(scene, camera);
+  renderer.clearDepth();
+  renderer.render(weaponScene, weaponCamera);
+  hud();
+}
+function tick(t) {
+  requestAnimationFrame(tick);
+  const frameTime = Math.max(0, (t - prev) * 0.001);
+  let dt = Math.min(0.09, frameTime);
+  prev = t;
+  if (state === "film") {
+    filmFrame(Math.min(frameTime, 0.25));
+    return;
+  }
+  if (state !== "play") return;
+  if (!g.shock) adjustResolution(frameTime * 1000);
+  if (g.hold > 0) {
+    const r = Math.min(dt, g.hold);
+    g.hold -= r;
+    if (!opt.calm) dt -= 0.72 * r;
+  }
+  while (dt > 0.00001 && state === "play") {
+    let stepSize = Math.min(dt, 0.025);
+    step(stepSize);
+    dt -= stepSize;
+  }
+  if (state === "play") render();
+}
+requestAnimationFrame(tick);
+function drawMap(big = false) {
+  let cv = $(big ? "atlas" : "mini"),
+    c = cv.getContext("2d"),
+    size = cv.width,
+    s = big ? size / 530 : size / 82;
+  c.save();
+  c.clearRect(0, 0, size, size);
+  c.fillStyle = "#101b1deb";
+  c.fillRect(0, 0, size, size);
+  c.translate(size / 2, size / 2);
+  c.scale(s, s);
+  if (!big) {
+    c.rotate(g.yaw);
+    c.translate(-g.x, -g.z);
+  }
+  for (let b of buildings) {
+    if (!big && (Math.abs(b.x - g.x) > 64 || Math.abs(b.z - g.z) > 64)) continue;
+    c.fillStyle = g.field.checked[b.id] ? "#252c31" : "#224f48";
+    c.fillRect(b.x - 12, b.z - 12, 24, 24);
+  }
+  for (let b of walls) {
+    if (!big && (b.l > g.x + 58 || b.r < g.x - 58 || b.t > g.z + 58 || b.b < g.z - 58)) continue;
+    c.fillStyle = b.h > 4 ? "#364849" : "#5c6058";
+    c.fillRect(b.l, b.t, b.r - b.l, b.b - b.t);
+  }
+  function dot(o, col, r) {
+    c.fillStyle = col;
+    c.beginPath();
+    c.arc(o.x, o.z, r, 0, 2 * PI);
+    c.fill();
+  }
+  if (pathCells.length) {
+    c.beginPath();
+    c.strokeStyle = "#f5c34c";
+    c.lineWidth = big ? 1.44 : 0.84;
+    c.setLineDash(big ? [3, 2] : [1.4, 1.3]);
+    for (let v of pathCells) c.lineTo(...v);
+    c.stroke();
+    c.setLineDash([]);
+  }
+  if (recorder.visible) dot(recorder.position, "#3dffff", 2.4);
+  if (ambulance.visible) dot(ambulance.position, "#ffffff", 2.4);
+  for (let o of loot) dot(o, "#6cfbc6", big ? 1.76 : 1.12);
+  for (let o of enemies)
+    if (!o.dead && (big || delta(o.x, o.z) < 31))
+      dot(
+        o,
+        o.look === 6 ? "#d3f63e" : o.look === 7 ? "#ff931e" : o.look === 8 ? "#c1a2ff" : "#ff4839",
+        o.type >= 3 ? 2.5 : o.look >= 6 ? 1.96 : 1.42,
+      );
+  points.forEach((o, i) => {
+    if (!big && g.stage !== i) return;
+    dot(o, i === g.stage ? "#ffc64e" : i < g.stage ? "#4ccaa5" : "#88989b", big ? 4 : 2.3);
+    if (big) {
+      c.fillStyle = "white";
+      c.font = "bold 15px Arial";
+      c.textAlign = "center";
+      let labelX = clamp(
+        o.x,
+        -251 + c.measureText(o.name).width * 0.5,
+        251 - c.measureText(o.name).width * 0.5,
+      );
+      c.lineWidth = 2.3;
+      c.strokeStyle = "#0c191b";
+      c.strokeText(o.name, labelX, o.z - 7);
+      c.fillText(o.name, labelX, o.z - 7);
+    }
+  });
+  mapLeads(c, big);
+  c.translate(g.x, g.z);
+  c.rotate(-g.yaw);
+  c.fillStyle = "#fff";
+  c.beginPath();
+  c.moveTo(0, -5);
+  c.lineTo(-3.4, 3);
+  c.lineTo(0, 1.2);
+  c.lineTo(3.4, 3);
+  c.fill();
+  c.restore();
+}
+function setText(id, str) {
+  if ($(id).textContent !== str) $(id).textContent = str;
+}
+// Follow the visible section of the map route, leaving clearance on either shoulder.
+function routeTurn(dest) {
+  if (pathCells.length < 3) return null;
+  if (g.turn && g.turn.until > elapsed) return g.turn.point;
+  const open = (x, z) => {
+    const len = delta(x, z);
+    if (len < 0.5) return true;
+    const dx = (x - g.x) / len,
+      dz = (z - g.z) / len;
+    for (let offset of [-0.4, 0.4])
+      if (wallDist(g.x + dz * offset, g.z - dx * offset, dx, dz, len, 0, 0.32) < len - 0.2) return false;
+    return true;
+  };
+  let point = null;
+  if (!open(dest.x, dest.z)) {
+    for (let i = pathCells.length - 2; i >= 0; i--) {
+      const [x, z] = pathCells[i];
+      if (!open(x, z) && point) break;
+      point = { x, z };
+      if (delta(x, z) > 28) break;
+    }
+  }
+  g.turn = { point, until: elapsed + 0.14 };
+  return point;
+}
+function hud() {
+  roomHUD();
+  const boss = g.boss || g.hunt,
+    dest = travelTarget(),
+    target = boss || dest;
+  const d = delta(target.x, target.z),
+    bend = !boss && d > 4 && routeTurn(dest),
+    guide = bend || target,
+    a = angleDiff(g.yaw, Math.atan2(g.x - guide.x, g.z - guide.z));
+  let task = dest === points[g.stage] ? missionLabel(dest, d) : sideTask(dest);
+  setText("district", (dest.name || dest.room) + "  //  " + String(g.kills).padStart(2, "0") + " KILL");
+  setText("task", task);
+  setText("hp", String(Math.ceil(g.hp)));
+  setText("meds", "+ " + g.med);
+  $("status").querySelector(".track i").style.width = g.hp + "%";
+  $("status").querySelector(".stamina i").style.width = g.stamina + "%";
+  let ammo = $("ammo").children,
+    i = g.slot;
+  const blade = isBlade(i);
+  if (g.iconSlot !== i) {
+    g.iconSlot = i;
+    $("reload").innerHTML = icon(blade ? "guard" : "reload");
+    $("reload").setAttribute("aria-label", blade ? "Tangkis" : "Isi ulang");
+    $("fire").innerHTML = icon(blade ? "knife" : "fire");
+    $("fire").setAttribute("aria-label", blade ? "Serang" : "Tembak");
+  }
+  $("reload").classList.toggle("cool", blade && g.guardCD > 0 && !g.guard);
+  const count = blade ? String(Math.floor(g.stamina)) : String(g.ammo[i]).padStart(2, "0");
+  const reserve = blade
+    ? g.guard
+      ? "TANGKIS"
+      : g.guardCD
+        ? "JEDA"
+        : "STA"
+    : "/ " + (i === 2 ? "∞" : g.reserve[i]);
+  const title = g.reload ? "MENGISI…" : weapons[i].name;
+  if (ammo[0].textContent !== title) ammo[0].textContent = title;
+  if (ammo[1].textContent !== count) ammo[1].textContent = count;
+  if (ammo[2].textContent !== reserve) ammo[2].textContent = reserve;
+  $("ammo").classList.toggle("loading", !!g.reload);
+  if (g.reload) $("ammo").style.setProperty("--loaded", 1 - g.reload / g.loadDuration);
+  $("ammo").classList.toggle(
+    "empty",
+    blade ? g.stamina < weapons[i].cost : g.ammo[i] < Math.min(4, weapons[i].size),
+  );
+  $("aim").classList.toggle("parry", !!g.guard);
+  $("aim").classList.toggle(
+    "danger",
+    blade && enemies.some((e) => !e.dead && e.windup > 0 && Math.abs(angleDiff(g.yaw, e.yaw)) < 1.44),
+  );
+  $("noise").style.width = (g.quiet ? 0 : g.noise) + "%";
+  setText("bait", g.decoyCD ? Math.ceil(g.decoyCD) + " dtk" : mobile ? "Umpan" : "T · Umpan");
+  $("bait").classList.toggle("cool", !!g.decoyCD);
+  const defending =
+    dest === points[g.stage] && g.zone && (dest.hold || (dest.exit && g.convoy ? 15 : 0));
+  $("mission").classList.toggle("defending", !!defending);
+  if (defending) $("mission").style.setProperty("--held", Math.min(1, g.progress / defending));
+  $("waypoint").hidden = boss
+    ? d < 16 && Math.abs(a) < Math.atan(Math.tan((camera.fov * PI) / 360) * camera.aspect)
+    : d < (defending ? (dest.room ? 5 : 8) : dest.room ? 2.3 : 5);
+  $("waypoint").classList.toggle("pursuit", !!boss);
+  let dx = clamp(a / (2 * Math.atan(Math.tan((camera.fov * PI) / 360) * camera.aspect)), -0.43, 0.43);
+  $("waypoint").style.left = 50 + dx * 100 + "%";
+  $("waypoint").style.top = (Math.abs(dx) >= 0.425 ? 44 : 34) + "%";
+  $("waypoint").classList.toggle("bend", !!bend);
+  const label =
+    (dx <= -0.425 ? "◀ " : "") +
+    Math.round(bend ? delta(bend.x, bend.z) : d) +
+    " M" +
+    (dx >= 0.425 ? " ▶" : "");
+  if ($("waypoint").firstChild.textContent !== label) $("waypoint").firstChild.textContent = label;
+  $("notice").hidden = !g.message;
+  $("radio").hidden = !g.radio;
+  $("spray").hidden = !g.spray || opt.calm;
+  if (g.spray > 0) $("spray").style.opacity = 0.65 * smooth01(g.spray * 2.1);
+  $("waypoint").style.opacity =
+    !boss &&
+    enemies.some(
+      (e) =>
+        !e.dead &&
+        delta(e.x, e.z) < 5 &&
+        Math.abs(angleDiff(g.yaw, Math.atan2(g.x - e.x, g.z - e.z))) < 0.42,
+    )
+      ? 0.18
+      : 1;
+  $("wound").style.opacity = g.pain * 3;
+  $("wound").style.transform = "rotate(" + (g.yaw - (g.hurtDir || 0)) + "rad)";
+  $("blood").style.opacity = clamp(g.pain * 1.86 + (g.hp < 28 ? 0.32 : 0), 0, 1);
+  $("hitmark").style.opacity = g.hit * 7;
+  $("hitmark").style.color = g.critical ? "#ff3125" : g.killHit ? "#ffba78" : "white";
+  $("hitmark").style.transform = "scale(" + (opt.calm ? 1 : 1 + g.hit * (g.killHit ? 4 : 1.4)) + ")";
+  $("aim").style.transform = "scale(" + (1 + g.kick * 0.48 - g.zoom * 0.27) + ")";
+  $("boss").hidden = !boss;
+  if (boss) {
+    const title = (boss.local ? localBoss[boss.local] : bossName[boss.type]).toUpperCase();
+    if ($("boss").firstChild.textContent !== title) $("boss").firstChild.textContent = title;
+    const cast = boss.warning > 0;
+    $("boss").classList.toggle("casting", cast);
+    if (cast) {
+      const duration = boss.local === 2 ? 2.1 : boss.local === 1 ? 1.55 : boss.type === 4 ? 1.65 : 1.17;
+      $("boss").style.setProperty("--cast", 1 - boss.warning / duration);
+    }
+    $("boss").lastChild.value = boss.hp / boss.max;
+  }
+  if (!g.nextMap || elapsed >= g.nextMap) {
+    drawMap();
+    g.nextMap = elapsed + (mobile ? 0.09 : 0.062);
+  }
+}
+function resetInputs() {
+  pointers.clear();
+  keys.clear();
+  joy.x = joy.y = 0;
+  shooting = aiming = false;
+  $("stick").firstChild.style.transform = "none";
+  $("fire").classList.remove("pressed");
+}
+function lock() {
+  if (!mobile && document.pointerLockElement !== renderer.domElement) {
+    try {
+      renderer.domElement.requestPointerLock?.()?.catch(() => {});
+    } catch {}
+  }
+}
+function homeToGame() {
+  resetInputs();
+  modal = "";
+  state = "play";
+  $("overlay").hidden = $("home").hidden = true;
+  $("hud").hidden = false;
+  document.body.classList.toggle("mobile", mobile);
+  prev = performance.now();
+  mix();
+  lock();
+  render();
+}
+function resumeGame() {
+  initAudio();
+  homeToGame();
+}
+function suspend() {
+  resetInputs();
+  document.exitPointerLock?.();
+  mix();
+}
+function pauseGame(map = false) {
+  if (state !== "play" && state !== "paused") return;
+  state = "paused";
+  suspend();
+  if (map) {
+    dialog(
+      "map",
+      "Peta Jakarta",
+      "Rute  //  " + (travelTarget().name || travelTarget().room),
+      '<canvas id="atlas" width="720" height="720"></canvas><p>Ketuk blok untuk menandainya. Kotak toska menandai penyintas.　1 Bayu　2 Mira　3 Ratih</p>',
+      [["Lanjutkan", resumeGame]],
+    );
+    drawMap(true);
+    $("atlas").onclick = pinLot;
+  } else
+    dialog(
+      "pause",
+      "Misi Dijeda",
+      points[g.stage].name + "  //  " + clockTime(g.time),
+      "<p>" + transmission(g.stage) + "</p>",
+      [
+        ["Lanjutkan", resumeGame],
+        ["Jejak kota", ledger],
+        ["Peta Jakarta", () => pauseGame(true)],
+        [
+          "Pilih senjata",
+          () => {
+            state = "play";
+            armory();
+          },
+        ],
+        ["Log radio", journal],
+        ["Panduan bermain", guide],
+        ["Pengaturan", settings],
+        ["Menu utama", home],
+      ],
+    );
+}
+function clockTime(s) {
+  return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+}
+function endGame(won, seen = false) {
+  if (won && !seen) {
+    playFilm(true);
+    return;
+  }
+  state = "end";
+  suspend();
+  let best = read("best") || 0;
+  if (g.kills > best) save("best", (best = g.kills));
+  if (won) {
+    checkpoint = null;
+    save("checkpoint", null);
+  }
+  let text = won ? ending() : "Radio hening. Gerombolan itu menelan suara langkah terakhirmu.";
+  const actions = checkpoint ? [["Ulang dari checkpoint", () => startGame(checkpoint)]] : [];
+  actions.push(["Mulai lagi", () => startGame()], ["Menu utama", home]);
+  dialog(
+    "end",
+    won ? "Lolos dari Jakarta" : "Kamu terinfeksi",
+    won
+      ? g.field.dual
+        ? "Akhir 3 / Dua kanal"
+        : g.convoy
+          ? "Akhir 1 / Tiga ketuk"
+          : "Akhir 2 / Kanal sunyi"
+      : "Sinyal hilang",
+    "<p>" +
+      text +
+      "</p><label>Jejak selesai / Lokasi<b>" +
+      g.field.quests.filter((q) => q === 2).length +
+      " / " +
+      Object.keys(g.field.checked).length +
+      "</b></label><label>Waktu<b>" +
+      clockTime(g.time) +
+      "</b></label><label>Eliminasi / Rekor<b>" +
+      g.kills +
+      " / " +
+      best +
+      "</b></label><label>Headshot<b>" +
+      g.headshots +
+      "</b></label>",
+    actions,
+    false,
+  );
+}
+$("start").onclick = () => {
+  if (checkpoint)
+    dialog(
+      "reset",
+      "Misi baru?",
+      "Progres tersimpan",
+      "<p>Memulai dari awal akan mengganti checkpoint di " +
+        (points[(checkpoint.version === 2 ? checkpoint.stage : legacy[checkpoint.stage]) - 1]?.name ||
+          "Sudirman") +
+        ".</p>",
+      [
+        ["Mulai dari awal", () => startGame(null, true)],
+        ["Batal", back],
+      ],
+    );
+  else startGame(null, true);
+};
+$("resume").onclick = () => startGame(checkpoint);
+$("inspect").onclick = inspect;
+$("leads").onclick = ledger;
+$("bait").onclick = decoy;
+$("map").onclick = () => pauseGame(true);
+$("pause").onclick = () => pauseGame();
+document.addEventListener("pointerlockchange", () => {
+  let locked = !!document.pointerLockElement;
+  if (!locked && wasLocked && state === "play" && !mobile) pauseGame();
+  wasLocked = locked;
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && state === "play") pauseGame();
+  mix();
+});
+window.addEventListener("blur", () => {
+  if (state === "play") pauseGame();
+});
+document.addEventListener("contextmenu", (e) => e.preventDefault());
+document.addEventListener("keydown", (e) => {
+  if (e.repeat) return;
+  let k = e.code;
+  if (state === "film" && ["Escape", "Space", "Enter"].includes(k)) {
+    e.preventDefault();
+    finishFilm();
+    return;
+  }
+  if (state !== "play") {
+    if (
+      (k === "Escape" && !$("overlay").hidden && !$("close").hidden) ||
+      (k === "KeyM" && modal === "map")
+    )
+      back();
+    return;
+  }
+  e.preventDefault();
+  keys.add(k);
+  if (k === "Escape" || k === "KeyP") pauseGame();
+  if (k === "KeyM") pauseGame(true);
+  if (k === "KeyR") reload();
+  if (k === "KeyQ") swap();
+  if (k === "KeyT") decoy();
+  if (k === "KeyJ") journal();
+  if (k === "KeyN") ledger();
+  if (k === "KeyG") inspect();
+  if (k === "Digit0") swap(9);
+  if (k === "KeyV") swap(10);
+  if (k === "KeyB") armory();
+  if (k === "KeyF") slash();
+  if (k === "KeyX") turnAround();
+  if (k === "KeyH") heal();
+  if (k === "Space") dash();
+  if (/^Digit[1-9]$/.test(k)) swap(+k[5] - 1);
+});
+document.addEventListener("keyup", (e) => keys.delete(e.code));
+let prevTap = 0;
+function turnAround() {
+  g.yaw += PI;
+  g.pitch = 0;
+}
+function look(dx, dy, touch = false) {
+  let rate = opt.sens * 0.000021 * (touch ? 2.1 : 1) * (1 - g.zoom * 0.47);
+  g.yaw -= dx * rate;
+  g.pitch = clamp(g.pitch - dy * rate, -1.19, 1.19);
+}
+document.addEventListener("mousemove", (e) => {
+  if (
+    state === "play" &&
+    !mobile &&
+    (document.pointerLockElement || e.buttons || !renderer.domElement.requestPointerLock)
+  )
+    look(e.movementX, e.movementY);
+});
+document.addEventListener(
+  "pointerdown",
+  (e) => {
+    if (e.pointerType === "touch" && !mobile) {
+      mobile = true;
+      document.body.classList.add("mobile");
+    }
+    if (state !== "play") return;
+    let id = e.target.closest("button")?.id;
+    if (id === "bait" || id === "leads" || id === "inspect") return;
+    if (g.shock || id === "pause" || id === "map" || e.target.closest("#ammo")) return;
+    e.preventDefault();
+    if (e.pointerType === "mouse" && !mobile) {
+      lock();
+      if (e.button === 0) {
+        shooting = true;
+        shoot();
+      }
+      if (e.button === 2) {
+        if (isBlade(g.slot)) guard();
+        else aiming = true;
+      }
+      return;
+    }
+    let act = { swap: () => swap(), heal, reload, melee: slash, dash }[id];
+    if (act) {
+      act();
+      return;
+    }
+    let type = id === "fire" ? "fire" : e.clientX < innerWidth * 0.42 ? "move" : "look";
+    let ptr = { type, x: e.clientX, y: e.clientY, moved: 0 };
+    if (type === "look" && performance.now() - prevTap < 285 && prevTap > 0) {
+      turnAround();
+      ptr.moved = 100;
+      prevTap = 0;
+    }
+    if (type === "fire") {
+      shooting = true;
+      $("fire").classList.add("pressed");
+      aimAssist(0.03);
+      shoot();
+    }
+    if (type === "move") {
+      let b = $("stick").getBoundingClientRect();
+      if (
+        Math.abs(ptr.x - b.x - b.width / 2) < b.width &&
+        Math.abs(ptr.y - b.y - b.height / 2) < b.height
+      ) {
+        ptr.x = b.x + b.width / 2;
+        ptr.y = b.y + b.height / 2;
+        stick(e, ptr);
+      }
+    }
+    pointers.set(e.pointerId, ptr);
+  },
+  { passive: false },
+);
+function stick(e, p) {
+  let r = $("stick").offsetWidth * 0.39,
+    x = (e.clientX - p.x) / r,
+    y = (e.clientY - p.y) / r,
+    l = Math.max(1, Math.hypot(x, y));
+  joy.x = x / l;
+  joy.y = y / l;
+  $("stick").firstChild.style.transform = "translate(" + r * joy.x + "px," + r * joy.y + "px)";
+}
+document.addEventListener("pointermove", (e) => {
+  let ptr = pointers.get(e.pointerId);
+  if (!ptr || state !== "play") return;
+  if (ptr.type === "move") stick(e, ptr);
+  else {
+    ptr.moved += Math.hypot(e.clientX - ptr.x, e.clientY - ptr.y);
+    look(e.clientX - ptr.x, e.clientY - ptr.y, true);
+    ptr.x = e.clientX;
+    ptr.y = e.clientY;
+  }
+});
+function release(e) {
+  if (e.pointerType === "mouse") {
+    if (!e.button) shooting = false;
+    if (e.button === 2) aiming = false;
+  }
+  let p = pointers.get(e.pointerId);
+  if (!p) return;
+  if (p.type === "look" && p.moved < 8) prevTap = performance.now();
+  if (p.type === "fire") {
+    shooting = false;
+    $("fire").classList.remove("pressed");
+  }
+  if (p.type === "move") {
+    joy.x = joy.y = 0;
+    $("stick").firstChild.style.transform = "none";
+  }
+  pointers.delete(e.pointerId);
+}
+document.addEventListener("pointerup", release);
+document.addEventListener("pointercancel", release);
+document.addEventListener("wheel", (e) => {
+  if (state === "play") swap(cycleWeapon(e.deltaY > 0 ? 1 : -1));
+});

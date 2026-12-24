@@ -149,7 +149,7 @@
         <button id="btn-start" class="btn-enter" type="button">
           MASUK BANGSAL 13
         </button>
-        <p class="start-hint">geser layar untuk jalan • tahan sight-jack untuk intip matanya • pasang 3 sekring lalu buka lift</p>
+        <p class="start-hint">pasang 3 sekring dan buka lift • saat dikejar, tahan sight-jack lalu lepas saat tombol hijau</p>
       </div>
     </section>
 
@@ -165,8 +165,9 @@
           <ul class="cn-list">
             <li><strong>sight-jack (tahan / spasi):</strong> lihat koridor langsung dari mata suster ngesot yang merayap. kalau punggungmu tampak di layar merah, dia sudah tepat di belakangmu.</li>
             <li class="blood">jangan tahan sight-jack terlalu lama. tautan optik membuat dia merasakan arahmu.</li>
-            <li><strong>sembunyi (e / tombol aksi):</strong> masuk ke balik tirai sebelum dia melihatmu. kamu tetap bisa menahan sight-jack dari dalam tirai.</li>
-            <li><strong>3 sekring listrik:</strong> tahan 2 detik untuk menyambung. percikannya memancing dia mendekat.</li>
+            <li><strong>sembunyi (e / tombol aksi):</strong> gunakan tirai atau troli linen. makin sering dipakai, makin cepat ia memeriksa tempat itu. cari tangga di barat laut untuk rute lain.</li>
+            <li><strong>balik tautan:</strong> saat suster dekat, tahan sight-jack lalu lepas saat muncul “lepas sekarang”. dia buta beberapa detik. isi ulang di sekring. tiap kali dia pulih lebih cepat.</li>
+            <li><strong>3 sekring listrik:</strong> tahan 2 detik untuk menyambung. setiap berkas memberi satu isolasi peredam percikan. bel lift tetap berbunyi. bawa ketiganya dalam satu giliran untuk membuka ending arsip di mode normal.</li>
           </ul>
           <p id="help-lore-progress" class="cn-sign">rekam medis ditemukan: 0/3</p>
         </div>
@@ -223,13 +224,19 @@
   </div>
 
   <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/knocks.js" defer></script>
+  <script src="../shared/audio/bangsal.js" defer></script>
+  <script src="../shared/audio/foley.js" defer></script>
+  <script src="../shared/audio/presence.js" defer></script>
+  <script src="../shared/soundscape.js" data-presence="rantai" data-volume="0.26" data-rate="1" data-cutoff="6600" data-clips="kain kertas kunci" defer></script>
   <script src="../shared/horror-audio-pro.js" defer></script>
   <script src="../shared/horror-mic.js" defer></script>
   <script src="../shared/horror-gyro.js" defer></script>
-  <script src="../shared/horror-artisanal.js" defer></script>
+  <script src="../shared/horror-artisanal.js" data-encounter="8" defer></script>
   <script src="../shared/horror-share.js" defer></script>
   <script src="../shared/warungindie-sdk.js" defer></script>
   <script src="audio.js" defer></script>
+  <script src="../shared/events.js" data-title="08" defer></script>
   <script src="game.js" defer></script>
   <script>window.addEventListener('DOMContentLoaded',function(){if(window.HorrorShare)HorrorShare.attachAuto({"title":"SIGHT-JACK: BANGSAL 13","code":"ARSIP #08","ghostKind":"kuntilanak","storageKey":"sightjack_rs13_v1"});});</script>
   <script defer src="../../warungindie-bridge.js"></script>

@@ -98,7 +98,7 @@
   };
 
   var HANDOVER_LOGS = [
-    { time: 0, text: '00:00 — semua enam loker sudah kukunci sebelum pulang. suhu stabil di -4.2°c. jangan biarkan lampu mati terlalu lama.' },
+    { time: 0, text: '00:00 — tadi sore kulaporkan satu sensor rusak. kepala jaga mencoret nomor lokernya. jangan percaya suhu saja. — danu' },
     { time: 30, text: 'catatan tambahan: salah satu loker di daftar tertulis kosong. kalau terdengar tetesan air di wastafel, itu cuma kran tua. bedakan dengan suara kuku menggaruk baja.' },
     { time: 90, text: 'kalau loker mulai digedor dari dalam, jangan buka. pilih nomor lokernya lalu tahan kunci paksa sampai grendel masuk penuh.' },
     { time: 160, text: 'jam 02:40 kemarin aku sempat melihat mata jenazah bergerak waktu menyingkap kafan. aku tidak sempat lapor ke kepala jaga.', red: true }
@@ -383,7 +383,7 @@
   function updateStartMemory() {
     var msg = '';
     if (saveData.wins > 0) {
-      msg = 'catatan rsud: ' + saveData.casesSolved + ' kasus tersegel (' + saveData.endings.length + '/3 ending). loker 04 masih dingin.';
+      msg = 'catatan rsud: ' + saveData.casesSolved + ' kasus tersegel (' + saveData.endings.length + '/4 ending). loker 04 masih dingin.';
     } else if (saveData.deaths > 0) {
       msg = saveData.deaths + ' petugas shift malam sebelumnya tidak pernah mengisi absen pukul 05:00.';
     } else {
@@ -396,7 +396,7 @@
     elReturnMem.hidden = !msg;
 
     if (saveData.wins > 0 || saveData.deaths > 0) {
-      elStartStats.textContent = 'selesai: ' + saveData.wins + ' • gagal: ' + saveData.deaths + ' • ending: ' + saveData.endings.length + '/3';
+      elStartStats.textContent = 'selesai: ' + saveData.wins + ' • gagal: ' + saveData.deaths + ' • ending: ' + saveData.endings.length + '/4';
     }
   }
 
@@ -415,7 +415,48 @@
   }
 
   // ==================== NEW SHIFT GENERATION ====================
+  var trace=document.getElementById('trace'), rune=document.getElementById('rune');
+  var remedies=['simpul','koin','paku'];
+  var marks=[
+    {sign:'Dua garis melilit. Seratnya masuk ke dalam kulit.',key:'simpul'},
+    {sign:'Lingkaran hijau. Ada angka seratus terbalik.',key:'koin'},
+    {sign:'Satu lubang berkarat. Ujungnya masih tajam.',key:'paku'}
+  ];
+  var normalFindings=['Memar di bawah dagu. Bekas selang napas.','Bekas plester infus. Masih lengket.','Kulit mengeras. Ada pasir di sela jari.'];
+  function examine(zone){
+    if(state.phase!=='playing'||state.scanAction||state.paused||state.sealOpen||state.dossierOpen||state.bang||state.viewMode!=='inspect')return;
+    var lk=state.lockers[state.activeLocker];
+    if(!lk.checkedTag||lk.isEmpty)return;
+    if(!lk.examined)lk.examined=[];
+    var fresh=!lk.examined.includes(zone);
+    if(fresh)lk.examined.push(zone);
+    if(lk.isPossessed&&zone===state.traceZone){
+      lk.marked=true;
+      if(fresh) {
+        state.calm=Math.max(1,state.calm-(state.nightmare?12:5));
+        state.nextBangTimer=Math.min(state.nextBangTimer,6);
+        Audio.playSteelTap();
+      }
+      setCaption(marks[state.traceType].sign+' Pak Danu berpesan, “Ikat pakai benda yang meninggalkan bekas itu.”','anomaly',8);
+    }else if(lk.isPossessed){
+      setCaption(['Ada benang mengarah ke leher.','Telapak tangannya membuka. Nadi kiri berdenyut.','Kakinya bergeser sampai tumit membentur baja.'][state.traceZone],'anomaly',4);
+      if(fresh)state.nextBangTimer=Math.max(.6,state.nextBangTimer-1.5);
+    }else if(lk.tagAnomaly&&zone===state.traceZone){
+      setCaption('Lingkaran hitam itu terhapus. Minyak mesin dari pipa pendingin.','calm',4);
+    }else setCaption(normalFindings[zone],'calm',4);
+    refreshUI();
+  }
+  trace.addEventListener('click',function(e){if(e.target.dataset.zone!==undefined)examine(Number(e.target.dataset.zone));});
   function generateShift() {
+    window.Malam?.begin();
+    state.nightmare=!!window.Malam?.nightmare;
+    state.plus=!!window.Malam?.plus;
+    state.transfer=null;state.frost=null;
+    state.traceZone=Math.floor(Math.random()*3);
+    state.traceType=Math.floor(Math.random()*marks.length);
+    rune.value='-1';
+    state.winEndingId='tersegel';
+    trace.hidden=true;
     var cases = shuffle(CASE_POOL).slice(0, 5);
     // Pick 1 empty locker (often Locker 04 or random among 0..5) and 1 possessed occupied locker
     state.emptyIdx = Math.random() < 0.45 ? 3 : Math.floor(Math.random() * 6);
@@ -428,6 +469,9 @@
     if (occupiedIndices.indexOf(3) !== -1 && Math.random() < 0.35) posIdx = 3;
     state.possessedIdx = posIdx;
 
+    // A failed cooling coil makes one innocent drawer look suspicious.
+    var decoyIdx = occupiedIndices[(occupiedIndices.indexOf(posIdx) + 1 + Math.floor(Math.random() * 4)) % 5];
+    var decoyTag = Math.random() < 0.5 ? 'temp_spike' : 'temp_freeze';
     var tagAnoms = ['temp_spike', 'temp_freeze', 'blood_tag'];
     var shroudAnoms = ['eyes_open', 'wet_breath'];
     var chosenTag = tagAnoms[Math.floor(Math.random() * tagAnoms.length)];
@@ -463,9 +507,10 @@
       } else {
         var c = cases[cPtr++];
         var baseTemp = Number((-4.6 + Math.random() * 1.4).toFixed(1));
+        var tag = isPoss ? chosenTag : (idx === decoyIdx ? decoyTag : null);
         var dispTemp = baseTemp;
-        if (isPoss && chosenTag === 'temp_spike') dispTemp = 2.6;
-        else if (isPoss && chosenTag === 'temp_freeze') dispTemp = -11.4;
+        if (tag === 'temp_spike') dispTemp = 2.6;
+        else if (tag === 'temp_freeze') dispTemp = -11.4;
 
         state.lockers.push({
           idx: idx,
@@ -479,7 +524,7 @@
           tod: (isPoss && chosenTag === 'blood_tag') ? '05:00 wib (belum selesai)' : c.tod,
           temp: dispTemp,
           archetype: isPoss ? chosenArchetype : (idx % 2 === 0 ? 'corpse' : 'pocong'),
-          tagAnomaly: isPoss ? chosenTag : null,
+          tagAnomaly: tag,
           shroudAnomaly: isPoss ? chosenShroud : null,
           kamperAnomaly: isPoss ? 'kamper_recoil' : null,
           checkedTag: false,
@@ -517,6 +562,21 @@
     state.shroudPeel = 0;
     state.discoveredClues = [];
     state.foundDanuBadge = false;
+    // Two ordinary admissions share Danu's emergency coolant line. Compare their
+    // death times within the night shift (00:05 follows 23:55).
+    var patients = shuffle(state.lockers.filter(function (lk) { return !lk.isEmpty && !lk.isPossessed; })).slice(0,2);
+    function shiftTime(lk) {
+      var hour=parseInt(lk.tod,10), minute=parseInt(lk.tod.split(':')[1],10);
+      return (hour+(hour<12?24:0))*60+minute;
+    }
+    patients.sort(function (a,b) { return shiftTime(a)-shiftTime(b); });
+    if(state.plus)patients.reverse();
+    state.coolant = {
+      order:patients.map(function(lk){return lk.idx;}),
+      codes:patients.map(function(lk){return lk.rm.slice(-2);}).sort(),
+      step:0, mistakes:0, reserve:false
+    };
+    state.dossierHTML = null;
     state.selectedSealIdx = -1;
     state.scanAction = null;
     state.kamperCd = 0;
@@ -573,7 +633,7 @@
 
     aimBeamAtLocker(0);
     refreshUI();
-    setCaption('shift 00:00 dimulai. satu dari enam loker ini belum benar-benar dingin.', null, 7.0);
+    setCaption(state.nightmare?'Pak Danu menelepon. “Dua bukti dulu. Periksa tubuhnya. Salah ikat, kamu yang menggantikan dia.”':'Pak Danu menelepon. “Satu sensor rusak. Cari dua bukti di loker yang sama. Periksa kulitnya setelah baca label.”', null, 7.0);
     document.title = '00:00 — Kamar Jenazah';
 
     Audio.unlock();
@@ -627,7 +687,8 @@
       tab.classList.toggle('has-anomaly', item.anomaliesFound.length > 0);
       tab.classList.toggle('banging', !!isBanging);
 
-      if (item.isEmpty && item.checkedTag) {
+      if(item.changed)pipEl.textContent='RM?';
+      else if (item.isEmpty && item.checkedTag) {
         pipEl.textContent = state.foundDanuBadge ? 'id!' : 'kos';
       } else {
         var p1 = item.checkedTag ? (item.tagAnomaly ? '!' : 'v') : '.';
@@ -642,6 +703,12 @@
     var busy = !!state.scanAction;
 
     elInspectStrip.hidden = !isOpen;
+    trace.hidden=!isOpen||busy||!lk.checkedTag||lk.isEmpty||!!state.bang;
+    if(!trace.hidden)for(var ti=0;ti<3;ti++) {
+      var zone=trace.children[ti];
+      zone.classList.toggle('seen',!!lk.examined?.includes(ti));
+      zone.classList.toggle('marked',!!lk.marked&&ti===state.traceZone);
+    }
     if (isOpen) {
       elInspectCode.textContent = 'LOKER ' + lk.code;
       elInspectName.textContent = lk.isEmpty
@@ -659,6 +726,10 @@
     icoDrawerClose.hidden = !isOpen;
     lblDrawerMain.textContent = isOpen ? 'TUTUP LOKER' : 'BUKA LOKER';
     var wakingUrgent = isOpen && state.corpseEyeOpen && lk.isPossessed;
+    if(wakingUrgent){
+      var remaining=Math.max(0,(state.hardMode?4.4:5.8)-state.corpseWakeTimer);
+      elInspectStat.textContent='TUTUP • '+remaining.toFixed(1)+' dtk';
+    }
     lblDrawerSub.textContent = wakingUrgent
       ? 'tutup sekarang!'
       : (isOpen ? 'dorong laci ' + lk.code : 'tarik laci ' + lk.code);
@@ -718,10 +789,11 @@
       elBraceBar.style.width = Math.round(state.braceProgress * 100) + '%';
 
       // Seal Button
-      var readySeal = clueN >= 2;
+      var verify=state.transfer&&state.lockers.some(function(row){return row.changed&&(state.plus||row.anomaliesFound.length>=2);});
+      var readySeal = clueN >= 2&&!verify;
       btnSeal.className = 'tac-btn tac-seal' + (readySeal ? '' : ' locked');
       lblSealMain.textContent = 'SEGEL';
-      lblSealSub.textContent = readySeal ? (clueN + '/3 siap') : ('butuh ' + (2 - clueN) + ' bukti');
+      lblSealSub.textContent = verify?'cek ulang RM':readySeal ? (clueN + '/3 siap') : ('butuh ' + (2 - clueN) + ' bukti');
     }
 
     // Threat Strip & Directional Edge Cues
@@ -811,6 +883,37 @@
     refreshUI();
   }
 
+  // Keep observations attached to the patient. The tray number belongs to the room.
+  // A second scan verifies the wristband. Danu's valve order follows the record IDs.
+  function shiftBodies(lk){
+    if(state.phase!=='playing'||state.bang||lk.isEmpty||!lk.isPossessed||
+       lk.anomaliesFound.length<2||state.transfer||lk.checkedKamper)return;
+    var others=state.lockers.filter(function(row){return !row.isEmpty&&row!==lk;});
+    var candidates=others.filter(function(row){return row.checkedTag;});
+    if(!candidates.length)candidates=others;
+    var other=candidates[Math.floor(Math.random()*candidates.length)];
+    var a=lk.idx,b=other.idx;
+    state.transfer={from:a,to:b,rm:lk.rm,time:2.2,verified:0};
+    state.lockers[a]=other;state.lockers[b]=lk;
+    for(var i of [a,b]){
+      var moved=state.lockers[i];
+      moved.idx=i;moved.code='0'+(i+1);moved.changed=true;moved.checkedTag=false;
+    }
+    state.possessedIdx=b;
+    state.coolant.order=state.coolant.order.map(function(n){return n===a?b:n===b?a:n;});
+    state.dossierHTML=null;
+    Audio.playDrawerSlide(true,LOCKER_RECTS[b].pan);
+    state.neonLevel=.08;
+    setCaption('Dua laci bergeser. Cek ulang gelang di 0'+(a+1)+' dan 0'+(b+1)+'. Ingat '+lk.rm+'.','anomaly',7);
+  }
+  window.Malam?.incident?.(function(e){
+    if(state.phase!=='playing'||state.paused||state.bang||state.sealOpen||state.dossierOpen)return;
+    state.frost={idx:e.index%6,time:e.rare?3.6:2,tilt:e.phase};
+    if(e.rare){
+      Audio.playDrawerSlide(false,LOCKER_RECTS[e.index%6].pan);
+      if(state.viewMode==='inspect')state.recoilTimer=.46;
+    }
+  });
   function closeDrawer(silent) {
     if (state.viewMode !== 'inspect') return;
     var lk = state.lockers[state.activeLocker];
@@ -825,12 +928,14 @@
       Audio.playDrawerSlide(false, LOCKER_RECTS[state.activeLocker].pan);
       setCaption('laci ' + lk.code + ' didorong kembali ke dinding pendingin.', null, 4.0);
     }
+    shiftBodies(lk);
     refreshUI();
   }
 
   function recordAnomaly(lk, anomId) {
     if (lk.anomaliesFound.indexOf(anomId) === -1) lk.anomaliesFound.push(anomId);
-    if (state.discoveredClues.indexOf(anomId) === -1) state.discoveredClues.push(anomId);
+    // Only corroborating tests from the same drawer count towards a seal.
+    if (lk.anomaliesFound.length > state.discoveredClues.length) state.discoveredClues = lk.anomaliesFound.slice();
   }
 
   function startVitalOrShroud() {
@@ -876,7 +981,7 @@
         state.foundDanuBadge = true;
         elHandoverDot.hidden = false;
         Audio.playPelogChime(true, 0);
-        setCaption('di sudut belakang laci ' + lk.code + ' ada kartu tanda pengenal milik pak danu. masih basah.', 'anomaly', 7.5);
+        setCaption('kartu pak danu terselip di laci ' + lk.code + '. buka berkas untuk memulihkan jalur pendingin.', 'anomaly', 7.5);
       } else {
         Audio.playSteelTap();
         setCaption('laci ' + lk.code + ' kosong. hanya bekas goresan halus di bagian dalam pintu.', null, 5.0);
@@ -886,6 +991,16 @@
     }
 
     if (act.type === 'vital') {
+      if(lk.changed){
+        lk.changed=false;state.transfer.verified++;
+        Audio.playThermometerClick(false);
+        setCaption('Gelang '+lk.rm+' ditemukan di laci '+lk.code+'. '+(lk.rm===state.transfer.rm?'Ini tubuh yang tadi kau periksa.':'Yang kau cari ada di laci satunya.'),'anomaly',5);
+        if(lk.anomaliesFound.length){
+          lk.checkedTag=true;
+          refreshUI();
+          return;
+        }
+      }
       lk.checkedTag = true;
       if (lk.tagAnomaly) {
         recordAnomaly(lk, lk.tagAnomaly);
@@ -1008,12 +1123,51 @@
   }
 
   // ==================== CLIPBOARD DOSSIER & SEAL MODALS ====================
+  function turnValve(index) {
+    var circuit=state.coolant, lk=state.lockers[index];
+    if (state.phase!=='playing' || state.paused || !state.dossierOpen || !state.foundDanuBadge ||
+        circuit.step>=2 || !lk || lk.isEmpty || !lk.checkedTag) return;
+    if (circuit.order[circuit.step]!==index) {
+      circuit.step=0;
+      circuit.mistakes++;
+      state.calm=Math.max(0,state.calm-10);
+      if (state.bang) state.bang.age = Math.min(state.bang.maxAge-.5,state.bang.age+1.5);
+      else state.nextBangTimer=Math.min(state.nextBangTimer,2.5);
+      closeDossier();
+      setCaption('pipa bergetar. urutan salah. kedua katup menutup lagi.', 'anomaly', 4);
+      Audio.playSteelTap();
+      return;
+    }
+    circuit.step++;
+    if (circuit.step===2) {
+      circuit.reserve=true;
+      state.calm=Math.min(100,state.calm+14);
+      state.kamperCd=0;
+      Audio.playLatchLock(0);
+      elPanelLockers.scrollTop=0;
+    } else Audio.playSteelTap();
+    renderDossier();
+  }
+
   function renderDossier() {
     var clueN = state.discoveredClues.length;
     elClipCount.textContent = clueN + ' / 3';
-    elClipHint.textContent = clueN >= 2 ? 'siap disegel' : 'kumpulkan min. 2 bukti';
+    elClipHint.textContent = clueN >= 2 ? 'siap disegel' : '2 bukti di 1 loker';
 
     var html = '';
+    var circuit=state.coolant;
+    if(state.transfer)html+='<section class="cold-chain"><strong>PINDAH LACI • '+state.transfer.rm+'</strong><p>Periksa ulang gelang 0'+(state.transfer.from+1)+' dan 0'+(state.transfer.to+1)+'. '+state.transfer.verified+'/2 cocok.</p></section>';
+    if (state.foundDanuBadge) {
+      html += '<section class="cold-chain"><strong>KARTU DANU • PENDINGIN CADANGAN</strong>';
+      if (circuit.step===2) {
+        html += '<p>katup terbuka. ' + (circuit.reserve ? 'tekanan akan menahan satu gedoran.' : 'tekanan cadangan habis.') +
+          ' segel dengan 3 bukti untuk membawa pulang arsip danu.</p>';
+      } else {
+        html += '<p>cari dua nomor RM berakhiran <b>' + circuit.codes.join(' dan ') + '</b>. gunakan cek label pada tiap loker. buka katup sesuai urutan waktu wafat, '+(state.plus?'paling akhir':'paling awal')+' dulu. 00:00 sesudah 23:59.</p>' +
+          '<b>' + (circuit.step ? 'katup pertama terbuka • lanjutkan' : '0/2 • salah urutan mengundang gedoran') + '</b>';
+      }
+      html+='</section>';
+    }
     for (var i = 0; i < 6; i++) {
       var lk = state.lockers[i];
       var susp = lk.anomaliesFound.length > 0;
@@ -1043,17 +1197,30 @@
           (!lk.checkedKamper ? 'uji kamper: belum diuji' : (lk.kamperAnomaly ? ANOMALY_DEFS[lk.kamperAnomaly].clipText : 'tidak ada reaksi')) +
           '</li>';
       }
-      html += '</ul></div>';
+      html += '</ul>';
+      if (state.foundDanuBadge && circuit.step<2 && lk.checkedTag && !lk.isEmpty &&
+          !(circuit.step===1 && circuit.order[0]===i)) {
+        html+='<button type="button" class="dos-jump valve" data-valve="'+i+'">BUKA KATUP '+lk.code+'</button>';
+      }
+      html+='</div>';
     }
-    elDossierList.innerHTML = html;
-
-    var jumps = elDossierList.querySelectorAll('[data-jump]');
-    for (var j = 0; j < jumps.length; j++) {
-      jumps[j].addEventListener('click', function () {
-        var target = parseInt(this.getAttribute('data-jump'), 10);
-        closeDossier();
-        selectLocker(target);
+    // The clock updates at 10 Hz. Preserve focus and active taps between changes.
+    if (html!==state.dossierHTML) {
+      state.dossierHTML=html;
+      elDossierList.innerHTML = html;
+      elDossierList.querySelectorAll('[data-valve]').forEach(function (btn) {
+        btn.addEventListener('click',function(){turnValve(Number(btn.dataset.valve));});
       });
+
+      var jumps = elDossierList.querySelectorAll('[data-jump]');
+      for (var j = 0; j < jumps.length; j++) {
+        jumps[j].addEventListener('click', function () {
+          var target = parseInt(this.getAttribute('data-jump'), 10);
+          closeDossier();
+          selectLocker(target);
+        });
+      }
+
     }
 
     // Handover Log Notes
@@ -1065,7 +1232,7 @@
       }
     }
     if (state.foundDanuBadge) {
-      hHtml += '<li class="red-ink">catatan di balik kartu pengenal pak danu (ditemukan di loker 0' + (state.emptyIdx + 1) + '): "aku tidak pulang. aku ditarik masuk waktu mengunci loker yang salah. segel yang suhu dan matanya berubah sebelum 05:00."</li>';
+      hHtml += '<li class="red-ink">catatan di balik kartu pengenal pak danu (ditemukan di loker 0' + (state.emptyIdx + 1) + '): "aku tidak pulang. aku ditarik masuk waktu mengunci loker yang salah. periksa juga kafan dan kamper sebelum 05:00."</li>';
     }
     elHandoverList.innerHTML = hHtml;
 
@@ -1087,21 +1254,21 @@
 
   function openSealModal() {
     if (state.phase !== 'playing' || state.paused) return;
+    if(state.transfer&&state.lockers.some(function(l){return l.changed&&(state.plus||l.anomaliesFound.length>=2);})){
+      var remaining=state.lockers.filter(function(l){return l.changed;}).map(function(l){return l.code;});
+      setCaption('Nomor gelang berubah. Cek label '+(state.plus?'keduanya di ':'di ')+remaining.join(' dan ')+'. Cari '+state.transfer.rm+'.','anomaly',6);
+      return;
+    }
     if (state.discoveredClues.length < 2) {
       setCaption('belum cukup bukti. kumpulkan minimal dua bukti anomali sebelum menyegel loker.', null, 5.0);
       Audio.playSteelTap();
       return;
     }
     state.sealOpen = true;
-    var bestIdx = -1;
-    var bestAnom = -1;
-    for (var i = 0; i < 6; i++) {
-      if (!state.lockers[i].isEmpty && state.lockers[i].anomaliesFound.length > bestAnom) {
-        bestAnom = state.lockers[i].anomaliesFound.length;
-        bestIdx = i;
-      }
-    }
-    state.selectedSealIdx = bestIdx;
+    rune.value='-1';
+    rune.options[0].textContent=state.nightmare?'Wajib pilih ikatan':'Segel biasa';
+    btnConfirmSeal.textContent = 'PILIH LOKER';
+    state.selectedSealIdx = -1;
     renderSealOptions();
     elModalSeal.hidden = false;
     Audio.playPelogChime(false, 0);
@@ -1112,18 +1279,22 @@
     for (var i = 0; i < 6; i++) {
       var lk = state.lockers[i];
       if (lk.isEmpty) continue;
-      var cnt = lk.anomaliesFound.length;
+      var cnt = lk.changed?0:lk.anomaliesFound.length;
       var sel = i === state.selectedSealIdx;
       html += '<button type="button" class="seal-opt' + (sel ? ' selected' : '') + '" data-seal="' + i + '">';
       html += '<div class="seal-opt-info">';
       html += '<strong>LOKER ' + lk.code + ' — ' + (lk.checkedTag ? lk.name : 'belum dicek') + '</strong>';
-      html += '<span>' + (cnt > 0 ? cnt + ' bukti anomali tercatat' : 'belum ada anomali') + '</span>';
+      html += '<span>' + (cnt > 0 ? lk.anomaliesFound.map(function (id) { return id === 'kamper_recoil' ? 'kamper' : (id === 'wet_breath' || id === 'eyes_open' ? 'kafan' : 'label & suhu'); }).join(' + ') : 'belum ada anomali') + '</span>';
       html += '</div>';
       html += '<span class="seal-opt-badge' + (cnt > 0 ? ' hot' : '') + '">' + cnt + ' BUKTI</span>';
       html += '</button>';
     }
     elSealOptions.innerHTML = html;
     btnConfirmSeal.disabled = state.selectedSealIdx < 0;
+    if (!btnConfirmSeal.disabled) {
+      var selected = state.lockers[state.selectedSealIdx];
+      btnConfirmSeal.textContent = (selected.anomaliesFound.length < 2 ? 'BUKTI KURANG • ' : '') + 'SEGEL LOKER ' + selected.code;
+    }
 
     var opts = elSealOptions.querySelectorAll('[data-seal]');
     for (var k = 0; k < opts.length; k++) {
@@ -1141,16 +1312,25 @@
   }
 
   function confirmSeal() {
-    if (state.selectedSealIdx < 0 || state.phase !== 'playing') return;
+    if (!state.sealOpen || state.paused || state.selectedSealIdx < 0 || state.phase !== 'playing') return;
     var chosen = state.selectedSealIdx;
+    var binding=Number(rune.value);
+    if((binding!==-1&&!state.lockers[chosen].marked)||(binding===-1&&state.nightmare)) {
+      closeSealModal();
+      setCaption('Periksa leher, nadi, atau tumit setelah membaca label. Cari bekas di kulit lalu pilih benda yang cocok saat menyegel.','anomaly',7);
+      return;
+    }
     closeSealModal();
     closeDossier();
     state.bang = null;
     clearEdges();
     elThreatStrip.hidden = true;
 
-    if (chosen === state.possessedIdx) {
-      var endingId = (state.foundDanuBadge && state.discoveredClues.length >= 3) ? 'arsip_04' : 'tersegel';
+    if(chosen===state.possessedIdx && binding!==-1){
+      if(binding===state.traceType)startVictoryClimax('nama_pulang');
+      else triggerDreadJump('SALAH IKAT','Di bawah kulitmu muncul bekas '+remedies[state.traceType]+'. Suara Pak Danu sekarang keluar dari mulutmu.',state.lockers[chosen].archetype,'binding');
+    } else if (chosen === state.possessedIdx) {
+      var endingId = (state.coolant.step===2 && state.discoveredClues.length >= 3) ? 'arsip_04' : 'tersegel';
       startVictoryClimax(endingId);
     } else {
       var trueLk = state.lockers[state.possessedIdx];
@@ -1192,6 +1372,7 @@
       state.beamY = state.targetBeamY = sr.y + sr.h * 0.5;
     }
 
+    trace.hidden=true;
     state.phase = 'climax_dread';
     state.climaxTimer = 0;
     state.climaxDuration = 0.36; // Exact 0.35s vacuum dread-beat!
@@ -1205,6 +1386,7 @@
   }
 
   function startVictoryClimax(endingId) {
+    trace.hidden=true;
     closeDossier();
     closeSealModal();
     stopBrace();
@@ -1216,6 +1398,7 @@
     elModalPause.hidden = true;
     clearEdges();
 
+    elMorgueDeck.hidden = true;
     state.phase = 'climax_win';
     state.climaxTimer = 0;
     state.climaxDuration = 2.6;
@@ -1239,6 +1422,7 @@
   }
 
   function showGameOverScreen() {
+    window.Malam?.end();
     state.phase = 'gameover';
     saveData.deaths++;
     persistSave(saveData);
@@ -1268,6 +1452,7 @@
   }
 
   function showVictoryScreen() {
+    window.Malam?.end();
     state.phase = 'victory';
     saveData.wins++;
     if (state.winEndingId !== 'subuh_sunyi') saveData.casesSolved++;
@@ -1280,17 +1465,20 @@
 
     var trueLk = state.lockers[state.possessedIdx];
     var titleMap = {
+      nama_pulang:'NAMA YANG PULANG',
       tersegel: 'LOKER TERSEGEL',
       arsip_04: 'ARSIP PAK DANU',
       subuh_sunyi: 'SUBUH YANG SUNYI'
     };
     var descMap = {
+      nama_pulang:'Bekas '+remedies[state.traceType]+' memudar. Pagi itu keluarga '+trueLk.name+' datang membawa pakaian ganti. Untuk pertama kalinya sejak kau bekerja di sini, nomor di gelang jenazah cocok dengan surat kematian. Di baliknya ada namamu, dicoret dua kali.',
       tersegel: 'loker ' + trueLk.code + ' berhasil disegel sebelum pukul 05:00. saat petugas shift pagi masuk, termometer kembali stabil di -4.2°c.',
-      arsip_04: 'kartu pengenal pak danu kau serahkan bersama berkas loker ' + trueLk.code + '. ruang pendingin akhirnya dikosongkan pagi itu.',
+      arsip_04: 'selembar surat jatuh dari pipa yang kau buka. pak danu meninggalkan nama petugas yang mengubah label loker ' + trueLk.code + '. kau menyerahkan surat itu bersama kartunya.',
       subuh_sunyi: 'kamu bertahan menahan pintu baja hingga adzan subuh berkumandang. saat petugas pagi membuka loker ' + trueLk.code + ', laci di dalamnya kosong dan basah.'
     };
 
     var kickerMap = {
+      nama_pulang:'BERITA ACARA • IDENTITAS DIPULIHKAN',
       tersegel: formatShiftClock(state.shiftMinutes) + ' WIB — LOKER TERKUNCI',
       arsip_04: formatShiftClock(state.shiftMinutes) + ' WIB — ARSIP RSUD MELATI',
       subuh_sunyi: '05:00 WIB — ADZAN SUBUH'
@@ -1298,6 +1486,8 @@
     elWinKicker.textContent = kickerMap[state.winEndingId] || (formatShiftClock(state.shiftMinutes) + ' WIB — RSUD MELATI');
     elWinTitle.textContent = titleMap[state.winEndingId] || 'SHIFT SELESAI';
     elWinDesc.textContent = descMap[state.winEndingId] || descMap.tersegel;
+    if(state.transfer&&state.winEndingId!=='subuh_sunyi')elWinDesc.textContent+=' Petugas pagi menghitung gelang '+state.transfer.rm+' dua kali. Di laci lama masih ada bekas tubuh yang hangat.';
+    else if(trueLk.checkedKamper&&state.winEndingId!=='subuh_sunyi')elWinDesc.textContent+=' Kapur di rel laci retak tepat di tempat tubuh itu mencoba berpindah.';
 
     elWinReport.innerHTML =
       '<div><strong>KASUS:</strong> LOKER ' + trueLk.code + ' — ' + trueLk.name + '</div>' +
@@ -1305,6 +1495,7 @@
       '<div><strong>MODE:</strong> ' + (state.hardMode ? 'malam jumat (hard)' : 'shift biasa') + ' • <strong>KUNCI PAKSA:</strong> ' + state.bracesDone + 'x</div>';
 
     var endDefs = [
+      {id:'nama_pulang',lbl:'NAMA PULANG'},
       { id: 'tersegel', lbl: 'TERSEGEL' },
       { id: 'arsip_04', lbl: 'ARSIP 04' },
       { id: 'subuh_sunyi', lbl: 'SUBUH SUNYI' }
@@ -1315,7 +1506,7 @@
       eHtml += '<span class="ending-chip' + (got ? ' got' : '') + '">' + (got ? '+ ' : '- ') + endDefs[i].lbl + '</span>';
     }
     elWinEndings.innerHTML = eHtml;
-    elWinStats.textContent = 'shift selesai: ' + saveData.wins + ' • ending: ' + saveData.endings.length + '/3';
+    elWinStats.textContent = 'shift selesai: ' + saveData.wins + ' • ending: ' + saveData.endings.length + '/4';
 
     elHudTop.hidden = true;
     elMorgueDeck.hidden = true;
@@ -1375,6 +1566,8 @@
 
     if (state.phase !== 'playing' || state.paused) return;
 
+    if(state.transfer)state.transfer.time=Math.max(0,state.transfer.time-dt);
+    if(state.frost&&(state.frost.time-=dt)<=0)state.frost=null;
     // Shift clock progression (00:00 -> 05:00 = 300 minutes over ~3.8 min normal, ~3.0 min hard)
     var rate = state.hardMode ? 1.62 : 1.28;
     state.shiftMinutes += dt * rate;
@@ -1499,8 +1692,13 @@
 
     // Locker Banging Director
     if (!state.bang) {
-      state.nextBangTimer -= dt;
-      if (state.nextBangTimer <= 0) {
+      state.nextBangTimer -= dt*(state.nightmare?1.35:1);
+      if (state.nextBangTimer <= 0 && state.coolant.reserve) {
+        state.coolant.reserve=false;
+        state.nextBangTimer=state.hardMode ? 13 : 19;
+        Audio.playLatchLock(0);
+        setCaption('satu gedoran tertahan tekanan pipa. dari ruang mesin, pak danu berbisik terima kasih.', 'calm', 5);
+      } else if (state.nextBangTimer <= 0) {
         // Pick a closed locker (prefer possessed locker 55%, else any other closed locker)
         var candidate = state.possessedIdx;
         if ((state.viewMode === 'inspect' && state.activeLocker === candidate) || Math.random() < 0.45) {
@@ -1686,6 +1884,50 @@
   }
 
   // -------------------- VIEW A: MORTUARY FREEZER WALL (LOKER 01-06) --------------------
+  // Each hatch has its own brushed finish, oxidation and rubber seal. Bake once.
+  var hatchWear = LOCKER_RECTS.map(function(rect, index) {
+    var surface = document.createElement('canvas');
+    surface.width = rect.w; surface.height = rect.h;
+    var g = surface.getContext('2d'), w = rect.w, h = rect.h;
+    var seed = 1337+index;
+    function patina() { seed = seed * 16807 % 2147483647; return seed / 2147483647; }
+    var metal = g.createLinearGradient(0,0,w,h*.26);
+    metal.addColorStop(0,'rgba(5,15,17,.62)');
+    metal.addColorStop(.14,'rgba(222,237,231,.22)');
+    metal.addColorStop(.34,'rgba(59,86,87,.24)');
+    metal.addColorStop(.46,'rgba(7,22,23,.38)');
+    metal.addColorStop(.76,'rgba(193,214,188,.18)');
+    metal.addColorStop(1,'rgba(6,15,19,.63)');
+    g.fillStyle=metal;g.fillRect(0,0,w,h);
+    g.lineWidth=1;
+    g.strokeStyle='#21292c';g.strokeRect(2.5,2.5,w-5,h-5);
+    g.strokeStyle='#8a978d';g.strokeRect(3.5,3.5,w-7,h-7);
+    g.fillStyle='#202627';g.fillRect(6,h-18,w-16,1);
+    g.fillStyle='#86958f';g.fillRect(6,h-17,w-16,1);
+    for(var j=0;j<3;j++){
+      g.fillStyle='#262f2d';g.fillRect(0,11+j*21,6,8);
+      g.fillStyle='#919b92';g.fillRect(1,11+j*21,3,7);
+      g.fillStyle='#455053';g.fillRect(1,14+j*21,4,1);
+    }
+    for(var seam=0;seam<470;seam++) {
+      var x = patina()*w, y = patina()*h;
+      g.fillStyle=patina()<.55?'rgba(255,251,218,.10)':'rgba(25,21,15,.13)';
+      g.fillRect(x,y,1+patina()*13,.55);
+      if (x<7 || y>h-9 || x>w-13) {
+        g.fillStyle=patina()<.65?'rgba(61,24,13,.51)':'rgba(127,71,32,.58)';
+        g.fillRect(x,y,patina()*2+.5,patina()*3);
+      }
+    }
+    var scarX = 22 + patina()*21;
+    for(var scratch=0;scratch<(index%3===1 ? 1 : 4);scratch++){
+      var sx = scarX+scratch*3;
+      g.strokeStyle='rgba(40,16,11,.50)';g.lineWidth=1.15;
+      g.beginPath();g.moveTo(sx,26+patina()*4);
+      g.quadraticCurveTo(sx-1,38,sx+(index%2 ? 4 : -6),39+patina()*12);g.stroke();
+    }
+    return surface;
+  });
+
   function drawWallView(c, t, ut6, emissiveBoxes) {
     // Tiled mortuary back wall + damp ceiling plaster
     c.drawImage(texTile, 0, 0);
@@ -1735,6 +1977,34 @@
     c.fillText(state.roomTemp.toFixed(1) + 'C', 166, 70);
     emissiveBoxes.push({ x: 159, y: 58, w: 58, h: 18, boost: 0.65 });
 
+    // Exposed return pipes, wet brass valves and a stained warning placard.
+    c.save();
+    for (var pipe=0;pipe<2;pipe++) {
+      var pipeX=pipe ? 230 : 6;
+      c.fillStyle='#101718';c.fillRect(pipeX-1,51,9,211);
+      c.fillStyle='#65574a';c.fillRect(pipeX,51,5,207);
+      c.fillStyle='#a09579';c.fillRect(pipeX+1,51,1,205);
+      for(var ring=0;ring<5;ring++){
+        c.fillStyle='#34312b';c.fillRect(pipeX-2,67+ring*41,9,6);
+        c.fillStyle='#897964';c.fillRect(pipeX-2,68+ring*41,9,1);
+      }
+      c.strokeStyle='#752e23';c.lineWidth=2;
+      c.beginPath();c.arc(pipeX+2,188,6,0,Math.PI*2);c.stroke();
+    }
+    c.translate(121,67);c.rotate(-.048);
+    c.fillStyle='#201c18';c.fillRect(-23,-10,49,23);
+    c.fillStyle='#b0a389';c.fillRect(-24,-11,48,21);
+    c.fillStyle='#70241a';c.fillRect(-22,-9,44,7);
+    c.textAlign='center';c.font='bold 6px monospace';
+    c.fillStyle='#e7d4b2';c.fillText('PERINGATAN',0,-4);
+    c.fillStyle='#362c26';c.fillText('TUTUP RAPAT',0,6);
+    c.restore();
+    if (tubeOn) {
+      var haze=c.createRadialGradient(120,23,2,120,23,73);
+      haze.addColorStop(0,'rgba(164,228,219,.22)');haze.addColorStop(1,'rgba(32,62,62,0)');
+      c.fillStyle=haze;c.fillRect(47,10,146,81);
+    }
+
     // Stainless-steel cold storage bank recess frame
     c.fillStyle = '#0c1315';
     c.fillRect(14, 86, 212, 158);
@@ -1747,6 +2017,8 @@
       var lk = state.lockers[i];
       var isSel = i === state.activeLocker && state.phase === 'playing';
       var isBang = state.bang && state.bang.lockerIdx === i;
+      var breach=state.phase==='climax_dread'&&i===(state.bang?state.bang.lockerIdx:state.possessedIdx);
+      var forcing=breach?Math.pow(state.climaxTimer/state.climaxDuration,2):0;
 
       var jx = 0, jy = 0;
       if (isBang && state.bang.stage === 'bang') {
@@ -1760,18 +2032,36 @@
       var ry = (r.y + jy) | 0;
 
       // Dark interior gap behind banging locker door!
-      if (isBang) {
+      if (isBang||breach) {
         c.fillStyle = '#020304';
         c.fillRect(r.x, r.y, r.w, r.h);
         // Uncanny shadow eyes peering through slight crack!
-        if (state.bang.stage === 'bang') {
+        if(breach){
+          var face=state.scareArchetype==='pocong'?portraitPocong:portraitCorpse;
+          c.drawImage(face[forcing>.4?1:0],r.x,r.y,r.w,r.h);
+        }else if (state.bang.stage === 'bang') {
           c.drawImage(portraitShadow[Math.floor(ut6 * 2) & 1], 14, 16, 48, 52, r.x + 8, r.y + 8, r.w - 16, r.h - 16);
         }
       }
 
       // Steel panel surface (slightly ajar when banging)
-      var ajar = isBang ? (state.bang.stage === 'bang' ? 5 : 2) : 0;
+      var ajar=breach?Math.round(forcing*r.w*.84):isBang?(state.bang.stage==='bang'?7:2):0;
       c.drawImage(texSteel, (i % 3) * 20, (i > 2 ? 32 : 0), 62, 68, rx - ajar, ry, r.w, r.h);
+
+      c.drawImage(hatchWear[i], rx-ajar, ry);
+      if (isBang) {
+        // Pressure from inside leaves a brief, breath-sized fog patch.
+        var fog=c.createRadialGradient(rx+32,ry+34,1,rx+32,ry+34,20+Math.sin(t*5)*4);
+        fog.addColorStop(0,'rgba(191,221,213,.43)');fog.addColorStop(1,'rgba(142,197,198,0)');
+        c.fillStyle=fog;c.fillRect(rx+8,ry+10,48,48);
+      }
+      // Droplets gather around the rubber seal and creep down the steel.
+      for(var bead=0;bead<5;bead++) {
+        var bx=rx-ajar+10+(bead*13+i*7)%38;
+        var by=ry+5+((t*(1.4+bead*.6)+i*17+bead*29)%52);
+        c.fillStyle='rgba(12,32,36,.29)';c.fillRect(bx,by,1,6);
+        c.fillStyle='rgba(188,215,221,.65)';c.fillRect(bx,by+6,1,1);
+      }
 
       // Bevel highlights & frosty condensation streaks
       var isSealedWin = state.phase === 'climax_win' && i === state.possessedIdx;
@@ -1797,8 +2087,11 @@
       c.fillStyle = lk && lk.checkedTag ? '#c4bca6' : '#586464';
       c.fillRect(rx - ajar + 32, ry + 8, 22, 10);
       if (lk && lk.anomaliesFound.length > 0) {
-        c.fillStyle = '#9e1c24';
-        c.fillRect(rx - ajar + 34, ry + 11, 16, 3);
+        // Handwritten tally of corroborating tests, visible from the wall.
+        c.fillStyle = lk.anomaliesFound.length > 1 ? '#9e1c24' : '#713f08';
+        for (var mark = 0; mark < lk.anomaliesFound.length; mark++) {
+          c.fillRect(rx - ajar + 36 + mark * 5, ry + 10, 2, 6);
+        }
       }
 
       // Heavy Industrial Chrome Latch Handle (right side of door)
@@ -1807,24 +2100,58 @@
       c.fillStyle = isBang ? '#c44a54' : '#7b8f91';
       c.fillRect(rx - ajar + r.w - 10, ry + 28, 3, 18);
 
-      // Articulated crooked pale fingers prying the right seam when banging!
-      if (isBang && state.bang.stage === 'bang') {
-        var fX = r.x + r.w - 4;
-        var fY = r.y + 30 + Math.sin(ut6 * 14) * 2;
-        c.fillStyle = '#070a0b';
-        c.fillRect(fX - 2, fY - 1, 7, 16);
-        c.fillStyle = '#a4b4b0';
-        c.fillRect(fX - 1, fY, 5, 3);
-        c.fillRect(fX - 2, fY + 4, 6, 3);
-        c.fillRect(fX - 1, fY + 8, 5, 3);
-        c.fillStyle = '#232026'; // cyanotic nails
-        c.fillRect(fX - 1, fY, 2, 2);
-        c.fillRect(fX - 2, fY + 4, 2, 2);
+      c.fillStyle = '#0a1316'; c.fillRect(rx-ajar+r.w-20,ry+32,12,13);
+      c.fillStyle = '#546060'; c.fillRect(rx-ajar+r.w-21,ry+31,13,10);
+      c.fillStyle = '#ced3c4'; c.fillRect(rx-ajar+r.w-21,ry+31,13,1);
+      c.fillStyle = '#182020'; c.fillRect(rx-ajar+r.w-19,ry+34,4,4);
+      c.fillStyle = '#868568'; c.fillRect(rx-ajar+r.w-18,ry+34,1,3);
+      if (lk && lk.checkedTag && !lk.isEmpty) {
+        c.save();
+        c.translate(rx-ajar+r.w-14,ry+40);
+        c.rotate(isBang ? Math.sin(t*17)*.25 : -.12);
+        c.strokeStyle='#4a3727';c.lineWidth=1;
+        c.beginPath();c.moveTo(-2,-3);c.lineTo(-2,10);c.stroke();
+        c.fillStyle='#d1c09e';c.fillRect(-10,8,15,9);
+        c.fillStyle='#50382b';c.fillRect(-8,10,10,1);c.fillRect(-8,12,8,1);
+        c.fillStyle='#822f27';c.fillRect(-8,14,5,1);
+        c.restore();
       }
 
+      if (breach || (isBang&&state.bang.stage==='bang')) {
+        // Four joints curl over the moving steel edge one after the other.
+        var fX=rx-ajar+r.w, fY=ry+22+Math.sin(ut6*14)*1.8;
+        c.save();c.translate(fX,fY);c.lineCap='round';
+        for(var finger=0;finger<4;finger++){
+          var y=finger*4.8, grip=4+Math.sin(finger*.96)*3+forcing*6+Math.sin(t*8+finger)*1.8;
+          c.beginPath();c.moveTo(4,y+3);c.lineTo(1,y);
+          c.quadraticCurveTo(-3,y-2,-grip,y+1);
+          c.strokeStyle='#151917';c.lineWidth=4.7;c.stroke();
+          c.strokeStyle='#909986';c.lineWidth=3.3;c.stroke();
+          c.beginPath();c.moveTo(-grip,y+1);c.lineTo(-grip+1.3,y+.4);
+          c.strokeStyle='#453438';c.lineWidth=2.1;c.stroke();
+        }
+        c.restore();
+      }
+
+      if(lk?.changed){
+        var tremor=state.transfer.time*Math.sin(t*26);
+        c.save();c.translate(rx+13+tremor,ry+49);
+        c.rotate(Math.sin(t*4)*.1);
+        c.fillStyle='#c9b88f';c.fillRect(-4,-5,34,13);
+        c.fillStyle='#651a12';c.font='bold 9px monospace';c.fillText('RM ?',0,5);c.restore();
+      }
+      if(state.frost?.idx===i){
+        c.save();c.translate(rx+31,ry+32);c.rotate((state.frost.tilt-2)*.14);
+        c.globalAlpha=Math.min(.56,state.frost.time*.5);
+        c.fillStyle='#acdfdf';c.beginPath();c.ellipse(0,0,8,11,.3,0,6.29);c.fill();
+        for(var tip=-2;tip<=2;tip++){
+          c.beginPath();c.ellipse(tip*5,-11-Math.cos(tip)*5,1.8,9-Math.abs(tip),tip*.24,0,6.29);c.fill();
+        }
+        c.restore();
+      }
       // Subtle green/red inspection LED dot
       if (lk && (lk.checkedTag || lk.anomaliesFound.length > 0)) {
-        c.fillStyle = lk.anomaliesFound.length > 0 ? '#e03440' : '#4fa896';
+        c.fillStyle = lk.anomaliesFound.length > 1 ? '#e03440' : (lk.anomaliesFound.length ? '#ffbc54' : '#4fa896');
         c.fillRect(rx - ajar + 7, ry + r.h - 9, 3, 3);
       }
     }
@@ -1900,6 +2227,19 @@
     c.strokeStyle = '#6d8285';
     c.strokeRect(34.5, 66.5, 171, 249);
 
+    c.save();
+    for(var drain=0;drain<2;drain++){
+      var railX=drain ? 187 : 38;
+      c.fillStyle='#232e30';c.fillRect(railX,72,14,229);
+      for(var slit=0;slit<29;slit++){
+        var slitY=75+slit*8;
+        c.fillStyle='#718384';c.fillRect(railX+1,slitY,12,5);
+        c.fillStyle='#0d1617';c.fillRect(railX+2,slitY,10,3);
+        c.fillStyle='#a9bab0';c.fillRect(railX+2,slitY+4,10,1);
+      }
+    }
+    c.restore();
+
     // Frosty condensation pools on metal tray
     c.fillStyle = 'rgba(170, 224, 232, 0.14)';
     c.fillRect(38, 72, 164, 14);
@@ -1968,14 +2308,19 @@
         frameIdx = (Math.sin(ut6 * 5.2) > -0.25 || state.corpseWakeTimer > 2.2) ? 1 : 0;
       }
       var sp = sprites[frameIdx];
-      c.drawImage(sp, (VW - 104) * 0.5, 76, 104, 132);
+      // The ties tighten before the chin turns; let the neck pull the shroud with it.
+      var turn=lk.isPossessed && state.corpseEyeOpen ? Math.min(1,state.corpseWakeTimer*.65) : 0;
+      if(state.phase==='climax_dread')turn+=state.climaxTimer/state.climaxDuration;
+      c.save();
+      c.translate(120,172);
+      c.rotate(-turn*.13);
+      var rise=Math.max(0,turn-1);
+      c.scale(1+rise*.5,1+rise*.5);
+      c.drawImage(sp,-63,-91,126,124);
+      c.restore();
 
-      // Subtle glowing pinpoint iris glare when possessed eyes snap open!
       if (lk.isPossessed && state.corpseEyeOpen && frameIdx === 1) {
-        c.fillStyle = '#d8f4f0';
-        c.fillRect(108, 128, 2, 2);
-        c.fillRect(128, 127, 2, 2);
-        emissiveBoxes.push({ x: 105, y: 124, w: 28, h: 9, boost: 0.48 });
+        emissiveBoxes.push({x:101-turn*6,y:121,w:35,h:16,boost:.17});
       }
 
       // Organic Folded-Down Damp White Shroud Collar & Anatomical Draped Torso (no boxy drum!)
@@ -2080,13 +2425,26 @@
       c.fillStyle = fg;
       c.fillRect(82, 90, 76, 68);
 
-      // Subtle brow/nose ridge highlight under shroud
-      c.fillStyle = 'rgba(226, 234, 228, 0.28)';
-      c.fillRect(117, 106, 6, 24);
-      // Hollow orbital dips beneath fabric
-      c.fillStyle = 'rgba(14, 20, 20, 0.45)';
-      c.fillRect(104, 114, 10, 6);
-      c.fillRect(126, 114, 10, 6);
+      // Rain-soaked cloth follows the eye sockets and bridge. Pleats shift with the jaw.
+      for(var socket=0;socket<2;socket++){
+        c.save();c.translate(socket?132:108,116+socket);
+        c.rotate(socket?-.21:.21);c.scale(1,.69);
+        var hollow=c.createRadialGradient(0,0,0,0,0,13);
+        hollow.addColorStop(0,'rgba(15,18,16,.67)');
+        hollow.addColorStop(.7,'rgba(28,29,24,.31)');
+        hollow.addColorStop(1,'rgba(44,46,39,0)');
+        c.fillStyle=hollow;c.fillRect(-14,-14,28,28);c.restore();
+      }
+      c.beginPath();c.moveTo(121,106);c.quadraticCurveTo(116,123,114,129);
+      c.lineTo(126,126);c.closePath();c.fillStyle='rgba(207,208,187,.31)';c.fill();
+      for(var fold=0;fold<16;fold++){
+        var side=fold%2?1:-1;
+        c.beginPath();c.moveTo(120+side*(7+fold%4),124+fold*1.2);
+        c.quadraticCurveTo(120+side*19,127+fold*2,120+side*52,100+fold*5+breath);
+        c.lineWidth=fold%3+1;c.strokeStyle=fold%4>1?'rgba(40,48,45,.18)':'rgba(228,219,200,.15)';c.stroke();
+      }
+      c.fillStyle='rgba(31,28,22,.27)';
+      c.beginPath();c.ellipse(120,138,9,2+breath*.38,.04,0,6.29);c.fill();
 
       // Curved drapery creases across draped torso
       c.strokeStyle = 'rgba(20, 28, 28, 0.42)';
@@ -2105,6 +2463,65 @@
       c.fillRect(72, 272, 96, 4);
       c.restore();
     }
+
+    if(lk.marked){
+      c.save();
+      c.translate([120,148,103][state.traceZone],[162,216,268][state.traceZone]-breath);
+      c.rotate(-.15);
+      var bloom=c.createRadialGradient(0,0,1,0,0,23);
+      bloom.addColorStop(0,'rgba(79,28,18,.72)');bloom.addColorStop(1,'rgba(47,14,10,0)');
+      c.fillStyle=bloom;c.fillRect(-24,-24,48,48);
+      c.lineWidth=2;c.strokeStyle='#552e20';c.beginPath();
+      if(state.traceType===0){
+        c.moveTo(-17,-6);c.lineTo(16,5);c.moveTo(-15,6);c.lineTo(14,-5);
+      } else if(state.traceType===1){
+        c.strokeStyle='#39473a';c.arc(0,0,9,0,6.29);
+      }else{
+        c.arc(0,0,3,0,6.29);c.fillStyle='#2d1510';c.fill();c.moveTo(0,0);c.lineTo(-1,11);
+      }
+      c.stroke();c.restore();
+    }
+
+    // A torn linen seam lifts as the sliding hand finds the edge of the tray.
+    if (state.shroudPeel > .35) {
+      c.save();
+      var tension = lk.isPossessed ? Math.min(1,state.corpseWakeTimer*.6) : 0;
+      c.translate(162+tension*11,228-breath-tension*8);
+      c.rotate(-.58+tension*.86);
+      c.fillStyle='rgba(17,20,19,.7)';c.beginPath();c.ellipse(0,8,17,13,-.4,0,6.29);c.fill();
+      c.fillStyle='#575c51';
+      c.beginPath();c.moveTo(-31,-36);c.quadraticCurveTo(-5,-46,1,-20);
+      c.lineTo(-14,-14);c.lineTo(-27,-26);c.fill();
+      c.strokeStyle='#a0a493';c.lineWidth=2;
+      c.beginPath();c.moveTo(-22,-28);c.lineTo(-5,-22);c.stroke();
+      var hand=c.createLinearGradient(-13,0,13,0);
+      hand.addColorStop(0,'#353730');hand.addColorStop(.4,'#9c9884');hand.addColorStop(1,'#514d42');
+      c.fillStyle=hand;c.beginPath();c.moveTo(-13,-20);c.lineTo(0,-20);
+      c.quadraticCurveTo(14,-2,9,8);c.lineTo(-9,7);c.fill();
+      c.fillStyle='#b0af8f';c.fillRect(-12,-14,18,6);
+      c.fillStyle='#48504c';for(var bar=0;bar<7;bar++) c.fillRect(-10+bar*2,-13,bar%2+.6,4);
+      c.lineCap='round';
+      for(var digit=0;digit<5;digit++){
+        var x=(digit-2)*4;
+        var bend=tension*(2+Math.sin(t*5+digit)*3);
+        var y=10+[0,8,11,9,5][digit]-bend;
+        c.strokeStyle='#282624';c.lineWidth=4.8;
+        c.beginPath();c.moveTo(x,2);c.lineTo(x*1.4,y*.6);c.lineTo(x*1.4-bend,y);c.stroke();
+        c.strokeStyle='#908c78';c.lineWidth=3.6;c.stroke();
+        c.strokeStyle='#40352e';c.lineWidth=2.3;
+        c.beginPath();c.moveTo(x*1.4-bend,y-2);c.lineTo(x*1.4-bend,y);c.stroke();
+      }
+      c.restore();
+    }
+    // A length of stitched linen crosses the chest, the loose end tugging with each breath.
+    c.save();c.translate(108,216-breath);
+    for(var knot=-1;knot<=1;knot+=2){
+      c.strokeStyle='#535548';c.lineWidth=4.5;
+      c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(knot*11,-7,knot*10,1);c.lineTo(-knot*4,1);c.stroke();
+      c.strokeStyle='#828678';c.lineWidth=2;c.stroke();
+      c.beginPath();c.moveTo(0,1);c.quadraticCurveTo(knot*3,13,knot*5+breath,16+knot*4);c.stroke();
+    }
+    c.restore();
 
     // Organic radial frost aura + rime crystals if temp_freeze anomaly found (no ugly box!)
     if (lk.checkedTag && lk.tagAnomaly === 'temp_freeze') {
@@ -2130,7 +2547,7 @@
     for (var p = 0; p < state.breathPuffs.length; p++) {
       var pf = state.breathPuffs[p];
       c.fillStyle = 'rgba(205, 236, 240, ' + clamp(pf.a, 0, 0.7).toFixed(2) + ')';
-      c.fillRect(pf.x | 0, pf.y | 0, 5, 4);
+      c.beginPath(); c.ellipse(pf.x,pf.y,4,2.8,.3,0,Math.PI*2);c.fill();
     }
 
     // Swaying Damp Toe-Tag tied near lower right edge of tray (visible above bottom deck!)
@@ -2430,14 +2847,18 @@
   // ==================== ANIMATION LOOP ====================
   var lastTs = 0;
   function frame(ts) {
+    if (window.Malam?.frame && !window.Malam.frame(ts)) { requestAnimationFrame(frame); return; }
     if (!lastTs) lastTs = ts;
     var dt = (ts - lastTs) / 1000;
     lastTs = ts;
     if (dt > 0.05) dt = 0.05;
     if (dt < 0) dt = 0;
 
-    update(dt);
-    render();
+    // Keep the last fully rendered frame behind static sheets.
+    if(!state.paused && state.phase!=='victory' && state.phase!=='gameover'){
+      update(dt);
+      render();
+    }
     global.requestAnimationFrame(frame);
   }
 

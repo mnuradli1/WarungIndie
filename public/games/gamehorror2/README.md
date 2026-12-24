@@ -1,46 +1,89 @@
-# ANTOLOGI MALAM 02:00 — 16 Game Horor Web Mobile-First (Pure Code)
+# Antologi Malam 02:00
 
-Koleksi **16 game horor web lokal Indonesia** (+ 1 Epilog Rahasia *Pintu 00:00*) yang dirancang khusus **Mobile-First (Portrait 9:16)** untuk **WarungIndie.com** dengan **100% Pure Code** (HTML5, CSS3, Vanilla JS, 2D Canvas, dan Procedural Web Audio API) — tanpa framework, tanpa CDN, tanpa aset gambar/MP3 berat, dan tanpa WebGL sehingga mulus **60 FPS bahkan di HP kentang**.
+[Mainkan di hub](index.html) atau pilih satu dari 16 game di bawah. Semua game memakai HTML, CSS, JavaScript, Canvas dan Web Audio. Kode menggambar sampul, lokasi, wajah penampakan dan pintu epilog tanpa berkas gambar. Lihat `shared/cover-art.js`, `shared/horror-artisanal.js` dan `game.js` di tiap judul.
 
-## Daftar 16 Game
+Tujuh latar suara mencakup hujan, kos, kereta, mobil, rumah sakit, pendopo dan bunker. Sebelas efek benda dan cuaca mengiringi interaksi pemain. Rekaman dari Sound tersimpan di `shared/audio/` sebagai data MP3 di dalam JavaScript agar game bisa dibuka langsung dari perangkat. Tiap game memuat satu latar dan mendekode efek yang dipakainya. `shared/soundscape.js` mengatur volume sesuai ancaman dan kondisi pemain.
 
-Buka `index.html` di root untuk masuk ke **Hub Antologi** (lengkap dengan filter kategori termasuk **Party 2–6 Pemain**, 19 Medali Nyali, Kartu Sertifikat Nyali PNG, Epilog Rahasia *Pintu 00:00*, dan toggle audio *Suasana Malam*), atau impor `warungindie-catalog.json` langsung ke **WarungIndie.com**:
+Mulai dengan volume rendah. Permainan berisi suara mendadak dan kilatan cahaya. Preferensi sistem untuk mengurangi gerakan meredam beberapa efek kamera dan kejutan. Mikrofon dan giroskop bersifat opsional di 14 game, kecuali 03 dan 04.
 
-| # | Folder | Judul & Subgenre | Mekanik Utama |
-| :-: | :--- | :--- | :--- |
-| **01** | `01-kamar-07-ketindihan/` | **KAMAR 07: KETINDIHAN** *(Hybrid Found-Phone + Bedroom)* | 3 thread chat misteri Laras, pantangan dinamis, panggilan palsu, Mode Kamar 2D gelap (Flash HP & tahan *Pejamkan Mata*), 3 tier ending. |
-| **02** | `02-kosan-meteran-mati/` | **KOSAN 02:00: METERAN MATI** *(Top-Down Raycast)* | 2D shadow raycasting senter HP ala *Darkwood*, token listrik PLN (`tit... tit...`), bisikan jendela Kuntilanak, 3 catatan lore, & Mode Malam Kedua. |
-| **03** | `03-hp-hilang-kamar-07/` | **HP HILANG: KAMAR NO. 7** *(5-App Found-Phone OS)* | Lockscreen PIN (`0207`), Pesan bercabang, Galeri foto embun usap jari, Catatan rahasia Raka, Rekaman Suara, 2 Panggilan Palsu, Kamera Flash, & 3 ending. |
-| **04** | `04-cctv-pos-ronda/` | **SHIFT MALAM: CCTV POS RONDA** *(Analog 6-Cam CCTV)* | 6 kamera CCTV analog 12 FPS (Gerbang, Pohon Pisang, Sumur Tua, Lorong, Kursi Goyang, Belakang Pos), cerita Radio HT, Jendela Pos & Mode Kliwon. |
-| **05** | `05-gang-buntu-0200/` | **GANG BUNTU 02:00** *(2.5D Software Raycaster)* | Pure-code 2.5D First-Person DDA Raycaster tanpa WebGL! 15 anomali gang malam lokal (termasuk gerobak bakso tengah malam), *Balik 180°*, & Arsip Codex. |
-| **06** | `06-ketindihan-0230/` | **KETINDIHAN 02:30** *(Audio-First Sleep Paralysis)* | 4 zona lirikan mata kamar nenek, jam dinding melambat & berhenti, derit per kasur, audio binaural, 2 ending Subuh, & Mode Malam Jumat. |
-| **07** | `07-gema-bunker-belanda/` | **GEMA: BUNKER BELANDA** *(100% Dark Lidar/Sonar)* | Gelap total! Tap-to-Sonar 1400 titik *point-cloud* untuk cari 3 kunci bunker sambil mengecoh makhluk buta pemburu suara memakai umpan batu & tiarap. |
-| **08** | `08-sightjack-bangsal-13/` | **SIGHT-JACK: BANGSAL 13** *(Hospital Stealth + Monster POV)* | Lantai 13 RSUD tua: pulihkan 3 sekring Lift Darurat sambil menahan *Sight-Jack* untuk membajak pandangan 2.5D real-time mata Suster Tanpa Wajah. |
-| **09** | `09-shift-kamar-jenazah/` | **SHIFT KAMAR JENAZAH** *(Mortuary Deduction Sim)* | Cek suhu/label, kain kafan, & kamper di 3 meja jenazah RS Melati sambil waspada *peripheral horror* untuk menyegel jenazah yang "berisi" sebelum 04:00. |
-| **10** | `10-meja-jelangkung-lilin/` | **MEJA JELANGKUNG: TARUHAN LILIN** *(Tabletop Ritual)* | Ritual taruhan nyawa bergantian ala *Buckshot Roulette* dengan 4 item taktis lokal (*Kemenyan, Garam Kasar, Cermin Retak, Mantra Lilin*) & Mode Kliwon. |
-| **11** | `11-kereta-terakhir-06/` | **KERETA TERAKHIR: GERBONG 06** *(Ghost Train Reflections)* | 6 gerbong KA Malam: cek refleksi penumpang di kaca jendela (10 anomali), menunduk saat blackout terowongan, & tarik rem darurat di Lokomotif. |
-| **12** | `12-siaran-996fm-malam/` | **SIARAN 99.6 FM: PEMANCAR MALAM** *(Analog FM Broadcast)* | Putar dial FM analog dengan osiloskop live, saring 14 penelepon manusia vs entitas gaib, blokir siaran sinden pembajak, & jaga jendela studio hutan. |
-| **13** | `13-lingkaran-lilin-coop/` | **LINGKARAN LILIN (2–6 PEMAIN)** *(Pass-and-Play Social Deduction)* | Main bareng 2–6 teman di 1 HP (plus Mode Solo 3 Bot)! 1 orang diam-diam Kesurupan & memadamkan lilin—intip aura, diskusi, & voting siapa pelakunya! |
-| **14** | `14-alas-roban-0100/` | **ALAS ROBAN 01:00** *(Night Driving & Rearview Mirror)* | Menyetir malam KM 0–10 menembus hutan berkabut Alas Roban. Dilema lampu jauh vs Penyeberang Putih, cek spion tengah untuk sosok jok belakang, & Opt-In Mic. |
-| **15** | `15-angkringan-0200/` | **ANGKRINGAN 02:00** *(Late-Night Warung Sim)* | Jaga angkringan pinggir kuburan `00:00–04:30`. Seduh pesanan 14 pembeli malam sambil intip kolong meja & cek uang daun—layani manusia, usir pembeli gaib! |
-| **16** | `16-petak-umpet-boneka/` | **PETAK UMPET BONEKA** *(Hitori Kakurenbo Hide & Seek)* | Ritual petak umpet tengah malam di rumah 5 ruangan dengan boneka kain terkutuk. Berpindah persembunyian (anti-camping), cari 3 garam, & siram air garam! |
+## Audio
 
-## Arsitektur Shared Pure-Code Engine (`shared/`) & Integrasi WarungIndie.com
+Enam rekaman tambahan di `shared/audio/presence.js` memberi tanda ketika ancaman mendekat. Setiap judul memakai satu bunyi lokasi dan satu tarikan napas. Jeda antarbunyi mencegah pemutaran berulang saat tingkat ketegangan naik turun. Saat pemain tertangkap, `data-encounter` di halaman game memilih adegan dan kombinasi efek suara khusus judul tersebut. Misalnya, kamera pengawas kehilangan sinyal, sedangkan boneka bergerak dengan bunyi sendi porselen.
 
-Seluruh 16 game ditenagai oleh 6 modul *pure code* super ringan tanpa dependensi eksternal:
-- `shared/horror-fx.js` — Tekstur grunge prosedural (*plaster, wood, fabric, tile, rust*), Bayer 4×4 dithering, film grain + VHS/PS1/Bodycam/Chiaroscuro post-pass, *Dark Adaptation*, animasi hantu patah-patah 6–7 FPS, renderer **Chiaroscuro Ghost**, *Peripheral Ghost*, dan jumpscare sinematik multi-frame.
-- `shared/horror-audio-pro.js` — **HRTF 3D Binaural**, 7 preset **ConvolverNode Room Reverb** sintetis (`kosan, hospital, bunker, morgue, train, forest_booth, alley`), **3-Formant Human Vocal Horror** (bisikan dekat, tawa Kuntilanak, tangisan jauh, erangan, jeritan), *Vacuum Silence*, *False Acoustic Cues*, dan *Infrasound* 34–38 Hz.
-- `shared/horror-mic.js` — Sensor **Mikrofon HP Opt-In** (aktif di 8 game stealth/hening: `01, 02, 05, 06, 07, 08, 11, 12`) dengan auto-kalibrasi kebisingan ruangan & fallback aman.
-- `shared/horror-gyro.js` — Sensor **Gyroscope Look Opt-In** (`DeviceOrientationEvent`, iOS `requestPermission` safe, auto-center) untuk game sudut pandang ruang (`01, 05, 06`).
-- `shared/horror-share.js` — Generator **Kartu Sertifikat Nyali PNG 9:16** (*Polaroid/CCTV*, Web Share API + fallback unduh, branded `WarungIndie.com` + `postMessage` iframe-ready) di layar Victory/Game Over seluruh 12 game.
-- `shared/hub-epilogue.js` — Sistem **19 Medali Nyali Antologi** dan **Epilog Meta-Horror Rahasia "Pintu 00:00 — Arsip Terakhir"** di Hub utama.
-- `shared/warungindie-sdk.js` & `warungindie-catalog.json` — Jembatan `postMessage` standar (`WARUNGINDIE_READY`, `GAME_START`, `GAME_WIN`, `GAME_OVER`, `MEDAL`, `SHARE_CARD`) + katalog JSON lengkap 16 game siap impor ke **WarungIndie.com**.
+Tombol **Suasana** dan **Musik** di hub mengaktifkan rekaman halaman kos dan tema instrumental secara terpisah. Keduanya berhenti selama epilog agar arah ketukan terdengar. Audio menu dimuat saat diminta. Rekaman derit pintu diputar melalui sistem audio spasial saat muncul isyarat `creak`. Salinan efek ada di `shared/knocks.js` untuk pemutaran lokal.
 
-## Cara Menjalankan
+## Cara menjalankan
 
-1. **Buka langsung tanpa server:** Klik ganda `index.html` di browser (PC atau HP). Semua file memakai classic `<script defer>` tanpa ketergantungan build/server.
-2. **Main dari HP di jaringan Wi-Fi lokal:**
-   ```bash
-   npx --yes serve -l 8080 .
-   ```
-   Lalu buka `http://<IP-lokal-PC>:8080` di browser HP. **Gunakan earphone dan matikan lampu kamar untuk pengalaman maksimal.**
+Buka `index.html` langsung untuk bermain tanpa proses build. Untuk progres lintas game yang konsisten, jalankan `python -m http.server 8080 --bind 127.0.0.1` dari folder proyek lalu buka [hub lokal](http://127.0.0.1:8080/). Gunakan alamat yang sama setiap kali bermain karena progres tersimpan di localStorage browser. Akses sensor dari HP bergantung pada izin dan konteks aman seperti HTTPS.
+
+## Kesulitan dan arsip
+
+Setelah menang, centang **Main lagi +** di hub. Kartu bertanda NG+ membuka pola baru, sementara game yang belum tamat tetap memakai jalur awal. Tingkat kesulitan dan NG+ dapat dipilih terpisah. Selesaikan semua 16 judul untuk membuka **Asal Mula 02:00**, penyelidikan kaset terakhir Laras dengan tiga akhir. Semua bukti tersedia dalam teks dan tombol **Dengarkan kaset** memutar rekaman sesuai permintaan.
+
+Gunakan **FPS otomatis** untuk menyesuaikan target antara 30 dan 60, **Hemat** untuk menargetkan 30 atau **Halus** untuk 60. Mode hemat menyederhanakan perhitungan cahaya sambil mempertahankan resolusi objek dan tulisan. Perangkat dan browser menentukan laju sebenarnya.
+
+Enam tahap ketegangan mengatur jeda, tekanan, serta kesempatan munculnya gangguan. Ada 40 variasi dari delapan kelompok efek bersama, termasuk sepuluh variasi langka. Variasi terakhir mendapat peluang 1% tiap pemilihan. Tiap judul menambahkan reaksi lokal sesuai kondisi permainan. Gangguan tambahan beristirahat setelah jumpscare. Rekaman latar dan arah petunjuk utama tetap diprioritaskan.
+
+Pilih **Normal**, **Sulit** atau **Mimpi buruk** di hub sebelum membuka kartu. Normal membiarkan pengaturan lokal tersedia. Dua tingkat lainnya mengunci pilihan selama sesi. Dampaknya berbeda di tiap tempat. Misalnya, bangun palsu mendapat lapisan tambahan di 06 dan pemburu di 16 lebih cepat mematahkan ganjal.
+
+**Arsip** menyimpan 20 potongan cerita per game. Setiap pasangan terdiri dari temuan awal dan lanjutannya. Lima dari sepuluh pasangan per judul lebih jarang muncul. Temukan sedikitnya dua potongan di masing-masing judul yang berpasangan untuk membuka satu dari delapan kaitan. Kalau teks mengganggu saat bermain, aktifkan pengumpulan senyap di Arsip.
+
+## Daftar game dan perubahan
+
+| No. | Game | Mekanik dan petunjuk |
+| --- | --- | --- |
+| 01 | [KAMAR 07: KETINDIHAN](01-kamar-07-ketindihan/index.html) | Rina menelepon dua kali. Yang satu masih pakai nomor lama. Cek pesan di grup kos sebelum mengangkatnya. |
+| 02 | [KOSAN 02:00: METERAN MATI](02-kosan-meteran-mati/index.html) | Isi token di ujung lorong. Geser jemuran untuk menghalangi pengejar. Kalau langkahnya berhenti, jangan buru-buru keluar. |
+| 03 | [HP HILANG: KAMAR NO. 7](03-hp-hilang-kamar-07/index.html) | Cek jam foto, riwayat lokasi, dan draf surel Laras. Ada dua perangkat yang masih masuk ke akunnya. Mana yang harus diputus? |
+| 04 | [SHIFT MALAM: CCTV POS RONDA](04-cctv-pos-ronda/index.html) | Warga melapor ada sosok putih. Periksa plang dan jejak di enam kamera. Jangan sampai laporanmu menyebut pos sendiri. |
+| 05 | [GANG BUNTU 02:00](05-gang-buntu-0200/index.html) | Tetangga menyuruhmu mampir. Matikan senter untuk membaca nomor asli rumahnya sebelum mengetuk. |
+| 06 | [KETINDIHAN 02:30](06-ketindihan-0230/index.html) | Nenek bilang, kalau sudah bangun, tengok jam dan foto di dinding. Kok di foto itu matamu masih merem? |
+| 07 | [GEMA: BUNKER BELANDA](07-gema-bunker-belanda/index.html) | Dengarkan pantulan di pelat besi. Pompa bisa membuka jalur ke sumur tua, tapi suaranya terdengar sampai ke ruang jaga. |
+| 08 | [SIGHT-JACK: BANGSAL 13](08-sightjack-bangsal-13/index.html) | Intip lewat mata pemburu. Pilih tirai atau troli linen untuk bersembunyi. Ada yang ingat tempatmu tadi. |
+| 09 | [SHIFT KAMAR JENAZAH](09-shift-kamar-jenazah/index.html) | Periksa label dan bekas luka sebelum menyegel loker. Di berkas Danu, seseorang mencoret satu nama. |
+| 10 | [MEJA JELANGKUNG: TARUHAN LILIN](10-meja-jelangkung-lilin/index.html) | Hitung bilah dan perhatikan bayangan lawan. Kalau yakin dia menggertak, tantang. Kalau keliru, satu lilinmu padam. |
+| 11 | [KERETA TERAKHIR: GERBONG 06](11-kereta-terakhir-06/index.html) | Baca manifes dan temukan barang titipan dua penumpang. Gerbong bagasi masih tertahan di tahun 1998. |
+| 12 | [SIARAN 99.6 FM: PEMANCAR MALAM](12-siaran-996fm-malam/index.html) | Pandu warga lewat tiga persimpangan. Jangan pakai jalan yang sama dua kali. Ada yang ikut dengar siaranmu. |
+| 13 | [LINGKARAN LILIN (2–6 PEMAIN)](13-lingkaran-lilin-coop/index.html) | Oper HP, uji alibi teman, dan periksa sumbu sebelum malam berikutnya. Siapa yang tadi kebagian jaga lilin? |
+| 14 | [ALAS ROBAN 01:00](14-alas-roban-0100/index.html) | Ban mulai kempis. Lampu kiri mati. Di depan ada tempat singgah, tapi mobil di belakang makin dekat. |
+| 15 | [ANGKRINGAN 02:00](15-angkringan-0200/index.html) | Racik pesanan, jaga garam dari tangan di pagar, lalu hitung kembalian. Pelanggan tadi balik lagi. Katanya, yang ngikut dia juga mau pesan. |
+| 16 | [PETAK UMPET BONEKA](16-petak-umpet-boneka/index.html) | Ganjal pintu untuk memaksa boneka memutar. Kalau benang di mesin jahit Ibu sudah lepas, coba periksa TV ruang tamu. |
+
+## Pintu 00:00
+
+Tamatkan tiga judul berbeda atau gunakan kode empat digit dari Kamar 07. Petunjuk arah ketukan tersedia lewat suara spasial dan teks. Pemain dapat mengulang atau melewati pola. Setelah tiga judul tamat, periksa barang bukti di balik pintu. Kenali barang yang salah alamat untuk menemukan akhir keempat. Memasukkan PIN saja hanya membuka tiga jalur awal. Hub menyimpan tiap akhir epilog dan menampilkan 19 medali. Tombol **Main Acak** memprioritaskan game yang belum tamat dalam kategori aktif.
+
+## Lima putaran tinjauan
+
+[Perbandingan desain](BENCHMARK.md) memuat tiga acuan per game. Catatan audit, perubahan, pemeriksaan tampilan dan uji ulang tersedia untuk [01–05](tests/review-01-05.md), [06–10](tests/review-06-10.md), [11–14](tests/review-11-14.md) dan [15–16](tests/review-15-16.md). Catatan tersebut membocorkan beberapa penyelesaian.
+
+Tiga hal yang diperiksa lintas judul meliputi
+
+1. **Alur permainan.** Periksa aturan kalah dan menang, risiko tindakan, sensor, serta kemampuan pemain membedakan ancaman asli dari pengecoh. Perbaiki kondisi yang menghalangi ending dan kontrol yang tidak merespons.
+2. **Suasana dan petunjuk.** Tambahkan petunjuk visual dan cerita yang terkait dengan tindakan pemain. Ubah gerakan sosok saat kejutan, kurangi kedipan berulang dan perbaiki pemulihan volume setelah suasana mendadak hening.
+3. **Pengujian ulang.** Cek layar sempit, tombol suara, pembacaan sensor, kartu hasil, progres hub dan cabang epilog. Perbarui katalog [WarungIndie](warungindie-catalog.json).
+
+## Uji regresi
+
+[Laporan playtest dari awal hingga tamat](tests/PLAYTEST.md) mencatat jalur kemenangan, kegagalan, dan biaya render layar kecil. Ada bocoran ending dan detail ancaman.
+
+Game tidak memerlukan paket npm. Untuk menjalankan [uji browser](tests/browser.cjs) dari direktori proyek, gunakan Node.js, Chrome dan Playwright Core.
+
+```sh
+npm install --no-save --package-lock=false playwright-core
+node tests/browser.cjs 320 568
+node tests/browser.cjs 390 844
+node tests/audio.cjs
+node tests/early.cjs
+node tests/middle.cjs
+node tests/late.cjs
+node tests/counter-house.cjs
+node tests/early-expansion.cjs
+node tests/middle-expansion.cjs
+node tests/late-expansion.cjs
+node tests/journal.cjs
+```
+
+Uji memakai profil browser terpisah, aliran mikrofon senyap dan event orientasi simulasi. Uji membuka semua game, mencoba tombol mute, serta memeriksa render sampul, filter, PIN, empat akhir epilog dan 19 medali dengan data progres buatan. Uji audio memeriksa pemuatan latar dan efek, penurunan volume otomatis serta pemulihan suara sesudah mute. Gunakan `node tests/browser.cjs --hub` untuk menguji hub saja.
+
+Skrip per kelompok menyetel kondisi awal pada salinan game di browser, lalu memeriksa aksi, konsekuensi dan reset. Uji arsip mempercepat waktu penemuan catatan dan memeriksa kaitan antarkisah. Uji ini tidak mencakup seluruh variasi permainan atau kualitas sensor pada perangkat fisik.

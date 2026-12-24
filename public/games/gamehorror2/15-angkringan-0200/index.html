@@ -72,13 +72,35 @@
         <section class="dialogue-strip" aria-label="Percakapan Tamu">
           <div class="dialogue-head">
             <span id="cust-name" class="cust-name">menunggu tamu...</span>
-            <span id="cust-order-tag" class="cust-order-tag" hidden>kopi hitam</span>
+            <button type="button" id="cust-order-tag" class="cust-order-tag" title="Tanya kebiasaan pembeli" hidden>kopi hitam</button>
           </div>
           <p id="cust-dialogue" class="cust-dialogue">
             ceret mulai mendidih di atas anglo. gerimis tipis jatuh di atas terpal biru...
           </p>
         </section>
 
+        <section id="stove" aria-label="Anglo dan ceret" hidden>
+          <div id="recipe"></div>
+          <div class="simmer"><span id="target-heat"></span><i id="heat"></i></div>
+          <div id="stove-hint" role="status"></div>
+          <div class="settle">
+            <button id="back-stove">Batal</button>
+            <button id="watch-fence">Sorot pagar</button>
+            <button id="pour">Angkat</button>
+          </div>
+        </section>
+        <section id="cashbook" aria-label="Laci kas" hidden>
+          <div id="receipt"></div>
+          <div id="change-drawer">
+            <button data-bill="5"></button><button data-bill="2"></button><button data-bill="1"></button>
+          </div>
+          <div id="cash-hint" role="status"></div>
+          <div class="settle">
+            <button id="put-back">Batal</button>
+            <button id="reset-cash">Kosongkan</button>
+            <button id="hand-over">Serahkan</button>
+          </div>
+        </section>
         <!-- Row 1: Two Inspection Controls (Hold w/ setPointerCapture or Tap-Toggle) -->
         <div class="inspect-row">
           <button id="btn-check-feet" class="tac-btn tac-inspect" type="button" aria-pressed="false">
@@ -193,10 +215,15 @@
           <div class="cn-stamp">KERTAS MINYAK &bull; TERTEMPEL DI DALAM GEROBAK</div>
           <ul class="cn-list">
             <li>kalau jangkrik mendadak diam dan bohlam bergetar, jangan langsung seduh gelas.</li>
+            <li>ketuk nama pesanan untuk tanya kebiasaan tamu. ingat tangan yang mengetuk meja. tiruan yang salah tangan akan menampakkan diri bila ditanya. bertanya menghabiskan sedikit kesabaran.</li>
+            <li>angkat saat jarum masuk pita kuning. kalau lewat, tunggu putaran berikut. sesudah tiga cangkir, isi ulang ceret. kalau ada jari di pagar, sorot dulu. menyorot pagar kosong bikin tamu kesal. di Main lagi +, seduh dua kali sesuai arah panah.</li>
+            <li>sesudah masak, susun kembalian dari isi laci. sisakan uang kecil untuk pembeli berikutnya. waktu tetap berjalan. batal untuk periksa lagi.</li>
+            <li>kalau uangnya kurang, ikhlaskan selisihnya untuk mendapat garam atau catat bon. warga berikutnya bisa melunasi bon, tapi yang di makam bisa ikut membaca nama di situ. jangan percaya hanya satu tanda.</li>
+            <li>kata ibu, kalau empat warga sudah makan dan satu arwah pulang dengan damai, carilah piring kelima. jangan sisakan utang.</li>
             <li>intip kolong bangku. manusia menapak aspal basah. yang melayang, terbalik, atau berkain kafan jangan pernah disuguhi.</li>
             <li>periksa uang di lepek. daun kering, sobekan koran lama, atau uang berlumpur tanah makam itu bukan rupiah.</li>
             <li class="blood">garam krosok di laci bisa ditabur untuk memaksa sosok menunjukkan wujud aslinya &mdash; atau menenangkan arwah yang sekadar minta didoakan sebelum subuh.</li>
-            <li>tahan tombol tutup terpal saat bukan manusia yang duduk di depanmu. jangan usir warga asli.</li>
+            <li>tahan tombol tutup terpal saat bukan manusia yang duduk di depanmu. di mode sulit, arwah bisa menyamar meski jangkrik ramai. tiga pesanan warga yang tepat tanpa kesalahan memberi satu garam.</li>
           </ul>
           <p class="cn-sign">&mdash; mas bagas, juragan sebelum kamu</p>
         </div>
@@ -248,14 +275,20 @@
 
   <!-- Shared Anthology Engines + Artisanal Per-Pixel Engine -->
   <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/knocks.js" defer></script>
+  <script src="../shared/audio/hujan.js" defer></script>
+  <script src="../shared/audio/foley.js" defer></script>
+  <script src="../shared/audio/presence.js" defer></script>
+  <script src="../shared/soundscape.js" data-presence="plafon" data-volume="0.39" data-rate="1" data-cutoff="8900" data-clips="air kain kertas porselen" defer></script>
   <script src="../shared/horror-audio-pro.js" defer></script>
   <script src="../shared/horror-mic.js" defer></script>
   <script src="../shared/horror-gyro.js" defer></script>
   <script src="../shared/horror-share.js" defer></script>
   <script src="../shared/warungindie-sdk.js" defer></script>
-  <script src="../shared/horror-artisanal.js" defer></script>
+  <script src="../shared/horror-artisanal.js" data-encounter="15" defer></script>
   <!-- Game 15 Engine -->
   <script src="audio.js" defer></script>
+  <script src="../shared/events.js" data-title="15" defer></script>
   <script src="game.js" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>

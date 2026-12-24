@@ -6,12 +6,13 @@
      + Bayer 4x4 ordered dithering + RGB Chromatic Aberration + Dark Adaptation
    - Procedural Indonesian surface bakers (plaster, tile, concrete, wood, road)
    - Procedural grainy evidence photo baker + 3-frame lunging jumpscare helper
-   Zero external dependencies • 60 FPS on budget phones • http:// & file://
+   Zero external dependencies • http:// & file://
    Exposes window.HorrorArtisanal
    ============================================================================ */
 (function (global) {
   'use strict';
 
+  var reducedMotion = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)');
   var BAYER4 = [
     -0.46875,  0.03125, -0.34375,  0.15625,
      0.28125, -0.21875,  0.40625, -0.09375,
@@ -51,219 +52,298 @@
   }
 
   // --------------------------------------------------------------------------
-  // 1. MULTI-FRAME ANATOMICAL CHIAROSCURO GHOST PORTRAITS (NO VECTOR OVALS!)
-  // Archetypes: 'kuntilanak' | 'pocong' | 'genderuwo' | 'suster' | 'boneka' |
-  //             'corpse' | 'shadow' | 'old_woman' | 'closeup'
-  // frame: 0 (staring), 1 (cocked head / twitch), 2 (unhinged lunge)
-  // --------------------------------------------------------------------------
-  var portraitCache = {};
-
+  // Relief portraits. Sculpt the facial planes in head space once per pose,
+  // then light the surface normals with a single off-axis source.
+  var portraitCache = Object.create(null);
   function bakePortrait(archetype, frame, sizeOpts) {
     var kind = archetype || 'kuntilanak';
     var f = frame || 0;
     var W = (sizeOpts && sizeOpts.w) || (kind === 'closeup' ? 160 : 96);
     var H = (sizeOpts && sizeOpts.h) || (kind === 'closeup' ? 200 : 124);
-    var cacheKey = kind + '_' + f + '_' + W + 'x' + H;
-    if (portraitCache[cacheKey]) return portraitCache[cacheKey];
-
-    var c = document.createElement('canvas');
-    c.width = W;
-    c.height = H;
-    var gctx = c.getContext('2d');
-    var img = gctx.createImageData(W, H);
-    var d = img.data;
-
-    var seedMap = {
-      kuntilanak: 11.3, pocong: 23.7, genderuwo: 37.1, suster: 49.5,
-      boneka: 63.2, corpse: 77.8, shadow: 91.4, old_woman: 105.6, closeup: 121.9
-    };
-    var seed = seedMap[kind] || 19.3;
-
-    var isPocong = kind === 'pocong';
-    var isGenderuwo = kind === 'genderuwo';
-    var isBoneka = kind === 'boneka';
-    var isShadow = kind === 'shadow';
-    var isSuster = kind === 'suster';
-    var isCorpse = kind === 'corpse';
-
-    var baseTilt = isBoneka ? 0.14 : (isPocong ? -0.04 : (kind === 'kuntilanak' ? 0.08 : -0.06));
-    var headTilt = baseTilt + (f === 1 ? 0.17 : f === 2 ? -0.15 : 0);
-    var mouthOpen = f === 2 ? 0.28 : (f === 1 ? 0.15 : (isBoneka ? 0.055 : 0.085));
-
-    for (var y = 0; y < H; y++) {
-      for (var x = 0; x < W; x++) {
-        var nx0 = (x / W - 0.5) * 2.0;
-        var ny0 = (y / H - 0.45) * 2.0 * (H / W);
-
-        var ct = Math.cos(headTilt), st = Math.sin(headTilt);
-        var nx = nx0 * ct - ny0 * st;
-        var ny = nx0 * st + ny0 * ct;
-
-        var warp = (fbm(nx * 2.5 + seed, ny * 2.5 + seed) - 0.5) * (isGenderuwo ? 0.13 : 0.065);
-        var rx = nx + warp * 0.45;
-        var ry = ny + warp * 0.30;
-
-        var headWBase = isGenderuwo ? 0.68 : (isBoneka ? 0.62 : 0.55);
-        var headW = ry < -0.05 ? headWBase : (headWBase - Math.max(0, ry + 0.05) * (isBoneka ? 0.12 : 0.23));
-        var jawStretch = f === 2 ? 0.84 : (isBoneka ? 0.66 : 0.72);
-        var faceDist = Math.sqrt((rx / Math.max(0.22, headW)) * (rx / Math.max(0.22, headW)) +
-                                 ((ry + 0.02) / jawStretch) * ((ry + 0.02) / jawStretch));
-
-        var hairNoise = fbm(nx * 10.5 + seed + f * 0.35, ny * 2.1);
-        var hairWave = Math.sin(nx * 19.0 + fbm(nx * 4.0, ny * 2.5 + seed) * 4.5 + f * 0.7);
-
-        var alpha = 0;
-        var lum = 0;
-        var tintR = 0.90, tintG = 0.94, tintB = 0.89;
-
-        if (isCorpse) { tintR = 0.78; tintG = 0.88; tintB = 0.92; }
-        else if (isBoneka) { tintR = 0.98; tintG = 0.93; tintB = 0.86; }
-        else if (isGenderuwo) { tintR = 0.62; tintG = 0.56; tintB = 0.54; }
-
-        // 1. Face Height-Field Sculpting
-        var faceLimit = isPocong ? 0.78 : 0.98;
-        if (faceDist < faceLimit) {
-          var z = Math.sqrt(Math.max(0, 1.0 - (faceDist / faceLimit) * (faceDist / faceLimit)));
-
-          // Brow ridge, cheekbones, nasal bridge
-          z += 0.14 * Math.exp(-((ry + 0.28) * (ry + 0.28) * 26.0) - (rx * rx * 5.0));
-          z += 0.16 * Math.exp(-((Math.abs(rx) - 0.27) * (Math.abs(rx) - 0.27) * 30.0) - ((ry - 0.03) * (ry - 0.03) * 24.0));
-          z += 0.21 * Math.exp(-(rx * rx * 110.0) - ((ry - 0.02) * (ry - 0.02) * 18.0));
-
-          // Hollow cheeks (not for porcelain doll!)
-          if (!isBoneka) {
-            z -= 0.18 * Math.exp(-((Math.abs(rx) - 0.26) * (Math.abs(rx) - 0.26) * 34.0) - ((ry - 0.26) * (ry - 0.26) * 24.0));
-          }
-
-          // Deep sunken orbital sockets
-          var eyeSpace = isBoneka ? 0.23 : 0.195;
-          var eyeTight = isBoneka ? 34.0 : (f === 2 ? 42.0 : 56.0);
-          var lEyeD = ((rx + eyeSpace) * (rx + eyeSpace) * eyeTight) + ((ry + 0.09) * (ry + 0.09) * (isBoneka ? 56.0 : 86.0));
-          var rEyeD = ((rx - eyeSpace) * (rx - eyeSpace) * (eyeTight - 3)) + ((ry + 0.085) * (ry + 0.085) * (isBoneka ? 56.0 : 82.0));
-          var eyeVoid = Math.exp(-lEyeD) + Math.exp(-rEyeD);
-          z -= eyeVoid * 0.70;
-
-          // Sunken mouth / cracked porcelain smile
-          var mouthY = f === 2 ? 0.38 : 0.33;
-          var mD = (rx * rx * (isBoneka ? 22.0 : 30.0)) + ((ry - mouthY) * (ry - mouthY) * (1.0 / (mouthOpen * mouthOpen * 0.9)));
-          var mouthVoid = Math.exp(-mD);
-          z -= mouthVoid * 0.76;
-
-          var skinTex = fbm(nx * 9.0 + seed, ny * 9.0) * (isBoneka ? 0.08 : 0.18);
-          var light = clamp(z * 1.04 - ry * 0.14 + rx * 0.15 - skinTex, 0, 1);
-
-          // Porcelain crack across doll cheek!
-          if (isBoneka && Math.abs((rx - 0.16) - (ry * 0.45)) < 0.018 && ry > -0.15 && ry < 0.48) {
-            light *= 0.12;
-          }
-
-          // Shadow entity has pitch-dark face with only faint rim & glowing pupils
-          if (isShadow) light *= 0.12;
-
-          if (eyeVoid > 0.44) light *= 0.08;
-          if (mouthVoid > 0.46) light *= 0.05;
-
-          // Unsettling faint sclera & pinpoint catchlights
-          var irisL = ((rx + eyeSpace) * (rx + eyeSpace) * 440) + ((ry + 0.09) * (ry + 0.09) * 560);
-          var irisR = ((rx - eyeSpace) * (rx - eyeSpace) * 440) + ((ry + 0.085) * (ry + 0.085) * 560);
-          if (irisL < (f > 0 ? 1.0 : 0.80) || irisR < (f > 0 ? 1.0 : 0.80)) {
-            light = Math.max(light, isGenderuwo ? 0.55 : (f === 2 ? 0.42 : 0.24));
-            if (isGenderuwo) { tintR = 1.0; tintG = 0.22; tintB = 0.14; }
-          }
-          var pinL = ((rx + eyeSpace) * (rx + eyeSpace) * 2300) + ((ry + 0.09) * (ry + 0.09) * 2300);
-          var pinR = ((rx - eyeSpace) * (rx - eyeSpace) * 2300) + ((ry + 0.085) * (ry + 0.085) * 2300);
-          if (pinL < 0.80 || pinR < 0.80) {
-            light = Math.max(light, 0.94);
-            if (!isGenderuwo) { tintR = 1.0; tintG = 0.97; tintB = 0.90; }
-          }
-
-          // Hanging wet hair strands across face (not on pocong/boneka)
-          if (!isPocong && !isBoneka && !isShadow) {
-            var hairCurtain = (ny < -0.34 + hairNoise * 0.34) ||
-                              (Math.abs(rx) > 0.34 - hairNoise * 0.12 && hairWave > -0.15) ||
-                              (Math.abs(rx - 0.14) < 0.032 && ny < 0.22 && hairNoise > 0.42);
-            if (hairCurtain) light *= 0.11;
-          }
-
-          var edgeFade = smoothstep(faceLimit, faceLimit * 0.78, faceDist);
-          alpha = Math.max(alpha, edgeFade * 255);
-          lum = light;
-        }
-
-        // 2. Archetype Silhouette: Pocong Kafan Shroud vs Suster Nurse Cap vs Long Wet Hair
-        if (isPocong) {
-          // Dirty tied white burial shroud (kain kafan) with top knot (pocong tie!)
-          var knotDist = Math.sqrt((rx * 2.8) * (rx * 2.8) + ((ry + 0.96) * 2.6) * ((ry + 0.96) * 2.6));
-          var shroudW = ry < -0.58 ? (0.28 + (ry + 0.95) * 1.1) : (0.76 - Math.max(0, ry - 0.6) * 0.10);
-          var inShroud = (Math.abs(rx) < shroudW && ry > -0.92 && ry < 1.32) || knotDist < 0.55;
-          if (inShroud && alpha < 230) {
-            var dirt = fbm(rx * 6.5 + seed, ry * 4.2);
-            var fold = Math.sin(rx * 12 + dirt * 3.5) * 0.12;
-            // Rope tie band at neck (ry ~ 0.62) & top (ry ~ -0.76)
-            var rope = Math.abs(ry + 0.76) < 0.055 || Math.abs(ry - 0.64) < 0.055;
-            var sLum = rope ? 0.14 : clamp(0.42 + (1 - Math.abs(rx)) * 0.32 - dirt * 0.30 + fold, 0.08, 0.82);
-            tintR = 0.88; tintG = 0.85; tintB = 0.74; // soiled earthy yellowed cotton!
-            lum = alpha < 100 ? sLum : lerp(sLum, lum, alpha / 255);
-            alpha = Math.max(alpha, 245);
-          }
-        } else {
-          // Long wet black hair / fur / dark hood framing skull
-          var outerHairW = isGenderuwo ? 0.95 : (ry < -0.15 ? (0.76 - Math.max(0, -ry - 0.45) * 0.65) : (0.78 + Math.max(0, ry) * 0.18));
-          var inHair = (Math.abs(nx) < outerHairW + (hairNoise - 0.5) * 0.24) &&
-                       (ny > -0.90 + nx * nx * 0.48) &&
-                       (ny < 1.25 - (hairNoise < 0.32 ? 0.32 : 0));
-          if (inHair && alpha < 235) {
-            var hLum = isShadow ? 0.02 : (0.025 + clamp(hairWave * 0.02 + hairNoise * 0.035, 0, 0.08));
-            var ha = smoothstep(0.22, 0.50, hairNoise + (1 - Math.abs(nx)) * 0.45);
-            lum = alpha < 120 ? hLum : lerp(hLum, lum, alpha / 255);
-            alpha = Math.max(alpha, ha * 248);
-          }
-
-          // Suster Ngesot tarnished vintage nurse cap on crown!
-          if (isSuster && ry < -0.58 && ry > -0.94 && Math.abs(rx) < 0.46) {
-            var capTex = fbm(rx * 8, ry * 8);
-            var cross = (Math.abs(rx) < 0.045 && ry > -0.84 && ry < -0.68) ||
-                        (Math.abs(rx) < 0.11 && Math.abs(ry + 0.76) < 0.035);
-            lum = cross ? 0.30 : clamp(0.62 - capTex * 0.22, 0.2, 0.75);
-            if (cross) { tintR = 0.85; tintG = 0.14; tintB = 0.16; }
-            alpha = 248;
-          }
-
-          // Dark shoulders / torn gown below neck
-          if (ny > 0.64 && Math.abs(nx) < 0.58 + (ny - 0.64) * 0.65 && alpha < 215) {
-            var gFold = fbm(nx * 5.0, ny * 3.0 + seed);
-            var gLum = (isSuster ? 0.26 : 0.08) + gFold * 0.12;
-            gLum *= (1.0 - smoothstep(0.75, 1.25, ny));
-            lum = lerp(gLum, lum, alpha / 255);
-            alpha = Math.max(alpha, 225 * (1.0 - smoothstep(0.88, 1.25, ny)));
-          }
-        }
-
-        if (alpha > 8) {
-          var bayer = BAYER4[(y & 3) * 4 + (x & 3)];
-          var q = clamp(Math.floor((lum + bayer * 0.10) * 8) / 7, 0, 1);
-          var idx = (y * W + x) * 4;
-          d[idx]     = clamp(Math.round(q * 224 * tintR), 0, 255);
-          d[idx + 1] = clamp(Math.round(q * 222 * tintG), 0, 255);
-          d[idx + 2] = clamp(Math.round(q * 210 * tintB), 0, 255);
-          d[idx + 3] = clamp(Math.round(alpha), 0, 255);
+    var key = [kind, f, W, H].join('/');
+    if (portraitCache[key]) return portraitCache[key];
+    var canvas = typeof document==='undefined' ? new OffscreenCanvas(W,H) : document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    var ctx = canvas.getContext('2d');
+    var img = ctx.createImageData(W, H), data = img.data;
+    var doll = kind === 'boneka', veil = kind === 'pocong', old = kind === 'old_woman';
+    var nurse = kind === 'suster', dead = kind === 'corpse', dark = kind === 'shadow';
+    var beast = kind === 'genderuwo';
+    var seed = 5;
+    for (var k = 0; k < kind.length; k++) seed = (seed * 37 + kind.charCodeAt(k)) % 997;
+    var place=encounter||0;
+    seed+=place*13;
+    var angle = (doll ? -0.17 : old ? 0.13 : -0.03) + [0, 0.105, -0.08][f % 3];
+    var ct = Math.cos(angle), st = Math.sin(angle);
+    var scream = doll ? 0.032 : nurse ? 0.18 : old ? 0.095 : dead ? 0.32 : veil ? 0.13 : 0.39;
+    var gape = f === 2 ? scream : (f === 1 ? 0.05 : (dead ? 0.065 : 0.012));
+    var span = doll ? 0.65 : beast ? 0.7 : veil ? 0.48 : old ? 0.52 : 0.57;
+    var eyeX = doll ? 0.46 : 0.433, pitch = f === 2 ? 0.035 : 0;
+    var heights = new Float32Array(W*H);
+    var rows = new Float32Array(W*H);
+    var cols = new Float32Array(W*H);
+    var lamp = (old || dead || nurse) ? 1 : -1;
+    if(place===3 || place===11 || place===15)lamp=-lamp;
+    if(place===3){span*=.88;gape*=.4;eyeX=.48}
+    if(place===6){span*=1.12;eyeX=.39}
+    if(place===7){span*=.89;gape*=1.23}
+    if(place===10){span*=.93;gape*=2}
+    if(place===11){gape*=.25;eyeX=.49}
+    if(place===13){span*=1.17;gape*=.15}
+    if(place===14)eyeX=.37;
+    if(place===15){span*=1.1;gape*=.6;eyeX=.47}
+    var rough = old ? 1.5 : dead || veil ? 1.25 : doll ? 0.26 : 0.72;
+    function sq(x) { return x*x; }
+    function hill(x, y) { return Math.exp(-x*x-y*y); }
+    function lip(x) {
+      var arch = doll ? 0.55 : old ? 0.59 : dead ? -0.17 : veil ? 0.02 : 0.1;
+      return 0.364 - arch*x*x + 0.009*Math.cos(x*28) + (beast ? 0.16 : -0.047)*x;
+    }
+    var x,y,i,u,v,a,b;
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      i = y*W+x;
+      var dx = (x+0.5)/W*2-1, dy = ((y+0.5)/H-0.45)*2.5;
+      v = rows[i] = dy*ct - dx*st + pitch;
+      u = cols[i] = (dx*ct + dy*st)/span + 0.033*Math.sin(v*6+seed) + (f===1 ? 0.055 : 0)*v;
+      a = Math.abs(u);
+      var jaw = Math.max(0, v-0.08);
+      var hv = v < 0 ? 0.87 : (doll ? 0.685 : 0.8) + gape*0.62;
+      var radius = sq(u*(1+jaw*(doll ? 0.03 : 0.36)))+sq(v/hv);
+      if (radius >= 1) continue;
+      var z = Math.sqrt(1-radius)*0.62;
+      if (old || dead) z -= 0.074*hill((a-0.74)*7,(v+0.19)*6);
+      if (beast) z += 0.19*hill(u*1.9,(v-0.26)*7) + 0.094*hill((a-0.45)*3,(v+0.07+a*0.34)*12);
+      var ey = v+0.066+(u>0 ? 0.013 : -0.01)+(a-eyeX)*0.08;
+      var nose = u + 0.025*Math.sin(v*9);
+      // Superciliary arch, orbital cavity, cheek, temporal hollow and chin.
+      z += 0.118*hill((a-0.42)*3.2,(ey+0.16-0.28*sq(a-0.46))*12);
+      z -= 0.192*hill((a-eyeX)*3.5,ey*7.8);
+      z += 0.083*hill((a-0.58)*3.8,(v-0.115)*9);
+      z -= (doll ? 0.01 : 0.095)*hill((a-0.55)*5,(v-0.29)*7);
+      z += 0.072*hill(u*3.4,(v-0.6-gape*0.75)*11);
+      // Nasal bridge, alae, columella, philtrum and nasolabial folds.
+      z += (doll ? 0.07 : 0.17)*hill(nose*7,(v-0.015)*4.4);
+      z += 0.136*hill(nose*7,(v-0.148)*16);
+      z += 0.067*hill((a-0.15)*17,(v-0.174)*20);
+      z -= 0.044*hill(u*18,(v-0.268)*18);
+      z -= 0.036*hill((a-0.24-(v-0.2)*1.0)*26,(v-0.29)*8);
+      var gap = v-lip(u);
+      z += 0.055*hill(a*2.9,(gap+0.034)*38) + 0.059*hill(a*3.6,(gap-gape-0.045)*27);
+      z -= 0.026*hill(a*3.2,(gap-gape-0.104)*39);
+      if (old) z += 0.011*Math.sin(v*101+u*u*7+Math.sin(u*12))*hill(u*1.4,(v+0.39)*6);
+      heights[i] = z;
+    }
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      i = y*W+x;
+      u=cols[i]; v=rows[i]; a=Math.abs(u);
+      var grain = hash2(x+seed,y)-0.5;
+      var stain = fbm(u*6+seed,v*8)-0.5;
+      var L = 0, opacity = 1;
+      var red = 1, green = 0.98, blue = 0.9;
+      var noise = grain*0.18 + stain*0.58;
+      var edge = 1.31 - Math.max(0,-v-0.33)*0.56 + 0.075*Math.sin(v*5+seed) + stain*0.14;
+      if (v > 0.7) edge += (v-0.7)*1.2;
+      var head = v > -0.989 + 0.31*sq(u) && a < edge;
+      if (veil) {
+        var wrap = 1.28-0.52*sq(v+0.01)+stain*0.15;
+        if (v < -0.5) wrap = Math.max(0.17,wrap+2.8*(v+0.5));
+        if (v < -0.84) wrap = 0.18+(-v-0.84)*(0.82+stain);
+        head = a < wrap && v > -1.08+0.12*Math.sin(u*17);
+      }
+      if (v > 0.65 && a < 0.54+Math.max(0,v-0.78)*4.1) head = true;
+      if (!head && !heights[i]) continue;
+      var fold = Math.sin(28*u + stain*4 + 3*v + Math.sin(7*v));
+      if (veil) {
+        var angleFold = Math.atan2(u,0.95+v)*23+stain*3;
+        L=(0.36+0.12*Math.sin(angleFold)+0.073*fold+noise)*clamp(1-v*0.62+lamp*u*0.38,0.16,1);
+        if (Math.abs(v+0.846+u*0.05)<0.046 || Math.abs(v-0.84+u*0.085)<0.035) L*=0.22;
+        red=0.94; green=0.89; blue=0.73;
+      } else {
+        L=0.026+0.02*fold+noise*0.13+Math.max(0,lamp*u-0.83)*0.12;
+        if (v>0.74) L *= 0.57;
+        if (dead) {
+          var neck = 0.45 + Math.max(0,v-0.78)*3.7;
+          opacity = v > 0.59 && a < neck ? 1 : 0;
+          L=0.036+0.14*hill((u-0.27)*8,(v-0.8)*4)+0.08*fold+noise*0.32;
         }
       }
+      if (heights[i]) {
+        opacity=1;
+        var nx=((heights[i-1]||0)-(heights[i+1]||0))*W*0.25;
+        var ny=((heights[i-W]||0)-(heights[i+W]||0))*H*0.20;
+        var inv=1/Math.sqrt(1+nx*nx+ny*ny);
+        var diffuse=(lamp*0.64*nx-0.58*ny+0.50)*inv;
+        var specular=Math.pow(Math.max(0,(lamp*0.39*nx-0.35*ny+0.85)*inv),26);
+        var occlusion = clamp(0.57 + lamp*u*0.61 - v*0.28 + stain*0.39,0.065,1);
+        var sockets=hill((a-eyeX)*3.05,(v+0.066)*6.3);
+        L=0.025+occlusion*(0.11+0.84*Math.max(0,diffuse)+0.37*specular+noise*rough);
+        L *= clamp(heights[i]*4,0.09,1)*(1-0.88*sockets);
+        if (dead) { red=0.72;green=0.85;blue=0.94; }
+        if (beast) { red=0.68;green=0.48;blue=0.36; }
+        if (old || dead || veil) L*=clamp(0.81+noise,0.29,1.13);
+        var ex=(a-eyeX)/(doll ? 0.205 : 0.227);
+        var ey2=v+0.066+(u>0 ? 0.013 : -0.01)+(a-eyeX)*0.08;
+        var lid=(doll ? 0.108 : (f===2 ? 0.077 : old ? 0.036 : 0.05))*(u>0 ? 0.76 : 1);
+        var almond = sq(ex)+sq(ey2/lid)*(doll ? 1 : 1+Math.abs(ex));
+        if (almond<1.55) L*=0.09;
+        if (almond<0.96 && !nurse) {
+          var iris=sq((u-Math.sign(u)*eyeX+(f===1 ? 0.072 : 0.015))/0.101)+sq((ey2+0.01)/0.069);
+          L = (0.19 + (f===2 ? 0.24 : 0.085))*(1-almond*0.64)*(0.64+lamp*u*0.45);
+          if (dead || old) L+=0.205*(1-almond);
+          if (iris<1 && !dead) L*=iris<0.53 ? 0.03 : 0.29;
+          if (doll) {
+            // Lacquer over one surviving glass eye. Its fellow is an empty socket.
+            L=u>0 ? 0.012 : 0.026+0.36*sq(almond)+0.66*hill(ex*3+1.1,ey2*39+1.7);
+            if (u<0 && iris<1.6) { L*=iris<0.62 ? 0.12 : 0.68; red*=0.61; blue*=1.25; }
+          }
+          if (sq((ex-0.17)*10)+sq((ey2+0.014)*72)<1.1) L=0.93;
+        }
+        if (nurse) {
+          var erasure=clamp((0.207-Math.abs(v+0.058+stain*0.075))*11,0,1);
+          var linen=v+0.064-0.046*u+0.027*stain;
+          var gauze=(0.34+0.066*Math.sin(linen*105)+noise*0.54)*(0.68+u*0.48);
+          if (Math.abs(linen+0.048)<0.009 || Math.abs(linen-0.049)<0.01) gauze*=0.26;
+          L=lerp(L,gauze,erasure);
+          if (hill((u+0.4)*5,linen*13)+stain>0.44) { green*=0.42;blue*=0.36; }
+        }
+        if (v>0.025 && v<0.51 && Math.abs(a-eyeX-0.043*Math.sin(v*7+seed)-0.03*stain)<0.024) L*=0.36+v;
+        if (old && v>0 && v<0.14 && a>0.24 && a<0.76) L*=0.72+0.24*Math.sin(v*165+18*sq(a-0.46));
+        if (hill((a-0.115)*16,(v-0.192+0.10*a)*57)>0.29) L*=0.045;
+        if (dead || old) {
+          var vein=a-0.54+0.047*Math.sin(13*v+seed)+0.13*stain;
+          if (v>0.02 && v<0.44 && Math.abs(vein+0.086*Math.sin(26*a+8*v))<0.014) {red*=0.53;green*=0.62;}
+        }
+        var mx=u/(doll ? 0.57 : beast ? 0.64 : old ? 0.59 : dead ? 0.31 : 0.386+gape*0.13);
+        var my=v-lip(u);
+        var top = (f===2 && !doll && !old ? -0.093 : -0.018)*(1-mx*mx);
+        var bottom = gape*Math.sqrt(Math.max(0,1-mx*mx))+0.006;
+        if (Math.abs(mx)<1 && my>top-0.036 && my<bottom+0.047) {
+          L*=0.42; red*=1.25; green*=0.82; blue*=0.79;
+          if (my>top && my<bottom) {
+            L=0.006+0.008*grain+0.085*hill(mx*2.4,(my-bottom+0.034)*19);
+            if (beast) L+=0.13*hill(mx*3,(my-bottom+0.07)*12);
+            // Uneven enamel catches the light along the rims of the mouth.
+            var tooth=Math.floor(6.5*mx+0.09);
+            var enamel=Math.sin((6.5*mx+0.09-tooth)*Math.PI);
+            var fang=beast && Math.abs(Math.abs(mx)-0.55)<0.085;
+            var length=fang ? 0.205*sq(enamel) : 0.027+0.047*enamel*hash2(tooth,seed);
+            if (!doll && !nurse && !dark && enamel>0.18 && Math.abs(mx)<0.9 &&
+                (my<top+length || (f===2 && my>bottom-0.041*enamel))) {
+              L=(0.18+0.43*enamel)*(1-0.72*Math.abs(mx))*clamp(0.8+lamp*mx,0.21,1);
+              green=0.94;blue=0.77;
+            }
+          }
+        }
+        if (veil && a<0.4 && my>top-0.055 && my<bottom+0.047) {
+          var thread=Math.abs(Math.sin(32*u+my*8));
+          if(thread<0.35) L=thread<0.18 ? 0.013 : 0.14;
+        }
+        if(place===3){
+          // The front camera catches only the white of the caller's eyes.
+          red*=.72;blue*=1.18;
+          if(almond<1)L=.69-.45*almond;
+          if(v>0 && v<.5 && Math.abs(a-eyeX+.04*Math.sin(v*12))<.036)L*=.12;
+        }else if(place===10 || place===13){
+          // Candle wax clings to the brow and runs down in uneven ridges.
+          var drip=v+.28-.11*stain-.19*u;
+          var rim=.46*hill((u+.59)*18,0)+.38*hill((u-.41)*23,0)+.15*hill(u*17,0);
+          if(drip<rim && v>-.74){
+            L=.34+.17*Math.sin(u*12)+noise*.48+(rim-drip<.02 ? .22 : 0);
+            red=1;green=.76;blue=.43;
+          }
+          if(place===13 && almond<1)L=iris<.17 ? .85 : .002;
+        }else if(place===14){
+          // A diagonal belt of road grit crosses one eye.
+          var smear=v+.21-u*.63+stain*.19;
+          if(Math.abs(smear)<.14){L*=.19+grain*.18;green*=.3}
+          if(u<0 && almond<1)L=.52*(1-almond);
+        }else if(place===15){
+          var soot=stain+.14*Math.sin(11*u)+.21*v;
+          if(soot>.11){L*=.26;green*=.6;blue*=.38}
+          if(almond<1){L=iris<.23 ? .93 : .013;green*=.62;blue*=.29}
+        }
+        if (dark) L*=almond<1 ? 0.82 : 0.085;
+        if (veil) L*=0.72;
+      }
+      if (nurse && v < -0.58 + 0.09*a && v > -0.975+0.10*a && a < 1.12+v*0.21) {
+        L=(0.53+noise+0.11*Math.sin(8*u))*(0.69+u*0.34);
+        if (Math.max(Math.abs(u),Math.abs(v+0.75)*1.5)<0.145 && (a<0.045 || Math.abs(v+0.75)<0.032)) {green=0.22;blue=0.18;}
+      }
+      if (v>0.69) opacity*=clamp((1.37-v)*2,0,1);
+      if (!veil && !dead && !nurse && v < -0.31+stain*0.15) {
+        var fringe = 0.76+0.18*(vnoise(13*u+seed,v*2)-0.5)+0.29*stain;
+        L *= 1-clamp((-v-fringe*0.74+a*0.16)*9,0,0.97);
+      }
+      var n=i*4;
+      data[n]=L*red*244;data[n+1]=L*green*244;data[n+2]=L*blue*244;data[n+3]=255*opacity;
     }
-
-    gctx.putImageData(img, 0, 0);
-    portraitCache[cacheKey] = c;
-    return c;
+    ctx.putImageData(img,0,0);
+    ctx.setTransform(ct*W/2,st*H/2.5,-st*W/2,ct*H/2.5,W/2,H*0.45);
+    // Wet locks clump at the roots, separating into wisps below the jaw.
+    if (!veil && !dead && !dark) {
+      for (var j=0;j<210;j++) {
+        var side=j%2 ? 1 : -1;
+        var r=hash2(j,seed), q=hash2(j+227,seed);
+        var root=side*(0.015+r*0.35);
+        var tip=side*(span*(0.84+0.65*r)+(q-0.5)*0.22);
+        if (j<18 && !doll) tip*=0.34;
+        if (j<11 && !doll && !nurse) tip=-tip*0.93;
+        var bend=side*(span*(0.52+r*0.72)+(q-0.5)*0.2);
+        if (j<11 && !doll && !nurse) bend*=0.35;
+        ctx.beginPath();
+        ctx.moveTo(root,nurse ? -0.56 : -0.85+0.12*r);
+        ctx.bezierCurveTo(bend,-0.65,bend+(beast ? 0.27 : 0.14)*Math.sin(j),-0.16,tip,0.46+q*0.82);
+        ctx.strokeStyle=(j%13===0 && side===lamp) ? (old ? 'rgba(172,165,149,.31)' : 'rgba(115,129,129,.21)') : 'rgba(5,5,6,.77)';
+        ctx.lineWidth=j<18 ? 0.009 : 0.009+q*0.028;
+        ctx.stroke();
+      }
+    }
+    if (doll || dead) {
+      ctx.globalCompositeOperation='source-atop';
+      ctx.strokeStyle=doll ? 'rgba(32,17,12,.88)' : 'rgba(26,18,26,.58)';
+      for (j=0;j<8;j++) {
+        var sx=(j%2 ? -1 : 1)*span*0.79, sy=hash2(j,seed)*0.88-0.45;
+        ctx.beginPath();ctx.moveTo(sx,sy);
+        for (k=0;k<7;k++) {
+          sx+=Math.sign(-sx)*(0.01+hash2(k,j)*0.048);
+          sy+=hash2(k+8,j)*0.16-0.05;
+          ctx.lineTo(sx,sy);
+        }
+        ctx.lineWidth=doll ? 0.011 : 0.006;ctx.stroke();
+      }
+    }
+    ctx.resetTransform();
+    ctx.globalCompositeOperation='source-over';
+    portraitCache[key]=canvas;
+    return canvas;
   }
 
-  // --------------------------------------------------------------------------
   // 2. BLAZING-FAST PER-PIXEL NIGHT-CAMERA / FLASHLIGHT / CCTV / CANDLE PASS
   // Guaranteed clamp-before-quantize (zero negative wrap artifacts!)
   // --------------------------------------------------------------------------
+  // Lift detail in dark midtones and roll off bright beams before clipping.
+  // One shared lookup per channel avoids doing exposure math per pixel.
+  var film = new Uint8ClampedArray(768);
+  for (var intensity = 0; intensity < film.length; intensity++) {
+    var exposure = intensity + 10 * Math.exp(-Math.pow((intensity-64)/48,2)) - 1.6;
+    film[intensity] = exposure < 181 ? exposure : 181+74*(1-Math.exp((181-exposure)/74));
+  }
+
+  // The beam is radial. Store its falloff once rather than evaluating both
+  // cones for every pixel. The grain tile drifts by a different offset per row.
+  var cone=new Float32Array(4096), grainTile=new Int8Array(16384);
+  for(var ci=0;ci<cone.length;ci++){
+    var radius2=ci/2800, p=Math.max(0,1-radius2*.69), h=Math.max(0,1-radius2*2.85);
+    cone[ci]=p*p+h*h*.36;
+  }
+  for(var gi=0;gi<grainTile.length;gi++)grainTile[gi]=(hash2(gi,71)*256|0)-128;
+  var nightTables=new WeakMap();
   function renderNightPass(srcCtx, dstCtx, outImg, opts) {
     var o = opts || {};
     var W = outImg.width;
     var H = outImg.height;
+    if(W>=200 && H>=250) global.Malam?.paint?.(srcCtx,W,H);
     var srcData = srcCtx.getImageData(0, 0, W, H).data;
     var dstData = outImg.data;
 
@@ -283,19 +363,79 @@
     var scanlines = (mode === 'nvg' || mode === 'crt' || o.scanlines);
     var emissiveBoxes = o.emissiveBoxes || null; // [{ x, y, w, h, boost }]
 
+    // Rasterize light rectangles into one reusable scanline. Preserve the
+    // strongest light where signs, lamps and windows overlap.
+    var tables=nightTables.get(outImg);
+    if(!tables){
+      tables={lights:new Float32Array(W),x:new Float32Array(W),v:new Float32Array(W)};
+      for(var col=0;col<W;col++) tables.v[col]=Math.pow(col/W*2-1,2)*.34;
+      nightTables.set(outImg,tables);
+    }
+    var lights = emissiveBoxes && emissiveBoxes.length ? tables.lights : null;
+    var xDist=tables.x, vignette=tables.v;
+    for(var xx=0;xx<W;xx++) xDist[xx]=(xx-beamCx)*(xx-beamCx)*invRadiusSq*2800;
+    var grainScale=((mode==='nvg'?14:8)+panic*10)/256;
+    if (reducedMotion && reducedMotion.matches) {
+      chromaShift = 0;
+      flash = Math.min(flash, 0.32);
+      grainSeed = 0;
+    }
     var effAmbient = ambient * (1.0 - blind * 0.72);
     var effBeam = beamPower * (1.0 - blind * 0.65);
+    // At 30 Hz shade small spans with one light sample. Keep every source
+    // pixel, so small print, wires and item highlights retain their outlines.
+    var economy=global.Malam?.fps===30 && mode!=='nvg' && chromaShift<2;
+    var warm=mode==='candle',crt=mode==='crt';
 
     for (var py = 0; py < H; py++) {
       var inLid = eyeClosePx > 1 && (py < eyeClosePx || py > H - eyeClosePx);
       var lidEdge = Math.min(py - eyeClosePx, (H - eyeClosePx) - py);
       var lidFade = inLid ? 0 : (eyeClosePx > 1 && lidEdge < 20 ? lidEdge / 20 : 1.0);
       var dy = py - beamCy;
-      var dySq = dy * dy;
+      var dySq = dy * dy * invRadiusSq * 2800;
+      var vy=py/H*2-1, rowLight=1-vy*vy*.34;
+      var grainOffset=(py*397+grainSeed*881+((py*grainSeed)&255))&16383;
       var bRow = (py & 3) * 4;
       var rowOff = py * W;
       var scanMul = (scanlines && (py & 1) === 1) ? 0.84 : 1.0;
 
+      if (lights && !inLid) {
+        lights.fill(0);
+        for (var ei = 0; ei < emissiveBoxes.length; ei++) {
+          var eb = emissiveBoxes[ei];
+          if (py < eb.y || py > eb.y + eb.h) continue;
+          var endX = Math.min(W - 1, eb.x + eb.w);
+          var intensity=eb.boost || 0.6;
+          if(eb.featherY && eb.h>0) intensity*=1-Math.abs(2*(py-eb.y)/eb.h-1);
+          for (var lx = Math.max(0, Math.ceil(eb.x)); lx <= endX; lx++) {
+            lights[lx] = Math.max(lights[lx], intensity);
+          }
+        }
+      }
+      if(economy && !inLid){
+        for(var block=0;block<W;block+=4){
+          var end=Math.min(W,block+4);
+          var center=Math.min(block+2,W-1);
+          var distance=xDist[center]+dySq;
+          var beam=distance<4096?cone[distance|0]:0;
+          var edge=rowLight-vignette[center];
+          var base=effAmbient+beam*effBeam+flash*1.65;
+          var mult=edge*lidFade*scanMul;
+          var redGain=mult*(warm ? 1.22+beam*.18 : crt ? .96 : .94+beam*.14+flash*.08);
+          var greenGain=mult*(warm ? .88+beam*.1 : crt ? 1.02 : .98+beam*.08+flash*.06);
+          var blueGain=mult*(warm ? .56-beam*.06 : crt ? 1.08 : 1.08-beam*.04+flash*.1);
+          var redEdge=panic>.52&&edge<.72?(.72-edge)*(panic-.52)*86:0;
+          for(var at=block;at<end;at++){
+            var j=(rowOff+at)*4, power=base+(lights?lights[at]:0);
+            var speck=grainTile[(at+grainOffset)&16383]*grainScale+BAYER4[bRow+(at&3)]*8;
+            dstData[j]=film[clamp((srcData[j]*redGain*power+redEdge+speck+.5)|0,0,767)];
+            dstData[j+1]=film[clamp((srcData[j+1]*greenGain*power+speck+.5)|0,0,767)];
+            dstData[j+2]=film[clamp((srcData[j+2]*blueGain*power+speck+.5)|0,0,767)];
+            dstData[j+3]=255;
+          }
+        }
+        continue;
+      }
       for (var px = 0; px < W; px++) {
         var idx = (rowOff + px) * 4;
 
@@ -308,29 +448,14 @@
           continue;
         }
 
-        var dx = px - beamCx;
-        var dSq = (dx * dx + dySq) * invRadiusSq;
-        var penumbra = dSq < 1.45 ? Math.max(0, 1.0 - dSq * 0.69) : 0;
-        var hotspot = dSq < 0.35 ? Math.max(0, 1.0 - dSq * 2.85) : 0;
-        var spot = penumbra * penumbra + hotspot * hotspot * 0.36;
+        var dSq = xDist[px]+dySq;
+        var spot = dSq<4096 ? cone[dSq|0] : 0;
+        var vig = rowLight-vignette[px];
 
-        var vx = (px / W - 0.5) * 2;
-        var vy = (py / H - 0.5) * 2;
-        var vig = clamp(1.0 - (vx * vx + vy * vy) * 0.34, 0.20, 1.0);
-
-        var em = 0;
-        if (emissiveBoxes) {
-          for (var ei = 0; ei < emissiveBoxes.length; ei++) {
-            var eb = emissiveBoxes[ei];
-            if (px >= eb.x && px <= eb.x + eb.w && py >= eb.y && py <= eb.y + eb.h) {
-              em = Math.max(em, eb.boost || 0.6);
-            }
-          }
-        }
-
+        var em = lights ? lights[px] : 0;
         var illum = (effAmbient + spot * effBeam + flash * 1.65 + em) * vig * lidFade * scanMul;
         var bayer = BAYER4[bRow + (px & 3)];
-        var noise = (hash2(px ^ grainSeed, py + (grainSeed << 2)) - 0.5) * ((mode === 'nvg' ? 14 : 8) + panic * 10);
+        var noise = grainTile[(px+grainOffset)&16383]*grainScale;
 
         var rIdx = chromaShift > 0 ? (rowOff + clamp(px - chromaShift, 0, W - 1)) * 4 : idx;
         var bIdx = chromaShift > 0 ? (rowOff + clamp(px + chromaShift, 0, W - 1)) * 4 : idx;
@@ -363,9 +488,9 @@
           r += (0.72 - vig) * (panic - 0.52) * 86;
         }
 
-        dstData[idx]     = (clamp(Math.round(r), 0, 255)) & 252;
-        dstData[idx + 1] = (clamp(Math.round(g), 0, 255)) & 252;
-        dstData[idx + 2] = (clamp(Math.round(b), 0, 255)) & 252;
+        dstData[idx]     = film[clamp((r+.5)|0, 0, 767)];
+        dstData[idx + 1] = film[clamp((g+.5)|0, 0, 767)];
+        dstData[idx + 2] = film[clamp((b+.5)|0, 0, 767)];
         dstData[idx + 3] = 255;
       }
     }
@@ -433,28 +558,365 @@
   // --------------------------------------------------------------------------
   // 4. 3-FRAME LUNGING JUMPSCARE RENDERER
   // --------------------------------------------------------------------------
-  function drawLungingScare(ctx, W, H, archetype, progress01) {
-    var t = clamp(progress01 || 0, 0, 1);
-    var strobe = (Math.floor(t * 26) % 2 === 0);
-    ctx.fillStyle = strobe ? '#190406' : '#020203';
-    ctx.fillRect(0, 0, W, H);
+  // Stage each encounter in the same 240 x 380 coordinates as the games.
+  var encounter = Number(document.currentScript && document.currentScript.dataset.encounter);
+  // One short-lived worker per game. Reuse exactly the same relief shader for
+  // file:// builds, with synchronous baking as a fallback on older browsers.
+  function prepareFaces(){
+    if(!global.Worker || !global.OffscreenCanvas || !OffscreenCanvas.prototype.transferToImageBitmap)return;
+    var names=['','kuntilanak','pocong','kuntilanak','pocong','old_woman','old_woman',
+      'corpse','suster','corpse','old_woman','corpse','kuntilanak','kuntilanak','kuntilanak','kuntilanak','boneka'];
+    var pose=['','02','02','12','02','12','02','2','12','02','01','12','02','012','02','02','12'][encounter];
+    if(!pose)return;
+    var jobs=[];
+    function enqueue(kind){
+      for(var f of pose)if(!portraitCache[kind+'/'+f+'/160/200'])jobs.push([kind,Number(f)]);
+    }
+    enqueue(names[encounter]);
+    if(encounter===13)enqueue('shadow');
+    if(encounter===6||encounter===10)enqueue('kuntilanak');
+    if(encounter===15)enqueue('corpse');
+    if(!jobs.length)return;
+    function run(event){
+      var tasks=event.data;
+      for(var pair of tasks){
+        var image=bakePortrait(pair[0],pair[1],{w:160,h:200}).transferToImageBitmap();
+        postMessage([pair.join('/')+'/160/200',image],[image]);
+      }
+      postMessage(null);
+    }
+    var url,worker;
+    function stop(){
+      if(worker)worker.terminate();
+      if(url)URL.revokeObjectURL(url);
+      global.removeEventListener('pagehide',stop);
+    }
+    try{
+      var src=[clamp,lerp,hash2,vnoise,fbm,bakePortrait].join('\n')+
+        '\nvar encounter='+encounter+',portraitCache=Object.create(null);onmessage='+run.toString();
+      url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
+      worker=new Worker(url);
+      global.addEventListener('pagehide',stop);
+      worker.onerror=stop;
+      worker.onmessage=function(e){
+        if(!e.data){stop();return;}
+        var key=e.data[0],bitmap=e.data[1];
+        if(portraitCache[key])bitmap.close();
+        else portraitCache[key]=bitmap;
+      };
+      worker.postMessage(jobs);
+    }catch(e){stop()}
+  }
+  if(encounter)global.addEventListener('load',prepareFaces,{once:true});
+  function capture(c, W, H, kind, time, still, cause) {
+    var t = still ? 0.54 : time;
+    var k = encounter, i, x, y;
+    function ease(a,b) { return smoothstep(a,b,t); }
+    function rect(x,y,w,h,color) { c.fillStyle=color; c.fillRect(x,y,w,h); }
+    function line(x,y,X,Y,color,w) {
+      c.beginPath(); c.moveTo(x,y); c.lineTo(X,Y);
+      c.strokeStyle=color; c.lineWidth=w || 1; c.stroke();
+    }
+    function label(s,x,y,col) {
+      c.font='bold 10px monospace'; c.textAlign='left'; c.textBaseline='alphabetic';
+      c.fillStyle=col; c.fillText(s,x,y);
+    }
+    function face(x,y,width,angle,frame,alpha,other) {
+      var portrait=bakePortrait(other || kind,frame,{w:160,h:200});
+      // Follow-through at impact, then settle. The camera stays fixed and
+      // props remain in front of the figure. Keep the reduced-motion pose.
+      if(!still && width>140){
+        var hit=[0,.39,.38,.36,.22,.43,.58,.27,.38,.51,.45,.34,.45,.64,.39,.52,.43][k];
+        var pull=ease(hit-.15,hit), rush=ease(hit,hit+.095), release=ease(hit+.095,hit+.32);
+        var pressure=.16*rush-.085*release-.046*pull;
+        width*=1+pressure;
+        angle+=((k%2)?1:-1)*(.043*pull-.115*rush+.081*release);
+        y+=width*.025*(2*rush-pull-release);
+      }
+      c.save(); c.translate(x,y); c.rotate(angle);
+      c.globalAlpha=alpha == null ? 1 : alpha;
+      c.drawImage(portrait,-width/2,-width*0.53,width,width*1.25);
+      c.restore();
+    }
+    function glow(x,y,r,col) {
+      var g=c.createRadialGradient(x,y,0,x,y,r);
+      g.addColorStop(0,col); g.addColorStop(1,'transparent');
+      rect(x-r,y-r,r*2,r*2,g);
+    }
+    function scan(color) { for (i=0;i<380;i+=3) rect(0,i,240,1,color); }
+    c.save(); c.scale(W/240,H/380); c.globalAlpha=1;
+    rect(0,0,240,380,'#030405');
+    switch(k) {
+      case 1: { // The wardrobe, viewed through eyelids that will not stay shut.
+        var crack=11+93*ease(.18,.37);
+        face(94+31*ease(.24,.4),162,290+145*ease(.36,.59),-.14,t<.39?0:2);
+        for(i=-1;i<=1;i+=2) {
+          x=120+i*crack;
+          rect(x,0,i*160,380,'#211611');
+          for(y=1;y<120;y+=3) rect(x+i*y,0,1,380,'#aa89571c');
+          rect(x,0,2,380,'#b69664');
+        }
+        var shut=147*(1-ease(0,.2))+202*ease(.76,1);
+        rect(0,0,240,shut,'black');rect(0,380-shut,240,shut,'black');
+        break;
+      }
+      case 2: { // Meter trips. A tied shroud hangs upside down on the live wires.
+        var fall=ease(.19,.44);
+        glow(120,90,200,'#43768a');
+        for(i=0;i<8;i++) line(i*38,-5,105+i*4,180,'#050608',2+i%3);
+        face(119+Math.sin(t*7)*19,fall*222-53,326,Math.PI+.21*Math.sin(t*7),fall>.9?2:0);
+        rect(0,294,240,86,'#0a0d0d');
+        label('kWh     0000.0    TRIP',44,319,'#ef6239');
+        for(i=0;i<5;i++) {
+          rect(44+i*31,331,26,38,'#485353');
+          rect(46+i*31,t>.19+i*.035?353:333,22,13,'#301715');
+        }
+        glow(120,330,141,'#d1321844'); break;
+      }
+      case 3: { // A cracked front camera puts the caller on this side of the glass.
+        face(160-62*ease(.22,.5),156,398,-.23,t<.36?1:2);
+        rect(0,0,240,380,'#33608d25');
+        for(i=0;i<11;i++) {
+          var a=i*2.4, px=173, py=224;
+          for(var j=1;j<9;j++){
+            x=173+Math.sin(a)*j*39+hash2(j,i)*13; y=224+Math.cos(a)*j*39+hash2(i,j)*16;
+            line(px,py,x,y,'#d1eaff80',.75);
+            if(j===2) line(x,y,x+29,y-17,'#eaf6ff66',.5);
+            px=x;py=y;
+          }
+        }
+        label('KAMERA DEPAN',12,24,'#e7eefc');
+        rect(21,312,198,34,'#4c1519');label('LARAS     •     02:07',49,333,'#fbe9e5');break;
+      }
+      case 4: { // Each feed receives the same intruder one frame later.
+        for(i=0;i<6;i++){
+          x=i%2*120;y=Math.floor(i/2)*127;
+          c.save();c.beginPath();c.rect(x,y,118,124);c.clip();
+          var live=t>.07*i;
+          face(x+56,y+57,live?180:84,(i-3)*.11,live?2:0,live ? .93:.43,
+            i === 4 && live ? 'pocong' : kind);
+          rect(x,y,118,124,'#00614348'); label('CAM 0'+(i+1),x+6,y+14,'#ccdcca');c.restore();
+        }
+        scan('#0007'); break;
+      }
+      case 5: { // Distance folds back on itself down the wet alley.
+        glow(120,161,166,'#b58043');
+        for(i=0;i<8;i++){
+          x=15*Math.pow(1.51,i+t);
+          rect(120-x,158-x,3,2.8*x,'#070807'); rect(120+x,158-x,3,2.8*x,'#070807');
+          rect(120-x,158-x,2*x,4,'#090807');
+        }
+        var distance=t<.24?49:t<.43?154:255;
+        rect(120-distance*.22,162,distance*.45,240,'#100f0e');
+        face(120,154,distance,.19,t<.43?1:2);
+        for(i=0;i<185;i++){x=hash2(i,5)*240;y=(hash2(i,2)*380+650*t)%380;line(x,y,x-3,y+14,'#e0ebf837',.6);}
+        break;
+      }
+      case 6: { // Pinned to the mattress, looking straight up into a visitor.
+        face(126,72+ease(.09,.68)*101,358,Math.PI-.21,t<.58?0:2);
+        for(i=-3;i<7;i++) {
+          y=i*46+13*t;
+          line(-10,y+76,250,y,'#01020699',19);
+        }
+        glow(124,320,119,'#90241950');
+        label('02:30',105,324,'#ff624b');break;
+      }
+      case 7: { // The sonar sweep maps something directly against the receiver.
+        face(119,169,95+231*ease(.16,.32),.07,2,.23+.5*ease(.11,.32));
+        rect(0,0,240,380,'#0a35466b');
+        for(i=0;i<4;i++) {
+          var radius=12+(i*65+t*302)%260;
+          c.beginPath(); c.arc(120,171,radius,0,Math.PI*2);
+          c.strokeStyle='#8fe6ed88'; c.lineWidth=1.2;c.stroke();
+        }
+        for(i=0;i<320;i++) {
+          x=hash2(i,4)*240;y=hash2(i,11)*380;
+          rect(x,y,1,1,'#75d2cf77');
+        }
+        label('JARAK   '+(3.8*(1-ease(.08,.32))).toFixed(1)+' M',76,348,'#b0f3ec');break;
+      }
+      case 8: { // Surgical light swings across the face as curtains part.
+        face(120,175,369,.05,t<.38?1:2);
+        glow(53+ease(.13,.8)*137,78,128,'#d9ffff66');
+        for(i=0;i<2;i++) {
+          var space=8+ease(.15,.48)*106;
+          for(x=0;x<120-space;x++){
+            rect(i?239-x:x,0,1,380,'rgb(14,'+(39+18*Math.sin(x/3))+',39)');
+          }
+        }
+        for(i=0;i<5;i++){glow(58+i*31,17,22,'#a9ffff');}
+        break;
+      }
+      case 9: { // A cadaver tray slides out into the cold room.
+        var open=20+107*ease(.13,.47);
+        face(120,174,355,-1.46,t<.51?0:2);
+        for(i=0;i<2;i++) {
+          y=i?181+open:181-open;
+          rect(0,y,240,i?230:-230,'#1b2429');
+          rect(0,y,240,i?6:-6,'#9bb1b3');
+          for(x=0;x<50;x++) rect(0,y+(i?1:-1)*hash2(x,4)*180,240,.65,'#94adb522');
+        }
+        label('05     /     -4.2 C',12,338,'#bee6ec'); break;
+      }
+      case 10: { // The spirit answers with the last wooden tiles.
+        face(120,148,244,Math.sin(t*7)*.13,t<.45?0:1);
+        glow(121,285,224,'#ce4f1259');
+        for(i=0;i<5;i++) {
+          c.save();c.translate(31+i*44,299-25*ease(.13+i*.06,.25+i*.06));
+          c.rotate(.16*Math.sin(7*i+3*t));
+          rect(-18,-22,36,54,'#341909'); rect(-18,-24,36,51,'#ac8151');
+          for(y=-17;y<22;y+=4) rect(-17,y,34,1,'#59241124');
+          c.font='bold 29px Georgia';c.textAlign='center';c.fillStyle='#310d06';
+          c.fillText('DIAM!'.charAt(i),0,11); c.restore();
+        }
+        break;
+      }
+      case 11: { // Window mullions pass. Only the reflection stays in the car.
+        for(i=0;i<39;i++){
+          x=(hash2(i,7)*320+730*t)%320-80;y=hash2(i,8)*218+57;
+          rect(x,y,33,4,i%3?'#4b626b':'#e5c080');
+        }
+        face(126,158,325,-.09,t<.34?1:2,.88);
+        for(i=0;i<55;i++){x=hash2(i,7)*250;line(x,38,x-20,315,'#bddae526',.6);}
+        for(i=0;i<2;i++) rect((t*590+i*163)%326-43,0,27,380,'#080c10');
+        rect(0,0,240,39,'#0c1115'); rect(0,309,240,71,'#0c1115');
+        label('GERBONG 06',89,341,'#bdc9c5');break;
+      }
+      case 12: { // A voice reconstructed strip by strip from a failing transmission.
+        var signal=bakePortrait(kind,t<.45?0:2,{w:160,h:200});
+        for(i=0;i<200;i+=2){
+          x=(hash2(i,Math.floor(t*17))-.5)*(8+85*(1-ease(.1,.54)));
+          c.drawImage(signal,0,i,160,2,-40+x,2*i,320,4);
+        }
+        scan('#02060a82');
+        for(x=0;x<240;x+=2) {
+          y=3+hash2(x,Math.floor(t*14))*47*Math.pow(Math.sin(x*.04),2);
+          rect(x,314-y,1,y*2,'#7af6adbb');
+        }
+        rect(80,16,80,21,'#991508');label('ON  AIR',98,30,'#fff3bf');break;
+      }
+      case 13: { // The players' circle is surrounded from outside.
+        glow(120,190,120,'#702d16');
+        for(i=0;i<6;i++) {
+          c.save();c.translate(120,190);c.rotate(i*Math.PI/3);
+          face(0,-131+ease(.24,.65)*24,116,Math.PI, i%3,.84,i%2?'shadow':kind);
+          rect(-4,-81,8,28,'#a88659');
+          if(t<.27+i*.106){glow(0,-84,41,'#fa9a37');rect(-1,-91,3,11,'#fff0b3');}
+          c.restore();
+        }
+        face(120,193,44+131*ease(.44,.72),.18,2);break;
+      }
+      case 14: { // Something in the rear view mirror has found the front seat.
+        glow(120,235,173,'#48483a');
+        for(i=-1;i<=1;i+=2) line(120,186,120+i*133,380,'#888362',3);
+        for(i=0;i<7;i++){y=12*Math.pow(1.6,i+t);rect(119,183+y,2+y*.022,y*.32,'#ded599');}
+        rect(7,31,226,86,'#101010');rect(12,36,216,76,'#314046');
+        c.save();c.beginPath();c.rect(12,36,216,76);c.clip();
+        face(71+ease(.1,.37)*77,74,215,.05,0,1-ease(.35,.46)); c.restore();
+        if(t>.39) face(226-113*ease(.39,.57),238,274,-.44,2);
+        for(i=0;i<42;i++){x=hash2(i,7)*240;y=(hash2(i,3)*380+t*175)%380;line(x,y,x-3,y+14,'#cedae84a');}
+        break;
+      }
+      case 15: { // A customer leans into the stall through a curtain of steam.
+        if(cause==='tarp'){
+          var pull=ease(.12,.39);
+          face(65+51*pull,280-127*pull,300,-.23+pull*.27,pull<.8?0:2);
+          var hem=284-318*pull;
+          rect(0,0,240,Math.max(0,hem),'#132635');
+          for(i=0;i<16;i++)line(i*16,0,i*16+6,hem,'#365869',1.4);
+          line(0,hem,240,hem,'#beac7b',5);
+          for(i=0;i<4;i++)line(34+12*i,hem+6,35+12*i,hem-24+Math.sin(i)*4,'#967b5c',9);
+          glow(109,99,158,'#ad1e1926');
+          break;
+        }
+        face(157-56*ease(.07,.65),143,209+106*ease(.2,.74),-.13,t<.52?0:2);
+        glow(61,22,142,'#ffa83f6b');
+        rect(0,282,240,98,'#412415');
+        for(i=0;i<3;i++) {
+          x=i*76+5;
+          c.fillStyle='#967648';c.beginPath();c.moveTo(x,316);c.lineTo(x+29,260);c.lineTo(x+60,319);c.fill();
+          line(x+29,260,x+35,318,'#392b1c',2);
+        }
+        for(i=0;i<11;i++) glow(147+Math.sin(t*6+i*.72)*21,312-((i*22+t*107)%235),36,'#e2dacc29');
+        // Fingers curl over the counter only when the second order arrives.
+        for(i=0;i<8;i++){
+          var curl=ease(.39+(i%4)*.035,.64+i%4*.035);
+          x=i<4?16+i*10:190+(i-4)*10;
+          y=283+curl*(26+8*Math.sin(i%4));
+          line(x,280,x+(i<4?4:-4),y,'#241311',11);
+          line(x,280,x+(i<4?4:-4),y-2,'#926f52',6);
+          rect(x+(i<4?2:-6),y-5,4,7,'#362820');
+        }
+        break;
+      }
+      case 16: { // A marionette drops, catches on its threads, then snaps sideways.
+        if(cause==='hiding'){
+          var open=ease(.34,.48), gap=6+115*open;
+          face(84+37*open,173,313+91*open,-.31+open*.6,open<.4?1:2);
+          for(var edgeSide of [-1,1]){
+            var lip=120+edgeSide*gap;
+            rect(lip,0,edgeSide*131,380,'#17100c');
+            for(i=0;i<24;i++)line(lip+edgeSide*6*i,0,lip+edgeSide*6*i+2,380,'#35261c',1);
+            line(lip,0,lip,380,'#936645',2);
+            for(i=0;i<4;i++){
+              y=133+i*15+edgeSide*31;
+              line(lip-edgeSide*3,y,lip+edgeSide*(14+6*Math.sin(i)),y+8,'#9a886f',7);
+            }
+          }
+          break;
+        }
+        var drop=ease(.03,.29)*238-56-32*Math.sin(ease(.29,.54)*Math.PI);
+        var tilt=.32-1.03*ease(.40,.46)+.20*ease(.46,.56);
+        for(i=0;i<11;i++) line(i*25,0,120+(i-5)*14,drop+96,'#923329',.9);
+        face(115,drop,304,tilt,t<.43?1:2);
+        for(i=0;i<8;i++) line(-4,247+i*19,244,305-i*22,'#8c1b23',1.2);
+        break;
+      }
+    }
+    var rim=c.createRadialGradient(120,168,63,120,174,218);
+    rim.addColorStop(0,'transparent');rim.addColorStop(1,'#000d');
+    rect(0,0,240,380,rim);
+    if (!still && time>.82) rect(0,0,240,380,'rgba(0,0,0,'+ease(.82,1)+')');
+    c.restore();
+  }
 
-    var frame = t < 0.22 ? 0 : (t < 0.52 ? 1 : 2);
-    var sp = bakePortrait(archetype || 'closeup', frame, { w: 160, h: 200 });
-    var zoom = 1.12 + t * 0.72;
+  function drawLungingScare(ctx, W, H, archetype, progress01, cause) {
+    global.Malam?.hit?.();
+    var t = clamp(progress01 || 0, 0, 1);
+    if (encounter >= 1 && encounter <= 16) {
+      capture(ctx, W, H, archetype, t, reducedMotion && reducedMotion.matches,cause);
+      return;
+    }
+    // Hold the silhouette still before a single lunge, then let it drift
+    // into darkness. No alternating full-frame flashes.
+    var still = reducedMotion && reducedMotion.matches;
+    var rush = smoothstep(0.23, 0.42, t);
+    var release = smoothstep(0.58, 1, t);
+    var sp = bakePortrait(archetype || 'closeup', t < 0.16 ? 0 : t < 0.36 ? 1 : 2, { w: 160, h: 200 });
+    var zoom = still ? 1.84 : 0.94 + rush * 1.82 - release * 0.23;
     var dw = sp.width * zoom * (W / 240);
     var dh = sp.height * zoom * (H / 380);
-    var jx = (Math.random() - 0.5) * 20;
-    var jy = (Math.random() - 0.5) * 14;
+    var tremor = still ? 0 : 7 * rush * (1 - release);
+    var x = (W - dw) / 2 + (still ? 0 : (1-rush)*W*(archetype === 'pocong' || archetype === 'corpse' ? -0.28 : 0.28)) + Math.sin(Math.floor(t * 12) * 7) * tremor;
+    var y = H*0.44 - dh*0.45 + Math.cos(Math.floor(t * 12) * 5) * tremor;
     ctx.save();
-    if (strobe) ctx.filter = 'contrast(1.75) brightness(1.38)';
-    ctx.drawImage(sp, (W - dw) * 0.5 + jx, (H - dh) * 0.44 + jy, dw, dh);
-    ctx.restore();
-
-    ctx.fillStyle = 'rgba(188, 22, 30, 0.26)';
-    for (var sy = 0; sy < H; sy += 6) {
-      if (Math.random() < 0.42) ctx.fillRect(0, sy, W, 2);
+    ctx.fillStyle = '#080305';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = (0.48 + rush * 0.52) * (1 - release * 0.75);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(sp, x, y, dw, dh);
+    if (!still && t > 0.31 && t < 0.62) {
+      // Displace only the eye band, keeping the rest of the face legible.
+      ctx.globalAlpha = 0.62;
+      ctx.drawImage(sp, 0, 74, sp.width, 16, x + tremor * 1.6, y + dh * 0.37, dw, dh * 0.08);
     }
+    var edge = ctx.createRadialGradient(W/2, H*0.43, W*0.22, W/2, H*0.43, H*0.59);
+    edge.addColorStop(0, 'rgba(0,0,0,0)');
+    edge.addColorStop(1, 'rgba(0,0,0,0.96)');
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = edge;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
   }
 
   // --------------------------------------------------------------------------

@@ -1173,6 +1173,10 @@ button, a {
   gap: 6px;
 }
 
+.lost-account {flex:none; display:grid; gap:6px; padding:11px; color:#b9c9c5; background:#101c1e; border:1px solid #334647; font:12px/1.5 system-ui,sans-serif;}
+.lost-account strong {color:#7ec9ad; letter-spacing:.6px;}
+.lost-account button {background:#192b2e; border:1px solid #4d6265; color:#d9e7e5; text-align:left; font-size:13px; min-height:41px; padding:7px; cursor:pointer;}
+.lost-account button:disabled {color:#9eaaad;}
 .chat-row {
   width: 100%;
   border: 1px solid var(--border);
@@ -1391,6 +1395,16 @@ button, a {
   align-content: start;
 }
 
+.negative-strip {
+  grid-column:1/-1; padding:12px; color:#e2d1a8; background:#171718; font:11px var(--mono);
+  border:1px dashed #776141; border-radius:5px;
+}
+.negative-strip p {color:#e0dacf; line-height:1.45; margin:6px 0;}
+.negative-strip button {
+  display:block; width:100%; padding:7px 5px; text-align:left; min-height:39px;
+  font:11px var(--mono); color:#e8e0d4; background:#0c0f13; border:1px solid #393531; margin-top:5px;
+}
+.negative-strip button:disabled {color:#88cbad; background:#12251c;}
 .gal-card {
   position: relative;
   border-radius: 6px;
@@ -2017,6 +2031,12 @@ button, a {
   font-weight: 700;
 }
 
+.padlock-grid.unverified { opacity: .56; }
+.padlock-display {
+  background: repeating-linear-gradient(180deg, #c18c4407 0 1px, transparent 1px 3px), #07090b;
+  border-radius: 4px;
+  text-shadow: 0 0 12px #d9a54a75;
+}
 .padlock-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -2045,7 +2065,8 @@ button, a {
   min-height: 16px;
   font-family: var(--mono);
   font-size: 10.5px;
-  color: #e2535a;
+  color: #fa9990;
+  line-height: 1.4;
 }
 
 .door-climax { display: flex; flex-direction: column; gap: 11px; }

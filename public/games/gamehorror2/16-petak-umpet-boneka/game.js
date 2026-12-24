@@ -68,7 +68,8 @@
       saltPos: { x: 176, y: 256 },
       doors: [
         { to: 'tamu', label: 'RUANG TAMU', dir: 'kanan' },
-        { to: 'loteng', label: 'LOTENG', dir: 'atas' }
+        { to: 'loteng', label: 'LOTENG', dir: 'atas' },
+        { to: 'jahit', label: 'R. JAHIT', dir: 'belakang' }
       ]
     },
     mandi: {
@@ -82,7 +83,16 @@
       y: 1,
       saltPos: { x: 178, y: 242 },
       doors: [
-        { to: 'dapur', label: 'DAPUR', dir: 'keluar' }
+        { to: 'dapur', label: 'DAPUR', dir: 'keluar' },
+        { to: 'jahit', label: 'R. JAHIT', dir: 'kiri' }
+      ]
+    },
+    jahit: {
+      id:'jahit', name:'RUANG JAHIT', spot:'bawah mesin jahit',
+      surface:'plaster', floor:'wood', isWood:true, x:-1, y:1,
+      doors:[
+        {to:'kamar', label:'KAMAR', dir:'depan'},
+        {to:'mandi', label:'K. MANDI', dir:'kanan'}
       ]
     },
     loteng: {
@@ -103,15 +113,18 @@
   };
 
   var SALT_LORE = [
-    'bungkus 1: jangan pakai boneka bermata porselen. dia terlalu cepat hafal arah napasmu.',
-    'bungkus 2: simpan air garam di mulut sampai kamu ucapkan "aku menang" tiga kali.',
-    'bungkus 3: kalau tv ruang tamu berisik sendiri, itu bukan sinyal. dia sedang lewat di lorong.'
+    'bungkus 1: aku jahit namaku di punggungnya. pagi tadi, namanya muncul di kulitku.',
+    'bungkus 2: tunggu gema reda sebelum pindah. kalau ia mendengar langkahmu, tinggalkan ruangan itu.',
+    'bungkus 3: siram sebelum benang merah menegang. entah siapa yang menariknya dari atas plafon.'
   ];
 
   var ENDINGS_META = [
     { id: 'normal', label: 'I • aku menang' },
     { id: 'clean',  label: 'II • benang putus' },
-    { id: 'kliwon', label: 'III • malam kliwon' }
+    { id: 'kliwon', label: 'III • malam kliwon' },
+    { id: 'nama', label: 'IV • nama asli' },
+    { id: 'layar', label: 'V • siaran terakhir' },
+    { id: 'balik', label: 'VI • pola terbalik' }
   ];
 
   // --------------------------------------------------------------------------
@@ -471,6 +484,41 @@
   // --------------------------------------------------------------------------
   // UI & CONTROLS MANAGEMENT
   // --------------------------------------------------------------------------
+  var loom = document.getElementById('loom');
+  var spools = document.querySelectorAll('#spools button');
+  window.Malam?.incident?.(function(beat){
+    if(state.phase!=='playing'||state.doll.inRoom||state.tvTrap||state.isHiding)return;
+    state.trace={side:beat.side,until:state.t+(beat.rare?3.1:1.6),count:beat.index%5+1};
+    if(beat.index===39)showWhisper('ibu menulis namamu di kaca. dari dalam.', 'doll', 2.5);
+    if(beat.rare && state.playerRoom!=='jahit')state.doll.moveTimer=Math.min(state.doll.moveTimer,3.6);
+  });
+  function refreshSpools() {
+    spools.forEach(function (button, i) {
+      var tight = !!(state.threads & (1 << i));
+      button.textContent = tight ? 'TEGANG' : 'longgar';
+      button.setAttribute('aria-label', 'Benang ' + (i+1) + (tight ? ' tegang' : ' longgar'));
+      button.setAttribute('aria-pressed',String(tight));
+    });
+  }
+  function turnSpool(i) {
+    if (state.phase !== 'playing' || state.playerRoom !== 'jahit' || !state.threads ||
+        state.isHiding || state.doll.inRoom || state.grabTimer > 0) return;
+    state.threads ^= 15 ^ (1 << (state.plus ? 3-i : i));
+    state.doll.destination = 'jahit';
+    state.doll.moveTimer = Math.min(state.doll.moveTimer, state.hardMode ? 2.4 : 3.5);
+    state.doll.vacuumDone = false;
+    if (global.BonekaAudio) global.BonekaAudio.playHideRustle(true);
+    if (state.threads) {
+      showWhisper('pedal bergerak sendiri. dia mendengar mesin ibu.', 'doll', 2);
+    } else {
+      state.snare = true;
+      showWhisper('“Ningsih.” benang lepas dari pergelanganmu. siram dia di sini untuk mengakhiri permainan ibu.', 'salt', 5);
+      renderLoreScraps();
+    }
+    refreshSpools();
+    updateControlsUI();
+  }
+  spools.forEach(function (button,i) { button.onclick = function () { turnSpool(i); }; });
   function rebuildRoomNav() {
     var room = ROOMS[state.playerRoom];
     elRoomNav.innerHTML = '';
@@ -484,6 +532,7 @@
       btn.className = 'door-pill' + (state.saltRooms[d.to] ? ' has-salt-hint' : '');
       btn.disabled = locked;
       btn.dataset.target = d.to;
+      btn.dataset.direction = d.dir;
 
       var dirSpan = document.createElement('span');
       dirSpan.className = 'door-dir';
@@ -494,15 +543,18 @@
 
       (function (targetId) {
         btn.addEventListener('click', function () {
-          moveToRoom(targetId);
+          chooseDoor(targetId);
         });
       })(d.to);
       elRoomNav.appendChild(btn);
     }
   }
 
+  var reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
   function updateControlsUI() {
     var room = ROOMS[state.playerRoom];
+    loom.hidden = room.id !== 'jahit' || !state.threads || state.isHiding || state.doll.inRoom;
+    elWhisper.classList.toggle('sewing',!loom.hidden);
     elRoom.textContent = room.name;
     elClock.textContent = formatGameClock();
     elSalt.textContent = state.saltCount + '/3';
@@ -541,7 +593,7 @@
       elAlert.textContent = 'di dalam ruang';
       elAlert.className = 'hud-alert danger';
     } else if (isAdjacent(state.playerRoom, state.doll.room)) {
-      elAlert.textContent = 'dekat pintu';
+      elAlert.textContent = state.tvTrap && room.id==='tamu' ? 'tahan sekarang' : 'dekat pintu';
       elAlert.className = 'hud-alert near';
     } else {
       elAlert.textContent = 'sepi';
@@ -550,10 +602,15 @@
 
     // Grab Salt button
     var hasSaltHere = !!state.saltRooms[state.playerRoom];
-    var canGrab = hasSaltHere && !state.isHiding && state.grabTimer <= 0 && state.phase === 'playing';
+    var canRig = !state.threads && room.id==='tamu' && state.saltCount>0 && !state.tvTrap;
+    var nearBrace = state.brace && state.brace.includes(state.playerRoom);
+    var canGrab = !state.isHiding && state.grabTimer <= 0 && state.phase === 'playing' &&
+      (hasSaltHere || (!state.doll.inRoom && (canRig || (state.brace ? nearBrace : state.braces))));
     elBtnGrab.disabled = !canGrab;
-    elBtnGrabLabel.textContent = hasSaltHere ? 'AMBIL GARAM' : 'TIDAK ADA GARAM';
-    elBtnGrabSub.textContent = hasSaltHere ? 'garam kasar di sudut ruang' : 'cari di ruang lain';
+    elBtnGrabLabel.textContent = hasSaltHere ? 'AMBIL GARAM' : state.choosing ? 'BATAL' :
+      canRig ? 'JERAT TV' : state.brace ? (nearBrace ? 'CABUT GANJAL' : 'TERGANJAL') : state.braces ? 'GANJAL PINTU' : 'HABIS';
+    elBtnGrabSub.textContent = hasSaltHere ? 'garam kasar di sudut ruang' : state.choosing ? 'pilih pintu di atas' :
+      canRig ? 'pancing lalu sembunyi' : state.brace ? (nearBrace ? 'buka jalan lagi' : 'kembali ke pintunya') : 'sisa '+state.braces+' • cari garam';
 
     // Splash Salt Water climax button
     var canSplash = state.saltCount >= 3 && state.doll.inRoom && state.phase === 'playing';
@@ -589,12 +646,75 @@
     var pills = elRoomNav.querySelectorAll('.door-pill');
     for (var i = 0; i < pills.length; i++) {
       pills[i].disabled = locked;
+      var echo = state.stepEcho > 0 && !locked;
+      pills[i].classList.toggle('echo', echo);
+      var dir = isBraced(room.id,pills[i].dataset.target) ? 'terganjal' : state.choosing ? 'ganjal' :
+        state.trip?.from===room.id && state.trip.to===pills[i].dataset.target ? (state.stepEcho>0?'simpul! '+state.stepEcho.toFixed(1):'lepas simpul') :
+        echo ? 'gema ' + state.stepEcho.toFixed(1) + 's' : pills[i].dataset.direction;
+      if (pills[i].firstChild.textContent !== dir) pills[i].firstChild.textContent = dir;
     }
   }
 
   // --------------------------------------------------------------------------
   // PLAYER ACTIONS
   // --------------------------------------------------------------------------
+  function isBraced(a,b) {
+    return state.brace && state.brace.includes(a) && state.brace.includes(b);
+  }
+  function useRoom(){
+    if(elBtnGrab.disabled || state.phase!=='playing')return;
+    if(state.saltRooms[state.playerRoom]) return startGrabSalt();
+    if(!state.threads && state.playerRoom==='tamu' && state.saltCount && !state.tvTrap){
+      state.tvTrap=true;
+      state.choosing=false;
+      state.doll.destination='tamu';
+      state.doll.moveTimer=Math.min(3.8,state.doll.moveTimer);
+      showWhisper(isAdjacent('tamu',state.doll.room) ? 'di ambang pintu. tahan sembunyi sekarang!' :
+        'di layar, kamu masih berdiri. tunggu benang menegang sebelum sembunyi.', 'salt', 4);
+      if(global.BonekaAudio)global.BonekaAudio.playHideRustle(true);
+    }else if(state.brace){
+      state.brace=null;state.braces++;
+      showWhisper('ganjal kembali ke sakumu. engselnya berdecit.', '', 2);
+    }else if(state.braces){
+      state.choosing=!state.choosing;
+      if(state.choosing)showWhisper('pilih pintu yang mau diganjal. kamu juga harus memutar.', '', 2.6);
+    }
+    updateControlsUI();
+  }
+  function chooseDoor(to){
+    if(state.phase!=='playing'||state.isHiding||state.grabTimer>0)return;
+    if(state.choosing && !state.doll.inRoom && state.braces>0){
+      state.brace=[state.playerRoom,to];
+      state.braces--;state.choosing=false;
+      showWhisper('kayu menyelip di bawah pintu. dia bisa mencari jalan lain.', 'salt', 2);
+      if(global.BonekaAudio)global.BonekaAudio.playMoveRoom();
+      updateControlsUI();return;
+    }
+    if(isBraced(state.playerRoom,to)){
+      showWhisper('cabut ganjal dulu.', '', 1.5);return;
+    }
+    if(state.doll.inRoom && state.doll.proximity>.56)return;
+    if(state.trip?.from===state.playerRoom && state.trip.to===to){
+      if(state.stepEcho>0){
+        state.doll.destination=to;
+        state.doll.moveTimer=Math.min(state.doll.moveTimer,1.2);
+        if(global.BonekaAudio)global.BonekaAudio.playStairCreak(0,0,-.3,.7);
+      }else{
+        state.disarmed++;
+        // Removing the bell leaves her listening for a footstep that never comes.
+        if(!state.doll.inRoom && !state.doll.destination){
+          state.doll.moveTimer=Math.max(state.doll.moveTimer,3.8);
+          state.doll.trail=null;
+        }
+      }
+      var rang=state.stepEcho>0;
+      state.trip=null;
+      moveToRoom(to);
+      if(!state.doll.inRoom)showWhisper(rang?'loncengnya berbunyi. dia tahu kamu ke mana!':'loncengnya lepas. dia berhenti, menunggu bunyinya.',rang?'doll':'salt',2);
+      return;
+    }
+    moveToRoom(to);
+  }
   function moveToRoom(targetId) {
     if (state.phase !== 'playing' || state.isHiding || state.grabTimer > 0) return;
     if (!ROOMS[targetId] || !isAdjacent(state.playerRoom, targetId)) return;
@@ -603,8 +723,21 @@
       return;
     }
 
+    var origin=state.playerRoom;
+    var path=origin+'>'+targetId;
+    state.routes[path]=(state.routes[path]||0)+1;
+    if(state.routes[path]>=2)state.favorite=path;
     var wasStairs = (state.playerRoom === 'loteng' || targetId === 'loteng');
+    var rushing = state.stepEcho > 0;
+    state.stepEcho = wasStairs ? 2.6 : 1.8;
     state.playerRoom = targetId;
+    var hook=ROOMS[targetId].doors.find(function(d){
+      var way=targetId+'>'+d.to;
+      return state.routes[way]>=2 || (state.plus && memory.favorite===way);
+    });
+    if(hook && !state.tvTrap && !state.doll.inRoom && !state.trip && state.doll.room!==targetId){
+      state.trip={from:targetId,to:hook.to};
+    }
     state.roomFade = 1.0;
 
     if (global.BonekaAudio) {
@@ -625,8 +758,17 @@
         state.doll.proximity = 0;
         state.doll.yankState = 'none';
       }
-      if (state.saltRooms[targetId]) {
+      if (rushing && isAdjacent(targetId, state.doll.room)) {
+        state.doll.moveTimer = Math.min(state.doll.moveTimer, 1.5);
+        state.doll.trail = targetId;
+        showWhisper('langkahmu bergema. ia menuju ' + ROOMS[targetId].name.toLowerCase() + '!', 'doll', 1.6);
+      } else if(state.trip?.from===targetId){
+        showWhisper('tunggu angka di pintu bersimpul habis atau loncengnya bunyi.', 'doll', 3.5);
+      } else if (state.saltRooms[targetId]) {
         showWhisper('ada bungkusan garam kasar di sudut ' + ROOMS[targetId].name.toLowerCase() + '.', 'salt', 2.4);
+      } else if (targetId === 'jahit') {
+        showWhisper(state.threads ? 'jahitan di kain ini persis seperti bekas luka di tanganmu. bunyi mesin memancingnya.' :
+          'Ningsih. namamu kembali. selesaikan ritual di sini.', 'salt', 3.4);
       } else if (targetId === 'mandi') {
         showWhisper('bak kamar mandi sudah kosong. cuma sisa beras basah dan benang merah.', '', 2.6);
       }
@@ -684,6 +826,7 @@
       return;
     }
     if (wantHide) {
+      state.choosing=false;
       if (state.exhaustedTimer > 0 || state.doll.yankState === 'yanked') return;
       // Cancel in-progress salt grab cleanly if player needs to hide immediately
       if (state.grabTimer > 0) {
@@ -709,9 +852,10 @@
     }
   }
 
-  function triggerSaltSplash() {
+  function triggerSaltSplash(reflection) {
     if (state.phase !== 'playing') return;
-    if (state.saltCount < 3 || !state.doll.inRoom) return;
+    state.reflected = reflection===true && state.tvTrap && state.playerRoom==='tamu' && state.isHiding;
+    if (!state.reflected && (state.saltCount < 3 || !state.doll.inRoom)) return;
 
     state.phase = 'exorcise';
     state.isHiding = false;
@@ -739,13 +883,29 @@
       global.BonekaAudio.vibrate([40, 28, 70, 28, 110]);
     }
     shakeScreen(true);
-    showWhisper('"aku menang... aku menang... aku menang."', 'salt', 3.0);
+    showWhisper(state.reflected ? 'benang menegang. ada yang mengetuk dari dalam layar.' : '"aku menang... aku menang... aku menang."', 'salt', 3.0);
     updateControlsUI();
   }
 
   // --------------------------------------------------------------------------
   // STALKING CRACKED PORCELAIN DOLL AI
   // --------------------------------------------------------------------------
+  // Route by actual door connections. The sewing room closes a loop in the
+  // floor plan, and the attic stairs bypass the living room entirely.
+  function nextDoor(start, target, ignoreBrace) {
+    var seen = new Set([start]);
+    var queue = [{room:start, first:null}];
+    while (queue.length) {
+      var item = queue.shift();
+      if (item.room === target) return item.first;
+      ROOMS[item.room].doors.forEach(function (door) {
+        if (seen.has(door.to) || (!ignoreBrace && isBraced(item.room,door.to))) return;
+        seen.add(door.to);
+        queue.push({room:door.to, first:item.first || door.to});
+      });
+    }
+    return null;
+  }
   function pickNextDollRoom() {
     var dRoom = state.doll.room;
     var doors = ROOMS[dRoom].doors;
@@ -754,7 +914,19 @@
       candidates.push(doors[i].to);
     }
 
-    var huntBias = 0.42 + state.saltCount * 0.16 + (state.hardMode ? 0.14 : 0);
+    if (state.doll.destination || state.brace) {
+      var goal=state.doll.destination || state.playerRoom;
+      // The first plank buys a detour. On later attempts she tests the
+      // blocked door first, especially if she's already following a sound.
+      if(isBraced(dRoom,goal) && !state.doll.destination) {
+        if(state.nightmare || state.doll.trail===goal || state.doll.learnedBrace) return goal;
+        state.doll.learnedBrace=true;
+        showWhisper('gagangnya diam. dari pintu lain ada bunyi langkah.', 'doll', 2.6);
+      }
+      return nextDoor(dRoom,goal) || nextDoor(dRoom,goal,true) || candidates[0];
+    }
+    if (candidates.indexOf(state.doll.trail) >= 0) return state.doll.trail;
+    var huntBias = 0.39 + state.saltCount * 0.16 + (state.hardMode ? 0.14 : 0) + (state.nightmare ? .18 : 0)+.12*(window.Malam?.pressure||0);
     if (state.saltCount >= 3) huntBias = 0.88;
 
     if (candidates.indexOf(state.playerRoom) !== -1 && Math.random() < huntBias) {
@@ -762,18 +934,7 @@
     }
 
     if (Math.random() < huntBias) {
-      var best = candidates[0];
-      var bestDist = 99;
-      for (var j = 0; j < candidates.length; j++) {
-        var cid = candidates[j];
-        var dist = Math.abs(ROOMS[cid].x - ROOMS[state.playerRoom].x) +
-                   Math.abs(ROOMS[cid].y - ROOMS[state.playerRoom].y);
-        if (dist < bestDist) {
-          bestDist = dist;
-          best = cid;
-        }
-      }
-      return best;
+      return nextDoor(dRoom,state.playerRoom) || candidates[0];
     }
 
     var nonPrev = candidates.filter(function (c) { return c !== state.doll.prevRoom; });
@@ -782,6 +943,9 @@
   }
 
   function enterDollInRoom(walkedIntoHer) {
+    state.choosing=false;
+    state.doll.destination = null;
+    state.doll.trail = null;
     state.doll.inRoom = true;
     state.doll.proximity = walkedIntoHer ? 0.34 : 0.22;
     state.doll.searchTimer = state.hardMode ? 5.5 : 4.5;
@@ -838,7 +1002,8 @@
   function dollLeaveRoom() {
     var oldRoom = state.doll.room;
     var doors = ROOMS[oldRoom].doors;
-    var next = doors[Math.floor(Math.random() * doors.length)].to;
+    var open = doors.filter(function (door) {return !isBraced(oldRoom,door.to);});
+    var next = open[Math.floor(Math.random() * open.length)].to;
 
     state.doll.inRoom = false;
     state.doll.proximity = 0;
@@ -899,20 +1064,35 @@
 
       if (d.moveTimer <= 0) {
         var next = pickNextDollRoom();
+        if(isBraced(d.room,next)){
+          state.brace=null;
+          d.moveTimer=state.nightmare?1.5:3.4;
+          showWhisper('kayu patah. lari sekarang.', 'doll', 2);
+          if(global.BonekaAudio)global.BonekaAudio.playStairCreak(0,0,-.3,.6);
+          return;
+        }
+        d.trail = null;
         var prev = d.room;
         d.prevRoom = prev;
         d.room = next;
+        if (next === d.destination) d.destination = null;
         d.vacuumDone = false;
 
-        var baseDelay = state.hardMode ? 3.5 : 5.0;
+        var baseDelay = state.nightmare ? 2.7 : state.hardMode ? 3.5 : 5.0;
         if (state.saltCount >= 3) baseDelay *= 0.74;
         d.moveTimer = baseDelay + Math.random() * 2.2;
 
         if (next === state.playerRoom) {
+          if(next==='tamu' && state.tvTrap && state.isHiding){
+            triggerSaltSplash(true);return;
+          }
           enterDollInRoom(false);
         } else {
           var vn = getVectorToRoom(next);
           var adj = isAdjacent(state.playerRoom, next);
+          if(adj && state.tvTrap && state.playerRoom==='tamu'){
+            showWhisper('benangnya tegang. tahan sembunyi sekarang!', 'doll', 3.3);
+          }
           pulseRadarToward(next, adj ? 0.78 : 0.34);
           if (global.BonekaAudio) {
             global.BonekaAudio.playDollSteps(vn.x3, vn.y3, vn.z3, adj ? 6 : 4, adj ? 0.82 : 0.4, ROOMS[next].isWood);
@@ -972,10 +1152,16 @@
         dollLeaveRoom();
       }
     } else {
-      var approachRate = state.hardMode ? 0.46 : 0.33;
+      var approachRate = state.nightmare ? 0.54 : state.hardMode ? 0.46 : 0.33;
       d.proximity += dt * approachRate;
       d.xOffset *= 0.88;
       if (d.proximity >= 1.0) {
+        if (state.snare) {
+          state.snare = false;
+          dollLeaveRoom();
+          showWhisper('benang tersangkut di kaki boneka. ia jatuh. tak ada benang lagi.', 'salt', 3.4);
+          return;
+        }
         var r = state.exhaustedTimer > 0
           ? 'napasmu habis saat bersembunyi. suara terengahmu langsung memanggilnya ke sudut ' + ROOMS[state.playerRoom].name.toLowerCase() + '.'
           : 'boneka porselen itu berhenti tepat di hadapanmu di tengah gelap ' + ROOMS[state.playerRoom].name.toLowerCase() + '.';
@@ -991,8 +1177,10 @@
   // 0.35s VACUUM DREAD-BEAT -> 3-FRAME LUNGING JUMPSCARE -> GAME OVER
   // --------------------------------------------------------------------------
   function triggerCapture(reason, tip) {
+    window.Malam?.end();
     if (state.scareTriggered) return;
     state.scareTriggered = true;
+    state.scareStyle=state.isHiding||state.doll.yankState!=='none'?'hiding':'drop';
     state.phase = 'dread';
     state.dreadTimer = 0.35;
     state.scareTimer = 0;
@@ -1008,6 +1196,7 @@
     memory.deaths++;
     memory.lastDeathRoom = ROOMS[state.playerRoom].name;
     memory.lastReason = reason;
+    if(state.favorite)memory.favorite=state.favorite;
     saveMemory(memory);
 
     elHudTop.hidden = true;
@@ -1044,6 +1233,8 @@
   }
 
   function finishVictory() {
+    if(state.favorite)memory.favorite=state.favorite;
+    window.Malam?.end();
     state.phase = 'victory';
     memory.wins++;
     if (state.hardMode) memory.hardWins++;
@@ -1071,6 +1262,29 @@
       noteBody = 'abu boneka dan sisa garamnya sudah dikubur sebelum azan subuh. rumah ini akhirnya benar-benar kosong.';
     }
 
+    if (!state.threads && state.playerRoom === 'jahit') {
+      endingId = 'nama';
+      kicker = formatGameClock() + ' WIB • ENDING IV';
+      title = 'NAMAKU NINGSIH';
+      desc = 'air garam melunturkan tinta di pola baju. di baliknya ada akta kelahiranmu. tanggalnya sama dengan tanggal ibu selesai menjahit boneka itu.';
+      noteHead = 'KARCIS JAHIT • SATU PASANG';
+      noteBody = 'ibu memanggil dari ambang kamar. untuk pertama kalinya kamu yang menjawab. dari bawah mesin, suaramu yang lain memohon agar ibu tidak mematikan lampu.';
+    }
+    if(state.reflected){
+      endingId='layar';
+      kicker=formatGameClock()+' WIB • ENDING V';
+      title='SIARAN TERAKHIR';
+      desc='boneka memeluk bayanganmu. benang yang kamu lumuri garam menariknya masuk ke layar. hitungannya berhenti di angka sembilan.';
+      noteHead='PAGI • REKAMAN POS RONDA';
+      noteBody='Pak RT membawa kaset. di ruang tamu kosong, seorang anak mengetuk kaca dari dalam TV. ia memakai baju tidurmu dan memanggil Ibu.';
+    }
+    if(state.plus && state.disarmed && !state.threads){
+      endingId='balik';kicker=formatGameClock()+' WIB • ENDING VI';
+      title='POLA TERBALIK';
+      desc='di balik pola jahit ibu ada peta rumah. setiap kali kamu kembali ke pintu yang sama, satu tusukan jarum menembus kertas.';
+      noteHead='SELEMBAR KERTAS KARBON';
+      noteBody='kamu balik kertasnya. di sisi ini, garis merah membawa boneka itu pulang ke pangkuan ibu. kali ini kamu memilih jalan lain.';
+    }
     if (memory.endings.indexOf(endingId) === -1) {
       memory.endings.push(endingId);
     }
@@ -1104,7 +1318,7 @@
     elWinNoteBody.textContent = noteBody;
     elWinStats.textContent =
       'selesai ' + formatGameClock() + ' wib • lolos patroli ' + state.evadesCount +
-      'x • mode ' + (state.hardMode ? 'malam kliwon' : 'normal');
+      'x • ' + (state.plus?'NG+ • ':'') + (state.nightmare?'mimpi buruk':state.hardMode ? 'malam kliwon' : 'normal');
 
     elWinEndingsBar.innerHTML = '';
     for (var i = 0; i < ENDINGS_META.length; i++) {
@@ -1187,6 +1401,7 @@
     if (state.phase !== 'playing') return;
 
     state.elapsedSec += dt;
+    state.stepEcho = Math.max(0, state.stepEcho - dt);
     if (state.roomFade > 0) state.roomFade = Math.max(0, state.roomFade - dt * 3.4);
 
     // Optional Gyro look input
@@ -1326,6 +1541,36 @@
   // --------------------------------------------------------------------------
   // ARTISANAL PER-PIXEL SCENE RENDERER (240x380 -> HorrorArtisanal.renderNightPass)
   // --------------------------------------------------------------------------
+  var watermarks = {};
+  function distressedWalls(id) {
+    if (watermarks[id]) return watermarks[id];
+    var c=document.createElement('canvas'); c.width=W;c.height=250;
+    var g=c.getContext('2d'), seed=id.charCodeAt(0)*31+id.charCodeAt(1);
+    function random(){ seed=seed*16807%2147483647; return seed/2147483647; }
+    // Moisture follows the ceiling seam. Clusters have a dark core and flaked edges.
+    for(var blot=0;blot<34;blot++){
+      var x=random()*W, y=blot%3 ? 40+random()*30 : 231+random()*18;
+      for(var speck=0;speck<90;speck++){
+        var radius=random()*28;
+        g.fillStyle=radius<17?'rgba(12,13,12,.19)':'rgba(172,157,138,.13)';
+        g.fillRect(x+Math.cos(speck)*radius,y+Math.sin(speck)*radius*.66,1+random()*4,1+random()*3);
+      }
+      g.fillStyle='rgba(19,16,12,.25)';
+      g.fillRect(x,y,random()*2+1,random()*54);
+    }
+    for(var crack=0;crack<8;crack++){
+      var u=10+random()*220,v=46+random()*29;
+      g.beginPath();g.moveTo(u,v);
+      for(var branch=0;branch<13;branch++){
+        u+=random()*12-6;v+=random()*6;
+        g.lineTo(u,v);
+        if(random()<.25){g.lineTo(u+random()*16,v+random()*12);g.moveTo(u,v);}
+      }
+      g.strokeStyle='rgba(8,6,9,.57)';g.lineWidth=.7;g.stroke();
+    }
+    return watermarks[id]=c;
+  }
+
   function drawRoomArchitecture(room, isTitleScene) {
     var t = state.t;
 
@@ -1348,6 +1593,13 @@
     sctx.fillStyle = tint;
     sctx.fillRect(0, 0, W, 252);
 
+    sctx.drawImage(distressedWalls(room.id),0,0);
+    // Sagging electrical lead nailed across the plaster.
+    sctx.strokeStyle='#0e1014';sctx.lineWidth=1.5;
+    sctx.beginPath();sctx.moveTo(0,44); sctx.quadraticCurveTo(64,88,130,61);
+    sctx.quadraticCurveTo(169,76,240,39);sctx.stroke();
+    sctx.fillStyle='#272628';sctx.fillRect(124,55,13,11);
+    sctx.fillStyle='#777471';sctx.fillRect(127,58,3,2);
     // 2. Perspective floor with baked tile/wood
     var flTex = room.floor === 'wood' ? textures.floorWood : textures.floorTile;
     if (flTex) {
@@ -1391,10 +1643,19 @@
       sctx.fillRect(102, 74, 36, 46);
       sctx.fillStyle = '#48423a';
       sctx.fillRect(106, 78, 28, 38);
-      // Faint scratched silhouettes inside frame
-      sctx.fillStyle = '#1d1b18';
-      sctx.fillRect(112, 88, 7, 22);
-      sctx.fillRect(122, 91, 6, 19);
+      // A face is missing from the picture after the first packet is opened.
+      sctx.fillStyle='#afa083';sctx.fillRect(107,79,26,35);
+      for(var relative=0;relative<3;relative++){
+        var fx=112+relative*8, fy=relative===1?95:88;
+        sctx.fillStyle='#20191a';sctx.beginPath();
+        sctx.ellipse(fx,fy+13,6,9,0,0,6.29);sctx.fill();
+        if(relative===1 && !isTitleScene && state.saltCount)continue;
+        sctx.beginPath();sctx.ellipse(fx,fy,3.5,5,0,0,6.29);sctx.fill();
+        sctx.fillStyle='#7a6853';sctx.fillRect(fx-2,fy-1,4,3);
+      }
+      sctx.strokeStyle='#daccaf';sctx.lineWidth=.6;
+      sctx.beginPath();sctx.moveTo(110,80);sctx.lineTo(116,94);sctx.lineTo(114,99);
+      sctx.lineTo(123,112);sctx.stroke();
 
       // Dark teak hallway archway right-center
       sctx.fillStyle = '#07070a';
@@ -1403,6 +1664,46 @@
       sctx.lineWidth = 2;
       sctx.strokeRect(148, 108, 46, 142);
 
+      // A second doorway and a strip of light from the kitchen beyond it.
+      var corridor=sctx.createLinearGradient(148,0,194,0);
+      corridor.addColorStop(0,'#08090d');corridor.addColorStop(.6,'#293b46');corridor.addColorStop(1,'#11131a');
+      sctx.fillStyle=corridor;sctx.fillRect(149,109,44,139);
+      sctx.fillStyle='#08080c';sctx.fillRect(163,146,22,83);
+      sctx.fillStyle='#696451';sctx.fillRect(181,149,2,80);
+      sctx.fillStyle='#8e8d78';sctx.fillRect(163,228,20,1);
+      sctx.fillStyle='rgba(125,153,167,.30)';
+      sctx.beginPath();sctx.moveTo(163,229);sctx.lineTo(184,229);sctx.lineTo(194,273);
+      sctx.lineTo(104,273);sctx.fill();
+      if(state.tvTrap && !state.doll.inRoom && isAdjacent('tamu',state.doll.room)){
+        // She moves only when the thread ticks. The doorway clips the body,
+        // so the player sees the head first, then a hand reaching for the wire.
+        var approach=reducedMotion.matches ? .72 : 1-Math.min(1,Math.floor(state.doll.moveTimer*3)/16);
+        sctx.save();sctx.beginPath();sctx.rect(149,110,44,138);sctx.clip();
+        drawDollEntity(193-approach*21,203-approach*13,.48+approach*.45,approach>.7?2:1,.94,true);
+        sctx.restore();
+      }else if(!state.doll.inRoom && (state.stepEcho>0 || Math.sin(t*.7)>.66)) {
+        var lean=state.stepEcho>0?1:(Math.sin(t*.7)-.66)/.34;
+        sctx.fillStyle='#040507'; sctx.beginPath();
+        sctx.ellipse(186-lean*9,170,6,9,.47,0,6.29);sctx.fill();
+        sctx.beginPath();sctx.moveTo(187-lean*10,176);sctx.lineTo(193,170);
+        sctx.lineTo(193,231);sctx.lineTo(182,231);sctx.fill();
+      }
+      // A stopped pendulum case restarts only when the doll has reached this room.
+      sctx.save();sctx.translate(67,93);
+      var oak=sctx.createLinearGradient(-15,0,15,0);
+      oak.addColorStop(0,'#1d1716');oak.addColorStop(.58,'#44352d');oak.addColorStop(1,'#211b1c');
+      sctx.fillStyle=oak;sctx.fillRect(-13,-8,26,44);
+      sctx.fillRect(-16,-10,32,4);sctx.fillRect(-15,34,30,4);
+      sctx.fillStyle='#100f15';sctx.fillRect(-8,11,16,21);
+      sctx.save();
+      sctx.rotate(state.doll.inRoom?.18*Math.sin(t*5):-.14);
+      sctx.fillStyle='#8d7958';sctx.fillRect(-.7,9,1.4,18);
+      sctx.beginPath();sctx.arc(0,26,4,0,6.29);sctx.fill();sctx.restore();
+      sctx.fillStyle='#b6aa8e';sctx.beginPath();sctx.arc(0,2,10,0,6.29);sctx.fill();
+      sctx.fillStyle='#231d19';
+      for(var hour=0;hour<12;hour++)sctx.fillRect(Math.cos(hour*.524)*8-.5,1.5+Math.sin(hour*.524)*8,1,1);
+      sctx.fillRect(0,2,5,1);sctx.fillRect(0,-5,1,8);
+      sctx.restore();
       // Vintage teak buffet & flickering static CRT TV (left-mid) with floor grounding shadow
       sctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
       sctx.fillRect(40, 250, 66, 5);
@@ -1439,6 +1740,17 @@
         }
       }
 
+      // Rabbit ears, control dials, and a cable running under the open door.
+      sctx.strokeStyle='#15161a';sctx.lineWidth=1.5;
+      sctx.beginPath();sctx.moveTo(51,132);sctx.lineTo(71,162);sctx.lineTo(84,121);
+      sctx.moveTo(97,197);sctx.bezierCurveTo(132,212,83,274,166,252);sctx.stroke();
+      sctx.fillStyle='#828481';sctx.fillRect(93,169,4,4);sctx.fillRect(93,178,4,4);
+      sctx.fillStyle='#b32724';sctx.fillRect(94,196,2,1);
+      if (tvAlive && (state.doll.inRoom || isAdjacent(room.id,state.doll.room))) {
+        sctx.fillStyle='rgba(5,16,25,.76)';
+        sctx.beginPath();sctx.ellipse(72,182,6,9,.23,0,6.29);sctx.fill();
+        sctx.fillRect(63,190,17,8);
+      }
       // Cold CRT light pool on floor
       if (tvAlive) {
         var tvPool = sctx.createRadialGradient(74, 210, 12, 92, 240, 145);
@@ -1492,6 +1804,13 @@
         sctx.fillRect(172, sl, 22, 2);
       }
 
+      var spill=sctx.createLinearGradient(74,90,130,237);
+      spill.addColorStop(0,'rgba(128,175,218,.58)');spill.addColorStop(1,'rgba(62,94,122,0)');
+      sctx.fillStyle=spill;sctx.beginPath();sctx.moveTo(66,73);sctx.lineTo(111,73);
+      sctx.lineTo(181,242);sctx.lineTo(57,252);sctx.fill();
+      sctx.fillStyle='#a08c72';sctx.fillRect(159,181,3,8);sctx.fillRect(171,181,3,8);
+      sctx.fillStyle='#b8a390';
+      for(var finger=0;finger<4;finger++) sctx.fillRect(166,151+finger*4,5+Math.sin(t*1.8)*2,2);
       // Bedframe edge bottom-left + coiled red thread on floor
       sctx.fillStyle = '#241a20';
       sctx.fillRect(34, 242, 86, 44);
@@ -1503,6 +1822,12 @@
       sctx.stroke();
 
     } else if (room.id === 'dapur') {
+      sctx.strokeStyle='rgba(18,31,37,.55)';sctx.lineWidth=1;sctx.beginPath();
+      for(var tile=0;tile<10;tile++){
+        sctx.moveTo(34+tile*19,85);sctx.lineTo(34+tile*19,206);
+        sctx.moveTo(34,90+tile*13);sctx.lineTo(206,90+tile*13);
+      }
+      sctx.stroke();
       // Tiled kitchen counter with lip edge & grounding shadow
       sctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
       sctx.fillRect(34, 250, 172, 6);
@@ -1598,6 +1923,9 @@
       sctx.fillRect(44, 174, 114, 78);
       sctx.strokeStyle = 'rgba(155, 205, 215, 0.34)';
       sctx.strokeRect(44, 174, 114, 78);
+      sctx.fillStyle='#171f22';sctx.fillRect(49,72,6,97);sctx.fillRect(49,72,38,5);
+      sctx.fillStyle='#474947';sctx.fillRect(76,76,17,4);
+      sctx.fillStyle='rgba(156,182,188,.64)';sctx.fillRect(83,80+(t*47)%82,1.5,4);
       // Dark water surface inside tub
       sctx.fillStyle = '#091419';
       sctx.fillRect(50, 180, 102, 22);
@@ -1629,6 +1957,8 @@
       sctx.quadraticCurveTo(148, 206, 141, 240);
       sctx.stroke();
 
+    } else if (room.id === 'jahit') {
+      drawSewingRoom(sctx,t);
     } else if (room.id === 'loteng') {
       // Slanted dark wooden rafters
       sctx.strokeStyle = '#20150e';
@@ -1644,6 +1974,11 @@
       sctx.closePath();
       sctx.fill();
 
+      var shaft=sctx.createLinearGradient(130,57,96,264);
+      shaft.addColorStop(0,'rgba(155,186,214,.42)');shaft.addColorStop(1,'rgba(93,117,159,0)');
+      sctx.fillStyle=shaft;sctx.beginPath();sctx.moveTo(108,54);sctx.lineTo(134,54);
+      sctx.lineTo(114,255);sctx.lineTo(30,255);sctx.fill();
+      for(var mote=0;mote<32;mote++)sctx.fillRect(75+(mote*47)%46,83+(mote*19+t*3)%135,1,1);
       // Stacked cardboard boxes (balik kardus) with floor grounding shadow & tape seams
       sctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
       sctx.fillRect(140, 248, 58, 5);
@@ -1658,6 +1993,45 @@
       sctx.strokeRect(142, 194, 54, 56);
       sctx.strokeRect(152, 152, 40, 42);
     }
+  }
+
+  function drawSewingRoom(g,t) {
+    g.save();
+    function box(x,y,w,h,col) { g.fillStyle=col; g.fillRect(x,y,w,h); }
+    function thread(x,y,u,v,col,width,sag) {
+      g.beginPath();g.moveTo(x,y);g.quadraticCurveTo((x+u)/2,(y+v)/2+sag,u,v);
+      g.strokeStyle=col;g.lineWidth=width;g.stroke();
+    }
+    // Treadle table, rusted flywheel and the pattern for a child's dress.
+    var light=g.createRadialGradient(79,109,4,79,109,105);
+    light.addColorStop(0,'#ffe4ac');light.addColorStop(1,'#fe9b4000');
+    box(0,0,240,230,light);
+    box(78,32,2,62,'#201813');box(68,94,22,8,'#453122');box(75,102,8,8,'#fff3c0');
+    box(147,81,46,60,'#b39872');
+    g.fillStyle='#5a3b36';g.beginPath();g.moveTo(162,91);g.lineTo(150,100);g.lineTo(155,108);
+    g.lineTo(161,104);g.lineTo(155,127);g.lineTo(184,127);g.lineTo(178,104);
+    g.lineTo(183,108);g.lineTo(189,100);g.lineTo(178,91);g.closePath();g.fill();
+    box(35,189,170,10,'#402717');box(35,189,170,2,'#bf8657');
+    box(51,199,9,69,'#15120e');box(181,199,9,69,'#15120e');
+    box(94,248,53,8,'#242222');
+    thread(120,252,170,165,'#151211',2,0);
+    box(79,145,76,14,'#141317');box(130,154,23,32,'#171416');box(70,183,95,6,'#141314');
+    box(79,148,65,1,'#bd9560');box(78,148,12,20,'#282223');
+    box(82,167,2,16,'#ded1ad');box(72,181,37,3,'#a48667');
+    var spin=state.doll.destination ? t*4 : 0;
+    g.beginPath();g.arc(165,162,20,0,Math.PI*2);g.lineWidth=5;g.strokeStyle='#271e1b';g.stroke();
+    for(var i=0;i<7;i++){
+      var ang=spin+i*2*Math.PI/7;
+      thread(165,162,165+19*Math.cos(ang),162+19*Math.sin(ang),'#352c26',2,0);
+    }
+    for(var n=0;n<4;n++){
+      var u=92+n*14, tight=state.threads & (1<<n);
+      box(u-1,129,10,16,'#3e2b1b');box(u,131,8,11,tight?'#bd2b2e':'#c7ba9a');
+      box(u+2,131,2,11,'#ffdfac66');
+      thread(u+4,133,83,179,tight?'#9e060f':'#eee0beaa',.85,tight?0:48+5*Math.sin(t+n));
+    }
+    if (!state.threads) {g.font='bold 8px monospace';g.fillStyle='#f8d1a9';g.fillText('NINGSIH',98,177);}
+    g.restore();
   }
 
   function drawSaltItem(room) {
@@ -1732,14 +2106,58 @@
     sctx.closePath();
     sctx.fill();
 
-    // Dark stitched cloth arms
-    sctx.strokeStyle = '#4c1016';
-    sctx.lineWidth = 6;
-    sctx.lineCap = 'round';
-    sctx.beginPath();
-    sctx.moveTo(-9, 13); sctx.lineTo(-21, 30);
-    sctx.moveTo(9, 13); sctx.lineTo(20, 24);
-    sctx.stroke();
+    // A ragged hem, faded printed fabric and two legs of knotted cotton.
+    for(var hem=-1;hem<=1;hem+=2) {
+      sctx.fillStyle='#442029';
+      var stride=holdingBlade && !state.isHiding && !reducedMotion.matches ? Math.sin(Math.floor(state.t*8)*.86)*hem : 0;
+      sctx.save();sctx.translate(hem*8,42);sctx.rotate(stride*.4);
+      sctx.fillRect(-3,0,6,12);
+      sctx.fillStyle='#151016';sctx.fillRect(-5,9,10,4);
+      sctx.restore();
+      sctx.strokeStyle='#a56254';sctx.lineWidth=.65;
+      sctx.beginPath();sctx.moveTo(hem*4,14);sctx.lineTo(hem*10,43);sctx.stroke();
+      for(var spot=0;spot<12;spot++) {
+        sctx.fillStyle=spot%3?'#231018':'#8e5142';
+        sctx.fillRect(hem*(5+spot%6),21+(spot*7)%21,1,2);
+      }
+    }
+
+    // Two hinged shoulders and elbows driven by separate puppet strings.
+    var jerk = Math.floor(state.t*6)/6;
+    var threat = holdingBlade ? clamp(state.doll.proximity,0,1) : 0;
+    for(var side=-1;side<=1;side+=2){
+      sctx.save();sctx.scale(side,1);
+      var shoulder = 13;
+      var elbowX=19+3*Math.sin(jerk*3+side);
+      var elbowY=24-6*threat;
+      var wristX=22+threat*8;
+      var wristY=elbowY+10-(side===1?threat*32:threat*15)+2*Math.sin(jerk*4);
+      sctx.lineCap='round';
+      sctx.beginPath();sctx.moveTo(8,shoulder);sctx.lineTo(elbowX,elbowY);sctx.lineTo(wristX,wristY);
+      sctx.lineWidth=6.5;sctx.strokeStyle='#26080f';sctx.stroke();
+      sctx.lineWidth=4;sctx.strokeStyle='#6b2025';sctx.stroke();
+      sctx.lineWidth=1;sctx.strokeStyle='#a04d43';sctx.stroke();
+      sctx.fillStyle='#beb097';sctx.beginPath();sctx.arc(elbowX,elbowY,2.4,0,6.29);sctx.fill();
+      sctx.fillStyle='#342323';sctx.fillRect(elbowX-1,elbowY-1,1.8,1.8);
+      sctx.translate(wristX,wristY);
+      sctx.rotate(-threat*1.48+.15*Math.sin(jerk*3));
+      if(side===1 && holdingBlade){
+        var edge=sctx.createLinearGradient(-1,0,9,0);
+        edge.addColorStop(0,'#303f52');edge.addColorStop(.46,'#c8c7b3');edge.addColorStop(1,'#37414c');
+        sctx.fillStyle=edge;
+        sctx.beginPath();sctx.moveTo(1,2);sctx.lineTo(16,17);
+        sctx.quadraticCurveTo(7,16,-3,5);sctx.fill();
+        sctx.strokeStyle='#e7ecf4';sctx.lineWidth=.7;
+        sctx.beginPath();sctx.moveTo(-3,5);sctx.quadraticCurveTo(7,16,16,17);sctx.stroke();
+        sctx.fillStyle='#522726';sctx.fillRect(0,4,3,2);
+      }
+      sctx.fillStyle='#9a8875';sctx.beginPath();sctx.arc(0,1,3.2,0,6.29);sctx.fill();
+      for(var claw=0;claw<4;claw++){
+        sctx.fillStyle=claw%2?'#706258':'#c0af97';
+        sctx.fillRect(claw*1.55-3,2,1.35,side===1 && holdingBlade?2:4+claw%2);
+      }
+      sctx.restore();
+    }
 
     // Red thread stitches down torso
     sctx.strokeStyle = '#9c2430';
@@ -1751,23 +2169,28 @@
       sctx.stroke();
     }
 
-    // Cold kitchen blade / scissor glint in right hand
-    if (holdingBlade) {
-      sctx.fillStyle = '#d4e2ec';
-      sctx.beginPath();
-      sctx.moveTo(19, 23);
-      sctx.lineTo(31, 38);
-      sctx.lineTo(25, 40);
-      sctx.lineTo(17, 26);
-      sctx.closePath();
-      sctx.fill();
-    }
     sctx.restore();
 
     // Baked height-field chiaroscuro cracked porcelain doll head!
     var hw = 54 * scale;
     var hh = 68 * scale;
-    sctx.drawImage(sp, x - hw * 0.5, y - hh * 0.62, hw, hh);
+    sctx.translate(x,y+scale*9);
+    var cock = Math.sin(jerk*1.32)*.08;
+    if (threat>.46 || frameIdx===2) cock += .35;
+    sctx.rotate(cock);
+    // Tangled fibres hang from the hairline even while the neck is still.
+    for(var fibre=0;fibre<12;fibre++) {
+      var dir=fibre%2?1:-1;
+      sctx.beginPath();sctx.moveTo(dir*10*scale,-29*scale);
+      sctx.quadraticCurveTo(dir*29*scale,-18*scale,
+        (dir*(16+fibre%5)+Math.sin(jerk*2+fibre)*4)*scale,(10+fibre%5*3)*scale);
+      sctx.strokeStyle=fibre%4?'#110f14':'#482727';sctx.lineWidth=scale*.82;sctx.stroke();
+    }
+    sctx.drawImage(sp, -hw*.5, -hh*.62-scale*9, hw,hh);
+    // Hair-thin cracks trace the porcelain temple to the neck.
+    sctx.lineWidth=.6*scale;sctx.strokeStyle='rgba(37,15,16,.7)';
+    sctx.beginPath();sctx.moveTo(-9*scale,-33*scale);sctx.lineTo(-6*scale,-28*scale);
+    sctx.lineTo(-9*scale,-21*scale);sctx.lineTo(-5*scale,-14*scale);sctx.stroke();
     sctx.restore();
   }
 
@@ -1841,7 +2264,7 @@
     if (state.phase === 'scare') {
       var prog = 1 - clamp(state.scareTimer / state.scareDuration, 0, 1);
       if (HA && HA.drawLungingScare) {
-        HA.drawLungingScare(ctx, W, H, 'boneka', prog);
+        HA.drawLungingScare(ctx, W, H, 'boneka', prog,state.scareStyle);
       } else {
         ctx.fillStyle = '#120304';
         ctx.fillRect(0, 0, W, H);
@@ -1855,6 +2278,31 @@
     // 2. Render full room scene into offscreen sceneCanvas (sctx)
     sctx.clearRect(0, 0, W, H);
     drawRoomArchitecture(room, isTitle);
+    if(!isTitle && state.trace && state.t<state.trace.until){
+      sctx.save();sctx.globalAlpha=Math.min(.6,state.trace.until-state.t);
+      sctx.strokeStyle='#b9a892';sctx.lineWidth=1;
+      for(var r=0;r<state.trace.count;r++){
+        var sx=120+state.trace.side*(77-r*3);
+        sctx.beginPath();sctx.moveTo(sx,143+r);sctx.quadraticCurveTo(sx-4,155,sx-6,174+r*2);sctx.stroke();
+      }
+      sctx.restore();
+    }
+    if(!isTitle && state.trip?.from===room.id){
+      sctx.save();sctx.strokeStyle='#e84934';sctx.lineWidth=1.2;
+      sctx.beginPath();sctx.moveTo(0,286);sctx.quadraticCurveTo(110,308,240,243);sctx.stroke();
+      sctx.fillStyle='#e8ba72';sctx.beginPath();sctx.arc(111,291,4,0,7);sctx.fill();
+      sctx.fillStyle='#42211a';sctx.fillRect(108,292,6,1);sctx.restore();
+    }
+    if(!isTitle && room.id==='tamu' && state.tvTrap){
+      sctx.save();sctx.strokeStyle='#bc5342';sctx.lineWidth=1;
+      for(var wire=0;wire<5;wire++){
+        sctx.beginPath();sctx.moveTo(50+wire*9,172);
+        var taut=isAdjacent('tamu',state.doll.room);
+        if(taut)sctx.strokeStyle='#ff674c';
+        sctx.quadraticCurveTo(110,taut?199+Math.sin(state.t*19+wire)*2:244+wire*3,180,232-wire*4);sctx.stroke();
+      }
+      sctx.restore();
+    }
 
     // 3. Start veil live doll sitting motionless on the living room floor beside CRT TV!
     if (isTitle) {
@@ -1877,8 +2325,9 @@
         var prox = state.phase === 'exorcise' ? 0.72 :
                    state.phase === 'dread' ? 0.96 : state.doll.proximity;
         var dScale = 0.56 + prox * 1.18;
-        var jitX = ((step6 * 19) % 5 - 2) * (0.6 + prox * 1.4);
-        var jitY = ((step6 * 11) % 3 - 1) * (0.5 + prox);
+        var footfall = reducedMotion.matches ? 0 : Math.sin(Math.floor(state.t*8)*.86);
+        var jitX = state.isHiding ? 0 : footfall*(1.5+prox*3);
+        var jitY = state.isHiding ? 0 : -Math.abs(footfall)*(1.2+prox*3);
         var dx = W * 0.5 + (state.phase === 'dread' ? 0 : state.doll.xOffset) + jitX;
         var dy = (state.isHiding ? 206 : 226) - (1 - prox) * 34 + jitY;
         var dFrame = (state.phase === 'dread' || state.doll.yankState !== 'none' || prox > 0.76)
@@ -1888,6 +2337,31 @@
           ? clamp(state.exorciseTimer / 1.5, 0, 1)
           : clamp(0.55 + prox * 0.48, 0, 1);
 
+        // Threads tighten toward the rafters, then snap loose in the salt spray.
+        sctx.save();
+        sctx.strokeStyle = 'rgba(205,55,48,.65)';
+        sctx.lineWidth = 1;
+        for (var thread = -1; thread <= 1; thread++) {
+          var puppetPull = state.phase==='exorcise'?0:clamp(state.doll.proximity,0,1);
+          var knot = dx + thread * (22 + puppetPull*8) * dScale;
+          var attachment = thread ? 34+2*Math.sin(step6/6*4)-puppetPull*(thread===1?38:21) : -24;
+          var slack = state.phase === 'exorcise' ? 1.9 - state.exorciseTimer : 0;
+          sctx.beginPath();
+          sctx.moveTo(knot + thread * 44, 0);
+          sctx.quadraticCurveTo(knot + thread * (12 + 48 * slack) + 4 * Math.sin(state.t * 5), dy * 0.48,
+            knot, Math.max(0, dy + attachment * dScale - 180 * slack));
+          sctx.stroke();
+        }
+        sctx.restore();
+        // Its shadow stretches up the wall ahead of the real puppet.
+        sctx.save();
+        sctx.translate(dx + (dx-W*.5)*.55,dy-46*dScale);
+        sctx.scale(dScale,dScale);
+        sctx.globalAlpha=dAlpha*.44;
+        sctx.fillStyle='#030209';
+        sctx.beginPath();sctx.ellipse(0,-23,24,35,-.15,0,6.29);sctx.fill();
+        sctx.beginPath();sctx.moveTo(-12,-4);sctx.lineTo(-30,66);sctx.lineTo(24,66);sctx.lineTo(9,-6);sctx.fill();
+        sctx.restore();
         drawDollEntity(dx, dy, dScale, dFrame, dAlpha, state.phase !== 'exorcise');
       }
 
@@ -1996,6 +2470,14 @@
   }
 
   function startGame() {
+    window.Malam?.begin();
+    state.plus=!!window.Malam?.plus;
+    state.trip=state.favorite=state.trace=null;state.routes={};state.disarmed=0;
+    loom.querySelector('span').textContent=state.plus?'Pola cermin. Hanya gulungan di posisi cermin yang tetap.':'Longgarkan semua. Ketuk satu, tiga lainnya berbalik.';
+    state.nightmare=!!window.Malam?.nightmare;
+    state.braces=state.hardMode || state.nightmare ? 1 : 2;
+    state.brace=null;state.choosing=false;
+    state.tvTrap=false;state.reflected=false;
     if (global.BonekaAudio) {
       global.BonekaAudio.unlock();
       if (global.BonekaAudio.resetRun) global.BonekaAudio.resetRun();
@@ -2009,6 +2491,13 @@
     state.phase = 'playing';
     state.elapsedSec = 0;
     state.playerRoom = 'tamu';
+    // Each press toggles the other three. These starting masks take two or
+    // three different presses. Revisiting the room keeps progress intact.
+    var knots = [1,2,4,8,3,5,6,9,10,12];
+    state.threads = knots[Math.floor(Math.random()*knots.length)];
+    state.snare = false;
+    refreshSpools();
+    state.stepEcho = 0;
     state.roomFade = 1.0;
     state.saltRooms = spawnSaltPackets();
     state.saltCount = 0;
@@ -2120,7 +2609,7 @@
   elBtnStart.addEventListener('click', startGame);
   elBtnRetry.addEventListener('click', startGame);
   elBtnPlayAgain.addEventListener('click', startGame);
-  elBtnGrab.addEventListener('click', startGrabSalt);
+  elBtnGrab.addEventListener('click', useRoom);
   elBtnSplash.addEventListener('click', triggerSaltSplash);
 
   // Subtle canvas drag to aim dim phone flashlight beam
@@ -2278,13 +2767,13 @@
       e.preventDefault();
       setHiding(true);
     } else if (k === 'e') {
-      startGrabSalt();
+      useRoom();
     } else if (k === 'f') {
       triggerSaltSplash();
     } else if (k === '1' || k === '2' || k === '3') {
       var idx = parseInt(k, 10) - 1;
       var doors = ROOMS[state.playerRoom].doors;
-      if (doors[idx]) moveToRoom(doors[idx].to);
+      if (doors[idx]) chooseDoor(doors[idx].to);
     }
   });
 
@@ -2327,6 +2816,11 @@
   var lastTime = performance.now();
 
   function frame(now) {
+    if (window.Malam?.frame && !window.Malam.frame(now)) { requestAnimationFrame(frame); return; }
+    if(state.phase==='paused'||state.phase==='gameover'||state.phase==='victory'){
+      lastTime=now;requestAnimationFrame(frame);return;
+    }
+    if(state.phase==='start' && now-lastTime<60){requestAnimationFrame(frame);return;}
     var dt = Math.min((now - lastTime) * 0.001, 0.05);
     if (dt < 0) dt = 0.016;
     lastTime = now;

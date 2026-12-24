@@ -116,17 +116,11 @@
     ]
   };
 
-  // Eerie letter-by-letter Jelangkung answers (mix of genuine slip clues + chilling lore)
-  var DOLL_QUESTIONS = [
-    { q: 'bilah teratas aman?', type: 'peek_hint' },
-    { q: 'siapa yang duduk di depan?', type: 'lore', ans: ['bukan nenekmu', 'pemilik kursi', 'yang ikut pulang'] },
-    { q: 'kenapa ruangannya dingin?', type: 'lore', ans: ['di belakangmu', 'pintu terbuka', 'dia mendekat'] }
-  ];
-
   var ENDINGS_META = [
     { id: 'subuh_selamat', label: 'lilin menyala' },
     { id: 'pamit_sempurna', label: 'pamit sempurna' },
-    { id: 'taruhan_kliwon', label: 'malam kliwon' }
+    { id: 'taruhan_kliwon', label: 'malam kliwon' },
+    {id:'kursi',label:'kursi kosong'}
   ];
 
   /* ---------------- PERSISTENT SAVE (EXACT HUB COMPATIBILITY) ---------------- */
@@ -479,7 +473,7 @@
     var startX = W * 0.5 - ((maxCandles - 1) * spread) * 0.5;
     return {
       x: startX + index * spread,
-      y: side === 'entity' ? 162 : 288
+      y: side === 'entity' ? 162 : 266
     };
   }
 
@@ -522,7 +516,7 @@
 
       dom.startStats.textContent =
         'selamat ' + save.wins + ' • kliwon ' + save.hardWins +
-        ' • padam ' + save.deaths + ' • ending ' + save.endings.length + '/3';
+        ' • padam ' + save.deaths + ' • ending ' + save.endings.length + '/4';
       dom.startStats.hidden = false;
     } else {
       dom.startMemoryFlavor.hidden = true;
@@ -560,7 +554,39 @@
     dom.controlDeck.hidden = !visible;
   }
 
+  var guests=[
+    {name:'Ratri',lie:.68,tell:0,attack:.38,warning:'Jangan percaya Ratri kalau bayangannya di kiri.',threat:'Kau pasang lilin buat siapa, Nak?'},
+    {name:'Karto',lie:.36,tell:1,attack:.62,warning:'Karto jarang bohong. Awasi jendela kanan.',threat:'Aku cuma ambil yang dijanjikan bapakmu.'},
+    {name:'Sari',lie:.54,tell:2,attack:.49,warning:'Sari suka berbohong kalau bayangannya hilang.',threat:'Mbak, boleh aku ikut pulang?'}
+  ];
+  // The guests judge only what they have seen at the table. Their memory fades
+  // after five choices, so a deliberate change of strategy can mislead them.
+  function rememberRisk(weight){
+    var m=state.reading;
+    m.moves.push(weight);
+    if(m.moves.length>5)m.moves.shift();
+    var sum=m.moves.reduce(function(a,b){return a+b;},0);
+    var previous=m.style;
+    m.style=sum>=3?'nekat':sum<=-3?'hati-hati':'ragu';
+    if(previous!==m.style&&m.style!=='ragu'){
+      m.turns++;m.last=m.style;
+      state.entityTiltTarget=m.style==='nekat'?.18:-.18;
+      showToast(m.style==='nekat'?'“Suka bertaruh, ya?” Dia meraih cermin.':'“Selalu periksa dulu?” Dia melirik garam.',2.7);
+    }
+  }
+  window.Malam?.incident?.(function(e){
+    if(state.paused||!['player_turn','entity_turn'].includes(state.phase))return;
+    state.visitor={time:e.rare?3.7:2.1,side:e.index%2?1:-1,row:e.index%5,fingers:2+e.phase};
+    if(e.rare)AUDIO.playChairCreak();
+  });
   function startNewGame() {
+    window.Malam?.begin();
+    state.nightmare=!!window.Malam?.nightmare;
+    state.plus=!!window.Malam?.plus;
+    state.visitor=null;
+    state.reading={moves:[],style:'ragu',turns:0,last:''};
+    state.firstGuest=Math.floor(Math.random()*3);
+    state.exposed=[];
     AUDIO.unlock();
     if (AUDIO.resetForNewRun) AUDIO.resetForNewRun();
     AUDIO.setShielding(false);
@@ -578,6 +604,7 @@
     state.roundsCleared = 0;
     state.kliwonWinRecorded = false;
     state.damageTakenTotal = 0;
+    state.wagersWon = state.wagersLost = 0;
     state.slipsDrawnTotal = 0;
     state.itemsUsedTotal = 0;
     state.questionsAskedTotal = 0;
@@ -641,6 +668,13 @@
   function setupRound(roundNum) {
     clearTasks();
     state.round = roundNum;
+    state.guest=guests[(state.firstGuest+roundNum-1)%3];
+    if(state.plus){
+      var next=(state.guest.tell+1+roundNum%2)%3;
+      state.guest=Object.assign({},state.guest,{tell:next,warning:state.guest.name+' kini sering bohong saat bayangannya '+['di kiri','di kanan','hilang'][next]+'.'});
+    }
+    state.wager = null;
+    state.surgeOwed = false;
     state.phase = 'dealing';
     state.playerItems = [];
     state.entityItems = [];
@@ -682,6 +716,8 @@
     state.topInvertedUnknown = false;
     state.revealedHistory = [];
     state.askedThisDeal = false;
+    state.testimony=null;
+    state.canBurn=false;
     dom.boardSpell.hidden = true;
 
     var suciCount = 2;
@@ -715,7 +751,11 @@
     var playerGrant = state.hardMode ? 3 : (state.round === 3 ? 3 : 2);
     var entityGrant = state.hardMode ? 3 : (state.round === 1 ? 0 : (state.round === 2 ? 2 : 3));
     grantItems(state.playerItems, playerGrant);
-    grantItems(state.entityItems, entityGrant);
+    // A fresh visitor gets one reliable way to check the first answer.
+    if(isRoundStart&&!state.hardMode&&!state.plus&&!state.playerItems.includes('incense')){
+      state.playerItems[0]='incense';
+    }
+    grantItems(state.entityItems, entityGrant+(state.nightmare?1:0));
 
     state.dealPreviewTimer = 2.05;
     dom.dealBannerTitle.textContent = isRoundStart
@@ -724,9 +764,7 @@
     dom.dealBannerCounts.innerHTML =
       '<span style="color:#ece2cc">' + suciCount + ' suci</span> &nbsp;/&nbsp; ' +
       '<span style="color:#e66b66">' + kutukanCount + ' kutukan</span>';
-    dom.dealBannerSub.textContent = entityGrant > 0
-      ? '+' + playerGrant + ' barang ritual diletakkan di meja'
-      : 'hafalkan jumlahnya sebelum dibalik...';
+    dom.dealBannerSub.textContent = state.guest.warning;
     dom.dealBanner.hidden = false;
 
     AUDIO.playSlipSlide();
@@ -747,38 +785,69 @@
       if (list.length >= 4) break;
       var chosen = pick(ITEM_KEYS);
       var same = list.filter(function (x) { return x === chosen; }).length;
-      if (same >= 2) chosen = pick(ITEM_KEYS);
+      if (same >= 2) {
+        chosen = pick(ITEM_KEYS.filter(function (id) {
+          return list.filter(function (item) { return item === id; }).length < 2;
+        }));
+      }
       list.push(chosen);
     }
   }
 
   /* ---------------- JELANGKUNG SÉANCE: TANYA / DRAFT / SURGE / DISMISS ---------------- */
   function askJelangkung() {
-    if (state.phase !== 'player_turn' || state.paused || state.askedThisDeal || state.deck.length === 0) return;
-    state.askedThisDeal = true;
-    state.questionsAskedTotal++;
-    state.entityProximity = clamp(state.entityProximity + 0.11, 0, 1);
-
-    AUDIO.playChairCreak();
-    var top = state.deck[0];
-    // 70% cryptic genuine hint about top slip, 30% unsettling lore whisper
-    var answerText = '';
-    var questionText = '';
-    if (Math.random() < 0.72) {
-      questionText = 'kamu berbisik: "bilah di atas aman?"';
-      if (top.type === 'suci') {
-        answerText = pick(['ya putih', 'aman', 'bukan darah']);
-      } else {
-        answerText = pick(['tidak merah', 'padam', 'darah']);
-      }
-    } else {
-      var qObj = pick(DOLL_QUESTIONS.slice(1));
-      questionText = 'kamu berbisik: "' + qObj.q + '"';
-      answerText = pick(qObj.ans);
+    if(state.phase!=='player_turn'||state.paused||!state.deck.length)return;
+    if(state.canBurn){
+      if(burnBlocked())return;
+      var at=state.deck.findIndex(function(s,i){return i>0&&s.type==='suci';});
+      if(at<0)return;
+      state.deck.splice(at,1);
+      state.canBurn=false;
+      AUDIO.playWoodTap(0,true);
+      state.entityAngryGlow=1;
+      setSpeech('Satu bilah putih jadi abu. Yang di atas masih sama.');
+      updateUI();
+      return;
     }
-
-    setSpeech(questionText);
-    startDollSpelling(answerText);
+    if(state.testimony){
+      rememberRisk(state.playerPeek?-1:2);
+      var claim=state.testimony;
+      state.testimony=null;
+      clearDollSpelling();
+      if(claim.lie){
+        if(!state.exposed.includes(state.guest.name))state.exposed.push(state.guest.name);
+        state.canBurn=state.deck.some(function(s,i){return i>0&&s.type==='suci';}) &&
+          !burnBlocked();
+        state.playerPeek=state.deck[0].type;
+        state.topInvertedUnknown=false;
+        state.entityHurt=.6;
+        setSpeech('Ketahuan. Bilah sekarang '+state.playerPeek+'. '+(state.canBurn?'Bakar satu suci di bawah?':'Kursinya kosong.'));
+        showToast(state.exposed.length+'/2 pembohong terbongkar',2.5);
+      }else{
+        state.playerCandles=Math.max(0,state.playerCandles-1);
+        state.damageTakenTotal++;
+        state.entityLunge=.65;
+        state.flashAmt=.8;
+        setSpeech('Aku tadi jujur. Bayar satu lilin.');
+        if(!state.playerCandles)triggerDreadAndScare(true,'Kau menuduh '+state.guest.name+' berbohong. Ia meniup lilin terakhirmu.','bluff');
+      }
+      updateUI();
+      return;
+    }
+    if(state.askedThisDeal)return;
+    state.askedThisDeal=true;
+    state.questionsAskedTotal++;
+    state.entityProximity=clamp(state.entityProximity+.11,0,1);
+    if(state.entityProximity>=.55)state.surgeOwed=true;
+    AUDIO.playChairCreak();
+    var g=state.guest, tendency=state.reading.style;
+    var lie=Math.random()<g.lie+g.lie*(1-g.lie)*(tendency==='hati-hati'?.48:tendency==='nekat'?-.56:0);
+    // The shadow is suggestive. Incense and counting are stronger proof.
+    var tell=(Math.random()<(state.nightmare?.67:.86))===lie?g.tell:(g.tell+1+Math.floor(Math.random()*2))%3;
+    var answer=lie?(state.deck[0].type==='suci'?'kutukan':'suci'):state.deck[0].type;
+    state.testimony={lie:lie,tell:tell,answer:answer};
+    setSpeech(g.name+' bilang “'+answer+'”. Bayangan '+['di kiri','di kanan','hilang'][tell]+'.');
+    startDollSpelling(answer);
     updateUI();
   }
 
@@ -941,9 +1010,12 @@
 
     // Periodic tactile séance events (Draft or Doll Surge) before player's turn
     var canTriggerEvent = owner === 'player' && !state.playerSkipped && state.turnsSinceDraft >= (state.round === 1 ? 4 : 3);
-    if (canTriggerEvent && Math.random() < (state.round === 1 ? 0.38 : 0.52)) {
+    // A question buys information at the cost of drawing the doll closer.
+    var answered = state.surgeOwed;
+    if (canTriggerEvent && (answered || Math.random() < (state.round === 1 ? 0.38 : 0.52))) {
       state.turnsSinceDraft = 0;
-      var evKind = (state.round >= 2 && Math.random() < 0.45) ? 'surge' : 'draft';
+      state.surgeOwed = false;
+      var evKind = (answered || (state.round >= 2 && Math.random() < 0.45)) ? 'surge' : 'draft';
       startHoldEvent(evKind, 'player');
       return;
     }
@@ -1015,6 +1087,7 @@
       spawnParticles(52, 224, 'rgba(128, 210, 202, 0.85)', 12, 26, -12, 1.0);
       if (isPlayer) {
         state.playerPeek = topSlip.type;
+        state.topInvertedUnknown = false;
         showToast('asap kemenyan menyingkap: ' + (topSlip.type === 'kutukan' ? 'bilah kutukan (merah)' : 'bilah suci (putih)'), 2.5);
         setSpeech('asap kemenyan membocorkan isi meja...');
       } else {
@@ -1041,18 +1114,18 @@
       AUDIO.playMirror();
       state.mirrorFx = 1.2;
       spawnParticles(164, 218, 'rgba(186, 170, 238, 0.9)', 14, 44, 8, 0.75);
-      var wasKnown = state.playerPeek !== null || isDeckCertain();
+      var wasKnown = state.playerPeek !== null || (!state.topInvertedUnknown && isDeckCertain());
       topSlip.type = topSlip.type === 'suci' ? 'kutukan' : 'suci';
       topSlip.inverted = !topSlip.inverted;
       if (state.playerPeek !== null) state.playerPeek = topSlip.type;
       if (state.entityPeek !== null) state.entityPeek = topSlip.type;
-      if (!wasKnown) state.topInvertedUnknown = true;
+      state.topInvertedUnknown = !wasKnown && topSlip.inverted;
 
       if (isPlayer) {
         showToast(state.playerPeek !== null
           ? 'cermin membalik bilah menjadi ' + (state.playerPeek === 'kutukan' ? 'kutukan.' : 'suci.')
           : 'cermin retak membalik sifat bilah teratas.', 2.2);
-        setSpeech('cermin tua itu memelintir nasib...');
+        setSpeech(state.testimony?'Bilah sudah dibalik. Nilai jawaban sebelum cermin dipakai.':'cermin tua itu memelintir nasib...');
       } else {
         showToast('sosok membalik bilah teratas dengan cermin retak.', 2.0);
         setSpeech('yang putih jadi merah... atau sebaliknya.');
@@ -1084,11 +1157,67 @@
   }
 
   /* ---------------- DRAW RESOLUTION ---------------- */
+  var wagerSame = document.getElementById('wager-same');
+  var wagerDifferent = document.getElementById('wager-different');
+  var wagerLabel = document.getElementById('wager-label');
+
+  function burnBlocked(){
+    var b=state.wager;
+    return !!b&&!b.result&&state.deck.length<=(b.first?1:2)+(b.skip||0);
+  }
+  function wagerAllowed() {
+    return state.phase==='player_turn' && !state.paused && !state.wager && state.deck.length>=(state.plus?3:2);
+  }
+
+  function placeWager(same) {
+    if (!wagerAllowed()) return;
+    rememberRisk(2);
+    state.wager = {same:same, first:null, result:null,skip:state.plus?1:0};
+    setSpeech(state.plus?'Bilah pertama dan ketiga. Yang tengah tidak dihitung.':'dua bilah berikutnya. salah tebak, satu nyawamu untukku.');
+    showToast('tebakan terkunci. bilah lawan dan perubahan cermin ikut dihitung.',2.4);
+    updateUI();
+  }
+
+  wagerSame.addEventListener('click',function(){placeWager(true);});
+  wagerDifferent.addEventListener('click',function(){placeWager(false);});
+
+  function settleWager(type) {
+    var bet=state.wager;
+    if (!bet || bet.result) return;
+    if (!state.entityCandles || !state.playerCandles) {
+      bet.result='gugur';
+      return;
+    }
+    if (!bet.first) { bet.first=type; return; }
+    if(bet.skip){bet.skip--;return;}
+    var correct = (bet.first===type)===bet.same;
+    if (correct) {
+      state.wagersWon++;
+      bet.result='tepat • lawan terikat';
+      state.entitySkipped=true;
+      state.entityProximity=Math.max(.12,state.entityProximity-.12);
+      setSpeech('benang itu menjeratku lagi. siapa yang mengajarimu?');
+      showToast('tepat. satu giliran sosok terikat.',2.1);
+    } else {
+      state.wagersLost++;
+      bet.result='meleset • −1 lilin';
+      resolveCandleDamage('entity','player',1);
+      setSpeech('ada satu sumbu lagi yang harus kubawa pulang.');
+      showToast('tebakan meleset. satu lilinmu ikut padam.',2.1);
+      if (!state.playerCandles) triggerDreadAndScare(false,'dua bilah terbuka. benang taruhan menarik api terakhirmu ke seberang.','wager');
+    }
+  }
+
   function executeDraw(actor, target) {
     if (state.deck.length === 0) return;
 
+    if(actor==='player'){
+      var known=!!state.playerPeek||isDeckCertain();
+      rememberRisk(known?-1:target==='player'?2:state.mantraActive?1:0);
+    }
     clearDollSpelling();
     state.phase = 'animating';
+    state.testimony=null;state.canBurn=false;
     var slip = state.deck.shift();
     state.slipsDrawnTotal++;
 
@@ -1135,6 +1264,7 @@
         triggerFlash(false);
         resolveSafeOutcome(actor, target);
       }
+      settleWager(slip.type);
       updateUI();
     });
 
@@ -1239,12 +1369,15 @@
 
     var remSuci = 0, remKutukan = 0;
     for (var i = 0; i < state.deck.length; i++) {
-      if (state.deck[i].type === 'suci') remSuci++; else remKutukan++;
+      var slip = state.deck[i];
+      var visibleType = state.topInvertedUnknown && i === 0 ? slip.originalType : slip.type;
+      if (visibleType === 'suci') remSuci++; else remKutukan++;
     }
     var total = state.deck.length;
-    var pKutukan = remKutukan / total;
-    var knownTop = state.entityPeek || (remSuci === 0 ? 'kutukan' : (remKutukan === 0 ? 'suci' : null));
-    var canUseItems = state.hardMode || state.round >= 2;
+    var pKutukan = (state.topInvertedUnknown ? remSuci : remKutukan) / total;
+    var knownTop = state.entityPeek || (pKutukan === 1 ? 'kutukan' : (pKutukan === 0 ? 'suci' : null));
+    var approach=state.reading.style;
+    var canUseItems = state.nightmare || state.hardMode || state.round >= 2;
 
     if (canUseItems && state.entityItems.length > 0) {
       var idxInc = state.entityItems.indexOf('incense');
@@ -1257,6 +1390,17 @@
       }
 
       var idxMir = state.entityItems.indexOf('mirror');
+      // It can sabotage a wager only with knowledge gained by ordinary play.
+      var bet=state.wager;
+      if (idxMir!==-1 && knownTop && bet && bet.first && !bet.result &&
+          (knownTop===bet.first)===bet.same && (state.hardMode || state.playerCandles===1 || approach==='nekat')) {
+        state.entityItems.splice(idxMir,1);
+        applyItemEffect('entity','mirror');
+        setSpeech('kau lupa satu hal. aku juga bisa mengubah bilah.');
+        updateUI();
+        scheduleTask(1,entityThinkStep);
+        return;
+      }
       if (idxMir !== -1 && knownTop === 'suci') {
         if (state.hardMode || state.playerCandles <= 2 || state.entityItems.indexOf('mantra') !== -1 || Math.random() < 0.72) {
           state.entityItems.splice(idxMir, 1);
@@ -1268,7 +1412,7 @@
       }
 
       var idxSalt = state.entityItems.indexOf('salt');
-      if (idxSalt !== -1 && !state.playerSkipped && total >= 2 && (knownTop === 'kutukan' || pKutukan >= 0.5 || state.entityCandles === 1)) {
+      if (idxSalt !== -1 && !state.playerSkipped && total >= 2 && (knownTop === 'kutukan' || pKutukan >= (approach==='hati-hati'?.3:.5) || state.entityCandles === 1)) {
         state.entityItems.splice(idxSalt, 1);
         applyItemEffect('entity', 'salt');
         updateUI();
@@ -1277,7 +1421,7 @@
       }
 
       var idxMan = state.entityItems.indexOf('mantra');
-      if (idxMan !== -1 && !state.mantraActive && state.playerCandles >= 2 && (knownTop === 'kutukan' || pKutukan >= 0.68)) {
+      if (idxMan !== -1 && !state.mantraActive && state.playerCandles >= 2 && (knownTop === 'kutukan' || pKutukan >= (approach==='nekat'?.57:.68))) {
         state.entityItems.splice(idxMan, 1);
         applyItemEffect('entity', 'mantra');
         updateUI();
@@ -1291,12 +1435,13 @@
     else if (knownTop === 'suci') target = 'entity';
     else {
       var noise = (!state.hardMode && state.round === 1) ? (Math.random() - 0.5) * 0.24 : (Math.random() - 0.5) * 0.08;
-      target = (pKutukan + noise >= 0.52) ? 'player' : 'entity';
+      var threshold=(state.nightmare?.5:state.guest.attack)+(approach==='nekat'?-.11:approach==='hati-hati'?.08:0);
+      target = (pKutukan + noise >= threshold) ? 'player' : 'entity';
     }
 
     AUDIO.playWoodTap(0.15, true);
     state.fingerTapAnim = 1.0;
-    setSpeech(target === 'player' ? 'bilah ini untukmu...' : 'aku tarik sendiri yang ini...');
+    setSpeech(target === 'player' ? state.guest.threat : 'aku tarik sendiri yang ini...');
     scheduleTask(0.50, function () { executeDraw('entity', target); });
   }
 
@@ -1374,6 +1519,7 @@
   }
 
   function finalizeGameOver() {
+    window.Malam?.end();
     state.phase = 'gameover';
     clearTasks();
     clearScareReturnTimer();
@@ -1416,7 +1562,10 @@
   }
 
   function triggerVictory(dismissedClean) {
+    window.Malam?.end();
     state.phase = 'victory';
+    var secret=state.exposed.length>=2;
+    if(secret)unlockEnding('kursi');
     clearTasks();
     clearScareReturnTimer();
     clearDollSpelling();
@@ -1445,28 +1594,36 @@
     AUDIO.setInfrasound(0);
     document.title = 'subuh — lilin tetap menyala';
 
-    if (state.hardMode) {
-      dom.victoryBadge.textContent = 'ending 3/3 • saksi malam kliwon';
+    if(secret){
+      dom.victoryBadge.textContent='ending 4/4 • dua kesaksian';
+      dom.victoryTitle.textContent='KURSI KOSONG';
+      dom.victoryDesc.textContent=state.exposed.slice(0,2).join(' dan ')+' menunduk saat kau sebut nama mereka. Di bawah kursi ada buku utang bapak. Setiap halaman memakai tanda tangan yang sama. Kau kenal lengkung huruf terakhirnya. Itu tulisan tanganmu.';
+    }else if (state.hardMode) {
+      dom.victoryBadge.textContent = 'ending 3/4 • saksi malam kliwon';
       dom.victoryTitle.textContent = 'PAMIT SEBELUM SUBUH';
       dom.victoryDesc.textContent =
         'kamu mengantar jelangkung pulang di tengah malam kliwon. lilin merah di seberang retak menjadi abu, dan embun subuh masuk pelan lewat celah papan jati.';
     } else if (flawless) {
-      dom.victoryBadge.textContent = 'ending 2/3 • pamit sempurna';
+      dom.victoryBadge.textContent = 'ending 2/4 • pamit sempurna';
       dom.victoryTitle.textContent = 'PULANG TANPA LUKA';
       dom.victoryDesc.textContent =
         'tak satu pun lilinmu padam, dan boneka jelangkung berhenti tepat di tulisan pulang. kursi jati di seberang berderit mundur pelan, lalu rumah kembali hening.';
     } else {
-      dom.victoryBadge.textContent = 'ending 1/3 • lilin tetap menyala';
+      dom.victoryBadge.textContent = 'ending 1/4 • lilin tetap menyala';
       dom.victoryTitle.textContent = 'SUBUH MENYINGSING';
       dom.victoryDesc.textContent =
         'cahaya pagi tipis menyusup dari celah pendopo. nyala lilin terakhirmu bertahan sampai mantra pamit selesai, menyisakan bau kemenyan dingin di atas meja.';
     }
 
+    if (state.wagersWon>state.wagersLost) dom.victoryDesc.textContent += ' serat benang merah tertinggal di kursi kosong. dia masih terikat di sana.';
+    else if (state.wagersLost) dom.victoryDesc.textContent += ' sumbu yang kau pertaruhkan masih menyala di ambang pintu rumahmu.';
     dom.victoryEndingsBar.innerHTML = ENDINGS_META.map(function (em) {
       var ok = save.endings.indexOf(em.id) !== -1;
       return '<span class="ending-pill' + (ok ? ' unlocked' : '') + '">' + (ok ? '✓ ' : '') + em.label + '</span>';
     }).join('');
 
+    if(state.reading.last==='nekat')dom.victoryDesc.textContent+=' Di buku utang, namamu ditulis di kolom bandar.';
+    if(state.reading.last==='hati-hati')dom.victoryDesc.textContent+=' Pagi itu, semua cermin di rumah tertutup kain.';
     dom.victoryStats.textContent =
       'babak ' + state.roundsCleared + ' • lilin padam ' + state.damageTakenTotal +
       ' • angin dilewati ' + state.draftsSurvived + ' • total selamat ' + save.wins;
@@ -1476,6 +1633,7 @@
   }
 
   /* ---------------- UI SYNCHRONIZATION ---------------- */
+  var lastSlotLayout='';
   function updateUI() {
     var origSuci = 0, origKutukan = 0;
     for (var i = 0; i < state.deck.length; i++) {
@@ -1493,6 +1651,7 @@
       ? 'giliranmu'
       : (state.phase === 'entity_turn' ? 'giliran seberang'
         : (state.holdEvent ? (state.holdEvent.kind === 'dismiss' ? 'pamit pulang' : 'waspada') : 'ritual'));
+    if (state.playerMaxCandles) dom.turnIndicator.textContent += ' • ' + state.playerCandles + ' vs ' + state.entityCandles;
     dom.turnIndicator.className = 'turn-tag ' + (isPlayer ? 'player' : 'entity');
 
     // Optical edge cues
@@ -1512,6 +1671,8 @@
       else if (state.holdEvent.kind === 'surge') chips.push('<span class="effect-chip chip-peek-kutukan">jelangkung bergerak</span>');
       else chips.push('<span class="effect-chip chip-mantra">mantra pamit</span>');
     }
+    if (state.surgeOwed) chips.push('<span class="effect-chip chip-peek-kutukan">boneka bangun</span>');
+    if (state.topInvertedUnknown) chips.push('<span class="effect-chip chip-salt">~ sebelum dibalik</span>');
     if (state.mantraActive) chips.push('<span class="effect-chip chip-mantra">mantra 2x</span>');
     if (state.entitySkipped) chips.push('<span class="effect-chip chip-salt">seberang terikat</span>');
     if (state.playerSkipped) chips.push('<span class="effect-chip chip-salt">kamu terikat</span>');
@@ -1558,12 +1719,27 @@
           '</button>';
       }
     }
-    dom.playerItems.innerHTML = slotsHtml;
+    if(lastSlotLayout!==slotsHtml){
+      lastSlotLayout=slotsHtml;
+      dom.playerItems.innerHTML=slotsHtml;
+    }
 
+    var bet=state.wager;
+    wagerSame.disabled=wagerDifferent.disabled=!wagerAllowed();
+    wagerSame.setAttribute('aria-pressed',String(!!bet && bet.same));
+    wagerDifferent.setAttribute('aria-pressed',String(!!bet && !bet.same));
+    wagerLabel.textContent = bet ? bet.result || (bet.first ? (bet.skip?'lewati • ':'awal • ')+bet.first : state.plus?'bilah 1 & 3':'menunggu 2 bilah') :
+      state.plus ? (state.deck.length<3?'perlu 3 bilah':'tebak 1 & 3 • risiko 1 lilin') :
+      state.deck.length<2 ? 'perlu 2 bilah' : 'tebak 2 bilah • risiko 1 lilin';
     dom.btnDrawSelf.disabled = !canAct;
     dom.btnDrawEntity.disabled = !canAct;
-    dom.btnAskDoll.disabled = !canAct || state.askedThisDeal;
-    dom.askSub.textContent = state.askedThisDeal ? 'sudah tanya' : 'jelangkung';
+    var challenge=state.testimony;
+    if(burnBlocked())state.canBurn=false;
+    dom.btnAskDoll.disabled = !canAct || (state.askedThisDeal&&!challenge&&!state.canBurn);
+    dom.btnAskDoll.querySelector('.tac-main').textContent=challenge?'BANTAH':state.canBurn?'BAKAR':'TANYA';
+    var risky = state.entityProximity + 0.11 >= 0.55;
+    dom.btnAskDoll.classList.toggle('risky', risky && !state.askedThisDeal && canAct);
+    dom.askSub.textContent=challenge?'risiko 1 lilin':state.canBurn?'−1 suci':state.askedThisDeal?'selesai':state.guest?.name||'jelangkung';
   }
 
   /* ============================================================================
@@ -1576,6 +1752,19 @@
     if (state.phase === 'dread_beat') {
       dstCtx.fillStyle = '#020202';
       dstCtx.fillRect(0, 0, W, H);
+      // The last ember catches the face moving around the table.
+      var last=state.scareTimer/.35;
+      var visitor=portraits[getEntityKind()]?.[last>.82?2:0];
+      if(visitor&&last>.27){
+        var side=state.guest?.tell===0?-1:state.guest?.tell===1?1:0;
+        dstCtx.save();
+        dstCtx.globalAlpha=Math.min(.82,(last-.27)*.86);
+        dstCtx.translate(W*.5+side*(1-last)*W*.7,H*(.36+last*.12));
+        dstCtx.rotate(side*.4*(1-last));
+        var reach=W*(.4+last*last*.63);
+        dstCtx.drawImage(visitor,-reach*.5,-reach*.6,reach,reach*1.2);
+        dstCtx.restore();
+      }
       return;
     }
     if (state.phase === 'jumpscare') {
@@ -1625,6 +1814,39 @@
     srcCtx.lineWidth = 2;
     srcCtx.strokeRect(66 + swayX * 0.35, 22, 108, 124);
 
+    // Twin carved screens. The lamp behind one screen is occluded by a passing figure.
+    srcCtx.save(); srcCtx.translate(swayX*.35,0);
+    for (var side=0;side<2;side++) {
+      var jamb = side ? 179 : 17;
+      srcCtx.save(); srcCtx.translate(jamb,43);
+      var dusk = srcCtx.createLinearGradient(0,0,0,99);
+      dusk.addColorStop(0,'#15161a'); dusk.addColorStop(.58,'#613c28'); dusk.addColorStop(1,'#100d0b');
+      srcCtx.fillStyle = dusk; srcCtx.fillRect(0,0,44,100);
+      if (state.testimony ? side===state.testimony.tell : side && state.askedThisDeal) {
+        var guest = 17 + Math.sin(t*.81)*18;
+        srcCtx.fillStyle = '#100c0a';
+        srcCtx.beginPath(); srcCtx.ellipse(guest,42,7,11,.34,0,Math.PI*2); srcCtx.fill();
+        srcCtx.beginPath(); srcCtx.moveTo(guest,48);
+        srcCtx.quadraticCurveTo(guest-16,47,guest-12,97);
+        srcCtx.lineTo(guest+17,97);srcCtx.quadraticCurveTo(guest+18,49,guest,48);srcCtx.fill();
+      }
+      for (var lattice=0;lattice<6;lattice++) {
+        srcCtx.fillStyle='#190f09';srcCtx.fillRect(lattice*8,0,4,100);
+        srcCtx.fillStyle='#49301c';srcCtx.fillRect(lattice*8,0,.75,100);
+      }
+      srcCtx.fillStyle='#160e09';srcCtx.fillRect(-3,22,49,4);srcCtx.fillRect(-3,78,49,4);
+      srcCtx.strokeStyle='#241811';srcCtx.lineWidth=3;srcCtx.strokeRect(0,0,44,100);
+      for (var post=0;post<2;post++) {
+        srcCtx.fillStyle='#1a0f0a';srcCtx.fillRect(post*47-5,-25,8,135);
+        for(var notch=0;notch<9;notch++) {
+          srcCtx.strokeStyle='#563720';srcCtx.lineWidth=1;
+          srcCtx.beginPath(); srcCtx.ellipse(post*47-1,notch*12,2,5,.17,0,Math.PI*2);srcCtx.stroke();
+        }
+      }
+      srcCtx.restore();
+    }
+    srcCtx.restore();
+
     // 2. OPPOSITE ANTIQUE TEAK CHAIR BACKREST
     var chairShift = Math.sin(t * 1.4) * (state.entityProximity * 1.2);
     var cx = W * 0.5 + swayX * 0.55 + chairShift;
@@ -1634,6 +1856,28 @@
     srcCtx.fillRect(cx - 34, 88, 68, 7);
     srcCtx.fillRect(cx - 30, 106, 60, 4);
     srcCtx.fillRect(cx - 30, 122, 60, 4);
+
+    // A faded funeral kebaya fills the chair. Its shoulders rise before the mouth moves.
+    var breath = Math.sin(t*1.36)*1.3 + (state.surgeOwed ? 3 : 0);
+    srcCtx.save(); srcCtx.translate(cx,119-breath);
+    for (var side=-1;side<=1;side+=2) {
+      srcCtx.save();srcCtx.scale(side,1);
+      var velvet=srcCtx.createLinearGradient(14,0,58,0);
+      velvet.addColorStop(0,'#090606');velvet.addColorStop(.57,'#3a2418');velvet.addColorStop(1,'#120a08');
+      srcCtx.fillStyle=velvet;srcCtx.beginPath();srcCtx.moveTo(5,-10);
+      srcCtx.bezierCurveTo(42,-8,45,-4,52,11);srcCtx.lineTo(66,40);
+      srcCtx.lineTo(4,40);srcCtx.fill();
+      srcCtx.strokeStyle='#624228';srcCtx.lineWidth=1.2;
+      srcCtx.beginPath();srcCtx.moveTo(14,-6);srcCtx.quadraticCurveTo(35,9,48,35);srcCtx.stroke();
+      for(var bloom=0;bloom<7;bloom++) {
+        var bx = 29+bloom*3, by = 2+bloom*4;
+        srcCtx.strokeStyle='#573921';srcCtx.lineWidth=.9;
+        srcCtx.beginPath();srcCtx.ellipse(bx,by,2,3,.51,0,Math.PI*2);srcCtx.stroke();
+        srcCtx.beginPath();srcCtx.ellipse(bx+5,by,2,3,-.51,0,Math.PI*2);srcCtx.stroke();
+      }
+      srcCtx.restore();
+    }
+    srcCtx.restore();
 
     // 3. MULTI-FRAME 6 FPS UNCANNY ENTITY PORTRAIT ACROSS THE TABLE!
     drawEntityAcrossTable(t, cx, tension);
@@ -1698,6 +1942,19 @@
     drawIncenseBrazier(t, swayX);
 
     // 7. RITUAL BAMBOO SLIPS DECK ON RIGHT-CENTER
+    // Remnants of the last invitation: jasmine buds, broken incense and a knotted thread.
+    srcCtx.save();srcCtx.translate(47+swayX*.64,239);
+    srcCtx.strokeStyle='#66241b';srcCtx.lineWidth=1.1;
+    srcCtx.beginPath();srcCtx.moveTo(-27,-22);srcCtx.bezierCurveTo(15,-2,-32,17,10,11);
+    srcCtx.bezierCurveTo(42,6,7,31,53,12);srcCtx.stroke();
+    srcCtx.fillStyle='#49311c';srcCtx.fillRect(-19,-4,17,1.5);
+    for(var flower=0;flower<13;flower++){
+      srcCtx.save();srcCtx.translate(Math.cos(flower*13)*14,Math.sin(flower*7)*7);
+      srcCtx.rotate(flower*.7);srcCtx.fillStyle=flower%2?'#b59b61':'#8b7346';
+      srcCtx.beginPath();srcCtx.ellipse(0,0,1.2,2.6,0,0,Math.PI*2);srcCtx.fill();
+      srcCtx.fillStyle='#4b4327';srcCtx.fillRect(-1,1,1.7,2);srcCtx.restore();
+    }
+    srcCtx.restore();
     drawBambooDeck(t, swayX);
 
     // 8. HANDCRAFTED JELANGKUNG DOLL + DYNAMIC CAST SHADOW
@@ -1812,13 +2069,42 @@
     var dw = sp.width * scale * 1.12;
     var dh = sp.height * scale * 0.86;
     var bobY = Math.sin(t * 1.6) * 1.6;
+    var claim=state.testimony;
+    var lean=claim?(claim.tell===0?-1:claim.tell===1?1:0):0;
+    if(claim){
+      cx+=lean*12;
+      bobY+=lean?3:10;
+      dh+=state.dollSpellCharIdx%2?3:0;
+    }
     var hurtX = state.entityHurt > 0 ? Math.sin(t * 52) * state.entityHurt * 5 : 0;
 
     srcCtx.save();
     srcCtx.translate(cx + hurtX, 98 + prox * 12 + bobY);
-    srcCtx.rotate(state.entityTilt + (frameIdx === 1 ? 0.04 : 0));
+    srcCtx.rotate(state.entityTilt + lean*.24 + (frameIdx === 1 ? 0.04 : 0));
     srcCtx.globalAlpha = clamp(0.68 + prox * 0.32, 0.65, 1.0);
     srcCtx.drawImage(sp, -dw * 0.5, -dh * 0.5, dw, dh);
+
+    if (state.surgeOwed) {
+      // Fine threads hang from its mouth while the doll borrows its voice.
+      srcCtx.strokeStyle = 'rgba(128, 30, 22, 0.8)';
+      srcCtx.lineWidth = 1;
+      for (var thread = -1; thread <= 1; thread++) {
+        srcCtx.beginPath();
+        srcCtx.moveTo(thread * 3, dh * 0.15);
+        srcCtx.quadraticCurveTo(thread * 6 + 3 * Math.sin(t * 3), dh * 0.27, thread * 4, dh * 0.42);
+        srcCtx.stroke();
+      }
+    }
+
+    // Thin hair shifts a beat late as the head turns.
+    for(var strand=0;strand<19;strand++){
+      var side=strand%2 ? 1 : -1;
+      var root=side*(dw*.19 + strand*.46);
+      srcCtx.strokeStyle=strand%3 ? '#100908' : '#392417';
+      srcCtx.lineWidth=strand%3 ? 1.4 : .7;
+      srcCtx.beginPath();srcCtx.moveTo(root,-dh*.26);
+      srcCtx.quadraticCurveTo(root*(1.40+.14*Math.cos(strand)),-dh*.07,root*1.17+Math.sin(t+strand)*5,dh*.38+strand*.44);srcCtx.stroke();
+    }
 
     // Subtle dark shroud shoulders blending into far table shadow
     srcCtx.fillStyle = 'rgba(6, 4, 4, 0.85)';
@@ -1831,11 +2117,39 @@
   function drawEntityFingers(t, swayX) {
     var tapY = Math.sin(state.fingerTapAnim * Math.PI) * 4;
     var baseY = 152;
+    if(state.visitor){
+      var v=state.visitor;
+      srcCtx.save();srcCtx.translate(v.side>0?W:0,175+v.row*19);srcCtx.scale(-v.side,1);
+      srcCtx.globalAlpha=Math.min(.8,v.time);
+      for(var j=0;j<v.fingers;j++){
+        var reach=14+Math.sin(j*.6)*13+6*Math.sin(t*4+j*.7);
+        srcCtx.beginPath();srcCtx.moveTo(0,j*4);srcCtx.lineTo(reach*.68,j*5-4);srcCtx.lineTo(reach,j*5);
+        srcCtx.lineWidth=3.7;srcCtx.strokeStyle='#29160e';srcCtx.stroke();
+        srcCtx.lineWidth=1.7;srcCtx.strokeStyle='#976444';srcCtx.stroke();
+      }
+      srcCtx.restore();
+    }
     var hands = [54 + swayX * 0.45, 174 + swayX * 0.45];
-    var lens = [4, 6, 7, 5];
+    var lens = [6, 8, 10, 7];
 
     for (var h = 0; h < 2; h++) {
-      var hx = hands[h];
+      var hx = hands[h]+(h===1 ? -1:1)*state.entityLunge*14;
+      var reading=state.reading?.style;
+      var lunge=state.entityLunge*9+(reading==='nekat'&&h===0?6:reading==='hati-hati'&&h===1?5:0);
+      srcCtx.save();
+      srcCtx.translate(0,lunge);
+      var bone = srcCtx.createLinearGradient(hx,0,hx+16,0);
+      bone.addColorStop(0,'#2a1b12');bone.addColorStop(.46,'#76553b');bone.addColorStop(1,'#382117');
+      srcCtx.fillStyle=bone;srcCtx.beginPath();srcCtx.moveTo(hx+3,baseY-12-lunge);
+      srcCtx.lineTo(hx+12,baseY-12-lunge);srcCtx.quadraticCurveTo(hx+18,baseY-4,hx+13,baseY+2);
+      srcCtx.lineTo(hx,baseY+2);srcCtx.fill();
+      srcCtx.strokeStyle='#59432e';srcCtx.lineWidth=3;srcCtx.lineCap='round';
+      srcCtx.beginPath();srcCtx.moveTo(hx+7,baseY-6);srcCtx.lineTo(hx+(h? -3:17),baseY-1);
+      srcCtx.lineTo(hx+(h?-4:18),baseY+5);srcCtx.stroke();
+      if(h===0){
+        srcCtx.strokeStyle='#843627';srcCtx.lineWidth=1.6;
+        srcCtx.beginPath();srcCtx.moveTo(hx+1,baseY-10);srcCtx.lineTo(hx+13,baseY-8);srcCtx.stroke();
+      }
       // Soft dark hand shadow curling from beyond the table lip
       srcCtx.fillStyle = 'rgba(5, 3, 3, 0.72)';
       srcCtx.beginPath();
@@ -1847,16 +2161,18 @@
         var fx = hx + i * 3.5;
         var lift = ((h === 0 && i === 2) || (h === 1 && i === 1)) ? -tapY : 0;
         var flen = lens[h === 0 ? i : (3 - i)];
-        // Shadow side of finger
-        srcCtx.fillStyle = '#362c25';
-        srcCtx.fillRect(Math.round(fx), Math.round(baseY - 1 + lift), 3, flen + 2);
-        // Pale bone-lit knuckle ridge
-        srcCtx.fillStyle = '#6c5c4e';
-        srcCtx.fillRect(Math.round(fx), Math.round(baseY - 1 + lift), 2, Math.max(2, flen - 1));
-        // Dark fingernail tip
-        srcCtx.fillStyle = '#1f1612';
-        srcCtx.fillRect(Math.round(fx), Math.round(baseY + flen - 1 + lift), 2, 1);
+        srcCtx.save();
+        srcCtx.translate(fx+1,baseY+lift);
+        srcCtx.rotate((1.5-i)*.085 + Math.sin(t*2+i)*.04);
+        srcCtx.fillStyle = '#352821';
+        srcCtx.beginPath(); srcCtx.ellipse(0,flen*.27,2,flen*.76,0,0,Math.PI*2);srcCtx.fill();
+        srcCtx.fillStyle = '#80684e';
+        srcCtx.beginPath(); srcCtx.ellipse(-.4,flen*.42,1.3,flen*.59,0,0,Math.PI*2);srcCtx.fill();
+        srcCtx.fillStyle = '#362419';srcCtx.fillRect(-1.5,flen*.46,2.5,.85);
+        srcCtx.fillStyle = '#21130d';srcCtx.fillRect(-1.3,flen-2,2,3);
+        srcCtx.restore();
       }
+      srcCtx.restore();
     }
   }
 
@@ -1868,7 +2184,11 @@
 
     // Aged weathered Javanese séance paper laid in perspective (muted sepia, zero blowout)
     srcCtx.save();
-    srcCtx.fillStyle = '#736149';
+    var paper = srcCtx.createLinearGradient(bx,by,bx+bw,by+bh);
+    paper.addColorStop(0,'#39291c');paper.addColorStop(.20,'#69563f');
+    paper.addColorStop(.48,'#59432f');paper.addColorStop(.50,'#786549');
+    paper.addColorStop(.85,'#664c33');paper.addColorStop(1,'#302115');
+    srcCtx.fillStyle = paper;
     srcCtx.beginPath();
     srcCtx.moveTo(bx + 6, by);
     srcCtx.lineTo(bx + bw - 6, by);
@@ -1889,6 +2209,22 @@
     srcCtx.moveTo(bx + 2, by + bh * 0.5);
     srcCtx.lineTo(bx + bw - 2, by + bh * 0.5);
     srcCtx.stroke();
+
+    // Damaged ink border, rings of dried wax and a scorch at the corner.
+    srcCtx.save();
+    srcCtx.translate(bx, by);
+    srcCtx.strokeStyle='#3b291c';srcCtx.lineWidth=.7;
+    srcCtx.beginPath(); srcCtx.moveTo(9,3);srcCtx.lineTo(119,3);
+    srcCtx.lineTo(128,57);srcCtx.lineTo(0,57);srcCtx.closePath();srcCtx.stroke();
+    for(var wax=0;wax<3;wax++) {
+      srcCtx.strokeStyle='rgba(36,17,10,.44)';
+      srcCtx.beginPath();srcCtx.ellipse(111+wax,43,11,9+wax,.19,.2,5.4);srcCtx.stroke();
+    }
+    for(var speck=0;speck<60;speck++) {
+      srcCtx.fillStyle = speck%3 ? 'rgba(43,18,9,.40)' : 'rgba(128,106,71,.60)';
+      srcCtx.fillRect(15+Math.sin(speck*73)*11,46+Math.cos(speck*7)*10,1+speck%3,1);
+    }
+    srcCtx.restore();
 
     // Hand-inked YA / TIDAK / Alphabet Arc / PULANG markings
     srcCtx.font = 'bold 7px monospace';
@@ -2022,36 +2358,38 @@
     srcCtx.fillRect(-3, 1, 2, 1);
     srcCtx.fillRect(3, 3, 2, 1);
 
-    // Dark weathered fibrous coconut-shell head (batok kelapa) — unsettling folk craft
-    srcCtx.fillStyle = '#3a2417';
-    srcCtx.beginPath();
-    srcCtx.ellipse(0, -14, 6.5, 5.8, 0, 0, Math.PI * 2);
-    srcCtx.fill();
-    // Subtle dark left-side shell shading & hairline crack
-    srcCtx.fillStyle = '#24150d';
-    srcCtx.beginPath();
-    srcCtx.ellipse(-2, -14, 3.8, 5.2, 0, 0, Math.PI * 2);
-    srcCtx.fill();
-    srcCtx.strokeStyle = '#160c07';
-    srcCtx.lineWidth = 1;
-    srcCtx.beginPath();
-    srcCtx.ellipse(0, -14, 6.5, 5.8, 0, 0, Math.PI * 2);
-    srcCtx.stroke();
-
-    // Uncanny narrow chalk-rimmed hollow eye slits & thin carved slit mouth
-    srcCtx.fillStyle = '#a89c86';
-    srcCtx.fillRect(-4, -15, 3, 2);
-    srcCtx.fillRect(1, -15, 3, 2);
-    srcCtx.fillStyle = '#090504';
-    srcCtx.fillRect(-3, -15, 2, 2);
-    srcCtx.fillRect(2, -15, 2, 2);
-    srcCtx.fillRect(-2, -11, 4, 1);
-
-    // Crooked dried melati (jasmine) strand draped at neck
-    srcCtx.fillStyle = '#bfb7a2';
-    srcCtx.fillRect(3, -9, 2, 1);
-    srcCtx.fillRect(5, -8, 2, 1);
-    srcCtx.fillRect(6, -6, 1, 2);
+    // A cracked coconut shell bound with funeral linen. The folds move independently
+    // of the bamboo as the borrowed voice pulls the head towards the player.
+    var g = srcCtx;
+    g.save(); g.translate(0,-14);
+    g.rotate(-.18 + (state.surgeOwed ? Math.sin(Math.floor(t*5)*7)*.27 : .04*Math.sin(t*1.7)));
+    var shell = g.createLinearGradient(-7,0,6,0);
+    shell.addColorStop(0,'#160d09'); shell.addColorStop(.42,'#604229'); shell.addColorStop(1,'#20150e');
+    g.fillStyle=shell;g.beginPath();g.ellipse(0,-1,6.8,8.5,-.07,0,Math.PI*2);g.fill();
+    g.strokeStyle='#140d08';g.lineWidth=.8;
+    g.beginPath();g.moveTo(-1,-9);g.lineTo(1,-6);g.lineTo(-1,-3);g.lineTo(3,6);g.stroke();
+    for(var band=0;band<3;band++){
+      g.strokeStyle=['#746246','#a08a65','#5a4633'][band];g.lineWidth=1.65;
+      g.beginPath();g.moveTo(-6,-5+band*2);g.quadraticCurveTo(0,band*2-3,7,-4+band);g.stroke();
+    }
+    g.fillStyle='#0a0706';g.fillRect(-2,3,4,.9);
+    for(var strand=0;strand<11;strand++) {
+      var strandX = (strand%2 ? -1 : 1)*(4+strand%4);
+      g.strokeStyle=strand%3 ? '#130b08' : '#392114';g.lineWidth=.7;
+      g.beginPath();g.moveTo(strandX*.35,-8);
+      g.quadraticCurveTo(strandX*1.5,-10,strandX,4);
+      g.lineTo(strandX+.9*Math.sin(t+strand),8+strand);g.stroke();
+    }
+    g.restore();
+    g.strokeStyle='#897451';g.lineWidth=.7;
+    for(var tie=0;tie<4;tie++) {
+      g.beginPath();g.moveTo(-7+tie,-7);g.lineTo(4+tie,5);g.stroke();
+      g.beginPath();g.moveTo(7-tie,-7);g.lineTo(-4-tie,5);g.stroke();
+    }
+    for(var flower=0;flower<6;flower++){
+      g.fillStyle=flower%2?'#8e784f':'#c0ab79';
+      g.beginPath();g.arc(7+Math.sin(flower),-7+flower*2,1.2,0,Math.PI*2);g.fill();
+    }
 
     srcCtx.restore();
   }
@@ -2066,9 +2404,18 @@
     srcCtx.ellipse(x + 2, y + 2, cw * 0.9, 3, 0, 0, Math.PI * 2);
     srcCtx.fill();
 
+    // Spilled wax hardens in uneven lobes at the base of each taper.
+    srcCtx.fillStyle=isEntity?'#51211b':'#736044';
+    for(var puddle=0;puddle<6;puddle++) {
+      srcCtx.beginPath();srcCtx.ellipse(x+Math.cos(puddle*3)*cw*.6,y+Math.sin(puddle*8)*2,cw*.42,1.7,.2,0,Math.PI*2);srcCtx.fill();
+    }
     // Wax cylinder body
     srcCtx.fillStyle = isEntity ? (lit ? '#6e1d1c' : '#3a1414') : (lit ? '#bfb198' : '#5e5549');
     srcCtx.fillRect(x - cw * 0.5, y - ch, cw, ch);
+    srcCtx.fillStyle='rgba(45,21,12,.45)';
+    srcCtx.fillRect(x-cw*.5,y-ch,cw*.32,ch);
+    srcCtx.fillStyle='rgba(248,221,163,.22)';
+    srcCtx.fillRect(x+cw*.20,y-ch,1.2,ch);
     // Wax drip beads
     srcCtx.fillStyle = isEntity ? '#962b28' : '#d8cdb6';
     srcCtx.fillRect(x - cw * 0.5 + 1, y - ch, 2, 6);
@@ -2189,17 +2536,21 @@
      ============================================================================ */
   var lastTs = 0;
   function tick(ts) {
+    if (window.Malam?.frame && !window.Malam.frame(ts)) { requestAnimationFrame(tick); return; }
     if (!lastTs) lastTs = ts;
     var dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
     lastTs = ts;
 
-    if (!state.paused) updateSimulation(dt);
-    renderScene();
+    if(!state.paused&&state.phase!=='victory'&&state.phase!=='gameover'){
+      updateSimulation(dt);
+      renderScene();
+    }
     global.requestAnimationFrame(tick);
   }
 
   function updateSimulation(dt) {
     state.time += dt;
+    if(state.visitor&&(state.visitor.time-=dt)<=0)state.visitor=null;
 
     // 1. Dread-beat & 3-Frame Lunging Jumpscare progression
     if (state.phase === 'dread_beat') {
@@ -2227,13 +2578,13 @@
         var fn = state.tasks[i].fn;
         state.tasks.splice(i, 1);
         fn();
+        if (state.phase === 'dread_beat') return;
       }
     }
 
     // 3. Optional Gyroscope subtle head sway & Microphone noise sensitivity
     if (gyroSensor && gyroSensor.isEnabled()) {
-      var g = gyroSensor.sample();
-      state.lookX = lerp(state.lookX, clamp(g.normX, -1, 1), dt * 6);
+      state.lookX = lerp(state.lookX, gyroSensor.getNormX(), dt * 6);
     }
     if (micSensor && micSensor.isEnabled()) {
       var m = micSensor.sample(dt);

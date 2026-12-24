@@ -284,6 +284,30 @@ html, body {
 }
 
 /* Diegetic view state indicator (BELAKANG / TAHAN NAPAS) */
+#alley-resident {
+  position:absolute; z-index:15; top:13%; left:50%; transform:translateX(-50%);
+  background:linear-gradient(#151211ed,#080606cf); padding:9px;
+  width:min(90%,330px); text-align:center; border-left:2px solid #9a795d;
+}
+#resident-voice {font:13px/1.4 system-ui,sans-serif; margin:0 0 6px; color:#e6dcce;}
+#alley-resident button {min-height:42px; padding:5px 9px; color:#ecd3b1; border:1px solid #907857; background:#201914; font:bold 12px monospace; cursor:pointer;}
+#alley-resident button:disabled {color:#97897b; border-color:#67594b;}
+#route-fork {
+  position:absolute; left:50%; top:43%; transform:translate(-50%,-50%);
+  width:min(90%,380px); padding:14px; text-align:center; z-index:16;
+  background:linear-gradient(113deg,#13211ffd,#08100eff); color:#deded1;
+  border:1px solid #677971; box-shadow:0 12px 40px #000b;
+  font:14px/1.4 system-ui,sans-serif;
+}
+#route-number {font:12px monospace; letter-spacing:2px; color:#acc298;}
+#route-fork p {margin:8px 0;}
+#route-fork div {display:flex; gap:9px;}
+#route-fork button {
+  flex:1; background:#264d40; border:1px solid #d6e4d3; color:#f5fbeb;
+  padding:8px 1px; min-height:52px; font:bold 13px/1.4 monospace; cursor:pointer;
+}
+#route-fork button:disabled {background:#0b100f; border-color:#455149; cursor:default;}
+#route-fork small {display:block; color:#ebc997; margin-top:8px;}
 .view-badge {
   position: absolute;
   top: calc(58px + env(safe-area-inset-top, 0px));
@@ -452,6 +476,11 @@ html, body {
   background: rgba(52, 14, 18, 0.92);
   border-color: #d44954;
   color: #ffe2e5;
+}
+.tac-look.wall-shift {
+  border-color: #b59867;
+  background: radial-gradient(ellipse at 50% 100%, #593f25, #151310);
+  color: #ffe1b1;
 }
 .tac-hold.urgent {
   border-color: #e03c48;

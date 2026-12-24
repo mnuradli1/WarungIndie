@@ -1,0 +1,718 @@
+"use strict";
+const T = THREE,
+  PI = Math.PI,
+  V = T.Vector3,
+  group = (parent, x = 0, y = 0, z = 0) => {
+    let g = new T.Group();
+    parent.add(g);
+    g.position.set(x, y, z);
+    return g;
+  };
+const boxG = new T.BoxGeometry(),
+  ballG = new T.SphereGeometry(0.5, 10, 8),
+  planeG = new T.PlaneGeometry(),
+  cylG = new T.CylinderGeometry(0.5, 0.5, 1, mobile ? 7 : 10),
+  coneG = new T.ConeGeometry(0.5, 1, 8);
+const mats = new Map();
+function mat(c) {
+  if (c.isMaterial) return c;
+  if (!mats.has(c))
+    mats.set(
+      c,
+      typeof c === "string" && c[0] === "!"
+        ? new T.MeshBasicMaterial({ color: c.slice(1) })
+        : new T.MeshLambertMaterial({ color: c }),
+    );
+  return mats.get(c);
+}
+function mesh(parent, geometry, color, x, y, z, w = 1, h = 1, d = 1) {
+  const m = new T.Mesh(geometry, mat(color));
+  m.scale.set(w, h, d);
+  m.position.set(x, y, z);
+  parent.add(m);
+  return m;
+}
+const box = (p, ...args) => mesh(p, boxG, ...args),
+  ball = (p, ...args) => mesh(p, ballG, ...args),
+  cyl = (p, ...args) => mesh(p, cylG, ...args),
+  flat = (p, ...args) => {
+    let m = mesh(p, planeG, ...args);
+    m.rotation.x = -PI / 2;
+    return m;
+  };
+let seed = 317;
+function random() {
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+  return seed / 4294967296;
+}
+const pick = (a) => a[Math.floor(random() * a.length)];
+function texture(w, h, fn) {
+  let canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  fn(canvas.getContext("2d"), w, h);
+  let t = new T.CanvasTexture(canvas);
+  t.colorSpace = T.SRGBColorSpace;
+  t.anisotropy = mobile ? 1 : 4;
+  return t;
+}
+function grit(c, w, h, count) {
+  for (let i = 0; i < count; i++) {
+    c.fillStyle = random() < 0.5 ? "#ffffff19" : "#00000045";
+    c.fillRect(random() * w, random() * h, random() * 5, random() * 4);
+  }
+}
+function radial(color, opacity = 0.7, add = false) {
+  const map = texture(128, 128, (c) => {
+    let g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, "white");
+    g.addColorStop(0.2, "#ffffff88");
+    g.addColorStop(0.6, "#ffffff28");
+    g.addColorStop(1, "#ffffff00");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 128, 128);
+  });
+  return new T.MeshBasicMaterial({
+    map,
+    color,
+    transparent: true,
+    opacity,
+    depthWrite: false,
+    blending: add ? T.AdditiveBlending : T.NormalBlending,
+  });
+}
+// Merge static geometry by surface and bake per-vertex colors to keep draw calls low.
+const basicBatch = new T.MeshBasicMaterial({ vertexColors: true }),
+  litBatch = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+function batch(root) {
+  root.updateMatrixWorld(true);
+  let groups = new Map(),
+    inv = root.matrixWorld.clone().invert();
+  root.traverse((obj) => {
+    if (!obj.isMesh) return;
+    let m = obj.material,
+      key = m.map ? m : m.isMeshBasicMaterial ? basicBatch : litBatch;
+    if (!groups.has(key)) groups.set(key, { p: [], uv: [], n: [], c: [], ix: [] });
+    let { p, uv, n, c, ix } = groups.get(key),
+      geo = obj.geometry,
+      att = geo.attributes,
+      base = p.length / 3;
+    let matrix = new T.Matrix4().multiplyMatrices(inv, obj.matrixWorld),
+      norm = new T.Matrix3().getNormalMatrix(matrix),
+      v = new V();
+    for (let i = 0; i < att.position.count; i++) {
+      v.fromBufferAttribute(att.position, i).applyMatrix4(matrix);
+      p.push(v.x, v.y, v.z);
+      v.fromBufferAttribute(att.normal, i).applyNormalMatrix(norm);
+      n.push(v.x, v.y, v.z);
+      if (key.vertexColors) c.push(m.color.r, m.color.g, m.color.b);
+      if (key.map) uv.push(att.uv.getX(i), att.uv.getY(i));
+    }
+    for (let i = 0; i < (geo.index?.count || att.position.count); i++)
+      ix.push(base + (geo.index ? geo.index.getX(i) : i));
+  });
+  root.clear();
+  for (let [m, g] of groups) {
+    let geo = new T.BufferGeometry();
+    geo.setIndex(g.ix);
+    for (let [k, v] of Object.entries({ position: g.p, normal: g.n, color: g.c, uv: g.uv }))
+      if (v.length) geo.setAttribute(k, new T.Float32BufferAttribute(v, k === "uv" ? 2 : 3));
+    root.add(new T.Mesh(geo, m));
+  }
+  return root;
+}
+const walls = [],
+  chunks = [],
+  lamps = [],
+  blazes = [],
+  depots = [],
+  points = locations;
+let scene,
+  camera,
+  renderer,
+  sky,
+  ambient,
+  torch,
+  flash,
+  worldRoot,
+  rainMesh,
+  glowMap,
+  shadow,
+  supplyModel,
+  fireMat;
+function solid(x, z, w, d, h) {
+  walls.push({ l: x - w / 2, r: x + w / 2, t: z - d / 2, b: z + d / 2, h });
+}
+function facade(type) {
+  let map = cityTiles[type === 0 ? 0 : 1].clone();
+  map.needsUpdate = true;
+  map.repeat.set(type === 2 ? 2 : 1, type === 2 ? 3 : 1);
+  return new T.MeshBasicMaterial({ map, color: type === 0 ? 0x869698 : 0xbdd7d5 });
+}
+let signage = {};
+function sign(parent, text, x, y, z, width, height, bg = "#832e22", fg = "#fff1cb") {
+  let k = text + bg;
+  if (!signage[k]) {
+    let map = texture(512, 112, (c) => {
+      c.fillStyle = bg;
+      c.fillRect(0, 0, 512, 112);
+      c.strokeStyle = fg;
+      c.lineWidth = 3;
+      c.strokeRect(5, 5, 502, 102);
+      c.fillStyle = fg;
+      c.font = "bold 69px Arial";
+      c.textAlign = "center";
+      c.fillText(text, 256, 80, 468);
+      grit(c, 512, 112, 1600);
+    });
+    signage[k] = new T.MeshBasicMaterial({ map });
+  }
+  return mesh(parent, planeG, signage[k], x, y, z, width, height);
+}
+function palm(root, x, z) {
+  cyl(root, 0x40342b, x, 3, z, 0.32, 6, 0.32);
+  for (let i = 0; i < 10; i++) {
+    let arm = group(root, x, 6, z);
+    arm.rotation.y = i * 2.4;
+    let f = mesh(arm, coneG, 0x1a332d, 0, 0.12, 1.25, 0.9, 3.2, 0.24);
+    f.rotation.x = 1.48 + random() * 0.68;
+    let tip = mesh(arm, coneG, 0x203c31, 0, -0.5, 2.5, 0.58, 1.8, 0.18);
+    tip.rotation.x = 2.38;
+  }
+}
+function lamp(root, x, z, s) {
+  cyl(root, 0x243034, x, 3.35, z, 0.13, 6.7, 0.13);
+  box(root, 0x263035, x + s * 0.86, 6.65, z, 1.82, 0.12, 0.12);
+  box(root, "!#ffd898", x + s * 1.8, 6.56, z, 0.95, 0.12, 0.37);
+  lamps.push({ x: x + s * 1.8, z, y: 6.5 });
+  flat(root, lamps.pool, x + s * 2, 0.022, z, 12, 12);
+}
+function vehicle(root, x, z, bus, turn, fire) {
+  let p = group(root, x, 0, z);
+  p.rotation.y = turn ? PI / 2 : 0;
+  let w = bus ? 2.8 : 1.93,
+    d = bus ? 10 : 4.7,
+    col = bus ? 0x3678a7 : pick([0xad4737, 0x416471, 0xd0d3c5, 0x3e4752, 0x968a6b]);
+  solid(x, z, turn ? d : w, turn ? w : d, bus ? 3.2 : 1.65);
+  flat(p, shadow, 0, 0.014, 0, w * 2.5, d * 1.9);
+  box(p, col, 0, 0.73, 0, w, 0.89, d);
+  box(p, 0x10202a, 0, bus ? 2 : 1.4, -0.13, w * 0.91, bus ? 1.8 : 0.64, bus ? d * 0.96 : d * 0.57);
+  box(p, col, 0, bus ? 2.99 : 1.76, -0.13, w * 0.94, 0.14, bus ? d * 0.98 : d * 0.58);
+  for (let a of [-1, 1]) {
+    for (let b of [-1, 1]) {
+      let wheel = cyl(p, 0x101114, a * w * 0.47, 0.4, b * d * 0.33, 0.82, w * 0.14, 0.82);
+      wheel.rotation.z = PI / 2;
+      cyl(p, 0x697577, a * w * 0.54, 0.4, b * d * 0.33, 0.42, 0.04, 0.42).rotation.z = PI / 2;
+      box(p, b > 0 ? "!#ffe5a8" : "!#f3351f", a * w * 0.34, 0.84, b * d * 0.501, 0.39, 0.18, 0.04);
+    }
+    box(p, 0x202426, 0, 0.41, a * d * 0.5, w, 0.19, 0.12);
+    for (let j = 0; j < (bus ? 8 : 3); j++)
+      box(
+        p,
+        col,
+        a * w * 0.46,
+        bus ? 2 : 1.47,
+        (j - (bus ? 3.5 : 1)) * (bus ? 1.3 : 1.19) - 0.11,
+        0.07,
+        bus ? 1.8 : 0.58,
+        0.13,
+      );
+    if (bus) box(p, 0xcfe3e5, a * w * 0.5, 1.21, 0, 0.02, 0.24, d * 0.98);
+  }
+  if (bus) sign(p, "KORIDOR 1  •  KOTA", 0, 2.56, d * 0.473, 2.32, 0.51, "#0d1518", "#ffb353");
+  if (fire) {
+    blazes.push({ x, z });
+    flat(p, blazes.pool, 0, 0.033, 0, 11, 11);
+  }
+}
+function monas(p) {
+  solid(0, 0, 15, 15, 6);
+  box(p, 0x959c91, 0, 1, 0, 15, 2, 15);
+  box(p, 0xa8afa3, 0, 3, 0, 10, 5, 10);
+  for (let i = 0; i < 5; i++) box(p, 0xc7c6af, 0, 5 + i * 0.51, 0, 11 + i * 2, 0.55, 11 + i * 2);
+  box(p, "!#ffcf7b", 0, 7.7, 0, 19, 0.13, 19);
+  mesh(p, new T.CylinderGeometry(1.52, 2.85, 48, 4), 0xeeeece, 0, 31, 0).rotation.y = PI / 4;
+  for (let i = 0; i < 4; i++) box(p, 0xd4cebb, 0, 55 + i * 0.51, 0, 4 + i, 0.55, 4 + i);
+  box(p, "!#fff6bd", 0, 56.6, 0, 7.3, 0.15, 7.3);
+  mesh(p, coneG, "!#ffbc43", 0, 59.4, 0, 3, 5.7, 3);
+  ball(p, "!#ff9a2c", 0, 58, 0, 3, 2.3, 3);
+  for (let x of [-23, 23]) for (let z of [-28, -14, 0, 14, 28]) palm(p, x, z);
+}
+// These meshes only change visibility. Commit their world matrices once.
+function freezeScenery(root){
+  root.updateMatrixWorld(true);
+  root.updateMatrixWorld=staticWorld;
+}
+function staticWorld(){}
+function makeCity() {
+  worldRoot = group(scene);
+  shadow = radial(0x000000, 0.98);
+  lamps.pool = radial(0xff9935, 0.34, true);
+  blazes.pool = radial(0xff450d, 0.66, true);
+  cityArt();
+  let asphalt = cityTiles[3];
+  asphalt.wrapS = asphalt.wrapT = T.RepeatWrapping;
+  asphalt.repeat.set(86, 86);
+  flat(
+    worldRoot,
+    new T.MeshPhongMaterial({
+      map: asphalt,
+      color: 0xb6c4d1,
+      bumpMap: asphalt,
+      bumpScale: 0.011,
+      shininess: 38,
+      specular: 0x385461,
+    }),
+    0,
+    0,
+    0,
+    540,
+    540,
+  );
+  const fac = [0, 1, 2].map(facade);
+  let roads = group(worldRoot);
+  const monument = group(scene);
+  monas(monument);
+  batch(monument);
+  zones.push({ root: monument, x: 0, z: 0, r: 42 });
+  for (let i = -6; i <= 6; i++) {
+    let a = i * 40;
+    for (let j = -25; j <= 25; j++) {
+      if (i === 0 && Math.abs(j) <= 3) continue;
+      for (let s of [-1, 1]) {
+        flat(roads, 0xb2b0a0, a + s * 0.11, 0.011, j * 10, 0.095, 5.6);
+        flat(roads, 0xb2b0a0, j * 10, 0.012, a + s * 0.11, 5.6, 0.095);
+      }
+    }
+    for (let s of [-1, 1]) {
+      box(roads, fac[0], a, 17, s * 254, 40, 34, 6);
+      box(roads, fac[1], s * 254, 16, a, 6, 32, 40);
+    }
+  }
+  for (let s of [-1, 1]) {
+    solid(0, s * 254, 520, 6, 34);
+    solid(s * 254, 0, 6, 520, 34);
+  }
+  // Pedestrian crossings, Jakarta street signs and drooping power lines
+  for (let [x, z, name] of [
+    [0, 121, "↑   Bundaran HI"],
+    [0, 66, "Gambir   →"],
+    [120, -14, "←   Harmoni"],
+    [-80, -65, "Monas   →"],
+    [0, 39, "↑   Monas"],
+  ]) {
+    for (let i = -6; i <= 6; i++) box(roads, 0xb4b4a9, x + i, 0.012, z, 0.49, 0.01, 3.1);
+    cyl(roads, 0x667377, x - 6, 3.6, z, 0.19, 7.2, 0.19);
+    box(roads, 0x536265, x - 3, 7, z, 6, 0.12, 0.15);
+    sign(roads, name, x - 2.6, 6.5, z + 0.1, 5.7, 1.54, "#106447", "#effff0");
+  }
+  batch(roads);
+  for (let i = -6; i < 6; i++)
+    for (let j = -6; j < 6; j++) {
+      let x = i * 40 + 20,
+        z = j * 40 + 20;
+      if (Math.abs(x) < 30 && Math.abs(z) < 30) continue;
+      let root = group(worldRoot),
+        w = pick([20, 23, 25]),
+        h = pick([11, 15, 21, 30, 46, 57]);
+            const site = buildingPlan(i, j, x, z);
+      if (site) {
+        w = 24;
+        furnishedBlock(root, site);
+      }else{w=24;buildShop(root,x,z)}
+      box(root, 0x707574, x, 0.08, z, 27, 0.16, 27);
+
+      box(root, fac[h < 22 ? 0 : h < 38 ? 1 : 2], x, h * 0.5 + 2.5, z, w, h - 5, w);
+      box(root, 0x343d43, x, h, z, w + 0.5, 0.56, w + 0.5);
+      box(root, 0x233138, x, h + 1, z, 7, 3, 8);
+      for (let s of [-1, 1]) {
+        // Keep the seeded street decoration sequence independent of the shop models.
+ if(!site)for(let n=0;n<4;n++)random();
+         for (let k = 0; k < 13; k++) {
+          let c = k % 2 ? 0x161c20 : 0xacae9e;
+          box(root, c, x + k * 2 - 12, 0.1, z + s * 13.5, 2, 0.2, 0.22);
+          box(root, c, x + s * 13.5, 0.1, z + k * 2 - 12, 0.22, 0.2, 2);
+        }
+        if (random() < 0.6) palm(root, x + s * 12.8, z + 12.8);
+        lamp(root, x + s * 13.5, z + s * 8, -s);
+      }
+      if (i % 2 === 0) {
+        for (let n = 0; n < 3; n++) {
+          let wire = [];
+          for (let k = 0; k <= 8; k++)
+            wire.push(
+              new V(x - 13.5 + n * 0.23, 6.3 - 0.85 * Math.sin((PI * k) / 8) + n * 0.12, z - 8 + k * 5),
+            );
+          mesh(
+            root,
+            new T.TubeGeometry(new T.CatmullRomCurve3(wire), 12, 0.026, 3, false),
+            0x090c10,
+            0,
+            0,
+            0,
+          );
+        }
+      }
+      cyl(root, 0x666d69, x - 13, 3, z - 11, 0.05, 6, 0.05);
+      for (let n = 0; n < 2; n++)
+        box(root, n ? 0xeeeeee : 0xff1818, x - 12, 5.68 - n * 0.56, z - 11, 2, 0.56, 0.04);
+      let bus = random() < 0.2;
+      if (!site) vehicle(root, x - 16.4, z+7.7, bus, false, random() < 0.27);
+      if (!site && random() < 0.8) vehicle(root, x+6, z - 16.4, false, true, random() < 0.26);
+      if ((i + j) % 2 === 0) depots.push({ x: x + 15, z: z + 5 });
+      for (let k = 0; k < 24; k++) {
+        let z1 = z + random() * 28 - 14;
+        box(
+          root,
+          pick([0x959182, 0x1a1614, 0x4b4140]),
+          x - 13.6 - random() * 5,
+          0.025,
+          z1,
+          0.19 + random() * 0.18,
+          0.026,
+          0.13 + random() * 0.16,
+        ).rotation.y = random() * 3;
+      }
+      batch(root);
+      root.updateMatrixWorld();
+      root.traverse((o) => {
+        o.matrixAutoUpdate = false;
+        o.matrixWorldAutoUpdate = false;
+      });
+      let proxy = group(worldRoot);
+      box(proxy, fac[h < 22 ? 0 : h < 38 ? 1 : 2], x, h * 0.5, z, w, h, w);
+      chunks.push({ root, proxy, x, z });
+    }
+  depots.push(
+    { x: 4, z: 131 },
+    { x: -4, z: 92 },
+    { x: 42, z: 2 },
+    { x: 105, z: 4 },
+    { x: -11, z: 17 },
+    { x: -75, z: -62 },
+  );
+  freezeScenery(worldRoot);
+  makeAtmosphere();
+  landmarks();
+}
+
+const halos = [],
+  fires = [];
+function sprite(p, map, x, y, z, w, h, color) {
+  let s = new T.Sprite(
+    new T.SpriteMaterial({
+      map,
+      color,
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+    }),
+  );
+  s.position.set(x, y, z);
+  s.scale.set(w, h, 1);
+  p.add(s);
+  return s;
+}
+function makeAtmosphere() {
+  let skyMap = texture(1024, 512, (c, w, h) => {
+    let g = c.createLinearGradient(0, 0, 0, h);
+    for (let [i, col] of [
+      [0, "#060c17"],
+      [0.28, "#142932"],
+      [0.44, "#647a7c"],
+      [0.51, "#283537"],
+      [1, "#0c1519"],
+    ])
+      g.addColorStop(i, col);
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 800; i++) {
+      let x = random() * w,
+        y = random() * 246,
+        r = 10 + random() * 52;
+      let f = c.createRadialGradient(x, y, 0, x, y, r);
+      f.addColorStop(0, "#08112442");
+      f.addColorStop(1, "#0c172200");
+      c.fillStyle = f;
+      c.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+  });
+  sky = new T.Mesh(
+    new T.SphereGeometry(256, 26, 15),
+    new T.MeshBasicMaterial({ map: skyMap, side: T.BackSide, fog: false }),
+  );
+  scene.add(sky);
+  glowMap = radial(0xffffff).map;
+  for (let a of lamps) halos.push(sprite(scene, glowMap, a.x, a.y, a.z, 4, 4, 0xffac54));
+  for (let a of blazes) {
+    let g = group(scene, a.x, 1.18, a.z);
+    fires.push(g);
+    sprite(g, glowMap, 0, 0.7, 0, 7, 7, 0xff4105);
+    for (let i = 0; i < 9; i++)
+      sprite(
+        g,
+        glowMap,
+        random() * 1.75 - 0.8,
+        0.3,
+        random() * 2 - 1,
+        1.46,
+        3,
+        i % 2 ? 0xff6809 : 0xffad34,
+      );
+  }
+  let geo = new T.BufferGeometry(),
+    arr = new Float32Array(760 * 6);
+  for (let i = 0; i < arr.length; i += 6) {
+    arr[i] = random() * 26 - 13;
+    arr[i + 1] = random() * 16;
+    arr[i + 2] = random() * 26 - 13;
+    arr[i + 3] = arr[i] + 0.05;
+    arr[i + 4] = arr[i + 1] - 0.43;
+    arr[i + 5] = arr[i + 2];
+  }
+  geo.setAttribute("position", new T.BufferAttribute(arr, 3));
+  rainMesh = new T.LineSegments(
+    geo,
+    new T.LineBasicMaterial({ color: 0xc1dfe9, transparent: true, opacity: 0.22, depthWrite: false }),
+  );
+  rainMesh.frustumCulled = false;
+  scene.add(rainMesh);
+}
+function weather(t, p) {
+  sky.position.copy(camera.position);
+  rainMesh.position.set(p.x, -((t * 15) % 8), p.z);
+  const distance = opt.quality === 0 ? 68 : opt.quality === 1 ? 94 : 124;
+  const fullRange=[46,67,88][opt.quality];
+  for (let o of chunks) {
+    const d = Math.hypot(o.x - p.x, o.z - p.z);
+    o.root.visible = d < fullRange;
+    o.proxy.visible = !o.root.visible && d < distance + 28;
+  }
+  for (let zone of zones) zone.root.visible = Math.hypot(p.x - zone.x, p.z - zone.z) < distance + zone.r;
+  for (let o of halos) o.visible = o.position.distanceToSquared(camera.position) < 46*46;
+  for (let g of fires) {
+    g.visible = g.position.distanceTo(camera.position) < 48;
+    if (g.visible && g.children.length > 1)
+      for (let i = 1; i < 10; i++) {
+        g.children[i].visible = opt.quality > 0 || i % 2 === 1;
+        if (!g.children[i].visible) continue;
+        let u = (t * 1.65 + i * 0.227) % 1,
+          f = g.children[i];
+        f.position.y = u * 2;
+        f.scale.y = 1 + u * 3;
+        f.material.opacity = 1 - u;
+        f.material.rotation = 0.13 * Math.sin(t * 7 + i);
+      }
+  }
+  let strike = opt.calm
+    ? 0
+    : Math.max(0, Math.sin(t * 0.54) - 0.989) * 69 * (0.55 + 0.45 * Math.sin(t * 38));
+  // A slow brownout before the ambush narrows the visible street to the flashlight.
+  const dark = opt.calm ? 0 : clamp(Math.min(p.blackout, 6.5 - p.blackout) * 1.4, 0, 1);
+  ambient.intensity = 0.95 + strike - dark * 0.54;
+  sky.material.color.setScalar(1 + strike * 1.8 - dark * 0.85);
+  torch.angle = 0.53 - dark * 0.18;
+  scene.fog.color.setRGB(0.016, 0.046, 0.054).multiplyScalar(1 - 0.92 * dark);
+  scene.fog.density = 1.67 / distance + dark * 0.035;
+  emergency(t, p);
+  sceneDetail(t, p);
+}
+function resize() {
+  if (!renderer) return;
+  renderer.setPixelRatio(
+    autoResolution *
+      Math.min(
+        devicePixelRatio,
+        [1, 1.5, 2][opt.quality],
+        Math.sqrt([620000, 1450000, 2600000][opt.quality] / (innerWidth * innerHeight)),
+      ),
+  );
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = weaponCamera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  weaponCamera.updateProjectionMatrix();
+}
+addEventListener("resize", resize);
+function initWorld() {
+  renderer = new T.WebGLRenderer({
+    antialias: !mobile,
+    powerPreference: "high-performance",
+    alpha: false,
+  });
+  renderer.autoClear = false;
+  $("game").append(renderer.domElement);
+  scene = new T.Scene();
+  scene.fog = new T.FogExp2(0x233840, 0.022);
+  camera = new T.PerspectiveCamera(70, 1, 0.044, 280);
+  camera.rotation.order = "YXZ";
+  scene.add(camera);
+  ambient = new T.HemisphereLight(0xabdcf3, 0x846763, 1.26);
+  scene.add(ambient);
+  let sun = new T.DirectionalLight(0xc1e7fd, 1.18);
+  sun.position.set(6, 10, -9);
+  scene.add(sun);
+  torch = new T.SpotLight(0xfff1db, 138, 31, 0.53, 0.74, 1.38);
+  torch.position.set(0.17, -0.19, 0);
+  torch.target.position.set(0, 0, -9);
+  camera.add(torch, torch.target);
+  flash = new T.PointLight(0xff963b, 0, 13);
+  flash.position.set(0.24, -0.27, -1.1);
+  camera.add(flash);
+  makeCity();catalogue();
+  makeModels();
+  resize();
+}
+
+const strobes = [],
+  zones = [];
+let siren;
+function landmarks() {
+  let p = group(scene);
+  // Streaks of reflected light on the wet road
+  let shimmer = texture(128, 256, (c, w, h) => {
+    for (let i = 0; i < 1300; i++) {
+      let x = (random() + random() + random()) / 3,
+        y = random();
+      c.fillStyle = "rgba(255,255,255," + 0.55 * Math.sin(y * PI) + ")";
+      c.fillRect(x * w - 9, y * h, 3 + random() * 24, random() * 2.5);
+    }
+  });
+  const reflections = [0xf02410, 0xffb262, 0x75bdff].map(
+    (color) =>
+      new T.MeshBasicMaterial({
+        map: shimmer,
+        color,
+        transparent: true,
+        opacity: 0.35,
+        depthWrite: false,
+        blending: T.AdditiveBlending,
+      }),
+  );
+  let oil = texture(256, 256, (c, w, h) => {
+    for (let i = 0; i < 420; i++) {
+      let a = random() * PI * 2,
+        r = random() ** 2 * 106;
+      c.fillStyle = "#6b0b0b";
+      c.beginPath();
+      c.arc(128 + Math.sin(a) * r, 128 + Math.cos(a) * r, 1 + random() * (r < 55 ? 15 : 3), 0, 2 * PI);
+      c.fill();
+    }
+  });
+  let stain = (scorch = new T.MeshBasicMaterial({
+    map: oil,
+    transparent: true,
+    opacity: 0.88,
+    depthWrite: false,
+  }));
+  for (let a of lamps) {
+    let dir = a.x > 0 ? 1 : -1;
+    flat(p, reflections[1], a.x, 0.028, a.z + 2, 3.6, 13);
+    flat(p, reflections[2], a.x - dir * 0.8, 0.027, a.z - 4, 2.1, 8);
+    if (random() > 0.5) flat(p, stain, a.x - dir * 0.9, 0.03, a.z, 3, 5).rotation.z = random() * 4;
+  }
+  for (let a of blazes) flat(p, reflections[0], a.x, 0.038, a.z + 4, 5, 14);
+  flat(p, stain, -0.6, 0.023, 135, 3.3, 5.4);
+  for (let [x, z] of [
+    [-4.1, 132],
+    [3.7, 83],
+    [124, 5],
+    [-76, -75],
+    [-5.5, 20],
+    [4, -36],
+    [76, 4],
+    [4, -84],
+  ]) {
+    // Roadblocks and emergency lights
+    box(p, 0x454644, x, 0.45, z, 3.61, 0.89, 0.62);
+    box(p, 0x272728, x, 0.65, z, 3.7, 0.38, 0.65);
+    for (let i = -4; i <= 4; i++)
+      box(p, 0xe29835, x + i * 0.41, 0.65, z, 0.17, 0.41, 0.66).rotation.z = -0.38;
+    box(p, 0x121719, x, 1, z, 0.32, 0.2, 0.32);
+    cyl(p, "!#ff3221", x, 1.2, z, 0.24, 0.3, 0.24);
+    solid(x, z, 3.68, 0.73, 0.94);
+    let glow = sprite(scene, glowMap, x, 1.33, z, 5.3, 5.3, 0xff2210);
+    strobes.push(glow);
+    flat(p, reflections[0], x, 0.042, z + 3, 4.6, 11);
+    flat(p, blazes.pool, x, 0.032, z, 8, 8);
+    for (let s of [-1, 1]) {
+      mesh(p, coneG, 0xf55619, x + 2 * s, 0.4, z + 0.61, 0.49, 0.82, 0.49);
+      cyl(p, 0xffffff, x + 2 * s, 0.42, z + 0.61, 0.29, 0.14, 0.29);
+      box(p, 0x171717, x + 2 * s, 0.059, z + 0.61, 0.56, 0.1, 0.56);
+    }
+  }
+  siren = new T.PointLight(0xff2510, 27, 10, 1.34);
+  scene.add(siren);
+  batch(p);
+  p = group(scene);
+  zones.push({ root: p, x: 0, z: 74, r: 11 });
+  // The Selamat Datang monument and circular fountain at Bundaran HI
+  let fountain = group(p, -4, 0, 74);
+  cyl(fountain, 0x8d9691, 0, 0.38, 0, 5.6, 0.74, 5.6);
+  cyl(fountain, 0x204357, 0, 0.76, 0, 5.21, 0.12, 5.21);
+  for (let i = 0; i < 15; i++) {
+    let a = (i * PI * 2) / 15;
+    cyl(fountain, "!#69a8bc", 2.3 * Math.cos(a), 1, 2.3 * Math.sin(a), 0.05, 0.47, 0.05);
+  }
+  solid(-4, 74, 5.1, 5.1, 0.94);
+  for (let s of [-1, 1]) {
+    box(fountain, 0xbab6a5, s * 0.5, 3.72, 0, 0.45, 6, 0.87);
+    let statue = group(fountain, s * 0.46, 6.9, 0),
+      bronze = 0x94744a;
+    for (let leg of [-1, 1])
+      cyl(statue, bronze, leg * 0.15, 0.54, 0, 0.17, 1.13, 0.19).rotation.x = 0.25 * leg;
+    ball(statue, bronze, 0, 1.39, 0, 0.65, 1.05, 0.52);
+    ball(statue, bronze, 0, 2.14, 0.02, 0.465, 0.53, 0.465);
+    for (let side of [-1, 1])
+      cyl(statue, bronze, s * side * 0.47, 1.76 + side * 0.32, 0, 0.17, 1.05, 0.16).rotation.z =
+        -s * 0.73;
+  }
+  box(fountain, 0xd3c3a6, 0, 6.75, 0, 2.65, 0.29, 1.25);
+  batch(p);
+  p = group(scene);
+  zones.push({ root: p, x: 120, z: 0, r: 51 });
+  // Elevated rail line at Gambir
+  for (let j = 0; j < 5; j++) {
+    let z = -40 + j * 20;
+    box(p, 0x656767, 120, 8, z, 8, 1, 20);
+    box(p, 0xe9e4cd, 120, 10.17, z, 3.08, 3.2, 19.65);
+    box(p, 0xc82f23, 120, 9.2, z, 3.12, 0.41, 19.7);
+    for (let k = -4; k <= 4; k++)
+      box(p, k % 3 ? 0x1b3038 : "!#e0b878", 120, 10.55, z + k * 2, 3.16, 1.07, 1.48);
+    for (let s of [-1, 1]) {
+      box(p, 0x7f8076, 120 + s * 3.65, 4, z + 8, 0.92, 8, 1.25);
+      solid(120 + s * 3.65, z + 8, 0.92, 1.25, 8);
+      box(p, "!#55d7b5", 120 + s * 3.5, 7.43, z, 0.14, 0.09, 16);
+    }
+  }
+  sign(p, "STASIUN GAMBIR", 120, 6.3, 6, 7.7, 1.8, "#124237");
+  batch(p);
+  p = group(scene);
+  zones.push({ root: p, x: -80, z: -80, r: 17 });
+  // Damaged transit shelter
+  for (let s of [-1, 1]) {
+    let x = -80 + s * 4.85;
+    box(p, 0x1b3035, x, 3.86, -80, 2.78, 0.32, 27);
+    box(p, "!#ffb339", x, 3.63, -80, 2.64, 0.06, 26);
+    for (let i = -2; i <= 2; i++) {
+      box(p, 0x3b4e51, x, 1.9, -80 + i * 6, 0.39, 3.8, 0.39);
+      solid(x, -80 + i * 6, 0.39, 0.39, 3.8);
+    }
+    sign(p, "HARMONI", x, 3.04, -66.5, 3.6, 1.17, "#16629e");
+  }
+  batch(p);
+}
+function emergency(t, p) {
+  let nearest = 999,
+    active;
+  for (let light of strobes) {
+    let d = light.position.distanceTo(camera.position);
+    light.visible = d < 47;
+    light.material.opacity = opt.calm ? 0.7 : 0.69 + 0.31 * Math.sin(t * 6.8 + light.position.z);
+    if (d < nearest) {
+      nearest = d;
+      active = light;
+    }
+  }
+  siren.position.copy(active.position);
+  siren.intensity = nearest < 14 ? active.material.opacity * 38 : 0;
+}

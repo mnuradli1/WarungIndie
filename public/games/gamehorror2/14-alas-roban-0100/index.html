@@ -82,6 +82,29 @@
 
       <!-- Bottom tactile driving deck (gameplay only) -->
       <footer id="control-deck" class="control-deck" hidden>
+        <section id="seat-bank" hidden aria-label="Lampu jok belakang">
+          <span id="seat-cue" role="status"></span>
+          <div>
+            <button type="button" data-seat="0">1 • KIRI</button>
+            <button type="button" data-seat="1">2 • TENGAH</button>
+            <button type="button" data-seat="2">3 • KANAN</button>
+          </div>
+        </section>
+        <div id="vehicle-state">
+          <span id="fuel-gauge"></span><span id="parts-gauge"></span><span id="station-distance"></span>
+        </div>
+        <button type="button" id="service-stop" hidden></button>
+        <section id="garage" hidden aria-label="Persinggahan">
+          <div id="garage-clock"></div>
+          <div id="garage-trace"><div></div></div>
+          <p id="garage-note" aria-live="polite"></p>
+          <div class="garage-actions">
+            <button type="button" data-job="pump">Isi 20% • 3 dtk</button>
+            <button type="button" data-job="fix">Perbaiki • 4 dtk</button>
+            <button type="button" data-job="log">Buka laci • 2 dtk</button>
+            <button type="button" data-job="leave">Pergi • B</button>
+          </div>
+        </section>
         <div class="dash-ticker">
           <span class="ticker-dot" id="ticker-dot"></span>
           <span id="drive-status-text" class="ticker-text">jalur alas roban • hujan gerimis.</span>
@@ -93,6 +116,7 @@
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
             <span>KIRI</span>
           </button>
+          <button id="btn-gear" type="button" class="steer-btn" aria-pressed="false" title="Ganti D / 2 (G)"><span id="gear-mode">D 72°C</span><span id="gear-tip">GIGI • G</span></button>
           <button id="btn-steer-right" class="steer-btn" type="button" aria-label="Belok Kanan">
             <span>KANAN</span>
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
@@ -171,12 +195,14 @@
         <div class="glovebox-note">
           <p class="note-stamp">KARCIS PANTURA LAMA &bull; BATANG</p>
           <ul class="note-list">
+            <li>Bensin awal tak cukup sampai Pantura. Tekan MAMPIR atau B saat dekat warung. Isi tangki, perbaiki ban dan lampu, atau cari nota Ayah. Pergi sebelum tamu di pintu mencapai mobil.</li>
+            <li>ketuk tuas atau G untuk gigi 2 di tanjakan. mesin mendidih pada 112°C. kembali ke D di puncak agar embun tak mengundang penumpang.</li>
             <li>geser kaca depan atau tahan <strong>kiri / kanan</strong> untuk menghindari lubang &amp; batang jati.</li>
-            <li>di <strong>tikungan keramat</strong> (beringin, jembatan tua), bunyikan <strong>klakson</strong> sebagai tanda permisi.</li>
+            <li>di <strong>tikungan keramat</strong> (beringin, jembatan tua), tekan <strong>klakson</strong> sekali di mode biasa, dua kali di mode sulit.</li>
             <li><strong>lampu jauh</strong> memperjelas lubang, tapi matikan ke <strong>dekat</strong> saat penyeberang putih atau truk hantu melintas. jika mogok, tekan <strong>starter 3x</strong>.</li>
-            <li>saat napas berat terdengar dari jok belakang, tahan <strong>spion</strong> lalu tekan <strong>kabin</strong> untuk mengusirnya. jangan tatap lebih dari 2,5 detik.</li>
+            <li>Tahan <strong>spion</strong> sebentar. Ingat letak wajah di kaca, lalu tekan lampu jok kiri, tengah, atau kanan (1/2/3). Ia bisa berpindah saat kau menengok lagi. Jangan tatap lebih dari 2,5 detik. Di putaran lanjutan usir dua kali.</li>
           </ul>
-          <p class="note-keys">pc: a/d belok &bull; h klakson &bull; f lampu &bull; w spion &bull; spasi kabin/starter &bull; m suara</p>
+          <p class="note-keys">pc: a/d belok &bull; h klakson &bull; f lampu &bull; w spion &bull; 1/2/3 lampu jok &bull; spasi kabin/starter &bull; m suara</p>
         </div>
         <div class="modal-foot-row">
           <button id="btn-quit-start" class="minimal-link btn-link" type="button">Ke Layar Judul</button>
@@ -217,13 +243,19 @@
   </div>
 
   <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/knocks.js" defer></script>
+  <script src="../shared/audio/mobil.js" defer></script>
+  <script src="../shared/audio/foley.js" defer></script>
+  <script src="../shared/audio/presence.js" defer></script>
+  <script src="../shared/soundscape.js" data-presence="sinyal" data-volume="0.39" data-rate="1" data-cutoff="5600" data-clips="kunci petir radio" defer></script>
   <script src="../shared/horror-audio-pro.js" defer></script>
   <script src="../shared/horror-mic.js" defer></script>
   <script src="../shared/horror-gyro.js" defer></script>
   <script src="../shared/horror-share.js" defer></script>
   <script src="../shared/warungindie-sdk.js" defer></script>
-  <script src="../shared/horror-artisanal.js" defer></script>
+  <script src="../shared/horror-artisanal.js" data-encounter="14" defer></script>
   <script src="audio.js" defer></script>
+  <script src="../shared/events.js" data-title="14" defer></script>
   <script src="game.js" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>

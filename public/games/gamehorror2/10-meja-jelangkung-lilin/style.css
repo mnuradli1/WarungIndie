@@ -359,7 +359,7 @@ html, body {
   position: absolute;
   left: 16px;
   right: 16px;
-  bottom: 170px;
+  bottom: 100%;
   z-index: 21;
   text-align: center;
   padding: 6px 10px;
@@ -1156,7 +1156,6 @@ html, body {
   }
 
   .toast-msg {
-    bottom: 142px;
     padding: 5px 8px;
     font-size: 11.5px;
   }
@@ -1295,4 +1294,27 @@ html, body {
     padding: 0 7px;
     font-size: 9.5px;
   }
+}
+
+.btn-ask.risky {
+  border-color: #d66e51;
+  background: linear-gradient(#401914, #160a08);
+  color: #ffd3b0;
+}
+.btn-ask.risky .tac-sub { color: #ffaf92; }
+
+.wager { display:flex; align-items:center; gap:5px; min-height:35px; background:rgba(8,4,3,.8);
+  color:#dbc3a3; font:11px/1.25 var(--mono); padding-left:7px; }
+.wager span { flex:1; }
+.wager button { padding:5px 9px; background:#27180e; color:#ffdda1; min-height:35px;
+  border:1px solid #806546; font:bold 11px var(--mono); }
+.wager button:disabled { opacity:.48; }
+.wager button[aria-pressed="true"] { border-color:#dfad6b; color:#fff; opacity:1; }
+.wager button:focus-visible { outline:2px solid #ffdc9a; }
+
+.turn-tag { flex-shrink:0; }
+.entity-inv { text-align:right; line-height:1.25; }
+@media(max-width:360px) {
+  .whisper-meta { letter-spacing:0; }
+  .wager { font-size:10px; }
 }

@@ -25,6 +25,8 @@
     { match: '14-alas-roban-0100', id: 'alas-roban-0100', storage: 'alas_roban_v1' },
     { match: '15-angkringan-0200', id: 'angkringan-0200', storage: 'angkringan_0200_v1' },
     { match: '16-petak-umpet-boneka', id: 'petak-umpet-boneka', storage: 'petak_umpet_v1' },
+    { match: '17-taman-satwa-kalang', id: 'taman-satwa-kalang' },
+    { match: '18-jakarta-berdarah', id: 'jakarta-berdarah' },
     { match: 'kampung-kosong', id: 'kampung-kosong', storage: 'kk_save' },
     { match: 'langsir', id: 'langsir', storage: 'ls_save' },
     { match: 'malam-ketujuh', id: 'malam-ketujuh', storage: 'mk_save' },
@@ -666,6 +668,35 @@
       if ((save.deaths || 0) > 0) unlock('pu-found');
       if ((save.wins || 0) > 0) { status = 'victory'; unlock('pu-salt-win'); }
       if ((save.hardWins || 0) > 0) unlock('pu-hard');
+    } else if (gameId === 'taman-satwa-kalang') {
+      clock = 'KALANG';
+      primaryLabel = 'Zona';
+      primaryValue = txt('zone') || 'Pos Penjaga';
+      secondaryLabel = 'Tugas';
+      secondaryValue = txt('task') || (isVisible('hud') ? 'Shift Malam' : 'Siap');
+      if (isVisible('hud')) {
+        status = 'playing';
+        unlock('tsk-enter');
+        if (isVisible('finder')) unlock('tsk-photo');
+        if (isVisible('film')) unlock('tsk-reel');
+      }
+      if (txt('award')) unlock('tsk-award');
+    } else if (gameId === 'jakarta-berdarah') {
+      clock = '02:17';
+      primaryLabel = 'Distrik';
+      primaryValue = txt('district') || 'Jakarta';
+      secondaryLabel = 'HP';
+      secondaryValue = txt('hp') || (isVisible('hud') ? 'Aktif' : 'Siap');
+      if (isVisible('hud')) {
+        status = 'playing';
+        unlock('jb2-deploy');
+        if (isVisible('boss')) unlock('jb2-boss');
+        if (txt('district') && /monas/i.test(txt('district'))) unlock('jb2-monas');
+      }
+      if (isVisible('film') && /evakuasi|selamat|selesai/i.test(txt('sub'))) {
+        status = 'victory';
+        unlock('jb2-clear');
+      }
     }
 
     post({

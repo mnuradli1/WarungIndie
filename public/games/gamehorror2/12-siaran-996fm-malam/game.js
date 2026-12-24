@@ -100,7 +100,7 @@
         '"lagi nunggu mobil derek sambil ngelap oli. tadi baru kelar ganti fan belt pikap sayur."',
         '"siaran subuhnya nanti mulai jam setengah lima ya mas? lanjut terus."'
       ],
-      airReply: 'dika mengacungkan jempol lewat udara. frekuensi utama kembali rapi.'
+      airReply: 'dika berbisik, “di radio saya ada dua suaramu, mas. yang satu minta tolong.”'
     },
     {
       id: 'h_karyo',
@@ -264,6 +264,18 @@
   }
 
   // ==================== MAIN ARTISANAL GAME ENGINE ====================
+  function $(id) { return document.getElementById(id); }
+  var streetNames = ['Pasar','Sekolah','Jembatan','Rel KA','Klinik','Pos ronda'];
+  var reports = {
+    h_hendra:'Truk saya blong. Ada yang naik ke bak. Saya turun di simpang.',
+    h_slamet:'Yang jaga di pos sekarang pakai seragam saya. Namanya juga Slamet.',
+    h_rani:'Kak, dari tadi ada yang ngetik di kamar kosku. Aku sudah lari sampai simpang.',
+    h_bagus:'Tadi yang beli jahe sebelas orang. Bekas gelasnya cuma satu.',
+    h_yati:'Mas, ambulansnya kosong. Kok dari dalam ada yang minta dibedong?',
+    h_dika:'Mobil dereknya datang sendiri. Tolong arahkan saya keluar dari sini.',
+    h_karyo:'Peti di pikap saya bergerak. Ada suara orang minta dibukakan.'
+  };
+
   class Siaran996Game {
     constructor() {
       this.stats = loadStats();
@@ -340,6 +352,13 @@
       this._cacheDOM();
       this.outImg = this.ctx.createImageData(W, H);
       this._bindEvents();
+      window.Malam?.incident?.((event) => {
+        var d = this.state.district;
+        if (this.phase !== 'playing' || this.state.dispatch) return;
+        d.phase = event.phase;
+        d.phantom = event.rare ? 4 : 2;
+        d.imprint = d.missing.length ? d.missing[event.index % d.missing.length] : 'Wawan';
+      });
       this._initStartUI();
       this._startClockTicker();
 
@@ -387,6 +406,9 @@
         secretUnlocked: false,
 
         // Callers
+        dispatch:null, district:{saved:[], missing:[], clinic:0, watch:0, closed:-1, lastRoad:-1,
+          returned:[], traps:0, fragments:[], lastVoice:null, wrongTurns:0, imprint:null, phantom:0, phase:0},
+        relay: null, relaysDone: 0, rescued: 0,
         callerQueue: queue,
         activeCaller: null,
         nextCallerTimer: hard ? 9 : 12,
@@ -445,7 +467,7 @@
     }
 
     _cacheDOM() {
-      var $ = function (id) { return document.getElementById(id); };
+
       this.dom = {
         shell: $('app-shell'),
         canvas: $('booth-canvas'),
@@ -616,7 +638,7 @@
       // Direct Canvas Pointer Drag (tune frequency smoothly by dragging glass/console)
       var canvas = this.dom.canvas;
       canvas.addEventListener('pointerdown', function (e) {
-        if (self.phase !== 'playing') return;
+        if (self.phase !== 'playing' || self.state.dispatch) return;
         e.preventDefault();
         if (canvas.setPointerCapture) {
           try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
@@ -674,6 +696,12 @@
       spotBtn.addEventListener('lostpointercapture', function () { setSpot(false); });
 
       // Caller Screening Buttons
+      document.querySelectorAll('[data-line]').forEach(function (btn) {
+        btn.onclick = function () { self._traceReturn(Number(btn.dataset.line)); };
+      });
+      document.querySelectorAll('[data-street]').forEach(function (btn) {
+        btn.onclick = function () { self._chooseStreet(Number(btn.dataset.street)); };
+      });
       this.dom.btnCallerAir.addEventListener('click', function () { self._resolveCaller('air'); });
       this.dom.btnCallerCut.addEventListener('click', function () { self._resolveCaller('cut'); });
 
@@ -689,6 +717,10 @@
           return;
         }
         if (self.phase !== 'playing') return;
+        if (self.state.dispatch) {
+          if (!e.repeat && (e.key === '1' || e.key === '2')) self._chooseStreet(self.state.dispatch.path.length*2 + Number(e.key)-1);
+          return;
+        }
         if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
           self._setFrequency(self.state.currentFreq - 0.2);
         } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
@@ -894,6 +926,10 @@
     // ==================== LIFECYCLE ====================
 
     startGame() {
+      window.Malam?.begin();
+      this.nightmare = !!window.Malam?.nightmare;
+      this.plus = !!window.Malam?.plus;
+      $('dispatch').hidden = true;
       this._clearTransientTimers();
       this.draggingCanvas = false;
       this.draggingSlider = false;
@@ -1041,7 +1077,7 @@
     _triggerJamPurge() {
       if (this.phase !== 'playing') return;
       var st = this.state;
-      if (st.jamCooldown > 0) return;
+      if (st.relay || st.jamCooldown > 0) return;
 
       global.RadioAudio.playTransmitterPurge();
       global.RadioAudio.vibrate([50, 30, 70], 'light');
@@ -1073,9 +1109,11 @@
       var urgent = st.hijackState === 'active' && st.jamCooldown <= 0;
       btn.classList.toggle('urgent', urgent);
       btn.classList.toggle('cooldown', st.jamCooldown > 0);
-      btn.disabled = st.jamCooldown > 0;
+      btn.disabled = !!st.relay || st.jamCooldown > 0;
 
-      if (st.jamCooldown > 0) {
+      if (st.relay) {
+        this.dom.jamSub.textContent = 'jalur SOS';
+      } else if (st.jamCooldown > 0) {
         this.dom.jamSub.textContent = 'isi ' + Math.ceil(st.jamCooldown) + ' dtk';
       } else if (st.hijackState === 'active') {
         this.dom.jamSub.textContent = 'tekan / 104.2!';
@@ -1085,6 +1123,224 @@
     }
 
     // ==================== CALLER SCREENING ====================
+
+    _tuningTarget() {
+      var st = this.state, r = st.relay;
+      if (!r) return st.hijackState === 'active' ? EMERGENCY_FREQ : st.mainTargetFreq;
+      if (!r.connected) return r.source;
+      return st.currentFreq < 104.4 ? 102.4 : 106.4;
+    }
+
+    _startRelay() {
+      var st = this.state, second = st.relaysDone === 1;
+      var limit = (this.nightmare ? 13 : this.hardMode ? 17 : 22) + (second && st.rescued ? 4 : 0);
+      var posts = second ? ['bendung', 'menara'] : ['pinus', 'sumur'];
+      var calls = second ? ['air naik ke pintu limpasan', 'aku di tangga antena'] :
+        ['getah pohon menempel di rambutku', 'aku jatuh ke lubang timba'];
+      var destination = Math.random() < .5 ? 0 : 1;
+      st.relay = {
+        source: Math.random() < .5 ? 92.4 : 95.2, connected: false,
+        answer: destination ? 106.4 : 102.4, time: limit, limit: limit, hold: 0,
+        clue: '“' + calls[destination] + '.” ' + posts[0] + ' 102.4 / ' + posts[1] + ' 106.4 • tahan 1 dtk'
+      };
+      this.dom.callerPanel.classList.add('ringing');
+      this.dom.callerTimerWrap.hidden = false;
+      this.dom.callerActions.hidden = true;
+      this._syncJamButton();
+      this.dom.callerTranscript.textContent = (second && st.rescued ? 'pos membantu • +4 dtk. ' : '') + 'putar ke ' + st.relay.source + ' fm selama 1 detik. dengar petunjuk lalu teruskan ke pos terdekat.';
+    }
+
+    _advanceRelay(dt) {
+      var st = this.state, r = st.relay;
+      r.time -= dt;
+      var target = this._tuningTarget();
+      if (Math.abs(st.currentFreq - target) > .40001 || r.channel !== target) r.hold = 0;
+      r.channel = target;
+      if (Math.abs(st.currentFreq - target) <= .40001) r.hold += dt;
+      if (r.time <= 0 || (r.connected && r.hold >= 1)) {
+        var ok = r.time > 0 && target === r.answer;
+        st.relay = null;
+        st.relaysDone++;
+        this._syncJamButton();
+        st.nextCallerTimer = Math.max(5, st.nextCallerTimer);
+        st.nextHijackTimer = Math.max(6, st.nextHijackTimer);
+        st.nextDriftTimer = Math.max(5, st.nextDriftTimer);
+        st.nextWindowTimer = Math.max(8, st.nextWindowTimer);
+        this._setFrequency(st.mainTargetFreq);
+        if (ok) {
+          st.rescued++;
+          st.stability = Math.min(100, st.stability + 13);
+          st.sanity = Math.min(100, st.sanity + 8);
+          this._setRadioLog('pos ' + target + ' • korban ditemukan. “mas, siapa yang tadi menirukan suara saya?”');
+        } else {
+          st.stability -= 12;
+          st.sanity -= 6;
+          this._triggerWindowThreat(st.relaysDone === 1 ? 'old_woman' : 'shadow');
+          if (st.relaysDone === 2 && st.rescued === 0) st.windowTimer *= .78;
+          this._setRadioLog((r.time <= 0 ? 'sos terputus.' : 'salah pos.') + ' suara itu di balik kaca ' +
+            (st.windowSide === 'left' ? 'kiri' : 'kanan') + '. matikan lampu!', 'log-danger');
+        }
+        this._renderCallerIdle();
+        return;
+      }
+      if (r.hold >= 1) {
+        r.connected = true;
+        r.hold = 0;
+        this.dom.callerTranscript.textContent = r.clue;
+      }
+      this.dom.callerTitle.textContent = r.connected ? '2/2 • pilih pos' : '1/2 • SOS ' + r.source;
+      this.dom.callerMeta.textContent = Math.ceil(r.time) + ' dtk • ' + Math.floor(r.hold * 100) + '%';
+      this.dom.callerTimerBar.style.width = (100 * r.time / r.limit) + '%';
+      this.dom.callerTimerBar.style.background = r.time > 5 ? '#e29d48' : '#e03c44';
+    }
+
+    _startDispatch(data) {
+      var st = this.state, d = st.district;
+      var threat = d.lastRoad >= 0 ? d.lastRoad : (Math.random() < .5 ? 0 : 1);
+      st.dispatch = {data:data, path:[], threat:threat, invert:this.plus && (d.saved.length+d.wrongTurns)%2===1, time:(this.nightmare ? 13 : this.hardMode ? 19 : 26) + Math.min(5,d.clinic*2)};
+      $('dispatch').hidden = false;
+      $('dispatch-name').textContent = 'Peta • ' + data.name;
+      st.spotHeld = false;
+      this.draggingCanvas = this.draggingSlider = false;
+      this._paintMap();
+      this._tickDispatch(0);
+    }
+
+    _paintMap() {
+      var st = this.state, r = st.dispatch, d = st.district;
+      var step = r.path.length;
+      var text;
+      if (!step) text = '“' + reports[r.data.id] + '” Hindari ' + (r.threat ? 'gedung dengan bel masuk dan papan tulis.' : 'deretan kios sayur.') + ' Mulai dari bawah.';
+      else if (step === 1) text = r.threat === 2 ?
+        '“Air sudah melewati pagar besi. Yang di atas sungai hampir ambruk.” Lewat mana, Mas?' :
+        '“Ada lampu merah menyala di palang pintu. Saya dengar peluit, padahal jalur itu sudah mati.”';
+      else text = r.threat >= 0 ? 'Sejak sambungan terakhir putus, ada yang menunggu di ' + streetNames[r.threat] +
+        '. Jangan ke sana.' : 'Keduanya aman. Klinik memberi waktu tambahan bagi warga berikutnya. Pos ronda menunda teror di kaca.';
+      if (r.invert && step<2) {
+        var outside = r.threat === 0 ? 'gerbang sekolah' : r.threat === 1 ? 'kios pasar' :
+          r.threat === 2 ? 'palang rel' : 'jembatan';
+        text = 'Pita diputar mundur. Ikuti arah suara asli. “Kami menunggu di ' + outside + '.”';
+      }
+      $('dispatch-tip').textContent = text;
+      $('dispatch-history').textContent = 'Selamat ' + d.saved.length + ' • Hilang ' + d.missing.length +
+        ' • ' + (d.saved.length || d.missing.length ? 'Terakhir ' + (d.lastEvent || '') : 'Frekuensi relawan 99.6');
+      $('dispatch-trail').setAttribute('d','M155 209' + r.path.map(function (i) {
+        return 'L'+ (i%2 ? 230 : 80) + ' ' + [180,105,28][Math.floor(i/2)];
+      }).join(''));
+      document.querySelectorAll('[data-street]').forEach(function (btn) {
+        var i = Number(btn.dataset.street);
+        btn.disabled = Math.floor(i/2) !== step;
+        btn.classList.toggle('chosen', r.path.includes(i));
+        btn.classList.toggle('closed', d.closed === i);
+        btn.textContent = (i===d.closed ? '× ' : '') + streetNames[i];
+      });
+    }
+
+    _tickDispatch(dt) {
+      var r = this.state.dispatch;
+      r.time -= dt;
+      if (r.time <= 0) return this._finishDispatch(false);
+      var sec = Math.ceil(r.time);
+      if (r.sec !== sec) {
+        r.sec = sec;
+        $('dispatch-clock').textContent = sec + ' dtk';
+      }
+    }
+
+    _chooseStreet(i) {
+      var st = this.state, r = st.dispatch;
+      if (this.phase !== 'playing' || !r || r.path.length !== Math.floor(i/2)) return;
+      r.path.push(i);
+      if (i === r.threat) return this._finishDispatch(false);
+      if (i >= 4) return this._finishDispatch(true);
+      r.threat = i < 2 ? (Math.random() < .5 ? 2 : 3) : st.district.closed;
+      this._paintMap();
+    }
+
+    // A recorded voice can repeat a caller's history but cannot answer a fresh challenge.
+    _traceReturn(line) {
+      var call = this.state.activeCaller;
+      if (!call?.challenge || this.phase !== 'playing') return;
+      call.recovered = call.challenge.safeLine === line;
+      this._resolveCaller(call.recovered ? 'cut' : 'air');
+    }
+
+    _challenge(call) {
+      var a = 1 + Math.floor(Math.random()*7), b = 1 + a%7;
+      var d = this.state.district;
+      var reverse = this.plus || d.traps%2===1;
+      var code = '' + a + b;
+      var reply = reverse ? '' + b + a : '' + a + (b+1);
+      var fake = reverse ? '' + a + (b+1) : code;
+      var safeLine = Math.floor(Math.random()*2);
+      call.challenge = {safeLine:safeLine, code:code, reply:reply};
+      $('tape').hidden = false;
+      $('tape-rule').textContent = 'Dua suara. Pita ' + code + ' • pilih kode ' +
+        (reverse ? 'dengan angka terbalik.' : 'dengan angka terakhir ditambah satu.');
+      document.querySelectorAll('[data-line]').forEach(function (button,index) {
+        button.textContent = 'Jalur ' + (index+1) + ' • ' + (index === safeLine ? reply : fake);
+      });
+    }
+
+    _loseCaller(data,road) {
+      var st = this.state, d = st.district;
+      if (!d.missing.includes(data.name)) d.missing.push(data.name);
+      d.wrongTurns++;
+      if (data.returning) {
+        d.lastEvent = data.name + ' hilang lagi';
+        return;
+      }
+      d.closed = Math.random() < .5 ? 4 : 5;
+      d.lastEvent = data.name + ' hilang';
+      var memory = road == null ? data.loc.split('•').pop().trim() : streetNames[road];
+      d.fragments.push({name:data.name, place:memory});
+      var lead = data.lines[0];
+      var closing = d.wrongTurns>1 ? '“Yang tadi hilang sudah di sini. Sekarang giliran Mas.”' :
+        '“Mas, saya masih di ' + memory + '. Kenapa suara Mas ada di sebelah saya?”';
+      st.callerQueue.splice((window.Malam?.pressure||0)>.65 || this.plus ? 0 : 1,0,{
+        id:'echo_' + data.id, name:data.name, loc:data.loc, isGhost:true, mimic:data,
+        archetype:'shadow', lines:[lead,closing,'[dua suara serempak] “Buka jalur saya.”'],
+        airFail:'Kedua suara kini terdengar di belakang kaca.'
+      });
+    }
+
+    _finishDispatch(safe) {
+      var st = this.state, r = st.dispatch, d = st.district;
+      st.dispatch = null;
+      $('dispatch').hidden = true;
+      var name = r.data.name;
+      d.lastRoad = r.path.length ? r.path[0] : -1;
+      if (safe) {
+        d.saved.push(name);
+        d.lastVoice = r.data;
+        if (r.data.returning) {
+          d.returned.push(name);
+          d.missing = d.missing.filter(function (n) {return n !== name;});
+        }
+        if (this.plus && d.saved.length%2===1) {
+          var twin = r.data;
+          st.callerQueue.splice(1,0,{id:'copy_'+twin.id,name:twin.name,loc:twin.loc,isGhost:true,
+            archetype:'shadow',lines:[twin.lines[0],'[pita berulang] “Lupakan tadi. Saya belum sampai.”'],
+            airFail:'Orang itu sudah pulang. Yang mengudara hanya bayangannya.'});
+        }
+        d.lastEvent = name + ' di ' + streetNames[r.path[2]];
+        if (r.path[2] === 4) d.clinic++;
+        else {
+          d.watch++;
+          st.nextWindowTimer += 10;
+          d.closed = -1;
+        }
+        st.sanity = Math.min(100,st.sanity+7);
+        st.stability = Math.min(100,st.stability+8);
+        this._setRadioLog(d.lastEvent + '. “Mas, terima kasih. Jangan percaya kalau saya menelepon lagi.”','log-safe');
+      } else {
+        this._loseCaller(r.data, r.path[r.path.length-1]);
+        st.sanity = Math.max(0,st.sanity - (this.nightmare ? 20 : 12));
+        st.stability = Math.max(0,st.stability - 9);
+        st.nextWindowTimer = Math.min(5,st.nextWindowTimer);
+        this._setRadioLog(name + ' hilang. ' + streetNames[d.closed] + ' ditutup. Jangan angkat telepon atas namanya.','log-danger');
+      }
+    }
 
     _spawnCaller() {
       var st = this.state;
@@ -1096,7 +1352,7 @@
         .map(function (line) { return line.replace(/\{TIME\}/g, realNow); })
         .join(' ');
 
-      var maxPatience = this.hardMode ? 14.5 : 18.0;
+      var maxPatience = this.nightmare ? 11 : this.hardMode ? 14.5 : 18.0;
       st.activeCaller = {
         data: callerData,
         fullText: fullText,
@@ -1108,13 +1364,15 @@
         maxPatience: maxPatience
       };
 
+      if (callerData.mimic) this._challenge(st.activeCaller);
+      else $('tape').hidden = true;
       global.RadioAudio.playPhoneRing();
       global.RadioAudio.vibrate([60, 50, 60], null);
 
       this.dom.callerPanel.classList.add('ringing');
       this.dom.callerPanel.classList.remove('ghost-glitch');
       this.dom.callerLed.className = 'caller-led ringing';
-      this.dom.callerTitle.textContent = callerData.name + ' • masuk';
+      this.dom.callerTitle.textContent = callerData.name + (callerData.returning ? ' • terverifikasi' : ' • masuk');
       this.dom.callerMeta.textContent = callerData.loc;
       this.dom.callerTimerWrap.hidden = false;
       this.dom.callerActions.hidden = false;
@@ -1129,7 +1387,7 @@
 
       var data = call.data;
       st.activeCaller = null;
-      st.nextCallerTimer = (this.hardMode ? 14 : 18) + Math.random() * 7;
+      st.nextCallerTimer = (this.hardMode ? 6 : 8) + Math.random() * 3;
 
       global.RadioAudio.playSwitchClick(decision === 'air');
 
@@ -1146,8 +1404,8 @@
             this._triggerWindowThreat(data.archetype || 'kuntilanak');
           }
         } else {
-          st.stability = Math.min(100, st.stability + 11);
-          st.sanity = Math.min(100, st.sanity + 7);
+          st.stability = Math.min(100, st.stability + 3);
+          this._startDispatch(data);
           st.run.humanAired += 1;
           global.RadioAudio.playConfirmChime();
           this._setRadioLog(data.airReply, 'log-safe');
@@ -1160,17 +1418,33 @@
           this.stats.ghostsBlocked += 1;
           saveStats(this.stats);
           global.RadioAudio.playConfirmChime();
-          this._setRadioLog('sambungan ' + data.name + ' diputus sebelum sempat naik siaran.', 'log-safe');
+          this._setRadioLog(st.run.ghostsCut === 3
+            ? 'tiga sambungan putus. pita rekaman tetap berputar. “Wawan, kok kamu tinggal aku?”'
+            : 'sambungan ' + data.name + ' diputus sebelum sempat naik siaran.', 'log-safe');
         } else {
           st.stability = Math.max(0, st.stability - (this.hardMode ? 9 : 7));
-          this._setRadioLog('kamu memutus telepon ' + data.name + ' (pendengar biasa). sinyal sedikit turun.', 'log-warn');
+          this._loseCaller(data);
+          this._setRadioLog(data.name + ' belum pulang. Kalau suaranya terdengar lagi, jangan diangkat.', 'log-warn');
         }
       }
 
+      if (data.mimic) {
+        st.district.traps++;
+        if (call.recovered) {
+          var source = data.mimic;
+          st.callerQueue.unshift(Object.assign({},source,{returning:true,
+            lines:['“Mas, dengar saya? Suara satunya hilang.”',source.lines[1],'“Tolong pandu saya sekali lagi.”']}));
+          st.nextCallerTimer = 3;
+          this._setRadioLog('Jalur asli tersambung. Terima panggilan ' + data.name + ' berikutnya.','log-safe');
+        } else if (decision === 'cut') {
+          this._setRadioLog('Kedua sambungan terputus. ' + data.name + ' masih belum ditemukan.','log-warn');
+        }
+      }
       this._renderCallerIdle();
     }
 
     _renderCallerIdle() {
+      $('tape').hidden = true;
       this.dom.callerPanel.classList.remove('ringing', 'ghost-glitch');
       this.dom.callerLed.className = 'caller-led idle';
       this.dom.callerTitle.textContent = 'line 01 • standby';
@@ -1183,7 +1457,7 @@
     _setRadioLog(msg, cls) {
       this.state.logMessage = msg;
       this.state.logClass = cls || '';
-      if (!this.state.activeCaller) {
+      if (!this.state.activeCaller && !this.state.relay) {
         this._renderLogMessage();
       }
     }
@@ -1281,6 +1555,7 @@
 
     _finishGameOver() {
       this.phase = 'gameover';
+      window.Malam?.end();
       this.stats.deaths += 1;
       saveStats(this.stats);
       this._refreshArchiveStats();
@@ -1327,13 +1602,16 @@
 
     _finishVictory() {
       this.phase = 'victory';
+      window.Malam?.end();
       var st = this.state;
 
       // Determine unlocked ending
       var endingId = 'subuh_selamat';
       if (st.secretUnlocked) {
         endingId = 'arsip_999';
-      } else if (this.hardMode || (st.run.ghostsAired === 0 && st.stability >= 65)) {
+      } else if (st.district.saved.length >= 3 && st.district.missing.length === 0) {
+        endingId = 'jalan_pulang';
+      } else if (st.run.humanAired >= 3 && st.run.ghostsAired === 0 && st.stability >= 65) {
         endingId = 'operator_besi';
       }
 
@@ -1347,21 +1625,28 @@
 
       var ENDING_META = {
         subuh_selamat: {
-          kicker: '04:30 WIB • AKHIR 1/3',
+          kicker: '04:30 WIB • AKHIR 1/4',
           title: 'FAJAR DI PUNCAK LAWU',
           story: 'kabut pagi perlahan menyingkap siluet pinus dan menara pemancar. kokok ayam dari desa bawah menandakan shift malam berakhir — tapi di kaca luar masih tertinggal bekas telapak tangan basah.',
           logHead: 'catatan pita 04:31 • shift selesai',
           logBody: '"pemancar 99.6 fm aman sampai azan subuh. besok malam saya tidak yakin mau naik ke gardu ini lagi."'
         },
         operator_besi: {
-          kicker: '04:30 WIB • AKHIR 2/3',
+          kicker: '04:30 WIB • AKHIR 2/4',
           title: 'SINYAL BERSIH SAMPAI SUBUH',
           story: 'tanpa satu pun suara asing berhasil lolos ke udara, tabung pemancar mendingin dengan tenang saat langit timur memucat. warga di lereng tidak pernah tahu seberapa dekat siaran ini dibajak.',
           logHead: 'pesan pengelola radio • 04:34',
           logBody: '"kerja bagus malam ini. sinyal paling jernih sejak wawan hilang tiga bulan lalu. gaji lembur sudah ditransfer."'
         },
+        jalan_pulang: {
+          kicker:'04:30 WIB • AKHIR 4/4',
+          title:'SEMUA JALAN PULANG',
+          story:'Satu demi satu, mereka sampai di halaman studio. Masing-masing membawa secarik peta tulisan tanganmu. Kamu tak pernah meninggalkan meja siaran.',
+          logHead:'Catatan jaga • Pos Ronda',
+          logBody:'Di bagian belakang peta ada nomor rumah Wawan. Tinta di sana belum kering.'
+        },
         arsip_999: {
-          kicker: '04:30 WIB • AKHIR RAHASIA 3/3',
+          kicker: '04:30 WIB • AKHIR RAHASIA 3/4',
           title: 'FREKUENSI YANG TIDAK TERCATAT',
           story: 'kamu sempat menangkap sinyal terlarang 99.9 fm dan tetap bertahan sampai fajar. di balik panel kayu meja, kabel antena ternyata tidak hanya mengarah ke puncak menara — satu kabel tebal masuk lurus ke sumur tua di bawah lantai gardu.',
           logHead: 'pita cadangan 99.9 fm • 04:32',
@@ -1374,12 +1659,20 @@
       this.dom.victoryTitle.textContent = em.title;
       this.dom.victoryStory.textContent = em.story;
       this.dom.victoryLogHead.textContent = em.logHead;
-      this.dom.victoryLogBody.textContent = em.logBody;
+      this.dom.victoryLogBody.textContent = em.logBody + [
+        ' Dua panggilan darurat masih berulang di pita kosong.',
+        ' Satu orang pulang. Satu nama masih dibacakan di udara.',
+        ' Kedua korban selamat. Mereka sama-sama menyebut Wawan sebagai penunjuk jalan.'
+      ][this.state.rescued];
 
+      if (st.district.returned.length) this.dom.victoryLogBody.textContent += ' Suara tiruan ' + st.district.returned.join(', ') + ' masih memanggilmu dari pita yang sudah dihapus.';
+      if (st.district.saved.length) this.dom.victoryLogBody.textContent += ' Pulang malam itu — ' + st.district.saved.join(', ') + '.';
+      if (st.district.missing.length) this.dom.victoryLogBody.textContent += ' Masih dicari — ' + st.district.missing.join(', ') + '.';
       var allEndings = [
         { id: 'subuh_selamat', lbl: '1. Fajar' },
         { id: 'operator_besi', lbl: '2. Sinyal Bersih' },
-        { id: 'arsip_999', lbl: '3. Arsip 99.9' }
+        { id: 'arsip_999', lbl: '3. Arsip 99.9' },
+        { id: 'jalan_pulang', lbl:'4. Jalan Pulang' }
       ];
       this.dom.victoryEndingsBar.innerHTML = allEndings.map(function (e) {
         var got = this.stats.endings.indexOf(e.id) !== -1;
@@ -1399,15 +1692,15 @@
     // ==================== MAIN LOOP ====================
 
     _loop(now) {
+      if (window.Malam?.frame && !window.Malam.frame(now)) { this.rafId = requestAnimationFrame(this._loop.bind(this)); return; }
       var dt = Math.min((now - this.lastFrameTime) / 1000, 0.05);
       this.lastFrameTime = now;
       this.elapsedTime += dt;
 
       // Update subtle gyro parallax
       if (this.gyro && this.gyro.isEnabled()) {
-        var g = this.gyro.read();
-        this.camParallaxX = lerp(this.camParallaxX, g.x * 7.5, clamp(dt * 6, 0, 1));
-        this.camParallaxY = lerp(this.camParallaxY, g.y * 4.0, clamp(dt * 6, 0, 1));
+        this.camParallaxX = lerp(this.camParallaxX, this.gyro.getNormX() * 7.5, clamp(dt * 6, 0, 1));
+        this.camParallaxY = lerp(this.camParallaxY, this.gyro.getNormY() * 4.0, clamp(dt * 6, 0, 1));
       } else {
         this.camParallaxX = lerp(this.camParallaxX, Math.sin(this.elapsedTime * 0.45) * 1.4, dt * 2);
         this.camParallaxY = lerp(this.camParallaxY, Math.cos(this.elapsedTime * 0.35) * 0.8, dt * 2);
@@ -1455,6 +1748,9 @@
       var st = this.state;
       var hard = this.hardMode;
 
+      if (st.dispatch) return this._tickDispatch(dt);
+      st.district.phantom = Math.max(0,st.district.phantom-dt);
+
       // 1. Shift Clock Progression (00:00 -> 04:30)
       st.gameMinutes += dt / SECONDS_PER_GAME_MIN;
       if (st.gameMinutes >= TOTAL_SHIFT_MINUTES) {
@@ -1463,13 +1759,19 @@
       }
       var progress = st.gameMinutes / TOTAL_SHIFT_MINUTES;
 
+      if (!st.relay && st.relaysDone < 2 && st.gameMinutes >= (st.relaysDone ? 140 : 26) &&
+          !st.activeCaller && st.windowState === 'idle' && st.hijackState === 'idle') this._startRelay();
+      if (st.relay) this._advanceRelay(dt);
+
       // 2. Storm Lightning & Frequency Drift
       st.nextDriftTimer -= dt;
-      if (st.nextDriftTimer <= 0 && st.hijackState === 'idle') {
+      if (!st.relay && st.nextDriftTimer <= 0 && st.hijackState === 'idle') {
         var maxOff = hard ? 1.5 : 1.1;
         var offset = (Math.random() * 2 - 1) * maxOff;
         if (Math.abs(offset) < 0.45) offset = offset < 0 ? -0.55 : 0.55;
         st.driftTargetFreq = Math.round((BASE_MAIN_FREQ + offset) * 10) / 10;
+        // Leave room for the last 0.1 MHz tuning increment beside 99.9.
+        if (Math.abs(st.driftTargetFreq-99.9) < .29) st.driftTargetFreq = 100.2;
         st.nextDriftTimer = (hard ? 18 : 25) + Math.random() * 11;
         st.lightningAlpha = 0.72;
         st.darkBlind = Math.min(0.65, st.darkBlind + 0.35);
@@ -1493,7 +1795,7 @@
           break;
         }
       }
-      if (nearForbidden && st.hijackState !== 'active') {
+      if (!st.relay && nearForbidden && st.hijackState !== 'active') {
         st.forbiddenDwell += dt;
         st.sanity -= dt * 3.2;
         st.forbiddenPulseTimer -= dt;
@@ -1525,7 +1827,7 @@
       }
       if (st.hijackState === 'idle') {
         st.nextHijackTimer -= dt * (1 + progress * 0.45);
-        if (st.nextHijackTimer <= 0 && st.windowState !== 'knocking') {
+        if (!st.relay && st.nextHijackTimer <= 0 && st.windowState !== 'knocking') {
           st.hijackState = 'warning';
           st.hijackTimer = hard ? 2.2 : 2.7;
           st.hijackNoteTimer = 0.2;
@@ -1582,13 +1884,15 @@
       }
 
       // 4. Signal Lock & Stability
-      var activeTarget = st.hijackState === 'active' ? EMERGENCY_FREQ : st.mainTargetFreq;
+      var activeTarget = this._tuningTarget();
       var lockTol = hard ? 0.40 : 0.50;
       var distToTarget = Math.abs(st.currentFreq - activeTarget);
       var isLocked = distToTarget <= lockTol;
       var distToHijackMain = Math.abs(st.currentFreq - st.mainTargetFreq);
 
-      if (st.hijackState === 'active') {
+      if (st.relay) {
+        st.stability -= dt * .15;
+      } else if (st.hijackState === 'active') {
         if (isLocked) {
           st.stability = Math.min(100, st.stability + dt * 1.1);
         } else if (distToHijackMain < 2.3) {
@@ -1610,26 +1914,28 @@
       if (st.activeCaller) {
         var c = st.activeCaller;
         if (c.charIndex < c.fullText.length) {
-          c.charTimer += dt * 44;
+          // Bad reception obscures the caller. Tuning back in clears the line.
+          c.charTimer += dt * (isLocked ? 44 : 10);
           var nextIdx = Math.min(c.fullText.length, Math.floor(c.charTimer));
           if (nextIdx !== c.charIndex) {
             c.charIndex = nextIdx;
             this._renderCallerTranscriptText(c.fullText.slice(0, c.charIndex));
-            if (c.data.isGhost && c.charIndex > c.fullText.length * 0.52) {
-              this.dom.callerPanel.classList.add('ghost-glitch');
-            }
-            if (c.data.isGhost && !c.vocalHintPlayed && c.charIndex > c.fullText.length * 0.28) {
-              c.vocalHintPlayed = true;
-              if (this.proAudio) {
-                var vType = Math.random() < 0.55 ? 'whisper_close' : 'distant_sob';
-                this.proAudio.playVocalHorror(vType, 0, 0, -0.3, 0.55);
-              }
-            }
           }
           c.blipTimer -= dt;
           if (c.blipTimer <= 0) {
             global.RadioAudio.playCallerVoiceBlip(c.data.isGhost);
             c.blipTimer = c.data.isGhost ? 0.14 : 0.12;
+          }
+        }
+        // A caller can still be identified after retuning a completed transcript.
+        var reception = isLocked ? c.data.loc : 'derau • cari ' + activeTarget.toFixed(1);
+        if (this.dom.callerMeta.textContent !== reception) this.dom.callerMeta.textContent = reception;
+        this.dom.callerPanel.classList.toggle('ghost-glitch', isLocked && c.data.isGhost && c.charIndex > c.fullText.length * 0.52);
+        if (isLocked && c.data.isGhost && !c.vocalHintPlayed && c.charIndex > c.fullText.length * 0.28) {
+          c.vocalHintPlayed = true;
+          if (this.proAudio) {
+            var vType = Math.random() < 0.55 ? 'whisper_close' : 'distant_sob';
+            this.proAudio.playVocalHorror(vType, 0, 0, -0.3, 0.55);
           }
         }
         c.patience -= dt;
@@ -1640,20 +1946,21 @@
         if (c.patience <= 0) {
           var wasGhost = c.data.isGhost;
           st.activeCaller = null;
-          st.nextCallerTimer = (hard ? 14 : 18) + Math.random() * 6;
+          st.nextCallerTimer = (hard ? 6 : 8) + Math.random() * 3;
           if (wasGhost) {
             st.sanity -= 10;
             global.RadioAudio.playStinger('whisper');
             this._setRadioLog('penelepon asing berbisik pelan sebelum sambungan mati sendiri.', 'log-danger');
           } else {
             st.stability -= 5;
-            this._setRadioLog('penelepon warga menutup saluran karena terlalu lama menunggu.', 'log-warn');
+            this._loseCaller(c.data);
+            this._setRadioLog(c.data.name + ' hilang ketika menunggu. Hati-hati kalau nomor itu muncul lagi.', 'log-warn');
           }
           this._renderCallerIdle();
         }
       } else {
         st.nextCallerTimer -= dt;
-        if (st.nextCallerTimer <= 0 && st.windowState === 'idle' && st.hijackState === 'idle' && st.callerQueue.length > 0) {
+        if (!st.relay && st.nextCallerTimer <= 0 && st.windowState === 'idle' && st.hijackState === 'idle' && st.callerQueue.length > 0) {
           this._spawnCaller();
         }
       }
@@ -1662,7 +1969,7 @@
       if (st.windowState === 'idle') {
         st.spotHeat = Math.max(0, st.spotHeat - dt * 1.5);
         st.nextWindowTimer -= dt * (1 + progress * 0.35);
-        if (st.nextWindowTimer <= 0 && st.hijackState !== 'active') {
+        if (!st.relay && st.nextWindowTimer <= 0 && st.hijackState !== 'active') {
           this._triggerWindowThreat();
         }
       } else if (st.windowState === 'approach') {
@@ -1931,26 +2238,35 @@
         bctx.fillRect(wx, wy0, ww, wh);
       }
 
-      // Distant Hilltop Pine/Teak Ridge (parallax shifted)
-      var sway = Math.sin(this.elapsedTime * 1.15) * 1.8;
-      bctx.fillStyle = '#0c1415';
-      bctx.beginPath();
-      bctx.moveTo(wx - 10, wy0 + wh);
-      var ridgeXs = [22, 48, 76, 108, 138, 168, 200, 226];
-      for (var ri = 0; ri < ridgeXs.length; ri++) {
-        var rx = ridgeXs[ri] - px;
-        var peak = wy0 + 36 + (ri % 3) * 14;
-        bctx.lineTo(rx - 18, wy0 + wh - 16);
-        bctx.lineTo(rx + sway, peak);
-        bctx.lineTo(rx + 18, wy0 + wh - 16);
+      // Three ridgelines below the transmitter. Distant house lights blink out
+      // progressively when the glass is occupied.
+      var valley = bctx.createRadialGradient(146,110,5,142,98,126);
+      valley.addColorStop(0,'rgba(104,155,175,.82)');
+      valley.addColorStop(.66,'rgba(51,93,112,.58)');
+      valley.addColorStop(1,'rgba(28,53,70,.14)');
+      bctx.fillStyle=valley; bctx.fillRect(wx,wy0,ww,wh);
+      for (var m=0; m<3; m++) {
+        bctx.beginPath();
+        bctx.moveTo(wx,176);
+        for (var ridge=wx; ridge<=wx+ww+2; ridge+=2) {
+          var ux=ridge+px*(m+1)*.45;
+          var yRidge=99+m*16+Math.sin(ux*.028+m*2)*13+
+            Math.cos(ux*.061+m)*5+Math.sin(ux*.82+m*8)*2;
+          bctx.lineTo(ridge,yRidge);
+        }
+        bctx.lineTo(wx+ww,176);bctx.fillStyle=['#385866','#253b48','#111f27'][m];bctx.fill();
+        if (m===1) {
+          bctx.fillStyle='#efbc76';
+          for (var house=0;house<26;house++) {
+            if (st.windowState!=='idle' && house%4) continue;
+            bctx.fillRect(29+(house*73)%71-px,119+Math.sin(house*37)*4+house%9,house%2+1,1);
+          }
+        }
       }
-      bctx.lineTo(wx + ww + 10, wy0 + wh);
-      bctx.closePath();
-      bctx.fill();
 
       // Outer Courtyard Wire Fence & Hilltop Radio Transmitter Tower
       var tx = 186 - Math.round(px * 1.2);
-      bctx.strokeStyle = '#2a383e';
+      bctx.strokeStyle = '#0b1118';
       bctx.lineWidth = 1;
       bctx.beginPath();
       bctx.moveTo(tx - 9, wy0 + wh);
@@ -1961,11 +2277,24 @@
         var spread = ((cy - (wy0 + 18)) / (wh - 18)) * 9;
         bctx.moveTo(tx - spread, cy);
         bctx.lineTo(tx + spread, cy);
+        bctx.lineTo(tx - spread - 1,cy + 17);
+        bctx.moveTo(tx - spread,cy); bctx.lineTo(tx + spread + 1,cy+17);
       }
       bctx.stroke();
 
+      bctx.lineWidth=.7;
+      bctx.beginPath();
+      bctx.moveTo(tx-56,162); bctx.lineTo(tx,77); bctx.lineTo(tx+51,162);
+      bctx.moveTo(tx,84); bctx.lineTo(tx,53); bctx.stroke();
+      bctx.fillStyle='#111818';
+      bctx.fillRect(tx-7,89,14,2); bctx.fillRect(tx-4,77,8,2);
+      bctx.fillRect(tx-6,85,2,9); bctx.fillRect(tx+5,84,2,10);
       // Blinking Red Aviation Beacon atop Radio Tower
       if (Math.sin(this.elapsedTime * 3.1) > -0.1) {
+        var beacon=bctx.createRadialGradient(tx,68,1,tx,68,18);
+        beacon.addColorStop(0,'rgba(255,87,54,.95)');
+        beacon.addColorStop(1,'rgba(242,30,26,0)');
+        bctx.fillStyle=beacon; bctx.fillRect(tx-18,50,36,36);
         bctx.fillStyle = st.hijackState === 'active' ? '#ff1c24' : '#ff5a42';
         bctx.fillRect(tx - 1, wy0 + 15, 3, 3);
       }
@@ -1976,6 +2305,54 @@
       bctx.fillStyle = '#202b2e';
       bctx.fillRect(wx, wy0 + wh - 29, ww, 1);
 
+      // Sagging feeder cables, poles and chain-link fence.
+      bctx.strokeStyle='#090f13'; bctx.lineWidth=.8;
+      for (var wire=0;wire<3;wire++) {
+        bctx.beginPath(); bctx.moveTo(-10,53+wire*6);
+        bctx.quadraticCurveTo(12,78+wire*4,39,76+wire*3);
+        bctx.quadraticCurveTo(109,116+wire*2,tx,90+wire*2);bctx.stroke();
+      }
+      bctx.fillStyle='#0c1113';bctx.fillRect(37,68,4,100); bctx.fillRect(28,76,22,3);
+      bctx.strokeStyle='#080e11';bctx.beginPath();
+      for (var mesh=0;mesh<238;mesh+=7) {
+        bctx.moveTo(mesh,143);bctx.lineTo(mesh+18,166);
+        bctx.moveTo(mesh,143);bctx.lineTo(mesh-18,166);
+      }
+      bctx.stroke();
+      bctx.fillRect(wx,142,ww,2);
+      // On long calls the operator's silhouette appears at the foot of the mast.
+      if (st.activeCaller && st.activeCaller.vocalHintPlayed && st.windowState === 'idle') {
+        bctx.save();
+        bctx.globalAlpha = clamp(1 - st.activeCaller.patience/st.activeCaller.maxPatience,0,.86);
+        bctx.translate(tx-22,118);
+        bctx.fillStyle='#02080b';bctx.beginPath();bctx.ellipse(0,0,3,5,.35,0,6.29);bctx.fill();
+        bctx.beginPath();bctx.moveTo(-2,3);bctx.lineTo(-6,8);bctx.lineTo(-8,36);
+        bctx.lineTo(6,36); bctx.lineTo(5,8);bctx.lineTo(2,3);bctx.fill();
+        bctx.restore();
+      }
+
+      // Two traces on the tape cast moving double exposures in the antenna glass.
+      var district = st.district;
+      if (st.activeCaller?.challenge || district.phantom>0) {
+        var pair = !!st.activeCaller?.challenge;
+        var name = pair ? st.activeCaller.data.name : district.imprint;
+        bctx.save();
+        bctx.translate(120,109);
+        bctx.globalAlpha = pair ? .56 : Math.min(.45,district.phantom*.36);
+        var portrait = this.portraits.shadow?.[stutterFrame];
+        if (portrait) {
+          for (var sign=-1;sign<=1;sign+=2) {
+            bctx.save();
+            var lean = Math.sin(this.elapsedTime*1.6+district.phase)*8;
+            bctx.translate(sign*(46+lean),Math.sin(this.elapsedTime*3+sign)*5);
+            bctx.scale(sign,1);
+            bctx.drawImage(portrait,-23,-29,46,58);
+            bctx.restore();
+          }
+        }
+        bctx.fillStyle='#e3cf9b';bctx.font='italic 10px Georgia';bctx.textAlign='center';
+        bctx.scale(-1,1);bctx.fillText(name,0,25);bctx.restore();
+      }
       // Falling Rain Streaks Outside Glass (freezes to slow mist when silence cuts!)
       var rainMult = st.windowState !== 'idle' ? 0.14 : 1.0;
       bctx.strokeStyle = 'rgba(174, 202, 218, 0.34)';
@@ -2010,10 +2387,17 @@
         var sp = eSprites ? eSprites[stutterFrame] : null;
         if (sp) {
           var isClose = st.windowState === 'knocking';
-          var dw = isClose ? 98 : 54;
-          var dh = isClose ? 126 : 70;
-          var ex = (st.windowSide === 'left' ? 66 : 174) - dw * 0.5 - px;
-          var ey = isClose ? (wy0 + 14) : (wy0 + 58);
+          // The hand knocks first. The head moves on the same beat, and recoils
+          // into darkness as the listener keeps both light sources off.
+          var side = st.windowSide === 'left' ? -1 : 1;
+          var distance = clamp(1-st.windowTimer/(this.hardMode ? 2.8 : 3.6),0,1);
+          var hiddenFor = isClose ? clamp(st.windowHideProgress/st.windowHideRequired,0,1) : 0;
+          var knock = isClose ? Math.max(0,1-Math.abs(st.windowKnockInterval-.08)*5) : 0;
+          var exposure = isClose ? Math.pow(st.windowExposure/st.windowMaxExposure,2) : 0;
+          var dw = isClose ? 98 + knock*6 + exposure*36 - hiddenFor*54 : 31 + 55*distance*distance;
+          var dh = dw * 1.29;
+          var ex = 120 + side*(54 + 37*(1-distance)) - dw*.5 - px + 1.6*Math.sin(this.elapsedTime*3);
+          var ey = wy0+140-dh + Math.sin(this.elapsedTime*4)*1.5;
 
           // Cold breath condensation fog blooming on acoustic glass when pressing!
           if (isClose) {
@@ -2025,20 +2409,51 @@
           }
 
           bctx.save();
-          bctx.globalAlpha = isClose ? (st.lightOn || st.spotHeld ? 0.96 : 0.68) : (st.spotHeld ? 0.85 : 0.44);
+          bctx.globalAlpha = isClose ? (st.lightOn || st.spotHeld ? .96 : .68*(1-hiddenFor)) : (st.spotHeld ? .85 : .3+.35*distance);
           var jitterX = isClose && st.lightOn ? (Math.random() - 0.5) * 2.5 : 0;
-          bctx.drawImage(sp, ex + jitterX, ey, dw, dh);
+          // A mistuned carrier tears the face into horizontal bands. Locking
+          // the receiver makes the features snap back into alignment.
+          var drift = Math.abs(st.currentFreq - st.mainTargetFreq);
+          var tear = isClose ? Math.min(6, drift*3 + (st.hijackState==='active'?3:0)) : 0;
+          if(tear>.3) {
+            for(var band=0;band<18;band++){
+              var shift = tear*Math.sin(band*.92+Math.floor(this.elapsedTime*10));
+              bctx.drawImage(sp,0,sp.height*band/18,sp.width,sp.height/18,
+                ex+jitterX+shift,ey+dh*band/18,dw,dh/18+.5);
+            }
+          } else bctx.drawImage(sp,ex+jitterX,ey,dw,dh);
           bctx.restore();
 
-          // Dark splayed handprints pressing against the cold pane during knocking!
+          // The fingers leave five wet tracks as the palm slides down the pane.
           if (isClose) {
-            var hx = st.windowSide === 'left' ? (ex + dw - 10) : (ex - 6);
-            var hy = ey + 54;
-            bctx.fillStyle = 'rgba(14, 16, 18, 0.72)';
-            bctx.fillRect(hx, hy, 12, 16);
-            for (var fi2 = 0; fi2 < 4; fi2++) {
-              bctx.fillRect(hx + fi2 * 3, hy - 11 + (fi2 % 2) * 2, 2, 12);
+            bctx.save();
+            var toward = st.windowSide === 'left' ? -1 : 1;
+            var handY = 133 + Math.min(18,st.windowExposure*7) + hiddenFor*40;
+            bctx.globalAlpha = 1-hiddenFor*.8;
+            bctx.translate(ex + dw*.5 + toward*30,handY);
+            bctx.scale(toward,1);
+            var skin=bctx.createLinearGradient(-8,0,10,0);
+            skin.addColorStop(0,'#101619');skin.addColorStop(.42,'#685952');skin.addColorStop(1,'#171d21');
+            bctx.fillStyle=skin;
+            bctx.beginPath();bctx.moveTo(-8,48);bctx.lineTo(-6,11);
+            bctx.bezierCurveTo(-16,-16,11,-14,10,-1);
+            bctx.lineTo(5,15);bctx.lineTo(10,52);bctx.fill();
+            bctx.lineCap='round';
+            for(var finger=0;finger<5;finger++){
+              var root=(finger-2)*3.7;
+              var curl=knock*1.5+Math.max(0,Math.sin(this.elapsedTime*4+finger*.7));
+              var end=[-9,-24,-28,-26,-19][finger]+curl*4;
+              var tipX=root*1.83+(finger===0?-4:0);
+              bctx.strokeStyle='rgba(188,220,223,.19)';
+              bctx.lineWidth=3;
+              bctx.beginPath();bctx.moveTo(tipX,end);bctx.lineTo(tipX+1,end-(handY-129));bctx.stroke();
+              bctx.beginPath();bctx.moveTo(root,finger===0?6:0);bctx.lineTo(root*1.5,end*.6);
+              bctx.lineTo(tipX,end);
+              bctx.lineWidth=4.5;bctx.strokeStyle='#101315';bctx.stroke();
+              bctx.lineWidth=2.5;bctx.strokeStyle='#605353';bctx.stroke();
+              bctx.fillStyle='#aa9d89';bctx.fillRect(tipX-1,end-1,2,3);
             }
+            bctx.restore();
           }
 
           // Stress Cracks on Acoustic Glass if Player Keeps Light ON!
@@ -2103,25 +2518,60 @@
       }
 
       // Authentic Indonesian Studio Sill Props: Gooseneck Mic (left), Yellowed Tape Note, Kopi Tubruk (right)
-      // Gooseneck studio mic silhouette
-      bctx.strokeStyle = '#1b1a18';
-      bctx.lineWidth = 2;
-      bctx.beginPath();
-      bctx.moveTo(28, 182);
-      bctx.quadraticCurveTo(22, 158, 38, 148);
-      bctx.stroke();
-      bctx.fillStyle = '#2e2c2a';
-      bctx.fillRect(36, 144, 8, 6);
-      // Yellowed masking tape cheat-note on sill ("99.6")
-      bctx.fillStyle = '#a8966c';
-      bctx.fillRect(54, 172, 26, 7);
-      bctx.fillStyle = '#2c2218';
-      bctx.fillRect(57, 175, 16, 1);
+      // A copper mesh capsule, suspended in a two-point shock mount.
+      bctx.save();
+      bctx.translate(34,149);bctx.rotate(.32);
+      bctx.lineWidth=2; bctx.strokeStyle='#090d12';
+      bctx.beginPath(); bctx.moveTo(0,12);bctx.quadraticCurveTo(-7,24,4,37);bctx.stroke();
+      bctx.strokeStyle='#5e5148';
+      bctx.beginPath(); bctx.moveTo(-10,1); bctx.bezierCurveTo(-11,20,10,20,10,1); bctx.stroke();
+      var metal=bctx.createLinearGradient(-7,0,7,0);
+      metal.addColorStop(0,'#19181b');metal.addColorStop(.28,'#837667');
+      metal.addColorStop(.63,'#453c39');metal.addColorStop(1,'#131415');
+      bctx.fillStyle=metal; bctx.beginPath(); bctx.roundRect(-7,-16,14,27,6);bctx.fill();
+      bctx.fillStyle='#131418';
+      for(var grille=0;grille<7;grille++) bctx.fillRect(-5,-12+grille*2,10,1);
+      bctx.fillRect(-7,2,14,3);
+      bctx.fillStyle='#ea6037'; bctx.fillRect(1,6,2,2);
+      bctx.restore();
+      bctx.save();bctx.translate(57,163);bctx.rotate(-.06);
+      bctx.fillStyle='#b09a68';bctx.fillRect(0,0,46,16);
+      bctx.fillStyle='#36231c';bctx.font='bold 7px monospace';bctx.textAlign='left';
+      bctx.fillText('104.2 FM',4,10);
+      bctx.fillStyle='rgba(92,67,38,.6)'; bctx.fillRect(16,-2,13,4);bctx.restore();
+      // A previous operator's badge hangs by its broken lanyard.
+      bctx.save();
+      bctx.translate(135,50);bctx.rotate(.15*Math.sin(this.elapsedTime*1.32)*(st.windowState==='idle'?.28:1));
+      bctx.strokeStyle='#321921';bctx.lineWidth=1.6;
+      bctx.beginPath();bctx.moveTo(-7,-6);bctx.lineTo(0,32);bctx.lineTo(5,-7);bctx.stroke();
+      bctx.fillStyle='#16171a';bctx.fillRect(-11,33,23,29);
+      bctx.fillStyle='#9c9279';bctx.fillRect(-10,33,21,26);
+      bctx.fillStyle='#852e27';bctx.fillRect(-10,33,21,5);
+      bctx.fillStyle='#313936';bctx.fillRect(-6,40,12,11);
+      bctx.fillStyle='#a1957b';bctx.beginPath();bctx.ellipse(0,44,2.4,3,.15,0,6.29);bctx.fill();
+      bctx.fillRect(-4,47,8,4);
+      bctx.fillStyle='#211c17';bctx.textAlign='center';bctx.font='bold 5px monospace';
+      bctx.fillText('WAWAN',0,57);
+      if(st.secretUnlocked || st.windowState==='knocking'){
+        bctx.strokeStyle='#68271f';bctx.beginPath();bctx.moveTo(-6,40);bctx.lineTo(5,50);bctx.moveTo(-4,51);bctx.lineTo(5,39);bctx.stroke();
+      }
+      bctx.restore();
       // Glass of Kopi Tubruk (right sill)
       bctx.fillStyle = 'rgba(170, 186, 190, 0.35)';
       bctx.fillRect(202, 163, 12, 14);
       bctx.fillStyle = '#1b110c';
       bctx.fillRect(203, 167, 10, 9);
+
+      // Steam reveals the air moving away from the tapping side of the glass.
+      bctx.save();bctx.lineWidth=.8;
+      for(var vapor=0;vapor<3;vapor++){
+        var steamPhase=(this.elapsedTime*.44+vapor/3)%1;
+        bctx.strokeStyle='rgba(190,199,201,'+(.44*(1-steamPhase))+')';
+        var swaySteam=Math.sin(this.elapsedTime*2+vapor)*3+(st.windowState==='idle'?0:st.windowSide==='left'?6:-6);
+        bctx.beginPath();bctx.moveTo(207+vapor,166-steamPhase*14);
+        bctx.bezierCurveTo(202,155-steamPhase*14,213+swaySteam,153-steamPhase*14,208+swaySteam,145-steamPhase*14);bctx.stroke();
+      }
+      bctx.restore();
 
       // 5. Brushed-Steel Analog Broadcast Console (Y: 180..360)
       if (this.surfaces.steel) {
@@ -2149,9 +2599,9 @@
       }
 
       // Live Waveform
-      var activeTarget = st.hijackState === 'active' ? EMERGENCY_FREQ : st.mainTargetFreq;
+      var activeTarget = this._tuningTarget();
       var dist = Math.abs(st.currentFreq - activeTarget);
-      var locked = dist <= (this.hardMode ? 0.40 : 0.50);
+      var locked = dist <= (st.relay || this.hardMode ? .40001 : .5);
       var nearForbidden = Math.abs(st.currentFreq - 99.9) <= 0.12 || Math.abs(st.currentFreq - 88.8) <= 0.12;
       var onHijack = (st.hijackState === 'active' && !locked && Math.abs(st.currentFreq - st.mainTargetFreq) < 2.3) || nearForbidden;
 
@@ -2173,6 +2623,18 @@
         else bctx.lineTo(wx2, wy2);
       }
       bctx.stroke();
+
+      // On a clean line a second, inverted trace follows the dead caller.
+      if (locked && st.activeCaller && st.activeCaller.data.isGhost && st.activeCaller.vocalHintPlayed) {
+        bctx.strokeStyle = 'rgba(255,121,106,0.8)';
+        bctx.lineWidth = 1;
+        bctx.beginPath();
+        for (var ex = 2; ex < scopeW - 1; ex += 2) {
+          var ey = Math.sin(ex * 0.08 + st.wavePhase) * 6 + Math.sin(ex * 0.42) * 2;
+          bctx.lineTo(scopeX + ex, scopeY + 13 - ey);
+        }
+        bctx.stroke();
+      }
 
       // Analog Warm-Backlit VU Meter (right of scope: X: 174..230, Y: 185..210)
       var vuX = 174, vuY = 185, vuW = 56, vuH = 25;
@@ -2216,7 +2678,11 @@
       bctx.fillStyle = st.hijackState === 'active'
         ? 'rgba(224, 42, 48, 0.56)'
         : (st.hijackState === 'warning' ? 'rgba(224, 42, 48, 0.30)' : 'rgba(72, 224, 138, 0.38)');
-      bctx.fillRect(mainX - 7, dialY + 1, 14, dialH - 2);
+      if (st.relay) {
+        bctx.fillStyle = '#d2a94a';
+        if (!st.relay.connected) bctx.fillRect(freqToX(st.relay.source)-5, dialY+1, 10, dialH-2);
+        else [102.4,106.4].forEach(function (f) { bctx.fillRect(freqToX(f)-5, dialY+1, 10, dialH-2); });
+      } else bctx.fillRect(mainX - 7, dialY + 1, 14, dialH - 2);
 
       // Frequency Scale Ticks
       bctx.fillStyle = '#a48a68';
@@ -2264,7 +2730,7 @@
         var beamPower = st.spotHeld ? 1.52 : (st.lightOn ? 1.05 : 0.34);
         var ambient = this.phase === 'dawn'
           ? lerp(0.28, 0.72, dawnMix)
-          : (st.lightOn ? 0.25 : 0.065);
+          : (st.lightOn ? 0.42 : 0.09);
 
         var panic = this.phase === 'dread' ? 1.0 : clamp(st.tension, 0, 1);
         var chroma = (this.phase === 'dread' || onHijack) ? 2 : (panic > 0.55 ? 1 : 0);
@@ -2327,8 +2793,11 @@
       }
 
       // Target frequency chip
-      var activeTarget = st.hijackState === 'active' ? EMERGENCY_FREQ : st.mainTargetFreq;
-      if (st.hijackState === 'active') {
+      var activeTarget = this._tuningTarget();
+      if (st.relay) {
+        this.dom.targetFreqBadge.textContent = st.relay.connected ? 'PILIH POS' : 'SOS ' + st.relay.source;
+        this.dom.targetFreqBadge.classList.add('emergency');
+      } else if (st.hijackState === 'active') {
         this.dom.targetFreqBadge.textContent = 'DARURAT 104.2';
         this.dom.targetFreqBadge.classList.add('emergency');
       } else {
@@ -2348,9 +2817,12 @@
       this.dom.barSanity.classList.toggle('low', sanPct < 32);
 
       // Tuner readout
-      this.dom.freqReadout.innerHTML = st.currentFreq.toFixed(1) + ' <small>MHz</small>';
+      if (this.lastReadout !== st.currentFreq) {
+        this.lastReadout = st.currentFreq;
+        this.dom.freqReadout.innerHTML = st.currentFreq.toFixed(1) + ' <small>MHz</small>';
+      }
       var dist = Math.abs(st.currentFreq - activeTarget);
-      var locked = dist <= (this.hardMode ? 0.40 : 0.50);
+      var locked = dist <= (st.relay || this.hardMode ? .40001 : .5);
       var nearForbidden = Math.abs(st.currentFreq - 99.9) <= 0.12 || Math.abs(st.currentFreq - 88.8) <= 0.12;
       var tag = this.dom.signalLockTag;
 
@@ -2375,11 +2847,13 @@
         wh.className = 'booth-whisper danger';
         wh.hidden = false;
       } else if (st.windowState === 'knocking' && st.lightOn) {
-        wh.textContent = 'kaca diketuk — matikan lampu studio sekarang.';
+        wh.textContent = 'Ketukan di ' + (st.windowSide === 'left' ? 'kiri' : 'kanan') + ' • matikan lampu! ' +
+          Math.ceil(st.windowMaxExposure-st.windowExposure) + ' dtk';
         wh.className = 'booth-whisper danger';
         wh.hidden = false;
       } else if (st.windowState === 'knocking' && !st.lightOn) {
-        wh.textContent = 'jangan nyalakan lampu... tunggu langkahnya menjauh.';
+        wh.textContent = st.spotHeld ? 'Lepas SOROT KACA. Dia masih bisa melihatmu!' :
+          'Tetap gelap • ' + Math.ceil(st.windowHideRequired - st.windowHideProgress) + ' dtk lagi';
         wh.className = 'booth-whisper';
         wh.hidden = false;
       } else if (st.hijackState === 'active') {

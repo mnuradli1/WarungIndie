@@ -393,10 +393,26 @@ html, body {
   touch-action: none;
 }
 
+#loom {
+  position:absolute;left:4%;width:92%;bottom:calc(100% + 5px);
+  padding:7px;background:#140d11ed;border:1px solid #8b6254;
+  color:#eddbbb;font:11px/1.35 var(--mono);text-align:center;
+}
+#spools {display:flex;gap:4px;margin-top:5px}
+#spools button {flex:1;min-width:0;min-height:43px;font:700 10px var(--mono);
+  border:1px solid #a45c4a;background:#5e2323;color:#ffe6cd;cursor:pointer}
+#spools button[aria-pressed="false"] {border-color:#57706b;background:#182626;color:#c9e7db}
+.room-caption.sewing {bottom:calc(286px + env(safe-area-inset-bottom, 0px))}
+@media(max-height:680px){.room-caption.sewing {bottom:calc(260px + env(safe-area-inset-bottom, 0px))}}
 .room-nav {
   display: flex;
   gap: 6px;
   width: 100%;
+}
+
+.door-pill.echo:not(:disabled) {
+  border-color: #eaa465;
+  box-shadow: inset 0 -3px #c06c39;
 }
 
 .door-pill {

@@ -383,6 +383,7 @@
   }
 
   function updateDrive(speed01, rainLevel, tension, stalled, shoulderAmt) {
+    if (pro && pro.mix) pro.mix.quiet(stalled || speed01 < 0.02);
     currentTension = clamp(tension || 0, 0, 1);
     currentStalled = !!stalled;
     if (!driveActive || !ctx) return;
@@ -520,6 +521,7 @@
   // Mechanical plastic steering-column stalk click
   function playBeamToggle(isHigh) {
     if (!ensureAudio() || muted) return;
+    if (pro) pro.playFoley('radio', 0.19);
     var now = ctx.currentTime;
     var ns = ctx.createBufferSource();
     ns.buffer = noiseBuf;
@@ -604,6 +606,7 @@
 
   function playStarterCrank(step, ignited) {
     if (!ensureAudio() || muted) return;
+    if (pro) pro.playFoley('kunci', 0.18, 0.42);
     var now = ctx.currentTime;
     // Solenoid chug ("ngik-ngik-ngik")
     var o = ctx.createOscillator();
@@ -751,6 +754,7 @@
 
   function playThunder() {
     if (!ensureAudio() || muted) return;
+    if (pro) pro.playFoley('petir', 0.28, -1);
     var now = ctx.currentTime;
     var ns = ctx.createBufferSource();
     ns.buffer = noiseBuf;

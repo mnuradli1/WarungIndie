@@ -267,6 +267,7 @@
     }
 
     setCrickets(enabled) {
+      if (this.pro && this.pro.mix) this.pro.mix.quiet(!enabled);
       this.cricketsOn = !!enabled;
       this._updateRainLevel();
     }
@@ -498,6 +499,7 @@
     // Padlock heavy brass shackle release + chain clink
     playPadlockOpen() {
       if (!this.ctx) return;
+      if (this.pro) this.pro.playFoley('kunci', 0.31);
       var now = this.ctx.currentTime;
       [0, 0.08, 0.19, 0.31].forEach((off, idx) => {
         var t = now + off;
@@ -518,6 +520,7 @@
     // Soft glass wiping friction foley
     playWipeRustle() {
       if (!this.ctx || this.muted) return;
+      if (this.pro) this.pro.playFoley('kain', 0.07, 0, 1.35);
       var now = this.ctx.currentTime;
       var ns = this.ctx.createBufferSource();
       ns.buffer = this.noiseBuf;
@@ -876,6 +879,7 @@
 
     playDoorScratch(pan) {
       if (!this.ctx) return;
+      if (this.pro) this.pro.playFoley('gesek', 0.1, pan, 1.14);
       var now = this.ctx.currentTime;
       var dest = this._makeSpatial(pan || 0, -0.35);
       for (var i = 0; i < 3; i++) {

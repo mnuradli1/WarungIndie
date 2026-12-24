@@ -340,68 +340,14 @@
     ctx.arc(0, -4, 78, 0, Math.PI * 2);
     ctx.fill();
 
-    // Helper: sunken asymmetrical uncanny face (80% in shadow!)
-    function drawUncannyFace(fx, fy, fw, fh, paleTone, openMouth, eyeGlow) {
-      // Asymmetrical gaunt skull contour
-      ctx.save();
-      ctx.translate(fx, fy);
-      var faceG = ctx.createRadialGradient(-fw * 0.14, -fh * 0.2, fw * 0.08, 0, 0, fh * 0.85);
-      faceG.addColorStop(0, paleTone || 'rgba(176, 182, 178, 0.85)');
-      faceG.addColorStop(0.55, 'rgba(58, 62, 64, 0.62)');
-      faceG.addColorStop(1, 'rgba(4, 4, 7, 0.96)');
-      ctx.fillStyle = faceG;
-      ctx.beginPath();
-      ctx.moveTo(0, -fh * 0.58);
-      ctx.bezierCurveTo(fw * 0.54, -fh * 0.52, fw * 0.52, fh * 0.18, fw * 0.24, fh * 0.56);
-      ctx.quadraticCurveTo(0, fh * 0.72, -fw * 0.28, fh * 0.52);
-      ctx.bezierCurveTo(-fw * 0.55, fh * 0.12, -fw * 0.5, -fh * 0.5, 0, -fh * 0.58);
-      ctx.fill();
-
-      // Deep gaunt cheek hollows
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
-      ctx.beginPath();
-      ctx.ellipse(-fw * 0.24, fh * 0.14, fw * 0.14, fh * 0.2, 0.25, 0, Math.PI * 2);
-      ctx.ellipse(fw * 0.26, fh * 0.16, fw * 0.13, fh * 0.19, -0.2, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Sunken asymmetrical eye sockets (deep dark concavities, NOT cartoon circles)
-      ctx.fillStyle = '#020204';
-      ctx.beginPath();
-      ctx.ellipse(-fw * 0.2, -fh * 0.07, fw * 0.15, fh * 0.13, -0.18, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(fw * 0.21, -fh * 0.04, fw * 0.14, fh * 0.15, 0.12, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Faint cold specular eye pinpricks (deep inside dark sockets)
-      if (vis > 0.32 && eyeGlow !== false) {
-        var flicker = 0.6 + 0.4 * Math.sin(ut * 19.3);
-        ctx.fillStyle = o.eyeColor || ('rgba(220, 236, 232, ' + (0.72 * flicker).toFixed(2) + ')');
-        ctx.fillRect(-fw * 0.21, -fh * 0.08, 1.8, 1.8);
-        ctx.fillRect(fw * 0.20, -fh * 0.05, 1.8, 1.8);
-      }
-
-      // Shadowed nasal slit
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
-      ctx.beginPath();
-      ctx.moveTo(-1.5, fh * 0.05);
-      ctx.lineTo(1.5, fh * 0.05);
-      ctx.lineTo(2.4, fh * 0.19);
-      ctx.lineTo(-2.4, fh * 0.19);
-      ctx.fill();
-
-      // Uncanny mouth: stretched hollow void or crooked silent slit
-      ctx.fillStyle = '#020103';
-      ctx.beginPath();
-      if (openMouth) {
-        ctx.ellipse(0, fh * 0.36, fw * 0.22, fh * 0.22, 0.06, 0, Math.PI * 2);
-      } else {
-        ctx.moveTo(-fw * 0.24, fh * 0.34);
-        ctx.quadraticCurveTo(0, fh * 0.42, fw * 0.25, fh * 0.31);
-        ctx.quadraticCurveTo(0, fh * 0.37, -fw * 0.24, fh * 0.34);
-      }
-      ctx.fill();
-      ctx.restore();
+    function drawUncannyFace(fx, fy, fw, fh, openMouth) {
+      var portraits = global.HorrorArtisanal;
+      if (!portraits) return;
+      var name = { morgue_face:'corpse', upside_down:'old_woman', hooded_entity:'genderuwo',
+        peeker_face:'closeup', train_reflection:'corpse', shadow_tall:'shadow' }[kind] || kind;
+      var pose = openMouth ? 2 : (Math.sin(ut*2.8) > 0.8 ? 1 : 0);
+      var sprite = portraits.bakePortrait(name, pose, { w: 160, h: 200 });
+      ctx.drawImage(sprite, fx-fw*0.88, fy-fh*0.76, fw*1.76, fh*1.76);
     }
 
     if (kind === 'pocong') {
@@ -443,7 +389,7 @@
       ctx.fillStyle = 'rgba(28, 20, 12, 0.45)';
       ctx.fillRect(-12, 24, 24, 28);
       // Hollow darkened face opening
-      drawUncannyFace(0, -34, 20, 25, 'rgba(126, 124, 114, 0.8)', !!o.scream);
+      drawUncannyFace(0, -34, 20, 25, !!o.scream);
 
     } else if (kind === 'kuntilanak') {
       // Flowing ragged soiled white gown
@@ -460,7 +406,7 @@
       ctx.closePath();
       ctx.fill();
       // Pale gaunt face partially drowned in wild dark hair
-      drawUncannyFace(0, -38, 22, 28, 'rgba(182, 192, 196, 0.85)', !!o.scream);
+      drawUncannyFace(0, -38, 22, 28, !!o.scream);
       // Long tangled irregular dark hair curtains
       ctx.fillStyle = 'rgba(3, 3, 6, 0.94)';
       ctx.beginPath();
@@ -495,7 +441,7 @@
       ctx.quadraticCurveTo(18, -10, 34, -46);
       ctx.closePath();
       ctx.fill();
-      drawUncannyFace(0, 20, 23, 29, 'rgba(156, 162, 168, 0.82)', true);
+      drawUncannyFace(0, 20, 23, 29, true);
       ctx.restore();
       // Tangled hair hanging downward below inverted head
       ctx.strokeStyle = 'rgba(3, 3, 6, 0.9)';
@@ -509,20 +455,7 @@
 
     } else if (kind === 'peeker_face' || kind === 'morgue_face' || kind === 'train_reflection') {
       // Close-up eerie shadowed face + long gripping fingers
-      var pTone = kind === 'train_reflection' ? 'rgba(160, 186, 198, 0.72)' : 'rgba(174, 180, 174, 0.85)';
-      drawUncannyFace(0, -4, 30, 38, pTone, !!o.scream || kind === 'train_reflection');
-      // Messy dark hair shadow frame
-      ctx.fillStyle = 'rgba(3, 3, 6, 0.88)';
-      ctx.beginPath();
-      ctx.arc(0, -12, 24, Math.PI * 0.92, Math.PI * 2.08);
-      ctx.lineTo(26, 16);
-      ctx.lineTo(16, 6);
-      ctx.lineTo(14, -14);
-      ctx.lineTo(-14, -14);
-      ctx.lineTo(-16, 8);
-      ctx.lineTo(-26, 18);
-      ctx.closePath();
-      ctx.fill();
+      drawUncannyFace(0, -4, 39, 49, !!o.scream || kind === 'train_reflection');
       if (o.hands) {
         // Bony pale fingers gripping edge
         ctx.strokeStyle = 'rgba(160, 166, 160, 0.72)';
@@ -560,7 +493,7 @@
       ctx.fill();
       // Faint recessed pale chin/cheekbones only when agitated
       if (o.agitated) {
-        drawUncannyFace(0, -24, 18, 22, 'rgba(128, 92, 76, 0.42)', true, false);
+        drawUncannyFace(0, -24, 18, 22, true);
       }
       // Candlelight pinprick reflections in sunken eyes
       var flick = 0.7 + 0.3 * Math.sin(ut * 15.1);
@@ -582,7 +515,7 @@
       ctx.lineTo(-20, -20);
       ctx.closePath();
       ctx.fill();
-      drawUncannyFace(0, -44, 16, 22, 'rgba(110, 114, 120, 0.48)', !!o.scream);
+      drawUncannyFace(0, -44, 16, 22, !!o.scream);
     }
 
     ctx.restore();
@@ -614,6 +547,7 @@
     var scCanvas = scareOverlayEl.firstChild;
     var sctx = scCanvas.getContext('2d');
     scareOverlayEl.style.display = 'flex';
+    var still = global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var start = performance.now();
 
     function frame(now) {
@@ -625,25 +559,25 @@
       }
       var p = elapsed / duration;
       var step = Math.floor(elapsed / 85); // ~11 FPS brutal stutter
-      var invert = (step === 1 || step === 4);
+      var invert = !still && step === 4;
 
       sctx.save();
       sctx.fillStyle = invert ? '#dcd6ce' : '#030104';
       sctx.fillRect(0, 0, 240, 380);
 
       // Zoom lunge & violent shake
-      var zoom = 2.6 + p * 1.9;
-      var sx = (Math.sin(step * 13.7) * 14);
-      var sy = (Math.cos(step * 19.1) * 12);
+      var zoom = still ? 3 : 2.6 + p * 1.9;
+      var sx = still ? 0 : (Math.sin(step * 13.7) * 14);
+      var sy = still ? 0 : (Math.cos(step * 19.1) * 12);
 
       // RGB chromatic ghost copies
       sctx.globalAlpha = 0.45;
       drawChiaroscuroGhost(sctx, 120 + sx - 7, 195 + sy, zoom, kind, elapsed * 0.001, 0.9, {
-        scream: true, hands: true, eyeColor: '#ff1e2d', fps: 12, jitter: 2.5
+        scream: true, hands: true, eyeColor: '#ff1e2d', fps: 12, jitter: still ? 0.01 : 2.5
       });
       sctx.globalAlpha = 1;
       drawChiaroscuroGhost(sctx, 120 + sx, 195 + sy, zoom, kind, elapsed * 0.001, 1, {
-        scream: true, hands: true, eyeColor: invert ? '#000' : '#ff3344', fps: 12, jitter: 2.5
+        scream: true, hands: true, eyeColor: invert ? '#000' : '#ff3344', fps: 12, jitter: still ? 0.01 : 2.5
       });
 
       if (invert) {

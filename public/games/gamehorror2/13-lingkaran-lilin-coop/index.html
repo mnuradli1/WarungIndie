@@ -97,6 +97,7 @@
             <p id="secret-whisper-text" class="rw-text">jangan menoleh ke belakang bahu kirimu sampai giliranmu selesai.</p>
           </div>
 
+          <div class="word-ring" id="private-words"></div>
           <!-- Private Seer Aura Vision -->
           <div id="secret-vision-box" class="secret-vision-box" aria-live="polite" hidden></div>
 
@@ -110,6 +111,13 @@
             </div>
           </div>
 
+          <label id="claim-box" class="word-ring">Alibi yang dibacakan saat diskusi
+            <select id="public-alibi">
+              <option value="auto">Sesuai jejak tangan</option>
+              <option value="0">Menjaga utara</option><option value="1">Menjaga timur</option>
+              <option value="2">Menjaga selatan</option><option value="mat">Tetap di tikar</option>
+            </select>
+          </label>
           <button id="btn-pass-next" class="btn-enter compact" type="button" disabled>
             TIUP &amp; AKHIRI GILIRAN
           </button>
@@ -173,6 +181,8 @@
 
           <div id="vote-clue-summary" class="vote-clue-summary"></div>
 
+          <details id="ledger" class="word-ring"><summary>Alibi tertulis</summary><div id="ledger-list"></div><div id="interview" aria-live="polite"></div></details>
+          <div class="word-ring" id="whisper-case"></div>
           <!-- Solo Bot Whispers -->
           <div id="bot-chat-box" class="bot-chat-box" hidden>
             <div class="mono-prompt">bisikan di sekitar tikar:</div>
@@ -272,11 +282,15 @@
             </div>
             <div class="help-item warm">
               <span class="help-tag">PENYINTAS</span>
-              <p>jaga lilin agar tidak padam, baca doa untuk memancing arah kursi sosok, dan tahan api saat angin dingin lewat.</p>
+              <p>jaga lilin agar tidak padam, baca doa untuk menandai kursi yang bersih dengan lingkaran hijau, dan tahan api saat angin dingin lewat.</p>
             </div>
             <ul class="pantangan-list">
               <li>jangan intip layar saat ponsel di tangan temanmu.</li>
               <li>saat angin dingin menyapu lingkaran, tahan tombol api dengan tenang.</li>
+              <li>Di buku alibi, desak satu saksi setiap malam. Bandingkan jawabannya dengan jejak lilin dan keterangan teman. Orang yang mengaku di tempat sama belum tentu bersalah. Dalam putaran lanjutan, ikuti arah panah terbalik.</li>
+              <li>Juru tulis memeriksa jejak satu tangan. Perantara membersihkan sumbu yang diberi minyak hitam. Mulai empat pemain, keduanya ikut duduk.</li>
+              <li>Alibi otomatis menyebut lokasi tangan, bukan peran. Boleh berbohong. Jika kesurupan, pilih alibi untuk menutupi sabotase. Penjagaan atau pembersihan bisa menyelamatkan sumbu sebelum malam berikutnya.</li>
+              <li>hafalkan dua kata rahasia. saat diskusi, cocokkan kata kirim dengan kata dengar kursi berikutnya untuk menemukan pasangan tersangka.</li>
               <li>usir yang kesurupan sebelum lilin ketiga padam.</li>
             </ul>
           </div>
@@ -327,13 +341,19 @@
 
   <!-- Shared Engines First, Including HorrorArtisanal Before game.js -->
   <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/knocks.js" defer></script>
+  <script src="../shared/audio/lilin.js" defer></script>
+  <script src="../shared/audio/foley.js" defer></script>
+  <script src="../shared/audio/presence.js" defer></script>
+  <script src="../shared/soundscape.js" data-presence="sendi" data-volume="0.39" data-rate="1.02" data-cutoff="5100" data-clips="korek lilinPadam" defer></script>
   <script src="../shared/horror-audio-pro.js" defer></script>
   <script src="../shared/horror-mic.js" defer></script>
   <script src="../shared/horror-gyro.js" defer></script>
   <script src="../shared/horror-share.js" defer></script>
   <script src="../shared/warungindie-sdk.js" defer></script>
-  <script src="../shared/horror-artisanal.js" defer></script>
+  <script src="../shared/horror-artisanal.js" data-encounter="13" defer></script>
   <script src="audio.js" defer></script>
+  <script src="../shared/events.js" data-title="13" defer></script>
   <script src="game.js" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>

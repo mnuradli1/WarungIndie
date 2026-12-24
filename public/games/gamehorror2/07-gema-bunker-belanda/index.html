@@ -8,13 +8,19 @@
   <title>GEMA — Bunker Belanda 1942</title>
   <link rel="stylesheet" href="style.css">
   <script src="../shared/horror-fx.js" defer></script>
+  <script src="../shared/knocks.js" defer></script>
+  <script src="../shared/audio/bunker.js" defer></script>
+  <script src="../shared/audio/foley.js" defer></script>
+  <script src="../shared/audio/presence.js" defer></script>
+  <script src="../shared/soundscape.js" data-presence="seret" data-volume="0.26" data-rate="0.93" data-cutoff="5300" data-clips="gesek kertas kunci" defer></script>
   <script src="../shared/horror-audio-pro.js" defer></script>
   <script src="../shared/horror-mic.js" defer></script>
   <script src="../shared/horror-gyro.js" defer></script>
-  <script src="../shared/horror-artisanal.js" defer></script>
+  <script src="../shared/horror-artisanal.js" data-encounter="7" defer></script>
   <script src="../shared/horror-share.js" defer></script>
   <script src="../shared/warungindie-sdk.js" defer></script>
   <script src="audio.js" defer></script>
+  <script src="../shared/events.js" data-title="07" defer></script>
   <script src="game.js" defer></script>
   <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
@@ -67,6 +73,13 @@
         <span id="stealth-text">tahan napas...</span>
         <span class="breath-track"><span id="breath-fill" class="breath-fill"></span></span>
       </div>
+
+      <aside id="wire-panel" hidden>
+        <div id="wire-reading" aria-live="off"></div>
+        <div id="floor-reading"></div>
+        <button id="pump" type="button" hidden></button>
+        <button id="wire-join" type="button" hidden>SAMBUNG TELEPON [R]</button>
+      </aside>
 
       <!-- Subtle Inner Thought / Acoustic Whisper -->
       <div id="whisper-box" class="whisper-box" hidden aria-live="polite">
@@ -161,10 +174,12 @@
         </div>
 
         <div class="tactic-note">
-          <div><strong>tepuk pelan</strong> — lihat dinding terdekat tanpa menariknya dari jauh.</div>
-          <div><strong>gema keras</strong> — pindai lorong luas, tapi ia langsung mengejar titik suaramu.</div>
+          <div><strong>tepuk pelan</strong> — lihat dinding terdekat. periksa dua denting gema palsu dengan tepukan. di NG+ tepuk dekat tiap kunci untuk mengambilnya.</div>
+          <div><strong>gema keras</strong> — busur emas menunjukkan arah kunci terdekat. ia juga mendengar gemamu.</div>
+          <div><strong>jalur air</strong> — di kisi besi, bunyi langkah lebih jauh. di air, napas lebih cepat habis. cari pompa di tengah untuk membuka jalur sumur. putar dengan F. bawa dua kunci (dan dua arsip di mimpi buruk).</div>
+          <div><strong>telepon lapangan</strong> — dekati tanda TEL, lalu sambung dua pesawat untuk melacak pemburu. bunyi sambungan bisa memancingnya memutus kabel.</div>
           <div><strong>batu</strong> — lempar ke arah hadapmu untuk mengecoh langkahnya.</div>
-          <div><strong>tahan napas</strong> — diam membeku atau merayap pelan saat radar tepi memerah.</div>
+          <div><strong>tahan napas</strong> — redam ketiga kunci saat memungutnya. untuk lolos tanpa jejak, batasi gema keras hingga dua kali.</div>
         </div>
 
         <button id="btn-quit" class="minimal-btn" type="button">Kembali ke Layar Awal</button>

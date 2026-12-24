@@ -54,9 +54,9 @@
   var CARRIAGE_LOGS = {
     6: '00:40 — terbangun di gerbong 06. kaca basah, papan led hanya berputar antara manggarai dan stasiun kosong.',
     5: '00:52 — ada sobekan karcis tahun 1998 terselip di bawah bangku prioritas. tintanya masih lembap.',
-    4: '01:08 — pengumuman masinis terdengar seperti rekaman diputar terbalik. semua penumpang menunduk diam.',
+    4: '01:08 — masinis membacakan nama korban kecelakaan 1998. namaku disebut terakhir.',
     3: '01:24 — melewati stasiun kota, tapi lampu peron mati semua. orang-orang di luar hanya berdiri menatap gerbong.',
-    2: '01:41 — pintu penghubung ke lokomotif dingin sekali. bau solar bercampur tanah basah dari celah besi.',
+    2: '01:41 — di balik karcis ada tulisan tangan Ibu. “kali ini, tarik remnya.”',
     1: '01:55 — ruang masinis kosong. kaca depan dingin, dan rem darurat terkunci sampai terowongan terakhir lewat.'
   };
 
@@ -91,7 +91,9 @@
   var ENDINGS_META = [
     { id: 'fajar_selamat',  label: 'peron subuh' },
     { id: 'pengamat_jernih', label: 'saksi 1998' },
-    { id: 'ekstrem_tembus', label: 'lintas ekstrem' }
+    { id: 'ekstrem_tembus', label: 'lintas ekstrem' },
+    { id: 'karcis_ibu', label: 'karcis ibu' },
+    { id: 'surat_terakhir', label: 'surat terakhir' }
   ];
 
   // ==================== PERSISTENCE (100% Hub Compatible) ====================
@@ -441,6 +443,13 @@
 
   function showScreen(name) {
     state.screen = name;
+    if (name !== 'game') window.Malam?.end();
+    if (name !== 'game') {
+      state.past=null;
+      state.identity=null;
+      identityPanel.hidden=true;
+    }
+    syncTicket();
     if (dom['screen-start']) dom['screen-start'].hidden = (name !== 'start');
     if (dom['hud-top']) dom['hud-top'].hidden = (name !== 'game' || state.scarePhase !== 'none');
     if (dom['control-deck']) dom['control-deck'].hidden = (name !== 'game' || state.scarePhase !== 'none');
@@ -461,6 +470,7 @@
     for (var i = 0; i < state.discoveredLogs.length; i++) {
       var g = state.discoveredLogs[i];
       var text = CARRIAGE_LOGS[g];
+      if (state.archive?.[g]) text += ' ' + state.archive[g].note;
       if (!text) continue;
       var div = document.createElement('div');
       div.className = 'cn-log-item';
@@ -515,6 +525,7 @@
   }
 
   function updateHUD() {
+    syncTicket();
     var san = Math.max(0, Math.min(100, Math.round(state.sanity)));
     var br = Math.max(0, Math.min(100, Math.round(state.breath)));
 
@@ -603,23 +614,24 @@
       }
       if (dom['brake-bar']) dom['brake-bar'].style.width = state.brakeProgress + '%';
     } else {
-      var spotted = hasSpottedAnomaly();
+      var partial = state.hardMode && hasSpottedAnomaly() && state.anomalies.some(function (a) { return !a.spotted; });
+      var spotted = hasSpottedAnomaly() && !partial;
       if (dom['btn-wait-station']) {
         dom['btn-wait-station'].disabled = lockActions;
         dom['btn-wait-station'].classList.toggle('suggested', spotted && !lockActions);
       }
       if (dom['btn-station-label']) dom['btn-station-label'].textContent = spotted ? 'USIR DI STASIUN' : 'TUNGGU STASIUN';
-      if (dom['btn-station-sub']) dom['btn-station-sub'].textContent = spotted ? 'turunkan entitas' : 'bila ada entitas';
+      if (dom['btn-station-sub']) dom['btn-station-sub'].textContent = partial ? 'tandai satu lagi' : spotted ? 'turunkan entitas' : 'bila ada entitas';
 
       if (dom['btn-advance']) {
         dom['btn-advance'].disabled = lockActions;
         dom['btn-advance'].classList.remove('brake-mode');
-        dom['btn-advance'].classList.toggle('ready-safe', state.anomalies.length === 0 && !lockActions);
+        dom['btn-advance'].classList.toggle('ready-safe', state.clearedAtStation && !lockActions);
       }
       if (dom['ico-advance']) dom['ico-advance'].hidden = false;
       if (dom['ico-brake']) dom['ico-brake'].hidden = true;
       if (dom['btn-advance-label']) dom['btn-advance-label'].textContent = state.carriage === 2 ? 'KE LOKOMOTIF' : 'PINDAH GERBONG';
-      if (dom['btn-advance-kicker']) dom['btn-advance-kicker'].textContent = state.anomalies.length === 0 ? 'gerbong bersih' : 'bila aman';
+      if (dom['btn-advance-kicker']) dom['btn-advance-kicker'].textContent = state.clearedAtStation ? 'gerbong bersih' : 'bila aman';
       if (dom['brake-bar']) dom['brake-bar'].style.width = '0%';
     }
 
@@ -642,8 +654,395 @@
     return arr[Math.floor(Math.random() * arr.length)];
   }
 
+  var ticketNames = ['A • kiri','B • tengah','C • kanan'];
+  var ticketClues = [
+    'satu kursi di kiri B', 'di antara A dan C', 'satu kursi di kanan B'
+  ];
+  var ticketCase = document.getElementById('ticket-case');
+  var ticketToggle = document.getElementById('ticket-open');
+  var ticketButtons = ticketCase.querySelectorAll('[data-tear]');
+
+  var histories = {
+    5: {
+      year:1998, name:'Ratih', place:'Bagasi pos', labels:['Kunci','Peti','Sinyal'],
+      order:[0,1,2], notes:[
+        '“Saya Ratih, petugas pos. Anakku terkunci di bagasi. Ambil yang tergantung di dekat pintu itu, Mas.”',
+        'Kunci itu masih hangat. “Anak saya tertidur di tempat kami menyimpan kantong surat. Buka, Mas!”',
+        'Di balik tutup peti, seorang anak terbatuk. “Beri tanda ke penjaga peron. Suruh dia menghentikan kereta!”'
+      ],
+      alive:'Ratih turun sambil menggendong anaknya. Pada foto dinas yang tadi kosong muncul dua wajah.',
+      lost:'Di ujung peron, Ratih masih mengetuk dari dalam peti. Anaknya tak pernah tercatat naik.'
+    },
+    3: {
+      year:2008, name:'Bayu', place:'Gerbong ukur', labels:['Arsip','Telepon','Sekring'],
+      order:[2,0,1], notes:[
+        '“Bayu, teknisi jalur. Sepuluh tahun saya mencari Ibu. Tolong hidupkan listrik di panel itu.”',
+        'Monitor menyala. “Cari berkas keberangkatan tahun 1998. Saya mau tahu siapa yang menghapus nama Ibu.”',
+        'Selembar manifes memuat nomor rumah Ratih. “Coba hubungi. Kalau dia angkat, biarkan saya bicara.”'
+      ],
+      alive:'Bayu memutar nomor itu. Di seberang sana terdengar bunyi sendok beradu dengan cangkir.',
+      lost:'Bayu mendekap gagang telepon. Dengung di ujung kabel berubah jadi derit roda kereta.'
+    }
+  };
+  var eraOpen = document.getElementById('era-open');
+  var eraControls = document.getElementById('era-controls');
+  var eraObjects = document.getElementById('era-objects');
+  var eraStory = document.getElementById('era-story');
+
+  var identityPanel=document.getElementById('identity-check');
+  var identityButtons=identityPanel.querySelectorAll('[data-face]');
+  var identityCompare=document.getElementById('identity-compare');
+  var seatLetters=['A','B','C'];
+  function inspectManifest() {
+    var archive=state.journey;
+    var names=['Sulastri','Darto','Murni','Rizal','Laras','Kusno'];
+    var start=Math.floor(Math.random()*names.length);
+    var list=state.passengers.map(function(p,i) {return names[(start+i)%names.length];});
+    // It sits where we last looked for Mother's ticket, then borrows the
+    // identity of the passenger we most often accused.
+    var thief=archive.lastTicket>=0 ? archive.lastTicket : Math.floor(Math.random()*3);
+    if (archive.lastThief===thief) thief=(thief+1)%3;
+    var candidates=[0,1,2].filter(function(i){return i!==thief;});
+    var donor=candidates.sort(function(a,b){return archive.taps[b]-archive.taps[a];})[0];
+    if (archive.taps[candidates[0]]===archive.taps[candidates[1]]) donor=pickRandom(candidates);
+    var time=(state.nightmare?13:state.hardMode?18:25)-Math.round((window.Malam?.pressure||0)*3);
+    state.identity={list:list,thief:thief,donor:donor,checking:false,second:false,
+      time:time,elapsed:0,warning:'', snapshots:state.passengers.map(function(p){
+        return Object.assign({},p,{present:true,anomalyType:null});
+      })};
+    archive.lastThief=thief;
+    state.reflectMode=true;
+    state.reflectBlend=1;
+    state.targetPanX=state.panX=0;
+    identityPanel.hidden=false;
+    paintManifest();
+    tickManifest(0);
+  }
+
+  function paintManifest() {
+    var m=state.identity;
+    document.getElementById('identity-story').textContent=m.warning + (m.checking ?
+      'Daftar saat naik. Ingat urutannya sebelum kembali ke kaca.' :
+      m.second ? 'Sekarang cari pemilik asli nama yang tadi dicuri.' :
+      'Dua orang menjawab dengan nama yang sama. Siapa yang memakai nama orang lain?');
+    identityButtons.forEach(function(button,i) {
+      button.disabled=m.checking;
+      button.textContent=seatLetters[i]+' • '+m.list[!m.checking && i===m.thief ? m.donor : i];
+    });
+    identityCompare.textContent=m.checking ? 'Kembali ke kaca' : 'Buka daftar asli';
+  }
+
+  function chooseManifest(i) {
+    var m=state.identity;
+    if (!m || m.checking || state.paused) return;
+    state.journey.taps[i]++;
+    if (i !== (m.second ? m.donor : m.thief)) {
+      state.sanity=Math.max(0,state.sanity-12);
+      state.mistakesMade++;
+      state.journey.falseNames++;
+      m.warning='Salah orang. −12 tenang. ';
+      m.shock=.65;
+      if (global.TrainAudio) global.TrainAudio.playGlassKnock(SEATS[i].pan);
+      if (!state.sanity) return failManifest();
+      paintManifest();
+    } else if (state.plus && !m.second) {
+      m.second=true;
+      m.warning='';
+      paintManifest();
+    } else {
+      state.journey.caught.push(m.list[m.thief]);
+      state.journey.checked=state.carriage;
+      state.identity=null;
+      identityPanel.hidden=true;
+      state.reflectMode=false;
+      handleAdvance();
+    }
+  }
+
+  function failManifest() {
+    state.identity=null;
+    identityPanel.hidden=true;
+    triggerFatalScare('old_woman','Namamu dipinjam','Petugas memanggil namamu. Dua orang sekaligus berdiri.',
+      'Bandingkan kursi A, B, C di kaca dan daftar asli. Cari penumpang yang berganti nama.');
+  }
+
+  function tickManifest(dt) {
+    var m=state.identity;
+    state.time+=dt;
+    m.time-=dt;
+    m.elapsed+=dt;
+    m.shock=Math.max(0,(m.shock||0)-dt);
+    if (m.time<=0) return failManifest();
+    if (Math.ceil(m.time)!==m.last) {
+      m.last=Math.ceil(m.time);
+      document.getElementById('identity-clock').textContent='PEMERIKSAAN 0'+state.carriage+' • '+m.last+' dtk';
+    }
+  }
+
+  function syncHistory() {
+    var record = histories[state.carriage];
+    eraControls.hidden = !state.past || state.screen !== 'game';
+    eraOpen.hidden = !record || !state.archive || state.screen !== 'game' || !!state.past ||
+      state.tunnelState !== 'open' || state.transitionLock || state.isDucking ||
+      state.scarePhase !== 'none' || !!state.archive[state.carriage];
+    if (!eraOpen.hidden && eraOpen.dataset.year !== String(record.year)) {
+      eraOpen.dataset.year = record.year;
+      eraOpen.textContent = 'MANIFES ' + record.year + ' • ' + record.name;
+    }
+  }
+
+  function enterHistory() {
+    if (state.paused || eraOpen.hidden || state.past || state.jumpscareFlash > .15) return;
+    var record = histories[state.carriage];
+    state.reflectMode = false;
+    state.reflectBlend = 0;
+    state.past = { record:record, step:0, time:state.nightmare ? 16 : state.hardMode ? 23 : 34,
+      order:record.labels.map(function (_,i) { return i; }), misses:0 };
+    var shift = Math.floor(Math.random()*3);
+    state.past.order.push.apply(state.past.order,state.past.order.splice(0,shift));
+    eraStory.textContent = record.notes[0];
+    eraObjects.textContent = '';
+    state.past.order.forEach(function (obj,i) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = record.labels[obj];
+      button.onclick = function () { touchEvidence(i); };
+      eraObjects.appendChild(button);
+    });
+    syncHistory();
+    tickHistory(0);
+  }
+
+  function touchEvidence(i) {
+    var p = state.past;
+    if (!p || state.paused || !eraObjects.children[i] || eraObjects.children[i].disabled) return;
+    if (p.order[i] !== p.record.order[p.step]) {
+      p.misses++;
+      p.time -= state.nightmare ? 6 : 4;
+      eraStory.textContent = 'Ada yang mendahuluimu. −' + (state.nightmare ? 6 : 4) + ' detik. ' + p.record.notes[p.step];
+      tickHistory(0);
+      return;
+    }
+    eraObjects.children[i].disabled = true;
+    eraObjects.children[i].textContent += ' ✓';
+    p.step++;
+    if (p.step === 3) return finishHistory(true);
+    eraStory.textContent = p.record.notes[p.step];
+    if (p.record.year === 2008 && p.step === 2 && state.archive[5]?.safe)
+      eraStory.textContent = 'Di manifes tertulis “Ratih dan Bayu, turun bersama”. Nomor rumahnya masih jelas. “Telepon Ibu, Mas.”';
+  }
+
+  function tickHistory(dt) {
+    var p = state.past;
+    p.time -= dt;
+    state.time += dt;
+    var sec = Math.ceil(p.time);
+    if (p.shown !== sec) {
+      p.shown = sec;
+      document.getElementById('era-time').textContent = p.record.place + ' • ' + p.record.year + ' • ' + sec + ' dtk';
+    }
+    if (sec <= 0) finishHistory(false);
+  }
+
+  function finishHistory(safe) {
+    var p = state.past;
+    if (!p || state.paused) return;
+    var record = p.record;
+    var note = safe ? record.alive : record.lost;
+    if (record.year === 2008 && safe) note += state.archive[5]?.safe ?
+      ' “Bayu, pulanglah. Ibu sudah bikin teh.”' : ' “Nomor ini sudah tidak dipakai sejak November 1998.”';
+    state.archive[state.carriage] = {safe:safe, note:note};
+    state.past = null;
+    if (safe) {
+      state.sanity = Math.min(100,state.sanity+10);
+      state.tunnelTimer += 6;
+      state.anomalies.forEach(function (a) {
+        if (!a.spotted) state.anomaliesSpotted++;
+        a.spotted = true;
+      });
+      setStatusText(state.anomalies.length ? 'Jejak mereka terlihat. Usir di stasiun.' : 'Tak ada lagi yang tertinggal. Pindah gerbong.');
+    } else {
+      state.ticket.disturbances++;
+      state.sanity = Math.max(0,state.sanity-15);
+      state.fakeoutWindowIdx = 1;
+      state.fakeoutTimer = 2;
+      if (!state.sanity) triggerFatalScare('corpse','Namamu dicoret',note,'Ikuti kesaksian penumpang sesuai urutan.');
+    }
+    renderLogEntries();
+    showBanner(note,safe?'safe':'danger',5);
+    updateHUD();
+  }
+
+  function drawHistory(g) {
+    var p = state.past, old = p.record.year === 1998;
+    var flicker = .93 + Math.sin(state.time*22)*.05;
+    g.save();
+    g.fillStyle = '#090907';
+    g.fillRect(0,0,W,H);
+    g.globalAlpha = flicker;
+    var light = g.createRadialGradient(120,76,2,120,130,155);
+    light.addColorStop(0,old?'#936a38':'#60918e');
+    light.addColorStop(1,'#100f0e');
+    g.fillStyle = light;
+    g.fillRect(0,0,W,H);
+    for (var x=0;x<W;x+=17) {
+      g.fillStyle = '#120e0c88'; g.fillRect(x,8,2,260);
+      g.fillStyle = '#d7bd8744'; g.fillRect(x+2,8,1,260);
+    }
+    g.fillStyle='#171411';g.fillRect(14,42,212,74);
+    g.fillStyle='#090d10';g.fillRect(20,47,200,64);
+    for (var lamp=0;lamp<4;lamp++) {
+      var lx = 20+(lamp*50+state.time*39)%184;
+      g.fillStyle=old?'#e0bf76':'#78b7bc';g.fillRect(lx,58,9,2);
+    }
+    if (HA) {
+      var face = p.face || (p.face = HA.bakePortrait(old?'kuntilanak':'corpse',0,{w:96,h:124}));
+      var size = Math.min(95,36 + p.misses*13 + Math.max(0,16-p.time)*3);
+      g.save();g.beginPath();g.rect(20,47,200,64);g.clip();
+      g.globalAlpha = Math.min(.95,.38+p.misses*.21);
+      g.drawImage(face,120-size/2+Math.sin(state.time)*5,50,size,size*1.28);
+      g.restore();
+    }
+    g.fillStyle='#20180e';g.fillRect(0,121,W,107);
+    for (var k0 = 0; k0 < 60; k0++) {
+      var drop = (state.time * (3+k0%6) + k0*19)%56;
+      g.fillStyle = k0%4 ? '#c6e8e71a':'#d7e7ce38';
+      g.fillRect(21+(k0*131)%198,48+drop,.6,1+k0%5);
+    }
+    g.fillStyle='#c6a77366';g.fillRect(14,116,212,1);
+    g.fillStyle='#14100f';g.fillRect(73,46,4,66);g.fillRect(165,46,4,66);
+    g.fillStyle='#130e0c';g.fillRect(0,227,240,6);
+    g.fillStyle='#796244';g.fillRect(0,228,240,1);
+    for(var bolt=0;bolt<6;bolt++) {
+      g.fillStyle='#070505';g.fillRect(4+bolt*45,117,4,3);
+      g.fillStyle='#b29670';g.fillRect(5+bolt*45,117,2,1);
+    }
+    for(var i=0;i<3;i++){
+      var left=i*80+4, id=p.order[i];
+      g.save();g.translate(left,125);
+      g.fillStyle=old?'#694631':'#324446';g.fillRect(0,0,72,92);
+      g.fillStyle='#14171b';g.fillRect(4,6,64,59);
+      g.strokeStyle=old?'#d9b270':'#98beba';g.lineWidth=2;
+      if (old && id===0) {
+        g.beginPath();g.arc(36,20,7,0,6.29);g.moveTo(36,27);g.lineTo(36,54);g.lineTo(44,54);g.stroke();
+        g.fillStyle='#efce7e';g.fillRect(36,47,5,3);
+      } else if (id===1 && old || !old && id===0) {
+        for (var j=0;j<4;j++) {
+          g.fillStyle=old?'#795538':'#ab916c';g.fillRect(11+j%2,18+j*10,49,9);
+          g.fillStyle='#281d17';g.fillRect(17,20+j*10,13,2);
+        }
+        if (old) {g.fillStyle='#a19375';g.fillRect(33,18,5,40);}
+      } else if (!old && id===1) {
+        g.beginPath();g.arc(36,35,15,0,6.3);g.stroke();
+        for(var n=0;n<10;n++){g.fillStyle='#dbcda4';g.fillRect(34+Math.sin(n*.62)*11,33+Math.cos(n*.62)*11,3,3);}
+        g.lineWidth=6;g.beginPath();g.arc(36,42,27,3.6,5.86);g.stroke();
+      } else if (old) {
+        for (var k=0;k<3;k++) {g.fillStyle=['#c74021','#765728','#365440'][k];g.beginPath();g.arc(36,18+16*k,6,0,6.29);g.fill();}
+      } else {
+        for(var h=0;h<3;h++){g.strokeRect(14+h*16,19,10,33);g.fillStyle='#92783e';g.fillRect(15+h*16,24+h*5,9,10);}
+      }
+      var shade = g.createLinearGradient(0,0,66,85);
+      shade.addColorStop(0,'#110b0788');shade.addColorStop(.44,'#cbb18d15');shade.addColorStop(1,'#06030277');
+      g.fillStyle=shade;g.fillRect(0,0,72,92);
+      for(var scuff=0;scuff<70;scuff++){
+        g.fillStyle=scuff%3?'#13090744':'#e1c6a126';
+        g.fillRect((scuff*19+i*17)%70,(scuff*11+i*5)%88,1+scuff%3,.5);
+      }
+      g.fillStyle='#0b0806';g.fillRect(0,0,72,2);
+      g.fillStyle='#b8a07c';g.fillRect(5,66,61,.7);
+      if (eraObjects.children[i].disabled) {g.fillStyle='#080805bb';g.fillRect(0,0,72,67);}
+      g.fillStyle='#f8dfb3';g.textAlign='center';g.font='bold 10px monospace';
+      g.fillText(p.record.labels[id],36,81);
+      g.restore();
+    }
+    g.restore();
+  }
+
+  function syncTicket() {
+    syncHistory();
+    var book = state.ticket;
+    var last = state.carriage === 1;
+    ticketCase.hidden = !book || state.screen !== 'game' || state.scarePhase !== 'none' ||
+      state.transitionLock || state.tunnelState !== 'open' || state.isDucking ||
+      (last ? state.locoPhase !== 'brake' || book.stamps.length !== 3 || book.valid :
+        state.carriage % 2 !== 0 || book.found);
+    if (ticketCase.hidden) return;
+    if (book.open && state.reflectMode) book.read=true;
+    var key=[state.carriage,book.open,state.reflectMode,book.sequence.length,book.error,book.read].join('/');
+    if (book.lastUI===key) return;
+    book.lastUI=key;
+    ticketToggle.textContent = book.open ? 'TUTUP KARCIS' :
+      (last ? 'SUSUN KARCIS IBU' : 'KARCIS IBU ' + book.stamps.length + '/3');
+    ticketToggle.setAttribute('aria-expanded', String(book.open));
+    document.getElementById('ticket-tray').hidden = !book.open;
+    if (!book.open) return;
+    var clue = last ? 'urutkan cap dari jam paling awal. ' + book.sequence.length + '/3' :
+      state.reflectMode ? 'tulisan di embun: “' + ticketClues[book.seat] + '.” tutup kaca untuk mengambilnya.' :
+      book.read ? 'ambil karcis di kursi yang ditunjukkan Ibu.' : 'intip kaca untuk membaca tulisan Ibu. tutup kaca, lalu ketuk kursi yang dimaksud.';
+    document.getElementById('ticket-hint').textContent = (book.error ? 'salah • −12 tenang. ' : '') + clue;
+    ticketButtons.forEach(function (button,i) {
+      button.textContent = last ? book.stamps[i] : ticketNames[i];
+      button.disabled = last ? book.sequence.includes(i) : state.reflectMode || !book.read;
+    });
+  }
+
+  function inspectTicket(index) {
+    var book = state.ticket;
+    if (!book || !book.open || state.paused || ticketCase.hidden || ticketButtons[index].disabled) return;
+    var last = state.carriage === 1;
+    var correct = last ? book.stamps[index] === book.times[book.sequence.length] : book.seat === index;
+    if (!correct) {
+      book.sequence = [];
+      book.error = true;
+      book.disturbances++;
+      state.sanity = Math.max(0, state.sanity-12);
+      state.mistakesMade++;
+      state.fakeoutWindowIdx=index;
+      state.fakeoutTimer=1.5;
+      if (!last) state.tunnelTimer=Math.min(state.tunnelTimer,4.5);
+      if (global.TrainAudio) global.TrainAudio.playStinger(false);
+      if (state.sanity<=0) {
+        triggerFatalScare('corpse','karcis sekali jalan','nomor kursi di karcis itu berubah menjadi tanggal kematianmu.',
+          'intip kaca sebelum memilih. di lokomotif urutkan jam dari paling awal.');
+      }
+    } else if (last) {
+      book.error=false;
+      book.sequence.push(index);
+      if (book.sequence.length===3) {
+        book.valid=true;
+        book.open=false;
+        state.brakeProgress=45;
+        showBanner('cap terakhir menyatu. “sekarang, tarik remnya, Nak.”','safe',5);
+      }
+    } else {
+      var lines = ['nama di karcis itu nama Ibu.', 'di balik karcis, tulisan tanganmu saat kecil.', '“Ibu menunggu di lokomotif.”'];
+      book.found=true;
+      book.open=false;
+      state.journey.lastTicket=index;
+      state.journey.taps[index]++;
+      book.stamps.push(book.order[state.carriage/2-1]);
+      state.sanity=Math.min(100,state.sanity+8);
+      state.tunnelTimer+=3;
+      showBanner(lines[book.stamps.length-1]+' '+book.stamps.length+'/3 • +8 tenang','safe',3.8);
+    }
+    if (correct && global.TrainAudio) global.TrainAudio.playFocusClick(true);
+    updateHUD();
+  }
+
   function setupCarriage(num) {
+    state.past = null;
+    state.identity=null;
+    identityPanel.hidden=true;
+    if (state.ticket) {
+      state.ticket.open=false;
+      state.ticket.read=false;
+      state.ticket.lastUI='';
+      state.ticket.error=false;
+      state.ticket.found=false;
+      state.ticket.seat=Math.floor(Math.random()*3);
+    }
     state.carriage = num;
+    state.clearedAtStation = false;
     state.reflectMode = false;
     state.reflectBlend = 0;
     state.isDucking = false;
@@ -692,8 +1091,9 @@
 
     var emptyIdx = Math.random() < 0.45 ? Math.floor(Math.random() * 3) : -1;
     state.passengers = [];
+    var firstStyle = Math.floor(Math.random() * PASSENGER_STYLES.length);
     for (var s = 0; s < 3; s++) {
-      var style = PASSENGER_STYLES[(s + Math.floor(Math.random() * 4)) % PASSENGER_STYLES.length];
+      var style = PASSENGER_STYLES[(s + firstStyle) % PASSENGER_STYLES.length];
       state.passengers.push({
         seatIndex: s,
         present: s !== emptyIdx,
@@ -721,10 +1121,10 @@
       state.tunnelTimer = state.hardMode ? (11 + Math.random() * 5) : (16 + Math.random() * 6);
       setStatusText('gerbong 0' + num + ' — periksa semua pantulan di kaca.');
     } else {
-      var count = (state.hardMode && num <= 3 && Math.random() < 0.5) ? 2 : 1;
+      var count = state.nightmare ? 2 : (state.hardMode && num <= 3 && Math.random() < 0.5) ? 2 : 1;
       spawnCarriageAnomalies(num, count);
       state.tunnelTimer = state.hardMode ? (7.2 + Math.random() * 3.8) : (10.5 + Math.random() * 5.0);
-      setStatusText('gerbong 0' + num + ' — ada yang terasa ganjil di sekitar bangku...');
+      setStatusText('gerbong 0' + num + ' — periksa semua pantulan di kaca.');
     }
 
     if (!state.isCursedLed) {
@@ -799,6 +1199,12 @@
 
   // ==================== PLAYER ACTIONS ====================
   function startNewGame() {
+    window.Malam?.begin();
+    state.nightmare = !!window.Malam?.nightmare;
+    state.archive = {};
+    state.plus=!!window.Malam?.plus;
+    state.journey={lastTicket:-1,lastThief:-1,taps:[0,0,0],falseNames:0,caught:[],checked:0,shadowUntil:0};
+    state.past = null;
     clearRunTimers();
     if (global.TrainAudio) {
       global.TrainAudio.cleanup();
@@ -822,6 +1228,13 @@
     state.entitiesExpelled = 0;
     state.tunnelsSurvived = 0;
     state.mistakesMade = 0;
+    var times=['00:40','01:08','01:41'];
+    var order=times.slice();
+    for(var k=2;k>0;k--) {
+      var j=Math.floor(Math.random()*(k+1));
+      var swap=order[k]; order[k]=order[j]; order[j]=swap;
+    }
+    state.ticket={ times:times, order:order, stamps:[], sequence:[], valid:false, disturbances:0 };
     state.discoveredLogs = [6];
     state.transitionLock = false;
     state.transitionKind = null;
@@ -911,6 +1324,14 @@
 
     var sx = ((clientX - rect.left) / rect.width) * W;
     var sy = ((clientY - rect.top) / rect.height) * H;
+    if (state.identity) {
+      if (sy>=84 && sy<215) chooseManifest(Math.min(2,Math.max(0,Math.floor(sx/80))));
+      return;
+    }
+    if (state.past) {
+      if (sy >= 125 && sy <= 217) touchEvidence(Math.floor(sx/80));
+      return;
+    }
     // Convert screen X to world X inside 284px carriage
     var wx = sx + (WORLD_W - W) * 0.5 + state.panX;
 
@@ -926,6 +1347,7 @@
     var matched = null;
     for (var i = 0; i < state.anomalies.length; i++) {
       var a = state.anomalies[i];
+      if (a.spotted && state.anomalies.length > 1) continue;
       if (a.type === 'cursed_led') {
         if (sy >= 28 && sy <= 92 && wx >= 38 && wx <= 246) matched = a;
       } else if (a.type === 'inverted_strap') {
@@ -933,12 +1355,12 @@
         if (sy >= 34 && sy <= 142 && Math.abs(wx - strapX) <= 38) matched = a;
       } else if (a.type === 'wet_footprints') {
         var fSeatX = SEATS[a.seatIndex].x;
-        if ((sy >= 234 && sy <= 360) || (sy >= 120 && sy <= 290 && Math.abs(wx - fSeatX) <= 48)) {
+        if (sy >= 250 && sy <= 326 && Math.abs(wx - (142 + (fSeatX - 142) * Math.max(0, Math.min(1, (316 - sy) / 48)))) <= 37) {
           matched = a;
         }
       } else {
         var seatX = SEATS[a.seatIndex].x;
-        if (sy >= 84 && sy <= 284 && Math.abs(wx - seatX) <= 44) {
+        if (sy >= 84 && sy < 250 && Math.abs(wx - seatX) <= 44) {
           if (!state.reflectMode) {
             state.tapPulse = { x: sx, y: sy, t: 0.45, ok: false };
             showBanner('tekan intip kaca dulu untuk memastikan bayangannya.', 'warn', 2.2);
@@ -955,6 +1377,9 @@
       state.tapPulse = { x: sx, y: sy, t: 0.72, ok: true };
       if (!matched.spotted) {
         matched.spotted = true;
+        // A cold answering tap comes from the wrong side of the marked pane.
+        var occupant = state.passengers[matched.seatIndex];
+        if (occupant && occupant.anomalyType) occupant.markedAt = state.time;
         state.anomaliesSpotted++;
         var info = ANOMALY_INFO[matched.type] || { name: 'anomali' };
         var pan = SEATS[matched.seatIndex] ? SEATS[matched.seatIndex].pan : 0;
@@ -969,8 +1394,9 @@
           proAudio.playVocalHorror(vKind, pan, 0, -0.5, 0.85);
         }
         pulseSideRadar(pan, false);
-        showBanner('terdeteksi: ' + info.name + '. tekan usir di stasiun.', 'danger', 3.4);
-        setStatusText('entitas terkunci — tekan usir di stasiun.');
+        var remaining = state.hardMode && state.anomalies.some(function (target) { return !target.spotted; });
+        showBanner('terdeteksi: ' + info.name + (remaining ? '. satu lagi bersembunyi.' : '. tekan usir di stasiun.'), 'danger', 3.4);
+        setStatusText(remaining ? 'cari satu tanda lagi.' : 'entitas terkunci — tekan usir di stasiun.');
       } else {
         showBanner('sudah ditandai. tekan usir di stasiun agar ia turun.', 'warn', 2.0);
       }
@@ -992,6 +1418,10 @@
   function handleWaitStation() {
     if (state.screen !== 'game' || state.paused || state.transitionLock || state.scarePhase !== 'none') return;
     if (state.tunnelState === 'blackout' || state.carriage === 1) return;
+    if (state.hardMode && (!hasSpottedAnomaly() || state.anomalies.some(function (a) { return !a.spotted; }))) {
+      showBanner(hasSpottedAnomaly() ? 'masih ada satu tanda lain. lihat lantai, LED dan pegangan.' : 'ketuk semua tanda ganjil dulu. jika aman, langsung pindah.', 'warn', 2.8);
+      return;
+    }
 
     state.reflectMode = false;
     state.isDucking = false;
@@ -1040,14 +1470,16 @@
             state.passengers[i].anomalyType = null;
           }
         }
+        state.clearedAtStation = true;
+        state.platformUntil = state.time + 2.3;
         state.entitiesExpelled++;
 
         if (hadSpotted) {
           state.sanity = Math.min(100, state.sanity + 12);
           showBanner('ia turun ke peron berkabut (+12 tenang). gerbong sekarang bersih.', 'safe', 3.4);
         } else {
-          state.sanity = Math.max(5, state.sanity - 4);
-          showBanner('sesuatu melangkah turun ke kabut. gerbong bersih — pindah sekarang.', 'safe', 3.4);
+          state.sanity = Math.max(1, state.sanity - 12);
+          showBanner('turun tanpa diperiksa (−12 tenang). ketuk tandanya dahulu lain kali.', 'warn', 3.4);
         }
         setStatusText('gerbong 0' + state.carriage + ' bersih — pindah ke depan.');
       } else {
@@ -1068,6 +1500,7 @@
           );
           return;
         }
+        state.clearedAtStation = false;
         spawnCarriageAnomalies(state.carriage, 1);
         showBanner('gerbong tadi aman... sesuatu baru saja naik dari peron gelap (-' + dmg + ' tenang).', 'danger', 3.8);
         setStatusText('ada penumpang baru naik — cek kaca lagi.');
@@ -1078,6 +1511,7 @@
   }
 
   function handleAdvance() {
+    if (state.identity) return;
     if (state.screen !== 'game' || state.paused || state.transitionLock || state.scarePhase !== 'none') return;
     if (state.tunnelState === 'blackout') return;
 
@@ -1132,6 +1566,9 @@
       updateHUD();
       return;
     }
+
+    if (state.journey.checked!==state.carriage &&
+        (state.carriage===6 || state.carriage===3 || (state.plus && state.carriage===2))) return inspectManifest();
 
     // SAFE! Advance forward
     state.reflectMode = false;
@@ -1259,6 +1696,9 @@
         endingId = 'pengamat_jernih';
       }
       unlockEnding(endingId);
+      if (state.ticket.valid) unlockEnding('karcis_ibu');
+      var reunited = state.archive[5]?.safe && state.archive[3]?.safe;
+      if (reunited) unlockEnding('surat_terakhir');
       if (state.hardMode) unlockEnding('fajar_selamat');
       writeSave(saveData);
 
@@ -1301,6 +1741,24 @@
         }
       }
 
+      if (state.ticket.valid) {
+        dom['victory-kicker'].textContent='04:32 WIB • ARSIP RAHASIA 1998';
+        dom['victory-title'].textContent='KARCIS PULANG IBU';
+        dom['victory-reason'].textContent='di peron fajar, perempuan yang mengantarmu naik kereta tahun 1998 turun sambil menggenggam tiga sobekan. kali ini ia sempat menuntunmu melewati pintu.';
+        dom['victory-dispatch-head'].textContent='BUKU STASIUN • 04:32';
+        dom['victory-dispatch-body'].textContent='dua penumpang turun. hanya satu pasang jejak basah yang berlanjut sampai ke jalan.';
+      }
+
+      if (reunited) {
+        dom['victory-kicker'].textContent = 'MANGGARAI • JALUR YANG BERUBAH';
+        dom['victory-title'].textContent = 'SURAT TERAKHIR';
+        dom['victory-reason'].textContent = 'Seorang teknisi menggandeng ibunya di peron. Ratih menitipkan surat yang tak pernah sempat ia antar. Di amplopnya ada namamu.';
+        dom['victory-dispatch-head'].textContent = 'CAP POS • NOVEMBER 1998';
+        dom['victory-dispatch-body'].textContent = state.ticket.valid ? '“Ibu tunggu di pintu keluar. Kali ini kita pulang berempat.”' : '“Kamu sudah memulangkan kami. Sekarang cari karcis ibumu.”';
+      }
+      if (dom['victory-dispatch-body'] && state.journey.caught.length) {
+        dom['victory-dispatch-body'].textContent += ' Nama yang kembali ke daftar pagi itu — ' + state.journey.caught.join(', ') + '.';
+      }
       if (dom['victory-endings-bar']) {
         dom['victory-endings-bar'].innerHTML = '';
         for (var e = 0; e < ENDINGS_META.length; e++) {
@@ -1395,6 +1853,8 @@
   }
 
   function updateGame(dt) {
+    if (state.identity && !state.paused) return tickManifest(dt);
+    if (state.past && state.screen === 'game' && !state.paused) return tickHistory(dt);
     // Live atmospheric carriage sway on Start Screen too!
     if (state.screen === 'start') {
       state.trainSpeed = 0.85;
@@ -1573,7 +2033,7 @@
           state.passengers[an.seatIndex].leanAmount = Math.min(1, state.passengers[an.seatIndex].leanAmount + dt * 0.32);
         }
       }
-      state.sanity = Math.max(10, state.sanity - (state.hardMode ? 1.5 : 0.75) * dt);
+      if (state.sanity > 10) state.sanity = Math.max(10, state.sanity - (state.hardMode ? 1.5 : .75)*dt);
     }
 
     // Ambient haunted cues
@@ -1664,7 +2124,7 @@
 
         if (hasActiveEntity() && !state.isDucking) {
           state.blackoutExposure += dt;
-          var grace = state.hardMode ? 0.95 : 1.25;
+          var grace = (state.nightmare ? .82 : state.hardMode ? .95 : 1.25) - Math.min(.4, state.ticket.disturbances*.12);
           if (state.blackoutExposure > grace) {
             var penRate = state.hardMode ? 44 : 30;
             state.sanity = Math.max(0, state.sanity - penRate * dt);
@@ -1734,6 +2194,7 @@
   // ==================== 240x380 ARTISANAL CARRIAGE RENDERER ====================
   function renderFrame() {
     if (!ctx || !offCtx) return;
+    if (state.past) return drawHistory(ctx);
 
     // 3-frame lunging jumpscare overrides canvas cleanly
     if (state.scarePhase === 'lunge' && HA) {
@@ -1853,7 +2314,7 @@
         : (0.95 * lp + state.reflectBlend * 0.25);
       var amb = isBlackout
         ? (0.04 + state.sparkFlash * 0.24)
-        : (0.20 * lp + state.dawnGlow * 0.45);
+        : (0.35 * lp + state.dawnGlow * 0.45);
       var mode = isBlackout ? 'flashlight' : (state.reflectMode ? 'crt' : 'flashlight');
       var panicVal = Math.max(state.tension, isBlackout ? 0.78 : 0);
 
@@ -2055,24 +2516,107 @@
     g.fillRect(wx, wy, ww, wh);
 
     var scroll = state.sceneryScroll;
-    // Passing dark silhouettes of trees & concrete pillars
-    g.fillStyle = '#091015';
-    for (var t = -1; t < 3; t++) {
-      var tx = wx + ((t * 62 - scroll * 0.9) % 186 + 186) % 186 - 38;
-      g.beginPath();
-      g.moveTo(tx, wy + wh);
-      g.lineTo(tx + 18, wy + 46 + (t % 2) * 14);
-      g.lineTo(tx + 44, wy + wh);
-      g.fill();
+    // Sodium lamps catch the apartment blocks beyond the rails.
+    var haze = g.createLinearGradient(0, wy, 0, wy+wh);
+    haze.addColorStop(0,'#0f202b');haze.addColorStop(.56,'#385265');haze.addColorStop(1,'#09131d');
+    g.save();g.globalAlpha=(1-state.reflectBlend*.84)*.9;
+    g.fillStyle=haze;g.fillRect(wx,wy,ww,wh);
+    for(var block=0;block<7;block++) {
+      var buildingX=((block*57-scroll*.09)%399+399)%399-56;
+      if(buildingX+54<wx||buildingX>wx+ww)continue;
+      var roof=wy+28+(block*17)%57;
+      g.fillStyle='#101c25';g.fillRect(buildingX,roof,54,99);
+      g.fillRect(buildingX+4,roof-6,14,6);
+      g.fillRect(buildingX+11,roof-17,1,17);
+      for(var pane=0;pane<20;pane++) {
+        if ((pane*17+block*11)%9<5)continue;
+        g.fillStyle=pane%3?'#ac8052':'#698493';
+        g.fillRect(buildingX+4+(pane%5)*10,roof+6+Math.floor(pane/5)*10,5,3);
+      }
     }
-
+    g.fillStyle='#091114';g.fillRect(wx,wy+84,ww,3);
+    g.fillRect(wx,wy+74,ww,1);g.fillRect(wx,wy+21,ww,1);
+    for(var girder=0;girder<6;girder++) {
+      var girderX=((girder*62-scroll*.7)%372+372)%372;
+      g.fillRect(girderX,wy+74,2,52);
+    }
+    g.restore();
     // Flashing warm sodium station/tunnel pole lamp zipping past
     var poleX = wx + (((-scroll * 1.45 + idx * 96) % 340) + 340) % 340 - 40;
     if (poleX > wx - 8 && poleX < wx + ww + 8) {
+      var streak = g.createRadialGradient(poleX,wy+27,2,poleX,wy+27,34);
+      streak.addColorStop(0,'rgba(255,167,89,.61)');
+      streak.addColorStop(1,'rgba(255,143,69,0)');
+      g.fillStyle=streak;g.fillRect(poleX-34,wy,68,62);
       g.fillStyle = 'rgba(230, 166, 78, 0.25)';
       g.fillRect(poleX, wy, 3, wh);
       g.fillStyle = 'rgba(255, 214, 130, 0.72)';
       g.fillRect(poleX, wy + 24, 3, 5);
+    }
+
+    // The platform stands still for one instant after a marked passenger exits.
+    if (state.clearedAtStation && state.platformUntil > state.time && idx === 1) {
+      g.save();
+      g.globalAlpha = Math.min(1, state.platformUntil - state.time);
+      g.fillStyle = '#47585a';
+      g.fillRect(wx, wy + 27, ww, 101);
+      g.fillStyle = '#ccbe93';
+      g.fillRect(wx + 9, wy + 30, ww - 18, 13);
+      g.font = 'bold 9px monospace';
+      g.textAlign = 'center';
+      g.fillStyle = '#131818';
+      g.fillText('KA • 1998', seat.x, wy + 40);
+      for (var k = 0; k < 5; k++) {
+        var headX = wx + 7 + k * 16;
+        var headY = wy + 54 + (k % 3) * 4;
+        g.beginPath();
+        g.ellipse(headX, headY, 5, 7, 0, 0, Math.PI * 2);
+        g.moveTo(headX-5,headY+6);g.lineTo(headX-9,headY+16);g.lineTo(headX-7,headY+79);
+        g.lineTo(headX+8,headY+80);g.lineTo(headX+9,headY+16);g.lineTo(headX+4,headY+6);
+        g.fill();
+        if (k === 2) {
+          g.fillStyle = '#f4dfaf';
+          g.fillRect(headX - 3, headY, 2, 1);
+          g.fillRect(headX + 2, headY, 2, 1);
+          g.fillStyle = '#131818';
+        }
+      }
+      g.restore();
+    }
+
+    // An unlit service train passes in the opposite direction. One compartment
+    // still has its work lights on and a line of people facing our window.
+    if (!state.reflectMode && state.tunnelState === 'open') {
+      var passX = ((state.time + (6-state.carriage)*3) % 18 - 5)*113 - 540;
+      if (passX < WORLD_W && passX + 540 > 0) {
+        g.save();
+        g.translate(passX, 102);
+        var carriageSkin = g.createLinearGradient(0,0,0,110);
+        carriageSkin.addColorStop(0,'#202c31');
+        carriageSkin.addColorStop(.18,'#56646a');
+        carriageSkin.addColorStop(.66,'#273237');
+        carriageSkin.addColorStop(1,'#091018');
+        g.fillStyle=carriageSkin;g.fillRect(0,0,540,110);
+        g.fillStyle='#0b141a';g.fillRect(0,8,540,3);
+        g.fillStyle='#893326';g.fillRect(0,78,540,4);
+        for(var bay=0;bay<6;bay++){
+          var x0=bay*90+10;
+          g.fillStyle='#071116';g.fillRect(x0,16,69,54);
+          if (bay===2 || bay===3) {
+            g.fillStyle=bay===2?'#90836a':'#728785';g.fillRect(x0+2,18,65,50);
+            g.fillStyle='#dbd3ac';g.fillRect(x0+8,19,50,2);
+            for(var figure=0;figure<4;figure++){
+              var fx=x0+10+16*figure, fy=34+(figure*7+bay)%11;
+              g.fillStyle='#0f1519';g.beginPath();g.ellipse(fx,fy,5,7,figure===2?.35:0,0,6.29);g.fill();
+              g.beginPath();g.moveTo(fx-2,fy+5);g.lineTo(fx-8,fy+9);
+              g.lineTo(fx-8,68);g.lineTo(fx+8,68);g.lineTo(fx+7,fy+10);g.lineTo(fx+2,fy+5);g.fill();
+            }
+          }
+          g.fillStyle='#141c21';g.fillRect(x0+32,17,3,52);g.fillRect(x0+78,0,2,106);
+          g.fillStyle='#70818a';g.fillRect(x0,70,69,1);
+        }
+        g.restore();
+      }
     }
 
     // Slanting rain streaks on glass
@@ -2101,8 +2645,61 @@
     var refAlpha = (state.screen === 'start' ? 0.24 : 0.10) + state.reflectBlend * 0.88;
     g.save();
     g.globalAlpha = refAlpha;
-    renderPassengerReflection(g, seat.x, wy, ww, wh, passenger, swayY);
+    var m=state.identity;
+    if (m) {
+      var copy=!m.checking && idx===m.thief;
+      var model=m.snapshots[copy ? m.donor : idx];
+      var delay=copy?.36:0;
+      var nod=Math.sin((m.elapsed-delay)*3+model.phase);
+      g.translate(seat.x,wy+60);
+      g.rotate(.065*nod);
+      g.translate(-seat.x,-wy-60);
+      renderPassengerReflection(g,seat.x,wy,ww,wh,model,nod*3);
+      g.fillStyle=['#dfba6e','#bd857c','#83c6bd','#c5a3d2'][PASSENGER_STYLES.indexOf(model.style)];
+      g.fillRect(seat.x-13,wy+86,22,3);
+      g.fillStyle='#efe3c7';g.textAlign='center';g.font='bold 9px monospace';
+      g.fillText(m.list[copy?m.donor:idx],seat.x,wy+111);
+      if (copy && HA) {
+        var tear = m.shock>0 ? 1 : Math.pow(Math.max(0,nod),10)*.6;
+        if (tear>.08) {
+          g.globalAlpha=tear;
+          var ghost=HA.bakePortrait('old_woman',1,{w:72,h:92});
+          g.drawImage(ghost,seat.x-31,wy+18,62,80);
+        }
+      }
+    } else {
+      renderPassengerReflection(g,seat.x,wy,ww,wh,passenger,swayY);
+      if (state.screen==='game' && state.journey?.shadowUntil>state.time && idx===state.journey.face) {
+        g.globalAlpha=.25;g.scale(1,-1);
+        g.fillStyle='#c7ae84';g.font='bold 10px monospace';g.textAlign='center';
+        g.fillText('BUKAN DIA',seat.x,-wy-78);
+      }
+    }
     g.restore();
+
+    // The station clock is traced backwards in the fog on the correct pane.
+    var book = state.ticket;
+    if (book && book.open && !ticketCase.hidden && idx === book.seat && state.reflectBlend > .15) {
+      g.save();
+      g.translate(wx+ww*.5, wy+wh-21);
+      g.rotate(-.12);
+      g.scale(-1,1);
+      g.globalAlpha=state.reflectBlend;
+      var breath = g.createRadialGradient(0,0,1,0,0,30);
+      breath.addColorStop(0,'rgba(187,211,196,.82)');
+      breath.addColorStop(1,'rgba(165,199,184,0)');
+      g.fillStyle=breath;
+      g.fillRect(-30,-25,60,48);
+      g.fillStyle='#13242b';
+      g.font='italic bold 13px Georgia';
+      g.textAlign='center';
+      g.fillText(book.order[state.carriage/2-1],0,4);
+      for (var drip=0;drip<4;drip++) {
+        g.fillStyle='rgba(22,42,49,.55)';
+        g.fillRect(-12+drip*7,3,1,(drip*7+state.time*2)%15);
+      }
+      g.restore();
+    }
 
     // Diagonal glass sheen
     g.fillStyle = 'rgba(154, 226, 206, ' + (0.05 + state.reflectBlend * 0.08) + ')';
@@ -2125,10 +2722,16 @@
   function renderPassengerReflection(g, cx, wy, ww, wh, p, swayY) {
     if (!p) return;
     var anom = p.anomalyType;
+    var elapsed = state.time - (p.markedAt ?? -10);
+    var strike = elapsed < .58 ? Math.pow(Math.sin(Math.PI * elapsed/.58),4) : 0;
     var rx = cx + Math.sin(state.swayPhase + p.phase) * 1.0;
     var ry = wy + 18 + swayY * 0.4;
     var stutterFrame = Math.floor(state.time * 6) % 2;
 
+    if (strike > 0 && anom) {
+      drawGlassFingers(g,rx,ry+76-strike*27,strike);
+      ry -= strike*8;
+    }
     // 1. NO REFLECTION: seated passenger casts ZERO reflection in glass — eerie soft void halo
     if (anom === 'no_reflection') {
       var vGrad = g.createRadialGradient(rx, ry + 54, 4, rx, ry + 54, 34);
@@ -2145,7 +2748,10 @@
     // 2. GHOST IN EMPTY SEAT: 6 FPS Kuntilanak portrait visible only in window reflection!
     if (anom === 'ghost_empty_seat' && HA) {
       var kSp = HA.bakePortrait('kuntilanak', stutterFrame, { w: 72, h: 92 });
-      g.drawImage(kSp, rx - 34, ry + 8, 68, 88);
+      var reach = state.reflectBlend*(.5+.5*Math.sin(state.time*1.8+p.phase));
+      var advance = reach*6+strike*14;
+      g.drawImage(kSp,rx-34-advance,ry+8-advance*.6,68+advance*2,88+advance*2);
+      if (reach > .55) drawGlassFingers(g,rx,ry+84-reach*28,(reach-.55)*1.7);
       return;
     }
 
@@ -2154,14 +2760,25 @@
     // 3. POCONG SHROUD reflection
     if (anom === 'pocong' && HA) {
       var pSp = HA.bakePortrait('pocong', stutterFrame, { w: 72, h: 92 });
-      g.drawImage(pSp, rx - 34, ry + 4, 68, 92);
+      var slump = Math.pow(Math.max(0,Math.sin(state.time*2.7)),6);
+      g.save();
+      g.translate(rx,ry+43+slump*6);
+      g.rotate(slump*.21 - strike*.22);
+      g.drawImage(pSp,-34,-39,68,92);
+      g.restore();
       return;
     }
 
     // 4. HOLLOW GRIN (jaw-dropped corpse + articulated pale fingers on glass)
     if (anom === 'hollow_grin' && HA) {
       var cSp = HA.bakePortrait('corpse', stutterFrame === 1 ? 2 : 1, { w: 72, h: 92 });
-      g.drawImage(cSp, rx - 35, ry + 8, 70, 90);
+      // The passenger is motionless but the reflection inhales against the glass.
+      var breathPhase = .5+.5*Math.sin(state.time*3);
+      g.drawImage(cSp, rx-35-breathPhase*2,ry+8-breathPhase*5,70+breathPhase*4,90+breathPhase*5);
+      var breathFog = g.createRadialGradient(rx,ry+68,1,rx,ry+68,8+breathPhase*16);
+      breathFog.addColorStop(0,'rgba(193,221,229,'+(breathPhase*.33)+')');
+      breathFog.addColorStop(1,'rgba(115,133,146,0)');
+      g.fillStyle=breathFog;g.fillRect(rx-25,ry+43,50,50);
       drawGlassFingers(g, rx, ry + 56, 0.72);
       return;
     }
@@ -2171,9 +2788,11 @@
       var wSp = HA.bakePortrait('old_woman', stutterFrame, { w: 72, h: 92 });
       g.drawImage(wSp, rx - 34, ry + 10, 68, 88);
       // Piercing white catchlight emphasis
-      g.fillStyle = '#ffffff';
-      g.fillRect(rx - 9, ry + 46, 2, 2);
-      g.fillRect(rx + 6, ry + 46, 2, 2);
+      var glance = Math.cos(state.time*1.4)>.82 ? 1.4 : -.4;
+      var blink = Math.sin(state.time*3.2)>.985;
+      g.fillStyle=blink ? '#141717' : '#f2f8ec';
+      g.fillRect(rx-9+glance,ry+46,2,2);
+      g.fillRect(rx+6+glance,ry+46,2,2);
       return;
     }
 
@@ -2182,7 +2801,7 @@
       var tSp = HA.bakePortrait('old_woman', stutterFrame, { w: 72, h: 92 });
       g.save();
       g.translate(rx, ry + 52);
-      g.rotate(Math.PI + (stutterFrame ? 0.08 : -0.06));
+      g.rotate(Math.PI + Math.sin(state.time*1.5)*.19 + strike*.42 + (stutterFrame ? .03 : -.04));
       g.drawImage(tSp, -34, -44, 68, 88);
       g.restore();
       return;
@@ -2228,7 +2847,7 @@
     g.fillRect(-2, 18, 4, 42);
 
     // Bowed shadowed head with natural vertical rim lighting (crown lit by overhead tube, chin shadowed)
-    g.rotate(p.headTilt);
+    g.rotate((p.anomalyType ? -state.reflectBlend*.23 : 0) + p.headTilt + (p.style.hood ? .16 : p.style.bag ? -.09 : 0));
     var headW = p.style.hijab || p.style.hood ? 11.5 : 9;
     var hGrad = g.createLinearGradient(0, -14, 0, 13);
     hGrad.addColorStop(0, 'rgba(136, 174, 168, 0.48)');
@@ -2277,12 +2896,32 @@
     g.fillStyle = smearR;
     g.fillRect(cx + 16, y - 4, 20, 20);
 
-    g.fillStyle = 'rgba(138, 152, 148, 0.58)';
-    var heights = [8, 11, 10, 7];
-    for (var f = 0; f < 4; f++) {
-      var fh = heights[f];
-      g.fillRect(cx - 31 + f * 3, y + 4 - fh, 1.5, fh);
-      g.fillRect(cx + 22 + f * 3, y + 4 - fh, 1.5, fh);
+    for (var side=-1;side<=1;side+=2) {
+      g.save();
+      g.translate(cx + side*26, y+6);
+      g.scale(side,1);
+      g.rotate(.16+Math.sin(state.time*2+side)*.07);
+      var palm=g.createLinearGradient(-6,0,7,0);
+      palm.addColorStop(0,'#1d2829'); palm.addColorStop(.62,'#788988');palm.addColorStop(1,'#283330');
+      g.fillStyle=palm;g.beginPath();g.ellipse(0,4,6,10,0,0,6.29);g.fill();
+      g.beginPath();g.moveTo(-4,8);g.lineTo(4,8);g.lineTo(12,62);g.lineTo(-6,62);g.fill();
+      g.fillStyle='rgba(13,23,28,.73)';g.beginPath();g.moveTo(-5,13);
+      g.lineTo(6,15);g.lineTo(19,66);g.lineTo(-9,66);g.fill();
+      g.strokeStyle='rgba(169,188,174,.54)';g.lineWidth=.9;
+      g.beginPath();g.moveTo(-5,14);g.lineTo(6,16);g.stroke();
+      g.lineCap='round';
+      for (var f=0;f<5;f++) {
+        var bx=(f-2)*2.55;
+        var bend = 1.2*Math.sin(Math.floor(state.time*7)*.45+f+side);
+        var fy=[-4,-13,-16,-14,-10][f]+bend;
+        var tip=bx*1.69+bend;
+        g.beginPath();g.moveTo(bx,3);g.lineTo(bx*1.22,(fy+4)*.5);g.lineTo(tip,fy);
+        g.strokeStyle='#263438';g.lineWidth=3.3;g.stroke();
+        g.strokeStyle='#829491';g.lineWidth=1.8;g.stroke();
+        g.fillStyle='#bbc6be';g.fillRect(tip-.6,fy-1,1.2,2);
+        g.fillStyle='rgba(149,197,195,.24)';g.fillRect(tip-.6,fy+2,1,22);
+      }
+      g.restore();
     }
     g.restore();
   }
@@ -2301,14 +2940,18 @@
     g.ellipse(0, 118, 24, 6, 0, 0, Math.PI * 2);
     g.fill();
 
-    // Trousers & commuter shoes
-    g.fillStyle = '#14191e';
-    g.fillRect(-13, 78, 10, 40);
-    g.fillRect(3, 78, 10, 40);
-    g.fillStyle = '#090b0d';
-    g.fillRect(-15, 114, 12, 5);
-    g.fillRect(3, 114, 12, 5);
-
+    // Bent knees under a folded jacket, toes turned slightly apart.
+    for (var side=-1;side<=1;side+=2) {
+      g.save();g.scale(side,1);
+      var fabric = g.createLinearGradient(3,0,17,0);
+      fabric.addColorStop(0,'#10151d');fabric.addColorStop(.54,'#30363b');fabric.addColorStop(1,'#111720');
+      g.fillStyle=fabric;g.beginPath();
+      g.moveTo(0,70);g.bezierCurveTo(9,59,21,65,19,77);g.lineTo(14,114);g.lineTo(4,114);
+      g.lineTo(3,89);g.closePath();g.fill();
+      g.fillStyle='#07090d';g.beginPath();g.ellipse(11,116,8,5,.17,0,6.29);g.fill();
+      g.strokeStyle='#4b4b46';g.beginPath();g.moveTo(12,114);g.lineTo(16,115);g.stroke();
+      g.restore();
+    }
     // Slumped coat / jacket torso with chiaroscuro fold
     g.fillStyle = p.style.coat;
     g.beginPath();
@@ -2339,22 +2982,51 @@
       g.strokeRect(-14.5, 52.5, 29, 21);
     }
 
+    // Heavy sleeves, lapels and folded fingers.
+    for (var arm=-1;arm<=1;arm+=2) {
+      g.save();g.scale(arm,1);
+      var sleeve=g.createLinearGradient(9,0,26,0);
+      sleeve.addColorStop(0,'#0a0e14');sleeve.addColorStop(.67,p.style.coat);sleeve.addColorStop(1,'#313b43');
+      g.fillStyle=sleeve;
+      g.beginPath();g.moveTo(14,25);g.bezierCurveTo(26,28,27,51,24,59);
+      g.lineTo(10,70);g.lineTo(5,62);g.lineTo(13,51);g.closePath();g.fill();
+      g.strokeStyle='rgba(173,190,179,.34)';g.beginPath();g.moveTo(11,23);
+      g.lineTo(14,33);g.lineTo(3,45);g.moveTo(18,49);g.lineTo(24,54);g.stroke();
+      g.fillStyle='#574a41';
+      g.beginPath();g.ellipse(5,67+arm,6,3,-.45,0,6.29);g.fill();
+      g.fillStyle='#917c67';
+      for(var digit=0;digit<3;digit++)g.fillRect(1+digit*2,66+arm,1,4);
+      g.restore();
+    }
+
+    if (p.style.bag) {
+      g.save();
+      g.translate(8,52);g.rotate(.11);
+      g.fillStyle='#494638';g.fillRect(-4,0,10,13);
+      g.fillStyle='#ada886';g.fillRect(-3,1,8,10);
+      g.fillStyle='#433d37';g.fillRect(-2,2,4,4);g.fillRect(-2,7,6,1);
+      g.restore();
+    }
     // Bowed head drowned in overhead shadow
     g.save();
     g.translate(0, 2 + breathe * 0.3);
     g.rotate(p.headTilt);
 
     if (p.style.hijab) {
-      g.fillStyle = '#251c2e';
+      var scarf = g.createLinearGradient(-14,0,14,0);
+      scarf.addColorStop(0,'#221d24');scarf.addColorStop(.22,'#493747');
+      scarf.addColorStop(.55,'#211721');scarf.addColorStop(.84,'#392e3d');
+      scarf.addColorStop(1,'#17131b');
+      g.fillStyle = scarf;
       g.beginPath();
       g.moveTo(0, -11);
       g.bezierCurveTo(14, -9, 16, 8, 13, 22);
-      g.quadraticCurveTo(0, 26, -13, 22);
+      g.quadraticCurveTo(3, 32, -14, 23);
       g.bezierCurveTo(-16, 8, -14, -9, 0, -11);
       g.closePath();
       g.fill();
     } else if (p.style.hood) {
-      g.fillStyle = '#1a2228';
+      g.fillStyle = '#303e49';
       g.beginPath();
       g.moveTo(0, -12);
       g.bezierCurveTo(15, -10, 16, 6, 12, 20);
@@ -2379,10 +3051,10 @@
     g.closePath();
     g.fill();
 
-    // Subtle nose bridge & lowered chin highlight
-    g.fillStyle = 'rgba(130, 122, 114, 0.25)';
-    g.fillRect(-1, 5, 2, 4);
-
+    // Harsh overhead light leaves sockets dark even when passing a platform.
+    g.fillStyle='#665d53'; g.beginPath();g.moveTo(0,4);g.lineTo(-2,9);g.lineTo(1,9);g.fill();
+    g.fillStyle='#090b0f';g.fillRect(-4,5,3,1);g.fillRect(2,5,3,1);
+    g.fillRect(-2,11,5,1);
     if (!p.style.hijab && !p.style.hood) {
       g.fillStyle = '#090b0e';
       g.beginPath();
@@ -2642,6 +3314,7 @@
   // ==================== MAIN RAF LOOP ====================
   var lastTs = 0;
   function frame(ts) {
+    if (window.Malam?.frame && !window.Malam.frame(ts)) { requestAnimationFrame(frame); return; }
     if (!lastTs) lastTs = ts;
     var rawDt = (ts - lastTs) / 1000;
     lastTs = ts;
@@ -2655,6 +3328,27 @@
 
   // ==================== EVENT BINDINGS ====================
   function bindEvents() {
+    window.Malam?.incident?.(function(event) {
+      if (state.screen!=='game' || !state.journey || state.carriage===1) return;
+      state.journey.shadowUntil=state.time+(event.rare ? 3.4 : 1.8);
+      state.journey.face=event.index%3;
+    });
+    identityButtons.forEach(function(button,i){button.onclick=function(){chooseManifest(i);};});
+    identityCompare.onclick=function(){
+      if (!state.identity || state.paused) return;
+      state.identity.checking=!state.identity.checking;
+      paintManifest();
+    };
+    eraOpen.addEventListener('click', enterHistory);
+    document.getElementById('era-leave').onclick = function () { finishHistory(false); };
+    ticketToggle.addEventListener('click',function () {
+      if (!state.ticket || ticketCase.hidden || state.paused) return;
+      state.ticket.open=!state.ticket.open;
+      syncTicket();
+    });
+    ticketButtons.forEach(function (button,index) {
+      button.addEventListener('click',function () { inspectTicket(index); });
+    });
     if (dom['btn-hard-mode']) {
       dom['btn-hard-mode'].addEventListener('click', function () {
         state.hardMode = !state.hardMode;
@@ -2832,6 +3526,7 @@
     global.addEventListener('keydown', function (e) {
       if (state.screen !== 'game') return;
       if (e.repeat && e.code !== 'Space') return;
+      if (e.target instanceof Node && (ticketCase.contains(e.target) || e.target === eraOpen || eraControls.contains(e.target)) && (e.code==='Enter'||e.code==='Space')) return;
 
       if (e.code === 'Escape' || e.key === '?' || e.key === 'h' || e.key === 'H') {
         setPaused(!state.paused);
@@ -2843,7 +3538,7 @@
         updateMuteUI();
         return;
       }
-      if (state.paused) return;
+      if (state.paused || state.past || state.identity) return;
 
       if (e.key === 'r' || e.key === 'R') toggleReflect();
       else if (e.code === 'Space' || e.key === 's' || e.key === 'S' || e.code === 'ArrowDown') {

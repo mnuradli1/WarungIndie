@@ -1,0 +1,140 @@
+# Taman Satwa Kalang — The Zoo Remembers
+
+**Main offline** · Buka [Kalang.html](portable/Kalang.html) di browser dengan WebGL. Pilih **Ekspedisi** untuk shift pertama. Buka **Buku → Arsip** untuk mengikuti misteri baru.
+
+Buka **index.html** di Chrome atau Edge dengan WebGL aktif. Semua file bisa dipindah bersama dalam satu folder dan dimainkan tanpa server atau internet. Mulai dengan volume rendah karena ada kejutan suara dan kilatan.
+
+## Ekspedisi
+
+Masuki habitat lewat gerbang utara atau selatan yang bertanda kuning-hitam. Ada 15 habitat. Ikuti panah menuju terminal di tengah dan tekan **E** atau **Aksi**. Panah di samping nama mutan menunjukkan arah ancaman. Saat panel terbuka waktu permainan berhenti. Kamu bisa menutupnya dan melanjutkan puzzle yang sama saat kembali.
+
+Amankan enam habitat pilihan untuk mengaktifkan enam relai, lalu masuk Karantina. Setiap keberhasilan mengisi ulang UV dan stamina. Jika ingin mencari ending pemulihan taman, amankan semua 15 habitat sebelum membuka gerbang selatan. Mode Klasik dan Teknisi juga bisa memasuki kandang, tetapi tetap mengaktifkan relai dari jalan.
+
+| Habitat | Mutan | Puzzle |
+| --- | --- | --- |
+| Harimau | Belang Bara | Jejak belang |
+| Aviari | Paruh Pecah | Gema aviari |
+| Gajah | Gading Tiga | Timbangan gading |
+| Buaya | Rahang Lumpur | Pintu air |
+| Primata | Lengan Panjang | Menara primata |
+| Rusa | Rusa Cermin | Pantulan tanduk |
+| Reptil | Sanca Retak | Lintasan sisik |
+| Jerapah | Leher Patah | Garis leher |
+| Bambu | Panda Rongga | Rumpun terakhir |
+| Rawa | Katak Bengkak | Lompatan rawa |
+| Kubah | Ngengat Kaca | Spektrum sayap |
+| Serigala | Serigala Abu | Urutan kawanan |
+| Kolam | Pari Duri | Arus kolam |
+| Laba-laba | Induk Jaring | Simpul jaring |
+| Tapir | Tapir Hampa | Ingatan tapir |
+
+pens.js membuat habitat dan gerbang. mutants.js membangun model ketika pemain mendekat dan mengendalikan perburuan. challenges.js berisi aturan puzzle.
+
+## Cara keluar
+
+- Di mode Klasik dan Teknisi, aktifkan enam relai merah, dengan urutan bebas. Si Tanduk mulai berburu setelah relai pertama.
+- Masuki Karantina lewat sisi utara atau selatan setelah listrik menyala. Ambil kartu kuning di meja lalu buka gerbang di selatan.
+- Lari saat diburu. Lepaskan Shift untuk memulihkan stamina. Sorot si Tanduk dengan UV dalam jarak 15 meter untuk melumpuhkannya selama 5 detik. UV biasanya perlu 14 detik untuk terisi lagi. Saat mengenai ancaman dalam 4 m, UV pulih dalam 6 detik dan stamina bertambah 30.
+- Masuk loker berlampu biru. Tunggu sampai muncul pesan bahwa langkahnya menjauh.
+- Coba Lagi mempertahankan relai dan kartu selama sesi ini. Pilih Lanjut dari menu untuk memuat simpanan otomatis. Memulai shift baru mengganti simpanan lama.
+
+## Kendali
+
+| Aksi | Desktop | Sentuh |
+| --- | --- | --- |
+| Bergerak | WASD | Stik kiri |
+| Melihat | Mouse, seret, atau panah kiri dan kanan | Geser layar |
+| Lari | Tahan Shift | Tahan Lari atau dorong stik melewati batas atas |
+| Relai, kartu, loker, gerbang | E | Aksi |
+| UV | Spasi | UV |
+| Peta | M | Peta |
+| Tas dan bestiarium | B | Tas |
+| Senter dan penglihatan malam | L dan N | Tas → Senter atau Malam |
+| Perban dan suar | H dan X | Tas → Perban atau Suar |
+| Radio | R | Tas → Radio |
+| Tahan napas di loker | Tahan C | Tahan Napas |
+| Buku piket | J | Buku |
+| Potret mutan | F | Foto |
+| Lewati sinematik | Spasi atau Esc | Lewati |
+| Jeda | Esc | Ⅱ |
+
+### Saat disergap
+
+Busur dekat titik bidik menunjukkan arah serangan. Merah menandai bahaya sangat dekat atau mutan yang bersiap menerkam. Titik ungu berarti UV siap dan sasaran masuk jangkauan. Setelah isolasi, perhatikan pintu. Jika bayangan muncul, sorot dengan UV atau putar balik dan gunakan pintu lainnya.
+
+Resolusi 3D menyesuaikan otomatis pada perangkat sentuh dan perangkat dengan memori terbatas. Teks dan tombol tetap memakai resolusi layar. Gunakan Potato atau Low di Pengaturan untuk mengurangi beban lebih jauh.
+
+## Berkas
+
+park.js membuat geometri, pencahayaan, tekstur, dan rute pemburu. play.js mengatur masukan, alur misi dan kejadian horor. Three.js r160 disertakan dengan lisensi MIT di THREE-LICENSE.txt. Efek suara lokal dibuat dengan Sound.
+
+## Perluasan taman
+
+Peta mencakup 20 zona utama dan sektor utara dalam area sekitar 216 × 344 meter. Jalur baru melewati klinik, rawa, kubah, gudang dan menara. Cari relai di Reptil, Buaya, Gajah, Laba-laba, Klinik, dan Menara barat laut. Masuk ke Karantina dari utara atau selatan. Klinik dan Karantina bisa dilintasi. Menara dan gudang hanya bisa dilihat dari jalan.
+
+**Pemburu utama berganti setelah relai diaktifkan.** Urutannya bisa berubah setiap shift.
+
+- Si Tanduk mencari rute melalui persimpangan. Belok, gunakan UV, atau cari loker.
+- Si Perayap bisa menerjang saat mendeteksi pemain berlari di jalur terbuka. Berjalan tenang untuk menghindari terjangan.
+- Ibu Kabut membeku saat ditatap langsung dari jarak dekat. Mundur sambil menatap wajahnya.
+- Anjing Hitam bisa menyergap secara terpisah dari samping dan menguras stamina. Gunakan UV untuk mengusirnya.
+
+habitats.js mengatur zona dan detail jalan. night.js mengatur tekstur prosedural, hujan, kabut dan cahaya. hunters.js mengatur model, pola serangan serta urutan acak kejutan. Seluruh sumber daya tetap lokal.
+
+## Klinik dan Arsip 017
+
+Masuki klinik dari jalan sebelah timur atau barat. Ambil Arsip 017 dari brankar berlampu hijau dengan E atau AKSI. Jika berhasil membawanya ke gerbang, kamu bisa memilih ending alternatif. Relai klinik tetap berada di sisi utara bangunan.
+
+Model tengkorak, wajah, gigi, bulu dan kostum dibuat lewat geometri prosedural di sculpt.js. exhibits.js mengatur senter, harimau, ular, dan sosok bertopeng di klinik. acoustics.js memutar tujuh rekaman Sound tambahan dari recordings.js, termasuk efek stereo untuk napas pemburu dan suara satwa. Gunakan headphone pada volume rendah. Peta dan menu jeda menghentikan suara permainan.
+
+## Shift Teknisi
+
+Pilih **Klasik** untuk permainan biasa atau **Shift Teknisi** untuk teka-teki tambahan. Relai tetap bisa dinyalakan dalam urutan bebas. Di panel, sentuh tombol atau gunakan angka 1 sampai 5. Sesuaikan jumlah ampere, nyalakan lampu yang saling terhubung, atau atur arah arus. Permainan berhenti sementara saat panel terbuka. Menutup panel menyimpan posisi tombol selama shift.
+
+Seluruh visual berasal dari kode. three.min.js memuat bagian Three.js r160 yang digunakan saja. Rekaman suara lokal dikompresi untuk pemutaran offline. Tidak perlu memasang paket, menjalankan proses build atau menghubungkan browser ke internet.
+
+## Sektor utara dan Buku piket
+
+Buka **Buku → Misi** dan pilih tujuan. Panah menampilkan arah garis lurus. Lingkaran di peta menandai target. Untuk pindah jalur, keluar lewat pintu utara atau selatan kandang. Misi sampingan bisa dikerjakan sebelum atau sesudah mengambil kartu.
+
+- Bidik tubuh mutan dari dalam kandang pada jarak maksimal 16 m. Kamu juga bisa memotret sesudah isolasi. Lihat tiga nomor pertama di **Catatan**, lalu cari radio di barat laut. Kode dan posisi Ratri diacak tiap shift.
+- Tiga sosok di Depo bergerak berbeda. Amati kepala mereka. Pesan Ratri juga tersedia sebagai teks. Periksa tiketnya setelah menyelesaikan misi.
+- Bawa arsip Klinik ke Pompa di timur laut. Ikuti prosedur pembilasan, lalu atur tekanan sesuai sasaran. Jika tekanan melebihi 9 bar, tangki kembali kosong.
+- Gerbang selatan menampilkan pilihan sesuai pencapaian. Ada lima akhir utama dan dua akhir rahasia. Selesaikan seluruh isolasi, penyelamatan, dan penawar dalam satu shift untuk membuka pilihan kelima.
+
+30 prestasi dan tujuh akhir disimpan di localStorage jika browser mengizinkan. Lokasi file, profil browser, dan mode privat bisa memengaruhi penyimpanan. Foto hanya berasal dari kanvas game dan tersimpan sebagai gambar kecil di browser ini. Tidak memakai kamera perangkat. Coba Lagi mempertahankan progres misi. Memulai shift baru mereset misi.
+
+north.js membangun sektor utara. story.js menjalankan jurnal, radio, kamera, tekanan air, dan sinematik 3D real-time tanpa video. Dua rekaman musik dan dua efek baru dibuat dengan Sound, dikompresi lokal dan diputar lewat kode. Musik pengejaran menguat saat ancaman mendekat. Audio bisa dimatikan dari menu. Di perangkat yang membatasi pemutaran otomatis, sentuh Lewati atau lanjutkan dari jeda untuk mengaktifkan audio.
+
+
+## Saluran 18
+
+Temukan telepon di ujung barat rel. Setelah menjawab, lacak misi keenam dari Buku. Ikuti petunjuk yang muncul di atas titik bidik. Fokus dari jarak 2–15 meter dan tekan Foto saat garis penuh. Setiap saksi memiliki aturan berbeda. Baca tiga negatif di Catatan, lalu kembali ke telepon. Gerbang selatan tetap membutuhkan kartu.
+
+## The Zoo Remembers
+
+Lewati rel ke utara. Cari akuarium dan terowongan servis di barat, pujasera, toilet, Rumah Dinas dan rumah kaca di tengah taman lama, serta Lab 017 dan safari di ujung utara. Gunakan Aksi di stasiun untuk memanggil atau menaiki kereta. Di safari, dekati jip dan tekan Aksi untuk naik atau turun.
+
+- Buka Buku → Arsip untuk melihat tiga kaset pilihan dan tugas foto atau isolasi yang diacak. Ada 30 kaset dengan transkrip Indonesia dan suara latar. Radio 87.9 menunjukkan tujuan aktif, 94.6 mencari pita, 107.1 mencari peti medis.
+- Matikan senter agar baterai terisi. UV tetap bisa dipakai saat baterai habis. Suar mengalihkan pemburu selama sembilan detik. Ganti jalur dan tempat persembunyian jika pemburu mulai mengenali kebiasaanmu.
+- Setelah satu ending, cek **Mode lain → New Game +**. Pilih Nightmare untuk persediaan terbatas dan serangan fatal.
+
+<details>
+<summary>Petunjuk ending ketujuh</summary>
+
+Temukan tiga kaset pilihan, ambil kunci kuningan di Rumah Dinas dan buka lab untuk mengambil kaset 29. Aktifkan enam relai dan ambil kartu Karantina. Temui Operator di timur lab. Hindari gelombang merah, gunakan Aksi di cincin emas, lalu bidik Operator dan tembak UV ketika matanya putih. Ulangi hingga tiga pemutus aktif. Kembali ke gerbang selatan.
+
+</details>
+
+## Simpan dan lanjut
+
+Satu slot otomatis menyimpan pencapaian misi, foto, kartu, relai, waktu, dan kandang yang sudah selesai. Jeda atau kembali ke menu untuk menyimpan posisi persimpangan terdekat. Perburuan dan teka-teki yang belum selesai dimulai lagi saat memuat ulang. Setelah menamatkan permainan, pilih Lanjut untuk kembali sebelum pilihan akhir. Penyimpanan mengikuti lokasi file dan profil browser. Jika penyimpanan ditolak, simpanan hanya bisa dipakai selama halaman terbuka.
+
+Buka Pengaturan untuk mengubah kepekaan bidikan, mematikan musik atau semua audio, mengurangi gerakan, atau memilih tingkat grafis. Potato dan Low membatasi resolusi internal dan menonaktifkan bayangan dinamis. Efek kejutan masih muncul dalam mode gerakan tenang.
+
+shift.js menangani pengaturan dan penyimpanan. echo.js memuat model saksi, aturan fokus, dan gerbang geser.
+
+## Versi satu file
+
+Salin hanya **portable/Kalang.html** untuk bermain tanpa folder pendamping. Gunakan browser yang mendukung WebGL dan menjalankan JavaScript pada file lokal. Jika aplikasi File hanya menampilkan pratinjau, buka lewat browser atau gunakan versi folder dari hosting statis. Untuk meregenerasi edisi portabel sesudah mengedit sumber, jalankan `node portable.cjs`. Node tidak diperlukan saat bermain.
+

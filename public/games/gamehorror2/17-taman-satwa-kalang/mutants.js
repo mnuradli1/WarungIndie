@@ -1,0 +1,1017 @@
+"use strict";
+let enclosure = null,
+  casualty = null,
+  expedition = false,
+  completed = 0,
+  impactRig = null;
+const orb = new T.SphereGeometry(1, 12, 9);
+const warning = new T.Mesh(
+  new T.RingGeometry(1.07, 1.21, 36),
+  new T.MeshBasicMaterial({
+    color: 0xff4824,
+    transparent: true,
+    opacity: 0.83,
+    side: T.DoubleSide,
+  }),
+);
+warning.rotation.x = -pi / 2;
+warning.visible = false;
+scene.add(warning);
+function organism(b) {
+  const id = b.id,
+    root = groupIn(scene),
+    torso = groupIn(root),
+    legs = [],
+    wings = [];
+  const skin = surface(
+    [
+      0xaa4b23, 0x241729, 0x605962, 0x3a5645, 0, 0x503128, 0x7d5442, 0x51653c,
+      0xba8537, 0, 0xc7bcbc, 0, 0x628141, 0x543465, 0x474046, 0x375e71, 0,
+      0x4d2327, 0x543a3d,
+    ][id],
+  );
+  const eyes = new T.MeshBasicMaterial({ color: b.color });
+  function ell(g, m, x, y, z, w, h, d, tilt = 0) {
+    let o = piece(g, m, orb);
+    o.position.set(x, y, z);
+    o.scale.set(w, h, d);
+    o.rotation.z = tilt;
+    return o;
+  }
+  const tube = (g, m, points, r) => sinew(g, m, points, r, 8, 6);
+  const bird = id === 1 || id === 13,
+    flat = id === 3 || id === 15,
+    insect = id === 17;
+  const height =
+    {
+      1: 1.93,
+      2: 1.95,
+      3: 0.47,
+      5: 1.41,
+      6: 1.39,
+      7: 0.31,
+      8: 1.86,
+      10: 1.26,
+      12: 0.57,
+      13: 1.84,
+      15: 0.45,
+      17: 0.57,
+    }[id] || 1.09;
+  let width =
+    id === 2 ? 0.96 : flat ? 0.89 : bird ? 0.37 : id === 7 ? 0.32 : 0.61;
+  const length = flat ? 1.64 : id === 2 ? 1.48 : bird ? 0.62 : 1.11;
+  ell(torso, skin, 0, height, 0, width, flat ? 0.295 : width, length);
+  let H =
+    id === 8
+      ? 3.93
+      : id === 7
+        ? 1.59
+        : height + (flat ? 0.08 : insect ? 0.14 : bird ? 0.16 : 0.49);
+  let Z = length * 0.86;
+  tube(
+    torso,
+    skin,
+    [
+      [0, height, 0.22],
+      [0, (height + H) * 0.5, Z * 0.68],
+      [0, H, Z],
+    ],
+    [width * 0.66, id === 7 ? 0.19 : 0.31, 0.29],
+  );
+  const skullRig = groupIn(root, 0, H, Z);
+  if (id === 7) {
+    for (let j = 0; j < 13; j++) {
+      const u = j / 12;
+      ell(
+        torso,
+        j % 3 === 0 ? horn : skin,
+        0.018 * Math.sin(u * 8),
+        height + (H - height) * u,
+        Z * u + 0.165,
+        0.224 + 0.055 * u,
+        0.073,
+        0.11,
+      );
+    }
+  }
+
+  const jaw = groupIn(skullRig, 0, -0.12, 0.23);
+  jaw.name = "mandible";
+  ell(jaw, hideMat, 0, -0.16, 0.12, 0.3, 0.104, 0.25);
+  ell(jaw, gums, 0, -0.117, 0.22, 0.26, 0.048, 0.16);
+  for (let j = -4; j <= 4; j++) {
+    const x = j * 0.051;
+    tube(
+      jaw,
+      ivory,
+      [
+        [x, -0.14, 0.32],
+        [x, -0.086, 0.36],
+        [x * 0.85, -0.012 + 0.05 * (j % 2 === 0), 0.344],
+      ],
+      [0.026, 0.018, 0.001],
+    );
+  }
+  compact(jaw);
+  ell(skullRig, skin, 0, 0, 0, 0.47, 0.434, 0.51);
+  ell(skullRig, pitchMat, 0, -0.138, 0.393, 0.311, 0.237, 0.16);
+  for (let s of [-1, 1]) {
+    for (
+      let k = 0;
+      k <
+      ([5, 10, 12, 3].includes(id)
+        ? 0
+        : [6, 1, 8, 15].includes(id)
+          ? 1
+          : id === 17
+            ? 4
+            : 2);
+      k++
+    ) {
+      let x = s * (0.142 + k * 0.087),
+        y = 0.164 + k * 0.049,
+        z = 0.443 - k * 0.054;
+      ell(skullRig, vitreous, x, y, z, 0.102, 0.111, 0.094);
+      ell(skullRig, eyes, x, y, z + 0.079, 0.061, 0.065, 0.029);
+      ell(skullRig, pitchMat, x, y, z + 0.108, 0.012, 0.042, 0.007);
+    }
+    // Creased lids and tear tracks catch the flashlight at close range.
+    if (![5, 10, 12, 3].includes(id)) {
+      tube(
+        skullRig,
+        skin,
+        [
+          [s * 0.035, 0.237, 0.48],
+          [s * 0.17, 0.278, 0.48],
+          [s * 0.38, 0.218, 0.303],
+        ],
+        [0.025, 0.044, 0.016],
+      );
+      for (let j = 0; j < 3; j++)
+        tube(
+          skullRig,
+          gums,
+          [
+            [s * (0.126 + j * 0.038), 0.094, 0.483 - j * 0.011],
+            [s * (0.123 + j * 0.042), 0.038, 0.502 - j * 0.012],
+            [s * (0.146 + j * 0.048), -0.072 - 0.034 * j, 0.488 - j * 0.023],
+          ],
+          [0.011, 0.008, 0.001],
+        );
+      ell(skullRig, pin, s * 0.128, 0.189, 0.551, 0.012, 0.014, 0.007);
+    }
+    for (let k = 0; k < 6; k++) {
+      let x = s * (0.02 + k * 0.043),
+        z = 0.553 - k * k * 0.0023;
+      tube(
+        skullRig,
+        ivory,
+        [
+          [x, -0.048, z],
+          [x, -0.13, z + 0.025],
+          [x * 0.88, k === 4 ? -0.32 : -0.193, z + 0.018],
+        ],
+        [0.032, 0.024, 0.001],
+      );
+    }
+    // Species silhouettes: forked antlers, double proboscis, frills, and split mandibles.
+    if ([0, 6, 8, 14].includes(id)) {
+      let h = id === 6 ? 1.53 : id === 8 ? 0.68 : 0.56;
+      tube(
+        skullRig,
+        id === 14 ? mane : horn,
+        [
+          [s * 0.22, 0.19, 0],
+          [s * 0.47, h * 0.63, -0.08],
+          [s * 0.83, h, -0.38],
+        ],
+        [0.169, 0.113, 0.003],
+      );
+      for (let j = 1; j < 4; j++)
+        tube(
+          skullRig,
+          ivory,
+          [
+            [s * (0.2 + 0.111 * j), 0.23 * h * j, 0],
+            [s * (0.19 + 0.118 * j), 0.36 * h * j, 0.13],
+          ],
+          [0.065, 0.001],
+        );
+    }
+    if (id === 2 || id === 18) {
+      tube(
+        skullRig,
+        skin,
+        [
+          [s * 0.085, 0.1, 0.37],
+          [s * 0.28, -0.28, 0.64],
+          [s * 0.37, -0.86, 0.91],
+          [s * 0.24, -0.73, 1.24],
+        ],
+        [0.146, 0.117, 0.087, 0.049],
+      );
+      ell(
+        skullRig,
+        skin,
+        s * 0.501,
+        0.031,
+        -0.17,
+        id === 2 ? 0.52 : 0.21,
+        id === 2 ? 0.71 : 0.33,
+        0.119,
+        s * 0.52,
+      );
+      tube(
+        skullRig,
+        ivory,
+        [
+          [s * 0.31, -0.11, 0.31],
+          [s * 0.506, -0.31, 0.88],
+          [s * 0.51, 0.1, 1.33],
+        ],
+        [0.125, 0.079, 0.001],
+      );
+    }
+    if (id === 3) {
+      for (let j of [-1, 1])
+        ell(skullRig, skin, 0, -0.177 + j * 0.17, 0.77, 0.39, 0.133, 0.69);
+      for (let j = 0; j < 9; j++)
+        tube(
+          skullRig,
+          ivory,
+          [
+            [s * 0.303, -0.035, 0.52 + j * 0.09],
+            [s * 0.312, -0.25, 0.5 + j * 0.09],
+          ],
+          [0.045, 0.001],
+        );
+    }
+    if (id === 10 || id === 5) {
+      ell(skullRig, mane, s * 0.33, 0.324, 0, 0.197, 0.211, 0.133);
+      ell(torso, mane, 0, height, 0.38, width * 1.06, width * 1.04, 0.355);
+    }
+    if (id === 7 || id === 12)
+      ell(
+        skullRig,
+        id === 7 ? skin : gums,
+        s * 0.411,
+        -0.072,
+        -0.18,
+        0.25,
+        id === 7 ? 0.641 : 0.32,
+        0.313,
+        s * -0.22,
+      );
+    if (id === 7 || id === 12)
+      tube(
+        skullRig,
+        gums,
+        [
+          [0, -0.191, 0.44],
+          [0, -0.344, 0.87],
+          [s * 0.17, -0.303, 1.35],
+        ],
+        [0.037, 0.018, 0.001],
+      );
+    if (bird || id === 15) {
+      let wing = groupIn(root, 0, height, 0);
+      wings.push(wing);
+      let span = id === 15 ? 2.12 : 1.89;
+      ell(wing, skin, s * 0.882, 0, 0, 1.071, 0.091, 0.68);
+      if (id === 13) {
+        ell(wing, skin, s * 1.14, 0.42, 0.031, 1.16, 0.79, 0.102, s * 0.51);
+        ell(wing, eyes, s * 1.38, 0.52, 0.148, 0.46, 0.39, 0.042);
+        ell(wing, mane, s * 1.38, 0.52, 0.185, 0.353, 0.301, 0.048);
+        ell(wing, eyes, s * 1.38, 0.52, 0.239, 0.118, 0.149, 0.021);
+      }
+      for (let j = 0; j < 11; j++) {
+        let z = (j - 5) * 0.128;
+        tube(
+          wing,
+          j % 3 ? skin : mane,
+          [
+            [s * 0.2, 0, z * 0.5],
+            [s * 1.28, 0.116, z],
+            [s * (span + 0.34 * Math.cos(j * 0.48)), 0.052, z * 1.5 - 0.51],
+          ],
+          [0.133, 0.11, 0.001],
+        );
+      }
+      ell(wing, eyes, s * 1.17, 0.127, 0.008, 0.29, 0.029, 0.202);
+      ell(wing, pitchMat, s * 1.17, 0.153, 0.008, 0.164, 0.027, 0.138);
+      if (id === 1)
+        tube(
+          skullRig,
+          horn,
+          [
+            [0, 0.054, 0.382],
+            [0, 0.015, 0.81],
+            [0, -0.31, 0.944],
+          ],
+          [0.18, 0.103, 0.001],
+        );
+      if (id === 13)
+        tube(
+          skullRig,
+          ivory,
+          [
+            [s * 0.22, 0.21, 0.15],
+            [s * 0.52, 0.61, 0.171],
+            [s * 0.633, 0.91, 0],
+          ],
+          [0.058, 0.036, 0.001],
+        );
+    } else if (id !== 7) {
+      for (let k = 0; k < (insect ? 4 : 2); k++) {
+        let front = k === 0,
+          reach = insect
+            ? 1.61
+            : id === 5 && front
+              ? 1.12
+              : id === 12
+                ? 0.94
+                : 0.25;
+        let arm = groupIn(
+          root,
+          s * width * 0.49,
+          height,
+          insect ? 0.67 - k * 0.46 : front ? 0.57 : -0.56,
+        );
+        legs.push(arm);
+        tube(
+          arm,
+          skin,
+          [
+            [0, 0, 0],
+            [
+              s * reach * 0.74,
+              insect ? 0.91 : -height * 0.54,
+              front ? 0.22 : -0.27,
+            ],
+            [s * reach, 0.157 - height, insect ? (1.5 - k) * 0.61 : 0.12],
+          ],
+          [
+            id === 2 ? 0.33 : 0.202,
+            insect ? 0.107 : 0.154,
+            insect ? 0.004 : 0.09,
+          ],
+        );
+        if (!insect)
+          ell(arm, mane, s * reach, 0.178 - height, 0.171, 0.14, 0.114, 0.24);
+      }
+    }
+    if (insect)
+      tube(
+        skullRig,
+        ivory,
+        [
+          [s * 0.28, -0.06, 0.245],
+          [s * 0.421, -0.39, 0.535],
+          [s * 0.12, -0.49, 0.71],
+        ],
+        [0.106, 0.075, 0.001],
+      );
+    for (let j = 0; j < 9; j++) {
+      let z = length * (0.7 - j * 0.19),
+        y = height + width * 0.72;
+      tube(
+        torso,
+        j % 3 ? horn : eyes,
+        [
+          [s * 0.18, y - 0.22, z],
+          [s * width * 0.52, y + 0.082, z - 0.11],
+          [s * width * 0.69, y + 0.25 + 0.21 * Math.sin(j * 0.53), z - 0.394],
+        ],
+        [0.081, 0.062, 0.001],
+      );
+    }
+  }
+  let tail = null;
+  if ([3, 7, 15, 5, 14].includes(id)) {
+    tail = groupIn(root, 0, height, -0.69);
+    tube(
+      tail,
+      skin,
+      [
+        [0, 0, 0],
+        [0.27, -height * 0.2, -0.66],
+        [0.56, 0.36 - height, -1.48],
+        [-0.71, 0.37 - height, -2.55],
+      ],
+      [0.31, 0.223, 0.151, 0.015],
+    );
+  }
+  wings.forEach(compact);
+  legs.forEach(compact);
+  traits(id, skullRig, torso, skin, eyes, ell, tube, H);
+  compact(skullRig);
+  compact(torso);
+  shadow(0, 0, 3, 4, root);
+  root.children.at(-1).position.y = 0.157;
+  return { root, skullRig, legs, wings, H, Z, jaw, tail, torso, eyes, pose: 0 };
+}
+function resetPens(retry) {
+  doorway = null;
+  casualty = null;
+  enclosure = null;
+  warning.visible = false;
+  if (impactRig) {
+    visions.remove(impactRig);
+    impactRig = null;
+  }
+  if (retry) return;
+  completed = 0;
+  for (let b of pens.values()) {
+    b.done = false;
+    b.rest = null;
+    if (b.rig) b.rig.pose = 0;
+    b.puzzle = null;
+    b.beacon.material.color.setHex(0xff9c24);
+    b.bulb.material = materials["#ffaf39"];
+  }
+}
+function changePen(next) {
+  if (enclosure === next) return;
+  if (enclosure) {
+    doorway = null;
+    grace = Math.max(grace, 4);
+    think = 0;
+    nextEvent = time + 9;
+    if (active && distance(hunter, p) < 14) spawn(32);
+  }
+  enclosure = next;
+  warning.visible = false;
+  if (!next) return;
+  dogTimer = ambush = 0;
+  Object.assign(next, {
+    mob: { x: next.x + 7, z: next.z + (p.z > next.z ? -8 : 8) },
+    stride: 0,
+    running: false,
+    age: 0,
+    heard: false,
+    freeze: 0,
+    cycle: 0,
+    phase: 0,
+    aim: null,
+  });
+  notify(
+    next.done ? "Habitat telah diamankan." : next.title + " • " + next.tip,
+    5,
+  );
+}
+function bearing(where) {
+  const angle = Math.atan2(p.x - where.x, p.z - where.z) - yaw;
+  return ["↑", "↖", "←", "↙", "↓", "↘", "→", "↗"][
+    ((Math.round((angle * 4) / pi) % 8) + 8) % 8
+  ];
+}
+function penUV() {
+  let b = enclosure;
+  if (!b || b.done) return false;
+  if (facing(b.mob) > 0.55 && distance(p, b.mob) < 16) {
+    const range = distance(b.mob, p);
+    b.recoil = {
+      angle: Math.atan2(b.mob.x - p.x, b.mob.z - p.z),
+      left: Math.max(0.35, 4.6 - range),
+    };
+    b.freeze = 4.8;
+    b.phase = 0;
+    b.aim = null;
+    b.cycle = b.age + 6;
+    warning.visible = false;
+    cue(5, 1.34);
+    if (!counterFlash(b.mob)) notify("Mutan lumpuh. Cari terminal kuning!", 2);
+  } else notify("UV meleset. Tunggu pengisian.", 2);
+  return true;
+}
+function localHunt(dt, dx, dz, sprint, backwards) {
+  const b = enclosure;
+  warning.visible = false;
+  if (!b || b.done) return;
+  b.age += dt;
+  b.freeze -= dt;
+  if (b.age > 1 && b.freeze <= 0 && distance(p, b.mob) < 9 && !b.heard) {
+    b.heard = true;
+    ambience.sound("bisik", 0.57, b.mob, 0.86);
+  }
+  const m = b.mob,
+    t = b.age,
+    d = distance(p, m),
+    moving = Math.hypot(dx, dz) > 0.001;
+  breath.volume = Math.max(0, 1 - d / 22) * 0.67;
+  if (b.freeze > 0 && b.recoil?.left > 0.005) {
+    const push = b.recoil,
+      travel = push.left * (1 - Math.exp(-dt * 11));
+    const x = m.x + Math.sin(push.angle) * travel,
+      z = m.z + Math.cos(push.angle) * travel;
+    if (Math.hypot(x - b.x, z - b.z) > 1.4) {
+      m.x = T.MathUtils.clamp(x, b.x - 9.7, b.x + 9.7);
+      m.z = T.MathUtils.clamp(z, b.z - 14.5, b.z + 14.5);
+    }
+    push.left -= travel;
+  }
+  if (t < 1 || b.freeze > 0) return;
+  let speed = 3.38,
+    goal = p;
+  // Each telegraphed lunge commits to its target even if the player dodges.
+  function strike(gap, delay, velocity, predict = 0) {
+    if (t >= b.cycle) {
+      b.aim = { x: p.x + (dx * predict) / dt, z: p.z + (dz * predict) / dt };
+      b.cycle = t + gap;
+      b.phase = t + delay;
+      cue(3, 1.17);
+    }
+    if (!b.aim) return;
+    goal = b.aim;
+    if (t < b.phase) {
+      warning.position.set(goal.x, 0.171, goal.z);
+      warning.visible = true;
+      speed = 0;
+    } else {
+      speed = velocity;
+      if (distance(m, goal) < 0.38 || t > b.phase + 1.31) b.aim = null;
+    }
+  }
+  switch (b.id) {
+    case 0:
+      strike(4.4, 0.88, 13);
+      break;
+    case 1:
+      goal = { x: b.x + 7 * Math.sin(t), z: b.z + 7 * Math.cos(t) };
+      speed = 6;
+      strike(5, 1.24, 15);
+      break;
+    case 2:
+      speed = 1.4;
+      strike(5.6, 1.66, 18);
+      break;
+    case 3:
+      speed = moving ? 2.1 : 7.1;
+      break;
+    case 5:
+      speed = moving ? 2 : 9.6;
+      break;
+    case 6:
+      speed = facing(m) > 0.42 ? 7.3 : 0.92;
+      break;
+    case 7:
+      goal = { x: p.x + Math.sin(t * 4) * Math.min(d * 0.42, 3), z: p.z };
+      speed = d < 4.7 ? 7.2 : 3.32;
+      break;
+    case 8:
+      speed =
+        Math.min(Math.abs(p.x - m.x), Math.abs(p.z - m.z)) < 2.1 ? 7.81 : 1.89;
+      break;
+    case 10:
+      speed = sprint ? 10.4 : 1.7;
+      break;
+    case 12:
+      strike(3.83, 0.73, 10, 0.58);
+      break;
+    case 13:
+      goal = {
+        x: b.x + Math.cos(t * 1.6) * 3.62,
+        z: b.z + Math.sin(t * 1.6) * 3.62,
+      };
+      speed = 7.31;
+      break;
+    case 14:
+      goal = { x: p.x + (dx * 0.84) / dt, z: p.z + (dz * 0.84) / dt };
+      speed = 4.95;
+      break;
+    case 15:
+      goal = {
+        x: b.x + Math.sin(t * 0.91) * 9,
+        z: b.z + Math.sin(t * 1.76) * 11,
+      };
+      speed = 9.2;
+      break;
+    case 17:
+      speed = facing(m) > 0.72 ? 0 : 6.6;
+      break;
+    case 18:
+      speed = backwards ? 11.5 : 3.03;
+      break;
+  }
+  // Keep ground animals on the outside of the steel terminal.
+  // Choose a tangent when a straight charge would cross its footprint.
+  if (![1, 13].includes(b.id)) {
+    const vx = m.x - b.x,
+      vz = m.z - b.z,
+      r = Math.hypot(vx, vz);
+    if (r < 3.5 && r > 0.001) {
+      const tx = goal.x - m.x,
+        tz = goal.z - m.z;
+      const toward = -(tx * vx + tz * vz) / r,
+        side = (vx * tz - vz * tx) / r;
+      if (
+        toward > 0 &&
+        Math.abs(side) * r < 1.5 * Math.hypot(tx, tz) &&
+        distance(goal, b) > 1.3
+      ) {
+        const turn = side < 0 ? -1 : 1;
+        goal = {
+          x: b.x + vx * 0.53 - vz * turn * 0.86,
+          z: b.z + vz * 0.53 + vx * turn * 0.86,
+        };
+      }
+    }
+  }
+  if (run.nightmare) speed *= 1.14;
+  if (
+    flareActive() &&
+    distance(flare, b) < 14 &&
+    !b.aim &&
+    ![1, 13].includes(b.id)
+  )
+    goal = flare;
+  const k = Math.min(1, (speed * dt) / Math.max(0.01, distance(m, goal)));
+  const oldX = m.x,
+    oldZ = m.z;
+  m.x = T.MathUtils.clamp(m.x + (goal.x - m.x) * k, b.x - 9.7, b.x + 9.7);
+  m.z = T.MathUtils.clamp(m.z + (goal.z - m.z) * k, b.z - 14.5, b.z + 14.5);
+  if (![1, 13].includes(b.id) && distance(m, b) < 1.42) {
+    const angle = Math.atan2(m.x - b.x, m.z - b.z);
+    m.x = b.x + 1.42 * Math.sin(angle);
+    m.z = b.z + 1.42 * Math.cos(angle);
+  }
+  let travel = Math.hypot(m.x - oldX, m.z - oldZ);
+  b.running = travel > 0.0001;
+  b.stride += travel * (b.id === 17 ? 4.6 : b.id === 2 ? 1.52 : 2.7);
+  if (distance(p, m) < 1.42) {
+    casualty = b;
+    fright(4, 1.31);
+    death = true;
+    $("hud").hidden = true;
+    $("note").textContent = $("hint").textContent = "";
+    b.rig ??= organism(b);
+    impactRig = b.rig.skullRig.clone();
+    const shoulders = b.rig.torso.clone();
+    shoulders.position.set(0, -b.rig.H, -b.rig.Z);
+    impactRig.add(shoulders);
+    visions.add(impactRig);
+  }
+}
+function drawPens(t, menu) {
+  penLamp.intensity = 0;
+  if (enclosure && !menu) {
+    penLamp.color.setHex(enclosure.done ? 0x27efab : 0xff9428);
+    penLamp.position.set(enclosure.x, 2.26, enclosure.z);
+    penLamp.intensity = 11 + Math.sin(4 * t);
+  }
+  for (let b of pens.values()) {
+    const near = distance(cam.position, b) < (lowPower ? 25 : 32);
+    if (!near || menu || (death && b === casualty)) {
+      if (b.rig) b.rig.root.visible = false;
+      continue;
+    }
+    const r = (b.rig ??= organism(b)),
+      on = enclosure === b && !b.done;
+    let m = on
+      ? b.mob
+      : b.done
+        ? (b.rest ?? { x: b.x + 4, z: b.z - 3 })
+        : {
+            x: b.x + 4 + Math.sin(t * 0.4) * 2,
+            z: b.z - 3 + Math.cos(t * 0.4) * 3,
+          };
+    // A dormant animal ducks away instead of letting its head fill the camera.
+    r.root.visible = !(
+      (b.done || b.freeze > 0) &&
+      distance(m, cam.position) < 1.36
+    );
+    r.root.position.set(m.x, 0.036, m.z);
+    if (b.id === 5 && on && b.running && b.freeze <= 0)
+      r.root.position.y += Math.abs(Math.sin(t * 6)) * 0.39;
+    r.root.rotation.y = Math.atan2(cam.position.x - m.x, cam.position.z - m.z);
+    const stunned = on && b.freeze > 0;
+    const gait = on && b.running && !stunned;
+    const windup = on && b.aim && b.age < b.phase;
+    const reach = on && !stunned ? Math.max(0, 1 - distance(p, m) / 7) : 0;
+    const pace = gait ? b.stride : t * 1.4,
+      breath = Math.sin(t * 2.4 + b.id);
+    const delta = Math.min(0.1, Math.max(0, t - (r.lastPose ?? t)));
+    r.lastPose = t;
+    r.pose +=
+      ((b.done || stunned ? 1 : 0) - r.pose) * (1 - Math.exp(-delta * 7));
+    const slump = r.pose,
+      arch = b.id === 7 ? Math.sin(t * 4) * 0.22 : 0;
+    r.torso.scale.y = 1 + 0.014 * breath - 0.06 * slump;
+    r.root.position.y += gait
+      ? 0.048 * Math.abs(Math.sin(pace))
+      : 0.009 * breath;
+    r.root.rotation.z = gait ? 0.042 * Math.sin(pace) : 0.012 * breath;
+    const retract = Math.min(
+      0.76,
+      Math.max(0, r.Z + 1.75 - distance(m, cam.position)),
+    );
+    r.skullRig.position.set(
+      arch,
+      r.H - 0.16 * slump + (windup ? 0.11 : 0) + breath * 0.021,
+      r.Z + (windup ? -0.16 : 0.13 * reach) - retract,
+    );
+    r.skullRig.rotation.z = slump * 0.61 + Math.sin(t * 1.8) * 0.095;
+    r.skullRig.rotation.y = arch + 0.11 * Math.sin(t * 1.57) * (1 - reach);
+    r.skullRig.rotation.x =
+      Math.atan2(r.H - 1.54, Math.max(1, distance(cam.position, m))) * 0.75 +
+      slump * 0.33 -
+      (windup ? 0.22 : 0);
+    r.jaw.rotation.x =
+      0.12 + 0.07 * breath + reach * 0.57 + (windup ? 0.42 : 0);
+    r.eyes.color
+      .setHex(b.color)
+      .multiplyScalar(
+        b.done ? 0.16 : stunned ? 0.38 : 1 + 0.15 * breath + reach * 0.4,
+      );
+    if (r.tail)
+      r.tail.rotation.y =
+        Math.sin(pace - 1.1) * (gait ? 0.4 : 0.13) * (1 - slump * 0.75);
+    r.legs.forEach((leg, i) => {
+      const phase = pace + ((i % 2) ^ Number(i >= r.legs.length / 2)) * pi;
+      leg.rotation.x = Math.sin(phase) * (gait ? 0.48 : 0.022);
+      leg.rotation.z =
+        (leg.position.x < 0 ? -1 : 1) *
+        (0.22 * slump + (gait ? 0.1 * Math.max(0, Math.sin(phase)) : 0.01));
+    });
+    r.wings.forEach(
+      (l, i) =>
+        (l.rotation.z =
+          (i ? 1 : -1) *
+          (Math.sin(t * (b.id === 15 ? 3 : 9)) * 0.5 * (1 - slump) -
+            0.5 * slump)),
+    );
+    if (b.id === 3 && on && distance(m, p) > 4) r.root.position.y = -0.36;
+    if (b.id === 1 && on && b.aim)
+      r.root.position.y += Math.min(1, Math.max(-0.5, b.phase - b.age));
+    if (b.id === 12 && on && b.aim)
+      r.root.position.y +=
+        Math.max(0, Math.sin(((b.age - b.phase) * pi) / 0.86)) * 1.5;
+  }
+}
+
+// Two small tiled surfaces cover the habitat pads. Weathering, seams and
+// footprints are generated once; the console rings share a single geometry.
+function penSurface(water) {
+  const map = texture(512, 512, (c) => {
+    c.fillStyle = water ? "#25494a" : "#50503c";
+    c.fillRect(0, 0, 512, 512);
+    for (let j = 0; j < 42000; j++) {
+      const x = rand() * 512,
+        z = rand() * 512,
+        w = j < 1100 ? between(8, 50) : between(0.5, 3.8);
+      c.fillStyle =
+        j < 1100
+          ? rand() < 0.5
+            ? "#090e1316"
+            : "#86836513"
+          : rand() < 0.57
+            ? "#0d0a0944"
+            : "#aba76b39";
+      c.beginPath();
+      c.ellipse(
+        x,
+        z,
+        water ? w * 2 : w,
+        water ? w * 0.09 : w * 0.41,
+        water ? 0 : rand() * pi,
+        0,
+        pi * 2,
+      );
+      c.fill();
+    }
+    if (!water)
+      for (let j = 0; j < 210; j++) {
+        c.save();
+        c.translate(rand() * 512, rand() * 512);
+        c.rotate(rand() * pi);
+        c.fillStyle = ["#312a20", "#615437", "#303c29"][j % 3];
+        c.beginPath();
+        c.ellipse(0, 0, 4.6, 1.71, 0, 0, pi * 2);
+        c.fill();
+        c.restore();
+      }
+  });
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  map.repeat.set(4, 4);
+  return new T.MeshPhongMaterial({
+    map,
+    bumpMap: map,
+    bumpScale: water ? 0.011 : 0.033,
+    specular: water ? 0x557b8e : 0x181612,
+    shininess: water ? 31 : 17,
+  });
+}
+const mud = penSurface(false),
+  pond = penSurface(true);
+const pad = new T.PlaneGeometry(31.84, 31.84);
+const marker = texture(256, 256, (c) => {
+  c.translate(128, 128);
+  c.fillStyle = "#efb44c";
+  c.strokeStyle = "#efb44c";
+  c.lineWidth = 2;
+  for (let j = 0; j < 44; j++) {
+    c.rotate(pi / 22);
+    c.fillRect(102, 0, 15, 8);
+  }
+  for (let r of [96, 121]) {
+    c.beginPath();
+    c.arc(0, 0, r, 0, pi * 2);
+    c.stroke();
+  }
+});
+const rimPaint = new T.MeshBasicMaterial({
+  map: marker,
+  transparent: true,
+  opacity: 0.71,
+  depthWrite: false,
+});
+for (let b of pens.values()) {
+  let land = new T.Mesh(pad, b.wet ? pond : mud);
+  land.rotation.x = -pi / 2;
+  land.position.set(b.x, 0.118, b.z);
+  land.receiveShadow = true;
+  scene.add(land);
+  let ring = new T.Mesh(plane, rimPaint);
+  ring.scale.set(5, 5, 1);
+  ring.rotation.x = -pi / 2;
+  ring.position.set(b.x, 0.153, b.z);
+  scene.add(ring);
+}
+const penLamp = new T.PointLight(0xff9428, 0, 7, 1.65);
+scene.add(penLamp);
+function traits(id, head, torso, skin, eyes, ell, tube, H) {
+  const snout = [0, 6, 8, 14, 18].includes(id);
+  for (let s of [-1, 1]) {
+    if (snout) {
+      ell(head, skin, s * 0.122, -0.054, 0.479, 0.176, 0.129, 0.216);
+      ell(head, vitreous, s * 0.054, 0.015, 0.658, 0.077, 0.074, 0.058);
+      tube(
+        head,
+        skin,
+        [
+          [s * 0.241, 0.14, 0.012],
+          [s * 0.51, 0.308, -0.12],
+          [s * 0.664, 0.572, -0.193],
+        ],
+        [0.182, 0.128, 0.012],
+      );
+      for (let i = 0; i < 8; i++)
+        tube(
+          head,
+          chalk,
+          [
+            [s * 0.203, -0.081, 0.574],
+            [s * 0.417, -0.074 + i * 0.012, 0.69],
+            [s * 0.69, -0.131 + i * 0.022, 0.616],
+          ],
+          [0.003, 0.002, 0.001],
+        );
+    }
+    if (id === 0 || id === 14 || id === 6) {
+      for (let i = 0; i < 35; i++) {
+        let y = between(-0.22, 0.23),
+          x = between(0.281, 0.354);
+        tube(
+          head,
+          i % 3 ? skin : mane,
+          [
+            [s * x, y, 0.116],
+            [s * (x + 0.153), y - 0.061, 0.038],
+            [s * (x + 0.279), y - 0.318, -0.16],
+          ],
+          [0.073, 0.042, 0.001],
+        );
+      }
+      if (id === 0)
+        for (let i = 0; i < 10; i++)
+          tube(
+            torso,
+            mane,
+            [
+              [0, 1.74, 0.75 - i * 0.15],
+              [s * 0.55, 1.307, 0.79 - i * 0.15],
+              [s * 0.57, 0.98, 0.68 - i * 0.15],
+            ],
+            [0.02, 0.061, 0.001],
+          );
+    }
+    if (id === 5 || id === 10) {
+      ell(head, mane, s * 0.162, 0.135, 0.363, 0.167, 0.15, 0.091, -s * 0.57);
+      ell(head, skin, s * 0.147, 0.129, 0.421, 0.095, 0.093, 0.064);
+      ell(head, eyes, s * 0.146, 0.123, 0.481, 0.046, 0.04, 0.023);
+      ell(head, pitchMat, s * 0.055, 0.021, 0.511, 0.054, 0.063, 0.022);
+    }
+    if (id === 2) {
+      for (let k = 0; k < 6; k++)
+        tube(
+          head,
+          hideMat,
+          [
+            [s * 0.201, 0.278 - 0.079 * k, 0.032],
+            [s * 0.604, 0.416 - 0.119 * k, 0.008],
+            [s * 0.936, 0.22 - 0.174 * k, -0.041],
+          ],
+          [0.011, 0.016, 0.004],
+        );
+      tube(
+        head,
+        chalk,
+        [
+          [s * 0.192, 0.29, 0.169],
+          [s * 0.404, 0.49, 0.187],
+          [s * 0.472, 0.738, 0.284],
+        ],
+        [0.084, 0.064, 0.003],
+      );
+    }
+    if (id === 7) {
+      for (let j = 0; j < 9; j++) {
+        const a = 0.1 + j * 0.105,
+          x = s * (0.24 + 0.29 * Math.sin(a * 2.8));
+        tube(
+          head,
+          skin,
+          [
+            [s * 0.19, 0.21 - j * 0.066, 0.24],
+            [x, 0.29 - j * 0.075, 0.205],
+            [x + s * 0.095, 0.29 - j * 0.085, 0.09],
+          ],
+          [0.06, 0.052, 0.004],
+        );
+      }
+      tube(
+        head,
+        chalk,
+        [
+          [s * 0.192, 0.016, 0.461],
+          [s * 0.257, -0.19, 0.63],
+          [s * 0.113, -0.441, 0.624],
+        ],
+        [0.079, 0.063, 0.003],
+      );
+      for (let j = 0; j < 7; j++)
+        tube(
+          head,
+          mane,
+          [
+            [s * 0.253, 0.324 - j * 0.101, 0.128],
+            [s * 0.439, 0.302 - j * 0.101, 0.161],
+            [s * 0.609, 0.24 - j * 0.101, 0.076],
+          ],
+          [0.012, 0.024, 0.001],
+        );
+      let pts = [],
+        widths = [];
+      for (let j = 0; j < 19; j++) {
+        pts.push([Math.sin(j * 0.54) * 0.72, 0.225, 1 - j * 0.26]);
+        widths.push(0.282 - j * 0.014);
+      }
+      if (s === 1) tube(torso, skin, pts, widths);
+    }
+    if (id === 1 || id === 13 || id === 15) {
+      for (let j = 0; j < 6; j++)
+        tube(
+          head,
+          id === 1 ? mane : skin,
+          [
+            [s * 0.163, 0.234, 0.181],
+            [s * (0.31 + j * 0.038), 0.468, -0.087],
+            [s * (0.41 + j * 0.062), 0.82 - j * 0.071, -0.34],
+          ],
+          [0.068, 0.048, 0.002],
+        );
+      if (id === 13)
+        for (let j = 0; j < 9; j++) {
+          let x = (0.11 + j * 0.047) * s;
+          tube(
+            head,
+            j % 3 ? chalk : eyes,
+            [
+              [x, 0.15, 0],
+              [x * 1.3, 0.052, 0.112],
+              [x * 1.76, -0.38, 0.239],
+            ],
+            [0.032, 0.021, 0.001],
+          );
+        }
+    }
+    if (id === 8) {
+      for (let k = 0; k < 13; k++)
+        ell(
+          torso,
+          horn,
+          s * 0.249,
+          1.97 + k * 0.142,
+          0.437 + k * 0.038,
+          0.087,
+          0.091,
+          0.103,
+        );
+    }
+    if (id === 12 || id === 3) {
+      ell(head, skin, s * 0.294, 0.297, 0.118, 0.227, 0.222, 0.238);
+      ell(head, eyes, s * 0.294, 0.318, 0.308, 0.131, 0.123, 0.086);
+      ell(head, pitchMat, s * 0.294, 0.322, 0.389, 0.091, 0.021, 0.013);
+    }
+  }
+}

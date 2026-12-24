@@ -265,6 +265,7 @@
   }
 
   function setCricketsSilent(silent) {
+    if (proAudio && proAudio.mix) proAudio.mix.quiet(silent);
     cricketsSilent = !!silent;
   }
 
@@ -472,6 +473,7 @@
 
   function playTorchClick(on) {
     if (!ctx || muted) return;
+    if (proAudio) proAudio.playFoley('radio', 0.14);
     var now = ctx.currentTime;
     var src = ctx.createBufferSource();
     src.buffer = noiseBuffer;
@@ -501,6 +503,7 @@
 
   function playTurnRustle() {
     if (!ctx || muted) return;
+    if (proAudio) proAudio.playFoley('kain', 0.1);
     var now = ctx.currentTime;
     var src = ctx.createBufferSource();
     src.buffer = noiseBuffer;
@@ -688,6 +691,7 @@
 
   function playThunderRumble() {
     if (!ctx || muted) return;
+    if (proAudio) proAudio.playFoley('petir', 0.39, 0.7, 0.87);
     var now = ctx.currentTime;
     var dur = 2.2;
     var src = ctx.createBufferSource();

@@ -21,7 +21,11 @@
     var infraGain = null;
     var noiseBuf = null;
     var muted = false;
-    var vacuumTimer = null;
+    var dips = new WeakMap();
+    var mix = null;
+    var knocks = null;
+    var door = null;
+    var lastDoor = -Infinity;
     var roomPreset = preset || 'kosan';
 
     var REVERB_PROFILES = {
@@ -80,6 +84,14 @@
         masterGain.connect(existingMaster || ctx.destination);
 
         noiseBuf = buildNoiseBuffer(ctx);
+        // Decode once per engine. Keep the old transients on unsupported devices.
+        function decode(encoded, ready) {
+          if (!encoded) return;
+          var bytes = Uint8Array.from(atob(encoded), function (c) { return c.charCodeAt(0); });
+          ctx.decodeAudioData(bytes.buffer, ready, function () {});
+        }
+        decode(global.AntologiKnocks, function (buffer) { knocks = buffer; });
+        decode(global.AntologiDoor, function (buffer) { door = buffer; });
 
         // Synthetic Convolver Reverb bus
         var prof = REVERB_PROFILES[roomPreset] || REVERB_PROFILES.kosan;
@@ -109,6 +121,10 @@
         infraOsc1.start();
         infraOsc2.start();
 
+        if (global.AntologiMix && global.AntologiRoom && global.AntologiFoley) {
+          mix = global.AntologiMix.create(ctx, masterGain, createSpatialNode, decode);
+          mix.mute(muted);
+        }
         if (ctx.state === 'suspended') ctx.resume();
         return true;
       } catch (e) {
@@ -162,7 +178,12 @@
     function playVocalHorror(type, x, y, z, intensity) {
       if (!ensure() || muted) return;
       var now = ctx.currentTime;
+      if (mix) mix.duck(type === 'shriek_scare' ? 1.5 : 0.8, 0.36);
       var vol = clamp(intensity === undefined ? 0.8 : intensity, 0.1, 1.2);
+      if (type === 'shriek_scare' && mix) {
+        vol *= mix.capture();
+        if (!vol) return;
+      }
       var dest = createSpatialNode(x || 0, y || 0, z === undefined ? 0.55 : z, true);
 
       function makeFormantBank(f1, f2, f3, q, gainAmt) {
@@ -337,16 +358,17 @@
       if (!ensure() || muted) return;
       var dur = clamp(durationSec || 1.4, 0.5, 3.5);
       var now = ctx.currentTime;
+      if (mix) mix.duck(dur, 0);
       if (targetGainNode && targetGainNode.gain) {
-        var prev = Math.max(0.1, targetGainNode.gain.value);
-        targetGainNode.gain.cancelScheduledValues(now);
-        targetGainNode.gain.setTargetAtTime(0.002, now, 0.08);
-        if (vacuumTimer) clearTimeout(vacuumTimer);
-        vacuumTimer = setTimeout(function () {
-          if (ctx && targetGainNode && !muted) {
-            targetGainNode.gain.setTargetAtTime(prev, ctx.currentTime, 0.25);
-          }
-        }, dur * 1000);
+        // A second scare must not capture the already ducked level. Restore on
+        // the audio clock, including after a suspended tab resumes.
+        var gain = targetGainNode.gain;
+        var dip = dips.get(gain);
+        var prev = dip && now < dip.until ? dip.level : gain.value;
+        gain.cancelScheduledValues(now);
+        gain.setTargetAtTime(Math.min(prev, 0.002), now, 0.08);
+        gain.setTargetAtTime(prev, now + dur, 0.25);
+        dips.set(gain, {level: prev, until: now + dur + 1.25});
       }
       // Subtle eerie high inner-ear tinnitus tone (4650 Hz) during dead silence
       var tin = ctx.createOscillator();
@@ -369,7 +391,17 @@
       var side = Math.random() < 0.5 ? -1.1 : 1.1;
       var dest = createSpatialNode(side, 0.1, 0.9, true); // behind shoulder!
 
-      if (kind === 'handle') {
+      if (kind === 'creak' && door && now - lastDoor > 8) {
+        lastDoor = now;
+        var source = ctx.createBufferSource();
+        source.buffer = door;
+        source.playbackRate.value = roomPreset === 'bunker' ? 0.78 : 0.88 + Math.random() * 0.12;
+        var level = ctx.createGain();
+        level.gain.value = 0.58;
+        source.connect(level);
+        level.connect(dest);
+        source.start(now);
+      } else if (kind === 'handle') {
         // Metallic door handle tiny click-turn
         var o = ctx.createOscillator();
         var g = ctx.createGain();
@@ -416,10 +448,25 @@
     function playSpatialKnock(x, y, z, count, intensity) {
       if (!ensure() || muted) return;
       var n = count || 3;
+      if (mix) mix.duck(n * 0.46, 0.42);
       var vol = intensity || 0.75;
       var dest = createSpatialNode(x || 0, y || 0, z === undefined ? 0.4 : z, true);
+      var start = ctx.currentTime;
+      var offsets = [0, 0.445, 0.86];
       for (var i = 0; i < n; i++) {
-        var t0 = ctx.currentTime + i * 0.46;
+        var t0 = start + i * 0.46;
+        if (knocks) {
+          var hit = ctx.createBufferSource();
+          hit.buffer = knocks;
+          hit.playbackRate.value = roomPreset === 'bunker' ? 0.83 : (roomPreset === 'train' ? 1.1 : 0.96);
+          var level = ctx.createGain();
+          level.gain.setValueAtTime(vol * 1.25, t0);
+          level.gain.setTargetAtTime(0, t0 + 0.29, 0.025);
+          hit.connect(level);
+          level.connect(dest);
+          hit.start(t0, offsets[i % 3], 0.395);
+          continue;
+        }
         var o = ctx.createOscillator();
         var g = ctx.createGain();
         o.type = 'triangle';
@@ -434,12 +481,14 @@
 
     function setInfrasound(level01) {
       if (!ctx || !infraGain) return;
+      if (mix) mix.pressure(clamp(level01 || 0, 0, 1));
       var v = muted ? 0.0001 : clamp(level01 || 0, 0, 1) * 0.14;
       infraGain.gain.setTargetAtTime(Math.max(0.0001, v), ctx.currentTime, 0.35);
     }
 
     function setMuted(isMuted) {
       muted = !!isMuted;
+      if (mix) mix.mute(muted);
       if (ctx && masterGain) {
         masterGain.gain.setTargetAtTime(muted ? 0.0001 : 0.92, ctx.currentTime, 0.06);
       }
@@ -447,6 +496,10 @@
 
     return {
       ensure: ensure,
+      get mix() { return mix; },
+      playFoley: function (id, volume, pan, rate, delay) {
+        if (mix && !muted) mix.play(id, volume, pan, rate, delay);
+      },
       createSpatialNode: createSpatialNode,
       playVocalHorror: playVocalHorror,
       triggerVacuumSilence: triggerVacuumSilence,

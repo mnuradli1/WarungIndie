@@ -79,7 +79,7 @@ interface StoreContextValue extends StoreState {
   getGameAchievementProgress: (gameId: string) => { unlocked: number; total: number };
 }
 
-const STORAGE_KEY = 'warungindie_store_v6';
+const STORAGE_KEY = 'warungindie_store_v7';
 
 const defaultLibrary: Record<string, LibraryEntry> = {
   '8-detik': { gameId: '8-detik', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
@@ -119,6 +119,8 @@ const defaultLibrary: Record<string, LibraryEntry> = {
   'alas-roban-0100': { gameId: 'alas-roban-0100', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'angkringan-0200': { gameId: 'angkringan-0200', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'petak-umpet-boneka': { gameId: 'petak-umpet-boneka', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'taman-satwa-kalang': { gameId: 'taman-satwa-kalang', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'jakarta-berdarah': { gameId: 'jakarta-berdarah', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
 };
 
 function loadPersisted() {

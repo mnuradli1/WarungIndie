@@ -480,140 +480,59 @@
     panoCtx.fillRect(503, 186, 6, 9);
   }
 
-  // ==========================================================================
-  // LOOP 2: MULTI-FRAME PROCEDURAL UNCANNY GHOST PORTRAITS (CALM + TWITCH!)
-  // ==========================================================================
-  function bakeGhostPortrait(kind, frame) {
-    var f = frame || 0; // 0 = still stare, 1 = cocked head + wider jaw, 2 = unhinged lunge
-    var W = kind === 'closeup' ? 164 : 92;
-    var H = kind === 'closeup' ? 204 : 116;
-    var c = document.createElement('canvas');
-    c.width = W;
-    c.height = H;
-    var gctx = c.getContext('2d');
-    var img = gctx.createImageData(W, H);
-    var d = img.data;
-
-    var seed = kind === 'window' ? 11.3 : kind === 'wardrobe' ? 27.7 : kind === 'ceiling' ? 43.1 : 61.9;
-    var mouthOpen = kind === 'closeup'
-      ? (f === 0 ? 0.11 : f === 1 ? 0.20 : 0.30)
-      : (kind === 'ceiling' ? (f === 1 ? 0.17 : 0.11) : (f === 1 ? 0.11 : 0.062));
-    var baseTilt = kind === 'wardrobe' ? 0.16 : (kind === 'window' ? -0.09 : 0.04);
-    var headTilt = baseTilt + (f === 1 ? 0.16 : f === 2 ? -0.14 : 0);
-
-    for (var y = 0; y < H; y++) {
-      for (var x = 0; x < W; x++) {
-        var nx0 = (x / W - 0.5) * 2.0;
-        var ny0 = (y / H - 0.45) * 2.0 * (H / W);
-
-        var ct = Math.cos(headTilt), st = Math.sin(headTilt);
-        var nx = nx0 * ct - ny0 * st;
-        var ny = nx0 * st + ny0 * ct;
-
-        var warp = (fbm(nx * 2.5 + seed, ny * 2.5 + seed) - 0.5) * 0.065;
-        var rx = nx + warp * 0.45;
-        var ry = ny + warp * 0.30;
-
-        var headW = ry < -0.05 ? 0.56 : (0.56 - Math.max(0, ry + 0.05) * 0.24);
-        var jawStretch = f === 2 ? 0.84 : 0.72;
-        var faceDist = Math.sqrt((rx / Math.max(0.24, headW)) * (rx / Math.max(0.24, headW)) +
-                                 ((ry + 0.02) / jawStretch) * ((ry + 0.02) / jawStretch));
-
-        var hairNoise = fbm(nx * 10.5 + seed + f * 0.35, ny * 2.1);
-        var hairWave = Math.sin(nx * 19.0 + fbm(nx * 4.0, ny * 2.5 + seed) * 4.5 + f * 0.7);
-        var outerHairW = ry < -0.15 ? (0.76 - Math.max(0, -ry - 0.45) * 0.65) : (0.78 + Math.max(0, ry) * 0.18);
-        var inHair = (Math.abs(nx) < outerHairW + (hairNoise - 0.5) * 0.22) &&
-                     (ny > -0.88 + nx * nx * 0.48) &&
-                     (ny < 1.25 - (hairNoise < 0.32 ? 0.32 : 0));
-
-        var inShoulders = (ny > 0.64 && Math.abs(nx) < 0.58 + (ny - 0.64) * 0.65);
-
-        var alpha = 0;
-        var lum = 0;
-        var tintR = 0.90, tintG = 0.94, tintB = 0.89;
-
-        if (faceDist < 0.98) {
-          var z = Math.sqrt(Math.max(0, 1.0 - faceDist * faceDist));
-
-          z += 0.14 * Math.exp(-((ry + 0.30) * (ry + 0.30) * 26.0) - (rx * rx * 5.0));
-          z += 0.16 * Math.exp(-((Math.abs(rx) - 0.28) * (Math.abs(rx) - 0.28) * 32.0) - ((ry - 0.03) * (ry - 0.03) * 26.0));
-          z += 0.22 * Math.exp(-(rx * rx * 115.0) - ((ry - 0.02) * (ry - 0.02) * 18.0));
-
-          var nostrilL = Math.exp(-((rx + 0.055) * (rx + 0.055) * 900) - ((ry - 0.14) * (ry - 0.14) * 900));
-          var nostrilR = Math.exp(-((rx - 0.055) * (rx - 0.055) * 900) - ((ry - 0.14) * (ry - 0.14) * 900));
-          z -= (nostrilL + nostrilR) * 0.22;
-
-          z -= 0.18 * Math.exp(-((Math.abs(rx) - 0.26) * (Math.abs(rx) - 0.26) * 36.0) - ((ry - 0.26) * (ry - 0.26) * 24.0));
-
-          var eyeTight = f === 2 ? 42.0 : 56.0;
-          var lEyeD = ((rx + 0.20) * (rx + 0.20) * eyeTight) + ((ry + 0.10) * (ry + 0.10) * 86.0);
-          var rEyeD = ((rx - 0.20) * (rx - 0.20) * (eyeTight - 4)) + ((ry + 0.09) * (ry + 0.09) * 82.0);
-          var eyeVoid = Math.exp(-lEyeD) + Math.exp(-rEyeD);
-          z -= eyeVoid * 0.68;
-
-          var mouthY = f === 2 ? 0.39 : 0.34;
-          var mD = (rx * rx * 30.0) + ((ry - mouthY) * (ry - mouthY) * (1.0 / (mouthOpen * mouthOpen * 0.9)));
-          var mouthVoid = Math.exp(-mD);
-          z -= mouthVoid * 0.76;
-
-          var skinTex = fbm(nx * 9.0 + seed, ny * 9.0) * 0.18;
-          var light = clamp(z * 1.02 - ry * 0.14 + rx * 0.15 - skinTex, 0, 1);
-
-          if (eyeVoid > 0.45) light *= 0.09;
-          if (mouthVoid > 0.48) light *= 0.05;
-          if (nostrilL > 0.55 || nostrilR > 0.55) light *= 0.46;
-
-          // Sclera & pinpoint catchlights (widen chillingly on twitch/lunge frames!)
-          var irisL = ((rx + 0.195) * (rx + 0.195) * 460) + ((ry + 0.098) * (ry + 0.098) * 580);
-          var irisR = ((rx - 0.195) * (rx - 0.195) * 460) + ((ry + 0.088) * (ry + 0.088) * 580);
-          if (irisL < (f > 0 ? 1.0 : 0.82) || irisR < (f > 0 ? 1.0 : 0.82)) {
-            light = Math.max(light, f === 2 ? 0.42 : 0.24);
-          }
-          var pinL = ((rx + 0.195) * (rx + 0.195) * 2300) + ((ry + 0.098) * (ry + 0.098) * 2300);
-          var pinR = ((rx - 0.195) * (rx - 0.195) * 2300) + ((ry + 0.088) * (ry + 0.088) * 2300);
-          if (pinL < 0.78 || pinR < 0.78) {
-            light = Math.max(light, kind === 'closeup' ? 0.98 : 0.88);
-            tintR = 1.0; tintG = 0.97; tintB = 0.90;
-          }
-
-          var hairCurtain = (ny < -0.34 + hairNoise * 0.34) ||
-                            (Math.abs(rx) > 0.34 - hairNoise * 0.12 && hairWave > -0.15) ||
-                            (Math.abs(rx - 0.14) < 0.032 && ny < 0.22 && hairNoise > 0.42);
-          if (hairCurtain) light *= 0.11;
-
-          var edgeFade = smoothstep(0.98, 0.76, faceDist);
-          alpha = Math.max(alpha, edgeFade * 255);
-          lum = light;
-        }
-
-        if (inHair && alpha < 235) {
-          var hLum = 0.025 + clamp(hairWave * 0.02 + hairNoise * 0.035, 0, 0.08);
-          var ha = smoothstep(0.22, 0.50, hairNoise + (1 - Math.abs(nx)) * 0.45);
-          lum = alpha < 120 ? hLum : lerp(hLum, lum, alpha / 255);
-          alpha = Math.max(alpha, ha * 248);
-        }
-
-        if (inShoulders && alpha < 215) {
-          var fold = fbm(nx * 5.0, ny * 3.0 + seed);
-          var sLum = (0.07 + fold * 0.11) * (1.0 - smoothstep(0.75, 1.25, ny));
-          lum = lerp(sLum, lum, alpha / 255);
-          alpha = Math.max(alpha, 225 * (1.0 - smoothstep(0.88, 1.25, ny)));
-        }
-
-        if (alpha > 8) {
-          var bayer = BAYER4[(y & 3) * 4 + (x & 3)];
-          var q = clamp(Math.floor((lum + bayer * 0.10) * 8) / 7, 0, 1);
-          var idx = (y * W + x) * 4;
-          d[idx]     = clamp(Math.round(q * 224 * tintR), 0, 255);
-          d[idx + 1] = clamp(Math.round(q * 222 * tintG), 0, 255);
-          d[idx + 2] = clamp(Math.round(q * 210 * tintB), 0, 255);
-          d[idx + 3] = clamp(Math.round(alpha), 0, 255);
-        }
-      }
+  // Build the furniture and water damage once. The mirror is lit and populated live.
+  function distressBedroom(g) {
+    g.save();
+    for (var i = 0; i < 1150; i++) {
+      var x = Math.floor(hash2(i, 31) * PAN_W);
+      var y = 66 + Math.floor(hash2(i, 71) * 12);
+      var leak = fbm(x / 38, 9);
+      g.fillStyle = 'rgba(27,24,13,' + (0.04 + hash2(i, 72) * .18) + ')';
+      g.fillRect(x, y, 1, Math.pow(leak, 3) * hash2(i, 41) * 150);
     }
+    // Tongue-and-groove joinery, worn gilt fillets and rubbed corners.
+    function bevel(x, y, w, h) {
+      g.fillStyle = '#221711'; g.fillRect(x - 4, y - 4, w + 8, 4);
+      g.fillRect(x - 4, y, 4, h + 3);
+      g.strokeStyle = '#9a7751'; g.strokeRect(x, y, w, h);
+      g.strokeStyle = '#372418'; g.strokeRect(x + 2, y + 2, w - 4, h - 4);
+      g.strokeStyle = '#765138'; g.strokeRect(x + 3, y + 3, w - 6, h - 6);
+    }
+    bevel(289, 114, 52, 157); bevel(359, 114, 48, 157);
+    bevel(552, 116, 98, 62); bevel(552, 196, 98, 72);
+    for (var k = 0; k < 7; k++) {
+      g.fillStyle = ['#171110','#9a6e44','#59412c','#372719','#815537','#372518','#190f0a'][k];
+      g.fillRect(274 + k, 90 + k, 151 - k * 2, 2);
+    }
+    // Old silvered glass. Reflected window and grille stop short of the damaged edges.
+    var silver = g.createLinearGradient(362, 118, 398, 242);
+    silver.addColorStop(0, '#222a2e'); silver.addColorStop(.46, '#657678'); silver.addColorStop(1, '#141615');
+    g.fillStyle = silver; g.fillRect(363, 118, 40, 149);
+    g.fillStyle = '#718582'; g.fillRect(364, 135, 22, 72);
+    g.fillStyle = '#30393a'; g.fillRect(364, 157, 23, 3); g.fillRect(364, 184, 23, 3);
+    for (var j=0;j<3;j++) g.fillRect(366 + 8*j, 135, 2, 72);
+    for (var p=0;p<440;p++) {
+      var age = hash2(p,19);
+      g.fillStyle = age>.35 ? 'rgba(24,24,18,.45)' : 'rgba(191,189,159,.34)';
+      g.fillRect((p%2 ? 403 : 363)+(p%2 ? -1:1)*Math.pow(hash2(p,22),3)*12,118+hash2(p,25)*148,1,1+age*3);
+    }
+    g.strokeStyle='rgba(180,203,195,.5)';g.lineWidth=.6;
+    g.beginPath();g.moveTo(401,124);g.lineTo(387,138);g.lineTo(391,143);g.lineTo(375,179);
+    g.lineTo(378,194);g.lineTo(363,221);g.moveTo(375,179);g.lineTo(398,166);g.stroke();
+    // The tenant's torn instant photograph hangs from a short cord on the other panel.
+    g.translate(315,176);g.rotate(-.16);
+    g.fillStyle='#201813';g.fillRect(-11,-13,26,36);
+    g.fillStyle='#b7ae90';g.fillRect(-13,-15,26,35);
+    g.fillStyle='#353334';g.fillRect(-11,-13,22,26);
+    g.drawImage(window.HorrorArtisanal.bakePortrait('shadow',0),-11,-13,22,26);
+    g.fillStyle='#967351';g.fillRect(-6,-18,12,5);
+    g.strokeStyle='#271913';g.lineWidth=1;g.beginPath();g.moveTo(-8,-6);g.lineTo(7,5);g.moveTo(-6,-2);g.lineTo(8,6);g.stroke();
+    g.restore();
+  }
 
-    gctx.putImageData(img, 0, 0);
-    return c;
+  function bakeGhostPortrait(kind, frame) {
+    var arch = { window:'corpse', ceiling:'old_woman', wardrobe:'kuntilanak', closeup:'kuntilanak' }[kind];
+    return window.HorrorArtisanal.bakePortrait(arch, frame, kind==='closeup' ? {w:160,h:200} : {w:92,h:116});
   }
 
   // ==========================================================================
@@ -722,6 +641,7 @@
 
   function initProceduralAssets() {
     bakeBedroomPanorama();
+    distressBedroom(panoCtx);
     SPRITES.window   = [bakeGhostPortrait('window', 0),   bakeGhostPortrait('window', 1)];
     SPRITES.wardrobe = [bakeGhostPortrait('wardrobe', 0), bakeGhostPortrait('wardrobe', 1)];
     SPRITES.ceiling  = [bakeGhostPortrait('ceiling', 0),  bakeGhostPortrait('ceiling', 1)];
@@ -747,7 +667,7 @@
     { id: 3, unlocked: false, blood: true,
       text: 'kalau gamelan pelog bunyi dari atas plafon, jangan nyalakan flash. pejamkan mata sampai sepi.' },
     { id: 4, unlocked: false, blood: true,
-      text: 'jangan percaya kalau bu ratna bilang kuncinya masih di bawah pot.' }
+      text: 'kunci asli kugantung di lemari. ambil saat sepi. ikuti ukirannya saat gagang diputar.' }
   ];
 
   var CHAT_EVENTS = [
@@ -871,6 +791,10 @@
       targetPan: 0.5,
       tiltY: 0,
       breathPhase: 0,
+      quietTime: 0,
+      printUntil: 0,
+      key: {place:'wardrobe', order:Math.random()<.5 ? [-1,1,1] : [1,-1,-1], step:0, mistakes:0},
+      focused: false,
 
       bpm: 68,
       maxBpm: 68,
@@ -920,6 +844,8 @@
       callTimer: 0,
       callsTriggered: 0,
       nextCallMin: 68,
+      ritual:{step:0, real:Math.random()<.5?1:2, number:Math.random()<.5?'318':'831',
+        verified:0, answered:false, swapped:false, found:false},
 
       // Chats & Logs
       threads: {
@@ -1211,7 +1137,7 @@
         beginDreadBeat('ceiling', 'Kamu menyalakan flash saat gamelan Pelog berbunyi di atas plafon.',
           'Saat gamelan terdengar dari plafon, jangan nyalakan flash. Tahan tombol PEJAMKAN sampai sepi.');
       } else {
-        t.stage = Math.min(0.88, t.stage + 0.38);
+        t.timer = Math.min(0.88, t.stage + 0.38) * t.duration;
         showCaption('gamelannya makin keras... jangan pakai flash!', 2.6);
       }
       return;
@@ -1219,13 +1145,14 @@
 
     if (t.kind === 'window' && z === 'window') {
       AudioEng.playBreath(-1.0);
-      resolveThreat('bayangan di balik kaca langsung lenyap.');
+      state.printUntil = state.realSec + 8;
+      resolveThreat('kacanya kosong. bekas jari itu di sisi dalam.');
       return;
     }
 
     if (t.kind === 'wardrobe' && z === 'wardrobe') {
       AudioEng.playCreak(0);
-      resolveThreat('pintu lemari menutup pelan sendiri.');
+      resolveThreat('lemari menutup. dari balik kayu, seseorang ikut menghela napas.');
       return;
     }
 
@@ -1275,17 +1202,56 @@
     }
   }
 
+  // The ordinary routine doubles as a way to recognize a change in the room.
+  var nightJob=$('night-job');
+  var chores=[
+    ['window','Jendela kiri','Ikat tirai yang basah'],
+    ['door','Pintu kanan','Taruh gelas Rina di ambang'],
+    ['wardrobe','Tengah','Pasang alarm untuk subuh'],
+    ['door','Pintu kanan','Periksa gelas yang terbalik']
+  ];
+  function showChore(zone){
+    var r=state.ritual, job=chores[r.step];
+    nightJob.hidden=!job || state.mode!=='playing'||state.view!=='room'||state.paused||
+      state.threat!=null||state.callActive||state.eyesClosed||r.step===3&&!r.swapped;
+    if(nightJob.hidden)return;
+    nightJob.disabled=zone!==job[0];
+    var msg=(r.step===3?'Ada yang berubah':(r.step+1)+'/3')+' · '+job[1]+'\n'+job[2];
+    if(nightJob.textContent!==msg)nightJob.textContent=msg;
+  }
+  nightJob.addEventListener('click',function(){
+    var r=state.ritual;
+    if(nightJob.hidden||nightJob.disabled||state.threat||state.paused||state.callActive||
+       currentZone(state.pan)!==chores[r.step][0])return;
+    r.step++;
+    if(r.step===1)pushChatMessage({thread:'grup',sender:'Rina (06)',text:'eh nitip gelas di depan ya. ntar kuambil. jangan bukain kalau ada yg ngaku aku.'});
+    if(r.step===2)showCaption('kutaruh di sisi luar. pintunya kututup lagi. kok ada bekas bibir di gelas bersih?',4);
+    if(r.step===3){
+      state.nextThreatIn+=4;
+      pushChatMessage({thread:'grup',sender:'Rina (06)',text:'nomorku habis ganti. belakangnya '+r.number+'. yg lama ilang sama hp-nya Laras. jangan diangkat ya.'});
+    }
+    if(r.step===4){
+      r.found=true;
+      state.focused=true;
+      showCaption('di bawah gelas terselip kartu SIM. tiga angka terakhirnya dicoret pakai kuku.',4);
+    }
+    showChore(currentZone(state.pan));
+  });
+
   function triggerFakeCall() {
     if (state.callActive || state.mode !== 'playing') return;
     stopBoltHold();
     setEyesClosed(false);
     state.callActive = true;
     state.callConnected = false;
-    state.callTimer = 9.0;
+    state.callTimer = state.nightmare ? 6 : state.hard ? 8 : 11;
     state.callsTriggered++;
 
-    elCallName.textContent = state.callsTriggered === 1 ? 'Kamar 07' : '07 (Di Dalam)';
-    elCallSub.textContent = state.callsTriggered === 1 ? 'Nomor Tidak Dikenal' : 'Berdering dari balik lemari';
+    var r=state.ritual;
+    var number=r.real===state.callsTriggered?r.number:(r.number==='318'?'831':'318');
+    elCallName.textContent='Rina • Kamar 06';
+    elCallSub.textContent='08•• •••• •'+number+(r.step>=3?'  /  Catatan Rina: •'+r.number:'  /  Nomor baru?');
+    elCallOverlay.querySelector('.call-avatar').textContent=number;
     elCallWhisper.hidden = true;
     elCallBtnsR.hidden = false;
     elCallBtnsC.hidden = true;
@@ -1302,8 +1268,21 @@
     elCallOverlay.hidden = true;
     AudioEng.stopCallRing();
 
+    var r=state.ritual, genuine=r.real===state.callsTriggered;
+    accepted=accepted||r.answered;
+    r.answered=false;
+    if(accepted===genuine){
+      r.verified++;
+      state.nextThreatIn+=6;
+      showCaption(genuine?'Rina menyalakan lampu lorong. bayangan di dinding memendek.':'dari balik lemari terdengar nada sibuk.',3);
+    } else if(accepted){
+      state.answeredUnknown=true;
+      state.nextThreatIn=1.8;
+      state.phantom={kind:'window_shadow',timer:4};
+      showCaption('namaku dipanggil dua kali. dari ponsel, lalu dari atas kasur.',3);
+    }else showCaption('ada pesan dari Rina. “kok dimatiin? tadi ada yang naruh gelas di depan kamarmu.”',3);
     state.callLog.push({
-      name: 'Kamar 07',
+      name: (genuine?'Rina • 06':'Nomor lama • 07'),
       meta: accepted ? 'Terjawab • 0:04' : 'Ditolak',
       time: formatGameClock(state.gameMin),
       missed: !accepted
@@ -1315,13 +1294,118 @@
   // ==========================================================================
   // THREAT DIRECTOR + LOOP 6 DOOR STRUGGLE + LOOP 8 DREAD-BEAT CHOREOGRAPHY
   // ==========================================================================
+  var keyPanel = $('laras-key');
+  var takeKey = $('take-key');
+  var turnLock = $('turn-lock');
+  var keyOrder = $('key-order');
+
+  function syncKey(zone) {
+    var key = state.key;
+    var taking = key.place === 'wardrobe' && zone === 'wardrobe' && !state.threat;
+    var turning = key.place === 'pocket' && zone === 'door' && state.threat && state.threat.kind === 'door';
+    keyPanel.hidden = state.mode !== 'playing' || state.paused || state.view !== 'room' ||
+      state.callActive || state.eyesClosed || !(taking || turning);
+    if (keyPanel.hidden) return;
+    takeKey.hidden = !taking;
+    turnLock.hidden = !turning;
+    if (turning) {
+      var hint = (state.plus?'Cermin • tukar kiri dan kanan · ':'Ukiran • ') + key.order.map(function(dir,i){
+        if(state.plus)dir=-dir;
+        return i < key.step ? '✓' : dir < 0 ? 'KIRI' : 'KANAN';
+      }).join(' · ');
+      if (keyOrder.textContent !== hint) keyOrder.textContent = hint;
+    }
+  }
+
+  takeKey.addEventListener('click', function () {
+    if (keyPanel.hidden || takeKey.hidden || state.paused || state.threat || state.mode!=='playing') return;
+    state.key.place = 'pocket';
+    keyPanel.hidden = true;
+    state.nextThreatIn = 4;
+    AudioEng.playCreak(0);
+    showCaption('kunci laras. toleh ke kanan. saat gagang bergerak, ikuti ukiran pada kunci.',4.6);
+  });
+
+  function turnKey(dir) {
+    var key=state.key;
+    if (keyPanel.hidden || turnLock.hidden || state.paused || !state.threat ||
+        state.threat.kind!=='door' || state.mode!=='playing') return;
+    if (key.order[key.step] !== dir) {
+      key.step = 0;
+      key.mistakes++;
+      state.threat.timer += Math.min(1.2,Math.max(0,state.threat.duration-state.threat.timer-2));
+      AudioEng.playDoorSlam();
+      triggerShake(false);
+      showCaption('salah putar. ikuti ukiran dari awal, atau tahan grendel!',2);
+    } else {
+      AudioEng.playBoltHold();
+      key.step++;
+      vibrate([25]);
+      if (key.step === key.order.length) {
+        key.place = 'locked';
+        state.boltsHeld++;
+        resolveThreat('pintu terkunci sampai subuh. sekarang ia mencari jalan lain.');
+      }
+    }
+    syncKey(currentZone(state.pan));
+  }
+  $('key-left').addEventListener('click',function(){ turnKey(-1); });
+  $('key-right').addEventListener('click',function(){ turnKey(1); });
+
+  // A glance and a long stare both count. The memory fades over about ten seconds.
+  function learnGaze(dt,zone){
+    var w=state.watch;
+    var fade=1-dt*.067;
+    w.weights.window*=fade;
+    w.weights.wardrobe*=fade;
+    w.weights.door*=fade;
+    if(state.view!=='room'||state.callActive||state.eyesClosed||state.threat)return;
+    if(zone!==w.last){
+      w.last=zone;
+      w.weights[zone]+=.65;
+    }
+    w.weights[zone]+=dt;
+  }
+  window.Malam?.incident?.(function(event){
+    if(!state||state.mode!=='playing'||!state.watch)return;
+    var w=state.watch;
+    w.incident=event.index;
+    w.until=state.realSec+(event.rare?5:2.5);
+    if(!state.threat&&!state.callActive&&event.rare){
+      state.clockGlitchTimer=3;
+      var line=['Tadi aku lihat bayanganmu di jendela. Kok masih pakai seragam?',
+        'Jangan berdiri depan lemari. Dari sini kelihatan ada yang ngintip lewat celahnya.',
+        'Gagang pintumu gerak. Aku di lorong, nggak ada siapa-siapa.'][event.index%3];
+      pushChatMessage({thread:'grup',sender:'Rina (06)',text:line});
+    }
+  });
+
   function spawnThreat() {
     var pool = ['window', 'door', 'wardrobe'];
     if (state.gameMin >= 32) pool.push('ceiling');
     if (state.gameMin >= 70) pool.push('door', 'ceiling');
 
+    if (state.key.place === 'locked') pool = pool.filter(function(k){return k !== 'door';});
     var filtered = pool.filter(function (k) { return k !== state.lastThreatKind; });
     var kind = filtered[Math.floor(Math.random() * filtered.length)];
+    var w=state.watch;
+    var choices=filtered.filter(function(k){return k!=='ceiling';});
+    var favorite=Object.keys(w.weights).sort(function(a,b){return w.weights[b]-w.weights[a];})[0];
+    var blind=choices.sort(function(a,b){return w.weights[a]-w.weights[b];})[0];
+    var pattern=w.weights[favorite]-w.weights[blind]>3.5 && !state.focused;
+    w.blind='';
+    if(pattern && state.encountersSurvived%3!==0){
+      kind=blind;
+      w.blind=blind;
+      w.evaded++;
+      showCaption('biasanya aku mengecek '+zoneLabel(favorite).toLowerCase()+' dulu. kali ini bunyinya dari '+zoneLabel(blind).toLowerCase()+'.',3);
+    }
+    if (state.key.place==='pocket' && !state.key.called) {
+      w.blind='';
+      kind='door';
+      state.key.called=true;
+    }
+    state.key.step=0;
     state.lastThreatKind = kind;
 
     var nightFactor = clamp(state.gameMin / 150, 0, 1);
@@ -1333,12 +1417,20 @@
       kind: kind,
       stage: 0,
       timer: 0,
-      duration: dur,
+      duration: dur * (state.nightmare ? .75 : state.hard ? .88 : 1) + (state.focused ? 2.5 : 0),
       holdNeeded: kind === 'door' ? 2.6 : (kind === 'ceiling' ? 3.5 : 0),
       holdProgress: 0,
       slamsDone: 0,
       midAudioPlayed: false
     };
+
+    if (state.focused) {
+      state.focused = false;
+      state.quietTime = 0;
+      showCaption('terdengar lebih awal • ' + ({
+        window: 'kuku di tralis kiri', wardrobe: 'engsel lemari', door: 'kunci di luar', ceiling: 'napas di plafon'
+      })[kind], 2.2);
+    }
 
     if (kind === 'window') {
       AudioEng.playWindowScratch();
@@ -1407,6 +1499,8 @@
     elOverlayMeta.hidden = true;
     elHudTop.hidden = true;
     elRoomDeck.hidden = true;
+    keyPanel.hidden = true;
+    nightJob.hidden = true;
     elNotifPill.hidden = true;
     elRoomCaption.hidden = true;
     elEyesCaption.hidden = true;
@@ -1453,6 +1547,7 @@
   }
 
   function finishGameOver() {
+    window.Malam?.end();
     state.mode = 'gameover';
     AudioEng.stopAllTransient();
     meta.deaths = (meta.deaths || 0) + 1;
@@ -1487,6 +1582,7 @@
   }
 
   function finishVictory() {
+    window.Malam?.end();
     state.mode = 'victory';
     elRoomCaption.hidden = true;
 
@@ -1510,17 +1606,30 @@
       chatBody = 'alhamdulillah sudah subuh nak. kalau mau pindah ke kamar 04 di lantai bawah hari ini ibu kosongkan ya.';
     }
 
+    if(state.ritual.found && state.ritual.verified===2 && !state.answeredUnknown){
+      endingId='DUA GELAS';
+      title='RINA MENUNGGU DI TANGGA';
+      epilogue='Alarm berbunyi. Rina menunggu di anak tangga terakhir sambil membawa gelas yang semalam kau pinjam. Gelas yang sama masih terbalik di depan pintumu.';
+      chatHead='Rina • 04:36';
+      chatBody='Yg satunya jangan dicuci dulu. Ada nama adikku di bawahnya. Aku mau nunjukin ke Ibu.';
+    }
     meta.wins = (meta.wins || 0) + 1;
     if (meta.endings.indexOf(endingId) === -1) meta.endings.push(endingId);
     saveMeta(meta);
 
+    if(state.key.place==='locked' && !state.answeredUnknown && endingId!=='DUA GELAS') {
+      chatHead='Rina (Kamar 06) • 04:34';
+      chatBody='aku lihat laras turun lewat tangga sambil bawa koper. katanya kunci duplikatnya boleh kamu simpan.';
+      epilogue += ' Di lubang kunci, tag kuningan itu kini bertuliskan 06.';
+    }
     elVicBadge.textContent = '04:30 WIB — ' + endingId;
     elVicTitle.textContent = title;
+    if(state.watch.evaded>=3)epilogue+=' Di balik pintu ada denah kamar. Sudut yang paling sering kuperiksa ditandai dengan bekas kuku.';
     elVicEpilogue.textContent = epilogue;
     elVicChatHead.textContent = chatHead;
     elVicChatBody.textContent = chatBody;
 
-    var allEndings = ['TERBIT SUBUH', 'TENANG DI KEGELAPAN', 'PENGHUNI BARU'];
+    var allEndings = ['TERBIT SUBUH', 'TENANG DI KEGELAPAN', 'PENGHUNI BARU','DUA GELAS'];
     elVicEndings.innerHTML = allEndings.map(function (e) {
       var got = meta.endings.indexOf(e) !== -1;
       return '<span class="ending-chip' + (got ? ' got' : '') + '">' + (got ? '✓ ' : '○ ') + e + '</span>';
@@ -1670,7 +1779,12 @@
         state.bpm = clamp(state.bpm + 12, 60, 165);
         AudioEng.playWhisper(Math.random() < 0.5 ? -0.9 : 0.9);
         showCaption('suaramu terdengar sampai luar...', 2.6);
-        if (state.threat) state.threat.stage = Math.min(0.95, state.threat.stage + 0.14);
+        if (state.threat) {
+          var threat = state.threat;
+          // A spike cannot buy time or steal the last chance to finish a hold.
+          threat.timer += Math.max(0, Math.min(threat.duration * 0.14,
+            threat.duration - threat.timer - (threat.holdNeeded - threat.holdProgress) - 1));
+        }
       }
     }
     if (state.micSpikeWarn > 0) state.micSpikeWarn -= dt;
@@ -1684,6 +1798,12 @@
       }
     }
 
+    var routine=state.ritual;
+    if(!routine.swapped && routine.step===3 && state.gameMin>39 && currentZone(state.pan)!=='door'){
+      routine.swapped=true;
+      state.clockGlitchTimer=3;
+      pushChatMessage({thread:'grup',sender:'Rina (06)',text:'gelasnya udah kuambil barusan, makasih ya.'});
+    }
     // 5. Fake Call Schedule
     if (!state.callActive && state.callsTriggered < 2 && state.gameMin >= state.nextCallMin && !state.threat) {
       state.nextCallMin = 118;
@@ -1692,11 +1812,15 @@
     if (state.callActive) {
       state.callTimer -= dt;
       state.bpm = clamp(state.bpm + dt * 5.2, 60, 165);
+      if(!state.callConnected && state.callsTriggered!==state.ritual.real && state.callTimer<2.3){
+        elCallOverlay.querySelector('.call-avatar').textContent='07';
+      }
       if (state.callTimer <= 0) closeFakeCall(false);
     }
 
     // 6. False Acoustic Cues & Peripheral Hallucinations (Loop 6!)
     var z = currentZone(state.pan);
+    learnGaze(dt,z);
     state.nextFalseCue -= dt;
     if (state.nextFalseCue <= 0 && !state.threat && !state.callActive) {
       state.nextFalseCue = 22 + Math.random() * 16;
@@ -1726,6 +1850,18 @@
       }
     }
 
+    // Listen in the dark between encounters. The next attack is heard earlier.
+    if (!state.threat && !state.callActive && state.eyesClosed && state.view === 'room') {
+      state.quietTime = Math.min(2, state.quietTime + dt);
+      if (!state.focused && state.quietTime >= 2) {
+        state.focused = true;
+        AudioEng.playBreath(0);
+        vibrate([22, 70, 22]);
+      }
+    } else {
+      state.quietTime = 0;
+    }
+
     // 7. Threat Director & Physical Encounters
     if (!state.threat) {
       state.wardrobeOpen = lerp(state.wardrobeOpen, 0.06, clamp(dt * 2.5, 0, 1));
@@ -1741,6 +1877,9 @@
       }
     } else {
       var t = state.threat;
+      if(t.kind===state.watch.blind && z!==t.kind && state.view==='room'&&!state.eyesClosed){
+        t.timer+=dt*(.12+.15*(window.Malam?.pressure||0));
+      }
       t.timer += dt;
       t.stage = clamp(t.timer / t.duration, 0, 1);
 
@@ -1779,10 +1918,11 @@
           if (t.holdProgress >= t.holdNeeded) {
             state.boltsHeld++;
             AudioEng.playCorridorSteps(true);
-            resolveThreat('gagang pintu berhenti berputar. langkahnya menjauh.');
+            resolveThreat('langkahnya menjauh. ada kunci lain yang tertinggal di lubang pintu.');
           }
         } else {
-          state.boltProgress = Math.max(0, state.boltProgress - dt * 0.4);
+          t.holdProgress = Math.max(0, t.holdProgress - dt * 0.4 * t.holdNeeded);
+          state.boltProgress = t.holdProgress / t.holdNeeded;
         }
       } else if (t.kind === 'window') {
         if (!t.midAudioPlayed && t.stage > 0.45) {
@@ -1838,6 +1978,8 @@
     var clk = formatGameClock(state.gameMin);
     elGameClock.textContent = clk;
     elRpClock.textContent = clk;
+    syncKey(z);
+    showChore(z);
     elHudZone.textContent = zoneLabel(z);
 
     var bpmInt = Math.round(state.bpm);
@@ -1883,13 +2025,18 @@
       ? Math.round(clamp(state.threat.holdProgress / state.threat.holdNeeded, 0, 1) * 100)
       : 0;
     btnEyes.classList.toggle('urgent', ceilingActive && !state.eyesClosed);
-    if (elEyesBar) elEyesBar.style.width = (state.eyesClosed && ceilingActive ? eyesPct : 0) + '%';
+    btnEyes.classList.toggle('focused', state.focused);
+    if (elEyesBar) elEyesBar.style.width = (ceilingActive ? eyesPct :
+      state.focused ? 100 : Math.round(state.quietTime * 50)) + '%';
     if (state.eyesClosed && ceilingActive) {
       elEyesSub.textContent = eyesPct + '%';
       elEyesCaption.textContent = eyesPct > 55 ? 'gamelannya mulai menjauh...' : 'jangan buka dulu...';
     } else {
       elEyesSub.textContent = state.eyesClosed ? 'terpejam' : (ceilingActive ? 'pejamkan' : 'tahan');
-      elEyesCaption.textContent = 'jangan buka dulu...';
+      elEyesCaption.textContent = state.threat ? 'ada sesuatu di kamar. buka mata!'
+        : state.focused ? 'fokus • waktu reaksi +2,5 dtk'
+        : 'dengarkan hujan... ' + Math.floor(state.quietTime * 50) + '%';
+      if (state.focused) elEyesSub.textContent = 'fokus';
     }
 
     var t = state.threat;
@@ -1975,7 +2122,30 @@
         var gx = winX + 78 - gw * 0.5 + state.ghostJitterX * wt;
         var gy = winY + 154 - gh * (0.68 + wt * 0.25) + state.ghostJitterY * wt;
         sceneCtx.globalAlpha = clamp(0.45 + wt * 0.55 + lFlash * 0.35, 0, 1);
-        sceneCtx.drawImage(wSp, gx, gy, gw, gh);
+        // The watcher cranes sideways and slides a hand down the wet pane.
+        sceneCtx.save();
+        sceneCtx.translate(gx+gw*.5,gy+gh*.79);
+        sceneCtx.rotate(Math.sin(state.realSec*.9)*.05 + (state.pan-.12)*wt);
+        sceneCtx.drawImage(wSp,-gw*.5,-gh*.79,gw,gh);
+        sceneCtx.restore();
+        if(wt>.12){
+          var lean=smoothstep(.12,.75,wt);
+          sceneCtx.save();
+          sceneCtx.lineCap='round';
+          for(var f=0;f<4;f++){
+            var px=winX+34+f*5,py=winY+112+lean*32+Math.cos(f*.9)*6;
+            sceneCtx.globalAlpha=lean*.42;
+            sceneCtx.strokeStyle='#739095';sceneCtx.lineWidth=2;
+            sceneCtx.beginPath();sceneCtx.moveTo(px+3,py-lean*30);sceneCtx.lineTo(px,py);sceneCtx.stroke();
+            sceneCtx.globalAlpha=lean*.84;
+            sceneCtx.strokeStyle='#857e70';sceneCtx.lineWidth=3;
+            sceneCtx.beginPath();sceneCtx.moveTo(px,py);
+            sceneCtx.quadraticCurveTo(px-1.5,py+9,winX+39+f*4,winY+141+lean*22);
+            sceneCtx.stroke();
+            sceneCtx.fillStyle='#352924';sceneCtx.fillRect(px-1,py-1,2,3);
+          }
+          sceneCtx.restore();
+        }
         sceneCtx.globalAlpha = 1;
       } else if (state.phantom && state.phantom.kind === 'window_shadow') {
         sceneCtx.fillStyle = 'rgba(4, 4, 6, 0.72)';
@@ -2000,6 +2170,26 @@
       for (var bx = 24; bx < 154; bx += 26) sceneCtx.fillRect(winX + bx, winY, 4, 150);
       sceneCtx.fillRect(winX, winY + 50, 154, 4);
       sceneCtx.fillRect(winX, winY + 102, 154, 4);
+      // Finger trails sit over the bars. They are on this side of the glass.
+      if (state.realSec < state.printUntil) {
+        var left = state.printUntil - state.realSec;
+        sceneCtx.translate(winX + 85, winY + 81);
+        sceneCtx.rotate(-0.24);
+        sceneCtx.globalAlpha = Math.min(1, left / 4);
+        sceneCtx.fillStyle = 'rgba(185,210,217,.4)';
+        sceneCtx.beginPath();
+        sceneCtx.ellipse(0, 0, 13, 16, 0, 0, 2 * Math.PI);
+        sceneCtx.ellipse(-15, -4, 4, 11, -0.66, 0, 2 * Math.PI);
+        sceneCtx.fill();
+        for (var finger = 0; finger < 4; finger++) {
+          var fx = finger * 7 - 10;
+          var fy = -24 + Math.abs(finger - 1) * 4;
+          sceneCtx.beginPath();
+          sceneCtx.ellipse(fx, fy, 2.7, 10, fx / 65, 0, 2 * Math.PI);
+          sceneCtx.fill();
+          sceneCtx.fillRect(fx, fy + 6, 1, (8 - left) * (4 + finger));
+        }
+      }
       sceneCtx.restore();
     }
 
@@ -2007,7 +2197,7 @@
     var curtX = toX(14);
     var curtY = toY(74);
     if (curtX < VW && curtX + 42 > 0) {
-      var draft = Math.sin(state.realSec * 1.1) * 3.5;
+      var draft = state.ritual.step ? -15 : Math.sin(state.realSec * 1.1) * 3.5;
       var cGrad = sceneCtx.createLinearGradient(curtX, curtY, curtX + 34, curtY);
       cGrad.addColorStop(0, '#1e2024');
       cGrad.addColorStop(0.5, '#33363c');
@@ -2042,10 +2232,30 @@
         var vScale = 0.68 + vt * 0.36;
         var vw = vSp.width * vScale;
         var vh = vSp.height * vScale;
-        var vx = wLeftX + 54 - vw * (0.28 + vt * 0.45) + state.ghostJitterX * vt;
+        var vx = wLeftX + 61 - vw * (0.39 + vt * 0.32) + state.ghostJitterX * vt;
         var vy = wTopY + 34 - vt * 12 + state.ghostJitterY * vt;
         sceneCtx.globalAlpha = clamp(0.35 + vt * 0.65, 0, 1);
-        sceneCtx.drawImage(vSp, vx, vy, vw, vh);
+        // The neck follows the shoulder but the reflected head never turns with it.
+        var neckX = vx + vw*.5;
+        var neckY = vy + vh*.67;
+        var inhale = Math.sin(state.realSec*2.2);
+        var shawl = sceneCtx.createLinearGradient(neckX-22,neckY,neckX+30,neckY);
+        shawl.addColorStop(0,'#090908');shawl.addColorStop(.58,'#726658');shawl.addColorStop(1,'#131415');
+        sceneCtx.fillStyle=shawl;
+        sceneCtx.beginPath();sceneCtx.moveTo(neckX-9,neckY-4);sceneCtx.lineTo(neckX+8,neckY-3);
+        sceneCtx.bezierCurveTo(neckX+13,neckY+13,neckX+27,neckY+4,neckX+32,neckY+21+inhale);
+        sceneCtx.lineTo(neckX+26,neckY+93);sceneCtx.lineTo(neckX-24,neckY+96);
+        sceneCtx.lineTo(neckX-33,neckY+19);sceneCtx.closePath();sceneCtx.fill();
+        sceneCtx.save();sceneCtx.translate(neckX,neckY);
+        sceneCtx.rotate(-.24*vt+.06*inhale);sceneCtx.drawImage(vSp,-vw*.5,-vh*.67,vw,vh);
+        sceneCtx.restore();
+        for(var lock=0;lock<22;lock++){
+          var lockX=neckX+14+Math.sin(lock*13.1)*7;
+          sceneCtx.strokeStyle=lock%5?'#090809':'#292220';sceneCtx.lineWidth=.8+lock%3*.4;
+          sceneCtx.beginPath();sceneCtx.moveTo(lockX,neckY-26);
+          sceneCtx.bezierCurveTo(lockX+8,neckY+4,lockX-7+inhale*3,neckY+21,lockX-1+inhale*5,neckY+32+lock*1.6);
+          sceneCtx.stroke();
+        }
         sceneCtx.restore();
       }
 
@@ -2063,20 +2273,71 @@
       sceneCtx.lineWidth = 1.5;
       sceneCtx.stroke();
 
+      sceneCtx.save();
+      sceneCtx.clip();
+      sceneCtx.drawImage(panoCanvas,282,102,66,186,wLeftX,wTopY-perspectiveDrop*.5,doorWidth,186+perspectiveDrop*1.5);
+      sceneCtx.fillStyle = 'rgba(5,5,6,' + open * .64 + ')';
+      sceneCtx.fillRect(wLeftX, wTopY-10, doorWidth,220);
+      sceneCtx.restore();
+
+      // A second occupant in the mirror moves before the wardrobe opens.
+      var mirror = toX(363), glassY = toY(118);
+      sceneCtx.save(); sceneCtx.beginPath();sceneCtx.rect(mirror,glassY,40,149);sceneCtx.clip();
+      var glimpse = state.mode === 'title' ? .45 : state.threat ? .55 : Math.max(0, Math.sin(state.realSec*.48)-.64)*1.1;
+      if (glimpse > 0 && !(state.threat && state.threat.kind === 'wardrobe')) {
+        sceneCtx.globalAlpha = glimpse;
+        var watching=state.answeredUnknown;
+        sceneCtx.drawImage(SPRITES.window[watching?state.entityFrame:0],
+          mirror+(state.pan-.5)*(watching?-68:100)-(watching?15:7),
+          glassY+22+Math.sin(state.realSec*1.6)*2,watching?69:53,watching?93:74);
+      }
+      if(state.watch && state.watch.until>state.realSec){
+        var drift=state.watch.until-state.realSec;
+        sceneCtx.globalAlpha=Math.min(.74,drift*.45);
+        var crack=state.watch.incident;
+        sceneCtx.drawImage(SPRITES.window[state.entityFrame],mirror-26+Math.sin(drift)*6,glassY+24-drift*5,91,111);
+        sceneCtx.strokeStyle='#c7d5c8';sceneCtx.lineWidth=.5;
+        for(var shard=0;shard<6;shard++){
+          var origin=(crack%7)*4+5;
+          sceneCtx.beginPath();sceneCtx.moveTo(mirror+origin,glassY+60);
+          sceneCtx.lineTo(mirror+origin+Math.sin(shard*11)*11,glassY+shard*13);
+          sceneCtx.lineTo(mirror+shard*8,glassY+(shard%2?110:4));sceneCtx.stroke();
+        }
+      }
+      sceneCtx.globalAlpha = .25; sceneCtx.fillStyle='#aac4c6';
+      sceneCtx.beginPath();sceneCtx.moveTo(mirror+20,glassY);sceneCtx.lineTo(mirror+30,glassY);
+      sceneCtx.lineTo(mirror-10,glassY+125);sceneCtx.lineTo(mirror-20,glassY+125);sceneCtx.fill();sceneCtx.restore();
+
+      // Room key tied to the wardrobe latch, nudged by the second hand inside.
+      if(state.key.place==='wardrobe') {
+      var keyX = wLeftX+75;
+      var keyY = wTopY+95;
+      sceneCtx.save();sceneCtx.translate(keyX,keyY);
+      sceneCtx.rotate(Math.sin(state.realSec*3.5)*(.034+open*.32));
+      sceneCtx.strokeStyle='#94714a';sceneCtx.lineWidth=1.2;
+      sceneCtx.beginPath();sceneCtx.ellipse(0,2,3,5,0,0,Math.PI*2);sceneCtx.stroke();
+      sceneCtx.fillStyle='#b68a57';sceneCtx.fillRect(-2,6,1.8,16);
+      sceneCtx.fillRect(-5,19,4,2);sceneCtx.fillRect(-4,16,3,1.5);
+      sceneCtx.rotate(-.33);sceneCtx.fillStyle='#4b1514';sceneCtx.fillRect(1,6,10,14);
+      sceneCtx.fillStyle='#d4b282';sceneCtx.font='6px monospace';sceneCtx.fillText('07',2,15);
+      sceneCtx.restore();
+
+      }
       // Articulated shaded pale fingers gripping around the swinging wardrobe door edge
       if (state.threat && state.threat.kind === 'wardrobe' && open > 0.25) {
         var edgeX = wLeftX + doorWidth;
-        var fLens = [7, 9, 8, 6];
+        var grip = .5 + .5*Math.sin(state.realSec*3.5);
+        var fLens = [8+grip, 12+grip*3, 11+grip*2, 7+grip];
         var fTilt = [-1, 0, 1, 2];
         for (var fi = 0; fi < 4; fi++) {
           var fy = wTopY + 86 + fi * 4.5;
           var fl = fLens[fi];
           sceneCtx.fillStyle = 'rgba(18, 16, 15, 0.72)';
-          sceneCtx.fillRect(edgeX - 4, fy + 1, fl + 1, 3);
-          sceneCtx.fillStyle = '#979489';
-          sceneCtx.fillRect(edgeX - 3, fy, fl - 2, 2);
-          sceneCtx.fillStyle = '#6f6c64';
-          sceneCtx.fillRect(edgeX - 3 + fl - 2, fy + (fTilt[fi] > 0 ? 1 : 0), 2, 2);
+          sceneCtx.lineCap='round';sceneCtx.lineWidth=3.8;
+          sceneCtx.strokeStyle='#0d0e10';sceneCtx.beginPath();sceneCtx.moveTo(edgeX+5,fy+1);
+          sceneCtx.quadraticCurveTo(edgeX,fy-2,edgeX-fl,fy+fTilt[fi]);sceneCtx.stroke();
+          sceneCtx.lineWidth=2.6;sceneCtx.strokeStyle='#968b77';sceneCtx.stroke();
+          sceneCtx.fillStyle='#413a32';sceneCtx.fillRect(edgeX-fl-1,fy+fTilt[fi]-.8,3,1.4);
         }
       }
     }
@@ -2087,6 +2348,13 @@
       var minAng = state.clockGlitchTimer > 0
         ? (-state.realSec * 12.0)
         : ((state.gameMin % 60) / 60) * Math.PI * 2 - Math.PI * 0.5;
+      if(state.ritual.step>=3){
+        sceneCtx.save();sceneCtx.fillStyle='#311d16';
+        sceneCtx.fillRect(clkX-13,clkY+17,27,11);
+        sceneCtx.textAlign='center';sceneCtx.font='bold 7px monospace';sceneCtx.fillStyle='#e4b188';
+        sceneCtx.fillText(state.ritual.swapped&&!state.ritual.found?'00:00':'04:30',clkX,clkY+25);
+        sceneCtx.restore();
+      }
       var hrAng = (((120 + state.gameMin) / 720) * Math.PI * 2) - Math.PI * 0.5;
       sceneCtx.strokeStyle = '#1a1816';
       sceneCtx.lineWidth = 1.2;
@@ -2138,7 +2406,34 @@
         sceneCtx.fillRect(doorX + 72 - shift * 0.5, slitY + 4, 28, 16);
       }
 
+      // The slit is too narrow for a hand. The nails keep coming regardless.
+      if(state.threat && state.threat.kind==='door' && state.threat.stage>.25){
+        var extension = smoothstep(.25,.87,state.threat.stage)*(state.holdingBolt ? .52 : 1);
+        sceneCtx.save();sceneCtx.translate(doorX+69,slitY);
+        sceneCtx.lineCap='round';
+        for(var nail=0;nail<4;nail++){
+          var tip=extension*(17+7*Math.sin(nail*.98)+2*Math.sin(state.realSec*4+nail));
+          var base=nail*5;
+          sceneCtx.beginPath();sceneCtx.moveTo(base,0);
+          sceneCtx.quadraticCurveTo(base+1,tip*.6,base+(nail-2)*extension*3,tip);
+          sceneCtx.lineWidth=4.7;sceneCtx.strokeStyle='#100908';sceneCtx.stroke();
+          sceneCtx.lineWidth=3.2;sceneCtx.strokeStyle='#a0805b';sceneCtx.stroke();
+          sceneCtx.fillStyle='#352217';sceneCtx.fillRect(base+(nail-2)*extension*3-1,tip-2.3,2,3.7);
+        }sceneCtx.restore();
+      }
+
       // Brass Doorknob
+      if(state.ritual.step>=2){
+        sceneCtx.save();
+        sceneCtx.translate(doorX+108,slitY+11);
+        if(state.ritual.swapped)sceneCtx.rotate(Math.PI);
+        sceneCtx.fillStyle='#898776';
+        sceneCtx.fillRect(-6,-9,12,16);
+        sceneCtx.strokeStyle='#aaa490';
+        sceneCtx.strokeRect(6,-6,4,9);
+        sceneCtx.fillStyle='#4b2921';sceneCtx.fillRect(-6,-9,12,3);
+        sceneCtx.restore();
+      }
       var knobX = doorX + 16;
       var knobY = doorY + 104;
       sceneCtx.save();
@@ -2156,7 +2451,20 @@
       var boltY = doorY + 78;
       sceneCtx.fillStyle = '#2d2d30';
       sceneCtx.fillRect(doorX - 4, boltY, 26, 9);
-      var slideOffset = state.holdingBolt ? -4 : (state.doorTwistAmt * 4);
+      var slideOffset = state.key.place==='locked' ? -5 : state.holdingBolt ? -4 : (state.doorTwistAmt * 4);
+      if(state.key.place==='locked'){
+        var dropX=knobX+Math.sin(state.realSec*2.8)*1.6;
+        sceneCtx.strokeStyle='#a2844c';
+        sceneCtx.beginPath();
+        sceneCtx.moveTo(knobX,knobY+9);
+        sceneCtx.lineTo(dropX,knobY+20);
+        sceneCtx.stroke();
+        sceneCtx.fillStyle='#ab8650';
+        sceneCtx.fillRect(dropX-5,knobY+19,11,6);
+        sceneCtx.fillStyle='#352710';
+        sceneCtx.font='bold 6px monospace';
+        sceneCtx.fillText('06',dropX-4,knobY+24);
+      }
       sceneCtx.fillStyle = state.holdingBolt ? '#aeb8ba' : '#73767a';
       sceneCtx.fillRect(doorX + 2 + slideOffset, boltY + 2, 18, 5);
       sceneCtx.fillStyle = '#c4c8cc';
@@ -2229,9 +2537,6 @@
     // ========================================================================
     // PER-PIXEL DUAL-CONE FLASHLIGHT + BAYER 4x4 DITHER + CHROMATIC ABERRATION
     // ========================================================================
-    var srcData = sceneCtx.getImageData(0, 0, VW, VH).data;
-    var dstData = outImg.data;
-
     var panicTremor = clamp((state.bpm - 72) / 85, 0, 1);
     var beamCx = VW * 0.5 + Math.sin(state.realSec * 1.1) * (5 + panicTremor * 6);
     var beamCy = VH * 0.44 + Math.cos(state.realSec * 0.85) * (4 + panicTremor * 5) - state.tiltY * 0.5;
@@ -2243,115 +2548,25 @@
 
     var batStrength = clamp(0.55 + (state.battery / 100) * 0.45, 0.42, 1.0);
     var flash = state.flashAmt;
-    var blind = state.darkBlind;
-    var ambientBase = (0.13 + state.lightning * 0.28 + dawn * 0.55) * (1.0 - blind * 0.72);
-    var beamPower = (state.mode === 'title' ? 0.92 : 1.24) * batStrength * flicker * (1.0 - blind * 0.65);
-    var invRadiusSq = 1.0 / (152 * 152);
-    var grainSeed = (state.realSec * 60) | 0;
 
-    // Chromatic aberration shift (1-2 px horizontal RGB split during panic/dread!)
-    var chromaShift = (state.mode === 'dread' || panicTremor > 0.65) ? 2 : (panicTremor > 0.42 ? 1 : 0);
-
-    var slitScreenY = toY(288);
-    var doorScreenX = toX(534);
-    var winScreenX  = toX(42);
-    var winScreenY  = toY(84);
-    var eyeClosePx  = state.eyelidAmt * (VH * 0.52);
-
-    for (var py = 0; py < VH; py++) {
-      var inLid = (py < eyeClosePx || py > VH - eyeClosePx);
-      var lidEdge = Math.min(py - eyeClosePx, (VH - eyeClosePx) - py);
-      var lidFade = inLid ? 0 : (lidEdge < 22 ? lidEdge / 22 : 1.0);
-      var dy = py - beamCy;
-      var dySq = dy * dy;
-      var bRow = (py & 3) * 4;
-      var rowOff = py * VW;
-
-      var nearSlitY = Math.abs(py - slitScreenY) < 18;
-      var inWinY = (py >= winScreenY && py <= winScreenY + 150);
-
-      for (var px = 0; px < VW; px++) {
-        var idx = (rowOff + px) * 4;
-
-        if (inLid) {
-          var phos = ((hash2(px + grainSeed, py) - 0.5) * 6);
-          dstData[idx]     = clamp(Math.round(5 + phos), 0, 255);
-          dstData[idx + 1] = clamp(Math.round(3 + phos * 0.4), 0, 255);
-          dstData[idx + 2] = clamp(Math.round(4 + phos * 0.4), 0, 255);
-          dstData[idx + 3] = 255;
-          continue;
-        }
-
-        var dx = px - beamCx;
-        var dSq = (dx * dx + dySq) * invRadiusSq;
-        // Dual-cone flashlight: soft wide penumbra + bright warm hotspot center
-        var penumbra = dSq < 1.45 ? Math.max(0, 1.0 - dSq * 0.69) : 0;
-        var hotspot = dSq < 0.35 ? Math.max(0, 1.0 - dSq * 2.85) : 0;
-        var spot = penumbra * penumbra + hotspot * hotspot * 0.38;
-
-        var vx = (px / VW - 0.5) * 2;
-        var vy = (py / VH - 0.5) * 2;
-        var vig = clamp(1.0 - (vx * vx + vy * vy) * 0.34, 0.22, 1.0);
-
-        var emissive = 0;
-        if (nearSlitY && px >= doorScreenX && px <= doorScreenX + 134) {
-          emissive = 0.88 * (1.0 - Math.abs(py - slitScreenY) / 18);
-        } else if (inWinY && px >= winScreenX && px <= winScreenX + 154) {
-          emissive = 0.40 + state.lightning * 0.62 + dawn * 0.85;
-        }
-
-        var illum = (ambientBase + spot * beamPower + flash * 1.65 + emissive) * vig * lidFade;
-
-        var bayer = BAYER4[bRow + (px & 3)];
-        var noise = (hash2(px ^ grainSeed, py + (grainSeed << 2)) - 0.5) * (8 + panicTremor * 9);
-
-        // Sample R/B with optional horizontal chromatic aberration offset
-        var rIdx = chromaShift > 0 ? (rowOff + clamp(px - chromaShift, 0, VW - 1)) * 4 : idx;
-        var bIdx = chromaShift > 0 ? (rowOff + clamp(px + chromaShift, 0, VW - 1)) * 4 : idx;
-
-        var r = srcData[rIdx]     * illum * (0.94 + spot * 0.14 + flash * 0.08 + dawn * 0.12) + noise + bayer * 9;
-        var g = srcData[idx + 1]  * illum * (0.98 + spot * 0.08 + flash * 0.06 + dawn * 0.10) + noise + bayer * 9;
-        var b = srcData[bIdx + 2] * illum * (1.08 - spot * 0.04 + flash * 0.10 + dawn * 0.20) + noise * 1.05 + bayer * 9;
-
-        if (panicTremor > 0.55 && vig < 0.72) {
-          r += (0.72 - vig) * (panicTremor - 0.55) * 85;
-        }
-
-        dstData[idx]     = (clamp(Math.round(r), 0, 255)) & 252;
-        dstData[idx + 1] = (clamp(Math.round(g), 0, 255)) & 252;
-        dstData[idx + 2] = (clamp(Math.round(b), 0, 255)) & 252;
-        dstData[idx + 3] = 255;
-      }
-    }
-
-    ctx.putImageData(outImg, 0, 0);
+    var slitY=toY(288);
+    window.HorrorArtisanal.renderNightPass(sceneCtx,ctx,outImg,{
+      time:state.realSec,beamCx:beamCx,beamCy:beamCy,beamRadius:152,
+      ambient:.13+state.lightning*.28+dawn*.55,
+      beamPower:(state.mode==='title' ? .92 : 1.24)*batStrength*flicker,
+      flash:flash,darkBlind:state.darkBlind,eyelidAmt:state.eyelidAmt,panic:panicTremor,
+      chromaShift:state.mode==='dread'||panicTremor>.65?2:panicTremor>.42?1:0,
+      emissiveBoxes:[
+        {x:toX(534),y:slitY-18,w:134,h:36,boost:.88,featherY:true},
+        {x:toX(42),y:toY(84),w:154,h:150,boost:.40+state.lightning*.62+dawn*.85}
+      ]
+    });
   }
 
   // LOOP 8: 3-Frame Progressive Lunging Unhinged-Jaw Jumpscare!
   function renderJumpscare() {
     var t = 1.45 - state.scareTimer;
-    var strobe = (Math.floor(t * 24) % 2 === 0);
-    ctx.fillStyle = strobe ? '#180406' : '#020203';
-    ctx.fillRect(0, 0, VW, VH);
-
-    var fIdx = t < 0.22 ? 0 : (t < 0.50 ? 1 : 2);
-    var sprite = SPRITES.closeup[fIdx] || SPRITES.closeup[0];
-    if (sprite) {
-      var zoom = 1.15 + t * 0.65;
-      var w = sprite.width * zoom;
-      var h = sprite.height * zoom;
-      var jx = (Math.random() - 0.5) * 20;
-      var jy = (Math.random() - 0.5) * 15;
-      ctx.save();
-      if (strobe) ctx.filter = 'contrast(1.75) brightness(1.38)';
-      ctx.drawImage(sprite, (VW - w) * 0.5 + jx, (VH - h) * 0.44 + jy, w, h);
-      ctx.restore();
-    }
-
-    ctx.fillStyle = 'rgba(185, 22, 30, 0.26)';
-    for (var sy = 0; sy < VH; sy += 6) {
-      if (Math.random() < 0.40) ctx.fillRect(0, sy, VW, 2);
-    }
+    window.HorrorArtisanal.drawLungingScare(ctx, VW, VH, 'kuntilanak', clamp(t / 1.45,0,1));
   }
 
   // ==========================================================================
@@ -2436,7 +2651,7 @@
       }
       return;
     }
-    if (state.paused) return;
+    if (state.paused || state.callActive) return;
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.targetPan = clamp(state.targetPan - 0.44, 0, 1);
     else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') state.targetPan = clamp(state.targetPan + 0.44, 0, 1);
     else if (e.key === ' ' || e.key === 'f' || e.key === 'F') {
@@ -2495,17 +2710,20 @@
 
   btnCallReject.addEventListener('click', function () {
     closeFakeCall(false);
-    showCaption('panggilan ditolak. kamarnya kembali sepi.', 2.4);
+
   });
   btnCallAccept.addEventListener('click', function () {
     if (!state.callActive) return;
     state.callConnected = true;
-    state.callTimer = 4.2;
+    state.callTimer = 5.4;
     AudioEng.stopCallRing();
     AudioEng.playVocal('whisper_close', 0, 0, -0.1);
     elCallBtnsR.hidden = true;
     elCallBtnsC.hidden = false;
-    elCallWhisper.textContent = '"...kenapa gak dibuka pintunya..."';
+    state.ritual.answered=true;
+    elCallWhisper.textContent = state.callsTriggered===state.ritual.real ?
+      '“Jangan buka dulu. Aku masih di bawah. Itu siapa yang minum di depan pintumu?”' :
+      '“Malem ini boleh pinjam suaramu sebentar? Dia nggak mau buka kalau aku yang manggil.”';
     elCallWhisper.hidden = false;
     state.bpm = clamp(state.bpm + 22, 60, 165);
     triggerShake(true);
@@ -2618,7 +2836,13 @@
     AudioEng.startHeartbeat();
     AudioEng.setPaused(false);
 
+    window.Malam?.begin();
     state = createInitialState();
+    state.plus=!!window.Malam?.plus;
+    if(state.plus)state.key.order=Math.random()<.5?[-1,1,-1,-1]:[1,1,-1,1];
+    state.watch={weights:{window:0,wardrobe:0,door:0},last:'',blind:'',evaded:0,incident:0,until:0};
+    state.hard=!!window.Malam?.hard;
+    state.nightmare=!!window.Malam?.nightmare;
     state.mode = 'playing';
 
     elStartScreen.hidden = true;
@@ -2683,7 +2907,7 @@
       elRetMemory.textContent = 'Kamu sudah gagal bangun ' + meta.deaths + ' kali di kamar ini.';
       elRetMemory.hidden = false;
     } else if (meta.wins > 0) {
-      elRetMemory.textContent = 'Kamu pernah bertahan sampai subuh (' + meta.endings.length + '/3 ending).';
+      elRetMemory.textContent = 'Kamu pernah bertahan sampai subuh (' + meta.endings.length + '/4 ending).';
       elRetMemory.hidden = false;
     }
 
@@ -2736,6 +2960,7 @@
 
     var lastTs = performance.now();
     function loop(ts) {
+      if (window.Malam?.frame && !window.Malam.frame(ts)) { requestAnimationFrame(loop); return; }
       var dt = Math.min((ts - lastTs) / 1000, 0.05);
       lastTs = ts;
       update(dt);

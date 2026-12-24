@@ -512,12 +512,14 @@
   }
 
   function setCricketsSilent(silent) {
+    if (proAudio && proAudio.mix) proAudio.mix.quiet(silent);
     wildlifeSilent = !!silent;
   }
 
   // Authentic BNC analog switcher relay click + snow pop
   function playCamSwitch() {
     if (!isReady || isMuted || isPaused || !noiseBuffer) return;
+    if (proAudio) proAudio.playFoley('radio', 0.15);
     var now = ctx.currentTime;
 
     // Sharp mechanical spring relay click (noise impulse through resonant metal filter)
@@ -692,6 +694,7 @@
 
   function playPowerToggle(turningOn) {
     if (!isReady || isMuted || isPaused) return;
+    if (proAudio) proAudio.playFoley('kunci', 0.18);
     var now = ctx.currentTime;
 
     // Heavy bakelite breaker clunk
@@ -724,6 +727,7 @@
 
   function playCurtain(closing) {
     if (!isReady || isMuted || isPaused || !noiseBuffer) return;
+    if (proAudio) proAudio.playFoley('kain', 0.24, 0.8);
     var now = ctx.currentTime;
 
     var src = ctx.createBufferSource();
@@ -880,6 +884,7 @@
   // Authentic walkie-talkie HT squelch crackle (no synthetic alarm beep)
   function playRadioSquelch(eerie) {
     if (!isReady || isMuted || isPaused || !noiseBuffer) return;
+    if (proAudio) proAudio.playFoley('radio', 0.13, -0.4, 0.85);
     var now = ctx.currentTime;
 
     var src = ctx.createBufferSource();
@@ -948,6 +953,7 @@
 
   function playThunder(intensity) {
     if (!isReady || isMuted || isPaused || !brownBuffer) return;
+    if (proAudio) proAudio.playFoley('petir', 0.28, -0.9);
     var now = ctx.currentTime;
     var lvl = 0.22 + (intensity || 0.6) * 0.22;
 
