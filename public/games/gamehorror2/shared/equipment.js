@@ -1,0 +1,219 @@
+/* Preferences live on this origin only. No sensor requests or audio on load. */
+(()=>{
+'use strict';
+const hub=document.getElementById('equipment'), html=document.documentElement;
+const options={ambience:100,music:100,voice:100,scare:100,left:false,gentle:false,subtitles:true};
+const key='malam.options.1';
+try{
+ const saved=JSON.parse(localStorage.getItem(key));
+ for(const k in options)if(typeof saved?.[k]===typeof options[k])
+   options[k]=typeof options[k]==='number'?Math.max(0,Math.min(100,saved[k])):saved[k];
+}catch{}
+window.NightOptions=options;
+function apply(){
+ html.classList.toggle('quiet-night',options.gentle);
+ html.classList.toggle('southpaw',options.left);
+ if(hub){
+   document.getElementById('ambience').volume=.72*options.ambience/100;
+   document.getElementById('music').volume=.42*options.music/100;
+ }
+}
+apply();
+const css=document.createElement('style');
+css.textContent=`
+ #equipment{border-block:1px solid #463d32;padding:6px 2px;color:#dbc9ac;margin-bottom:16px;font:14px/1.45 system-ui;text-align:left}
+ #equipment summary,#equipment label{min-height:44px;cursor:pointer;align-content:center}
+ #equipment label{display:flex;align-items:center;gap:10px}
+ #equipment p{font-size:13px;margin:8px 0;color:#bcb3a9}
+ #equipment input{accent-color:#c29c66;min-height:24px;min-width:20px}
+ #equipment button{min-height:44px}
+ #mix-levels label{display:grid;grid-template-columns:1fr 42% 4ch}
+ #mix-levels output{text-align:right;font:13px monospace}
+ #voice-check{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-block:6px}
+ #voice-check select{background:#141414;border:1px solid #625039;color:#ecd9b6;min-height:44px;padding:0 10px;flex:1}
+ .quiet-night :is(#fx-flash,#flash-overlay,#damage-flash,.fx-flash){opacity:.06!important;animation:none!important}
+ .quiet-night :is(.shake-light,.shake-heavy,.shake,.shaking){animation:none!important}
+ .southpaw :is(.controls-deck,.action-grid,.vote-actions,.pm-actions,.call-actions,.room-actions-row,.deck-row,.inspect-row,.defense-row,.actions-row,.caller-actions,.systems-row,.deck-grid,.action-row){direction:rtl}
+ .southpaw :is(.controls-deck,.action-grid,.vote-actions,.pm-actions,.call-actions,.room-actions-row,.deck-row,.inspect-row,.defense-row,.actions-row,.caller-actions,.systems-row,.deck-grid,.action-row)>*{direction:ltr}
+ .pad-choice{outline:2px solid #ffd89c!important;outline-offset:-3px!important}
+ #fill-screen{font:18px system-ui;min-height:38px;min-width:38px;border:1px solid #89735a66;background:#1119;color:#dac5aa;border-radius:5px;cursor:pointer}
+`;
+document.head.append(css);
+async function fullscreen(){
+ try{
+   if(document.fullscreenElement)await document.exitFullscreen();
+   else await html.requestFullscreen();
+ }catch{this.title='Layar penuh ditolak peramban'}
+}
+if(hub){
+ for(const [k,name] of Object.entries({ambience:'Suasana',music:'Musik menu',voice:'Dialog',scare:'Sengatan suara'})){
+   const label=document.createElement('label');
+   label.innerHTML=name+'<input type="range" name="'+k+'" min="0" max="100"><output></output>';
+   hub.querySelector('#mix-levels').append(label);
+ }
+ const sample=hub.querySelector('#voice-example'),listen=hub.querySelector('#voice-play');
+ const caption=hub.querySelector('#voice-caption'),preview=new Audio();
+ const cache=new Map();
+ let epoch=0;
+ function stopPreview(){
+   epoch++;preview.pause();caption.hidden=true;
+   listen.textContent='Coba dialog';listen.disabled=false;
+ }
+ function previewVolume(){
+   preview.volume=options.voice/100*.8;
+   if(!options.voice)stopPreview();
+   listen.disabled=!options.voice;
+ }
+ previewVolume();
+ function fetchLine(n){
+   if(cache.has(n))return cache.get(n);
+   const script=document.createElement('script');
+   const promise=new Promise((resolve,reject)=>{
+     script.onload=()=>{
+       script.remove();
+       if(window.MalamRecording?.game===n)resolve(window.MalamRecording);
+       else reject();
+     };
+     script.onerror=()=>{script.remove();cache.delete(n);reject()};
+     script.src='./shared/audio/vo'+n+'.js';document.head.append(script);
+   });
+   cache.set(n,promise);return promise;
+ }
+ preview.onended=stopPreview;
+ sample.onchange=()=>{stopPreview();previewVolume()};
+ hub.addEventListener('toggle',()=>{
+   if(!hub.open)stopPreview();
+   else {previewVolume();fetchLine(+sample.value).catch(()=>{})}
+ });
+ window.addEventListener('pagehide',stopPreview);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPreview()});
+ listen.onclick=async()=>{
+   if(!preview.paused){stopPreview();return}
+   const run=++epoch;
+   listen.disabled=true;
+   try{
+     const line=await fetchLine(+sample.value);
+     if(run!==epoch)return;
+     preview.src='data:audio/mpeg;base64,'+line.data;
+     await preview.play();
+     if(run!==epoch)return;
+     caption.textContent='“'+line.text+'”';caption.hidden=!options.subtitles;
+     listen.textContent='Hentikan';listen.disabled=false;
+   }catch{
+     if(run!==epoch)return;
+     stopPreview();caption.hidden=false;caption.textContent='Contoh dialog belum bisa diputar.';
+   }
+ };
+ for(const input of hub.querySelectorAll('input')){
+   const k=input.name, range=input.type==='range';
+   if(range)input.nextSibling.value=input.value=options[k];
+   else input.checked=options[k];
+   input.oninput=()=>{
+     options[k]=range?Number(input.value):input.checked;
+     if(range)input.nextSibling.value=input.value;
+     if(k==='voice')previewVolume();
+     if(k==='subtitles'&&!preview.paused)caption.hidden=!options.subtitles;
+     apply();
+     try{localStorage.setItem(key,JSON.stringify(options))}
+     catch{status.textContent='Penyimpanan tidak tersedia. Perubahan berlaku di halaman ini saja.'}
+   };
+ }
+ const full=hub.querySelector('#fullscreen'),offline=hub.querySelector('#offline'),status=hub.querySelector('#diagnosis');
+ full.hidden=!document.fullscreenEnabled;full.onclick=fullscreen;
+ const local=location.protocol==='file:';
+ function info(msg){status.textContent=innerWidth+' × '+innerHeight+' · '+msg}
+ if(local||!navigator.serviceWorker||!isSecureContext){
+   offline.disabled=true;info('Untuk pemasangan luring dan progres bersama, buka lewat localhost atau HTTPS.');
+ }else{
+   info('Simpan saat terhubung untuk bermain tanpa jaringan.');
+   const report=()=>info('16 game tersimpan di peramban ini. Buka ulang untuk memuat pembaruan.');
+   navigator.serviceWorker.getRegistration('./').then(reg=>{
+     if(reg?.active?.scriptURL===new URL('malam-sw.js',location.href).href)report();
+   }).catch(()=>{});
+   offline.onclick=async()=>{
+     offline.disabled=true;
+     info('Menyimpan berkas permainan…');
+     try{
+       const reg=await navigator.serviceWorker.register('./malam-sw.js',{updateViaCache:'none'});
+       const worker=reg.installing||reg.waiting;
+       if(worker)await new Promise((resolve,reject)=>{
+         function check(){
+           if(worker.state==='redundant')reject();
+           if(['activated','installed'].includes(worker.state))resolve();
+         }
+         worker.addEventListener('statechange',check);check();
+       });
+       report();
+     }catch{info('Gagal menyimpan. Periksa jaringan dan ruang kosong perangkat.')}
+     finally{offline.disabled=false}
+   };
+ }
+}else if(document.fullscreenEnabled){
+ const bar=document.querySelector('.start-top-row');
+ if(bar){
+   const b=document.createElement('button');b.type='button';b.id='fill-screen';
+   b.setAttribute('aria-label','Layar penuh');b.textContent='⛶';b.onclick=fullscreen;bar.append(b);
+ }
+}
+// No polling until a pad is connected. Navigation considers visible controls only.
+let selected,held,frame,previous=[];
+function release(cancel){
+ if(!held)return;
+ const b=held;held=null;
+ b.dispatchEvent(new PointerEvent(cancel?'pointercancel':'pointerup',{bubbles:true,pointerId:92,button:0}));
+ if(!cancel && b.isConnected && b.getClientRects().length && !b.disabled)b.click();
+}
+function step(dir){
+ const root=document.querySelector('dialog[open]')||document;
+ const items=[...root.querySelectorAll('button:enabled,a[href],input:enabled,summary,select:enabled,[tabindex="0"]')].filter(b=>{
+   const r=b.getBoundingClientRect();
+   if(!r.width||!r.height||getComputedStyle(b).visibility==='hidden')return false;
+   if(hub && (r.bottom<=0||r.top>=innerHeight))return true;
+   return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+ });
+ if(!items.length)return;
+ const i=items.indexOf(selected);
+ selected?.classList.remove('pad-choice');
+ selected=items[i<0?0:(i+dir+items.length)%items.length];
+ selected.classList.add('pad-choice');selected.focus({preventScroll:true});
+ selected.scrollIntoView({block:'nearest'});
+}
+function poll(){
+ frame=0;
+ const pad=Array.from(navigator.getGamepads()).find(p=>p?.mapping==='standard');
+ if(!pad||document.hidden){release(true);previous=[];return}
+ const down=pad.buttons.map(b=>b.pressed);
+ const edge=i=>down[i]&&!previous[i];
+ if(!held){
+   if(edge(12)||edge(13))step(edge(12)?-1:1);
+   if(edge(14)||edge(15)){
+     const dir=edge(14)?-1:1;
+     if(selected?.type==='range'){
+       if(dir>0)selected.stepUp(5);else selected.stepDown(5);
+       selected.dispatchEvent(new Event('input',{bubbles:true}));
+     }else if(selected?.tagName==='SELECT'){
+       selected.selectedIndex=Math.max(0,Math.min(selected.length-1,selected.selectedIndex+dir));
+       selected.dispatchEvent(new Event('change',{bubbles:true}));
+     }else step(dir);
+   }
+   if(edge(0)){
+     if(!selected?.getClientRects().length || selected.disabled)step(1);
+     if(selected?.getClientRects().length){
+       held=selected;
+       const r=held.getBoundingClientRect();
+       held.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:92,button:0,buttons:1,clientX:r.left+r.width/2,clientY:r.top+r.height/2}));
+     }
+   }
+   if(edge(1)){
+     const dialog=document.querySelector('dialog[open]');
+     if(dialog){if(dialog.dispatchEvent(new Event('cancel',{cancelable:true})))dialog.close()}
+     else document.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key:'Escape',code:'Escape'}));
+   }
+ }
+ if(!down[0])release(false);
+ previous=down;frame=requestAnimationFrame(poll);
+}
+function connect(){if(!frame && navigator.getGamepads)frame=requestAnimationFrame(poll)}
+addEventListener('gamepadconnected',connect);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)release(true);else connect()});
+})();

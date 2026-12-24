@@ -14,7 +14,7 @@
   'use strict';
 
   var STORAGE_KEY = 'lingkaran_lilin_v1';
-  var DEFAULT_NAMES = ['Raka', 'Sari', 'Dimas', 'Nadia', 'Bima', 'Tari'];
+  var DEFAULT_NAMES = ['Raka', 'Ayu', 'Dimas', 'Nadia', 'Bima', 'Tari'];
   var CANDLE_NAMES = ['lilin utara (#1)', 'lilin timur (#2)', 'lilin selatan (#3)'];
   var NIGHT_CLOCKS = ['02:00 WIB', '02:44 WIB', '03:18 WIB', '03:56 WIB', '04:30 SUBUH'];
   var HOLD_DURATION_MS = 450;
@@ -1436,6 +1436,10 @@
   // --------------------------------------------------------------------------
   function startNewGame() {
     window.Malam?.begin();
+    state.visitor={sealed:0,admitted:0,last:0};
+    state.cellar=null;
+    $('cellar').hidden=true;
+    $('view-vote').classList.remove('find-sari');
     state.nightmare = !!window.Malam?.nightmare;
     state.hardRitual = !!window.Malam?.hard || state.nightmare;
     state.plus=!!window.Malam?.plus;
@@ -2481,6 +2485,211 @@
   // --------------------------------------------------------------------------
   // PHASE 3: DISKUSI & VOTING
   // --------------------------------------------------------------------------
+  // A second signature appears under a real seat number.
+  function checkRegister() {
+    var v=state.visitor,alive=alivePlayers(),box=$('guest-list');
+    var marks=shuffle(['KAPUR','PADI','GARAM','MELATI','ARANG','SIRIH','KACA']);
+    var ink=shuffle(['ABU','DARAH','KOPI','LILIN','KUNYIT','NILA','TANAH']);
+    var cards=alive.map(function(p,i){return {p:p,seal:marks[i],ink:ink[i]};});
+    var chosen=cards.find(function(c){return c.p.id===state.inquiries.last;})||
+      shuffle(cards).find(function(c){return c.p.seat!==v.last;})||cards[0];
+    var fake={p:chosen.p,seal:state.plus?chosen.seal:marks[alive.length],
+      ink:state.plus?ink[alive.length]:chosen.ink};
+    v.last=chosen.p.seat;v.name=chosen.p.name;v.active=true;v.age=0;
+    v.stamp=chosen.seal;
+    v.receipt=chosen.ink;
+    $('stranger').hidden=false;
+    if(window.Malam?.cut && v.sari===undefined)$('view-vote').classList.add('find-sari');
+    window.Malam?.voice?.();
+    $('guest-warn').textContent=alive.length+' orang duduk, '+(alive.length+1)+
+      ' tanda tangan. Coret yang palsu. Cap asli #'+chosen.p.seat+' • '+chosen.seal+
+      (state.plus?' / '+chosen.ink:'')+'. Benar +15 detik. Salah −20 detik.'+
+      (v.sari===undefined?' Periksa sebelum memilih agar Sari di bawah lantai bisa ditolong.':'');
+    box.replaceChildren();
+    shuffle(cards.concat(fake)).forEach(function(c){
+      var b=document.createElement('button');b.type='button';
+      b.textContent='#'+c.p.seat+' '+c.p.name+' • '+c.seal+(state.plus?' / '+c.ink:'');
+      b.onclick=function(){
+        if(state.phase!=='vote'||state.voteResolved||!v.active||state.paused)return;
+        var ok=c===fake;
+        v.active=false;
+        if(ok)v.sealed++;else {v.admitted++;v.stolen=v.name;}
+        state.voteTimeLeft=Math.max(1,state.voteTimeLeft+(ok?15:-20));
+        el.voteTimer.textContent=pad2(Math.floor(state.voteTimeLeft/60))+':'+pad2(state.voteTimeLeft%60);
+        if(window.RitualAudio)window.RitualAudio.playTap(ok?220:80);
+        triggerFlash(ok?'gold':'red');
+        box.replaceChildren();
+        $('register').hidden=true;
+        $('guest-warn').textContent=ok?'Tanda tangannya larut. Di bawah tikar ada kursi lipat basah. +15 detik.':
+          'Terlambat. Ia menjawab saat nama '+v.name+' dipanggil. −20 detik.';
+        if(v.sari===undefined)hearSari(ok);
+      };
+      box.appendChild(b);
+    });
+    $('register').hidden=false;
+    animateRegister(0);
+  }
+
+  function hearSari(ok) {
+    var h=window.Malam?.habit?.(ok?'coret':'lolos')||1;
+    state.cellar={stage:window.Malam?.cut?'search':'choice',seen:[],age:0,
+      words:[],round:0,attempts:0,suspect:h>1||!!window.Malam?.haunted,
+      line:window.Malam?.haunted?'Jelangkung dari meja sebelah mencakar lantai. ':
+        h>1?'“Kak, tulisan itu tahu cara kalian memilih.” ':
+        ok?'“Kak, tanda tanganku malah ada di lantai.” ':'“Dia tadi menjawab pakai suaraku.” '};
+    $('cellar').hidden=false;
+    $('view-vote').classList.add('find-sari');
+    showCellar();
+    $('view-vote').scrollTop=0;
+  }
+
+  function showCellar() {
+    var c=state.cellar,box=$('planks'),buttons;
+    box.replaceChildren();
+    if(c.stage==='search') {
+      buttons=['Kolong dipan','Dapur','Kamar Sari'];
+      $('cellar-text').textContent=c.line+' Cari jalan ke bawah lantai. Periksa ketiga tempat.';
+    }else if(c.stage==='choice'){
+      var wick=litCandleIndices().length>1;
+      buttons=[wick?'Ulurkan satu lilin':'Tarik dengan tali • −20 dtk','Intip lubang','Tutup lantai'];
+      $('cellar-text').textContent=c.line+' Sari, adik pemilik rumah, terkurung di bawah. “Kalau aku keluar, dia bisa ikut.”';
+    }else {
+      buttons=['Dipan','Dapur','Kamar','Ulangi'];
+      $('cellar-text').textContent=c.line+' Ingat ketukan '+(c.round+1)+'/2. Balas '+(c.reverse?'dari belakang':'sesuai urutan')+
+        '. Hanya huruf putih yang asli. Sisa kesempatan '+(3-c.attempts)+'.';
+    }
+    buttons.forEach(function(word,i){
+      var b=document.createElement('button');b.type='button';b.textContent=word;b.dataset.board=i;
+      b.disabled=c.stage==='search'&&c.seen.includes(i);
+      b.onclick=function(){touchBoard(i);};
+      box.appendChild(b);
+    });
+    $('knocks').textContent='';$('knock-echo').textContent='';
+    drawCellar(0);
+  }
+
+  function sendKnocks() {
+    var c=state.cellar;
+    c.stage='listen';c.age=0;c.key=-1;c.index=0;
+    c.reverse=!!c.round && state.plus;
+    c.words=shuffle([0,1,2]);
+    if(c.round)c.words.push((c.words[2]+1)%3);
+    showCellar();
+  }
+
+  function touchBoard(i) {
+    var c=state.cellar;
+    if(!c||state.phase!=='vote'||state.paused||state.voteResolved)return;
+    if(c.stage==='search'){
+      if(c.seen.includes(i))return;
+      if(i===0&&!c.seen.includes(1)){
+        c.line='Papan dipaku dari dalam. Ambil palu di dapur.';
+      }else{
+        c.seen.push(i);
+        c.line=['Kau mencabut paku dan mematahkan dua bilah. Ada yang mengetuk balik.',
+          'Gagang palu lengket oleh lilin.','Buku harian Sari terbuka. “Balas ketukanku, bukan bisikannya.”'][i];
+        if(c.seen.length===3)return sendKnocks();
+      }
+    }else if(c.stage==='choice'){
+      if(i===1)c.line='Lengan berbekas luka bakar menahan pintu kecil. Lengan satunya memanjang ke gelap.';
+      else return findSari(i===0);
+    }else {
+      if(i===3){c.line='';return sendKnocks();}
+      if(c.stage!=='reply')return;
+      if(i!==c.words[c.reverse?c.words.length-1-c.index:c.index]){
+        c.line='Salah. Dari bawah lantai ada yang tertawa. ';
+        if(++c.attempts===3)return findSari(false);
+        c.suspect=true;
+        return sendKnocks();
+      }
+      if(window.RitualAudio)window.RitualAudio.playTap(180+i*50);
+      c.index++;
+      $('knocks').textContent='Jawaban '+c.index+' / '+c.words.length;
+      if(c.index<c.words.length)return;
+      c.line='“Kak, sekali lagi.” ';
+      if(!c.round){c.round++;return sendKnocks();}
+      c.stage='choice';c.line='Kunci berputar sendiri. ';
+    }
+    showCellar();
+  }
+
+  function findSari(save) {
+    var v=state.visitor;
+    state.cellar=null;v.sari=save;
+    $('cellar').hidden=true;
+    $('view-vote').classList.remove('find-sari');
+    window.Malam?.fate?.(save);
+    if(save) {
+      var lit=litCandleIndices();
+      if(lit.length>1){
+        state.candles[lit[0]]=false;spawnCandleSmoke(lit[0],12);
+      } else state.voteTimeLeft=Math.max(1,state.voteTimeLeft-20);
+      $('guest-warn').textContent+=' Sari keluar. “Orang itu memutus bisikan di sebelahnya. Coba cocokkan kata kalian.”';
+    } else {
+      v.echo=5;
+      $('guest-warn').textContent+=' Di bawah tikar Sari memanggil satu per satu nama kalian. Lilin tetap utuh.';
+    }
+    el.voteEyebrow.textContent='DISKUSI • MALAM '+state.night+' • '+litCandleIndices().length+'/3 LILIN';
+    el.voteTimer.textContent=pad2(Math.floor(state.voteTimeLeft/60))+':'+pad2(state.voteTimeLeft%60);
+    updateHUD();
+  }
+
+  function drawCellar(dt) {
+    var c=state.cellar,g=$('cellar-view').getContext('2d'),t=c.age+=dt;
+    var step=Math.floor(t/.88),on=c.stage==='listen'&&step<c.words.length,light=on?c.words[step]:-1;
+    if(c.stage==='listen'&&step!==c.key){
+      c.key=step;
+      if(!on)c.stage='reply';
+      $('knocks').textContent=on?['DIPAN','DAPUR','KAMAR'][light]:'Balas sekarang';
+      $('knock-echo').textContent=on && c.suspect?['DAPUR','KAMAR','DIPAN'][light]:'';
+      Array.from($('planks').children).forEach(function(b){b.disabled=on;});
+      if(on && window.RitualAudio)window.RitualAudio.playTap(180+light*50);
+    }
+    g.fillStyle='#090807';g.fillRect(0,0,264,96);
+    var ghost=portraits.kuntilanak?.[Math.floor(t*5)%2];
+    if(ghost)g.drawImage(ghost,81+Math.sin(t*2)*7,-8,101,131);
+    for(var j=0;j<3;j++) {
+      g.save();g.translate(88*j+44,0);
+      if(c.seen.includes(0))g.rotate((j-1)*.12);
+      for(var a=0;a<4;a++){
+        if(c.seen.includes(0)&&j===1&&(a===1||a===2))continue;
+        g.fillStyle=j===light?'#b48850':a%2?'#432817':'#503222';g.fillRect(-43+a*22,0,20,96);
+        g.fillStyle='#241916';g.fillRect(-36+a*22,8,3,3);g.fillRect(-37+a*22,81,3,3);
+        g.fillRect(-40+a*22,24,1,21+a*5);
+      }
+      g.restore();
+    }
+    drawCreepingHand(g,104+Math.sin(t*3)*4,65,.92,true,52,96);
+    drawCreepingHand(g,159+Math.cos(t*3)*4,58,.92,false,211,96);
+  }
+
+  function animateRegister(dt) {
+    var v=state.visitor;
+    if(!v?.active || state.voteResolved) return;
+    var g=$('register').getContext('2d');
+    var t=v.age+=dt, beat=Math.sin(t*2.1);
+    var shade=g.createLinearGradient(0,0,264,60);
+    shade.addColorStop(0,'#342522');shade.addColorStop(.5,'#dfbf81');shade.addColorStop(1,'#76523a');
+    g.fillStyle=shade;g.fillRect(0,0,264,90);
+    g.fillStyle='#47261e';
+    for(var k=0;k<5;k++)g.fillRect(14,11+k*17,231,1);
+    g.save();g.translate(60,32);g.rotate(-.08);
+    g.fillStyle='#40251b';g.font='italic 15px Georgia';
+    g.fillText('#'+v.last+'  '+v.name,3,-5,118);
+    var x=68+(t*.27%1)*126,y=60+Math.sin(t*24)*3;
+    g.beginPath();g.rect(-3,0,x-63,54);g.clip();
+    g.fillStyle='#821912';g.fillText('#'+v.last+'  '+v.name,0,33,123);g.restore();
+    var head=portraits.kuntilanak?.[Math.floor(t*5)%2];
+    if(head) {
+      g.save();g.translate(31,37+beat*3);g.rotate(.16*beat);
+      g.drawImage(head,-36,-45,72,93);g.restore();
+    }
+    drawCreepingHand(g,x,y,.94,false,280,6+beat*9);
+    g.save();g.translate(x,y);g.rotate(.38+Math.sin(t*15)*.13);
+    g.fillStyle='#241714';g.fillRect(0,-64,4,64);
+    g.fillStyle='#8d1c15';g.fillRect(0,-9,3,12);g.restore();
+  }
+
   function enterVotePhase() {
     state.phase = 'vote';
     state.selectedSuspectId = null;
@@ -2500,6 +2709,7 @@
       : 'diskusikan siapa yang gerak-geriknya berubah sejak lilin pertama dinyalakan.';
     el.voteClueSummary.textContent = clueLines;
     traceWhispers();
+    checkRegister();
 
     el.voteResultBox.hidden = true;
     el.voteActionBar.hidden = false;
@@ -2637,8 +2847,14 @@
   }
 
   function resolveVote(isSkip) {
-    if (state.voteResolved) return;
+    if (state.voteResolved || state.cellar) return;
+    if(state.visitor.sari===undefined) {
+      state.visitor.sari=false;
+      window.Malam?.fate?.(false);
+    }
     state.voteResolved = true;
+    if(state.visitor.active){state.visitor.active=false;state.visitor.admitted++;state.visitor.stolen=state.visitor.name;}
+    $('stranger').hidden=true;
     $('whisper-case').hidden = true;
 
     var chosenPlayer = null;
@@ -2764,6 +2980,9 @@
             'KEDOKMU TERBUKA',
             'lingkaran membaca gelagatmu sebelum lilin terakhir padam. garis kapur menutup di depanmu.'
           );
+        } else if (state.visitor.sari===false) {
+          endGame(true, 'subuh_redup', '04:30 WIB — SISA BARA', 'SUARA DI BAWAH LANTAI',
+            chosenPlayer.name+' terusir. Ketika kalian menggulung tikar, dari sela papan muncul sehelai rambut yang tak ada ujungnya.');
         } else if (litLeft === 3) {
           endGame(true, 'subuh_bersih',
             '04:30 WIB — SUBUH BERSIH',
@@ -2875,6 +3094,10 @@
   function endGame(isVictory, endingId, kicker, title, desc) {
     window.Malam?.end();
     if (state.oilCleared) desc += ' Pagi itu, sumbu yang kalian bersihkan tumbuh sepanjang rambut manusia.';
+    if(state.visitor.sari===true)desc+=' Sari menaruh sepiring nasi di ambang pintu. Malam ini ia tidur di kamar ibunya.';
+    if(state.visitor.sari===false)desc+=' Setiap tengah malam, dari bawah dipan terdengar suara Sari mengulang doa kalian.';
+    if(state.visitor.admitted) desc+=' Di foto pagi itu, seorang asing duduk di pangkuan '+state.visitor.stolen+'.';
+    else if(state.visitor.sealed) desc+=' Kami bakar daftar tamu. Hanya tanda tangan yang dicoret itu yang tidak hangus.';
     if (state.inquiries.count && state.inquiries.last) desc+=' Kertas di bawah tikar mengulang nama '+getPlayerById(state.inquiries.last).name+' sampai ke pinggir halaman.';
     if (state.exposed) desc += ' Tinta di buku alibi belum kering. Nama yang dicoret semalam muncul lagi.';
     clearAllRunTimers();
@@ -3051,7 +3274,8 @@
     }
 
     // Phase 3 Discussion countdown timer
-    if (state.phase === 'vote' && !state.voteResolved && el.modalHelp.hidden) {
+    if(state.phase==='vote' && state.cellar && !state.paused && el.modalHelp.hidden) drawCellar(dt);
+    if (state.phase === 'vote' && !state.cellar && !state.voteResolved && el.modalHelp.hidden) {
       if (state.voteTimeLeft > 0) {
         state.voteTimerAcc += dt;
         if (state.voteTimerAcc >= 1) {
@@ -3076,6 +3300,7 @@
     }
 
     // Render full-bleed live pixelated candle circle EVERY frame
+    if(state.phase==='vote' && !state.paused) animateRegister(dt);
     renderLiveStage(dt);
 
     requestAnimationFrame(mainLoop);

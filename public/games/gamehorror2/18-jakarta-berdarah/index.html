@@ -39,12 +39,14 @@
       </main>
       <footer>
         <div class="row"><span data-icon="phones"></span>Disarankan memakai headphone</div>
-        <div class="version">V.4.1.0</div>
+        <div class="version">V.5.3.0</div>
       </footer>
     </div>
     <section id="hud" hidden>
       <div id="scope" hidden></div>
       <div id="shade"></div>
+      <div id="vents"></div>
+      <div id="breath"><span id="breathText"></span><i></i></div>
       <div id="blood"></div>
       <canvas id="spray" width="640" height="360" hidden></canvas>
       <div id="wound"></div>
@@ -59,6 +61,7 @@
       <div id="boss" hidden>INDUK WABAH<meter min="0" max="1" value="1"></meter></div>
       <div id="waypoint"><span></span></div>
       <div id="aim"><i></i></div>
+      <div id="fuelHint" hidden></div>
       <div id="hitmark"></div>
       <div id="notice"></div>
       <div id="radio"></div>
@@ -76,6 +79,7 @@
         <button id="heal" data-icon="heal" aria-label="Obati"></button>
         <button id="reload" data-icon="reload" aria-label="Isi ulang"></button>
         <button id="melee" data-icon="knife" aria-label="Tebas"></button>
+        <button id="jump" data-icon="jump" aria-label="Lompat atau panjat"></button>
         <button id="dash" data-icon="dash" aria-label="Hindar"></button>
       </div>
       <div id="shock"></div>
@@ -101,6 +105,9 @@
     <script src="infected.js"></script>
     <script src="districts.js"></script>
     <script src="city.js"></script>
+    <script src="atmosphere.js"></script>
+    <script src="streetart.js"></script>
+    <script src="aftermath.js"></script>
     <script src="streets.js"></script>
     <script src="models.js"></script>
     <script src="campaign.js"></script>
@@ -108,6 +115,11 @@
     <script src="survivors.js"></script>
     <script src="expedition.js"></script>
     <script src="cinema.js"></script>
+    <script src="dialogue.js"></script>
+    <script src="escape.js"></script>
+    <script src="fuel.js"></script>
+    <script src="kota.js"></script>
+    <script src="hujan.js"></script>
     <script src="game.js"></script>
     <script defer src="../../warungindie-bridge.js"></script>
 </body>

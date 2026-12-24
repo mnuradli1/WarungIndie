@@ -74,6 +74,18 @@
       <!-- ==================== LOWER CONSOLE & CALLER DECK (gameplay only) ==================== -->
       <div id="console-deck" class="console-deck" hidden>
 
+        <section id="spill" hidden aria-label="Klinik Bukit">
+          <strong id="spill-time"></strong>
+          <p id="spill-story" aria-live="polite"></p>
+          <div id="tanks" hidden><span></span><span></span></div>
+          <div id="spill-desk"></div>
+        </section>
+        <section id="chorus" hidden aria-label="Pita yang tertimpa">
+          <strong id="chorus-clock"></strong>
+          <p id="chorus-instruction"></p>
+          <div id="chorus-lines"></div>
+          <div id="chorus-desk"></div>
+        </section>
         <section id="dispatch" aria-label="Peta evakuasi" hidden>
           <div class="dispatch-head"><span id="dispatch-name"></span><span id="dispatch-clock"></span></div>
           <p id="dispatch-tip" aria-live="polite"></p>
@@ -278,12 +290,14 @@
   <script src="../shared/audio/hujan.js" defer></script>
   <script src="../shared/audio/foley.js" defer></script>
   <script src="../shared/audio/presence.js" defer></script>
+  <script src="../shared/audio/vo12.js" defer></script>
   <script src="../shared/soundscape.js" data-presence="sinyal" data-volume="0.24" data-rate="0.89" data-cutoff="1900" data-clips="kaca kunci petir radio" defer></script>
   <script src="../shared/horror-audio-pro.js" defer></script>
   <script src="../shared/horror-mic.js" defer></script>
   <script src="../shared/horror-gyro.js" defer></script>
   <script src="../shared/horror-artisanal.js" data-encounter="12" defer></script>
   <script src="audio.js" defer></script>
+  <script src="../shared/equipment.js" defer></script>
   <script src="../shared/events.js" data-title="12" defer></script>
   <script src="game.js" defer></script>
   <script src="../shared/horror-share.js" defer></script>

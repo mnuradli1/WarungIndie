@@ -63,6 +63,20 @@ function moveMonsters(t, menu) {
   renderDog(t, menu);
   let who = hunters[species];
   if (!menu) beast.body.visible = active && species === 0;
+  if (beast.body.visible) {
+    const walk = !menu && stun <= 0 && grace <= 0 && !hidden && !enclosure;
+    const stride = walk ? Math.sin(huntPhase) : 0;
+    beast.head.rotation.x =
+      (stun > 0 && !menu ? 0.34 : 0) +
+      Math.sin(t * 1.76) * 0.05 +
+      0.072 * Math.abs(stride);
+    beast.head.rotation.y = 0.064 * Math.sin(t * 1.41) - stride * 0.08;
+    beast.body.rotation.z = stride * 0.047;
+    beast.legs.forEach((leg, i) => {
+      const lift = walk ? Math.max(0, Math.cos(huntPhase + i * pi)) : 0;
+      leg.rotation.z = (i % 2 ? -1 : 1) * (0.024 + lift * 0.057);
+    });
+  }
   for (let h of hunters.slice(1)) {
     h.body.visible = !menu && active && who === h;
     if (!h.body.visible) continue;
@@ -73,6 +87,11 @@ function moveMonsters(t, menu) {
     if (h.type === 2) {
       if (!frozen) h.floatY = 0.1 + Math.sin(t * 2) * 0.085;
       h.body.position.y = h.floatY || 0.1;
+      if (!frozen) {
+        h.head.rotation.x = 0.13 * Math.sin(t * 1.87);
+        h.head.rotation.y = 0.19 * Math.sin(t * 1.22);
+        h.body.rotation.z = 0.041 * Math.cos(t * 2);
+      }
     } else {
       h.body.position.y = frozen ? 0 : Math.abs(Math.sin(wave)) * 0.055;
       h.head.rotation.x = charge > 3.65 ? -0.29 : Math.sin(wave) * 0.045;
@@ -92,9 +111,12 @@ function moveMonsters(t, menu) {
             ? -0.04
             : -0.83 + 0.11 * Math.sin(wave + i)
           : 0;
-      arm.rotation.y = frozen ? 0 : 0.24 * Math.sin(wave + i * pi);
+      const phase = wave + i * pi + (i >= 4 ? pi : 0) + (i % 4) * 0.29;
+      arm.rotation.y = frozen ? 0 : 0.24 * Math.sin(phase);
       arm.rotation.z =
-        h.type === 1 && !frozen ? 0.13 * Math.cos(wave + i * pi) : 0;
+        h.type === 1 && !frozen
+          ? (i < 4 ? -1 : 1) * 0.23 * Math.max(0, Math.cos(phase))
+          : 0;
     });
   }
   lurker.visible = !menu && (ambush > 0 || !!doorway?.seen) && !hidden;

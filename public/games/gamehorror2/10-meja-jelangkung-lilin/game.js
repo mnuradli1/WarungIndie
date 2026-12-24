@@ -134,6 +134,7 @@
         wins: Number(parsed.wins) || 0,
         hardWins: Number(parsed.hardWins) || 0,
         deaths: Number(parsed.deaths) || 0,
+        lostSeat: Number(parsed.lostSeat)||0,
         bestStreak: Number(parsed.bestStreak) || 0,
         muted: Boolean(parsed.muted),
         endings: Array.isArray(parsed.endings) ? parsed.endings : []
@@ -549,6 +550,7 @@
 
   /* ---------------- GAME LIFECYCLE ---------------- */
   function setGameplayHUD(visible) {
+    if(!visible&&lostSeat)lostSeat.hidden=true;
     dom.hudTop.hidden = !visible;
     dom.whisperStrip.hidden = !visible;
     dom.controlDeck.hidden = !visible;
@@ -579,9 +581,46 @@
     state.visitor={time:e.rare?3.7:2.1,side:e.index%2?1:-1,row:e.index%5,fingers:2+e.phase};
     if(e.rare)AUDIO.playChairCreak();
   });
+  var lostSeat=document.getElementById('lost-seat');
+  function callWitness(){
+    var chairs=state.chairs,depth=state.plus?2:1;
+    if(state.phase!=='player_turn'||state.paused||chairs.used||state.deck.length<=depth||
+       chairs.fill[chairs.side]<.95)return;
+    chairs.used=true;state.sentHome++;
+    chairs.slip=state.deck[depth];
+    chairs.owed=true;
+    state.entityProximity=clamp(state.entityProximity+.09,0,1);
+    rememberRisk(1);
+    AUDIO.playChairCreak();
+    setSpeech('“Bilah ke-'+(depth+1)+' itu '+chairs.slip.type+'. Sekarang aku boleh pulang?”');
+    showToast('Saat gilirannya, lawan boleh mengintip.',2.3);
+    updateUI();
+  }
+  lostSeat.addEventListener('click',callWitness);
+  function updateChairs(dt){
+    var c=state.chairs;
+    if(!c||!['dealing','player_turn','entity_turn','animating','hold_event'].includes(state.phase))return;
+    c.age+=dt;
+    if(!state.chairVoice&&c.age>1.05){state.chairVoice=true;global.Malam?.voice?.();}
+    for(var i=0;i<2;i++){
+      var invited=i===c.side;
+      var occupied=invited?c.age>2.3&&!c.used:state.round>=2&&c.age>4.1;
+      var before=c.fill[i];
+      c.fill[i]=clamp(before+dt*(occupied?1.12:-1.5),0,1);
+      if(invited&&before<.95&&c.fill[i]>=.95){
+        AUDIO.playChairCreak();
+        if(state.phase==='player_turn'){
+          setSpeech(save.lostSeat?'Yang kalah di babak '+save.lostSeat+' itu… aku sendiri.':'Kursi itu tadi kosong. “Pulangkan aku, nanti kubisikkan bilahnya.”');
+        }
+        updateUI();
+      }
+    }
+  }
   function startNewGame() {
     window.Malam?.begin();
+    chapter.reset();
     state.nightmare=!!window.Malam?.nightmare;
+    state.sentHome=0;state.chairVoice=false;lostSeat.hidden=true;
     state.plus=!!window.Malam?.plus;
     state.visitor=null;
     state.reading={moves:[],style:'ragu',turns:0,last:''};
@@ -668,6 +707,8 @@
   function setupRound(roundNum) {
     clearTasks();
     state.round = roundNum;
+    state.chairs={age:0,fill:[0,0],used:false,slip:null,side:(roundNum+save.deaths)%2};
+    lostSeat.classList.toggle('right',!!state.chairs.side);
     state.guest=guests[(state.firstGuest+roundNum-1)%3];
     if(state.plus){
       var next=(state.guest.tell+1+roundNum%2)%3;
@@ -1045,6 +1086,11 @@
         return;
       }
       state.phase = 'entity_turn';
+      if(state.chairs?.owed && state.deck.length){
+        state.entityPeek=state.deck[0].type;
+        state.chairs.owed=false;
+        showToast('Dia menagih janji. Bilah teratas sudah dilihatnya.',2.3);
+      }
       state.entityTiltTarget = (Math.random() > 0.5 ? 1 : -1) * 0.14;
       setSpeech(pick(WHISPERS.entityThink));
       updateUI();
@@ -1071,6 +1117,12 @@
       return;
     }
 
+    var repeated=chapter.track(itemId);
+    if(itemId==='salt'&&(repeated>=3||chapter.haunted)&&!state.chairs.saltLearned){
+      state.chairs.saltLearned=true;
+      state.chairs.owed=true;
+      showToast(chapter.haunted?'Sari meniup garam ke wajahmu. Lawan mengintip pada giliran berikut.':'Ia hafal bau garam. Ia mengintip saat gilirannya.',3);
+    }
     state.playerItems.splice(slotIndex, 1);
     state.itemsUsedTotal++;
     applyItemEffect('player', itemId);
@@ -1524,6 +1576,7 @@
     clearTasks();
     clearScareReturnTimer();
     save.deaths++;
+    save.lostSeat=state.round;
     writeSave(save);
 
     AUDIO.setShielding(false);
@@ -1622,6 +1675,9 @@
       return '<span class="ending-pill' + (ok ? ' unlocked' : '') + '">' + (ok ? '✓ ' : '') + em.label + '</span>';
     }).join('');
 
+    dom.victoryDesc.textContent+=chapter.result;
+    if(state.sentHome>=2)dom.victoryDesc.textContent+=' Kursi-kursi itu kini kosong. Di saku bajumu ada karcis pulang untuk '+state.sentHome+' orang.';
+    else if(!state.sentHome)dom.victoryDesc.textContent+=' Kursi samping sudah terisi saat kau pergi. Di sandarannya terukir namamu.';
     if(state.reading.last==='nekat')dom.victoryDesc.textContent+=' Di buku utang, namamu ditulis di kolom bandar.';
     if(state.reading.last==='hati-hati')dom.victoryDesc.textContent+=' Pagi itu, semua cermin di rumah tertutup kain.';
     dom.victoryStats.textContent =
@@ -1666,6 +1722,14 @@
 
     // Status chips
     var chips = [];
+    var witness=state.chairs;
+    lostSeat.hidden=!witness||!isPlayer||state.paused||witness.used||witness.fill[witness.side]<.95||state.deck.length<(state.plus?3:2);
+    if(!lostSeat.hidden)lostSeat.textContent='USIR [X]';
+    if(witness?.slip){
+      var pos=state.deck.indexOf(witness.slip);
+      if(pos>=0)chips.push('<span class="effect-chip chip-salt">bilah '+(pos+1)+' • '+witness.slip.type+'</span>');
+      else witness.slip=null;
+    }
     if (state.holdEvent) {
       if (state.holdEvent.kind === 'draft') chips.push('<span class="effect-chip chip-salt">angin dingin</span>');
       else if (state.holdEvent.kind === 'surge') chips.push('<span class="effect-chip chip-peek-kutukan">jelangkung bergerak</span>');
@@ -1847,6 +1911,7 @@
     }
     srcCtx.restore();
 
+    drawLostChairs(t,swayX);
     // 2. OPPOSITE ANTIQUE TEAK CHAIR BACKREST
     var chairShift = Math.sin(t * 1.4) * (state.entityProximity * 1.2);
     var cx = W * 0.5 + swayX * 0.55 + chairShift;
@@ -2050,6 +2115,53 @@
     }
   }
 
+  // The edge chairs are present before their occupants. Their knees arrive
+  // first. A bent wrist turns its palm outward when the player can intervene.
+  function drawLostChairs(t,swayX){
+    var c=state.chairs,g=srcCtx;
+    for(var i=0;i<2;i++){
+      var p=c?c.fill[i]:0,invited=c&&i===c.side;
+      g.save();g.translate((i?W-29:29)+swayX*.28+(i?-1:1)*p*5,149);
+      if(i)g.scale(-1,1);
+      g.rotate(.05-p*.11);
+      g.fillStyle='#0b0605';g.fillRect(-21,-70,42,83);
+      for(var slat=-2;slat<3;slat++){
+        g.fillStyle='#492a17';g.fillRect(slat*8-2,-68,4,63);
+        g.fillStyle='#805536';g.fillRect(slat*8-2,-68,1,51);
+      }
+      g.fillStyle='#402214';g.fillRect(-22,-74,44,8);g.fillRect(-22,-28,44,5);
+      g.strokeStyle='#a87548';g.strokeRect(-21,-73,42,4);
+      if(p>0){
+        var tilt=Math.sin(t*.86+i)*.09;
+        g.globalAlpha=Math.min(1,p*1.5);
+        g.translate(0,(1-p)*38);g.rotate(tilt);
+        g.fillStyle='#100b09';g.beginPath();g.moveTo(-21,7);g.lineTo(-16,-30);
+        g.quadraticCurveTo(-9,-44,12,-38);g.lineTo(19,7);g.fill();
+        g.save();g.translate(3,-45);g.rotate((invited?.26:-.27)+(1-p)*1.1);
+        var light=g.createRadialGradient(-4,2,7,0,0,26);
+        light.addColorStop(0,'#b17748');light.addColorStop(1,'rgba(139,72,38,0)');
+        g.fillStyle=light;g.fillRect(-27,-27,54,54);
+        var skull=portraits[(i+save.deaths)%2?'kuntilanak':'old_woman'];
+        if(skull?.[0])g.drawImage(skull[invited&&p>.95?1:0],-17,-23,34,44);
+        g.restore();
+        g.strokeStyle='#725341';g.lineWidth=1;
+        for(var seam=-2;seam<=2;seam++){
+          g.beginPath();g.moveTo(seam*4,-27);g.lineTo(seam*7,-5);g.stroke();
+        }
+        var bend=(invited?Math.sin(t*3)*3:0)+p*13;
+        g.lineCap='round';g.strokeStyle='#4e3625';g.lineWidth=6;
+        g.beginPath();g.moveTo(12,-28);g.lineTo(19,-6);g.lineTo(24,-5-bend);g.stroke();
+        g.strokeStyle='#bd9273';g.lineWidth=2.2;g.stroke();
+        for(var j=0;j<5;j++){
+          var hand=22+j*1.4;
+          g.beginPath();g.moveTo(24,-5-bend);g.lineTo(hand,-10-bend);
+          g.lineTo(hand+1.8*Math.cos(t*3+j),-12-bend-Math.sin(j*.8)*4);
+          g.strokeStyle=invited?'#d2a27e':'#735341';g.lineWidth=1.14;g.stroke();
+        }
+      }
+      g.restore();
+    }
+  }
   function drawEntityAcrossTable(t, cx, tension) {
     var kind = getEntityKind();
     var frames = portraits[kind];
@@ -2535,7 +2647,53 @@
      MAIN SIMULATION LOOP (STRICT dt <= 0.05)
      ============================================================================ */
   var lastTs = 0;
+  // Director’s Cut pauses the simulation until the investigation resolves.
+  var chapter=window.MalamInvestigation('Pasar Kliwon • kios penjamin','#dfae71',function pawn(r){
+    var target=Math.random()<.5?7:9,weights=[1,2,3,5],put=[false,false,false,false],knew=false,heard=false;
+    function art(mass){
+      var y=Math.max(-20,Math.min(20,(target-mass)*4));
+      return '<path d="M118 137L159 16L201 137z"/><circle cx="159" cy="45" r="10"/>'+
+        '<path stroke-width="4" d="M51 '+(45+y)+'L269 '+(45-y)+'"/>'+
+        [y,-y].map((d,i)=>'<g transform="translate('+(i?269:51)+' '+d+')"><path d="M0 45L-38 101H38L0 45M-38 101Q0 139 38 101"/><text class="pulse" x="-10" y="93">'+(i?mass:target)+'</text></g>').join('');
+    }
+    function stall(){
+      r.room('Los gadai di balik meja',art(0),r.haunted?'Sari berdiri di antara lilin. “Jangan kasih mereka nama adikmu.” Di sebelahnya ada Damar.':'“Kakak saya kalah. Kok yang ditagih malah saya?” Damar mengulurkan secarik karcis dengan cap jempol hangus.',
+        'Cari berat utang dan cara mencabut nama Damar.',
+        [['stub','Buka buku piutang',()=>{knew=true;read('Halaman terakhir','Tertulis '+target+' gram. Bunga dua gram sudah termasuk. Nama penjamin tertulis dengan tinta yang belum kering.');}],
+         ['kid','Tanya Damar',()=>{heard=true;read('Di bawah meja','“Suaranya pasti minta dua gram lagi. Jangan percaya. Samakan saja timbangannya, nanti bukunya bisa dibakar.”');}],
+         ['scale','Meja timbang',()=>scale()]]);
+    }
+    function read(title,msg){r.room(title,art(0),msg,'Cap kios • satu beban tiap ukuran',[['back','Ke los gadai',stall]]);}
+    function scale(msg){
+      if(!heard||!knew)return read('Timbangan kosong','Damar memegang anak timbangan. Aku harus bicara dengannya dan melihat buku.');
+      var mass=weights.reduce((n,v,i)=>n+(put[i]?v:0),0);
+      var moves=weights.map((v,i)=>['g'+v,(put[i]?'Angkat ':'Letakkan ')+v+' g',()=>{put[i]=!put[i];scale();}]);
+      moves.push(['seal','Tekan cap',()=>{
+        if(mass!==target){r.damaged=true;scale('Lilin capnya patah. “Kak, lihat jarum timbangan. Jangan dengar dia.”');return;}
+        r.room('Nama penjamin',art(mass),'“Bakar buku itu pakai apimu. Kalau kau pergi, biar aku yang duduk di kursi Kakak.”',
+          'Satu lilinmu untuk membakar buku. Damar menggandakan dampak bilah berikut jika terkutuk. Serahkan dia untuk mengintip satu bilah.',
+          [['save','Bakar buku',()=>r.finish(true,'Damar menuntun kakaknya keluar. Di los kosong itu kini cuma ada abu.','ash')],
+           ['leave','Serahkan Damar',()=>r.finish(false,'Damar duduk di kursi samping. Gelasnya selalu terisi meski mulutnya dijahit.')]]);
+      }]);
+      r.room('Anak timbangan',art(mass),msg||'“Tambahkan dua gram lagi.” Mulut Damar tidak bergerak.',
+        'Buku '+target+' g • Timbanganmu '+mass+' g',moves);
+    }
+    stall();
+  },function(saved,r){
+    if(saved){
+      state.playerCandles=Math.max(1,state.playerCandles-1);
+      state.entityProximity=clamp(state.entityProximity+(r.damaged?.15:.05),0,1);
+      state.mantraActive=true;
+      setSpeech('“Api bukunya ikut aku bawa, Kak. Sodorkan kutukan sekarang.”');
+      showToast('Damar membalas budi. Mantra ganda aktif.',3);
+    }else{state.playerPeek=state.deck[0].type;setSpeech('“Satu bilah boleh kau lihat. Sisanya utang Damar.”');}
+    updateUI();
+  });
   function tick(ts) {
+    if(chapter.active||chapter.cut&&!chapter.done&&(state.phase==='player_turn'&&!state.paused&&state.round>=2&&state.deck.length>0)){
+      if(!chapter.active){releaseDrag();chapter.enter();}
+      requestAnimationFrame(tick);return;
+    }
     if (window.Malam?.frame && !window.Malam.frame(ts)) { requestAnimationFrame(tick); return; }
     if (!lastTs) lastTs = ts;
     var dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
@@ -2550,6 +2708,7 @@
 
   function updateSimulation(dt) {
     state.time += dt;
+    updateChairs(dt);
     if(state.visitor&&(state.visitor.time-=dt)<=0)state.visitor=null;
 
     // 1. Dread-beat & 3-Frame Lunging Jumpscare progression
@@ -2964,6 +3123,7 @@
 
     if (state.phase !== 'player_turn' || state.deck.length === 0) return;
 
+    if(code==='KeyX'&&!e.repeat){callWitness();return;}
     if (code === 'ArrowDown' || code === 'KeyS' || code === 'KeyA') {
       e.preventDefault();
       AUDIO.unlock();

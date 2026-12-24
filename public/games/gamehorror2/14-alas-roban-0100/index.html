@@ -98,6 +98,10 @@
           <div id="garage-clock"></div>
           <div id="garage-trace"><div></div></div>
           <p id="garage-note" aria-live="polite"></p>
+          <section id="winch" hidden aria-label="Derek pikap">
+            <div id="winch-gauge" hidden><span id="winch-pointer"></span><b id="winch-number"></b></div>
+            <div id="winch-actions" class="garage-actions"></div>
+          </section>
           <div class="garage-actions">
             <button type="button" data-job="pump">Isi 20% • 3 dtk</button>
             <button type="button" data-job="fix">Perbaiki • 4 dtk</button>
@@ -247,6 +251,7 @@
   <script src="../shared/audio/mobil.js" defer></script>
   <script src="../shared/audio/foley.js" defer></script>
   <script src="../shared/audio/presence.js" defer></script>
+  <script src="../shared/audio/vo14.js" defer></script>
   <script src="../shared/soundscape.js" data-presence="sinyal" data-volume="0.39" data-rate="1" data-cutoff="5600" data-clips="kunci petir radio" defer></script>
   <script src="../shared/horror-audio-pro.js" defer></script>
   <script src="../shared/horror-mic.js" defer></script>
@@ -255,6 +260,7 @@
   <script src="../shared/warungindie-sdk.js" defer></script>
   <script src="../shared/horror-artisanal.js" data-encounter="14" defer></script>
   <script src="audio.js" defer></script>
+  <script src="../shared/equipment.js" defer></script>
   <script src="../shared/events.js" data-title="14" defer></script>
   <script src="game.js" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>

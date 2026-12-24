@@ -110,6 +110,7 @@ function useGear(id) {
         b.hp === 100 ? "Tidak ada luka." : "Perban habis. Cari peti hijau.",
       );
     b.bandages--;
+    run.stats.heals = (run.stats.heals || 0) + 1;
     b.hp = Math.min(100, b.hp + 55);
     notify("Luka dibalut · " + b.hp + " HP");
   }
@@ -180,6 +181,8 @@ function kitAct() {
   b.cell = 100;
   b.bandages++;
   b.flares++;
+  run.field.glass += 2;
+  run.field.boards++;
   animateHand();
   sfx("lock");
   notify("Peti medis · baterai penuh · +1 perban · +1 suar");
@@ -218,6 +221,8 @@ function pack() {
       ["X · SUAR ×" + b.flares, () => useGear("flare")],
       ["R · RADIO", radioPanel],
       ["BESTIARIUM", bestiary],
+      ["I · TAKTIK", fieldPanel],
+      ["CCTV", monitorMenu],
       ["KEMBALI", resume],
     ],
   );
@@ -368,7 +373,7 @@ function kitTick(dt, dist) {
     $("hint").textContent = (mobile ? "AKSI" : "[ E ]") + " AMBIL PERBEKALAN";
   const boss = bossActive();
   if (boss) {
-    score.volume = 0;
+    lament.volume = score.volume = 0;
     pursuit.volume = 0;
     if (fxBank.abyss.paused) {
       fxBank.abyss.volume = 0.44;
@@ -395,11 +400,14 @@ $("hold").onlostpointercapture = () => (keys.KeyC = false);
 // Fragments of the actual park audio beneath each recovered transcript.
 let tapeTimers = [];
 function stopTape() {
+  ambience.stopVoice();
   tapeTimers.forEach(clearTimeout);
   tapeTimers = [];
 }
 function playTape(id) {
   stopTape();
+  const voiced = config.voice && ratriClips["t" + id];
+  if (voiced) ambience.speak("t" + id, true);
   effect(radioFX);
   const ids = ["lock", "giant", "glass", "click", "train", "flare", "engine"];
   const palette = [
@@ -410,7 +418,7 @@ function playTape(id) {
   const source = fxBank[cue];
   const btn = document.createElement("button");
   btn.className = "cassette";
-  btn.textContent = "◉  PUTAR ULANG SUASANA";
+  btn.textContent = voiced ? "◉  PUTAR ULANG RATRI" : "◉  PUTAR ULANG SUASANA";
   btn.onclick = () => {
     source.pause();
     btn.remove();
@@ -418,11 +426,15 @@ function playTape(id) {
   };
   $("card").append(btn);
   tapeTimers.push(
-    setTimeout(() => sfx(cue, 0.29, 0.8 + (id % 6) * 0.053), 720),
+    setTimeout(
+      () => sfx(cue, voiced ? 0.09 : 0.29, 0.8 + (id % 6) * 0.053),
+      720,
+    ),
   );
   tapeTimers.push(
     setTimeout(
-      () => sfx(ids[(id + 3) % 7], 0.15, 0.78 + (id % 4) * 0.075),
+      () =>
+        sfx(ids[(id + 3) % 7], voiced ? 0.06 : 0.15, 0.78 + (id % 4) * 0.075),
       2650,
     ),
   );

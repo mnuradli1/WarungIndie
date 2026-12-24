@@ -432,6 +432,10 @@ html, body {
 #garage-trace {height:4px;margin-top:5px;background:#271411;}
 #garage-trace div {height:100%;background:#d55b43;}
 #garage-note {font:15px/1.35 Georgia,serif;margin:9px 0;}
+#winch:not([hidden]) + .garage-actions{display:none}
+#winch-gauge{position:relative;margin:7px 3px 12px;height:24px;background:linear-gradient(to right,#301c10 var(--notch),#da982e var(--notch),#da982e calc(var(--notch) + 24%),#301c10 calc(var(--notch) + 24%));border:1px solid #825641}
+#winch-pointer{position:absolute;top:-3px;width:3px;height:29px;background:#f6f5db}
+#winch-number{position:absolute;right:3px;top:1px;font:16px monospace;color:white;text-shadow:1px 1px 1px black}
 .garage-actions {display:grid;grid-template-columns:1fr 1fr;gap:6px;}
 .garage-actions button:disabled {opacity:.5;cursor:default;}
 #control-deck:has(#garage:not([hidden])) > :not(#garage,#vehicle-state) {display:none;}

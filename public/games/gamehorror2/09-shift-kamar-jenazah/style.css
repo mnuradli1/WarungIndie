@@ -1560,3 +1560,10 @@ html, body {
 #trace button.marked{color:#ffd3ba;background:#542e28;}
 .rune-label{display:flex;justify-content:space-between;align-items:center;font:12px var(--mono);color:#e7cab4;margin:6px 0;}
 @media(max-height:650px){#trace:not([hidden]){top:calc(72px + env(safe-area-inset-top,0px))}}
+
+/* Keep field notes below the two-line emergency lock warning. */
+@media(max-width:480px) {
+  body:has(#threat-strip:not([hidden])) #malam-note {
+    top:calc(env(safe-area-inset-top,0px) + max(15%,122px));
+  }
+}

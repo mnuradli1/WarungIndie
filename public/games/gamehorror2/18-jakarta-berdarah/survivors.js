@@ -228,8 +228,8 @@ function drawArc() {
 function chainShock(victim, dx, dz, max, slope) {
   let x = g.x + dx * max,
     z = g.z + dz * max,
-    y = 1.56 + slope * max;
-  zapRay(0, g.x + dx * 0.67 - dz * 0.22, 1.29, g.z + dz * 0.67 + dx * 0.22, x, y, z);
+    y = 1.56 + g.y + slope * max;
+  zapRay(0, g.x + dx * 0.67 - dz * 0.22, g.y + 1.29, g.z + dz * 0.67 + dx * 0.22, x, y, z);
   if (!victim) return;
   const hit = [victim];
   if (victim.type < 3) victim.stagger = 0.73;
@@ -239,17 +239,22 @@ function chainShock(victim, dx, dz, max, slope) {
     for (let e of enemies) {
       if (e.dead || hit.includes(e)) continue;
       let d = delta(x, z, e);
-      if (d < best && d > 0.01 && wallDist(x, z, (e.x - x) / d, (e.z - z) / d, d) >= d - 0.1) {
+      if (
+        Math.abs(e.floor - victim.floor) < 2 &&
+        d < best &&
+        d > 0.01 &&
+        wallDist(x, z, (e.x - x) / d, (e.z - z) / d, d, 0, 1.45 + e.floor) >= d - 0.1
+      ) {
         best = d;
         next = e;
       }
     }
     if (!next) return;
     hit.push(next);
-    zapRay(i, x, y, z, next.x, 1.3 * next.model.scale.x, next.z);
+    zapRay(i, x, y, z, next.x, next.floor + 1.3 * next.model.scale.x, next.z);
     x = next.x;
     z = next.z;
-    y = 1.3 * next.model.scale.x;
+    y = next.floor + 1.3 * next.model.scale.x;
     strike(next, 91 - i * 8, false, false, 10);
     if (next.type < 3) next.stagger = 0.65;
   }

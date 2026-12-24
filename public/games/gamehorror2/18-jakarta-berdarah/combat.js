@@ -66,9 +66,10 @@ function impact() {
     const d = Math.max(0.01, delta(e.x, e.z)),
       a = Math.abs(angleDiff(Math.atan2(g.x - e.x, g.z - e.z), g.yaw));
     if (
+      Math.abs(g.y - e.floor) > 1.74 ||
       d > w.range + (e.type >= 3 ? 0.65 : 0) ||
       a > w.arc ||
-      wallDist(g.x, g.z, (e.x - g.x) / d, (e.z - g.z) / d, d, 0, 1.1) < d - 0.1
+      wallDist(g.x, g.z, (e.x - g.x) / d, (e.z - g.z) / d, d, 0, 1.1 + g.y) < d - 0.1
     )
       continue;
     hits.push({ e, d, score: d + a });
@@ -198,9 +199,13 @@ function specialAI(e, d, dir, clear, dt) {
 function detonate(e) {
   // Mark dead before the blast so a chain cannot hit the same carrier twice.
   const d = Math.max(0.01, delta(e.x, e.z));
-  if (d < 4.2 && wallDist(e.x, e.z, (g.x - e.x) / d, (g.z - e.z) / d, d) >= d - 0.1)
+  if (
+    Math.abs(e.floor - g.y) < 2.4 &&
+    d < 4.2 &&
+    wallDist(e.x, e.z, (g.x - e.x) / d, (g.z - e.z) / d, d) >= d - 0.1
+  )
     hurt(34 - 4 * d, Math.atan2(g.x - e.x, g.z - e.z));
-  blast(e.x, e.z, 242);
+  blast(e.x, e.z, 242, e.floor);
 }
 function combatStep(dt) {
   if (g.contact > 0 && (g.contact -= dt) <= 0) impact();
@@ -235,7 +240,7 @@ function combatStep(dt) {
         });
       }
     }
-    if (p.life > 0 && active && delta(p.x, p.z) < 2.4) {
+    if (g.y < 0.67 && p.life > 0 && active && delta(p.x, p.z) < 2.4) {
       const r = Math.max(0.001, delta(p.x, p.z));
       if (wallDist(p.x, p.z, (g.x - p.x) / r, (g.z - p.z) / r, r, 0, 0.33) >= r - 0.05)
         hurt(9, Math.atan2(g.x - p.x, g.z - p.z));
@@ -245,7 +250,7 @@ function combatStep(dt) {
   if (g.noise >= 99 && g.quiet === 0) {
     g.noise = 0;
     g.quiet = 17;
-    note("Tembakan memancing kawanan", 2);
+    note("Kebisingan memancing kawanan", 2);
     play("roar", 0.58, 0.73, false, 0, -0.73);
     for (let k = 0; k < 3; k++) spawn(false, k === 0 ? 1 : 0);
   }
@@ -267,7 +272,7 @@ function buildRecorder() {
   m.visible = false;
 }
 function decoy() {
-  if (state !== "play") return;
+  if (state !== "play" || g.hiding || g.climbing) return;
   if (g.decoyCD || g.knocks) return note("Umpan belum siap", 1);
   const dx = -Math.sin(g.yaw),
     dz = -Math.cos(g.yaw);

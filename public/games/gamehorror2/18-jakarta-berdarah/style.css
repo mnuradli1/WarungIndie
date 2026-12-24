@@ -844,7 +844,7 @@ meter::-webkit-meter-optimum-value {
   }
   .mobile #radio {
     font-size: 11px;
-    top: 19%;
+    top: max(19%, calc(var(--top) + 66px));
     padding: 4px 8px;
   }
   #waypoint {
@@ -931,7 +931,7 @@ meter::-webkit-meter-optimum-value {
   }
   .mobile #radio {
     max-width: 54%;
-    top: 18%;
+    top: max(18%, calc(var(--top) + 66px));
   }
 }
 #scope {
@@ -1414,5 +1414,105 @@ meter::-webkit-meter-optimum-value {
     top: max(21%, calc(var(--top) + 149px));
     font-size: 12px;
     padding: 5px 9px;
+  }
+}
+
+#jump {
+  right: calc(var(--offset) + var(--btn) * 2.59);
+  bottom: calc(var(--bottom) + var(--btn) * 3.12);
+}
+#vents,
+#breath {
+  display: none;
+}
+#hud.inCloset #vents {
+  display: block;
+  inset: 0;
+  z-index: 2;
+  background:
+    linear-gradient(90deg, #040708 0%, transparent 18%, transparent 82%, #040708 100%),
+    linear-gradient(#05090a 4%, transparent 34%, transparent 63%, #030606 94%),
+    repeating-linear-gradient(
+      #020507 0,
+      #121a1b 1.6vh,
+      #344144 1.78vh,
+      #000a 1.95vh,
+      transparent 2.55vh,
+      transparent 6.3vh,
+      #000b 6.65vh,
+      #020506 7.2vh
+    );
+  box-shadow: inset 0 0 18vmin 6vmin black;
+}
+#hud.inCloset #breath {
+  display: block;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 14%;
+  width: min(66vw, 300px);
+  text-align: center;
+  color: #a4ffdf;
+  z-index: 4;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+#breath i {
+  display: block;
+  margin-top: 6px;
+  background: currentColor;
+  height: 4px;
+  transform: scaleX(var(--air));
+}
+#hud.inCloset #breath.danger {
+  color: #ff6249;
+}
+#hud.inCloset #inspect,
+#hud.inCloset #bar {
+  z-index: 4;
+}
+#hud.inCloset > :not(#breath, #bar, #inspect, #vents, #shock) {
+  display: none !important;
+}
+#hud.haunted #shock {
+  z-index: 6;
+}
+#hud.haunted #bar {
+  z-index: 7;
+}
+
+#waypoint.relay {
+  color: #7cffdf;
+}
+#hud.inCloset #vents:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 20% 40%, #50060640, transparent 28%),
+    repeating-linear-gradient(100deg, #a6b9bd06 0, transparent 2px, transparent 5px, #0002 7px);
+}
+
+#fuelHint {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - 54px);
+  transform: translateX(-50%);
+  padding: 4px 9px;
+  background: #111614dd;
+  color: #ffb653;
+  border-bottom: 2px solid currentColor;
+  pointer-events: none;
+  font:
+    600 clamp(10px, 1.4vh, 15px) Mono,
+    monospace;
+  white-space: nowrap;
+}
+#fuelHint.unsafe {
+  background: #77160fee;
+  color: #fff3c8;
+}
+@media (max-height: 550px) {
+  #fuelHint {
+    top: calc(50% - 46px);
   }
 }

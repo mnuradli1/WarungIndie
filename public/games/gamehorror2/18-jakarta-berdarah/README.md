@@ -1,4 +1,4 @@
-# Jakarta Berdarah 4.1 — Dua Ketuk
+# Jakarta Berdarah 5.3 — Dua Ketuk
 
 FPS horor pemain tunggal. Jakarta, pukul 02.17 WIB. Raka membawa tujuh ampul serum untuk adiknya, Sari, dan enam pasien di ambulans. Di radio ada dua suara Sari. Salah satunya mengulangi kalimat demi kalimat, lengkap dengan tarikan napas yang sama. Perhatikan suara ketukan dan buka **Log radio** di menu jeda untuk membaca kembali pesan yang masuk.
 
@@ -10,7 +10,48 @@ Jika penampil file di ponsel memblokir JavaScript, buka lewat browser atau sajik
 
 Mulai dengan volume rendah. Ada suara mengejutkan, adegan horor, dan kilatan cahaya. Jumpscare serta guncangan dan kilatan bisa diatur secara terpisah. Untuk perangkat yang kesulitan mempertahankan laju gambar, pilih **Grafis → Ringan**.
 
-## Perubahan di 4.1
+## Hujan di Sudirman · 5.3
+
+Dari ambulans, lihat ke kanan menjelang zebra cross. Di situ ada gerobak nasi goreng Bang Adi. Panci masih beruap, kursi sudah jatuh. Di seberang jalan ada motor pengantar dengan helm yang tertinggal. Gerobak dan motor menghalangi gerak. Panel BBM aktif tetap ditandai merah pada mobil dan bus.
+
+- Perhatikan papan elektronik di simpang. Jamnya berjalan mulai pukul 02.17. Siaran berubah saat listrik padam dan evakuasi dimulai.
+- Hujan memercik di aspal dan atap. Langkah meninggalkan riak. Tembakan, ledakan dan pendakian bisa mengusir kawanan burung di dekat atap.
+- Balik arah dari ambulans untuk mencari warteg. Lihat catatan di dinding, lalu cari sambungannya di bengkel dan apotek. Delapan jenis ruko memiliki pesan warga dan papan layanan masing-masing. Catatan ini bisa dibaca langsung di dunia permainan tanpa tombol tambahan.
+- Saat listrik padam, kipas di plafon berhenti. Opsi pengurangan kilatan juga menghentikan kipas dan kedipan lampu simpang serta menonaktifkan riak langkah.
+
+Seluruh tambahan lingkungan versi ini dibuat dengan kode. Model gerobak, motor dan interior dipakai ulang. Tekstur papan toko dan rambu dibuat di satu kanvas berukuran 1280 × 1280 pada mode seluler atau 1792 × 1792 di desktop. Tidak ada unduhan tambahan.
+
+[Sudirman](tests/sudirman-5.3.jpg) · [Gerobak](tests/gerobak-5.3.jpg) · [Catatan di warteg](tests/catatan-5.3.jpg)
+
+## Jebakan BBM · 5.2
+
+Di Sudirman, cari drum merah di dekat barikade pertama. Setelah melewatinya, perhatikan sedan yang melintang di seberang zebra cross. Ada satu drum lagi di dekat mobil. Mundur sebelum menembak.
+
+- **Mobil dan bus** punya panel merah bertuliskan **BBM** di kedua sisi. Incar salah satunya. Alarm memancing zombie biasa selama 1,85 detik sebelum kendaraan meledak. Bangkai kendaraan tetap bisa dipakai sebagai pelindung. Ambulans dan kendaraan yang sudah terbakar tidak memiliki panel aktif.
+- **Drum merah** ditandai kotak jingga di peta. Lempar radio dengan **T** atau tombol **Umpan** di dekat drum, tunggu kawanan berkumpul lalu tembak. Drum meledak nyaris seketika. Ledakan lain, termasuk dari Peledak dan Pelontar 40, juga bisa memicunya.
+- **Jaga jarak** di luar radius ledakan 5,3 meter untuk drum dan 6,2 meter untuk kendaraan. Api di jalan masih melukai pemain dan zombie selama 4,6 sampai 5,6 detik. Kebisingan bisa memancing gelombang baru.
+- **Tiga eliminasi** dari satu rangkaian ledakan BBM beserta apinya langsung memulihkan umpan. Jumlah eliminasi BBM muncul di akhir permainan. Jebakan yang sudah habis dicatat saat menyimpan checkpoint.
+
+[Panel tangki di Sudirman](tests/tangki-5.2.jpg) · [Ledakan berantai](tests/ledakan-5.2.jpg)
+
+Inspirasi taktik ini berasal dari [panduan Days Gone di PlayStation Blog](https://blog.playstation.com/2021/05/18/days-gone-is-available-on-pc-today-get-started-with-survival-tips/) tentang memancing kawanan dan [panduan Left 4 Dead 2 di Prima Games](https://primagames.com/eguides/left-4-dead-2-eguide/essentials/weapons-and-equipment/explosive-objects-carry-only) tentang api yang menutup jalur.
+
+## Jakarta setelah evakuasi · 5.1
+
+Di Sudirman, ambulans rusak tertinggal di dekat barikade. Jalan tengah dan tangga klinik di sebelah kanan tetap terbuka. Perhatikan jendela kantor, poster karantina, pepohonan dan langit dari atap. Asap dan percikan muncul di atas kendaraan yang terbakar. Opsi **Kurangi kilatan, guncangan & percikan** meniadakan sambaran kilat.
+
+Ada 17 korban di sepanjang rute. Petugas, penumpang, tas dan dokumen yang tercecer ini menjadi bagian dari pemandangan. Peti hijau tetap menandai perbekalan yang bisa diambil. Hati-hati saat mendekati tubuh di dalam gedung, beberapa di antaranya masih bisa bangun.
+
+[Tampilan awal di Sudirman](tests/sudirman-5.1.jpg) · [Pemandangan menuju Monas](tests/monas-5.1.jpg)
+
+## Rute kabur di 5.0
+
+- Lompat melewati barikade dengan **C**. Dekati tangga kuning di sebelah barat Klinik Sudirman, lalu tekan **C** atau **G** untuk naik. Coba menyeberang ke gudang. Pelari bisa menyusul lewat tangga. Jatuh ke jalan menimbulkan bunyi dan menguras stamina.
+- Tiap gedung punya lemari hijau. Putus pandangan musuh atau lempar umpan, tekan **G** di depan lemari lalu intip lewat kisi-kisinya. Tekan **G** lagi sebelum napas habis. Kalau zombie melihatmu masuk, ia bisa mendobrak pintu. Lemari terkunci selama pertarungan bos dan saat menjaga genset.
+- Perhatikan ketukan dan tanda garis di panel pemancar. Hitungan pertahanan terhenti ketika sambungan rusak. Ada mayat di dalam gedung yang bangun kalau kamu mendekat atau membuat suara keras.
+- Bidikan sentuh sekarang manual secara bawaan. Bantuan bidik bisa diaktifkan di pengaturan. Hati-hati dengan pelontar jarak dekat di Normal dan Mimpi buruk.
+
+## Petunjuk antarmuka dan pertempuran
 
 - Berlian emas menandai tujuan. Bila jalur langsung tertutup, panah toska menunjukkan titik berikutnya yang bisa dicapai di rute. Jarak di bawahnya dihitung sampai titik tersebut. Merah menandai boss.
 - Garis di bawah nama misi menunjukkan kemajuan pertahanan. Garis di bawah amunisi menandai waktu isi ulang. Persediaan punya batas sesuai bekal awal dan maksimal lima obat. Peti hijau tetap tersedia jika bekal sudah penuh.
@@ -40,16 +81,16 @@ Ada tiga kemungkinan akhir. Keputusan di studio radio menutup misi penyintas. Un
 
 ## Misi utama
 
-Peta fiktif berukuran 502 × 502 meter. Semua 140 blok gedung punya lantai dasar yang dapat dimasuki. Lantai atas dan Monas berfungsi sebagai latar. Ketuk blok di peta lalu pilih namanya untuk memasang rute. Ruangan yang selesai diperiksa berubah gelap di peta. Peti medis hijau diambil otomatis ketika persediaan berkurang. Geledah peti investigasi di tiap lokasi untuk mendapat komponen satu kali. Rakit Laras Arus di peti setelah mengumpulkan tiga komponen. Sisanya bisa ditukar dengan amunisi. Ikuti garis kuning ke tujuan berikutnya.
+Peta fiktif berukuran 502 × 502 meter. Semua 140 blok gedung punya lantai dasar yang dapat dimasuki. Sebanyak 30 atap memiliki tangga dan ada 11 jembatan antargedung. Bagian dalam lantai atas dan Monas berfungsi sebagai latar. Ketuk blok di peta lalu pilih namanya untuk memasang rute. Ruangan yang selesai diperiksa berubah gelap di peta. Peti medis hijau diambil otomatis ketika persediaan berkurang. Geledah peti investigasi di tiap lokasi untuk mendapat komponen satu kali. Rakit Laras Arus di peti setelah mengumpulkan tiga komponen. Sisanya bisa ditukar dengan amunisi. Ikuti garis kuning ke tujuan berikutnya.
 
-1. Dari Sudirman, pertahankan pemancar **Bundaran HI** selama 12 detik.
+1. Dari Sudirman, pertahankan pemancar **Bundaran HI** selama 12 detik. Saat listrik mati, sambungkan panel dua garis.
 2. Masuk ke **IGD Cikini** dan ambil serum di tengah gedung.
 3. Bertahan 16 detik di pemancar **Gambir**.
 4. Tembak **Si Penjerit** di Pasar Baru saat ia menarik napas untuk mencegahnya memanggil kawanan.
 5. Cari sekring di **Depot 17, Kemayoran**.
 6. Bertahan di dekat server **Arsip Kota, Kota Tua** selama 10 detik untuk menyalin berkas.
 7. Kalahkan **Si Jagal** di Glodok. Tinggalkan lingkaran merah sebelum hantamannya mendarat.
-8. Pertahankan pemancar terakhir di **Harmoni** selama 20 detik.
+8. Pertahankan pemancar terakhir di **Harmoni** selama 20 detik. Dengarkan pesan Sari sebelum mencabut salah satu panel.
 9. Masuki studio **Radio 93 FM, Tanah Abang** dan pilih balasan. Keputusan ini tersimpan di checkpoint dan menentukan akhir cerita.
 10. Hindari terjangan **Induk Wabah** di Monas. Serang kepalanya setelah ia lewat.
 11. Capai helikopter di utara Monas. Jika memandu ambulans, bertahan di lingkaran selama 15 detik.
@@ -86,7 +127,9 @@ Keluar dari zona pertahanan menjeda hitungan. Setiap tujuan selesai menyimpan ch
 | Jalan dan lari | WASD dan Shift | Stik kiri, dorong penuh untuk lari |
 | Lihat sekitar | Mouse atau tombol panah | Usap sisi kanan |
 | Tembak | Tahan klik kiri atau E | Tahan tombol bidik dan geser untuk membidik |
-| Bidik | Klik kanan | Bantuan bidik saat menembak |
+| Bidik | Klik kanan | Geser jari saat menembak |
+| Lompat / naik tangga | C | Panah atas |
+| Masuk atau keluar lemari / gunakan panel | G | Tombol interaksi |
 | Balik badan | X | Ketuk dua kali di area kanan kosong |
 | Ganti senjata | Q, roda mouse, 1–9, 0 atau V | Dua panah |
 | Jejak kota | N | Jejak |
@@ -106,12 +149,17 @@ Pada layar sentuh, tahan tombol tembak saat memakai DMR untuk menggunakan teropo
 
 ## Berkas pengembangan
 
+- **atmosphere.js** menggambar langit, jendela dan efek kebakaran. **streetart.js** membuat satu atlas tekstur untuk pepohonan, poster dan detail permukaan. **aftermath.js** membentuk kendaraan serta model korban statis. Tangkapan layar di folder uji tidak dimuat oleh game.
+- **fuel.js** mengatur panel tangki, drum, alarm, kerusakan, api dan ledakan berantai. Semua tekstur tambahannya digambar lewat Canvas. Efek suaranya memakai ulang klip lokal.
+- **escape.js** mengatur ketinggian, atap, lemari, penyergapan dan panel pemancar.
 - **game.js**, **combat.js** dan **campaign.js** mengatur navigasi, misi, pertempuran, musuh, checkpoint dan input.
 - **expedition.js** menangani penyintas, jejak, perburuan, inventaris dan loker. **survivors.js** membuat model warga, genset dan senjata hadiah. **streets.js** mengatur toko dan perabot bersama. **cinema.js** mengendalikan kamera dan adegan cerita.
+- **kota.js** menangani gerobak, motor, papan, kipas, dan cerita di ruko. **hujan.js** menggerakkan hujan, dedaunan, bendera dan burung.
 - **city.js** dan **districts.js** membangun kota, interior, cuaca, pencahayaan dan penyesuaian resolusi otomatis di HP.
 - **infected.js** menghasilkan mesh, tulang, animasi langkah dan serangan zombie. Tiga tingkat detail berbagi tekstur yang sama. **anatomy.js** menggambar detail permukaan dan percikan lewat Canvas. Animasi kaki memakai jarak tempuh dan sudut sendi paha serta lutut. Di perangkat sentuh dan mode Ringan, maksimal empat model terdekat memakai detail penuh. **models.js** membuat senjata dan helikopter.
 - **ui.js**, **style.css** dan **index.html** menangani menu, suara dan preferensi.
 - **assets/audio.js**, **assets/effects.js** dan **assets/foley.js** memuat 21 klip Sound terkompresi untuk Web Audio. Dialog radio tetap berupa teks. Rekaman mendapat penyesuaian volume, posisi stereo, efek pantulan dalam ruangan, dan pemotongan pada beberapa efek.
+- **dialogue.js** menyiapkan pemutaran suara per baris. Paket ini belum menyertakan rekaman dialog. Jalankan `node voice/build.cjs` untuk memperbarui [daftar dialog](voice/dialogue.json). Setelah mengubah naskah, cocokkan kembali ID dengan isi rekaman. Letakkan klip berizin di `voice/<id>.mp3` dan jalankan `node pack.cjs` agar klip tersimpan dalam HTML portabel. Hanya baris aktif yang didekode. Baris tanpa klip tetap muncul sebagai teks.
 - **assets/materials.js** memuat tiga lembar tekstur WebP. [Catatan ilustrasi](ART.md) memuat prompt dan lokasi aset ImageGen. Game tidak mengunduh model 3D atau aset saat dimainkan.
 - Three.js r160, Anton, Barlow Condensed, dan IBM Plex Mono disertakan lokal. Teks lisensi masing-masing berada di `vendor`.
 

@@ -398,8 +398,7 @@ function animateWeapon(g, t) {
 }
 
 let ambulance, ambulanceGlow;
-function buildAmbulance() {
-  const m = (ambulance = group(scene));
+function medicalVan(m, damaged) {
   const body = 0xcdd4cb,
     glass = 0x10202a;
   box(m, body, 0, 0.88, 0, 2.17, 1.16, 5.7);
@@ -420,7 +419,11 @@ function buildAmbulance() {
     for (let k = 0; k < 2; k++)
       box(m, 0xbd2c18, s * 1.083, 1.99, -1.46, 0.023, k ? 0.21 : 0.77, k ? 0.77 : 0.21);
   }
-  sign(m, "AMBULANS", 0, 1.286, 2.86, 1.8, 0.32, "#b32521");
+  detailVan(m, damaged);
+}
+function buildAmbulance() {
+  const m = (ambulance = group(scene));
+  medicalVan(m, false);
   batch(m);
   flat(m, shadow, 0, 0.035, 0, 4, 8);
   ambulanceGlow = sprite(m, glowMap, 0, 2.51, 1.89, 5, 3, 0xff2014);

@@ -122,7 +122,7 @@
         infraOsc2.start();
 
         if (global.AntologiMix && global.AntologiRoom && global.AntologiFoley) {
-          mix = global.AntologiMix.create(ctx, masterGain, createSpatialNode, decode);
+          mix = global.AntologiMix.create(ctx, masterGain, createSpatialNode, decode, true);
           mix.mute(muted);
         }
         if (ctx.state === 'suspended') ctx.resume();

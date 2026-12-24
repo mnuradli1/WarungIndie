@@ -10,7 +10,18 @@ for (const file of fs
     "data:audio/mpeg;base64," +
     fs.readFileSync(path.join(__dirname, file)).toString("base64");
 }
+// Inline these effects for decodeAudioData even on file:// without fetch.
+const spatial = {};
+for (const n of ["mist", "sump", "rattle", "stalk"]) {
+  spatial[n] = audio[n].split(",")[1];
+  delete audio[n];
+}
+fs.writeFileSync(
+  path.join(__dirname, "spatial-bank.js"),
+  "Object.assign(recordings," + JSON.stringify(spatial) + ");",
+);
 const html = read("index.html")
+  .replace(/<link rel="manifest"[^>]*>/, "")
   .replace(
     /<link rel="stylesheet" href="style.css"\s*\/>/,
     () => "<style>" + read("style.css") + "</style>",

@@ -124,6 +124,7 @@ const dread = (() => {
     }
   }
   function rig(type) {
+    if (type >= 6) return (cache[type] ??= director.make(type));
     if (cache[type]) return cache[type];
     const root = groupIn(idle),
       body = groupIn(root),
@@ -530,7 +531,7 @@ const dread = (() => {
     p.z < -168 &&
     typeof expansionY === "function" &&
     expansionY(p.x, p.z) < -0.1;
-  const disabled = () => inRide() || bossActive() || elevated() || death;
+  const disabled = () => inRide() || bossActive() || field17.cam >= 0 || death;
   const watched = (pt) =>
     facing(pt) > Math.cos(Math.atan(cam.aspect * 0.72) + 0.12) &&
     Math.abs(pitch) < 0.8;
@@ -547,6 +548,50 @@ const dread = (() => {
     !ambush &&
     dogTimer <= 0 &&
     (!active || !close(hunter, 15));
+  const director = makeTerrorDirector({
+    idle,
+    merge,
+    bone,
+    mask,
+    ball,
+    cube,
+    fingers,
+    ink,
+    uniform,
+    luminous,
+    cold,
+    yellow,
+    barkSkin,
+    sides,
+    point,
+    watched,
+    stepTo,
+    leave,
+    impact,
+    noteVisit,
+    say,
+    outline,
+  });
+  fieldNotes.push(...director.speciesData);
+  function models() {
+    return fieldNotes.map(([name, description], i) => ({
+      name,
+      description,
+      model() {
+        const source = rig(i),
+          visible = source.root.visible;
+        if (i >= 6 && !source.root.visible)
+          director.render({ type: i, x: 0, z: 0, age: 0, pace: 0 }, source, 0);
+        const clone = source.root.clone();
+        source.root.visible = visible;
+        clone.visible = true;
+        clone.position.set(0, 0, 0);
+        clone.rotation.set(0, 0, 0);
+        clone.children[0].visible = true;
+        return clone;
+      },
+    }));
+  }
   function noteVisit(v) {
     if (v.logged) return;
     v.logged = true;
@@ -554,6 +599,22 @@ const dread = (() => {
     logCreature(...fieldNotes[v.type]);
   }
   function spotFor(id) {
+    // The crawler can coil behind the bars of a pen. Keep the keeper's
+    // access strip and the corners clear, and never spawn in an occupied pen.
+    if (id === 7)
+      for (const b of pens.values()) {
+        const dx = p.x - b.x,
+          dz = p.z - b.z;
+        if (
+          Math.abs(dz) > 16.9 &&
+          Math.abs(dz) < 20.3 &&
+          Math.abs(dx) < 10 &&
+          Math.abs(dx + 5) > 2.4
+        ) {
+          const q = { x: p.x, z: b.z + 13 * Math.sign(dz), fence: true };
+          if (facing(q) > -0.3 && !blocked(q.x, q.z, 0.55, true)) return q;
+        }
+      }
     if (id === 4) {
       if (p.z < -162) return;
       // A twelve metre animal moves along an entire east–west avenue.
@@ -574,6 +635,7 @@ const dread = (() => {
         if (
           !blocked(q.x, q.z, 0.84) &&
           !expansionInside(q.x, q.z) &&
+          !frontierInside(q.x, q.z) &&
           clear(p, q) &&
           !nearObstacle(q)
         )
@@ -586,17 +648,19 @@ const dread = (() => {
       lamps.some((s) => distance(s, q) < 0.9)
     );
   }
-  function startVisit() {
+  function startVisit(forced) {
     const memory = run.dread;
-    if (!memory.deck.length) memory.deck = shuffled([0, 1, 2, 3, 4, 5]);
-    const id = memory.offer ? 2 : memory.deck[0];
-    const pos = spotFor(id);
+    if (!memory.deck.length)
+      memory.deck = shuffled([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11]);
+    const id =
+      forced ?? (memory.offer ? 2 : director.photographer ? 5 : memory.deck[0]);
+    const pos = director.underground(id) ? director.spot(id) : spotFor(id);
     if (!pos) {
       next = time + 3;
       memory.deck.push(memory.deck.shift());
       return;
     }
-    memory.offer = false;
+    if (id === 2) memory.offer = false;
     if (memory.deck.includes(id))
       memory.deck.splice(memory.deck.indexOf(id), 1);
     visit = {
@@ -618,6 +682,7 @@ const dread = (() => {
     }
     const v = visit;
     rig(id);
+    director.begin(v);
     if (id === 4) sfx("giant", 0.46, 0.81);
     else if (id === 5) sfx("click", 0.35, 0.8);
     else
@@ -637,7 +702,14 @@ const dread = (() => {
       "Langkah raksasa. Berhenti bergerak saat ia mengangkat kaki.",
       "Lensa merah. Gunakan penglihatan malam dan FOTO sebelum kilat kedua.",
     ];
-    say(bearing(v) + " " + instruction[id], 4.8);
+    say(
+      bearing(v) +
+        " " +
+        (v.puddle
+          ? "Perhatikan pantulan anak itu di air. FOTO sebelum hilang."
+          : (instruction[id] ?? director.tips[id - 6])),
+      4.8,
+    );
     // No dog or unrelated jump scare in the same beat.
     dogNext = Math.max(dogNext, time + 12);
     nextEvent = Math.max(nextEvent, time + 13);
@@ -674,10 +746,16 @@ const dread = (() => {
   }
   function updateVisit(dt, moving) {
     const v = visit;
-    if (!alarmFree() || disabled() || (flareActive() && v.type !== 4)) {
+    if (director.duel(v, dt)) return;
+    if (
+      !alarmFree() ||
+      disabled() ||
+      (flareActive() && ![4, 8, 10, 11].includes(v.type))
+    ) {
       leave(10);
       return;
     }
+    if (v.type >= 6) return director.update(v, dt);
     const d = distance(v, p),
       gaze = watched(v);
     if (d > 47 || v.age > 14 || (v.type !== 4 && (!clear(p, v) || d > 25))) {
@@ -782,13 +860,14 @@ const dread = (() => {
   function renderVisit(t) {
     const v = visit;
     if (!v) return;
+    if (v.type >= 6) return director.render(v, cache[v.type], t);
     const i = v.type,
       m = cache[i],
       { root, body, head, arms, legs } = m;
     root.visible = true;
-    root.position.set(v.x, 0, v.z);
+    root.position.set(v.x, frontierY(v.x, v.z), v.z);
     root.rotation.y =
-      i === 4 ? v.dir * pi * 0.5 : Math.atan2(p.x - v.x, p.z - v.z);
+      v.turn ?? (i === 4 ? v.dir * pi * 0.5 : Math.atan2(p.x - v.x, p.z - v.z));
     let sw = Math.sin(v.pace),
       breathe = Math.sin(t * 2.7);
     body.visible = i !== 5 || nightVision();
@@ -843,10 +922,18 @@ const dread = (() => {
     );
   }
   function camera() {
-    if (!visit || enclosure || nearEcho >= 0 || disabled()) return false;
+    if (nearEcho >= 0 || disabled()) return false;
+    director.shutter();
+    if (enclosure) return false;
+    if (director.photo()) return true;
+    if (!visit) return false;
     const v = visit,
       i = v.type;
-    if (!watched(v) || (i !== 4 && !clear(p, v))) return false;
+    if (
+      !(watched(v) || (v.puddle && facing(v) > 0.6)) ||
+      (i !== 4 && i !== 10 && !v.fence && !clear(p, v))
+    )
+      return false;
     if (i === 5 && !nightVision() && !v.marked) {
       say("Hanya lensa yang terlihat. Aktifkan penglihatan malam.");
       return true;
@@ -870,7 +957,11 @@ const dread = (() => {
       // Crop around the subject's chest, including when the device is vertical.
       const center = new T.Vector3(
         v.x,
-        [1.24, 2.49, 1.08, 0.88, 7.3, 1.39][i],
+        v.puddle
+          ? 0.06
+          : ([1.24, 2.49, 1.08, 0.88, 7.3, 1.39][i] ?? director.height[i - 6]) +
+              expansionY(v.x, v.z) +
+              frontierY(v.x, v.z),
         v.z,
       ).project(cam);
       const w = src.width * scale,
@@ -899,6 +990,13 @@ const dread = (() => {
       leave();
     } else if (i === 5) {
       say("Negatif terbakar. Kau lolos dari bidikannya.");
+      leave();
+    } else if (i === 6 || i === 10) {
+      say(
+        i === 6
+          ? "Penyamarannya pecah di foto."
+          : "Telapak tangannya tertinggal di foto.",
+      );
       leave();
     } else say(fieldNotes[i][0] + " · Foto masuk ke Catatan.");
     return true;
@@ -1243,10 +1341,10 @@ const dread = (() => {
     mem.shots++;
     if (
       visit &&
-      visit.type !== 4 &&
+      ![4, 8, 10, 12].includes(visit.type) &&
       close(visit, 15) &&
       facing(visit) > 0.68 &&
-      clear(visit, p)
+      (visit.fence || clear(visit, p))
     ) {
       if (visit.type === 5 && !nightVision() && !visit.marked) {
         say("Lensa menyerap UV. Gunakan kamera.");
@@ -1286,6 +1384,7 @@ const dread = (() => {
   }
   function deathTrace() {
     const mem = run.dread;
+    director.deathTrace();
     mem.ghost = prior.slice(-29);
     if (run.bag?.bandages > 0 && !mem.stolen) {
       mem.stolen = true;
@@ -1301,6 +1400,7 @@ const dread = (() => {
   function map(c) {
     const me = run.dread;
     c.save();
+    director.map(c);
     if (me.ghost?.length) {
       c.strokeStyle = "#e395755c";
       c.lineWidth = 0.8;
@@ -1395,7 +1495,10 @@ const dread = (() => {
       }
     } else if (!hidden) investigating = false;
     locomotion();
-    distort();
+    if (!elevated()) distort();
+    director.tick(dt, moving, !visit && grace <= 0 && alarmFree(), prior);
+    const forced = director.encounter();
+    if (elevated() && visit && !director.underground(visit.type)) leave();
     // Frequent UV use teaches the roaming hunter to shield its eyes once per three shots.
     if (blink > 0) blink -= dt;
     if (
@@ -1415,16 +1518,24 @@ const dread = (() => {
       m.nextBlink = m.shots + 3;
       say("Ia menutup mata. Tunda UV sebentar.", 1.66);
     }
+    if (forced === 10 && visit && visit.type !== 10) leave();
     if (visit) updateVisit(dt, moving);
+    else if (forced !== undefined && alarmFree() && director.night() !== -2)
+      startVisit(forced);
     else if (
       time >= next &&
+      !director.echo &&
+      !elevated() &&
+      director.night() !== -2 &&
       grace <= 0 &&
       alarmFree() &&
       !flareActive() &&
       !trap &&
       time > messageUntil - 0.1 &&
       !(Math.abs(p.x) < 4 && Math.abs(p.z) < 17) &&
-      !expansionInside(p.x, p.z)
+      !expansionInside(p.x, p.z) &&
+      !frontierInside(p.x, p.z) &&
+      !frontierState.scope
     ) {
       startVisit();
     }
@@ -1437,7 +1548,15 @@ const dread = (() => {
       echoStart = time;
       ambience.sound("jejak", 0.56, m.ghost[0], 0.74);
     }
-    if (!hidden && !enclosure && time >= lastHunt && alarmFree() && !visit) {
+    if (
+      !elevated() &&
+      !director.echo &&
+      !hidden &&
+      !enclosure &&
+      time >= lastHunt &&
+      alarmFree() &&
+      !visit
+    ) {
       lastHunt = time + 34 + Math.random() * 11;
       if (count() && Math.random() < 0.36) {
         grab(0.82);
@@ -1457,6 +1576,7 @@ const dread = (() => {
     }
     if (mode !== "play" || disabled()) return;
     idle.visible = true;
+    director.display(t);
     if (blink > 0 && active && !hidden && !enclosure) {
       const h = hunters[species];
       h.head.rotation.x = 0.98;
@@ -1543,6 +1663,7 @@ const dread = (() => {
       photos: [],
       album: {},
     };
+    director.reset();
     lastSample = time - 1;
     lastScare = -99;
     lastHunt = time + 25;
@@ -1561,6 +1682,9 @@ const dread = (() => {
     echoStart = null;
   }
   return {
+    models,
+    pause: director.pause,
+    escape: director.escape,
     reset,
     tick,
     render,
@@ -1585,3 +1709,13 @@ const dreadReset = dread.reset,
   dreadHide = dread.hide,
   dreadDeath = dread.deathTrace,
   dreadMap = dread.map;
+
+function dreadModels() {
+  return dread.models();
+}
+function terrorPause() {
+  return dread.pause();
+}
+function terrorEscape() {
+  return dread.escape();
+}

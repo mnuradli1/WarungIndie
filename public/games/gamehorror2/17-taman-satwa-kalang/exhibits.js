@@ -184,20 +184,8 @@ for (let i = 0; i < 9; i++) barrel(i * 0.011, 0.044, 0.004, blackSteel);
 mass(instrument, brass, 0, 0.046, 0.014, 0.015, 0.006, 0.022);
 const indicator = new T.MeshBasicMaterial({ color: 0x85f8ff });
 mass(instrument, indicator, 0, 0.051, 0.014, 0.008, 0.003, 0.011);
-for (let i = 0; i < 4; i++)
-  mass(
-    instrument,
-    leather,
-    -0.02,
-    -0.022,
-    0.06 + i * 0.026,
-    0.048,
-    0.044,
-    0.019,
-    -0.4,
-  );
-mass(instrument, leather, 0.024, -0.04, 0.075, 0.056, 0.065, 0.083);
-compact(instrument);
+const coat17 = surface(0x253533, 0x131d1a),
+  hem17 = surface(0x594c32, 0x241806);
 instrument.traverse((o) => (o.castShadow = false));
 instrument.scale.setScalar(0.79);
 instrument.rotation.set(-0.27, 0.45, 0.01);
@@ -218,13 +206,7 @@ function exhibits(t, menu) {
     dz = cam.position.z;
   instrument.visible =
     !inRide() && !menu && !hidden && mode === "play" && scare <= 0;
-  instrument.scale.setScalar(cam.aspect < 0.82 ? 0.45 : 0.79);
-  instrument.position.set(
-    Math.min(0.256, cam.aspect * (cam.aspect < 0.82 ? 0.217 : 0.17)),
-    (cam.aspect < 0.82 ? -0.26 : -0.212) +
-      (reduce ? 0 : 0.006 * Math.sin(step)),
-    -0.36,
-  );
+  keeperView(t, menu);
   indicator.color.setHex(cool > 0 ? 0xfd3311 : 0x85f8ff);
   caseGlow.visible = !evidence;
   let inside = !menu && Math.abs(dx) < 15.9 && Math.abs(dz + 80) < 2.95;

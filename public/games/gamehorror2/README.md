@@ -1,12 +1,47 @@
 # Antologi Malam 02:00
 
+## Director’s Cut dan Buku investigasi
+
+Tamatkan satu judul, lalu aktifkan **Director’s Cut** di hub untuk membuka bab tambahan judul itu. **Main lagi +** bisa diaktifkan terpisah atau bersamaan. Saat menguji langsung, tambahkan `?cut=1` pada alamat game.
+
+Buka **Buku investigasi** di hub. Tiap kisah menyumbang satu bukti setelah kamu menemukan dua catatan jurnal, menentukan nasib saksi, atau menamatkan kisah. Pilih dua bukti yang berkaitan. Setelah delapan pasangan terbukti, tentukan siapa yang membaca halaman terakhir. Kamu bisa menyimpan dugaan sendiri per judul.
+
+Nasib saksi tersimpan saat keputusan diambil, termasuk bila permainan berakhir dengan kekalahan. Jika saksi hilang, buka ulang kisah pasangannya untuk melihat dampaknya. Menyelamatkan saksi saat bermain ulang meredakan gangguan itu. Buku tetap mencatat riwayatnya. Beberapa musuh juga mengingat kebiasaanmu.
+
+Gunakan profil peramban dan alamat situs yang sama untuk semua judul. Data disimpan di `localStorage` dan akan hilang bila data situs dihapus. Untuk bermain luring, buka dari HTTPS atau localhost dan tunggu unduhan selesai.
+
 [Mainkan di hub](index.html) atau pilih satu dari 16 game di bawah. Semua game memakai HTML, CSS, JavaScript, Canvas dan Web Audio. Kode menggambar sampul, lokasi, wajah penampakan dan pintu epilog tanpa berkas gambar. Lihat `shared/cover-art.js`, `shared/horror-artisanal.js` dan `game.js` di tiap judul.
 
 Tujuh latar suara mencakup hujan, kos, kereta, mobil, rumah sakit, pendopo dan bunker. Sebelas efek benda dan cuaca mengiringi interaksi pemain. Rekaman dari Sound tersimpan di `shared/audio/` sebagai data MP3 di dalam JavaScript agar game bisa dibuka langsung dari perangkat. Tiap game memuat satu latar dan mendekode efek yang dipakainya. `shared/soundscape.js` mengatur volume sesuai ancaman dan kondisi pemain.
 
 Mulai dengan volume rendah. Permainan berisi suara mendadak dan kilatan cahaya. Preferensi sistem untuk mengurangi gerakan meredam beberapa efek kamera dan kejutan. Mikrofon dan giroskop bersifat opsional di 14 game, kecuali 03 dan 04.
 
+## Mode cerita dan pengaturan
+
+**Empat sisi kaset** di hub merangkai 16 game menjadi empat cerita. Pilih satu sisi, buka bab yang disarankan, lalu kembali ke hub setelah menang. Kemenangan lama ikut dihitung. Setiap sisi menyediakan dua pilihan akhir yang dapat dibaca kembali. Benda dari game yang tamat ikut ke judul pasangannya setelah kembali ke hub dan meredakan gangguan latar selama sekitar 12 detik. Ancaman utama tetap berjalan.
+
+**Suara, kenyamanan & mode luring** mengatur volume suasana, musik menu dan efek kejut bersama. Mode ringan mengurangi gerakan jumpscare, frekuensi gangguan dan beberapa kilatan. Efek lain di dalam masing-masing game masih bisa berkedip. Mode tangan kiri menukar letak kelompok tombol aksi. Gamepad standar mendukung navigasi dasar, tekan dan tahan. Teka-teki berbasis geser dan bidik masih memerlukan sentuhan atau mouse.
+
+Untuk mode luring, buka hub melalui HTTPS atau localhost, pilih **Simpan 16 game** dan tunggu konfirmasi. Saat pengembangan lokal jalankan `python -m http.server 8080 --bind 127.0.0.1` dari akar proyek lalu buka [hub lokal](http://127.0.0.1:8080/). Kembali ke alamat yang sama saat jaringan mati. Progres disimpan per asal situs di peramban. Setelah mengubah berkas distribusi, jalankan `node tests/build-offline.cjs` untuk memperbarui daftar berkas dan versi cache. Tutup tab versi lama untuk mengaktifkan pembaruan. Ikon aplikasi digambar oleh `tests/draw-icon.cjs`.
+
+Di Angkringan, progres tersimpan setelah pergantian pembeli. Untuk menyambung setelah menutup halaman, buka mode dan kesulitan yang sama, lalu pilih **Lanjut jaga**. Mulai baru, kalah atau menang menghapus simpanan sementara di mode tersebut.
+
 ## Audio
+
+Suara gelas dan ketukan kayu dari Sound dipotong menjadi dua efek terpisah di `15-angkringan-0200/cue.js` dan `16-petak-umpet-boneka/cue.js`.
+
+**Dialog bahasa Indonesia.** Di hub, buka **Suara, kenyamanan & mode luring**. Pilih salah satu dari tiga contoh dan tekan **Coba dialog** sambil mengatur volume Dialog. Nilai nol mematikan dialog tanpa mematikan bunyi bahaya. Teks narasi bisa dinonaktifkan secara terpisah. Mode arsip senyap juga menyembunyikan teks ini.
+
+Setiap game memuat satu berkas `shared/audio/vo*.js`. Dua belas potongan suara Sound disunting sesuai jeda dan dinormalkan, lalu disimpan sebagai MP3 mono 24 kHz. Naskah teks mengikuti potongan yang terdengar. Volume latar turun selama dialog. Kondisi tertangkap, akhir permainan, mute dan tab tersembunyi menghentikan dialog.
+
+| Judul | Sumber suara |
+| --- | --- |
+| 01, 03, 08, 12 | Bisikan atau panggilan minta tolong |
+| 04, 07, 09, 14 | Peringatan dari petugas atau pengendara |
+| 10, 11, 13, 16 | Suara penunggu, termasuk tamu tak terdaftar saat pemeriksaan daftar di 13 |
+| 02, 05, 06, 15 | Pesan Ibu melalui teks. Setelah delapan detik aktif, atau dua belas detik jika membawa titipan, terdengar transmisi dari 04, 11, 16 dan 14 berturut-turut. |
+
+Jalankan `node tests/voices.cjs` untuk pemeriksaan jalur audio di tiga ukuran Chrome. Untuk menguji ulang judul tertentu, tambahkan nomor game setelah nama skrip. `node tests/offline.cjs` memeriksa pemutaran contoh dan dekode seluruh dialog setelah jaringan diputus.
 
 Enam rekaman tambahan di `shared/audio/presence.js` memberi tanda ketika ancaman mendekat. Setiap judul memakai satu bunyi lokasi dan satu tarikan napas. Jeda antarbunyi mencegah pemutaran berulang saat tingkat ketegangan naik turun. Saat pemain tertangkap, `data-encounter` di halaman game memilih adegan dan kombinasi efek suara khusus judul tersebut. Misalnya, kamera pengawas kehilangan sinyal, sedangkan boneka bergerak dengan bunyi sendi porselen.
 

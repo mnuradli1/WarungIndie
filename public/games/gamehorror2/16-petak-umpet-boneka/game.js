@@ -522,7 +522,7 @@
   function rebuildRoomNav() {
     var room = ROOMS[state.playerRoom];
     elRoomNav.innerHTML = '';
-    var locked = state.isHiding || state.grabTimer > 0 || state.phase !== 'playing' ||
+    var locked = !!state.bent || state.isHiding || state.grabTimer > 0 || state.phase !== 'playing' ||
       (state.doll.inRoom && state.doll.proximity > 0.56);
 
     for (var i = 0; i < room.doors.length; i++) {
@@ -604,7 +604,7 @@
     var hasSaltHere = !!state.saltRooms[state.playerRoom];
     var canRig = !state.threads && room.id==='tamu' && state.saltCount>0 && !state.tvTrap;
     var nearBrace = state.brace && state.brace.includes(state.playerRoom);
-    var canGrab = !state.isHiding && state.grabTimer <= 0 && state.phase === 'playing' &&
+    var canGrab = !state.bent && !state.isHiding && state.grabTimer <= 0 && state.phase === 'playing' &&
       (hasSaltHere || (!state.doll.inRoom && (canRig || (state.brace ? nearBrace : state.braces))));
     elBtnGrab.disabled = !canGrab;
     elBtnGrabLabel.textContent = hasSaltHere ? 'AMBIL GARAM' : state.choosing ? 'BATAL' :
@@ -641,7 +641,12 @@
     elHideBanner.hidden = !state.isHiding;
     elHideSpotName.textContent = room.spot;
 
-    var locked = state.isHiding || state.grabTimer > 0 || state.phase !== 'playing' ||
+    if(state.bent){
+      elAlert.className='hud-alert danger';
+      elAlert.textContent=(state.isHiding?'tahan ':'sembunyi ')+Math.ceil(state.bent.left);
+      elBtnHideSub.textContent='jangan keluar sebelum benangnya putus';
+    }
+    var locked = !!state.bent || state.isHiding || state.grabTimer > 0 || state.phase !== 'playing' ||
       (state.doll.inRoom && state.doll.proximity > 0.56);
     var pills = elRoomNav.querySelectorAll('.door-pill');
     for (var i = 0; i < pills.length; i++) {
@@ -682,6 +687,7 @@
     updateControlsUI();
   }
   function chooseDoor(to){
+    if(state.bent)return;
     if(state.phase!=='playing'||state.isHiding||state.grabTimer>0)return;
     if(state.choosing && !state.doll.inRoom && state.braces>0){
       state.brace=[state.playerRoom,to];
@@ -726,6 +732,9 @@
     var origin=state.playerRoom;
     var path=origin+'>'+targetId;
     state.routes[path]=(state.routes[path]||0)+1;
+    if(window.Malam?.habit?.('jalan-'+path)>=4 && !state.tvTrap && !state.snare && state.saltCount && !state.doll.inRoom){
+      state.prediction=targetId;
+    }
     if(state.routes[path]>=2)state.favorite=path;
     var wasStairs = (state.playerRoom === 'loteng' || targetId === 'loteng');
     var rushing = state.stepEcho > 0;
@@ -794,6 +803,11 @@
     if (!state.saltRooms[state.playerRoom]) return;
     delete state.saltRooms[state.playerRoom];
     state.saltCount++;
+    if(state.saltCount===1 && state.doll.inRoom)state.visitorPending=true;
+    if(state.saltCount===1 && !state.doll.inRoom && state.bent===null){
+      state.bent={left:4.6,safe:0};
+      global.BonekaAudio?.playStairCreak(-1,2,-1,.9);
+    }
 
     var loreLine = SALT_LORE[state.saltCount - 1];
     if (loreLine && state.notesFound.indexOf(loreLine) === -1) {
@@ -925,6 +939,14 @@
       }
       return nextDoor(dRoom,goal) || nextDoor(dRoom,goal,true) || candidates[0];
     }
+    if(state.prediction && !state.tvTrap && !state.snare){
+      var guessed=state.prediction;
+      state.prediction=null;
+      if(guessed!==dRoom){
+        showWhisper('“Aku hafal bunyi lantai di '+ROOMS[guessed].name+'. Kakak selalu lewat sana.”','doll',2.8);
+        return nextDoor(dRoom,guessed)||candidates[0];
+      }
+    }
     if (candidates.indexOf(state.doll.trail) >= 0) return state.doll.trail;
     var huntBias = 0.39 + state.saltCount * 0.16 + (state.hardMode ? 0.14 : 0) + (state.nightmare ? .18 : 0)+.12*(window.Malam?.pressure||0);
     if (state.saltCount >= 3) huntBias = 0.88;
@@ -1003,6 +1025,8 @@
     var oldRoom = state.doll.room;
     var doors = ROOMS[oldRoom].doors;
     var open = doors.filter(function (door) {return !isBraced(oldRoom,door.to);});
+    // A single-exit attic cannot trap the pursuer inside a blocked doorway.
+    if(!open.length){state.brace=null;open=doors;state.broken=oldRoom}
     var next = open[Math.floor(Math.random() * open.length)].to;
 
     state.doll.inRoom = false;
@@ -1065,6 +1089,7 @@
       if (d.moveTimer <= 0) {
         var next = pickNextDollRoom();
         if(isBraced(d.room,next)){
+          state.broken=next;
           state.brace=null;
           d.moveTimer=state.nightmare?1.5:3.4;
           showWhisper('kayu patah. lari sekarang.', 'doll', 2);
@@ -1080,6 +1105,7 @@
 
         var baseDelay = state.nightmare ? 2.7 : state.hardMode ? 3.5 : 5.0;
         if (state.saltCount >= 3) baseDelay *= 0.74;
+        if(state.lining?.safe && state.isHiding && !state.tvTrap)baseDelay*=.7;
         d.moveTimer = baseDelay + Math.random() * 2.2;
 
         if (next === state.playerRoom) {
@@ -1316,6 +1342,9 @@
     elWinDesc.textContent = desc;
     elWinNoteHead.textContent = noteHead;
     elWinNoteBody.textContent = noteBody;
+    if(state.lining)elWinNoteBody.textContent+=state.lining.safe?
+      ' Ningsih menggenggam tanganmu sampai jalan raya. Di rumah, mesin jahit bergerak sendiri menambal '+state.lining.rips+' sobekan.':
+      ' Benang di tanganmu putus. Dari lapisan dalam lemari, Ningsih terus memanggil kakaknya.';
     elWinStats.textContent =
       'selesai ' + formatGameClock() + ' wib • lolos patroli ' + state.evadesCount +
       'x • ' + (state.plus?'NG+ • ':'') + (state.nightmare?'mimpi buruk':state.hardMode ? 'malam kliwon' : 'normal');
@@ -1401,6 +1430,11 @@
     if (state.phase !== 'playing') return;
 
     state.elapsedSec += dt;
+    if(state.visitorPending && state.bent===null && !state.doll.inRoom && !state.isHiding && !state.grabTimer){
+      state.visitorPending=false;
+      state.bent={left:4.6,safe:0};
+      global.BonekaAudio?.playStairCreak(-1,2,-1,.9);
+    }
     state.stepEcho = Math.max(0, state.stepEcho - dt);
     if (state.roomFade > 0) state.roomFade = Math.max(0, state.roomFade - dt * 3.4);
 
@@ -1478,8 +1512,36 @@
       }
     }
 
-    // Update Doll AI
-    updateDoll(dt);
+    // The doll waits for the taller visitor to finish looking under the furniture.
+    if(state.bent){
+      var visitor=state.bent;
+      var old=visitor.left;
+      visitor.left-=dt;
+      if(old>4 && visitor.left<=4){
+        showWhisper('“Kak, sembunyi sama aku. Kalau dia lihat kita, kita dijahit jadi satu.”','doll',3.9);
+        global.BonekaAudio?.playCeiling?.();
+      }
+      visitor.safe=state.isHiding?visitor.safe+dt:0;
+      if(visitor.left<=0){
+        state.bent=false;
+        if(window.Malam?.cut){
+          enterLining(visitor.safe>=.65);
+          return;
+        }
+        state.lining={safe:visitor.safe>=.65,rips:visitor.safe>=.65?0:1};
+        window.Malam?.fate?.(state.lining.safe);
+        if(visitor.safe>=.65){
+          state.doll.moveTimer+=3;
+          state.breath=100;
+          showWhisper('“Dia pergi. Sekarang giliran aku yang cari.” Benang di lehermu mengendur.','salt',3);
+        }else{
+          state.doll.destination=state.playerRoom;
+          state.doll.moveTimer=Math.min(state.doll.moveTimer,1.8);
+          showWhisper('Benang di langit-langit menunjuk ke arahmu. Pindah atau sembunyi!','doll',2);
+          global.BonekaAudio?.playGasp();
+        }
+      }
+    }else updateDoll(dt);
 
     // Tension calculation (0..1)
     var targetTen = 0.14 + (state.elapsedSec / REAL_SECONDS_FULL_NIGHT) * 0.22;
@@ -1489,6 +1551,7 @@
       targetTen = Math.max(targetTen, 0.48);
     }
     if (state.campRiskRoom === state.playerRoom) targetTen = Math.min(1, targetTen + 0.12);
+    if(state.bent)targetTen=.95;
     state.tension += (targetTen - state.tension) * Math.min(1, dt * 3.5);
 
     if (global.BonekaAudio) {
@@ -2195,6 +2258,62 @@
   }
 
   // First-person hiding cover POV (wardrobe slats, curtain slit, table edge, etc.)
+  function enterLining(held){
+    state.phase='lining';state.hidePointerId=null;state.isHiding=false;state.hideAnim=0;
+    state.dragAiming=false;state.dragPointerId=null;
+    global.ronggaLemari(held,function(result){
+      state.lining=result;state.phase='playing';
+      window.Malam.fate(result.safe);
+      state.breath=Math.max(54,100-8*result.rips);
+      state.doll.moveTimer=Math.max(2.8,state.doll.moveTimer)+(held?2:0);
+      if(result.safe){
+        state.braces++;state.doll.trail=state.playerRoom;
+        showWhisper('“Ini kayu buat ganjal pintu, Kak.” Benang itu mengencang kalau kamu sembunyi.','salt',3.8);
+      }else{
+        state.broken=state.playerRoom;state.doll.moveTimer+=2;
+        showWhisper('Lemari pecah dari dalam. Ada bekas kuku di sisi yang tadi kamu jahit.','doll',3.6);
+        global.BonekaAudio?.playCeiling?.();
+      }
+      lastTime=performance.now();rebuildRoomNav();updateControlsUI();
+    });
+  }
+  function drawVisitor(g,v){
+    var p=clamp((4.6-v.left)/4.6,0,1);
+    var fold=reducedMotion.matches?.65:Math.sin(Math.PI*p*.77);
+    var x=119+fold*24,y=32+fold*99;
+    g.save();
+    g.globalAlpha=Math.min(1,p*5,v.left*3);
+    g.lineCap='round';
+    function joint(ax,ay,bx,by,w){
+      g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);
+      g.strokeStyle='#09070a';g.lineWidth=w;g.stroke();
+      g.strokeStyle='#746458';g.lineWidth=w*.23;g.stroke();
+    }
+    for(var sign of [-1,1]){
+      var elbow=120+sign*(95-18*fold), wrist=120+sign*(68-30*fold);
+      joint(120+sign*21,-6,elbow,53+fold*18,17);
+      joint(elbow,53+fold*18,wrist,y+69,10);
+      for(var f=0;f<5;f++){
+        var knuckle=wrist+sign*(f*5-9),end=y+87+9*Math.sin(f*.75);
+        joint(wrist,y+69,knuckle,end,3.3);
+        joint(knuckle,end,knuckle-sign*fold*9,end+14,2);
+      }
+      g.strokeStyle='#b04c3a';g.lineWidth=.8;
+      g.beginPath();g.moveTo(wrist,y+67);g.quadraticCurveTo(wrist,222,75,240);g.stroke();
+    }
+    joint(118,-16,x,y,31);
+    g.save();g.translate(x,y);g.rotate(Math.PI+.5*fold);
+    if(HA?.bakePortrait)g.drawImage(HA.bakePortrait('corpse',p>.6?2:0,{w:96,h:124}),-39,-48,78,98);
+    g.restore();
+    for(var k=0;k<18;k++){
+      g.strokeStyle=k%4?'#080708':'#53463d';g.lineWidth=k%4?2:.7;
+      var sx=x+(k%2?1:-1)*(20+k*.8);
+      g.beginPath();g.moveTo(sx,y);g.quadraticCurveTo(sx+7,y+42,sx-8*fold,y+60+k*2);g.stroke();
+    }
+    drawDollEntity(75,238,.7,1,1,false);
+    g.restore();
+  }
+
   function drawHidingCover(room) {
     if (state.hideAnim <= 0.02) return;
     var p = state.hideAnim;
@@ -2260,6 +2379,7 @@
   }
 
   function render() {
+    if(state.phase==='lining')return;
     // 1. 3-Frame Lunging Jumpscare directly on display canvas!
     if (state.phase === 'scare') {
       var prog = 1 - clamp(state.scareTimer / state.scareDuration, 0, 1);
@@ -2278,6 +2398,21 @@
     // 2. Render full room scene into offscreen sceneCanvas (sctx)
     sctx.clearRect(0, 0, W, H);
     drawRoomArchitecture(room, isTitle);
+    if(!isTitle && state.broken===room.id){
+      sctx.save();sctx.lineCap='round';
+      for(var split=0;split<11;split++){
+        var cutX=20+split*5,cutY=225+16*Math.sin(split*8);
+        sctx.strokeStyle=split%2?'#191110':'#694535';sctx.lineWidth=4;
+        sctx.beginPath();sctx.moveTo(cutX,279);sctx.lineTo(cutX+12,cutY);sctx.lineTo(cutX+9,cutY+28);sctx.stroke();
+      }
+      sctx.restore();
+    }
+    if(!isTitle && state.haunt && !state.doll.inRoom && !state.bent && room.id==='kamar'){
+      sctx.save();sctx.globalAlpha=.55+.2*Math.sin(state.t*1.2);
+      drawDollEntity(62,213,.7,1,.7,false);
+      sctx.fillStyle='#ceab99';sctx.font='9px monospace';sctx.fillText('N I S A',43,257);
+      sctx.restore();
+    }
     if(!isTitle && state.trace && state.t<state.trace.until){
       sctx.save();sctx.globalAlpha=Math.min(.6,state.trace.until-state.t);
       sctx.strokeStyle='#b9a892';sctx.lineWidth=1;
@@ -2379,6 +2514,7 @@
       }
 
       // First-person hiding cover POV
+      if(state.bent && state.phase==='playing')drawVisitor(sctx,state.bent);
       drawHidingCover(room);
 
       // Visceral hypoxia pulse when breath is critically low while hiding
@@ -2471,6 +2607,9 @@
 
   function startGame() {
     window.Malam?.begin();
+    state.lining=state.broken=state.prediction=null;
+    state.visitorPending=false;
+    state.haunt=!!window.Malam?.haunted;
     state.plus=!!window.Malam?.plus;
     state.trip=state.favorite=state.trace=null;state.routes={};state.disarmed=0;
     loom.querySelector('span').textContent=state.plus?'Pola cermin. Hanya gulungan di posisi cermin yang tetap.':'Longgarkan semua. Ketuk satu, tiga lainnya berbalik.';
@@ -2490,6 +2629,7 @@
 
     state.phase = 'playing';
     state.elapsedSec = 0;
+    state.bent=null;
     state.playerRoom = 'tamu';
     // Each press toggles the other three. These starting masks take two or
     // three different presses. Revisiting the room keeps progress intact.
@@ -2570,6 +2710,8 @@
     rebuildRoomNav();
     updateControlsUI();
     showWhisper('tv ruang tamu nyala sendiri. bak kamar mandi sudah kosong—cari 3 garam kasar.', '', 4.2);
+    if(state.haunt)showWhisper('“Nisa belum bangun juga, Kak.” Ada dua boneka di rumah. Cari tiga bungkus garam.','doll',4.5);
+    window.Malam?.voice?.();
 
     if (global.BonekaAudio) {
       global.BonekaAudio.setRoomAtmosphere('tamu', 0.2, false);

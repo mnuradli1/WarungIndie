@@ -560,6 +560,15 @@
   // --------------------------------------------------------------------------
   // Stage each encounter in the same 240 x 380 coordinates as the games.
   var encounter = Number(document.currentScript && document.currentScript.dataset.encounter);
+  var gazeX=0,gazeY=0;
+  if(encounter>=1 && encounter<=16){
+    function rememberGaze(e){
+      gazeX=clamp(2*e.clientX/global.innerWidth-1,-1,1);
+      gazeY=clamp(2*e.clientY/global.innerHeight-1,-1,1);
+    }
+    global.addEventListener('pointerdown',rememberGaze,{passive:true,capture:true});
+    global.addEventListener('pointermove',rememberGaze,{passive:true});
+  }
   // One short-lived worker per game. Reuse exactly the same relief shader for
   // file:// builds, with synchronous baking as a fallback on older browsers.
   function prepareFaces(){
@@ -635,7 +644,54 @@
       }
       c.save(); c.translate(x,y); c.rotate(angle);
       c.globalAlpha=alpha == null ? 1 : alpha;
-      c.drawImage(portrait,-width/2,-width*0.53,width,width*1.25);
+      // The jaw trails the skull. Anchor the hinge just under the nose, with
+      // the lower lip and chin travelling together. Keep porcelain rigid.
+      var model=other||kind;
+      if(!still && width>120 && model!=='boneka' && frame===2){
+        var catchUp=.5+.5*Math.sin(23*t+k*.8);
+        var hinge=112, seam=width*(hinge/160-.53);
+        c.drawImage(portrait,0,0,160,hinge,-width/2,-width*.53,width,width*hinge/160);
+        c.drawImage(portrait,0,hinge-1,160,201-hinge,-width/2,seam-width/160,width,width*(201-hinge)/160*(1+.18*catchUp));
+      }else c.drawImage(portrait,-width/2,-width*0.53,width,width*1.25);
+      if(!still && width>150 && !['corpse','shadow','suster'].includes(model)){
+        // Invert the portrait baker's head transform. The second eye catches
+        // up a fraction later. Preserve the doll's empty socket.
+        var porcelain=model==='boneka',aged=model==='old_woman';
+        var skull=(porcelain?-.17:aged?.13:-.03)+[0,.105,-.08][frame%3];
+        var span=porcelain?.65:model==='genderuwo'?.7:model==='pocong'?.48:aged?.52:.57;
+        span*=({3:.88,6:1.12,7:.89,13:1.17,15:1.1}[k]||1);
+        var socket=({3:.48,6:.39,11:.49,14:.37,15:.47}[k]||(porcelain?.46:.433));
+        var seed=5;
+        for(var ch=0;ch<model.length;ch++)seed=(seed*37+model.charCodeAt(ch))%997;
+        seed+=k*13;
+        for(var dir=-1;dir<=1;dir+=2){
+          if(porcelain && dir>0)continue;
+          var v=-.066-(dir>0?.013:-.01),dy=v-(frame===2?.035:0);
+          var dx=(dir*socket-.033*Math.sin(v*6+seed)-(frame===1?.055:0)*v)*span;
+          var focus=ease(.12+dir*.045,.36+dir*.045);
+          c.save();c.scale(width*.5,width*.5);c.translate(0,.065);c.rotate(-skull);c.translate(dx,dy);
+          c.beginPath();c.ellipse(0,0,span*.163,aged?.025:.038,0,0,7);c.clip();
+          c.fillStyle='rgba(153,140,118,.48)';c.fill();
+          c.translate(span*(gazeX*.085*focus-.05*(1-focus)),gazeY*.016*focus);
+          c.fillStyle='#060508';c.beginPath();c.arc(0,0,span*.081,0,7);c.fill();
+          c.fillStyle='#dcd3be';c.fillRect(.007,-.014,.012,.009);c.restore();
+        }
+      }
+      if(!still && width>120 && ['kuntilanak','old_woman','closeup','suster'].includes(model)){
+        // Roots stay attached. Each tip inherits the previous tilt with a
+        // different delay, then drops towards world down even upside down.
+        c.save();c.scale(width,width);
+        for(var lock=0;lock<22;lock++){
+          var side=lock%2?1:-1, root=side*(.22+.003*lock);
+          var drift=Math.sin(t*13-lock*.24+k)*.048+Math.sin(angle)*.17;
+          var drop=.19+(lock*11%17)*.018;
+          c.beginPath();c.moveTo(root,-.24);
+          c.bezierCurveTo(root+side*.09,-.13,root+drift*.5,.12,root+drift,drop);
+          c.lineWidth=lock%3?.003:.009;
+          c.strokeStyle=lock%5?'#090709be':'#70645c66';c.stroke();
+        }
+        c.restore();
+      }
       c.restore();
     }
     function glow(x,y,r,col) {
@@ -884,7 +940,10 @@
     global.Malam?.hit?.();
     var t = clamp(progress01 || 0, 0, 1);
     if (encounter >= 1 && encounter <= 16) {
-      capture(ctx, W, H, archetype, t, reducedMotion && reducedMotion.matches,cause);
+      capture(ctx, W, H, archetype, t, global.NightOptions?.gentle || (reducedMotion && reducedMotion.matches),cause);
+      if(global.NightOptions?.gentle){
+        ctx.save();ctx.fillStyle='rgba(5,6,8,.53)';ctx.fillRect(0,0,W,H);ctx.restore();
+      }
       return;
     }
     // Hold the silhouette still before a single lunge, then let it drift

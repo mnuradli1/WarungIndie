@@ -357,7 +357,11 @@ function consolePen(b) {
       " / ISOLASI</small><h2>" +
       game.title +
       "</h2><p>" +
-      game.description +
+      (config.lang === "en"
+        ? puzzleText17[
+            [0, 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 17, 18].indexOf(b.id)
+          ] || game.description
+        : game.description) +
       '</p><div id="switches"></div><output id="readout"></output></section>',
     [
       ["KEMBALI", resume],

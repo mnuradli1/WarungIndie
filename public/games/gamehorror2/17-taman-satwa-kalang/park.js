@@ -15,7 +15,7 @@ let resolutionFactor = 1,
   sampleFrames = 0;
 // Adapt only after sustained slow frames. Keep native UI resolution.
 function monitorFrames(dt) {
-  if (!compactGPU || mode !== "play" || document.hidden || dt > 0.16) return;
+  if (!compactGPU || mode !== "play" || document.hidden || dt > 0.75) return;
   sampleFrames++;
   sampleSeconds += dt;
   if (sampleSeconds < 2.5) return;
@@ -239,7 +239,7 @@ dirt.wrapS = dirt.wrapT = T.RepeatWrapping;
 dirt.repeat.set(16, 16);
 dirt.anisotropy = 4;
 let ground = new T.Mesh(
-  new T.PlaneGeometry(370, 402),
+  new T.PlaneGeometry(550, 402),
   new T.MeshLambertMaterial({ map: dirt }),
 );
 ground.rotation.x = -pi / 2;
@@ -314,8 +314,8 @@ function lamp(x, z, color = 0xff6124, h = 3.7) {
   box(iron, x, h * 0.5, z, 0.12, h, 0.12);
   box(iron, x, h + 0.26, z, 0.62, 0.1, 0.62);
   box("#ffcf90", x, h, z, 0.28, 0.44, 0.28);
-  glow(x, h, z, color, 5);
-  lamps.push({ x, z, h, color });
+  const aura = glow(x, h, z, color, 5);
+  lamps.push({ x, z, h, color, aura });
 }
 for (let s of [-1, 1]) {
   box(0x3c3631, s * 5, 2.85, 67, 1, 5.7, 1);
@@ -486,6 +486,8 @@ for (let n of nodes) {
 }
 annex();
 buildExpansion();
+buildFrontier();
+buildDetail();
 const scenery = [],
   staticLit = new T.MeshLambertMaterial(),
   staticUnlit = new T.MeshBasicMaterial();
@@ -613,7 +615,9 @@ motes.setAttribute("position", new T.Float32BufferAttribute(dust, 3));
 let ash = new T.Points(
   motes,
   new T.PointsMaterial({
-    size: 0.035,
+    map: halo,
+    depthWrite: false,
+    size: 0.088,
     color: 0xdddcc2,
     transparent: true,
     opacity: 0.44,
@@ -635,7 +639,13 @@ const shutters = [-1, 1].map((s) =>
 );
 function blocked(x, z, r = 0.36, visitor = false) {
   return (
-    Math.abs(x) > 107.4 ||
+    (Math.abs(x - 102) < 5 + r &&
+      Math.abs(z + 145) < 1.06 + r &&
+      (!visitor || field17.stance !== 2 || Math.abs(z + 145) > 0.94 - r)) ||
+    (visitor && tanksSolid(x, z, r)) ||
+    x < -107.4 ||
+    frontierBlocked(x, z, r) ||
+    (typeof campaignSolid === "function" && campaignSolid(x, z)) ||
     z > 67.4 ||
     z < -275.4 ||
     expansionBlocked(x, z, r) ||

@@ -16,6 +16,7 @@
     <div id="stage-wrap" class="stage-wrap">
       <canvas id="table-canvas" width="240" height="360" aria-label="Meja Ritual Jelangkung"></canvas>
 
+      <button id="lost-seat" type="button" hidden title="Pulang­kan pemain lama untuk melihat bilah berikut. Lawan mengintip bilah teratas saat gilirannya.">PAMIT [X]</button>
       <!-- Subtle optical threat edge cues -->
       <div id="edge-draft" class="edge-cue edge-draft" aria-hidden="true"></div>
       <div id="edge-danger" class="edge-cue edge-danger" aria-hidden="true"></div>
@@ -170,6 +171,7 @@
           <ul class="note-list">
             <li><strong>bilah suci (putih):</strong> aman. ditarik sendiri memberi bonus giliran.</li>
             <li><strong>bilah kutukan (merah):</strong> memadamkan satu lilin nyawa.</li>
+            <li><strong>kursi samping:</strong> pemain yang kalah boleh kau pulangkan sekali tiap babak. ketuk USIR atau X untuk melihat bilah kedua (ketiga di NG+). lawan mengintip bilah teratas saat gilirannya. petunjuk tetap mengikuti bilah sampai ditarik.</li>
             <li><strong>taruhan opsional:</strong> sekali per babak tebak dua bilah berikutnya sama atau beda (NG+ menghitung bilah pertama dan ketiga), termasuk tarikan lawan dan efek cermin. benar mengikat lawan satu giliran, salah memadamkan satu lilinmu. taruhan gugur jika salah satu sudah kalah.</li>
             <li><strong>tanya jelangkung:</strong> di NG+ baca kebiasaan baru tiap babak. biasanya Ratri sering bohong saat bayangannya di kiri, Karto di kanan, Sari saat bayangannya hilang. Bandingkan jawaban dengan kemenyan. Bantah jika yakin. Salah bantah menghabiskan satu lilin. Jika benar, kau boleh membakar satu bilah suci di bawah tumpukan sebelum menarik. Menang setelah membongkar dua pembohong untuk membuka rahasia meja.</li>
             <li><strong>angin dingin &amp; gerak boneka:</strong> tahan tombol saat muncul. jangan lepaskan sebelum reda.</li>
@@ -238,6 +240,7 @@
   <script src="../shared/audio/lilin.js" defer></script>
   <script src="../shared/audio/foley.js" defer></script>
   <script src="../shared/audio/presence.js" defer></script>
+  <script src="../shared/audio/vo10.js" defer></script>
   <script src="../shared/soundscape.js" data-presence="sendi" data-volume="0.43" data-rate="0.94" data-cutoff="6500" data-clips="kertas lilinPadam" defer></script>
   <script src="../shared/horror-audio-pro.js" defer></script>
   <script src="../shared/horror-mic.js" defer></script>
@@ -246,7 +249,9 @@
   <script src="../shared/horror-share.js" defer></script>
   <script src="../shared/warungindie-sdk.js" defer></script>
   <script src="audio.js" defer></script>
+  <script src="../shared/equipment.js" defer></script>
   <script src="../shared/events.js" data-title="10" defer></script>
+  <script src="../shared/investigation.js" defer></script>
   <script src="game.js" defer></script>
   <script>window.addEventListener('DOMContentLoaded',function(){if(window.HorrorShare)HorrorShare.attachAuto({"title":"MEJA JELANGKUNG: TARUHAN LILIN","code":"ARSIP #10","ghostKind":"old_woman","storageKey":"meja_jelangkung_v1"});});</script>
   <script defer src="../../warungindie-bridge.js"></script>

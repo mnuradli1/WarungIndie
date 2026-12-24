@@ -866,7 +866,45 @@
   }
 
   // ==================== START / RESET SHIFT ====================
-  function startShift() {
+  // Save only between guests. Do not serialize timers, input or canvas objects.
+  var checkpointFields=('queue custIndex totalCustomers sanity rep omzet drawer firstLooks debt forgiven settled saltLeft kettle stolen returnee oldHabit exposed humansServed orderStreak ghostsBanished ghostsCalmed saltUsedOnGhost wrongOrders ghostsServed falseBanishes').split(' ');
+  function shiftSlot(){
+    return 'malam.shift.2.'+[!!window.Malam?.nightmare,!!state.hardMode,!!window.Malam?.plus].map(Number).join('')+(window.Malam?.cut?'.cut':'');
+  }
+  function readShift(){
+    try{
+      var data=JSON.parse(localStorage.getItem(shiftSlot()));
+      if(data && checkpointFields.every(k=>Object.hasOwn(data,k)) && data.queue.length===data.totalCustomers &&
+        data.custIndex>0 && data.custIndex<data.totalCustomers && data.queue.every(c=>Object.hasOwn(MENU_INFO,c.order)))return data;
+    }catch{}
+  }
+  function saveShift(){
+    try{
+      var snapshot={};
+      snapshot.gate=state.gate;
+      for(var k of checkpointFields)snapshot[k]=state[k]??null;
+      localStorage.setItem(shiftSlot(),JSON.stringify(snapshot));
+    }catch{}
+  }
+  function clearShift(){try{localStorage.removeItem(shiftSlot())}catch{}}
+  var resume=document.createElement('button');
+  resume.className='minimal-link';resume.style.minHeight='44px';
+  resume.type='button';btnStart.after(resume);
+  function offerShift(){
+    var saved=readShift();resume.hidden=!saved;
+    if(saved)resume.textContent='Lanjut jaga · tamu '+(saved.custIndex+1)+'/'+saved.totalCustomers;
+  }
+  resume.onclick=()=>{var saved=readShift();if(saved)startShift(saved);else offerShift()};
+  btnHardMode?.addEventListener('click',()=>queueMicrotask(offerShift));
+  window.addEventListener('load',()=>queueMicrotask(offerShift));
+  offerShift();
+  function startShift(saved) {
+    var continuing=!!saved?.queue;
+    state.gate=continuing?saved.gate||null:null;
+    state.rollCallErrors=null;
+    state.checkRun={feet:0,money:0};
+    state.haunt=!!window.Malam?.haunted;
+    if(!continuing)clearShift();
     window.Malam?.begin();
     state.nightmare = !!window.Malam?.nightmare;
     state.kettle = state.nightmare ? 2 : 3;
@@ -886,7 +924,7 @@
     }
 
     var sv = loadSave();
-    sv.runs += 1;
+    if(!continuing)sv.runs += 1;
     state.oldHabit=state.plus?sv.firstCheck:'';
     writeSave(sv);
 
@@ -910,6 +948,7 @@
     state.queue = buildCustomerQueue(state.hardMode);
     state.queue.forEach(function(c){c.tapSide=Math.random()<.5?-1:1});
     state.custIndex = 0;
+    state.rollCall = null;
     state.current = null;
     state.flow = 'idle';
     state.flowTimer = 1.6;
@@ -939,6 +978,7 @@
     state.wrongOrders = 0;
     state.ghostsServed = 0;
     state.falseBanishes = 0;
+    if(continuing)for(var field of checkpointFields)state[field]=saved[field];
     saltSparks.length = 0;
     lastFrame = performance.now();
 
@@ -966,17 +1006,20 @@
     setControlsEnabled(false);
 
     elCustName.textContent = 'gerobak dibuka • 00:00 wib';
+    if(!continuing)window.Malam?.voice?.();
     elCustOrderTag.hidden = true;
     elCustDialogue.className = 'cust-dialogue';
     elCustDialogue.textContent = 'ceret mulai mendidih di atas anglo. gerimis tipis jatuh di atas terpal biru...';
     elCricketBadge.textContent = 'jangkrik: ramai';
     elCricketBadge.className = 'env-tag nature';
+    if(state.haunt)elCustDialogue.textContent='Radio mati. Mas Aji masih menyebut nomor derek 714. Dari knalpot mobil kosong, air kopi menetes.';
+    if(continuing && window.Malam?.cut && state.custIndex===3 && !state.gate)visitGate();
   }
 
   function updateHUD() {
     var times = state.hardMode ? SHIFT_TIMES_HARD : SHIFT_TIMES_NORMAL;
     var tIdx = clamp(state.custIndex, 0, times.length - 1);
-    elShiftClock.textContent = times[tIdx];
+    elShiftClock.textContent = state.rollCall?'04:29':times[tIdx];
     elCustCounter.textContent = Math.min(state.custIndex + (state.current ? 1 : 0), state.totalCustomers) + '/' + state.totalCustomers;
     elOmzet.textContent = formatRp(state.omzet);
 
@@ -1031,7 +1074,10 @@
     }
 
     var c = state.current;
-    if (mode !== 'normal' && !state.inspectedFeet && !state.inspectedMoney) state.firstLooks[mode]++;
+    if (mode !== 'normal' && !state.inspectedFeet && !state.inspectedMoney){
+      state.firstLooks[mode]++;
+      state.checkRun[mode]=window.Malam?.habit?.('periksa-'+mode)||0;
+    }
     if (mode === 'feet') {
       var uncannyFeet = c.isGhost && !c.hideFeetTell;
       elInspectNote.textContent = 'kolong: ' + c.feetNote;
@@ -1097,6 +1143,10 @@
     }
 
     var cust = state.queue[state.custIndex];
+    if(cust.isGhost && state.custIndex>1 && Math.max(state.checkRun.money,state.checkRun.feet)>=3){
+      state.oldHabit=state.checkRun.money>state.checkRun.feet?'money':'feet';
+      cust.remembers=state.oldHabit;
+    }
     if (cust.isGhost && state.returnee && state.custIndex >= 3 && !state.debt) {
       var regular = state.returnee;
       cust.disguise = regular;
@@ -1193,6 +1243,9 @@
     var clockStr = getRealClockStr();
     var line = cust.useDecoyDialogue ? cust.decoyDialogue : cust.dialogue;
     line = line.replace(/\{CLOCK\}/g, clockStr);
+    if(cust.remembers && !state.debt)line=(cust.remembers==='money'?'Uangnya sudah saya taruh di situ. Mas selalu pegang dulu, kan? ':'Sandalku baru, Mas. Masih mau lihat kolong? ')+MENU_INFO[cust.order].name+' satu.';
+    if(state.gate && state.custIndex===3)line=(state.gate.safe?'“Pak Slamet minta bilang terima kasih.” ':'“Pak Slamet masih di bawah palang. Kok Mas pulang duluan?” ')+line;
+    if(state.haunt && state.custIndex===4)line='“Saya Aji. Tadi Mas lihat saya di mobil, kan?” '+line;
 
     var menu = MENU_INFO[cust.order];
     elCustName.textContent = (state.hardMode || state.debt || cust.learned || Math.max(state.firstLooks.money,state.firstLooks.feet)>=2) ? 'pembeli ' + (state.custIndex + 1) : cust.name;
@@ -1320,6 +1373,26 @@
     if (stoveHint.textContent!==line) stoveHint.textContent=line;
   }
   function onServeMenu(menuId) {
+    if (state.phase==='playing' && state.flow==='return' && !state.paused) {
+      var roll=state.rollCall;
+      if(roll.time<2 || roll.done)return;
+      if(menuId===state.queue[0].order){
+        if(!state.gate)window.Malam?.fate?.(!roll.errors);
+        roll.done=true;
+        roll.until=roll.time+1.9;
+        setControlsEnabled(false);
+        state.sanity=Math.min(100,state.sanity+10);
+        elCustDialogue.textContent='“Masih ingat, toh.” Di bawah gelas ada foto Ibu, diambil dari kursi tempatmu duduk.';
+        window.WarungAudio?.playCashSettle();
+      } else {
+        roll.errors++;
+        state.omzet=Math.max(0,state.omzet-1000);
+        elCustDialogue.textContent='“Bukan itu, Mas.” Seribu hilang dari laci. Di bon pertama tertulis '+MENU_INFO[state.queue[0].order].name+'.';
+        window.WarungAudio?.playBulbFlicker();
+        updateHUD();
+      }
+      return;
+    }
     if (state.phase !== 'playing' || state.flow !== 'waiting' || !state.current || state.bill || state.pot) return;
     if (state.current.cooked === menuId) {openBill(menuId);return;}
     setCamMode('normal',true); resetHoldStates(); setControlsEnabled(false);
@@ -1763,6 +1836,7 @@
 
     state.current = null;
     state.custIndex += 1;
+    if(state.custIndex<state.queue.length)saveShift();
     state.flow = 'idle';
     state.flowTimer = 1.9 + Math.random() * 0.8;
     state.tarpDrop = 0;
@@ -1790,11 +1864,39 @@
     elCustDialogue.textContent = 'uap ceret mengepul pelan di bawah bohlam. aspal samping makam kembali sepi...';
     updateHUD();
 
+    if (state.custIndex===3 && window.Malam?.cut && !state.gate)visitGate();
     if (state.custIndex >= state.queue.length) {
-      state.flowTimer = 1.1;
+      state.flow='return';
+      state.rollCall={time:0,errors:0,done:false};
+      setControlsEnabled(false);
+      setCamMode('normal',true);
+      elCustName.textContent='04.29 • kursi panjang';
+      elShiftClock.textContent='04:29';
+      window.WarungAudio?.playLastOrders?.();
+      elCustDialogue.textContent=state.gate?'Semuanya kembali. Bahkan yang tadi kamu usir. Mereka duduk sesuai urutan datang.':'Pak Slamet terjepit palang. “Mas, kalau bon pertama salah, saya nggak bisa pulang.” Semua tamu kembali.';
+      window.WarungAudio?.playApproachFootsteps(true);
     }
   }
 
+  function visitGate(){
+    resetHoldStates();setControlsEnabled(false);
+    state.phase='gate';
+    window.posParkir(function(result){
+      state.gate=result;state.phase='playing';
+      state.omzet=Math.max(0,state.omzet-result.faults*1000);
+      window.Malam.fate(result.safe);
+      if(result.safe){
+        state.rep=Math.min(100,state.rep+12);
+        window.WarungAudio?.playBulbFlicker(true);
+        elCustDialogue.textContent='Atap ambruk. Pak Slamet lolos. Tinggal cahaya anglo untuk mengenali wajah pembeli.';
+      }else{
+        state.sanity=Math.max(5,state.sanity-12);
+        window.WarungAudio?.playLastOrders?.();
+        elCustDialogue.textContent='Bohlam tetap terang. Ada peluit satpam di dasar gelasmu. Dari makam terdengar peluit yang sama.';
+      }
+      state.flowTimer=3.8;lastFrame=performance.now();saveShift();updateHUD();
+    });
+  }
   // ==================== ENDINGS ====================
   function beginDawnSequence() {
     if (state.phase !== 'playing') return;
@@ -1816,6 +1918,7 @@
   }
 
   function triggerGameOver(title, reason, tip, portraitKind) {
+    clearShift();
     window.Malam?.end();
     if (state.phase === 'gameover' || state.phase === 'victory') return;
     clearRunTimers();
@@ -1856,6 +1959,7 @@
   }
 
   function triggerVictory() {
+    clearShift();
     window.Malam?.end();
     if (state.phase === 'victory' || state.phase === 'gameover') return;
     clearRunTimers();
@@ -1924,6 +2028,8 @@
 
     if (state.debt) elWinNoteBody.textContent = 'nama ' + state.debt.name + ' belum dicoret. dari dalam laci, suaranya terus menawar harga wedang. lacinya tak bisa dibuka.';
     if (state.stolen) elWinNoteBody.textContent += ' di pagar, ada ' + state.stolen + ' gelang pasien Bangsal 13. semuanya pakai namamu.';
+    if(state.gate)elWinNoteBody.textContent+=state.gate.safe?' Pak Slamet datang bawa bohlam baru. Katanya semalam ia melihatmu di dua sisi palang.':' Di bon terakhir tertulis upah jaga Pak Slamet. Tanggalnya besok malam.';
+    else if(state.rollCallErrors!=null)elWinNoteBody.textContent+=state.rollCallErrors?' Peluit Pak Slamet terus berbunyi di bawah palang.':' Pak Slamet sudah di seberang jalan. Ia mengangkat bon pertamamu.';
     var allEndings = [
       { id: 'subuh_selamat', lbl: '1. Azan Subuh' },
       { id: 'penjaga_garam', lbl: '2. Doa Garam' },
@@ -1986,6 +2092,7 @@
   }
 
   function update(dt) {
+    if(state.phase==='gate')return;
     if(state.ash>0)state.ash-=dt;
     state.time += dt;
     updateParticles(dt);
@@ -2102,7 +2209,20 @@
     }
 
     // Customer flow state machine
-    if (state.flow === 'idle') {
+    if(state.flow==='return'){
+      var roll=state.rollCall;
+      var before=roll.time;
+      roll.time+=dt;
+      if(before<2 && roll.time>=2){
+        for(var mb of menuBtns)mb.disabled=false;
+        elCustName.textContent='bon pertama • pilih menu';
+        elCustDialogue.textContent='Tamu paling kiri mengetuk meja. “Yang tadi lagi, Mas. Ingat pesanan pertama malam ini?”';
+        window.WarungAudio?.playBulbFlicker();
+      }
+      if(!roll.done && !roll.errors && before<10 && roll.time>=10)
+        elCustDialogue.textContent='Bon pertama terselip di saku celemek. Tintanya luntur, masih terbaca '+MENU_INFO[state.queue[0].order].name+'.';
+      if(roll.done && roll.time>roll.until){state.rollCallErrors=roll.errors;state.flow='idle';state.rollCall=null;beginDawnSequence()}
+    } else if (state.flow === 'idle') {
       state.flowTimer -= dt;
       if (state.flowTimer <= 0) {
         spawnNextCustomer();
@@ -2200,6 +2320,7 @@
 
   // ==================== ARTISANAL PER-PIXEL RENDERER (240x380) ====================
   function render() {
+    if(state.phase==='gate')return;
     var t = state.time;
 
     // 3-Frame Lunging Jumpscare directly on display canvas!
@@ -2212,6 +2333,7 @@
     sctx.clearRect(0, 0, W, H);
 
     var light = clamp(state.bulbIntensity, 0.04, 1);
+    if(state.gate?.safe && state.camMode==='normal')light*=.72;
     var bulbSway = Math.sin(t * 1.38) * 11;
     var camPan = state.lookX * 14;
     var beamCx = W * 0.5 + bulbSway * 0.7 - camPan * 0.4;
@@ -2465,6 +2587,18 @@
     g.fillStyle = mistG;
     g.fillRect(0, 146, W, 50);
 
+    if(state.rollCall)drawLastOrders(g,state.rollCall);
+    if(state.haunt || state.gate?.safe===false){
+      g.save();g.translate(68+Math.sin(t*.26)*13,145);
+      g.fillStyle='#111116';g.fillRect(-34,-12,68,27);g.fillRect(-23,-25,46,15);
+      g.fillStyle='#374245';g.fillRect(-21,-22,42,10);
+      if(Math.sin(t*1.8)>.14){
+        var face=HA?.bakePortrait('corpse',1,{w:64,h:84});
+        if(face)g.drawImage(face,2,-27,14,19);
+      }
+      g.fillStyle='#c6a46c';g.fillRect(-30,-8,10,3);g.fillRect(20,-8,10,3);
+      g.font='6px monospace';g.textAlign='center';g.fillText('714',0,5);g.restore();
+    }
     // Side wooden gerobak posts
     g.fillStyle = '#362314';
     g.fillRect(0, 26, 12, H);
@@ -2510,6 +2644,12 @@
     // Swaying hanging 5-watt tungsten bulb cord & filament
     var bulbX = W * 0.5 + bulbSway - camPan * 0.2;
     var bulbY = 56;
+    if(state.gate?.safe){
+      g.fillStyle='#171410';g.fillRect(bulbX-3,25,5,32);
+      g.strokeStyle='#aca898';g.beginPath();g.moveTo(bulbX-4,56);g.lineTo(bulbX-5,62);g.lineTo(bulbX,57);g.lineTo(bulbX+3,60);g.stroke();
+      g.fillStyle='#080605';g.beginPath();g.moveTo(0,18);g.lineTo(0,72);g.lineTo(130,22);g.fill();
+      drawGerobakForeground(g,t,light,camPan);return;
+    }
     g.strokeStyle = '#181410';
     g.lineWidth = 1.5;
     g.beginPath();
@@ -2558,6 +2698,44 @@
     g.quadraticCurveTo(W * 0.26, 27 + ripple, W * 0.5, 33 + ripple * 0.6);
     g.quadraticCurveTo(W * 0.72, 40 - ripple, W, 32 + ripple);
     g.stroke();
+  }
+
+  function drawLastOrders(g,roll){
+    var count=state.queue.length, gap=210/count;
+    g.save();
+    g.fillStyle='#130f0c';g.fillRect(9,173,222,9);
+    g.fillStyle='#865f3e';g.fillRect(9,173,222,1);
+    for(var i=0;i<count;i++){
+      var guest=state.queue[i], rise=clamp((roll.time-i*.16)*1.8,0,1);
+      if(!rise)continue;
+      var turn=clamp((roll.time-1.45-i*.08)*4,0,1);
+      var tilt=lowMotion.matches?0:Math.sin(i*13+roll.errors)*(.6-.55*turn);
+      var h=118+i*13%12+(1-rise)*26;
+      g.save();g.translate(15+gap*(i+.5),h);
+      g.globalAlpha=rise*(roll.done?clamp((roll.until-roll.time)*.8-i*.07,0,1):1);
+      var shirt=g.createLinearGradient(-13,0,13,0);
+      shirt.addColorStop(0,'#0b0908');shirt.addColorStop(.65,['#382821','#1a2928','#24221e','#1c1515'][i%4]);shirt.addColorStop(1,'#0c0c0d');
+      g.fillStyle=shirt;g.beginPath();g.ellipse(0,156-h,14,26,0,0,7);g.fill();
+      g.fillStyle='#2d221e';g.fillRect(-3,5,6,134-h);
+      g.save();g.rotate(tilt);
+      var head=guest.isGhost && HA ? HA.bakePortrait(guest.portraitKind||'kuntilanak',roll.errors?2:0,{w:96,h:124}):bakeHumanPortrait(guest,false);
+      g.drawImage(head,-14,-17,28,36);
+      g.restore();
+      g.strokeStyle=i?'#3b2e25':'#997556';g.lineWidth=3;g.lineCap='round';
+      var reach=i?0:Math.max(0,Math.sin(roll.time*6))*9;
+      var s=i%3===1?-1:1, elbow=158-h+Math.sin(i*2)*5;
+      g.beginPath();g.moveTo(s*11,elbow);g.lineTo(s*(i%5-4),164-h-reach);g.stroke();
+      g.strokeStyle=shirt;g.lineWidth=6;
+      g.beginPath();g.moveTo(s*7,141-h);g.lineTo(s*11,elbow);g.stroke();
+      if(!i){
+        g.fillStyle='#ae8e65';g.fillRect(-5,163-h-reach,5,3);
+        g.fillStyle='#bdae91';g.fillRect(-7,165-h,6,6);
+      }
+      g.restore();
+    }
+    g.fillStyle='#170f0a';g.fillRect(5,171,230,10);
+    g.fillStyle='#705036';g.fillRect(5,171,230,1);
+    g.restore();
   }
 
   function drawCustomerAtCounter(g, t, cust, light, camPan) {

@@ -35,13 +35,14 @@ function finishFilm() {
   if (!reel) return;
   const { actors, outro, saved } = reel;
   reel = null;
+  stopDialogue();
   $("film").hidden = true;
   for (const e of actors) {
     retire(e);
     enemies.splice(enemies.indexOf(e), 1);
   }
   enemies.forEach((e, i) => (e.model.visible = saved[i]));
-  for (const a of loot) a.model.visible = delta(a.x, a.z) < 45;
+  for (const a of loot) a.model.visible = delta(a.x, a.z) < 45 && (a.model.position.y < 1 || g.y > 2);
   ambulance.visible = false;
   ambulance.rotation.y = 0;
   if (outro) {
@@ -95,6 +96,7 @@ function filmFrame(dt) {
     const line = (end ? finale : intro)[shot];
     setText("slate", line[0]);
     setText("sub", line[1]);
+    sayLine(line[1]);
     play(shot === 0 ? "stalker" : "radiofx", shot === 0 ? 0.36 : 0.58, shot === 0 ? 0.81 : 0.93);
   }
   if (t > 5.09 + r.loop * 0.42 && r.loop < 2) {

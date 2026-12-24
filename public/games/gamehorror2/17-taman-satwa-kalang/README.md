@@ -4,6 +4,50 @@
 
 Buka **index.html** di Chrome atau Edge dengan WebGL aktif. Semua file bisa dipindah bersama dalam satu folder dan dimainkan tanpa server atau internet. Mulai dengan volume rendah karena ada kejutan suara dan kilatan.
 
+## Audio spasial
+
+Buka **Pengaturan → Uji suara 360°** dengan volume rendah. Geraman bergerak dari depan ke kanan, belakang, kiri, lalu kembali ke depan. Mode **Headphone 360°** menggunakan HRTF pada sumber suara berposisi. Matikan untuk stereo di speaker. Arah ditentukan oleh putaran kamera dalam permainan. Tidak memakai mikrofon atau sensor kepala.
+
+Suara jeruji, langkah, geraman dan bisikan mengikuti posisi sumber. Dinding meredam frekuensi tinggi. Latar berubah saat memasuki terowongan, bersembunyi, atau keluar ke taman. Musik cello dan piano mereda ketika pengejaran dimulai atau radio aktif. Relai 1, 3 dan 5 menambahkan pesan tertulis dengan efek dari arah berbeda. Baca kembali lewat **Buku → Catatan**. 
+
+Ratri punya 22 cuplikan dialog Indonesia dari satu suara fiktif yang dibuat dengan Sound. Dengarkan pembuka, lima adegan bab, satu epilog, peringatan saat area aman, enam transmisi relai dan pita 03, 07, 12, 15, 18, 26, 29. Beberapa dialog hanya dibacakan sebagian. Teks lengkap tetap tersedia, termasuk untuk 23 pita tokoh lain. Putar ulang peringatan dan transmisi di **Buku → Catatan**, atau matikan dialog melalui **Pengaturan → Suara Ratri**. Semua cuplikan tertanam di voices.js dan edisi portabel. Pemutaran tidak memerlukan akun atau internet.
+
+Rekaman mist, sump, rattle, stalk dan lament dibuat melalui Sound. Jalankan **node portable.cjs** untuk memperbarui spatial-bank.js dan versi portabel setelah mengubah audio. File master tidak diperlukan saat bermain.
+
+## Something Is Watching
+
+Pilih **Cerita** untuk memainkan prolog, malam 1–7 dan bab rahasia. Ikuti tanda emas pertama di depan gerbang Reptil, lalu periksa **Buku → Bab** untuk arahan berikutnya. Untuk Ekspedisi bebas, pilih **Ekspedisi**. Pilih slot kosong di **Simpanan** untuk memulai tanpa mengganti putaran yang sudah ada.
+
+### Sudut pandang
+
+Kamera menyesuaikan rasio layar otomatis. Buka **Pengaturan → Sudut pandang**. Normal menampilkan tangan, senter dan tubuh saat menunduk. Lebar menambah 10° pada sudut pandang vertikal. Minimal menyembunyikan model pemain. Di HP geser sisi kanan untuk melihat. Ketuk **Luruskan** ketika kamera terlalu mendongak atau menunduk. Di desktop tekan P.
+
+### Taman interaktif
+
+Ketuk nama zona di bagian atas layar atau tekan K. Karakter mengangkat tangan kiri dan jarum kompas berubah dari merah penunjuk utara ke hijau penunjuk tujuan aktif. Gunakan Normal atau Lebar untuk melihat kedua tangan.
+
+- **Tabung UV-17** · Bidik badan tangki, lalu tembak dengan Spasi atau UV. Ada 29 tabung. Jangkauan bidik 23 m, efek lumpuh 8 detik dalam radius 12 m. Ledakan juga meredupkan lampu sekitar. Mundur lebih dari 5,5 m untuk menghindari luka.
+- **Hidran** · Dekati dan hadap salah satu dari 13 hidran, lalu gunakan E atau Aksi. Semburan air menahan pengejar di dekat katup. Stamina dan UV langsung penuh. Tabung dan hidran hanya bisa dipakai sekali per shift.
+- Langkah dan botol memicu riak. Perhatikan burung dan tikus yang berhamburan ketika pemburu mendekat. Merunduk membantu mendekati satwa dengan tenang.
+
+### Taktik
+
+- **Tas → Taktik** atau I membuka peralatan. Z atau tombol ↓ bergantian merunduk, merangkak dan berdiri. Ventilasi servis di jalur timur dekat pompa hanya muat saat merangkak. Q dan V untuk mengintip. Tekan lagi untuk kembali.
+- G melempar botol untuk mengalihkan perhatian, Y memasang barikade sementara. Ambil persediaan di peti hijau. T mengaktifkan termal. CCTV menampilkan lima sudut pengawasan langsung. Tekan Putus atau E untuk kembali. Waktu tetap berjalan.
+- Simbol ◉ menunjukkan ketenangan, ▸ tingkat kebisingan. Alihkan genset ke sektor aktif untuk membantu pemulihan. Jika dikejar, cari loker. Beberapa ancaman bereaksi terhadap langkah, cahaya, foto dan jejak kematian sebelumnya.
+- Gamepad standar menggunakan stik kiri untuk berjalan, stik kanan untuk melihat, A untuk memilih atau berinteraksi, B untuk merunduk atau kembali, X untuk foto, Y untuk tas, RT untuk UV, LB untuk berlari, RB untuk buku, Start untuk jeda dan D-pad untuk menu.
+- **Pengaturan → Bahasa** mengalihkan menu utama, kontrol, petunjuk puzzle habitat dan ringkasan bab ke bahasa Inggris. Sebagian teks dunia, petunjuk sampingan dan rekaman masih dalam bahasa Indonesia.
+
+### Sektor Timur
+
+Ikuti jalur utara dari pompa ke timur, antara z −151 dan −115. Buka **Peta → Timur** atau lacak misi 07. Taman Air, RS Satwa, Bunker, Kubah, Taman Main, Krematorium, Desa Banjir, Menara dan Asrama memiliki tugas masing-masing. Masuk Sektor 0 setelah sembilan tugas selesai, kartu didapat dan Operator dikalahkan. Dalam Cerita, cari Sektor 0 saat malam ketujuh.
+
+### Main ulang
+
+**Mode lain** memuat Endless, Random World, Permadeath, Daily dan Speedrun. Random World mengacak rintangan dan sasaran pada peta yang sama. Daily memakai tanggal UTC. Permadeath menghapus progres slot aktif jika tertangkap. Di **Galeri** periksa model 3D, peringkat dan akhir yang telah dibuka.
+
+Untuk PWA, sajikan folder lengkap di HTTPS atau localhost, termasuk folder portable. Buka index.html saat online agar service worker menyimpan data permainan. Pilih pemasangan dari menu browser yang mendukungnya. Versi satu file dapat dibuka langsung tanpa server.
+
 ## Ekspedisi
 
 Masuki habitat lewat gerbang utara atau selatan yang bertanda kuning-hitam. Ada 15 habitat. Ikuti panah menuju terminal di tengah dan tekan **E** atau **Aksi**. Panah di samping nama mutan menunjukkan arah ancaman. Saat panel terbuka waktu permainan berhenti. Kamu bisa menutupnya dan melanjutkan puzzle yang sama saat kembali.
@@ -70,7 +114,7 @@ park.js membuat geometri, pencahayaan, tekstur, dan rute pemburu. play.js mengat
 
 ## Perluasan taman
 
-Peta mencakup 20 zona utama dan sektor utara dalam area sekitar 216 × 344 meter. Jalur baru melewati klinik, rawa, kubah, gudang dan menara. Cari relai di Reptil, Buaya, Gajah, Laba-laba, Klinik, dan Menara barat laut. Masuk ke Karantina dari utara atau selatan. Klinik dan Karantina bisa dilintasi. Menara dan gudang hanya bisa dilihat dari jalan.
+Peta mencakup 20 zona utama dan sektor utara dalam area sekitar 356 × 344 meter. Jalur baru melewati klinik, rawa, kubah, gudang dan menara. Cari relai di Reptil, Buaya, Gajah, Laba-laba, Klinik, dan Menara barat laut. Masuk ke Karantina dari utara atau selatan. Klinik dan Karantina bisa dilintasi. Menara dan gudang hanya bisa dilihat dari jalan.
 
 **Pemburu utama berganti setelah relai diaktifkan.** Urutannya bisa berubah setiap shift.
 
@@ -102,7 +146,7 @@ Buka **Buku → Misi** dan pilih tujuan. Panah menampilkan arah garis lurus. Lin
 - Bawa arsip Klinik ke Pompa di timur laut. Ikuti prosedur pembilasan, lalu atur tekanan sesuai sasaran. Jika tekanan melebihi 9 bar, tangki kembali kosong.
 - Gerbang selatan menampilkan pilihan sesuai pencapaian. Ada lima akhir utama dan dua akhir rahasia. Selesaikan seluruh isolasi, penyelamatan, dan penawar dalam satu shift untuk membuka pilihan kelima.
 
-30 prestasi dan tujuh akhir disimpan di localStorage jika browser mengizinkan. Lokasi file, profil browser, dan mode privat bisa memengaruhi penyimpanan. Foto hanya berasal dari kanvas game dan tersimpan sebagai gambar kecil di browser ini. Tidak memakai kamera perangkat. Coba Lagi mempertahankan progres misi. Memulai shift baru mereset misi.
+53 prestasi dan tujuh akhir disimpan di localStorage jika browser mengizinkan. Lokasi file, profil browser, dan mode privat bisa memengaruhi penyimpanan. Foto hanya berasal dari kanvas game dan tersimpan sebagai gambar kecil di browser ini. Tidak memakai kamera perangkat. Coba Lagi mempertahankan progres misi. Memulai shift baru mereset misi.
 
 north.js membangun sektor utara. story.js menjalankan jurnal, radio, kamera, tekanan air, dan sinematik 3D real-time tanpa video. Dua rekaman musik dan dua efek baru dibuat dengan Sound, dikompresi lokal dan diputar lewat kode. Musik pengejaran menguat saat ancaman mendekat. Audio bisa dimatikan dari menu. Di perangkat yang membatasi pemutaran otomatis, sentuh Lewati atau lanjutkan dari jeda untuk mengaktifkan audio.
 
@@ -128,7 +172,7 @@ Temukan tiga kaset pilihan, ambil kunci kuningan di Rumah Dinas dan buka lab unt
 
 ## Simpan dan lanjut
 
-Satu slot otomatis menyimpan pencapaian misi, foto, kartu, relai, waktu, dan kandang yang sudah selesai. Jeda atau kembali ke menu untuk menyimpan posisi persimpangan terdekat. Perburuan dan teka-teki yang belum selesai dimulai lagi saat memuat ulang. Setelah menamatkan permainan, pilih Lanjut untuk kembali sebelum pilihan akhir. Penyimpanan mengikuti lokasi file dan profil browser. Jika penyimpanan ditolak, simpanan hanya bisa dipakai selama halaman terbuka.
+Tiga slot tersedia. Slot aktif otomatis menyimpan pencapaian misi, foto, kartu, relai, waktu, dan kandang yang sudah selesai. Jeda atau kembali ke menu untuk menyimpan posisi persimpangan terdekat. Perburuan dan teka-teki yang belum selesai dimulai lagi saat memuat ulang. Setelah menamatkan permainan, pilih Lanjut untuk kembali sebelum pilihan akhir. Penyimpanan mengikuti lokasi file dan profil browser. Jika penyimpanan ditolak, simpanan hanya bisa dipakai selama halaman terbuka.
 
 Buka Pengaturan untuk mengubah kepekaan bidikan, mematikan musik atau semua audio, mengurangi gerakan, atau memilih tingkat grafis. Potato dan Low membatasi resolusi internal dan menonaktifkan bayangan dinamis. Efek kejutan masih muncul dalam mode gerakan tenang.
 

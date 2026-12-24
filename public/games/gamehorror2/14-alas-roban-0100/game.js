@@ -450,9 +450,11 @@
     state.km = 0;
     state.nightmare = !!window.Malam?.nightmare;
     state.plus = !!window.Malam?.plus;
+    state.convoy={wave:0,dwell:[0,0,0],total:state.plus?4:3,active:false,done:false,hits:0,clear:0};
     state.memory = { seats:[0,0,0], shifts:0, errors:0, echoes:0, trace:0, last:-1 };
     $('seat-bank').hidden = true;
     state.service = null;
+    $('winch').hidden=true;
     state.vehicle = { fuel:state.nightmare ? 53 : hard ? 61 : 70, tire:false, lamp:false,
       stops:[], receipts:[], visitedGhost:false, repairs:0, lastGauge:'' };
     $('garage').hidden = true;
@@ -571,6 +573,7 @@
 
   function startGame() {
     window.Malam?.begin();
+    window.Malam?.voice?.();
     if (Audio) {
       Audio.setPaused(false);
       Audio.unlock();
@@ -1176,6 +1179,12 @@
       (state.engine.damage ? ' Bengkel menemukan ' + state.engine.damage + ' bekas jari hangus di tutup radiator.' :
         ' Tiga tanjakan terlewati tanpa mesin mendidih. Tiga sidik tangan masih membekas di sisi dalam kaca.');
 
+    if(dom.victoryNoteBody && state.convoy.done)dom.victoryNoteBody.textContent+=state.vehicle.aji ?
+      ' Mas Aji mengirim foto Ayah di depan bengkel. Di belakang mereka ada aku, masih kecil.' :
+      ' Besok pagi derek datang. Di dalam pikap cuma ada sepasang sepatu Mas Aji.';
+    if(dom.victoryNoteBody && state.convoy.done)dom.victoryNoteBody.textContent+=state.convoy.hits ?
+      ' Di kaca spion, seorang sopir tanpa wajah masih melambai.' :
+      ' Di laci dasbor ada karcis tol. Semua mobil di iringan tadi membayar atas nama Ayah.';
     if (dom.victoryNoteBody && state.memory.shifts) dom.victoryNoteBody.textContent += state.memory.errors ?
       ' Ada bekas kuku di jok yang tadi salah kau sorot.' : ' Tiga sabuk pengaman terkunci sendiri.';
     if (dom.victoryEndingsBar) {
@@ -1350,7 +1359,7 @@
 
   function garageJob(job) {
     var s = state.service, v = state.vehicle;
-    if (!s || state.mode !== 'playing') return;
+    if (!s || state.mode !== 'playing' || s.wreck) return;
     if (job === 'leave') return leaveStop(false);
     if (job === 'pump' && s.pumps < 2 && v.fuel < 100) {
       s.pumps++;
@@ -1371,10 +1380,106 @@
     }
   }
 
+  function inspectWreck() {
+    var h=state.convoy.memory||1;
+    var limit=window.Malam?.cut?state.nightmare?34:56:24;
+    state.service={station:{name:'Bangkai pikap'},limit:limit,time:limit,
+      wreck:true,stage:window.Malam?.cut?'search':'choice',found:[],level:0,age:0,miss:0,
+      learned:h>1||!!window.Malam?.haunted,
+      line:window.Malam?.haunted?'Bau arang angkringan. Ada nama Pak Slamet di bungkus nasi. ':
+        h>1?'“Mereka tahu lajur yang selalu Mas pilih.” ':
+        state.convoy.hits?'Pikap yang menabrakmu tadi terjungkal. ':'Nomor pikap di jurang sama dengan mobil Ayah. '};
+    state.steerLeft=state.steerRight=state.dragActive=state.mirrorHeld=false;
+    state.speedNorm=0;state.speedKmh=0;
+    hideCaption();
+    $('garage').hidden=false;$('winch').hidden=false;
+    showWinch();tickGarage(0);
+  }
+
+  function showWinch() {
+    var s=state.service,box=$('winch-actions'),labels;
+    if(s.stage==='search') {
+      labels=['Bak pikap','Kabin','Tiang pembatas'];
+      $('garage-note').textContent=s.line+' “Saya Aji, montir. Kaki saya kejepit.” Cari pengait, kunci dan tambatan.';
+    } else if(s.stage==='pull') {
+      labels=['Tarik sekarang','Lepas kabel'];
+      $('garage-note').textContent=s.line+' Tarik saat jarum di pita kuning '+s.goal+'–'+(s.goal+24)+'. Kait terkunci '+s.level+'/3.';
+    } else {
+      labels=['Derek • −12% BBM','Baca kartu nama','Tinggalkan pikap'];
+      $('garage-note').textContent=s.line+' “Tarik saya, Mas. Tapi bensinnya cukup buat turun gunung?”';
+    }
+    $('winch-gauge').hidden=s.stage!=='pull';
+    $('winch-gauge').style.setProperty('--notch',(s.goal||0)+'%');
+    box.replaceChildren();
+    labels.forEach(function(label,i){
+      var b=document.createElement('button');b.type='button';b.dataset.hook=i;
+      b.textContent=label;
+      b.disabled=s.stage==='search'&&s.found.includes(i);
+      b.onclick=function(){winchAction(s,i);};
+      box.appendChild(b);
+    });
+  }
+
+  function winchAction(s,i) {
+    if(state.service!==s||state.mode!=='playing')return;
+    if(s.stage==='search'){
+      if(s.found.includes(i))return;
+      if(i===1&&!s.found.includes(0))s.line='Kaca kabin macet. Periksa bak dulu.';
+      else {
+        s.found.push(i);
+        s.line=['Kau mengambil pengait dan palu darurat.','Kaca samping pecah. Kau meraih kunci di antara serpihan.','Tali baja melilit tiang pembatas. Ada darah di simpulnya.'][i];
+        if(i===1){s.broken=true;if(Audio)Audio.playPotholeHit(false);}
+        if(s.found.length===3){
+          s.stage='pull';s.goal=22+Math.floor(Math.random()*29);s.age=0;
+          s.line='Kabel mulai tegang.';
+        }
+      }
+    }else if(s.stage==='pull'){
+      if(i===1)return leaveWreck(false);
+      if(s.needle<s.goal||s.needle>s.goal+24) {
+        s.time-=4;s.miss++;s.line='Baja selip. −4 detik.';
+        if(Audio)Audio.playPotholeHit(false);
+      }else{
+        if(Audio)Audio.playStarterCrank(1,true);
+        s.level++;s.goal=s.goal<36?54:16;
+        s.line=s.learned?'Tangan pucat menyentak kabel. Jarum berbalik arah.':'As roda terangkat.';
+        if(s.level===3){s.stage='choice';s.line='Mas Aji merangkak ke pintu. ';}
+      }
+    }else if(i===1) {
+      s.line='Kartu bengkel Aji. Di belakangnya tertulis, “Titip anak saya kalau lewat.” Tulisan Ayah.';
+    }else return leaveWreck(i===0);
+    showWinch();
+    tickGarage(0);
+  }
+
+  function leaveWreck(saved) {
+    var v=state.vehicle;
+    v.aji=saved;
+    window.Malam?.fate?.(saved);
+    if(saved) {
+      v.fuel=Math.max(.1,v.fuel-12);
+      v.tire=false;v.lamp=false;
+      state.hull=Math.min(100,state.hull+10);
+    }else {
+      state.nextBackseatTimer=2;
+      state.sanity=Math.max(1,state.sanity-7);
+    }
+    $('winch').hidden=true;
+    leaveStop(false);
+    showCaption(saved?'“Sudah saya betulkan ban sama lampunya, Mas.”':'Di jok belakang, ada yang memutar kunci pas.',saved?'safe':'danger',3);
+  }
+
   function tickGarage(dt) {
     var s = state.service, v = state.vehicle;
     s.time -= dt;
-    if (s.time <= 0) return leaveStop(true);
+    if (s.time <= 0) return s.wreck?leaveWreck(false):leaveStop(true);
+    if(s.wreck && s.stage==='pull'){
+      s.age+=dt;
+      var n=(1-Math.cos(s.age*(state.nightmare?2.3:1.68)))*50;
+      s.needle=Math.round(s.learned && s.level%2 ? 100-n : n);
+      $('winch-pointer').style.left=s.needle+'%';
+      $('winch-number').textContent=s.needle;
+    }
     var sec = Math.ceil(s.time);
     if (s.sec !== sec) {
       s.sec = sec;
@@ -1387,7 +1492,46 @@
     }
   }
 
+  function drawWreck(s) {
+    var g=ctx,t=state.t;
+    g.save();
+    var sky=g.createLinearGradient(0,0,0,235);
+    sky.addColorStop(0,'#030b0f');sky.addColorStop(.64,'#46636a');sky.addColorStop(1,'#080b0a');
+    g.fillStyle=sky;g.fillRect(0,0,VW,VH);
+    for(var j=0;j<33;j++){
+      g.fillStyle=j%2?'#0b191dcc':'#132427aa';g.fillRect((j*73)%243,0,2+j%5,130+(j*37)%72);
+    }
+    var lift=s.level*11;
+    drawEntityPortrait(g,'corpse',180,166,.9+Math.sin(t*3)*.08,.63,t,1);
+    g.save();g.translate(115,164-lift);g.rotate(.34-lift*.01);
+    g.fillStyle='#1c1513';g.fillRect(-79,-30,160,58);
+    g.fillStyle='#7d3926';g.fillRect(-77,-28,149,25);
+    g.fillStyle='#2d3738';g.fillRect(-67,-71,77,50);
+    g.fillStyle=s.broken?'#0d1517':'#647d78';g.fillRect(-59,-64,61,34);
+    g.fillStyle='#86715a';g.fillRect(-33,-48,12,21);
+    g.fillStyle='#241b11';g.fillRect(-35,-52,15,7);
+    if(s.broken){
+      for(var f=0;f<14;f++){
+        g.fillStyle='#d4ede1';g.fillRect(-59+f*4,-63,2,f*7%11);
+      }
+    }
+    for(var i=-1;i<=1;i+=2){
+      g.fillStyle='#060809';g.beginPath();g.arc(i*48,22,20,0,7);g.fill();
+      g.fillStyle='#4b4845';g.beginPath();g.arc(i*48,22,9,0,7);g.fill();
+    }
+    g.restore();
+    g.fillStyle='#8e7760';g.fillRect(17,92,8,128);
+    if(s.found.includes(2)){
+      g.strokeStyle='#c7bb92';g.lineWidth=2;
+      g.beginPath();g.moveTo(19,104);g.quadraticCurveTo(57,135+Math.sin(t*6)*4,95,162-lift);g.stroke();
+    }
+    g.fillStyle='#bee0eb55';
+    for(var r=0;r<55;r++)g.fillRect(r*47%240,(r*61+t*85)%243,.6,6+r%5);
+    g.restore();
+  }
+
   function drawGarage() {
+    if(state.service.wreck)return drawWreck(state.service);
     var s = state.service, approach = 1-s.time/s.limit;
     ctx.save();
     var light = ctx.createRadialGradient(115,90,4,115,100,142);
@@ -1448,11 +1592,109 @@
     ctx.restore();
   }
 
+  function convoyWave(c) {
+    var lanes=[0,1,2].filter(function(i){return Math.abs(LANES[i]-state.carX)>.38 && i!==c.gap;});
+    if(!lanes.length)lanes=[0,1,2].filter(function(i){return i!==c.gap;});
+    c.gap=lanes[Math.floor(Math.random()*lanes.length)];
+    c.wave++;
+    c.age=0;c.z=1;c.checked=false;c.active=true;
+    c.duration=state.nightmare?2.35:state.hardMode?2.75:3.35;
+    c.switched=false;
+    showCaption('Iringan '+c.wave+'/'+c.total+' • lampu dekat. Ambil lajur kosong di '+['kiri','tengah','kanan'][c.gap]+'.','danger',c.duration);
+    if(Audio)Audio.playPhantomTruckHorn(-LANES[c.gap]);
+  }
+
+  function updateConvoy(dt) {
+    var c=state.convoy;
+    if(c.done || state.km<6.7 || state.stalled || state.crosser.active || state.backseat.active || state.truck.active || state.obstacles.length)return;
+    if(!c.active){
+      var favorite=c.dwell.indexOf(Math.max.apply(null,c.dwell));
+      c.memory=window.Malam?.habit?.('lajur'+favorite)||1;
+      convoyWave(c);
+    }
+    c.age+=dt;
+    c.z=1-c.age/c.duration;
+    // In NG+ the driver copies the steering wheel once, early in the approach.
+    if((state.plus || c.memory>1) && !c.switched && c.z<.8) {
+      c.switched=true;
+      if(Math.abs(state.carX-LANES[c.gap])<.46) {
+        c.gap=(c.gap+1+Math.floor(Math.random()*2))%3;
+        showCaption('Mereka ikut belok! Pindah ke '+['kiri','tengah','kanan'][c.gap]+'. Lampu dekat.','danger',c.duration*.8);
+      }
+    }
+    if(c.z<.13 && !c.checked) {
+      c.checked=true;
+      if(Math.abs(state.carX-LANES[c.gap])>.39 || state.highBeam){
+        c.hits++;
+        state.hull=Math.max(0,state.hull-14);
+        state.sanity=Math.max(0,state.sanity-10);
+        state.hitFlash=.8;
+        triggerShake(true);
+        if(Audio)Audio.playPotholeHit(true);
+        if(!state.hull||!state.sanity) return triggerGameOver('truck','SOPIR KETUJUH',
+          'Iringan berhenti. Dari balik kaca mobil paling belakang, kau melihat tanganmu sendiri melambai.',
+          'Gunakan lampu dekat. Pilih celah kosong saat iringan lewat. Di NG+ mereka bisa ikut berbelok.','shadow');
+      } else c.clear++;
+    }
+    if(c.z<-.06) {
+      if(c.wave<c.total) return convoyWave(c);
+      c.active=false;c.done=true;
+      // Release queued encounters gradually as the last headlights pass.
+      state.nextObstacleTimer=Math.max(1.8,state.nextObstacleTimer);
+      state.nextBackseatTimer=Math.max(4,state.nextBackseatTimer);
+      state.nextTruckTimer=Math.max(8,state.nextTruckTimer);
+      state.nextCrosserTimer=Math.max(11,state.nextCrosserTimer);
+      if(!c.hits)state.sanity=Math.min(100,state.sanity+10);
+      showCaption(c.hits?'Ada cap tangan di dalam kaca. Mereka ingat wajahmu.':'Semua pelat sama. Nomor mobil Ayah. +10 tenang.',c.hits?'danger':'safe',3.5);
+    }
+  }
+
+  function drawConvoy(g,c,t) {
+    if(!c?.active)return;
+    var z=clamp(c.z,0,1),p=projectZ(z);
+    for(var i=0;i<3;i++){
+      if(i===c.gap)continue;
+      g.save();g.translate(p.cx+LANES[i]*p.halfW*.84,p.y);
+      g.scale(p.scale,p.scale);
+      var wet=g.createLinearGradient(0,-6,0,52);
+      wet.addColorStop(0,'#f2d18caa');wet.addColorStop(1,'#bf892800');
+      g.fillStyle=wet;g.fillRect(-28,-5,13,53);g.fillRect(15,-5,13,53);
+      g.fillStyle='#0a1010';g.fillRect(-34,-55,68,51);g.fillRect(-30,-9,10,13);g.fillRect(20,-9,10,13);
+      g.fillStyle=i===1?'#743c32':'#394344';g.fillRect(-32,-56,64,5);g.fillRect(-35,-21,70,14);
+      g.fillStyle='#49716f';g.fillRect(-29,-50,58,28);
+      g.fillStyle='#132528';g.fillRect(-29,-47,58,25);
+      // The head turns toward the player's lane but has no facial features.
+      g.save();g.translate(-12,-24);
+      var turn=clamp(state.carX-LANES[i],-1,1);
+      g.fillStyle='#736b5d';g.fillRect(-4,-12,8,13);
+      g.translate(turn*3,-14+Math.sin(t*5+i));g.rotate(turn*.4);
+      var mask=g.createRadialGradient(2,-2,1,0,0,11);
+      mask.addColorStop(0,'#fff5d6');mask.addColorStop(.7,'#c5ab93');mask.addColorStop(1,'#69584a');
+      g.fillStyle=mask;g.beginPath();g.ellipse(0,0,7,10,0,0,7);g.fill();
+      g.restore();
+      g.strokeStyle='#171917';g.lineWidth=2;g.beginPath();g.arc(-12,-21,8,Math.PI,Math.PI*2);g.stroke();
+      g.save();g.translate(-5,-24);g.rotate(Math.sin(t*3+i)*.35);
+      g.fillStyle='#cdb197';g.fillRect(-2,-7,4,8);g.translate(0,-8);g.rotate(-.3+Math.cos(t*4)*.35);
+      g.fillRect(-3,-4,6,6);
+      for(var f=-2;f<=2;f++){g.fillRect(f*1.6-1,-9+Math.abs(f),1,6);}
+      g.restore();
+      g.fillStyle='#101414';g.fillRect(1,-50,2,28);g.fillRect(-17,-19,34,11);
+      g.fillStyle='#d8cea9';g.font='bold 6px monospace';g.textAlign='center';g.fillText('H 0100 A',0,-11);
+      for(var d=-1;d<=1;d+=2) {
+        g.fillStyle='#ffefae';g.fillRect(22*d-6,-17,12,6);
+        g.fillStyle='#151718';g.fillRect(35*d-4,-39,8,9);
+        g.fillStyle='#8ca197';g.fillRect(26*d,-49,1,24);
+      }
+      g.restore();
+    }
+  }
+
   function updatePlaying(dt) {
     state.t += dt;
     state.elapsed += dt;
     state.memory.trace = Math.max(0,state.memory.trace-dt);
     if (state.service) return tickGarage(dt);
+    if(state.convoy.done && state.vehicle.aji===undefined)return inspectWreck();
     var hard = state.hardMode;
     var progress = clamp(state.km / TARGET_KM, 0, 1);
 
@@ -1489,6 +1731,8 @@
     var targetWheel = steerDir * 0.68;
     state.steerAngle += (targetWheel - state.steerAngle) * Math.min(1, dt * 9);
 
+    if(state.km<6.35)state.convoy.dwell[state.carX<-.36?0:state.carX>.36?2:1]+=dt;
+
     // Muddy road shoulder gravel feedback
     state.shoulderAmt = clamp((Math.abs(state.carX) - 0.86) / 0.18, 0, 1);
     if (state.shoulderAmt > 0.3 && !state.stalled) {
@@ -1518,6 +1762,9 @@
       return;
     }
     state.km = Math.min(TARGET_KM, state.km + kmPerSec * dt);
+    var reserve=state.km>=6.35 && !state.convoy.done;
+    updateConvoy(dt);
+    if(state.mode!=='playing')return;
     state.roadScroll += state.speedNorm * dt * 2.9;
 
     // Trigger scripted cursed bends
@@ -1629,7 +1876,7 @@
     // 7. Obstacles (Potholes & Fallen Teak Logs)
     if (!state.stalled && !state.crosser.active && !state.truck.active) {
       state.nextObstacleTimer -= dt;
-      if (state.nextObstacleTimer <= 0 && state.km < 9.7) {
+      if (!reserve && state.nextObstacleTimer <= 0 && state.km < 9.7) {
         spawnObstacle();
         var baseGap = hard ? 1.85 : 2.38;
         state.nextObstacleTimer = Math.max(1.08, baseGap - progress * 0.6) + Math.random() * 0.72;
@@ -1698,7 +1945,7 @@
     // 9. Phantom Oncoming Truck
     if (!state.stalled && !state.truck.active && !state.crosser.active && !state.activeBend) {
       state.nextTruckTimer -= dt;
-      if (state.nextTruckTimer <= 0 && state.km > 3.2 && !currentStop() && state.km < 8.8) {
+      if (!reserve && state.nextTruckTimer <= 0 && state.km > 3.2 && !currentStop() && state.km < 8.8) {
         spawnPhantomTruck();
         state.nextTruckTimer = (hard ? 32 : 46) + Math.random() * 14;
       }
@@ -1751,7 +1998,7 @@
     if (!state.stalled) {
       if (!state.crosser.active) {
         state.nextCrosserTimer -= dt;
-        if (state.nextCrosserTimer <= 0 && state.km > 2.14 && !currentStop() && state.km < 9.5 && !state.backseat.active && !state.truck.active) {
+        if (!reserve && state.nextCrosserTimer <= 0 && state.km > 2.14 && !currentStop() && state.km < 9.5 && !state.backseat.active && !state.truck.active) {
           spawnCrosser();
           state.nextCrosserTimer = (hard ? 18 : 24) + Math.random() * 9;
         }
@@ -1798,7 +2045,7 @@
     if (!state.backseat.active) {
       if (!state.stalled && !state.crosser.active) {
         state.nextBackseatTimer -= dt * (1 + Math.max(0, state.engine.fog - .48) * 2.4);
-        if (state.nextBackseatTimer <= 0 && state.km > 2.14 && !currentStop() && state.km < 9.4) {
+        if (!reserve && state.nextBackseatTimer <= 0 && state.km > 2.14 && !currentStop() && state.km < 9.4) {
           spawnBackseatPassenger();
           state.nextBackseatTimer = (hard ? 17 : 23) + Math.random() * 9;
         }
@@ -2447,6 +2694,8 @@
         boost: 1.2
       };
     }
+
+    drawConvoy(sctx,state.convoy,t);
 
     // 7. SIGNATURE CATCH-22 #1: PENYEBERANG PUTIH
     if (state.crosser.active) {

@@ -826,6 +826,7 @@
     playDollSteps: playDollSteps,
     playBladeScrape: playBladeScrape,
     playStairCreak: playStairCreak,
+    playCeiling: function(){if(pro&&!muted)pro.playFoley('kayu',.52,.48,.68);},
     playLullabyChime: playLullabyChime,
     playDollVocal: playDollVocal,
     triggerVacuumSilence: triggerVacuumSilence,

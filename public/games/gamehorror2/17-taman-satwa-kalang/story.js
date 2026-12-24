@@ -1,9 +1,10 @@
 "use strict";
-const storyAudio = ["sunyi", "kejar", "radio", "gerbang"].map(
+const storyAudio = ["sunyi", "kejar", "radio", "gerbang", "lament"].map(
   (n) => new Audio(n + ".mp3"),
 );
-const [score, pursuit, radioFX, gateFX] = storyAudio;
-score.loop = pursuit.loop = true;
+const [score, pursuit, radioFX, gateFX, lament] = storyAudio;
+score.loop = pursuit.loop = lament.loop = true;
+lament.volume = 0;
 score.volume = 0.28;
 pursuit.volume = 0;
 function effect(a) {
@@ -95,7 +96,7 @@ function resetStory(retry) {
     deaths: 0,
     chapter: 0,
   };
-  score.currentTime = pursuit.currentTime = 0;
+  lament.currentTime = score.currentTime = pursuit.currentTime = 0;
   pursuit.volume = 0;
 }
 function closest(list) {
@@ -105,6 +106,9 @@ function closest(list) {
   );
 }
 function objective() {
+  const g = campaignGoal();
+  if (g) return g;
+  if (run.pin === "east" && !bossActive()) return frontierObjective();
   let remaining = [...pens.values()].filter((b) => !b.done);
   function pen(b) {
     if (!b) return;
@@ -167,17 +171,33 @@ function objective() {
   return [closest(relays.filter((r) => !r.done)), "Relai"];
 }
 const logbook = {
+  1: "“Dik, aku sudah mengunci pintunya. Kalau jerujinya bergetar, berarti ada yang ikut keluar.”",
+  3: "“Dulu kita main petak umpet di sini. Aku masih ingat bunyi langkahmu. Yang itu beda.”",
+  5: "“Dengar dua ketukan itu? Dulu cuma aku yang tahu kodenya. Sekarang semua kandang menjawab.”",
   2: "“Dik, ingat rusa yang kita rawat dulu? Sekarang dia bersiul persis seperti Ayah.”",
   4: "“Kalau aku berubah, cari prosedur pembilasan di Klinik. Pipa itu menghubungkan semua kandang.”",
   6: "Pintu Karantina terbuka. Kartu keluar tertinggal di meja. Masuk dari utara atau selatan.",
 };
+const warningLine =
+  "Dik… jangan menoleh. Kalau kamu bisa dengar suaraku dari belakang, itu bukan aku.";
+function replayRatri(key) {
+  return config.voice && !muted && ratriClips[key]
+    ? '<button class="cassette" data-ratri="' +
+        key +
+        '">◉ RATRI · ' +
+        (config.lang === "en" ? "REPLAY" : "PUTAR ULANG") +
+        "</button>"
+    : "";
+}
 function storyTick(dt, dist) {
   let milestone = count();
   if (milestone > run.chapter) {
     run.chapter = milestone;
     if (logbook[milestone]) {
       effect(radioFX);
-      notify("Radio • " + logbook[milestone], 6);
+      ambience.transmission(milestone);
+      ambience.speak("r" + milestone, true);
+      notify("Radio • " + logbook[milestone], 9);
     }
   }
   if (completed) earn("first");
@@ -207,8 +227,48 @@ function storyTick(dt, dist) {
         !enclosure.done &&
         enclosure.freeze <= 0 &&
         distance(p, enclosure.mob) < 10));
+  if (
+    !run.ratriWarning &&
+    time > 9 &&
+    !danger &&
+    !death &&
+    !hidden &&
+    !enclosure &&
+    !inRide() &&
+    scare <= 0 &&
+    !bossActive() &&
+    !ambience.duck() &&
+    mode === "play"
+  ) {
+    run.ratriWarning = true;
+    notify("Ratri • " + warningLine, 9);
+    ambience.speak("warning");
+  }
   pursuit.volume += ((danger ? 0.38 : 0) - pursuit.volume) * dt * 1.7;
-  score.volume += ((danger ? 0.06 : 0.28) - score.volume) * dt;
+  const memory =
+    !danger &&
+    !bossActive() &&
+    (campaignNight() === -2 ||
+      campaignNight() === 0 ||
+      hidden ||
+      run.rescue ||
+      time % 118 < 28);
+  const tension = danger || bossActive() || scare > 0;
+  const fade = 1 - Math.exp(-dt * (tension ? 3.8 : 0.86));
+  lament.volume +=
+    ((memory ? (ambience.duck() ? 0.1 : 0.42) : 0) - lament.volume) * fade;
+  score.volume +=
+    ((memory ? 0 : danger ? 0.055 : ambience.duck() ? 0.085 : 0.235) -
+      score.volume) *
+    fade;
+  night.volume +=
+    ((hidden || ambience.speaking()
+      ? 0.1
+      : expansionInside(p.x, p.z) || frontierInside(p.x, p.z)
+        ? 0.18
+        : 0.42) -
+      night.volume) *
+    fade;
 }
 function drawNorthMap(c) {
   c.fillStyle = "#172525";
@@ -248,6 +308,7 @@ function photograph() {
     src = renderer.domElement;
   c.width = Math.round(280 * Math.min(1, src.width / src.height));
   c.height = Math.round(280 * Math.min(1, src.height / src.width));
+  ecosystem.frame(clock, true);
   renderer.render(scene, cam);
   c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
   let digit = run.freq[run.photos.size];
@@ -365,6 +426,12 @@ function journal(tab = 0, homeOnly = false) {
         "/15 · Selesaikan seluruh terminal. Gabungkan dengan penyelamatan Ratri dan penawar untuk akhir kelima.",
       completed === 15,
     );
+    html += item(
+      "east",
+      "07 / Sektor Timur",
+      "Lewati pagar timur di jalur utara. Pecahkan tugas di sepuluh lokasi.",
+      run.frontier?.done?.length === 10,
+    );
     if (run.phone || run.rescue)
       html += item(
         "echo",
@@ -380,9 +447,18 @@ function journal(tab = 0, homeOnly = false) {
   } else if (tab === 1) {
     html +=
       "<p><b>01.56 · Pesan suara</b><br>“Dik, ini Ratri. Mereka menukar kartu nama kita dengan nomor kalung. Foto tiga kalung. Putar radio sesuai urutan fotomu.”</p>";
+    if (run.ratriWarning)
+      html +=
+        "<p><b>Ratri</b><br>“" + warningLine + "”</p>" + replayRatri("warning");
     for (let [num, line] of Object.entries(logbook))
       if (count() >= Number(num))
-        html += "<p><b>Relai 0" + num + " / Transmisi</b><br>" + line + "</p>";
+        html +=
+          "<p><b>Relai 0" +
+          num +
+          " / Transmisi</b><br>" +
+          line +
+          "</p>" +
+          replayRatri("r" + num);
     if (evidence)
       html +=
         "<p><b>02.00 · Prosedur 017</b><br>Subjek malam ini adalah petugas shift terakhir. Kabut pembius dialirkan lewat pipa minum. Untuk membilas, tutup sumber obat sebelum membuka air. Buka pembuangan paling akhir.</p>";
@@ -454,7 +530,12 @@ function journal(tab = 0, homeOnly = false) {
     "DIVISI 17",
     homeOnly ? "Prestasi" : "Buku piket",
     html,
-    [["KEMBALI", back]],
+    homeOnly
+      ? [["KEMBALI", back]]
+      : [
+          ["BAB", campaignJournal],
+          ["KEMBALI", back],
+        ],
     back,
   );
   document
@@ -463,6 +544,13 @@ function journal(tab = 0, homeOnly = false) {
       (el, i) =>
         (el.onclick = () =>
           i === 3 ? chronicleJournal() : i === 4 ? bestiary() : journal(i)),
+    );
+  document
+    .querySelectorAll("[data-ratri]")
+    .forEach(
+      (el) =>
+        (el.onclick = () =>
+          ambience.speak(el.dataset.ratri, el.dataset.ratri !== "warning")),
     );
   document.querySelectorAll("button.line").forEach(
     (el, i) =>
@@ -557,6 +645,7 @@ function codePanel(pump, seq = [], err = false) {
   );
 }
 function chooseExit() {
+  if (campaignExit()) return;
   const open = {
     escape: true,
     relay: run.loop,
@@ -751,11 +840,18 @@ function makeDoubles() {
   });
 }
 function beginFilm(id) {
+  keeperEffects(clock, true);
+  tanksFrame(0, true);
+  wildlifeFrame(0, true);
+  splash17.visible = false;
+  adaptView(true);
+  keeperBody.visible = false;
   hideEcho();
   dreadClear();
   clearWeathering();
   chronicleRender(clock, true);
   page("film", "", []);
+  if (config.voice && !muted) ambience.begin();
   $("screen").hidden = $("sound").hidden = true;
   $("film").hidden = false;
   film = { id, t: 0, last: -1 };
@@ -785,8 +881,9 @@ function beginFilm(id) {
       }),
     );
   option(id === "depot" ? "Batal" : "Lewati  ›", skipFilm);
-  score.volume = 0.32;
-  play(score);
+  lament.volume = 0.43;
+  score.volume = 0;
+  play(lament);
   effect(id === "intro" || id === "depot" ? radioFX : gateFX);
   $("shade").style.cssText = "background:transparent;box-shadow:none";
   instrument.visible =
@@ -800,6 +897,8 @@ function beginFilm(id) {
 }
 function skipFilm() {
   if (mode !== "film") return;
+  ambience.stopVoice();
+  if (skipCampaignFilm()) return;
   chronicleFilm("", 0);
   gateScene(0, 0);
   hideEcho();
@@ -812,6 +911,7 @@ function skipFilm() {
     return;
   }
   playingShift = false;
+  if (campaignEnd(film.id)) return;
   let [title, , body] = endings[film.id];
   sheet(
     "AKHIR " +
@@ -843,13 +943,24 @@ function skipFilm() {
 function filmTick(dt) {
   let { id } = film;
   film.t += dt;
-  let index = id === "depot" ? 0 : Math.floor(film.t / 3.6),
+  const lengthOf = (name) =>
+    config.voice && !muted && ratriClips[name]
+      ? Math.max(3.6, ratriClips[name].length + 0.45)
+      : 3.6;
+  let index = 0,
+    elapsed = film.t,
     name = cuts[id][index];
+  while (id !== "depot" && name && elapsed >= lengthOf(name)) {
+    elapsed -= lengthOf(name);
+    name = cuts[id][++index];
+  }
   if (!name) return skipFilm();
   let a = shots[name],
-    u = reduce ? 0.5 : (film.t / 3.6) % 1;
+    u = reduce ? 0.5 : (elapsed / lengthOf(name)) % 1;
   if (film.last !== index) {
     film.last = index;
+    ambience.speak(name);
+    lament.volume = ambience.speaking() ? 0.1 : 0.43;
     $("reel").textContent =
       "KALANG   /   017     •     " +
       (id === "intro" ? "REKAMAN" : id === "depot" ? "PERON 03" : "EPILOG") +
@@ -898,6 +1009,7 @@ function filmTick(dt) {
     gateScene(reduce ? 1 : t, t * (id === "dawn" ? 1 : 0.62));
   }
   chronicleFilm(name, u);
+  campaignFilm(name, u);
   renderer.render(scene, cam);
 }
 

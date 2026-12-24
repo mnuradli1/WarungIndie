@@ -915,14 +915,113 @@
       window.HospitalAudio.playPagingChime();
     }
   });
+  // The two empty beds have their own legal paths through the same tile grid.
+  // A brake locks one permanently. If it reaches the player, the nurse hears it.
+  function resetWard(){
+    player.wardBeds=[[4,10],[10,5]].map(function(cr,i){
+      return {x:(cr[0]+.5)*TILE,y:(cr[1]+.5)*TILE,angle:Math.PI,number:i+1,
+        go:i?9:1.7,locked:false,hit:false,turn:0,repath:0,path:[],warning:false};
+    });
+    player.wardVoiced=false;
+    player.braked=0;player.collisions=0;player.drag=0;
+  }
+  function updateWard(dt){
+    if(!player.wardVoiced&&elapsedTime>1.2){
+      player.wardVoiced=true;
+      window.Malam?.voice?.();
+    }
+    player.drag=Math.max(0,player.drag-dt);
+    for(var bed of player.wardBeds){
+      if(bed.locked||bed.hit||elapsedTime<bed.go||player.hiding)continue;
+      var range=dist(player.x,player.y,bed.x,bed.y);
+      var sight=range<165&&hasLineOfSight(bed.x,bed.y,player.x,player.y);
+      if(!bed.warning&&range<122){
+        bed.warning=true;
+        window.HospitalAudio.playGurneySqueak(bed.x>player.x?.7:-.7);
+        showToast('Ranjang kosong ikut bergerak. Saat mendekat, tekan REM RODA.',true,3.4);
+      }
+      if(sight&&range<17){
+        bed.hit=true;player.collisions++;
+        player.drag=1.65;
+        flashBoost=.26;
+        window.HospitalAudio.playGurneySqueak(0);
+        alertMonsterAt(bed.x,bed.y,false);
+        showToast('Roda menghantam kakimu. Dia dengar benturannya.',true,2.6);
+        continue;
+      }
+      if((bed.repath-=dt)<=0){
+        bed.repath=.52;
+        bed.path=computePath(bed.x,bed.y,player.x,player.y);
+      }
+      while(bed.path.length&&dist(bed.x,bed.y,bed.path[0].x,bed.path[0].y)<2)bed.path.shift();
+      var target=sight&&range<48?player:bed.path[0];
+      if(!target)continue;
+      var aim=Math.atan2(target.y-bed.y,target.x-bed.x);
+      var watched=sight&&!isSightJackHeld&&Math.abs(normalizeAngle(aim+Math.PI-player.angle))<.85;
+      var speed=watched?17:isSightJackHeld?73:48;
+      if(player.plus)speed*=1.12;
+      var roll=Math.min(speed*dt,dist(bed.x,bed.y,target.x,target.y));
+      bed.x+=Math.cos(aim)*roll;bed.y+=Math.sin(aim)*roll;
+      bed.turn+=roll*.36;
+      bed.angle=lerpAngle(bed.angle,aim,Math.min(1,dt*8));
+    }
+  }
+  function drawWard(sc){
+    for(var bed of player.wardBeds){
+      if(Math.abs(camera.x+VIEW_W*.5-bed.x)>VIEW_W*.5+28||Math.abs(camera.y+VIEW_H*.5-bed.y)>VIEW_H*.5+28)continue;
+      sc.save();sc.translate(bed.x,bed.y);sc.rotate(bed.angle);
+      sc.fillStyle='rgba(0,0,0,.66)';sc.fillRect(-20,-10,42,25);
+      for(var side of [-1,1]){
+        for(var wheel of [-1,1]){
+          sc.fillStyle='#202326';sc.fillRect(wheel*14-3,side*12-1.5,6,3);
+          sc.fillStyle='#93958c';sc.fillRect(wheel*14+Math.sin(bed.turn)*2,side*12-1,1,2);
+        }
+      }
+      var sheet=sc.createLinearGradient(0,-10,0,10);
+      sheet.addColorStop(0,'#3f4942');sheet.addColorStop(.22,'#b4b5a2');
+      sheet.addColorStop(.69,'#898d7c');sheet.addColorStop(1,'#42433d');
+      sc.fillStyle=sheet;sc.fillRect(-18,-10,36,20);
+      sc.fillStyle='#bdbeaa';sc.fillRect(-17,-8,9,15);
+      sc.strokeStyle='#52564f';sc.lineWidth=.7;
+      for(var crease=0;crease<4;crease++){
+        sc.beginPath();sc.moveTo(-5+crease*5,-9);
+        sc.quadraticCurveTo(-8+crease*5,0,-2+crease*5,9);sc.stroke();
+      }
+      sc.strokeStyle=bed.locked?'#79dbb8':bed.hit?'#9d4234':'#d3c79e';sc.lineWidth=1.15;
+      sc.strokeRect(-19,-11,38,22);
+      sc.lineWidth=.68;sc.strokeStyle='#666757';sc.strokeRect(-16.5,-7.4,8,14);
+      sc.fillStyle='#dad7c2';sc.fillRect(-15,-6,5,.7);
+      for(var rail of [-1,1]){
+        sc.fillStyle='#515349';sc.fillRect(-9,rail*10,19,1);
+        sc.fillStyle='#dcdbc1';sc.fillRect(-9,rail*10-.6,19,.64);
+        for(var pin=-8;pin<11;pin+=6)sc.fillRect(pin,rail*10-1,.8,3);
+      }
+      sc.fillStyle='#63281d';
+      for(var spot=0;spot<13;spot++)sc.fillRect(-7+spot*.81,3+Math.sin(spot*4)*1.6,spot%4===1?2:.7,1.2);
+      if(!bed.hit&&!bed.locked){
+        // An empty IV line whips behind the rail. Fingers fold down from underneath.
+        var sway=Math.sin(bed.turn*.24)*3;
+        sc.strokeStyle='#aaad9a';sc.lineWidth=.8;sc.beginPath();
+        sc.moveTo(-17,9);sc.bezierCurveTo(-30,10+sway,-12,16,-8,13);sc.stroke();
+        for(var digit=0;digit<4;digit++){
+          var curl=Math.cos(bed.turn*.15+digit)*1.2;
+          sc.strokeStyle='#aa9481';sc.lineWidth=1.4;sc.beginPath();
+          sc.moveTo(11-digit*2,11);sc.lineTo(10-digit*2,8);sc.lineTo(9-digit*2+curl,6);sc.stroke();
+        }
+      }
+      sc.restore();
+    }
+  }
   function resetGame() {
     window.Malam?.begin();
+    chapter.reset();
     monster.nightmare=!!window.Malam?.nightmare;
     player.plus=!!window.Malam?.plus;
     player.order=[[1,3,2],[3,1,2],[2,3,1],[2,1,3],[3,2,1]][Math.floor(Math.random()*5)];
     Object.assign(monster,{feint:null,feintCooldown:0,feints:0,evaded:0,visit:null});
     monster.profile=watchers[Math.floor(Math.random()*watchers.length)];
     parseMap();
+    resetWard();
     [[2,15],[17,5]].forEach(function(cell){
       hidingSpots.push({c:cell[0],r:cell[1],x:(cell[0]+.5)*TILE,y:(cell[1]+.5)*TILE,cart:true});
     });
@@ -1227,6 +1326,9 @@
     }
     if(monster.evaded)vNoteBody+=' Di rekaman terakhir dia masih mengawasi tikungan tempatmu menghilang.';
     else if(monster.feints)vNoteBody+=' Di setiap foto dia membelakangimu. Matanya terlihat di kaca lemari obat.';
+    vNoteBody+=chapter.result;
+    if(player.braked)vNoteBody+=' Gelang itu milik pasien bayinya Ibu. Tanggalnya sama dengan tanggal lahirmu.';
+    else if(player.collisions)vNoteBody+=' Saat pintu terbuka, suara roda masih mengikutimu.';
     dom.victoryNoteBody.textContent = vNoteBody;
 
     // Render replayable ending chips
@@ -1341,6 +1443,13 @@
       }
     }
 
+    for(var bed of player.wardBeds){
+      if(!bed.locked&&!bed.hit&&elapsedTime>=bed.go&&dist(player.x,player.y,bed.x,bed.y)<62&&hasLineOfSight(player.x,player.y,bed.x,bed.y)){
+        currentPrompt={key:'brake'+bed.number,type:'brake',target:bed,icon:ACTION_SVGS.hide,
+          label:'REM RODA',sub:'hentikan ranjang',style:'ready-amber'};
+        return;
+      }
+    }
     if (!elevatorUnlocked && dist(player.x, player.y, elevatorPos.x, elevatorPos.y) < 38) {
       currentPrompt = {
         key: 'locked_' + runFusesDone,
@@ -1386,6 +1495,13 @@
     if (mode !== 'playing' || isSightJackHeld) return;
     evaluateContextualAction();
     if (!currentPrompt) return;
+    if(currentPrompt.type==='brake'){
+      currentPrompt.target.locked=true;
+      player.braked++;player.reverseCharge=true;
+      window.HospitalAudio.playHideToggle(true);
+      showToast('Roda terkunci. Di bawah kasurnya ada gelang namamu. Tautan terisi.',false,3);
+      return;
+    }
     if(currentPrompt.type==='stairs') {
       if(canTakeStairs())triggerVictory('stairs');
       else showToast('Kunci cadangan dijepit di map. Cari '+(monster.nightmare?3:2)+' map dan nyalakan dua sekring.',false,4);
@@ -1452,6 +1568,8 @@
     if(monster.feint){monster.evaded++;stopFeign();}
     player.reverseCharge = false;
     monster.stunnedFor = Math.max(1.8, (hardMode ? 3.5 : 4.5) - player.reverseCount*.8);
+    var familiarity=chapter.track('reverse');
+    if(familiarity>=3||chapter.haunted)monster.stunnedFor=Math.max(1.6,monster.stunnedFor-.55);
     player.reverseCount++;
     monster.state = 'INVESTIGATE';
     monster.waitTimer = 0;
@@ -1461,7 +1579,7 @@
     monster.linkSenseBoost = 0;
     sightJackHeat = .67;
     window.HospitalAudio.haptic([25,40,25],'sm');
-    showToast('tautan berbalik. dia kehilangan jejakmu. lari sebelum matanya pulih!',false,2.4);
+    showToast(chapter.haunted?'Ketukan Pak Idris membangunkannya lebih cepat. Lari!':familiarity>=3?'Dia hafal kapan matamu menutup. Kali ini dia pulih lebih cepat.':'Tautan berbalik. Dia kehilangan jejakmu. Lari sebelum matanya pulih!',false,2.4);
   }
 
   function setSightJackActive(active, cancelled) {
@@ -1505,6 +1623,7 @@
   // =========================================================================
   function update(dt) {
     elapsedTime += dt;
+    updateWard(dt);
     if(monster.visit&&(monster.visit.life-=dt)<=0)monster.visit=null;
     if (graceTimer > 0) graceTimer = Math.max(0, graceTimer - dt);
     if (toastTimer > 0) {
@@ -1553,7 +1672,7 @@
         var clampedMag = Math.min(1, mag);
         var nx = moveX / mag;
         var ny = moveY / mag;
-        var speed = 108 * clampedMag;
+        var speed = 108 * clampedMag * (player.drag>0?.64:1);
         moveWithCollision(player, nx * speed * dt, ny * speed * dt);
 
         var targetAng = Math.atan2(ny, nx);
@@ -2136,6 +2255,7 @@
       }
       sc.restore();
     }
+    drawWard(sc);
     // 3. Fuse Boxes (Sekring) + Emissive tracking
     var emissiveBoxes = [];
     for (var fi = 0; fi < fuses.length; fi++) {
@@ -2626,6 +2746,10 @@
       }
     }
 
+    for(var rolling of player.wardBeds){
+      var rd=dist(monster.x,monster.y,rolling.x,rolling.y);
+      if(rd<maxViewDist&&rd>18)sprites.push({type:'bed',x:rolling.x,y:rolling.y,dist:rd});
+    }
     var dP = dist(monster.x, monster.y, player.x, player.y);
     if (dP < maxViewDist && dP > 8) {
       sprites.push({ type: 'player', x: player.x, y: player.y, dist: dP });
@@ -2948,7 +3072,55 @@
     }
   }
 
+  // Director’s Cut pauses the simulation until the investigation resolves.
+  var chapter=window.MalamInvestigation('Lantai bawah • ranjang tambahan','#b7c597',function nursery(r){
+    var id=Math.random()<.5?'17':'71',tag=false,notes=false,load=5;
+    var support=id==='17'?2:1;
+    var lines=['Lampu','Monitor','Pompa'], watts=[1,2,2], live=[true,true,true];
+    function art(){
+      return '<path d="M0 135L70 31h180l70 104M70 31V0m180 31V0M0 98h320" fill="none"/>'+
+        '<path d="M55 91Q96 33 139 64L247 88V104H55zM63 104v26M234 104v26"/>'+
+        '<path class="pulse" d="M71 83Q69 62 89 63Q97 52 101 67L125 75M130 85l21-15M171 90l16-14" fill="none"/>'+
+        lines.map((line,i)=>'<g transform="translate('+(93+50*i)+' 6)"><rect width="39" height="34"/><path stroke-width="5" stroke="'+(live[i]?'#97bd91':'#562429')+'" d="M7 8h25"/><text x="10" y="27">'+watts[i]+' A</text></g>').join('');
+    }
+    function desk(){
+      r.room('Ruang pemulihan',art(),r.haunted?'Di radio, Pak Idris memohon agar pompa dimatikan. Bayu mencengkeram selang di dadanya.':'“Mas, ibu saya udah di bawah, ya?” Bayu tak bisa melihat siapa yang berdiri di samping ranjangnya.',
+        'Listrik cadangan 3 A. Cari identitas dan instruksi pemindahan.',
+        [['tag','Cek gelang pasien',()=>{tag=true;visit('Gelang kanan','Gelang baru tertulis BAYU • '+id+'. Di bawahnya ada gelang lama dengan namaku.');}],
+         ['file','Masuk ruang arsip',()=>{notes=true;visit('Arsip tindakan','Instruksi dokter untuk pasien '+id+' masih basah. “Jaga '+lines[support].toLowerCase()+'. Terangi tangga. Lepas '+lines[3-support].toLowerCase()+' saat pindah.” Pasien lain harus tetap dipantau.');}],
+         ['panel','Panel listrik',()=>panel()]]);
+    }
+    function visit(where,msg){r.room(where,art(),msg,'Daya lampu 1 A • monitor 2 A • pompa 2 A.',[['desk','Kembali',desk]]);}
+    function panel(msg){
+      if(!notes||!tag)return visit('Panel terkunci','Kunci panel dijepit di arsip. Cocokkan dulu dengan nomor gelang pasien.');
+      var actions=lines.map((name,i)=>['c'+i,(live[i]?'Putus ':'Sambung ')+name+' '+watts[i]+' A',()=>{live[i]=!live[i];load+=live[i]?watts[i]:-watts[i];panel();}]);
+      actions.push(['test','Uji cadangan',()=>{
+        if(load>3){r.damaged=true;live.fill(false);load=0;panel('Pemutus meletup. Ketiga jalur mati. “Saya masih di sini, Mas.”');}
+        else if(!live[0]||!live[support])panel('“Saya nggak bisa turun begini.” Bayu butuh '+lines[support].toLowerCase()+' dan lampu tangga.');
+        else r.room('Tangga servis',art(),'Pintu kebakaran dirantai dari luar. Kalau rantai diputus, Suster juga bisa lewat.',
+          'Selamatkan Bayu dan tinggalkan jejak panas, atau gunakan daya untuk mengisi tautanmu.',
+          [['save','Potong rantai',()=>r.finish(true,'Bayu turun dengan ibunya. Lewat mata Suster kau melihat mereka berdua masuk ke taksi.','chain')],
+           ['leave','Alihkan daya',()=>r.finish(false,'Monitor Bayu masih menyala. Garisnya datar sejak kau menaiki lift.')]]);
+      }]);
+      r.room('Pemindah beban',art(),msg||'Label baru menyuruhku memutus '+lines[support].toLowerCase()+'. Tulisan tangannya sama dengan tulisan di kuku Suster.',
+        'Pasien '+id+' • lampu dan '+lines[support].toLowerCase()+' harus hidup • '+load+' / 3 A',actions);
+    }
+    desk();
+  },function(saved,r){
+    if(saved){
+      monster.linkSenseBoost=r.damaged?4:2.5;
+      sightJackHeat=Math.max(sightJackHeat,.38);
+      showToast('Bayu lolos. Rantai putus. Suster bisa menciummu lebih jauh.',true,3.5);
+    }else{
+      player.reverseCharge=true;sightJackHeat=0;
+      showToast('Tautan terisi. Satu monitor berhenti berbunyi.',false,3.5);
+    }
+  });
   function loop(now) {
+    if(chapter.active||chapter.cut&&!chapter.done&&(mode==='playing'&&fuses.some(f=>f.fixed)&&!isSightJackHeld)){
+      if(!chapter.active){releaseHeldInputs();chapter.enter();}
+      rafId = requestAnimationFrame(loop);return;
+    }
     if (window.Malam?.frame && !window.Malam.frame(now)) { rafId = requestAnimationFrame(loop); return; }
     if (!lastFrameTime) lastFrameTime = now;
     var dt = Math.min(0.05, Math.max(0, (now - lastFrameTime) / 1000));

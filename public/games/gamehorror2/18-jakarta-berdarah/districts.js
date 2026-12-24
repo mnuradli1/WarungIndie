@@ -82,8 +82,8 @@ function furnishedBlock(root, site) {
   part(tile, 0, 0.13, 0, 24, 0.05, 24, false);
   part(0x202728, 0, 4.82, 0, 24, 0.35, 24, false);
   for (let i = -11; i < 12; i++) {
-    part(0x282d2b, i, 0.159, 0, 0.021, 0.003, 24, false);
-    part(0x282d2b, 0, 0.159, i, 24, 0.003, 0.021, false);
+    flat(p, 0x282d2b, i, 0.161, 0, 0.021, 24);
+    flat(p, 0x282d2b, 0, 0.161, i, 24, 0.021);
   }
   for (let side of [-1, 1]) {
     for (let axis of [0, 1]) {
@@ -144,11 +144,29 @@ function furnishedBlock(root, site) {
   else depots.push({ x: x + 7, z });
 }
 function roomAt(x, z) {
-  return shopAt(x,z);
+  return shopAt(x, z);
+}
+// Furniture only appears through a doorway. Keep a small margin for the jambs.
+const doorwayBounds = new THREE.Box3();
+function shopInView(b, p) {
+  const dx = p.x - b.x,
+    dz = p.z - b.z;
+  if (Math.abs(dx) >= 26 || Math.abs(dz) >= 26) return false;
+  if (Math.abs(dx) < 12.6 && Math.abs(dz) < 12.6) return true;
+  const sees = (x, z, w, d) => {
+    doorwayBounds.min.set(x - w, 0, z - d);
+    doorwayBounds.max.set(x + w, 3.6, z + d);
+    return cityFrustum.intersectsBox(doorwayBounds);
+  };
+  return (
+    (Math.abs(dx) >= 11.6 && sees(b.x + 12 * Math.sign(dx), b.z, 0.4, 2.5)) ||
+    (Math.abs(dz) >= 11.6 && sees(b.x, b.z + 12 * Math.sign(dz), 2.5, 0.4))
+  );
 }
 function sceneDetail(t, p) {
-  let room = roomAt(p.x, p.z);
- for(const b of buildings)if(b.props)b.props.visible=Math.abs(p.x-b.x)<26&&Math.abs(p.z-b.z)<26;
+  let room = p.y >= 4 ? null : roomAt(p.x, p.z);
+  for (const b of buildings) if (b.props) b.props.visible = shopInView(b, p);
+  spinFans(t, p.blackout);
   p.room = room;
   rainMesh.visible = !room;
   if (room) {
@@ -159,7 +177,7 @@ function sceneDetail(t, p) {
   } else indoorLamp.intensity = 0;
   let nearest = 14;
   for (let e of enemies) if (!e.dead) nearest = Math.min(nearest, Math.hypot(e.x - p.x, e.z - p.z));
-  torch.intensity = clamp(nearest * nearest * 3.55, 12, 97);
+  torch.intensity = p.hiding ? 0 : clamp(nearest * nearest * 3.55, 12, 97);
   torch.angle += clamp((5 - nearest) * 0.073, 0, 0.28);
 }
 // Hysteresis keeps the back buffer stable under transient load.
@@ -167,10 +185,10 @@ function adjustResolution(ms) {
   if (!mobile || ms > 250) return;
   perfSum += ms;
   // React to sustained slow frames sooner. Require a longer run of fast frames to upscale.
-  if(++perfTimer<36 || (perfTimer<90 && perfSum/perfTimer<33))return;
+  if (++perfTimer < 36 || (perfTimer < 90 && perfSum / perfTimer < 33)) return;
   let avg = perfSum / perfTimer,
     prior = autoResolution;
-  if (avg > 32) autoResolution = Math.max(0.68, prior - (avg>46?.16:.10));
+  if (avg > 32) autoResolution = Math.max(0.68, prior - (avg > 46 ? 0.16 : 0.1));
   if (avg < 20) autoResolution = Math.min(1, prior + 0.06);
   perfTimer = perfSum = 0;
   if (prior !== autoResolution) resize();

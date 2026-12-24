@@ -1232,10 +1232,129 @@
     }
     if(e.rare)falseReturn(true);
   });
+  // The muster is a vision on the sonar screen. Bake all twelve ranks once,
+  // then reveal with a circular sweep. A second return turns them toward you.
+  var musterImages=[];
+  function bakeRanks(front){
+    var canvas=document.createElement('canvas');
+    canvas.width=CANVAS_W;canvas.height=370;
+    var g=canvas.getContext('2d');
+    var shade=g.createLinearGradient(0,0,0,370);
+    shade.addColorStop(0,'#030607');shade.addColorStop(.4,'#23373a');shade.addColorStop(1,'#080d0f');
+    g.fillStyle=shade;g.fillRect(0,0,220,370);
+    for(var i=0;i<15;i++){
+      var k=i/14, y=40+k*226;
+      g.fillStyle='rgba(129,176,175,.13)';g.fillRect(0,y+12,220,.75);
+      for(var j=0;j<18;j++){
+        var seed=(i*29+j*13)%31;
+        g.save();
+        g.translate(8+j*11.8+(i%2)*4,y+Math.sin(seed*1.31)*2);
+        g.scale(.55+.38*k,.62+.62*k);
+        g.rotate((seed%5-2)*.037);
+        g.fillStyle='#080f10';
+        g.beginPath();g.ellipse(0,-7,3.5,4.6,.13,0,6.29);g.fill();
+        g.beginPath();g.moveTo(-1,-4);g.lineTo(-5,-1);g.lineTo(-4,11);
+        g.lineTo(4,11);g.lineTo(5,-1);g.lineTo(1,-4);g.fill();
+        g.strokeStyle=seed%4?'#557373':'#837761';g.lineWidth=.78;
+        g.beginPath();g.moveTo(-2.5,-6);g.lineTo(-1,-4);g.lineTo(-5,-1);g.lineTo(-5.5,8);g.stroke();
+        g.fillStyle='#11181a';g.fillRect(-3,8,2.5,12);g.fillRect(1,8,2.6,11);
+        if(front){
+          g.fillStyle='#6f7569';g.beginPath();g.ellipse(0,-7,2.8,3.6,0,0,6.29);g.fill();
+          g.fillStyle='#291418';g.fillRect(-2,-8,4,1.2);g.fillRect(-1,-6,2,2);
+        }
+        g.restore();
+      }
+    }
+    return canvas;
+  }
+  function startMuster(){
+    var m=player.muster;
+    if(m.seen)return;
+    m.seen=m.active=true;
+    if(!musterImages[0]){musterImages=[bakeRanks(false),bakeRanks(true)];}
+    setWhisper('Ada ratusan orang di sini. Diam dan tahan napas sampai barisan mereka lewat.', 'alert',4.3);
+    window.BunkerAudio?.playIronGroan(-.45,.55);
+  }
+  function disturbRanks(){
+    var m=player.muster;
+    if(!m?.active||m.turned||m.age<.6)return;
+    m.turned=true;m.reveal=m.age;
+    m.silence=0;
+    notifyPredatorNoise(player.x,player.y,475,3,'Kau membuat mereka semua menoleh.','sonar');
+    setWhisper('Mereka menoleh bersama. Jangan bersuara. Tahan napas dan berhenti.', 'alert',3.6);
+  }
+  function march(dt){
+    var m=player.muster;
+    if(!m.voiced&&elapsedSec>1.2){m.voiced=true;window.Malam?.voice?.();}
+    if(!m.seen&&elapsedSec>6.2){
+      emitWave(player.x,player.y,235,215,68,'sonar',.8);
+      startMuster();
+    }
+    if(!m.active)return;
+    m.age+=dt;
+    if(m.age>.9&&player.sneaking&&!player.moving)m.silence+=dt;
+    else m.silence=Math.max(0,m.silence-2*dt);
+    if(m.age>2.9&&player.moving&&!player.sneaking)disturbRanks();
+    if(m.silence>=(player.plus?2.2:1.55)){
+      m.active=false;m.passed=true;
+      player.mimic=null;player.metalPing=3.1;player.breath=1;
+      setWhisper('Seseorang di baris paling belakang menunjuk ke arah kunci.', 'good',3.6);
+    }else if(m.age>6.5){
+      m.active=false;
+      player.metalPing=0;
+      setWhisper('Satu pasang kaki terlepas dari barisan. Langkahnya mengikuti langkahmu.', 'alert',3.5);
+      notifyPredatorNoise(player.x,player.y,365,2,'Orang terakhir dalam barisan memanggilnya.','step');
+    }
+  }
+  function drawMuster(g){
+    var m=player.muster;
+    if(!m?.active)return;
+    g.save();
+    g.translate(0,CANVAS_H*.47-163);
+    g.beginPath();g.arc(110,175,Math.min(246,m.age*165),0,6.29);g.clip();
+    g.globalAlpha=.86*Math.min(1,(6.6-m.age)*2);
+    g.drawImage(musterImages[0],0,0);
+    if(m.turned){
+      var cut=Math.min(370,(m.age-m.reveal)*315);
+      if(cut>1)g.drawImage(musterImages[1],0,0,220,cut,0,0,220,cut);
+    }
+    // The figure nearest the drain is the only one able to reach through.
+    var turn=m.turned?Math.min(1,(m.age-m.reveal)*1.6):0;
+    g.translate(109,271-turn*28);
+    g.scale(1+turn*.36,1+turn*.36);
+    g.fillStyle='#080c0c';g.beginPath();g.moveTo(-34,74);g.lineTo(-26,3);
+    g.quadraticCurveTo(0,-17,26,3);g.lineTo(34,74);g.fill();
+    g.strokeStyle='#425450';g.lineWidth=1;
+    g.beginPath();g.moveTo(-26,4);g.quadraticCurveTo(-6,-17,26,3);g.stroke();
+    g.strokeStyle='#293632';
+    for(var pleat=-3;pleat<=3;pleat++){
+      g.beginPath();g.moveTo(pleat*5,3);g.quadraticCurveTo(pleat*8,23,pleat*6+2,70);g.stroke();
+    }
+    g.save();g.rotate(turn*.34);
+    var face=corpseSprites[turn>.5?1:0];
+    if(turn&&face)g.drawImage(face,-21,-43,42,50);
+    else {g.fillStyle='#0a1010';g.beginPath();g.ellipse(0,-17,13,18,.18,0,6.29);g.fill();}
+    g.restore();
+    for(var side of [-1,1]){
+      g.save();g.scale(side,1);g.lineCap='round';
+      g.beginPath();g.moveTo(21,4);g.lineTo(33+8*turn,28-8*turn);g.lineTo(31,56-turn*75);
+      g.strokeStyle='#0b1110';g.lineWidth=10;g.stroke();g.strokeStyle='#38433d';g.lineWidth=6;g.stroke();
+      g.strokeStyle='#848375';g.lineWidth=.95;g.stroke();
+      g.fillStyle='#54564c';g.beginPath();g.ellipse(31,56-turn*75,4.5,5,.16,0,6.29);g.fill();
+      g.strokeStyle='#747664';
+      for(var j=0;j<5;j++){
+        g.beginPath();g.moveTo(31,56-turn*75);g.lineTo(27+j*2,61-turn*89);
+        g.lineTo(26+j*2.5,65-turn*(96+Math.sin(j)));g.lineWidth=1.45;g.stroke();
+      }
+      g.restore();
+    }
+    g.restore();
+  }
   function triggerClapQuiet() {
     if (gameState !== 'playing') return;
     if (player.clapCd > 0) return;
 
+    disturbRanks();
     player.loudHabit=0;
     if(player.mimic){
       player.checked++;
@@ -1259,7 +1378,7 @@
     }
 
     notifyPredatorNoise(
-      player.x, player.y, 132, 1,
+      player.x, player.y, chapter.track('claps')>=6?184:132, 1,
       'tepukan pelanmu terdengar karena ia sudah berada tepat di lorong yang sama.',
       'clap'
     );
@@ -1270,10 +1389,16 @@
     if (gameState !== 'playing') return;
     if (player.sonarCd > 0) return;
 
+    if(player.muster.active)disturbRanks();else startMuster();
     loudEchoCount++;
     player.metalPing = 3.8;
     player.loudHabit++;
-    falseReturn(false);
+    var echoes=chapter.track('sonar');
+    falseReturn(echoes>=3||chapter.haunted);
+    if(player.mimic&&(echoes>=3||chapter.haunted)){
+      player.mimic.delay=.46;
+      setWhisper(chapter.haunted?'Bayu memanggil dari bangsal. Tak ada bangsal di sini. Tepuk untuk memeriksa.':'Ia hafal teriakanmu. Tepuk pelan untuk memisahkan suara asli.', 'alert',3);
+    }
     player.sonarCd = hardMode ? 2.0 : 1.65;
     var radius = hardMode ? 270 : 300;
     emitWave(player.x, player.y, radius, 265, 108, 'sonar', 1.15);
@@ -1458,6 +1583,7 @@
     var label=(lineCount>=2 ? 'PEMBURU' : 'TEL '+next.tag)+'  '+direction+' • '+
       Math.max(1,Math.round(Math.hypot(dx,dy)/14))+' M';
     var text='JALUR '+lineCount+(lineCount<2?'/2':'')+'  /  '+label;
+    if(player.muster.active)text='DIAM • TAHAN NAPAS '+Math.floor(100*player.muster.silence/(player.plus?2.2:1.55))+'%';
     if (wireReading.textContent!==text) wireReading.textContent=text;
   }
 
@@ -1567,6 +1693,7 @@
   }
   function setupRun() {
     window.Malam?.begin();
+    chapter.reset();
     Object.assign(player,{drained:false,echoReply:null,tide:Math.floor(Math.random()*2),floor:'',nightmare:!!window.Malam?.nightmare});
     resetPhones();
     clearPoints();
@@ -1607,6 +1734,7 @@
     player.gaspedCooldown = 0;
     player.keys = 0;
     player.silentKeys = 0;
+    player.muster={seen:false,active:false,age:0,silence:0,turned:false,passed:false,voiced:false};
     player.metalPing = 0;
     Object.assign(player,{plus:!!window.Malam?.plus,mimic:null,loudHabit:0,checked:0,tricked:0});
     player.maxPebbles = hardMode ? 2 : 3;
@@ -1816,6 +1944,7 @@
       player.stepTimer = 0.12;
     }
 
+    march(dt);
     // Collect Keys
     for (var k = 0; k < keysList.length; k++) {
       var key = keysList[k];
@@ -2501,6 +2630,9 @@
       vicDesc.textContent = 'daun pintu baja menutup keras tepat saat cakaran menyambar dari balik gelap. kamu selamat keluar dari sektor empat — meski di dalam sana, masih ada catatan 1942 yang belum sempat kamu baca.';
     }
 
+    vicDesc.textContent+=chapter.result;
+    if(player.muster.passed)vicDesc.textContent+=' Di daftar hadir 1942 ada 270 nama. Satu nama lagi sudah dihapus dengan jempol basah.';
+    else if(player.muster.turned)vicDesc.textContent+=' Setiap kali kau berbalik, semua wajah di foto rombongan itu ikut menoleh.';
     if(player.checked)vicDesc.textContent+=' Di saku, gigi-gigi kuningan berdenting bersamaan. Dari balik pintu, ada yang mencoba menirukannya lagi.';
     else if(player.tricked)vicDesc.textContent+=' Sepanjang perjalanan pulang, tiap langkahmu masih terdengar dua kali.';
     if (lineCount >= 2) vicDesc.textContent += ' di luar, operator akhirnya menjawab. titik pemburu kini ikut bergerak di belakangmu.';
@@ -2599,6 +2731,7 @@
     sctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
     sctx.restore();
 
+    if(gameState==='playing')drawMuster(sctx);
     // 3. World-Space Overlays (Waves, Crisp Contour Points, Keys, Notes, Uncanny Echo Apparitions, Player)
     sctx.save();
     sctx.scale(WORLD_SCALE, WORLD_SCALE);
@@ -3002,7 +3135,55 @@
   }
 
   // ================= MAIN LOOP (STRICT dt <= 0.05) =================
+  // Director’s Cut pauses the simulation until the investigation resolves.
+  var chapter=window.MalamInvestigation('Cabang timur • pos ukur','#8ac4bc',function sluice(r){
+    var a=1,b=2,target=Math.random()<.5?4:5,read=false,lit=false;
+    function art(){
+      return '<path d="M0 30H98V4H15v138m166 0V5h65v26h74M0 103h320" fill="none" stroke-width="6"/>'+
+        [a,b].map((v,i)=>'<g transform="translate('+(87+i*142)+' 0)"><rect x="-34" y="16" width="68" height="106" rx="17"/><rect class="pulse" x="-26" y="'+(108-v*15)+'" width="52" height="'+(v*15)+'" fill="#245657"/><text x="-14" y="42">'+(i?'B':'A')+' '+v+'</text></g>').join('')+
+        '<path d="M120 78h78M120 86h78"/><circle cx="159" cy="82" r="14"/><path d="M147 78l24 8m-8-16l-8 24"/>';
+    }
+    function station(){
+      r.room('Cabang timur • pintu air',art(),r.haunted?'Dari pipa, Bayu menyebut nomor ranjang. Mana mungkin bangsal terhubung ke sini?':'“Mas, bisa dengar saya? Ini Idris. Air sudah sampai leher.” Suara juru ukur itu masuk lewat pipa udara.',
+        read?'Target A '+target+' • B '+(6-target):'Baca tinggi air pada dinding. Verifikasi lewat pipa sebelum menyalakan pompa.',
+        [['wall','Turun ke bak ukur',wall],['pipe','Dengar pipa',pipe],['pump','Rumah pompa',()=>pump()]]);
+    }
+    function wall(){
+      read=true;
+      r.room('Bak ukur 1942',art(), 'Ada garis baru setinggi dagu, ditulis dengan oli. “Kalau meter B ditambah A bukan enam, pintu bisa jebol.”',
+        'Batas aman A '+target+' • Jumlah kedua meter 6.',[['back','Naik tangga',station]]);
+    }
+    function pipe(){
+      lit=true;
+      r.room('Pipa udara',art(),'“Buka dua-duanya!” Lalu tiga ketukan. Pak Idris berbisik, “Jangan. Yang barusan bukan suara saya. B cukup '+(6-target)+'.”',
+        'Meter B '+(6-target)+' • Katup pindah memindahkan satu takaran B ke A.',
+        [['back','Kembali',station]]);
+    }
+    function pump(msg){
+      if(!read||!lit)return r.room('Rumah pompa',art(),'Tuasnya bergetar. Aku belum tahu dua angka aman itu.','Periksa bak ukur dan pipa udara.',[['back','Kembali',station]]);
+      if(a===target&&a+b===6)return r.room('Di balik jeruji',art(),'“Udah turun. Tolong congkel teralinya, Mas.” Di samping Pak Idris ada bayangan serupa yang tak ikut bergerak.',
+        'Mencongkel terali membocorkan posisimu. Mengunci bak memberimu waktu untuk mengisi batu.',
+        [['save','Congkel terali',()=>r.finish(true,'Pak Idris mengembalikan kompasmu di luar. Jarumnya menunjuk ke bawah tanah.','chain')],
+         ['leave','Gembok bak',()=>r.finish(false,'Kau membawa pulang catatan Pak Idris. Halaman terakhirnya basah setiap jam dua.')]]);
+      r.room('Panel pemindah',art(),msg||'Katup isi memompa ke B. Katup pindah mengalirkan B ke A. Meter maksimum lima.',
+        'A '+a+'/'+target+' • B '+b+'/'+(6-target)+' • Jumlah '+(a+b)+'/6',
+        [['fill','Isi B +1',()=>{if(b===5){r.damaged=true;b=0;pump('Pipa bocor. Air B terkuras.');}else{b++;pump();}}],
+        ['shift','B → A',()=>{if(b&&a<5){a++;b--;pump();}else pump('Tak ada ruang untuk mengalirkan air.');}],
+        ['flush','Kuras kedua bak',()=>{a=b=0;pump();}]]);
+    }
+    station();
+  },function(saved,r){
+    if(saved){
+      notifyPredatorNoise(player.x,player.y,r.damaged?440:285,2,'Jeruji patah. Dia mendengar kita.', 'key');
+      player.breath=1;
+      setWhisper('Pak Idris keluar. Pecahan besi berdenting. Menjauh sekarang.', 'alert',3);
+    }else{player.pebbles=player.maxPebbles;setWhisper('Kantong batu Pak Idris sekarang milikmu.','good',3);}
+  });
   function loop(now) {
+    if(chapter.active||chapter.cut&&!chapter.done&&(gameState==='playing'&&player.keys>=1&&!player.muster.active)){
+      if(!chapter.active){resetInputState();chapter.enter();}
+      requestAnimationFrame(loop);return;
+    }
     if (window.Malam?.frame && !window.Malam.frame(now)) { requestAnimationFrame(loop); return; }
     requestAnimationFrame(loop);
 

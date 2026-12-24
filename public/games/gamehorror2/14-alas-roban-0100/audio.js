@@ -98,7 +98,8 @@
 
       ambBedGain = ctx.createGain();
       ambBedGain.gain.value = 1.0;
-      ambBedGain.connect(masterGain);
+      if(global.AntologiMix?.dialogueBed)global.AntologiMix.dialogueBed(ctx,ambBedGain,masterGain);
+      else ambBedGain.connect(masterGain);
 
       noiseBuf = createNoiseBuffer(ctx);
 

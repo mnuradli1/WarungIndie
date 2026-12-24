@@ -58,6 +58,8 @@ function resetField(cp) {
   g.field = {
     quests: s?.quests?.slice() || [0, 0, 0],
     checked: { ...s?.checked },
+    spent: s?.spent?.slice() || [],
+    fuelKills: s?.fuelKills || 0,
     parts: s?.parts || 0,
     coil: !!s?.coil,
     secret: !!s?.secret,
@@ -65,6 +67,7 @@ function resetField(cp) {
     track: s?.track ?? null,
     respawn: s?.respawn || null,
   };
+  resetFuel(g.field.spent);
   g.hunt = null;
   g.generator = 0;
   g.near = null;

@@ -6,7 +6,7 @@ let [night, cry, breath] = audio,
   muted = false;
 audio.push(...storyAudio, ...Object.values(fxBank));
 night.loop = breath.loop = true;
-night.volume = 0.78;
+night.volume = 0.42;
 cry.volume = 0.46;
 breath.volume = 0;
 function play(a) {
@@ -60,6 +60,7 @@ let reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const count = () => relays.filter((a) => a.done).length;
 const title = "<small>TAMAN SATWA</small><h1>KALANG</h1>";
 function page(name, html, buttons) {
+  endMonitor();
   if (playingShift && mode === "play" && !death) saveShift(name === "pause");
   mode = name;
   $("card").className = "";
@@ -117,18 +118,21 @@ function help() {
   sheet(
     "BUKU PENJAGA",
     "Shift malam",
-    "<p><b>Ekspedisi</b> · Masuki enam kandang pilihan dari utara atau selatan. Gunakan UV dan pecahkan puzzle di terminal kuning. <br><b>Klasik dan Teknisi</b> · Aktifkan enam relai merah. Ambil kartu di Karantina, lalu kembali ke gerbang selatan. Hindari Si Tanduk. Jangan berlari dekat Si Perayap. Tatap Ibu Kabut. Sorot anjing hitam dengan UV.<br><br>" +
-      (mobile
-        ? "Geser layar untuk melihat. Dorong stik melewati batas atas untuk lari. Tekan AKSI untuk berinteraksi."
-        : "<b>WASD</b> bergerak · <b>Shift</b> lari · <b>Mouse</b> atau <b>← →</b> menoleh · <b>E</b> berinteraksi · <b>M</b> peta · <b>Esc</b> jeda.") +
-      "<br><br>Arahkan <b>UV " +
-      (mobile ? "" : "[Spasi]") +
-      "</b> ke wajahnya dalam jarak 15 m. Busur merah menunjukkan arah bahaya. Bidik sampai titik ungu lalu tembak UV. Dalam 4 m, UV pulih lebih cepat dan napas bertambah. Sembunyi di loker biru. Buka BUKU (J) untuk melacak misi. FOTO (F) tiga mutan berbeda untuk mencari Ratri. Buka TAS (B) untuk perban, radio, suar dan mode malam. Di loker tahan C atau TAHAN NAPAS.</p>",
+    config.lang === "en"
+      ? "<p>Enter any six enclosures through the green gates. Aim UV at a mutant, then solve the yellow terminal. Collect the quarantine keycard and return to the south gate.</p><p>Drag to look, push the stick past its rim to sprint. Desktop controls are WASD, Shift, E to use, Space for UV, F to photograph, M for map, J for log and B for bag. Hide in blue lockers and hold C to quiet your breathing.</p><p>Tap the zone name or press K for your compass. Fire UV at a UV-17 tank from over 5.5 m away. Use a hydrant to recharge UV and stamina.</p><p>Bag → Tactics (I) includes crouch and crawl (Z), lean (Q/V), thermal (T), bottles (G), barricades (Y), CCTV and power. Watch your composure ◉ and noise ▸.</p>"
+      : "<p><b>Ekspedisi</b> · Masuki enam kandang pilihan dari utara atau selatan. Gunakan UV dan pecahkan puzzle di terminal kuning. <br><b>Klasik dan Teknisi</b> · Aktifkan enam relai merah. Ambil kartu di Karantina, lalu kembali ke gerbang selatan. Hindari Si Tanduk. Jangan berlari dekat Si Perayap. Tatap Ibu Kabut. Sorot anjing hitam dengan UV.<br><br>" +
+          (mobile
+            ? "Geser layar untuk melihat. Dorong stik melewati batas atas untuk lari. Tekan AKSI untuk berinteraksi."
+            : "<b>WASD</b> bergerak · <b>Shift</b> lari · <b>Mouse</b> atau <b>← →</b> menoleh · <b>E</b> berinteraksi · <b>M</b> peta · <b>Esc</b> jeda.") +
+          "<br><br>Arahkan <b>UV " +
+          (mobile ? "" : "[Spasi]") +
+          "</b> ke wajahnya dalam jarak 15 m. Busur merah menunjukkan arah bahaya. Bidik sampai titik ungu lalu tembak UV. Dalam 4 m, UV pulih lebih cepat dan napas bertambah. Sembunyi di loker biru. Buka BUKU (J) untuk melacak misi. FOTO (F) tiga mutan berbeda untuk mencari Ratri. Buka TAS (B) untuk perban, radio, suar dan mode malam. Di loker tahan C atau TAHAN NAPAS.</p><p>Ketuk nama zona atau tekan K untuk melihat kompas misi. Tembak tabung UV-17 dari luar radius 5,5 m. Buka hidran biru dengan AKSI untuk mengisi UV dan stamina.</p><p>TAS → TAKTIK (I) · Merunduk atau merangkak (Z), intip (Q/V), termal (T), lempar botol (G), barikade (Y), CCTV dan genset. Simbol ◉ menunjukkan ketenangan. Batang ▸ menunjukkan bunyi langkah. Tekan P untuk meluruskan pandangan.</p>",
     [["KEMBALI", home]],
     home,
   );
 }
 function notify(msg, d = 3.6) {
+  $("note").classList.toggle("dialHint", /^(Compass|Kompas) ·/.test(msg));
   $("note").textContent = msg;
   messageUntil = time + d;
 }
@@ -186,9 +190,15 @@ function start(retry, data = null) {
   }
   kitReset(retry, data);
   resetExpansion();
+  resetFrontier();
   chronicleReset(retry, data);
+  campaignReset(retry, data);
   dreadReset(retry, data);
   resetWeathering();
+  ecosystem.reset();
+  fieldHands.reset();
+  resetField();
+  tanksReset();
   if ((retry || data) && active) spawn(39);
   saveShift(true);
   if (data) {
@@ -199,7 +209,7 @@ function start(retry, data = null) {
     return;
   }
   if (retry) resume();
-  else beginFilm("intro");
+  else beginFilm(campaignIntro());
   notify(
     retry
       ? expedition
@@ -218,6 +228,8 @@ function lock() {
     renderer.domElement.requestPointerLock?.()?.catch(() => {});
 }
 function resume() {
+  stopTape();
+  if ($("card").querySelector("[data-testing]")) ambience.halt();
   mode = "play";
   $("hud").hidden = false;
   $("screen").hidden = $("sound").hidden = true;
@@ -225,6 +237,7 @@ function resume() {
   ambience.begin();
   play(night);
   play(breath);
+  play(lament);
   play(score);
   play(pursuit);
 }
@@ -252,8 +265,10 @@ function pause() {
       ["MENU UTAMA", home],
     ],
   );
+  terrorPause();
 }
 function finish() {
+  if (campaignDeath()) return;
   saveShift(true);
   let t = Math.floor(time / 60) + " menit " + Math.floor(time % 60) + " detik";
   page(
@@ -288,7 +303,7 @@ function atlas(floor) {
     return;
   }
   if ((!cycle && mode !== "play") || death) return;
-  if (!cycle) floor = p.z < -114 ? 1 : 0;
+  if (!cycle) floor = p.x > 107 ? 3 : p.z < -114 ? 1 : 0;
   page(
     "map",
     '<canvas width="740" height="740" id="map"></canvas><p>Merah · relai &nbsp; Hijau · aktif &nbsp; Biru · loker<br>□ · arsip klinik &nbsp; ▲ · kamu &nbsp; ◆ · gerbang selatan</p>',
@@ -297,13 +312,14 @@ function atlas(floor) {
       ["TAMAN", () => atlas(0)],
       ["UTARA", () => atlas(1)],
       ["SEMUA", () => atlas(2)],
+      ["TIMUR", () => atlas(3)],
     ],
   );
   let c = $("map").getContext("2d");
   $("card").querySelectorAll("button")[floor + 1].classList.add("chosen");
-  c.translate(370, [477, 943, 580][floor]);
+  c.translate([370, 370, 230, -307][floor], [477, 943, 580, 712][floor]);
   c.letterSpacing = "0px";
-  const zoom = floor === 2 ? 2.04 : 3.32;
+  const zoom = floor === 2 ? 1.98 : floor === 3 ? 3.8 : 3.32;
   c.scale(zoom, zoom);
   c.textAlign = "center";
   c.font = "bold 5.6px monospace";
@@ -312,6 +328,9 @@ function atlas(floor) {
   drawNorthMap(c);
   c.save();
   expansionMap(c);
+  c.restore();
+  c.save();
+  frontierMap(c);
   c.restore();
   blocks.forEach(({ x, z }, i) => {
     c.fillStyle = "#101a1b";
@@ -362,6 +381,7 @@ function atlas(floor) {
   dreadMap(c);
   kitMap(c);
   chronicleMap(c);
+  campaignMap(c);
   c.restore();
   let [g] = objective();
   if (
@@ -430,6 +450,7 @@ function fright(n, d = 0.65) {
   roar([1, 0.7, 1.32, 0.86, 1.07][n]);
 }
 function act() {
+  if (field17.cam >= 0) return endMonitor();
   if (mode !== "play" || death) return;
   if (enclosure && !enclosure.done && distance(enclosure, p) < 3.2) {
     consolePen(enclosure);
@@ -447,7 +468,9 @@ function act() {
     return;
   }
   if (inRide() && expansionAct()) return;
-  if (chronicleAct() || expansionAct() || kitAct() || storyAct()) return;
+  if (campaignAct() || frontierAct()) return;
+  if (tanksAct() || chronicleAct() || expansionAct() || kitAct() || storyAct())
+    return;
   if (!evidence && distance(p, surgery) < 3.4) {
     evidence = true;
     animateHand();
@@ -484,8 +507,9 @@ function act() {
     return;
   }
   if (distance(p, exit) < 3.4) {
-    if (hasPass) chooseExit();
-    else notify("Gerbang masih terkunci.");
+    if (hasPass) {
+      if (!terrorEscape()) chooseExit();
+    } else notify("Gerbang masih terkunci.");
     return;
   }
   let a = near(relays);
@@ -573,6 +597,7 @@ function uv() {
     return;
   }
   if (cool > 0) return;
+  if (tanksUV()) return;
   run.stats.uv++;
   uvLightUntil = time + (reduce ? 0.08 : 0.27);
   cool = 14;
@@ -627,6 +652,15 @@ onkeydown = (e) => {
     return;
   }
   if (mode === "play" && !death) {
+    if (field17.cam >= 0) {
+      if (["Escape", "KeyE"].includes(e.code)) endMonitor();
+      return;
+    }
+    if (e.code === "KeyP") pitch = 0;
+    if (e.code === "KeyK") return fieldHands.inspectDial();
+    if (e.code === "KeyI") return fieldPanel();
+    if (/^Key[ZQVTYG]$/.test(e.code))
+      return fieldUse(e.code.at(-1).toLowerCase());
     const tool = { KeyX: "flare", KeyH: "bandage", KeyN: "nv", KeyL: "torch" }[
       e.code
     ];
@@ -667,6 +701,7 @@ for (const id of [
   "journal",
   "photo",
   "bag",
+  "stance17",
 ]) {
   const button = $(id),
     invoke = button.onclick;
@@ -712,6 +747,15 @@ onpointerup = (e) => {
   if (e.pointerId === drag) drag = null;
 };
 onpointercancel = onpointerup;
+$("level17").onclick = () => {
+  pitch = 0;
+  field17.lean = 0;
+};
+window.addEventListener("blur", () => {
+  keys = {};
+  drag = null;
+  resetStick();
+});
 onpointermove = (e) => {
   if (mode !== "play") return;
   if (e.pointerId === stickId) {
@@ -734,7 +778,10 @@ onpointermove = (e) => {
     dragX = e.clientX;
     dragY = e.clientY;
     yaw -= dx * k * config.sensitivity;
-    pitch = Math.max(-1.1, Math.min(1.1, pitch - dy * k * config.sensitivity));
+    pitch = Math.max(
+      -1.49,
+      Math.min(1.28, pitch - dy * k * config.sensitivity * (mobile ? 0.64 : 1)),
+    );
   }
 };
 applySettings();
@@ -754,19 +801,26 @@ function update(dt) {
   }
   yaw += ((keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0)) * dt * 2.35;
   let f =
+    pad17.y +
     joyY +
     (keys.KeyW || keys.ArrowUp ? 1 : 0) -
     (keys.KeyS || keys.ArrowDown ? 1 : 0);
-  let s = inRide() ? 0 : joyX + (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0),
+  let s = inRide()
+      ? 0
+      : pad17.x + joyX + (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0),
     len = Math.hypot(f, s);
   let sprint =
-    (stickSprint || keys.ShiftLeft || keys.ShiftRight) &&
+    (pad17.run || stickSprint || keys.ShiftLeft || keys.ShiftRight) &&
     len > 0.2 &&
     stamina > 0 &&
     !hidden;
   if (sprint && stamina <= dt * 15) winded = true;
   if (winded && stamina > 23) winded = false;
-  sprint = sprint && !winded && !inRide();
+  if (field17.cam >= 0) {
+    f = s = len = 0;
+  }
+  sprint = sprint && !winded && !inRide() && !field17.stance && len > 0;
+  tickField(dt, len > 0.1, sprint);
   if (holdingBreath()) stamina = Math.max(0, stamina - 23 * dt);
   else if (sprint)
     stamina = Math.max(0, stamina - dt * (run.nightmare ? 20 : 15));
@@ -791,7 +845,9 @@ function update(dt) {
       notify("Langkahnya menjauh. Kamu bisa keluar.");
     }
   } else {
-    let speed = (dt * travelSpeed(sprint ? 7.8 : 4.15)) / Math.max(1, len);
+    let speed =
+      (dt * travelSpeed(sprint ? 7.8 : [4.15, 2.6, 1.35][field17.stance])) /
+      Math.max(1, len);
     let x = p.x + speed * (s * Math.cos(yaw) - f * Math.sin(yaw)),
       z = p.z - speed * (s * Math.sin(yaw) + f * Math.cos(yaw));
     function ok(x, z) {
@@ -829,7 +885,7 @@ function update(dt) {
     leavePrint(dx, dz);
     step += Math.hypot(dx, dz) * 2.2;
     changePen(penAt(p.x, p.z));
-    localHunt(dt, dx, dz, sprint, f < 0);
+    if (campaignNight() !== -2) localHunt(dt, dx, dz, sprint, f < 0);
     if (death) return;
   }
   if (
@@ -846,7 +902,9 @@ function update(dt) {
       think = 0.26;
       target = route(
         hunter,
-        flareActive() && !blocked(flare.x, flare.z) ? flare : p,
+        flareActive() && !blocked(flare.x, flare.z)
+          ? flare
+          : survivalLure() || p,
       );
     }
     let d = distance(hunter, target),
@@ -874,7 +932,8 @@ function update(dt) {
   }
   let dist = active && !enclosure ? distance(hunter, p) : 999;
   if (!enclosure) {
-    if (!inRide() && !bossActive()) haunting(dt, dist);
+    if (!inRide() && !bossActive() && campaignNight() !== -2)
+      haunting(dt, dist);
     breath.volume = holdingBreath()
       ? 0
       : Math.max(0, 1 - dist / 33) *
@@ -974,6 +1033,7 @@ function update(dt) {
       (broadcast.stage + 1) +
       " / 3<br>" +
       (broadcast.armed ? "BIDIK MATA PUTIH" : "CARI CINCIN EMAS");
+  taskText = campaignTask(taskText, dist);
   if (taskText !== lastTask) {
     $("task").innerHTML = taskText;
     lastTask = taskText;
@@ -988,9 +1048,12 @@ function update(dt) {
       : names[area.indexOf(Math.min(...area))];
   storyTick(dt, dist);
   expansionTick(dt);
+  frontierTick(dt);
   chronicleTick(dt);
-  dreadTick(dt);
+  if (campaignNight() !== -2) dreadTick(dt);
   kitTick(dt, dist);
+  campaignTick(dt);
+  tanksTick(dt);
   updateDanger(dist);
   saveShift();
   $("zone").textContent += "  ·  " + compass;
@@ -1002,6 +1065,8 @@ function render() {
   let menu = ["title", "help"].includes(mode),
     t = clock;
   let j = reduce ? 0 : scare > 0 ? 0.035 : 0;
+  $("level17").hidden = !mobile || Math.abs(pitch) < 0.69 || hidden || inRide();
+  adaptView(menu);
   if (menu) {
     cam.position.set(0, 1.48, 58.55);
     cam.rotation.set(
@@ -1063,7 +1128,9 @@ function render() {
         ? "#000e"
         : "transparent";
   expansionRender(t, menu);
+  frontierRender(t, menu);
   weathering(t, menu);
+  monitorView();
   ash.position.copy(cam.position);
   ash.position.y += Math.sin(t * 0.4);
   ash.rotation.y = t * 0.014;
@@ -1077,6 +1144,7 @@ function render() {
   ambience.frame();
   moveMonsters(t, menu);
   placeExpansionActors(menu);
+  frontierActors(menu);
   drawPens(t, menu);
   exhibits(t, menu);
   if (nearEcho >= 0 && !menu && !death)
@@ -1089,6 +1157,13 @@ function render() {
   else if (witness) witness.root.visible = false;
   dreadRender(t, menu);
   chronicleRender(t, menu);
+  campaignRender(t, menu);
+  fieldView(menu);
+  keeperEffects(t, menu);
+  detailFrame(t, menu);
+  wildlifeFrame(t, menu);
+  tanksFrame(t, menu);
+  ecosystem.frame(t, menu);
   renderer.render(scene, cam);
   if (!menu && scare > 0 && kind !== 3) apparition(t);
 }
@@ -1099,6 +1174,12 @@ function loop(now) {
   monitorFrames((now - prev) / 1000);
   prev = now;
   clock += dt;
+  gamepad17(dt);
+  if (mode === "gallery") {
+    galleryTick(dt);
+    requestAnimationFrame(loop);
+    return;
+  }
   if (mode === "film") {
     filmTick(dt);
     requestAnimationFrame(loop);

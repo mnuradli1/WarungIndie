@@ -449,9 +449,11 @@
   trace.addEventListener('click',function(e){if(e.target.dataset.zone!==undefined)examine(Number(e.target.dataset.zone));});
   function generateShift() {
     window.Malam?.begin();
+    chapter.reset();
     state.nightmare=!!window.Malam?.nightmare;
     state.plus=!!window.Malam?.plus;
     state.transfer=null;state.frost=null;
+    state.procession={pending:false,active:false,done:false,age:0,order:[],opened:0,wrong:0,voiced:false};
     state.traceZone=Math.floor(Math.random()*3);
     state.traceType=Math.floor(Math.random()*marks.length);
     rune.value='-1';
@@ -836,6 +838,10 @@
   }
 
   function openDrawer() {
+    if(state.procession?.active){
+      setCaption('Jangan tarik lacinya. Cari yang masih tertutup lalu tahan KUNCI PAKSA.', 'anomaly',3);
+      return;
+    }
     if (state.phase !== 'playing' || state.paused || state.scanAction) return;
     var lk = state.lockers[state.activeLocker];
     // Opening a locker that is actively banging is lethal!
@@ -929,6 +935,7 @@
       setCaption('laci ' + lk.code + ' didorong kembali ke dinding pendingin.', null, 4.0);
     }
     shiftBodies(lk);
+    if((lk.checkedTag||lk.changed)&&!state.procession.done&&!state.bang&&!state.procession.active)state.procession.pending=true;
     refreshUI();
   }
 
@@ -1094,7 +1101,19 @@
     state.bracing = true;
     state.braceSoundTimer = 0;
 
+    if(state.procession?.active&&!state.bang){
+      stopBrace();
+      setCaption('Tunggu kelima pintu terbuka. Yang terakhir akan mengetuk.', 'anomaly',2.2);
+      return;
+    }
     var bangHere = state.bang && state.bang.lockerIdx === state.activeLocker;
+    if(state.procession?.active&&!bangHere){
+      state.procession.wrong++;
+      state.bang.age=Math.min(state.bang.maxAge-2,state.bang.age+(state.plus?1.2:.65));
+      Audio.playSteelTap();stopBrace();
+      setCaption('Kosong. Cari pintu yang masih tertutup.', 'anomaly',2.2);
+      return;
+    }
     if (bangHere) {
       Audio.playBraceStrain(LOCKER_RECTS[state.activeLocker].pan);
       setCaption('tahan terus grendel loker 0' + (state.activeLocker + 1) + ' sampai terkunci penuh...', 'anomaly', 3.0);
@@ -1253,6 +1272,10 @@
   }
 
   function openSealModal() {
+    if(state.procession?.active){
+      setCaption('Kunci dulu laci yang menggedor. Baru kita segel.', 'anomaly',3);
+      return;
+    }
     if (state.phase !== 'playing' || state.paused) return;
     if(state.transfer&&state.lockers.some(function(l){return l.changed&&(state.plus||l.anomaliesFound.length>=2);})){
       var remaining=state.lockers.filter(function(l){return l.changed;}).map(function(l){return l.code;});
@@ -1486,6 +1509,8 @@
     elWinKicker.textContent = kickerMap[state.winEndingId] || (formatShiftClock(state.shiftMinutes) + ' WIB — RSUD MELATI');
     elWinTitle.textContent = titleMap[state.winEndingId] || 'SHIFT SELESAI';
     elWinDesc.textContent = descMap[state.winEndingId] || descMap.tersegel;
+    elWinDesc.textContent+=chapter.result;
+    if(state.procession.done&&!state.procession.wrong)elWinDesc.textContent+=' Di balik grendel yang kau tahan ada lima bekas kuku. Semuanya menghadap keluar.';
     if(state.transfer&&state.winEndingId!=='subuh_sunyi')elWinDesc.textContent+=' Petugas pagi menghitung gelang '+state.transfer.rm+' dua kali. Di laci lama masih ada bekas tubuh yang hangat.';
     else if(trueLk.checkedKamper&&state.winEndingId!=='subuh_sunyi')elWinDesc.textContent+=' Kapur di rel laci retak tepat di tempat tubuh itu mencoba berpindah.';
 
@@ -1566,6 +1591,33 @@
 
     if (state.phase !== 'playing' || state.paused) return;
 
+    var procession=state.procession;
+    if(!procession.voiced&&state.shiftMinutes>.65){procession.voiced=true;window.Malam?.voice?.();}
+    if(procession.closing>0)procession.closing=Math.max(0,procession.closing-dt);
+    if(procession.pending&&!state.bang&&state.viewMode==='wall'&&!state.dossierOpen&&!state.sealOpen){
+      procession.pending=false;procession.active=true;
+      procession.order=shuffle([0,1,2,3,4,5]);
+      stopBrace();
+      setCaption('Lima laci terbuka sendiri. Cari satu yang masih tertutup.', 'anomaly',3.2);
+    }
+    if(procession.active&&!state.bang){
+      procession.age+=dt;
+      var interval=state.plus?.36:.51;
+      if(procession.opened<5&&procession.age>interval*procession.opened){
+        var opening=procession.order[procession.opened++];
+        Audio.playDrawerSlide(true,LOCKER_RECTS[opening].pan);
+        state.neonLevel=.28;
+        aimBeamAtLocker(opening);
+      }
+      if(procession.age>5*interval+.32){
+        var lone=procession.order[5];
+        state.bang={stage:'bang',lockerIdx:lone,age:0,maxAge:state.nightmare?7.3:state.hardMode?8.5:11.5,lastBangAt:0};
+        aimBeamAtLocker(lone);
+        Audio.playLockerBang(LOCKER_RECTS[lone].pan,1);
+        setCaption('Satu pintu masih tertutup. Pilih nomornya lalu tahan KUNCI PAKSA.', 'anomaly',5);
+        refreshUI();
+      }
+    }
     if(state.transfer)state.transfer.time=Math.max(0,state.transfer.time-dt);
     if(state.frost&&(state.frost.time-=dt)<=0)state.frost=null;
     // Shift clock progression (00:00 -> 05:00 = 300 minutes over ~3.8 min normal, ~3.0 min hard)
@@ -1691,7 +1743,7 @@
     }
 
     // Locker Banging Director
-    if (!state.bang) {
+    if (!state.bang && !state.procession.active) {
       state.nextBangTimer -= dt*(state.nightmare?1.35:1);
       if (state.nextBangTimer <= 0 && state.coolant.reserve) {
         state.coolant.reserve=false;
@@ -1721,7 +1773,7 @@
         setCaption('terdengar kuku menggaruk baja dari dalam loker 0' + (candidate + 1) + '...', 'anomaly', 5.0);
         refreshUI();
       }
-    } else {
+    } else if(state.bang) {
       var b = state.bang;
       b.age += dt;
       var pan = LOCKER_RECTS[b.lockerIdx].pan;
@@ -1759,12 +1811,22 @@
           state.bang = null;
           state.braceProgress = 0;
           state.bracesDone++;
+          var latchMemory=chapter.track('brace');
+          if(latchMemory>=2||chapter.haunted){
+            state.nextBlackoutTimer=Math.min(state.nextBlackoutTimer,4);
+            state.falseAlarmTimer=Math.min(state.falseAlarmTimer,2);
+          }
+          if(state.procession.active){
+            state.procession.done=true;state.procession.active=false;
+            state.procession.closing=.85;
+            Audio.playDrawerSlide(false,pan);
+          }
           stopBrace();
           state.calm = Math.min(100, state.calm + 8);
           state.nextBangTimer = (state.hardMode ? 11.5 : 16.5) + Math.random() * 6;
           Audio.playLatchLock(pan);
           flashScreen('cold', 150);
-          setCaption('grendel loker ' + lockedCode + ' terkunci paksa. gedoran dari dalam berhenti.', 'calm', 5.0);
+          setCaption(chapter.haunted?'Ponsel Sari berdering dari laci lain. Periksa nomor, bukan bunyi.':latchMemory>=2?'Grendel terkunci. Dia mulai meniru ketukanmu di laci lain. Ikuti nomor merah.':'Grendel loker ' + lockedCode + ' terkunci paksa. Gedoran dari dalam berhenti.', 'calm', 5.0);
           refreshUI();
         }
       } else if (state.braceProgress > 0) {
@@ -2031,6 +2093,48 @@
       var rx = (r.x + jx) | 0;
       var ry = (r.y + jy) | 0;
 
+      // A pulled tray exposes the body in perspective. The sixth door stays shut.
+      if(state.procession&&(state.procession.active||state.procession.closing>0)){
+        var rank=state.procession.order.indexOf(i);
+        if(rank>=0&&rank<state.procession.opened){
+          var open=state.procession.active?clamp((state.procession.age-rank*(state.plus?.36:.51))/.38,0,1):
+            clamp(state.procession.closing*2.7-rank*.28,0,1);
+          var fall=open*r.h*.77;
+          c.save();c.beginPath();c.rect(rx,ry,r.w,r.h);c.clip();
+          c.fillStyle='#030608';c.fillRect(rx,ry,r.w,r.h);
+          if(!lk.isEmpty){
+            var reach=open*9, twitch=Math.sin(t*3+rank);
+            c.save();c.translate(rx+r.w*.5,ry+24+reach+twitch);
+            c.rotate((rank%2?1:-1)*(.13+rank*.079+.095*twitch));
+            c.globalAlpha=rank===state.procession.opened-1?1:.73+.11*twitch;
+            c.fillStyle='#68706b';c.beginPath();c.ellipse(0,17,23,21,0,0,6.29);c.fill();
+            var face=lk.archetype==='pocong'?portraitPocong:portraitCorpse;
+            c.drawImage(face[(open>.9&&rank%2)?1:0],-21,-24,42,47);
+            c.restore();
+          }
+          c.fillStyle='rgba(172,210,206,.32)';
+          for(var frost=0;frost<12;frost++){
+            var drip=(frost*13+rank*7)%(r.w-2);
+            c.fillRect(rx+drip,ry,.9,2+drip%8);
+            c.fillRect(rx+drip,ry+(t*6+drip*5)%r.h,1,1.8);
+          }
+          c.translate(0,fall);
+          c.drawImage(texSteel,0,0,62,68,rx,ry,r.w,r.h);
+          c.fillStyle='#aabcb4';c.fillRect(rx,ry,r.w,2);
+          c.fillStyle='#101719';c.fillRect(rx+8,ry+4,r.w-16,6);
+          c.restore();
+          c.strokeStyle='#829087';c.lineWidth=1;c.strokeRect(rx+.5,ry+.5,r.w-1,r.h-1);
+          if(open>.85&&!lk.isEmpty){
+            c.save();c.translate(rx+14+rank*7,ry+fall);c.lineCap='round';
+            for(var digit=0;digit<4;digit++){
+              c.strokeStyle='#a99883';c.lineWidth=2.1;c.beginPath();c.moveTo(digit*2.7,-3);
+              c.lineTo(digit*3,3);c.lineTo(digit*3-1,6+Math.sin(t*4+digit+rank)*1.8);c.stroke();
+            }
+            c.restore();
+          }
+          continue;
+        }
+      }
       // Dark interior gap behind banging locker door!
       if (isBang||breach) {
         c.fillStyle = '#020304';
@@ -2846,7 +2950,52 @@
 
   // ==================== ANIMATION LOOP ====================
   var lastTs = 0;
+  // Director’s Cut pauses the simulation until the investigation resolves.
+  var chapter=window.MalamInvestigation('RSUD Melati • halaman belakang','#a5c4cd',function depot(r){
+    var row=Math.floor(Math.random()*3),rear=Math.random()<.5,marks=[false,false],pair=['31','13','33'];
+    function yard(open){
+      return pair.map((num,i)=>'<g transform="translate('+(10+i*104)+' 0)"><path d="M0 126L6 29L24 16H67L85 33L91 126z"/><path d="M12 82L14 38H75L78 82zM45 39V85M4 95H87"/><path opacity=".53" d="M32 79l-5-14l-6-4l7 1l-1-10l3 8l2-13l1 13l5-10l-3 16l4 7M63 81l-8-23l4 6l-2-13l6 10l3-15l1 16l6-5l-4 10l-4 12" fill="currentColor"/><path stroke-width="6" stroke="#a94840" class="pulse" d="M28 19H61"/><text x="24" y="113">B '+num+'</text>'+
+        (open===i?'<path d="M22 37L39 61L14 76M73 41L39 61L52 82M37 55L32 68" stroke-width="2"/>':'')+'</g>').join('');
+    }
+    function hub(){
+      r.room('Garasi ambulans',yard(-1),r.haunted?'Ponsel Sari berdering di ketiga mobil. “Jangan pakai ponsel itu, Nak.” Bu Ratih menekan tombol radio.':'“Nak, ini Ratih. Pintu belakang macet. Di sebelah saya ada kantong jenazah yang baru saja duduk.”',
+        'Tiga ambulans berembun. Cari nomor kendaraan dan tempat Bu Ratih berlindung.',
+        [['log','Pos keamanan',()=>{marks[0]=true;note('Buku keluar','Ratih naik mobil B '+pair[row]+' pukul 02.04. Tulisan pada kaca mobil lain terlihat seperti nomor itu dalam cermin.');}],
+         ['radio','Ruang radio',()=>{marks[1]=true;note('Kanal darurat',rear?'“Saya di sebelah tandu. Itu yang di kursi sopir sudah tiga kali menoleh.”':'“Saya pegang setir. Yang di belakang sudah tiga kali minta diantar pulang.”');}],
+         ['car','Ambil palu kaca',cars]]);
+    }
+    function note(room,msg){r.room(room,yard(-1),msg,'Palu darurat sudah retak. Hanya ada satu kesempatan.',[['hub','Ke garasi',hub]]);}
+    function cars(){
+      if(!marks.every(Boolean))return note('Palu darurat','Aku perlu memeriksa buku keluar dan menghubungi Bu Ratih dulu.');
+      r.room('Satu kali pukul',yard(-1),'“Cepat, Nak.” Suara yang sama kini terdengar dari ketiga mobil.',
+        'Catatan keamanan • B '+pair[row]+' • '+(rear?'di samping tandu':'memegang setir'),
+        pair.map((num,i)=>['van'+num,'Pilih B '+num,()=>smash(i)]));
+    }
+    function smash(i){
+      r.room('Ambulans B '+pair[i],yard(-1),'Kaca depan dan belakang sama-sama berembun. Dua telapak tangan menempel dari dalam.',
+        'Pecahkan sisi Bu Ratih untuk menolongnya. Pukulan memadamkan lampu. Pergi diam-diam untuk menunda gedoran.',
+        [['front','Kaca depan',()=>strike(i,false)],['rear','Kaca belakang',()=>strike(i,true)],['back','Periksa ulang',hub],['leave','Tinggalkan garasi',()=>r.finish(false,'Tak ada yang memulangkan mobil Bu Ratih. Surat tugasnya masih menunggu tanda tanganmu.')]]);
+    }
+    function strike(i,side){
+      var safe=i===row&&side===rear;
+      r.damaged=true;
+      r.room('Pecahan di lantai',yard(i),safe?'“Pegang tangan Ibu, Nak.” Bu Ratih berlari keluar tanpa sepatunya.':'Sebuah tangan dingin mengambil palumu. Suara Bu Ratih di radio terputus.',
+        'Sekring garasi putus. Lampu loker ikut mati sebentar.',
+        [['return','Kembali bertugas',()=>r.finish(safe,safe?'Bu Ratih menunggu di pos satpam dengan dua gelas teh manis.':'Ambulans itu kembali subuh tadi. Bu Ratih sudah memakai gelang jenazah.','glass')]]);
+    }
+    hub();
+  },function(saved,r){
+    if(r.damaged){
+      state.blackoutTimer=2.15;
+      state.calm=Math.max(12,state.calm-(saved?4:12));
+      setCaption(saved?'Bu Ratih menelepon satpam. Cahaya senter masih menyala.':'Kaca pecah. Tak ada lagi yang menjawab radio.','anomaly',4);
+    }else{state.nextBangTimer+=10;setCaption('Sepuluh detik tanpa gedoran. Di garasi, bel terus berbunyi.',null,4);}
+  });
   function frame(ts) {
+    if(chapter.active||chapter.cut&&!chapter.done&&(state.phase==='playing'&&!state.paused&&state.procession.done&&state.procession.closing<=0)){
+      if(!chapter.active){stopBrace();chapter.enter();}
+      requestAnimationFrame(frame);return;
+    }
     if (window.Malam?.frame && !window.Malam.frame(ts)) { requestAnimationFrame(frame); return; }
     if (!lastTs) lastTs = ts;
     var dt = (ts - lastTs) / 1000;

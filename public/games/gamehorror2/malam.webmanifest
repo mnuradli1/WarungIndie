@@ -1,0 +1,14 @@
+{
+  "name": "Antologi Malam 02:00",
+  "short_name": "Malam 02:00",
+  "lang": "id",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090b0d",
+  "theme_color": "#100e0d",
+  "icons": [
+    {"src":"shared/lentera-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"shared/lentera-512.png","sizes":"512x512","type":"image/png"}
+  ]
+}

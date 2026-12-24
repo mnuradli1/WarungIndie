@@ -181,6 +181,17 @@
 
           <div id="vote-clue-summary" class="vote-clue-summary"></div>
 
+          <section id="stranger" class="word-ring" hidden>
+            <canvas id="register" width="264" height="89" aria-label="Tangan asing menambahkan nama ke daftar tamu"></canvas>
+            <div id="guest-warn"></div>
+            <div id="guest-list"></div>
+          </section>
+          <section id="cellar" class="word-ring" hidden>
+            <canvas id="cellar-view" width="264" height="96" aria-label="Lantai papan yang diketuk dari bawah"></canvas>
+            <p id="cellar-text"></p>
+            <strong id="knocks" role="status"></strong> <em id="knock-echo" aria-hidden="true"></em>
+            <div id="planks"></div>
+          </section>
           <details id="ledger" class="word-ring"><summary>Alibi tertulis</summary><div id="ledger-list"></div><div id="interview" aria-live="polite"></div></details>
           <div class="word-ring" id="whisper-case"></div>
           <!-- Solo Bot Whispers -->
@@ -345,6 +356,7 @@
   <script src="../shared/audio/lilin.js" defer></script>
   <script src="../shared/audio/foley.js" defer></script>
   <script src="../shared/audio/presence.js" defer></script>
+  <script src="../shared/audio/vo13.js" defer></script>
   <script src="../shared/soundscape.js" data-presence="sendi" data-volume="0.39" data-rate="1.02" data-cutoff="5100" data-clips="korek lilinPadam" defer></script>
   <script src="../shared/horror-audio-pro.js" defer></script>
   <script src="../shared/horror-mic.js" defer></script>
@@ -353,6 +365,7 @@
   <script src="../shared/warungindie-sdk.js" defer></script>
   <script src="../shared/horror-artisanal.js" data-encounter="13" defer></script>
   <script src="audio.js" defer></script>
+  <script src="../shared/equipment.js" defer></script>
   <script src="../shared/events.js" data-title="13" defer></script>
   <script src="game.js" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>

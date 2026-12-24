@@ -139,6 +139,7 @@ const legacy = [0, 1, 3, 8, 10];
 let quake, objectiveProp, scorch, burstLight, chargeLane;
 const missionItems = [];
 function missionModels() {
+  buildRelays();
   quake = new T.Mesh(
     new T.RingGeometry(4.62, 4.91, 64),
     new T.MeshBasicMaterial({ color: 0xff2811, transparent: true, depthWrite: false }),
@@ -218,6 +219,7 @@ function missionModels() {
   }
 }
 function updateObjective() {
+  resetRelays();
   const d = points[g.stage];
   g.boss = null;
   g.zone = g.ambush = g.whispered = false;
@@ -270,7 +272,11 @@ function objective(dt) {
   }
   if (!g.ambush && d < (dest.room ? 11 : 27) && !dest.exit) {
     g.ambush = true;
-    if ([0, 1, 4, 6, 9].includes(g.stage)) scare();
+    if ([0, 6, 9].includes(g.stage)) scare();
+    if ([1, 4].includes(g.stage)) {
+      signal(2);
+      play("knock", 0.4, 0.62, false, 0, -0.84);
+    }
     spawn(true, 1);
     if (g.stage > 1) spawn(true);
   }
@@ -347,7 +353,15 @@ function objective(dt) {
       3,
     );
   }
+  if (g.relay) {
+    relayTick(dt);
+    return;
+  }
   if (inside) g.progress += dt;
+  if ((g.stage === 0 || g.stage === 7) && !g.restored && g.progress >= dest.hold * 0.46) {
+    tripRelay(dest);
+    return;
+  }
   if (g.progress >= dest.hold) advance();
 }
 function bossPower(e, d, dir, clear, dt) {
@@ -406,6 +420,7 @@ function bossPower(e, d, dir, clear, dt) {
   }
 }
 function missionLabel(dest, d) {
+  if (g.relay) return g.relay.split ? "Cabut panel tiga garis" : "Sambung panel dua garis";
   if (dest.exit && g.convoy)
     return d >= 8 ? "Jaga titik jemput" : "Tahan  ·  " + Math.ceil(15 - g.progress) + " dtk";
   if (!g.zone || !dest.hold) return dest.task;

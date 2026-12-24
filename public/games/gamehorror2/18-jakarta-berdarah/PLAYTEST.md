@@ -1,4 +1,101 @@
-# Jakarta Berdarah 4.1 · Hasil playtest
+# Jakarta Berdarah 5.3 · Hujan di Sudirman
+
+24 Desember 2026. Chrome dengan WebGL SwiftShader di desktop, jaringan dinonaktifkan. Lima profil layar lulus `node tests/escape.cjs`, termasuk `tests/fuel.cjs`. Pengujian memakai skenario tetap dan input dasar, tanpa bot kampanye atau bantuan bidik. Belum mencakup satu perjalanan penuh atau pengukuran FPS pada perangkat fisik.
+
+- Dicek 52 gerobak dan 59 motor dengan area tabrakan, objek jauh disembunyikan, serta 140 gedung yang tetap terjangkau. Uji lemari, tangga, jembatan, relay dan BBM juga lulus.
+- Dicek pula perubahan jam dan siaran, kipas yang berhenti saat listrik padam, riak hujan di luar dan di dalam bangunan, pemicu burung terbang, serta reset efek saat memulai ulang. Semua 63 gambar papan dan catatan muat dalam satu kanvas.
+- Tangkapan permainan dari [Sudirman di HP lanskap](tests/sudirman-5.3.jpg), [gerobak nasi goreng](tests/gerobak-5.3.jpg) dan [catatan warteg](tests/catatan-5.3.jpg).
+
+| Profil, adegan 18 zombie di titik awal | Panggilan gambar 5.2 → 5.3 | Segitiga 5.2 → 5.3 |
+| --- | ---: | ---: |
+| Desktop 1366 × 768 | 122 → 124 | 94.491 → 96.889 |
+| HP 390 × 844 | 82 → 96 | 60.541 → 65.181 |
+| HP 844 × 390 | 102 → 109 | 68.369 → 70.307 |
+| Tablet 1024 × 768 | 96 → 107 | 68.287 → 70.297 |
+| Tablet 768 × 1024 | 91 → 105 | 67.759 → 70.265 |
+
+File portabel bertambah dari 3.616.888 menjadi 3.649.673 byte (+0,91%). Angka gambar di atas menunjukkan biaya detail tambahan pada satu sudut pandang. Efek lampu yang berkedip dapat sedikit mengubah hitungan antarbabak.
+
+### Waktu membuka permainan
+
+Median dari tiga pemuatan per versi dan profil. HTML 5.2 dan 5.3 dijalankan bergantian di Chrome yang sama. Pengukur dimulai sesudah `artReady`, tepat sebelum `startGame(null, true)`, dan berhenti saat fungsi selesai mengirim perintah render adegan pembuka. Pengukuran tidak menyertakan waktu mengunduh, membaca HTML, menunggu di menu atau menunggu GPU selesai menampilkan gambar.
+
+| Profil | Pembuatan kota 5.2 → 5.3 | Mulai hingga perintah render pertama 5.2 → 5.3 |
+| --- | ---: | ---: |
+| Desktop 1366 × 768 | 770 → 548 ms | 2.335 → 1.991 ms |
+| HP 844 × 390 | 546 → 456 ms | 1.797 → 1.687 ms |
+
+Rentang waktu total 5.3 adalah 1.936–3.019 ms di desktop dan 1.650–1.843 ms di HP lanskap. Sampel kecil dan WebGL perangkat lunak membatasi kesimpulan tentang kecepatan di perangkat lain.
+
+# Jakarta Berdarah 5.2 · Jebakan BBM
+
+Chrome desktop, HTML portabel offline dengan WebGL SwiftShader. Pada 24 Desember 2026, kelima profil lulus uji sebelumnya dan 23 pemeriksaan BBM per profil. Jalankan `node tests/escape.cjs` untuk menyertakan `tests/fuel.cjs`. Tes BBM menempatkan pemain dan musuh pada posisi tetap lalu menjalankan fungsi tembakan dan simulasi bahaya. Tidak memakai bot kampanye atau bantuan bidik. Pengujian tahap ini tidak mencakup perjalanan penuh sampai akhir cerita.
+
+- Peta berisi 145 kendaraan dengan dua panel per kendaraan dan 37 drum. Tembakan biasa ke kaca atau pintu di luar panel tidak memicu alarm. Zombie yang menghalangi bidikan menerima tembakan dan menutupi petunjuk target.
+- Skenario di [zebra cross Sudirman](tests/tangki-5.2.jpg) menguji satu alarm setelah dua tembakan, reaksi zombie, tiga eliminasi, pemulihan umpan, [ledakan yang memicu drum](tests/ledakan-5.2.jpg), peningkatan kebisingan, kerusakan api, berakhirnya api, dan tabrakan sesudah ledakan.
+- Diuji pula efek pelindung dan ketinggian, ledakan dari Peledak serta area ledakan lain, kapasitas efek visual, opsi pengurangan kilatan, permainan baru, dan pemulihan data checkpoint. Pengujian keadaan simpan memakai salinan JSON di tab terisolasi.
+
+| Profil, adegan 18 zombie di titik awal | Panggilan gambar 5.1 → 5.2 | Segitiga 5.1 → 5.2 |
+| --- | ---: | ---: |
+| Desktop 1366 × 768 | 115 → 122 | 91.933 → 94.491 |
+| HP 390 × 844 | 75 → 82 | 58.659 → 60.541 |
+| HP 844 × 390 | 95 → 102 | 66.487 → 68.369 |
+| Tablet 1024 × 768 | 89 → 96 | 66.405 → 68.287 |
+| Tablet 768 × 1024 | 84 → 91 | 65.877 → 67.759 |
+
+Tabel mengukur satu bingkai sebelum ledakan. Efek saat ledakan diperiksa secara visual dan lewat batas kapasitas objek. HP dan tablet memakai emulasi. Belum ada pengukuran FPS, konsumsi daya atau panas di perangkat fisik. HTML portabel bertambah 21.437 byte menjadi 3.616.888 byte.
+
+---
+
+# Jakarta Berdarah 5.1 · Pengujian visual
+
+HTML portabel offline, Chrome desktop dengan WebGL SwiftShader, 24 Desember 2026. Pemeriksaan menggunakan adegan terpisah. Pada tahap ini tidak ada pengulangan kampanye. Layar HP dan tablet diemulasikan, sehingga hasil ini belum mengukur FPS, penggunaan daya atau panas di perangkat fisik.
+
+Jalankan `node tests/escape.cjs` dengan Chrome dan `playwright-core`. Lima profil lulus uji tata letak, input lompat, jalur gedung, tangga, jembatan, lemari, dan panel. Uji baru memeriksa titik sepanjang tubuh 17 korban terhadap geometri penghalang, ruang gerak di samping ambulans, pemuatan atlas dan langit, batas kapasitas efek api dan penonaktifan kilat. Pemeriksaan visual mencakup [awal permainan](tests/sudirman-5.1.jpg), [jalan menuju Monas](tests/monas-5.1.jpg), atap klinik, bus, sedan dan kendaraan terbakar.
+
+| Profil dengan 18 zombie | Panggilan gambar 5.0 → 5.1 | Segitiga 5.0 → 5.1 |
+| --- | ---: | ---: |
+| Desktop 1366 × 768 | 94 → 115 | 96.079 → 91.933 |
+| HP 390 × 844 | 58 → 75 | 60.667 → 58.659 |
+| HP 844 × 390 | 75 → 95 | 68.199 → 66.487 |
+| Tablet 1024 × 768 | 71 → 89 | 68.127 → 66.405 |
+| Tablet 768 × 1024 | 66 → 84 | 67.599 → 65.877 |
+
+Satu bingkai diukur di titik awal dengan posisi musuh yang sama seperti sebelumnya. Marka jalan berulang, bidang trotoar dan pemilahan objek di luar kamera mengurangi jumlah segitiga. Model dan tekstur tambahan meningkatkan jumlah panggilan gambar. Angka ini saja belum cukup untuk menyimpulkan perubahan FPS. Paket HTML naik 39.204 byte menjadi 3.595.451 byte. Tangkapan layar tersimpan terpisah dari game.
+
+---
+
+# Jakarta Berdarah 5.0 · Hasil playtest
+
+## Permainan manual · 24 Desember 2026
+
+Di Chrome desktop, saya menentukan gerakan, bidikan dan waktu serangan dari tangkapan layar lalu mengirim input keyboard dan mouse satu per satu lewat Playwright. Jam simulasi dijeda di antara rangkaian input. Tanpa bot rute atau bantuan bidik. Cara ini bisa menguji keputusan pemain dan keterbacaan, tetapi memberi waktu berpikir ekstra. Tes manual berhenti sesudah checkpoint HI ketika tujuan beralih ke RS Cikini. Belum ada hasil tamat manual untuk 5.0.
+
+- Sebelum perubahan, sprint lurus sudah cukup untuk mencapai HI dengan 90 HP dan satu kill. Berdiri sambil menyapu dengan pedang dan menembak pelontar dari dekat terlalu menguntungkan.
+- Sesudah perubahan, saya mencoba tangga klinik, menyeberangi jembatan dan melihat Pelari memanjat. Di klinik saya melempar umpan, masuk lemari, mengintip Bayu dan menunggu sampai napas habis.
+- Pada percobaan pertahanan berikutnya saya berganti antara Pompa 12 dan pedang, melompati pembatas, menyambung panel dan menggunakan obat sebelum menuju RS Cikini. Setelah sesi itu batas ledakan jarak dekat dan beberapa detail HUD disesuaikan.
+
+## Uji komponen dan beban grafis 5.0
+
+Jalankan `node tests/escape.cjs` dengan Chrome dan `playwright-core` yang dikenali Node. Tes terpisah ini membuka HTML portabel secara offline, memeriksa input lompat, pengaturan bidik manual dan tata letak, lalu menggunakan skenario statis. Tidak ada navigasi atau pembidikan otomatis. Kelima profil lulus. Titik tengah 140 gedung terhubung lewat peta navigasi. Posisi 140 lemari, 30 tangga, 11 titik tengah jembatan dan lokasi panel lolos uji tabrakan. Diuji juga panel salah dan benar di Harmoni, napas habis, serta saksi yang mendobrak pintu.
+
+Adegan uji berisi 18 zombie empat meter di depan pemain. Penghitung Three.js mencakup dunia dan senjata. Angka di bawah mencatat beban geometri satu bingkai di Chrome SwiftShader. HP dan tablet memakai emulasi layar dan input sentuh. FPS, respons sentuhan, panas dan daya di perangkat fisik belum diukur.
+
+| Profil | Panggilan gambar | Segitiga |
+| --- | ---: | ---: |
+| Desktop 1366 × 768 | 94 | 96.079 |
+| HP 390 × 844 | 58 | 60.667 |
+| HP 844 × 390 | 75 | 68.199 |
+| Tablet 1024 × 768 | 71 | 68.127 |
+| Tablet 768 × 1024 | 66 | 67.599 |
+
+HTML portabel berukuran 3.556.247 byte, bertambah 24.633 byte dari 4.1. Belum ada klip sulih suara narasi di paket ini.
+
+---
+
+# Arsip 4.1 · Pengujian sebelum penambahan panel, atap dan lemari
+
+Angka penyelesaian kampanye di bawah hanya berlaku untuk versi 4.1. Skrip lama tidak dijalankan untuk 5.0.
 
 Pengujian pada 24 Desember 2026 menggunakan HTML portabel offline di Chrome desktop, Playwright dan WebGL SwiftShader. Profil HP dan tablet memakai emulasi ukuran viewport dan input sentuh. Hasil ini mengukur pekerjaan renderer. FPS, suhu, konsumsi baterai dan performa Safari di perangkat fisik belum diukur.
 
@@ -39,6 +136,6 @@ HTML portabel turun dari 3.789.208 menjadi 3.531.614 byte. Jumpscare kini memaka
 - **Combat** — pisau, pedang, kapak, zirah, tangkisan, ledakan berantai, asam, umpan, gelombang karena kebisingan, batas bekal dan benturan boss. Tiga adegan jumpscare dicek untuk posisi kamera yang valid, simulasi yang berhenti sementara, perlindungan pemain dan opsi penonaktifan.
 - **Cerita** — uji skenario terpisah memakai penempatan langsung di lokasi untuk memeriksa NPC, genset, pembuatan senjata, dua boss wilayah, loker, penyimpanan checkpoint, siaran ganda, bantuan Ratih dan akhir ketiga. Peta jarak menunjukkan titik tengah 140 gedung terhubung ke rute awal. Interior belum semuanya ditinjau satu per satu secara visual.
 
-## Mengulang tes utama
+## Mengulang tes utama pada salinan versi 4.1
 
 Jalankan `node tests/playtest.cjs` dari folder game dengan Chrome dan `playwright-core` yang bisa ditemukan Node. Tambahkan `--solo` untuk mencoba jalur serum. Tes ini mencakup kampanye dan pengukuran render. Uji skenario terpisah di atas dijalankan saat pengembangan. Pemain hanya perlu membuka [HTML portabel](portable/Jakarta-Berdarah.html).

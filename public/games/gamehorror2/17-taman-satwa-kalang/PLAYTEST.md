@@ -1,5 +1,28 @@
 # Catatan playtest Kalang
 
+## Audio 360°
+
+- Pengaturan diuji di Chrome dengan emulasi sentuh 390 × 844. Uji suara memulai geraman berputar. Kembali ke permainan saat tes berlangsung menghentikan demo dan memulihkan ambience. Jeda menghentikan sumber serta menangguhkan AudioContext.
+- Pada sumber berjarak 2 m di kanan, RMS kanal kiri dan kanan sekitar 0,0068 dan 0,0123. Di kiri, sekitar 0,0116 dan 0,0066. Putaran 90° mengubah koordinat sumber dari kanan ke belakang. Uji ini memeriksa sinyal dan koordinat, bukan persepsi tiap pendengar.
+- Sebelas sampel Web Audio berhasil didekode. Opsi stereo mengganti HRTF ke equalpower. Menonaktifkan Musik membisukan tema baru dan lama. Uji pada Chrome desktop mencakup 15 panel, tujuh akhir dan buka ulang offline.
+- Belum ada uji dengar pada headphone atau speaker HP fisik.
+
+## Taman interaktif dan tangan pemain
+
+- Ekspedisi lewat input otomatis di Chrome desktop tanpa teleport mencapai akhir Kau keluar, dengan enam kandang, tiga luka, nol kematian dan nilai B. Uji terpisah dengan posisi terkontrol mengonfirmasi 15 puzzle, 15 foto, tujuh akhir dan muat ulang.
+- Pada 390 × 844, tekan nama zona untuk memeriksa kompas misi. Uji tembak di gerbang Reptil mengurangi HP dari 100 ke 96 dan mengaktifkan isi ulang UV delapan detik. Pada ukuran 1024 × 768, membuka hidran mengisi stamina ke 100 dan mengembalikan UV. Kedua objek tetap terpakai setelah muat ulang.
+- Periksa grafis melalui [POV HP](playtest/palm18.jpg), [kompas](playtest/dial18.jpg), [POV desktop](playtest/desk18.jpg), [habitat air](playtest/pond18.jpg) dan [hidran](playtest/spray18.jpg). Seluruh uji sentuh memakai emulasi Chrome.
+- Pengujian satwa mencakup respons saat pemain sprint atau memakai UV, transformasi animasi, kunang-kunang malam dan penyembunyian model saat menu terbuka. Performa HP fisik belum diukur.
+
+## Something Is Watching
+
+- Ekspedisi di Chrome desktop dengan input otomatis dari gerbang masuk hingga keluar menghasilkan enam kandang, kartu, nol kematian, dua luka dan peringkat A. Bot sudah mengetahui solusi panel. Uji terpisah mencakup 15 puzzle, 15 foto, tujuh akhir dan muat ulang.
+- Cerita mencakup sembilan bab dan 12 titik misi. Semua transisi diuji dengan penempatan pemain dan prasyarat yang diatur lewat skrip. Uji tambahan mencakup lima mode, pergantian slot, kegagalan Permadeath dan 32 model galeri.
+- Uji terarah Sektor Timur mencakup sepuluh tugas pada 390 × 844 termasuk operasi dan teropong. Lintasan seluncuran diuji pada ukuran HP, tablet dan desktop. Uji makhluk mencakup delapan pertemuan, respons terhadap kebisingan dan gangguan antarpemburu.
+- Emulasi Chrome sentuh 360 × 800 menghasilkan sudut pandang vertikal 94° di Normal dan 104° di Lebar. Minimal menyembunyikan senter. Tombol Luruskan mengembalikan kemiringan ke nol. Layar juga diputar ke 812 × 375. Pada 390 × 844 diuji tas, termal, CCTV, peta timur dan bahasa Inggris. Pada 1024 × 768 diuji multisentuh, jip, akuarium, Operator dan akhir ketujuh.
+- Chrome pada localhost berhasil membuka ulang permainan melalui service worker saat konteks browser offline. Uji file portabel di tablet emulasi tidak mencatat permintaan eksternal.
+- Belum ada pengukuran FPS, panas, konsumsi daya atau tes instalasi di perangkat Android dan iOS asli. Pengujian terarah tidak menunjukkan waktu tamat pemain baru.
+
 ## The Zoo Remembers
 
 Pengujian otomatis di Chrome desktop melalui Playwright. Edisi portabel dibuka sebagai file lokal. Chrome mengizinkan SwiftShader. Angka FPS di perangkat fisik belum diukur.
@@ -44,3 +67,10 @@ Uji sentuh mencakup gerak stik ke luar batas untuk berlari, geser dengan jari ke
 - Indikator kamera dan tekanan air sudah memakai tata letak terpisah dari stik.
 - Jarak pandang detail, jumlah kabut, resolusi internal, dan pembaruan antarmuka diatur untuk menekan beban per frame.
 
+
+## Suara Ratri · 24 Desember 2026
+
+- Chrome dengan Playwright, profil sentuh 390 × 844. Edisi portabel berhasil mendekode 22 klip. Uji pembuka, lewati adegan, putar ulang pita 03, kembali bermain, dan pengaturan suara Ratri.
+- Profil sentuh 1024 × 768. Dengan waktu permainan dipercepat ke detik kesembilan, update memicu peringatan di area aman. Dialog selesai, bisa diputar ulang di Catatan dan berhenti saat Hening aktif.
+- Desktop 1366 × 768. Uji otomatis dengan posisi dan status misi disiapkan meliputi 15 kandang, Operator, tujuh akhir dan muat ulang. PWA di localhost berhasil masuk permainan setelah koneksi dimatikan dan halaman dimuat ulang.
+- Seluruh klip diperiksa dengan mendengarkan hasil kompresi. Sebagian rekaman dipotong menjadi penggalan dialog karena pelafalan. Pengujian ini tidak mencakup perangkat fisik, Safari iOS atau penilaian arah suara dengan headphone.

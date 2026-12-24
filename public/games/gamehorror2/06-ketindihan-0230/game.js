@@ -722,11 +722,13 @@
     if(gap>=.54&&gap<3.4){
       b.hits=M.abs(gap-b.period)<.18?b.hits+1:1;
       b.period=gap;
-      if(b.hits>=(S.plus?2:3)){
+      if(b.hits>=2 && !b.memory)b.memory=chapter.track('evenBreath');
+      if(b.hits>=((S.plus||b.memory>=2||chapter.haunted)?2:3)){
         b.side=S.lookX>0?-1:1;
-        b.listen=gap+.28;
+        b.listen=gap+(b.memory>=3?.5:.28);
+        if(b.memory>=3)b.period+=.11;
         audio?.playRaspyFaceBreath(b.side*.6,.35);
-        showCaption('Napas kedua mengikuti iramaku. Tunggu sebentar sebelum menarik lagi.', 'urgent',2.8,3);
+        showCaption(chapter.haunted?'Boneka Ningsih mengembang di tiap tarikan napas. Tunggu.':b.memory>=2?'Dia ingat hitunganmu semalam. Beri jeda lebih lama.':'Napas kedua mengikuti iramaku. Tunggu sebentar sebelum menarik lagi.', 'urgent',2.8,3);
       }
     }else b.hits=0;
     return false;
@@ -827,7 +829,10 @@
 
   function startRun() {
     W.Malam?.begin();
+    chapter.reset();
     S.nightmare=!!W.Malam?.nightmare;
+    S.under={active:false,done:false,grips:0,misses:0,step:-1,last:-3,age:0,progress:0,withdraw:0,voiced:false};
+    E.btnFinger.classList.remove('urgent');
     resetBreathing();
     S.wake=null; S.layers=S.clearDreams=S.examined=S.dreamDebt=0;
     wakePanel.hidden=true;
@@ -1096,6 +1101,8 @@
     }
 
     var endCount = (rec.endings.calm ? 1 : 0) + (rec.endings.scarred ? 1 : 0) + (rec.endings.falseAwake ? 1 : 0) + (rec.endings.benang ? 1 : 0);
+    E.vicDesc.textContent+=chapter.result;
+    if(S.under.done&&S.under.grips>=S.under.need)E.vicDesc.textContent+=' Di balik selimut, benang jahitan membentuk lima jari kecil.';
     if(rhythm.caught)E.vicDesc.textContent+=' Di rekaman ponsel, ada yang meneruskan napasku saat aku sudah duduk.';
     else if(rhythm.broken)E.vicDesc.textContent+=' Untuk pertama kalinya aku bisa mendengar kapan napas Nenek berhenti.';
     if (S.thread.saved) E.vicDesc.textContent += ' seutas benang putus tertinggal di bantal.';
@@ -1173,10 +1180,76 @@
     updateThread(0);
   }
 
+  // A second weight under the cloth moves toward the pillow. Only the brief
+  // instant when its knuckles bear weight is safe for pulling the blanket taut.
+  function pullCloth(){
+    var b=S.under;
+    if(!b.active||b.withdraw>0||b.age-b.last<.32)return;
+    b.last=b.age;S.fingerTwitch=1;
+    if(b.contact){
+      b.contact=false;b.grips++;b.planted=true;
+      flashBtn(E.btnFinger,'tap-ok');vib(18);
+      audio?.playFingerTwitch(S.nerve/100,false);
+      if(b.grips>=b.need)b.withdraw=.92;
+      else showCaption('Selimutnya menegang. Tunggu sampai buku jarinya menonjol lagi.', '',1.8,3);
+    }else if(b.age>1.25&&!b.planted){
+      b.misses++;b.age+=.24;
+      S.panic=M.min(92,S.panic+4);
+      flashBtn(E.btnFinger,'tap-warn');
+      showCaption('Dia merayap lebih cepat. Tunggu tanda TARIK.', 'urgent',1.7,3);
+    }
+  }
+  function underCloth(dt){
+    var b=S.under;
+    if(!b.active){
+      if(b.done||S.elapsed<4.2||S.nerve<12||S.entityState!=='creeping'||S.holdEyes)return false;
+      b.active=true;b.side=S.lookX<0?1:-1;b.need=S.plus?3:2;
+      S.captionEnd=0;
+      showCaption('Ada yang merayap dari kaki. Ketuk GERAK JARI saat tulisan TARIK muncul.', 'urgent',3.2,3);
+      audio?.playMattressCreak(b.side*.54,false);
+    }
+    S.fanAngle+=dt*.43;S.lid=lerp(S.lid,S.holdEyes?1:0,dt*8);
+    S.fingerTwitch=M.max(0,S.fingerTwitch-dt*3);
+    if(b.withdraw>0){
+      b.withdraw-=dt;
+      b.progress=M.max(0,b.progress-dt*.96);
+    }else{
+      b.age+=dt;
+      var interval=S.nightmare?1.69:2.14;
+      var beat=(b.age-1.2)/interval, step=M.floor(beat);
+      b.progress=clamp(b.age/(1.2+interval*(b.need+1)),0,1);
+      if(step!==b.step){
+        b.step=step;b.planted=false;
+        if(step>=0){
+          b.side*=-1;
+          showCaption('TARIK • ketuk GERAK JARI sekarang','urgent',interval*.53,3);
+          audio?.playMattressCreak(b.side*.83,step>=b.need);
+          vib(14);
+        }
+      }
+      b.contact=step>=0&&!b.planted&&beat-step<.53;
+    }
+    updateHUD();
+    E.btnFinger.classList.toggle('urgent',b.contact);
+    E.fingerSub.textContent=b.contact?'TARIK '+(b.grips+1)+'/'+b.need:b.withdraw?'lepas':'tunggu';
+
+    if((b.grips>=b.need&&b.withdraw<=0)||b.progress>=1){
+      b.done=true;b.active=false;b.contact=false;
+      E.btnFinger.classList.remove('urgent');
+      S.captionEnd=0;
+      if(b.grips>=b.need){
+        S.entityDist=M.max(.04,S.entityDist-.1);
+        S.nerve=M.min(nerveLimit(),S.nerve+6);
+        showCaption('Aku tarik kainnya sampai rata. Bekas tangannya masih di sana.', 'dawn',3.4,3);
+      }else enterChestCrush();
+    }
+    return true;
+  }
   function tapFinger() {
     if (S.wake) return;
     if (S.mode !== 'playing' || S.paused) return;
 
+    if(S.under.active){pullCloth();return;}
     // Cannot wiggle fingers cleanly while completely crushed by Tindihan!
     if (S.entityState === 'chest_crush') {
       if (audio) audio.playFingerTwitch(S.nerve / 100, true);
@@ -1251,7 +1324,7 @@
   }
 
   function tapBreath() {
-    if (S.wake) return;
+    if (S.wake||S.under?.active) return;
     if (S.mode !== 'playing' || S.paused) return;
     var dt = S.elapsed - S.lastBreathTap;
     S.lastBreathTap = S.elapsed;
@@ -1315,7 +1388,9 @@
   // ==========================================================================
   function updatePlaying(dt) {
     S.elapsed += dt;
+    if(!S.under.voiced&&S.elapsed>=1.1){S.under.voiced=true;W.Malam?.voice?.();}
     if (S.wake) { updateAwakening(dt); return; }
+    if(underCloth(dt))return;
     rhythm.echo=M.max(0,rhythm.echo-dt);
     rhythm.visit=M.max(0,rhythm.visit-dt);
     if(S.entityState!=='creeping'){rhythm.hits=0;rhythm.listen=0;rhythm.last=-20;}
@@ -1833,7 +1908,8 @@
     drawBedBlanketAndFingers(sctx, wyOff, t, playing ? S.bedSag : 0, playing ? S.fingerTwitch : 0);
 
     // 9. Primary Entity Stages 1 -> 3 (Foot of Bed -> Crawling Knees -> Chest Crush!)
-    if (!S.wake && entDist >= 0.28) {
+    if(playing&&S.under?.active)drawUnderCloth(sctx,S.under,t);
+    else if (!S.wake && entDist >= 0.28) {
       drawBedClimbingEntity(sctx, wxOff + 150, wyOff, entDist, frameIdx, t);
     }
 
@@ -2232,6 +2308,59 @@
     g.restore();
   }
 
+  function drawUnderCloth(g,b,t){
+    var p=b.progress,scale=.58+p*1.32,weight=b.contact?1:.46;
+    var x=120+M.sin(b.age*2.95)*14, y=304-p*134+M.sin(t*6)*2;
+    g.save();
+    // A taut ridge rises from the ankles. Stitch lines converge at the head.
+    g.beginPath();g.moveTo(-8,VH);g.lineTo(-8,319);
+    g.bezierCurveTo(x-62,296,x-44*scale,y-18*scale,x,y-23*scale);
+    g.bezierCurveTo(x+49*scale,y-21*scale,x+58,312,VW+10,318);
+    g.lineTo(VW+10,VH);g.closePath();g.clip();
+    var drape=g.createLinearGradient(x-63*scale,0,x+62*scale,0);
+    drape.addColorStop(0,'#121721');drape.addColorStop(.34,'#647184');
+    drape.addColorStop(.54,'#455267');drape.addColorStop(.8,'#1a2431');drape.addColorStop(1,'#10151c');
+    g.fillStyle=drape;g.fillRect(0,82,VW,VH);
+    if(texBlanket){g.globalAlpha=.38;g.drawImage(texBlanket,0,y-55,VW,VH-y+55);g.globalAlpha=1;}
+    for(var k=-8;k<=8;k++){
+      g.strokeStyle=k%2?'rgba(5,8,14,.4)':'rgba(183,203,227,.23)';
+      g.lineWidth=k%2?2:.7;g.beginPath();g.moveTo(x+k*2.4*scale,y-23*scale+M.abs(k)*3);
+      g.quadraticCurveTo(x+k*(9+p*4),y+35*scale,123+k*17,VH);g.stroke();
+    }
+    g.restore();
+    g.save();g.translate(x,y);g.scale(scale,scale);
+    var skin=g.createRadialGradient(-6,-11,2,0,2,23);
+    skin.addColorStop(0,'rgba(162,174,185,.48)');skin.addColorStop(1,'rgba(13,21,29,0)');
+    g.fillStyle=skin;g.fillRect(-24,-24,48,48);
+    // The pressure of a jaw pulls the weave tight before the hands reach.
+    g.save();
+    g.rotate(.17*M.sin(b.age*2.95));
+    g.globalAlpha=.29+.43*p;
+    g.drawImage(b.contact?sprites.hag1:sprites.hag0,-19,-22,38,48);
+    g.globalAlpha=.37;g.strokeStyle='#969caa';g.lineWidth=.4;
+    for(var seam=-4;seam<=5;seam++){
+      g.beginPath();g.moveTo(-15,seam*3);g.quadraticCurveTo(-1,seam*2.5-3,15,seam*3+2);g.stroke();
+    }
+    g.restore();
+    for(var side of [-1,1]){
+      var lead=side===b.side?weight:.1;
+      g.save();g.scale(side,1);g.translate(28+4*M.sin(t*3+side),12-27*lead);g.rotate(-.53*lead-.07);
+      g.lineCap='round';g.beginPath();g.moveTo(-10,33);g.lineTo(2,19);g.lineTo(0,3);
+      g.strokeStyle='#141b25';g.lineWidth=11;g.stroke();g.strokeStyle='#505e70';g.lineWidth=7;g.stroke();
+      g.fillStyle='#68778b';g.beginPath();g.ellipse(0,0,7,9,-.12,0,6.29);g.fill();
+      for(var j=0;j<5;j++){
+        var length=[8,15,18,16,12][j],spread=(j-2)*(3.4+lead*.9);
+        g.beginPath();g.moveTo((j-2)*2,-1);g.lineTo(spread,-length*.67);
+        g.lineTo(spread-3.4*lead,-length+2*M.sin(t*4+j));
+        g.strokeStyle='#121b27';g.lineWidth=4.8;g.stroke();
+        g.strokeStyle=lead>.8?'#a8a497':'#6e7a8d';g.lineWidth=2.8;g.stroke();
+      }
+      g.restore();
+    }
+
+    g.restore();
+  }
+
   function drawBedClimbingEntity(g, cx, wyOff, dist, frameIdx, t) {
     var sp = frameIdx === 0 ? sprites.hag0 : sprites.hag1;
     if (!sp) return;
@@ -2368,7 +2497,61 @@
   // MAIN RAF LOOP (Live animated bedroom behind Start Veil + Gameplay!)
   // ==========================================================================
   var lastT = performance.now();
+  // Director’s Cut pauses the simulation until the investigation resolves.
+  var chapter=window.MalamInvestigation('02.31 • benang pusaka','#c4adc8',function attic(r){
+    var left=Math.random()<.5,needle=false,seen=false,thread=0;
+    var code=left?['kiri','kanan','kanan']:['kanan','kiri','kiri'];
+    var wardrobe='<path d="M67 134V9h184v125zM158 10v124M80 23h65v87H80zM173 23h64v87h-64z"/>'+
+      '<path class="pulse" stroke-width="3" d="M151 61v18M165 61v18"/>'+
+      '<path opacity=".44" d="M0 124h67m184 0h69M76 101l40-77m-2 86l25-44M180 99l35-72"/>';
+    function hall(){
+      r.room('Lemari di kamar Ibu',wardrobe,
+        r.haunted?'Boneka Ningsih menirukan suara adikku dari dalam lemari. Tapi ada suara lain di loteng.':
+        S.under.misses?'“Kak, tadi itu jariku. Sakit, tahu.” Nisa ada di balik papan yang tak pernah kulihat.':'“Kak, aku nggak bisa buka dari sini.” Suara Nisa datang dari atas lemari.',
+        seen?'Jahitan di balik kaca terbaca terbalik. Tukar tiap sisi sebelum memotong.':'Cari pola jahitan dan alat untuk membuka kelim.',
+        [['glass','Cermin lemari',glass],['box',needle?'Gunting sudah diambil':'Kotak jahit',box],['roof','Naik ke loteng',()=>loft()]]);
+    }
+    function glass(){
+      seen=true;
+      r.room('Tulisan di kaca',wardrobe+'<text x="83" y="68">'+(left?'› ‹ ‹':'‹ › ›')+'</text>',
+        'Aku coba angkat tangan. Bayanganku ikut mengangkat tangan yang sama. Di bawah pola ada tulisan Ibu, “Baca dari awal. Tukar kanan dan kiri.”',
+        'Pantulan benang • '+(left?'kanan · kiri · kiri':'kiri · kanan · kanan'),
+        [['hall','Ingat polanya',hall]]);
+    }
+    function box(){
+      needle=true;
+      r.room('Kaleng biskuit','<ellipse cx="160" cy="80" rx="110" ry="49"/><path d="M94 46l92 44L108 30l45 68z"/><circle cx="165" cy="114" r="12"/><circle cx="199" cy="97" r="12"/>',
+        'Gunting kecil Ibu masih hangat. Di bawahnya ada dua akta lahir. Nisa lahir tiga menit lebih dulu dariku.',
+        'Gunting dibawa ke loteng.',[['hall','Kembali ke lemari',hall]]);
+    }
+    function loft(msg){
+      var cloth='<path d="M0 104L159 2l161 102M0 119L159 15l161 104M50 137L162 34l116 103z"/>'+
+        '<path class="pulse" d="M96 138Q86 69 142 90Q114 17 173 60L172 85Q219 72 228 138" />'+
+        '<path d="M157 36l-3 22m7-21l3 30m7-26l9 33m-35-34l-12 23M95 108l-20-9l-7-19m7 18L64 88m11 10L61 96m14 3l-11 6M221 105l14-19l-1-22m1 22l7-18m-7 18l11-12" stroke-width="1.6" opacity=".85" fill="none"/>'+
+        [0,1,2].slice(thread).map(n=>'<path stroke-width="3" d="M106 '+(96+n*13)+'l112 -3"/>').join('');
+      if(!needle||!seen)return r.room('Loteng',cloth,'Kainnya bernapas. Aku perlu gunting dan pola jahitan Ibu.', 'Lemari ada di bawah kakimu.',[['hall','Turun',hall]]);
+      if(thread===3)return r.room('Lubang di plafon',cloth,'“Kak, pegang aku. Jangan lihat yang di bawah.” Papan terakhir tak akan kuat menahan kami berdua.',
+        'Tarik Nisa dengan mengorbankan '+(r.damaged?22:16)+' poin napas, atau tutup lubang untuk menenangkan diri.',
+        [['save','Patahkan papan',()=>r.finish(true,'Nisa menggenggam tanganku sampai pagi. Masih ada yang menggaruk plafon.','wood')],
+         ['leave','Tutup lubang',()=>r.finish(false,'Pagi ini Ibu bilang aku anak tunggal. Dari loteng masih terdengar suara gunting.')]]);
+      r.room('Tiga simpul',cloth,msg||'“Pelan-pelan. Ibu menjahit rambutku ke sini.”',
+        'Simpul lepas '+thread+'/3 • Pantulan '+(left?'kanan · kiri · kiri':'kiri · kanan · kanan')+' • Tukar setiap sisi.',
+        ['kiri','kanan'].map(side=>[side,'Potong '+side,()=>{
+          if(side===code[thread]){thread++;loft('Satu helai rambut jatuh. Nisa berhenti menangis.');}
+          else{thread=0;r.damaged=true;loft('Kainnya robek. Simpul tumbuh lagi dari awal. “Kak, jangan gunting kulitku.”');}
+        }]));
+    }
+    hall();
+  },function(saved,r){
+    if(saved){S.o2=M.max(18,S.o2-(r.damaged?22:16));rhythm.listen=0;}
+    else S.panic=6;
+    showCaption(saved?'Papan patah. Napasmu terkuras. Nisa sudah di luar.':'Suara Nisa berhenti. Jantungmu melambat.',saved?'urgent':'dawn',3,3);
+  });
   function tick(now) {
+    if(chapter.active||chapter.cut&&!chapter.done&&(S.mode==='playing'&&!S.paused&&S.under.done&&!S.wake)){
+      if(!chapter.active){S.holdEyes=false;chapter.enter();}
+      requestAnimationFrame(tick);return;
+    }
     if (window.Malam?.frame && !window.Malam.frame(now)) { requestAnimationFrame(tick); return; }
     var dt = M.min((now - lastT) / 1000, 0.05);
     lastT = now;

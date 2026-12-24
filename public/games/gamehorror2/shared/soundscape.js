@@ -33,7 +33,33 @@
     clips: config.clips.split(' ')
   };
 
-  function create(ctx, destination, spatial, decode) {
+  // Some games call the story cue just before creating their audio context.
+  // Bind only the gameplay master. A preview or test mixer must not double it.
+  var narrator=null, requested=false;
+  function narrate(){
+    if(narrator)narrator.start();
+    else requested=true;
+  }
+  function cut(){
+    requested=false;
+    if(narrator)narrator.stop();
+  }
+  // Separate faders preserve the game's own scheduled silences and fades.
+  function dialogueBed(ctx,input,output){
+    var trim=ctx.createGain();
+    input.connect(trim);trim.connect(output);
+    function adjust(e){
+      trim.gain.setTargetAtTime(e.detail ? .48 : 1,ctx.currentTime,e.detail ? .06 : .35);
+    }
+    global.addEventListener('malam:talking',adjust);
+    ctx.addEventListener('statechange',function(){
+      if(ctx.state==='closed')global.removeEventListener('malam:talking',adjust);
+    });
+  }
+  function create(ctx, destination, spatial, decode, gameplay) {
+    var prefs=global.NightOptions;
+    var impact=prefs ? prefs.scare/100*(prefs.gentle?.38:1):1;
+    var ambience=prefs ? prefs.ambience/100:1;
     var clips = Object.create(null);
     var lastHit = Object.create(null);
     var tension = 0, sheltered = false, quiet = false;
@@ -50,11 +76,59 @@
     level.connect(focus);
     focus.connect(visibility);
     visibility.connect(destination);
+    var speech=null, bufferVO=null, waiting=false;
+    var dialogue=prefs ? prefs.voice/100 : 1;
+    var recording=global.MalamRecording;
+    function stopSpeech(){
+      waiting=false;
+      if(!speech)return;
+      var old=speech;
+      speech=null;
+      global.dispatchEvent(new CustomEvent('malam:talking',{detail:false}));
+      old.volume.gain.setTargetAtTime(0,ctx.currentTime,.009);
+      old.source.stop(ctx.currentTime+.05);
+      update();
+    }
+    function startSpeech(){
+      if(!dialogue || muted || inactive || document.hidden || speech || ctx.state==='closed')return;
+      if(!bufferVO){waiting=true;return}
+      waiting=false;
+      var source=ctx.createBufferSource(), volume=ctx.createGain();
+      var id=Number(entry.dataset.encounter), remote=id!==recording.game;
+      source.buffer=bufferVO;
+      // Radio and intercom are bandwidth limited. Keep direct whispers clear.
+      var tone=ctx.createBiquadFilter();
+      tone.type='lowpass';
+      tone.frequency.value=remote?4100:[3,4,12,14].includes(id)?5800:11000;
+      tone.Q.value=.4;
+      volume.gain.value=dialogue*(remote ? .86 : .95);
+      source.connect(tone);tone.connect(volume);
+      var pan=remote && ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      if(pan){
+        var side=id===5||id===15?-1:1;
+        pan.pan.setValueAtTime(.42*side,ctx.currentTime);
+        pan.pan.linearRampToValueAtTime((id===6?-.32:.12)*side,ctx.currentTime+bufferVO.duration);
+        volume.connect(pan);pan.connect(visibility);
+      }else volume.connect(visibility);
+      speech={source:source,volume:volume};
+      global.dispatchEvent(new CustomEvent('malam:talking',{detail:true}));
+      source.onended=function(){
+        source.disconnect();tone.disconnect();volume.disconnect();
+        if(pan)pan.disconnect();
+        if(speech && speech.source===source){
+          speech=null;update();
+          global.dispatchEvent(new CustomEvent('malam:talking',{detail:false}));
+        }
+      };
+      update();
+      source.start();
+    }
 
     // Keep fine detail when calm. Leave room for directional warnings under pressure.
     var lastLevel = -1;
     function update() {
-      var target = quiet ? 0 : profile.volume * (1 - tension * 0.72) * (sheltered ? 0.54 : 1);
+      var target = quiet ? 0 : ambience * profile.volume * (1 - tension * 0.72) * (sheltered ? 0.54 : 1);
+      if(speech)target*=.29;
       if (target === lastLevel) return;
       var now = ctx.currentTime;
       level.gain.setTargetAtTime(target, now, target < lastLevel ? 0.065 : 0.55);
@@ -70,13 +144,25 @@
         return !el.hidden && !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none';
       });
       inactive = document.hidden || ended;
-      if (inactive) fadePresence();
+      if (inactive) {fadePresence();stopSpeech()}
       visibility.gain.setTargetAtTime(inactive ? 0 : 1, ctx.currentTime, document.hidden ? 0.015 : 0.18);
     }
     var observer = new MutationObserver(syncVisibility);
     results.forEach(function (el) { observer.observe(el, { attributes:true, attributeFilter:['class','hidden','style'] }); });
     document.addEventListener('visibilitychange', syncVisibility);
     syncVisibility();
+    if(gameplay && recording && entry){
+      var owner={start:startSpeech,stop:stopSpeech};
+      narrator=owner;
+      if(dialogue)decode(recording.data,function(buffer){
+        bufferVO=buffer;
+        if(waiting && narrator===owner)startSpeech();
+      });
+      if(requested){requested=false;startSpeech()}
+      ctx.addEventListener('statechange',function(){
+        if(ctx.state==='closed' && narrator===owner)narrator=null;
+      });
+    }
 
     profile.clips.forEach(function (id) {
       decode(global.AntologiFoley[id], function (buffer) { clips[id] = buffer; });
@@ -184,13 +270,14 @@
     return {
       play: play,
       capture: function () {
+        stopSpeech();
         if (!signature || !clips[signature[0]] || !clips[config.presence]) return 1;
         fadePresence();
         nextCue = ctx.currentTime + 6;
         var side = signature[2];
-        play(config.presence, 0.35, side, profile.rate * 0.86);
-        play(signature[0], 0.28, -side, signature[1], signature[3]);
-        return signature[4];
+        play(config.presence, 0.35*impact, side, profile.rate * 0.86);
+        play(signature[0], 0.28*impact, -side, signature[1], signature[3]);
+        return signature[4]*impact;
       },
       duck: duck,
       pressure: function (value) {
@@ -201,7 +288,7 @@
         }
         approach();
       },
-      mute: function (flag) { muted = !!flag; if (muted) fadePresence(); },
+      mute: function (flag) { muted = !!flag; if (muted) {fadePresence();stopSpeech()} },
       quiet: function (flag) { quiet = !!flag; if (quiet) fadePresence(); update(); },
       shelter: function (flag) {
         if (sheltered === !!flag) return;
@@ -210,5 +297,5 @@
       }
     };
   }
-  global.AntologiMix = { create: create };
+  global.AntologiMix = { create: create, narrate: narrate, cut: cut, dialogueBed: dialogueBed };
 })(window);

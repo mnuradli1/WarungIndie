@@ -1,0 +1,21 @@
+{
+  "name": "Taman Satwa Kalang — The Zoo Remembers",
+  "short_name": "Kalang",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#030607",
+  "theme_color": "#102123",
+  "icons": [
+    {
+      "src": "kalang-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "kalang-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

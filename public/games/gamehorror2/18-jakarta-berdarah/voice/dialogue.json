@@ -1,0 +1,217 @@
+{
+  "Tujuh menit sejak jaringan telepon Jakarta mati.": {
+    "id": "film-01",
+    "role": "RAKA",
+    "words": "Tujuh menit sejak jaringan telepon Jakarta mati."
+  },
+  "SARI   “Mas, kalau dengar aku, jangan jawab pakai suara.”": {
+    "id": "film-02",
+    "role": "SARI",
+    "words": "Mas, kalau dengar aku, jangan jawab pakai suara."
+  },
+  "RAKA   “Dua ketuk. Adikku masih hidup.”": {
+    "id": "film-03",
+    "role": "RAKA",
+    "words": "Dua ketuk. Adikku masih hidup."
+  },
+  "PILOT   “Ambulans masuk. Hitung penumpang.”": {
+    "id": "film-04",
+    "role": "PILOT",
+    "words": "Ambulans masuk. Hitung penumpang."
+  },
+  "PILOT   “Pintu ditutup. Serum aman.”": {
+    "id": "film-05",
+    "role": "PILOT",
+    "words": "Pintu ditutup. Serum aman."
+  },
+  "MIRA   “Tujuh denyut stabil. Sampelnya masih dingin.”": {
+    "id": "film-06",
+    "role": "MIRA",
+    "words": "Tujuh denyut stabil. Sampelnya masih dingin."
+  },
+  "SARI   “Dimas, dengarkan. Ada yang mengetuk dari luar.”": {
+    "id": "film-07",
+    "role": "SARI",
+    "words": "Dimas, dengarkan. Ada yang mengetuk dari luar."
+  },
+  "Dimas masih menunggu jawaban.": {
+    "id": "film-08",
+    "role": "RAKA",
+    "words": "Dimas masih menunggu jawaban."
+  },
+  "RAKA   “Kami masih mendengar kalian.”": {
+    "id": "film-09",
+    "role": "RAKA",
+    "words": "Kami masih mendengar kalian."
+  },
+  "Dua ketuk lagi. Kali ini dari bawah lantai heli.": {
+    "id": "film-10",
+    "role": "RAKA",
+    "words": "Dua ketuk lagi. Kali ini dari bawah lantai heli."
+  },
+  "Di radio, hanya hujan.": {
+    "id": "film-11",
+    "role": "RAKA",
+    "words": "Di radio, hanya hujan."
+  },
+  "SARI · Mas, aku terjebak di ambulans sama enam pasien. Nyalakan pemancar HI. Aku takut mereka dengar suaraku.": {
+    "id": "radio-01",
+    "role": "SARI",
+    "words": "Mas, aku terjebak di ambulans sama enam pasien. Nyalakan pemancar HI. Aku takut mereka dengar suaraku."
+  },
+  "RAKA · Kalau nggak bisa bicara, ketuk dua kali, Dik. Kayak waktu banjir di Kampung Melayu.": {
+    "id": "radio-02",
+    "role": "RAKA",
+    "words": "Kalau nggak bisa bicara, ketuk dua kali, Dik. Kayak waktu banjir di Kampung Melayu."
+  },
+  "SARI · Di IGD Cikini ada serum. Bawa semua ampulnya. Bekas gigitan di tangan Dimas mulai hitam.": {
+    "id": "radio-03",
+    "role": "SARI",
+    "words": "Di IGD Cikini ada serum. Bawa semua ampulnya. Bekas gigitan di tangan Dimas mulai hitam."
+  },
+  "RAKA · Tujuh ampul. Sar, pasienmu cuma enam. Siapa lagi yang digigit?": {
+    "id": "radio-04",
+    "role": "RAKA",
+    "words": "Tujuh ampul. Sar, pasienmu cuma enam. Siapa lagi yang digigit?"
+  },
+  "93 FM · Bawa serum ke Gambir, Mas. Sendirian. Aku tunggu di peron dua.": {
+    "id": "radio-05",
+    "role": "93 FM",
+    "words": "Bawa serum ke Gambir, Mas. Sendirian. Aku tunggu di peron dua."
+  },
+  "RAKA · Peron dua kosong. Dari pengeras suara, aku dengar adikku menarik napas. Lagi. Persis sama.": {
+    "id": "radio-06",
+    "role": "RAKA",
+    "words": "Peron dua kosong. Dari pengeras suara, aku dengar adikku menarik napas. Lagi. Persis sama."
+  },
+  "SARI · Aku masih di ambulans! Suara dari Pasar Baru itu bikin mereka mengejar kami. Hentikan dia!": {
+    "id": "radio-07",
+    "role": "SARI",
+    "words": "Aku masih di ambulans! Suara dari Pasar Baru itu bikin mereka mengejar kami. Hentikan dia!"
+  },
+  "PENJERIT · Tujuh ampul. Sar, pasienmu cuma enam. Siapa lagi yang digigit?": {
+    "id": "radio-04",
+    "role": "PENJERIT",
+    "words": "Tujuh ampul. Sar, pasienmu cuma enam. Siapa lagi yang digigit?"
+  },
+  "RAKA · Itu suaraku. Dia menirukan aku. Harus kubuka arsip wabah. Sekring server ada di Depot 17.": {
+    "id": "radio-08",
+    "role": "RAKA",
+    "words": "Itu suaraku. Dia menirukan aku. Harus kubuka arsip wabah. Sekring server ada di Depot 17."
+  },
+  "SARI · Iya, Mas. Yang ketujuh buat aku. Jangan bilang Ibu dulu.": {
+    "id": "radio-09",
+    "role": "SARI",
+    "words": "Iya, Mas. Yang ketujuh buat aku. Jangan bilang Ibu dulu."
+  },
+  "RAKA · Sekring aman. Aku ke gedung arsip Kota Tua. Cari tahu apa yang pasien pertama dengar.": {
+    "id": "radio-10",
+    "role": "RAKA",
+    "words": "Sekring aman. Aku ke gedung arsip Kota Tua. Cari tahu apa yang pasien pertama dengar."
+  },
+  "ARSIP 01 · Pasien mengulang kalimat terakhir perawat. Enam jam kemudian ia masih memanggil anak perawat itu.": {
+    "id": "radio-11",
+    "role": "ARSIP 01",
+    "words": "Pasien mengulang kalimat terakhir perawat. Enam jam kemudian ia masih memanggil anak perawat itu."
+  },
+  "RAKA · Sumbernya di Monas. Semua yang kita ucapkan masuk ke sarangnya. Sar, bisa dengar aku?": {
+    "id": "radio-12",
+    "role": "RAKA",
+    "words": "Sumbernya di Monas. Semua yang kita ucapkan masuk ke sarangnya. Sar, bisa dengar aku?"
+  },
+  "SARI · Kami di belakang bus di Glodok. Ada yang memukul aspal pakai tangan kosong. Busnya bergeser, Mas.": {
+    "id": "radio-13",
+    "role": "SARI",
+    "words": "Kami di belakang bus di Glodok. Ada yang memukul aspal pakai tangan kosong. Busnya bergeser, Mas."
+  },
+  "RAKA · Jalan sudah bersih. Aku ke Harmoni. Begitu pemancar ketiga nyala, matikan mikrofonmu.": {
+    "id": "radio-14",
+    "role": "RAKA",
+    "words": "Jalan sudah bersih. Aku ke Harmoni. Begitu pemancar ketiga nyala, matikan mikrofonmu."
+  },
+  "93 FM · Mas, aku terjebak di ambulans sama enam pasien. Nyalakan pemancar HI. Aku takut mereka dengar suaraku.": {
+    "id": "radio-01",
+    "role": "93 FM",
+    "words": "Mas, aku terjebak di ambulans sama enam pasien. Nyalakan pemancar HI. Aku takut mereka dengar suaraku."
+  },
+  "PILOT · Satu penerbangan lagi. Studio Tanah Abang bisa kirim koordinat jemput atau buka jalur konvoi. Pilih di konsol.": {
+    "id": "radio-15",
+    "role": "PILOT",
+    "words": "Satu penerbangan lagi. Studio Tanah Abang bisa kirim koordinat jemput atau buka jalur konvoi. Pilih di konsol."
+  },
+  "RAKA · Dua ketuk dari pintu besi. Dulu waktu air naik, aku balas tiga kali di pipa. Artinya tunggu aku.": {
+    "id": "radio-16",
+    "role": "RAKA",
+    "words": "Dua ketuk dari pintu besi. Dulu waktu air naik, aku balas tiga kali di pipa. Artinya tunggu aku."
+  },
+  "PILOT · Induk menutup jalur terbang di Monas. Habisi dia sebelum kami turun.": {
+    "id": "radio-17",
+    "role": "PILOT",
+    "words": "Induk menutup jalur terbang di Monas. Habisi dia sebelum kami turun."
+  },
+  "INDUK · Jangan bilang Ibu dulu.": {
+    "id": "radio-18",
+    "role": "INDUK",
+    "words": "Jangan bilang Ibu dulu."
+  },
+  "PILOT · Helikopter di utara tugu. Naik sekarang. Kami akan bawa serum ke lab.": {
+    "id": "radio-19",
+    "role": "PILOT",
+    "words": "Helikopter di utara tugu. Naik sekarang. Kami akan bawa serum ke lab."
+  },
+  "93 FM · Mas, yang ketujuh buat aku.": {
+    "id": "radio-20",
+    "role": "93 FM",
+    "words": "Mas, yang ketujuh buat aku."
+  },
+  "RATIH · Dua kanal hidup. Bayu bawa sampel dingin. Sari bawa pasien. Buka jalan di Monas!": {
+    "id": "radio-21",
+    "role": "RATIH",
+    "words": "Dua kanal hidup. Bayu bawa sampel dingin. Sari bawa pasien. Buka jalan di Monas!"
+  },
+  "MIRA · Siapkan tujuh ampulnya, Raka. Biar aku yang bawa tabung ke lab.": {
+    "id": "radio-22",
+    "role": "MIRA",
+    "words": "Siapkan tujuh ampulnya, Raka. Biar aku yang bawa tabung ke lab."
+  },
+  "SARI · Tiga ketuk. Aku dengar, Mas! Ambulans jalan. Singkirkan Induk di Monas, kami menyusul.": {
+    "id": "radio-23",
+    "role": "SARI",
+    "words": "Tiga ketuk. Aku dengar, Mas! Ambulans jalan. Singkirkan Induk di Monas, kami menyusul."
+  },
+  "SARI · Dimas masih bernapas. Aku belok di ujung pagar. Tunggu aku!": {
+    "id": "radio-24",
+    "role": "SARI",
+    "words": "Dimas masih bernapas. Aku belok di ujung pagar. Tunggu aku!"
+  },
+  "PILOT · Jaga titik jemput di utara tugu selama 15 detik. Biar ambulans bisa merapat.": {
+    "id": "radio-25",
+    "role": "PILOT",
+    "words": "Jaga titik jemput di utara tugu selama 15 detik. Biar ambulans bisa merapat."
+  },
+  "PILOT · Jaga lingkaran! Ambulans hampir sampai.": {
+    "id": "radio-26",
+    "role": "PILOT",
+    "words": "Jaga lingkaran! Ambulans hampir sampai."
+  },
+  "SARI · Lihat lampu merah di utara? Itu kami, Mas!": {
+    "id": "radio-27",
+    "role": "SARI",
+    "words": "Lihat lampu merah di utara? Itu kami, Mas!"
+  },
+  "SARI · Mas, ada yang balas tiga kali. Cabut sambungan yang tiga. Sisakan milikku.": {
+    "id": "relay-01",
+    "role": "SARI",
+    "words": "Mas, ada yang balas tiga kali. Cabut sambungan yang tiga. Sisakan milikku."
+  },
+  "SARI · Mas? Listriknya putus. Sambung panel dua garis, cepat!": {
+    "id": "relay-02",
+    "role": "SARI",
+    "words": "Mas? Listriknya putus. Sambung panel dua garis, cepat!"
+  },
+  "93 FM · Mas? Mas? Mas? Mas?": {
+    "id": "relay-03",
+    "role": "93 FM",
+    "words": "Mas? Mas? Mas? Mas?"
+  }
+}

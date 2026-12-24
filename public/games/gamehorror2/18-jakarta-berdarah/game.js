@@ -16,7 +16,7 @@ const weaponRoles = [
   "Cadangan tak terbatas",
   "Rentetan cepat",
   "Tembus barisan",
-  "Ledakan radius 5 m",
+  "Jaga jarak minimal 4 m",
   "Tusuk cepat • gratis",
   "Sapu 6 musuh • 12 stamina",
   "Pecah zirah • 19 stamina",
@@ -103,17 +103,27 @@ function indexWalls() {
         bins.get(key).push(b);
       }
 }
-function collides(x, z, r) {
+function collides(x, z, r, height = 0) {
   if (inVan(x, z, r)) return true;
   for (let b of bins.get(bin(x, z)) || empty)
-    if (x + r > b.l && x - r < b.r && z + r > b.t && z - r < b.b) return true;
+    if (
+      b.h > height + 0.002 &&
+      (!b.base || height + 1.84 > b.base) &&
+      x + r > b.l &&
+      x - r < b.r &&
+      z + r > b.t &&
+      z - r < b.b
+    )
+      return true;
   return false;
 }
 function move(o, dx, dz, r) {
-  if (!collides(o.x + dx, o.z, r)) o.x += dx;
-  if (!collides(o.x, o.z + dz, r)) o.z += dz;
+  const height = o === g ? g.y : o.floor || 0;
+  if (!collides(o.x + dx, o.z, r, height)) o.x += dx;
+  if (!collides(o.x, o.z + dz, r, height)) o.z += dz;
 }
-function wallDist(x, z, dx, dz, max, dy = 0, y = 1.56) {
+function wallDist(x, z, dx, dz, max, dy = 0, y = 1.56, trace = null, ignore = null, targetWall = null) {
+  if (trace) trace.wall = null;
   let ix = 1 / (dx || 1e-8),
     iz = 1 / (dz || 1e-8);
   const endX = x + dx * max,
@@ -121,13 +131,28 @@ function wallDist(x, z, dx, dz, max, dy = 0, y = 1.56) {
   for (let i = Math.floor(Math.min(x, endX) / 12); i <= Math.floor(Math.max(x, endX) / 12); i++)
     for (let j = Math.floor(Math.min(z, endZ) / 12); j <= Math.floor(Math.max(z, endZ) / 12); j++)
       for (let b of bins.get(i + 64 * j) || empty) {
+        if (b === ignore || b === targetWall || b.h < 0) continue;
         let a = (b.l - x) * ix,
           c = (b.r - x) * ix,
           d = (b.t - z) * iz,
           e = (b.b - z) * iz;
         let start = Math.max(0, Math.min(a, c), Math.min(d, e)),
           end = Math.min(Math.max(a, c), Math.max(d, e), max);
-        if (start <= end && Math.min(y + dy * start, y + dy * end) <= b.h) max = start;
+        if (start > end) continue;
+        const lower = b.base || 0;
+        if (!dy) {
+          if (y <= b.h && y >= lower) {
+            max = start;
+            if (trace) trace.wall = b;
+          }
+          continue;
+        }
+        const entry = ((dy < 0 ? b.h : lower) - y) / dy,
+          leave = ((dy < 0 ? lower : b.h) - y) / dy;
+        if (Math.max(start, entry) <= Math.min(end, leave)) {
+          max = Math.max(start, entry);
+          if (trace) trace.wall = b;
+        }
       }
   return max;
 }
@@ -142,7 +167,7 @@ let lastCell = -1,
 function plotRoute() {
   pathCells = [];
   g.turn = null;
-  let dest = travelTarget(),
+  let dest = g.relay || travelTarget(),
     i = cell(dest.x, dest.z);
   if (flow[i] >= 1e6) return;
   for (let n = 0; n < cells; n++) {
@@ -244,10 +269,16 @@ function enemy(x, z, type = 0, look = type) {
 function spawn(near = false, type = null) {
   if (enemies.length >= (mobile ? 22 : 30)) return;
   for (let i = 0; i < 38; i++) {
-    let angle = g.yaw + (i < 8 ? (rnd() - 0.5) * 2.5 : rnd() * PI * 2),
+    let angle = g.yaw + (i < 8 && (!g.zone || !g.mode) ? (rnd() - 0.5) * 2.5 : rnd() * PI * 2),
       d = near ? 7 + rnd() * 4 : 16 + rnd() * 15;
     let x = g.x - Math.sin(angle) * d,
       z = g.z - Math.cos(angle) * d;
+    if (
+      i < 16 &&
+      Math.cos(angle - g.yaw) > 0.32 &&
+      wallDist(g.x, g.z, (x - g.x) / d, (z - g.z) / d, d) >= d - 0.1
+    )
+      continue;
     if (Math.abs(x) > 249 || Math.abs(z) > 249 || collides(x, z, 0.75) || flow[cell(x, z)] > 48)
       continue;
     let r = rnd();
@@ -264,6 +295,7 @@ function note(s, t = 1.65) {
 function radio(s, t = 6) {
   play("radiofx", 0.41, 0.93 + rnd() * 0.13);
   $("radio").textContent = s;
+  sayLine(s);
   g.radio = t;
 }
 function scare() {
@@ -276,14 +308,15 @@ function scare() {
   g.scareTime = 21;
   play("roar", 0.84, 0.87 + rnd() * 0.23);
 }
-function drop(x, z) {
+function drop(x, z, y = 0) {
   let model = supplyModel.clone();
   model.visible = false;
   scene.add(model);
-  model.position.set(x, 0, z);
+  model.position.set(x, y, z);
   loot.push({ x, z, model });
 }
 function resetWorld() {
+  unsetStreetMotion();
   recorder.visible = ambulance.visible = false;
   for (let o of [...enemies, ...loot]) retire(o);
   for (let d of marks) d.visible = false;
@@ -294,7 +327,7 @@ function resetWorld() {
   enemies = [];
   loot = [];
   particles = [];
-  for (let b of depots) drop(b.x, b.z);
+  for (let b of depots) drop(b.x, b.z, b.y);
   lastCell = -1;
 }
 async function startGame(cp = null, intro = false) {
@@ -329,6 +362,15 @@ async function startGame(cp = null, intro = false) {
   let stage = (cp?.version === 2 ? cp.stage : legacy[cp?.stage]) || 0,
     loc = cp?.field?.respawn || points[stage - 1] || safeStreet;
   g = {
+    bodies: new Set(),
+    y: 0,
+    vy: 0,
+    air: false,
+    landing: 0,
+    roofTimer: 5,
+    climbing: null,
+    hiding: null,
+    hideLock: 0,
     x: loc.x,
     z: loc.z,
     yaw: Math.atan2(loc.x - points[stage].x, loc.z - points[stage].z),
@@ -385,7 +427,7 @@ async function startGame(cp = null, intro = false) {
     chain: 0,
     combo: 0,
   };
-  for (const a of loot) a.model.visible = delta(a.x, a.z) < 45;
+  for (const a of loot) a.model.visible = delta(a.x, a.z) < 45 && (a.model.position.y < 1 || g.y > 2);
   resetField(cp);
   if (!cp) {
     checkpoint = null;
@@ -444,7 +486,10 @@ function ai(dt) {
       e.pushX *= drag;
       e.pushZ *= drag;
     }
-    if (d < 21) e.floor += ((roomAt(e.x, e.z) ? 0.163 : 0) - e.floor) * Math.min(1, dt * 11);
+    if (enemyHeight(e, dt) || stir(e, d, dt)) continue;
+    if (e.lost > 0) e.lost = Math.max(0, e.lost - dt);
+    if (d < 21 && e.floor < 0.3)
+      e.floor += ((roomAt(e.x, e.z) ? 0.163 : 0) - e.floor) * Math.min(1, dt * 11);
     if (e.dead || (!boss && d > 65)) {
       if (!e.dead || e.dead > 2.6) {
         retire(e);
@@ -463,7 +508,9 @@ function ai(dt) {
       close = d;
       pan = Math.sin(g.yaw - dir);
     }
-    const clear = wallDist(e.x, e.z, dx / d, dz / d, d, 0, 0.48) >= d - 0.1;
+    const clear =
+      Math.abs(e.floor - g.y) < (boss ? 2.6 : 1.45) &&
+      wallDist(e.x, e.z, dx / d, dz / d, d, 0, e.floor + 0.48) >= d - 0.1;
     if (!clear) {
       let index = cell(e.x, e.z),
         best = index;
@@ -475,7 +522,7 @@ function ai(dt) {
         dir = Math.atan2(((best % N) - 125) * 2 - e.x, (Math.floor(best / N) - 125) * 2 - e.z);
     }
     e.wound = Math.max(0, (e.wound || 0) - dt);
-    const distracted = lure(e, d);
+    const distracted = drawToAlarm(e, d) || lure(e, d) || loseTrail(e, d);
     if (distracted) {
       dir = distracted.dir;
       e.windup = 0;
@@ -498,11 +545,12 @@ function ai(dt) {
       dir = e.yaw;
       e.charge -= dt;
     }
-    if (d < 0.85 && g.dash === 0) move(e, (-dx / d) * (0.85 - d), (-dz / d) * (0.85 - d), rad);
+    if (d < 0.85 && g.dash === 0 && Math.abs(g.y - e.floor) < 1.5)
+      move(e, (-dx / d) * (0.85 - d), (-dz / d) * (0.85 - d), rad);
     let reach = boss ? (e.type === 4 ? 1.8 : 2.48) : 1.44;
     // Normal claws give a short audio and animation cue before damage.
     if (e.windup > 0) {
-      if (e.stagger > 0.05 || e.warning > 0) e.windup = 0;
+      if (g.hiding || e.stagger > 0.05 || e.warning > 0) e.windup = 0;
       else {
         e.windup -= dt;
         if (e.windup <= 0) {
@@ -520,7 +568,15 @@ function ai(dt) {
           if (e.dead) continue;
         }
       }
-    } else if (d < reach && clear && e.atk <= 0 && e.warning <= 0 && e.stagger < 0.05) {
+    } else if (
+      !g.hiding &&
+      !distracted &&
+      d < reach &&
+      clear &&
+      e.atk <= 0 &&
+      e.warning <= 0 &&
+      e.stagger < 0.05
+    ) {
       if (e.charge > 0) {
         hurt(28, dir);
         e.atk = 1.4;
@@ -543,6 +599,19 @@ function ai(dt) {
           : e.warning > 0 || e.stagger > 0 || d < reach * 0.74
             ? 0
             : e.speed;
+    if (!distracted && g.mode && e.type === 1 && clear && d > 3.5 && d < 11 && !e.stagger) {
+      // Short closing sprint. A sidestep or a leg wound breaks the rush.
+      e.pursuit = (e.pursuit || 0) - dt;
+      if (e.pursuit <= 0) {
+        e.pursuit = 4.4;
+        e.burst = 1.22;
+        play("stalker", 0.39, 1.27, false, 0, Math.sin(g.yaw - dir), 0.61);
+      }
+    }
+    if (e.burst > 0) {
+      e.burst = Math.max(0, e.burst - dt);
+      if (!distracted && !e.limp) speed *= 1.52;
+    }
     if (e.limp > 0) speed *= 0.47;
     if (e.windup > 0 && e.windup < e.windTime * 0.32 && clear && d > 0.94)
       speed = Math.max(speed, Math.min(3.4, (d - 0.91) * 12));
@@ -550,7 +619,7 @@ function ai(dt) {
       vz = Math.cos(dir) * speed;
     for (let j = 0; j < enemies.length; j++) {
       let a = enemies[j];
-      if (a === e || a.dead) continue;
+      if (a === e || a.dead || Math.abs(a.floor - e.floor) > 1.6) continue;
       let diff = delta(a.x, a.z, e),
         limit = boss || a.type >= 3 ? 1.31 : 0.84;
       if (diff < limit && diff > 0) {
@@ -583,7 +652,7 @@ function ai(dt) {
     );
     g.groan = 2.5 + rnd() * 3.6;
   }
-  if ((g.spawn -= dt) <= 0) {
+  if (!g.hiding && (g.spawn -= dt) <= 0) {
     if (
       !g.zone &&
       !g.boss &&
@@ -694,24 +763,26 @@ function drawHits() {
       d.scale.set(q * u.width, q * u.depth, 1);
     }
 }
-function blast(x, z, damage) {
+function blast(x, z, damage, height = 0) {
   play("boom", 0.69, 0.82 + rnd() * 0.18, false, 0, Math.sin(g.yaw - Math.atan2(g.x - x, g.z - z)));
-  burstLight.position.set(x, 1.32, z);
+  scatter(x, z, 52);
+  burstLight.position.set(x, height + 1.32, z);
   burstLight.intensity = opt.calm ? 0 : 130;
   for (let j = 0; j < 24 && particles.length < 95; j++) {
     particles.push({
-      pos: new V(x, 0.75, z),
+      pos: new V(x, height + 0.75, z),
       color: j % 3 ? 0xff7714 : 0xfff2ba,
       size: 1.43,
       v: new V(rnd() * 15 - 7.5, rnd() * 9, rnd() * 15 - 7.5),
       life: 0.29 + rnd() * 0.33,
     });
   }
+  if (damage) igniteNearby(x, z, height, null);
   if (damage)
     for (let e of enemies) {
       let d = Math.max(0.01, delta(x, z, e));
-      if (e.dead || d > 5.3) continue;
-      if (wallDist(x, z, (e.x - x) / d, (e.z - z) / d, d) >= d - 0.18)
+      if (e.dead || d > 5.3 || Math.abs(e.floor - height) > 3.9) continue;
+      if (wallDist(x, z, (e.x - x) / d, (e.z - z) / d, d, 0, height + 1.3) >= d - 0.18)
         strike(e, damage * (1 - 0.124 * d), false, false, 5, 1.16, 0, x, z);
     }
 }
@@ -757,12 +828,37 @@ function strike(
     g.chain = 2.2;
     if (g.combo >= 3 || head)
       note((head ? "Headshot" : "Eliminasi") + (g.combo >= 2 ? "  ×" + g.combo : ""), 0.96);
-    if (g.kills % 6 === 0) drop(e.x, e.z);
+    if (g.kills % (g.mode === 0 ? 6 : g.mode === 2 ? 11 : 8) === 0)
+      drop(e.x, e.z, e.floor >= deckHeight ? deckHeight : 0);
     if (e.look === 7) detonate(e);
   }
 }
+function traceInfected(dx, dz, slope, max, hit) {
+  for (let e of enemies) {
+    if (e.dead) continue;
+    let ex = e.x - g.x,
+      ez = e.z - g.z,
+      d = ex * dx + ez * dz;
+    let scale = e.model.scale.x;
+    if (d < 0 || d > max + 0.01) continue;
+    let x = Math.abs(ex * dz - ez * dx) / scale,
+      y = (1.56 + g.y + slope * d - e.floor) / scale;
+    const crown = 1.91 - 0.11 * clamp(e.limp * 2, 0, 1) - 0.041 * (e.type === 1);
+    if (e.sleep) y += 1.32 * smooth01(e.sleep);
+    let pad = mobile ? 0.12 : 0.045;
+    if (x > (y > crown - 0.29 ? 0.192 : y < 0.94 ? 0.25 : 0.341) + pad || y < 0 || y > crown + pad)
+      continue;
+    if (!hit) return true;
+    hit.victim = e;
+    hit.head = y > crown - 0.29;
+    hit.hitY = y;
+    hit.hitSide = ex * dz - ez * dx;
+    max = d;
+  }
+  return hit ? max : false;
+}
 function shoot() {
-  if (g.shock) return;
+  if (g.shock || g.hiding || g.climbing) return;
   let i = g.slot,
     w = weapons[i];
   if (g.fire > 0 || g.reload || g.slash) return;
@@ -772,6 +868,7 @@ function shoot() {
     else swap(2);
     return;
   }
+  if (i !== 9) scatter(g.x, g.z, i === 5 ? 54 : 27);
   g.ammo[i]--;
   if (!g.quiet) g.noise = Math.min(100, g.noise + [4, 14, 3, 3, 11, 28, 0, 0, 0, 0, 9][i]);
   g.fire = w.delay;
@@ -793,39 +890,34 @@ function shoot() {
       dz = -Math.cos(yaw),
       slope = Math.tan(pitch);
     let max = wallDist(
-        g.x,
-        g.z,
-        dx,
-        dz,
-        i === 5 ? Math.min(38, 1.56 / Math.max(0.01, -slope)) : i === 4 ? 82 : 57,
-        slope,
-      ),
-      victim,
-      hitY,
-      hitSide,
-      head;
-    for (let e of enemies) {
-      if (e.dead) continue;
-      let ex = e.x - g.x,
-        ez = e.z - g.z,
-        d = ex * dx + ez * dz;
-      let scale = e.model.scale.x;
-      if (d < 0 || d > max + 0.01) continue;
-      let x = Math.abs(ex * dz - ez * dx) / scale,
-        y = (1.56 + slope * d - e.floor) / scale;
-      const crown = 1.91 - 0.11 * clamp(e.limp * 2, 0, 1) - 0.041 * (e.type === 1);
-      let pad = mobile ? 0.12 : 0.045;
-      if (x > (y > crown - 0.29 ? 0.192 : y < 0.94 ? 0.25 : 0.341) + pad || y < 0 || y > crown + pad)
-        continue;
-      victim = e;
-      head = y > crown - 0.29;
-      hitY = y;
-      hitSide = ex * dz - ez * dx;
-      max = d;
+      g.x,
+      g.z,
+      dx,
+      dz,
+      i === 5 ? Math.min(38, (1.56 + g.y) / Math.max(0.01, -slope)) : i === 4 ? 82 : 57,
+      slope,
+      1.56 + g.y,
+      shotTrace,
+    );
+    shotTrace.victim = null;
+    max = traceInfected(dx, dz, slope, max, shotTrace);
+    const { victim, hitY, hitSide, head } = shotTrace;
+    if (!victim) {
+      const f = fuelTarget(shotTrace.wall, g.x + dx * max, 1.56 + g.y + slope * max, g.z + dz * max);
+      if (f) primeFuel(f);
     }
     if (i === 10) chainShock(victim, dx, dz, max, slope);
     if (i === 5) {
-      blast(g.x + dx * (max - 0.12), g.z + dz * (max - 0.12), w.damage);
+      if (g.mode && max < 3.6 && (!victim || Math.abs(g.y - victim.floor) < 2.6)) {
+        hurt(6 + (3.6 - max) * 5.8, yaw);
+        note("Terlalu dekat · kena ledakan", 1);
+      }
+      blast(
+        g.x + dx * (max - 0.12),
+        g.z + dz * (max - 0.12),
+        w.damage,
+        victim?.floor ?? (1.56 + g.y + slope * max >= deckHeight ? deckHeight : 0),
+      );
     } else if (victim) {
       strike(victim, w.damage, head, false, i === 9 ? 4 : i, hitY, hitSide);
       if (i === 10 && victim.type < 3) victim.stagger = 0.75;
@@ -840,8 +932,8 @@ function shoot() {
             along > max &&
             along < max + 12 &&
             Math.abs(relX * dz - relZ * dx) < 0.38 &&
-            wallDist(g.x, g.z, dx, dz, along, slope) >= along - 0.03 &&
-            Math.abs(1.56 + slope * along - 1.16 * e.model.scale.x) < e.model.scale.x
+            wallDist(g.x, g.z, dx, dz, along, slope, 1.56 + g.y) >= along - 0.03 &&
+            Math.abs(1.56 + g.y - e.floor + slope * along - 1.16 * e.model.scale.x) < e.model.scale.x
           )
             strike(e, 98, false);
         }
@@ -851,6 +943,7 @@ function shoot() {
 }
 
 function aimAssist(dt) {
+  if (aimedFuel()) return;
   let best = 0.34,
     target = null;
   for (let e of enemies) {
@@ -859,14 +952,19 @@ function aimAssist(dt) {
     if (d > 34 || d < 0.1) continue;
     let dx = angleDiff(Math.atan2(g.x - e.x, g.z - e.z), g.yaw),
       dy =
-        Math.atan2((1.49 - 0.1 * clamp(e.limp * 2, 0, 1)) * e.model.scale.x + e.floor - 1.56, d) -
+        Math.atan2((1.49 - 0.1 * clamp(e.limp * 2, 0, 1)) * e.model.scale.x + e.floor - 1.56 - g.y, d) -
         g.pitch;
     // Preserve a deliberate headshot. Only guide pitch outside the silhouette of the head.
-    const height = (1.56 + Math.tan(g.pitch) * d - e.floor) / e.model.scale.x;
+    const height = (1.56 + g.y + Math.tan(g.pitch) * d - e.floor) / e.model.scale.x;
     const crown = 1.91 - 0.11 * clamp(e.limp * 2, 0, 1) - 0.041 * (e.type === 1);
     if (height > crown - 0.29 && height < crown + 0.035) dy = 0;
     let score = Math.hypot(dx, dy * 0.66) + d * 0.002;
-    if (score >= best || wallDist(g.x, g.z, (e.x - g.x) / d, (e.z - g.z) / d, d) < d - 0.1) continue;
+    if (
+      e.sleep ||
+      score >= best ||
+      wallDist(g.x, g.z, (e.x - g.x) / d, (e.z - g.z) / d, d, (e.floor - g.y) / d, 1.56 + g.y) < d - 0.1
+    )
+      continue;
     target = { dx, dy };
     best = score;
   }
@@ -877,6 +975,7 @@ function aimAssist(dt) {
   }
 }
 function dash() {
+  if (g.hiding || g.climbing || g.air) return;
   if (g.stamina < 24 || g.dash) return;
   g.dash = 0.22;
   g.stamina -= 24;
@@ -884,6 +983,7 @@ function dash() {
 }
 function player(dt) {
   for (let k of [
+    "hideLock",
     "blackout",
     "glint",
     "spray",
@@ -905,8 +1005,18 @@ function player(dt) {
   ])
     g[k] = Math.max(0, g[k] - dt);
   decoyStep(dt);
+  tickFuel(dt);
+  if (state !== "play") return;
   combatStep(dt);
   if (state !== "play") return;
+  if (g.hiding) {
+    hidingTick(dt);
+    return;
+  }
+  if (g.climbing) {
+    altitude(dt);
+    return;
+  }
   if (g.reload) {
     g.reload = Math.max(0, g.reload - dt);
     if (!g.reload) {
@@ -934,7 +1044,11 @@ function player(dt) {
     x /= len;
     z /= len;
   }
-  g.stamina = clamp(g.stamina + (fast ? -13 : isBlade(g.slot) ? 17 : 12) * dt, 0, 100);
+  g.stamina = clamp(
+    g.stamina + (fast ? -15 : g.air ? 0 : g.slash && g.edge > 0 ? 5 : isBlade(g.slot) ? 17 : 12) * dt,
+    0,
+    100,
+  );
   if (g.stamina < 1) g.exhausted = true;
   if (g.stamina > 27) g.exhausted = false;
   g.yaw += (keys.has("ArrowLeft") - keys.has("ArrowRight")) * dt * 2.43;
@@ -945,7 +1059,8 @@ function player(dt) {
     move(g, (x * c + z * s) * dt * speed, (z * c - x * s) * dt * speed, 0.36);
     let foot = Math.floor(g.bob / 4);
     g.bob += dt * speed * 2.19;
-    if (Math.floor(g.bob / 4) !== foot)
+    if (!g.air && Math.floor(g.bob / 4) !== foot) {
+      wake(g.x, g.z, g.y, fast ? 0.61 : 0.38);
       play(
         "steps",
         g.room ? 0.22 : 0.37,
@@ -955,11 +1070,14 @@ function player(dt) {
         foot % 2 ? 0.18 : -0.18,
         0.44,
       );
+    }
   }
+  altitude(dt);
   for (let i = loot.length - 1; i >= 0; i--) {
     let o = loot[i];
-    o.model.visible = delta(o.x, o.z) < 45;
+    o.model.visible = delta(o.x, o.z) < 45 && (o.model.position.y < 1 || g.y > 2);
     if (
+      Math.abs(g.y - o.model.position.y) < 1.1 &&
       delta(o.x, o.z) < 1.95 &&
       (g.med < 5 || g.reserve.some((n, i) => available(i) && n < reserveLimit[i]))
     ) {
@@ -972,7 +1090,7 @@ function player(dt) {
     }
   }
   if (shooting || keys.has("KeyE")) {
-    if (mobile) aimAssist(dt);
+    if (mobile && opt.assist) aimAssist(dt);
     shoot();
   }
 }
@@ -986,10 +1104,13 @@ function step(dt) {
   burstLight.intensity = Math.max(0, burstLight.intensity - 520 * dt);
   player(dt);
   if (state !== "play") return;
+  sleepingPatient();
   ai(dt);
   if (state !== "play") return;
-  patrol(dt);
-  objective(dt);
+  if (!g.hiding && !g.climbing && g.y < 1.5) {
+    patrol(dt);
+    objective(dt);
+  } else g.near = null;
   if (state !== "play") return;
   rescue();
   for (let i = particles.length - 1; i >= 0; i--) {
@@ -1011,7 +1132,11 @@ function render() {
     ? 0
     : g.kick * (g.slot === 1 || g.slot === 5 ? 0.022 : g.slot === 3 ? 0.006 : 0.011) + g.pain * 0.031;
   animateLocals(elapsed);
-  camera.position.set(g.x, 1.56 + (opt.calm ? 0 : Math.sin(g.bob * 2) * 0.021), g.z);
+  camera.position.set(
+    g.x,
+    1.56 + g.y + (opt.calm ? 0 : Math.sin(g.bob * 2) * 0.021 - 0.115 * Math.sin(g.landing * PI)),
+    g.z,
+  );
   const punch = opt.calm ? 0 : g.punch * g.punch;
   camera.rotation.set(
     g.pitch + shake + punch * 0.012,
@@ -1030,7 +1155,7 @@ function render() {
   renderer.clear();
   renderer.render(scene, camera);
   renderer.clearDepth();
-  renderer.render(weaponScene, weaponCamera);
+  if (!g.hiding && !g.climbing) renderer.render(weaponScene, weaponCamera);
   hud();
 }
 function tick(t) {
@@ -1078,6 +1203,7 @@ function drawMap(big = false) {
     c.fillRect(b.x - 12, b.z - 12, 24, 24);
   }
   for (let b of walls) {
+    if (b.h < 0) continue;
     if (!big && (b.l > g.x + 58 || b.r < g.x - 58 || b.t > g.z + 58 || b.b < g.z - 58)) continue;
     c.fillStyle = b.h > 4 ? "#364849" : "#5c6058";
     c.fillRect(b.l, b.t, b.r - b.l, b.b - b.t);
@@ -1097,11 +1223,33 @@ function drawMap(big = false) {
     c.stroke();
     c.setLineDash([]);
   }
+  for (const f of fuelSites)
+    if (f.drum && !f.spent && (big || delta(f.x, f.z) < 39)) {
+      c.fillStyle = "#ff953d";
+      c.fillRect(f.x - 1.18, f.z - 1.18, 2.36, 2.36);
+    }
+  for (const f of liveFuel)
+    if (big || delta(f.x, f.z) < 39) dot(f, "#fa591d99", f.burn ? (f.drum ? 2.55 : 3.25) : 5.3);
   if (recorder.visible) dot(recorder.position, "#3dffff", 2.4);
   if (ambulance.visible) dot(ambulance.position, "#ffffff", 2.4);
-  for (let o of loot) dot(o, "#6cfbc6", big ? 1.76 : 1.12);
+  for (const b of roofLots)
+    if (big || delta(b.ladder.x, b.ladder.z) < 52) {
+      c.fillStyle = "#ffa932";
+      const l = b.ladder,
+        w = big ? 3 : 2.1;
+      c.fillRect(l.x - w, l.z - w, w * 0.54, w * 2);
+      c.fillRect(l.x + w * 0.5, l.z - w, w * 0.54, w * 2);
+      c.fillRect(l.x - w, l.z - 0.33, w * 2, 0.69);
+    }
+  for (const b of skyWalks)
+    if (big || delta(b.x, b.z) < 58) {
+      c.fillStyle = "#ffba5966";
+      c.fillRect(b.x - 1.55, b.z - 8, 3.1, 16);
+    }
+  for (const m of relays) if (m.visible) dot(m.position, "#90ffdc", 2.12);
+  for (let o of loot) if (!o.model.position.y || g.y > 3 || big) dot(o, "#6cfbc6", big ? 1.76 : 1.12);
   for (let o of enemies)
-    if (!o.dead && (big || delta(o.x, o.z) < 31))
+    if (!o.dead && o.sleep !== 1 && (big || delta(o.x, o.z) < 31))
       dot(
         o,
         o.look === 6 ? "#d3f63e" : o.look === 7 ? "#ff931e" : o.look === 8 ? "#c1a2ff" : "#ff4839",
@@ -1167,11 +1315,13 @@ function routeTurn(dest) {
 }
 function hud() {
   roomHUD();
+  escapeHUD();
+  fuelHUD();
   const boss = g.boss || g.hunt,
-    dest = travelTarget(),
-    target = boss || dest;
+    dest = g.relay ? points[g.stage] : travelTarget(),
+    target = boss || g.relay || dest;
   const d = delta(target.x, target.z),
-    bend = !boss && d > 4 && routeTurn(dest),
+    bend = !boss && !g.relay && g.y < 1.5 && d > 4 && routeTurn(dest),
     guide = bend || target,
     a = angleDiff(g.yaw, Math.atan2(g.x - guide.x, g.z - guide.z));
   let task = dest === points[g.stage] ? missionLabel(dest, d) : sideTask(dest);
@@ -1224,12 +1374,15 @@ function hud() {
   if (defending) $("mission").style.setProperty("--held", Math.min(1, g.progress / defending));
   $("waypoint").hidden = boss
     ? d < 16 && Math.abs(a) < Math.atan(Math.tan((camera.fov * PI) / 360) * camera.aspect)
-    : d < (defending ? (dest.room ? 5 : 8) : dest.room ? 2.3 : 5);
+    : g.relay
+      ? d < (g.relay.split ? 8 : 2.45)
+      : d < (defending ? (dest.room ? 5 : 8) : dest.room ? 2.3 : 5);
   $("waypoint").classList.toggle("pursuit", !!boss);
   let dx = clamp(a / (2 * Math.atan(Math.tan((camera.fov * PI) / 360) * camera.aspect)), -0.43, 0.43);
   $("waypoint").style.left = 50 + dx * 100 + "%";
   $("waypoint").style.top = (Math.abs(dx) >= 0.425 ? 44 : 34) + "%";
   $("waypoint").classList.toggle("bend", !!bend);
+  $("waypoint").classList.toggle("relay", !!g.relay);
   const label =
     (dx <= -0.425 ? "◀ " : "") +
     Math.round(bend ? delta(bend.x, bend.z) : d) +
@@ -1306,6 +1459,7 @@ function resumeGame() {
   homeToGame();
 }
 function suspend() {
+  stopDialogue();
   resetInputs();
   document.exitPointerLock?.();
   mix();
@@ -1391,6 +1545,8 @@ function endGame(won, seen = false) {
       best +
       "</b></label><label>Headshot<b>" +
       g.headshots +
+      "</b></label><label>Eliminasi BBM<b>" +
+      g.field.fuelKills +
       "</b></label>",
     actions,
     false,
@@ -1414,7 +1570,7 @@ $("start").onclick = () => {
   else startGame(null, true);
 };
 $("resume").onclick = () => startGame(checkpoint);
-$("inspect").onclick = inspect;
+$("inspect").onclick = contextAction;
 $("leads").onclick = ledger;
 $("bait").onclick = decoy;
 $("map").onclick = () => pauseGame(true);
@@ -1425,6 +1581,7 @@ document.addEventListener("pointerlockchange", () => {
   wasLocked = locked;
 });
 document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopDialogue();
   if (document.hidden && state === "play") pauseGame();
   mix();
 });
@@ -1452,12 +1609,14 @@ document.addEventListener("keydown", (e) => {
   keys.add(k);
   if (k === "Escape" || k === "KeyP") pauseGame();
   if (k === "KeyM") pauseGame(true);
+  if (k === "KeyG") return contextAction();
+  if (g.hiding || g.climbing || g.shock) return;
+  if (k === "KeyC") jump();
   if (k === "KeyR") reload();
   if (k === "KeyQ") swap();
   if (k === "KeyT") decoy();
   if (k === "KeyJ") journal();
   if (k === "KeyN") ledger();
-  if (k === "KeyG") inspect();
   if (k === "Digit0") swap(9);
   if (k === "KeyV") swap(10);
   if (k === "KeyB") armory();
@@ -1496,7 +1655,8 @@ document.addEventListener(
     if (state !== "play") return;
     let id = e.target.closest("button")?.id;
     if (id === "bait" || id === "leads" || id === "inspect") return;
-    if (g.shock || id === "pause" || id === "map" || e.target.closest("#ammo")) return;
+    if (g.shock || g.hiding || g.climbing || id === "pause" || id === "map" || e.target.closest("#ammo"))
+      return;
     e.preventDefault();
     if (e.pointerType === "mouse" && !mobile) {
       lock();
@@ -1510,7 +1670,7 @@ document.addEventListener(
       }
       return;
     }
-    let act = { swap: () => swap(), heal, reload, melee: slash, dash }[id];
+    let act = { swap: () => swap(), heal, reload, melee: slash, dash, jump }[id];
     if (act) {
       act();
       return;
@@ -1525,7 +1685,7 @@ document.addEventListener(
     if (type === "fire") {
       shooting = true;
       $("fire").classList.add("pressed");
-      aimAssist(0.03);
+      if (opt.assist) aimAssist(0.03);
       shoot();
     }
     if (type === "move") {
@@ -1584,5 +1744,5 @@ function release(e) {
 document.addEventListener("pointerup", release);
 document.addEventListener("pointercancel", release);
 document.addEventListener("wheel", (e) => {
-  if (state === "play") swap(cycleWeapon(e.deltaY > 0 ? 1 : -1));
+  if (state === "play" && !g.climbing && !g.hiding) swap(cycleWeapon(e.deltaY > 0 ? 1 : -1));
 });

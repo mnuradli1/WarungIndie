@@ -719,8 +719,211 @@
     tickManifest(0);
   }
 
+  // The last train rolls past a platform where every face is Mother's.
+  function passPlatform(m) {
+    m.platform=true;
+    m.checking=false;
+    m.elapsed=0;
+    m.time=state.nightmare?11:state.hardMode?15:22;
+    m.blink=pickRandom([0,1,2].filter(function(i){return i!==m.thief;}));
+    m.warning='';
+    m.pulse=-1;
+    m.count=[0,0,0];
+    paintManifest();
+    if (global.TrainAudio) global.TrainAudio.playGlassKnock(0);
+  }
+  // Room P2. Each blade also turns its right-hand neighbour via a common rod.
+  function enterYard(m) {
+    var haunted=!!window.Malam?.haunted;
+    var code=[0,1,2].map(function(){return Math.random()<.5?0:1;});
+    var h=window.Malam?.habit?.(state.journey.checks>=2?'daftar':'ingatan')||1;
+    m.yard={stage:window.Malam?.cut?'survey':'choice',seen:[],broken:false,
+      target:code,blades:code.map(function(n){return 1-n;}),copy:h>=2||haunted,
+      voice:haunted?'Dari ujung gang buntu, peluit menjerit dua kali. ':
+        h>=2?'Ada bekas sidik jarimu di daftar yang belum kau sentuh. ':''};
+    m.elapsed=0;
+    m.time=(window.Malam?.cut?70:26)*(state.nightmare ? .62 : state.hardMode ? .8 : 1);
+    m.last=-1;
+    paintManifest();
+  }
+
+  function signalPanel(y) {
+    var signs=['KIRI','KANAN'],actions,story;
+    identityCompare.hidden=true;
+    if (y.stage==='survey') {
+      story=y.voice+'Pak Yus terjepit di wesel. Cari tiga petunjuk di pos sinyal. '+y.seen.length+'/3';
+      actions=['Ruang P2','Lemari kaca','Bawah rel'];
+    } else if(y.stage==='route'){
+      story=y.voice+' Atur A–B–C ke '+y.target.map(function(i){return signs[i];}).join(' / ')+
+        '. Tuas juga membalik tetangga di kanannya. C bergerak sendiri.';
+      actions=y.blades.map(function(n,i){return seatLetters[i]+' • '+signs[n];});
+      identityCompare.hidden=false;
+      identityCompare.textContent='Kunci jalur';
+    } else {
+      story=y.voice+'“Nak, kakiku nyangkut. Tarik rem darurat, tapi nanti mereka naik.”';
+      actions=['Rem • −8 tenang','Periksa rel','Jalan terus'];
+    }
+    document.getElementById('identity-story').textContent=story;
+    identityButtons.forEach(function(b,i){
+      b.textContent=actions[i];b.disabled=y.stage==='survey' && y.seen.includes(i);
+    });
+  }
+
+  function handleSignal(m,i) {
+    var y=m.yard;
+    if(y.stage==='survey') {
+      if(y.seen.includes(i))return;
+      if(i===1 && !y.seen.includes(2)){
+        y.voice='Lemarinya terkunci. Ada linggis di bawah rel.';
+      } else {
+        if(i===1) {
+          y.broken=true;
+          if(global.TrainAudio)global.TrainAudio.playGlassKnock(0);
+        }
+        y.voice=['Buku jaga terbuka. Nama Pak Yus tercatat meninggal besok.',
+          'Kaca pecah. Di baliknya, kartu jalur asli masih hangat.',
+          'Kau mengambil linggis. Balas ketukannya terdengar dari bawah sepur.'][i];
+        y.seen.push(i);
+        if(y.seen.length===3)y.stage='route';
+      }
+    } else if(y.stage==='route') {
+      if(i===3){
+        if(y.blades.every(function(n,k){return n===y.target[k];})){
+          y.stage='choice'; y.voice='Lampu hijau menyala. ';
+        } else {
+          m.time-=5;y.voice='Wesel melawan. −5 detik.';
+          if(m.time<=0)return leaveYard(m,false);
+        }
+      } else {
+        y.blades[i]^=1;
+        if(i<2)y.blades[i+1]^=1;
+        if(y.copy){
+          y.copy=false;
+          y.blades[0]^=1;
+          y.voice='Tangan dari kaca membalik A. Periksa lampu sebelum mengunci.';
+        }else y.voice='';
+      }
+    } else if(i===1) {
+      y.voice='Sepatu dinasnya bergerak. Dari pengeras suara, suaramu sendiri berteriak, “Kosong!” ';
+    } else return leaveYard(m,i===0);
+    signalPanel(y);
+  }
+
+  function leaveYard(m,saved) {
+    state.journey.yus=saved;
+    state.journey.glass=m.yard.broken;
+    state.journey.shadowUntil=state.time+9;
+    state.journey.face=saved?m.blink:m.thief;
+    window.Malam?.fate?.(saved);
+    state.sanity=saved?Math.max(1,state.sanity-8):Math.min(100,state.sanity+8);
+    state.journey.caught.push(m.list[m.thief]);
+    state.journey.checked=state.carriage;
+    state.identity=null;
+    identityPanel.hidden=true;
+    state.reflectMode=false;
+    handleAdvance();
+  }
+
+  function drawSignalBox(g,seat,i,m) {
+    var y=m.yard,x=seat.x,dir=y.blades[i]?1:-1;
+    g.save();g.translate(x,84);
+    g.fillStyle='#101b1e';g.fillRect(-42,0,84,128);
+    g.fillStyle='#394347';
+    for(var k=0;k<11;k++)g.fillRect(-24,31+k*9,48,2);
+    for(var s=-1;s<=1;s+=2){
+      g.strokeStyle='#b0906f';g.lineWidth=2;
+      g.beginPath();g.moveTo(6*s,128);g.lineTo(6*s,73);g.lineTo(6*s+dir*27,28);g.stroke();
+    }
+    g.fillStyle='#08090a';g.fillRect(-8,14,16,21);
+    g.fillStyle=y.blades[i]===y.target[i]?'#9fdab1':'#f56948';
+    g.fillRect(-4,18,8,8);
+    if(i===1){
+      g.fillStyle='#9d7755';g.fillRect(-32,68,65,11);
+      g.fillStyle='#151314';g.fillRect(-32,69,12,10);
+      for(var j=0;j<5;j++) {
+        g.save();g.translate(25+j*2,71);
+        g.rotate(.15*j+Math.sin(4*m.elapsed+j)*.29);
+        g.fillStyle='#b79774';g.fillRect(0,-8,2,11);g.restore();
+      }
+      if(y.broken){
+        g.strokeStyle='#a4cace';g.lineWidth=.7;
+        for(var f=0;f<9;f++){
+          g.beginPath();g.moveTo(-7,48);
+          g.lineTo(Math.sin(f*4)*18,48+Math.cos(f*4)*18);
+          g.lineTo(Math.sin(f*4+.22)*50,48+Math.cos(f*4+.22)*52);g.stroke();
+        }
+      }
+    }
+    g.fillStyle='#ecd3a6';g.font='bold 10px monospace';g.textAlign='center';g.fillText('P2 / '+seatLetters[i],0,112);
+    g.restore();
+  }
+
+  function platformScene(g,seat,idx,m) {
+    if(m.yard)return drawSignalBox(g,seat,idx,m);
+    var t=m.elapsed, shift=Math.max(0,1-t/2);
+    var x=seat.x+shift*shift*65;
+    g.save();
+    g.translate(x,84);
+    g.fillStyle='#18232a';g.fillRect(-114,0,156,128);
+    g.fillStyle='#7d785e';g.fillRect(-114,4,156,3);
+    g.fillStyle='#b9b393';g.fillRect(-32,9,64,14);
+    g.fillStyle='#191920';g.textAlign='center';g.font='bold 10px monospace';
+    g.fillText('PERON '+seatLetters[idx],0,20);
+    for(var row=0;row<2;row++) {
+      for(var i=-4;i<=2;i++) {
+        var bx=i*(row?24:18)+(row?0:10);
+        if (Math.abs(x+bx-seat.x)>55) continue;
+        g.save();
+        g.translate(bx,38+row*24+Math.sin(t*2+i)*2);
+        g.scale(row?1:.72,row?1:.72);
+        g.fillStyle='#080c11';
+        g.beginPath();g.ellipse(0,39,15,31,0,0,7);g.fill();
+        var live=row && !i && idx===m.blink;
+        var blink=row && !i && ((m.pulse===1 && (live || state.plus)) || (state.plus && live && m.pulse===3));
+        var stretch=live?Math.sin(t*7)*2:Math.max(0,Math.cos(t*2))*7;
+        g.fillStyle='#76614e';g.fillRect(-4,-stretch,8,20+stretch);
+        g.translate(0,-stretch);g.rotate(live?-.17:Math.sin(t*1.66)*.24);
+        g.fillStyle='#0a0e13';g.beginPath();g.ellipse(0,0,11,17,0,0,7);g.fill();
+        var skin=g.createLinearGradient(-9,0,10,0);
+        skin.addColorStop(0,'#574b40');skin.addColorStop(.65,row?'#d8c9ab':'#807970');skin.addColorStop(1,'#584841');
+        g.fillStyle=skin;g.beginPath();g.ellipse(0,0,9,14,0,0,7);g.fill();
+        g.fillStyle='#171718';
+        for(var side=-1;side<=1;side+=2) {
+          g.fillRect(4*side-3,-4,6,blink?1:4);
+          if(!blink){g.fillStyle='#ffedc4';g.fillRect(4*side,-3,1,1);g.fillStyle='#171718';}
+        }
+        g.fillRect(-1,-1,1,5);g.fillRect(-3,6,6,live?1:1+stretch*.62);
+        g.restore();
+      }
+    }
+    for(var hand=-1;hand<=1;hand+=2) {
+      g.save();g.translate(hand*18,124);
+      g.rotate(hand*.22+Math.sin(t*2)*.12);g.fillStyle='#8c7661';g.fillRect(-4,-24,8,30);
+      g.translate(0,-26);g.rotate(-hand*.4);
+      g.fillRect(-6,-12,12,15);
+      for(var f=0;f<5;f++) {
+        g.save();g.translate(-5+f*2.6,-10);g.rotate((f-2)*.21+Math.sin(t*3+f)*.1);
+        g.fillRect(-1,-10,2,11);g.translate(0,-10);g.rotate(Math.sin(t*4+f)*.56);
+        g.fillRect(-1,-6,2,7);g.restore();
+      }
+      g.restore();
+    }
+    g.restore();
+  }
+
   function paintManifest() {
     var m=state.identity;
+    if(m.yard)return signalPanel(m.yard);
+    identityCompare.hidden=!!m.platform;
+    if(m.platform) {
+      document.getElementById('identity-story').textContent=m.warning+
+        'Semua memakai wajah Ibu. Di jendela mana Ibu berkedip'+(state.plus?' dua kali':'')+'? Amati mata atau hitung kedipan di tombol.';
+      identityButtons.forEach(function(b,i){
+        b.disabled=m.elapsed<2.5;
+        b.textContent=seatLetters[i]+' • '+m.count[i]+' kedip';
+      });
+      return;
+    }
     document.getElementById('identity-story').textContent=m.warning + (m.checking ?
       'Daftar saat naik. Ingat urutannya sebelum kembali ke kaca.' :
       m.second ? 'Sekarang cari pemilik asli nama yang tadi dicuri.' :
@@ -735,8 +938,10 @@
   function chooseManifest(i) {
     var m=state.identity;
     if (!m || m.checking || state.paused) return;
+    if(m.yard)return handleSignal(m,i);
     state.journey.taps[i]++;
-    if (i !== (m.second ? m.donor : m.thief)) {
+    if (m.platform && m.elapsed<2.5) return;
+    if (i !== (m.platform ? m.blink : m.second ? m.donor : m.thief)) {
       state.sanity=Math.max(0,state.sanity-12);
       state.mistakesMade++;
       state.journey.falseNames++;
@@ -745,11 +950,16 @@
       if (global.TrainAudio) global.TrainAudio.playGlassKnock(SEATS[i].pan);
       if (!state.sanity) return failManifest();
       paintManifest();
-    } else if (state.plus && !m.second) {
+    } else if (!m.platform && state.plus && !m.second) {
       m.second=true;
       m.warning='';
       paintManifest();
     } else {
+      if(state.carriage===3 && !m.platform) return passPlatform(m);
+      if(m.platform) {
+        state.journey.platform=seatLetters[i];
+        return enterYard(m);
+      }
       state.journey.caught.push(m.list[m.thief]);
       state.journey.checked=state.carriage;
       state.identity=null;
@@ -760,8 +970,12 @@
   }
 
   function failManifest() {
+    var platform=state.identity?.platform;
     state.identity=null;
     identityPanel.hidden=true;
+    if(platform) return triggerFatalScare('old_woman','Peron tanpa ujung',
+      'Pintu terbuka. Semua orang di peron serentak memanggil nama kecilmu.',
+      'Lihat jumlah kedipan pada tombol. Pilih satu kedipan, atau dua jika bermain NG+.');
     triggerFatalScare('old_woman','Namamu dipinjam','Petugas memanggil namamu. Dua orang sekaligus berdiri.',
       'Bandingkan kursi A, B, C di kaca dan daftar asli. Cari penumpang yang berganti nama.');
   }
@@ -772,10 +986,21 @@
     m.time-=dt;
     m.elapsed+=dt;
     m.shock=Math.max(0,(m.shock||0)-dt);
+    if(m.yard && m.time<=0)return leaveYard(m,false);
+    if(m.platform && !m.yard) {
+      var cycle=(m.elapsed-1.65)%3;
+      var pulse=cycle<0?0:cycle<.36?1:cycle<.85?2:cycle<1.21?3:4;
+      if(m.pulse!==pulse) {
+        m.pulse=pulse;
+        if(pulse===1) m.count=m.count.map(function(_,i){return state.plus || m.blink===i ? 1:0;});
+        if(pulse===3 && state.plus) m.count[m.blink]=2;
+        paintManifest();
+      }
+    }
     if (m.time<=0) return failManifest();
     if (Math.ceil(m.time)!==m.last) {
       m.last=Math.ceil(m.time);
-      document.getElementById('identity-clock').textContent='PEMERIKSAAN 0'+state.carriage+' • '+m.last+' dtk';
+      document.getElementById('identity-clock').textContent=(m.yard?'POS WESEL':m.platform?'PERON TERAKHIR':'PEMERIKSAAN 0'+state.carriage)+' • '+m.last+' dtk';
     }
   }
 
@@ -1200,6 +1425,7 @@
   // ==================== PLAYER ACTIONS ====================
   function startNewGame() {
     window.Malam?.begin();
+    window.Malam?.voice?.();
     state.nightmare = !!window.Malam?.nightmare;
     state.archive = {};
     state.plus=!!window.Malam?.plus;
@@ -1757,6 +1983,10 @@
         dom['victory-dispatch-body'].textContent = state.ticket.valid ? '“Ibu tunggu di pintu keluar. Kali ini kita pulang berempat.”' : '“Kamu sudah memulangkan kami. Sekarang cari karcis ibumu.”';
       }
       if (dom['victory-dispatch-body'] && state.journey.caught.length) {
+        dom['victory-dispatch-body'].textContent+=state.journey.yus ?
+          ' Pak Yus naik dengan kaki berlumur oli. “Peluit terakhir itu bukan saya yang meniup.”':
+          ' Di pos wesel, anak Pak Yus masih menunggu bapaknya pulang.';
+        if(state.journey.platform) dom['victory-dispatch-body'].textContent+=' Ibu melambaikan tangan dari peron '+state.journey.platform+'. Besoknya ada bekas lima jari di luar kaca kamarku.';
         dom['victory-dispatch-body'].textContent += ' Nama yang kembali ke daftar pagi itu — ' + state.journey.caught.join(', ') + '.';
       }
       if (dom['victory-endings-bar']) {
@@ -2647,9 +2877,11 @@
     g.globalAlpha = refAlpha;
     var m=state.identity;
     if (m) {
+      if (m.platform) platformScene(g,seat,idx,m);
+      else {
       var copy=!m.checking && idx===m.thief;
       var model=m.snapshots[copy ? m.donor : idx];
-      var delay=copy?.36:0;
+      var delay=copy ? .36 : 0;
       var nod=Math.sin((m.elapsed-delay)*3+model.phase);
       g.translate(seat.x,wy+60);
       g.rotate(.065*nod);
@@ -2667,12 +2899,13 @@
           g.drawImage(ghost,seat.x-31,wy+18,62,80);
         }
       }
+      }
     } else {
       renderPassengerReflection(g,seat.x,wy,ww,wh,passenger,swayY);
       if (state.screen==='game' && state.journey?.shadowUntil>state.time && idx===state.journey.face) {
         g.globalAlpha=.25;g.scale(1,-1);
         g.fillStyle='#c7ae84';g.font='bold 10px monospace';g.textAlign='center';
-        g.fillText('BUKAN DIA',seat.x,-wy-78);
+        g.fillText(state.journey.yus===false?'TUNGGU':state.journey.yus?'LARI':'BUKAN DIA',seat.x,-wy-78);
       }
     }
     g.restore();
@@ -3336,7 +3569,9 @@
     identityButtons.forEach(function(button,i){button.onclick=function(){chooseManifest(i);};});
     identityCompare.onclick=function(){
       if (!state.identity || state.paused) return;
+      if(state.identity.yard)return handleSignal(state.identity,3);
       state.identity.checking=!state.identity.checking;
+      if(state.identity.checking)state.journey.checks=(state.journey.checks||0)+1;
       paintManifest();
     };
     eraOpen.addEventListener('click', enterHistory);

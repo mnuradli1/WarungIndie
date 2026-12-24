@@ -762,6 +762,7 @@
   function toggleTorch() {
     if (state.phase !== 'playing' || state.meterOpen) return;
     state.torchOn = !state.torchOn;
+    if(!state.torchOn&&state.chapter?.remember('blackout')===3)showCaption('begitu senter kupadamkan, dia langsung meraba sakelar.',2.5,true);
     Audio.playFlashClick(state.torchOn);
     if (!state.torchOn) {
       state.darkBlind = 0.85; // realistic dark adaptation!
@@ -1123,6 +1124,10 @@
 
     elVicBadge.textContent = endingBadge;
     elVicTitle.textContent = endingTitle;
+    if(state.procession.done)epilogue+=state.procession.spooked?
+      ' Dari balik pintu terdengar seseorang mengulang langkahku, termasuk saat aku tersandung.':
+      ' Di kaus yang kupakai tidur muncul angka 04, tepat di antara tulang belikat.';
+    if(state.chapter?.done)epilogue+=state.chapter.saved?' Pagi-pagi Dimas datang membawa baju ganti. Katanya, dari tadi dia mengeringkan lorong sendirian.':' Di bawah pompa, ibu kos menemukan kartu mahasiswa Dimas. Tinggal fotonya yang luntur.';
     elVicEpilogue.textContent = epilogue;
     elVicNoteHead.textContent = noteHead;
     elVicNoteBody.textContent = noteBody + (state.coins.saved ? ' p.s. ibu nemu ' + state.coins.saved +
@@ -1151,6 +1156,9 @@
   // ==========================================================================
   function startGame() {
     window.Malam?.begin();
+    state.chapter=window.Saksi.chapter();
+    window.Malam?.voice?.();
+    state.procession={started:false,open:0,turn:0,dark:0,done:false,spooked:false};
     state.pursuit={extreme:!!window.Malam?.nightmare, plus:!!window.Malam?.plus,
       noise:null,catches:0,feints:0,misled:0,fooled:0,decoded:0,rattle:0,rhythm:0};
     Audio.ensure();
@@ -1313,6 +1321,10 @@
     }
 
     // ---- PLAYING STATE ----
+    if(window.Saksi.active)return;
+    if(window.Malam?.cut&&!state.chapter.opened&&state.procession.done&&!state.meterOpen){
+      pumpRoom();return;
+    }
     // Gentle time progression within each trip segment
     var segMax = state.tripStage === 1 ? 46 : (state.tripStage === 2 ? 100 : 149);
     if (state.nightTime < segMax) {
@@ -1494,7 +1506,7 @@
 
     // ---- STALKER AI (LOOP 6) ----
     if(micSpiked||state.breathExhausted) hearAt(state.depth,4,'napas');
-    updateStalker(dt, walking, micSpiked);
+    if(!wakeHall(dt,walking))updateStalker(dt, walking, micSpiked);
     if(state.stalker.state!=='stalking') state.coins.remaining=0;
     syncCoins();
 
@@ -1644,6 +1656,116 @@
       showCaption('suara itu memancingku. dia menyusul dari sisi lain!',2.4,true);
     }else if(d.t>3)a.decoy=null;
   }
+  // The entire building turns its back once. Footsteps only count with the light off.
+  function pumpRoom(){
+    const c=state.chapter;c.opened=true;holdStep=false;keys.KeyW=keys.ArrowUp=false;
+    let level=state.plus?9:7,screen='door',filter=false,drain=false,bursts=0;
+    const low=c.memory>=4||c.haunted?2:1;
+    const s={tag:'BLOK B  /  BAK PENAMPUNG',tint:'#8dccd2',cracks:0,
+      text:c.haunted?'Monitor pengawas memperlihatkan Pak Agus di dasar bak. Dimas berteriak dari balik pintu pompa.':'Ada air merembes dari kamar 03. “Mas, tolong. Saya di bawah sini. Airnya naik terus.”',
+      view(){
+        let actions;
+        if(c.done)actions=[['resume','Naik ke lorong']];
+        else if(screen==='door')actions=[['tank','Susuri pipa'],['pit','Buka lubang inspeksi'],['panel','Ke pompa']];
+        else if(screen==='tank')actions=[['cloth','Robek kain penyaring'],['back','Kembali']];
+        else if(screen==='pit')actions=[['clear','Tarik sumbatan'],['back','Kembali']];
+        else if(screen==='panel')actions=[['out','Buang 3 ruas'],['in','Isi 2 ruas'],['latch','Lepas kait'],['back','Kembali']];
+        else actions=[['save','Tarik Dimas • pompa jebol'],['leave','Amankan pompa']];
+        return {place:({door:'Pintu servis',tank:'Tangki tua',pit:'Saringan bawah',panel:'Katup pelampung',choice:'Kait sudah longgar'})[screen],
+          hint:'Air '+level+' / 10 • '+(drain?'Kait terbuka tepat di ruas '+low+'.':filter?'Gunakan kain untuk menarik sumbatan.':'Telusuri pipa. Cari pelindung tangan.'),actions};
+      },
+      act(id){
+        if(id==='tank'){screen=id;s.text='Seragam Dimas tersangkut di kisi. Ada kain tebal di bawahnya.';}
+        if(id==='pit'){screen=id;s.text='Di sela kisi berkarat ada seikat rambut. Rasanya bergerak sendiri.';}
+        if(id==='panel'){screen=id;s.text='Tulisan di pipa bilang “KOSONGKAN”. Dimas menggeleng. “Kalau kering, pintunya ngunci.”';}
+        if(id==='back'){screen='door';s.text=drain?'Aliran air sudah lancar. Sekarang atur pelampung di pompa.':'Ada yang ikut bergerak di dalam pipa setiap kali aku melangkah.';}
+        if(id==='cloth'){filter=true;s.text='Kulilitkan kain ke tangan. Di sudut kain terjahit angka 05.';}
+        if(id==='clear'){
+          drain=filter;
+          s.text=drain?'Rambutnya lepas. Pelampung punya tanda merah di ruas '+low+'.':'Ujung besinya tajam. Cari kain di tangki dulu.';
+        }
+        if(id==='out'||id==='in'){
+          if(!drain){s.text='Pipa tersumbat. Periksa lubang inspeksi.';return;}
+          level+=id==='out'?-3:2;
+          if(level<=0||level>10){
+            level=7;s.cracks++;bursts++;
+            Audio.playDoorKnock(.6,2,.7);s.text='Sambungan pecah. Air balik ke tujuh ruas. “Mas, jangan sampai kosong!”';
+          }else s.text=level===low?'Dimas berbisik, “Sekarang. Lepas kaitnya.”':'Pipa bergetar. Sesuatu dari bawah mengetuk '+level+' kali.';
+        }
+        if(id==='latch'){
+          if(level===low&&drain){screen='choice';s.text='Dimas terjepit di bawah pompa. Pipa induk pasti patah kalau kutarik dia. Air bakal meluap ke lorong.';}
+          else s.text='Kait tertahan. Cocokkan tinggi air dengan tanda merah.';
+        }
+        if(id==='save'||id==='leave'){
+          c.finish(id==='save');c.damaged=c.saved||!!bursts;
+          if(c.damaged){state.stalker.timer=Math.min(3,state.stalker.timer);s.cracks=4;Audio.playDoorCreak(-.7);}
+          s.text=c.saved?'Pipa pecah. Dimas batuk, lalu tertawa kecil. “Yang di atas pasti dengar, Mas. Cepat pulang.”':'Kupasang kembali pengunci pompa. Ketukan Dimas makin pelan sampai kalah oleh dengung mesin.';
+        }
+      },
+      paint({rect,line,label,glow,face},t){
+        glow(111,23,180,'#85aaaa80');rect(14,18,126,140,'#273b3e');
+        face(78,91+Math.cos(t)*5,89,c.saved?0:.74,'shadow');
+        for(let i=0;i<10;i++){line('#0e1c20',3,16+i*14,18,16+i*14,160);rect(141,153-i*13,10,2,i+1===low?'#ffa27d':'#86a8ab');}
+        for(let i=0;i<32;i++)rect(15+i*4,159-level*13+Math.sin(i+t*3)*2,4,level*13,'#3d7b8cab');
+        for(let j=0;j<2;j++){
+          let x=198+j*76;
+          line('#5a696a',16,x,0,x,130,310,130);
+          line('#abb6b0',2,x-5,0,x-5,126,310,126);
+          for(let k=0;k<8;k++){
+            let a=k*.785+level*.6;
+            line('#ac4937',3,x,65,x+Math.cos(a)*24,65+Math.sin(a)*24);
+          }
+          label(j?'+2':'−3',x,102);
+        }
+        if(!filter){
+          rect(179,38,36,98,'#8e7666');
+          for(let k=0;k<8;k++)line('#291b195e',2,182+k*4,40,187+k*3,103,181+k*4,133-k%3*2);
+        }
+        for(let k=0;k<14;k++)line('#060a0b60',1,k*11,18,k*11,20+(k*13)%25);
+        rect(49,4,54,17,'#403629');label('03',77,17);
+        if(!drain)for(let k=0;k<14;k++)line('#1a1518',1,288,123,289+k*.7,143,270+k*3,174);
+        if(c.damaged)for(let j=0;j<16;j++)line('#98d2e4',1,194,114,139+Math.sin(t*9+j)*47,176);
+      }
+    };window.Saksi.start(s);
+  }
+
+  function wakeHall(dt,walking){
+    var crowd=state.procession;
+    if(state.tripStage!==2||state.tripNeedReturn||crowd.done){
+      crowd.open=Math.max(0,crowd.open-dt*1.5);
+      return false;
+    }
+    if(!crowd.started && state.depth>=.4 && state.depth<1.6 && !state.meterOpen){
+      crowd.started=true;
+      Audio.playDoorCreak(-.6);
+      showCaption('semua pintu terbuka. jangan biarkan mereka menoleh. padamkan senter dan jalan lewat.',5,true);
+    }
+    if(!crowd.started)return false;
+    crowd.open=Math.min(1,crowd.open+dt*1.35);
+    var lit=state.torchOn;
+    crowd.turn=clamp(crowd.turn+dt*(lit?(state.pursuit.plus ? .24 : .175):-.2),0,1);
+    if(crowd.turn>.5&&!crowd.spooked){
+      crowd.spooked=true;
+      Audio.playDoorKnock(.7,2,.65);
+      showCaption('kepala mereka mulai berputar. matikan senter!',3.2,true);
+    }
+    if(crowd.turn>=1){
+      triggerDreadAndScare('kuntilanak','semua penghuni menoleh bersamaan. wajahnya satu.','matikan senter begitu pintu terbuka. terus melangkah dalam gelap.');
+      return true;
+    }
+    if(!lit&&walking&&state.facing===1)crowd.dark+=dt;
+    if(crowd.dark>=2.2||state.depth>=3.5){
+      crowd.done=true;
+      if(crowd.dark<2.2)crowd.spooked=true;
+      state.stalker.timer=crowd.spooked?2.5:6;
+      showCaption(crowd.spooked?'satu kepala masih mengikutiku. ia hafal caraku berjalan.':'pintunya menutup. di belakang mata, aku masih melihat nomor di punggung mereka.',3,false);
+      Audio.playDoorCreak(.5);
+    }else if(!lit){
+      showCaption('jalan tanpa senter • '+Math.floor(crowd.dark/2.2*100)+'%',.35,false);
+    }
+    return true;
+  }
+
   function updateStalker(dt, playerWalking, micSpiked) {
     var ai=state.pursuit;
     ai.rattle=Math.max(0,ai.rattle-dt);
@@ -1670,7 +1792,7 @@
     decoyStep(dt,playerWalking,!state.torchOn&&!playerWalking&&!micSpiked,st,dist);
 
     if (st.state === 'dormant') {
-      st.timer -= dt;
+      st.timer -= dt*(1+(state.chapter?.memory>=3&&!state.torchOn ? .16:0)+(state.chapter?.damaged&&playerWalking ? .22:0));
       st.door05Crack = lerp(st.door05Crack, state.tripStage >= 2 ? 0.35 : 0.12, dt * 1.5);
       if (st.timer <= 0) {
         // Choose between door_peek at Kamar 05 OR corridor stalking
@@ -2346,6 +2468,54 @@
     }
   }
 
+  function drawTenant(g,x,y,h,side,dr){
+    var crowd=state.procession, tilt=crowd.turn;
+    var pulse=Math.sin(state.time*2+dr.z*3);
+    g.save();
+    g.translate(x,y);
+    var s=h/100;
+    g.scale(side*s*clamp(crowd.open*1.5,.05,1),s);
+    g.lineCap='round';
+    g.fillStyle='#100e0b';g.beginPath();g.ellipse(-1,0,17,2,0,0,7);g.fill();
+    for(var a=-1;a<=1;a+=2){
+      g.strokeStyle='#251f1e';g.lineWidth=7;
+      g.beginPath();g.moveTo(a*5,-39);g.lineTo(a*6,-18);g.lineTo(a*7,-2);g.stroke();
+      g.strokeStyle='#7f6959';g.lineWidth=3;g.beginPath();g.moveTo(a*7,-2);g.lineTo(a*7-5,-1);g.stroke();
+    }
+    g.translate(0,pulse*.8);
+    var gown=g.createLinearGradient(-17,0,17,0);
+    gown.addColorStop(0,'#17161a');gown.addColorStop(.45,dr.cursed?'#998877':'#655e54');gown.addColorStop(1,'#222025');
+    g.fillStyle=gown;g.beginPath();g.moveTo(-16,-34);g.lineTo(-11,-69);
+    g.quadraticCurveTo(-19,-85,0,-84);g.quadraticCurveTo(17,-84,12,-62);g.lineTo(16,-31);g.fill();
+    g.fillStyle='#241511';g.font='bold 8px monospace';g.textAlign='center';g.save();g.scale(side,1);g.fillText(dr.num,0,-61);g.restore();
+    for(var crease=0;crease<8;crease++){
+      var hem=crease*3.5-13;
+      g.strokeStyle=crease%3?'#271c1a55':'#ffedde2e';g.lineWidth=.7;
+      g.beginPath();g.moveTo(hem*.62,-57+Math.sin(crease)*4);g.quadraticCurveTo(hem*.81,-45,hem+pulse,-34);g.stroke();
+    }
+    for(var arm=-1;arm<=1;arm+=2){
+      var hand=-45-tilt*(arm>0?37:16)+pulse*2,reach=arm*(14+tilt*6);
+      g.strokeStyle='#675349';g.lineWidth=4;g.beginPath();g.moveTo(arm*10,-78);
+      g.lineTo(arm*16,-61);g.lineTo(reach,hand);g.stroke();
+      g.strokeStyle='#aa9075';g.lineWidth=.9;
+      for(var digit=0;digit<4;digit++){
+        g.beginPath();g.moveTo(reach+digit-2,hand);g.lineTo(reach+digit*1.7-3,hand+5-tilt*11);g.stroke();
+      }
+    }
+    g.translate(0,-88);g.rotate(.14+pulse*.04+tilt*.4);
+    g.fillStyle='#151112';g.beginPath();g.ellipse(0,-3,10,13,.03,0,Math.PI*2);g.fill();
+    g.strokeStyle='#322b26';g.lineWidth=.6;
+    for(var k=-8;k<=8;k+=1){
+      g.beginPath();g.moveTo(k*.67,-13);
+      g.bezierCurveTo(k*1.7,-6,k+Math.sin(k)*4,6,k+pulse,11+Math.cos(k*7)*6+dr.num%3*4);g.stroke();
+    }
+    if(tilt>.32){
+      g.globalAlpha=clamp((tilt-.32)*1.8,0,1);
+      g.drawImage(portraits.kuntilanak[tilt>.78?1:0],-10-8*(1-tilt),-16,21,28);
+    }
+    g.restore();
+  }
+
   function drawPerspectiveDoor(g, item, vpX, vpY, emissiveBoxes) {
     var dr = item.door;
     var screenSide = dr.side * state.facing; // -1 left wall, +1 right wall
@@ -2457,6 +2627,18 @@
       g.fillText(dr.num, midX, numY);
     }
 
+    if(state.procession?.open>0 && !dr.owned && !dr.wet){
+      var swing=state.procession.open;
+      var width=lerp(xF,xN,swing);
+      g.save();
+      g.fillStyle='#050407';g.beginPath();g.moveTo(xF,topF);g.lineTo(width,lerp(topF,topN,swing));
+      g.lineTo(width,lerp(botF,botN,swing));g.lineTo(xF,botF);g.closePath();g.fill();
+      g.strokeStyle='#886546';g.lineWidth=1;
+      g.beginPath();g.moveTo(width,lerp(topF,topN,swing));g.lineTo(width,lerp(botF,botN,swing));g.stroke();
+      g.restore();
+      var height=(botF-topF)*.94;
+      drawTenant(g,xF-screenSide*height*.13*swing,botF,height,screenSide,dr);
+    }
     // Pair of blue sandal jepit outside Kamar 03
     if (dr.sandals && Math.abs(xF - xN) > 8) {
       g.fillStyle = '#365872';
@@ -2783,9 +2965,9 @@
       beamCy: beamCy,
       beamRadius: state.phase === 'start' ? 135 : (torchActive ? 148 : 80),
       beamPower: state.phase === 'start' ? 0.55 : beamPow,
-      ambient: baseAmb,
+      ambient: Math.max(baseAmb,(state.procession?.open||0)*.82),
       flash: state.lightning * 0.42,
-      darkBlind: state.darkBlind,
+      darkBlind: state.darkBlind*(1-(state.procession?.open||0)),
       panic: state.phase === 'dread' ? 1.0 : state.panic,
       eyelidAmt: state.crouchAmt * 0.16,
       time: state.time,

@@ -35,7 +35,13 @@ const boots = Array.from({ length: 16 }, () => {
 let printIndex = 0,
   walkSpan = 0;
 function leavePrint(dx, dz) {
-  if (inRide() || enclosure || expansionInside(p.x, p.z) || !config.grade)
+  if (
+    inRide() ||
+    enclosure ||
+    expansionInside(p.x, p.z) ||
+    frontierInside(p.x, p.z) ||
+    !config.grade
+  )
     return;
   walkSpan += Math.hypot(dx, dz);
   if (walkSpan < 0.85) return;
@@ -152,48 +158,8 @@ box("#ff8855", 0, 0, 0, 0.065, 0.19, 0.1, 0, 0, 0.6, flareBody);
 glow(0, 0.19, 0, 0xff4217, 4, 0.88, flareBody);
 const flareLamp = new T.PointLight(0xff4912, 0, 13, 1.45);
 scene.add(flareLamp);
-const reaching = groupIn(cam),
-  digits = [];
-sinew(
-  reaching,
-  leather,
-  [
-    [-0.105, -0.24, 0.19],
-    [-0.044, -0.08, 0.067],
-    [0, 0, 0],
-  ],
-  [0.055, 0.038, 0.038],
-);
-mass(reaching, leather, 0, 0.024, -0.034, 0.046, 0.039, 0.071);
-mass(reaching, rim, -0.031, -0.046, 0.024, 0.054, 0.021, 0.053, 0.3);
-for (let i = 0; i < 5; i++) {
-  let digit = groupIn(
-    reaching,
-    i === 4 ? 0.045 : (i - 1.5) * 0.019,
-    0.023,
-    i === 4 ? -0.028 : -0.078,
-  );
-  let d = i === 4 ? 0.059 : 0.081 - 0.005 * Math.abs(i - 1);
-  sinew(
-    digit,
-    leather,
-    [
-      [0, 0, 0],
-      [0, 0.012, -d * 0.51],
-      [0, -0.001, -d],
-      [0, -0.024, -d * 1.06],
-    ],
-    [0.013, 0.011, 0.01, 0.006],
-    7,
-    6,
-  );
-  if (i === 4) digit.rotation.y = -0.76;
-  digits.push(digit);
-}
-compact(reaching);
-reaching.traverse((o) => (o.castShadow = false));
 function clearWeathering() {
-  flareBody.visible = reaching.visible = false;
+  flareBody.visible = false;
   flareLamp.intensity = 0;
   $("rainGlass").hidden = true;
   document.body.classList.remove("nv");
@@ -268,31 +234,11 @@ function weathering(t, menu) {
     flareLamp.intensity =
       (57 + Math.sin(t * 12) * 7) * Math.min(1, flare.until - time);
   }
-  reaching.visible =
-    playing &&
-    !reduce &&
-    time - handTime < 0.65 &&
-    time >= handTime &&
-    !inRide();
-  if (reaching.visible) {
-    const u = (time - handTime) / 0.65,
-      k = Math.sin(pi * u);
-    reaching.position.set(
-      (-0.12 * cam.aspect) / (1 + cam.aspect),
-      -0.45 + 0.37 * k,
-      -0.29 - 0.22 * k,
-    );
-    reaching.rotation.set(0.32, -0.31, 0.3 * k);
-    digits.forEach(
-      (d, i) =>
-        (d.rotation.x =
-          -0.15 - 0.93 * Math.sin(Math.max(0, u - 0.32) * 4.6 + i * 0.035)),
-    );
-  }
   if (!playing) return;
   const nv = nightVision(),
     inside =
       expansionInside(p.x, p.z) ||
+      frontierInside(p.x, p.z) ||
       (Math.abs(p.x) < 3 && Math.abs(p.z) < 16) ||
       (Math.abs(p.x) < 16 && Math.abs(p.z + 80) < 3);
   const dawn = Math.min(0.64, Math.max(0, (time - 390) / 300)),

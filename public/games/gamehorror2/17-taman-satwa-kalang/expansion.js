@@ -440,7 +440,7 @@ function buildExpansion() {
       rock(chalky, x - s * 0.48, 0.48, z - 1.68, 1.24, 0.84, 0.91);
       rock(iron, x - s * 0.55, 0.85, z - 1.68, 0.73, 0.117, 0.58);
       let closed = s === 1 && j === 2;
-      box(
+      const door = box(
         closed ? wine : 0x546965,
         4 + s * 3.63,
         1.42,
@@ -450,10 +450,21 @@ function buildExpansion() {
         closed ? 3.26 : 2.47,
         0,
         closed ? 0 : 0.79 * s,
+        0,
+        closed ? scene : null,
       );
       if (closed) {
         reserveOld(4 + s * 3.63, z - 1.67, 0.15, 3.26);
-        panel(7.48, 1.82, z - 1.67, "TERISI", 1.73, "#6e1512", -pi * 0.5);
+        oldPark.stall = { door, z: z - 1.67 };
+        oldPark.stall.label = panel(
+          7.48,
+          1.82,
+          z - 1.67,
+          "TERISI",
+          1.73,
+          "#6e1512",
+          -pi * 0.5,
+        );
         for (let k of [-1, 1])
           rock(iron, 8.02, 0.185, z - 1.67 + k * 0.24, 0.72, 0.31, 0.32);
       }
@@ -1190,6 +1201,25 @@ function placeExpansionActors(menu) {
 function expansionRender(t, menu) {
   const a = oldPark;
   if (!a.jeep) return;
+  if (a.stall && !menu && Math.abs(p.x - 4) < 22 && Math.abs(p.z + 207) < 25) {
+    const s = a.stall;
+    if (!events.has("cubicle")) s.start = null;
+    else s.start ??= time;
+    const f = s.start == null ? 0 : Math.min(1, (time - s.start) * 1.44);
+    const angle = -0.39 * f * f * (3 - 2 * f) - 0.096 * Math.sin(f * pi);
+    s.door.rotation.y = angle;
+    s.door.position.set(
+      7.63 + 1.63 * Math.sin(angle),
+      1.42,
+      s.z + 1.63 * (Math.cos(angle) - 1),
+    );
+    s.label.rotation.y = angle - pi * 0.5;
+    s.label.position.set(
+      s.door.position.x - 0.15 * Math.cos(angle),
+      1.82,
+      s.door.position.z + 0.15 * Math.sin(angle),
+    );
+  }
   if (menu || p.z > -120) {
     a.jeep.visible = a.train.visible = a.key.visible = false;
     a.swimmers.forEach((o) => (o.visible = false));

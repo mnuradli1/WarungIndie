@@ -14,14 +14,16 @@ const notices = fs
   .join("\n\n");
 // Validate shared declarations in our classic scripts before replacing the portable file.
 const source = read("index.html");
-const scripts = Array.from(source.matchAll(/<script src="([a-z]+\.js)"/g), m => read(m[1]));
+const scripts = Array.from(source.matchAll(/<script src="([a-z]+\.js)"/g), (m) => read(m[1]));
 new (require("node:vm").Script)(scripts.join("\n"));
+const audioPack = require("./voice/build.cjs")();
 const html = source
   .replace(/<link rel="stylesheet" href="style.css"\s*\/?>/, () => "<style>" + css + "</style>")
   .replace(
     /<script src="([^"]+)"><\/script>/g,
     (_, file) => "<script>" + read(file).replace(/<\/script/gi, "<\\/script") + "\n</script>",
   )
+  .replace("{/*VOICE_PACK*/}", () => audioPack)
   .replace(
     "</body>",
     () =>

@@ -1039,9 +1039,9 @@ function pose(e, t, viewer = g) {
   const fast = e.type === 1 || e.type === 4,
     heavy = e.type === 2 || e.type === 5;
   const dead = e.dead,
-    fall = smooth01((dead - 0.045) / (e.heavyHit ? 0.41 : 0.58)),
+    fall = Math.max(smooth01(e.sleep || 0), smooth01((dead - 0.045) / (e.heavyHit ? 0.41 : 0.58))),
     alive = 1 - fall;
-  const clock = dead ? e.deathClock : t;
+  const clock = dead || e.sleep === 1 ? e.deathClock : t;
   const a = e.stride + e.phase,
     s = Math.sin(a),
     walk = e.walk * alive;
@@ -1085,6 +1085,7 @@ function pose(e, t, viewer = g) {
     0.034 * rake;
   let bend =
     (fast ? 0.323 : heavy ? 0.173 : 0.232) +
+    0.16 * clamp((e.burst || 0) * 3, 0, 1) +
     0.033 * breath +
     0.061 * limp +
     0.06 * walk * Math.sin(a * 2 - 0.5) +
@@ -1130,7 +1131,11 @@ function pose(e, t, viewer = g) {
   );
   b[1].scale.setScalar(e.fuse > 0 ? 1.06 + 0.071 * Math.sin(t * 26) : 1);
   const track = clamp(angleDiff(Math.atan2(viewer.x - e.x, viewer.z - e.z), e.yaw), -0.57, 0.57);
-  const pitch = clamp(Math.atan2(1.675 * scale + e.floor - 1.56, Math.max(0.85, distance)), -0.38, 0.68);
+  const pitch = clamp(
+    Math.atan2(1.675 * scale + e.floor - 1.56 - (viewer === g ? g.y : 0), Math.max(0.85, distance)),
+    -0.38,
+    0.68,
+  );
   b[2].rotation.set(
     (-bend +
       pitch +
@@ -1235,6 +1240,7 @@ function pose(e, t, viewer = g) {
       0.43 * prime +
       0.56 * gag -
       1.3 * howl;
+    if (e.ascent) upper = -2.39 + 0.6 * k;
     let abduction =
       side * (0.065 + 0.055 * breath + 0.099 * reach + 0.73 * liftArm + 0.49 * howl + 0.26 * agony);
     let cross = side * (0.035 + 0.21 * liftArm - 0.21 * attack - (striking ? 0.53 * through : 0));

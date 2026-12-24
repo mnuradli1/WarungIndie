@@ -21,6 +21,7 @@ const icons = {
   reload: "M4 11a8 8 0 1 1 1 6M4 5v6h6",
   guard: "M12 2 3 6v6q1 6 9 10 8-4 9-10V6L12 2ZM8 12l3 3 5-6",
   knife: "M2 20l7-7 2 2-7 7ZM6 10l8 8m-6-6 8-8 6-2-2 6-8 8",
+  jump: "M4 20h16 M12 16V4m-7 7 7-7 7 7",
   dash: "M4 4l8 8-8 8M12 4l8 8-8 8",
 };
 const icon = (n) => '<svg viewBox="0 0 24 24"><path d="' + icons[n] + '"/></svg>';
@@ -45,6 +46,7 @@ const opt = {
   sound: true,
   music: 60,
   sens: 100,
+  assist: false,
   scares: true,
   calm: matchMedia("(prefers-reduced-motion:reduce)").matches,
   quality: mobile ? 0 : 1,
@@ -215,14 +217,14 @@ function soundscape() {
   if (!audioCtx || g.nextMix > elapsed) return;
   g.nextMix = elapsed + 0.21;
   let count = 0;
-  for (let e of enemies) if (!e.dead && delta(e.x, e.z) < 17) count++;
+  for (let e of enemies) if (!e.dead && !e.sleep && delta(e.x, e.z) < 17) count++;
   window.playInRoom = !!g.room;
   const amount = clamp(count / 6 + (g.boss?.dead === 0 ? 0.48 : 0), 0, 1);
   const levels = {
-    heart: clamp((51 - g.hp) / 52, 0, 0.85),
-    rain: g.room ? 0.22 : 0.65,
+    heart: g.hiding ? 0.24 + 0.065 * g.hiding.t : clamp((51 - g.hp) / 52, 0, 0.85),
+    rain: (g.room ? 0.22 : 0.65) * (talking ? 0.44 : 1),
     night: opt.music * 0.01 * (0.33 + amount * 0.43),
-    horde: (g.room ? 0.14 : 0.31) + 0.43 * amount,
+    horde: ((g.room ? 0.14 : 0.31) + 0.43 * amount) * (talking ? 0.49 : 1),
   };
   for (let [n, gain] of Object.entries(levels))
     if (beds[n]) beds[n].gain.setTargetAtTime(gain, audioCtx.currentTime, 0.32);
@@ -284,6 +286,7 @@ function guide() {
     ? [
         ["Bergerak / lari", "Stik kiri / dorong penuh"],
         ["Bidik", "Usap sisi kanan"],
+        ["Lompat / panjat", "Panah atas"],
         ["Tembak / tebas", "Tahan tombol serang"],
         ["Tangkis", "Ketuk perisai"],
         ["Log radio", "Menu jeda"],
@@ -297,6 +300,8 @@ function guide() {
         ["Arah / tembak", "Mouse / klik kiri atau E"],
         ["Bidik / isi ulang", "Klik kanan / R"],
         ["Ganti / tebas", "B, Q, 1–9 / F"],
+        ["Lompat / panjat", "C"],
+        ["Masuk / keluar lemari", "G"],
         ["Hindar / obati", "Spasi / H"],
         ["Tangkis dengan bilah", "Klik kanan / R"],
         ["Log radio", "J"],
@@ -307,9 +312,9 @@ function guide() {
     "guide",
     "Panduan Bermain",
     "Operasi evakuasi",
-    "<p>Pilih Jejak (N) untuk menemui penyintas. Ketuk blok di peta untuk memeriksanya. Di pusat gedung, tekan G atau tombol interaksi. Geledah tiga lokasi untuk merakit Laras Arus (V). Bantu Bayu untuk mendapat busur (0).</p><p>Ikuti garis kuning di radar. Pintu toska menandai gedung terbuka. Dekati barang bukti untuk mengambilnya, pertahankan pemancar, dan buru ketiga bos. Peti hijau berisi perbekalan.</p>" +
+    "<p>Lompati barikade. Naiki tangga kuning dengan tombol lompat. Ikuti jembatan di atap sebelum Pelari menyusul. Turun dari ketinggian mengundang kawanan.</p><p>Di dalam gedung, dekati pintu lemari hijau. Tekan G atau ketuk Sembunyi. Putus pandangan musuh dulu atau pancing dengan umpan. Keluar sebelum napas habis.</p><p>Pilih Jejak (N) untuk menemui penyintas. Ketuk blok di peta untuk memeriksanya. Di pusat gedung, tekan G atau tombol interaksi. Geledah tiga lokasi untuk merakit Laras Arus (V). Bantu Bayu untuk mendapat busur (0).</p><p>Ikuti garis kuning di radar. Pintu toska menandai gedung terbuka. Dekati barang bukti untuk mengambilnya, pertahankan pemancar, dan buru ketiga bos. Peti hijau berisi perbekalan.</p>" +
       controls.map(([a, b]) => "<label>" + a + "<b>" + b + "</b></label>").join("") +
-      "<p>Slot 7–9 untuk pertarungan jarak dekat. Saat lingkaran oranye muncul, tangkis cakaran dari depan untuk membalas dan memulihkan stamina. Hindari serangan khusus. Garis kuning di bawah nyawa menunjukkan kebisingan. Jika penuh, kawanan datang. Tekan T atau ketuk Umpan untuk melempar radio. Dua ketuk memancing zombie selama 5 detik. Bos dan zombie yang baru terluka mengabaikannya.</p><p>Peludah berleher hijau menyemburkan asam. Keluar dari lingkarannya. Peledak berduri merah meledak saat mati. Untuk Lapis Baja, incar kepala atau hancurkan zirahnya dengan kapak.</p><p>Tembak kaki zombie biasa untuk memperlambatnya, lalu incar kepala. Pistol punya cadangan tak terbatas. DMR menembus barisan musuh. Pelontar meledak saat mengenai sasaran. Ada kejutan mendadak dan kilatan cahaya yang bisa dikurangi di pengaturan.</p>",
+      "<p>Slot 7–9 untuk pertarungan jarak dekat. Saat lingkaran oranye muncul, tangkis cakaran dari depan untuk membalas dan memulihkan stamina. Hindari serangan khusus. Garis kuning di bawah nyawa menunjukkan kebisingan. Jika penuh, kawanan datang. Tekan T atau ketuk Umpan untuk melempar radio. Dua ketuk memancing zombie selama 5 detik. Bos dan zombie yang baru terluka mengabaikannya.</p><p>Tempatkan umpan di dekat drum merah, lalu tembak drum dari jauh. Tembak panel BBM di sisi mobil atau bus untuk memancing zombie dengan alarm sebelum ledakan. Api bisa menyambar tangki lain dan melukaimu. Tiga eliminasi dalam satu rangkaian ledakan langsung memulihkan umpan.</p><p>Peludah berleher hijau menyemburkan asam. Keluar dari lingkarannya. Peledak berduri merah meledak saat mati. Untuk Lapis Baja, incar kepala atau hancurkan zirahnya dengan kapak.</p><p>Tembak kaki zombie biasa untuk memperlambatnya, lalu incar kepala. Pistol punya cadangan tak terbatas. DMR menembus barisan musuh. Pelontar meledak saat mengenai sasaran. Ada kejutan mendadak dan kilatan cahaya yang bisa dikurangi di pengaturan.</p>",
     [["Kembali", back]],
   );
 }
@@ -320,6 +325,7 @@ function settings() {
     ["music", "Volume musik", 0, 100],
     ["sens", "Sensitivitas", 35, 200],
     ["quality", "Grafis", ["Ringan", "Standar", "Tinggi"]],
+    ...(mobile ? [["assist", "Bantuan bidik sentuh"]] : []),
     ["scares", "Jumpscare"],
     ["calm", "Kurangi kilatan, guncangan & percikan"],
   ];

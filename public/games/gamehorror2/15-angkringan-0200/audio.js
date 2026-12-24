@@ -83,7 +83,8 @@
 
       ambientGain = ctx.createGain();
       ambientGain.gain.value = 1.0;
-      ambientGain.connect(masterGain);
+      if(window.AntologiMix?.dialogueBed)window.AntologiMix.dialogueBed(ctx,ambientGain,masterGain);
+      else ambientGain.connect(masterGain);
 
       noiseBuffer = makeNoiseBuffer(ctx);
 
@@ -845,6 +846,7 @@
     updateHeartbeat: updateHeartbeat,
     playServeSound: playServeSound,
     playCashSettle: playCashSettle,
+    playLastOrders: function(){if(pro&&!muted)pro.playFoley('gelas',.52,-.4,.94);},
     playSaltScatter: playSaltScatter,
     playInspectSound: playInspectSound,
     playBulbFlicker: playBulbFlicker,

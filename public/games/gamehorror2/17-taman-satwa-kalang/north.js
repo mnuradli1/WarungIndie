@@ -14,10 +14,21 @@ function annex() {
     northWalls.push({ x, z, w: w / 2, d: d / 2 });
   }
   for (let s of [-1, 1]) {
-    fence(s * 108, -168, 60, true, 4);
+    fence(s * 108, -168, s > 0 ? 17 : 60, true, 4);
+    if (s > 0) {
+      fence(108, -115, 7, true, 4);
+      sign("SEKTOR TIMUR  →", 102, 2.5, -151, 6, 1);
+      continue;
+    }
     for (let j = 0; j < 25; j++)
       tree(s * between(110, 119), between(-168, -108), between(8, 18));
   }
+  // Low service duct east of the pump house.
+  for (const z of [-146, -144]) box(0x434b4a, 102, 0.47, z, 10, 0.94, 0.12);
+  box(0x303a3c, 102, 0.98, -145, 10, 0.14, 2.14);
+  for (let x = 97; x <= 107; x += 1)
+    box(0x725744, x, 1.08, -145, 0.083, 0.09, 2.22);
+  sign("Z × 2 / SERVIS", 97, 1.38, -145, 2.4, 0.6, -pi / 2);
   for (let x of [-61, -20, 20, 61])
     sign("SAFARI   /   LAB   ↑", x, 2.9, -167, 5, 0.8);
   for (let j = 0; j < 71; j++)

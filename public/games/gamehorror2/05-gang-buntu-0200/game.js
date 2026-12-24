@@ -569,6 +569,9 @@
     state.mode = 'playing';
     state.danger=window.Malam?.nightmare?2:window.Malam?.hard?1:0;
     state.plus=!!window.Malam?.plus;
+    state.parade={active:false,done:false,caught:false,alert:0,walked:0,clock:0};
+    state.chapter=window.Saksi.chapter();
+    window.Malam?.voice?.();
     state.neighbors={index:0,visit:null,helped:0,wrong:0,last:null,recognized:'',tricked:'',
       ripple:0,phase:0,falseDoor:1+Math.floor(Math.random()*2)};
     crossings=state.plus?returnCrossings():firstCrossings;
@@ -962,6 +965,8 @@
     document.getElementById('victory-title').textContent = title;
     document.getElementById('victory-desc').textContent = desc;
     document.getElementById('victory-note-head').textContent = noteHead;
+    if(state.parade?.done)epi+=state.parade.caught?' Di bahumu ada tiga cap jempol hitam.':' Di seberang jalan, ketiga tetangga masih berbaris. Tak satu pun punya bayangan.';
+    if(state.chapter?.done)epi+=state.chapter.saved?' Di halte, Laras memberikan foto yang sudah kering. Sekarang ada dua orang di dalamnya.':' Laras tinggal di dalam cermin. Sewaktu aku menjauh dari kaca, ia tidak ikut bergerak.';
     document.getElementById('victory-epilogue').textContent = epi;
     document.getElementById('win-mistakes').textContent = String(state.mistakes);
     document.getElementById('win-anomalies').textContent = saveData.anomaliesSeen.length + ' / ' + ANOMALIES.length;
@@ -1054,6 +1059,98 @@
     }
   }
 
+  function floodGate(){
+    const c=state.chapter;c.opened=true;releaseAllInputs();
+    const names=['Laras','Foto','Cermin'],loc=[0,0,0];
+    let boat=0,mode='yard',rules=false,chain=false,trip=0,echo=false;
+    const s={tag:'GANG 06  /  PINTU AIR',tint:'#d9c798',cracks:0,
+      text:c.haunted?'Pak Yus memanggil dari pengeras suara kereta. Relnya muncul di dasar kali. Laras melambai dari perahu.':'Laras duduk di depan rumah kosong. Air sudah setinggi lutut. “Aku harus pulangkan dua barang ini sebelum bisa ikut kamu.”',
+      view(){
+        let actions;
+        if(c.done)actions=[['resume','Susuri gang lagi']];
+        else if(mode==='yard')actions=[['read','Baca ukiran'],['rope','Buka rantai'],['boat','Naik sampan']];
+        else if(mode==='boat'){
+          actions=names.flatMap((name,i)=>loc[i]===boat?[[String(i),'Bawa '+name]]:[]);
+          actions.push(['solo','Dayung sendiri'],['help','Baca aturan']);
+        }else actions=[['save','Patahkan dayung untuk Laras'],['leave','Tinggalkan Laras']];
+        return {place:mode==='yard'?'Halaman belakang':mode==='choice'?'Arus balik':boat?'Tepi jalan raya':'Tepi gang',
+          hint:rules?'Muat satu. Jangan tinggalkan foto dengan Laras atau cermin. Boleh kembali sendiri atau membawa barang pulang.':'Periksa ukiran di sisi sampan. Buka rantai sebelum berangkat.',actions};
+      },
+      act(id){
+        if(id==='read'||id==='help'){rules=true;s.text='Foto itu tak boleh ditinggal bersama apa pun. Laras dan cermin aman berdua. Aku harus menjaga foto bila mereka di tepi yang sama.';}
+        if(id==='rope'){chain=true;s.text='Rantainya lepas. Cermin dan foto harus sampai di tepi jalan bersama Laras.';}
+        if(id==='boat'){
+          if(!chain||!rules){s.text='Buka rantai dan periksa ukiran di samping sampan dulu.';return;}
+          mode='boat';s.text='Sampannya sempit. Aku bisa membawa satu saja. Jangan sampai salah pasangan waktu kutinggal.';
+        }
+        if(['0','1','2','solo'].includes(id)){
+          let item=id==='solo'?-1:Number(id);
+          if(item>=0)loc[item]=1-boat;
+          if(loc[1]===boat&&(loc[0]===boat||loc[2]===boat)){
+            if(item>=0)loc[item]=boat;
+            s.cracks++;echo=true;
+            s.text='Foto itu bergerak. Laras menarikku kembali. “Jangan tinggalin fotonya sama aku atau cermin.”';return;
+          }
+          boat=1-boat;trip++;
+          echo=(c.memory>=3||c.haunted)&&trip===3;
+          s.text=echo?'Di air, Laras sudah sampai. Di sampan masih ada yang memegang tanganku.':'Laras menghitung pelan. “'+trip+' kali. Kita masih lengkap, kan?”';
+          if(loc.every(x=>x===1)){mode='choice';s.text='Tali di kaki Laras tertarik arus. Aku bisa membebaskannya dengan mematahkan dayung. Tapi tak akan bisa kembali lewat air.';}
+        }
+        if(id==='save'||id==='leave'){
+          c.finish(id==='save');c.damaged=c.saved;
+          if(c.saved){s.cracks=3;state.stalkerDist=Math.max(6,state.stalkerDist-2);}
+          s.text=c.saved?'Dayung patah. Laras berlari ke jalan raya. Aku harus memutar lewat gang. Suara patahan itu dijawab dari belakang.':'Sampan meluncur sendiri. Di dalam cermin, Laras tertinggal di tepi air dan terus mengecil.';
+        }
+      },
+      paint({rect,label,line,glow,face},t){
+        glow(164,54,136,'#596a757f');
+        for(let k=0;k<14;k++){
+          let x=k*25,y=19+(k*17)%41;
+          rect(x,y,24,84-y,'#101716');line('#050909',3,x-3,y+5,x+11,y-8,x+25,y);
+          if(k%3===1){rect(x+5,y+7,10,12,'#aa915a');glow(x+8,y+12,19,'#e3ae545c');}
+        }
+        line('#121514',2,0,6,110,35,214,25,320,8);
+        rect(0,80,320,96,'#192628');
+        for(let i=0;i<94;i++){let x=(i*31+Math.sin(t*2+i)*5)%317,y=83+i%91;line('#364948',1,x,y,x+15,y);}
+        for(let j=0;j<2;j++){
+          rect(j*231,51,89,91,'#3f3429');for(let i=0;i<9;i++)rect(j*231,52+i*10,89,1,'#181615');
+          label(j?'JALAN':'GANG',j*230+44,40);
+        }
+        let x=boat?205:116,y=120+Math.sin(t*3)*3;
+        rect(x-40,y,80,15,'#77513a');line('#31231e',5,x-45,y-5,x-34,y+16,x+33,y+16,x+42,y-5);
+        line('#a38055',4,x-29,y-24,x+(c.damaged?-6:31),y+34);
+        names.forEach((n,i)=>label(n,44+loc[i]*231,71+i*24));
+        if(echo)face(157,60,76,.83,'kuntilanak');
+      }
+    };window.Saksi.start(s);
+  }
+
+  function updateParade(dt){
+    var p=state.parade;
+    if(!p||p.done)return;
+    if(!p.active){
+      if(state.dist<127||state.dist>=152||state.activeFront||state.stalkerPhase!=='tail'||state.route.index<3)return;
+      p.active=true;
+      state.trailingSteps.length=0;
+      window.GangAudio.setCricketsSilent(true);
+      showCaption('Bu Ningsih, Mas Udin, Laras. Semua ikut. Matikan senter, jalan terus. Jangan menoleh.',true,6);
+    }
+    p.clock+=dt;
+    var seen=state.lookBack||state.torchOn;
+    p.alert=Math.max(0,p.alert+(seen?(state.lookBack?1.35:1):-.23)*dt);
+    if(p.alert>(state.plus?1.95:3.2)){
+      p.active=false;p.done=true;p.caught=true;
+      window.GangAudio.setCricketsSilent(false);
+      triggerCloseCallOrScare('old_woman','tiga tangan memegang bahuku sekaligus.','lewati rombongan dalam gelap tanpa menoleh.',true);
+    }else if(p.walked>=(state.plus?6.4:5)){
+      p.active=false;p.done=true;
+      window.GangAudio.setCricketsSilent(false);
+      showCaption('bayangan di tanah tinggal satu. kenapa tangannya masih menggandengku?',false,3.2);
+    }else if(p.clock>5.9&&Math.floor(p.clock/3)!==Math.floor((p.clock-dt)/3)){
+      showCaption('padamkan senter. terus jalan tanpa menoleh.',true,3);
+    }
+  }
+
   function updateGame(dt) {
     state.elapsed += dt;
 
@@ -1093,6 +1190,10 @@
 
     if (state.mode !== 'playing') return;
 
+    if(window.Saksi.active)return;
+    if(window.Malam?.cut&&!state.chapter.opened&&state.parade.done&&!state.activeFront&&state.stalkerPhase==='tail'&&state.dist<157){
+      floodGate();return;
+    }
     var r=state.route, next=crossings[r.index];
     if(r.open)return;
     if(state.neighbors.visit){
@@ -1140,6 +1241,7 @@
     var wantLookBack = input.lookBack;
     if (wantLookBack !== state.lookBack) {
       state.lookBack = wantLookBack;
+      if(wantLookBack&&state.chapter?.remember('turn')===3)showCaption('aku belum menoleh. kok dia sudah menunduk?',true,2.4);
       window.GangAudio.playTurnRustle();
     }
     var lbTarget = state.lookBack ? 1 : 0;
@@ -1167,6 +1269,8 @@
       state.breath = Math.min(100, state.breath + dt * 26);
     }
 
+    updateParade(dt);
+    if(state.mode!=='playing')return;
     // Walking forward (cannot walk while looking back or holding breath)
     var blockedByFront = state.activeFront && !state.activeFront.resolved && state.activeFront.zDist < 3.6;
     state.walking = input.walk && !state.lookBack && !state.holdingBreath && !blockedByFront;
@@ -1174,6 +1278,10 @@
     if (state.walking) {
       var speed = state.torchOn ? 2.45 : 1.78;
       if (state.activeBlockAnom === 'longstrobe') speed *= 0.72;
+      if(state.parade?.active){
+        if(state.torchOn)speed=0;
+        else state.parade.walked+=speed*dt;
+      }
       state.dist += speed * dt;
       state.walkPhase += dt * (state.torchOn ? 7.2 : 5.6);
       state.stepDistAcc += speed * dt;
@@ -1183,7 +1291,7 @@
         var inPuddle = (Math.floor(state.dist) % 5 === 0) || (Math.floor(state.dist) % 7 === 0);
         window.GangAudio.playStep(inPuddle, state.stepSide);
         // Schedule stalker mirror step slightly behind you
-        if (state.dist > 8 && state.stalkerPhase === 'tail' && Math.random() < 0.72) {
+        if (!state.parade?.active && state.dist > 8 && state.stalkerPhase === 'tail' && Math.random() < 0.72) {
           state.trailingSteps.push({
             t: 0.24 + Math.random() * 0.14,
             dist: state.stalkerDist,
@@ -1194,7 +1302,7 @@
     } else if (state.wasWalking) {
       // SIGNATURE INDONESIAN ALLEY TERROR:
       // 1-2 wet footsteps echo 0.35s & 0.65s AFTER you stop walking!
-      if (state.dist > 10 && state.stalkerPhase === 'tail') {
+      if (!state.parade?.active && state.dist > 10 && state.stalkerPhase === 'tail') {
         state.trailingSteps.push({ t: 0.34, dist: state.stalkerDist, drag: true });
         if (state.stalkerDist < 9.5) {
           state.trailingSteps.push({ t: 0.66, dist: Math.max(2.5, state.stalkerDist - 0.7), drag: true });
@@ -1245,7 +1353,7 @@
     updateFrontEncounter(dt);
 
     // Stalker AI (Tail / Look-Back / Hunt Pause)
-    updateStalkerAI(dt);
+    if(!state.parade?.active)updateStalkerAI(dt);
 
     // Opt-in Microphone check (loud noise during stealth exposes you!)
     if (mic && mic.isEnabled()) {
@@ -1457,6 +1565,7 @@
       // Stalker slowly creeps closer if you stand around with flashlight ON, or steadily tails you
       if (!safeZone) {
         var creepRate = state.walking ? 0.16 : (state.torchOn ? 0.42 : 0.08);
+        if(state.chapter?.memory>=3&&state.lookBack)creepRate+=.46;
         if (state.holdingBreath && !state.torchOn) creepRate = -0.25;
         state.stalkerDist = HA.clamp(state.stalkerDist - creepRate * dt, 2.4, 15.0);
       }
@@ -2345,7 +2454,9 @@
     }
 
     // C. THE STALKER BEHIND YOU (visible when holding TOLEH BELAKANG!)
-    if (lookingBack && state.mode !== 'start') {
+    if(state.parade?.active){
+      drawSilentNeighbors(sctx,t,lookingBack);
+    }else if (lookingBack && state.mode !== 'start') {
       var sDist = (state.stalkerPhase === 'hunt_pass' || state.stalkerPhase === 'hunt_warn')
         ? 2.4
         : Math.max(2.2, state.stalkerDist);
@@ -2378,6 +2489,64 @@
       emissiveBoxes: emissiveBoxes,
       dawnAmt: dawnAmt
     };
+  }
+
+  function drawSilentNeighbors(g,t,back){
+    var p=state.parade,pace=state.walkPhase,close=Math.min(1,p.alert*.35+p.clock*.04);
+    var skins=['old_woman','shadow','kuntilanak'];
+    for(var i=0;i<3;i++){
+      var step=Math.sin(pace+i*2.2),swing=Math.cos(pace+i*2.2),x=[45,192,116][i]+4*swing;
+      g.save();
+      if(back){
+        g.translate(x,271+Math.abs(step)*4+i*23);
+        var scale=1.18+i*.17+close*.52;
+        g.scale(scale,scale);
+      }else{
+        // Long silhouettes cut through the puddles, always one stride behind.
+        g.translate(114+(x-120)*1.27,387);
+        g.transform(1.1,0,(x-120)*.005,1.41+close*.39,0,0);
+        g.globalAlpha=.83;
+      }
+      g.lineCap='round';
+      var dark='#05070b', cloth=back?['#635e57','#36434b','#9d9890'][i]:dark;
+      for(var side=-1;side<=1;side+=2){
+        g.strokeStyle=back?'#3b3532':dark;g.lineWidth=8;
+        g.beginPath();g.moveTo(6*side,-49);g.lineTo(side*(8+step*3),-22+side*step*4);
+        g.lineTo(side*(8+step*6),-3+side*step*5);g.stroke();
+        g.strokeStyle=cloth;g.lineWidth=8;
+        g.beginPath();g.moveTo(11*side,-77);g.lineTo(17*side,-57+step*side*4);g.lineTo((18+close*8)*side,-39+step*side*4-40*close);g.stroke();
+        g.strokeStyle=back?'#bda994':dark;g.lineWidth=1.5;
+        for(var j=0;j<4;j++){
+          var palm=(18+close*8)*side,hand=-39+step*side*4-40*close;
+          g.beginPath();g.moveTo(palm,hand);g.lineTo(palm-4+j*2,hand+5-12*close);g.lineTo(palm-4+j*2+step,hand+9-20*close+j*.6);g.stroke();
+        }
+      }
+      var fabric=cloth;
+      if(back){
+        fabric=g.createLinearGradient(-16,0,16,0);
+        fabric.addColorStop(0,'#100e0d');fabric.addColorStop(.42,cloth);fabric.addColorStop(1,'#211e1b');
+      }
+      g.fillStyle=fabric;g.beginPath();g.moveTo(-14,-74);g.quadraticCurveTo(0,-91,13,-75);
+      g.lineTo(10,-60);g.lineTo(15+step,-29);g.lineTo(-16+step,-31);g.lineTo(-10,-55);g.fill();
+      if(back)for(var pleat=-12;pleat<12;pleat+=3){
+        g.strokeStyle='#150f0e60';g.lineWidth=.7;g.beginPath();g.moveTo(pleat*.66,-58);
+        g.quadraticCurveTo(pleat*.8,-41,pleat+step,-30);g.stroke();
+      }
+      if(back){
+        g.fillStyle='#171514';g.font='bold 8px monospace';g.fillText(String(windowsAtNight[i].no),-5,-60);
+        g.translate(swing,-91);g.rotate(.12*swing+.17*(i-1));
+        g.drawImage(HA.bakePortrait(skins[i],Math.floor(t*3+i)%2),-15,-19,30,39);
+        g.strokeStyle='#121113';g.lineWidth=.85;
+        for(var strand=0;strand<14;strand++){
+          var hair=strand>6?-1:1;
+          g.beginPath();g.moveTo(hair*(6+strand%4),-9);
+          g.quadraticCurveTo(13*hair,1,10*hair+step,15+Math.cos(strand)*9);g.stroke();
+        }
+      }else{
+        g.beginPath();g.ellipse(step,-91,11,14,.3*swing,0,Math.PI*2);g.fill();
+      }
+      g.restore();
+    }
   }
 
   function renderFrame() {
@@ -2417,7 +2586,7 @@
       beamCy: beamCy,
       beamRadius: state.torchOn ? 148 : 96,
       beamPower: beamPower,
-      ambient: ambient,
+      ambient: state.parade?.active?Math.max(.73,ambient):ambient,
       flash: state.lightning,
       darkBlind: state.darkBlind,
       panic: tens,

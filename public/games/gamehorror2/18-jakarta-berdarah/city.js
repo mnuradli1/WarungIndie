@@ -46,11 +46,11 @@ function random() {
   return seed / 4294967296;
 }
 const pick = (a) => a[Math.floor(random() * a.length)];
-function texture(w, h, fn) {
+function texture(w, h, fn, options) {
   let canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
-  fn(canvas.getContext("2d"), w, h);
+  fn(canvas.getContext("2d", options), w, h);
   let t = new T.CanvasTexture(canvas);
   t.colorSpace = T.SRGBColorSpace;
   t.anisotropy = mobile ? 1 : 4;
@@ -86,39 +86,79 @@ const basicBatch = new T.MeshBasicMaterial({ vertexColors: true }),
   litBatch = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 function batch(root) {
   root.updateMatrixWorld(true);
-  let groups = new Map(),
-    inv = root.matrixWorld.clone().invert();
+  const groups = new Map(),
+    inv = root.matrixWorld.clone().invert(),
+    matrix = new T.Matrix4(),
+    norm = new T.Matrix3(),
+    v = new V();
+  // Count first, so each GPU buffer needs only one allocation, even on a dense block.
   root.traverse((obj) => {
     if (!obj.isMesh) return;
-    let m = obj.material,
+    const m = obj.material,
       key = m.map ? m : m.isMeshBasicMaterial ? basicBatch : litBatch;
-    if (!groups.has(key)) groups.set(key, { p: [], uv: [], n: [], c: [], ix: [] });
-    let { p, uv, n, c, ix } = groups.get(key),
-      geo = obj.geometry,
-      att = geo.attributes,
-      base = p.length / 3;
-    let matrix = new T.Matrix4().multiplyMatrices(inv, obj.matrixWorld),
-      norm = new T.Matrix3().getNormalMatrix(matrix),
-      v = new V();
-    for (let i = 0; i < att.position.count; i++) {
-      v.fromBufferAttribute(att.position, i).applyMatrix4(matrix);
-      p.push(v.x, v.y, v.z);
-      v.fromBufferAttribute(att.normal, i).applyNormalMatrix(norm);
-      n.push(v.x, v.y, v.z);
-      if (key.vertexColors) c.push(m.color.r, m.color.g, m.color.b);
-      if (key.map) uv.push(att.uv.getX(i), att.uv.getY(i));
-    }
-    for (let i = 0; i < (geo.index?.count || att.position.count); i++)
-      ix.push(base + (geo.index ? geo.index.getX(i) : i));
+    if (!groups.has(key)) groups.set(key, { parts: [], vertices: 0, indices: 0 });
+    const g = groups.get(key),
+      count = obj.geometry.attributes.position.count;
+    g.parts.push(obj);
+    g.vertices += count;
+    g.indices += obj.geometry.index?.count ?? count;
   });
-  root.clear();
-  for (let [m, g] of groups) {
-    let geo = new T.BufferGeometry();
-    geo.setIndex(g.ix);
-    for (let [k, v] of Object.entries({ position: g.p, normal: g.n, color: g.c, uv: g.uv }))
-      if (v.length) geo.setAttribute(k, new T.Float32BufferAttribute(v, k === "uv" ? 2 : 3));
-    root.add(new T.Mesh(geo, m));
+  const baked = [];
+  for (const [key, { parts, vertices, indices }] of groups) {
+    const geo = new T.BufferGeometry();
+    const buffer = (name, size) => {
+      const a = new Float32Array(vertices * size);
+      geo.setAttribute(name, new T.BufferAttribute(a, size));
+      return a;
+    };
+    const pos = buffer("position", 3),
+      normals = !key.isMeshBasicMaterial && buffer("normal", 3),
+      colors = key.vertexColors && buffer("color", 3),
+      uv = key.map && buffer("uv", 2),
+      ix = vertices > 65535 ? new Uint32Array(indices) : new Uint16Array(indices);
+    let base = 0,
+      cursor = 0,
+      previousTank,
+      panel;
+    for (const obj of parts) {
+      const { attributes: a, index } = obj.geometry,
+        count = a.position.count,
+        tint = a.color,
+        color = obj.material.color,
+        tank = obj.parent.userData.tank;
+      if (tank && colors) {
+        if (tank !== previousTank) {
+          panel = { attr: geo.attributes.color, offset: base * 3 };
+          tank.panels.push(panel);
+        }
+        panel.end = (base + count) * 3;
+      }
+      previousTank = tank;
+      matrix.multiplyMatrices(inv, obj.matrixWorld);
+      if (normals) norm.getNormalMatrix(matrix);
+      for (let i = 0; i < count; i++) {
+        const j = (base + i) * 3;
+        v.fromBufferAttribute(a.position, i).applyMatrix4(matrix).toArray(pos, j);
+        if (normals) v.fromBufferAttribute(a.normal, i).applyNormalMatrix(norm).toArray(normals, j);
+        if (colors) {
+          colors[j] = tint ? color.r * tint.getX(i) : color.r;
+          colors[j + 1] = tint ? color.g * tint.getY(i) : color.g;
+          colors[j + 2] = tint ? color.b * tint.getZ(i) : color.b;
+        }
+        if (uv) {
+          uv[(base + i) * 2] = a.uv.getX(i);
+          uv[(base + i) * 2 + 1] = a.uv.getY(i);
+        }
+      }
+      const length = index?.count ?? count;
+      for (let i = 0; i < length; i++) ix[cursor++] = base + (index ? index.getX(i) : i);
+      base += count;
+    }
+    geo.setIndex(new T.BufferAttribute(ix, 1));
+    baked.push(new T.Mesh(geo, key));
   }
+  root.clear();
+  for (const child of baked) root.add(child);
   return root;
 }
 const walls = [],
@@ -138,22 +178,19 @@ let scene,
   rainMesh,
   glowMap,
   shadow,
-  supplyModel,
-  fireMat;
+  supplyModel;
 function solid(x, z, w, d, h) {
   walls.push({ l: x - w / 2, r: x + w / 2, t: z - d / 2, b: z + d / 2, h });
 }
 function facade(type) {
-  let map = cityTiles[type === 0 ? 0 : 1].clone();
-  map.needsUpdate = true;
-  map.repeat.set(type === 2 ? 2 : 1, type === 2 ? 3 : 1);
-  return new T.MeshBasicMaterial({ map, color: type === 0 ? 0x869698 : 0xbdd7d5 });
+  return officeGlass(type);
 }
 let signage = {};
 function sign(parent, text, x, y, z, width, height, bg = "#832e22", fg = "#fff1cb") {
   let k = text + bg;
   if (!signage[k]) {
-    let map = texture(512, 112, (c) => {
+    signage[k] = printedTile((c) => {
+      c.scale(1, 128 / 112);
       c.fillStyle = bg;
       c.fillRect(0, 0, 512, 112);
       c.strokeStyle = fg;
@@ -165,20 +202,11 @@ function sign(parent, text, x, y, z, width, height, bg = "#832e22", fg = "#fff1c
       c.fillText(text, 256, 80, 468);
       grit(c, 512, 112, 1600);
     });
-    signage[k] = new T.MeshBasicMaterial({ map });
   }
-  return mesh(parent, planeG, signage[k], x, y, z, width, height);
+  return mesh(parent, signage[k], printMat, x, y, z, width, height);
 }
 function palm(root, x, z) {
-  cyl(root, 0x40342b, x, 3, z, 0.32, 6, 0.32);
-  for (let i = 0; i < 10; i++) {
-    let arm = group(root, x, 6, z);
-    arm.rotation.y = i * 2.4;
-    let f = mesh(arm, coneG, 0x1a332d, 0, 0.12, 1.25, 0.9, 3.2, 0.24);
-    f.rotation.x = 1.48 + random() * 0.68;
-    let tip = mesh(arm, coneG, 0x203c31, 0, -0.5, 2.5, 0.58, 1.8, 0.18);
-    tip.rotation.x = 2.38;
-  }
+  roadsidePalm(root, x, z);
 }
 function lamp(root, x, z, s) {
   cyl(root, 0x243034, x, 3.35, z, 0.13, 6.7, 0.13);
@@ -194,34 +222,31 @@ function vehicle(root, x, z, bus, turn, fire) {
     d = bus ? 10 : 4.7,
     col = bus ? 0x3678a7 : pick([0xad4737, 0x416471, 0xd0d3c5, 0x3e4752, 0x968a6b]);
   solid(x, z, turn ? d : w, turn ? w : d, bus ? 3.2 : 1.65);
+  if (!fire) mountTank(p, walls.at(-1), x, z, turn, bus);
   flat(p, shadow, 0, 0.014, 0, w * 2.5, d * 1.9);
-  box(p, col, 0, 0.73, 0, w, 0.89, d);
-  box(p, 0x10202a, 0, bus ? 2 : 1.4, -0.13, w * 0.91, bus ? 1.8 : 0.64, bus ? d * 0.96 : d * 0.57);
-  box(p, col, 0, bus ? 2.99 : 1.76, -0.13, w * 0.94, 0.14, bus ? d * 0.98 : d * 0.58);
+  vehicleShell(p, col, w, d, bus, fire);
+  if (bus) {
+    box(p, 0x10202a, 0, 2, -0.13, w * 0.91, 1.8, d * 0.96);
+    box(p, col, 0, 2.99, -0.13, w * 0.94, 0.14, d * 0.98);
+  } else sedanCabin(p, col, fire);
+  carTrim(p, w, d, bus, fire);
   for (let a of [-1, 1]) {
     for (let b of [-1, 1]) {
       let wheel = cyl(p, 0x101114, a * w * 0.47, 0.4, b * d * 0.33, 0.82, w * 0.14, 0.82);
       wheel.rotation.z = PI / 2;
       cyl(p, 0x697577, a * w * 0.54, 0.4, b * d * 0.33, 0.42, 0.04, 0.42).rotation.z = PI / 2;
+      wheelFace(p, a * (w * 0.54 + 0.022), b * d * 0.33, a);
       box(p, b > 0 ? "!#ffe5a8" : "!#f3351f", a * w * 0.34, 0.84, b * d * 0.501, 0.39, 0.18, 0.04);
     }
     box(p, 0x202426, 0, 0.41, a * d * 0.5, w, 0.19, 0.12);
-    for (let j = 0; j < (bus ? 8 : 3); j++)
-      box(
-        p,
-        col,
-        a * w * 0.46,
-        bus ? 2 : 1.47,
-        (j - (bus ? 3.5 : 1)) * (bus ? 1.3 : 1.19) - 0.11,
-        0.07,
-        bus ? 1.8 : 0.58,
-        0.13,
-      );
+    if (bus)
+      for (let j = 0; j < 8; j++) box(p, col, a * w * 0.46, 2, (j - 3.5) * 1.3 - 0.11, 0.07, 1.8, 0.13);
     if (bus) box(p, 0xcfe3e5, a * w * 0.5, 1.21, 0, 0.02, 0.24, d * 0.98);
   }
   if (bus) sign(p, "KORIDOR 1  •  KOTA", 0, 2.56, d * 0.473, 2.32, 0.51, "#0d1518", "#ffb353");
   if (fire) {
-    blazes.push({ x, z });
+    const offset = bus ? 3.77 : 1.83;
+    blazes.push({ x: x + (turn ? offset : 0), y: bus ? 2.93 : 1.56, z: z + (turn ? 0 : offset) });
     flat(p, blazes.pool, 0, 0.033, 0, 11, 11);
   }
 }
@@ -239,17 +264,19 @@ function monas(p) {
   for (let x of [-23, 23]) for (let z of [-28, -14, 0, 14, 28]) palm(p, x, z);
 }
 // These meshes only change visibility. Commit their world matrices once.
-function freezeScenery(root){
+function freezeScenery(root) {
   root.updateMatrixWorld(true);
-  root.updateMatrixWorld=staticWorld;
+  root.updateMatrixWorld = staticWorld;
 }
-function staticWorld(){}
+function staticWorld() {}
 function makeCity() {
   worldRoot = group(scene);
   shadow = radial(0x000000, 0.98);
   lamps.pool = radial(0xff9935, 0.34, true);
   blazes.pool = radial(0xff450d, 0.66, true);
   cityArt();
+  buildCards();
+  printSheet();
   let asphalt = cityTiles[3];
   asphalt.wrapS = asphalt.wrapT = T.RepeatWrapping;
   asphalt.repeat.set(86, 86);
@@ -271,19 +298,33 @@ function makeCity() {
   );
   const fac = [0, 1, 2].map(facade);
   let roads = group(worldRoot);
+  // Paint lane dashes in one repeating strip per lane instead of several thousand quads.
+  const dashMap = texture(8, 64, (c) => {
+    c.fillStyle = "#b2b0a0";
+    c.fillRect(0, 14, 8, 36);
+  });
+  function lanes(count) {
+    const map = dashMap.clone();
+    map.wrapT = T.RepeatWrapping;
+    map.repeat.y = count;
+    map.needsUpdate = true;
+    return new T.MeshLambertMaterial({ map, alphaTest: 0.32 });
+  }
+  const long = lanes(51),
+    short = lanes(22);
   const monument = group(scene);
   monas(monument);
   batch(monument);
   zones.push({ root: monument, x: 0, z: 0, r: 42 });
   for (let i = -6; i <= 6; i++) {
     let a = i * 40;
-    for (let j = -25; j <= 25; j++) {
-      if (i === 0 && Math.abs(j) <= 3) continue;
-      for (let s of [-1, 1]) {
-        flat(roads, 0xb2b0a0, a + s * 0.11, 0.011, j * 10, 0.095, 5.6);
-        flat(roads, 0xb2b0a0, j * 10, 0.012, a + s * 0.11, 5.6, 0.095);
+    for (const s of [-1, 1])
+      for (const m of i ? [0] : [-145, 145]) {
+        const len = i ? 510 : 220,
+          ink = i ? long : short;
+        flat(roads, ink, a + s * 0.11, 0.011, m, 0.095, len);
+        flat(roads, ink, m, 0.012, a + s * 0.11, 0.095, len).rotation.z = PI / 2;
       }
-    }
     for (let s of [-1, 1]) {
       box(roads, fac[0], a, 17, s * 254, 40, 34, 6);
       box(roads, fac[1], s * 254, 16, a, 6, 32, 40);
@@ -315,23 +356,37 @@ function makeCity() {
       let root = group(worldRoot),
         w = pick([20, 23, 25]),
         h = pick([11, 15, 21, 30, 46, 57]);
-            const site = buildingPlan(i, j, x, z);
+      const site = buildingPlan(i, j, x, z);
       if (site) {
         w = 24;
         furnishedBlock(root, site);
-      }else{w=24;buildShop(root,x,z)}
+      } else {
+        w = 24;
+        buildShop(root, x, z);
+      }
       box(root, 0x707574, x, 0.08, z, 27, 0.16, 27);
 
-      box(root, fac[h < 22 ? 0 : h < 38 ? 1 : 2], x, h * 0.5 + 2.5, z, w, h - 5, w);
-      box(root, 0x343d43, x, h, z, w + 0.5, 0.56, w + 0.5);
-      box(root, 0x233138, x, h + 1, z, 7, 3, 8);
+      const streetSeed = seed;
+      curbDetails(root, x, z, lot(x, z));
+      streetFront(root, buildings.at(-1));
+      streetEscape(root, buildings.at(-1), i, j, h);
+      seed = streetSeed;
+      if (!roofPlan(i, j)) {
+        box(root, fac[h < 22 ? 0 : h < 38 ? 1 : 2], x, h * 0.5 + 2.5, z, w, h - 5, w);
+        crown(root, x, z, h);
+        box(root, 0x343d43, x, h, z, w + 0.5, 0.56, w + 0.5);
+        box(root, 0x233138, x, h + 1, z, 7, 3, 8);
+      }
       for (let s of [-1, 1]) {
         // Keep the seeded street decoration sequence independent of the shop models.
- if(!site)for(let n=0;n<4;n++)random();
-         for (let k = 0; k < 13; k++) {
+        if (!site) for (let n = 0; n < 4; n++) random();
+        for (let k = 0; k < 13; k++) {
           let c = k % 2 ? 0x161c20 : 0xacae9e;
-          box(root, c, x + k * 2 - 12, 0.1, z + s * 13.5, 2, 0.2, 0.22);
-          box(root, c, x + s * 13.5, 0.1, z + k * 2 - 12, 0.22, 0.2, 2);
+          flat(root, c, x + k * 2 - 12, 0.201, z + s * 13.5, 2, 0.22);
+          mesh(root, planeG, c, x + k * 2 - 12, 0.1, z + s * 13.61, 2, 0.2).rotation.y =
+            s === 1 ? 0 : PI;
+          flat(root, c, x + s * 13.5, 0.201, z + k * 2 - 12, 0.22, 2);
+          mesh(root, planeG, c, x + s * 13.61, 0.1, z + k * 2 - 12, 2, 0.2).rotation.y = (s * PI) / 2;
         }
         if (random() < 0.6) palm(root, x + s * 12.8, z + 12.8);
         lamp(root, x + s * 13.5, z + s * 8, -s);
@@ -354,33 +409,32 @@ function makeCity() {
         }
       }
       cyl(root, 0x666d69, x - 13, 3, z - 11, 0.05, 6, 0.05);
-      for (let n = 0; n < 2; n++)
-        box(root, n ? 0xeeeeee : 0xff1818, x - 12, 5.68 - n * 0.56, z - 11, 2, 0.56, 0.04);
       let bus = random() < 0.2;
-      if (!site) vehicle(root, x - 16.4, z+7.7, bus, false, random() < 0.27);
-      if (!site && random() < 0.8) vehicle(root, x+6, z - 16.4, false, true, random() < 0.26);
+      if (!site) vehicle(root, x - 16.4, z + 7.7, bus, false, random() < 0.27);
+      if (!site && random() < 0.8) vehicle(root, x + 6, z - 16.4, false, true, random() < 0.26);
       if ((i + j) % 2 === 0) depots.push({ x: x + 15, z: z + 5 });
       for (let k = 0; k < 24; k++) {
         let z1 = z + random() * 28 - 14;
-        box(
+        flat(
           root,
           pick([0x959182, 0x1a1614, 0x4b4140]),
           x - 13.6 - random() * 5,
           0.025,
           z1,
           0.19 + random() * 0.18,
-          0.026,
           0.13 + random() * 0.16,
-        ).rotation.y = random() * 3;
+        ).rotation.z = random() * 3;
       }
       batch(root);
+      for (const m of root.children) m.geometry.computeBoundingBox();
       root.updateMatrixWorld();
       root.traverse((o) => {
         o.matrixAutoUpdate = false;
         o.matrixWorldAutoUpdate = false;
       });
       let proxy = group(worldRoot);
-      box(proxy, fac[h < 22 ? 0 : h < 38 ? 1 : 2], x, h * 0.5, z, w, h, w);
+      const proxyHeight = roofPlan(i, j) ? deckHeight : h;
+      box(proxy, fac[h < 22 ? 0 : h < 38 ? 1 : 2], x, proxyHeight * 0.5, z, w, proxyHeight, w);
       chunks.push({ root, proxy, x, z });
     }
   depots.push(
@@ -394,10 +448,12 @@ function makeCity() {
   freezeScenery(worldRoot);
   makeAtmosphere();
   landmarks();
+  aftermath();
+  lastMoments();
+  setupFuel();
 }
 
-const halos = [],
-  fires = [];
+const halos = [];
 function sprite(p, map, x, y, z, w, h, color) {
   let s = new T.Sprite(
     new T.SpriteMaterial({
@@ -414,52 +470,14 @@ function sprite(p, map, x, y, z, w, h, color) {
   return s;
 }
 function makeAtmosphere() {
-  let skyMap = texture(1024, 512, (c, w, h) => {
-    let g = c.createLinearGradient(0, 0, 0, h);
-    for (let [i, col] of [
-      [0, "#060c17"],
-      [0.28, "#142932"],
-      [0.44, "#647a7c"],
-      [0.51, "#283537"],
-      [1, "#0c1519"],
-    ])
-      g.addColorStop(i, col);
-    c.fillStyle = g;
-    c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 800; i++) {
-      let x = random() * w,
-        y = random() * 246,
-        r = 10 + random() * 52;
-      let f = c.createRadialGradient(x, y, 0, x, y, r);
-      f.addColorStop(0, "#08112442");
-      f.addColorStop(1, "#0c172200");
-      c.fillStyle = f;
-      c.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-  });
+  const skyMap = monsoon();
   sky = new T.Mesh(
-    new T.SphereGeometry(256, 26, 15),
+    new T.SphereGeometry(256, 44, 18),
     new T.MeshBasicMaterial({ map: skyMap, side: T.BackSide, fog: false }),
   );
   scene.add(sky);
   glowMap = radial(0xffffff).map;
-  for (let a of lamps) halos.push(sprite(scene, glowMap, a.x, a.y, a.z, 4, 4, 0xffac54));
-  for (let a of blazes) {
-    let g = group(scene, a.x, 1.18, a.z);
-    fires.push(g);
-    sprite(g, glowMap, 0, 0.7, 0, 7, 7, 0xff4105);
-    for (let i = 0; i < 9; i++)
-      sprite(
-        g,
-        glowMap,
-        random() * 1.75 - 0.8,
-        0.3,
-        random() * 2 - 1,
-        1.46,
-        3,
-        i % 2 ? 0xff6809 : 0xffad34,
-      );
-  }
+  initMist();
   let geo = new T.BufferGeometry(),
     arr = new Float32Array(760 * 6);
   for (let i = 0; i < arr.length; i += 6) {
@@ -478,37 +496,44 @@ function makeAtmosphere() {
   rainMesh.frustumCulled = false;
   scene.add(rainMesh);
 }
+const cityFrustum = new T.Frustum(),
+  cityProjection = new T.Matrix4();
 function weather(t, p) {
+  camera.updateMatrixWorld();
+  cityFrustum.setFromProjectionMatrix(
+    cityProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+  );
   sky.position.copy(camera.position);
-  rainMesh.position.set(p.x, -((t * 15) % 8), p.z);
+  rainMesh.position.copy(camera.position);
   const distance = opt.quality === 0 ? 68 : opt.quality === 1 ? 94 : 124;
-  const fullRange=[46,67,88][opt.quality];
+  const fullRange = [46, 67, 88][opt.quality];
   for (let o of chunks) {
     const d = Math.hypot(o.x - p.x, o.z - p.z);
     o.root.visible = d < fullRange;
+    // Batch vertices here are in world coordinates. Tall towers otherwise cause
+    // almost every street-level prop to pass a loose sphere visibility test.
+    if (o.root.visible)
+      for (const m of o.root.children) {
+        m.visible = cityFrustum.intersectsBox(m.geometry.boundingBox);
+      }
     o.proxy.visible = !o.root.visible && d < distance + 28;
   }
+  const bodyRange = mobile ? 28 : 38;
+  for (let body of remains)
+    body.visible = body.position.distanceToSquared(camera.position) < bodyRange * bodyRange;
   for (let zone of zones) zone.root.visible = Math.hypot(p.x - zone.x, p.z - zone.z) < distance + zone.r;
-  for (let o of halos) o.visible = o.position.distanceToSquared(camera.position) < 46*46;
-  for (let g of fires) {
-    g.visible = g.position.distanceTo(camera.position) < 48;
-    if (g.visible && g.children.length > 1)
-      for (let i = 1; i < 10; i++) {
-        g.children[i].visible = opt.quality > 0 || i % 2 === 1;
-        if (!g.children[i].visible) continue;
-        let u = (t * 1.65 + i * 0.227) % 1,
-          f = g.children[i];
-        f.position.y = u * 2;
-        f.scale.y = 1 + u * 3;
-        f.material.opacity = 1 - u;
-        f.material.rotation = 0.13 * Math.sin(t * 7 + i);
-      }
-  }
+  for (let o of halos) o.visible = o.position.distanceToSquared(camera.position) < 46 * 46;
+  driftingSmoke(t);
   let strike = opt.calm
     ? 0
     : Math.max(0, Math.sin(t * 0.54) - 0.989) * 69 * (0.55 + 0.45 * Math.sin(t * 38));
   // A slow brownout before the ambush narrows the visible street to the flashlight.
   const dark = opt.calm ? 0 : clamp(Math.min(p.blackout, 6.5 - p.blackout) * 1.4, 0, 1);
+  forkLight.visible = strike > 0.16;
+  if (forkLight.visible) {
+    forkLight.material.opacity = strike;
+    forkLight.position.copy(camera.position);
+  }
   ambient.intensity = 0.95 + strike - dark * 0.54;
   sky.material.color.setScalar(1 + strike * 1.8 - dark * 0.85);
   torch.angle = 0.53 - dark * 0.18;
@@ -558,7 +583,9 @@ function initWorld() {
   flash = new T.PointLight(0xff963b, 0, 13);
   flash.position.set(0.24, -0.27, -1.1);
   camera.add(flash);
-  makeCity();catalogue();
+  makeCity();
+  catalogue();
+  lifeOnTheCurb();
   makeModels();
   resize();
 }
@@ -577,6 +604,7 @@ function landmarks() {
       c.fillRect(x * w - 9, y * h, 3 + random() * 24, random() * 2.5);
     }
   });
+  wetLightMap = shimmer;
   const reflections = [0xf02410, 0xffb262, 0x75bdff].map(
     (color) =>
       new T.MeshBasicMaterial({
@@ -611,7 +639,7 @@ function landmarks() {
     if (random() > 0.5) flat(p, stain, a.x - dir * 0.9, 0.03, a.z, 3, 5).rotation.z = random() * 4;
   }
   for (let a of blazes) flat(p, reflections[0], a.x, 0.038, a.z + 4, 5, 14);
-  flat(p, stain, -0.6, 0.023, 135, 3.3, 5.4);
+  flat(p, stain, -1.5, 0.023, 136, 1.84, 2.42);
   for (let [x, z] of [
     [-4.1, 132],
     [3.7, 83],

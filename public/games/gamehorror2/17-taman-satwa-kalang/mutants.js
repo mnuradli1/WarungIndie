@@ -637,6 +637,7 @@ function localHunt(dt, dx, dz, sprint, backwards) {
   }
   let travel = Math.hypot(m.x - oldX, m.z - oldZ);
   b.running = travel > 0.0001;
+  if (b.running) b.motionAngle = Math.atan2(m.x - oldX, m.z - oldZ);
   b.stride += travel * (b.id === 17 ? 4.6 : b.id === 2 ? 1.52 : 2.7);
   if (distance(p, m) < 1.42) {
     casualty = b;
@@ -683,24 +684,45 @@ function drawPens(t, menu) {
     r.root.position.set(m.x, 0.036, m.z);
     if (b.id === 5 && on && b.running && b.freeze <= 0)
       r.root.position.y += Math.abs(Math.sin(t * 6)) * 0.39;
-    r.root.rotation.y = Math.atan2(cam.position.x - m.x, cam.position.z - m.z);
+    // Turn into the committed strike. A successful sidestep no longer causes
+    // the entire animal to turn around while its feet slide backwards.
+    const focus = on && b.aim ? b.aim : cam.position;
+    const heading =
+      on && b.running && !b.aim && b.motionAngle != null
+        ? b.motionAngle
+        : Math.atan2(focus.x - m.x, focus.z - m.z);
+    const delta = Math.min(0.1, Math.max(0, t - (r.lastPose ?? t)));
+    let gap = heading - r.root.rotation.y;
+    gap = Math.atan2(Math.sin(gap), Math.cos(gap));
+    if (r.lastPose == null || t - r.lastPose > 0.18 || !on)
+      r.root.rotation.y = heading;
+    else if (b.freeze <= 0)
+      r.root.rotation.y += gap * (1 - Math.exp(-delta * (b.aim ? 17 : 10)));
     const stunned = on && b.freeze > 0;
     const gait = on && b.running && !stunned;
     const windup = on && b.aim && b.age < b.phase;
     const reach = on && !stunned ? Math.max(0, 1 - distance(p, m) / 7) : 0;
     const pace = gait ? b.stride : t * 1.4,
       breath = Math.sin(t * 2.4 + b.id);
-    const delta = Math.min(0.1, Math.max(0, t - (r.lastPose ?? t)));
     r.lastPose = t;
     r.pose +=
       ((b.done || stunned ? 1 : 0) - r.pose) * (1 - Math.exp(-delta * 7));
+    const brace = windup ? 1 - Math.min(1, (b.phase - b.age) * 1.55) : 0;
+    const lunge =
+      on && !stunned && b.aim && !windup
+        ? Math.max(0, 1 - (b.age - b.phase) * 3.2)
+        : 0;
     const slump = r.pose,
       arch = b.id === 7 ? Math.sin(t * 4) * 0.22 : 0;
-    r.torso.scale.y = 1 + 0.014 * breath - 0.06 * slump;
+    r.torso.scale.y =
+      1 + 0.014 * breath - 0.06 * slump - 0.09 * brace + 0.045 * lunge;
+    r.torso.rotation.x = 0.072 * brace - 0.076 * lunge;
     r.root.position.y += gait
       ? 0.048 * Math.abs(Math.sin(pace))
       : 0.009 * breath;
-    r.root.rotation.z = gait ? 0.042 * Math.sin(pace) : 0.012 * breath;
+    r.root.rotation.z = gait
+      ? 0.042 * Math.sin(pace) + 0.081 * Math.sin(gap)
+      : 0.012 * breath;
     const retract = Math.min(
       0.76,
       Math.max(0, r.Z + 1.75 - distance(m, cam.position)),
@@ -708,16 +730,22 @@ function drawPens(t, menu) {
     r.skullRig.position.set(
       arch,
       r.H - 0.16 * slump + (windup ? 0.11 : 0) + breath * 0.021,
-      r.Z + (windup ? -0.16 : 0.13 * reach) - retract,
+      r.Z + (windup ? -0.16 : 0.13 * reach) - retract + 0.14 * lunge,
     );
     r.skullRig.rotation.z = slump * 0.61 + Math.sin(t * 1.8) * 0.095;
-    r.skullRig.rotation.y = arch + 0.11 * Math.sin(t * 1.57) * (1 - reach);
+    r.skullRig.rotation.y =
+      arch +
+      (gait ? 0.19 * Math.sin(gap) : 0) +
+      0.11 * Math.sin(t * 1.57) * (1 - reach);
     r.skullRig.rotation.x =
       Math.atan2(r.H - 1.54, Math.max(1, distance(cam.position, m))) * 0.75 +
       slump * 0.33 -
       (windup ? 0.22 : 0);
     r.jaw.rotation.x =
-      0.12 + 0.07 * breath + reach * 0.57 + (windup ? 0.42 : 0);
+      0.12 +
+      0.07 * breath +
+      reach * 0.57 +
+      (windup ? 0.32 + 0.18 * brace : -0.19 * lunge);
     r.eyes.color
       .setHex(b.color)
       .multiplyScalar(
@@ -731,7 +759,9 @@ function drawPens(t, menu) {
       leg.rotation.x = Math.sin(phase) * (gait ? 0.48 : 0.022);
       leg.rotation.z =
         (leg.position.x < 0 ? -1 : 1) *
-        (0.22 * slump + (gait ? 0.1 * Math.max(0, Math.sin(phase)) : 0.01));
+        (0.22 * slump +
+          0.13 * brace +
+          (gait ? 0.1 * Math.max(0, Math.sin(phase)) : 0.01));
     });
     r.wings.forEach(
       (l, i) =>

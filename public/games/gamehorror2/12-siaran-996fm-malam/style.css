@@ -376,6 +376,28 @@ html, body {
 }
 
 /* Studio Telephone Line Strip */
+#console-deck:has(#spill:not([hidden])) > :not(#spill){display:none}
+#spill{padding:10px;background:#152022f7;color:#f9e7c0;font:14px/1.35 Georgia,serif;max-height:55vh;overflow:auto}
+#spill-time{font:12px monospace;color:#a4d0ca}
+#spill-story{margin:6px 0}
+#tanks,#spill-desk{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#tanks:not([hidden]){display:grid;grid-template-columns:1fr;margin:6px 0}
+#tanks[hidden]{display:none}
+#tanks span{display:grid;grid-template-columns:54px;grid-auto-columns:1fr;grid-auto-flow:column;align-items:center;gap:3px;color:#b4d3c4;font:12px monospace}
+#tanks i{background:#0c1b20;border:1px solid #557068;color:#b7c8c4;font:13px/23px monospace;text-align:center}
+#tanks .lit{background:#cfb076;color:#1c140d;border-color:#f7db9b}
+#spill-desk button{padding:3px;min-height:40px;background:#24332c;border:1px solid #987e54;color:inherit;cursor:pointer}
+#spill-desk button:last-child{grid-column:1/-1}
+#spill-desk button:disabled{opacity:.45}
+#console-deck:has(#chorus:not([hidden])) > :not(#chorus) {display:none}
+#chorus {padding:10px;color:#f4ddb7;background:#141616f7;max-height:47vh;overflow:auto;font:14px/1.3 Georgia,serif}
+#chorus-clock {font:12px monospace;color:#f2ac68}
+#chorus-instruction {margin:6px 0}
+#chorus-lines {border-top:1px dashed #766343;margin-bottom:8px}
+#chorus-lines div {padding:4px;background:linear-gradient(to right,#32443d var(--volume),transparent var(--volume));font:12px/1.3 monospace}
+#chorus-lines div:nth-child(even) {color:#96cab8}
+#chorus-desk {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#chorus-desk button {flex:1;min-height:43px;padding:5px;color:#f9ddad;background:#37281c;border:1px solid #ac7855;cursor:pointer}
 #console-deck:has(#dispatch:not([hidden])) > :not(#dispatch) { display:none; }
 #dispatch { padding:12px; background:#171814fa; border:1px solid #a99a71; max-height:76vh; overflow:auto; color:#f9eec8; font:14px/1.3 Georgia,serif; }
 .dispatch-head {display:flex;justify-content:space-between;color:#fbc271;font:700 12px monospace;text-transform:uppercase}

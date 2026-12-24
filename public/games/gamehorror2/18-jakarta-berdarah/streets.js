@@ -52,10 +52,11 @@ function buildShop(root, x, z) {
 function fixtures(type) {
   const p = new T.Group(),
     accent = shops[type][2];
-  box(p, type % 2 ? 0x394347 : 0x53605c, 0, 0.159, 0, 23.8, 0.005, 23.8);
+  shopInterior(p, type);
+  box(p, type % 2 ? 0x394347 : 0x53605c, 0, 0.168, 0, 23.8, 0.01, 23.8);
   for (let j = -5; j <= 5; j++) {
-    box(p, 0x333b3c, j * 2, 0.164, 0, 0.018, 0.002, 24);
-    box(p, 0x333b3c, 0, 0.164, j * 2, 24, 0.002, 0.018);
+    box(p, 0x333b3c, j * 2, 0.179, 0, 0.018, 0.002, 24);
+    box(p, 0x333b3c, 0, 0.179, j * 2, 24, 0.002, 0.018);
   }
   for (let a of [-1, 1])
     for (let s of [-1, 1]) {
@@ -83,6 +84,7 @@ function fixtures(type) {
             box(q, accent, n, 0.43, j * 1.11, 0.74, 0.5, 0.64);
             cyl(q, 0xa39d8e, n, 1.102, j * 0.32, 0.5, 0.05, 0.5);
           }
+        tableSetting(q, a, s);
         cyl(q, 0x681d16, 0.32, 1.27, 0.17, 0.14, 0.4, 0.14);
       } else {
         box(q, accent, 0, 0.645, 0, 4.14, 0.92, 2.72);

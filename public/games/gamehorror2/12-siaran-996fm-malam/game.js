@@ -717,6 +717,7 @@
           return;
         }
         if (self.phase !== 'playing') return;
+        if(self.state.chorus || self.state.spill) return;
         if (self.state.dispatch) {
           if (!e.repeat && (e.key === '1' || e.key === '2')) self._chooseStreet(self.state.dispatch.path.length*2 + Number(e.key)-1);
           return;
@@ -929,6 +930,8 @@
       window.Malam?.begin();
       this.nightmare = !!window.Malam?.nightmare;
       this.plus = !!window.Malam?.plus;
+      $('chorus').hidden=true;
+      $('spill').hidden=true;
       $('dispatch').hidden = true;
       this._clearTransientTimers();
       this.draggingCanvas = false;
@@ -1221,6 +1224,7 @@
           r.threat === 2 ? 'palang rel' : 'jembatan';
         text = 'Pita diputar mundur. Ikuti arah suara asli. “Kami menunggu di ' + outside + '.”';
       }
+      if(step===2 && d.retno===false && r.threat===4)text='Bu Retno masih terjebak. Di telepon suaranya mengundangmu masuk klinik. Bawa warga ke pos ronda.';
       $('dispatch-tip').textContent = text;
       $('dispatch-history').textContent = 'Selamat ' + d.saved.length + ' • Hilang ' + d.missing.length +
         ' • ' + (d.saved.length || d.missing.length ? 'Terakhir ' + (d.lastEvent || '') : 'Frekuensi relawan 99.6');
@@ -1265,10 +1269,208 @@
       this._resolveCaller(call.recovered ? 'cut' : 'air');
     }
 
+    _chorusStart() {
+      var st=this.state,d=st.district;
+      // Each fragment is a caller whose connection failed at least once.
+      var cast=d.fragments.slice();
+      var archive=[{name:'Wawan',place:'gardu lama'},{name:'Lastri',place:'tikungan'},{name:'Imam',place:'bawah menara'}];
+      while(cast.length<3)cast.push(archive.shift());
+      var words=shuffle(['PINTU','LANTAI','KACA','ATAP','MEJA','TANGGA','KURSI','SUMUR']).slice(0,cast.length);
+      var tracks=cast.map(function(p,i){return {name:p.name,place:p.place,word:words[i]};});
+      st.chorus={tracks:tracks,order:shuffle(tracks),step:0,time:(this.nightmare?6:this.hardMode?10:14)+tracks.length*2,age:0};
+      if(this.plus) st.chorus.order.reverse();
+      var box=$('chorus-lines'),desk=$('chorus-desk');
+      box.replaceChildren();desk.replaceChildren();
+      shuffle(tracks).forEach((p)=>{
+        var row=document.createElement('div');
+        row.textContent=p.name+' • “Di '+p.place+'… ketuk '+p.word+'!”';
+        box.appendChild(row);
+        var btn=document.createElement('button');
+        btn.textContent=p.word;btn.type='button';
+        btn.onclick=()=>this._chorusChoose(p,btn);
+        desk.appendChild(btn);
+      });
+      $('chorus').hidden=false;
+      this._chorusPrompt();
+      this._chorusTick(0);
+      global.RadioAudio.playPhoneRing();
+    }
+
+    _chorusPrompt() {
+      var c=this.state.chorus;
+      var roll=c.order.slice(c.step).map(p=>p.name);
+      if (this.plus) roll.reverse();
+      $('chorus-instruction').textContent='Semua bicara serentak. Ketuk kata mereka dari '+(this.plus?'kanan':'kiri')+' — '+roll.join(' • ');
+    }
+
+    _chorusChoose(p,button) {
+      var st=this.state,c=st.chorus;
+      if(this.phase!=='playing'||!c||button.disabled) return;
+      if(c.order[c.step]!==p) {
+        c.time-=3;
+        c.wrong=true;c.frame=-1;
+        global.RadioAudio.playStinger('whisper');
+        return this._chorusTick(0);
+      }
+      button.disabled=true;button.style.opacity=.45;
+      c.step++;
+      global.RadioAudio.playSwitchClick(true);
+      if(c.step===c.tracks.length) this._chorusEnd(true);
+      else this._chorusPrompt();
+    }
+
+    _chorusEnd(ok) {
+      var st=this.state,d=st.district;
+      d.chorusDone=true;d.cleanMix=ok;
+      st.chorus=null;$('chorus').hidden=true;
+      if(ok) {
+        st.sanity=Math.min(100,st.sanity+10);
+        st.nextWindowTimer+=12;
+        this._setRadioLog('Semua jalur sunyi. Dari bawah meja, Wawan berbisik, “Terima kasih.”','log-safe');
+      } else {
+        st.sanity=Math.max(0,st.sanity-18);
+        st.nextWindowTimer=2;
+        this._setRadioLog('Semua suara menyebut alamat rumahmu. Seseorang mengetuk kaca.','log-danger');
+      }
+      this._clinic();
+    }
+
+    _clinic() {
+      var st=this.state, haunted=!!window.Malam?.haunted;
+      var d=st.district,beat=window.Malam?.habit?.(d.clinic>d.watch?'klinik':'pos')||1;
+      d.tracked=beat>1 || haunted;
+      st.spill={stage:window.Malam?.cut?'survey':'choice',time:window.Malam?.cut?95:29,
+        code:this.plus?'10110010':'110010',offset:1+Math.floor(Math.random()*4),inverted:this.plus||haunted,found:[],copied:beat>=2||haunted,
+        line:haunted?'Kamar 07 minta dibukakan. Di klinik itu cuma ada enam kamar. ':
+          beat>=2?'“Mas biasa kirim orang ke '+(d.clinic>d.watch?'klinik':'pos')+', kan?” ':
+          d.cleanMix?'Suara Bu Retno kini jelas. ':'Bidan itu hampir tenggelam dalam derau. '};
+      $('spill').hidden=false;
+      this._showClinic();
+      this._tickClinic(0);
+    }
+
+    _pulsePattern(p){
+      var phase=p.code.slice(p.offset)+p.code.slice(0,p.offset);
+      return p.inverted?phase.replace(/[01]/g,c=>c==='1'?'0':'1'):phase;
+    }
+
+    _showClinic() {
+      var st=this.state,p=st.spill,desk=$('spill-desk');
+      var tasks=[];
+      if(p.stage==='survey'){
+        tasks=['Lorong bersalin','Antena atap','Panel listrik'];
+        $('spill-story').textContent=p.line+'“Mas, air sudah sampai lutut saya.” Telusuri tiga kamera klinik lewat radio.';
+      } else if(p.stage==='pump'){
+        tasks=['← Geser','Geser →','Balik terang / gelap','Kirim ke pompa','Baca meter'];
+        $('spill-story').textContent=p.line+' Samakan pulsa bawah dengan atas. Geser memutar urutan. Balik menukar semua tanda terang dan gelap.';
+      } else {
+        tasks=['Alihkan daya • −14 sinyal','Cek suara bayi','Pertahankan siaran'];
+        $('spill-story').textContent=p.line+'“Kabelnya putus. Boleh pinjam daya pemancar untuk pintu darurat?”';
+      }
+      $('tanks').hidden=p.stage!=='pump';
+      [p.code,this._pulsePattern(p)].forEach((bits,i)=>{
+        var el=$('tanks').children[i];
+        el.textContent=i?'Kirim':'Klinik';
+        el.setAttribute('aria-label',(i?'Kirim ':'Klinik ')+bits.split('').join(' '));
+        el.dataset.bits=bits;
+        for(var bit of bits){
+          var pulse=document.createElement('i');pulse.className=bit==='1'?'lit':'unlit';
+          pulse.textContent=bit;el.append(pulse);
+        }
+      });
+      desk.replaceChildren();
+      tasks.forEach((task,i)=>{
+        var b=document.createElement('button');
+        b.type='button';b.textContent=task;b.dataset.pump=i;
+        b.disabled=p.stage==='survey' && p.found.includes(i);
+        b.onclick=()=>this._clinicAct(i);
+        desk.appendChild(b);
+      });
+    }
+
+    _clinicAct(i) {
+      var p=this.state.spill;
+      if(!p||this.phase!=='playing')return;
+      if(p.stage==='survey'){
+        if(p.found.includes(i))return;
+        if(i===2 && !p.found.includes(0)){
+          p.line='Gemboknya berkarat. Cari pemotong rantai di lorong. ';
+        }else{
+          p.found.push(i);
+          p.line=['Di lorong ada pemotong rantai. Sepatu bidan hanyut ke ruang tunggu. ',
+            'Antena menangkap pulsa kendali pompa. Sinyalnya terlambat beberapa ketuk. ',
+            'Rantai putus. Panel menyala. “Tolong kirim ulang pulsa klinik, Mas.” '][i];
+          if(i===2) p.broken=true;
+          if(p.found.length===3) p.stage='pump';
+        }
+      }else if(p.stage==='pump'){
+        if(i===3) {
+          if(this._pulsePattern(p)===p.code){
+            p.stage='choice';p.line='Air surut, tapi pintu bersalin terkunci. ';
+          } else {
+            p.time-=5;p.line='Suara Bu Retno menjawab dari dua frekuensi. −5 dtk. ';
+          }
+        } else if(i===4){
+          p.line=p.inverted?'Kutub terbalik. Tukar terang dan gelap dulu. ':p.offset?'Meter menunjukkan selisih '+p.offset+' langkah ke kanan. ':'Kedua baris cocok. Kirim sekarang. ';
+        } else if(i<2){
+          if(p.copied){
+            p.copied=false;
+            p.inverted=!p.inverted;
+            p.line='Seseorang di frekuensi sebelah membalik kutubmu! ';
+          }else p.line='';
+          p.offset=(p.offset+(i?-1:1)+p.code.length)%p.code.length;
+        }else{p.inverted=!p.inverted;p.line='Kutub ditukar. '}
+        global.RadioAudio.playSwitchClick(true);
+      }else if(i===1){
+        p.line='Tidak ada bayi malam ini. Tangis itu keluar dari pengeras suara sendiri. ';
+      }else return this._closeClinic(i===0);
+      this._showClinic();
+    }
+
+    _tickClinic(dt) {
+      var st=this.state,p=st.spill;
+      p.time-=dt;
+      if(p.time<=0)return this._closeClinic(false);
+      var sec=Math.ceil(p.time);
+      if(sec===p.sec)return;
+      p.sec=sec;
+      $('spill-time').textContent='KLINIK BUKIT • '+sec+' dtk • sinyal '+Math.ceil(st.stability)+'%';
+    }
+
+    _closeClinic(saved) {
+      var st=this.state,d=st.district;
+      st.spill=null;$('spill').hidden=true;
+      d.retno=saved;
+      window.Malam?.fate?.(saved);
+      if(saved) {
+        st.stability=Math.max(1,st.stability-14);
+        st.sanity=Math.min(100,st.sanity+8);
+        d.closed=-1;
+        this._setRadioLog('“Saya di luar, Mas. Jangan angkat kalau nanti ada suara bayi.” Jalan klinik dibuka lagi.','log-safe');
+      } else {
+        st.stability=Math.min(100,st.stability+10);
+        d.closed=4;st.nextWindowTimer=4;
+        this._setRadioLog('Siaran aman. Pintu klinik masih terkunci. Dari luar kaca terdengar tangis.','log-danger');
+      }
+    }
+
+    _chorusTick(dt) {
+      var c=this.state.chorus;
+      c.age+=dt;c.time-=dt;
+      if(c.time<=0) return this._chorusEnd(false);
+      var frame=Math.floor(c.age*9);
+      if(frame===c.frame)return;
+      c.frame=frame;
+      $('chorus-clock').textContent='PITA 00 • '+Math.ceil(c.time)+' dtk'+(c.wrong?' • salah urut −3 dtk':'');
+      Array.from($('chorus-lines').children).forEach(function(row,i){
+        row.style.setProperty('--volume',Math.round(51+36*Math.sin(frame*.7+i*3)+10*Math.sin(frame*2+i))+'%');
+      });
+    }
+
     _challenge(call) {
       var a = 1 + Math.floor(Math.random()*7), b = 1 + a%7;
       var d = this.state.district;
-      var reverse = this.plus || d.traps%2===1;
+      var reverse = this.plus || d.tracked || d.traps%2===1;
       var code = '' + a + b;
       var reply = reverse ? '' + b + a : '' + a + (b+1);
       var fake = reverse ? '' + a + (b+1) : code;
@@ -1328,7 +1530,7 @@
         else {
           d.watch++;
           st.nextWindowTimer += 10;
-          d.closed = -1;
+          d.closed = d.retno===false ? 4 : -1;
         }
         st.sanity = Math.min(100,st.sanity+7);
         st.stability = Math.min(100,st.stability+8);
@@ -1347,6 +1549,7 @@
       if (st.activeCaller || st.callerQueue.length === 0) return;
 
       var callerData = st.callerQueue.shift();
+      if(!st.firstVoice){st.firstVoice=true;window.Malam?.voice?.();}
       var realNow = formatRealClock(new Date());
       var fullText = callerData.lines
         .map(function (line) { return line.replace(/\{TIME\}/g, realNow); })
@@ -1609,7 +1812,7 @@
       var endingId = 'subuh_selamat';
       if (st.secretUnlocked) {
         endingId = 'arsip_999';
-      } else if (st.district.saved.length >= 3 && st.district.missing.length === 0) {
+      } else if (st.district.saved.length >= 3 && st.district.missing.length === 0 && st.district.retno!==false) {
         endingId = 'jalan_pulang';
       } else if (st.run.humanAired >= 3 && st.run.ghostsAired === 0 && st.stability >= 65) {
         endingId = 'operator_besi';
@@ -1665,6 +1868,12 @@
         ' Kedua korban selamat. Mereka sama-sama menyebut Wawan sebagai penunjuk jalan.'
       ][this.state.rescued];
 
+      if(st.district.chorusDone)this.dom.victoryLogBody.textContent+=st.district.retno ?
+        ' Bu Retno mengantar surat terima kasih. Amplopnya masih basah.' :
+        ' Di ruang bersalin mereka hanya menemukan radio Bu Retno. Baterainya sudah dilepas.';
+      if (st.district.chorusDone) this.dom.victoryLogBody.textContent+=st.district.cleanMix ?
+        ' Kuputar lagi pita kosong itu. Untuk pertama kalinya mereka bicara bergantian.' :
+        ' Semua orang menyebut alamatku, dengan suaraku sendiri.';
       if (st.district.returned.length) this.dom.victoryLogBody.textContent += ' Suara tiruan ' + st.district.returned.join(', ') + ' masih memanggilmu dari pita yang sudah dihapus.';
       if (st.district.saved.length) this.dom.victoryLogBody.textContent += ' Pulang malam itu — ' + st.district.saved.join(', ') + '.';
       if (st.district.missing.length) this.dom.victoryLogBody.textContent += ' Masih dicari — ' + st.district.missing.join(', ') + '.';
@@ -1749,6 +1958,10 @@
       var hard = this.hardMode;
 
       if (st.dispatch) return this._tickDispatch(dt);
+      if(st.spill)return this._tickClinic(dt);
+      if(st.chorus) return this._chorusTick(dt);
+      if(!st.district.chorusDone && st.gameMinutes>=112 && (st.gameMinutes<140 || st.relaysDone===2) && !st.activeCaller && !st.relay &&
+        st.hijackState==='idle' && st.windowState==='idle') return this._chorusStart();
       st.district.phantom = Math.max(0,st.district.phantom-dt);
 
       // 1. Shift Clock Progression (00:00 -> 04:30)
@@ -2352,6 +2565,53 @@
         }
         bctx.fillStyle='#e3cf9b';bctx.font='italic 10px Georgia';bctx.textAlign='center';
         bctx.scale(-1,1);bctx.fillText(name,0,25);bctx.restore();
+      }
+      if(st.spill){
+        var pump=st.spill,sec=this.elapsedTime;
+        bctx.save();
+        bctx.fillStyle='#101f24';bctx.fillRect(29,45,182,106);
+        bctx.fillStyle='#384644';bctx.fillRect(94,48,52,93);
+        bctx.fillStyle='#101e1c';bctx.fillRect(98,54,44,86);
+        bctx.fillStyle='#ae865e';bctx.fillRect(114,58,4,15);bctx.fillRect(108,64,16,4);
+        var ghost=this.portraits.shadow?.[stutterFrame];
+        if(ghost)bctx.drawImage(ghost,88+Math.sin(sec)*6,69,65,88);
+        for(var k=0;k<3;k++){
+          bctx.fillStyle='#3f6160';bctx.fillRect(37+k*66,72,26,36);
+          bctx.fillStyle='#bfb594';bctx.fillRect(42+k*66,78,16,12);
+        }
+        for(var band=0;band<27;band++){
+          var y=(pump.stage==='choice'?136:101)+Math.sin(sec*3+band)*3;
+          bctx.fillStyle=band%2?'#384d51dc':'#2e494ee6';
+          bctx.fillRect(28+band*7,y,7,158-y);
+          bctx.fillStyle='#91afaf';bctx.fillRect(28+band*7,y,7,1);
+        }
+        if(!pump.broken) {
+          bctx.strokeStyle='#805a37';bctx.lineWidth=2;
+          for(var link=0;link<15;link++){
+            bctx.beginPath();bctx.ellipse(43+link*11,80+17*Math.sin(link*.225),6,3,link%2 ? .3 : -.3,0,7);bctx.stroke();
+          }
+        }
+        bctx.restore();
+      }
+      if(st.chorus) {
+        var c=st.chorus;
+        for(var k=0;k<c.tracks.length;k++){
+          bctx.save();
+          var gape=(.5+.5*Math.sin(c.age*(9+k)+k))*(c.wrong?16:10);
+          bctx.translate(120+((k+.5)/c.tracks.length-.5)*186,94+Math.sin(c.age*2+k)*7);
+          bctx.rotate(.19*Math.cos(c.age*3+k));
+          bctx.fillStyle='#101215';bctx.fillRect(-19,26,38,62);
+          bctx.fillStyle='#887f71';bctx.fillRect(-5,0,10,35);
+          var head=this.portraits.shadow?.[stutterFrame];
+          if(head)bctx.drawImage(head,-24,-30,48,62);
+          bctx.fillStyle='#120a0b';bctx.beginPath();bctx.ellipse(0,9+gape*.5,6,3+gape*.5,0,0,7);bctx.fill();
+          bctx.fillStyle='#af916f';bctx.fillRect(-4,11+gape,8,1);
+          for(var cord=-1;cord<=1;cord+=2){
+            bctx.strokeStyle=cord>0?'#ac8267':'#514442';bctx.lineWidth=1.3;
+            bctx.beginPath();bctx.moveTo(cord*6,10);bctx.quadraticCurveTo(cord*(12+gape),28,cord*4,44);bctx.stroke();
+          }
+          bctx.restore();
+        }
       }
       // Falling Rain Streaks Outside Glass (freezes to slow mist when silence cuts!)
       var rainMult = st.windowState !== 'idle' ? 0.14 : 1.0;

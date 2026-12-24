@@ -220,7 +220,7 @@ scene.add(flashStorm);
 let lightning = 9;
 function weather(t, menu) {
   let inside =
-    expansionInside(cam.position.x, cam.position.z) ||
+    (expansionInside(cam.position.x, cam.position.z)||frontierInside(cam.position.x, cam.position.z)) ||
     (Math.abs(cam.position.x) < 3 && Math.abs(cam.position.z) < 16) ||
     (Math.abs(cam.position.x) < 16 && Math.abs(cam.position.z + 80) < 3);
   for (let g of scenery) {

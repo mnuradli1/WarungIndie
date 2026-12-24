@@ -1205,6 +1205,17 @@ html, body {
 
 #claim-box { display:block; }
 #public-alibi { display:block; margin-top:5px; width:100%; background:#2b2014; color:#f3dfbb; border:1px solid #825731; min-height:37px; font-size:14px; }
+.find-sari .vote-sheet > :not(.vote-head,#stranger,#cellar),.find-sari .vote-sheet:has(#cellar:not([hidden])) #stranger {display:none}
+#cellar-view {width:100%;max-height:152px;object-fit:contain;image-rendering:pixelated}
+#planks{display:grid;grid-template-columns:1fr 1fr}
+#planks button{min-height:44px}
+#planks button:disabled{opacity:.45}
+#knocks{color:white;font-size:16px}
+#knock-echo{color:#c54e49;letter-spacing:3px}
+#register {width:100%;max-height:140px;object-fit:contain;image-rendering:pixelated}
+#guest-list {display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#guest-list button {padding:5px 2px;margin:0;overflow-wrap:anywhere;min-height:41px;color:#f5d5ab;text-align:left}
+#guest-list button:hover,#guest-list button:focus-visible {background:#602d23}
 #ledger summary {cursor:pointer;min-height:27px;line-height:27px;}
 #ledger-list {white-space:pre-line;}
 .word-ring { margin:8px 0; padding:8px; border:1px solid #75532e; background:#191208; color:#f5d79e; font:12px/1.45 monospace; }

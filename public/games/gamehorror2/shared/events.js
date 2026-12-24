@@ -218,6 +218,27 @@ const links=[
   [10,13,'Sumbu lilin dan rambut di meja ritual diikat dengan simpul yang sama.'],
   [14,15,'Nomor mobil di rekaman jalan ditulis di balik bon kopi.']
 ];
+const relics=['kunci kuningan','sekering','kartu SIM','pita patroli','koin gang','benang merah','peluit','gelang pasien','label jenazah','potongan kapur','karcis','kaset siaran','sumbu','karcis tol','bon pertama','kancing baju'];
+const pair=links.find(([a,b])=>a===id||b===id);
+// The last choice changes the other game. Earlier consequences stay in the book.
+const people=['Rina','Dimas','Sari, teman Raka','Pak Agus','Laras','Nisa','Pak Idris','Bayu','Bu Ratih','Damar','Pak Yus','Bu Retno','Sari, adik pemilik rumah','Mas Aji','Pak Slamet','Ningsih'];
+function record(n){
+ try{
+   const data=JSON.parse(read('malam.witness.'+n));
+   if(data && typeof data.safe==='boolean')return data;
+ }catch{}
+ return null;
+}
+function habit(token){
+ const k='malam.habit.'+id+'.'+String(token).slice(0,64);
+ const count=Math.min(9,Math.max(0,parseInt(read(k),10)||0)+1);
+ write(k,String(count));return count;
+}
+function fate(safe){
+ if(typeof safe!=='boolean')return;
+ const old=record(id);
+ write('malam.witness.'+id,JSON.stringify({safe,lost:!safe||!!old?.lost,saved:safe||!!old?.saved,cut:cut||!!old?.cut}));
+}
 if(!id){
  style.textContent=`
  .night-options {display:flex;gap:10px;margin:14px 0;align-items:center;justify-content:space-between}
@@ -241,7 +262,9 @@ if(!id){
  #pages p+p {color:#e2b6a2}
  `;
  const mode=$('challenge'), picker=$('chapter'), dialog=$('journal');
- const quality=$('quality'),plus=$('plus');
+ const quality=$('quality'),plus=$('plus'),extended=$('cut');
+ extended.checked=read('malam.cut')==='1';
+ extended.onchange=()=>{write('malam.cut',extended.checked?'1':'0');route()};
  quality.value=read('malam.quality')||'auto';
  plus.checked=read('malam.plus')==='1';
  quality.onchange=()=>{write('malam.quality',quality.value);route()};
@@ -249,12 +272,27 @@ if(!id){
  function route(){
    const done=document.querySelectorAll('.grid a.card.cleared').length;
    plus.disabled=!done;
+   extended.disabled=!done;
+   $('cut-info').textContent=done ? 'Bab tambahan tersedia di '+done+' judul yang sudah tamat. Pilihanmu bisa mengubah kisah lain.' : 'Tamatkan satu judul untuk membuka bab lanjutannya.';
    plus.parentElement.title=done?'Tantangan baru pada game yang sudah tamat':'Tamatkan satu game untuk membuka Main lagi +';
    $('origin-open').disabled=done<16;
    $('origin-open').textContent=done===16?'Buka bab terakhir · Asal Mula 02:00':'🔒 Asal Mula 02:00 · '+done+'/16';
    for(const a of document.querySelectorAll('.grid a.card')){
      const link=new URL(a.href);
+     const n=Number(a.id.split('-')[1]);
+     if(n && n<=16){
+       const token='malam.relic.'+n;
+       if(a.classList.contains('cleared'))write(token,'1');
+       else if(read(token))write(token,'');
+     }
      const replay=plus.checked&&a.classList.contains('cleared');
+     const edition=extended.checked&&a.classList.contains('cleared');
+     if(edition)link.searchParams.set('cut','1');else link.searchParams.delete('cut');
+     const cta=a.querySelector('.play-cta');
+     if(cta){
+       if(!cta.dataset.original)cta.dataset.original=cta.textContent;
+       cta.textContent=edition?'DIRECTOR’S CUT →':cta.dataset.original;
+     }
      a.classList.toggle('playing-plus',replay);
      if(replay)link.searchParams.set('plus','1');else link.searchParams.delete('plus');
      if(quality.value==='auto')link.searchParams.delete('fps');else link.searchParams.set('fps',quality.value);
@@ -262,6 +300,7 @@ if(!id){
      if($('silent-notes').checked)link.searchParams.set('journal','silent');else link.searchParams.delete('journal');
      a.href=link.href;
    }
+   window.dispatchEvent(new Event('malam:routes'));
  }
  mode.onchange=route;
  $('silent-notes').checked=read('malam.silent')==='1';
@@ -299,15 +338,19 @@ if(!id){
  };
  window.addEventListener('pageshow',refresh);
  window.addEventListener('storage',refresh);
+ window.Casebook?.({links,people,chapters,read,write,entries,record});
  refresh();
  return;
 }
-const level=query.get('level');
+const cut=query.get('cut')==='1',level=query.get('level');
 const plus=query.get('plus')==='1',quality=query.get('fps')||read('malam.quality')||'auto';
 const nightmare=level==='nightmare',hard=nightmare||level==='hard';
 const silent=query.get('journal')==='silent'||read('malam.silent')==='1';
 const chapter=chapters[id-1];
 const tapeEnding=read('asal.akhir');
+const partner=pair.find(n=>typeof n==='number'&&n!==id);
+const haunted=record(partner)?.safe===false;
+const relic=read('malam.relic.'+partner)==='1'?relics[partner-1]:null;
 const returns=[
  'Rina sudah pulang. Kenapa ada dua gelas hangat di sini?',
  'Kabelnya sudah dicabut. Tapi dari balik tembok ada yang minta dibukakan pintu.',
@@ -328,9 +371,56 @@ style.textContent=`
  #malam-note.rare{border-color:#df6f66;color:#ffc7be}
  `;
 let running=false,timer,hideTimer,pending=-1,lastInput=0,remaining=0,seen=new Set();
+const warnings=[
+ 'Kalau kamu merem, jangan lama-lama. Kamarnya suka kebalik.',
+ 'Nak, kalau semua pintu terbuka, jangan sampai mereka menoleh.',
+ 'Jangan buka kamera depan. Dia ikut baca dari belakangmu.',
+ 'Mas, kita cuma punya enam kamera. Yang ketujuh itu di belakangmu.',
+ 'Jalan terus, Nak. Kalau mereka ikut, jangan menoleh.',
+ 'Jangan buka selimutnya, Nak. Ibu masih di luar.',
+ 'Kalau mereka diam, jangan tepuk lagi.',
+ 'Sus, ranjang kosong itu tadi di ujung lorong, kan?',
+ 'Kalau semua laci terbuka, dengarkan yang masih tertutup.',
+ 'Sisakan satu kursi kosong. Kau masih bisa pulang.',
+ 'Kalau semua wajah sama, cari yang masih berkedip.',
+ 'Dengar baik-baik. Mereka bicara bersamaan.',
+ 'Jangan sebut nama orang yang tak kita undang.',
+ 'Kalau iring-iringan itu lewat, jangan ikuti lampu mereka.',
+ 'Mas, ingat baik-baik pesanan pertama. Nanti mereka balik lagi.',
+ 'Kak, kalau langit-langitnya bunyi, kita sembunyi bareng, ya?'
+];
+let spoken=false,hitOnce=false,afterimage=0;
+const memoryKey='malam.afterimage.'+id;
+const transmission={
+ 2:'Interkom kos · Pos ronda',
+ 5:'Pengeras suara di ujung gang · Peron terakhir',
+ 6:'Dari balik bantal · Ningsih',
+ 15:'Radio gerobak · Jalur Alas Roban'
+};
+const recording=window.MalamRecording;
+// Spoken captions take precedence over archive notes without replacing them.
+const caption=note.cloneNode(false);
+caption.id='malam-dialogue';
+document.body.insertBefore(caption,note);
+style.textContent=style.textContent.replaceAll('#malam-note',':is(#malam-note,#malam-dialogue)')+
+ '#malam-dialogue:not([hidden]) + #malam-note{display:none!important}';
+let relayed=false,captionTimer;
+function voice(relay=false){
+ if(!running || (relay ? relayed : spoken))return;
+ if(relay)relayed=true;else spoken=true;
+ const clip=recording && (relay ? recording.game===partner : recording.game===id);
+ if(clip)window.AntologiMix?.narrate();
+ if(silent||window.NightOptions?.subtitles===false)return;
+ caption.dataset.source=relay?transmission[id]:chapter[1];
+ caption.textContent='“'+(clip?recording.text:warnings[id-1])+'”';
+ caption.hidden=false;
+ clearTimeout(captionTimer);
+ const ms=clip?Math.max(2600,recording.duration*1000+180):4800;
+ captionTimer=setTimeout(()=>caption.hidden=true,ms);
+}
 function blocked(){
  if(document.hidden)return true;
- const layers=document.querySelectorAll('#modal-help,#modal-pause,#overlay-meta,#screen-start,#start-screen,#screen-gameover,#screen-victory,#end-screen,#screen-ending,[role="dialog"][aria-modal="true"],#cashbook,#stove,#loom,#view-pass');
+ const layers=document.querySelectorAll('dialog[open],#modal-help,#modal-pause,#overlay-meta,#screen-start,#start-screen,#screen-gameover,#screen-victory,#end-screen,#screen-ending,[role="dialog"][aria-modal="true"],#cashbook,#stove,#loom,#view-pass');
  return Array.from(layers).some(el=>!el.hidden&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
 }
 function discover(){
@@ -376,16 +466,21 @@ function tick(){
  remaining=pending===-1?27+Math.floor(Math.random()*18):12+Math.floor(Math.random()*8);
 }
 function end(){
+ window.AntologiMix?.cut();
+ clearTimeout(captionTimer);caption.hidden=true;relayed=false;
  apparition=null;pressure=0;
  running=false;clearInterval(timer);clearTimeout(hideTimer);note.hidden=true;
 }
 function begin(){
+ spoken=false;
+ hitOnce=false;
+ afterimage=Math.min(3,Math.max(0,Number(read(memoryKey))||0));
  end();running=true;remaining=15+Math.floor(Math.random()*9);pending=-1;seen.clear();
  elapsed=phase=0;nextBeat=plus?4:7;lastBeat=-1;pressure=.08;cooldown=0;
  timer=setInterval(tick,1000);
 }
 for(const type of ['pointerdown','keydown']) document.addEventListener(type,()=>{lastInput=performance.now()},true);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)note.hidden=true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)note.hidden=caption.hidden=true});
 const listeners=new Set(), reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let lastFrame=-100,deadline=0,fps=quality==='eco'?30:60,slow=0,fast=0;
 function frame(now){
@@ -411,6 +506,17 @@ const duration=[0,195,77,130,210,105,64,90,88,65,84,155,210,150,135,99,66][id];
 const arc=[.08,.27,.53,.14,.74,.94];
 function conduct(){
  elapsed++;
+ if(transmission[id] && !relayed && elapsed>=(relic?12:8))voice(true);
+ if(elapsed===7 && relic){
+   // A keepsake buys a short reprieve from ambient incidents, never a free win.
+   cooldown=12;
+   if(!silent){
+     note.dataset.source='Titipan dari '+chapters[partner-1][0]+' · '+relic;
+     note.textContent=pair[2]+' Seketika, gangguan mereda.';
+     note.hidden=false;
+     clearTimeout(hideTimer);hideTimer=setTimeout(()=>note.hidden=true,4400);
+   }
+ }
  if(elapsed===2 && plus && !silent && /^[012]$/.test(tapeEnding) && [1,3,11,12,16].includes(id)){
    note.dataset.source='Sisi B · Suara yang tertinggal';
    note.classList.add('rare');note.textContent=returns[Number(tapeEnding)];note.hidden=false;
@@ -420,13 +526,14 @@ function conduct(){
  const t=elapsed/duration;
  phase=t<.15?0:t<.35?1:t<.55?2:t<.70?3:t<.90?4:t<1?5:[3,4,5][Math.floor((elapsed-duration)/16)%3];
  if(cooldown>0)cooldown--;
- pressure=cooldown ? .08 : Math.min(1,arc[phase]+(plus ? .08 : 0));
+ pressure=cooldown ? .08 : Math.min(1,arc[phase]+(plus ? .08 : 0))*(window.NightOptions?.gentle?.55:1);
+ if(window.NightOptions?.gentle && elapsed<nextBeat+12)return;
  if(elapsed<nextBeat || cooldown || phase===3 || $('view-vote')?.getClientRects().length)return;
  const draw=Math.random(),rare=draw<(plus ? .31 : .18);
  let index=draw<.01?39:rare?30+Math.floor(Math.random()*9):Math.floor(Math.random()*30);
  if(index===lastBeat&&index!==39)index=(rare?30:0)+(index+1-(rare?30:0))%(rare?9:30);
  lastBeat=index;
- const beat={index,rare,phase,side:(index+id)%2?1:-1};
+ const beat={index,rare,phase,side:(index+id+afterimage)%2?1:-1};
  apparition={...beat,at:performance.now()};
  nextBeat=elapsed+Math.round(17-8*pressure+Math.random()*6);
  for(const handler of listeners)handler(beat);
@@ -440,11 +547,21 @@ function paint(c,w,h){
  const age=(performance.now()-at)/1000;
  if(age>2.8){apparition=null;return}
  const family=Math.floor(index/5),variant=index%5;
- const p=reduce.matches ? .55 : age/2.8,alpha=Math.min(1,age*3,(2.8-age)*2);
+ const p=reduce.matches||window.NightOptions?.gentle ? .55 : age/2.8,alpha=Math.min(1,age*3,(2.8-age)*2);
  const x=12+variant*7,y=58+variant*38;
  c.save();c.scale(w/240,h/380);if(side<0){c.translate(240,0);c.scale(-1,1)}
  c.globalAlpha=alpha*.72;c.fillStyle='#07070a';c.strokeStyle=id%2?'#bbb1a0':'#9db3ba';
  c.lineWidth=1;
+ if(afterimage && phase>0 && !window.NightOptions?.gentle && variant<afterimage){
+   // On a later run the last apparition leaves a second, delayed silhouette.
+   const lean=reduce.matches?0:Math.sin(Math.PI*Math.max(0,p-.19));
+   c.save();c.translate(247-lean*34,127+variant*21);
+   c.rotate(-.27);c.globalAlpha=alpha*.40;
+   c.beginPath();c.ellipse(0,0,13,22,0,0,7);c.fill();
+   c.beginPath();c.moveTo(-6,14);c.quadraticCurveTo(-29,28,-16,108);c.lineTo(23,110);c.lineTo(12,22);c.fill();
+   c.fillStyle='#dec1a0';c.fillRect(-8,-2,2,1);c.fillRect(2,-3,2,1);
+   c.restore();
+ }
  if(family===0||family===4){
    // Slats moving against the light, or a shadow stretching across the floor.
    c.translate(x,family===4?287:y);c.rotate(family===4?-1.12:-.19);
@@ -471,12 +588,16 @@ function paint(c,w,h){
  }
  c.restore();
 }
-window.Malam={hard,nightmare,plus,begin,end,frame,paint,incident(fn){listeners.add(fn);return ()=>listeners.delete(fn)},
+window.Malam={hard,nightmare,plus,relic,cut,haunted,fate,habit,begin,end,frame,paint,voice,incident(fn){listeners.add(fn);return ()=>listeners.delete(fn)},
  get pressure(){return pressure},get phase(){return phase},get fps(){return fps},get active(){return running},
- hit(){cooldown=18;apparition=null;pressure=.08}};
-if(plus)window.addEventListener('load',()=>{
+ hit(){
+   if(!hitOnce){window.AntologiMix?.cut();caption.hidden=true}
+   if(!hitOnce){hitOnce=true;write(memoryKey,String(Math.min(3,afterimage+1)))}
+   cooldown=18;apparition=null;pressure=.08;
+ } };
+if(plus||cut)window.addEventListener('load',()=>{
  const start=document.querySelector('#btn-start,#btn-power-on');
- if(start)start.append(document.createTextNode(' · NG+'));
+ if(start)start.append(document.createTextNode((plus?' · NG+':'')+(cut?' · CUT':'')));
 });
 if(id===13) new MutationObserver(()=>{if(!$('view-pass').hidden)note.hidden=true}).observe($('view-pass'),{attributes:true,attributeFilter:['hidden']});
 if(hard)window.addEventListener('load',()=>{

@@ -651,6 +651,7 @@
       .masthead h1 { letter-spacing:.03em; }
     }
   </style>
+  <link rel="manifest" href="./malam.webmanifest">
 </head>
 <body>
   <main class="shell">
@@ -705,6 +706,44 @@
       </select>
       <label title="Berlaku pada judul yang sudah tamat"><input id="plus" type="checkbox"> Main lagi +</label>
     </section>
+    <section class="night-options night-replay" aria-label="Versi cerita">
+      <label title="Bab lanjutan pada judul yang sudah tamat"><input id="cut" type="checkbox"> Director’s Cut</label>
+      <button id="cases-open" type="button" class="hub-mini-btn">Buku investigasi</button>
+    </section>
+    <p id="cut-info" style="margin:-8px 0 14px;color:#c6b390;font:13px/1.45 system-ui">Tamatkan satu judul untuk membuka bab lanjutannya.</p>
+    <dialog id="cases" aria-labelledby="cases-title"></dialog>
+    <details id="thread">
+      <summary>Mode cerita · Empat sisi kaset</summary>
+      <p id="thread-intro">Pilih sisi kaset. Setiap kemenangan tersimpan sebagai satu bab, termasuk yang sudah kamu tamatkan.</p>
+      <div id="thread-tabs" role="group" aria-label="Sisi kaset"></div>
+      <article aria-live="polite">
+        <small id="thread-progress"></small>
+        <h2 id="thread-title"></h2>
+        <p id="thread-line"></p>
+        <a class="hub-mini-btn" id="thread-next"></a>
+        <div id="thread-choice"></div>
+      </article>
+    </details>
+    <details id="equipment">
+      <summary>Suara, kenyamanan &amp; mode luring</summary>
+      <section id="mix-levels" aria-label="Volume"></section>
+      <div id="voice-check">
+        <select aria-label="Contoh dialog" id="voice-example">
+          <option value="8">Bangsal 13</option>
+          <option value="4">CCTV Pos Ronda</option>
+          <option value="16">Petak Umpet</option>
+        </select>
+        <button id="voice-play" type="button" class="hub-mini-btn">Coba dialog</button>
+      </div>
+      <p id="voice-caption" role="status" hidden></p>
+      <label><input type="checkbox" name="gentle"> Kurangi kejutan, gerakan dan kilatan</label>
+      <label><input type="checkbox" name="left"> Tangan kiri untuk tombol aksi berpasangan</label>
+      <label><input type="checkbox" name="subtitles" checked> Teks narasi</label>
+      <p>Gamepad standar · arah untuk memilih, A untuk menekan atau menahan, B untuk kembali dari dialog. Beberapa gerakan tetap perlu layar sentuh atau mouse.</p>
+      <button type="button" id="fullscreen" class="hub-mini-btn">Layar penuh</button>
+      <button type="button" id="offline" class="hub-mini-btn">Simpan 16 game</button>
+      <p id="diagnosis" role="status"></p>
+    </details>
     <button id="origin-open" type="button" class="hub-mini-btn" disabled>Asal Mula 02:00 · 0/16</button>
     <dialog id="origin" aria-labelledby="origin-title">
       <form method="dialog"><button class="hub-mini-btn">Tutup</button></form>
@@ -1327,7 +1366,10 @@
   <script src="./shared/horror-audio-pro.js" defer></script>
   <script src="./shared/horror-share.js" defer></script>
   <script src="./shared/warungindie-sdk.js" defer></script>
+  <script src="./shared/equipment.js" defer></script>
+  <script src="./shared/cases.js" defer></script>
   <script src="./shared/events.js" data-title="0" defer></script>
+  <script src="./shared/threads.js" defer></script>
   <script src="./shared/origin.js" defer></script>
   <script src="./shared/cover-art.js" defer></script>
   <script src="./shared/hub-epilogue.js" defer></script>
