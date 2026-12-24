@@ -22,6 +22,59 @@ export const FEATURED_GAME_ID = 'sketsa';
 /** Game yang disembunyikan sementara. Hapus id dari daftar ini untuk menampilkannya lagi. */
 export const HIDDEN_GAME_IDS: string[] = [];
 
+/** Urutan rilis dari yang paling baru ke paling lama (untuk default sort "Terbaru"). */
+export const NEWEST_GAME_ORDER: string[] = [
+  'jakarta-berdarah',
+  'taman-satwa-kalang',
+  '8-detik',
+  'genggam',
+  'hitung',
+  'air-hitam',
+  'jangan-padam',
+  'sketsa',
+  'raga',
+  'jamuan',
+  'petak-umpet-boneka',
+  'angkringan-0200',
+  'alas-roban-0100',
+  'lingkaran-lilin-coop',
+  'kiriman',
+  'jangan-bergerak',
+  'kandang-13',
+  'sumur-tua',
+  'ruang-pantau',
+  'musim-giling',
+  'masih-mengetik',
+  'foto-arwah',
+  'dalang-terakhir',
+  'siaran-996fm-malam',
+  'kereta-terakhir-06',
+  'meja-jelangkung-lilin',
+  'shift-kamar-jenazah',
+  'sightjack-bangsal-13',
+  'gema-bunker-belanda',
+  'pos-ronda',
+  'malam-ketujuh',
+  'langsir',
+  'kampung-kosong',
+  'ketindihan-0230',
+  'gang-buntu-0200',
+  'cctv-pos-ronda',
+  'hp-hilang-kamar-07',
+  'kosan-meteran-mati',
+  'kamar-07-ketindihan',
+];
+
+export function compareByNewest(a: Pick<Game, 'id'>, b: Pick<Game, 'id'>): number {
+  const ia = NEWEST_GAME_ORDER.indexOf(a.id);
+  const ib = NEWEST_GAME_ORDER.indexOf(b.id);
+  // Game baru yang belum masuk daftar otomatis dianggap paling baru (-1)
+  if (ia === -1 && ib === -1) return 0;
+  if (ia === -1) return -1;
+  if (ib === -1) return 1;
+  return ia - ib;
+}
+
 export const GAMES: Game[] = [
   // =========================================================================
   // KOLEKSI GAMESHORROR3 (8 GAME LIVE)

@@ -1,10 +1,12 @@
-import React, { useMemo } from 'react';
-import { Dices } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ArrowDownWideNarrow, Dices } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { compareByNewest } from '../data/games';
 import { GameCard } from './GameCard';
 import { maxMinutes, suitsDevice, type Game } from '../types/game';
 
 export type CatalogFilter = 'all' | 'mobile' | 'short' | 'easy';
+export type CatalogSort = 'newest' | 'device' | 'short' | 'az';
 
 const FILTERS: Array<{ id: CatalogFilter; label: string; match: (g: Game) => boolean }> = [
   { id: 'all', label: 'Semua', match: () => true },
@@ -31,6 +33,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
   onFilterChange,
 }) => {
   const { games, isMobileDevice, launchRandomWebGame } = useStore();
+  const [sortBy, setSortBy] = useState<CatalogSort>('newest');
   const query = searchQuery.trim().toLowerCase();
 
   const filtered = useMemo(() => {
@@ -41,8 +44,19 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
       .filter((g) =>
         [g.title, g.subtitle, g.shortDescription, ...g.genres, ...g.tags].join(' ').toLowerCase().includes(query)
       )
-      .sort((a, b) => Number(suitsDevice(b, device)) - Number(suitsDevice(a, device)));
-  }, [games, filter, query, isMobileDevice]);
+      .sort((a, b) => {
+        if (sortBy === 'newest') return compareByNewest(a, b);
+        if (sortBy === 'device') {
+          const diff = Number(suitsDevice(b, device)) - Number(suitsDevice(a, device));
+          return diff !== 0 ? diff : compareByNewest(a, b);
+        }
+        if (sortBy === 'short') {
+          const diff = (maxMinutes(a) ?? 99) - (maxMinutes(b) ?? 99);
+          return diff !== 0 ? diff : compareByNewest(a, b);
+        }
+        return a.title.localeCompare(b.title, 'id');
+      });
+  }, [games, filter, query, isMobileDevice, sortBy]);
 
   return (
     <section aria-label="Daftar game">
@@ -59,7 +73,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
           Pilihkan
         </button>
       </div>
-      <div className="tanpa-gulir -mx-4 mt-2.5 mb-5 flex gap-2 overflow-x-auto px-4 py-1">
+      <div className="tanpa-gulir -mx-4 mt-2.5 mb-5 flex items-center gap-2 overflow-x-auto px-4 py-1">
         {FILTERS.map((f) => (
           <button
             key={f.id}
@@ -72,6 +86,30 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
             {f.label} ({games.filter(f.match).length})
           </button>
         ))}
+
+        <label className="ml-auto inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-panel px-3.5 text-[14px] font-semibold text-teks">
+          <ArrowDownWideNarrow className="h-4 w-4 text-lampu" />
+          <span className="sr-only">Urutkan</span>
+          <select
+            aria-label="Urutkan game"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as CatalogSort)}
+            className="cursor-pointer bg-transparent pr-1 text-[14px] font-semibold text-krem focus:outline-none"
+          >
+            <option value="newest" className="bg-malam text-krem">
+              Terbaru
+            </option>
+            <option value="device" className="bg-malam text-krem">
+              Cocok di perangkat
+            </option>
+            <option value="short" className="bg-malam text-krem">
+              Paling singkat
+            </option>
+            <option value="az" className="bg-malam text-krem">
+              Judul A–Z
+            </option>
+          </select>
+        </label>
       </div>
 
       {query && (
