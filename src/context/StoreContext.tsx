@@ -82,6 +82,7 @@ interface StoreContextValue extends StoreState {
 const STORAGE_KEY = 'warungindie_store_v6';
 
 const defaultLibrary: Record<string, LibraryEntry> = {
+  '8-detik': { gameId: '8-detik', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
   genggam: { gameId: 'genggam', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
   hitung: { gameId: 'hitung', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'air-hitam': { gameId: 'air-hitam', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },

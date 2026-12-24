@@ -156,6 +156,7 @@ const GH3_GAMES = [
   { id: 'jangan-padam', from: 'jangan-padam' },
   { id: 'hitung', from: 'hitung/dist' },
   { id: 'genggam', from: 'genggam/dist' },
+  { id: '8-detik', from: '8-detik/dist' },
 ];
 
 /** Berkas lokal yang dirujuk index.html tetapi tidak ada di folder game. */

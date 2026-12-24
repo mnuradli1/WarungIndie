@@ -44,7 +44,8 @@
     { match: 'gameshorror3/air-hitam', id: 'air-hitam' },
     { match: 'gameshorror3/jangan-padam', id: 'jangan-padam' },
     { match: 'gameshorror3/hitung', id: 'hitung', storage: 'hitung.v1' },
-    { match: 'gameshorror3/genggam', id: 'genggam' }
+    { match: 'gameshorror3/genggam', id: 'genggam' },
+    { match: 'gameshorror3/8-detik', id: '8-detik', storage: '8detik.v1' }
   ];
 
   var gameMeta = GAME_MAP.find(function (g) {
@@ -559,6 +560,28 @@
         primaryValue = 'Di rumah Nenek';
         unlock('gg-mulai');
       }
+    } else if (gameId === '8-detik') {
+      var dtEnds = Array.isArray(save.akhir) ? save.akhir : [];
+      var dtBab = (save.simpan && Number(save.simpan.bab)) || 0;
+      var dtApp = document.getElementById('app');
+      if (isEmbedded && !document.getElementById('wi-8-detik')) {
+        // Di HP tegak, tombol WarungIndie menutupi bagian atas foto; fotonya diturunkan.
+        var dtCss = document.createElement('style');
+        dtCss.id = 'wi-8-detik';
+        dtCss.textContent = '@media (orientation:portrait) and (pointer:coarse){#app{padding-top:54px}}';
+        document.head.appendChild(dtCss);
+      }
+      clock = txt('jam') || '22.47';
+      primaryLabel = 'Kamera';
+      primaryValue = txt('nama').replace(/\d\d\.\d\d.*$/, '') || 'Belum mulai';
+      secondaryLabel = 'Akhir';
+      secondaryValue = dtEnds.length + '/5';
+      if (document.querySelector('.ringkasan')) { status = 'victory'; }
+      else if (dtApp && !dtApp.classList.contains('sembunyi')) { status = 'playing'; unlock('dt-buka'); }
+      if (dtBab >= 4) unlock('dt-bertahan');
+      // Akhir 'nanti' (menolak membuka kamera) sudah bisa dicapai di pembuka, jadi tidak dihitung.
+      if (dtEnds.some(function (k) { return k !== 'nanti'; })) unlock('dt-akhir');
+      if (dtEnds.indexOf('pulang') !== -1 || dtEnds.indexOf('terang') !== -1) unlock('dt-selamat');
     } else if (gameId === 'jamuan') {
       clock = 'SIANG';
       primaryLabel = 'Tatapan';

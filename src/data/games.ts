@@ -24,9 +24,122 @@ export const HIDDEN_GAME_IDS: string[] = [];
 
 export const GAMES: Game[] = [
   // =========================================================================
-  // KOLEKSI GAMESHORROR3 (7 GAME LIVE)
+  // KOLEKSI GAMESHORROR3 (8 GAME LIVE)
   // Game baru: belum punya ulasan atau data pemain, jadi angkanya memang nol.
   // =========================================================================
+  {
+    id: '8-detik',
+    slug: '8-detik',
+    title: '8 Detik',
+    subtitle: 'Horor Kamera Rumah — Suaranya Langsung, Gambarnya Terlambat',
+    episodeCode: 'CCTV HORROR • GAMESHORROR3',
+    anthology: 'Koleksi GamesHorror3',
+    sessionSource: 'GamesHorror3',
+    developer: 'Senju Studio',
+    publisher: 'WarungIndie Originals',
+    releaseDate: 'Des 2026 (Web Build)',
+    status: 'Full Web Release (GamesHorror3)',
+    playMode: 'web-free',
+    playUrl: '/games/gameshorror3/8-detik/index.html',
+    preferredViewport: 'desktop',
+    deviceOptimization: 'desktop',
+    bothDevices: true,
+    deviceNote: 'PC: mouse + keyboard. HP: tombol sentuh, tegak atau mendatar',
+    coverImage: '/art/8-detik.jpg',
+    screenshots: [
+      {
+        src: '/art/8-detik.jpg',
+        caption: 'Ruang tamu dari kamera malam. Foto ini diambil langsung dari dalam game.',
+        badge: 'IN-GAME',
+      },
+      {
+        src: '/screenshots/8-detik-1.jpg',
+        caption: 'Layar Utama — Bapak duduk sendirian, menghadap kursi kosong.',
+        badge: 'MENU LIVE',
+      },
+      {
+        src: '/screenshots/8-detik-2.jpg',
+        caption: 'Gameplay — Pilih kamera, atur lampu, dan bicara ke Bapak lewat speaker.',
+        badge: 'GAMEPLAY LIVE',
+      },
+    ],
+    taglineQuote: '“Tiap malam beliau ngobrol sampai jam 3. Saya kira kamu sudah pulang.”',
+    storySections: [
+      {
+        heading: 'Terakhir Dibuka: 19 Hari Lalu',
+        body: 'Kamu kerja malam di kota lain, dan Bapak tinggal sendirian. Tetangga mengirim pesan: tiap malam Bapak mengobrol dengan seseorang. Kamu membuka lagi aplikasi kamera rumahnya.',
+      },
+      {
+        heading: 'Satu Foto Tiap 8 Detik',
+        body: 'Paket gratisnya mengirim suara secara langsung, tetapi gambarnya hanya satu foto tiap delapan detik. Kamu mendengar yang terjadi sekarang dan melihat yang sudah lewat.',
+      },
+      {
+        heading: 'Dia Mendengarkan',
+        body: 'Lampu membuatnya menjauh, tetapi listrik rumah hanya kuat dua lampu. Apa pun yang kamu ucapkan lewat speaker akan dia pelajari, lalu dia pakai dengan suaramu.',
+      },
+    ],
+    contentWarning:
+      'Untuk usia 18 tahun ke atas. Berisi orang tua yang terancam, suara yang ditiru, kejutan mendadak, dan suara keras. Kejutan mendadak bisa dimatikan di Pengaturan.',
+    languages: ID_EN_LANG,
+    accentColor: 'emerald',
+    shortDescription:
+      'Jaga Bapak lewat kamera rumah murah: suaranya langsung, gambarnya satu foto tiap 8 detik. Yang menakutkan terjadi di antara dua foto.',
+    fullDescription: [
+      '8 Detik adalah horor kamera rumah dengan foto realistis. Dengarkan ruangan mana yang berbunyi, nyalakan lampu yang tepat, dan pilih kata-katamu dengan hati-hati.',
+      'Kemajuan tersimpan di tiap bab. Semua foto, orang, dan suara di game ini dibuat dengan AI.',
+    ],
+    rulesOrFeatures: [
+      'Lihat meter di denah untuk tahu ruangan mana yang berbunyi sekarang.',
+      'Dia hanya ada di foto yang gelap. Lampu mengusirnya, tetapi rumah ini hanya kuat dua lampu.',
+      'Kalimat yang sudah dia pelajari tidak mempan lagi untuk Bapak.',
+      'Pesan ke HP Bapak tidak dia dengar, tetapi baru dibaca dua foto kemudian.',
+      'Ada enam bab dan lima akhir cerita.',
+    ],
+    genres: ['Horor', 'Psikologis', 'Strategi', 'Misteri'],
+    tags: ['Main di Web', 'Kamera CCTV', 'Cerita', 'Multi-Ending', 'GamesHorror3'],
+    priceIdr: 0,
+    webPlayFree: true,
+    ratingPercent: 0,
+    reviewLabel: 'Belum ada ulasan',
+    reviewCount: 0,
+    activePlayers: 0,
+    estimatedDuration: '12–18 Menit (perkiraan)',
+    scareLevel: 5,
+    difficultyLabel: 'Sedang',
+    endingsLabel: '5 Akhir Cerita',
+    specs: {
+      engine: 'JavaScript + Canvas, foto realistis',
+      size: '± 7,6 MB',
+      controls: 'Mouse + angka 1–6 + Spasi + Q W E R T Y + Z, atau layar sentuh',
+      audio: 'Headphone disarankan (audio spasial)',
+      platforms: ['Web Browser (PC & Laptop)', 'Browser HP & tablet'],
+      minSystem: 'Browser modern',
+      recSystem: 'Chrome/Edge/Safari terbaru, headphone stereo',
+    },
+    keymaps: [
+      { key: 'Klik denah / 1–5', action: 'Pilih kamera' },
+      { key: 'Ikon lampu / Spasi', action: 'Nyalakan atau matikan lampu' },
+      { key: 'Q W E R T Y', action: 'Ucapan dan pesan' },
+      { key: 'Tahan Z', action: 'Lihat foto sebelumnya' },
+      { key: 'Roda mouse / Esc', action: 'Perbesar foto / jeda' },
+    ],
+    achievements: [
+      { id: 'dt-buka', title: 'Buka Kamera', description: 'Mulai mengawasi rumah Bapak.', rarity: 'Umum', icon: '📷' },
+      { id: 'dt-bertahan', title: 'Dua Lampu', description: 'Jaga Bapak sampai bab keempat.', rarity: 'Langka', icon: '💡' },
+      { id: 'dt-akhir', title: 'Foto Terakhir', description: 'Jalani malam ini sampai salah satu akhir cerita.', rarity: 'Epik', icon: '🎞️' },
+      { id: 'dt-selamat', title: 'Bapak Percaya', description: 'Capai akhir cerita yang selamat.', rarity: 'Legendaris', icon: '🚪' },
+    ],
+    changelog: [
+      {
+        version: 'v1.0 (Rilis Perdana GamesHorror3)',
+        date: '24 Des 2026',
+        highlights: ['Rilis pertama 8 Detik di WarungIndie Web Arcade.', '4 Pencapaian WarungIndie.'],
+      },
+    ],
+    featured: true,
+    badgeText: 'BARU • 5 AKHIR CERITA',
+    initialReviews: [],
+  },
   {
     id: 'genggam',
     slug: 'genggam',
