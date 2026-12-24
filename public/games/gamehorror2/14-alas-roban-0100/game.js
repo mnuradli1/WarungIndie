@@ -459,6 +459,7 @@
       stops:[], receipts:[], visitedGhost:false, repairs:0, lastGauge:'' };
     $('garage').hidden = true;
     $('service-stop').hidden = true;
+    state.pads={down:false,heat:0,burnt:false,step:0,missed:0,warning:false,ghost:0};
     state.engine = { low:false, temp:72, fog:0, climb:-1, overheated:false, damage:0, cleared:0, lastReadout:'' };
     state.lastMilestoneKm = 0;
     state.carX = 0;
@@ -485,6 +486,7 @@
     state.wiperPhase = 0;
     state.lastWiperDir = 1;
 
+    pedal(false);
     state.steerLeft = false;
     state.steerRight = false;
     state.dragActive = false;
@@ -601,6 +603,7 @@
   function pauseGame(showModal) {
     if (state.mode !== 'playing') return;
     state.mode = 'paused';
+    pedal(false);
     state.steerLeft = false;
     state.steerRight = false;
     state.mirrorHeld = false;
@@ -1028,6 +1031,7 @@
     state.mode = 'dread';
     state.dreadTimer = 0.35; // 0.35s vacuum-silence dread-beat!
     state.scareTimer = 0;
+    pedal(false);
     state.steerLeft = false;
     state.steerRight = false;
     state.pendingOver = {
@@ -1179,6 +1183,8 @@
       (state.engine.damage ? ' Bengkel menemukan ' + state.engine.damage + ' bekas jari hangus di tutup radiator.' :
         ' Tiga tanjakan terlewati tanpa mesin mendidih. Tiga sidik tangan masih membekas di sisi dalam kaca.');
 
+    if(dom.victoryNoteBody && state.pads?.step===3)dom.victoryNoteBody.textContent+=state.pads.missed?
+      ' Di kolong mobil ada bekas kuku sepanjang kampas rem.':' Tiga rambu tadi sudah dicabut sejak kecelakaan Ayah.';
     if(dom.victoryNoteBody && state.convoy.done)dom.victoryNoteBody.textContent+=state.vehicle.aji ?
       ' Mas Aji mengirim foto Ayah di depan bengkel. Di belakang mereka ada aku, masih kecil.' :
       ' Besok pagi derek datang. Di dalam pikap cuma ada sepasang sepatu Mas Aji.';
@@ -1221,6 +1227,72 @@
 
   // ==================== UPDATE: PLAYING LOOP ====================
   var grades = [[.55,1.30],[3.45,4.30],[6.60,7.65]];
+
+  var descents=[1.47,4.44,7.94];
+  function pedal(held) {
+    if(!state.pads)return;
+    state.pads.down=!!held && state.mode==='playing' && !state.stalled && !state.service;
+    $('btn-brake').setAttribute('aria-pressed',String(state.pads.down));
+  }
+  function updatePads(dt) {
+    var p=state.pads;
+    if(state.stalled)pedal(false);
+    p.ghost=Math.max(0,p.ghost-dt);
+    p.heat=clamp(p.heat+dt*(p.down&&!p.burnt?(state.engine.low?9:13):-18),0,100);
+    if(p.heat>=100&&!p.burnt) {
+      p.burnt=true;
+      showCaption('Kampas panas. Rem blong sampai suhu turun. Lepas pedal!','danger',3);
+    }
+    if(p.burnt&&p.heat<=26&&!p.down)p.burnt=false;
+    var gap=descents[p.step]-state.km;
+    if(!p.warning && gap<.13){
+      p.warning=true;
+      p.limit=state.plus?[35,32,34][p.step]:38;
+      showCaption('Turunan licin. Tahan REM sampai rambu lewat • maksimal '+p.limit+' km/jam.','danger',3.8);
+    }
+    if(p.warning&&gap<=0) {
+      p.step++;p.warning=false;
+      if(state.speedKmh>p.limit) {
+        p.missed++;
+        state.hull=Math.max(0,state.hull-13);state.engine.fog=.94;p.ghost=3.6;
+        triggerShake(true);
+        showCaption('Selip! Sesuatu dari bawah mobil mengembuskan napas ke kaca.','danger',3.1);
+        if(!state.hull)return triggerGameOver('crash','PAGAR PEMBATAS','Gerimis turun dari dalam atap. Mobilmu tersangkut di pohon jati.','Tahan rem saat batas laju muncul. Lepas setelah rambu agar kampas dingin.','corpse');
+      } else {
+        state.sanity=Math.min(100,state.sanity+5);
+        showCaption('Lolos turunan. Lepas rem. +5 tenang.','safe',2.2);
+      }
+    }
+    var key=[Math.round(p.heat),p.burnt,p.warning,p.down].join('/');
+    if(key===p.last)return;
+    p.last=key;
+    var b=$('btn-brake');
+    b.style.setProperty('--heat',Math.round(p.heat)+'%');
+    b.classList.toggle('warning',p.warning||p.burnt);
+    $('pad-temp').textContent=p.burnt?'LEPAS':p.warning?'≤ '+p.limit+' km/j':Math.round(p.heat)+'% panas';
+  }
+
+  function drawDescent(g,t) {
+    var p=state.pads;
+    if(!p||state.mode!=='playing')return;
+    if(p.warning) {
+      var progress=clamp(1-(descents[p.step]-state.km)/.13,0,1);
+      g.save();g.translate(168+progress*42,127+progress*61);
+      g.scale(.6+progress*.8,.6+progress*.8);
+      g.fillStyle='#908369';g.fillRect(-2,3,4,42);
+      g.fillStyle='#dcbb80';g.strokeStyle='#923a24';g.lineWidth=3;
+      g.beginPath();g.arc(0,0,14,0,Math.PI*2);g.fill();g.stroke();
+      g.fillStyle='#151611';g.font='bold 13px monospace';g.textAlign='center';g.fillText(p.limit,0,4);g.restore();
+      g.fillStyle='#080c10dc';g.fillRect(47,99,146,18);
+      g.fillStyle=state.speedKmh>p.limit?'#ffb887':'#a6dfb0';g.font='bold 10px monospace';g.textAlign='center';
+      g.fillText('REM '+state.speedKmh+'/'+p.limit+' • '+Math.max(0,Math.ceil((descents[p.step]-state.km)*1000))+' m',120,111);
+    }
+    if(p.ghost>0){
+      g.save();g.translate(120,76+Math.sin(t*4)*5);g.rotate(Math.PI);
+      drawEntityPortrait(g,'corpse',0,32,1.22,.55*Math.min(1,p.ghost),t,1);
+      g.restore();
+    }
+  }
 
   function toggleGear() {
     if (state.mode !== 'playing' || state.stalled) return;
@@ -1325,6 +1397,7 @@
     state.service = { station:station, time:seconds, limit:seconds, pumps:0, read:false };
     state.vehicle.stops.push(station.km);
     state.steerLeft = state.steerRight = state.mirrorHeld = state.dragActive = false;
+    pedal(false);
     state.speedKmh = 0;
     state.speedNorm = 0;
     hideCaption();
@@ -1390,7 +1463,7 @@
         h>1?'“Mereka tahu lajur yang selalu Mas pilih.” ':
         state.convoy.hits?'Pikap yang menabrakmu tadi terjungkal. ':'Nomor pikap di jurang sama dengan mobil Ayah. '};
     state.steerLeft=state.steerRight=state.dragActive=state.mirrorHeld=false;
-    state.speedNorm=0;state.speedKmh=0;
+    pedal(false);state.speedNorm=0;state.speedKmh=0;
     hideCaption();
     $('garage').hidden=false;$('winch').hidden=false;
     showWinch();tickGarage(0);
@@ -1740,6 +1813,7 @@
     }
 
     updateEngine(dt);
+    if(state.mode==='playing')updatePads(dt);
     if (state.mode !== 'playing') return;
 
     // 4. Speed & KM progression (KM 0 -> 10 in ~190s)
@@ -1749,6 +1823,7 @@
       var targetSpeedNorm = 1.0 - (1 - state.hull / 100) * 0.14 - state.shoulderAmt * 0.12;
       if (state.engine.low) targetSpeedNorm *= .78;
       if (state.vehicle.tire) targetSpeedNorm *= .9;
+      if(state.pads.down&&!state.pads.burnt)targetSpeedNorm*=.46;
       state.speedNorm += (targetSpeedNorm - state.speedNorm) * Math.min(1, dt * 1.8);
     }
     state.speedKmh = Math.round(state.speedNorm * (hard ? 64 : 59));
@@ -2799,6 +2874,7 @@
       }
       sctx.restore();
     }
+    sctx.save();drawDescent(sctx,t);sctx.restore();
     // Sweeping dual windshield wipers
     var sweep = Math.sin(state.wiperPhase);
     var wiperAngle = -Math.PI * 0.5 + sweep * 0.90;
@@ -3463,6 +3539,8 @@
     if (dom.btnResume) dom.btnResume.addEventListener('click', resumeGame);
     if (dom.btnQuitStart) dom.btnQuitStart.addEventListener('click', quitToStart);
 
+    bindHoldButton($('btn-brake'),()=>pedal(true),()=>pedal(false));
+    $('btn-brake').onclick=e=>{if(e.detail===0)pedal(!state.pads.down);};
     // Steering hold buttons with setPointerCapture
     bindHoldButton(
       dom.btnSteerLeft,
@@ -3542,6 +3620,7 @@
 
     // Release stuck holds if window loses focus
     global.addEventListener('blur', function () {
+      pedal(false);
       state.steerLeft = false;
       state.steerRight = false;
       state.mirrorHeld = false;
@@ -3565,6 +3644,7 @@
         triggerCabinLight(Number(k)-1);
         return;
       }
+      if(k==='s'||k==='arrowdown'){e.preventDefault();pedal(true);return;}
       if (k === 'b' && !e.repeat) {
         if (state.service) garageJob('leave');
         else parkCar();
@@ -3597,6 +3677,7 @@
 
     global.addEventListener('keyup', function (e) {
       var k = e.key.toLowerCase();
+      if(k==='s'||k==='arrowdown')pedal(false);
       if (k === 'a' || k === 'arrowleft') {
         state.steerLeft = false; syncSystemButtonsUI();
       } else if (k === 'd' || k === 'arrowright') {
@@ -3643,6 +3724,7 @@
   function boot() {
     window.Malam?.incident?.(function (event) {
       if (state.mode!=='playing' || state.service || state.stalled) return;
+      if(event.rare && state.pads){state.pads.ghost=2.6;state.engine.fog=Math.max(state.engine.fog,.58);}
       state.memory.echoes++;
       state.memory.trace = 2.2;
       if (event.rare && state.backseat.active && !state.backseat.seenInMirror && state.backseat.moves===0) shiftPassenger();

@@ -95,7 +95,7 @@ function preferences(inGame) {
     ],
     [
       "voice",
-      config.lang === "en" ? "Ratri’s voice" : "Suara Ratri",
+      config.lang === "en" ? "Character voices" : "Suara karakter",
       config.lang === "en"
         ? "Indonesian dialogue. Text stays on."
         : "Narasi bahasa Indonesia. Teks tetap tampil.",
@@ -296,8 +296,8 @@ function homeActions() {
     ...(checkpoint
       ? [["LANJUT · SLOT " + (currentSlot + 1), continueShift]]
       : []),
-    ["EKSPEDISI   →", () => newShift("expedition")],
-    ["CERITA", () => campaignStart()],
+    ["CERITA   →", () => campaignStart()],
+    ["EKSPEDISI", () => newShift("expedition")],
     ["MODE LAIN", modes],
     ["SIMPANAN", slotMenu],
     ["GALERI", galleryMenu],

@@ -499,9 +499,15 @@ function tapeSheet(t, replay = false) {
   sheet(
     "PITA " + tapeNo(t.id) + " / " + t.speaker,
     t.title,
-    "<p>“" +
-      t.text +
-      "”</p>" +
+    (ratriClips["t" + t.id]?.text
+      ? "<p>“" +
+        ratriClips["t" + t.id].text +
+        "”</p><details open class='tapeLog'><summary>" +
+        (config.lang === "en" ? "Archive notes" : "Catatan arsip") +
+        "</summary><p>" +
+        t.text +
+        "</p></details>"
+      : "<p>“" + t.text + "”</p>") +
       plus +
       (a.targets.includes(t.id)
         ? "<p>Bagian penugasan · " +

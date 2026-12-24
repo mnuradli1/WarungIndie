@@ -94,6 +94,16 @@
           <div id="change-drawer">
             <button data-bill="5"></button><button data-bill="2"></button><button data-bill="1"></button>
           </div>
+          <details id="supplies">
+            <summary id="purse">Buku warung</summary>
+            <div id="supply-note" role="status"></div>
+            <div class="settle">
+              <button type="button" data-buy="pay">Cicil 4rb</button>
+              <button type="button" data-buy="salt">Garam 3rb</button>
+              <button type="button" data-buy="tea">Jamu 2rb</button>
+            </div>
+            <button type="button" data-buy="credit">Boleh bon • bayar nanti</button>
+          </details>
           <div id="cash-hint" role="status"></div>
           <div class="settle">
             <button id="put-back">Batal</button>
@@ -291,6 +301,9 @@
   <!-- Game 15 Engine -->
   <script src="audio.js" defer></script>
   <script src="../shared/equipment.js" defer></script>
+  <script src="../shared/audio/patrol.js" defer></script>
+  <script src="../shared/audio/relay7.js" defer></script>
+  <script src="../shared/patrol.js" defer></script>
   <script src="../shared/events.js" data-title="15" defer></script>
   <script src="../shared/interlude.js" defer></script>
   <script src="pos.js" defer></script>

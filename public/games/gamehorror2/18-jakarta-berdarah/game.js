@@ -165,13 +165,31 @@ const N = 251,
 let lastCell = -1,
   pathCells = [];
 function plotRoute() {
-  pathCells = [];
   g.turn = null;
-  let dest = g.relay || travelTarget(),
-    i = cell(dest.x, dest.z);
-  if (flow[i] >= 1e6) return;
+  g.routeGoal = g.relay || travelTarget();
+  pathCells = routeTo(g.routeGoal);
+}
+function routeTo(dest) {
+  const route = [];
+  let i = cell(dest.x, dest.z);
+  // A person can stand beside a counter whose nearest 2 m cell is blocked.
+  if (flow[i] >= 1e6) {
+    const center = i;
+    let distance = 2.53;
+    for (const offset of [-1, 1, N, -N, N + 1, N - 1, 1 - N, -1 - N]) {
+      const k = center + offset;
+      if (flow[k] >= 1e6) continue;
+      const dx = ((k % N) - 125) * 2 - dest.x,
+        dz = (Math.floor(k / N) - 125) * 2 - dest.z,
+        d = Math.hypot(dx, dz);
+      if (d >= distance || wallDist(dest.x, dest.z, dx / d, dz / d, d, 0, 1.48) < d - 0.02) continue;
+      i = k;
+      distance = d;
+    }
+    if (i === center) return route;
+  }
   for (let n = 0; n < cells; n++) {
-    pathCells.push([((i % N) - 125) * 2, (Math.floor(i / N) - 125) * 2]);
+    route.push([((i % N) - 125) * 2, (Math.floor(i / N) - 125) * 2]);
     if (!flow[i]) break;
     let next = i;
     for (let k of [1, -1, N, -N]) {
@@ -180,6 +198,7 @@ function plotRoute() {
     if (next === i) break;
     i = next;
   }
+  return route;
 }
 const cell = (x, z) => Math.round(x * 0.5) + 125 + (Math.round(z * 0.5) + 125) * N;
 function initField() {
@@ -196,7 +215,10 @@ function field() {
         break;
       }
   }
-  if (start === lastCell) return;
+  if (start === lastCell) {
+    if (g.routeGoal !== (g.relay || travelTarget())) plotRoute();
+    return;
+  }
   lastCell = start;
   flow.fill(1e6);
   queue[0] = start;
@@ -344,6 +366,8 @@ async function startGame(cp = null, intro = false) {
       buildRecorder();
       survivorProps();
       huntProps();
+      setupShops();
+      setupNeighbors();
       initField();
     } catch (err) {
       console.error(err);
@@ -379,7 +403,7 @@ async function startGame(cp = null, intro = false) {
     mode: cp?.mode ?? opt.mode,
     hp: 100,
     stamina: 100,
-    med: 2,
+    med: Math.max(2, cp?.med || 0),
     slot: 0,
     ammo: weapons.map((w) => w.size || 0),
     reserve: reserveLimit.slice(),
@@ -441,7 +465,7 @@ async function startGame(cp = null, intro = false) {
     enemy(1.7, 103, 1);
   } else for (let i = 0; i < 4; i++) spawn();
   updateObjective();
-  if (!cp) note(mobile ? "Ketuk Jejak untuk mencari Bayu" : "N  /  Cari Bayu di Klinik Sudirman", 4.8);
+  note(mobile ? "Ketuk tujuan di kiri atas untuk detail" : "L  /  Lihat tujuan misi", 3.3);
   if (!cp && intro) {
     $("overlay").hidden = $("home").hidden = true;
     mix();
@@ -766,6 +790,7 @@ function drawHits() {
 function blast(x, z, damage, height = 0) {
   play("boom", 0.69, 0.82 + rnd() * 0.18, false, 0, Math.sin(g.yaw - Math.atan2(g.x - x, g.z - z)));
   scatter(x, z, 52);
+  blastPanes(x, z, height);
   burstLight.position.set(x, height + 1.32, z);
   burstLight.intensity = opt.calm ? 0 : 130;
   for (let j = 0; j < 24 && particles.length < 95; j++) {
@@ -905,6 +930,7 @@ function shoot() {
     if (!victim) {
       const f = fuelTarget(shotTrace.wall, g.x + dx * max, 1.56 + g.y + slope * max, g.z + dz * max);
       if (f) primeFuel(f);
+      else if (shotTrace.wall?.gate?.glass) breakPane(shotTrace.wall.gate);
     }
     if (i === 10) chainShock(victim, dx, dz, max, slope);
     if (i === 5) {
@@ -1102,7 +1128,10 @@ function step(dt) {
   elapsed += dt;
   g.time += dt;
   burstLight.intensity = Math.max(0, burstLight.intensity - 520 * dt);
+  tickGates(dt);
+  updateChips(dt);
   player(dt);
+  eatMeal();
   if (state !== "play") return;
   sleepingPatient();
   ai(dt);
@@ -1113,6 +1142,7 @@ function step(dt) {
   } else g.near = null;
   if (state !== "play") return;
   rescue();
+  guideNeighbor(dt);
   for (let i = particles.length - 1; i >= 0; i--) {
     let a = particles[i];
     a.v.y -= dt * 15;
@@ -1132,6 +1162,7 @@ function render() {
     ? 0
     : g.kick * (g.slot === 1 || g.slot === 5 ? 0.022 : g.slot === 3 ? 0.006 : 0.011) + g.pain * 0.031;
   animateLocals(elapsed);
+  showNeighbors(elapsed);
   camera.position.set(
     g.x,
     1.56 + g.y + (opt.calm ? 0 : Math.sin(g.bob * 2) * 0.021 - 0.115 * Math.sin(g.landing * PI)),
@@ -1216,7 +1247,7 @@ function drawMap(big = false) {
   }
   if (pathCells.length) {
     c.beginPath();
-    c.strokeStyle = "#f5c34c";
+    c.strokeStyle = travelTarget() === points[g.stage] ? "#f5c34c" : "#75ffdb";
     c.lineWidth = big ? 1.44 : 0.84;
     c.setLineDash(big ? [3, 2] : [1.4, 1.3]);
     for (let v of pathCells) c.lineTo(...v);
@@ -1273,6 +1304,7 @@ function drawMap(big = false) {
       c.fillText(o.name, labelX, o.z - 7);
     }
   });
+  mapNeighbors(c, big);
   mapLeads(c, big);
   c.translate(g.x, g.z);
   c.rotate(-g.yaw);
@@ -1295,6 +1327,7 @@ function routeTurn(dest) {
   const open = (x, z) => {
     const len = delta(x, z);
     if (len < 0.5) return true;
+    if (!cueLaneClear(g.x, g.z, x, z)) return false;
     const dx = (x - g.x) / len,
       dz = (z - g.z) / len;
     for (let offset of [-0.4, 0.4])
@@ -1324,9 +1357,7 @@ function hud() {
     bend = !boss && !g.relay && g.y < 1.5 && d > 4 && routeTurn(dest),
     guide = bend || target,
     a = angleDiff(g.yaw, Math.atan2(g.x - guide.x, g.z - guide.z));
-  let task = dest === points[g.stage] ? missionLabel(dest, d) : sideTask(dest);
-  setText("district", (dest.name || dest.room) + "  //  " + String(g.kills).padStart(2, "0") + " KILL");
-  setText("task", task);
+  objectiveHUD(dest, d);
   setText("hp", String(Math.ceil(g.hp)));
   setText("meds", "+ " + g.med);
   $("status").querySelector(".track i").style.width = g.hp + "%";
@@ -1370,19 +1401,29 @@ function hud() {
   $("bait").classList.toggle("cool", !!g.decoyCD);
   const defending =
     dest === points[g.stage] && g.zone && (dest.hold || (dest.exit && g.convoy ? 15 : 0));
-  $("mission").classList.toggle("defending", !!defending);
+  const guarding = escort?.arrive || 0;
+  $("mission").classList.toggle("defending", !!defending || guarding > 0);
+  if (guarding) $("mission").style.setProperty("--held", guarding / 3);
   if (defending) $("mission").style.setProperty("--held", Math.min(1, g.progress / defending));
   $("waypoint").hidden = boss
     ? d < 16 && Math.abs(a) < Math.atan(Math.tan((camera.fov * PI) / 360) * camera.aspect)
     : g.relay
-      ? d < (g.relay.split ? 8 : 2.45)
-      : d < (defending ? (dest.room ? 5 : 8) : dest.room ? 2.3 : 5);
+      ? d < 2.45
+      : d <
+        (defending
+          ? dest.room
+            ? 5
+            : 8
+          : dest.room || dest === shelter || dest === trackedNeighbor()
+            ? 2.3
+            : 5);
   $("waypoint").classList.toggle("pursuit", !!boss);
   let dx = clamp(a / (2 * Math.atan(Math.tan((camera.fov * PI) / 360) * camera.aspect)), -0.43, 0.43);
   $("waypoint").style.left = 50 + dx * 100 + "%";
   $("waypoint").style.top = (Math.abs(dx) >= 0.425 ? 44 : 34) + "%";
   $("waypoint").classList.toggle("bend", !!bend);
   $("waypoint").classList.toggle("relay", !!g.relay);
+  $("waypoint").classList.toggle("detour", dest !== points[g.stage] && !boss);
   const label =
     (dx <= -0.425 ? "◀ " : "") +
     Math.round(bend ? delta(bend.x, bend.z) : d) +
@@ -1473,7 +1514,7 @@ function pauseGame(map = false) {
       "map",
       "Peta Jakarta",
       "Rute  //  " + (travelTarget().name || travelTarget().room),
-      '<canvas id="atlas" width="720" height="720"></canvas><p>Ketuk blok untuk menandainya. Kotak toska menandai penyintas.　1 Bayu　2 Mira　3 Ratih</p>',
+      '<canvas id="atlas" width="720" height="720"></canvas><p>Ketuk blok untuk menandainya. Titik kuning menandai warga. Kotak hijau di Sudirman adalah Posko 04. Nomor 1 Bayu, 2 Mira, 3 Ratih.</p>',
       [["Lanjutkan", resumeGame]],
     );
     drawMap(true);
@@ -1482,10 +1523,11 @@ function pauseGame(map = false) {
     dialog(
       "pause",
       "Misi Dijeda",
-      points[g.stage].name + "  //  " + clockTime(g.time),
+      points[g.stage].name + "  //  " + clockTime(g.time) + "  ·  " + g.kills + " eliminasi",
       "<p>" + transmission(g.stage) + "</p>",
       [
         ["Lanjutkan", resumeGame],
+        ["Tujuan cerita", () => briefing("live")],
         ["Jejak kota", ledger],
         ["Peta Jakarta", () => pauseGame(true)],
         [
@@ -1533,7 +1575,9 @@ function endGame(won, seen = false) {
       : "Sinyal hilang",
     "<p>" +
       text +
-      "</p><label>Jejak selesai / Lokasi<b>" +
+      "</p><label>Warga di posko<b>" +
+      g.field.saved.filter(Boolean).length +
+      " / 3</b></label><label>Jejak selesai / Lokasi<b>" +
       g.field.quests.filter((q) => q === 2).length +
       " / " +
       Object.keys(g.field.checked).length +
@@ -1552,24 +1596,9 @@ function endGame(won, seen = false) {
     false,
   );
 }
-$("start").onclick = () => {
-  if (checkpoint)
-    dialog(
-      "reset",
-      "Misi baru?",
-      "Progres tersimpan",
-      "<p>Memulai dari awal akan mengganti checkpoint di " +
-        (points[(checkpoint.version === 2 ? checkpoint.stage : legacy[checkpoint.stage]) - 1]?.name ||
-          "Sudirman") +
-        ".</p>",
-      [
-        ["Mulai dari awal", () => startGame(null, true)],
-        ["Batal", back],
-      ],
-    );
-  else startGame(null, true);
-};
-$("resume").onclick = () => startGame(checkpoint);
+$("start").onclick = () => briefing("new");
+$("resume").onclick = () => briefing("continue");
+$("mission").onclick = () => briefing("live");
 $("inspect").onclick = contextAction;
 $("leads").onclick = ledger;
 $("bait").onclick = decoy;
@@ -1591,6 +1620,11 @@ window.addEventListener("blur", () => {
 document.addEventListener("contextmenu", (e) => e.preventDefault());
 document.addEventListener("keydown", (e) => {
   if (e.repeat) return;
+  if (state === "paused" && modal === "briefing" && e.code === "KeyL") {
+    e.preventDefault();
+    resumeGame();
+    return;
+  }
   let k = e.code;
   if (state === "film" && ["Escape", "Space", "Enter"].includes(k)) {
     e.preventDefault();
@@ -1616,6 +1650,7 @@ document.addEventListener("keydown", (e) => {
   if (k === "KeyQ") swap();
   if (k === "KeyT") decoy();
   if (k === "KeyJ") journal();
+  if (k === "KeyL") return briefing("live");
   if (k === "KeyN") ledger();
   if (k === "Digit0") swap(9);
   if (k === "KeyV") swap(10);
@@ -1654,7 +1689,7 @@ document.addEventListener(
     }
     if (state !== "play") return;
     let id = e.target.closest("button")?.id;
-    if (id === "bait" || id === "leads" || id === "inspect") return;
+    if (id === "mission" || id === "bait" || id === "leads" || id === "inspect") return;
     if (g.shock || g.hiding || g.climbing || id === "pause" || id === "map" || e.target.closest("#ammo"))
       return;
     e.preventDefault();

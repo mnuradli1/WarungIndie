@@ -383,7 +383,7 @@
   function updateStartMemory() {
     var msg = '';
     if (saveData.wins > 0) {
-      msg = 'catatan rsud: ' + saveData.casesSolved + ' kasus tersegel (' + saveData.endings.length + '/4 ending). loker 04 masih dingin.';
+      msg = 'catatan rsud: ' + saveData.casesSolved + ' kasus tersegel (' + saveData.endings.length + '/5 ending). loker 04 masih dingin.';
     } else if (saveData.deaths > 0) {
       msg = saveData.deaths + ' petugas shift malam sebelumnya tidak pernah mengisi absen pukul 05:00.';
     } else {
@@ -396,7 +396,7 @@
     elReturnMem.hidden = !msg;
 
     if (saveData.wins > 0 || saveData.deaths > 0) {
-      elStartStats.textContent = 'selesai: ' + saveData.wins + ' • gagal: ' + saveData.deaths + ' • ending: ' + saveData.endings.length + '/4';
+      elStartStats.textContent = 'selesai: ' + saveData.wins + ' • gagal: ' + saveData.deaths + ' • ending: ' + saveData.endings.length + '/5';
     }
   }
 
@@ -422,6 +422,89 @@
     {sign:'Lingkaran hijau. Ada angka seratus terbalik.',key:'koin'},
     {sign:'Satu lubang berkarat. Ujungnya masih tajam.',key:'paku'}
   ];
+  var scope=document.getElementById('microscope');
+  var slideButton=document.getElementById('slide-open'),slideText=document.getElementById('slide-status');
+  var lens=scope.querySelector('canvas').getContext('2d');
+  var planes=['permukaan','tengah','dasar'],lamps=['putih','biru','merah'];
+  var specimen=['Dua helai kapas saling melilit.','Terbaca angka 100 di lingkaran tembaga.','Serpihan karat menempel di ujung runcing.'];
+  function tuneScope(){
+    var f=state.lab;
+    var focus=f.depth===f.target, light=f.light===f.filter;
+    f.clear=focus&&light;
+    document.getElementById('slide-plane').textContent='Fokus · '+planes[f.depth];
+    document.getElementById('slide-light').textContent='Lampu · '+lamps[f.light];
+    slideText.textContent=!focus?'Sampel kabur. Atur fokus ke '+planes[f.target]+'.':
+      !light?'Fokus tajam. Gunakan lampu '+lamps[f.filter]+' untuk memisahkan residu.':
+      specimen[state.traceType]+' Di belakangnya ada sidik jari Pak Danu.';
+  }
+  function scopeView(t){
+    var f=state.lab,c=lens;
+    c.fillStyle='#050709';c.fillRect(0,0,280,144);
+    c.save();c.translate(140,72);c.beginPath();c.arc(0,0,67,0,6.29);c.clip();
+    c.fillStyle=['#a09f87','#668ca3','#a46658'][f.light];c.fillRect(-70,-70,140,140);
+    for(var j=0;j<66;j++){
+      c.strokeStyle='rgba(57,40,43,.39)';c.lineWidth=1+j%3;
+      c.beginPath();c.ellipse(j*47%143-71+Math.sin(t+j)*2,j*29%137-69,2+j%6,3+j%4,j,0,6.29);c.stroke();
+    }
+    c.save();c.rotate(.21*Math.sin(t));
+    if(f.clear){
+      c.lineWidth=4;c.strokeStyle='#372c2c';c.fillStyle='#3d2923';
+      if(state.traceType===0){
+        for(var m=0;m<2;m++){
+          c.beginPath();
+          for(var i=-70;i<=70;i++)c.lineTo(Math.sin(i*.15+3.14*m)*11,i);
+          c.stroke();
+        }
+      }else if(state.traceType===1){
+        c.beginPath();c.arc(0,0,42,0,6.29);c.stroke();
+        c.font='bold 29px Georgia';c.fillText('100',-22,10);
+      }else{
+        c.rotate(.73);c.beginPath();c.moveTo(-15,-40);c.lineTo(15,-40);c.lineTo(0,49);c.fill();
+        c.fillRect(-27,-46,54,9);
+      }
+    }
+    c.restore();
+    if(f.rare||f.errors){
+      c.globalAlpha=.29+.26*Math.sin(t*3);
+      c.drawImage(portraitCorpse[Math.sin(t*2)>0?0:1],-57,-63,114,145);
+    }
+    c.restore();
+    c.strokeStyle='#aebeb8';c.lineWidth=1;
+    for(var k=0;k<18;k++){c.beginPath();c.moveTo(19,13+7*k);c.lineTo(k%4?26:39,13+7*k);c.stroke();}
+    c.fillStyle='#aebeb8';c.font='12px monospace';c.fillText('×'+(f.depth+1)*40,221,77);
+  }
+  slideButton.onclick=function(){
+    var lk=state.lockers[state.activeLocker];
+    if(!lk.marked||state.phase!=='playing'||state.paused||state.bang||state.scanAction||state.viewMode!=='inspect')return;
+    if(state.lab.proved){
+      setCaption('Sampel '+state.lab.rm+' cocok dengan '+remedies[state.traceType]+'. Tutup laci dan pilih benda yang sama saat menyegel.','calm',6);
+      return;
+    }
+    document.getElementById('slide-title').textContent=lk.rm+' · '+lk.name;
+    state.lab.rm=lk.rm;
+    tuneScope();scopeView(0);scope.showModal();
+  };
+  scope.addEventListener('cancel',function(e){e.preventDefault();scope.close();});
+  window.addEventListener('keydown',function(e){if(scope.open)e.stopImmediatePropagation();},true);
+  document.getElementById('slide-close').onclick=function(){scope.close();};
+  document.getElementById('slide-plane').onclick=function(){state.lab.depth=(state.lab.depth+1)%3;Audio.playSteelTap();tuneScope();};
+  document.getElementById('slide-light').onclick=function(){state.lab.light=(state.lab.light+1)%3;Audio.playSteelTap();tuneScope();};
+  scope.querySelectorAll('[data-match]').forEach(function(button){
+    button.onclick=function(){
+      var f=state.lab;
+      if(!f.clear){tuneScope();slideText.textContent='Belum bisa dibaca. '+slideText.textContent;return;}
+      if(Number(button.dataset.match)!==state.traceType){
+        f.errors++;state.calm=Math.max(1,state.calm-9);f.light=(f.filter+1)%3;
+        f.filter=(f.filter+2)%3;tuneScope();
+        slideText.textContent='Cap palsu. Ada mata di bawah lensa. Ganti lampu ke '+lamps[f.filter]+'.';
+        Audio.playPelogChime(true,0);return;
+      }
+      state.lab.proved=true;scope.close();
+      state.calm=Math.min(100,state.calm+9);slideButton.textContent='Bukti ✓';
+      setCaption('Bukti '+f.rm+' sah. Pilih '+remedies[state.traceType]+' saat menyegel untuk membuka laporan asli.', 'calm',7);
+      refreshUI();
+    };
+  });
   var normalFindings=['Memar di bawah dagu. Bekas selang napas.','Bekas plester infus. Masih lengket.','Kulit mengeras. Ada pasir di sela jari.'];
   function examine(zone){
     if(state.phase!=='playing'||state.scanAction||state.paused||state.sealOpen||state.dossierOpen||state.bang||state.viewMode!=='inspect')return;
@@ -437,7 +520,7 @@
         state.nextBangTimer=Math.min(state.nextBangTimer,6);
         Audio.playSteelTap();
       }
-      setCaption(marks[state.traceType].sign+' Pak Danu berpesan, “Ikat pakai benda yang meninggalkan bekas itu.”','anomaly',8);
+      setCaption(marks[state.traceType].sign+' Bawa sampel ke Lab. '+' Pak Danu berpesan, “Ikat pakai benda yang meninggalkan bekas itu.”','anomaly',8);
     }else if(lk.isPossessed){
       setCaption(['Ada benang mengarah ke leher.','Telapak tangannya membuka. Nadi kiri berdenyut.','Kakinya bergeser sampai tumit membentur baja.'][state.traceZone],'anomaly',4);
       if(fresh)state.nextBangTimer=Math.max(.6,state.nextBangTimer-1.5);
@@ -454,6 +537,9 @@
     state.plus=!!window.Malam?.plus;
     state.transfer=null;state.frost=null;
     state.procession={pending:false,active:false,done:false,age:0,order:[],opened:0,wrong:0,voiced:false};
+    if(scope.open)scope.close();
+    state.lab={depth:0,light:0,target:1+Math.floor(Math.random()*2),filter:1+Math.floor(Math.random()*2),errors:0,proved:false,rare:Math.random()<.14};
+    slideButton.textContent='Lab';
     state.traceZone=Math.floor(Math.random()*3);
     state.traceType=Math.floor(Math.random()*marks.length);
     rune.value='-1';
@@ -706,6 +792,7 @@
 
     elInspectStrip.hidden = !isOpen;
     trace.hidden=!isOpen||busy||!lk.checkedTag||lk.isEmpty||!!state.bang;
+    slideButton.hidden=!lk.marked;
     if(!trace.hidden)for(var ti=0;ti<3;ti++) {
       var zone=trace.children[ti];
       zone.classList.toggle('seen',!!lk.examined?.includes(ti));
@@ -1350,7 +1437,7 @@
     elThreatStrip.hidden = true;
 
     if(chosen===state.possessedIdx && binding!==-1){
-      if(binding===state.traceType)startVictoryClimax('nama_pulang');
+      if(binding===state.traceType)startVictoryClimax(state.lab.proved&&state.lab.rm===state.lockers[chosen].rm?'saksi_kaca':'nama_pulang');
       else triggerDreadJump('SALAH IKAT','Di bawah kulitmu muncul bekas '+remedies[state.traceType]+'. Suara Pak Danu sekarang keluar dari mulutmu.',state.lockers[chosen].archetype,'binding');
     } else if (chosen === state.possessedIdx) {
       var endingId = (state.coolant.step===2 && state.discoveredClues.length >= 3) ? 'arsip_04' : 'tersegel';
@@ -1488,12 +1575,14 @@
 
     var trueLk = state.lockers[state.possessedIdx];
     var titleMap = {
+      saksi_kaca:'SAKSI DI BALIK KACA',
       nama_pulang:'NAMA YANG PULANG',
       tersegel: 'LOKER TERSEGEL',
       arsip_04: 'ARSIP PAK DANU',
       subuh_sunyi: 'SUBUH YANG SUNYI'
     };
     var descMap = {
+      saksi_kaca:'Laporan asli '+trueLk.rm+' mencatat bekas '+remedies[state.traceType]+' sebelum jenazah tiba. Petugas pagi mencocokkan sidik jarinya. Pak Danu menandatangani laporan itu seminggu setelah dimakamkan.',
       nama_pulang:'Bekas '+remedies[state.traceType]+' memudar. Pagi itu keluarga '+trueLk.name+' datang membawa pakaian ganti. Untuk pertama kalinya sejak kau bekerja di sini, nomor di gelang jenazah cocok dengan surat kematian. Di baliknya ada namamu, dicoret dua kali.',
       tersegel: 'loker ' + trueLk.code + ' berhasil disegel sebelum pukul 05:00. saat petugas shift pagi masuk, termometer kembali stabil di -4.2°c.',
       arsip_04: 'selembar surat jatuh dari pipa yang kau buka. pak danu meninggalkan nama petugas yang mengubah label loker ' + trueLk.code + '. kau menyerahkan surat itu bersama kartunya.',
@@ -1501,6 +1590,7 @@
     };
 
     var kickerMap = {
+      saksi_kaca:'LAB 04 • BUKTI DISERAHKAN',
       nama_pulang:'BERITA ACARA • IDENTITAS DIPULIHKAN',
       tersegel: formatShiftClock(state.shiftMinutes) + ' WIB — LOKER TERKUNCI',
       arsip_04: formatShiftClock(state.shiftMinutes) + ' WIB — ARSIP RSUD MELATI',
@@ -1520,6 +1610,7 @@
       '<div><strong>MODE:</strong> ' + (state.hardMode ? 'malam jumat (hard)' : 'shift biasa') + ' • <strong>KUNCI PAKSA:</strong> ' + state.bracesDone + 'x</div>';
 
     var endDefs = [
+      {id:'saksi_kaca',lbl:'SAKSI KACA'},
       {id:'nama_pulang',lbl:'NAMA PULANG'},
       { id: 'tersegel', lbl: 'TERSEGEL' },
       { id: 'arsip_04', lbl: 'ARSIP 04' },
@@ -1531,7 +1622,7 @@
       eHtml += '<span class="ending-chip' + (got ? ' got' : '') + '">' + (got ? '+ ' : '- ') + endDefs[i].lbl + '</span>';
     }
     elWinEndings.innerHTML = eHtml;
-    elWinStats.textContent = 'shift selesai: ' + saveData.wins + ' • ending: ' + saveData.endings.length + '/4';
+    elWinStats.textContent = 'shift selesai: ' + saveData.wins + ' • ending: ' + saveData.endings.length + '/5';
 
     elHudTop.hidden = true;
     elMorgueDeck.hidden = true;
@@ -2992,6 +3083,10 @@
     }else{state.nextBangTimer+=10;setCaption('Sepuluh detik tanpa gedoran. Di garasi, bel terus berbunyi.',null,4);}
   });
   function frame(ts) {
+    if(scope.open){
+      if(!lastTs||ts-lastTs>65){scopeView(ts*.001);lastTs=ts;}
+      requestAnimationFrame(frame);return;
+    }
     if(chapter.active||chapter.cut&&!chapter.done&&(state.phase==='playing'&&!state.paused&&state.procession.done&&state.procession.closing<=0)){
       if(!chapter.active){stopBrace();chapter.enter();}
       requestAnimationFrame(frame);return;

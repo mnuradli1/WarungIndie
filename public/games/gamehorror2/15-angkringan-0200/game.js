@@ -882,6 +882,7 @@
     try{
       var snapshot={};
       snapshot.gate=state.gate;
+      snapshot.fund=state.fund;
       for(var k of checkpointFields)snapshot[k]=state[k]??null;
       localStorage.setItem(shiftSlot(),JSON.stringify(snapshot));
     }catch{}
@@ -935,6 +936,8 @@
     state.drawer = {1:4, 2:4, 5:3};
     state.firstLooks = {money:0, feet:0};
     state.debt = null;
+    state.fund=continuing&&saved.fund?saved.fund:{wallet:8000,due:12000,paid:0,
+      spent:0,borrowers:[],forged:0,rare:false,charged:0};
     state.forgiven = 0;
     state.settled = 0;
     state.saltLeft = state.nightmare ? 2 : 3;
@@ -1117,6 +1120,7 @@
   window.Malam?.incident?.(function(beat){
     if(state.phase!=='playing'||state.flow!=='waiting'||state.pot||state.bill)return;
     state.ash=beat.rare?3.4:1.65;
+    if(beat.rare && state.fund?.due)state.fund.rare=true;
     state.ashSide=beat.side;
     if(beat.index===39)showToast('di bawah anglo ada bon. tanggalnya hari kamu lahir.','danger',2400);
     else if(beat.index%3===1)state.bulbFlickerTimer=.35;
@@ -1468,6 +1472,72 @@
     cashbook.hidden = true;
     elCartDeck.classList.remove('counting');
   }
+  // Omzet records sales, wallet tracks money still available to spend.
+  function showFunds() {
+    var f=state.fund;
+    $('purse').textContent='Kas '+formatRp(f.wallet)+' • utang arang '+formatRp(f.due);
+    var c=state.current;
+    var due=f.borrowers.reduce((sum,b)=>sum+b.amount,0);
+    $('supply-note').textContent=(f.rare&&f.due?'Penagih di pagar memakai wajah Ibu. ':'')+
+      (f.due?'Bunga 1rb tiap dua pembeli. ':'Arang lunas. ')+
+      (due?'Bon warga '+formatRp(due)+'. ':'')+'Jamu +12 tenang. Bon dibayar dua tamu lagi.';
+    document.querySelector('[data-buy=pay]').disabled=!f.due||f.wallet<Math.min(4000,f.due);
+    document.querySelector('[data-buy=pay]').textContent='Cicil '+Math.min(4000,f.due)/1000+'rb';
+    document.querySelector('[data-buy=salt]').disabled=f.wallet<3000||!!c.boughtSalt;
+    document.querySelector('[data-buy=tea]').disabled=f.wallet<2000||!!c.boughtTea;
+    document.querySelector('[data-buy=credit]').disabled=state.custIndex+2>state.totalCustomers;
+  }
+  function buyStock(kind) {
+    if(!state.bill||state.phase!=='playing'||state.flow!=='waiting')return;
+    var f=state.fund,c=state.current;
+    if(kind==='credit'){
+      var id=state.bill.id;
+      if(state.custIndex+2>state.totalCustomers)return;
+      closeBill();
+      if(!c.isGhost && c.order===id) {
+        f.borrowers.push({name:c.name,amount:MENU_INFO[id].price,at:state.custIndex+2});
+        state.rep=Math.min(100,state.rep+8);
+        c.message='Terima kasih. Nanti adik saya yang antar uangnya. Dia tak pernah pakai payung.';
+      }else if(c.isGhost){
+        f.forged++;
+        state.sanity=Math.max(1,state.sanity-12);
+        f.rare=true;
+      }
+      completeOrder(id,0);
+      return;
+    }
+    var amount=kind==='pay'?Math.min(f.due,4000):kind==='salt'?3000:2000;
+    if(!amount||amount>f.wallet)return;
+    if(kind==='pay'){
+      f.due-=amount;f.paid+=amount;
+      if(!f.due){state.sanity=Math.min(100,state.sanity+10);f.rare=false;}
+    }else if(kind==='salt'&&!c.boughtSalt){c.boughtSalt=true;state.saltLeft++;}
+    else if(kind==='tea'&&!c.boughtTea){c.boughtTea=true;state.sanity=Math.min(100,state.sanity+12);}
+    else return;
+    f.wallet-=amount;f.spent+=amount;
+    window.WarungAudio?.playCashSettle();
+    showFunds();updateHUD();
+  }
+  document.querySelectorAll('[data-buy]').forEach(function(b){b.onclick=function(){buyStock(b.dataset.buy);};});
+
+  function settleAccounts() {
+    var f=state.fund;
+    if(f.due && state.custIndex%2===0){
+      f.due+=1000;f.charged++;
+      if(state.custIndex>=4){
+        state.sanity=Math.max(1,state.sanity-(f.rare?9:4));
+        state.ash=2.5;state.ashSide=-1;
+        showToast('Bunga arang +1rb. Penagihnya menunggu di pagar.','danger',2500);
+      }
+    }
+    f.borrowers=f.borrowers.filter(function(b){
+      if(b.at>state.custIndex)return true;
+      f.wallet+=b.amount;state.omzet+=b.amount;state.settled++;
+      showToast('Bon '+b.name.split(' •')[0]+' lunas. Uangnya masih hangat.','safe',2600);
+      return false;
+    });
+  }
+
   function showCash() {
     var b = state.bill;
     var due = b.paid - MENU_INFO[b.id].price;
@@ -1513,6 +1583,8 @@
     state.bill = {id:menuId, paid:paid, used:{1:0,2:0,5:0}, change:0};
     elCartDeck.classList.add('counting');
     cashbook.hidden = false;
+    $('supplies').open=false;
+    showFunds();
     showCash();
   }
   function checkout(action) {
@@ -1535,6 +1607,7 @@
       if (b.paid === 5000) state.drawer[5]++;
       if (state.debt) {
         state.omzet += state.debt.amount;
+        state.fund.wallet+=state.debt.amount;
         c.message = 'bon ' + state.debt.name + ' saya lunasi. tadi dia nunggu di luar. katanya dari sini ada dua suara mas.';
         state.debt = null;
         state.settled++;
@@ -1623,6 +1696,7 @@
       var tip = state.patience > 0.55 && revenue === menu.price ? 2000 : 0;
       var earned = revenue + tip;
       state.omzet += earned;
+      state.fund.wallet+=earned;
       state.humansServed += 1;
       if (!state.returnee) state.returnee = cust;
       state.orderStreak++;
@@ -1836,6 +1910,7 @@
 
     state.current = null;
     state.custIndex += 1;
+    settleAccounts();
     if(state.custIndex<state.queue.length)saveShift();
     state.flow = 'idle';
     state.flowTimer = 1.9 + Math.random() * 0.8;
@@ -2030,6 +2105,9 @@
     if (state.stolen) elWinNoteBody.textContent += ' di pagar, ada ' + state.stolen + ' gelang pasien Bangsal 13. semuanya pakai namamu.';
     if(state.gate)elWinNoteBody.textContent+=state.gate.safe?' Pak Slamet datang bawa bohlam baru. Katanya semalam ia melihatmu di dua sisi palang.':' Di bon terakhir tertulis upah jaga Pak Slamet. Tanggalnya besok malam.';
     else if(state.rollCallErrors!=null)elWinNoteBody.textContent+=state.rollCallErrors?' Peluit Pak Slamet terus berbunyi di bawah palang.':' Pak Slamet sudah di seberang jalan. Ia mengangkat bon pertamamu.';
+    if(state.fund)elWinNoteBody.textContent+=state.fund.due?
+      ' Kas tersisa '+formatRp(state.fund.wallet)+'. Di buku arang, utang '+formatRp(state.fund.due)+' ditagihkan atas nama Ibu.':
+      ' Utang arang lunas. Penagih di pagar meninggalkan sandal Ibu. Kas tersisa '+formatRp(state.fund.wallet)+'.';
     var allEndings = [
       { id: 'subuh_selamat', lbl: '1. Azan Subuh' },
       { id: 'penjaga_garam', lbl: '2. Doa Garam' },
@@ -2587,6 +2665,24 @@
     g.fillStyle = mistG;
     g.fillRect(0, 146, W, 50);
 
+    if(state.fund?.due && (state.fund.rare||state.fund.charged>=2) && state.phase==='playing'){
+      var bill=state.fund;
+      var scale=1+bill.charged*.14;
+      g.save();g.translate(33+Math.sin(t*1.6)*6,118+Math.sin(t*3)*2);
+      g.scale(scale,scale);g.rotate(Math.sin(t*.75)*.18);
+      g.globalAlpha=bill.rare ? .9 : .56;
+      var skin=HA?.bakePortrait('old_woman',Math.floor(t*4)%2,{w:64,h:84});
+      if(skin)g.drawImage(skin,-25,-36,50,66);
+      g.fillStyle='#b8a781';g.fillRect(-13,8,30,32);
+      g.fillStyle='#571a14';g.font='bold 8px monospace';g.textAlign='center';
+      g.fillText(bill.due/1000+'rb',1,20);
+      for(var tip=0;tip<5;tip++) {
+        g.save();g.translate(15,17+tip*3);g.rotate(-.18+Math.sin(t*4+tip)*.25);
+        g.fillStyle='#705748';g.fillRect(-8,0,18,2);
+        g.translate(-8,0);g.rotate(Math.sin(t*3+tip)*.7);g.fillRect(-5,0,6,1.8);g.restore();
+      }
+      g.restore();
+    }
     if(state.rollCall)drawLastOrders(g,state.rollCall);
     if(state.haunt || state.gate?.safe===false){
       g.save();g.translate(68+Math.sin(t*.26)*13,145);

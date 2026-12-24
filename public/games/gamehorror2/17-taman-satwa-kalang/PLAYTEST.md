@@ -74,3 +74,14 @@ Uji sentuh mencakup gerak stik ke luar batas untuk berlari, geser dengan jari ke
 - Profil sentuh 1024 × 768. Dengan waktu permainan dipercepat ke detik kesembilan, update memicu peringatan di area aman. Dialog selesai, bisa diputar ulang di Catatan dan berhenti saat Hening aktif.
 - Desktop 1366 × 768. Uji otomatis dengan posisi dan status misi disiapkan meliputi 15 kandang, Operator, tujuh akhir dan muat ulang. PWA di localhost berhasil masuk permainan setelah koneksi dimatikan dan halaman dimuat ulang.
 - Seluruh klip diperiksa dengan mendengarkan hasil kompresi. Sebagian rekaman dipotong menjadi penggalan dialog karena pelafalan. Pengujian ini tidak mencakup perangkat fisik, Safari iOS atau penilaian arah suara dengan headphone.
+
+
+## Dialog empat karakter · v7
+
+Chrome Playwright membuka seluruh 30 pita pada 390 × 844 dan 1024 × 768 dengan akses arsip disiapkan. Nama, teks arsip, lebar kartu dan pemilihan klip saat replay diperiksa. Seluruh 45 audio bisa didekode. Build ringkas 4.885.043 byte lolos uji pembuka, lewati adegan, dialog nonaktif, 15 kandang, tujuh akhir dan muat ulang offline. Skenario otomatis menggunakan status permainan yang disiapkan, tanpa perangkat seluler fisik.
+
+## Panduan misi · v8
+
+- Chrome Playwright 390 × 844 dan 1024 × 768. Cerita dipilih dari menu baru, tujuan awal tampil 4 m, panel membuka peta, simpanan setelah mengambil karcis memulihkan tujuan pagar rusa. Simulasi berjalan memakai update dan penanda belokan mencapai pagar rusa dan bel, lalu membuka Malam 1.
+- Pemeriksaan rute antarlokasi dengan kondisi misi disiapkan. Posisi tepat di pintu lab tertutup tidak memberikan jalur keluar. Setelah membuka lab, jalur ke pita 29 dan dari sana ke sekering barat ditemukan. Jalur Sektor 0 diuji dengan akses terbuka. Penanda mengikuti geometri dan tidak menjamin jalur bebas monster.
+- Chrome desktop Ekspedisi dengan status disiapkan, 15 kandang dan tujuh akhir. Pemeriksaan terpisah atas bantuan teka-teki mencakup 750 kasus. PWA berhasil masuk Cerita sesudah muat ulang offline. Belum diuji pada perangkat fisik atau dalam satu permainan Cerita penuh tanpa bantuan.

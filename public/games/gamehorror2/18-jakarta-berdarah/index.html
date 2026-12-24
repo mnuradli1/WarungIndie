@@ -31,15 +31,15 @@
         <div class="location"><i></i>JAKARTA, INDONESIA <b>//</b> 02:17 WIB</div>
         <h1 aria-label="Jakarta Berdarah"><canvas id="logo" width="1500" height="810"></canvas></h1>
         <nav>
-          <button class="primary" id="start"><span data-icon="play"></span>Mulai Misi</button>
-          <button id="resume" hidden><span data-icon="resume"></span>Lanjutkan Misi</button>
+          <button class="primary" id="start"><span data-icon="play"></span>Mode Cerita</button>
+          <button id="resume" hidden><span data-icon="resume"></span>Lanjutkan Cerita</button>
           <button id="guide"><span data-icon="guide"></span>Panduan Bermain</button>
           <button id="settings"><span data-icon="gear"></span>Pengaturan</button>
         </nav>
       </main>
       <footer>
         <div class="row"><span data-icon="phones"></span>Disarankan memakai headphone</div>
-        <div class="version">V.5.3.0</div>
+        <div class="version">V.5.5.0</div>
       </footer>
     </div>
     <section id="hud" hidden>
@@ -53,7 +53,7 @@
       <div id="radar"><canvas id="mini" width="260" height="260"></canvas></div>
       <button id="bait" aria-label="Lempar umpan">Umpan</button>
       <button id="leads">Jejak</button><button id="inspect" hidden></button>
-      <div id="mission"><small id="district"></small><strong id="task"></strong></div>
+      <button id="mission" title="Buka rincian misi (L)"><small id="district"></small><strong id="task"></strong></button>
       <div id="bar">
         <button id="map" data-icon="map" aria-label="Peta"></button
         ><button id="pause" data-icon="pause" aria-label="Jeda"></button>
@@ -120,6 +120,11 @@
     <script src="fuel.js"></script>
     <script src="kota.js"></script>
     <script src="hujan.js"></script>
+    <script src="pintu.js"></script>
+    <script src="warga.js"></script>
+    <script src="story.js"></script>
+    <script src="briefing.js"></script>
+    <script src="arah.js"></script>
     <script src="game.js"></script>
     <script defer src="../../warungindie-bridge.js"></script>
 </body>

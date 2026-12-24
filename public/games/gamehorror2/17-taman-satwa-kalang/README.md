@@ -1,6 +1,12 @@
 # Taman Satwa Kalang — The Zoo Remembers
 
-**Main offline** · Buka [Kalang.html](portable/Kalang.html) di browser dengan WebGL. Pilih **Ekspedisi** untuk shift pertama. Buka **Buku → Arsip** untuk mengikuti misteri baru.
+**Main offline** · Buka [Kalang.html](portable/Kalang.html) di browser dengan WebGL. Pilih **Cerita → Mulai Cerita** untuk shift pertama. Pemain dengan simpanan aktif dapat memilih Lanjut atau memakai slot kosong.
+
+## Petunjuk misi
+
+Panel kiri atas menunjukkan bab, langkah, tindakan dan jarak langsung. Ikuti ◆ emas menuju sasaran atau ◇ hijau ke belokan berikutnya. Angka di penanda hijau menunjukkan jarak ke belokan. Ketuk panel untuk melihat peta tujuan beserta jalur putus-putus. Jika penanda hilang saat pencarian rute, periksa arah sasaran dan jalur terbuka di peta. Tekan **E** atau **AKSI** saat dekat.
+
+Lihat **Buku → Bab** untuk daftar langkah. Gunakan **Utama** di peta sesudah melacak misi pilihan. Pada terminal kandang, **Petunjuk** membantu mencari langkah selanjutnya.
 
 Buka **index.html** di Chrome atau Edge dengan WebGL aktif. Semua file bisa dipindah bersama dalam satu folder dan dimainkan tanpa server atau internet. Mulai dengan volume rendah karena ada kejutan suara dan kilatan.
 
@@ -10,7 +16,7 @@ Buka **Pengaturan → Uji suara 360°** dengan volume rendah. Geraman bergerak d
 
 Suara jeruji, langkah, geraman dan bisikan mengikuti posisi sumber. Dinding meredam frekuensi tinggi. Latar berubah saat memasuki terowongan, bersembunyi, atau keluar ke taman. Musik cello dan piano mereda ketika pengejaran dimulai atau radio aktif. Relai 1, 3 dan 5 menambahkan pesan tertulis dengan efek dari arah berbeda. Baca kembali lewat **Buku → Catatan**. 
 
-Ratri punya 22 cuplikan dialog Indonesia dari satu suara fiktif yang dibuat dengan Sound. Dengarkan pembuka, lima adegan bab, satu epilog, peringatan saat area aman, enam transmisi relai dan pita 03, 07, 12, 15, 18, 26, 29. Beberapa dialog hanya dibacakan sebagian. Teks lengkap tetap tersedia, termasuk untuk 23 pita tokoh lain. Putar ulang peringatan dan transmisi di **Buku → Catatan**, atau matikan dialog melalui **Pengaturan → Suara Ratri**. Semua cuplikan tertanam di voices.js dan edisi portabel. Pemutaran tidak memerlukan akun atau internet.
+Seluruh 30 pita memiliki dialog Indonesia dari Ratri, Arga, Sari, dan Damar. Buka Buku → Arsip lalu pilih pita yang ditemukan. Baris pertama mengikuti dialog yang terdengar. Catatan arsip menyimpan versi panjang, termasuk detail cerita dan petunjuk. Beberapa adegan bab masih menggunakan penggalan suara. Putar ulang pesan radio lewat Buku → Catatan. Pengaturan → Suara karakter mengatur dialog secara terpisah. Semua 45 klip dibuat dengan Sound dan tertanam dalam voices.js serta edisi portabel.
 
 Rekaman mist, sump, rattle, stalk dan lament dibuat melalui Sound. Jalankan **node portable.cjs** untuk memperbarui spatial-bank.js dan versi portabel setelah mengubah audio. File master tidak diperlukan saat bermain.
 
@@ -180,5 +186,5 @@ shift.js menangani pengaturan dan penyimpanan. echo.js memuat model saksi, atura
 
 ## Versi satu file
 
-Salin hanya **portable/Kalang.html** untuk bermain tanpa folder pendamping. Gunakan browser yang mendukung WebGL dan menjalankan JavaScript pada file lokal. Jika aplikasi File hanya menampilkan pratinjau, buka lewat browser atau gunakan versi folder dari hosting statis. Untuk meregenerasi edisi portabel sesudah mengedit sumber, jalankan `node portable.cjs`. Node tidak diperlukan saat bermain.
+Salin hanya **portable/Kalang.html** untuk bermain tanpa folder pendamping. Gunakan browser yang mendukung WebGL dan menjalankan JavaScript pada file lokal. Jika aplikasi File hanya menampilkan pratinjau, buka lewat browser atau gunakan versi folder dari hosting statis. Untuk meregenerasi edisi portabel sesudah mengedit sumber, jalankan `node portable.cjs`. Untuk rilis ringkas, gunakan `node portable.cjs --compact` dengan esbuild tersedia di lingkungan build. Node tidak diperlukan saat bermain.
 

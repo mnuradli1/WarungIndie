@@ -640,6 +640,17 @@ html, body {
   font-size: 11px;
   color: #9ad5b2;
 }
+.cam-btn.pinned-tape::before {
+  content:'★';
+  position:absolute;
+  left:4px;
+  top:2px;
+  color:#fdd086;
+  font-size:12px;
+}
+#cctv-actions .act-btn.tape-read {border-bottom:3px solid #94d6bb;}
+#cctv-actions .act-btn.tape-ready {border-color:#ffd080;background:#372917;color:#ffe1ac;}
+#cctv-actions .act-btn.tape-ready .act-sub {color:#efd9b6;}
 .cam-btn:active {
   transform: scale(0.97);
 }

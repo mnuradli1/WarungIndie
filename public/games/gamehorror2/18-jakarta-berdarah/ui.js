@@ -271,6 +271,7 @@ function back() {
     $("overlay").hidden = true;
     modal = "";
   } else if (
+    modal === "briefing" ||
     modal === "pause" ||
     modal === "map" ||
     modal === "armory" ||
@@ -287,8 +288,10 @@ function guide() {
         ["Bergerak / lari", "Stik kiri / dorong penuh"],
         ["Bidik", "Usap sisi kanan"],
         ["Lompat / panjat", "Panah atas"],
+        ["Pintu / ambil / ajak", "Ketuk tombol aksi"],
         ["Tembak / tebas", "Tahan tombol serang"],
         ["Tangkis", "Ketuk perisai"],
+        ["Rincian misi", "Ketuk tujuan di atas"],
         ["Log radio", "Menu jeda"],
         ["Balik badan", "Ketuk dua kali di kanan"],
         ["Pilih senjata", "Ketuk nama senjata"],
@@ -301,9 +304,10 @@ function guide() {
         ["Bidik / isi ulang", "Klik kanan / R"],
         ["Ganti / tebas", "B, Q, 1–9 / F"],
         ["Lompat / panjat", "C"],
-        ["Masuk / keluar lemari", "G"],
+        ["Pintu / barang / warga / lemari", "G"],
         ["Hindar / obati", "Spasi / H"],
         ["Tangkis dengan bilah", "Klik kanan / R"],
+        ["Rincian misi / Jejak", "L / N"],
         ["Log radio", "J"],
         ["Balik badan", "X"],
         ["Peta / jeda", "M / Esc"],
@@ -312,7 +316,7 @@ function guide() {
     "guide",
     "Panduan Bermain",
     "Operasi evakuasi",
-    "<p>Lompati barikade. Naiki tangga kuning dengan tombol lompat. Ikuti jembatan di atap sebelum Pelari menyusul. Turun dari ketinggian mengundang kawanan.</p><p>Di dalam gedung, dekati pintu lemari hijau. Tekan G atau ketuk Sembunyi. Putus pandangan musuh dulu atau pancing dengan umpan. Keluar sebelum napas habis.</p><p>Pilih Jejak (N) untuk menemui penyintas. Ketuk blok di peta untuk memeriksanya. Di pusat gedung, tekan G atau tombol interaksi. Geledah tiga lokasi untuk merakit Laras Arus (V). Bantu Bayu untuk mendapat busur (0).</p><p>Ikuti garis kuning di radar. Pintu toska menandai gedung terbuka. Dekati barang bukti untuk mengambilnya, pertahankan pemancar, dan buru ketiga bos. Peti hijau berisi perbekalan.</p>" +
+    "<p>Ikuti penunjuk kuning untuk cerita utama dan toska untuk Jejak pilihan. Ketuk tujuan di kiri atas atau tekan L untuk melihat misi dan kembali ke jalur cerita.</p><p>Tekan G atau ketuk tombol aksi di dekat pintu gulung. Pecahkan kaca bergaris dengan tembakan, tebasan atau tombol aksi. Suaranya menarik kawanan. Cari tanda hijau di atas meja untuk mengambil obat dan bekal. Bekal dimakan otomatis saat stamina tinggal 15.</p><p>Pilih nama warga di Jejak. Dekati tanda kuning dan ajak satu orang ke Posko 04. Tetap dekat, jauhkan zombie, lalu bertahan tiga detik di lingkaran. Kalau kamu mengganti rute di Jejak, warga kembali bersembunyi.</p><p>Lompati barikade. Naiki tangga kuning dengan tombol lompat. Ikuti jembatan di atap sebelum Pelari menyusul. Turun dari ketinggian mengundang kawanan.</p><p>Di dalam gedung, dekati pintu lemari hijau. Tekan G atau ketuk Sembunyi. Putus pandangan musuh dulu atau pancing dengan umpan. Keluar sebelum napas habis.</p><p>Pilih Jejak (N) untuk menemui penyintas. Ketuk blok di peta untuk memeriksanya. Di pusat gedung, tekan G atau tombol interaksi. Geledah tiga lokasi untuk merakit Laras Arus (V). Bantu Bayu untuk mendapat busur (0).</p><p>Ikuti garis kuning di radar. Garis toska menandai pintu masuk. Dekati barang bukti untuk mengambilnya, pertahankan pemancar, dan buru ketiga bos. Peti hijau berisi perbekalan.</p>" +
       controls.map(([a, b]) => "<label>" + a + "<b>" + b + "</b></label>").join("") +
       "<p>Slot 7–9 untuk pertarungan jarak dekat. Saat lingkaran oranye muncul, tangkis cakaran dari depan untuk membalas dan memulihkan stamina. Hindari serangan khusus. Garis kuning di bawah nyawa menunjukkan kebisingan. Jika penuh, kawanan datang. Tekan T atau ketuk Umpan untuk melempar radio. Dua ketuk memancing zombie selama 5 detik. Bos dan zombie yang baru terluka mengabaikannya.</p><p>Tempatkan umpan di dekat drum merah, lalu tembak drum dari jauh. Tembak panel BBM di sisi mobil atau bus untuk memancing zombie dengan alarm sebelum ledakan. Api bisa menyambar tangki lain dan melukaimu. Tiga eliminasi dalam satu rangkaian ledakan langsung memulihkan umpan.</p><p>Peludah berleher hijau menyemburkan asam. Keluar dari lingkarannya. Peledak berduri merah meledak saat mati. Untuk Lapis Baja, incar kepala atau hancurkan zirahnya dengan kapak.</p><p>Tembak kaki zombie biasa untuk memperlambatnya, lalu incar kepala. Pistol punya cadangan tak terbatas. DMR menembus barisan musuh. Pelontar meledak saat mengenai sasaran. Ada kejutan mendadak dan kilatan cahaya yang bisa dikurangi di pengaturan.</p>",
     [["Kembali", back]],

@@ -20,6 +20,8 @@ fs.writeFileSync(
   path.join(__dirname, "spatial-bank.js"),
   "Object.assign(recordings," + JSON.stringify(spatial) + ");",
 );
+// Optional release compression. Keep classic script globals intact.
+const minifier = process.argv.includes("--compact") ? require("esbuild") : null;
 const html = read("index.html")
   .replace(/<link rel="manifest"[^>]*>/, "")
   .replace(
@@ -35,8 +37,23 @@ const html = read("index.html")
           JSON.stringify(audio) +
           ";</script>\n"
         : "";
-    const source = read(name)
-      .replaceAll('new Audio(n + ".mp3")', "new Audio(packedSound[n])")
+    let code = read(name).replaceAll('new Audio(n + ".mp3")', "new Audio(packedSound[n])");
+    if (
+      minifier &&
+      ![
+        "three.min.js",
+        "recordings.js",
+        "spatial-bank.js",
+        "voices.js",
+      ].includes(name)
+    ) {
+      code = minifier.transformSync(code, {
+        minify: true,
+        charset: "utf8",
+        legalComments: "inline",
+      }).code;
+    }
+    const source = code
       .replace(/<\/script/gi, "<\\/script");
     return data + "<script>\n" + source + "\n</script>";
   });

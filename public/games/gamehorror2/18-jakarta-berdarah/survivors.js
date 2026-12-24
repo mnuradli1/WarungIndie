@@ -1,13 +1,14 @@
 "use strict";
 
 // Build the survivors in three rigid sections so head and forearm movement remain independent.
-function survivor(id) {
+function survivor(id, walker = false) {
+  const legs = [];
   const root = group(scene),
     body = group(root),
     head = group(root, 0, 1.56, 0),
     arm = group(root, -0.263, 1.41, 0);
   const skin = [0xac694b, 0xd59b73, 0x985038][id],
-    coat = [0xb26324, 0x417e80, 0x424659][id],
+    coat = (walker ? [0x287354, 0xb85456, 0xc59236] : [0xb26324, 0x417e80, 0x424659])[id],
     dark = 0x1a1c20;
   function tube(p, c, x, y, z, top, base, h, depth = 1) {
     const o = mesh(p, new T.CylinderGeometry(top, base, h, 12), c, x, y, z);
@@ -15,11 +16,31 @@ function survivor(id) {
     return o;
   }
   for (const s of [-1, 1]) {
-    tube(body, 0x293137, s * 0.114, 0.695, 0, 0.119, 0.094, 0.456, 0.97);
-    tube(body, 0x24292c, s * 0.115, 0.326, 0, 0.102, 0.086, 0.4);
-    ball(body, 0x161719, s * 0.116, 0.096, 0.048, 0.2, 0.19, 0.39);
-    box(body, dark, s * 0.116, 0.048, 0.06, 0.2, 0.061, 0.36);
-    box(body, 0x394043, s * 0.205, 0.626, 0, 0.051, 0.19, 0.15);
+    const leg = walker ? group(root, 0, 0.91, 0) : body;
+    const lower = walker ? new T.Group() : body;
+    if (walker) {
+      leg.knee = lower;
+      legs.push(leg);
+    }
+    tube(leg, 0x293137, s * 0.114, 0.695, 0, 0.119, 0.094, 0.456, 0.97);
+    tube(lower, 0x24292c, s * 0.115, 0.326, 0, 0.102, 0.086, 0.4);
+    ball(lower, 0x161719, s * 0.116, 0.096, 0.048, 0.2, 0.19, 0.39);
+    box(lower, dark, s * 0.116, 0.048, 0.06, 0.2, 0.061, 0.36);
+    box(leg, 0x394043, s * 0.205, 0.626, 0, 0.051, 0.19, 0.15);
+  }
+  if (walker) {
+    for (const leg of legs) {
+      for (const obj of leg.children) obj.position.y -= 0.91;
+      batch(leg);
+      const lower = leg.knee;
+      for (const obj of lower.children) obj.position.y -= 0.48;
+      batch(lower);
+      lower.position.y = -0.43;
+      leg.add(lower);
+    }
+    box(body, coat, 0, 1.21, -0.233, 0.47, 0.595, 0.29);
+    box(body, 0xe7e1a1, 0, 1.295, -0.383, 0.428, 0.059, 0.023);
+    box(body, 0x252c2e, 0, 1.072, -0.383, 0.36, 0.196, 0.06);
   }
   tube(body, coat, 0, 1.185, 0, 0.261, 0.204, 0.61, 0.68);
   tube(body, dark, 0, 0.957, 0, 0.222, 0.22, 0.09, 0.73);
@@ -84,7 +105,7 @@ function survivor(id) {
   batch(head);
   batch(body);
   batch(arm);
-  return { root, head, arm };
+  return { root, head, arm, legs };
 }
 function fieldCase() {
   const p = new T.Group();

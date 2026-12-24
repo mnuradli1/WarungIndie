@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 const hub=document.getElementById('equipment'), html=document.documentElement;
-const options={ambience:100,music:100,voice:100,scare:100,left:false,gentle:false,subtitles:true};
+const options={ambience:100,music:100,voice:100,scare:100,phone:false,haptics:false,still:false,dim:false,clock:false,left:false,gentle:false,subtitles:true};
 const key='malam.options.1';
 try{
  const saved=JSON.parse(localStorage.getItem(key));
@@ -12,6 +12,7 @@ try{
 window.NightOptions=options;
 function apply(){
  html.classList.toggle('quiet-night',options.gentle);
+ html.classList.toggle('steady',options.still);html.classList.toggle('dimmed',options.dim);
  html.classList.toggle('southpaw',options.left);
  if(hub){
    document.getElementById('ambience').volume=.72*options.ambience/100;
@@ -31,8 +32,8 @@ css.textContent=`
  #mix-levels output{text-align:right;font:13px monospace}
  #voice-check{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-block:6px}
  #voice-check select{background:#141414;border:1px solid #625039;color:#ecd9b6;min-height:44px;padding:0 10px;flex:1}
- .quiet-night :is(#fx-flash,#flash-overlay,#damage-flash,.fx-flash){opacity:.06!important;animation:none!important}
- .quiet-night :is(.shake-light,.shake-heavy,.shake,.shaking){animation:none!important}
+ :is(.quiet-night,.dimmed) :is(#fx-flash,#flash-overlay,#damage-flash,.fx-flash){opacity:.06!important;animation:none!important}
+ :is(.quiet-night,.steady) :is(.shake-light,.shake-heavy,.shake,.shaking){animation:none!important}
  .southpaw :is(.controls-deck,.action-grid,.vote-actions,.pm-actions,.call-actions,.room-actions-row,.deck-row,.inspect-row,.defense-row,.actions-row,.caller-actions,.systems-row,.deck-grid,.action-row){direction:rtl}
  .southpaw :is(.controls-deck,.action-grid,.vote-actions,.pm-actions,.call-actions,.room-actions-row,.deck-row,.inspect-row,.defense-row,.actions-row,.caller-actions,.systems-row,.deck-grid,.action-row)>*{direction:ltr}
  .pad-choice{outline:2px solid #ffd89c!important;outline-offset:-3px!important}
@@ -46,7 +47,7 @@ async function fullscreen(){
  }catch{this.title='Layar penuh ditolak peramban'}
 }
 if(hub){
- for(const [k,name] of Object.entries({ambience:'Suasana',music:'Musik menu',voice:'Dialog',scare:'Sengatan suara'})){
+ for(const [k,name] of Object.entries({ambience:'Suasana',music:'Musik',voice:'Dialog',scare:'Sengatan suara'})){
    const label=document.createElement('label');
    label.innerHTML=name+'<input type="range" name="'+k+'" min="0" max="100"><output></output>';
    hub.querySelector('#mix-levels').append(label);
@@ -104,6 +105,9 @@ if(hub){
      stopPreview();caption.hidden=false;caption.textContent='Contoh dialog belum bisa diputar.';
    }
  };
+ for(const [k,title] of Object.entries({phone:'Speaker HP · arah suara lebih sempit',haptics:'Getaran singkat saat bahaya',still:'Redam guncangan kamera',dim:'Redam kilatan layar',clock:'Tampilkan stopwatch selama bermain'})){
+  const label=document.createElement('label');label.innerHTML='<input type="checkbox" name="'+k+'">'+title;hub.append(label);
+ }
  for(const input of hub.querySelectorAll('input')){
    const k=input.name, range=input.type==='range';
    if(range)input.nextSibling.value=input.value=options[k];

@@ -1,0 +1,312 @@
+"use strict";
+// Lighting for a single forward pass. Clouds, road film and facade reflections
+// share the same small tile and clock. No capture cameras or post-process pass.
+let cityAsphalt, cityFacades, citySun;
+const monsoonPhase = { value: new T.Vector4() };
+
+// Seamless value noise. R stores low cloud and puddle contours, G fine ripples,
+// B broken streaks on glass. Use a private sequence to preserve saved layouts.
+function stormTile() {
+  const n = 256,
+    source = new Float32Array(n * n),
+    data = new Uint8Array(n * n * 4);
+  let seed = 9043;
+  for (let i = 0; i < source.length; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    source[i] = seed / 4294967296;
+  }
+  function sample(x, z, s) {
+    const a = x & -s,
+      b = z & -s,
+      c = (a + s) & 255,
+      d = (b + s) & 255;
+    let f = (x - a) / s,
+      g = (z - b) / s;
+    f = f * f * (3 - 2 * f);
+    g = g * g * (3 - 2 * g);
+    return (
+      (source[a + 256 * b] * (1 - f) + source[c + 256 * b] * f) * (1 - g) +
+      (source[a + 256 * d] * (1 - f) + source[c + 256 * d] * f) * g
+    );
+  }
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const k = (j * n + i) * 4;
+      const fine = sample(i, j, 4) * 0.55 + sample(i, j, 2) * 0.29 + source[k / 4] * 0.16;
+      data[k] =
+        255 *
+        (0.37 * sample(i, j, 64) +
+          0.26 * sample(i, j, 32) +
+          0.19 * sample(i, j, 16) +
+          0.11 * sample(i, j, 8) +
+          0.07 * fine);
+      data[k + 1] = 255 * fine;
+      data[k + 2] = 255 * (source[k / 4] * 0.23 + 0.77 * sample(i, (j >> 3) * 2, 4));
+      data[k + 3] = 255;
+    }
+  const tex = new T.DataTexture(data, n, n);
+  tex.wrapS = tex.wrapT = T.RepeatWrapping;
+  tex.magFilter = T.LinearFilter;
+  tex.minFilter = T.LinearMipMapLinearFilter;
+  tex.generateMipmaps = tex.needsUpdate = true;
+  return tex;
+}
+
+// City-scale light mask. Baked once in world space, not per block or frame.
+// R measures obstruction of the blue sky. G and B store warm reflected light.
+function cityShade() {
+  const n = mobile ? 512 : 1024;
+  const map = texture(
+    n,
+    n,
+    (c) => {
+      c.scale(n / 512, n / 512);
+      c.translate(256, 256);
+      c.fillStyle = "#ff0000";
+      c.fillRect(-256, -256, 512, 512);
+      for (const b of buildings) {
+        // Occlusion in the two gutters alongside each avenue.
+        c.fillStyle = "#0000002e";
+        c.fillRect(b.x - 15.2, b.z - 15.2, 30.4, 30.4);
+        c.fillStyle = "#0000003d";
+        c.fillRect(b.x - 14, b.z - 14, 28, 28);
+      }
+      for (const w of walls) {
+        if (w.base || w.h <= 0 || w.h > 4 || w.fuel?.drum) continue;
+        const sx = w.r - w.l,
+          sz = w.b - w.t;
+        if (sx < 0.22 || sz < 0.22) continue;
+        const length = Math.min(w.h, 2.3);
+        for (let k = 0; k < 3; k++) {
+          c.fillStyle = k ? "#00000052" : "#00000088";
+          c.fillRect(w.l - length * k * 0.27 - 0.28, w.t + length * k * 0.31 - 0.2, sx + 0.56, sz + 0.5);
+        }
+      }
+      c.globalCompositeOperation = "lighter";
+      const lamp = document.createElement("canvas");
+      lamp.width = lamp.height = 48;
+      const lc = lamp.getContext("2d");
+      for (const [sources, color] of [
+        [lamps, "#00db00"],
+        [blazes, "#0000f4"],
+      ]) {
+        const grad = lc.createRadialGradient(24, 24, 0, 24, 24, 24);
+        grad.addColorStop(0, color);
+        grad.addColorStop(1, color + "00");
+        lc.clearRect(0, 0, 48, 48);
+        lc.fillStyle = grad;
+        lc.fillRect(0, 0, 48, 48);
+        for (const a of sources) c.drawImage(lamp, a.x - 5, a.z - 5, 10, 10);
+      }
+    },
+    { willReadFrequently: true },
+  );
+  map.colorSpace = T.NoColorSpace;
+  map.anisotropy = 1;
+  return map;
+}
+
+function citySurface(material, tile, code, extra = {}) {
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { uStorm: monsoonPhase, uGrain: { value: tile } }, extra);
+    shader.vertexShader =
+      "varying vec3 vCity;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\n vCity=(modelMatrix*vec4(position,1.)).xyz;",
+      );
+    shader.fragmentShader =
+      "varying vec3 vCity; uniform vec4 uStorm; uniform sampler2D uGrain;\n" +
+      Object.keys(extra)
+        .map((k) => "uniform sampler2D " + k + ";")
+        .join("\n") +
+      "\n" +
+      shader.fragmentShader.replace("#include <opaque_fragment>", code + "\n#include <opaque_fragment>");
+  };
+  // Three's shader cache uses function source by default. This shared closure
+  // must distinguish the sky, windows and road even with identical defines.
+  material.customProgramCacheKey = () => code;
+}
+
+function setupSinema(sun) {
+  citySun = sun;
+  const tile = stormTile();
+  citySurface(
+    sky.material,
+    tile,
+    `
+    vec3 ray=normalize(vCity-cameraPosition);
+    float high=max(ray.y,0.);
+    float dawn=uStorm.y;
+    vec2 deck=ray.xz/(high+.22);
+    vec3 noise=texture2D(uGrain,deck*.128+vec2(.0018,-.0007)*uStorm.x).rgb;
+    float lower=texture2D(uGrain,deck*.315+vec2(-.0021,.0006)*uStorm.x).r;
+    float density=noise.r*.67 + lower*.33;
+    float volume=smoothstep(.29,.73,density);
+    float cloudBand=smoothstep(.055,.25,high);
+    float veil=smoothstep(.4,.7,density)*cloudBand;
+    float silver=1.-smoothstep(.005,.12,abs(density-.46));
+    vec3 base=outgoingLight;
+    float moon=dot(max(base-vec3(.12),vec3(0.)),vec3(.4,.4,.2));
+    vec3 sunDir=normalize(vec3(.36,.055+dawn*.12,-1.));
+    float east=clamp(dot(ray,sunDir),0.,1.);
+    float haze=1.-smoothstep(.02,.64,high);
+    float skyVisible=smoothstep(.025,.24,high);
+    // Warm under-light on the cloud shelf, cold light above it.
+    vec3 firstLight=vec3(.33,.108,.063)*haze*(.42+.58*east)
+      + vec3(.075,.124,.204)*(.5+high*.5);
+    firstLight+=vec3(1.22,.56,.186)*pow(east,23.)*(1.-.65*veil);
+    firstLight+=vec3(3.5,2.4,1.15)*smoothstep(.99932,.99957,east)*(1.-veil);
+    vec3 cloudTone=vec3(.011,.023,.039)*(1.-volume)+vec3(.012,.019,.024)*silver;
+    cloudTone+=vec3(.082,.108,.14)*uStorm.z*silver;
+    outgoingLight=base*(1.06-.63*veil)*(1.-dawn*.34)
+      +cloudTone*cloudBand*(.34+.68*uStorm.w)
+      +dawn*firstLight*(.16+.84*skyVisible)*(1.-.66*volume*cloudBand)
+      +dawn*vec3(.19,.081,.047)*silver*skyVisible*haze;
+    outgoingLight-=vec3(moon*dawn*.28);
+  `,
+  );
+  for (const mat of cityFacades)
+    citySurface(
+      mat,
+      tile,
+      `
+    vec3 viewDir=normalize(vCity-cameraPosition);
+    vec2 q=mod(vCity.xz,40.)-20.;
+    float xFace=step(abs(q.y),abs(q.x));
+    vec3 side=vec3(xFace,0.,1.-xFace);
+    vec3 bounced=reflect(viewDir,side);
+    vec2 skyUv=bounced.xz/(max(.0,bounced.y)+.33)*.115;
+    float clouds=texture2D(uGrain,skyUv+uStorm.x*vec2(.0018,-.0007)).r;
+    float stripes=texture2D(uGrain,vMapUv*vec2(1.8,.4)).b;
+    float edge=pow(1.-abs(dot(viewDir,side)),2.);
+    float shade=smoothstep(4.,26.,vCity.y);
+    float sun=pow(max(dot(bounced,normalize(vec3(.36,.2,-1.))),0.),8.);
+    vec3 ambientGlass=mix(vec3(.015,.044,.064),vec3(.158,.19,.24),uStorm.y);
+    vec3 highlight=ambientGlass*(.22+edge*.65)+vec3(.53,.21,.094)*sun*uStorm.y;
+    float litWindow=smoothstep(.085,.43,max(outgoingLight.r,outgoingLight.g));
+    vec2 floorCell=floor(vCity.xz/40.);
+    float outage=fract(dot(floorCell,vec2(.327,.799))+.173);
+    float layer=floor(vMapUv.y*6.);
+    float blackout=smoothstep(.22,.47,outage+.07*layer);
+    outgoingLight*=.58+.44*shade+litWindow*(.36+.8*blackout)*(1.-.57*uStorm.y);
+    outgoingLight+=highlight*clouds*(.57+stripes)*(.21+shade)*(1.-litWindow);
+    outgoingLight+=vec3(.056,.096,.13)*uStorm.z*(.2+edge);
+  `,
+    );
+
+  citySurface(
+    cityAsphalt,
+    tile,
+    `
+    vec2 p=vCity.xz;
+    vec3 eye=normalize(cameraPosition-vCity);
+    float wet=uStorm.w;
+    vec3 film=texture2D(uGrain,p*.113).rgb;
+    vec3 spray=texture2D(uGrain,p*.51+vec2(.016,-.051)*uStorm.x).rgb;
+    vec3 pools=texture2D(uShade,vec2(.5)+vec2(p.x,-p.y)/512.).rgb;
+    float patch=smoothstep(.43,.59,film.r+.038*(spray.g-.5)+wet*.027);
+    float gloss=mix(.14,.91,patch);
+    vec3 reflected=vec3(-eye.x,eye.y,-eye.z);
+    reflected.y=clamp(reflected.y+(spray.g-.5)*.043+(film.g-.5)*.073,.004,.992);
+    vec2 skyUV=vec2(atan(reflected.z,-reflected.x)*.159155+.5,.5+asin(reflected.y)*.31831);
+    vec3 skyColor=texture2D(uHorizon,skyUV,1.5).rgb;
+    float dawn=uStorm.y;
+    skyColor+=vec3(.012,.027,.037)+vec3(.066,.075,.10)*dawn;
+    float east=max(0.,dot(reflected,normalize(vec3(.36,.22,-1.))));
+    skyColor+=vec3(.56,.155,.062)*dawn*pow(east,10.);
+    // The street grid is 40 m wide with a 16 m gap between towers. Intersect
+    // a reflected view ray with that block's nearest plane, replacing it
+    // with sky over the crossings. No secondary render target is required.
+    vec2 block=mod(p+20.,40.)-20.;
+    float across=step(abs(block.y),abs(block.x));
+    vec2 street=mix(block,block.yx,across);
+    vec2 ray=mix(reflected.xz,reflected.zx,across);
+    float dist=(8.-street.x*sign(ray.x))/max(.015,abs(ray.x));
+    float side=street.y+ray.y*dist;
+    float h=reflected.y*dist;
+    float body=smoothstep(5.7,9.,abs(mod(side+20.,40.)-20.))*
+      (1.-smoothstep(22.,51.,dist))*(1.-smoothstep(22.,39.,h));
+    vec2 windowUV=vec2(side/24.,h/20.)+vec2(film.g-.5,spray.b-.5)*.054;
+    vec3 windows=texture2D(uOffices,windowUV,1.4).rgb;
+    vec3 city=mix(skyColor,windows*vec3(.79,.88,.91)+.14*skyColor,body);
+    float grazing=1.-eye.y;
+    float mirror=(.135+.69*grazing*grazing)*gloss;
+    float sparkle=.67+.61*spray.g;
+    vec3 spill=vec3(.089,.041,.008)*pools.g+vec3(.25,.023,.002)*pools.b;
+    vec3 asphalt=outgoingLight*(.95-.36*patch)+spill*(.58+film.b);
+    vec3 water=city*mirror*sparkle+vec3(.026,.041,.069)*uStorm.z*gloss;
+    outgoingLight=(asphalt+water)*(.29+.71*pools.r);
+  `,
+    {
+      uShade: { value: cityShade() },
+      uOffices: { value: cityFacades[1].map },
+      uHorizon: { value: sky.material.map },
+    },
+  );
+}
+
+const nightAir = new T.Color(0x8abdd7),
+  dayAir = new T.Color(0xf3ddc0);
+const moonTint = new T.Color(0xb2d7fb),
+  sunriseTint = new T.Color(0xffb077);
+const morningMist = new T.Color(0x987471);
+let lastRun = null;
+
+function sinemaFrame(t, p, strike, dark) {
+  const phase = monsoonPhase.value;
+  const time = g?.time || 0,
+    stage = g?.stage || 0;
+  // Free play and timed runs have no story chapters. Give each its own light.
+  const mode = g?.runMode;
+  const clock =
+    mode === "roam"
+      ? 0.5 - 0.5 * Math.cos(time / 161)
+      : mode === "horde"
+        ? 0.125 + 0.06 * Math.sin(time * 0.035)
+        : mode === "extraction"
+          ? 0.54 + Math.min(0.46, time / 280)
+          : smooth01((stage - 2) / 8);
+  const dawn = mode === "nightmare" ? clock * 0.56 : clock;
+  const wet = clamp(
+    0.77 + 0.18 * Math.sin(time * 0.086 + 0.5) + 0.1 * Math.sin(time * 0.27) - dawn * 0.37,
+    0.19,
+    1,
+  );
+  if (lastRun !== g) {
+    phase.y = dawn;
+    phase.w = wet;
+    lastRun = g;
+  }
+  const step = clamp((t - phase.x) * 0.31, 0, 0.08);
+  phase.x = t;
+  phase.z = strike;
+  phase.w += (wet - phase.w) * step;
+  phase.y += (dawn - phase.y) * step;
+  citySun.color.copy(moonTint).lerp(sunriseTint, phase.y);
+  citySun.intensity = (1.06 + phase.y * 0.57) * (1 - dark * 0.46);
+  citySun.position.set(-0.38, 0.83 - phase.y * 0.5, -0.67);
+  ambient.color.copy(nightAir).lerp(dayAir, phase.y * 0.61);
+  ambient.intensity *= 1.04 + phase.y * 0.33;
+  scene.fog.color.lerp(morningMist, 0.68 * phase.y * (1 - dark));
+  scene.fog.density *= 0.89 + 0.19 * phase.w;
+  rainMesh.material.opacity = 0.102 + 0.148 * phase.w;
+  rainMesh.geometry.setDrawRange(0, 2 * Math.floor(760 * phase.w));
+  torch.color.setHex(0xfff1d4);
+  torch.penumbra = 0.83;
+  torch.intensity *= 0.84;
+  roadGlow.material.opacity = 0.42 + 0.19 * phase.w;
+  const v = camera.position;
+  for (const a of lamps) {
+    if ((a.x - v.x) ** 2 + (a.z - v.z) ** 2 > 975) continue;
+    reflection(a.x, a.z, 0xe99249, 2.63, 10.7);
+  }
+  for (const a of blazes) {
+    if ((a.x - v.x) ** 2 + (a.z - v.z) ** 2 > 1160) continue;
+    reflection(a.x, a.z, 0xdb4517, 4.55, 12.8);
+  }
+  if (roadGlow.count) {
+    roadGlow.visible = true;
+    roadGlow.instanceColor.needsUpdate = roadGlow.instanceMatrix.needsUpdate = true;
+  }
+}

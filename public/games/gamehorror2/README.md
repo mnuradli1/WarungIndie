@@ -1,5 +1,17 @@
 # Antologi Malam 02:00
 
+## Ronda malam
+
+Di hub, buka **Ronda malam · Tantangan dan galeri**. Satu judul dipilih menurut tanggal lokal. Aturannya bergilir antara jurnal senyap, sulit, dan mimpi buruk. Satu kesempatan terpakai begitu permainan dimulai. Memuat ulang atau mengulang permainan tidak menambah kesempatan. Pilihan biasa di hub selalu terbuka.
+
+Temui penampakan atau capai layar hasil untuk membuka potret. Pilih kisah, baca aturan tatapannya, lalu jawab tiga kali berturut-turut untuk mendapat segel. Ada empat pola tantangan. Nasib saksi ikut menentukan apa yang muncul setelah segel terakhir. Waktu tercepat dihitung dari mulai sampai layar hasil, termasuk jeda. Pilih stopwatch di pengaturan untuk menampilkannya saat bermain.
+
+Pengaturan juga menyediakan getaran opsional pada peramban yang mendukung, redaman guncangan dan kilatan, serta arah audio yang lebih sempit untuk speaker HP. Ketuk atau tekan tombol untuk melewati prolog. Preferensi pengurangan gerak menonaktifkan prolog.
+
+Saat membuka ulang game, riwayat ancaman, saksi, jurnal dan statistik berasal dari penyimpanan lokal. **Buka lagi** mengembalikan judul dan pilihan mode dari sesi terakhir. Pemulihan posisi persis bergantung pada sistem simpan masing-masing game. Di Angkringan, simpanan pergantian tamu mencakup kas dan bon. Di Petak Umpet, jejak gerak digunakan sebagai bagian dari permainan berikutnya.
+
+Musik latar adaptif, empat kelompok langkah dan dua rekaman percakapan baru dibuat dengan Sound. Rekaman disunting menjadi 16 respons dalam delapan pasangan lintas cerita. Setelah pilihan saksi di Director’s Cut, balasan pos ronda atau saluran gelap diputar saat adegan mengizinkan. Musik mereda saat dialog. Satu game memuat hanya satu pasangan respons di samping suara sebelumnya.
+
 ## Director’s Cut dan Buku investigasi
 
 Tamatkan satu judul, lalu aktifkan **Director’s Cut** di hub untuk membuka bab tambahan judul itu. **Main lagi +** bisa diaktifkan terpisah atau bersamaan. Saat menguji langsung, tambahkan `?cut=1` pada alamat game.

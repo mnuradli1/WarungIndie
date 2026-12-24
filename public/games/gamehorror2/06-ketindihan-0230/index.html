@@ -81,6 +81,15 @@
       <!-- Subtle closed-eyelids whisper -->
       <div id="eyes-caption" class="eyes-caption" hidden>jangan dibuka dulu...</div>
 
+      <section id="motor-test" hidden aria-label="Lepaskan anggota tubuh">
+        <div id="motor-call" role="status"></div>
+        <div class="motor-meter"><span></span></div>
+        <div class="motor-row">
+          <button data-move="0" type="button">Kaki kiri</button>
+          <button data-move="1" type="button">Tangan</button>
+          <button data-move="2" type="button">Kaki kanan</button>
+        </div>
+      </section>
       <section id="wake-test" aria-label="Uji kenyataan" hidden>
         <b id="wake-count"></b>
         <p id="wake-rule"></p>
@@ -171,6 +180,7 @@
           <button id="btn-resume" class="modal-x" type="button">Lanjutkan</button>
         </div>
         <ul class="note-list">
+          <li>Setelah lolos dari tatapan, tunggu tulisan GERAK dan ketuk bagian yang menyala. Tombol 1, 2, 3 mengikuti urutan kiri ke kanan. Selesaikan dua rangkaian agar saraf bisa melewati 94%.</li>
           <li><strong>gerak jari:</strong> tap perlahan. saraf terkunci di 35% dan 70%. lolos dari tatapan atau tindihan untuk melepas tiap kunci. jangan bergerak saat sosok itu menatap lurus ke matamu.</li>
           <li><strong>terbangun:</strong> cocokkan pesan nenek dengan jam dan foto. lirik kedua sisi dengan panah untuk mencari petunjuk. semua petunjuk, jawaban tepat, dan satu simpul utuh membuka akhir rahasia.</li>
           <li><strong>simpul nenek:</strong> saat saraf terkunci, hafalkan arah. setelah tulisan “ulangi” muncul, ketuk panah kiri/kanan sesuai urutan. satu simpul melindungimu sekali. lewati jika perlu.</li>
@@ -232,6 +242,9 @@
   <script src="../shared/horror-artisanal.js" data-encounter="6" defer></script>
   <script src="audio.js" defer></script>
   <script src="../shared/equipment.js" defer></script>
+  <script src="../shared/audio/patrol.js" defer></script>
+  <script src="../shared/audio/relay4.js" defer></script>
+  <script src="../shared/patrol.js" defer></script>
   <script src="../shared/events.js" data-title="06" defer></script>
   <script src="../shared/investigation.js" defer></script>
   <script src="game.js" defer></script>

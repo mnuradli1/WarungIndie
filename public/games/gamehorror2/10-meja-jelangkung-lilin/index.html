@@ -16,6 +16,7 @@
     <div id="stage-wrap" class="stage-wrap">
       <canvas id="table-canvas" width="240" height="360" aria-label="Meja Ritual Jelangkung"></canvas>
 
+      <button type="button" id="bargain" hidden>TAWAR</button>
       <button id="lost-seat" type="button" hidden title="Pulang­kan pemain lama untuk melihat bilah berikut. Lawan mengintip bilah teratas saat gilirannya.">PAMIT [X]</button>
       <!-- Subtle optical threat edge cues -->
       <div id="edge-draft" class="edge-cue edge-draft" aria-hidden="true"></div>
@@ -169,7 +170,8 @@
         <div class="note-paper">
           <p class="note-lead">aturan meja yang ditinggalkan pemilik rumah:</p>
           <ul class="note-list">
-            <li><strong>bilah suci (putih):</strong> aman. ditarik sendiri memberi bonus giliran.</li>
+            <li>Ketuk TAWAR untuk menukar satu barang dengan jasa arwah sekali tiap babak. Pilih wajah lalu barang. Sesaji favorit memberi bonus, tetapi arwah yang kembali bisa mengintip bilahmu.</li>
+          <li><strong>bilah suci (putih):</strong> aman. ditarik sendiri memberi bonus giliran.</li>
             <li><strong>bilah kutukan (merah):</strong> memadamkan satu lilin nyawa.</li>
             <li><strong>kursi samping:</strong> pemain yang kalah boleh kau pulangkan sekali tiap babak. ketuk USIR atau X untuk melihat bilah kedua (ketiga di NG+). lawan mengintip bilah teratas saat gilirannya. petunjuk tetap mengikuti bilah sampai ditarik.</li>
             <li><strong>taruhan opsional:</strong> sekali per babak tebak dua bilah berikutnya sama atau beda (NG+ menghitung bilah pertama dan ketiga), termasuk tarikan lawan dan efek cermin. benar mengikat lawan satu giliran, salah memadamkan satu lilinmu. taruhan gugur jika salah satu sudah kalah.</li>
@@ -250,10 +252,26 @@
   <script src="../shared/warungindie-sdk.js" defer></script>
   <script src="audio.js" defer></script>
   <script src="../shared/equipment.js" defer></script>
+  <script src="../shared/audio/patrol.js" defer></script>
+  <script src="../shared/audio/relay6.js" defer></script>
+  <script src="../shared/patrol.js" defer></script>
   <script src="../shared/events.js" data-title="10" defer></script>
   <script src="../shared/investigation.js" defer></script>
   <script src="game.js" defer></script>
   <script>window.addEventListener('DOMContentLoaded',function(){if(window.HorrorShare)HorrorShare.attachAuto({"title":"MEJA JELANGKUNG: TARUHAN LILIN","code":"ARSIP #10","ghostKind":"old_woman","storageKey":"meja_jelangkung_v1"});});</script>
+  <dialog id="parley" aria-labelledby="parley-title">
+    <small id="parley-kicker">LOKET ARWAH</small>
+    <h2 id="parley-title">Siapa yang kau percaya?</h2>
+    <canvas width="310" height="103" aria-hidden="true"></canvas>
+    <div id="spirit-picks"></div>
+    <p id="parley-line" role="status"></p>
+    <div id="pay-picks"></div>
+    <p id="parley-price"></p>
+    <div class="parley-bottom">
+      <button type="button" id="parley-back">Batal</button>
+      <button type="button" id="parley-ok">Sepakat</button>
+    </div>
+  </dialog>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>
 </html>

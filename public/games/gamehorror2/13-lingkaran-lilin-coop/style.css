@@ -1216,6 +1216,13 @@ html, body {
 #guest-list {display:grid;grid-template-columns:1fr 1fr;gap:4px}
 #guest-list button {padding:5px 2px;margin:0;overflow-wrap:anywhere;min-height:41px;color:#f5d5ab;text-align:left}
 #guest-list button:hover,#guest-list button:focus-visible {background:#602d23}
+#trust-result.third-knot::after{content:"";position:relative;display:block;width:100%;height:22px;background:repeating-linear-gradient(165deg,transparent 0 9px,#7d332b 10px 12px,transparent 13px 15px),repeating-linear-gradient(15deg,transparent 0 12px,#ba9766 13px 15px,transparent 16px 18px);animation:ikat 1.2s ease-in-out infinite alternate}
+@keyframes ikat{to{transform:scaleY(.4);filter:brightness(1.35)}}
+@media(prefers-reduced-motion:reduce){#trust-result.third-knot::after{animation:none}}
+#trust-cloth summary{cursor:pointer;min-height:32px;line-height:1.6}
+#trust-cloth button{min-height:42px}
+#tie-cloth:disabled{opacity:.5}
+#trust-cloth:has(#trust-pair button[aria-pressed=true]:disabled){border-color:#ad3f2d;box-shadow:inset 0 -3px #79251a}
 #ledger summary {cursor:pointer;min-height:27px;line-height:27px;}
 #ledger-list {white-space:pre-line;}
 .word-ring { margin:8px 0; padding:8px; border:1px solid #75532e; background:#191208; color:#f5d79e; font:12px/1.45 monospace; }

@@ -1201,6 +1201,8 @@
     ticketToggle.setAttribute('aria-expanded', String(book.open));
     document.getElementById('ticket-tray').hidden = !book.open;
     if (!book.open) return;
+    document.getElementById('departures').hidden=!book.audit;
+    if(book.audit)return paintDepartures(book);
     var clue = last ? 'urutkan cap dari jam paling awal. ' + book.sequence.length + '/3' :
       state.reflectMode ? 'tulisan di embun: “' + ticketClues[book.seat] + '.” tutup kaca untuk mengambilnya.' :
       book.read ? 'ambil karcis di kursi yang ditunjukkan Ibu.' : 'intip kaca untuk membaca tulisan Ibu. tutup kaca, lalu ketuk kursi yang dimaksud.';
@@ -1211,9 +1213,55 @@
     });
   }
 
+  function openDepartures(book) {
+    var index=Math.floor(Math.random()*3);
+    var original=book.records[index], rows=book.records.map(function(p){return {...p};});
+    // The duplicate borrows one detail from a different coach.
+    var copy={...original};
+    if(state.plus)copy.seat=seatLetters[(seatLetters.indexOf(copy.seat)+1)%3];
+    else copy.time=book.records[(index+1)%3].time;
+    rows.splice(Math.floor(Math.random()*4),0,copy);
+    book.audit={rows:rows,copy:copy,reading:false,warning:'',rare:!!state.journey.deadClerk};
+  }
+
+  function paintDepartures(book) {
+    var a=book.audit,slip=document.getElementById('dispatch-slip');
+    var ledger=document.getElementById('dispatch-ledger');
+    var label=function(r){return 'G0'+r.coach+' / '+r.seat+' • '+r.time;};
+    document.getElementById('ticket-hint').textContent=a.warning+'Empat catatan berangkat, hanya tiga cap. Cocokkan dengan salinan. Coret catatan palsu.';
+    slip.textContent=a.reading?book.records.map(label).join(' · '):
+      a.rare?'Kondektur tanpa kepala menulis namamu di baris berikutnya.':'Buku keberangkatan • tinta di satu baris belum kering.';
+    ledger.replaceChildren();
+    a.rows.forEach(function(row,i){
+      var btn=document.createElement('button');btn.type='button';btn.disabled=a.reading;
+      btn.dataset.depart=i;btn.textContent=row.station+'\n'+label(row);
+      if(a.rare && row===book.audit.rows[0])btn.className='red-ink';
+      btn.onclick=function(){
+        if(state.paused||state.ticket!==book||ticketCase.hidden||!book.open||book.audit!==a||a.reading)return;
+        if(row!==a.copy) {
+          book.disturbances++;state.mistakesMade++;
+          state.sanity=Math.max(0,state.sanity-9);
+          a.warning='Tinta menembus kulit. −9 tenang. ';
+          global.TrainAudio?.playGlassKnock(0);
+          if(!state.sanity)return triggerFatalScare('corpse','Baris kelima','Namamu sekarang tercetak di daftar orang hilang.','Periksa gerbong, kursi dan waktu pada salinan karbon.');
+          paintDepartures(book);
+        }else{
+          book.correction=row.station;book.audit=null;book.valid=true;book.open=false;
+          state.brakeProgress=45;
+          showBanner('“Ibu tidak pernah turun di '+row.station+'. Tarik remnya, Nak.”','safe',4);
+        }
+        updateHUD();
+      };
+      ledger.appendChild(btn);
+    });
+    var toggle=document.getElementById('carbon-copy');
+    toggle.textContent=a.reading?'Balik ke buku':'Lihat salinan karbon';
+    toggle.onclick=function(){if(state.paused||book.audit!==a)return;a.reading=!a.reading;paintDepartures(book);};
+  }
+
   function inspectTicket(index) {
     var book = state.ticket;
-    if (!book || !book.open || state.paused || ticketCase.hidden || ticketButtons[index].disabled) return;
+    if (!book || !book.open || state.paused || ticketCase.hidden || book.audit || ticketButtons[index].disabled) return;
     var last = state.carriage === 1;
     var correct = last ? book.stamps[index] === book.times[book.sequence.length] : book.seat === index;
     if (!correct) {
@@ -1234,10 +1282,10 @@
       book.error=false;
       book.sequence.push(index);
       if (book.sequence.length===3) {
-        book.valid=true;
-        book.open=false;
-        state.brakeProgress=45;
-        showBanner('cap terakhir menyatu. “sekarang, tarik remnya, Nak.”','safe',5);
+        openDepartures(book);
+        book.lastUI=null;
+        updateHUD();
+        return;
       }
     } else {
       var lines = ['nama di karcis itu nama Ibu.', 'di balik karcis, tulisan tanganmu saat kecil.', '“Ibu menunggu di lokomotif.”'];
@@ -1245,10 +1293,13 @@
       book.open=false;
       state.journey.lastTicket=index;
       state.journey.taps[index]++;
-      book.stamps.push(book.order[state.carriage/2-1]);
+      var stamp=book.order[state.carriage/2-1];
+      book.stamps.push(stamp);
+      book.records.push({coach:state.carriage,seat:seatLetters[index],time:stamp,
+        station:['Jatinegara','Manggarai','Cikini'][book.times.indexOf(stamp)]});
       state.sanity=Math.min(100,state.sanity+8);
       state.tunnelTimer+=3;
-      showBanner(lines[book.stamps.length-1]+' '+book.stamps.length+'/3 • +8 tenang','safe',3.8);
+      showBanner(book.records.at(-1).station+' '+stamp+' • '+lines[book.stamps.length-1]+' '+book.stamps.length+'/3 • +8 tenang','safe',3.8);
     }
     if (correct && global.TrainAudio) global.TrainAudio.playFocusClick(true);
     updateHUD();
@@ -1460,7 +1511,7 @@
       var j=Math.floor(Math.random()*(k+1));
       var swap=order[k]; order[k]=order[j]; order[j]=swap;
     }
-    state.ticket={ times:times, order:order, stamps:[], sequence:[], valid:false, disturbances:0 };
+    state.ticket={ records:[], times:times, order:order, stamps:[], sequence:[], valid:false, disturbances:0 };
     state.discoveredLogs = [6];
     state.transitionLock = false;
     state.transitionKind = null;
@@ -1986,6 +2037,7 @@
         dom['victory-dispatch-body'].textContent+=state.journey.yus ?
           ' Pak Yus naik dengan kaki berlumur oli. “Peluit terakhir itu bukan saya yang meniup.”':
           ' Di pos wesel, anak Pak Yus masih menunggu bapaknya pulang.';
+        if(state.ticket.correction)dom['victory-dispatch-body'].textContent+=' Salinan karbon dari '+state.ticket.correction+' kupulangkan ke loket. Petugasnya tak punya tangan.';
         if(state.journey.platform) dom['victory-dispatch-body'].textContent+=' Ibu melambaikan tangan dari peron '+state.journey.platform+'. Besoknya ada bekas lima jari di luar kaca kamarku.';
         dom['victory-dispatch-body'].textContent += ' Nama yang kembali ke daftar pagi itu — ' + state.journey.caught.join(', ') + '.';
       }
@@ -3454,6 +3506,33 @@
     g.moveTo(vpX + 6, vpY); g.lineTo(wx + ww - 16, wy + wh);
     g.stroke();
 
+    // A clerk keeps punching a ticket even after his head has vanished.
+    if(state.ticket?.audit?.rare) {
+      var shift=Math.sin(state.time*2.4);
+      g.save();
+      g.translate(76+shift*4,147);
+      g.scale(state.ticket.audit.reading?1.42:1,1);
+      g.fillStyle='#12191b';
+      g.beginPath();g.moveTo(-27,69);g.lineTo(-26,-9);g.lineTo(-10,-14);
+      g.lineTo(10,-14);g.lineTo(28,-8);g.lineTo(23,67);g.fill();
+      g.fillStyle='#926644';g.fillRect(-21,-7,10,2);g.fillRect(10,-7,10,2);
+      g.fillStyle='#b59978';g.fillRect(-8,-17,16,4);
+      g.fillStyle='#491c1d';g.fillRect(-6,-17,12,3);
+      g.fillStyle='#080b0d';g.fillRect(-17,-52+shift,33,9);g.fillRect(-19,-43+shift,39,3);
+      g.fillStyle='#977c49';g.fillRect(-15,-47+shift,29,1);
+      g.translate(0,24+Math.sin(state.time*4)*4);
+      g.fillStyle='#c4aa7c';g.fillRect(-14,-8,28,16);
+      g.fillStyle='#591419';g.fillRect(4,-4,6,6);
+      for(var side=-1;side<=1;side+=2){
+        g.save();g.translate(side*18,0);g.rotate(-side*shift*.25);
+        for(var digit=0;digit<4;digit++){
+          g.fillStyle='#806b58';g.fillRect(side<0?-4:-10,-5+digit*3,14,2);
+        }
+        g.restore();
+      }
+      g.restore();
+    }
+
     // Moving wooden sleepers
     g.strokeStyle = 'rgba(135, 152, 148, 0.3)';
     g.lineWidth = 1.5;
@@ -3563,6 +3642,7 @@
   function bindEvents() {
     window.Malam?.incident?.(function(event) {
       if (state.screen!=='game' || !state.journey || state.carriage===1) return;
+      if(event.rare)state.journey.deadClerk=true;
       state.journey.shadowUntil=state.time+(event.rare ? 3.4 : 1.8);
       state.journey.face=event.index%3;
     });

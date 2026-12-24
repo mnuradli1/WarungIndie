@@ -571,6 +571,7 @@
     state.plus=!!window.Malam?.plus;
     state.parade={active:false,done:false,caught:false,alert:0,walked:0,clock:0};
     state.chapter=window.Saksi.chapter();
+    state.passage={active:false,done:false,age:0,wrong:0,walk:0,step:0,seen:false,rare:Math.random()<.12||state.chapter.haunted};
     window.Malam?.voice?.();
     state.neighbors={index:0,visit:null,helped:0,wrong:0,last:null,recognized:'',tricked:'',
       ripple:0,phase:0,falseDoor:1+Math.floor(Math.random()*2)};
@@ -965,6 +966,7 @@
     document.getElementById('victory-title').textContent = title;
     document.getElementById('victory-desc').textContent = desc;
     document.getElementById('victory-note-head').textContent = noteHead;
+    if(state.passage?.failed)epi+=' Di peta, gang yang kulewati membentuk simpul di rumahku.';
     if(state.parade?.done)epi+=state.parade.caught?' Di bahumu ada tiga cap jempol hitam.':' Di seberang jalan, ketiga tetangga masih berbaris. Tak satu pun punya bayangan.';
     if(state.chapter?.done)epi+=state.chapter.saved?' Di halte, Laras memberikan foto yang sudah kering. Sekarang ada dua orang di dalamnya.':' Laras tinggal di dalam cermin. Sewaktu aku menjauh dari kaca, ia tidak ikut bergerak.';
     document.getElementById('victory-epilogue').textContent = epi;
@@ -1007,8 +1009,9 @@
 
   function updateHudDisplay() {
     var rem = Math.max(0, Math.round(TOTAL_DIST - state.dist));
-    hudGang.textContent = 'GANG ' + state.gang + '/' + TARGET_GANG;
-    hudDist.textContent = rem + 'm';
+    const gate=state.passage?.active?state.passage:null;
+    hudGang.textContent = gate?'LIPATAN '+(gate.step+1)+'/'+gate.signs.length:'GANG ' + state.gang + '/' + TARGET_GANG;
+    hudDist.textContent = gate?Math.max(0, Math.ceil(38-gate.age))+' dtk':rem + 'm';
     if (hudClock) {
       // Diegetic alley time creeps from 02:00 toward 04:30 as player nears Jalan Raya
       var mins = Math.floor(HA.clamp(state.dist / TOTAL_DIST, 0, 1) * 150);
@@ -1025,7 +1028,8 @@
     // Tactile sub-labels for instant feedback
     var blockedByFront = !!(state.activeFront && !state.activeFront.resolved && state.activeFront.zDist < 3.6);
     if (walkSub) {
-      walkSub.textContent = blockedByFront ? 'terhalang' : (state.walking ? 'melangkah...' : 'tahan untuk melangkah');
+      walkSub.textContent = gate ? (!gate.seen?'baca dulu':state.torchOn!==gate.signs[gate.step]?'senter salah':'tahan untuk lewat') :
+        blockedByFront ? 'terhalang' : (state.walking ? 'melangkah...' : 'tahan untuk melangkah');
     }
     if (holdSub) {
       holdSub.textContent = state.gaspLock > 0 ? 'terengah...' : (state.holdingBreath ? 'tahan...' : 'diam');
@@ -1044,7 +1048,13 @@
     btnTorch.classList.toggle('urgent', !!(huntUrgent || frontWarn) && state.torchOn);
     btnLookback.classList.toggle('wall-shift', !!frontWarn && state.activeFront.kind === 'deadend' && !state.torchOn && !huntUrgent);
 
-    if (state.lookBackBlend > 0.55) {
+    if (gate) {
+      const danger=gate.wrong>0 && state.walking&&!gate.grace&&(!gate.seen||state.torchOn!==gate.signs[gate.step]);
+      viewBadge.hidden=false;
+      viewBadge.classList.toggle('calm',!danger);
+      viewBadge.textContent=danger?'MUNDUR DALAM '+Math.ceil(6-gate.wrong)+' DTK':
+        gate.seen?'TANDA TERBACA':'BACA DARI BELAKANG';
+    } else if (state.lookBackBlend > 0.55) {
       viewBadge.textContent = state.lookBackHoldTime > 1.25 ? 'HADAP DEPAN!' : 'MENOLEH BELAKANG';
       viewBadge.classList.remove('calm');
       viewBadge.hidden = false;
@@ -1123,6 +1133,129 @@
         if(echo)face(157,60,76,.83,'kuntilanak');
       }
     };window.Saksi.start(s);
+  }
+
+  function foldingLane(dt){
+    const p=state.passage;
+    if(!p||p.done)return false;
+    if(!p.active){
+      if(state.dist<52||state.dist>79||state.route.index<1||state.activeFront||state.hitInvuln>0||state.stalkerPhase!=='tail')return false;
+      p.active=true;p.signs=Math.random()<.5?[true,false]:[false,true];
+      if(state.plus)p.signs.push(Math.random()<.5);
+      state.trailingSteps.length=0;
+      window.GangAudio.setCricketsSilent(true);
+      releaseAllInputs();
+    }
+    p.age+=dt;
+    p.grace=Math.max(0,(p.grace||0)-dt);
+    const aligned=state.torchOn===p.signs[p.step];
+    if(state.lookBackBlend>.7)p.seen=true;
+    state.walking=input.walk&&!state.lookBack&&!state.holdingBreath;
+    if(state.walking){
+      state.walkPhase+=dt*6;
+      if(p.seen&&aligned)p.walk+=dt;
+      else if(!p.grace)p.wrong+=dt;
+      if(p.walk>1.6){
+        // Don't penalise a thumb still holding JALAN as the gate changes.
+        p.step++;p.walk=0;p.seen=false;p.grace=.8;
+        window.GangAudio.playStep(true,p.step%2?1:-1);
+        if(p.step===p.signs.length)p.done=true;
+      }
+    }
+    if(!p.done&&(p.wrong>=6||p.age>38)){
+      p.done=true;p.failed=true;
+      state.dist=Math.max(42,state.dist-5);
+      state.stalkerDist=Math.max(4,state.stalkerDist-3);
+    }
+    if(p.done){
+      p.active=false;
+      updateHudDisplay();
+      window.GangAudio.setCricketsSilent(false);
+      showCaption(p.failed?'Aku kembali lima meter ke belakang. Ada napas di kerah bajuku.':'Gapura terakhir melipat ke dalam selokan. Tiga rumah ikut terlipat.',true,3.6);
+      return true;
+    }
+    const tell=p.signs[p.step]?'NYALA':'PADAM';
+    const message=state.walking&&(!p.seen||!aligned)&&!p.grace?
+      (p.seen?'Berhenti. Senternya salah. Kalau diterusin, aku bakal mundur lagi.':'Berhenti dulu. Tahan TOLEH dan baca sisi belakang gapura.'):
+      !p.seen?'Gang terlipat. TOLEH untuk membaca aturan di belakang gapura.':
+      state.lookBack?'Senter harus '+tell+'. Lepaskan TOLEH, lalu jalan.':
+      !aligned?'Atur senter sesuai tulisan tadi. TOLEH untuk melihat lagi.':'Jalan melewati gapura • '+Math.floor(p.walk/1.6*100)+'%';
+    if(message!==p.last||state.captionTimer<.2||alleyCaption.textContent!==message){p.last=message;showCaption(message,true,1.5);}
+    updateHudDisplay();
+    return true;
+  }
+
+  function drawFoldingLane(g,t,back){
+    const p=state.passage,f=p.walk/1.6;
+    g.save();g.translate(120,178);
+    for(let i=4;i>=0;i--){
+      const k=(.88+f*.86)/(1+i*.57);
+      g.save();g.scale(k,k);
+      g.rotate(Math.sin(t*.86+i*.37)*(.035+p.wrong*.009));
+      for(let j of [-1,1]){
+        g.fillStyle='#282b2a';g.fillRect(j*87-10,-97,20,210);
+        g.fillStyle='#726755';g.fillRect(j*87-8,-94,4,206);
+        for(let brick=0;brick<21;brick++){
+          g.fillStyle='#171818';g.fillRect(j*87-10,-95+brick*10,20,2);
+          g.fillStyle='#6f6354';g.fillRect(j*87-9+brick%2*5,-93+brick*10,3,7);
+        }
+      }
+      g.fillStyle='#29241f';g.fillRect(-108,-132,216,46);
+      g.fillStyle='#726352';g.fillRect(-112,-137,224,6);
+      g.fillStyle='#161918';g.fillRect(-91,-122,182,30);
+      g.textAlign='center';g.fillStyle='#eadfc5';g.font='bold 17px monospace';
+      g.fillText(back?(p.signs[p.step]?'SENTER NYALA':'SENTER PADAM'):'GANG 0'+(i+2+p.step),0,-101);
+      if(i===0){
+        // Six stained tiles mark the rewind. Cracks grow with each wrong step.
+        for(let tile=0;tile<6;tile++){
+          const lost=p.wrong>tile;
+          g.fillStyle=lost?'#b14e39':'#ae9f78';
+          g.fillRect(-60+tile*21,-91,15,3);
+          if(lost){
+            const x=-55+tile*21;
+            g.strokeStyle='#90412f';g.lineWidth=1.3;g.beginPath();g.moveTo(x,-88);
+            g.lineTo(x+2,-84);g.lineTo(x-1,-80);g.lineTo(x,-79+Math.min(1,p.wrong-tile)*14);g.stroke();
+          }
+        }
+      }
+      g.restore();
+    }
+    if(back){
+      g.globalAlpha=.83;g.translate(0,29+Math.sin(t*2)*4);
+      g.rotate(Math.sin(t*.7)*.24);
+      let size=75+p.wrong*9;
+      const gown=g.createLinearGradient(-38,0,38,0);
+      gown.addColorStop(0,'#302c2b');gown.addColorStop(.5,'#8f806e');gown.addColorStop(1,'#151717');
+      g.fillStyle=gown;g.beginPath();g.moveTo(-37,40);g.quadraticCurveTo(0,15,36,40);g.lineTo(46,151);g.lineTo(-48,150);g.fill();
+      for(let k=-6;k<=6;k++){
+        g.strokeStyle=k%2?'#312b2978':'#a9a89741';g.lineWidth=3;
+        g.beginPath();g.moveTo(k*4,46);g.lineTo(k*6+Math.sin(t*4+k)*4,153);g.stroke();
+      }
+      g.drawImage(HA.bakePortrait(p.rare?'kuntilanak':'old_woman',Math.floor(t*3)%2),-size/2,-size*.7,size,size*1.36);
+      for(let j of [-1,1]){
+        g.save();g.scale(j,1);g.lineCap='round';
+        const lift=Math.sin(t*1.52+j)*4,reach=68+Math.sin(t*1.23+j)*3;
+        const wrist=-20+lift,elbow=52+lift*.6;
+        // Frayed sleeves hang below the elbows while the hands cling to the arch.
+        const sleeve=g.createLinearGradient(22,38,50,69);
+        sleeve.addColorStop(0,'#948679');sleeve.addColorStop(.45,'#675d52');sleeve.addColorStop(1,'#1a1715');
+        g.fillStyle=sleeve;g.beginPath();g.moveTo(17,35);g.quadraticCurveTo(39,30,58,elbow-5);
+        g.lineTo(48,elbow+18);g.lineTo(34,elbow+8);g.lineTo(28,elbow+13);g.fill();
+        for(const [width,color,offset] of [[11,'#28221f',0],[8,'#73604f',0],[2,'#b9a384',-2]]){
+          g.lineWidth=width;g.strokeStyle=color;g.beginPath();g.moveTo(51+offset,elbow);
+          g.quadraticCurveTo(59+offset,31,reach+offset,wrist);g.stroke();
+        }
+        g.fillStyle='#77614e';g.beginPath();g.ellipse(reach,wrist,5,8,.2,0,Math.PI*2);g.fill();
+        for(let finger=0;finger<5;finger++){
+          const x=reach-6+finger*3, y=wrist-12+Math.abs(2-finger)*2, curl=Math.sin(t*3+finger+j)*3;
+          g.lineWidth=2.6;g.strokeStyle='#a58c70';g.beginPath();g.moveTo(x,wrist-2);
+          g.lineTo(x+3,y);g.lineTo(x+curl,y-5);g.stroke();
+          g.strokeStyle='#312825';g.lineWidth=1;g.lineTo(x-2+curl,y-7);g.stroke();
+        }
+        g.restore();
+      }
+    }
+    g.restore();
   }
 
   function updateParade(dt){
@@ -1269,6 +1402,7 @@
       state.breath = Math.min(100, state.breath + dt * 26);
     }
 
+    if(foldingLane(dt))return;
     updateParade(dt);
     if(state.mode!=='playing')return;
     // Walking forward (cannot walk while looking back or holding breath)
@@ -1453,7 +1587,7 @@
       state.fakeCat = { zDist: 9.5, x: -0.95, vx: 1.55 };
       window.GangAudio.playCatSplash(-0.4);
       addRunTimeout(function () {
-        if (state.mode === 'playing') showCaption('cuma kucing liar lewat genangan.', false, 2.5);
+        if (state.mode === 'playing'&&!state.passage?.active&&!state.parade?.active) showCaption('cuma kucing liar lewat genangan.', false, 2.5);
       }, 650);
     }
   }
@@ -1703,6 +1837,10 @@
     }
     var vpX = W * 0.5 - state.panX * 28 + bobX + turnSwing;
     var vpY = H * 0.44 + bobY;
+    if(state.passage?.active){
+      vpX+=Math.sin(t*1.1)*22;
+      vpY+=Math.cos(t*1.4+state.passage.walk*2)*16;
+    }
 
     var dawnAmt = HA.clamp((state.dist - 122) / 38, 0, 1);
     if (lookingBack) dawnAmt *= 0.25;
@@ -2454,7 +2592,9 @@
     }
 
     // C. THE STALKER BEHIND YOU (visible when holding TOLEH BELAKANG!)
-    if(state.parade?.active){
+    if(state.passage?.active){
+      drawFoldingLane(sctx,t,lookingBack);
+    }else if(state.parade?.active){
       drawSilentNeighbors(sctx,t,lookingBack);
     }else if (lookingBack && state.mode !== 'start') {
       var sDist = (state.stalkerPhase === 'hunt_pass' || state.stalkerPhase === 'hunt_warn')
@@ -2586,7 +2726,7 @@
       beamCy: beamCy,
       beamRadius: state.torchOn ? 148 : 96,
       beamPower: beamPower,
-      ambient: state.parade?.active?Math.max(.73,ambient):ambient,
+      ambient: state.parade?.active||state.passage?.active?Math.max(.73,ambient):ambient,
       flash: state.lightning,
       darkBlind: state.darkBlind,
       panic: tens,

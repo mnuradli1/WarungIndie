@@ -375,7 +375,8 @@
     var xDist=tables.x, vignette=tables.v;
     for(var xx=0;xx<W;xx++) xDist[xx]=(xx-beamCx)*(xx-beamCx)*invRadiusSq*2800;
     var grainScale=((mode==='nvg'?14:8)+panic*10)/256;
-    if (reducedMotion && reducedMotion.matches) {
+    if(global.NightOptions?.dim)flash=Math.min(.16,flash);
+    if (global.NightOptions?.still || (reducedMotion && reducedMotion.matches)) {
       chromaShift = 0;
       flash = Math.min(flash, 0.32);
       grainSeed = 0;
@@ -385,9 +386,15 @@
     // At 30 Hz shade small spans with one light sample. Keep every source
     // pixel, so small print, wires and item highlights retain their outlines.
     var economy=global.Malam?.fps===30 && mode!=='nvg' && chromaShift<2;
+    var halfPass=economy && global.Malam?.lowResolution && !eyeClosePx;
     var warm=mode==='candle',crt=mode==='crt';
 
     for (var py = 0; py < H; py++) {
+      // Keep thin emissive marks and puzzle readouts at their native resolution.
+      if(halfPass && py%2===1 && (!lights || !emissiveBoxes.some(box=>py>=box.y&&py<=box.y+box.h+1))){
+        dstData.copyWithin(py*W*4,(py-1)*W*4,py*W*4);
+        continue;
+      }
       var inLid = eyeClosePx > 1 && (py < eyeClosePx || py > H - eyeClosePx);
       var lidEdge = Math.min(py - eyeClosePx, (H - eyeClosePx) - py);
       var lidFade = inLid ? 0 : (eyeClosePx > 1 && lidEdge < 20 ? lidEdge / 20 : 1.0);
@@ -618,7 +625,8 @@
   }
   if(encounter)global.addEventListener('load',prepareFaces,{once:true});
   function capture(c, W, H, kind, time, still, cause) {
-    var t = still ? 0.54 : time;
+    var variant=global.Malam?.scareTake||0;
+    var t = still ? 0.54 : time+(variant===1?-.085:variant===2?.062:0)*Math.sin(time*Math.PI);
     var k = encounter, i, x, y;
     function ease(a,b) { return smoothstep(a,b,t); }
     function rect(x,y,w,h,color) { c.fillStyle=color; c.fillRect(x,y,w,h); }
@@ -640,6 +648,8 @@
         var pressure=.16*rush-.085*release-.046*pull;
         width*=1+pressure;
         angle+=((k%2)?1:-1)*(.043*pull-.115*rush+.081*release);
+        if(variant===2){angle+=.17*(1-release);x+=(1-rush)*width*.12}
+        if(variant===1)y-=width*.065*(1-rush);
         y+=width*.025*(2*rush-pull-release);
       }
       c.save(); c.translate(x,y); c.rotate(angle);
@@ -940,7 +950,7 @@
     global.Malam?.hit?.();
     var t = clamp(progress01 || 0, 0, 1);
     if (encounter >= 1 && encounter <= 16) {
-      capture(ctx, W, H, archetype, t, global.NightOptions?.gentle || (reducedMotion && reducedMotion.matches),cause);
+      capture(ctx, W, H, archetype, t, global.NightOptions?.gentle || global.NightOptions?.still || (reducedMotion && reducedMotion.matches),cause);
       if(global.NightOptions?.gentle){
         ctx.save();ctx.fillStyle='rgba(5,6,8,.53)';ctx.fillRect(0,0,W,H);ctx.restore();
       }

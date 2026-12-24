@@ -477,11 +477,15 @@ html, body {
 }
 
 #btn-gear { flex-direction:column; gap:2px; font-size:12px; padding:0; letter-spacing:.5px; color:#e6c38c; }
+#btn-brake{flex-direction:column;font-size:11px;gap:2px;padding:0;background:linear-gradient(to top,#75261e var(--heat,0%),#202422 var(--heat,0%));touch-action:none}
+#btn-brake small{font-size:10px}
+#btn-brake.warning{border-color:#ffba6e;color:#fed49c}
+#btn-brake[aria-pressed=true]{box-shadow:inset 0 0 0 2px #fcba63}
 #gear-tip { font-size:10px; }
 #btn-gear.hot { color:#ffe0cf; background:#632822; }
 .steer-row {
   display: grid;
-  grid-template-columns: 1fr 1.05fr 1fr;
+  grid-template-columns: 1fr 1.14fr 1fr 1fr;
   gap: 8px;
 }
 

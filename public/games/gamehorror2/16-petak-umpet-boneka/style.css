@@ -404,6 +404,10 @@ html, body {
 #spools button[aria-pressed="false"] {border-color:#57706b;background:#182626;color:#c9e7db}
 .room-caption.sewing {bottom:calc(286px + env(safe-area-inset-bottom, 0px))}
 @media(max-height:680px){.room-caption.sewing {bottom:calc(260px + env(safe-area-inset-bottom, 0px))}}
+#footprint {min-height:40px;cursor:pointer;padding:4px 6px;border:1px solid #6c817f;background:#162125ed;color:#d4e2db;font:11px/1.25 var(--mono)}
+#footprint:disabled{color:#c8a298;border-color:#6c4440;background:#211115ed}
+.room-deck:has(#loom:not([hidden])) #footprint{display:none}
+.room-caption:has(~.room-deck #footprint:not([hidden])):not(.sewing){margin-bottom:43px}
 .room-nav {
   display: flex;
   gap: 6px;

@@ -301,9 +301,9 @@ const ambience = (() => {
         src.buffer = buf;
         const eq = ctx.createBiquadFilter();
         eq.type = "highpass";
-        eq.frequency.value = radio ? 270 : 85;
+        eq.frequency.value = radio ? 145 : 85;
         const air = ctx.createBiquadFilter();
-        air.frequency.value = radio ? 4100 : 9800;
+        air.frequency.value = radio ? 5900 : 9800;
         src.connect(eq).connect(air).connect(master);
         src.onended = () => {
           if (epoch !== voiceEpoch) return;

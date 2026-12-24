@@ -1224,3 +1224,22 @@ button:focus-visible {
  #status {bottom: max(2%, env(safe-area-inset-bottom));}
  #touch #stance17 {bottom: calc(max(5.8%, env(safe-area-inset-bottom)) + 10px);}
 }
+
+#hud #task,#hud #track {pointer-events:auto;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(36vw,300px)}
+#hud #waypoint {top:40%;transform:translate(-50%,-50%);border-bottom:2px solid currentColor;color:#ffd384;background:#0a1315cd;font: bold 12px/1.7 monospace;padding:0 6px;white-space:nowrap;letter-spacing:.02em}
+#hud #waypoint.turn {color:#94e7cb}
+@media(max-width:700px){
+ #hud #task,#hud #track {max-width:calc(92vw - 142px);letter-spacing:0;font-size:clamp(9px,2.8vw,11px)}
+ #hud #waypoint {font-size:10px;padding:0 3px}
+}
+@media(max-height:510px){ #hud #task,#hud #track {max-width:calc(92vw - 236px)} }
+#hud #task,#hud #track{
+ background:linear-gradient(90deg,#061011db,#06101199 84%,transparent);
+ border-left:2px solid #d7a668;
+ box-sizing:border-box;padding:0 9px;
+ min-width:min(180px,46vw);
+}
+#hud #track{line-height:1.75}
+#hud #task b{color:#ffc789}
+@media(min-width:701px){#hud #task,#hud #track{min-width:215px}}
+@media(max-width:360px){#hud #task,#hud #track{min-width:0;width:calc(92vw - 142px);padding:0 4px}}

@@ -115,6 +115,11 @@
           <button type="button" id="ticket-open" aria-expanded="false" aria-controls="ticket-tray">Karcis Ibu</button>
           <div id="ticket-tray" hidden>
             <p id="ticket-hint" aria-live="polite"></p>
+            <section id="departures" hidden>
+              <div id="dispatch-slip"></div>
+              <div id="dispatch-ledger"></div>
+              <button type="button" id="carbon-copy">Lihat salinan karbon</button>
+            </section>
             <div class="ticket-slots">
               <button type="button" data-tear="0">A</button>
               <button type="button" data-tear="1">B</button>
@@ -270,6 +275,9 @@
   <script src="../shared/warungindie-sdk.js" defer></script>
   <script src="audio.js" defer></script>
   <script src="../shared/equipment.js" defer></script>
+  <script src="../shared/audio/patrol.js" defer></script>
+  <script src="../shared/audio/relay3.js" defer></script>
+  <script src="../shared/patrol.js" defer></script>
   <script src="../shared/events.js" data-title="11" defer></script>
   <script src="game.js" defer></script>
   <script src="../shared/horror-share.js" defer></script>

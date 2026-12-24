@@ -917,7 +917,130 @@
   });
   // The two empty beds have their own legal paths through the same tile grid.
   // A brake locks one permanently. If it reaches the player, the nurse hears it.
+  // Emergency distribution board. The nurse can copy a name or a reading,
+  // never both the current wrist stamp and the changing trace.
+  var dispatch=document.getElementById('dispatch');
+  var bandList=document.getElementById('dispatch-list'),bandRule=document.getElementById('dispatch-rule');
+  var bandText=document.getElementById('dispatch-line'),bandGo=document.getElementById('dispatch-go');
+  var bandScreen=dispatch.querySelector('canvas').getContext('2d');
+  dispatch.addEventListener('cancel',function(e){e.preventDefault();});
+  window.addEventListener('keydown',function(e){
+    if(!dispatch.open)return;
+    e.stopImmediatePropagation();
+    if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+    if(/^[123]$/.test(e.key)){
+      e.preventDefault();
+      bandList.children[+e.key-1].click();
+    }
+  },true);
+  function beginDispatch(){
+    var tr=player.triage;
+    releaseHeldInputs();
+    var n=runFusesDone===1;
+    var stamp=String(Math.floor(20+Math.random()*55));
+    var names=n?['Dewi','Reno','Iwan']:['Yati','Bram','Elok'];
+    var offset=Math.floor(Math.random()*3);
+    tr.rows=names.map(function(name,i){
+      var role=(i+offset)%3;
+      return {name:name,bed:i+(n?4:11),stamp:role===2?String(Number(stamp)+1):stamp,
+        fake:role===2,urgent:role===0,value:role===0?(n?2:7):role===1?(n?5:3):(n?1:9),seen:false};
+    });
+    tr.index=-1;tr.limit=monster.nightmare?16:player.plus?22:28;tr.remaining=tr.limit;
+    tr.session++;tr.pending=false;tr.glare=0;tr.sec=0;
+    bandRule.textContent='Stempel malam ini '+stamp+'. '+(n?'Baca daya cadangan. Kirim ranjang ke angka terendah.':'Baca tekanan pintu. Utamakan angka tertinggi.')+' Abaikan stempel palsu.';
+    bandList.replaceChildren();
+    tr.rows.forEach(function(row,i){
+      var button=document.createElement('button');button.type='button';
+      button.dataset.patient=i;button.textContent='R'+row.bed+' · '+row.name+' · periksa';
+      button.setAttribute('aria-pressed','false');
+      button.setAttribute('aria-keyshortcuts',String(i+1));
+      button.onclick=function(){
+        tr.index=i;row.seen=true;
+        for(var j=0;j<3;j++){
+          bandList.children[j].classList.toggle('chosen',i===j);
+          bandList.children[j].setAttribute('aria-pressed',String(i===j));
+        }
+        button.textContent='R'+row.bed+' · '+row.name+' · '+row.stamp+' · '+row.value+' unit';
+        bandText.textContent=row.fake?'“Boleh pakai gelangmu sebentar?” Suaranya sama persis dengan suaramu.':
+          row.urgent?(n?'“Lampunya sudah berkedip, Sus.”':'“Saya dorong dari dalam, kok pintunya malah menekuk?”'):'“Tolong cek kamar sebelah dulu.”';
+        if(row.fake)tr.glare=tr.rare?3:1.25;
+        bandGo.textContent='Kirim ke '+row.name+' · R'+row.bed;
+      };
+      bandList.append(button);
+    });
+    bandText.textContent='Ketuk baris atau tekan 1–3 untuk memeriksa gelang. Cocokkan stempelnya sebelum mengirim ranjang.';
+    bandGo.textContent='Abaikan panggilan';
+    dispatch.showModal();
+    monitorDispatch(0);
+  }
+  function finishDispatch(timeout){
+    if(!dispatch.open)return;
+    var tr=player.triage, row=timeout?null:tr.rows[tr.index];
+    dispatch.close();
+    if(row?.urgent){
+      tr.saved.push(row.name);player.insulators++;sightJackHeat=0;
+      monster.stunnedFor=Math.max(monster.stunnedFor,1.9);
+      window.HospitalAudio.playPagingChime();
+      showToast(row.name+' dibawa turun. Petugas meninggalkan isolasi. Suster mengikutinya sebentar.',false,4);
+    }else{
+      tr.missed++;player.drag=1.2;monster.linkSenseBoost=3;
+      alertMonsterAt(player.x,player.y,false);
+      window.HospitalAudio.playGurneySqueak(.62);
+      var urgent=tr.rows.find(r=>r.urgent);
+      showToast(row?.fake?'Stempel palsu. Ranjang kembali membawa Suster. Ia mengenal suaramu.':
+        (timeout?'Waktu habis. ':'')+'R'+urgent.bed+' butuh ranjang lebih dulu. Alarm membocorkan posisimu.',true,4);
+    }
+  }
+  bandGo.addEventListener('click',function(){finishDispatch(false);});
+  function monitorDispatch(dt){
+    var tr=player.triage;
+    tr.remaining-=dt;tr.glare=Math.max(0,tr.glare-dt);
+    if(tr.remaining<=0){finishDispatch(true);return;}
+    var sec=Math.ceil(tr.remaining);
+    if(sec!==tr.sec){
+      tr.sec=sec;
+      dispatch.classList.toggle('last-call',sec<=5);
+      document.getElementById('dispatch-lamp').textContent='TRIASE '+tr.session+'/2  ·  '+sec+' DETIK';
+    }
+    var c=bandScreen,t=tr.limit-tr.remaining;
+    c.fillStyle='#04110d';c.fillRect(0,0,308,100);
+    c.fillStyle='#143124';
+    for(var x=0;x<308;x+=12)c.fillRect(x,0,1,100);
+    for(var y=0;y<100;y+=12)c.fillRect(0,y,308,1);
+    for(var i=0;i<3;i++){
+      var row=tr.rows[i];
+      var selected=tr.index===i;
+      c.font='bold 11px monospace';c.fillStyle=selected?'#fff0bd':'#a1cead';
+      c.fillText('R'+row.bed,4,22+31*i);
+      if(row.seen)c.fillText('#'+row.stamp,281,22+31*i);
+      c.beginPath();c.strokeStyle=selected?'#e4d19c':'#5e966d';c.lineWidth=1.4;
+      for(var j=30;j<=275;j+=2){
+        // The counterfeit wristband sends a reversed trace back to the station.
+        var beat=(j+((t*(row.urgent?77:49))%360)*(row.fake?-1:1)+360+i*12)%72;
+        var yy=19+31*i+(row.seen?Math.sin(beat*.36)*Math.exp(-Math.pow(beat-20,2)/73)*(row.fake?-13:13):Math.sin(j*.25+t)*1.5);
+        c.lineTo(j,yy);
+      }
+      c.stroke();
+    }
+    if(tr.glare>0){
+      c.save();c.globalAlpha=Math.min(.88,tr.glare*2);
+      c.translate(154+Math.sin(t*6)*28,48);c.rotate(.27*Math.cos(t*6));
+      c.fillStyle='#0a0d0c';c.beginPath();c.ellipse(0,4,37,55,0,0,6.3);c.fill();
+      c.strokeStyle='#adbc99';
+      for(var k=0;k<25;k++){
+        var ix=k-12;
+        c.beginPath();c.moveTo(ix*1.6,-22-Math.abs(ix));c.lineTo(ix*2.5,-7);
+        c.lineTo(ix*1.8,18+Math.sin(k*2.4+t)*7);c.lineTo(ix*1.4,30+Math.cos(k)*3);c.stroke();
+      }
+      c.fillStyle='#080907';c.fillRect(-24,-9,48,10);
+      c.fillStyle='#efebd5';c.fillRect(-13,-6,4,2);c.fillRect(11,-5,4,2);
+      c.restore();
+    }
+    c.fillStyle=sec<=5?'#ff967e':'#b7c998';c.fillRect(0,97,308*tr.remaining/tr.limit,3);
+  }
   function resetWard(){
+    if(dispatch.open)dispatch.close();
+    player.triage={saved:[],missed:0,session:0,rare:Math.random()<.16};
     player.wardBeds=[[4,10],[10,5]].map(function(cr,i){
       return {x:(cr[0]+.5)*TILE,y:(cr[1]+.5)*TILE,angle:Math.PI,number:i+1,
         go:i?9:1.7,locked:false,hit:false,turn:0,repath:0,path:[],warning:false};
@@ -1326,6 +1449,8 @@
     }
     if(monster.evaded)vNoteBody+=' Di rekaman terakhir dia masih mengawasi tikungan tempatmu menghilang.';
     else if(monster.feints)vNoteBody+=' Di setiap foto dia membelakangimu. Matanya terlihat di kaca lemari obat.';
+    if(player.triage?.saved.length)vNoteBody+=' Di lobi, '+player.triage.saved.join(' dan ')+' masih menyimpan gelang yang kau periksa.';
+    if(player.triage?.missed)vNoteBody+=' Di radio masih ada '+player.triage.missed+' panggilan yang tak pernah dijawab.';
     vNoteBody+=chapter.result;
     if(player.braked)vNoteBody+=' Gelang itu milik pasien bayinya Ibu. Tanggalnya sama dengan tanggal lahirmu.';
     else if(player.collisions)vNoteBody+=' Saat pintu terbuka, suara roda masih mengikutimu.';
@@ -1719,6 +1844,7 @@
         if (f.progress >= 1) {
           f.fixed = true;
           runFusesDone++;
+          if(runFusesDone<=2)player.triage.pending=true;
           player.reverseCharge = true;
           var insulated = player.insulators > 0;
           if (insulated) player.insulators--;
@@ -3117,6 +3243,15 @@
     }
   });
   function loop(now) {
+    if(dispatch.open){
+      var passed=Math.min(.05,Math.max(0,(now-lastFrameTime)/1000));
+      lastFrameTime=now;
+      if(!document.hidden&&mode==='playing')monitorDispatch(passed);
+      rafId=requestAnimationFrame(loop);return;
+    }
+    if(mode==='playing'&&player.triage&&player.triage.pending){
+      beginDispatch();rafId=requestAnimationFrame(loop);return;
+    }
     if(chapter.active||chapter.cut&&!chapter.done&&(mode==='playing'&&fuses.some(f=>f.fixed)&&!isSightJackHeld)){
       if(!chapter.active){releaseHeldInputs();chapter.enter();}
       rafId = requestAnimationFrame(loop);return;

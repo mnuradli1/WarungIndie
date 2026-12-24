@@ -74,6 +74,14 @@
       <!-- ==================== LOWER CONSOLE & CALLER DECK (gameplay only) ==================== -->
       <div id="console-deck" class="console-deck" hidden>
 
+        <section id="spectrum" hidden aria-label="Spektrogram gangguan">
+          <strong id="band-clock"></strong>
+          <canvas id="band-map" width="288" height="99" aria-label="Garis berdenyut menandai suara, garis tetap menandai gangguan"></canvas>
+          <div id="band-tip"></div>
+          <label for="notch">Saring <output id="band-read"></output></label>
+          <input id="notch" type="range" min="100" max="900" step="10" value="500">
+          <div class="band-buttons"><button type="button" id="band-minus">−10 Hz</button><button id="band-lock" type="button">Kunci pita</button><button id="band-plus" type="button">+10 Hz</button></div>
+        </section>
         <section id="spill" hidden aria-label="Klinik Bukit">
           <strong id="spill-time"></strong>
           <p id="spill-story" aria-live="polite"></p>
@@ -298,6 +306,9 @@
   <script src="../shared/horror-artisanal.js" data-encounter="12" defer></script>
   <script src="audio.js" defer></script>
   <script src="../shared/equipment.js" defer></script>
+  <script src="../shared/audio/patrol.js" defer></script>
+  <script src="../shared/audio/relay0.js" defer></script>
+  <script src="../shared/patrol.js" defer></script>
   <script src="../shared/events.js" data-title="12" defer></script>
   <script src="game.js" defer></script>
   <script src="../shared/horror-share.js" defer></script>

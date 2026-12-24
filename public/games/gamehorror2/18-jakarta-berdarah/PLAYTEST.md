@@ -1,3 +1,40 @@
+# Jakarta Berdarah 5.5 · Mode Cerita
+
+24 Desember 2026. Lima profil layar di Chrome dengan SwiftShader dan jaringan dinonaktifkan lulus `node tests/escape.cjs`. Termasuk pengujian BBM, lingkungan, warga, dan 35 pemeriksaan per profil di `tests/story.cjs`. Uji memakai posisi tetap tanpa bot kampanye atau bantuan bidik. Belum mencakup permainan utuh sampai tamat atau pengukuran FPS perangkat fisik.
+
+- [Pembukaan](tests/misi-5.5.jpg) dan [panah jalan](tests/panah-5.5.jpg) diuji dari menu. Semua sebelas tujuan cerita dapat dicapai dari lokasi awal tiap misi. Pencarian jalur untuk Dini, Iwan dan Bu Yati kini mencapai posisi di dalam jarak interaksi meski sel terdekat dengan warga terhalang perabot.
+- Diperiksa peralihan Jejak dan cerita, hitungan pertahanan di dalam dan di luar zona, jeda saat listrik mati, pemulihan panel dan sasaran [tiga garis di Harmoni](tests/tujuan-5.5.jpg). Termasuk pengambilan barang, peringatan ketiga bos, kembali ke konsol, jalur siaran ganda, evakuasi dan pergantian babak.
+- Uji antarmuka tambahan memakai HTML portabel di desktop dan HP tegak serta versi sumber di HP lanskap. Membuka rincian dengan L atau sentuhan, memasuki [babak kedua](tests/babak-5.5.jpg), memilih Jejak Dini lalu kembali ke cerita, serta melanjutkan checkpoint yang sama di Pasar Baru.
+
+| Profil, adegan 18 zombie di titik awal | Panggilan gambar 5.4 → 5.5 | Segitiga 5.4 → 5.5 |
+| --- | ---: | ---: |
+| Desktop 1366 × 768 | 127 → 128 | 96.913 → 96.921 |
+| HP 390 × 844 | 99 → 100 | 65.213 → 65.201 |
+| HP 844 × 390 | 112 → 113 | 70.355 → 70.363 |
+| Tablet 1024 × 768 | 110 → 111 | 70.309 → 70.317 |
+| Tablet 768 × 1024 | 108 → 109 | 70.277 → 70.285 |
+
+Versi portabel bertambah dari 3.677.548 ke 3.708.826 byte (+0,85%). Panah jalan memakai satu panggilan gambar saat aktif. Jumlah segitiga adegan juga dipengaruhi fase kedipan lampu simpang.
+
+# Jakarta Berdarah 5.4 · Posko 04
+
+24 Desember 2026. Chrome dengan WebGL SwiftShader, tanpa jaringan. Lima profil layar lulus pengujian HTML portabel lewat `node tests/escape.cjs`, termasuk skenario BBM dan 32 pemeriksaan interaksi baru per profil di `tests/shops.cjs`. Tes terpisah membuka pintu dengan G pada versi portabel desktop dan ketukan pada versi sumber HP lanskap. Kedua versi berhasil memilih rute Dini di Jejak.
+
+- Semua 140 gedung masih terjangkau. Uji di bengkel memeriksa tabrakan, garis tembak, pembaruan rute saat pintu dibuka dan ditutup, serta pembatalan saat pemain atau zombie di ambang pintu.
+- Diuji pecahnya kaca karena peluru, tebasan, ledakan dan aksi jarak dekat. Peluru yang mengenai zombie di depan kaca berhenti pada zombie. Pecahan hilang sesudah efek selesai.
+- Diuji pengambilan sekali saja di [warteg](tests/warteg-5.4.jpg) dan [apotek](tests/apotek-5.4.jpg), tas penuh, pemakaian bekal, checkpoint, permainan baru dan kompatibilitas data lama.
+- [Dini](tests/dini-5.4.jpg) mengikuti pemain dari bengkel melalui pintu terbuka ke [Posko 04](tests/posko-5.4.jpg) dengan posisi pemain ditetapkan per segmen. Diuji berhenti saat terancam atau tertinggal, syarat tiga detik di posko, hadiah dan status setelah memuat ulang. Untuk Iwan dan Bu Yati, uji rekrutmen dan penyelesaian memakai posisi tetap di toko dan posko. Belum menguji seluruh rute mereka atau menamatkan kampanye pada versi ini.
+
+| Profil, adegan 18 zombie di titik awal | Panggilan gambar 5.3 → 5.4 | Segitiga 5.3 → 5.4 |
+| --- | ---: | ---: |
+| Desktop 1366 × 768 | 124 → 127 | 96.889 → 96.913 |
+| HP 390 × 844 | 96 → 99 | 65.181 → 65.213 |
+| HP 844 × 390 | 109 → 112 | 70.307 → 70.355 |
+| Tablet 1024 × 768 | 107 → 110 | 70.297 → 70.309 |
+| Tablet 768 × 1024 | 105 → 108 | 70.265 → 70.277 |
+
+Ukuran HTML portabel naik dari 3.649.673 ke 3.677.548 byte (+0,76%). Angka render mewakili satu arah pandang. Belum mengukur FPS di HP atau tablet fisik.
+
 # Jakarta Berdarah 5.3 · Hujan di Sudirman
 
 24 Desember 2026. Chrome dengan WebGL SwiftShader di desktop, jaringan dinonaktifkan. Lima profil layar lulus `node tests/escape.cjs`, termasuk `tests/fuel.cjs`. Pengujian memakai skenario tetap dan input dasar, tanpa bot kampanye atau bantuan bidik. Belum mencakup satu perjalanan penuh atau pengukuran FPS pada perangkat fisik.

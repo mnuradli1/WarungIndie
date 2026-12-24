@@ -1491,7 +1491,7 @@ meter::-webkit-meter-optimum-value {
 }
 
 #waypoint.relay {
-  color: #7cffdf;
+  color: #ffcf67;
 }
 #hud.inCloset #vents:before {
   content: "";
@@ -1526,6 +1526,383 @@ meter::-webkit-meter-optimum-value {
     top: calc(50% - 46px);
   }
 }
+
+/* Keep the shared interaction button clear of Jump and the movement pad. */
+@media (orientation: portrait) {
+  .mobile #hud #inspect {
+    bottom: 37%;
+    min-height: 44px;
+    max-width: 52vw;
+    font-size: 11px;
+  }
+}
+
+/* Field briefing, usable before WebGL has been initialized. */
+article:has(.storySheet) {
+  width: min(874px, 94vw);
+  max-height: 94dvh;
+  background: linear-gradient(125deg, #182325fa, #0a1012 66%);
+  padding: clamp(20px, 3.7vh, 36px);
+  border-color: #5677767d;
+}
+article:has(.storySheet) #panel > small {
+  color: #fd6755;
+  letter-spacing: 0.17em;
+}
+article:has(.storySheet) h2 {
+  font-size: clamp(30px, 5.7vh, 49px);
+  margin: 6px 0 14px;
+}
+.storySteps {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 23px;
+}
+.storySteps i {
+  display: block;
+  flex: 1;
+  height: 4px;
+  background: #344347;
+}
+.storySteps .now {
+  background: #ffca60;
+  box-shadow: 0 0 8px #ffac385c;
+}
+.storySteps .done {
+  background: #5eccac;
+}
+.storySteps i:nth-child(3),
+.storySteps i:nth-child(7) {
+  margin-right: 10px;
+}
+.storyCols {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 26px;
+  align-items: center;
+}
+.storyText h3 {
+  font: 400 clamp(22px, 3.8vh, 32px)/1.17 Anton;
+  text-transform: uppercase;
+  margin: 9px 0;
+}
+.storyText p {
+  margin: 6px 0 0;
+  font:
+    15px/1.38 Arial,
+    sans-serif;
+  color: #d0dad7;
+}
+.chapterLine,
+.nextStep small,
+.planKey,
+.storyTotal,
+.archive summary,
+.leadLabel {
+  font: 600 12px/1.35 Mono;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+.chapterLine {
+  color: #9bcac2;
+}
+.nextStep {
+  margin: 18px 0 0;
+  border-left: 3px solid #f9bc4b;
+  padding: 1px 12px 2px 15px;
+  background: linear-gradient(90deg, #ffd54c0b, transparent);
+}
+.nextStep small {
+  color: #f7c46c;
+  display: block;
+}
+.nextStep b {
+  display: block;
+  font: 700 23px/1.12 Barlow;
+  text-transform: uppercase;
+  margin: 4px 0;
+}
+.storyText .diversion {
+  color: #78edcf;
+  font-size: 13px;
+  margin-top: 9px;
+}
+.mapBox {
+  border: 1px solid #425858;
+  background: #091215;
+  align-self: center;
+}
+#plan {
+  width: 100%;
+  height: auto;
+}
+.planKey {
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  color: #ffd071;
+  align-items: center;
+  border-top: 1px solid #374945;
+}
+.planKey b {
+  color: #f5f0d8;
+  white-space: nowrap;
+}
+.storyActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  border-top: 1px solid #345055;
+  margin-top: 22px;
+  padding-top: 17px;
+}
+#panel .storyActions button {
+  margin: 0;
+  padding: 0 14px;
+  width: auto;
+  font-size: 17px;
+  border: 1px solid #415352;
+  letter-spacing: 0.045em;
+}
+#panel .storyActions .primary {
+  font-size: 22px;
+  min-width: min(32vw, 255px);
+  height: 52px;
+  padding: 0 25px 0 20px;
+  border: 0;
+  margin-left: auto;
+}
+#panel #toMain {
+  color: #ffce6f;
+  border-color: #daa14789;
+}
+.storyTotal,
+.archive {
+  color: #a5baba;
+}
+.archive {
+  margin-top: 12px;
+  font-size: 16px;
+}
+.archive summary {
+  cursor: pointer;
+  color: #70d6b6;
+}
+.archive div {
+  padding: 7px 0;
+  border-bottom: 1px solid #ffffff15;
+}
+.archive b {
+  color: #faf6e8;
+}
+#hud #mission {
+  display: block;
+  text-align: left;
+  pointer-events: auto;
+  letter-spacing: 0.018em;
+  line-height: 1;
+  max-width: 42vw;
+  text-shadow:
+    1px 2px 3px #000,
+    0 1px 10px #000;
+}
+#mission small {
+  display: block;
+  letter-spacing: 0.045em;
+  line-height: 1.4;
+}
+#mission.secondary small,
+#waypoint.detour {
+  color: #79ffdb;
+}
+#waypoint.bend:not(.detour) {
+  color: #ffce6b;
+}
+#mission strong {
+  margin-top: 2px;
+}
+#panel .dossier button.mainLead {
+  border-color: #f6bd60b0;
+  background: #ffb63e0e;
+}
+#panel .mainLead span,
+.mainLead b {
+  color: #ffca68;
+}
+.leadLabel {
+  color: #8bcbbb;
+  margin: 18px 0 4px;
+}
+@media (orientation: portrait) {
+  #hud #mission {
+    max-width: calc(100vw - var(--map) - 2 * var(--pad) - 71px);
+  }
+}
+@media (max-width: 650px) {
+  .storyCols {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  #plan {
+    height: clamp(130px, 22vh, 203px);
+    object-fit: contain;
+  }
+  article:has(.storySheet) {
+    padding: 20px 23px;
+  }
+  article:has(.storySheet) h2 {
+    font-size: clamp(28px, 4.25vh, 37px);
+  }
+  .storySteps {
+    margin-bottom: 15px;
+  }
+  .nextStep {
+    margin-top: 13px;
+  }
+  .storyText p {
+    font-size: 14px;
+  }
+  .storyActions {
+    flex-wrap: wrap;
+    margin-top: 14px;
+    padding-top: 11px;
+    gap: 8px;
+  }
+  .storyTotal {
+    display: none;
+  }
+  #panel .storyActions .primary {
+    flex: 1;
+    white-space: nowrap;
+    font-size: 18px;
+    height: 46px;
+  }
+  #panel .storyActions button {
+    font-size: 16px;
+  }
+  .storyActions:has(#toMain) button:not(.primary) {
+    flex: 1;
+    white-space: nowrap;
+  }
+  #panel .storyActions:has(#toMain) .primary {
+    flex-basis: 100%;
+  }
+  .chapterLine,
+  .planKey {
+    font-size: 11px;
+  }
+  .planKey {
+    padding: 7px 11px;
+  }
+  #hud #mission small {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+  #hud #mission strong {
+    font-size: 15px;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  article:has(.storySheet) {
+    width: min(830px, 96vw);
+    padding: 13px 21px;
+    max-height: 97dvh;
+  }
+  article:has(.storySheet) h2 {
+    display: inline-block;
+    font-size: 23px;
+    margin: 0 0 0 14px;
+    vertical-align: middle;
+  }
+  .storySteps {
+    margin: 9px 0 10px;
+  }
+  .storyCols {
+    grid-template-columns: 1.36fr 1fr;
+    gap: 18px;
+  }
+  .storyText p {
+    font-size: 13px;
+    line-height: 1.26;
+  }
+  .storyText h3 {
+    font-size: 21px;
+    margin: 3px 0;
+  }
+  .chapterLine,
+  .planKey,
+  .nextStep small {
+    font-size: 10px;
+  }
+  .nextStep {
+    padding: 1px 0 1px 11px;
+    margin-top: 9px;
+  }
+  .nextStep b {
+    font-size: 18px;
+    margin: 2px 0;
+  }
+  #plan {
+    height: clamp(121px, 44vh, 216px);
+    object-fit: contain;
+  }
+  .planKey {
+    padding: 6px 9px;
+  }
+  .storyActions {
+    margin-top: 10px;
+    padding-top: 9px;
+  }
+  #panel .storyActions .primary {
+    height: 43px;
+    font-size: 17px;
+    min-width: 175px;
+  }
+  .archive {
+    margin-top: 9px;
+  }
+  #hud #mission {
+    max-width: 54vw;
+  }
+  #hud #mission small {
+    font-size: 9px;
+    white-space: nowrap;
+  }
+  #hud #mission strong {
+    font-size: 15px;
+    line-height: 1;
+    margin: 1px 0;
+  }
+  #hud #leads,
+  #hud #bait {
+    top: calc(var(--top) + 35px);
+  }
+  .leadLabel {
+    grid-column: 1/-1;
+    margin: 5px 0 0;
+  }
+}
+
+.missionList {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font:
+    14px/1.45 Arial,
+    sans-serif;
+  color: #f7efdc;
+}
+.missionList .passed {
+  color: #73e3c2;
+}
+@media (max-height: 550px) {
+  .missionList {
+    font-size: 12px;
+    margin-top: 3px;
+  }
+}
 </style>
   </head>
   <body>
@@ -1548,15 +1925,15 @@ meter::-webkit-meter-optimum-value {
         <div class="location"><i></i>JAKARTA, INDONESIA <b>//</b> 02:17 WIB</div>
         <h1 aria-label="Jakarta Berdarah"><canvas id="logo" width="1500" height="810"></canvas></h1>
         <nav>
-          <button class="primary" id="start"><span data-icon="play"></span>Mulai Misi</button>
-          <button id="resume" hidden><span data-icon="resume"></span>Lanjutkan Misi</button>
+          <button class="primary" id="start"><span data-icon="play"></span>Mode Cerita</button>
+          <button id="resume" hidden><span data-icon="resume"></span>Lanjutkan Cerita</button>
           <button id="guide"><span data-icon="guide"></span>Panduan Bermain</button>
           <button id="settings"><span data-icon="gear"></span>Pengaturan</button>
         </nav>
       </main>
       <footer>
         <div class="row"><span data-icon="phones"></span>Disarankan memakai headphone</div>
-        <div class="version">V.5.3.0</div>
+        <div class="version">V.5.5.0</div>
       </footer>
     </div>
     <section id="hud" hidden>
@@ -1570,7 +1947,7 @@ meter::-webkit-meter-optimum-value {
       <div id="radar"><canvas id="mini" width="260" height="260"></canvas></div>
       <button id="bait" aria-label="Lempar umpan">Umpan</button>
       <button id="leads">Jejak</button><button id="inspect" hidden></button>
-      <div id="mission"><small id="district"></small><strong id="task"></strong></div>
+      <button id="mission" title="Buka rincian misi (L)"><small id="district"></small><strong id="task"></strong></button>
       <div id="bar">
         <button id="map" data-icon="map" aria-label="Peta"></button
         ><button id="pause" data-icon="pause" aria-label="Jeda"></button>
@@ -1900,6 +2277,7 @@ function back() {
     $("overlay").hidden = true;
     modal = "";
   } else if (
+    modal === "briefing" ||
     modal === "pause" ||
     modal === "map" ||
     modal === "armory" ||
@@ -1916,8 +2294,10 @@ function guide() {
         ["Bergerak / lari", "Stik kiri / dorong penuh"],
         ["Bidik", "Usap sisi kanan"],
         ["Lompat / panjat", "Panah atas"],
+        ["Pintu / ambil / ajak", "Ketuk tombol aksi"],
         ["Tembak / tebas", "Tahan tombol serang"],
         ["Tangkis", "Ketuk perisai"],
+        ["Rincian misi", "Ketuk tujuan di atas"],
         ["Log radio", "Menu jeda"],
         ["Balik badan", "Ketuk dua kali di kanan"],
         ["Pilih senjata", "Ketuk nama senjata"],
@@ -1930,9 +2310,10 @@ function guide() {
         ["Bidik / isi ulang", "Klik kanan / R"],
         ["Ganti / tebas", "B, Q, 1–9 / F"],
         ["Lompat / panjat", "C"],
-        ["Masuk / keluar lemari", "G"],
+        ["Pintu / barang / warga / lemari", "G"],
         ["Hindar / obati", "Spasi / H"],
         ["Tangkis dengan bilah", "Klik kanan / R"],
+        ["Rincian misi / Jejak", "L / N"],
         ["Log radio", "J"],
         ["Balik badan", "X"],
         ["Peta / jeda", "M / Esc"],
@@ -1941,7 +2322,7 @@ function guide() {
     "guide",
     "Panduan Bermain",
     "Operasi evakuasi",
-    "<p>Lompati barikade. Naiki tangga kuning dengan tombol lompat. Ikuti jembatan di atap sebelum Pelari menyusul. Turun dari ketinggian mengundang kawanan.</p><p>Di dalam gedung, dekati pintu lemari hijau. Tekan G atau ketuk Sembunyi. Putus pandangan musuh dulu atau pancing dengan umpan. Keluar sebelum napas habis.</p><p>Pilih Jejak (N) untuk menemui penyintas. Ketuk blok di peta untuk memeriksanya. Di pusat gedung, tekan G atau tombol interaksi. Geledah tiga lokasi untuk merakit Laras Arus (V). Bantu Bayu untuk mendapat busur (0).</p><p>Ikuti garis kuning di radar. Pintu toska menandai gedung terbuka. Dekati barang bukti untuk mengambilnya, pertahankan pemancar, dan buru ketiga bos. Peti hijau berisi perbekalan.</p>" +
+    "<p>Ikuti penunjuk kuning untuk cerita utama dan toska untuk Jejak pilihan. Ketuk tujuan di kiri atas atau tekan L untuk melihat misi dan kembali ke jalur cerita.</p><p>Tekan G atau ketuk tombol aksi di dekat pintu gulung. Pecahkan kaca bergaris dengan tembakan, tebasan atau tombol aksi. Suaranya menarik kawanan. Cari tanda hijau di atas meja untuk mengambil obat dan bekal. Bekal dimakan otomatis saat stamina tinggal 15.</p><p>Pilih nama warga di Jejak. Dekati tanda kuning dan ajak satu orang ke Posko 04. Tetap dekat, jauhkan zombie, lalu bertahan tiga detik di lingkaran. Kalau kamu mengganti rute di Jejak, warga kembali bersembunyi.</p><p>Lompati barikade. Naiki tangga kuning dengan tombol lompat. Ikuti jembatan di atap sebelum Pelari menyusul. Turun dari ketinggian mengundang kawanan.</p><p>Di dalam gedung, dekati pintu lemari hijau. Tekan G atau ketuk Sembunyi. Putus pandangan musuh dulu atau pancing dengan umpan. Keluar sebelum napas habis.</p><p>Pilih Jejak (N) untuk menemui penyintas. Ketuk blok di peta untuk memeriksanya. Di pusat gedung, tekan G atau tombol interaksi. Geledah tiga lokasi untuk merakit Laras Arus (V). Bantu Bayu untuk mendapat busur (0).</p><p>Ikuti garis kuning di radar. Garis toska menandai pintu masuk. Dekati barang bukti untuk mengambilnya, pertahankan pemancar, dan buru ketiga bos. Peti hijau berisi perbekalan.</p>" +
       controls.map(([a, b]) => "<label>" + a + "<b>" + b + "</b></label>").join("") +
       "<p>Slot 7–9 untuk pertarungan jarak dekat. Saat lingkaran oranye muncul, tangkis cakaran dari depan untuk membalas dan memulihkan stamina. Hindari serangan khusus. Garis kuning di bawah nyawa menunjukkan kebisingan. Jika penuh, kawanan datang. Tekan T atau ketuk Umpan untuk melempar radio. Dua ketuk memancing zombie selama 5 detik. Bos dan zombie yang baru terluka mengabaikannya.</p><p>Tempatkan umpan di dekat drum merah, lalu tembak drum dari jauh. Tembak panel BBM di sisi mobil atau bus untuk memancing zombie dengan alarm sebelum ledakan. Api bisa menyambar tangki lain dan melukaimu. Tiga eliminasi dalam satu rangkaian ledakan langsung memulihkan umpan.</p><p>Peludah berleher hijau menyemburkan asam. Keluar dari lingkarannya. Peledak berduri merah meledak saat mati. Untuk Lapis Baja, incar kepala atau hancurkan zirahnya dengan kapak.</p><p>Tembak kaki zombie biasa untuk memperlambatnya, lalu incar kepala. Pistol punya cadangan tak terbatas. DMR menembus barisan musuh. Pelontar meledak saat mengenai sasaran. Ada kejutan mendadak dan kilatan cahaya yang bisa dikurangi di pengaturan.</p>",
     [["Kembali", back]],
@@ -3579,6 +3960,7 @@ function sceneDetail(t, p) {
   let room = p.y >= 4 ? null : roomAt(p.x, p.z);
   for (const b of buildings) if (b.props) b.props.visible = shopInView(b, p);
   spinFans(t, p.blackout);
+  renderShops();
   p.room = room;
   rainMesh.visible = !room;
   if (room) {
@@ -4150,6 +4532,7 @@ function weather(t, p) {
   scene.fog.density = 1.67 / distance + dark * 0.035;
   emergency(t, p);
   sceneDetail(t, p);
+  drawRouteCues();
 }
 function resize() {
   if (!renderer) return;
@@ -4196,6 +4579,7 @@ function initWorld() {
   catalogue();
   lifeOnTheCurb();
   makeModels();
+  setupRouteCues();
   resize();
 }
 
@@ -6136,7 +6520,7 @@ function studio() {
     '<p>Di kanal utama, suara Sari berulang, “Sendirian, Mas.”</p><p>Di kanal ambulans, dua ketuk pelan. Lalu bunyi anak batuk. Raka mengangkat kunci inggris ke pipa mikrofon.</p><div id="decision"><section><small>BALAS TIGA KETUK</small><p>Pandu ambulans ke Monas. Kawanan akan ikut. Pertahankan titik jemput selama 15 detik.</p></section><section><small>KIRIM KOORDINAT SAJA</small><p>Amankan serum untuk lab. Heli langsung berangkat setelah kamu naik. Ambulans kehilangan panduan.</p></section></div>' +
       (readyDual()
         ? "<p>Ratih bisa mengalihkan kawanan saat evakuasi. Lindungi pasien dan sampel Mira di Monas.</p>"
-        : "<p>Bantu ketiga penyintas sebelum memilih untuk membuka kanal kedua. Lihat Jejak kota.</p>"),
+        : "<p>Selesaikan misi Bayu, Mira, dan Ratih lewat Jejak untuk membuka Siaran ganda.</p>"),
     [
       ...(readyDual() ? [["Siaran ganda", () => decide(true, true)]] : []),
       ["Balas tiga ketuk", () => decide(true)],
@@ -6277,6 +6661,8 @@ function updateObjective() {
 }
 function advance() {
   g.stage++;
+  // Keep an active escort or timed defense, release an old map pin on completion.
+  if (!escort && !g.generator && !g.hunt) g.field.track = null;
   if (g.stage === 9) {
     abandonHunt();
     g.field.track = null;
@@ -6290,15 +6676,11 @@ function advance() {
   g.safe = 2.2;
   g.stamina = 100;
   saveProgress(points[g.stage - 1]);
-  const lead =
-    g.stage === 1 && !g.field.quests[1]
-      ? "Mira menunggu di IGD  /  Jejak"
-      : g.stage === 6 && !g.field.quests[2]
-        ? "Ratih memanggil dari Harmoni  /  Jejak"
-        : "Checkpoint  //  + amunisi & medis";
-  note(lead, 3.2);
+  note("Misi " + chapterNumber(g.stage) + " selesai · Checkpoint tersimpan", 3.25);
   dispatch();
   play("reload", 0.57, 1.18);
+  if (state === "play" && !sideGoal() && storyStages[g.stage].act !== storyStages[g.stage - 1].act)
+    briefing("act");
 }
 function objective(dt) {
   const dest = points[g.stage],
@@ -6458,14 +6840,6 @@ function bossPower(e, d, dir, clear, dt) {
     e.charge = 0.88;
   }
 }
-function missionLabel(dest, d) {
-  if (g.relay) return g.relay.split ? "Cabut panel tiga garis" : "Sambung panel dua garis";
-  if (dest.exit && g.convoy)
-    return d >= 8 ? "Jaga titik jemput" : "Tahan  ·  " + Math.ceil(15 - g.progress) + " dtk";
-  if (!g.zone || !dest.hold) return dest.task;
-  if (d >= (dest.room ? 5 : 8)) return dest.room ? "Kembali ke server" : "Kembali ke lingkaran";
-  return (dest.room ? "Menyalin" : "Bertahan") + "  ·  " + Math.ceil(dest.hold - g.progress) + " dtk";
-}
 const reserveLimit = [150, 35, Infinity, 168, 36, 9, 0, 0, 0, 18, 24];
 function resupply(q = 1) {
   [48, 12, 0, 64, 9, 3, 0, 0, 0, 4, 6].forEach(
@@ -6550,7 +6924,7 @@ function impact() {
       continue;
     hits.push({ e, d, score: d + a });
   }
-  if (!hits.length) return;
+  if (!hits.length) return hitGlass(w.range);
   hits.sort((a, b) => a.score - b.score);
   play("thump", index === 2 ? 0.89 : 0.58, [1.3, 1, 0.78][index]);
   g.impact = elapsed + 0.14;
@@ -6909,13 +7283,14 @@ function spatter(side) {
     <script>"use strict";
 
 // Build the survivors in three rigid sections so head and forearm movement remain independent.
-function survivor(id) {
+function survivor(id, walker = false) {
+  const legs = [];
   const root = group(scene),
     body = group(root),
     head = group(root, 0, 1.56, 0),
     arm = group(root, -0.263, 1.41, 0);
   const skin = [0xac694b, 0xd59b73, 0x985038][id],
-    coat = [0xb26324, 0x417e80, 0x424659][id],
+    coat = (walker ? [0x287354, 0xb85456, 0xc59236] : [0xb26324, 0x417e80, 0x424659])[id],
     dark = 0x1a1c20;
   function tube(p, c, x, y, z, top, base, h, depth = 1) {
     const o = mesh(p, new T.CylinderGeometry(top, base, h, 12), c, x, y, z);
@@ -6923,11 +7298,31 @@ function survivor(id) {
     return o;
   }
   for (const s of [-1, 1]) {
-    tube(body, 0x293137, s * 0.114, 0.695, 0, 0.119, 0.094, 0.456, 0.97);
-    tube(body, 0x24292c, s * 0.115, 0.326, 0, 0.102, 0.086, 0.4);
-    ball(body, 0x161719, s * 0.116, 0.096, 0.048, 0.2, 0.19, 0.39);
-    box(body, dark, s * 0.116, 0.048, 0.06, 0.2, 0.061, 0.36);
-    box(body, 0x394043, s * 0.205, 0.626, 0, 0.051, 0.19, 0.15);
+    const leg = walker ? group(root, 0, 0.91, 0) : body;
+    const lower = walker ? new T.Group() : body;
+    if (walker) {
+      leg.knee = lower;
+      legs.push(leg);
+    }
+    tube(leg, 0x293137, s * 0.114, 0.695, 0, 0.119, 0.094, 0.456, 0.97);
+    tube(lower, 0x24292c, s * 0.115, 0.326, 0, 0.102, 0.086, 0.4);
+    ball(lower, 0x161719, s * 0.116, 0.096, 0.048, 0.2, 0.19, 0.39);
+    box(lower, dark, s * 0.116, 0.048, 0.06, 0.2, 0.061, 0.36);
+    box(leg, 0x394043, s * 0.205, 0.626, 0, 0.051, 0.19, 0.15);
+  }
+  if (walker) {
+    for (const leg of legs) {
+      for (const obj of leg.children) obj.position.y -= 0.91;
+      batch(leg);
+      const lower = leg.knee;
+      for (const obj of lower.children) obj.position.y -= 0.48;
+      batch(lower);
+      lower.position.y = -0.43;
+      leg.add(lower);
+    }
+    box(body, coat, 0, 1.21, -0.233, 0.47, 0.595, 0.29);
+    box(body, 0xe7e1a1, 0, 1.295, -0.383, 0.428, 0.059, 0.023);
+    box(body, 0x252c2e, 0, 1.072, -0.383, 0.36, 0.196, 0.06);
   }
   tube(body, coat, 0, 1.185, 0, 0.261, 0.204, 0.61, 0.68);
   tube(body, dark, 0, 0.957, 0, 0.222, 0.22, 0.09, 0.73);
@@ -6992,7 +7387,7 @@ function survivor(id) {
   batch(head);
   batch(body);
   batch(arm);
-  return { root, head, arm };
+  return { root, head, arm, legs };
 }
 function fieldCase() {
   const p = new T.Group();
@@ -7259,6 +7654,11 @@ function resetField(cp) {
   g.field = {
     quests: s?.quests?.slice() || [0, 0, 0],
     checked: { ...s?.checked },
+    raised: { ...s?.raised },
+    broken: { ...s?.broken },
+    taken: { ...s?.taken },
+    meals: s?.meals || 0,
+    saved: s?.saved?.slice() || [false, false, false],
     spent: s?.spent?.slice() || [],
     fuelKills: s?.fuelKills || 0,
     parts: s?.parts || 0,
@@ -7269,6 +7669,8 @@ function resetField(cp) {
     respawn: s?.respawn || null,
   };
   resetFuel(g.field.spent);
+  resetNeighbors();
+  restoreShops();
   g.hunt = null;
   g.generator = 0;
   g.near = null;
@@ -7283,6 +7685,7 @@ function saveProgress(at = null) {
     stage: g.stage,
     mode: g.mode,
     kills: g.kills,
+    med: g.med,
     headshots: g.headshots,
     time: g.time,
     field: JSON.parse(JSON.stringify(g.field)),
@@ -7295,6 +7698,8 @@ function readyDual() {
 function sideGoal() {
   const f = g.field,
     i = f.track;
+  if (escort) return escortGoal();
+  if (trackedNeighbor()) return trackedNeighbor();
   if (i === null) return null;
   if (i === "secret") return secretSite;
   if (typeof i === "string") return shopRooms.get(+i.slice(1));
@@ -7305,13 +7710,25 @@ function sideGoal() {
   return null;
 }
 function travelTarget() {
-  return sideGoal() || points[g.stage];
+  const main = points[g.stage];
+  if (g.boss || g.relay || (g.zone && delta(main.x, main.z) < (main.room ? 5 : 8))) return main;
+  if (g.hunt) return people[g.hunt.local].site;
+  return sideGoal() || main;
 }
 function sideTask(o) {
+  if (escort || trackedNeighbor()) return escortTask(o);
   const i = g.field.track,
     n = people[i];
-  if (!n) return o === secretSite ? "Buka loker pos" : "Periksa " + o.room;
-  if (o === n) return "Temui " + n.name;
+  if (!n)
+    return o === secretSite
+      ? "Buka loker pos"
+      : g.near === o
+        ? mobile
+          ? "Ketuk Periksa"
+          : "G · Periksa gedung"
+        : "Periksa " + o.room;
+  if (o === n)
+    return (delta(n.x, n.z) < 5 ? (mobile ? "Ketuk Temui " : "G · Temui ") : "Temui ") + n.name;
   if (i === 0 && g.generator > 0)
     return delta(o.x, o.z) < 5
       ? "Jaga genset · " + Math.ceil(9 - g.generator) + " dtk"
@@ -7319,6 +7736,13 @@ function sideTask(o) {
   return n.task;
 }
 function selectRoute(i) {
+  if (g.hunt && g.hunt.local !== i) abandonHunt();
+  if (escort && i !== "r" + escort.id) {
+    const n = escort;
+    escort = null;
+    returnHome(n);
+    note(n.name + " kembali bersembunyi", 2.3);
+  }
   g.field.track = i;
   plotRoute();
   if (checkpoint) saveProgress();
@@ -7346,7 +7770,7 @@ function witnessLog() {
   if (f.secret)
     entries +=
       "<section><small>SISI B　/　KAMPUNG MELAYU</small><p>“Kalau kalian sudah saling dengar, berhenti ketuk. Biar Ibu bisa dengar tetangga yang lain.”</p></section>";
-  return entries;
+  return entries + neighborLog();
 }
 function ledger() {
   if (state !== "play" && state !== "paused") return;
@@ -7355,13 +7779,15 @@ function ledger() {
   const f = g.field,
     route = travelTarget();
   let html =
-    '<div class="dossier"><button data-go="main"><span>JALUR UTAMA　/　' +
-    (g.stage + 1) +
+    '<div class="dossier"><button data-go="main" class="mainLead"><span>CERITA UTAMA　/　' +
+    chapterNumber(g.stage + 1) +
     " DARI 11</span>" +
-    points[g.stage].name +
+    storyStages[g.stage].destination +
     " · " +
-    points[g.stage].task +
-    "</button>";
+    storyOrder() +
+    "<small>" +
+    (route === points[g.stage] ? "Sedang diikuti" : "Ikuti lagi rute kuning") +
+    '</small></button><div class="leadLabel">Opsional · Buka siaran ganda</div>';
   people.forEach((n, i) => {
     let q = f.quests[i],
       locked = g.stage > 8 || q === 2,
@@ -7393,6 +7819,10 @@ function ledger() {
       "</small></button>";
   });
   html +=
+    '<div class="leadLabel">Opsional · Evakuasi warga</div>' +
+    neighborLeads() +
+    '<div class="leadLabel">Rahasia</div>';
+  html +=
     '<button data-go="secret"><span>FREKUENSI 93　/　' +
     (f.secret ? "TERBUKA" : "TERKUNCI") +
     "</span>Loker tanpa nama<small>" +
@@ -7408,7 +7838,11 @@ function ledger() {
       buildings.length +
       " lokasi diperiksa　·　" +
       f.parts +
-      " komponen",
+      " komponen · " +
+      f.meals +
+      " bekal · " +
+      f.saved.filter(Boolean).length +
+      "/3 warga",
     html,
     [["Kembali", resumeGame]],
   );
@@ -7418,7 +7852,11 @@ function ledger() {
       (b) =>
         (b.onclick = () =>
           selectRoute(
-            b.dataset.go === "main" ? null : b.dataset.go === "secret" ? "secret" : +b.dataset.go,
+            b.dataset.go === "main"
+              ? null
+              : /^[0-9]+$/.test(b.dataset.go)
+                ? +b.dataset.go
+                : b.dataset.go,
           )),
     );
 }
@@ -7728,7 +8166,7 @@ function patrol(dt) {
   for (let i of [1, 2]) {
     const n = people[i],
       a = n.site;
-    if (f.quests[i] !== 1 || g.stage < n.min || delta(a.x, a.z) > 16) continue;
+    if (f.track !== i || f.quests[i] !== 1 || g.stage < n.min || delta(a.x, a.z) > 16) continue;
     let z = a.z + (g.z > a.z ? -5 : 5);
     if (collides(a.x, z, 0.9)) z = a.z;
     const e = (g.hunt = enemy(a.x, z, i === 1 ? 5 : 4, 8 + i));
@@ -7820,7 +8258,7 @@ function roomHUD() {
   }
 }
 function mapLeads(c, big) {
-  const goal = sideGoal();
+  const goal = g.relay || travelTarget();
   for (const [i, n] of people.entries()) {
     if (!big && delta(n.x, n.z) > 55) continue;
     c.fillStyle = g.field.quests[i] === 2 ? "#899f98" : "#6affdf";
@@ -7836,7 +8274,7 @@ function mapLeads(c, big) {
   if (goal) {
     c.beginPath();
     c.arc(goal.x, goal.z, big ? 9 : 3.8, 0, 2 * PI);
-    c.strokeStyle = "#ffdc69";
+    c.strokeStyle = g.relay || goal === points[g.stage] ? "#ffdc69" : "#75ffdb";
     c.lineWidth = big ? 2.3 : 1;
     c.stroke();
   }
@@ -8455,6 +8893,8 @@ function contextAction() {
   if (ladderHere()) return jump();
   const b = wardrobeHere();
   if (b) return hideInside(b);
+  const local = localAction();
+  if (local) return interactShop(local);
   if (g.y < 0.35) inspect();
 }
 function escapeHUD() {
@@ -8472,7 +8912,7 @@ function escapeHUD() {
         ? "Panjat atap"
         : wardrobeHere()
           ? "Sembunyi"
-          : null;
+          : localAction()?.label;
   if (action) {
     $("inspect").hidden = false;
     setText("inspect", prefix + action);
@@ -8545,8 +8985,8 @@ function tripRelay(dest) {
     5,
   );
   if (split) {
-    g.relay.x = dest.x;
-    g.relay.z = dest.z;
+    g.relay.x = relays[1].position.x;
+    g.relay.z = relays[1].position.z;
   }
   plotRoute();
 }
@@ -10061,6 +10501,1473 @@ function urbanWildlife(t, p) {
 
 </script>
     <script>"use strict";
+// A shutter faces the avenue. The other two entrances stay open for escape.
+const gates = [],
+  stock = [],
+  chips = [],
+  movingGates = new Set();
+let steelPanels, shopGlass, shardBatch, parcelBatches;
+function shopPanel(glass) {
+  const map = texture(512, 352, (c) => {
+    if (glass) {
+      const grad = c.createLinearGradient(0, 0, 130, 352);
+      grad.addColorStop(0, "#b9faff73");
+      grad.addColorStop(0.49, "#3587a04d");
+      grad.addColorStop(1, "#214964a3");
+      c.fillStyle = grad;
+      c.fillRect(0, 0, 512, 352);
+      c.fillStyle = "#dcffff36";
+      for (const [x, w] of [
+        [25, 18],
+        [54, 69],
+        [345, 31],
+        [387, 9],
+      ]) {
+        c.beginPath();
+        c.moveTo(x, 352);
+        c.lineTo(x + 185, 0);
+        c.lineTo(x + w + 185, 0);
+        c.lineTo(x + w, 352);
+        c.fill();
+      }
+      for (const x of [0, 253, 506]) {
+        c.fillStyle = "#284347";
+        c.fillRect(x, 0, 6, 352);
+        c.fillStyle = "#abc5cb";
+        c.fillRect(x, 0, 2, 352);
+      }
+      c.fillStyle = "#7edad5ba";
+      c.fillRect(0, 206, 512, 4);
+      c.fillRect(0, 239, 512, 2);
+      for (let i = 0; i < 16; i++) c.fillRect(i * 32 + 6, 219, 22, 9);
+      // A small star fracture catches the light, kept off the aiming line.
+      for (let i = 0; i < 9; i++) {
+        const a = i * 2.4,
+          len = 24 + Math.sin(i * 7) * 18;
+        c.beginPath();
+        c.moveTo(362, 163);
+        c.lineTo(362 + Math.cos(a) * 13, 163 + Math.sin(a) * 13);
+        c.lineTo(362 + Math.cos(a + 0.23) * len, 163 + Math.sin(a + 0.23) * len);
+        c.strokeStyle = "#edffffab";
+        c.stroke();
+      }
+    } else {
+      for (let j = 0; j < 352; j += 12) {
+        c.fillStyle = j % 24 ? "#34484b" : "#3e5050";
+        c.fillRect(0, j, 512, 12);
+        c.fillStyle = "#60706b";
+        c.fillRect(0, j, 512, 2);
+        c.fillStyle = "#142226";
+        c.fillRect(0, j + 9, 512, 3);
+      }
+      for (let i = 0; i < 640; i++) {
+        c.fillStyle = i % 3 ? "#150d0922" : "#bd693e40";
+        c.fillRect((i * 337) % 512, (i * 139) % 350, 1 + (i % 3), 4 + (i % 29));
+      }
+      c.fillStyle = "#192322";
+      c.fillRect(0, 324, 512, 28);
+      c.fillStyle = "#cd9a45";
+      for (let x = -10; x < 520; x += 48) {
+        c.beginPath();
+        c.moveTo(x, 348);
+        c.lineTo(x + 18, 328);
+        c.lineTo(x + 40, 328);
+        c.lineTo(x + 22, 348);
+        c.fill();
+      }
+      c.fillStyle = "#142526";
+      c.fillRect(203, 143, 106, 94);
+      c.strokeStyle = "#87e6c7";
+      c.lineWidth = 3;
+      c.strokeRect(208, 148, 96, 84);
+      c.lineWidth = 6;
+      for (let y of [177, 195]) {
+        c.beginPath();
+        c.moveTo(233, y + 11);
+        c.lineTo(256, y - 6);
+        c.lineTo(279, y + 11);
+        c.stroke();
+      }
+      c.fillStyle = "#d6e5d5";
+      c.fillRect(230, 213, 52, 6);
+      for (let x of [6, 497]) {
+        c.fillStyle = "#131d21";
+        c.fillRect(x, 0, 9, 352);
+      }
+    }
+  });
+  return fuelPool(
+    planeG,
+    new T.MeshBasicMaterial({ map, side: T.DoubleSide, transparent: glass, depthWrite: !glass }),
+    64,
+  );
+}
+function setupShops() {
+  steelPanels = shopPanel(false);
+  shopGlass = shopPanel(true);
+  const chip = new T.BufferGeometry();
+  chip.setAttribute(
+    "position",
+    new T.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.3, 0, -0.2, 0.6, 0], 3),
+  );
+  shardBatch = fuelPool(
+    chip,
+    new T.MeshBasicMaterial({
+      color: 0xc1f6ff,
+      side: T.DoubleSide,
+      transparent: true,
+      opacity: 0.78,
+      depthWrite: false,
+    }),
+    64,
+  );
+  for (const b of buildings) {
+    for (const glass of [false, true]) {
+      const x = glass ? b.x : b.x - Math.sign(b.x) * 12,
+        z = glass ? b.z - 12 : b.z;
+      solid(x, z, glass ? 4.79 : 0.19, glass ? 0.14 : 4.79, 3.39);
+      const wall = walls.at(-1),
+        gate = { b, x, z, glass, wall, lift: 0, open: false };
+      wall.gate = gate;
+      gates.push(gate);
+    }
+  }
+  setupStock();
+}
+function refreshGate(a, open) {
+  a.wall.h = open ? -1 : 3.39;
+  // Only the three cells across the opening can have changed.
+  for (let i = -2; i <= 2; i += 2) {
+    const x = a.x + (a.glass ? i : 0),
+      z = a.z + (a.glass ? 0 : i);
+    blocked[cell(x, z)] = +collides(x, z, 0.69);
+  }
+  lastCell = -1;
+}
+function restoreShops() {
+  const f = g.field;
+  chips.length = 0;
+  movingGates.clear();
+  for (const a of gates) {
+    a.open = !!(a.glass ? f.broken : f.raised)[a.b.id];
+    a.lift = +a.open;
+    if (a.open !== a.wall.h < 0) refreshGate(a, a.open);
+  }
+}
+function gateOccupied(a) {
+  const inside = (o, r) => Math.abs(o.x - a.x) < r + 0.12 && Math.abs(o.z - a.z) < 2.42 + r;
+  return (
+    (g.y < 3.4 && inside(g, 0.39)) ||
+    enemies.some((e) => !e.dead && e.floor < 3.4 && inside(e, e.type >= 3 ? 1 : 0.52)) ||
+    (escort && inside(escort, 0.38))
+  );
+}
+function toggleGate(a) {
+  if (movingGates.has(a)) return;
+  if (a.open && gateOccupied(a)) return note("Jalur pintu terhalang", 1);
+  a.open = !a.open;
+  if (!a.open) refreshGate(a, false);
+  movingGates.add(a);
+  if (a.open) g.field.raised[a.b.id] = 1;
+  else delete g.field.raised[a.b.id];
+  play("clang", 0.39, a.open ? 0.69 : 0.55);
+  play("reload", 0.36, 0.71);
+  if (!g.quiet) g.noise = Math.min(100, g.noise + 6);
+}
+function tickGates(dt) {
+  for (const a of movingGates) {
+    a.lift = clamp(a.lift + (a.open ? 1 : -1) * dt * 2, 0, 1);
+    if (a.lift === +a.open) {
+      if (a.open) refreshGate(a, true);
+      movingGates.delete(a);
+      play("thump", 0.32, 1.35);
+    }
+  }
+}
+function breakPane(a) {
+  if (!a?.glass || a.open) return;
+  a.open = true;
+  a.lift = 1;
+  g.field.broken[a.b.id] = 1;
+  refreshGate(a, true);
+  const dist = delta(a.x, a.z),
+    volume = clamp(1 - dist / 34, 0.06, 1);
+  play("clang", 0.52 * volume, 1.8);
+  play("blade", 0.62 * volume, 1.49);
+  play("reload", 0.45 * volume, 1.7);
+  scatter(a.x, a.z, 30);
+  if (!g.quiet && dist < 22) g.noise = Math.min(100, g.noise + 33);
+  for (const e of enemies) if (!e.dead && e.sleep === 1 && delta(a.x, a.z, e) < 12) e.sleep = 0.99;
+  if (dist < 7) note("Kaca pecah · suara menarik kawanan", 1.25);
+  const count = opt.calm ? 8 : mobile ? 23 : 39;
+  for (let i = 0; i < count && chips.length < 64; i++) {
+    chips.push({
+      x: a.x + 4.52 * (rnd() - 0.5),
+      y: 0.34 + rnd() * 2.7,
+      z: a.z,
+      vx: rnd() * 2 - 1,
+      vz: rnd() * 5 - 2.5,
+      vy: 0.2 + rnd() * 2.6,
+      age: 0,
+      size: 0.06 + rnd() * 0.27,
+    });
+  }
+}
+function blastPanes(x, z, height) {
+  if (height > 3.35) return;
+  for (const a of gates) {
+    if (!a.glass || a.open || Math.abs(a.z - z) > 5.3 || Math.abs(a.x - x) > 7.7) continue;
+    const dx = clamp(x, a.x - 2.32, a.x + 2.32) - x,
+      dz = a.z - z,
+      d = Math.hypot(dx, dz);
+    if (d <= 5.3 && (d < 0.1 || wallDist(x, z, dx / d, dz / d, d, 0, 1.47, null, a.wall) >= d - 0.04))
+      breakPane(a);
+  }
+}
+function hitGlass(range) {
+  const trace = {},
+    dx = -Math.sin(g.yaw),
+    dz = -Math.cos(g.yaw);
+  wallDist(g.x, g.z, dx, dz, range, Math.tan(g.pitch), 1.56 + g.y, trace);
+  if (trace.wall?.gate?.glass) {
+    breakPane(trace.wall.gate);
+    g.kick = 0.28;
+  }
+}
+function updateChips(dt) {
+  for (let i = chips.length - 1; i >= 0; i--) {
+    const q = chips[i];
+    q.age += dt;
+    if (q.age > 1.55) {
+      chips.splice(i, 1);
+      continue;
+    }
+    q.vy -= dt * 16;
+    q.y += dt * q.vy;
+    if (q.y < 0.185) {
+      q.y = 0.185;
+      q.vy = -0.19 * q.vy;
+      q.vx *= 0.44;
+      q.vz *= 0.44;
+    }
+    q.x += q.vx * dt;
+    q.z += q.vz * dt;
+  }
+}
+const shopBounds = new T.Sphere(new V(), 3);
+function renderShops() {
+  const v = camera.position;
+  steelPanels.count = shopGlass.count = shardBatch.count = 0;
+  for (const a of gates) {
+    if ((a.glass && a.open) || Math.abs(a.x - v.x) > 57 || Math.abs(a.z - v.z) > 57) continue;
+    shopBounds.center.set(a.x, 1.76, a.z);
+    if (!cityFrustum.intersectsSphere(shopBounds)) continue;
+    const h = 3.24 - 3.07 * smooth01(a.lift);
+    fuelInstance(
+      a.glass ? shopGlass : steelPanels,
+      a.x,
+      3.4 - h * 0.5,
+      a.z,
+      4.81,
+      h,
+      1,
+      a.glass ? 0 : PI / 2,
+    );
+  }
+  for (const q of chips) {
+    const s = q.size * clamp((1.55 - q.age) * 4, 0, 1);
+    fuelInstance(shardBatch, q.x, q.y, q.z, s, s * 1.8, 1, q.x * 11, q.y < 0.21 ? PI / 2 : q.age * 13);
+  }
+  for (const m of [steelPanels, shopGlass, shardBatch]) {
+    m.visible = m.count > 0;
+    if (m.visible) m.instanceMatrix.needsUpdate = true;
+  }
+  renderStock();
+}
+
+function stockKit(med) {
+  const p = new T.Group();
+  if (med) {
+    box(p, 0x315349, 0, 0.16, 0, 0.56, 0.32, 0.34);
+    box(p, 0x116457, 0, 0.3, 0, 0.575, 0.058, 0.36);
+    box(p, 0x182927, 0, 0.38, 0, 0.22, 0.097, 0.056);
+    for (let i = 0; i < 4; i++) {
+      const side = group(p);
+      side.rotation.y = (i * PI) / 2;
+      const d = i % 2 ? 0.283 : 0.174;
+      box(side, 0xeee6d8, 0, 0.144, d, 0.221, 0.218, 0.009);
+      for (const k of [0, 1])
+        box(side, 0xc42524, 0, 0.145, d + 0.009, k ? 0.17 : 0.054, k ? 0.054 : 0.17, 0.015);
+    }
+  } else {
+    const paper = new T.CylinderGeometry(0.18, 0.34, 0.29, 4);
+    paper.rotateY(PI / 4);
+    mesh(p, paper, 0xb98b50, 0, 0.15, 0, 1.28, 1, 0.87);
+    box(p, 0x356441, 0, 0.302, 0, 0.366, 0.025, 0.225);
+    box(p, 0xcca870, 0, 0.324, 0, 0.346, 0.023, 0.085).rotation.z = 0.05;
+    box(p, 0x914629, 0, 0.331, 0, 0.017, 0.053, 0.219);
+    for (const s of [-1, 1])
+      box(p, 0x9f371b, 0, 0.15, s * 0.164, 0.021, 0.315, 0.022).rotation.x = -s * 0.339;
+  }
+  batch(p);
+  const obj = p.children[0];
+  return fuelPool(obj.geometry, basicBatch, 12);
+}
+function setupStock() {
+  parcelBatches = [stockKit(false), stockKit(true)];
+  const marker = fuelPool(boxG, new T.MeshBasicMaterial({ color: 0x89ffca }), 24);
+  parcelBatches.push(marker);
+  for (const b of buildings) {
+    if (![0, 2, 4, 6].includes(b.shop)) continue;
+    const med = b.shop === 2;
+    for (const s of [-1, 1]) {
+      stock.push({
+        key: b.id * 2 + (s > 0 ? 1 : 0),
+        b,
+        med,
+        x: b.x + s * (med ? 5.08 : 5.15),
+        z: b.z + s * (med ? 5.47 : 6.4),
+        y: med ? 1.19 : 1.09,
+      });
+    }
+  }
+}
+function renderStock() {
+  for (const batch of parcelBatches) batch.count = 0;
+  if (!g?.field) return;
+  const v = camera.position;
+  for (const item of stock) {
+    const { b, key, x, y, z, med } = item;
+    if (!b.props.visible || g.field.taken[key] || Math.abs(x - v.x) > 19 || Math.abs(z - v.z) > 19)
+      continue;
+    const batch = parcelBatches[+med];
+    if (batch.count >= batch.instanceMatrix.count) continue;
+    fuelInstance(batch, x, y, z, 1, 1, 1, 0.17);
+    fuelInstance(
+      parcelBatches[2],
+      x,
+      y + 0.64 + (opt.calm ? 0 : 0.045 * Math.sin(elapsed * 3)),
+      z,
+      0.118,
+      0.118,
+      0.118,
+      elapsed,
+      0,
+      PI / 4,
+    );
+  }
+  for (const batch of parcelBatches) {
+    batch.visible = batch.count > 0;
+    if (batch.visible) batch.instanceMatrix.needsUpdate = true;
+  }
+}
+function takeParcel(item) {
+  const f = g.field;
+  if (f.taken[item.key]) return;
+  if (item.med) {
+    if (g.med >= 5) return note("Tas medis penuh", 1);
+    g.med++;
+    note("Obat +1  ·  " + g.med + "/5");
+  } else {
+    if (f.meals >= 2) return note("Bekal penuh · dipakai saat lelah", 1.4);
+    f.meals++;
+    note("Bekal " + f.meals + "/2 · otomatis saat lelah", 2);
+  }
+  f.taken[item.key] = 1;
+  play("reload", 0.37, 1.22);
+  saveProgress(item.b);
+}
+function eatMeal() {
+  if (!g.field.meals || g.stamina > 15 || g.hp <= 0) return;
+  g.field.meals--;
+  g.stamina += 50;
+  g.hp = Math.min(100, g.hp + 15);
+  g.exhausted = false;
+  play("steps", 0.23, 1.3, false, 1.04, 0, 0.25);
+  note("Makan bekal · +50 stamina · +15 HP");
+}
+// Match the contextual action to the closest reachable object, on either side of a gate.
+function localAction() {
+  if (g.y > 0.35 || g.climbing || g.hiding || g.shock) return null;
+  const room = roomAt(g.x, g.z);
+  if (room) {
+    for (const n of neighbors) {
+      if (n.b !== room || g.field.saved[n.id] || n === escort) continue;
+      if (delta(n.x, n.z) < 2.52 && visibleFromHere(n)) return { label: "Ajak " + n.name, person: n };
+    }
+    for (const item of stock) {
+      if (item.b !== room || g.field.taken[item.key] || delta(item.x, item.z) > 2.48) continue;
+      if (visibleFromHere(item)) return { label: item.med ? "Ambil obat" : "Ambil bekal", item };
+    }
+  }
+  for (const a of gates) {
+    if ((a.glass && a.open) || movingGates.has(a)) continue;
+    const dx = Math.abs(g.x - a.x),
+      dz = Math.abs(g.z - a.z);
+    if ((a.glass ? dx : dz) > 2.24 || (a.glass ? dz : dx) > 2.44) continue;
+    const r = a.glass ? a.z - g.z : a.x - g.x,
+      d = Math.abs(r);
+    const x = a.glass ? 0 : Math.sign(r),
+      z = a.glass ? Math.sign(r) : 0;
+    if (d > 0.01 && wallDist(g.x, g.z, x, z, d, 0, 1.48, null, a.wall) < d - 0.01) continue;
+    return { label: a.glass ? "Pecah kaca" : a.open ? "Tutup pintu" : "Buka pintu", gate: a };
+  }
+  return null;
+}
+function visibleFromHere(obj) {
+  const d = delta(obj.x, obj.z);
+  return d < 0.1 || wallDist(g.x, g.z, (obj.x - g.x) / d, (obj.z - g.z) / d, d, 0, 1.49) >= d - 0.03;
+}
+function interactShop(action) {
+  const { person, item, gate } = action;
+  if (person) return inviteNeighbor(person);
+  if (item) return takeParcel(item);
+  if (gate.glass) {
+    breakPane(gate);
+    g.kick = 0.23;
+  } else toggleGate(gate);
+}
+
+</script>
+    <script>"use strict";
+// Names and locations connect the handwritten notes already in the shops.
+const neighbors = [
+  {
+    name: "Dini",
+    place: "Bengkel Sudirman",
+    cx: -20,
+    cz: 140,
+    look: 2,
+    line: "Mas, aku Dini. Ada yang memanggil pakai suara Ibu. Aku ikuti Mas saja, ya?",
+    reply: "Aku sudah di tenda. Kalau ketemu Iwan di warteg, bilang dua kali ketuk itu aku.",
+  },
+  {
+    name: "Iwan",
+    place: "Warteg Tegal",
+    cx: -20,
+    cz: 180,
+    look: 0,
+    line: "Tadinya aku mau jemput Dini. Ada yang mengetuk dari dalam kulkas. Tolong antar aku keluar.",
+    reply: "Nasi buat Ibu masih hangat. Aku titipkan satu bungkus di meja posko.",
+  },
+  {
+    name: "Bu Yati",
+    place: "Apotek 24 Jam",
+    cx: 60,
+    cz: 140,
+    look: 1,
+    line: "Saya ibunya Dini. HP saya di rumah, Mas. Kok saya dengar suara saya di radio?",
+    reply: "Saya sudah di posko, Nak. Radio di tenda masih memanggil nama saya.",
+  },
+];
+const shelter = { x: 4, z: 150, name: "Posko Sudirman" };
+let escort = null,
+  tent,
+  zoneRing;
+function setupNeighbors() {
+  for (const [i, n] of neighbors.entries()) {
+    n.id = i;
+    n.b = shopRooms.get(lot(n.cx, n.cz));
+    n.rig = survivor(n.look, true);
+    n.rig.root.visible = false;
+    const pin = box(n.rig.root, "!#ffcf66", 0, 2.13, 0, 0.148, 0.148, 0.148);
+    pin.rotation.z = PI / 4;
+    n.pin = pin;
+  }
+  tent = group(scene, shelter.x, 0, shelter.z);
+  for (const s of [-1, 1]) {
+    for (const k of [-1, 1]) {
+      const pole = group(tent, s * 1.77, 0, k * 2.12);
+      cyl(pole, 0x859692, 0, 1.425, 0, 0.071, 2.85, 0.071);
+      box(pole, 0xf49624, 0, 0.34, 0, 0.14, 0.68, 0.14);
+      for (let i = 0; i < 3; i++) box(pole, 0x30302a, 0, 0.21 + i * 0.16, 0, 0.146, 0.073, 0.146);
+      solid(shelter.x + s * 1.77, shelter.z + k * 2.12, 0.14, 0.14, 2.87);
+    }
+    box(tent, 0xbe7724, s * 0.95, 3.18, 0, 2.21, 0.105, 4.72).rotation.z = -s * 0.392;
+    box(tent, 0x173c3b, 0, 2.651, s * 2.16, 3.76, 0.63, 0.12);
+    sign(tent, "POSKO  •  04", 0, 2.65, s * 2.235, 3.59, 0.537, "#126152", "#fff7d9").rotation.y =
+      s < 0 ? PI : 0;
+    box(tent, "!#a9fff0", 0, 2.29, s * 2.16, 2.14, 0.043, 0.08);
+    box(tent, 0x134037, s * 1.799, 2.65, 0, 0.083, 0.49, 4.41);
+    for (const k of [0, 1])
+      box(tent, "!#daf7e7", s * 1.862, 2.65, 0, 0.03, k ? 0.355 : 0.086, k ? 0.09 : 0.355);
+  }
+  // Field dispatch table on the kerb side, leaving both approaches clear.
+  const desk = group(tent, 1.52, 0, 0);
+  box(desk, 0x456765, 0, 0.825, 0, 0.69, 0.094, 2.68);
+  solid(shelter.x + 1.52, shelter.z, 0.69, 2.68, 0.9);
+  for (const s of [-1, 1]) {
+    for (const k of [-1, 1]) box(desk, 0x8c9e91, s * 0.235, 0.42, k * 1.19, 0.049, 0.83, 0.053);
+    box(desk, 0x374039, 0, 0.31, s * 0.626, 0.635, 0.621, 1.02);
+    for (const k of [-1, 1]) box(desk, 0x8f8156, 0, 0.315, s * 0.626 + k * 0.31, 0.65, 0.64, 0.052);
+    box(desk, 0x178571, 0.03, 1.05, s * 1.02, 0.458, 0.363, 0.459);
+    for (const k of [0, 1])
+      box(desk, 0xf2ecd7, -0.21, 1.056, s * 1.02, 0.032, k ? 0.236 : 0.061, k ? 0.061 : 0.236);
+    flat(desk, 0xb2aa96, -0.09, 0.884, s * 0.397, 0.34, 0.28).rotation.z = 0.31 * s;
+  }
+  box(desk, 0x152126, 0.034, 1.07, 0, 0.35, 0.41, 0.58);
+  box(desk, "!#ffb358", -0.149, 1.12, 0, 0.015, 0.097, 0.43);
+  cyl(desk, 0x303337, 0.116, 1.565, 0.198, 0.021, 0.69, 0.021);
+  for (let i = 0; i < 6; i++)
+    box(desk, 0x607279, -0.151, 1.024, -0.167 + i * 0.069, 0.027, 0.053, 0.039);
+  flat(tent, lamps.pool, 0, 0.04, 0, 5.2, 6.1);
+  batch(tent);
+  freezeScenery(tent);
+  zoneRing = mesh(
+    scene,
+    new T.RingGeometry(1.73, 1.82, 28),
+    new T.MeshBasicMaterial({ color: 0x69fcd9, transparent: true, opacity: 0.72, depthWrite: false }),
+    shelter.x,
+    0.055,
+    shelter.z,
+  );
+  zoneRing.rotation.x = -PI / 2;
+  zoneRing.visible = false;
+}
+function returnHome(n) {
+  Object.assign(n, {
+    x: n.cx + 3.83,
+    z: n.cz - 5.38,
+    phase: 0,
+    crouch: 1,
+    walk: 0,
+    fear: 0,
+    wait: 0,
+    arrive: 0,
+    next: null,
+  });
+  n.rig.root.visible = false;
+}
+function resetNeighbors() {
+  escort = null;
+  for (const n of neighbors) {
+    returnHome(n);
+    if (g.field.saved[n.id]) settleNeighbor(n);
+  }
+  zoneRing.visible = false;
+}
+function trackedNeighbor() {
+  const k = g.field.track;
+  return typeof k === "string" && k[0] === "r" ? neighbors[Number(k.slice(1))] : null;
+}
+function escortGoal() {
+  if (!escort) return null;
+  return escort.fear || escort.wait ? escort : shelter;
+}
+function inviteNeighbor(n) {
+  if (escort) return note("Antar " + escort.name + " ke posko dulu", 2);
+  if (g.field.saved[n.id]) return;
+  escort = n;
+  g.field.track = "r" + n.id;
+  saveProgress(n.b);
+  plotRoute();
+  radio(n.name.toUpperCase() + " · " + n.line, 5.5);
+  note("Kawal ke lingkaran hijau di posko", 2.1);
+}
+function settleNeighbor(n) {
+  Object.assign(n, {
+    x: shelter.x - 0.97,
+    z: shelter.z + (n.id - 1) * 1.11,
+    fear: false,
+    wait: false,
+    walk: 0,
+  });
+}
+function completeEscort(n) {
+  g.field.saved[n.id] = true;
+  escort = null;
+  g.field.track = null;
+  g.field.parts += 1;
+  g.med = Math.min(5, g.med + 1);
+  settleNeighbor(n);
+  saveProgress(shelter);
+  plotRoute();
+  const total = g.field.saved.filter(Boolean).length;
+  radio(
+    total === 3
+      ? "DINI · Kami bertiga di tenda, Mas. Tolong matikan radio itu. Ada suara keempat."
+      : n.name.toUpperCase() + " · " + n.reply,
+    6,
+  );
+  play("reload", 0.43, 1.22);
+  note("Warga aman " + total + "/3 · +1 komponen", 2.5);
+}
+function escortTask(dest) {
+  const n = escort || trackedNeighbor();
+  if (!n) return "";
+  if (!escort) return "Cari di " + n.place;
+  if (n.fear) return "Singkirkan zombie dekat " + n.name;
+  if (n.wait) return g.y > 1.45 ? "Turun ke jalan bersama " + n.name : "Kembali ke " + n.name;
+  if (n.arrive) return "Jaga posko · " + Math.ceil(3 - n.arrive) + " dtk";
+  return "Kawal " + n.name + " · " + Math.round(delta(n.x, n.z)) + " m";
+}
+function pathClear(n, x, z) {
+  const d = delta(x, z, n);
+  if (d < 0.01) return true;
+  const dx = (x - n.x) / d,
+    dz = (z - n.z) / d;
+  for (const off of [0, -0.32, 0.32])
+    if (wallDist(n.x + dz * off, n.z - dx * off, dx, dz, d, 0, 0.55) < d - 0.02) return false;
+  return true;
+}
+// Use the horde's existing distance field. One adult walks on the ground at a time.
+function followStep(n, dt, d) {
+  n.walk = 0;
+  if (d < 1.27 || g.hiding || g.y > 1.45) return;
+  let target = g;
+  if (pathClear(n, g.x, g.z)) n.next = null;
+  else {
+    if (!n.next || delta(n.next.x, n.next.z, n) < 0.18 || !pathClear(n, n.next.x, n.next.z)) {
+      const i = cell(n.x, n.z);
+      let best = 1e6;
+      n.next = null;
+      for (const step of [-1, 1, N, -N, -N + 1, N - 1, N + 1, -N - 1, 0]) {
+        const k = i + step,
+          score = flow[k];
+        if (score >= best || score > flow[i]) continue;
+        const x = ((k % N) - 125) * 2,
+          z = (Math.floor(k / N) - 125) * 2;
+        if (delta(x, z, n) < 0.16 || !pathClear(n, x, z)) continue;
+        n.next = { x, z };
+        best = score;
+      }
+    }
+    if (!n.next) return;
+    target = n.next;
+  }
+  const dx = target.x - n.x,
+    dz = target.z - n.z,
+    len = Math.hypot(dx, dz);
+  if (len < 0.01) return;
+  const step = Math.min(len, dt * (d > 4 ? 5.65 : 3.78));
+  const x = n.x,
+    z = n.z;
+  move(n, (dx * step) / len, (dz * step) / len, 0.295);
+  n.walk = Math.hypot(n.x - x, n.z - z);
+  n.phase += n.walk * 3.94;
+  n.dir = Math.atan2(dx, dz);
+}
+function guideNeighbor(dt) {
+  const n = escort;
+  if (!n) return;
+  const d = delta(n.x, n.z),
+    atPost = delta(shelter.x, shelter.z, n) < 3 && delta(shelter.x, shelter.z) < 2.35;
+  const fear = enemies.some(
+    (e) =>
+      !e.dead &&
+      !e.sleep &&
+      e.floor < 1.5 &&
+      delta(e.x, e.z, n) < (atPost ? 5 : 2.45) &&
+      pathClear(n, e.x, e.z),
+  );
+  const wait = d > (n.wait ? 10 : 13) || g.y > 1.45 || !!g.hiding;
+  if (fear !== n.fear || wait !== n.wait) {
+    n.fear = fear;
+    n.wait = wait;
+    plotRoute();
+  }
+  n.walk = 0;
+  if (fear || wait) {
+    n.arrive = 0;
+    return;
+  }
+  if (atPost && g.y < 0.35) {
+    n.arrive += dt;
+    if (n.arrive >= 3) completeEscort(n);
+    return;
+  }
+  n.arrive = 0;
+  followStep(n, dt, d);
+}
+function showNeighbors(t) {
+  tent.visible = delta(shelter.x, shelter.z) < 64;
+  zoneRing.visible = !!escort && tent.visible;
+  for (const n of neighbors) {
+    const { root, legs, head, arm } = n.rig;
+    const safe = g.field.saved[n.id];
+    n.pin.visible = !safe;
+    root.visible = delta(n.x, n.z) < (n === escort ? 45 : safe ? 12 : 22);
+    if (!root.visible) continue;
+    const walking = n === escort && n.walk > 0.0001,
+      swing = walking ? 0.62 * Math.sin(n.phase) : 0;
+    // Lower the hips as the knees fold. Stand up on recruitment.
+    const low = n.fear || (!safe && n !== escort);
+    n.crouch += clamp(Number(low) - n.crouch, -0.088, 0.088);
+    const bend = smooth01(n.crouch),
+      stride = swing * (1 - bend);
+    root.position.set(
+      n.x,
+      (roomAt(n.x, n.z) ? 0.165 : 0) + 0.041 * Math.abs(stride) - 0.86 * (1 - Math.cos(1.08 * bend)),
+      n.z,
+    );
+    const dir = walking
+      ? n.dir
+      : safe
+        ? PI / 2 + 0.18 * Math.sin(n.id + t)
+        : Math.atan2(g.x - n.x, g.z - n.z);
+    root.rotation.y += angleDiff(dir, root.rotation.y) * 0.24;
+    for (let i = 0; i < 2; i++) {
+      const phase = i ? -1 : 1;
+      const knee = walking ? Math.max(0, phase * Math.cos(n.phase)) * 0.73 * (1 - bend) : 0;
+      legs[i].rotation.x = phase * stride - 1.08 * bend - 0.44 * knee;
+      legs[i].knee.rotation.x = 2.16 * bend + knee;
+    }
+    head.rotation.x = n.fear ? 0.48 : 0.08 + 0.055 * Math.sin(3 * t);
+    head.rotation.y = 0.16 * Math.sin(t * 1.68 + n.id);
+    arm.rotation.x = -0.22 - 0.83 * bend - stride * 0.6;
+    arm.rotation.z = 0.21 + 0.09 * Math.sin(t * 2);
+  }
+}
+function neighborLog() {
+  const saved = g.field.saved;
+  return neighbors
+    .map((n) =>
+      saved[n.id]
+        ? "<section><small>POSKO 04　/　" + n.name + "</small><p>" + n.reply + "</p></section>"
+        : "",
+    )
+    .join("");
+}
+function neighborLeads() {
+  return neighbors
+    .map((n) => {
+      const done = g.field.saved[n.id],
+        active = n === escort || n === trackedNeighbor();
+      return (
+        '<button data-go="r' +
+        n.id +
+        '" ' +
+        (done || (escort && n !== escort) ? "disabled" : "") +
+        ' class="' +
+        (active ? "active" : "") +
+        '"><span>WARGA　/　' +
+        (done
+          ? "Aman"
+          : n === escort
+            ? "Sedang dikawal"
+            : n.place + " · " + Math.round(delta(n.x, n.z)) + " m") +
+        "</span>" +
+        n.name +
+        "<small>" +
+        (done
+          ? n.reply
+          : n === escort
+            ? "Berjalanlah dekat dia. Jaga lingkaran posko selama tiga detik."
+            : "Cari tanda kuning di dalam toko. Antar ke Posko 04 untuk mendapat satu komponen.") +
+        "</small></button>"
+      );
+    })
+    .join("");
+}
+function mapNeighbors(c, big) {
+  c.fillStyle = "#72ffd8";
+  c.fillRect(shelter.x - 2.5, shelter.z - 2.5, 5, 5);
+  for (const n of neighbors) {
+    if (g.field.saved[n.id] || (!big && delta(n.x, n.z) > 46)) continue;
+    c.fillStyle = n.fear ? "#ff905d" : "#ffda6b";
+    c.beginPath();
+    c.arc(n.x, n.z, big ? 4 : 2, 0, PI * 2);
+    c.fill();
+  }
+}
+
+</script>
+    <script>"use strict";
+
+// The briefing and the map share the campaign's zero-based stage index.
+// Only reveal branch-specific information after the choice at Radio 93 FM.
+const storyStages = [
+  {
+    act: 1,
+    chapter: "Suara Sari",
+    title: "Panggilan putus",
+    destination: "Bundaran HI",
+    why: "Adikmu Sari terjebak di ambulans bersama enam pasien dan sambungan radio kalian hampir putus.",
+    action:
+      "Ikuti panah kuning menuju pemancar dan bertahan di dalam lingkaran selama 12 detik. Saat listrik putus, dekati panel dua garis dan pilih Sambung.",
+  },
+  {
+    act: 1,
+    chapter: "Suara Sari",
+    title: "Dosis untuk Dimas",
+    destination: "IGD Cikini",
+    why: "Begitu sinyal pulih, Sari memintamu mencari serum karena bekas gigitan di tangan Dimas mulai menghitam.",
+    action:
+      "Masuk ke IGD Cikini. Dekati meja berisi ampul bertutup merah di tengah gedung untuk mengambil serum secara otomatis.",
+  },
+  {
+    act: 1,
+    chapter: "Suara Sari",
+    title: "Peron dua",
+    destination: "Stasiun Gambir",
+    why: "Pemancar kedua bisa melacak suara Sari yang memintamu datang ke peron dua sendirian.",
+    action:
+      "Cari pemancar di depan Stasiun Gambir. Bertahan di lingkaran kuning selama 16 detik agar sinyal terkunci.",
+  },
+  {
+    act: 2,
+    chapter: "Yang meniru kita",
+    title: "Tarikan napas",
+    destination: "Pasar Baru",
+    why: "Suara yang mengulang napas Sari di Gambir kini memancing kawanan ke arah ambulans.",
+    action:
+      "Dekati penanda di Pasar Baru dan habisi Si Penjerit. Tembak beruntun saat ia menarik napas untuk menggagalkan jeritannya.",
+  },
+  {
+    act: 2,
+    chapter: "Yang meniru kita",
+    title: "Suara pinjaman",
+    destination: "Depot 17, Kemayoran",
+    why: "Sekring di Depot 17 bisa menghidupkan server yang menyimpan rekaman pertama kasus peniruan suara.",
+    action:
+      "Masuk ke Depot 17 di Kemayoran. Dekati kotak bertuliskan SEKRING di tengah gudang untuk mengambilnya.",
+  },
+  {
+    act: 2,
+    chapter: "Yang meniru kita",
+    title: "Rekaman pertama",
+    destination: "Arsip Kota, Kota Tua",
+    why: "Rekaman pasien pertama bisa membantumu melacak sumber suara yang memburu Sari.",
+    action:
+      "Masuk ke Arsip Kota dan dekati layar hijau di tengah gedung. Tetap dalam jarak 5 meter dari server selama 10 detik untuk menyalin rekaman.",
+  },
+  {
+    act: 2,
+    chapter: "Yang meniru kita",
+    title: "Di balik bus",
+    destination: "Glodok",
+    why: "Rekaman mengarah ke Monas, tapi Si Jagal mengadang ambulans Sari di Glodok.",
+    action:
+      "Dekati penanda di Glodok dan kalahkan Si Jagal. Keluar dari lingkaran merah sebelum tinjunya menghantam aspal.",
+  },
+  {
+    act: 3,
+    chapter: "Dua ketuk",
+    title: "Sambungan asing",
+    destination: "Harmoni",
+    why: "Kau perlu satu pemancar lagi untuk memandu Sari tanpa menyebut lokasinya di radio.",
+    action:
+      "Bertahan 20 detik di lingkaran pemancar Harmoni. Saat siaran terbelah, cabut panel tiga garis agar sambungan dua ketuk milik Sari tetap hidup.",
+  },
+  {
+    act: 3,
+    chapter: "Dua ketuk",
+    title: "Jawaban Raka",
+    destination: "Radio 93 FM, Tanah Abang",
+    why: "Pilot tinggal punya satu penerbangan lagi saat kau mendengar dua ketuk, kode kalian sewaktu banjir.",
+    get action() {
+      const dual = (state === "menu" ? checkpoint : g)?.field?.quests?.every((q) => q === 2);
+      return dual
+        ? "Dekati konsol di tengah studio dan pilih siaran. Bayu, Mira, dan Ratih sudah siap membantu jika kau memilih Siaran ganda."
+        : "Dekati konsol di tengah studio dan pilih siaran. Untuk membuka Siaran ganda, selesaikan dulu misi Bayu, Mira, dan Ratih lewat Jejak.";
+    },
+  },
+  {
+    act: 3,
+    chapter: "Dua ketuk",
+    title: "Sarang di Monas",
+    destination: "Monas",
+    get why() {
+      const run = state === "menu" ? checkpoint : g;
+      if (run?.field?.dual)
+        return "Sari membawa pasien dan Bayu membawa sampel ke Monas, tapi Induk Wabah menutup jalur terbang.";
+      return run?.convoy
+        ? "Ambulans mengikuti tiga ketukanmu ke Monas, tapi pilot tak berani turun selama Induk Wabah masih hidup."
+        : "Induk Wabah menghalangi helikopter yang akan membawa serum ke lab.";
+    },
+    action:
+      "Dekati penanda di Monas dan habisi Induk Wabah. Saat jalur merah muncul, hindari terjangannya ke samping lalu tembak kepalanya.",
+  },
+  {
+    act: 3,
+    chapter: "Dua ketuk",
+    title: "Penerbangan terakhir",
+    destination: "Utara Monas",
+    get why() {
+      const run = state === "menu" ? checkpoint : g;
+      if (run?.field?.dual)
+        return "Ratih akan mengalihkan kawanan supaya para pasien dan sampel Mira bisa mencapai heli.";
+      return run?.convoy
+        ? "Sari butuh waktu untuk membawa keenam pasien ke helikopter."
+        : "Pilot menunggumu di atas titik jemput untuk membawa serum ke lab.";
+    },
+    get action() {
+      return (state === "menu" ? checkpoint : g)?.convoy
+        ? "Masuk ke lingkaran kuning di bawah heli, di utara tugu. Bertahan selama 15 detik sampai ambulans merapat."
+        : "Pergi ke sisi utara tugu. Berjalan ke bawah helikopter untuk langsung berangkat.";
+    },
+  },
+];
+
+// One actionable instruction at a time. The HUD supplies the destination and distance.
+function storyOrder() {
+  const i = g.stage;
+  const dest = points[i];
+  const d = delta(dest.x, dest.z);
+  if (g.climbing) return "Naiki tangga";
+  if (g.hiding) return "Keluar dari lemari";
+  if (g.y >= 1.5 && d < 16) return "Turun ke jalan";
+  if (g.relay) {
+    const panel = relayClose();
+    if (g.relay.split) {
+      if (g.relay.lock > 0 || panel === 0) return "Cari panel 3 garis";
+      if (panel !== 1) return "Dekati panel 3 garis";
+      return mobile ? "Ketuk Cabut · 3 garis" : "G · Cabut panel 3 garis";
+    }
+    if (panel !== 0) return "Dekati panel 2 garis";
+    return mobile ? "Ketuk Sambung · 2 garis" : "G · Sambung panel 2 garis";
+  }
+  if (dest.boss) {
+    if (!g.boss) return ["", "", "", "Cari Induk Wabah", "Cari Si Penjerit", "Cari Si Jagal"][dest.boss];
+    if (g.boss.warning > 0) {
+      if (dest.boss === 4) return "Tembak Si Penjerit sekarang";
+      if (dest.boss === 5) return "Keluar dari lingkaran merah";
+      return "Hindari jalur merah";
+    }
+    if (g.boss.charge > 0) return "Menghindar ke samping";
+    return dest.task;
+  }
+  if (dest.exit && !g.convoy) return "Dekati helikopter";
+  if (dest.room) {
+    if (i === 8 && g.leaveStudio && d <= 3.15) return "Mundur 4 m dari konsol";
+    if (Math.abs(g.x - dest.x) >= 12 || Math.abs(g.z - dest.z) >= 12)
+      return i === 8 ? "Masuk ke studio 93 FM" : "Masuk ke " + dest.room;
+    if (i === 1) return "Dekati ampul merah";
+    if (i === 4) return "Dekati kotak sekring";
+    if (i === 8) return "Dekati konsol di tengah";
+  }
+  const inside = d < (dest.room ? 5 : 8);
+  if (!inside) {
+    if (dest.room) return g.zone ? "Kembali ke server" : "Dekati server di tengah";
+    if (g.zone) return "Kembali ke lingkaran";
+    return dest.exit ? "Masuk lingkaran di bawah heli" : "Masuk lingkaran pemancar";
+  }
+  const seconds = Math.max(0, Math.ceil((dest.exit ? 15 : dest.hold) - g.progress));
+  const action = dest.exit ? "Jaga titik jemput" : dest.room ? "Jaga server" : "Bertahan";
+  return action + " · " + seconds + " dtk";
+}
+
+</script>
+    <script>"use strict";
+const chapterNumber = (n) => String(n).padStart(2, "0");
+function objectiveHUD(dest, d) {
+  const primary = dest === points[g.stage];
+  const main = storyStages[g.stage];
+  const hunt = g.hunt && !g.boss && !g.relay;
+  const title = hunt ? localBoss[g.hunt.local] : primary ? main.destination : dest.name || dest.room;
+  const label = hunt ? "BURU" : primary ? "MISI " + chapterNumber(g.stage + 1) + "/11" : "JEJAK";
+  const task = hunt
+    ? g.hunt.local === 1
+      ? "Hindari rel merah · serang"
+      : "Lempar umpan saat gelombang"
+    : primary
+      ? storyOrder()
+      : sideTask(dest);
+  setText("district", label + "  ·  " + title + "  ·  " + Math.round(d) + " m");
+  setText("task", task);
+  $("mission").classList.toggle("secondary", !primary);
+}
+function briefing(mode) {
+  const newAct = mode === "act";
+  const live = mode === "live" || newAct,
+    cp = mode === "continue" ? checkpoint : null;
+  if (live) {
+    if (state !== "paused" && state !== "play") return;
+    state = "paused";
+    suspend();
+  }
+  const i = live ? g.stage : cp ? (cp.version === 2 ? cp.stage : legacy[cp.stage]) || 0 : 0;
+  const entry = storyStages[i],
+    target = points[i];
+  const start = live ? g : cp?.field?.respawn || points[i - 1] || safeStreet;
+  const goal = live ? g.boss || g.relay || target : target;
+  const d = Math.round(Math.hypot(goal.x - start.x, goal.z - start.z));
+  const detour = live && (sideGoal() || g.hunt);
+  const continuing = !!cp;
+  const chapter = chapterNumber(i + 1);
+  const label = newAct
+    ? "Mulai babak " + entry.act
+    : live
+      ? "Kembali bermain"
+      : continuing
+        ? "Lanjutkan cerita"
+        : "Mulai cerita";
+  const lines = storyStages
+    .map((s, j) => '<i class="' + (j < i ? "done" : j === i ? "now" : "") + '"></i>')
+    .join("");
+  const active = live && !newAct ? storyOrder() : entry.destination;
+  const prev =
+    i > 0
+      ? '<details class="archive"><summary>' +
+        i +
+        " misi selesai</summary>" +
+        storyStages
+          .slice(0, i)
+          .reverse()
+          .map(
+            (s, j) =>
+              "<div><b>✓ " + chapterNumber(i - j) + "　" + s.title + "</b>　" + s.destination + "</div>",
+          )
+          .join("") +
+        "</details>"
+      : "";
+  const clue =
+    live && detour
+      ? '<p class="diversion">Jejak aktif · ' +
+        (escort
+          ? "Kawal " + escort.name + ". Ganti rute untuk membatalkan pengawalan."
+          : g.hunt
+            ? "Perburuan di " + people[g.hunt.local].site.name
+            : sideGoal()?.name || sideGoal()?.room || "Jejak kota") +
+        "</p>"
+      : "";
+  const plot = live && g.relay ? (g.relay.split ? "Panel 3 garis" : "Panel 2 garis") : entry.destination;
+  const legend = live && g.boss ? bossName[g.boss.type] : plot;
+  const card =
+    '<div class="storySheet">' +
+    '<div class="storySteps" aria-hidden="true">' +
+    lines +
+    "</div>" +
+    '<div class="storyCols"><div class="storyText"><div class="chapterLine">BABAK ' +
+    chapterNumber(entry.act) +
+    "　/　" +
+    (newAct ? "Checkpoint tersimpan" : entry.chapter) +
+    "</div>" +
+    "<h3>" +
+    entry.title +
+    "</h3><p>" +
+    (i === 0 && !live ? "Kamu Raka. " : "") +
+    entry.why +
+    "</p>" +
+    '<div class="nextStep"><small>' +
+    (live && !newAct ? "SEKARANG" : "TUJUAN") +
+    "</small><b>" +
+    active +
+    "</b>" +
+    (live && !newAct ? storyChecklist(entry, target) : "<p>" + entry.action + "</p>") +
+    "</div>" +
+    clue +
+    '</div><div class="mapBox"><canvas id="plan" width="640" height="480" aria-label="Peta lokasi tujuan"></canvas><div class="planKey"><span>◆ ' +
+    legend +
+    "</span><b>" +
+    d +
+    " m</b></div></div></div>" +
+    '<div class="storyActions">' +
+    (live
+      ? '<button id="briefMap">Peta kota</button>'
+      : '<span class="storyTotal">3 BABAK　 /　11 MISI</span>') +
+    (detour ? '<button id="toMain">Ikuti cerita</button>' : "") +
+    '<button class="primary" id="briefStart">' +
+    icon("play") +
+    label +
+    "</button></div>" +
+    prev +
+    "</div>";
+  dialog(
+    "briefing",
+    newAct ? "Babak " + entry.act + " · " + entry.chapter : "Dua Ketuk",
+    "Mode cerita　/　Misi " + chapter + " dari 11",
+    card,
+    [],
+  );
+  drawPlan(start, goal, live ? (goal === g.routeGoal ? pathCells : routeTo(goal)) : []);
+  if (live) {
+    $("briefMap").onclick = () => pauseGame(true);
+    if (detour)
+      $("toMain").onclick = () => {
+        if (g.hunt) abandonHunt();
+        selectRoute(null);
+      };
+  }
+  $("briefStart").onclick = () => {
+    if (live) return resumeGame();
+    if (!cp && checkpoint) {
+      dialog(
+        "reset",
+        "Mulai dari awal?",
+        "Checkpoint tersimpan",
+        "<p>Cerita baru akan mengganti progres misi " +
+          chapterNumber(
+            (checkpoint.version === 2 ? checkpoint.stage : legacy[checkpoint.stage] || 0) + 1,
+          ) +
+          ".</p>",
+        [
+          ["Mulai dari awal", () => startGame(null, true)],
+          ["Batal", back],
+        ],
+      );
+      return;
+    }
+    $("briefStart").disabled = true;
+    $("briefStart").textContent = "Menyiapkan Jakarta…";
+    // Start at the last checkpoint with the main story highlighted. Keep side progress.
+    const resume = cp?.field ? { ...cp, field: { ...cp.field, track: null } } : cp;
+    startGame(resume, !cp);
+  };
+}
+// A north-up street plan in world coordinates. Only painted when the briefing opens.
+function drawPlan(from, to, route) {
+  const ctx = $("plan").getContext("2d");
+  let left = Math.min(from.x, to.x),
+    right = Math.max(from.x, to.x),
+    top = Math.min(from.z, to.z),
+    bottom = Math.max(from.z, to.z);
+  for (const [x, z] of route) {
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    top = Math.min(top, z);
+    bottom = Math.max(bottom, z);
+  }
+  const zoom = Math.min(23, 426 / Math.max(1, right - left), 288 / Math.max(1, bottom - top));
+  const X = (x) => 320 + zoom * (x - (left + right) / 2),
+    Z = (z) => 240 + zoom * (z - (top + bottom) / 2);
+  const path = (pts, ink, size, dash = []) => {
+    ctx.beginPath();
+    ctx.setLineDash(dash);
+    for (const [x, y] of pts) ctx.lineTo(x, y);
+    ctx.lineWidth = size;
+    ctx.strokeStyle = ink;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  };
+  const ring = (x, y, r, fill, stroke, w = 2) => {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, 2 * PI);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (stroke) {
+      ctx.lineWidth = w;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+    }
+  };
+  ctx.fillStyle = "#0c191c";
+  ctx.fillRect(0, 0, 640, 480);
+  for (let x = -220; x <= 220; x += 40)
+    for (let z = -220; z <= 220; z += 40) {
+      if (Math.abs(x) < 30 && Math.abs(z) < 30) continue;
+      const px = X(x),
+        pz = Z(z),
+        tile = zoom * 13.5;
+      if (px < -tile || px > 640 + tile || pz < -tile || pz > 480 + tile) continue;
+      ctx.fillStyle = "#213437";
+      ctx.fillRect(px - tile, pz - tile, 2 * tile, 2 * tile);
+      ctx.strokeStyle = "#496063";
+      ctx.lineWidth = 1.36;
+      ctx.strokeRect(px - tile, pz - tile, 2 * tile, 2 * tile);
+      ctx.fillStyle = "#18292f";
+      for (let k = -1; k <= 1; k++)
+        ctx.fillRect(
+          px - 10 * zoom,
+          pz + (k * 7 - 2) * zoom,
+          zoom * (15 + ((x + z + k * 43 + 520) % 5)),
+          zoom * 4,
+        );
+    }
+  for (let k = -240; k <= 240; k += 40) {
+    path(
+      [
+        [X(k), 0],
+        [X(k), 480],
+      ],
+      "#79999c57",
+      1.7,
+      [9, 8],
+    );
+    path(
+      [
+        [0, Z(k)],
+        [640, Z(k)],
+      ],
+      "#79999c57",
+      1.7,
+      [9, 8],
+    );
+  }
+  ring(X(0), Z(0), zoom * 24, "#183435", "#446767");
+  ring(X(0), Z(0), zoom * 17, "#1d4241", "#446767");
+  ctx.fillStyle = "#82a39d";
+  ctx.font = "bold 20px monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("MONAS", X(0), Z(0) + 7);
+  for (let j = 0; j < 480; j += 4) {
+    ctx.fillStyle = "#050b0b2b";
+    ctx.fillRect(0, j, 640, 1);
+  }
+  const a = X(from.x),
+    b = Z(from.z),
+    tx = X(to.x),
+    tz = Z(to.z);
+  const pts = [[tx, tz]];
+  for (const [x, z] of route) pts.push([X(x), Z(z)]);
+  pts.push([a, b]);
+  path(pts, "#121616", 10);
+  path(pts, "#ffcb64", 5, [12, 8]);
+  const gold = "#ffd273",
+    mint = "#86ffda";
+  ring(tx, tz, 41, "#ffd06615", "#ffd06673", 2);
+  ctx.save();
+  ctx.translate(tx, tz);
+  ctx.rotate(PI / 4);
+  ctx.fillStyle = "#152127";
+  ctx.fillRect(-13, -13, 26, 26);
+  ctx.strokeStyle = gold;
+  ctx.lineWidth = 5;
+  ctx.strokeRect(-13, -13, 26, 26);
+  ctx.restore();
+  ring(tx, tz, 5, gold);
+  if (Math.hypot(tx - a, tz - b) > 24) {
+    ring(a, b, 17, "#153535", mint, 3);
+    ring(a, b, 7, mint);
+    ctx.font = "bold 21px monospace";
+    ctx.textAlign = "center";
+    ctx.fillStyle = mint;
+    ctx.fillText("KAMU", a, b + (b >= tz ? 45 : -27));
+  }
+  ctx.textAlign = "left";
+  ctx.font = "bold 19px monospace";
+  ctx.fillStyle = "#c5dbd6";
+  ctx.fillText(route.length ? "JKT  /  RUTE" : "JKT  /  ARAH", 24, 39);
+  ctx.fillText("U", 590, 40);
+  path(
+    [
+      [586, 77],
+      [596, 52],
+      [606, 77],
+    ],
+    "#dce6df",
+    4,
+  );
+  const scale = zoom > 10 ? 5 : zoom > 5 ? 10 : zoom > 2 ? 20 : 50;
+  path(
+    [
+      [26, 437],
+      [26, 447],
+      [26 + scale * zoom, 447],
+      [26 + scale * zoom, 437],
+    ],
+    "#a3beb8",
+    3,
+  );
+  ctx.fillText(scale + " m", 26, 428);
+}
+
+// Show real remaining work rather than repeating the arrival instructions after a relay trips.
+function storyChecklist(entry, target) {
+  const steps = [];
+  if (target.hold || (target.exit && g.convoy)) {
+    const duration = target.hold || 15;
+    const server = !!target.room;
+    const remain = Math.max(0, Math.ceil(duration - g.progress));
+    steps.push([
+      g.zone,
+      server
+        ? "Masuk ke ruang server"
+        : target.exit
+          ? "Masuk ke lingkaran di bawah heli"
+          : "Masuk ke lingkaran kuning",
+    ]);
+    if (g.stage === 0 || g.stage === 7) {
+      const how = mobile ? "Ketuk " : "G · ";
+      steps.push([
+        !!g.restored,
+        (g.relay ? how : "Saat sinyal putus, ") +
+          (g.stage === 0 ? "sambung panel 2 garis" : "cabut panel 3 garis"),
+      ]);
+    }
+    steps.push([
+      !remain,
+      (server ? "Jaga server" : target.exit ? "Tunggu ambulans" : "Pertahankan pemancar") +
+        " · " +
+        remain +
+        " dtk lagi",
+    ]);
+  } else if (target.boss && g.boss) {
+    steps.push(
+      [true, entry.destination + " tercapai"],
+      [false, bossName[g.boss.type] + " · " + Math.ceil((g.boss.hp / g.boss.max) * 100) + "% HP"],
+    );
+  } else if (target.room) {
+    const inside = Math.abs(g.x - target.x) < 12 && Math.abs(g.z - target.z) < 12 && g.y < 1.5;
+    steps.push(
+      [inside, "Masuk ke " + entry.destination],
+      [
+        false,
+        g.stage === 1
+          ? "Ambil serum di meja tengah"
+          : g.stage === 4
+            ? "Ambil sekring di tengah gudang"
+            : "Pilih siaran di konsol tengah",
+      ],
+    );
+  }
+  if (!steps.length) return "<p>" + entry.action + "</p>";
+  return (
+    '<ul class="missionList">' +
+    steps
+      .map(
+        ([done, label]) =>
+          '<li class="' + (done ? "passed" : "") + '">' + (done ? "✓ " : "○ ") + label + "</li>",
+      )
+      .join("") +
+    "</ul>" +
+    (target.boss || g.stage === 8 ? "<p>" + entry.action + "</p>" : "")
+  );
+}
+
+</script>
+    <script>"use strict";
+
+// A few painted chevrons on the same walkable corridor as the map. The
+// distance field and its route are already rebuilt when a shutter changes.
+let routeCues;
+function setupRouteCues() {
+  const map = texture(96, 128, (c) => {
+    c.lineJoin = "round";
+    for (const [y, w, alpha] of [
+      [20, 13, 1],
+      [61, 6, 0.68],
+    ]) {
+      c.beginPath();
+      c.moveTo(13, y + 44);
+      c.lineTo(48, y);
+      c.lineTo(83, y + 44);
+      c.lineWidth = w + 6;
+      c.strokeStyle = "#0e191cc7";
+      c.stroke();
+      c.lineWidth = w;
+      c.globalAlpha = alpha;
+      c.strokeStyle = "#fff";
+      c.stroke();
+      c.globalAlpha = 1;
+    }
+  });
+  const ink = new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
+  routeCues = fuelPool(planeG, ink, 4);
+  routeCues.visible = false;
+  routeCues.renderOrder = 1;
+}
+
+function drawRouteCues() {
+  const marks = routeCues;
+  marks.visible = false;
+  if (
+    (state !== "play" && state !== "bench") ||
+    g.shock ||
+    g.hiding ||
+    g.climbing ||
+    g.boss ||
+    g.hunt ||
+    g.y > 1.45
+  )
+    return;
+
+  const main = points[g.stage],
+    goal = g.relay || travelTarget();
+  if (!goal) return;
+  const range = delta(goal.x, goal.z);
+  if (range < 2.5) return;
+  if (goal === main && (main.hold || (main.exit && g.convoy)) && range < (main.room ? 5 : 8)) return;
+  if (goal !== main && !g.relay && (g.generator || escort?.arrive) && range < 5) return;
+
+  const cache = marks.userData;
+  marks.material.opacity = (opt.calm ? 0.84 : 0.81 + 0.09 * Math.sin(elapsed * 3)) * (1 - 0.68 * g.zoom);
+  if (
+    cache.path !== pathCells ||
+    cache.goal !== goal ||
+    delta(cache.x, cache.z) > 0.55 ||
+    cache.until <= elapsed
+  ) {
+    cache.path = pathCells;
+    cache.goal = goal;
+    cache.x = g.x;
+    cache.z = g.z;
+    cache.until = elapsed + 0.2;
+    marks.material.color.setHex(goal === main || g.relay ? 0xffc95e : 0x75ffdb);
+    layRouteCues(marks, goal);
+  }
+  marks.visible = marks.count > 0;
+}
+
+function cueLaneClear(x, z, tx, tz) {
+  const d = Math.hypot(tx - x, tz - z);
+  if (d < 0.06) return true;
+  const dx = (tx - x) / d,
+    dz = (tz - z) / d;
+  // Test only the visible stretch. A thin pole can fit between two raycasts.
+  for (let t = 0.24; t <= Math.min(15, d); t += 0.24)
+    if (collides(x + dx * t, z + dz * t, 0.365)) return false;
+  return true;
+}
+
+function layRouteCues(marks, goal) {
+  marks.count = 0;
+  // pathCells runs backwards, from the destination to the player. Only look
+  // ahead a few cells and skip intermediate turns with enough shoulder room.
+  const turn = delta(goal.x, goal.z) > 4 ? routeTurn(goal) : null;
+  let i = pathCells.length - 1,
+    x = g.x,
+    z = g.z,
+    offset = 0,
+    firstTurn = -1;
+  if (turn) {
+    // Share the next bend with the HUD when the corridor has enough room.
+    let j = i;
+    while (j >= 0 && (pathCells[j][0] !== turn.x || pathCells[j][1] !== turn.z)) j--;
+    if (j >= 0 && cueLaneClear(x, z, turn.x, turn.z)) firstTurn = j;
+  }
+  for (let step = 0; step < 7 && marks.count < 4; step++) {
+    let tx = goal.x,
+      tz = goal.z,
+      next = -1;
+    if (step === 0 && firstTurn >= 0) {
+      tx = turn.x;
+      tz = turn.z;
+      next = firstTurn;
+    } else if ((!step && turn) || (step && i > 10) || !cueLaneClear(x, z, tx, tz)) {
+      for (let j = Math.max(0, i - 8); j <= i; j++) {
+        const p = pathCells[j];
+        if (!cueLaneClear(x, z, p[0], p[1])) continue;
+        next = j;
+        tx = p[0];
+        tz = p[1];
+        break;
+      }
+      if (next < 0) break;
+    }
+    const len = Math.hypot(tx - x, tz - z);
+    // Anchor the spacing to the bend, so walking forward doesn't drag the markings.
+    if (!step) {
+      offset = 2.04 + ((len + Math.max(0, next) * 2 + 2.2) % 3);
+      if (next < 0) offset = Math.min(offset, Math.max(1.5, len - 1));
+    }
+    if (len > 0.01) {
+      const dx = (tx - x) / len,
+        dz = (tz - z) / len;
+      while (offset <= len && marks.count < 4) {
+        const u = x + dx * offset,
+          v = z + dz * offset;
+        if (Math.hypot(u - goal.x, v - goal.z) > 0.88 && !collides(u, v, 0.45)) {
+          // Pavement and interior floor heights differ from the asphalt.
+          const curb =
+            Math.abs(u - Math.round(u / 40) * 40) >= 6.35 &&
+            Math.abs(v - Math.round(v / 40) * 40) >= 6.35;
+          fuelInstance(marks, u, curb ? 0.225 : 0.061, v, 0.89, 1.35, 1, Math.atan2(-dx, -dz), -PI / 2);
+        }
+        offset += 3;
+      }
+      offset -= len;
+    }
+    if (next <= 0) break;
+    i = next - 1;
+    x = tx;
+    z = tz;
+  }
+  if (marks.count) marks.instanceMatrix.needsUpdate = true;
+}
+
+</script>
+    <script>"use strict";
 const weapons = [
   { name: "SS-2", size: 30, delay: 0.112, reload: 1.55, damage: 41, shots: 1, rate: 1 },
   { name: "Pompa 12", size: 7, delay: 0.68, reload: 2.04, damage: 35, shots: 8, rate: 0.69 },
@@ -10227,13 +12134,31 @@ const N = 251,
 let lastCell = -1,
   pathCells = [];
 function plotRoute() {
-  pathCells = [];
   g.turn = null;
-  let dest = g.relay || travelTarget(),
-    i = cell(dest.x, dest.z);
-  if (flow[i] >= 1e6) return;
+  g.routeGoal = g.relay || travelTarget();
+  pathCells = routeTo(g.routeGoal);
+}
+function routeTo(dest) {
+  const route = [];
+  let i = cell(dest.x, dest.z);
+  // A person can stand beside a counter whose nearest 2 m cell is blocked.
+  if (flow[i] >= 1e6) {
+    const center = i;
+    let distance = 2.53;
+    for (const offset of [-1, 1, N, -N, N + 1, N - 1, 1 - N, -1 - N]) {
+      const k = center + offset;
+      if (flow[k] >= 1e6) continue;
+      const dx = ((k % N) - 125) * 2 - dest.x,
+        dz = (Math.floor(k / N) - 125) * 2 - dest.z,
+        d = Math.hypot(dx, dz);
+      if (d >= distance || wallDist(dest.x, dest.z, dx / d, dz / d, d, 0, 1.48) < d - 0.02) continue;
+      i = k;
+      distance = d;
+    }
+    if (i === center) return route;
+  }
   for (let n = 0; n < cells; n++) {
-    pathCells.push([((i % N) - 125) * 2, (Math.floor(i / N) - 125) * 2]);
+    route.push([((i % N) - 125) * 2, (Math.floor(i / N) - 125) * 2]);
     if (!flow[i]) break;
     let next = i;
     for (let k of [1, -1, N, -N]) {
@@ -10242,6 +12167,7 @@ function plotRoute() {
     if (next === i) break;
     i = next;
   }
+  return route;
 }
 const cell = (x, z) => Math.round(x * 0.5) + 125 + (Math.round(z * 0.5) + 125) * N;
 function initField() {
@@ -10258,7 +12184,10 @@ function field() {
         break;
       }
   }
-  if (start === lastCell) return;
+  if (start === lastCell) {
+    if (g.routeGoal !== (g.relay || travelTarget())) plotRoute();
+    return;
+  }
   lastCell = start;
   flow.fill(1e6);
   queue[0] = start;
@@ -10406,6 +12335,8 @@ async function startGame(cp = null, intro = false) {
       buildRecorder();
       survivorProps();
       huntProps();
+      setupShops();
+      setupNeighbors();
       initField();
     } catch (err) {
       console.error(err);
@@ -10441,7 +12372,7 @@ async function startGame(cp = null, intro = false) {
     mode: cp?.mode ?? opt.mode,
     hp: 100,
     stamina: 100,
-    med: 2,
+    med: Math.max(2, cp?.med || 0),
     slot: 0,
     ammo: weapons.map((w) => w.size || 0),
     reserve: reserveLimit.slice(),
@@ -10503,7 +12434,7 @@ async function startGame(cp = null, intro = false) {
     enemy(1.7, 103, 1);
   } else for (let i = 0; i < 4; i++) spawn();
   updateObjective();
-  if (!cp) note(mobile ? "Ketuk Jejak untuk mencari Bayu" : "N  /  Cari Bayu di Klinik Sudirman", 4.8);
+  note(mobile ? "Ketuk tujuan di kiri atas untuk detail" : "L  /  Lihat tujuan misi", 3.3);
   if (!cp && intro) {
     $("overlay").hidden = $("home").hidden = true;
     mix();
@@ -10828,6 +12759,7 @@ function drawHits() {
 function blast(x, z, damage, height = 0) {
   play("boom", 0.69, 0.82 + rnd() * 0.18, false, 0, Math.sin(g.yaw - Math.atan2(g.x - x, g.z - z)));
   scatter(x, z, 52);
+  blastPanes(x, z, height);
   burstLight.position.set(x, height + 1.32, z);
   burstLight.intensity = opt.calm ? 0 : 130;
   for (let j = 0; j < 24 && particles.length < 95; j++) {
@@ -10967,6 +12899,7 @@ function shoot() {
     if (!victim) {
       const f = fuelTarget(shotTrace.wall, g.x + dx * max, 1.56 + g.y + slope * max, g.z + dz * max);
       if (f) primeFuel(f);
+      else if (shotTrace.wall?.gate?.glass) breakPane(shotTrace.wall.gate);
     }
     if (i === 10) chainShock(victim, dx, dz, max, slope);
     if (i === 5) {
@@ -11164,7 +13097,10 @@ function step(dt) {
   elapsed += dt;
   g.time += dt;
   burstLight.intensity = Math.max(0, burstLight.intensity - 520 * dt);
+  tickGates(dt);
+  updateChips(dt);
   player(dt);
+  eatMeal();
   if (state !== "play") return;
   sleepingPatient();
   ai(dt);
@@ -11175,6 +13111,7 @@ function step(dt) {
   } else g.near = null;
   if (state !== "play") return;
   rescue();
+  guideNeighbor(dt);
   for (let i = particles.length - 1; i >= 0; i--) {
     let a = particles[i];
     a.v.y -= dt * 15;
@@ -11194,6 +13131,7 @@ function render() {
     ? 0
     : g.kick * (g.slot === 1 || g.slot === 5 ? 0.022 : g.slot === 3 ? 0.006 : 0.011) + g.pain * 0.031;
   animateLocals(elapsed);
+  showNeighbors(elapsed);
   camera.position.set(
     g.x,
     1.56 + g.y + (opt.calm ? 0 : Math.sin(g.bob * 2) * 0.021 - 0.115 * Math.sin(g.landing * PI)),
@@ -11278,7 +13216,7 @@ function drawMap(big = false) {
   }
   if (pathCells.length) {
     c.beginPath();
-    c.strokeStyle = "#f5c34c";
+    c.strokeStyle = travelTarget() === points[g.stage] ? "#f5c34c" : "#75ffdb";
     c.lineWidth = big ? 1.44 : 0.84;
     c.setLineDash(big ? [3, 2] : [1.4, 1.3]);
     for (let v of pathCells) c.lineTo(...v);
@@ -11335,6 +13273,7 @@ function drawMap(big = false) {
       c.fillText(o.name, labelX, o.z - 7);
     }
   });
+  mapNeighbors(c, big);
   mapLeads(c, big);
   c.translate(g.x, g.z);
   c.rotate(-g.yaw);
@@ -11357,6 +13296,7 @@ function routeTurn(dest) {
   const open = (x, z) => {
     const len = delta(x, z);
     if (len < 0.5) return true;
+    if (!cueLaneClear(g.x, g.z, x, z)) return false;
     const dx = (x - g.x) / len,
       dz = (z - g.z) / len;
     for (let offset of [-0.4, 0.4])
@@ -11386,9 +13326,7 @@ function hud() {
     bend = !boss && !g.relay && g.y < 1.5 && d > 4 && routeTurn(dest),
     guide = bend || target,
     a = angleDiff(g.yaw, Math.atan2(g.x - guide.x, g.z - guide.z));
-  let task = dest === points[g.stage] ? missionLabel(dest, d) : sideTask(dest);
-  setText("district", (dest.name || dest.room) + "  //  " + String(g.kills).padStart(2, "0") + " KILL");
-  setText("task", task);
+  objectiveHUD(dest, d);
   setText("hp", String(Math.ceil(g.hp)));
   setText("meds", "+ " + g.med);
   $("status").querySelector(".track i").style.width = g.hp + "%";
@@ -11432,19 +13370,29 @@ function hud() {
   $("bait").classList.toggle("cool", !!g.decoyCD);
   const defending =
     dest === points[g.stage] && g.zone && (dest.hold || (dest.exit && g.convoy ? 15 : 0));
-  $("mission").classList.toggle("defending", !!defending);
+  const guarding = escort?.arrive || 0;
+  $("mission").classList.toggle("defending", !!defending || guarding > 0);
+  if (guarding) $("mission").style.setProperty("--held", guarding / 3);
   if (defending) $("mission").style.setProperty("--held", Math.min(1, g.progress / defending));
   $("waypoint").hidden = boss
     ? d < 16 && Math.abs(a) < Math.atan(Math.tan((camera.fov * PI) / 360) * camera.aspect)
     : g.relay
-      ? d < (g.relay.split ? 8 : 2.45)
-      : d < (defending ? (dest.room ? 5 : 8) : dest.room ? 2.3 : 5);
+      ? d < 2.45
+      : d <
+        (defending
+          ? dest.room
+            ? 5
+            : 8
+          : dest.room || dest === shelter || dest === trackedNeighbor()
+            ? 2.3
+            : 5);
   $("waypoint").classList.toggle("pursuit", !!boss);
   let dx = clamp(a / (2 * Math.atan(Math.tan((camera.fov * PI) / 360) * camera.aspect)), -0.43, 0.43);
   $("waypoint").style.left = 50 + dx * 100 + "%";
   $("waypoint").style.top = (Math.abs(dx) >= 0.425 ? 44 : 34) + "%";
   $("waypoint").classList.toggle("bend", !!bend);
   $("waypoint").classList.toggle("relay", !!g.relay);
+  $("waypoint").classList.toggle("detour", dest !== points[g.stage] && !boss);
   const label =
     (dx <= -0.425 ? "◀ " : "") +
     Math.round(bend ? delta(bend.x, bend.z) : d) +
@@ -11535,7 +13483,7 @@ function pauseGame(map = false) {
       "map",
       "Peta Jakarta",
       "Rute  //  " + (travelTarget().name || travelTarget().room),
-      '<canvas id="atlas" width="720" height="720"></canvas><p>Ketuk blok untuk menandainya. Kotak toska menandai penyintas.　1 Bayu　2 Mira　3 Ratih</p>',
+      '<canvas id="atlas" width="720" height="720"></canvas><p>Ketuk blok untuk menandainya. Titik kuning menandai warga. Kotak hijau di Sudirman adalah Posko 04. Nomor 1 Bayu, 2 Mira, 3 Ratih.</p>',
       [["Lanjutkan", resumeGame]],
     );
     drawMap(true);
@@ -11544,10 +13492,11 @@ function pauseGame(map = false) {
     dialog(
       "pause",
       "Misi Dijeda",
-      points[g.stage].name + "  //  " + clockTime(g.time),
+      points[g.stage].name + "  //  " + clockTime(g.time) + "  ·  " + g.kills + " eliminasi",
       "<p>" + transmission(g.stage) + "</p>",
       [
         ["Lanjutkan", resumeGame],
+        ["Tujuan cerita", () => briefing("live")],
         ["Jejak kota", ledger],
         ["Peta Jakarta", () => pauseGame(true)],
         [
@@ -11595,7 +13544,9 @@ function endGame(won, seen = false) {
       : "Sinyal hilang",
     "<p>" +
       text +
-      "</p><label>Jejak selesai / Lokasi<b>" +
+      "</p><label>Warga di posko<b>" +
+      g.field.saved.filter(Boolean).length +
+      " / 3</b></label><label>Jejak selesai / Lokasi<b>" +
       g.field.quests.filter((q) => q === 2).length +
       " / " +
       Object.keys(g.field.checked).length +
@@ -11614,24 +13565,9 @@ function endGame(won, seen = false) {
     false,
   );
 }
-$("start").onclick = () => {
-  if (checkpoint)
-    dialog(
-      "reset",
-      "Misi baru?",
-      "Progres tersimpan",
-      "<p>Memulai dari awal akan mengganti checkpoint di " +
-        (points[(checkpoint.version === 2 ? checkpoint.stage : legacy[checkpoint.stage]) - 1]?.name ||
-          "Sudirman") +
-        ".</p>",
-      [
-        ["Mulai dari awal", () => startGame(null, true)],
-        ["Batal", back],
-      ],
-    );
-  else startGame(null, true);
-};
-$("resume").onclick = () => startGame(checkpoint);
+$("start").onclick = () => briefing("new");
+$("resume").onclick = () => briefing("continue");
+$("mission").onclick = () => briefing("live");
 $("inspect").onclick = contextAction;
 $("leads").onclick = ledger;
 $("bait").onclick = decoy;
@@ -11653,6 +13589,11 @@ window.addEventListener("blur", () => {
 document.addEventListener("contextmenu", (e) => e.preventDefault());
 document.addEventListener("keydown", (e) => {
   if (e.repeat) return;
+  if (state === "paused" && modal === "briefing" && e.code === "KeyL") {
+    e.preventDefault();
+    resumeGame();
+    return;
+  }
   let k = e.code;
   if (state === "film" && ["Escape", "Space", "Enter"].includes(k)) {
     e.preventDefault();
@@ -11678,6 +13619,7 @@ document.addEventListener("keydown", (e) => {
   if (k === "KeyQ") swap();
   if (k === "KeyT") decoy();
   if (k === "KeyJ") journal();
+  if (k === "KeyL") return briefing("live");
   if (k === "KeyN") ledger();
   if (k === "Digit0") swap(9);
   if (k === "KeyV") swap(10);
@@ -11716,7 +13658,7 @@ document.addEventListener(
     }
     if (state !== "play") return;
     let id = e.target.closest("button")?.id;
-    if (id === "bait" || id === "leads" || id === "inspect") return;
+    if (id === "mission" || id === "bait" || id === "leads" || id === "inspect") return;
     if (g.shock || g.hiding || g.climbing || id === "pause" || id === "map" || e.target.closest("#ammo"))
       return;
     e.preventDefault();

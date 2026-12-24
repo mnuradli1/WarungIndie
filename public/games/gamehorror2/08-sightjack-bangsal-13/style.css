@@ -1299,3 +1299,19 @@ html, body {
 }
 #btn-sightjack.reverse-ready .tac-sub { color:#fff; font-weight:bold; }
 #btn-sightjack.reverse-ready .tac-bar { background:#9df9cd; }
+
+#dispatch:not([open]){display:none}
+#dispatch::backdrop{background:#020605eb}
+#dispatch{position:fixed;inset:0;margin:auto;width:min(94vw,400px);max-height:94dvh;padding:14px;background:#0a1210;border:1px solid #46564a;border-top:3px solid #87997c;color:#dfdfcf;overflow:auto;touch-action:pan-y;text-align:left}
+#dispatch small{color:#dcbf90;font:12px monospace}
+#dispatch.last-call{border-top-color:#ed8d72}
+#dispatch.last-call small{color:#ffac94;font-weight:bold}
+#dispatch button:focus-visible{outline:2px solid #fce7b2;outline-offset:1px}
+#dispatch h2{font:23px Georgia;margin:6px 0 13px;color:#ece6d7}
+#dispatch canvas{width:100%;height:auto;max-height:20dvh;position:static;display:block;image-rendering:pixelated}
+#dispatch p{font:15px/1.36 Georgia,serif;margin:11px 0}
+#dispatch-list{display:grid;gap:5px}
+#dispatch button{display:block;position:static;min-height:46px;width:100%;height:auto;border:1px solid #40594f;background:#0f1e19;color:#cfe1c6;font:13px/1.28 monospace;padding:7px;text-align:left;touch-action:manipulation;white-space:normal}
+#dispatch button.chosen{background:#354031;border-color:#e6cea4;color:white}
+#dispatch #dispatch-go{color:#f3dcb7;text-align:center;background:#402a1a;border-color:#906d4a}
+@media(max-height:550px){#dispatch canvas{max-height:11dvh}#dispatch p{font-size:13px;margin:5px 0}#dispatch h2{font-size:17px;margin:3px 0}}

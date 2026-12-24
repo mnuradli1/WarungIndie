@@ -404,6 +404,10 @@ html, body {
   border-color: rgba(124, 203, 212, 0.28);
 }
 .tac-clap svg { color: #87cad2; }
+.tac-clap.intake-wait {border-color:#aa8559;color:#f5cd98;opacity:.94}
+.tac-clap.intake-ready {border-color:#afffde;background:#123c35;color:#dffff4}
+.tac-clap:is(.intake-ready,.intake-wait) .tac-sub {color:inherit;opacity:1;font:11px monospace;letter-spacing:0}
+.tac-clap:is(.intake-ready,.intake-wait) .tac-cd {background:currentColor}
 
 .tac-loud {
   border-color: rgba(124, 203, 212, 0.52);
@@ -1089,3 +1093,6 @@ html, body {
 #wire-join[hidden], #wire-panel[hidden] { display:none; }
 
 #pump[hidden]{display:none} #floor-reading{color:#c4bd9e;font-size:10px;}
+
+#floor-reading.air-ready{color:#baf5d7;background:#16443b;font-weight:bold}
+#floor-reading.air-danger{color:#ffd9cb;background:#592621;font-weight:bold}

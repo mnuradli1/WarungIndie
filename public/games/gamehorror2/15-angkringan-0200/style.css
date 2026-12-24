@@ -341,6 +341,10 @@ html, body {
 .simmer {overflow:hidden;height:20px}
 .simmer i {width:100%;left:0;top:0;height:100%;background:transparent;border-left:3px solid white;pointer-events:none}
 #stove #pour.ready {background:#b78535;color:#110e08;font-weight:bold}
+#supplies {margin-top:5px;border-top:1px dashed #60351c}
+#purse{cursor:pointer;min-height:32px;padding:8px 0 2px}
+#supplies [data-buy=credit]{width:100%;margin-top:4px}
+#cashbook{max-height:56vh;overflow:auto}
 #cashbook {background:repeating-linear-gradient(#e0c992 0 21px,#c9b07f 21px 22px);color:#2b1d12;padding:7px 9px;font: bold 11px/1.4 var(--mono);border-left:4px solid #97362a}
 #change-drawer,.settle {display:flex;gap:5px;margin-top:5px}
 #cashbook button {flex:1;min-height:42px;background:#36291d;color:#ffeecf;border:1px solid #775632;font:inherit;cursor:pointer;touch-action:manipulation}

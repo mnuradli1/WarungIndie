@@ -964,6 +964,7 @@
 
   // ==================== VIEW ROUTER & HUD ====================
   function openView(viewName) {
+    if(state.copyOS?.active)return;
     if(state.reader?.active&&viewName!=='camera')finishReading(false);
     if (state.ended) return;
     if (viewName !== 'lock' && !state.unlocked) return;
@@ -977,6 +978,7 @@
 
     if (viewName === 'home') {
       updateHomeHUD();
+      if(state.copyOS&&!state.copyOS.done&&state.reader?.done&&!state.callActive&&!state.scareActive&&state.haunt.phase==='idle')cloneApps();
     } else if (viewName === 'chat') {
       if (state.activeChatId) renderChatThread(state.activeChatId);
       else renderChatList();
@@ -1195,6 +1197,9 @@
     state.account=newAccount();
     state.reader={active:false,done:false,exposed:false,clock:0};
     state.chapter=window.Saksi.chapter();
+    state.copyOS={active:false,done:false,step:0,corrupt:0,age:0,rare:Math.random()<.12||state.chapter.haunted};
+    copyShell.hidden=true;
+    document.querySelector('#view-home .home-inner').inert=false;
     window.Malam?.voice?.();
     state.plus=!!window.Malam?.plus;
     PADLOCK_CODE=state.plus?'7014':'4107';
@@ -2313,6 +2318,100 @@
       AUDIO.playClick(520 + clamped * 60);
     }
     updateCameraUI();
+  }
+
+  const copyShell=document.createElement('section');
+  copyShell.hidden=true;
+  copyShell.style.cssText='position:absolute;inset:0;z-index:12;overflow:auto;background:#0a0e12;color:#e3ded7;padding:14px';
+  copyShell.setAttribute('aria-label','Ponsel kedua');
+  copyShell.innerHTML='<canvas width="270" height="105" style="display:block;width:100%;height:auto;max-height:19vh"></canvas><h3 style="font:18px system-ui;margin:9px 0">Raka • perangkat kedua</h3><p aria-live="polite" style="font:14px/1.4 system-ui;margin:10px 0"></p><div class="app-grid"></div>';
+  $('view-home').append(copyShell);
+  const duplicateGrid=copyShell.querySelector('.app-grid');
+  const copyArt=copyShell.querySelector('canvas');
+  const wipeCopy=document.createElement('button');
+  wipeCopy.type='button';
+  wipeCopy.id='wipe-copy';
+  copyShell.insertBefore(wipeCopy,duplicateGrid);
+  wipeCopy.onclick=()=>{
+    const f=state.copyOS;
+    if(!f?.active||f.wiped||!f.corrupt||state.battery<=6||state.paused)return;
+    f.wiped=true;f.corrupt--;state.battery-=6;
+    state.account.leaks=Math.max(0,state.account.leaks-1);
+    updateHomeHUD();cloneApps();
+  };
+  function cloneApps(){
+    const f=state.copyOS;
+    f.active=true;copyShell.hidden=false;
+    dom.pushBanner.classList.remove('show');
+    document.querySelector('#view-home .home-inner').inert=true;
+    const names=['Pesan','Galeri','Rekaman','Catatan'];
+    let pick=Math.floor(Math.random()*4);
+    if(pick===f.correct)pick=(pick+1)%4;
+    f.correct=pick;
+    const restoreFocus=copyShell.contains(document.activeElement);
+    duplicateGrid.replaceChildren();
+    wipeCopy.hidden=!f.corrupt||!!f.wiped;
+    wipeCopy.disabled=state.battery<=6;
+    wipeCopy.textContent=wipeCopy.disabled?'Baterai kurang untuk menghapus salinan':'Hapus 1 salinan · −6% baterai · sekali';
+    copyShell.querySelector('p').textContent=(f.corrupt?'Pesan dicuri '+f.corrupt+'/3. ':f.wiped?'Pesan terhapus. Dia masih mengetik. ':'HP asli masih di tanganmu. ')+
+      'Pulihkan '+names[f.step]+' milik Raka • 07. '+(f.step+1)+'/'+(state.plus?4:3);
+    for(let i=0;i<4;i++){
+      const offset=(i-pick+4)%4;
+      const n=offset<=1?f.step:(f.step+offset-1)%4;
+      const tile=document.querySelector('#view-home .home-inner .app-tile[data-open="'+['chat','gallery','voice','notes'][n]+'"]').cloneNode(true);
+      tile.removeAttribute('data-open');tile.dataset.duplicate=i;
+      tile.querySelectorAll('[id]').forEach(el=>el.remove());
+      const mark=offset===1?'Raka • 70':offset===3?'Raka • 01':'Raka • 07';
+      const label=tile.querySelector('.app-label');
+      label.textContent=names[n];
+      const contact=document.createElement('small');
+      contact.textContent=mark;label.append(contact);
+      tile.setAttribute('aria-keyshortcuts',String(i+1));
+      tile.setAttribute('aria-label',(i+1)+'. '+names[n]+' / '+mark);
+      tile.style.cssText='flex-direction:column;min-height:76px;white-space:normal';
+      tile.addEventListener('click',()=>{
+        if(!f.active||!tile.isConnected||state.paused)return;
+        if(i===f.correct){f.step++;AUDIO.playClick(650);}
+        else{f.corrupt++;state.account.leaks++;state.sanity=Math.min(state.sanity,Math.max(18,state.sanity-9));triggerGlitch(160);}
+        if(f.step>=(state.plus?4:3)||f.corrupt>=3){
+          f.active=false;f.done=true;copyShell.hidden=true;
+          document.querySelector('#view-home .home-inner').inert=false;
+          updateHomeHUD();
+          dom.homeTip.textContent=f.corrupt>=3?'Raka • Jangan percaya pesanku. Sekarang dia punya salinan HP ini.':'Raka • HP satunya sudah mati. Kok di sini masih ada dua tanda dibaca?';
+        }else cloneApps();
+      });
+      duplicateGrid.append(tile);
+    }
+    if(restoreFocus)duplicateGrid.firstElementChild.focus({preventScroll:true});
+    drawClone(0);
+  }
+  function drawClone(dt){
+    const f=state.copyOS,g=copyArt.getContext('2d');
+    f.age+=dt;
+    const t=f.age;
+    g.fillStyle='#15141b';g.fillRect(0,0,270,105);
+    for(let i=0;i<7;i++){
+      g.strokeStyle=i===f.step?'#b2dcd1':'#475459';g.strokeRect(143+i*8,4+i*3,111-i*13,100-i*8);
+    }
+    if(ART){
+      g.save();g.translate(200+Math.sin(t*1.7)*6,56);g.rotate(Math.sin(t)*.18);
+      g.globalAlpha=.6+Math.sin(t*5)*.16;
+      const size=70+f.corrupt*16;
+      g.drawImage(ART.bakePortrait(f.rare?'old_woman':'kuntilanak',Math.floor(t*3)%2),-size/2,-size*.6,size,size*1.3);
+      g.restore();
+    }
+    g.fillStyle='#bccfce';g.font='27px monospace';g.fillText('70:20',15,55);g.font='12px monospace';
+    g.fillText('07 / SALINAN '+(f.corrupt+1),15,77);
+    for(let i=0;i<(state.plus?4:3);i++){
+      g.fillStyle=i<f.step?'#91d7be':'#444654';g.fillRect(15+i*27,88,22,3);
+    }
+    if(f.corrupt||f.wiped){
+      const message=f.corrupt===2?'aku di depan pintu':f.corrupt?'boleh aku masuk?':'sudah kubaca.';
+      g.fillStyle='#e49b9b';g.fillText(message.slice(0,Math.floor(t*7)%(message.length+12)),15,19);
+    }
+    for(let i=0;i<7;i++){
+      const y=Math.floor((17*i+t*21)%104);g.drawImage(copyArt,0,y,265,2,Math.sin(i+t*4)*9,y,265,2);
+    }
   }
 
   function hiddenFeed(){
@@ -3553,6 +3652,7 @@
       description='Di warung bubur hanya ada ponsel Sari. Seluruh arsip Laras sudah dibuka oleh orang lain.';
     }
     if(state.chapter?.done)description+=state.chapter.saved?' Sari mengirim foto dari kantor polisi. Di halte itu tinggal bayanganmu.':' Akun Sari mengganti alamat rumahnya menjadi kamar 07.';
+    if(state.copyOS?.done)description+=state.copyOS.corrupt?' Di daftar perangkat tertaut, satu ponsel masih mengetik.':state.copyOS.wiped?' Raka membalas pesan yang tadi kamu hapus. “Masuk aja.”':' Saat ponsel dimatikan, ada bunyi klik kedua dari dalam laci.';
     dom.endingDesc.textContent = description;
 
     var mins = Math.floor(state.elapsedSec / 60);
@@ -3670,6 +3770,9 @@
     if (window.Malam?.frame && !window.Malam.frame(now)) { requestAnimationFrame(tick); return; }
     var dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
     lastFrame = now;
+    if(state.copyOS?.active&&!state.ended&&!state.paused){
+      drawClone(dt);requestAnimationFrame(tick);return;
+    }
     if (state.paused||window.Saksi.active) {
       requestAnimationFrame(tick);
       return;
@@ -3857,6 +3960,13 @@
     }
 
     if (inInput) return;
+
+    if(state.copyOS?.active){
+      if(!e.repeat&&/^[1-4]$/.test(e.key)){
+        e.preventDefault();duplicateGrid.children[Number(e.key)-1]?.click();
+      }
+      return;
+    }
 
     if (state.activeView === 'door' && !state.padlockUnlocked) {
       if (/^[0-9]$/.test(e.key)) {

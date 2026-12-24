@@ -1324,3 +1324,17 @@ html, body {
   border:1px solid #795538;touch-action:manipulation;}
 #lost-seat.right{left:auto;right:2%}
 #lost-seat:active{background:#503126}
+
+#bargain:not([hidden]){display:block;position:absolute;top:36%;left:2%;min-height:43px;min-width:57px;z-index:14;border:1px solid #927c55;background:#160f0ce8;color:#e4cfaa;font:12px monospace;touch-action:manipulation}
+#bargain.right{left:auto;right:2%}
+#parley:not([open]){display:none}
+#parley{position:fixed;inset:0;margin:auto;width:min(94vw,425px);max-height:93dvh;overflow:auto;touch-action:pan-y;background:#130d0a;color:#ebd8be;border:1px solid #896448;border-top:3px solid #d49657;padding:15px;text-align:left}
+#parley::backdrop{background:#070403e8}
+#parley canvas{position:static;display:block;width:100%;height:auto;max-height:19dvh;background:#0d0806}
+#parley small,#parley #parley-price{font:12px/1.38 monospace;color:#c8a577}
+#parley h2{font:23px Georgia,serif;margin:5px 0 9px}
+#parley p{font:16px/1.35 Georgia,serif;margin:12px 0}
+#spirit-picks,#pay-picks,.parley-bottom{display:flex;gap:4px}
+#parley button{position:static;flex:1;min-height:45px;height:auto;padding:5px 2px;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation;color:#d5bf98;border:1px solid #5c4733;background:#201913;font:12px/1.22 monospace}
+#parley button.chosen,#parley #parley-ok{color:#fff2d2;background:#533315;border-color:#b68854}
+#parley #parley-ok:disabled{opacity:.48}

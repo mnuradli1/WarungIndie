@@ -406,7 +406,8 @@ function stopTape() {
 }
 function playTape(id) {
   stopTape();
-  const voiced = config.voice && ratriClips["t" + id];
+  const clip = ratriClips["t" + id];
+  const voiced = config.voice && !muted && clip;
   if (voiced) ambience.speak("t" + id, true);
   effect(radioFX);
   const ids = ["lock", "giant", "glass", "click", "train", "flare", "engine"];
@@ -418,12 +419,20 @@ function playTape(id) {
   const source = fxBank[cue];
   const btn = document.createElement("button");
   btn.className = "cassette";
-  btn.textContent = voiced ? "◉  PUTAR ULANG RATRI" : "◉  PUTAR ULANG SUASANA";
+  btn.textContent = voiced
+    ? (config.lang === "en" ? "◉ REPLAY " : "◉ PUTAR ULANG ") +
+      keeperTapes[id].speaker.split(" ")[0].toUpperCase()
+    : "◉  PUTAR ULANG SUASANA";
   btn.onclick = () => {
     source.pause();
     btn.remove();
     playTape(id);
   };
+  if (voiced) {
+    const duration = document.createElement("span");
+    duration.textContent = " · " + Math.ceil(clip.length) + " s";
+    btn.append(duration);
+  }
   $("card").append(btn);
   tapeTimers.push(
     setTimeout(

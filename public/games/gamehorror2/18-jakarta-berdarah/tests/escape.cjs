@@ -11,6 +11,8 @@ async function check(browser, width, height, isMobile) {
   await p.context().setOffline(true);
   await p.goto(url);
   await p.click("#start");
+  assert.match(await p.innerText(".storySheet"), /Bundaran HI/i);
+  await p.click("#briefStart");
   await p.click("#skip");
   if (isMobile) await p.locator("#jump").tap();
   else await p.keyboard.press("c");
@@ -195,6 +197,14 @@ async function check(browser, width, height, isMobile) {
   console.log(width, "fuel", fuel);
   assert.deepEqual(errors, []);
   for (const [key, val] of Object.entries(fuel.checks)) assert.ok(val, key);
+  const shops = await require("./shops.cjs")(p);
+  console.log(width, "shops", shops);
+  assert.deepEqual(errors, []);
+  for (const [key, val] of Object.entries(shops.checks)) assert.ok(val, key);
+  const story = await require("./story.cjs")(p);
+  console.log(width, "story", story);
+  assert.deepEqual(errors, []);
+  for (const [key, val] of Object.entries(story.checks)) assert.ok(val, key);
   await p.close();
 }
 (async () => {

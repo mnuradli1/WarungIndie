@@ -306,6 +306,8 @@ function contextAction() {
   if (ladderHere()) return jump();
   const b = wardrobeHere();
   if (b) return hideInside(b);
+  const local = localAction();
+  if (local) return interactShop(local);
   if (g.y < 0.35) inspect();
 }
 function escapeHUD() {
@@ -323,7 +325,7 @@ function escapeHUD() {
         ? "Panjat atap"
         : wardrobeHere()
           ? "Sembunyi"
-          : null;
+          : localAction()?.label;
   if (action) {
     $("inspect").hidden = false;
     setText("inspect", prefix + action);
@@ -396,8 +398,8 @@ function tripRelay(dest) {
     5,
   );
   if (split) {
-    g.relay.x = dest.x;
-    g.relay.z = dest.z;
+    g.relay.x = relays[1].position.x;
+    g.relay.z = relays[1].position.z;
   }
   plotRoute();
 }

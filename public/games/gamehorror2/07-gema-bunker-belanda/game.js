@@ -1355,6 +1355,7 @@
     if (player.clapCd > 0) return;
 
     disturbRanks();
+    soundAir();
     player.loudHabit=0;
     if(player.mimic){
       player.checked++;
@@ -1391,6 +1392,11 @@
 
     if(player.muster.active)disturbRanks();else startMuster();
     loudEchoCount++;
+    if(player.dive?.flood){
+      player.dive.air=Math.max(1,player.dive.air-13);
+      player.dive.reach=2.1;
+      setWhisper('Teriakanmu terperangkap di balik air. Tepuk saat gelembung sampai.', 'alert',2.7);
+    }
     player.metalPing = 3.8;
     player.loudHabit++;
     var echoes=chapter.track('sonar');
@@ -1632,12 +1638,104 @@
     emitWave(c[0],c[1],55,110,14,wet?'water':'step',.5);
     player.echoReply=null;
   }
+  // Once the first lock releases, a pressure wave sweeps the lower gallery.
+  // A vent answers two quiet pulses. The metal ring is an audible predator lure.
+  function soundAir(){
+    var d=player.dive;
+    if(!d||!d.flood)return;
+    if(d.ready){
+      d.air=Math.min(100,d.air+46);d.pulse=0;d.ready=false;d.vents++;d.reach=0;
+      window.BunkerAudio?.playWaterDrip(-.25,.14);
+      setWhisper('Gelembung pecah di bibir. Ada cukup udara untuk menyeberang.', 'good',2.8);
+    }else if(d.pulse>0){
+      d.bends++;d.reach=2;d.air=Math.max(0,d.air-7);
+      notifyPredatorNoise(player.x,player.y,215,2,'Jari basah menirukan tepukanmu.', 'puddle');
+      setWhisper('Yang menjawab lebih dulu itu dia. Tunggu sampai tulisan SERAP.', 'alert',3);
+    }else{
+      d.pulse=3.8;d.lure=d.rare||d.vents>0||chapter.haunted;
+      setWhisper('Ada udara di pipa. Tepuk lagi saat muncul SERAP.', 'good',3.1);
+    }
+  }
+  function advanceWater(dt){
+    var d=player.dive;
+    if(!d)return;
+    d.reach=Math.max(0,d.reach-dt);
+    if(player.keys&&!player.drained&&!player.muster.active)d.phase+=dt;
+    var level=d.phase%(player.nightmare?14:17);
+    var deep=!player.drained&&!player.muster.active&&player.keys>0&&
+      (footing()==='BANJIR'||(player.y>130&&level>.75&&level<(player.nightmare?12:10)));
+    if(deep!==d.flood){
+      d.flood=deep;d.pulse=0;d.ready=false;
+      if(deep){
+        window.BunkerAudio?.playWaterDrip(.4,.3);
+        setWhisper('Air menutup lorong. Tepuk sekali untuk cari udara, sekali lagi saat SERAP.', 'alert',4.1);
+      }else if(d.air<70)setWhisper('Kepalaku di atas air lagi. Udara mengisi paru-paru.', 'good',2.5);
+    }
+    if(!deep){d.air=Math.min(100,d.air+dt*14);return;}
+    if(d.pulse>0){
+      d.pulse=Math.max(0,d.pulse-dt);
+      if(!d.pulse)setWhisper('Gelembungnya lolos. Tepuk lagi untuk mencari kantong udara.', 'alert',2.4);
+    }
+    d.ready=d.pulse>0&&d.pulse<(d.lure?2:2.45);
+    d.air=Math.max(0,d.air-dt*(player.nightmare?10:8.2)*(player.sneaking?.58:1));
+    if(d.air<=0){
+      player.lastNoiseType='flood';player.lastNoiseReason='Jari-jari keluar dari pipa ketika gelembung terakhirmu pecah.';
+      triggerCapture();
+    }
+  }
+  function drawDive(g){
+    var d=player.dive;if(!d||!d.flood)return;
+    var t=elapsedSec;
+    g.save();
+    g.fillStyle='rgba(8,55,74,.26)';g.fillRect(0,0,CANVAS_W,CANVAS_H);
+    for(var j=0;j<16;j++){
+      var x=(j*61+Math.sin(t+j)*9)%CANVAS_W;
+      var y=CANVAS_H-((t*31+j*37)%CANVAS_H);
+      g.beginPath();g.arc(x,y,1+j%3,0,5.3);g.strokeStyle='rgba(156,211,210,.39)';g.stroke();
+    }
+    g.translate((player.x-camX)*WORLD_SCALE,(player.y-camY)*WORLD_SCALE);
+    if(d.pulse>0){
+      var rad=13+d.pulse*9;
+      // Fixed intake rim. The lure takes longer to reach the real intake.
+      var intake=13+(d.lure?2:2.45)*9;
+      g.strokeStyle='rgba(167,255,220,.66)';
+      g.setLineDash([3,4]);g.beginPath();g.arc(0,0,intake,0,6.29);g.stroke();g.setLineDash([]);
+      if(d.ready){
+        g.lineWidth=2;g.beginPath();g.arc(0,0,intake,-Math.PI/2,Math.PI*(2*d.pulse/(d.lure?2:2.45)-.5));g.stroke();
+        g.lineWidth=1;
+      }
+      g.strokeStyle=d.ready?'#a3f4c7':'#9da697';
+      g.beginPath();g.arc(0,0,rad,0,6.29);g.stroke();
+      for(var i=0;i<5;i++){
+        var a=t*2+i*1.25;
+        g.beginPath();g.arc(Math.cos(a)*rad,Math.sin(a)*rad,2.2,0,6.29);g.stroke();
+      }
+    }
+    if(d.rare||d.reach>0||d.air<32){
+      var face=corpseSprites[d.reach>0?1:0];
+      g.translate(34+Math.sin(t*2)*8,40-d.reach*10);
+      g.globalAlpha=d.reach>0?.82:.45;g.rotate(Math.sin(t*1.4)*.46);
+      if(face)g.drawImage(face,-16,-21,32,40);
+      g.strokeStyle='#a5aca2';
+      for(var k=0;k<15;k++){
+        g.beginPath();g.moveTo((k%2?1:-1)*(11+k%4),-11);
+        g.quadraticCurveTo(Math.sin(t+k)*21,-22,Math.sin(t+k)*35,-54-k);g.stroke();
+      }
+    }
+    g.restore();
+  }
   function surveyFloor() {
     var goal=player.drained?well:sump;
     var angle=Math.atan2(goal.y-player.y,goal.x-player.x);
     var arrow=['→','↘','↓','↙','←','↖','↑','↗'][(8+Math.round(angle*4/Math.PI))%8];
     var floor=footing();
     var label=floor+' • '+(player.drained?'SUMUR':'POMPA')+' '+arrow+' '+Math.round(Math.hypot(player.x-goal.x,player.y-goal.y)/14)+' M';
+    var d=player.dive;
+    if(d?.flood){
+      label='O₂ '+Math.ceil(d.air)+'% · '+(d.ready?'SERAP • TEPUK':d.pulse>0?'TUNGGU':'TEPUK')+' · POMPA '+arrow;
+    }else if(d&&d.air<99)label='O₂ '+Math.ceil(d.air)+'% ↑ · '+label;
+    floorReading.classList.toggle('air-ready',!!d?.ready);
+    floorReading.classList.toggle('air-danger',!!d?.flood&&d.air<35&&!d.ready);
     if(label!==floorReading.textContent)floorReading.textContent=label;
     pump.hidden=!(nearPipe(well)||(!player.drained&&nearPipe(sump)));
     var command=nearPipe(well)?'BUKA SUMUR [F]':'KURAS • BERISIK [F]';
@@ -1694,6 +1792,8 @@
   function setupRun() {
     window.Malam?.begin();
     chapter.reset();
+    player.dive={air:100,seal:false,phase:0,flood:false,pulse:0,warning:false,vents:0,
+      ready:false,lure:false,reach:0,bends:0,rare:Math.random()<.16};
     Object.assign(player,{drained:false,echoReply:null,tide:Math.floor(Math.random()*2),floor:'',nightmare:!!window.Malam?.nightmare});
     resetPhones();
     clearPoints();
@@ -1874,6 +1974,8 @@
       player.breath = Math.min(1.0, player.breath + 0.30 * dt);
     }
 
+    advanceWater(dt);
+    if(gameState!=='playing')return;
     var baseSpeed = (player.sneaking ? 34 : 84)*(footing()==='BANJIR'?.68:1);
     player.vx = ix * baseSpeed;
     player.vy = iy * baseSpeed;
@@ -2476,13 +2578,22 @@
 
     // Clap, Sonar, Pebble Cooldowns
     var maxClapCd = hardMode ? 0.95 : 0.72;
-    if (player.clapCd > 0) {
+    var dive=player.dive, signal=dive?.flood&&dive.pulse>0;
+    btnClap.classList.toggle('intake-ready',!!signal&&dive.ready&&!player.clapCd);
+    btnClap.classList.toggle('intake-wait',!!signal&&!dive.ready);
+    if(signal){
+      var openAt=dive.lure?2:2.45;
+      var delay=dive.ready?dive.pulse:dive.pulse-openAt;
+      btnClap.classList.toggle('cooldown',player.clapCd>0);
+      clapSubEl.textContent=(player.clapCd>0&&dive.ready?'Jeda ':dive.ready?'SERAP ':'Tunggu ')+(Math.ceil(delay*10)/10).toFixed(1);
+      clapCdBar.style.width=Math.round(100*delay/(dive.ready?openAt:3.8-openAt))+'%';
+    }else if (player.clapCd > 0) {
       btnClap.classList.add('cooldown');
       clapSubEl.textContent = player.clapCd.toFixed(1) + 'd';
       clapCdBar.style.width = ((player.clapCd / maxClapCd) * 100).toFixed(0) + '%';
     } else {
       btnClap.classList.remove('cooldown');
-      clapSubEl.textContent = 'pelan';
+      clapSubEl.textContent = dive?.flood?'cari udara':'pelan';
       clapCdBar.style.width = '0%';
     }
 
@@ -2563,6 +2674,7 @@
     goCause.textContent = player.lastNoiseReason || 'cakar dingin menyambar lehermu dari balik gelap.';
 
     var tipMap = {
+      flood:'Tepuk pelan untuk mencari gelembung. Tunggu SERAP, lalu tepuk lagi. Pompa mengakhiri banjir.',
       sonar: 'gema keras menariknya ke titik tempatmu berdiri. pakai tepuk pelan untuk mengintip lorong, atau segera bergeser setelah berteriak.',
       clap: 'ia sudah terlalu dekat saat kamu bertepuk. tahan napas dulu dan tunggu langkah basahnya menjauh.',
       step: 'tahan tombol napas saat radar tepi layar mulai memerah agar langkahmu tak menggema.',
@@ -2630,6 +2742,7 @@
       vicDesc.textContent = 'daun pintu baja menutup keras tepat saat cakaran menyambar dari balik gelap. kamu selamat keluar dari sektor empat — meski di dalam sana, masih ada catatan 1942 yang belum sempat kamu baca.';
     }
 
+    if(player.dive?.vents)vicDesc.textContent+=' Setiap kali bernapas kau mendengar '+player.dive.vents+' gelembung pecah di dalam dada.';
     vicDesc.textContent+=chapter.result;
     if(player.muster.passed)vicDesc.textContent+=' Di daftar hadir 1942 ada 270 nama. Satu nama lagi sudah dihapus dengan jempol basah.';
     else if(player.muster.turned)vicDesc.textContent+=' Setiap kali kau berbalik, semua wajah di foto rombongan itu ikut menoleh.';
@@ -3009,6 +3122,7 @@
 
     sctx.restore();
 
+    if(gameState==='playing')drawDive(sctx);
     // 4. Volumetric Cave Mist & Dust Motes
     for (var mi = 0; mi < mistWisps.length; mi++) {
       var mw = mistWisps[mi];

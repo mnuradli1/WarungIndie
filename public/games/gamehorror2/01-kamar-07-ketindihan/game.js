@@ -1061,6 +1061,7 @@
   }
 
   function setView(nextView) {
+    if(state.waking?.active&&nextView==='hp')return;
     if (state.mode !== 'playing') return;
     if (nextView === 'hp') {
       stopBoltHold();
@@ -1115,6 +1116,19 @@
     if (state.mode !== 'playing' || state.paused || state.view !== 'room') return;
     if (state.flashCd > 0 || state.eyesClosed) return;
 
+    if(state.waking?.active){
+      const r=state.waking;
+      if(!r.locked){
+        const zone=currentZone(state.pan);
+        r.locked=zone===r.target;
+        if(!r.locked){
+          r.cracks[zone]=(r.cracks[zone]||0)+1;
+          r.wrong++;state.bpm=Math.min(159,state.bpm+6);r.clock+=1.2;
+        }
+        AudioEng.playFlash();state.flashAmt=.8;state.flashCd=.85;
+      }
+      return;
+    }
     var lowBat = state.battery <= 5;
     state.battery = Math.max(2, state.battery - (lowBat ? 0 : 5));
     state.flashCd = lowBat ? 3.8 : 2.6;
@@ -1368,6 +1382,96 @@
   $('key-right').addEventListener('click',function(){ turnKey(1); });
 
   // A glance and a long stare both count. The memory fades over about ten seconds.
+  function falseMorning(dt){
+    const r=state.waking;
+    if(!r||r.done)return false;
+    if(!r.active){
+      if(state.gameMin<112||state.gameMin>148||state.view!=='room'||state.callActive||state.fold.active||state.threat)return false;
+      r.active=true;state.phantom=null;setEyesClosed(false);state.flashCd=0;
+      AudioEng.playWhisper(-.6);
+    }
+    r.clock+=dt;
+    const zone=currentZone(state.pan);
+    syncHud(zone);
+    elGameClock.textContent='04:30';
+    btnSwitchHp.disabled=true;btnSwitchHp.style.opacity='.36';
+    // Both clocks use the same continuous timeline, including after a missed flash.
+    r.dial+=dt;
+    const minute=30+(zone===r.target?-1:1)*Math.floor(r.dial);
+    elHudZone.textContent=zoneLabel(zone)+' • 04:'+String(minute).padStart(2,'0');
+    elRoomCaption.hidden=false;
+    elRoomCaption.textContent=r.locked?'Jangan percaya pagi ini. Tahan PEJAM sampai gelap.':
+      r.cracks[zone]?'Kacanya retak. Jam ini maju. Geser ke tempat lain. '+Math.max(0,Math.ceil(25-r.clock))+' dtk':
+      r.clock<2.2?'04:30 • Aku bangun. Rina sudah pulang. Tapi jam mana yang benar?':
+      'Cari jam yang mundur. Arahkan ke sana dan tekan FLASH. '+Math.ceil(25-r.clock)+' dtk';
+    if(r.locked){
+      r.hold=state.eyesClosed?r.hold+dt:0;
+      if(state.eyesClosed)elEyesCaption.textContent='bangun • '+Math.min(100,Math.floor(r.hold*80))+'%';
+    }
+    if(r.hold>=1.25||r.clock>=25){
+      r.done=true;r.active=false;r.failed=r.hold<1.25;
+      btnSwitchHp.disabled=false;btnSwitchHp.style.opacity='';
+      setEyesClosed(false);state.darkBlind=.8;
+      if(r.failed){state.bpm=Math.min(159,state.bpm+23);state.answeredUnknown=true;}
+      showCaption(r.failed?'Aku memanggil Rina. Yang menjawab punya suaraku.':'Aku terbangun lagi. Masih gelap. Kali ini jamnya sepakat.',3.6);
+    }
+    return true;
+  }
+
+  function drawFalseMorning(g,toX,toY){
+    const r=state.waking,t=r.dial;
+    g.save();
+    const sun=g.createLinearGradient(0,38,VW,VH);
+    sun.addColorStop(0,'#ffcc7d9a');sun.addColorStop(.7,'#a6856750');sun.addColorStop(1,'#46303a16');
+    g.fillStyle=sun;g.fillRect(0,0,VW,VH);
+    const zones=['window','wardrobe','door'];
+    for(let i=0;i<3;i++){
+      const x=toX([125,376,625][i]),y=toY(142),reverse=r.target===zones[i];
+      if(x< -55||x>VW+55)continue;
+      if(reverse&&(r.locked||r.rare||t>13)){
+        const h=125+Math.sin(t*2)*5;
+        g.save();g.translate(x,toY(238));g.rotate(.18*Math.sin(t*2));
+        g.globalAlpha=r.locked ? .98 : .49;
+        g.drawImage(window.HorrorArtisanal.bakePortrait(r.rare?'old_woman':'kuntilanak',Math.floor(t*4)%2),-h*.49,-h*.45,h,h*1.26);
+        g.restore();
+      }
+      g.save();g.translate(x,y);
+      g.scale(1,Math.min(1,VH*canvas.clientWidth/Math.max(1,VW*canvas.clientHeight)));g.translate(-x,-y);
+      g.fillStyle='#251d18';g.beginPath();g.arc(x,y,37,0,7);g.fill();
+      g.fillStyle='#cec19f';g.beginPath();g.arc(x,y,32,0,7);g.fill();
+      for(let j=0;j<12;j++){
+        const a=j*Math.PI/6;g.fillStyle='#33291e';g.fillRect(x+27*Math.sin(a)-1,y-27*Math.cos(a)-1,2,3);
+      }
+      const m=30+(reverse?-1:1)*t,minute=m*Math.PI/30,hour=(4+m/60)*Math.PI/6;
+      g.strokeStyle='#2a2321';g.lineWidth=3;g.beginPath();
+      g.moveTo(x+15*Math.sin(hour),y-15*Math.cos(hour));g.lineTo(x,y);
+      g.lineTo(x+24*Math.sin(minute),y-24*Math.cos(minute));g.stroke();
+      const a=t*(reverse?-2:2);
+      g.strokeStyle='#832720';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x+29*Math.sin(a),y-29*Math.cos(a));g.stroke();
+      if(r.cracks[zones[i]]){
+        const splits=Math.min(8,3+r.cracks[zones[i]]);
+        for(let j=0;j<splits;j++){
+          const d=j*6.28/splits+i;
+          g.beginPath();g.moveTo(x+5,y-3);g.lineTo(x+13*Math.sin(d+.44),y+13*Math.cos(d+.44));
+          g.lineTo(x+32*Math.sin(d),y+32*Math.cos(d));
+          g.strokeStyle='#341914';g.lineWidth=1.8;g.stroke();
+          g.strokeStyle='#fff1d7';g.lineWidth=.6;g.stroke();
+        }
+      }
+      g.beginPath();g.arc(x,y,35,-Math.PI/2,Math.PI*2*Math.max(0,1-r.clock/25)-Math.PI/2);
+      g.strokeStyle=r.clock>19?'#e25941':'#edba76';g.lineWidth=2;g.stroke();
+      g.restore();
+      if(reverse&&r.rare){
+        for(let j=0;j<5;j++){
+          const l=18+8*Math.cos(t*5+j);
+          g.strokeStyle='#4d3029';g.lineWidth=5;g.beginPath();g.moveTo(x+j*7-14,y+46);
+          g.lineTo(x+j*9-18,y+25);g.lineTo(x+j*8-16,y+l-8);g.stroke();
+        }
+      }
+    }
+    g.restore();
+  }
+
   function landing(){
     var c=state.chapter;c.opened=true;
     var room='tangga',glass=false,wire=false,knock='',sequence=state.plus?'PPJ':'PJP';
@@ -1709,6 +1813,7 @@
     elVicTitle.textContent = title;
     if(state.fold.done&&!state.fold.mistakes)epilogue+=' Aku membalik foto di ponsel. Hanya tubuhku yang masih terbalik.';
     if(state.watch.evaded>=3)epilogue+=' Di balik pintu ada denah kamar. Sudut yang paling sering kuperiksa ditandai dengan bekas kuku.';
+    if(state.waking?.done&&!state.waking.failed)epilogue+=' Aku melepas baterai jam. Jarum detiknya masih berputar mundur.';
     elVicEpilogue.textContent = epilogue;
     if(state.chapter?.done){
       chatHead=state.chapter.saved?'Rina • pinggir jalan':'06 • pesan suara';
@@ -1813,7 +1918,7 @@
       landing();return;
     }
     // 1. Night Clock (02:00 -> 04:30)
-    state.gameMin += dt * (150 / 195);
+    if(!state.waking?.active)state.gameMin += dt * (150 / 195);
     if (state.gameMin >= 150) {
       beginDawnSequence();
       return;
@@ -1850,6 +1955,7 @@
       state.darkBlind = Math.max(0, state.darkBlind - dt * 0.36);
     }
 
+    if(falseMorning(dt))return;
     state.battery = Math.max(2, state.battery - (state.view === 'hp' ? 0.22 : 0.05) * dt);
 
     if (state.captionTimer > 0) {
@@ -2113,15 +2219,15 @@
     elViewHp.classList.toggle('panic-high', bpmInt >= 112);
 
     if (state.flashCd > 0) {
-      var maxCd = state.battery <= 5 ? 3.8 : 2.6;
+      var maxCd = state.waking?.active ? .85 : state.battery <= 5 ? 3.8 : 2.6;
       elFlashSub.textContent = state.flashCd.toFixed(1) + 'd';
       elFlashCd.style.width = (clamp(1 - state.flashCd / maxCd, 0, 1) * 100).toFixed(0) + '%';
     } else {
-      elFlashSub.textContent = state.battery <= 5 ? 'lemah' : 'siap';
+      elFlashSub.textContent = state.waking?.active ? (state.waking.locked?'terkunci':'siap') : state.battery <= 5 ? 'lemah' : 'siap';
       elFlashCd.style.width = '0%';
     }
 
-    var showBolt = (z === 'door' && state.view === 'room');
+    var showBolt = (z === 'door' && state.view === 'room' && !state.waking?.active);
     if (!showBolt && state.holdingBolt) stopBoltHold();
     btnBolt.hidden = !showBolt;
     if (showBolt) {
@@ -2713,10 +2819,11 @@
 
     var turnover=state.mode==='playing'?state.fold.amount:0;
     if(turnover>.01)drawCeilingHand(sceneCtx,toX(state.fold.target==='window'?115:376),toY(60),turnover);
+    if(state.waking?.active)drawFalseMorning(sceneCtx,toX,toY);
     var slitY=toY(288);
     window.HorrorArtisanal.renderNightPass(sceneCtx,ctx,outImg,{
       time:state.realSec,beamCx:beamCx,beamCy:beamCy,beamRadius:152,
-      ambient:.13+state.lightning*.28+dawn*.55,
+      ambient:state.waking?.active ? .72 : .13+state.lightning*.28+dawn*.55,
       beamPower:(state.mode==='title' ? .92 : 1.24)*batStrength*flicker,
       flash:flash,darkBlind:state.darkBlind,eyelidAmt:state.eyelidAmt*(1-turnover*.83),panic:panicTremor,
       chromaShift:state.mode==='dread'||panicTremor>.65?2:panicTremor>.42?1:0,
@@ -3009,6 +3116,9 @@
     state.fold={amount:0,wait:0,active:false,done:false,heard:false,mistakes:0,target:state.plus?'window':'wardrobe'};
     state.hard=!!window.Malam?.hard;
     state.chapter=window.Saksi.chapter();
+    btnSwitchHp.disabled=false;btnSwitchHp.style.opacity='';
+    state.waking={active:false,done:false,clock:0,dial:0,cracks:{},wrong:0,hold:0,locked:false,rare:Math.random()<.12||state.chapter.haunted,
+      target:['window','wardrobe','door'][Math.floor(Math.random()*3)]};
     window.Malam?.voice?.();
     state.nightmare=!!window.Malam?.nightmare;
     state.mode = 'playing';

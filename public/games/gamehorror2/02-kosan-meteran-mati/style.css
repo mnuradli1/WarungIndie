@@ -877,6 +877,33 @@ html, body {
   gap: 7px;
 }
 
+/* Keep the readings and seals legible above the drifting embers. */
+.overload :is(.meter-lcd-top,.meter-lcd-num,.meter-lcd-hint,.mcb-state,.mcb-lbl,.meter-token-wrap){
+  position:relative;
+  z-index:7;
+  text-shadow:0 1px 3px #060302;
+}
+.overload .btn-token-hold:disabled{
+  opacity:1;
+  color:#ffe7b7;
+  border-color:#924224;
+}
+.overload .token-hold-fill{
+  background:repeating-linear-gradient(115deg,#802619 0 8px,#963a1d 8px 15px);
+}
+@media (hover:hover) and (pointer:fine){
+  .mcb-unit::before{
+    content:counter(breaker);
+    position:absolute;
+    top:2px;
+    left:3px;
+    font:10px var(--mono);
+    color:#ecd9a9;
+  }
+  .mcb-rail{counter-reset:breaker}
+  .mcb-unit{position:relative;counter-increment:breaker}
+}
+
 .meter-behind-warn {
   display: flex;
   align-items: center;

@@ -77,6 +77,7 @@
         <button type="button" data-zone="0">Leher</button>
         <button type="button" data-zone="1">Nadi</button>
         <button type="button" data-zone="2">Tumit</button>
+        <button type="button" id="slide-open" hidden>Lab</button>
       </div>
       <div id="room-caption" class="room-caption" hidden></div>
 
@@ -268,6 +269,7 @@
         </div>
         <h2 id="pause-title" class="seal-heading">prosedur jaga malam</h2>
         <ul class="pause-list">
+          <li>Setelah menemukan tanda di tubuh, buka Lab. Atur fokus dan lampu, lalu cocokkan jejak dengan benda. Gunakan benda yang sama ketika menyegel loker dengan nomor gelang itu.</li>
           <li>setelah mengecek label, periksa leher, nadi, dan tumit. cocokkan bekas luka dengan benda saat menyegel. ikatan wajib di mimpi buruk.</li>
           <li>jika mata di balik kafan bergerak atau napas mengembun, segera tutup loker sebelum ia bangun.</li>
           <li>saat loker digedor dari dalam, pilih loker tersebut lalu tahan <strong>kunci paksa</strong> sampai grendel terkunci.</li>
@@ -331,9 +333,29 @@
   <script src="../shared/warungindie-sdk.js" defer></script>
   <script src="audio.js" defer></script>
   <script src="../shared/equipment.js" defer></script>
+  <script src="../shared/audio/patrol.js" defer></script>
+  <script src="../shared/audio/relay2.js" defer></script>
+  <script src="../shared/patrol.js" defer></script>
   <script src="../shared/events.js" data-title="09" defer></script>
   <script src="../shared/investigation.js" defer></script>
   <script src="game.js" defer></script>
+  <dialog id="microscope" aria-labelledby="slide-title">
+    <small>LAB 04 • PREPARAT YANG HILANG</small>
+    <h2 id="slide-title">Periksa sampel</h2>
+    <canvas width="280" height="144" aria-hidden="true"></canvas>
+    <p role="status" id="slide-status"></p>
+    <div class="slide-grid">
+      <button type="button" id="slide-plane">Ubah fokus</button>
+      <button type="button" id="slide-light">Ubah cahaya</button>
+    </div>
+    <p>Bandingkan sampel dengan catatan barang bukti. Pilih benda yang meninggalkan jejak.</p>
+    <div class="slide-grid">
+      <button type="button" data-match="0">Simpul</button>
+      <button type="button" data-match="1">Koin</button>
+      <button type="button" data-match="2">Paku</button>
+    </div>
+    <button type="button" id="slide-close">Kembali ke laci</button>
+  </dialog>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>
 </html>

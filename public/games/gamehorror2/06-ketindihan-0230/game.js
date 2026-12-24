@@ -644,6 +644,7 @@
   var threadBox = $('thread-memory');
 
   function setGameplayHUDVisible(show) {
+    if(!show&&motorBox)motorBox.hidden=true;
     E.hudTop.hidden = !show;
     E.vitalStrip.hidden = !show;
     E.deck.hidden = !show;
@@ -831,6 +832,8 @@
     W.Malam?.begin();
     chapter.reset();
     S.nightmare=!!W.Malam?.nightmare;
+    S.motor={stage:0,step:0,next:0,t:0,order:[],miss:0,reach:0,last:-1,rare:Math.random()<.14};
+    motorBox.hidden=true;
     S.under={active:false,done:false,grips:0,misses:0,step:-1,last:-3,age:0,progress:0,withdraw:0,voiced:false};
     E.btnFinger.classList.remove('urgent');
     resetBreathing();
@@ -1101,6 +1104,7 @@
     }
 
     var endCount = (rec.endings.calm ? 1 : 0) + (rec.endings.scarred ? 1 : 0) + (rec.endings.falseAwake ? 1 : 0) + (rec.endings.benang ? 1 : 0);
+    if(S.motor?.stage===2)E.vicDesc.textContent+=S.motor.miss?' Memar berbentuk jari di kedua kaki tidak memudar.':' Saat kubuka telapak tangan, ada sehelai rambut putih di sana.';
     E.vicDesc.textContent+=chapter.result;
     if(S.under.done&&S.under.grips>=S.under.need)E.vicDesc.textContent+=' Di balik selimut, benang jahitan membentuk lima jari kecil.';
     if(rhythm.caught)E.vicDesc.textContent+=' Di rekaman ponsel, ada yang meneruskan napasku saat aku sudah duduk.';
@@ -1115,7 +1119,64 @@
   // PLAYER TACTILE ACTIONS: GERAK JARI, PEJAMKAN MATA, ATUR NAPAS
   // ==========================================================================
   // The body wakes in stages. Each escaped stare or crush releases one joint.
+  var motorBox=document.getElementById('motor-test');
+  var motorCall=document.getElementById('motor-call');
+  var motorKeys=motorBox.querySelectorAll('[data-move]');
+  var motorBar=motorBox.querySelector('.motor-meter span');
+  function updateMotor(dt){
+    var m=S.motor;
+    if(!m)return;
+    m.reach=M.max(0,m.reach-dt);
+    var safe=S.mode==='playing'&&!S.paused&&!S.wake&&S.under.done&&!S.under.active&&
+      !S.holdEyes&&!S.wardActive&&!S.winActive&&(S.entityState==='creeping'||S.entityState==='recoil');
+    motorBox.hidden=!(safe&&S.escapes>m.stage&&m.stage<2);
+    if(motorBox.hidden)return;
+    if(!m.order.length){
+      var foot=M.random()<.5?0:2;
+      m.order=m.stage===0?[foot,1]:S.plus?[2-foot,1,foot,1]:[2-foot,1,foot];
+      m.t=0;
+      showCaption('Ada yang hangat di balik selimut. Saat jarum masuk pita emas, ketuk bagian yang menyala.', '',3,2);
+      motorBox.style.setProperty('--nerve-start',(.38/(S.nightmare?1.45:1.96)*100)+'%');
+      motorBox.style.setProperty('--nerve-end',((S.nightmare?1.22/1.45:1.6/1.96)*100)+'%');
+    }
+    m.t+=dt;
+    var beat=m.t%(S.nightmare?1.45:1.96);
+    m.ready=beat>.38&&beat<(S.nightmare?1.22:1.6);
+    m.next=m.order[m.step];
+    var interval=S.nightmare?1.45:1.96;
+    motorBar.style.transform='translateX('+(beat/interval*100)+'%)';
+    motorBox.classList.toggle('pulse-open',m.ready);
+    var text=(m.step+1)+'/'+m.order.length+' · '+(m.ready?'GERAK ':'Tunggu · ')+motorKeys[m.next].textContent;
+    if(motorCall.textContent!==text)motorCall.textContent=text;
+    motorKeys.forEach(function(b,i){b.classList.toggle('ready',m.ready&&i===m.next);});
+  }
+  function moveLimb(i){
+    var m=S.motor;
+    if(!m||motorBox.hidden||S.paused||S.wake||S.mode!=='playing')return;
+    if(!m.ready||m.next!==i){
+      m.miss++;m.reach=1.25;m.last=i;
+      S.panic=M.min(96,S.panic+5);
+      S.entityDist=M.min(.94,S.entityDist+.05);
+      audio?.playMattressCreak(i-1,false);
+      showCaption(m.ready?'Bukan yang itu. Ada tangan lain di bawah kain. Ikuti yang menyala.':'Nadinya belum pas. Tunggu tulisan GERAK.', 'urgent',2,3);
+      return;
+    }
+    m.last=i;m.step++;m.t=0;m.ready=false;m.reach=.64;
+    audio?.playFingerTwitch(S.nerve/100,false);vib(12);
+    S.panic=M.max(6,S.panic-3);
+    if(m.step===m.order.length){
+      m.order=[];m.stage++;m.step=0;motorBox.hidden=true;
+      S.entityDist=M.max(.08,S.entityDist-.07);
+      S.o2=M.min(100,S.o2+10);
+      showCaption(m.stage===1?'Lututku bisa ditekuk. Masih ada yang menahan pergelangan.':'Tangan lepas. Sekarang gerakkan jari sampai saraf penuh.', 'dawn',3,3);
+    }else updateMotor(0);
+  }
+  motorKeys.forEach(function(b,i){b.addEventListener('click',function(){moveLimb(i);});});
+  W.addEventListener('keydown',function(e){
+    if(!e.repeat&&!motorBox.hidden&&/^(Digit|Numpad)[123]$/.test(e.code))moveLimb(Number(e.code.slice(-1))-1);
+  });
   function nerveLimit() {
+    if(S.escapes>=2&&S.motor&&S.motor.stage<2)return 94;
     return S.escapes >= 2 ? 100 : (S.escapes === 1 ? 70 : 35);
   }
 
@@ -1262,6 +1323,7 @@
 
     if (S.entityState === 'warn_stare') return;
     if (S.entityState !== 'staring' && S.nerve >= nerveLimit()) {
+      if(!motorBox.hidden){showCaption('Gerakkan kaki dan tangan yang menyala lebih dulu.', '',2,2);return;}
       showCaption('jarimu terkunci. tunggu jangkrik diam, lalu pejamkan mata.', '', 2.4, 2);
       return;
     }
@@ -1389,6 +1451,7 @@
   function updatePlaying(dt) {
     S.elapsed += dt;
     if(!S.under.voiced&&S.elapsed>=1.1){S.under.voiced=true;W.Malam?.voice?.();}
+    updateMotor(dt);
     if (S.wake) { updateAwakening(dt); return; }
     if(underCloth(dt))return;
     rhythm.echo=M.max(0,rhythm.echo-dt);
@@ -1766,7 +1829,7 @@
     E.btnFinger.classList.toggle('danger', stareDanger);
     var stiff = S.nerve >= nerveLimit();
     E.btnFinger.classList.toggle('locked', crushNow || stiff);
-    E.fingerSub.textContent = stareDanger ? 'jangan gerak' : (crushNow ? 'kaku' : stiff ? 'tunggu tatapan' : S.elapsed - S.lastFingerTap < 0.34 ? 'jeda' : 'tap pelan');
+    E.fingerSub.textContent = !motorBox.hidden?'gerak tubuh':stareDanger ? 'jangan gerak' : (crushNow ? 'kaku' : stiff ? 'tunggu tatapan' : S.elapsed - S.lastFingerTap < 0.34 ? 'jeda' : 'tap pelan');
 
     E.btnBreath.classList.toggle('urgent', crushNow || S.o2 < 30);
     E.breathSub.textContent = rhythm?.listen>0?'jeda • ditiru':crushNow ? (S.elapsed - S.lastBreathTap < 0.55 ? 'jeda' : 'napas ' + S.crushSteps + '/3') : (S.o2 < 35 ? 'tarik udara' : 'tenang');
@@ -1908,6 +1971,7 @@
     drawBedBlanketAndFingers(sctx, wyOff, t, playing ? S.bedSag : 0, playing ? S.fingerTwitch : 0);
 
     // 9. Primary Entity Stages 1 -> 3 (Foot of Bed -> Crawling Knees -> Chest Crush!)
+    if(playing&&!S.wake)drawMotor(sctx,t);
     if(playing&&S.under?.active)drawUnderCloth(sctx,S.under,t);
     else if (!S.wake && entDist >= 0.28) {
       drawBedClimbingEntity(sctx, wxOff + 150, wyOff, entDist, frameIdx, t);
@@ -2293,11 +2357,17 @@
     g.translate(fx, fy);
     g.fillStyle = '#6c645c';
     // Palm & wrist resting on blanket fold
-    g.fillRect(-6, 4, 20, 18);
-    // Thumb & index finger twitching micro-muscles!
-    g.fillRect(10 + tw * 0.6, -2 - tw, 4.5, 11);
-    g.fillRect(3 + tw * 0.4, -7 - tw * 0.7, 3.8, 14);
-    g.fillRect(-2, -5, 3.8, 12);
+    g.lineCap='round';
+    g.beginPath();g.moveTo(-7,44);g.lineTo(1,13);g.lineWidth=15;
+    g.strokeStyle='#4d4845';g.stroke();
+    g.beginPath();g.ellipse(3,10,10,12,.25,0,6.29);g.fill();
+    for(var d=0;d<5;d++){
+      var tx=d*4-5,ty=[-3,-7,-10,-8,0][d]-tw*(d>.5?.8:.3);
+      g.beginPath();g.moveTo(tx,8);g.lineTo(tx+d*.7,ty+4);g.lineTo(tx+2+tw*.38,ty);
+      g.strokeStyle='#26282b';g.lineWidth=4.6;g.stroke();
+      g.strokeStyle='#87796d';g.lineWidth=3.1;g.stroke();
+      g.fillStyle='#b6a590';g.fillRect(tx+1+tw*.38,ty,1.6,2.2);
+    }
     if (twitch > 0.08) {
       g.strokeStyle = 'rgba(224, 196, 138, ' + (twitch * 0.75).toFixed(2) + ')';
       g.lineWidth = 1.2;
@@ -2308,6 +2378,29 @@
     g.restore();
   }
 
+  function drawMotor(g,t){
+    var m=S.motor;if(!m||(!m.reach&&motorBox.hidden))return;
+    var index=m.reach>0&&m.last>=0?m.last:m.next;
+    var x=[57,194,152][index],y=294-M.sin(M.min(.64,m.reach)*4.9)*19;
+    g.save();g.translate(x,y);g.lineCap='round';
+    g.strokeStyle='#7c8998';g.lineWidth=1.1;
+    for(var i=-2;i<=2;i++){
+      g.beginPath();g.moveTo(i*4,-2);g.quadraticCurveTo(i*15,12,i*8,41);g.stroke();
+    }
+    if(m.rare||m.miss){
+      var pull=9*M.sin(t*3);
+      g.translate(0,pull-7);g.rotate(.24*M.sin(t*2));
+      g.strokeStyle='#14171b';g.lineWidth=14;g.beginPath();g.moveTo(-5,31);g.lineTo(-4,-4);g.stroke();
+      for(var k=0;k<5;k++){
+        var dx=k*4-9;
+        g.beginPath();g.moveTo(dx*.57,1);g.lineTo(dx,-17+M.abs(dx*.6));g.lineTo(dx+5,-19+4*M.sin(t*5+k));
+        g.strokeStyle='#161418';g.lineWidth=5;g.stroke();
+        g.strokeStyle='#887666';g.lineWidth=2.4;g.stroke();
+      }
+      if(m.rare&&sprites.hag1){g.globalAlpha=.68;g.drawImage(sprites.hag1,-15,-49,29,37);}
+    }
+    g.restore();
+  }
   function drawUnderCloth(g,b,t){
     var p=b.progress,scale=.58+p*1.32,weight=b.contact?1:.46;
     var x=120+M.sin(b.age*2.95)*14, y=304-p*134+M.sin(t*6)*2;

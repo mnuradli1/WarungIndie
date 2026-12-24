@@ -280,23 +280,17 @@ function makeCity() {
   let asphalt = cityTiles[3];
   asphalt.wrapS = asphalt.wrapT = T.RepeatWrapping;
   asphalt.repeat.set(86, 86);
-  flat(
-    worldRoot,
-    new T.MeshPhongMaterial({
-      map: asphalt,
-      color: 0xb6c4d1,
-      bumpMap: asphalt,
-      bumpScale: 0.011,
-      shininess: 38,
-      specular: 0x385461,
-    }),
-    0,
-    0,
-    0,
-    540,
-    540,
-  );
+  cityAsphalt = new T.MeshPhongMaterial({
+    map: asphalt,
+    color: 0xb6c4d1,
+    bumpMap: asphalt,
+    bumpScale: 0.008,
+    shininess: 54,
+    specular: 0x435a6c,
+  });
+  flat(worldRoot, cityAsphalt, 0, 0, 0, 540, 540);
   const fac = [0, 1, 2].map(facade);
+  cityFacades = fac;
   let roads = group(worldRoot);
   // Paint lane dashes in one repeating strip per lane instead of several thousand quads.
   const dashMap = texture(8, 64, (c) => {
@@ -541,6 +535,8 @@ function weather(t, p) {
   scene.fog.density = 1.67 / distance + dark * 0.035;
   emergency(t, p);
   sceneDetail(t, p);
+  sinemaFrame(t, p, strike, dark);
+  drawRouteCues();
 }
 function resize() {
   if (!renderer) return;
@@ -587,6 +583,8 @@ function initWorld() {
   catalogue();
   lifeOnTheCurb();
   makeModels();
+  setupRouteCues();
+  setupSinema(sun);
   resize();
 }
 
@@ -605,17 +603,14 @@ function landmarks() {
     }
   });
   wetLightMap = shimmer;
-  const reflections = [0xf02410, 0xffb262, 0x75bdff].map(
-    (color) =>
-      new T.MeshBasicMaterial({
-        map: shimmer,
-        color,
-        transparent: true,
-        opacity: 0.35,
-        depthWrite: false,
-        blending: T.AdditiveBlending,
-      }),
-  );
+  const redStreak = new T.MeshBasicMaterial({
+    map: shimmer,
+    color: 0xf02410,
+    transparent: true,
+    opacity: 0.35,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+  });
   let oil = texture(256, 256, (c, w, h) => {
     for (let i = 0; i < 420; i++) {
       let a = random() * PI * 2,
@@ -634,11 +629,10 @@ function landmarks() {
   }));
   for (let a of lamps) {
     let dir = a.x > 0 ? 1 : -1;
-    flat(p, reflections[1], a.x, 0.028, a.z + 2, 3.6, 13);
-    flat(p, reflections[2], a.x - dir * 0.8, 0.027, a.z - 4, 2.1, 8);
+
     if (random() > 0.5) flat(p, stain, a.x - dir * 0.9, 0.03, a.z, 3, 5).rotation.z = random() * 4;
   }
-  for (let a of blazes) flat(p, reflections[0], a.x, 0.038, a.z + 4, 5, 14);
+
   flat(p, stain, -1.5, 0.023, 136, 1.84, 2.42);
   for (let [x, z] of [
     [-4.1, 132],
@@ -660,7 +654,7 @@ function landmarks() {
     solid(x, z, 3.68, 0.73, 0.94);
     let glow = sprite(scene, glowMap, x, 1.33, z, 5.3, 5.3, 0xff2210);
     strobes.push(glow);
-    flat(p, reflections[0], x, 0.042, z + 3, 4.6, 11);
+    flat(p, redStreak, x, 0.042, z + 3, 4.6, 11);
     flat(p, blazes.pool, x, 0.032, z, 8, 8);
     for (let s of [-1, 1]) {
       mesh(p, coneG, 0xf55619, x + 2 * s, 0.4, z + 0.61, 0.49, 0.82, 0.49);

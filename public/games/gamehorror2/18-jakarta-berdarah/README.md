@@ -1,6 +1,6 @@
-# Jakarta Berdarah 5.3 — Dua Ketuk
+# Jakarta Berdarah 5.5 — Dua Ketuk
 
-FPS horor pemain tunggal. Jakarta, pukul 02.17 WIB. Raka membawa tujuh ampul serum untuk adiknya, Sari, dan enam pasien di ambulans. Di radio ada dua suara Sari. Salah satunya mengulangi kalimat demi kalimat, lengkap dengan tarikan napas yang sama. Perhatikan suara ketukan dan buka **Log radio** di menu jeda untuk membaca kembali pesan yang masuk.
+FPS horor pemain tunggal. Jakarta, pukul 02.17 WIB. Kamu Raka. Adikmu, Sari, terjebak bersama enam pasien di ambulans. Sambungan radio hampir putus. Ada satu cara untuk mengenali suara adikmu di antara siaran yang saling meniru. Dengarkan ketukannya.
 
 ## Mainkan
 
@@ -9,6 +9,27 @@ Buka **[Jakarta-Berdarah.html](portable/Jakarta-Berdarah.html)** di peramban mod
 Jika penampil file di ponsel memblokir JavaScript, buka lewat browser atau sajikan file sebagai halaman web statis. Untuk pratinjau di komputer, dari folder ini jalankan `python -m http.server 8080 --bind 127.0.0.1` dan buka [localhost](http://127.0.0.1:8080/). Gunakan alamat, file, dan browser yang sama untuk melanjutkan misi. Checkpoint, rekor, dan pengaturan memakai localStorage bila diizinkan oleh browser.
 
 Mulai dengan volume rendah. Ada suara mengejutkan, adegan horor, dan kilatan cahaya. Jumpscare serta guncangan dan kilatan bisa diatur secara terpisah. Untuk perangkat yang kesulitan mempertahankan laju gambar, pilih **Grafis → Ringan**.
+
+## Mode Cerita · 5.5
+
+Pilih **Mode Cerita → Mulai Cerita**. Misi pertama dimulai di Sudirman. Ikuti panah kuning sekitar 62 meter ke Bundaran HI. Masuk ke lingkaran kuning dan bertahan selama 12 detik. Saat hitungan berhenti, dekati panel dua garis lalu tekan **G** atau ketuk **Sambung panel**. Kembali ke lingkaran sampai waktunya habis.
+
+- **Tujuan aktif** ada di kiri atas. Nomor misi, lokasi, jarak dan instruksi berubah saat kamu mendekati sasaran, mengaktifkan pemancar, menghadapi bos atau menunggu evakuasi. Penanda di tengah layar bisa menunjukkan belokan terdekat. Jarak di kiri atas diukur langsung ke sasaran.
+- **Tekan L** atau **ketuk tujuan** untuk menjeda aksi dan membaca alasan misi, langkah yang tersisa, peta dan riwayat misi. Tekan L lagi untuk melanjutkan. Menu jeda juga menyediakan **Tujuan cerita**.
+- **Tiga babak** membagi 11 misi. *Suara Sari* dimulai di Sudirman. *Yang meniru kita* dimulai setelah pemancar Gambir aktif. *Dua ketuk* dimulai setelah jalan di Glodok terbuka. Layar pergantian babak memberimu waktu membaca tujuan baru.
+- **Kuning** menandai cerita utama. **Toska** menandai tujuan pilihan dari **Jejak** atau peta. Untuk kembali, buka rincian misi dan pilih **Ikuti cerita**. Pengawalan yang belum selesai dibatalkan bila kamu mengganti rute. Misi penyintas yang sudah diterima tetap tercatat.
+- **Lanjutkan Cerita** membuka ringkasan pada checkpoint terakhir dan menyorot kembali rute utama. Pilih kembali rute sampingan di Jejak bila ingin melanjutkannya.
+
+## Posko 04 · 5.4
+
+Dari ambulans, belok kiri ke bengkel di Sudirman. Dekati pintu gulung bertanda dua panah hijau. Tekan **G** atau ketuk **Buka pintu**. Di dekat tumpukan ban, cari tanda kuning Dini. Tenda Posko 04 berada di seberang jalan, di belakang titik awal.
+
+- **Pintu gulung** bisa dibuka atau ditutup dari kedua sisi dalam setengah detik. Pintu tertutup menahan tembakan dan mengalihkan jalur zombie. Kosongkan ambang sebelum menutupnya. Tiap gedung juga punya dua akses tanpa penghalang.
+- **Kaca bergaris** di sisi utara gedung dapat dipecah dengan tombol aksi, tembakan, tebasan atau ledakan dekat kaca. Pecahannya membuka jalan. Bunyi kaca menaikkan kebisingan dan bisa membangunkan zombie di dekatnya.
+- **Tanda hijau di atas meja** menunjukkan barang yang bisa diambil. Ada dua bungkus makanan per warteg, kedai soto dan kedai kopi. Simpan maksimal dua. Saat stamina mencapai 15 atau kurang, satu bungkus otomatis memulihkan hingga 50 stamina dan 15 HP. Dua kotak di tiap apotek masing-masing memberi satu obat, hingga batas lima. Saat tas penuh barang tetap ada.
+- **Jejak** atau **N** menunjukkan Dini di bengkel, Iwan di warteg dan Bu Yati di apotek. Ajak satu orang setiap kali. Warga akan berhenti bila didekati zombie, saat kamu naik ke atap atau bersembunyi, atau bila tertinggal lebih dari 13 meter. Dekati lagi dan bersihkan jalurnya. Mengganti rute lewat Jejak atau peta membatalkan pengawalan.
+- **Di Posko 04**, masuk lingkaran hijau bersama warga. Singkirkan zombie di dekat mereka selama tiga detik. Tiap penyelamatan memberi satu komponen dan satu obat bila masih muat. Warga yang selamat tinggal di tenda dan pesannya tercatat di Log radio. Kumpulkan ketiganya untuk pesan keluarga terakhir.
+- Checkpoint menyimpan pintu dan kaca yang berubah, isi tas, barang yang diambil dan warga yang sudah aman. Pengawalan yang belum tuntas dimulai lagi di tempat persembunyian warga saat memuat checkpoint. Seperti sebelumnya, pemain memulai ulang dengan HP penuh dan setidaknya dua obat.
 
 ## Hujan di Sudirman · 5.3
 
@@ -67,7 +88,7 @@ Opsi **Kurangi kilatan, guncangan & percikan** mematikan percikan di layar dan j
 
 ## Jejak kota
 
-Sesudah adegan pembuka, pilih **Jejak** atau tekan **N**. Bayu ada di klinik sekitar 20 meter ke timur dari posisi awal. Ikuti garis kuning, masuk lewat pintu toska dan tekan **G** di tengah bangunan atau ketuk tombol interaksi. Pilih lagi **Jalur utama** di Jejak untuk kembali ke kampanye. Misi pilihan tetap tercatat walaupun rute diganti.
+Untuk misi pilihan, pilih **Jejak** atau tekan **N**. Bayu ada di klinik sekitar 20 meter ke timur dari posisi awal. Ikuti panah toska, masuk lewat pintu bergaris toska dan tekan **G** di tengah bangunan atau ketuk tombol interaksi. Pilih **Cerita utama** di Jejak untuk kembali ke kampanye. Misi pilihan tetap tercatat walaupun rute diganti.
 
 | Penyintas | Lokasi dan permintaan | Dampak |
 | --- | --- | --- |
@@ -75,7 +96,7 @@ Sesudah adegan pembuka, pilih **Jejak** atau tekan **N**. Bayu ada di klinik sek
 | dr. Mira | IGD Cikini. Sesudah mengambil serum, cari tas sampel yang dibawa Kondektur di simpang rel. | Obat memulihkan 75 HP. Saat tiga jalur merah muncul, geser ke celahnya. |
 | Ratih | Klinik Harmoni. Sesudah menyalin arsip, buru Sang Penyiar di simpang barat. | Jeda umpan turun ke 12 detik. Putus gelombang ungu dengan melempar umpan atau jauhi pusatnya. |
 
-Kedua boss wilayah dapat diburu setelah menerima permintaan terkait. Mereka kembali ke wilayah asal jika pemain menjauh lebih dari 44 meter. Setelah membantu warga, gelombang biasa berhenti muncul di sekitar tempat mereka berlindung selama tidak ada pertahanan aktif. Musuh yang sudah mengejar tetap bisa masuk.
+Untuk memburu bos wilayah, terima permintaan penyintas dan ikuti rutenya lewat Jejak. Mereka kembali ke wilayah asal jika pemain menjauh lebih dari 44 meter. Setelah membantu warga, gelombang biasa berhenti muncul di sekitar tempat mereka berlindung selama tidak ada pertahanan aktif. Musuh yang sudah mengejar tetap bisa masuk.
 
 Ada tiga kemungkinan akhir. Keputusan di studio radio menutup misi penyintas. Untuk membuka pilihan tambahan, selesaikan ketiganya sebelum bersiaran. Jika memilih siaran ganda, Ratih mengalihkan kawanan sebentar pada detik kesembilan pertahanan terakhir. Log radio menyimpan petunjuk untuk loker kantor pos. Adegan pembuka dan penutup memakai kamera dalam game dan bisa dilewati.
 
@@ -132,6 +153,7 @@ Keluar dari zona pertahanan menjeda hitungan. Setiap tujuan selesai menyimpan ch
 | Masuk atau keluar lemari / gunakan panel | G | Tombol interaksi |
 | Balik badan | X | Ketuk dua kali di area kanan kosong |
 | Ganti senjata | Q, roda mouse, 1–9, 0 atau V | Dua panah |
+| Rincian misi | L | Ketuk tujuan di kiri atas |
 | Jejak kota | N | Jejak |
 | Periksa lokasi / bicara | G | Tombol interaksi di dalam gedung |
 | Lewati adegan | Spasi, Enter atau Esc | Lewati |
@@ -152,8 +174,10 @@ Pada layar sentuh, tahan tombol tembak saat memakai DMR untuk menggunakan teropo
 - **atmosphere.js** menggambar langit, jendela dan efek kebakaran. **streetart.js** membuat satu atlas tekstur untuk pepohonan, poster dan detail permukaan. **aftermath.js** membentuk kendaraan serta model korban statis. Tangkapan layar di folder uji tidak dimuat oleh game.
 - **fuel.js** mengatur panel tangki, drum, alarm, kerusakan, api dan ledakan berantai. Semua tekstur tambahannya digambar lewat Canvas. Efek suaranya memakai ulang klip lokal.
 - **escape.js** mengatur ketinggian, atap, lemari, penyergapan dan panel pemancar.
+- **story.js** berisi narasi dan instruksi tiap misi. **briefing.js** menggambar peta dan menampilkan progres. **arah.js** menggambar hingga empat panah jalan memakai satu tekstur Canvas kecil.
 - **game.js**, **combat.js** dan **campaign.js** mengatur navigasi, misi, pertempuran, musuh, checkpoint dan input.
 - **expedition.js** menangani penyintas, jejak, perburuan, inventaris dan loker. **survivors.js** membuat model warga, genset dan senjata hadiah. **streets.js** mengatur toko dan perabot bersama. **cinema.js** mengendalikan kamera dan adegan cerita.
+- **pintu.js** mengelola pintu, kaca, pecahan, persediaan dan tombol aksi. **warga.js** mengelola pengawalan dan Posko 04 dengan peta jarak yang juga dipakai oleh zombie.
 - **kota.js** menangani gerobak, motor, papan, kipas, dan cerita di ruko. **hujan.js** menggerakkan hujan, dedaunan, bendera dan burung.
 - **city.js** dan **districts.js** membangun kota, interior, cuaca, pencahayaan dan penyesuaian resolusi otomatis di HP.
 - **infected.js** menghasilkan mesh, tulang, animasi langkah dan serangan zombie. Tiga tingkat detail berbagi tekstur yang sama. **anatomy.js** menggambar detail permukaan dan percikan lewat Canvas. Animasi kaki memakai jarak tempuh dan sudut sendi paha serta lutut. Di perangkat sentuh dan mode Ringan, maksimal empat model terdekat memakai detail penuh. **models.js** membuat senjata dan helikopter.

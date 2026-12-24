@@ -1481,7 +1481,7 @@ meter::-webkit-meter-optimum-value {
 }
 
 #waypoint.relay {
-  color: #7cffdf;
+  color: #ffcf67;
 }
 #hud.inCloset #vents:before {
   content: "";
@@ -1514,5 +1514,382 @@ meter::-webkit-meter-optimum-value {
 @media (max-height: 550px) {
   #fuelHint {
     top: calc(50% - 46px);
+  }
+}
+
+/* Keep the shared interaction button clear of Jump and the movement pad. */
+@media (orientation: portrait) {
+  .mobile #hud #inspect {
+    bottom: 37%;
+    min-height: 44px;
+    max-width: 52vw;
+    font-size: 11px;
+  }
+}
+
+/* Field briefing, usable before WebGL has been initialized. */
+article:has(.storySheet) {
+  width: min(874px, 94vw);
+  max-height: 94dvh;
+  background: linear-gradient(125deg, #182325fa, #0a1012 66%);
+  padding: clamp(20px, 3.7vh, 36px);
+  border-color: #5677767d;
+}
+article:has(.storySheet) #panel > small {
+  color: #fd6755;
+  letter-spacing: 0.17em;
+}
+article:has(.storySheet) h2 {
+  font-size: clamp(30px, 5.7vh, 49px);
+  margin: 6px 0 14px;
+}
+.storySteps {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 23px;
+}
+.storySteps i {
+  display: block;
+  flex: 1;
+  height: 4px;
+  background: #344347;
+}
+.storySteps .now {
+  background: #ffca60;
+  box-shadow: 0 0 8px #ffac385c;
+}
+.storySteps .done {
+  background: #5eccac;
+}
+.storySteps i:nth-child(3),
+.storySteps i:nth-child(7) {
+  margin-right: 10px;
+}
+.storyCols {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 26px;
+  align-items: center;
+}
+.storyText h3 {
+  font: 400 clamp(22px, 3.8vh, 32px)/1.17 Anton;
+  text-transform: uppercase;
+  margin: 9px 0;
+}
+.storyText p {
+  margin: 6px 0 0;
+  font:
+    15px/1.38 Arial,
+    sans-serif;
+  color: #d0dad7;
+}
+.chapterLine,
+.nextStep small,
+.planKey,
+.storyTotal,
+.archive summary,
+.leadLabel {
+  font: 600 12px/1.35 Mono;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+.chapterLine {
+  color: #9bcac2;
+}
+.nextStep {
+  margin: 18px 0 0;
+  border-left: 3px solid #f9bc4b;
+  padding: 1px 12px 2px 15px;
+  background: linear-gradient(90deg, #ffd54c0b, transparent);
+}
+.nextStep small {
+  color: #f7c46c;
+  display: block;
+}
+.nextStep b {
+  display: block;
+  font: 700 23px/1.12 Barlow;
+  text-transform: uppercase;
+  margin: 4px 0;
+}
+.storyText .diversion {
+  color: #78edcf;
+  font-size: 13px;
+  margin-top: 9px;
+}
+.mapBox {
+  border: 1px solid #425858;
+  background: #091215;
+  align-self: center;
+}
+#plan {
+  width: 100%;
+  height: auto;
+}
+.planKey {
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  color: #ffd071;
+  align-items: center;
+  border-top: 1px solid #374945;
+}
+.planKey b {
+  color: #f5f0d8;
+  white-space: nowrap;
+}
+.storyActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  border-top: 1px solid #345055;
+  margin-top: 22px;
+  padding-top: 17px;
+}
+#panel .storyActions button {
+  margin: 0;
+  padding: 0 14px;
+  width: auto;
+  font-size: 17px;
+  border: 1px solid #415352;
+  letter-spacing: 0.045em;
+}
+#panel .storyActions .primary {
+  font-size: 22px;
+  min-width: min(32vw, 255px);
+  height: 52px;
+  padding: 0 25px 0 20px;
+  border: 0;
+  margin-left: auto;
+}
+#panel #toMain {
+  color: #ffce6f;
+  border-color: #daa14789;
+}
+.storyTotal,
+.archive {
+  color: #a5baba;
+}
+.archive {
+  margin-top: 12px;
+  font-size: 16px;
+}
+.archive summary {
+  cursor: pointer;
+  color: #70d6b6;
+}
+.archive div {
+  padding: 7px 0;
+  border-bottom: 1px solid #ffffff15;
+}
+.archive b {
+  color: #faf6e8;
+}
+#hud #mission {
+  display: block;
+  text-align: left;
+  pointer-events: auto;
+  letter-spacing: 0.018em;
+  line-height: 1;
+  max-width: 42vw;
+  text-shadow:
+    1px 2px 3px #000,
+    0 1px 10px #000;
+}
+#mission small {
+  display: block;
+  letter-spacing: 0.045em;
+  line-height: 1.4;
+}
+#mission.secondary small,
+#waypoint.detour {
+  color: #79ffdb;
+}
+#waypoint.bend:not(.detour) {
+  color: #ffce6b;
+}
+#mission strong {
+  margin-top: 2px;
+}
+#panel .dossier button.mainLead {
+  border-color: #f6bd60b0;
+  background: #ffb63e0e;
+}
+#panel .mainLead span,
+.mainLead b {
+  color: #ffca68;
+}
+.leadLabel {
+  color: #8bcbbb;
+  margin: 18px 0 4px;
+}
+@media (orientation: portrait) {
+  #hud #mission {
+    max-width: calc(100vw - var(--map) - 2 * var(--pad) - 71px);
+  }
+}
+@media (max-width: 650px) {
+  .storyCols {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  #plan {
+    height: clamp(130px, 22vh, 203px);
+    object-fit: contain;
+  }
+  article:has(.storySheet) {
+    padding: 20px 23px;
+  }
+  article:has(.storySheet) h2 {
+    font-size: clamp(28px, 4.25vh, 37px);
+  }
+  .storySteps {
+    margin-bottom: 15px;
+  }
+  .nextStep {
+    margin-top: 13px;
+  }
+  .storyText p {
+    font-size: 14px;
+  }
+  .storyActions {
+    flex-wrap: wrap;
+    margin-top: 14px;
+    padding-top: 11px;
+    gap: 8px;
+  }
+  .storyTotal {
+    display: none;
+  }
+  #panel .storyActions .primary {
+    flex: 1;
+    white-space: nowrap;
+    font-size: 18px;
+    height: 46px;
+  }
+  #panel .storyActions button {
+    font-size: 16px;
+  }
+  .storyActions:has(#toMain) button:not(.primary) {
+    flex: 1;
+    white-space: nowrap;
+  }
+  #panel .storyActions:has(#toMain) .primary {
+    flex-basis: 100%;
+  }
+  .chapterLine,
+  .planKey {
+    font-size: 11px;
+  }
+  .planKey {
+    padding: 7px 11px;
+  }
+  #hud #mission small {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+  #hud #mission strong {
+    font-size: 15px;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  article:has(.storySheet) {
+    width: min(830px, 96vw);
+    padding: 13px 21px;
+    max-height: 97dvh;
+  }
+  article:has(.storySheet) h2 {
+    display: inline-block;
+    font-size: 23px;
+    margin: 0 0 0 14px;
+    vertical-align: middle;
+  }
+  .storySteps {
+    margin: 9px 0 10px;
+  }
+  .storyCols {
+    grid-template-columns: 1.36fr 1fr;
+    gap: 18px;
+  }
+  .storyText p {
+    font-size: 13px;
+    line-height: 1.26;
+  }
+  .storyText h3 {
+    font-size: 21px;
+    margin: 3px 0;
+  }
+  .chapterLine,
+  .planKey,
+  .nextStep small {
+    font-size: 10px;
+  }
+  .nextStep {
+    padding: 1px 0 1px 11px;
+    margin-top: 9px;
+  }
+  .nextStep b {
+    font-size: 18px;
+    margin: 2px 0;
+  }
+  #plan {
+    height: clamp(121px, 44vh, 216px);
+    object-fit: contain;
+  }
+  .planKey {
+    padding: 6px 9px;
+  }
+  .storyActions {
+    margin-top: 10px;
+    padding-top: 9px;
+  }
+  #panel .storyActions .primary {
+    height: 43px;
+    font-size: 17px;
+    min-width: 175px;
+  }
+  .archive {
+    margin-top: 9px;
+  }
+  #hud #mission {
+    max-width: 54vw;
+  }
+  #hud #mission small {
+    font-size: 9px;
+    white-space: nowrap;
+  }
+  #hud #mission strong {
+    font-size: 15px;
+    line-height: 1;
+    margin: 1px 0;
+  }
+  #hud #leads,
+  #hud #bait {
+    top: calc(var(--top) + 35px);
+  }
+  .leadLabel {
+    grid-column: 1/-1;
+    margin: 5px 0 0;
+  }
+}
+
+.missionList {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font:
+    14px/1.45 Arial,
+    sans-serif;
+  color: #f7efdc;
+}
+.missionList .passed {
+  color: #73e3c2;
+}
+@media (max-height: 550px) {
+  .missionList {
+    font-size: 12px;
+    margin-top: 3px;
   }
 }

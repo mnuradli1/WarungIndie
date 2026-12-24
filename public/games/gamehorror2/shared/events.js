@@ -238,6 +238,7 @@ function fate(safe){
  if(typeof safe!=='boolean')return;
  const old=record(id);
  write('malam.witness.'+id,JSON.stringify({safe,lost:!safe||!!old?.lost,saved:safe||!!old?.saved,cut:cut||!!old?.cut}));
+ if(running&&cut){pendingCall=safe?0:1;callTries=0}
 }
 if(!id){
  style.textContent=`
@@ -339,6 +340,7 @@ if(!id){
  window.addEventListener('pageshow',refresh);
  window.addEventListener('storage',refresh);
  window.Casebook?.({links,people,chapters,read,write,entries,record});
+ window.Patrol?.hub({read,write,chapters,record});
  refresh();
  return;
 }
@@ -391,6 +393,49 @@ const warnings=[
 ];
 let spoken=false,hitOnce=false,afterimage=0;
 const memoryKey='malam.afterimage.'+id;
+const patrol=window.Patrol,prefs=window.NightOptions||{};
+let pendingCall=null,callTries=0,actions=0,turns=0,direction=0,rest=0,gaze=0,history=[],startTime=0,unsettled=false,ranked=false;
+const watch=document.createElement('time');
+watch.style.cssText='position:fixed;top:env(safe-area-inset-top,0px);left:50%;transform:translateX(-50%);z-index:20;background:#080807bc;color:#e1cb9c;font:11px monospace;padding:2px 6px;pointer-events:none';
+watch.hidden=true;document.body.append(watch);
+const stats=()=>patrol.stats(read,id);
+if(patrol)window.addEventListener('load',()=>patrol.opening(id,stats().lastLost),{once:true});
+function remember(fields){write('ronda.'+id,JSON.stringify({...stats(),...fields}))}
+function result(){
+ if(!unsettled||!patrol)return;
+ const screen=Array.from(document.querySelectorAll('#screen-victory,#screen-gameover,#screen-ending,#end-screen')).find(el=>!el.hidden&&!el.classList.contains('hidden')&&el.getClientRects().length);
+ if(!screen)return;
+ unsettled=false;
+ const win=screen.matches('#screen-victory,#screen-ending.good,#end-screen.victory');
+ const t=Math.max(1,Math.round((performance.now()-startTime)/1000)),s=stats();
+ remember(win?{wins:(s.wins||0)+1,best:Math.min(t,s.best||Infinity),clean:s.clean||!hitOnce,lastLost:false}:{losses:(s.losses||0)+1,lastLost:true});
+ if(ranked)write(patrol.stamp,win?'Selamat · '+patrol.fmt(t):'Gugur');
+ write('ronda.resume','');
+ watch.hidden=true;
+}
+const finishObserver=new MutationObserver(result);
+document.querySelectorAll('#screen-victory,#screen-gameover,#screen-ending,#end-screen').forEach(el=>finishObserver.observe(el,{attributes:true,attributeFilter:['class','hidden','style']}));
+function observe(e){
+ if(!running||e.repeat)return;
+ const x=e.clientX??(e.key==='ArrowLeft'?0:e.key==='ArrowRight'?innerWidth:innerWidth/2);
+ const side=x<innerWidth*.4?-1:x>innerWidth*.6?1:0;
+ if(side&&direction&&side!==direction)turns++;
+ if(side)direction=side;
+ actions++;gaze=side;
+}
+for(const type of ['pointerdown','keydown'])document.addEventListener(type,observe,true);
+function pulse(){window.dispatchEvent(new Event('malam:pulse'))}
+function reportCall(){
+ if(pendingCall===null||!caption.hidden||!window.PatrolLines)return;
+ const n=pendingCall,line=window.PatrolLines[n];
+ if(!window.AntologiMix?.relay(n)&&prefs.voice!==0&&callTries++<4)return;
+ pendingCall=null;
+ if(silent||prefs.subtitles===false)return;
+ caption.dataset.source=n?'Saluran gelap':'Balasan pos ronda';
+ caption.textContent='“'+line.text+'”';caption.hidden=false;
+ const seconds=Math.max(3,line.duration+.1);
+ clearTimeout(captionTimer);captionTimer=setTimeout(()=>caption.hidden=true,seconds*1000);
+}
 const transmission={
  2:'Interkom kos · Pos ronda',
  5:'Pengeras suara di ujung gang · Peron terakhir',
@@ -398,6 +443,19 @@ const transmission={
  15:'Radio gerobak · Jalur Alas Roban'
 };
 const recording=window.MalamRecording;
+const takes=window.NightTakes?.[id]||[],takeKey='malam.take.'+id;
+let cast=[],nextLine=0,holdLine=0;
+function nextTake(){
+ if(!cast.length||elapsed<nextLine||elapsed<holdLine||cooldown||pendingCall!==null||!caption.hidden||!note.hidden||pressure>.8)return;
+ if($('view-vote')?.getClientRects().length||document.querySelector('#interlude[open]'))return;
+ const index=cast[0],line=takes[index];
+ if(!window.AntologiMix?.relay(index+2)&&prefs.voice!==0)return;
+ cast.shift();write(takeKey,String(index));nextLine=elapsed+31;
+ if(silent||prefs.subtitles===false)return;
+ caption.dataset.source=line.role;
+ caption.textContent='“'+line.text+'”';caption.hidden=false;
+ clearTimeout(captionTimer);captionTimer=setTimeout(()=>caption.hidden=true,Math.max(2300,line.duration*1000+100));
+}
 // Spoken captions take precedence over archive notes without replacing them.
 const caption=note.cloneNode(false);
 caption.id='malam-dialogue';
@@ -408,6 +466,7 @@ let relayed=false,captionTimer;
 function voice(relay=false){
  if(!running || (relay ? relayed : spoken))return;
  if(relay)relayed=true;else spoken=true;
+ holdLine=elapsed+12;
  const clip=recording && (relay ? recording.game===partner : recording.game===id);
  if(clip)window.AntologiMix?.narrate();
  if(silent||window.NightOptions?.subtitles===false)return;
@@ -452,12 +511,14 @@ function discover(){
 }
 function tick(){
  if(!running)return;
+ if(!watch.hidden)watch.textContent=(ranked?'RONDA · ':'')+patrol.fmt(Math.floor((performance.now()-startTime)/1000));
  if(blocked()){
    note.hidden=true;
    apparition=null;
    return;
  }
- conduct();
+ conduct();reportCall();pulse();
+ if(remaining>6||remaining<0)nextTake();
  if(--remaining>0)return;
  // Wait for a lull between gestures. Don't hold back an entry forever
  // during continuous driving or thumbstick movement.
@@ -470,24 +531,46 @@ function end(){
  clearTimeout(captionTimer);caption.hidden=true;relayed=false;
  apparition=null;pressure=0;
  running=false;clearInterval(timer);clearTimeout(hideTimer);note.hidden=true;
+ watch.hidden=true;pulse();
 }
 function begin(){
  spoken=false;
  hitOnce=false;
  afterimage=Math.min(3,Math.max(0,Number(read(memoryKey))||0));
  end();running=true;remaining=15+Math.floor(Math.random()*9);pending=-1;seen.clear();
+ actions=turns=rest=direction=gaze=0;history=[];pendingCall=null;
+ const prior=read(takeKey);
+ cast=takes.map((_,i)=>i);
+ if(cast.length>1){
+   const start=prior===''?(haunted?0:1):(+prior+1)%cast.length;
+   cast.push(...cast.splice(0,start));
+ }
+ holdLine=0;nextLine=18;
+ if(patrol){
+   startTime=performance.now();unsettled=true;
+   ranked=patrol.chosen===id&&query.get('ronda')===String(patrol.day)&&!read(patrol.stamp);
+   if(ranked)write(patrol.stamp,'Kesempatan terpakai');
+   watch.textContent=ranked?'RONDA · 0:00':'0:00';watch.hidden=!prefs.clock&&!ranked;
+   write('ronda.resume',String(id));
+   write('ronda.mode',location.search);
+ }
  elapsed=phase=0;nextBeat=plus?4:7;lastBeat=-1;pressure=.08;cooldown=0;
  timer=setInterval(tick,1000);
 }
 for(const type of ['pointerdown','keydown']) document.addEventListener(type,()=>{lastInput=performance.now()},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)note.hidden=caption.hidden=true});
 const listeners=new Set(), reduce=matchMedia('(prefers-reduced-motion: reduce)');
-let lastFrame=-100,deadline=0,fps=quality==='eco'?30:60,slow=0,fast=0;
+let lastFrame=-100,deadline=0,fps=quality==='eco'?30:60,slow=0,fast=0,stress=0,lowResolution=false;
 function frame(now){
  if(!Number.isFinite(now))return true;
  const gap=now-lastFrame;
  if(gap<0 || gap>200)deadline=now;
  if(now<deadline-1)return false;
+ if(fps===30&&running&&gap>0&&gap<200){
+   stress=Math.min(45,Math.max(0,stress+(gap>46?3:-1)));
+   if(stress>=30)lowResolution=true;
+   if(!stress)lowResolution=false;
+ }else{stress=0;lowResolution=false}
  if(quality==='auto' && running && gap>0 && gap<200){
    if(fps===60){
      slow=gap>25?slow+1:Math.max(0,slow-1);
@@ -506,6 +589,11 @@ const duration=[0,195,77,130,210,105,64,90,88,65,84,155,210,150,135,99,66][id];
 const arc=[.08,.27,.53,.14,.74,.94];
 function conduct(){
  elapsed++;
+ history.push(actions);if(history.length>5)history.shift();
+ const rush=history.reduce((a,b)=>a+b,0)>13;
+ rest=actions?0:rest+1;actions=0;
+ const stalk=turns>=4&&rest>=1||rest>=11||rush;
+ if(!stalk&&rest>4)turns=0;
  if(transmission[id] && !relayed && elapsed>=(relic?12:8))voice(true);
  if(elapsed===7 && relic){
    // A keepsake buys a short reprieve from ambient incidents, never a free win.
@@ -527,15 +615,19 @@ function conduct(){
  phase=t<.15?0:t<.35?1:t<.55?2:t<.70?3:t<.90?4:t<1?5:[3,4,5][Math.floor((elapsed-duration)/16)%3];
  if(cooldown>0)cooldown--;
  pressure=cooldown ? .08 : Math.min(1,arc[phase]+(plus ? .08 : 0))*(window.NightOptions?.gentle?.55:1);
+ if(stalk&&!cooldown&&!prefs.gentle&&phase!==3)pressure=Math.min(1,pressure+(rush?.16:.09));
  if(window.NightOptions?.gentle && elapsed<nextBeat+12)return;
  if(elapsed<nextBeat || cooldown || phase===3 || $('view-vote')?.getClientRects().length)return;
  const draw=Math.random(),rare=draw<(plus ? .31 : .18);
  let index=draw<.01?39:rare?30+Math.floor(Math.random()*9):Math.floor(Math.random()*30);
  if(index===lastBeat&&index!==39)index=(rare?30:0)+(index+1-(rare?30:0))%(rare?9:30);
  lastBeat=index;
- const beat={index,rare,phase,side:(index+id+afterimage)%2?1:-1};
+ const beat={index,rare,phase,stalk,side:stalk&&direction?-direction:(index+id+afterimage)%2?1:-1};
+ turns=0;
+ if(patrol)remember({seen:true,...(rare?{rare:true}:{})});
  apparition={...beat,at:performance.now()};
  nextBeat=elapsed+Math.round(17-8*pressure+Math.random()*6);
+ if(stalk&&!prefs.gentle)nextBeat-=2;
  for(const handler of listeners)handler(beat);
  window.dispatchEvent(new CustomEvent('malam:incident',{detail:beat}));
 }
@@ -552,6 +644,11 @@ function paint(c,w,h){
  c.save();c.scale(w/240,h/380);if(side<0){c.translate(240,0);c.scale(-1,1)}
  c.globalAlpha=alpha*.72;c.fillStyle='#07070a';c.strokeStyle=id%2?'#bbb1a0':'#9db3ba';
  c.lineWidth=1;
+ if(patrol&&(family===7||apparition.stalk)){
+   c.save();c.translate(-18+Math.sin(Math.PI*p)*53,y+10);
+   c.scale(.76,.76);
+   patrol.model(c,id,p*5,gaze*side,(id+variant)%3);c.restore();c.restore();return;
+ }
  if(afterimage && phase>0 && !window.NightOptions?.gentle && variant<afterimage){
    // On a later run the last apparition leaves a second, delayed silhouette.
    const lean=reduce.matches?0:Math.sin(Math.PI*Math.max(0,p-.19));
@@ -589,8 +686,10 @@ function paint(c,w,h){
  c.restore();
 }
 window.Malam={hard,nightmare,plus,relic,cut,haunted,fate,habit,begin,end,frame,paint,voice,incident(fn){listeners.add(fn);return ()=>listeners.delete(fn)},
- get pressure(){return pressure},get phase(){return phase},get fps(){return fps},get active(){return running},
+ get pressure(){return pressure},get phase(){return phase},get fps(){return fps},get active(){return running},get lowResolution(){return lowResolution},
+ get scareTake(){return (afterimage+Number(haunted))%3},
  hit(){
+   if(!hitOnce&&prefs.haptics&&!prefs.gentle&&navigator.userActivation?.hasBeenActive)navigator.vibrate?.([32,65,25]);
    if(!hitOnce){window.AntologiMix?.cut();caption.hidden=true}
    if(!hitOnce){hitOnce=true;write(memoryKey,String(Math.min(3,afterimage+1)))}
    cooldown=18;apparition=null;pressure=.08;

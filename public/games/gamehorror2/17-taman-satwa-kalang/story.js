@@ -108,7 +108,8 @@ function closest(list) {
 function objective() {
   const g = campaignGoal();
   if (g) return g;
-  if (run.pin === "east" && !bossActive()) return frontierObjective();
+  if (run.pin === "east" && !bossActive() && !run.frontier?.done.includes(9))
+    return frontierObjective();
   let remaining = [...pens.values()].filter((b) => !b.done);
   function pen(b) {
     if (!b) return;
@@ -163,11 +164,16 @@ function objective() {
       if (remaining.length) return pen(closest(remaining));
       break;
   }
-  run.pin = "main";
+  if (!["main", "route"].includes(run.pin)) {
+    // A completed optional objective should immediately restore the chapter.
+    run.pin = "main";
+    const restored = campaignGoal();
+    if (restored) return restored;
+  }
   if (hasPass) return [exit, "Gerbang"];
   if (count() === 6) return [keyDesk, "Kartu"];
   if (expedition)
-    return pen(enclosure && !enclosure.done ? enclosure : closest(remaining));
+    return pen(enclosure && !enclosure.done ? enclosure : guidedPen(remaining));
   return [closest(relays.filter((r) => !r.done)), "Relai"];
 }
 const logbook = {
@@ -178,6 +184,15 @@ const logbook = {
   4: "“Kalau aku berubah, cari prosedur pembilasan di Klinik. Pipa itu menghubungkan semua kandang.”",
   6: "Pintu Karantina terbuka. Kartu keluar tertinggal di meja. Masuk dari utara atau selatan.",
 };
+for (const n in logbook) {
+  const message = ratriClips["r" + n]?.text;
+  if (message)
+    logbook[n] =
+      "“" +
+      message +
+      "”" +
+      (n === "6" ? " · Karantina terbuka dari utara dan selatan." : "");
+}
 const warningLine =
   "Dik… jangan menoleh. Kalau kamu bisa dengar suaraku dari belakang, itu bukan aku.";
 function replayRatri(key) {
@@ -202,19 +217,6 @@ function storyTick(dt, dist) {
   }
   if (completed) earn("first");
   if (completed === 15) earn("full");
-  let [goal, label] = objective(),
-    d = Math.ceil(distance(p, goal));
-  $("track").textContent =
-    enclosure &&
-    !enclosure.done &&
-    goal !== enclosure &&
-    distance(p, enclosure) > 3.2 &&
-    run.pin === "main"
-      ? bearing(enclosure) +
-        " Terminal · " +
-        Math.ceil(distance(p, enclosure)) +
-        " m"
-      : bearing(goal) + " " + label + " · " + d + " m";
   if (p.z < -108) $("zone").textContent = "SEKTOR UTARA";
   let site = near(northSites, 3.6);
   if (site)
@@ -343,6 +345,103 @@ function sheet(kicker, heading, content, actions, back = resume) {
     actions,
   );
 }
+function missionFloor(point) {
+  return point.x > 107 ? 3 : point.z < -114 ? 1 : 0;
+}
+function missionReadout() {
+  const [goal, label] = objective();
+  const en = config.lang === "en";
+  const pinned = !bossActive() && !["main", "route"].includes(run.pin);
+  const floor = missionFloor(goal);
+  const sector = (
+    en ? ["Park", "North", "All", "East"] : ["Taman", "Utara", "Semua", "Timur"]
+  )[floor];
+  const type = bossActive()
+    ? "Operator"
+    : pinned
+      ? en
+        ? "Tracked"
+        : "Pilihan"
+      : en
+        ? "Main"
+        : "Utama";
+  return {
+    goal,
+    floor,
+    pinned,
+    sector,
+    action: guideAction(goal, label),
+    title: type + " · " + label + " · " + Math.ceil(distance(p, goal)) + " m",
+  };
+}
+function missionMap(c, floor) {
+  const en = config.lang === "en";
+  const current = missionReadout();
+  const { goal, sector, action, title, pinned } = current;
+  const legend = $("map").nextElementSibling;
+  const transform = c.getTransform();
+  const screen = transform.transformPoint({ x: goal.x, y: goal.z });
+  const outside =
+    floor !== 2 &&
+    (screen.x < 0 ||
+      screen.y < 0 ||
+      screen.x > c.canvas.width ||
+      screen.y > c.canvas.height);
+  legend.innerHTML =
+    '<b style="color:#ffcf90">' +
+    title +
+    (outside ? " → " + sector : "") +
+    "</b><br>" +
+    action +
+    "<br>" +
+    (en
+      ? "▲ You · ○ Goal · ■ Terminal · + Crate<br>Blue locker · Gold tape · Green safe"
+      : "▲ Kamu · ○ Tujuan · ■ Terminal · + Peti<br>Biru loker · Emas kaset · Hijau aman");
+  const buttons = $("card").querySelectorAll("button");
+  const target = buttons[current.floor + 1];
+  target.textContent = "◎ " + target.textContent;
+  target.style.color = "#ffcf90";
+  if (pinned) {
+    const reset = document.createElement("button");
+    reset.textContent = en ? "MAIN" : "UTAMA";
+    reset.onclick = () => {
+      run.pin = "main";
+      atlas(missionFloor(objective()[0]));
+    };
+    $("card").append(reset);
+  }
+  // A newly selected objective may still be searching when the map pauses play.
+  // Continue in slices, discarding this drawing if the player changes maps.
+  function trace() {
+    if (mode !== "map" || $("map") !== c.canvas) return;
+    const next = guideWaypoint(goal);
+    if (next === p && trail?.search) return requestAnimationFrame(trace);
+    if (next === p || distance(p, goal) < 4 || bossActive() || inRide()) return;
+    c.save();
+    c.setTransform(transform);
+    c.strokeStyle = "#9ce5cf";
+    c.lineWidth = 1;
+    c.setLineDash([2, 2]);
+    c.beginPath();
+    c.moveTo(p.x, p.z);
+    c.lineTo(next.x, next.z);
+    const route = trail?.route;
+    const start = route?.indexOf(next) ?? -1;
+    if (start >= 0) {
+      for (let i = start + 1; i < route.length; i++)
+        c.lineTo(route[i].x, route[i].z);
+    }
+    c.stroke();
+    if (distance(next, goal) > 1) {
+      c.fillStyle = "#9ce5cf";
+      c.beginPath();
+      c.arc(next.x, next.z, 1.8, 0, 2 * Math.PI);
+      c.fill();
+    }
+    c.restore();
+  }
+  trace();
+}
 function journal(tab = 0, homeOnly = false) {
   let back = homeOnly ? home : resume;
   let html = homeOnly
@@ -374,76 +473,138 @@ function journal(tab = 0, homeOnly = false) {
     );
   }
   if (tab === 0) {
+    const en = config.lang === "en";
+    const current = missionReadout();
+    const q = run.route;
+    const story = q?.mode === "campaign";
+    const targetMode = ["endless", "daily", "random"].includes(q?.mode);
+    const routeName = story
+      ? chapterLabel(q.chapter) + " · " + chapters[q.chapter][1]
+      : targetMode
+        ? modeName(q.mode)
+        : en
+          ? "Escape Kalang"
+          : "Keluar dari Kalang";
+    const routeTask = story
+      ? chapters[q.chapter][2]
+      : targetMode && q.targets.some((id) => !pens.get(id).done)
+        ? q.targets
+            .map((id) => (pens.get(id).done ? "✓ " : "○ ") + names[id])
+            .join(" · ")
+        : null;
     html +=
-      "<p>Pilih satu misi untuk mengikuti arah dan jarak garis lurus. Gunakan peta untuk mencari jalan memutar.</p>";
-    html += item(
-      "main",
-      "01 / Keluar dari Kalang",
-      hasPass
-        ? "Gunakan kartu di gerbang selatan. Pilih akhir di sana."
-        : count() === 6
-          ? "Masuk Karantina dari utara atau selatan. Ambil kartu di tengah."
-          : count() +
-            "/6 · " +
-            (expedition
-              ? "Masuki pintu hijau dan pecahkan terminal kuning di enam kandang bebas."
-              : "Nyalakan enam relai merah.") +
-            " Ambil kartu di Karantina, lalu ke selatan.",
-    );
-    html += item(
-      "story",
-      "Arsip 017 / Menembus lab",
-      "Lacak tugas acak. Buka tab Arsip untuk petunjuk, pita dan akhir rahasia.",
-      chronicleExit(),
-    );
-    html += item(
-      "archive",
-      "02 / Saksi mata",
-      "Susuri lorong Klinik dari timur atau barat. Ambil arsip di tengah.",
-      evidence,
-    );
-    html += item(
-      "radio",
-      "03 / Cari Ratri",
-      run.radio
-        ? "Amati tiga sosok di Depo. Ikuti pesan Ratri di Catatan."
-        : run.photos.size >= 3
-          ? "Bawa tiga angka kalung ke Radio di barat laut."
-          : run.photos.size +
-            "/3 · FOTO (F) mutan berbeda dari dalam kandang, maksimal 16 m. UV bisa membantu. Bawa kodenya ke Radio.",
-      run.rescue,
-    );
-    html += item(
-      "pump",
-      "04 / Penawar",
-      "Bawa arsip ke Pompa timur laut dan bilas jalur obat.",
-      run.pump,
-    );
-    html += item(
-      "full",
-      "05 / Isolasi total",
-      completed +
-        "/15 · Selesaikan seluruh terminal. Gabungkan dengan penyelamatan Ratri dan penawar untuk akhir kelima.",
-      completed === 15,
-    );
-    html += item(
-      "east",
-      "07 / Sektor Timur",
-      "Lewati pagar timur di jalur utara. Pecahkan tugas di sepuluh lokasi.",
-      run.frontier?.done?.length === 10,
-    );
-    if (run.phone || run.rescue)
+      '<p><b style="color:#ffcf90">' +
+      current.title +
+      "</b><br>" +
+      current.action +
+      '</p><button id="focusMission" class="cassette" style="display:inline-block">◎ ' +
+      (en ? "MAP" : "PETA") +
+      " · " +
+      current.sector.toUpperCase() +
+      "</button>";
+    if (story && !bossActive()) {
+      const steps = campaignSteps();
+      html +=
+        '<button id="focusChapter" class="cassette" style="display:inline-block">' +
+        (en ? "CHAPTER" : "BAB") +
+        " · " +
+        steps.filter((s) => s.done).length +
+        "/" +
+        steps.length +
+        " ›</button>";
+    }
+    if (bossActive())
+      html +=
+        "<p>" +
+        (en
+          ? "Finish the encounter to change missions."
+          : "Selesaikan pertarungan untuk mengganti misi.") +
+        "</p>";
+    else {
       html += item(
-        "echo",
-        "06 / Saluran 18",
-        run.phone
-          ? run.traces.length === 3
-            ? "Kembali ke bilik telepon dan sambungkan rekaman."
-            : run.traces.length +
-              "/3 · Bidik saksi dari 2–15 m. Ikuti petunjuk fokus lalu tekan FOTO."
-          : "Baca tiket Ratri. Cari bilik di ujung barat rel.",
-        run.loop,
+        "main",
+        (current.pinned
+          ? en
+            ? "Resume main · "
+            : "Lacak lagi · "
+          : en
+            ? "Main · "
+            : "Utama · ") + routeName,
+        routeTask ||
+          (hasPass
+            ? "Gunakan kartu di gerbang selatan. Pilih akhir di sana."
+            : count() === 6
+              ? "Masuk Karantina dari utara atau selatan. Ambil kartu di tengah."
+              : count() +
+                "/6 · " +
+                (expedition
+                  ? "Masuki pintu hijau dan pecahkan terminal kuning di enam kandang bebas."
+                  : "Nyalakan enam relai merah.") +
+                " Ambil kartu di Karantina, lalu ke selatan."),
       );
+      html +=
+        "<p>" +
+        (en
+          ? "Optional missions · Select one to track it."
+          : "Misi pilihan · Ketuk untuk mengganti penunjuk.") +
+        "</p>";
+      html += item(
+        "story",
+        "Arsip 017 / Menembus lab",
+        run.archive.targets.filter((i) => run.archive.tapes.includes(i))
+          .length +
+          "/3 · Cari kaset bertanda emas. Buka Arsip untuk daftar lokasi.",
+        chronicleExit(),
+      );
+      html += item(
+        "archive",
+        "Saksi mata",
+        "Susuri lorong Klinik dari timur atau barat. Ambil arsip di tengah.",
+        evidence,
+      );
+      html += item(
+        "radio",
+        "Cari Ratri",
+        run.radio
+          ? "Amati tiga sosok di Depo. Ikuti pesan Ratri di Catatan."
+          : run.photos.size >= 3
+            ? "Bawa tiga angka kalung ke Radio di barat laut."
+            : run.photos.size +
+              "/3 · FOTO (F) mutan berbeda dari dalam kandang, maksimal 16 m. UV bisa membantu. Bawa kodenya ke Radio.",
+        run.rescue,
+      );
+      html += item(
+        "pump",
+        "Penawar",
+        "Bawa arsip ke Pompa timur laut dan bilas jalur obat.",
+        run.pump,
+      );
+      html += item(
+        "full",
+        "Isolasi total",
+        completed +
+          "/15 · Selesaikan seluruh terminal. Gabungkan dengan penyelamatan Ratri dan penawar untuk membuka pilihan akhir.",
+        completed === 15,
+      );
+      html += item(
+        "east",
+        "Sektor Timur",
+        "Lewati pagar timur di jalur utara. Pecahkan tugas di sepuluh lokasi.",
+        run.frontier?.done?.length === 10,
+      );
+      if (run.phone || run.rescue)
+        html += item(
+          "echo",
+          "Saluran 18",
+          run.phone
+            ? run.traces.length === 3
+              ? "Kembali ke bilik telepon dan sambungkan rekaman."
+              : run.traces.length +
+                "/3 · Bidik saksi dari 2–15 m. Ikuti petunjuk fokus lalu tekan FOTO."
+            : "Baca tiket Ratri. Cari bilik di ujung barat rel.",
+          run.loop,
+        );
+    }
   } else if (tab === 1) {
     html +=
       "<p><b>01.56 · Pesan suara</b><br>“Dik, ini Ratri. Mereka menukar kartu nama kita dengan nomor kalung. Foto tiga kalung. Putar radio sesuai urutan fotomu.”</p>";
@@ -533,7 +694,9 @@ function journal(tab = 0, homeOnly = false) {
     homeOnly
       ? [["KEMBALI", back]]
       : [
-          ["BAB", campaignJournal],
+          ...(tab === 0 && run.route?.mode === "campaign"
+            ? []
+            : [["BAB", campaignJournal]]),
           ["KEMBALI", back],
         ],
     back,
@@ -552,12 +715,18 @@ function journal(tab = 0, homeOnly = false) {
         (el.onclick = () =>
           ambience.speak(el.dataset.ratri, el.dataset.ratri !== "warning")),
     );
+  const focus = $("focusMission");
+  if (focus) focus.onclick = () => atlas(missionFloor(objective()[0]));
+  const chapter = $("focusChapter");
+  if (chapter) chapter.onclick = campaignJournal;
   document.querySelectorAll("button.line").forEach(
     (el, i) =>
       (el.onclick = () => {
         run.pin = tasks[i];
+        if (run.pin === "story") run.archive.pin = null;
         resume();
-        notify("Melacak " + objective()[1]);
+        const current = missionReadout();
+        notify(current.title + " · " + current.action, 4);
       }),
   );
 }

@@ -978,6 +978,28 @@ button, a {
   grid-template-columns: repeat(2, 1fr);
   gap: 9px;
 }
+[data-duplicate] .app-label small {
+  display:block;
+  color:#c8d9df;
+  font:12px/1.6 var(--mono);
+}
+[data-duplicate]:focus-visible,#wipe-copy:focus-visible {outline:2px solid #abcac2;}
+#wipe-copy {
+  width:100%;
+  min-height:44px;
+  margin-bottom:9px;
+  padding:6px;
+  background:#291619;
+  color:#f6c6be;
+  border:1px solid #804247;
+  border-radius:7px;
+  font:13px/1.4 system-ui;
+}
+#wipe-copy:disabled {opacity:.65;}
+@media(max-height:720px){
+  [data-duplicate] .app-icon {width:28px;height:28px;}
+  [data-duplicate].app-tile {padding:5px;gap:3px;}
+}
 
 .app-tile {
   background: rgba(11, 14, 17, 0.80);

@@ -130,20 +130,44 @@ function keepScore() {
     localStorage.setItem("kalang.scores.v2", JSON.stringify(marks));
   } catch {}
 }
+
 function campaignStart() {
+  const en = config.lang === "en";
+  const key = mobile ? (en ? "ACT" : "AKSI") : "E";
   sheet(
-    "9 BAB / KAMPANYE",
+    en
+      ? "STORY / SLOT " + (currentSlot + 1)
+      : "MODE CERITA / SLOT " + (currentSlot + 1),
     "The Last Visitor",
-    "<p>Taman sebelum kebakaran. Tujuh malam setelahnya. Dan satu malam yang dicoret dari buku piket.</p><p>Ikuti penanda emas. Pilihanmu memengaruhi persediaan, pemburu, dan epilog. Progres otomatis tersimpan di slot " +
-      (currentSlot + 1) +
-      ".</p>",
+    "<p>" +
+      (en
+        ? "Your sister Ratri vanished in the zoo fire. Her voice is back on the radio. Retrace your last visit together and find a way out."
+        : "Kakakmu, Ratri, hilang saat kebakaran di Kalang. Kini suaranya terdengar lagi di radio. Telusuri kunjungan terakhir kalian dan cari jalan keluar.") +
+      "</p>" +
+      '<div class="line"><strong>' +
+      (en ? "PROLOGUE · FIRST MOVE" : "PROLOG · LANGKAH PERTAMA") +
+      "</strong>" +
+      (en
+        ? "Walk 4 m straight ahead to the gold ticket sign. Press "
+        : "Jalan lurus 4 m ke papan karcis berwarna emas. Tekan ") +
+      "<b>" +
+      key +
+      "</b>" +
+      (en ? " when close." : " saat dekat.") +
+      "</div>" +
+      "<p>" +
+      (en
+        ? "Prologue · 7 nights · 1 hidden chapter. Review your next steps in Book → Chapters."
+        : "Prolog · 7 malam · 1 bab rahasia. Buka Buku → Bab untuk meninjau langkah berikutnya.") +
+      "</p>",
     [
-      ["MULAI CERITA", () => newShift("campaign")],
-      ["KEMBALI", home],
+      [en ? "START STORY" : "MULAI CERITA", () => newShift("campaign")],
+      [en ? "BACK" : "KEMBALI", home],
     ],
     home,
   );
 }
+
 function modeName(m) {
   return (
     {
@@ -205,6 +229,9 @@ function campaignReset(retry, data) {
           ? Number(today.replaceAll("-", ""))
           : Math.floor(Math.random() * 1e8);
     let plan = routePlan(seed);
+    // Story follows a fixed tape trail from the pump back to quarantine.
+    if (fieldMode === "campaign" && !retry && !data)
+      run.archive.targets = [18, 10, 5];
     run.route = {
       mode: fieldMode,
       seed,
@@ -317,7 +344,12 @@ function campaignGoal() {
   if (["endless", "daily", "random"].includes(q.mode))
     return routePen(q.targets);
   if (q.mode !== "campaign") return null;
-  if (q.chapter === 7) return frontierObjective();
+  if (q.chapter === 7)
+    return q.eastTrail
+      ? frontierObjective()
+      : [exit, config.lang === "en" ? "South gate" : "Gerbang selatan"];
+  if (q.chapter === 8 && q.step >= 2)
+    return [exit, config.lang === "en" ? "South gate" : "Gerbang selatan"];
   let spot = missionStop();
   if (spot) return [spot, stopLabel(spot)];
   if (q.chapter === 4) {
@@ -332,8 +364,185 @@ function campaignGoal() {
   }
   return null;
 }
+
+// Keep scene briefings, the chapter book, and the live guide on the same facts.
+// Step completion comes from world state, including work done ahead of schedule.
+function campaignSteps() {
+  const q = run?.route;
+  if (q?.mode !== "campaign") return [];
+  const en = config.lang === "en",
+    rows = [];
+  const add = (done, id, eng) =>
+    rows.push({ done: !!done, text: en ? eng : id });
+  const gate = () => add(false, "Buka gerbang selatan", "Open the south gate");
+  const spots = nightStops[q.chapter];
+  if (spots.length) {
+    const verbs = {
+      0: [
+        ["Ambil", "Take"],
+        ["Periksa", "Check"],
+        ["Bunyikan", "Ring"],
+      ],
+      2: [
+        ["Buka", "Open"],
+        ["Bawa pakan ke", "Deliver feed to"],
+      ],
+      3: [["Ambil", "Collect"]],
+      5: [["Perbaiki", "Repair"]],
+      8: [["Ambil", "Take"]],
+    }[q.chapter];
+    spots.forEach((s, i) => {
+      const [id, eng] = verbs[i] || verbs[0];
+      add(
+        i < q.step,
+        id + " " + s.label.toLowerCase().replace("ratri", "Ratri"),
+        eng + " " + stopNames.get(s).toLowerCase().replace("ratri", "Ratri"),
+      );
+    });
+    if (q.chapter === 8) gate();
+  } else if (q.chapter === 1) {
+    add(completed >= 1, "Amankan satu kandang", "Secure one enclosure");
+  } else if (q.chapter === 4) {
+    add(
+      run.labKey || run.labOpen,
+      "Ambil kunci di Rumah Dinas",
+      "Get the key at the ranger’s house",
+    );
+    add(run.labOpen, "Buka lab di utara", "Unlock the northern lab");
+    add(
+      run.archive.tapes.includes(28),
+      "Ambil pita 29 di dalam lab",
+      "Take tape 29 inside the lab",
+    );
+  } else if (q.chapter === 6) {
+    const a = run.archive;
+    for (const id of a.targets) {
+      const no = tapeNo(id);
+      add(
+        a.tapes.includes(id),
+        "Ambil pita " + no + " · " + keeperTapes[id].title,
+        "Collect tape " + no + " · " + keeperTapes[id].title,
+      );
+    }
+    add(
+      count() === 6,
+      "Amankan kandang · " + count() + "/6",
+      "Secure enclosures · " + count() + "/6",
+    );
+    add(hasPass, "Ambil kartu di Karantina", "Take the card in Quarantine");
+    add(
+      chronicleExit(),
+      "Hadapi Operator di timur lab",
+      "Face the Operator east of the lab",
+    );
+  } else if (q.chapter === 7) {
+    if (q.eastTrail) {
+      const done = run.frontier.done;
+      const n = done.filter((i) => i < 9).length;
+      add(
+        n === 9,
+        "Selesaikan sektor timur · " + n + "/9",
+        "Clear the east wing · " + n + "/9",
+      );
+      add(
+        done.includes(9),
+        "Periksa identitas di Sektor 0",
+        "Check your ID in Sector 0",
+      );
+    } else gate();
+  }
+  return rows;
+}
+function chapterChecklist() {
+  const en = config.lang === "en",
+    steps = campaignSteps(),
+    active = steps.find((s) => !s.done);
+  const items = steps.map((s) =>
+    s === active
+      ? '<b style="color:#ffce86">◆ ' + s.text + "</b>"
+      : s.done
+        ? '<span style="color:#95d7bc">✓ ' + s.text + "</span>"
+        : "○ " + s.text,
+  );
+  return (
+    '<div class="line"><strong>' +
+    (en ? "OBJECTIVES" : "SASARAN") +
+    " · " +
+    steps.filter((s) => s.done).length +
+    "/" +
+    steps.length +
+    "</strong>" +
+    items.join("<br>") +
+    "</div>"
+  );
+}
+function followChapter(east) {
+  const q = run.route;
+  if (q.chapter === 7) q.eastTrail = east;
+  run.pin = "main";
+
+  saveShift(true);
+  resume();
+  const next = campaignSteps().find((s) => !s.done);
+  if (next) notify(chapterLabel(q.chapter) + " · " + next.text, 4);
+}
+function chapterButtons(brief) {
+  const en = config.lang === "en",
+    q = run.route;
+  if (q.chapter !== 7)
+    return [
+      [
+        brief
+          ? en
+            ? "CONTINUE"
+            : "LANJUTKAN"
+          : en
+            ? "TRACK CHAPTER"
+            : "LACAK BAB",
+        () => followChapter(false),
+      ],
+    ];
+  const south = [
+    en ? "SOUTH GATE" : "GERBANG SELATAN",
+    () => followChapter(false),
+  ];
+  const east = [
+    en ? "SECTOR 0 TRAIL" : "JALUR SEKTOR 0",
+    () => followChapter(true),
+  ];
+  return q.eastTrail ? [east, south] : [south, east];
+}
 function campaignJournal() {
   const q = run.route;
+  if (q.mode === "campaign") {
+    const en = config.lang === "en";
+    const links = chapterButtons(false);
+    links.push([en ? "BACK" : "KEMBALI", () => journal()]);
+    const history = chapters
+      .slice(0, q.chapter + 1)
+      .map(
+        (row, i) =>
+          (i < q.chapter ? "✓ " : "◆ ") + chapterLabel(i) + " · " + row[1],
+      )
+      .join("<br>");
+    sheet(
+      chapterLabel(q.chapter),
+      chapters[q.chapter][1],
+      chapterChecklist() +
+        "<p>" +
+        chapterNote(q.chapter) +
+        "</p>" +
+        "<details><summary>" +
+        (en ? "Chapter history" : "Riwayat bab") +
+        "</summary><p>" +
+        history +
+        "</p></details>",
+      links,
+      () => journal(),
+    );
+    return;
+  }
+
   let msg =
     modeName(q.mode) +
     " · " +
@@ -342,20 +551,7 @@ function campaignJournal() {
     run.deaths +
     " kematian";
   msg += reportLosses(q);
-  if (q.mode === "campaign") {
-    msg += "</p><p>" + chapters[q.chapter][2] + "</p>";
-    msg += chapters
-      .map(
-        (row, i) =>
-          '<div class="line"><strong>' +
-          (i < q.chapter ? "✓ " : i === q.chapter ? "◎ " : "○ ") +
-          row[0] +
-          "</strong>" +
-          (i === 8 && q.chapter < 8 ? "Terkunci" : row[1]) +
-          "</div>",
-      )
-      .join("");
-  } else if (["daily", "endless", "random"].includes(q.mode))
+  if (["daily", "endless", "random"].includes(q.mode))
     msg +=
       "<br>" +
       q.targets
@@ -405,25 +601,121 @@ function chapterOpen(i) {
   saveShift(true);
   beginFilm("chapter" + i);
 }
+
+function chapterNote(i) {
+  const en = config.lang === "en";
+  const action = mobile ? (en ? "ACT" : "AKSI") : "E";
+  const uv = mobile ? "UV" : en ? "Space" : "Spasi";
+  const note = [
+    [
+      "Ikuti papan emas. Tekan " +
+        action +
+        " saat dekat. Bel di ujung jalur akan mengakhiri kunjungan ini.",
+      "Follow the gold signs. Press " +
+        action +
+        " nearby. The alarm ends this visit.",
+    ],
+    [
+      "Masuk lewat pintu hijau. Bidik mutan dengan " +
+        uv +
+        ", tekan " +
+        action +
+        " di terminal kuning lalu pecahkan teka-tekinya.",
+      "Use a green gate. Stun the mutant with " +
+        uv +
+        ", press " +
+        action +
+        " at the yellow terminal and solve its puzzle.",
+    ],
+    [
+      "Cari peti di barat. Di palung, pilih siapa yang akan kau bantu.",
+      "Find the western crate. At the trough, decide who gets your help.",
+    ],
+    [
+      "Lewati gerbang timur. Periksa kedua gelang dengan " + action + ".",
+      "Pass through the east gate. Inspect both wristbands with " +
+        action +
+        ".",
+    ],
+    [
+      "Susuri jalan di utara rel. Buka pintu lab dengan " + action + ".",
+      "Follow the road north of the tracks. Use " +
+        action +
+        " to open the lab.",
+    ],
+    [
+      "Mulai dari barat lalu ikuti jalur ke timur. Tekan " +
+        action +
+        " di tiap sekering untuk mengisi daya senter.",
+      "Begin in the west and work east. Press " +
+        action +
+        " at each fuse to recharge your torch.",
+    ],
+    [
+      "Setiap terminal kandang mengaktifkan satu relai, termasuk yang sudah selesai. Masuk Karantina dari utara atau selatan.",
+      "Each enclosure terminal restores one relay. Earlier ones count. Enter Quarantine from the north or south.",
+    ],
+    [
+      "Gerbang selatan membawamu ke pilihan akhir. Jalur tambahan di timur melewati sembilan lokasi sebelum Sektor 0. Ganti tujuan di Buku → Bab.",
+      "The south gate leads to the ending choice. The optional eastern trail takes you through nine sites to Sector 0. Switch in Book → Chapters.",
+    ],
+    [
+      "Cari dua papan emas di Sektor 0, lalu bawa kedua karcis ke gerbang selatan.",
+      "Find two gold signs in Sector 0 and take both tickets to the south gate.",
+    ],
+  ];
+  return note[i][en ? 1 : 0];
+}
 function routeBrief() {
   const q = run.route,
-    row = chapters[q.chapter];
-  let hint = row[2];
-  if (q.chapter === 1) hint += " Amankan satu kandang.";
-  if (q.chapter === 7)
-    hint +=
-      " Penunjuk mengarah ke sepuluh lokasi di timur untuk membuka bab tersembunyi. Untuk langsung pulang, datangi gerbang selatan.";
-  sheet(row[0], row[1], "<p>" + hint + "</p>", [
-    [
-      "LANJUTKAN",
-      () => {
-        grace = 10;
-        resume();
-        notify("Buka Buku untuk meninjau rute.", 3);
-      },
-    ],
-  ]);
+    i = q.chapter,
+    en = config.lang === "en";
+  const lead = en
+    ? [
+        "Ratri hands you two tickets. You smell burning wire by the deer fence.",
+        "The alarm cuts off. The park is dark and Ratri is missing. One terminal can bring her radio back.",
+        "The radio picks up a cry from the west. There is only one ration left.",
+        q.choices[0] === "satwa"
+          ? "The deer is eating again. Two school wristbands hang on the eastern fence."
+          : "The keeper points east. Two school wristbands hang on the fence.",
+        "The same name is on both bands. Ratri’s last recording is locked in the lab.",
+        "The tape goes quiet. Three blown fuses have cut power to the park.",
+        "A voice on the radio knows your name. Three tapes can lead you to its source.",
+        "The Operator falls silent. Your card opens the gate, but there’s still one missing night.",
+        "The park is bright again. Ratri left two tickets here before the fire.",
+      ]
+    : [
+        "Di bawah jam besar, Ratri menyelipkan dua karcis ke tanganmu. Dari pagar rusa tercium bau kabel terbakar.",
+        "Bel mendadak senyap. Saat lampu padam, Ratri menghilang. Satu terminal bisa menghidupkan kembali radionya.",
+        "Radio menangkap suara minta tolong dari barat. Tinggal satu kantong pakan.",
+        q.choices[0] === "satwa"
+          ? "Rusa itu mulai makan. Di pagar timur tergantung dua gelang anak sekolah."
+          : "Petugas yang kau bantu menunjuk ke timur. Dua gelang anak sekolah tergantung di pagar.",
+        "Nama yang sama tertulis di kedua gelang. Rekaman terakhir Ratri terkunci di laboratorium.",
+        "Pita berhenti berputar. Tiga sekering terbakar dan seluruh taman gelap.",
+        "Suara di radio tahu namamu. Tiga pita menyimpan petunjuk menuju sumber siaran.",
+        "Operator terdiam. Kartumu bisa membuka gerbang, tapi masih ada satu malam yang hilang.",
+        "Taman kembali terang. Sebelum kebakaran, Ratri menyimpan dua karcis di sini.",
+      ];
+  grace = 10;
+  const previous =
+    i > 0
+      ? "✓ " + chapterLabel(i - 1) + (en ? " COMPLETE · " : " SELESAI · ")
+      : "";
+  sheet(
+    previous + chapterLabel(i),
+    chapters[i][1],
+    "<p>" +
+      lead[i] +
+      "</p>" +
+      (i === 7 ? "" : chapterChecklist()) +
+      "<p>" +
+      chapterNote(i) +
+      "</p>",
+    chapterButtons(true),
+  );
 }
+
 function campaignAct() {
   const q = run?.route;
   if (q?.mode !== "campaign" || bossActive() || inRide() || hidden)

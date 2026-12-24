@@ -551,11 +551,103 @@
   /* ---------------- GAME LIFECYCLE ---------------- */
   function setGameplayHUD(visible) {
     if(!visible&&lostSeat)lostSeat.hidden=true;
+    if(!visible&&bargain)bargain.hidden=true;
     dom.hudTop.hidden = !visible;
     dom.whisperStrip.hidden = !visible;
     dom.controlDeck.hidden = !visible;
   }
 
+  var bargain=document.getElementById('bargain'),parley=document.getElementById('parley');
+  var parleyInk=parley.querySelector('canvas').getContext('2d');
+  var sellers=[
+    {name:'Ratri',art:'old_woman',likes:'incense',offer:'“Kubaca bilah teratas. Asap bikin suaraku jernih.”',bonus:'Satu barang lawan ikut hangus.'},
+    {name:'Karto',art:'shadow',likes:'salt',offer:'“Kutahan tangan lawan satu giliran. Garam bikin talinya kuat.”',bonus:'Lawan kehilangan hak mengintip dari kursi.'},
+    {name:'Sari',art:'kuntilanak',likes:'mirror',offer:'“Bilah paling atas kupindah ke bawah. Aku kangen lihat wajahku.”',bonus:'Bilah baru diperlihatkan.'},
+    {name:'Tanpa nama',art:'shadow',likes:'mantra',offer:'“Satu lilinmu kunyalakan lagi. Nanti namamu kupinjam.”',bonus:'Giliran lawan dilewati.'}
+  ];
+  function paintSellers(t){
+    var d=state.dealings,g=parleyInk,w=310/d.count;
+    g.fillStyle='#090504';g.fillRect(0,0,310,103);
+    for(var i=0;i<d.count;i++){
+      var chosen=i===d.which;
+      g.save();g.translate(w*(i+.5),58);g.globalAlpha=chosen?1:.52;
+      var light=g.createRadialGradient(0,0,6,0,0,51);
+      light.addColorStop(0,chosen?'#db9756':'#896046');light.addColorStop(1,'rgba(81,38,16,0)');
+      g.fillStyle=light;g.fillRect(-w*.5,-54,w,105);
+      g.rotate(Math.sin(t*1.7+i)*.085+(chosen?-.14:.16));
+      var sprite=portraits[sellers[i].art];
+      if(sprite?.[0])g.drawImage(sprite[chosen&&Math.sin(t*3)>.56?1:0],-29,-45,58,77);
+      if(i===3){
+        g.fillStyle='#0b0707';g.fillRect(-19,-23,38,35);
+        for(var j=0;j<6;j++){g.fillStyle=j%2?'#b28562':'#443533';g.fillRect(-13+j*5,-25,2,33+Math.cos(t*5+j)*6);}
+      }
+      g.strokeStyle='#aa7759';g.lineCap='round';g.lineWidth=2.1;
+      for(var k=-2;k<=2;k++){
+        g.beginPath();g.moveTo(k*3,45);g.lineTo(k*4,30);g.lineTo(k*4+2,24+Math.sin(t*4+k)*3);g.stroke();
+      }
+      g.restore();
+    }
+  }
+  function quoteDeal(){
+    var d=state.dealings,s=sellers[d.which],item=state.playerItems[d.pay];
+    var liked=item===s.likes,seen=d.signed.includes(s.name);
+    var blocked=!item||d.which===1&&state.entitySkipped||d.which===2&&state.deck.length<2||d.which===3&&state.playerCandles>=state.playerMaxCandles;
+    document.getElementById('parley-line').textContent=s.offer+' Favoritnya '+ITEMS[s.likes].name.toLowerCase()+'.';
+    document.getElementById('parley-price').textContent=blocked?'Jasa belum bisa dipakai. Pilih arwah lain.':
+      'Bayar '+ITEMS[item].name+'. '+(liked?s.bonus:'Ia akan mendekat.')+(seen?' Ia ingat namamu dan mengintip saat gilirannya.':'');
+    document.getElementById('parley-ok').disabled=blocked;
+    parley.querySelectorAll('[data-spirit]').forEach(function(b,i){b.classList.toggle('chosen',i===d.which);});
+    parley.querySelectorAll('[data-pay]').forEach(function(b,i){b.classList.toggle('chosen',i===d.pay);});
+    paintSellers(state.time);
+  }
+  bargain.onclick=function(){
+    if(state.phase!=='player_turn'||state.paused||state.dealings.used||!state.playerItems.length||!state.deck.length)return;
+    var d=state.dealings;
+    d.which=0;d.pay=0;
+    var names=document.getElementById('spirit-picks'),items=document.getElementById('pay-picks');
+    names.replaceChildren();items.replaceChildren();
+    document.getElementById('parley-kicker').textContent='BABAK '+state.round+' · SATU PERJANJIAN';
+    sellers.slice(0,d.count).forEach(function(s,i){
+      var b=document.createElement('button');b.textContent=s.name;b.type='button';b.dataset.spirit=i;
+      b.onclick=function(){d.which=i;quoteDeal();};names.append(b);
+    });
+    state.playerItems.forEach(function(item,i){
+      var b=document.createElement('button');b.textContent=ITEMS[item].name;b.type='button';b.dataset.pay=i;
+      b.onclick=function(){d.pay=i;quoteDeal();};items.append(b);
+    });
+    releaseDrag();quoteDeal();parley.showModal();AUDIO.playChairCreak();
+  };
+  document.getElementById('parley-back').onclick=function(){parley.close();};
+  global.addEventListener('keydown',function(e){if(parley.open)e.stopImmediatePropagation();},true);
+  document.getElementById('parley-ok').onclick=function(){
+    var d=state.dealings;
+    if(!parley.open||d.used||state.paused||state.phase!=='player_turn'||this.disabled)return;
+    var s=sellers[d.which],item=state.playerItems.splice(d.pay,1)[0],liked=item===s.likes;
+    var seen=d.signed.includes(s.name);
+    d.used=true;d.signed.push(s.name);state.itemsUsedTotal++;
+    if(!liked)state.entityProximity=clamp(state.entityProximity+.14,0,1);
+    if(d.which===0){
+      state.playerPeek=state.deck[0].type;state.topInvertedUnknown=false;
+      if(liked)state.entityItems.pop();
+      setSpeech('Ratri berbisik, “Yang atas '+state.playerPeek+'. Jangan bilang Karto.”');
+    }else if(d.which===1){
+      state.entitySkipped=true;
+      if(liked)state.chairs.owed=false;
+      setSpeech('Karto mengikat tangan lawan ke sandaran kursinya.');
+    }else if(d.which===2){
+      state.deck.push(state.deck.shift());state.topInvertedUnknown=false;
+      state.playerPeek=liked?state.deck[0].type:null;state.entityPeek=null;
+      state.testimony=null;state.canBurn=false;clearDollSpelling();
+      setSpeech('Sari menyelipkan bilah ke dasar tumpukan. “Jangan percaya jawaban lama.”');
+    }else{
+      state.playerCandles=Math.min(state.playerCandles+1,state.playerMaxCandles);
+      if(liked)state.entitySkipped=true;
+      setSpeech('Lilin itu menyala. Namamu menghilang dari papan.');
+    }
+    if(seen)state.chairs.owed=true;
+    rememberRisk(liked?-1:1);
+    parley.close();AUDIO.playWoodTap(0,true);updateUI();
+  };
   var guests=[
     {name:'Ratri',lie:.68,tell:0,attack:.38,warning:'Jangan percaya Ratri kalau bayangannya di kiri.',threat:'Kau pasang lilin buat siapa, Nak?'},
     {name:'Karto',lie:.36,tell:1,attack:.62,warning:'Karto jarang bohong. Awasi jendela kanan.',threat:'Aku cuma ambil yang dijanjikan bapakmu.'},
@@ -620,6 +712,8 @@
     window.Malam?.begin();
     chapter.reset();
     state.nightmare=!!window.Malam?.nightmare;
+    if(parley.open)parley.close();
+    state.dealings={signed:[],used:false,count:3};
     state.sentHome=0;state.chairVoice=false;lostSeat.hidden=true;
     state.plus=!!window.Malam?.plus;
     state.visitor=null;
@@ -707,6 +801,8 @@
   function setupRound(roundNum) {
     clearTasks();
     state.round = roundNum;
+    state.dealings.used=false;
+    state.dealings.count=Math.random()<(state.plus?.28:.16)?4:3;
     state.chairs={age:0,fill:[0,0],used:false,slip:null,side:(roundNum+save.deaths)%2};
     lostSeat.classList.toggle('right',!!state.chairs.side);
     state.guest=guests[(state.firstGuest+roundNum-1)%3];
@@ -1675,6 +1771,10 @@
       return '<span class="ending-pill' + (ok ? ' unlocked' : '') + '">' + (ok ? '✓ ' : '') + em.label + '</span>';
     }).join('');
 
+    if(state.dealings?.signed.length){
+      dom.victoryDesc.textContent+=' Di balik kuitansi tercetak nama '+state.dealings.signed.join(', ')+'.';
+      if(state.dealings.signed.includes('Tanpa nama'))dom.victoryDesc.textContent+=' Kolom namamu kosong.';
+    }
     dom.victoryDesc.textContent+=chapter.result;
     if(state.sentHome>=2)dom.victoryDesc.textContent+=' Kursi-kursi itu kini kosong. Di saku bajumu ada karcis pulang untuk '+state.sentHome+' orang.';
     else if(!state.sentHome)dom.victoryDesc.textContent+=' Kursi samping sudah terisi saat kau pergi. Di sandarannya terukir namamu.';
@@ -1722,6 +1822,8 @@
 
     // Status chips
     var chips = [];
+    bargain.hidden=!state.dealings||!isPlayer||state.paused||state.dealings.used||!state.deck.length||!state.playerItems.length;
+    bargain.classList.toggle('right',!state.chairs?.side);
     var witness=state.chairs;
     lostSeat.hidden=!witness||!isPlayer||state.paused||witness.used||witness.fill[witness.side]<.95||state.deck.length<(state.plus?3:2);
     if(!lostSeat.hidden)lostSeat.textContent='USIR [X]';
@@ -2671,7 +2773,7 @@
       moves.push(['seal','Tekan cap',()=>{
         if(mass!==target){r.damaged=true;scale('Lilin capnya patah. “Kak, lihat jarum timbangan. Jangan dengar dia.”');return;}
         r.room('Nama penjamin',art(mass),'“Bakar buku itu pakai apimu. Kalau kau pergi, biar aku yang duduk di kursi Kakak.”',
-          'Satu lilinmu untuk membakar buku. Damar menggandakan dampak bilah berikut jika terkutuk. Serahkan dia untuk mengintip satu bilah.',
+          'Satu lilinmu untuk membakar buku. Damar mengikat lawan satu giliran dan menggandakan dampak bilah berikut jika terkutuk. Serahkan dia untuk mengintip satu bilah.',
           [['save','Bakar buku',()=>r.finish(true,'Damar menuntun kakaknya keluar. Di los kosong itu kini cuma ada abu.','ash')],
            ['leave','Serahkan Damar',()=>r.finish(false,'Damar duduk di kursi samping. Gelasnya selalu terisi meski mulutnya dijahit.')]]);
       }]);
@@ -2683,14 +2785,18 @@
     if(saved){
       state.playerCandles=Math.max(1,state.playerCandles-1);
       state.entityProximity=clamp(state.entityProximity+(r.damaged?.15:.05),0,1);
-      state.mantraActive=true;
+      state.mantraActive=true;state.entitySkipped=true;
       setSpeech('“Api bukunya ikut aku bawa, Kak. Sodorkan kutukan sekarang.”');
-      showToast('Damar membalas budi. Mantra ganda aktif.',3);
+      showToast('Damar mengikat lawan. Mantra ganda aktif.',3);
     }else{state.playerPeek=state.deck[0].type;setSpeech('“Satu bilah boleh kau lihat. Sisanya utang Damar.”');}
     updateUI();
   });
   function tick(ts) {
-    if(chapter.active||chapter.cut&&!chapter.done&&(state.phase==='player_turn'&&!state.paused&&state.round>=2&&state.deck.length>0)){
+    if(parley.open){
+      if(!lastTs||ts-lastTs>66){paintSellers(ts*.001);lastTs=ts;}
+      requestAnimationFrame(tick);return;
+    }
+    if(chapter.active||chapter.cut&&!chapter.done&&((state.phase==='player_turn'||state.phase==='dealing')&&!state.paused&&state.round>=2&&state.deck.length>0)){
       if(!chapter.active){releaseDrag();chapter.enter();}
       requestAnimationFrame(tick);return;
     }

@@ -167,6 +167,7 @@ function sceneDetail(t, p) {
   let room = p.y >= 4 ? null : roomAt(p.x, p.z);
   for (const b of buildings) if (b.props) b.props.visible = shopInView(b, p);
   spinFans(t, p.blackout);
+  renderShops();
   p.room = room;
   rainMesh.visible = !room;
   if (room) {

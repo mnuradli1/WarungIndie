@@ -119,8 +119,8 @@ function help() {
     "BUKU PENJAGA",
     "Shift malam",
     config.lang === "en"
-      ? "<p>Enter any six enclosures through the green gates. Aim UV at a mutant, then solve the yellow terminal. Collect the quarantine keycard and return to the south gate.</p><p>Drag to look, push the stick past its rim to sprint. Desktop controls are WASD, Shift, E to use, Space for UV, F to photograph, M for map, J for log and B for bag. Hide in blue lockers and hold C to quiet your breathing.</p><p>Tap the zone name or press K for your compass. Fire UV at a UV-17 tank from over 5.5 m away. Use a hydrant to recharge UV and stamina.</p><p>Bag → Tactics (I) includes crouch and crawl (Z), lean (Q/V), thermal (T), bottles (G), barricades (Y), CCTV and power. Watch your composure ◉ and noise ▸.</p>"
-      : "<p><b>Ekspedisi</b> · Masuki enam kandang pilihan dari utara atau selatan. Gunakan UV dan pecahkan puzzle di terminal kuning. <br><b>Klasik dan Teknisi</b> · Aktifkan enam relai merah. Ambil kartu di Karantina, lalu kembali ke gerbang selatan. Hindari Si Tanduk. Jangan berlari dekat Si Perayap. Tatap Ibu Kabut. Sorot anjing hitam dengan UV.<br><br>" +
+      ? "<p>Start with Story. Gold marks your goal, mint marks your next turn. Tap the objective to open the map.</p><p>Enter any six enclosures through the green gates. Aim UV at a mutant, then solve the yellow terminal. Collect the quarantine keycard and return to the south gate.</p><p>Drag to look, push the stick past its rim to sprint. Desktop controls are WASD, Shift, E to use, Space for UV, F to photograph, M for map, J for log and B for bag. Hide in blue lockers and hold C to quiet your breathing.</p><p>Tap the zone name or press K for your compass. Fire UV at a UV-17 tank from over 5.5 m away. Use a hydrant to recharge UV and stamina.</p><p>Bag → Tactics (I) includes crouch and crawl (Z), lean (Q/V), thermal (T), bottles (G), barricades (Y), CCTV and power. Watch your composure ◉ and noise ▸.</p>"
+      : "<p><b>Cerita</b> · Mulai dari karcis Ratri. Ikuti penanda emas ke tujuan atau penanda hijau ke belokan berikutnya. Ketuk tujuan di kiri atas untuk membuka peta.<br><b>Ekspedisi</b> · Masuki enam kandang pilihan dari utara atau selatan. Gunakan UV dan pecahkan puzzle di terminal kuning. <br><b>Klasik dan Teknisi</b> · Aktifkan enam relai merah. Ambil kartu di Karantina, lalu kembali ke gerbang selatan. Hindari Si Tanduk. Jangan berlari dekat Si Perayap. Tatap Ibu Kabut. Sorot anjing hitam dengan UV.<br><br>" +
           (mobile
             ? "Geser layar untuk melihat. Dorong stik melewati batas atas untuk lari. Tekan AKSI untuk berinteraksi."
             : "<b>WASD</b> bergerak · <b>Shift</b> lari · <b>Mouse</b> atau <b>← →</b> menoleh · <b>E</b> berinteraksi · <b>M</b> peta · <b>Esc</b> jeda.") +
@@ -384,12 +384,7 @@ function atlas(floor) {
   campaignMap(c);
   c.restore();
   let [g] = objective();
-  if (
-    floor !== 2 &&
-    ((g.z < -140 && floor === 0) || (g.z > -65 && floor === 1))
-  )
-    $("map").nextElementSibling.innerHTML +=
-      "<br><b>Tujuan di peta " + (floor === 0 ? "Utara" : "Taman") + "</b>";
+  missionMap(c, floor);
   c.strokeStyle = "#fff6bc";
   c.beginPath();
   c.arc(g.x, g.z, 7, 0, 7);
@@ -789,6 +784,31 @@ home();
 let huntPhase = 0;
 let winded = false;
 let lastTask = "";
+function visitorCanWalk(x, z, r = 0.36) {
+  return (
+    !blocked(x, z, r, true) &&
+    !(Math.abs(x) < 1.62 && Math.abs(z + 78.32) < 0.79) &&
+    !(
+      Math.abs(Math.abs(x) - 9) < 1.08 &&
+      Math.abs(z + 80) < 3 &&
+      Math.abs(z + 80) > 1.39
+    ) &&
+    ![-60, 20, 60].some(
+      (u) =>
+        Math.abs(x - u + 3.44) < 0.29 &&
+        [-60, -20, 20, 60].some((v) => Math.abs(z - v + 3.48) < 0.29),
+    ) &&
+    !lamps.some((l) => (x - l.x) ** 2 + (z - l.z) ** 2 < r * r) &&
+    !(
+      Math.abs(x) > 105.6 &&
+      [-49, -30, -9, 10, 31, 49].some((v) => Math.abs(z - v) < 1.75)
+    ) &&
+    Math.hypot(x - 1.55, z) > 1.22 &&
+    !spots.some((a) => (x - a.x) ** 2 + (z - a.z) ** 2 < 1) &&
+    !relays.some((a) => (x - a.x) ** 2 + (z - a.z) ** 2 < 1) &&
+    !(z > 66 && Math.abs(x) < 6)
+  );
+}
 function update(dt) {
   time += dt;
   cool = Math.max(0, cool - dt);
@@ -850,34 +870,10 @@ function update(dt) {
       Math.max(1, len);
     let x = p.x + speed * (s * Math.cos(yaw) - f * Math.sin(yaw)),
       z = p.z - speed * (s * Math.sin(yaw) + f * Math.cos(yaw));
-    function ok(x, z) {
-      return (
-        !blocked(x, z, 0.36, true) &&
-        !(Math.abs(x) < 1.62 && Math.abs(z + 78.32) < 0.79) &&
-        !(
-          Math.abs(Math.abs(x) - 9) < 1.08 &&
-          Math.abs(z + 80) < 3 &&
-          Math.abs(z + 80) > 1.39
-        ) &&
-        ![-60, 20, 60].some(
-          (u) =>
-            Math.abs(x - u + 3.44) < 0.29 &&
-            [-60, -20, 20, 60].some((v) => Math.abs(z - v + 3.48) < 0.29),
-        ) &&
-        !lamps.some((l) => Math.hypot(x - l.x, z - l.z) < 0.36) &&
-        !(
-          Math.abs(x) > 105.6 &&
-          [-49, -30, -9, 10, 31, 49].some((v) => Math.abs(z - v) < 1.75)
-        ) &&
-        Math.hypot(x - 1.55, z) > 1.22 &&
-        ![...spots, ...relays].some((a) => Math.hypot(x - a.x, z - a.z) < 1) &&
-        !(z > 66 && Math.abs(x) < 6)
-      );
-    }
     let startX = p.x,
       startZ = p.z;
-    if (ok(x, p.z)) p.x = x;
-    if (ok(p.x, z)) p.z = z;
+    if (visitorCanWalk(x, p.z)) p.x = x;
+    if (visitorCanWalk(p.x, z)) p.z = z;
     const dx = p.x - startX,
       dz = p.z - startZ;
     echoFrame(dt, dx, dz);
@@ -1033,7 +1029,7 @@ function update(dt) {
       (broadcast.stage + 1) +
       " / 3<br>" +
       (broadcast.armed ? "BIDIK MATA PUTIH" : "CARI CINCIN EMAS");
-  taskText = campaignTask(taskText, dist);
+  taskText = guideTask(campaignTask(taskText, dist), dist);
   if (taskText !== lastTask) {
     $("task").innerHTML = taskText;
     lastTask = taskText;
@@ -1055,6 +1051,7 @@ function update(dt) {
   campaignTick(dt);
   tanksTick(dt);
   updateDanger(dist);
+  if (mode === "play") guideTick();
   saveShift();
   $("zone").textContent += "  ·  " + compass;
 }

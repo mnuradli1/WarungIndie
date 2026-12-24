@@ -980,6 +980,17 @@
       g.fillText(isAlive ? lbl : 'X', sp.x | 0, (sp.y + 3) | 0);
     }
 
+    if(state.pacts?.locked && (state.phase==='vote'||state.phase==='pass'||state.phase==='night')){
+      var pair=state.pacts.link.map(p=>getSeatPos(p.seat-1,seatsCount));
+      g.save();
+      for(var strand=0;strand<(state.pacts.rare?3:2);strand++){
+        g.strokeStyle=['#bd6529','#ba9a66','#d81518'][strand];g.lineWidth=1.5;
+        g.beginPath();g.moveTo(pair[0].x,pair[0].y);
+        g.quadraticCurveTo(cx+Math.sin(t*4+strand)*16,130+strand*58,pair[1].x,pair[1].y);g.stroke();
+      }
+      g.restore();
+    }
+
     // 5. Loop 2: 2-Frame 6 FPS Uncanny Entity Looming Outside the Candle Rim
     var entityAlpha = 0;
     var entityX = cx;
@@ -1437,6 +1448,7 @@
   function startNewGame() {
     window.Malam?.begin();
     state.visitor={sealed:0,admitted:0,last:0};
+    state.pacts={scores:{},pairs:[],moves:0,link:[],rare:false};
     state.cellar=null;
     $('cellar').hidden=true;
     $('view-vote').classList.remove('find-sari');
@@ -2690,6 +2702,73 @@
     g.fillStyle='#8d1c15';g.fillRect(0,-9,3,12);g.restore();
   }
 
+  // Before a vote, two witnesses can share a strip of cloth. If both
+  // survive the ballot, the knot either relights a wick or moves the host.
+  function offerPact() {
+    var p=state.pacts;
+    p.link=[];p.locked=false;
+    $('trust-result').classList.remove('third-knot');
+    var wrap=$('trust-cloth'),list=$('trust-pair');
+    wrap.hidden=state.night===4;wrap.open=false;
+    list.replaceChildren();
+    if(wrap.hidden)return;
+    $('trust-result').textContent='Pilih dua orang. Jika keduanya bertahan, dua saksi jujur menyalakan satu lilin. Bila salah satunya kesurupan, roh pindah ke pasangannya.';
+    alivePlayers().forEach(function(person){
+      var b=document.createElement('button');b.type='button';b.dataset.pledge=person.id;
+      b.textContent=person.name+' • '+(p.scores[person.id]||0)+' ikrar';
+      b.setAttribute('aria-pressed','false');
+      b.onclick=function(){
+        if(state.paused||state.phase!=='vote'||state.voteResolved||p.locked)return;
+        var i=p.link.indexOf(person);
+        if(i>=0)p.link.splice(i,1);
+        else if(p.link.length<2)p.link.push(person);
+        b.setAttribute('aria-pressed',String(p.link.includes(person)));
+        $('tie-cloth').disabled=p.link.length!==2;
+      };
+      list.appendChild(b);
+    });
+    $('tie-cloth').disabled=true;
+    $('tie-cloth').onclick=function(){
+      if(p.link.length!==2||p.locked||state.paused||state.voteResolved||state.phase!=='vote')return;
+      p.locked=true;this.disabled=true;
+      var pair=p.link.map(w=>w.name).join(' ↔ ');
+      p.pairs.push(pair);
+      for(var w of p.link){
+        p.scores[w.id]=(p.scores[w.id]||0)+1;
+      }
+      list.querySelectorAll('button').forEach(b=>b.disabled=true);
+      $('trust-result').textContent=pair+(p.rare?' • Tiga simpul mengencang. Siapa yang ikut memegang kain?':' • Ikatan disegel. Pastikan kesaksian mereka sebelum memilih.');
+      state.inquiries.echo=3;
+      $('trust-result').classList.toggle('third-knot',!!p.rare);
+      window.RitualAudio?.playTap(160);
+    };
+  }
+
+  function resolvePact(chosen) {
+    var p=state.pacts;
+    $('trust-cloth').hidden=true;
+    if(!p.locked)return '';
+    if(p.link.includes(chosen))return 'Ikatan putus karena satu saksi keluar. ';
+    var host=p.link.find(person=>person.role==='kesurupan');
+    if(host){
+      var to=p.link.find(person=>person!==host);
+      host.role=to.role;to.role='kesurupan';p.moves++;
+      p.scores[host.id]=p.scores[to.id]=0;
+      // Knowledge about last night's host cannot identify the new host.
+      state.players.forEach(function(person){
+        if(person.botMem)person.botMem.knownEvilId=null;
+        person.frames=null;
+      });
+      triggerFlash('red');
+      return 'Di bawah kain ada dua denyut yang bertukar tempat. Periksa peran rahasia lagi malam depan. ';
+    }
+    var wick=state.candles.indexOf(false);
+    if(wick<0)return 'Kedua ujung kain masih hangat. Ketiga lilin tetap menyala. ';
+    state.candles[wick]=true;state.waxHeight[wick]=.7;
+    updateHUD();
+    return 'Saksi saling menguatkan. Satu lilin kembali menyala. ';
+  }
+
   function enterVotePhase() {
     state.phase = 'vote';
     state.selectedSuspectId = null;
@@ -2710,6 +2789,7 @@
     el.voteClueSummary.textContent = clueLines;
     traceWhispers();
     checkRegister();
+    offerPact();
 
     el.voteResultBox.hidden = true;
     el.voteActionBar.hidden = false;
@@ -2910,6 +2990,11 @@
             pickId = others[Math.floor(Math.random() * others.length)].id;
           }
         }
+        if(pickId && state.pacts.locked && bot.role!=='kesurupan' &&
+          state.pacts.link.some(w=>w.id===pickId) && !getPlayerById(pickId).disputed){
+          var outsider=others.find(w=>!state.pacts.link.includes(w));
+          if(outsider && Math.random()<.55)pickId=outsider.id;
+        }
         if (pickId) counts[pickId] = (counts[pickId] || 0) + 1;
       });
 
@@ -2935,6 +3020,7 @@
       }
     }
 
+    tallyNote+=resolvePact(chosenPlayer);
     el.voteActionBar.hidden = true;
     renderSuspectGrid();
 
@@ -3093,6 +3179,8 @@
 
   function endGame(isVictory, endingId, kicker, title, desc) {
     window.Malam?.end();
+    if(state.pacts.moves)desc+=' Kain ikrar menyimpan '+state.pacts.moves+' bekas telapak tangan yang berpindah tubuh.';
+    else if(state.pacts.pairs.length)desc+=' Dua nama masih bersulam di kain ikrar. '+state.pacts.pairs.at(-1)+'.';
     if (state.oilCleared) desc += ' Pagi itu, sumbu yang kalian bersihkan tumbuh sepanjang rambut manusia.';
     if(state.visitor.sari===true)desc+=' Sari menaruh sepiring nasi di ambang pintu. Malam ini ia tidur di kamar ibunya.';
     if(state.visitor.sari===false)desc+=' Setiap tengah malam, dari bawah dipan terdengar suara Sari mengulang doa kalian.';
@@ -3474,6 +3562,7 @@
   function init() {
     window.Malam?.incident?.(function(event) {
       if (!state.inquiries || state.phase==='setup' || state.phase==='ended') return;
+      if(event.rare && state.pacts)state.pacts.rare=true;
       state.inquiries.echo=event.rare ? 5:2.5;
       state.peripheralSide=event.index%2?1:-1;
       state.peripheralVis=.55+(window.Malam.pressure||0)*.38;

@@ -535,6 +535,71 @@
     return state.mcb[0] && state.mcb[1] && state.mcb[2];
   }
 
+  const emberCanvas=document.createElement('canvas');
+  emberCanvas.width=230;emberCanvas.height=310;emberCanvas.hidden=true;
+  emberCanvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6';
+  elPanelMeter.append(emberCanvas);
+  function reroute(){
+    const f=state.theft;
+    const old=f.wire;
+    do{f.wire=Math.floor(Math.random()*4);}while(f.wire===old);
+    f.base=1+Math.floor(Math.random()*5);
+    f.readings=[0,1,2,3].map(i=>f.base+(i===f.wire?7:0)+Math.floor(Math.random()*2));
+  }
+  function sealWire(i){
+    const f=state.theft;
+    f.last=i;f.correct=i===f.wire;f.until=state.time+1.15;
+    if(i===f.wire){
+      f.round++;Audio.playMcbFlip(false,true);
+      f.heat=Math.max(0,f.heat-7);
+      if(f.round===(state.pursuit.plus?4:3)){
+        f.done=true;f.active=false;emberCanvas.hidden=true;
+        showCaption('arus curian berhenti. di dalam kotak meter ada gigi yang masih panas.',3,false);
+        mcbButtons.forEach(b=>b.style.removeProperty('box-shadow'));
+        state.stalker.stepTimer=Math.max(state.stalker.stepTimer,1.3);
+      }else reroute();
+    }else{
+      f.heat+=22;Audio.playDoorKnock(.7,2,.65);reroute();
+      if(f.heat>=100){heatTick(0);return;}
+    }
+    syncMeterPanelUI();
+  }
+  function heatTick(dt){
+    const f=state.theft;
+    if(!f?.active||!state.meterOpen)return false;
+    f.heat+=dt*(state.pursuit.plus?5.4:4.25);
+    if(f.heat>=100){
+      f.active=false;emberCanvas.hidden=true;
+      triggerDreadAndScare('kuntilanak','api dari kamar kosong menjalar ke lorong. ada wajah di dalam asap.','cari angka terbesar tiap kali arus curian berpindah.');return true;
+    }
+    if(f.displayHeat!==Math.floor(f.heat)||(f.last!=null&&state.time>=f.until)){
+      if(state.time>=f.until)f.last=null;
+      f.displayHeat=Math.floor(f.heat);syncMeterPanelUI();
+    }
+    const g=emberCanvas.getContext('2d'),h=f.heat*.01,t=state.time;
+    g.clearRect(0,0,230,310);
+    const light=g.createRadialGradient(118,310,1,118,310,130+140*h);
+    light.addColorStop(0,'#ff723495');light.addColorStop(1,'#8a120000');
+    g.fillStyle=light;g.fillRect(0,0,230,310);
+    if(h>.35||f.rare){
+      g.save();g.globalAlpha=.35+.24*h;g.translate(117+Math.sin(t*2)*9,64+Math.sin(t*3)*8);g.rotate(.17*Math.sin(t*4));
+      g.drawImage(portraits.kuntilanak[Math.floor(t*4)%2],-59,-48,118,99);
+      for(let j=0;j<11;j++){
+        g.beginPath();g.moveTo(-34+j*7,25);g.quadraticCurveTo(15+j*3,60,Math.sin(t*2+j)*25,102);
+        g.strokeStyle='#38241e';g.lineWidth=2;g.stroke();
+      }
+      g.restore();
+    }
+    for(let n=0;n<56;n++){
+      let phase=(n*.343+t*.68)%1,x=(n*53)%230,y=310-phase*(31+96*h);
+      g.fillStyle='rgba(255,'+(100+n%5*20)+',45,'+(.65*(1-phase))+')';
+      g.beginPath();g.moveTo(x-6,310);g.quadraticCurveTo(x+Math.sin(t*9+n)*24,y+8,x+2,y);
+      g.lineTo(x+6,310);g.fill();
+      g.fillRect(x+Math.sin(t*6+n)*12,y-phase*93,1.5,2.5);
+    }
+    return true;
+  }
+
   function syncMeterPanelUI() {
     var allMain = mainBreakersUp();
     var kwhDisp = (state.kwh * 0.12).toFixed(1);
@@ -570,6 +635,7 @@
       elTokenHoldLbl.textContent = 'TAHAN: INPUT TOKEN DARURAT';
     }
 
+    elPanelMeter.classList.toggle('overload',!!state.theft?.active);
     elTokenHoldFill.style.width = Math.round(state.tokenHoldProg * 100) + '%';
 
     for (var i = 0; i < mcbButtons.length; i++) {
@@ -581,12 +647,40 @@
       btn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
       var stEl = btn.querySelector('.mcb-state');
       if (stEl) stEl.textContent = isOn ? 'ON' : 'OFF';
+      var theft=state.theft;
+      if(theft?.active){
+        if(stEl){
+          stEl.textContent=theft.readings[idx]+' A';
+          stEl.style.cssText='color:#ffebc0;font-size:13px;text-shadow:0 1px 4px #160c08';
+        }
+        btn.classList.remove('next-breaker');
+        btn.style.boxShadow=theft.last===idx?'inset 0 0 0 2px '+(theft.correct?'#a6e5c4':'#ff8159'):'inset 0 0 10px #cd492949';
+      }else{
+        if(stEl)stEl.style.cssText='';
+        btn.style.removeProperty('box-shadow');
+      }
+    }
+    if(state.theft?.active){
+      const f=state.theft;
+      elMeterNum.textContent='API '+Math.floor(f.heat)+'%';
+      elMeterStatus.textContent=f.last!=null?(f.correct?'TERSEGEL • PANAS TURUN':'SALAH • PANAS +22%'):f.heat>=75?'BAHAYA • HAMPIR TERBAKAR':'ARUS CURIAN';
+      elMeterHint.textContent='Ketuk angka terbesar. Arus pindah tiap kali disentuh.';
+      elTokenHoldFill.style.width=Math.floor(f.heat)+'%';
+      btnTokenHold.disabled=true;
+      elTokenHoldLbl.textContent='SEGEL • '+state.theft.round+' / '+(state.pursuit.plus?4:3);
     }
   }
 
   function openMeterPanel() {
     if (state.phase !== 'playing' || state.meterOpen) return;
     state.meterOpen = true;
+    if(state.tripStage===3&&!state.theft.done&&!state.tripNeedReturn){
+      if(!state.theft.active){
+        state.theft.active=true;state.theft.heat=12;reroute();
+        Audio.playDoorKnock(-.7,3,.75);
+      }
+      emberCanvas.hidden=false;
+    }
     coinPanel.hidden=true;
     holdStep = false;
     holdCrouch = false;
@@ -626,6 +720,7 @@
     mcbButtons[mi].addEventListener('click', function () {
       if (state.phase !== 'playing' || !state.meterOpen) return;
       var idx = parseInt(this.getAttribute('data-mcb'), 10);
+      if(state.theft?.active){sealWire(idx);return;}
       // Once token is filled, lock main MCBs UP so UI stays consistent (still allow cutting KM 05 on Trip 3)
       if (state.tripNeedReturn && idx < 3) return;
       var next = nextBreaker();
@@ -962,6 +1057,10 @@
   window.addEventListener('keydown', function (e) {
     keys[e.code] = true;
     if (state.phase === 'playing') {
+      if(state.meterOpen&&!e.repeat&&!e.altKey&&!e.metaKey&&!e.ctrlKey&&/^(Digit|Numpad)[1-4]$/.test(e.code)&&
+         !document.querySelector('dialog[open],[role="dialog"][aria-modal="true"]:not([hidden])')){
+        e.preventDefault();mcbButtons[Number(e.code.slice(-1))-1].click();return;
+      }
       if (!e.repeat && e.code === 'KeyF') toggleTorch();
       if (e.code === 'KeyQ' || e.code === 'KeyS' || e.code === 'ArrowDown') {
         if (!e.repeat) doTurnAround();
@@ -1128,6 +1227,7 @@
       ' Dari balik pintu terdengar seseorang mengulang langkahku, termasuk saat aku tersandung.':
       ' Di kaus yang kupakai tidur muncul angka 04, tepat di antara tulang belikat.';
     if(state.chapter?.done)epilogue+=state.chapter.saved?' Pagi-pagi Dimas datang membawa baju ganti. Katanya, dari tadi dia mengeringkan lorong sendirian.':' Di bawah pompa, ibu kos menemukan kartu mahasiswa Dimas. Tinggal fotonya yang luntur.';
+    if(state.theft?.done)epilogue+=' Tagihan kamar 05 kini nol. Tiga baris terakhirnya tercetak di kulit tanganku.';
     elVicEpilogue.textContent = epilogue;
     elVicNoteHead.textContent = noteHead;
     elVicNoteBody.textContent = noteBody + (state.coins.saved ? ' p.s. ibu nemu ' + state.coins.saved +
@@ -1157,6 +1257,8 @@
   function startGame() {
     window.Malam?.begin();
     state.chapter=window.Saksi.chapter();
+    state.theft={active:false,done:false,heat:0,round:0,rare:Math.random()<.12||state.chapter.haunted};
+    emberCanvas.hidden=true;
     window.Malam?.voice?.();
     state.procession={started:false,open:0,turn:0,dark:0,done:false,spooked:false};
     state.pursuit={extreme:!!window.Malam?.nightmare, plus:!!window.Malam?.plus,
@@ -1321,7 +1423,7 @@
     }
 
     // ---- PLAYING STATE ----
-    if(window.Saksi.active)return;
+    if(window.Saksi.active||heatTick(dt))return;
     if(window.Malam?.cut&&!state.chapter.opened&&state.procession.done&&!state.meterOpen){
       pumpRoom();return;
     }

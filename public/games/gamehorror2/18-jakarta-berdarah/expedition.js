@@ -58,6 +58,11 @@ function resetField(cp) {
   g.field = {
     quests: s?.quests?.slice() || [0, 0, 0],
     checked: { ...s?.checked },
+    raised: { ...s?.raised },
+    broken: { ...s?.broken },
+    taken: { ...s?.taken },
+    meals: s?.meals || 0,
+    saved: s?.saved?.slice() || [false, false, false],
     spent: s?.spent?.slice() || [],
     fuelKills: s?.fuelKills || 0,
     parts: s?.parts || 0,
@@ -68,6 +73,8 @@ function resetField(cp) {
     respawn: s?.respawn || null,
   };
   resetFuel(g.field.spent);
+  resetNeighbors();
+  restoreShops();
   g.hunt = null;
   g.generator = 0;
   g.near = null;
@@ -82,6 +89,7 @@ function saveProgress(at = null) {
     stage: g.stage,
     mode: g.mode,
     kills: g.kills,
+    med: g.med,
     headshots: g.headshots,
     time: g.time,
     field: JSON.parse(JSON.stringify(g.field)),
@@ -94,6 +102,8 @@ function readyDual() {
 function sideGoal() {
   const f = g.field,
     i = f.track;
+  if (escort) return escortGoal();
+  if (trackedNeighbor()) return trackedNeighbor();
   if (i === null) return null;
   if (i === "secret") return secretSite;
   if (typeof i === "string") return shopRooms.get(+i.slice(1));
@@ -104,13 +114,25 @@ function sideGoal() {
   return null;
 }
 function travelTarget() {
-  return sideGoal() || points[g.stage];
+  const main = points[g.stage];
+  if (g.boss || g.relay || (g.zone && delta(main.x, main.z) < (main.room ? 5 : 8))) return main;
+  if (g.hunt) return people[g.hunt.local].site;
+  return sideGoal() || main;
 }
 function sideTask(o) {
+  if (escort || trackedNeighbor()) return escortTask(o);
   const i = g.field.track,
     n = people[i];
-  if (!n) return o === secretSite ? "Buka loker pos" : "Periksa " + o.room;
-  if (o === n) return "Temui " + n.name;
+  if (!n)
+    return o === secretSite
+      ? "Buka loker pos"
+      : g.near === o
+        ? mobile
+          ? "Ketuk Periksa"
+          : "G · Periksa gedung"
+        : "Periksa " + o.room;
+  if (o === n)
+    return (delta(n.x, n.z) < 5 ? (mobile ? "Ketuk Temui " : "G · Temui ") : "Temui ") + n.name;
   if (i === 0 && g.generator > 0)
     return delta(o.x, o.z) < 5
       ? "Jaga genset · " + Math.ceil(9 - g.generator) + " dtk"
@@ -118,6 +140,13 @@ function sideTask(o) {
   return n.task;
 }
 function selectRoute(i) {
+  if (g.hunt && g.hunt.local !== i) abandonHunt();
+  if (escort && i !== "r" + escort.id) {
+    const n = escort;
+    escort = null;
+    returnHome(n);
+    note(n.name + " kembali bersembunyi", 2.3);
+  }
   g.field.track = i;
   plotRoute();
   if (checkpoint) saveProgress();
@@ -145,7 +174,7 @@ function witnessLog() {
   if (f.secret)
     entries +=
       "<section><small>SISI B　/　KAMPUNG MELAYU</small><p>“Kalau kalian sudah saling dengar, berhenti ketuk. Biar Ibu bisa dengar tetangga yang lain.”</p></section>";
-  return entries;
+  return entries + neighborLog();
 }
 function ledger() {
   if (state !== "play" && state !== "paused") return;
@@ -154,13 +183,15 @@ function ledger() {
   const f = g.field,
     route = travelTarget();
   let html =
-    '<div class="dossier"><button data-go="main"><span>JALUR UTAMA　/　' +
-    (g.stage + 1) +
+    '<div class="dossier"><button data-go="main" class="mainLead"><span>CERITA UTAMA　/　' +
+    chapterNumber(g.stage + 1) +
     " DARI 11</span>" +
-    points[g.stage].name +
+    storyStages[g.stage].destination +
     " · " +
-    points[g.stage].task +
-    "</button>";
+    storyOrder() +
+    "<small>" +
+    (route === points[g.stage] ? "Sedang diikuti" : "Ikuti lagi rute kuning") +
+    '</small></button><div class="leadLabel">Opsional · Buka siaran ganda</div>';
   people.forEach((n, i) => {
     let q = f.quests[i],
       locked = g.stage > 8 || q === 2,
@@ -192,6 +223,10 @@ function ledger() {
       "</small></button>";
   });
   html +=
+    '<div class="leadLabel">Opsional · Evakuasi warga</div>' +
+    neighborLeads() +
+    '<div class="leadLabel">Rahasia</div>';
+  html +=
     '<button data-go="secret"><span>FREKUENSI 93　/　' +
     (f.secret ? "TERBUKA" : "TERKUNCI") +
     "</span>Loker tanpa nama<small>" +
@@ -207,7 +242,11 @@ function ledger() {
       buildings.length +
       " lokasi diperiksa　·　" +
       f.parts +
-      " komponen",
+      " komponen · " +
+      f.meals +
+      " bekal · " +
+      f.saved.filter(Boolean).length +
+      "/3 warga",
     html,
     [["Kembali", resumeGame]],
   );
@@ -217,7 +256,11 @@ function ledger() {
       (b) =>
         (b.onclick = () =>
           selectRoute(
-            b.dataset.go === "main" ? null : b.dataset.go === "secret" ? "secret" : +b.dataset.go,
+            b.dataset.go === "main"
+              ? null
+              : /^[0-9]+$/.test(b.dataset.go)
+                ? +b.dataset.go
+                : b.dataset.go,
           )),
     );
 }
@@ -527,7 +570,7 @@ function patrol(dt) {
   for (let i of [1, 2]) {
     const n = people[i],
       a = n.site;
-    if (f.quests[i] !== 1 || g.stage < n.min || delta(a.x, a.z) > 16) continue;
+    if (f.track !== i || f.quests[i] !== 1 || g.stage < n.min || delta(a.x, a.z) > 16) continue;
     let z = a.z + (g.z > a.z ? -5 : 5);
     if (collides(a.x, z, 0.9)) z = a.z;
     const e = (g.hunt = enemy(a.x, z, i === 1 ? 5 : 4, 8 + i));
@@ -619,7 +662,7 @@ function roomHUD() {
   }
 }
 function mapLeads(c, big) {
-  const goal = sideGoal();
+  const goal = g.relay || travelTarget();
   for (const [i, n] of people.entries()) {
     if (!big && delta(n.x, n.z) > 55) continue;
     c.fillStyle = g.field.quests[i] === 2 ? "#899f98" : "#6affdf";
@@ -635,7 +678,7 @@ function mapLeads(c, big) {
   if (goal) {
     c.beginPath();
     c.arc(goal.x, goal.z, big ? 9 : 3.8, 0, 2 * PI);
-    c.strokeStyle = "#ffdc69";
+    c.strokeStyle = g.relay || goal === points[g.stage] ? "#ffdc69" : "#75ffdb";
     c.lineWidth = big ? 2.3 : 1;
     c.stroke();
   }

@@ -163,7 +163,8 @@
         <div class="crumpled-note">
           <p class="cn-stamp">RSUD LAMA • LANTAI 13</p>
           <ul class="cn-list">
-            <li><strong>sight-jack (tahan / spasi):</strong> lihat koridor langsung dari mata suster ngesot yang merayap. kalau punggungmu tampak di layar merah, dia sudah tepat di belakangmu.</li>
+            <li>Setelah dua sekring pertama, radio memanggilmu untuk triase. Periksa stempel tiga gelang, lalu kirim satu ranjang sesuai prioritas di layar. Gelang palsu memancing Suster.</li>
+          <li><strong>sight-jack (tahan / spasi):</strong> lihat koridor langsung dari mata suster ngesot yang merayap. kalau punggungmu tampak di layar merah, dia sudah tepat di belakangmu.</li>
             <li class="blood">jangan tahan sight-jack terlalu lama. tautan optik membuat dia merasakan arahmu.</li>
             <li><strong>sembunyi (e / tombol aksi):</strong> gunakan tirai atau troli linen. makin sering dipakai, makin cepat ia memeriksa tempat itu. cari tangga di barat laut untuk rute lain.</li>
             <li><strong>balik tautan:</strong> saat suster dekat, tahan sight-jack lalu lepas saat muncul “lepas sekarang”. dia buta beberapa detik. isi ulang di sekring. tiap kali dia pulih lebih cepat.</li>
@@ -238,10 +239,22 @@
   <script src="../shared/warungindie-sdk.js" defer></script>
   <script src="audio.js" defer></script>
   <script src="../shared/equipment.js" defer></script>
+  <script src="../shared/audio/patrol.js" defer></script>
+  <script src="../shared/audio/relay5.js" defer></script>
+  <script src="../shared/patrol.js" defer></script>
   <script src="../shared/events.js" data-title="08" defer></script>
   <script src="../shared/investigation.js" defer></script>
   <script src="game.js" defer></script>
   <script>window.addEventListener('DOMContentLoaded',function(){if(window.HorrorShare)HorrorShare.attachAuto({"title":"SIGHT-JACK: BANGSAL 13","code":"ARSIP #08","ghostKind":"kuntilanak","storageKey":"sightjack_rs13_v1"});});</script>
+  <dialog id="dispatch" aria-labelledby="dispatch-title">
+    <small id="dispatch-lamp">RSUD MELATI · TRIASE</small>
+    <h2 id="dispatch-title">Satu ranjang evakuasi</h2>
+    <canvas width="308" height="100" aria-hidden="true"></canvas>
+    <p id="dispatch-rule"></p>
+    <div id="dispatch-list"></div>
+    <p id="dispatch-line" role="status"></p>
+    <button type="button" id="dispatch-go">Tinggalkan radio</button>
+  </dialog>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>
 </html>

@@ -97,7 +97,7 @@ function studio() {
     '<p>Di kanal utama, suara Sari berulang, “Sendirian, Mas.”</p><p>Di kanal ambulans, dua ketuk pelan. Lalu bunyi anak batuk. Raka mengangkat kunci inggris ke pipa mikrofon.</p><div id="decision"><section><small>BALAS TIGA KETUK</small><p>Pandu ambulans ke Monas. Kawanan akan ikut. Pertahankan titik jemput selama 15 detik.</p></section><section><small>KIRIM KOORDINAT SAJA</small><p>Amankan serum untuk lab. Heli langsung berangkat setelah kamu naik. Ambulans kehilangan panduan.</p></section></div>' +
       (readyDual()
         ? "<p>Ratih bisa mengalihkan kawanan saat evakuasi. Lindungi pasien dan sampel Mira di Monas.</p>"
-        : "<p>Bantu ketiga penyintas sebelum memilih untuk membuka kanal kedua. Lihat Jejak kota.</p>"),
+        : "<p>Selesaikan misi Bayu, Mira, dan Ratih lewat Jejak untuk membuka Siaran ganda.</p>"),
     [
       ...(readyDual() ? [["Siaran ganda", () => decide(true, true)]] : []),
       ["Balas tiga ketuk", () => decide(true)],
@@ -238,6 +238,8 @@ function updateObjective() {
 }
 function advance() {
   g.stage++;
+  // Keep an active escort or timed defense, release an old map pin on completion.
+  if (!escort && !g.generator && !g.hunt) g.field.track = null;
   if (g.stage === 9) {
     abandonHunt();
     g.field.track = null;
@@ -251,15 +253,11 @@ function advance() {
   g.safe = 2.2;
   g.stamina = 100;
   saveProgress(points[g.stage - 1]);
-  const lead =
-    g.stage === 1 && !g.field.quests[1]
-      ? "Mira menunggu di IGD  /  Jejak"
-      : g.stage === 6 && !g.field.quests[2]
-        ? "Ratih memanggil dari Harmoni  /  Jejak"
-        : "Checkpoint  //  + amunisi & medis";
-  note(lead, 3.2);
+  note("Misi " + chapterNumber(g.stage) + " selesai · Checkpoint tersimpan", 3.25);
   dispatch();
   play("reload", 0.57, 1.18);
+  if (state === "play" && !sideGoal() && storyStages[g.stage].act !== storyStages[g.stage - 1].act)
+    briefing("act");
 }
 function objective(dt) {
   const dest = points[g.stage],
@@ -418,14 +416,6 @@ function bossPower(e, d, dir, clear, dt) {
     chargeLane.visible = false;
     e.charge = 0.88;
   }
-}
-function missionLabel(dest, d) {
-  if (g.relay) return g.relay.split ? "Cabut panel tiga garis" : "Sambung panel dua garis";
-  if (dest.exit && g.convoy)
-    return d >= 8 ? "Jaga titik jemput" : "Tahan  ·  " + Math.ceil(15 - g.progress) + " dtk";
-  if (!g.zone || !dest.hold) return dest.task;
-  if (d >= (dest.room ? 5 : 8)) return dest.room ? "Kembali ke server" : "Kembali ke lingkaran";
-  return (dest.room ? "Menyalin" : "Bertahan") + "  ·  " + Math.ceil(dest.hold - g.progress) + " dtk";
 }
 const reserveLimit = [150, 35, Infinity, 168, 36, 9, 0, 0, 0, 18, 24];
 function resupply(q = 1) {

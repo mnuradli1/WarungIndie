@@ -74,7 +74,7 @@ function impact() {
       continue;
     hits.push({ e, d, score: d + a });
   }
-  if (!hits.length) return;
+  if (!hits.length) return hitGlass(w.range);
   hits.sort((a, b) => a.score - b.score);
   play("thump", index === 2 ? 0.89 : 0.58, [1.3, 1, 0.78][index]);
   g.impact = elapsed + 0.14;

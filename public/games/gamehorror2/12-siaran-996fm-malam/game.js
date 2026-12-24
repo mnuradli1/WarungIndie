@@ -354,6 +354,7 @@
       this._bindEvents();
       window.Malam?.incident?.((event) => {
         var d = this.state.district;
+        if(event.rare)d.reverseTape=true;
         if (this.phase !== 'playing' || this.state.dispatch) return;
         d.phase = event.phase;
         d.phantom = event.rare ? 4 : 2;
@@ -717,7 +718,7 @@
           return;
         }
         if (self.phase !== 'playing') return;
-        if(self.state.chorus || self.state.spill) return;
+        if(self.state.chorus || self.state.spill || self.state.spectrum) return;
         if (self.state.dispatch) {
           if (!e.repeat && (e.key === '1' || e.key === '2')) self._chooseStreet(self.state.dispatch.path.length*2 + Number(e.key)-1);
           return;
@@ -932,6 +933,7 @@
       this.plus = !!window.Malam?.plus;
       $('chorus').hidden=true;
       $('spill').hidden=true;
+      $('spectrum').hidden=true;
       $('dispatch').hidden = true;
       this._clearTransientTimers();
       this.draggingCanvas = false;
@@ -1132,6 +1134,84 @@
       if (!r) return st.hijackState === 'active' ? EMERGENCY_FREQ : st.mainTargetFreq;
       if (!r.connected) return r.source;
       return st.currentFreq < 104.4 ? 102.4 : 106.4;
+    }
+
+    _openSpectrum() {
+      var st=this.state;
+      var s=st.spectrum={age:0,round:0,time:this.nightmare?21:this.hardMode?28:36,
+        count:this.plus?3:2,miss:0,flip:!!st.district.reverseTape};
+      $('spectrum').hidden=false;
+      $('notch').value=500;
+      this._nextBand(s);
+      var adjust=value=>{
+        if(this.phase!=='playing'||st.spectrum!==s)return;
+        $('notch').value=value;
+        this._drawBand(s);
+      };
+      $('notch').oninput=e=>adjust(e.target.value);
+      $('band-minus').onclick=()=>adjust(+$('notch').value-10);
+      $('band-plus').onclick=()=>adjust(+$('notch').value+10);
+      $('band-lock').onclick=()=>{
+        if(this.phase!=='playing'||st.spectrum!==s)return;
+        if(Math.abs(+$('notch').value-s.noise)>15) {
+          s.miss++;s.time-=4;
+          s.line='Suara manusia ikut hilang. −4 dtk. ';
+          global.RadioAudio.playStinger('whisper');
+        }else{
+          if(++s.round===s.count)return this._endSpectrum(true);
+          this._nextBand(s);
+          global.RadioAudio.playSwitchClick(true);
+        }
+        this._drawBand(s);
+      };
+      this._drawBand(s);
+    }
+
+    _nextBand(s) {
+      var peaks=shuffle([200,360,510,650,800]).slice(0,3);
+      s.peaks=peaks.map(n=>n+(Math.floor(Math.random()*7)-3)*10).sort((a,b)=>a-b);
+      s.noise=shuffle(s.peaks)[0];
+      s.line=s.round?'“Satu suara lagi di belakang saya.” ':
+        s.flip?'Di layar, mulut Wawan membuka dari bawah ke atas. ':'Ada tiga jejak. Hanya dua orang di ruang siar. ';
+    }
+
+    _drawBand(s) {
+      var g=$('band-map').getContext('2d'),x=f=>12+(f-100)*.33;
+      var tune=+$('notch').value;
+      g.fillStyle='#091314';g.fillRect(0,0,288,99);
+      g.fillStyle='#27372f';
+      for(var f=100;f<=900;f+=50)g.fillRect(x(f),0,1,82);
+      for(var y=0;y<81;y+=2){
+        var t=s.age-y*.038;
+        for(var i=0;i<s.peaks.length;i++){
+          var hz=s.peaks[i],wave=Math.sin(t*7+i*3);
+          var fixed=hz===s.noise;
+          var drift=fixed?0:wave*9;
+          g.globalAlpha=fixed ? .83 : .58+.37*wave;
+          g.fillStyle='#a9dab1';g.fillRect(x(hz)+drift-1,y,3,2);
+          g.fillStyle='#637954';g.fillRect(x(hz)-10+drift,y,19,1);
+          if(s.flip&&y<55){
+            g.globalAlpha=.46;g.fillStyle='#cd7b54';
+            g.fillRect(144+(i-1)*Math.sqrt(Math.max(0,530-(y-25)**2))*.8,y,2,1);
+          }
+        }
+      }
+      g.globalAlpha=1;g.textAlign='center';g.font='bold 11px monospace';g.fillStyle='#b9d4b0';
+      for(var peak of s.peaks)g.fillText(peak,x(peak),95);
+      g.fillStyle='#f9aa4c';g.fillRect(x(tune),0,2,84);
+      $('band-clock').textContent='SPEKTROGRAM '+(s.round+1)+'/'+s.count+' • '+Math.ceil(s.time)+' dtk';
+      var near=s.peaks.find(n=>Math.abs(n-tune)<=16);
+      $('band-read').textContent=tune+' Hz'+(!near?'':near===s.noise?' • tetap':' • berdenyut');
+      $('band-tip').textContent=s.line+' Geser garis jingga ke jejak lurus yang tetap. Kunci dalam ±10 Hz.';
+    }
+
+    _endSpectrum(ok) {
+      var st=this.state;
+      $('spectrum').hidden=true;st.spectrum=null;st.filtered=ok;
+      st.stability=clamp(st.stability+(ok?9:-15),0,100);
+      if(ok)st.nextHijackTimer+=14;
+      else st.nextWindowTimer=3;
+      this._setRadioLog(ok?'Dua napas tersisa. Wawan menyebut alamat klinik sebelum sambungan terputus.':'Garis lurus itu masih ada. Sekarang ia menjalar dari layar ke kaca.',ok?'log-safe':'log-danger');
     }
 
     _startRelay() {
@@ -1871,6 +1951,7 @@
       if(st.district.chorusDone)this.dom.victoryLogBody.textContent+=st.district.retno ?
         ' Bu Retno mengantar surat terima kasih. Amplopnya masih basah.' :
         ' Di ruang bersalin mereka hanya menemukan radio Bu Retno. Baterainya sudah dilepas.';
+      if(st.filtered)this.dom.victoryLogBody.textContent+=' Di bagian pita yang kubuang, Wawan masih menghitung mundur.';
       if (st.district.chorusDone) this.dom.victoryLogBody.textContent+=st.district.cleanMix ?
         ' Kuputar lagi pita kosong itu. Untuk pertama kalinya mereka bicara bergantian.' :
         ' Semua orang menyebut alamatku, dengan suaraku sendiri.';
@@ -1958,7 +2039,17 @@
       var hard = this.hardMode;
 
       if (st.dispatch) return this._tickDispatch(dt);
+      if(st.spectrum){
+        var scan=st.spectrum;
+        scan.time-=dt;scan.age+=dt;
+        if(scan.time<=0)return this._endSpectrum(false);
+        var frame=Math.floor(scan.age*14);
+        if(scan.frame!==frame){scan.frame=frame;this._drawBand(scan);}
+        return;
+      }
       if(st.spill)return this._tickClinic(dt);
+      if(st.filtered===undefined && st.gameMinutes>=69 && st.gameMinutes<112 && !st.activeCaller &&
+         !st.relay && st.hijackState==='idle' && st.windowState==='idle')return this._openSpectrum();
       if(st.chorus) return this._chorusTick(dt);
       if(!st.district.chorusDone && st.gameMinutes>=112 && (st.gameMinutes<140 || st.relaysDone===2) && !st.activeCaller && !st.relay &&
         st.hijackState==='idle' && st.windowState==='idle') return this._chorusStart();

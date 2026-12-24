@@ -1182,6 +1182,102 @@
     };window.Saksi.start(s);
   }
 
+  function spoolKeys(on){
+    const labels=on?[['−5 MENIT','F • masa lalu'],['+5 MENIT','K • masa depan'],['POTONG','R • kunci CAM']]:
+      [['SOROT','usir putih'],['KENTONGAN','usir bayangan'],['RESET RF','anomali']];
+    [dom.btnFlood,dom.btnKentongan,dom.btnReset].forEach((b,i)=>{
+      b.querySelector('.act-title').textContent=labels[i][0];
+      b.querySelector('.act-sub').textContent=labels[i][1];
+      b.classList.remove('tape-read','tape-ready');
+    });
+  }
+  function stopSpool(saved){
+    const s=state.spool;
+    s.active=false;s.done=true;s.saved=saved;
+    spoolKeys(false);state.switchStaticTimer=.35;
+    if(saved){
+      state.sanity=Math.min(100,state.sanity+8);
+      if(s.mark===s.target){
+        s.predicted=true;
+        state.power=Math.min(100,state.power+5);
+        setTicker('Tandamu tepat. Pak Agus menyalakan aki cadangan. +5 daya.','');
+      }else setTicker('Pita terpotong. Pak Agus masih bernapas di rekaman yang baru.','');
+    }else{
+      state.sanity=Math.max(0,state.sanity-21);state.power=Math.max(1,state.power-9);
+      triggerFlash('red');setTicker('Rekaman terus berputar. Ada yang sudah sampai di pintu pos.','alert');
+      if(!state.sanity)beginScare('anomaly_ignore','Pita Terakhir','shadow');
+    }
+    syncUI();
+  }
+  function windSpool(era){
+    const s=state?.spool;
+    if(!s?.active)return false;
+    if(state.paused)return true;
+    if(era===0){
+      if(s.seen===3)stopSpool(state.currentCam===s.target);
+      else setTicker('Putar rekaman −5 dan +5 menit sebelum memotong.','warn');
+    }else{
+      s.era=era;s.seen|=era<0?1:2;Audio.playStaticBurst(.24,.12);
+      dom.btnFlood.classList.toggle('tape-read',!!(s.seen&1));
+      dom.btnKentongan.classList.toggle('tape-read',!!(s.seen&2));
+      dom.btnReset.classList.toggle('tape-ready',s.seen===3);
+      dom.btnFlood.querySelector('.act-sub').textContent=(s.seen&1)?'F • ditonton':'F • masa lalu';
+      dom.btnKentongan.querySelector('.act-sub').textContent=(s.seen&2)?'K • ditonton':'K • masa depan';
+      setTicker(s.seen===3?'Pilih CAM di kedua rekaman, lalu POTONG.':'Tandai CAM dulu. Tebakan tepat +5 daya.','warn');
+    }
+    return true;
+  }
+  function spoolTick(dt){
+    const s=state.spool;
+    if(!s||s.done)return false;
+    if(!s.active){
+      if(state.elapsed<125||state.elapsed>190||!state.monitorOn||state.power<18||state.viewMode!=='cctv'||
+         state.gamelan.phase!=='idle'||state.windowThreat.active||state.blackout||state.resettingTimer>0)return false;
+      s.active=true;s.target=Math.floor(Math.random()*6);
+      const ring=n=>(s.target+n)%6;
+      s.past=state.plus?[ring(2),s.target,ring(4)]:[s.target,ring(3)];
+      s.future=state.plus?[ring(1),ring(5),s.target]:[ring(1),s.target];
+      if(Math.random()<.5)s.past.reverse();if(Math.random()<.5)s.future.reverse();
+      spoolKeys(true);setTicker('Putar −5 dan +5 menit. Cari CAM yang sama.','alert');
+    }
+    s.age+=dt;
+    if(s.age>27)stopSpool(false);
+    else syncUI();
+    return true;
+  }
+  function drawSpool(t){
+    const g=sceneCtx,s=state.spool;
+    g.save();g.drawImage(backdrops[state.currentCam],0,0);
+    g.fillStyle='#070806a6';g.fillRect(0,0,W,H);
+    const clips=s.era<0?s.past:s.future;
+    const head=Art.bakePortrait(s.rare?'kuntilanak':'old_woman',Math.floor(t*5)%2);
+    if(s.era){
+      clips.forEach((cam,i)=>{
+        let y=48+i*65;
+        g.drawImage(backdrops[cam],8,y,224,61);
+        if(cam===state.currentCam){
+          g.lineWidth=2;g.strokeStyle='#b5f1bc';g.strokeRect(7,y-1,226,63);
+        }
+        g.fillStyle='#070806ce';g.fillRect(8,y,69,61);g.fillStyle='#fafbdd';g.font='bold 17px monospace';g.fillText('CAM 0'+(cam+1),12,y+35);
+        g.save();g.translate(153+Math.sin(t*1.8+i)*30,y+29);g.rotate(.2*Math.sin(t*3+i)+i*.15);
+        if(i%2)g.scale(-1,1);
+        let h=s.era<0?37:55;
+        const portrait=i===1?head:Art.bakePortrait(i?'shadow':'kuntilanak',Math.floor(t*4)%2);
+        g.fillStyle='#101512';g.beginPath();g.ellipse(0,20,h*.42,18,0,0,Math.PI*2);g.fill();
+        g.drawImage(portrait,-h*.42,-h*.58,h*.84,h);g.restore();
+        if(s.era>0){
+          for(let j=0;j<4;j++){g.beginPath();g.moveTo(229,y+50);g.lineTo(210,y+19+j*8);g.lineTo(183+Math.sin(t*6+j)*7,y+17+j*9);g.lineWidth=3;g.strokeStyle='#9a9480';g.stroke();}
+        }
+      });
+    }else{
+      g.drawImage(head,50,42,140,172);
+      g.fillStyle='#131a17';g.fillRect(0,145,W,34);g.fillStyle='#eeeccc';g.font='bold 15px monospace';g.fillText('BESOK  /  POS KOSONG',24,166);
+    }
+    g.fillStyle=s.age>20?'#ffc48a':'#ecffcc';g.fillRect(12,39,216*(1-s.age/27),3);
+    g.fillRect(0,(t*43)%260,W,1);g.restore();
+    Art.renderNightPass(sceneCtx,dom.ctx,outImg,{mode:'nvg',beamCx:120,beamCy:140,beamRadius:186,beamPower:1.33,ambient:.36,scanlines:true,time:t});
+  }
+
   function chairOn(){
     var phase=state?.chair?.phase;
     return phase==='live'||phase==='blind';
@@ -1228,6 +1324,18 @@
   function selectCamera(idx) {
     if (!state || !state.running || state.paused || state.ended || state.scare.active) return;
     if (idx < 0 || idx >= CAMERAS.length) return;
+    if(state.spool?.active){
+      const s=state.spool;
+      state.currentCam=idx;
+      if(s.era&&s.seen!==3){
+        const clips=s.era<0?s.past:s.future;
+        if(clips.includes(idx)){
+          s.mark=idx;
+          setTicker('CAM 0'+(idx+1)+' ditandai. Putar '+(s.era<0?'+5':'−5')+' menit untuk cek.','warn');
+        }else setTicker('CAM ini kosong. Tandai salah satu yang terekam.','warn');
+      }
+      syncUI();return;
+    }
     if(chairOn()){
       if(state.chair.phase==='blind')resolveChair(idx===state.chair.cam);
       return;
@@ -1272,6 +1380,7 @@
   }
 
   function triggerFloodlight() {
+    if(windSpool(-1))return;
     if(chairOn())return;
     if (!state || !state.running || state.paused || state.ended || state.scare.active) return;
     if (state.viewMode !== 'cctv' || !state.monitorOn || state.blackout) {
@@ -1319,6 +1428,7 @@
   }
 
   function triggerKentongan() {
+    if(windSpool(1))return;
     if(chairOn())return;
     if (!state || !state.running || state.paused || state.ended || state.scare.active) return;
     if (state.kentonganCooldown > 0) return;
@@ -1360,6 +1470,7 @@
   }
 
   function triggerResetSignal() {
+    if(windSpool(0))return;
     if(chairOn())return;
     if (!state || !state.running || state.paused || state.ended || state.scare.active) return;
     if (state.viewMode !== 'cctv' || !state.monitorOn || state.blackout) {
@@ -1394,6 +1505,7 @@
   }
 
   function toggleWindowMode() {
+    if(state?.spool?.active)return;
     if(chairOn())return;
     if (!state || !state.running || state.paused || state.ended || state.scare.active) return;
     Audio.haptic(14);
@@ -1452,6 +1564,7 @@
   }
 
   function toggleMonitorPower() {
+    if(state?.spool?.active)return;
     if (!state || !state.running || state.paused || state.ended || state.scare.active) return;
     if (state.blackout) {
       setTicker('aki pos habis. tunggu pengisian darurat sampai 15%.', 'warn');
@@ -1900,6 +2013,7 @@
   }
 
   function useDecoy() {
+    if(state?.spool?.active)return;
     if(chairOn())return;
     if(!state.running || state.ended || state.paused || state.scare.active || !state.monitorOn ||
        state.viewMode!=='cctv' || state.gamelan.phase!=='idle' || state.windowThreat.active ||
@@ -2040,7 +2154,7 @@
       state.viewMode==='cctv'&&state.gamelan.phase==='idle'&&!state.windowThreat.active&&state.power>24){
       canalPost();return;
     }
-    if(seventhTick(dt))return;
+    if(seventhTick(dt)||spoolTick(dt))return;
     state.elapsed += dt;
     updatePatrol(dt);
 
@@ -2371,6 +2485,7 @@
                          (state.prowler.active && state.prowler.cam === i);
 
       btn.classList.toggle('active', !inWindow && state.currentCam === i);
+      btn.classList.toggle('pinned-tape',!!state.spool?.active&&state.spool.mark===i);
       btn.classList.toggle('disabled-view', !state.monitorOn&&!chairOn());
       var logged = !!(state.patrol.seen & (1 << i));
       btn.classList.toggle('logged', logged);
@@ -2433,6 +2548,15 @@
         ? Math.min(100, (state.windowThreat.waitClosedTime / state.windowThreat.requiredWait) * 100)
         : (state.curtainClosed ? 100 : 0);
       dom.curtainHoldBar.style.width = holdPct + '%';
+    }
+    dom.btnPower.disabled=dom.btnWindow.disabled=!!state.spool?.active;
+    if(state.spool?.active){
+      const s=state.spool;
+      dom.osdCamName.textContent=s.era?(s.era<0?'LALU • ':'NANTI • ')+(s.era<0?s.past:s.future).map(n=>'0'+(n+1)).join(' / '):'PITA RUSAK';
+      dom.osdTime.textContent=Math.ceil(27-s.age)+' dtk';
+      dom.osdSignal.textContent=s.mark===undefined?'VHS':'★ 0'+(s.mark+1);
+      dom.osdWarning.hidden=dom.osdStareWrap.hidden=dom.vhsDecoy.hidden=dom.watch.hidden=true;
+      dom.btnFlood.disabled=dom.btnKentongan.disabled=dom.btnReset.disabled=false;
     }
     if(chairOn()){
       dom.osdCamId.textContent='CAM-07';
@@ -2550,6 +2674,7 @@
       return;
     }
 
+    if(state.running&&state.spool?.active){drawSpool(t);return;}
     if(state.running&&state.chair?.phase==='live'){drawChair(t);return;}
     // 2. Jendela Pos Ronda First-Person View
     if (state.running && state.viewMode === 'window') {
@@ -3179,6 +3304,8 @@
     dom.endTitle.textContent = 'SHIFT GAGAL';
     dom.endDesc.textContent = descriptions[causeKey] || 'pos ronda 04 ditemukan kosong sebelum subuh.';
     if(state.chair?.phase==='done')dom.endPostscript.textContent+=state.chair.saved?' Kabel ketujuh berakhir di dalam sandaran kursimu.':' Di daftar piket ada tanda tangan kedua.';
+    if(state.spool?.done&&!state.spool.saved)dom.endPostscript.textContent+=' Lima menit kemudian, kamera memperlihatkan kursi yang kosong.';
+    if(state.spool?.predicted)dom.endPostscript.textContent+=' Pak Agus bersumpah tanda di CAM 0'+(state.spool.mark+1)+' sudah ada sebelum kamu piket.';
     if(state.chapter?.done)dom.endPostscript.textContent+=state.chapter.saved?' Pak Agus menyerahkan ban lengannya. Di situ tertera tanggal kematianku.':' Nama Pak Agus hilang dari jadwal. Setiap malam radionya tetap minta dibukakan palang.';
     dom.endStats.innerHTML =
       '<div>Laporan warga: <strong>'+state.watch.resolved+'</strong></div>'+
@@ -3309,6 +3436,8 @@
     state.plus=!!window.Malam?.plus;
     state.chair={phase:'waiting',time:0,cam:0,saved:false};
     state.chapter=window.Saksi.chapter();
+    state.spool={active:false,done:false,age:0,seen:0,era:0,rare:Math.random()<.12||state.chapter.haunted};
+    spoolKeys(false);
     window.Malam?.voice?.();
     state.running = true;
     state.switchStaticTimer = 0.24;
