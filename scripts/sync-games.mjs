@@ -54,25 +54,33 @@ label{display:flex;justify-content:space-between;align-items:center;gap:16px;fon
   ${BRIDGE_JS_TAG}
 </body></html>`;
 
-function injectWarungIndieBridge(htmlPath) {
-  let html = fs.readFileSync(htmlPath, 'utf8');
+function injectBridgeTags(html) {
   if (!html.includes('warungindie-embed.css')) {
-    html = html.replace('</head>', `  ${BRIDGE_CSS_TAG}\n</head>`);
+    if (html.includes('</head>')) {
+      html = html.replace('</head>', `  ${BRIDGE_CSS_TAG}\n</head>`);
+    } else if (/<body\b/i.test(html)) {
+      html = html.replace(/<body\b/i, `  ${BRIDGE_CSS_TAG}\n$&`);
+    } else {
+      html = `${BRIDGE_CSS_TAG}\n${html}`;
+    }
   }
   if (!html.includes('warungindie-bridge.js')) {
-    html = html.replace('</body>', `  ${BRIDGE_JS_TAG}\n</body>`);
+    if (html.includes('</body>')) {
+      html = html.replace('</body>', `  ${BRIDGE_JS_TAG}\n</body>`);
+    } else {
+      html = `${html}\n  ${BRIDGE_JS_TAG}\n`;
+    }
   }
+  return html;
+}
+
+function injectWarungIndieBridge(htmlPath) {
+  const html = injectBridgeTags(fs.readFileSync(htmlPath, 'utf8'));
   fs.writeFileSync(htmlPath, html, 'utf8');
 }
 
 function copyWithBridge(srcPath, destPath) {
-  let html = fs.readFileSync(srcPath, 'utf8');
-  if (!html.includes('warungindie-embed.css')) {
-    html = html.replace('</head>', `  ${BRIDGE_CSS_TAG}\n</head>`);
-  }
-  if (!html.includes('warungindie-bridge.js')) {
-    html = html.replace('</body>', `  ${BRIDGE_JS_TAG}\n</body>`);
-  }
+  const html = injectBridgeTags(fs.readFileSync(srcPath, 'utf8'));
   fs.writeFileSync(destPath, html, 'utf8');
 }
 

@@ -65,14 +65,14 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
           {query ? 'Hasil pencarian' : 'Mau main apa?'}
         </h2>
         <div className="flex items-center gap-2 sm:gap-3">
-          <label className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-panel px-3 text-[13px] font-semibold text-teks sm:h-11 sm:px-3.5 sm:text-[14px]">
+          <label className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-panel px-3 text-[14px] font-semibold text-teks sm:h-11 sm:px-3.5">
             <ArrowDownWideNarrow className="h-4 w-4 shrink-0 text-lampu" />
             <span className="sr-only">Urutkan</span>
             <select
               aria-label="Urutkan game"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as CatalogSort)}
-              className="min-w-0 cursor-pointer bg-transparent pr-1 text-[13px] font-semibold text-krem focus:outline-none sm:text-[14px]"
+              className="min-w-0 cursor-pointer bg-transparent pr-1 text-[16px] font-semibold text-krem focus:outline-none sm:text-[14px]"
             >
               <option value="newest" className="bg-malam text-krem">
                 Terbaru

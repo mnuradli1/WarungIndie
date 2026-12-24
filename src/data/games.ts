@@ -1011,7 +1011,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/games-horror/kampung-kosong/index.html',
     preferredViewport: 'desktop',
     deviceOptimization: 'desktop',
-    deviceNote: 'Optimal di Desktop PC (WASD + Mouse Pointer-Lock & Headphone HRTF)',
+    bothDevices: true,
+    deviceNote: 'Nyaman di PC (WASD + Mouse) dan HP (Kontrol Sentuh bawaan + Headphone)',
     coverImage: '/art/kampung-kosong.jpg',
     screenshots: [
       {
@@ -1151,7 +1152,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/games-horror/langsir/index.html',
     preferredViewport: 'desktop',
     deviceOptimization: 'desktop',
-    deviceNote: 'Optimal di Desktop PC (Mouse Look + Tombol E/Q/R/F/J)',
+    bothDevices: true,
+    deviceNote: 'Nyaman di PC (Mouse + E/Q/R/F/J) dan HP (Kontrol Sentuh bawaan)',
     coverImage: '/art/langsir.jpg',
     screenshots: [
       {
@@ -1570,7 +1572,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/games-horror/dalang-terakhir/index.html',
     preferredViewport: 'desktop',
     deviceOptimization: 'desktop',
-    deviceNote: 'Optimal di Desktop PC (Panah + Spasi Dhog + 1–4 Kayon + E Minyak, juga dukung layar sentuh)',
+    bothDevices: true,
+    deviceNote: 'Nyaman di PC (Panah + Spasi + 1–4 + E) dan HP (Tombol Sentuh bawaan)',
     coverImage: '/art/dalang-terakhir.jpg',
     screenshots: [
       {
@@ -2266,7 +2269,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/games-horror/jamuan/index.html',
     preferredViewport: 'desktop',
     deviceOptimization: 'desktop',
-    deviceNote: 'Optimal di Desktop PC (Keyboard / Gamepad / Layar Sentuh Landscape — Three.js 3D)',
+    bothDevices: true,
+    deviceNote: 'Nyaman di PC (Keyboard/Gamepad) dan HP (Tombol Sentuh Landscape bawaan)',
     coverImage: '/art/jamuan.jpg',
     screenshots: [
       {
@@ -2376,7 +2380,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/games-horror/raga/index.html',
     preferredViewport: 'desktop',
     deviceOptimization: 'desktop',
-    deviceNote: 'Optimal di Desktop PC (WASD + Mouse + E/Q/J/Spasi, juga dukung Gamepad & Touch)',
+    bothDevices: true,
+    deviceNote: 'Nyaman di PC (WASD + Mouse + E/Q/J/Spasi) dan HP (Kontrol Sentuh & Gamepad)',
     coverImage: '/art/raga.jpg',
     screenshots: [
       {
@@ -4204,7 +4209,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/gamehorror2/17-taman-satwa-kalang/index.html',
     preferredViewport: 'desktop',
     deviceOptimization: 'desktop',
-    deviceNote: 'Optimal di Desktop PC (WASD + Shift + F Foto + UV + C Tahan Napas + J Buku + M Peta, dukung touch)',
+    bothDevices: true,
+    deviceNote: 'Nyaman di PC (WASD + F Foto + UV + C + J + M) dan HP (Joystick & Tombol Sentuh bawaan)',
     coverImage: '/art/taman-satwa-kalang.jpg',
     screenshots: [
       {
@@ -4319,7 +4325,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/gamehorror2/18-jakarta-berdarah/index.html',
     preferredViewport: 'desktop',
     deviceOptimization: 'desktop',
-    deviceNote: 'Optimal di Desktop PC (WASD + Mouse Tembak + R Reload + Q Ganti Senjata + T Umpan + M Peta, dukung touch)',
+    bothDevices: true,
+    deviceNote: 'Nyaman di PC (WASD + Mouse + R/Q/T/M) dan HP (Joystick & Tombol Aksi Sentuh bawaan)',
     coverImage: '/art/jakarta-berdarah.jpg',
     screenshots: [
       {

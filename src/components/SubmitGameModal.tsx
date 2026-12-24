@@ -59,8 +59,13 @@ export const SubmitGameModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-4">
-      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto border border-black/60 bg-malam shadow-2xl">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Kirim game kamu"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-3 sm:p-4"
+    >
+      <div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-garis/60 bg-malam shadow-2xl">
         <div className="flex items-center justify-between bg-kayu px-5 py-3.5">
           <div className="flex items-center gap-2">
             <UploadCloud className="h-4 w-4 text-lampu" />
@@ -68,12 +73,16 @@ export const SubmitGameModal: React.FC = () => {
               Kirim game kamu
             </h2>
           </div>
-          <button onClick={resetAndClose} aria-label="Tutup" className="flex h-9 w-9 items-center justify-center text-redup hover:text-krem">
-            <X className="h-4 w-4" />
+          <button
+            onClick={resetAndClose}
+            aria-label="Tutup"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-redup hover:bg-panel hover:text-krem"
+          >
+            <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="p-5">
+        <div className="p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-5">
           {submittedId !== null ? (
             <div className="bg-panel p-6 text-center">
               <CheckCircle2 className="mx-auto h-11 w-11 text-[#59bf40]" />
@@ -106,7 +115,7 @@ export const SubmitGameModal: React.FC = () => {
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="Contoh: Pos Kamling 03:00"
-                    className="w-full rounded-lg border border-panel2 bg-kayu px-3 py-2 text-[13px] text-krem placeholder-redup focus:border-lampu focus:outline-none"
+                    className="w-full rounded-lg border border-panel2 bg-kayu px-3 py-2.5 text-[16px] text-krem placeholder-redup focus:border-lampu focus:outline-none sm:text-[14px]"
                   />
                 </div>
                 <div>
@@ -117,7 +126,7 @@ export const SubmitGameModal: React.FC = () => {
                     value={studio}
                     onChange={(e) => setStudio(e.target.value)}
                     placeholder="Contoh: Studio Angkringan"
-                    className="w-full rounded-lg border border-panel2 bg-kayu px-3 py-2 text-[13px] text-krem placeholder-redup focus:border-lampu focus:outline-none"
+                    className="w-full rounded-lg border border-panel2 bg-kayu px-3 py-2.5 text-[16px] text-krem placeholder-redup focus:border-lampu focus:outline-none sm:text-[14px]"
                   />
                 </div>
               </div>
@@ -132,7 +141,7 @@ export const SubmitGameModal: React.FC = () => {
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
                     placeholder="halo@studiokamu.com"
-                    className="w-full rounded-lg border border-panel2 bg-kayu px-3 py-2 text-[13px] text-krem placeholder-redup focus:border-lampu focus:outline-none"
+                    className="w-full rounded-lg border border-panel2 bg-kayu px-3 py-2.5 text-[16px] text-krem placeholder-redup focus:border-lampu focus:outline-none sm:text-[14px]"
                   />
                 </div>
                 <div>
@@ -209,7 +218,7 @@ export const SubmitGameModal: React.FC = () => {
                   value={externalUrl}
                   onChange={(e) => setExternalUrl(e.target.value)}
                   placeholder="https://game.studiodomain.com"
-                  className="w-full rounded-lg border border-panel2 bg-kayu px-3 py-2 text-[13px] text-krem placeholder-redup focus:border-lampu focus:outline-none"
+                  className="w-full rounded-lg border border-panel2 bg-kayu px-3 py-2.5 text-[16px] text-krem placeholder-redup focus:border-lampu focus:outline-none sm:text-[14px]"
                 />
               </div>
 
@@ -222,14 +231,14 @@ export const SubmitGameModal: React.FC = () => {
                   value={pitch}
                   onChange={(e) => setPitch(e.target.value)}
                   placeholder="Ceritakan keunikan game kamu dalam 1–2 kalimat..."
-                  className="w-full rounded-lg border border-panel2 bg-kayu px-3 py-2 text-[13px] text-krem placeholder-redup focus:border-lampu focus:outline-none"
+                  className="w-full rounded-lg border border-panel2 bg-kayu px-3 py-2.5 text-[16px] text-krem placeholder-redup focus:border-lampu focus:outline-none sm:text-[14px]"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="btn-2 w-full rounded-lg py-2.5 text-[13px] font-semibold disabled:opacity-50"
+                className="btn-main h-12 w-full rounded-full text-[15px] font-bold disabled:opacity-50"
               >
                 {submitting ? 'Mengirim...' : 'Kirim game'}
               </button>

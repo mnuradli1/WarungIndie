@@ -115,7 +115,7 @@ export const WebArcadePlayer: React.FC = () => {
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`Main ${game.title}`} className="fixed inset-0 z-50 flex flex-col bg-kayu">
+    <div role="dialog" aria-modal="true" aria-label={`Main ${game.title}`} className="fixed inset-0 z-50 flex h-[100dvh] flex-col bg-kayu">
       {immersive ? (
         /* Game bothDevices punya tombol Jeda/Menu sendiri di pojok kanan atas, jadi tombol situs di tengah. */
         <div
@@ -272,7 +272,7 @@ export const WebArcadePlayer: React.FC = () => {
                 </h3>
                 <AchievementList game={game} />
               </section>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-2.5 pb-[env(safe-area-inset-bottom)]">
                 <button
                   onClick={() =>
                     showToast(
