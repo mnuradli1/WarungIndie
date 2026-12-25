@@ -315,20 +315,24 @@ function note(s, t = 1.65) {
   g.message = t;
 }
 function radio(s, t = 6) {
-  play("radiofx", 0.41, 0.93 + rnd() * 0.13);
-  $("radio").textContent = s;
-  sayLine(s);
-  g.radio = opt.speech && opt.sound ? Math.max(t, (soundBank[voiceId(s)]?.[1] || 0) * 1.08 + 0.18) : t;
+  const id = voiceId(s);
+  if (state === "play" && talking?.transmission && opt.speech && opt.sound) {
+    const q = g.broadcasts;
+    if (talking.line !== s && !q.some((item) => item.s === s)) q.push({ s, t });
+    // Gameplay warnings must still be visible during a long transmission.
+    if (!id || /^(relay|alert|ratih-alert|mira-alert)/.test(id)) note(s, t);
+    return;
+  }
+  showRadio(s, t);
 }
-function scare() {
+function scare(visitor = g.stage >= 9 ? 2 : g.stage === 1 || g.stage === 6 ? 1 : 0) {
   if (!opt.scares || g.scareTime > 0) return;
   if (g.hp <= 0) return;
   g.shock = 0.52;
-  g.visitor = g.stage >= 9 ? 2 : g.stage === 1 || g.stage === 6 ? 1 : 0;
+  g.visitor = visitor;
   g.safe = Math.max(g.safe, 0.56);
-  play("scream", 0.64, 0.87 + rnd() * 0.19);
   g.scareTime = 21;
-  play("roar", 0.84, 0.87 + rnd() * 0.23);
+  shockSound(visitor);
 }
 function drop(x, z, y = 0) {
   let model = supplyModel.clone();
@@ -356,6 +360,7 @@ async function startGame(cp = null, intro = false, runMode = "story") {
   await artReady;
   initAudio();
   stopDialogue();
+  hushThreats();
   fadePlace();
   if (!renderer) {
     try {
@@ -448,6 +453,7 @@ async function startGame(cp = null, intro = false, runMode = "story") {
     pain: 0,
     hit: 0,
     radio: 0,
+    broadcasts: [],
     message: 0,
     shock: 0,
     scareTime: 0,
@@ -506,8 +512,7 @@ function hurt(n, direction) {
 function ai(dt) {
   field();
   let close = 99,
-    muffled = false,
-    pan = 0;
+    nearest = null;
   for (let i = enemies.length - 1; i >= 0; i--) {
     let e = enemies[i],
       boss = e.type >= 3,
@@ -552,8 +557,7 @@ function ai(dt) {
       wallDist(e.x, e.z, dx / d, dz / d, d, 0, e.floor + 0.48) >= d - 0.1;
     if (d < close) {
       close = d;
-      pan = Math.sin(g.yaw - dir);
-      muffled = !clear;
+      nearest = e;
     }
     if (!clear) {
       let index = cell(e.x, e.z),
@@ -631,7 +635,7 @@ function ai(dt) {
         e.attackAngle = dir;
         if (!g.scratch || elapsed > g.scratch) {
           g.scratch = elapsed + 0.21;
-          play("stalker", 0.38, e.type === 1 ? 1.31 : 1.03, false, 0.04, Math.sin(g.yaw - dir), 0.47);
+          enemyVoice(e, true);
         }
       }
     }
@@ -685,19 +689,11 @@ function ai(dt) {
     }
     gait(e, dt, travel);
   }
-  if (close < 9 && g.groan <= 0) {
-    play(
-      rnd() < 0.65 ? "stalker" : "roar",
-      0.29 + (9 - close) * 0.038,
-      0.74 + rnd() * 0.42,
-      false,
-      0,
-      pan,
-      0,
-      muffled,
-    );
-    g.groan = 2.5 + rnd() * 3.6;
+  if (nearest && close < 14 && g.groan <= 0) {
+    enemyVoice(nearest);
+    g.groan = 1.55 + close * 0.17 + Math.random() * 2;
   }
+  updateThreats();
   if (g.runMode !== "horde" && !insideBase() && !g.sheltered && !g.hiding && (g.spawn -= dt) <= 0) {
     if (
       !g.zone &&
@@ -1075,6 +1071,7 @@ function player(dt) {
     "chain",
   ])
     g[k] = Math.max(0, g[k] - dt);
+  radioTick();
   decoyStep(dt);
   tickFuel(dt);
   if (state !== "play") return;
@@ -1549,7 +1546,7 @@ function lock() {
   }
 }
 function homeToGame() {
-  if (modal === "journal" || modal === "contact" || modal === "tape") stopDialogue();
+  stopDialogue();
   resetInputs();
   modal = "";
   state = "play";
@@ -1559,6 +1556,11 @@ function homeToGame() {
   prev = performance.now();
   mix();
   lock();
+  if (g.savedRadio) {
+    const { s, t, offset } = g.savedRadio;
+    delete g.savedRadio;
+    if (opt.sound && opt.speech) showRadio(s, t, offset);
+  }
   if (g.pendingVoice) {
     const line = g.pendingVoice;
     delete g.pendingVoice;
@@ -1575,6 +1577,7 @@ function resumeGame() {
   homeToGame();
 }
 function suspend() {
+  if (state === "paused" && talking?.transmission) saveRadio();
   stopDialogue();
   resetInputs();
   document.exitPointerLock?.();
@@ -1647,7 +1650,13 @@ function endGame(won, seen = false) {
     save("checkpoint", null);
   }
   let text = won ? ending() : "Radio hening. Gerombolan itu menelan suara langkah terakhirmu.";
-  if (won && Object.keys(kit().lost).length)
+  const casualties = neighbors.reduce((mask, n) => (kit().lost[n.id] ? mask | (1 << n.id) : mask), 0);
+  if (won) {
+    const lines = endingVoices();
+    if (casualties) lines.push("absent" + casualties);
+    if (soundBank[lines[0]]) playSequence(lines);
+  }
+  if (won && casualties)
     text +=
       " Di tenda, kursi kosong itu masih bertuliskan " +
       neighbors
@@ -1707,8 +1716,16 @@ document.addEventListener("pointerlockchange", () => {
   wasLocked = locked;
 });
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) stopDialogue();
   if (document.hidden && state === "play") pauseGame();
+  else if (document.hidden && state !== "film") stopDialogue();
+  if (document.hidden && state === "film" && talking) {
+    reel.voiceResume = { line: talking.line, offset: voiceCursor() };
+    stopDialogue();
+  } else if (!document.hidden && state === "film" && reel?.voiceResume) {
+    const { line, offset } = reel.voiceResume;
+    delete reel.voiceResume;
+    speak(voiceId(line), line, null, null, offset);
+  }
   mix();
 });
 window.addEventListener("blur", () => {

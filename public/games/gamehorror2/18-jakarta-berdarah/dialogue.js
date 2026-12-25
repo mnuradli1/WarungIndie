@@ -1,6 +1,22 @@
 "use strict";
 // Keys use the complete subtitle, including words left to text when a transmission drops out.
 const voiceKeys = {
+  "Kami masih mendengar kalian.": "film-09",
+  "Nasi buat Ibu masih hangat. Aku titipkan satu bungkus di meja posko.": "npc2-reply",
+  "Kalau kalian sudah saling dengar, berhenti ketuk. Biar Ibu bisa dengar tetangga yang lain.": "tape",
+  "Sendirian, Mas.": "studio",
+  "31 anak sudah naik bus. Foto kelas masih berisi 32 wajah. Yang terakhir ada di lemari.": "teacher",
+  "Kami dengar. Obat sudah dititipkan. Putuskan sambungan, ada yang mengikuti frekuensimu!": "post",
+  "Jaga jarak. Kalau dia menunduk, hindari terjangannya!": "alert3",
+  "Tembak Penjerit saat dia menarik napas untuk membatalkan panggilan.": "alert4",
+  "Dia mengincar posisimu. Tinggalkan lingkaran merah!": "alert5",
+  "Menyalin data. Jangan tinggalkan server!": "alert-copy",
+  "Sinyal terkunci. Bertahan di dalam lingkaran kuning!": "alert-hold",
+  "Selesaikan RS Cikini dulu. Aku tunggu kabarmu.": "wait-mira",
+  "Selesaikan Kota Tua dulu. Aku tunggu kabarmu.": "wait-ratih",
+  "Dini gugur. Kami sudah tutup jalur itu.": "death0",
+  "Iwan gugur. Kami sudah tutup jalur itu.": "death1",
+  "Bu Yati gugur. Kami sudah tutup jalur itu.": "death2",
   "Tujuh menit sejak jaringan telepon Jakarta mati.": "film-01",
   "Mas, kalau dengar aku, jangan jawab pakai suara.": "film-02",
   "Dua ketuk. Adikku masih hidup.": "film-03",
@@ -92,12 +108,17 @@ let talking = null,
   placeSound = null;
 const soundCache = new Map();
 function voiceId(line) {
+  if (line.includes(" · ") && typeof districtSites !== "undefined") {
+    const site = districtSites.find((s) => line === s.name + " · " + s.hint);
+    if (site) return "site-" + site.key;
+  }
+  if (Object.hasOwn(voiceKeys, line)) return voiceKeys[line];
   const words = line.includes(" · ")
     ? line.slice(line.indexOf(" · ") + 3)
     : line.includes("“")
       ? line.split("“")[1].split("”")[0]
       : line;
-  return voiceKeys[words];
+  return Object.hasOwn(voiceKeys, words) ? voiceKeys[words] : undefined;
 }
 function clipFor(id) {
   if (!audioCtx || !soundBank[id]) return Promise.resolve(null);
@@ -129,7 +150,44 @@ function sayLine(line, btn) {
   const id = voiceId(line);
   return speak(id, line, btn);
 }
-async function speak(id, line = "", btn = null, onFinish = null) {
+function voiceCursor() {
+  return talking?.source
+    ? Math.max(
+        0,
+        (audioCtx.currentTime - talking.started) * talking.source.playbackRate.value +
+          talking.offset -
+          0.09,
+      )
+    : 0;
+}
+function saveRadio() {
+  g.savedRadio = { s: talking.line, t: g.radio, offset: voiceCursor() };
+}
+function showRadio(s, t, offset = 0) {
+  if (!offset) play("radiofx", 0.32, 0.93 + rnd() * 0.13);
+  $("radio").textContent = s;
+  const id = voiceId(s);
+  g.radio = t;
+  if (!soundBank[id] || !opt.speech || !opt.sound) return;
+  g.radio = Math.max(t, (soundBank[id][1] - offset) * 1.08 + 0.2);
+  speak(id, s, null, null, offset);
+  if (talking) talking.transmission = true;
+}
+function radioTick() {
+  if (talking?.transmission) g.radio = Math.max(0.25, g.radio);
+  if (!talking && g.broadcasts?.length) {
+    const { s, t } = g.broadcasts.shift();
+    showRadio(s, t);
+  }
+}
+function playSequence(sequence) {
+  const items = sequence.filter((id) => soundBank[id]);
+  const next = () => {
+    if (items.length) speak(items.shift(), "", null, next);
+  };
+  next();
+}
+async function speak(id, line = "", btn = null, onFinish = null, offset = 0) {
   stopDialogue();
   if (!audioCtx || !soundBank[id] || !opt.sound || !opt.speech || document.hidden) return;
   const ticket = speakerRevision,
@@ -143,7 +201,7 @@ async function speak(id, line = "", btn = null, onFinish = null) {
   const mimic = /^(93 FM|PENJERIT|INDUK) ·/.test(line);
   const radioVoice =
     mimic ||
-    /^(SARI|PILOT|ARSIP 01|MIRA|DR. MIRA|RATIH|BAYU) ·/.test(line) ||
+    /^(SARI|PILOT|ARSIP 01|MIRA|DR. MIRA|RATIH|BAYU|POSKO|WALI KELAS) ·/.test(line) ||
     ["arrive", "evac", "wave", "surge", "rear", "final"].includes(id);
   const src = audioCtx.createBufferSource();
   src.buffer = buffer;
@@ -152,9 +210,9 @@ async function speak(id, line = "", btn = null, onFinish = null) {
     lp = audioCtx.createBiquadFilter(),
     level = (rec.level = audioCtx.createGain());
   hp.type = "highpass";
-  hp.frequency.value = radioVoice ? 225 : 82;
+  hp.frequency.value = mimic ? 235 : radioVoice ? 155 : 75;
   lp.type = "lowpass";
-  lp.frequency.value = mimic ? 2840 : radioVoice ? 4460 : 9350;
+  lp.frequency.value = mimic ? 2840 : radioVoice ? 6100 : 9800;
   src.connect(hp);
   hp.connect(lp);
   lp.connect(level);
@@ -175,9 +233,11 @@ async function speak(id, line = "", btn = null, onFinish = null) {
     src.playbackRate.value = id === "radio-18" ? 0.8 : 0.938;
   }
   const now = audioCtx.currentTime;
-  rec.until = now + buffer.duration / src.playbackRate.value;
+  rec.offset = clamp(offset, 0, Math.max(0, buffer.duration - 0.05));
+  rec.started = now;
+  rec.until = now + (buffer.duration - rec.offset) / src.playbackRate.value;
   level.gain.setValueAtTime(0, now);
-  level.gain.linearRampToValueAtTime(radioVoice ? 1.28 : 1.1, now + 0.025);
+  level.gain.linearRampToValueAtTime(radioVoice ? 1.17 : 1.08, now + 0.025);
   duckBus.gain.setTargetAtTime(state === "film" ? 0.32 : 0.52, now, 0.045);
   if (btn) btn.textContent = "■ Hentikan";
   src.onended = () => {
@@ -187,7 +247,7 @@ async function speak(id, line = "", btn = null, onFinish = null) {
       onFinish?.();
     }
   };
-  src.start();
+  src.start(0, rec.offset);
 }
 function callout(id, rest = 15) {
   if (

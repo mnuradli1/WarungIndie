@@ -72,6 +72,7 @@ function playMemory(i) {
     '<canvas width="480" height="190" id="memoryFilm"></canvas><p>' + recovered[i][1] + "</p>",
     choices,
   );
+  if (soundBank["record" + i]) speak("record" + i);
   const canvas = $("memoryFilm"),
     ctx = canvas.getContext("2d"),
     begin = performance.now();
@@ -249,5 +250,6 @@ function neighborDanger(n, dt, fear) {
     choices,
     false,
   );
+  if (soundBank["wound" + n.id]) speak("wound" + n.id);
   return true;
 }

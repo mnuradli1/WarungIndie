@@ -5,6 +5,7 @@ let reel = null;
 function playFilm(outro = false) {
   if (reel) return;
   stopDialogue();
+  hushThreats();
   fadePlace();
   resetInputs();
   state = "film";
@@ -63,7 +64,7 @@ function filmFrame(dt) {
     t = r.time;
   const shot = t < 3 ? 0 : t < 6.35 ? 1 : 2;
   // Hold a cut for the actual performance, including slower decoding on phones.
-  if (r.shot >= 0 && (shot !== r.shot || t >= 9.8) && talking && r.waitTime < 0.88) {
+  if (r.shot >= 0 && (shot !== r.shot || t >= 9.8) && talking && (talking.source || r.waitTime < 4)) {
     r.time -= dt;
     r.waitTime += dt;
     return;

@@ -1,0 +1,49 @@
+game	peran	arahan	dialog
+01	Penghuni lemari	Perempuan dewasa, akrab seperti teman sekamar, ujungnya nyaris berbisik	Kamu tidur di situ, ya? Terus yang di sebelahku siapa?
+01	Rina	Perempuan muda, suara ditahan di lorong kos	Ras, aku di luar. Jangan jawab kalau ada yang manggil dari dalam.
+01	Penjaga kos	Pria paruh baya, baru bangun dan mulai curiga	Mbak, tadi minta dibukain, kan? Ini kok digembok dari luar?
+02	Pencuri arus	Laki-laki muda, berkilah sambil menahan geli	Cuma numpang ngecas, Mas. Masa satu kos mati?
+02	Penghuni kos	Perempuan muda, awalnya kesal lalu bingung	Semua colokan udah kucabut. Kok pulsanya masih berkurang?
+02	Tukang listrik	Pria dewasa, bicara cepat dari dasar tangga	Mas, bentar. Kabel yang ke sumur itu punya siapa?
+03	Pengirim kedua	Perempuan muda, pelan dan posesif	Jangan hapus yang itu. Cuma di situ kita berdua kelihatan.
+03	Sari	Teman dekat Raka, gugup seperti mengirim pesan suara	Rak, itu bukan aku yang kirim. Jangan dibuka dulu.
+03	Penemu ponsel	Pria muda, ragu menyapa lalu menjauh dari ponsel	Halo, Raka? Lah… ini HP kamu ada di tangan saya.
+04	Kamera ketujuh	Perempuan dewasa, ramah seperti juru foto	Mas, agak ke kiri dikit. Nah. Sekarang kelihatan.
+04	Penjaga gerbang	Perempuan dewasa, terengah sehabis berlari	Mas, aku di gerbang. Di layar Mas, aku sendirian nggak?
+04	Pak Agus	Pria menjelang tua, serak dan makin pelan	Barusan saya salaman sama kamu di depan. Lha, ini siapa?
+05	Pemilik gang	Perempuan tua, menawarkan bantuan dengan santai	Mampir dulu, Nak. Dari tadi lewat sini terus.
+05	Laras	Perempuan muda, kehabisan napas, tanpa berteriak	Stop, stop. Itu payungku. Tadi kutinggal di ujung sana.
+05	Penunjuk jalan	Pria dewasa, mendadak takut pada ucapannya sendiri	Kalau ketemu saya lagi… jangan ikut, ya.
+06	Penjahit mata	Perempuan dewasa, sehalus orang mengukur kain	Nah, jempolnya udah bisa. Sekarang coba tangan satunya.
+06	Nisa	Perempuan muda, berusaha menenangkan kakaknya	Kak, aku denger. Kalau susah ngomong, kedip aja.
+06	Tetangga loteng	Pria dewasa, setengah berbisik karena lantai berderit	Tadi ada yang turun dari loteng. Saya kira kamu.
+07	Suara pipa	Pria tua, sangat dekat, sabar dan datar	Kalau mau dengar lebih jelas, tempel telingamu di sini.
+07	Rekan di lorong	Perempuan muda, memotong napas untuk mendengarkan	Ssst… aku cuma tepuk sekali. Yang kedua tadi dari mana?
+07	Pak Idris	Pria matang, suara berat berusaha tenang	Saya ketuk pipanya dua kali. Dari bawah ada yang balas.
+08	Pasien tanpa gelang	Perempuan dewasa, lemah namun sopan	Sus, boleh pindah ke ranjang kosong itu? Di sini sempit.
+08	Perawat jaga	Perempuan muda, mendesak pelan karena pasien tidur	Sus, coba baca gelangnya lagi. Itu nama saya.
+08	Petugas admisi	Pria dewasa, prosedural lalu ragu	Sebentar, Sus. Sejak magrib belum ada pasien masuk.
+09	Penghuni laci	Perempuan matang, gigi sedikit gemetar saat bicara	Dingin banget di sini. Geser dikit, dong.
+09	Rekan Bu Ratih	Perempuan dewasa, menyangkal kabar buruk	Nggak mungkin. Tadi sore saya masih semobil sama dia.
+09	Petugas forensik	Pria dewasa, sedang membaca formulir lalu berhenti	Ini jam meninggalnya… kok besok pagi?
+10	Suara meja	Perempuan berusia lanjut, mengejek tanpa tertawa	Kamu dulu yang manggil. Sekarang kok diam?
+10	Peserta ritual	Perempuan muda, tersinggung lalu ketakutan	Tanganku udah kulepas, lho. Itu siapa yang dorong?
+10	Damar	Pria muda, tegas dengan napas pendek	Kalau dia nanya nama kamu, biarin. Jangan dijawab.
+11	Pemilik kursi	Pria dewasa, sopan dan terlalu dekat	Maaf, itu kursi saya. Coba cek lagi tiketnya.
+11	Penumpang	Perempuan muda, setengah berbisik ke teman sebelahnya	Lho, tasnya masih di sini. Orangnya turun di mana?
+11	Pak Yus	Kondektur senior, ramah lalu kehilangan kata-kata	Tiket ini tadi sudah saya sobek. Kok utuh lagi?
+12	Penelepon gelap	Perempuan dewasa, tersenyum di depan mikrofon	Lagunya udah habis, kan? Sekarang aku boleh masuk?
+12	Pendengar	Perempuan dewasa, menguji sambungan lalu cemas	Halo? Mas, saya belum ngomong. Kok di radio udah ada suara saya?
+12	Teknisi pemancar	Pria muda, napas pendek di sela instruksi	Mas, matikan pemancarnya dulu. Suara itu masih masuk.
+13	Tamu tanpa sumbu	Perempuan muda, kecewa seperti mengingat janji	Tadi kamu janji jagain aku. Kok sekarang malah menjauh?
+13	Sari	Perempuan muda, gugup mencari tatapan orang lain	Aku belum bilang apa-apa. Kalian dengar suara siapa?
+13	Saksi ritual	Pria dewasa, takut mengganggu ritual	Jangan nengok. Ada yang berdiri di luar lingkaran.
+14	Penumpang gelap	Perempuan matang, nada obrolan perjalanan biasa	Dari tadi saya di belakang, Mas. Baru kelihatan, ya?
+14	Teman perjalanan	Perempuan muda, bicara dekat telinga pengemudi	Mas, waktu berangkat tadi… kita cuma berdua, kan?
+14	Mas Aji	Pria dewasa, memperingatkan lewat radio mobil	Jangan berhenti di tikungan. Kalau mau minggir, habis jembatan.
+15	Pembeli terakhir	Pria tua, memesan dengan ramah	Gelasnya tambah satu, Mas. Nanti dia nyusul.
+15	Pelanggan tetap	Perempuan muda, merendahkan suara supaya tak terdengar	Bang, yang di pojok itu… dari tadi nggak kedip.
+15	Pak Slamet	Pria paruh baya, bingung saat menerima pesanan	Lho, saya pesen satu kopi. Yang satunya buat siapa?
+16	Suara boneka	Perempuan dewasa, menirukan irama permainan dengan tenang	Sekarang kamu yang sembunyi. Aku udah tahu tempatnya.
+16	Ningsih	Perempuan muda, berbisik sambil memeriksa kamar	Kak, tadi bonekanya kita taruh di kasur, kan?
+16	Penjaga rumah	Pria dewasa, membisikkan instruksi dari balik pintu	Pelan-pelan nutupnya. Dia hafal bunyi pintu ini.

@@ -22,7 +22,7 @@ function cues() {
         : line.includes("“")
           ? [line.split("“")[0].trim(), line.split("“")[1].slice(0, -1)]
           : ["RAKA", line];
-      if (!words || words.length < 10) continue;
+      if (!words || words.length < 10 || words === "Sendirian, Mas.") continue;
       if (!ids.has(words)) ids.set(words, prefix + "-" + String(++i).padStart(2, "0"));
       lines[line] = { id: ids.get(words), role, words };
     }
@@ -54,3 +54,4 @@ function embedDialogue() {
 if (require.main === module)
   fs.writeFileSync(path.join(__dirname, "dialogue.json"), JSON.stringify(cues(), null, 2) + "\n");
 module.exports = embedDialogue;
+module.exports.cues = cues;

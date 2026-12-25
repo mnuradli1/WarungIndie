@@ -17,10 +17,20 @@ const source = read("index.html");
 const scripts = Array.from(source.matchAll(/<script src="([a-z]+\.js)"/g), (m) => read(m[1]));
 new (require("node:vm").Script)(scripts.join("\n"));
 const clips = require("./voice/build.cjs")();
+const { compile, bark } = require("./voice/script.cjs");
+const { encode } = require("./voice/codec.cjs");
+const speech = compile();
 function pack(small) {
-  const audioPack = JSON.stringify(
-    Object.fromEntries(Object.entries(clips).filter(([k]) => !small || /^(film|radio|relay)-/.test(k))),
-  );
+  const bank = small ? {} : clips;
+  if (small) {
+    // One embedded source per cue. Omit optional barks and background samples.
+    for (const id of Object.keys(speech)) {
+      if (!clips[id] || bark[id]) continue;
+      bank[id] = encode(Buffer.from(clips[id][0], "base64"), true);
+      if (Math.abs(bank[id][1] - clips[id][1]) > 0.18) throw Error("Duration drift: " + id);
+    }
+  }
+  const audioPack = JSON.stringify(bank);
   const html = source
     .replace(/<link rel="stylesheet" href="style.css"\s*\/?>/, () => "<style>" + css + "</style>")
     .replace(
@@ -42,7 +52,7 @@ function pack(small) {
     );
   fs.mkdirSync(path.join(__dirname, "portable"), { recursive: true });
   const name = small ? "Jakarta-Berdarah-Ringan.html" : "Jakarta-Berdarah.html";
-  const output = small ? html.replace("V.6.2.0", "V.6.2.0 · RINGAN") : html;
+  const output = small ? html.replace("V.6.3.0", "V.6.3.0 · RINGAN") : html;
   fs.writeFileSync(path.join(__dirname, "portable", name), output);
   console.log(name, Buffer.byteLength(output));
 }

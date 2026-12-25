@@ -117,13 +117,20 @@ function studio() {
     ],
     false,
   );
+  if (soundBank.studio) sayLine("93 FM · Sendirian, Mas.");
 }
 function decide(convoy, dual = false) {
+  stopDialogue();
   g.field.dual = dual && readyDual();
   g.convoy = convoy;
   advance();
   if (convoy) signal(3);
   resumeGame();
+}
+function endingVoices() {
+  if (fourthSignal()) return ["end-secret-a", "film-13", "end-secret-b"];
+  if (g.field.dual) return g.field.secret ? ["end-dual", "end-mother"] : ["end-dual"];
+  return g.convoy ? ["end-convoy"] : ["end-lab", "end-dimas"];
 }
 function ending() {
   if (fourthSignal()) return lastSignal;

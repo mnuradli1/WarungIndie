@@ -311,7 +311,9 @@ function talk(i) {
       ["Lanjutkan", resumeGame],
     ],
   );
-  sayLine(q === 2 ? n.done : n.offer);
+  const offer = q === 2 ? n.done : n.offer;
+  if (q === 2) sayLine(offer);
+  else playSequence([voiceId(offer), voiceId(n.clue)]);
 }
 function question(i) {
   stopDialogue();
@@ -420,6 +422,7 @@ function searchRoom(b) {
       "</p>",
     actions,
   );
+  playSequence(["find" + (b.shop ?? b.id % 8), "trace" + ((b.id + Math.floor(b.id / 12) * 5) % 12)]);
 }
 function locker(error = false) {
   const f = g.field;
@@ -431,6 +434,7 @@ function locker(error = false) {
       "<p>Di kaset ini, Sari kecil mengetuk dua kali. Aku menjawab tiga. Lalu suara Ibu, tertawa di balik bunyi hujan.</p><p>“Kalau kalian sudah saling dengar, berhenti ketuk. Biar Ibu bisa dengar tetangga yang lain.”</p><p>Di label kaset ada gambar kecil tiga garis miring. Suara anak-anak itu sekarang menuntunmu pulang.</p>",
       [["Simpan kaset", resumeGame]],
     );
+    playSequence(["tape-intro", "tape", "tape-outro"]);
     return;
   }
   let code = "";

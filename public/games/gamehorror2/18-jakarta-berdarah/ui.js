@@ -211,7 +211,14 @@ function play(n, volume = 1, rate = 1, loop = false, offset = 0, pan = 0, length
 function mix() {
   $("sound").innerHTML = icon(opt.sound ? "audio" : "mute");
   if (!master) return;
-  if (!opt.sound || !opt.speech) stopDialogue();
+  if (!opt.sound || document.hidden || state !== "play") hushThreats();
+  if (!opt.sound || !opt.speech) {
+    stopDialogue();
+    if (typeof g !== "undefined" && g) {
+      delete g.savedRadio;
+      if (g.broadcasts) g.broadcasts.length = 0;
+    }
+  }
   if (!opt.sound || !opt.environ || state !== "play" || document.hidden) fadePlace();
   if (voiceBus) voiceBus.gain.setTargetAtTime(opt.speech / 90, audioCtx.currentTime, 0.012);
   master.gain.value = opt.sound && !document.hidden ? 0.82 : 0;
@@ -274,6 +281,11 @@ function home() {
 }
 home();
 function dialog(type, title, kicker, body, actions, close = true) {
+  if (
+    type !== modal &&
+    ["memory", "journal", "studio", "contact", "tape", "find", "rescue"].includes(modal)
+  )
+    stopDialogue();
   modal = type;
   $("overlay").hidden = false;
   $("close").hidden = !close;

@@ -2064,7 +2064,7 @@ article:has(.storySheet) h2 {
       </main>
       <footer>
         <div class="row"><span data-icon="phones"></span>Disarankan memakai headphone</div>
-        <div class="version">V.6.2.0</div>
+        <div class="version">V.6.3.0</div>
       </footer>
     </div>
     <section id="hud" hidden>
@@ -2348,7 +2348,14 @@ function play(n, volume = 1, rate = 1, loop = false, offset = 0, pan = 0, length
 function mix() {
   $("sound").innerHTML = icon(opt.sound ? "audio" : "mute");
   if (!master) return;
-  if (!opt.sound || !opt.speech) stopDialogue();
+  if (!opt.sound || document.hidden || state !== "play") hushThreats();
+  if (!opt.sound || !opt.speech) {
+    stopDialogue();
+    if (typeof g !== "undefined" && g) {
+      delete g.savedRadio;
+      if (g.broadcasts) g.broadcasts.length = 0;
+    }
+  }
   if (!opt.sound || !opt.environ || state !== "play" || document.hidden) fadePlace();
   if (voiceBus) voiceBus.gain.setTargetAtTime(opt.speech / 90, audioCtx.currentTime, 0.012);
   master.gain.value = opt.sound && !document.hidden ? 0.82 : 0;
@@ -2411,6 +2418,11 @@ function home() {
 }
 home();
 function dialog(type, title, kicker, body, actions, close = true) {
+  if (
+    type !== modal &&
+    ["memory", "journal", "studio", "contact", "tape", "find", "rescue"].includes(modal)
+  )
+    stopDialogue();
   modal = type;
   $("overlay").hidden = false;
   $("close").hidden = !close;
@@ -7274,13 +7286,20 @@ function studio() {
     ],
     false,
   );
+  if (soundBank.studio) sayLine("93 FM · Sendirian, Mas.");
 }
 function decide(convoy, dual = false) {
+  stopDialogue();
   g.field.dual = dual && readyDual();
   g.convoy = convoy;
   advance();
   if (convoy) signal(3);
   resumeGame();
+}
+function endingVoices() {
+  if (fourthSignal()) return ["end-secret-a", "film-13", "end-secret-b"];
+  if (g.field.dual) return g.field.secret ? ["end-dual", "end-mother"] : ["end-dual"];
+  return g.convoy ? ["end-convoy"] : ["end-lab", "end-dimas"];
 }
 function ending() {
   if (fourthSignal()) return lastSignal;
@@ -8649,7 +8668,9 @@ function talk(i) {
       ["Lanjutkan", resumeGame],
     ],
   );
-  sayLine(q === 2 ? n.done : n.offer);
+  const offer = q === 2 ? n.done : n.offer;
+  if (q === 2) sayLine(offer);
+  else playSequence([voiceId(offer), voiceId(n.clue)]);
 }
 function question(i) {
   stopDialogue();
@@ -8758,6 +8779,7 @@ function searchRoom(b) {
       "</p>",
     actions,
   );
+  playSequence(["find" + (b.shop ?? b.id % 8), "trace" + ((b.id + Math.floor(b.id / 12) * 5) % 12)]);
 }
 function locker(error = false) {
   const f = g.field;
@@ -8769,6 +8791,7 @@ function locker(error = false) {
       "<p>Di kaset ini, Sari kecil mengetuk dua kali. Aku menjawab tiga. Lalu suara Ibu, tertawa di balik bunyi hujan.</p><p>“Kalau kalian sudah saling dengar, berhenti ketuk. Biar Ibu bisa dengar tetangga yang lain.”</p><p>Di label kaset ada gambar kecil tiga garis miring. Suara anak-anak itu sekarang menuntunmu pulang.</p>",
       [["Simpan kaset", resumeGame]],
     );
+    playSequence(["tape-intro", "tape", "tape-outro"]);
     return;
   }
   let code = "";
@@ -9082,6 +9105,7 @@ let reel = null;
 function playFilm(outro = false) {
   if (reel) return;
   stopDialogue();
+  hushThreats();
   fadePlace();
   resetInputs();
   state = "film";
@@ -9140,7 +9164,7 @@ function filmFrame(dt) {
     t = r.time;
   const shot = t < 3 ? 0 : t < 6.35 ? 1 : 2;
   // Hold a cut for the actual performance, including slower decoding on phones.
-  if (r.shot >= 0 && (shot !== r.shot || t >= 9.8) && talking && r.waitTime < 0.88) {
+  if (r.shot >= 0 && (shot !== r.shot || t >= 9.8) && talking && (talking.source || r.waitTime < 4)) {
     r.time -= dt;
     r.waitTime += dt;
     return;
@@ -9335,6 +9359,22 @@ function faceFrame() {
     <script>"use strict";
 // Keys use the complete subtitle, including words left to text when a transmission drops out.
 const voiceKeys = {
+  "Kami masih mendengar kalian.": "film-09",
+  "Nasi buat Ibu masih hangat. Aku titipkan satu bungkus di meja posko.": "npc2-reply",
+  "Kalau kalian sudah saling dengar, berhenti ketuk. Biar Ibu bisa dengar tetangga yang lain.": "tape",
+  "Sendirian, Mas.": "studio",
+  "31 anak sudah naik bus. Foto kelas masih berisi 32 wajah. Yang terakhir ada di lemari.": "teacher",
+  "Kami dengar. Obat sudah dititipkan. Putuskan sambungan, ada yang mengikuti frekuensimu!": "post",
+  "Jaga jarak. Kalau dia menunduk, hindari terjangannya!": "alert3",
+  "Tembak Penjerit saat dia menarik napas untuk membatalkan panggilan.": "alert4",
+  "Dia mengincar posisimu. Tinggalkan lingkaran merah!": "alert5",
+  "Menyalin data. Jangan tinggalkan server!": "alert-copy",
+  "Sinyal terkunci. Bertahan di dalam lingkaran kuning!": "alert-hold",
+  "Selesaikan RS Cikini dulu. Aku tunggu kabarmu.": "wait-mira",
+  "Selesaikan Kota Tua dulu. Aku tunggu kabarmu.": "wait-ratih",
+  "Dini gugur. Kami sudah tutup jalur itu.": "death0",
+  "Iwan gugur. Kami sudah tutup jalur itu.": "death1",
+  "Bu Yati gugur. Kami sudah tutup jalur itu.": "death2",
   "Tujuh menit sejak jaringan telepon Jakarta mati.": "film-01",
   "Mas, kalau dengar aku, jangan jawab pakai suara.": "film-02",
   "Dua ketuk. Adikku masih hidup.": "film-03",
@@ -9426,12 +9466,17 @@ let talking = null,
   placeSound = null;
 const soundCache = new Map();
 function voiceId(line) {
+  if (line.includes(" · ") && typeof districtSites !== "undefined") {
+    const site = districtSites.find((s) => line === s.name + " · " + s.hint);
+    if (site) return "site-" + site.key;
+  }
+  if (Object.hasOwn(voiceKeys, line)) return voiceKeys[line];
   const words = line.includes(" · ")
     ? line.slice(line.indexOf(" · ") + 3)
     : line.includes("“")
       ? line.split("“")[1].split("”")[0]
       : line;
-  return voiceKeys[words];
+  return Object.hasOwn(voiceKeys, words) ? voiceKeys[words] : undefined;
 }
 function clipFor(id) {
   if (!audioCtx || !soundBank[id]) return Promise.resolve(null);
@@ -9463,7 +9508,44 @@ function sayLine(line, btn) {
   const id = voiceId(line);
   return speak(id, line, btn);
 }
-async function speak(id, line = "", btn = null, onFinish = null) {
+function voiceCursor() {
+  return talking?.source
+    ? Math.max(
+        0,
+        (audioCtx.currentTime - talking.started) * talking.source.playbackRate.value +
+          talking.offset -
+          0.09,
+      )
+    : 0;
+}
+function saveRadio() {
+  g.savedRadio = { s: talking.line, t: g.radio, offset: voiceCursor() };
+}
+function showRadio(s, t, offset = 0) {
+  if (!offset) play("radiofx", 0.32, 0.93 + rnd() * 0.13);
+  $("radio").textContent = s;
+  const id = voiceId(s);
+  g.radio = t;
+  if (!soundBank[id] || !opt.speech || !opt.sound) return;
+  g.radio = Math.max(t, (soundBank[id][1] - offset) * 1.08 + 0.2);
+  speak(id, s, null, null, offset);
+  if (talking) talking.transmission = true;
+}
+function radioTick() {
+  if (talking?.transmission) g.radio = Math.max(0.25, g.radio);
+  if (!talking && g.broadcasts?.length) {
+    const { s, t } = g.broadcasts.shift();
+    showRadio(s, t);
+  }
+}
+function playSequence(sequence) {
+  const items = sequence.filter((id) => soundBank[id]);
+  const next = () => {
+    if (items.length) speak(items.shift(), "", null, next);
+  };
+  next();
+}
+async function speak(id, line = "", btn = null, onFinish = null, offset = 0) {
   stopDialogue();
   if (!audioCtx || !soundBank[id] || !opt.sound || !opt.speech || document.hidden) return;
   const ticket = speakerRevision,
@@ -9477,7 +9559,7 @@ async function speak(id, line = "", btn = null, onFinish = null) {
   const mimic = /^(93 FM|PENJERIT|INDUK) ·/.test(line);
   const radioVoice =
     mimic ||
-    /^(SARI|PILOT|ARSIP 01|MIRA|DR. MIRA|RATIH|BAYU) ·/.test(line) ||
+    /^(SARI|PILOT|ARSIP 01|MIRA|DR. MIRA|RATIH|BAYU|POSKO|WALI KELAS) ·/.test(line) ||
     ["arrive", "evac", "wave", "surge", "rear", "final"].includes(id);
   const src = audioCtx.createBufferSource();
   src.buffer = buffer;
@@ -9486,9 +9568,9 @@ async function speak(id, line = "", btn = null, onFinish = null) {
     lp = audioCtx.createBiquadFilter(),
     level = (rec.level = audioCtx.createGain());
   hp.type = "highpass";
-  hp.frequency.value = radioVoice ? 225 : 82;
+  hp.frequency.value = mimic ? 235 : radioVoice ? 155 : 75;
   lp.type = "lowpass";
-  lp.frequency.value = mimic ? 2840 : radioVoice ? 4460 : 9350;
+  lp.frequency.value = mimic ? 2840 : radioVoice ? 6100 : 9800;
   src.connect(hp);
   hp.connect(lp);
   lp.connect(level);
@@ -9509,9 +9591,11 @@ async function speak(id, line = "", btn = null, onFinish = null) {
     src.playbackRate.value = id === "radio-18" ? 0.8 : 0.938;
   }
   const now = audioCtx.currentTime;
-  rec.until = now + buffer.duration / src.playbackRate.value;
+  rec.offset = clamp(offset, 0, Math.max(0, buffer.duration - 0.05));
+  rec.started = now;
+  rec.until = now + (buffer.duration - rec.offset) / src.playbackRate.value;
   level.gain.setValueAtTime(0, now);
-  level.gain.linearRampToValueAtTime(radioVoice ? 1.28 : 1.1, now + 0.025);
+  level.gain.linearRampToValueAtTime(radioVoice ? 1.17 : 1.08, now + 0.025);
   duckBus.gain.setTargetAtTime(state === "film" ? 0.32 : 0.52, now, 0.045);
   if (btn) btn.textContent = "■ Hentikan";
   src.onended = () => {
@@ -9521,7 +9605,7 @@ async function speak(id, line = "", btn = null, onFinish = null) {
       onFinish?.();
     }
   };
-  src.start();
+  src.start(0, rec.offset);
 }
 function callout(id, rest = 15) {
   if (
@@ -9949,8 +10033,7 @@ function exitHide(forced = false) {
     note("Pintunya jebol! Lari!", 1.6);
     if (opt.scares) {
       g.scareTime = 0;
-      scare();
-      g.visitor = 1;
+      scare(1);
     }
   } else if (!spotted) {
     note("Bergerak pelan · jangan tembak", 1.6);
@@ -15598,6 +15681,7 @@ function playMemory(i) {
     '<canvas width="480" height="190" id="memoryFilm"></canvas><p>' + recovered[i][1] + "</p>",
     choices,
   );
+  if (soundBank["record" + i]) speak("record" + i);
   const canvas = $("memoryFilm"),
     ctx = canvas.getContext("2d"),
     begin = performance.now();
@@ -15775,6 +15859,7 @@ function neighborDanger(n, dt, fear) {
     choices,
     false,
   );
+  if (soundBank["wound" + n.id]) speak("wound" + n.id);
   return true;
 }
 
@@ -16006,6 +16091,143 @@ function finishArcade(won) {
     ],
     false,
   );
+}
+
+</script>
+    <script>"use strict";
+// These are excerpts from the existing local recordings, in seconds.
+// Alternate the onset as well as the take so a pack doesn't sound synchronized.
+const threatTakes = [
+  [
+    ["stalker", 0.55, 1.12, 0.88],
+    ["roar", 0.57, 1.38, 0.94],
+    ["stalker", 1.99, 0.68, 0.87],
+  ],
+  [
+    ["stalker", 0.14, 0.77, 1.16],
+    ["scream", 0.55, 0.91, 1.07],
+    ["roar", 0.17, 0.82, 1.18],
+  ],
+  [
+    ["titan", 0.18, 1.72, 0.82],
+    ["roar", 0.06, 1.5, 0.72],
+    ["titan", 0.74, 1.52, 0.88],
+  ],
+  [
+    ["scream", 0.07, 1.28, 0.91],
+    ["stalker", 0.18, 1.27, 1.03],
+    ["scream", 0.38, 1.19, 0.78],
+  ],
+];
+const liveThreats = new Set();
+function stopThreat(v) {
+  if (!liveThreats.delete(v)) return;
+  const now = audioCtx.currentTime;
+  v.level.gain.setTargetAtTime(0, now, 0.012);
+  v.source.stop(now + 0.055);
+}
+function hushThreats() {
+  for (const v of liveThreats) stopThreat(v);
+}
+function positionThreat(v, now) {
+  const e = v.actor;
+  if (!e || e.dead || e.sleep || !enemies.includes(e)) return stopThreat(v);
+  const d = Math.max(0.01, delta(e.x, e.z));
+  if (d > 30) return stopThreat(v);
+  const blocked = !!g.hiding || !terrorClear(e, d);
+  const off = g.yaw - Math.atan2(g.x - e.x, g.z - e.z);
+  const rear = Math.max(0, -Math.cos(off));
+  v.pan?.pan.setTargetAtTime(Math.sin(off) * 0.91, now, 0.038);
+  v.filter.frequency.setTargetAtTime(
+    blocked ? 810 : Math.max(2700, 11500 - d * 320 - rear * 4200),
+    now,
+    0.044,
+  );
+  v.level.gain.setTargetAtTime((v.volume * (blocked ? 0.4 : 1)) / (1 + 0.026 * d * d), now, 0.037);
+}
+function updateThreats() {
+  if (!liveThreats.size || g.hearingAt > g.time) return;
+  g.hearingAt = g.time + 0.095;
+  for (const v of liveThreats) if (v.actor) positionThreat(v, audioCtx.currentTime);
+}
+function threatClip(actor, take, volume, pan = 0, delay = 0, priority = 0) {
+  const [name, offset, duration, speed] = take,
+    buffer = sounds[name];
+  if (!buffer || !opt.sound || state !== "play" || document.hidden) return;
+  const limit = mobile ? 3 : 5;
+  if (liveThreats.size >= limit) {
+    let first;
+    for (const v of liveThreats) if (!first || v.priority < first.priority) first = v;
+    if (first.priority > priority) return;
+    stopThreat(first);
+  }
+  const source = audioCtx.createBufferSource(),
+    shape = audioCtx.createGain(),
+    level = audioCtx.createGain();
+  const v = { source, level, actor, volume, priority },
+    now = audioCtx.currentTime,
+    start = now + delay;
+  source.buffer = buffer;
+  source.playbackRate.value = speed;
+  const length = Math.min(duration, buffer.duration - offset);
+  if (length <= 0) return;
+  const end = start + length / speed;
+  shape.gain.setValueAtTime(0, start);
+  shape.gain.linearRampToValueAtTime(1, start + 0.009);
+  shape.gain.setValueAtTime(1, end - Math.min(0.24, (length / speed) * 0.37));
+  shape.gain.linearRampToValueAtTime(0, end);
+  source.connect(shape);
+  if (actor) {
+    v.filter = audioCtx.createBiquadFilter();
+    v.filter.type = "lowpass";
+    v.filter.Q.value = 0.42;
+    shape.connect(v.filter);
+    v.filter.connect(level);
+  } else shape.connect(level);
+  level.gain.value = actor ? 0 : volume;
+  if (audioCtx.createStereoPanner) {
+    v.pan = audioCtx.createStereoPanner();
+    v.pan.pan.value = pan;
+    level.connect(v.pan);
+    v.pan.connect(duckBus);
+  } else level.connect(duckBus);
+  if (g.room) level.connect(roomSend);
+  liveThreats.add(v);
+  source.onended = () => liveThreats.delete(v);
+  source.start(start, offset, length);
+  if (actor) positionThreat(v, now);
+}
+function enemyVoice(e, attack = false) {
+  const profile = e.type === 4 ? 3 : e.type >= 2 ? 2 : e.type;
+  const takes = threatTakes[profile];
+  g.take = (g.take ?? Math.floor(Math.random() * 3)) + 1 + Math.floor(Math.random() * 2);
+  const [name, offset, length, speed] = takes[g.take % 3];
+  const rate = speed * (0.95 + Math.random() * 0.1);
+  const seconds = attack ? Math.min(length, rate * (e.windTime + 0.1)) : length;
+  threatClip(e, [name, offset, seconds, rate], attack ? 0.46 : 0.57, 0, 0, attack ? 1 : 0);
+}
+function shockSound(visitor) {
+  if (!opt.scares || !opt.sound) return;
+  hushThreats();
+  const side = Math.random() > 0.5 ? 0.68 : -0.68;
+  // The impact, vocal onset and receding tail follow the apparition's lunge.
+  const takes = [
+    [
+      ["stalker", 0.18, 1.22, 1.04],
+      ["roar", 0.64, 1.41, 0.76],
+    ],
+    [
+      ["scream", 0.06, 1.47, 1.06],
+      ["stalker", 1.96, 0.72, 0.89],
+    ],
+    [
+      ["titan", 0.23, 1.92, 0.81],
+      ["scream", 0.34, 1.16, 0.74],
+    ],
+  ][visitor];
+  threatClip(null, ["thump", 0, 0.49, 0.82], 0.43, side, 0, 2);
+  threatClip(null, takes[0], 0.72, side * 0.24, 0.041, 2);
+  threatClip(null, takes[1], 0.39, -side, 0.26, 2);
 }
 
 </script>
@@ -16326,20 +16548,24 @@ function note(s, t = 1.65) {
   g.message = t;
 }
 function radio(s, t = 6) {
-  play("radiofx", 0.41, 0.93 + rnd() * 0.13);
-  $("radio").textContent = s;
-  sayLine(s);
-  g.radio = opt.speech && opt.sound ? Math.max(t, (soundBank[voiceId(s)]?.[1] || 0) * 1.08 + 0.18) : t;
+  const id = voiceId(s);
+  if (state === "play" && talking?.transmission && opt.speech && opt.sound) {
+    const q = g.broadcasts;
+    if (talking.line !== s && !q.some((item) => item.s === s)) q.push({ s, t });
+    // Gameplay warnings must still be visible during a long transmission.
+    if (!id || /^(relay|alert|ratih-alert|mira-alert)/.test(id)) note(s, t);
+    return;
+  }
+  showRadio(s, t);
 }
-function scare() {
+function scare(visitor = g.stage >= 9 ? 2 : g.stage === 1 || g.stage === 6 ? 1 : 0) {
   if (!opt.scares || g.scareTime > 0) return;
   if (g.hp <= 0) return;
   g.shock = 0.52;
-  g.visitor = g.stage >= 9 ? 2 : g.stage === 1 || g.stage === 6 ? 1 : 0;
+  g.visitor = visitor;
   g.safe = Math.max(g.safe, 0.56);
-  play("scream", 0.64, 0.87 + rnd() * 0.19);
   g.scareTime = 21;
-  play("roar", 0.84, 0.87 + rnd() * 0.23);
+  shockSound(visitor);
 }
 function drop(x, z, y = 0) {
   let model = supplyModel.clone();
@@ -16367,6 +16593,7 @@ async function startGame(cp = null, intro = false, runMode = "story") {
   await artReady;
   initAudio();
   stopDialogue();
+  hushThreats();
   fadePlace();
   if (!renderer) {
     try {
@@ -16459,6 +16686,7 @@ async function startGame(cp = null, intro = false, runMode = "story") {
     pain: 0,
     hit: 0,
     radio: 0,
+    broadcasts: [],
     message: 0,
     shock: 0,
     scareTime: 0,
@@ -16517,8 +16745,7 @@ function hurt(n, direction) {
 function ai(dt) {
   field();
   let close = 99,
-    muffled = false,
-    pan = 0;
+    nearest = null;
   for (let i = enemies.length - 1; i >= 0; i--) {
     let e = enemies[i],
       boss = e.type >= 3,
@@ -16563,8 +16790,7 @@ function ai(dt) {
       wallDist(e.x, e.z, dx / d, dz / d, d, 0, e.floor + 0.48) >= d - 0.1;
     if (d < close) {
       close = d;
-      pan = Math.sin(g.yaw - dir);
-      muffled = !clear;
+      nearest = e;
     }
     if (!clear) {
       let index = cell(e.x, e.z),
@@ -16642,7 +16868,7 @@ function ai(dt) {
         e.attackAngle = dir;
         if (!g.scratch || elapsed > g.scratch) {
           g.scratch = elapsed + 0.21;
-          play("stalker", 0.38, e.type === 1 ? 1.31 : 1.03, false, 0.04, Math.sin(g.yaw - dir), 0.47);
+          enemyVoice(e, true);
         }
       }
     }
@@ -16696,19 +16922,11 @@ function ai(dt) {
     }
     gait(e, dt, travel);
   }
-  if (close < 9 && g.groan <= 0) {
-    play(
-      rnd() < 0.65 ? "stalker" : "roar",
-      0.29 + (9 - close) * 0.038,
-      0.74 + rnd() * 0.42,
-      false,
-      0,
-      pan,
-      0,
-      muffled,
-    );
-    g.groan = 2.5 + rnd() * 3.6;
+  if (nearest && close < 14 && g.groan <= 0) {
+    enemyVoice(nearest);
+    g.groan = 1.55 + close * 0.17 + Math.random() * 2;
   }
+  updateThreats();
   if (g.runMode !== "horde" && !insideBase() && !g.sheltered && !g.hiding && (g.spawn -= dt) <= 0) {
     if (
       !g.zone &&
@@ -17086,6 +17304,7 @@ function player(dt) {
     "chain",
   ])
     g[k] = Math.max(0, g[k] - dt);
+  radioTick();
   decoyStep(dt);
   tickFuel(dt);
   if (state !== "play") return;
@@ -17560,7 +17779,7 @@ function lock() {
   }
 }
 function homeToGame() {
-  if (modal === "journal" || modal === "contact" || modal === "tape") stopDialogue();
+  stopDialogue();
   resetInputs();
   modal = "";
   state = "play";
@@ -17570,6 +17789,11 @@ function homeToGame() {
   prev = performance.now();
   mix();
   lock();
+  if (g.savedRadio) {
+    const { s, t, offset } = g.savedRadio;
+    delete g.savedRadio;
+    if (opt.sound && opt.speech) showRadio(s, t, offset);
+  }
   if (g.pendingVoice) {
     const line = g.pendingVoice;
     delete g.pendingVoice;
@@ -17586,6 +17810,7 @@ function resumeGame() {
   homeToGame();
 }
 function suspend() {
+  if (state === "paused" && talking?.transmission) saveRadio();
   stopDialogue();
   resetInputs();
   document.exitPointerLock?.();
@@ -17658,7 +17883,13 @@ function endGame(won, seen = false) {
     save("checkpoint", null);
   }
   let text = won ? ending() : "Radio hening. Gerombolan itu menelan suara langkah terakhirmu.";
-  if (won && Object.keys(kit().lost).length)
+  const casualties = neighbors.reduce((mask, n) => (kit().lost[n.id] ? mask | (1 << n.id) : mask), 0);
+  if (won) {
+    const lines = endingVoices();
+    if (casualties) lines.push("absent" + casualties);
+    if (soundBank[lines[0]]) playSequence(lines);
+  }
+  if (won && casualties)
     text +=
       " Di tenda, kursi kosong itu masih bertuliskan " +
       neighbors
@@ -17718,8 +17949,16 @@ document.addEventListener("pointerlockchange", () => {
   wasLocked = locked;
 });
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) stopDialogue();
   if (document.hidden && state === "play") pauseGame();
+  else if (document.hidden && state !== "film") stopDialogue();
+  if (document.hidden && state === "film" && talking) {
+    reel.voiceResume = { line: talking.line, offset: voiceCursor() };
+    stopDialogue();
+  } else if (!document.hidden && state === "film" && reel?.voiceResume) {
+    const { line, offset } = reel.voiceResume;
+    delete reel.voiceResume;
+    speak(voiceId(line), line, null, null, offset);
+  }
   mix();
 });
 window.addEventListener("blur", () => {

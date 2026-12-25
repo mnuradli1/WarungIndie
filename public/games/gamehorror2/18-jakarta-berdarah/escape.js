@@ -240,8 +240,7 @@ function exitHide(forced = false) {
     note("Pintunya jebol! Lari!", 1.6);
     if (opt.scares) {
       g.scareTime = 0;
-      scare();
-      g.visitor = 1;
+      scare(1);
     }
   } else if (!spotted) {
     note("Bergerak pelan · jangan tembak", 1.6);

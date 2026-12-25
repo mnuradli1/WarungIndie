@@ -3,6 +3,7 @@ import { HelpCircle, Maximize, Menu, RotateCcw, Share2, Smartphone, Sun, Volume2
 import { useStore } from '../context/StoreContext';
 import { trackEvent } from '../lib/analytics';
 import { playStereoAudioCheck, shareGameChallenge } from '../lib/communityApi';
+import { ensureCleanGameServiceWorkers } from '../lib/swCleanup';
 import { suitsDevice } from '../types/game';
 import { AchievementList } from './AchievementList';
 import { ControlsList } from './ControlsList';
@@ -30,8 +31,19 @@ export const WebArcadePlayer: React.FC = () => {
   /** HP: bar atas diganti tombol kecil supaya game memenuhi layar */
   const [immersive, setImmersive] = useState(false);
   const [warnClosed, setWarnClosed] = useState(false);
+  const [swReady, setSwReady] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    ensureCleanGameServiceWorkers().finally(() => {
+      if (!cancelled) setSwReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     setSessionSeconds(0);
@@ -226,15 +238,17 @@ export const WebArcadePlayer: React.FC = () => {
       )}
 
       <div ref={stageRef} className="relative flex min-h-0 flex-1 items-center justify-center bg-black">
-        <iframe
-          ref={iframeRef}
-          key={`${game.id}-${reloadKey}`}
-          src={game.playUrl}
-          title={`Main ${game.title} di WarungIndie`}
-          onLoad={() => iframeRef.current?.focus()}
-          className={`h-full border-0 bg-black ${phoneFrame ? 'w-full max-w-[430px]' : 'w-full'}`}
-          allow="autoplay; fullscreen; pointer-lock; microphone; screen-wake-lock"
-        />
+        {swReady && (
+          <iframe
+            ref={iframeRef}
+            key={`${game.id}-${reloadKey}`}
+            src={game.playUrl}
+            title={`Main ${game.title} di WarungIndie`}
+            onLoad={() => iframeRef.current?.focus()}
+            className={`h-full border-0 bg-black ${phoneFrame ? 'w-full max-w-[430px]' : 'w-full'}`}
+            allow="autoplay; fullscreen; pointer-lock; microphone; screen-wake-lock"
+          />
+        )}
 
         {helpOpen && (
           <div

@@ -2,3 +2,7 @@
   X-Robots-Tag: noindex
 /games/*
   X-Robots-Tag: noindex
+/games/gamehorror2/17-taman-satwa-kalang/offline.js
+  Cache-Control: no-cache, must-revalidate
+/games/gamehorror2/malam-sw.js
+  Cache-Control: no-cache, must-revalidate
