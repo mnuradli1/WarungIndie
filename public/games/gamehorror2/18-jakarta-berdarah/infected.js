@@ -49,6 +49,15 @@ function createSkin() {
  }
  `,
     );
+    shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment>",`
+      float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+      vec3 shade=outgoingLight;
+      float peak=max(shade.r,max(shade.g,shade.b));
+      shade*=1./(1.+max(0.,peak-.3)*.77);
+      shade+=vec3(.06,.124,.142)*rim*rim*(.37+.63*max(0.,normal.y));
+      outgoingLight=shade*vec3(.91,.93,.95);
+      #include <opaque_fragment>
+    `);
   };
 }
 // Each template is built once in bind space. One skinned draw per infected, including hands.
@@ -1195,7 +1204,7 @@ function pose(e, t, viewer = g) {
       alive +
       flop * 0.69 * fall,
     (-bank * 0.56 +
-      (listening ? 0.43 : e.frozen ? 0.33 : 0) +
+      (e.call ? -.39 + .08*Math.sin(3*t) : listening ? 0.43 : e.frozen ? 0.33 : 0) +
       0.126 * twist +
       0.076 * Math.sin(clock * 2.6 + e.phase) +
       0.15 * tremor +
@@ -1204,7 +1213,7 @@ function pose(e, t, viewer = g) {
   );
   b[jaw].rotation.set(
     -0.044 +
-      (e.call ? 0.28 + 0.11 * Math.sin(t * 24) : 0) +
+      (e.call ? borrowedJaw(e,t) : 0) +
       (stalk ? 0.084 : 0) +
       0.067 * breath +
       0.104 * aim +

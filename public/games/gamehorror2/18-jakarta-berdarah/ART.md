@@ -1,30 +1,30 @@
-# Ilustrasi Jakarta Berdarah
+# Jakarta Bleeds artwork
 
-Kedua gambar dibuat memakai ImageGen bawaan. Hasil PNG dikemas ulang menjadi WebP untuk memperkecil unduhan. Dunia permainan, karakter 3D, senjata, HUD, dan animasinya dibuat melalui kode.
+Both illustrations were made with ImageGen and compressed to WebP. The 3D environment, character rigs, weapons, interface and animation are built in code.
 
-## [Sampul](assets/jakarta.webp)
+## [Cover](assets/jakarta.webp)
 
 Stylized concept painting. Wide 16:9 edge-to-edge, textless, moody survival horror video game cover art for a fictional Jakarta zombie thriller. A massive eerie close-up portrait of an uncanny adult Indonesian male phantom zombie on the RIGHT THIRD of the picture, three-quarter profile turned left looking towards viewer, head slightly tilted down, glowing milky white eyes, pale gray blue skin cast in deep black shadow, messy wet black hair, wearing a weathered dark army jacket with a tiny red over white Indonesian flag patch on shoulder. Unsettling quiet expression, closed lips, intact human face, supernatural and haunted. Strong cold light outlining one side of his face, tiny orange highlights on the other. Hair cropped by top border. Face center at 80% x 40% y. In the middle distance x=55% Jakarta's recognizable Monas national monument obelisk rising through luminous pale turquoise storm clouds, silhouettes of skyscrapers in fog, patches of vivid orange fire and billowing smoke, a few power cables. A horde of distant shambling shadowy silhouettes on a wet street in the mist, abandoned cars reflected in puddles, rain droplets, floating glowing sparks. Left 40 percent must fall away into very dark nearly black smoky negative space with very faint silhouettes of buildings, leave dark room for title to be added later. Cinematic prestige horror film poster, realistic digital matte painting with exquisite painterly gritty textured details, strong chiaroscuro, desaturated stormy blue-green and black palette with brilliant warm orange and red accents. Non-graphic implied horror from spooky atmosphere only. No blood, no injuries, no violence, no text, no logo, no watermark, no UI.
 
-## [Arsip jumpscare sampai versi 4.0](assets/shock.webp)
+## [Archived jump scare through 4.0](assets/shock.webp)
 
-Sejak 4.1, kamera dan animasi wajah di `cinema.js` menggantikan ilustrasi ini. Berkas asli tetap tersimpan di folder sumber dan tidak ikut dikemas.
+Since 4.1 the game has used an animated face and a game camera in `cinema.js`. The original artwork remains in the source folder only.
 
 Stylized-concept, 16:9 wide image. Create an original, extremely scary supernatural ghost face for a jump scare cut-in in a fictional horror game. Extreme symmetrical macro close up, front on, a screeching adult undead specter with stringy black hair, sickly pale cracked porcelain mask-like face, pitch black eye sockets with pinpricks of glowing white eyes staring straight into the viewer, mouth open impossibly wide with darkness inside, black streaks of ink tears. Frantic expression. Forehead and chin cut off by frame, eyes at 37% height, face center fills most of frame. High contrast, cold hard blue-gray moonlight from below, everything else jet black. Grainy analog nightmare with slight motion trails. No text. Non-graphic fantasy horror, no blood, no wounds, no violence.
 
-## Tekstur versi 2.0
+## Version 2.0 textures
 
-ImageGen bawaan menghasilkan tiga lembar tekstur untuk permukaan 3D. Versi WebP tertanam di [assets/materials.js](assets/materials.js). Geometri model, rangka, dan pergerakan dibuat di JavaScript.
+Three ImageGen texture sheets are embedded as WebP in [assets/materials.js](assets/materials.js). JavaScript builds the geometry, skeletons and movement.
 
-### Wajah `faces`
+### Faces `faces`
 
 Game asset, square texture sheet of FOUR terrifying lifelike fictional undead monster head portraits arranged edge to edge in a strict even 2 by 2 grid. Each quadrant is an independent square. No frames or spaces between cells. EXACT FRONT VIEW, straight-on, each looking directly at lens. One huge head per cell, identical head pose, consistent scale, symmetrical position, center the nose on each cell center. Tight cropped portraits of adult Indonesian supernatural infected. Heads fill the frame FROM TOP OF SKULL TO CHIN, no neck, no shoulders, no background except black behind ears. The entire chin and forehead must be visible. Faces have extremely detailed wet waxy textured pallid grey skin with black branching veins and fissures, sunken cheeks, creased foreheads, unnatural milky white glowing eyes in deep dark hollow sockets, feral expression, frightening grimacing open mouths revealing distinct jagged weathered fangs against blackness. Top left: thin older gaunt male balding with tense snarling face. Top right: uncanny young adult woman with wet dark hair, elongated open screaming mouth. Bottom left: heavily built male, powerful jaw, furious expression, cloudy amber eyes, rough stony black-gray skin. Bottom right: an inhuman bald mutant with gray-blue skin and delicate ridges of ivory fungal growth along brows and temples, menacing luminous golden eyes and enormous gaping fanged mouth. Photoreal cinematic practical horror prosthetics for game texturing, evenly lit diffuse neutral white soft lighting from front with ambient occlusion, matte. Highly detailed facial anatomy. No injuries, no blood, no violence, no text, no logos, no body parts except the faces.
 
-### Seragam dan kulit `cloth`
+### Uniforms and skin `cloth`
 
 Game asset texture atlas, square image with 4 exactly equal squares in a 2 by 2 grid, full bleed and no borders or space. Highly realistic surface scans. Top left quadrant: front view of a filthy, badly distressed light khaki short-sleeved button-up uniform shirt with collar, chest pocket, torn holes, streaks of black oily grime, dark rust red stains, many tiny fabric creases, no logos. Shirt alone laid out completely flat, precisely symmetrical, fills square with buttons running straight down center, shoulder to waist, no human or neck. Top right: same composition but a torn faded blue-gray paramedic shirt with a single small red rescue cross on the left chest, soaked with black grime, dirty aged wrinkled fabric. Bottom LEFT quadrant: seamless closeup of distressed charcoal military green canvas cloth, worn creases and folds, visible fine fibers, grunge. Bottom RIGHT quadrant: extremely detailed seamless texture of supernatural petrified zombie skin, ashen beige sickly toned with black branching capillaries, leathery veins, dirty mottled pores, creepy cracks like ancient stone. No body parts, just an organic tileable texture swatch. Even neutral diffuse ambient lighting throughout. No letters, no signage, no watermarks, no other objects.
 
-### Fasad dan jalan `street`
+### Facades and street `street`
 
 Square 2x2 four texture atlas, high fidelity realistic videogame material scans for post-apocalyptic Jakarta. Four exactly equal adjacent squares with no padding. No perspective, squarely orthographic, perfectly front-facing, albedo with grime and baked ambient occlusion. Top left: Indonesian aging ruko 4-storey concrete upper facade tightly cropped, dirty concrete beige cracks, rain water streaks, repetitive old dark square windows, rusty AC units, hanging wires, a few windows dimly lit amber, no ground or sky. Top right: contemporary blue-gray high rise glass office tower repetitive grid of many grimy windows viewed straight on, random small dimly lit warm rooms, dark teal reflections, edge to edge windows. Bottom left: corner store facade viewed straight on with one rusted closed rolling metal shutter, worn paper posters, hanging thin cables, electrical box, grime, stained wall columns at edges, dark. No roof, sign or road. Bottom right: tileable seamless top down scan of dark wet asphalt road with grit, irregular wet patches, wear, grit and cracks, no paint or lines. Muted realistic film colors. No people, text, frames or margins. Each tile fills its entire square.
 

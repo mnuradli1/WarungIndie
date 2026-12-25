@@ -28,7 +28,7 @@ const storyStages = [
     destination: "Gambir Station",
     why: "Sari’s voice tells you to come to platform two alone. The second transmitter can trace the call.",
     action:
-      "Find the transmitter outside Gambir Station. Stay in the gold circle for 16 seconds to lock onto the signal.",
+      "Compare receivers A and B outside Gambir Station. Listen for the family knock code, then choose which signal to trust.",
   },
   {
     act: 2,
@@ -55,7 +55,7 @@ const storyStages = [
     destination: "City Archives, Kota Tua",
     why: "A recording of the first patient may reveal where the voice hunting Sari came from.",
     action:
-      "Enter the City Archives and find the green screen in the center. Stay within 5 m of the server for 10 seconds to copy the recording.",
+      "Enter the City Archives and find the green screen in the center. Stay within 5 m of the server for 10 seconds to copy the recording. Gunfire interrupts the transfer.",
   },
   {
     act: 2,
@@ -73,7 +73,7 @@ const storyStages = [
     destination: "Harmoni",
     why: "One last transmitter will let you guide Sari without giving away her position over the radio.",
     action:
-      "Hold the circle at Harmoni for 20 seconds. When the signal splits, disconnect the panel with three stripes. Keep Sari’s two-knock channel open.",
+      "Approach the transmitter. Cut the false channel at the striped panel, then take the live line back to the mast.",
   },
   {
     act: 3,
@@ -143,8 +143,12 @@ function storyOrder() {
     if (panel !== 0) return "Reach the 2-stripe panel";
     return mobile ? "Tap Connect · 2-stripe" : "G · Connect 2-stripe panel";
   }
+  if (i === 2) return receiverOrder();
+  if (i === 7) return g.restored ? "Return to the mast" : "Reach the Harmoni mast";
+  if (i === 5 && g.zone && d < 5 && g.archiveJam > 0) return "Feedback · stop firing";
   if (dest.boss) {
-    if (!g.boss) return ["", "", "", "Find the Broodmother", "Find the Screamer", "Find the Butcher"][dest.boss];
+    if (!g.boss)
+      return ["", "", "", "Find the Broodmother", "Find the Screamer", "Find the Butcher"][dest.boss];
     if (g.boss.warning > 0) {
       if (dest.boss === 4) return "Shoot the Screamer now";
       if (dest.boss === 5) return "Leave the red circle";

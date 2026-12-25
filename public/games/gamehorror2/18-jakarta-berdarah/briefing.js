@@ -51,7 +51,8 @@ function briefing(mode) {
     i > 0
       ? '<details class="archive"><summary>' +
         i +
-        (i === 1 ? " mission complete" : " missions complete") + "</summary>" +
+        (i === 1 ? " mission complete" : " missions complete") +
+        "</summary>" +
         storyStages
           .slice(0, i)
           .reverse()
@@ -72,7 +73,8 @@ function briefing(mode) {
             : sideGoal()?.name || sideGoal()?.room || "City lead") +
         "</p>"
       : "";
-  const plot = live && g.relay ? (g.relay.split ? "3-stripe panel" : "2-stripe panel") : entry.destination;
+  const plot =
+    live && g.relay ? (g.relay.split ? "3-stripe panel" : "2-stripe panel") : entry.destination;
   const legend = live && g.boss ? bossName[g.boss.type] : plot;
   const card =
     '<div class="storySheet">' +
@@ -310,7 +312,20 @@ function drawPlan(from, to, route) {
 // Show real remaining work rather than repeating the arrival instructions after a relay trips.
 function storyChecklist(entry, target) {
   const steps = [];
-  if (target.hold || (target.exit && g.convoy)) {
+  if (g.stage === 2) {
+    for (const [i, p] of receivers.entries())
+      steps.push([
+        g.field.heard & (1 << i),
+        "Monitor receiver " + p.name + (i ? " east" : " west") + " of the mast",
+      ]);
+    steps.push([false, "Compare the knocks. Trust one channel."]);
+  } else if (g.stage === 7) {
+    steps.push(
+      [!!g.relay || g.restored, "Reach the mast"],
+      [g.restored, "Disconnect the copied channel"],
+      [false, "Bring the live signal back to the mast"],
+    );
+  } else if (target.hold || (target.exit && g.convoy)) {
     const duration = target.hold || 15;
     const server = !!target.room;
     const remain = Math.max(0, Math.ceil(duration - g.progress));
@@ -322,17 +337,20 @@ function storyChecklist(entry, target) {
           ? "Enter the circle under the helicopter"
           : "Enter the gold circle",
     ]);
-    if (g.stage === 0 || g.stage === 7) {
+    if (g.stage === 0) {
       const how = mobile ? "Tap " : "G · ";
       steps.push([
         !!g.restored,
-        (g.relay ? how : "When the signal drops, ") +
-          (g.stage === 0 ? "connect the 2-stripe panel" : "disconnect the 3-stripe panel"),
+        (g.relay ? how : "When the signal drops, ") + "connect the 2-stripe panel",
       ]);
     }
     steps.push([
       !remain,
-      (server ? "Defend the server" : target.exit ? "Wait for the ambulance" : "Defend the transmitter") +
+      (server
+        ? "Stay quiet near the server"
+        : target.exit
+          ? "Wait for the ambulance"
+          : "Defend the transmitter") +
         " · " +
         remain +
         " s left",

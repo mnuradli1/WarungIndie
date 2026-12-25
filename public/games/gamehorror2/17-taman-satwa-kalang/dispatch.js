@@ -238,7 +238,7 @@ function dispatchPhoto() {
     earn("twinPhoto");
     signalSet(2);
     notify(
-      "The real Sari · Open the route at the deer post. Mirror unlocked in Book → Radio 03.",
+      "The real Sari · Open the route at the deer post. Mirror unlocked in Log → Radio 03.",
       6,
     );
   };
@@ -282,10 +282,10 @@ function dispatchTick(dt) {
   radioHaunt();
   if (mode !== "play") return;
   if (silverNear())
-    $("hint").textContent = (mobile ? "ACT" : "[E]") + " · MIRROR 017";
+    $("hint").textContent = (mobile ? "USE" : "[E]") + " · MIRROR 017";
   const a = dispatchState();
   if (a.cache && distance(p, a.cache) < 2.8)
-    $("hint").textContent = (mobile ? "ACT" : "[E]") + " · OLD BAG";
+    $("hint").textContent = (mobile ? "USE" : "[E]") + " · OLD BAG";
   if (run.pin === "signal" && a.stage < 3) {
     const d = distance(p, signalGoal()[0]);
     if (d < 2.8)
@@ -293,8 +293,8 @@ function dispatchTick(dt) {
         a.stage === 1
           ? alignedSignal()
             ? (mobile ? "PHOTO" : "[F]") + " · TAKE PHOTO"
-            : (mobile ? "ACT" : "E") + " · FACE NORTH"
-          : (mobile ? "ACT" : "[E]") + " · " + signalAction();
+            : (mobile ? "USE" : "E") + " · FACE NORTH"
+          : (mobile ? "USE" : "[E]") + " · " + signalAction();
     if (a.stage === 1 && d < 9 && !a.whispered) {
       a.whispered = true;
       ambience.speak("sHelp", true);
@@ -312,7 +312,7 @@ function dispatchTick(dt) {
     !a.stage
   ) {
     a.invited = true;
-    notify("Sari • Is anyone there? Can you hear me?   Book → Radio 03", 6);
+    notify("Sari • Is anyone there? Can you hear me?   Log → Radio 03", 6);
     ambience.speak("sCall", true);
   }
 }
@@ -591,7 +591,7 @@ const bindActions = {
   KeyE: "Action",
   KeyF: "Photo",
   Space: "UV",
-  KeyJ: "Book",
+  KeyJ: "Log",
   KeyM: "Map",
   KeyB: "Bag",
   KeyR: "Radio",

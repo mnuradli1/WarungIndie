@@ -3,7 +3,7 @@
 const dread = (() => {
   const fieldNotes = [
     [
-      "The Mimic",
+      "The Empty Uniform",
       "An empty keeper’s uniform. Stay away from voices calling from the foliage. Back up or use UV.",
     ],
     [
@@ -15,7 +15,7 @@ const dread = (() => {
       "Scavenges from the dead. Photograph its lantern to recover a bandage.",
     ],
     [
-      "The Mother",
+      "The Brood Guard",
       "Guards her young. Stay six meters away. She charges if you approach her calf.",
     ],
     [
@@ -1496,7 +1496,7 @@ const dread = (() => {
     } else if (!hidden) investigating = false;
     locomotion();
     if (!elevated()) distort();
-    director.tick(dt, moving, !visit && grace <= 0 && alarmFree(), prior);
+    director.tick(dt, moving, !visit && !memory17.quiet && grace <= 0 && alarmFree(), prior);
     const forced = director.encounter();
     if (elevated() && visit && !director.underground(visit.type)) leave();
     // Frequent UV use teaches the roaming hunter to shield its eyes once per three shots.
@@ -1524,6 +1524,7 @@ const dread = (() => {
       startVisit(forced);
     else if (
       time >= next &&
+      !memory17.quiet &&
       !director.echo &&
       !elevated() &&
       director.night() !== -2 &&

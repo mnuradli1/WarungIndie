@@ -106,6 +106,10 @@ function closest(list) {
   );
 }
 function objective() {
+  if (!bossActive()) {
+    if(run.pin==="scan17" && !run.imprint?.verdict)return [surgery,evidence?"Examine plates":"Clinic archive"];
+    if(run.pin==="trials" && trialGoal())return trialGoal();
+  }
   if (run.pin === "silver" && !bossActive())
     return [closest(silverSites), "Mirror 017"];
   if (run.pin === "trace9" && run.dispatch?.cache && !bossActive())
@@ -220,7 +224,7 @@ function storyTick(dt, dist) {
   let site = near(northSites, 3.6);
   if (site)
     $("hint").textContent =
-      (mobile ? "ACT" : "[ E ]") + " " + site.name.toUpperCase();
+      (mobile ? "USE" : "[ E ]") + " " + site.name.toUpperCase();
   let danger =
     !hidden &&
     ((dist < 15 && stun <= 0) ||
@@ -327,6 +331,7 @@ function photograph() {
     ink.fillStyle = "#ffba58";
     ink.fillText("ID 017 / " + digit, 12, 20);
   }
+  expose17(c);
   run.photos.set(b.id, { img: c.toDataURL("image/jpeg", 0.68), digit });
   sfx("click");
   animateHand();
@@ -334,7 +339,7 @@ function photograph() {
     b.title +
       " · " +
       (digit ? "Collar digit  " + digit : "Photo saved.") +
-      "  Open Book → Notes.",
+      "  Log → Second shadow.",
   );
   if (run.photos.size === 3) earn("photo");
 }
@@ -682,6 +687,8 @@ function journal(tab = 0, homeOnly = false) {
       : [
           ...(tab === 0
             ? [
+                ["FIELD STATIONS",()=>trialJournal(()=>journal())],
+                ["SECOND SHADOW",imprintLog],
                 ["RADIO 03", dispatchBook],
                 ["7 LOOKOUTS", () => wingsMenu()],
               ]
@@ -741,7 +748,7 @@ function storyAct() {
     effect(radioFX);
     fright(2, 0.55);
     notify(
-      "“This is Keeper 18. Photograph the three witnesses before they forget your face.”  •  New mission in Book",
+      "“This is Keeper 18. Photograph the three witnesses before they forget your face.”  •  New mission in Log",
       6,
     );
   } else if (s.id === "radio") {
@@ -809,6 +816,7 @@ function chooseExit() {
   if (campaignExit()) return;
   const open = {
     escape: true,
+    ...imprintEndings(),
     relay: run.loop,
     proof: evidence,
     sister: run.rescue,
@@ -823,6 +831,8 @@ function chooseExit() {
     .map((k) => [
       endings[k][1],
       () => {
+        memory17.record();
+        if(k==="lastVisitor")earn("last17");
         earn(k);
         if (!run.deaths) earn("clean");
         if (
@@ -841,7 +851,7 @@ function chooseExit() {
       actions.length +
       " of " +
       Object.keys(endings).length +
-      " choices unlocked. Choosing an ending ends your shift. You can still go back to finish missions in your Book.</p>",
+      " choices unlocked. Choosing an ending ends your shift. You can still go back to finish missions in your log.</p>",
     [...actions, ["BACK", resume]],
   );
 }
@@ -992,15 +1002,9 @@ const cuts = {
 };
 let film;
 let doubles = [];
-function makeDoubles() {
-  return [0, 1, 2].map(() => {
-    let o = lurker.clone();
-    o.visible = false;
-    scene.add(o);
-    return o;
-  });
-}
+function makeDoubles() { return depotCast(); }
 function beginFilm(id) {
+  memory17.render(true);
   keeperEffects(clock, true);
   tanksFrame(0, true);
   wildlifeFrame(0, true);
@@ -1145,8 +1149,8 @@ function filmTick(dt) {
     doubles.forEach((o, i) => {
       o.visible = true;
       o.position.set(5 + (i - 1) * 1.55, 0, -148);
-      let wave = Math.sin(film.t * 4) * 0.66;
-      o.children[0].rotation.set(
+      let wave = Math.sin(film.t * 4) * (reduce ? .25 : .41);
+      o.getObjectByName("visitor-head").rotation.set(
         i === run.sister ? wave : 0,
         i === run.sister ? 0 : wave,
         0,
@@ -1176,6 +1180,11 @@ function filmTick(dt) {
     livingFrame(clock, true);
     instinctsFrame(clock, true);
   }
+  predatorsRender(clock);
+  trialRender(clock);
+  openingFrame(clock);
+  imprintFilm(name);
+  verge17();
   renderer.render(scene, cam);
 }
 

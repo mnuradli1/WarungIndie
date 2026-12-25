@@ -1,212 +1,350 @@
 "use strict";
-// Gloved hands built along joint centres in local arm space.
+// All silhouettes here are in metres. +Z points back along the flashlight.
+// The handle is 40 mm in diameter. Finger centres sit a pad's width outside it.
 const fieldHands = (() => {
-  const cloth = surface(0x263332, 0x242624, 0.001),
-    seam = surface(0xc7a472, 0x312817, 0.0004),
-    strap = surface(0x211c19, 0x31302e, 0.0008),
-    pad = surface(0x4c3730, 0x3b2924, 0.001),
-    skin = surface(0xa86950, 0x291c18, 0.00032),
-    nail = surface(0xbc876d, 0x442b25, 0.0002);
-  let lookUntil = 0,
-    inspect = 0;
-  const left = groupIn(cam),
+  const cloth = surface(0x35423f, 0x282321, 0.00036),
+    seam = surface(0xb69260, 0x342b22, 0.00019),
+    strap = surface(0x1f1c19, 0x423935, 0.00036),
+    pad = surface(0x503f35, 0x38271e, 0.00032),
+    skin = surface(0xb47858, 0x352722, 0.00016),
+    nail = surface(0xc08e78, 0x534037, 0.00005),
+    crease = surface(0x723d2a, 0x18110d, 0.00012);
+  const g = instrument,
+    left = groupIn(cam),
     fingers = [],
-    wrist = groupIn(left, -0.012, 0.009, 0.044);
-  const joint = (g, m, points, r) =>
-    sinew(g, m, points, r, Math.max(6, points.length * 3), 9);
-  const dot = (g, m, x, y, z, r) => mass(g, m, x, y, z, r, r, r);
-  function sleeve(g, v) {
-    const at = (u) => [
-      v * (0.025 + u * 0.071),
-      -0.054 - 0.106 * u,
-      0.102 + u * 0.28,
+    tips = [],
+    ends = [];
+  const wrist = groupIn(left, -0.003, 0.002, 0.035);
+  let lookUntil = 0,
+    inspect = 0,
+    pressAt = -5,
+    wall = 0,
+    lastPose = 0;
+  // Small caps occupy only a few pixels. Share a compact indexed surface.
+  const capGeo = new T.SphereGeometry(1, 12, 8);
+  function mass(parent, m, x, y, z, a, b, c, roll = 0) {
+    const cap = piece(parent, m, capGeo);
+    cap.position.set(x, y, z);
+    cap.scale.set(a, b, c);
+    cap.rotation.z = roll;
+    return cap;
+  }
+  // Smooth continuous cross sections from forearm through metacarpals.
+  function loft(parent, mat, rows, n = 16) {
+    const pts = [],
+      uv = [],
+      idx = [];
+    rows.forEach(([x, y, z, a, b, tilt = 0], j) => {
+      for (let i = 0; i < n; i++) {
+        const t = (2 * pi * i) / n,
+          dx = a * Math.cos(t),
+          dy = b * Math.sin(t);
+        pts.push(
+          x + dx * Math.cos(tilt) - dy * Math.sin(tilt),
+          y + dy * Math.cos(tilt) + dx * Math.sin(tilt),
+          z,
+        );
+        uv.push(i / n, j / (rows.length - 1));
+        if (j) {
+          let v = j * n + i,
+            w = j * n + ((i + 1) % n);
+          idx.push(v - n, w - n, v, w - n, w, v);
+        }
+      }
+    });
+    const geo = new T.BufferGeometry();
+    geo.setAttribute("position", new T.Float32BufferAttribute(pts, 3));
+    geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    piece(parent, mat, geo);
+  }
+  const line = (parent, mat, pts, rs) =>
+    sinew(parent, mat, pts, rs, Math.max(8, pts.length * 3), 10);
+  function sleeve(parent, x, y, z, side) {
+    const row = (u, r) => [
+      x + side * u * 0.32,
+      y - u * 0.33,
+      z + u,
+      r * 1.14,
+      r,
     ];
-    joint(
-      g,
+    loft(
+      parent,
       cloth,
-      [at(-0.05), at(0.12), at(0.48), at(1)],
-      [0.051, 0.06, 0.066, 0.083],
+      [
+        [0, 0.028],
+        [0.008, 0.034],
+        [0.018, 0.033],
+        [0.031, 0.037],
+        [0.066, 0.041],
+        [0.074, 0.036],
+        [0.087, 0.045],
+        [0.129, 0.049],
+        [0.143, 0.043],
+        [0.18, 0.051],
+        [0.36, 0.062],
+      ].map(([u, r]) => row(u, r)),
     );
-    for (let i = 0; i < 4; i++) {
-      let u = i * 0.056;
-      joint(
-        g,
-        [strap, cloth, seam, cloth][i],
-        [at(u), at(u + 0.024), at(u + 0.046)],
-        [0.059, 0.062, 0.059],
-      );
-    }
+    loft(parent, strap, [
+      row(0.003, 0.034),
+      row(0.005, 0.036),
+      row(0.023, 0.036),
+      row(0.025, 0.033),
+    ]);
+    loft(parent, seam, [row(0.018, 0.0362), row(0.019, 0.0362)]);
   }
-  // Right hand. Four fingers wrap under the barrel and the thumb rests next to the switch.
-  const g = instrument;
-  const thumb = groupIn(g, 0.069, 0.002, 0.104),
-    thumbSkin = groupIn(thumb, -0.069, -0.002, -0.104);
-  const tips = [];
-  sleeve(g, 1);
-  mass(g, pad, 0.046, -0.018, 0.076, 0.044, 0.061, 0.073);
-  joint(
+  // The thumb opposes the curled fingers. Its metacarpal joins the radial
+  // side of the palm and its distal pad reaches the recessed switch.
+  sleeve(g, 0.043, -0.024, 0.105, 1);
+  loft(g, skin, [
+    [0.034, -0.009, -0.005, 0.002, 0.004],
+    [0.035, -0.009, 0.002, 0.014, 0.022],
+    [0.037, -0.007, 0.019, 0.017, 0.032],
+    [0.037, -0.004, 0.042, 0.018, 0.035],
+    [0.038, -0.003, 0.059, 0.019, 0.034],
+    [0.039, -0.007, 0.077, 0.019, 0.031],
+    [0.041, -0.015, 0.093, 0.021, 0.024],
+    [0.043, -0.024, 0.113, 0.029, 0.021],
+    [0.046, -0.029, 0.127, 0.025, 0.018],
+  ]);
+  loft(g, pad, [
+    [0.036, -0.018, 0.003, 0.015, 0.016],
+    [0.04, -0.015, 0.026, 0.019, 0.025],
+    [0.041, -0.012, 0.054, 0.019, 0.026],
+    [0.042, -0.013, 0.077, 0.021, 0.024],
+    [0.043, -0.021, 0.102, 0.028, 0.022],
+    [0.046, -0.025, 0.121, 0.032, 0.025],
+  ]);
+  // The hypothenar pad bridges the little finger to the ulna.
+  line(
     g,
-    strap,
+    skin,
     [
-      [0.026, -0.054, 0.133],
-      [0.037, -0.038, 0.101],
-      [0.048, -0.005, 0.035],
+      [0.008, -0.027, 0.058],
+      [0.014, -0.027, 0.073],
+      [0.029, -0.021, 0.089],
+      [0.041, -0.024, 0.109],
     ],
-    [0.052, 0.055, 0.037],
+    [0.01, 0.014, 0.019, 0.023],
   );
-  for (let i = 0; i < 4; i++) {
-    const z = 0.024 + 0.028 * i,
-      r = 0.0146 - i * 0.00063;
-    joint(
-      g,
-      pad,
-      [
-        [0.048, -0.02, z],
-        [0.018, -0.048, z],
-        [-0.029, -0.042, z],
-        [-0.051, -0.016, z],
-      ],
-      [r * 1.18, r * 1.15, r, r],
-    );
-    joint(
-      g,
-      skin,
-      [
-        [-0.048, -0.023, z],
-        [-0.053, 0.004, z],
-        [-0.041, 0.027, z],
-        [-0.028, 0.034, z],
-      ],
-      [r, r * 0.97, r * 0.86, r * 0.72],
-    );
-    dot(g, skin, -0.029, 0.034, z, r * 0.73);
-    mass(g, nail, -0.036, 0.042, z, 0.009, 0.0022, 0.007, -0.53);
-  }
-  joint(
+  const thumb = groupIn(g, 0.037, 0.007, 0.077),
+    thumbSkin = groupIn(thumb, -0.037, -0.007, -0.077);
+  line(
     thumbSkin,
     skin,
     [
-      [0.069, 0.002, 0.104],
-      [0.062, 0.035, 0.078],
-      [0.034, 0.056, 0.051],
-      [0.003, 0.06, 0.031],
+      [0.045, -0.012, 0.094],
+      [0.039, 0.011, 0.077],
+      [0.031, 0.026, 0.061],
+      [0.021, 0.033, 0.044],
+      [0.011, 0.036, 0.034],
+      [0.003, 0.035, 0.018],
+      [0.002, 0.034, 0.011],
     ],
-    [0.024, 0.021, 0.017, 0.014],
+    [0.017, 0.019, 0.016, 0.0135, 0.012, 0.011, 0.004],
   );
-  dot(thumbSkin, skin, 0.004, 0.06, 0.032, 0.014);
-  mass(thumbSkin, nail, 0.007, 0.072, 0.035, 0.011, 0.003, 0.009, -0.22);
-  joint(
-    g,
-    seam,
-    [
-      [0.065, 0.018, 0.115],
-      [0.056, 0.024, 0.096],
-      [0.052, 0.024, 0.083],
-    ],
-    [0.002, 0.002, 0.002],
-  );
-  // Free hand. Independent first knuckles curl when sprinting, reaching or bracing after UV.
-  sleeve(left, -1);
-  joint(
-    left,
-    cloth,
-    [
-      [-0.025, -0.056, 0.117],
-      [-0.012, -0.027, 0.046],
-      [0, -0.011, -0.002],
-      [0.006, 0, -0.052],
-    ],
-    [0.043, 0.037, 0.04, 0.026],
-  );
-  mass(left, pad, 0, -0.006, -0.032, 0.057, 0.029, 0.059);
-  mass(left, strap, -0.004, 0.012, -0.038, 0.049, 0.021, 0.044);
-  for (let i = 0; i < 4; i++) {
-    const x = (i - 1.5) * 0.025,
-      L = [0.07, 0.09, 0.1, 0.091][i],
-      r = i === 0 ? 0.0105 : 0.012;
-    const f = groupIn(left, x, 0.002, -0.061 + Math.abs(i - 2) * 0.004);
-    fingers.push(f);
-    joint(
-      f,
-      pad,
+  const tn = mass(thumbSkin, nail, 0.0035, 0.045, 0.021, 0.0073, 0.0012, 0.008);
+  tn.rotation.y = 0.47;
+  for (const q of [0, 0.0028]) {
+    line(
+      thumbSkin,
+      crease,
       [
-        [0, 0, 0.018],
-        [0, 0.005, 0],
-        [0, 0.005, -0.021],
+        [0.006, 0.044, 0.04 + q],
+        [0.015, 0.048, 0.036 + q],
+        [0.023, 0.042, 0.032 + q],
       ],
-      [r * 1.28, r * 1.24, r * 1.12],
-    );
-    const middle = groupIn(f, 0, 0.004, -0.47 * L);
-    const distal = groupIn(middle, 0, -0.004, 0.47 * L);
-    tips.push(middle);
-    joint(
-      f,
-      skin,
-      [
-        [0, 0.004, -0.018],
-        [0, 0.005, -0.34 * L],
-        [0, 0.004, -0.47 * L],
-      ],
-      [r, r * 0.97, r * 0.92],
-    );
-    joint(
-      distal,
-      skin,
-      [
-        [0, 0.004, -0.42 * L],
-        [0, 0.004, -0.47 * L],
-        [0, -0.007, -0.77 * L],
-        [0, -0.021, -L],
-      ],
-      [r, r * 0.96, r * 0.89, r * 0.72],
-    );
-    dot(distal, skin, 0, -0.021, -L, r * 0.73);
-    let n = mass(distal, nail, 0, -0.011, -L + 0.005, 0.006, 0.002, 0.009);
-    n.rotation.x = -0.49;
-    for (let k = 0; k < 2; k++)
-      mass(
-        f,
-        pad,
-        0,
-        0.014 - k * 0.0006,
-        -L * 0.48 - k * 0.0038,
-        0.008,
-        0.001,
-        0.001,
-      );
-    joint(
-      left,
-      seam,
-      [
-        [x * 0.56, 0.026, -0.025],
-        [x * 0.75, 0.032, -0.04],
-        [x, 0.021, -0.057],
-      ],
-      [0.0012, 0.0011, 0.0009],
+      [0.0001, 0.00048, 0.0001],
     );
   }
-  joint(
-    left,
-    pad,
-    [
-      [0.018, -0.018, 0.008],
-      [0.042, -0.014, -0.018],
-      [0.061, -0.004, -0.035],
-    ],
-    [0.029, 0.021, 0.016],
-  );
-  joint(
+  for (let i = 0; i < 4; i++) {
+    const r = [0.0107, 0.0108, 0.0097, 0.0084][i],
+      z = [0.004, 0.026, 0.047, 0.066][i],
+      l = [0.012, 0.016, 0.014, 0.008][i];
+    // A curved distal phalanx with a continuous nail bed, not a ball cap.
+    // Keep the pad against the 20 mm radius grip along its entire arc.
+    const length = l + 0.011;
+    const sections = [
+      [0.035, -0.017, 0.005, 1.14],
+      [0.018, -0.029, 0.002, 1.06],
+      [0.003, -0.031, 0, 1],
+      [-0.01, -0.029, -0.003, 1.02],
+      [-0.02, -0.022, -0.004, 1.04],
+      [-0.027, -0.014, -0.005, 0.99],
+      [-0.03, -0.006, -0.005, 0.94],
+      [-0.03, length * 0.48 - 0.011, -0.004, 0.91],
+      [-0.029, length * 0.75 - 0.011, -0.003, 0.95],
+      [-0.027, l - 0.001, -0.002, 0.92],
+      [-0.026, l + 0.002, -0.002, 0.83],
+      [-0.025, l + 0.004, -0.002, 0.66],
+      [-0.024, l + 0.0055, -0.002, 0.44],
+      [-0.023, l + 0.006, -0.002, 0.035],
+    ];
+    const fingerGeo = new T.BufferGeometry(),
+      v = [],
+      uvs = [],
+      idx = [];
+    sections.forEach(([cx, cy, dz, width], j) => {
+      const prev = sections[Math.max(0, j - 1)],
+        next = sections[Math.min(j + 1, sections.length - 1)];
+      const a = Math.atan2(next[1] - prev[1], next[0] - prev[0]);
+      for (let k = 0; k < 14; k++) {
+        let theta = (2 * pi * k) / 14,
+          offset = Math.cos(theta) * width * r;
+        v.push(
+          cx + Math.sin(a) * offset,
+          cy - Math.cos(a) * offset,
+          z + dz + r * width * Math.sin(theta),
+        );
+        uvs.push(k / 14, j / sections.length);
+        const n = j * 14 + k,
+          m = j * 14 + ((k + 1) % 14);
+        if (j) idx.push(n - 14, m - 14, n, m - 14, m, n);
+      }
+    });
+    fingerGeo.setAttribute("position", new T.Float32BufferAttribute(v, 3));
+    fingerGeo.setAttribute("uv", new T.Float32BufferAttribute(uvs, 2));
+    fingerGeo.setIndex(idx);
+    fingerGeo.computeVertexNormals();
+    piece(g, skin, fingerGeo);
+    const n = mass(
+      g,
+      nail,
+      -0.0285 - r * 0.875,
+      l - 0.0035,
+      z - 0.003,
+      0.00135,
+      r * 0.59,
+      r * 0.6,
+    );
+    n.rotation.z = -0.24;
+    line(
+      g,
+      crease,
+      [
+        [-0.032, -0.02, z - 0.009],
+        [-0.037, -0.016, z - 0.006],
+        [-0.038, -0.012, z + 0.001],
+      ],
+      [0.0001, 0.00045, 0.0001],
+    );
+  }
+  // Left palm with a shallow transverse arch. Each finger has three pivots.
+  sleeve(left, 0, -0.008, 0.061, -1);
+  loft(left, skin, [
+    [0.003, -0.007, -0.083, 0.026, 0.004],
+    [0.002, -0.004, -0.073, 0.041, 0.013],
+    [0.001, -0.002, -0.061, 0.044, 0.016],
+    [0.001, -0.003, -0.036, 0.043, 0.02],
+    [0.005, -0.005, -0.015, 0.041, 0.021],
+    [0.004, -0.005, 0.006, 0.035, 0.019],
+    [0, -0.005, 0.029, 0.032, 0.019],
+    [-0.002, -0.008, 0.078, 0.033, 0.024],
+  ]);
+  for (let i = 0; i < 4; i++) {
+    const x = [-0.03, -0.011, 0.009, 0.029][i],
+      z = [-0.056, -0.069, -0.075, -0.071][i],
+      l = [0.06, 0.079, 0.086, 0.078][i],
+      r = [0.0081, 0.0093, 0.0099, 0.0097][i];
+    const f = groupIn(left, x, -0.002, z);
+    const middle = groupIn(f, 0, 0, -l * 0.47),
+      end = groupIn(middle, 0, 0, -l * 0.3);
+    fingers.push(f);
+    tips.push(middle);
+    ends.push(end);
+    // Tendon ridges taper into the wrist. Slight knuckle flares retain the
+    // joint silhouettes when the fingers flex or spread apart.
+    line(
+      left,
+      skin,
+      [
+        [x, 0, z],
+        [x * 0.81, 0.006, z * 0.63],
+        [x * 0.46, 0.011, -0.009],
+      ],
+      [r * 1.24, r * 0.92, 0.003],
+    );
+    for (const [parent, span, rad] of [
+      [f, l * 0.47, r],
+      [middle, l * 0.3, r * 0.91],
+      [end, l * 0.23, r * 0.82],
+    ]) {
+      loft(
+        parent,
+        skin,
+        [
+          [0, 0, -span, rad * 0.48, rad * 0.46],
+          [0, 0, -span * 0.86, rad * 0.87, rad * 0.86],
+          [0, 0, -span * 0.56, rad * 0.91, rad * 0.95],
+          [0, 0, -span * 0.13, rad, rad],
+          [0, 0, 0.002, rad * 1.04, rad],
+          [0, 0, rad * 0.84, rad * 0.65, rad * 0.76],
+        ],
+        12,
+      );
+    }
+    mass(end, skin, 0, -r * 0.13, -l * 0.19, r * 0.7, r * 0.65, r * 0.74);
+    mass(end, nail, 0, r * 0.68, -l * 0.138, r * 0.56, 0.0013, r * 0.75);
+    for (const q of [0, 0.002])
+      line(
+        middle,
+        crease,
+        [
+          [-0.005, 0.006, -0.003 - q],
+          [0, r * 0.91, -0.004 - q],
+          [0.005, 0.006, -0.003 - q],
+        ],
+        [0.0001, 0.00042, 0.00012],
+      );
+  }
+  line(
     left,
     skin,
     [
-      [0.056, -0.005, -0.031],
-      [0.077, 0.004, -0.058],
-      [0.078, 0.006, -0.08],
+      [0.019, -0.006, 0.003],
+      [0.033, -0.013, -0.023],
+      [0.048, -0.014, -0.035],
+      [0.059, -0.018, -0.048],
+      [0.064, -0.023, -0.062],
+      [0.064, -0.027, -0.072],
     ],
-    [0.016, 0.014, 0.011],
+    [0.019, 0.018, 0.014, 0.012, 0.011, 0.006],
   );
-  dot(left, skin, 0.078, 0.006, -0.08, 0.011);
-  mass(left, nail, 0.076, 0.015, -0.074, 0.007, 0.002, 0.011);
+  mass(left, skin, 0.064, -0.026, -0.069, 0.009, 0.009, 0.011);
+  mass(left, nail, 0.07, -0.02, -0.067, 0.005, 0.002, 0.009, -0.72);
+  loft(left, strap, [
+    [0, -0.005, 0.017, 0.033, 0.022],
+    [0, -0.005, 0.019, 0.035, 0.024],
+    [0, -0.007, 0.049, 0.036, 0.025],
+    [0, -0.007, 0.051, 0.034, 0.021],
+  ]);
+
+  // Old suture on the back of the left hand. Ratri recognizes it on Tape 03.
+  line(
+    left,
+    crease,
+    [
+      [0.009, 0.014, -0.011],
+      [0.012, 0.016, -0.023],
+      [0.008, 0.0168, -0.037],
+      [0.014, 0.015, -0.047],
+    ],
+    [0.00014, 0.00063, 0.00068, 0.0001],
+  );
+  for (let i = 0; i < 4; i++) {
+    const z = -0.023 - i * 0.005;
+    line(
+      left,
+      crease,
+      [
+        [0.005, 0.015, z],
+        [0.01, 0.017, z - 0.001],
+        [0.015, 0.015, z],
+      ],
+      [0.0001, 0.00036, 0.0001],
+    );
+  }
   const face = texture(128, 128, (c) => {
     c.fillStyle = "#0b201f";
     c.fillRect(0, 0, 128, 128);
@@ -222,9 +360,11 @@ const fieldHands = (() => {
     c.font = "bold 23px monospace";
     c.textAlign = "center";
     c.fillText("17", 64, 99);
+    c.font = "bold 17px monospace";
+    c.fillText("N", 64, 35);
   });
-  wrist.rotation.x = 0.53;
-  mass(wrist, strap, 0, -0.026, 0, 0.057, 0.049, 0.031);
+  wrist.scale.setScalar(0.73);
+
   function watch(r, y, m) {
     let a = piece(wrist, m, new T.CylinderGeometry(r, r, 0.008, 24));
     a.position.y = y;
@@ -247,31 +387,12 @@ const fieldHands = (() => {
     new T.MeshBasicMaterial({ color: 0x89f8c8 }),
     new T.RingGeometry(0.022, 0.025, 26),
   );
-  cellRing.position.z = 0.154;
-  for (const [r, z, m] of [
-    [0.043, 0.148, strap],
-    [0.034, 0.15, cloth],
-    [0.016, 0.152, strap],
-  ]) {
-    let cap = piece(g, m, new T.CylinderGeometry(r, r, 0.005, 24));
-    cap.rotation.x = pi / 2;
-    cap.position.z = z;
-  }
-  mass(left, pad, 0.01, -0.012, 0.004, 0.043, 0.03, 0.048);
-  // Leather fan folds and a brass keeper on the watch strap.
-  for (let i = 0; i < 4; i++) {
-    const z = 0.015 + 0.008 * i;
-    joint(
-      left,
-      strap,
-      [
-        [-0.042, 0.008, z],
-        [-0.024, 0.02, z - 0.01],
-        [0.018, 0.015, z - 0.005],
-      ],
-      [0.0014, 0.0021, 0.0013],
-    );
-  }
+  cellRing.scale.setScalar(0.61);
+  cellRing.position.z = 0.104;
+  barrel(0.094, 0.022, 0.011, strap);
+  barrel(0.1, 0.019, 0.006, blackSteel);
+  barrel(0.103, 0.009, 0.004, strap);
+  for (const f of [...tips, ...ends]) compact(f);
   compact(thumbSkin);
   compact(left);
   compact(g);
@@ -283,19 +404,22 @@ const fieldHands = (() => {
       o.castShadow = false;
       o.receiveShadow = false;
       if (o.material.specular) {
+        const flesh = o.material === skin || o.material === nail;
         const m = (o.material = o.material.clone());
-        m.emissive.copy(m.color).multiplyScalar(0.16);
-        m.specular.multiplyScalar(0.18);
+
+        m.specular.multiplyScalar(flesh ? 0.08 : 0.17);
+        m.emissive.copy(m.color).multiplyScalar(flesh ? 0.21 : 0.12);
         m.onBeforeCompile = (s) =>
           (s.fragmentShader = s.fragmentShader.replace(
             "#include <opaque_fragment>",
-            "outgoingLight=outgoingLight/(1.0+1.45*outgoingLight+min(100.0,2.1*length(outgoingLight)));\n#include <opaque_fragment>",
+            "outgoingLight=outgoingLight/(1.0+2.8*length(outgoingLight)); outgoingLight=mix(outgoingLight,diffuseColor.rgb*.38,clamp(length(outgoingLight)*2.6,0.,.86)); outgoingLight*=.32+.52*max(0.,dot(normal,vec3(-.48,.79,.35)))+.18*pow(1.-abs(normal.z),3.);\n#include <opaque_fragment>",
           ));
       }
     });
+  const watchRotation = new T.Quaternion();
   const raised = new T.Quaternion().setFromAxisAngle(
     new T.Vector3(1, 0, 0),
-    1.46,
+    1.11,
   );
   left.visible = false;
   function pose(t, h, w, s, stride) {
@@ -312,15 +436,29 @@ const fieldHands = (() => {
       run.bag.cell < 18 ? 0xff4012 : cool > 0 ? 0xe7a344 : 0x7ed7ad,
     );
     left.visible = g.visible && pitch > -1.1;
-    const aim = time < lookUntil && left.visible ? 1 : 0;
-    inspect += (aim - inspect) * (reduce ? 1 : 0.24);
-    const amount = Math.min(0.97, s * 1.14) * (1 + inspect * 0.2);
+    const aim = time < lookUntil && left.visible && reach < 0.01 ? 1 : 0;
+    const dt = Math.min(0.08, Math.max(1 / 120, t - lastPose));
+    lastPose = t;
+    inspect += (aim - inspect) * (reduce ? 1 : 1 - Math.exp(-15 * dt));
+    // Pull the light back and lift its nose instead of passing through a wall.
+    const nearWall =
+      !reduce &&
+      !inRide() &&
+      !hidden &&
+      blocked(
+        p.x - 0.47 * Math.sin(yaw),
+        p.z - 0.47 * Math.cos(yaw),
+        0.14,
+        true,
+      );
+    wall += (Number(nearWall) - wall) * (1 - Math.exp(-12 * dt));
+    const amount = Math.min(1, s * 1.07) * (1 + inspect * 0.2);
     left.scale.setScalar(amount);
     left.position.set(
-      -Math.min(w * 0.39, 0.215) * (1 - inspect * 0.86) +
+      -Math.min(w * 0.52, 0.251) * (1 - inspect * 0.86) +
         stride * 0.01 +
-        w * 0.245 * reach,
-      -h * ((upright ? 0.508 : 0.624) - inspect * 0.27) +
+        Math.min(0.085, w * 0.235) * reach,
+      -h * ((upright ? 0.6 : 0.672) - inspect * 0.37) +
         u +
         stride * 0.014 -
         recoil * 0.042 +
@@ -328,11 +466,21 @@ const fieldHands = (() => {
       -0.4 - 0.068 * reach,
     );
     left.rotation.set(
-      0.6 - reach * 0.39 + fast * 0.23 + u * 4 + 0.35 * inspect,
-      -0.14 - stride * 0.06 - 0.58 * inspect,
-      -0.27 + stride * 0.047 + 0.29 * inspect,
+      0.128 + reach * 0.12 + fast * 0.27 + u * 4 + 0.1 * inspect,
+      -0.42 - stride * 0.05 - 0.59 * inspect,
+      -0.18 + stride * 0.045 + 0.2 * inspect,
     );
-    wrist.quaternion.copy(left.quaternion).invert().multiply(raised);
+    // Slide the watch case to the upper wrist as the forearm turns.
+    wrist.position.set(
+      -0.003,
+      0.002 + 0.019 * inspect,
+      0.035 - 0.006 * inspect,
+    );
+    wrist.rotation.set(0.22, 0, 0);
+    wrist.quaternion.slerp(
+      watchRotation.copy(left.quaternion).invert().multiply(raised),
+      inspect,
+    );
     const q = inspect > 0.02 ? objective()[0] : null;
     needle.rotation.y = -yaw + (q ? Math.atan2(p.x - q.x, p.z - q.z) : 0);
     needle.children[0].material = q ? tracker : materials["#ff733c"];
@@ -350,19 +498,41 @@ const fieldHands = (() => {
         (time - handTime < 0.66 && time >= handTime ? 1 : 0);
     left.position.y += twitch * 0.0025;
     left.rotation.z += twitch * 0.023 + grasp * 0.19;
-    thumb.rotation.z = 0.112 * recoil + 0.036 * grasp;
+    g.position.y += u * 0.36;
+    const tap = reduce
+      ? 0
+      : Math.sin(pi * T.MathUtils.clamp((time - pressAt) / 0.24, 0, 1));
+    thumb.rotation.x = -0.065 * Math.max(tap, recoil) + 0.028 * grasp;
+    g.rotation.y += 0.07 * tap;
+    g.rotation.z += 0.13 * tap;
     g.rotation.z += twitch * 0.011;
     fingers.forEach((f, i) => {
-      f.rotation.x = -0.33 - i * 0.04 - fast * 0.48 + u * 6 - recoil * 0.36;
+      f.rotation.x = -0.48 + i * 0.105 - fast * 0.32 + u * 6 - recoil * 0.36;
       const extension = reach * (i === 3 ? 0.59 : 0.42);
       f.rotation.x += extension - grasp * (0.81 - 0.08 * i) - fear * 0.1;
-      f.rotation.y = (1.5 - i) * (0.16 + 0.075 * reach - 0.08 * grasp);
+      f.rotation.y = (1.5 - i) * (0.09 + 0.05 * reach - 0.08 * grasp);
       tips[i].rotation.x =
-        -(0.095 + 0.48 * fast + 0.59 * grasp + 0.32 * recoil + 0.19 * fear) +
-        extension * 0.19 +
+        -(
+          0.72 -
+          i * 0.135 +
+          0.37 * fast +
+          0.59 * grasp +
+          0.32 * recoil +
+          0.19 * fear
+        ) +
+        extension * 0.76 +
         twitch * 0.024;
+      ends[i].rotation.x = Math.min(0, tips[i].rotation.x * 0.64);
     });
-    g.rotation.x += recoil * 0.14;
+    g.rotation.x += recoil * 0.14 - reach * 0.23 - fast * 0.11;
+    g.rotation.y -= reach * 0.13;
+    g.position.y -= reach * 0.026;
+    g.position.z += 0.026 * wall - fast * 0.025;
+    g.rotation.x += 0.53 * wall;
+    g.rotation.y += 0.18 * wall;
+    left.position.z += 0.03 * wall;
+    left.rotation.x += 0.27 * wall;
+    g.rotation.z -= 0.06 * inspect;
   }
   function inspectDial() {
     if (mode !== "play" || death || hidden || field17.cam >= 0 || inRide())
@@ -371,12 +541,7 @@ const fieldHands = (() => {
     if (!q) return;
     lookUntil = time + 2.8;
     notify(
-      "Compass" +
-        " · " +
-        name +
-        " · " +
-        Math.round(distance(p, q)) +
-        " m",
+      "Compass" + " · " + name + " · " + Math.round(distance(p, q)) + " m",
       2.8,
     );
   }
@@ -385,8 +550,12 @@ const fieldHands = (() => {
     left,
     pose,
     inspectDial,
+    press() {
+      pressAt = time;
+    },
     reset() {
-      lookUntil = inspect = 0;
+      lookUntil = inspect = wall = lastPose = 0;
+      pressAt = -5;
     },
   };
 })();

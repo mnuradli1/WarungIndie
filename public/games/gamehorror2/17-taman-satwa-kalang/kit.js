@@ -96,6 +96,7 @@ function useGear(id) {
   if (id === "torch") {
     b.nv = false;
     b.lit = !b.lit;
+    fieldHands.press();
     notify(b.lit ? "Flashlight on" : "Flashlight off · Charging");
   }
   if (id === "nv") {

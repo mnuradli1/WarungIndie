@@ -43,7 +43,7 @@ function fuelLabel(drum) {
       }
       const paint = c.createLinearGradient(0, 0, 0, 256);
       paint.addColorStop(0, "#9d1b0e");
-      paint.addColorStop(0.26, "#ff4120");
+      paint.addColorStop(0.26, "#c32b18");
       paint.addColorStop(1, "#891a10");
       c.fillStyle = paint;
       c.fillRect(0, 0, 512, 256);
@@ -81,8 +81,10 @@ function fuelLabel(drum) {
       c.fill();
       c.fillStyle = "#ffefc7";
       c.textAlign = "center";
-      c.font = "900 127px Arial";
-      c.fillText("FUEL", 342, 168, 260);
+      c.font = "900 98px Arial";
+      c.fillText("FUEL", 342, 155, 249);
+      c.font="bold 22px monospace";
+      c.fillText("UN 1203  •  CLASS 3",343,186,242);
       c.restore();
     }
     for (let j = 0; j < 1200; j++) {
@@ -197,7 +199,7 @@ function setupFuel() {
   fuelPlates = fuelPool(planeG, new T.MeshBasicMaterial({ map: fuelLabel(false) }), n * 2);
   drumBodies = fuelPool(
     new T.CylinderGeometry(0.4, 0.4, 1.14, steps, 1, true),
-    new T.MeshLambertMaterial({ map: fuelLabel(true), emissive: 0x690b03 }),
+    new T.MeshLambertMaterial({ map: fuelLabel(true), emissive: 0x270502 }),
     n,
   );
   drumBands = fuelPool(barrelGeometry(), litBatch, n);

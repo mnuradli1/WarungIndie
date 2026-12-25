@@ -231,6 +231,7 @@ function terrorAI(e, d, dt) {
     return terrorWait(e, dt, dir);
   }
   if (e.stagger || e.fuse || e.windup || e.charge) return false;
+  if (e.call && (g.hiding || g.decoy)) stopBorrowed(e);
   if (g.hiding || g.decoy || liveFuel.length) {
     if (g.hiding || (g.decoy && lure(e, d)) || (liveFuel.length && drawToAlarm(e, d))) {
       e.leap = e.tell = 0;
@@ -275,19 +276,25 @@ function terrorAI(e, d, dt) {
     e.frozen = false;
     e.speed = e.basePace * (seen ? 0.87 : 1.49);
   }
-  if (kind === "peniru" && !e.trick && d < 15 && !g.radio && !g.relay) {
-    e.trick = 15;
-    e.spitting = 0.48;
-    stalkerSound(e, "radiofx", 0.81, 0.69, 0.66);
-    if (!g.knocks) signal(2);
-    radio("93 FM · “Raka, wait here…” [repeated]", 2.8);
-    e.call = 1.55;
+  if (
+    kind === "peniru" &&
+    !e.trick &&
+    d < 16 &&
+    d > 2 &&
+    !g.radio &&
+    !talking &&
+    !g.relay &&
+    !g.broadcasts.length &&
+    g.time >= g.mimicAt
+  ) {
+    borrowedCall(e, d);
   }
   if (e.call) {
     e.call = Math.max(0, e.call - dt);
     if (!e.call) {
       if (!g.quiet) g.noise = Math.min(100, g.noise + 24);
       stalkerSound(e, "scream", 0.62, 0.85, 0.78);
+      if (terrorCapacity() && !insideBase() && !g.hiding) spawn(true, 1);
       terrorHint("The Mimic called the horde!");
     } else if (d > 2) return terrorWait(e, dt, dir);
   }
@@ -337,7 +344,7 @@ function terrorAI(e, d, dt) {
 // Keep special threats separated from story beats. Motion checks use actual distance
 // travelled, so pushing against a solid wall does not make running footfalls.
 function terrorTick(dt) {
-  if (!g.field.terror) return;
+  if (!g.field.terror || g.coldOpen) return;
   const t = director,
     f = g.field.terror;
   const pace = delta(t.x, t.z) / dt;

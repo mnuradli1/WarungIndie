@@ -694,7 +694,7 @@ function operatorFight(dt) {
   dogTimer = ambush = 0;
   let target = bossTarget(),
     d = distance(p, target),
-    action = mobile ? "ACT" : "[ E ]";
+    action = mobile ? "USE" : "[ E ]";
   if (b.armed) {
     b.elapsed += dt;
     const limit = run.nightmare ? 4.5 : 6;
@@ -762,7 +762,7 @@ function chronicleTick(dt) {
   if (run.rescue && run.pump) earn("rescuegrid");
   if (hidden && hideTime >= 6) earn("quietstep");
   if (hidden || inRide() || enclosure) return;
-  const action = mobile ? "ACT" : "[ E ]";
+  const action = mobile ? "USE" : "[ E ]";
   if (!run.archive.defeated && near(keepers, 3.4))
     $("hint").textContent = action + " BROADCAST BREAKER";
   const t = near(keeperTapes, 2.55);

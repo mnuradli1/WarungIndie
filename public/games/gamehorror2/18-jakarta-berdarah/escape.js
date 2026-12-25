@@ -303,7 +303,16 @@ function contextAction() {
   if (state !== "play" || g.climbing || g.shock) return;
   if (g.hiding) return exitHide();
   const panel = relayClose();
-  if (panel >= 0) return fixRelay(panel);
+  if (panel >= 0) {
+    fixRelay(panel);
+    if (g.stage === 0 && g.restored && !g.field.answer) {
+      g.knocks = 0;
+      knockLesson();
+    }
+    return;
+  }
+  const station = receiverHere();
+  if (station >= 0) return listenAt(station);
   if (ladderHere()) return jump();
   const b = wardrobeHere();
   if (b) return hideInside(b);
@@ -320,15 +329,17 @@ function escapeHUD() {
   const panel = relayClose();
   let action = hiding
     ? "Get out"
-    : panel >= 0
-      ? g.relay.split
-        ? "Disconnect · " + (panel + 2) + " stripes"
-        : "Connect · 2 stripes"
-      : ladderHere()
-        ? "Climb to roof"
-        : wardrobeHere()
-          ? "Hide"
-          : localAction()?.label || districtAction()?.label || meleePrompt()?.label;
+    : receiverHere() >= 0
+      ? "Listen " + receivers[receiverHere()].name
+      : panel >= 0
+        ? g.relay.split
+          ? "Disconnect · " + (panel + 2) + " stripes"
+          : "Connect · 2 stripes"
+        : ladderHere()
+          ? "Climb to roof"
+          : wardrobeHere()
+            ? "Hide"
+            : localAction()?.label || districtAction()?.label || meleePrompt()?.label;
   if (action) {
     $("inspect").hidden = false;
     setText("inspect", prefix + action);
@@ -427,7 +438,11 @@ function fixRelay(index) {
   g.blackout = 0;
   g.safe = Math.max(g.safe, 0.64);
   g.spawn = Math.max(g.spawn, 1.6);
-  note("Signal restored · hold out!", 1.6);
+  note(g.stage === 7 ? "Run back to the mast!" : "Signal restored · hold out!", 1.6);
+  if (g.stage === 7) {
+    spawn(true, 1);
+    spawn(true, 1);
+  }
   plotRoute();
 }
 function relayTick(dt) {

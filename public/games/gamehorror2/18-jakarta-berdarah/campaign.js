@@ -70,7 +70,7 @@ function signal(count) {
 function journal() {
   state = "paused";
   suspend();
-  let logs = witnessLog();
+  let logs = signalLog() + witnessLog();
   for (let i = g.stage; i >= 0; i--) {
     logs +=
       "<section><small>" +
@@ -235,7 +235,12 @@ function updateObjective() {
   g.progress = g.blackout = 0;
   quake.visible = chargeLane.visible = false;
   beacon.position.set(d.x, d.room ? 0.17 : 0, d.z);
-  beacon.visible = d.exit ? g.convoy : !d.room;
+  beacon.visible = g.stage !== 2 && (d.exit ? g.convoy : !d.room);
+  g.archiveJam = 0;
+  if (g.stage !== 0) {
+    g.remindControls = false;
+    g.coldOpen = false;
+  }
   beacon.children.forEach((o) => {
     o.visible = !d.exit || o.geometry?.type === "RingGeometry";
     if (o.isSprite) o.material.opacity = 0.71;
@@ -285,13 +290,25 @@ function objective(dt) {
   }
   if (!g.ambush && d < (dest.room ? 11 : 27) && !dest.exit) {
     g.ambush = true;
-    if ([0, 6, 9].includes(g.stage)) scare();
+    if ([6, 9].includes(g.stage)) scare();
     if ([1, 4].includes(g.stage)) {
       signal(2);
       play("knock", 0.4, 0.62, false, 0, -0.84);
     }
-    spawn(true, 1);
-    if (g.stage > 1) spawn(true);
+    if (g.stage !== 2) {
+      spawn(true, 1);
+      if (g.stage > 1) spawn(true);
+    } else {
+      director.quiet = 11;
+      g.spawn = 10;
+    }
+  }
+  if (g.stage === 2) return;
+  if (g.stage === 7) {
+    if (g.relay) relayTick(dt);
+    else if (!g.restored && d < 7) tripRelay(dest);
+    else if (g.restored && d < 2.45) advance();
+    return;
   }
   if (dest.exit) {
     if (!g.convoy) {
@@ -359,19 +376,18 @@ function objective(dt) {
     g.spawn = 0.21;
     spawn();
     spawn();
-    radio(
-      dest.room
-        ? "Copying data. Stay by the server!"
-        : "Signal locked. Hold the yellow circle!",
-      3,
-    );
+    radio(dest.room ? "Copying data. Stay by the server!" : "Signal locked. Hold the yellow circle!", 3);
   }
   if (g.relay) {
     relayTick(dt);
     return;
   }
+  if (g.stage === 5) {
+    g.archiveJam = Math.max(0, g.archiveJam - dt);
+    if (g.archiveJam) return;
+  }
   if (inside) g.progress += dt;
-  if ((g.stage === 0 || g.stage === 7) && !g.restored && g.progress >= dest.hold * 0.46) {
+  if (g.stage === 0 && !g.restored && g.progress >= dest.hold * 0.46) {
     tripRelay(dest);
     return;
   }

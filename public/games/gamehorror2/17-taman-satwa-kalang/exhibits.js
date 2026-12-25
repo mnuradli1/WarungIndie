@@ -176,14 +176,16 @@ function barrel(z, r, h, mat) {
   cylinder.rotation.x = pi / 2;
   cylinder.position.z = z;
 }
-barrel(0.039, 0.041, 0.218, blackSteel);
-barrel(-0.089, 0.067, 0.093, blackSteel);
-for (let i = 0; i < 6; i++)
-  barrel(-0.051 - i * 0.012, 0.069, 0.005, i === 5 ? rim : blackSteel);
-for (let i = 0; i < 9; i++) barrel(i * 0.011, 0.044, 0.004, blackSteel);
-mass(instrument, brass, 0, 0.046, 0.014, 0.015, 0.006, 0.022);
-const indicator = new T.MeshBasicMaterial({ color: 0x85f8ff });
-mass(instrument, indicator, 0, 0.051, 0.014, 0.008, 0.003, 0.011);
+barrel(.019,.019,.148,blackSteel);
+barrel(-.075,.036,.058,blackSteel);
+barrel(-.045,.029,.014,blackSteel);
+barrel(-.027,.022,.023,blackSteel);
+barrel(-.105,.0365,.003,rim);
+for(let i=0;i<5;i++)barrel(-.05-i*.007,.037,.003,blackSteel);
+for(let i=0;i<11;i++)barrel(-.022+i*.01,.020,.003,blackSteel);
+mass(instrument, brass, 0, .019,.017,.009,.004,.013);
+const indicator = new T.MeshBasicMaterial({color:0x85f8ff});
+mass(instrument,indicator,0,.022,.017,.005,.002,.007);
 const coat17 = surface(0x253533, 0x131d1a),
   hem17 = surface(0x594c32, 0x241806);
 instrument.traverse((o) => (o.castShadow = false));

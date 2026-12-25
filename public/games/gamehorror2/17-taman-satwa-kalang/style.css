@@ -33,7 +33,7 @@ body > canvas {
   background: radial-gradient(ellipse, transparent 25%, #0005 65%, #000e);
 }
 #grain {
-  opacity: 0.026;
+  opacity: 0.016;
 }
 #screen {
   background: linear-gradient(90deg, #020505e8, #03060688 39%, transparent 75%);
@@ -1246,3 +1246,43 @@ button:focus-visible {
 
 #proof9 canvas,#lastRoute{display:block;position:static;max-width:100%;height:auto;object-fit:contain;margin:auto;z-index:auto}
 @media(max-height:510px){#hud #task{line-height:1.55;font-size:11px}#hud #track{top:calc(6% + 36px);font-size:10px}#hud #vitals{top:calc(6% + 60px)}}
+
+/* The gate portrait keeps its own space even with a saved shift. */
+#screen.front {
+  background:linear-gradient(90deg,#020709f5 0%,#030708b8 29%,transparent 70%),
+    linear-gradient(0deg,#020507b0,transparent 37%,transparent 74%,#020507a6);
+}
+.front #card {width:min(45vw,520px);column-gap:12px;row-gap:4px}
+.front #card h1 {font-size:min(10.5vw,16.4vh);letter-spacing:-.052em}
+.front #card small {font-size:clamp(10px,1.2vw,16px);letter-spacing:.66em}
+.front #card button {
+  border:none;border-top:1px solid #e2e6d733;color:#d7ddd7;
+  background:#07101242;text-align:left;font:600 11px/1.15 Arial,sans-serif;
+  letter-spacing:1.5px;padding:14px 7px;
+}
+.front #card button.primary {background:#b12e20;color:#fff6e0;padding-left:15px;border-top:1px solid #ff9077}
+.front #card button:is(:hover,:focus-visible) {color:white;background:#943426}
+.front #card p {font-size:clamp(16px,1.34vw,21px);line-height:1.42}
+.front .subtitle {color:#e9a186}
+#hud #journal,#hud #bag,#hud #photo {white-space:nowrap;font-size:10px;padding:6px 5px;letter-spacing:.8px}
+@media(max-aspect-ratio: 4/5) {
+  #screen.front {background:linear-gradient(0deg,#020607 0%,#040907db 30%,transparent 55%,#02060733 66%,#030607d5 100%)}
+  .front #card {width:86vw;grid-template-columns:1fr 1fr;column-gap:9px;position:relative;margin-top:0;height:min(78dvh,920px);
+    grid-template-rows:auto auto auto 1fr;overflow:visible;align-content:start;max-height:none}
+  .front #card h1 {font-size:17.4vw;text-align:center;line-height:.99}
+  .front #card small,.front .subtitle {text-align:center;justify-content:center;margin:0;font-size:10px}
+  .front .subtitle:before {display:none}
+  .front #card p {align-self:end;margin:0 auto 2dvh;text-align:center;font:normal 16px/1.28 Georgia}
+  .front #card button{padding:0 10px;font-size:10px;min-height:clamp(33px,5.2dvh,48px)}
+  .front header {top:2.8%;font-size:9px}
+  .front footer {bottom:2.4%;font-size:9px}
+}
+@media(max-height:540px) {
+  .front #card {width:min(69vw,480px);grid-template-columns:repeat(3,1fr);gap:3px}
+  .front #card button{padding:8px;font-size:9px}
+  .front #card p{font-size:14px}
+}
+#hud #hint.trialPrompt {top:68%;width:max-content;max-width:88%;left:50%;transform:translateX(-50%);padding:3px 9px;color:#fff1d1;background:#081716dc;border-bottom:2px solid #ffce75}
+@media(max-aspect-ratio:4/5){
+ #hud #hint.trialPrompt {top:61%}
+}

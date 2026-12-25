@@ -192,6 +192,10 @@ function start(retry, data = null) {
   fieldHands.reset();
   resetField();
   tanksReset();
+  openingReset();
+  memory17.reset();
+  predatorsReset();
+  trialReset();
   if ((retry || data) && active) spawn(39);
   saveShift(true);
   if (!data && !retry && run.route?.mode === "campaign") rememberChapter();
@@ -208,6 +212,8 @@ function start(retry, data = null) {
   }
   if (retry) resume();
   else beginFilm(campaignIntro());
+  if (run.route.mode === "campaign") return;
+  if (run.route.mode === "vigil") return notify("Clear all five field stations. Track them in Log → Field stations.",6);
   notify(
     retry
       ? expedition
@@ -421,6 +427,7 @@ let scareSide = 1;
 function fright(n, d = 0.65) {
   scareSide = Math.random() < 0.5 ? -1 : 1;
   if (death) return;
+  memory17.afterScare(10);
   kind = n;
   if (n === 6)
     ambience.sound(
@@ -447,6 +454,7 @@ function fright(n, d = 0.65) {
 function act() {
   if (field17.cam >= 0) return endMonitor();
   if (mode !== "play" || death) return;
+  if (!hidden && !inRide() && !bossActive() && trialAct()) return;
   if (enclosure && !enclosure.done && distance(enclosure, p) < 3.2) {
     consolePen(enclosure);
     return;
@@ -466,6 +474,7 @@ function act() {
   if (campaignAct() || dispatchAct() || frontierAct()) return;
   if (tanksAct() || chronicleAct() || expansionAct() || kitAct() || storyAct())
     return;
+  if (evidence && !run.imprint.verdict && distance(p,surgery)<3.4) return examine17();
   if (!evidence && distance(p, surgery) < 3.4) {
     evidence = true;
     animateHand();
@@ -474,12 +483,13 @@ function act() {
     grace = 5;
     ambience.sound("saklar", 0.5, surgery, 0.8);
     notify(
-      "File 017 • They turned the keepers into animals. Get this evidence out.",
+      "File 017 • They turned the keepers into animals. Examine the plates here.",
       6,
     );
     return;
   }
   if (near(spots)) {
+    animateHand();
     hidden = true;
     dreadHide();
     ambience.sound("saklar", 0.44, null, 0.7);
@@ -797,6 +807,7 @@ let winded = false;
 let lastTask = "";
 function visitorCanWalk(x, z, r = 0.36) {
   return (
+    !trialSolid(x,z,r) &&
     !blocked(x, z, r, true) &&
     !(
       Math.abs(x + 16.68) < 0.38 &&
@@ -1059,6 +1070,7 @@ function update(dt) {
     p.z > 59 && Math.abs(p.x) < 9
       ? "SOUTH GATE"
       : names[area.indexOf(Math.min(...area))];
+  memory17.tick(dt,dist);
   storyTick(dt, dist);
   expansionTick(dt);
   frontierTick(dt);
@@ -1071,7 +1083,13 @@ function update(dt) {
   if (mode === "play" && !death) {
     instinctsTick(dt);
     dispatchTick(dt);
-    if (mode === "play") guideTick();
+    if (mode==="play" && !death) {
+      predatorsTick(dt);
+      if(evidence && !run.imprint.verdict && !hidden && distance(p,surgery)<3.4)
+        $("hint").textContent=e+" EXAMINE PLATES";
+      trialFrame(dt);
+      guideTick();
+    }
   }
   saveShift();
   $("zone").textContent += "  ·  " + compass;
@@ -1086,15 +1104,17 @@ function render() {
   $("level17").hidden = !mobile || Math.abs(pitch) < 0.69 || hidden || inRide();
   adaptView(menu);
   if (menu) {
-    cam.position.set(0, 1.48, 58.55);
+    const narrow = cam.aspect < 0.8;
+    const drift = reduce ? 0 : Math.sin(t * 0.18);
+    cam.position.set(0, narrow ? 2.29 : 2.17, 58.55);
     cam.rotation.set(
-      0.215 + Math.sin(t * 0.27) * 0.008,
-      -pi + Math.min(0.45, 0.29 * cam.aspect) + 0.012 * Math.sin(t * 0.18),
+      (narrow ? 0.095 : 0.24) + drift * 0.009,
+      -pi + (narrow ? 0.04 : Math.min(0.55, 0.32 * cam.aspect)) + 0.012 * drift,
       0,
     );
-    beast.body.position.set(cam.aspect < 0.75 ? -0.18 : -0.65, 0, 63.5);
+    beast.body.position.set(narrow ? 0.045 : -0.18, 0, narrow ? 61.55 : 61.1);
     beast.body.rotation.y = pi - (hasEnding() ? 0.48 : 0.09);
-    torch.intensity = 27;
+    torch.intensity = 1.4;
     scene.fog.density = 0.054;
   } else {
     let bob = reduce || hidden ? 0 : Math.sin(step) * 0.043;
@@ -1158,6 +1178,14 @@ function render() {
       ((t * 319) | 0) + "px " + ((t * 197) | 0) + "px";
   }
   illuminate(cam.position);
+  if (menu) {
+    pools[0].color.setHex(0xff3916);
+    pools[0].position.set(-1.6, 3.4, 61.86);
+    pools[0].intensity = 46 + 4 * Math.sin(t*1.5);
+    pools[1].color.setHex(0x7dcce6);
+    pools[1].position.set(1.6, 4.1, 59.62);
+    pools[1].intensity = 9;
+  }
   weather(t, menu);
   ambience.frame();
   moveMonsters(t, menu);
@@ -1185,6 +1213,11 @@ function render() {
   dispatchFrame(t, menu);
   livingFrame(t, menu);
   instinctsFrame(t, menu);
+  verge17();
+  memory17.render(menu);
+  predatorsRender(t);
+  trialRender(t);
+  openingFrame(t);
   renderer.render(scene, cam);
   if (!menu && scare > 0 && kind !== 3) apparition(t);
 }
@@ -1210,6 +1243,7 @@ function loop(now) {
     update(dt);
     if (death) {
       if (!deathLogged) {
+        memory17.record();
         recordLastWalk();
         dreadDeath();
         deathLogged = true;

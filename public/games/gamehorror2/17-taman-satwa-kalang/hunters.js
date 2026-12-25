@@ -71,10 +71,21 @@ function moveMonsters(t, menu) {
       Math.sin(t * 1.76) * 0.05 +
       0.072 * Math.abs(stride);
     beast.head.rotation.y = 0.064 * Math.sin(t * 1.41) - stride * 0.08;
-    beast.body.rotation.z = stride * 0.047;
+    beast.body.rotation.z = stride * 0.035;
+    const tension=walk?Math.max(0,1-distance(p,hunter)/7):0;
+    beast.head.position.z=.24+.024*Math.sin(t*2.3)+tension*.13;
+    beast.head.position.y=2.67+.026*Math.sin(t*2.23)-tension*.127;
+    beast.jaw.rotation.x+=tension*.11*Math.sin(t*12);
+    beast.body.position.y=walk?-.107*stride*stride:0;
     beast.legs.forEach((leg, i) => {
       const lift = walk ? Math.max(0, Math.cos(huntPhase + i * pi)) : 0;
-      leg.rotation.z = (i % 2 ? -1 : 1) * (0.024 + lift * 0.057);
+      const s=i?1:-1, flex=lift*.81;
+      beast.knees[i].rotation.x=flex;
+      leg.rotation.x-=flex*.44;
+      leg.rotation.z = -s*(.022 + lift*.032);
+      const a=beast.shoulders[i];
+      a.rotation.x=s*stride*.44-.07-.67*tension+.047*Math.sin(t*2+i);
+      a.rotation.z=s*(.07+.11*tension+.034*Math.cos(t*1.32+i));
     });
   }
   for (let h of hunters.slice(1)) {
@@ -85,6 +96,8 @@ function moveMonsters(t, menu) {
     h.body.position.copy(beast.body.position);
     h.body.rotation.y = beast.body.rotation.y;
     if (h.type === 2) {
+      h.tresses.rotation.x=frozen?0:-.061*Math.sin(t*1.87-.86);
+      h.tresses.rotation.z=frozen?-.07:-.096*Math.sin(t*3-.76);
       if (!frozen) h.floatY = 0.1 + Math.sin(t * 2) * 0.085;
       h.body.position.y = h.floatY || 0.1;
       if (!frozen) {
@@ -93,6 +106,10 @@ function moveMonsters(t, menu) {
         h.body.rotation.z = 0.041 * Math.cos(t * 2);
       }
     } else {
+      for(let i=0;i<2;i++){
+        const s=i?1:-1;
+        h.fangs[i].rotation.z=s*(frozen?-.15:.16+.145*Math.sin(wave*1.37+i*.3)+.29*(charge>3.65));
+      }
       h.body.position.y = frozen ? 0 : Math.abs(Math.sin(wave)) * 0.055;
       h.head.rotation.x = charge > 3.65 ? -0.29 : Math.sin(wave) * 0.045;
     }
@@ -113,6 +130,11 @@ function moveMonsters(t, menu) {
           : 0;
       const phase = wave + i * pi + (i >= 4 ? pi : 0) + (i % 4) * 0.29;
       arm.rotation.y = frozen ? 0 : 0.24 * Math.sin(phase);
+      if(h.type===1){
+        const swing=frozen?0:Math.max(0,Math.cos(phase));
+        h.tarsi[i].rotation.z=(i<4?-1:1)*swing*.21;
+        h.tarsi[i].rotation.x=frozen?0:.087*Math.sin(phase-.63);
+      }
       arm.rotation.z =
         h.type === 1 && !frozen
           ? (i < 4 ? -1 : 1) * 0.23 * Math.max(0, Math.cos(phase))
@@ -196,7 +218,7 @@ function haunting(dt, dist) {
       ambush = 0;
     }
   }
-  if (time < nextEvent || scare > 0 || dist < 10 || grace > 0) return;
+  if (memory17.quiet || time < nextEvent || scare > 0 || dist < 10 || grace > 0) return;
   if (!deck.length) deck = shuffled([0, 1, 2, 3, 5, 6, 7, 8]);
   let n = deck.pop();
   nextEvent = time + 12 + Math.random() * 18;
@@ -237,8 +259,10 @@ function hound() {
       body.add(leg);
       leg.position.set(s * 0.28, 0.98, l * 0.63);
       limb(fur, [0, 0, 0], [0, -0.5, l * 0.14], 0.28, leg);
-      limb(fur, [0, -0.5, l * 0.14], [0, -0.91, 0], 0.11, leg);
-      rock(fur, 0, -0.914, 0.075, 0.18, 0.16, 0.32, 0, 0, 0, leg);
+      const knee=new T.Group();leg.add(knee);knee.position.set(0,-.5,l*.14);knee.name='hock';
+      sinew(knee,mane,[[0,0,0],[0,-.17,-l*.085],[0,-.413,-l*.14]],[.077,.064,.031]);
+      mass(knee,mane,0,-.42,.046-l*.14,.078,.066,.142);
+      compact(knee);
     }
     for (let i = 0; i < 9; i++)
       limb(
@@ -316,10 +340,13 @@ function dogEvent(dt, dist) {
 function renderDog(t, menu) {
   dog.body.visible = !menu && dogTimer > 0;
   if (!dog.body.visible) return;
-  dog.body.position.y = Math.abs(Math.sin(t * 13)) * 0.16;
-  dog.legs.forEach(
-    (leg, i) => (leg.rotation.x = Math.sin(t * 14 + i * 2.52) * 0.78),
-  );
+  dog.body.position.y = -.04+.05*Math.sin(t*24);
+  dog.legs.forEach((leg,i)=>{
+    const phase=t*12+(i%2?pi:0)+.57*Math.floor(i/2);
+    const bend=(i%2?1:-1)*Math.max(0,Math.cos(phase))*.91;
+    leg.rotation.x=.51*Math.sin(phase)-bend*.48;
+    leg.getObjectByName('hock').rotation.x=bend;
+  });
   dog.head.rotation.z = Math.sin(t * 12) * 0.13;
 }
 

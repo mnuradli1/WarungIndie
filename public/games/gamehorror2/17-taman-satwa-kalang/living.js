@@ -108,8 +108,89 @@ const livingFrame = (() => {
   }
   const common =
     "uniform sampler2D lvCloud,lvFloor,lvChar; uniform float lvTime,lvDay,lvRain,lvMove;\n";
+  // Project the zoo's opaque geometry into an atlas once. Near-contact and
+  // raking sunlight occupy separate channels. No extra scene render.
+  function shadeAtlas() {
+    const n = compactGPU ? 768 : 1536;
+    const mask = texture(n, n, (c, w) => {
+      c.fillStyle = "black";
+      c.fillRect(0, 0, w, w);
+      c.setTransform(w / 222, 0, 0, -w / 222, w / 2, w / 2);
+      c.globalCompositeOperation = "lighter";
+      const matrix = new T.Matrix4();
+      for (const group of scenery) {
+        if (group.material !== staticLit || !group.isInstancedMesh) continue;
+        for (let i = 0; i < group.instanceMatrix.count; i++) {
+          group.getMatrixAt(i, matrix);
+          const a = matrix.elements,
+            x = a[12],
+            y = a[13],
+            z = a[14],
+            h = Math.abs(a[5]),
+            dx = Math.abs(a[0]) + Math.abs(a[8]),
+            dz = Math.abs(a[2]) + Math.abs(a[10]);
+          if (
+            Math.abs(x) > 111 ||
+            Math.abs(z) > 111 ||
+            y < 0 ||
+            y > 13 ||
+            h < 0.06 ||
+            Math.max(dx, dz) > 36
+          )
+            continue;
+          if (y - h * 0.5 < 0.35) {
+            c.fillStyle = "#850000";
+            c.fillRect(
+              x - dx * 0.5 - 0.07,
+              z - dz * 0.5 - 0.07,
+              dx + 0.14,
+              dz + 0.14,
+            );
+            c.fillStyle = "#300000";
+            c.fillRect(
+              x - dx * 0.5 - 0.25,
+              z - dz * 0.5 - 0.25,
+              dx + 0.5,
+              dz + 0.5,
+            );
+          }
+          if (h < 0.36 && y < 0.35) continue;
+          c.fillStyle = "#008000";
+          const top = y + h * 0.5,
+            low = y - h * 0.5;
+          const l = x - dx * 0.5,
+            r = x + dx * 0.5,
+            b = z + dz * 0.5,
+            t = z - dz * 0.5;
+          c.beginPath();
+          c.moveTo(l + 0.78 * low, t - 0.5 * low);
+          c.lineTo(l + 0.78 * top, t - 0.5 * top);
+          c.lineTo(r + 0.78 * top, t - 0.5 * top);
+          c.lineTo(r + 0.78 * top, b - 0.5 * top);
+          c.lineTo(r + 0.78 * low, b - 0.5 * low);
+          c.lineTo(l + 0.78 * low, b - 0.5 * low);
+          c.closePath();
+          c.fill();
+        }
+      }
+    });
+    const canvas = mask.image,
+      ctx = canvas.getContext("2d");
+    ctx.resetTransform();
+    ctx.globalCompositeOperation = "source-over";
+    ctx.filter = "blur(1.5px)";
+    ctx.drawImage(canvas, 0, 0);
+    mask.colorSpace = T.NoColorSpace;
+    return mask;
+  }
+  const reflected = pools.map(() => new T.Vector4());
+  const lampColor = pools.map(() => new T.Color());
   function surfaces() {
+    const shade = shadeAtlas();
     hook(ground.material, "lv-road", (s) => {
+      s.uniforms.contact17 = { value: shade };
+      s.uniforms.reflected17 = { value: reflected };
+      s.uniforms.source17 = { value: lampColor };
       s.vertexShader =
         "varying vec3 lvGround;\n" +
         s.vertexShader.replace(
@@ -118,7 +199,7 @@ const livingFrame = (() => {
         );
       s.fragmentShader =
         common +
-        "varying vec3 lvGround;\n" +
+        "varying vec3 lvGround; uniform sampler2D contact17; uniform vec4 reflected17[4]; uniform vec3 source17[4];\n" +
         s.fragmentShader.replace(
           "#include <map_fragment>",
           `
@@ -146,6 +227,29 @@ const livingFrame = (() => {
         diffuseColor.rgb*=mix(1.,.59+.63*smoothstep(.17,.78,shade),lvDay);
       `,
         );
+      s.fragmentShader = s.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+        vec2 occlusion17=texture2D(contact17,lvP/222.+.5).rg*park;
+        float sunShade=1.-.68*occlusion17.g;
+        float contactShadow=1.-.84*occlusion17.r;
+        vec3 look=normalize(lvGround-cameraPosition);
+        vec2 micro=texture2D(lvFloor,lvP*.92).rb-.5;
+        float gloss=smoothstep(.32,.69,damp.x+.14*stone.r);
+        vec3 spec17=vec3(0.);
+        vec3 ray=reflect(look,normalize(vec3(micro.x*.12,1.,micro.y*.065)));
+        for(int i=0;i<4;++i){
+          vec3 dv=reflected17[i].xyz-lvGround;
+          float dsq=dot(dv,dv);
+          float alignment=clamp(dot(ray,normalize(dv)),0.,1.);
+          float ripples=pow(alignment,110.)*.74+pow(alignment,19.)*.2;
+          spec17+=source17[i]*(reflected17[i].w*ripples/(dsq+6.));
+        }
+        outgoingLight*=mix(.69,.97,lvDay)*(mix(.91,1.,sunShade)*(1.-lvDay)+sunShade*lvDay);
+        outgoingLight+=spec17*(.06+gloss*.58)*(.97-lvDay*.66)*(.5+stone.g*.5);
+        outgoingLight*=contactShadow;
+        #include <opaque_fragment>`,
+      );
     });
     // Dominant-axis UV projection prevents one giant stretched patch on walls.
     hook(staticLit, "lv-park", (s) => {
@@ -185,7 +289,11 @@ const livingFrame = (() => {
         float rust=smoothstep(.68,1.,wear.r*chip.r+.21*wear.y)*upright;
         float soot=texture2D(lvChar,(lvWorld+vec2(140.,320.))/512.).a;
         diffuseColor.rgb*=mix(vec3(1.),vec3(.19,.11,.08),smoothstep(.05,.68,soot-lvSurface.z*.105+chip.r*.13));
-        diffuseColor.rgb+=rust*vec3(.055,.012,.003);
+        float runoff=texture2D(lvCloud,lvUV*vec2(1.27,.027)).r;
+        float streak=smoothstep(.4,.82,runoff+wear.x*.28)*upright;
+        diffuseColor.rgb*=1.-.42*streak;
+        diffuseColor.rgb+=rust*vec3(.055,.012,.003)+streak*vec3(.014,.006,.001);
+        diffuseColor.rgb*=mix(.42,1.,smoothstep(-.02,.39,lvSurface.z+chip.r*.09));
       `,
         );
     });
@@ -567,6 +675,11 @@ const livingFrame = (() => {
       leafFall();
       for (const pen of pens.values()) board(pen);
       overgrowth();
+    }
+    for (let i = 0; i < 4; i++) {
+      const l = pools[i];
+      reflected[i].set(l.position.x, l.position.y, l.position.z, l.intensity);
+      lampColor[i].copy(l.color);
     }
     updateScars();
     motion.value = reduce || !quality ? 0 : 1;

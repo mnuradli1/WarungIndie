@@ -83,7 +83,7 @@ function keeperView(t, menu) {
   }
   const h = 0.4 * Math.tan((cam.fov * pi) / 360),
     w = h * cam.aspect;
-  const s = Math.min(0.715, h * 2.95, w * 2.92),
+  const s = Math.min(0.97, h * 3.45, w * 3.74),
     stride = reduce ? 0 : Math.sin(step * 0.5) * walk17;
   const shake = reduce ? 0 : (1 - stamina / 100) * 0.004 * Math.sin(t * 27);
   sway17 +=
@@ -92,14 +92,14 @@ function keeperView(t, menu) {
     0.28;
   instrument.scale.setScalar(s);
   instrument.position.set(
-    Math.min(w * 0.49, 0.239) + sway17 * 0.6,
-    -h * (cam.aspect < 0.8 ? 0.548 : 0.667) + sway17,
+    Math.min(w * 0.46, 0.19) + sway17 * 0.6,
+    -h * (cam.aspect < 0.8 ? 0.52 : 0.603) + sway17,
     -0.4,
   );
   instrument.rotation.set(
-    -0.29 + sway17 * 2,
-    Math.min(0.57, cam.aspect * 0.43 + 0.21) + stride * 0.025,
-    -0.13 + stride * 0.02,
+    -0.12 + sway17 * 2,
+    Math.min(0.42, cam.aspect * 0.31 + 0.18) + stride * 0.025,
+    0.28 + stride * 0.02,
   );
   fieldHands.pose(t, h, w, s, stride);
 }

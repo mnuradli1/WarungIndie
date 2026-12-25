@@ -162,6 +162,7 @@ function campaignStart() {
 function modeName(m) {
   return (
     {
+      vigil: "Field Vigil",
       campaign: "Story",
       daily: "Daily",
       random: "Random World",
@@ -578,13 +579,8 @@ function campaignAct() {
   q.step++;
   if (q.chapter === 0) {
     if (q.step === 3) chapterOpen(1);
-    else
-      notify(
-        q.step === 1
-          ? "Two tickets. One is yours. Meet Ratri at the deer fence."
-          : "Smoke at the pump house. Ring the red bell at the crossroads!",
-        5,
-      );
+    else if (q.step === 2) beginFilm("deerWatch");
+    else notify("Ratri still has the other ticket. Meet her at the deer fence.", 5);
   } else if (q.chapter === 2) {
     if (q.step === 1) notify("Crate open. Take the ration to the trough.", 4);
     else {
@@ -932,13 +928,20 @@ function campaignFilm(name, u) {
   }
 }
 function skipCampaignFilm() {
-  if (!replayClip && !film.id.startsWith("chapter")) return false;
+  const deer = film.id === "deerWatch";
+  if (!deer && !replayClip && !film.id.startsWith("chapter")) return false;
+  openingReset();
   chronicleFilm("", 0);
   gateScene(0, 0);
   hideEcho();
   $("film").hidden = true;
   doubles.forEach((o) => (o.visible = false));
   torch.color.setHex(0xffedd0);
+  if (deer) {
+    resume();
+    notify("Smoke at the pump house. Ring the red bell at the crossroads!", 5);
+    return true;
+  }
   if (replayClip) {
     replayClip = false;
     if (film.id.startsWith("chapter")) chapterShelf();
@@ -949,6 +952,11 @@ function skipCampaignFilm() {
 function campaignExit() {
   const q = run.route;
   if (!q) return false;
+  if(q.mode==="vigil" && run.trials.length<5){
+    run.pin="trials";
+    notify("Field Vigil · Finish all five stations. Use Log → Field stations.",5);
+    return true;
+  }
   let note = "";
   if (
     q.mode === "campaign" &&
@@ -1067,6 +1075,7 @@ function campaignEnd(id, fallen = false) {
     earn("chapter7");
     if (q.chapter === 8) earn("routeDawn");
   }
+  if(q.mode==="vigil" && run.trials.length===5) earn("vigil17");
   if (rank === "S") earn("routeS");
   if (!run.stats.heals && !fallen && q.mode !== "endless") earn("routeFirst");
   if (!run.stats.uv && !fallen && q.mode !== "endless") earn("routeTwo");

@@ -3,11 +3,18 @@ const { chromium } = require("playwright-core");
 const assert = require("node:assert/strict");
 const { pathToFileURL } = require("node:url");
 const path = require("node:path");
-const bank=require("../voice/build.cjs")();
-const {compile,bark}=require("../voice/script.cjs");
-const script=compile();
-const compactCount=Object.keys(script).filter(id=>bank[id]&&!bark[id]).length;
-assert.ok(compactCount>=70);
+const bank = require("../voice/build.cjs")();
+const { compile, bark } = require("../voice/script.cjs");
+const script = compile();
+const compactCount = Object.keys(script).filter((id) => bank[id] && !bark[id]).length;
+assert.deepEqual(
+  Object.keys(script)
+    .filter((id) => !bank[id])
+    .sort(),
+  ["end-dimas", "record1"],
+);
+assert.equal(compactCount, 136);
+assert.equal(Object.keys(bank).length, 178);
 (async () => {
   const browser = await chromium.launch({
     channel: "chrome",
@@ -43,6 +50,31 @@ assert.ok(compactCount>=70);
         }
         const wait = (ms) => new Promise((done) => setTimeout(done, ms));
         const full = !!soundBank.storm;
+        ok("English document", document.documentElement.lang === "en");
+        ok("Text-only messages", !soundBank["end-dimas"] && !soundBank.record1);
+        ok(
+          "District instructions",
+          districtSites.every((site) => soundBank[voiceId(site.name + " · " + site.hint)]),
+        );
+        ok(
+          "Civilian outcomes",
+          neighbors.every(
+            (n) => soundBank[voiceId("CAMP · " + n.name + " didn't make it. We've closed that route.")],
+          ),
+        );
+        ok(
+          "All branching epilogues",
+          [
+            "end-dual",
+            "end-mother",
+            "end-secret-a",
+            "end-secret-b",
+            "end-convoy",
+            "end-lab",
+            "film-13",
+            ...Array.from({ length: 7 }, (_, i) => "absent" + (i + 1)),
+          ].every((id) => soundBank[id]),
+        );
         ok("Web Audio", audioCtx.state === "running");
         journal();
         ok("paused", !talking && modal === "journal");
@@ -129,37 +161,40 @@ assert.ok(compactCount>=70);
         radio(calls[0][0]);
         await clipFor("radio-01");
         radio(calls[0][1]);
-        ok("queue",talking?.id==="radio-01" && g.broadcasts.length===1);
+        ok("queue", talking?.id === "radio-01" && g.broadcasts.length === 1);
         await wait(245);
         pauseGame();
         await wait(200);
-        ok("pause offset", g.savedRadio?.offset>0 && !talking);
+        ok("pause offset", g.savedRadio?.offset > 0 && !talking);
         resumeGame();
         await clipFor("radio-01");
-        ok("resume offset",talking?.id==="radio-01" && talking.offset>0);
-        talking.source.playbackRate.value=12;
-        for(let n=0;n<50 && talking?.id!=="radio-02";n++)await wait(80);
-        ok("next broadcast "+JSON.stringify([state,talking?.id,g.broadcasts.length,g.time]),talking?.id==="radio-02" && !g.broadcasts.length);
+        ok("resume offset", talking?.id === "radio-01" && talking.offset > 0);
+        talking.source.playbackRate.value = 12;
+        for (let n = 0; n < 50 && talking?.id !== "radio-02"; n++) await wait(80);
+        ok(
+          "next broadcast " + JSON.stringify([state, talking?.id, g.broadcasts.length, g.time]),
+          talking?.id === "radio-02" && !g.broadcasts.length,
+        );
         stopDialogue();
         hushThreats();
-        opt.scares=false;
+        opt.scares = false;
         scare(1);
-        ok("scare disabled",!liveThreats.size);
-        opt.scares=true;
-        g.scareTime=0;
+        ok("scare disabled", !liveThreats.size);
+        opt.scares = true;
+        g.scareTime = 0;
         scare(1);
-        ok("scare layers",liveThreats.size===3);
-        for(let j=0;j<9;j++)threatClip(null,["roar",.1,.7,1],.2);
-        ok("bounded effects",liveThreats.size<=(mobile?3:5));
-        g.shock=0;
+        ok("scare layers", liveThreats.size === 3);
+        for (let j = 0; j < 9; j++) threatClip(null, ["roar", 0.1, 0.7, 1], 0.2);
+        ok("bounded effects", liveThreats.size <= (mobile ? 3 : 5));
+        g.shock = 0;
         hushThreats();
-        const testEnemy=enemy(g.x+3,g.z,0);
+        const testEnemy = enemy(g.x + 3, g.z, 0);
         enemyVoice(testEnemy);
-        const v=Array.from(liveThreats)[0];
-        ok("spatial filter",v?.actor===testEnemy && v.filter && v.pan);
-        testEnemy.dead=.1;
-        positionThreat(v,audioCtx.currentTime);
-        ok("no voice after death",!liveThreats.size);
+        const v = Array.from(liveThreats)[0];
+        ok("spatial filter", v?.actor === testEnemy && v.filter && v.pan);
+        testEnemy.dead = 0.1;
+        positionThreat(v, audioCtx.currentTime);
+        ok("no voice after death", !liveThreats.size);
         if (full) {
           stopDialogue();
           fadePlace();

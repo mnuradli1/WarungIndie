@@ -230,6 +230,7 @@ function vehicle(root, x, z, bus, turn, fire) {
     box(p, col, 0, 2.99, -0.13, w * 0.94, 0.14, d * 0.98);
   } else sedanCabin(p, col, fire);
   carTrim(p, w, d, bus, fire);
+  rearWindow(p,w,d,bus);
   for (let a of [-1, 1]) {
     for (let b of [-1, 1]) {
       let wheel = cyl(p, 0x101114, a * w * 0.47, 0.4, b * d * 0.33, 0.82, w * 0.14, 0.82);
@@ -579,12 +580,14 @@ function initWorld() {
   flash = new T.PointLight(0xff963b, 0, 13);
   flash.position.set(0.24, -0.27, -1.1);
   camera.add(flash);
+  wetAtlas();
   makeCity();
   catalogue();
   lifeOnTheCurb();
   makeModels();
   setupRouteCues();
   setupSinema(sun);
+  setupRainlight();
   resize();
 }
 
@@ -692,10 +695,10 @@ function landmarks() {
   batch(p);
   p = group(scene);
   zones.push({ root: p, x: 120, z: 0, r: 51 });
-  // Elevated rail line at Gambir
+  // A continuous deck avoids a black clipping seam directly under the carriage joints.
+  box(p, 0x656767, 120, 8, 0, 8, 1, 100);
   for (let j = 0; j < 5; j++) {
     let z = -40 + j * 20;
-    box(p, 0x656767, 120, 8, z, 8, 1, 20);
     box(p, 0xe9e4cd, 120, 10.17, z, 3.08, 3.2, 19.65);
     box(p, 0xc82f23, 120, 9.2, z, 3.12, 0.41, 19.7);
     for (let k = -4; k <= 4; k++)

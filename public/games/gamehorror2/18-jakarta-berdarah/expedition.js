@@ -72,6 +72,7 @@ function resetField(cp) {
     track: s?.track ?? null,
     respawn: s?.respawn || null,
   };
+  resetFrequency(cp);
   resetFuel(g.field.spent);
   resetNeighbors();
   restoreShops();

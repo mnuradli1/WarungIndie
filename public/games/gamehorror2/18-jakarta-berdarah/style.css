@@ -2071,3 +2071,22 @@ article:has(.storySheet) h2 {
     height: 32px;
   }
 }
+/* Radio close-ups are accessible with sound off. */
+#hud.firstCall #waypoint{opacity:0!important}
+#hud.firstCall :is(#leads,#bait,#bag){opacity:.52}
+#panel button.trust{border:1px solid #efcd82;color:#ffdf91;background:#322d22}
+#panel button.trust:hover,#panel button.trust:focus-visible{background:#58482b;color:white}
+.receiver {padding:14px 18px;margin:12px 0 17px;border:1px solid #61998d65;background:repeating-linear-gradient(0deg,#04131366 0 2px,#0f242255 2px 4px),#091413;}
+.receiver p{margin:8px 0!important}
+#panel .receiver small,.comparison{color:#91ebd6;letter-spacing:.09em}
+.pulses {display:flex;gap:8px;margin:10px 0;}
+.pulses i {height:23px;flex:1;border:1px solid #42746a;background:#132527;}
+.pulses i.live{background:repeating-linear-gradient(90deg,#7ce7c7 0 3px,#47ae97 3px 5px);box-shadow:0 0 12px #6df5b654}
+@media (max-height:480px){
+ #panel:has(.receiver){padding:12px 18px;}
+ #panel:has(.receiver) h2{font-size:27px;margin:.12em 0}
+ #panel:has(.receiver) button{width:48%;display:inline-flex;vertical-align:top;justify-content:center;align-items:center;margin:5px 1% 0 0;min-height:38px}
+ #panel:has(.receiver) .receiver{margin:5px 0;padding:7px 12px}
+ .pulses {margin:5px 0}
+ .pulses i{height:13px}
+}

@@ -18,7 +18,7 @@ function guideAction(goal, label) {
       j = q.step;
     return (
       {
-        0: ["Take both tickets", "Meet Ratri", "Ring the red bell"],
+        0: ["Take the last ticket", "Meet Ratri", "Ring the red bell"],
         2: ["Take feed", "Deliver feed"],
         3: ["Take band 1/2", "Take band 2/2"],
         5: Array(3).fill("Restore power"),
@@ -26,6 +26,8 @@ function guideAction(goal, label) {
       }[i]?.[j] || label
     );
   }
+  if(run.pin==="trials")return "Field station "+(run.trials.length+1)+"/5 · Inspect";
+  if(goal===surgery) return evidence ? "Examine plates" : "Take File 017";
   if (goal === keyDesk) return "Take exit pass";
   if (goal === exit) return "Choose ending";
   if (label.startsWith("Gate to "))

@@ -70,10 +70,24 @@ function buildPen(id, x, z) {
     fence(x + s * 16, z - 16, 32, true, 3.25);
     for (let u of [-7, -3]) {
       box(steel, x + u, 2, Z, 0.35, 4, 0.46);
+      // Recessed guide rails, bolted kick plates and striped cast-iron uprights.
+      for (const edge of [-1,1]){
+        const X=x+u+edge*.154;
+        box(0x171f21,X,1.92,Z+s*.246,.042,3.76,.038);
+        box(0x755e46,X-edge*.021,1.71,Z+s*.267,.014,2.62,.019);
+        for(let j=0;j<5;j++)rock(0x7d6f5a,X,.52+j*.57,Z+s*.276,.049,.049,.04);
+      }
+      box(0x303231,x+u,.204,Z,.47,.409,.6);
+      box(0x181c1b,x+u,.423,Z,.51,.046,.64);
+      box(0x5b4a3e,x+u,2.67,Z,.49,.096,.56);
+      for(let j=0;j<5;j++)box(0x141b1b,x+u,2.28+j*.062,Z+s*.253,.24,.033,.074);
       for (let j = 0; j < 5; j++)
         box(j % 2 ? 0xb58532 : iron, x + u, 1 + j * 0.26, Z, 0.365, 0.25, 0.47);
     }
     box(iron, x - 5, 3.64, Z, 4.7, 1, 0.55);
+    for(let j=0;j<13;j++)box(iron,x-6.3+j*.216,3.081,Z,.014,.102,.19);
+    for(let j=0;j<3;j++)box(j===2?0x685643:0x212927,x-5,4.13+j*.076,Z,4.89+j*.08,.07,.74+.12*j);
+    for(const u of [-6.64,-3.36])box(iron,x+u,2.94,Z,.065,.74,.105,0,0,u<-5?-.84:.84);
     sign(
       names[id],
       x - 5,

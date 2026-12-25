@@ -169,6 +169,7 @@ function saveShift(force = false) {
     return;
   }
   const token = [
+    run.trials?.length,run.imprint?.verdict,
     run.route?.chapter,
     run.route?.step,
     run.route?.wave,
@@ -309,6 +310,7 @@ function hasEnding() {
 }
 function modes() {
   const links = [
+    ["FIELD VIGIL", () => newShift("vigil")],
     ["CLASSIC", () => newShift("classic")],
     ["ENDLESS", () => newShift("endless")],
     ["RANDOM WORLD", () => newShift("random")],
@@ -322,7 +324,7 @@ function modes() {
   sheet(
     "SELECT SHIFT",
     "Other modes",
-    "<p>Endless · Secure enclosures until you fall.<br>Random World · New obstacles and routes.<br>Permadeath · Getting caught erases this slot.<br>Daily · A new challenge each day at midnight UTC.<br>Speedrun · Beat your best time.</p><p>Classic · Activate six outdoor relays.<br>Technician · Solve a circuit at each relay.<br>Nightmare · Faster hunters, scarce supplies and lethal attacks.</p><p><b>New Game +</b> · " +
+    "<p>Field Vigil · Complete all five field stations before escaping. Take your route from the log.</p><p>Endless · Secure enclosures until you fall.<br>Random World · New obstacles and routes.<br>Permadeath · Getting caught erases this slot.<br>Daily · A new challenge each day at midnight UTC.<br>Speedrun · Beat your best time.</p><p>Classic · Activate six outdoor relays.<br>Technician · Solve a circuit at each relay.<br>Nightmare · Faster hunters, scarce supplies and lethal attacks.</p><p><b>New Game +</b> · " +
       (hasEnding()
         ? "New memories unlocked."
         : "Reach any ending to unlock new memories.") +

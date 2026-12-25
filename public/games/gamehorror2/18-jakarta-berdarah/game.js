@@ -315,8 +315,8 @@ function note(s, t = 1.65) {
   g.message = t;
 }
 function radio(s, t = 6) {
-  if(state==="paused"){
-    g.broadcasts.push({s,t});
+  if (state === "paused") {
+    g.broadcasts.push({ s, t });
     return;
   }
   const id = voiceId(s);
@@ -479,14 +479,9 @@ async function startGame(cp = null, intro = false, runMode = "story") {
   }
   field();
   if (arcadeMode()) return startArcade();
-  if (!cp) {
-    enemy(0, 134);
-    enemy(2.3, 130, 1);
-    enemy(-3.1, 126, 2);
-    enemy(1.7, 103, 1);
-  } else for (let i = 0; i < 4; i++) spawn();
+  if (cp) for (let i = 0; i < 4; i++) spawn();
   updateObjective();
-  note(mobile ? "Tap your objective at the top left" : "L  /  Mission briefing", 3.3);
+  if (cp) note(mobile ? "Tap your objective at the top left" : "L  /  Mission briefing", 3.3);
   if (!cp && intro) {
     $("overlay").hidden = $("home").hidden = true;
     mix();
@@ -505,6 +500,7 @@ function hurt(n, direction) {
   g.pain = 0.52;
   play("thump", 0.42, 0.75, false, 0, Math.sin(g.yaw - g.hurtDir));
   play("roar", 0.55, 0.74 + rnd() * 0.26, false, 0.19, Math.sin(g.yaw - g.hurtDir));
+  keepAlive();
   if (g.hp < 34 && !g.panic) {
     if (g.hp > 0) callout("low", 25);
     g.panic = 1;
@@ -746,10 +742,7 @@ function swap(i = cycleWeapon()) {
   g.fire = 0.17;
   if (isBlade(i)) {
     play("saber", 0.3, 1.35);
-    note(
-      mobile ? "Hold attack · tap shield to parry" : "Hold left click · right-click to parry",
-      2,
-    );
+    note(mobile ? "Hold attack · tap shield to parry" : "Hold left click · right-click to parry", 2);
   } else play("reload", 0.42, 1.45, false, 0.24);
 }
 function heal() {
@@ -853,6 +846,10 @@ function strike(
     if (!e.armor) note("Armor broken", 0.85);
     else power *= 0.18;
   }
+  if (e.call) {
+    stopBorrowed(e);
+    note("Voice cut off · pack diverted", 1.5);
+  }
   e.wound = 1.8;
   e.hp -= power * (head ? 2.5 : 1);
   g.hit = 0.15;
@@ -935,6 +932,10 @@ function shoot() {
   g.ammo[i]--;
   if (i < 5 && g.casings.length < 6) g.casings.push({ t: elapsed, spin: rnd() * 6, type: i });
   if (!g.quiet && !muted) g.noise = Math.min(100, g.noise + [4, 14, 3, 3, 11, 28, 0, 0, 0, 0, 9][i]);
+  if (g.stage === 5 && g.zone && i !== 9 && !muted) {
+    if (!g.archiveJam) play("radiofx", 0.35, 0.74);
+    g.archiveJam = 1.65;
+  }
   g.fire = w.delay;
   g.kick = 1;
   play(
@@ -1186,6 +1187,7 @@ function step(dt) {
   districtTick(dt);
   terrorTick(dt);
   if (state !== "play") return;
+  frequencyTick();
   sleepingPatient();
   ai(dt);
   if (state !== "play") return;
@@ -1237,6 +1239,7 @@ function render() {
   camera.updateProjectionMatrix();
   animateCrowd(elapsed);
   weather(elapsed, g);
+  rainlightFrame();
   districtVisual(elapsed);
   terrorVisual(elapsed);
   kitVisual();
@@ -1416,9 +1419,9 @@ function hud() {
   fuelHUD();
   const boss = g.boss || g.hunt,
     dest = g.relay ? points[g.stage] : travelTarget(),
-    target = boss || g.relay || dest;
+    target = boss || g.relay || (dest === points[g.stage] && receiverGuide()) || dest;
   const d = delta(target.x, target.z),
-    bend = !boss && !g.relay && g.y < 1.5 && d > 4 && routeTurn(dest),
+    bend = !boss && !g.relay && target === dest && g.y < 1.5 && d > 4 && routeTurn(dest),
     guide = bend || target,
     a = angleDiff(g.yaw, Math.atan2(g.x - guide.x, g.z - guide.z));
   if (arcadeMode()) arcadeHUD(dest, d);
@@ -1483,6 +1486,7 @@ function hud() {
           : dest.room || dest === shelter || dest === trackedNeighbor()
             ? 2.3
             : 5);
+  if (stationActive() && target !== dest) $("waypoint").hidden = !!g.interference || d < 2.85;
   $("waypoint").classList.toggle("pursuit", !!boss);
   let dx = clamp(a / (2 * Math.atan(Math.tan((camera.fov * PI) / 360) * camera.aspect)), -0.43, 0.43);
   $("waypoint").style.left = 50 + dx * 100 + "%";
@@ -1496,6 +1500,7 @@ function hud() {
     " M" +
     (dx >= 0.425 ? " ▶" : "");
   if ($("waypoint").firstChild.textContent !== label) $("waypoint").firstChild.textContent = label;
+  $("hud").classList.toggle("firstCall", !!g.coldOpen);
   $("notice").hidden = !g.message;
   $("radio").hidden = !g.radio;
   $("spray").hidden = !g.spray || opt.calm;
@@ -1662,9 +1667,14 @@ function endGame(won, seen = false) {
   }
   if (won && casualties) {
     const missing = neighbors.filter((n) => kit().lost[n.id]).map((n) => n.name);
-    text += missing.length === 1
-      ? " In the tent, an empty chair still bears the name " + missing[0] + "."
-      : " In the tent, the empty chairs still bear the names " + missing.slice(0,-1).join(", ") + " and " + missing.at(-1) + ".";
+    text +=
+      missing.length === 1
+        ? " In the tent, an empty chair still bears the name " + missing[0] + "."
+        : " In the tent, the empty chairs still bear the names " +
+          missing.slice(0, -1).join(", ") +
+          " and " +
+          missing.at(-1) +
+          ".";
   }
   const actions =
     checkpoint && g.runMode === "story" ? [["Retry Checkpoint", () => startGame(checkpoint)]] : [];

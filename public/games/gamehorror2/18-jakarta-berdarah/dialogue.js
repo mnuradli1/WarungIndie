@@ -5,8 +5,10 @@ const voiceKeys = {
   "Mom's rice is still warm. I left a portion for her on the table at camp.": "npc2-reply",
   "Once you can hear each other, stop knocking. Mom needs to hear the other neighbors too.": "tape",
   "Come alone, Raka.": "studio",
-  "31 children got on the bus. There are still 32 faces in the class photo. The last one's in the locker.": "teacher",
-  "We hear you. We left some medicine for you. Cut the connection. Something's tracking your frequency!": "post",
+  "31 children got on the bus. There are still 32 faces in the class photo. The last one's in the locker.":
+    "teacher",
+  "We hear you. We left some medicine for you. Cut the connection. Something's tracking your frequency!":
+    "post",
   "Keep your distance. When she lowers her head, dodge the charge!": "alert3",
   "Shoot the Screamer as it inhales to stop it calling the others.": "alert4",
   "It's targeting you. Get out of the red circle!": "alert5",
@@ -31,8 +33,10 @@ const voiceKeys = {
   "Dimas, don't get on. We're coming down.": "film-13",
   "Raka, I'm trapped in the ambulance with six patients. Get the transmitter at Bundaran HI online. I'm scared they'll hear my voice.":
     "radio-01",
-  "If you can't speak, knock twice, Sari. Just like we did during the flood in Kampung Melayu.": "radio-02",
-  "There's serum in the Cikini ER. Bring every vial. The bite on Dimas's hand is turning black.": "radio-03",
+  "If you can't speak, knock twice, Sari. Just like we did during the flood in Kampung Melayu.":
+    "radio-02",
+  "There's serum in the Cikini ER. Bring every vial. The bite on Dimas's hand is turning black.":
+    "radio-03",
   "Seven vials? Sari, you only have six patients. Who else got bitten?": "radio-04",
   "Bring the serum to Gambir, Raka. Come alone. I'll wait on platform two.": "radio-05",
   "Platform two is empty. I can hear my sister taking a breath over the loudspeaker. Again. The exact same breath.":
@@ -42,13 +46,16 @@ const voiceKeys = {
   "That's my voice. It's copying me. I need the outbreak records. The server fuse is at Depot 17.":
     "radio-08",
   "Yes, Raka. The seventh one's for me. Don't tell Mom yet.": "radio-09",
-  "I've got the fuse. I'm heading to the City Archives in Kota Tua. I need to know what the first patient heard.": "radio-10",
+  "I've got the fuse. I'm heading to the City Archives in Kota Tua. I need to know what the first patient heard.":
+    "radio-10",
   "The patient repeated the nurse's last sentence. Six hours later, he was still calling for her child.":
     "radio-11",
-  "It started at Monas. Everything we say goes straight to their nest. Sari, can you hear me?": "radio-12",
+  "It started at Monas. Everything we say goes straight to their nest. Sari, can you hear me?":
+    "radio-12",
   "We're behind a bus in Glodok. Something's pounding the pavement with its bare hands. Raka, the bus just moved.":
     "radio-13",
-  "The road's clear. I'm heading to Harmoni. The second that third transmitter comes online, kill your mic.": "radio-14",
+  "The road's clear. I'm heading to Harmoni. The second that third transmitter comes online, kill your mic.":
+    "radio-14",
   "One flight left. The studio in Tanah Abang can send pickup coordinates or open a convoy route. Choose at the console.":
     "radio-15",
   "Two knocks on a steel door. When the floodwater rose, I'd knock back three times on the pipe. It meant wait for me.":
@@ -57,14 +64,18 @@ const voiceKeys = {
   "Don't tell Mom yet.": "radio-18",
   "The helicopter's north of the monument. Get aboard now. We'll take the serum to the lab.": "radio-19",
   "Raka, the seventh one's for me.": "radio-20",
-  "Both channels are live. Bayu has the cold sample. Sari has the patients. Clear a path at Monas!": "radio-21",
+  "Both channels are live. Bayu has the cold sample. Sari has the patients. Clear a path at Monas!":
+    "radio-21",
   "Get all seven vials ready, Raka. I'll take the sample tube to the lab myself.": "radio-22",
-  "Three knocks. I hear you, Raka! We're rolling. Clear the Broodmother out of Monas. We're right behind you.": "radio-23",
+  "Three knocks. I hear you, Raka! We're rolling. Clear the Broodmother out of Monas. We're right behind you.":
+    "radio-23",
   "Dimas is still breathing. I'm turning at the end of the fence. Wait for me!": "radio-24",
-  "Hold the pickup zone north of the monument for 15 seconds. Give the ambulance room to pull in.": "radio-25",
+  "Hold the pickup zone north of the monument for 15 seconds. Give the ambulance room to pull in.":
+    "radio-25",
   "Hold the circle! The ambulance is almost there.": "radio-26",
   "See the red light up north? That's us, Raka!": "radio-27",
-  "Raka, something knocked back three times. Disconnect the three-stripe panel. Leave mine connected.": "relay-01",
+  "Raka, something knocked back three times. Disconnect the three-stripe panel. Leave mine connected.":
+    "relay-01",
   "Raka? We lost power. Connect the two-stripe panel, quick!": "relay-02",
   "Raka? Raka? Raka? Raka?": "relay-03",
   "When the flood hit, Sari pulled me out from under a car. Now I'm the one with her ambulance keys. The fridge in the back is dead, Raka. Help me start the generator at the electrical shop.":
@@ -86,10 +97,12 @@ const voiceKeys = {
   "Both channels are clear. One for Sari, one for the lab. Choose Dual Broadcast at the studio. This time we decide who gets to speak.":
     "side3-done",
   "Raka, I'm Dini. Someone was calling me in Mom's voice. Can I come with you?": "npc1-line",
-  "I'm at the tent now. If you find Iwan at the diner, tell him those two knocks were mine.": "npc1-reply",
+  "I'm at the tent now. If you find Iwan at the diner, tell him those two knocks were mine.":
+    "npc1-reply",
   "I came to pick up Dini. Then something knocked from inside the fridge. Please, get me out of here.":
     "npc2-line",
-  "I'm Dini's mother. My phone's back home, Raka. Why can I hear my own voice on the radio?": "npc3-line",
+  "I'm Dini's mother. My phone's back home, Raka. Why can I hear my own voice on the radio?":
+    "npc3-line",
   "I'm at camp now, dear. The radio in the tent keeps calling my name.": "npc3-reply",
   "Raka, wait here…": "echo",
   "Three red lines on the road. Get between them!": "mira-alert",
@@ -174,6 +187,32 @@ function showRadio(s, t, offset = 0) {
   if (talking) talking.transmission = true;
 }
 function radioTick() {
+  if (talking?.actor) {
+    const e = talking.actor,
+      d = delta(e.x, e.z),
+      now = audioCtx.currentTime;
+    if (e.dead || !e.call || d > 22 || g.hiding) stopBorrowed(e);
+    else if (talking.level) {
+      if (talking.pan) talking.pan.pan.setTargetAtTime(terrorPan(e), now, 0.055);
+      if (g.time >= (talking.nextUpdate || 0)) {
+        talking.nextUpdate = g.time + 0.11;
+        const clear = terrorClear(e, d);
+        talking.filter.frequency.setTargetAtTime(clear ? 6100 : 1030, now, 0.065);
+        talking.level.gain.setTargetAtTime(
+          (clear ? 1.16 : 0.65) * clamp(1.25 - d / 21, 0.38, 1),
+          now,
+          0.06,
+        );
+        setText(
+          "radio",
+          (terrorPan(e) < 0 ? "◀  " : "▶  ") +
+            (d > 9 ? "DISTANT" : "NEARBY") +
+            "  ·  " +
+            talking.line.split("  ·  ").at(-1),
+        );
+      }
+    }
+  }
   if (talking?.transmission) g.radio = Math.max(0.25, g.radio);
   if (!talking && g.broadcasts?.length) {
     const { s, t } = g.broadcasts.shift();
@@ -187,11 +226,19 @@ function playSequence(sequence) {
   };
   next();
 }
-async function speak(id, line = "", btn = null, onFinish = null, offset = 0) {
+async function speak(
+  id,
+  line = "",
+  btn = null,
+  onFinish = null,
+  offset = 0,
+  actor = null,
+  panValue = 0,
+) {
   stopDialogue();
   if (!audioCtx || !soundBank[id] || !opt.sound || !opt.speech || document.hidden) return;
   const ticket = speakerRevision,
-    rec = (talking = { id, btn, line });
+    rec = (talking = { id, btn, line, actor });
   const buffer = await clipFor(id);
   if (ticket !== speakerRevision) return;
   if (!buffer || !opt.sound || !opt.speech || document.hidden) {
@@ -216,7 +263,13 @@ async function speak(id, line = "", btn = null, onFinish = null, offset = 0) {
   src.connect(hp);
   hp.connect(lp);
   lp.connect(level);
-  level.connect(voiceBus);
+  rec.filter = lp;
+  if ((actor || panValue) && audioCtx.createStereoPanner) {
+    rec.pan = audioCtx.createStereoPanner();
+    rec.pan.pan.value = actor ? terrorPan(actor) : panValue;
+    level.connect(rec.pan);
+    rec.pan.connect(voiceBus);
+  } else level.connect(voiceBus);
   if (mimic) {
     const delay = audioCtx.createDelay(0.24),
       ghost = audioCtx.createGain();

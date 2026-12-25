@@ -246,11 +246,20 @@ function soundscape() {
   for (let e of enemies) if (!e.dead && !e.sleep && delta(e.x, e.z) < 17) count++;
   window.playInRoom = !!g.room;
   const amount = clamp(count / 6 + (g.boss?.dead === 0 ? 0.48 : 0), 0, 1);
+  const hush =
+    g.coldOpen ||
+    talking?.actor ||
+    (!arcadeMode() && g.stage === 2 && !g.interference && delta(120, 0) < 18);
   const levels = {
-    heart: g.hiding ? 0.24 + 0.065 * g.hiding.t : clamp((51 - g.hp) / 52, 0, 0.85),
+    heart:
+      talking?.actor?.dead === 0
+        ? 0.28
+        : g.hiding
+          ? 0.24 + 0.065 * g.hiding.t
+          : clamp((51 - g.hp) / 52, 0, 0.85),
     rain: (g.room ? 0.22 : 0.65) * (talking ? 0.44 : 1),
     night: opt.music * 0.01 * (0.33 + amount * 0.43),
-    horde: ((g.room ? 0.14 : 0.31) + 0.43 * amount) * (talking ? 0.49 : 1),
+    horde: hush ? 0.025 : ((g.room ? 0.14 : 0.31) + 0.43 * amount) * (talking ? 0.49 : 1),
   };
   for (let [n, gain] of Object.entries(levels))
     if (beds[n]) beds[n].gain.setTargetAtTime(gain, audioCtx.currentTime, 0.32);
@@ -283,7 +292,7 @@ home();
 function dialog(type, title, kicker, body, actions, close = true) {
   if (
     type !== modal &&
-    ["memory", "journal", "studio", "contact", "tape", "find", "rescue"].includes(modal)
+    ["memory", "journal", "studio", "contact", "tune", "tape", "find", "rescue"].includes(modal)
   )
     stopDialogue();
   modal = type;
@@ -309,7 +318,9 @@ function back() {
     modal === "map" ||
     modal === "armory" ||
     modal === "journal" ||
-    ["bag", "arcade", "memory", "leads", "room", "tape", "find", "contact", "lock"].includes(modal)
+    ["tune", "bag", "arcade", "memory", "leads", "room", "tape", "find", "contact", "lock"].includes(
+      modal,
+    )
   )
     resumeGame();
   else if (state === "paused") pauseGame();
@@ -358,6 +369,9 @@ function guide() {
     "<p>Follow the gold arrows for the story. Teal arrows lead to optional objectives. Tap the objective at the top left or press L to check your next step. Choose Track Story to leave a detour.</p>" +
       "<h4>Controls</h4>" +
       controls.map(([a, b]) => "<label>" + a + "<b>" + b + "</b></label>").join("") +
+      "<h4>Voices in the rain</h4>" +
+      "<p>Watch the pulses if you can’t hear the knocks. You can replay both channels at Gambir. A wrong answer jams the receivers. Kill the Mimic, hide or leave the platform area to break the connection.</p>" +
+      "<p>A voice with a direction marker comes from the street. An infected caller can bring more of them. Interrupt it with a hit or distract it with a lure. Survivors you escort to camp can help you later.</p>" +
       "<h4>Survival</h4>" +
       "<p>Use the Field Bag to craft supplies, take an antiviral, fit weapon mods or replace your knife. Search buildings to recover Sari’s recordings.</p>" +
       "<p>Press G or tap the action button at a shutter. Shoot, slash or interact with striped glass to break it. The noise attracts the horde. Look for green markers on counters for medicine and food. You eat automatically at 15 stamina.</p>" +

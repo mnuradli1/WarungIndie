@@ -54,7 +54,7 @@ ground.material = new T.MeshPhongMaterial({
   bumpMap: dirt,
   bumpScale: 0.045,
   specularMap: poolsMap,
-  specular: 0x89969e,
+  specular: 0x647584,
   shininess: 42,
 });
 ground.material.onBeforeCompile = (shader) => {

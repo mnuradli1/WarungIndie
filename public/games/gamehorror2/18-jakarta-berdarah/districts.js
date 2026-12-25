@@ -10,7 +10,7 @@ let shutter,
 const locations = [
   { x: 0, z: 80, name: "Bundaran HI", hold: 12, task: "Activate transmitter 1/3" },
   { x: 100, z: 60, name: "Cikini Hospital", room: "CIKINI ER", kind: 0, task: "Collect the serum in the ER" },
-  { x: 120, z: 0, name: "Gambir", hold: 16, task: "Activate transmitter 2/3" },
+  { x: 120, z: 0, name: "Gambir", task: "Compare the two signals" },
   { x: 160, z: -80, name: "Pasar Baru", boss: 4, task: "Silence the Screamer" },
   { x: 220, z: -140, name: "Kemayoran", room: "DEPOT 17", kind: 1, task: "Find the fuse in Depot 17" },
   {
@@ -23,7 +23,7 @@ const locations = [
     task: "Copy Patient Zero’s records",
   },
   { x: -160, z: -160, name: "Glodok", boss: 5, task: "Kill the Butcher" },
-  { x: -80, z: -80, name: "Harmoni", hold: 20, task: "Activate transmitter 3/3" },
+  { x: -80, z: -80, name: "Harmoni", task: "Cut the false signal" },
   { x: -60, z: -20, name: "Tanah Abang", room: "93 FM STUDIO", kind: 2, task: "Broadcast the evac code" },
   { x: 0, z: 16, name: "Monas", boss: 3, task: "Kill the Broodmother" },
   { x: 0, z: -40, name: "Evac Zone", exit: true, task: "Board the helicopter" },

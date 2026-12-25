@@ -44,6 +44,7 @@ function drawRouteCues() {
   )
     return;
 
+  if(stationActive()&&delta(120,0)<17&&travelTarget()===points[2])return;
   const main = points[g.stage],
     goal = g.relay || travelTarget();
   if (!goal) return;

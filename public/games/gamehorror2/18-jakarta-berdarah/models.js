@@ -115,6 +115,15 @@ function makeGun(type) {
       for (let i = 0; i < 6; i++)
         cyl(p, black, 0, 0.042, -1.14 - i * 0.03, 0.084, 0.019, 0.084).rotation.x = PI / 2;
     } else {
+      // Recessed sight mount, rear fasteners and worn steel on exposed rail edges.
+      for(let side of [-1,1]){
+       box(p,0x8a9891,.049*side,.134,-.253,.002,.005,.36);
+       box(p,0x677373,.039*side,.104,-.043,.022,.032,.013);
+       cyl(p,0x21272a,.039*side,.104,-.034,.015,.009,.015).rotation.x=PI/2;
+       box(p,0x121816,.039*side,.104,-.027,.012,.002,.002).rotation.z=side*.49;
+       box(p,0x303a3d,.056*side,.105,-.245,.007,.038,.177);
+       for(let i=0;i<6;i++)box(p,0x131817,.06*side,.104,-.195-i*.019,.004,.025,.006).rotation.x=.24;
+      }
       const ring = new T.TorusGeometry(0.052, 0.009, 6, 20);
       mesh(p, ring, 0x222b31, 0, 0.194, -0.45);
       mesh(p, ring, 0x4a5152, 0, 0.194, -0.443, 0.96, 0.96, 0.6);

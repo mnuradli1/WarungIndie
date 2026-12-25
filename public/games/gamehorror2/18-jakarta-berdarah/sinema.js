@@ -140,6 +140,7 @@ function setupSinema(sun) {
   penumbra.opacity = 0.65;
   limbShadows = fuelPool(planeG, penumbra, 77);
   const tile = stormTile();
+  wetSurfaces(tile);
   citySurface(
     sky.material,
     tile,
@@ -206,6 +207,13 @@ function setupSinema(sun) {
     float blackout=smoothstep(.22,.47,outage+.07*layer);
     outgoingLight*=.58+.44*shade+litWindow*(.36+.8*blackout)*(1.-.57*uStorm.y);
     outgoingLight+=highlight*clouds*(.57+stripes)*(.21+shade)*(1.-litWindow);
+    // Apartment blinds and occasional warm emergency lights break the repeating glass grid.
+    vec2 grid=vec2(mix(vCity.x,vCity.z,xFace)*.42,vCity.y*.307);
+    vec2 sill=fract(grid);
+    float interior=fract(dot(floor(grid),vec2(.7185,.3297))+outage);
+    float lamplit=step(.926,interior)*step(6.,vCity.y)*step(.09,sill.x)*step(sill.x,.87)*step(.28,sill.y)*step(sill.y,.92);
+    float shadeLine=.62+.38*step(.095,fract(grid.x*5.));
+    outgoingLight+=vec3(.39,.183,.054)*lamplit*shadeLine*(.39+stripes)*(.3+clouds)*(1.-uStorm.y*.8);
     outgoingLight+=vec3(.056,.096,.13)*uStorm.z*(.2+edge);
   `,
     );
@@ -251,7 +259,23 @@ function setupSinema(sun) {
     vec3 spill=vec3(.089,.041,.008)*pools.g+vec3(.25,.023,.002)*pools.b;
     vec3 asphalt=outgoingLight*(.95-.36*puddle)+spill*(.58+film.b);
     vec3 water=city*mirror*sparkle+vec3(.026,.041,.069)*uStorm.z*gloss;
-    outgoingLight=(asphalt+water)*(.29+.71*pools.r);
+    // Stretched highlights at street level follow the viewer without a reflection pass.
+    vec2 r = p-vec2(-3.52,137.42);
+    float falloff=max(0.,1.-length(r)*.132);
+    float streak=abs(dot(r,normalize(vec2(-eye.z,eye.x)+.00001))+(spray.g-.5)*.89);
+    vec3 siren=vec3(.69,.036,.012)*(.24+.76*max(0.,sin(uStorm.x*5.9)))*falloff*falloff/(.25+streak*streak*3.);
+    float grit=texture2D(uGrain,p*1.32).g;
+    float rut=abs(abs(street.x)-1.62+.48*(film.r-.5));
+    float track=1.-smoothstep(.068,.227,rut);
+    float dirt=smoothstep(.51,.74,film.r+.11*(grit-.5));
+    float lip=abs(street.x);
+    float gutter=smoothstep(5.2,7.85,lip)*smoothstep(6.,9.,abs(street.y));
+    asphalt*=mix(.93,.56,gutter)*(.72+grit*.57)*(.97-.33*track);
+    // Road lamps reflected in broken strips of water near the player.
+    float lightPath=abs(dot(p-vec2(4.65,130.0),normalize(vec2(-eye.z,eye.x)+.00001))+.68*(spray.g-.5));
+    float pathfall=1.-smoothstep(.05,13.,length(p-vec2(4.65,130.)));
+    vec3 amber=vec3(.46,.174,.047)*pathfall*pathfall/(.31+lightPath*lightPath);
+    outgoingLight=(asphalt+water*(.93+.77*dirt)+(siren+amber)*gloss*spray.b)*(.24+.76*pools.r);
   `,
     {
       uShade: { value: cityShade() },

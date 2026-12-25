@@ -258,8 +258,10 @@ function showNeighbors(t) {
   for (const n of neighbors) {
     const { root, legs, head, arm } = n.rig;
     const safe = g.field.saved[n.id];
+    const guide = safe && n.id === 0 && stationActive() && delta(120, 0) < 30;
+    const stand = guide ? { x: receivers[g.field.channel].x, z: -1.09 } : n;
     n.pin.visible = !safe;
-    root.visible = !kit().lost[n.id] && delta(n.x, n.z) < (n === escort ? 45 : safe ? 12 : 22);
+    root.visible = !kit().lost[n.id] && delta(stand.x, stand.z) < (n === escort ? 45 : safe ? 12 : 22);
     if (!root.visible) continue;
     const walking = n === escort && n.walk > 0.0001,
       swing = walking ? 0.62 * Math.sin(n.phase) : 0;
@@ -269,15 +271,19 @@ function showNeighbors(t) {
     const bend = smooth01(n.crouch),
       stride = swing * (1 - bend);
     root.position.set(
-      n.x,
-      (roomAt(n.x, n.z) ? 0.165 : 0) + 0.041 * Math.abs(stride) - 0.86 * (1 - Math.cos(1.08 * bend)),
-      n.z,
+      stand.x,
+      (roomAt(stand.x, stand.z) ? 0.165 : 0) +
+        0.041 * Math.abs(stride) -
+        0.86 * (1 - Math.cos(1.08 * bend)),
+      stand.z,
     );
-    const dir = walking
-      ? n.dir
-      : safe
-        ? PI / 2 + 0.18 * Math.sin(n.id + t)
-        : Math.atan2(g.x - n.x, g.z - n.z);
+    const dir = guide
+      ? Math.atan2(g.x - stand.x, g.z - stand.z)
+      : walking
+        ? n.dir
+        : safe
+          ? PI / 2 + 0.18 * Math.sin(n.id + t)
+          : Math.atan2(g.x - n.x, g.z - n.z);
     root.rotation.y += angleDiff(dir, root.rotation.y) * 0.24;
     for (let i = 0; i < 2; i++) {
       const phase = i ? -1 : 1;
@@ -287,7 +293,7 @@ function showNeighbors(t) {
     }
     head.rotation.x = n.fear ? 0.48 : 0.08 + 0.055 * Math.sin(3 * t);
     head.rotation.y = 0.16 * Math.sin(t * 1.68 + n.id);
-    arm.rotation.x = -0.22 - 0.83 * bend - stride * 0.6;
+    arm.rotation.x = guide ? -2.42 + 0.22 * Math.sin(t * 4) : -0.22 - 0.83 * bend - stride * 0.6;
     arm.rotation.z = 0.21 + 0.09 * Math.sin(t * 2);
   }
 }
@@ -324,10 +330,10 @@ function neighborLeads() {
         n.name +
         "<small>" +
         (done
-          ? n.reply
+          ? campPerks[n.id] + (g.field.rescueUsed & (1 << n.id) ? " · Used" : "")
           : n === escort
             ? "Stay close. Hold the camp circle for three seconds."
-            : "Find the yellow marker inside the shop. Escort them to Safe Camp 04 for one part.") +
+            : "Escort to Safe Camp 04. " + campPerks[n.id]) +
         "</small></button>"
       );
     })
