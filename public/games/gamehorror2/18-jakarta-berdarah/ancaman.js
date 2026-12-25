@@ -95,7 +95,7 @@ function threatClip(actor, take, volume, pan = 0, delay = 0, priority = 0) {
     level.connect(v.pan);
     v.pan.connect(duckBus);
   } else level.connect(duckBus);
-  if (g.room) level.connect(roomSend);
+  level.connect(roomSend);
   liveThreats.add(v);
   source.onended = () => liveThreats.delete(v);
   source.start(start, offset, length);

@@ -493,6 +493,7 @@ async function startGame(cp = null, intro = false, runMode = "story") {
 }
 function hurt(n, direction) {
   if (g.safe > 0 || g.dash > 0) return;
+  pulsePad(.64,.25,183);
   exposure();
   g.hurtDir = direction ?? g.yaw;
   g.hp = Math.max(0, g.hp - n * level());
@@ -663,6 +664,7 @@ function ai(dt) {
     if (e.limp > 0) speed *= 0.47;
     if (e.windup > 0 && e.windup < e.windTime * 0.32 && clear && d > 0.94)
       speed = Math.max(speed, Math.min(3.4, (d - 0.91) * 12));
+    if (clear && !distracted && g.mode) dir=flankAngle(e,dir,d);
     let vx = Math.sin(dir) * speed,
       vz = Math.cos(dir) * speed;
     for (let j = 0; j < enemies.length; j++) {
@@ -719,7 +721,9 @@ function reload() {
   if (isBlade(g.slot)) return guard();
   let i = g.slot,
     w = weapons[i];
-  if (g.reload || g.ammo[i] >= w.size) return;
+  if (g.reload) return reloadBeat();
+  if (g.ammo[i] >= w.size) return;
+  g.reloadAttempt = 0;
   if (!g.reserve[i]) {
     note("Out of ammo");
     return;
@@ -930,6 +934,7 @@ function shoot() {
   const muted = equippedMod("silencer");
   if (i !== 9 && !muted) scatter(g.x, g.z, i === 5 ? 54 : 27);
   g.ammo[i]--;
+  caseAudio(i);
   if (i < 5 && g.casings.length < 6) g.casings.push({ t: elapsed, spin: rnd() * 6, type: i });
   if (!g.quiet && !muted) g.noise = Math.min(100, g.noise + [4, 14, 3, 3, 11, 28, 0, 0, 0, 0, 9][i]);
   if (g.stage === 5 && g.zone && i !== 9 && !muted) {
@@ -938,6 +943,7 @@ function shoot() {
   }
   g.fire = w.delay;
   g.kick = 1;
+  pulsePad(i===1||i===5?.46:.13,.42,65);
   play(
     ["shot", "shotgun", "shot", "smg", "shotgun", "smg", null, null, null, "blade", "acid"][i],
     (muted ? 0.3 : 1) * [0.37, 0.86, 0.36, 0.47, 0.74, 0.69, 0, 0, 0, 0.61, 0.72][i],
@@ -976,6 +982,10 @@ function shoot() {
       const f = fuelTarget(shotTrace.wall, g.x + dx * max, eyeLevel() + slope * max, g.z + dz * max);
       if (f) primeFuel(f);
       else if (shotTrace.wall?.gate?.glass) breakPane(shotTrace.wall.gate);
+      else if (s === 0 && i !== 5) {
+        impactAudio(shotTrace.wall, max, muted);
+        if(i!==9) surfaceSpray(shotTrace.wall,dx,dz,slope,max);
+      }
     }
     if (i === 10) chainShock(victim, dx, dz, max, slope);
     if (i === 5) {
@@ -990,7 +1000,7 @@ function shoot() {
         victim?.floor ?? (eyeLevel() + slope * max >= deckHeight ? deckHeight : 0),
       );
     } else if (victim) {
-      strike(victim, w.damage, head, false, i === 9 ? 4 : i, hitY, hitSide);
+      strike(victim, counterHit(victim,w.damage), head, false, i === 9 ? 4 : i, hitY, hitSide);
       if (i === 10 && victim.type < 3) victim.stagger = 0.75;
       if (i === 4)
         for (let e of enemies) {
@@ -1009,6 +1019,12 @@ function shoot() {
             strike(e, 98, false);
         }
     }
+  }
+  if (i<6 && !opt.calm) {
+    const rise=[.009,.032,.014,.006,.019,.03][i]*(1-.47*g.zoom)*(mobile?.62:1);
+    const kick=Math.min(rise,1.19-g.pitch);
+    g.pitch+=kick;
+    g.lift=(g.lift||0)+kick;
   }
   if (!g.ammo[i] && g.reserve[i]) reload();
 }
@@ -1048,6 +1064,7 @@ function aimAssist(dt) {
 function dash() {
   if (g.hiding || g.climbing || g.air) return;
   if (g.stamina < 24 || g.dash) return;
+  perfectEvade();
   g.dash = g.sneak ? 0.34 : 0.22;
   if (g.sneak) g.slide = true;
   g.stamina -= 24;
@@ -1091,7 +1108,7 @@ function player(dt) {
     return;
   }
   if (g.reload) {
-    g.reload = Math.max(0, g.reload - dt);
+    g.reload = Math.max(0, g.reload - dt * (g.reloadAttempt > 0 ? 3.6 : 1));
     if (!g.reload) {
       let i = g.slot,
         n = Math.min(weapons[i].size - g.ammo[i], g.reserve[i]);
@@ -1099,21 +1116,32 @@ function player(dt) {
       g.reserve[i] -= n;
     }
   }
+  if(g.lift>0){
+    const settle=g.lift*(1-Math.exp(-dt*6.6));
+    g.pitch=Math.max(-1.19,g.pitch-settle);
+    g.lift-=settle;
+    if(g.lift<.00001)g.lift=0;
+  }
   g.kick = Math.max(0, g.kick - dt * 7.5);
   g.punch = Math.max(0, g.punch - dt * 6.3);
-  g.zoom += (Number(aiming || (mobile && shooting && g.slot === 4)) - g.zoom) * Math.min(1, dt * 12);
-  let x = joy.x + keys.has("KeyD") - keys.has("KeyA"),
-    z = joy.y + keys.has("KeyS") - keys.has("KeyW");
+  const focused=aiming||controller.aim;
+  const padRate=dt*(1-.6*g.zoom);
+  g.yaw-=controller.turn*padRate*3.56;
+  g.pitch=clamp(g.pitch-controller.tilt*padRate*2.17,-1.19,1.19);
+  g.zoom += (Number(focused || (mobile && shooting && g.slot === 4)) - g.zoom) * Math.min(1, dt * 12);
+  let x = joy.x + controller.x + keys.has("KeyD") - keys.has("KeyA"),
+    z = joy.y + controller.z + keys.has("KeyS") - keys.has("KeyW");
   if (g.dash && Math.hypot(x, z) < 0.1) z = -1;
   let len = Math.hypot(x, z),
     fast =
       len > 0.1 &&
-      (keys.has("ShiftLeft") || keys.has("ShiftRight") || (mobile && len > 0.89)) &&
+      (controller.sprint || keys.has("ShiftLeft") || keys.has("ShiftRight") || (mobile && !controller.used && len > 0.89)) &&
       g.stamina > 1 &&
       !g.exhausted &&
-      !aiming;
+      !focused;
   if (g.sneak) fast = false;
-  let speed = g.dash ? 14 : g.sneak ? 2.87 : fast ? 7.4 : aiming ? 3.1 : 4.75;
+  carryMotion(dt,fast,x);
+  let speed = g.dash ? 14 : g.sneak ? 2.87 : fast ? 7.4 : focused ? 3.1 : 4.75;
   if (len > 1) {
     x /= len;
     z /= len;
@@ -1135,7 +1163,10 @@ function player(dt) {
     let foot = Math.floor(g.bob / 4);
     g.bob += dt * speed * 2.19;
     if (!g.air && Math.floor(g.bob / 4) !== foot) {
-      if (!g.sneak) wake(g.x, g.z, g.y, fast ? 0.61 : 0.38);
+      if (!g.sneak) {
+        wake(g.x, g.z, g.y, fast ? 0.61 : 0.38);
+        if(g.y>2||g.room)play(g.y>2?"clang":"knock",fast?.104:.068,1.47,false,0,foot%2?.21:-.21,.17);
+      }
       play(
         "steps",
         g.sneak ? 0.08 : g.room ? 0.22 : 0.37,
@@ -1165,8 +1196,8 @@ function player(dt) {
       note("+ Ammo & medkits");
     }
   }
-  if (shooting || keys.has("KeyE")) {
-    if (mobile && opt.assist) aimAssist(dt);
+  if (shooting || controller.fire || keys.has("KeyE")) {
+    if (mobile && !controller.fire && opt.assist) aimAssist(dt);
     shoot();
   }
 }
@@ -1227,7 +1258,7 @@ function render() {
   );
   const punch = opt.calm ? 0 : g.punch * g.punch;
   camera.rotation.set(
-    g.pitch + shake + punch * 0.012,
+    g.pitch + shake*.29 + punch * 0.012,
     g.yaw,
     (rnd() - 0.5) * shake + punch * g.punchSide * 0.016,
     "YXZ",
@@ -1246,8 +1277,7 @@ function render() {
   soundscape();
   animateWeapon(g, elapsed);
   drawHits();
-  renderer.clear();
-  renderer.render(scene, camera);
+  drawWorld();
   renderer.clearDepth();
   if (!g.hiding && !g.climbing) renderer.render(weaponScene, weaponCamera);
   hud();
@@ -1257,6 +1287,7 @@ function tick(t) {
   const frameTime = Math.max(0, (t - prev) * 0.001);
   let dt = Math.min(0.09, frameTime);
   prev = t;
+  samplePad();
   if (state === "film") {
     filmFrame(Math.min(frameTime, 0.25));
     return;
@@ -1427,6 +1458,7 @@ function hud() {
   if (arcadeMode()) arcadeHUD(dest, d);
   else objectiveHUD(dest, d);
   kitHUD();
+  combatCue();
   setText("hp", String(Math.ceil(g.hp)));
   setText("meds", "+ " + g.med);
   $("status").querySelector(".track i").style.width = g.hp + "%";
@@ -1463,10 +1495,10 @@ function hud() {
   $("aim").classList.toggle("parry", !!g.guard);
   $("aim").classList.toggle(
     "danger",
-    blade && enemies.some((e) => !e.dead && e.windup > 0 && Math.abs(angleDiff(g.yaw, e.yaw)) < 1.44),
+    enemies.some((e) => !e.dead && e.windup > 0 && (blade||e.windup<=.145) && Math.abs(angleDiff(g.yaw, e.yaw)) < 1.31),
   );
   $("noise").style.width = (g.quiet ? 0 : g.noise) + "%";
-  setText("bait", g.decoyCD ? Math.ceil(g.decoyCD) + " s" : mobile ? "Lure" : "T · Lure");
+  setText("bait", g.decoyCD ? Math.ceil(g.decoyCD) + " s" : controller.used ? "→ Lure" : mobile ? "Lure" : "T · Lure");
   $("bait").classList.toggle("cool", !!g.decoyCD);
   const defending =
     dest === points[g.stage] && g.zone && (dest.hold || (dest.exit && g.convoy ? 15 : 0));
@@ -1521,7 +1553,7 @@ function hud() {
   $("hitmark").style.opacity = g.hit * 7;
   $("hitmark").style.color = g.critical ? "#ff3125" : g.killHit ? "#ffba78" : "white";
   $("hitmark").style.transform = "scale(" + (opt.calm ? 1 : 1 + g.hit * (g.killHit ? 4 : 1.4)) + ")";
-  $("aim").style.transform = "scale(" + (1 + g.kick * 0.48 - g.zoom * 0.27) + ")";
+  $("aim").style.transform = "scale(" + (1 + (opt.calm?0:g.kick * 0.42) - g.zoom * 0.27) + ")";
   $("boss").hidden = !boss;
   if (boss) {
     const title = (boss.local ? localBoss[boss.local] : bossName[boss.type]).toUpperCase();
@@ -1540,6 +1572,7 @@ function hud() {
   }
 }
 function resetInputs() {
+  clearPad();
   pointers.clear();
   keys.clear();
   joy.x = joy.y = 0;
@@ -1796,7 +1829,7 @@ document.addEventListener("keyup", (e) => keys.delete(e.code));
 let prevTap = 0;
 function turnAround() {
   g.yaw += PI;
-  g.pitch = 0;
+  g.lift = g.pitch = 0;
 }
 function look(dx, dy, touch = false) {
   let rate = opt.sens * 0.000021 * (touch ? 2.1 : 1) * (1 - g.zoom * 0.47);

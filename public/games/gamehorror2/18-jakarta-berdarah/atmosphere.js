@@ -295,8 +295,10 @@ function driftingSmoke(t) {
   fireGlints.count = fireSmoke.count = 0;
   lookToCamera.copy(camera.quaternion);
   const v = camera.position;
+  if(streetFog)streetFog.count=0;
   for (const a of lamps) {
     const d = (a.x - v.x) ** 2 + (a.z - v.z) ** 2;
+    if(streetFog && d<1764) streetFog.setMatrixAt(streetFog.count++,fogPlacement.makeTranslation(a.x,a.y-3.208,a.z));
     if (d < 2116) puff(fireGlints, a.x, a.y, a.z, 4, 4, 0xffac54, Math.min(1, (2116 - d) / 900));
     if (d > 19 && d < (mobile ? 460 : 750)) {
       // Mist caught beneath the lamp, soft enough to preserve enemy contrast.
@@ -305,6 +307,7 @@ function driftingSmoke(t) {
       if (!mobile) puff(fireGlints, a.x, 1.22, a.z, 6.82, 3.25, 0xffcb8e, 0.055 * rain);
     }
   }
+  if(streetFog)streetFog.instanceMatrix.needsUpdate=true;
   for (const b of blazes) {
     const d = (b.x - v.x) ** 2 + (b.z - v.z) ** 2;
     if (d > 2304) continue;

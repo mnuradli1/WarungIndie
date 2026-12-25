@@ -1141,15 +1141,6 @@ function render() {
   beast.body.visible = menu || active;
   beast.head.rotation.z =
     Math.sin(t * 1.15) * 0.13 + (stun > 0 && !menu ? 0.7 : 0);
-  const hunting =
-    !menu && active && stun <= 0 && grace <= 0 && !hidden && !enclosure;
-  const tension = hunting ? Math.max(0, 1 - distance(p, hunter) / 14) : 0;
-  beast.jaw.rotation.x = 0.18 + Math.sin(t * 3) * 0.16 + tension * 0.43;
-  beast.body.position.y = hunting ? Math.abs(Math.sin(huntPhase)) * 0.085 : 0;
-  beast.legs.forEach(
-    (l, i) =>
-      (l.rotation.x = !hunting ? 0 : Math.sin(huntPhase + i * pi) * 0.53),
-  );
   $("shade").style.boxShadow = menu
     ? "none"
     : hidden

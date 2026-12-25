@@ -2090,3 +2090,21 @@ article:has(.storySheet) h2 {
  .pulses {margin:5px 0}
  .pulses i{height:13px}
 }
+
+#timing {
+  position:absolute; left:50%; top:calc(50% + 32px); transform:translateX(-50%);
+  width:124px; height:6px; box-shadow:0 0 0 1px #151818, 0 1px 6px #000;
+  background:linear-gradient(to right,#263539ee 46%,#ffc95c 46% 70%,#263539ee 70%);
+  pointer-events:none;
+}
+#timing span {
+  position:absolute; top:11px; width:100%; left:0; text-align:center; color:#ffe7ba;
+  font:700 11px/14px monospace; letter-spacing:.09em; text-shadow:0 1px 3px #000,0 0 3px #000;
+}
+#timing i {position:absolute;left:calc(var(--progress)*100% - 1px);top:-3px;width:3px;height:12px;background:white;box-shadow:0 0 4px #000}
+#timing.spent {background:#3c4345}
+#timing.perfect,#aim.opening i {background:#83ffe2}
+#aim.opening {filter:drop-shadow(0 0 4px #35ffbc);outline:1px solid #67ffd2;border-radius:50%}
+#touch #reload.ready {color:#ffd278;border-color:currentColor;box-shadow:0 0 12px #ffc45b}
+.padFocus {outline:2px solid #ffcf78!important;outline-offset:-3px}
+

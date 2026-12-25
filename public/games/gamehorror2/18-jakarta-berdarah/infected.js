@@ -24,7 +24,9 @@ function createSkin() {
   skinMaterial = new T.MeshPhongMaterial({
     map: atlas,
     vertexColors: true,
-    shininess: 13,
+    bumpMap: mobile ? null : atlas,
+    bumpScale: .0025,
+    shininess: 18,
     specular: 0x151315,
   });
   // Eye masks occupy UV space rather than floating in front of the face.
@@ -55,7 +57,11 @@ function createSkin() {
       float peak=max(shade.r,max(shade.g,shade.b));
       shade*=1./(1.+max(0.,peak-.3)*.77);
       shade+=vec3(.06,.124,.142)*rim*rim*(.37+.63*max(0.,normal.y));
-      outgoingLight=shade*vec3(.91,.93,.95);
+      float blood=smoothstep(.025,.15,diffuseColor.r-diffuseColor.g*1.43);
+      vec3 halfLight=normalize(normalize(vViewPosition)+vec3(.38,.75,.42));
+      shade+=vec3(.33,.41,.48)*pow(max(0.,dot(normal,halfLight)),29.)*(.14+blood);
+      shade*=.82+.22*smoothstep(-.5,.28,normal.y);
+      outgoingLight=shade*vec3(.96,.926,.893);
       #include <opaque_fragment>
     `);
   };
@@ -973,7 +979,9 @@ function retire(o) {
 function gait(e, dt, distance) {
   const fast = e.type === 1 || e.type === 4;
   const stride = (fast ? 2.04 : 1.38) * e.model.scale.x;
+  const previousStep = Math.floor((e.stride+e.phase) / PI);
   e.stride += (Math.min(distance, dt * 5.8) * 2 * PI) / stride;
+  if(Math.floor((e.stride+e.phase) / PI)!==previousStep)footfall(e,previousStep);
   e.walk += (Math.min(1, distance / (dt * (fast ? 3.8 : 1.58))) - e.walk) * Math.min(1, dt * 13);
 }
 function smooth01(t) {
@@ -1030,9 +1038,12 @@ function animateCrowd(t) {
     }
   }
   for (const e of closeActors) e.reduce = false;
+  let casters = opt.quality === 2 ? 7 : 4;
   for (const e of enemies) {
     if (e.hiddenBehind) continue;
     pose(e, t);
+    e.model.children[0].castShadow = !!opt.quality && torch.intensity > 0 && e.model.visible &&
+      e.dead < 1.2 && delta(e.x, e.z) < 16 && casters-- > 0;
     e.model.children[1].visible = false;
     if (!e.model.visible || e.dead > 1.94 || contactShadows.count >= 48) continue;
     const k = e.model.scale.x;

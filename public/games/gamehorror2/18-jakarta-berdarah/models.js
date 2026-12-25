@@ -159,6 +159,15 @@ function makeGun(type) {
   }
   box(p, 0x111517, 0, 0.026, 0.013, 0.053, 0.026, 0.009);
   for (let i = 0; i < 5; i++) box(p, 0x9a936c, i * 0.008 - 0.016, 0.027, 0.018, 0.004, 0.012, 0.002);
+  if(rifle && type!==5){
+    for(let i=0;i<8;i++){
+      box(p,0x95a3a6,-.037+i*.0105,.092,-.033,.006,.006,.007);
+    }
+    cyl(p,0x20282e,-.079,.023,-.14,.044,.038,.044).rotation.z=PI/2;
+    cyl(p,0x879396,-.10,.023,-.14,.029,.004,.029).rotation.z=PI/2;
+    box(p,0x25282a,-.104,.023,-.14,.006,.006,.022).rotation.x=.8;
+    box(p,0xd4b579,-.089,-.004,-.115,.006,.008,.011);
+  }
   batch(p);
   for (let part of p.children)
     if (part.material === litBatch) {
@@ -422,6 +431,7 @@ function makeModels() {
     shininess: 23,
     specular: 0x484545,
   });
+  polishSteel();
   createSkin();
   for (let i = 0; i < 11; i++) zombies.push([infected(i), infected(i, 1), infected(i, 2)]);
   weaponScene = new T.Scene();
@@ -477,7 +487,7 @@ function animateWeapon(g, t) {
   let aiming = g.zoom,
     fire = g.kick,
     sl = Math.sin((g.slash * PI) / blades[g.edge].delay),
-    load = isBlade(g.slot) ? 0 : Math.sin((PI * g.reload) / weapons[g.slot].reload);
+    load = isBlade(g.slot) ? 0 : g.reload ? Math.sin((PI * g.reload) / g.loadDuration) : 0;
   let offset = Math.min(1, camera.aspect * 1.37);
   const narrow = Math.max(0, 1 - camera.aspect);
   gun.scale.setScalar(1 - 0.43 * narrow);
@@ -556,6 +566,15 @@ function animateWeapon(g, t) {
   animateMechanism(g, t, load);
   const inspection = opt.calm ? 0 : Math.sin((PI * g.examine) / 1.65);
   const held = knife.visible ? knife : gun;
+  if(!opt.calm && !inspection){
+    const relax=(1-aiming)*(1-load)*(1-Math.abs(sl));
+    const inertia=(g.sway||0)*relax, run=(g.running||0)*relax;
+    held.position.x+=inertia*.049-run*.038;
+    held.position.y+=.029*(g.tilt||0)*relax-run*.046;
+    held.rotation.y+=run*.31-inertia*.083;
+    held.rotation.z-=run*.24+inertia*.087;
+    held.rotation.x-=run*.094;
+  }
   held.position.y += inspection * 0.117 + (opt.calm ? 0 : Math.sin(t * 2.13) * 0.004);
   held.position.x -= 0.18 * inspection;
   held.rotation.y -= inspection * 0.87;
@@ -589,10 +608,24 @@ let ambulance, ambulanceGlow;
 function medicalVan(m, damaged) {
   const body = 0xcdd4cb,
     glass = 0x10202a;
-  box(m, body, 0, 0.88, 0, 2.17, 1.16, 5.7);
-  box(m, body, 0, 1.92, -0.91, 2.16, 1.52, 3.91);
-  box(m, glass, 0, 1.75, 1.55, 2.09, 0.97, 1.29);
-  box(m, body, 0, 2.25, 1.52, 2.15, 0.13, 1.45);
+  // Forged corners and a raked windscreen instead of stacked cubes.
+  function shell(w,h,d,y,z,r){
+    const shape=new T.Shape();
+    shape.moveTo(-w/2+r,0); shape.lineTo(w/2-r,0);
+    shape.quadraticCurveTo(w/2,0,w/2,r); shape.lineTo(w/2,h-r);
+    shape.quadraticCurveTo(w/2,h,w/2-r,h); shape.lineTo(-w/2+r,h);
+    shape.quadraticCurveTo(-w/2,h,-w/2,h-r); shape.lineTo(-w/2,r);
+    shape.quadraticCurveTo(-w/2,0,-w/2+r,0);
+    mesh(m,new T.ExtrudeGeometry(shape,{depth:d-.08,bevelThickness:.04,bevelSize:.035,bevelSegments:2,curveSegments:3}),body,0,y,z-d*.5+.04);
+  }
+  shell(2.10,1.09,5.70,.333,0,.105);
+  shell(2.09,1.48,3.91,1.16,-.91,.173);
+  const windshield=new T.BoxGeometry(2.09,.84,1.29);
+  const pos=windshield.attributes.position;
+  for(let i=0;i<pos.count;i++) if(pos.getZ(i)>0)pos.setZ(i,pos.getZ(i)-pos.getY(i)*.74);
+  windshield.computeVertexNormals();
+  mesh(m,windshield,glass,0,1.83,1.55);
+  shell(2.07,.095,1.18,2.23,1.38,.045);
   box(m, 0x191d20, 0, 0.51, 2.86, 2.2, 0.24, 0.18);
   for (let j = 0; j < 4; j++) box(m, 0x172024, 0, 0.76 + j * 0.092, 2.86, 0.95, 0.052, 0.04);
   for (let s of [-1, 1]) {
@@ -602,7 +635,7 @@ function medicalVan(m, damaged) {
     }
     box(m, 0xad231d, s * 1.086, 1.19, 0, 0.022, 0.31, 5.6);
     box(m, 0x191d20, s * 1.21, 1.8, 1.9, 0.21, 0.31, 0.17);
-    box(m, "!#ffe1ba", s * 0.8, 0.96, 2.86, 0.46, 0.26, 0.03);
+    box(m, "!#ffe1ba", s * 0.8, 0.96, 2.89, 0.46, 0.26, 0.03);
     box(m, "!#d82217", s * 0.61, 2.38, 1.72, 0.58, 0.16, 0.29);
     for (let k = 0; k < 2; k++)
       box(m, 0xbd2c18, s * 1.083, 1.99, -1.46, 0.023, k ? 0.21 : 0.77, k ? 0.77 : 0.21);

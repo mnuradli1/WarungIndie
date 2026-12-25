@@ -13,7 +13,15 @@ const notices = fs
   .map((f) => f + "\n" + read("vendor/" + f))
   .join("\n\n");
 // Validate shared declarations in our classic scripts before replacing the portable file.
-const source = read("index.html");
+// The portal serves these files individually. Invalidate only changed assets.
+const crypto = require("node:crypto");
+const template = read("index.html");
+const source = template.replace(/((?:href|src)="[^"?]+\.(?:css|js))\?v=[\da-f]+"/gi, '$1"');
+const versioned = source.replace(/((?:href|src)=")([^"?]+\.(?:js|css))"/g, (_, prefix, file) => {
+  const hash = crypto.createHash("sha256").update(fs.readFileSync(path.join(__dirname, file))).digest("hex");
+  return prefix + file + "?v=" + hash.slice(0, 12) + '"';
+});
+if (template !== versioned) fs.writeFileSync(path.join(__dirname, "index.html"), versioned);
 const scripts = Array.from(source.matchAll(/<script src="([a-z]+\.js)"/g), (m) => read(m[1]));
 new (require("node:vm").Script)(scripts.join("\n"));
 const clips = require("./voice/build.cjs")();
@@ -52,7 +60,7 @@ function pack(small) {
     );
   fs.mkdirSync(path.join(__dirname, "portable"), { recursive: true });
   const name = small ? "Jakarta-Berdarah-Ringan.html" : "Jakarta-Berdarah.html";
-  const output = small ? html.replace("V.7.0.0", "V.7.0.0 · LITE") : html;
+  const output = small ? html.replace("V.8.0.0", "V.8.0.0 · LITE") : html;
   fs.writeFileSync(path.join(__dirname, "portable", name), output);
   console.log(name, Buffer.byteLength(output));
 }

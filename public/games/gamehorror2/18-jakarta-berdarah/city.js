@@ -588,6 +588,7 @@ function initWorld() {
   setupRouteCues();
   setupSinema(sun);
   setupRainlight();
+  setupOptics();
   resize();
 }
 

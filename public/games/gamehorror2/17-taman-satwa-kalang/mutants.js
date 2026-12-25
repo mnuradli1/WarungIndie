@@ -4,8 +4,8 @@ let enclosure = null,
   expedition = false,
   completed = 0,
   impactRig = null;
-const orb = new T.SphereGeometry(1,compactGPU?10:14,compactGPU?7:9);
-const clawOrb=new T.SphereGeometry(1,compactGPU?7:9,compactGPU?5:6);
+const orb = new T.SphereGeometry(1, compactGPU ? 10 : 14, compactGPU ? 7 : 9);
+const clawOrb = new T.SphereGeometry(1, compactGPU ? 7 : 9, compactGPU ? 5 : 6);
 const warning = new T.Mesh(
   new T.RingGeometry(1.07, 1.21, 36),
   new T.MeshBasicMaterial({
@@ -155,13 +155,21 @@ function organism(b) {
   if (b.wet) skin.specular.setHex(0x62594b);
   const eyes = new T.MeshBasicMaterial({ color: b.color });
   function ell(g, m, x, y, z, w, h, d, tilt = 0) {
-    let o = piece(g, m, Math.max(w,h,d)<.22?clawOrb:orb);
+    let o = piece(g, m, Math.max(w, h, d) < 0.22 ? clawOrb : orb);
     o.position.set(x, y, z);
     o.scale.set(w, h, d);
     o.rotation.z = tilt;
     return o;
   }
-  const tube = (g, m, points, r) => sinew(g, m, points, r, points.length===2?3:compactGPU?5:7, compactGPU?5:6);
+  const tube = (g, m, points, r) =>
+    sinew(
+      g,
+      m,
+      points,
+      r,
+      points.length === 2 ? 3 : compactGPU ? 5 : 7,
+      compactGPU ? 5 : 6,
+    );
   const bird = id === 1 || id === 13,
     flat = id === 3 || id === 15,
     insect = id === 17;
@@ -184,14 +192,30 @@ function organism(b) {
     id === 2 ? 0.96 : flat ? 0.89 : bird ? 0.37 : id === 7 ? 0.32 : 0.61;
   const length = flat ? 1.64 : id === 2 ? 1.48 : bird ? 0.62 : 1.11;
   // Horizontal girths along the spine: pelvis, tucked flank, deep chest, withers.
-  const quadruped=!bird&&!flat&&!insect&&![7,12].includes(id);
-  if(quadruped){
-    const barrel=profile(torso,skin,[
-       [-1,0,0,-.08],[-.9,.56,.57,-.04],[-.67,.92,.91,-.04],[-.4,.87,.86,-.06],[-.18,.8,.79,-.09],
-       [.03,.91,.94,0],[.34,1.02,1.09,0],[.56,.93,1.05,-.06],[.74,.78,.86,-.16],[.94,.37,.49,-.21],[1,0,0,-.23]
-    ].map(([z,w,d,y])=>[z*length,w*width,d*width,y*width]),null,compactGPU?14:22);
-    barrel.rotation.x=pi/2;barrel.position.y=height;
-  }else ell(torso,skin,0,height,0,width,flat?.295:width,length);
+  const quadruped = !bird && !flat && !insect && ![7, 12].includes(id);
+  if (quadruped) {
+    const barrel = profile(
+      torso,
+      skin,
+      [
+        [-1, 0, 0, -0.08],
+        [-0.9, 0.56, 0.57, -0.04],
+        [-0.67, 0.92, 0.91, -0.04],
+        [-0.4, 0.87, 0.86, -0.06],
+        [-0.18, 0.8, 0.79, -0.09],
+        [0.03, 0.91, 0.94, 0],
+        [0.34, 1.02, 1.09, 0],
+        [0.56, 0.93, 1.05, -0.06],
+        [0.74, 0.78, 0.86, -0.16],
+        [0.94, 0.37, 0.49, -0.21],
+        [1, 0, 0, -0.23],
+      ].map(([z, w, d, y]) => [z * length, w * width, d * width, y * width]),
+      null,
+      compactGPU ? 14 : 22,
+    );
+    barrel.rotation.x = pi / 2;
+    barrel.position.y = height;
+  } else ell(torso, skin, 0, height, 0, width, flat ? 0.295 : width, length);
   let H =
     id === 8
       ? 3.93
@@ -230,57 +254,162 @@ function organism(b) {
   jaw.name = "mandible";
   ell(jaw, hideMat, 0, -0.16, 0.12, 0.3, 0.104, 0.25);
   ell(jaw, gums, 0, -0.117, 0.22, 0.26, 0.048, 0.16);
-  if(id!==3) for (let j = -4; j <= 4; j++) {
-    const x = j * 0.051;
+  if (id !== 3)
+    for (let j = -4; j <= 4; j++) {
+      const x = j * 0.051;
+      tube(
+        jaw,
+        ivory,
+        [
+          [x, -0.14, 0.32],
+          [x, -0.086, 0.36],
+          [x * 0.85, -0.012 + 0.05 * (j % 2 === 0), 0.344],
+        ],
+        [0.026, 0.018, 0.001],
+      );
+    }
+  const muzzle = [0, 6, 8, 14, 18].includes(id);
+  const dome = profile(
+    skullRig,
+    skin,
+    [
+      [-0.36, 0.116, 0.112, -0.068],
+      [-0.26, 0.271, 0.234, -0.073],
+      [-0.143, 0.361, 0.316, -0.016],
+      [-0.038, 0.393, 0.429, 0.022],
+      [0.047, 0.445, 0.444, 0.013],
+      [0.13, 0.441, 0.437, 0],
+      [0.192, 0.402, 0.404, 0],
+      [0.262, 0.39, 0.383, 0.004],
+      [0.348, 0.301, 0.266, -0.047],
+      [0.419, 0.172, 0.152, -0.079],
+      [0.445, 0, 0, -0.088],
+    ],
+    (v, a, i, f) => {
+      if (f <= 0) return;
+      const x = Math.abs(v[0]),
+        y = v[1];
+      const curve = (u, w, j, h) =>
+        Math.exp(-(((x - u) / w) ** 2 + ((y - j) / h) ** 2));
+      v[2] +=
+        f *
+        (0.078 * curve(0.161, 0.159, 0.251, 0.043) -
+          0.077 * curve(0.164, 0.103, 0.149, 0.059) +
+          0.088 * curve(0.271, 0.098, 0.051, 0.068) +
+          (muzzle ? 0.147 : 0.063) * curve(0, 0.095, 0.086, 0.149));
+    },
+    compactGPU ? 20 : 34,
+  );
+  if ([3, 7, 12, 15].includes(id)) dome.scale.y = id === 7 ? 0.83 : 0.69;
+  ell(skullRig, pitchMat, 0, -0.154, 0.332, 0.292, 0.196, 0.173);
+  // A soft palate and two corner ligaments keep the mouth joined in a lunge.
+  ell(skullRig, gums, 0, -0.104, 0.41, 0.264, 0.047, 0.131);
+  const gaze = groupIn(skullRig, 0, 0.152, 0.419);
+  for (let s of [-1, 1]) {
     tube(
       jaw,
-      ivory,
+      hideMat,
       [
-        [x, -0.14, 0.32],
-        [x, -0.086, 0.36],
-        [x * 0.85, -0.012 + 0.05 * (j % 2 === 0), 0.344],
+        [s * 0.18, 0.096, -0.108],
+        [s * 0.243, -0.101, 0.041],
+        [s * 0.183, -0.157, 0.281],
       ],
-      [0.026, 0.018, 0.001],
+      [0.068, 0.061, 0.038],
     );
-  }
-  const muzzle=[0,6,8,14,18].includes(id);
-  const dome=profile(skullRig,skin,[
-   [-.36,.116,.112,-.068],[-.26,.271,.234,-.073],[-.143,.361,.316,-.016],[-.038,.393,.429,.022],
-   [.047,.445,.444,.013],[.13,.441,.437,0],[.192,.402,.404,0],[.262,.39,.383,.004],
-   [.348,.301,.266,-.047],[.419,.172,.152,-.079],[.445,0,0,-.088]
-  ],(v,a,i,f)=>{
-     if(f<=0)return;
-     const x=Math.abs(v[0]),y=v[1];
-     const curve=(u,w,j,h)=>Math.exp(-(((x-u)/w)**2+((y-j)/h)**2));
-     v[2]+=f*(.078*curve(.161,.159,.251,.043)-.077*curve(.164,.103,.149,.059)+
-        .088*curve(.271,.098,.051,.068)+(muzzle?.147:.063)*curve(0,.095,.086,.149));
-  },compactGPU?20:34);
-  if([3,7,12,15].includes(id))dome.scale.y=id===7?.83:.69;
-  ell(skullRig,pitchMat,0,-.154,.332,.292,.196,.173);
-  // A soft palate and two corner ligaments keep the mouth joined in a lunge.
-  ell(skullRig,gums,0,-.104,.41,.264,.047,.131);
-  const gaze=groupIn(skullRig,0,.152,.419);
-  for (let s of [-1,1]) {
-    tube(jaw,hideMat,[[s*.18,.096,-.108],[s*.243,-.101,.041],[s*.183,-.157,.281]],[.068,.061,.038]);
-    if(![3,5,10,12].includes(id)){
-      const pairs=insect?4:[1,6,8,15].includes(id)?1:2;
-      for(let k=0;k<pairs;k++){
-        const x=s*(.166+k*.095),y=.151+k*.052,z=.426-k*.07,r=k===0?.087:.048;
-        ell(skullRig,vitreous,x,y,z,r,r*.86,r*.81,.21*s);
-        const z1=z-.419+r*.795,y1=y-.152;
-        ell(gaze,eyes,x,y1,z1,r*.422,r*.45,r*.16);
-        ell(gaze,pitchMat,x,y1,z1+r*.16,r*(id===7?.068:.21),r*.34,r*.06);
-        ell(gaze,pin,x-.012,y1+.011,z1+r*.23,r*.081,r*.08,r*.038);
-        tube(skullRig,skin,[[x-s*r,y+.006,z+.02],[x,y+r*.74,z+r*.56],[x+s*r*1.11,y+r*.41,z-.012]],[.011,r*.33,.009]);
-        tube(skullRig,hideMat,[[x-s*r*.87,y-.014,z+.023],[x,y-r*.65,z+r*.53],[x+s*r*.91,y-.02,z]],[.01,.013,.003]);
+    if (![3, 5, 10, 12].includes(id)) {
+      const pairs = insect ? 4 : [1, 6, 8, 15].includes(id) ? 1 : 2;
+      for (let k = 0; k < pairs; k++) {
+        const x = s * (0.166 + k * 0.095),
+          y = 0.151 + k * 0.052,
+          z = 0.426 - k * 0.07,
+          r = k === 0 ? 0.087 : 0.048;
+        ell(skullRig, vitreous, x, y, z, r, r * 0.86, r * 0.81, 0.21 * s);
+        const z1 = z - 0.419 + r * 0.795,
+          y1 = y - 0.152;
+        ell(gaze, eyes, x, y1, z1, r * 0.422, r * 0.45, r * 0.16);
+        ell(
+          gaze,
+          pitchMat,
+          x,
+          y1,
+          z1 + r * 0.16,
+          r * (id === 7 ? 0.068 : 0.21),
+          r * 0.34,
+          r * 0.06,
+        );
+        ell(
+          gaze,
+          pin,
+          x - 0.012,
+          y1 + 0.011,
+          z1 + r * 0.23,
+          r * 0.081,
+          r * 0.08,
+          r * 0.038,
+        );
+        tube(
+          skullRig,
+          skin,
+          [
+            [x - s * r, y + 0.006, z + 0.02],
+            [x, y + r * 0.74, z + r * 0.56],
+            [x + s * r * 1.11, y + r * 0.41, z - 0.012],
+          ],
+          [0.011, r * 0.33, 0.009],
+        );
+        tube(
+          skullRig,
+          hideMat,
+          [
+            [x - s * r * 0.87, y - 0.014, z + 0.023],
+            [x, y - r * 0.65, z + r * 0.53],
+            [x + s * r * 0.91, y - 0.02, z],
+          ],
+          [0.01, 0.013, 0.003],
+        );
       }
-      tube(skullRig,skin,[[s*.035,.222,.474],[s*.153,.263,.453],[s*.318,.308,.31],[s*.424,.194,.107]],[.021,.047,.055,.01]);
-      for(let j=0;j<3;j++)tube(skullRig,gums,[[s*(.129+j*.031),.091,.468],[s*(.122+j*.049),.052,.479-j*.015],[s*(.158+j*.052),-.068-.028*j,.462-j*.031]],[.009,.005,.001]);
+      tube(
+        skullRig,
+        skin,
+        [
+          [s * 0.035, 0.222, 0.474],
+          [s * 0.153, 0.263, 0.453],
+          [s * 0.318, 0.308, 0.31],
+          [s * 0.424, 0.194, 0.107],
+        ],
+        [0.021, 0.047, 0.055, 0.01],
+      );
+      for (let j = 0; j < 3; j++)
+        tube(
+          skullRig,
+          gums,
+          [
+            [s * (0.129 + j * 0.031), 0.091, 0.468],
+            [s * (0.122 + j * 0.049), 0.052, 0.479 - j * 0.015],
+            [s * (0.158 + j * 0.052), -0.068 - 0.028 * j, 0.462 - j * 0.031],
+          ],
+          [0.009, 0.005, 0.001],
+        );
     }
-    if(id!==3)for(let k=0;k<6;k++){
-      const x=s*(.019+k*.042),z=.533-k*k*.0023;
-      tube(skullRig,ivory,[[x,-.069,z],[x,-.122,z+.026],[x*.87,k===4?-.332:-.162-.02*Math.cos(k*4),z+.011]],[k===4?.039:.026,.019,.001]);
-    }
+    if (id !== 3)
+      for (let k = 0; k < 6; k++) {
+        const x = s * (0.019 + k * 0.042),
+          z = 0.533 - k * k * 0.0023;
+        tube(
+          skullRig,
+          ivory,
+          [
+            [x, -0.069, z],
+            [x, -0.122, z + 0.026],
+            [
+              x * 0.87,
+              k === 4 ? -0.332 : -0.162 - 0.02 * Math.cos(k * 4),
+              z + 0.011,
+            ],
+          ],
+          [k === 4 ? 0.039 : 0.026, 0.019, 0.001],
+        );
+      }
     // Species silhouettes: forked antlers, double proboscis, frills, and split mandibles.
     if ([0, 6, 8, 14].includes(id)) {
       let h = id === 6 ? 1.53 : id === 8 ? 0.68 : 0.56;
@@ -340,17 +469,37 @@ function organism(b) {
       );
     }
     if (id === 3) {
-      if(s===1){
-        ell(skullRig,skin,0,-.021,.785,.354,.137,.688);
-        ell(jaw,skin,0,-.155,.55,.32,.095,.665);
-        ell(jaw,gums,0,-.106,.557,.291,.066,.619);
+      if (s === 1) {
+        ell(skullRig, skin, 0, -0.021, 0.785, 0.354, 0.137, 0.688);
+        ell(jaw, skin, 0, -0.155, 0.55, 0.32, 0.095, 0.665);
+        ell(jaw, gums, 0, -0.106, 0.557, 0.291, 0.066, 0.619);
       }
-      ell(skullRig,skin,.109*s,.042,1.303,.112,.066,.108);
-      ell(skullRig,vitreous,.114*s,.075,1.359,.061,.025,.042);
-      for(let j=0;j<12;j++){
-        const x=s*(.326-.205*(j/11)**4),z=.419+.089*j, y=.127+.046*Math.sin(j*2.41);
-        tube(skullRig,ivory,[[x,-.057,z],[x,-.099,z+.019],[x*.91,-y-.061,z-.014]],[.031,.021,.001]);
-        tube(jaw,ivory,[[x*.88,-.134,z-.269],[x*.92,-.076,z-.251],[x*.96,y-.15,z-.263]],[.024,.017,.001])
+      ell(skullRig, skin, 0.109 * s, 0.042, 1.303, 0.112, 0.066, 0.108);
+      ell(skullRig, vitreous, 0.114 * s, 0.075, 1.359, 0.061, 0.025, 0.042);
+      for (let j = 0; j < 12; j++) {
+        const x = s * (0.326 - 0.205 * (j / 11) ** 4),
+          z = 0.419 + 0.089 * j,
+          y = 0.127 + 0.046 * Math.sin(j * 2.41);
+        tube(
+          skullRig,
+          ivory,
+          [
+            [x, -0.057, z],
+            [x, -0.099, z + 0.019],
+            [x * 0.91, -y - 0.061, z - 0.014],
+          ],
+          [0.031, 0.021, 0.001],
+        );
+        tube(
+          jaw,
+          ivory,
+          [
+            [x * 0.88, -0.134, z - 0.269],
+            [x * 0.92, -0.076, z - 0.251],
+            [x * 0.96, y - 0.15, z - 0.263],
+          ],
+          [0.024, 0.017, 0.001],
+        );
       }
     }
     if (id === 10 || id === 5) {
@@ -638,7 +787,9 @@ function organism(b) {
       );
     }
   }
-  compact(jaw);compact(gaze);compact(growth);
+  compact(jaw);
+  compact(gaze);
+  compact(growth);
   wings.forEach(compact);
   legs.forEach(compact);
   traits(id, skullRig, torso, skin, eyes, ell, tube, H);
@@ -708,10 +859,7 @@ function changePen(next) {
     phase: 0,
     aim: null,
   });
-  notify(
-    next.done ? "Habitat secured." : next.title + " • " + next.tip,
-    5,
-  );
+  notify(next.done ? "Habitat secured." : next.title + " • " + next.tip, 5);
 }
 function bearing(where) {
   const angle = Math.atan2(p.x - where.x, p.z - where.z) - yaw;
@@ -736,7 +884,8 @@ function penUV() {
     b.cycle = b.age + 6;
     warning.visible = false;
     cue(5, 1.34);
-    if (!counterFlash(b.mob)) notify("Mutant stunned. Find the yellow terminal!", 2);
+    if (!counterFlash(b.mob))
+      notify("Mutant stunned. Find the yellow terminal!", 2);
   } else notify("UV missed. Wait for it to recharge.", 2);
   return true;
 }
@@ -1039,12 +1188,17 @@ function drawPens(t, menu) {
       slump * 0.33 -
       (windup ? 0.22 : 0);
     // Brief, offset nictitation. The eye shine is still visible during a tell.
-    const blink=reduce||windup||gait?0:T.MathUtils.smoothstep(Math.sin(t*1.56+b.id*9),.988,1);
-    r.gaze.scale.y=1-.92*blink;
-    r.gaze.rotation.y=reduce?0:.019*Math.sin(t*2.8+b.id)*(1-reach);
+    const blink =
+      reduce || windup || gait
+        ? 0
+        : T.MathUtils.smoothstep(Math.sin(t * 1.56 + b.id * 9), 0.988, 1);
+    r.gaze.scale.y = 1 - 0.92 * blink;
+    r.gaze.rotation.y = reduce
+      ? 0
+      : 0.019 * Math.sin(t * 2.8 + b.id) * (1 - reach);
     r.jaw.rotation.x =
-      (b.id===3?.058:.12) +
-      .031*Math.sin(t*5.7+b.id)*reach+
+      (b.id === 3 ? 0.058 : 0.12) +
+      0.031 * Math.sin(t * 5.7 + b.id) * reach +
       0.05 * breath +
       reach * 0.57 +
       (windup ? 0.32 + 0.18 * brace : -0.19 * lunge);
@@ -1063,8 +1217,14 @@ function drawPens(t, menu) {
       r.tail.rotation.y =
         Math.sin(pace - 1.1) * (gait ? 0.4 : 0.13) * (1 - slump * 0.75);
     r.legs.forEach((leg, i) => {
-      const phase = pace + ((i % 2) ^ Number(i >= r.legs.length / 2)) * pi+
-        (b.id===17?.31*(i%4):b.id===5&&leg.position.z>0?.63:0);
+      const phase =
+        pace +
+        ((i % 2) ^ Number(i >= r.legs.length / 2)) * pi +
+        (b.id === 17
+          ? 0.31 * (i % 4)
+          : b.id === 5 && leg.position.z > 0
+            ? 0.63
+            : 0);
 
       const lift = gait ? Math.max(0, Math.cos(phase)) : 0;
       const fold =
@@ -1074,8 +1234,9 @@ function drawPens(t, menu) {
       if (lower) lower.rotation.x = (fore ? 1 : -1) * fold;
       leg.rotation.x =
         Math.sin(phase) * (gait ? 0.43 : 0.022) - (fore ? 1 : -1) * fold * 0.34;
-      const height=r.growth.position.y;
-      const plant=gait && b.id!==17 ? .086*height*Math.sin(phase)**2 :0;
+      const height = r.growth.position.y;
+      const plant =
+        gait && b.id !== 17 ? 0.086 * height * Math.sin(phase) ** 2 : 0;
       leg.position.y = height + lift * 0.058 - 0.086 * slump - plant;
       leg.rotation.z =
         (leg.position.x < 0 ? -1 : 1) *
@@ -1193,15 +1354,67 @@ function traits(id, head, torso, skin, eyes, ell, tube, H) {
   const snout = [0, 6, 8, 14, 18].includes(id);
   for (let s of [-1, 1]) {
     if (snout) {
-      const feline=id===0||id===14;
-      ell(head, feline?chalk:skin,s*.114,-.054,.493,.153,.099,.157,-s*.17);
-      if(s===1){
-        const nose=profile(head,vitreous,[[-.052,.018,.024,.643],[-.029,.066,.051,.644],[.026,.118,.064,.621],[.057,.081,.059,.607],[.063,.011,.018,.593]],null,14);
-        nose.rotation.x=-.014;
+      const feline = id === 0 || id === 14;
+      ell(
+        head,
+        feline ? chalk : skin,
+        s * 0.114,
+        -0.054,
+        0.493,
+        0.153,
+        0.099,
+        0.157,
+        -s * 0.17,
+      );
+      if (s === 1) {
+        const nose = profile(
+          head,
+          vitreous,
+          [
+            [-0.052, 0.018, 0.024, 0.643],
+            [-0.029, 0.066, 0.051, 0.644],
+            [0.026, 0.118, 0.064, 0.621],
+            [0.057, 0.081, 0.059, 0.607],
+            [0.063, 0.011, 0.018, 0.593],
+          ],
+          null,
+          14,
+        );
+        nose.rotation.x = -0.014;
       }
-      ell(head,pitchMat,s*.059,.017,.674,.026,.017,.014,.45*s);
-      tube(head,hideMat,[[s*.009,-.036,.656],[s*.033,-.102,.636],[s*.151,-.14,.55],[s*.237,-.09,.46]],[.007,.013,.008,.001]);
-      for(let j=0;j<7;j++)ell(head,mane,s*(.076+.037*(j%4)),-.037-.036*(j%2),.647-.003*(j%4)**2,.006,.006,.005);
+      ell(
+        head,
+        pitchMat,
+        s * 0.059,
+        0.017,
+        0.674,
+        0.026,
+        0.017,
+        0.014,
+        0.45 * s,
+      );
+      tube(
+        head,
+        hideMat,
+        [
+          [s * 0.009, -0.036, 0.656],
+          [s * 0.033, -0.102, 0.636],
+          [s * 0.151, -0.14, 0.55],
+          [s * 0.237, -0.09, 0.46],
+        ],
+        [0.007, 0.013, 0.008, 0.001],
+      );
+      for (let j = 0; j < 7; j++)
+        ell(
+          head,
+          mane,
+          s * (0.076 + 0.037 * (j % 4)),
+          -0.037 - 0.036 * (j % 2),
+          0.647 - 0.003 * (j % 4) ** 2,
+          0.006,
+          0.006,
+          0.005,
+        );
       tube(
         head,
         skin,
@@ -1225,7 +1438,7 @@ function traits(id, head, torso, skin, eyes, ell, tube, H) {
         );
     }
     if (id === 0 || id === 14 || id === 6) {
-      for (let i = 0; i < (compactGPU?16:27); i++) {
+      for (let i = 0; i < (compactGPU ? 16 : 27); i++) {
         let y = between(-0.22, 0.23),
           x = between(0.281, 0.354);
         tube(
@@ -1255,10 +1468,20 @@ function traits(id, head, torso, skin, eyes, ell, tube, H) {
     if (id === 5 || id === 10) {
       ell(head, mane, s * 0.162, 0.135, 0.363, 0.167, 0.15, 0.091, -s * 0.57);
       ell(head, skin, s * 0.147, 0.129, 0.421, 0.095, 0.093, 0.064);
-      ell(head,vitreous,s*.146,.123,.474,.079,.071,.043);
-      ell(head,eyes,s*.146,.123,.516,.032,.03,.011);
-      ell(head,pitchMat,s*.146,.123,.526,.012,.021,.004);
-      tube(head,skin,[[s*.021,.17,.483],[s*.14,.201,.466],[s*.283,.176,.389],[s*.39,.12,.188]],[.04,.046,.047,.008]);
+      ell(head, vitreous, s * 0.146, 0.123, 0.474, 0.079, 0.071, 0.043);
+      ell(head, eyes, s * 0.146, 0.123, 0.516, 0.032, 0.03, 0.011);
+      ell(head, pitchMat, s * 0.146, 0.123, 0.526, 0.012, 0.021, 0.004);
+      tube(
+        head,
+        skin,
+        [
+          [s * 0.021, 0.17, 0.483],
+          [s * 0.14, 0.201, 0.466],
+          [s * 0.283, 0.176, 0.389],
+          [s * 0.39, 0.12, 0.188],
+        ],
+        [0.04, 0.046, 0.047, 0.008],
+      );
       ell(head, pitchMat, s * 0.055, 0.021, 0.511, 0.054, 0.063, 0.022);
     }
     if (id === 2) {
@@ -1370,11 +1593,21 @@ function traits(id, head, torso, skin, eyes, ell, tube, H) {
     }
     if (id === 12 || id === 3) {
       ell(head, skin, s * 0.294, 0.297, 0.118, 0.227, 0.222, 0.238);
-      ell(head,vitreous,s*.294,.318,.292,.134,.113,.104);
-      ell(head,eyes,s*.294,.318,.39,.071,.069,.016);
-      ell(head,pitchMat,s*.294,.322,.406,.047,.023,.01);
-      ell(head,pin,s*.274,.348,.407,.012,.01,.006);
-      tube(head,skin,[[s*.144,.32,.282],[s*.276,.417,.336],[s*.421,.373,.245],[s*.439,.25,.108]],[.049,.056,.058,.011]);
+      ell(head, vitreous, s * 0.294, 0.318, 0.292, 0.134, 0.113, 0.104);
+      ell(head, eyes, s * 0.294, 0.318, 0.39, 0.071, 0.069, 0.016);
+      ell(head, pitchMat, s * 0.294, 0.322, 0.406, 0.047, 0.023, 0.01);
+      ell(head, pin, s * 0.274, 0.348, 0.407, 0.012, 0.01, 0.006);
+      tube(
+        head,
+        skin,
+        [
+          [s * 0.144, 0.32, 0.282],
+          [s * 0.276, 0.417, 0.336],
+          [s * 0.421, 0.373, 0.245],
+          [s * 0.439, 0.25, 0.108],
+        ],
+        [0.049, 0.056, 0.058, 0.011],
+      );
     }
   }
 }

@@ -62,24 +62,34 @@ function makeWitness() {
   for (let y = 0.58; y < 1.8; y += 0.17)
     mass(coatRig, rusty, 0.01, y, y < 0.93 ? 0.26 : 0.19, 0.019, 0.018, 0.012);
   mass(head, coat, 0, 0.03, -0.06, 0.26, 0.34, 0.26);
-  mass(head, ivory, 0, -0.012, 0.094, 0.193, 0.26, 0.155);
-  mass(head, pitchMat, 0, -0.126, 0.215, 0.069, 0.095, 0.03);
+  const mask = groupIn(head, 0, 0.021, 0.11);
+  mask.scale.set(2.05, 1.95, 1.94);
+  const face = portrait17(mask, 8, 0xd4c6ac, 17);
   for (let s of [-1, 1]) {
-    mass(head, pitchMat, s * 0.08, 0.039, 0.231, 0.066, 0.047, 0.024, s * 0.17);
-    mass(gaze, eyes, s * 0.08, 0.039, 0.256, 0.014, 0.017, 0.01);
-    for (let j = 0; j < 3; j++)
-      sinew(
-        head,
-        hideMat,
-        [
-          [s * (0.08 + 0.014 * j), 0.018, 0.25],
-          [s * (0.08 + 0.01 * j), -0.036, 0.244],
-          [s * 0.103, -0.097 - j * 0.025, 0.206],
-        ],
-        [0.007, 0.005, 0.001],
-        6,
-        5,
-      );
+    mass(gaze, eyes, s * 0.064, 0.02, 0.291, 0.012, 0.013, 0.006);
+    sinew(
+      head,
+      coat,
+      [
+        [s * 0.068, 0.236, 0.17],
+        [s * 0.169, 0.135, 0.204],
+        [s * 0.178, -0.02, 0.17],
+        [s * 0.107, -0.199, 0.101],
+        [0, -0.225, 0.081],
+      ],
+      [0.051, 0.065, 0.047, 0.051, 0.034],
+    );
+    sinew(
+      coatRig,
+      coat,
+      [
+        [s * 0.083, 1.898, 0.063],
+        [s * 0.195, 1.819, 0.147],
+        [s * 0.061, 1.52, 0.19],
+      ],
+      [0.063, 0.05, 0.012],
+    );
+    mass(coatRig, coat, s * 0.289, 1.752, 0, 0.122, 0.125, 0.126);
     sinew(
       head,
       horn,
@@ -125,7 +135,7 @@ function makeWitness() {
   compact(head);
   head.add(gaze);
   glow(0, 1.4, -0.35, 0x69bbae, 4, 0.45, root);
-  return { root, head, gaze, arms };
+  return { root, head, gaze, arms, face };
 }
 function poseWitness(w, t, i, open) {
   let model = (witness ??= makeWitness());
@@ -136,6 +146,8 @@ function poseWitness(w, t, i, open) {
   head.rotation.z = 0.15 * Math.sin(1.7 * t) + [0.22, -0.32, 0.53][i];
   head.rotation.x = 0.14 * Math.cos(t * 2);
   gaze.visible = open;
+  model.face.detail(distance(cam.position, w) < 7);
+  model.face.express(open ? 0 : 1, reduce ? 0 : 1.7 + 1.6 * Math.sin(t * 5), 0);
   arms[0].rotation.x = -0.25 + 0.17 * Math.sin(t);
   arms[1].rotation.x = i === 2 ? -1.42 : -0.71 + Math.sin(t * 1.5) * 0.38;
   arms[1].rotation.z = 0.15 * Math.cos(t);
@@ -198,7 +210,8 @@ function echoFrame(dt, dx, dz) {
         : w.rule + (i === 1 ? (open ? " · OPEN" : " · CLOSED") : "");
 }
 function captureWitness() {
-  if (!echoReady) return notify("Keep aiming at the witness until the focus bar fills.", 2);
+  if (!echoReady)
+    return notify("Keep aiming at the witness until the focus bar fills.", 2);
   let i = nearEcho;
   run.traces.push(i);
   hideEcho();
@@ -209,7 +222,10 @@ function captureWitness() {
   cool = 0;
   if (run.traces.length === 3) {
     earn("negative");
-    notify("All negatives collected. Return to the phone at the west end of the tracks.", 6);
+    notify(
+      "All negatives collected. Return to the phone at the west end of the tracks.",
+      6,
+    );
   } else notify(witnesses[i].note, 6);
   saveShift(true);
 }
@@ -228,10 +244,7 @@ function answerAgain() {
           effect(radioFX);
           fright(6, 0.72);
           saveShift(true);
-          notify(
-            "Channel open. Choose who takes phone duty at the gate.",
-            6,
-          );
+          notify("Channel open. Choose who takes phone duty at the gate.", 6);
         },
       ],
       ["HANG UP", resume],

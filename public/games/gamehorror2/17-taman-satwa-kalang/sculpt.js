@@ -31,10 +31,18 @@ function piece(g, m, geo) {
   o.castShadow = true;
   return o;
 }
-const pearl=new T.SphereGeometry(1,compactGPU?14:20,compactGPU?10:14);
-const smallPearl=new T.SphereGeometry(1,compactGPU?8:12,compactGPU?6:8);
+const pearl = new T.SphereGeometry(
+  1,
+  compactGPU ? 14 : 20,
+  compactGPU ? 10 : 14,
+);
+const smallPearl = new T.SphereGeometry(
+  1,
+  compactGPU ? 8 : 12,
+  compactGPU ? 6 : 8,
+);
 function mass(g, m, x, y, z, w, h, d, tilt = 0) {
-  const o=piece(g,m,Math.max(w,h,d)<.136?smallPearl:pearl);
+  const o = piece(g, m, Math.max(w, h, d) < 0.136 ? smallPearl : pearl);
   o.position.set(x, y, z);
   o.scale.set(w, h, d);
   o.rotation.z = tilt;
@@ -134,8 +142,9 @@ function compact(g) {
   }
 }
 function skull(rig) {
-  const { head,jaw,body,legs }=rig;
-  rig.shoulders=[];rig.knees=[];
+  const { head, jaw, body, legs } = rig;
+  rig.shoulders = [];
+  rig.knees = [];
   jaw.position.set(0, -0.21, 0.06);
 
   profile(
@@ -158,14 +167,46 @@ function skull(rig) {
     },
   );
   // Fused nasal bridge, weathered sutures and a dark roof behind the incisors.
-  profile(head,chalk,[[-.162,.014,.021,.509],[-.068,.063,.039,.441],[.036,.069,.047,.337],[.17,.043,.041,.312],[.234,.006,.022,.28]],null,12);
-  for(const side of [-1,1]){
-    for(let j=0;j<5;j++){
-      const y=.326-j*.021;
-      sinew(head,horn,[[side*(.021+.018*j),y,.291+j*.008],[side*(.056+.015*j),y+.013,.287+j*.009],[side*(.094+.018*j),y-.006,.272+j*.008]],[.001,.004,.0002],6,4)
+  profile(
+    head,
+    chalk,
+    [
+      [-0.162, 0.014, 0.021, 0.509],
+      [-0.068, 0.063, 0.039, 0.441],
+      [0.036, 0.069, 0.047, 0.337],
+      [0.17, 0.043, 0.041, 0.312],
+      [0.234, 0.006, 0.022, 0.28],
+    ],
+    null,
+    12,
+  );
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < 5; j++) {
+      const y = 0.326 - j * 0.021;
+      sinew(
+        head,
+        horn,
+        [
+          [side * (0.021 + 0.018 * j), y, 0.291 + j * 0.008],
+          [side * (0.056 + 0.015 * j), y + 0.013, 0.287 + j * 0.009],
+          [side * (0.094 + 0.018 * j), y - 0.006, 0.272 + j * 0.008],
+        ],
+        [0.001, 0.004, 0.0002],
+        6,
+        4,
+      );
     }
-    sinew(jaw,hideMat,[[side*.183,.09,.104],[side*.166,-.093,.178],[side*.143,-.161,.323]],[.06,.044,.024]);
-    mass(head,vitreous,side*.11,-.278,.321,.077,.123,.083);
+    sinew(
+      jaw,
+      hideMat,
+      [
+        [side * 0.183, 0.09, 0.104],
+        [side * 0.166, -0.093, 0.178],
+        [side * 0.143, -0.161, 0.323],
+      ],
+      [0.06, 0.044, 0.024],
+    );
+    mass(head, vitreous, side * 0.11, -0.278, 0.321, 0.077, 0.123, 0.083);
   }
   mass(head, pitchMat, 0, -0.33, 0.22, 0.173, 0.13, 0.159);
   mass(jaw, chalk, 0, -0.233, 0.337, 0.172, 0.055, 0.176);
@@ -206,26 +247,95 @@ function skull(rig) {
     );
     // Broken orbital ridges, tendons and fine roots interrupt the perfect
     // symmetry of the old mask. Batched into the existing head materials.
-    mass(head, vitreous, s*.19,.078,.35,.074,.058,.056);
-    sinew(head,hideMat,[[s*.07,.115,.363],[s*.126,.146,.387],[s*.24,.16,.382],[s*.317,.089,.303]],[.009,.033,.019,.001]);
-    sinew(head,horn,[[s*.05,.218,.328],[s*.105,.182,.368],[s*.27,.218,.29],[s*.356,.318,.123]],[.001,.025,.043,.002]);
-    sinew(head,gums,[[s*.078,.078,.351],[s*.17,.016,.397],[s*.249,.026,.375],[s*.32,.064,.312]],[.001,.009,.014,.002]);
+    mass(head, vitreous, s * 0.19, 0.078, 0.35, 0.074, 0.058, 0.056);
+    sinew(
+      head,
+      hideMat,
+      [
+        [s * 0.07, 0.115, 0.363],
+        [s * 0.126, 0.146, 0.387],
+        [s * 0.24, 0.16, 0.382],
+        [s * 0.317, 0.089, 0.303],
+      ],
+      [0.009, 0.033, 0.019, 0.001],
+    );
+    sinew(
+      head,
+      horn,
+      [
+        [s * 0.05, 0.218, 0.328],
+        [s * 0.105, 0.182, 0.368],
+        [s * 0.27, 0.218, 0.29],
+        [s * 0.356, 0.318, 0.123],
+      ],
+      [0.001, 0.025, 0.043, 0.002],
+    );
+    sinew(
+      head,
+      gums,
+      [
+        [s * 0.078, 0.078, 0.351],
+        [s * 0.17, 0.016, 0.397],
+        [s * 0.249, 0.026, 0.375],
+        [s * 0.32, 0.064, 0.312],
+      ],
+      [0.001, 0.009, 0.014, 0.002],
+    );
     // Weather cracks running from the brow to each orbit.
-    for(let j=0;j<6;j++){
-      let u=(j+1)/7;
-      const x0=s*(.117+.144*u);
-      sinew(head,j%2?hideMat:horn,[[x0,.036,.37],[x0+s*.011,-.023,.355],[s*(.126+u*.074),-.07,.37],[s*(.128+u*.043),-.137-.026*Math.sin(j*5+s),.427]],[.003,.007,.004,.00045],6,4);
+    for (let j = 0; j < 6; j++) {
+      let u = (j + 1) / 7;
+      const x0 = s * (0.117 + 0.144 * u);
+      sinew(
+        head,
+        j % 2 ? hideMat : horn,
+        [
+          [x0, 0.036, 0.37],
+          [x0 + s * 0.011, -0.023, 0.355],
+          [s * (0.126 + u * 0.074), -0.07, 0.37],
+          [
+            s * (0.128 + u * 0.043),
+            -0.137 - 0.026 * Math.sin(j * 5 + s),
+            0.427,
+          ],
+        ],
+        [0.003, 0.007, 0.004, 0.00045],
+        6,
+        4,
+      );
     }
-    for(let j=0;j<13;j++){
-      const k=Math.cos(3*j+s),x=s*(.28+.11*Math.sin(j*17));
-      const end=-.16-.22*(1+k);
-      sinew(head,j%4?mane:gums,[[x,.275,.061],[x*1.12,.077,.143],[x*1.13,-.063,.234],[x*1.02,end,.217+k*.14]],[.012,.014,.007,.00025],8,4);
+    for (let j = 0; j < 13; j++) {
+      const k = Math.cos(3 * j + s),
+        x = s * (0.28 + 0.11 * Math.sin(j * 17));
+      const end = -0.16 - 0.22 * (1 + k);
+      sinew(
+        head,
+        j % 4 ? mane : gums,
+        [
+          [x, 0.275, 0.061],
+          [x * 1.12, 0.077, 0.143],
+          [x * 1.13, -0.063, 0.234],
+          [x * 1.02, end, 0.217 + k * 0.14],
+        ],
+        [0.012, 0.014, 0.007, 0.00025],
+        8,
+        4,
+      );
     }
     mass(head, lampEye, s * 0.19, 0.078, 0.412, 0.021, 0.023, 0.008);
     mass(head, pitchMat, s * 0.19, 0.078, 0.42, 0.006, 0.017, 0.004);
     mass(head, pin, s * 0.183, 0.09, 0.425, 0.005, 0.005, 0.003);
     glow(s * 0.19, 0.078, 0.44, 0xff4809, 0.34, 0.46, head);
-    mass(head, pitchMat, s * 0.04, -0.159, 0.53, 0.029, 0.081, 0.014, -s * 0.31);
+    mass(
+      head,
+      pitchMat,
+      s * 0.04,
+      -0.159,
+      0.53,
+      0.029,
+      0.081,
+      0.014,
+      -s * 0.31,
+    );
     sinew(
       jaw,
       chalk,
@@ -303,9 +413,13 @@ function skull(rig) {
           [0.014, 0.008, 0.001],
         );
     }
-    const shoulder=new T.Group(),arm=new T.Group();
-    body.add(shoulder);shoulder.add(arm);rig.shoulders.push(shoulder);
-    shoulder.position.set(s*.407,2.24,0);arm.position.copy(shoulder.position).multiplyScalar(-1);
+    const shoulder = new T.Group(),
+      arm = new T.Group();
+    body.add(shoulder);
+    shoulder.add(arm);
+    rig.shoulders.push(shoulder);
+    shoulder.position.set(s * 0.407, 2.24, 0);
+    arm.position.copy(shoulder.position).multiplyScalar(-1);
     sinew(
       arm,
       hideMat,
@@ -334,8 +448,27 @@ function skull(rig) {
         [0.028, 0.021, 0.013, 0.001],
       );
     }
-    sinew(arm,horn,[[s*.46,2.236,.094],[s*.677,2.019,.081],[s*.751,1.764,-.043],[s*.836,1.599,-.097]],[.067,.041,.024,.005]);
-    sinew(arm,hideMat,[[s*.87,1.513,-.115],[s*.962,1.22,.102],[s*.993,.833,.265]],[.038,.084,.009]);
+    sinew(
+      arm,
+      horn,
+      [
+        [s * 0.46, 2.236, 0.094],
+        [s * 0.677, 2.019, 0.081],
+        [s * 0.751, 1.764, -0.043],
+        [s * 0.836, 1.599, -0.097],
+      ],
+      [0.067, 0.041, 0.024, 0.005],
+    );
+    sinew(
+      arm,
+      hideMat,
+      [
+        [s * 0.87, 1.513, -0.115],
+        [s * 0.962, 1.22, 0.102],
+        [s * 0.993, 0.833, 0.265],
+      ],
+      [0.038, 0.084, 0.009],
+    );
     compact(arm);
     for (let i = 0; i < 7; i++) {
       let y = 2.31 - i * 0.102,
@@ -382,12 +515,49 @@ function skull(rig) {
   for (let [i, l] of legs.entries()) {
     let s = i ? 1 : -1;
     l.clear();
-    const knee=new T.Group();
-    l.add(knee);rig.knees.push(knee);knee.position.set(s*.15,-.72,.26);
-    sinew(l,hideMat,[[0,.07,0],[s*.074,-.171,.026],[s*.11,-.36,.10],[s*.136,-.511,.21],[s*.15,-.72,.26]],[.167,.165,.138,.108,.071],14);
-    mass(l,horn,s*.15,-.72,.275,.088,.105,.082);
-    sinew(knee,hideMat,[[0,.018,0],[.024*s,-.216,-.133],[.05*s,-.37,-.28],[.058*s,-.53,-.297],[s*.05,-.703,-.251]],[.073,.093,.077,.042,.057],15);
-    for(let k of [-1,1])mass(knee,horn,s*.05+k*.046,-.703,-.19,.048,.091,.134,-k*.12);
+    const knee = new T.Group();
+    l.add(knee);
+    rig.knees.push(knee);
+    knee.position.set(s * 0.15, -0.72, 0.26);
+    sinew(
+      l,
+      hideMat,
+      [
+        [0, 0.07, 0],
+        [s * 0.074, -0.171, 0.026],
+        [s * 0.11, -0.36, 0.1],
+        [s * 0.136, -0.511, 0.21],
+        [s * 0.15, -0.72, 0.26],
+      ],
+      [0.167, 0.165, 0.138, 0.108, 0.071],
+      14,
+    );
+    mass(l, horn, s * 0.15, -0.72, 0.275, 0.088, 0.105, 0.082);
+    sinew(
+      knee,
+      hideMat,
+      [
+        [0, 0.018, 0],
+        [0.024 * s, -0.216, -0.133],
+        [0.05 * s, -0.37, -0.28],
+        [0.058 * s, -0.53, -0.297],
+        [s * 0.05, -0.703, -0.251],
+      ],
+      [0.073, 0.093, 0.077, 0.042, 0.057],
+      15,
+    );
+    for (let k of [-1, 1])
+      mass(
+        knee,
+        horn,
+        s * 0.05 + k * 0.046,
+        -0.703,
+        -0.19,
+        0.048,
+        0.091,
+        0.134,
+        -k * 0.12,
+      );
     compact(knee);
   }
   compact(body);
@@ -400,12 +570,13 @@ skull(ghost);
 // The face is a continuous mesh sculpted around the orbital ridges,
 // eyelids, cheek hollows, nasal bridge, and a deep open mouth.
 function veil(rig) {
-  const {body,head,arms}=rig;
-  const tresses=rig.tresses=new T.Group();
-  head.clear();head.add(tresses);
+  const { body, head, arms } = rig;
+  const tresses = (rig.tresses = new T.Group());
+  head.clear();
+  head.add(tresses);
   for (let o of [...body.children]) if (o.isMesh) body.remove(o);
   let rings = [];
-  const ringsY=compactGPU?38:58;
+  const ringsY = compactGPU ? 38 : 58;
   for (let i = 0; i <= ringsY; i++) {
     const a = pi * (i / ringsY - 0.5),
       y = 0.46 * Math.sin(a);
@@ -436,7 +607,7 @@ function veil(rig) {
           0.056 * gauss(0.168, 0.057, -0.14, 0.128) -
           0.13 * gauss(0, 0.105, -0.234, 0.136));
     },
-    compactGPU?54:76,
+    compactGPU ? 54 : 76,
   );
   mass(head, pitchMat, 0, -0.228, 0.273, 0.128, 0.195, 0.055);
   for (let s of [-1, 1]) {
@@ -452,12 +623,54 @@ function veil(rig) {
       s * 0.15,
     );
     mass(head, pitchMat, s * 0.13, 0.085, 0.328, 0.058, 0.057, 0.035);
-    mass(head,vitreous,s*.131,.078,.335,.045,.048,.041);
+    mass(head, vitreous, s * 0.131, 0.078, 0.335, 0.045, 0.048, 0.041);
     mass(head, pin, s * 0.132, 0.085, 0.377, 0.011, 0.011, 0.006);
-    sinew(head,pale,[[s*.033,.091,.333],[s*.069,.132,.338],[s*.165,.151,.321],[s*.236,.117,.257]],[.012,.021,.026,.001]);
-    sinew(head,hideMat,[[s*.042,.063,.346],[s*.115,.023,.337],[s*.194,.029,.309],[s*.226,.078,.272]],[.004,.016,.013,.003]);
-    sinew(head,pale,[[s*.061,-.026,.381],[s*.129,-.102,.321],[s*.158,-.207,.254],[s*.12,-.32,.208]],[.009,.021,.012,.001]);
-    for(let i=0;i<5;i++)sinew(head,gums,[[s*(.068+i*.009),-.103-i*.016,.333-i*.006],[s*(.083+i*.011),-.197,.306],[s*(.078+i*.01),-.318+i*.021,.282]],[.002,.004,.0005],8,4);
+    sinew(
+      head,
+      pale,
+      [
+        [s * 0.033, 0.091, 0.333],
+        [s * 0.069, 0.132, 0.338],
+        [s * 0.165, 0.151, 0.321],
+        [s * 0.236, 0.117, 0.257],
+      ],
+      [0.012, 0.021, 0.026, 0.001],
+    );
+    sinew(
+      head,
+      hideMat,
+      [
+        [s * 0.042, 0.063, 0.346],
+        [s * 0.115, 0.023, 0.337],
+        [s * 0.194, 0.029, 0.309],
+        [s * 0.226, 0.078, 0.272],
+      ],
+      [0.004, 0.016, 0.013, 0.003],
+    );
+    sinew(
+      head,
+      pale,
+      [
+        [s * 0.061, -0.026, 0.381],
+        [s * 0.129, -0.102, 0.321],
+        [s * 0.158, -0.207, 0.254],
+        [s * 0.12, -0.32, 0.208],
+      ],
+      [0.009, 0.021, 0.012, 0.001],
+    );
+    for (let i = 0; i < 5; i++)
+      sinew(
+        head,
+        gums,
+        [
+          [s * (0.068 + i * 0.009), -0.103 - i * 0.016, 0.333 - i * 0.006],
+          [s * (0.083 + i * 0.011), -0.197, 0.306],
+          [s * (0.078 + i * 0.01), -0.318 + i * 0.021, 0.282],
+        ],
+        [0.002, 0.004, 0.0005],
+        8,
+        4,
+      );
     mass(head, gums, s * 0.041, -0.031, 0.407, 0.015, 0.008, 0.009);
     sinew(
       head,
@@ -538,7 +751,7 @@ function veil(rig) {
     }
     let r = between(0.007, 0.03),
       y = between(-1.36, -0.42);
-    if(i>(compactGPU?147:221))continue;
+    if (i > (compactGPU ? 147 : 221)) continue;
     sinew(
       tresses,
       i % 7 ? mane : hideMat,
@@ -577,7 +790,7 @@ function veil(rig) {
       v[2] *= w;
       v[1] += (Math.sin(19 * a) + 0.55 * Math.sin(43 * a)) * 0.115 * k ** 7;
     },
-    compactGPU?48:76,
+    compactGPU ? 48 : 76,
   );
   profile(body, silk, [
     [1.3, 0.263, 0.178],
@@ -632,8 +845,9 @@ function veil(rig) {
   compact(body);
 }
 function chitin(rig) {
-  const {body,head,arms}=rig;
-  rig.fangs=[];rig.tarsi=[];
+  const { body, head, arms } = rig;
+  rig.fangs = [];
+  rig.tarsi = [];
   head.clear();
   mass(head, hideMat, 0, 0, 0, 0.537, 0.427, 0.499);
   mass(head, gums, 0, -0.209, 0.433, 0.266, 0.19, 0.079);
@@ -658,16 +872,54 @@ function chitin(rig) {
         r * 0.072,
       );
     }
-    const fang=new T.Group();rig.fangs.push(fang);head.add(fang);fang.position.set(.28*s,-.11,.28);
-    sinew(fang,horn,[[0,0,0],[s*.11,-.11,.13],[s*.071,-.321,.292],[-s*.157,-.416,.343]],[.121,.122,.071,.001],18);
-    for(let k=0;k<5;k++){
-      const v=k/4;
-      sinew(fang,ivory,[[s*(.069-v*.083),-.182-.18*v,.209+.119*v],[s*(.042-v*.105),-.197-.18*v,.242+.089*v],[s*(.01-v*.11),-.205-.18*v,.277+.077*v]],[.015,.009,.001],5,5)
+    const fang = new T.Group();
+    rig.fangs.push(fang);
+    head.add(fang);
+    fang.position.set(0.28 * s, -0.11, 0.28);
+    sinew(
+      fang,
+      horn,
+      [
+        [0, 0, 0],
+        [s * 0.11, -0.11, 0.13],
+        [s * 0.071, -0.321, 0.292],
+        [-s * 0.157, -0.416, 0.343],
+      ],
+      [0.121, 0.122, 0.071, 0.001],
+      18,
+    );
+    for (let k = 0; k < 5; k++) {
+      const v = k / 4;
+      sinew(
+        fang,
+        ivory,
+        [
+          [s * (0.069 - v * 0.083), -0.182 - 0.18 * v, 0.209 + 0.119 * v],
+          [s * (0.042 - v * 0.105), -0.197 - 0.18 * v, 0.242 + 0.089 * v],
+          [s * (0.01 - v * 0.11), -0.205 - 0.18 * v, 0.277 + 0.077 * v],
+        ],
+        [0.015, 0.009, 0.001],
+        5,
+        5,
+      );
     }
     compact(fang);
-    for(let k=0;k<4;k++){
-      const x=.114+k*.09,y=.087+.132*Math.sin(k*1.23),z=.46-.016*k*k;
-      sinew(head,horn,[[s*(x-.067),y+.041,z+.018],[s*x,y+.089,z+.024],[s*(x+.067),y+.064,z-.038]],[.004,.029,.009],8,5);
+    for (let k = 0; k < 4; k++) {
+      const x = 0.114 + k * 0.09,
+        y = 0.087 + 0.132 * Math.sin(k * 1.23),
+        z = 0.46 - 0.016 * k * k;
+      sinew(
+        head,
+        horn,
+        [
+          [s * (x - 0.067), y + 0.041, z + 0.018],
+          [s * x, y + 0.089, z + 0.024],
+          [s * (x + 0.067), y + 0.064, z - 0.038],
+        ],
+        [0.004, 0.029, 0.009],
+        8,
+        5,
+      );
     }
     for (let i = 0; i < 9; i++) {
       let x = s * (i + 0.5) * 0.021;
@@ -729,10 +981,22 @@ function chitin(rig) {
       ],
       [0.122, 0.08, 0.108],
     );
-    const foot=new T.Group();rig.tarsi.push(foot);leg.add(foot);
-    foot.position.set(x,.8,z);
-    sinew(foot,mane,[[0,0,0],[x*.22,-.34,z*.34],[x*.37,-1.23,z*.66],[x*.39,-1.50,z*.73]],[.101,.076,.032,.001]);
-    mass(leg,horn,x,.8,z,.102,.119,.119);
+    const foot = new T.Group();
+    rig.tarsi.push(foot);
+    leg.add(foot);
+    foot.position.set(x, 0.8, z);
+    sinew(
+      foot,
+      mane,
+      [
+        [0, 0, 0],
+        [x * 0.22, -0.34, z * 0.34],
+        [x * 0.37, -1.23, z * 0.66],
+        [x * 0.39, -1.5, z * 0.73],
+      ],
+      [0.101, 0.076, 0.032, 0.001],
+    );
+    mass(leg, horn, x, 0.8, z, 0.102, 0.119, 0.119);
     for (let j = 0; j < 32; j++) {
       let u = rand();
       sinew(

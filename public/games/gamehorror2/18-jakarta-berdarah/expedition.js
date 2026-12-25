@@ -674,7 +674,7 @@ function roomHUD() {
     const local = people.find((n) => n.x === b.x && n.z === b.z);
     setText(
       "inspect",
-      (mobile ? "" : "G　") +
+      (controller.used ? "Cross / A · " : mobile ? "" : "G　") +
         (local
           ? "Meet " + local.name
           : b.id === lot(-20, 100)

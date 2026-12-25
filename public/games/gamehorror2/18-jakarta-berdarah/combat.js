@@ -82,7 +82,7 @@ function impact() {
   for (const { e, d } of hits.slice(0, w.targets)) {
     strike(
       e,
-      w.damage,
+      counterHit(e,w.damage),
       false,
       index === 2 || (!index && kit().tool === 3),
       index + 6,

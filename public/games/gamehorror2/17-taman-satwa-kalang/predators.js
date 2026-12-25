@@ -77,10 +77,37 @@ const roadPredators = (() => {
     const glint = groupIn(head, 0, y, z);
     glint.name = "eyeshine";
     for (const s of sides) {
-      cord(head,fur,[[s*(w-size),y+.01,z],[s*w,y+size*.76,z+size*.29],[s*(w+size*1.43),y+size*.33,z-size*.88]],[.018,size*.54,.002])
-      cord(head,red,[[s*(w-size*.7),y-size*.29,z+size*.35],[s*w,y-size*.57,z+size*.39],[s*(w+size),y-.011,z-size*.12]],[.002,.008,.001])
-      oval(glint,0xfffee1,w*s-.009,.008,size*.79,.004,.004,.004)
-      oval(head, black, w * s, y, z, size, size * .71, size * 0.59, -0.25 * s);
+      cord(
+        head,
+        fur,
+        [
+          [s * (w - size), y + 0.01, z],
+          [s * w, y + size * 0.76, z + size * 0.29],
+          [s * (w + size * 1.43), y + size * 0.33, z - size * 0.88],
+        ],
+        [0.018, size * 0.54, 0.002],
+      );
+      cord(
+        head,
+        red,
+        [
+          [s * (w - size * 0.7), y - size * 0.29, z + size * 0.35],
+          [s * w, y - size * 0.57, z + size * 0.39],
+          [s * (w + size), y - 0.011, z - size * 0.12],
+        ],
+        [0.002, 0.008, 0.001],
+      );
+      oval(
+        glint,
+        0xfffee1,
+        w * s - 0.009,
+        0.008,
+        size * 0.79,
+        0.004,
+        0.004,
+        0.004,
+      );
+      oval(head, black, w * s, y, z, size, size * 0.71, size * 0.59, -0.25 * s);
       oval(
         glint,
         light,
@@ -242,20 +269,83 @@ const roadPredators = (() => {
       );
       head = r.head = groupIn(neck, 0, 0.61, 0.22);
     }
-    profile(head,long?ochre:bone,[
-      [-.189,.065,.051,.143],[-.149,.126,.16,.172],[-.073,.135,.223,.108],[.012,.147,.202,.058],[.052,.166,.172,.02],[.124,.15,.161,0],[.199,.112,.129,0],[.222,0,0]
-    ],(v,a,i,f)=>{if(f>0)v[2]-=.042*Math.exp(-((Math.abs(v[0])-.113)**2/.0012+(v[1]-.04)**2/.002));},low?14:24)
-    const jaw=r.jaw=groupIn(head,0,-.121,.113);jaw.name="lower-jaw";
-    oval(jaw,long?ochre:bone,0,-.081,.131,.108,.051,.143);
-    oval(jaw,red,0,-.052,.139,.092,.033,.146);
-    oval(head,black,0,-.164,.238,.103,.052,.139);
-    oval(head,long?0x906044:0x493c31,0,-.101,.312,.125,.075,.102)
-    for(const s of sides){
-      oval(head,black,s*.059,-.106,.399,.026,.017,.014,-.42*s)
-      cord(head,long?fur:0x967052,[[s*.045,-.159,.385],[s*.12,-.148,.278],[s*.148,-.066,.093],[s*.166,.011,.024]],[.003,.009,.022,.008]);
-      for(let i=0;i<5;i++){
-       const x=s*(.01+i*.018),z=.382-.002*i*i;
-       cord(head,bone,[[x,-.148,z],[x,-.174,z+.006],[x*.87,-.19-(i===4?.036:0),z+.008]],[.011,.009,.001])
+    profile(
+      head,
+      long ? ochre : bone,
+      [
+        [-0.189, 0.065, 0.051, 0.143],
+        [-0.149, 0.126, 0.16, 0.172],
+        [-0.073, 0.135, 0.223, 0.108],
+        [0.012, 0.147, 0.202, 0.058],
+        [0.052, 0.166, 0.172, 0.02],
+        [0.124, 0.15, 0.161, 0],
+        [0.199, 0.112, 0.129, 0],
+        [0.222, 0, 0],
+      ],
+      (v, a, i, f) => {
+        if (f > 0)
+          v[2] -=
+            0.042 *
+            Math.exp(
+              -(
+                (Math.abs(v[0]) - 0.113) ** 2 / 0.0012 +
+                (v[1] - 0.04) ** 2 / 0.002
+              ),
+            );
+      },
+      low ? 14 : 24,
+    );
+    const jaw = (r.jaw = groupIn(head, 0, -0.121, 0.113));
+    jaw.name = "lower-jaw";
+    oval(jaw, long ? ochre : bone, 0, -0.081, 0.131, 0.108, 0.051, 0.143);
+    oval(jaw, red, 0, -0.052, 0.139, 0.092, 0.033, 0.146);
+    oval(head, black, 0, -0.164, 0.238, 0.103, 0.052, 0.139);
+    oval(
+      head,
+      long ? 0x906044 : 0x493c31,
+      0,
+      -0.101,
+      0.312,
+      0.125,
+      0.075,
+      0.102,
+    );
+    for (const s of sides) {
+      oval(
+        head,
+        black,
+        s * 0.059,
+        -0.106,
+        0.399,
+        0.026,
+        0.017,
+        0.014,
+        -0.42 * s,
+      );
+      cord(
+        head,
+        long ? fur : 0x967052,
+        [
+          [s * 0.045, -0.159, 0.385],
+          [s * 0.12, -0.148, 0.278],
+          [s * 0.148, -0.066, 0.093],
+          [s * 0.166, 0.011, 0.024],
+        ],
+        [0.003, 0.009, 0.022, 0.008],
+      );
+      for (let i = 0; i < 5; i++) {
+        const x = s * (0.01 + i * 0.018),
+          z = 0.382 - 0.002 * i * i;
+        cord(
+          head,
+          bone,
+          [
+            [x, -0.148, z],
+            [x, -0.174, z + 0.006],
+            [x * 0.87, -0.19 - (i === 4 ? 0.036 : 0), z + 0.008],
+          ],
+          [0.011, 0.009, 0.001],
+        );
       }
     }
     for (const s of sides) {
@@ -272,7 +362,6 @@ const roadPredators = (() => {
           [0.046, 0.029],
         );
         oval(head, coal, s * 0.12, 0.35, 0, 0.044, 0.045, 0.044);
-
       } else {
         cord(
           head,
@@ -316,20 +405,73 @@ const roadPredators = (() => {
     oval(body, coal, 0, 1.35, 0.15, 0.694, 0.39, 0.47);
     oval(body, fur, 0, 1.21, 0.345, 0.405, 0.367, 0.232);
     const face = (r.head = groupIn(body, 0, 1.48, 0.49));
-    profile(face,coal,[[-.291,.14,.17,.081],[-.14,.301,.284,.027],[0,.348,.311,.005],[.134,.329,.29,0],[.24,.27,.222,-.059],[.35,.123,.156,-.099],[.39,0,0,-.09]],null,20);
-    const jaw=r.jaw=groupIn(face,0,-.121,.17);
-    oval(jaw,fur,0,-.133,.137,.245,.113,.18);
-    oval(jaw,red,0,-.087,.174,.216,.072,.146);
-    for(const s of sides){
-      oval(face,black,s*.053,-.022,.484,.035,.023,.037,s*.46);
-      cord(face,fur,[[s*.012,.086,.409],[s*.16,.147,.389],[s*.287,.115,.281],[s*.28,-.056,.219]],[.044,.064,.063,.02]);
-      for(let i=0;i<7;i++){
-        const x=s*(i+.49)*.031;
-        cord(jaw,bone,[[x,-.119,.285-i*i*.002],[x,-.088,.316-i*i*.002],[x,-.054-.017*Math.sin(i),.305-i*i*.002]],[.017,.015,.006]);
+    profile(
+      face,
+      coal,
+      [
+        [-0.291, 0.14, 0.17, 0.081],
+        [-0.14, 0.301, 0.284, 0.027],
+        [0, 0.348, 0.311, 0.005],
+        [0.134, 0.329, 0.29, 0],
+        [0.24, 0.27, 0.222, -0.059],
+        [0.35, 0.123, 0.156, -0.099],
+        [0.39, 0, 0, -0.09],
+      ],
+      null,
+      20,
+    );
+    const jaw = (r.jaw = groupIn(face, 0, -0.121, 0.17));
+    oval(jaw, fur, 0, -0.133, 0.137, 0.245, 0.113, 0.18);
+    oval(jaw, red, 0, -0.087, 0.174, 0.216, 0.072, 0.146);
+    for (const s of sides) {
+      oval(
+        face,
+        black,
+        s * 0.053,
+        -0.022,
+        0.484,
+        0.035,
+        0.023,
+        0.037,
+        s * 0.46,
+      );
+      cord(
+        face,
+        fur,
+        [
+          [s * 0.012, 0.086, 0.409],
+          [s * 0.16, 0.147, 0.389],
+          [s * 0.287, 0.115, 0.281],
+          [s * 0.28, -0.056, 0.219],
+        ],
+        [0.044, 0.064, 0.063, 0.02],
+      );
+      for (let i = 0; i < 7; i++) {
+        const x = s * (i + 0.49) * 0.031;
+        cord(
+          jaw,
+          bone,
+          [
+            [x, -0.119, 0.285 - i * i * 0.002],
+            [x, -0.088, 0.316 - i * i * 0.002],
+            [x, -0.054 - 0.017 * Math.sin(i), 0.305 - i * i * 0.002],
+          ],
+          [0.017, 0.015, 0.006],
+        );
       }
-      for(let j=0;j<11;j++){
-        const y=.231-j*.032, x=.25+.036*Math.sin(j*13);
-        cord(face,j%3?coal:fur,[[s*x,y,.126],[s*(x+.098),y-.079,.078],[s*(x+.163),y-.212,-.08]],[.044,.033,.001])
+      for (let j = 0; j < 11; j++) {
+        const y = 0.231 - j * 0.032,
+          x = 0.25 + 0.036 * Math.sin(j * 13);
+        cord(
+          face,
+          j % 3 ? coal : fur,
+          [
+            [s * x, y, 0.126],
+            [s * (x + 0.098), y - 0.079, 0.078],
+            [s * (x + 0.163), y - 0.212, -0.08],
+          ],
+          [0.044, 0.033, 0.001],
+        );
       }
     }
     oval(face, fur, 0, 0.022, 0.187, 0.311, 0.25, 0.187);
@@ -385,7 +527,17 @@ const roadPredators = (() => {
         y = -0.21 + v * v * 0.129,
         z = 0.457 - v * v * 0.084;
       oval(face, red, x, y, z, 0.04, 0.052, 0.034, v * 0.62);
-      oval(face, bone, x, y, z + 0.024, 0.016, 0.036+Math.sin(i*5)*.009, 0.021, v * 0.62);
+      oval(
+        face,
+        bone,
+        x,
+        y,
+        z + 0.024,
+        0.016,
+        0.036 + Math.sin(i * 5) * 0.009,
+        0.021,
+        v * 0.62,
+      );
     }
     r.eyes = sockets(face, 0.117, 0.058, 0.374, 0.064, 0xffb643);
   }
@@ -437,33 +589,89 @@ const roadPredators = (() => {
         );
     }
     const head = (r.head = groupIn(body, 0, 1.84, 0.045));
-    oval(body, skinTone, 0, 1.66, 0.021, 0.09, 0.17, 0.096);
-    const mask=groupIn(head,0,0,.012);
-    mask.scale.set(patient?1.38:drowned?1.7:1.52,mother?1.63:drowned?1.36:1.48,1.54);
-    r.face=portrait17(mask,id,patient?0xb49781:skinTone,id*31);
-    r.eyes=groupIn(mask,0,0,.091);
-    r.eyes.name='eyeshine';
-    for(const s of sides){
-      oval(r.eyes,patient?0xff6760:drowned?0x7effe4:0xffedb5,s*.031,0,0,.0046,.0051,.0021);
-      oval(r.eyes,black,s*.031,0,.002,.0013,.003,.001)
+    oval(body, skinTone, 0, 1.66, 0.021, 0.076, 0.17, 0.082);
+    profile(
+      body,
+      coat,
+      [
+        [1.57, 0.17, 0.135, 0.01],
+        [1.626, 0.142, 0.122, 0.01],
+        [1.666, 0.108, 0.119, 0.005],
+        [1.678, 0.076, 0.082, 0.007],
+      ],
+      null,
+      14,
+    );
+    const mask = groupIn(head, 0, 0, 0.012);
+    mask.scale.set(
+      patient ? 1.38 : drowned ? 1.7 : 1.52,
+      mother ? 1.63 : drowned ? 1.36 : 1.48,
+      1.54,
+    );
+    r.face = portrait17(mask, id, patient ? 0xb49781 : skinTone, id * 31);
+    r.eyes = groupIn(mask, 0, 0, 0.091);
+    r.eyes.name = "eyeshine";
+    for (const s of sides) {
+      oval(
+        r.eyes,
+        patient ? 0xff6760 : drowned ? 0x7effe4 : 0xffedb5,
+        s * 0.031,
+        0,
+        0,
+        0.0046,
+        0.0051,
+        0.0021,
+      );
+      oval(r.eyes, black, s * 0.031, 0, 0.002, 0.0013, 0.003, 0.001);
     }
     for (const s of sides) {
       if (!mother) {
         const leg = groupIn(body, 0.101 * s, 0.893, 0);
         legs.push(leg);
-        const cloth=patient?linen:coal;
-        const lower=groupIn(leg,.01*s,-.431,.048);
-        lower.name='shin';
-        cord(leg,cloth,[[0,.018,0],[.004*s,-.154,.018],[.008*s,-.303,.041],[.01*s,-.431,.048]],[.105,.109,.082,.072]);
-        oval(leg,cloth,.01*s,-.431,.048,.074,.071,.08);
-        cord(lower,cloth,[[0,.03,0],[s*.011,-.122,-.034],[s*.016,-.294,-.058],[s*.02,-.379,-.044]],[.071,.078,.05,.062]);
-        oval(lower,coal,.02*s,-.394,.004,.074,.069,.143);
-        oval(lower,black,.02*s,-.437,.008,.075,.024,.149)
+        const cloth = patient ? linen : coal;
+        const lower = groupIn(leg, 0.01 * s, -0.431, 0.048);
+        lower.name = "shin";
+        cord(
+          leg,
+          cloth,
+          [
+            [0, 0.018, 0],
+            [0.004 * s, -0.154, 0.018],
+            [0.008 * s, -0.303, 0.041],
+            [0.01 * s, -0.431, 0.048],
+          ],
+          [0.105, 0.109, 0.082, 0.072],
+        );
+        oval(leg, cloth, 0.01 * s, -0.431, 0.048, 0.074, 0.071, 0.08);
+        cord(
+          lower,
+          cloth,
+          [
+            [0, 0.03, 0],
+            [s * 0.011, -0.122, -0.034],
+            [s * 0.016, -0.294, -0.058],
+            [s * 0.02, -0.379, -0.044],
+          ],
+          [0.071, 0.078, 0.05, 0.062],
+        );
+        oval(lower, coal, 0.02 * s, -0.394, 0.004, 0.074, 0.069, 0.143);
+        oval(lower, black, 0.02 * s, -0.437, 0.008, 0.075, 0.024, 0.149);
       }
       const arm = groupIn(body, 0.249 * s, 1.526, 0);
       arms.push(arm);
-      oval(arm,coat,0,.004,0,.101,.099,.114);
-      cord(body,coat,[[.087*s,1.654,.051],[.169*s,1.573,.132],[.141*s,1.476,.151],[s*.056,1.357,.164]],[.034,.041,.025,.003]);
+      oval(arm, coat, 0, -0.011, 0, 0.099, 0.118, 0.106);
+      oval(arm, coat, 0.028 * s, -0.112, 0.007, 0.097, 0.115, 0.104);
+      cord(
+        body,
+        coat,
+        [
+          [0.087 * s, 1.654, 0.051],
+          [0.169 * s, 1.573, 0.132],
+          [0.141 * s, 1.476, 0.151],
+          [s * 0.056, 1.357, 0.164],
+        ],
+        [0.034, 0.041, 0.025, 0.003],
+      );
       const palm = mother
         ? [0.055 * s, -0.35, 0.506]
         : [0.121 * s, -0.782, 0.123];
@@ -478,7 +686,16 @@ const roadPredators = (() => {
       );
       const [x, y, z] = palm;
       oval(arm, skinTone, x, y, z, 0.058, 0.081, 0.05);
-      cord(arm,skinTone,[[x,y,z],[x-.058*s,y-.045,z+.034],[x-.069*s,y-.09,z+.052]],[.025,.016,.005]);
+      cord(
+        arm,
+        skinTone,
+        [
+          [x, y, z],
+          [x - 0.058 * s, y - 0.045, z + 0.034],
+          [x - 0.069 * s, y - 0.09, z + 0.052],
+        ],
+        [0.025, 0.016, 0.005],
+      );
       for (let i = -1.5; i <= 1.5; i++) {
         const d = mother ? 0.13 : 0.01;
         cord(
@@ -510,9 +727,23 @@ const roadPredators = (() => {
     }
     if (mimic) {
       // Ticket clerk cap and a second mouth that opens in the throat.
-      oval(head, green, 0, 0.133, -0.012, 0.151, 0.079, 0.161);
+      profile(
+        head,
+        green,
+        [
+          [0.066, 0.128, 0.158, 0],
+          [0.075, 0.136, 0.168, 0],
+          [0.102, 0.136, 0.166, 0],
+          [0.163, 0.151, 0.167, 0.01],
+          [0.186, 0.136, 0.156, 0.01],
+          [0.203, 0.021, 0.021, 0],
+        ],
+        null,
+        18,
+      );
+      oval(head, coal, 0, 0.086, 0, 0.133, 0.021, 0.173);
       oval(head, coal, 0, 0.079, 0.105, 0.155, 0.015, 0.135);
-      oval(head, gold, 0, 0.129, 0.14, 0.027, 0.034, 0.014);
+      oval(head, gold, 0, 0.129, 0.177, 0.027, 0.034, 0.014);
 
       r.mouth = groupIn(body, 0, 1.388, 0.189);
       oval(r.mouth, red, 0, 0, 0, 0.144, 0.216, 0.043);
@@ -530,9 +761,24 @@ const roadPredators = (() => {
             0.013,
           );
     } else if (patient) {
-      for(let i=0;i<4;i++){
-        const y=.049+i*.035;
-        profile(head,i%2?linen:bone,[[y-.023,.115,.153,.005],[y,.121,.156,.006],[y+.023,.116,.155,.005]],(v,a)=>{v[1]+=.014*Math.sin(i*2+a)*(i===0?.62:1); v[0]*=1-.025*i;v[2]*=1-.028*i},18)
+      oval(head, linen, 0, 0.14, 0.002, 0.108, 0.05, 0.136);
+      for (let i = 0; i < 4; i++) {
+        const y = 0.049 + i * 0.035;
+        profile(
+          head,
+          i % 2 ? linen : bone,
+          [
+            [y - 0.023, 0.115, 0.153, 0.005],
+            [y, 0.121, 0.156, 0.006],
+            [y + 0.023, 0.116, 0.155, 0.005],
+          ],
+          (v, a) => {
+            v[1] += 0.014 * Math.sin(i * 2 + a) * (i === 0 ? 0.62 : 1);
+            v[0] *= 1 - 0.025 * i;
+            v[2] *= 1 - 0.028 * i;
+          },
+          18,
+        );
       }
       for (const s of sides)
         oval(body, red, 0.24 * s, 1.499, 0.14, 0.025, 0.105, 0.027, 0.35 * s);
@@ -564,21 +810,21 @@ const roadPredators = (() => {
       oval(r.sling, gold, -0.144, -0.205, 0.109, 0.052, 0.085, 0.028);
       oval(r.sling, coal, -0.144, -0.206, 0.129, 0.028, 0.047, 0.015);
     } else {
-      oval(head, coat, 0, 0.144, -0.025, 0.15, 0.113, 0.176);
+      oval(head, coat, 0, 0.113, -0.025, 0.15, 0.113, 0.176);
       oval(head, coat, 0, 0.087, 0.042, 0.206, 0.017, 0.226);
 
-      for (const i of [-3,-2,2,3]) {
+      for (const i of [-3, -2, 2, 3]) {
         const x = i * 0.037;
         cord(
           head,
           i % 2 ? green : coal,
           [
-            [x, 0.13, 0.114],
+            [x, 0.071, 0.14],
             [x * 0.94, 0.014, 0.187],
             [x + 0.017, -0.21, 0.2],
             [x - 0.032, -0.51 + 0.153 * Math.cos(i), 0.27],
           ],
-          [0.026, 0.018, 0.012, 0.003],
+          [0.014, 0.013, 0.008, 0.001],
         );
       }
     }
@@ -599,7 +845,7 @@ const roadPredators = (() => {
         legs: body.children.slice(0, 4),
         neck: body.children[4],
         head: body.children[4].children[0],
-        jaw:body.getObjectByName("lower-jaw"),
+        jaw: body.getObjectByName("lower-jaw"),
         eyes: body.getObjectByName("eyeshine"),
       };
     }
@@ -1084,34 +1330,51 @@ const roadPredators = (() => {
     root.position.set(a.x, expansionY(a.x, a.z) + frontierY(a.x, a.z), a.z);
     root.rotation.y = a.angle;
     body.position.y = 0.028 * Math.abs(stride);
-    const blink=reduce?0:smooth((Math.sin(t*1.313)-.983)/.017);
-    r.eyes.scale.y=1-.98*blink;
-    if(r.face){
-      const speech=a.id===1&&time<a.speaks;
-      const near=distance(cam.position,a)<(compactGPU?4:6);r.face.detail(near); if(near) r.face.express(blink,reduce?0:(speech?6:1.3)*(1+Math.sin(t*(speech?18:3)))+a.alert*2,0);
-      body.rotation.y=.096*stride;
-      body.rotation.z=.024*sway+.026*stride;
-      body.scale.z=1+.014*sway;
+    const blink = reduce ? 0 : smooth((Math.sin(t * 1.313) - 0.983) / 0.017);
+    r.eyes.scale.y = 1 - 0.98 * blink;
+    if (r.face) {
+      const speech = a.id === 1 && time < a.speaks;
+      const near = distance(cam.position, a) < (compactGPU ? 4 : 6);
+      r.face.detail(near);
+      if (near)
+        r.face.express(
+          blink,
+          reduce
+            ? 0
+            : (speech ? 6 : 1.3) * (1 + Math.sin(t * (speech ? 18 : 3))) +
+                a.alert * 2,
+          0,
+        );
+      body.rotation.y = 0.096 * stride;
+      body.rotation.z = 0.024 * sway + 0.026 * stride;
+      body.scale.z = 1 + 0.014 * sway;
     }
-    if(r.jaw)r.jaw.rotation.x=.07+.058*sway+smooth(a.alert)*(.34+.12*Math.sin(t*6));
+    if (r.jaw)
+      r.jaw.rotation.x =
+        0.07 + 0.058 * sway + smooth(a.alert) * (0.34 + 0.12 * Math.sin(t * 6));
 
     head.rotation.set(
       0.05 * sway,
       0.24 * Math.sin(t * 0.84),
       0.061 * Math.sin(1.22 * t),
     );
-    for(let i=0;i<legs.length;i++){
-      const sign=i===0||i===3?1:-1,leg=legs[i];
-      const lift=a.walk*Math.max(0,sign*Math.cos(a.phase));
-      leg.rotation.x=sign*stride*.39;
-      if(r.face){
-        const knee=.07+lift*.72;
-        leg.children[0].rotation.x=knee;
-        leg.rotation.x-=knee*.44;
+    for (let i = 0; i < legs.length; i++) {
+      const sign = i === 0 || i === 3 ? 1 : -1,
+        leg = legs[i];
+      const lift = a.walk * Math.max(0, sign * Math.cos(a.phase));
+      leg.rotation.x = sign * stride * 0.39;
+      if (r.face) {
+        const knee = 0.07 + lift * 0.72;
+        leg.children[0].rotation.x = knee;
+        leg.rotation.x -= knee * 0.44;
         // Keep the supporting foot on the ground while the other leg swings.
-        leg.position.y=.893-body.position.y-.82*(1-Math.cos(stride*.39))+.03*lift
-      }else if(a.id===2||a.id===0){
-        leg.position.y=1.19+.095*lift-.081*stride*stride;
+        leg.position.y =
+          0.893 -
+          body.position.y -
+          0.82 * (1 - Math.cos(stride * 0.39)) +
+          0.03 * lift;
+      } else if (a.id === 2 || a.id === 0) {
+        leg.position.y = 1.19 + 0.095 * lift - 0.081 * stride * stride;
       }
     }
     for (let i = 0; i < arms.length; i++)

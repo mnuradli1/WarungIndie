@@ -195,21 +195,57 @@ const { openingFrame, openingReset, depotCast } = (() => {
     const root = groupIn(group, x, 0, z);
     const child = size < 0.8,
       ratri = role === "ratri";
-    const skin = ratri ? 0xc98663 : child ? 0xd69973 : 0xa76548;
+    const skin = ratri
+      ? 0xc98663
+      : child
+        ? 0xd69973
+        : x < 0
+          ? 0x9c6046
+          : x > 2
+            ? 0xbd805a
+            : 0xb37254;
     root.rotation.y = yaw;
     root.scale.setScalar(size);
     contact(root);
-    const waist=groupIn(root,0,.868,0),upper=groupIn(waist,0,-.868,0);
-    const head = groupIn(upper, 0, child?1.537:1.554, 0.017);
-    head.name='visitor-head';
-    head.scale.set(child?1.29:ratri?1:1.04+Math.sin(x*7)*.054,child?1.23:1,child?1.28:1);
-    if(!ratri&&!child)upper.scale.x=1.06+.07*Math.cos(x*11);
-    const portrait=portrait17(head,ratri?'ratri':child?role||'child':'guest',skin,Math.round(x*100));
-    const arms=[],legs=[];
-    model(upper,(o,r,form)=>{
-        form(skin,[[1.35,.079,.068],[1.405,.055,.052],[1.46,.047,.05],[1.535,.054,.062,.005]]);
+    const waist = groupIn(root, 0, 0.868, 0),
+      upper = groupIn(waist, 0, -0.868, 0);
+    const head = groupIn(upper, 0, child ? 1.537 : 1.554, 0.017);
+    head.name = "visitor-head";
+    head.scale.set(
+      child ? 1.29 : ratri ? 1 : 1.04 + Math.sin(x * 7) * 0.054,
+      child ? 1.23 : 1,
+      child ? 1.28 : 1,
+    );
+    if (!ratri && !child) upper.scale.x = 1.06 + 0.07 * Math.cos(x * 11);
+    const portrait = portrait17(
+      head,
+      ratri
+        ? "ratri"
+        : child
+          ? role || "child"
+          : shirt === 0xe68966
+            ? "friend"
+            : "guest",
+      skin,
+      Math.round(x * 100),
+    );
+    const arms = [],
+      legs = [],
+      knees = [];
+    model(
+      upper,
+      (o, r, form) => {
+        form(skin, [
+          [1.35, 0.079, 0.068],
+          [1.405, 0.055, 0.052],
+          [1.46, 0.047, 0.05],
+          [1.535, 0.054, 0.062, 0.005],
+        ]);
         form(shirt, [
-          [0.785, 0.203, 0.139, 0, -0.017],
+          [0.73, 0.217, 0.164, 0.002, -0.011],
+          [0.747, 0.219, 0.161, 0.002, -0.011],
+          [0.762, 0.217, 0.159, 0, -0.011],
+          [0.785, 0.212, 0.149, 0, -0.014],
           [0.8, 0.209, 0.141, 0, -0.016],
           [0.91, 0.183, 0.121, 0, -0.021],
           [1.024, 0.152, 0.108, 0, -0.018],
@@ -217,7 +253,8 @@ const { openingFrame, openingReset, depotCast } = (() => {
           [1.216, 0.177, 0.142, 0.006],
           [1.33, 0.19, 0.114],
           [1.364, 0.177, 0.106],
-          [1.399, 0.081, 0.067],[1.403,.047,.041],
+          [1.399, 0.081, 0.067],
+          [1.403, 0.047, 0.041],
         ]);
         if (ratri) {
           o(0x98251e, 0, 1.395, 0.008, 0.105, 0.042, 0.098);
@@ -225,11 +262,36 @@ const { openingFrame, openingReset, depotCast } = (() => {
           form(0xb03026, [
             [1.01, 0.04, 0.01, 0.164, -0.085],
             [1.18, 0.042, 0.018, 0.158, -0.062],
-            [1.343, 0.028, 0.018, 0.128, -0.026],
+            [1.29, 0.039, 0.016, 0.145, -0.041],
+            [1.343, 0.033, 0.018, 0.115, -0.026],
+            [1.39, 0.035, 0.014, 0.105, -0.028],
           ]);
-          r(0x4b3027, [0.137, 1.38, 0.069], [0.062, 1.219, 0.15], 0.021);
-          r(0x4b3027, [0.062, 1.219, 0.15], [-0.198, 0.934, 0.102], 0.021);
-          o(0x553829, -0.185, 0.878, 0.123, 0.11, 0.118, 0.075);
+          o(0x96291c, -0.026, 1.356, 0.12, 0.043, 0.035, 0.024, -0.1, -0.23);
+          form(0x4b3027, [
+            [0.908, 0.022, 0.006, 0.166, -0.176],
+            [1.12, 0.02, 0.006, 0.127, 0.001],
+            [1.22, 0.02, 0.007, 0.154, 0.066],
+            [1.31, 0.021, 0.007, 0.114, 0.105],
+            [1.372, 0.018, 0.008, 0.079, 0.138],
+            [1.386, 0.018, 0.022, 0.025, 0.131],
+            [1.369, 0.019, 0.016, -0.058, 0.135],
+          ]);
+          for (const i of [-1, 1])
+            r(
+              0xcc9a56,
+              [0.071 + i * 0.016, 1.236, 0.16],
+              [0.082 + i * 0.016, 1.255, 0.158],
+              0.0025,
+            );
+          r(0xcc9a56, [0.055, 1.235, 0.162], [0.087, 1.235, 0.162], 0.003);
+          r(0xcc9a56, [0.065, 1.254, 0.16], [0.099, 1.254, 0.16], 0.003);
+          form(0x553829, [
+            [0.774, 0.066, 0.031, 0.132, -0.184],
+            [0.798, 0.115, 0.065, 0.132, -0.183],
+            [0.922, 0.115, 0.07, 0.134, -0.183],
+            [0.969, 0.091, 0.044, 0.126, -0.183],
+            [0.98, 0.003, 0.003, 0.126, -0.183],
+          ]);
           o(0x885336, -0.178, 0.913, 0.167, 0.112, 0.071, 0.047);
           o(0xcc9a56, -0.178, 0.867, 0.204, 0.021, 0.014, 0.006);
           for (const y of [1.225, 1.157, 1.089, 1.021, 0.953, 0.885])
@@ -242,130 +304,253 @@ const { openingFrame, openingReset, depotCast } = (() => {
               0.009,
               0.004,
             );
-        } else o(0x50392a, 0, 1.13, -0.169, 0.178, 0.224, 0.13);
-        for (const s of sides) {
-          if(!ratri) r(0x523f33,[.111*s,1.377,.077],[.13*s,1,.115],.022);
-        }
-    },false);
-    for(const s of sides){
-      const arm=groupIn(upper,.18*s,1.32,0);
-      const grip=ratri && s===1;
-      arms.push(arm);
-      const bend=grip?.179:-.042;
-      model(arm,(o,r,form)=>{
-        form(shirt,[
-          [-.29,.054,.058,bend,s*.056],
-          [-.278,.064,.065,bend,s*.056],
-          [-.262,.065,.068,bend,s*.056],
-          [-.241,.059,.059,bend*.95,s*.054],
-          [-.225,.065,.067,bend*.89,s*.05],
-          [-.155,.061,.068,bend*.63,s*.034],
-          [-.046,.066,.076,bend*.21,s*.009],
-          [.019,.058,.061,0,-s*.009],
-          [.046,.035,.039,0,-s*.015],
-          [.054,0,0,0,-s*.027],
-        ]);
-        if(!grip){
-          form(skin,[[-.546,.024,.028,.078,s*.067],[-.49,.026,.032,.065,s*.07],[-.392,.036,.04,.021,s*.074],[-.322,.042,.044,-.026,s*.069],[-.25,.037,.04,bend,s*.056]]);
-          o(skin,.069*s,-.555,.083,.026,.057,.041,-.28);
-          for(let j=0;j<4;j++){
-            const z=.062+j*.018,l=.055-.006*Math.abs(1-j);
-            r(skin,[s*.069,-.579,z],[s*.058,-.579-l,z+.012],.009);
-            r(skin,[s*.058,-.579-l,z+.012],[s*.039,-.584-l,z+.027],.007);
-          }
-          o(skin,s*.048,-.56,.121,.012,.031,.015,-.58,-s*.2);
-          if(role==='stare'){
-           r(cream,[-.123,-.538,.117],[-.39,1.49,.09],.005);
-           o(red,-.41,1.67,.09,.238,.305,.24);
-           o(cream,-.506,1.8,.278,.039,.056,.02);
-          }
-        }
-      })
-      const leg=groupIn(root,.086*s-.013,.84,0);
-      legs.push(leg);
-      model(groupIn(leg,-leg.position.x,-.84,0),(o,r,form)=>{
-          const pants=child?0x465871:0x283547, shoes=0x402f26;
-          const x = 0.127 * s,
-            z = s * 0.099;
-          form(pants, [
-            [0.113, 0.057, 0.059, z, x],
-            [0.17, 0.056, 0.064, z, x],
-            [0.283, 0.068, 0.081, z * 0.76 - 0.011, x * 0.98],
-            [0.434, 0.064, 0.074, z * 0.56 + 0.024, x * 0.84],
-            [0.491, 0.073, 0.081, z * 0.5 + 0.031, x * 0.83],
-            [0.673, 0.087, 0.1, z * 0.22, x * 0.77 - 0.01],
-            [0.846, 0.089, 0.094, 0, x * 0.686 - 0.013],
+        } else {
+          o(0x50392a, 0, 1.13, -0.159, 0.167, 0.211, 0.12);
+          form(0x443e3b, [
+            [1.389, 0.103, 0.083],
+            [1.399, 0.087, 0.075],
+            [1.408, 0.066, 0.061],
+            [1.408, 0.053, 0.043],
           ]);
-          o(shoes, x, 0.107, z, 0.061, 0.073, 0.076);
-          o(shoes, x, 0.061, z + 0.056, 0.068, 0.048, 0.129);
-          o(0x171416, x, 0.021, z + 0.053, 0.071, 0.023, 0.138);
-      })
+        }
+        for (const s of sides) {
+          if (!ratri)
+            form(0x523f33, [
+              [0.924, 0.019, 0.007, 0.108, 0.134 * s],
+              [1.022, 0.022, 0.01, 0.108, 0.128 * s],
+              [1.234, 0.022, 0.012, 0.124, 0.108 * s],
+              [1.356, 0.021, 0.014, 0.09, 0.124 * s],
+              [1.388, 0.023, 0.018, 0, 0.124 * s],
+              [1.272, 0.024, 0.023, -0.144, 0.131 * s],
+            ]);
+        }
+      },
+      false,
+    );
+    for (const s of sides) {
+      const arm = groupIn(upper, 0.18 * s, 1.32, 0);
+      const grip = ratri && s === 1;
+      arms.push(arm);
+      const bend = grip ? 0.179 : -0.042;
+      model(arm, (o, r, form) => {
+        form(shirt, [
+          [-0.29, 0.054, 0.058, bend, s * 0.056],
+          [-0.278, 0.064, 0.065, bend, s * 0.056],
+          [-0.262, 0.065, 0.068, bend, s * 0.056],
+          [-0.241, 0.059, 0.059, bend * 0.95, s * 0.054],
+          [-0.225, 0.065, 0.067, bend * 0.89, s * 0.05],
+          [-0.155, 0.061, 0.068, bend * 0.63, s * 0.034],
+          [-0.046, 0.066, 0.076, bend * 0.21, s * 0.009],
+          [0.019, 0.058, 0.061, 0, -s * 0.009],
+          [0.046, 0.035, 0.039, 0, -s * 0.015],
+          [0.054, 0, 0, 0, -s * 0.027],
+        ]);
+        if (!grip) {
+          form(skin, [
+            [-0.546, 0.024, 0.028, 0.078, s * 0.067],
+            [-0.49, 0.026, 0.032, 0.065, s * 0.07],
+            [-0.392, 0.036, 0.04, 0.021, s * 0.074],
+            [-0.322, 0.042, 0.044, -0.026, s * 0.069],
+            [-0.25, 0.037, 0.04, bend, s * 0.056],
+          ]);
+          o(skin, 0.069 * s, -0.555, 0.083, 0.026, 0.057, 0.041, -0.28);
+          for (let j = 0; j < 4; j++) {
+            const z = 0.062 + j * 0.018,
+              l = 0.055 - 0.006 * Math.abs(1 - j);
+            r(
+              skin,
+              [s * 0.069, -0.579, z],
+              [s * 0.058, -0.579 - l, z + 0.012],
+              0.009,
+            );
+            r(
+              skin,
+              [s * 0.058, -0.579 - l, z + 0.012],
+              [s * 0.039, -0.584 - l, z + 0.027],
+              0.007,
+            );
+          }
+          o(
+            skin,
+            s * 0.048,
+            -0.56,
+            0.121,
+            0.012,
+            0.031,
+            0.015,
+            -0.58,
+            -s * 0.2,
+          );
+          if (role === "stare" && s === -1) {
+            r(cream, [-0.057, -0.56, 0.117], [-0.39, 1.49, 0.09], 0.005);
+            o(red, -0.41, 1.67, 0.09, 0.238, 0.305, 0.24);
+            o(cream, -0.506, 1.8, 0.278, 0.039, 0.056, 0.02);
+          }
+        }
+      });
+      const leg = groupIn(root, 0.086 * s - 0.013, 0.84, 0);
+      legs.push(leg);
+      const pants = child ? 0x465871 : 0x283547,
+        shoes = 0x402f26;
+      const x = 0.127 * s,
+        z = s * 0.099,
+        ky = 0.452,
+        kz = z * 0.56 + 0.024,
+        kx = x * 0.84;
+      const thigh = groupIn(leg, -leg.position.x, -0.84, 0);
+      // The visitors who flee are the only ones who need a knee joint.
+      const knee = role ? null : groupIn(thigh, kx, ky, kz);
+      knees.push(knee);
+      const upperLeg = (o, r, form) => {
+        form(pants, [
+          [0.411, 0.061, 0.072, kz, kx],
+          [0.491, 0.073, 0.081, z * 0.5 + 0.031, x * 0.83],
+          [0.673, 0.087, 0.1, z * 0.22, x * 0.77 - 0.01],
+          [0.846, 0.089, 0.094, 0, x * 0.686 - 0.013],
+        ]);
+        if (knee) o(pants, kx, ky, kz, 0.067, 0.071, 0.076);
+      };
+      if (knee) model(thigh, upperLeg);
+      model(knee ? groupIn(knee, -kx, -ky, -kz) : thigh, (o, r, form) => {
+        if (!knee) upperLeg(o, r, form);
+        form(pants, [
+          [0.113, 0.057, 0.059, z, x],
+          [0.17, 0.056, 0.064, z, x],
+          [0.283, 0.068, 0.081, z * 0.76 - 0.011, x * 0.98],
+          [0.434, 0.064, 0.074, z * 0.56 + 0.024, x * 0.84],
+          [0.464, 0.064, 0.074, kz, kx],
+        ]);
+        o(shoes, x, 0.107, z, 0.061, 0.073, 0.076);
+        o(shoes, x, 0.061, z + 0.056, 0.068, 0.048, 0.129);
+        o(0x171416, x, 0.021, z + 0.053, 0.071, 0.023, 0.138);
+      });
     }
-    const elbow=ratri?groupIn(arms[1],.056,-.265,.179):null;
+    const elbow = ratri ? groupIn(arms[1], 0.056, -0.265, 0.179) : null;
     const tickets = ratri ? groupIn(elbow, -0.236, -1.055, -0.179) : null;
     if (ratri)
-      model(
-        elbow,
-        (o, r) => {
-          // Forearm tapers toward the carpals, the thumb pinches both tickets.
-          const end = [-.059,.162,.229];
-          r(skin,[0,0,0],end,.036);
-          o(skin,-.019,.058,.083,.04,.092,.043,.94,.12);
-          o(skin,-.002,.009,.015,.04,.046,.051,.71);
-          o(skin,-.062,.173,.245,.032,.039,.031,.89);
-
-          o(skin, -0.066, 0.19, 0.265, 0.036, 0.057, 0.029, 0.86);
-          for (let i = 0; i < 4; i++)
-            o(
-              skin,
-              -0.089 + 0.014 * i,
-              0.192,
-              0.294,
-              0.008,
-              0.025,
-              0.011,
-              0.14,
+      model(elbow, (o, r, form) => {
+        // Fingers wrap behind the paper with the thumb pinching the corner.
+        form(skin, [
+          [-0.034, 0.014, 0.01, -0.011, 0],
+          [-0.015, 0.038, 0.04, 0, 0],
+          [0.029, 0.043, 0.061, 0.042, -0.01],
+          [0.062, 0.041, 0.06, 0.084, -0.02],
+          [0.101, 0.034, 0.051, 0.14, -0.036],
+          [0.141, 0.028, 0.046, 0.198, -0.05],
+          [0.161, 0.027, 0.042, 0.224, -0.056],
+          [0.19, 0.031, 0.027, 0.246, -0.061],
+          [0.207, 0.024, 0.021, 0.256, -0.062],
+        ]);
+        o(skin, -0.066, 0.199, 0.26, 0.036, 0.044, 0.022, 0.19);
+        for (let j = 0; j < 4; j++) {
+          const x = -0.091 + j * 0.016,
+            y = 0.212 - 0.003 * Math.abs(j - 1);
+          r(skin, [x, y - 0.018, 0.263], [x - 0.007, y + 0.017, 0.272], 0.009);
+          o(skin, x - 0.008, y + 0.021, 0.274, 0.0075, 0.014, 0.008, 0.24);
+        }
+        o(skin, -0.042, 0.166, 0.268, 0.019, 0.026, 0.026, 0.55);
+        o(skin, -0.041, 0.166, 0.291, 0.016, 0.019, 0.018, -0.63);
+        r(skin, [-0.039, 0.163, 0.296], [-0.045, 0.204, 0.303], 0.014);
+        o(skin, -0.056, 0.212, 0.302, 0.012, 0.021, 0.011, -0.057, 0.77);
+        o(0xd69980, -0.063, 0.218, 0.312, 0.0067, 0.008, 0.001, 0.03, 0.8);
+      });
+    if (ratri)
+      model(tickets, (o, r, form) => {
+        for (const s of sides) {
+          const edge = (u, d) => [
+            1.228 + u,
+            0.044,
+            d,
+            0.466,
+            0.17 + s * (0.022 + u * 0.226),
+          ];
+          form(0xfbe3a2, [edge(0, 0.002), edge(0.154, 0.002)]);
+          form(red, [edge(0.106, 0.003), edge(0.126, 0.003)]);
+          r(
+            dark,
+            [0.15 + s * 0.041, 1.318, 0.47],
+            [0.19 + s * 0.041, 1.318, 0.47],
+            0.003,
+          );
+          for (let i = 0; i < 8; i++) {
+            const x = 0.151 + s * 0.037 + i * 0.005;
+            r(
+              0x634e37,
+              [x, 1.279, 0.469],
+              [x, 1.298, 0.469],
+              i % 3 ? 0.001 : 0.002,
             );
-          o(skin, -0.026, 0.193, 0.281, 0.012, 0.033, 0.015, 0.14, 0.48);
-        },
-        true,
-      );
-    if (ratri) model(tickets,(o,r,form)=>{
-      for(const s of sides){
-       const edge=(u,d)=>[1.235+u,.044,d,.466,.17+s*(.022+u*.235)];
-       form(0xfbe3a2,[edge(0,.002),edge(.154,.002)]);
-       form(red,[edge(.106,.003),edge(.126,.003)]);
-       r(dark,[.15+s*.041,1.318,.47],[.19+s*.041,1.318,.47],.003);
-      }
-    });
-    return {root,head,yaw,tickets,elbow,portrait,waist,arms,legs,x,z};
+          }
+        }
+      });
+    return {
+      root,
+      head,
+      yaw,
+      tickets,
+      elbow,
+      portrait,
+      waist,
+      arms,
+      legs,
+      knees,
+      x,
+      z,
+    };
   }
-  function breathe(actor,t,phase,alert=0,speaking=0,walk=0){
-    const {head,portrait,waist,arms,legs}=actor;
-    const u=reduce?phase:t+phase;
-    const breath=Math.sin(u*(2+alert)), shift=Math.sin(u*.92);
-    waist.rotation.set(-.013*breath+.096*alert,-.07*shift+.084*walk,.018*shift);
-    waist.position.y=.868+.003*breath+.01*Math.abs(walk);
-    head.rotation.x+=.011*breath-.081*alert;
-    for(let i=0;i<2;i++){
-      const s=i?1:-1;
-      arms[i].rotation.x=s*(.036*shift-.34*walk)-.13*alert;
-      arms[i].rotation.z=s*(.026+.009*breath+.084*alert);
-      legs[i].rotation.x=s*walk*.42;
+  function breathe(actor, t, phase, alert = 0, speaking = 0, stride = 0) {
+    const walk = Math.sin(stride) * alert;
+    const { head, portrait, waist, arms, legs } = actor;
+    const u = reduce ? phase : t + phase;
+    const breath = Math.sin(u * (2 + alert)),
+      shift = Math.sin(u * 0.92);
+    waist.rotation.set(
+      -0.013 * breath + 0.096 * alert,
+      -0.07 * shift + 0.084 * walk,
+      0.018 * shift,
+    );
+    waist.position.y = 0.868 + 0.003 * breath + 0.01 * Math.abs(walk);
+    head.rotation.x += 0.011 * breath - 0.081 * alert;
+    for (let i = 0; i < 2; i++) {
+      const s = i ? 1 : -1;
+      arms[i].rotation.x = s * (0.036 * shift - 0.34 * walk) - 0.13 * alert;
+      arms[i].rotation.z = s * (0.026 + 0.009 * breath + 0.084 * alert);
+      const bend = 0.71 * alert * Math.max(0, -s * Math.cos(stride));
+      if (actor.knees[i]) actor.knees[i].rotation.x = bend;
+      legs[i].rotation.x = s * walk * 0.4 - bend * 0.49;
+      legs[i].position.y = 0.84 - 0.061 * walk * walk;
     }
-    const blink=reduce?0:1-ease(Math.abs(((u+2.3)%(3.96+phase*.027))-.13),.017,.107);
-    const gaze=.7*Math.sin(2*u)+.42*Math.sin(.7*u);
-    const near=distance(cam.position,{x:actor.root.position.x+actor.root.parent.position.x,z:actor.root.position.z+actor.root.parent.position.z})<(compactGPU?2.7:3.6);
+    const blink = reduce
+      ? 0
+      : 1 -
+        ease(
+          Math.abs(((u + 2.3) % (3.96 + phase * 0.027)) - 0.13),
+          0.017,
+          0.107,
+        );
+    const gaze = 0.7 * Math.sin(2 * u) + 0.42 * Math.sin(0.7 * u);
+    const world = actor.root.parent.position,
+      local = actor.root.position;
+    const near =
+      Math.hypot(
+        cam.position.x - world.x - local.x,
+        cam.position.z - world.z - local.z,
+      ) < (compactGPU ? 2.7 : 3.6);
     portrait.detail(near);
-    if(near)portrait.express(blink,reduce?0:speaking+alert*3.1,gaze);
+    if (near)
+      portrait.express(blink, reduce ? 0 : speaking + alert * 3.1, gaze);
   }
-  function depotCast(){
-    const actor=visitor(scene,0,0,0,0xf5d6a0,1,'ratri');
-    actor.tickets.visible=false;actor.portrait.detail(!compactGPU);
-    actor.elbow.rotation.x=1.79;
+  function depotCast() {
+    const actor = visitor(scene, 0, 0, 0, 0xf5d6a0, 1, "ratri");
+    actor.tickets.visible = false;
+    actor.portrait.detail(!compactGPU);
+    actor.elbow.rotation.x = 1.79;
     // All three silhouettes must match. The nod is the only clue.
-    const list=[actor.root,actor.root.clone(),actor.root.clone()];
-    for(const o of list){o.visible=false;scene.add(o)}
+    const list = [actor.root, actor.root.clone(), actor.root.clone()];
+    for (const o of list) {
+      o.visible = false;
+      scene.add(o);
+    }
     return list;
   }
 
@@ -713,13 +898,26 @@ const { openingFrame, openingReset, depotCast } = (() => {
     sister.head.rotation.y = step ? 0 : -0.11;
     sister.head.rotation.z = step ? 0 : -0.045;
     sister.head.rotation.x = reduce ? 0 : 0.035 * Math.sin(t * 3);
-    if(sister.root.visible){
-      const speaking=name==='chapter0' && elapsed>.21 && elapsed<3.24 ?
-        (1.5+3.2*Math.abs(Math.sin(elapsed*12)))*(.61+.39*Math.sin(elapsed*5)):0;
-      breathe(sister,t,.43,alarm?progress:0,speaking);
-      if(walk){
-        const a=Math.atan2(cam.position.x-sister.root.position.x,cam.position.z-sister.root.position.z)-sister.root.rotation.y;
-        sister.head.rotation.y=T.MathUtils.clamp(Math.atan2(Math.sin(a),Math.cos(a)),-.83,.83);
+    if (sister.tickets.visible && !reduce)
+      sister.elbow.rotation.x += 0.027 * Math.sin(2.17 * t);
+    if (sister.root.visible) {
+      const speaking =
+        name === "chapter0" && elapsed > 0.21 && elapsed < 3.24
+          ? (1.5 + 3.2 * Math.abs(Math.sin(elapsed * 12))) *
+            (0.61 + 0.39 * Math.sin(elapsed * 5))
+          : 0;
+      breathe(sister, t, 0.43, alarm ? progress : 0, speaking);
+      if (walk) {
+        const a =
+          Math.atan2(
+            cam.position.x - sister.root.position.x,
+            cam.position.z - sister.root.position.z,
+          ) - sister.root.rotation.y;
+        sister.head.rotation.y = T.MathUtils.clamp(
+          Math.atan2(Math.sin(a), Math.cos(a)),
+          -0.83,
+          0.83,
+        );
       }
     }
     crowd.visible = !darkRoad && !atFence;
@@ -731,15 +929,25 @@ const { openingFrame, openingReset, depotCast } = (() => {
           : [0, 0, 0]),
     );
     if (crowd.visible) {
-      family.forEach((actor,i)=>{
-        const {head,root}=actor,delay=.26+i*.074;
-        const rush=alarm&&!reduce?Math.max(0,elapsed-delay):0;
-        const turn=ease(rush,0,.52),run=Math.max(0,rush-.46);
-        const aim=actor.yaw-(actor.yaw>0?1:-1)*turn*1.85;
-        root.rotation.y=aim;
-        root.position.set(actor.x+1.71*run*Math.sin(aim),0,actor.z+1.71*run*Math.cos(aim));
-        head.rotation.set(0,reduce?0:.35*Math.sin(t*.98+2*i)-turn*.27,0);
-        breathe(actor,t,1.1*i+1,turn,0,Math.sin(run*8.5)*turn);
+      family.forEach((actor, i) => {
+        const { head, root } = actor,
+          delay = 0.26 + i * 0.074;
+        const rush = alarm && !reduce ? Math.max(0, elapsed - delay) : 0;
+        const turn = ease(rush, 0, 0.52),
+          run = Math.max(0, rush - 0.46);
+        const aim = actor.yaw - (actor.yaw > 0 ? 1 : -1) * turn * 1.85;
+        root.rotation.y = aim;
+        root.position.set(
+          actor.x + 1.71 * run * Math.sin(aim),
+          0,
+          actor.z + 1.71 * run * Math.cos(aim),
+        );
+        head.rotation.set(
+          0,
+          reduce ? 0 : 0.35 * Math.sin(t * 0.98 + 2 * i) - turn * 0.27,
+          0,
+        );
+        breathe(actor, t, 1.1 * i + 1, turn, 0, run * 8.5);
       });
       const delta = Math.atan2(
         cam.position.x - crowd.position.x + 1,
@@ -748,10 +956,11 @@ const { openingFrame, openingReset, depotCast } = (() => {
       const turn = name === "visitors" ? ease(elapsed, 0.38, 1.56) : 1;
       girl.root.rotation.y = alarm || step ? 0 : girl.yaw;
       const angle = delta - girl.root.rotation.y;
-      girl.head.rotation.y =
-        turn * Math.atan2(Math.sin(angle), Math.cos(angle));
+      const follow = turn * Math.atan2(Math.sin(angle), Math.cos(angle));
+      girl.head.rotation.y = T.MathUtils.clamp(follow, -1.17, 1.17);
+      girl.root.rotation.y += follow - girl.head.rotation.y;
       girl.head.rotation.x = -0.107 * turn;
-      breathe(girl,t,3.13);
+      breathe(girl, t, 3.13);
     }
     const turn = atFence ? ease(elapsed, 0.96, 1.54) : step >= 2 ? 1 : 0;
     if (atFence && turn > 0 && !chime) {

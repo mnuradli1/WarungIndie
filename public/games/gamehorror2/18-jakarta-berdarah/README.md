@@ -1,4 +1,4 @@
-# Jakarta Bleeds · 7.0.0
+# Jakarta Bleeds · 8.0.0
 
 Jakarta, 02:17. Raka hears his sister on the radio. Sari is trapped in an ambulance with six patients. Someone on the same frequency knows exactly how she sounds.
 
@@ -8,12 +8,21 @@ Open either HTML file in a browser with WebGL and Web Audio. Both files are self
 
 | Edition | Size | Audio |
 | --- | ---: | --- |
-| [Full](portable/Jakarta-Berdarah.html) | 10.33 MB | Full dialogue, combat callouts and extra environmental effects |
-| [Lite](portable/Jakarta-Berdarah-Ringan.html) | 6.98 MB | All 136 story, exploration and character recordings, compressed for mobile |
+| [Full](portable/Jakarta-Berdarah.html) | 10.36 MB | Full dialogue, combat callouts and extra environmental effects |
+| [Lite](portable/Jakarta-Berdarah-Ringan.html) | 7.01 MB | All 136 story, exploration and character recordings, compressed for mobile |
 
 Both editions include the same map, missions, rescues, alternate modes and endings. Lite drops 13 short combat callouts and 29 additional environment and interaction sounds. The core effects remain available. The English interface retains local names and the Jakarta time zone. Headphones help with positioning enemies. Settings include dialogue volume, aim assist, reduced motion and jump scares.
 
-## What changed in 7.0
+## What's new in 8.0
+
+- Medium and High on WebGL 2 add flashlight shadows from nearby infected, depth-based shading, highlight bloom, edge smoothing, color grading and rain on the lens. Low renders directly and remains the default on touch devices. All profiles include a rebuilt ambulance, improved rifle finishes and local street light haze.
+- Enemy footsteps follow leg animation. Three short reflections change with nearby walls. Impacts and falling brass use the existing recordings. Dialogue retains its own volume control.
+- Tap reload again when the moving marker reaches gold. A successful input speeds up the remainder of the animation. A miss finishes at normal speed. The weapon now trails fast turns, drops during a sprint and settles after recoil.
+- Dodge an incoming frontal swing in its final 145 ms. Hit the same attacker with a shot or a slash within 1.17 seconds for an 85% bonus to that hit. Runners in Normal and Hard can flank around a closer infected in open streets.
+- Standard browser gamepads support dual sticks, combat, menu navigation and optional vibration. Use the D-pad to navigate, Cross / A to select and Circle / B to go back. In combat use L2 to aim or parry, R2 to attack, L1 to dodge, R1 to slash, Cross / A to interact, Circle / B to jump, Square / X to reload and Triangle / Y to swap. Stick clicks sprint and sneak. D-pad up heals, right throws a lure, left switches the light and down opens the bag. Start pauses and Select opens the map. Click once in the game if your browser requires a gesture to unlock audio.
+- Compare [v7 and v8](docs/visual-review.html) at six locations. The performance figures describe the submitted geometry for those frames.
+
+## Story features from 7.0
 
 - Sari gets a quiet opening. Watch the ambulance and learn to answer a signal through a pipe at Bundaran HI.
 - Gambir has two physical receivers. Investigate both, replay them, compare the knock patterns and trust a channel. The correct side varies by run. A wrong answer brings a Mimic. Break its interference by fighting, hiding or retreating.
@@ -56,6 +65,6 @@ node voice/script.cjs
 node pack.cjs
 ```
 
-The first command updates the main cue list. The second validates English keys against [the master script](voice/script.json). The packer builds both editions from the included bank. It caches compressed audio outside the game. No service account or network access is needed. The optional `voice/eleven.cjs` importer is only for rebuilding the full bank from the original private recording directory.
+The first command updates the main cue list. The second validates English keys against [the master script](voice/script.json). The packer builds both editions from the included bank and refreshes content hashes for the CSS and script URLs in index.html. Run it before publishing the source directory to a portal. Publish the updated index alongside the matching scripts, including resolve.js and feedback.js. The portal must revalidate HTML and respect URL query parameters for cache invalidation to work. It caches compressed audio outside the game. No service account or network access is needed. The optional `voice/eleven.cjs` importer is only for rebuilding the full bank from the original private recording directory.
 
 See the [original concept review](REVIEW.md) and [test notes](PLAYTEST.md). Earlier development records are preserved under `docs/history` and excluded from both game files.

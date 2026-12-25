@@ -147,12 +147,50 @@ sinew(
   ],
   [0.137, 0.098, 0.076, 0.002],
 );
+const medicArms = [];
 for (let s of [-1, 1]) {
+  for (let k = 0; k < 6; k++) {
+    const a = (k * pi) / 3;
+    mass(
+      mask,
+      horn,
+      s * 0.106 + Math.cos(a) * 0.09,
+      0.025 + 0.088 * Math.sin(a),
+      0.242,
+      0.008,
+      0.009,
+      0.006,
+    );
+  }
+  sinew(
+    mask,
+    leather,
+    [
+      [0.186 * s, 0.01, 0.202],
+      [0.223 * s, 0.046, 0.101],
+      [0.237 * s, 0.039, -0.087],
+    ],
+    [0.028, 0.037, 0.041],
+  );
+  for (let j = 0; j < 4; j++)
+    mass(
+      mask,
+      pitchMat,
+      s * (0.088 - j * 0.011),
+      -0.103 - j * 0.017,
+      0.321 + 0.04 * j,
+      0.013,
+      0.014,
+      0.014,
+    );
+  const shoulder = groupIn(medic, 0.304 * s, 1.579, 0);
+  const sleeve = groupIn(shoulder, -0.304 * s, -1.579, 0);
+  medicArms.push(shoulder);
   mass(mask, brass, s * 0.106, 0.025, 0.199, 0.102, 0.099, 0.061);
   mass(mask, vitreous, s * 0.106, 0.025, 0.222, 0.088, 0.087, 0.064);
   mass(mask, pin, s * 0.106, 0.025, 0.287, 0.013, 0.014, 0.006);
   sinew(
-    medic,
+    sleeve,
     scrubs,
     [
       [s * 0.304, 1.579, 0],
@@ -161,7 +199,33 @@ for (let s of [-1, 1]) {
     ],
     [0.149, 0.111, 0.087],
   );
-  mass(medic, leather, s * 0.53, 0.783, 0.243, 0.082, 0.143, 0.09);
+  mass(sleeve, leather, s * 0.522, 0.801, 0.243, 0.061, 0.092, 0.064);
+  for (let j = -1.5; j < 2; j++)
+    sinew(
+      sleeve,
+      leather,
+      [
+        [s * 0.532 + j * 0.022, 0.761, 0.241],
+        [s * 0.533 + j * 0.027, 0.691, 0.26],
+        [s * 0.512 + j * 0.024, 0.651 + 0.012 * Math.abs(j), 0.293],
+      ],
+      [0.016, 0.013, 0.007],
+      6,
+      5,
+    );
+  sinew(
+    sleeve,
+    leather,
+    [
+      [0.507 * s, 0.824, 0.263],
+      [0.461 * s, 0.764, 0.276],
+      [0.448 * s, 0.721, 0.303],
+    ],
+    [0.031, 0.019, 0.006],
+    7,
+    5,
+  );
+  compact(sleeve);
 }
 compact(medic);
 compact(mask);
@@ -176,16 +240,16 @@ function barrel(z, r, h, mat) {
   cylinder.rotation.x = pi / 2;
   cylinder.position.z = z;
 }
-barrel(.019,.019,.148,blackSteel);
-barrel(-.075,.036,.058,blackSteel);
-barrel(-.045,.029,.014,blackSteel);
-barrel(-.027,.022,.023,blackSteel);
-barrel(-.105,.0365,.003,rim);
-for(let i=0;i<5;i++)barrel(-.05-i*.007,.037,.003,blackSteel);
-for(let i=0;i<11;i++)barrel(-.022+i*.01,.020,.003,blackSteel);
-mass(instrument, brass, 0, .019,.017,.009,.004,.013);
-const indicator = new T.MeshBasicMaterial({color:0x85f8ff});
-mass(instrument,indicator,0,.022,.017,.005,.002,.007);
+barrel(0.019, 0.019, 0.148, blackSteel);
+barrel(-0.075, 0.036, 0.058, blackSteel);
+barrel(-0.045, 0.029, 0.014, blackSteel);
+barrel(-0.027, 0.022, 0.023, blackSteel);
+barrel(-0.105, 0.0365, 0.003, rim);
+for (let i = 0; i < 5; i++) barrel(-0.05 - i * 0.007, 0.037, 0.003, blackSteel);
+for (let i = 0; i < 11; i++) barrel(-0.022 + i * 0.01, 0.02, 0.003, blackSteel);
+mass(instrument, brass, 0, 0.019, 0.017, 0.009, 0.004, 0.013);
+const indicator = new T.MeshBasicMaterial({ color: 0x85f8ff });
+mass(instrument, indicator, 0, 0.022, 0.017, 0.005, 0.002, 0.007);
 const coat17 = surface(0x253533, 0x131d1a),
   hem17 = surface(0x594c32, 0x241806);
 instrument.traverse((o) => (o.castShadow = false));
@@ -200,9 +264,7 @@ function exhibits(t, menu) {
   if (menu) {
     rimLight.intensity = 16 + 2 * Math.sin(t * 4);
     beast.head.rotation.y = 0.09 + Math.sin(t * 0.57) * 0.095;
-  } else beast.head.rotation.y = 0;
-  if (!menu && active && species === 0 && stun <= 0 && grace <= 0 && !hidden)
-    beast.body.position.y = Math.abs(Math.sin(t * 9)) * 0.056;
+  }
 
   const dx = cam.position.x,
     dz = cam.position.z;
@@ -221,7 +283,11 @@ function exhibits(t, menu) {
   medic.visible = inside && events.has("doctor") && time - arrival < 4;
   if (medic.visible) {
     medic.lookAt(dx, 0, dz);
-    mask.rotation.z = 0.32 * Math.sin(4 * t);
+    const notice = T.MathUtils.smoothstep(time - arrival, 0.16, 1.3);
+    mask.rotation.z = 0.36 * notice + (reduce ? 0 : 0.052 * Math.sin(3.4 * t));
+    mask.rotation.x = 0.16 - 0.11 * notice;
+    medicArms[0].rotation.x = -0.82 * notice;
+    medicArms[1].rotation.x = reduce ? 0 : 0.061 * Math.sin(t * 2.4);
     if (
       Math.abs(dx - medic.position.x) < 3 ||
       evidence ||

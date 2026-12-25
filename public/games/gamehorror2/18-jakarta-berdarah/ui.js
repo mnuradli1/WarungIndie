@@ -155,17 +155,7 @@ function initAudio() {
   limiter.release.value = 0.21;
   master.connect(limiter);
   limiter.connect(audioCtx.destination);
-  const echo = audioCtx.createDelay(0.2),
-    tone = audioCtx.createBiquadFilter(),
-    bounce = audioCtx.createGain();
-  echo.delayTime.value = 0.076;
-  tone.frequency.value = 2350;
-  bounce.gain.value = 0.29;
-  echo.connect(tone);
-  tone.connect(bounce);
-  bounce.connect(echo);
-  bounce.connect(duckBus);
-  roomSend = echo;
+  roomSend = buildRoomBus();
   mix();
   for (let [n, data] of Object.entries(tracks)) {
     audioCtx.decodeAudioData(decodeTrack(data), (buf) => {
@@ -200,7 +190,7 @@ function play(n, volume = 1, rate = 1, loop = false, offset = 0, pan = 0, length
     stereo.connect(duckBus);
   } else g.connect(duckBus);
   g.gain.value = volume;
-  if (!loop && state === "play" && window.playInRoom) g.connect(roomSend);
+  if (!loop && state === "play") g.connect(roomSend);
   if (length) {
     g.gain.setValueAtTime(volume, audioCtx.currentTime);
     g.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + length / rate);
@@ -245,6 +235,7 @@ function soundscape() {
   let count = 0;
   for (let e of enemies) if (!e.dead && !e.sleep && delta(e.x, e.z) < 17) count++;
   window.playInRoom = !!g.room;
+  if (opt.sound) updateRoomBus();
   const amount = clamp(count / 6 + (g.boss?.dead === 0 ? 0.48 : 0), 0, 1);
   const hush =
     g.coldOpen ||
@@ -382,6 +373,8 @@ function guide() {
       "<p>Use Leads to meet survivors. Accept Bayu’s job to unlock the Silent Bow (0). Pin a block on the map and search the center of the building. Search three different buildings to craft the Arc Rifle (V).</p>" +
       "<p>Open Leads and select a civilian. Find their yellow marker and escort them to Safe Camp 04. Stay close, keep the infected away and hold the circle for three seconds. Switching routes sends them back into hiding.</p>" +
       "<h4>Combat</h4>" +
+      "<p>Tap reload again as the marker crosses gold to finish sooner. Dodge a frontal swipe at the last instant, then shoot or slash that attacker while the reticle is green for an 85% damage bonus.</p>" +
+      "<h3>Gamepad</h3><p>Use both sticks to move and look. L2 aims or parries, R2 attacks. L1 dodges and R1 slashes. Cross / A interacts, Square / X reloads, Triangle / Y swaps weapons, Circle / B jumps. Click the left stick to sprint or the right stick to sneak. D-pad up heals, left toggles the lamp, right throws a lure and down opens your bag. Start pauses. Select opens the map.</p>" +
       "<p>Sneak up behind an enemy for a silent takedown. Dodge while sneaking to slide. Equip a melee weapon in slots 7–9. When the orange ring appears, parry a frontal swipe to counter and recover stamina. Dodge special attacks.</p>" +
       "<p>The yellow bar below your health tracks noise. Fill it and the horde comes running. Press T or tap Lure to throw a radio. Its two knocks draw the infected for five seconds. Bosses and freshly wounded enemies ignore it.</p>" +
       "<p>Throw a lure near a red drum, then shoot the drum from a distance. Shoot the fuel panel on a car or bus to sound its alarm before it explodes. Flames can ignite nearby tanks and hurt you. Three kills in a chain blast instantly recharge your lure.</p>" +

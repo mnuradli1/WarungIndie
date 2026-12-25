@@ -325,7 +325,7 @@ function contextAction() {
 function escapeHUD() {
   const hiding = g.hiding;
   $("hud").classList.toggle("inCloset", !!hiding);
-  const prefix = mobile ? "" : "G  ";
+  const prefix = controller.used ? "Cross / A · " : mobile ? "" : "G  ";
   const panel = relayClose();
   let action = hiding
     ? "Get out"

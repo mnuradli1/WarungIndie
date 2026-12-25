@@ -2100,6 +2100,24 @@ article:has(.storySheet) h2 {
  .pulses {margin:5px 0}
  .pulses i{height:13px}
 }
+
+#timing {
+  position:absolute; left:50%; top:calc(50% + 32px); transform:translateX(-50%);
+  width:124px; height:6px; box-shadow:0 0 0 1px #151818, 0 1px 6px #000;
+  background:linear-gradient(to right,#263539ee 46%,#ffc95c 46% 70%,#263539ee 70%);
+  pointer-events:none;
+}
+#timing span {
+  position:absolute; top:11px; width:100%; left:0; text-align:center; color:#ffe7ba;
+  font:700 11px/14px monospace; letter-spacing:.09em; text-shadow:0 1px 3px #000,0 0 3px #000;
+}
+#timing i {position:absolute;left:calc(var(--progress)*100% - 1px);top:-3px;width:3px;height:12px;background:white;box-shadow:0 0 4px #000}
+#timing.spent {background:#3c4345}
+#timing.perfect,#aim.opening i {background:#83ffe2}
+#aim.opening {filter:drop-shadow(0 0 4px #35ffbc);outline:1px solid #67ffd2;border-radius:50%}
+#touch #reload.ready {color:#ffd278;border-color:currentColor;box-shadow:0 0 12px #ffc45b}
+.padFocus {outline:2px solid #ffcf78!important;outline-offset:-3px}
+
 </style>
   </head>
   <body>
@@ -2131,7 +2149,7 @@ article:has(.storySheet) h2 {
       </main>
       <footer>
         <div class="row"><span data-icon="phones"></span>Headphones recommended</div>
-        <div class="version">V.7.0.0 · LITE</div>
+        <div class="version">V.8.0.0 · LITE</div>
       </footer>
     </div>
     <section id="hud" hidden>
@@ -2153,6 +2171,7 @@ article:has(.storySheet) h2 {
       <div id="boss" hidden>BROODMOTHER<meter min="0" max="1" value="1"></meter></div>
       <div id="waypoint"><span></span></div>
       <div id="aim"><i></i></div>
+      <div id="timing" hidden><span></span><i></i></div>
       <div id="fuelHint" hidden></div>
       <div id="hitmark"></div>
       <div id="notice"></div>
@@ -2359,17 +2378,7 @@ function initAudio() {
   limiter.release.value = 0.21;
   master.connect(limiter);
   limiter.connect(audioCtx.destination);
-  const echo = audioCtx.createDelay(0.2),
-    tone = audioCtx.createBiquadFilter(),
-    bounce = audioCtx.createGain();
-  echo.delayTime.value = 0.076;
-  tone.frequency.value = 2350;
-  bounce.gain.value = 0.29;
-  echo.connect(tone);
-  tone.connect(bounce);
-  bounce.connect(echo);
-  bounce.connect(duckBus);
-  roomSend = echo;
+  roomSend = buildRoomBus();
   mix();
   for (let [n, data] of Object.entries(tracks)) {
     audioCtx.decodeAudioData(decodeTrack(data), (buf) => {
@@ -2404,7 +2413,7 @@ function play(n, volume = 1, rate = 1, loop = false, offset = 0, pan = 0, length
     stereo.connect(duckBus);
   } else g.connect(duckBus);
   g.gain.value = volume;
-  if (!loop && state === "play" && window.playInRoom) g.connect(roomSend);
+  if (!loop && state === "play") g.connect(roomSend);
   if (length) {
     g.gain.setValueAtTime(volume, audioCtx.currentTime);
     g.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + length / rate);
@@ -2449,6 +2458,7 @@ function soundscape() {
   let count = 0;
   for (let e of enemies) if (!e.dead && !e.sleep && delta(e.x, e.z) < 17) count++;
   window.playInRoom = !!g.room;
+  if (opt.sound) updateRoomBus();
   const amount = clamp(count / 6 + (g.boss?.dead === 0 ? 0.48 : 0), 0, 1);
   const hush =
     g.coldOpen ||
@@ -2586,6 +2596,8 @@ function guide() {
       "<p>Use Leads to meet survivors. Accept Bayu’s job to unlock the Silent Bow (0). Pin a block on the map and search the center of the building. Search three different buildings to craft the Arc Rifle (V).</p>" +
       "<p>Open Leads and select a civilian. Find their yellow marker and escort them to Safe Camp 04. Stay close, keep the infected away and hold the circle for three seconds. Switching routes sends them back into hiding.</p>" +
       "<h4>Combat</h4>" +
+      "<p>Tap reload again as the marker crosses gold to finish sooner. Dodge a frontal swipe at the last instant, then shoot or slash that attacker while the reticle is green for an 85% damage bonus.</p>" +
+      "<h3>Gamepad</h3><p>Use both sticks to move and look. L2 aims or parries, R2 attacks. L1 dodges and R1 slashes. Cross / A interacts, Square / X reloads, Triangle / Y swaps weapons, Circle / B jumps. Click the left stick to sprint or the right stick to sneak. D-pad up heals, left toggles the lamp, right throws a lure and down opens your bag. Start pauses. Select opens the map.</p>" +
       "<p>Sneak up behind an enemy for a silent takedown. Dodge while sneaking to slide. Equip a melee weapon in slots 7–9. When the orange ring appears, parry a frontal swipe to counter and recover stamina. Dodge special attacks.</p>" +
       "<p>The yellow bar below your health tracks noise. Fill it and the horde comes running. Press T or tap Lure to throw a radio. Its two knocks draw the infected for five seconds. Bosses and freshly wounded enemies ignore it.</p>" +
       "<p>Throw a lure near a red drum, then shoot the drum from a distance. Shoot the fuel panel on a car or bus to sound its alarm before it explodes. Flames can ignite nearby tanks and hurt you. Three kills in a chain blast instantly recharge your lure.</p>" +
@@ -3071,7 +3083,9 @@ function createSkin() {
   skinMaterial = new T.MeshPhongMaterial({
     map: atlas,
     vertexColors: true,
-    shininess: 13,
+    bumpMap: mobile ? null : atlas,
+    bumpScale: .0025,
+    shininess: 18,
     specular: 0x151315,
   });
   // Eye masks occupy UV space rather than floating in front of the face.
@@ -3102,7 +3116,11 @@ function createSkin() {
       float peak=max(shade.r,max(shade.g,shade.b));
       shade*=1./(1.+max(0.,peak-.3)*.77);
       shade+=vec3(.06,.124,.142)*rim*rim*(.37+.63*max(0.,normal.y));
-      outgoingLight=shade*vec3(.91,.93,.95);
+      float blood=smoothstep(.025,.15,diffuseColor.r-diffuseColor.g*1.43);
+      vec3 halfLight=normalize(normalize(vViewPosition)+vec3(.38,.75,.42));
+      shade+=vec3(.33,.41,.48)*pow(max(0.,dot(normal,halfLight)),29.)*(.14+blood);
+      shade*=.82+.22*smoothstep(-.5,.28,normal.y);
+      outgoingLight=shade*vec3(.96,.926,.893);
       #include <opaque_fragment>
     `);
   };
@@ -4020,7 +4038,9 @@ function retire(o) {
 function gait(e, dt, distance) {
   const fast = e.type === 1 || e.type === 4;
   const stride = (fast ? 2.04 : 1.38) * e.model.scale.x;
+  const previousStep = Math.floor((e.stride+e.phase) / PI);
   e.stride += (Math.min(distance, dt * 5.8) * 2 * PI) / stride;
+  if(Math.floor((e.stride+e.phase) / PI)!==previousStep)footfall(e,previousStep);
   e.walk += (Math.min(1, distance / (dt * (fast ? 3.8 : 1.58))) - e.walk) * Math.min(1, dt * 13);
 }
 function smooth01(t) {
@@ -4077,9 +4097,12 @@ function animateCrowd(t) {
     }
   }
   for (const e of closeActors) e.reduce = false;
+  let casters = opt.quality === 2 ? 7 : 4;
   for (const e of enemies) {
     if (e.hiddenBehind) continue;
     pose(e, t);
+    e.model.children[0].castShadow = !!opt.quality && torch.intensity > 0 && e.model.visible &&
+      e.dead < 1.2 && delta(e.x, e.z) < 16 && casters-- > 0;
     e.model.children[1].visible = false;
     if (!e.model.visible || e.dead > 1.94 || contactShadows.count >= 48) continue;
     const k = e.model.scale.x;
@@ -5159,6 +5182,7 @@ function initWorld() {
   setupRouteCues();
   setupSinema(sun);
   setupRainlight();
+  setupOptics();
   resize();
 }
 
@@ -5611,8 +5635,10 @@ function driftingSmoke(t) {
   fireGlints.count = fireSmoke.count = 0;
   lookToCamera.copy(camera.quaternion);
   const v = camera.position;
+  if(streetFog)streetFog.count=0;
   for (const a of lamps) {
     const d = (a.x - v.x) ** 2 + (a.z - v.z) ** 2;
+    if(streetFog && d<1764) streetFog.setMatrixAt(streetFog.count++,fogPlacement.makeTranslation(a.x,a.y-3.208,a.z));
     if (d < 2116) puff(fireGlints, a.x, a.y, a.z, 4, 4, 0xffac54, Math.min(1, (2116 - d) / 900));
     if (d > 19 && d < (mobile ? 460 : 750)) {
       // Mist caught beneath the lamp, soft enough to preserve enemy contrast.
@@ -5621,6 +5647,7 @@ function driftingSmoke(t) {
       if (!mobile) puff(fireGlints, a.x, 1.22, a.z, 6.82, 3.25, 0xffcb8e, 0.055 * rain);
     }
   }
+  if(streetFog)streetFog.instanceMatrix.needsUpdate=true;
   for (const b of blazes) {
     const d = (b.x - v.x) ** 2 + (b.z - v.z) ** 2;
     if (d > 2304) continue;
@@ -6162,7 +6189,7 @@ function sedanCabin(p, col, burnt) {
 function carTrim(p, w, d, bus, burnt) {
   const f = d * 0.5;
   for (const s of [-1, 1]) {
-    card(p, 8, 0, 0.516, s * (f + 0.072), 0.48, 0.149, s < 0 ? PI : 0);
+    card(p, 8, 0, !bus && s < 0 ? .811 : .516, s * (f + .072), .48, .149, s < 0 ? PI : 0);
     box(p, 0x181d21, s * w * 0.502, 0.56, 0, 0.043, 0.105, d * 0.97);
     box(p, 0x1e2529, s * w * 0.34, 0.858, f + 0.01, 0.527, 0.294, 0.022);
     box(p, "!#ff962c", s * (w * 0.34 + 0.22), 0.834, f + 0.054, 0.061, 0.181, 0.04);
@@ -6187,10 +6214,44 @@ function carTrim(p, w, d, bus, burnt) {
 }
 function detailVan(m, damaged) {
   card(m, 9, 0, 1.283, 2.869, 1.87, 0.29);
-  card(m, 11, 0, 1.834, 2.201, 1.911, 0.721);
+  const windowFrame=group(m,0,1.83,2.206);
+  windowFrame.rotation.x=-.637;
+  card(windowFrame,11,0,0,0,1.97,.963);
+  for(const s of [-1,1]){
+    box(windowFrame,0xa9baba,s*1.026,0,0,.09,1.061,.098);
+    box(windowFrame,0x11171c,s*.49,-.312,.047,.816,.023,.028).rotation.z=.14;
+    box(windowFrame,0x22282d,s*.49+.138,-.416,.041,.375,.029,.03).rotation.z=-.54;
+    box(m,0x292e31,1.126*s,1.714,1.89,.266,.044,.054);
+    box(m,0x354349,s*1.089,.487,0,.049,.116,2.66);
+    box(m,0x778682,s*1.12,.431,.239,.104,.035,2.12);
+    box(m,0x4e5255,s*1.085,1.55,.59,.021,1.844,.027);
+    box(m,0x30383a,s*1.089,1.607,-.62,.029,.046,2.22);
+    box(m,0x9ba7a5,s*1.111,1.61,-.62,.017,.024,2.225);
+    box(m,0x924338,s*1.089,2.297,-.924,.028,.061,3.74);
+    for(let i=0;i<3;i++){
+      box(m,"!#ffb047",s*1.092,2.487,-2.54+i*1.61,.035,.066,.14);
+      box(m,0x3a4043,s*1.095,1.78+i*.079,-2.39,.031,.039,.569);
+    }
+    for(let i=0;i<8;i++){
+      const a=(i-3.5)*.39;
+      const r=.489;
+      for(const z of [-1.82,1.85]){
+        box(m,0x282d32,s*1.102,.43+r*Math.cos(a),z+r*Math.sin(a),.104,.078,.206).rotation.x=a;
+      }
+    }
+    box(m,0x252934,s*.81,.951,2.854,.522,.32,.045);
+    box(m,"!#ffa943",s*.994,.752,2.868,.093,.048,.033);
+    box(m,0x252930,s*.78,.518,2.954,.412,.125,.02);
+    box(m,0xb6bdba,s*.78,.519,2.969,.296,.064,.018);
+    box(m,0xb2c1bd,s*.651,2.68,-1.052,.069,.121,3.293);
+    for(let i=0;i<6;i++)box(m,"!#ff3922",s*(.384+.091*i),2.387,1.869,.044,.096,.012);
+  }
+  for(let i=0;i<6;i++)box(m,0x445258,0,2.76,-1.384+i*.147,.98,.061,.065);
+  box(m,0x79827d,0,2.694,-1.012,1.158,.104,1.101);
+  for(let i=0;i<13;i++)box(m,0x788284,(i-6)*.067,.903,2.892,.009,.312,.018);
   card(m, 8, 0, 0.53, 2.967, 0.55, 0.149);
   for (let s of [-1, 1]) {
-    box(m, 0x9aacae, s * 1.033, 1.823, 2.185, 0.094, 0.805, 0.093);
+
     box(m, 0x27333a, s * 1.091, 1.31, 0.918, 0.033, 1.76, 0.042);
     box(m, 0x11222b, s * 1.09, 1.043, 1.225, 0.047, 0.052, 0.251);
     box(m, 0x1e2327, s * 0.543, 1.91, -2.89, 0.89, 0.814, 0.105);
@@ -6221,8 +6282,8 @@ function detailVan(m, damaged) {
         ).rotation.x = (j * PI) / 3;
     }
   if (damaged) {
-    card(m, 7, 0.24, 1.86, 2.226, 1.29, 0.8);
-    card(m, 6, -0.55, 1.58, 2.24, 0.77, 0.49);
+    card(windowFrame,7,.24,.03,.015,1.29,.86);
+    card(windowFrame,6,-.55,-.269,.02,.77,.49);
     card(m, 6, 1.118, 1.31, -0.602, 2.26, 1.37, PI / 2);
     card(m, 6, -0.39, 1.65, -2.961, 1.41, 1.56, PI);
     box(m, 0x242b2e, 0, 2.37, 1.73, 0.58, 0.164, 0.28);
@@ -6738,6 +6799,15 @@ function makeGun(type) {
   }
   box(p, 0x111517, 0, 0.026, 0.013, 0.053, 0.026, 0.009);
   for (let i = 0; i < 5; i++) box(p, 0x9a936c, i * 0.008 - 0.016, 0.027, 0.018, 0.004, 0.012, 0.002);
+  if(rifle && type!==5){
+    for(let i=0;i<8;i++){
+      box(p,0x95a3a6,-.037+i*.0105,.092,-.033,.006,.006,.007);
+    }
+    cyl(p,0x20282e,-.079,.023,-.14,.044,.038,.044).rotation.z=PI/2;
+    cyl(p,0x879396,-.10,.023,-.14,.029,.004,.029).rotation.z=PI/2;
+    box(p,0x25282a,-.104,.023,-.14,.006,.006,.022).rotation.x=.8;
+    box(p,0xd4b579,-.089,-.004,-.115,.006,.008,.011);
+  }
   batch(p);
   for (let part of p.children)
     if (part.material === litBatch) {
@@ -7001,6 +7071,7 @@ function makeModels() {
     shininess: 23,
     specular: 0x484545,
   });
+  polishSteel();
   createSkin();
   for (let i = 0; i < 11; i++) zombies.push([infected(i), infected(i, 1), infected(i, 2)]);
   weaponScene = new T.Scene();
@@ -7056,7 +7127,7 @@ function animateWeapon(g, t) {
   let aiming = g.zoom,
     fire = g.kick,
     sl = Math.sin((g.slash * PI) / blades[g.edge].delay),
-    load = isBlade(g.slot) ? 0 : Math.sin((PI * g.reload) / weapons[g.slot].reload);
+    load = isBlade(g.slot) ? 0 : g.reload ? Math.sin((PI * g.reload) / g.loadDuration) : 0;
   let offset = Math.min(1, camera.aspect * 1.37);
   const narrow = Math.max(0, 1 - camera.aspect);
   gun.scale.setScalar(1 - 0.43 * narrow);
@@ -7135,6 +7206,15 @@ function animateWeapon(g, t) {
   animateMechanism(g, t, load);
   const inspection = opt.calm ? 0 : Math.sin((PI * g.examine) / 1.65);
   const held = knife.visible ? knife : gun;
+  if(!opt.calm && !inspection){
+    const relax=(1-aiming)*(1-load)*(1-Math.abs(sl));
+    const inertia=(g.sway||0)*relax, run=(g.running||0)*relax;
+    held.position.x+=inertia*.049-run*.038;
+    held.position.y+=.029*(g.tilt||0)*relax-run*.046;
+    held.rotation.y+=run*.31-inertia*.083;
+    held.rotation.z-=run*.24+inertia*.087;
+    held.rotation.x-=run*.094;
+  }
   held.position.y += inspection * 0.117 + (opt.calm ? 0 : Math.sin(t * 2.13) * 0.004);
   held.position.x -= 0.18 * inspection;
   held.rotation.y -= inspection * 0.87;
@@ -7168,10 +7248,24 @@ let ambulance, ambulanceGlow;
 function medicalVan(m, damaged) {
   const body = 0xcdd4cb,
     glass = 0x10202a;
-  box(m, body, 0, 0.88, 0, 2.17, 1.16, 5.7);
-  box(m, body, 0, 1.92, -0.91, 2.16, 1.52, 3.91);
-  box(m, glass, 0, 1.75, 1.55, 2.09, 0.97, 1.29);
-  box(m, body, 0, 2.25, 1.52, 2.15, 0.13, 1.45);
+  // Forged corners and a raked windscreen instead of stacked cubes.
+  function shell(w,h,d,y,z,r){
+    const shape=new T.Shape();
+    shape.moveTo(-w/2+r,0); shape.lineTo(w/2-r,0);
+    shape.quadraticCurveTo(w/2,0,w/2,r); shape.lineTo(w/2,h-r);
+    shape.quadraticCurveTo(w/2,h,w/2-r,h); shape.lineTo(-w/2+r,h);
+    shape.quadraticCurveTo(-w/2,h,-w/2,h-r); shape.lineTo(-w/2,r);
+    shape.quadraticCurveTo(-w/2,0,-w/2+r,0);
+    mesh(m,new T.ExtrudeGeometry(shape,{depth:d-.08,bevelThickness:.04,bevelSize:.035,bevelSegments:2,curveSegments:3}),body,0,y,z-d*.5+.04);
+  }
+  shell(2.10,1.09,5.70,.333,0,.105);
+  shell(2.09,1.48,3.91,1.16,-.91,.173);
+  const windshield=new T.BoxGeometry(2.09,.84,1.29);
+  const pos=windshield.attributes.position;
+  for(let i=0;i<pos.count;i++) if(pos.getZ(i)>0)pos.setZ(i,pos.getZ(i)-pos.getY(i)*.74);
+  windshield.computeVertexNormals();
+  mesh(m,windshield,glass,0,1.83,1.55);
+  shell(2.07,.095,1.18,2.23,1.38,.045);
   box(m, 0x191d20, 0, 0.51, 2.86, 2.2, 0.24, 0.18);
   for (let j = 0; j < 4; j++) box(m, 0x172024, 0, 0.76 + j * 0.092, 2.86, 0.95, 0.052, 0.04);
   for (let s of [-1, 1]) {
@@ -7181,7 +7275,7 @@ function medicalVan(m, damaged) {
     }
     box(m, 0xad231d, s * 1.086, 1.19, 0, 0.022, 0.31, 5.6);
     box(m, 0x191d20, s * 1.21, 1.8, 1.9, 0.21, 0.31, 0.17);
-    box(m, "!#ffe1ba", s * 0.8, 0.96, 2.86, 0.46, 0.26, 0.03);
+    box(m, "!#ffe1ba", s * 0.8, 0.96, 2.89, 0.46, 0.26, 0.03);
     box(m, "!#d82217", s * 0.61, 2.38, 1.72, 0.58, 0.16, 0.29);
     for (let k = 0; k < 2; k++)
       box(m, 0xbd2c18, s * 1.083, 1.99, -1.46, 0.023, k ? 0.21 : 0.77, k ? 0.77 : 0.21);
@@ -7831,7 +7925,7 @@ function impact() {
   for (const { e, d } of hits.slice(0, w.targets)) {
     strike(
       e,
-      w.damage,
+      counterHit(e,w.damage),
       false,
       index === 2 || (!index && kit().tool === 3),
       index + 6,
@@ -9169,7 +9263,7 @@ function roomHUD() {
     const local = people.find((n) => n.x === b.x && n.z === b.z);
     setText(
       "inspect",
-      (mobile ? "" : "G　") +
+      (controller.used ? "Cross / A · " : mobile ? "" : "G　") +
         (local
           ? "Meet " + local.name
           : b.id === lot(-20, 100)
@@ -9410,8 +9504,7 @@ function filmFrame(dt) {
   ambient.intensity = end ? 1.44 : shot === 0 ? 1.68 : 1.14;
   if (!end && shot === 0) scene.fog.density = 0.009;
   if (end) scene.fog.color.setRGB(0.12, 0.113, 0.15);
-  renderer.clear();
-  renderer.render(scene, camera);
+  drawWorld();
 }
 $("skip").onclick = finishFilm;
 
@@ -10310,7 +10403,7 @@ function contextAction() {
 function escapeHUD() {
   const hiding = g.hiding;
   $("hud").classList.toggle("inCloset", !!hiding);
-  const prefix = mobile ? "" : "G  ";
+  const prefix = controller.used ? "Cross / A · " : mobile ? "" : "G  ";
   const panel = relayClose();
   let action = hiding
     ? "Get out"
@@ -16479,7 +16572,7 @@ function threatClip(actor, take, volume, pan = 0, delay = 0, priority = 0) {
     level.connect(v.pan);
     v.pan.connect(duckBus);
   } else level.connect(duckBus);
-  if (g.room) level.connect(roomSend);
+  level.connect(roomSend);
   liveThreats.add(v);
   source.onended = () => liveThreats.delete(v);
   source.start(start, offset, length);
@@ -17013,6 +17106,11 @@ function rearWindow(p, w, d, bus) {
     box(p, 0x12171a, 0.11, 1.276, -1.565, 0.71, 0.04, 0.032).rotation.z = 0.088;
     box(p, 0x101b23, 0, 0.81, z - 0.021, 0.73, 0.284, 0.045);
     box(p, 0xa9a193, 0, 0.97, z - 0.036, 1.58, 0.025, 0.055);
+    box(p, 0x414d53, 0, 1.12, z - .023,1.78,.049,.071);
+    box(p, 0xaeb6ae, 0, 1.062, z - .055,.106,.053,.022);
+    box(p, 0x1e252a, 0, 1.062, z - .069,.062,.028,.013);
+    box(p, 0xa9b3b2, .584,1.056,z-.044,.221,.027,.019);
+    box(p, 0x262f33,-.53,1.81,-.74,.018,.35,.018).rotation.x=-.43;
   }
   for (const s of [-1, 1]) ink(p, 2, s * w * 0.34, 0.84, z - 0.035, 0.47, 0.19, PI);
 }
@@ -17021,17 +17119,17 @@ function setupRainlight() {
   zones.push({ root, x: -4.67, z: 135.39, r: 5 });
   const van = group(root, -4.67, 0, 135.39);
   van.rotation.y = 0.17;
-  ink(van, 1, 0, 1.817, 2.198, 1.97, 0.76);
+  ink(van, 1, 0, 1.831, 2.212, 1.97, 0.946).rotation.x = -.637;
   ink(van, 1, 1.052, 1.827, 1.55, 1.17, 0.72, PI / 2);
   ink(van, 6, 1.101, 0.883, -0.45, 1.64, 0.229, PI / 2);
   for (const s of [-1, 1]) {
-    box(van, 0x0a151c, s * 0.462, 1.551, 2.25, 0.826, 0.029, 0.03).rotation.z = 0.16;
+
     box(van, 0x434849, s * 1.078, 1.403, -0.94, 0.024, 0.055, 3.74);
     for (let k = 0; k < 3; k++)
       box(van, 0x44494a, s * 1.087, 1.389, -2.62 + k * 1.51, 0.026, 1.98, 0.025);
     box(van, 0x252e2e, s * 1.087, 0.402, 0, 0.093, 0.087, 2.81);
     for (let j = 0; j < 7; j++)
-      box(van, 0x817969, s * 0.8 + 0.054 * (j - 3), 0.974, 2.881, 0.012, 0.244, 0.01);
+      box(van, 0x817969, s * 0.8 + 0.054 * (j - 3), 0.974, 2.909, 0.012, 0.244, 0.01);
   }
   batch(root);
   // A figure inside the front cab, mirrored on the wet road before it rises.
@@ -17175,6 +17273,624 @@ function rainlightFrame() {
   shadowSpill.children[0].material.opacity =
     0.52 * smooth01((t - 0.1) / 0.5) * (1 - smooth01((t - 3.69) / 0.82));
   shadowSpill.visible = t > 0.15 && t < 4.55;
+}
+
+</script>
+    <script>"use strict";
+// A shared depth buffer for contact shade, edge smoothing and distance falloff.
+// Low uses the original direct path, without allocating offscreen buffers.
+let optics;
+function setupOptics() {
+  streetHaze();
+  torch.shadow.mapSize.set(768, 768);
+  torch.shadow.camera.near = 0.22;
+  torch.shadow.bias = -0.00045;
+  torch.shadow.normalBias = 0.018;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  scene.traverse((m) => {
+    if (
+      m.isMesh &&
+      !m.isSkinnedMesh &&
+      (m.material === cityAsphalt || m.material === litBatch || cityFacades.includes(m.material))
+    )
+      m.receiveShadow = true;
+  });
+}
+function createOptics(w, h) {
+  const depth = new T.DepthTexture(w, h, T.UnsignedIntType);
+  const hdr = renderer.extensions.has("EXT_color_buffer_float");
+  const target = new T.WebGLRenderTarget(w, h, {
+    type: hdr ? T.HalfFloatType : T.UnsignedByteType,
+    colorSpace: hdr ? T.NoColorSpace : T.SRGBColorSpace,
+    depthTexture: depth,
+  });
+  const glow = new T.WebGLRenderTarget(Math.ceil(w / 4), Math.ceil(h / 4), { depthBuffer: false });
+  const uniforms = {
+    frame: { value: target.texture },
+    zMap: { value: depth },
+    bloom: { value: glow.texture },
+    pixel: { value: new T.Vector2(1 / w, 1 / h) },
+    clip: { value: new T.Vector2() },
+    strength: { value: 0 },
+    drizzleTime: { value: new T.Vector2() },
+  };
+  const lens = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const plane = new T.PlaneGeometry(2, 2);
+  function screen(fragment) {
+    const quad = new T.Mesh(
+      plane,
+      new T.ShaderMaterial({
+        uniforms,
+        depthTest: false,
+        depthWrite: false,
+        vertexShader: `varying vec2 st; void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+        fragmentShader:
+          `varying vec2 st;
+      uniform sampler2D frame,zMap,bloom;
+      uniform vec2 pixel,clip;
+      uniform float strength;
+      uniform vec2 drizzleTime;
+      vec3 tap(vec2 d){return texture2D(frame,st+d*pixel).rgb;}
+      float peak(vec3 v){return max(v.r,max(v.g,v.b));}
+      ` + fragment,
+      }),
+    );
+    quad.frustumCulled = false;
+    return quad;
+  }
+  const extract = screen(`
+    vec3 lights(vec2 d){
+      vec3 c=tap(d);
+      return min(c,vec3(2.5))*smoothstep(.23,.94,peak(c));
+    }
+    void main(){
+      gl_FragColor=vec4(.25*(lights(vec2(-1,1))+lights(vec2(1,-1))+lights(vec2(-1))+lights(vec2(1))),1.);
+    }`);
+  const finish = screen(`
+    float zAt(vec2 d){
+      float z=texture2D(zMap,st+pixel*d).x;
+      return clip.x*clip.y/(clip.x+(1.-z)*(clip.y-clip.x));
+    }
+    float oblique(float d,float scale){
+      return smoothstep(.09,.86,d/scale)*(1.-smoothstep(.24,.92,d));
+    }
+    // Reject continuous slopes by checking the opposite sample.
+    float cavity(vec2 delta,float z,float scale){
+      float a=z-zAt(delta), b=z-zAt(delta);
+      return max(oblique(a,scale),oblique(b,scale))*smoothstep(.08,.69,(a+b)/scale);
+    }
+    vec3 spill(vec2 d){return texture2D(bloom,st+d*pixel*4.).rgb;}
+    float luma(vec3 c){return dot(c,vec3(.25,.64,.11));}
+    void main(){
+      vec3 c=tap(vec2(0)),u=tap(vec2(0,1)),d=tap(vec2(0,-1)),l=tap(vec2(-1,0)),r=tap(vec2(1,0));
+      vec2 grad=vec2(luma(r-l),luma(u-d));
+      vec2 axis=vec2(-grad.y,grad.x)/max(.001,length(grad));
+      vec3 aa=.5*(tap(axis*.7)+tap(axis*-.7));
+      float contour=smoothstep(.026,.18,length(grad));
+      c=mix(max(c+.12*(c-.25*(u+d+l+r)),vec3(0)),aa,contour*.69);
+      float z=zAt(vec2(0));
+      float span=clamp(.081/(pixel.y*z),2.,17.);
+      float scale=max(.042,z*span*pixel.y);
+      float occ=cavity(vec2(span,0),z,scale)+cavity(vec2(0,span),z,scale)
+              +cavity(vec2(.36,-.36)*span,z,scale*.55)+cavity(vec2(.36)*span,z,scale*.55);
+      c*=1.-.124*occ*(1.-smoothstep(12.,39.,z));
+      vec3 halo=spill(vec2(0))*.16;
+      halo+=.14*(spill(vec2(.33,1.2))+spill(vec2(-.33,-1.2))+spill(vec2(1.2,-.33))+spill(vec2(-1.2,.33)));
+      halo+=.07*(spill(vec2(2,2))+spill(vec2(-2,2))+spill(vec2(2,-2))+spill(vec2(-2,-2)));
+      c+=.142*halo+.032*(spill(vec2(-4,0))+spill(vec2(4,0)));
+      float y=luma(c);
+      c=mix(vec3(y),c,.91);
+      c*=mix(vec3(.91,1.028,1.09),vec3(1.11,1.025,.91),smoothstep(.025,.52,y));
+      c*=1.16/(1.+.45*max(0.,peak(c)-.36));
+      vec2 lens=st-.5;
+      c*=1.-dot(lens,lens)*.48;
+      c+=strength*vec3(.03,.22,.19)*smoothstep(.12,.45,dot(lens,lens));
+      // Sparse beads of rain along the edge of the lens. Never obscure the reticle.
+      if(drizzleTime.y>.01 && dot(lens,lens)>.096) {
+        vec2 grid=st*vec2(pixel.y/pixel.x,1.)*10.;
+        vec3 hash=fract(vec3(floor(grid).xyx)*vec3(.1031,.103,.0973));
+        hash+=dot(hash,hash.yzx+19.19);
+        hash=fract((hash.xxy+hash.yzz)*hash.zyx);
+        float cycle=fract(drizzleTime.x*.37+hash.z);
+        vec2 q=fract(grid)-.24-hash.xy*.52;
+        q.y+=.28*cycle*cycle;
+        q.y*=.83;
+        float sz=.024+hash.y*.089;
+        float k=length(q)/sz;
+        float mask=(1.-smoothstep(.63,1.03,k))*smoothstep(.01,.16,cycle)*(1.-smoothstep(.33,.92,cycle));
+        mask*=drizzleTime.y*smoothstep(.096,.214,dot(lens,lens));
+        vec3 bead=tap(-q*86.)*.84+vec3(.18,.23,.27)*smoothstep(.31,.87,-q.y/sz);
+        c=mix(c,bead,.68*mask);
+      }
+      gl_FragColor=vec4(max(vec3(0),c),1.);
+      #include <colorspace_fragment>
+    }`);
+  return {
+    w,
+    h,
+    uniforms,
+    target,
+    glow,
+    lens,
+    extract,
+    finish,
+    dispose() {
+      target.dispose();
+      glow.dispose();
+      plane.dispose();
+      extract.material.dispose();
+      finish.material.dispose();
+    },
+  };
+}
+function drawWorld() {
+  const use = opt.quality > 0 && renderer.capabilities.isWebGL2;
+  const { width: w, height: h } = renderer.domElement;
+  if (optics && (!use || w !== optics.w || h !== optics.h)) {
+    optics.dispose();
+    optics = null;
+  }
+  renderer.shadowMap.enabled = torch.castShadow = use;
+  if (!use) {
+    renderer.clear();
+    renderer.render(scene, camera);
+    return;
+  }
+  if (!optics) optics = createOptics(w, h);
+  const { target, glow, uniforms, lens, extract, finish } = optics;
+  uniforms.clip.value.set(camera.near, camera.far);
+  uniforms.drizzleTime.value.set(
+    elapsed,
+    state === "play" && !opt.calm && !g.room && !g.hiding ? monsoonPhase.value.w : 0,
+  );
+  uniforms.strength.value =
+    !opt.calm && state === "play" ? clamp(((g.counterEnd || 0) - elapsed) * 2.4, 0, 1) : 0;
+  renderer.setRenderTarget(target);
+  renderer.clear();
+  renderer.render(scene, camera);
+  renderer.setRenderTarget(glow);
+  renderer.render(extract, lens);
+  renderer.setRenderTarget(null);
+  renderer.render(finish, lens);
+}
+
+// A single instanced mesh for light scattered by drizzle under each street lamp.
+let streetFog;
+const fogPlacement = new THREE.Matrix4();
+function streetHaze() {
+  if (!lamps.length) return;
+  const haze = (streetFog = new T.InstancedMesh(
+    new T.CylinderGeometry(0.31, 4.56, 6.41, 16, 1, true),
+    new T.ShaderMaterial({
+      depthWrite: false,
+      transparent: true,
+      blending: T.AdditiveBlending,
+      vertexShader: `varying vec3 dir,side;varying float h;
+        void main(){
+          vec4 eye=modelViewMatrix*instanceMatrix*vec4(position,1.);
+          dir=-eye.xyz;
+          side=normalMatrix*normal;
+          h=uv.y;
+          gl_Position=projectionMatrix*eye;
+        }`,
+      fragmentShader: `varying vec3 dir,side;varying float h;
+        void main(){
+          float edge=clamp(dot(normalize(side),normalize(dir)),0.,1.);
+          float fade=smoothstep(.04,.92,edge)*pow(h,2.2)*(1.-smoothstep(19.,42.,dir.z));
+          gl_FragColor=vec4(1.,.71,.42,fade*.083);
+          #include <colorspace_fragment>
+        }`,
+    }),
+    lamps.length,
+  ));
+  haze.frustumCulled = false;
+  haze.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  scene.add(haze);
+}
+function polishSteel() {
+  weaponMetal.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `
+      vec3 viewDir=normalize(vViewPosition);
+      float grazing=pow(1.-clamp(dot(viewDir,normal),0.,1.),3.);
+      vec3 env=reflect(-viewDir,normal);
+      float softbox=pow(max(0.,dot(env,normalize(vec3(-.24,.78,-.43)))),12.);
+      float metalness=smoothstep(-.006,.004,vColor.b-vColor.r);
+      float scuff=texture2D(map,vMapUv*2.51).g;
+      vec3 rimLight=vec3(.075,.126,.158)*(grazing*.74+softbox);
+      outgoingLight=outgoingLight*(.91+.32*scuff)+rimLight*(.28+scuff)*(.26+.74*metalness);
+      outgoingLight+=vec3(.024,.036,.042)*smoothstep(.66,.81,scuff)*metalness;
+      #include <opaque_fragment>
+    `,
+    );
+  };
+}
+
+</script>
+    <script>"use strict";
+// Fixed taps keep tails in tune as the listener crosses doorways. Only their
+// levels and damping follow the nearest walls. All sources are recorded cues.
+const reflections = [];
+function buildRoomBus() {
+  const input = audioCtx.createBiquadFilter();
+  input.type = "highpass";
+  input.frequency.value = 165;
+  input.Q.value = 0.48;
+  for (const [pan, seconds] of [
+    [-0.79, 0.023],
+    [0.73, 0.038],
+    [-0.29, 0.126],
+  ]) {
+    const delay = audioCtx.createDelay(0.25),
+      filter = audioCtx.createBiquadFilter(),
+      feedback = audioCtx.createGain(),
+      wet = audioCtx.createGain();
+    delay.delayTime.value = seconds;
+    filter.frequency.value = 3100;
+    filter.Q.value = 0.49;
+    feedback.gain.value = 0.22;
+    wet.gain.value = 0.058;
+    input.connect(delay).connect(filter);
+    filter.connect(feedback).connect(delay);
+    filter.connect(wet);
+    if (audioCtx.createStereoPanner) {
+      const p = audioCtx.createStereoPanner();
+      p.pan.value = pan;
+      wet.connect(p).connect(duckBus);
+    } else wet.connect(duckBus);
+    reflections.push({ pan, filter, wet, feedback });
+  }
+  return input;
+}
+function updateRoomBus() {
+  const now = audioCtx.currentTime,
+    inside = !!g.room,
+    ear = eyeLevel();
+  for (const tap of reflections) {
+    const far = tap === reflections[2],
+      angle = g.yaw - (far ? 0 : Math.sign(tap.pan) * PI * 0.5);
+    const wall = wallDist(g.x, g.z, -Math.sin(angle), -Math.cos(angle), 22, 0, ear);
+    const proximity = 1 - wall / 22;
+    const volume = far
+      ? inside
+        ? 0.039
+        : 0.078 + proximity * 0.027
+      : 0.024 + proximity * 0.086 + (inside ? 0.079 : 0);
+    tap.wet.gain.setTargetAtTime(volume * (g.hiding ? 0.48 : 1), now, 0.082);
+    tap.filter.frequency.setTargetAtTime(
+      g.hiding ? 940 : far ? 1780 : 2040 + proximity * 2300,
+      now,
+      0.09,
+    );
+    tap.feedback.gain.setTargetAtTime(far ? 0.24 : inside ? 0.36 : 0.16, now, 0.11);
+  }
+}
+function footfall(e, step) {
+  if (
+    state !== "play" ||
+    !opt.sound ||
+    !sounds.steps ||
+    e.dead ||
+    e.sleep ||
+    e.charge > 0 ||
+    g.stepSoundAt > elapsed
+  )
+    return;
+  const d = delta(e.x, e.z);
+  if (d > 10 || Math.abs(e.floor - g.y) > 2.3) return;
+  const heavy = e.type >= 2;
+  g.stepSoundAt = elapsed + (mobile ? 0.158 : 0.103);
+  const volume = (heavy ? 0.32 : 0.22) * (1 - d / 13) * (talking ? 0.62 : 1);
+  threatClip(
+    e,
+    ["steps", [0, 1.04, 2.04, 3.03][step % 4], 0.31, heavy ? 0.65 : e.type === 1 ? 1.19 : 0.89],
+    volume,
+    0,
+    0,
+    -1,
+  );
+  if (heavy && d < 6 && step % 2 === 0)
+    threatClip(e, ["thump", 0, 0.26, 0.68], volume * 0.71, 0, 0.018, -1);
+}
+function impactAudio(wall, distance, muted) {
+  if (!wall || distance > 27 || g.wallAt > elapsed || !opt.sound) return;
+  g.wallAt = elapsed + 0.115;
+  const metal = !!(wall.fuel || wall.gate || wall.h < 2);
+  const pan = clamp(
+    Math.sin(g.yaw - Math.atan2(g.x - (wall.l + wall.r) * 0.5, g.z - (wall.t + wall.b) * 0.5)),
+    -0.82,
+    0.82,
+  );
+  threatClip(
+    null,
+    [metal ? "clang" : "knock", 0, metal ? 0.42 : 0.29, metal ? 1.35 + Math.random() * 0.32 : 1.11],
+    (muted ? 0.14 : 0.32) / (1 + distance * 0.066),
+    pan,
+    0.014 + distance / 343,
+    -1,
+  );
+}
+function caseAudio(type) {
+  if (type >= 5 || !opt.sound || g.brassAt > elapsed) return;
+  g.brassAt = elapsed + (mobile ? 0.36 : 0.24);
+  threatClip(null, ["clang", 0, 0.19, type === 1 ? 1.54 : 2.36], g.room ? 0.135 : 0.074, 0.57, 0.39, -1);
+}
+
+// Reload is always safe. One optional second input speeds up the remaining animation.
+const quickStart = 0.46,
+  quickEnd = 0.7;
+function reloadBeat() {
+  if (g.reloadAttempt || g.hiding || g.climbing || g.shock) return;
+  const progress = 1 - g.reload / g.loadDuration;
+  g.reloadAttempt = progress >= quickStart && progress <= quickEnd ? 1 : -1;
+  if (g.reloadAttempt > 0) {
+    play("reload", 0.32, 1.71, false, 0.25, 0.22, 0.34);
+    pulsePad(0.17, 0.38, 65);
+  }
+}
+function combatCue() {
+  const meter = $("timing");
+  const active = g.reload > 0 && !g.hiding && !g.climbing;
+  meter.hidden = !active;
+  if (active) {
+    const progress = 1 - g.reload / g.loadDuration;
+    meter.style.setProperty("--progress", progress);
+    meter.className = g.reloadAttempt > 0 ? "perfect" : g.reloadAttempt < 0 ? "spent" : "";
+    const label =
+      g.reloadAttempt > 0
+        ? "QUICK LOAD"
+        : g.reloadAttempt < 0
+          ? "RELOADING"
+          : controller.used
+            ? "TAP □ / X"
+            : mobile
+              ? "TAP RELOAD"
+              : "TAP R";
+    if (meter.firstElementChild.textContent !== label) meter.firstElementChild.textContent = label;
+    $("reload").classList.toggle(
+      "ready",
+      !g.reloadAttempt && progress >= quickStart && progress <= quickEnd,
+    );
+  } else $("reload").classList.remove("ready");
+  const opening = g.counterEnd > elapsed;
+  $("aim").classList.toggle("opening", opening);
+}
+function perfectEvade() {
+  if (g.guard || g.counterEnd > elapsed || g.safe > 0.35) return false;
+  for (const e of enemies) {
+    if (
+      e.dead ||
+      e.stagger ||
+      e.windup <= 0 ||
+      e.windup > 0.145 ||
+      e.charge > 0 ||
+      Math.abs(g.y - e.floor) > 1.5
+    )
+      continue;
+    const d = delta(e.x, e.z),
+      angle = Math.atan2(g.x - e.x, g.z - e.z);
+    if (
+      d > (e.type >= 3 ? 2.53 : 1.57) ||
+      Math.abs(angleDiff(g.yaw, angle)) > 1.31 ||
+      Math.abs(angleDiff(angle, e.attackAngle)) > 1.19 ||
+      wallDist(g.x, g.z, -Math.sin(angle), -Math.cos(angle), d, 0, g.y + 1.13) < d - 0.06
+    )
+      continue;
+    g.counterEnd = elapsed + 1.17;
+    e.openUntil = g.counterEnd;
+    e.windup = 0;
+    e.atk = 1.05;
+    e.swing = 0.39;
+    e.stagger = e.type >= 3 ? 0.28 : 0.57;
+    g.hold = Math.max(g.hold, 0.18);
+    play("blade", 0.54, 0.72, false, 0, Math.sin(g.yaw - angle));
+    pulsePad(0.16, 0.66, 116);
+    note("Perfect dodge  /  Counter now", 1.05);
+    return true;
+  }
+  return false;
+}
+function counterHit(e, power) {
+  if (!(e.openUntil > elapsed && g.counterEnd > elapsed)) return power;
+  e.openUntil = g.counterEnd = 0;
+  pulsePad(0.52, 0.8, 115);
+  g.hold = Math.max(g.hold, 0.066);
+  play("thump", 0.46, 0.8);
+  note("Counter hit", 0.6);
+  return power * 1.85;
+}
+// A runner outside the melee circle takes an open flank when another infected
+// is already closing in. Keep the normal flow field in doorways and alleys.
+function flankAngle(e, dir, d) {
+  if (e.type !== 1 || e.limp || e.crippled || e.windup || e.charge > 0 || d < 2.1 || d > 10 || g.room)
+    return dir;
+  if (!(e.testFlank > elapsed)) {
+    e.testFlank = elapsed + 0.24;
+    e.lane = 0;
+    const other = enemies.find(
+      (a) =>
+        a !== e &&
+        !a.dead &&
+        !a.sleep &&
+        Math.abs(a.floor - e.floor) < 1.2 &&
+        delta(a.x, a.z) < d - 0.35,
+    );
+    if (other) {
+      const offset = angleDiff(dir, Math.atan2(g.x - other.x, g.z - other.z));
+      if (Math.abs(offset) < 0.83) {
+        const side = (Math.abs(offset) < 0.07 ? e.hand : Math.sign(offset)) * 0.64;
+        if (wallDist(e.x, e.z, Math.sin(dir + side), Math.cos(dir + side), 3, 0, e.floor + 0.57) > 2.6)
+          e.lane = side;
+      }
+    }
+  }
+  return dir + e.lane * clamp((d - 2.1) * 0.64, 0, 1);
+}
+
+// Sample once per displayed frame, integrate look in simulation steps. Keep
+// pad input separate so a disconnect cannot leave a mouse or touch button down.
+const controller = { used: false, buttons: 0 };
+function clearPad() {
+  Object.assign(controller, { x: 0, z: 0, turn: 0, tilt: 0, aim: false, fire: false, sprint: false });
+}
+clearPad();
+function pulsePad(strongMagnitude, weakMagnitude, duration) {
+  const actuator = controller.device?.vibrationActuator;
+  if (!controller.used || opt.calm || !actuator?.playEffect) return;
+  try {
+    actuator.playEffect("dual-rumble", { strongMagnitude, weakMagnitude, duration })?.catch(() => {});
+  } catch {}
+}
+function releasePad() {
+  controller.used = false;
+  document.querySelector(".padFocus")?.classList.remove("padFocus");
+}
+for (const event of ["pointerdown", "keydown"]) addEventListener(event, releasePad, { passive: true });
+function padMenu(hit) {
+  const root = $("overlay").hidden ? $("home") : $("overlay");
+  if (hit(1) && root === $("overlay") && !$("close").hidden) return back();
+  if (hit(9) && state === "paused" && modal === "pause") return resumeGame();
+  const items = Array.from(root.querySelectorAll("button,input,select")).filter(
+    (el) => !el.disabled && el.getClientRects().length,
+  );
+  if (!items.length) return;
+  let item =
+    items.find((el) => el.classList.contains("padFocus")) ||
+    items.find((el) => el.matches(".primary,#briefStart")) ||
+    items[0];
+  const direction = hit(12) ? -1 : hit(13) ? 1 : 0;
+  const horizontal = hit(14) ? -1 : hit(15) ? 1 : 0;
+  if (horizontal && item.type === "range") {
+    if (horizontal < 0) item.stepDown();
+    else item.stepUp();
+    item.dispatchEvent(new Event("input", { bubbles: true }));
+    item.dispatchEvent(new Event("change", { bubbles: true }));
+  } else if (horizontal && item.tagName === "SELECT") {
+    item.selectedIndex = clamp(item.selectedIndex + horizontal, 0, item.options.length - 1);
+    item.dispatchEvent(new Event("input", { bubbles: true }));
+    item.dispatchEvent(new Event("change", { bubbles: true }));
+  } else if (direction || horizontal)
+    item = items[(items.indexOf(item) + (direction || horizontal) + items.length) % items.length];
+  document.querySelector(".padFocus")?.classList.remove("padFocus");
+  if (hit(0)) return item.click();
+  item.classList.add("padFocus");
+  item.focus({ preventScroll: true });
+  item.scrollIntoView({ block: "nearest" });
+}
+function padAxis(n) {
+  return Math.sign(n) * Math.pow(clamp((Math.abs(n) - 0.15) / 0.85, 0, 1), 1.45);
+}
+function samplePad() {
+  if (!navigator.getGamepads || controller.denied) return;
+  let device;
+  try {
+    const pads = navigator.getGamepads();
+    for (let i = 0; i < pads.length; i++) {
+      if (pads[i]?.mapping === "standard" && pads[i].connected) {
+        device = pads[i];
+        break;
+      }
+    }
+  } catch {
+    controller.denied = true;
+    clearPad();
+    return;
+  }
+  if (!device || document.hidden) {
+    if (controller.device) {
+      const active = controller.used;
+      clearPad();
+      releasePad();
+      controller.device = null;
+      controller.buttons = 0;
+      if (active && state === "play") pauseGame();
+    }
+    return;
+  }
+  controller.device = device;
+  let down = 0;
+  for (let i = 0; i < 16; i++)
+    if (device.buttons[i]?.pressed || device.buttons[i]?.value > 0.34) down |= 1 << i;
+  const press = down & ~controller.buttons;
+  controller.buttons = down;
+  const hit = (i) => !!(press & (1 << i));
+  if (press) controller.used = true;
+  if (state !== "play") {
+    clearPad();
+    if (!press) return;
+    if (state === "film") {
+      if (hit(0) || hit(9)) finishFilm();
+    } else padMenu(hit);
+    return;
+  }
+  if (hit(9) || hit(8)) return pauseGame(hit(8));
+  if (hit(0)) contextAction();
+  if (state !== "play") return;
+  const [x, z, turn, tilt] = device.axes;
+  controller.turn = padAxis(turn || 0);
+  controller.tilt = padAxis(tilt || 0);
+  controller.x = padAxis(x || 0);
+  controller.z = padAxis(z || 0);
+  if (controller.x || controller.z || controller.turn || controller.tilt) controller.used = true;
+  controller.sprint = !!(down & 1024);
+  controller.fire = !!(down & 128);
+  controller.aim = !!(down & 64) && !isBlade(g.slot);
+  if (g.shock || g.hiding || g.climbing) return;
+  if (hit(13)) return openBag();
+  if (hit(2)) reload();
+  if (hit(3)) swap();
+  if (hit(6) && isBlade(g.slot)) guard();
+  if (hit(1)) jump();
+  if (hit(4)) dash();
+  if (hit(5)) slash();
+  if (hit(11)) sneakSwitch();
+  if (hit(12)) heal();
+  if (hit(14)) toggleLight();
+  if (hit(15)) decoy();
+}
+
+function carryMotion(dt, fast, strafe) {
+  const gain = 1 - Math.exp(-dt * 13);
+  const turn = angleDiff(g.yaw, g.lastYaw ?? g.yaw);
+  const look = g.pitch - (g.lastPitch ?? g.pitch);
+  g.lastYaw = g.yaw;
+  g.lastPitch = g.pitch;
+  const run = fast && !g.air && !g.fire && !g.slash && !shooting && !controller.fire;
+  g.running = (g.running || 0) + (Number(run) - (g.running || 0)) * gain;
+  g.sway = clamp((g.sway || 0) * (1 - gain) + turn * 1.68 - strafe * gain * 0.19, -0.68, 0.68);
+  g.tilt = clamp((g.tilt || 0) * (1 - gain) - look * 2.41, -0.58, 0.58);
+}
+// The fragments reuse the existing impact batch and particle physics.
+function surfaceSpray(wall, dx, dz, slope, d) {
+  const height = eyeLevel();
+  const ground = height + Math.min(0, slope) * d < 0;
+  if (ground) d = -height / slope;
+  if ((!wall && !ground) || d > 25 || d < 0.13 || opt.calm) return;
+  const metal = !ground && !!(wall.fuel || wall.gate || wall.h < 2);
+  const wet = ground && !g.room;
+  const x = g.x + dx * (d - 0.05),
+    z = g.z + dz * (d - 0.05),
+    y = ground ? 0.04 : height + slope * d;
+  const n = mobile ? 4 : 7;
+  for (let i = 0; i < n && particles.length < 86; i++) {
+    const speed = metal ? 5.1 : wet ? 2.31 : 1.54;
+    const scatter = (Math.random() - 0.5) * speed,
+      bounce = speed * (0.18 + Math.random() * 0.55);
+    particles.push({
+      pos: new V(x, y, z),
+      color: metal ? (i % 2 ? 0xffb154 : 0xffedae) : wet ? 0x99d5ea : i % 2 ? 0x837976 : 0xcabda2,
+      v: new V(
+        dz * scatter - dx * bounce,
+        (Math.random() - (ground ? -0.4 : 0.33)) * speed,
+        -dx * scatter - dz * bounce,
+      ),
+      drop: true,
+      floor: 0,
+      size: metal ? 0.35 : wet ? 0.54 : 0.72,
+      life: 0.122 + 0.158 * Math.random(),
+    });
+  }
 }
 
 </script>
@@ -17673,6 +18389,7 @@ async function startGame(cp = null, intro = false, runMode = "story") {
 }
 function hurt(n, direction) {
   if (g.safe > 0 || g.dash > 0) return;
+  pulsePad(.64,.25,183);
   exposure();
   g.hurtDir = direction ?? g.yaw;
   g.hp = Math.max(0, g.hp - n * level());
@@ -17843,6 +18560,7 @@ function ai(dt) {
     if (e.limp > 0) speed *= 0.47;
     if (e.windup > 0 && e.windup < e.windTime * 0.32 && clear && d > 0.94)
       speed = Math.max(speed, Math.min(3.4, (d - 0.91) * 12));
+    if (clear && !distracted && g.mode) dir=flankAngle(e,dir,d);
     let vx = Math.sin(dir) * speed,
       vz = Math.cos(dir) * speed;
     for (let j = 0; j < enemies.length; j++) {
@@ -17899,7 +18617,9 @@ function reload() {
   if (isBlade(g.slot)) return guard();
   let i = g.slot,
     w = weapons[i];
-  if (g.reload || g.ammo[i] >= w.size) return;
+  if (g.reload) return reloadBeat();
+  if (g.ammo[i] >= w.size) return;
+  g.reloadAttempt = 0;
   if (!g.reserve[i]) {
     note("Out of ammo");
     return;
@@ -18110,6 +18830,7 @@ function shoot() {
   const muted = equippedMod("silencer");
   if (i !== 9 && !muted) scatter(g.x, g.z, i === 5 ? 54 : 27);
   g.ammo[i]--;
+  caseAudio(i);
   if (i < 5 && g.casings.length < 6) g.casings.push({ t: elapsed, spin: rnd() * 6, type: i });
   if (!g.quiet && !muted) g.noise = Math.min(100, g.noise + [4, 14, 3, 3, 11, 28, 0, 0, 0, 0, 9][i]);
   if (g.stage === 5 && g.zone && i !== 9 && !muted) {
@@ -18118,6 +18839,7 @@ function shoot() {
   }
   g.fire = w.delay;
   g.kick = 1;
+  pulsePad(i===1||i===5?.46:.13,.42,65);
   play(
     ["shot", "shotgun", "shot", "smg", "shotgun", "smg", null, null, null, "blade", "acid"][i],
     (muted ? 0.3 : 1) * [0.37, 0.86, 0.36, 0.47, 0.74, 0.69, 0, 0, 0, 0.61, 0.72][i],
@@ -18156,6 +18878,10 @@ function shoot() {
       const f = fuelTarget(shotTrace.wall, g.x + dx * max, eyeLevel() + slope * max, g.z + dz * max);
       if (f) primeFuel(f);
       else if (shotTrace.wall?.gate?.glass) breakPane(shotTrace.wall.gate);
+      else if (s === 0 && i !== 5) {
+        impactAudio(shotTrace.wall, max, muted);
+        if(i!==9) surfaceSpray(shotTrace.wall,dx,dz,slope,max);
+      }
     }
     if (i === 10) chainShock(victim, dx, dz, max, slope);
     if (i === 5) {
@@ -18170,7 +18896,7 @@ function shoot() {
         victim?.floor ?? (eyeLevel() + slope * max >= deckHeight ? deckHeight : 0),
       );
     } else if (victim) {
-      strike(victim, w.damage, head, false, i === 9 ? 4 : i, hitY, hitSide);
+      strike(victim, counterHit(victim,w.damage), head, false, i === 9 ? 4 : i, hitY, hitSide);
       if (i === 10 && victim.type < 3) victim.stagger = 0.75;
       if (i === 4)
         for (let e of enemies) {
@@ -18189,6 +18915,12 @@ function shoot() {
             strike(e, 98, false);
         }
     }
+  }
+  if (i<6 && !opt.calm) {
+    const rise=[.009,.032,.014,.006,.019,.03][i]*(1-.47*g.zoom)*(mobile?.62:1);
+    const kick=Math.min(rise,1.19-g.pitch);
+    g.pitch+=kick;
+    g.lift=(g.lift||0)+kick;
   }
   if (!g.ammo[i] && g.reserve[i]) reload();
 }
@@ -18228,6 +18960,7 @@ function aimAssist(dt) {
 function dash() {
   if (g.hiding || g.climbing || g.air) return;
   if (g.stamina < 24 || g.dash) return;
+  perfectEvade();
   g.dash = g.sneak ? 0.34 : 0.22;
   if (g.sneak) g.slide = true;
   g.stamina -= 24;
@@ -18271,7 +19004,7 @@ function player(dt) {
     return;
   }
   if (g.reload) {
-    g.reload = Math.max(0, g.reload - dt);
+    g.reload = Math.max(0, g.reload - dt * (g.reloadAttempt > 0 ? 3.6 : 1));
     if (!g.reload) {
       let i = g.slot,
         n = Math.min(weapons[i].size - g.ammo[i], g.reserve[i]);
@@ -18279,21 +19012,32 @@ function player(dt) {
       g.reserve[i] -= n;
     }
   }
+  if(g.lift>0){
+    const settle=g.lift*(1-Math.exp(-dt*6.6));
+    g.pitch=Math.max(-1.19,g.pitch-settle);
+    g.lift-=settle;
+    if(g.lift<.00001)g.lift=0;
+  }
   g.kick = Math.max(0, g.kick - dt * 7.5);
   g.punch = Math.max(0, g.punch - dt * 6.3);
-  g.zoom += (Number(aiming || (mobile && shooting && g.slot === 4)) - g.zoom) * Math.min(1, dt * 12);
-  let x = joy.x + keys.has("KeyD") - keys.has("KeyA"),
-    z = joy.y + keys.has("KeyS") - keys.has("KeyW");
+  const focused=aiming||controller.aim;
+  const padRate=dt*(1-.6*g.zoom);
+  g.yaw-=controller.turn*padRate*3.56;
+  g.pitch=clamp(g.pitch-controller.tilt*padRate*2.17,-1.19,1.19);
+  g.zoom += (Number(focused || (mobile && shooting && g.slot === 4)) - g.zoom) * Math.min(1, dt * 12);
+  let x = joy.x + controller.x + keys.has("KeyD") - keys.has("KeyA"),
+    z = joy.y + controller.z + keys.has("KeyS") - keys.has("KeyW");
   if (g.dash && Math.hypot(x, z) < 0.1) z = -1;
   let len = Math.hypot(x, z),
     fast =
       len > 0.1 &&
-      (keys.has("ShiftLeft") || keys.has("ShiftRight") || (mobile && len > 0.89)) &&
+      (controller.sprint || keys.has("ShiftLeft") || keys.has("ShiftRight") || (mobile && !controller.used && len > 0.89)) &&
       g.stamina > 1 &&
       !g.exhausted &&
-      !aiming;
+      !focused;
   if (g.sneak) fast = false;
-  let speed = g.dash ? 14 : g.sneak ? 2.87 : fast ? 7.4 : aiming ? 3.1 : 4.75;
+  carryMotion(dt,fast,x);
+  let speed = g.dash ? 14 : g.sneak ? 2.87 : fast ? 7.4 : focused ? 3.1 : 4.75;
   if (len > 1) {
     x /= len;
     z /= len;
@@ -18315,7 +19059,10 @@ function player(dt) {
     let foot = Math.floor(g.bob / 4);
     g.bob += dt * speed * 2.19;
     if (!g.air && Math.floor(g.bob / 4) !== foot) {
-      if (!g.sneak) wake(g.x, g.z, g.y, fast ? 0.61 : 0.38);
+      if (!g.sneak) {
+        wake(g.x, g.z, g.y, fast ? 0.61 : 0.38);
+        if(g.y>2||g.room)play(g.y>2?"clang":"knock",fast?.104:.068,1.47,false,0,foot%2?.21:-.21,.17);
+      }
       play(
         "steps",
         g.sneak ? 0.08 : g.room ? 0.22 : 0.37,
@@ -18345,8 +19092,8 @@ function player(dt) {
       note("+ Ammo & medkits");
     }
   }
-  if (shooting || keys.has("KeyE")) {
-    if (mobile && opt.assist) aimAssist(dt);
+  if (shooting || controller.fire || keys.has("KeyE")) {
+    if (mobile && !controller.fire && opt.assist) aimAssist(dt);
     shoot();
   }
 }
@@ -18407,7 +19154,7 @@ function render() {
   );
   const punch = opt.calm ? 0 : g.punch * g.punch;
   camera.rotation.set(
-    g.pitch + shake + punch * 0.012,
+    g.pitch + shake*.29 + punch * 0.012,
     g.yaw,
     (rnd() - 0.5) * shake + punch * g.punchSide * 0.016,
     "YXZ",
@@ -18426,8 +19173,7 @@ function render() {
   soundscape();
   animateWeapon(g, elapsed);
   drawHits();
-  renderer.clear();
-  renderer.render(scene, camera);
+  drawWorld();
   renderer.clearDepth();
   if (!g.hiding && !g.climbing) renderer.render(weaponScene, weaponCamera);
   hud();
@@ -18437,6 +19183,7 @@ function tick(t) {
   const frameTime = Math.max(0, (t - prev) * 0.001);
   let dt = Math.min(0.09, frameTime);
   prev = t;
+  samplePad();
   if (state === "film") {
     filmFrame(Math.min(frameTime, 0.25));
     return;
@@ -18607,6 +19354,7 @@ function hud() {
   if (arcadeMode()) arcadeHUD(dest, d);
   else objectiveHUD(dest, d);
   kitHUD();
+  combatCue();
   setText("hp", String(Math.ceil(g.hp)));
   setText("meds", "+ " + g.med);
   $("status").querySelector(".track i").style.width = g.hp + "%";
@@ -18643,10 +19391,10 @@ function hud() {
   $("aim").classList.toggle("parry", !!g.guard);
   $("aim").classList.toggle(
     "danger",
-    blade && enemies.some((e) => !e.dead && e.windup > 0 && Math.abs(angleDiff(g.yaw, e.yaw)) < 1.44),
+    enemies.some((e) => !e.dead && e.windup > 0 && (blade||e.windup<=.145) && Math.abs(angleDiff(g.yaw, e.yaw)) < 1.31),
   );
   $("noise").style.width = (g.quiet ? 0 : g.noise) + "%";
-  setText("bait", g.decoyCD ? Math.ceil(g.decoyCD) + " s" : mobile ? "Lure" : "T · Lure");
+  setText("bait", g.decoyCD ? Math.ceil(g.decoyCD) + " s" : controller.used ? "→ Lure" : mobile ? "Lure" : "T · Lure");
   $("bait").classList.toggle("cool", !!g.decoyCD);
   const defending =
     dest === points[g.stage] && g.zone && (dest.hold || (dest.exit && g.convoy ? 15 : 0));
@@ -18701,7 +19449,7 @@ function hud() {
   $("hitmark").style.opacity = g.hit * 7;
   $("hitmark").style.color = g.critical ? "#ff3125" : g.killHit ? "#ffba78" : "white";
   $("hitmark").style.transform = "scale(" + (opt.calm ? 1 : 1 + g.hit * (g.killHit ? 4 : 1.4)) + ")";
-  $("aim").style.transform = "scale(" + (1 + g.kick * 0.48 - g.zoom * 0.27) + ")";
+  $("aim").style.transform = "scale(" + (1 + (opt.calm?0:g.kick * 0.42) - g.zoom * 0.27) + ")";
   $("boss").hidden = !boss;
   if (boss) {
     const title = (boss.local ? localBoss[boss.local] : bossName[boss.type]).toUpperCase();
@@ -18720,6 +19468,7 @@ function hud() {
   }
 }
 function resetInputs() {
+  clearPad();
   pointers.clear();
   keys.clear();
   joy.x = joy.y = 0;
@@ -18976,7 +19725,7 @@ document.addEventListener("keyup", (e) => keys.delete(e.code));
 let prevTap = 0;
 function turnAround() {
   g.yaw += PI;
-  g.pitch = 0;
+  g.lift = g.pitch = 0;
 }
 function look(dx, dy, touch = false) {
   let rate = opt.sens * 0.000021 * (touch ? 2.1 : 1) * (1 - g.zoom * 0.47);

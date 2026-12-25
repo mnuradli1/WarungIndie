@@ -171,8 +171,7 @@ function filmFrame(dt) {
   ambient.intensity = end ? 1.44 : shot === 0 ? 1.68 : 1.14;
   if (!end && shot === 0) scene.fog.density = 0.009;
   if (end) scene.fog.color.setRGB(0.12, 0.113, 0.15);
-  renderer.clear();
-  renderer.render(scene, camera);
+  drawWorld();
 }
 $("skip").onclick = finishFilm;
 
