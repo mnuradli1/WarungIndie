@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -7,7 +7,7 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
     />
     <meta name="theme-color" content="#080d0d" />
-    <title>Jakarta Berdarah — Senju Studio</title>
+    <title>Jakarta Bleeds — Senju Studio</title>
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
@@ -23,23 +23,23 @@
           >SENJU<span>STUDIO</span>
         </div>
         <div class="row">
-          <button id="sound" aria-label="Suara" title="Suara"></button
-          ><button id="fullscreen" aria-label="Layar penuh" title="Layar penuh"></button>
+          <button id="sound" aria-label="Sound" title="Sound"></button
+          ><button id="fullscreen" aria-label="Fullscreen" title="Fullscreen"></button>
         </div>
       </header>
       <main>
         <div class="location"><i></i>JAKARTA, INDONESIA <b>//</b> 02:17 WIB</div>
-        <h1 aria-label="Jakarta Berdarah"><canvas id="logo" width="1500" height="810"></canvas></h1>
+        <h1 aria-label="Jakarta Bleeds"><canvas id="logo" width="1500" height="810"></canvas></h1>
         <nav>
-          <button class="primary" id="start"><span data-icon="play"></span>Mode Cerita</button>
-          <button id="resume" hidden><span data-icon="resume"></span>Lanjutkan Cerita</button>
-          <button id="modes"><span data-icon="map"></span>Mode Lain</button>
-          <button id="guide"><span data-icon="guide"></span>Panduan Bermain</button>
-          <button id="settings"><span data-icon="gear"></span>Pengaturan</button>
+          <button class="primary" id="start"><span data-icon="play"></span>Story Mode</button>
+          <button id="resume" hidden><span data-icon="resume"></span>Continue Story</button>
+          <button id="modes"><span data-icon="map"></span>More Modes</button>
+          <button id="guide"><span data-icon="guide"></span>How to Play</button>
+          <button id="settings"><span data-icon="gear"></span>Settings</button>
         </nav>
       </main>
       <footer>
-        <div class="row"><span data-icon="phones"></span>Disarankan memakai headphone</div>
+        <div class="row"><span data-icon="phones"></span>Headphones recommended</div>
         <div class="version">V.6.3.0</div>
       </footer>
     </div>
@@ -52,14 +52,14 @@
       <canvas id="spray" width="640" height="360" hidden></canvas>
       <div id="wound"></div>
       <div id="radar"><canvas id="mini" width="260" height="260"></canvas></div>
-      <button id="bait" aria-label="Lempar umpan">Umpan</button>
-      <button id="bag" title="Tas lapangan (I)">Tas</button><button id="leads">Jejak</button><button id="inspect" hidden></button>
-      <button id="mission" title="Buka rincian misi (L)"><small id="district"></small><strong id="task"></strong></button>
+      <button id="bait" aria-label="Throw lure">Lure</button>
+      <button id="bag" title="Field Bag (I)">Bag</button><button id="leads">Leads</button><button id="inspect" hidden></button>
+      <button id="mission" title="Mission briefing (L)"><small id="district"></small><strong id="task"></strong></button>
       <div id="bar">
-        <button id="map" data-icon="map" aria-label="Peta"></button
-        ><button id="pause" data-icon="pause" aria-label="Jeda"></button>
+        <button id="map" data-icon="map" aria-label="Map"></button
+        ><button id="pause" data-icon="pause" aria-label="Pause"></button>
       </div>
-      <div id="boss" hidden>INDUK WABAH<meter min="0" max="1" value="1"></meter></div>
+      <div id="boss" hidden>BROODMOTHER<meter min="0" max="1" value="1"></meter></div>
       <div id="waypoint"><span></span></div>
       <div id="aim"><i></i></div>
       <div id="fuelHint" hidden></div>
@@ -75,24 +75,24 @@
       <div id="ammo"><small></small><strong></strong><em></em></div>
       <div id="touch">
         <div id="stick"><i></i></div>
-        <button id="fire" data-icon="fire" aria-label="Tembak"></button>
-        <button id="swap" data-icon="swap" aria-label="Ganti senjata"></button>
-        <button id="heal" data-icon="heal" aria-label="Obati"></button>
-        <button id="reload" data-icon="reload" aria-label="Isi ulang"></button>
-        <button id="melee" data-icon="knife" aria-label="Tebas"></button>
-        <button id="jump" data-icon="jump" aria-label="Lompat atau panjat"></button>
-        <button id="dash" data-icon="dash" aria-label="Hindar"></button>
+        <button id="fire" data-icon="fire" aria-label="Fire"></button>
+        <button id="swap" data-icon="swap" aria-label="Switch weapon"></button>
+        <button id="heal" data-icon="heal" aria-label="Heal"></button>
+        <button id="reload" data-icon="reload" aria-label="Reload"></button>
+        <button id="melee" data-icon="knife" aria-label="Slash"></button>
+        <button id="jump" data-icon="jump" aria-label="Jump or climb"></button>
+        <button id="dash" data-icon="dash" aria-label="Dodge"></button>
       </div>
       <div id="shock"></div>
     </section>
     <div id="film" hidden>
       <div id="slate"></div>
       <div id="sub"></div>
-      <button id="skip">Lewati　›</button>
+      <button id="skip">Skip　›</button>
     </div>
     <div id="overlay" hidden>
       <article>
-        <button id="close" data-icon="x" aria-label="Tutup"></button>
+        <button id="close" data-icon="x" aria-label="Close"></button>
         <div id="panel"></div>
       </article>
     </div>

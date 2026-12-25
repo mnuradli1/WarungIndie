@@ -1,16 +1,16 @@
 "use strict";
 // East concession: numeric ids survive checkpoints independently of area draw order.
 const frontierSpots = [
-  [132, -140, "Taman Air", 28, 30, "Keringkan kolam"],
-  [166, -140, "RS Satwa", 26, 27, "Operasi darurat"],
-  [228, -92, "Bunker", 20, 40, "Susun arsip"],
-  [201, -141, "Kubah", 23, 23, "Warna semu"],
-  [228, -139, "Taman Main", 22, 28, "Patung penjaga"],
-  [133, -91, "Krematorium", 28, 27, "Stabilkan tungku"],
-  [170, -48, "Desa Banjir", 36, 30, "Evakuasi warga"],
-  [193, -92, "Menara", 22, 22, "Bidik penampakan"],
-  [131, -47, "Asrama", 28, 30, "Identifikasi kamar"],
-  [225, -43, "Sektor 0", 26, 28, "Periksa identitas"],
+  [132, -140, "Water Park", 28, 30, "Drain the pool"],
+  [166, -140, "Animal Hospital", 26, 27, "Emergency surgery"],
+  [228, -92, "Bunker", 20, 40, "Sort the records"],
+  [201, -141, "Dome", 23, 23, "False colors"],
+  [228, -139, "Playground", 22, 28, "The watchful statue"],
+  [133, -91, "Crematorium", 28, 27, "Stabilize the furnace"],
+  [170, -48, "Flooded Village", 36, 30, "Evacuate the villagers"],
+  [193, -92, "Tower", 22, 22, "Aim at the apparition"],
+  [131, -47, "Dormitory", 28, 30, "Identify the room"],
+  [225, -43, "Sector 0", 26, 28, "Verify identity"],
 ].map(([x, z, name, w, d, task], id) => ({ x, z, name, w, d, task, id }));
 const frontierState = {
   walls: {},
@@ -251,8 +251,8 @@ function buildFrontier() {
     tree(between(249, 258), between(-166, -15), between(10, 24));
     for (let z of [-172, -9]) tree(between(110, 248), z, between(9, 20));
   }
-  billboard("TIMUR   /   SEKTOR 0", 110, -132, 6);
-  signboard("TIMUR   →", 106, 2.6, -125, 5.2, 0, "#274540");
+  billboard("EAST   /   SECTOR 0", 110, -132, 6);
+  signboard("EAST   →", 106, 2.6, -125, 5.2, 0, "#274540");
   for (let z of [-160, -116, -69, -21]) {
     for (let x of [114, 149, 183, 215, 241]) lamp(x, z + 2, 0xffb04b, 4.4);
     for (let j = 0; j < 34; j++)
@@ -353,7 +353,7 @@ function buildFrontier() {
 
     if (x === 129) f.slidePath = path;
   }
-  signboard("SELUNCUR", 129, 2, -153.6, 2.75, pi);
+  signboard("SLIDE", 129, 2, -153.6, 2.75, pi);
   for (let i = 0; i < 20; i++)
     box(iron, 129, 0.19 + i * 0.36, -153, 1.08, 0.073, 0.073);
   for (let s of [-1, 1])
@@ -363,10 +363,10 @@ function buildFrontier() {
     box(iron, 132, 0.19 + i * 0.36, -153, 1.08, 0.073, 0.073);
   for (let s of [-1, 1])
     box(steel, 132 + 0.57 * s, 3.72, -153, 0.068, 7.55, 0.08);
-  billboard("KOLAM  /  02", 132, -129);
+  billboard("POOL  /  02", 132, -129);
   lamp(121, -139, 0x32d7ff, 4.1);
   box(red, 132, 0.8, -151, 1.65, 1.59, 0.75);
-  signboard("POMPA KURAS", 132, 1.47, -150.57, 1.81);
+  signboard("DRAIN PUMP", 132, 1.47, -150.57, 1.81);
   actionLight(0, 132, 2.05, -150.58);
   // Field veterinary ward. Saline lines, kennels, examination lamp and an animal on the table.
   room(1, 0x638685, 1, true);
@@ -454,7 +454,7 @@ function buildFrontier() {
   wall(steel, 228, -4.23, -92, 2.11, 1.54, 1);
   for (let s of [-1, 1]) {
     signboard(
-      "PROYEK  /  001",
+      "PROJECT  /  001",
       228,
       -3.51,
       -92 + s * 0.59,
@@ -546,7 +546,7 @@ function buildFrontier() {
   scene.add(f.butterfly);
   f.butterfly.visible = false;
   f.wingMatrix = new T.Object3D();
-  billboard("KUBAH   /   PRISMA", 201, -129);
+  billboard("DOME   /   PRISM", 201, -129);
   actionLight(3, 201, 1.55, -141);
   // Playground. A doll turns between the rope swings.
   for (let side of [-1, 1]) {
@@ -569,7 +569,7 @@ function buildFrontier() {
     box(i % 2 ? ocher : 0x476957, 228, 0.039, z, 2.58, 0.066, 1.67);
     box(plaster, 228, 0.084, z, 1.96, 0.03, 0.093, 0, pi * 0.25);
   }
-  billboard("PATUNG   /   DIAM", 228, -128);
+  billboard("STATUE   /   HOLD STILL", 228, -128);
   f.doll = resident(228, 0, -147, red, true);
   box(iron, 228, 1.58, -148, 2.1, 3.16, 0.35);
   f.eyeLamp = glow(228, 2.95, -147.3, 0x9bfd4e, 4.5, 0.74);
@@ -603,7 +603,7 @@ function buildFrontier() {
     f.lights.push(glow(x, 1.57, -87.79, 0xff5818, 5.74, 0.72));
   }
   box(steel, 133, 1, -91, 1.31, 2, 0.95);
-  signboard("SUHU  /  °C", 133, 1.64, -90.49, 1.32);
+  signboard("TEMP  /  °C", 133, 1.64, -90.49, 1.32);
   actionLight(5, 133, 2.31, -91);
   // The submerged village. Stilt houses and three separate rescue bells.
   f.flood = surfaceEast(170, 0.53, -48, 36, 30, 0x1e5768);
@@ -622,9 +622,9 @@ function buildFrontier() {
     }
     let zBell = i === 1 ? z - 5 : z + 5;
     box(wood, x, 1.33, zBell, 0.17, 2.66, 0.17);
-    signboard(["DERMAGA", "SEKOLAH", "PASAR"][i], x, 2.51, zBell + 0.14, 3.8);
+    signboard(["DOCK", "SCHOOL", "MARKET"][i], x, 2.51, zBell + 0.14, 3.8);
     signboard(
-      ["DERMAGA", "SEKOLAH", "PASAR"][i],
+      ["DOCK", "SCHOOL", "MARKET"][i],
       x,
       2.51,
       zBell - 0.14,
@@ -641,7 +641,7 @@ function buildFrontier() {
   for (let j = 0; j < 28; j++)
     box(j % 2 ? wood : bark, 170, 0.5, -63 + j * 0.78, 3.91, 0.08, 0.7, 0.032);
   for (let j = 0; j < 7; j++) lamp(167.6, -62 + j * 3.11, 0xd19c54, 2.8);
-  billboard("DESA KALANG", 170, -64);
+  billboard("KALANG VILLAGE", 170, -64);
   actionLight(6, 170, 1.63, -57);
   // The watchtower has a real view over the unlit clearing to its west.
   for (let s of [-1, 1])
@@ -670,7 +670,7 @@ function buildFrontier() {
     box(steel, 193, 0.37 + j * 0.421, -92, 1.25, 0.095, 0.11);
   for (let s of [-1, 1])
     box(iron, 193 + 0.64 * s, 6.28, -92, 0.11, 12.55, 0.13);
-  signboard("MENARA   /   17", 193, 3.54, -91.85);
+  signboard("TOWER   /   17", 193, 3.54, -91.85);
   lamp(195, -92, 0xb7e1f4, 4);
   actionLight(7, 193, 1.63, -92);
   for (let j = 0; j < 3; j++) {
@@ -698,8 +698,8 @@ function buildFrontier() {
     box(plaster, 120.07, 1.57, z, 1.56, 0.32, 3.15);
     for (let s of [-1, 1])
       wall(steel, 124.48, 1.66, z + s * 3.96, 12.52, 3.32, 0.17);
-    signboard("KAMAR  " + (j + 16), 130.83, 2.86, z, 3.6, pi / 2);
-    signboard(["KUNCI", "PELUIT", "KALUNG"][j], 127, 1.79, z, 2.1, pi / 2);
+    signboard("ROOM  " + (j + 16), 130.83, 2.86, z, 3.6, pi / 2);
+    signboard(["KEY", "WHISTLE", "NECKLACE"][j], 127, 1.79, z, 2.1, pi / 2);
     lampBar(124, 3.98, z, 3.8);
     lamps.push({
       x: 128.12,
@@ -711,12 +711,12 @@ function buildFrontier() {
       wall(steel, 142, 1.62, z + k - 2, 1.52, 3.14, 0.94);
   }
   box(wood, 135, 1.17, -47, 2.35, 2.34, 1.06);
-  signboard("BUKU TAMU", 135, 1.82, -47.57, 2.32, pi);
+  signboard("GUEST BOOK", 135, 1.82, -47.57, 2.32, pi);
   actionLight(8, 135, 2.74, -47);
   // The sealed room is behind a powered blast door. Only this access point opens.
   room(9, 0x222c35, -1);
   f.door = box(iron, 225, 1.72, -57, 5.12, 3.47, 0.52, 0, 0, 0, scene);
-  f.seal = signboard("AKSES   /   000", 225, 1.78, -57.3, 3.44, pi, "#55251e");
+  f.seal = signboard("ACCESS   /   000", 225, 1.78, -57.3, 3.44, pi, "#55251e");
   for (let j = 0; j < 17; j++) {
     const a = (j * pi * 2) / 17,
       x = 225 + 9.66 * Math.sin(a),
@@ -792,29 +792,29 @@ function frontierGoal(id) {
     a = frontierSpots[id];
   switch (id) {
     case 0:
-      return [{ x: 132, z: -151 }, "Pompa kuras"];
+      return [{ x: 132, z: -151 }, "Drain pump"];
     case 2:
       if (!frontierInside(p.x, p.z) && Math.abs(p.x - 228) > 9)
         return [{ x: 228, z: p.z < -92 ? -113 : -71 }, "Ramp B2"];
       break;
     case 3:
-      return [{ x: 201, z: -141 }, "Prisma"];
+      return [{ x: 201, z: -141 }, "Prism"];
     case 4:
       return f.play
-        ? [{ x: 228, z: -147 }, "Patung"]
-        : [{ x: 228, z: -130 }, "Garis awal"];
+        ? [{ x: 228, z: -147 }, "Statue"]
+        : [{ x: 228, z: -130 }, "Start line"];
     case 6:
       return [
         f.camp[[1, 2, 0][state.bells] ?? 1],
-        ["Sekolah", "Pasar", "Dermaga"][state.bells] || "Desa",
+        ["School", "Market", "Dock"][state.bells] || "Village",
       ];
     case 8:
       for (let j = 0; j < 3; j++)
         if (!state.rooms.includes(j))
-          return [{ x: 127, z: -57 + j * 9.7 }, "Kamar " + (j + 16)];
-      return [{ x: 135, z: -47 }, "Buku tamu"];
+          return [{ x: 127, z: -57 + j * 9.7 }, "Room " + (j + 16)];
+      return [{ x: 135, z: -47 }, "Guest book"];
     case 9:
-      if (!frontierGate()) return [{ x: 225, z: -57 }, "Pintu nol"];
+      if (!frontierGate()) return [{ x: 225, z: -57 }, "Gate Zero"];
   }
   return [a, a.name];
 }
@@ -823,7 +823,7 @@ function frontierObjective() {
     (a) => a.id < 9 && !run.frontier.done.includes(a.id),
   );
   if (p.x < 105 && choices.length)
-    return [{ x: 109, z: -132 }, "Gerbang timur"];
+    return [{ x: 109, z: -132 }, "East gate"];
   const local = frontierSection(p.x, p.z);
   const a = local && choices.includes(local) ? local : closest(choices);
   if (a) return frontierGoal(a.id);
@@ -831,7 +831,7 @@ function frontierObjective() {
     if (!hasPass || !run.archive?.defeated) return chronicleObjective();
   }
   if (!run.frontier.done.includes(9)) return frontierGoal(9);
-  return [exit, "Gerbang selatan"];
+  return [exit, "South gate"];
 }
 function frontierWin(id) {
   const state = run.frontier,
@@ -851,18 +851,18 @@ function frontierWin(id) {
   animateHand();
   sfx("lock", 0.38, 1.19);
   const messages = [
-    "Kolam terkuras. Di dasarnya ada 17 pasang sandal.",
-    "Nadinya stabil. Di bawah perban ada gelang pasien bertuliskan namamu.",
-    "Subjek pertama mengingat kehidupan milik penjaga lain.",
-    "Warna kembali. Sayap-sayap itu menyusun angka 17.",
-    "Patung memejamkan mata. Dari saku bajunya jatuh karcismu.",
-    "Api padam. Di dalam tungku hanya tersisa kalung nomor 17.",
-    "Semua warga menyeberang. Jumlah penumpang lebih satu.",
-    "Sosok ketujuh belas berbalik menatapmu. Ia memakai seragammu.",
-    "Penghuni kamar 17 menghilang saat kau datang.",
-    "Identitas 017 diterima. Periksa ruangan sebelum meninggalkan sektor.",
+    "The pool drains. At the bottom lie 17 pairs of sandals.",
+    "The pulse steadies. Under the bandage, a hospital bracelet bears your name.",
+    "The first subject remembers another keeper’s life.",
+    "The colors return. The wings form the number 17.",
+    "The statue closes its eyes. Your ticket falls from its pocket.",
+    "The fire goes out. Only the necklace marked 17 remains in the furnace.",
+    "Everyone made it across. There’s one extra passenger.",
+    "The seventeenth figure turns to face you. It’s wearing your uniform.",
+    "The occupant of room 17 vanishes as you arrive.",
+    "Identity 017 accepted. Search the room before leaving the sector.",
   ];
-  notify(messages[id] + " · Timur " + state.done.length + "/10", 5.7);
+  notify(messages[id] + " · East " + state.done.length + "/10", 5.7);
   saveShift(true);
 }
 function eastSheet(id, title, paragraph, buttons) {
@@ -870,16 +870,16 @@ function eastSheet(id, title, paragraph, buttons) {
     frontierSpots[id].name.toUpperCase() + "   /   " + (id + 1),
     title,
     "<p>" + paragraph + "</p>",
-    [...buttons, ["KEMBALI", resume]],
+    [...buttons, ["BACK", resume]],
   );
 }
 function floodControl(seq = []) {
-  const queue = ["Kuras", "Saring", "Priming"];
+  const queue = ["Drain", "Filter", "Prime"];
   eastSheet(
     0,
-    "Kolam hitam",
-    "Penuhi pompa dengan air sebelum menyaring. Kuras setelah saringan bersih.<br><b>" +
-      (seq.map((n) => queue[n]).join(" → ") || "Tiga tuas · satu urutan") +
+    "Black pool",
+    "Prime the pump with water before filtering. Drain the pool once the filter is clean.<br><b>" +
+      (seq.map((n) => queue[n]).join(" → ") || "Three levers · one sequence") +
       "</b>",
     queue.map((text, i) => [
       text,
@@ -897,13 +897,13 @@ function floodControl(seq = []) {
 }
 function operation(stage = 0, failed = false) {
   // A fresh sweep on each treatment keeps a slow device from skipping a beat.
-  const names = ["HENTIKAN DARAH", "JAHIT LUKA", "BERI OKSIGEN"];
+  const names = ["STOP THE BLEEDING", "STITCH THE WOUND", "GIVE OXYGEN"];
   let level = 0;
   eastSheet(
     1,
-    "Denyut terakhir",
-    (failed ? "Terlewat. Coba lagi pada denyut berikutnya.<br>" : "") +
-      "Tekan saat jarum berada di pita hijau. Tindakan " +
+    "Last heartbeat",
+    (failed ? "Missed. Try again on the next beat.<br>" : "") +
+      "Press when the needle is in the green band. Step " +
       (stage + 1) +
       " / 3.<br><div id='pulseEast' style='height:42px;position:relative;background:linear-gradient(90deg,#431e1a 32%,#307954 32% 68%,#431e1a 68%);margin:15px 0'><span style='top:0;position:absolute;width:4px;background:#fff;height:100%'></span></div>",
     [
@@ -931,17 +931,17 @@ function operation(stage = 0, failed = false) {
 }
 function incident(seq = [], bad = false) {
   const entries = [
-    "02.15 · Pintu dibuka",
-    "01.58 · Sedasi",
-    "02.03 · Kebakaran",
-    "01.49 · Masuk",
+    "02:15 · Door opened",
+    "01:58 · Sedation",
+    "02:03 · Fire",
+    "01:49 · Entry",
   ];
   eastSheet(
     2,
-    "Mundur ke awal",
-    "Pulihkan log dari kejadian <b>terakhir</b> ke yang pertama.<br>" +
+    "Back to the beginning",
+    "Restore the log from the <b>last</b> event to the first.<br>" +
       (bad
-        ? "Urutan rusak. Mulai lagi."
+        ? "Wrong order. Start again."
         : seq.map((i) => entries[i]).join("<br>")),
     entries
       .map((name, i) => [
@@ -972,12 +972,12 @@ function prism(seq = [], bad = false) {
     .join("　");
   eastSheet(
     3,
-    "Warna pinjaman",
+    "Borrowed colors",
     swatches +
-      "<br>Ikuti bentuk sayap dari kanan ke kiri. Warnanya bohong.<br>" +
+      "<br>Follow the wing shapes from right to left. The colors lie.<br>" +
       (bad
-        ? "Bayangan tersesat."
-        : "Terekam " + seq.map((j) => glyphs[j]).join(" ")),
+        ? "The shadow lost its way."
+        : "Recorded " + seq.map((j) => glyphs[j]).join(" ")),
     glyphs.map((name, i) => [
       name,
       () => {
@@ -995,7 +995,7 @@ function furnace(warning = "") {
     const next = state.heat + v;
     if (next > 540 || next < 120) {
       state.heat = 180;
-      return furnace("Katup darurat aktif. Tungku direset.");
+      return furnace("Emergency valve triggered. Furnace reset.");
     }
     state.heat = next;
     if (next === 480) return frontierWin(5);
@@ -1004,14 +1004,14 @@ function furnace(warning = "") {
   };
   eastSheet(
     5,
-    "Kalibrasi",
-    "Atur pembakaran ke mode aman di <b>480°C</b>. Batas 120–540°C.<br><br><b style='font-size:27px'>" +
+    "Calibration",
+    "Set the furnace to its safe temperature of <b>480°C</b>. Stay within 120–540°C.<br><br><b style='font-size:27px'>" +
       state.heat +
       "°C</b><br>" +
       warning,
     [
-      ["BAHAN +140", () => knob(140)],
-      ["UDARA −60", () => knob(-60)],
+      ["FUEL +140", () => knob(140)],
+      ["AIR −60", () => knob(-60)],
       [
         "RESET",
         () => {
@@ -1026,13 +1026,13 @@ function identify(id, failed = false) {
   const room = id === 8;
   eastSheet(
     id,
-    room ? "Kamar kosong" : "Siapa yang pulang?",
+    room ? "Empty room" : "Who went home?",
     (room
-      ? "Kunci dan kalung ditemukan di tangan dua penghuni. Hanya pemilik peluit yang hilang. Nomor kamarnya?<br>16 · Kunci / 17 · Peluit / 18 · Kalung"
-      : "Tujuh belas pasang sandal. Tujuh belas penumpang. Kamar yang bernyanyi lewat peluit. Masukkan nomor subjek.") +
-      (failed ? "<br>Identitas ditolak." : ""),
+      ? "Two residents were found holding a key and a necklace. Only the whistle’s owner is missing. Which room was theirs?<br>16 · Key / 17 · Whistle / 18 · Necklace"
+      : "Seventeen pairs of sandals. Seventeen passengers. A room that sings through a whistle. Enter the subject number.") +
+      (failed ? "<br>Identity rejected." : ""),
     [16, 17, 18].map((n) => [
-      (room ? "KAMAR " : "SUBJEK 0") + n,
+      (room ? "ROOM " : "SUBJECT 0") + n,
       () => (n === 17 ? frontierWin(id) : identify(id, true)),
     ]),
   );
@@ -1043,7 +1043,7 @@ function eastBell(i) {
     q.bells = 0;
     sfx("click", 0.34, 0.56);
     notify(
-      "Salah urutan. Evakuasi anak sekolah, lalu pedagang, lalu petugas dermaga.",
+      "Wrong order. Evacuate the schoolchildren, then the merchants, then the dockworkers.",
       5,
     );
     return;
@@ -1054,8 +1054,8 @@ function eastBell(i) {
   if (q.bells === 3) return frontierWin(6);
   notify(
     q.bells === 1
-      ? "Anak sekolah naik. Jemput pedagang di Pasar."
-      : "Saatnya menjemput petugas Dermaga.",
+      ? "The children are aboard. Pick up the merchants at the Market."
+      : "Pick up the workers at the Dock.",
     4.7,
   );
   saveShift(true);
@@ -1072,7 +1072,7 @@ function openScope() {
   grace = 20;
   dogTimer = ambush = 0;
   notify(
-    "Arahkan teropong ke sosok bermata merah. Tekan AKSI saat tepat sasaran. Bergerak untuk turun.",
+    "Center the red-eyed figure in the scope and press USE. Move to climb down.",
     6,
   );
   sfx("click");
@@ -1101,12 +1101,12 @@ function eastPrompt() {
   const f = frontierState,
     state = run.frontier;
 
-  if (f.slide) return eastAction("KELUAR SELUNCUR", () => finishSlide());
+  if (f.slide) return eastAction("EXIT SLIDE", () => finishSlide());
   if (
     Math.hypot(p.x - 129, p.z + 153) < 2.35 &&
     Math.hypot(p.x - 132, p.z + 151) > 2.3
   )
-    return eastAction("NAIK SELUNCUR", () => {
+    return eastAction("RIDE SLIDE", () => {
       f.slide = { start: time };
       grace = Math.max(grace, 7);
       sfx("click");
@@ -1114,20 +1114,20 @@ function eastPrompt() {
     });
   if (f.scope)
     return eastAction(
-      scopeTarget() ? "KUNCI TARGET" : "BIDIK MATA MERAH",
+      scopeTarget() ? "LOCK ON" : "AIM AT RED EYES",
       () => {
         if (scopeTarget()) frontierWin(7);
         else
           notify(
-            "Sosok belum berada di tengah lensa. Bergerak untuk turun.",
+            "Center the figure in the scope. Move to climb down.",
             2,
           );
       },
     );
   if (Math.hypot(p.x - 225, p.z + 57) < 3.7 && !f.perimeter)
-    return eastAction("PERIKSA SEGEL", () =>
+    return eastAction("CHECK SEAL", () =>
       notify(
-        "Akses membutuhkan 9 tugas Timur, kartu, dan Operator yang sudah dibungkam.",
+        "Complete 9 eastern tasks, get the keycard and silence the Operator to enter.",
         5,
       ),
     );
@@ -1137,73 +1137,73 @@ function eastPrompt() {
   switch (a.id) {
     case 0:
       if (nearPoint(132, -151))
-        return eastAction("POMPA KURAS", () => floodControl());
+        return eastAction("DRAIN PUMP", () => floodControl());
       break;
     case 1:
       if (nearPoint(166, -140))
-        return eastAction("SELAMATKAN SATWA", () => operation());
+        return eastAction("SAVE THE ANIMAL", () => operation());
       break;
     case 2:
       if (nearPoint(228, -92))
-        return eastAction("PULIHKAN LOG", () => incident());
+        return eastAction("RESTORE LOG", () => incident());
       break;
     case 3:
-      if (nearPoint(201, -141)) return eastAction("BACA SAYAP", () => prism());
+      if (nearPoint(201, -141)) return eastAction("READ THE WINGS", () => prism());
       break;
     case 4:
       if (!f.play && nearPoint(228, -130))
-        return eastAction("MULAI PERMAINAN", () => {
+        return eastAction("START GAME", () => {
           f.play = true;
           f.start = time;
           f.last = { x: p.x, z: p.z };
           grace = 20;
           dogTimer = ambush = 0;
-          notify("Hijau jalan. Merah diam. Sentuh boneka di ujung jalur.", 3);
+          notify("Move on green. Freeze on red. Touch the doll at the end of the lane.", 3);
         });
       if (f.play && nearPoint(228, -147))
-        return eastAction("SENTUH BONEKA", () => frontierWin(4));
+        return eastAction("TOUCH DOLL", () => frontierWin(4));
       break;
     case 5:
-      if (nearPoint(133, -91)) return eastAction("ATUR SUHU", () => furnace());
+      if (nearPoint(133, -91)) return eastAction("SET TEMPERATURE", () => furnace());
       break;
     case 6:
       for (let [i, b] of f.camp.entries())
         if (distance(p, b) < 3.35)
-          return eastAction("BUNYIKAN LONCENG", () => eastBell(i));
+          return eastAction("RING BELL", () => eastBell(i));
       break;
     case 7:
-      if (nearPoint(193, -92)) return eastAction("NAIK KE TEROPONG", openScope);
+      if (nearPoint(193, -92)) return eastAction("CLIMB TO SCOPE", openScope);
       break;
     case 8:
       for (let j = 0; j < 3; j++)
         if (!state.rooms.includes(j) && nearPoint(127, -57 + j * 9.7, 3.9))
-          return eastAction("PERIKSA KAMAR " + (16 + j), () => {
+          return eastAction("CHECK ROOM " + (16 + j), () => {
             state.rooms.push(j);
             animateHand();
             sfx("click");
             notify(
-              "Kamar " +
+              "Room " +
                 (16 + j) +
                 " · " +
-                ["Kunci", "Peluit", "Kalung"][j] +
+                ["Key", "Whistle", "Necklace"][j] +
                 ". " +
                 (state.rooms.length === 3
-                  ? "Buka buku tamu di tengah."
-                  : "Periksa dua kamar lain."),
+                  ? "Open the guest book in the middle."
+                  : "Check the other two rooms."),
               4,
             );
             saveShift(true);
           });
       if (nearPoint(135, -47))
-        return eastAction("BUKU TAMU", () =>
+        return eastAction("GUEST BOOK", () =>
           state.rooms.length < 3
-            ? notify("Periksa ketiga tempat tidur di sisi barat asrama.")
+            ? notify("Check all three beds on the west side of the dormitory.")
             : identify(8),
         );
       break;
     case 9:
       if (f.perimeter && nearPoint(225, -43))
-        return eastAction("IDENTIFIKASI", () => identify(9));
+        return eastAction("IDENTIFY", () => identify(9));
   }
   return null;
 }
@@ -1259,16 +1259,16 @@ function frontierTick(dt) {
         a.task +
           " · " +
           [
-            "Pompa di utara kolam.",
-            "Periksa meja bedah.",
-            "Periksa terminal di bawah tanah.",
-            "Ingat urutan di bawah cahaya kubah.",
-            "Mulai di garis selatan.",
-            "Gunakan panel di depan tungku.",
-            "Sekolah → Pasar → Dermaga.",
-            "Naiki menara untuk membidik.",
-            "Periksa ketiga kamar di barat.",
-            "Periksa terminal identitas.",
+            "The pump is north of the pool.",
+            "Check the operating table.",
+            "Check the underground terminal.",
+            "Memorize the sequence under the dome lights.",
+            "Start at the south line.",
+            "Use the panel in front of the furnace.",
+            "School → Market → Dock.",
+            "Climb the tower to aim.",
+            "Check the three rooms to the west.",
+            "Check the identity terminal.",
           ][a.id],
         3.4,
       );
@@ -1284,24 +1284,24 @@ function frontierTick(dt) {
     grace = Math.max(2, grace);
     if (a?.id !== 4 || death || Math.abs(p.x - 228) > 4.6) {
       f.play = false;
-      notify("Tetap di dalam jalur. Kembali ke garis awal.");
+      notify("Stay in the lane. Return to the start line.");
     } else if (phase > 2.4 && distance(p, f.last) > 0.003) {
       f.play = false;
       fright(6, 0.55);
-      notify("Dia melihatmu. Ulangi dari garis awal.", 4);
+      notify("It saw you. Return to the start line.", 4);
     }
     f.last.x = p.x;
     f.last.z = p.z;
     if (f.play)
       $("hint").textContent =
-        (red ? "MERAH · DIAM" : phase > 1.7 ? "BERHENTI" : "HIJAU · JALAN") +
+        (red ? "RED · FREEZE" : phase > 1.7 ? "STOP" : "GREEN · GO") +
         " · " +
         Math.ceil(Math.hypot(p.x - 228, p.z + 147)) +
         " m";
   }
   const prompt = eastPrompt();
   if (prompt)
-    $("hint").textContent = (mobile ? "AKSI · " : "[ E ] ") + prompt.name;
+    $("hint").textContent = (mobile ? "USE · " : "[ E ] ") + prompt.name;
   else if (a && !finished && !f.play) {
     const [target, label] = frontierGoal(a.id);
     $("hint").textContent =

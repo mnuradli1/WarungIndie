@@ -82,7 +82,7 @@ function fuelLabel(drum) {
       c.fillStyle = "#ffefc7";
       c.textAlign = "center";
       c.font = "900 127px Arial";
-      c.fillText("BBM", 342, 168, 260);
+      c.fillText("FUEL", 342, 168, 260);
       c.restore();
     }
     for (let j = 0; j < 1200; j++) {
@@ -337,7 +337,7 @@ function fuelDamage(f, blastNow) {
     const combo = f.combo;
     if (combo.kills < 3 && combo.kills + kills >= 3) {
       g.decoyCD = 0;
-      note("Tiga tumbang · umpan siap lagi", 2.3);
+      note("Triple kill · lure ready", 2.3);
     }
     combo.kills += kills;
   }
@@ -553,14 +553,14 @@ function fuelHUD() {
     const f = aimedFuel();
     if (f) {
       warning = delta(f.x, f.z) < (f.drum ? 5.3 : 6.2);
-      msg = warning ? "BBM · TERLALU DEKAT" : f.drum ? "DRUM BBM" : "TANGKI · ALARM";
+      msg = warning ? "FUEL · TOO CLOSE" : f.drum ? "FUEL DRUM" : "TANK · ALARM";
     }
   }
   for (const f of liveFuel) {
     const d = delta(f.x, f.z);
     if (f.fuse > 0 && d < 19) {
       warning = d < (f.drum ? 5.3 : 6.2);
-      msg = (warning ? "MENJAUH!" : "LEDAKAN") + " · " + f.fuse.toFixed(1) + " dtk";
+      msg = (warning ? "GET BACK!" : "BLAST") + " · " + f.fuse.toFixed(1) + "s";
       if (warning) break;
     } else if (
       f.burn &&
@@ -569,7 +569,7 @@ function fuelHUD() {
       fuelClear(f.x, f.z, 0.23, g.x, g.z, g.y + 0.23, f.wall)
     ) {
       warning = true;
-      msg = "KELUAR DARI API";
+      msg = "GET OUT OF THE FIRE";
       break;
     }
   }

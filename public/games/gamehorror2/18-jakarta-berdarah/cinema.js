@@ -75,37 +75,37 @@ function filmFrame(dt) {
     r.shot = shot;
     r.waitTime = 0;
     const intro = [
-      ["02.17 WIB   /   MONAS", "Tujuh menit sejak jaringan telepon Jakarta mati."],
-      ["KANAL DARURAT   /   93 FM", "SARI   “Mas, kalau dengar aku, jangan jawab pakai suara.”"],
-      ["SUDIRMAN   /   KANAL 01", "RAKA   “Dua ketuk. Adikku masih hidup.”"],
+      ["02.17 WIB   /   MONAS", "Seven minutes since Jakarta's phone network went dark."],
+      ["EMERGENCY CHANNEL   /   93 FM", "SARI   “Raka, if you can hear me, don't answer out loud.”"],
+      ["SUDIRMAN   /   CHANNEL 01", "RAKA   “Two knocks. My sister's alive.”"],
     ];
     const finale = [
       [
-        "MONAS   /   TITIK JEMPUT",
+        "MONAS   /   PICKUP ZONE",
         g.convoy
-          ? "PILOT   “Ambulans masuk. Hitung penumpang.”"
-          : "PILOT   “Pintu ditutup. Serum aman.”",
+          ? "PILOT   “Ambulance coming in. Count the passengers.”"
+          : "PILOT   “Doors closed. The serum's secure.”",
       ],
       [
-        "KANAL DARURAT   /   93 FM",
+        "EMERGENCY CHANNEL   /   93 FM",
         g.field.dual
-          ? "MIRA   “Tujuh denyut stabil. Sampelnya masih dingin.”"
+          ? "MIRA   “Seven steady pulses. The sample's still cold.”"
           : g.convoy
-            ? "SARI   “Dimas, dengarkan. Ada yang mengetuk dari luar.”"
-            : "Dimas masih menunggu jawaban.",
+            ? "SARI   “Dimas, listen. Someone's knocking on the outside.”"
+            : "Dimas is still waiting for an answer.",
       ],
       [
-        "JAKARTA   /   MENJELANG FAJAR",
+        "JAKARTA   /   BEFORE DAWN",
         g.field.dual
-          ? "RAKA   “Kami masih mendengar kalian.”"
+          ? "RAKA   “We can still hear you.”"
           : g.convoy
-            ? "Dua ketuk lagi. Kali ini dari bawah lantai heli."
-            : "Di radio, hanya hujan.",
+            ? "Two more knocks. This time from under the helicopter floor."
+            : "On the radio, just rain.",
       ],
     ];
     if (end && fourthSignal()) {
-      finale[1] = ["KANAL DARURAT   /   93 FM", "DINI   “Putar mundur. Itu bunyi pintu kereta.”"];
-      finale[2] = ["JAKARTA   /   MENJELANG FAJAR", "SARI   “Dimas, jangan naik. Kami turun.”"];
+      finale[1] = ["EMERGENCY CHANNEL   /   93 FM", "DINI   “Play it backwards. That's a train door closing.”"];
+      finale[2] = ["JAKARTA   /   BEFORE DAWN", "SARI   “Dimas, don't get on. We're coming down.”"];
     }
     const line = (end ? finale : intro)[shot];
     setText("slate", line[0]);

@@ -2,19 +2,19 @@
 const trials = {
   horde: [
     "Horde",
-    "Bertahan di sekitar posko. Tiap gelombang makin ramai. Tumbangkan pemburu setiap gelombang ketiga. Pasokan tiba saat jeda.",
+    "Defend Safe Camp against growing waves. A Hunter joins every third wave. Restock between waves.",
   ],
   extraction: [
-    "Ekstraksi",
-    "Ambil tiga sampel wabah di minimarket, rumah sakit dan stasiun MRT. Kembali ke titik jemput dan jaga selama 10 detik. Helikopter pergi setelah 9 menit.",
+    "Extraction",
+    "Collect samples from the convenience store, hospital and MRT station. Return to the pickup zone and hold it for 10 seconds. The helicopter leaves in 9 minutes.",
   ],
   nightmare: [
     "Nightmare",
-    "Cerita lengkap dalam satu nyawa. Infeksi lebih cepat, peluru dan bahan langka. Mati berarti ulang dari awal.",
+    "One life for the entire story. Infection spreads faster. Ammo and supplies are scarce. Die and you start over.",
   ],
   roam: [
-    "Jelajah bebas",
-    "Jelajahi kota, kawal warga, uji senjata dan tandai lokasi di peta. Tak ada batas waktu.",
+    "Free Roam",
+    "Explore Jakarta, escort civilians and try every weapon. Mark a spot on the map and take your time.",
   ],
 };
 function arcadeMode() {
@@ -23,8 +23,8 @@ function arcadeMode() {
 function chooseTrial() {
   dialog(
     "modes",
-    "Pilih tantangan",
-    "Checkpoint cerita tetap aman",
+    "Choose a Challenge",
+    "Your story checkpoint is safe",
     '<div class="dossier">' +
       Object.entries(trials)
         .map(([id, [title, desc]]) => {
@@ -36,14 +36,14 @@ function chooseTrial() {
             (locked ? "disabled" : "") +
             "><span>" +
             (locked
-              ? "TAMATKAN CERITA DAHULU"
+              ? "FINISH THE STORY TO UNLOCK"
               : id === "horde"
-                ? "REKOR GELOMBANG  " + (read("wave") || 0)
+                ? "BEST WAVE  " + (read("wave") || 0)
                 : id === "extraction"
-                  ? "09:00  /  TIGA SAMPEL"
+                  ? "09:00  /  THREE SAMPLES"
                   : id === "nightmare"
                     ? "PERMADEATH"
-                    : "SELURUH SENJATA") +
+                    : "ALL WEAPONS") +
             "</span>" +
             title +
             "<small>" +
@@ -53,7 +53,7 @@ function chooseTrial() {
         })
         .join("") +
       "</div>",
-    [["Kembali", back]],
+    [["Back", back]],
   );
   for (const b of $("panel").querySelectorAll("[data-trial]"))
     b.onclick = () => startGame(null, b.dataset.trial === "nightmare", b.dataset.trial);
@@ -70,7 +70,7 @@ function startArcade() {
     pack: 0,
     hold: 0,
     out: false,
-    post: { x: g.x, z: g.z, name: g.runMode === "horde" ? "Posko" : "Titik jemput" },
+    post: { x: g.x, z: g.z, name: g.runMode === "horde" ? "Safe Camp" : "Pickup Zone" },
     sites: ["mini", "rs", "mrt"].map((key) => districtSites.find((d) => d.key === key)),
   });
   if (g.runMode === "roam") {
@@ -104,9 +104,9 @@ function arcadeInfo() {
     "Jakarta  /  " + clockTime(g.time),
     "<p>" + text + "</p><p>" + arcadeOrder() + "</p>",
     [
-      ["Lanjutkan", resumeGame],
-      ["Tas lapangan", openBag],
-      ["Peta", () => pauseGame(true)],
+      ["Resume", resumeGame],
+      ["Field Bag", openBag],
+      ["Map", () => pauseGame(true)],
     ],
   );
 }
@@ -114,26 +114,26 @@ function arcadeOrder() {
   const a = g.trial;
   if (g.runMode === "extraction")
     return a.pack === 3
-      ? "Pertahankan titik · " + Math.ceil(10 - a.hold) + " dtk"
-      : "Masuk ke tengah · sampel " + (a.pack + 1) + "/3";
+      ? "Hold the zone · " + Math.ceil(10 - a.hold) + " s"
+      : "Reach the center · sample " + (a.pack + 1) + "/3";
   if (g.runMode === "horde")
     return delta(a.post.x, a.post.z) > 28
-      ? "Kembali ke posko · " + Math.ceil(9 - a.out) + " dtk"
+      ? "Return to camp · " + Math.ceil(9 - a.out) + " s"
       : a.rest > 0
-        ? "Gelombang berikut · " + Math.ceil(a.rest) + " dtk"
-        : "Musuh tersisa · " + (a.left + enemies.filter((e) => !e.dead).length);
-  return sideGoal() ? sideTask(sideGoal()) : "Tandai lokasi di peta";
+        ? "Next wave · " + Math.ceil(a.rest) + " s"
+        : "Enemies left · " + (a.left + enemies.filter((e) => !e.dead).length);
+  return sideGoal() ? sideTask(sideGoal()) : "Pin a location on the map";
 }
 function arcadeHUD(dest, d) {
   const name =
     g.runMode === "horde"
-      ? "Gelombang " + Math.max(1, g.trial.wave)
+      ? "Wave " + Math.max(1, g.trial.wave)
       : g.runMode === "roam"
-        ? "Jelajah"
+        ? "Free Roam"
         : clockTime(Math.max(0, 540 - g.time));
   setText(
     "district",
-    name + "  ·  " + (dest.name || dest.room || "Posko") + "  " + Math.round(d) + " m",
+    name + "  ·  " + (dest.name || dest.room || "Safe Camp") + "  " + Math.round(d) + " m",
   );
   setText("task", arcadeOrder());
   $("mission").classList.add("secondary");
@@ -156,7 +156,7 @@ function arcadeTick(dt) {
       plotRoute();
       g.spawn = 0;
       play("radiofx", 0.6);
-      note("Sampel " + a.pack + "/3 · ke " + arcadeTarget().name, 3);
+      note("Sample " + a.pack + "/3 · Head to " + arcadeTarget().name, 3);
       for (let i = 0; i < a.pack; i++) spawn(true, 1);
     }
     return;
@@ -168,7 +168,7 @@ function arcadeTick(dt) {
     if (a.rest > 0) return;
     a.wave++;
     a.left = 4 + 3 * a.wave;
-    note("Gelombang " + a.wave, 2);
+    note("Wave " + a.wave, 2);
     a.delay = 0;
     a.hunter = a.wave % 3 === 0;
     callout(a.hunter ? "surge" : a.wave % 2 ? "wave" : "rear", 6);
@@ -180,7 +180,7 @@ function arcadeTick(dt) {
       if (a.hunter) {
         a.hunter = false;
         terrorAlter(enemies.at(-1), "pemburu");
-        note("Pemburu masuk!", 1.8);
+        note("Hunter incoming!", 1.8);
       } else if (a.left % 4 === 0)
         terrorAlter(
           enemies.at(-1),
@@ -198,7 +198,7 @@ function arcadeTick(dt) {
     addSupply(3);
     g.med = Math.min(5, g.med + 1);
     callout("clear", 5);
-    note("Area bersih · suplai tiba", 2);
+    note("Area clear · Supplies delivered", 2);
   }
 }
 function finishArcade(won) {
@@ -208,20 +208,20 @@ function finishArcade(won) {
   const m = g.runMode;
   const detail =
     m === "horde"
-      ? "Gelombang " + g.trial.wave + " · rekor tuntas " + (read("wave") || 0)
+      ? "Wave " + g.trial.wave + " · Best wave cleared " + (read("wave") || 0)
       : m === "extraction"
-        ? g.trial.pack + "/3 sampel · " + (won ? "Sampel aman di udara." : "Evakuasi gagal.")
+        ? g.trial.pack + "/3 samples · " + (won ? "Samples secure. Helicopter airborne." : "Extraction failed.")
         : m === "nightmare"
-          ? "Sinyal putus di misi " + (g.stage + 1) + ". Satu nyawa."
-          : "Perjalanan berakhir.";
+          ? "Signal lost in mission " + (g.stage + 1) + ". No lives left."
+          : "Your run has ended.";
   dialog(
     "end",
     trials[m][0],
-    won ? "Sampai di pangkalan" : "Radio hening",
-    "<p>" + detail + "</p><p>" + clockTime(g.time) + " · " + g.kills + " eliminasi</p>",
+    won ? "Back at Base" : "Radio Silence",
+    "<p>" + detail + "</p><p>" + clockTime(g.time) + " · " + g.kills + (g.kills === 1 ? " kill" : " kills") + "</p>",
     [
-      ["Coba lagi", () => startGame(null, m === "nightmare", m)],
-      ["Menu utama", home],
+      ["Try Again", () => startGame(null, m === "nightmare", m)],
+      ["Main Menu", home],
     ],
     false,
   );

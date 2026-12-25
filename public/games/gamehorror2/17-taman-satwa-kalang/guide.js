@@ -7,63 +7,44 @@ function guidedPen(remaining) {
 }
 function guideAction(goal, label) {
   const q = run.route,
-    en = config.lang === "en",
-    use = mobile ? (en ? "ACT" : "AKSI") : "E";
-  const say = (id, eng) => (en ? eng : id);
-  if (run.pin === "silver" && !bossActive()) return "Hadap cermin";
-  if (run.pin === "trace9" && !bossActive()) return "Ambil bekal";
+    use = mobile ? "USE" : "E";
+  if (run.pin === "silver" && !bossActive()) return "Face the mirror";
+  if (run.pin === "trace9" && !bossActive()) return "Take supplies";
   if (run.pin === "signal" && !bossActive()) return signalAction();
   if (bossActive())
-    return broadcast.armed
-      ? say("UV ke mata putih", "UV at white eyes")
-      : say("Aktifkan cincin", "Activate ring");
+    return broadcast.armed ? "Aim UV at white eyes" : "Activate ring";
   if (q?.mode === "campaign" && missionStop() === goal) {
     const i = q.chapter,
       j = q.step;
     return (
       {
-        0: [
-          say("Ambil dua karcis", "Take both tickets"),
-          say("Temui Ratri", "Meet Ratri"),
-          say("Tekan bel merah", "Ring the red bell"),
-        ],
-        2: [
-          say("Ambil ransum", "Take feed"),
-          say("Bawa ransum", "Deliver feed"),
-        ],
-        3: [
-          say("Ambil gelang 1/2", "Take band 1/2"),
-          say("Ambil gelang 2/2", "Take band 2/2"),
-        ],
-        5: Array(3).fill(say("Pulihkan daya", "Restore power")),
-        8: Array(2).fill(say("Satukan karcis", "Join tickets")),
+        0: ["Take both tickets", "Meet Ratri", "Ring the red bell"],
+        2: ["Take feed", "Deliver feed"],
+        3: ["Take band 1/2", "Take band 2/2"],
+        5: Array(3).fill("Restore power"),
+        8: Array(2).fill("Join tickets"),
       }[i]?.[j] || label
     );
   }
-  if (goal === keyDesk) return say("Ambil kartu keluar", "Take exit pass");
-  if (goal === exit) return say("Pilih akhir shift", "Choose ending");
-  if (label.startsWith("Pintu ") && label !== "Pintu lab")
-    return say("Masuk pintu hijau", "Enter green gate");
+  if (goal === keyDesk) return "Take exit pass";
+  if (goal === exit) return "Choose ending";
+  if (label.startsWith("Gate to "))
+    return "Enter green gate";
   if (label === "Terminal")
     return enclosure?.freeze > 0 || distance(p, goal) < 3.2
-      ? say("Pecahkan puzzle", "Solve puzzle")
-      : say("UV lalu ke terminal", "UV then terminal");
-  if (label.startsWith("Foto"))
-    return say("Bidik lalu FOTO", "Aim and photograph");
-  if (keeperTapes.includes(goal))
-    return say("Ambil pita", "Take tape") + " · " + goal.title;
-  if (label === "Kunci lab")
-    return say("Cari di rumah dinas", "Search staff house");
-  if (label === "Pintu lab") return say("Buka lab", "Unlock lab");
-  if (label === "Operator" || goal === keepers[0])
-    return say("Aktifkan pemancar", "Start transmitter");
-  if (label === "Relai")
-    return say("Aktifkan relai merah", "Activate red relay");
-  if (label === "Radio") return say("Masukkan kode foto", "Enter photo code");
-  if (label === "Depo") return say("Cari yang mengangguk", "Find who nods");
-  if (label === "Pompa") return say("Bilas saluran", "Flush pipes");
-  if (label === "Gerbang timur") return say("Lewati gerbang", "Cross gate");
-  return say("Periksa lokasi", "Inspect site") + " · " + use;
+      ? "Solve puzzle"
+      : "UV then terminal";
+  if (label.startsWith("Photo")) return "Aim and photograph";
+  if (keeperTapes.includes(goal)) return "Take tape" + " · " + goal.title;
+  if (label === "Lab key") return "Search the Ranger House";
+  if (label === "Lab entrance") return "Unlock lab";
+  if (label === "Operator" || goal === keepers[0]) return "Start transmitter";
+  if (label === "Relay") return "Activate red relay";
+  if (label === "Radio") return "Enter photo code";
+  if (label === "Depot") return "Find the one who nods";
+  if (label === "Pump") return "Flush pipes";
+  if (label === "East gate") return "Cross gate";
+  return "Inspect site" + " · " + use;
 }
 function guideTask(fallback, dist) {
   if (
@@ -75,10 +56,9 @@ function guideTask(fallback, dist) {
   )
     return fallback;
   const [goal, label] = objective(),
-    q = run.route,
-    en = config.lang === "en";
+    q = run.route;
   const main = ["main", "route"].includes(run.pin);
-  let heading = main ? (en ? "MAIN" : "UTAMA") : en ? "TRACKED" : "PILIHAN";
+  let heading = main ? "MAIN" : "TRACKED";
   if (main && q?.mode === "campaign") {
     heading = chapterLabel(q.chapter);
     const n = nightStops[q.chapter].length;
@@ -100,11 +80,7 @@ function guideTask(fallback, dist) {
         " · " +
         q.targets.filter((i) => pens.get(i).done).length +
         "/3";
-    else
-      heading +=
-        (expedition ? (en ? " · PENS " : " · KANDANG ") : " · RELAI ") +
-        count() +
-        "/6";
+    else heading += (expedition ? " · PENS " : " · RELAYS ") + count() + "/6";
   }
   return "<b>" + heading + "</b><br>" + guideAction(goal, label);
 }
@@ -265,12 +241,12 @@ function guideTick() {
   const turn = next !== p && distance(next, goal) > 0.1;
   const aim = turn ? next : goal;
   const close = d < 2.85;
-  const key = mobile ? (config.lang === "en" ? "ACT" : "AKSI") : "E";
+  const key = mobile ? "USE" : "E";
   const caption =
     close &&
     !(run.pin === "signal" && run.dispatch?.stage === 1) &&
-    (!label.startsWith("Pintu ") || label === "Pintu lab") &&
-    !label.startsWith("Foto") &&
+    !label.startsWith("Gate to ") &&
+    !label.startsWith("Photo") &&
     !bossActive()
       ? "[" + key + "]"
       : bearing(aim);

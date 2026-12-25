@@ -142,11 +142,10 @@ const ambience = (() => {
     return item;
   }
   async function preview() {
-    const en = config.lang === "en",
-      btn = $("card").querySelector(".primary");
+    const btn = $("card").querySelector(".primary");
     if (!btn) return;
     if (muted) {
-      btn.textContent = en ? "MUTED · TURN OFF MUTE" : "NONAKTIFKAN HENING";
+      btn.textContent = "MUTED · TURN OFF MUTE";
       return;
     }
     if (!window.AudioContext) {
@@ -155,33 +154,31 @@ const ambience = (() => {
     }
     if (btn.dataset.testing) {
       halt();
-      btn.textContent = en ? "TEST 360°" : "UJI SUARA 360°";
+      btn.textContent = "TEST 360°";
       delete btn.dataset.testing;
       return;
     }
     const id = ++previewEpoch;
     btn.dataset.testing = "1";
-    btn.textContent = en ? "LOADING…" : "MEMUAT…";
+    btn.textContent = "LOADING…";
     begin();
     await ready;
     if (id !== previewEpoch || !btn.isConnected) return;
     const clip = sound("stalk", 0.45, null, 0.85, false, true);
     if (!clip) {
-      btn.textContent = en ? "AUDIO UNAVAILABLE" : "AUDIO GAGAL";
+      btn.textContent = "AUDIO UNAVAILABLE";
       delete btn.dataset.testing;
       halt();
       return;
     }
     const start = ctx.currentTime;
-    const labels = en
-      ? ["FRONT", "RIGHT", "BEHIND", "LEFT", "FRONT"]
-      : ["DEPAN", "KANAN", "BELAKANG", "KIRI", "DEPAN"];
+    const labels = ["FRONT", "RIGHT", "BEHIND", "LEFT", "FRONT"];
     function orbit() {
       if (previewEpoch !== id || !btn.isConnected) return;
       const dt = ctx.currentTime - start;
       if (dt > 4.75 || !live.has(clip)) {
         delete btn.dataset.testing;
-        btn.textContent = en ? "TEST 360°" : "UJI SUARA 360°";
+        btn.textContent = "TEST 360°";
         halt();
         return;
       }
@@ -262,7 +259,7 @@ const ambience = (() => {
             .then((buf) => {
               samples[name] = buf;
             })
-            .catch(() => console.warn("Gagal membuka " + name)),
+            .catch(() => console.warn("Failed to decode " + name)),
         );
       }
       ready = Promise.all(pending);
@@ -349,12 +346,12 @@ const ambience = (() => {
     if (!clip) return;
     smooth(
       clip.gain.gain,
-      vol * ({ hujan: 4.35, denyut: 1.88, jejak: 2.35 }[name] || 1),
-      name === "jejak" ? 0.031 : 0.21,
+      vol * ({ hujan: 4.35, denyut: 1.88 }[name] || 1),
+      0.21,
     );
     smooth(clip.src.playbackRate, rate);
   }
-  let bootStep = 0;
+  let stride = 0, lastFoot = -1, previous = -1, side = 1;
   function frame() {
     if (!ctx || mode !== "play") return;
     if (death || bossActive() || scare > 0) sequence = [];
@@ -376,7 +373,8 @@ const ambience = (() => {
             : 100;
     let danger = Math.max(0, 1 - dist / 24),
       pulse = Math.max(danger, 1 - stamina / 100),
-      moving = step !== lastStep;
+      distanceTravelled = Math.max(0, (step - lastStep) / 2.2),
+      moving = distanceTravelled > 0;
     lastStep = step;
     smooth(filter.frequency, hidden ? 620 : indoor ? 8900 : 11500, 0.16);
     const below = expansionY(p.x, p.z) + frontierY(p.x, p.z) < -1;
@@ -442,59 +440,34 @@ const ambience = (() => {
       }
     }
     bed("denyut", pulse * 0.59, 0.8 + pulse * 0.54);
-    const surface =
-      wet || below
-        ? "puddle"
-        : tile || indoor
-          ? "grate"
-          : grass
-            ? "leaves"
-            : p.z < -119
-              ? "mud"
-              : null;
-    if (step < bootStep) bootStep = 0;
-    if (
-      surface &&
-      moving &&
-      !inRide() &&
-      !hidden &&
-      !death &&
-      !hush &&
-      step - bootStep > 2.05
-    ) {
-      bootStep = step;
-      sound(
-        surface,
-        [0.34, 0.18, 0.075][field17.stance],
-        null,
-        between(0.93, 1.07),
-      );
+    // Integrate actual displacement. Pause or teleport without banking extra steps.
+    if (!moving || distanceTravelled > 1.5 || inRide() || hidden || death || hush) {
+      stride = 0;
+    } else {
+      const stance = field17.stance;
+      const running = !stance && playerSprinting;
+      const interval = running ? 2.36 : [2.04, 1.64, 1.13][stance];
+      if (!stride && time - lastFoot > 0.5) stride = 0.64;
+      stride += distanceTravelled / interval;
+      if (stride >= 1 && time - lastFoot > (running ? 0.23 : 0.34)) {
+        stride %= 1;
+        lastFoot = time;
+        const soft = wet || below || (!tile && !indoor && (grass || p.z < -119));
+        const count = soft ? 3 : 5;
+        previous = (previous + 1 + Math.floor(Math.random() * (count - 1))) % count;
+        side *= -1;
+        const volume = running ? 0.42 : [0.29, 0.15, 0.07][stance];
+        sound((soft ? "soil" : "sole") + previous,
+          volume * between(0.88, 1.05) * (line ? 0.62 : 1), null,
+          (running ? 1.06 : wet ? 0.89 : 1) + side * 0.024 + between(-0.03, 0.03));
+      }
     }
-    bed(
-      "jejak",
-      moving && !inRide() && !hidden && !death
-        ? (surface ? 0.095 : 0.41) * [1, 0.54, 0.21][field17.stance]
-        : 0,
-      field17.noise > 0.86
-        ? 1.58
-        : field17.stance
-          ? 0.7
-          : tile
-            ? 1.15
-            : grass
-              ? 0.88
-              : 1,
-    );
-    if (wet && moving && !tracks.splash)
-      tracks.splash = sound("hujan", 0, null, 1.6, true);
-    if (tracks.splash)
-      smooth(tracks.splash.gain.gain, wet && moving ? 0.82 : 0);
     if (
       field17.quiet > time + 14 ||
       (time > field17.alarm - 2.6 && time < field17.alarm)
     ) {
       if (tracks.hujan) smooth(tracks.hujan.gain.gain, 0.006, 0.04);
-      if (tracks.jejak) smooth(tracks.jejak.gain.gain, 0, 0.04);
+
     }
     if (
       !day &&
@@ -537,6 +510,9 @@ const ambience = (() => {
     frame,
     sound,
     reset() {
+      stride = 0;
+      lastFoot = -1;
+      lastStep = 0;
       sequence = [];
       radioUntil = 0;
       nextCage = nextGrowl = 0;

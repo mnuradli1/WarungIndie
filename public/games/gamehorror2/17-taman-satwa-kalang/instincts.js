@@ -171,9 +171,7 @@ const instincts = (() => {
       stun = 1.55;
       ambience.sound("stalk", 0.66, hunter, 0.7);
       notify(
-        config.lang === "en"
-          ? "The stag caught the hound. Move!"
-          : "Si Tanduk menerkam anjing itu. Lari!",
+        "The stag caught the hound. Move!",
         2.1,
       );
     }
@@ -211,8 +209,8 @@ const instincts = (() => {
       event.looked = true;
       mem.spotted++;
       logCreature(
-        "Penunggu Gerbang",
-        "Tanduk kering di ujung jalan. Hanya bergerak ketika luput dari pandangan.",
+        "The Gatekeeper",
+        "Dry antlers at the end of the road. It moves only when you look away.",
       );
     }
     // The figure advances only beyond the widest camera field and stops short of contact.

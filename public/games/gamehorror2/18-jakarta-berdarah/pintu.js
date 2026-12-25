@@ -164,10 +164,10 @@ function toggleGate(a) {
   if (kit().boards[a.b.id]) {
     delete kit().boards[a.b.id];
     play("clang", 0.49, 0.61);
-    return note("Barikade dilepas");
+    return note("Barricade removed");
   }
   if (movingGates.has(a)) return;
-  if (a.open && gateOccupied(a)) return note("Jalur pintu terhalang", 1);
+  if (a.open && gateOccupied(a)) return note("Doorway blocked", 1);
   a.open = !a.open;
   if (!a.open) refreshGate(a, false);
   movingGates.add(a);
@@ -212,7 +212,7 @@ function breakPane(a) {
   scatter(a.x, a.z, 30);
   if (!g.quiet && dist < 22) g.noise = Math.min(100, g.noise + 33);
   for (const e of enemies) if (!e.dead && e.sleep === 1 && delta(a.x, a.z, e) < 12) e.sleep = 0.99;
-  if (dist < 7) note("Kaca pecah · suara menarik kawanan", 1.25);
+  if (dist < 7) note("Glass shattered · the horde heard you", 1.25);
   const count = opt.calm ? 8 : mobile ? 23 : 39;
   for (let i = 0; i < count && chips.length < 64; i++) {
     chips.push({
@@ -379,13 +379,13 @@ function takeParcel(item) {
   const f = g.field;
   if (f.taken[item.key]) return;
   if (item.med) {
-    if (g.med >= 5) return note("Tas medis penuh", 1);
+    if (g.med >= 5) return note("Medkits full", 1);
     g.med++;
-    note("Obat +1  ·  " + g.med + "/5");
+    note("Medkit +1  ·  " + g.med + "/5");
   } else {
-    if (f.meals >= 2) return note("Bekal penuh · dipakai saat lelah", 1.4);
+    if (f.meals >= 2) return note("Rations full · auto-use when tired", 1.4);
     f.meals++;
-    note("Bekal " + f.meals + "/2 · otomatis saat lelah", 2);
+    note("Rations " + f.meals + "/2 · auto-use when tired", 2);
   }
   f.taken[item.key] = 1;
   addSupply();
@@ -399,7 +399,7 @@ function eatMeal() {
   g.hp = Math.min(100, g.hp + 15);
   g.exhausted = false;
   play("steps", 0.23, 1.3, false, 1.04, 0, 0.25);
-  note("Makan bekal · +50 stamina · +15 HP");
+  note("Ration · +50 stamina · +15 HP");
 }
 // Match the contextual action to the closest reachable object, on either side of a gate.
 function localAction() {
@@ -409,11 +409,11 @@ function localAction() {
     if (g.runMode !== "extraction" && g.runMode !== "horde")
       for (const n of neighbors) {
         if (n.b !== room || kit().lost[n.id] || g.field.saved[n.id] || n === escort) continue;
-        if (delta(n.x, n.z) < 2.52 && visibleFromHere(n)) return { label: "Ajak " + n.name, person: n };
+        if (delta(n.x, n.z) < 2.52 && visibleFromHere(n)) return { label: "Recruit " + n.name, person: n };
       }
     for (const item of stock) {
       if (item.b !== room || g.field.taken[item.key] || delta(item.x, item.z) > 2.48) continue;
-      if (visibleFromHere(item)) return { label: item.med ? "Ambil obat" : "Ambil bekal", item };
+      if (visibleFromHere(item)) return { label: item.med ? "Take medkit" : "Take rations", item };
     }
   }
   for (const a of gates) {
@@ -428,12 +428,12 @@ function localAction() {
     if (d > 0.01 && wallDist(g.x, g.z, x, z, d, 0, 1.48, null, a.wall) < d - 0.01) continue;
     return {
       label: a.glass
-        ? "Pecah kaca"
+        ? "Break glass"
         : kit().boards[a.b.id]
-          ? "Geser meja"
+          ? "Move table"
           : a.open
-            ? "Tutup pintu"
-            : "Buka pintu",
+            ? "Close door"
+            : "Open door",
       gate: a,
     };
   }

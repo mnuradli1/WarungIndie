@@ -2,11 +2,11 @@
 // Radio 03 is an optional case. A signal can never replace the real mission log.
 let practiceShift = false;
 Object.assign(badges, {
-  twinPhoto: ["Negatif ganda", "Kenali suara yang meminjam wajah."],
-  secondBreath: ["Pintu untuk dua", "Bawa dua penjaga pulang."],
+  twinPhoto: ["Double Negative", "Identify the voice behind a borrowed face."],
+  secondBreath: ["A Gate for Two", "Bring two keepers home."],
   oldBoots: [
-    "Satu langkah terlambat",
-    "Temukan bekas langkahmu dari malam sebelumnya.",
+    "One Step Too Late",
+    "Find your footprints from the night before.",
   ],
 });
 const signalClock = { x: -20, z: 60 },
@@ -17,18 +17,18 @@ function dispatchState() {
 }
 function signalGoal() {
   const a = dispatchState();
-  if (a.stage === 0) return [signalClock, "Jam loket"];
-  if (a.stage === 1) return [signalCamera, "Garis foto"];
-  if (a.stage === 2) return [signalCabin, "Pos rusa"];
+  if (a.stage === 0) return [signalClock, "Ticket booth clock"];
+  if (a.stage === 1) return [signalCamera, "Photo line"];
+  if (a.stage === 2) return [signalCabin, "Deer post"];
   run.pin = "main";
   return objective();
 }
 function signalAction() {
   return [
-    "Jawab radio",
-    "Potret si kembar",
-    "Pilih jalur aman",
-    "Kembali ke Buku",
+    "Answer the radio",
+    "Photograph the twins",
+    "Choose a safe route",
+    "Return to the Book",
   ][dispatchState().stage];
 }
 function signalTravel() {
@@ -39,38 +39,38 @@ function signalTravel() {
 function dispatchBook() {
   const a = dispatchState();
   const desc = [
-    "Frekuensi 03 menyala. Seorang penjaga loket memanggilmu dari jam besar di simpang selatan.",
-    "Dua orang memakai seragam Sari. Berdiri di garis foto, lalu bidik ke utara. Tiruan tidak pernah berkedip. Kamera menangkap matanya menyala.",
-    "Sari menemukan Damar. Mereka butuh orang untuk membuka jalur evakuasi dari pos rusa.",
+    "Frequency 03 is live. A ticket clerk is calling from the big clock at the south junction.",
+    "Two people are wearing Sari’s uniform. Stand on the photo line and aim north. The double never blinks. The camera will catch its eyes glowing.",
+    "Sari found Damar. They need someone at the deer post to open an escape route.",
     a.lost
-      ? "Seseorang mematikan radio. Ada suara langkah di seberang pintu."
+      ? "Someone switched off the radio. You hear footsteps on the other side of the door."
       : a.both
-        ? "Sari dan Damar sudah tiba di gerbang selatan."
-        : "Hanya Sari yang sampai di gerbang.",
+        ? "Sari and Damar made it to the south gate."
+        : "Only Sari reached the gate.",
   ];
   const options = [];
-  if (a.steps?.length) options.push(["PUTAR JEJAK TERAKHIR", playWalk]);
+  if (a.steps?.length) options.push(["REPLAY LAST TRAIL", playWalk]);
   if (a.unlocked && !a.lost && a.stage >= 2)
     options.push([
-      "LACAK CERMIN",
+      "TRACK MIRROR",
       () => {
         run.pin = "silver";
         resume();
       },
     ]);
-  if (a.stage < 3) options.push(["LACAK SINYAL", signalTravel]);
+  if (a.stage < 3) options.push(["TRACK SIGNAL", signalTravel]);
   if (a.cache)
     options.push([
-      "LACAK JEJAK LAMA",
+      "TRACK OLD TRAIL",
       () => {
         run.pin = "trace9";
         resume();
       },
     ]);
-  options.push(["KEMBALI", () => journal()]);
+  options.push(["BACK", () => journal()]);
   sheet(
-    "SALURAN 03  /  " + a.stage + " DARI 3",
-    "Jam yang mati",
+    "CHANNEL 03  /  " + a.stage + " OF 3",
+    "The Stopped Clock",
     "<p>" +
       desc[a.stage] +
       "</p>" +
@@ -78,7 +78,7 @@ function dispatchBook() {
         ? '<img style="max-width:100%;max-height:24vh" src="' + a.picture + '">'
         : "") +
       (a.cache
-        ? "<p>Tas dari shift sebelumnya masih ada. Ambil untuk memulihkan persediaan.</p>"
+        ? "<p>Your bag from the last shift is still there. Pick it up to recover supplies.</p>"
         : ""),
     options,
     () => journal(),
@@ -103,31 +103,31 @@ function dispatchAct() {
     run.bag.flares++;
     earn("oldBoots");
     saveShift(true);
-    notify("Tas lama · +1 suar dan daya senter");
+    notify("Old bag · +1 flare and flashlight charge");
     return true;
   }
   if (run.pin !== "signal") return false;
   if (a.stage === 0 && distance(p, signalClock) < 3) {
     sheet(
       "RADIO 03   /   SARI",
-      "Dua suara",
-      "<p>“Halo? Kamu bisa dengar saya?”</p><p>Dua suara menjawab bersamaan. Jam di atas loket berhenti. Ratri dulu selalu bilang, kalau ragu, lihat lewat kamera.</p>",
+      "Two voices",
+      "<p>“Is anyone there? Can you hear me?”</p><p>Two voices answer in unison. The clock above the ticket booth stops. Ratri always said, “When in doubt, look through the camera.”</p>",
       [
         [
-          "MINTA MEREKA DIAM",
+          "ASK THEM TO HOLD STILL",
           () => {
             signalSet(1);
-            notify("Ke garis foto. Hadap utara, bidik keduanya lalu FOTO.", 6);
+            notify("Go to the photo line. Face north, frame both figures and press PHOTO.", 6);
           },
         ],
         [
-          "TINGGALKAN LOKET",
+          "LEAVE THE BOOTH",
           () => {
             a.lost = true;
             signalSet(3);
           },
         ],
-        ["NANTI", resume],
+        ["LATER", resume],
       ],
     );
     ambience.speak("sCall", true);
@@ -136,39 +136,39 @@ function dispatchAct() {
   if (a.stage === 1 && distance(p, signalCamera) < 3) {
     yaw = 0;
     pitch = -0.055;
-    notify("Bidikan sejajar. Tekan FOTO.");
+    notify("Shot lined up. Press PHOTO.");
     return true;
   }
   if (a.stage === 2 && distance(p, signalCabin) < 3) {
     const free = run.route?.choices?.[0] === "korban";
     const both = () => {
-      if (!free && !run.bag.flares) return notify("Cari suar di peti.");
+      if (!free && !run.bag.flares) return notify("Look for a flare in a crate.");
       if (!free) run.bag.flares--;
       a.both = true;
       earn("secondBreath");
       signalSet(3);
-      notify("Dua peluit dari gerbang. Mereka selamat.");
+      notify("Two whistles from the gate. They made it.");
     };
     const options = [];
     if (free || run.bag.flares)
-      options.push([free ? "PANGGIL PETUGAS" : "PAKAI SATU SUAR", both]);
+      options.push([free ? "CALL FOR HELP" : "USE ONE FLARE", both]);
     options.push(
       [
-        "BUKA JALUR SARI",
+        "CLEAR SARI’S ROUTE",
         () => {
           signalSet(3);
-          notify("Sari lolos. Radio Damar masih menyala.");
+          notify("Sari got out. Damar’s radio is still on.");
         },
       ],
-      ["CARI BEKAL", resume],
+      ["FIND SUPPLIES", resume],
     );
     sheet(
-      "RADIO 03  /  EVAKUASI",
-      "Peluit kedua",
-      "<p>Sari menunggu di pagar. Damar terjebak di luar jalur lampu. " +
+      "RADIO 03  /  EVACUATION",
+      "The Second Whistle",
+      "<p>Sari waits by the fence. Damar is stranded beyond the lights. " +
         (free
-          ? "Petugas yang kautolong membawa lampu cadangan."
-          : "Satu suar bisa menuntun mereka berdua. Sisa suar " +
+          ? "The keeper you helped has a spare light."
+          : "One flare can guide them both. Flares left · " +
             run.bag.flares +
             ".") +
         "</p>",
@@ -195,7 +195,7 @@ function dispatchPhoto() {
   )
     return false;
   if (!alignedSignal()) {
-    notify("Dekati garis foto, hadap utara dan luruskan kamera.");
+    notify("Approach the photo line, face north and level the camera.");
     return true;
   }
   const img = document.createElement("canvas"),
@@ -231,27 +231,27 @@ function dispatchPhoto() {
       a.lost = true;
       signalSet(3);
       fright(0, 0.65);
-      notify("Yang keluar dari foto tidak berkedip.", 5);
+      notify("The one who stepped out of the photo never blinked.", 5);
       return;
     }
     a.unlocked = true;
     earn("twinPhoto");
     signalSet(2);
     notify(
-      "Sari asli · Buka jalur di pos rusa. Cermin di Buku → Radio 03 terbuka.",
+      "The real Sari · Open the route at the deer post. Mirror unlocked in Book → Radio 03.",
       6,
     );
   };
   sheet(
-    "FOTO TERAKHIR  /  01.57",
-    "Siapa yang kau percaya?",
+    "LAST PHOTO  /  01.57",
+    "Who do you trust?",
     '<img style="display:block;max-height:33vh;max-width:100%;margin:auto" src="' +
       a.picture +
-      '"><p>Dalam kilatan kamera, kau ingat Ratri memejamkan mata sambil tertawa. Hanya tiruan yang matanya menyala merah.</p>',
+      '"><p>In the flash, you remember Ratri closing her eyes as she laughed. Only the double’s eyes glow red.</p>',
     [
-      ["SARI KIRI", () => select(0)],
-      ["SARI KANAN", () => select(1)],
-      ["BIDIK ULANG", resume],
+      ["SARI ON THE LEFT", () => select(0)],
+      ["SARI ON THE RIGHT", () => select(1)],
+      ["AIM AGAIN", resume],
     ],
   );
   ambience.speak("sWait", true);
@@ -268,12 +268,12 @@ function dispatchEpilogue() {
   const a = run.dispatch;
   if (!a || a.stage !== 3) return "";
   return (
-    "<p><b>06.12 · Saluran 03</b><br>" +
+    "<p><b>06.12 · Channel 03</b><br>" +
     (a.lost
-      ? "Di buku tamu ada tanda tangan Sari, masih basah. Jam di atas loket mulai mundur."
+      ? "Sari’s signature is still wet in the guest book. The clock above the ticket booth starts running backward."
       : a.both
-        ? "Sari menyimpan dua tiket terakhir. Damar akhirnya memperbaiki jam itu. Kali ini jarumnya melewati pukul dua."
-        : "Sari duduk di anak tangga bus. Dari bangku kosong di sebelahnya terdengar peluit Damar.") +
+        ? "Sari keeps the last two tickets. Damar finally fixes the clock. This time, the hands move past two."
+        : "Sari sits on the bus steps. From the empty seat beside her comes the sound of Damar’s whistle.") +
     "</p>"
   );
 }
@@ -282,23 +282,23 @@ function dispatchTick(dt) {
   radioHaunt();
   if (mode !== "play") return;
   if (silverNear())
-    $("hint").textContent = (mobile ? "AKSI" : "[E]") + " · CERMIN 017";
+    $("hint").textContent = (mobile ? "ACT" : "[E]") + " · MIRROR 017";
   const a = dispatchState();
   if (a.cache && distance(p, a.cache) < 2.8)
-    $("hint").textContent = (mobile ? "AKSI" : "[E]") + " · TAS LAMA";
+    $("hint").textContent = (mobile ? "ACT" : "[E]") + " · OLD BAG";
   if (run.pin === "signal" && a.stage < 3) {
     const d = distance(p, signalGoal()[0]);
     if (d < 2.8)
       $("hint").textContent =
         a.stage === 1
           ? alignedSignal()
-            ? (mobile ? "FOTO" : "[F]") + " · AMBIL GAMBAR"
-            : (mobile ? "AKSI" : "E") + " · LURUSKAN KE UTARA"
-          : (mobile ? "AKSI" : "[E]") + " · " + signalAction();
+            ? (mobile ? "PHOTO" : "[F]") + " · TAKE PHOTO"
+            : (mobile ? "ACT" : "E") + " · FACE NORTH"
+          : (mobile ? "ACT" : "[E]") + " · " + signalAction();
     if (a.stage === 1 && d < 9 && !a.whispered) {
       a.whispered = true;
       ambience.speak("sHelp", true);
-      notify("Sari • Tolong… jangan pergi.");
+      notify("Sari • Please... don't leave me.");
     }
   } else if (
     !a.invited &&
@@ -312,7 +312,7 @@ function dispatchTick(dt) {
     !a.stage
   ) {
     a.invited = true;
-    notify("Sari • Halo? Kamu bisa dengar saya?   Buku → Radio 03", 6);
+    notify("Sari • Is anyone there? Can you hear me?   Book → Radio 03", 6);
     ambience.speak("sCall", true);
   }
 }
@@ -543,7 +543,7 @@ function chapterShelf() {
         const actions = [];
         if (data)
           actions.push([
-            "MAIN DARI BAB INI",
+            "PLAY FROM THIS CHAPTER",
             () => {
               fieldMode = "campaign";
               expedition = true;
@@ -555,20 +555,20 @@ function chapterShelf() {
           ]);
         actions.push(
           [
-            "PUTAR ADEGAN",
+            "REPLAY SCENE",
             () => {
               replayClip = true;
               beginFilm("chapter" + i);
             },
           ],
-          ["KEMBALI", chapterShelf],
+          ["BACK", chapterShelf],
         );
         sheet(
-          "ARSIP BAB",
+          "CHAPTER ARCHIVE",
           chapters[i][1],
           "<p>" +
             chapters[i][2] +
-            "</p><p>Latihan tidak mengganti progres slot. Foto lama hanya menyimpan kode kalung.</p>",
+            "</p><p>Practice leaves your save slot unchanged. Older photos retain only the collar code.</p>",
           actions,
           chapterShelf,
         );
@@ -576,29 +576,29 @@ function chapterShelf() {
     ]);
   }
   sheet(
-    "PROYEKTOR 17",
-    "Bab tersimpan",
-    "<p>Bab yang dicapai dalam versi ini dapat dimainkan ulang dari awal bab.</p>",
-    [...options, ["KEMBALI", galleryMenu]],
+    "PROJECTOR 17",
+    "Saved chapters",
+    "<p>You can replay any chapter reached in this version from the beginning.</p>",
+    [...options, ["BACK", galleryMenu]],
     galleryMenu,
   );
 }
 const bindActions = {
-  KeyW: "Maju",
-  KeyS: "Mundur",
-  KeyA: "Kiri",
-  KeyD: "Kanan",
-  KeyE: "Aksi",
-  KeyF: "Foto",
+  KeyW: "Forward",
+  KeyS: "Backward",
+  KeyA: "Left",
+  KeyD: "Right",
+  KeyE: "Action",
+  KeyF: "Photo",
   Space: "UV",
-  KeyJ: "Buku",
-  KeyM: "Peta",
-  KeyB: "Tas",
+  KeyJ: "Book",
+  KeyM: "Map",
+  KeyB: "Bag",
   KeyR: "Radio",
-  KeyL: "Senter",
-  KeyH: "Perban",
-  KeyX: "Suar",
-  KeyZ: "Merunduk",
+  KeyL: "Flashlight",
+  KeyH: "Bandage",
+  KeyX: "Flare",
+  KeyZ: "Crouch",
 };
 let binding = null;
 function boundCode(code) {
@@ -615,7 +615,7 @@ function bindingKey(e) {
   if (e.code !== "Escape") {
     if (!(e.code in bindActions)) {
       $("bindingPrompt").textContent =
-        "Pilih salah satu tombol dalam daftar. Esc untuk batal.";
+        "Choose a key from the list. Press Esc to cancel.";
       return true;
     }
     const map = config.bindings;
@@ -639,14 +639,14 @@ function controlDesk(inGame) {
       () => {
         binding = { action, key, inGame };
         $("bindingPrompt").textContent =
-          name + " · Tekan tombol pengganti. Esc untuk batal.";
+          name + " · Press a replacement key. Esc to cancel.";
       },
     ];
   });
   sheet(
     "INPUT  /  KEYBOARD",
-    "Kontrol",
-    '<p id="bindingPrompt">Pilih aksi lalu tekan tombol dari daftar untuk menukar fungsi. Petunjuk layar memakai tombol bawaan.</p><p>Gamepad · stik kiri jalan, kanan bidik, A aksi, RT UV, X foto, Y tas, RB buku.</p>',
+    "Controls",
+    '<p id="bindingPrompt">Choose an action, then press a listed key to swap bindings. On-screen prompts show the default keys.</p><p>Gamepad · Left stick to move, right stick to aim, A for action, RT for UV, X for photo, Y for bag, RB for book.</p>',
     [
       ...rows,
       [
@@ -657,7 +657,7 @@ function controlDesk(inGame) {
           controlDesk(inGame);
         },
       ],
-      ["KEMBALI", back],
+      ["BACK", back],
     ],
     back,
   );
@@ -695,8 +695,8 @@ function photoStudio() {
     cam.updateProjectionMatrix();
   }
   sheet(
-    "KAMERA 017",
-    "Mode foto",
+    "CAMERA 017",
+    "Photo mode",
     "<div id='proof9'></div>",
     [
       [
@@ -714,7 +714,7 @@ function photoStudio() {
         },
       ],
       [
-        "SIMPAN JPG",
+        "SAVE JPG",
         () => {
           const a = document.createElement("a");
           a.download = "Kalang-" + Date.now() + ".jpg";
@@ -722,7 +722,7 @@ function photoStudio() {
           a.click();
         },
       ],
-      ["KEMBALI", resume],
+      ["BACK", resume],
     ],
     resume,
   );
@@ -761,34 +761,34 @@ function radioHaunt() {
   sheet(
     "RADIO 03  /  01.57",
     "Ratri?",
-    "<p>“Dik? Kenapa kau belum pulang?”</p><p>Suara kakakmu menyuruhmu mematikan senter dan kembali ke loket sendirian. Di layar radio, jarum jam berputar mundur.</p>",
+    "<p>“Hey... why haven't you gone home yet?”</p><p>Your sister’s voice tells you to switch off your flashlight and return to the ticket booth alone. On the radio display, the clock hands spin backward.</p>",
     [
       [
-        "TANYA KODE",
+        "ASK FOR THE CODE",
         () => {
           a.answer = "code";
           run.bag.cell = 100;
           resume();
           earn("outOfTune");
           notify(
-            "Dua ketukan. Lalu tiga. Ratri tak pernah mengetuk tiga kali. Daya pulih.",
+            "Two knocks. Then three. Ratri never knocked three times. Power restored.",
             6,
           );
         },
       ],
       [
-        "IKUTI SUARA",
+        "FOLLOW THE VOICE",
         () => {
           a.answer = "follow";
           run.bag.lit = false;
           resume();
           fright(0, 0.55);
-          notify("Sari • Jangan ikuti dia! Nyalakan senter lewat Tas.", 6);
+          notify("Sari • Don’t follow her! Turn on your flashlight in the Bag.", 6);
         },
       ],
-      ["PUTUSKAN", resume],
+      ["DISCONNECT", resume],
     ],
   );
   ambience.speak("face", true);
 }
-badges.outOfTune = ["Ketukan ketiga", "Uji siapa yang menjawab panggilanmu."];
+badges.outOfTune = ["The Third Knock", "Test who answers your call."];

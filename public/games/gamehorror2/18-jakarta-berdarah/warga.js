@@ -3,33 +3,33 @@
 const neighbors = [
   {
     name: "Dini",
-    place: "Bengkel Sudirman",
+    place: "Sudirman Auto Repair",
     cx: -20,
     cz: 140,
     look: 2,
-    line: "Mas, aku Dini. Ada yang memanggil pakai suara Ibu. Aku ikuti Mas saja, ya?",
-    reply: "Aku sudah di tenda. Kalau ketemu Iwan di warteg, bilang dua kali ketuk itu aku.",
+    line: "Raka, I'm Dini. Someone was calling me in Mom's voice. Can I come with you?",
+    reply: "I'm at the tent now. If you find Iwan at the diner, tell him those two knocks were mine.",
   },
   {
     name: "Iwan",
-    place: "Warteg Tegal",
+    place: "Tegal Diner",
     cx: -20,
     cz: 180,
     look: 0,
-    line: "Tadinya aku mau jemput Dini. Ada yang mengetuk dari dalam kulkas. Tolong antar aku keluar.",
-    reply: "Nasi buat Ibu masih hangat. Aku titipkan satu bungkus di meja posko.",
+    line: "I came to pick up Dini. Then something knocked from inside the fridge. Please, get me out of here.",
+    reply: "Mom's rice is still warm. I left a portion for her on the table at camp.",
   },
   {
-    name: "Bu Yati",
-    place: "Apotek 24 Jam",
+    name: "Mrs. Yati",
+    place: "24h Pharmacy",
     cx: 60,
     cz: 140,
     look: 1,
-    line: "Saya ibunya Dini. HP saya di rumah, Mas. Kok saya dengar suara saya di radio?",
-    reply: "Saya sudah di posko, Nak. Radio di tenda masih memanggil nama saya.",
+    line: "I'm Dini's mother. My phone's back home, Raka. Why can I hear my own voice on the radio?",
+    reply: "I'm at camp now, dear. The radio in the tent keeps calling my name.",
   },
 ];
-const shelter = { x: 4, z: 150, name: "Posko Sudirman" };
+const shelter = { x: 4, z: 150, name: "Safe Camp 04" };
 let escort = null,
   tent,
   zoneRing;
@@ -54,7 +54,7 @@ function setupNeighbors() {
     }
     box(tent, 0xbe7724, s * 0.95, 3.18, 0, 2.21, 0.105, 4.72).rotation.z = -s * 0.392;
     box(tent, 0x173c3b, 0, 2.651, s * 2.16, 3.76, 0.63, 0.12);
-    sign(tent, "POSKO  •  04", 0, 2.65, s * 2.235, 3.59, 0.537, "#126152", "#fff7d9").rotation.y =
+    sign(tent, "SAFE CAMP 04", 0, 2.65, s * 2.235, 3.59, 0.537, "#126152", "#fff7d9").rotation.y =
       s < 0 ? PI : 0;
     box(tent, "!#a9fff0", 0, 2.29, s * 2.16, 2.14, 0.043, 0.08);
     box(tent, 0x134037, s * 1.799, 2.65, 0, 0.083, 0.49, 4.41);
@@ -124,7 +124,7 @@ function escortGoal() {
   return escort.fear || escort.wait ? escort : shelter;
 }
 function inviteNeighbor(n) {
-  if (escort) return note("Antar " + escort.name + " ke posko dulu", 2);
+  if (escort) return note("Escort " + escort.name + " to camp first", 2);
   if (g.field.saved[n.id]) return;
   n.peril = 0;
   escort = n;
@@ -132,7 +132,7 @@ function inviteNeighbor(n) {
   saveProgress(n.b);
   plotRoute();
   radio(n.name.toUpperCase() + " · " + n.line, 5.5);
-  note("Kawal ke lingkaran hijau di posko", 2.1);
+  note("Escort to the green circle at Safe Camp 04", 2.1);
 }
 function settleNeighbor(n) {
   Object.assign(n, {
@@ -155,21 +155,21 @@ function completeEscort(n) {
   const total = g.field.saved.filter(Boolean).length;
   radio(
     total === 3
-      ? "DINI · Kami bertiga di tenda, Mas. Tolong matikan radio itu. Ada suara keempat."
+      ? "DINI · All three of us are in the tent, Raka. Please turn off that radio. There's a fourth voice."
       : n.name.toUpperCase() + " · " + n.reply,
     6,
   );
   play("reload", 0.43, 1.22);
-  note("Warga aman " + total + "/3 · +1 komponen", 2.5);
+  note("Rescued " + total + "/3 · +1 part", 2.5);
 }
 function escortTask(dest) {
   const n = escort || trackedNeighbor();
   if (!n) return "";
-  if (!escort) return "Cari di " + n.place;
-  if (n.fear) return "Singkirkan zombie dekat " + n.name;
-  if (n.wait) return g.y > 1.45 ? "Turun ke jalan bersama " + n.name : "Kembali ke " + n.name;
-  if (n.arrive) return "Jaga posko · " + Math.ceil(3 - n.arrive) + " dtk";
-  return "Kawal " + n.name + " · " + Math.round(delta(n.x, n.z)) + " m";
+  if (!escort) return "Find at " + n.place;
+  if (n.fear) return "Clear zombies near " + n.name;
+  if (n.wait) return g.y > 1.45 ? "Get back to street level with " + n.name : "Return to " + n.name;
+  if (n.arrive) return "Defend camp · " + Math.ceil(3 - n.arrive) + "s";
+  return "Escort " + n.name + " · " + Math.round(delta(n.x, n.z)) + " m";
 }
 function pathClear(n, x, z) {
   const d = delta(x, z, n);
@@ -296,7 +296,7 @@ function neighborLog() {
   return neighbors
     .map((n) =>
       saved[n.id]
-        ? "<section><small>POSKO 04　/　" + n.name + "</small><p>" + n.reply + "</p></section>"
+        ? "<section><small>SAFE CAMP 04　/　" + n.name + "</small><p>" + n.reply + "</p></section>"
         : "",
     )
     .join("");
@@ -304,7 +304,7 @@ function neighborLog() {
 function neighborLeads() {
   return neighbors
     .map((n) => {
-      if (kit().lost[n.id]) return "<button disabled>" + n.name + " · Gugur</button>";
+      if (kit().lost[n.id]) return "<button disabled>" + n.name + " · Lost</button>";
       const done = g.field.saved[n.id],
         active = n === escort || n === trackedNeighbor();
       return (
@@ -314,11 +314,11 @@ function neighborLeads() {
         (done || (escort && n !== escort) ? "disabled" : "") +
         ' class="' +
         (active ? "active" : "") +
-        '"><span>WARGA　/　' +
+        '"><span>SURVIVOR　/　' +
         (done
-          ? "Aman"
+          ? "Safe"
           : n === escort
-            ? "Sedang dikawal"
+            ? "Escorting"
             : n.place + " · " + Math.round(delta(n.x, n.z)) + " m") +
         "</span>" +
         n.name +
@@ -326,8 +326,8 @@ function neighborLeads() {
         (done
           ? n.reply
           : n === escort
-            ? "Berjalanlah dekat dia. Jaga lingkaran posko selama tiga detik."
-            : "Cari tanda kuning di dalam toko. Antar ke Posko 04 untuk mendapat satu komponen.") +
+            ? "Stay close. Hold the camp circle for three seconds."
+            : "Find the yellow marker inside the shop. Escort them to Safe Camp 04 for one part.") +
         "</small></button>"
       );
     })

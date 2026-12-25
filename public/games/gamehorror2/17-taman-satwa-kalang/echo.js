@@ -5,23 +5,23 @@ const witnesses = [
   {
     x: -62,
     z: -125,
-    label: "Tiang listrik",
-    rule: "Diam dan bidik sampai penuh",
-    note: "“Mereka menyuruhku mencatat nama yang hilang. Aku cuma menemukan satu nama, ditulis berulang kali.”",
+    label: "Utility pole",
+    rule: "Hold still and aim until the bar fills",
+    note: "“They told me to write down the names of the missing. I found just one name, written over and over.”",
   },
   {
     x: -60,
     z: -60,
-    label: "Simpang Harimau",
-    rule: "Bidik saat matanya tertutup",
-    note: "“Penjaga 18 datang setiap malam membawa foto yang sama. Di belakangnya tertulis tanggal besok.”",
+    label: "Tiger junction",
+    rule: "Aim when its eyes are closed",
+    note: "“Keeper 18 brings the same photo every night. On the back is tomorrow’s date.”",
   },
   {
     x: 20,
     z: 20,
-    label: "Simpang Reptil",
-    rule: "Mundur sambil membidik",
-    note: "“Dik, dengar. Telepon itu menyimpan suaramu. Kalau kau menjawab lagi, giliranmu yang menunggu di seberang.”",
+    label: "Reptile junction",
+    rule: "Back away while aiming",
+    note: "“Listen. That phone remembers your voice. Answer again and you’ll be the one waiting on the other end.”",
   },
 ];
 let witness,
@@ -189,16 +189,16 @@ function echoFrame(dt, dx, dz) {
   $("focusbar").style.width = focusTime * 100 + "%";
   $("instruction").textContent = echoReady
     ? mobile
-      ? "FOTO SEKARANG"
-      : "[ F ] FOTO SEKARANG"
+      ? "TAKE PHOTO NOW"
+      : "[ F ] TAKE PHOTO NOW"
     : dist < 2
-      ? "Terlalu dekat · mundur"
+      ? "Too close · back up"
       : !aimed
-        ? bearing(w) + " Arahkan titik ke saksi"
-        : w.rule + (i === 1 ? (open ? " · BUKA" : " · TUTUP") : "");
+        ? bearing(w) + " Center the dot on the witness"
+        : w.rule + (i === 1 ? (open ? " · OPEN" : " · CLOSED") : "");
 }
 function captureWitness() {
-  if (!echoReady) return notify("Bidik saksi sampai garis fokus penuh.", 2);
+  if (!echoReady) return notify("Keep aiming at the witness until the focus bar fills.", 2);
   let i = nearEcho;
   run.traces.push(i);
   hideEcho();
@@ -209,18 +209,18 @@ function captureWitness() {
   cool = 0;
   if (run.traces.length === 3) {
     earn("negative");
-    notify("Negatif lengkap. Kembali ke telepon di ujung barat rel.", 6);
+    notify("All negatives collected. Return to the phone at the west end of the tracks.", 6);
   } else notify(witnesses[i].note, 6);
   saveShift(true);
 }
 function answerAgain() {
   sheet(
-    "02.00 / SALURAN 18",
-    "Suaramu di seberang",
-    "<p>“Aku tak bisa pulang sebelum ada yang menggantikan aku.”</p><p>Sambungkan rekaman ketiga saksi untuk membuka pilihan baru di gerbang. Suara di telepon akan mengikuti langkahmu.</p>",
+    "02.00 / CHANNEL 18",
+    "Your voice on the other end",
+    "<p>“I can’t go home until someone takes my place.”</p><p>Connect the three witness recordings to unlock a new choice at the gate. The voice on the phone will follow your footsteps.</p>",
     [
       [
-        "SAMBUNGKAN",
+        "CONNECT",
         () => {
           run.loop = true;
           run.pin = "main";
@@ -229,12 +229,12 @@ function answerAgain() {
           fright(6, 0.72);
           saveShift(true);
           notify(
-            "Saluran terbuka. Pilih siapa yang menjaga telepon di gerbang.",
+            "Channel open. Choose who takes phone duty at the gate.",
             6,
           );
         },
       ],
-      ["TUTUP TELEPON", resume],
+      ["HANG UP", resume],
     ],
   );
 }

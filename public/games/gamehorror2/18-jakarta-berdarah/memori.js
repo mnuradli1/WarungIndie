@@ -1,18 +1,18 @@
 "use strict";
 const lastSignal =
-  "Aku tutup mikrofon. Tiga orang di tenda ikut diam. Ketukan keempat masih terdengar. Dini memutar rekaman dari belakang. Bukan ketukan. Bunyi pintu gerbong menutup. Sari meraih radio. “Dimas, jangan naik. Kami turun.” Saat fajar, kami mengeluarkan tiga puluh satu orang dari peron. Di foto terakhir Dimas, aku menghitung tiga puluh dua bayangan.";
+  "I switch off my mic. All three people in the tent go quiet. The fourth knock keeps coming. Dini plays the recording backwards. It's not a knock. It's a train door closing. Sari grabs the radio. “Dimas, don't get on. We're coming down.” At dawn, we lead thirty-one people off the platform. In Dimas's last photo, I count thirty-two shadows.";
 const recovered = [
   [
-    "00:43 WIB · CCTV IGD",
-    "Di pintu ambulans, Sari menghitung enam pasien. Bayangannya baru bergerak dua detik setelah dia pergi.",
+    "00:43 WIB · ER security camera",
+    "At the ambulance door, Sari counts six patients. Her shadow doesn't move until two seconds after she's gone.",
   ],
   [
-    "01:09 WIB · Ponsel Dimas",
-    "Kak, aku di bawah loket. Ada dua Kak Sari. Yang satu manggil nama lengkapku. Yang asli selalu bilang Bungsu.",
+    "01:09 WIB · Dimas's phone",
+    "I'm under the ticket counter. There are two Saris. One calls me by my full name. The real one always calls me Little One.",
   ],
   [
-    "01:51 WIB · CCTV peron",
-    "Di kaca gerbong yang kosong, seseorang mengetuk. Sari menulis di embun kaca dari sisi seberang. JANGAN BALAS.",
+    "01:51 WIB · Platform camera",
+    "In the window of an empty carriage, someone knocks. Sari writes in the mist on the other side of the glass. DON'T ANSWER.",
   ],
 ];
 function fourthSignal() {
@@ -25,11 +25,11 @@ function memoryButtons(button) {
   let html = "";
   for (let i = 0; i < 3; i++) {
     if (total < 1 + i * 2) {
-      html += button("Arsip " + (i + 1), "Geledah " + (1 + i * 2) + " gedung", null, true);
+      html += button("Recording " + (i + 1), "Search " + (1 + i * 2) + " buildings", null, true);
       break;
     }
     if (i && !kit().records[i - 1]) break;
-    html += button(kit().records[i] ? "Putar ulang" : "Pulihkan data", recovered[i][0], () =>
+    html += button(kit().records[i] ? "Replay" : "Recover data", recovered[i][0], () =>
       playMemory(i),
     );
   }
@@ -37,10 +37,10 @@ function memoryButtons(button) {
 }
 function playMemory(i) {
   const choices = kit().records[i]
-    ? [["Kembali", () => openBag()]]
+    ? [["Back", () => openBag()]]
     : [
-        ["Diam dan dengarkan", () => reply("diam")],
-        ["Balas lewat radio", () => reply("balas")],
+        ["Stay silent and listen", () => reply("diam")],
+        ["Reply by radio", () => reply("balas")],
       ];
   function reply(ans) {
     kit().records[i] = ans;
@@ -57,17 +57,17 @@ function playMemory(i) {
     radio(
       ans === "diam"
         ? [
-            "RAKA · Ada suara pintu otomatis di belakangnya. Aku simpan salinannya.",
-            "RAKA · Bungsu. Ibu dulu juga memanggilku begitu.",
-            "SARI · Temukan kaset Ibu. Bawa ketiga saksi ke tenda dan siarkan di dua kanal.",
+            "RAKA · I heard an automatic door behind them. I've kept a copy.",
+            "RAKA · Little one. Mom used to call me that too.",
+            "SARI · Find Mom's tape. Bring all three witnesses to the tent and broadcast on both channels.",
           ][i]
-        : "POSKO · Kami dengar. Obat sudah dititipkan. Putuskan sambungan, ada yang mengikuti frekuensimu!",
+        : "CAMP · We hear you. We left some medicine for you. Cut the connection. Something's tracking your frequency!",
       6,
     );
   }
   dialog(
     "memory",
-    "Arsip " + (i + 1),
+    "Recording " + (i + 1),
     recovered[i][0],
     '<canvas width="480" height="190" id="memoryFilm"></canvas><p>' + recovered[i][1] + "</p>",
     choices,
@@ -101,7 +101,7 @@ function playMemory(i) {
       if (i === 2 && time > 4.5) {
         ctx.font = "italic 22px monospace";
         ctx.fillStyle = "#e0f3e5bf";
-        ctx.fillText("JANGAN BALAS".slice(0, Math.floor((time - 4.5) * 7)), 293, 144);
+        ctx.fillText("DON'T ANSWER".slice(0, Math.floor((time - 4.5) * 7)), 293, 144);
       }
     }
     if (time < 7) requestAnimationFrame(film);
@@ -212,7 +212,7 @@ function neighborDanger(n, dt, fear) {
   const choices = [];
   if (g.med)
     choices.push([
-      "Pakai 1 medis",
+      "Use 1 medkit",
       () => {
         g.med--;
         g.cover = 10;
@@ -221,7 +221,7 @@ function neighborDanger(n, dt, fear) {
     ]);
   choices.push(
     [
-      "Lindungi dengan tubuh · 25 HP",
+      "Shield them · 25 HP",
       () => {
         resumeGame();
         g.cover = 10;
@@ -230,7 +230,7 @@ function neighborDanger(n, dt, fear) {
       },
     ],
     [
-      "Tinggalkan " + n.name + " · permanen",
+      "Leave " + n.name + " · permanent",
       () => {
         kit().lost[n.id] = true;
         escort = null;
@@ -238,15 +238,15 @@ function neighborDanger(n, dt, fear) {
         saveProgress();
         plotRoute();
         resumeGame();
-        radio("POSKO · " + n.name + " gugur. Kami sudah tutup jalur itu.", 5);
+        radio("CAMP · " + n.name + " didn't make it. We've closed that route.", 5);
       },
     ],
   );
   dialog(
     "rescue",
-    "Terluka",
-    n.name + "  /  Evakuasi",
-    "<p>“Tolong. Aku nggak kuat lari lagi.”</p><p>Balut lukanya atau lindungi dia selama sepuluh detik. Jika ditinggalkan, dia tidak akan kembali.</p>",
+    "Wounded",
+    n.name + "  /  Rescue",
+    "<p>“Please. I can't run anymore.”</p><p>Bandage the wound or shield them for ten seconds. Leave them behind and they will be gone for good.</p>",
     choices,
     false,
   );

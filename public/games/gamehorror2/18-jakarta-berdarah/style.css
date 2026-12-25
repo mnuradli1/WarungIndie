@@ -993,6 +993,15 @@ meter::-webkit-meter-optimum-value {
 #rack .current {
   color: #ffba57;
 }
+@media (max-width: 360px) and (orientation: portrait) {
+  #panel #rack button {
+    gap: 9px;
+    height: auto;
+    min-height: 48px;
+    padding-block: 6px;
+    font-size: 17px;
+  }
+}
 @media (max-height: 430px) {
   #panel #rack {
     display: grid;
@@ -1872,6 +1881,45 @@ article:has(.storySheet) h2 {
   .leadLabel {
     grid-column: 1/-1;
     margin: 5px 0 0;
+  }
+}
+
+@media (orientation: portrait) and (max-height: 660px) {
+  article:has(.storySheet) {
+    padding: 14px 16px;
+  }
+  article:has(.storySheet) h2,
+  .storyText h3 {
+    margin: 4px 0;
+  }
+  .storySteps {
+    margin-bottom: 8px;
+  }
+  .storyText p {
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  .storyCols {
+    gap: 8px;
+  }
+  .nextStep,
+  .storyActions {
+    margin-top: 8px;
+  }
+  #plan {
+    height: 18vh;
+  }
+}
+@media (orientation: landscape) and (max-height: 355px) {
+  article:has(.storySheet) {
+    padding-block: 8px;
+  }
+  .storySteps {
+    margin: 6px 0;
+  }
+  .storyActions {
+    margin-top: 6px;
+    padding-top: 5px;
   }
 }
 

@@ -1,15 +1,15 @@
 "use strict";
 const kitRecipes = {
-  serum: ["Antivirus", 3],
-  cell: ["Baterai", 1],
+  serum: ["Antiviral", 3],
+  cell: ["Battery", 1],
   molotov: ["Molotov", 2],
-  trip: ["Ranjau", 2],
-  lure: ["Umpan", 1],
+  trip: ["Mine", 2],
+  lure: ["Lure", 1],
 };
 const handTools = [
   { ...blades[0] },
   {
-    name: "Golok",
+    name: "Machete",
     delay: 0.48,
     wind: 0.145,
     damage: 134,
@@ -20,7 +20,7 @@ const handTools = [
     targets: 3,
   },
   {
-    name: "Celurit",
+    name: "Sickle",
     delay: 0.39,
     wind: 0.129,
     damage: 119,
@@ -31,7 +31,7 @@ const handTools = [
     targets: 4,
   },
   {
-    name: "Linggis",
+    name: "Crowbar",
     delay: 0.64,
     wind: 0.22,
     damage: 189,
@@ -42,7 +42,7 @@ const handTools = [
     targets: 1,
   },
   {
-    name: "Bambu runcing",
+    name: "Bamboo Spear",
     delay: 0.52,
     wind: 0.16,
     damage: 132,
@@ -132,7 +132,7 @@ function changeTool(i) {
   Object.assign(blades[0], handTools[i]);
   weaponRoles[6] = i
     ? handTools[i].range + " m · " + handTools[i].cost + " stamina"
-    : "Tusuk cepat · gratis";
+    : "Quick stab · no stamina cost";
 }
 function addSupply(count = 1) {
   const s = kit().stash;
@@ -161,7 +161,7 @@ function damageBarricade(a, amount) {
   if ((b[id] -= amount) <= 0) {
     delete b[id];
     detailSound("splinter", 0.74);
-    note("Barikade jebol");
+    note("Barricade breached");
     play("clang", 0.67, 0.81);
   }
   return true;
@@ -171,17 +171,17 @@ function eyeLevel() {
 }
 function sneakSwitch() {
   g.sneak = !g.sneak;
-  note(g.sneak ? "Mengendap · elak untuk meluncur" : "Berdiri", 1.3);
+  note(g.sneak ? "Sneaking · dodge to slide" : "Standing", 1.3);
 }
 function toggleLight() {
   g.lamp = !g.lamp && kit().battery > 0;
-  note(g.lamp ? "Senter menyala" : kit().battery > 0 ? "Senter mati" : "Baterai habis · buka Tas");
+  note(g.lamp ? "Flashlight on" : kit().battery > 0 ? "Flashlight off" : "Battery dead · open Bag");
 }
 function exposure() {
   if (enemies.some((e) => !e.dead && delta(e.x, e.z) < 2.8 && Math.abs(e.floor - g.y) < 1.6)) {
     const k = kit();
     k.infection = Math.min(100, k.infection + (g.runMode === "nightmare" ? 18 : 9));
-    if (k.infection >= 70) note("Infeksi " + k.infection + "% · antivirus di Tas", 2);
+    if (k.infection >= 70) note("Infection " + k.infection + "% · use antiviral in Bag", 2);
   }
 }
 function meleePrompt() {
@@ -200,7 +200,7 @@ function meleePrompt() {
     const quiet = g.sneak && (e.sleep || Math.cos(e.yaw - a) < -0.28);
     if (!quiet && e.hp > e.max * 0.36 && !e.crippled) continue;
     return {
-      label: quiet ? "Habisi senyap" : "Habisi",
+      label: quiet ? "Silent takedown" : "Takedown",
       run() {
         g.edge = 0;
         g.fire = 0.58;
@@ -210,7 +210,7 @@ function meleePrompt() {
         g.punch = 1;
         strike(e, e.hp + 20, false, true, 6, 1.55);
         play("blade", 0.51, 0.8);
-        note(quiet ? "Senyap" : "Tumbang", 0.85);
+        note(quiet ? "Silent kill" : "Enemy down", 0.85);
       },
     };
   }
@@ -341,7 +341,7 @@ function kitHUD() {
   setText(
     "bag",
     (g.sneak ? "↓ " : "") +
-      (mobile ? "Tas" : "I · Tas") +
+      (mobile ? "Bag" : "I · Bag") +
       " " +
       (k.infection > 0 ? Math.ceil(k.infection) + "%" : !g.lamp ? "○" : Math.ceil(k.battery) + "⚡"),
   );
@@ -385,20 +385,20 @@ function openBag(msg = "") {
   function build(type, cost) {
     if (s.scrap < cost) return;
     const test = { ...s, scrap: s.scrap - cost, [type]: s[type] + 1 };
-    if (packLoad(test) > 8) return openBag("Tas penuh · pakai satu barang");
+    if (packLoad(test) > 8) return openBag("Bag full · use an item first");
     Object.assign(s, test);
-    keep(kitRecipes[type][0] + " siap");
+    keep(kitRecipes[type][0] + " ready");
   }
   let h = '<div class="kitGrid">';
-  h += button(g.sneak ? "Berdiri" : "Mengendap", "Z · elak untuk slide", playNow(sneakSwitch));
-  h += button("Tendang", "K · dorong musuh", playNow(bootKick));
+  h += button(g.sneak ? "Stand" : "Sneak", "Z · dodge to slide", playNow(sneakSwitch));
+  h += button("Kick", "K · push enemies back", playNow(bootKick));
   h += button(
-    g.lamp ? "Matikan senter" : "Nyalakan senter",
+    g.lamp ? "Turn light off" : "Turn light on",
     "U · " + Math.ceil(k.battery) + "%",
     playNow(toggleLight),
   );
   h += button(
-    "Inspeksi",
+    "Inspect",
     weapons[g.slot].name,
     playNow(() => {
       g.examine = 1.65;
@@ -408,13 +408,13 @@ function openBag(msg = "") {
   h += memoryButtons(button);
   if (a && !a.glass && !a.open && !k.boards[a.b.id])
     h += button(
-      "Ganjal pintu",
-      "Geser meja · 1 bahan",
+      "Barricade door",
+      "Move table · 1 scrap",
       () => {
         s.scrap--;
         k.boards[a.b.id] = 6;
         detailSound("board", 0.54);
-        keep("Barikade terpasang");
+        keep("Door barricaded");
       },
       !s.scrap,
     );
@@ -427,34 +427,34 @@ function openBag(msg = "") {
   ) {
     const upgrade = k.base === room.id;
     h += button(
-      upgrade ? "Tingkatkan markas" : k.base == null ? "Bangun markas" : "Pindah markas",
-      upgrade ? "Penawar otomatis · 4 bahan" : "Isi daya dan pulihkan HP · 3 bahan",
+      upgrade ? "Upgrade Safe Camp" : k.base == null ? "Build Safe Camp" : "Move Safe Camp",
+      upgrade ? "Auto-cure · 4 scrap" : "Recharge & heal · 3 scrap",
       () => {
         s.scrap -= upgrade ? 4 : 3;
         k.base = room.id;
         k.rank = upgrade ? 2 : 1;
-        keep("Markas siap di " + room.room);
+        keep("Safe Camp set up at " + room.room);
       },
       s.scrap < (upgrade ? 4 : 3),
     );
   }
-  h += "</div><h4>Perbekalan · " + s.scrap + ' bahan</h4><div class="kitGrid">';
+  h += "</div><h4>Supplies · " + s.scrap + ' scrap</h4><div class="kitGrid">';
   for (const [id, [title, cost]] of Object.entries(kitRecipes)) {
     h += button(
       title + " ×" + s[id],
       {
-        serum: "Bersihkan infeksi",
-        cell: "Isi penuh",
-        molotov: "Lempar ke depan",
-        trip: "Pasang di kaki",
-        lure: "Umpan tambahan",
+        serum: "Cure infection",
+        cell: "Fully recharge",
+        molotov: "Throw ahead",
+        trip: "Place at your feet",
+        lure: "Deploy a spare lure",
       }[id],
       () => useKit(id),
       !s[id],
     );
-    h += button("Rakit +1", cost + " bahan", () => build(id, cost), s.scrap < cost);
+    h += button("Craft +1", cost + " scrap", () => build(id, cost), s.scrap < cost);
   }
-  h += '</div><h4>Senjata tangan · slot 7</h4><div class="kitGrid">';
+  h += '</div><h4>Melee · slot 7</h4><div class="kitGrid">';
   handTools.forEach(
     (w, i) =>
       (h += button(
@@ -469,36 +469,36 @@ function openBag(msg = "") {
         }),
       )),
   );
-  h += "</div><h4>Modifikasi · " + weapons[g.slot].name + '</h4><div class="kitGrid">';
+  h += "</div><h4>Attachments · " + weapons[g.slot].name + '</h4><div class="kitGrid">';
   if (g.slot < 5) {
     for (const [id, label] of [
-      ["silencer", "Peredam"],
-      ["scope", "Optik"],
-      ["mag", "Magazen +50%"],
+      ["silencer", "Suppressor"],
+      ["scope", "Scope"],
+      ["mag", "Magazine +50%"],
     ]) {
       if (id === "scope" && g.slot === 4) continue;
       const i = g.slot;
       h += button(
         label,
-        equippedMod(id) ? "Terpasang" : "3 bahan",
+        equippedMod(id) ? "Equipped" : "3 scrap",
         () => {
           s.scrap -= 3;
           (k.mods[i] ??= {})[id] = true;
           if (id === "mag") weapons[i].size += Math.ceil(kitAmmo[i] * 0.5);
-          keep(label + " terpasang");
+          keep(label + " equipped");
         },
         s.scrap < 3 || equippedMod(id),
       );
     }
-  } else h += "Pilih senjata api 1–5.";
+  } else h += "Select a gun in slots 1–5.";
   h +=
-    "</div><p>Periksa gedung untuk bahan. Bangun markas di toko biasa. Ganjal pintu tertutup dari dekat. Infeksi 100% menguras HP.</p>";
+    "</div><p>Search buildings for scrap. Set up a Safe Camp in a regular shop. Stand near a closed door to barricade it. At 100% infection you lose HP.</p>";
   dialog(
     "bag",
-    "Tas lapangan",
-    packLoad(s) + "/8 slot  ·  Infeksi " + Math.ceil(k.infection) + "%  ·  " + s.scrap + " bahan",
-    '<div class="kitMsg">' + (msg || (insideBase() ? "Di markas · pemulihan aktif" : "")) + "</div>" + h,
-    [["Kembali", resumeGame]],
+    "Field Bag",
+    packLoad(s) + "/8 slots  ·  Infection " + Math.ceil(k.infection) + "%  ·  " + s.scrap + " scrap",
+    '<div class="kitMsg">' + (msg || (insideBase() ? "Safe Camp · recovering" : "")) + "</div>" + h,
+    [["Back", resumeGame]],
   );
   for (const b of $("panel").querySelectorAll("[data-kit]")) b.onclick = items[b.dataset.kit];
 }
@@ -507,21 +507,21 @@ function useKit(id) {
     s = k.stash;
   if (!s[id]) return;
   if (id === "cell") {
-    if (k.battery >= 100) return openBag("Baterai penuh");
+    if (k.battery >= 100) return openBag("Battery full");
     k.battery = 100;
     g.lamp = true;
   }
   if (id === "serum") {
-    if (!k.infection) return openBag("Tidak ada infeksi");
+    if (!k.infection) return openBag("No infection");
     k.infection = 0;
   }
   if (id === "trip" || id === "molotov") {
-    if (g.air || g.devices.length >= 6) return openBag("Butuh pijakan dan maksimal 6 perangkat aktif");
+    if (g.air || g.devices.length >= 6) return openBag("Stay grounded · 6 devices max");
     const trip = id === "trip",
       dx = -Math.sin(g.yaw),
       dz = -Math.cos(g.yaw),
       d = trip ? 0 : wallDist(g.x, g.z, dx, dz, 13, 0, g.y + 1.1) - 0.38;
-    if (!trip && d < 2) return openBag("Terlalu dekat dengan dinding");
+    if (!trip && d < 2) return openBag("Too close to a wall");
     const x = g.x + d * dx,
       z = g.z + d * dz;
     const y = surface(x, z, g.y + 0.2) || 0;
@@ -529,7 +529,7 @@ function useKit(id) {
     if (!trip) blast(x, z, 90, y);
   }
   if (id === "lure") {
-    if (g.decoy || g.knocks) return openBag("Tunggu umpan selesai");
+    if (g.decoy || g.knocks) return openBag("Wait for the lure to expire");
     const cd = g.decoyCD;
     g.decoyCD = 0;
     resumeGame();
@@ -545,5 +545,5 @@ function useKit(id) {
   const fx = { cell: "cell", trip: "mine", molotov: "bottle" }[id];
   if (fx && soundBank[fx] && opt.environ) detailSound(fx, 0.57);
   else play("reload", 0.44, 1.14);
-  note(kitRecipes[id][0] + " dipakai");
+  note(kitRecipes[id][0] + " used");
 }

@@ -18,7 +18,6 @@ let checkpoint = readLocal(shiftKey),
   playingShift = false;
 const config = Object.assign(
   {
-    lang: "id",
     view: "normal",
     lite: false,
     quiet: false,
@@ -31,6 +30,7 @@ const config = Object.assign(
     steady: matchMedia("(prefers-reduced-motion: reduce)").matches,
   },
   readLocal(settingsKey),
+  { lang: "en" },
 );
 if (
   !Array.isArray(checkpoint?.notes?.traces) ||
@@ -47,7 +47,7 @@ if (!Number.isInteger(config.grade) || config.grade < 0 || config.grade > 3)
   config.grade = config.lite ? 1 : 2;
 function applySettings() {
   document.documentElement.lang = config.lang;
-  window.refreshLanguage?.();
+
   window.kalangGrade = config.grade;
   config.lite = config.grade <= 1;
   rain.geometry.setDrawRange(0, [440, 930, 1900, 4200][config.grade]);
@@ -76,63 +76,49 @@ function applySettings() {
 function preferences(inGame) {
   const back = inGame ? resume : home;
   let entries = [
-    ["lang", "Bahasa / Language", "Indonesia • English (UI & campaign)"],
-    ["view", "Sudut pandang", "Normal • Lebar • Minimal"],
+
+    ["view", "Field of view", "Normal • Wide • Minimal"],
     [
       "grade",
-      "Grafis",
-      "Potato dan Low menghemat daya. Medium dan High memakai bayangan dinamis.",
+      "Graphics",
+      "Potato and Low save power. Medium and High enable dynamic shadows.",
     ],
     [
       "steady",
-      "Gerakan tenang",
-      "Redam goyangan kamera, hilangkan petir dan gerakan kamera sinematik.",
+      "Reduce motion",
+      "Reduce head movement and disable lightning and cinematic camera motion.",
     ],
     [
       "binaural",
-      config.lang === "en" ? "Headphones 360°" : "Headphone 360°",
-      config.lang === "en"
-        ? "ON for binaural sound. OFF for speakers."
-        : "ON untuk binaural. OFF untuk speaker stereo.",
+      "Headphones 360°", "ON for binaural sound. OFF for speakers.",
     ],
     [
       "voice",
-      config.lang === "en" ? "Character voices" : "Suara karakter",
-      config.lang === "en"
-        ? "Indonesian dialogue. Text stays on."
-        : "Narasi bahasa Indonesia. Teks tetap tampil.",
+      "Character voices", "English dialogue. Subtitles stay on.",
     ],
     [
       "assist",
-      "Bantuan adaptif",
-      "Sesudah dua kematian, mulai ulang dengan perban dan jeda aman lebih panjang.",
+      "Adaptive assistance",
+      "After two deaths, restart with bandages and more time before danger returns.",
     ],
-    ["music", "Musik", "Musik eksplorasi dan pengejaran."],
-    ["quiet", "Hening", "Matikan semua suara."],
+    ["music", "Music", "Music during exploration and chases."],
+    ["quiet", "Mute", "Silence all audio."],
     [
       "sensitivity",
-      "Kepekaan kamera",
-      "Atur kecepatan mouse atau geser layar.",
+      "Camera sensitivity",
+      "Adjust mouse and swipe speed.",
     ],
   ];
   sheet(
-    "DIVISI 17",
-    "Pengaturan",
+    "DIVISION 17",
+    "Settings",
     entries
       .map(
         ([key, title, hint]) =>
           '<button class="line"><strong>' +
           title +
           " · " +
-          (key === "lang"
-            ? config.lang.toUpperCase()
-            : key === "view"
-              ? config.lang === "id"
-                ? { wide: "Lebar", normal: "Normal", minimal: "Minimal" }[
-                    config.view
-                  ]
-                : config.view
-              : key === "grade"
+          (key === "view" ? config.view : key === "grade"
                 ? grades[config.grade]
                 : key === "sensitivity"
                   ? config[key] + "×"
@@ -146,11 +132,11 @@ function preferences(inGame) {
       .join(""),
     [
       [
-        config.lang === "en" ? "TEST 360°" : "UJI SUARA 360°",
+        "TEST 360°",
         () => ambience.preview(),
       ],
-      ["KONTROL", () => controlDesk(inGame)],
-      ["KEMBALI", back],
+      ["CONTROLS", () => controlDesk(inGame)],
+      ["BACK", back],
     ],
     back,
   );
@@ -161,11 +147,7 @@ function preferences(inGame) {
           levels = [0.55, 0.8, 1, 1.3, 1.65],
           scroll = $("card").scrollTop;
         config[key] =
-          key === "lang"
-            ? config.lang === "id"
-              ? "en"
-              : "id"
-            : key === "view"
+          key === "view"
               ? { normal: "wide", wide: "minimal", minimal: "normal" }[
                   config.view
                 ]
@@ -289,12 +271,12 @@ function newShift(kind) {
   }
   if (!checkpoint) return launch();
   sheet(
-    "BUKU PIKET",
-    "Mulai shift baru?",
-    "<p>Progres shift lama dan foto akan diganti. Koleksi akhir dan prestasi tetap tersimpan.</p>",
+    "SHIFT LOG",
+    "Start a new shift?",
+    "<p>This replaces your shift progress and photos. Endings and achievements are kept.</p>",
     [
-      ["MULAI BARU", launch],
-      ["KEMBALI", home],
+      ["START OVER", launch],
+      ["BACK", home],
     ],
     home,
   );
@@ -302,16 +284,16 @@ function newShift(kind) {
 function homeActions() {
   return [
     ...(checkpoint
-      ? [["LANJUT · SLOT " + (currentSlot + 1), continueShift]]
+      ? [["CONTINUE · SLOT " + (currentSlot + 1), continueShift]]
       : []),
-    ["CERITA   →", () => campaignStart()],
-    ["EKSPEDISI", () => newShift("expedition")],
-    ["MODE LAIN", modes],
-    ["SIMPANAN", slotMenu],
-    ["GALERI", galleryMenu],
-    ["CARA MAIN", help],
-    ["PRESTASI", () => journal(2, true)],
-    ["PENGATURAN", () => preferences(false)],
+    ["STORY   →", () => campaignStart()],
+    ["EXPEDITION", () => newShift("expedition")],
+    ["OTHER MODES", modes],
+    ["SAVE SLOTS", slotMenu],
+    ["GALLERY", galleryMenu],
+    ["HOW TO PLAY", help],
+    ["ACHIEVEMENTS", () => journal(2, true)],
+    ["SETTINGS", () => preferences(false)],
   ];
 }
 window.addEventListener("pagehide", () => saveShift(true));
@@ -327,40 +309,40 @@ function hasEnding() {
 }
 function modes() {
   const links = [
-    ["KLASIK", () => newShift("classic")],
+    ["CLASSIC", () => newShift("classic")],
     ["ENDLESS", () => newShift("endless")],
     ["RANDOM WORLD", () => newShift("random")],
     ["PERMADEATH", () => newShift("permadeath")],
     ["DAILY", () => newShift("daily")],
     ["SPEEDRUN", () => newShift("speedrun")],
-    ["SHIFT TEKNISI", () => newShift("technician")],
+    ["TECHNICIAN", () => newShift("technician")],
     ["NIGHTMARE", () => newShift("nightmare")],
   ];
   if (hasEnding()) links.push(["NEW GAME +", () => newShift("plus")]);
   sheet(
-    "PILIH SHIFT",
-    "Mode lain",
-    "<p>Endless · Amankan kandang tanpa batas. Random World · Rintangan dan rute baru. Permadeath · Sekali tertangkap, slot terhapus. Daily · Tantangan berdasarkan tanggal UTC. Speedrun · Kejar waktu terbaik.</p><p><b>Klasik</b> · Aktifkan enam relai di luar kandang.<br><b>Shift Teknisi</b> · Pecahkan rangkaian listrik di setiap relai.</p><p><b>Nightmare</b> · Ekspedisi dengan pemburu cepat, persediaan minim dan serangan fatal.</p><p><b>New Game +</b> · " +
+    "SELECT SHIFT",
+    "Other modes",
+    "<p>Endless · Secure enclosures until you fall.<br>Random World · New obstacles and routes.<br>Permadeath · Getting caught erases this slot.<br>Daily · A new challenge each day at midnight UTC.<br>Speedrun · Beat your best time.</p><p>Classic · Activate six outdoor relays.<br>Technician · Solve a circuit at each relay.<br>Nightmare · Faster hunters, scarce supplies and lethal attacks.</p><p><b>New Game +</b> · " +
       (hasEnding()
-        ? "Ingatan tambahan mulai terbuka."
-        : "Tamatkan satu akhir untuk membuka ingatan baru.") +
+        ? "New memories unlocked."
+        : "Reach any ending to unlock new memories.") +
       "</p>",
-    [...links, ["KEMBALI", home]],
+    [...links, ["BACK", home]],
     home,
   );
 }
 function archiveStart() {
   sheet(
-    "KASET / 00",
+    "TAPE / 00",
     "The Zoo Remembers",
-    "<p>Di laci pos jaga, kau menemukan dua karcis. Tanggal keduanya sama. Di satu karcis tertulis nama Ratri. Karcis lain masih hangat.</p><p>Mulai Ekspedisi lalu buka <b>Buku → Arsip</b>. Temukan tiga pita pilihan dan ikuti petunjuk menuju laboratorium di utara rel. Gunakan radio di Tas untuk mencari rekaman.</p><p>" +
+    "<p>Two tickets lie in the guardhouse drawer. Same date. One has Ratri’s name on it. The other is still warm.</p><p>Start Expedition and open <b>Log → Archive</b>. Find the three marked tapes and follow the clues to the lab north of the tracks. Use the radio in your bag to locate recordings.</p><p>" +
       (saved.has("true")
-        ? "Saluran 017 sudah sunyi."
+        ? "Channel 017 has gone silent."
         : hasEnding()
-          ? "Ada langkah kakimu di sisi lain gerbang."
-          : "“Kamu pernah bekerja di sini. Kenapa kamu tidak ingat?”") +
+          ? "You hear your own footsteps on the other side of the gate."
+          : "“You worked here once. Why can’t you remember?”") +
       "</p>",
-    [["KEMBALI", home]],
+    [["BACK", home]],
     home,
   );
 }
@@ -397,9 +379,9 @@ function retireSlot() {
 }
 function slotMenu() {
   sheet(
-    "ARSIP / 03",
-    "Simpanan",
-    "<p>Pilih slot untuk melanjutkan atau memulai shift baru. Menu utama menggunakan slot yang dipilih.</p>" +
+    "ARCHIVE / 03",
+    "Save slots",
+    "<p>Choose a slot to resume or start a new shift. This becomes your active slot.</p>" +
       slotCache
         .map((entry, i) => {
           let info = entry
@@ -409,10 +391,10 @@ function slotMenu() {
                 .toUpperCase() +
               " · " +
               entry.pens.length +
-              " kandang · " +
+              " enclosures · " +
               Math.floor(entry.time / 60) +
-              " menit"
-            : "Kosong";
+              " min"
+            : "Empty";
           return (
             '<button class="line slotItem"><strong>' +
             (i === currentSlot ? "◎ " : "") +
@@ -424,7 +406,7 @@ function slotMenu() {
           );
         })
         .join(""),
-    [["KEMBALI", home]],
+    [["BACK", home]],
     home,
   );
   document.querySelectorAll(".slotItem").forEach(
@@ -433,19 +415,19 @@ function slotMenu() {
         selectSlot(i);
         if (!checkpoint) return home();
         sheet(
-          "SIMPANAN",
+          "SAVE SLOTS",
           "Slot 0" + (i + 1),
           "<p>" +
             checkpoint.pens.length +
-            " kandang · " +
+            " enclosures · " +
             checkpoint.notes.photos.length +
-            " foto · " +
+            " photos · " +
             checkpoint.notes.deaths +
-            " kematian</p>",
+            " deaths</p>",
           [
-            ["LANJUTKAN", continueShift],
-            ["MENU UTAMA", home],
-            ["KEMBALI", slotMenu],
+            ["RESUME", continueShift],
+            ["MAIN MENU", home],
+            ["BACK", slotMenu],
           ],
           slotMenu,
         );
@@ -458,3 +440,4 @@ function campaignNight() {
     ? ([-2, 1, 2, 3, 4, 5, 6, 7, 0][q.chapter] ?? -1)
     : -1;
 }
+

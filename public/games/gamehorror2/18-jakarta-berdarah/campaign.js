@@ -2,61 +2,61 @@
 // Each chapter has a departure call and an intercept on approach.
 const calls = [
   [
-    "SARI · Mas, aku terjebak di ambulans sama enam pasien. Nyalakan pemancar HI. Aku takut mereka dengar suaraku.",
-    "RAKA · Kalau nggak bisa bicara, ketuk dua kali, Dik. Kayak waktu banjir di Kampung Melayu.",
+    "SARI · Raka, I'm trapped in the ambulance with six patients. Get the transmitter at Bundaran HI online. I'm scared they'll hear my voice.",
+    "RAKA · If you can't speak, knock twice, Sari. Just like we did during the flood in Kampung Melayu.",
   ],
   [
-    "SARI · Di IGD Cikini ada serum. Bawa semua ampulnya. Bekas gigitan di tangan Dimas mulai hitam.",
-    "RAKA · Tujuh ampul. Sar, pasienmu cuma enam. Siapa lagi yang digigit?",
+    "SARI · There's serum in the Cikini ER. Bring every vial. The bite on Dimas's hand is turning black.",
+    "RAKA · Seven vials? Sari, you only have six patients. Who else got bitten?",
   ],
   [
-    "93 FM · Bawa serum ke Gambir, Mas. Sendirian. Aku tunggu di peron dua.",
-    "RAKA · Peron dua kosong. Dari pengeras suara, aku dengar adikku menarik napas. Lagi. Persis sama.",
+    "93 FM · Bring the serum to Gambir, Raka. Come alone. I'll wait on platform two.",
+    "RAKA · Platform two is empty. I can hear my sister taking a breath over the loudspeaker. Again. The exact same breath.",
   ],
   [
-    "SARI · Aku masih di ambulans! Suara dari Pasar Baru itu bikin mereka mengejar kami. Hentikan dia!",
-    "PENJERIT · Tujuh ampul. Sar, pasienmu cuma enam. Siapa lagi yang digigit?",
+    "SARI · I'm still in the ambulance! That voice in Pasar Baru is drawing them right to us. Make it stop!",
+    "SCREAMER · Seven vials? Sari, you only have six patients. Who else got bitten?",
   ],
   [
-    "RAKA · Itu suaraku. Dia menirukan aku. Harus kubuka arsip wabah. Sekring server ada di Depot 17.",
-    "SARI · Iya, Mas. Yang ketujuh buat aku. Jangan bilang Ibu dulu.",
+    "RAKA · That's my voice. It's copying me. I need the outbreak records. The server fuse is at Depot 17.",
+    "SARI · Yes, Raka. The seventh one's for me. Don't tell Mom yet.",
   ],
   [
-    "RAKA · Sekring aman. Aku ke gedung arsip Kota Tua. Cari tahu apa yang pasien pertama dengar.",
-    "ARSIP 01 · Pasien mengulang kalimat terakhir perawat. Enam jam kemudian ia masih memanggil anak perawat itu.",
+    "RAKA · I've got the fuse. I'm heading to the City Archives in Kota Tua. I need to know what the first patient heard.",
+    "ARCHIVE 01 · The patient repeated the nurse's last sentence. Six hours later, he was still calling for her child.",
   ],
   [
-    "RAKA · Sumbernya di Monas. Semua yang kita ucapkan masuk ke sarangnya. Sar, bisa dengar aku?",
-    "SARI · Kami di belakang bus di Glodok. Ada yang memukul aspal pakai tangan kosong. Busnya bergeser, Mas.",
+    "RAKA · It started at Monas. Everything we say goes straight to their nest. Sari, can you hear me?",
+    "SARI · We're behind a bus in Glodok. Something's pounding the pavement with its bare hands. Raka, the bus just moved.",
   ],
   [
-    "RAKA · Jalan sudah bersih. Aku ke Harmoni. Begitu pemancar ketiga nyala, matikan mikrofonmu.",
-    "93 FM · Mas, aku terjebak di ambulans sama enam pasien. Nyalakan pemancar HI. Aku takut mereka dengar suaraku.",
+    "RAKA · The road's clear. I'm heading to Harmoni. The second that third transmitter comes online, kill your mic.",
+    "93 FM · Raka, I'm trapped in the ambulance with six patients. Get the transmitter at Bundaran HI online. I'm scared they'll hear my voice.",
   ],
   [
-    "PILOT · Satu penerbangan lagi. Studio Tanah Abang bisa kirim koordinat jemput atau buka jalur konvoi. Pilih di konsol.",
-    "RAKA · Dua ketuk dari pintu besi. Dulu waktu air naik, aku balas tiga kali di pipa. Artinya tunggu aku.",
+    "PILOT · One flight left. The studio in Tanah Abang can send pickup coordinates or open a convoy route. Choose at the console.",
+    "RAKA · Two knocks on a steel door. When the floodwater rose, I'd knock back three times on the pipe. It meant wait for me.",
   ],
   [
-    "PILOT · Induk menutup jalur terbang di Monas. Habisi dia sebelum kami turun.",
-    "INDUK · Jangan bilang Ibu dulu.",
+    "PILOT · The Broodmother is blocking our approach to Monas. Take her down before we land.",
+    "BROODMOTHER · Don't tell Mom yet.",
   ],
   [
-    "PILOT · Helikopter di utara tugu. Naik sekarang. Kami akan bawa serum ke lab.",
-    "93 FM · Mas, yang ketujuh buat aku.",
+    "PILOT · The helicopter's north of the monument. Get aboard now. We'll take the serum to the lab.",
+    "93 FM · Raka, the seventh one's for me.",
   ],
 ];
 function transmission(stage, near = false) {
   if (g.field.dual && stage === 9 && !near)
-    return "RATIH · Dua kanal hidup. Bayu bawa sampel dingin. Sari bawa pasien. Buka jalan di Monas!";
+    return "RATIH · Both channels are live. Bayu has the cold sample. Sari has the patients. Clear a path at Monas!";
   if (g.field.dual && stage === 10 && near)
-    return "MIRA · Siapkan tujuh ampulnya, Raka. Biar aku yang bawa tabung ke lab.";
+    return "MIRA · Get all seven vials ready, Raka. I'll take the sample tube to the lab myself.";
   if (g.convoy && stage === 9 && !near)
-    return "SARI · Tiga ketuk. Aku dengar, Mas! Ambulans jalan. Singkirkan Induk di Monas, kami menyusul.";
+    return "SARI · Three knocks. I hear you, Raka! We're rolling. Clear the Broodmother out of Monas. We're right behind you.";
   if (g.convoy && stage === 10)
     return near
-      ? "SARI · Dimas masih bernapas. Aku belok di ujung pagar. Tunggu aku!"
-      : "PILOT · Jaga titik jemput di utara tugu selama 15 detik. Biar ambulans bisa merapat.";
+      ? "SARI · Dimas is still breathing. I'm turning at the end of the fence. Wait for me!"
+      : "PILOT · Hold the pickup zone north of the monument for 15 seconds. Give the ambulance room to pull in.";
   return calls[stage][+near];
 }
 function dispatch(near = false) {
@@ -83,8 +83,8 @@ function journal() {
     if (i < g.stage || g.whispered) logs += "<p>" + transmission(i, true) + "</p>";
     logs += "</section>";
   }
-  dialog("journal", "Dua Ketuk", "Log radio　/　93 FM", '<div id="logs">' + logs + "</div>", [
-    ["Lanjutkan", resumeGame],
+  dialog("journal", "Two Knocks", "Radio log　/　93 FM", '<div id="logs">' + logs + "</div>", [
+    ["Continue", resumeGame],
   ]);
   replayControls();
 }
@@ -93,20 +93,20 @@ function studio() {
   suspend();
   dialog(
     "studio",
-    "Dua Ketuk",
+    "Two Knocks",
     "Radio 93 FM　//　Tanah Abang",
-    '<p>Di kanal utama, suara Sari berulang, “Sendirian, Mas.”</p><p>Di kanal ambulans, dua ketuk pelan. Lalu bunyi anak batuk. Raka mengangkat kunci inggris ke pipa mikrofon.</p><div id="decision"><section><small>BALAS TIGA KETUK</small><p>Pandu ambulans ke Monas. Kawanan akan ikut. Pertahankan titik jemput selama 15 detik.</p></section><section><small>KIRIM KOORDINAT SAJA</small><p>Amankan serum untuk lab. Heli langsung berangkat setelah kamu naik. Ambulans kehilangan panduan.</p></section></div>' +
+    '<p>On the main channel, Sari keeps saying, “Come alone, Raka.”</p><p>On the ambulance channel, two soft knocks. A child coughs. Raka lifts his wrench to the mic stand.</p><div id="decision"><section><small>KNOCK BACK THREE TIMES</small><p>Guide the ambulance to Monas. The horde will follow. Defend the pickup zone for 15 seconds.</p></section><section><small>SEND COORDINATES ONLY</small><p>Save the serum for the lab. The helicopter leaves as soon as you board. The ambulance loses its guide.</p></section></div>' +
       (readyDual()
-        ? "<p>Ratih bisa mengalihkan kawanan saat evakuasi. Lindungi pasien dan sampel Mira di Monas.</p>"
-        : "<p>Selesaikan misi Bayu, Mira, dan Ratih lewat Jejak untuk membuka Siaran ganda.</p>"),
+        ? "<p>Ratih can divert the horde. Protect the patients and the sample at Monas.</p>"
+        : "<p>Complete the leads for Bayu, Mira and Ratih to unlock Dual Broadcast.</p>"),
     [
-      ...(readyDual() ? [["Siaran ganda", () => decide(true, true)]] : []),
-      ["Balas tiga ketuk", () => decide(true)],
-      ["Kirim koordinat saja", () => decide(false)],
+      ...(readyDual() ? [["Dual Broadcast", () => decide(true, true)]] : []),
+      ["Knock back three times", () => decide(true)],
+      ["Send coordinates only", () => decide(false)],
       ...(!readyDual()
         ? [
             [
-              "Cari penyintas dulu",
+              "Find survivors first",
               () => {
                 g.leaveStudio = true;
                 ledger();
@@ -117,7 +117,7 @@ function studio() {
     ],
     false,
   );
-  if (soundBank.studio) sayLine("93 FM · Sendirian, Mas.");
+  if (soundBank.studio) sayLine("93 FM · Come alone, Raka.");
 }
 function decide(convoy, dual = false) {
   stopDialogue();
@@ -136,14 +136,14 @@ function ending() {
   if (fourthSignal()) return lastSignal;
   if (g.field.dual)
     return (
-      "Bayu mencabut kabel kulkas begitu Mira menerima tabungnya. Di lantai heli, tujuh ampul kosong berguling bersama. Sari meremas tanganku. Dari radio Ratih terdengar dua ketuk, lalu tiga. Kali ini dari arah Pluit. Aku mengambil mikrofon. “Sebutkan berapa orang. Kami putar balik.”" +
-      (g.field.secret ? " Suara Ibu di kaset itu akhirnya masuk akal. Kami diam dan mendengarkan." : "")
+      "Bayu unplugs the fridge as Mira takes the tube. Seven empty vials roll together across the helicopter floor. Sari squeezes my hand. Two knocks on Ratih's radio, then three. This time from Pluit. I take the mic. “Tell us how many people. We're turning back.”" +
+      (g.field.secret ? " Mom's voice on the tape finally makes sense. We fall silent and listen." : "")
     );
   return g.convoy
-    ? "Pintu ambulans terbuka. Sari hampir jatuh ke pelukanku. Enam ampul untuk pasien, satu untuk adikku. Saat heli melintasi Ciliwung, warna hitam di lengannya mulai surut. Dimas mengetuk dinding kabin dua kali. Kami bertujuh membalas. Dari luar, ada yang ikut mengetuk."
-    : "Di lab, mereka berhasil menggandakan serum sebelum fajar. Ribuan dosis siap dikirim. Aku memutar rekaman terakhir ambulans. Dua ketuk. Jeda panjang. Lalu suara Dimas, pelan sekali. “Kak Sari, masnya dengar kita, kan?”";
+    ? "The ambulance doors open. Sari almost falls into my arms. Six vials for the patients, one for my sister. As we fly over the Ciliwung, the black stain on her arm begins to fade. Dimas knocks twice on the cabin wall. All seven of us knock back. Something answers from outside."
+    : "At the lab they replicate the serum before dawn. Thousands of doses ready to ship. I play the last recording from the ambulance. Two knocks. A long pause. Then Dimas, barely audible. “Sari, your brother can hear us, right?”";
 }
-const bossName = { 3: "Induk Wabah", 4: "Si Penjerit", 5: "Si Jagal" };
+const bossName = { 3: "Broodmother", 4: "Screamer", 5: "Butcher" };
 const legacy = [0, 1, 3, 8, 10];
 let quake, objectiveProp, scorch, burstLight, chargeLane;
 const missionItems = [];
@@ -199,7 +199,7 @@ function missionModels() {
         for (let side of [-1, 1])
           cyl(objectiveProp, 0x343a3b, j * 0.37, 1.55 + side * 0.23, 0, 0.246, 0.125, 0.246);
       }
-      sign(objectiveProp, "SEKRING", 0, 0.58, 0.46, 1.36, 0.34, "#994c16");
+      sign(objectiveProp, "FUSE", 0, 0.58, 0.46, 1.36, 0.34, "#994c16");
     } else if (kind === 2) {
       box(objectiveProp, 0x122124, 0, 1.66, 0, 1.24, 0.87, 0.3);
       for (let s of [-1, 1]) {
@@ -263,9 +263,9 @@ function advance() {
   g.stamina = 100;
   saveProgress(points[g.stage - 1]);
   note(
-    "Misi " +
+    "Mission " +
       chapterNumber(g.stage) +
-      (g.runMode === "nightmare" ? " selesai · satu nyawa" : " selesai · Checkpoint tersimpan"),
+      (g.runMode === "nightmare" ? " complete · One life" : " complete · Checkpoint saved"),
     3.25,
   );
   play("reload", 0.57, 1.18);
@@ -303,12 +303,12 @@ function objective(dt) {
         g.zone = true;
         spawn(true);
         spawn(true, 1);
-        radio("PILOT · Jaga lingkaran! Ambulans hampir sampai.", 3);
+        radio("PILOT · Hold the circle! The ambulance is almost there.", 3);
       }
       const prior = g.progress;
       g.progress += dt;
       if (prior < 5 && g.progress >= 5) {
-        radio("SARI · Lihat lampu merah di utara? Itu kami, Mas!", 4);
+        radio("SARI · See the red light up north? That's us, Raka!", 4);
         spawn(true, 1);
         spawn(true, 1);
       }
@@ -331,9 +331,9 @@ function objective(dt) {
           "",
           "",
           "",
-          "Jaga jarak. Kalau dia menunduk, hindari terjangannya!",
-          "Tembak Penjerit saat dia menarik napas untuk membatalkan panggilan.",
-          "Dia mengincar posisimu. Tinggalkan lingkaran merah!",
+          "Keep your distance. When she lowers her head, dodge the charge!",
+          "Shoot the Screamer as it inhales to stop it calling the others.",
+          "It's targeting you. Get out of the red circle!",
         ][dest.boss],
         4,
       );
@@ -361,8 +361,8 @@ function objective(dt) {
     spawn();
     radio(
       dest.room
-        ? "Menyalin data. Jangan tinggalkan server!"
-        : "Sinyal terkunci. Bertahan di dalam lingkaran kuning!",
+        ? "Copying data. Stay by the server!"
+        : "Signal locked. Hold the yellow circle!",
       3,
     );
   }
@@ -384,7 +384,7 @@ function bossPower(e, d, dir, clear, dt) {
     e.special = Math.min(e.special, 1.6);
     for (let k = 0; k < (e.type === 3 ? 4 : 2); k++) spawn(true, 1);
     play("titan", 1.12, 0.86);
-    note("KAWANAN MENDEKAT");
+    note("HORDE INBOUND");
   }
   e.special -= dt;
   if (e.special <= 0 && clear && (e.type !== 3 || d > 4)) {
@@ -404,8 +404,8 @@ function bossPower(e, d, dir, clear, dt) {
     if (e.type === 5) {
       quake.visible = true;
       quake.position.set(g.x, g.room ? 0.195 : 0.065, g.z);
-      note("HANTAMAN  //  KELUAR!", 1.3);
-    } else note(e.type === 4 ? "PUTUS JERITAN  //  TEMBAK!" : "TERJANGAN  //  HINDAR!", 1.25);
+      note("SLAM  //  MOVE!", 1.3);
+    } else note(e.type === 4 ? "SCREAM  //  SHOOT!" : "CHARGE  //  DODGE!", 1.25);
     play(e.type === 4 ? "stalker" : "roar", 0.69, 0.71);
   }
   if (e.warning <= 0) return;
@@ -413,7 +413,7 @@ function bossPower(e, d, dir, clear, dt) {
   e.swing = 0;
   if (e.type === 4 && e.castHp - e.hp >= 165) {
     e.warning = 0;
-    note("Jeritan terputus");
+    note("Scream interrupted");
     return;
   }
   if (e.warning > 0) return;

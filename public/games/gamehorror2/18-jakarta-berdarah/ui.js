@@ -63,7 +63,7 @@ function paintTitle() {
   ctx.font = "400 400px Anton,Impact,sans-serif";
   for (const [word, y, h, color] of [
     ["JAKARTA", 6, 423, "#f1efe4"],
-    ["BERDARAH", 456, 345, "#ed3021"],
+    ["BLEEDS", 456, 345, "#ed3021"],
   ]) {
     let m = ctx.measureText(word),
       w = m.actualBoundingBoxRight + m.actualBoundingBoxLeft;
@@ -318,69 +318,89 @@ $("close").onclick = back;
 function guide() {
   let controls = mobile
     ? [
-        ["Merunduk / tendang / rakit", "Tas"],
-        ["Bergerak / lari", "Stik kiri / dorong penuh"],
-        ["Bidik", "Usap sisi kanan"],
-        ["Lompat / panjat", "Panah atas"],
-        ["Pintu / ambil / ajak", "Ketuk tombol aksi"],
-        ["Tembak / tebas", "Tahan tombol serang"],
-        ["Tangkis", "Ketuk perisai"],
-        ["Rincian misi", "Ketuk tujuan di atas"],
-        ["Log radio", "Menu jeda"],
-        ["Balik badan", "Ketuk dua kali di kanan"],
-        ["Pilih senjata", "Ketuk nama senjata"],
-        ["Hindar / tebas", "Panah / pisau"],
-        ["Obati / isi ulang", "Plus / putar"],
+        ["Sneak / kick / craft", "Bag"],
+        ["Move / sprint", "Left stick / push fully"],
+        ["Aim", "Swipe on the right"],
+        ["Jump / climb", "Up arrow"],
+        ["Door / loot / escort", "Tap action button"],
+        ["Fire / slash", "Hold attack"],
+        ["Parry", "Tap shield"],
+        ["Mission briefing", "Tap objective"],
+        ["Throw radio", "Tap Lure"],
+        ["Radio Log", "Pause menu"],
+        ["Quick turn", "Double-tap on right"],
+        ["Choose weapon", "Tap weapon name"],
+        ["Dodge / slash", "Arrows / knife"],
+        ["Heal / reload", "Plus / circular arrow"],
       ]
     : [
-        ["Tas / senter", "I / U"],
-        ["Mengendap / tendang", "Z / K"],
-        ["Bergerak / lari", "WASD / Shift"],
-        ["Arah / tembak", "Mouse / klik kiri atau E"],
-        ["Bidik / isi ulang", "Klik kanan / R"],
-        ["Ganti / tebas", "B, Q, 1–9 / F"],
-        ["Lompat / panjat", "C"],
-        ["Pintu / barang / warga / lemari", "G"],
-        ["Hindar / obati", "Spasi / H"],
-        ["Tangkis dengan bilah", "Klik kanan / R"],
-        ["Rincian misi / Jejak", "L / N"],
-        ["Log radio", "J"],
-        ["Balik badan", "X"],
-        ["Peta / jeda", "M / Esc"],
+        ["Bag / flashlight", "I / U"],
+        ["Sneak / kick", "Z / K"],
+        ["Move / sprint", "WASD / Shift"],
+        ["Look / fire", "Mouse / left click or E"],
+        ["Aim / reload", "Right click / R"],
+        ["Choose / cycle weapon", "B / Q or wheel"],
+        ["Weapon shortcuts", "1–9, 0, V"],
+        ["Slash / throw lure", "F / T"],
+        ["Jump / climb", "C"],
+        ["Interact / loot / hide", "G"],
+        ["Dodge / heal", "Space / H"],
+        ["Parry with melee weapon", "Right click / R"],
+        ["Mission briefing / Leads", "L / N"],
+        ["Radio Log", "J"],
+        ["Quick turn", "X"],
+        ["Map / pause", "M / Esc"],
       ];
   dialog(
     "guide",
-    "Panduan Bermain",
-    "Operasi evakuasi",
-    "<p>Putar ulang transmisi di Log radio (J). Volume dialog bisa diatur terpisah. Teks di layar memuat instruksi lengkap.</p><p>Buka Tas untuk crafting, antivirus, modifikasi atau mengganti pisau. Mengendap dari belakang lalu tekan Habisi. Mengendap dan hindar untuk meluncur. Rekaman Sari terbuka saat kamu menggeledah gedung.</p><p>Ikuti penunjuk kuning untuk cerita utama dan toska untuk Jejak pilihan. Ketuk tujuan di kiri atas atau tekan L untuk melihat misi dan kembali ke jalur cerita.</p><p>Tekan G atau ketuk tombol aksi di dekat pintu gulung. Pecahkan kaca bergaris dengan tembakan, tebasan atau tombol aksi. Suaranya menarik kawanan. Cari tanda hijau di atas meja untuk mengambil obat dan bekal. Bekal dimakan otomatis saat stamina tinggal 15.</p><p>Pilih nama warga di Jejak. Dekati tanda kuning dan ajak satu orang ke Posko 04. Tetap dekat, jauhkan zombie, lalu bertahan tiga detik di lingkaran. Kalau kamu mengganti rute di Jejak, warga kembali bersembunyi.</p><p>Lompati barikade. Naiki tangga kuning dengan tombol lompat. Ikuti jembatan di atap sebelum Pelari menyusul. Turun dari ketinggian mengundang kawanan.</p><p>Di dalam gedung, dekati pintu lemari hijau. Tekan G atau ketuk Sembunyi. Putus pandangan musuh dulu atau pancing dengan umpan. Keluar sebelum napas habis.</p><p>Pilih Jejak (N) untuk menemui penyintas. Ketuk blok di peta untuk memeriksanya. Di pusat gedung, tekan G atau tombol interaksi. Geledah tiga lokasi untuk merakit Laras Arus (V). Bantu Bayu untuk mendapat busur (0).</p><p>Ikuti garis kuning di radar. Garis toska menandai pintu masuk. Dekati barang bukti untuk mengambilnya, pertahankan pemancar, dan buru ketiga bos. Peti hijau berisi perbekalan.</p>" +
+    "How to Play",
+    "Evacuation Protocol",
+    "<p>Follow the gold arrows for the story. Teal arrows lead to optional objectives. Tap the objective at the top left or press L to check your next step. Choose Track Story to leave a detour.</p>" +
+      "<h4>Controls</h4>" +
       controls.map(([a, b]) => "<label>" + a + "<b>" + b + "</b></label>").join("") +
-      "<p>Slot 7–9 untuk pertarungan jarak dekat. Saat lingkaran oranye muncul, tangkis cakaran dari depan untuk membalas dan memulihkan stamina. Hindari serangan khusus. Garis kuning di bawah nyawa menunjukkan kebisingan. Jika penuh, kawanan datang. Tekan T atau ketuk Umpan untuk melempar radio. Dua ketuk memancing zombie selama 5 detik. Bos dan zombie yang baru terluka mengabaikannya.</p><p>Tempatkan umpan di dekat drum merah, lalu tembak drum dari jauh. Tembak panel BBM di sisi mobil atau bus untuk memancing zombie dengan alarm sebelum ledakan. Api bisa menyambar tangki lain dan melukaimu. Tiga eliminasi dalam satu rangkaian ledakan langsung memulihkan umpan.</p><p>Peludah berleher hijau menyemburkan asam. Keluar dari lingkarannya. Peledak berduri merah meledak saat mati. Untuk Lapis Baja, incar kepala atau hancurkan zirahnya dengan kapak.</p><p>Tembak kaki zombie biasa untuk memperlambatnya, lalu incar kepala. Pistol punya cadangan tak terbatas. DMR menembus barisan musuh. Pelontar meledak saat mengenai sasaran. Ada kejutan mendadak dan kilatan cahaya yang bisa dikurangi di pengaturan.</p>",
-    [["Kembali", back]],
+      "<h4>Survival</h4>" +
+      "<p>Use the Field Bag to craft supplies, take an antiviral, fit weapon mods or replace your knife. Search buildings to recover Sari’s recordings.</p>" +
+      "<p>Press G or tap the action button at a shutter. Shoot, slash or interact with striped glass to break it. The noise attracts the horde. Look for green markers on counters for medicine and food. You eat automatically at 15 stamina.</p>" +
+      "<p>Jump over barricades or use Jump at a yellow ladder. Cross rooftop bridges before the Runners catch up. Dropping to the street makes noise.</p>" +
+      "<p>Break line of sight or throw a lure. Approach a green locker indoors, press G or tap Hide, then get out before you run out of breath.</p>" +
+      "<h4>Exploration and rescue</h4>" +
+      "<p>Teal lines on the radar mark entrances. Green crates hold supplies. Walk up to evidence to collect it automatically.</p>" +
+      "<p>Use Leads to meet survivors. Accept Bayu’s job to unlock the Silent Bow (0). Pin a block on the map and search the center of the building. Search three different buildings to craft the Arc Rifle (V).</p>" +
+      "<p>Open Leads and select a civilian. Find their yellow marker and escort them to Safe Camp 04. Stay close, keep the infected away and hold the circle for three seconds. Switching routes sends them back into hiding.</p>" +
+      "<h4>Combat</h4>" +
+      "<p>Sneak up behind an enemy for a silent takedown. Dodge while sneaking to slide. Equip a melee weapon in slots 7–9. When the orange ring appears, parry a frontal swipe to counter and recover stamina. Dodge special attacks.</p>" +
+      "<p>The yellow bar below your health tracks noise. Fill it and the horde comes running. Press T or tap Lure to throw a radio. Its two knocks draw the infected for five seconds. Bosses and freshly wounded enemies ignore it.</p>" +
+      "<p>Throw a lure near a red drum, then shoot the drum from a distance. Shoot the fuel panel on a car or bus to sound its alarm before it explodes. Flames can ignite nearby tanks and hurt you. Three kills in a chain blast instantly recharge your lure.</p>" +
+      "<p>Spitters have green throats. Stay clear of their acid pools. Red spikes mean the infected will explode on death. Against armored enemies, aim for the head or break their armor with an axe.</p>" +
+      "<p>Shoot the legs to slow common infected, then aim for the head. The pistol has unlimited reserve ammo. The DMR pierces rows of enemies. Launcher rounds explode on impact.</p>" +
+      "<h4>Radio and accessibility</h4>" +
+      "<p>Open the Radio Log from the pause menu or press J to replay transmissions. You can adjust dialogue volume separately in Settings. You can also turn off jump scares and reduce flashes.</p>",
+    [["Back", back]],
   );
 }
 $("guide").onclick = guide;
 function settings() {
   let rows = [
-    ["sound", "Suara"],
-    ["speech", "Volume dialog", 0, 100],
+    ["sound", "Sound"],
+    ["speech", "Dialogue volume", 0, 100],
     ...(soundBank.breath
       ? [
-          ["barks", "Komentar saat bermain"],
-          ["environ", "Efek lokasi dan benda"],
+          ["barks", "Combat callouts"],
+          ["environ", "Environmental sounds"],
         ]
       : []),
-    ["music", "Volume musik", 0, 100],
-    ["sens", "Sensitivitas", 35, 200],
-    ["quality", "Grafis", ["Ringan", "Standar", "Tinggi"]],
-    ...(mobile ? [["assist", "Bantuan bidik sentuh"]] : []),
-    ["scares", "Jumpscare"],
-    ["calm", "Kurangi kilatan, guncangan & percikan"],
+    ["music", "Music volume", 0, 100],
+    ["sens", "Look sensitivity", 35, 200],
+    ["quality", "Graphics", ["Low", "Medium", "High"]],
+    ...(mobile ? [["assist", "Touch aim assist"]] : []),
+    ["scares", "Jump scares"],
+    ["calm", "Reduce flashes, shake and splatter"],
   ];
-  if (state === "menu") rows.unshift(["mode", "Kesulitan misi baru", ["Santai", "Normal", "Sulit"]]);
+  if (state === "menu") rows.unshift(["mode", "New game difficulty", ["Easy", "Normal", "Hard"]]);
   dialog(
     "settings",
-    "Pengaturan",
-    "Preferensi pemain",
+    "Settings",
+    "Player preferences",
     rows
       .map(([k, label, v, max]) => {
         let control = Array.isArray(v)
@@ -404,7 +424,7 @@ function settings() {
         return "<label>" + label + control + "</label>";
       })
       .join(""),
-    [["Selesai", back], ...(document.fullscreenEnabled ? [["Layar penuh", full]] : [])],
+    [["Done", back], ...(document.fullscreenEnabled ? [["Fullscreen", full]] : [])],
   );
   $("panel")
     .querySelectorAll("input,select")

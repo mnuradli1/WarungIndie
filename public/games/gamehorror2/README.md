@@ -4,7 +4,9 @@
 
 Buka **Suara, kenyamanan & mode luring**, pilih judul dan peran, lalu tekan **Coba dialog**. Ada tiga rekaman tambahan per judul. Suara penunggu, pesan suara, dan peringatan saksi atau petugas bergantian sesuai sesi. Ketiga pilihan dialog utama lama masih tersedia untuk Bangsal 13, CCTV Pos Ronda, dan Petak Umpet.
 
-Setiap game memuat satu paket `shared/audio/castN.js`. Isinya rekaman bahasa Indonesia dari Sound yang disunting menjadi MP3 mono 24 kHz, peran, naskah dan durasi. Volume mengikuti pengaturan Dialog. Suara tambahan menunggu jeda di luar adegan penting. Satu klip hanya diputar sekali per sesi, dengan jeda minimal 31 detik antarklip tambahan. Sesi singkat bisa berakhir sebelum semua suara terdengar. Di sesi berikutnya, suara tambahan pertama berbeda dari yang terakhir diputar bila penyimpanan tersedia. Suara lama dan balasan penyelamatan tetap tersedia.
+Setiap game memuat satu paket `shared/audio/castN.js`. Ke-48 dialog tambahan memakai 48 suara pustaka berbeda melalui ElevenLabs Eleven v4 dengan bahasa Indonesia. Arahan akting dan tag ekspresi disesuaikan per kalimat. Teks layar hanya memuat ucapan karakter. Rekaman untuk game memakai MP3 mono 24 kHz dan mengikuti pengaturan Dialog. Suara tambahan menunggu jeda di luar adegan penting. Satu klip hanya diputar sekali per sesi, dengan jeda minimal 31 detik antarklip tambahan. Sesi singkat bisa berakhir sebelum semua suara terdengar. Di sesi berikutnya, suara tambahan pertama berbeda dari yang terakhir diputar bila penyimpanan tersedia. Suara utama lama dan balasan penyelamatan tetap tersedia.
+
+Lihat [naskah dan arahan peran](voiceover/eleven-v4.tsv) dan [pemetaan suara](voiceover/cast-v4.tsv). Urutan dalam setiap judul menentukan nomor slot 1–3. Untuk mengemas ulang berkas WAV yang sudah ditinjau, gunakan nama seperti `01-1.wav` lalu jalankan `node voiceover/pack.cjs folder-wav folder-keluaran-baru`. Paket berisi 16 berkas cast dan indeks nama `speakers.js` untuk hub. Setelah menyalin paket ke `shared/audio`, jalankan `node tests/build-offline.cjs` dan uji lagi. Game tidak memerlukan koneksi ElevenLabs saat dimainkan.
 
 ## Ronda malam
 

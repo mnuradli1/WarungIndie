@@ -54,7 +54,7 @@ module.exports = async function checkStory(page) {
 
     stage(0);
     const hi = points[0];
-    test("firstOrder", /lingkaran/i.test(storyOrder()));
+    test("firstOrder", /circle/i.test(storyOrder()));
     drawRouteCues();
     test(
       "groundRoute",
@@ -86,17 +86,17 @@ module.exports = async function checkStory(page) {
     g.progress = 3;
     drawRouteCues();
     test("holdNoArrows", !routeCues.visible);
-    test("defenseTimer", /9\s*dtk/i.test(storyOrder()));
+    test("defenseTimer", /9\s*s/i.test(storyOrder()));
     track(0);
     test("capturePriority", travelTarget() === hi && pointsTo(hi));
     track(null);
     at(hi, 9);
     objective(0.25);
-    test("outsideZone", g.progress === 3 && /kembali/i.test(storyOrder()));
+    test("outsideZone", g.progress === 3 && /return/i.test(storyOrder()));
     at(hi);
     g.progress = hi.hold * 0.46;
     objective(0.1);
-    test("firstRelay", g.relay && !g.relay.split && /2 garis/i.test(storyOrder()));
+    test("firstRelay", g.relay && !g.relay.split && /2-stripe/i.test(storyOrder()));
     const locked = g.progress;
     objective(0.2);
     test("relayPausesTimer", g.progress === locked && pointsTo(relays[0].position));
@@ -117,7 +117,7 @@ module.exports = async function checkStory(page) {
     g.progress = 4;
     at(points[5], 5.1);
     objective(0.3);
-    test("serverPaused", g.progress === 4 && /kembali.*server/i.test(storyOrder()));
+    test("serverPaused", g.progress === 4 && /return.*server/i.test(storyOrder()));
     stage(7);
     at(points[7]);
     tripRelay(points[7]);
@@ -125,7 +125,7 @@ module.exports = async function checkStory(page) {
     const correct = relays[1].position;
     test(
       "splitRelay",
-      /3 garis/i.test(storyOrder()) && delta(correct.x, correct.z, g.relay) < 0.1 && pointsTo(correct),
+      /3-stripe/i.test(storyOrder()) && delta(correct.x, correct.z, g.relay) < 0.1 && pointsTo(correct),
     );
     at(correct);
     test("rightPanel", relayClose() === 1);
@@ -169,10 +169,10 @@ module.exports = async function checkStory(page) {
     at(points[10]);
     g.zone = true;
     g.progress = 5;
-    test("convoyTimer", /10\s*dtk/i.test(storyOrder()));
+    test("convoyTimer", /10\s*s/i.test(storyOrder()));
     at(points[10], 9);
     objective(0.25);
-    test("convoyPaused", g.progress === 5 && !/10\s*dtk/i.test(storyOrder()));
+    test("convoyPaused", g.progress === 5 && !/10\s*s/i.test(storyOrder()));
     for (const stageNumber of [2, 6]) {
       stage(stageNumber);
       state = "play";
@@ -181,7 +181,7 @@ module.exports = async function checkStory(page) {
         "act" + g.stage,
         state === "paused" &&
           modal === "briefing" &&
-          $("briefStart").textContent.includes("babak") &&
+          $("briefStart").textContent.includes("Act") &&
           checkpoint.stage === g.stage,
       );
       state = "bench";

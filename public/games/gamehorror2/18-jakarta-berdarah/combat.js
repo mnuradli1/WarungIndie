@@ -1,7 +1,7 @@
 "use strict";
 const blades = [
   {
-    name: "Pisau taktis",
+    name: "Tactical Knife",
     delay: 0.315,
     wind: 0.085,
     damage: 102,
@@ -12,7 +12,7 @@ const blades = [
     targets: 1,
   },
   {
-    name: "Pedang",
+    name: "Sword",
     delay: 0.59,
     wind: 0.205,
     damage: 146,
@@ -23,7 +23,7 @@ const blades = [
     targets: 6,
   },
   {
-    name: "Kapak damkar",
+    name: "Fire Axe",
     delay: 0.86,
     wind: 0.32,
     damage: 318,
@@ -39,7 +39,7 @@ function slash() {
   const index = isBlade(g.slot) ? g.slot - 6 : 0,
     w = blades[index];
   if (g.stamina < w.cost) {
-    if (!g.message) note("Pulihkan stamina", 0.65);
+    if (!g.message) note("Low stamina", 0.65);
     return;
   }
   g.stamina -= w.cost;
@@ -107,7 +107,7 @@ function parry(e, dir) {
   play("clang", 0.68, 1.12);
   strike(e, 155, false, true, 9);
   if (!e.dead) e.stagger = 0.52;
-  note("Tangkis  /  +28 stamina", 1);
+  note("Parry  /  +28 stamina", 1);
   return true;
 }
 // Specials share base locomotion rigs. Look IDs 6–8 are never boss IDs.
@@ -171,7 +171,7 @@ function spit(p, e) {
   p.model.children[0].material.opacity = 0.06;
   p.model.children[1].material.opacity = 0.94;
   play("acid", 0.64, 0.83);
-  note("ASAM  /  HINDAR!", 1);
+  note("ACID  /  DODGE!", 1);
 }
 function specialAI(e, d, dir, clear, dt) {
   if (e.look === 6 && clear && d < 15 && d > 3 && !e.stagger && (e.special -= dt) <= 0) {
@@ -187,7 +187,7 @@ function specialAI(e, d, dir, clear, dt) {
     if (!e.fuse && d < 3.15 && clear) {
       e.fuse = 1.08;
       play("acid", 0.65, 1.56, false, 0, Math.sin(g.yaw - dir));
-      note("PELEDAK  /  MUNDUR!", 1);
+      note("EXPLODER  /  BACK UP!", 1);
     }
     if (e.fuse) {
       e.fuse -= dt;
@@ -250,7 +250,7 @@ function combatStep(dt) {
   if (g.noise >= 99 && g.quiet === 0) {
     g.noise = 0;
     g.quiet = 17;
-    note("Kebisingan memancing kawanan", 2);
+    note("The noise drew a horde", 2);
     play("roar", 0.58, 0.73, false, 0, -0.73);
     for (let k = 0; k < 3; k++) spawn(false, k === 0 ? 1 : 0);
   }
@@ -273,21 +273,21 @@ function buildRecorder() {
 }
 function decoy() {
   if (state !== "play" || g.hiding || g.climbing) return;
-  if (g.decoyCD || g.knocks) return note("Umpan belum siap", 1);
+  if (g.decoyCD || g.knocks) return note("Lure not ready", 1);
   const dx = -Math.sin(g.yaw),
     dz = -Math.cos(g.yaw);
   const d = wallDist(g.x, g.z, dx, dz, 12, 0, 0.38) - 0.56;
-  if (d < 2) return note("Ruang terlalu sempit", 1);
+  if (d < 2) return note("Not enough room", 1);
   let x = g.x + dx * d,
     z = g.z + dz * d;
   if (collides(x, z, 0.15) || Math.max(Math.abs(x), Math.abs(z)) > 248)
-    return note("Arahkan ke jalan", 1);
+    return note("Aim at the street", 1);
   recorder.position.set(x, roomAt(x, z) ? 0.17 : 0, z);
   recorder.visible = true;
   g.decoy = 5;
   g.decoyCD = g.field.quests[2] === 2 ? 12 : 23;
   play("radiofx", 0.72, 1.14);
-  note("Umpan aktif  /  5 dtk", 1);
+  note("Lure active  /  5s", 1);
 }
 function decoyStep(dt) {
   if (!g.decoy) return;

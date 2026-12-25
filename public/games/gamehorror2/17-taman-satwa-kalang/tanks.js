@@ -51,7 +51,6 @@ const pressureWorks = (() => {
   const points = tanks
     .concat(nozzles)
     .map(([x, z], id) => ({ x, z, id, water: id >= tanks.length }));
-  const en = () => config.lang === "en";
   let pulse,
     spray,
     target,
@@ -348,12 +347,8 @@ const pressureWorks = (() => {
     const loss = hp - run.bag.hp;
     notify(
       (hits
-        ? en()
-          ? "Stunned · 8 s"
-          : "Lumpuh · 8 dtk"
-        : en()
-          ? "UV blast"
-          : "Ledakan UV") + (loss ? " · −" + loss + " HP" : ""),
+        ? "Stunned · 8 s"
+        : "UV blast") + (loss ? " · −" + loss + " HP" : ""),
       2.7,
     );
     saveShift(true);
@@ -383,9 +378,7 @@ const pressureWorks = (() => {
     sfx("lock", 0.38, 0.92);
     sfx("flare", 0.35, 0.68);
     notify(
-      en()
-        ? "UV ready · Sprint through the spray"
-        : "UV siap · Lari melewati semburan",
+      "UV ready · Sprint through the spray",
       3,
     );
     saveShift(true);
@@ -409,14 +402,12 @@ const pressureWorks = (() => {
       label =
         (cool > 0
           ? "UV · " + Math.ceil(cool) + "s"
-          : en()
-            ? "UV · DETONATE"
-            : "UV · LEDAKKAN") +
-        (danger ? (en() ? "\n⚠ BACK UP 6 m" : "\n⚠ MUNDUR 6 m") : "");
+          : "UV · DETONATE") +
+        (danger ? "\n⚠ BACK UP 6 m" : "");
     else if (hydrant)
       label =
-        (mobile ? (en() ? "ACT" : "AKSI") : "[E]") +
-        (en() ? " · HYDRANT / UV + SPRINT" : " · HIDRAN / UV + NAPAS");
+        (mobile ? "USE" : "[E]") +
+        " · HYDRANT / UV + SPRINT";
     badge.hidden = !label;
     if (label && badge.textContent !== label) {
       badge.textContent = label;

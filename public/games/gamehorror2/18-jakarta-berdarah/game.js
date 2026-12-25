@@ -1,27 +1,27 @@
 "use strict";
 const weapons = [
   { name: "SS-2", size: 30, delay: 0.112, reload: 1.55, damage: 41, shots: 1, rate: 1 },
-  { name: "Pompa 12", size: 7, delay: 0.68, reload: 2.04, damage: 35, shots: 8, rate: 0.69 },
+  { name: "12-Gauge Pump", size: 7, delay: 0.68, reload: 2.04, damage: 35, shots: 8, rate: 0.69 },
   { name: "Pistol", size: 14, delay: 0.239, reload: 1.19, damage: 46, shots: 1, rate: 1.17 },
   { name: "SMG-9", size: 42, delay: 0.071, reload: 1.34, damage: 28, shots: 1, rate: 1.1 },
   { name: "Rajawali • DMR", size: 9, delay: 0.51, reload: 1.73, damage: 152, shots: 1, rate: 0.9 },
-  { name: "Pelontar 40", size: 3, delay: 0.84, reload: 2.34, damage: 265, shots: 1, rate: 0.72 },
+  { name: "40 mm Launcher", size: 3, delay: 0.84, reload: 2.34, damage: 265, shots: 1, rate: 0.72 },
   ...blades,
-  { name: "Busur senyap", size: 1, delay: 0.48, reload: 0.84, damage: 226, shots: 1, rate: 1.04 },
-  { name: "Laras Arus", size: 6, delay: 0.62, reload: 1.95, damage: 122, shots: 1, rate: 1.1 },
+  { name: "Silent Bow", size: 1, delay: 0.48, reload: 0.84, damage: 226, shots: 1, rate: 1.04 },
+  { name: "Arc Rifle", size: 6, delay: 0.62, reload: 1.95, damage: 122, shots: 1, rate: 1.1 },
 ];
 const weaponRoles = [
-  "Senapan otomatis",
-  "Sebaran jarak dekat",
-  "Cadangan tak terbatas",
-  "Rentetan cepat",
-  "Tembus barisan",
-  "Jaga jarak minimal 4 m",
-  "Tusuk cepat • gratis",
-  "Sapu 6 musuh • 12 stamina",
-  "Pecah zirah • 19 stamina",
-  "Tanpa kebisingan",
-  "Setrum berantai • 5 target",
+  "Automatic rifle",
+  "Close-range spread",
+  "Infinite reserve ammo",
+  "High rate of fire",
+  "Pierces enemies",
+  "Stay at least 4 m back",
+  "Quick stab • 0 stamina",
+  "Sweep 6 foes • 12 stamina",
+  "Break armor • 19 stamina",
+  "Silent shots",
+  "Chain lightning • 5 targets",
 ];
 const isBlade = (i) => i >= 6 && i <= 8;
 function available(i) {
@@ -50,17 +50,17 @@ function armory() {
         "</span><div>" +
         w.name +
         "<small>" +
-        (available(i) ? weaponRoles[i] : i === 9 ? "Temui Bayu" : "Rakit • 3 komponen") +
+        (available(i) ? weaponRoles[i] : i === 9 ? "Meet Bayu" : "Craft • 3 parts") +
         "</small></div><b>" +
         (!available(i)
-          ? "Kunci"
+          ? "Locked"
           : isBlade(i)
             ? w.range.toFixed(1) + " m"
             : g.ammo[i] + " / " + (i === 2 ? "∞" : g.reserve[i])) +
         "</b></button>",
     )
     .join("");
-  dialog("armory", "Pilih senjata", "Arsenal  //  Raka", '<div id="rack">' + rows + "</div>", []);
+  dialog("armory", "Choose Weapon", "Arsenal  //  Raka", '<div id="rack">' + rows + "</div>", []);
   $("rack").onclick = (ev) => {
     let item = ev.target.closest("button");
     if (item) {
@@ -315,6 +315,10 @@ function note(s, t = 1.65) {
   g.message = t;
 }
 function radio(s, t = 6) {
+  if(state==="paused"){
+    g.broadcasts.push({s,t});
+    return;
+  }
   const id = voiceId(s);
   if (state === "play" && talking?.transmission && opt.speech && opt.sound) {
     const q = g.broadcasts;
@@ -384,10 +388,10 @@ async function startGame(cp = null, intro = false, runMode = "story") {
       renderer = null;
       dialog(
         "error",
-        "Grafis tidak tersedia",
+        "Graphics unavailable",
         "WebGL",
-        "<p>Aktifkan akselerasi grafis dan buka kembali game di browser modern dengan WebGL.</p>",
-        [["Kembali", home]],
+        "<p>Enable hardware acceleration and reopen the game in a browser that supports WebGL.</p>",
+        [["Back", home]],
       );
       return;
     }
@@ -482,7 +486,7 @@ async function startGame(cp = null, intro = false, runMode = "story") {
     enemy(1.7, 103, 1);
   } else for (let i = 0; i < 4; i++) spawn();
   updateObjective();
-  note(mobile ? "Ketuk tujuan di kiri atas untuk detail" : "L  /  Lihat tujuan misi", 3.3);
+  note(mobile ? "Tap your objective at the top left" : "L  /  Mission briefing", 3.3);
   if (!cp && intro) {
     $("overlay").hidden = $("home").hidden = true;
     mix();
@@ -505,7 +509,7 @@ function hurt(n, direction) {
     if (g.hp > 0) callout("low", 25);
     g.panic = 1;
     scare();
-    if (g.med) note(mobile ? "Tekan + untuk berobat" : "Tekan H untuk berobat", 2);
+    if (g.med) note(mobile ? "Tap + to heal" : "Press H to heal", 2);
   }
   if (g.hp <= 0 && state === "play") endGame(false);
 }
@@ -685,7 +689,7 @@ function ai(dt) {
       e.flinch = 1;
       e.headHit = true;
       play("thump", 0.68, 0.63, false, 0, Math.sin(g.yaw - dir));
-      note("Terbentur · serang!", 1.05);
+      note("Stunned · attack now!", 1.05);
     }
     gait(e, dt, travel);
   }
@@ -721,7 +725,7 @@ function reload() {
     w = weapons[i];
   if (g.reload || g.ammo[i] >= w.size) return;
   if (!g.reserve[i]) {
-    note("Amunisi habis");
+    note("Out of ammo");
     return;
   }
   g.examine = 0;
@@ -731,7 +735,7 @@ function reload() {
 function swap(i = cycleWeapon()) {
   if (!available(i))
     return note(
-      i === 9 ? "Bantu Bayu di Klinik Sudirman" : "Geledah tiga gedung lalu rakit di peti",
+      i === 9 ? "Help Bayu at Sudirman Clinic" : "Search 3 buildings to craft the Arc Rifle",
       2.5,
     );
   g.slot = i;
@@ -743,18 +747,18 @@ function swap(i = cycleWeapon()) {
   if (isBlade(i)) {
     play("saber", 0.3, 1.35);
     note(
-      mobile ? "Tahan serang · perisai untuk tangkis" : "Tahan klik kiri · klik kanan untuk tangkis",
+      mobile ? "Hold attack · tap shield to parry" : "Hold left click · right-click to parry",
       2,
     );
   } else play("reload", 0.42, 1.45, false, 0.24);
 }
 function heal() {
-  if (!g.med) return note("Medis habis");
-  if (g.hp === 100) return note("Kesehatan penuh");
+  if (!g.med) return note("No medkits left");
+  if (g.hp === 100) return note("Health full");
   g.hp = Math.min(100, g.hp + (g.field.quests[1] === 2 ? 75 : 52));
   g.med--;
   g.panic = 0;
-  note("Luka diobati");
+  note("Wounds treated");
   play("reload", 0.4, 1.35);
 }
 let debris;
@@ -846,7 +850,7 @@ function strike(
   if (e.armor > 0 && !head) {
     e.armor = pierce ? 0 : Math.max(0, e.armor - power);
     if (!e.armor || !(g.impact > elapsed)) play("clang", e.armor ? 0.28 : 0.52, e.armor ? 0.8 : 1.1);
-    if (!e.armor) note("Zirah pecah", 0.85);
+    if (!e.armor) note("Armor broken", 0.85);
     else power *= 0.18;
   }
   e.wound = 1.8;
@@ -868,7 +872,7 @@ function strike(
     if (e.basePace) e.basePace *= 0.32;
     e.crippled = true;
     e.stagger = 0.54;
-    note("Lutut hancur", 0.8);
+    note("Knee shattered", 0.8);
   }
   if (e.hp <= 0) {
     e.dead = 0.001;
@@ -881,7 +885,7 @@ function strike(
     g.combo = g.chain > 0 ? g.combo + 1 : 1;
     g.chain = 2.2;
     if (g.combo >= 3 || head)
-      note((head ? "Headshot" : "Eliminasi") + (g.combo >= 2 ? "  ×" + g.combo : ""), 0.96);
+      note((head ? "Headshot" : "Kill") + (g.combo >= 2 ? "  ×" + g.combo : ""), 0.96);
     if (g.kills % (g.mode === 0 ? 6 : g.mode === 2 ? 11 : 8) === 0)
       drop(e.x, e.z, e.floor >= deckHeight ? deckHeight : 0);
     if (e.look === 7) detonate(e);
@@ -976,7 +980,7 @@ function shoot() {
     if (i === 5) {
       if (g.mode && max < 3.6 && (!victim || Math.abs(g.y - victim.floor) < 2.6)) {
         hurt(6 + (3.6 - max) * 5.8, yaw);
-        note("Terlalu dekat · kena ledakan", 1);
+        note("Too close · blast damage", 1);
       }
       blast(
         g.x + dx * (max - 0.12),
@@ -1157,7 +1161,7 @@ function player(dt) {
       play("reload", 0.57, 1.25);
       scene.remove(o.model);
       loot.splice(i, 1);
-      note("+ Amunisi & medis");
+      note("+ Ammo & medkits");
     }
   }
   if (shooting || keys.has("KeyE")) {
@@ -1430,20 +1434,20 @@ function hud() {
   if (g.iconSlot !== i) {
     g.iconSlot = i;
     $("reload").innerHTML = icon(blade ? "guard" : "reload");
-    $("reload").setAttribute("aria-label", blade ? "Tangkis" : "Isi ulang");
+    $("reload").setAttribute("aria-label", blade ? "Parry" : "Reload");
     $("fire").innerHTML = icon(blade ? "knife" : "fire");
-    $("fire").setAttribute("aria-label", blade ? "Serang" : "Tembak");
+    $("fire").setAttribute("aria-label", blade ? "Attack" : "Fire");
   }
   $("reload").classList.toggle("cool", blade && g.guardCD > 0 && !g.guard);
   const count = blade ? String(Math.floor(g.stamina)) : String(g.ammo[i]).padStart(2, "0");
   const reserve = blade
     ? g.guard
-      ? "TANGKIS"
+      ? "PARRY"
       : g.guardCD
-        ? "JEDA"
+        ? "WAIT"
         : "STA"
     : "/ " + (i === 2 ? "∞" : g.reserve[i]);
-  const title = g.reload ? "MENGISI…" : weapons[i].name;
+  const title = g.reload ? "RELOADING…" : weapons[i].name;
   if (ammo[0].textContent !== title) ammo[0].textContent = title;
   if (ammo[1].textContent !== count) ammo[1].textContent = count;
   if (ammo[2].textContent !== reserve) ammo[2].textContent = reserve;
@@ -1459,7 +1463,7 @@ function hud() {
     blade && enemies.some((e) => !e.dead && e.windup > 0 && Math.abs(angleDiff(g.yaw, e.yaw)) < 1.44),
   );
   $("noise").style.width = (g.quiet ? 0 : g.noise) + "%";
-  setText("bait", g.decoyCD ? Math.ceil(g.decoyCD) + " dtk" : mobile ? "Umpan" : "T · Umpan");
+  setText("bait", g.decoyCD ? Math.ceil(g.decoyCD) + " s" : mobile ? "Lure" : "T · Lure");
   $("bait").classList.toggle("cool", !!g.decoyCD);
   const defending =
     dest === points[g.stage] && g.zone && (dest.hold || (dest.exit && g.convoy ? 15 : 0));
@@ -1590,10 +1594,10 @@ function pauseGame(map = false) {
   if (map) {
     dialog(
       "map",
-      "Peta Jakarta",
-      "Rute  //  " + (travelTarget().name || travelTarget().room),
-      '<canvas id="atlas" width="720" height="720"></canvas><p>Ketuk blok untuk menandainya. Titik kuning menandai warga. Kotak hijau di Sudirman adalah Posko 04. Nomor 1 Bayu, 2 Mira, 3 Ratih.</p>',
-      [["Lanjutkan", resumeGame]],
+      "Jakarta Map",
+      "Route  //  " + (travelTarget().name || travelTarget().room),
+      '<canvas id="atlas" width="720" height="720"></canvas><p>Select a block to pin it. Yellow dots mark civilians. The green square in Sudirman is Safe Camp 04. Find Bayu at 1, Mira at 2 and Ratih at 3.</p>',
+      [["Resume", resumeGame]],
     );
     drawMap(true);
     if (g.runMode === "extraction" || g.runMode === "horde")
@@ -1602,31 +1606,31 @@ function pauseGame(map = false) {
   } else
     dialog(
       "pause",
-      "Misi Dijeda",
+      "Paused",
       (arcadeMode() ? trials[g.runMode][0] : points[g.stage].name) +
         "  //  " +
         clockTime(g.time) +
         "  ·  " +
         g.kills +
-        " eliminasi",
+        (g.kills === 1 ? " kill" : " kills"),
       "<p>" + (arcadeMode() ? arcadeOrder() : transmission(g.stage)) + "</p>",
       [
-        ["Lanjutkan", resumeGame],
-        [arcadeMode() ? "Tujuan" : "Tujuan cerita", () => briefing("live")],
-        ["Tas lapangan", openBag],
-        ["Jejak kota", ledger],
-        ["Peta Jakarta", () => pauseGame(true)],
+        ["Resume", resumeGame],
+        [arcadeMode() ? "Objective" : "Story Objective", () => briefing("live")],
+        ["Field Bag", openBag],
+        ["Leads", ledger],
+        ["Jakarta Map", () => pauseGame(true)],
         [
-          "Pilih senjata",
+          "Choose Weapon",
           () => {
             state = "play";
             armory();
           },
         ],
-        ["Log radio", journal],
-        ["Panduan bermain", guide],
-        ["Pengaturan", settings],
-        ["Menu utama", home],
+        ["Radio Log", journal],
+        ["How to Play", guide],
+        ["Settings", settings],
+        ["Main Menu", home],
       ],
     );
 }
@@ -1649,53 +1653,51 @@ function endGame(won, seen = false) {
     checkpoint = null;
     save("checkpoint", null);
   }
-  let text = won ? ending() : "Radio hening. Gerombolan itu menelan suara langkah terakhirmu.";
+  let text = won ? ending() : "The radio falls silent. The horde drowns out your last footsteps.";
   const casualties = neighbors.reduce((mask, n) => (kit().lost[n.id] ? mask | (1 << n.id) : mask), 0);
   if (won) {
     const lines = endingVoices();
     if (casualties) lines.push("absent" + casualties);
     if (soundBank[lines[0]]) playSequence(lines);
   }
-  if (won && casualties)
-    text +=
-      " Di tenda, kursi kosong itu masih bertuliskan " +
-      neighbors
-        .filter((n) => kit().lost[n.id])
-        .map((n) => n.name)
-        .join(", ") +
-      ".";
+  if (won && casualties) {
+    const missing = neighbors.filter((n) => kit().lost[n.id]).map((n) => n.name);
+    text += missing.length === 1
+      ? " In the tent, an empty chair still bears the name " + missing[0] + "."
+      : " In the tent, the empty chairs still bear the names " + missing.slice(0,-1).join(", ") + " and " + missing.at(-1) + ".";
+  }
   const actions =
-    checkpoint && g.runMode === "story" ? [["Ulang dari checkpoint", () => startGame(checkpoint)]] : [];
-  actions.push(["Mulai lagi", () => startGame(null, true, g.runMode)], ["Menu utama", home]);
+    checkpoint && g.runMode === "story" ? [["Retry Checkpoint", () => startGame(checkpoint)]] : [];
+  actions.push(["Restart", () => startGame(null, true, g.runMode)], ["Main Menu", home]);
   dialog(
     "end",
-    won ? "Lolos dari Jakarta" : "Kamu terinfeksi",
+    won ? "Escaped Jakarta" : "Infected",
     won
       ? fourthSignal()
-        ? "Akhir 4 / Suara asli"
+        ? "Ending 4 / The Real Voice"
         : g.field.dual
-          ? "Akhir 3 / Dua kanal"
+          ? "Ending 3 / Two Channels"
           : g.convoy
-            ? "Akhir 1 / Tiga ketuk"
-            : "Akhir 2 / Kanal sunyi"
-      : "Sinyal hilang",
+            ? "Ending 1 / Three Knocks"
+            : "Ending 2 / Dead Air"
+      : "Signal Lost",
     "<p>" +
       text +
-      "</p><label>Warga di posko<b>" +
+      "</p><label>Civilians at Safe Camp<b>" +
       g.field.saved.filter(Boolean).length +
-      " / 3</b></label><label>Jejak selesai / Lokasi<b>" +
+      " / 3</b></label><label>Leads solved / Sites searched<b>" +
       g.field.quests.filter((q) => q === 2).length +
       " / " +
       Object.keys(g.field.checked).length +
-      "</b></label><label>Waktu<b>" +
+      "</b></label><label>Time<b>" +
       clockTime(g.time) +
-      "</b></label><label>Eliminasi / Rekor<b>" +
+      "</b></label><label>Kills / Best<b>" +
       g.kills +
       " / " +
       best +
-      "</b></label><label>Headshot<b>" +
+      "</b></label><label>Headshots<b>" +
       g.headshots +
-      "</b></label><label>Eliminasi BBM<b>" +
+      "</b></label><label>Fuel blast kills<b>" +
       g.field.fuelKills +
       "</b></label>",
     actions,

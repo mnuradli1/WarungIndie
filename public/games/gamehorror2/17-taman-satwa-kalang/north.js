@@ -1,9 +1,9 @@
 "use strict";
 const northSites = [
   { id: "radio", name: "Radio", x: -78, z: -134, color: 0xfa6a26 },
-  { id: "depot", name: "Depo", x: 0, z: -142, color: 0xffd476 },
-  { id: "pump", name: "Pompa", x: 78, z: -134, color: 0x4dd5ef },
-  { id: "phone", name: "Telepon", x: -100, z: -159, color: 0x993636 },
+  { id: "depot", name: "Depot", x: 0, z: -142, color: 0xffd476 },
+  { id: "pump", name: "Pump", x: 78, z: -134, color: 0x4dd5ef },
+  { id: "phone", name: "Phone", x: -100, z: -159, color: 0x993636 },
 ];
 const northWalls = [];
 function annex() {
@@ -17,7 +17,7 @@ function annex() {
     fence(s * 108, -168, s > 0 ? 17 : 60, true, 4);
     if (s > 0) {
       fence(108, -115, 7, true, 4);
-      sign("SEKTOR TIMUR  →", 102, 2.5, -151, 6, 1);
+      sign("EAST SECTOR  →", 102, 2.5, -151, 6, 1);
       continue;
     }
     for (let j = 0; j < 25; j++)
@@ -28,14 +28,14 @@ function annex() {
   box(0x303a3c, 102, 0.98, -145, 10, 0.14, 2.14);
   for (let x = 97; x <= 107; x += 1)
     box(0x725744, x, 1.08, -145, 0.083, 0.09, 2.22);
-  sign("Z × 2 / SERVIS", 97, 1.38, -145, 2.4, 0.6, -pi / 2);
+  sign("Z × 2 / SERVICE", 97, 1.38, -145, 2.4, 0.6, -pi / 2);
   for (let x of [-61, -20, 20, 61])
     sign("SAFARI   /   LAB   ↑", x, 2.9, -167, 5, 0.8);
   for (let j = 0; j < 71; j++)
     tree(between(-110, 110), between(-293, -280), between(11, 24));
   for (let x of [-90, -50, -10, 30, 70]) {
     for (let s of [-1, 1]) lamp(x + 9 * s, -116, 0xfda754, 4);
-    sign("← RADIO   /   DEPO   /   POMPA →", x, 2.27, -112, 6, 0.8);
+    sign("← RADIO   /   DEPOT   /   PUMP →", x, 2.27, -112, 6, 0.8);
     for (let s of [-1, 1]) box(iron, x + s * 2.63, 1, -112, 0.1, 2.4, 0.11);
     for (let j = 0; j < 6; j++) {
       let X = x + between(-6, 6);

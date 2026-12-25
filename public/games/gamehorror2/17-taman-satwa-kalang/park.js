@@ -323,8 +323,8 @@ for (let s of [-1, 1]) {
   lamp(s * 4.35, 66, 0xff4312, 4);
 }
 box(iron, 0, 5.55, 67, 11, 1.75, 1);
-sign("TAMAN SATWA  KALANG", 0, 5.55, 66.48, 10.7, 1.56, pi, "#361c16");
-const gatePlate = sign("PINTU KELUAR", 0, 2.3, 66.65, 3, 0.58, pi);
+sign("KALANG ZOO", 0, 5.55, 66.48, 10.7, 1.56, pi, "#361c16");
+const gatePlate = sign("EXIT", 0, 2.3, 66.65, 3, 0.58, pi);
 const wings = [-1, 1].map((side) => {
   const wing = new T.Group();
   scene.add(wing);
@@ -348,15 +348,15 @@ const blocks = [],
   roads = [-100, -60, -20, 20, 60, 100],
   lanes = roads.slice(0, -1);
 const names = [
-  "HARIMAU",
-  "AVIARI",
-  "GAJAH",
-  "BUAYA",
-  "KARANTINA",
-  "PRIMATA",
-  "RUSA",
-  "REPTIL",
-  "JERAPAH",
+  "TIGER",
+  "AVIARY",
+  "ELEPHANT",
+  "CROCODILE",
+  "QUARANTINE",
+  "PRIMATES",
+  "DEER",
+  "REPTILES",
+  "GIRAFFE",
 ];
 for (let id = 0; id < 9; id++) {
   let x = (id % 3) * 40 - 40,
@@ -371,7 +371,7 @@ for (let id = 0; id < 9; id++) {
       box(0x423d39, s * 9.5, 3, 0, 13, 6, 32);
       box(iron, 0, 5.3, s * 16, 32, 0.5, 0.6);
       sign(
-        "04  /  KARANTINA",
+        "04  /  QUARANTINE",
         0,
         4.25,
         s * 16.32,
@@ -406,8 +406,8 @@ for (let id = 0; id < 9; id++) {
     }
     box(iron, 1.55, 0.62, 0, 1.8, 1.24, 1.2);
     box("#ffdd66", 1.55, 1.3, 0, 0.56, 0.09, 0.35);
-    sign("KARTU AKSES", 1.55, 1, 0.63, 1.7, 0.34);
-    sign("KARTU AKSES", 1.55, 1, -0.63, 1.7, 0.34, pi);
+    sign("KEYCARD", 1.55, 1, 0.63, 1.7, 0.34);
+    sign("KEYCARD", 1.55, 1, -0.63, 1.7, 0.34, pi);
     continue;
   }
   buildPen(id, x, z);
@@ -435,7 +435,7 @@ for (let [id, x, z] of [
   let light = glow(x, 2.55, z, 0xff2b16, 5);
   let bulb = rock("#ff4222", x, 2.37, z, 0.44, 0.46, 0.44, 0, 0, 0, scene);
   sign(
-    "RELAI  0" + (relays.length + 1),
+    "RELAY  0" + (relays.length + 1),
     x,
     1.96,
     z + 0.31 * Math.cos(a),

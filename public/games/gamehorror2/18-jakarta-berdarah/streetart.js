@@ -161,7 +161,7 @@ function buildCards() {
         c.fillRect(0, 0, 256, 256);
         c.fillStyle = k === 4 ? "#8f2119" : "#124740";
         c.fillRect(6, 6, 244, 58);
-        words(k === 4 ? "KARANTINA" : "EVAKUASI", 51, 47, "#fff4cf");
+        words(k === 4 ? "QUARANTINE" : "EVACUATION", 51, 47, "#fff4cf");
         if (k === 4) {
           for (let j = 0; j < 3; j++) {
             c.save();
@@ -177,12 +177,12 @@ function buildCards() {
             c.fill();
             c.restore();
           }
-          words("DILARANG MASUK", 214, 28, "#3d1c16");
-          words("SEKTOR  07  /  JAKARTA", 240, 18, "#492521");
+          words("DO NOT ENTER", 214, 28, "#3d1c16");
+          words("SECTOR  07  /  JAKARTA", 240, 18, "#492521");
         } else {
           words("112", 154, 108, "#143735");
-          words("TITIK KUMPUL", 199, 34, "#163f3a");
-          words("LAPANGAN MONAS", 235, 26, "#973526");
+          words("MEETING POINT", 199, 34, "#163f3a");
+          words("MONAS SQUARE", 235, 26, "#973526");
         }
         for (let i = 0; i < 860; i++) {
           c.fillStyle = grain() > 0.5 ? "#00000039" : "#ffffff28";
@@ -246,7 +246,7 @@ function buildCards() {
       if (k === 9) {
         c.fillStyle = "#5e1416";
         c.fillRect(0, 0, 256, 256);
-        words("AMBULANS", 178, 146, "#ffeacd");
+        words("AMBULANCE", 178, 146, "#ffeacd");
       }
       if (k === 10) {
         for (let i = 0; i < 56; i++)

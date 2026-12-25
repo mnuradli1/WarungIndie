@@ -2,78 +2,56 @@
 // The book stops the world renderer. Each live feed owns a single short-lived
 // 2D canvas, rendered only while that panel is connected to the document.
 const wingsMenu = (() => {
-  const tr = (id, en) => (config.lang === "en" ? en : id);
   const sites = [
     [
-      "Akuarium bawah tanah",
       "Sunken aquarium",
-      "Tutup semua kebocoran merah sebelum O₂ habis. Memutar katup juga membalik kedua tetangganya.",
       "Seal all red leaks before O₂ runs out. Each valve also flips its immediate neighbours.",
-      "Tangki pecah dari dalam. Di antara pecahan kaca ada kunci kamar 317.",
       "The tank shattered from inside. Room key 317 lay in the glass.",
     ],
     [
-      "Rumah reptil",
       "Reptile house",
-      "Nyalakan termal. Masuki lorong biru yang dingin, jauh dari ular. Lewati empat sekat.",
       "Switch on thermal vision. Take the cold blue passage away from the snake. Cross four gates.",
-      "Panas tubuh ular itu sama dengan suhu kamar 317 saat pintunya terkunci.",
       "The serpent was as warm as room 317 when the door locked.",
     ],
     [
-      "Safari malam",
       "Night safari",
-      "Pilih lajur tanpa tanduk untuk lolos dari pemburu. Dua benturan menghentikan mobil.",
       "Choose a lane without antlers. Two collisions stop the truck.",
-      "Di kursi belakang ada gelang pasien 017. Sabuk pengamannya terpotong.",
       "Patient 017’s wristband is on the back seat. Someone cut the seat belt.",
     ],
     [
-      "Kamar mayat satwa",
       "Cold storage",
-      "Buka laci satu per satu. Cocokkan nomor dan jejak hewan dengan arsip, lalu tandai dua spesimen.",
       "Open each drawer. Match the number and animal sign on file, then tag two specimens.",
-      "Label terakhir bertuliskan nama petugas yang memeriksa laci ini besok pagi.",
       "The last tag names the keeper who checks these drawers tomorrow.",
     ],
     [
-      "Hotel Kalang",
       "Kalang Hotel",
-      "Kunci terlihat dalam cermin. Baca angka dari kanan ke kiri lalu pilih pintu yang cocok. Ulangi tiga kali.",
       "Read the reflected key digits from right to left. Choose the matching door three times.",
-      "Di buku tamu, Ratri membayar kamar untuk dua orang. Setiap malam dia datang sendirian.",
       "Ratri paid for two guests. Every night she arrived alone.",
     ],
     [
-      "Lab bawah tanah",
       "Underground lab",
-      "Geser dua pita ingatan sampai simbol di tiap kolom sama dengan pola tengah.",
       "Shift the two memory strips until every symbol matches the middle pattern.",
-      "Mesin itu menyimpan ingatan terakhir sebelum api. Ada seseorang di atas bianglala.",
       "The machine kept one memory from before the fire. Someone was on the wheel.",
     ],
     [
-      "Bianglala",
       "Ferris wheel",
-      "Gerakkan kabin putih ke angka emas. Potret ketiga menara. Rem mundur 3, motor maju 2.",
       "Move the white cabin to the gold number. Photograph three towers. Brake −3, motor +2.",
-      "Di ketiga foto, kau berdiri di dekat Ratri. Di setiap foto, umurmu berbeda.",
       "You're next to Ratri in all three pictures. You're a different age each time.",
     ],
   ];
   const masks = [3, 7, 14, 12];
   const pick = (n) => Math.floor(Math.random() * n);
   const countDone = () => run.wings.filter((s) => s?.done).length;
-  const record = (i) => sites[i][config.lang === "en" ? 5 : 4];
-  const title = (i) => sites[i][config.lang === "en" ? 1 : 0];
-  const reward = (i) =>
-    i % 2 ? tr("1 perban", "1 bandage") : tr("1 suar", "1 flare");
+  const record = (i) => sites[i][2];
+  const title = (i) => sites[i][0];
+  const reward = (i) => (i % 2 ? "1 bandage" : "1 flare");
   sites.forEach(
-    (row, i) => (badges["wing" + i] = [row[0], "Pulihkan sinyal " + row[0]]),
+    (row, i) =>
+      (badges["wing" + i] = [row[0], "Restore the feed at " + row[0]]),
   );
   badges.wingAll = [
-    "Saksi kedelapan",
-    "Pulihkan tujuh pos pantau dalam satu shift",
+    "The Eighth Witness",
+    "Restore all seven feeds in one shift",
   ];
   function make(i) {
     const s = { step: 0, hits: 0 };
@@ -114,52 +92,31 @@ const wingsMenu = (() => {
     }
   }
   function report(i, s) {
-    if (s.done) return tr("SINYAL PULIH", "FEED RESTORED");
-    if (s.fail) return tr("SINYAL HILANG", "FEED LOST");
+    if (s.done) return "FEED RESTORED";
+    if (s.fail) return "FEED LOST";
     return [
       "O₂ " + (100 - 20 * s.step) + "%",
-      tr("Sekat ", "Gate ") + s.step + "/4",
-      tr("Jalur ", "Route ") +
-        s.step +
-        "/8 · " +
-        tr("Bodi ", "Hull ") +
-        (2 - s.hits) +
-        "/2",
-      i === 3
-        ? tr("Cari ", "Find ") + s.wanted[s.step] + "   •   " + s.step + "/2"
-        : "",
-      tr("Lantai ", "Floor ") + (s.step + 1) + "/3",
-      tr("Pita ", "Strip ") +
-        ((s.a === 0 ? 1 : 0) + (s.b === 0 ? 1 : 0)) +
-        "/2",
+      "Gate " + s.step + "/4",
+      "Route " + s.step + "/8 · " + "Hull " + (2 - s.hits) + "/2",
+      i === 3 ? "Find " + s.wanted[s.step] + "   •   " + s.step + "/2" : "",
+      "Floor " + (s.step + 1) + "/3",
+      "Strip " + ((s.a === 0 ? 1 : 0) + (s.b === 0 ? 1 : 0)) + "/2",
       i === 6
-        ? tr("Kabin ", "Cabin ") +
-          s.pos +
-          " → " +
-          s.towers[s.step] +
-          " · " +
-          s.step +
-          "/3"
+        ? "Cabin " + s.pos + " → " + s.towers[s.step] + " · " + s.step + "/3"
         : "",
     ][i];
   }
   function menu() {
     run.wings ??= [];
     const all = countDone() === 7;
-    const heading = tr("Pos pantau", "Watch stations");
+    const heading = "Watch stations";
     sheet(
-      tr("JARINGAN 017", "NETWORK 017") + " · " + countDone() + "/7",
+      "NETWORK 017" + " · " + countDone() + "/7",
       heading,
       "<p>" +
         (all
-          ? tr(
-              "Saksi kedelapan • Ratri terus memutar rekaman demi mengingat usiamu saat kebakaran. Tapi dari manakah kamera kedelapan yang sedang merekammu?",
-              "The eighth witness • Ratri replayed the tapes to recall your age on the night of the fire. Who is behind the eighth camera watching you now?",
-            )
-          : tr(
-              "Misi sampingan. Kendalikan tujuh lokasi lewat kamera. Pulihkan sinyal untuk membuka bukti dan mendapat perbekalan sekali per shift.",
-              "Side missions. Control seven sites by camera. Restore feeds for evidence and supplies once per shift.",
-            )) +
+          ? "The eighth witness • Ratri replayed the tapes to recall your age on the night of the fire. Who is behind the eighth camera watching you now?"
+          : "Side missions. Control seven sites by camera. Restore feeds for evidence and supplies once per shift.") +
         "</p>" +
         sites
           .map(
@@ -179,8 +136,8 @@ const wingsMenu = (() => {
           )
           .join(""),
       [
-        [tr("BUKU", "LOG"), () => journal()],
-        [tr("LANJUT MAIN", "RESUME"), resume],
+        ["LOG", () => journal()],
+        ["RESUME", resume],
       ],
       () => journal(),
     );
@@ -188,18 +145,17 @@ const wingsMenu = (() => {
       b.onclick = () => open(+b.dataset.wing);
   }
   function controls(i, s) {
-    if (s.fail) return [tr("ULANGI", "RETRY")];
-    if (s.done)
-      return [tr("POS BERIKUTNYA", "NEXT FEED"), tr("MAIN ULANG", "REPLAY")];
+    if (s.fail) return ["RETRY"];
+    if (s.done) return ["NEXT FEED", "REPLAY"];
     const abc = ["A", "B", "C"];
     return [
       [...abc, "D"],
-      [tr("TERMAL", "THERMAL"), ...abc],
-      [tr("KIRI", "LEFT"), tr("TENGAH", "CENTER"), tr("KANAN", "RIGHT")],
-      [...abc, "D", tr("TANDAI", "TAG")],
+      ["THERMAL", ...abc],
+      ["LEFT", "CENTER", "RIGHT"],
+      [...abc, "D", "TAG"],
       s.rooms,
-      [tr("ATAS →", "TOP →"), tr("BAWAH ←", "BOTTOM ←")],
-      ["−3", "+2", tr("FOTO", "SHOOT")],
+      ["TOP →", "BOTTOM ←"],
+      ["−3", "+2", "SHOOT"],
     ][i];
   }
   function move(i, s, j) {
@@ -266,9 +222,9 @@ const wingsMenu = (() => {
       title(i),
       '<canvas id="feed017" width="840" height="336" style="position:static;z-index:auto;width:100%;height:auto;display:block;border:1px solid #a6c6c533"></canvas><div id="feedStatus" aria-live="polite" style="margin-top:9px;color:#9ff1da;letter-spacing:.6px"></div><p id="feedHint" style="margin:7px 0;line-height:1.27;font-size:15px"></p><div id="feedButtons" style="display:flex;gap:4px"></div>',
       [
-        [tr("← SEMUA POS", "← ALL FEEDS"), leave],
+        ["← ALL FEEDS", leave],
         [
-          tr("LANJUT MAIN", "RESUME"),
+          "RESUME",
           () => {
             saveShift(true);
             resume();
@@ -283,36 +239,22 @@ const wingsMenu = (() => {
     const draw = () =>
       paint(ctx, i, s, reduce ? 0 : performance.now() / 1000, warning);
     function refresh() {
-      const lang = config.lang === "en";
       $("feedStatus").textContent = report(i, s) + (warning ? "  !" : "");
       $("feedHint").textContent = s.done
         ? record(i) + (replay ? "" : "  ·  ✓ " + reward(i))
         : s.fail
-          ? tr(
-              "Koneksi terputus. Tekan Ulangi untuk memulai lagi.",
-              "Connection lost. Retry to start again.",
-            )
+          ? "Connection lost. Retry to start again."
           : warning
-            ? !lang
-              ? [
-                  "",
-                  "Ular! Mundur satu sekat. Pilih lorong dingin.",
-                  "Tabrakan! Sisa satu pelindung. Hindari tanduk.",
-                  "Label salah. Cocokkan angka dan huruf jejak.",
-                  "Salah kamar. Kembali ke lantai pertama.",
-                  "",
-                  "Kabin belum sejajar. Samakan kedua angka.",
-                ][i]
-              : [
-                  "",
-                  "Snake! Back one gate. Choose the cold passage.",
-                  "Crash! One hit left. Avoid antlers.",
-                  "Wrong label. Match both number and letter.",
-                  "Wrong door. Back to the first floor.",
-                  "",
-                  "Align both numbers before taking a photo.",
-                ][i]
-            : sites[i][lang ? 3 : 2];
+            ? [
+                "",
+                "Snake! Back one gate. Choose the cold passage.",
+                "Crash! One hit left. Avoid antlers.",
+                "Wrong label. Match both number and letter.",
+                "Wrong door. Back to the first floor.",
+                "",
+                "Align both numbers before taking a photo.",
+              ][i]
+            : sites[i][1];
       const bar = $("feedButtons");
       bar.replaceChildren();
       controls(i, s).forEach((label, j) => {

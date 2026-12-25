@@ -13,10 +13,10 @@ const field17 = {
   tip: 0,
 };
 const liveCams = [
-  [-5, 56, "Reptil"],
-  [0, 15, "Karantina"],
-  [-5, -65, "Klinik"],
-  [80, -187, "Rumah kaca"],
+  [-5, 56, "Reptiles"],
+  [0, 15, "Quarantine"],
+  [-5, -65, "Clinic"],
+  [80, -187, "Greenhouse"],
   [132, -120, "Waterpark"],
 ];
 const tripRig = groupIn(scene),
@@ -89,43 +89,43 @@ function gridAt(q) {
 function fieldPanel() {
   const b = run.field;
   sheet(
-    "REGU 17 / TAKTIK",
-    "Peralatan lapangan",
-    "<p>Merunduk untuk meredam langkah. Botol memancing pemburu. Barikade menghentikan pengejar pertama. Kamera dan termal menguras baterai.</p><p>Genset memasok lampu dan mempercepat pemulihan mental di satu sektor.</p>",
+    "TEAM 17 / TACTICS",
+    "Field equipment",
+    "<p>Crouch to muffle your steps. Bottles lure hunters. A barricade stops the first pursuer. Cameras and thermal vision drain the battery.</p><p>The generator powers lights and speeds up sanity recovery in one sector.</p>",
     [
       [
-        "Z · " + ["MERUNDUK", "MERANGKAK", "BERDIRI"][field17.stance],
+        "Z · " + ["CROUCH", "CRAWL", "STAND"][field17.stance],
         () => fieldUse("z"),
       ],
-      ["T · TERMAL", () => fieldUse("t")],
-      ["Q · KIRI", () => fieldUse("q")],
-      ["V · KANAN", () => fieldUse("v")],
-      ["G · BOTOL ×" + b.glass, () => fieldUse("g")],
-      ["Y · BARIKADE ×" + b.boards, () => fieldUse("y")],
+      ["T · THERMAL", () => fieldUse("t")],
+      ["Q · LEFT", () => fieldUse("q")],
+      ["V · RIGHT", () => fieldUse("v")],
+      ["G · BOTTLE ×" + b.glass, () => fieldUse("g")],
+      ["Y · BARRICADE ×" + b.boards, () => fieldUse("y")],
       ["CCTV", monitorMenu],
       [
-        "GENSET",
+        "GENERATOR",
         () =>
           sheet(
-            "DISTRIBUSI",
-            "Genset",
-            "<p>Alihkan daya ke lampu sektor pilihan.</p>",
+            "POWER DISTRIBUTION",
+            "Generator",
+            "<p>Choose a sector to power its lights.</p>",
             [
-              ...["TAMAN", "UTARA", "TIMUR"].map((s, i) => [
+              ...["PARK", "NORTH", "EAST"].map((s, i) => [
                 (b.grid === i ? "● " : "") + s,
                 () => {
                   b.grid = i;
                   resume();
                   sfx("lock");
-                  notify("Genset · " + s);
+                  notify("Generator · " + s);
                 },
               ]),
-              ["KEMBALI", fieldPanel],
+              ["BACK", fieldPanel],
             ],
             fieldPanel,
           ),
       ],
-      ["KEMBALI", pack],
+      ["BACK", pack],
     ],
     pack,
   );
@@ -133,24 +133,24 @@ function fieldPanel() {
 }
 function monitorMenu() {
   sheet(
-    "SAMBUNGAN LANGSUNG",
+    "LIVE FEED",
     "CCTV",
-    "<p>Waktu terus berjalan. Tekan E atau PUTUS untuk kembali. Kamera terputus otomatis saat ada bahaya.</p>",
+    "<p>Time keeps moving. Press E or DISCONNECT to return. The camera cuts out automatically if danger approaches.</p>",
     [
       ...liveCams.map((c, i) => [
         "0" + (i + 1) + " · " + c[2],
         () => {
           resume();
           endMonitor();
-          if (run.bag.cell < 3) return notify("Baterai lemah");
+          if (run.bag.cell < 3) return notify("Low battery");
           field17.cam = i;
           document.body.classList.add("monitor");
-          $("link17").textContent = c[2].toUpperCase() + " · PUTUS";
+          $("link17").textContent = c[2].toUpperCase() + " · DISCONNECT";
           $("link17").hidden = false;
           sfx("click");
         },
       ]),
-      ["KEMBALI", fieldPanel],
+      ["BACK", fieldPanel],
     ],
     fieldPanel,
   );
@@ -163,9 +163,9 @@ function fieldUse(k) {
     b = run.field;
   if (k === "z") {
     if (Math.abs(p.x - 102) < 5.36 && Math.abs(p.z + 145) < 1.42)
-      return notify("Keluar dari ventilasi dulu.");
+      return notify("Leave the vent first.");
     a.stance = (a.stance + 1) % 3;
-    notify(["Berdiri", "Merunduk", "Merangkak"][a.stance], 1);
+    notify(["Standing", "Crouching", "Crawling"][a.stance], 1);
     return;
   }
   if (k === "q" || k === "v") {
@@ -175,7 +175,7 @@ function fieldUse(k) {
   }
   if (k === "t") {
     if (a.heat) return endMonitor();
-    if (run.bag.cell < 4) return notify("Baterai lemah");
+    if (run.bag.cell < 4) return notify("Low battery");
     run.bag.nv = false;
     a.heat = true;
     document.body.classList.add("heat");
@@ -185,8 +185,8 @@ function fieldUse(k) {
   if (!["y", "g"].includes(k)) return;
   const glass = k === "g",
     item = glass ? "glass" : "boards";
-  if (b[item] <= 0) return notify("Persediaan habis. Cari peti hijau.");
-  if (!glass && a.trap) return notify("Barikade masih aktif.");
+  if (b[item] <= 0) return notify("Out of supplies. Find a green crate.");
+  if (!glass && a.trap) return notify("Barricade still active.");
   let x = p.x,
     z = p.z;
   for (let d = 0.23; d < (glass ? 11 : 1.75); d += 0.23) {
@@ -196,7 +196,7 @@ function fieldUse(k) {
     x = tx;
     z = tz;
   }
-  if (distance({ x, z }, p) < 0.85) return notify("Ruang terlalu sempit.");
+  if (distance({ x, z }, p) < 0.85) return notify("Not enough room.");
   b[item]--;
   animateHand();
   if (glass) {
@@ -206,7 +206,7 @@ function fieldUse(k) {
     a.trap = { x, z, end: time + 32 };
     tripRig.rotation.y = yaw;
     sfx("lock");
-    notify("Barikade aktif · 32 dtk");
+    notify("Barricade active · 32 sec");
   }
 }
 function tickField(dt, moving, sprint) {
@@ -262,7 +262,7 @@ function tickField(dt, moving, sprint) {
   if (b.mind < 32 && time > a.quiet) {
     a.quiet = time + 18;
     ambience.sound("bisik", 0.55, { x: p.x + 4, z: p.z }, 0.69);
-    notify("Napasmu terdengar dua kali. Cari loker.", 3);
+    notify("You hear every breath twice. Find a locker.", 3);
   }
   fieldMeters.textContent =
     "◉ " +
@@ -303,7 +303,7 @@ function tickField(dt, moving, sprint) {
       else enclosure.freeze = 6;
       sfx("lock");
       m.end = 0;
-      notify("Barikade patah. Lari!");
+      notify("Barricade broken. Run!");
     }
     if (time >= m.end) {
       a.trap = null;
@@ -323,9 +323,9 @@ function tickField(dt, moving, sprint) {
     notify(
       "PA / " +
         [
-          "Jangan buka kandang jika kalian melihat keluarga di dalam.",
-          "Jumlah penjaga yang pulang melebihi jumlah yang masuk.",
-          "Pengunjung terakhir, harap kembalikan wajah Anda.",
+          "If you see family members inside an enclosure, leave the gate shut.",
+          "More keepers have left the park than entered it.",
+          "Would the last visitor please return their face?",
         ][Math.floor(time / 83) % 3],
       5,
     );

@@ -6,52 +6,52 @@ const people = [
     x: 20,
     z: 140,
     name: "Bayu",
-    role: "Montir ambulans",
-    title: "Arus terakhir",
-    place: "Klinik Sudirman",
-    task: "Hidupkan genset",
+    role: "Ambulance mechanic",
+    title: "Last Current",
+    place: "Sudirman Clinic",
+    task: "Start the generator",
     min: 0,
-    site: { x: 60, z: 100, name: "Toko listrik" },
+    site: { x: 60, z: 100, name: "Electrical shop" },
     offer:
-      "Sari pernah narik saya dari kolong mobil waktu air naik. Sekarang saya yang pegang kunci ambulansnya. Kulkas di belakang mati, Mas. Bantu saya nyalakan genset di toko listrik.",
-    clue: "Ambil busur saya. Senyap. Begitu mesin menyala, lindungi panel sembilan detik. Jarum meter harus kembali ke angka 2.",
-    done: "Kulkasnya dingin lagi. Ada tempat buat satu tabung kecil di sebelah kotak makan Sari. Saya simpan buat dokter.",
-    reward: "Busur senyap saat menerima • isi ulang lebih cepat saat selesai",
+      "When the flood hit, Sari pulled me out from under a car. Now I'm the one with her ambulance keys. The fridge in the back is dead, Raka. Help me start the generator at the electrical shop.",
+    clue: "Take my bow. It's quiet. Once the engine starts, guard the panel for nine seconds. The needle needs to get back to two.",
+    done: "The fridge is cold again. There's room for one small tube next to Sari's lunch. I'll save that spot for the doctor.",
+    reward: "Silent bow on acceptance • Faster reloads on completion",
   },
   {
     x: 100,
     z: 60,
-    name: "dr. Mira",
-    role: "Dokter jaga",
-    title: "Tangan yang kosong",
-    place: "IGD Cikini",
-    task: "Buru Kondektur",
+    name: "Dr. Mira",
+    role: "ER doctor",
+    title: "Empty Hands",
+    place: "Cikini ER",
+    task: "Hunt the Conductor",
     min: 2,
-    site: { x: 80, z: -40, name: "Simpang rel" },
+    site: { x: 80, z: -40, name: "Rail crossing" },
     offer:
-      "Saya yang menyuruh Dimas naik ambulans. Dia menggenggam tabung milik ibunya sepanjang perjalanan. Begitu pintu tertutup, baru kelihatan tangannya kosong.",
-    clue: "Kondektur membawa tas spesimen itu di dadanya. Cari dia dekat rel setelah mengambil serum. Di labelnya ada satu garis hitam. Satu, bukan tujuh.",
-    done: "Tabung itu berisi sampel induk serum. Masih ada sel hidup. Kalau Bayu bisa mendinginkannya, ketujuh ampul boleh dipakai malam ini.",
-    reward: "Sampel induk • obat memulihkan 75 HP",
+      "I put Dimas in that ambulance. He was clutching his mother's sample tube the whole way. It wasn't until the doors closed that I saw his hands were empty.",
+    clue: "The Conductor has the specimen bag strapped to his chest. Find him by the tracks after you get the serum. Look for one black line on the label. One, not seven.",
+    done: "That tube holds the original serum culture. Some cells are still alive. If Bayu can keep it cold, we can use all seven vials tonight.",
+    reward: "Original sample • Medkits restore 75 HP",
   },
   {
     x: -100,
     z: -100,
     name: "Ratih",
-    role: "Teknisi 93 FM",
-    title: "Suara di sela hujan",
-    place: "Klinik Harmoni",
-    task: "Bungkam Penyiar",
+    role: "93 FM technician",
+    title: "A Voice in the Rain",
+    place: "Harmoni Clinic",
+    task: "Silence the Broadcaster",
     min: 6,
-    site: { x: -120, z: 0, name: "Simpang barat" },
+    site: { x: -120, z: 0, name: "West crossing" },
     offer:
-      "Aku yang menyiarkan daftar orang hilang. Jam dua, ibuku menelepon. Katanya ia sudah sampai rumah. Ibu meninggal tujuh tahun lalu. Tujuh. Aku masih menyimpan rekamannya.",
-    clue: "Setelah arsip disalin, cari Penyiar di perempatan barat. Saat dia menyedot suara, lempar radio umpan. Aku perlu frekuensi itu untuk memandu lab dan ambulans sekaligus.",
-    done: "Dua jalur sudah bersih. Satu untuk Sari, satu untuk lab. Nanti pilih siaran ganda di studio. Kali ini kita yang menentukan siapa yang bicara.",
-    reward: "Kanal kedua • jeda umpan turun jadi 12 dtk",
+      "I was reading the names of the missing on air. At two, Mom called. She said she'd made it home. My mother died seven years ago. Seven. I still have the recording.",
+    clue: "Once you've copied the archive, find the Broadcaster at the western crossroads. Throw a radio lure when it starts drawing in sound. I need that frequency to guide the lab team and the ambulance at the same time.",
+    done: "Both channels are clear. One for Sari, one for the lab. Choose Dual Broadcast at the studio. This time we decide who gets to speak.",
+    reward: "Second channel • Lure cooldown reduced to 12s",
   },
 ];
-const secretSite = { x: -20, z: 100, name: "Kantor Pos 217" };
+const secretSite = { x: -20, z: 100, name: "Post Office 217" };
 const safeStreet = { x: 0, z: 142 };
 function resetField(cp) {
   const s = cp?.field;
@@ -129,18 +129,18 @@ function sideTask(o) {
     n = people[i];
   if (!n)
     return o === secretSite
-      ? "Buka loker pos"
+      ? "Open the post office locker"
       : g.near === o
         ? mobile
-          ? "Ketuk Periksa"
-          : "G · Periksa gedung"
-        : "Periksa " + o.room;
+          ? "Tap Inspect"
+          : "G · Inspect building"
+        : "Inspect " + o.room;
   if (o === n)
-    return (delta(n.x, n.z) < 5 ? (mobile ? "Ketuk Temui " : "G · Temui ") : "Temui ") + n.name;
+    return (delta(n.x, n.z) < 5 ? (mobile ? "Tap to meet " : "G · Meet ") : "Meet ") + n.name;
   if (i === 0 && g.generator > 0)
     return delta(o.x, o.z) < 5
-      ? "Jaga genset · " + Math.ceil(9 - g.generator) + " dtk"
-      : "Kembali ke genset";
+      ? "Guard generator · " + Math.ceil(9 - g.generator) + "s"
+      : "Return to the generator";
   return n.task;
 }
 function selectRoute(i) {
@@ -149,13 +149,13 @@ function selectRoute(i) {
     const n = escort;
     escort = null;
     returnHome(n);
-    note(n.name + " kembali bersembunyi", 2.3);
+    note(n.name + " went back into hiding", 2.3);
   }
   g.field.track = i;
   plotRoute();
   if (checkpoint) saveProgress();
   resumeGame();
-  if (!sideGoal() && typeof i === "number") note("Lanjutkan misi utama dulu", 2);
+  if (!sideGoal() && typeof i === "number") note("Continue the main story first", 2);
 }
 function witnessLog() {
   const f = g.field;
@@ -177,7 +177,7 @@ function witnessLog() {
   });
   if (f.secret)
     entries +=
-      "<section><small>SISI B　/　KAMPUNG MELAYU</small><p>“Kalau kalian sudah saling dengar, berhenti ketuk. Biar Ibu bisa dengar tetangga yang lain.”</p></section>";
+      "<section><small>SIDE B　/　KAMPUNG MELAYU</small><p>“Once you can hear each other, stop knocking. Mom needs to hear the other neighbors too.”</p></section>";
   return entries + neighborLog();
 }
 function ledger() {
@@ -188,16 +188,16 @@ function ledger() {
   const f = g.field,
     route = travelTarget();
   let html = arcadeMode()
-    ? '<div class="dossier"><button data-go="main">Kembali ke posko</button>'
-    : '<div class="dossier"><button data-go="main" class="mainLead"><span>CERITA UTAMA　/　' +
+    ? '<div class="dossier"><button data-go="main">Return to camp</button>'
+    : '<div class="dossier"><button data-go="main" class="mainLead"><span>MAIN STORY　/　' +
       chapterNumber(g.stage + 1) +
-      " DARI 11</span>" +
+      " OF 11</span>" +
       storyStages[g.stage].destination +
       " · " +
       storyOrder() +
       "<small>" +
-      (route === points[g.stage] ? "Sedang diikuti" : "Ikuti lagi rute kuning") +
-      '</small></button><div class="leadLabel">Opsional · Buka siaran ganda</div>';
+      (route === points[g.stage] ? "Tracking" : "Return to the yellow route") +
+      '</small></button><div class="leadLabel">Optional · Unlock Dual Broadcast</div>';
   if (!arcadeMode())
     people.forEach((n, i) => {
       let q = f.quests[i],
@@ -206,11 +206,11 @@ function ledger() {
       let target = q ? n.site : n;
       let info =
         q === 2
-          ? "Selesai"
+          ? "Complete"
           : locked
-            ? "Kanal ditutup"
+            ? "Channel closed"
             : wait
-              ? "Selesaikan " + points[n.min - 1].name + " dahulu"
+              ? "Finish at " + points[n.min - 1].name + " first"
               : (q ? n.task : n.place) + " · " + Math.round(delta(target.x, target.z)) + " m";
       html +=
         '<button data-go="' +
@@ -230,36 +230,36 @@ function ledger() {
         "</small></button>";
     });
   html +=
-    '<div class="leadLabel">Opsional · Evakuasi warga</div>' +
+    '<div class="leadLabel">Optional · Rescue survivors</div>' +
     neighborLeads() +
-    '<div class="leadLabel">Opsional · Jelajah kota</div>' +
+    '<div class="leadLabel">Optional · Explore Jakarta</div>' +
     districtLeads();
   if (arcadeMode()) html += "</div>";
   else
     html +=
-      '<div class="leadLabel">Rahasia</div>' +
-      '<button data-go="secret"><span>FREKUENSI 93　/　' +
-      (f.secret ? "TERBUKA" : "TERKUNCI") +
-      "</span>Loker tanpa nama<small>" +
+      '<div class="leadLabel">Secret</div>' +
+      '<button data-go="secret"><span>FREQUENCY 93　/　' +
+      (f.secret ? "OPEN" : "LOCKED") +
+      "</span>Unmarked locker<small>" +
       (f.secret
-        ? "Kaset keluarga · dengarkan kembali di kantor pos."
-        : "Tiga angka terselip dalam ucapan Bayu, Mira dan Ratih. Ikuti urutan ini.") +
+        ? "Family tape · Replay it at the post office."
+        : "Listen for three digits from Bayu, Mira and Ratih, in that order.") +
       "</small></button></div>";
   dialog(
     "leads",
-    "Jejak kota",
+    "Leads",
     Object.keys(f.checked).length +
       " / " +
       buildings.length +
-      " lokasi diperiksa　·　" +
+      " sites searched　·　" +
       f.parts +
-      " komponen · " +
+      " parts · " +
       f.meals +
-      " bekal · " +
+      " meals · " +
       f.saved.filter(Boolean).length +
-      "/3 warga",
+      "/3 rescued",
     html,
-    [["Kembali", resumeGame]],
+    [["Back", resumeGame]],
   );
   $("panel")
     .querySelectorAll("[data-go]")
@@ -291,7 +291,7 @@ function talk(i) {
       n.name.toUpperCase() +
         " · " +
         (g.stage < n.min
-          ? "Selesaikan " + points[n.min - 1].name + " dulu. Aku tunggu kabarmu."
+          ? "Finish at " + points[n.min - 1].name + " first. I'll wait for your call."
           : n.clue),
       7,
     );
@@ -306,9 +306,9 @@ function talk(i) {
       (q !== 2 ? "<p>" + n.clue + "</p><small>" + n.reward + "</small>" : "") +
       "</div>",
     [
-      ...(q === 2 || g.stage > 8 ? [] : [[q ? "Lacak permintaan" : "Bantu " + n.name, start]]),
-      ["Tanya tentang " + ["Sari", "Dimas", "suara Ibu"][i], () => question(i)],
-      ["Lanjutkan", resumeGame],
+      ...(q === 2 || g.stage > 8 ? [] : [[q ? "Track request" : "Help " + n.name, start]]),
+      ["Ask about " + ["Sari", "Dimas", "her mother's voice"][i], () => question(i)],
+      ["Continue", resumeGame],
     ],
   );
   const offer = q === 2 ? n.done : n.offer;
@@ -319,21 +319,21 @@ function question(i) {
   stopDialogue();
   const line = [
     [
-      "Terakhir lihat Sari kapan?",
-      "Tadi malam, Mas. Sari balik ke sini buat pinjam kunci inggris. Katanya kalau sinyal mati, kakaknya tetap bisa tahu dia di mana. Aku baru paham waktu dengar suara pipa di radio.",
+      "When did you last see Sari?",
+      "Last night, Raka. Sari came back here to borrow a wrench. Said if the signal died, her brother would still know where she was. I didn't get it until I heard that pipe on the radio.",
     ],
     [
-      "Kenapa Dimas nggak mau melepas tabung itu?",
-      "Ibunya peneliti pertama yang berhasil menyimpan serum hidup. Dimas pikir selama tabungnya masih dingin, ibunya masih ada di situ. Dimas takut tabung itu jadi hangat. Dia sampai minta maaf.",
+      "Why wouldn't Dimas let go of that tube?",
+      "His mother was the first researcher to keep the serum alive. Dimas thought as long as the tube stayed cold, part of her was still in there. He was afraid he'd warm it up. He even apologized.",
     ],
     [
-      "Itu benar suara ibumu?",
-      "Aku pernah memutar kaset Ibu di sini. Penyiar memungut suara dari semua yang pernah masuk ke antena itu. Tapi di kasetku ada satu bunyi yang tak bisa ia tiru. Ibu tertawa sebelum aku selesai cerita.",
+      "Was that really your mother's voice?",
+      "I played Mom's tape here once. The Broadcaster picks up every voice that ever went through that antenna. But there's one sound on my tape it can't copy. Mom would laugh before I even finished telling the story.",
     ],
   ][i];
   dialog(
     "contact",
-    "Sela siaran",
+    "Off the Air",
     people[i].name + "　/　93 FM",
     '<div class="testimony"><small>RAKA</small><p>' +
       line[0] +
@@ -342,34 +342,34 @@ function question(i) {
       "</small><p>" +
       line[1] +
       "</p></div>",
-    [["Kembali", () => talk(i)]],
+    [["Back", () => talk(i)]],
   );
   playInterview(i, line);
 }
 // A short testimony is paired with location-specific evidence. Recurring sites form a trail.
 const voices = [
-  "Di halaman belakang, seseorang mencatat alamat orang yang masih menjawab dari atap.",
-  "Kunci rumah tergantung di paku. Nama pemilik dan nomor telepon ditulis dengan spidol di tembok.",
-  "Peta basah menunjukkan jalan ke Harmoni. Tulisan kecil di marginnya berbunyi, “Jangan bawa radio yang menyala.”",
-  "Ada tiga cap tangan kecil di kaca, semuanya di sisi dalam.",
-  "Pesan di balik struk berhenti di tengah kata. Tintanya masih basah.",
-  "Tali sepatu yang diikat jadi satu menjulur dari ventilasi ke lantai.",
-  "Ada tanda panah ke utara. Orang lain menimpanya dengan tulisan “Kami sudah pindah.”",
-  "Jam dinding berhenti pukul 02.10, tepat saat semua telepon mati.",
-  "Kotak donasi berisi baterai radio. Uang kertas di bawahnya dibiarkan utuh.",
-  "Di meja ada dua foto yang sama. Dalam salah satunya, orang di belakang sudah menghadap kamera.",
-  "Selembar daftar piket masih ditempel di pintu. Semua nama hari ini dilingkari merah.",
-  "Radio portabel di bawah kursi masih menyala. Tak ada baterai di dalamnya.",
+  "Out back, someone wrote down the addresses of people still answering from the rooftops.",
+  "A house key hangs from a nail. The owner's name and phone number are scrawled on the wall.",
+  "A rain-soaked map points to Harmoni. In the margin, a warning. “Keep your radio off on the way in.”",
+  "Three small handprints on the glass. All on the inside.",
+  "The message on the back of the receipt ends halfway through a word. The ink is still wet.",
+  "A rope of knotted shoelaces hangs from the air vent all the way to the floor.",
+  "An arrow points north. Someone wrote over it. “We've moved.”",
+  "The wall clock stopped at 2:10, the moment every phone went dead.",
+  "The donation box is full of radio batteries. Nobody touched the money underneath.",
+  "Two copies of the same photo lie on the desk. In one, the person in the background is facing the camera.",
+  "A classroom duty roster is still taped to the door. Every name on today's list is circled in red.",
+  "A portable radio is still playing under the chair. There are no batteries in it.",
 ];
 const finds = [
-  "Sebuah struk berisi pesanan untuk delapan orang. Di baliknya tertulis, “Kalau aku belum datang, bagi rata saja.”",
-  "Di balik foto seorang montir, nomor pelat ambulans Sari dilingkari tiga kali. Ban belakangnya baru diganti kemarin.",
-  "Satu kotak plester kosong. Di bawahnya ada tulisan tangan Dimas. “Aku nggak takut jarum. Aku takut suara Ibu di luar.”",
-  "Label kasetnya bertuliskan HUJAN. Pita di dalamnya sudah kusut, seperti ditarik kuku.",
-  "Panci masih hangat. Ada dua sendok di meja. Satu lagi terselip di sela pintu untuk mengganjalnya.",
-  "Saku seragam paramedis berisi tiket bioskop. Dua kursi berdampingan, untuk besok malam.",
-  "Nama yang sama tertulis di seluruh gelas. Ada bekas gigitan di pinggir salah satunya.",
-  "Seorang teknisi menyambung kabel bel ke radio. Di bawah skemanya, satu kata dicoret berkali-kali. PANGGIL.",
+  "A receipt for eight meals. On the back, a note. “If I'm late, split it evenly.”",
+  "Someone circled Sari's ambulance plate number three times on the back of a mechanic's photo. The rear tire was replaced yesterday.",
+  "An empty box of bandages. Dimas wrote on it. “I'm not scared of needles. I'm scared of Mom's voice outside.”",
+  "A cassette labeled RAIN. The tape is crumpled, as if someone dragged a fingernail through it.",
+  "The pot is still warm. Two spoons on the table. A third wedged in the door to keep it open.",
+  "Two movie tickets in a paramedic's pocket. Seats together, tomorrow night.",
+  "The same name is written on every cup. One has bite marks along the rim.",
+  "A technician wired a doorbell to a radio. One word under the diagram is crossed out over and over. CALL.",
 ];
 function searchRoom(b) {
   const f = g.field;
@@ -387,18 +387,18 @@ function searchRoom(b) {
   const actions = [];
   if (!f.coil && f.parts >= 3)
     actions.push([
-      "Rakit Laras Arus · 3 komponen",
+      "Craft Arc Rifle · 3 parts",
       () => {
         f.parts -= 3;
         f.coil = true;
         saveProgress(b);
         swap(10);
         resumeGame();
-        note("Laras Arus siap  /  Tombol V", 2);
+        note("Arc Rifle ready  /  V", 2);
       },
     ]);
   actions.push([
-    "Kembali ke jalan",
+    "Back to the street",
     () => {
       g.safe = 1.65;
       resumeGame();
@@ -407,18 +407,18 @@ function searchRoom(b) {
   dialog(
     "find",
     b.room,
-    "Blok " + (b.id + 1) + "　/　" + f.parts + " komponen  ·  " + kit().stash.scrap + " bahan",
+    "Block " + (b.id + 1) + "　/　" + f.parts + " parts  ·  " + kit().stash.scrap + " scrap",
     "<p>" +
       finds[b.shop ?? b.id % 8] +
       " " +
       voices[(b.id + Math.floor(b.id / 12) * 5) % 12] +
       "</p><p>" +
       (!arcadeMode() && [1, 3, 5].includes(Object.keys(f.checked).length)
-        ? "Arsip Sari ditemukan. Buka Tas untuk memulihkannya.</p><p>"
+        ? "Found a recording from Sari. Open your bag to recover it.</p><p>"
         : "") +
       (f.coil
-        ? "Komponen cadangan bisa ditukar dengan amunisi."
-        : "Periksa tiga gedung berbeda untuk merakit Laras Arus. Listriknya menyambar musuh di sekitar sasaran.") +
+        ? "Trade spare parts for ammo."
+        : "Search three different buildings to craft the Arc Rifle. Its charge jumps to nearby enemies.") +
       "</p>",
     actions,
   );
@@ -429,10 +429,10 @@ function locker(error = false) {
   if (f.secret) {
     dialog(
       "tape",
-      "Sisi B",
+      "Side B",
       "Kampung Melayu　/　2007",
-      "<p>Di kaset ini, Sari kecil mengetuk dua kali. Aku menjawab tiga. Lalu suara Ibu, tertawa di balik bunyi hujan.</p><p>“Kalau kalian sudah saling dengar, berhenti ketuk. Biar Ibu bisa dengar tetangga yang lain.”</p><p>Di label kaset ada gambar kecil tiga garis miring. Suara anak-anak itu sekarang menuntunmu pulang.</p>",
-      [["Simpan kaset", resumeGame]],
+      "<p>On this tape, little Sari knocks twice. I knock back three times. Then Mom's voice, laughing through the rain.</p><p>“Once you can hear each other, stop knocking. Mom needs to hear the other neighbors too.”</p><p>Three little slashes on the cassette label. Those childhood voices are guiding you home.</p>",
+      [["Keep tape", resumeGame]],
     );
     playSequence(["tape-intro", "tape", "tape-outro"]);
     return;
@@ -440,14 +440,14 @@ function locker(error = false) {
   let code = "";
   dialog(
     "lock",
-    "Loker tanpa nama",
-    "Kantor pos　/　Siaran keluarga",
+    "Unmarked locker",
+    "Post office　/　Family recording",
     "<p>" +
-      (error ? "Kunci masih menahan. " : "") +
-      'Ingat angka yang disebut montir, dokter, lalu teknisi.</p><div id="digits">_ _ _</div><div id="pad">' +
+      (error ? "Still locked. " : "") +
+      'Remember the numbers the mechanic, doctor and technician mentioned, in that order.</p><div id="digits">_ _ _</div><div id="pad">' +
       [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((v) => "<button>" + v + "</button>").join("") +
       "</div>",
-    [["Tutup loker", resumeGame]],
+    [["Close locker", resumeGame]],
   );
   $("pad").onclick = (ev) => {
     if (ev.target.tagName !== "BUTTON") return;
@@ -473,11 +473,11 @@ function inspect() {
   suspend();
   const actions = [];
   if (arcadeMode()) return searchRoom(b);
-  if (i >= 0) actions.push(["Bicara dengan " + people[i].name, () => talk(i)]);
-  if (b.id === lot(-20, 100)) actions.push(["Periksa loker", () => locker()]);
+  if (i >= 0) actions.push(["Talk to " + people[i].name, () => talk(i)]);
+  if (b.id === lot(-20, 100)) actions.push(["Inspect locker", () => locker()]);
   if (b.id === lot(60, 100) && f.quests[0] === 1 && !g.generator)
     actions.push([
-      "Nyalakan genset",
+      "Start generator",
       () => {
         g.generator = 0.001;
         f.track = 0;
@@ -488,33 +488,33 @@ function inspect() {
         play("thump", 0.8, 0.7);
       },
     ]);
-  actions.push([f.checked[b.id] ? "Baca temuan" : "Geledah · +1 komponen", () => searchRoom(b)]);
+  actions.push([f.checked[b.id] ? "Read evidence" : "Search · +1 part", () => searchRoom(b)]);
   if (f.coil && f.parts > 0)
     actions.push([
-      "Tukar 1 komponen · amunisi",
+      "Trade 1 part for ammo",
       () => {
         f.parts--;
         resupply(0.7);
         saveProgress(b);
         resumeGame();
-        note("Amunisi ditambah");
+        note("Ammo replenished");
       },
     ]);
-  actions.push(["Lanjutkan", resumeGame]);
+  actions.push(["Continue", resumeGame]);
   dialog(
     "room",
     b.room,
-    "Blok " + (b.id + 1) + "　/　" + (f.checked[b.id] ? "Diperiksa" : "Belum diperiksa"),
+    "Block " + (b.id + 1) + "　/　" + (f.checked[b.id] ? "Searched" : "Unsearched"),
     "<p>" +
-      (i >= 0 ? people[i].name + " menunggumu di dekat radio. " : "") +
-      "Komponen tersimpan　·　" +
+      (i >= 0 ? people[i].name + " is waiting by the radio. " : "") +
+      "Parts stored　·　" +
       f.parts +
       "</p>",
     actions,
   );
 }
 
-const localBoss = ["", "Kondektur", "Sang Penyiar"];
+const localBoss = ["", "Conductor", "Broadcaster"];
 let dangerZone, tracksZone, soundZone;
 function huntProps() {
   dangerZone = group(scene);
@@ -546,7 +546,7 @@ function finishHelp(i) {
   saveProgress(n.site);
   plotRoute();
   radio(n.name.toUpperCase() + " · " + n.done, 8);
-  note(readyDual() ? "Siaran ganda tersedia" : "Jejak selesai  /  " + n.title, 2.7);
+  note(readyDual() ? "Dual Broadcast unlocked" : "Lead complete  /  " + n.title, 2.7);
 }
 function abandonHunt() {
   let e = g.hunt;
@@ -580,7 +580,7 @@ function patrol(dt) {
     }
     if (delta(people[e.local].site.x, people[e.local].site.z) > 44 || g.boss || g.stage > 8) {
       abandonHunt();
-      note("Perburuan tertunda");
+      note("Hunt suspended");
     }
     return;
   }
@@ -606,8 +606,8 @@ function patrol(dt) {
     play("titan", 0.88, i === 1 ? 0.79 : 1.2);
     radio(
       i === 1
-        ? "MIRA · Ada tiga jalur merah di aspal. Cari celah di antaranya!"
-        : "RATIH · Lempar umpan saat ada gelombang ungu. Atau menjauh dua belas meter.",
+        ? "MIRA · Three red lines on the road. Get between them!"
+        : "RATIH · Throw a lure when you see the purple wave. Or get at least twelve meters away.",
       5,
     );
   }
@@ -633,7 +633,7 @@ function areaPower(e, d, dir, clear, dt) {
     dangerZone.position.set(rail ? g.x : e.x, g.room ? 0.2 : 0.09, rail ? g.z : e.z);
     dangerZone.rotation.y = rail ? dir : 0;
     play(rail ? "clang" : "radiofx", 0.72, 0.69);
-    note(rail ? "Rel merah · geser ke celah" : "Siaran · lempar umpan!", 1.5);
+    note(rail ? "Red tracks · Move into a gap" : "Broadcast · Throw a lure!", 1.5);
   }
   if (e.warning <= 0) return;
   e.warning -= dt;
@@ -643,7 +643,7 @@ function areaPower(e, d, dir, clear, dt) {
     dangerZone.visible = false;
     e.stagger = 1.75;
     strike(e, 255, false, false, 10);
-    note("Umpan memutus siaran");
+    note("Lure disrupted the broadcast");
     return;
   }
   if (e.warning > 0) return;
@@ -675,12 +675,12 @@ function roomHUD() {
       "inspect",
       (mobile ? "" : "G　") +
         (local
-          ? "Temui " + local.name
+          ? "Meet " + local.name
           : b.id === lot(-20, 100)
-            ? "Loker pos"
+            ? "Post office locker"
             : b.id === lot(60, 100) && g.field.quests[0] === 1
-              ? "Genset"
-              : "Periksa " + b.room),
+              ? "Generator"
+              : "Inspect " + b.room),
     );
   }
 }
@@ -717,10 +717,10 @@ function pinLot(ev) {
   panel.innerHTML =
     '<button id="pin">' +
     b.room +
-    " · Blok " +
+    " · Block " +
     (b.id + 1) +
     " · " +
-    (g.field.checked[b.id] ? "Diperiksa" : "Baru") +
+    (g.field.checked[b.id] ? "Searched" : "New") +
     "　›</button>";
   $("pin").onclick = () => selectRoute("b" + b.id);
 }
@@ -729,7 +729,7 @@ function pinLot(ev) {
 function relief() {
   play("radiofx", 0.76, 1.08);
   signal(2);
-  radio("RATIH · Kupancing mereka ke kanal kedua. Sekarang, Mas!", 3);
+  radio("RATIH · I'm drawing them onto the second channel. Now, Raka!", 3);
   for (const e of enemies) {
     if (e.dead || e.type >= 3 || delta(e.x, e.z) > 17) continue;
     e.windup = 0;

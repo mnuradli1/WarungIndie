@@ -1,227 +1,227 @@
 {
-  "Tujuh menit sejak jaringan telepon Jakarta mati.": {
+  "Seven minutes since Jakarta's phone network went dark.": {
     "id": "film-01",
     "role": "RAKA",
-    "words": "Tujuh menit sejak jaringan telepon Jakarta mati."
+    "words": "Seven minutes since Jakarta's phone network went dark."
   },
-  "SARI   “Mas, kalau dengar aku, jangan jawab pakai suara.”": {
+  "SARI   “Raka, if you can hear me, don't answer out loud.”": {
     "id": "film-02",
     "role": "SARI",
-    "words": "Mas, kalau dengar aku, jangan jawab pakai suara."
+    "words": "Raka, if you can hear me, don't answer out loud."
   },
-  "RAKA   “Dua ketuk. Adikku masih hidup.”": {
+  "RAKA   “Two knocks. My sister's alive.”": {
     "id": "film-03",
     "role": "RAKA",
-    "words": "Dua ketuk. Adikku masih hidup."
+    "words": "Two knocks. My sister's alive."
   },
-  "PILOT   “Ambulans masuk. Hitung penumpang.”": {
+  "PILOT   “Ambulance coming in. Count the passengers.”": {
     "id": "film-04",
     "role": "PILOT",
-    "words": "Ambulans masuk. Hitung penumpang."
+    "words": "Ambulance coming in. Count the passengers."
   },
-  "PILOT   “Pintu ditutup. Serum aman.”": {
+  "PILOT   “Doors closed. The serum's secure.”": {
     "id": "film-05",
     "role": "PILOT",
-    "words": "Pintu ditutup. Serum aman."
+    "words": "Doors closed. The serum's secure."
   },
-  "MIRA   “Tujuh denyut stabil. Sampelnya masih dingin.”": {
+  "MIRA   “Seven steady pulses. The sample's still cold.”": {
     "id": "film-06",
     "role": "MIRA",
-    "words": "Tujuh denyut stabil. Sampelnya masih dingin."
+    "words": "Seven steady pulses. The sample's still cold."
   },
-  "SARI   “Dimas, dengarkan. Ada yang mengetuk dari luar.”": {
+  "SARI   “Dimas, listen. Someone's knocking on the outside.”": {
     "id": "film-07",
     "role": "SARI",
-    "words": "Dimas, dengarkan. Ada yang mengetuk dari luar."
+    "words": "Dimas, listen. Someone's knocking on the outside."
   },
-  "Dimas masih menunggu jawaban.": {
+  "Dimas is still waiting for an answer.": {
     "id": "film-08",
     "role": "RAKA",
-    "words": "Dimas masih menunggu jawaban."
+    "words": "Dimas is still waiting for an answer."
   },
-  "RAKA   “Kami masih mendengar kalian.”": {
+  "RAKA   “We can still hear you.”": {
     "id": "film-09",
     "role": "RAKA",
-    "words": "Kami masih mendengar kalian."
+    "words": "We can still hear you."
   },
-  "Dua ketuk lagi. Kali ini dari bawah lantai heli.": {
+  "Two more knocks. This time from under the helicopter floor.": {
     "id": "film-10",
     "role": "RAKA",
-    "words": "Dua ketuk lagi. Kali ini dari bawah lantai heli."
+    "words": "Two more knocks. This time from under the helicopter floor."
   },
-  "Di radio, hanya hujan.": {
+  "On the radio, just rain.": {
     "id": "film-11",
     "role": "RAKA",
-    "words": "Di radio, hanya hujan."
+    "words": "On the radio, just rain."
   },
-  "DINI   “Putar mundur. Itu bunyi pintu kereta.”": {
+  "DINI   “Play it backwards. That's a train door closing.”": {
     "id": "film-12",
     "role": "DINI",
-    "words": "Putar mundur. Itu bunyi pintu kereta."
+    "words": "Play it backwards. That's a train door closing."
   },
-  "SARI   “Dimas, jangan naik. Kami turun.”": {
+  "SARI   “Dimas, don't get on. We're coming down.”": {
     "id": "film-13",
     "role": "SARI",
-    "words": "Dimas, jangan naik. Kami turun."
+    "words": "Dimas, don't get on. We're coming down."
   },
-  "SARI · Mas, aku terjebak di ambulans sama enam pasien. Nyalakan pemancar HI. Aku takut mereka dengar suaraku.": {
+  "SARI · Raka, I'm trapped in the ambulance with six patients. Get the transmitter at Bundaran HI online. I'm scared they'll hear my voice.": {
     "id": "radio-01",
     "role": "SARI",
-    "words": "Mas, aku terjebak di ambulans sama enam pasien. Nyalakan pemancar HI. Aku takut mereka dengar suaraku."
+    "words": "Raka, I'm trapped in the ambulance with six patients. Get the transmitter at Bundaran HI online. I'm scared they'll hear my voice."
   },
-  "RAKA · Kalau nggak bisa bicara, ketuk dua kali, Dik. Kayak waktu banjir di Kampung Melayu.": {
+  "RAKA · If you can't speak, knock twice, Sari. Just like we did during the flood in Kampung Melayu.": {
     "id": "radio-02",
     "role": "RAKA",
-    "words": "Kalau nggak bisa bicara, ketuk dua kali, Dik. Kayak waktu banjir di Kampung Melayu."
+    "words": "If you can't speak, knock twice, Sari. Just like we did during the flood in Kampung Melayu."
   },
-  "SARI · Di IGD Cikini ada serum. Bawa semua ampulnya. Bekas gigitan di tangan Dimas mulai hitam.": {
+  "SARI · There's serum in the Cikini ER. Bring every vial. The bite on Dimas's hand is turning black.": {
     "id": "radio-03",
     "role": "SARI",
-    "words": "Di IGD Cikini ada serum. Bawa semua ampulnya. Bekas gigitan di tangan Dimas mulai hitam."
+    "words": "There's serum in the Cikini ER. Bring every vial. The bite on Dimas's hand is turning black."
   },
-  "RAKA · Tujuh ampul. Sar, pasienmu cuma enam. Siapa lagi yang digigit?": {
+  "RAKA · Seven vials? Sari, you only have six patients. Who else got bitten?": {
     "id": "radio-04",
     "role": "RAKA",
-    "words": "Tujuh ampul. Sar, pasienmu cuma enam. Siapa lagi yang digigit?"
+    "words": "Seven vials? Sari, you only have six patients. Who else got bitten?"
   },
-  "93 FM · Bawa serum ke Gambir, Mas. Sendirian. Aku tunggu di peron dua.": {
+  "93 FM · Bring the serum to Gambir, Raka. Come alone. I'll wait on platform two.": {
     "id": "radio-05",
     "role": "93 FM",
-    "words": "Bawa serum ke Gambir, Mas. Sendirian. Aku tunggu di peron dua."
+    "words": "Bring the serum to Gambir, Raka. Come alone. I'll wait on platform two."
   },
-  "RAKA · Peron dua kosong. Dari pengeras suara, aku dengar adikku menarik napas. Lagi. Persis sama.": {
+  "RAKA · Platform two is empty. I can hear my sister taking a breath over the loudspeaker. Again. The exact same breath.": {
     "id": "radio-06",
     "role": "RAKA",
-    "words": "Peron dua kosong. Dari pengeras suara, aku dengar adikku menarik napas. Lagi. Persis sama."
+    "words": "Platform two is empty. I can hear my sister taking a breath over the loudspeaker. Again. The exact same breath."
   },
-  "SARI · Aku masih di ambulans! Suara dari Pasar Baru itu bikin mereka mengejar kami. Hentikan dia!": {
+  "SARI · I'm still in the ambulance! That voice in Pasar Baru is drawing them right to us. Make it stop!": {
     "id": "radio-07",
     "role": "SARI",
-    "words": "Aku masih di ambulans! Suara dari Pasar Baru itu bikin mereka mengejar kami. Hentikan dia!"
+    "words": "I'm still in the ambulance! That voice in Pasar Baru is drawing them right to us. Make it stop!"
   },
-  "PENJERIT · Tujuh ampul. Sar, pasienmu cuma enam. Siapa lagi yang digigit?": {
+  "SCREAMER · Seven vials? Sari, you only have six patients. Who else got bitten?": {
     "id": "radio-04",
-    "role": "PENJERIT",
-    "words": "Tujuh ampul. Sar, pasienmu cuma enam. Siapa lagi yang digigit?"
+    "role": "SCREAMER",
+    "words": "Seven vials? Sari, you only have six patients. Who else got bitten?"
   },
-  "RAKA · Itu suaraku. Dia menirukan aku. Harus kubuka arsip wabah. Sekring server ada di Depot 17.": {
+  "RAKA · That's my voice. It's copying me. I need the outbreak records. The server fuse is at Depot 17.": {
     "id": "radio-08",
     "role": "RAKA",
-    "words": "Itu suaraku. Dia menirukan aku. Harus kubuka arsip wabah. Sekring server ada di Depot 17."
+    "words": "That's my voice. It's copying me. I need the outbreak records. The server fuse is at Depot 17."
   },
-  "SARI · Iya, Mas. Yang ketujuh buat aku. Jangan bilang Ibu dulu.": {
+  "SARI · Yes, Raka. The seventh one's for me. Don't tell Mom yet.": {
     "id": "radio-09",
     "role": "SARI",
-    "words": "Iya, Mas. Yang ketujuh buat aku. Jangan bilang Ibu dulu."
+    "words": "Yes, Raka. The seventh one's for me. Don't tell Mom yet."
   },
-  "RAKA · Sekring aman. Aku ke gedung arsip Kota Tua. Cari tahu apa yang pasien pertama dengar.": {
+  "RAKA · I've got the fuse. I'm heading to the City Archives in Kota Tua. I need to know what the first patient heard.": {
     "id": "radio-10",
     "role": "RAKA",
-    "words": "Sekring aman. Aku ke gedung arsip Kota Tua. Cari tahu apa yang pasien pertama dengar."
+    "words": "I've got the fuse. I'm heading to the City Archives in Kota Tua. I need to know what the first patient heard."
   },
-  "ARSIP 01 · Pasien mengulang kalimat terakhir perawat. Enam jam kemudian ia masih memanggil anak perawat itu.": {
+  "ARCHIVE 01 · The patient repeated the nurse's last sentence. Six hours later, he was still calling for her child.": {
     "id": "radio-11",
-    "role": "ARSIP 01",
-    "words": "Pasien mengulang kalimat terakhir perawat. Enam jam kemudian ia masih memanggil anak perawat itu."
+    "role": "ARCHIVE 01",
+    "words": "The patient repeated the nurse's last sentence. Six hours later, he was still calling for her child."
   },
-  "RAKA · Sumbernya di Monas. Semua yang kita ucapkan masuk ke sarangnya. Sar, bisa dengar aku?": {
+  "RAKA · It started at Monas. Everything we say goes straight to their nest. Sari, can you hear me?": {
     "id": "radio-12",
     "role": "RAKA",
-    "words": "Sumbernya di Monas. Semua yang kita ucapkan masuk ke sarangnya. Sar, bisa dengar aku?"
+    "words": "It started at Monas. Everything we say goes straight to their nest. Sari, can you hear me?"
   },
-  "SARI · Kami di belakang bus di Glodok. Ada yang memukul aspal pakai tangan kosong. Busnya bergeser, Mas.": {
+  "SARI · We're behind a bus in Glodok. Something's pounding the pavement with its bare hands. Raka, the bus just moved.": {
     "id": "radio-13",
     "role": "SARI",
-    "words": "Kami di belakang bus di Glodok. Ada yang memukul aspal pakai tangan kosong. Busnya bergeser, Mas."
+    "words": "We're behind a bus in Glodok. Something's pounding the pavement with its bare hands. Raka, the bus just moved."
   },
-  "RAKA · Jalan sudah bersih. Aku ke Harmoni. Begitu pemancar ketiga nyala, matikan mikrofonmu.": {
+  "RAKA · The road's clear. I'm heading to Harmoni. The second that third transmitter comes online, kill your mic.": {
     "id": "radio-14",
     "role": "RAKA",
-    "words": "Jalan sudah bersih. Aku ke Harmoni. Begitu pemancar ketiga nyala, matikan mikrofonmu."
+    "words": "The road's clear. I'm heading to Harmoni. The second that third transmitter comes online, kill your mic."
   },
-  "93 FM · Mas, aku terjebak di ambulans sama enam pasien. Nyalakan pemancar HI. Aku takut mereka dengar suaraku.": {
+  "93 FM · Raka, I'm trapped in the ambulance with six patients. Get the transmitter at Bundaran HI online. I'm scared they'll hear my voice.": {
     "id": "radio-01",
     "role": "93 FM",
-    "words": "Mas, aku terjebak di ambulans sama enam pasien. Nyalakan pemancar HI. Aku takut mereka dengar suaraku."
+    "words": "Raka, I'm trapped in the ambulance with six patients. Get the transmitter at Bundaran HI online. I'm scared they'll hear my voice."
   },
-  "PILOT · Satu penerbangan lagi. Studio Tanah Abang bisa kirim koordinat jemput atau buka jalur konvoi. Pilih di konsol.": {
+  "PILOT · One flight left. The studio in Tanah Abang can send pickup coordinates or open a convoy route. Choose at the console.": {
     "id": "radio-15",
     "role": "PILOT",
-    "words": "Satu penerbangan lagi. Studio Tanah Abang bisa kirim koordinat jemput atau buka jalur konvoi. Pilih di konsol."
+    "words": "One flight left. The studio in Tanah Abang can send pickup coordinates or open a convoy route. Choose at the console."
   },
-  "RAKA · Dua ketuk dari pintu besi. Dulu waktu air naik, aku balas tiga kali di pipa. Artinya tunggu aku.": {
+  "RAKA · Two knocks on a steel door. When the floodwater rose, I'd knock back three times on the pipe. It meant wait for me.": {
     "id": "radio-16",
     "role": "RAKA",
-    "words": "Dua ketuk dari pintu besi. Dulu waktu air naik, aku balas tiga kali di pipa. Artinya tunggu aku."
+    "words": "Two knocks on a steel door. When the floodwater rose, I'd knock back three times on the pipe. It meant wait for me."
   },
-  "PILOT · Induk menutup jalur terbang di Monas. Habisi dia sebelum kami turun.": {
+  "PILOT · The Broodmother is blocking our approach to Monas. Take her down before we land.": {
     "id": "radio-17",
     "role": "PILOT",
-    "words": "Induk menutup jalur terbang di Monas. Habisi dia sebelum kami turun."
+    "words": "The Broodmother is blocking our approach to Monas. Take her down before we land."
   },
-  "INDUK · Jangan bilang Ibu dulu.": {
+  "BROODMOTHER · Don't tell Mom yet.": {
     "id": "radio-18",
-    "role": "INDUK",
-    "words": "Jangan bilang Ibu dulu."
+    "role": "BROODMOTHER",
+    "words": "Don't tell Mom yet."
   },
-  "PILOT · Helikopter di utara tugu. Naik sekarang. Kami akan bawa serum ke lab.": {
+  "PILOT · The helicopter's north of the monument. Get aboard now. We'll take the serum to the lab.": {
     "id": "radio-19",
     "role": "PILOT",
-    "words": "Helikopter di utara tugu. Naik sekarang. Kami akan bawa serum ke lab."
+    "words": "The helicopter's north of the monument. Get aboard now. We'll take the serum to the lab."
   },
-  "93 FM · Mas, yang ketujuh buat aku.": {
+  "93 FM · Raka, the seventh one's for me.": {
     "id": "radio-20",
     "role": "93 FM",
-    "words": "Mas, yang ketujuh buat aku."
+    "words": "Raka, the seventh one's for me."
   },
-  "RATIH · Dua kanal hidup. Bayu bawa sampel dingin. Sari bawa pasien. Buka jalan di Monas!": {
+  "RATIH · Both channels are live. Bayu has the cold sample. Sari has the patients. Clear a path at Monas!": {
     "id": "radio-21",
     "role": "RATIH",
-    "words": "Dua kanal hidup. Bayu bawa sampel dingin. Sari bawa pasien. Buka jalan di Monas!"
+    "words": "Both channels are live. Bayu has the cold sample. Sari has the patients. Clear a path at Monas!"
   },
-  "MIRA · Siapkan tujuh ampulnya, Raka. Biar aku yang bawa tabung ke lab.": {
+  "MIRA · Get all seven vials ready, Raka. I'll take the sample tube to the lab myself.": {
     "id": "radio-22",
     "role": "MIRA",
-    "words": "Siapkan tujuh ampulnya, Raka. Biar aku yang bawa tabung ke lab."
+    "words": "Get all seven vials ready, Raka. I'll take the sample tube to the lab myself."
   },
-  "SARI · Tiga ketuk. Aku dengar, Mas! Ambulans jalan. Singkirkan Induk di Monas, kami menyusul.": {
+  "SARI · Three knocks. I hear you, Raka! We're rolling. Clear the Broodmother out of Monas. We're right behind you.": {
     "id": "radio-23",
     "role": "SARI",
-    "words": "Tiga ketuk. Aku dengar, Mas! Ambulans jalan. Singkirkan Induk di Monas, kami menyusul."
+    "words": "Three knocks. I hear you, Raka! We're rolling. Clear the Broodmother out of Monas. We're right behind you."
   },
-  "SARI · Dimas masih bernapas. Aku belok di ujung pagar. Tunggu aku!": {
+  "SARI · Dimas is still breathing. I'm turning at the end of the fence. Wait for me!": {
     "id": "radio-24",
     "role": "SARI",
-    "words": "Dimas masih bernapas. Aku belok di ujung pagar. Tunggu aku!"
+    "words": "Dimas is still breathing. I'm turning at the end of the fence. Wait for me!"
   },
-  "PILOT · Jaga titik jemput di utara tugu selama 15 detik. Biar ambulans bisa merapat.": {
+  "PILOT · Hold the pickup zone north of the monument for 15 seconds. Give the ambulance room to pull in.": {
     "id": "radio-25",
     "role": "PILOT",
-    "words": "Jaga titik jemput di utara tugu selama 15 detik. Biar ambulans bisa merapat."
+    "words": "Hold the pickup zone north of the monument for 15 seconds. Give the ambulance room to pull in."
   },
-  "PILOT · Jaga lingkaran! Ambulans hampir sampai.": {
+  "PILOT · Hold the circle! The ambulance is almost there.": {
     "id": "radio-26",
     "role": "PILOT",
-    "words": "Jaga lingkaran! Ambulans hampir sampai."
+    "words": "Hold the circle! The ambulance is almost there."
   },
-  "SARI · Lihat lampu merah di utara? Itu kami, Mas!": {
+  "SARI · See the red light up north? That's us, Raka!": {
     "id": "radio-27",
     "role": "SARI",
-    "words": "Lihat lampu merah di utara? Itu kami, Mas!"
+    "words": "See the red light up north? That's us, Raka!"
   },
-  "SARI · Mas, ada yang balas tiga kali. Cabut sambungan yang tiga. Sisakan milikku.": {
+  "SARI · Raka, something knocked back three times. Disconnect the three-stripe panel. Leave mine connected.": {
     "id": "relay-01",
     "role": "SARI",
-    "words": "Mas, ada yang balas tiga kali. Cabut sambungan yang tiga. Sisakan milikku."
+    "words": "Raka, something knocked back three times. Disconnect the three-stripe panel. Leave mine connected."
   },
-  "SARI · Mas? Listriknya putus. Sambung panel dua garis, cepat!": {
+  "SARI · Raka? We lost power. Connect the two-stripe panel, quick!": {
     "id": "relay-02",
     "role": "SARI",
-    "words": "Mas? Listriknya putus. Sambung panel dua garis, cepat!"
+    "words": "Raka? We lost power. Connect the two-stripe panel, quick!"
   },
-  "93 FM · Mas? Mas? Mas? Mas?": {
+  "93 FM · Raka? Raka? Raka? Raka?": {
     "id": "relay-03",
     "role": "93 FM",
-    "words": "Mas? Mas? Mas? Mas?"
+    "words": "Raka? Raka? Raka? Raka?"
   }
 }

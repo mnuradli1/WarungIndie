@@ -1,105 +1,105 @@
 "use strict";
 // Keys use the complete subtitle, including words left to text when a transmission drops out.
 const voiceKeys = {
-  "Kami masih mendengar kalian.": "film-09",
-  "Nasi buat Ibu masih hangat. Aku titipkan satu bungkus di meja posko.": "npc2-reply",
-  "Kalau kalian sudah saling dengar, berhenti ketuk. Biar Ibu bisa dengar tetangga yang lain.": "tape",
-  "Sendirian, Mas.": "studio",
-  "31 anak sudah naik bus. Foto kelas masih berisi 32 wajah. Yang terakhir ada di lemari.": "teacher",
-  "Kami dengar. Obat sudah dititipkan. Putuskan sambungan, ada yang mengikuti frekuensimu!": "post",
-  "Jaga jarak. Kalau dia menunduk, hindari terjangannya!": "alert3",
-  "Tembak Penjerit saat dia menarik napas untuk membatalkan panggilan.": "alert4",
-  "Dia mengincar posisimu. Tinggalkan lingkaran merah!": "alert5",
-  "Menyalin data. Jangan tinggalkan server!": "alert-copy",
-  "Sinyal terkunci. Bertahan di dalam lingkaran kuning!": "alert-hold",
-  "Selesaikan RS Cikini dulu. Aku tunggu kabarmu.": "wait-mira",
-  "Selesaikan Kota Tua dulu. Aku tunggu kabarmu.": "wait-ratih",
-  "Dini gugur. Kami sudah tutup jalur itu.": "death0",
-  "Iwan gugur. Kami sudah tutup jalur itu.": "death1",
-  "Bu Yati gugur. Kami sudah tutup jalur itu.": "death2",
-  "Tujuh menit sejak jaringan telepon Jakarta mati.": "film-01",
-  "Mas, kalau dengar aku, jangan jawab pakai suara.": "film-02",
-  "Dua ketuk. Adikku masih hidup.": "film-03",
-  "Ambulans masuk. Hitung penumpang.": "film-04",
-  "Pintu ditutup. Serum aman.": "film-05",
-  "Tujuh denyut stabil. Sampelnya masih dingin.": "film-06",
-  "Dimas, dengarkan. Ada yang mengetuk dari luar.": "film-07",
-  "Dimas masih menunggu jawaban.": "film-08",
-  "Dua ketuk lagi. Kali ini dari bawah lantai heli.": "film-10",
-  "Di radio, hanya hujan.": "film-11",
-  "Putar mundur. Itu bunyi pintu kereta.": "film-12",
-  "Dimas, jangan naik. Kami turun.": "film-13",
-  "Mas, aku terjebak di ambulans sama enam pasien. Nyalakan pemancar HI. Aku takut mereka dengar suaraku.":
+  "We can still hear you.": "film-09",
+  "Mom's rice is still warm. I left a portion for her on the table at camp.": "npc2-reply",
+  "Once you can hear each other, stop knocking. Mom needs to hear the other neighbors too.": "tape",
+  "Come alone, Raka.": "studio",
+  "31 children got on the bus. There are still 32 faces in the class photo. The last one's in the locker.": "teacher",
+  "We hear you. We left some medicine for you. Cut the connection. Something's tracking your frequency!": "post",
+  "Keep your distance. When she lowers her head, dodge the charge!": "alert3",
+  "Shoot the Screamer as it inhales to stop it calling the others.": "alert4",
+  "It's targeting you. Get out of the red circle!": "alert5",
+  "Copying data. Stay by the server!": "alert-copy",
+  "Signal locked. Hold the yellow circle!": "alert-hold",
+  "Finish at Cikini Hospital first. I'll wait for your call.": "wait-mira",
+  "Finish at Kota Tua first. I'll wait for your call.": "wait-ratih",
+  "Dini didn't make it. We've closed that route.": "death0",
+  "Iwan didn't make it. We've closed that route.": "death1",
+  "Mrs. Yati didn't make it. We've closed that route.": "death2",
+  "Seven minutes since Jakarta's phone network went dark.": "film-01",
+  "Raka, if you can hear me, don't answer out loud.": "film-02",
+  "Two knocks. My sister's alive.": "film-03",
+  "Ambulance coming in. Count the passengers.": "film-04",
+  "Doors closed. The serum's secure.": "film-05",
+  "Seven steady pulses. The sample's still cold.": "film-06",
+  "Dimas, listen. Someone's knocking on the outside.": "film-07",
+  "Dimas is still waiting for an answer.": "film-08",
+  "Two more knocks. This time from under the helicopter floor.": "film-10",
+  "On the radio, just rain.": "film-11",
+  "Play it backwards. That's a train door closing.": "film-12",
+  "Dimas, don't get on. We're coming down.": "film-13",
+  "Raka, I'm trapped in the ambulance with six patients. Get the transmitter at Bundaran HI online. I'm scared they'll hear my voice.":
     "radio-01",
-  "Kalau nggak bisa bicara, ketuk dua kali, Dik. Kayak waktu banjir di Kampung Melayu.": "radio-02",
-  "Di IGD Cikini ada serum. Bawa semua ampulnya. Bekas gigitan di tangan Dimas mulai hitam.": "radio-03",
-  "Tujuh ampul. Sar, pasienmu cuma enam. Siapa lagi yang digigit?": "radio-04",
-  "Bawa serum ke Gambir, Mas. Sendirian. Aku tunggu di peron dua.": "radio-05",
-  "Peron dua kosong. Dari pengeras suara, aku dengar adikku menarik napas. Lagi. Persis sama.":
+  "If you can't speak, knock twice, Sari. Just like we did during the flood in Kampung Melayu.": "radio-02",
+  "There's serum in the Cikini ER. Bring every vial. The bite on Dimas's hand is turning black.": "radio-03",
+  "Seven vials? Sari, you only have six patients. Who else got bitten?": "radio-04",
+  "Bring the serum to Gambir, Raka. Come alone. I'll wait on platform two.": "radio-05",
+  "Platform two is empty. I can hear my sister taking a breath over the loudspeaker. Again. The exact same breath.":
     "radio-06",
-  "Aku masih di ambulans! Suara dari Pasar Baru itu bikin mereka mengejar kami. Hentikan dia!":
+  "I'm still in the ambulance! That voice in Pasar Baru is drawing them right to us. Make it stop!":
     "radio-07",
-  "Itu suaraku. Dia menirukan aku. Harus kubuka arsip wabah. Sekring server ada di Depot 17.":
+  "That's my voice. It's copying me. I need the outbreak records. The server fuse is at Depot 17.":
     "radio-08",
-  "Iya, Mas. Yang ketujuh buat aku. Jangan bilang Ibu dulu.": "radio-09",
-  "Sekring aman. Aku ke gedung arsip Kota Tua. Cari tahu apa yang pasien pertama dengar.": "radio-10",
-  "Pasien mengulang kalimat terakhir perawat. Enam jam kemudian ia masih memanggil anak perawat itu.":
+  "Yes, Raka. The seventh one's for me. Don't tell Mom yet.": "radio-09",
+  "I've got the fuse. I'm heading to the City Archives in Kota Tua. I need to know what the first patient heard.": "radio-10",
+  "The patient repeated the nurse's last sentence. Six hours later, he was still calling for her child.":
     "radio-11",
-  "Sumbernya di Monas. Semua yang kita ucapkan masuk ke sarangnya. Sar, bisa dengar aku?": "radio-12",
-  "Kami di belakang bus di Glodok. Ada yang memukul aspal pakai tangan kosong. Busnya bergeser, Mas.":
+  "It started at Monas. Everything we say goes straight to their nest. Sari, can you hear me?": "radio-12",
+  "We're behind a bus in Glodok. Something's pounding the pavement with its bare hands. Raka, the bus just moved.":
     "radio-13",
-  "Jalan sudah bersih. Aku ke Harmoni. Begitu pemancar ketiga nyala, matikan mikrofonmu.": "radio-14",
-  "Satu penerbangan lagi. Studio Tanah Abang bisa kirim koordinat jemput atau buka jalur konvoi. Pilih di konsol.":
+  "The road's clear. I'm heading to Harmoni. The second that third transmitter comes online, kill your mic.": "radio-14",
+  "One flight left. The studio in Tanah Abang can send pickup coordinates or open a convoy route. Choose at the console.":
     "radio-15",
-  "Dua ketuk dari pintu besi. Dulu waktu air naik, aku balas tiga kali di pipa. Artinya tunggu aku.":
+  "Two knocks on a steel door. When the floodwater rose, I'd knock back three times on the pipe. It meant wait for me.":
     "radio-16",
-  "Induk menutup jalur terbang di Monas. Habisi dia sebelum kami turun.": "radio-17",
-  "Jangan bilang Ibu dulu.": "radio-18",
-  "Helikopter di utara tugu. Naik sekarang. Kami akan bawa serum ke lab.": "radio-19",
-  "Mas, yang ketujuh buat aku.": "radio-20",
-  "Dua kanal hidup. Bayu bawa sampel dingin. Sari bawa pasien. Buka jalan di Monas!": "radio-21",
-  "Siapkan tujuh ampulnya, Raka. Biar aku yang bawa tabung ke lab.": "radio-22",
-  "Tiga ketuk. Aku dengar, Mas! Ambulans jalan. Singkirkan Induk di Monas, kami menyusul.": "radio-23",
-  "Dimas masih bernapas. Aku belok di ujung pagar. Tunggu aku!": "radio-24",
-  "Jaga titik jemput di utara tugu selama 15 detik. Biar ambulans bisa merapat.": "radio-25",
-  "Jaga lingkaran! Ambulans hampir sampai.": "radio-26",
-  "Lihat lampu merah di utara? Itu kami, Mas!": "radio-27",
-  "Mas, ada yang balas tiga kali. Cabut sambungan yang tiga. Sisakan milikku.": "relay-01",
-  "Mas? Listriknya putus. Sambung panel dua garis, cepat!": "relay-02",
-  "Mas? Mas? Mas? Mas?": "relay-03",
-  "Sari pernah narik saya dari kolong mobil waktu air naik. Sekarang saya yang pegang kunci ambulansnya. Kulkas di belakang mati, Mas. Bantu saya nyalakan genset di toko listrik.":
+  "The Broodmother is blocking our approach to Monas. Take her down before we land.": "radio-17",
+  "Don't tell Mom yet.": "radio-18",
+  "The helicopter's north of the monument. Get aboard now. We'll take the serum to the lab.": "radio-19",
+  "Raka, the seventh one's for me.": "radio-20",
+  "Both channels are live. Bayu has the cold sample. Sari has the patients. Clear a path at Monas!": "radio-21",
+  "Get all seven vials ready, Raka. I'll take the sample tube to the lab myself.": "radio-22",
+  "Three knocks. I hear you, Raka! We're rolling. Clear the Broodmother out of Monas. We're right behind you.": "radio-23",
+  "Dimas is still breathing. I'm turning at the end of the fence. Wait for me!": "radio-24",
+  "Hold the pickup zone north of the monument for 15 seconds. Give the ambulance room to pull in.": "radio-25",
+  "Hold the circle! The ambulance is almost there.": "radio-26",
+  "See the red light up north? That's us, Raka!": "radio-27",
+  "Raka, something knocked back three times. Disconnect the three-stripe panel. Leave mine connected.": "relay-01",
+  "Raka? We lost power. Connect the two-stripe panel, quick!": "relay-02",
+  "Raka? Raka? Raka? Raka?": "relay-03",
+  "When the flood hit, Sari pulled me out from under a car. Now I'm the one with her ambulance keys. The fridge in the back is dead, Raka. Help me start the generator at the electrical shop.":
     "side1-offer",
-  "Ambil busur saya. Senyap. Begitu mesin menyala, lindungi panel sembilan detik. Jarum meter harus kembali ke angka 2.":
+  "Take my bow. It's quiet. Once the engine starts, guard the panel for nine seconds. The needle needs to get back to two.":
     "side1-clue",
-  "Kulkasnya dingin lagi. Ada tempat buat satu tabung kecil di sebelah kotak makan Sari. Saya simpan buat dokter.":
+  "The fridge is cold again. There's room for one small tube next to Sari's lunch. I'll save that spot for the doctor.":
     "side1-done",
-  "Saya yang menyuruh Dimas naik ambulans. Dia menggenggam tabung milik ibunya sepanjang perjalanan. Begitu pintu tertutup, baru kelihatan tangannya kosong.":
+  "I put Dimas in that ambulance. He was clutching his mother's sample tube the whole way. It wasn't until the doors closed that I saw his hands were empty.":
     "side2-offer",
-  "Kondektur membawa tas spesimen itu di dadanya. Cari dia dekat rel setelah mengambil serum. Di labelnya ada satu garis hitam. Satu, bukan tujuh.":
+  "The Conductor has the specimen bag strapped to his chest. Find him by the tracks after you get the serum. Look for one black line on the label. One, not seven.":
     "side2-clue",
-  "Tabung itu berisi sampel induk serum. Masih ada sel hidup. Kalau Bayu bisa mendinginkannya, ketujuh ampul boleh dipakai malam ini.":
+  "That tube holds the original serum culture. Some cells are still alive. If Bayu can keep it cold, we can use all seven vials tonight.":
     "side2-done",
-  "Aku yang menyiarkan daftar orang hilang. Jam dua, ibuku menelepon. Katanya ia sudah sampai rumah. Ibu meninggal tujuh tahun lalu. Tujuh. Aku masih menyimpan rekamannya.":
+  "I was reading the names of the missing on air. At two, Mom called. She said she'd made it home. My mother died seven years ago. Seven. I still have the recording.":
     "side3-offer",
-  "Setelah arsip disalin, cari Penyiar di perempatan barat. Saat dia menyedot suara, lempar radio umpan. Aku perlu frekuensi itu untuk memandu lab dan ambulans sekaligus.":
+  "Once you've copied the archive, find the Broadcaster at the western crossroads. Throw a radio lure when it starts drawing in sound. I need that frequency to guide the lab team and the ambulance at the same time.":
     "side3-clue",
-  "Dua jalur sudah bersih. Satu untuk Sari, satu untuk lab. Nanti pilih siaran ganda di studio. Kali ini kita yang menentukan siapa yang bicara.":
+  "Both channels are clear. One for Sari, one for the lab. Choose Dual Broadcast at the studio. This time we decide who gets to speak.":
     "side3-done",
-  "Mas, aku Dini. Ada yang memanggil pakai suara Ibu. Aku ikuti Mas saja, ya?": "npc1-line",
-  "Aku sudah di tenda. Kalau ketemu Iwan di warteg, bilang dua kali ketuk itu aku.": "npc1-reply",
-  "Tadinya aku mau jemput Dini. Ada yang mengetuk dari dalam kulkas. Tolong antar aku keluar.":
+  "Raka, I'm Dini. Someone was calling me in Mom's voice. Can I come with you?": "npc1-line",
+  "I'm at the tent now. If you find Iwan at the diner, tell him those two knocks were mine.": "npc1-reply",
+  "I came to pick up Dini. Then something knocked from inside the fridge. Please, get me out of here.":
     "npc2-line",
-  "Saya ibunya Dini. HP saya di rumah, Mas. Kok saya dengar suara saya di radio?": "npc3-line",
-  "Saya sudah di posko, Nak. Radio di tenda masih memanggil nama saya.": "npc3-reply",
-  "Mas, tunggu di sini…": "echo",
-  "Ada tiga jalur merah di aspal. Cari celah di antaranya!": "mira-alert",
-  "Lempar umpan saat ada gelombang ungu. Atau menjauh dua belas meter.": "ratih-alert",
-  "Kupancing mereka ke kanal kedua. Sekarang, Mas!": "ratih-dual",
-  "Kami bertiga di tenda, Mas. Tolong matikan radio itu. Ada suara keempat.": "family",
-  "Ada suara pintu otomatis di belakangnya. Aku simpan salinannya.": "memory1",
-  "Bungsu. Ibu dulu juga memanggilku begitu.": "memory2",
-  "Temukan kaset Ibu. Bawa ketiga saksi ke tenda dan siarkan di dua kanal.": "memory3",
-  "“Mas, tunggu di sini…” [suara berulang]": "echo",
+  "I'm Dini's mother. My phone's back home, Raka. Why can I hear my own voice on the radio?": "npc3-line",
+  "I'm at camp now, dear. The radio in the tent keeps calling my name.": "npc3-reply",
+  "Raka, wait here…": "echo",
+  "Three red lines on the road. Get between them!": "mira-alert",
+  "Throw a lure when you see the purple wave. Or get at least twelve meters away.": "ratih-alert",
+  "I'm drawing them onto the second channel. Now, Raka!": "ratih-dual",
+  "All three of us are in the tent, Raka. Please turn off that radio. There's a fourth voice.": "family",
+  "I heard an automatic door behind them. I've kept a copy.": "memory1",
+  "Little one. Mom used to call me that too.": "memory2",
+  "Find Mom's tape. Bring all three witnesses to the tent and broadcast on both channels.": "memory3",
+  "“Raka, wait here…” [repeated]": "echo",
 };
 let talking = null,
   speakerRevision = 0,
@@ -144,7 +144,7 @@ function stopDialogue() {
     old.source.stop(now + 0.04);
   }
   if (duckBus) duckBus.gain.setTargetAtTime(1, audioCtx.currentTime, 0.18);
-  if (old?.btn?.isConnected) old.btn.textContent = "▶ Putar suara";
+  if (old?.btn?.isConnected) old.btn.textContent = "▶ Play voice";
 }
 function sayLine(line, btn) {
   const id = voiceId(line);
@@ -198,10 +198,10 @@ async function speak(id, line = "", btn = null, onFinish = null, offset = 0) {
     stopDialogue();
     return;
   }
-  const mimic = /^(93 FM|PENJERIT|INDUK) ·/.test(line);
+  const mimic = /^(93 FM|SCREAMER|BROODMOTHER) ·/.test(line);
   const radioVoice =
     mimic ||
-    /^(SARI|PILOT|ARSIP 01|MIRA|DR. MIRA|RATIH|BAYU|POSKO|WALI KELAS) ·/.test(line) ||
+    /^(SARI|PILOT|ARCHIVE 01|MIRA|DR. MIRA|RATIH|BAYU|CAMP|TEACHER) ·/.test(line) ||
     ["arrive", "evac", "wave", "surge", "rear", "final"].includes(id);
   const src = audioCtx.createBufferSource();
   src.buffer = buffer;
@@ -239,7 +239,7 @@ async function speak(id, line = "", btn = null, onFinish = null, offset = 0) {
   level.gain.setValueAtTime(0, now);
   level.gain.linearRampToValueAtTime(radioVoice ? 1.17 : 1.08, now + 0.025);
   duckBus.gain.setTargetAtTime(state === "film" ? 0.32 : 0.52, now, 0.045);
-  if (btn) btn.textContent = "■ Hentikan";
+  if (btn) btn.textContent = "■ Stop";
   src.onended = () => {
     if (ticket === speakerRevision) {
       rec.source = null;
@@ -280,8 +280,8 @@ function playInterview(index, lines) {
   const buttons = Array.from(paragraphs, (p, i) => {
     const b = document.createElement("button");
     b.className = "playLine";
-    b.textContent = "▶ Putar suara";
-    b.setAttribute("aria-label", i ? "Putar atau hentikan jawaban" : "Putar atau hentikan percakapan");
+    b.textContent = "▶ Play voice";
+    b.setAttribute("aria-label", i ? "Play or stop the answer" : "Play or stop the conversation");
     b.onclick = () => playPart(i);
     p.after(b);
     return b;
@@ -296,7 +296,7 @@ function replayControls() {
     if (!soundBank[voiceId(line)]) continue;
     const btn = document.createElement("button");
     btn.className = "playLine";
-    btn.textContent = "▶ Putar suara";
+    btn.textContent = "▶ Play voice";
     btn.onclick = () => {
       if (talking?.btn === btn) return stopDialogue();
       initAudio();

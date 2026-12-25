@@ -3,117 +3,117 @@
 // patrol seed, visited anchors and optional Night 0 branch.
 const chapters = [
   [
-    "PROLOG",
+    "PROLOGUE",
     "The Last Visitor",
-    "Di bawah jam besar Ratri menyelipkan dua karcis ke tanganmu. Hari masih terang. Dari arah kandang rusa ada bau kabel terbakar.",
+    "In the daylight beneath the clock, Ratri holds out the last ticket. You smell burning wires by the deer fence.",
     [-4, 2, 58, -2, 1.5, 61, 0, 3.8, 67],
-    "“Dik, kita pengunjung terakhir. Simpan karcis ini.”",
+    "“We’re the last visitors. Keep this ticket.”",
   ],
   [
-    "MALAM 1",
+    "NIGHT 1",
     "Closing Time",
-    "Lampu padam. Radio menyiarkan perintah penutupan. Masuk melalui pintu hijau, bidik mutan dengan UV dan aktifkan terminal.",
+    "The lights go out. Closing orders come over the radio. Enter through a green gate, stun the mutant with UV and activate the terminal.",
     [-6, 2, 58, -5, 1.6, 56, -5, 1.8, 43],
-    "Lima belas suara menjawab panggilan penutupan.",
+    "Fifteen voices answer the closing call.",
   ],
   [
-    "MALAM 2",
+    "NIGHT 2",
     "Feeding Time",
-    "Dua kandang pakan terbuka. Bau darah menarik kawanan ke jalan. Cari peti pakan dan pilih siapa yang mendapat bagian.",
+    "Two feeding pens stand open. The scent of blood draws the pack onto the road. Find the feed crate and decide who eats.",
     [-52, 1.4, 20, -46, 2, 20, -40, 2, 14],
-    "Satu kantong tersisa untuk dua kandang.",
+    "One ration left for two enclosures.",
   ],
   [
-    "MALAM 3",
+    "NIGHT 3",
     "Missing Children",
-    "Dua gelang kuning ditemukan di lorong timur. Ikuti jejak rombongan sekolah yang hilang setelah kunjungan terakhir.",
+    "Two yellow wristbands turned up in the eastern passage. Follow the trail of the school group that disappeared after the last tour.",
     [133, 1.7, -120, 141, 1.6, -121, 157, 2, -138],
-    "Daftar hadir mencatat satu nama dua kali.",
+    "One name appears twice on the register.",
   ],
   [
-    "MALAM 4",
+    "NIGHT 4",
     "The Experiment",
-    "Kunci rumah dinas membuka ruang percobaan. Ambil rekaman Ratri di laboratorium. Dengarkan sampai akhir.",
+    "The key from the Ranger House opens the lab. Find Ratri’s recording there and listen to the end.",
     [35, 2, -187, 35, 1.5, -193, 35, 2, -205],
-    "“Tolong jangan bacakan nama pasien ini.”",
+    "“Please don’t read this patient’s name aloud.”",
   ],
   [
-    "MALAM 5",
+    "NIGHT 5",
     "Blackout",
-    "Sekering di utara terbakar. Pulihkan tiga sambungan darurat. Setiap sambungan akan mengisi sebagian daya senter.",
+    "Three fuses have blown in the north. Restore the emergency circuits. Each repair recharges your flashlight a little.",
     [-70, 4, -120, -76, 2, -127, -78, 4, -139],
-    "Listrik putus. Sekarang hanya senter yang tersisa.",
+    "The power’s out. All you have left is your flashlight.",
   ],
   [
-    "MALAM 6",
+    "NIGHT 6",
     "The Other Keeper",
-    "Temukan tiga pita tugas, aktifkan enam relai dan ambil kartu Karantina. Temui Operator di timur lab. Setiap salinan punya ingatanmu.",
+    "Find the three assigned tapes, activate six relays and take the card from Quarantine. Meet the Operator east of the lab. Every copy has your memories.",
     [6, 1.7, -233, 6, 2.1, -239, 6, 1.4, -251],
-    "“Kalau kau 017, siapa yang memakai seragammu?”",
+    "“If you’re 017, who’s wearing your uniform?”",
   ],
   [
-    "MALAM 7",
+    "NIGHT 7",
     "Extinction",
-    "Bawa kartu ke gerbang selatan atau cari jalan ke Sektor Nol. Pilih siapa yang akan mengingat malam ini.",
+    "Take the card to the south gate or find a way into Sector 0. Choose who remembers tonight.",
     [0, 1.6, -8, 0.6, 1.3, -5, 1.5, 1.4, 0],
-    "Di balik kartu tertulis izin pemusnahan.",
+    "An extermination permit is printed on the back of the card.",
   ],
   [
-    "MALAM 0",
+    "NIGHT 0",
     "Before Everything",
-    "Sebelum api pertama, Ratri menyimpan dua benda milikmu di Sektor Nol. Satukan sebelum kembali ke gerbang.",
+    "Before the fire, Ratri hid two things of yours in Sector 0. Bring them together before returning to the gate.",
     [225, 2, -55, 225, 1.6, -52, 225, 1.6, -42],
-    "Ada tanggal yang dicoret di balik karcis.",
+    "Someone crossed out a date on the back of the ticket.",
   ],
 ];
 chapters.forEach((row, i) => {
   const key = "chapter" + i;
   shots[key] = [...row[3], row[4]];
   cuts[key] = [key];
-  badges[key] = [row[1], "Tuntaskan " + row[0].toLowerCase() + " dalam Cerita"];
+  badges[key] = [row[1], "Complete " + row[0].toLowerCase() + " in Story mode"];
 });
 Object.assign(badges, {
-  routeRandom: ["Peta tanpa legenda", "Tamatkan Random World"],
-  routeDaily: ["Hari ini di Kalang", "Tamatkan Daily"],
-  routePermadeath: ["Tanpa jaring", "Tamatkan Permadeath"],
-  routeSpeedrun: ["Kejar bel", "Selesaikan Speedrun"],
-  routeEndless: ["Piket rangkap", "Lewati tiga gelombang Endless"],
-  routeSix: ["Belum fajar", "Lewati enam gelombang Endless"],
-  routeS: ["Nilai sempurna", "Raih peringkat S"],
-  routeThree: ["Tiga nasib", "Tamatkan tiga mode berbeda"],
-  routePhotos: ["Jejak rombongan", "Temukan kedua gelang kuning"],
-  routeWarm: ["Makan malam", "Beri pakan satwa yang terluka"],
-  routeFreeze: ["Satu jatah", "Simpan persediaan untuk korban"],
-  routeDawn: ["Sebelum api", "Bawa kedua karcis waktu ke gerbang"],
-  routeFirst: ["Nomor antrean", "Selesaikan putaran tanpa menggunakan perban"],
-  routeTwo: ["Saksi bisu", "Tuntaskan satu shift tanpa memakai UV"],
+  routeRandom: ["A Map Without a Key", "Finish Random World"],
+  routeDaily: ["Today at Kalang", "Finish Daily mode"],
+  routePermadeath: ["No Safety Net", "Finish Permadeath"],
+  routeSpeedrun: ["Beat the Bell", "Finish a Speedrun"],
+  routeEndless: ["Double Shift", "Survive three waves in Endless"],
+  routeSix: ["Before Dawn", "Survive six waves in Endless"],
+  routeS: ["Perfect Score", "Earn an S rank"],
+  routeThree: ["Three Fates", "Finish three different modes"],
+  routePhotos: ["Class Trip", "Find both yellow wristbands"],
+  routeWarm: ["Dinner Time", "Feed the injured animal"],
+  routeFreeze: ["One Ration", "Save the supplies for the trapped keeper"],
+  routeDawn: ["Before the Fire", "Bring both time tickets to the gate"],
+  routeFirst: ["Take a Number", "Finish a run without using bandages"],
+  routeTwo: ["Silent Witness", "Finish a shift without using UV"],
 });
 const nightStops = [
   [
-    [-5, 58, "Karcis terakhir"],
-    [-20, 39, "Pagar rusa"],
-    [-20, 20, "Bel kebakaran"],
+    [-5, 58, "Last ticket"],
+    [-20, 39, "Deer fence"],
+    [-20, 20, "Fire alarm"],
   ],
   [],
   [
-    [-38, 20, "Peti pakan"],
-    [-53, -20, "Palung kosong"],
+    [-38, 20, "Feed crate"],
+    [-53, -20, "Empty trough"],
   ],
   [
-    [169, -122, "Gelang pertama"],
-    [231, -120, "Gelang kuning"],
+    [169, -122, "First wristband"],
+    [231, -120, "Yellow wristband"],
   ],
   [],
   [
-    [-69, -129, "Sekering barat"],
-    [8, -133, "Sekering peron"],
-    [72, -129, "Sekering pompa"],
+    [-69, -129, "West fuse"],
+    [8, -133, "Platform fuse"],
+    [72, -129, "Pump fuse"],
   ],
   [],
   [],
   [
-    [218, -50, "Karcis Ratri"],
-    [232, -50, "Karcis 017"],
+    [218, -50, "Ratri’s ticket"],
+    [232, -50, "017 ticket"],
   ],
 ].map((list) => list.map(([x, z, label]) => ({ x, z, label })));
 let gallery = null,
@@ -132,37 +132,28 @@ function keepScore() {
 }
 
 function campaignStart() {
-  const en = config.lang === "en";
-  const key = mobile ? (en ? "ACT" : "AKSI") : "E";
+  const key = mobile ? "USE" : "E";
   sheet(
-    en
-      ? "STORY / SLOT " + (currentSlot + 1)
-      : "MODE CERITA / SLOT " + (currentSlot + 1),
+    "STORY / SLOT " + (currentSlot + 1),
     "The Last Visitor",
     "<p>" +
-      (en
-        ? "Your sister Ratri vanished in the zoo fire. Her voice is back on the radio. Retrace your last visit together and find a way out."
-        : "Kakakmu, Ratri, hilang saat kebakaran di Kalang. Kini suaranya terdengar lagi di radio. Telusuri kunjungan terakhir kalian dan cari jalan keluar.") +
+      "Your sister Ratri vanished in the zoo fire. Her voice is back on the radio. Retrace your last visit together and find a way out." +
       "</p>" +
       '<div class="line"><strong>' +
-      (en ? "PROLOGUE · FIRST MOVE" : "PROLOG · LANGKAH PERTAMA") +
+      "PROLOGUE · FIRST MOVE" +
       "</strong>" +
-      (en
-        ? "Walk 4 m straight ahead to the gold ticket sign. Press "
-        : "Jalan lurus 4 m ke papan karcis berwarna emas. Tekan ") +
+      "Walk 4 m straight ahead to the gold ticket sign. Press " +
       "<b>" +
       key +
       "</b>" +
-      (en ? " when close." : " saat dekat.") +
+      " when close." +
       "</div>" +
       "<p>" +
-      (en
-        ? "Prologue · 7 nights · 1 hidden chapter. Review your next steps in Book → Chapters."
-        : "Prolog · 7 malam · 1 bab rahasia. Buka Buku → Bab untuk meninjau langkah berikutnya.") +
+      "Prologue · 7 nights · 1 hidden chapter. Review your next steps in Log → Chapters." +
       "</p>",
     [
-      [en ? "START STORY" : "MULAI CERITA", () => newShift("campaign")],
-      [en ? "BACK" : "KEMBALI", home],
+      ["START STORY", () => newShift("campaign")],
+      ["BACK", home],
     ],
     home,
   );
@@ -171,7 +162,7 @@ function campaignStart() {
 function modeName(m) {
   return (
     {
-      campaign: "Cerita",
+      campaign: "Story",
       daily: "Daily",
       random: "Random World",
       speedrun: "Speedrun",
@@ -179,9 +170,9 @@ function modeName(m) {
       endless: "Endless",
       plus: "New Game +",
       nightmare: "Nightmare",
-      classic: "Klasik",
-      technician: "Teknisi",
-    }[m] || "Ekspedisi"
+      classic: "Classic",
+      technician: "Technician",
+    }[m] || "Expedition"
   );
 }
 function campaignIntro() {
@@ -295,36 +286,11 @@ function buildDetours(walls) {
     o.position.set(w.x, 0, w.z);
   }
 }
-const stopNames = new Map(
-  nightStops
-    .flat()
-    .map((spot, i) => [
-      spot,
-      [
-        "Last ticket",
-        "Deer fence",
-        "Fire alarm",
-        "Feed crate",
-        "Empty trough",
-        "First wristband",
-        "Yellow wristband",
-        "West fuse",
-        "Platform fuse",
-        "Pump fuse",
-        "Ratri ticket",
-        "017 ticket",
-      ][i],
-    ]),
-);
 function stopLabel(spot) {
-  return config.lang === "en" ? stopNames.get(spot) : spot.label;
+  return spot.label;
 }
 function chapterLabel(i) {
-  return config.lang === "en"
-    ? i === 0
-      ? "PROLOGUE"
-      : "NIGHT " + (i === 8 ? 0 : i)
-    : chapters[i][0];
+  return i === 0 ? "PROLOGUE" : "NIGHT " + (i === 8 ? 0 : i);
 }
 function missionStop() {
   return nightStops[run.route.chapter]?.[run.route.step];
@@ -335,7 +301,7 @@ function routePen(list) {
   if (target === enclosure) return [target, "Terminal"];
   return [
     { x: target.x - 5, z: target.z + 17 * (p.z > target.z ? 1 : -1) },
-    "Pintu " + names[target.id],
+    "Gate to " + names[target.id],
   ];
 }
 function campaignGoal() {
@@ -345,21 +311,18 @@ function campaignGoal() {
     return routePen(q.targets);
   if (q.mode !== "campaign") return null;
   if (q.chapter === 7)
-    return q.eastTrail
-      ? frontierObjective()
-      : [exit, config.lang === "en" ? "South gate" : "Gerbang selatan"];
-  if (q.chapter === 8 && q.step >= 2)
-    return [exit, config.lang === "en" ? "South gate" : "Gerbang selatan"];
+    return q.eastTrail ? frontierObjective() : [exit, "South gate"];
+  if (q.chapter === 8 && q.step >= 2) return [exit, "South gate"];
   let spot = missionStop();
   if (spot) return [spot, stopLabel(spot)];
   if (q.chapter === 4) {
-    if (!run.labKey && !run.labOpen) return [{ x: 35, z: -211 }, "Kunci lab"];
-    if (!run.labOpen) return [{ x: -31, z: -243 }, "Pintu lab"];
-    return [keeperTapes[28], "Kaset 29"];
+    if (!run.labKey && !run.labOpen) return [{ x: 35, z: -211 }, "Lab key"];
+    if (!run.labOpen) return [{ x: -31, z: -243 }, "Lab entrance"];
+    return [keeperTapes[28], "Tape 29"];
   }
   if (q.chapter === 6) {
     const id = run.archive.targets.find((i) => !run.archive.tapes.includes(i));
-    if (id !== undefined) return [keeperTapes[id], "Pita " + tapeNo(id)];
+    if (id !== undefined) return [keeperTapes[id], "Tape " + tapeNo(id)];
     if (hasPass) return [keepers[0], "Operator"];
   }
   return null;
@@ -370,92 +333,56 @@ function campaignGoal() {
 function campaignSteps() {
   const q = run?.route;
   if (q?.mode !== "campaign") return [];
-  const en = config.lang === "en",
-    rows = [];
-  const add = (done, id, eng) =>
-    rows.push({ done: !!done, text: en ? eng : id });
-  const gate = () => add(false, "Buka gerbang selatan", "Open the south gate");
+  const rows = [];
+  const add = (done, eng) => rows.push({ done: !!done, text: eng });
+  const gate = () => add(false, "Open the south gate");
   const spots = nightStops[q.chapter];
   if (spots.length) {
     const verbs = {
-      0: [
-        ["Ambil", "Take"],
-        ["Periksa", "Check"],
-        ["Bunyikan", "Ring"],
-      ],
-      2: [
-        ["Buka", "Open"],
-        ["Bawa pakan ke", "Deliver feed to"],
-      ],
-      3: [["Ambil", "Collect"]],
-      5: [["Perbaiki", "Repair"]],
-      8: [["Ambil", "Take"]],
+      0: ["Take", "Check", "Ring"],
+      2: ["Open", "Deliver feed to"],
+      3: ["Collect"],
+      5: ["Repair"],
+      8: ["Take"],
     }[q.chapter];
     spots.forEach((s, i) => {
-      const [id, eng] = verbs[i] || verbs[0];
+      const eng = verbs[i] || verbs[0];
       add(
         i < q.step,
-        id + " " + s.label.toLowerCase().replace("ratri", "Ratri"),
-        eng + " " + stopNames.get(s).toLowerCase().replace("ratri", "Ratri"),
+        eng + " " + s.label.toLowerCase().replace("ratri", "Ratri"),
       );
     });
     if (q.chapter === 8) gate();
   } else if (q.chapter === 1) {
-    add(completed >= 1, "Amankan satu kandang", "Secure one enclosure");
+    add(completed >= 1, "Secure one enclosure");
   } else if (q.chapter === 4) {
-    add(
-      run.labKey || run.labOpen,
-      "Ambil kunci di Rumah Dinas",
-      "Get the key at the ranger’s house",
-    );
-    add(run.labOpen, "Buka lab di utara", "Unlock the northern lab");
-    add(
-      run.archive.tapes.includes(28),
-      "Ambil pita 29 di dalam lab",
-      "Take tape 29 inside the lab",
-    );
+    add(run.labKey || run.labOpen, "Get the key at the Ranger House");
+    add(run.labOpen, "Unlock the northern lab");
+    add(run.archive.tapes.includes(28), "Take tape 29 inside the lab");
   } else if (q.chapter === 6) {
     const a = run.archive;
     for (const id of a.targets) {
       const no = tapeNo(id);
       add(
         a.tapes.includes(id),
-        "Ambil pita " + no + " · " + keeperTapes[id].title,
         "Collect tape " + no + " · " + keeperTapes[id].title,
       );
     }
-    add(
-      count() === 6,
-      "Amankan kandang · " + count() + "/6",
-      "Secure enclosures · " + count() + "/6",
-    );
-    add(hasPass, "Ambil kartu di Karantina", "Take the card in Quarantine");
-    add(
-      chronicleExit(),
-      "Hadapi Operator di timur lab",
-      "Face the Operator east of the lab",
-    );
+    add(count() === 6, "Secure enclosures · " + count() + "/6");
+    add(hasPass, "Take the card in Quarantine");
+    add(chronicleExit(), "Face the Operator east of the lab");
   } else if (q.chapter === 7) {
     if (q.eastTrail) {
       const done = run.frontier.done;
       const n = done.filter((i) => i < 9).length;
-      add(
-        n === 9,
-        "Selesaikan sektor timur · " + n + "/9",
-        "Clear the east wing · " + n + "/9",
-      );
-      add(
-        done.includes(9),
-        "Periksa identitas di Sektor 0",
-        "Check your ID in Sector 0",
-      );
+      add(n === 9, "Clear the east wing · " + n + "/9");
+      add(done.includes(9), "Check your ID in Sector 0");
     } else gate();
   }
   return rows;
 }
 function chapterChecklist() {
-  const en = config.lang === "en",
-    steps = campaignSteps(),
+  const steps = campaignSteps(),
     active = steps.find((s) => !s.done);
   const items = steps.map((s) =>
     s === active
@@ -466,7 +393,7 @@ function chapterChecklist() {
   );
   return (
     '<div class="line"><strong>' +
-    (en ? "OBJECTIVES" : "SASARAN") +
+    "OBJECTIVES" +
     " · " +
     steps.filter((s) => s.done).length +
     "/" +
@@ -487,37 +414,18 @@ function followChapter(east) {
   if (next) notify(chapterLabel(q.chapter) + " · " + next.text, 4);
 }
 function chapterButtons(brief) {
-  const en = config.lang === "en",
-    q = run.route;
+  const q = run.route;
   if (q.chapter !== 7)
-    return [
-      [
-        brief
-          ? en
-            ? "CONTINUE"
-            : "LANJUTKAN"
-          : en
-            ? "TRACK CHAPTER"
-            : "LACAK BAB",
-        () => followChapter(false),
-      ],
-    ];
-  const south = [
-    en ? "SOUTH GATE" : "GERBANG SELATAN",
-    () => followChapter(false),
-  ];
-  const east = [
-    en ? "SECTOR 0 TRAIL" : "JALUR SEKTOR 0",
-    () => followChapter(true),
-  ];
+    return [[brief ? "CONTINUE" : "TRACK CHAPTER", () => followChapter(false)]];
+  const south = ["SOUTH GATE", () => followChapter(false)];
+  const east = ["SECTOR 0 TRAIL", () => followChapter(true)];
   return q.eastTrail ? [east, south] : [south, east];
 }
 function campaignJournal() {
   const q = run.route;
   if (q.mode === "campaign") {
-    const en = config.lang === "en";
     const links = chapterButtons(false);
-    links.push([en ? "BACK" : "KEMBALI", () => journal()]);
+    links.push(["BACK", () => journal()]);
     const history = chapters
       .slice(0, q.chapter + 1)
       .map(
@@ -533,7 +441,7 @@ function campaignJournal() {
         chapterNote(q.chapter) +
         "</p>" +
         "<details><summary>" +
-        (en ? "Chapter history" : "Riwayat bab") +
+        "Chapter history" +
         "</summary><p>" +
         history +
         "</p></details>",
@@ -547,9 +455,9 @@ function campaignJournal() {
     modeName(q.mode) +
     " · " +
     Math.floor(time / 60) +
-    " menit · " +
+    " min · " +
     run.deaths +
-    " kematian";
+    " deaths";
   msg += reportLosses(q);
   if (["daily", "endless", "random"].includes(q.mode))
     msg +=
@@ -559,20 +467,20 @@ function campaignJournal() {
         .join(" · ");
   else
     msg +=
-      "<br>Amankan enam relai, ambil kartu di Karantina dan kembali ke gerbang.";
+      "<br>Activate six relays, take the card from Quarantine and return to the gate.";
   sheet(
-    "BUKU PIKET",
-    "Rute aktif",
+    "LOGBOOK",
+    "Active route",
     "<p>" + msg + "</p>",
     [
       [
-        "LACAK RUTE",
+        "TRACK ROUTE",
         () => {
           run.pin = "main";
           resume();
         },
       ],
-      ["KEMBALI", () => journal()],
+      ["BACK", () => journal()],
     ],
     () => journal(),
   );
@@ -604,105 +512,47 @@ function chapterOpen(i) {
 }
 
 function chapterNote(i) {
-  const en = config.lang === "en";
-  const action = mobile ? (en ? "ACT" : "AKSI") : "E";
-  const uv = mobile ? "UV" : en ? "Space" : "Spasi";
+  const action = mobile ? "USE" : "E";
+  const uv = mobile ? "UV" : "Space";
   const note = [
-    [
-      "Ikuti papan emas. Tekan " +
-        action +
-        " saat dekat. Bel di ujung jalur akan mengakhiri kunjungan ini.",
-      "Follow the gold signs. Press " +
-        action +
-        " nearby. The alarm ends this visit.",
-    ],
-    [
-      "Masuk lewat pintu hijau. Bidik mutan dengan " +
-        uv +
-        ", tekan " +
-        action +
-        " di terminal kuning lalu pecahkan teka-tekinya.",
-      "Use a green gate. Stun the mutant with " +
-        uv +
-        ", press " +
-        action +
-        " at the yellow terminal and solve its puzzle.",
-    ],
-    [
-      "Cari peti di barat. Di palung, pilih siapa yang akan kau bantu.",
-      "Find the western crate. At the trough, decide who gets your help.",
-    ],
-    [
-      "Lewati gerbang timur. Periksa kedua gelang dengan " + action + ".",
-      "Pass through the east gate. Inspect both wristbands with " +
-        action +
-        ".",
-    ],
-    [
-      "Susuri jalan di utara rel. Buka pintu lab dengan " + action + ".",
-      "Follow the road north of the tracks. Use " +
-        action +
-        " to open the lab.",
-    ],
-    [
-      "Mulai dari barat lalu ikuti jalur ke timur. Tekan " +
-        action +
-        " di tiap sekering untuk mengisi daya senter.",
-      "Begin in the west and work east. Press " +
-        action +
-        " at each fuse to recharge your torch.",
-    ],
-    [
-      "Setiap terminal kandang mengaktifkan satu relai, termasuk yang sudah selesai. Masuk Karantina dari utara atau selatan.",
-      "Each enclosure terminal restores one relay. Earlier ones count. Enter Quarantine from the north or south.",
-    ],
-    [
-      "Gerbang selatan membawamu ke pilihan akhir. Jalur tambahan di timur melewati sembilan lokasi sebelum Sektor 0. Ganti tujuan di Buku → Bab.",
-      "The south gate leads to the ending choice. The optional eastern trail takes you through nine sites to Sector 0. Switch in Book → Chapters.",
-    ],
-    [
-      "Cari dua papan emas di Sektor 0, lalu bawa kedua karcis ke gerbang selatan.",
-      "Find two gold signs in Sector 0 and take both tickets to the south gate.",
-    ],
+    "Follow the gold signs. Press " +
+      action +
+      " nearby. The alarm ends this visit.",
+    "Use a green gate. Stun the mutant with " +
+      uv +
+      ", press " +
+      action +
+      " at the yellow terminal and solve its puzzle.",
+    "Find the western crate. At the trough, decide who gets your help.",
+    "Pass through the east gate. Inspect both wristbands with " + action + ".",
+    "Follow the road north of the tracks. Use " + action + " to open the lab.",
+    "Begin in the west and work east. Press " +
+      action +
+      " at each fuse to recharge your flashlight.",
+    "Each enclosure terminal restores one relay. Earlier ones count. Enter Quarantine from the north or south.",
+    "The south gate leads to the ending choice. The optional eastern trail takes you through nine sites to Sector 0. Switch in Log → Chapters.",
+    "Find two gold signs in Sector 0 and take both tickets to the south gate.",
   ];
-  return note[i][en ? 1 : 0];
+  return note[i];
 }
 function routeBrief() {
   const q = run.route,
-    i = q.chapter,
-    en = config.lang === "en";
-  const lead = en
-    ? [
-        "Ratri hands you two tickets. You smell burning wire by the deer fence.",
-        "The alarm cuts off. The park is dark and Ratri is missing. One terminal can bring her radio back.",
-        "The radio picks up a cry from the west. There is only one ration left.",
-        q.choices[0] === "satwa"
-          ? "The deer is eating again. Two school wristbands hang on the eastern fence."
-          : "The keeper points east. Two school wristbands hang on the fence.",
-        "The same name is on both bands. Ratri’s last recording is locked in the lab.",
-        "The tape goes quiet. Three blown fuses have cut power to the park.",
-        "A voice on the radio knows your name. Three tapes can lead you to its source.",
-        "The Operator falls silent. Your card opens the gate, but there’s still one missing night.",
-        "The park is bright again. Ratri left two tickets here before the fire.",
-      ]
-    : [
-        "Di bawah jam besar, Ratri menyelipkan dua karcis ke tanganmu. Dari pagar rusa tercium bau kabel terbakar.",
-        "Bel mendadak senyap. Saat lampu padam, Ratri menghilang. Satu terminal bisa menghidupkan kembali radionya.",
-        "Radio menangkap suara minta tolong dari barat. Tinggal satu kantong pakan.",
-        q.choices[0] === "satwa"
-          ? "Rusa itu mulai makan. Di pagar timur tergantung dua gelang anak sekolah."
-          : "Petugas yang kau bantu menunjuk ke timur. Dua gelang anak sekolah tergantung di pagar.",
-        "Nama yang sama tertulis di kedua gelang. Rekaman terakhir Ratri terkunci di laboratorium.",
-        "Pita berhenti berputar. Tiga sekering terbakar dan seluruh taman gelap.",
-        "Suara di radio tahu namamu. Tiga pita menyimpan petunjuk menuju sumber siaran.",
-        "Operator terdiam. Kartumu bisa membuka gerbang, tapi masih ada satu malam yang hilang.",
-        "Taman kembali terang. Sebelum kebakaran, Ratri menyimpan dua karcis di sini.",
-      ];
+    i = q.chapter;
+  const lead = [
+    "Ratri holds out the last ticket. You smell burning wire by the deer fence.",
+    "The alarm cuts off. The park is dark and Ratri is missing. One terminal can bring her radio back.",
+    "The radio picks up a cry from the west. There is only one ration left.",
+    q.choices[0] === "satwa"
+      ? "The deer is eating again. Two school wristbands hang on the eastern fence."
+      : "The keeper points east. Two school wristbands hang on the fence.",
+    "The same name is on both bands. Ratri’s last recording is locked in the lab.",
+    "The tape goes quiet. Three blown fuses have cut power to the park.",
+    "A voice on the radio knows your name. Three tapes can lead you to its source.",
+    "The Operator falls silent. Your card opens the gate, but there’s still one missing night.",
+    "The park is bright again. Ratri left two tickets here before the fire.",
+  ];
   grace = 10;
-  const previous =
-    i > 0
-      ? "✓ " + chapterLabel(i - 1) + (en ? " COMPLETE · " : " SELESAI · ")
-      : "";
+  const previous = i > 0 ? "✓ " + chapterLabel(i - 1) + " COMPLETE · " : "";
   sheet(
     previous + chapterLabel(i),
     chapters[i][1],
@@ -731,12 +581,12 @@ function campaignAct() {
     else
       notify(
         q.step === 1
-          ? "Dua karcis, satu untukmu. Temui Ratri di pagar rusa."
-          : "Asap dari rumah pompa. Tekan bel merah di persimpangan!",
+          ? "Two tickets. One is yours. Meet Ratri at the deer fence."
+          : "Smoke at the pump house. Ring the red bell at the crossroads!",
         5,
       );
   } else if (q.chapter === 2) {
-    if (q.step === 1) notify("Peti terbuka. Bawa ransum ke palung.", 4);
+    if (q.step === 1) notify("Crate open. Take the ration to the trough.", 4);
     else {
       q.step = 1;
       const decide = (feed) => {
@@ -753,19 +603,22 @@ function campaignAct() {
         chapterOpen(3);
       };
       sheet(
-        "PILIHAN / 01",
-        "Satu kantong tersisa",
-        "<p>Di balik pagar, rusa kecil menggigil. Ada petugas terjebak di timur. Jika kau merawat rusa, penjaga meninggalkan dua suar. Jika kau membantu petugas, ia membagikan dua perban. Bau pakan mengundang Si Perayap. Suara petugas memanggil Ibu Kabut.</p>",
+        "CHOICE / 01",
+        "One ration left",
+        "<p>A fawn shivers behind the fence. A keeper is trapped to the east. Feed the fawn and you’ll get two flares, but the scent will attract the Crawler. Help the keeper and he’ll give you two bandages, but his voice will draw Mother Mist.</p>",
         [
-          ["RAWAT SATWA", () => decide(true)],
-          ["BANTU PETUGAS", () => decide(false)],
+          ["FEED THE DEER", () => decide(true)],
+          ["HELP THE KEEPER", () => decide(false)],
         ],
         resume,
       );
     }
   } else if (q.chapter === 3) {
     if (q.step === 1)
-      notify("Tulisan di balik gelang. “Cari temanku di sisi timur.”", 5);
+      notify(
+        "On the back of the wristband, someone wrote “Find my friend on the east side.”",
+        5,
+      );
     else {
       earn("routePhotos");
       chapterOpen(4);
@@ -773,15 +626,15 @@ function campaignAct() {
   } else if (q.chapter === 5) {
     run.bag.cell = Math.min(100, run.bag.cell + 23);
     if (q.step === 3) chapterOpen(6);
-    else notify("Sambungan pulih. Daya senter bertambah.", 4);
+    else notify("Circuit restored. Flashlight partially recharged.", 4);
   } else if (q.chapter === 8) {
     if (q.step === 2) {
       earn("chapter8");
 
-      notify("Kedua karcis sudah menyatu. Bawa ke gerbang selatan.", 6);
+      notify("You’ve joined the tickets. Take them to the south gate.", 6);
     } else
       notify(
-        "Satu karcis lagi. Tanggal pada karcis ini adalah hari ulang tahunmu.",
+        "One more ticket to find. The date on this one is your birthday.",
         5,
       );
   }
@@ -793,45 +646,27 @@ function campaignTask(text, dist) {
   const q = run?.route;
   if (!q || hidden || enclosure || bossActive() || inRide() || dist < 14)
     return text;
-  const en = config.lang === "en";
   if (["random", "daily", "endless"].includes(q.mode)) {
     const left = q.targets.filter((id) => !pens.get(id).done).length;
     return left
-      ? "<b>" +
-          (3 - left) +
-          " / 3</b> " +
-          (en
-            ? "TARGET PENS<br>FOLLOW GOLD MARKS"
-            : "KANDANG SASARAN<br>IKUTI TANDA EMAS")
+      ? "<b>" + (3 - left) + " / 3</b> " + "TARGET PENS<br>FOLLOW GOLD MARKS"
       : text;
   }
   if (q.mode !== "campaign") return text;
   const i = q.chapter;
   if (i === 1 || (i === 6 && !hasPass && tuned())) return text;
   const chapter = chapterLabel(i);
-  const titles = en
-    ? [
-        "FOLLOW GOLD SIGNS",
-        "",
-        "DELIVER FEED",
-        "TRACE WRISTBANDS",
-        "FIND TAPE 29",
-        "RESTORE POWER",
-        tuned() ? "FACE THE OPERATOR" : "COLLECT 3 TAPES",
-        "EAST OR SOUTH GATE",
-        q.step < 2 ? "JOIN BOTH TICKETS" : "SOUTH GATE",
-      ]
-    : [
-        "IKUTI TANDA EMAS",
-        "",
-        "KIRIM PAKAN",
-        "LACAK GELANG",
-        "CARI KASET 29",
-        "PULIHKAN LISTRIK",
-        tuned() ? "TEMUI OPERATOR" : "AMBIL 3 PITA",
-        "TIMUR / GERBANG SELATAN",
-        q.step < 2 ? "SATUKAN KARCIS" : "GERBANG SELATAN",
-      ];
+  const titles = [
+    "FOLLOW GOLD SIGNS",
+    "",
+    "DELIVER FEED",
+    "TRACE WRISTBANDS",
+    "FIND TAPE 29",
+    "RESTORE POWER",
+    tuned() ? "FACE THE OPERATOR" : "COLLECT 3 TAPES",
+    "EAST OR SOUTH GATE",
+    q.step < 2 ? "JOIN BOTH TICKETS" : "SOUTH GATE",
+  ];
   const n = nightStops[i].length;
   return (
     "<b>" +
@@ -856,18 +691,18 @@ function campaignTick(dt) {
     q.started = true;
     if (q.mode === "random" || q.mode === "daily")
       notify(
-        "Rute " +
+        "Route " +
           (q.mode === "daily" ? q.today : q.seed) +
-          " · Amankan tiga kandang emas, lalu lengkapi enam relai. Merah menandai barikade. Buka Buku → Bab.",
+          " · Secure the three gold enclosures, then bring six relays online. Red marks barricades. Open Log → Chapters.",
         6,
       );
     if (q.mode === "endless")
       notify(
-        "Selesaikan tiga kandang yang ditandai. Bertahan selama mungkin.",
+        "Clear the three marked enclosures. Survive as long as you can.",
         6,
       );
     if (q.mode === "permadeath")
-      notify("Sekali tertangkap, simpanan slot ini hilang.", 6);
+      notify("If you get caught, you lose this save slot.", 6);
   }
   if (q.mode === "speedrun") {
     if (!q.liveSince) q.liveSince = performance.now();
@@ -888,9 +723,7 @@ function campaignTick(dt) {
     if (n === 7 && run.frontier?.done.includes(9)) return chapterOpen(8);
     if (spot && distance(p, spot) < 2.9 && !inRide() && !hidden)
       $("hint").textContent =
-        (mobile ? (config.lang === "en" ? "ACT" : "AKSI") : "[ E ]") +
-        " " +
-        stopLabel(spot).toUpperCase();
+        (mobile ? "USE" : "[ E ]") + " " + stopLabel(spot).toUpperCase();
     if (!bossActive()) $("zone").textContent = chapterLabel(n);
   }
   if (["daily", "random"].includes(q.mode))
@@ -900,7 +733,7 @@ function campaignTick(dt) {
       q.targets.filter((id) => pens.get(id).done).length +
       "/3";
   if (q.mode === "endless") {
-    $("zone").textContent = "GELOMBANG " + (q.wave + 1);
+    $("zone").textContent = "WAVE " + (q.wave + 1);
     if (q.targets.every((id) => pens.get(id).done)) {
       q.wave++;
       q.total = (q.total || 0) + 3;
@@ -927,7 +760,7 @@ function campaignTick(dt) {
       nextEvent = time + 4;
       run.bag.hp = Math.min(100, run.bag.hp + 15);
       notify(
-        "Gelombang " +
+        "Wave " +
           (q.wave + 1) +
           " · " +
           q.targets.map((id) => names[id]).join(" • "),
@@ -1121,12 +954,12 @@ function campaignExit() {
     q.mode === "campaign" &&
     (q.chapter < 7 || (q.chapter === 8 && q.step < 2))
   )
-    note = "Selesaikan bab aktif dahulu. Buka Buku → Bab.";
+    note = "Finish the current chapter first. Open Log → Chapters.";
   if (
     ["daily", "random"].includes(q.mode) &&
     !q.targets.every((id) => pens.get(id).done)
   )
-    note = "Amankan tiga kandang bertanda emas di peta.";
+    note = "Secure the three enclosures marked in gold on the map.";
   if (note) {
     run.pin = "main";
     notify(note, 5);
@@ -1135,17 +968,17 @@ function campaignExit() {
   if (q.mode === "endless") {
     sheet(
       "ENDLESS",
-      "Akhiri patroli?",
-      "<p>Gelombang selesai · " + q.wave + ". Skormu akan dicatat.</p>",
+      "End patrol?",
+      "<p>Waves cleared · " + q.wave + ". Your score will be recorded.</p>",
       [
         [
-          "AKHIRI",
+          "END PATROL",
           () => {
             playingShift = false;
             campaignEnd("escape");
           },
         ],
-        ["LANJUTKAN", resume],
+        ["CONTINUE", resume],
       ],
     );
     return true;
@@ -1156,13 +989,13 @@ function campaignExit() {
   return false;
 }
 function formatRouteTime(n) {
-  return Math.floor(n / 60) + "m " + Math.floor(n % 60) + "d";
+  return Math.floor(n / 60) + "m " + Math.floor(n % 60) + "s";
 }
 function campaignDeath() {
   const q = run.route;
   if (!q) return false;
   const result =
-    casualty?.title || run.lastWound || hunterNames[species] || "Kabut";
+    casualty?.title || run.lastWound || hunterNames[species] || "Mist";
   q.losses ??= [];
   q.losses.push(String(result).slice(0, 56));
   if (!["permadeath", "endless"].includes(q.mode)) return false;
@@ -1172,17 +1005,17 @@ function campaignDeath() {
   if (q.mode === "endless") return campaignEnd("escape", true);
   sheet(
     "PERMADEATH",
-    "Shift berakhir",
+    "Shift over",
     "<p>Slot " +
       (currentSlot + 1) +
-      " ditutup. " +
+      " closed. " +
       completed +
-      " kandang · " +
+      " enclosures · " +
       formatRouteTime(time) +
       ".</p>",
     [
-      ["COBA LAGI", () => newShift("permadeath")],
-      ["MENU UTAMA", home],
+      ["TRY AGAIN", () => newShift("permadeath")],
+      ["MAIN MENU", home],
     ],
     home,
   );
@@ -1195,7 +1028,7 @@ function reportLosses(q) {
     freq.set(key, 1 + (freq.get(key) || 0));
   }
   return freq.size
-    ? "<br>Riwayat tumbang<br>" +
+    ? "<br>Causes of death<br>" +
         Array.from(freq, ([key, n]) => key + " × " + n).join("<br>")
     : "";
 }
@@ -1257,26 +1090,26 @@ function campaignEnd(id, fallen = false) {
     q.mode === "campaign"
       ? "<p>" +
         (q.choices[0] === "satwa"
-          ? "Saat fajar, rusa kecil itu berdiri di sisi lain pagar."
-          : "Petugas yang kau tolong mencoret namamu dari daftar korban.") +
+          ? "At dawn, the fawn stands on the other side of the fence."
+          : "The keeper you helped crosses your name off the casualty list.") +
         (q.chapter === 8
-          ? " Kedua karcis di sakumu kini punya tanggal yang berbeda. Kau masih punya hari esok."
+          ? " The two tickets in your pocket now bear different dates. You still have a tomorrow."
           : "") +
         "</p>"
       : "";
   sheet(
     (endless
       ? "ENDLESS"
-      : "AKHIR " +
+      : "ENDING " +
         (Object.keys(endings).indexOf(id) + 1) +
         " / " +
         Object.keys(endings).length) +
       " · " +
       rank,
-    endless ? (fallen ? "Patroli terputus" : "Patroli selesai") : title,
+    endless ? (fallen ? "Patrol interrupted" : "Patrol complete") : title,
     "<p>" +
       (endless
-        ? q.wave + " gelombang selesai. Rekor lokal " + row.wave + "."
+        ? q.wave + " waves cleared. Personal best " + row.wave + "."
         : body) +
       "</p>" +
       extra +
@@ -1289,28 +1122,28 @@ function campaignEnd(id, fallen = false) {
       scoreValue +
       "/100</b><br>" +
       completed +
-      " kandang · " +
+      " enclosures · " +
       run.photos.size +
-      " foto · " +
+      " photos · " +
       run.deaths +
-      " kematian · " +
+      " deaths · " +
       formatRouteTime(elapsed) +
       "<br>" +
       run.stats.uv +
       " UV · " +
       run.stats.scars +
-      " luka · " +
+      " wounds · " +
       Math.round(run.stats.meters) +
-      " m<br>Rekor lokal " +
+      " m<br>Personal best " +
       row.best +
-      " poin · " +
+      " points · " +
       formatRouteTime(row.fast) +
       reportLosses(q) +
       "</p>",
     [
-      ["MAIN LAGI", () => newShift(q.mode)],
-      ["PRESTASI", () => journal(2, true)],
-      ["MENU UTAMA", home],
+      ["PLAY AGAIN", () => newShift(q.mode)],
+      ["ACHIEVEMENTS", () => journal(2, true)],
+      ["MAIN MENU", home],
     ],
     home,
   );
@@ -1322,9 +1155,9 @@ function galleryMenu() {
     .sort((a, b) => b[1].best - a[1].best)
     .slice(0, 9);
   sheet(
-    "DIVISI 17",
-    "Galeri",
-    "<p>Putar ulang akhir yang ditemukan atau periksa makhluk yang tercatat di buku piket.</p>" +
+    "DIVISION 17",
+    "Gallery",
+    "<p>Replay unlocked endings or examine the creatures in your logbook.</p>" +
       rows
         .map(
           ([id, row]) =>
@@ -1334,17 +1167,17 @@ function galleryMenu() {
             Number(row.best) +
             " / 100</strong>" +
             Number(row.runs) +
-            " kali · " +
+            " runs · " +
             formatRouteTime(Number(row.fast)) +
             "</div>",
         )
         .join(""),
     [
-      ["MONSTER 3D", () => openSpecimen(0)],
-      ["GALERI AKHIR", endingGallery],
-      ["PILIH BAB", chapterShelf],
-      ["ARSIP 017", archiveStart],
-      ["KEMBALI", home],
+      ["3D CREATURES", () => openSpecimen(0)],
+      ["ENDING GALLERY", endingGallery],
+      ["SELECT CHAPTER", chapterShelf],
+      ["ARCHIVE 017", archiveStart],
+      ["BACK", home],
     ],
     home,
   );
@@ -1352,13 +1185,13 @@ function galleryMenu() {
 function endingGallery() {
   const list = Object.keys(endings).filter((id) => saved.has(id));
   sheet(
-    "REKAMAN",
-    "Galeri akhir",
+    "RECORDINGS",
+    "Ending gallery",
     "<p>" +
       list.length +
       " / " +
       Object.keys(endings).length +
-      " akhir tersimpan. Putar ulang tanpa mengubah shift.</p>",
+      " endings saved. Replays won’t affect your shift.</p>",
     [
       ...list.map((id) => [
         endings[id][0],
@@ -1367,7 +1200,7 @@ function endingGallery() {
           beginFilm(id);
         },
       ]),
-      ["KEMBALI", galleryMenu],
+      ["BACK", galleryMenu],
     ],
     galleryMenu,
   );
@@ -1455,13 +1288,13 @@ function openSpecimen(index) {
   holder.id = "examine";
   document.body.append(holder);
   holder.innerHTML =
-    "<div><b>KOLEKSI " +
+    "<div><b>COLLECTION " +
     (index + 1) +
     " / " +
     list.length +
     '</b><h2 style="font-size:clamp(25px,5vw,48px);margin-top:8px">' +
     specimen.name +
-    '</h2></div><div><div style="font-size:10px;color:#c1ccbe;margin-bottom:8px">GESER UNTUK MEMUTAR</div><div id="previewButtons"></div></div>';
+    '</h2></div><div><div style="font-size:10px;color:#c1ccbe;margin-bottom:8px">DRAG TO ROTATE</div><div id="previewButtons"></div></div>';
   let touch = null;
   holder.onpointerdown = (e) => {
     if (e.target.tagName === "BUTTON") return;
@@ -1514,7 +1347,7 @@ function openSpecimen(index) {
       },
     ],
     [
-      "KEMBALI",
+      "BACK",
       () => {
         close();
         galleryMenu();

@@ -34,22 +34,22 @@ function printedTile(draw) {
 }
 function printSheet() {
   const paint = [
-    ["#aa210f", "#ffe297", "NASI GORENG", "BANG ADI  •  MIE TEK-TEK"],
-    ["#f2b936", "#861c14", "BAKSO URAT", "PAK MIN   •   ASLI SOLO"],
-    ["#164f3c", "#ffdf95", "KOPI TUBRUK", "WARKOP  •  BUKA 24 JAM"],
-    ["#912424", "#ffe4ad", "SOTO BETAWI", "SOTO AYAM  •  SOP IGA"],
-    ["#153844", "#9fe7ef", "TAMBAL BAN", "NITROGEN    •    GANTI OLI"],
-    ["#096850", "#dcffdc", "+   KLINIK", "IGD    /    24 JAM"],
-    ["#881b31", "#ffe7a6", "KOS PUTRI", "TERIMA KOS BULANAN"],
-    ["#124e85", "#ffdd85", "PULSA", "TOKEN LISTRIK  •  KUOTA"],
-    ["#17524c", "#cbe7be", "APOTEK", "BUKA 24 JAM"],
-    ["#732721", "#ffe89d", "PECEL LELE", "AYAM GORENG  •  LAMONGAN"],
-    ["#07415c", "#a0f5ff", "CUCI KILOAN", "EXPRESS  3 JAM"],
-    ["#472139", "#fec69b", "KASET & CD", "MUSIK    •    FILM"],
+    ["#aa210f", "#ffe297", "FRIED RICE", "ADI’S  •  WOK-FRIED NOODLES"],
+    ["#f2b936", "#861c14", "BEEF MEATBALLS", "MR. MIN’S  •  SOLO STYLE"],
+    ["#164f3c", "#ffdf95", "JAVA COFFEE", "COFFEE STALL  •  OPEN 24H"],
+    ["#912424", "#ffe4ad", "BETAWI SOUP", "CHICKEN SOUP  •  BEEF RIBS"],
+    ["#153844", "#9fe7ef", "TIRE REPAIR", "NITROGEN  •  OIL CHANGE"],
+    ["#096850", "#dcffdc", "+   CLINIC", "EMERGENCY CARE  /  24H"],
+    ["#881b31", "#ffe7a6", "WOMEN’S HOSTEL", "MONTHLY RENTALS"],
+    ["#124e85", "#ffdd85", "TOP-UPS", "POWER TOKENS  •  DATA"],
+    ["#17524c", "#cbe7be", "PHARMACY", "OPEN 24 HOURS"],
+    ["#732721", "#ffe89d", "FRIED CATFISH", "FRIED CHICKEN  •  LAMONGAN"],
+    ["#07415c", "#a0f5ff", "LAUNDRY", "3-HOUR EXPRESS"],
+    ["#472139", "#fec69b", "TAPES & CDs", "MUSIC    •    MOVIES"],
     ["#243430", "#ffdb95", "B  6413  JK", "09 • 27"],
-    ["#991d1d", "#ffdd73", "DIKONTRAKKAN", "HUBUNGI PAK RT"],
-    ["#11483a", "#c8ebdc", "01  KOTA", "HALTE  •  JALUR 1"],
-    ["#085a6b", "#fff6d6", "BUBUR AYAM", "CAKWE   •   SATE USUS"],
+    ["#991d1d", "#ffdd73", "FOR RENT", "CALL THE BLOCK CHIEF"],
+    ["#11483a", "#c8ebdc", "01  KOTA", "BUS STOP  •  ROUTE 1"],
+    ["#085a6b", "#fff6d6", "CHICKEN CONGEE", "FRITTERS  •  SATAY"],
   ];
   const size = mobile ? 1280 : 1792;
   // Rasterize the thousands of tiny paint marks on the CPU. Otherwise Chrome
@@ -348,10 +348,10 @@ function updateLED(p) {
   const stamp =
     String(Math.floor(clock / 60) % 24).padStart(2, "0") + "." + String(clock % 60).padStart(2, "0");
   const msg = p.blackout
-    ? "SINYAL HILANG"
+    ? "NO SIGNAL"
     : g?.stage >= 9
-      ? "EVAKUASI  •  MONAS"
-      : ["DARURAT  •  93 FM", "JALUR DITUTUP", "POSKO  •  MONAS"][Math.floor((g?.time || 0) / 5) % 3];
+      ? "EVAC  •  MONAS"
+      : ["EMERGENCY  •  93 FM", "ROAD CLOSED", "SAFE CAMP  •  MONAS"][Math.floor((g?.time || 0) / 5) % 3];
   const key = stamp + msg;
   if (streetClock.key === key) return;
   streetClock.key = key;
@@ -438,25 +438,25 @@ function reflection(x, z, color, width, len) {
 
 // One price board per type of business, shared by every branch.
 const tariffs = [
-  ["NASI RAMES", "15.000", "TELUR BALADO", "6.000", "TEMPE OREK", "4.000", "ES TEH MANIS", "4.000"],
-  ["TAMBAL BAN", "15.000", "GANTI OLI", "45.000", "SERVIS RINGAN", "60.000", "ISI ANGIN", "2.000"],
-  ["KASIR", "01", "RESEP", "02", "RACIKAN", "03", "PENGAMBILAN", "04"],
-  ["KASET PITA", "25.000", "CD BEKAS", "15.000", "PIRINGAN HITAM", "95.000", "CUCI KASET", "10.000"],
-  ["SOTO DAGING", "32.000", "SOTO CAMPUR", "29.000", "NASI PUTIH", "6.000", "ES JERUK", "8.000"],
-  ["CUCI KERING", "6.000/kg", "SETRIKA", "5.000/kg", "CUCI LIPAT", "8.000/kg", "KILAT", "15.000/kg"],
-  ["KOPI SUSU", "12.000", "KOPI HITAM", "8.000", "PISANG BAKAR", "13.000", "ROTI BAKAR", "15.000"],
-  ["BOHLAM", "16.000", "KABEL", "7.000/m", "STOP KONTAK", "25.000", "SEKRING", "12.000"],
+  ["RICE PLATE", "15,000", "CHILI EGGS", "6,000", "SWEET TEMPEH", "4,000", "ICED TEA", "4,000"],
+  ["TIRE REPAIR", "15,000", "OIL CHANGE", "45,000", "TUNE-UP", "60,000", "AIR REFILL", "2,000"],
+  ["CHECKOUT", "01", "PRESCRIPTIONS", "02", "COMPOUNDING", "03", "PICKUP", "04"],
+  ["CASSETTES", "25,000", "USED CDs", "15,000", "VINYL", "95,000", "TAPE CLEANING", "10,000"],
+  ["BEEF SOUP", "32,000", "MIXED SOUP", "29,000", "WHITE RICE", "6,000", "ORANGE JUICE", "8,000"],
+  ["WASH & DRY", "6,000/kg", "IRONING", "5,000/kg", "WASH & FOLD", "8,000/kg", "EXPRESS", "15,000/kg"],
+  ["MILK COFFEE", "12,000", "BLACK COFFEE", "8,000", "GRILLED BANANA", "13,000", "TOAST", "15,000"],
+  ["BULBS", "16,000", "WIRE", "7,000/m", "OUTLETS", "25,000", "FUSES", "12,000"],
 ];
 // Fragments of a family's route appear on different shop walls.
 const notes = [
-  ["Bu, nasinya sudah kubungkus.", "Aku jemput Dini di bengkel.  — Iwan"],
-  ["Wan, tadi Ibu telepon.", "Katanya tunggu di apotek."],
-  ["Ibu nggak bawa HP.", "Tadi yang menelepon siapa?"],
-  ["Kalau dengar suara saya di radio,", "tolong matikan. Saya di sini."],
-  ["Dua mangkuk untuk Pak RT.", "Sudah dibayar. Tolong antar."],
-  ["Jaket Dini masih di sini.", "Saku kiri ada kunci rumah."],
-  ["Wan, jangan angkat lagi.", "Ibu sudah di posko."],
-  ["Baterai habis dari jam satu.", "Radio itu masih bicara."],
+  ["Mom, I packed the rice.", "I’ll get Dini at the garage. — Iwan"],
+  ["Iwan, Mom called.", "She said to wait at the pharmacy."],
+  ["Mom left her phone here.", "Who called you?"],
+  ["If you hear me on the radio,", "turn it off. I’m right here."],
+  ["Two bowls for the block chief.", "Paid in full. Please deliver."],
+  ["Dini’s jacket is still here.", "House key in the left pocket."],
+  ["Iwan, stop picking up.", "Mom’s already at Safe Camp."],
+  ["The battery died at one.", "The radio’s still talking."],
 ];
 let fanRotor,
   fanAngle = 0,
@@ -488,7 +488,7 @@ function shopInterior(p, type) {
     c.fillStyle = "#fff0c3";
     c.textAlign = "center";
     c.font = "bold 31px Arial";
-    c.fillText(shops[type][0], 256, 33);
+    c.fillText(shops[type][0] + (type === 2 ? "" : "  •  IDR"), 256, 33, 482);
     for (let i = 0; i < 4; i++) {
       const x = 15 + (i % 2) * 250,
         y = i < 2 ? 77 : 112;

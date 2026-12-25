@@ -2,14 +2,14 @@
 // All city lots have a ground floor. Only the shell is baked into the block.
 // Furniture is shared between copies of the same business.
 const shops = [
-  ["WARTEG  TEGAL", "#ac4926", 0x96502c],
-  ["BENGKEL", "#20466b", 0x41607a],
-  ["APOTEK 24 JAM", "#147460", 0x287a6c],
-  ["TOKO KASET", "#713945", 0x8b4244],
-  ["SOTO BETAWI", "#87502a", 0x96502c],
+  ["TEGAL DINER", "#ac4926", 0x96502c],
+  ["AUTO REPAIR", "#20466b", 0x41607a],
+  ["24H PHARMACY", "#147460", 0x287a6c],
+  ["TAPE SHOP", "#713945", 0x8b4244],
+  ["BETAWI SOUP", "#87502a", 0x96502c],
   ["LAUNDRY", "#126773", 0x408398],
-  ["KOPI MALAM", "#784827", 0x73503c],
-  ["TOKO LISTRIK", "#855223", 0x42657a],
+  ["NIGHT CAFÉ", "#784827", 0x73503c],
+  ["ELECTRICALS", "#855223", 0x42657a],
 ];
 const furniture = [],
   shopRooms = new Map();

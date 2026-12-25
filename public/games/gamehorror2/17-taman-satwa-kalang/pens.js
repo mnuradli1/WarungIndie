@@ -2,50 +2,50 @@
 const pens = new Map();
 const specimens = {
   0: [
-    "Belang Bara",
-    "Menerkam ke posisi terakhirmu. Geser ke samping.",
+    "Emberstripe",
+    "Pounces on your last position. Step sideways.",
     0xff642a,
   ],
   1: [
-    "Paruh Pecah",
-    "Terbang memutar lalu menukik. Hindari titik merah.",
+    "Split Beak",
+    "Circles before diving. Avoid the red spot.",
     0xe0b5ff,
   ],
-  2: ["Gading Tiga", "Menyeruduk lurus. Keluar dari jalur gading.", 0xe6b440],
+  2: ["Triple Tusk", "Charges straight ahead. Dodge the tusks.", 0xe6b440],
   3: [
-    "Rahang Lumpur",
-    "Mengintai dari air. Terus bergerak saat ia menyelam.",
+    "Mudjaw",
+    "Lurks in the water. Keep moving when it dives.",
     0x74dba3,
   ],
   5: [
-    "Lengan Panjang",
-    "Melompat saat kamu berhenti. Terus bergerak.",
+    "Long Arms",
+    "Leaps when you stop. Keep moving.",
     0xff7233,
   ],
-  6: ["Rusa Cermin", "Mengejar saat ditatap. Palingkan wajah.", 0x98edf2],
-  7: ["Sanca Retak", "Meliuk dan menyambar dari dekat. Jaga jarak.", 0x80ffad],
+  6: ["Mirror Deer", "Chases you when you stare. Look away.", 0x98edf2],
+  7: ["Cracked Python", "Coils and strikes at close range. Keep your distance.", 0x80ffad],
   8: [
-    "Leher Patah",
-    "Mendeteksi garis lurus. Hindari baris dan kolomnya.",
+    "Broken Neck",
+    "Sees in straight lines. Stay out of its row and column.",
     0xfbc775,
   ],
-  10: ["Panda Rongga", "Melacak getaran lari. Berjalanlah pelan.", 0x90db68],
-  12: ["Katak Bengkak", "Melompat ke depan langkahmu. Balik arah.", 0x8df16e],
+  10: ["Hollow Panda", "Senses the vibrations of running feet. Walk slowly.", 0x90db68],
+  12: ["Swollen Frog", "Leaps ahead of you. Reverse direction.", 0x8df16e],
   13: [
-    "Ngengat Kaca",
-    "Mengitari terminal. Tunggu celah di lintasannya.",
+    "Glass Moth",
+    "Circles the terminal. Wait for an opening.",
     0x87dfff,
   ],
-  14: ["Serigala Abu", "Memotong rute lari. Ubah arah mendadak.", 0xfc7331],
-  15: ["Pari Duri", "Menyapu kolam bolak-balik. Lewati ekornya.", 0x53cdfe],
+  14: ["Ash Wolf", "Cuts off your escape. Change direction suddenly.", 0xfc7331],
+  15: ["Spiny Ray", "Sweeps the pool from side to side. Slip past its tail.", 0x53cdfe],
   17: [
-    "Induk Jaring",
-    "Mendekat saat tak dilihat. Tatap agar ia berhenti.",
+    "Web Mother",
+    "Creeps closer when unseen. Stare to stop it.",
     0xd192ff,
   ],
   18: [
-    "Tapir Hampa",
-    "Melaju saat kamu mundur. Jangan berjalan mundur.",
+    "Empty Tapir",
+    "Charges when you back away. Avoid stepping backward.",
     0xff9191,
   ],
 };
@@ -84,7 +84,7 @@ function buildPen(id, x, z) {
       s > 0 ? 0 : pi,
       "#163331",
     );
-    sign("KELUAR", x - 5, 3.65, Z - s * 0.29, 3.8, 0.73, s > 0 ? pi : 0);
+    sign("EXIT", x - 5, 3.65, Z - s * 0.29, 3.8, 0.73, s > 0 ? pi : 0);
     lamp(x - 7, Z - s * 0.39, color, 3.05);
     lamp(x + 9, z + s * 8, color, 4);
     box("#ffda96", x - 5, 3.11, Z, 2.7, 0.068, 0.15);
@@ -190,7 +190,7 @@ function buildPen(id, x, z) {
   box(iron, x, 1.52, z, 1.76, 0.18, 1.06);
   for (let s of [-1, 1]) {
     sign(
-      "ISOLASI  /  " + String(id + 1).padStart(2, "0"),
+      "CONTAINMENT  /  " + String(id + 1).padStart(2, "0"),
       x,
       1.21,
       z + s * 0.465,

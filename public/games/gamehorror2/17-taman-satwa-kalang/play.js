@@ -58,7 +58,7 @@ let hasPass = false,
 const mobile = matchMedia("(pointer:coarse)").matches;
 let reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const count = () => relays.filter((a) => a.done).length;
-const title = "<small>TAMAN SATWA</small><h1>KALANG</h1>";
+const title = "<small>WILDLIFE PARK</small><h1>KALANG</h1>";
 function page(name, html, buttons) {
   endMonitor();
   if (playingShift && mode === "play" && !death) saveShift(name === "pause");
@@ -107,28 +107,20 @@ function home() {
     title +
       '<div class="subtitle">THE ZOO REMEMBERS</div><p>' +
       (saved.has("true")
-        ? "Ratri sudah pulang. Siapa yang masih mengetuk?"
+        ? "Ratri went home. Who's still knocking?"
         : hasEnding()
-          ? "Kau sudah keluar. Kenapa gerbangnya terkunci dari luar?"
-          : "Semua satwa sudah masuk kandang.<br>Kenapa masih ada yang berjalan di luar?") +
+          ? "You made it out. Why is the gate locked from the outside?"
+          : "Every animal is locked in.<br>So what's walking around out there?") +
       "</p>",
     homeActions(),
   );
 }
 function help() {
   sheet(
-    "BUKU PENJAGA",
-    "Shift malam",
-    config.lang === "en"
-      ? "<p>Start with Story. Gold marks your goal, mint marks your next turn. Tap the objective to open the map.</p><p>Enter any six enclosures through the green gates. Aim UV at a mutant, then solve the yellow terminal. Collect the quarantine keycard and return to the south gate.</p><p>Drag to look, push the stick past its rim to sprint. Desktop controls are WASD, Shift, E to use, Space for UV, F to photograph, M for map, J for log and B for bag. Hide in blue lockers and hold C to quiet your breathing.</p><p>Tap the zone name or press K for your compass. Fire UV at a UV-17 tank from over 5.5 m away. Use a hydrant to recharge UV and stamina.</p><p>Bag → Tactics (I) includes crouch and crawl (Z), lean (Q/V), thermal (T), bottles (G), barricades (Y), CCTV and power. Watch your composure ◉ and noise ▸.</p>"
-      : "<p><b>Cerita</b> · Mulai dari karcis Ratri. Ikuti penanda emas ke tujuan atau penanda hijau ke belokan berikutnya. Ketuk tujuan di kiri atas untuk membuka peta.<br><b>Ekspedisi</b> · Masuki enam kandang pilihan dari utara atau selatan. Gunakan UV dan pecahkan puzzle di terminal kuning. <br><b>Klasik dan Teknisi</b> · Aktifkan enam relai merah. Ambil kartu di Karantina, lalu kembali ke gerbang selatan. Hindari Si Tanduk. Jangan berlari dekat Si Perayap. Tatap Ibu Kabut. Sorot anjing hitam dengan UV.<br><br>" +
-          (mobile
-            ? "Geser layar untuk melihat. Dorong stik melewati batas atas untuk lari. Tekan AKSI untuk berinteraksi."
-            : "<b>WASD</b> bergerak · <b>Shift</b> lari · <b>Mouse</b> atau <b>← →</b> menoleh · <b>E</b> berinteraksi · <b>M</b> peta · <b>Esc</b> jeda.") +
-          "<br><br>Arahkan <b>UV " +
-          (mobile ? "" : "[Spasi]") +
-          "</b> ke wajahnya dalam jarak 15 m. Busur merah menunjukkan arah bahaya. Bidik sampai titik ungu lalu tembak UV. Dalam 4 m, UV pulih lebih cepat dan napas bertambah. Sembunyi di loker biru. Buka BUKU (J) untuk melacak misi. FOTO (F) tiga mutan berbeda untuk mencari Ratri. Buka TAS (B) untuk perban, radio, suar dan mode malam. Di loker tahan C atau TAHAN NAPAS.</p><p>Ketuk nama zona atau tekan K untuk melihat kompas misi. Tembak tabung UV-17 dari luar radius 5,5 m. Buka hidran biru dengan AKSI untuk mengisi UV dan stamina.</p><p>TAS → TAKTIK (I) · Merunduk atau merangkak (Z), intip (Q/V), termal (T), lempar botol (G), barikade (Y), CCTV dan genset. Simbol ◉ menunjukkan ketenangan. Batang ▸ menunjukkan bunyi langkah. Tekan P untuk meluruskan pandangan.</p>",
-    [["KEMBALI", home]],
+    "KEEPER HANDBOOK",
+    "Night shift",
+    "<p><b>Story</b> · Find out what happened to Ratri. Take the ticket at the gold sign ahead. Gold marks your goal, mint marks the next turn. Tap the objective to open the map.</p><p><b>Expedition</b> · Enter any six enclosures through the green gates. Aim UV at a mutant, then solve the yellow terminal. Collect the quarantine keycard and return to the south gate.</p><p>Drag to look, push the stick past its rim to sprint. Desktop controls are WASD, Shift, E to use, Space for UV, F to photograph, M for map, J for log and B for bag. Hide in blue lockers and hold C to quiet your breathing.</p><p>Tap the zone name or press K for your compass. Fire UV at a UV-17 tank from over 5.5 m away. Use a hydrant to recharge UV and stamina.</p><p>Bag → Tactics (I) includes crouch and crawl (Z), lean (Q/V), thermal (T), bottles (G), barricades (Y), CCTV and power. Watch your composure ◉ and noise ▸.</p>",
+    [["BACK", home]],
     home,
   );
 }
@@ -206,7 +198,7 @@ function start(retry, data = null) {
   if (data) {
     resume();
     notify(
-      "Shift dilanjutkan dari persimpangan terdekat. Buka Buku untuk memilih misi.",
+      "Resumed at the nearest junction. Choose a mission in your log.",
     );
     return;
   }
@@ -219,13 +211,13 @@ function start(retry, data = null) {
   notify(
     retry
       ? expedition
-        ? "Kandang yang sudah aman tetap tersimpan."
-        : "Relai yang menyala tetap aktif."
+        ? "Secured enclosures stay locked."
+        : "Powered relays stay on."
       : expedition
-        ? "Masuki 6 kandang pilihan. Cari terminal kuning di tengah."
+        ? "Enter any six enclosures. Find the yellow terminal in each."
         : technician
-          ? "Shift Teknisi • Pecahkan rangkaian di setiap relai."
-          : "Relai pertama di depanmu. Dekati lampu merah.",
+          ? "Technician • Solve the circuit at each relay."
+          : "Your first relay is straight ahead. Approach the red light.",
     5,
   );
 }
@@ -251,26 +243,26 @@ function pause() {
   if (mode !== "play" || death) return;
   page(
     "pause",
-    "<small>SHIFT DITUNDA</small><h2>Jeda</h2><p>" +
+    "<small>SHIFT ON HOLD</small><h2>Paused</h2><p>" +
       (expedition
-        ? completed + " / 15 kandang aman. Buka Karantina dengan 6 kandang. "
-        : "" + count() + " / 6 relai aktif. ") +
+        ? completed + " / 15 enclosures secured. Secure six to open Quarantine. "
+        : "" + count() + " / 6 relays online. ") +
       (mobile
-        ? "Geser layar untuk melihat."
-        : "WASD bergerak · Shift lari · E aksi · Spasi UV · M peta") +
-      "<br>Loker biru membuat pemburu kehilangan jejak.<br>Klinik di utara menyimpan Arsip 017.<br>" +
+        ? "Swipe to look around."
+        : "WASD move · Shift run · E use · Space UV · M map") +
+      "<br>Hide in a blue locker to lose your pursuer.<br>File 017 is in the northern clinic.<br>" +
       (saveLocal
-        ? "Progres tersimpan di perangkat ini."
-        : "Progres hanya tersimpan selama halaman ini terbuka.") +
+        ? "Saved on this device."
+        : "Progress lasts until you close this page.") +
       "</p>",
     [
-      ["LANJUTKAN", resume],
-      ["BUKU PIKET", () => journal()],
-      ["TAS", pack],
-      ["MODE FOTO", photoStudio],
-      ["7 POS PANTAU", () => wingsMenu()],
-      ["PENGATURAN", () => preferences(true)],
-      ["MENU UTAMA", home],
+      ["RESUME", resume],
+      ["SHIFT LOG", () => journal()],
+      ["BAG", pack],
+      ["PHOTO MODE", photoStudio],
+      ["7 WATCH POSTS", () => wingsMenu()],
+      ["SETTINGS", () => preferences(true)],
+      ["MAIN MENU", home],
     ],
   );
   terrorPause();
@@ -278,29 +270,29 @@ function pause() {
 function finish() {
   if (campaignDeath()) return;
   saveShift(true);
-  let t = Math.floor(time / 60) + " menit " + Math.floor(time % 60) + " detik";
+  let t = Math.floor(time / 60) + " min " + Math.floor(time % 60) + " sec";
   page(
     "end",
     "<small>" +
-      (expedition ? completed + " / 15 KANDANG" : count() + " / 6 RELAI") +
+      (expedition ? completed + " / 15 ENCLOSURES" : count() + " / 6 RELAYS") +
       " &nbsp; • &nbsp; " +
       t +
       "</small><h2>" +
-      "Kau ditemukan.</h2><p>" +
+      "They found you.</h2><p>" +
       (casualty
-        ? casualty.title + " menangkapmu. " + casualty.tip
+        ? casualty.title + " caught you. " + casualty.tip
         : run.lastWound ||
           "" +
             [
-              "Si Tanduk menangkapmu. Gunakan UV lalu belok ke jalur lain.",
-              "Si Perayap mendengar larimu. Berjalanlah atau gunakan UV saat ia menerjang.",
-              "Ibu Kabut bergerak saat kamu berpaling. Tatap wajahnya sambil mundur.",
+              "The Horned One caught you. Flash it with UV and take a different path.",
+              "The Crawler heard you running. Walk or use UV when it lunges.",
+              "Mother Mist moves when you look away. Keep facing her as you back up.",
             ][species] +
             "") +
       "</p>",
     [
-      ["COBA LAGI", () => start(true)],
-      ["MENU UTAMA", home],
+      ["RETRY", () => start(true)],
+      ["MAIN MENU", home],
     ],
   );
 }
@@ -314,13 +306,13 @@ function atlas(floor) {
   if (!cycle) floor = p.x > 107 ? 3 : p.z < -114 ? 1 : 0;
   page(
     "map",
-    '<canvas width="740" height="740" id="map"></canvas><p>Merah · relai &nbsp; Hijau · aktif &nbsp; Biru · loker<br>□ · arsip klinik &nbsp; ▲ · kamu &nbsp; ◆ · gerbang selatan</p>',
+    '<canvas width="740" height="740" id="map"></canvas><p>Red · relay &nbsp; Green · active &nbsp; Blue · locker<br>□ · clinic file &nbsp; ▲ · you &nbsp; ◆ · south gate</p>',
     [
-      ["TUTUP PETA", resume],
-      ["TAMAN", () => atlas(0)],
-      ["UTARA", () => atlas(1)],
-      ["SEMUA", () => atlas(2)],
-      ["TIMUR", () => atlas(3)],
+      ["CLOSE MAP", resume],
+      ["PARK", () => atlas(0)],
+      ["NORTH", () => atlas(1)],
+      ["ALL", () => atlas(2)],
+      ["EAST", () => atlas(3)],
     ],
   );
   let c = $("map").getContext("2d");
@@ -362,9 +354,9 @@ function atlas(floor) {
   }
   $("map").nextElementSibling.innerHTML =
     (expedition
-      ? "Isolasi " + completed + "/15 · Pilih 6 kandang"
-      : "Merah · relai") +
-    " · ○ tujuan · + peti<br>■ terminal · Biru loker · Hijau aman<br>▲ putih kamu · ▲ emas kaset tugas · ◆ keluar";
+      ? "Containment " + completed + "/15 · Choose 6 enclosures"
+      : "Red · relay") +
+    " · ○ goal · + crate<br>■ terminal · Blue locker · Green secured<br>▲ white you · ▲ gold mission tape · ◆ exit";
   for (let a of expedition ? spots : [...spots, ...relays]) {
     c.fillStyle = a.done ? "#86ee95" : a.light ? "#fa5444" : "#59cee7";
     c.beginPath();
@@ -375,7 +367,7 @@ function atlas(floor) {
     c.fillStyle = "#293738";
     c.fillRect(-3, -16, 6, 32);
     c.fillStyle = "#e7dbbe";
-    c.fillText("KARANTINA", 0, -7);
+    c.fillText("QUARANTINE", 0, -7);
     if (!hasPass) {
       c.fillStyle = "#ffdc49";
       c.fillRect(-1.5, -2, 6, 4);
@@ -384,7 +376,7 @@ function atlas(floor) {
   c.fillStyle = "#ffcb86";
   c.font = "6px Georgia";
   c.fillText("◆", 0, 68);
-  c.fillText("U", 0, -278);
+  c.fillText("N", 0, -278);
   c.save();
   dreadMap(c);
   kitMap(c);
@@ -463,8 +455,8 @@ function act() {
     hidden = false;
     notify(
       hideTime >= 3
-        ? "Jalur aman sebentar. Lari!"
-        : "Kamu keluar terlalu cepat!",
+        ? "The path is clear. Run!"
+        : "You came out too soon!",
       2,
     );
     grace = hideTime >= 3 ? 5 : 1;
@@ -482,7 +474,7 @@ function act() {
     grace = 5;
     ambience.sound("saklar", 0.5, surgery, 0.8);
     notify(
-      "Arsip 017 • Semua penjaga diubah menjadi satwa. Bawa bukti ini keluar.",
+      "File 017 • They turned the keepers into animals. Get this evidence out.",
       6,
     );
     return;
@@ -492,7 +484,7 @@ function act() {
     dreadHide();
     ambience.sound("saklar", 0.44, null, 0.7);
     hideTime = 0;
-    notify("Jangan bergerak. Tunggu sampai napasnya menjauh.");
+    notify("Stay still. Wait for the breathing to fade.");
     return;
   }
   if (count() === 6 && !hasPass && distance(p, keyDesk) < 3) {
@@ -504,7 +496,7 @@ function act() {
     stun = 4;
     cool = 0;
     notify(
-      "Kartu diterima. Pilih akhir di gerbang selatan, atau lanjutkan misi di Buku.",
+      "Card acquired. Leave at the south gate or follow a mission in your log.",
       5,
     );
     return;
@@ -512,13 +504,13 @@ function act() {
   if (distance(p, exit) < 3.4) {
     if (hasPass) {
       if (!terrorEscape()) chooseExit();
-    } else notify("Gerbang masih terkunci.");
+    } else notify("The gate is still locked.");
     return;
   }
   let a = near(relays);
   if (!a || a.done) return;
   if (expedition) {
-    notify("Aktifkan relai dari dalam kandang.");
+    notify("Activate the relay inside the enclosure.");
     return;
   }
   if (technician) return panel(a);
@@ -539,15 +531,15 @@ function powerOn(a) {
     spawn();
     grace = 6;
     fright(1);
-    notify("Dia terbangun. Buka peta untuk mencari relai berikutnya.", 6);
+    notify("It's awake. Find the next relay on the map.", 6);
   }
   if (n > 1) {
     let msg = [
-      "Si Tanduk kembali. Gunakan UV atau loker biru.",
-      "Si Perayap menerjang saat kamu berlari. Jalan pelan.",
-      "Tatap Ibu Kabut agar ia berhenti bergerak.",
+      "The Horned One is back. Use UV or a blue locker.",
+      "Running draws the Crawler. Walk slowly.",
+      "Keep Mother Mist in sight to stop her.",
     ][species];
-    if (n === 6) msg += " Masuk Karantina dari utara atau selatan.";
+    if (n === 6) msg += " Enter Quarantine from the north or south.";
     notify(msg, n === 6 ? 8 : 5);
     grace = Math.max(grace, 3.5);
     cool = Math.min(cool, 3);
@@ -560,7 +552,7 @@ function counterFlash(who) {
   if (distance(p, who) > 4) return false;
   cool = 6;
   stamina = Math.min(100, stamina + 30);
-  notify("UV dekat · +30 napas · 6 dtk", 2.3);
+  notify("Close flash · +30 stamina · 6 sec", 2.3);
   return true;
 }
 function updateDanger(dist) {
@@ -612,7 +604,7 @@ function uv() {
     doorway = null;
     cool = 2;
     cue(5, 1.45);
-    notify("Bayangan lenyap. Jalur aman.", 2);
+    notify("The shadow is gone. Path clear.", 2);
     return;
   }
   if (dreadUV() || penUV()) return;
@@ -622,7 +614,7 @@ function uv() {
     facing(dog.body.position) > 0.55
   ) {
     dogTimer = 0;
-    if (!counterFlash(dog.body.position)) notify("Anjing hitam kabur.", 1.7);
+    if (!counterFlash(dog.body.position)) notify("The black dog fled.", 1.7);
     return;
   }
   if (
@@ -632,8 +624,8 @@ function uv() {
     facing(hunter) > 0.68
   ) {
     stun = 5;
-    if (!counterFlash(hunter)) notify("Ia lumpuh selama 5 detik. Lari!");
-  } else notify("UV kosong. Isi ulang 14 detik.", 2);
+    if (!counterFlash(hunter)) notify("Stunned for 5 seconds. Run!");
+  } else notify("UV depleted. Recharging for 14 seconds.", 2);
 }
 function facing(a) {
   return (
@@ -832,6 +824,7 @@ function visitorCanWalk(x, z, r = 0.36) {
     !(z > 66 && Math.abs(x) < 6)
   );
 }
+let playerSprinting = false;
 function update(dt) {
   time += dt;
   cool = Math.max(0, cool - dt);
@@ -885,7 +878,7 @@ function update(dt) {
     }
     if (hideTime >= 3 && hideTime - hidingStep < 3) {
       spawn(45);
-      notify("Langkahnya menjauh. Kamu bisa keluar.");
+      notify("The footsteps are fading. You can come out.");
     }
   } else {
     let speed =
@@ -902,6 +895,7 @@ function update(dt) {
     echoFrame(dt, dx, dz);
     if (!inRide()) run.stats.meters += Math.hypot(dx, dz);
     leavePrint(dx, dz);
+    playerSprinting = sprint;
     step += Math.hypot(dx, dz) * 2.2;
     changePen(penAt(p.x, p.z));
     if (campaignNight() !== -2) localHunt(dt, dx, dz, sprint, f < 0);
@@ -937,7 +931,7 @@ function update(dt) {
     hunter.z += (target.z - hunter.z) * v;
     if (distance(hunter, p) < 1.38) {
       if (!run.nightmare && run.bag.hp > 60) {
-        hurt(60, hunterNames[species] + " mencakar bahumu");
+        hurt(60, hunterNames[species] + " clawed your shoulder");
         fright([4, 5, 6][species], 0.54);
         stun = 3;
         cool = 0;
@@ -964,106 +958,106 @@ function update(dt) {
   }
   if (dist < 13 && !events.has("near")) {
     events.add("near");
-    notify("Dia dekat! Arahkan UV atau lari ke loker biru.");
+    notify("It's close! Aim UV or run to a blue locker.");
   }
   if (!enclosure && active && !hidden && scare <= 0) {
     if (Math.abs(p.x) < 3 && Math.abs(p.z) < 12 && !events.has("ward")) {
       events.add("ward");
       fright(3, 0.87);
-      notify("Jangan lihat ke balik jeruji.", 2);
+      notify("Don't look through the bars.", 2);
     }
     if (dist < 9 && facing(hunter) < -0.65 && !events.has("back" + count())) {
       events.add("back" + count());
       roar(0.8);
-      notify("Di belakangmu!", 1.5);
+      notify("Behind you!", 1.5);
     }
   }
   if (time > messageUntil) $("note").textContent = "";
   let a = near(relays),
-    e = mobile ? "AKSI" : "[ E ]";
+    e = mobile ? "USE" : "[ E ]";
   $("hint").textContent = hidden
-    ? e + " KELUAR LOKER"
+    ? e + " LEAVE LOCKER"
     : !evidence && distance(p, surgery) < 3.4
-      ? e + " AMBIL ARSIP 017"
+      ? e + " TAKE FILE 017"
       : near(spots)
-        ? e + " SEMBUNYI"
+        ? e + " HIDE"
         : !expedition && a && !a.done
-          ? e + " NYALAKAN RELAI"
+          ? e + " POWER RELAY"
           : count() === 6 && !hasPass && distance(p, keyDesk) < 3
-            ? e + " AMBIL KARTU"
+            ? e + " TAKE CARD"
             : distance(p, exit) < 3.4 && hasPass
-              ? e + " BUKA GERBANG"
+              ? e + " OPEN GATE"
               : "";
   if (enclosure)
     $("hint").textContent = enclosure.done
       ? ""
       : distance(enclosure, p) < 3.2
-        ? e + " ISOLASI MUTAN"
+        ? e + " CONTAIN MUTANT"
         : enclosure.aim && enclosure.age < enclosure.phase
-          ? "MENGHINDAR!"
+          ? "DODGE!"
           : enclosure.freeze <= 0 && distance(p, enclosure.mob) < 4 && cool <= 0
-            ? "UV SEKARANG"
+            ? "FLASH NOW"
             : "";
   $("energy").value = stamina;
   $("flash").textContent =
     cool > 0
       ? "UV " + Math.ceil(cool) + "s"
       : mobile
-        ? "UV SIAP"
-        : "[SPASI] UV";
+        ? "UV READY"
+        : "[SPACE] UV";
   let taskText =
     "<b>" +
     count() +
     " / 6</b> &nbsp;" +
     (hasPass
-      ? "KE GERBANG SELATAN"
+      ? "TO SOUTH GATE"
       : count() === 6
-        ? "KARTU DI KARANTINA"
+        ? "CARD IN QUARANTINE"
         : expedition
-          ? "KANDANG AMAN"
-          : "RELAI AKTIF") +
+          ? "ENCLOSURES SECURED"
+          : "RELAYS ONLINE") +
     "<br>" +
     (hidden
-      ? "BERSEMBUNYI"
+      ? "HIDING"
       : enclosure
         ? enclosure.done
-          ? "AMAN " + completed + "/15"
+          ? "SAFE " + completed + "/15"
           : enclosure.freeze > 0
-            ? "LUMPUH " + Math.ceil(enclosure.freeze) + " dtk"
+            ? "STUNNED " + Math.ceil(enclosure.freeze) + " sec"
             : bearing(enclosure.mob) + " " + enclosure.title.toUpperCase()
         : dist < 14
           ? stun > 0
-            ? "LUMPUH"
-            : (watching ? "DIAM · " : "⚠ ") + hunterNames[species].toUpperCase()
+            ? "STUNNED"
+            : (watching ? "STILL · " : "⚠ ") + hunterNames[species].toUpperCase()
           : mobile
             ? count() < 6
               ? expedition
-                ? "CARI PINTU HIJAU"
-                : "CARI LAMPU MERAH"
+                ? "FIND A GREEN GATE"
+                : "FIND THE RED LIGHT"
               : hasPass
-                ? "CARI SIMBOL ◆"
-                : "MASUK DARI U / S"
+                ? "FIND THE MARK ◆"
+                : "ENTER FROM N / S"
             : document.pointerLockElement
               ? "WASD · SHIFT · E"
-              : "KLIK UNTUK MEMBIDIK");
+              : "CLICK TO AIM");
   if (bossActive())
     taskText =
       "<b>OPERATOR</b> · " +
       (broadcast.stage + 1) +
       " / 3<br>" +
-      (broadcast.armed ? "BIDIK MATA PUTIH" : "CARI CINCIN EMAS");
+      (broadcast.armed ? "AIM AT THE WHITE EYE" : "FIND THE GOLD RING");
   taskText = guideTask(campaignTask(taskText, dist), dist);
   if (taskText !== lastTask) {
     $("task").innerHTML = taskText;
     lastTask = taskText;
   }
-  let compass = ["U", "TL", "T", "TG", "S", "BD", "B", "BL"][
+  let compass = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][
     ((Math.round((-yaw * 4) / pi) % 8) + 8) % 8
   ];
   let area = blocks.map((b) => distance(b, p));
   $("zone").textContent =
     p.z > 59 && Math.abs(p.x) < 9
-      ? "GERBANG SELATAN"
+      ? "SOUTH GATE"
       : names[area.indexOf(Math.min(...area))];
   storyTick(dt, dist);
   expansionTick(dt);
@@ -1263,15 +1257,15 @@ function panel(a) {
     };
   }
   let board = a.circuit;
-  let title = ["Beban listrik", "Sakelar silang", "Aliran arus"][type];
+  let title = ["Electrical load", "Crossed switches", "Current direction"][type];
   let instructions = [
-    "Aktifkan sekring hingga jumlahnya tepat sama dengan target.",
-    "Nyalakan kelima lampu. Setiap tombol membalik lampu itu dan tetangga langsungnya.",
-    "Arahkan semua panah ke kanan. Setiap tombol memutar satu panah searah jarum jam.",
+    "Switch on fuses to hit the exact target.",
+    "Light all five lamps. Each switch toggles its lamp and its immediate neighbors.",
+    "Point every arrow right. Each button rotates one arrow clockwise.",
   ][type];
   page(
     "panel",
-    '<section id="board"><small>RELAI 0' +
+    '<section id="board"><small>RELAY 0' +
       (index + 1) +
       " / " +
       names[
@@ -1284,7 +1278,7 @@ function panel(a) {
       "</h2><p>" +
       instructions +
       '</p><div id="switches"></div><output id="readout"></output></section>',
-    [["TUTUP PANEL", resume]],
+    [["CLOSE PANEL", resume]],
   );
   $("screen").className = "panel";
   for (let i of slots) {
@@ -1326,7 +1320,7 @@ function panel(a) {
     $("readout").textContent =
       (type === 0
         ? total(board.state) + " A / " + board.target + " A"
-        : lit + " / 5") + (mobile ? "" : "   ·   TOMBOL 1–5");
+        : lit + " / 5") + (mobile ? "" : "   ·   KEYS 1–5");
   }
   draw();
 }

@@ -5,212 +5,212 @@ const keeperTapes = [
   [
     -19,
     60,
-    "Pintu selatan",
-    "Sari · loket",
-    "Ada anak kecil menunggu di bawah jam besar. Dia pegang dua karcis. Kukira dia tersesat, sampai dia memanggilku dengan nama ibuku.",
+    "South gate",
+    "Sari · ticket booth",
+    "A child is waiting under the big clock with two tickets in hand. I thought he was lost until he called me by my mother’s name.",
   ],
   [
     20,
     46,
-    "Simpang jerapah",
-    "Arga · patroli",
-    "Tadi kulewati pintu ini dua kali. Pertama, si leher panjang mengikutiku dengan matanya. Kedua, kepalanya masih di atas pohon tapi jejak kakinya ada di depan sepatuku.",
+    "Giraffe junction",
+    "Arga · patrol",
+    "I passed this gate twice. The first time, the long-necked one watched me go by. The second time its head was still above the trees, but its footprints were right in front of my boots.",
   ],
   [
     60,
     60,
-    "Tepi pagar timur",
-    "Ratri · paramedis",
-    "Dik, kalau kau dengar rekaman ini, pegang bekas luka di telapak tangan kirimu. Ingat siapa yang menjahitnya?",
+    "East fence",
+    "Ratri · paramedic",
+    "If you’re listening to this, touch the scar on your left palm. Remember who stitched it up?",
   ],
   [
     -45,
     60,
-    "Jalur rusa",
-    "Sari · loket",
-    "Dulu kami membunyikan bel untuk memanggil rusa. Sejak kemarin mereka datang sebelum belnya berbunyi.",
+    "Deer trail",
+    "Sari · ticket booth",
+    "We used to ring a bell to call the deer. Since yesterday they’ve been coming before it rings.",
   ],
   [
     -66,
     20,
-    "Jalur gudang",
-    "Arga · patroli",
-    "Pisahkan pita dari kotaknya. Ada yang mencuri nomor inventaris. Cari dua gelendong putih di bawah lampu biru.",
+    "Warehouse trail",
+    "Arga · patrol",
+    "Separate the tape from its case. Someone’s stealing inventory numbers. Look for two white reels under the blue light.",
   ],
   [
     -20,
     11,
-    "Dinding Karantina",
-    "Damar · teknisi",
-    "Ada enam sakelar yang masih hidup. Setiap satu kunyalakan, satu nama di pintu Karantina terhapus.",
+    "Quarantine wall",
+    "Damar · technician",
+    "Six switches are still live. Each time I turn one on, a name vanishes from the Quarantine door.",
   ],
   [
     20,
     -7,
-    "Sisi primata",
-    "Ratri · paramedis",
-    "Aku berdiri diam begitu lama sampai lututku gemetar. Makhluk di seberang parit ikut gemetar. Kami masih berbagi sebagian ingatan.",
+    "Primate enclosure",
+    "Ratri · paramedic",
+    "I stood still so long my knees began to shake. The creature across the ditch shook too. We still share some of our memories.",
   ],
   [
     79,
     60,
-    "Menara timur",
-    "Damar · teknisi",
-    "Kalau bunyi langkah kedua berhenti satu detik setelah kau berhenti, jangan menoleh. Lihat lantai. Hitung bayangannya.",
+    "East tower",
+    "Damar · technician",
+    "If the second set of footsteps stops a second after you do, don’t turn around. Look at the ground. Count the shadows.",
   ],
   [
     -100,
     18,
-    "Pagar barat",
-    "Arga · patroli",
-    "Loker paling ujung diketuk tiga kali dari dalam. Waktu kubuka, kutemukan seragamku sendiri, basah dan masih hangat.",
+    "West fence",
+    "Arga · patrol",
+    "Three knocks came from inside the last locker. When I opened it, I found my own uniform, wet and still warm.",
   ],
   [
     -20,
     -33,
-    "Lorong harimau",
-    "Sari · loket",
-    "Anak di bawah jam itu kembali. Kali ini dia sudah dewasa. Dua karcisnya masih utuh dan bertanggal sama.",
+    "Tiger corridor",
+    "Sari · ticket booth",
+    "The child under the clock came back. This time he was an adult. Both tickets were intact and bore the same date.",
   ],
   [
     10,
     -60,
-    "Simpang aviari",
-    "Arga · patroli",
-    "Burung itu meniru perintah evakuasi. Kalau kau dengar suaraku, tunggu sampai aku menyebut tanggal. Burung tak pernah ingat tanggal.",
+    "Aviary junction",
+    "Arga · patrol",
+    "That bird copies the evacuation order. If you hear my voice, wait until I say the date. Birds never remember dates.",
   ],
   [
     60,
     -48,
-    "Jalur gajah",
-    "Ratri · paramedis",
-    "Gading retak itu membekas di dinding. Kukira dia mencoba menyerangku. Tadi kulihat, yang dihantamnya justru benda di belakangku.",
+    "Elephant trail",
+    "Ratri · paramedic",
+    "The cracked tusk left a mark on the wall. I thought she was trying to attack me. Then I saw what she’d actually hit. The thing behind me.",
   ],
   [
     100,
     -60,
-    "Ujung kolam",
-    "Damar · teknisi",
-    "Di bawah air ada kabel yang mengarah ke gedung pemancar. Bukan untuk listrik. Ada suara orang bernapas di dalamnya.",
+    "Pond edge",
+    "Damar · technician",
+    "There’s a cable underwater running to the transmitter building. It doesn’t carry electricity. I can hear someone breathing inside it.",
   ],
   [
     -80,
     -100,
-    "Menara barat",
-    "Arga · patroli",
-    "Aku melihat kebun binatang dari atas. Semua penjaga menghadap ke gerbang. Mereka membentuk pagar kedua.",
+    "West tower",
+    "Arga · patrol",
+    "From up here I can see the whole zoo. Every keeper is facing the gate. Together they form a second fence.",
   ],
   [
     -20,
     -87,
-    "Jalur Klinik",
-    "Ratri · paramedis",
-    "Daftar obatnya terlalu pendek untuk lima belas kandang. Cairan itu ditujukan pada satu pasien. Yang lain cuma donor ingatan.",
+    "Clinic trail",
+    "Ratri · paramedic",
+    "The drug list is too short for fifteen enclosures. That fluid was meant for a single patient. The rest were just memory donors.",
   ],
   [
     47,
     -100,
-    "Sisi rawa",
-    "Damar · teknisi",
-    "Kepala shift memintaku menyetel alarm sebelum jam dua. Aku sudah melakukannya kemarin. Dan kemarinnya lagi. Aku hafal warna langit tiga menit sebelum hujan.",
+    "Marsh edge",
+    "Damar · technician",
+    "The shift supervisor asked me to set the alarm before two. I did that yesterday. And the day before. I know the exact color of the sky three minutes before it rains.",
   ],
   [
     -86,
     -127,
-    "Menara radio",
-    "Sari · loket",
-    "Ada tiga kalung yang mengirim angka. Foto satu per satu. Jangan urutkan dari yang terkecil. Radio mengenali urutan jepretan.",
+    "Radio tower",
+    "Sari · ticket booth",
+    "Three collars transmit digits. Photograph them one by one. Don’t put them in numerical order. The radio knows the order of the shots.",
   ],
   [
     -9,
     -134,
-    "Peron lama",
-    "Ratri · paramedis",
-    "Saat kecil kita bermain di sini. Angguk berarti ikut. Geleng berarti sembunyi. Kalau mereka menyerupai wajahku, kau tahu apa yang harus dicari.",
+    "Old platform",
+    "Ratri · paramedic",
+    "We played here as kids. A nod meant follow me. A shake of the head meant hide. If they wear my face, you know what to look for.",
   ],
   [
     87,
     -127,
-    "Rumah pompa",
-    "Damar · teknisi",
-    "Tekanan melonjak tiga bar setiap kali mesin menarik napas. Buka pembuangan untuk mengurangi dua. Tangki di atas sembilan bar membuang seluruh isinya.",
+    "Pump house",
+    "Damar · technician",
+    "Pressure jumps three bar each time the machine inhales. Open the drain to lower it by two. Above nine bar, the tank empties itself.",
   ],
   [
     59,
     -157,
-    "Rel buntu",
-    "Arga · patroli",
-    "Ada gerbong tanpa pintu. Kaca terakhir menampilkan diriku membelakangiku. Di punggungnya ada tulisan JANGAN BIARKAN DIA KELUAR.",
+    "End of the tracks",
+    "Arga · patrol",
+    "There’s a train car without doors. In the last window I saw myself facing away from me. Across my back were the words DON’T LET HIM OUT.",
   ],
   [
     -80,
     -176.5,
-    "Halte barat",
-    "Sari · loket",
-    "Seorang masinis minta dua karcis. Dia membayar dengan koin berlubang. Kupandangi lubangnya dan kulihat mata adikku berkedip.",
+    "West stop",
+    "Sari · ticket booth",
+    "A train driver asked for two tickets and paid with a coin that had a hole in the middle. I peered through the hole and saw my little sister’s eye blink.",
   ],
   [
     80,
     -176.5,
-    "Halte timur",
-    "Damar · teknisi",
-    "Rel wisata berakhir di pagar. Anehnya, tiap malam satu gerbong pulang penuh rombongan anak sekolah dari tiga puluh tahun lalu.",
+    "East stop",
+    "Damar · technician",
+    "The tour tracks end at the fence. Yet every night a carriage returns packed with schoolchildren from thirty years ago.",
   ],
   [
     -80,
     -206,
-    "Akuarium",
-    "Arga · patroli",
-    "Retakan kaca tumbuh seperti tulisan tangan. Aku tempelkan telapak tanganku. Sesuatu menulis dari seberang. Namaku, lengkap dengan gelar yang belum kudapat.",
+    "Aquarium",
+    "Arga · patrol",
+    "The cracks in the glass spread like handwriting. I pressed my palm against it. Something wrote from the other side. My name, complete with a title I haven’t earned yet.",
   ],
   [
     -32,
     -206,
-    "Pujasera",
-    "Sari · loket",
-    "Sup di meja tujuh tak pernah dingin. Sejak kebakaran, tak ada yang berani memindahkan sendok di sebelah mangkuk kedua.",
+    "Food court",
+    "Sari · ticket booth",
+    "The soup at table seven never cools. Since the fire, no one has dared to move the spoon beside the second bowl.",
   ],
   [
     4,
     -206,
-    "Toilet umum",
-    "Arga · patroli",
-    "Di cermin kulihat pria berseragam putih mengangkat telepon. Aku membasuh muka. Saat menengadah lagi, tanganku menggenggam gagang telepon.",
+    "Public restroom",
+    "Arga · patrol",
+    "In the mirror I saw a man in a white uniform answer the phone. I washed my face. When I looked up again, the receiver was in my hand.",
   ],
   [
     35,
     -206,
-    "Rumah dinas",
-    "Ratri · paramedis",
-    "Kunci lab kusimpan di rumah dinas. Kau boleh ambil. Sebelum kau masuk, ingat bahwa aku sendiri yang menandatangani izin percobaan itu.",
+    "Ranger House",
+    "Ratri · paramedic",
+    "I left the lab key in the Ranger House. You can take it. Before you go in, remember that I signed the consent form for that experiment myself.",
   ],
   [
     80,
     -206,
-    "Rumah kaca",
-    "Sari · loket",
-    "Akar itu tumbuh mengelilingi sebuah kalung. Saat kuangkat, daunnya berbisik menggunakan suara anak yang dulu menunggu di bawah jam.",
+    "Greenhouse",
+    "Sari · ticket booth",
+    "The roots had grown around a collar. When I lifted it, the leaves whispered in the voice of the child who used to wait under the clock.",
   ],
   [
     -80,
     -241,
-    "Terowongan servis",
-    "Damar · teknisi",
-    "Ada tiga pemutus di halaman timur lab. Injak cincin yang menyala. Balik badan. Ketika mulut pengeras suara memutih, tembak dengan UV.",
+    "Service tunnel",
+    "Damar · technician",
+    "There are three breakers in the yard east of the lab. Step into the glowing ring. Turn around. When the loudspeaker’s mouth turns white, fire UV.",
   ],
   [
     -31,
     -254,
-    "Laboratorium",
-    "Ratri · rekaman tersegel",
-    "Dik, kau tewas dalam kebakaran malam itu. Aku menyalin ingatanmu ke pasien ketujuh belas. Setiap kali kau melangkah keluar, seluruh taman memulai malam itu lagi. Temui Operator di timur lab. Matikan suaranya sebelum ia meminjam suaramu.",
+    "Laboratory",
+    "Ratri · sealed recording",
+    "You died in the fire that night. I copied your memories into the seventeenth patient. Every time you walk out, the whole park relives that night. Find the Operator east of the lab. Silence it before it borrows your voice.",
   ],
   [
     69,
     -245,
     "Safari",
-    "Arga · patroli",
-    "Kalau lampu mobilmu menyinari seragam di tengah jalan, jangan klakson. Terakhir kali kubunyikan, seluruh rerumputan berdiri dan berlari mengejarku.",
+    "Arga · patrol",
+    "If your headlights catch a uniform in the middle of the road, don’t honk. The last time I did, every blade of grass stood up and ran after me.",
   ],
 ].map(([x, z, title, speaker, text], id) => ({
   x,
@@ -222,34 +222,34 @@ const keeperTapes = [
 }));
 
 Object.assign(badges, {
-  tape1: ["Kepala pita", "Ambil satu kaset penjaga"],
-  tape10: ["Suara dari sela pagar", "Temukan sepuluh kaset berbeda"],
-  tape20: ["Perpustakaan malam", "Temukan dua puluh kaset berbeda"],
-  tape30: ["Tak ada suara yang hilang", "Lengkapi tiga puluh transkrip"],
-  tune: ["Satu frekuensi", "Temukan tiga kaset penugasan dalam satu shift"],
-  field: ["Petugas teladan", "Penuhi tugas habitat pilihan petugas piket"],
-  northfilm: ["Naik ke utara", "Temukan kedua kaset halte wisata"],
-  signatures: ["Empat saksi", "Kumpulkan suara Sari, Damar, Arga dan Ratri"],
-  lablog: ["Persetujuan", "Buka kesaksian Ratri dari laboratorium"],
-  crown: ["Putus siaran", "Matikan ketiga pemutus Operator"],
+  tape1: ["Tape Head", "Collect a keeper’s tape"],
+  tape10: ["Voices Through the Fence", "Find ten different tapes"],
+  tape20: ["Midnight Library", "Find twenty different tapes"],
+  tape30: ["Every Voice Accounted For", "Collect all thirty transcripts"],
+  tune: ["On the Same Frequency", "Find all three assigned tapes in a single shift"],
+  field: ["Model Employee", "Complete the duty keeper’s habitat assignment"],
+  northfilm: ["Northbound", "Find the tapes at both tour stops"],
+  signatures: ["Four Witnesses", "Collect recordings from Sari, Damar, Arga and Ratri"],
+  lablog: ["Consent", "Unlock Ratri’s testimony from the lab"],
+  crown: ["Off the Air", "Trip all three of the Operator’s breakers"],
   exact: [
-    "Tanpa gema",
-    "Tundukkan Operator tanpa terkena gelombang atau gagal menembak",
+    "No Echo",
+    "Defeat the Operator without getting hit by a wave or missing a shot",
   ],
-  oddnight: ["Deja vu", "Temukan enam rekaman dalam New Game+"],
-  neons: ["Separuh film", "Ambil potret delapan spesies berbeda"],
-  darkroom: ["Semua mata", "Potret kelima belas mutan dalam satu shift"],
-  hardcard: ["Di ambang pintu", "Ambil kartu Karantina dalam mode Nightmare"],
-  turn: ["Kesempatan kedua", "Amankan enam habitat setelah tertangkap"],
-  rescuegrid: ["Protokol pulang", "Selamatkan Ratri dan siapkan penawar"],
-  quietstep: ["Tahan napas", "Bersembunyi dalam loker selama enam detik"],
-  returnhome: ["Karcis kedua", "Saksikan akhir sejati Kalang"],
+  oddnight: ["Déjà Vu", "Find six recordings in New Game+"],
+  neons: ["Half a Roll", "Photograph eight different species"],
+  darkroom: ["All Eyes", "Photograph all fifteen mutants in a single shift"],
+  hardcard: ["On the Threshold", "Get the Quarantine card in Nightmare mode"],
+  turn: ["Second Chance", "Secure six habitats after getting caught"],
+  rescuegrid: ["Homecoming Protocol", "Rescue Ratri and prepare the antidote"],
+  quietstep: ["Hold Your Breath", "Hide in a locker for six seconds"],
+  returnhome: ["The Second Ticket", "Witness Kalang’s true ending"],
 });
 Object.assign(endings, {
   true: [
-    "Karcis kedua",
-    "Putus putaran 017",
-    "Ratri membuka pintu dan berjalan keluar sendirian. Kali ini ia mengingat kebakaran itu. Di telapak tangannya ada dua karcis berlubang. Ketika jam menunjukkan 02.01, penjaga di dalam kandang mulai menyebut nama mereka sendiri.",
+    "The Second Ticket",
+    "Break loop 017",
+    "Ratri opens the door and walks out alone. This time she remembers the fire. Two punched tickets rest in her palm. When the clock strikes 02.01, the keepers in the cages begin to say their own names.",
   ],
 });
 Object.assign(shots, {
@@ -263,7 +263,7 @@ Object.assign(shots, {
     6,
     3.85,
     -251,
-    "“Spesimen 017. Ulangi namamu.”",
+    "“Specimen 017. Repeat your name.”",
   ],
   sever: [
     9,
@@ -275,7 +275,7 @@ Object.assign(shots, {
     6,
     2.8,
     -251,
-    "“Namaku tak muat di kalung itu.”",
+    "“My name won’t fit on that collar.”",
   ],
   sisterRoad: [
     -5,
@@ -287,7 +287,7 @@ Object.assign(shots, {
     0,
     3.5,
     68,
-    "Ratri melepas tanganmu. Untuk pertama kali, jam bergerak lagi.",
+    "Ratri lets go of your hand. For the first time, the clock ticks forward.",
   ],
   secondTicket: [
     0,
@@ -299,16 +299,16 @@ Object.assign(shots, {
     -3,
     1.7,
     -162,
-    "“Dik, terima kasih sudah menunggu di peron.”",
+    "“Thank you for waiting on the platform.”",
   ],
 });
 cuts.true = ["rewind", "sever", "sisterRoad", "empty"];
 
 const keeperCenter = { x: 6, z: -251 },
   keepers = [
-    { x: 6, z: -242, name: "Selatan" },
-    { x: -2, z: -256, name: "Barat" },
-    { x: 14, z: -256, name: "Timur" },
+    { x: 6, z: -242, name: "South" },
+    { x: -2, z: -256, name: "West" },
+    { x: 14, z: -256, name: "East" },
   ];
 let broadcast = null,
   tapeModel = null,
@@ -366,38 +366,38 @@ function chronicleObjective() {
   if (broadcast)
     return broadcast.armed
       ? [keeperCenter, "Operator"]
-      : [bossTarget(), "Cincin " + bossTarget().name];
+      : [bossTarget(), "Ring " + bossTarget().name];
   let id = a.pin;
   if (id === "field" && !subjectDone()) {
     const b = pens.get(a.subject);
     if (b === enclosure)
       return a.capture
-        ? [b.done ? b.rig?.root.position || b : b.mob, "Foto " + b.title]
+        ? [b.done ? b.rig?.root.position || b : b.mob, "Photo " + b.title]
         : [b, "Terminal"];
     return [
       { x: b.x - 5, z: b.z + (p.z > b.z ? 17 : -17) },
-      "Pintu " + names[b.id],
+      "Gate to " + names[b.id],
     ];
   }
   if (!Number.isInteger(id) || a.tapes.includes(id))
     id = a.targets.find((i) => !a.tapes.includes(i)) ?? 28;
   if (id === 28 && !a.tapes.includes(id)) {
-    if (!run.labKey && !run.labOpen) return [{ x: 35, z: -211 }, "Kunci lab"];
-    if (!run.labOpen) return [{ x: -31, z: -243 }, "Pintu lab"];
+    if (!run.labKey && !run.labOpen) return [{ x: 35, z: -211 }, "Lab key"];
+    if (!run.labOpen) return [{ x: -31, z: -243 }, "Lab entrance"];
   }
   if (!a.tapes.includes(id) && keeperTapes[id])
-    return [keeperTapes[id], "Kaset " + tapeNo(id)];
+    return [keeperTapes[id], "Tape " + tapeNo(id)];
   if (!hasPass || a.defeated) {
     run.pin = "main";
     return objective();
   }
-  return [keepers[0], "Lingkar timur lab"];
+  return [keepers[0], "Ring east of lab"];
 }
 function keeperPin(id) {
   run.archive.pin = id;
   run.pin = "story";
   resume();
-  notify("Melacak " + chronicleObjective()[1], 3);
+  notify("Tracking " + chronicleObjective()[1], 3);
 }
 
 function commissioned() {
@@ -410,38 +410,38 @@ function chronicleJournal() {
   const a = run.archive,
     back = () => journal(),
     countNow = a.targets.filter((i) => a.tapes.includes(i)).length;
-  const side = (a.capture ? "Potret " : "Isolasi ") + names[a.subject];
+  const side = (a.capture ? "Photograph " : "Isolate ") + names[a.subject];
   const plus = run.plus
-    ? "<p><b>Putaran kedua · halaman yang terbakar</b><br>Ratri, di kehidupan sebelumnya aku selalu memilih pintu selatan. Kali ini aku ingin tahu siapa yang tinggal untuk mematikan lampu.</p>"
+    ? "<p><b>Second loop · A scorched page</b><br>Ratri, in every life before this one, I chose the south gate. This time I want to know who stays behind to turn out the lights.</p>"
     : "";
   let text =
-    '<button id="archiveBack" style="float:right;padding:6px 10px;border:1px solid #a79875">← BUKU</button>' +
-    "<p><b>Penugasan · " +
+    '<button id="archiveBack" style="float:right;padding:6px 10px;border:1px solid #a79875">← BOOK</button>' +
+    "<p><b>Assignment · " +
     countNow +
-    "/3</b><br>Ambil kaset berlampu hijau kebiruan di tiga lokasi ini. Urutan bebas.<br>" +
+    "/3</b><br>Collect the tapes under teal lights at these three locations in any order.<br>" +
     commissioned() +
     "</p>" +
-    '<button id="trackFiles" class="line"><strong>◎ Lacak kesaksian</strong>' +
+    '<button id="trackFiles" class="line"><strong>◎ Track testimony</strong>' +
     (a.defeated
-      ? "Kembali ke pintu selatan."
+      ? "Return to the south gate."
       : !tuned()
-        ? "Cari tiga kaset yang ditandai segitiga di peta."
+        ? "Find the three tapes marked with triangles on the map."
         : !a.tapes.includes(28)
-          ? "Ambil kunci di rumah dinas, lalu kaset 29 di lab."
+          ? "Get the key from the Ranger House, then collect tape 29 in the lab."
           : !hasPass
-            ? "Ambil kartu Karantina untuk menyalakan pemutus."
-            : "Sentuh pemutus selatan di arena timur lab.") +
+            ? "Take the Quarantine card to power the breakers."
+            : "Touch the south breaker in the arena east of the lab.") +
     "</button>" +
     '<button id="trackSubject" class="line"><strong>' +
     (subjectDone() ? "✓ " : "○ ") +
     side +
-    "</strong>Tugas sampingan acak · " +
-    (subjectDone() ? "Selesai" : "Lacak habitat ini") +
+    "</strong>Random side assignment · " +
+    (subjectDone() ? "Complete" : "Track this habitat") +
     "</button>" +
     plus +
-    "<p><b>Arsip · " +
+    "<p><b>Archive · " +
     a.tapes.length +
-    "/30 dalam shift ini</b><br>Ketuk judul untuk melacak atau membaca. Tanda ◇ berarti transkrip tersimpan dari shift lain.</p>";
+    "/30 this shift</b><br>Select a title to track it or read the transcript. A ◇ marks a transcript saved from another shift.</p>";
   for (let t of keeperTapes) {
     let found = a.tapes.includes(t.id);
     text +=
@@ -457,7 +457,7 @@ function chronicleJournal() {
       (!found && saved.has("tapelog" + t.id) ? " ◇" : "") +
       "</button>";
   }
-  sheet("RADIO / 017", "Suara penjaga", text, [["KEMBALI", back]], back);
+  sheet("RADIO / 017", "Keeper voices", text, [["BACK", back]], back);
   $("archiveBack").onclick = back;
   $("trackFiles").onclick = () => keeperPin(null);
   $("trackSubject").onclick = () => keeperPin("field");
@@ -475,42 +475,42 @@ function tapeSheet(t, replay = false) {
   const back = replay ? chronicleJournal : resume;
   let a = run.archive,
     owned = a.tapes.includes(t.id);
-  const actions = [[replay ? "KEMBALI" : "LANJUTKAN", back]];
-  if (!owned) actions.push(["LACAK KASET", () => keeperPin(t.id)]);
+  const actions = [[replay ? "BACK" : "RESUME", back]];
+  if (!owned) actions.push(["TRACK TAPE", () => keeperPin(t.id)]);
   if (!replay)
     actions.push(
-      ["LACAK PENUGASAN", () => keeperPin(null)],
-      ["ARSIP", chronicleJournal],
+      ["TRACK ASSIGNMENT", () => keeperPin(null)],
+      ["ARCHIVE", chronicleJournal],
     );
   let plus = "";
   if (run.plus) {
     const echoes = [
-      "Terselip di kotak kaset, foto Ratri kecil di depan loket. Di belakangnya, tanggal kebakaran diganti dengan tanggal hari ini.",
-      "Ada suaramu setelah rekaman berakhir. Kau menyebut tiga nama penjaga yang akan hilang. Ketiganya masih bertugas.",
-      "Pernah ada putaran saat Ratri pulang. Di putaran itu tak seorang pun membawa pulang karcis kedua.",
-      "Di bawah label lama ada tulisan tanganmu. “Kalau kau lupa wajahku, tunggu sampai jam lewat pukul dua.”",
-      "Ratri menjawab dari sisi B. “Pagi ini aku menyiapkan satu piring saja. Lalu aku menangis. Mungkin begini rasanya sembuh.”",
+      "Tucked inside the case is a photo of young Ratri at the ticket booth. On the back, someone has replaced the date of the fire with today’s date.",
+      "After the recording ends, you hear your own voice naming three keepers who will go missing. All three are still on duty.",
+      "There was a loop where Ratri made it home. In that loop, no one brought back the second ticket.",
+      "Under the old label, in your handwriting, are the words “If you forget my face, wait until the clock passes two.”",
+      "Ratri answers on side B. “This morning I set the table for one. Then I cried. Maybe this is what getting better feels like.”",
     ];
     plus =
-      "<p><b>Sisi B · putaran kedua</b><br>" +
+      "<p><b>Side B · Second loop</b><br>" +
       echoes[Math.floor(t.id / 6)] +
       "</p>";
   }
   sheet(
-    "PITA " + tapeNo(t.id) + " / " + t.speaker,
+    "TAPE " + tapeNo(t.id) + " / " + t.speaker,
     t.title,
     (ratriClips["t" + t.id]?.text
       ? "<p>“" +
         ratriClips["t" + t.id].text +
-        "”</p><details open class='tapeLog'><summary>" +
-        (config.lang === "en" ? "Archive notes" : "Catatan arsip") +
+        "”</p><details class='tapeLog'><summary>" +
+        "Archive notes" +
         "</summary><p>" +
         t.text +
         "</p></details>"
       : "<p>“" + t.text + "”</p>") +
       plus +
       (a.targets.includes(t.id)
-        ? "<p>Bagian penugasan · " +
+        ? "<p>Part of your assignment · " +
           a.targets.filter((i) => a.tapes.includes(i)).length +
           "/3</p>"
         : ""),
@@ -569,7 +569,7 @@ function chronicleMap(c) {
 function chronicleAct() {
   if (!run?.archive || death || hidden || enclosure || inRide()) return false;
   if (broadcast) {
-    if (broadcast.armed) notify("Arahkan UV ke Operator saat mata memutih.", 2);
+    if (broadcast.armed) notify("Aim UV at the Operator when its eyes turn white.", 2);
     else if (distance(p, bossTarget()) < 3.4) {
       broadcast.wave = null;
       broadcast.armed = true;
@@ -577,10 +577,10 @@ function chronicleAct() {
       cool = 0;
       animateHand();
       effect(gateFX);
-      notify("Bidik tubuh Operator. Lepaskan UV saat matanya putih.", 3.2);
+      notify("Aim at the Operator’s body. Fire UV when its eyes turn white.", 3.2);
     } else
       notify(
-        "Dekati cincin emas di sisi " + bossTarget().name.toLowerCase() + ".",
+        "Approach the gold ring to the " + bossTarget().name.toLowerCase() + ".",
         2,
       );
     return true;
@@ -589,21 +589,21 @@ function chronicleAct() {
     if (!keeperReady()) {
       notify(
         !tuned()
-          ? "Cari tiga pita penugasan di Arsip."
+          ? "Find the three assigned tapes in the Archive."
           : !run.archive.tapes.includes(28)
-            ? "Bawa kesaksian Ratri dari lab."
-            : "Kartu Karantina dibutuhkan.",
+            ? "Bring Ratri’s testimony from the lab."
+            : "Quarantine card required.",
         4,
       );
       return true;
     }
     sheet(
-      "KARANTINA / SIARAN DARURAT",
+      "QUARANTINE / EMERGENCY BROADCAST",
       "Operator",
-      "<p>“Spesimen 017, kembalilah ke tempat tidur.” Pada layar, kau melihat rekaman dirimu sendiri saat pertama kali membuka mata.</p><p>Putus tiga sambungan. Hindari lingkaran merah. Masuk ke cincin emas, tekan AKSI lalu bidik makhluk di tengah. Saat matanya putih, tembak UV. Keluar dari arena untuk membatalkan.</p>",
+      "<p>“Specimen 017, get back into bed.” On the screen, you see footage of yourself opening your eyes for the first time.</p><p>Cut three connections. Dodge the red circles. Step into the gold ring, press ACT and aim at the creature in the center. Fire UV when its eyes turn white. Leave the arena to cancel.</p>",
       [
-        ["PUTUS SIARAN", beginBroadcast],
-        ["KEMBALI", resume],
+        ["CUT BROADCAST", beginBroadcast],
+        ["BACK", resume],
       ],
     );
     return true;
@@ -635,27 +635,27 @@ function beginBroadcast() {
   grace = 10;
   logCreature(
     "Operator",
-    "Pengawas siaran Kalang. Hindari gema merah dan nyalakan pemutus emas. Tembak UV saat matanya putih.",
+    "Kalang’s broadcast supervisor. Dodge the red echoes and activate the gold breakers. Fire UV when its eyes turn white.",
   );
   yaw = Math.atan2(p.x - keeperCenter.x, p.z - keeperCenter.z);
   pitch = 0.09;
   resume();
-  notify("Masuki cincin emas. Hindari lingkaran merah.", 3);
+  notify("Step into the gold ring. Avoid the red circles.", 3);
   sfx("giant", 0.41, 0.82);
 }
 function bossUV() {
   const b = broadcast;
   if (!b) return false;
   if (!b.armed) {
-    notify("Aktifkan pemutus emas terlebih dahulu.", 2);
+    notify("Activate the gold breaker first.", 2);
     return true;
   }
   if (b.elapsed < 1) {
-    notify("Tunggu mata putih.", 1);
+    notify("Wait for its eyes to turn white.", 1);
     return true;
   }
   if (!(facing(keeperCenter) >= 0.83) || Math.abs(pitch) > 0.89) {
-    notify("Bidik Operator di tengah!", 1);
+    notify("Aim at the Operator in the center!", 1);
     return true;
   }
   animateHand();
@@ -677,8 +677,8 @@ function bossUV() {
     grace = 13;
     run.pin = "main";
     saveShift(true);
-    notify("Siaran putus. Di gerbang selatan, pilih Putus putaran 017.", 7);
-  } else notify("Putus " + b.stage + "/3. Cari pemutus berikutnya.", 3);
+    notify("Broadcast cut. Choose Break loop 017 at the south gate.", 7);
+  } else notify("Connections cut · " + b.stage + "/3. Find the next breaker.", 3);
   return true;
 }
 function operatorFight(dt) {
@@ -687,39 +687,39 @@ function operatorFight(dt) {
     broadcast = null;
     grace = 8;
     cool = 0;
-    notify("Kau meninggalkan arena. Sentuh pemutus untuk mengulang.", 4);
+    notify("You left the arena. Touch a breaker to try again.", 4);
     return;
   }
   grace = Math.max(3, grace);
   dogTimer = ambush = 0;
   let target = bossTarget(),
     d = distance(p, target),
-    action = mobile ? "AKSI" : "[ E ]";
+    action = mobile ? "ACT" : "[ E ]";
   if (b.armed) {
     b.elapsed += dt;
     const limit = run.nightmare ? 4.5 : 6;
     $("hint").textContent =
       b.elapsed < 1
-        ? "BIDIK OPERATOR"
+        ? "AIM AT THE OPERATOR"
         : bearing(keeperCenter) +
-          " TEMBAK UV · " +
+          " FIRE UV · " +
           Math.max(0, Math.ceil(limit - b.elapsed)) +
-          " dtk";
+          " sec";
     if (b.elapsed > limit) {
       b.armed = false;
       b.elapsed = 0;
       b.wait = 1.6;
       b.faults++;
-      hurt(18, "Sambungan pulih");
+      hurt(18, "Connection restored");
     }
     return;
   }
   if (d < 3.4)
-    $("hint").textContent = action + " PUTUS SAMBUNGAN " + (b.stage + 1) + "/3";
+    $("hint").textContent = action + " CUT CONNECTION " + (b.stage + 1) + "/3";
   else
     $("hint").textContent =
       bearing(target) +
-      " PEMUTUS " +
+      " BREAKER " +
       target.name.toUpperCase() +
       " · " +
       Math.ceil(d) +
@@ -727,11 +727,11 @@ function operatorFight(dt) {
   if (b.wave) {
     b.wave.elapsed += dt;
     if (distance(p, b.wave) < b.wave.r)
-      $("hint").textContent = "KELUAR DARI LINGKARAN MERAH";
+      $("hint").textContent = "LEAVE THE RED CIRCLE";
     if (b.wave.elapsed > b.wave.span) {
       if (distance(p, b.wave) < b.wave.r) {
         b.faults++;
-        hurt(20, "Gema Operator");
+        hurt(20, "Operator’s echo");
       }
       sfx("lock", 0.38, 0.77);
       b.wave = null;
@@ -762,12 +762,12 @@ function chronicleTick(dt) {
   if (run.rescue && run.pump) earn("rescuegrid");
   if (hidden && hideTime >= 6) earn("quietstep");
   if (hidden || inRide() || enclosure) return;
-  const action = mobile ? "AKSI" : "[ E ]";
+  const action = mobile ? "ACT" : "[ E ]";
   if (!run.archive.defeated && near(keepers, 3.4))
-    $("hint").textContent = action + " PEMUTUS SIARAN";
+    $("hint").textContent = action + " BROADCAST BREAKER";
   const t = near(keeperTapes, 2.55);
   if (t && !run.archive.tapes.includes(t.id) && (t.id !== 28 || run.labOpen))
-    $("hint").textContent = action + " AMBIL KASET " + tapeNo(t.id);
+    $("hint").textContent = action + " TAKE TAPE " + tapeNo(t.id);
 }
 
 function makeCassette() {

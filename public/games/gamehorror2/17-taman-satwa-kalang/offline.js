@@ -1,5 +1,5 @@
 "use strict";
-const key = "kalang-17-v10";
+const key = "kalang-17-v11";
 const portable = "portable/Kalang.html";
 const assets = ["kalang.webmanifest", "kalang-192.png", "kalang-512.png"];
 const pages = new Set(["", "index.html", portable, "portable/Kalang"]);
@@ -46,3 +46,4 @@ self.addEventListener("fetch", (event) => {
   if ((r.mode === "navigate" && pages.has(path)) || assets.includes(path))
     event.respondWith(serve(r, path));
 });
+

@@ -1,5 +1,5 @@
 "use strict";
-const hunterNames = ["Si Tanduk", "Si Perayap", "Ibu Kabut"];
+const hunterNames = ["The Horned One", "The Crawler", "Mother Mist"];
 let species = 0,
   deck = [],
   nextEvent = 0,
@@ -175,7 +175,7 @@ function pursue(dt, sprint) {
     if (sprint && charge <= 0 && distance(hunter, p) < 24 && clear(p, hunter)) {
       charge = 5;
       cue(3, 1.12);
-      notify("Si Perayap mendengar langkahmu!", 1.6);
+      notify("The Crawler heard your footsteps!", 1.6);
     }
     return charge > 3.65 ? 9.3 : 3.47;
   }
@@ -278,8 +278,8 @@ function dogEvent(dt, dist) {
       dogTimer = 0;
       fright(9, 0.79);
       stamina = Math.max(0, stamina - 22);
-      hurt(18, "Gigitan Anjing Hitam");
-      notify("Anjing hitam! Napasmu terkuras.", 2);
+      hurt(18, "Black Dog Bite");
+      notify("Black dog! You’re losing your breath.", 2);
       return;
     }
     let v = (dt * 9.4) / d;
@@ -308,7 +308,7 @@ function dogEvent(dt, dist) {
     dogNext = time + 35 + Math.random() * 20;
     nextEvent = Math.max(nextEvent, time + 9);
     cue(5, 1.27);
-    notify("Anjing hitam mendekat. Sorot dengan UV!", 2);
+    notify("Black dog approaching. Shine UV on it!", 2);
     return;
   }
   dogNext = time + 2;
@@ -335,7 +335,7 @@ function watchDoor(dt) {
     if (facing(lurker.position) < 0.45) return;
     doorway.seen = true;
     ambience.sound("bisik", 0.52, lurker.position, 0.71);
-    notify("Ada yang menunggu di pintu. Sorot UV atau putar balik.", 2.3);
+    notify("Something is waiting at the door. Use UV or turn back.", 2.3);
   }
   doorway.age += dt;
   const a = lurker.position,

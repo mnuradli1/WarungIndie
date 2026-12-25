@@ -243,7 +243,7 @@ function vehicle(root, x, z, bus, turn, fire) {
       for (let j = 0; j < 8; j++) box(p, col, a * w * 0.46, 2, (j - 3.5) * 1.3 - 0.11, 0.07, 1.8, 0.13);
     if (bus) box(p, 0xcfe3e5, a * w * 0.5, 1.21, 0, 0.02, 0.24, d * 0.98);
   }
-  if (bus) sign(p, "KORIDOR 1  •  KOTA", 0, 2.56, d * 0.473, 2.32, 0.51, "#0d1518", "#ffb353");
+  if (bus) sign(p, "ROUTE 1  •  KOTA", 0, 2.56, d * 0.473, 2.32, 0.51, "#0d1518", "#ffb353");
   if (fire) {
     const offset = bus ? 3.77 : 1.83;
     blazes.push({ x: x + (turn ? offset : 0), y: bus ? 2.93 : 1.56, z: z + (turn ? 0 : offset) });
@@ -706,7 +706,7 @@ function landmarks() {
       box(p, "!#55d7b5", 120 + s * 3.5, 7.43, z, 0.14, 0.09, 16);
     }
   }
-  sign(p, "STASIUN GAMBIR", 120, 6.3, 6, 7.7, 1.8, "#124237");
+  sign(p, "GAMBIR STATION", 120, 6.3, 6, 7.7, 1.8, "#124237");
   batch(p);
   p = group(scene);
   zones.push({ root: p, x: -80, z: -80, r: 17 });

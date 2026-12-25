@@ -13,48 +13,48 @@ function effect(a) {
   play(a);
 }
 const badges = {
-  first: ["Pemutus rantai", "Isolasi satu habitat"],
-  archive: ["Saksi mata", "Temukan Arsip 017 di Klinik"],
-  photo: ["Tiga wajah", "Potret tiga jenis mutan"],
-  radio: ["Gelombang pendek", "Sambungkan radio Ratri"],
-  rescue: ["Darah daging", "Kenali kakakmu di Depo"],
-  pump: ["Air jernih", "Bilas pipa pembius"],
-  phone: ["Nomor mati", "Jawab telepon di ujung rel"],
-  full: ["Kepala penjaga", "Amankan 15 habitat"],
-  clean: ["Satu nyawa", "Tamat tanpa tertangkap"],
-  all: ["Penutup shift", "Temukan lima akhir utama"],
-  negative: ["Kamar gelap", "Potret tiga saksi dari saluran 18"],
+  first: ["Chain Breaker", "Isolate one habitat"],
+  archive: ["Eyewitness", "Find Archive 017 in the Clinic"],
+  photo: ["Three Faces", "Photograph three mutant species"],
+  radio: ["Shortwave", "Make radio contact with Ratri"],
+  rescue: ["Flesh and Blood", "Recognize your sister at the Depot"],
+  pump: ["Clean Water", "Flush the sedative pipes"],
+  phone: ["Dead Line", "Answer the phone at the end of the tracks"],
+  full: ["Head Keeper", "Secure all 15 habitats"],
+  clean: ["One Life", "Finish without getting caught"],
+  all: ["End of Shift", "Discover the five main endings"],
+  negative: ["Darkroom", "Photograph all three witnesses on Channel 18"],
 };
 const endings = {
   escape: [
-    "Kau keluar",
-    "Buka gerbang sendiri",
-    "Di buku piket, namamu tercatat di kolom satwa yang lepas. Dari bagasi terdengar tiga ketukan.",
+    "You Made It Out",
+    "Open the gate alone",
+    "In the shift log, your name appears under Escaped Animals. Three knocks come from the trunk.",
   ],
   proof: [
-    "Siaran terakhir",
-    "Serahkan Arsip 017",
-    "Kau membawa daftar korban ke kantor polisi. Saat petugas membacanya, telepon berdering. Suaramu sendiri meminta laporan dicabut.",
+    "Last Broadcast",
+    "Hand over Archive 017",
+    "You take the list of victims to the police station. As the officer reads it, the phone rings. Your own voice asks to withdraw the report.",
   ],
   sister: [
-    "Dua tiket",
-    "Bawa Ratri naik kereta",
-    "Ratri tertidur di bahumu. Di kaca jendela, bayangannya tetap berdiri di peron. Ia melambai sampai rel menikung.",
+    "Two Tickets",
+    "Take the train with Ratri",
+    "Ratri falls asleep on your shoulder. In the window, her reflection is still standing on the platform. She waves until the tracks bend out of sight.",
   ],
   heal: [
-    "Kalang pulih",
-    "Lepaskan semua isolasi",
-    "Lima belas terminal padam bersamaan. Para penjaga berjalan ke luar kandang. Tak seorang pun mengingat siapa yang menyalakan pompa.",
+    "Kalang Recovers",
+    "Lift all isolation orders",
+    "Fifteen terminals go dark at once. The keepers walk out of the enclosures. No one remembers who started the pump.",
   ],
   dawn: [
-    "Nama yang kembali",
-    "Kirim penawar lewat pipa",
-    "Ratri membacakan nama para korban lewat radio. Satu per satu mereka menjawab dengan suara manusia. Kali ini buku piket ditutup tanpa nama yang hilang.",
+    "Names Restored",
+    "Send the antidote through the pipes",
+    "Ratri reads the victims’ names over the radio. One by one, they answer in human voices. This time, when the shift log closes, every name is accounted for.",
   ],
   relay: [
-    "Shift kedelapan belas",
-    "Gantikan penjaga telepon",
-    "Di balik kaca bilik, taman kembali utuh. Ratri, masih berusia sembilan tahun, menunjuk telepon yang berdering. Di ujung sana, kau mendengar dirimu sendiri meminta tolong.",
+    "The Eighteenth Shift",
+    "Take over phone duty",
+    "Through the glass of the phone booth, the park is whole again. Ratri, still nine years old, points at the ringing phone. On the other end, you hear yourself begging for help.",
   ],
 };
 let saved = new Set(),
@@ -107,9 +107,9 @@ function closest(list) {
 }
 function objective() {
   if (run.pin === "silver" && !bossActive())
-    return [closest(silverSites), "Cermin 017"];
+    return [closest(silverSites), "Mirror 017"];
   if (run.pin === "trace9" && run.dispatch?.cache && !bossActive())
-    return [run.dispatch.cache, "Tas lama"];
+    return [run.dispatch.cache, "Old bag"];
   if (run.pin === "signal" && !bossActive()) return signalGoal();
   const g = campaignGoal();
   if (g) return g;
@@ -121,29 +121,29 @@ function objective() {
     if (enclosure === b) return [b, "Terminal"];
     return [
       { x: b.x - 5, z: b.z + (p.z > b.z ? 17 : -17) },
-      "Pintu " + names[b.id],
+      "Gate to " + names[b.id],
     ];
   }
   if (bossActive() || run.pin === "story") return chronicleObjective();
   if (run.pin === "tape") {
     const a = nextTape();
-    if (a) return [a, "Pita"];
+    if (a) return [a, "Tape"];
   }
   if (run.pin === "crate") {
     const a = closest(crates.filter((x) => !run.crates.includes(x.id)));
-    if (a) return [a, "Peti"];
+    if (a) return [a, "Crate"];
   }
   switch (run.pin) {
     case "echo":
       if (!run.loop) {
         if (!run.phone || run.traces.length === 3)
-          return [northSites[3], "Telepon"];
+          return [northSites[3], "Phone"];
         let w = nextWitness();
         return [w, w.label];
       }
       break;
     case "archive":
-      if (!evidence) return [surgery, "Arsip klinik"];
+      if (!evidence) return [surgery, "Clinic archive"];
       break;
     case "radio":
       if (run.photos.size < 3) {
@@ -154,16 +154,16 @@ function objective() {
         if (enclosure === b)
           return [
             b.done ? b.rig?.root.position || b : b.mob,
-            "Foto " + b.title,
+            "Photo " + b.title,
           ];
         return pen(b);
       }
       if (!run.radio) return [northSites[0], "Radio"];
-      if (!run.rescue) return [northSites[1], "Depo"];
+      if (!run.rescue) return [northSites[1], "Depot"];
       break;
     case "pump":
-      if (!evidence) return [surgery, "Arsip klinik"];
-      if (!run.pump) return [northSites[2], "Pompa"];
+      if (!evidence) return [surgery, "Clinic archive"];
+      if (!run.pump) return [northSites[2], "Pump"];
       break;
     case "full":
       if (remaining.length) return pen(closest(remaining));
@@ -175,37 +175,31 @@ function objective() {
     const restored = campaignGoal();
     if (restored) return restored;
   }
-  if (hasPass) return [exit, "Gerbang"];
-  if (count() === 6) return [keyDesk, "Kartu"];
+  if (hasPass) return [exit, "Gate"];
+  if (count() === 6) return [keyDesk, "Keycard"];
   if (expedition)
     return pen(enclosure && !enclosure.done ? enclosure : guidedPen(remaining));
-  return [closest(relays.filter((r) => !r.done)), "Relai"];
+  return [closest(relays.filter((r) => !r.done)), "Relay"];
 }
 const logbook = {
-  1: "“Dik, aku sudah mengunci pintunya. Kalau jerujinya bergetar, berarti ada yang ikut keluar.”",
-  3: "“Dulu kita main petak umpet di sini. Aku masih ingat bunyi langkahmu. Yang itu beda.”",
-  5: "“Dengar dua ketukan itu? Dulu cuma aku yang tahu kodenya. Sekarang semua kandang menjawab.”",
-  2: "“Dik, ingat rusa yang kita rawat dulu? Sekarang dia bersiul persis seperti Ayah.”",
-  4: "“Kalau aku berubah, cari prosedur pembilasan di Klinik. Pipa itu menghubungkan semua kandang.”",
-  6: "Pintu Karantina terbuka. Kartu keluar tertinggal di meja. Masuk dari utara atau selatan.",
+  1: "“I locked the gate myself. If those bars are still shaking, something got out with you.”",
+  3: "“We used to play hide and seek here. I'd know your footsteps anywhere. Those weren't yours.”",
+  5: "“Hear those two knocks? That was our secret. Now every cage answers.”",
+  2: "“Remember that deer we raised? He can whistle now. Sounds just like Dad.”",
+  4: "“If I start to change, find the flushing instructions at the clinic. Those pipes run to every enclosure.”",
+  6: "“Quarantine's open. The exit card's on the desk. You can get in from the north or the south.”",
 };
 for (const n in logbook) {
   const message = ratriClips["r" + n]?.text;
-  if (message)
-    logbook[n] =
-      "“" +
-      message +
-      "”" +
-      (n === "6" ? " · Karantina terbuka dari utara dan selatan." : "");
+  if (message) logbook[n] = "“" + message + "”";
 }
-const warningLine =
-  "Dik… jangan menoleh. Kalau kamu bisa dengar suaraku dari belakang, itu bukan aku.";
+const warningLine = ratriClips.warning.text;
 function replayRatri(key) {
   return config.voice && !muted && ratriClips[key]
     ? '<button class="cassette" data-ratri="' +
         key +
         '">◉ RATRI · ' +
-        (config.lang === "en" ? "REPLAY" : "PUTAR ULANG") +
+        "REPLAY" +
         "</button>"
     : "";
 }
@@ -217,16 +211,16 @@ function storyTick(dt, dist) {
       effect(radioFX);
       ambience.transmission(milestone);
       ambience.speak("r" + milestone, true);
-      notify("Radio • " + logbook[milestone], 9);
+      notify("Radio • " + logbook[milestone], Math.max(9, (ratriClips["r" + milestone]?.length || 0) + 0.5));
     }
   }
   if (completed) earn("first");
   if (completed === 15) earn("full");
-  if (p.z < -108) $("zone").textContent = "SEKTOR UTARA";
+  if (p.z < -108) $("zone").textContent = "NORTH SECTOR";
   let site = near(northSites, 3.6);
   if (site)
     $("hint").textContent =
-      (mobile ? "AKSI" : "[ E ]") + " " + site.name.toUpperCase();
+      (mobile ? "ACT" : "[ E ]") + " " + site.name.toUpperCase();
   let danger =
     !hidden &&
     ((dist < 15 && stun <= 0) ||
@@ -300,8 +294,8 @@ function photograph() {
   }
   let b = enclosure;
   if (!b || !b.rig || !b.rig.root.visible)
-    return notify("Masuk ke kandang lalu arahkan titik tengah ke mutan.");
-  if (run.photos.has(b.id)) return notify("Sudah dipotret. Cari spesies lain.");
+    return notify("Enter the enclosure and center the dot on the mutant.");
+  if (run.photos.has(b.id)) return notify("Already photographed. Find another species.");
   const pos = b.rig.root.position;
   let center = new T.Vector3(pos.x, pos.y + 1.3, pos.z).project(cam);
   if (
@@ -311,7 +305,7 @@ function photograph() {
     Math.abs(center.x) > 0.7 ||
     Math.abs(center.y) > 0.82
   )
-    return notify("Dekati mutan sampai 16 m dan bidik tubuhnya.");
+    return notify("Get within 16 m and aim at the mutant’s body.");
   let c = document.createElement("canvas"),
     src = renderer.domElement;
   c.width = Math.round(280 * Math.min(1, src.width / src.height));
@@ -339,8 +333,8 @@ function photograph() {
   notify(
     b.title +
       " · " +
-      (digit ? "Angka di kalungnya  " + digit : "Foto tersimpan.") +
-      "  Buka Buku → Catatan.",
+      (digit ? "Collar digit  " + digit : "Photo saved.") +
+      "  Open Book → Notes.",
   );
   if (run.photos.size === 3) earn("photo");
 }
@@ -361,21 +355,16 @@ function missionFloor(point) {
 }
 function missionReadout() {
   const [goal, label] = objective();
-  const en = config.lang === "en";
   const pinned = !bossActive() && !["main", "route"].includes(run.pin);
   const floor = missionFloor(goal);
   const sector = (
-    en ? ["Park", "North", "All", "East"] : ["Taman", "Utara", "Semua", "Timur"]
+    ["Park", "North", "All", "East"]
   )[floor];
   const type = bossActive()
     ? "Operator"
     : pinned
-      ? en
-        ? "Tracked"
-        : "Pilihan"
-      : en
-        ? "Main"
-        : "Utama";
+      ? "Tracked"
+      : "Main";
   return {
     goal,
     floor,
@@ -386,7 +375,6 @@ function missionReadout() {
   };
 }
 function missionMap(c, floor) {
-  const en = config.lang === "en";
   const current = missionReadout();
   const { goal, sector, action, title, pinned } = current;
   const legend = $("map").nextElementSibling;
@@ -405,16 +393,14 @@ function missionMap(c, floor) {
     "</b><br>" +
     action +
     "<br>" +
-    (en
-      ? "▲ You · ○ Goal · ■ Terminal · + Crate<br>Blue locker · Gold tape · Green safe"
-      : "▲ Kamu · ○ Tujuan · ■ Terminal · + Peti<br>Biru loker · Emas kaset · Hijau aman");
+    ("▲ You · ○ Goal · ■ Terminal · + Crate<br>Blue locker · Gold tape · Green safe");
   const buttons = $("card").querySelectorAll("button");
   const target = buttons[current.floor + 1];
   target.textContent = "◎ " + target.textContent;
   target.style.color = "#ffcf90";
   if (pinned) {
     const reset = document.createElement("button");
-    reset.textContent = en ? "MAIN" : "UTAMA";
+    reset.textContent = "MAIN";
     reset.onclick = () => {
       run.pin = "main";
       atlas(missionFloor(objective()[0]));
@@ -458,7 +444,7 @@ function journal(tab = 0, homeOnly = false) {
   let html = homeOnly
     ? ""
     : "<nav>" +
-      ["Misi", "Catatan", "Prestasi", "Arsip", "Satwa"]
+      ["Missions", "Notes", "Achievements", "Archive", "Wildlife"]
         .map(
           (s, i) =>
             '<button class="' +
@@ -484,7 +470,6 @@ function journal(tab = 0, homeOnly = false) {
     );
   }
   if (tab === 0) {
-    const en = config.lang === "en";
     const current = missionReadout();
     const q = run.route;
     const story = q?.mode === "campaign";
@@ -493,9 +478,7 @@ function journal(tab = 0, homeOnly = false) {
       ? chapterLabel(q.chapter) + " · " + chapters[q.chapter][1]
       : targetMode
         ? modeName(q.mode)
-        : en
-          ? "Escape Kalang"
-          : "Keluar dari Kalang";
+        : "Escape Kalang";
     const routeTask = story
       ? chapters[q.chapter][2]
       : targetMode && q.targets.some((id) => !pens.get(id).done)
@@ -509,7 +492,7 @@ function journal(tab = 0, homeOnly = false) {
       "</b><br>" +
       current.action +
       '</p><button id="focusMission" class="cassette" style="display:inline-block">◎ ' +
-      (en ? "MAP" : "PETA") +
+      "MAP" +
       " · " +
       current.sector.toUpperCase() +
       "</button>";
@@ -517,7 +500,7 @@ function journal(tab = 0, homeOnly = false) {
       const steps = campaignSteps();
       html +=
         '<button id="focusChapter" class="cassette" style="display:inline-block">' +
-        (en ? "CHAPTER" : "BAB") +
+        "CHAPTER" +
         " · " +
         steps.filter((s) => s.done).length +
         "/" +
@@ -527,130 +510,122 @@ function journal(tab = 0, homeOnly = false) {
     if (bossActive())
       html +=
         "<p>" +
-        (en
-          ? "Finish the encounter to change missions."
-          : "Selesaikan pertarungan untuk mengganti misi.") +
+        ("Finish the encounter to change missions.") +
         "</p>";
     else {
       html += item(
         "main",
         (current.pinned
-          ? en
-            ? "Resume main · "
-            : "Lacak lagi · "
-          : en
-            ? "Main · "
-            : "Utama · ") + routeName,
+          ? "Resume main · "
+          : "Main · ") + routeName,
         routeTask ||
           (hasPass
-            ? "Gunakan kartu di gerbang selatan. Pilih akhir di sana."
+            ? "Use the card at the south gate to choose an ending."
             : count() === 6
-              ? "Masuk Karantina dari utara atau selatan. Ambil kartu di tengah."
+              ? "Enter Quarantine from the north or south. Take the card in the center."
               : count() +
                 "/6 · " +
                 (expedition
-                  ? "Masuki pintu hijau dan pecahkan terminal kuning di enam kandang bebas."
-                  : "Nyalakan enam relai merah.") +
-                " Ambil kartu di Karantina, lalu ke selatan."),
+                  ? "Go through the green gates and solve the yellow terminals in any six enclosures."
+                  : "Activate six red relays.") +
+                " Take the card from Quarantine, then head south."),
       );
       html +=
         "<p>" +
-        (en
-          ? "Optional missions · Select one to track it."
-          : "Misi pilihan · Ketuk untuk mengganti penunjuk.") +
+        ("Optional missions · Select one to track it.") +
         "</p>";
       html += item(
         "story",
-        "Arsip 017 / Menembus lab",
+        "Archive 017 / Inside the Lab",
         run.archive.targets.filter((i) => run.archive.tapes.includes(i))
           .length +
-          "/3 · Cari kaset bertanda emas. Buka Arsip untuk daftar lokasi.",
+          "/3 · Look for tapes marked in gold. Open the Archive for locations.",
         chronicleExit(),
       );
       html += item(
         "archive",
-        "Saksi mata",
-        "Susuri lorong Klinik dari timur atau barat. Ambil arsip di tengah.",
+        "Eyewitness",
+        "Enter the Clinic corridor from the east or west. Take the file in the center.",
         evidence,
       );
       html += item(
         "radio",
-        "Cari Ratri",
+        "Find Ratri",
         run.radio
-          ? "Amati tiga sosok di Depo. Ikuti pesan Ratri di Catatan."
+          ? "Watch the three figures at the Depot. Read Ratri’s message in Notes."
           : run.photos.size >= 3
-            ? "Bawa tiga angka kalung ke Radio di barat laut."
+            ? "Take the three collar digits to the Radio in the northwest."
             : run.photos.size +
-              "/3 · FOTO (F) mutan berbeda dari dalam kandang, maksimal 16 m. UV bisa membantu. Bawa kodenya ke Radio.",
+              "/3 · Use PHOTO (F) inside enclosures to capture different mutants within 16 m. UV can help. Take the code to the Radio.",
         run.rescue,
       );
       html += item(
         "pump",
-        "Penawar",
-        "Bawa arsip ke Pompa timur laut dan bilas jalur obat.",
+        "Antidote",
+        "Take the file to the Pump in the northeast and flush the drug line.",
         run.pump,
       );
       html += item(
         "full",
-        "Isolasi total",
+        "Total Isolation",
         completed +
-          "/15 · Selesaikan seluruh terminal. Gabungkan dengan penyelamatan Ratri dan penawar untuk membuka pilihan akhir.",
+          "/15 · Solve every terminal. Rescue Ratri and prepare the antidote to unlock an ending.",
         completed === 15,
       );
       html += item(
         "east",
-        "Sektor Timur",
-        "Lewati pagar timur di jalur utara. Pecahkan tugas di sepuluh lokasi.",
+        "East Sector",
+        "Cross the east fence on the northern trail. Complete tasks at ten sites.",
         run.frontier?.done?.length === 10,
       );
       if (run.phone || run.rescue)
         html += item(
           "echo",
-          "Saluran 18",
+          "Channel 18",
           run.phone
             ? run.traces.length === 3
-              ? "Kembali ke bilik telepon dan sambungkan rekaman."
+              ? "Return to the phone booth and connect the recordings."
               : run.traces.length +
-                "/3 · Bidik saksi dari 2–15 m. Ikuti petunjuk fokus lalu tekan FOTO."
-            : "Baca tiket Ratri. Cari bilik di ujung barat rel.",
+                "/3 · Aim at witnesses from 2–15 m away. Follow the focus prompts and press PHOTO."
+            : "Read Ratri’s ticket. Find the booth at the west end of the tracks.",
           run.loop,
         );
     }
   } else if (tab === 1) {
     html +=
-      "<p><b>01.56 · Pesan suara</b><br>“Dik, ini Ratri. Mereka menukar kartu nama kita dengan nomor kalung. Foto tiga kalung. Putar radio sesuai urutan fotomu.”</p>";
+      "<p><b>01.56 · Voicemail</b><br>“It’s Ratri. They replaced our name tags with numbered collars. Photograph three collars. Tune the radio in the order you took the photos.”</p>";
     if (run.ratriWarning)
       html +=
         "<p><b>Ratri</b><br>“" + warningLine + "”</p>" + replayRatri("warning");
     for (let [num, line] of Object.entries(logbook))
       if (count() >= Number(num))
         html +=
-          "<p><b>Relai 0" +
+          "<p><b>Relay 0" +
           num +
-          " / Transmisi</b><br>" +
+          " / Transmission</b><br>" +
           line +
           "</p>" +
           replayRatri("r" + num);
     if (evidence)
       html +=
-        "<p><b>02.00 · Prosedur 017</b><br>Subjek malam ini adalah petugas shift terakhir. Kabut pembius dialirkan lewat pipa minum. Untuk membilas, tutup sumber obat sebelum membuka air. Buka pembuangan paling akhir.</p>";
+        "<p><b>02.00 · Procedure 017</b><br>Tonight’s subjects are the staff from the last shift. Sedative mist is delivered through the drinking water pipes. To flush the pipes, shut off the drug supply before turning on the water. Open the drain last.</p>";
     if (run.radio)
       html +=
-        "<p><b>02.07 · Radio</b><br>“Aku di peron. Tiruan kita cuma bisa menggeleng. Aku akan mengangguk.”</p>";
+        "<p><b>02.07 · Radio</b><br>“I’m on the platform. Our doubles can only shake their heads. I’ll nod.”</p>";
     if (run.pump)
       html +=
-        "<p><b>Log pompa</b><br>Tekanan stabil. Saat kelima belas katup isolasi tertutup, Ratri bisa mengalirkan penawar dari peron.</p>";
+        "<p><b>Pump log</b><br>Pressure steady. Once all fifteen isolation valves are closed, Ratri can release the antidote from the platform.</p>";
     if (run.rescue)
       html +=
-        "<p><b>Tiket Ratri</b><br>Di baliknya tertulis “Cari bilik merah di ujung barat rel. Kalau aku yang mengangkat, jangan sebut namaku.”</p>";
+        "<p><b>Ratri’s ticket</b><br>On the back it says, “Find the red booth at the west end of the tracks. If I answer, don’t say my name.”</p>";
     if (run.phone)
       html +=
-        "<p><b>02.00 · Panggilan dari besok</b><br>“Ini penjaga nomor 18. Potret tiga saksi sebelum mereka lupa wajahmu.”</p>";
+        "<p><b>02.00 · A call from tomorrow</b><br>“This is Keeper 18. Photograph the three witnesses before they forget your face.”</p>";
     html +=
       run.traces
         .map(
           (i) =>
-            "<p><b>Negatif 0" +
+            "<p><b>Negative 0" +
             (i + 1) +
             " · " +
             witnesses[i].label +
@@ -680,41 +655,41 @@ function journal(tab = 0, homeOnly = false) {
       Object.keys(badges).filter((k) => saved.has(k)).length +
       " / " +
       Object.keys(badges).length +
-      " prestasi · " +
+      " achievements · " +
       Object.keys(endings).filter((k) => saved.has(k)).length +
       " / " +
       Object.keys(endings).length +
-      " akhir<br>" +
+      " endings<br>" +
       (persist
-        ? "Tersimpan di browser ini."
-        : "Hanya tersedia selama halaman terbuka.") +
+        ? "Saved in this browser."
+        : "Available only while this page stays open.") +
       "</p>";
     for (let [k, [title, tip]] of Object.entries({ ...endings, ...badges }))
       html +=
         '<div class="line"><strong>' +
         (saved.has(k) ? "✦ " : "○ ") +
-        (endings[k] && !saved.has(k) ? "Akhir tersembunyi" : title) +
+        (endings[k] && !saved.has(k) ? "Hidden ending" : title) +
         "</strong>" +
         tip +
         "</div>";
   }
   sheet(
-    "DIVISI 17",
-    homeOnly ? "Prestasi" : "Buku piket",
+    "DIVISION 17",
+    homeOnly ? "Achievements" : "Shift log",
     html,
     homeOnly
-      ? [["KEMBALI", back]]
+      ? [["BACK", back]]
       : [
           ...(tab === 0
             ? [
                 ["RADIO 03", dispatchBook],
-                ["7 POS PANTAU", () => wingsMenu()],
+                ["7 LOOKOUTS", () => wingsMenu()],
               ]
             : []),
           ...(tab === 0 && run.route?.mode === "campaign"
             ? []
-            : [["BAB", campaignJournal]]),
-          ["KEMBALI", back],
+            : [["CHAPTERS", campaignJournal]]),
+          ["BACK", back],
         ],
     back,
   );
@@ -753,7 +728,7 @@ function storyAct() {
   if (!s) return false;
   if (s.id === "phone") {
     if (run.loop) {
-      notify("Tak ada nada sambung lagi. Bawa rekaman ke gerbang.");
+      notify("The line is dead. Take the recording to the gate.");
       return true;
     }
     if (run.traces.length === 3) {
@@ -766,31 +741,31 @@ function storyAct() {
     effect(radioFX);
     fright(2, 0.55);
     notify(
-      "“Ini penjaga nomor 18. Potret tiga saksi sebelum mereka lupa wajahmu.”  •  Misi baru di Buku",
+      "“This is Keeper 18. Photograph the three witnesses before they forget your face.”  •  New mission in Book",
       6,
     );
   } else if (s.id === "radio") {
-    if (run.radio) notify("Ratri menunggu di Depo. Cari yang mengangguk.");
+    if (run.radio) notify("Ratri is waiting at the Depot. Find the one who nods.");
     else if (run.photos.size < 3)
-      notify("Sinyal putus. Foto tiga mutan berbeda di dalam kandang.");
+      notify("Signal lost. Photograph three different mutants from inside their enclosures.");
     else codePanel(false);
   } else if (s.id === "pump") {
-    if (run.pump) notify("Tekanan stabil. Penawar siap disalurkan.");
-    else if (!evidence) notify("Cari prosedur pembilasan di arsip Klinik.");
+    if (run.pump) notify("Pressure steady. Antidote ready for release.");
+    else if (!evidence) notify("Find the flushing procedure in the Clinic archive.");
     else codePanel(true);
-  } else if (run.rescue) notify("Ratri sudah di kereta. Buka gerbang selatan.");
-  else if (!run.radio) notify("Peron kosong. Cari frekuensi Ratri di Radio.");
+  } else if (run.rescue) notify("Ratri is aboard the train. Open the south gate.");
+  else if (!run.radio) notify("The platform is empty. Find Ratri’s frequency at the Radio.");
   else beginFilm("depot");
   return true;
 }
 function codePanel(pump, seq = [], err = false) {
   let code = pump ? [1, 2, 0] : run.freq,
     labels = pump
-      ? ["Buang limbah", "Tutup obat", "Buka air"]
+      ? ["Drain waste", "Shut off drug supply", "Turn on water"]
       : ["2", "4", "6", "7", "9"];
   let hint = pump
-    ? "Air masuk setelah obat ditutup. Limbah dibuang paling akhir."
-    : "Masukkan nomor kalung sesuai urutan foto. Negatif film menunjukkan " +
+    ? "Turn on the water after shutting off the drug supply. Drain the waste last."
+    : "Enter the collar digits in photo order. The negatives show " +
       [...run.photos.values()]
         .slice(0, 3)
         .map((o) => o.digit)
@@ -812,22 +787,22 @@ function codePanel(pump, seq = [], err = false) {
       grace = 6;
       effect(radioFX);
       notify(
-        "“Dik, aku di Depo. Aku akan mengangguk. Mereka cuma bisa menggeleng.”",
+        "“I’m at the Depot. I’ll nod. They can only shake their heads.”",
         7,
       );
     },
   ]);
   sheet(
-    "SEKTOR UTARA",
-    pump ? "Bilas pipa" : "Frekuensi 017",
+    "NORTH SECTOR",
+    pump ? "Flush pipes" : "Frequency 017",
     "<p>" +
       hint +
       "</p><p><b>" +
       (err
-        ? "Urutan salah. Coba lagi."
+        ? "Wrong sequence. Try again."
         : seq.map((v) => (pump ? labels[v] : v)).join(" → ") || "—  —  —") +
       "</b></p>",
-    [...actions, ["ULANG", () => codePanel(pump)], ["KEMBALI", resume]],
+    [...actions, ["RESET", () => codePanel(pump)], ["BACK", resume]],
   );
 }
 function chooseExit() {
@@ -860,14 +835,14 @@ function chooseExit() {
       },
     ]);
   sheet(
-    "GERBANG SELATAN",
-    "Siapa yang pulang?",
+    "SOUTH GATE",
+    "Who goes home?",
     "<p>" +
       actions.length +
-      " dari " +
+      " of " +
       Object.keys(endings).length +
-      " pilihan terbuka. Pilihanmu mengakhiri shift. Kamu masih bisa kembali untuk menyelesaikan misi di Buku.</p>",
-    [...actions, ["KEMBALI", resume]],
+      " choices unlocked. Choosing an ending ends your shift. You can still go back to finish missions in your Book.</p>",
+    [...actions, ["BACK", resume]],
   );
 }
 // Each shot contains start/end camera positions, target and subtitle.
@@ -882,7 +857,7 @@ const shots = {
     -100,
     1.52,
     -159,
-    "02.00  /  Panggilan masuk dari gerbang selatan.",
+    "02.00  /  Incoming call from the south gate.",
   ],
   face: [
     -100,
@@ -894,7 +869,7 @@ const shots = {
     -100,
     2,
     -156,
-    "“Dik? Kenapa kau belum pulang?”",
+    "“Hey... why haven't you gone home yet?”",
   ],
   tower: [
     -68,
@@ -906,7 +881,7 @@ const shots = {
     -78,
     6,
     -138,
-    "01.56  /  Sinyal masuk dari menara barat.",
+    "01.56  /  Incoming signal from the west tower.",
   ],
   hall: [
     -10,
@@ -918,7 +893,7 @@ const shots = {
     0,
     1.4,
     -78.7,
-    "“Dik, jangan percaya nama di pintu kandang.”",
+    "“Whatever you do, don't trust the names on the cages.”",
   ],
   gate: [
     -4,
@@ -930,7 +905,7 @@ const shots = {
     0,
     3,
     66,
-    "“Dik, foto tiga kalung. Cari aku di radio.”  — Ratri",
+    "“Photograph all three collars. Then find me on the radio.”  — Ratri",
   ],
   depot: [
     5,
@@ -942,7 +917,7 @@ const shots = {
     5,
     1.6,
     -148,
-    "Ratri mengangguk. Yang lain menggeleng.",
+    "Ratri nods. The others shake their heads.",
   ],
   train: [
     18,
@@ -954,7 +929,7 @@ const shots = {
     28,
     2.4,
     -153,
-    "Kereta terakhir berangkat tanpa masinis.",
+    "The last train leaves without a driver.",
   ],
   water: [
     68,
@@ -966,7 +941,7 @@ const shots = {
     78,
     4,
     -141,
-    "Pipa tua itu bergetar. Lalu terdengar napas.",
+    "The old pipe shudders. Then you hear breathing.",
   ],
   return: [
     -78,
@@ -978,7 +953,7 @@ const shots = {
     -78,
     2,
     -134,
-    "Satu nama dipanggil. Lima belas suara menjawab.",
+    "One name is called. Fifteen voices answer.",
   ],
   stag: [
     0,
@@ -990,7 +965,7 @@ const shots = {
     0,
     2,
     64,
-    "Di belakangmu, ada yang ikut keluar.",
+    "Behind you, something else slips out.",
   ],
   empty: [
     0,
@@ -1002,7 +977,7 @@ const shots = {
     0,
     2.3,
     69,
-    "05.12  /  Shift terakhir berakhir.",
+    "05.12  /  The last shift ends.",
   ],
 };
 const cuts = {
@@ -1050,7 +1025,7 @@ function beginFilm(id) {
     $("decide").append(el);
   }
   if (id === "depot")
-    ["Kiri", "Tengah", "Kanan"].forEach((v, i) =>
+    ["Left", "Center", "Right"].forEach((v, i) =>
       option(v, () => {
         let right = i === run.sister;
         skipFilm();
@@ -1058,15 +1033,15 @@ function beginFilm(id) {
           run.rescue = true;
           earn("rescue");
           effect(gateFX);
-          notify("Ratri naik kereta. Ada tulisan di tiketnya. Cek Catatan.", 6);
+          notify("Ratri boards the train. There’s writing on her ticket. Check Notes.", 6);
         } else {
           fright(1, 0.82);
           run.sister = (run.sister + 1 + Math.floor(Math.random() * 2)) % 3;
-          notify("Itu tiruan! Posisi mereka berubah. Amati lagi.");
+          notify("A double! They’ve switched places. Watch again.");
         }
       }),
     );
-  option(id === "depot" ? "Batal" : "Lewati  ›", skipFilm);
+  option(id === "depot" ? "Cancel" : "Skip  ›", skipFilm);
   lament.volume = 0.43;
   score.volume = 0;
   play(lament);
@@ -1100,7 +1075,7 @@ function skipFilm() {
   if (campaignEnd(film.id)) return;
   let [title, , body] = endings[film.id];
   sheet(
-    "AKHIR " +
+    "ENDING " +
       (Object.keys(endings).indexOf(film.id) + 1) +
       " / " +
       Object.keys(endings).length,
@@ -1109,19 +1084,19 @@ function skipFilm() {
       body +
       "</p><p>" +
       completed +
-      " kandang · " +
+      " enclosures · " +
       run.photos.size +
-      " foto · " +
+      " photos · " +
       run.deaths +
-      " kematian · " +
+      " deaths · " +
       Math.floor(time / 60) +
       "m " +
       Math.floor(time % 60) +
       "s</p>",
     [
-      ["MAIN LAGI", () => newShift(fieldMode)],
-      ["PRESTASI", () => journal(2, true)],
-      ["MENU UTAMA", home],
+      ["PLAY AGAIN", () => newShift(fieldMode)],
+      ["ACHIEVEMENTS", () => journal(2, true)],
+      ["MAIN MENU", home],
     ],
     home,
   );
@@ -1149,10 +1124,10 @@ function filmTick(dt) {
     lament.volume = ambience.speaking() ? 0.1 : 0.43;
     $("reel").textContent =
       "KALANG   /   017     •     " +
-      (id === "intro" ? "REKAMAN" : id === "depot" ? "PERON 03" : "EPILOG") +
+      (id === "intro" ? "RECORDING" : id === "depot" ? "PLATFORM 03" : "EPILOGUE") +
       "   0" +
       (index + 1);
-    $("sub").textContent = a[9];
+    $("sub").textContent = ratriClips[name]?.text || a[9];
     if (name === "face") effect(radioFX);
     if (name === "empty") effect(gateFX);
   }
@@ -1213,15 +1188,15 @@ function pressurePanel(value = 0, overload = false) {
     resume();
     grace = 6;
     effect(gateFX);
-    notify("Penawar siap. Amankan semua kandang dan temukan Ratri.", 6);
+    notify("Antidote ready. Secure every enclosure and find Ratri.", 6);
     return;
   }
   sheet(
-    "POMPA / 02",
-    "Tekanan balik",
-    "<p>Capai <b>" +
+    "PUMP / 02",
+    "Back pressure",
+    "<p>Reach <b>" +
       goal +
-      ' bar</b> agar penawar bisa masuk. Di atas 9 bar, katup pengaman mengosongkan tangki.</p><div class="gauge">' +
+      ' bar</b> to release the antidote. Above 9 bar, the safety valve empties the tank.</p><div class="gauge">' +
       Array.from(
         { length: 9 },
         (_, i) =>
@@ -1231,13 +1206,13 @@ function pressurePanel(value = 0, overload = false) {
           '"></i>',
       ).join("") +
       "</div><p>" +
-      (overload ? "Tekanan berlebih. Tangki dikuras. " : "") +
+      (overload ? "Pressure too high. Tank drained. " : "") +
       value +
       " / 9 bar</p>",
     [
       ["+3 BAR", () => pressurePanel(value > 6 ? 0 : value + 3, value > 6)],
       ["−2 BAR", () => pressurePanel(Math.max(0, value - 2))],
-      ["KEMBALI", resume],
+      ["BACK", resume],
     ],
   );
 }

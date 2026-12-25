@@ -2,12 +2,12 @@
 // The old night safari. The two-level west wing is separated from the roads by retaining walls.
 const oldPark = {
   sections: [
-    [-80, -206, 16, 36, "Akuarium"],
-    [-80, -242, 16, 38, "Terowongan"],
-    [-32, -206, 32, 20, "Pujasera"],
-    [4, -206, 18, 20, "Toilet"],
-    [35, -206, 24, 20, "Rumah"],
-    [80, -206, 34, 26, "Kaca"],
+    [-80, -206, 16, 36, "Aquarium"],
+    [-80, -242, 16, 38, "Tunnel"],
+    [-32, -206, 32, 20, "Food Court"],
+    [4, -206, 18, 20, "Restrooms"],
+    [35, -206, 24, 20, "Ranger House"],
+    [80, -206, 34, 26, "Greenhouse"],
     [-31, -254, 32, 22, "Lab 017"],
     [69, -248, 76, 44, "Safari"],
   ],
@@ -201,10 +201,10 @@ function buildExpansion() {
         3.78,
         -175 + s * 0.15,
         x === 0
-          ? "KERETA  /  PUSAT"
+          ? "TRAIN  /  CENTRAL"
           : x < 0
-            ? "KERETA  /  BARAT"
-            : "KERETA  /  TIMUR",
+            ? "TRAIN  /  WEST"
+            : "TRAIN  /  EAST",
         5.8,
         "#25443c",
         s < 0 ? pi : 0,
@@ -221,7 +221,7 @@ function buildExpansion() {
           -80,
           3.46,
           z + s * 0.15,
-          j > 0 ? "↓ AKUARIUM   /   B1" : "↓ SERVIS   /   B1",
+          j > 0 ? "↓ AQUARIUM   /   B1" : "↓ SERVICE   /   B1",
           5.48,
           "#063842",
           s < 0 ? pi : 0,
@@ -338,7 +338,7 @@ function buildExpansion() {
       if (z % 2 === 0) lamps.push({ x: -77.79, h: -2.76, z, color: 0xe44329 });
     }
   }
-  panel(-80, -2.13, -220.9, "SERVIS   /   1200 V", 4.2);
+  panel(-80, -2.13, -220.9, "SERVICE   /   1200 V", 4.2);
   for (let i = 0; i < 5; i++) {
     let fish = new T.Group();
     scene.add(fish);
@@ -374,7 +374,7 @@ function buildExpansion() {
   }
 
   // Food court. Fallen chairs, parasols, serving shutters, glass-fronted freezer and a menu.
-  shell(-32, -206, 32, 20, oak, "PUJASERA", true);
+  shell(-32, -206, 32, 20, oak, "FOOD COURT", true);
   for (let s of [-1, 1]) {
     const x = -32 + s * 9;
     solid(teal, x, 0.62, -211, 8, 1.24, 1.92);
@@ -395,7 +395,7 @@ function buildExpansion() {
       x,
       3.28,
       -210.6,
-      s > 0 ? "ES KELAPA  /  4.000" : "SATE  /  HABIS",
+      s > 0 ? "ICED COCONUT  /  4,000" : "SATAY  /  SOLD OUT",
       5.86,
     );
     for (let j = 0; j < 9; j++) {
@@ -429,7 +429,7 @@ function buildExpansion() {
     reserveOld(x, -190, 2.38, 2.38);
   }
   // Toilet cubicles with half-open doors. One stall has not been vacated.
-  shell(4, -206, 18, 20, 0x52665d, "TOILET");
+  shell(4, -206, 18, 20, 0x52665d, "RESTROOMS");
   for (let s of [-1, 1]) {
     for (let j = 0; j < 5; j++) {
       let z = -199 - j * 3.3;
@@ -460,7 +460,7 @@ function buildExpansion() {
           7.48,
           1.82,
           z - 1.67,
-          "TERISI",
+          "OCCUPIED",
           1.73,
           "#6e1512",
           -pi * 0.5,
@@ -477,7 +477,7 @@ function buildExpansion() {
     lamps.push({ x: 6.65, z, h: 3.5, color: 0x59d9c2 });
   }
   // Ranger cottage. The brass key loops slowly over the hook by the rear wall.
-  shell(35, -206, 24, 20, oak, "RUMAH DINAS");
+  shell(35, -206, 24, 20, oak, "RANGER HOUSE");
   for (let s of [-1, 1]) {
     box(0x4d312a, 35 + s * 6.25, 6, -206, 13.74, 0.38, 22.85, 0, 0, -0.27 * s);
     const x = 35 + s * 8;
@@ -494,7 +494,7 @@ function buildExpansion() {
         box(iron, cx, 2.51 - h * 0.102, -214.254, 0.63, 0.049, 0.036);
     }
   }
-  panel(35, 2.61, -212, "KUNCI   /   LAB 017", 4, "#20433d");
+  panel(35, 2.61, -212, "KEY   /   LAB 017", 4, "#20433d");
   solid(0x473a2e, 35, 1.41, -212.22, 4.43, 2.84, 0.35);
   strip(35, 3.56, -211.5, "#ffae56");
   lamps.push({ x: 36.61, h: 3.2, z: -211.75, color: 0xffc152 });
@@ -597,7 +597,7 @@ function buildExpansion() {
     }
     for (let z of [-197, -206, -215]) lamp(80 + s * 3.17, z, 0x96fe6a, 4);
   }
-  panel(80, 4.22, -192.94, "RUMAH KACA", 5.48, "#214032");
+  panel(80, 4.22, -192.94, "GREENHOUSE", 5.48, "#214032");
   // The cold room. A powered sliding door is the only entrance.
   shell(-31, -254, 32, 22, steel, "LAB 017");
   oldPark.door = box(
@@ -613,7 +613,7 @@ function buildExpansion() {
     0,
     scene,
   );
-  oldPark.doorSign = panel(-31, 1.78, -242.78, "TERKUNCI", 3.42);
+  oldPark.doorSign = panel(-31, 1.78, -242.78, "LOCKED", 3.42);
   for (let s of [-1, 1]) {
     const x = -31 + s * 10;
     solid(iron, x, 0.48, -254, 5, 0.96, 17);
@@ -644,7 +644,7 @@ function buildExpansion() {
       });
     }
   }
-  panel(-31, 2.38, -264.73, "PROYEK   /   000", 5.2);
+  panel(-31, 2.38, -264.73, "PROJECT   /   000", 5.2);
   // Open circular arena reserved for the final encounter.
   for (let j = 0; j < 40; j++) {
     let a = (j * pi) / 20;
@@ -680,7 +680,7 @@ function buildExpansion() {
       x,
       4.48,
       -225.56,
-      x === 49 ? "SAFARI   /   ← JIP" : "SAFARI   /   TIMUR",
+      x === 49 ? "SAFARI   /   ← JEEP" : "SAFARI   /   EAST",
       6.5,
     );
     for (let s of [-1, 1]) box(oak, x + s * 3.62, 2.36, -226, 0.39, 4.72, 0.39);
@@ -963,7 +963,7 @@ function expansionMap(c) {
   for (let x of oldPark.stations) {
     c.fillStyle = "#ffd785";
     c.fillRect(x - 2, -182, 4, 4);
-    c.fillText("Halte", x, -174);
+    c.fillText("Station", x, -174);
   }
   for (let [x, z, w, d, label] of oldPark.sections) {
     c.fillStyle = "#0d1719";
@@ -984,21 +984,21 @@ function expansionMap(c) {
 }
 function oldAction() {
   const a = oldPark;
-  if (a.riding === "engine") return "TURUN JIP";
-  if (a.riding === "train") return "TURUN KERETA";
+  if (a.riding === "engine") return "EXIT JEEP";
+  if (a.riding === "train") return "EXIT TRAIN";
   if (p.z > -172 || hidden) return "";
   if (!run.labKey && !run.labOpen && distance(p, a.keyAt) < 2.55)
-    return "AMBIL KUNCI LAB";
-  if (!run.labOpen && distance(p, a.doorAt) < 3.31) return "BUKA LAB 017";
-  if (distance(p, a.car) < 3.18) return "KENDARAI JIP";
+    return "TAKE LAB KEY";
+  if (!run.labOpen && distance(p, a.doorAt) < 3.31) return "OPEN LAB 017";
+  if (distance(p, a.car) < 3.18) return "DRIVE JEEP";
   if (a.trainTarget === null && Math.hypot(p.x - a.trainX, p.z + 180) < 3.15)
-    return a.trainX === 0 ? "NAIK KERETA · HADAP BARAT / TIMUR" : "NAIK KERETA";
+    return a.trainX === 0 ? "BOARD TRAIN · FACE WEST / EAST" : "BOARD TRAIN";
   if (
     a.trainTarget === null &&
     Math.abs(p.z + 180) < 2.9 &&
     a.stations.some((x) => Math.abs(p.x - x) < 3 && x !== a.trainX)
   )
-    return "PANGGIL KERETA";
+    return "CALL TRAIN";
   return "";
 }
 function boardOld(id) {
@@ -1048,19 +1048,19 @@ function expansionAct() {
     dismountOld();
     return true;
   }
-  if (action === "AMBIL KUNCI LAB") {
+  if (action === "TAKE LAB KEY") {
     run.labKey = true;
     a.key.visible = false;
     animateHand();
     sfx("click");
     notify(
-      "Kunci kuningan 017 · Lab ada di barat daya arena. Cari pintu di sisi selatan.",
+      "Brass key 017 · The lab is southwest of the arena. Look for the south door.",
       6,
     );
     saveShift(true);
-  } else if (action === "BUKA LAB 017") {
+  } else if (action === "OPEN LAB 017") {
     if (!run.labKey) {
-      notify("Pintu terkunci. Cari kunci kuningan di Rumah Dinas.", 5);
+      notify("Locked. Find the brass key in the Ranger House.", 5);
       sfx("lock", 0.24, 0.77);
     } else {
       run.labOpen = true;
@@ -1068,12 +1068,12 @@ function expansionAct() {
       a.doorOpen = true;
       animateHand();
       sfx("lock");
-      notify("Segel 017 terbuka. Ambil rekaman di dalam.", 5);
+      notify("Seal 017 unlocked. Take the recording inside.", 5);
       grace = 6;
       saveShift(true);
     }
-  } else if (bossActive()) notify("Putuskan siaran sebelum berkendara.");
-  else if (action === "KENDARAI JIP") {
+  } else if (bossActive()) notify("Disconnect the feed before driving.");
+  else if (action === "DRIVE JEEP") {
     boardOld("engine");
     yaw = a.car.angle;
     p.x = a.car.x;
@@ -1081,15 +1081,15 @@ function expansionAct() {
     run.jeepUsed = true;
     notify(
       mobile
-        ? "Dorong stik, geser layar untuk menyetir. AKSI untuk turun."
-        : "W / S maju dan mundur · Mouse atau ← → untuk belok · E turun",
+        ? "Push the stick to drive. Swipe to steer. Tap USE to get out."
+        : "W / S forward and back · Mouse or ← → to steer · E to get out",
       5,
     );
-  } else if (action === "PANGGIL KERETA") {
+  } else if (action === "CALL TRAIN") {
     a.trainTarget = a.stations.find((x) => Math.abs(x - p.x) < 3);
     sfx("click");
     a.trainDir = Math.sign(a.trainTarget - a.trainX);
-    notify("Kereta menuju halte ini. Tunggu di sisi rel.", 5);
+    notify("The train is coming. Wait beside the tracks.", 5);
   } else {
     if (Math.abs(a.trainX) >= 79) a.trainDir = -Math.sign(a.trainX);
     else if (Math.abs(Math.sin(yaw)) > 0.32)
@@ -1101,13 +1101,13 @@ function expansionAct() {
     yaw = -pi * 0.5 * a.trainDir;
     run.trainUsed = true;
     notify(
-      "Tujuan · Halte " +
+      "Destination · " +
         (a.trainTarget === 0
-          ? "Pusat"
+          ? "Central"
           : a.trainTarget > 0
-            ? "Timur"
-            : "Barat") +
-        ". Turun otomatis saat tiba.",
+            ? "East"
+            : "West") +
+        " Station. You’ll get off automatically.",
       3.6,
     );
   }
@@ -1128,8 +1128,8 @@ function expansionTick(dt) {
       a.trainTarget = null;
       if (a.riding === "train") {
         dismountOld();
-        notify("Sampai di halte. Naik lagi untuk melanjutkan.", 3);
-      } else if (p.z < -160) notify("Kereta sudah di halte.", 2);
+        notify("You’ve reached the station. Board again to continue.", 3);
+      } else if (p.z < -160) notify("The train is already here.", 2);
     }
   }
   if (p.z > -168) return;
@@ -1156,16 +1156,16 @@ function expansionTick(dt) {
   }
   const action = oldAction();
   if (action)
-    $("hint").textContent = (mobile ? "AKSI" : "[ E ]") + " " + action;
+    $("hint").textContent = (mobile ? "USE" : "[ E ]") + " " + action;
   const section = a.sections.find(
     ([x, z, w, d]) => Math.abs(p.x - x) < w / 2 && Math.abs(p.z - z) < d / 2,
   );
   $("zone").textContent =
     a.riding === "train"
-      ? "KERETA"
+      ? "TRAIN"
       : section
         ? section[4].toUpperCase()
-        : "SAFARI UTARA";
+        : "NORTH SAFARI";
   if (
     !events.has("glassB1") &&
     Math.abs(p.x + 80) < 3.1 &&
@@ -1174,7 +1174,7 @@ function expansionTick(dt) {
     events.add("glassB1");
     sfx("glass", 0.37);
     a.rupture = time;
-    notify("Kaca retak. Bergerak pelan.", 2.7);
+    notify("The glass is cracking. Move slowly.", 2.7);
   }
   if (
     !events.has("cubicle") &&

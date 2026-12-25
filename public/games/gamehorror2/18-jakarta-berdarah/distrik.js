@@ -7,91 +7,91 @@ const districtSites = [
     "mini",
     20,
     60,
-    "MINIMARKET 24",
-    "KASIR • KEBUTUHAN HARIAN",
+    "24H MART",
+    "CHECKOUT • DAILY ESSENTIALS",
     "#9d2725",
-    "Ambil logistik di kasir. Putuskan alarm dulu di kotak biru agar kawanan tidak datang.",
+    "Pick up supplies at the checkout. Disable the alarm at the blue box first or the horde will come.",
   ],
   [
     "gang",
     -60,
     140,
-    "GANG MELATI",
-    "KAMPUNG • RT 04 / RW 08",
+    "MELATI ALLEY",
+    "NEIGHBORHOOD • RT 04 / RW 08",
     "#744129",
-    "Susuri gang dan cari kunci kotak perkakas di jemuran. Buka kotak di ujung seberang.",
+    "Search the alley for the toolbox key on the clothesline. Open the box at the far end.",
   ],
   [
     "masjid",
     -20,
     60,
-    "MASJID AN NUR",
-    "POS KESEHATAN • TEMPAT BERLINDUNG",
+    "AN NUR MOSQUE",
+    "FIRST AID • SHELTER",
     "#195346",
-    "Cari kotak pertolongan. Pulihkan diri dan berlindung 12 detik tanpa menembak.",
+    "Find the medical kit. Recover and take shelter for 12 seconds without firing.",
   ],
   [
     "apartemen",
     140,
     100,
-    "RUSUN CEMPAKA",
-    "BLOK C • UNIT 02",
+    "CEMPAKA FLATS",
+    "BLOCK C • UNIT 02",
     "#334877",
-    "Naiki tangga di blok C. Periksa koper darurat di lantai dua.",
+    "Take the stairs in Block C. Check the emergency suitcase on the second floor.",
   ],
   [
     "loket",
     60,
     20,
     "MRT • DUKUH",
-    "PINTU B • PERON BAWAH",
+    "GATE B • LOWER PLATFORM",
     "#095176",
-    "Lewati gerbang tiket di sisi timur untuk turun ke peron bawah tanah.",
+    "Go through the east ticket gate to reach the lower platform.",
   ],
   [
     "mrt",
     60,
     -20,
-    "PERON BAWAH",
-    "MRT • KELUAR LEWAT PINTU B",
+    "LOWER PLATFORM",
+    "MRT • EXIT VIA GATE B",
     "#0e415c",
-    "Bergerak senyap menuju panel daya. Tembakan dan langkah cepat membangunkan Si Buta.",
+    "Sneak to the power panel. Gunfire and fast footsteps wake the Blind One.",
   ],
   [
     "rs",
     100,
     20,
-    "RS MERDEKA",
-    "FORENSIK • LABORATORIUM",
+    "MERDEKA HOSPITAL",
+    "FORENSICS • LABORATORY",
     "#186a67",
-    "Ambil gelang pasien di kamar jenazah lalu cocokkan di laboratorium untuk mendapat serum.",
+    "Take the patient wristband from the morgue and match it in the lab to get the serum.",
   ],
   [
     "mal",
     140,
     20,
-    "PLAZA NUSANTARA",
-    "ATRIUM • LANTAI 02",
+    "NUSANTARA PLAZA",
+    "ATRIUM • LEVEL 2",
     "#802454",
-    "Lawan kawanan di atrium. Naiki eskalator dan ambil persediaan di lantai dua.",
+    "Fight through the horde in the atrium. Take the escalator to the supplies on the second floor.",
   ],
   [
     "spbu",
     -100,
     20,
-    "SPBU 31",
-    "BAHAYA • JAUHKAN API",
+    "GAS STATION 31",
+    "DANGER • NO OPEN FLAMES",
     "#a7261d",
-    "Pancing kawanan ke deretan drum lalu tembak dari jauh. Tunggu api padam sebelum memeriksa pompa.",
+    "Lure the horde to the fuel drums and shoot them from a distance. Wait for the fire to die before checking the pump.",
   ],
   [
     "sekolah",
     100,
     100,
-    "SDN 04",
-    "TITIK EVAKUASI • KELAS VI",
+    "SCHOOL 04",
+    "EVACUATION POINT • GRADE 6",
     "#224f75",
-    "Baca daftar evakuasi di kelas. Jika bel berbunyi, putus pandangan lalu sembunyi di lemari hijau.",
+    "Read the evacuation list in the classroom. If the bell rings, break line of sight and hide in the green locker.",
   ],
 ].map(([key, x, z, name, sub, color, hint]) => ({ key, x, z, name, sub, color, hint, actions: [] }));
 let districtNow = null,
@@ -386,8 +386,8 @@ function districtInterior(site) {
 
   if (key === "mini") {
     switchBox(-5.5, -4.575, 1);
-    signAt("KASIR 01", "PEMBAYARAN", 6.4, 2.922, -5.42, 3.41);
-    signAt("ALARM", "MATIKAN DI SINI", -5.5, 3, -4.591, 2.72, 0, "#125479");
+    signAt("CHECKOUT 01", "PAY HERE", 6.4, 2.922, -5.42, 3.41);
+    signAt("ALARM", "DISABLE HERE", -5.5, 3, -4.591, 2.72, 0, "#125479");
     marker("alarm", -5.5, -4.05);
     marker("kasir", 5.69, -4.09);
   } else if (key === "gang") {
@@ -420,7 +420,7 @@ function districtInterior(site) {
     box(p, teal, 5.83, 1.207, -4.971, 0.739, 0.719, 0.64);
     for (const j of [0, 1])
       box(p, "!#fcffee", 5.83, 1.207, -4.643, j ? 0.478 : 0.131, j ? 0.131 : 0.478, 0.052);
-    signAt("POS SEHAT", "RELAWAN AN NUR", 6.65, 2.647, -4.51, 3.58);
+    signAt("FIRST AID", "AN NUR VOLUNTEERS", 6.65, 2.647, -4.51, 3.58);
     marker("rest", 5.83, -4.04);
     for (const side of A) {
       ball(p, 0xe8b24a, side * 4.32, 3.73, 0, 0.633, 0.912, 0.633);
@@ -428,7 +428,7 @@ function districtInterior(site) {
     }
   } else if (key === "apartemen" || key === "mal") {
     const apt = key === "apartemen";
-    signAt(apt ? "TANGGA C" : "ESKALATOR", "NAIK KE LANTAI 2", 6.36, 3.37, -4.06, 3.69);
+    signAt(apt ? "STAIRS C" : "ESCALATOR", "UP TO LEVEL 2", 6.36, 3.37, -4.06, 3.69);
     marker("naik", 6.354, -3.78);
     // An enclosed second level on a real walkable roof. Preserve the western
     // fire escape, the antenna, and the connection to the sky bridges.
@@ -464,8 +464,8 @@ function districtInterior(site) {
       box(p, "!#ffe6b8", s * 4.56, h + 3.41, 0, 0.178, 0.07, 14.63);
     }
     districtUpper(site, p, apt);
-    signAt(apt ? "UNIT C 02" : "LT 02", "PERSEDIAAN", 4.96, h + 2.279, -8.74, 3.92);
-    signAt("TURUN", "LANTAI DASAR", -0.01, h + 2.51, 8.807, 2.947);
+    signAt(apt ? "UNIT C 02" : "LEVEL 2", "SUPPLIES", 4.96, h + 2.279, -8.74, 3.92);
+    signAt("DOWN", "GROUND FLOOR", -0.01, h + 2.51, 8.807, 2.947);
     marker("turun", 0, 7.7, h);
     crate(4.84, h, -7.49);
     walls.push({
@@ -480,8 +480,8 @@ function districtInterior(site) {
   } else if (key === "mrt" || key === "loket") {
     const underground = key === "mrt";
     signAt(
-      underground ? "KELUAR" : "PERON BAWAH",
-      underground ? "KE LOKET" : "TURUN DI SINI",
+      underground ? "EXIT" : "LOWER PLATFORM",
+      underground ? "TO TICKET HALL" : "DOWN HERE",
       6.61,
       3.26,
       -4.272,
@@ -490,7 +490,7 @@ function districtInterior(site) {
     marker(underground ? "keluar" : "peron", 6.41, -3.75);
     if (underground) {
       marker("daya", -7.44, 4.04);
-      signAt("PANEL", "DAYA DARURAT", -7.44, 3.14, 4.46, 3.05, PI);
+      signAt("PANEL", "EMERGENCY POWER", -7.44, 3.14, 4.46, 3.05, PI);
       switchBox(-7.44, 4.564, -1);
       districtTunnel(site, p);
       for (let j = -5; j <= 5; j++) {
@@ -499,12 +499,12 @@ function districtInterior(site) {
       }
     }
   } else if (key === "rs") {
-    signAt("KAMAR JENAZAH", "IDENTIFIKASI", 6.44, 3.26, -4.47, 4.154);
-    signAt("LAB 04", "ANALISIS SAMPEL", -7.44, 3.26, 4.47, 3.5, PI);
+    signAt("MORGUE", "IDENTIFICATION", 6.44, 3.26, -4.47, 4.154);
+    signAt("LAB 04", "SAMPLE ANALYSIS", -7.44, 3.26, 4.47, 3.5, PI);
     marker("gelang", 6.41, -4.07);
     marker("lab", -7.44, 4.07);
   } else if (key === "sekolah") {
-    signAt("DAFTAR HADIR", "KELAS VI B", 6.66, 2.27, -4.43, 3.35);
+    signAt("CLASS ROSTER", "CLASS 6B", 6.66, 2.27, -4.43, 3.35);
     marker("absen", 6.39, -4.05);
   } else if (key === "spbu") {
     site.drums = [];
@@ -512,7 +512,7 @@ function districtInterior(site) {
       solid(b.x + x, b.z - 3.5, 0.8, 0.8, 1.18);
       site.drums.push(fuelSite(walls.at(-1), b.x + x, b.z - 3.5, false, false, true));
     }
-    signAt("POMPA 04", "DARURAT", 6.76, 2.933, 4.51, 3.44, PI);
+    signAt("PUMP 04", "EMERGENCY", 6.76, 2.933, 4.51, 3.44, PI);
     marker("pompa", 6.7, 4.155);
   }
   batch(p);
@@ -577,7 +577,7 @@ function districtTick(dt) {
         f.rush = 1;
         districtRush(5);
         play("roar", 0.78, 0.73);
-        note("Kawanan di atrium!", 2);
+        note("Horde in the atrium!", 2);
       }
     }
   }
@@ -594,7 +594,7 @@ function districtTick(dt) {
     if (g.kick > 0.2 || g.dash || g.noise >= 40) districtClock = 1.8;
     else if (!g.sneak && g.bob !== s.lastBob) {
       if (districtClock < 0.8 && districtClock + dt >= 0.8)
-        note("Langkahmu bergema · bergerak senyap", 1.25);
+        note("Your footsteps echo · sneak", 1.25);
       districtClock += dt;
     } else districtClock = Math.max(0, districtClock - dt * 0.75);
     s.lastBob = g.bob;
@@ -602,28 +602,28 @@ function districtTick(dt) {
       districtClock = 0;
       s.delay = 16;
       play("stalker", 0.76, 0.91);
-      note("Si Buta mendengar langkahmu!", 2);
+      note("The Blind One heard you!", 2);
       districtRush(2, true);
     }
   }
 }
 const districtLabels = {
-  alarm: "Putus alarm",
-  kasir: "Ambil logistik",
-  kunci: "Ambil kunci",
-  alat: "Buka perkakas",
-  rest: "Berlindung",
-  naik: "Naik ke lantai 2",
-  turun: "Turun ke lobi",
-  koper: "Buka koper",
-  paket: "Ambil persediaan",
-  keluar: "Kembali ke loket",
-  peron: "Turun ke peron",
-  daya: "Pulihkan daya",
-  gelang: "Periksa jenazah",
-  lab: "Uji di lab",
-  absen: "Baca daftar",
-  pompa: "Periksa pompa",
+  alarm: "Disable alarm",
+  kasir: "Take supplies",
+  kunci: "Take key",
+  alat: "Open toolbox",
+  rest: "Take shelter",
+  naik: "Go up to level 2",
+  turun: "Return to lobby",
+  koper: "Open suitcase",
+  paket: "Take supplies",
+  keluar: "Return to ticket hall",
+  peron: "Go down to platform",
+  daya: "Restore power",
+  gelang: "Search body",
+  lab: "Run lab test",
+  absen: "Read roster",
+  pompa: "Check pump",
 };
 function districtAction() {
   if (g.hiding || g.climbing || g.shock || g.air) return null;
@@ -642,7 +642,7 @@ function districtAction() {
 function useDistrict(site, id) {
   const f = (g.field.district ??= {});
   if (["naik", "turun", "keluar", "peron"].includes(id)) {
-    if (typeof escort !== "undefined" && escort) return note("Antar warga ke posko dulu");
+  if (typeof escort !== "undefined" && escort) return note("Escort the survivor to Safe Camp 04 first");
     const up = id === "naik",
       down = id === "turun";
     const target =
@@ -650,24 +650,24 @@ function useDistrict(site, id) {
     const x = target.x + (up ? 0.08 : down ? 3.1 : 2.24),
       z = target.z + (up ? 4.22 : down ? -2.35 : -2.54),
       y = up ? deckHeight : 0;
-    if (collides(x, z, 0.36, y)) return note("Jalur terhalang");
+    if (collides(x, z, 0.36, y)) return note("Path blocked");
     Object.assign(g, { x, z, y, vy: 0, pitch: 0, yaw: up ? -0.22 : down ? PI : 2.21, safe: 1.24 });
     if (g.field.track === "b" + site.b.id) g.field.track = "b" + target.b.id;
     lastCell = -1;
     field();
     if (up || down || !objectSound("fare", 0.39)) play("steps", 0.44, 0.89);
-    return note(up ? "Lantai 2 · cek peti hijau" : down ? "Lantai dasar" : target.name, 2);
+    return note(up ? "Level 2 · check the green case" : down ? "Ground floor" : target.name, 2);
   }
   if (id === "absen" && f.absen)
     return radio(
-      "WALI KELAS · 31 anak sudah naik bus. Foto kelas masih berisi 32 wajah. Yang terakhir ada di lemari.",
+      "TEACHER · 31 children got on the bus. There are still 32 faces in the class photo. The last one's in the locker.",
       6,
     );
   if (f[id]) return;
-  if (id === "alat" && !f.kunci) return note("Cari kunci di jemuran seberang");
-  if (id === "lab" && !f.gelang) return note("Periksa kamar jenazah dulu");
+  if (id === "alat" && !f.kunci) return note("Find the key by the clothesline opposite");
+  if (id === "lab" && !f.gelang) return note("Search the morgue first");
   if (id === "pompa" && !site.drums.every((d) => d.spent && !d.burn))
-    return note("Ledakkan semua drum dan tunggu api padam", 2);
+    return note("Blow up all drums and wait for the fire to die out", 2);
   f[id] = 1;
   const fx =
     id === "alarm" || id === "daya"
@@ -677,52 +677,52 @@ function useDistrict(site, id) {
         : null;
   if (!fx || !objectSound(fx, 0.54)) play("reload", 0.35, 1.23);
   let text = "";
-  if (id === "alarm") text = "Alarm kasir mati";
-  if (id === "kunci") text = "Kunci perkakas · cari peti di ujung gang";
-  if (id === "gelang") text = "Gelang 217 · bawa ke Lab 04";
+  if (id === "alarm") text = "Checkout alarm disabled";
+  if (id === "kunci") text = "Key found · check the toolbox at the alley’s end";
+  if (id === "gelang") text = "Wristband 217 · take it to Lab 04";
   if (id === "rest") {
     g.sheltered = 12;
     g.hp = g.stamina = 100;
     g.noise = 0;
     g.safe = 1;
     if (g.field.survival) g.field.survival.infection = 0;
-    text = "Pulih · berlindung 12 dtk tanpa menyerang";
+    text = "Healed · stay here and hold fire for 12s";
   }
   if (id === "kasir" && !f.alarm) {
     g.noise = 100;
     play("radiofx", 0.73, 1.76);
     districtRush(3);
-    text = "Alarm menyala!";
+    text = "Alarm triggered!";
   }
   if (id === "lab") {
-    text = "Identitas cocok · antivirus +1";
+    text = "ID match · antiviral +1";
     const bag = g.field.survival?.stash;
     if (!bag) g.med = Math.min(5, g.med + 1);
     else if (typeof packLoad !== "function" || packLoad({ ...bag, serum: bag.serum + 1 }) <= 8)
       bag.serum++;
     else {
       g.field.survival.infection = 0;
-      text = "Tas penuh · antivirus langsung dipakai";
+      text = "Bag full · antiviral used";
     }
   }
   if (id === "absen") {
     radio(
-      "WALI KELAS · 31 anak sudah naik bus. Foto kelas masih berisi 32 wajah. Yang terakhir ada di lemari.",
+      "TEACHER · 31 children got on the bus. There are still 32 faces in the class photo. The last one's in the locker.",
       6,
     );
     if (!objectSound("bell", 0.39)) play("clang", 0.76, 1.79);
     districtRush(3);
-    text = "Bel berbunyi · sembunyi di lemari";
+    text = "The bell rang · hide in a locker";
   }
   if (id === "daya") {
     if (g.field.survival) g.field.survival.battery = 100;
-    text = "Daya peron pulih";
+    text = "Platform power restored";
   }
   if (["pompa", "kasir", "alat", "koper", "paket"].includes(id)) {
     resupply(0.56);
     g.field.parts++;
     const count = typeof addSupply === "function" ? addSupply(2) : 0;
-    text = (text ? text + " · " : "") + "Amunisi & komponen +1" + (count ? " · bahan +" + count : "");
+    text = (text ? text + " · " : "") + "Ammo & 1 part" + (count ? " · scrap +" + count : "");
   }
   if (g.field.track === "b" + site.b.id && districtDone(site.key)) {
     g.field.track = null;
@@ -748,38 +748,38 @@ function districtDone(key) {
 }
 function districtTask(b) {
   const key = b.district;
-  if (Math.max(Math.abs(g.x - b.x), Math.abs(g.z - b.z)) > 12) return "Masuk ke " + b.room;
+  if (Math.max(Math.abs(g.x - b.x), Math.abs(g.z - b.z)) > 12) return "Enter " + b.room;
   const f = g.field.district || {};
-  if (districtDone(key)) return g.y >= 4 ? "Turun ke lobi" : "Periksa peti di tengah";
+  if (districtDone(key)) return g.y >= 4 ? "Return to lobby" : "Check the central crate";
   switch (key) {
     case "mini":
-      return f.alarm ? "Ambil logistik di kasir" : "Cari panel alarm biru";
+      return f.alarm ? "Take supplies at checkout" : "Find the blue alarm panel";
     case "gang":
-      return f.kunci ? "Buka peti perkakas" : "Cari kunci di jemuran";
+      return f.kunci ? "Open the toolbox" : "Find the key by the clothesline";
     case "masjid":
-      return "Dekati pos kesehatan";
+      return "Go to the first aid station";
     case "mal":
-      return g.y >= 4 ? "Buka peti lantai 2" : "Naiki eskalator";
+      return g.y >= 4 ? "Open the crate on level 2" : "Take the escalator";
     case "apartemen":
-      return g.y >= 4 ? "Cari koper unit C 02" : "Cari tangga C";
+      return g.y >= 4 ? "Find the suitcase in Unit C 02" : "Find stairs C";
     case "loket":
-      return "Turun lewat gerbang tiket";
+      return "Go down through the ticket gate";
     case "mrt":
-      return "Mengendap ke panel daya";
+      return "Sneak to the power panel";
     case "rs":
-      return f.gelang ? "Bawa gelang ke Lab 04" : "Cari kamar jenazah";
+      return f.gelang ? "Take the wristband to Lab 04" : "Find the morgue";
     case "spbu": {
       const { drums } = districtSites.find((s) => s.key === key);
       return drums.some((d) => !d.spent)
-        ? "Tembak drum dari jauh"
+        ? "Shoot the drums from a distance"
         : drums.some((d) => d.burn)
-          ? "Tunggu api padam"
-          : "Periksa pompa 04";
+          ? "Wait for the fire to die out"
+          : "Check pump 04";
     }
     case "sekolah":
-      return "Baca daftar kelas VI B";
+      return "Read the Class 6B roster";
     default:
-      return "Periksa " + b.room;
+      return "Search " + b.room;
   }
 }
 function districtLeads() {
@@ -792,7 +792,7 @@ function districtLeads() {
         '" class="' +
         (g.field.track === "b" + s.b.id ? "active" : "") +
         '"><span>' +
-        (districtDone(s.key) ? "SELESAI" : "JELAJAH") +
+        (districtDone(s.key) ? "COMPLETE" : "EXPLORE") +
         "　/　" +
         Math.round(delta(s.x, s.z)) +
         " m</span>" +
@@ -803,15 +803,34 @@ function districtLeads() {
     )
     .join("");
 }
+const districtShort = {
+  mini: "STORE",
+  gang: "ALLEY",
+  masjid: "MOSQUE",
+  apartemen: "FLATS",
+  loket: "MRT",
+  mrt: "PLATFORM",
+  rs: "HOSPITAL",
+  mal: "MALL",
+  spbu: "GAS",
+  sekolah: "SCHOOL",
+};
 function mapDistricts(c, big) {
   c.save();
   c.fillStyle = "#80dafa";
   c.textAlign = "center";
+  c.textBaseline = "middle";
   c.font = "bold 7px Arial";
+  c.strokeStyle = "#0c191b";
+  c.lineWidth = 2;
   for (const s of districtSites) {
     if (!big && delta(s.x, s.z) > 43) continue;
-    if (big) c.fillText(s.name, s.x, s.z + 7, 31);
-    else c.fillRect(s.x - 1.3, s.z - 1.3, 2.6, 2.6);
+    if (big) {
+      const label = districtShort[s.key],
+        z = s.z - (s.key === "mini" || s.key === "masjid" ? 3 : 0);
+      c.strokeText(label, s.x, z, 29);
+      c.fillText(label, s.x, z, 29);
+    } else c.fillRect(s.x - 1.3, s.z - 1.3, 2.6, 2.6);
   }
   c.restore();
 }
@@ -874,7 +893,7 @@ function districtUpper(site, p, apt) {
 function districtTunnel(site, p) {
   // A ribbed tunnel with suspended cables, edge lights, a line diagram and
   // rails buried underneath the trains. Leave the central corridor walkable.
-  const line = districtLabel("MRT • PERON 2", "BLOK M     ●━━●━━●     DUKUH", "#124059");
+  const line = districtLabel("MRT • PLATFORM 2", "BLOK M     ●━━●━━●     DUKUH", "#124059");
   for (const side of [-1, 1]) {
     for (let j = -1; j <= 1; j++) {
       const z = j * 7.8;

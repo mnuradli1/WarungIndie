@@ -19,7 +19,7 @@ module.exports = async function malam(page) {
       b.click();
     }
     openBag();
-    act("Rakit +1", 2);
+    act("Craft +1", 2);
     check("molotov crafted", kit().stash.molotov === 1 && kit().stash.scrap === 1);
     act("Molotov");
     check("molotov thrown", g.devices.length === 1);
@@ -28,9 +28,9 @@ module.exports = async function malam(page) {
     addSupply(50);
     check("capacity", packLoad(kit().stash) === 8);
     openBag();
-    act("Magazen");
-    act("Peredam");
-    act("Optik");
+    act("Magazine +50%");
+    act("Suppressor");
+    act("Scope");
     check("rifle mods", weapons[0].size === 45 && equippedMod("silencer") && equippedMod("scope"));
     resumeGame();
     render();
@@ -45,14 +45,14 @@ module.exports = async function malam(page) {
     }
     kit().infection = 97;
     openBag();
-    act("Antivirus");
+    act("Antiviral");
     check("serum", kit().infection === 0);
     let gate = gates.find((a) => !a.glass && !a.b.district && !a.open);
     g.x = gate.x + Math.sign(gate.b.x);
     g.z = gate.z;
     addSupply(5);
     openBag();
-    act("Ganjal");
+    act("Barricade door");
     check("boards", damageBarricade(gate, 4) && kit().boards[gate.b.id] === 2);
     damageBarricade(gate, 2);
     check("breach", !damageBarricade(gate, 1));
@@ -60,14 +60,14 @@ module.exports = async function malam(page) {
     g.x = gate.b.x;
     g.z = gate.b.z;
     openBag();
-    act("Bangun markas");
+    act("Build Safe Camp");
     resumeGame();
     g.hp = 90;
     survivalTick(0.1);
     check("base", insideBase() && g.hp > 90);
     kit().stash.trip = 1;
     openBag();
-    act("Ranjau");
+    act("Mine");
     const victim = enemy(g.x, g.z + 0.5, 0);
     survivalTick(0.025);
     check("trip", victim.dead);
@@ -76,14 +76,14 @@ module.exports = async function malam(page) {
     g.field.saved.fill(true);
     for (let i = 0; i < 3; i++) {
       openBag();
-      act("Pulihkan data");
+      act("Recover data");
       const c = $("memoryFilm").getContext("2d");
       archiveView(i, c)(3.2);
       check(
         "recording " + i,
         tapeKit.raw.some((v, j) => j % 4 === 0 && v > 11),
       );
-      act("Diam dan");
+      act("Stay silent and listen");
     }
     check("secret", fourthSignal() && ending() === lastSignal);
     saveProgress();
@@ -99,7 +99,7 @@ module.exports = async function malam(page) {
     const silent = enemy(g.x, g.z - 1.9, 2);
     silent.yaw = PI;
     terrorAI(silent, 1.9, 0.016);
-    check("stealth prompt", meleePrompt()?.label === "Habisi senyap");
+    check("stealth prompt", meleePrompt()?.label === "Silent takedown");
     meleePrompt().run();
     check("silent kill", silent.dead && g.noise === 0);
     const second = enemy(g.x, g.z - 2, 2);
@@ -125,13 +125,13 @@ module.exports = async function malam(page) {
     const n = neighbors[0];
     inviteNeighbor(n);
     neighborDanger(n, 9, true);
-    act("Pakai 1 medis");
+    act("Use 1 medkit");
     check("escort cover", g.cover === 10);
     districtTick(0.1);
     survivalTick(0.1);
     check("cover timer", g.cover > 9 && g.cover < 10);
     neighborDanger(n, 9, true);
-    act("Tinggalkan");
+    act("Leave ");
     check("escort loss", kit().lost[0] && !escort && !neighborLeads().includes('data-go="r0"'));
     const realSave = JSON.parse(before);
     await startGame(realSave);
@@ -142,7 +142,7 @@ module.exports = async function malam(page) {
     check("nightmare", g.med === 1 && g.mode === 2 && weapons[0].size === 30);
     saveProgress();
     endGame(false);
-    check("permadeath", !btn("Ulang dari checkpoint") && state === "end");
+    check("permadeath", !btn("Retry Checkpoint") && state === "end");
     await startGame(null, false, "horde");
     check("intro", modal === "arcade");
     resumeGame();
@@ -163,7 +163,7 @@ module.exports = async function malam(page) {
       arcadeTick(j === 3 ? 10.1 : 0.02);
       if (j < 3) check("samples " + j, g.trial.pack === j + 1);
     }
-    check("extracted", state === "end" && $("panel").textContent.includes("Sampel aman"));
+    check("extracted", state === "end" && $("panel").textContent.includes("Samples secure"));
     await startGame(null, false, "roam");
     resumeGame();
     step(0.016);

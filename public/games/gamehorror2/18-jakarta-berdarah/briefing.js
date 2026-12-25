@@ -5,11 +5,11 @@ function objectiveHUD(dest, d) {
   const main = storyStages[g.stage];
   const hunt = g.hunt && !g.boss && !g.relay;
   const title = hunt ? localBoss[g.hunt.local] : primary ? main.destination : dest.name || dest.room;
-  const label = hunt ? "BURU" : primary ? "MISI " + chapterNumber(g.stage + 1) + "/11" : "JEJAK";
+  const label = hunt ? "HUNT" : primary ? "MISSION " + chapterNumber(g.stage + 1) + "/11" : "LEAD";
   const task = hunt
     ? g.hunt.local === 1
-      ? "Hindari rel merah · serang"
-      : "Lempar umpan saat gelombang"
+      ? "Dodge red tracks · strike"
+      : "Throw a lure during the pulse"
     : primary
       ? storyOrder()
       : sideTask(dest);
@@ -37,12 +37,12 @@ function briefing(mode) {
   const continuing = !!cp;
   const chapter = chapterNumber(i + 1);
   const label = newAct
-    ? "Mulai babak " + entry.act
+    ? "Begin Act " + entry.act
     : live
-      ? "Kembali bermain"
+      ? "Resume"
       : continuing
-        ? "Lanjutkan cerita"
-        : "Mulai cerita";
+        ? "Continue Story"
+        : "Start Story";
   const lines = storyStages
     .map((s, j) => '<i class="' + (j < i ? "done" : j === i ? "now" : "") + '"></i>')
     .join("");
@@ -51,7 +51,7 @@ function briefing(mode) {
     i > 0
       ? '<details class="archive"><summary>' +
         i +
-        " misi selesai</summary>" +
+        (i === 1 ? " mission complete" : " missions complete") + "</summary>" +
         storyStages
           .slice(0, i)
           .reverse()
@@ -64,54 +64,54 @@ function briefing(mode) {
       : "";
   const clue =
     live && detour
-      ? '<p class="diversion">Jejak aktif · ' +
+      ? '<p class="diversion">Active lead · ' +
         (escort
-          ? "Kawal " + escort.name + ". Ganti rute untuk membatalkan pengawalan."
+          ? "Escort " + escort.name + ". Switching routes cancels the escort."
           : g.hunt
-            ? "Perburuan di " + people[g.hunt.local].site.name
-            : sideGoal()?.name || sideGoal()?.room || "Jejak kota") +
+            ? "Hunt at " + people[g.hunt.local].site.name
+            : sideGoal()?.name || sideGoal()?.room || "City lead") +
         "</p>"
       : "";
-  const plot = live && g.relay ? (g.relay.split ? "Panel 3 garis" : "Panel 2 garis") : entry.destination;
+  const plot = live && g.relay ? (g.relay.split ? "3-stripe panel" : "2-stripe panel") : entry.destination;
   const legend = live && g.boss ? bossName[g.boss.type] : plot;
   const card =
     '<div class="storySheet">' +
     '<div class="storySteps" aria-hidden="true">' +
     lines +
     "</div>" +
-    '<div class="storyCols"><div class="storyText"><div class="chapterLine">BABAK ' +
+    '<div class="storyCols"><div class="storyText"><div class="chapterLine">ACT ' +
     chapterNumber(entry.act) +
     "　/　" +
     (newAct
       ? g.runMode === "nightmare"
-        ? "Nightmare · satu nyawa"
-        : "Checkpoint tersimpan"
+        ? "Nightmare · one life"
+        : "Checkpoint saved"
       : entry.chapter) +
     "</div>" +
     "<h3>" +
     entry.title +
     "</h3><p>" +
-    (i === 0 && !live ? "Kamu Raka. " : "") +
+    (i === 0 && !live ? "You’re Raka. " : "") +
     entry.why +
     "</p>" +
     '<div class="nextStep"><small>' +
-    (live && !newAct ? "SEKARANG" : "TUJUAN") +
+    (live && !newAct ? "CURRENT TASK" : "OBJECTIVE") +
     "</small><b>" +
     active +
     "</b>" +
     (live && !newAct ? storyChecklist(entry, target) : "<p>" + entry.action + "</p>") +
     "</div>" +
     clue +
-    '</div><div class="mapBox"><canvas id="plan" width="640" height="480" aria-label="Peta lokasi tujuan"></canvas><div class="planKey"><span>◆ ' +
+    '</div><div class="mapBox"><canvas id="plan" width="640" height="480" aria-label="Objective map"></canvas><div class="planKey"><span>◆ ' +
     legend +
     "</span><b>" +
     d +
     " m</b></div></div></div>" +
     '<div class="storyActions">' +
     (live
-      ? '<button id="briefMap">Peta kota</button>'
-      : '<span class="storyTotal">3 BABAK　 /　11 MISI</span>') +
-    (detour ? '<button id="toMain">Ikuti cerita</button>' : "") +
+      ? '<button id="briefMap">City Map</button>'
+      : '<span class="storyTotal">3 ACTS　 /　11 MISSIONS</span>') +
+    (detour ? '<button id="toMain">Track Story</button>' : "") +
     '<button class="primary" id="briefStart">' +
     icon("play") +
     label +
@@ -120,8 +120,8 @@ function briefing(mode) {
     "</div>";
   dialog(
     "briefing",
-    newAct ? "Babak " + entry.act + " · " + entry.chapter : "Dua Ketuk",
-    "Mode cerita　/　Misi " + chapter + " dari 11",
+    newAct ? "Act " + entry.act + " · " + entry.chapter : "Two Knocks",
+    "Story Mode　/　Mission " + chapter + " of 11",
     card,
     [],
   );
@@ -139,22 +139,22 @@ function briefing(mode) {
     if (!cp && checkpoint) {
       dialog(
         "reset",
-        "Mulai dari awal?",
-        "Checkpoint tersimpan",
-        "<p>Cerita baru akan mengganti progres misi " +
+        "Start over?",
+        "Checkpoint saved",
+        "<p>Starting a new story will overwrite your checkpoint for mission " +
           chapterNumber(
             (checkpoint.version === 2 ? checkpoint.stage : legacy[checkpoint.stage] || 0) + 1,
           ) +
           ".</p>",
         [
-          ["Mulai dari awal", () => startGame(null, true)],
-          ["Batal", back],
+          ["Start Over", () => startGame(null, true)],
+          ["Cancel", back],
         ],
       );
       return;
     }
     $("briefStart").disabled = true;
-    $("briefStart").textContent = "Menyiapkan Jakarta…";
+    $("briefStart").textContent = "Loading Jakarta…";
     // Start at the last checkpoint with the main story highlighted. Keep side progress.
     const resume = cp?.field ? { ...cp, field: { ...cp.field, track: null } } : cp;
     startGame(resume, !cp);
@@ -277,13 +277,13 @@ function drawPlan(from, to, route) {
     ctx.font = "bold 21px monospace";
     ctx.textAlign = "center";
     ctx.fillStyle = mint;
-    ctx.fillText("KAMU", a, b + (b >= tz ? 45 : -27));
+    ctx.fillText("YOU", a, b + (b >= tz ? 45 : -27));
   }
   ctx.textAlign = "left";
   ctx.font = "bold 19px monospace";
   ctx.fillStyle = "#c5dbd6";
-  ctx.fillText(route.length ? "JKT  /  RUTE" : "JKT  /  ARAH", 24, 39);
-  ctx.fillText("U", 590, 40);
+  ctx.fillText(route.length ? "JKT  /  ROUTE" : "JKT  /  BEARING", 24, 39);
+  ctx.fillText("N", 590, 40);
   path(
     [
       [586, 77],
@@ -317,42 +317,42 @@ function storyChecklist(entry, target) {
     steps.push([
       g.zone,
       server
-        ? "Masuk ke ruang server"
+        ? "Enter the server room"
         : target.exit
-          ? "Masuk ke lingkaran di bawah heli"
-          : "Masuk ke lingkaran kuning",
+          ? "Enter the circle under the helicopter"
+          : "Enter the gold circle",
     ]);
     if (g.stage === 0 || g.stage === 7) {
-      const how = mobile ? "Ketuk " : "G · ";
+      const how = mobile ? "Tap " : "G · ";
       steps.push([
         !!g.restored,
-        (g.relay ? how : "Saat sinyal putus, ") +
-          (g.stage === 0 ? "sambung panel 2 garis" : "cabut panel 3 garis"),
+        (g.relay ? how : "When the signal drops, ") +
+          (g.stage === 0 ? "connect the 2-stripe panel" : "disconnect the 3-stripe panel"),
       ]);
     }
     steps.push([
       !remain,
-      (server ? "Jaga server" : target.exit ? "Tunggu ambulans" : "Pertahankan pemancar") +
+      (server ? "Defend the server" : target.exit ? "Wait for the ambulance" : "Defend the transmitter") +
         " · " +
         remain +
-        " dtk lagi",
+        " s left",
     ]);
   } else if (target.boss && g.boss) {
     steps.push(
-      [true, entry.destination + " tercapai"],
+      [true, "Reached " + entry.destination],
       [false, bossName[g.boss.type] + " · " + Math.ceil((g.boss.hp / g.boss.max) * 100) + "% HP"],
     );
   } else if (target.room) {
     const inside = Math.abs(g.x - target.x) < 12 && Math.abs(g.z - target.z) < 12 && g.y < 1.5;
     steps.push(
-      [inside, "Masuk ke " + entry.destination],
+      [inside, "Enter " + entry.destination],
       [
         false,
         g.stage === 1
-          ? "Ambil serum di meja tengah"
+          ? "Take the serum from the center table"
           : g.stage === 4
-            ? "Ambil sekring di tengah gudang"
-            : "Pilih siaran di konsol tengah",
+            ? "Take the fuse in the center of the warehouse"
+            : "Choose a broadcast at the center console",
       ],
     );
   }

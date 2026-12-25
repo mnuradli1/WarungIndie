@@ -128,7 +128,7 @@ async function main() {
         Array.from({ length: 11 }, (_, i) => i),
       );
       assert.equal(result.convoy, convoy);
-      assert.equal(result.ending, "Lolos dari Jakarta");
+      assert.equal(result.ending, "Escaped Jakarta");
       assert.ok(result.scares > 0);
       console.log(width, await bench(p));
       assert.deepEqual(errors, []);

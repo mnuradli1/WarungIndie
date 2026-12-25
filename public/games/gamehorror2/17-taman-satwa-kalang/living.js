@@ -350,7 +350,7 @@ const livingFrame = (() => {
       base.addColorStop(1, "#102422");
       c.fillStyle = base;
       c.fillRect(0, 0, w, h);
-      const title = "KALANG    /    DIVISI  17";
+      const title = "KALANG    /    DIVISION  17";
       c.strokeStyle = "#c1ad7d";
       c.lineWidth = 2;
       c.strokeRect(6, 6, w - 12, h - 12);
@@ -371,7 +371,7 @@ const livingFrame = (() => {
       c.fillRect(19, 137, 346, 37);
       c.fillStyle = "#191712";
       c.font = "bold 18px monospace";
-      c.fillText("DILARANG MEMBERI MAKAN", 29, 161);
+      c.fillText("DO NOT FEED THE ANIMALS", 29, 161);
       for (let i = 0; i < 28; i++)
         if (random() < 0.56) c.fillRect(295 + i * 2.13, 143, 2, 25);
       for (let i = 0; i < 2900; i++) {

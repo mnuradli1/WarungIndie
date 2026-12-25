@@ -1,757 +1,606 @@
 {
   "film-01": {
     "role": "RAKA",
-    "text": "Tujuh menit sejak jaringan telepon Jakarta mati.",
-    "spoken": "Tujuh menit sejak jaringan telepon Jakarta mati."
+    "text": "Seven minutes since Jakarta's phone network went dark."
   },
   "film-02": {
     "role": "SARI",
-    "text": "Mas, kalau dengar aku, jangan jawab pakai suara.",
-    "spoken": "Mas, kalau dengar aku, jangan jawab pakai suara."
+    "text": "Raka, if you can hear me, don't answer out loud."
   },
   "film-03": {
     "role": "RAKA",
-    "text": "Dua ketuk. Adikku masih hidup.",
-    "spoken": "Dua ketuk. Adikku masih hidup."
+    "text": "Two knocks. My sister's alive."
   },
   "film-04": {
     "role": "PILOT",
-    "text": "Ambulans masuk. Hitung penumpang.",
-    "spoken": "Ambulans masuk. Hitung penumpang."
+    "text": "Ambulance coming in. Count the passengers."
   },
   "film-05": {
     "role": "PILOT",
-    "text": "Pintu ditutup. Serum aman.",
-    "spoken": "Pintu ditutup. Serum aman."
+    "text": "Doors closed. The serum's secure."
   },
   "film-06": {
     "role": "MIRA",
-    "text": "Tujuh denyut stabil. Sampelnya masih dingin.",
-    "spoken": "Tujuh denyut stabil. Sampelnya masih dingin."
+    "text": "Seven steady pulses. The sample's still cold."
   },
   "film-07": {
     "role": "SARI",
-    "text": "Dimas, dengarkan. Ada yang mengetuk dari luar.",
-    "spoken": "Dimas, dengarkan. Ada yang mengetuk dari luar."
+    "text": "Dimas, listen. Someone's knocking on the outside."
   },
   "film-08": {
     "role": "RAKA",
-    "text": "Dimas masih menunggu jawaban.",
-    "spoken": "Dimas masih menunggu jawaban."
+    "text": "Dimas is still waiting for an answer."
   },
   "film-09": {
     "role": "RAKA",
-    "text": "Kami masih mendengar kalian.",
-    "spoken": "Kami masih mendengar kalian."
+    "text": "We can still hear you."
   },
   "film-10": {
     "role": "RAKA",
-    "text": "Dua ketuk lagi. Kali ini dari bawah lantai heli.",
-    "spoken": "Dua ketuk lagi. Kali ini dari bawah lantai heli."
+    "text": "Two more knocks. This time from under the helicopter floor."
   },
   "film-11": {
     "role": "RAKA",
-    "text": "Di radio, hanya hujan.",
-    "spoken": "Di radio, hanya hujan."
+    "text": "On the radio, just rain."
   },
   "film-12": {
     "role": "DINI",
-    "text": "Putar mundur. Itu bunyi pintu kereta.",
-    "spoken": "Putar mundur. Itu bunyi pintu kereta."
+    "text": "Play it backwards. That's a train door closing."
   },
   "film-13": {
     "role": "SARI",
-    "text": "Dimas, jangan naik. Kami turun.",
-    "spoken": "Dimas, jangan naik. Kami turun."
+    "text": "Dimas, don't get on. We're coming down."
   },
   "radio-01": {
     "role": "SARI",
-    "text": "Mas, aku terjebak di ambulans sama enam pasien. Nyalakan pemancar HI. Aku takut mereka dengar suaraku.",
-    "spoken": "Mas, aku terjebak di ambulans sama enam pasien. Nyalakan pemancar Ha I. Aku takut mereka dengar suaraku."
+    "text": "Raka, I'm trapped in the ambulance with six patients. Get the transmitter at Bundaran HI online. I'm scared they'll hear my voice."
   },
   "radio-02": {
     "role": "RAKA",
-    "text": "Kalau nggak bisa bicara, ketuk dua kali, Dik. Kayak waktu banjir di Kampung Melayu.",
-    "spoken": "Kalau nggak bisa bicara, ketuk dua kali, Dik. Kayak waktu banjir di Kampung Melayu."
+    "text": "If you can't speak, knock twice, Sari. Just like we did during the flood in Kampung Melayu."
   },
   "radio-03": {
     "role": "SARI",
-    "text": "Di IGD Cikini ada serum. Bawa semua ampulnya. Bekas gigitan di tangan Dimas mulai hitam.",
-    "spoken": "Di I Ge De Cikini ada serum. Bawa semua ampulnya. Bekas gigitan di tangan Dimas mulai hitam."
+    "text": "There's serum in the Cikini ER. Bring every vial. The bite on Dimas's hand is turning black."
   },
   "radio-04": {
     "role": "RAKA",
-    "text": "Tujuh ampul. Sar, pasienmu cuma enam. Siapa lagi yang digigit?",
-    "spoken": "Tujuh ampul. Sar, pasienmu cuma enam. Siapa lagi yang digigit?"
+    "text": "Seven vials? Sari, you only have six patients. Who else got bitten?"
   },
   "radio-05": {
     "role": "SARI",
-    "text": "Bawa serum ke Gambir, Mas. Sendirian. Aku tunggu di peron dua.",
-    "spoken": "Bawa serum ke Gambir, Mas. Sendirian. Aku tunggu di peron dua."
+    "text": "Bring the serum to Gambir, Raka. Come alone. I'll wait on platform two."
   },
   "radio-06": {
     "role": "RAKA",
-    "text": "Peron dua kosong. Dari pengeras suara, aku dengar adikku menarik napas. Lagi. Persis sama.",
-    "spoken": "Peron dua kosong. Dari pengeras suara, aku dengar adikku menarik napas. Lagi. Persis sama."
+    "text": "Platform two is empty. I can hear my sister taking a breath over the loudspeaker. Again. The exact same breath."
   },
   "radio-07": {
     "role": "SARI",
-    "text": "Aku masih di ambulans! Suara dari Pasar Baru itu bikin mereka mengejar kami. Hentikan dia!",
-    "spoken": "Aku masih di ambulans! Suara dari Pasar Baru itu bikin mereka mengejar kami. Hentikan dia!"
+    "text": "I'm still in the ambulance! That voice in Pasar Baru is drawing them right to us. Make it stop!"
   },
   "radio-08": {
     "role": "RAKA",
-    "text": "Itu suaraku. Dia menirukan aku. Harus kubuka arsip wabah. Sekring server ada di Depot 17.",
-    "spoken": "Itu suaraku. Dia menirukan aku. Harus kubuka arsip wabah. Sekring server ada di Depot tujuh belas."
+    "text": "That's my voice. It's copying me. I need the outbreak records. The server fuse is at Depot 17."
   },
   "radio-09": {
     "role": "SARI",
-    "text": "Iya, Mas. Yang ketujuh buat aku. Jangan bilang Ibu dulu.",
-    "spoken": "Iya, Mas. Yang ketujuh buat aku. Jangan bilang Ibu dulu."
+    "text": "Yes, Raka. The seventh one's for me. Don't tell Mom yet."
   },
   "radio-10": {
     "role": "RAKA",
-    "text": "Sekring aman. Aku ke gedung arsip Kota Tua. Cari tahu apa yang pasien pertama dengar.",
-    "spoken": "Sekring aman. Aku ke gedung arsip Kota Tua. Cari tahu apa yang pasien pertama dengar."
+    "text": "I've got the fuse. I'm heading to the City Archives in Kota Tua. I need to know what the first patient heard."
   },
   "radio-11": {
     "role": "ARSIP",
-    "text": "Pasien mengulang kalimat terakhir perawat. Enam jam kemudian ia masih memanggil anak perawat itu.",
-    "spoken": "Pasien mengulang kalimat terakhir perawat. Enam jam kemudian ia masih memanggil anak perawat itu."
+    "text": "The patient repeated the nurse's last sentence. Six hours later, he was still calling for her child."
   },
   "radio-12": {
     "role": "RAKA",
-    "text": "Sumbernya di Monas. Semua yang kita ucapkan masuk ke sarangnya. Sar, bisa dengar aku?",
-    "spoken": "Sumbernya di Monas. Semua yang kita ucapkan masuk ke sarangnya. Sar, bisa dengar aku?"
+    "text": "It started at Monas. Everything we say goes straight to their nest. Sari, can you hear me?"
   },
   "radio-13": {
     "role": "SARI",
-    "text": "Kami di belakang bus di Glodok. Ada yang memukul aspal pakai tangan kosong. Busnya bergeser, Mas.",
-    "spoken": "Kami di belakang bus di Glodok. Ada yang memukul aspal pakai tangan kosong. Busnya bergeser, Mas."
+    "text": "We're behind a bus in Glodok. Something's pounding the pavement with its bare hands. Raka, the bus just moved."
   },
   "radio-14": {
     "role": "RAKA",
-    "text": "Jalan sudah bersih. Aku ke Harmoni. Begitu pemancar ketiga nyala, matikan mikrofonmu.",
-    "spoken": "Jalan sudah bersih. Aku ke Harmoni. Begitu pemancar ketiga nyala, matikan mikrofonmu."
+    "text": "The road's clear. I'm heading to Harmoni. The second that third transmitter comes online, kill your mic."
   },
   "radio-15": {
     "role": "PILOT",
-    "text": "Satu penerbangan lagi. Studio Tanah Abang bisa kirim koordinat jemput atau buka jalur konvoi. Pilih di konsol.",
-    "spoken": "Satu penerbangan lagi. Studio Tanah Abang bisa kirim koordinat jemput atau buka jalur konvoi. Pilih di konsol."
+    "text": "One flight left. The studio in Tanah Abang can send pickup coordinates or open a convoy route. Choose at the console."
   },
   "radio-16": {
     "role": "RAKA",
-    "text": "Dua ketuk dari pintu besi. Dulu waktu air naik, aku balas tiga kali di pipa. Artinya tunggu aku.",
-    "spoken": "Dua ketuk dari pintu besi. Dulu waktu air naik, aku balas tiga kali di pipa. Artinya tunggu aku."
+    "text": "Two knocks on a steel door. When the floodwater rose, I'd knock back three times on the pipe. It meant wait for me."
   },
   "radio-17": {
     "role": "PILOT",
-    "text": "Induk menutup jalur terbang di Monas. Habisi dia sebelum kami turun.",
-    "spoken": "Induk menutup jalur terbang di Monas. Habisi dia sebelum kami turun."
+    "text": "The Broodmother is blocking our approach to Monas. Take her down before we land."
   },
   "radio-18": {
     "role": "SARI",
-    "text": "Jangan bilang Ibu dulu.",
-    "spoken": "Jangan bilang Ibu dulu."
+    "text": "Don't tell Mom yet."
   },
   "radio-19": {
     "role": "PILOT",
-    "text": "Helikopter di utara tugu. Naik sekarang. Kami akan bawa serum ke lab.",
-    "spoken": "Helikopter di utara tugu. Naik sekarang. Kami akan bawa serum ke lab."
+    "text": "The helicopter's north of the monument. Get aboard now. We'll take the serum to the lab."
   },
   "radio-20": {
     "role": "SARI",
-    "text": "Mas, yang ketujuh buat aku.",
-    "spoken": "Mas, yang ketujuh buat aku."
+    "text": "Raka, the seventh one's for me."
   },
   "radio-21": {
     "role": "RATIH",
-    "text": "Dua kanal hidup. Bayu bawa sampel dingin. Sari bawa pasien. Buka jalan di Monas!",
-    "spoken": "Dua kanal hidup. Bayu bawa sampel dingin. Sari bawa pasien. Buka jalan di Monas!"
+    "text": "Both channels are live. Bayu has the cold sample. Sari has the patients. Clear a path at Monas!"
   },
   "radio-22": {
     "role": "MIRA",
-    "text": "Siapkan tujuh ampulnya, Raka. Biar aku yang bawa tabung ke lab.",
-    "spoken": "Siapkan tujuh ampulnya, Raka. Biar aku yang bawa tabung ke lab."
+    "text": "Get all seven vials ready, Raka. I'll take the sample tube to the lab myself."
   },
   "radio-23": {
     "role": "SARI",
-    "text": "Tiga ketuk. Aku dengar, Mas! Ambulans jalan. Singkirkan Induk di Monas, kami menyusul.",
-    "spoken": "Tiga ketuk. Aku dengar, Mas! Ambulans jalan. Singkirkan Induk di Monas, kami menyusul."
+    "text": "Three knocks. I hear you, Raka! We're rolling. Clear the Broodmother out of Monas. We're right behind you."
   },
   "radio-24": {
     "role": "SARI",
-    "text": "Dimas masih bernapas. Aku belok di ujung pagar. Tunggu aku!",
-    "spoken": "Dimas masih bernapas. Aku belok di ujung pagar. Tunggu aku!"
+    "text": "Dimas is still breathing. I'm turning at the end of the fence. Wait for me!"
   },
   "radio-25": {
     "role": "PILOT",
-    "text": "Jaga titik jemput di utara tugu selama 15 detik. Biar ambulans bisa merapat.",
-    "spoken": "Jaga titik jemput di utara tugu selama lima belas detik. Biar ambulans bisa merapat."
+    "text": "Hold the pickup zone north of the monument for 15 seconds. Give the ambulance room to pull in."
   },
   "radio-26": {
     "role": "PILOT",
-    "text": "Jaga lingkaran! Ambulans hampir sampai.",
-    "spoken": "Jaga lingkaran! Ambulans hampir sampai."
+    "text": "Hold the circle! The ambulance is almost there."
   },
   "radio-27": {
     "role": "SARI",
-    "text": "Lihat lampu merah di utara? Itu kami, Mas!",
-    "spoken": "Lihat lampu merah di utara? Itu kami, Mas!"
+    "text": "See the red light up north? That's us, Raka!"
   },
   "relay-01": {
     "role": "SARI",
-    "text": "Mas, ada yang balas tiga kali. Cabut sambungan yang tiga. Sisakan milikku.",
-    "spoken": "Mas, ada yang balas tiga kali. Cabut sambungan yang tiga. Sisakan milikku."
+    "text": "Raka, something knocked back three times. Disconnect the three-stripe panel. Leave mine connected."
   },
   "relay-02": {
     "role": "SARI",
-    "text": "Mas? Listriknya putus. Sambung panel dua garis, cepat!",
-    "spoken": "Mas? Listriknya putus. Sambung panel dua garis, cepat!"
+    "text": "Raka? We lost power. Connect the two-stripe panel, quick!"
   },
   "relay-03": {
     "role": "SARI",
-    "text": "Mas? Mas? Mas? Mas?",
-    "spoken": "Mas? Mas? Mas? Mas?"
+    "text": "Raka? Raka? Raka? Raka?"
   },
   "npc2-reply": {
     "role": "IWAN",
-    "text": "Nasi buat Ibu masih hangat. Aku titipkan satu bungkus di meja posko.",
-    "spoken": "Nasi buat Ibu masih hangat. Aku titipkan satu bungkus di meja posko."
+    "text": "Mom's rice is still warm. I left a portion for her on the table at camp."
   },
   "tape": {
     "role": "IBU",
-    "text": "Kalau kalian sudah saling dengar, berhenti ketuk. Biar Ibu bisa dengar tetangga yang lain.",
-    "spoken": "Kalau kalian sudah saling dengar, berhenti ketuk. Biar Ibu bisa dengar tetangga yang lain."
+    "text": "Once you can hear each other, stop knocking. Mom needs to hear the other neighbors too."
   },
   "studio": {
     "role": "SARI",
-    "text": "Sendirian, Mas.",
-    "spoken": "Sendirian, Mas."
+    "text": "Come alone, Raka."
   },
   "teacher": {
     "role": "GURU",
-    "text": "31 anak sudah naik bus. Foto kelas masih berisi 32 wajah. Yang terakhir ada di lemari.",
-    "spoken": "tiga puluh satu anak sudah naik bus. Foto kelas masih berisi tiga puluh dua wajah. Yang terakhir ada di lemari."
+    "text": "31 children got on the bus. There are still 32 faces in the class photo. The last one's in the locker."
   },
   "post": {
     "role": "POSKO",
-    "text": "Kami dengar. Obat sudah dititipkan. Putuskan sambungan, ada yang mengikuti frekuensimu!",
-    "spoken": "Kami dengar. Obat sudah dititipkan. Putuskan sambungan, ada yang mengikuti frekuensimu!"
+    "text": "We hear you. We left some medicine for you. Cut the connection. Something's tracking your frequency!"
   },
   "alert3": {
     "role": "POSKO",
-    "text": "Jaga jarak. Kalau dia menunduk, hindari terjangannya!",
-    "spoken": "Jaga jarak. Kalau dia menunduk, hindari terjangannya!"
+    "text": "Keep your distance. When she lowers her head, dodge the charge!"
   },
   "alert4": {
     "role": "POSKO",
-    "text": "Tembak Penjerit saat dia menarik napas untuk membatalkan panggilan.",
-    "spoken": "Tembak Penjerit saat dia menarik napas untuk membatalkan panggilan."
+    "text": "Shoot the Screamer as it inhales to stop it calling the others."
   },
   "alert5": {
     "role": "POSKO",
-    "text": "Dia mengincar posisimu. Tinggalkan lingkaran merah!",
-    "spoken": "Dia mengincar posisimu. Tinggalkan lingkaran merah!"
+    "text": "It's targeting you. Get out of the red circle!"
   },
   "alert-copy": {
     "role": "POSKO",
-    "text": "Menyalin data. Jangan tinggalkan server!",
-    "spoken": "Menyalin data. Jangan tinggalkan server!"
+    "text": "Copying data. Stay by the server!"
   },
   "alert-hold": {
     "role": "POSKO",
-    "text": "Sinyal terkunci. Bertahan di dalam lingkaran kuning!",
-    "spoken": "Sinyal terkunci. Bertahan di dalam lingkaran kuning!"
+    "text": "Signal locked. Hold the yellow circle!"
   },
   "wait-mira": {
     "role": "MIRA",
-    "text": "Selesaikan RS Cikini dulu. Aku tunggu kabarmu.",
-    "spoken": "Selesaikan RS Cikini dulu. Aku tunggu kabarmu."
+    "text": "Finish at Cikini Hospital first. I'll wait for your call."
   },
   "wait-ratih": {
     "role": "RATIH",
-    "text": "Selesaikan Kota Tua dulu. Aku tunggu kabarmu.",
-    "spoken": "Selesaikan Kota Tua dulu. Aku tunggu kabarmu."
+    "text": "Finish at Kota Tua first. I'll wait for your call."
   },
   "death0": {
     "role": "POSKO",
-    "text": "Dini gugur. Kami sudah tutup jalur itu.",
-    "spoken": "Dini gugur. Kami sudah tutup jalur itu."
+    "text": "Dini didn't make it. We've closed that route."
   },
   "death1": {
     "role": "POSKO",
-    "text": "Iwan gugur. Kami sudah tutup jalur itu.",
-    "spoken": "Iwan gugur. Kami sudah tutup jalur itu."
+    "text": "Iwan didn't make it. We've closed that route."
   },
   "death2": {
     "role": "POSKO",
-    "text": "Bu Yati gugur. Kami sudah tutup jalur itu.",
-    "spoken": "Bu Yati gugur. Kami sudah tutup jalur itu."
+    "text": "Mrs. Yati didn't make it. We've closed that route."
   },
   "side1-offer": {
     "role": "BAYU",
-    "text": "Sari pernah narik saya dari kolong mobil waktu air naik. Sekarang saya yang pegang kunci ambulansnya. Kulkas di belakang mati, Mas. Bantu saya nyalakan genset di toko listrik.",
-    "spoken": "Sari pernah narik saya dari kolong mobil waktu air naik. Sekarang saya yang pegang kunci ambulansnya. Kulkas di belakang mati, Mas. Bantu saya nyalakan genset di toko listrik."
+    "text": "When the flood hit, Sari pulled me out from under a car. Now I'm the one with her ambulance keys. The fridge in the back is dead, Raka. Help me start the generator at the electrical shop."
   },
   "side1-clue": {
     "role": "BAYU",
-    "text": "Ambil busur saya. Senyap. Begitu mesin menyala, lindungi panel sembilan detik. Jarum meter harus kembali ke angka 2.",
-    "spoken": "Ambil busur saya. Senyap. Begitu mesin menyala, lindungi panel sembilan detik. Jarum meter harus kembali ke angka dua."
+    "text": "Take my bow. It's quiet. Once the engine starts, guard the panel for nine seconds. The needle needs to get back to two."
   },
   "side1-done": {
     "role": "BAYU",
-    "text": "Kulkasnya dingin lagi. Ada tempat buat satu tabung kecil di sebelah kotak makan Sari. Saya simpan buat dokter.",
-    "spoken": "Kulkasnya dingin lagi. Ada tempat buat satu tabung kecil di sebelah kotak makan Sari. Saya simpan buat dokter."
+    "text": "The fridge is cold again. There's room for one small tube next to Sari's lunch. I'll save that spot for the doctor."
   },
   "side2-offer": {
     "role": "MIRA",
-    "text": "Saya yang menyuruh Dimas naik ambulans. Dia menggenggam tabung milik ibunya sepanjang perjalanan. Begitu pintu tertutup, baru kelihatan tangannya kosong.",
-    "spoken": "Saya yang menyuruh Dimas naik ambulans. Dia menggenggam tabung milik ibunya sepanjang perjalanan. Begitu pintu tertutup, baru kelihatan tangannya kosong."
+    "text": "I put Dimas in that ambulance. He was clutching his mother's sample tube the whole way. It wasn't until the doors closed that I saw his hands were empty."
   },
   "side2-clue": {
     "role": "MIRA",
-    "text": "Kondektur membawa tas spesimen itu di dadanya. Cari dia dekat rel setelah mengambil serum. Di labelnya ada satu garis hitam. Satu, bukan tujuh.",
-    "spoken": "Kondektur membawa tas spesimen itu di dadanya. Cari dia dekat rel setelah mengambil serum. Di labelnya ada satu garis hitam. Satu, bukan tujuh."
+    "text": "The Conductor has the specimen bag strapped to his chest. Find him by the tracks after you get the serum. Look for one black line on the label. One, not seven."
   },
   "side2-done": {
     "role": "MIRA",
-    "text": "Tabung itu berisi sampel induk serum. Masih ada sel hidup. Kalau Bayu bisa mendinginkannya, ketujuh ampul boleh dipakai malam ini.",
-    "spoken": "Tabung itu berisi sampel induk serum. Masih ada sel hidup. Kalau Bayu bisa mendinginkannya, ketujuh ampul boleh dipakai malam ini."
+    "text": "That tube holds the original serum culture. Some cells are still alive. If Bayu can keep it cold, we can use all seven vials tonight."
   },
   "side3-offer": {
     "role": "RATIH",
-    "text": "Aku yang menyiarkan daftar orang hilang. Jam dua, ibuku menelepon. Katanya ia sudah sampai rumah. Ibu meninggal tujuh tahun lalu. Tujuh. Aku masih menyimpan rekamannya.",
-    "spoken": "Aku yang menyiarkan daftar orang hilang. Jam dua, ibuku menelepon. Katanya ia sudah sampai rumah. Ibu meninggal tujuh tahun lalu. Tujuh. Aku masih menyimpan rekamannya."
+    "text": "I was reading the names of the missing on air. At two, Mom called. She said she'd made it home. My mother died seven years ago. Seven. I still have the recording."
   },
   "side3-clue": {
     "role": "RATIH",
-    "text": "Setelah arsip disalin, cari Penyiar di perempatan barat. Saat dia menyedot suara, lempar radio umpan. Aku perlu frekuensi itu untuk memandu lab dan ambulans sekaligus.",
-    "spoken": "Setelah arsip disalin, cari Penyiar di perempatan barat. Saat dia menyedot suara, lempar radio umpan. Aku perlu frekuensi itu untuk memandu lab dan ambulans sekaligus."
+    "text": "Once you've copied the archive, find the Broadcaster at the western crossroads. Throw a radio lure when it starts drawing in sound. I need that frequency to guide the lab team and the ambulance at the same time."
   },
   "side3-done": {
     "role": "RATIH",
-    "text": "Dua jalur sudah bersih. Satu untuk Sari, satu untuk lab. Nanti pilih siaran ganda di studio. Kali ini kita yang menentukan siapa yang bicara.",
-    "spoken": "Dua jalur sudah bersih. Satu untuk Sari, satu untuk lab. Nanti pilih siaran ganda di studio. Kali ini kita yang menentukan siapa yang bicara."
+    "text": "Both channels are clear. One for Sari, one for the lab. Choose Dual Broadcast at the studio. This time we decide who gets to speak."
   },
   "npc1-line": {
     "role": "DINI",
-    "text": "Mas, aku Dini. Ada yang memanggil pakai suara Ibu. Aku ikuti Mas saja, ya?",
-    "spoken": "Mas, aku Dini. Ada yang memanggil pakai suara Ibu. Aku ikuti Mas saja, ya?"
+    "text": "Raka, I'm Dini. Someone was calling me in Mom's voice. Can I come with you?"
   },
   "npc1-reply": {
     "role": "DINI",
-    "text": "Aku sudah di tenda. Kalau ketemu Iwan di warteg, bilang dua kali ketuk itu aku.",
-    "spoken": "Aku sudah di tenda. Kalau ketemu Iwan di warteg, bilang dua kali ketuk itu aku."
+    "text": "I'm at the tent now. If you find Iwan at the diner, tell him those two knocks were mine."
   },
   "npc2-line": {
     "role": "IWAN",
-    "text": "Tadinya aku mau jemput Dini. Ada yang mengetuk dari dalam kulkas. Tolong antar aku keluar.",
-    "spoken": "Tadinya aku mau jemput Dini. Ada yang mengetuk dari dalam kulkas. Tolong antar aku keluar."
+    "text": "I came to pick up Dini. Then something knocked from inside the fridge. Please, get me out of here."
   },
   "npc3-line": {
     "role": "YATI",
-    "text": "Saya ibunya Dini. HP saya di rumah, Mas. Kok saya dengar suara saya di radio?",
-    "spoken": "Saya ibunya Dini. Ha Pe saya di rumah, Mas. Kok saya dengar suara saya di radio?"
+    "text": "I'm Dini's mother. My phone's back home, Raka. Why can I hear my own voice on the radio?"
   },
   "npc3-reply": {
     "role": "YATI",
-    "text": "Saya sudah di posko, Nak. Radio di tenda masih memanggil nama saya.",
-    "spoken": "Saya sudah di posko, Nak. Radio di tenda masih memanggil nama saya."
+    "text": "I'm at camp now, dear. The radio in the tent keeps calling my name."
   },
   "echo": {
     "role": "SARI",
-    "text": "Mas, tunggu di sini…",
-    "spoken": "Mas, tunggu di sini…"
+    "text": "Raka, wait here…"
   },
   "mira-alert": {
     "role": "MIRA",
-    "text": "Ada tiga jalur merah di aspal. Cari celah di antaranya!",
-    "spoken": "Ada tiga jalur merah di aspal. Cari celah di antaranya!"
+    "text": "Three red lines on the road. Get between them!"
   },
   "ratih-alert": {
     "role": "RATIH",
-    "text": "Lempar umpan saat ada gelombang ungu. Atau menjauh dua belas meter.",
-    "spoken": "Lempar umpan saat ada gelombang ungu. Atau menjauh dua belas meter."
+    "text": "Throw a lure when you see the purple wave. Or get at least twelve meters away."
   },
   "ratih-dual": {
     "role": "RATIH",
-    "text": "Kupancing mereka ke kanal kedua. Sekarang, Mas!",
-    "spoken": "Kupancing mereka ke kanal kedua. Sekarang, Mas!"
+    "text": "I'm drawing them onto the second channel. Now, Raka!"
   },
   "family": {
     "role": "DINI",
-    "text": "Kami bertiga di tenda, Mas. Tolong matikan radio itu. Ada suara keempat.",
-    "spoken": "Kami bertiga di tenda, Mas. Tolong matikan radio itu. Ada suara keempat."
+    "text": "All three of us are in the tent, Raka. Please turn off that radio. There's a fourth voice."
   },
   "memory1": {
     "role": "RAKA",
-    "text": "Ada suara pintu otomatis di belakangnya. Aku simpan salinannya.",
-    "spoken": "Ada suara pintu otomatis di belakangnya. Aku simpan salinannya."
+    "text": "I heard an automatic door behind them. I've kept a copy."
   },
   "memory2": {
     "role": "RAKA",
-    "text": "Bungsu. Ibu dulu juga memanggilku begitu.",
-    "spoken": "Bungsu. Ibu dulu juga memanggilku begitu."
+    "text": "Little one. Mom used to call me that too."
   },
   "memory3": {
     "role": "SARI",
-    "text": "Temukan kaset Ibu. Bawa ketiga saksi ke tenda dan siarkan di dua kanal.",
-    "spoken": "Temukan kaset Ibu. Bawa ketiga saksi ke tenda dan siarkan di dua kanal."
+    "text": "Find Mom's tape. Bring all three witnesses to the tent and broadcast on both channels."
   },
   "ask0": {
     "role": "RAKA",
-    "text": "Terakhir lihat Sari kapan?",
-    "spoken": "Terakhir lihat Sari kapan?"
+    "text": "When did you last see Sari?"
   },
   "reply0": {
     "role": "BAYU",
-    "text": "Tadi malam, Mas. Sari balik ke sini buat pinjam kunci inggris. Katanya kalau sinyal mati, kakaknya tetap bisa tahu dia di mana. Aku baru paham waktu dengar suara pipa di radio.",
-    "spoken": "Tadi malam, Mas. Sari balik ke sini buat pinjam kunci inggris. Katanya kalau sinyal mati, kakaknya tetap bisa tahu dia di mana. Aku baru paham waktu dengar suara pipa di radio."
+    "text": "Last night, Raka. Sari came back here to borrow a wrench. Said if the signal died, her brother would still know where she was. I didn't get it until I heard that pipe on the radio."
   },
   "wound0": {
     "role": "DINI",
-    "text": "Tolong. Aku nggak kuat lari lagi.",
-    "spoken": "Tolong. Aku nggak kuat lari lagi."
+    "text": "Please. I can't run anymore."
   },
   "record0": {
     "role": "RAKA",
-    "text": "Di pintu ambulans, Sari menghitung enam pasien. Bayangannya baru bergerak dua detik setelah dia pergi.",
-    "spoken": "Di pintu ambulans, Sari menghitung enam pasien. Bayangannya baru bergerak dua detik setelah dia pergi."
+    "text": "At the ambulance door, Sari counts six patients. Her shadow doesn't move until two seconds after she's gone."
   },
   "ask1": {
     "role": "RAKA",
-    "text": "Kenapa Dimas nggak mau melepas tabung itu?",
-    "spoken": "Kenapa Dimas nggak mau melepas tabung itu?"
+    "text": "Why wouldn't Dimas let go of that tube?"
   },
   "reply1": {
     "role": "MIRA",
-    "text": "Ibunya peneliti pertama yang berhasil menyimpan serum hidup. Dimas pikir selama tabungnya masih dingin, ibunya masih ada di situ. Dimas takut tabung itu jadi hangat. Dia sampai minta maaf.",
-    "spoken": "Ibunya peneliti pertama yang berhasil menyimpan serum hidup. Dimas pikir selama tabungnya masih dingin, ibunya masih ada di situ. Dimas takut tabung itu jadi hangat. Dia sampai minta maaf."
+    "text": "His mother was the first researcher to keep the serum alive. Dimas thought as long as the tube stayed cold, part of her was still in there. He was afraid he'd warm it up. He even apologized."
   },
   "wound1": {
     "role": "IWAN",
-    "text": "Tolong. Aku nggak kuat lari lagi.",
-    "spoken": "Tolong. Aku nggak kuat lari lagi."
+    "text": "Please. I can't run anymore."
   },
   "record1": {
     "role": "DIMAS",
-    "text": "Kak, aku di bawah loket. Ada dua Kak Sari. Yang satu manggil nama lengkapku. Yang asli selalu bilang Bungsu.",
-    "spoken": "Kak, aku di bawah loket. Ada dua Kak Sari. Yang satu manggil nama lengkapku. Yang asli selalu bilang Bungsu."
+    "text": "I'm under the ticket counter. There are two Saris. One calls me by my full name. The real one always calls me Little One."
   },
   "ask2": {
     "role": "RAKA",
-    "text": "Itu benar suara ibumu?",
-    "spoken": "Itu benar suara ibumu?"
+    "text": "Was that really your mother's voice?"
   },
   "reply2": {
     "role": "RATIH",
-    "text": "Aku pernah memutar kaset Ibu di sini. Penyiar memungut suara dari semua yang pernah masuk ke antena itu. Tapi di kasetku ada satu bunyi yang tak bisa ia tiru. Ibu tertawa sebelum aku selesai cerita.",
-    "spoken": "Aku pernah memutar kaset Ibu di sini. Penyiar memungut suara dari semua yang pernah masuk ke antena itu. Tapi di kasetku ada satu bunyi yang tak bisa ia tiru. Ibu tertawa sebelum aku selesai cerita."
+    "text": "I played Mom's tape here once. The Broadcaster picks up every voice that ever went through that antenna. But there's one sound on my tape it can't copy. Mom would laugh before I even finished telling the story."
   },
   "wound2": {
     "role": "YATI",
-    "text": "Tolong. Aku nggak kuat lari lagi.",
-    "spoken": "Tolong. Aku nggak kuat lari lagi."
+    "text": "Please. I can't run anymore."
   },
   "record2": {
     "role": "RAKA",
-    "text": "Di kaca gerbong yang kosong, seseorang mengetuk. Sari menulis di embun kaca dari sisi seberang. JANGAN BALAS.",
-    "spoken": "Di kaca gerbong yang kosong, seseorang mengetuk. Sari menulis di embun kaca dari sisi seberang. Jangan balas."
+    "text": "In the window of an empty carriage, someone knocks. Sari writes in the mist on the other side of the glass. DON'T ANSWER."
   },
   "trace0": {
     "role": "RAKA",
-    "text": "Di halaman belakang, seseorang mencatat alamat orang yang masih menjawab dari atap.",
-    "spoken": "Di halaman belakang, seseorang mencatat alamat orang yang masih menjawab dari atap."
+    "text": "Out back, someone wrote down the addresses of people still answering from the rooftops."
   },
   "trace1": {
     "role": "RAKA",
-    "text": "Kunci rumah tergantung di paku. Nama pemilik dan nomor telepon ditulis dengan spidol di tembok.",
-    "spoken": "Kunci rumah tergantung di paku. Nama pemilik dan nomor telepon ditulis dengan spidol di tembok."
+    "text": "A house key hangs from a nail. The owner's name and phone number are scrawled on the wall."
   },
   "trace2": {
     "role": "RAKA",
-    "text": "Peta basah menunjukkan jalan ke Harmoni. Tulisan kecil di marginnya berbunyi, “Jangan bawa radio yang menyala.”",
-    "spoken": "Peta basah menunjukkan jalan ke Harmoni. Tulisan kecil di marginnya berbunyi, “Jangan bawa radio yang menyala.”"
+    "text": "A rain-soaked map points to Harmoni. In the margin, a warning. “Keep your radio off on the way in.”"
   },
   "trace3": {
     "role": "RAKA",
-    "text": "Ada tiga cap tangan kecil di kaca, semuanya di sisi dalam.",
-    "spoken": "Ada tiga cap tangan kecil di kaca, semuanya di sisi dalam."
+    "text": "Three small handprints on the glass. All on the inside."
   },
   "trace4": {
     "role": "RAKA",
-    "text": "Pesan di balik struk berhenti di tengah kata. Tintanya masih basah.",
-    "spoken": "Pesan di balik struk berhenti di tengah kata. Tintanya masih basah."
+    "text": "The message on the back of the receipt ends halfway through a word. The ink is still wet."
   },
   "trace5": {
     "role": "RAKA",
-    "text": "Tali sepatu yang diikat jadi satu menjulur dari ventilasi ke lantai.",
-    "spoken": "Tali sepatu yang diikat jadi satu menjulur dari ventilasi ke lantai."
+    "text": "A rope of knotted shoelaces hangs from the air vent all the way to the floor."
   },
   "trace6": {
     "role": "RAKA",
-    "text": "Ada tanda panah ke utara. Orang lain menimpanya dengan tulisan “Kami sudah pindah.”",
-    "spoken": "Ada tanda panah ke utara. Orang lain menimpanya dengan tulisan “Kami sudah pindah.”"
+    "text": "An arrow points north. Someone wrote over it. “We've moved.”"
   },
   "trace7": {
     "role": "RAKA",
-    "text": "Jam dinding berhenti pukul 02.10, tepat saat semua telepon mati.",
-    "spoken": "Jam dinding berhenti pukul dua lewat sepuluh, tepat saat semua telepon mati."
+    "text": "The wall clock stopped at 2:10, the moment every phone went dead."
   },
   "trace8": {
     "role": "RAKA",
-    "text": "Kotak donasi berisi baterai radio. Uang kertas di bawahnya dibiarkan utuh.",
-    "spoken": "Kotak donasi berisi baterai radio. Uang kertas di bawahnya dibiarkan utuh."
+    "text": "The donation box is full of radio batteries. Nobody touched the money underneath."
   },
   "trace9": {
     "role": "RAKA",
-    "text": "Di meja ada dua foto yang sama. Dalam salah satunya, orang di belakang sudah menghadap kamera.",
-    "spoken": "Di meja ada dua foto yang sama. Dalam salah satunya, orang di belakang sudah menghadap kamera."
+    "text": "Two copies of the same photo lie on the desk. In one, the person in the background is facing the camera."
   },
   "trace10": {
     "role": "RAKA",
-    "text": "Selembar daftar piket masih ditempel di pintu. Semua nama hari ini dilingkari merah.",
-    "spoken": "Selembar daftar piket masih ditempel di pintu. Semua nama hari ini dilingkari merah."
+    "text": "A classroom duty roster is still taped to the door. Every name on today's list is circled in red."
   },
   "trace11": {
     "role": "RAKA",
-    "text": "Radio portabel di bawah kursi masih menyala. Tak ada baterai di dalamnya.",
-    "spoken": "Radio portabel di bawah kursi masih menyala. Tak ada baterai di dalamnya."
+    "text": "A portable radio is still playing under the chair. There are no batteries in it."
   },
   "find0": {
     "role": "RAKA",
-    "text": "Sebuah struk berisi pesanan untuk delapan orang. Di baliknya tertulis, “Kalau aku belum datang, bagi rata saja.”",
-    "spoken": "Sebuah struk berisi pesanan untuk delapan orang. Di baliknya tertulis, “Kalau aku belum datang, bagi rata saja.”"
+    "text": "A receipt for eight meals. On the back, a note. “If I'm late, split it evenly.”"
   },
   "find1": {
     "role": "RAKA",
-    "text": "Di balik foto seorang montir, nomor pelat ambulans Sari dilingkari tiga kali. Ban belakangnya baru diganti kemarin.",
-    "spoken": "Di balik foto seorang montir, nomor pelat ambulans Sari dilingkari tiga kali. Ban belakangnya baru diganti kemarin."
+    "text": "Someone circled Sari's ambulance plate number three times on the back of a mechanic's photo. The rear tire was replaced yesterday."
   },
   "find2": {
     "role": "RAKA",
-    "text": "Satu kotak plester kosong. Di bawahnya ada tulisan tangan Dimas. “Aku nggak takut jarum. Aku takut suara Ibu di luar.”",
-    "spoken": "Satu kotak plester kosong. Di bawahnya ada tulisan tangan Dimas. “Aku nggak takut jarum. Aku takut suara Ibu di luar.”"
+    "text": "An empty box of bandages. Dimas wrote on it. “I'm not scared of needles. I'm scared of Mom's voice outside.”"
   },
   "find3": {
     "role": "RAKA",
-    "text": "Label kasetnya bertuliskan HUJAN. Pita di dalamnya sudah kusut, seperti ditarik kuku.",
-    "spoken": "Label kasetnya bertuliskan HUJAN. Pita di dalamnya sudah kusut, seperti ditarik kuku."
+    "text": "A cassette labeled RAIN. The tape is crumpled, as if someone dragged a fingernail through it."
   },
   "find4": {
     "role": "RAKA",
-    "text": "Panci masih hangat. Ada dua sendok di meja. Satu lagi terselip di sela pintu untuk mengganjalnya.",
-    "spoken": "Panci masih hangat. Ada dua sendok di meja. Satu lagi terselip di sela pintu untuk mengganjalnya."
+    "text": "The pot is still warm. Two spoons on the table. A third wedged in the door to keep it open."
   },
   "find5": {
     "role": "RAKA",
-    "text": "Saku seragam paramedis berisi tiket bioskop. Dua kursi berdampingan, untuk besok malam.",
-    "spoken": "Saku seragam paramedis berisi tiket bioskop. Dua kursi berdampingan, untuk besok malam."
+    "text": "Two movie tickets in a paramedic's pocket. Seats together, tomorrow night."
   },
   "find6": {
     "role": "RAKA",
-    "text": "Nama yang sama tertulis di seluruh gelas. Ada bekas gigitan di pinggir salah satunya.",
-    "spoken": "Nama yang sama tertulis di seluruh gelas. Ada bekas gigitan di pinggir salah satunya."
+    "text": "The same name is written on every cup. One has bite marks along the rim."
   },
   "find7": {
     "role": "RAKA",
-    "text": "Seorang teknisi menyambung kabel bel ke radio. Di bawah skemanya, satu kata dicoret berkali-kali. PANGGIL.",
-    "spoken": "Seorang teknisi menyambung kabel bel ke radio. Di bawah skemanya, satu kata dicoret berkali-kali. Panggil."
+    "text": "A technician wired a doorbell to a radio. One word under the diagram is crossed out over and over. CALL."
   },
   "tape-intro": {
     "role": "RAKA",
-    "text": "Di kaset ini, Sari kecil mengetuk dua kali. Aku menjawab tiga. Lalu suara Ibu, tertawa di balik bunyi hujan.",
-    "spoken": "Di kaset ini, Sari kecil mengetuk dua kali. Aku menjawab tiga. Lalu suara Ibu, tertawa di balik bunyi hujan."
+    "text": "On this tape, little Sari knocks twice. I knock back three times. Then Mom's voice, laughing through the rain."
   },
   "tape-outro": {
     "role": "RAKA",
-    "text": "Di label kaset ada gambar kecil tiga garis miring. Suara anak-anak itu sekarang menuntunmu pulang.",
-    "spoken": "Di label kaset ada gambar kecil tiga garis miring. Suara anak-anak itu sekarang menuntunmu pulang."
+    "text": "Three little slashes on the cassette label. Those childhood voices are guiding you home."
   },
   "end-dual": {
     "role": "RAKA",
-    "text": "Bayu mencabut kabel kulkas begitu Mira menerima tabungnya. Di lantai heli, tujuh ampul kosong berguling bersama. Sari meremas tanganku. Dari radio Ratih terdengar dua ketuk, lalu tiga. Kali ini dari arah Pluit. Aku mengambil mikrofon. “Sebutkan berapa orang. Kami putar balik.”",
-    "spoken": "Bayu mencabut kabel kulkas begitu Mira menerima tabungnya. Di lantai heli, tujuh ampul kosong berguling bersama. Sari meremas tanganku. Dari radio Ratih terdengar dua ketuk, lalu tiga. Kali ini dari arah Pluit. Aku mengambil mikrofon. “Sebutkan berapa orang. Kami putar balik.”"
+    "text": "Bayu unplugs the fridge as Mira takes the tube. Seven empty vials roll together across the helicopter floor. Sari squeezes my hand. Two knocks on Ratih's radio, then three. This time from Pluit. I take the mic. “Tell us how many people. We're turning back.”"
   },
   "end-mother": {
     "role": "RAKA",
-    "text": "Suara Ibu di kaset itu akhirnya masuk akal. Kami diam dan mendengarkan.",
-    "spoken": "Suara Ibu di kaset itu akhirnya masuk akal. Kami diam dan mendengarkan."
+    "text": "Mom's voice on the tape finally makes sense. We fall silent and listen."
   },
   "end-convoy": {
     "role": "RAKA",
-    "text": "Pintu ambulans terbuka. Sari hampir jatuh ke pelukanku. Enam ampul untuk pasien, satu untuk adikku. Saat heli melintasi Ciliwung, warna hitam di lengannya mulai surut. Dimas mengetuk dinding kabin dua kali. Kami bertujuh membalas. Dari luar, ada yang ikut mengetuk.",
-    "spoken": "Pintu ambulans terbuka. Sari hampir jatuh ke pelukanku. Enam ampul untuk pasien, satu untuk adikku. Saat heli melintasi Ciliwung, warna hitam di lengannya mulai surut. Dimas mengetuk dinding kabin dua kali. Kami bertujuh membalas. Dari luar, ada yang ikut mengetuk."
+    "text": "The ambulance doors open. Sari almost falls into my arms. Six vials for the patients, one for my sister. As we fly over the Ciliwung, the black stain on her arm begins to fade. Dimas knocks twice on the cabin wall. All seven of us knock back. Something answers from outside."
   },
   "end-lab": {
     "role": "RAKA",
-    "text": "Di lab, mereka berhasil menggandakan serum sebelum fajar. Ribuan dosis siap dikirim. Aku memutar rekaman terakhir ambulans. Dua ketuk. Jeda panjang. Lalu suara Dimas, pelan sekali.",
-    "spoken": "Di lab, mereka berhasil menggandakan serum sebelum fajar. Ribuan dosis siap dikirim. Aku memutar rekaman terakhir ambulans. Dua ketuk. Jeda panjang. Lalu suara Dimas, pelan sekali."
+    "text": "At the lab they replicate the serum before dawn. Thousands of doses ready to ship. I play the last recording from the ambulance. Two knocks. A long pause. Then Dimas, barely audible."
   },
   "end-dimas": {
     "role": "DIMAS",
-    "text": "Kak Sari, masnya dengar kita, kan?",
-    "spoken": "Kak Sari, masnya dengar kita, kan?"
+    "text": "Sari, your brother can hear us, right?"
   },
   "end-secret-a": {
     "role": "RAKA",
-    "text": "Aku tutup mikrofon. Tiga orang di tenda ikut diam. Ketukan keempat masih terdengar. Dini memutar rekaman dari belakang. Bukan ketukan. Bunyi pintu gerbong menutup. Sari meraih radio.",
-    "spoken": "Aku tutup mikrofon. Tiga orang di tenda ikut diam. Ketukan keempat masih terdengar. Dini memutar rekaman dari belakang. Bukan ketukan. Bunyi pintu gerbong menutup. Sari meraih radio."
+    "text": "I switch off my mic. All three people in the tent go quiet. The fourth knock keeps coming. Dini plays the recording backwards. It's not a knock. It's a train door closing. Sari grabs the radio."
   },
   "end-secret-b": {
     "role": "RAKA",
-    "text": "Saat fajar, kami mengeluarkan tiga puluh satu orang dari peron. Di foto terakhir Dimas, aku menghitung tiga puluh dua bayangan.",
-    "spoken": "Saat fajar, kami mengeluarkan tiga puluh satu orang dari peron. Di foto terakhir Dimas, aku menghitung tiga puluh dua bayangan."
+    "text": "At dawn, we lead thirty-one people off the platform. In Dimas's last photo, I count thirty-two shadows."
   },
   "absent1": {
     "role": "RAKA",
-    "text": "Di tenda, kursi kosong itu masih bertuliskan Dini.",
-    "spoken": "Di tenda, kursi kosong itu masih bertuliskan Dini."
+    "text": "In the tent, an empty chair still bears the name Dini."
   },
   "absent2": {
     "role": "RAKA",
-    "text": "Di tenda, kursi kosong itu masih bertuliskan Iwan.",
-    "spoken": "Di tenda, kursi kosong itu masih bertuliskan Iwan."
+    "text": "In the tent, an empty chair still bears the name Iwan."
   },
   "absent3": {
     "role": "RAKA",
-    "text": "Di tenda, kursi kosong itu masih bertuliskan Dini, Iwan.",
-    "spoken": "Di tenda, kursi kosong itu masih bertuliskan Dini, Iwan."
+    "text": "In the tent, the empty chairs still bear the names Dini and Iwan."
   },
   "absent4": {
     "role": "RAKA",
-    "text": "Di tenda, kursi kosong itu masih bertuliskan Bu Yati.",
-    "spoken": "Di tenda, kursi kosong itu masih bertuliskan Bu Yati."
+    "text": "In the tent, an empty chair still bears the name Mrs. Yati."
   },
   "absent5": {
     "role": "RAKA",
-    "text": "Di tenda, kursi kosong itu masih bertuliskan Dini, Bu Yati.",
-    "spoken": "Di tenda, kursi kosong itu masih bertuliskan Dini, Bu Yati."
+    "text": "In the tent, the empty chairs still bear the names Dini and Mrs. Yati."
   },
   "absent6": {
     "role": "RAKA",
-    "text": "Di tenda, kursi kosong itu masih bertuliskan Iwan, Bu Yati.",
-    "spoken": "Di tenda, kursi kosong itu masih bertuliskan Iwan, Bu Yati."
+    "text": "In the tent, the empty chairs still bear the names Iwan and Mrs. Yati."
   },
   "absent7": {
     "role": "RAKA",
-    "text": "Di tenda, kursi kosong itu masih bertuliskan Dini, Iwan, Bu Yati.",
-    "spoken": "Di tenda, kursi kosong itu masih bertuliskan Dini, Iwan, Bu Yati."
+    "text": "In the tent, the empty chairs still bear the names Dini, Iwan and Mrs. Yati."
   },
   "site-mini": {
     "role": "POSKO",
-    "text": "Ambil logistik di kasir. Putuskan alarm dulu di kotak biru agar kawanan tidak datang.",
-    "spoken": "Ambil logistik di kasir. Putuskan alarm dulu di kotak biru agar kawanan tidak datang."
+    "text": "Pick up supplies at the checkout. Disable the alarm at the blue box first or the horde will come."
   },
   "site-gang": {
     "role": "POSKO",
-    "text": "Susuri gang dan cari kunci kotak perkakas di jemuran. Buka kotak di ujung seberang.",
-    "spoken": "Susuri gang dan cari kunci kotak perkakas di jemuran. Buka kotak di ujung seberang."
+    "text": "Search the alley for the toolbox key on the clothesline. Open the box at the far end."
   },
   "site-masjid": {
     "role": "POSKO",
-    "text": "Cari kotak pertolongan. Pulihkan diri dan berlindung 12 detik tanpa menembak.",
-    "spoken": "Cari kotak pertolongan. Pulihkan diri dan berlindung dua belas detik tanpa menembak."
+    "text": "Find the medical kit. Recover and take shelter for 12 seconds without firing."
   },
   "site-apartemen": {
     "role": "POSKO",
-    "text": "Naiki tangga di blok C. Periksa koper darurat di lantai dua.",
-    "spoken": "Naiki tangga di blok C. Periksa koper darurat di lantai dua."
+    "text": "Take the stairs in Block C. Check the emergency suitcase on the second floor."
   },
   "site-loket": {
     "role": "POSKO",
-    "text": "Lewati gerbang tiket di sisi timur untuk turun ke peron bawah tanah.",
-    "spoken": "Lewati gerbang tiket di sisi timur untuk turun ke peron bawah tanah."
+    "text": "Go through the east ticket gate to reach the lower platform."
   },
   "site-mrt": {
     "role": "POSKO",
-    "text": "Bergerak senyap menuju panel daya. Tembakan dan langkah cepat membangunkan Si Buta.",
-    "spoken": "Bergerak senyap menuju panel daya. Tembakan dan langkah cepat membangunkan Si Buta."
+    "text": "Sneak to the power panel. Gunfire and fast footsteps wake the Blind One."
   },
   "site-rs": {
     "role": "POSKO",
-    "text": "Ambil gelang pasien di kamar jenazah lalu cocokkan di laboratorium untuk mendapat serum.",
-    "spoken": "Ambil gelang pasien di kamar jenazah lalu cocokkan di laboratorium untuk mendapat serum."
+    "text": "Take the patient wristband from the morgue and match it in the lab to get the serum."
   },
   "site-mal": {
     "role": "POSKO",
-    "text": "Lawan kawanan di atrium. Naiki eskalator dan ambil persediaan di lantai dua.",
-    "spoken": "Lawan kawanan di atrium. Naiki eskalator dan ambil persediaan di lantai dua."
+    "text": "Fight through the horde in the atrium. Take the escalator to the supplies on the second floor."
   },
   "site-spbu": {
     "role": "POSKO",
-    "text": "Pancing kawanan ke deretan drum lalu tembak dari jauh. Tunggu api padam sebelum memeriksa pompa.",
-    "spoken": "Pancing kawanan ke deretan drum lalu tembak dari jauh. Tunggu api padam sebelum memeriksa pompa."
+    "text": "Lure the horde to the fuel drums and shoot them from a distance. Wait for the fire to die before checking the pump."
   },
   "site-sekolah": {
     "role": "POSKO",
-    "text": "Baca daftar evakuasi di kelas. Jika bel berbunyi, putus pandangan lalu sembunyi di lemari hijau.",
-    "spoken": "Baca daftar evakuasi di kelas. Jika bel berbunyi, putus pandangan lalu sembunyi di lemari hijau."
+    "text": "Read the evacuation list in the classroom. If the bell rings, break line of sight and hide in the green locker."
   },
   "low": {
     "role": "RAKA",
-    "text": "Darahnya nggak berhenti.",
-    "spoken": "Darahnya nggak berhenti."
+    "text": "The bleeding won't stop."
   },
   "empty": {
     "role": "RAKA",
-    "text": "Kosong! Ganti senjata!",
-    "spoken": "Kosong! Ganti senjata!"
+    "text": "Empty! Switch weapons!"
   },
   "breath": {
     "role": "RAKA",
-    "text": "Pelan, Rak. Tarik napas.",
-    "spoken": "Pelan, Rak. Tarik napas."
+    "text": "Easy, Raka. Breathe."
   },
   "lamp": {
     "role": "RAKA",
-    "text": "Senter mati.",
-    "spoken": "Senter mati."
+    "text": "Flashlight's dead."
   },
   "chase": {
     "role": "RAKA",
-    "text": "Lari! Jangan nengok!",
-    "spoken": "Lari! Jangan nengok!"
+    "text": "Run! Don't look back!"
   },
   "clear": {
     "role": "RAKA",
-    "text": "Aman.",
-    "spoken": "Aman."
+    "text": "Clear."
   },
   "lost": {
     "role": "RAKA",
-    "text": "Sinyal putus.",
-    "spoken": "Sinyal putus."
+    "text": "Signal lost."
   },
   "evac": {
     "role": "PILOT",
-    "text": "Amankan tiga sampel.",
-    "spoken": "Amankan tiga sampel."
+    "text": "Secure three samples."
   },
   "arrive": {
     "role": "PILOT",
-    "text": "Semua sampel sudah masuk! Kita berangkat!",
-    "spoken": "Semua sampel sudah masuk! Kita berangkat!"
+    "text": "All samples aboard! We're taking off!"
   },
   "wave": {
     "role": "PILOT",
-    "text": "Gelombang baru!",
-    "spoken": "Gelombang baru!"
+    "text": "New wave!"
   },
   "rear": {
     "role": "PILOT",
-    "text": "Jangan biarkan mereka mengepungmu!",
-    "spoken": "Jangan biarkan mereka mengepungmu!"
+    "text": "Don't let them surround you!"
   },
   "surge": {
     "role": "PILOT",
-    "text": "Waspada!",
-    "spoken": "Waspada!"
+    "text": "Watch out!"
   },
   "final": {
     "role": "PILOT",
-    "text": "Tahan posisi!",
-    "spoken": "Tahan posisi!"
+    "text": "Hold your position!"
   }
 }

@@ -723,7 +723,7 @@ function changePen(next) {
     aim: null,
   });
   notify(
-    next.done ? "Habitat telah diamankan." : next.title + " • " + next.tip,
+    next.done ? "Habitat secured." : next.title + " • " + next.tip,
     5,
   );
 }
@@ -750,8 +750,8 @@ function penUV() {
     b.cycle = b.age + 6;
     warning.visible = false;
     cue(5, 1.34);
-    if (!counterFlash(b.mob)) notify("Mutan lumpuh. Cari terminal kuning!", 2);
-  } else notify("UV meleset. Tunggu pengisian.", 2);
+    if (!counterFlash(b.mob)) notify("Mutant stunned. Find the yellow terminal!", 2);
+  } else notify("UV missed. Wait for it to recharge.", 2);
   return true;
 }
 function localHunt(dt, dx, dz, sprint, backwards) {

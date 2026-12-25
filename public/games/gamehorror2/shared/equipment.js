@@ -66,7 +66,7 @@ if(hub){
    const n=+sample.value;
    roles.replaceChildren();
    if(oldIds.has(n))roles.add(new Option('Dialog utama','original'));
-   ['Suara penunggu','Pesan suara',[2,4,5,7,9,11,14,15].includes(n)?'Petugas malam':'Saksi di luar'].forEach((name,i)=>roles.add(new Option(name,i)));
+   window.MalamSpeakers[n-1].forEach((name,i)=>roles.add(new Option(name,i)));
  }
  choices();
  const caption=hub.querySelector('#voice-caption'),preview=new Audio();

@@ -371,7 +371,7 @@ const fieldHands = (() => {
     if (!q) return;
     lookUntil = time + 2.8;
     notify(
-      (config.lang === "en" ? "Compass" : "Kompas") +
+      "Compass" +
         " · " +
         name +
         " · " +

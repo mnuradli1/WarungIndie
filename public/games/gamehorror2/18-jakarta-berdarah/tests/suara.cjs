@@ -3,6 +3,11 @@ const { chromium } = require("playwright-core");
 const assert = require("node:assert/strict");
 const { pathToFileURL } = require("node:url");
 const path = require("node:path");
+const bank=require("../voice/build.cjs")();
+const {compile,bark}=require("../voice/script.cjs");
+const script=compile();
+const compactCount=Object.keys(script).filter(id=>bank[id]&&!bark[id]).length;
+assert.ok(compactCount>=70);
 (async () => {
   const browser = await chromium.launch({
     channel: "chrome",
@@ -51,8 +56,8 @@ const path = require("node:path");
         for (let i = 0; i < 3; i++) {
           question(i);
           const btns = $("panel").querySelectorAll(".testimony .playLine");
-          ok("conversation controls " + i, btns.length === (full ? 2 : 0));
-          if (full) {
+          ok("conversation controls " + i, btns.length === 2);
+          {
             await clipFor("ask" + i);
             ok("ask " + i, talking?.id === "ask" + i && !!talking.source);
             // Let one exchange run in real time and interrupt the others.
@@ -83,14 +88,14 @@ const path = require("node:path");
           "all story transmissions",
           calls.flat().every((s) => soundBank[voiceId(s)]),
         );
-        if (full) {
+        {
           ok(
             "rescues",
-            neighbors.every((n) => voiceId(n.line)),
+            neighbors.every((n) => soundBank[voiceId(n.line)]),
           );
           ok(
             "side quests",
-            people.every((n) => [n.clue, n.done, n.offer].every((s) => voiceId(s))),
+            people.every((n) => [n.clue, n.done, n.offer].every((s) => soundBank[voiceId(s)])),
           );
         }
         await sayLine(calls[0][0]);
@@ -120,6 +125,41 @@ const path = require("node:path");
         g.voiceAt = 0;
         callout("low");
         ok("optional barks", full ? talking?.id === "low" : !talking);
+        stopDialogue();
+        radio(calls[0][0]);
+        await clipFor("radio-01");
+        radio(calls[0][1]);
+        ok("queue",talking?.id==="radio-01" && g.broadcasts.length===1);
+        await wait(245);
+        pauseGame();
+        await wait(200);
+        ok("pause offset", g.savedRadio?.offset>0 && !talking);
+        resumeGame();
+        await clipFor("radio-01");
+        ok("resume offset",talking?.id==="radio-01" && talking.offset>0);
+        talking.source.playbackRate.value=12;
+        for(let n=0;n<50 && talking?.id!=="radio-02";n++)await wait(80);
+        ok("next broadcast "+JSON.stringify([state,talking?.id,g.broadcasts.length,g.time]),talking?.id==="radio-02" && !g.broadcasts.length);
+        stopDialogue();
+        hushThreats();
+        opt.scares=false;
+        scare(1);
+        ok("scare disabled",!liveThreats.size);
+        opt.scares=true;
+        g.scareTime=0;
+        scare(1);
+        ok("scare layers",liveThreats.size===3);
+        for(let j=0;j<9;j++)threatClip(null,["roar",.1,.7,1],.2);
+        ok("bounded effects",liveThreats.size<=(mobile?3:5));
+        g.shock=0;
+        hushThreats();
+        const testEnemy=enemy(g.x+3,g.z,0);
+        enemyVoice(testEnemy);
+        const v=Array.from(liveThreats)[0];
+        ok("spatial filter",v?.actor===testEnemy && v.filter && v.pan);
+        testEnemy.dead=.1;
+        positionThreat(v,audioCtx.currentTime);
+        ok("no voice after death",!liveThreats.size);
         if (full) {
           stopDialogue();
           fadePlace();
@@ -162,11 +202,11 @@ const path = require("node:path");
         const controls = $("panel").textContent;
         ok(
           "preferences",
-          controls.includes("Volume dialog") && controls.includes("Komentar saat bermain") === full,
+          controls.includes("Dialogue volume") && controls.includes("Combat callouts") === full,
         );
         return { checks: checks.length, decoded, cache: soundCache.size };
       });
-      assert.equal(result.decoded, file.includes("Ringan") ? 42 : 112);
+      assert.equal(result.decoded, file.includes("Ringan") ? compactCount : Object.keys(bank).length);
       assert.deepEqual(errors, []);
       console.log(file, result);
       await page.close();

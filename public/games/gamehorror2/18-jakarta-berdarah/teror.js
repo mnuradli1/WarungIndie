@@ -102,7 +102,7 @@ function terrorRetire(e) {
   if (e.nestKey || e.persistentHunter) {
     drop(e.x, e.z, e.floor >= deckHeight ? deckHeight : 0);
     if (!g.message)
-      note(e.nestKey ? "Sarang hancur · ambil suplai" : "Pemburu tumbang · ambil suplai", 1.75);
+      note(e.nestKey ? "Nest destroyed · grab supplies" : "Hunter down · grab supplies", 1.75);
   }
 }
 function terrorPan(e) {
@@ -185,9 +185,9 @@ function batterGate(e, d, dt, dir) {
         if (n >= 3) {
           hits.delete(a);
           toggleGate(a);
-          terrorHint("Pintu jebol!");
+          terrorHint("They’re in!");
           e.stagger = 0.55;
-        } else if (n === 1) terrorHint("Mereka mendobrak pintu");
+        } else if (n === 1) terrorHint("They’re breaking down the door");
       }
     }
   }
@@ -223,7 +223,7 @@ function terrorAI(e, d, dt) {
           child.sleep = 0.95;
           child.deathClock = elapsed;
           stalkerSound(e, "acid", 0.8, 0.79);
-          terrorHint("Hancurkan Sarang sebelum menetas lagi");
+          terrorHint("Destroy the Nest before more hatch");
           break;
         }
       }
@@ -243,7 +243,7 @@ function terrorAI(e, d, dt) {
   if (kind === "buta" && !e.sense && g.runMode !== "horde") {
     if (!e.intro && d < 9) {
       e.intro = true;
-      terrorHint("Si Buta · diam atau merunduk");
+      terrorHint("Blind One · stay still or sneak");
     }
     e.listening = 1;
     return terrorWait(e, dt, e.yaw + Math.sin(elapsed * 1.8 + e.phase) * 0.11);
@@ -268,7 +268,7 @@ function terrorAI(e, d, dt) {
       if (!e.frozen) {
         e.frozen = true;
         stalkerSound(e, "stalker", 0.49, 0.73, 0.55);
-        terrorHint("Pengintai · jangan berpaling");
+        terrorHint("Stalker · keep it in sight");
       }
       return terrorWait(e, dt, dir);
     }
@@ -280,7 +280,7 @@ function terrorAI(e, d, dt) {
     e.spitting = 0.48;
     stalkerSound(e, "radiofx", 0.81, 0.69, 0.66);
     if (!g.knocks) signal(2);
-    radio("93 FM · “Mas, tunggu di sini…” [suara berulang]", 2.8);
+    radio("93 FM · “Raka, wait here…” [repeated]", 2.8);
     e.call = 1.55;
   }
   if (e.call) {
@@ -288,7 +288,7 @@ function terrorAI(e, d, dt) {
     if (!e.call) {
       if (!g.quiet) g.noise = Math.min(100, g.noise + 24);
       stalkerSound(e, "scream", 0.62, 0.85, 0.78);
-      terrorHint("Peniru memanggil kawanan!");
+      terrorHint("The Mimic called the horde!");
     } else if (d > 2) return terrorWait(e, dt, dir);
   }
   if (kind === "pemanjat" && g.y >= deckHeight - 0.15 && e.floor < 0.3) {
@@ -328,7 +328,7 @@ function terrorAI(e, d, dt) {
       e.trick = 5.6;
       e.locked = dir;
       stalkerSound(e, "roar", 0.69, kind === "pemburu" ? 0.64 : 1.32, 0.64);
-      terrorHint(kind === "pemburu" ? "Pemburu · hindari terjangan" : "Pemanjat · geser ke samping");
+      terrorHint(kind === "pemburu" ? "Hunter · dodge the charge" : "Climber · sidestep");
     }
   }
   return false;
@@ -503,7 +503,7 @@ function terrorTick(dt) {
       f.hunter = e.hp;
       t.hunterIn = 25;
       play("titan", 0.62, 0.76);
-      terrorHint("Pemburu · tembak kakinya sebelum menerjang");
+      terrorHint("Hunter · shoot its legs before it charges");
     }
     f.beat++;
     t.beat = (nightmare ? 7 : 12) + rnd() * 7 + (g.sneak ? 5 : 0);

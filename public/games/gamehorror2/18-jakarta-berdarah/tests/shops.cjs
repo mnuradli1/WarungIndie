@@ -34,7 +34,7 @@ module.exports = async function checkShops(p) {
       glass = gates.find((a) => a.x === -20 && a.z === 168);
     test("allGates", gates.length === 280 && buildings.every((b) => flow[cell(b.x, b.z)] < 1e6));
     place(-6, 140, PI / 2);
-    test("prompt", $("inspect").textContent.includes("Buka pintu") && !$("inspect").hidden);
+    test("prompt", $("inspect").textContent.includes("Open door") && !$("inspect").hidden);
     const bounds = $("inspect").getBoundingClientRect();
     test(
       "ui",

@@ -61,10 +61,10 @@ async function check(browser, width, height, isMobile) {
       initialStage = g.stage;
     g.time = 60;
     updateLED({ blackout: 2 });
-    const blackout = streetClock.key.includes("02.18SINYAL HILANG");
+    const blackout = streetClock.key.includes("02.18NO SIGNAL");
     g.stage = 9;
     updateLED({ blackout: 0 });
-    const broadcast = blackout && streetClock.key.includes("EVAKUASI");
+    const broadcast = blackout && streetClock.key.includes("EVAC  •  MONAS");
     g.stage = initialStage;
     g.time = initialTime;
     updateLED(g);

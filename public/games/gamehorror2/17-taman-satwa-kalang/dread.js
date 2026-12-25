@@ -4,27 +4,27 @@ const dread = (() => {
   const fieldNotes = [
     [
       "The Mimic",
-      "Seragam penjaga yang kosong. Jangan mendekati suara yang memanggil dari balik dedaunan. Mundur atau sorot UV.",
+      "An empty keeper’s uniform. Stay away from voices calling from the foliage. Back up or use UV.",
     ],
     [
       "The Tall Visitor",
-      "Melangkah setiap lampu padam. Tatap tubuhnya selama tiga kedipan agar ia pergi.",
+      "Moves whenever the lights go out. Keep watching its body through three flickers to drive it away.",
     ],
     [
       "The Collector",
-      "Memungut barang orang mati. Potret lampion yang ia bawa untuk menebus perban.",
+      "Scavenges from the dead. Photograph its lantern to recover a bandage.",
     ],
     [
       "The Mother",
-      "Mengawal anaknya. Beri jarak enam meter. Ia menyerbu jika anaknya didekati.",
+      "Guards her young. Stay six meters away. She charges if you approach her calf.",
     ],
     [
       "Specimen 000",
-      "Langkahnya mengguncang taman. Ia memburu getaran. Berhenti bergerak saat kakinya terangkat.",
+      "Its footsteps shake the park. It hunts by vibration. Freeze when it lifts a foot.",
     ],
     [
       "The Photographer",
-      "Tubuhnya tampak lewat penglihatan malam. Cari lensa merah dan potret dia sebelum kilat kedua.",
+      "Night vision reveals its body. Find the red lens and photograph it before the second flash.",
     ],
   ];
   let visit,
@@ -694,19 +694,19 @@ const dread = (() => {
       );
     const instruction = [
       v.feign
-        ? "Penjaga di tanah itu masih bernapas. Jaga jarak."
-        : "“Dik, aku di sini.”  Seragamnya kosong. Menjauh atau sorot UV.",
-      "Tatap si jangkung selama tiga kedipan lampu.",
-      "Si pemungut datang. Potret lampion kuningnya untuk mengambil perban.",
-      "Jangan dekati anaknya. Mundur hingga enam meter.",
-      "Langkah raksasa. Berhenti bergerak saat ia mengangkat kaki.",
-      "Lensa merah. Gunakan penglihatan malam dan FOTO sebelum kilat kedua.",
+        ? "The keeper on the ground is still breathing. Keep your distance."
+        : "“Hey, I’m here.” The uniform is empty. Back away or use UV.",
+      "Watch the Tall Visitor through three flickers of the lights.",
+      "The Collector is here. Photograph its yellow lantern to get a bandage.",
+      "Keep away from her young. Back up at least six meters.",
+      "Giant footsteps. Freeze when it lifts a foot.",
+      "Red lens. Use night vision and press PHOTO before the second flash.",
     ];
     say(
       bearing(v) +
         " " +
         (v.puddle
-          ? "Perhatikan pantulan anak itu di air. FOTO sebelum hilang."
+          ? "Watch the child’s reflection in the water. Press PHOTO before it disappears."
           : (instruction[id] ?? director.tips[id - 6])),
       4.8,
     );
@@ -769,7 +769,7 @@ const dread = (() => {
         v.marked = true;
         v.reveal = v.age;
         ambience.sound("bisik", 0.71, v, 0.75);
-        say("Matanya terbuka. Mundur!", 1.7);
+        say("Its eyes are open. Back up!", 1.7);
       }
       if (v.marked) {
         if (v.age - v.reveal < 0.69) return;
@@ -777,7 +777,7 @@ const dread = (() => {
           return impact(
             v,
             16,
-            "Tangan dari balik seragam mencengkeram lehermu.",
+            "A hand reaches out of the uniform and grips your throat.",
           );
         stepTo(v, p, dt * 4.05);
       } else if (v.age > 7.4) leave();
@@ -789,24 +789,24 @@ const dread = (() => {
         if (gaze) {
           v.held = (v.held || 0) + 1;
           if (v.held === 3) {
-            say("Tiga kedipan. Ia menutup mata.", 2);
+            say("Three flickers. It closes its eyes.", 2);
             return leave();
           }
         } else {
           stepTo(v, p, 3.16);
-          say(bearing(v) + " Ia mendekat. Tatap kepalanya.", 1.7);
+          say(bearing(v) + " It’s getting closer. Watch its head.", 1.7);
         }
         if (distance(p, v) < 2.6)
-          return impact(v, 12, "Jari-jari dingin merayap di pundakmu.");
+          return impact(v, 12, "Cold fingers creep over your shoulder.");
       }
-      if (d < 1.6) return impact(v, 12, "Kau berjalan ke pelukannya.");
+      if (d < 1.6) return impact(v, 12, "You walked into its arms.");
     } else if (v.type === 2) {
       if (d > 5.4 && v.age < 8) stepTo(v, p, 1.53 * dt);
       else if (v.age > 8)
         stepTo(v, { x: 2 * v.x - p.x, z: 2 * v.z - p.z }, 3.8 * dt);
       if (d < 1.5) {
         grab(0.71);
-        say("Ia menarik tasmu lalu menghilang.");
+        say("It tugs at your bag and vanishes.");
         stamina = Math.max(0, stamina - 12);
         leave();
       }
@@ -820,10 +820,10 @@ const dread = (() => {
       if (!v.lunge && gap < 5.3) {
         v.lunge = v.age + 1.26;
         cue(3, 0.83);
-        say("Mundurlah dari anaknya!", 1.5);
+        say("Get away from her young!", 1.5);
       }
       if (v.lunge && v.age >= v.lunge) {
-        if (d < 1.6) return impact(v, 19, "Cakar induk menyayat lenganmu.");
+        if (d < 1.6) return impact(v, 19, "The mother’s claws slash your arm.");
         stepTo(v, p, dt * 5.3);
       }
     } else if (v.type === 4) {
@@ -835,16 +835,16 @@ const dread = (() => {
         sfx("giant", Math.min(0.65, 12 / d), 0.78);
         if (moving && d < 22) {
           if (v.marked)
-            return impact(v, 10, "Getaran tanah membuatmu terjatuh.");
+            return impact(v, 10, "The ground shakes, knocking you down.");
           v.marked = true;
-          say("Ia mendengar langkahmu. Berhenti!", 2.3);
+          say("It hears your footsteps. Stop!", 2.3);
         }
       }
     } else if (v.type === 5) {
       if (v.age >= 3.6 && !v.marked) {
         v.marked = true;
         sfx("click", 0.48);
-        say("Ia sudah memotretmu. Balas dengan FOTO atau lari!", 2.8);
+        say("It’s taken your picture. Press PHOTO to shoot back or run!", 2.8);
       }
       if (v.age > 7) {
         if (!v.second) {
@@ -852,7 +852,7 @@ const dread = (() => {
           sfx("click", 0.51, 1.15);
         }
         if (d < 1.9)
-          return impact(v, 13, "Namamu tertera di belakang negatif itu.");
+          return impact(v, 13, "Your name is on the back of the negative.");
         stepTo(v, p, dt * 5.07);
       }
     }
@@ -935,7 +935,7 @@ const dread = (() => {
     )
       return false;
     if (i === 5 && !nightVision() && !v.marked) {
-      say("Hanya lensa yang terlihat. Aktifkan penglihatan malam.");
+      say("Only the lens is visible. Turn on night vision.");
       return true;
     }
     noteVisit(v);
@@ -985,20 +985,20 @@ const dread = (() => {
         run.bag.bandages++;
         mem.redeemed = true;
         mem.stolen = false;
-        say("Perban ditemukan di tas The Collector.");
-      } else say("Tasnya sudah kosong.");
+        say("You found a bandage in the Collector’s bag.");
+      } else say("The bag is empty.");
       leave();
     } else if (i === 5) {
-      say("Negatif terbakar. Kau lolos dari bidikannya.");
+      say("The negative burns. You’re out of its sights.");
       leave();
     } else if (i === 6 || i === 10) {
       say(
         i === 6
-          ? "Penyamarannya pecah di foto."
-          : "Telapak tangannya tertinggal di foto.",
+          ? "The photo strips away its disguise."
+          : "Its handprint remains in the photo.",
       );
       leave();
-    } else say(fieldNotes[i][0] + " · Foto masuk ke Catatan.");
+    } else say(fieldNotes[i][0] + " · Photo added to Notes.");
     return true;
   }
   function album() {
@@ -1023,7 +1023,7 @@ const dread = (() => {
       })
       .join("");
     return prints
-      ? '<p><b>Negatif malam</b></p><div class="prints">' + prints + "</div>"
+      ? '<p><b>Night negatives</b></p><div class="prints">' + prints + "</div>"
       : "";
   }
 
@@ -1290,7 +1290,7 @@ const dread = (() => {
         bearTrap.visible = true;
         cue(5, 0.76);
         say(
-          "Jalurmu terbaca. Hindari lingkaran taring atau sorot dengan UV.",
+          "It knows your route. Avoid the ring of fangs or hit it with UV.",
           3.4,
         );
       }
@@ -1333,7 +1333,7 @@ const dread = (() => {
     if (m.hides % 3 === 0 && active) {
       investigating = true;
       ambience.sound("bisik", 0.53, hunter, 0.74);
-      say("Ia hafal bunyi pintu. Tahan napas sampai ketukan kedua.", 3.1);
+      say("It knows the sound of the door. Hold your breath until the second knock.", 3.1);
     }
   }
   function uv() {
@@ -1347,14 +1347,14 @@ const dread = (() => {
       (visit.fence || clear(visit, p))
     ) {
       if (visit.type === 5 && !nightVision() && !visit.marked) {
-        say("Lensa menyerap UV. Gunakan kamera.");
+        say("The lens absorbs UV. Use the camera.");
         cool = 2;
         return true;
       }
       noteVisit(visit);
       leave();
       cool = 5;
-      say("Ia mundur dari sorotan.");
+      say("It recoils from the beam.");
       cue(5, 1.23);
       return true;
     }
@@ -1363,7 +1363,7 @@ const dread = (() => {
       bearTrap.visible = false;
       cool = 3;
       cue(5, 1.3);
-      say("Taringnya patah.");
+      say("Its fangs snap.");
       return true;
     }
     if (
@@ -1377,7 +1377,7 @@ const dread = (() => {
       cool = 1.55;
       stun = Math.max(stun, 2.53);
       blink = 0;
-      say("Ia memejamkan mata! Tembak lagi saat terbuka.", 2);
+      say("It shut its eyes! Fire again when they open.", 2);
       return true;
     }
     return false;
@@ -1414,7 +1414,7 @@ const dread = (() => {
       c.fillRect(x - 16, -128, 32, 9);
       c.font = "bold 4px monospace";
       c.fillStyle = "#f7b498";
-      c.fillText("RUANG 17 ?", x, -122);
+      c.fillText("ROOM 17 ?", x, -122);
     }
     c.restore();
   }
@@ -1447,7 +1447,7 @@ const dread = (() => {
           p.z = z;
           grace = Math.max(grace, 5);
           sfx("glass", 0.34, 0.79);
-          say("Pintu yang sama. Jejak kakimu sudah ada di depan.", 4);
+          say("The same door. Your footprints are already up ahead.", 4);
         }
       }
     } else if (!enclosure) loopAt = null;
@@ -1460,7 +1460,7 @@ const dread = (() => {
       if (time < trap.until && !enclosure && !hidden) {
         stamina = Math.max(0, stamina - 26);
         cue(5, 1.33);
-        say("Taring mengait kakimu. Napas −26.");
+        say("A fang catches your foot. Breath −26.");
       }
       bearTrap.visible = false;
       trap = null;
@@ -1482,14 +1482,14 @@ const dread = (() => {
       if (investigating === true && hideTime > 0.18) {
         investigating = 1;
         cue(5, 0.72);
-        say("Ia memeriksa loker. Tahan napas sampai ketukan kedua.", 2.2);
+        say("It’s checking the locker. Hold your breath until the second knock.", 2.2);
       }
       if (investigating === 1 && hideTime > 2.12) {
         cue(5, 1.07);
         if (!holdingBreath() && active) {
           grab(0.68);
           stamina = Math.max(0, stamina - 15);
-          say("Pintunya bergetar. Jangan bergerak.", 1.25);
+          say("The door rattles. Don’t move.", 1.25);
         }
         investigating = false;
       }
@@ -1516,7 +1516,7 @@ const dread = (() => {
     ) {
       blink = 1.6;
       m.nextBlink = m.shots + 3;
-      say("Ia menutup mata. Tunda UV sebentar.", 1.66);
+      say("Its eyes are closed. Wait before firing UV.", 1.66);
     }
     if (forced === 10 && visit && visit.type !== 10) leave();
     if (visit) updateVisit(dt, moving);
@@ -1560,7 +1560,7 @@ const dread = (() => {
       lastHunt = time + 34 + Math.random() * 11;
       if (count() && Math.random() < 0.36) {
         grab(0.82);
-        say("Seseorang memelukmu dari belakang.", 1.6);
+        say("Someone wraps their arms around you from behind.", 1.6);
       } else ambience.sound("bisik", 0.47, point(yaw + pi - 0.82, 0.74), 0.67);
     }
   }

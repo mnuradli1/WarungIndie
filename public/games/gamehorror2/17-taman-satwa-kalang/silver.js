@@ -23,12 +23,12 @@ function playWalk() {
   const a = dispatchState(),
     path = a.steps;
   sheet(
-    "KOTAK HITAM  /  017",
-    "Detik terakhir",
-    '<canvas width="540" height="320" style="width:100%;max-height:40vh" id="lastRoute"></canvas><p>▲ Kamu · Merah menunjukkan posisi pemburu terdekat yang tercatat. Jalur direkam setiap setengah detik.</p>',
+    "BLACK BOX  /  017",
+    "Final seconds",
+    '<canvas width="540" height="320" style="width:100%;max-height:40vh" id="lastRoute"></canvas><p>▲ You · Red marks the last recorded position of the nearest hunter. Your route is sampled every half second.</p>',
     [
-      ["ULANGI", playWalk],
-      ["KEMBALI", dispatchBook],
+      ["REPLAY", playWalk],
+      ["BACK", dispatchBook],
     ],
     dispatchBook,
   );
@@ -114,18 +114,18 @@ function silverAction() {
   const a = dispatchState(),
     dest = s === silverSites[0] ? silverSites[1] : silverSites[0];
   if (!a.unlocked || a.lost || a.stage < 2) {
-    notify("Permukaan kaca bergetar. Periksa Buku → Radio 03.");
+    notify("The glass trembles. Check Log → Radio 03.");
     return true;
   }
   sheet(
-    "NEGATIF  /  LORONG SERVIS",
-    "Lewati cermin?",
-    "<p>Di balik kaca tampak " +
-      (dest.z < 0 ? "jalan utara dekat klinik" : "jalan menuju loket selatan") +
-      ". Bayanganmu sudah menunggu di sana.</p>",
+    "NEGATIVE  /  SERVICE CORRIDOR",
+    "Step through the mirror?",
+    "<p>Beyond the glass you see " +
+      (dest.z < 0 ? "the north road near the clinic" : "the road to the south ticket booth") +
+      ". Your reflection is already waiting there.</p>",
     [
       [
-        "MASUK",
+        "ENTER",
         () => {
           p.x = -19;
           p.z = dest.z;
@@ -140,14 +140,14 @@ function silverAction() {
           saveShift(true);
         },
       ],
-      ["BATAL", resume],
+      ["CANCEL", resume],
     ],
   );
   return true;
 }
 badges.glassRoad = [
-  "Di balik perak",
-  "Temukan jalan yang hanya muncul di foto.",
+  "Behind the Silver",
+  "Find the road that only appears in photographs.",
 ];
 function silverFrame(t, menu) {
   const spot =
@@ -247,8 +247,8 @@ function silverFrame(t, menu) {
   c.textAlign = "center";
   c.fillText(
     run.dispatch?.unlocked && !run.dispatch.lost
-      ? "017  /  TERBUKA"
-      : "03  /  LOKET",
+      ? "017  /  OPEN"
+      : "03  /  TICKET BOOTH",
     96,
     305,
   );

@@ -5,122 +5,122 @@
 const storyStages = [
   {
     act: 1,
-    chapter: "Suara Sari",
-    title: "Panggilan putus",
+    chapter: "Sari’s Voice",
+    title: "Broken Signal",
     destination: "Bundaran HI",
-    why: "Adikmu Sari terjebak di ambulans bersama enam pasien dan sambungan radio kalian hampir putus.",
+    why: "Your sister Sari is trapped in an ambulance with six patients. Her signal is fading.",
     action:
-      "Ikuti panah kuning menuju pemancar dan bertahan di dalam lingkaran selama 12 detik. Saat listrik putus, dekati panel dua garis dan pilih Sambung.",
+      "Follow the gold arrows. Hold the transmitter circle for 12 seconds. If power fails, go to the 2-stripe panel and select Connect.",
   },
   {
     act: 1,
-    chapter: "Suara Sari",
-    title: "Dosis untuk Dimas",
-    destination: "IGD Cikini",
-    why: "Begitu sinyal pulih, Sari memintamu mencari serum karena bekas gigitan di tangan Dimas mulai menghitam.",
+    chapter: "Sari’s Voice",
+    title: "A Dose for Dimas",
+    destination: "Cikini ER",
+    why: "The radio crackles back to life. Sari needs serum. The bite on Dimas’s hand is turning black.",
     action:
-      "Masuk ke IGD Cikini. Dekati meja berisi ampul bertutup merah di tengah gedung untuk mengambil serum secara otomatis.",
+      "Enter Cikini ER. Walk up to the red-capped vials on the center table to collect the serum automatically.",
   },
   {
     act: 1,
-    chapter: "Suara Sari",
-    title: "Peron dua",
-    destination: "Stasiun Gambir",
-    why: "Pemancar kedua bisa melacak suara Sari yang memintamu datang ke peron dua sendirian.",
+    chapter: "Sari’s Voice",
+    title: "Platform Two",
+    destination: "Gambir Station",
+    why: "Sari’s voice tells you to come to platform two alone. The second transmitter can trace the call.",
     action:
-      "Cari pemancar di depan Stasiun Gambir. Bertahan di lingkaran kuning selama 16 detik agar sinyal terkunci.",
+      "Find the transmitter outside Gambir Station. Stay in the gold circle for 16 seconds to lock onto the signal.",
   },
   {
     act: 2,
-    chapter: "Yang meniru kita",
-    title: "Tarikan napas",
+    chapter: "What Mimics Us",
+    title: "A Sharp Breath",
     destination: "Pasar Baru",
-    why: "Suara yang mengulang napas Sari di Gambir kini memancing kawanan ke arah ambulans.",
+    why: "Something at Gambir copied the sound of Sari breathing. Now it’s drawing the horde toward the ambulance.",
     action:
-      "Dekati penanda di Pasar Baru dan habisi Si Penjerit. Tembak beruntun saat ia menarik napas untuk menggagalkan jeritannya.",
+      "Follow the marker to Pasar Baru and kill the Screamer. Fire a burst as it inhales to cut off the scream.",
   },
   {
     act: 2,
-    chapter: "Yang meniru kita",
-    title: "Suara pinjaman",
+    chapter: "What Mimics Us",
+    title: "Borrowed Voices",
     destination: "Depot 17, Kemayoran",
-    why: "Sekring di Depot 17 bisa menghidupkan server yang menyimpan rekaman pertama kasus peniruan suara.",
+    why: "The first recording of a mimic is on a dead server. A fuse from Depot 17 could bring it back online.",
     action:
-      "Masuk ke Depot 17 di Kemayoran. Dekati kotak bertuliskan SEKRING di tengah gudang untuk mengambilnya.",
+      "Enter Depot 17 in Kemayoran. Walk up to the box marked FUSE in the middle of the warehouse to take it.",
   },
   {
     act: 2,
-    chapter: "Yang meniru kita",
-    title: "Rekaman pertama",
-    destination: "Arsip Kota, Kota Tua",
-    why: "Rekaman pasien pertama bisa membantumu melacak sumber suara yang memburu Sari.",
+    chapter: "What Mimics Us",
+    title: "The First Recording",
+    destination: "City Archives, Kota Tua",
+    why: "A recording of the first patient may reveal where the voice hunting Sari came from.",
     action:
-      "Masuk ke Arsip Kota dan dekati layar hijau di tengah gedung. Tetap dalam jarak 5 meter dari server selama 10 detik untuk menyalin rekaman.",
+      "Enter the City Archives and find the green screen in the center. Stay within 5 m of the server for 10 seconds to copy the recording.",
   },
   {
     act: 2,
-    chapter: "Yang meniru kita",
-    title: "Di balik bus",
+    chapter: "What Mimics Us",
+    title: "Behind the Bus",
     destination: "Glodok",
-    why: "Rekaman mengarah ke Monas, tapi Si Jagal mengadang ambulans Sari di Glodok.",
+    why: "The recording points to Monas, but the Butcher has cut off Sari’s ambulance in Glodok.",
     action:
-      "Dekati penanda di Glodok dan kalahkan Si Jagal. Keluar dari lingkaran merah sebelum tinjunya menghantam aspal.",
+      "Reach the marker in Glodok and kill the Butcher. Get out of the red circle before its fists hit the pavement.",
   },
   {
     act: 3,
-    chapter: "Dua ketuk",
-    title: "Sambungan asing",
+    chapter: "Two Knocks",
+    title: "A Stranger on the Line",
     destination: "Harmoni",
-    why: "Kau perlu satu pemancar lagi untuk memandu Sari tanpa menyebut lokasinya di radio.",
+    why: "One last transmitter will let you guide Sari without giving away her position over the radio.",
     action:
-      "Bertahan 20 detik di lingkaran pemancar Harmoni. Saat siaran terbelah, cabut panel tiga garis agar sambungan dua ketuk milik Sari tetap hidup.",
+      "Hold the circle at Harmoni for 20 seconds. When the signal splits, disconnect the panel with three stripes. Keep Sari’s two-knock channel open.",
   },
   {
     act: 3,
-    chapter: "Dua ketuk",
-    title: "Jawaban Raka",
-    destination: "Radio 93 FM, Tanah Abang",
-    why: "Pilot tinggal punya satu penerbangan lagi saat kau mendengar dua ketuk, kode kalian sewaktu banjir.",
+    chapter: "Two Knocks",
+    title: "Raka’s Answer",
+    destination: "93 FM Studio, Tanah Abang",
+    why: "The pilot has one flight left. Through the static you hear two knocks, the code you and Sari used during the flood.",
     get action() {
       const dual = (state === "menu" ? checkpoint : g)?.field?.quests?.every((q) => q === 2);
       return dual
-        ? "Dekati konsol di tengah studio dan pilih siaran. Bayu, Mira, dan Ratih sudah siap membantu jika kau memilih Siaran ganda."
-        : "Dekati konsol di tengah studio dan pilih siaran. Untuk membuka Siaran ganda, selesaikan dulu misi Bayu, Mira, dan Ratih lewat Jejak.";
+        ? "Choose a broadcast at the center console. Bayu, Mira and Ratih are standing by if you select Dual Broadcast."
+        : "Choose a broadcast at the center console. To unlock Dual Broadcast, open Leads and finish the missions for Bayu, Mira and Ratih first.";
     },
   },
   {
     act: 3,
-    chapter: "Dua ketuk",
-    title: "Sarang di Monas",
+    chapter: "Two Knocks",
+    title: "The Nest at Monas",
     destination: "Monas",
     get why() {
       const run = state === "menu" ? checkpoint : g;
       if (run?.field?.dual)
-        return "Sari membawa pasien dan Bayu membawa sampel ke Monas, tapi Induk Wabah menutup jalur terbang.";
+        return "Sari is bringing the patients to Monas. Bayu has the sample. The Broodmother is blocking the flight path.";
       return run?.convoy
-        ? "Ambulans mengikuti tiga ketukanmu ke Monas, tapi pilot tak berani turun selama Induk Wabah masih hidup."
-        : "Induk Wabah menghalangi helikopter yang akan membawa serum ke lab.";
+        ? "Your three knocks have guided the ambulance to Monas. The pilot won’t land while the Broodmother is alive."
+        : "The helicopter can’t take the serum to the lab until you clear the Broodmother from the flight path.";
     },
     action:
-      "Dekati penanda di Monas dan habisi Induk Wabah. Saat jalur merah muncul, hindari terjangannya ke samping lalu tembak kepalanya.",
+      "Reach the marker at Monas and kill the Broodmother. When the red lane appears, dodge sideways and aim for the head.",
   },
   {
     act: 3,
-    chapter: "Dua ketuk",
-    title: "Penerbangan terakhir",
-    destination: "Utara Monas",
+    chapter: "Two Knocks",
+    title: "Last Flight",
+    destination: "North of Monas",
     get why() {
       const run = state === "menu" ? checkpoint : g;
       if (run?.field?.dual)
-        return "Ratih akan mengalihkan kawanan supaya para pasien dan sampel Mira bisa mencapai heli.";
+        return "Ratih will draw the horde away so the patients and Mira’s sample can reach the helicopter.";
       return run?.convoy
-        ? "Sari butuh waktu untuk membawa keenam pasien ke helikopter."
-        : "Pilot menunggumu di atas titik jemput untuk membawa serum ke lab.";
+        ? "Sari needs time to get all six patients to the helicopter."
+        : "The pilot is hovering over the pickup zone, waiting to fly the serum to the lab.";
     },
     get action() {
       return (state === "menu" ? checkpoint : g)?.convoy
-        ? "Masuk ke lingkaran kuning di bawah heli, di utara tugu. Bertahan selama 15 detik sampai ambulans merapat."
-        : "Pergi ke sisi utara tugu. Berjalan ke bawah helikopter untuk langsung berangkat.";
+        ? "Enter the gold circle under the helicopter north of the monument. Hold for 15 seconds until the ambulance arrives."
+        : "Go north of the monument. Walk under the helicopter to leave immediately.";
     },
   },
 ];
@@ -130,45 +130,45 @@ function storyOrder() {
   const i = g.stage;
   const dest = points[i];
   const d = delta(dest.x, dest.z);
-  if (g.climbing) return "Naiki tangga";
-  if (g.hiding) return "Keluar dari lemari";
-  if (g.y >= 1.5 && d < 16) return "Turun ke jalan";
+  if (g.climbing) return "Climb the ladder";
+  if (g.hiding) return "Leave the locker";
+  if (g.y >= 1.5 && d < 16) return "Get down to street level";
   if (g.relay) {
     const panel = relayClose();
     if (g.relay.split) {
-      if (g.relay.lock > 0 || panel === 0) return "Cari panel 3 garis";
-      if (panel !== 1) return "Dekati panel 3 garis";
-      return mobile ? "Ketuk Cabut · 3 garis" : "G · Cabut panel 3 garis";
+      if (g.relay.lock > 0 || panel === 0) return "Find the 3-stripe panel";
+      if (panel !== 1) return "Reach the 3-stripe panel";
+      return mobile ? "Tap Disconnect · 3-stripe" : "G · Disconnect 3-stripe panel";
     }
-    if (panel !== 0) return "Dekati panel 2 garis";
-    return mobile ? "Ketuk Sambung · 2 garis" : "G · Sambung panel 2 garis";
+    if (panel !== 0) return "Reach the 2-stripe panel";
+    return mobile ? "Tap Connect · 2-stripe" : "G · Connect 2-stripe panel";
   }
   if (dest.boss) {
-    if (!g.boss) return ["", "", "", "Cari Induk Wabah", "Cari Si Penjerit", "Cari Si Jagal"][dest.boss];
+    if (!g.boss) return ["", "", "", "Find the Broodmother", "Find the Screamer", "Find the Butcher"][dest.boss];
     if (g.boss.warning > 0) {
-      if (dest.boss === 4) return "Tembak Si Penjerit sekarang";
-      if (dest.boss === 5) return "Keluar dari lingkaran merah";
-      return "Hindari jalur merah";
+      if (dest.boss === 4) return "Shoot the Screamer now";
+      if (dest.boss === 5) return "Leave the red circle";
+      return "Dodge the red lane";
     }
-    if (g.boss.charge > 0) return "Menghindar ke samping";
+    if (g.boss.charge > 0) return "Dodge sideways";
     return dest.task;
   }
-  if (dest.exit && !g.convoy) return "Dekati helikopter";
+  if (dest.exit && !g.convoy) return "Reach the helicopter";
   if (dest.room) {
-    if (i === 8 && g.leaveStudio && d <= 3.15) return "Mundur 4 m dari konsol";
+    if (i === 8 && g.leaveStudio && d <= 3.15) return "Back off 4 m from console";
     if (Math.abs(g.x - dest.x) >= 12 || Math.abs(g.z - dest.z) >= 12)
-      return i === 8 ? "Masuk ke studio 93 FM" : "Masuk ke " + dest.room;
-    if (i === 1) return "Dekati ampul merah";
-    if (i === 4) return "Dekati kotak sekring";
-    if (i === 8) return "Dekati konsol di tengah";
+      return i === 8 ? "Enter the 93 FM studio" : "Enter " + dest.room;
+    if (i === 1) return "Reach the red vials";
+    if (i === 4) return "Reach the fuse box";
+    if (i === 8) return "Reach the center console";
   }
   const inside = d < (dest.room ? 5 : 8);
   if (!inside) {
-    if (dest.room) return g.zone ? "Kembali ke server" : "Dekati server di tengah";
-    if (g.zone) return "Kembali ke lingkaran";
-    return dest.exit ? "Masuk lingkaran di bawah heli" : "Masuk lingkaran pemancar";
+    if (dest.room) return g.zone ? "Return to the server" : "Reach the central server";
+    if (g.zone) return "Return to the circle";
+    return dest.exit ? "Enter the circle under the heli" : "Enter the transmitter circle";
   }
   const seconds = Math.max(0, Math.ceil((dest.exit ? 15 : dest.hold) - g.progress));
-  const action = dest.exit ? "Jaga titik jemput" : dest.room ? "Jaga server" : "Bertahan";
-  return action + " · " + seconds + " dtk";
+  const action = dest.exit ? "Hold the pickup zone" : dest.room ? "Defend the server" : "Hold position";
+  return action + " · " + seconds + " s";
 }

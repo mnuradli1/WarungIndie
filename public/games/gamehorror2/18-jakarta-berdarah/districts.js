@@ -8,25 +8,25 @@ let shutter,
   perfTimer = 0,
   perfSum = 0;
 const locations = [
-  { x: 0, z: 80, name: "Bundaran HI", hold: 12, task: "Nyalakan pemancar 1/3" },
-  { x: 100, z: 60, name: "RS Cikini", room: "IGD CIKINI", kind: 0, task: "Ambil serum di IGD" },
-  { x: 120, z: 0, name: "Gambir", hold: 16, task: "Nyalakan pemancar 2/3" },
-  { x: 160, z: -80, name: "Pasar Baru", boss: 4, task: "Bungkam Si Penjerit" },
-  { x: 220, z: -140, name: "Kemayoran", room: "DEPOT 17", kind: 1, task: "Cari sekring di depot" },
+  { x: 0, z: 80, name: "Bundaran HI", hold: 12, task: "Activate transmitter 1/3" },
+  { x: 100, z: 60, name: "Cikini Hospital", room: "CIKINI ER", kind: 0, task: "Collect the serum in the ER" },
+  { x: 120, z: 0, name: "Gambir", hold: 16, task: "Activate transmitter 2/3" },
+  { x: 160, z: -80, name: "Pasar Baru", boss: 4, task: "Silence the Screamer" },
+  { x: 220, z: -140, name: "Kemayoran", room: "DEPOT 17", kind: 1, task: "Find the fuse in Depot 17" },
   {
     x: 20,
     z: -220,
     name: "Kota Tua",
-    room: "ARSIP KOTA",
+    room: "CITY ARCHIVES",
     kind: 2,
     hold: 10,
-    task: "Salin data pasien nol",
+    task: "Copy Patient Zero’s records",
   },
-  { x: -160, z: -160, name: "Glodok", boss: 5, task: "Kalahkan Si Jagal" },
-  { x: -80, z: -80, name: "Harmoni", hold: 20, task: "Nyalakan pemancar 3/3" },
-  { x: -60, z: -20, name: "Tanah Abang", room: "RADIO 93 FM", kind: 2, task: "Kirim kode evakuasi" },
-  { x: 0, z: 16, name: "Monas", boss: 3, task: "Habisi Induk Wabah" },
-  { x: 0, z: -40, name: "Evakuasi", exit: true, task: "Naik helikopter" },
+  { x: -160, z: -160, name: "Glodok", boss: 5, task: "Kill the Butcher" },
+  { x: -80, z: -80, name: "Harmoni", hold: 20, task: "Activate transmitter 3/3" },
+  { x: -60, z: -20, name: "Tanah Abang", room: "93 FM STUDIO", kind: 2, task: "Broadcast the evac code" },
+  { x: 0, z: 16, name: "Monas", boss: 3, task: "Kill the Broodmother" },
+  { x: 0, z: -40, name: "Evac Zone", exit: true, task: "Board the helicopter" },
 ];
 function cityArt() {
   const src = sourceArt.street;
@@ -58,7 +58,7 @@ function buildingPlan(i, j, x, z) {
   if (site) return site;
   if ((i * 7 + j * 3) % 6 === 0 || (x === 20 && z === 140) || (x === -20 && z === 100)) {
     const kind = Math.abs(i - 2 * j) % 3;
-    return { x, z, kind, room: ["KLINIK 24 JAM", "GUDANG", "KANTOR POS"][kind] };
+    return { x, z, kind, room: ["24H CLINIC", "WAREHOUSE", "POST OFFICE"][kind] };
   }
 }
 function furnishedBlock(root, site) {
@@ -91,7 +91,7 @@ function furnishedBlock(root, site) {
       entrance.rotation.y = (side < 0 ? PI : 0) + (axis * PI) / 2;
       const trim = clinic ? "#116f64" : warehouse ? "#89512c" : "#273f57";
       sign(entrance, room, 0, 4, 12.29, 9, 1.51, trim);
-      sign(entrance, "KELUAR", 0, 3.42, 11.55, 2.23, 0.61, "#12684b").rotation.y = PI;
+      sign(entrance, "EXIT", 0, 3.42, 11.55, 2.23, 0.61, "#12684b").rotation.y = PI;
       box(entrance, 0x42494a, 0, 4, 12, 5, 1.6, 0.55);
       box(entrance, "!#76ffe0", 0, 3.16, 12, 4.9, 0.08, 0.58);
       for (let s of [-1, 1]) {
@@ -139,7 +139,7 @@ function furnishedBlock(root, site) {
     part(0x333e3d, side * 3.88, 2.4, 0, 0.69, 4.8, 0.69);
     part("!#f73622", side * 3.88, 2.95, 0, 0.74, 0.11, 0.74, false);
   }
-  sign(p, clinic ? "ISOLASI" : warehouse ? "BAHAYA" : "RUANG DATA", 0, 3.43, -3.1, 4, 0.85, "#651810");
+  sign(p, clinic ? "ISOLATION" : warehouse ? "DANGER" : "SERVER ROOM", 0, 3.43, -3.1, 4, 0.85, "#651810");
   if (!site.task) depots.push({ x, z });
   else depots.push({ x: x + 7, z });
 }

@@ -19,7 +19,7 @@ function streetEscape(root, b, i, j, height) {
     box(p, 0x112224, s * 0.38, 0.55, -0.556, 0.54, 0.026, 0.018);
   }
   box(p, "!#71ffd2", 0, 2.24, -0.55, 1.42, 0.052, 0.04);
-  sign(p, "SEMBUNYI", 0, 2.06, -0.551, 1.16, 0.25, "#142a26", "#aeffe2").rotation.y = PI;
+  sign(p, "HIDE", 0, 2.06, -0.551, 1.16, 0.25, "#142a26", "#aeffe2").rotation.y = PI;
   const roof = roofPlan(i, j);
   walls.push({
     l: x - 12,
@@ -41,7 +41,7 @@ function streetEscape(root, b, i, j, height) {
   }
   for (let n = 0; n < 15; n++)
     box(root, n % 4 ? "!#ffbf43" : 0xffcb73, x - 12.55, 0.38 + n * 0.322, z - 4.65, 0.12, 0.077, 1.12);
-  sign(root, "ATAP   ↑", x - 12.35, 2.21, z - 6.43, 1.84, 0.54, "#6b3809", "#fff4a4").rotation.y =
+  sign(root, "ROOF   ↑", x - 12.35, 2.21, z - 6.43, 1.84, 0.54, "#6b3809", "#fff4a4").rotation.y =
     -PI / 2;
   for (let n = 0; n < 4; n++)
     box(root, "!#ffbf43", x - 11 + n * 1.35, 5.095, z - 4.65, 0.58, 0.013, 0.12);
@@ -99,7 +99,7 @@ function wardrobeHere() {
 function jump() {
   if (state !== "play" || g.shock || g.climbing || g.hiding || g.air) return;
   const lot = ladderHere();
-  if (g.stamina < (lot ? 18 : 11)) return note("Pulihkan stamina", 0.8);
+  if (g.stamina < (lot ? 18 : 11)) return note("Low stamina", 0.8);
   g.stamina -= lot ? 18 : 11;
   g.air = true;
   if (lot) {
@@ -144,7 +144,7 @@ function altitude(dt) {
       g.y = deckHeight;
       g.vy = 0;
       g.roofTimer = 5;
-      note("Atap · Pelari bisa menyusul", 2.2);
+      note("Rooftop · Runners can follow you", 2.2);
     }
     return;
   }
@@ -160,7 +160,7 @@ function altitude(dt) {
         g.noise = Math.min(100, g.noise + 38);
         g.stamina = Math.max(0, g.stamina - 24);
         g.fire = Math.max(0.29, g.fire);
-        note("Pendaratan keras · kawanan mendengar", 1.2);
+        note("Hard landing · the horde heard you", 1.2);
       }
       play("steps", 0.4 + g.landing * 0.27, 0.85, false, 2.04, 0, 0.32);
       g.y = ground;
@@ -176,7 +176,7 @@ function altitude(dt) {
     runner.yaw = PI / 2;
     g.roofTimer = g.mode === 0 ? 10 : 6;
     play("clang", 0.66, 0.76, false, 0, Math.sin(g.yaw - Math.atan2(g.x - l.x, g.z - l.z)));
-    note("Ada yang memanjat!", 1.12);
+    note("Something’s climbing up!", 1.12);
   }
 }
 function enemyHeight(e, dt) {
@@ -200,7 +200,7 @@ function enemyHeight(e, dt) {
 // Watch through the vents. A pursuer that saw the door close can pull it open.
 function hideInside(b) {
   if (g.boss || g.hunt || g.generator || g.air || g.hideLock > 0 || g.shock || g.climbing)
-    return note("Lemari belum aman", 1);
+    return note("Locker unsafe", 1);
   const { x, z } = b.closet;
   const witness = enemies
     .filter((e) => {
@@ -237,13 +237,13 @@ function exitHide(forced = false) {
     g.noise = 87;
     g.blackout = 4;
     callout("chase", 13);
-    note("Pintunya jebol! Lari!", 1.6);
+    note("Door’s down! Run!", 1.6);
     if (opt.scares) {
       g.scareTime = 0;
       scare(1);
     }
   } else if (!spotted) {
-    note("Bergerak pelan · jangan tembak", 1.6);
+    note("Move slowly · don’t shoot", 1.6);
     g.spawn = Math.max(g.spawn, 4);
   }
 }
@@ -280,7 +280,7 @@ function hidingTick(dt) {
     g.noise = 100;
     g.quiet = 0;
     g.stamina = 0;
-    note("Kehabisan napas · lari!", 1.3);
+    note("Out of breath · run!", 1.3);
     return;
   }
   g.stamina = Math.min(100, g.stamina + dt * 9);
@@ -319,15 +319,15 @@ function escapeHUD() {
   const prefix = mobile ? "" : "G  ";
   const panel = relayClose();
   let action = hiding
-    ? "Keluar"
+    ? "Get out"
     : panel >= 0
       ? g.relay.split
-        ? "Cabut · " + (panel + 2) + " garis"
-        : "Sambung panel"
+        ? "Disconnect · " + (panel + 2) + " stripes"
+        : "Connect · 2 stripes"
       : ladderHere()
-        ? "Panjat atap"
+        ? "Climb to roof"
         : wardrobeHere()
-          ? "Sembunyi"
+          ? "Hide"
           : localAction()?.label || districtAction()?.label || meleePrompt()?.label;
   if (action) {
     $("inspect").hidden = false;
@@ -343,12 +343,12 @@ function escapeHUD() {
     setText(
       "breathText",
       hiding.witness
-        ? "Dia melihatmu!"
+        ? "It saw you!"
         : hiding.t > 6.15
-          ? "Kehabisan napas"
+          ? "Out of breath"
           : hiding.t > 1.5
-            ? "Jejak hilang"
-            : "Tahan napas",
+            ? "Lost them"
+            : "Hold your breath",
     );
     $("breath").style.setProperty(
       "--air",
@@ -396,8 +396,8 @@ function tripRelay(dest) {
   signal(2);
   radio(
     split
-      ? "SARI · Mas, ada yang balas tiga kali. Cabut sambungan yang tiga. Sisakan milikku."
-      : "SARI · Mas? Listriknya putus. Sambung panel dua garis, cepat!",
+      ? "SARI · Raka, something knocked back three times. Disconnect the three-stripe panel. Leave mine connected."
+      : "SARI · Raka? We lost power. Connect the two-stripe panel, quick!",
     5,
   );
   if (split) {
@@ -416,8 +416,8 @@ function fixRelay(index) {
     play("scream", 0.68, 0.85);
     g.relay.lock = 1.4;
     spawn(true, 1);
-    radio("93 FM · Mas? Mas? Mas? Mas?", 1.8);
-    note("Salah kanal · cari tiga garis", 2);
+    radio("93 FM · Raka? Raka? Raka? Raka?", 1.8);
+    note("Wrong channel · find 3 stripes", 2);
     return;
   }
   resetRelays();
@@ -427,7 +427,7 @@ function fixRelay(index) {
   g.blackout = 0;
   g.safe = Math.max(g.safe, 0.64);
   g.spawn = Math.max(g.spawn, 1.6);
-  note("Sinyal pulih · bertahan!", 1.6);
+  note("Signal restored · hold out!", 1.6);
   plotRoute();
 }
 function relayTick(dt) {

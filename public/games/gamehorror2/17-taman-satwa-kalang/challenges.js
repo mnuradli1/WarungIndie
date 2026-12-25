@@ -19,9 +19,7 @@ function penMove(initial, moves, done) {
   return -1;
 }
 function challenge(id) {
-  const say = (ind, en) => (config.lang === "en" ? en : ind);
-  const restart = () =>
-    say("Jalan buntu. Tekan ULANG.", "No path left. Press RESET.");
+  const restart = () => "No path left. Press RESET.";
   let tip = "",
     won = false,
     selected = -1;
@@ -59,18 +57,18 @@ function challenge(id) {
       let steps = shuffled([1, 2, 3, 4, 5, 6]),
         next = 1;
       return make(
-        "Jejak belang",
-        "Ikuti jejak 1 hingga 6. Setiap jejak yang benar akan menghilang.",
+        "Striped Tracks",
+        puzzleText17[0],
         3,
         () => steps.map((x) => (x < next ? "·" : String(x))),
         (i) => {
           if (steps[i] === next) won = ++next === 7;
           else {
             next = 1;
-            tip = say("Mulai lagi dari 1.", "Start again at 1.");
+            tip = "Start again at 1.";
           }
         },
-        () => say("Cari jejak ", "Find print ") + next,
+        () => "Find print " + next,
         (i) => steps[i] < next,
         () => steps.indexOf(next),
       );
@@ -80,15 +78,15 @@ function challenge(id) {
         birds = ["▲", "◈", "●", "✦"],
         n = -1;
       return make(
-        "Gema aviari",
-        "Hafalkan empat lambang. Tekan MULAI, lalu ulangi urutannya.",
+        "Aviary Echo",
+        puzzleText17[1],
         4,
-        () => (n < 0 ? ["MULAI"] : birds),
+        () => (n < 0 ? ["START"] : birds),
         (i) => {
           if (n < 0) n = 0;
           else if (i === tune[n]) won = ++n === 4;
           else {
-            tip = say("Hafalkan lagi.", "Memorize again.");
+            tip = "Memorize again.";
             n = -1;
           }
         },
@@ -102,8 +100,8 @@ function challenge(id) {
         total = 0,
         chosen = new Set();
       return make(
-        "Timbangan gading",
-        "Pilih beban hingga tepat 22 kg. Ketuk lagi untuk melepas.",
+        "Ivory Scales",
+        puzzleText17[2],
         3,
         () => weights.map((v) => v + " kg"),
         (i) => {
@@ -113,8 +111,7 @@ function challenge(id) {
             total += weights[i];
           }
           won = total === 22;
-          if (total > 22)
-            tip = say("Lepas beban hijau.", "Remove a green weight.");
+          if (total > 22) tip = "Remove a green weight.";
         },
         () => total + " / 22 kg",
         (i) => chosen.has(i),
@@ -137,13 +134,13 @@ function challenge(id) {
         ];
       };
       return make(
-        "Pintu air",
-        "Tangki A muat 5 L dan B muat 3 L. Sisakan tepat 4 L di A.",
+        "Floodgate",
+        puzzleText17[3],
         2,
-        () => ["Isi A", "Isi B", "A → B", "B → A", "Buang A", "Buang B"],
+        () => ["Fill A", "Fill B", "A → B", "B → A", "Empty A", "Empty B"],
         (i) => {
           const [x, y] = pour([a, b])[i];
-          if (x === a && y === b) tip = say("Volume tetap.", "No change.");
+          if (x === a && y === b) tip = "No change.";
           a = x;
           b = y;
           won = a === 4;
@@ -161,30 +158,29 @@ function challenge(id) {
     case 5: {
       let stacks = [[3, 2, 1], [], []];
       return make(
-        "Menara primata",
-        "Susun 321 di C. Pilih asal lalu tujuan. Angka kanan pindah ke tiang kosong atau ke atas angka lebih besar.",
+        "Primate Towers",
+        puzzleText17[4],
         3,
         () => stacks.map((s, i) => "ABC"[i] + " · " + (s.join("") || "–")),
         (i) => {
           if (selected < 0) {
             if (stacks[i].length) selected = i;
-            else tip = say("Tiang kosong.", "Empty pole.");
+            else tip = "Empty pole.";
             return;
           }
           let from = stacks[selected],
             to = stacks[i];
           if (!to.length || from.at(-1) < to.at(-1)) to.push(from.pop());
-          else if (selected !== i)
-            tip = say("Terlalu besar.", "Ring too large.");
+          else if (selected !== i) tip = "Ring too large.";
           selected = -1;
           won = stacks[2].length === 3;
         },
         () =>
           selected < 0
-            ? say("Pilih tiang asal", "Pick a source")
-            : say("Tujuan untuk ", "Move ring ") +
+            ? "Pick a source"
+            : "Move ring " +
               stacks[selected].at(-1) +
-              say(" dari ", " from ") +
+              " from " +
               "ABC"[selected] +
               "?",
         (i) => selected === i,
@@ -216,15 +212,15 @@ function challenge(id) {
       let left = shuffled(["◆", "○", "✚", "△"]),
         right = [];
       return make(
-        "Pantulan tanduk",
-        "Susun bayangan dari kiri ke kanan. Cermin membalik urutan jejak asli.",
+        "Reflected Antlers",
+        puzzleText17[5],
         4,
         () => ["○", "△", "✚", "◆"],
         (i) => {
           let v = ["○", "△", "✚", "◆"][i];
           if (v === left[3 - right.length]) right.push(v);
           else {
-            tip = say("Ulang dari kanan.", "Restart from the right.");
+            tip = "Restart from the right.";
             right = [];
           }
           won = right.length === 4;
@@ -243,8 +239,8 @@ function challenge(id) {
             yield [i, path.concat(i)];
       }
       return make(
-        "Lintasan sisik",
-        "Dari kepala ●, isi semua petak sekali saja. Bergerak satu langkah mendatar atau tegak. Akhiri di ◆.",
+        "Serpent Trail",
+        puzzleText17[6],
         3,
         () =>
           Array.from({ length: 9 }, (_, k) =>
@@ -264,7 +260,7 @@ function challenge(id) {
           } else
             tip = advances(used).next().done
               ? restart()
-              : say("Pilih tetangga kosong.", "Pick a free neighbor.");
+              : "Pick a free neighbor.";
         },
         () => used.length + " / 9",
         (i) => used.includes(i),
@@ -274,8 +270,8 @@ function challenge(id) {
     case 8: {
       let a = [5, 2, 4, 1, 3];
       return make(
-        "Garis leher",
-        "Susun 1 2 3 4 5. Tombol 1 ↔ 2 menukar posisi pertama dan kedua.",
+        "Long Necks",
+        puzzleText17[7],
         4,
         () => ["1 ↔ 2", "2 ↔ 3", "3 ↔ 4", "4 ↔ 5"],
         (i) => {
@@ -290,13 +286,13 @@ function challenge(id) {
     case 10: {
       let n = 13;
       return make(
-        "Rumpun terakhir",
-        "Ambil 1–3 bambu bergantian dengan panda. Ambil batang terakhir untuk menang.",
+        "The Last Bamboo Grove",
+        puzzleText17[8],
         3,
         () => ["−1", "−2", "−3"],
         (i) => {
           if (i + 1 > n) {
-            tip = say("Bambu kurang.", "Not enough bamboo.");
+            tip = "Not enough bamboo.";
             return;
           }
           n -= i + 1;
@@ -306,13 +302,13 @@ function challenge(id) {
           }
           let take = n % 4 || 1;
           n -= take;
-          tip = say("Panda ambil ", "Panda took ") + take + ".";
+          tip = "Panda took " + take + ".";
           if (!n) {
             n = 13;
-            tip = say("Panda menang.", "Panda wins.");
+            tip = "Panda wins.";
           }
         },
-        () => say("Sisa ", "Left ") + n,
+        () => "Left " + n,
         undefined,
         () => (n % 4) - 1,
       );
@@ -330,18 +326,18 @@ function challenge(id) {
       }
       const finish = (s) => s.join() === "-1,-1,0,1,1";
       return make(
-        "Lompatan rawa",
-        "Tukar posisi kedua kelompok katak. Pilih katak untuk maju satu petak atau melompati satu katak ke ruang kosong.",
+        "Marsh Leap",
+        puzzleText17[9],
         5,
         () => a.map((x) => (x === 1 ? "▶" : x ? "◀" : "□")),
         (i) => {
           const step = Array.from(leaps(a)).find(([key]) => key === i);
           if (step) a = step[1];
-          else tip = say("Ikuti arah panah.", "Follow the arrows.");
+          else tip = "Follow the arrows.";
           won = finish(a);
           if (!won && leaps(a).next().done) tip = restart();
         },
-        () => say("Tujuan", "Goal") + "  ◀ ◀ □ ▶ ▶",
+        () => "Goal" + "  ◀ ◀ □ ▶ ▶",
         undefined,
         () => penMove(a, leaps, finish),
       );
@@ -350,8 +346,8 @@ function challenge(id) {
       let a = [0, 1, 2, 3],
         target = [2, 3, 1, 0];
       return make(
-        "Spektrum sayap",
-        "Ketuk tiap lensa untuk beralih A → B → C → D → A. Cocokkan kode di bawah.",
+        "Wing Spectrum",
+        puzzleText17[10],
         4,
         () => a.map((k) => ["A", "B", "C", "D"][k]),
         (i) => {
@@ -366,17 +362,17 @@ function challenge(id) {
     case 14: {
       let answer = [];
       return make(
-        "Urutan kawanan",
-        "B mengikuti D tepat di belakangnya. C terakhir. A lebih dulu dari D. Tentukan urutan kawanan.",
+        "Pack Order",
+        puzzleText17[11],
         4,
         () => ["A", "B", "C", "D"],
         (i) => {
           if (!answer.includes(i)) answer.push(i);
-          else tip = say("Sudah dipilih.", "Already picked.");
+          else tip = "Already picked.";
           if (answer.length === 4) {
             won = answer.join() === "0,3,1,2";
             if (!won) {
-              tip = say("Ulang dari awal.", "Start again.");
+              tip = "Start again.";
               answer = [];
             }
           }
@@ -392,14 +388,14 @@ function challenge(id) {
     case 15: {
       let a = [1, 5, 2, 4, 0, 3];
       return make(
-        "Arus kolam",
-        "Geser ubin ke ruang kosong sampai angka berurutan. Petak kosong berakhir di kanan bawah.",
+        "Pond Current",
+        puzzleText17[12],
         3,
         () => a.map((x) => x || "·"),
         (i) => {
           let j = a.indexOf(0);
           if (adjacent(i, j, 3)) swap(a, i, j);
-          else tip = say("Pilih di sisi petak kosong.", "Pick beside the gap.");
+          else tip = "Pick beside the gap.";
           won = a.join() === "1,2,3,4,5,0";
         },
         () => "1 2 3  /  4 5 □",
@@ -427,15 +423,15 @@ function challenge(id) {
       const flip = (i) => (board = toggle(board, i));
       [0, 4, 7].forEach(flip);
       return make(
-        "Simpul jaring",
-        "Padamkan semua simpul. Menekan simpul membalik dirinya dan tetangga mendatar serta tegak.",
+        "Web Knots",
+        puzzleText17[13],
         3,
         () => board.map((v) => (v ? "✦" : "·")),
         (i) => {
           flip(i);
           won = !board.some(Boolean);
         },
-        () => board.filter(Boolean).length + say(" tersisa", " left"),
+        () => board.filter(Boolean).length + " left",
         (i) => board[i],
         () =>
           penMove(
@@ -452,8 +448,8 @@ function challenge(id) {
         found = [],
         pair = [];
       return make(
-        "Ingatan tapir",
-        "Buka sepasang kartu yang sama. Pasangan salah tertutup pada giliran berikutnya.",
+        "Tapir Memory",
+        puzzleText17[14],
         3,
         () =>
           tiles.map((v, k) =>
@@ -461,19 +457,19 @@ function challenge(id) {
           ),
         (i) => {
           if (found.includes(i)) {
-            tip = say("Sudah cocok.", "Already matched.");
+            tip = "Already matched.";
             return;
           }
           if (pair.length === 2) pair = [];
           if (!pair.includes(i)) pair.push(i);
-          else tip = say("Pilih kartu lain.", "Pick another card.");
+          else tip = "Pick another card.";
           if (pair.length === 2 && tiles[pair[0]] === tiles[pair[1]]) {
             found.push(...pair);
             pair = [];
           }
           won = found.length === 6;
         },
-        () => found.length / 2 + say(" / 3 pasangan", " / 3 pairs"),
+        () => found.length / 2 + " / 3 pairs",
         (i) => found.includes(i),
         () =>
           tiles.findIndex(
@@ -494,13 +490,8 @@ function adjacent(i, j, w) {
 }
 function consolePen(b) {
   const game = (b.puzzle ??= challenge(b.id));
-  const en = config.lang === "en";
   const step =
-    expedition && count() < 6
-      ? (en ? "RELAY " : "RELAI ") + (count() + 1) + "/6"
-      : en
-        ? "CONTAINMENT"
-        : "ISOLASI";
+    expedition && count() < 6 ? "RELAY " + (count() + 1) + "/6" : "CONTAINMENT";
   function hint() {
     const next = game.suggest();
     draw(next);
@@ -520,22 +511,18 @@ function consolePen(b) {
       "</small><h2>" +
       game.title +
       "</h2><p>" +
-      (config.lang === "en"
-        ? puzzleText17[
-            [0, 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 17, 18].indexOf(b.id)
-          ] || game.description
-        : game.description) +
+      game.description +
       '</p><div id="switches"></div><output id="readout" aria-live="polite" aria-atomic="true"></output></section>',
     [
-      ["KEMBALI", resume],
+      ["BACK", resume],
       [
-        "ULANG",
+        "RESET",
         () => {
           b.puzzle = null;
           consolePen(b);
         },
       ],
-      [en ? "HINT" : "PETUNJUK", hint],
+      ["HINT", hint],
     ],
   );
   $("screen").className = "panel";
@@ -557,10 +544,7 @@ function consolePen(b) {
     list.forEach((label, i) => {
       const btn = document.createElement("button");
       btn.textContent = label;
-      btn.setAttribute(
-        "aria-label",
-        (en ? "Key " : "Tombol ") + (i + 1) + ", " + label,
-      );
+      btn.setAttribute("aria-label", "Key " + (i + 1) + ", " + label);
       btn.style.minWidth = "0";
       btn.setAttribute("aria-pressed", String(game.lit(i)));
       btn.onclick = () => {
@@ -580,13 +564,8 @@ function consolePen(b) {
       suggested === undefined
         ? game.tip
         : suggested === -1
-          ? en
-            ? "No solution. Press RESET."
-            : "Jalan buntu. Tekan ULANG."
-          : (en ? "Press key " : "Tekan tombol ") +
-            (suggested + 1) +
-            " · " +
-            list[suggested];
+          ? "No solution. Press RESET."
+          : "Press key " + (suggested + 1) + " · " + list[suggested];
     $("readout").textContent =
       game.info() + (feedback ? "  /  " + feedback : "");
   }
@@ -612,10 +591,10 @@ function secure(b) {
   else ambience.sound("saklar", 0.6, b);
   notify(
     completed === 15
-      ? "Seluruh mutan terisolasi."
+      ? "All mutants contained."
       : expedition && count() === 6
-        ? "Masuk Karantina dan ambil kartu akses."
-        : b.title + " terisolasi. UV dan stamina pulih.",
+        ? "Enter Quarantine and take the access card."
+        : b.title + " contained. UV and stamina restored.",
     4,
   );
 }

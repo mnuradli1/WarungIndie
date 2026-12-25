@@ -85,7 +85,7 @@ function hurt(amount, msg) {
     return true;
   }
   grace = Math.max(grace, 3);
-  notify(msg + " · " + b.hp + " HP · Perban di Tas", 4);
+  notify(msg + " · " + b.hp + " HP · Bandages in Bag", 4);
   return true;
 }
 function useGear(id) {
@@ -96,30 +96,32 @@ function useGear(id) {
   if (id === "torch") {
     b.nv = false;
     b.lit = !b.lit;
-    notify(b.lit ? "Senter hidup" : "Senter mati · Baterai mengisi");
+    notify(b.lit ? "Flashlight on" : "Flashlight off · Charging");
   }
   if (id === "nv") {
     if (!b.nv && b.cell < 6)
-      return notify("Matikan senter untuk mengisi baterai.");
+      return notify("Switch off your flashlight to recharge.");
     b.nv = !b.nv;
-    notify(b.nv ? "Penglihatan malam aktif" : "Penglihatan malam mati");
+    notify(b.nv ? "Night vision on" : "Night vision off");
   }
   if (id === "bandage") {
     if (!b.bandages || b.hp === 100)
       return notify(
-        b.hp === 100 ? "Tidak ada luka." : "Perban habis. Cari peti hijau.",
+        b.hp === 100
+          ? "No wounds to treat."
+          : "Out of bandages. Find a green crate.",
       );
     b.bandages--;
     run.stats.heals = (run.stats.heals || 0) + 1;
     b.hp = Math.min(100, b.hp + 55);
-    notify("Luka dibalut · " + b.hp + " HP");
+    notify("Wound dressed · " + b.hp + " HP");
   }
   if (id === "flare") {
     if (!b.flares || inRide() || hidden || bossActive())
       return notify(
         !b.flares
-          ? "Suar habis. Cari peti hijau."
-          : "Suar tidak bisa dinyalakan di sini.",
+          ? "Out of flares. Find a green crate."
+          : "You can’t light a flare here.",
       );
     b.flares--;
     let x = p.x,
@@ -135,7 +137,7 @@ function useGear(id) {
     think = 0;
     animateHand();
     sfx("flare", 0.52);
-    notify("Suar menyala 9 detik. Putar lewat sisi lain.");
+    notify("Flare lit for 9 seconds. Circle around it.");
     return;
   }
   animateHand();
@@ -185,7 +187,7 @@ function kitAct() {
   run.field.boards++;
   animateHand();
   sfx("lock");
-  notify("Peti medis · baterai penuh · +1 perban · +1 suar");
+  notify("Medical crate · Battery full · +1 bandage · +1 flare");
   saveShift(true);
   return true;
 }
@@ -198,32 +200,32 @@ function kitMap(c) {
 function pack() {
   const b = run.bag;
   sheet(
-    "PERALATAN / 017",
-    "Tas penjaga",
+    "EQUIPMENT / 017",
+    "Keeper’s bag",
     "<p><b>" +
       b.hp +
       " HP · " +
       Math.ceil(b.cell) +
-      "% baterai</b><br>Matikan senter agar baterai terisi. Peti bertanda + hijau berisi baterai, perban dan suar. Sorot UV tetap berfungsi saat baterai habis.</p><p>Suar mengalihkan pemburu dan mutan darat selama 9 detik. Hindari jalurnya. Di loker, tahan napas untuk memutus jejak lebih cepat.</p><p>" +
+      "% battery</b><br>Turn off your flashlight to recharge. Crates marked with a green + contain batteries, bandages and flares. UV works even with a dead battery.</p><p>Flares distract hunters and ground mutants for 9 seconds. Stay out of their path. When hiding in a locker, hold your breath to lose pursuers faster.</p><p>" +
       [
-        hasPass ? "Kartu gerbang" : "",
-        evidence ? "Arsip 017" : "",
-        run.labKey ? "Kunci lab" : "",
-        run.labOpen ? "Lab terbuka" : "",
+        hasPass ? "Gate card" : "",
+        evidence ? "Archive 017" : "",
+        run.labKey ? "Lab key" : "",
+        run.labOpen ? "Lab unlocked" : "",
       ]
         .filter(Boolean)
         .join(" · ") +
       "</p>",
     [
-      ["L · SENTER " + (b.lit ? "ON" : "OFF"), () => useGear("torch")],
-      ["N · MALAM " + (b.nv ? "ON" : "OFF"), () => useGear("nv")],
-      ["H · PERBAN ×" + b.bandages, () => useGear("bandage")],
-      ["X · SUAR ×" + b.flares, () => useGear("flare")],
+      ["L · FLASHLIGHT " + (b.lit ? "ON" : "OFF"), () => useGear("torch")],
+      ["N · NIGHT VISION " + (b.nv ? "ON" : "OFF"), () => useGear("nv")],
+      ["H · BANDAGE ×" + b.bandages, () => useGear("bandage")],
+      ["X · FLARE ×" + b.flares, () => useGear("flare")],
       ["R · RADIO", radioPanel],
-      ["BESTIARIUM", bestiary],
-      ["I · TAKTIK", fieldPanel],
+      ["BESTIARY", bestiary],
+      ["I · TACTICS", fieldPanel],
       ["CCTV", monitorMenu],
-      ["KEMBALI", resume],
+      ["BACK", resume],
     ],
   );
   $("card").className = "tools";
@@ -237,21 +239,21 @@ function bestiary() {
   let list = Object.entries(run.book),
     s = run.stats;
   sheet(
-    "CATATAN LAPANGAN",
-    "Bestiarium",
+    "FIELD NOTES",
+    "Bestiary",
     "<p>" +
       list.length +
-      " jenis tercatat · " +
+      " species recorded · " +
       Math.round(s.meters) +
-      " m jalan kaki<br>" +
+      " m walked<br>" +
       s.uv +
-      " tembakan UV · " +
+      " UV shots · " +
       s.scars +
-      " luka · " +
+      " wounds · " +
       s.supplies +
-      " peti · " +
+      " crates · " +
       run.deaths +
-      " kematian</p>" +
+      " deaths</p>" +
       list
         .map(
           ([k, v]) =>
@@ -264,15 +266,15 @@ function bestiary() {
         .join("") +
       (list.length
         ? ""
-        : "<p>Masuk kandang dan dekati jejak satwa untuk mengisi catatan.</p>"),
-    [["KEMBALI", pack]],
+        : "<p>Enter enclosures and approach animal tracks to add entries.</p>"),
+    [["BACK", pack]],
     pack,
   );
 }
 function radioPanel() {
   const a = nextTape(),
     ch = run.channel,
-    titles = ["Piketan", "Pita lapangan", "Saluran darurat"];
+    titles = ["Patrol", "Field tapes", "Emergency channel"];
   let target =
     ch === 0
       ? objective()[0]
@@ -281,16 +283,16 @@ function radioPanel() {
         : closest(crates.filter((v) => !run.crates.includes(v.id)));
   let msg =
     ch === 0
-      ? "Sasaran aktif · " + objective()[1]
+      ? "Active objective · " + objective()[1]
       : ch === 1
         ? a
-          ? "Pita terdekat · " + a.title
-          : "Semua pita ditemukan."
+          ? "Nearest tape · " + a.title
+          : "All tapes found."
         : target
-          ? "Peti medis terdekat"
-          : "Semua peti sudah diambil.";
+          ? "Nearest medical crate"
+          : "All crates collected.";
   sheet(
-    "PENERIMA / FM",
+    "RECEIVER / FM",
     ["87.9", "94.6", "107.1"][ch] + " MHz",
     "<p>" +
       titles[ch] +
@@ -301,11 +303,11 @@ function radioPanel() {
       '%"></i></div><p>' +
       (target
         ? bearing(target) + " " + Math.ceil(distance(p, target)) + " m"
-        : "Sinyal hilang") +
+        : "Signal lost") +
       "</p>",
     [
       [
-        "PUTAR DIAL",
+        "TURN DIAL",
         () => {
           run.channel = (ch + 1) % 3;
           radioPanel();
@@ -314,7 +316,7 @@ function radioPanel() {
       ...(ch && target
         ? [
             [
-              "LACAK",
+              "TRACK",
               () => {
                 run.pin = ch === 1 ? "tape" : "crate";
                 resume();
@@ -322,8 +324,8 @@ function radioPanel() {
             ],
           ]
         : []),
-      ["ARSIP", chronicleJournal],
-      ["KEMBALI", pack],
+      ["ARCHIVE", chronicleJournal],
+      ["BACK", pack],
     ],
     pack,
   );
@@ -344,7 +346,9 @@ function kitTick(dt, dist) {
   );
   if (!b.cell && (b.nv || b.lit)) {
     b.nv = b.lit = false;
-    notify("Baterai habis. Tunggu pengisian lalu nyalakan lewat Tas.");
+    notify(
+      "Battery empty. Wait for it to recharge, then turn the flashlight on in your bag.",
+    );
   }
   const text =
     b.hp +
@@ -355,22 +359,21 @@ function kitTick(dt, dist) {
   if ($("vitals").textContent !== text) $("vitals").textContent = text;
   $("vitals").classList.toggle("injured", b.hp < 50);
   $("hold").hidden = !hidden;
-  $("hold").textContent = holdingBreath() ? "DIAM…" : "TAHAN NAPAS";
+  $("hold").textContent = holdingBreath() ? "STAY STILL…" : "HOLD BREATH";
   if (enclosure) logCreature(enclosure.title, enclosure.tip);
   if (dist < 19)
     logCreature(
       hunterNames[species],
       [
-        "Gunakan UV lalu putus garis pandangnya.",
-        "Berjalan pelan. Ia mengejar bunyi lari.",
-        "Tatap sambil mundur.",
+        "Use UV, then break its line of sight.",
+        "Walk slowly. It follows running footsteps.",
+        "Keep it in sight as you back away.",
       ][species],
     );
-  if (dogTimer > 0)
-    logCreature("Anjing Hitam", "Sorot UV sebelum ia menggigit.");
+  if (dogTimer > 0) logCreature("Black Dog", "Use UV before it bites.");
   let a = near(crates, 2.45);
   if (a && !run.crates.includes(a.id) && !hidden)
-    $("hint").textContent = (mobile ? "AKSI" : "[ E ]") + " AMBIL PERBEKALAN";
+    $("hint").textContent = (mobile ? "USE" : "[ E ]") + " TAKE SUPPLIES";
   const boss = bossActive();
   if (boss) {
     lament.volume = score.volume = 0;
@@ -420,9 +423,8 @@ function playTape(id) {
   const btn = document.createElement("button");
   btn.className = "cassette";
   btn.textContent = voiced
-    ? (config.lang === "en" ? "◉ REPLAY " : "◉ PUTAR ULANG ") +
-      keeperTapes[id].speaker.split(" ")[0].toUpperCase()
-    : "◉  PUTAR ULANG SUASANA";
+    ? "◉ REPLAY " + keeperTapes[id].speaker.split(" ")[0].toUpperCase()
+    : "◉  REPLAY AMBIENCE";
   btn.onclick = () => {
     source.pause();
     btn.remove();

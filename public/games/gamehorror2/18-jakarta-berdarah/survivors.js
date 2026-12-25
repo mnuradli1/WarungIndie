@@ -298,7 +298,7 @@ function powerUnit() {
   for (let j = 0; j < 7; j++) box(unit, 0x15191d, -0.29, 0.28 + 0.089 * j, 0.41, 0.6, 0.034, 0.065);
   for (let j = 0; j < 2; j++)
     cyl(unit, 0xb5ad86, 0.28 + j * 0.235, 0.57, 0.46, 0.169, 0.112, 0.169).rotation.x = PI / 2;
-  sign(unit, "GENSET 02", 0, 1.129, 0.425, 1.08, 0.196, "#683911");
+  sign(unit, "GENERATOR 02", 0, 1.129, 0.425, 1.08, 0.196, "#683911");
   batch(unit);
   pilotLamp = box(unit, "!#ff3d21", 0.41, 0.817, 0.466, 0.38, 0.117, 0.016);
   unit.visible = false;

@@ -28,41 +28,41 @@ function makeTerrorDirector(api) {
   const speciesData = [
     [
       "The Skinwalker",
-      "Perhatikan ekornya. Saat kepalanya berputar, potret penyamarannya atau mundur.",
+      "Watch its tail. When its head swivels, photograph its disguise or back away.",
     ],
     [
       "The Crawling Giraffe",
-      "Lehernya menjulur melewati pagar. Geser menyamping saat dagunya terangkat.",
+      "Its neck reaches over the fence. Dodge sideways when its chin rises.",
     ],
     [
       "The Blind Elephant",
-      "Ia mengikuti bunyi ke posisi terakhir. Diam atau lempar suar untuk mengalihkan serudukannya.",
+      "Charges toward the last sound it heard. Stand still or throw a flare to draw it away.",
     ],
     [
       "The Hanging Keeper",
-      "Lihat ke atas saat rantai berbunyi. Jangan berdiri di bawah tangannya.",
+      "Look up when you hear chains. Stay out from under its hands.",
     ],
     [
       "The Aquarium Child",
-      "Terlihat di balik kaca akuarium. Abadikan telapak tangannya sebelum ia berpindah sisi.",
+      "Appears behind the aquarium glass. Photograph the handprint before the child switches sides.",
     ],
     [
       "The Colony",
-      "Kawanan membentuk wajah. Jauhi jalurnya, pakai suar atau pecahkan dengan UV.",
+      "The swarm forms a face. Stay out of its path, throw a flare or scatter it with UV.",
     ],
     [
       "The First Animal",
-      "Fosil hidup di saluran bawah tanah. Ia bangun dalam cahaya. Matikan senter dan penglihatan malam.",
+      "A living fossil in the underground drains. Light wakes it. Switch off your flashlight and night vision.",
     ],
   ];
   const tips = [
-    "Ada rusa jinak. Kenapa matanya tak pernah berkedip?",
-    "Leher di balik pagar. Hindari sambarannya dengan bergerak menyamping.",
-    "Ia buta. Hentikan langkah atau alihkan suaranya.",
-    "Ada bunyi rantai di atas. Hindari tangan yang menggantung.",
-    "Jejak tangan di kaca. Arahkan kamera ke balik jendela.",
-    "Ribuan kaki. Jauhi kawanan atau sorot UV.",
-    "Ia terbangun. Matikan senter dan penglihatan malam.",
+    "A tame deer. Why doesn’t it blink?",
+    "A neck behind the fence. Dodge sideways to avoid its strike.",
+    "It’s blind. Stop moving or distract it with noise.",
+    "Chains overhead. Dodge the dangling hands.",
+    "Handprint on the glass. Aim the camera through the window.",
+    "Thousands of feet. Avoid the swarm or use UV.",
+    "It’s awake. Switch off your flashlight and night vision.",
   ];
   const gloom = surface(0x3d5d61),
     tawny = surface(0xab7641),
@@ -618,9 +618,9 @@ function makeTerrorDirector(api) {
         v.wins = true;
         stun = Math.max(stun, 3.7);
         sfx("giant", 0.41, 0.88);
-        say("Dua pemangsa berebut wilayah. Lari sekarang!", 2.4);
+        say("Two predators are fighting over territory. Run now!", 2.4);
       } else {
-        say("Ia takut pada pemburu.", 1.5);
+        say("It’s afraid of the hunter.", 1.5);
         ambience.sound("jejak", 0.47, v, 0.84);
       }
     }
@@ -675,11 +675,11 @@ function makeTerrorDirector(api) {
         v.marked = true;
         v.reveal = v.age;
         sfx("glass", 0.37, 0.67);
-        say("Wajah di belakang kepala! Potret dia atau gunakan UV.", 3);
+        say("A face on the back of its head! Take a photo or use UV.", 3);
       }
       if (v.marked && v.age - v.reveal < 1.39) return;
       if (d < 1.96 && v.marked)
-        return impact(v, 14, "Rusa itu memakai wajah penjaganya.");
+        return impact(v, 14, "The deer is wearing its keeper’s face.");
       stepTo(v, p, dt * (v.marked ? 4.08 : 1.46));
     } else if (i === 7) {
       if (!v.target) {
@@ -693,14 +693,14 @@ function makeTerrorDirector(api) {
         v.turn = Math.atan2(p.x - v.x, p.z - v.z);
         v.reach = Math.max(2, d);
         sfx("lock", 0.4, 0.61);
-        say("Geser ke samping!", 1.2);
+        say("Dodge sideways!", 1.2);
       }
       const f = v.age - v.reveal;
       if (f > 1.38 && !v.struck) {
         v.struck = true;
         sfx("giant", 0.38, 1.27);
         if (distance(v.target, p) < 1.23)
-          return impact(v, 15, "Lehernya melampaui pagar.");
+          return impact(v, 15, "Its neck reaches over the fence.");
       }
       if (f > 2.45) {
         if (++v.turns >= 2) return leave();
@@ -715,7 +715,7 @@ function makeTerrorDirector(api) {
         if (!v.target) {
           v.wind = v.age + 0.96;
           sfx("giant", 0.51, 0.72);
-          say("Ia mendengarmu. Diam atau pindah jalur.", 2);
+          say("It heard you. Stay still or change course.", 2);
         }
         v.target = pos(f || p);
         v.forgot = v.age + 2.15;
@@ -728,7 +728,7 @@ function makeTerrorDirector(api) {
         return;
       }
       if (d < 2.27 && v.age > 1.6 && clear(p, v) && !f)
-        return impact(v, 19, "Gading itu mengikuti getaran langkahmu.");
+        return impact(v, 19, "The tusks follow the vibrations of your steps.");
       stepTo(v, v.target, dt * 5.83);
       if (v.age > (v.beat || 0)) {
         v.beat = v.age + 0.53;
@@ -743,18 +743,18 @@ function makeTerrorDirector(api) {
         v.target = pos(p);
         v.reveal = v.age;
         sfx("lock", 0.48, 0.73);
-        say("Rantai terlepas. Minggir!", 1);
+        say("The chain snapped. Move!", 1);
       }
       if (v.age - v.reveal > 1.12) {
         if (d < 2.35 && clear(p, v))
-          return impact(v, 12, "Tangan penunggu meraih rambutmu.");
+          return impact(v, 12, "The Hanging Keeper grabs your hair.");
         if (v.age - v.reveal > 2) leave();
       }
     } else if (i === 11) {
       if (v.age < 1) return;
       const f = lure();
       if (!f && d < 1.78 && v.age > 2)
-        return impact(v, 13, "Kawanan itu merayap ke dalam sepatu.");
+        return impact(v, 13, "The swarm crawls into your shoes.");
       stepTo(v, f || p, dt * (seen ? 1.75 : 3.9));
       if (v.age > (v.beat || 0)) {
         v.beat = v.age + 2.35;
@@ -765,11 +765,11 @@ function makeTerrorDirector(api) {
       const awake = nightVision() || run.bag.lit;
       v.dark = awake ? 0 : (v.dark || 0) + dt;
       if (v.dark > 2.6) {
-        say("Ia tertidur lagi.", 1.7);
+        say("It falls asleep again.", 1.7);
         return leave();
       }
       if (!awake || v.age < 2.4) return;
-      if (d < 2.25) return impact(v, 19, "Cahaya memancing penghuni pertama.");
+      if (d < 2.25) return impact(v, 19, "The light draws the First Animal.");
       stepTo(v, p, dt * 2.88);
     }
   }
@@ -946,7 +946,7 @@ function makeTerrorDirector(api) {
         }
       } else if (distance(chasing, p) < 1.43) {
         ambience.sound("bisik", 0.53, chasing, 0.63);
-        say("Kau sudah pernah mati di sini.", 2);
+        say("You’ve died here before.", 2);
         chasing = null;
       } else stepTo(chasing, p, dt * 1.84);
       return;
@@ -960,18 +960,18 @@ function makeTerrorDirector(api) {
       chasing = { ...pos(lost), age: 0, pace: 0 };
       ambience.sound("jejak", 0.55, chasing, 0.72);
       say(
-        "Itu sentermu. Dari kematian ke-" + lost.id + ". Foto bayangannya.",
+        "That’s your flashlight from death #" + lost.id + ". Photograph the shadow.",
         3.4,
       );
     } else if (still > 7) {
       ambience.sound("bisik", 0.35, point(yaw + pi, 0.37), 0.58);
       still = 0;
-      say("Ada napas lain di belakangmu.", 1.8);
+      say("You hear someone else breathing behind you.", 1.8);
     } else if (lit > 32) {
       lit = 0;
       haunting = time + 2.38;
       sfx("lock", 0.32, 0.8);
-      say("Ada sesuatu di dalam lampu.", 1.8);
+      say("There’s something inside the light.", 1.8);
     } else if (noTurn > 11) {
       noTurn = 0;
       ambience.sound("jejak", 0.56, point(yaw + pi, 2.2), 1.13);
@@ -986,7 +986,7 @@ function makeTerrorDirector(api) {
         ox: q.x - p.x,
         oz: q.z - p.z,
       };
-      say("Ia meniru gerakanmu.", 1.7);
+      say("It mirrors your movements.", 1.7);
     } else return;
     nextBeat = time + 24 + Math.random() * 16;
   }
@@ -1031,8 +1031,8 @@ function makeTerrorDirector(api) {
     if (chasing && watched(chasing)) {
       say(
         chasing.copy
-          ? "Di foto hanya ada seragammu."
-          : "Negatifnya kosong. Jejakmu tenang kembali.",
+          ? "Only your uniform appears in the photo."
+          : "The negative is blank. Your shadow falls still again.",
         2.5,
       );
       chasing = null;
@@ -1073,12 +1073,12 @@ function makeTerrorDirector(api) {
     memory.falseExit = true;
     page(
       "pause",
-      "<p>GERBANG SELATAN</p><h2>ANDA SELAMAT</h2><p>Catatan menunjukkan " +
+      "<p>SOUTH GATE</p><h2>YOU SURVIVED</h2><p>Deaths on record · " +
         memory.deathCount +
-        " kematian. Hanya satu orang yang boleh keluar.</p>",
+        ". Only one person may leave.</p>",
       [
         [
-          "PERIKSA GERBANG",
+          "CHECK GATE",
           () => {
             resume();
             chooseExit();

@@ -1,17 +1,17 @@
 "use strict";
 function expandPark() {
   const sites = [
-    [-80, -80, "MENARA"],
-    [-40, -80, "BAMBU"],
-    [0, -80, "KLINIK"],
-    [40, -80, "RAWA"],
-    [80, -80, "KUBAH"],
-    [-80, -40, "SERIGALA"],
-    [80, -40, "KOLAM"],
-    [-80, 0, "GUDANG"],
-    [80, 0, "LABA-LABA"],
+    [-80, -80, "TOWER"],
+    [-40, -80, "BAMBOO"],
+    [0, -80, "CLINIC"],
+    [40, -80, "MARSH"],
+    [80, -80, "DOME"],
+    [-80, -40, "WOLVES"],
+    [80, -40, "POOL"],
+    [-80, 0, "WAREHOUSE"],
+    [80, 0, "SPIDERS"],
     [-80, 40, "TAPIR"],
-    [80, 40, "MENARA II"],
+    [80, 40, "TOWER II"],
   ];
   for (let [x, z, label] of sites) {
     const id = names.length;
@@ -80,7 +80,7 @@ function expandPark() {
               );
         }
         sign(
-          id === 11 ? "✚   KLINIK HEWAN" : "DILARANG MASUK",
+          id === 11 ? "✚   VET CLINIC" : "NO ENTRY",
           x,
           5.25,
           z + s * 9.8,
@@ -132,7 +132,7 @@ function expandPark() {
       for (let s of [-1, 1]) {
         let front = s === 1,
           flip = x > 0 === front;
-        let dest = z === -60 ? "KLINIK" : z === 60 ? "GERBANG" : "KARANTINA";
+        let dest = z === -60 ? "CLINIC" : z === 60 ? "GATE" : "QUARANTINE";
         sign(
           (flip ? "◀  " : "") + dest + (!flip ? "  ▶" : ""),
           X,
@@ -144,7 +144,7 @@ function expandPark() {
           "#1c3835",
         );
         sign(
-          x > 0 ? "TIMUR  /  E" : "BARAT  /  W",
+          x > 0 ? "EAST  /  E" : "WEST  /  W",
           X,
           1.82,
           Z + s * 0.08,
@@ -159,7 +159,7 @@ function expandPark() {
     if (b.x === 0 && b.z === 0) continue;
     for (let s of [-1, 1]) {
       sign(
-        "⚠  JAGA JARAK",
+        "⚠  KEEP BACK",
         b.x + s * 16.11,
         1.34,
         b.z + 7,
@@ -235,7 +235,7 @@ function clinic() {
   for (let s of [-1, 1]) {
     box(0x534f4b, 0, 2, -80 + s * 9.5, 32, 4, 13);
     sign(
-      "✚   KLINIK SATWA",
+      "✚   VET CLINIC",
       0,
       3.05,
       -80 + s * 16.06,
@@ -245,7 +245,7 @@ function clinic() {
       "#581d18",
     );
     sign(
-      "IGD   /   24 JAM",
+      "ER   /   24 HOURS",
       s * 16.04,
       3.62,
       -80,
@@ -342,8 +342,8 @@ function clinic() {
     }
   box(iron, 0, 1.26, -78.31, 0.81, 0.25, 0.52);
   box("#4dffe7", 0, 1.403, -78.31, 0.43, 0.031, 0.16);
-  sign("ARSIP   017", 0, 1.25, -78.59, 0.74, 0.18, pi);
-  sign("CATATAN BEDAH", 0, 2.23, -77.42, 3.5, 0.57, pi, "#17332f");
+  sign("ARCHIVE   017", 0, 1.25, -78.59, 0.74, 0.18, pi);
+  sign("SURGICAL NOTES", 0, 2.23, -77.42, 3.5, 0.57, pi, "#17332f");
   for (let i = 0; i < 36; i++)
     box(
       i % 3 ? 0xa49d87 : oxide,
