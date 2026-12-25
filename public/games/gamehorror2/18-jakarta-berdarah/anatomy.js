@@ -43,8 +43,7 @@ function pathology(ctx) {
         Math.sin(Math.PI * t) * r * pick(0.07, 0.26) + 1,
         "#1b090b",
       );
-      if (j % 2 === 0)
-        dot((t - 0.5) * r * 1.8, Math.sin(t * 8) * 3, r * 0.022, r * 0.1, "#8e241e", 0.41);
+      if (j % 2 === 0) dot((t - 0.5) * r * 1.8, Math.sin(t * 8) * 3, r * 0.022, r * 0.1, "#8e241e", 0.41);
     }
     ctx.restore();
   }
@@ -375,4 +374,230 @@ function strainAnatomy(kind, loft, spike, joints, arms, neck, jaw, spine, hip, l
         );
     }
   }
+}
+
+function infectedHair(loft, neck, low, runner, look) {
+  const cloth = 6;
+  loft(
+    neck,
+    cloth,
+    0x3a3029,
+    [
+      [1.817, 0.118, 0.13, 0.082],
+      [1.845, 0.115, 0.127, 0.078],
+      [1.876, 0.093, 0.105, 0.068],
+      [1.9, 0.056, 0.083, 0.059],
+      [1.907, 0.002, 0.003, 0.055],
+    ],
+    low ? 10 : 22,
+    "rag",
+    0.09,
+  );
+  const amount = low ? 8 : mobile ? 14 : runner ? 28 : 20;
+  for (let i = 0; i < amount; i++) {
+    const a = 0.68 + ((i * 2.39996) % 4.94),
+      x = Math.sin(a),
+      z = Math.cos(a);
+    const f = 0.5 + 0.5 * Math.sin(i * 18.514 + look * 4.3),
+      length = runner ? 0.16 + 0.29 * f : 0.054 + 0.145 * f;
+    const tx = 0.131 * x,
+      tz = 0.083 + 0.149 * z;
+    const rows = [
+      [1.837 - length, 0.001, 0.002, tz + 0.043 * f, tx * (0.81 + f * 0.38)],
+      [1.83 - 0.59 * length, 0.01, 0.011, tz + 0.023 * f, tx * 1.07],
+      [1.824 - 0.2 * length, 0.012, 0.014, tz, tx],
+      [1.848, 0.018, 0.021, 0.084 + 0.123 * z, 0.108 * x],
+      [1.88, 0.004, 0.006, 0.069 + 0.081 * z, 0.072 * x],
+    ];
+    loft(
+      neck,
+      cloth,
+      i % 4 ? 0x40332e : 0x55443d,
+      low ? [rows[0], rows[2], rows[3]] : rows,
+      low ? 3 : 4,
+      "locks",
+      0.11,
+    );
+  }
+  if (!low)
+    for (let i = 0; i < 15; i++) {
+      if (mobile && i % 2 === 0) continue;
+      const x = (i - 7) * 0.0127,
+        dir = runner ? -1 : 1,
+        z = 0.225 - x * x * 5.3;
+      const length = (runner ? 0.103 : 0.048) * (0.52 + 0.48 * Math.sin(i * 5.31));
+      loft(
+        neck,
+        cloth,
+        i % 3 ? 0x352827 : 0x58443c,
+        [
+          [1.824 - length, 0.001, 0.001, z + 0.015, x + 0.044 * dir],
+          [1.83 - length * 0.28, 0.004, 0.005, z - 0.002, x + 0.023 * dir],
+          [1.864, 0.008, 0.012, z - 0.039, x],
+          [1.895, 0.004, 0.005, 0.128, x * 0.5],
+        ],
+        4,
+        "locks",
+      );
+    }
+}
+// Civilian silhouettes survive the outbreak. Torn office lanyard, scrubs and work vest.
+function outbreakWardrobe(type, loft, spike, spine, hip, arms, width, low) {
+  const gear = 6,
+    hide = 7,
+    worker = type === 2,
+    nurse = type === 1;
+  const trim = worker ? 0xf0ac38 : nurse ? 0x9cced1 : 0xbbb1a4;
+  const belt = worker ? 0.227 : 0.19;
+  loft(
+    hip,
+    gear,
+    0x5c5146,
+    [
+      [0.935, belt, 0.143],
+      [0.956, belt + 0.008, 0.152],
+      [0.987, belt, 0.144],
+    ],
+    low ? 8 : 14,
+  );
+  loft(
+    hip,
+    hide,
+    0xbbab82,
+    [
+      [0.943, 0.041, 0.012, 0.154],
+      [0.976, 0.042, 0.012, 0.154],
+    ],
+    6,
+  );
+  for (let s of [-1, 1]) {
+    const x = s * width;
+    loft(
+      spine,
+      gear,
+      trim,
+      [
+        [1.36, 0.006, 0.004, 0.172, 0.081 * x],
+        [1.424, 0.046, 0.013, 0.141, 0.054 * x],
+        [1.493, 0.037, 0.026, 0.114, 0.093 * x],
+        [1.525, 0.012, 0.025, 0.079, 0.068 * x],
+      ],
+      low ? 4 : 7,
+    );
+    const arm = arms[s < 0 ? 0 : 1][0],
+      ax = 0.229 * x + 0.033 * s;
+    if (type > 0)
+      loft(
+        arm,
+        hide,
+        worker ? 0xffea9c : 0xb5d7db,
+        [
+          [1.273, worker ? 0.131 : 0.096, 0.119, 0, ax],
+          [1.32, worker ? 0.129 : 0.093, 0.114, 0.01, ax - 0.009 * s],
+        ],
+        low ? 6 : 10,
+      );
+    if (worker) {
+      loft(
+        spine,
+        gear,
+        0xe99846,
+        [
+          [1.018, 0.075, 0.048, 0.086, x * 0.102],
+          [1.193, 0.078, 0.065, 0.086, x * 0.105],
+          [1.374, 0.102, 0.073, 0.084, x * 0.121],
+          [1.474, 0.079, 0.061, 0.052, x * 0.134],
+          [1.524, 0.034, 0.021, 0.003, x * 0.112],
+        ],
+        8,
+        "rag",
+      );
+      loft(
+        spine,
+        hide,
+        0xffed9a,
+        [
+          [1.052, 0.02, 0.011, 0.145, x * 0.119],
+          [1.228, 0.021, 0.017, 0.152, x * 0.126],
+          [1.382, 0.025, 0.018, 0.16, x * 0.127],
+          [1.48, 0.022, 0.022, 0.11, x * 0.134],
+        ],
+        6,
+      );
+    } else if (!low) {
+      loft(
+        spine,
+        gear,
+        0x343538,
+        [
+          [1.214, 0.007, 0.009, 0.163, 0.025 * x],
+          [1.317, 0.009, 0.008, 0.178, 0.057 * x],
+          [1.405, 0.008, 0.007, 0.164, 0.099 * x],
+          [1.483, 0.008, 0.01, 0.109, 0.131 * x],
+        ],
+        5,
+      );
+    }
+  }
+  if (worker)
+    loft(
+      spine,
+      hide,
+      0xffe399,
+      [
+        [1.16, 0.252, 0.176],
+        [1.207, 0.257, 0.177],
+      ],
+      12,
+    );
+  else {
+    loft(
+      spine,
+      hide,
+      0xe3dccc,
+      [
+        [1.127, 0.04, 0.007, 0.166, 0.013],
+        [1.22, 0.042, 0.008, 0.17, 0],
+      ],
+      6,
+    );
+    loft(
+      spine,
+      gear,
+      nurse ? 0x13757e : 0x353c43,
+      [
+        [1.19, 0.042, 0.01, 0.173, 0.004],
+        [1.22, 0.042, 0.01, 0.174],
+      ],
+      6,
+    );
+    if (!low)
+      for (let j = 0; j < 3; j++)
+        loft(
+          spine,
+          gear,
+          0x433d39,
+          [
+            [1.143 + j * 0.012, 0.025, 0.002, 0.177, 0.009],
+            [1.147 + j * 0.012, 0.026, 0.003, 0.177, 0.009],
+          ],
+          5,
+        );
+  }
+  if (!low)
+    for (let j = 0; j < 8; j++) {
+      const a = j * 2.4;
+      spike(
+        hip,
+        Math.sin(a) * belt,
+        0.957,
+        0.126 * Math.cos(a),
+        Math.sin(a) * belt * 1.1,
+        0.83 + 0.052 * Math.sin(j * 1.68),
+        0.13 * Math.cos(a),
+        0.023,
+        trim,
+        gear,
+      );
+    }
 }

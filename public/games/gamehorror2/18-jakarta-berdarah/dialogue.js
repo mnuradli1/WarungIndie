@@ -153,7 +153,7 @@ function stopDialogue() {
   talking = null;
   if (old?.source) {
     const now = audioCtx.currentTime;
-    old.level.gain.setTargetAtTime(0, now, 0.009);
+    old.level?.gain.setTargetAtTime(0, now, 0.009);
     old.source.stop(now + 0.04);
   }
   if (duckBus) duckBus.gain.setTargetAtTime(1, audioCtx.currentTime, 0.18);
@@ -238,7 +238,7 @@ async function speak(
   stopDialogue();
   if (!audioCtx || !soundBank[id] || !opt.sound || !opt.speech || document.hidden) return;
   const ticket = speakerRevision,
-    rec = (talking = { id, btn, line, actor });
+    rec = (talking = { id, btn, line, actor, expires: performance.now() + 4000 });
   const buffer = await clipFor(id);
   if (ticket !== speakerRevision) return;
   if (!buffer || !opt.sound || !opt.speech || document.hidden) {
@@ -289,6 +289,8 @@ async function speak(
   rec.offset = clamp(offset, 0, Math.max(0, buffer.duration - 0.05));
   rec.started = now;
   rec.until = now + (buffer.duration - rec.offset) / src.playbackRate.value;
+  // Fall back to subtitles if the device stops advancing the audio clock or loses onended.
+  rec.expires = performance.now() + (rec.until - now + 1.25) * 1000;
   level.gain.setValueAtTime(0, now);
   level.gain.linearRampToValueAtTime(radioVoice ? 1.17 : 1.08, now + 0.025);
   duckBus.gain.setTargetAtTime(state === "film" ? 0.32 : 0.52, now, 0.045);

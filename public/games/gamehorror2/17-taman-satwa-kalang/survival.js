@@ -91,7 +91,7 @@ function fieldPanel() {
   sheet(
     "TEAM 17 / TACTICS",
     "Field equipment",
-    "<p>Crouch to muffle your steps. Bottles lure hunters. A barricade stops the first pursuer. Cameras and thermal vision drain the battery.</p><p>The generator powers lights and speeds up sanity recovery in one sector.</p>",
+    "<p>Hold LISTEN (C or L2) to walk quietly. Slip behind a wall and stay quiet until the hunt breaks. Mother Mist tracks you by sight. Face her to stop her. Bottles lure hunters. A barricade stops the first pursuer. Cameras and thermal vision drain the battery.</p><p>Use the violet tripline on a road and lead the hunter across within 15 seconds. The generator powers lights and speeds up sanity recovery in one sector.</p>",
     [
       [
         "Z · " + ["CROUCH", "CRAWL", "STAND"][field17.stance],
@@ -225,6 +225,7 @@ function tickField(dt, moving, sprint) {
           ? 1
           : [0.49, 0.17, 0.035][a.stance]
         : 0;
+  if (senses17.held) a.noise *= .09;
   a.duck += ([0, 0.59, 1.11][a.stance] - a.duck) * Math.min(1, dt * 9);
   a.tip += (a.lean - a.tip) * Math.min(1, dt * 12);
   const enemy =
@@ -301,7 +302,7 @@ function tickField(dt, moving, sprint) {
     if (enemy && distance(m, enemy) < 2.1) {
       if (enemy === hunter) stun = 6;
       else enclosure.freeze = 6;
-      sfx("lock");
+      ambience.sound("snap", .64, m, 1.08);
       m.end = 0;
       notify("Barricade broken. Run!");
     }

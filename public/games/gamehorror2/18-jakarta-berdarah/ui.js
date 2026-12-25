@@ -135,11 +135,13 @@ let roomSend,
   master,
   beds = {},
   sounds = {};
+function resumeAudio() {
+  if (!audioCtx || document.hidden || audioCtx.state === "running" || audioCtx.state === "closed") return;
+  // Some mobile browsers require another touch after an interruption.
+  audioCtx.resume().catch(() => {});
+}
 function initAudio() {
-  if (audioCtx) {
-    audioCtx.resume();
-    return;
-  }
+  if (audioCtx) return resumeAudio();
   if (!window.AudioContext && !window.webkitAudioContext) return;
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   master = audioCtx.createGain();
@@ -168,7 +170,7 @@ function initAudio() {
   }
 }
 function play(n, volume = 1, rate = 1, loop = false, offset = 0, pan = 0, length = 0, muffled = false) {
-  if (!sounds[n]) return;
+  if (!sounds[n] || (!loop && audioCtx.state !== "running")) return;
   let src = audioCtx.createBufferSource(),
     g = audioCtx.createGain();
   src.buffer = sounds[n];
@@ -267,7 +269,8 @@ $("sound").onclick = () => {
   save("opt", opt);
   mix();
 };
-document.addEventListener("pointerdown", initAudio, { once: true });
+document.addEventListener("pointerdown", initAudio, { passive: true });
+document.addEventListener("keydown", resumeAudio);
 mix();
 function home() {
   if (master) stopDialogue();

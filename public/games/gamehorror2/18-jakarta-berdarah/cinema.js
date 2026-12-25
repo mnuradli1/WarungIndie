@@ -63,11 +63,15 @@ function filmFrame(dt) {
   const end = r.outro,
     t = r.time;
   const shot = t < 3 ? 0 : t < 6.35 ? 1 : 2;
-  // Hold a cut for the actual performance, including slower decoding on phones.
-  if (r.shot >= 0 && (shot !== r.shot || t >= 9.8) && talking && (talking.source || r.waitTime < 4)) {
-    r.time -= dt;
-    r.waitTime += dt;
-    return;
+  // Respect the recording, but never hold the reel for a suspended or stalled device.
+  if (r.shot >= 0 && (shot !== r.shot || t >= 9.8) && talking) {
+    const pending = !talking.source || audioCtx.currentTime < talking.until + 0.1;
+    if (pending && audioCtx.state === "running" && r.waitTime < 4 && performance.now() < talking.expires) {
+      r.time -= dt;
+      r.waitTime += dt;
+      return;
+    }
+    stopDialogue();
   }
   if (t >= 9.8) return finishFilm();
   const p = opt.calm ? 0.54 : smooth01((t - [0, 3, 6.35][shot]) / [3, 3.35, 3.45][shot]);

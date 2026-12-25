@@ -1451,7 +1451,17 @@ const roadPredators = (() => {
       pose(r, a, t + i * 1.73);
     }
   }
-  return { tick, render, reset };
+  function nearby(){
+    if(disabled()) return null;
+    let who=null, range=23;
+    for(const a of actors){
+      if(!a.show || a.id===5 && !a.seen) continue;
+      const d=distance(a,p);
+      if(d<range){who=a;range=d;}
+    }
+    return who;
+  }
+  return { tick, render, reset, nearby };
 })();
 const predatorsTick = roadPredators.tick,
   predatorsRender = roadPredators.render,

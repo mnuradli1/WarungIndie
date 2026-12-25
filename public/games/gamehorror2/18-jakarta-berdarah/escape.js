@@ -167,14 +167,18 @@ function altitude(dt) {
       g.vy = 0;
     }
   }
-  if (g.y >= deckHeight && (g.roofTimer -= dt) <= 0) {
+  if (g.y >= deckHeight && g.runMode !== "roam" && (g.roofTimer -= dt) <= 0) {
     const lot = roofLots.find((b) => Math.abs(g.x - b.x) < 13 && Math.abs(g.z - b.z) < 13);
     if (!lot || enemies.length >= (mobile ? 22 : 30)) return;
     const l = lot.ladder;
+    if (survivalPace() && (g.noise < 10 || enemies.some(e => !e.dead && (e.ascent || e.floor > 1)))) {
+      g.roofTimer = 3;
+      return;
+    }
     const runner = enemy(l.x, l.z, 1);
     runner.ascent = { l, t: 0 };
     runner.yaw = PI / 2;
-    g.roofTimer = g.mode === 0 ? 10 : 6;
+    g.roofTimer = survivalPace() ? 24 : g.mode === 0 ? 10 : 6;
     play("clang", 0.66, 0.76, false, 0, Math.sin(g.yaw - Math.atan2(g.x - l.x, g.z - l.z)));
     note("Something’s climbing up!", 1.12);
   }

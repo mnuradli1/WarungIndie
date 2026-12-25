@@ -204,7 +204,7 @@ function dispatchPhoto() {
   img.height = Math.round((420 * src.height) / src.width);
   const ctx = img.getContext("2d");
   dispatchFrame(clock, false);
-  renderer.render(scene, cam);
+  cinema17.draw();
   ctx.filter = "saturate(.2) contrast(1.24) sepia(.35)";
   ctx.drawImage(src, 0, 0, img.width, img.height);
   ctx.filter = "none";
@@ -599,6 +599,7 @@ const bindActions = {
   KeyH: "Bandage",
   KeyX: "Flare",
   KeyZ: "Crouch",
+  KeyC: "Listen / hold breath",
 };
 let binding = null;
 function boundCode(code) {
@@ -646,7 +647,7 @@ function controlDesk(inGame) {
   sheet(
     "INPUT  /  KEYBOARD",
     "Controls",
-    '<p id="bindingPrompt">Choose an action, then press a listed key to swap bindings. On-screen prompts show the default keys.</p><p>Gamepad · Left stick to move, right stick to aim, A for action, RT for UV, X for photo, Y for bag, RB for book.</p>',
+    '<p id="bindingPrompt">Choose an action, then press a listed key to swap bindings. On-screen prompts show the default keys.</p><p>Gamepad · Left stick to move, right stick to aim, A for action, RT for UV, LT to listen or hold your breath, X for photo, Y for bag, RB for book.</p>',
     [
       ...rows,
       [
@@ -685,7 +686,7 @@ function photoStudio() {
     keeperBody.visible = instrument.visible = false;
     cam.fov = fov / z;
     cam.updateProjectionMatrix();
-    renderer.render(scene, cam);
+    cinema17.draw();
     ctx.filter = tone[i];
     ctx.drawImage(src, 0, 0, c.width, c.height);
     fieldHands.left.visible = leftShown;

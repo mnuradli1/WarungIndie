@@ -214,6 +214,15 @@ function setupSinema(sun) {
     float lamplit=step(.926,interior)*step(6.,vCity.y)*step(.09,sill.x)*step(sill.x,.87)*step(.28,sill.y)*step(sill.y,.92);
     float shadeLine=.62+.38*step(.095,fract(grid.x*5.));
     outgoingLight+=vec3(.39,.183,.054)*lamplit*shadeLine*(.39+stripes)*(.3+clouds)*(1.-uStorm.y*.8);
+    // Parallax in the window recesses. Reuse the baked grain for streaks.
+    vec2 depthShift=vec2(mix(viewDir.x,viewDir.z,xFace),viewDir.y)*.108;
+    vec2 inner=fract(grid)+depthShift;
+    float backGlass=smoothstep(.02,.13,min(inner.x,1.-inner.x))*
+       smoothstep(.01,.13,min(inner.y,1.-inner.y));
+    float mullion=smoothstep(.013,.038,min(sill.x,1.-sill.x));
+    float glass=smoothstep(5.,8.,vCity.y);
+    outgoingLight*=mix(1.,(.66+.34*backGlass)*(.7+.3*mullion),glass);
+    outgoingLight+=vec3(.026,.043,.059)*glass*(1.-mullion)*(.37+stripes)*edge;
     outgoingLight+=vec3(.056,.096,.13)*uStorm.z*(.2+edge);
   `,
     );

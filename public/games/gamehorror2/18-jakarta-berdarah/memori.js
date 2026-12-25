@@ -29,9 +29,7 @@ function memoryButtons(button) {
       break;
     }
     if (i && !kit().records[i - 1]) break;
-    html += button(kit().records[i] ? "Replay" : "Recover data", recovered[i][0], () =>
-      playMemory(i),
-    );
+    html += button(kit().records[i] ? "Replay" : "Recover data", recovered[i][0], () => playMemory(i));
   }
   return html;
 }
@@ -120,10 +118,9 @@ function archiveView(i, ctx) {
     stage.add(light, new T.HemisphereLight(0xcbdbde, 0x31454a, 1.39));
     stage.background = new T.Color(0x0b2022);
     stage.fog = new T.FogExp2(0x17272a, 0.093);
-    const cast = [survivor(1, true), survivor(1, true)];
+    const cast = [survivor(1), survivor(1)];
     for (const r of cast) {
       stage.add(r.root);
-      flat(r.root, shadow, 0, 0.03, 0.04, 1.32, 0.85);
     }
     const van = ambulance.clone();
     stage.add(van);
@@ -171,6 +168,8 @@ function archiveView(i, ctx) {
       r.head.rotation.y = -0.29 + 0.29 * Math.cos(phase * 1.7);
       r.head.rotation.z = j ? 0.37 * smooth01(clamp(phase / 3, 0, 1)) : 0;
       r.arm.rotation.x = i === 2 ? -1.12 + 0.35 * Math.sin(phase * 6) : -stride * 0.91;
+      r.head.rotation.x = 0;
+      actSurvivor(r, t, 4, stride);
       for (let q = 0; q < 2; q++) {
         const sign = q ? 1 : -1;
         r.legs[q].rotation.x = sign * stride;

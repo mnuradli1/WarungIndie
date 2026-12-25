@@ -188,11 +188,24 @@ function missionModels() {
     missionItems.push(objectiveProp);
     box(objectiveProp, 0x324649, 0, 0.58, 0, 1.54, 1.13, 0.89);
     box(objectiveProp, 0x13191b, 0, 1.18, 0, 1.6, 0.16, 1.05);
-    if (kind === 0)
-      for (let i = -2; i <= 2; i++) {
-        cyl(objectiveProp, 0xc0ebdf, i * 0.19, 1.51, 0, 0.124, 0.52, 0.124);
-        cyl(objectiveProp, "!#ff3623", i * 0.19, 1.77, 0, 0.139, 0.07, 0.139);
+    for (let s of [-1, 1]) {
+      box(objectiveProp, 0x182228, 0.71 * s, 0.595, 0, 0.092, 1.15, 0.954);
+      box(objectiveProp, 0x65726f, 0.707 * s, 0.952, 0.488, 0.087, 0.183, 0.032);
+      evidence(objectiveProp, 6, 0, 0.556, s * 0.45, 1.22, 0.61, s < 0 ? PI : 0);
+    }
+    if (kind === 0) {
+      for (let i = -3; i <= 3; i++) {
+        const x = i * 0.18;
+        cyl(objectiveProp, 0xc0ebdf, x, 1.51, 0, 0.124, 0.52, 0.124);
+        cyl(objectiveProp, 0xa53129, x, 1.398, 0, 0.13, 0.236, 0.13);
+        cyl(objectiveProp, 0xeae3c2, x, 1.578, 0, 0.13, 0.094, 0.13);
+        cyl(objectiveProp, "!#ff3623", x, 1.77, 0, 0.139, 0.07, 0.139);
       }
+      for (let s of [-1, 1]) {
+        box(objectiveProp, 0x455352, 0.662 * s, 1.443, 0, 0.056, 0.438, 0.302);
+        box(objectiveProp, 0x1d3034, 0, 1.488, 0.105 * s, 1.33, 0.046, 0.044);
+      }
+    }
     if (kind === 1) {
       for (let j = -1; j <= 1; j++) {
         cyl(objectiveProp, 0xddad68, j * 0.37, 1.57, 0, 0.18, 0.65, 0.18);
@@ -296,7 +309,7 @@ function objective(dt) {
       play("knock", 0.4, 0.62, false, 0, -0.84);
     }
     if (g.stage !== 2) {
-      spawn(true, 1);
+      spawn(true, survivalPace() && g.stage < 2 ? 0 : 1);
       if (g.stage > 1) spawn(true);
     } else {
       director.quiet = 11;
@@ -373,9 +386,9 @@ function objective(dt) {
   }
   if (inside && !g.zone) {
     g.zone = true;
-    g.spawn = 0.21;
-    spawn();
-    spawn();
+    g.spawn = survivalPace() ? 5 : 0.21;
+    spawn(survivalPace());
+    if (!survivalPace() || (g.stage > 0 && g.mode)) spawn();
     radio(dest.room ? "Copying data. Stay by the server!" : "Signal locked. Hold the yellow circle!", 3);
   }
   if (g.relay) {

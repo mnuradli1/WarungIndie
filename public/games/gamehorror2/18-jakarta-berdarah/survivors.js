@@ -1,112 +1,5 @@
 "use strict";
 
-// Build the survivors in three rigid sections so head and forearm movement remain independent.
-function survivor(id, walker = false) {
-  const legs = [];
-  const root = group(scene),
-    body = group(root),
-    head = group(root, 0, 1.56, 0),
-    arm = group(root, -0.263, 1.41, 0);
-  const skin = [0xac694b, 0xd59b73, 0x985038][id],
-    coat = (walker ? [0x287354, 0xb85456, 0xc59236] : [0xb26324, 0x417e80, 0x424659])[id],
-    dark = 0x1a1c20;
-  function tube(p, c, x, y, z, top, base, h, depth = 1) {
-    const o = mesh(p, new T.CylinderGeometry(top, base, h, 12), c, x, y, z);
-    o.scale.z = depth;
-    return o;
-  }
-  for (const s of [-1, 1]) {
-    const leg = walker ? group(root, 0, 0.91, 0) : body;
-    const lower = walker ? new T.Group() : body;
-    if (walker) {
-      leg.knee = lower;
-      legs.push(leg);
-    }
-    tube(leg, 0x293137, s * 0.114, 0.695, 0, 0.119, 0.094, 0.456, 0.97);
-    tube(lower, 0x24292c, s * 0.115, 0.326, 0, 0.102, 0.086, 0.4);
-    ball(lower, 0x161719, s * 0.116, 0.096, 0.048, 0.2, 0.19, 0.39);
-    box(lower, dark, s * 0.116, 0.048, 0.06, 0.2, 0.061, 0.36);
-    box(leg, 0x394043, s * 0.205, 0.626, 0, 0.051, 0.19, 0.15);
-  }
-  if (walker) {
-    for (const leg of legs) {
-      for (const obj of leg.children) obj.position.y -= 0.91;
-      batch(leg);
-      const lower = leg.knee;
-      for (const obj of lower.children) obj.position.y -= 0.48;
-      batch(lower);
-      lower.position.y = -0.43;
-      leg.add(lower);
-    }
-    box(body, coat, 0, 1.21, -0.233, 0.47, 0.595, 0.29);
-    box(body, 0xe7e1a1, 0, 1.295, -0.383, 0.428, 0.059, 0.023);
-    box(body, 0x252c2e, 0, 1.072, -0.383, 0.36, 0.196, 0.06);
-  }
-  tube(body, coat, 0, 1.185, 0, 0.261, 0.204, 0.61, 0.68);
-  tube(body, dark, 0, 0.957, 0, 0.222, 0.22, 0.09, 0.73);
-  tube(body, skin, 0, 1.516, 0, 0.085, 0.094, 0.172);
-  box(body, 0x353633, 0, 1.23, -0.163, 0.398, 0.47, 0.21);
-  for (let s of [-1, 1]) {
-    box(body, 0x2a2522, s * 0.159, 1.283, 0.13, 0.055, 0.429, 0.049).rotation.z = s * -0.08;
-    box(body, 0xb6b99f, s * 0.157, 1.32, 0.163, 0.047, 0.062, 0.011);
-    box(body, coat, s * 0.11, 1.163, 0.145, 0.13, 0.128, 0.033);
-    box(body, 0x332921, s * 0.11, 1.192, 0.167, 0.12, 0.01, 0.01);
-  }
-  box(body, dark, 0, 1.224, 0.17, 0.016, 0.497, 0.024);
-  box(body, 0xded8bc, 0.085, 1.338, 0.169, 0.088, 0.062, 0.015);
-  if (id === 1)
-    for (let k = 0; k < 2; k++)
-      box(body, 0xb2291b, 0.085, 1.338, 0.18, k ? 0.05 : 0.014, k ? 0.014 : 0.049, 0.01);
-  for (let s of [-1, 1]) {
-    let p = s === 1 ? body : arm,
-      x = s === 1 ? 0.259 : 0,
-      y = s === 1 ? 1.41 : 0;
-    ball(p, coat, x, y, 0, 0.187, 0.197, 0.206);
-    tube(p, coat, x, y - 0.135, 0, 0.091, 0.079, 0.278);
-    tube(p, id ? 0x21343d : 0xe2bb6b, x, y - 0.212, 0, 0.091, 0.091, 0.06);
-    const fore = group(p, x, y - 0.265, 0);
-    fore.rotation.x = s === 1 ? -0.35 : -1.91;
-    tube(fore, skin, 0, -0.113, 0, 0.069, 0.042, 0.251);
-    ball(fore, id === 1 ? 0xbfd9d7 : skin, 0, -0.275, 0, 0.117, 0.141, 0.119);
-    if (s < 0) {
-      box(fore, dark, 0, -0.293, -0.052, 0.096, 0.09, 0.19);
-      box(fore, "!#79ffe1", 0, -0.34, -0.098, 0.06, 0.005, 0.026);
-      cyl(fore, dark, 0.032, -0.294, -0.217, 0.016, 0.19, 0.016).rotation.x = PI / 2;
-    }
-  }
-  ball(head, skin, 0, 0.126, 0.017, 0.259, 0.337, 0.282);
-  tube(head, skin, 0, 0.064, 0.041, 0.122, 0.074, 0.16, 0.98);
-  ball(head, dark, 0, 0.205, -0.009, 0.28, 0.235, 0.292);
-  for (let s of [-1, 1]) {
-    ball(head, skin, s * 0.123, 0.108, 0.005, 0.046, 0.081, 0.042);
-    ball(head, 0xeee5ce, s * 0.053, 0.132, 0.144, 0.055, 0.021, 0.011);
-    ball(head, 0x211815, s * 0.053, 0.132, 0.15, 0.02, 0.022, 0.009);
-    box(head, dark, s * 0.051, 0.158, 0.148, 0.069, 0.012, 0.012).rotation.z = s * 0.12;
-    ball(head, 0x39251e, s * 0.049, 0.033, 0.122, 0.053, 0.011, 0.015);
-  }
-  ball(head, skin, 0, 0.097, 0.15, 0.047, 0.068, 0.053);
-  if (id === 0) {
-    tube(head, 0xd18a31, 0, 0.238, 0, 0.127, 0.157, 0.123);
-    cyl(head, 0xde9232, 0, 0.186, 0.043, 0.343, 0.018, 0.38);
-    box(head, 0x29291f, 0, 0.24, 0.142, 0.123, 0.062, 0.04);
-    box(head, "!#fff6cb", 0, 0.24, 0.165, 0.095, 0.038, 0.009);
-    ball(head, 0x302322, 0, 0.014, 0.089, 0.166, 0.074, 0.111);
-  } else if (id === 1) {
-    ball(head, 0x9acac7, 0, 0.056, 0.119, 0.226, 0.136, 0.132);
-    for (let i = 0; i < 3; i++) box(head, 0x538a86, 0, 0.028 + i * 0.024, 0.183, 0.152, 0.006, 0.009);
-    ball(head, dark, 0, 0.194, -0.14, 0.197, 0.177, 0.184);
-  } else {
-    for (let s of [-1, 1]) {
-      ball(head, 0x17171d, s * 0.115, 0.074, -0.046, 0.089, 0.485, 0.254);
-      cyl(head, 0x91613b, s * 0.148, 0.128, 0.012, 0.145, 0.054, 0.145).rotation.z = PI / 2;
-    }
-    ball(head, 0x4f3630, 0, 0.258, 0, 0.305, 0.185, 0.289);
-  }
-  batch(head);
-  batch(body);
-  batch(arm);
-  return { root, head, arm, legs };
-}
 function fieldCase() {
   const p = new T.Group();
   box(p, 0x363f3f, 0, 0.495, 0, 0.88, 0.96, 0.64);
@@ -146,11 +39,13 @@ function animateLocals(t) {
     root.visible = d < 26;
     if (!root.visible) continue;
     const a = Math.atan2(g.x - root.position.x, g.z - root.position.z);
-    root.rotation.y += angleDiff(a, root.rotation.y) * 0.18;
+    const dt = clamp(t - (n.rig.lastT ?? t - 0.025), 0, 0.1);
+    n.rig.lastT = t;
+    root.rotation.y += angleDiff(a, root.rotation.y) * (1 - Math.exp(-dt * 6.4));
     head.rotation.y = angleDiff(a, root.rotation.y) * 0.45 + 0.08 * Math.cos(t);
     head.rotation.x = 0.05 * Math.sin(t * 3) + 0.09;
     arm.rotation.x = -0.14 + 0.09 * Math.cos(t * 2.2);
-    arm.rotation.z = 0.25;
+    actSurvivor(n.rig, t, delta(root.position.x, root.position.z));
     n.marker.material.opacity = 0.56 + 0.23 * Math.sin(t * 4);
   }
 }

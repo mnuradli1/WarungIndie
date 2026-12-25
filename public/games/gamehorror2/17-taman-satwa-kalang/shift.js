@@ -26,6 +26,7 @@ const config = Object.assign(
     assist: true,
     bindings: {},
     binaural: true,
+    rumble: true,
     sensitivity: 1,
     steady: matchMedia("(prefers-reduced-motion: reduce)").matches,
   },
@@ -81,7 +82,7 @@ function preferences(inGame) {
     [
       "grade",
       "Graphics",
-      "Potato and Low save power. Medium and High enable dynamic shadows.",
+      "Potato and Low save power. Medium adds contact shadows, glow and lens grading. High adds wet-road reflections and finer shadows on WebGL 2.",
     ],
     [
       "steady",
@@ -102,6 +103,7 @@ function preferences(inGame) {
       "After two deaths, restart with bandages and more time before danger returns.",
     ],
     ["music", "Music", "Music during exploration and chases."],
+    ["rumble", "Controller vibration", "UV, impacts and traps on supported gamepads. Reduce motion disables vibration."],
     ["quiet", "Mute", "Silence all audio."],
     [
       "sensitivity",

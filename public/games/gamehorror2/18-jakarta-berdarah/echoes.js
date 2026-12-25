@@ -240,8 +240,8 @@ function frequencyTick() {
   if (g.coldOpen && (g.time >= 8.5 || g.z < 111 || g.fire > 0 || g.noise > 8)) {
     g.coldOpen = false;
     g.remindControls = true;
-    // A runner breaks cover farther up the street, outside the starting pool of light.
-    if (g.z >= 111 && Math.abs(g.x) < 9 && terrorCapacity()) enemy(1.7, 103, 1);
+    // The first figure stays up the street until Raka approaches or makes noise.
+    if (g.z >= 111 && Math.abs(g.x) < 9 && terrorCapacity()) enemy(1.7, 103, survivalPace() ? 0 : 1);
   }
   if (
     g.remindControls &&

@@ -248,6 +248,15 @@ function field() {
   }
   plotRoute();
 }
+// Story and Free Roam share a walking pace. Timed modes keep their pursuit rules.
+function survivalPace() {
+  return g.runMode === "story" || g.runMode === "roam";
+}
+function defending() {
+  if (g.boss || g.hunt || (g.generator > 0 && delta(60, 100) < 6)) return true;
+  const dest = points[g.stage];
+  return !!(g.zone && dest && delta(dest.x, dest.z) < 15);
+}
 function enemy(x, z, type = 0, look = type) {
   let model = newActor(look);
   scene.add(model);
@@ -282,7 +291,8 @@ function enemy(x, z, type = 0, look = type) {
     special: look === 6 ? 1 : 4,
     charge: 0,
     warning: 0,
-    speed: [2.19, 4.69, 1.81, 2.96, 3.36, 2.24][type] * (0.85 + rnd() * 0.25) * (0.71 + 0.29 * level()),
+    speed: (type < 3 && survivalPace() ? [1.16, 2.02, 0.94] : [2.19, 4.69, 1.81, 2.96, 3.36, 2.24])[type]
+      * (0.85 + rnd() * 0.25) * (0.71 + 0.29 * level()),
   };
   enemies.push(e);
   pose(e, elapsed);
@@ -306,6 +316,8 @@ function spawn(near = false, type = null) {
     let r = rnd();
     const variant = type === null ? mutation() : 0;
     if (variant) enemy(x, z, [0, 1, 2][variant - 6], variant);
+    else if (type === null && survivalPace())
+      enemy(x, z, r < 0.13 && g.stage >= 1 ? 2 : r > 0.94 && g.stage >= 2 ? 1 : 0);
     else enemy(x, z, type ?? (r < 0.15 && g.stage >= 1 ? 2 : r < 0.39 ? 1 : 0));
     return;
   }
@@ -430,6 +442,8 @@ async function startGame(cp = null, intro = false, runMode = "story") {
     headshots: cp?.headshots || 0,
     safe: 1.5,
     spawn: 2.6,
+    streetX: loc.x,
+    streetZ: loc.z,
     progress: 0,
     zone: false,
     bob: 0,
@@ -479,7 +493,7 @@ async function startGame(cp = null, intro = false, runMode = "story") {
   }
   field();
   if (arcadeMode()) return startArcade();
-  if (cp) for (let i = 0; i < 4; i++) spawn();
+  if (cp) for (let i = 0; i < (survivalPace() ? 2 : 4); i++) spawn();
   updateObjective();
   if (cp) note(mobile ? "Tap your objective at the top left" : "L  /  Mission briefing", 3.3);
   if (!cp && intro) {
@@ -512,6 +526,7 @@ function hurt(n, direction) {
 }
 function ai(dt) {
   field();
+  const slow = survivalPace();
   let close = 99,
     nearest = null;
   for (let i = enemies.length - 1; i >= 0; i--) {
@@ -592,7 +607,7 @@ function ai(dt) {
     if (e.charge <= 0 && e.warning <= 0) e.yaw += angleDiff(dir, e.yaw) * Math.min(1, dt * 12);
     if (e.charge > 0) {
       dir = e.yaw;
-      e.charge -= dt;
+      e.charge = Math.max(0, e.charge - dt);
     }
     if (d < 0.85 && g.dash === 0 && Math.abs(g.y - e.floor) < 1.5)
       move(e, (-dx / d) * (0.85 - d), (-dz / d) * (0.85 - d), rad);
@@ -601,7 +616,7 @@ function ai(dt) {
     if (e.windup > 0) {
       if (g.hiding || e.stagger > 0.05 || e.warning > 0) e.windup = 0;
       else {
-        e.windup -= dt;
+        e.windup = Math.max(0, e.windup - dt);
         if (e.windup <= 0) {
           if (
             clear &&
@@ -611,7 +626,7 @@ function ai(dt) {
           ) {
             hurt([13, 10, 21, 28, 18, 30][e.type], dir);
           } else if (!e.dead && !e.stagger) play("blade", 0.18, 0.83, false, 0, Math.sin(g.yaw - dir));
-          e.atk = boss ? 1.13 : 0.9;
+          e.atk = boss ? 1.13 : slow ? 1.48 : 0.9;
           e.swing = 0.39;
           if (state !== "play") return;
           if (e.dead) continue;
@@ -632,7 +647,9 @@ function ai(dt) {
         if (state !== "play") return;
       } else {
         e.hand = e.type === 5 ? 1 : -e.hand;
-        e.windTime = e.windup = e.type === 1 ? 0.255 : e.type === 2 || boss ? 0.43 : 0.34;
+        e.windTime = e.windup = slow && !boss
+          ? [0.62, 0.49, 0.78][e.type]
+          : e.type === 1 ? 0.255 : e.type === 2 || boss ? 0.43 : 0.34;
         e.attackAngle = dir;
         if (!g.scratch || elapsed > g.scratch) {
           g.scratch = elapsed + 0.21;
@@ -648,7 +665,7 @@ function ai(dt) {
           : e.warning > 0 || e.stagger > 0 || d < reach * 0.74
             ? 0
             : e.speed;
-    if (!distracted && g.mode && e.type === 1 && clear && d > 3.5 && d < 11 && !e.stagger) {
+    if (!slow && !distracted && g.mode && e.type === 1 && clear && d > 3.5 && d < 11 && !e.stagger) {
       // Short closing sprint. A sidestep or a leg wound breaks the rush.
       e.pursuit = (e.pursuit || 0) - dt;
       if (e.pursuit <= 0) {
@@ -662,9 +679,10 @@ function ai(dt) {
       if (!distracted && !e.limp) speed *= 1.52;
     }
     if (e.limp > 0) speed *= 0.47;
-    if (e.windup > 0 && e.windup < e.windTime * 0.32 && clear && d > 0.94)
+    if (slow && !boss && (e.windup > 0 || e.swing > 0)) speed *= 0.18;
+    else if (e.windup > 0 && e.windup < e.windTime * 0.32 && clear && d > 0.94)
       speed = Math.max(speed, Math.min(3.4, (d - 0.91) * 12));
-    if (clear && !distracted && g.mode) dir=flankAngle(e,dir,d);
+    if (!slow && clear && !distracted && g.mode) dir = flankAngle(e, dir, d);
     let vx = Math.sin(dir) * speed,
       vz = Math.cos(dir) * speed;
     for (let j = 0; j < enemies.length; j++) {
@@ -708,6 +726,21 @@ function ai(dt) {
     }
     if (g.quiet > 8 && g.quiet < 13 && !g.zone && !g.boss) {
       g.spawn = 0.5;
+      return;
+    }
+    if (slow) {
+      // Searching a cleared block, reading a clue or standing still cannot refill it.
+      const siege = defending();
+      const cap = siege ? 6 + g.mode : 3 + g.mode;
+      if ((!siege && (g.runMode === "roam" || g.sneak || g.y > 1.5 || roomAt(g.x, g.z) || delta(g.streetX, g.streetZ) < 18))
+          || enemies.filter(e => !e.dead && delta(e.x, e.z) < 32).length >= cap) {
+        g.spawn = 1;
+        return;
+      }
+      g.streetX = g.x;
+      g.streetZ = g.z;
+      g.spawn = (siege ? 3.6 + rnd() * 1.6 : 9 + rnd() * 5) / level();
+      spawn();
       return;
     }
     let zone = g.zone || g.boss || (g.generator > 0 && delta(60, 100) < 6);
@@ -1288,6 +1321,8 @@ function tick(t) {
   let dt = Math.min(0.09, frameTime);
   prev = t;
   samplePad();
+  // AudioContext time can freeze in an iframe. The animation clock must keep going.
+  if (talking && t >= talking.expires) stopDialogue();
   if (state === "film") {
     filmFrame(Math.min(frameTime, 0.25));
     return;
@@ -1761,6 +1796,7 @@ document.addEventListener("pointerlockchange", () => {
   wasLocked = locked;
 });
 document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) resumeAudio();
   if (document.hidden && state === "play") pauseGame();
   else if (document.hidden && state !== "film") stopDialogue();
   if (document.hidden && state === "film" && talking) {

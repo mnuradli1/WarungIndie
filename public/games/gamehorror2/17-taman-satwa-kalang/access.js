@@ -1,12 +1,21 @@
 "use strict";
 const pad17 = { x: 0, y: 0, run: false, old: [], connected: false };
 window.addEventListener("gamepadconnected", () => (pad17.connected = true));
+function rumble17(ms, heavy, light) {
+  if (!pad17.connected || reduce || !config.rumble || mode !== "play") return;
+  try {
+    const motor=Array.from(navigator.getGamepads?.() || []).find(Boolean)?.vibrationActuator;
+    motor?.playEffect?.("dual-rumble", {
+      duration: ms, strongMagnitude: heavy, weakMagnitude: light
+    })?.catch(()=>{});
+  } catch { /* The controller may be disconnected between polls. */ }
+}
 function gamepad17(dt) {
   const k = pad17;
   if (!k.connected) return;
   const g = Array.from(navigator.getGamepads?.() || []).find(Boolean);
   k.x = k.y = 0;
-  k.run = false;
+  k.run = k.listen = false;
   if (!g) {
     k.connected = false;
     k.old = [];
@@ -23,11 +32,17 @@ function gamepad17(dt) {
   if (mode === "play" && !death) {
     k.x = axis(0);
     k.y = -axis(1);
+    k.listen = !!btn[6];
     k.run = btn[10] || btn[4];
-    yaw -= axis(2) * dt * 2.8 * config.sensitivity;
+    // Preserve the outer turn speed with more precision near center.
+    const aim = (n) => {
+      const v=axis(n);
+      return v*(.47+.53*v*v);
+    };
+    yaw -= aim(2) * dt * 2.8 * config.sensitivity;
     pitch = Math.max(
       -1.49,
-      Math.min(1.28, pitch - axis(3) * dt * 2.2 * config.sensitivity),
+      Math.min(1.28, pitch - aim(3) * dt * 2.2 * config.sensitivity),
     );
     if (pressed(9)) pause();
     else if (pressed(0)) act();

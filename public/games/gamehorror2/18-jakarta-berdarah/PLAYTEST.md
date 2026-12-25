@@ -1,11 +1,14 @@
-# Jakarta Bleeds · 8.0.0 test notes
+# Jakarta Bleeds · 9.0.1 test notes
 
 ## Results
 
-Chrome ran the game offline from local files. The opening was checked with ordinary movement input and aim assist off. The regression tests use controlled game states, including checkpoints and story branches.
+Chrome ran the game offline from local files. The regression tests use controlled game states, including checkpoints and story branches.
 
 | Test | Result |
 | --- | --- |
+| Character rigs | 45 meshes per edition across 11 infected types at three detail levels and six NPCs at two levels. Checked geometry, skin weights, joint indices and ankle height. |
+| Attack motion | Sampled 73 poses per attack for the walker, runner and heavy infected. Compared four phases of each on screen. |
+| Interrupted intro and exploration | Touch iframe at 393×738. Suspended audio at Monas, missing ended event, Skip, resumed audio, 60 simulated seconds at spawn, attack recovery, retreat and Free Roam on a new profile passed. |
 | Rendering and combat | 20 checks each on the desktop source and touch Lite, including a simulated standard controller, disconnect, shadow and render target changes, timing windows, stride sound and ammo conservation |
 | Full desktop audio | 56 checks passed, 178 bank clips decoded, 10 cached |
 | Lite touch audio | 42 checks passed, 136 bank clips decoded, 5 cached |
@@ -20,9 +23,21 @@ The world tests check 140 buildings, 30 roofs and 11 bridges. Scenarios include 
 
 ## Visual review
 
-The [comparison viewer](docs/visual-review.html) opens offline. Switch between six locations and two viewport sizes. Drag the divider across each frame. Neither the screenshots nor the viewer are included in the portable builds.
+The [comparison viewer](docs/visual-review.html) opens offline. Drag the divider to compare v8 with v9. All 24 pairs decoded in an offline Chrome session. The portrait sheet, attack poses and comparison frames are excluded from both portable builds.
 
-The baseline and revised opening use a fixed camera with the enemy list cleared to isolate the lighting. On the 812×375 phone profile the opening changed from 99 draw calls and 29,522 triangles to 100 calls and 31,702 triangles. The 1100×660 desktop profile changed from 113 calls and 39,198 triangles to 116 calls and 41,406 triangles. A heavier test with 18 infected at 390×844 submitted 105 calls and 68,901 triangles. These figures exclude the cost of shader work per pixel.
+The review used fixed cameras and Chrome software rendering. The opening frame clears the enemies to isolate the street. The group and crowd tests include enemies. Each cell reports draw calls and triangles submitted for a single frame.
+
+| View | v8 | v9 |
+| --- | ---: | ---: |
+| Street, 812×375 | 100 / 31,702 | 101 / 32,686 |
+| Group, 812×375 | 82 / 41,589 | 84 / 43,604 |
+| Street, 1100×660 | 116 / 41,406 | 117 / 42,558 |
+| Group, 1100×660 | 87 / 63,762 | 89 / 71,328 |
+| 18 infected, 390×844 | 105 / 68,901 | 106 / 68,790 |
+
+The close group costs more geometry, particularly on desktop. The phone crowd test limits high-detail rigs to the three closest threats. Counts exclude per-pixel shader work and CPU animation time.
+
+A motion pass exposed a sudden wrist movement during the heavy attack. Retiming the shoulder and swing reduced the largest step between sampled poses from 0.337 to 0.171 in local model units. This measures continuity along a sampled animation curve, independent of screen refresh rate.
 
 The signal tests cover the three-tap response, both receiver assignments, replay, a wrong answer, retreat and retry, a clean choice, checkpoint data, interrupting a Mimic, Dini at the correct receiver, Iwan’s shutter and lure, the trauma kit, archive interruptions and the return to the Harmoni mast.
 
@@ -31,11 +46,18 @@ The signal tests cover the three-tap response, both receiver assignments, replay
 With Chrome installed and `playwright-core` available to Node.js, build both files as described in [README](README.md) and run the tests from this folder.
 
 ```sh
+node tests/street.cjs
 node tests/polish.cjs
 node tests/escape.cjs
 node tests/suara.cjs
 node tests/echoes.cjs
 node tests/gauntlet.cjs tests/frames
+node tests/rigs.cjs tests/frames
+node tests/motion.cjs tests/frames
 ```
+
+The street test also accepts the game entry URL or the path to a portal copy of index.html. It creates a same-origin iframe in a fresh Chrome profile. Only the test wrapper is substituted when using a live URL. The game and assets load from the given host.
+
+To rebuild the comparison, supply a separate baseline directory with matching camera captures and motion sheet from the earlier build. Run `node tests/compare.cjs tests/baseline tests/frames` to replace the viewer.
 
 The suites open isolated browser contexts with offline networking. The escape suite also runs the fuel, shops, story and survival scenarios. The audio suite verifies both portable builds and the source page. The older [test records](docs/history/PLAYTEST.md) describe previous versions.

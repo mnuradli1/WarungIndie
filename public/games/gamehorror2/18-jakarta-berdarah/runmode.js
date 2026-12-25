@@ -14,7 +14,7 @@ const trials = {
   ],
   roam: [
     "Free Roam",
-    "Explore Jakarta, escort civilians and try every weapon. Mark a spot on the map and take your time.",
+    "Explore at your own pace with every weapon. No timed street waves. Buildings, rescues and loud noises can still attract trouble.",
   ],
 };
 function arcadeMode() {
@@ -28,22 +28,15 @@ function chooseTrial() {
     '<div class="dossier">' +
       Object.entries(trials)
         .map(([id, [title, desc]]) => {
-          const locked = id === "roam" && !read("cleared");
           return (
-            '<button data-trial="' +
-            id +
-            '" ' +
-            (locked ? "disabled" : "") +
-            "><span>" +
-            (locked
-              ? "FINISH THE STORY TO UNLOCK"
-              : id === "horde"
-                ? "BEST WAVE  " + (read("wave") || 0)
-                : id === "extraction"
-                  ? "09:00  /  THREE SAMPLES"
-                  : id === "nightmare"
-                    ? "PERMADEATH"
-                    : "ALL WEAPONS") +
+            '<button data-trial="' + id + '"><span>' +
+            (id === "horde"
+              ? "BEST WAVE  " + (read("wave") || 0)
+              : id === "extraction"
+                ? "09:00  /  THREE SAMPLES"
+                : id === "nightmare"
+                  ? "PERMADEATH"
+                  : "QUIET STREETS  /  ALL WEAPONS") +
             "</span>" +
             title +
             "<small>" +

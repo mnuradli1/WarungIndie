@@ -78,6 +78,7 @@ function hurt(amount, msg) {
   b.hp = Math.max(0, b.hp - Math.ceil(amount * (run.nightmare ? 1.42 : 1)));
   run.stats.scars++;
   hurtUntil = time + 2.4;
+  rumble17(165,.76,.33);
   if (!b.hp) {
     run.lastWound = msg;
     fright(4, 1.24);
@@ -359,8 +360,6 @@ function kitTick(dt, dist) {
     "%";
   if ($("vitals").textContent !== text) $("vitals").textContent = text;
   $("vitals").classList.toggle("injured", b.hp < 50);
-  $("hold").hidden = !hidden;
-  $("hold").textContent = holdingBreath() ? "STAY STILL…" : "HOLD BREATH";
   if (enclosure) logCreature(enclosure.title, enclosure.tip);
   if (dist < 19)
     logCreature(
@@ -390,16 +389,26 @@ function kitTick(dt, dist) {
   }
 }
 function holdingBreath() {
-  return hidden && keys.KeyC && stamina > 2;
+  return hidden && (keys.KeyC || pad17.listen) && stamina > 2;
 }
 $("bag").onclick = () => {
   if (!death) pack();
 };
 $("hold").onpointerdown = (e) => {
+  if (mode !== "play" || death) return;
   keys.KeyC = true;
+  // One thumb steers, the other can sweep the listening direction.
+  if (!hidden && e.pointerType === "touch") {
+    drag = e.pointerId;
+    dragX = e.clientX;
+    dragY = e.clientY;
+  }
   e.currentTarget.setPointerCapture(e.pointerId);
 };
-$("hold").onlostpointercapture = () => (keys.KeyC = false);
+$("hold").onlostpointercapture = (e) => {
+  if (drag === e.pointerId) drag = null;
+  keys.KeyC = false;
+};
 
 // Fragments of the actual park audio beneath each recovered transcript.
 let tapeTimers = [];

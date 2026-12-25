@@ -12,7 +12,7 @@ for (const file of fs
 }
 // Inline these effects for decodeAudioData even on file:// without fetch.
 const spatial = {};
-for (const n of ["mist", "sump", "rattle", "stalk"]) {
+for (const n of ["mist", "sump", "rattle", "stalk", "sniff", "hoof", "snap"]) {
   spatial[n] = audio[n].split(",")[1];
   delete audio[n];
 }

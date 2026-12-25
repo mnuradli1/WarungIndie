@@ -153,24 +153,24 @@ function rearWindow(p, w, d, bus) {
     box(p, 0x12171a, 0.11, 1.276, -1.565, 0.71, 0.04, 0.032).rotation.z = 0.088;
     box(p, 0x101b23, 0, 0.81, z - 0.021, 0.73, 0.284, 0.045);
     box(p, 0xa9a193, 0, 0.97, z - 0.036, 1.58, 0.025, 0.055);
-    box(p, 0x414d53, 0, 1.12, z - .023,1.78,.049,.071);
-    box(p, 0xaeb6ae, 0, 1.062, z - .055,.106,.053,.022);
-    box(p, 0x1e252a, 0, 1.062, z - .069,.062,.028,.013);
-    box(p, 0xa9b3b2, .584,1.056,z-.044,.221,.027,.019);
-    box(p, 0x262f33,-.53,1.81,-.74,.018,.35,.018).rotation.x=-.43;
+    box(p, 0x414d53, 0, 1.12, z - 0.023, 1.78, 0.049, 0.071);
+    box(p, 0xaeb6ae, 0, 1.062, z - 0.055, 0.106, 0.053, 0.022);
+    box(p, 0x1e252a, 0, 1.062, z - 0.069, 0.062, 0.028, 0.013);
+    box(p, 0xa9b3b2, 0.584, 1.056, z - 0.044, 0.221, 0.027, 0.019);
+    box(p, 0x262f33, -0.53, 1.81, -0.74, 0.018, 0.35, 0.018).rotation.x = -0.43;
   }
   for (const s of [-1, 1]) ink(p, 2, s * w * 0.34, 0.84, z - 0.035, 0.47, 0.19, PI);
 }
 function setupRainlight() {
+  printEvidence();
   const root = group(scene);
   zones.push({ root, x: -4.67, z: 135.39, r: 5 });
   const van = group(root, -4.67, 0, 135.39);
   van.rotation.y = 0.17;
-  ink(van, 1, 0, 1.831, 2.212, 1.97, 0.946).rotation.x = -.637;
+  ink(van, 1, 0, 1.831, 2.212, 1.97, 0.946).rotation.x = -0.637;
   ink(van, 1, 1.052, 1.827, 1.55, 1.17, 0.72, PI / 2);
   ink(van, 6, 1.101, 0.883, -0.45, 1.64, 0.229, PI / 2);
   for (const s of [-1, 1]) {
-
     box(van, 0x434849, s * 1.078, 1.403, -0.94, 0.024, 0.055, 3.74);
     for (let k = 0; k < 3; k++)
       box(van, 0x44494a, s * 1.087, 1.389, -2.62 + k * 1.51, 0.026, 1.98, 0.025);
@@ -178,6 +178,7 @@ function setupRainlight() {
     for (let j = 0; j < 7; j++)
       box(van, 0x817969, s * 0.8 + 0.054 * (j - 3), 0.974, 2.909, 0.012, 0.244, 0.01);
   }
+  streetEvidence(root);
   batch(root);
   // A figure inside the front cab, mirrored on the wet road before it rises.
   const shade = group(scene);
@@ -267,6 +268,7 @@ function setupRainlight() {
     box(station, 0x304140, x * 0.6, 3.64, 0, 4.42, 0.13, 0.2);
   }
   for (const s of [-1, 1]) ink(station, 5, 0, 3.62, s * 0.17, 6.57, 0.94, s < 0 ? PI : 0);
+  failedTransfer(station);
   batch(station);
 
   const ward = group(scene, 100, 0, 60);
@@ -292,6 +294,7 @@ function setupRainlight() {
     mesh(ward, curtain, 0x416964, x, 1.569, -5);
     mesh(ward, curtain, 0x2a4949, x, 1.569, -5.015).rotation.y = PI;
   }
+  isolationDressing(ward);
   batch(ward);
   for (const set of [ward, station, root]) {
     set.updateMatrixWorld(true);

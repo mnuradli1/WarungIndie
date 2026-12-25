@@ -2149,7 +2149,7 @@ article:has(.storySheet) h2 {
       </main>
       <footer>
         <div class="row"><span data-icon="phones"></span>Headphones recommended</div>
-        <div class="version">V.8.0.0</div>
+        <div class="version">V.9.0.1</div>
       </footer>
     </div>
     <section id="hud" hidden>
@@ -2358,11 +2358,13 @@ let roomSend,
   master,
   beds = {},
   sounds = {};
+function resumeAudio() {
+  if (!audioCtx || document.hidden || audioCtx.state === "running" || audioCtx.state === "closed") return;
+  // Some mobile browsers require another touch after an interruption.
+  audioCtx.resume().catch(() => {});
+}
 function initAudio() {
-  if (audioCtx) {
-    audioCtx.resume();
-    return;
-  }
+  if (audioCtx) return resumeAudio();
   if (!window.AudioContext && !window.webkitAudioContext) return;
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   master = audioCtx.createGain();
@@ -2391,7 +2393,7 @@ function initAudio() {
   }
 }
 function play(n, volume = 1, rate = 1, loop = false, offset = 0, pan = 0, length = 0, muffled = false) {
-  if (!sounds[n]) return;
+  if (!sounds[n] || (!loop && audioCtx.state !== "running")) return;
   let src = audioCtx.createBufferSource(),
     g = audioCtx.createGain();
   src.buffer = sounds[n];
@@ -2490,7 +2492,8 @@ $("sound").onclick = () => {
   save("opt", opt);
   mix();
 };
-document.addEventListener("pointerdown", initAudio, { once: true });
+document.addEventListener("pointerdown", initAudio, { passive: true });
+document.addEventListener("keydown", resumeAudio);
 mix();
 function home() {
   if (master) stopDialogue();
@@ -2722,8 +2725,7 @@ function pathology(ctx) {
         Math.sin(Math.PI * t) * r * pick(0.07, 0.26) + 1,
         "#1b090b",
       );
-      if (j % 2 === 0)
-        dot((t - 0.5) * r * 1.8, Math.sin(t * 8) * 3, r * 0.022, r * 0.1, "#8e241e", 0.41);
+      if (j % 2 === 0) dot((t - 0.5) * r * 1.8, Math.sin(t * 8) * 3, r * 0.022, r * 0.1, "#8e241e", 0.41);
     }
     ctx.restore();
   }
@@ -3056,6 +3058,232 @@ function strainAnatomy(kind, loft, spike, joints, arms, neck, jaw, spine, hip, l
   }
 }
 
+function infectedHair(loft, neck, low, runner, look) {
+  const cloth = 6;
+  loft(
+    neck,
+    cloth,
+    0x3a3029,
+    [
+      [1.817, 0.118, 0.13, 0.082],
+      [1.845, 0.115, 0.127, 0.078],
+      [1.876, 0.093, 0.105, 0.068],
+      [1.9, 0.056, 0.083, 0.059],
+      [1.907, 0.002, 0.003, 0.055],
+    ],
+    low ? 10 : 22,
+    "rag",
+    0.09,
+  );
+  const amount = low ? 8 : mobile ? 14 : runner ? 28 : 20;
+  for (let i = 0; i < amount; i++) {
+    const a = 0.68 + ((i * 2.39996) % 4.94),
+      x = Math.sin(a),
+      z = Math.cos(a);
+    const f = 0.5 + 0.5 * Math.sin(i * 18.514 + look * 4.3),
+      length = runner ? 0.16 + 0.29 * f : 0.054 + 0.145 * f;
+    const tx = 0.131 * x,
+      tz = 0.083 + 0.149 * z;
+    const rows = [
+      [1.837 - length, 0.001, 0.002, tz + 0.043 * f, tx * (0.81 + f * 0.38)],
+      [1.83 - 0.59 * length, 0.01, 0.011, tz + 0.023 * f, tx * 1.07],
+      [1.824 - 0.2 * length, 0.012, 0.014, tz, tx],
+      [1.848, 0.018, 0.021, 0.084 + 0.123 * z, 0.108 * x],
+      [1.88, 0.004, 0.006, 0.069 + 0.081 * z, 0.072 * x],
+    ];
+    loft(
+      neck,
+      cloth,
+      i % 4 ? 0x40332e : 0x55443d,
+      low ? [rows[0], rows[2], rows[3]] : rows,
+      low ? 3 : 4,
+      "locks",
+      0.11,
+    );
+  }
+  if (!low)
+    for (let i = 0; i < 15; i++) {
+      if (mobile && i % 2 === 0) continue;
+      const x = (i - 7) * 0.0127,
+        dir = runner ? -1 : 1,
+        z = 0.225 - x * x * 5.3;
+      const length = (runner ? 0.103 : 0.048) * (0.52 + 0.48 * Math.sin(i * 5.31));
+      loft(
+        neck,
+        cloth,
+        i % 3 ? 0x352827 : 0x58443c,
+        [
+          [1.824 - length, 0.001, 0.001, z + 0.015, x + 0.044 * dir],
+          [1.83 - length * 0.28, 0.004, 0.005, z - 0.002, x + 0.023 * dir],
+          [1.864, 0.008, 0.012, z - 0.039, x],
+          [1.895, 0.004, 0.005, 0.128, x * 0.5],
+        ],
+        4,
+        "locks",
+      );
+    }
+}
+// Civilian silhouettes survive the outbreak. Torn office lanyard, scrubs and work vest.
+function outbreakWardrobe(type, loft, spike, spine, hip, arms, width, low) {
+  const gear = 6,
+    hide = 7,
+    worker = type === 2,
+    nurse = type === 1;
+  const trim = worker ? 0xf0ac38 : nurse ? 0x9cced1 : 0xbbb1a4;
+  const belt = worker ? 0.227 : 0.19;
+  loft(
+    hip,
+    gear,
+    0x5c5146,
+    [
+      [0.935, belt, 0.143],
+      [0.956, belt + 0.008, 0.152],
+      [0.987, belt, 0.144],
+    ],
+    low ? 8 : 14,
+  );
+  loft(
+    hip,
+    hide,
+    0xbbab82,
+    [
+      [0.943, 0.041, 0.012, 0.154],
+      [0.976, 0.042, 0.012, 0.154],
+    ],
+    6,
+  );
+  for (let s of [-1, 1]) {
+    const x = s * width;
+    loft(
+      spine,
+      gear,
+      trim,
+      [
+        [1.36, 0.006, 0.004, 0.172, 0.081 * x],
+        [1.424, 0.046, 0.013, 0.141, 0.054 * x],
+        [1.493, 0.037, 0.026, 0.114, 0.093 * x],
+        [1.525, 0.012, 0.025, 0.079, 0.068 * x],
+      ],
+      low ? 4 : 7,
+    );
+    const arm = arms[s < 0 ? 0 : 1][0],
+      ax = 0.229 * x + 0.033 * s;
+    if (type > 0)
+      loft(
+        arm,
+        hide,
+        worker ? 0xffea9c : 0xb5d7db,
+        [
+          [1.273, worker ? 0.131 : 0.096, 0.119, 0, ax],
+          [1.32, worker ? 0.129 : 0.093, 0.114, 0.01, ax - 0.009 * s],
+        ],
+        low ? 6 : 10,
+      );
+    if (worker) {
+      loft(
+        spine,
+        gear,
+        0xe99846,
+        [
+          [1.018, 0.075, 0.048, 0.086, x * 0.102],
+          [1.193, 0.078, 0.065, 0.086, x * 0.105],
+          [1.374, 0.102, 0.073, 0.084, x * 0.121],
+          [1.474, 0.079, 0.061, 0.052, x * 0.134],
+          [1.524, 0.034, 0.021, 0.003, x * 0.112],
+        ],
+        8,
+        "rag",
+      );
+      loft(
+        spine,
+        hide,
+        0xffed9a,
+        [
+          [1.052, 0.02, 0.011, 0.145, x * 0.119],
+          [1.228, 0.021, 0.017, 0.152, x * 0.126],
+          [1.382, 0.025, 0.018, 0.16, x * 0.127],
+          [1.48, 0.022, 0.022, 0.11, x * 0.134],
+        ],
+        6,
+      );
+    } else if (!low) {
+      loft(
+        spine,
+        gear,
+        0x343538,
+        [
+          [1.214, 0.007, 0.009, 0.163, 0.025 * x],
+          [1.317, 0.009, 0.008, 0.178, 0.057 * x],
+          [1.405, 0.008, 0.007, 0.164, 0.099 * x],
+          [1.483, 0.008, 0.01, 0.109, 0.131 * x],
+        ],
+        5,
+      );
+    }
+  }
+  if (worker)
+    loft(
+      spine,
+      hide,
+      0xffe399,
+      [
+        [1.16, 0.252, 0.176],
+        [1.207, 0.257, 0.177],
+      ],
+      12,
+    );
+  else {
+    loft(
+      spine,
+      hide,
+      0xe3dccc,
+      [
+        [1.127, 0.04, 0.007, 0.166, 0.013],
+        [1.22, 0.042, 0.008, 0.17, 0],
+      ],
+      6,
+    );
+    loft(
+      spine,
+      gear,
+      nurse ? 0x13757e : 0x353c43,
+      [
+        [1.19, 0.042, 0.01, 0.173, 0.004],
+        [1.22, 0.042, 0.01, 0.174],
+      ],
+      6,
+    );
+    if (!low)
+      for (let j = 0; j < 3; j++)
+        loft(
+          spine,
+          gear,
+          0x433d39,
+          [
+            [1.143 + j * 0.012, 0.025, 0.002, 0.177, 0.009],
+            [1.147 + j * 0.012, 0.026, 0.003, 0.177, 0.009],
+          ],
+          5,
+        );
+  }
+  if (!low)
+    for (let j = 0; j < 8; j++) {
+      const a = j * 2.4;
+      spike(
+        hip,
+        Math.sin(a) * belt,
+        0.957,
+        0.126 * Math.cos(a),
+        Math.sin(a) * belt * 1.1,
+        0.83 + 0.052 * Math.sin(j * 1.68),
+        0.13 * Math.cos(a),
+        0.023,
+        trim,
+        gear,
+      );
+    }
+}
+
 </script>
     <script>"use strict";
 // The atlas is embedded to support file:// WebGL texture uploads.
@@ -3084,7 +3312,7 @@ function createSkin() {
     map: atlas,
     vertexColors: true,
     bumpMap: mobile ? null : atlas,
-    bumpScale: .0025,
+    bumpScale: 0.0025,
     shininess: 18,
     specular: 0x151315,
   });
@@ -3099,37 +3327,45 @@ function createSkin() {
  float eyeY = vMapUv.x < .25 && vMapUv.y > .5 ? .664 : .702;
  float span = vMapUv.y < .5 ? .19 : .171;
  vec2 at = vec2(abs(f.x-.5)-span, f.y-eyeY);
- float r=length(at*vec2(1.,1.36));
- float iris=1.-smoothstep(.015,.036,r);
- float ring=1.-smoothstep(.001,.005,abs(r-.019));
- float glint=1.-smoothstep(.001,.006,length(at-vec2(.009,.01)));
- vec3 glow=vMapUv.y>.5 ? vec3(.43,.73,.62):vec3(1.,.26,.032);
- float pupil=smoothstep(.004,.011,length(at*vec2(1.2,1.6)));
- float reflection=pow(max(0.,1.-r*12.),3.);
- totalEmissiveRadiance+=glow*iris*(.032+.68*pupil+.42*ring)+vec3(glint+reflection*.048);
+ at.y+=at.x*.105;
+ float socket=length(at*vec2(1.,1.93));
+ float lid=1.-smoothstep(.038,.057,socket);
+ float r=length(at*vec2(1.,1.12));
+ float iris=1.-smoothstep(.019,.029,r);
+ float ring=1.-smoothstep(.001,.004,abs(r-.018));
+ float glint=1.-smoothstep(.001,.005,length(at-vec2(.008,.009)));
+ vec3 glow=vMapUv.y>.5 ? vec3(.41,.56,.51):vec3(.9,.26,.038);
+ float pupil=smoothstep(.007,.011,r);
+ float fibres=.77+.22*sin(atan(at.y,at.x)*22.);
+ totalEmissiveRadiance+=lid*(glow*iris*(.018+.33*pupil*fibres+.18*ring)+vec3(glint*.93+.069*(1.-iris)));
  }
  `,
     );
-    shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment>",`
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `
       float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
       vec3 shade=outgoingLight;
+      float lit=length(reflectedLight.directDiffuse)/(.002+length(diffuseColor.rgb));
+      shade-=reflectedLight.directDiffuse*(1.-1./(1.+lit*.225));
       float peak=max(shade.r,max(shade.g,shade.b));
       shade*=1./(1.+max(0.,peak-.3)*.77);
-      shade+=vec3(.06,.124,.142)*rim*rim*(.37+.63*max(0.,normal.y));
+      shade+=vec3(.044,.103,.125)*rim*rim*(.37+.63*max(0.,normal.y));
       float blood=smoothstep(.025,.15,diffuseColor.r-diffuseColor.g*1.43);
       vec3 halfLight=normalize(normalize(vViewPosition)+vec3(.38,.75,.42));
       shade+=vec3(.33,.41,.48)*pow(max(0.,dot(normal,halfLight)),29.)*(.14+blood);
       shade*=.82+.22*smoothstep(-.5,.28,normal.y);
       outgoingLight=shade*vec3(.96,.926,.893);
       #include <opaque_fragment>
-    `);
+    `,
+    );
   };
 }
 // Each template is built once in bind space. One skinned draw per infected, including hands.
 function infected(look, detail = 0, kind = "") {
   const low = detail > 0,
     far = detail === 2;
-  let jaw;
+  let jaw, hairRoot;
   const type = look === 9 ? 5 : look === 10 ? 4 : look >= 6 ? look - 6 : look;
   const runner = type === 1 || type === 4,
     tank = type === 2 || type === 5,
@@ -3172,7 +3408,13 @@ function infected(look, detail = 0, kind = "") {
     for (let i = 0; i <= last; i++) {
       let [y, rx, rz, z = 0, x = 0, bone = b, blend = 0] = rows[i],
         h = (y - rows[0][0]) / (rows[last][0] - rows[0][0]);
+      const primary = bone,
+        weight = blend,
+        baseY = y;
       for (let j = 0; j <= steps; j++) {
+        bone = primary;
+        blend = weight;
+        y = baseY;
         const a = ((2 * j) / steps - 1) * PI,
           sn = Math.sin(a),
           cs = Math.cos(a);
@@ -3212,7 +3454,10 @@ function infected(look, detail = 0, kind = "") {
             const lower = clamp((fy - 0.68) * 12, 0, 1) * clamp(cs * 2.1, 0, 1);
             // Pull skin into the mouth behind both rows of teeth.
             zz -= 0.021 * mouth * Math.exp(-(((fy - 0.73) / 0.105) ** 2));
-            xx += 0.005 * Math.sin(fy * 11) * lower;
+            xx += (runner ? -0.01 : 0.006) * Math.sin(fy * 11) * lower;
+            light *= 1 - 0.59 * mouth * Math.exp(-(((fy - 0.724) / 0.081) ** 2));
+            if (fy > 0.55) xx *= 1 - (runner ? 0.11 : 0.04) * lower;
+            if (fy > 0.78) zz -= 0.013 * lower;
             if (lower > 0) {
               bone = jaw;
               blend = 1 - lower;
@@ -3231,6 +3476,22 @@ function infected(look, detail = 0, kind = "") {
             tileId = cloth;
             light *= 0.83;
           }
+        }
+        if (kind === "gum") {
+          y += (b === jaw ? 1 : -1) * xx * xx * 4.2;
+          y += 0.002 * Math.sin(11 * a + look);
+        }
+        if (kind === "shirt") {
+          const fold = Math.sin(11 * a + 21 * y) + 0.65 * Math.sin(6 * a - 33 * y);
+          zz += cs * 0.006 * fold;
+          light *= 0.86 + 0.105 * fold;
+          light *= 0.54 + 0.46 * smooth01((y - 0.91) * 6.4);
+          if (y > 1.421) light *= 0.58 + Math.min(0.42, Math.abs(xx) * 3.4);
+        }
+        if (kind === "locks") {
+          light *= 0.6 + 0.27 * Math.sin(9 * a + y * 18);
+          bone = hairRoot;
+          blend = 1 - smooth01((1.843 - y) / 0.182);
         }
         let fray =
           kind === "rag" && h < 0.01
@@ -3264,7 +3525,7 @@ function infected(look, detail = 0, kind = "") {
     let start = p.length / 3,
       c = new T.Color(color);
     // Hair, nails and spurs are cones. A single tip replaces the redundant rings.
-    const sides = far ? 3 : low ? 4 : 5;
+    const sides = far || (low && mobile) ? 3 : low ? 4 : 5;
     for (let j = 0; j <= sides; j++) {
       const tip = j === sides,
         ang = (j * 2 * PI) / sides;
@@ -3298,12 +3559,24 @@ function infected(look, detail = 0, kind = "") {
   loft(
     spine,
     queen ? skin : shirt,
-    queen ? 0x977966 : type === 5 ? 0xae683e : type === 4 ? 0xaa4853 : 0xfbf2eb,
+    queen
+      ? 0x977966
+      : type === 5
+        ? 0xae683e
+        : type === 4
+          ? 0xaa4853
+          : look === 1
+            ? 0x76c0c3
+            : look === 2
+              ? 0xce7952
+              : 0xe9e0cd,
     [
       [0.93, 0.171, 0.129, 0, 0, hip],
       [0.994, 0.19, 0.139, 0, 0, hip, 0.36],
-      [1.041, 0.159, 0.108],
-      [1.122, 0.167, 0.116],
+      [1.024, 0.187 * width, 0.129],
+      [1.047, 0.17 * width, 0.125],
+      [1.105, 0.172 * width, 0.126],
+      [1.132, 0.161 * width, 0.112],
       [1.206, 0.187 * width, 0.128],
       [1.31, 0.214 * width, 0.145, 0.012],
       [1.388, 0.224 * width, 0.144, 0.02],
@@ -3329,7 +3602,7 @@ function infected(look, detail = 0, kind = "") {
     loft(
       thigh,
       cloth,
-      0xb6b2b0,
+      look === 1 ? 0x80acba : look === 2 ? 0x786964 : 0x968886,
       [
         [0.085, 0.065, 0.086, 0, x, ankle],
         [0.169, 0.063, 0.069, -0.006, x, knee],
@@ -3377,7 +3650,7 @@ function infected(look, detail = 0, kind = "") {
     loft(
       shoulder,
       queen ? skin : cloth,
-      queen ? 0xab725a : runner ? 0xa4b6bd : 0xc5b5a4,
+      queen ? 0xab725a : look === 0 ? 0xb4a997 : look === 1 ? 0x78a5aa : look === 2 ? 0xe08345 : 0xa39a8e,
       [
         [1.207, 0.09 * m, 0.096 * m, 0.001, el],
         [1.24, 0.084 * m, 0.098 * m, 0, el],
@@ -3495,17 +3768,7 @@ function infected(look, detail = 0, kind = "") {
         let tip = joint(base, 0.49 * side, 1.72 - j * 0.45, -0.21);
         let cy = 1.72 - j * 0.45;
         let shade = queen ? 0xdbbd8b : 0x994238;
-        spike(
-          base,
-          0.13 * side,
-          1.39 - j * 0.123,
-          -0.086,
-          0.551 * side,
-          cy + 0.049,
-          -0.21,
-          0.074,
-          shade,
-        );
+        spike(base, 0.13 * side, 1.39 - j * 0.123, -0.086, 0.551 * side, cy + 0.049, -0.21, 0.074, shade);
         spike(tip, 0.47 * side, cy, -0.21, 0.785 * side, cy + 0.19 - j * 0.28, 0.134, 0.056, shade);
         spike(
           tip,
@@ -3651,10 +3914,11 @@ function infected(look, detail = 0, kind = "") {
     }
   }
   jaw = joint(neck, 0, 1.681, 0.08);
+  hairRoot = joint(neck, 0, 1.832, 0.087);
   // Closed head contour from chin to crown.
   let rows = [];
   let skull = [
-    [1.554, 0.033, 0.04, 0.169],
+    [1.552, 0.012, 0.02, 0.162],
     [1.578, 0.069, 0.084, 0.142],
     [1.613, 0.087, 0.112, 0.112],
     [1.669, 0.101, 0.128, 0.093],
@@ -3669,7 +3933,7 @@ function infected(look, detail = 0, kind = "") {
     for (let j = 0, n = low ? 1 : i === 3 ? 5 : i >= 7 || i < 3 ? 2 : 4; j < n; j++)
       rows.push(skull[i - 1].map((a, k) => a + ((skull[i][k] - a) * j) / n));
   rows.push(skull.at(-1));
-  loft(neck, face, 0xe2ded4, rows, low ? 16 : 36, "face", 0.009);
+  loft(neck, face, 0xe2ded4, rows, low ? 16 : mobile ? 28 : 36, "face", 0.009);
   if (!far) {
     // The mandibular hinge, upper teeth and lower teeth use the same rig at every LOD.
     for (let s of [-1, 1]) {
@@ -3722,9 +3986,10 @@ function infected(look, detail = 0, kind = "") {
           [
             [base - 0.01, 0.051, 0.021, 0.197],
             [base, 0.051, 0.029, 0.198],
-            [base + 0.009, 0.049, 0.018, 0.197],
+            [base + 0.009, 0.046, 0.016, 0.197],
           ],
           14,
+          "gum",
         );
       }
       loft(
@@ -3739,72 +4004,30 @@ function infected(look, detail = 0, kind = "") {
         12,
       );
       for (let j = -4; j <= 4; j++) {
-        let x = j * 0.011,
-          z = 0.223 - x * x * 10.4,
-          dy = j * j * 0.00075;
+        let x = j * 0.0105 + 0.0011 * Math.sin(j * 11 + look),
+          z = 0.22 - x * x * 9.5 + 0.0018 * Math.sin(j * 13 + look),
+          dy = j * j * 0.00036 + 0.0016 * Math.cos(j * 4 + look);
         for (let sign of [-1, 1]) {
-          if ((j === 3 && sign === 1) || (j === -2 && sign === -1)) continue;
+          if ((j === (runner ? 1 : 3) && sign === 1) || (j === (runner ? -4 : -2) && sign === -1))
+            continue;
           const y = 1.641 + sign * (0.027 - dy),
-            end = y - sign * (0.017 + 0.005 * Math.cos(3 * j + sign) + 0.004 * (j === -3));
+            end = y - sign * (0.019 + 0.005 * Math.cos(3 * j + sign + look) + 0.004 * (j === -3));
           let rows = [
             [y, 0.0063, 0.008, z, x],
             [y * 0.62 + end * 0.38, 0.0061, 0.007, z + 0.001, x],
             [end, 0.0037, 0.004, z + 0.0025, x + 0.0015 * Math.sin(j)],
           ];
-          loft(sign > 0 ? neck : jaw, skin, 0xfff4de, sign > 0 ? rows.reverse() : rows, 5);
+          loft(
+            sign > 0 ? neck : jaw,
+            skin,
+            j % 3 ? 0xe6d4ae : 0xc2ab84,
+            sign > 0 ? rows.reverse() : rows,
+            5,
+          );
         }
       }
     }
-    // Tangled, clumped hair. Short broken patches on walkers, a swept fringe on runners.
-    for (let i = 0; i < (low ? 9 : runner ? 49 : 26); i++) {
-      let a = 1.03 + ((i * 2.39996) % 4.2);
-      let f = 0.5 + 0.5 * Math.sin(i * 18.51),
-        x = Math.sin(a),
-        z = Math.cos(a);
-      let len = runner ? 0.14 + 0.31 * f : 0.063 + 0.112 * f;
-      if (!runner && i % 4 === 1) continue;
-      spike(
-        neck,
-        x * 0.097,
-        1.815 + 0.032 * f,
-        0.08 + z * 0.106,
-        x * (0.126 + 0.02 * f),
-        1.816 - len,
-        0.086 + z * 0.145 + 0.036 * f,
-        low ? 0.024 : 0.017,
-        0x271d1c,
-      );
-    }
-    if (runner || (!tank && type === 0)) {
-      loft(
-        neck,
-        cloth,
-        0x30241f,
-        [
-          [1.818, 0.117, 0.121, 0.08],
-          [1.846, 0.109, 0.12, 0.078],
-          [1.881, 0.073, 0.089, 0.073],
-          [1.898, 0.002, 0.006, 0.069],
-        ],
-        low ? 10 : 20,
-        "rag",
-      );
-      if (!low)
-        for (let j = 0; j < 17; j++) {
-          let x = Math.sin(j * 5.42) * 0.107;
-          spike(
-            neck,
-            x * 0.73,
-            1.868,
-            0.15,
-            x - 0.027,
-            1.819 - (runner ? 0.112 : 0.048) * (0.5 + 0.5 * Math.cos(j * 2.5)),
-            0.229 - x * x * 5,
-            0.011,
-            0x2b211f,
-          );
-        }
-    }
+    if (!tank && !queen) infectedHair(loft, neck, low, runner, look);
   }
   // Pustules and plates deform with the torso, using the existing skin atlas.
   if (look === 6 || look === 7) {
@@ -3880,6 +4103,7 @@ function infected(look, detail = 0, kind = "") {
         0xeacc91,
       );
     }
+  if (!far && look < 3) outbreakWardrobe(look, loft, spike, spine, hip, arms, width, low);
   if (kind) strainAnatomy(kind, loft, spike, joints, arms, neck, jaw, spine, hip, low, far);
   // Additional cuts share the skeleton and appear only where the infected was hit.
   const skullCut = joint(neck, 0.046, 1.785, 0.202),
@@ -3933,20 +4157,20 @@ function infected(look, detail = 0, kind = "") {
     );
     for (let s of [-1, 1]) {
       for (let k = 0; k < 3; k++) {
-        const x = s * (0.041 + 0.007 * k),
-          z = 0.218 - 0.005 * k;
+        const x = s * (0.032 + 0.005 * k),
+          z = 0.221 - 0.007 * k;
         const edge = [];
         for (let i = 0; i <= 7; i++) {
           const q = i / 7,
             stretch = Math.sin(PI * q),
             bulge = 1 + 0.36 * Math.sin(23 * q + 8 * k + s);
-          const tendon = (0.009 - 0.0052 * stretch) * bulge;
+          const tendon = (0.0081 - 0.0038 * stretch) * bulge * (s < 0 ? 0.62 : 1);
           edge.push([
             1.599 + 0.074 * q + 0.003 * s * stretch,
             tendon,
             tendon * 0.83,
             z - 0.024 * (1 - q) ** 3 + 0.003 * Math.sin(i * 4 + k),
-            x * (0.62 + 0.53 * stretch + 0.06 * Math.sin(k + i * 3 + s)),
+            x * (0.7 + 0.59 * stretch + 0.089 * Math.sin(k + i * 1.4 + s)),
             jaw,
             smooth01(q),
           ]);
@@ -3981,7 +4205,7 @@ function infected(look, detail = 0, kind = "") {
   geo.setAttribute("skinIndex", new T.Uint16BufferAttribute(boneIds, 4));
   geo.computeVertexNormals();
   geo.boundingSphere = new T.Sphere(new V(0, 1, 0), 1.73);
-  return { geo, joints, arms, legs, scale, jaw, skullCut, chestCut };
+  return { geo, joints, arms, legs, scale, jaw, hairRoot, skullCut, chestCut };
 }
 
 const retiredRigs = [];
@@ -4038,9 +4262,9 @@ function retire(o) {
 function gait(e, dt, distance) {
   const fast = e.type === 1 || e.type === 4;
   const stride = (fast ? 2.04 : 1.38) * e.model.scale.x;
-  const previousStep = Math.floor((e.stride+e.phase) / PI);
+  const previousStep = Math.floor((e.stride + e.phase) / PI);
   e.stride += (Math.min(distance, dt * 5.8) * 2 * PI) / stride;
-  if(Math.floor((e.stride+e.phase) / PI)!==previousStep)footfall(e,previousStep);
+  if (Math.floor((e.stride + e.phase) / PI) !== previousStep) footfall(e, previousStep);
   e.walk += (Math.min(1, distance / (dt * (fast ? 3.8 : 1.58))) - e.walk) * Math.min(1, dt * 13);
 }
 function smooth01(t) {
@@ -4090,7 +4314,7 @@ function animateCrowd(t) {
     e.priority = range + (e.dead > 0.6 ? 4 : 0) + (forward < 0 ? 3 : 0);
     let i = closeActors.length;
     while (i > 0 && closeActors[i - 1].priority > e.priority) i--;
-    const budget = lite ? (autoResolution < 0.85 ? 2 : 4) : 8;
+    const budget = lite ? (autoResolution < 0.85 ? 2 : enemies.length > 10 ? 3 : 4) : 8;
     if (i < budget) {
       closeActors.splice(i, 0, e);
       if (closeActors.length > budget) closeActors.pop();
@@ -4101,8 +4325,13 @@ function animateCrowd(t) {
   for (const e of enemies) {
     if (e.hiddenBehind) continue;
     pose(e, t);
-    e.model.children[0].castShadow = !!opt.quality && torch.intensity > 0 && e.model.visible &&
-      e.dead < 1.2 && delta(e.x, e.z) < 16 && casters-- > 0;
+    e.model.children[0].castShadow =
+      !!opt.quality &&
+      torch.intensity > 0 &&
+      e.model.visible &&
+      e.dead < 1.2 &&
+      delta(e.x, e.z) < 16 &&
+      casters-- > 0;
     e.model.children[1].visible = false;
     if (!e.model.visible || e.dead > 1.94 || contactShadows.count >= 48) continue;
     const k = e.model.scale.x;
@@ -4128,8 +4357,8 @@ function pose(e, t, viewer = g) {
   const lite = opt.quality === 0,
     range = distance / scale;
   const lod =
-    range > (lite ? 12 * autoResolution : 20) ? 2 : range > (lite ? 5.8 : 9) || e.reduce ? 1 : 0;
-  const { geo, arms, legs, jaw, skullCut, chestCut } = actorSurface(e, lod);
+    range > (lite ? 11 * autoResolution : 20) ? 2 : range > (lite ? 5.8 : 9) || e.reduce ? 1 : 0;
+  const { geo, arms, legs, jaw, hairRoot, skullCut, chestCut } = actorSurface(e, lod);
   model.geometry = geo;
   b[skullCut].scale.setScalar(e.skullCut ? 1 : 0.001);
   b[chestCut].scale.setScalar(e.chestCut ? 1 : 0.001);
@@ -4157,9 +4386,15 @@ function pose(e, t, viewer = g) {
   const hand = e.hand,
     prepare = e.windup > 0 ? clamp(1 - e.windup / e.windTime, 0, 1) : e.pound || 0;
   const recover = clamp(e.swing / 0.39, 0, 1);
-  const draw = smooth01(prepare * 1.65) * (1 - smooth01((prepare - 0.61) / 0.38));
-  const rake = Math.max(smooth01((prepare - 0.6) / 0.4), smooth01(recover));
-  const through = Math.sin(PI * recover);
+  // Feet brace before the hips drive. The claw accelerates in the last third
+  // of the warning and stays extended briefly across the damage frame.
+  const peak = heavy ? 0.55 : fast ? 0.45 : 0.555;
+  const draw = smooth01(prepare / peak) * (1 - smooth01((prepare - peak) / (1 - peak)));
+  const rake = Math.max(smooth01((prepare - peak) / (1 - peak)), smooth01(recover * 1.38));
+  const through = Math.sin(PI * smooth01(1 - recover));
+  const surge = alive * ((fast ? 0.15 : heavy ? 0.093 : 0.126) * rake - 0.052 * draw + 0.034 * through);
+  const list = twist * 0.043 * walk * (0.52 + 0.48 * Math.cos(a - 0.43));
+  const stagger = e.flinch * (1 - e.flinch) * 4;
   const aim = smooth01((4.5 - range) / 3);
   const agony = e.flinch,
     flop = e.hitSide;
@@ -4188,8 +4423,10 @@ function pose(e, t, viewer = g) {
     0.21 * smash -
     0.08 * prime -
     0.05 * gag -
-    0.041 * draw -
-    0.034 * rake;
+    (heavy ? 0.106 : 0.062) * draw -
+    0.059 * rake -
+    0.049 * through -
+    0.041 * stagger;
   let bend =
     (fast ? 0.323 : heavy ? 0.173 : 0.232) +
     0.31 * braceDown +
@@ -4203,8 +4440,9 @@ function pose(e, t, viewer = g) {
     0.8 * smash +
     0.4 * gag +
     0.28 * prime +
-    0.13 * rake -
-    0.1 * draw -
+    (fast ? 0.22 : 0.16) * rake +
+    0.17 * through -
+    (heavy ? 0.27 : 0.155) * draw -
     0.29 * howl -
     0.23 * lift +
     0.27 * rush +
@@ -4212,7 +4450,8 @@ function pose(e, t, viewer = g) {
     0.28 * (e.type === 3 ? casting : 0) -
     agony * (e.headHit ? 0.27 : 0.43);
   const bank =
-    0.043 * s * walk +
+    list +
+    0.058 * s * walk +
     0.057 * twist +
     0.051 * limp * twist +
     hand * (0.21 * draw - 0.18 * rake) +
@@ -4224,19 +4463,23 @@ function pose(e, t, viewer = g) {
   model.position.y = -sink + alive * leap * 0.184;
   model.rotation.set(0, 0, 0);
   b[0].position.set(
-    0.031 * walk * s + flop * 0.091 * fall,
+    0.031 * walk * s +
+      flop * 0.091 * fall +
+      alive * (hand * (0.041 * draw - 0.043 * through) + 0.031 * flop * stagger),
     hips * alive + 0.158 * fall + bounce,
-    -0.05 * agony + 0.065 * rake,
+    -0.063 * agony + surge,
   );
   b[0].rotation.set(
     -back * fall * 1.51,
-    alive * 0.113 * s * walk + flop * 0.25 * fall,
+    alive * (0.113 * s * walk + hand * (0.076 * draw - 0.076 * rake)) + flop * 0.25 * fall,
     0.037 * walk * s + 0.07 * fall * flop,
     "YXZ",
   );
   b[1].rotation.set(
     bend * alive + 0.105 * back * fall,
-    (-0.265 * s * walk + hand * (0.42 * draw - 0.31 * rake - 0.32 * through) + flop * 0.34 * agony) *
+    (-0.265 * s * walk +
+      hand * ((fast ? 0.22 : 0.37) * draw - (fast ? 0.18 : 0.31) * rake - 0.29 * through) +
+      flop * 0.34 * agony) *
       alive,
     bank * alive + 0.16 * flop * fall,
   );
@@ -4257,7 +4500,7 @@ function pose(e, t, viewer = g) {
     (-bend +
       pitch +
       0.056 * breath -
-      0.13 * draw +
+      0.16 * draw +
       0.16 * rake -
       0.14 * tremor -
       agony * (e.headHit ? 0.63 : 0.18) -
@@ -4265,6 +4508,7 @@ function pose(e, t, viewer = g) {
       alive +
       0.18 * back * fall,
     (track +
+      0.12 * twist * stagger +
       (listening ? 0.37 * Math.sin(t * 1.87) : 0) -
       hand * (0.28 * draw - 0.29 * rake) +
       0.132 * s * walk -
@@ -4274,21 +4518,32 @@ function pose(e, t, viewer = g) {
       alive +
       flop * 0.69 * fall,
     (-bank * 0.56 +
-      (e.call ? -.39 + .08*Math.sin(3*t) : listening ? 0.43 : e.frozen ? 0.33 : 0) +
+      (e.call ? -0.39 + 0.08 * Math.sin(3 * t) : listening ? 0.43 : e.frozen ? 0.33 : 0) +
       0.126 * twist +
       0.076 * Math.sin(clock * 2.6 + e.phase) +
       0.15 * tremor +
       0.24 * flop * agony) *
       alive,
   );
+  b[hairRoot].rotation.set(
+    alive *
+      (0.061 * breath +
+        0.19 * walk * Math.sin(2 * a - 0.43) -
+        0.23 * draw +
+        0.28 * through -
+        0.31 * agony),
+    0.13 * s * walk,
+    alive * (0.071 * Math.cos(clock * 3.15 + e.phase) + hand * (0.27 * through - 0.14 * rake)),
+  );
   b[jaw].rotation.set(
     -0.044 +
-      (e.call ? borrowedJaw(e,t) : 0) +
+      (e.call ? borrowedJaw(e, t) : 0) +
       (stalk ? 0.084 : 0) +
       0.067 * breath +
-      0.104 * aim +
+      0.079 * aim +
       0.15 * draw +
-      0.231 * rake +
+      0.191 * rake +
+      0.063 * through +
       0.36 * gag +
       0.26 * prime +
       0.25 * howl +
@@ -4323,7 +4578,8 @@ function pose(e, t, viewer = g) {
         (fast ? 2.04 : 1.38) *
         stance *
         walk +
-      0.048 * side;
+      0.048 * side -
+      surge * (1 - 0.57 * Math.sin(swing * PI));
     const h = Math.max(0.28, hips - 0.11 - toeLift);
     const len = clamp(Math.sqrt(h * h + z * z), 0.13, 0.78);
     const flex = Math.acos(clamp((len * len - 0.398 ** 2 - 0.383 ** 2) / (2 * 0.398 * 0.383), -1, 1));
@@ -4344,7 +4600,7 @@ function pose(e, t, viewer = g) {
     const striking = side === hand;
     const liftArm = (striking ? draw : draw * 0.19) + (heavy ? 0.28 * draw : 0);
     const brace = e.type === 1 ? 0.36 * rake : e.type === 3 ? 0.31 * casting : 0;
-    const attack = striking ? rake : 0.23 * rake;
+    const attack = striking ? rake : (fast ? 0.78 : heavy ? 0.47 : 0.21) * rake;
     const reach = (side === twist ? 0.9 : 0.56) * aim + 0.52 * leap;
     const pendulum = k * walk * (fast ? 0.75 : 0.47);
     let upper =
@@ -4353,7 +4609,7 @@ function pose(e, t, viewer = g) {
       pendulum -
       0.74 * reach -
       0.09 * breath * side -
-      1.05 * liftArm -
+      (fast ? 0.7 : 0.97) * liftArm -
       0.91 * attack -
       1.97 * lift -
       0.85 * smash -
@@ -4361,12 +4617,24 @@ function pose(e, t, viewer = g) {
       0.43 * prime +
       0.56 * gag -
       1.3 * howl;
+    // Runners grab with both hands. Heavies chamber the arm above their
+    // shoulder and drop it into the hit. Walkers swing across the chest.
+    const reachAngle = (heavy ? -1.77 : fast ? -1.46 : -1.59) - bend;
+    if (striking || fast) upper += (reachAngle - upper) * rake * (striking ? 0.94 : 0.76);
+    upper +=
+      through * (striking ? (heavy ? 0.94 : 0.42) : 0.24) - 0.34 * draw * Number(heavy) - 0.36 * agony;
     if (e.ascent) upper = -2.39 + 0.6 * k;
     if (listening) upper = side < 0 ? -1.49 : -0.58;
     if (rooted) upper = 0.42 + 0.13 * Math.cos(t * 4 + side);
     let abduction =
       side * (0.065 + 0.055 * breath + 0.099 * reach + 0.73 * liftArm + 0.49 * howl + 0.26 * agony);
-    let cross = side * (0.035 + 0.21 * liftArm - 0.21 * attack - (striking ? 0.53 * through : 0));
+    let cross =
+      side *
+      (0.035 +
+        0.18 * liftArm -
+        0.11 * attack -
+        (striking ? (fast ? 0.2 : heavy ? 0.29 : 0.63) * through : 0));
+    if (!e.warning && !e.charge) abduction += side * (0.097 * draw - 0.11 * attack);
     b[arm].rotation.set(
       upper * alive + 0.22 * back * fall,
       cross * alive,
@@ -4386,9 +4654,9 @@ function pose(e, t, viewer = g) {
       -side * 0.11,
     );
     b[wrist].rotation.set(
-      0.35 - 0.18 * breath - 0.53 * attack + 0.19 * through,
-      0.19 * k * walk + 0.16 * side + side * (0.37 * draw - 0.41 * rake + 0.25 * through),
-      -0.14 * side + 0.24 * flop * agony,
+      0.35 - 0.18 * breath - 0.46 * attack + 0.28 * through + 0.18 * liftArm - 0.18 * stagger,
+      0.19 * k * walk + side * (0.72 + 0.6 * aim + 0.49 * draw + 0.89 * attack - 0.28 * through),
+      side * (0.07 + 0.15 * attack) + 0.24 * flop * agony,
     );
   }
 }
@@ -5566,6 +5834,27 @@ function crown(root, x, z, h) {
     box(p, trim, 0, h - 0.6, s * 12.13, 23.9, 0.14, 0.2);
     box(p, trim, s * 12.13, h - 0.6, 0, 0.2, 0.14, 23.9);
   }
+  // Project the service ledge beyond the glass. These pieces join the
+  // existing opaque batches, with the street atlas supplying the fan grille.
+  const style = Math.abs(lot(x, z) * 7) % 5;
+  for (let side of [-1, 1]) {
+    const q = group(p);
+    q.rotation.y = (side * PI) / 2;
+    const y = 5.6 + (style % 3) * 0.31;
+    box(q, 0x20292d, 0, y, 12.21, 23.71, 0.24, 0.73);
+    box(q, 0x6d726e, 0, y + 0.132, 12.49, 23.76, 0.061, 0.19);
+    if (style === 3 || style === 0) {
+      for (let k = 0; k < 2; k++) {
+        const u = (style === 3 ? 1 : -1) * (5.41 + 1.64 * k);
+        box(q, 0x5b6566, u, y + 0.584, 12.29, 1.43, 0.88, 0.56);
+        card(q, 15, u, y + 0.59, 12.58, 1.36, 0.804);
+      }
+    }
+    if (!mobile && h > 15)
+      for (let j = -2; j <= 2; j++) {
+        box(q, metal, 4.22 * j, (y + h) / 2, 12.175, 0.107, h - y, 0.24);
+      }
+  }
   if (h >= 30) {
     box(p, metal, 0, h + 2, 0, 15, 4, 12);
     box(p, 0x25313b, 0, h + 4, 0, 11, 2, 8);
@@ -5635,10 +5924,11 @@ function driftingSmoke(t) {
   fireGlints.count = fireSmoke.count = 0;
   lookToCamera.copy(camera.quaternion);
   const v = camera.position;
-  if(streetFog)streetFog.count=0;
+  if (streetFog) streetFog.count = 0;
   for (const a of lamps) {
     const d = (a.x - v.x) ** 2 + (a.z - v.z) ** 2;
-    if(streetFog && d<1764) streetFog.setMatrixAt(streetFog.count++,fogPlacement.makeTranslation(a.x,a.y-3.208,a.z));
+    if (streetFog && d < 1764)
+      streetFog.setMatrixAt(streetFog.count++, fogPlacement.makeTranslation(a.x, a.y - 3.208, a.z));
     if (d < 2116) puff(fireGlints, a.x, a.y, a.z, 4, 4, 0xffac54, Math.min(1, (2116 - d) / 900));
     if (d > 19 && d < (mobile ? 460 : 750)) {
       // Mist caught beneath the lamp, soft enough to preserve enemy contrast.
@@ -5647,7 +5937,7 @@ function driftingSmoke(t) {
       if (!mobile) puff(fireGlints, a.x, 1.22, a.z, 6.82, 3.25, 0xffcb8e, 0.055 * rain);
     }
   }
-  if(streetFog)streetFog.instanceMatrix.needsUpdate=true;
+  if (streetFog) streetFog.instanceMatrix.needsUpdate = true;
   for (const b of blazes) {
     const d = (b.x - v.x) ** 2 + (b.z - v.z) ** 2;
     if (d > 2304) continue;
@@ -5680,17 +5970,7 @@ function driftingSmoke(t) {
         0.22 * Math.sin(clock * 6 + i),
       );
       const a = (clock * 0.54 + i * 0.63) % 1;
-      puff(
-        fireGlints,
-        x + a * 1.42,
-        b.y + a * 4.5,
-        z,
-        0.055,
-        0.186,
-        0xffad46,
-        fade * (1 - a) * 3,
-        -0.31,
-      );
+      puff(fireGlints, x + a * 1.42, b.y + a * 4.5, z, 0.055, 0.186, 0xffad46, fade * (1 - a) * 3, -0.31);
     }
     const wisps = opt.quality === 0 ? 3 : 5;
     for (let i = 0; i < wisps; i++) {
@@ -7573,11 +7853,24 @@ function missionModels() {
     missionItems.push(objectiveProp);
     box(objectiveProp, 0x324649, 0, 0.58, 0, 1.54, 1.13, 0.89);
     box(objectiveProp, 0x13191b, 0, 1.18, 0, 1.6, 0.16, 1.05);
-    if (kind === 0)
-      for (let i = -2; i <= 2; i++) {
-        cyl(objectiveProp, 0xc0ebdf, i * 0.19, 1.51, 0, 0.124, 0.52, 0.124);
-        cyl(objectiveProp, "!#ff3623", i * 0.19, 1.77, 0, 0.139, 0.07, 0.139);
+    for (let s of [-1, 1]) {
+      box(objectiveProp, 0x182228, 0.71 * s, 0.595, 0, 0.092, 1.15, 0.954);
+      box(objectiveProp, 0x65726f, 0.707 * s, 0.952, 0.488, 0.087, 0.183, 0.032);
+      evidence(objectiveProp, 6, 0, 0.556, s * 0.45, 1.22, 0.61, s < 0 ? PI : 0);
+    }
+    if (kind === 0) {
+      for (let i = -3; i <= 3; i++) {
+        const x = i * 0.18;
+        cyl(objectiveProp, 0xc0ebdf, x, 1.51, 0, 0.124, 0.52, 0.124);
+        cyl(objectiveProp, 0xa53129, x, 1.398, 0, 0.13, 0.236, 0.13);
+        cyl(objectiveProp, 0xeae3c2, x, 1.578, 0, 0.13, 0.094, 0.13);
+        cyl(objectiveProp, "!#ff3623", x, 1.77, 0, 0.139, 0.07, 0.139);
       }
+      for (let s of [-1, 1]) {
+        box(objectiveProp, 0x455352, 0.662 * s, 1.443, 0, 0.056, 0.438, 0.302);
+        box(objectiveProp, 0x1d3034, 0, 1.488, 0.105 * s, 1.33, 0.046, 0.044);
+      }
+    }
     if (kind === 1) {
       for (let j = -1; j <= 1; j++) {
         cyl(objectiveProp, 0xddad68, j * 0.37, 1.57, 0, 0.18, 0.65, 0.18);
@@ -7681,7 +7974,7 @@ function objective(dt) {
       play("knock", 0.4, 0.62, false, 0, -0.84);
     }
     if (g.stage !== 2) {
-      spawn(true, 1);
+      spawn(true, survivalPace() && g.stage < 2 ? 0 : 1);
       if (g.stage > 1) spawn(true);
     } else {
       director.quiet = 11;
@@ -7758,9 +8051,9 @@ function objective(dt) {
   }
   if (inside && !g.zone) {
     g.zone = true;
-    g.spawn = 0.21;
-    spawn();
-    spawn();
+    g.spawn = survivalPace() ? 5 : 0.21;
+    spawn(survivalPace());
+    if (!survivalPace() || (g.stage > 0 && g.mode)) spawn();
     radio(dest.room ? "Copying data. Stay by the server!" : "Signal locked. Hold the yellow circle!", 3);
   }
   if (g.relay) {
@@ -8274,114 +8567,991 @@ function spatter(side) {
 
 </script>
     <script>"use strict";
-
-// Build the survivors in three rigid sections so head and forearm movement remain independent.
-function survivor(id, walker = false) {
-  const legs = [];
-  const root = group(scene),
-    body = group(root),
-    head = group(root, 0, 1.56, 0),
-    arm = group(root, -0.263, 1.41, 0);
-  const skin = [0xac694b, 0xd59b73, 0x985038][id],
-    coat = (walker ? [0x287354, 0xb85456, 0xc59236] : [0xb26324, 0x417e80, 0x424659])[id],
-    dark = 0x1a1c20;
-  function tube(p, c, x, y, z, top, base, h, depth = 1) {
-    const o = mesh(p, new T.CylinderGeometry(top, base, h, 12), c, x, y, z);
-    o.scale.z = depth;
-    return o;
-  }
-  for (const s of [-1, 1]) {
-    const leg = walker ? group(root, 0, 0.91, 0) : body;
-    const lower = walker ? new T.Group() : body;
-    if (walker) {
-      leg.knee = lower;
-      legs.push(leg);
+// Six costumes share one generated sheet, a single geometry per costume/LOD,
+// and one skinned draw per person. Face paint coordinates are in millimetres.
+let castMaterial;
+const castMeshes = new Map();
+function makeCastMaterial() {
+  const map = texture(1024, 1024, (c) => {
+    let seed = 291;
+    const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    function oval(x, y, w, h, col, rot = 0) {
+      c.fillStyle = col;
+      c.beginPath();
+      c.ellipse(x, y, w, h, rot, 0, PI * 2);
+      c.fill();
     }
-    tube(leg, 0x293137, s * 0.114, 0.695, 0, 0.119, 0.094, 0.456, 0.97);
-    tube(lower, 0x24292c, s * 0.115, 0.326, 0, 0.102, 0.086, 0.4);
-    ball(lower, 0x161719, s * 0.116, 0.096, 0.048, 0.2, 0.19, 0.39);
-    box(lower, dark, s * 0.116, 0.048, 0.06, 0.2, 0.061, 0.36);
-    box(leg, 0x394043, s * 0.205, 0.626, 0, 0.051, 0.19, 0.15);
-  }
-  if (walker) {
-    for (const leg of legs) {
-      for (const obj of leg.children) obj.position.y -= 0.91;
-      batch(leg);
-      const lower = leg.knee;
-      for (const obj of lower.children) obj.position.y -= 0.48;
-      batch(lower);
-      lower.position.y = -0.43;
-      leg.add(lower);
+    function shade(x, y, w, h, col) {
+      c.save();
+      c.translate(x, y);
+      c.scale(w, h);
+      const g = c.createRadialGradient(0, 0, 0.02, 0, 0, 1);
+      g.addColorStop(0, col);
+      g.addColorStop(1, col.slice(0, 7) + "00");
+      oval(0, 0, 1, 1, g);
+      c.restore();
     }
-    box(body, coat, 0, 1.21, -0.233, 0.47, 0.595, 0.29);
-    box(body, 0xe7e1a1, 0, 1.295, -0.383, 0.428, 0.059, 0.023);
-    box(body, 0x252c2e, 0, 1.072, -0.383, 0.36, 0.196, 0.06);
-  }
-  tube(body, coat, 0, 1.185, 0, 0.261, 0.204, 0.61, 0.68);
-  tube(body, dark, 0, 0.957, 0, 0.222, 0.22, 0.09, 0.73);
-  tube(body, skin, 0, 1.516, 0, 0.085, 0.094, 0.172);
-  box(body, 0x353633, 0, 1.23, -0.163, 0.398, 0.47, 0.21);
-  for (let s of [-1, 1]) {
-    box(body, 0x2a2522, s * 0.159, 1.283, 0.13, 0.055, 0.429, 0.049).rotation.z = s * -0.08;
-    box(body, 0xb6b99f, s * 0.157, 1.32, 0.163, 0.047, 0.062, 0.011);
-    box(body, coat, s * 0.11, 1.163, 0.145, 0.13, 0.128, 0.033);
-    box(body, 0x332921, s * 0.11, 1.192, 0.167, 0.12, 0.01, 0.01);
-  }
-  box(body, dark, 0, 1.224, 0.17, 0.016, 0.497, 0.024);
-  box(body, 0xded8bc, 0.085, 1.338, 0.169, 0.088, 0.062, 0.015);
-  if (id === 1)
-    for (let k = 0; k < 2; k++)
-      box(body, 0xb2291b, 0.085, 1.338, 0.18, k ? 0.05 : 0.014, k ? 0.014 : 0.049, 0.01);
-  for (let s of [-1, 1]) {
-    let p = s === 1 ? body : arm,
-      x = s === 1 ? 0.259 : 0,
-      y = s === 1 ? 1.41 : 0;
-    ball(p, coat, x, y, 0, 0.187, 0.197, 0.206);
-    tube(p, coat, x, y - 0.135, 0, 0.091, 0.079, 0.278);
-    tube(p, id ? 0x21343d : 0xe2bb6b, x, y - 0.212, 0, 0.091, 0.091, 0.06);
-    const fore = group(p, x, y - 0.265, 0);
-    fore.rotation.x = s === 1 ? -0.35 : -1.91;
-    tube(fore, skin, 0, -0.113, 0, 0.069, 0.042, 0.251);
-    ball(fore, id === 1 ? 0xbfd9d7 : skin, 0, -0.275, 0, 0.117, 0.141, 0.119);
-    if (s < 0) {
-      box(fore, dark, 0, -0.293, -0.052, 0.096, 0.09, 0.19);
-      box(fore, "!#79ffe1", 0, -0.34, -0.098, 0.06, 0.005, 0.026);
-      cyl(fore, dark, 0.032, -0.294, -0.217, 0.016, 0.19, 0.016).rotation.x = PI / 2;
+    function line(p, col, w) {
+      c.strokeStyle = col;
+      c.lineWidth = w;
+      c.beginPath();
+      c.moveTo(...p.slice(0, 2));
+      c.bezierCurveTo(...p.slice(2));
+      c.stroke();
     }
-  }
-  ball(head, skin, 0, 0.126, 0.017, 0.259, 0.337, 0.282);
-  tube(head, skin, 0, 0.064, 0.041, 0.122, 0.074, 0.16, 0.98);
-  ball(head, dark, 0, 0.205, -0.009, 0.28, 0.235, 0.292);
-  for (let s of [-1, 1]) {
-    ball(head, skin, s * 0.123, 0.108, 0.005, 0.046, 0.081, 0.042);
-    ball(head, 0xeee5ce, s * 0.053, 0.132, 0.144, 0.055, 0.021, 0.011);
-    ball(head, 0x211815, s * 0.053, 0.132, 0.15, 0.02, 0.022, 0.009);
-    box(head, dark, s * 0.051, 0.158, 0.148, 0.069, 0.012, 0.012).rotation.z = s * 0.12;
-    ball(head, 0x39251e, s * 0.049, 0.033, 0.122, 0.053, 0.011, 0.015);
-  }
-  ball(head, skin, 0, 0.097, 0.15, 0.047, 0.068, 0.053);
-  if (id === 0) {
-    tube(head, 0xd18a31, 0, 0.238, 0, 0.127, 0.157, 0.123);
-    cyl(head, 0xde9232, 0, 0.186, 0.043, 0.343, 0.018, 0.38);
-    box(head, 0x29291f, 0, 0.24, 0.142, 0.123, 0.062, 0.04);
-    box(head, "!#fff6cb", 0, 0.24, 0.165, 0.095, 0.038, 0.009);
-    ball(head, 0x302322, 0, 0.014, 0.089, 0.166, 0.074, 0.111);
-  } else if (id === 1) {
-    ball(head, 0x9acac7, 0, 0.056, 0.119, 0.226, 0.136, 0.132);
-    for (let i = 0; i < 3; i++) box(head, 0x538a86, 0, 0.028 + i * 0.024, 0.183, 0.152, 0.006, 0.009);
-    ball(head, dark, 0, 0.194, -0.14, 0.197, 0.177, 0.184);
-  } else {
-    for (let s of [-1, 1]) {
-      ball(head, 0x17171d, s * 0.115, 0.074, -0.046, 0.089, 0.485, 0.254);
-      cyl(head, 0x91613b, s * 0.148, 0.128, 0.012, 0.145, 0.054, 0.145).rotation.z = PI / 2;
+    for (let id = 0; id < 6; id++) {
+      const male = id === 0 || id === 3,
+        older = id === 4;
+      c.save();
+      c.translate(320 * (id % 3), 384 * Math.floor(id / 3));
+      c.fillStyle = ["#a96e50", "#c68b69", "#ac7054", "#aa7152", "#ac7458", "#c08869"][id];
+      c.fillRect(0, 0, 320, 384);
+      c.beginPath();
+      c.rect(0, 0, 320, 384);
+      c.clip();
+      c.translate(160, 186);
+      c.scale(1.6, 1.32);
+      shade(0, -45, 75, 60, "#ffd5a955");
+      shade(0, 109, 74, 26, "#371919c1");
+      if (male) shade(0, 83, 74, 45, "#251d1bb8");
+      for (let s of [-1, 1]) {
+        c.save();
+        c.scale(s, 1);
+        shade(82, 15, 29, 117, "#401e1fac");
+        shade(47, 24, 32, 24, "#b449356f");
+        shade(44, 19, 20, 9, "#ffd6ad6c");
+        shade(34, 1, 32, 20, "#2c1518d4");
+        shade(31, 8, 20, 12, "#482131a3");
+        shade(13, 16, 10, 22, "#5f271c84");
+        line([16, 2, 25, -10, 40, -11, 49, -3], "#401a1aa3", 1.2);
+        line([18, 5, 31, 16, 46, 9, 51, 3], "#581e1f65", 1);
+        c.save();
+        c.beginPath();
+        c.moveTo(17, 1);
+        c.bezierCurveTo(27, -9, 41, -7, 49, -2);
+        c.bezierCurveTo(39, 6, 27, 6, 17, 1);
+        c.clip();
+        c.fillStyle = "#c5ae92";
+        c.fillRect(13, -10, 43, 20);
+        oval(32, 0, 6.4, 6.6, "#170e0c");
+        oval(32, 0.6, 5.1, 5.2, "#5c3920");
+        oval(32, 0, 3.6, 4, "#110d0e");
+        shade(34, -5, 27, 8, "#231014ee");
+        oval(32 - 2 * s, -1.5, 1.14, 1.04, "#ffeccc");
+        oval(33 + 3 * s, 0.3, 0.48, 0.49, "#fff0df");
+        c.restore();
+        line([16, 2, 27, -9, 41, -7, 51, -2], "#241517", male ? 1.45 : 2.1);
+        line([18, 2, 30, 7, 41, 5, 49, -2], "#532426ca", 0.73);
+        line([23, 5, 32, 8, 39, 6, 46, 2], "#ffe1c079", 0.63);
+        for (let i = 0; i < 30; i++) {
+          const a = rand() * 6,
+            lift = male ? 4 : 0;
+          line(
+            [
+              14 + rand() * 9,
+              -14 + a + lift,
+              29,
+              -18 - a + lift,
+              42,
+              -20 - a + lift,
+              56 + rand() * 4,
+              -11 + lift,
+            ],
+            "#24161555",
+            0.65 + rand() * 0.68,
+          );
+        }
+        shade(9, 35, 9, 6, "#472218c7");
+        oval(8.5, 35, 4.3, 1.8, "#371715", -0.29);
+        shade(11, 30, 7, 4, "#ffcda688");
+        line([14, 32, 17, 38, 26, 43, 29, 57], "#77322465", 1.3);
+        if (older)
+          for (let i = 0; i < 4; i++)
+            line([25, 13 + i * 2, 41, 15 + i * 3, 47, 7 + i, 54, 6 + i], "#381d1950", 0.64);
+        c.restore();
+      }
+      shade(0, 20, 8, 24, "#ffcd9899");
+      shade(0, 30, 10, 6, "#ffdfb390");
+      shade(0, 42, 5, 9, "#512019a2");
+      shade(0, 68, 23, 6, "#34101399");
+      oval(0, 57, male ? 25 : 22, 6, male ? "#7c4031" : "#9c473b");
+      line([-24, 56, -4, 56, 2, 59, 24, 56], "#401418", 1.7);
+      line([-13, 60, 0, 63, 5, 62, 11, 60], "#fba6878a", 1.2);
+      if (id === 0)
+        for (let j = 0; j < 2500; j++) {
+          let x = rand() * 118 - 59,
+            y = 45 + rand() * 63;
+          if (y + Math.abs(x) * 0.5 > 79 || (y < 53 && Math.abs(x) < 23))
+            oval(x, y, 0.68, 1.3, "#211b1b9f", 0.15);
+        }
+      if (id === 2 || id === 5) line([-67, -31, -56, -28, -58, -10, -54, 15], "#6b1818cc", 1.55);
+      c.restore();
     }
-    ball(head, 0x4f3630, 0, 0.258, 0, 0.305, 0.185, 0.289);
-  }
-  batch(head);
-  batch(body);
-  batch(arm);
-  return { root, head, arm, legs };
+    c.fillStyle = "#ecdcca";
+    c.fillRect(0, 768, 1024, 256);
+    for (let i = 0; i < 180; i++) {
+      const x = rand() * 1024,
+        y = 772 + rand() * 248;
+      line(
+        [x - 80, y + 11, x - 47, y, x, y - 8, x + 83, y + 2],
+        i % 2 ? "#3925151b" : "#ffffff43",
+        2 + rand() * 5,
+      );
+    }
+    for (let i = 0; i < 1350; i++) {
+      const x = 1024 * rand(),
+        y = 768 + 256 * rand();
+      shade(x, y, rand() * 26, rand() * 14, "#322c2b1b");
+    }
+    for (let i = 0; i < 104; i++) {
+      const x = 1024 * rand(),
+        y = 781 + rand() * 226;
+      line([x - 38, y + 6, x - 25, y, x, y - 12, x + 27, y], "#1c111220", 3);
+      line([x - 38, y + 8, x - 25, y + 2, x, y - 10, x + 27, y + 2], "#ebe9db86", 2);
+    }
+    const data = c.getImageData(0, 0, 1024, 1024);
+    for (let i = 0; i < data.data.length; i += 4) {
+      const v = (rand() - 0.5) * (i < 3145728 ? 17 : 39);
+      for (let k = 0; k < 3; k++) data.data[i + k] += v;
+    }
+    c.putImageData(data, 0, 0);
+  });
+  const mat = new T.MeshPhongMaterial({ map, vertexColors: true, shininess: 21, specular: 0x101010 });
+  mat.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `
+      float rim=1.-max(0.,dot(normal,normalize(vViewPosition)));
+      // Preserve dark material tones inside the flashlight's near field.
+      float lit=length(reflectedLight.directDiffuse)/(length(diffuseColor.rgb)+.001);
+      float direct=1./(1.+.38*lit);
+      vec3 c=reflectedLight.indirectDiffuse+reflectedLight.directDiffuse*direct
+          +reflectedLight.directSpecular*min(.38,direct)+reflectedLight.indirectSpecular;
+      float top=clamp(.66+dot(normal,normalize(vec3(-.42,.82,.35)))*.52,.31,1.);
+      c*=top;
+      
+      float peak=max(c.r,max(c.g,c.b));
+      c/=1.+max(0.,peak-.26)*.86;
+      outgoingLight=c*vec3(.95,.97,1.)+vec3(.024,.044,.061)*rim*rim;
+      #include <opaque_fragment>
+    `,
+    );
+  };
+  return mat;
 }
+
+function castShape(id, low) {
+  const key = id * 2 + Number(low);
+  if (castMeshes.has(key)) return castMeshes.get(key);
+  const male = id === 0 || id === 3,
+    walker = id >= 3,
+    doctor = id === 1,
+    shoulder = male ? 0.204 : 0.182;
+  const coat = [0xb96825, 0x337b82, 0x48495f, 0x226144, 0x9b4652, 0xc18c39][id],
+    skin = [0xb37552, 0xce9575, 0xb57658, 0xb2785a, 0xb47c61, 0xd09978][id];
+  const hair = id === 4 ? 0x776e6a : 0x251f20,
+    dark = 0x25262b,
+    band = doctor ? 0xd6efec : 0xc6bfa1;
+  const pos = [],
+    uv = [],
+    colors = [],
+    indices = [],
+    weights = [],
+    joints = [],
+    bones = [];
+  function joint(parent, x, y, z = 0) {
+    bones.push({ parent, x, y, z });
+    return bones.length - 1;
+  }
+  const hip = joint(-1, 0, 0.91),
+    spine = joint(hip, 0, 1.01),
+    head = joint(spine, 0, 1.505, 0.033),
+    lids = joint(head, 0, 1.644, 0.12);
+  function vertex(x, y, z, b, col, k, u, v, other = b, mix = 0) {
+    pos.push(x, y, z);
+    uv.push(u, v);
+    colors.push(k * col.r, k * col.g, k * col.b);
+    weights.push(1 - mix, mix, 0, 0);
+    joints.push(b, other, 0, 0);
+  }
+  // Closed garment cross sections. The final two row values blend over a joint.
+  function loft(b, tint, rows, n = 10, style = "") {
+    const col = new T.Color(tint),
+      base = pos.length / 3;
+    if (low) n = Math.max(5, Math.floor(n * 0.6));
+    for (let i = 0; i < rows.length; i++) {
+      const [y, w, d, z = 0, x = 0, other = b, mix = 0] = rows[i];
+      for (let j = 0; j <= n; j++) {
+        const a = ((j / n) * 2 - 1) * PI,
+          front = Math.cos(a);
+        let px = x + w * Math.sin(a),
+          pz = z + d * front,
+          py = y;
+        let value = 0.72 + 0.24 * front,
+          u = 0.03 + (0.93 * j) / n,
+          v = 0.017 + (0.21 * i) / (rows.length - 1),
+          joint2 = other,
+          amount = mix;
+        if (tint === skin) {
+          u = 0.042 + (0.101 * j) / n;
+          v = 0.029 + (0.015 * i) / rows.length;
+        }
+        if (style === "face") {
+          const jawWidth = [1.07, 0.92, 0.91, 1, 0.94, 0.9][id];
+          px *= 1 + (jawWidth - 1) * smooth01((1.628 - y) / 0.074);
+          if (id === 4) py -= 0.004 * smooth01((1.677 - y) / 0.068);
+          if (id === 5) pz -= 0.005 * smooth01((1.65 - y) / 0.055);
+          const h = (1.644 - y) * 1000,
+            xx = Math.abs(px) * 1000;
+          const g = (x0, y0, dx, dy) => Math.exp(-(((xx - x0) / dx) ** 2 + ((h - y0) / dy) ** 2));
+          if (front > 0) {
+            const eye = g(32, 0, 19, 9);
+            pz +=
+              front *
+              (0.024 * g(0, 28, 10, 10) +
+                0.015 * g(0, 12, 8, 25) +
+                0.006 * g(10, 31, 6, 5) +
+                0.005 * g(36, 21, 22, 12) -
+                0.009 * eye +
+                0.009 * g(33, -13, 25, 8) +
+                0.005 * g(8, 56, 19, 7) +
+                0.006 * g(0, 89, 25, 13));
+            value = (0.69 + 0.31 * front) * (1 - 0.15 * eye - 0.22 * g(6, 37, 13, 5));
+            if (h > -10 && h < 10 && xx > 13 && xx < 56) {
+              joint2 = lids;
+              amount = 1;
+            }
+          } else value = 0.58;
+          u = (320 * (id % 3) + 160 + clamp(px * 1600, -158, 158)) / 1024;
+          v = 1 - (384 * Math.floor(id / 3) + clamp(186 + h * 1.32, 2, 382)) / 1024;
+        } else if (style === "cloth") {
+          const fold = Math.sin(7 * a + py * 33) * Math.cos(5 * a + py * 21);
+          value *= 0.95 + 0.18 * fold;
+          pz += fold * 0.006;
+          py += 0.007 * Math.sin(4 * a + y * 14);
+        } else if (style === "hair") {
+          value *= 0.63 + 0.28 * Math.sin(13 * a + y * 19);
+          py += 0.006 * Math.sin(a * 6);
+        }
+        vertex(px, py, pz, b, col, value, u, v, joint2, amount);
+        if (i && j) {
+          const k = base + i * (n + 1) + j;
+          indices.push(k - n - 2, k - n - 1, k, k - n - 2, k, k - 1);
+        }
+      }
+    }
+  }
+  function panel(b, c, x, y, z, w, h, d, rz = 0, rx = 0) {
+    const geom = boxG,
+      idx = geom.index,
+      verts = geom.attributes.position,
+      base = pos.length / 3;
+    const col = new T.Color(c),
+      vec = new V(),
+      rot = new T.Euler(rx, 0, rz);
+    for (let i = 0; i < verts.count; i++) {
+      vec.set(verts.getX(i) * w, verts.getY(i) * h, verts.getZ(i) * d).applyEuler(rot);
+      vertex(
+        x + vec.x,
+        y + vec.y,
+        z + vec.z,
+        b,
+        col,
+        0.79 + verts.getY(i) * 0.3,
+        0.38 + verts.getX(i) * 0.15,
+        0.12 + verts.getY(i) * 0.16,
+      );
+    }
+    for (let i = 0; i < idx.count; i++) indices.push(base + idx.getX(i));
+  }
+  const width = male ? 1 : id === 4 ? 0.97 : 0.91;
+  loft(
+    hip,
+    0x313841,
+    [
+      [0.828, 0.119, 0.091],
+      [0.88, 0.18, 0.117],
+      [0.932, 0.173, 0.119],
+      [1.031, 0.143, 0.112],
+    ],
+    12,
+  );
+  loft(
+    spine,
+    coat,
+    [
+      [0.93, 0.176, 0.135, 0, 0, hip, 1],
+      [0.969, 0.196, 0.147, 0, 0, hip, 0.87],
+      [1.013, 0.177, 0.14, 0, 0, hip, 0.5],
+      [1.057, 0.169, 0.126],
+      [1.105, 0.17, 0.141],
+      [1.138, 0.163, 0.127],
+      [1.209, 0.176, 0.131],
+      [1.297, 0.195 * width, 0.145, 0.008],
+      [1.372, 0.208 * width, 0.128, 0.004],
+      [1.413, 0.218 * width, 0.112],
+      [1.451, 0.173, 0.09],
+      [1.487, 0.073, 0.068, 0.012],
+    ],
+    16,
+    "cloth",
+  );
+  if (!walker) {
+    loft(
+      spine,
+      dark,
+      [
+        [0.964, 0.199, 0.16],
+        [0.98, 0.2, 0.16],
+        [1.012, 0.187, 0.153],
+      ],
+      14,
+    );
+    panel(spine, 0x85837a, 0, 0.991, 0.164, 0.075, 0.043, 0.013);
+  }
+  loft(
+    spine,
+    skin,
+    [
+      [1.41, 0.091, 0.081, 0.019],
+      [1.493, 0.059, 0.065, 0.024],
+      [1.574, 0.052, 0.063, 0.029, 0, head, 1],
+    ],
+    10,
+  );
+  loft(
+    spine,
+    doctor ? 0x204a52 : dark,
+    [
+      [1.437, 0.102, 0.089, 0.012],
+      [1.475, 0.093, 0.083, 0.012],
+      [1.504, 0.077, 0.074, 0.012],
+    ],
+    14,
+  );
+  if (walker) {
+    loft(
+      spine,
+      0x383c39,
+      [
+        [0.991, 0.149, 0.093, -0.174],
+        [1.039, 0.199, 0.099, -0.184],
+        [1.324, 0.208, 0.108, -0.176],
+        [1.426, 0.149, 0.083, -0.156],
+        [1.436, 0.062, 0.031, -0.151],
+      ],
+      10,
+      "cloth",
+    );
+    panel(spine, coat, 0, 1.164, -0.279, 0.28, 0.197, 0.058);
+    panel(spine, band, 0, 1.202, -0.311, 0.26, 0.027, 0.008);
+  }
+  const arms = [],
+    legs = [];
+  for (const s of [-1, 1]) {
+    const a = s * 0.097,
+      thigh = joint(hip, a, 0.91),
+      knee = joint(thigh, a, 0.492),
+      ankle = joint(knee, a, 0.092);
+    legs.push([thigh, knee, ankle]);
+    loft(
+      thigh,
+      doctor ? 0x23444e : 0x363e47,
+      [
+        [0.119, 0.062, 0.062, 0, a, ankle, 1],
+        [0.177, 0.072, 0.069, 0, a, knee, 1],
+        [0.214, 0.068, 0.062, -0.01, a, knee, 1],
+        [0.31, 0.083, 0.089, -0.011, a, knee, 1],
+        [0.439, 0.075, 0.081, 0, a, knee, 0.95],
+        [0.48, 0.081, 0.092, 0.016, a, knee, 0.68],
+        [0.519, 0.077, 0.09, 0.013, a, knee, 0.23],
+        [0.558, 0.084, 0.095, 0.008, a],
+        [0.691, 0.097, 0.105, 0.006, a],
+        [0.837, 0.103, 0.13, 0, a],
+        [0.94, 0.082, 0.096, 0, a, hip, 0.7],
+      ],
+      10,
+      "cloth",
+    );
+    loft(
+      ankle,
+      0x20242a,
+      [
+        [0.005, 0.067, 0.142, 0.052, a],
+        [0.034, 0.073, 0.151, 0.051, a],
+        [0.071, 0.069, 0.149, 0.05, a],
+        [0.104, 0.061, 0.104, 0.018, a],
+        [0.169, 0.059, 0.073, 0, a],
+      ],
+      10,
+    );
+    if (!low)
+      for (let l = 0; l < 3; l++)
+        panel(ankle, 0x676058, a, 0.091 + l * 0.011, 0.151 - l * 0.024, 0.083, 0.007, 0.011);
+    const x = s * shoulder,
+      arm = joint(spine, x, 1.399),
+      fore = joint(arm, x + s * 0.037, 1.108),
+      hand = joint(fore, x + s * 0.039, 0.855);
+    arms.push([arm, fore, hand]);
+    const wx = x + s * 0.039;
+    loft(
+      arm,
+      coat,
+      [
+        [1.125, 0.067, 0.073, 0, wx],
+        [1.176, 0.078, 0.079, 0, wx],
+        [1.235, 0.07, 0.078, 0, x + s * 0.027],
+        [1.331, 0.081, 0.085, 0, x + s * 0.013],
+        [1.405, 0.081, 0.097, 0, x],
+        [1.45, 0.061, 0.083, 0, x - s * 0.019],
+        [1.463, 0.021, 0.038, 0, x - s * 0.025],
+      ],
+      10,
+      "cloth",
+    );
+    if (id !== 4 && id !== 5)
+      loft(
+        arm,
+        doctor ? 0x284e54 : band,
+        [
+          [1.175, 0.084, 0.085, 0, wx],
+          [1.206, 0.084, 0.086, 0, wx],
+        ],
+        10,
+      );
+    loft(
+      fore,
+      walker || id === 2 ? coat : skin,
+      [
+        [0.829, 0.038, 0.036, 0, wx, hand, 0.64],
+        [0.91, 0.043, 0.041, 0, wx],
+        [1.021, 0.061, 0.056, 0, wx],
+        [1.091, 0.06, 0.061, 0, wx],
+        [1.155, 0.061, 0.066, 0, wx, arm, 0.83],
+      ],
+      9,
+    );
+    const glove = doctor ? 0x92c0c0 : skin;
+    loft(
+      hand,
+      glove,
+      [
+        [0.741, 0.026, 0.042, 0.016, wx],
+        [0.794, 0.028, 0.049, 0, wx],
+        [0.852, 0.034, 0.033, 0, wx],
+      ],
+      8,
+    );
+    if (!low)
+      for (let j = 0; j < 4; j++) {
+        const len = 0.692 + 0.009 * Math.abs(j - 1),
+          z = 0.042 - j * 0.021;
+        loft(
+          hand,
+          glove,
+          [
+            [len, 0.007, 0.008, z, wx - s * 0.026],
+            [len + 0.024, 0.011, 0.012, z, wx - s * 0.008],
+            [0.766, 0.013, 0.012, z, wx],
+          ],
+          5,
+        );
+      }
+    loft(
+      hand,
+      glove,
+      [
+        [0.745, 0.011, 0.012, 0.053, wx - s * 0.023],
+        [0.781, 0.018, 0.016, 0.047, wx - s * 0.014],
+        [0.817, 0.012, 0.014, 0.026, wx],
+      ],
+      6,
+    );
+    if (!walker && s === -1) {
+      panel(hand, dark, wx + 0.025, 0.751, 0.025, 0.072, 0.165, 0.047);
+      panel(hand, 0x78bfb4, wx + 0.025, 0.753, 0.002, 0.051, 0.046, 0.004);
+      panel(hand, dark, wx + 0.051, 0.627, 0.036, 0.013, 0.13, 0.014);
+    }
+    // Stitched harness follows the chest curve, with a folded collar and pockets.
+    const strap = walker ? 0x423728 : 0x293336;
+    loft(
+      spine,
+      strap,
+      [
+        [1.013, 0.021, 0.012, 0.11, s * 0.121],
+        [1.144, 0.019, 0.014, 0.117, s * 0.133],
+        [1.319, 0.023, 0.015, 0.137, s * 0.124],
+        [1.412, 0.021, 0.013, 0.097, s * 0.133],
+        [1.461, 0.025, 0.043, 0.021, s * 0.119],
+      ],
+      6,
+    );
+    panel(spine, 0x978875, s * 0.125, 1.291, 0.147, 0.047, 0.048, 0.011);
+    panel(spine, strap, s * 0.125, 1.291, 0.155, 0.031, 0.031, 0.005);
+    if (walker) continue;
+    panel(spine, coat, s * 0.079, 1.196, 0.137, 0.106, 0.123, 0.033);
+    panel(spine, dark, s * 0.079, 1.239, 0.156, 0.104, 0.023, 0.009);
+    panel(spine, coat, s * 0.079, 1.244, 0.162, 0.11, 0.019, 0.009);
+    panel(
+      spine,
+      doctor ? 0x204e51 : coat,
+      s * 0.057,
+      1.402,
+      0.116,
+      0.042,
+      0.154,
+      0.023,
+      s * -0.59,
+      -0.37,
+    );
+  }
+  if (!walker) {
+    panel(spine, dark, 0, 1.182, 0.153, 0.012, 0.35, 0.019);
+    if (!low) {
+      for (let i = 0; i < 22; i++)
+        panel(spine, 0x928b79, 0, 1.039 + i * 0.014, 0.164, 0.008, 0.004, 0.004);
+      for (let s of [-1, 1]) {
+        panel(spine, 0x2e312c, 0.124 * s, 1.342, 0.144, 0.014, 0.069, 0.02);
+        for (let k = 0; k < 4; k++)
+          panel(spine, band, 0.124 * s, 1.322 + 0.014 * k, 0.156, 0.006, 0.006, 0.004);
+        panel(spine, 0x8f8980, s * 0.078, 1.236, 0.17, 0.014, 0.013, 0.004);
+      }
+    }
+
+    panel(spine, 0xe6e1d4, 0.069, 1.344, 0.159, 0.077, 0.056, 0.006);
+    if (doctor)
+      for (let i = 0; i < 2; i++)
+        panel(spine, 0xac291c, 0.069, 1.344, 0.165, i ? 0.044 : 0.013, i ? 0.013 : 0.044, 0.005);
+    else
+      for (let i = 0; i < 3; i++)
+        panel(spine, 0x444947, 0.067, 1.353 - i * 0.01, 0.164, 0.056, 0.006, 0.002);
+  } else if (id === 3) {
+    // Iwan wears a green courier shell with reflective shoulders.
+    loft(
+      spine,
+      0x1f302b,
+      [
+        [0.921, 0.174, 0.133],
+        [0.958, 0.202, 0.152],
+        [1.002, 0.191, 0.145],
+      ],
+      14,
+    );
+    loft(
+      spine,
+      0x9fcc8a,
+      [
+        [1.318, 0.203, 0.158, 0.008],
+        [1.362, 0.211, 0.153, 0.012],
+      ],
+      16,
+    );
+    panel(spine, 0x121719, 0, 1.203, 0.158, 0.019, 0.459, 0.016);
+    for (let s of [-1, 1]) panel(spine, dark, s * 0.094, 1.115, 0.128, 0.016, 0.132, 0.013, -s * 0.63);
+  } else if (id === 4) {
+    // A draped scarf and reading glasses distinguish Mrs. Yati.
+    const wine = 0x783b48;
+    loft(
+      spine,
+      wine,
+      [
+        [1.304, 0.14, 0.129, 0.014],
+        [1.389, 0.215, 0.146, 0.011],
+        [1.456, 0.194, 0.135],
+        [1.506, 0.112, 0.12],
+        [1.528, 0.092, 0.096],
+      ],
+      18,
+      "cloth",
+    );
+    loft(
+      spine,
+      0xb8776a,
+      [
+        [1.429, 0.189, 0.14],
+        [1.448, 0.194, 0.141],
+        [1.457, 0.19, 0.129],
+      ],
+      16,
+    );
+    loft(
+      spine,
+      0x9f5458,
+      [
+        [0.935, 0.033, 0.014, 0.15, -0.062],
+        [1.168, 0.052, 0.032, 0.134, -0.082],
+        [1.339, 0.051, 0.027, 0.144, -0.071],
+        [1.46, 0.047, 0.045, 0.104, -0.083],
+      ],
+      9,
+      "cloth",
+    );
+    for (let s of [-1, 1]) {
+      for (let j = 0; j < 12; j++) {
+        const a = (j * PI) / 6;
+        panel(
+          head,
+          0x362927,
+          s * 0.036 + 0.029 * Math.cos(a),
+          1.642 + 0.019 * Math.sin(a),
+          0.119,
+          0.003,
+          0.016,
+          0.004,
+          a,
+        );
+      }
+      panel(head, dark, s * 0.071, 1.647, 0.067, 0.004, 0.004, 0.104);
+    }
+    panel(head, dark, 0, 1.646, 0.127, 0.022, 0.004, 0.005);
+  } else {
+    loft(
+      spine,
+      0xac7834,
+      [
+        [1.332, 0.097, 0.147],
+        [1.44, 0.18, 0.151],
+        [1.491, 0.153, 0.15, -0.016],
+        [1.528, 0.149, 0.143, -0.037],
+        [1.566, 0.106, 0.126, -0.064],
+      ],
+      14,
+      "cloth",
+    );
+    for (let s of [-1, 1]) {
+      panel(spine, 0xd9c9a8, s * 0.043, 1.352, 0.156, 0.006, 0.158, 0.008, -s * 0.12);
+      panel(spine, dark, s * 0.053, 1.276, 0.153, 0.009, 0.022, 0.009);
+    }
+    loft(
+      spine,
+      0x8d5c2c,
+      [
+        [0.941, 0.199, 0.153],
+        [0.986, 0.201, 0.153],
+      ],
+      12,
+    );
+    loft(
+      spine,
+      0xbd8a43,
+      [
+        [1.028, 0.126, 0.026, 0.119],
+        [1.081, 0.144, 0.033, 0.126],
+        [1.162, 0.081, 0.017, 0.135],
+      ],
+      12,
+    );
+  }
+  const profile = [
+    [1.521, 0.011, 0.023, 0.089],
+    [1.532, 0.035, 0.048, 0.069],
+    [1.55, 0.056, 0.071, 0.044],
+    [1.573, 0.071, 0.096, 0.027],
+    [1.59, 0.075, 0.103, 0.018],
+    [1.606, 0.079, 0.106, 0.012],
+    [1.624, 0.084, 0.11, 0.012],
+    [1.644, 0.085, 0.106, 0.009],
+    [1.663, 0.084, 0.109, 0.009],
+    [1.69, 0.083, 0.103, 0.009],
+    [1.724, 0.076, 0.09, 0.003],
+    [1.747, 0.05, 0.069, 0],
+    [1.76, 0.001, 0.001, 0],
+  ];
+  const skull = [];
+  for (let j = 1; j < profile.length; j++) {
+    const count = low ? 1 : j < 3 || j > 9 ? 2 : mobile ? 3 : 4;
+    for (let k = 0; k < count; k++)
+      skull.push(profile[j - 1].map((v, i) => v + ((profile[j][i] - v) * k) / count));
+  }
+  skull.push(profile.at(-1));
+  loft(head, 0xffffff, skull, low ? 28 : mobile ? 32 : 44, "face");
+  for (let s of [-1, 1]) {
+    loft(
+      head,
+      skin,
+      [
+        [1.599, 0.005, 0.012, 0.016, 0.082 * s],
+        [1.622, 0.015, 0.021, 0.011, 0.084 * s],
+        [1.649, 0.016, 0.017, 0.006, 0.084 * s],
+        [1.66, 0.009, 0.014, 0.005, 0.081 * s],
+      ],
+      7,
+    );
+    loft(
+      head,
+      hair,
+      [
+        [1.637, 0.013, 0.021, 0.019, 0.081 * s],
+        [1.69, 0.025, 0.062, 0.021, 0.072 * s],
+        [1.724, 0.014, 0.051, 0.019, 0.067 * s],
+      ],
+      8,
+      "hair",
+    );
+    if (id === 2 || id === 5 || id === 4) {
+      loft(
+        head,
+        hair,
+        [
+          [id === 4 ? 1.506 : 1.342, 0.024, 0.035, -0.11, 0.087 * s],
+          [1.536, 0.048, 0.097, -0.055, 0.083 * s],
+          [1.674, 0.036, 0.082, -0.019, 0.077 * s],
+          [1.72, 0.019, 0.048, -0.015, 0.063 * s],
+        ],
+        9,
+        "hair",
+      );
+    }
+    if (doctor) {
+      panel(head, 0xb6d3cb, 0.077 * s, 1.614, 0.055, 0.005, 0.005, 0.09, 0, 0.49);
+    }
+  }
+  loft(
+    head,
+    hair,
+    [
+      [1.557, 0.053, 0.043, -0.041],
+      [1.598, 0.083, 0.058, -0.048],
+      [1.683, 0.09, 0.089, -0.033],
+      [1.734, 0.077, 0.079, -0.014],
+      [1.767, 0.014, 0.017, -0.013],
+    ],
+    14,
+    "hair",
+  );
+  loft(
+    head,
+    hair,
+    [
+      [1.691, 0.086, 0.11, 0.01],
+      [1.72, 0.088, 0.11, 0.009],
+      [1.753, 0.064, 0.079, 0.002],
+      [1.773, 0.023, 0.039, -0.014],
+      [1.777, 0.001, 0.001, -0.014],
+    ],
+    18,
+    "hair",
+  );
+  if (!low && !male && id !== 4)
+    for (let i = 0; i < (mobile ? 16 : 27); i++) {
+      const a = 0.62 + ((i * 2.399) % 5.02),
+        sn = Math.sin(a),
+        cs = Math.cos(a);
+      const x = sn * 0.087,
+        z = 0.012 + cs * 0.111,
+        len = 0.033 + 0.11 * Math.pow(Math.sin(i * 2.73), 2);
+      loft(
+        head,
+        i % 3 ? hair : 0x3c3029,
+        [
+          [1.704 - len, 0.001, 0.002, z + 0.009, x - 0.014],
+          [1.698 - len * 0.42, 0.006, 0.006, z + 0.008, x],
+          [1.715, 0.009, 0.013, z, x],
+          [1.751, 0.003, 0.004, z * 0.74, x * 0.62],
+        ],
+        5,
+      );
+    }
+  if (id === 0) {
+    loft(
+      head,
+      0xd1872c,
+      [
+        [1.704, 0.104, 0.134, 0.011],
+        [1.721, 0.11, 0.131, 0.009],
+        [1.778, 0.089, 0.112, 0.002],
+        [1.803, 0.065, 0.082, 0.002],
+        [1.81, 0.002, 0.012, 0],
+      ],
+      18,
+    );
+    loft(
+      head,
+      0xf4a33b,
+      [
+        [1.697, 0.12, 0.171, 0.029],
+        [1.707, 0.121, 0.171, 0.029],
+        [1.714, 0.108, 0.127, 0.009],
+      ],
+      18,
+    );
+    loft(
+      head,
+      dark,
+      [
+        [1.719, 0.111, 0.133, 0.009],
+        [1.747, 0.108, 0.129, 0.008],
+      ],
+      18,
+    );
+    panel(head, dark, 0, 1.743, 0.143, 0.082, 0.052, 0.037);
+    panel(head, 0xfff9c1, 0, 1.744, 0.164, 0.061, 0.034, 0.006);
+  } else if (doctor) {
+    loft(
+      head,
+      hair,
+      [
+        [1.603, 0.021, 0.023, -0.138],
+        [1.671, 0.069, 0.068, -0.137],
+        [1.723, 0.057, 0.053, -0.133],
+        [1.742, 0.001, 0.001, -0.139],
+      ],
+      12,
+      "hair",
+    );
+    loft(
+      head,
+      0x88bab4,
+      [
+        [1.516, 0.037, 0.043, 0.088],
+        [1.54, 0.069, 0.066, 0.076],
+        [1.574, 0.077, 0.092, 0.06],
+        [1.6, 0.077, 0.096, 0.061],
+        [1.614, 0.074, 0.096, 0.063],
+        [1.629, 0.029, 0.042, 0.112],
+      ],
+      16,
+    );
+    for (let i = 0; i < 3; i++)
+      loft(
+        head,
+        0x629693,
+        [
+          [1.551 + i * 0.019, 0.077, 0.091, 0.061],
+          [1.558 + i * 0.019, 0.079, 0.092, 0.061],
+        ],
+        16,
+      );
+  } else if (id === 2) {
+    for (let s of [-1, 1]) {
+      loft(
+        head,
+        0x242a31,
+        [
+          [1.571, 0.013, 0.024, 0.009, 0.116 * s],
+          [1.636, 0.032, 0.061, 0.01, 0.114 * s],
+          [1.689, 0.021, 0.041, 0.01, 0.117 * s],
+        ],
+        12,
+      );
+      panel(head, 0x272729, s * 0.113, 1.682, 0.011, 0.018, 0.109, 0.034, s * 0.17);
+    }
+    panel(head, dark, 0.091, 1.602, 0.099, 0.008, 0.006, 0.169, 0, 0.36);
+    panel(head, dark, 0.088, 1.574, 0.17, 0.041, 0.019, 0.032);
+    for (let s of [-1, 1])
+      loft(
+        head,
+        0x835135,
+        [
+          [1.579, 0.012, 0.021, 0.009, 0.118 * s],
+          [1.633, 0.027, 0.054, 0.01, 0.114 * s],
+          [1.692, 0.013, 0.031, 0.01, 0.117 * s],
+        ],
+        10,
+      );
+  } else if (id === 3) {
+    loft(
+      head,
+      0x182e26,
+      [
+        [1.686, 0.096, 0.121, 0.009],
+        [1.751, 0.093, 0.119, 0.003],
+        [1.784, 0.038, 0.052, 0],
+        [1.788, 0.003, 0.003, 0],
+      ],
+      14,
+    );
+    panel(head, 0x243631, 0, 1.691, 0.124, 0.158, 0.012, 0.126, 0, 0.106);
+  }
+  const geo = new T.BufferGeometry();
+  for (const [name, data, n] of [
+    ["position", pos, 3],
+    ["color", colors, 3],
+    ["uv", uv, 2],
+    ["skinWeight", weights, 4],
+  ])
+    geo.setAttribute(name, new T.Float32BufferAttribute(data, n));
+  geo.setAttribute("skinIndex", new T.Uint16BufferAttribute(joints, 4));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  geo.boundingSphere = new T.Sphere(new V(0, 1, 0), 1.43);
+  const result = { geo, bones, arms, legs, head, hip, spine, lids };
+  castMeshes.set(key, result);
+  return result;
+}
+function survivor(look, walker = false) {
+  const id = look + (walker ? 3 : 0),
+    root = group(scene);
+  root.scale.setScalar([1.015, 0.971, 0.986, 1, 0.945, 0.954][id]);
+  const form = castShape(id, true);
+  castMaterial ??= makeCastMaterial();
+  const model = new T.SkinnedMesh(form.geo, castMaterial);
+  root.add(model);
+  const rig = form.bones.map(() => new T.Bone());
+  form.bones.forEach(({ parent, x, y, z }, i) => {
+    const p = form.bones[parent];
+    (rig[parent] || model).add(rig[i]);
+    rig[i].position.set(x - (p?.x || 0), y - (p?.y || 0), z - (p?.z || 0));
+  });
+  model.bind(new T.Skeleton(rig));
+  model.boundingSphere = form.geo.boundingSphere;
+  const limbs = (rows) =>
+    rows.map(([a, b, c]) => {
+      rig[a].knee = rig[b];
+      rig[a].end = rig[c];
+      return rig[a];
+    });
+  const arms = limbs(form.arms),
+    legs = limbs(form.legs);
+  arms[0].knee.rotation.x = walker ? -0.41 : -1.77;
+  arms[1].knee.rotation.x = -0.36;
+  const shade = flat(root, shadow, 0, 0.023, 0, 1.34, 1.01);
+  return {
+    root,
+    id,
+    model,
+    shade,
+    hip: rig[form.hip],
+    spine: rig[form.spine],
+    head: rig[form.head],
+    lids: rig[form.lids],
+    arm: arms[0],
+    arms,
+    legs,
+  };
+}
+function actSurvivor(r, t, d, travel = 0, bend = 0, guide = false) {
+  const { id, spine, arms, lids, hip, head } = r,
+    walking = id >= 3;
+  const phase = t * 2.3 + id * 1.7,
+    breath = Math.sin(phase);
+  r.model.geometry = castShape(id, d > (opt.quality === 0 ? 4.8 : 8)).geo;
+  r.model.castShadow = opt.quality > 0 && d < 9 && torch.intensity > 0;
+  const blink = (t + id * 1.721) % (3.3 + id * 0.17);
+  lids.scale.y = 0.99 - 0.97 * Math.pow(Math.max(0, 1 - Math.abs(blink - 0.15) * 9), 1.5);
+  spine.rotation.x = 0.033 + 0.021 * breath + 0.31 * bend + 0.09 * Math.abs(travel);
+  spine.rotation.y = 0.041 * Math.sin(phase * 0.43) + 0.29 * travel;
+  spine.rotation.z = 0.026 * Math.cos(phase * 0.54) - 0.09 * bend;
+  hip.rotation.y = -0.19 * travel;
+  hip.position.x = 0.014 * Math.sin(phase * 0.57) + travel * 0.04;
+  head.rotation.x -= spine.rotation.x * 0.71;
+  head.rotation.z = 0.04 * Math.sin(phase * 0.51) + 0.073 * bend;
+  const listen = walking ? 0 : smooth01((Math.sin(0.63 * t + id) - 0.25) * 1.48);
+  arms[0].rotation.x -= 0.43 * listen;
+  arms[0].rotation.z = walking ? -0.1 - 0.07 * bend : 0.03 + 0.16 * listen;
+  arms[0].end.rotation.x = walking ? 0.09 : -1.22 + 0.15 * breath;
+  arms[0].knee.rotation.x = walking
+    ? -0.46 - 0.67 * bend - (guide ? 0.29 : 0) - 0.37 * Math.abs(travel)
+    : -1.77 - 0.21 * listen + 0.058 * breath;
+  arms[1].rotation.x = -0.11 + 0.036 * breath + 0.6 * travel - 0.79 * bend;
+  arms[1].rotation.z = 0.034 + 0.13 * bend;
+  arms[1].knee.rotation.x = -0.29 - 0.51 * Math.abs(travel) - 0.77 * bend - 0.05 * breath;
+  r.shade.position.y = 0.023 + 0.86 * (1 - Math.cos(1.08 * bend));
+}
+
+</script>
+    <script>"use strict";
+
 function fieldCase() {
   const p = new T.Group();
   box(p, 0x363f3f, 0, 0.495, 0, 0.88, 0.96, 0.64);
@@ -8421,11 +9591,13 @@ function animateLocals(t) {
     root.visible = d < 26;
     if (!root.visible) continue;
     const a = Math.atan2(g.x - root.position.x, g.z - root.position.z);
-    root.rotation.y += angleDiff(a, root.rotation.y) * 0.18;
+    const dt = clamp(t - (n.rig.lastT ?? t - 0.025), 0, 0.1);
+    n.rig.lastT = t;
+    root.rotation.y += angleDiff(a, root.rotation.y) * (1 - Math.exp(-dt * 6.4));
     head.rotation.y = angleDiff(a, root.rotation.y) * 0.45 + 0.08 * Math.cos(t);
     head.rotation.x = 0.05 * Math.sin(t * 3) + 0.09;
     arm.rotation.x = -0.14 + 0.09 * Math.cos(t * 2.2);
-    arm.rotation.z = 0.25;
+    actSurvivor(n.rig, t, delta(root.position.x, root.position.z));
     n.marker.material.opacity = 0.56 + 0.23 * Math.sin(t * 4);
   }
 }
@@ -9396,11 +10568,15 @@ function filmFrame(dt) {
   const end = r.outro,
     t = r.time;
   const shot = t < 3 ? 0 : t < 6.35 ? 1 : 2;
-  // Hold a cut for the actual performance, including slower decoding on phones.
-  if (r.shot >= 0 && (shot !== r.shot || t >= 9.8) && talking && (talking.source || r.waitTime < 4)) {
-    r.time -= dt;
-    r.waitTime += dt;
-    return;
+  // Respect the recording, but never hold the reel for a suspended or stalled device.
+  if (r.shot >= 0 && (shot !== r.shot || t >= 9.8) && talking) {
+    const pending = !talking.source || audioCtx.currentTime < talking.until + 0.1;
+    if (pending && audioCtx.state === "running" && r.waitTime < 4 && performance.now() < talking.expires) {
+      r.time -= dt;
+      r.waitTime += dt;
+      return;
+    }
+    stopDialogue();
   }
   if (t >= 9.8) return finishFilm();
   const p = opt.calm ? 0.54 : smooth01((t - [0, 3, 6.35][shot]) / [3, 3.35, 3.45][shot]);
@@ -9743,7 +10919,7 @@ function stopDialogue() {
   talking = null;
   if (old?.source) {
     const now = audioCtx.currentTime;
-    old.level.gain.setTargetAtTime(0, now, 0.009);
+    old.level?.gain.setTargetAtTime(0, now, 0.009);
     old.source.stop(now + 0.04);
   }
   if (duckBus) duckBus.gain.setTargetAtTime(1, audioCtx.currentTime, 0.18);
@@ -9828,7 +11004,7 @@ async function speak(
   stopDialogue();
   if (!audioCtx || !soundBank[id] || !opt.sound || !opt.speech || document.hidden) return;
   const ticket = speakerRevision,
-    rec = (talking = { id, btn, line, actor });
+    rec = (talking = { id, btn, line, actor, expires: performance.now() + 4000 });
   const buffer = await clipFor(id);
   if (ticket !== speakerRevision) return;
   if (!buffer || !opt.sound || !opt.speech || document.hidden) {
@@ -9879,6 +11055,8 @@ async function speak(
   rec.offset = clamp(offset, 0, Math.max(0, buffer.duration - 0.05));
   rec.started = now;
   rec.until = now + (buffer.duration - rec.offset) / src.playbackRate.value;
+  // Fall back to subtitles if the device stops advancing the audio clock or loses onended.
+  rec.expires = performance.now() + (rec.until - now + 1.25) * 1000;
   level.gain.setValueAtTime(0, now);
   level.gain.linearRampToValueAtTime(radioVoice ? 1.17 : 1.08, now + 0.025);
   duckBus.gain.setTargetAtTime(state === "film" ? 0.32 : 0.52, now, 0.045);
@@ -10245,14 +11423,18 @@ function altitude(dt) {
       g.vy = 0;
     }
   }
-  if (g.y >= deckHeight && (g.roofTimer -= dt) <= 0) {
+  if (g.y >= deckHeight && g.runMode !== "roam" && (g.roofTimer -= dt) <= 0) {
     const lot = roofLots.find((b) => Math.abs(g.x - b.x) < 13 && Math.abs(g.z - b.z) < 13);
     if (!lot || enemies.length >= (mobile ? 22 : 30)) return;
     const l = lot.ladder;
+    if (survivalPace() && (g.noise < 10 || enemies.some(e => !e.dead && (e.ascent || e.floor > 1)))) {
+      g.roofTimer = 3;
+      return;
+    }
     const runner = enemy(l.x, l.z, 1);
     runner.ascent = { l, t: 0 };
     runner.yaw = PI / 2;
-    g.roofTimer = g.mode === 0 ? 10 : 6;
+    g.roofTimer = survivalPace() ? 24 : g.mode === 0 ? 10 : 6;
     play("clang", 0.66, 0.76, false, 0, Math.sin(g.yaw - Math.atan2(g.x - l.x, g.z - l.z)));
     note("Something’s climbing up!", 1.12);
   }
@@ -12546,8 +13728,7 @@ function setupNeighbors() {
   box(desk, 0x152126, 0.034, 1.07, 0, 0.35, 0.41, 0.58);
   box(desk, "!#ffb358", -0.149, 1.12, 0, 0.015, 0.097, 0.43);
   cyl(desk, 0x303337, 0.116, 1.565, 0.198, 0.021, 0.69, 0.021);
-  for (let i = 0; i < 6; i++)
-    box(desk, 0x607279, -0.151, 1.024, -0.167 + i * 0.069, 0.027, 0.053, 0.039);
+  for (let i = 0; i < 6; i++) box(desk, 0x607279, -0.151, 1.024, -0.167 + i * 0.069, 0.027, 0.053, 0.039);
   flat(tent, lamps.pool, 0, 0.04, 0, 5.2, 6.1);
   batch(tent);
   freezeScenery(tent);
@@ -12732,20 +13913,21 @@ function showNeighbors(t) {
     n.pin.visible = !safe;
     root.visible = !kit().lost[n.id] && delta(stand.x, stand.z) < (n === escort ? 45 : safe ? 12 : 22);
     if (!root.visible) continue;
-    const walking = n === escort && n.walk > 0.0001,
-      swing = walking ? 0.62 * Math.sin(n.phase) : 0;
+    const walking = n === escort && n.walk > 0.0001;
     // Lower the hips as the knees fold. Stand up on recruitment.
     const low = n.fear || (!safe && n !== escort);
-    n.crouch += clamp(Number(low) - n.crouch, -0.088, 0.088);
+    const dt = clamp(t - (n.rig.lastT ?? t - 0.025), 0, 0.1);
+    n.rig.lastT = t;
+    n.crouch += clamp(Number(low) - n.crouch, -dt * 2.6, dt * 2.6);
+    n.motion = (n.motion || 0) + (Number(walking) - (n.motion || 0)) * (1 - Math.exp(-dt * 15));
     const bend = smooth01(n.crouch),
-      stride = swing * (1 - bend);
-    root.position.set(
-      stand.x,
-      (roomAt(stand.x, stand.z) ? 0.165 : 0) +
-        0.041 * Math.abs(stride) -
-        0.86 * (1 - Math.cos(1.08 * bend)),
-      stand.z,
-    );
+      amount = n.motion * (1 - bend),
+      stride = 0.54 * Math.cos(n.phase) * amount;
+    const sink =
+      0.818 * (1 - Math.cos(1.08 * bend)) +
+      0.023 * (1 - bend) +
+      amount * (0.036 + 0.041 * Math.cos(2 * n.phase));
+    root.position.set(stand.x, (roomAt(stand.x, stand.z) ? 0.165 : 0) - sink * root.scale.y, stand.z);
     const dir = guide
       ? Math.atan2(g.x - stand.x, g.z - stand.z)
       : walking
@@ -12753,17 +13935,28 @@ function showNeighbors(t) {
         : safe
           ? PI / 2 + 0.18 * Math.sin(n.id + t)
           : Math.atan2(g.x - n.x, g.z - n.z);
-    root.rotation.y += angleDiff(dir, root.rotation.y) * 0.24;
+    root.rotation.y += angleDiff(dir, root.rotation.y) * (1 - Math.exp(-dt * 10));
+    // Match the 1.595 m cycle in followStep. Solve the knee from the ankle
+    // target so the planted foot travels backwards as the root moves forwards.
     for (let i = 0; i < 2; i++) {
-      const phase = i ? -1 : 1;
-      const knee = walking ? Math.max(0, phase * Math.cos(n.phase)) * 0.73 * (1 - bend) : 0;
-      legs[i].rotation.x = phase * stride - 1.08 * bend - 0.44 * knee;
-      legs[i].knee.rotation.x = 2.16 * bend + knee;
+      const phase = (n.phase / (2 * PI) + i * 0.5) % 1;
+      const step = clamp((phase - 0.39) / 0.61, 0, 1);
+      const toe = Math.sin(step * PI) * 0.193 * amount;
+      const forward = (phase < 0.39 ? 0.5 - phase / 0.39 : smooth01(step) - 0.5) * 1.595 * 0.39 * amount;
+      const height = 0.818 - sink - toe;
+      const dist = clamp(Math.hypot(forward, height), 0.12, 0.8179);
+      const knee = Math.acos(clamp((dist * dist - 0.418 ** 2 - 0.4 ** 2) / (0.836 * 0.4), -1, 1));
+      const leg = legs[i];
+      leg.rotation.x =
+        -Math.atan2(forward, height) - Math.atan2(0.4 * Math.sin(knee), 0.418 + 0.4 * Math.cos(knee));
+      leg.knee.rotation.x = knee;
+      leg.end.rotation.x = -leg.rotation.x - knee + toe * 1.38;
     }
     head.rotation.x = n.fear ? 0.48 : 0.08 + 0.055 * Math.sin(3 * t);
     head.rotation.y = 0.16 * Math.sin(t * 1.68 + n.id);
     arm.rotation.x = guide ? -2.42 + 0.22 * Math.sin(t * 4) : -0.22 - 0.83 * bend - stride * 0.6;
-    arm.rotation.z = 0.21 + 0.09 * Math.sin(t * 2);
+    actSurvivor(n.rig, t, delta(stand.x, stand.z), stride, bend, guide);
+    n.rig.shade.position.y = 0.024 + sink;
   }
 }
 function neighborLog() {
@@ -13760,6 +14953,15 @@ function setupSinema(sun) {
     float lamplit=step(.926,interior)*step(6.,vCity.y)*step(.09,sill.x)*step(sill.x,.87)*step(.28,sill.y)*step(sill.y,.92);
     float shadeLine=.62+.38*step(.095,fract(grid.x*5.));
     outgoingLight+=vec3(.39,.183,.054)*lamplit*shadeLine*(.39+stripes)*(.3+clouds)*(1.-uStorm.y*.8);
+    // Parallax in the window recesses. Reuse the baked grain for streaks.
+    vec2 depthShift=vec2(mix(viewDir.x,viewDir.z,xFace),viewDir.y)*.108;
+    vec2 inner=fract(grid)+depthShift;
+    float backGlass=smoothstep(.02,.13,min(inner.x,1.-inner.x))*
+       smoothstep(.01,.13,min(inner.y,1.-inner.y));
+    float mullion=smoothstep(.013,.038,min(sill.x,1.-sill.x));
+    float glass=smoothstep(5.,8.,vCity.y);
+    outgoingLight*=mix(1.,(.66+.34*backGlass)*(.7+.3*mullion),glass);
+    outgoingLight+=vec3(.026,.043,.059)*glass*(1.-mullion)*(.37+stripes)*edge;
     outgoingLight+=vec3(.056,.096,.13)*uStorm.z*(.2+edge);
   `,
     );
@@ -14027,7 +15229,9 @@ function resetTerror(cp) {
     room: null,
     step: 0,
     quiet: 0,
-    beat: 7,
+    beat: survivalPace() ? 22 : 7,
+    encounterX: g.x,
+    encounterZ: g.z,
     climb: 0,
     shock: 4,
     peek: 4,
@@ -14043,7 +15247,8 @@ function terrorAlter(e, kind) {
   const [, hp, speed] = terrorTypes[kind];
   e.terror = kind;
   e.hp = e.max = hp * (0.65 + 0.35 * level());
-  e.speed = e.basePace = speed * (0.71 + 0.29 * level());
+  const pace = survivalPace() ? Math.min(speed, kind === "pemburu" ? 2.25 : 1.72) : speed;
+  e.speed = e.basePace = pace * (0.71 + 0.29 * level());
   e.pursuit = 999;
   e.sense = 0;
   if (kind === "sarang") e.root = { x: e.x, z: e.z };
@@ -14174,8 +15379,9 @@ function terrorAI(e, d, dt) {
     e.x = e.root.x;
     e.z = e.root.z;
     e.pushX = e.pushZ = 0;
-    if (!e.stagger && !g.hiding && g.y < 1.5 && d < 18 && (e.trick -= dt) <= 0) {
-      e.trick = 6.9;
+    const awake = !survivalPace() || (d < 11 && terrorClear(e, d)) || e.wound > 0;
+    if (awake && !e.stagger && !g.hiding && g.y < 1.5 && d < 18 && (e.trick -= dt) <= 0) {
+      e.trick = survivalPace() ? 14 : 6.9;
       e.spitting = 0.48;
       if (g.runMode === "horde") {
         const p = patches.find((q) => !q.life);
@@ -14205,7 +15411,21 @@ function terrorAI(e, d, dt) {
       return false;
     }
   }
+  const slow = survivalPace();
   const alert = director.heard > 0 && d < director.radius;
+  // A walker only follows a trace it saw or heard. Lures, hiding and wounds take precedence.
+  if (slow && !e.lost && !e.call && !(e.windowTime > 0) && !e.leap && !e.tell && kind !== "buta") {
+    const range = g.sneak ? 3.6 : e.trail > 0 ? 15 : 9 + g.mode;
+    const heard = alert && (director.radius > 8 || d < 5);
+    if (heard || e.wound > 0 || (d < range && terrorClear(e, d))) {
+      e.trail = 2.5;
+    } else if (e.trail > 0 && d < 15) {
+      e.trail = Math.max(0, e.trail - dt);
+    } else if (!defending()) {
+      e.trail = 0;
+      return terrorWait(e, dt, null);
+    }
+  }
   if (alert || e.wound > 0 || d < 1.46) e.sense = kind === "buta" ? 3.7 : 2.25;
   else e.sense = Math.max(0, (e.sense || 0) - dt);
   if (kind === "buta" && !e.sense && g.runMode !== "horde") {
@@ -14241,7 +15461,7 @@ function terrorAI(e, d, dt) {
       return terrorWait(e, dt, dir);
     }
     e.frozen = false;
-    e.speed = e.basePace * (seen ? 0.87 : 1.49);
+    e.speed = e.basePace * (seen ? 0.87 : slow ? 1.12 : 1.49);
   }
   if (
     kind === "peniru" &&
@@ -14286,7 +15506,7 @@ function terrorAI(e, d, dt) {
     }
     if (e.leap > 0) {
       e.leap = Math.max(0, e.leap - dt);
-      if (d > 1.27) return terrorStride(e, dt, e.locked, kind === "pemburu" ? 10.3 : 8.7);
+      if (d > 1.27) return terrorStride(e, dt, e.locked, slow ? 4.1 : kind === "pemburu" ? 10.3 : 8.7);
       e.leap = 0;
     }
     if (e.tell > 0) {
@@ -14298,8 +15518,8 @@ function terrorAI(e, d, dt) {
       return terrorWait(e, dt, e.locked);
     }
     if (!e.trick && d > 3.3 && d < 8.4 && !e.limp && terrorClear(e, d)) {
-      e.tell = 0.62;
-      e.trick = 5.6;
+      e.tell = slow ? 1.1 : 0.62;
+      e.trick = slow ? 9 : 5.6;
       e.locked = dir;
       stalkerSound(e, "roar", 0.69, kind === "pemburu" ? 0.64 : 1.32, 0.64);
       terrorHint(kind === "pemburu" ? "Hunter · dodge the charge" : "Climber · sidestep");
@@ -14331,7 +15551,7 @@ function terrorTick(dt) {
     t.radius = pace > 5.3 ? 14 : 7.5;
   }
   t.dark = Math.max(0, t.dark - dt);
-  if (g.runMode === "horde") return;
+  if (g.runMode === "horde" || g.runMode === "roam") return;
   t.beat -= dt;
   t.step -= dt;
   t.peek -= dt;
@@ -14427,8 +15647,10 @@ function terrorTick(dt) {
   }
   if (t.beat > 0) return;
   t.beat = 1.65;
+  const slow = survivalPace();
+  if (slow && (room || g.sneak || nearby >= 2 || delta(t.encounterX, t.encounterZ) < 32)) return;
   const active = enemies.filter((e) => e.terror && !e.dead);
-  if (active.length >= (nightmare ? 5 : 3)) return;
+  if (active.length >= (nightmare ? 5 : slow ? 2 : 3)) return;
   if (!active.some((e) => e.nestKey)) {
     for (const site of t.sites) {
       if (f.nests[site.key] === 0) continue;
@@ -14437,7 +15659,9 @@ function terrorTick(dt) {
       const nest = terrorSpawn("sarang", site.x, site.z);
       nest.nestKey = site.key;
       nest.hp = f.nests[site.key] || nest.max;
-      t.beat = nightmare ? 5 : 9;
+      t.encounterX = g.x;
+      t.encounterZ = g.z;
+      t.beat = nightmare ? 5 : slow ? 24 : 9;
       return;
     }
   }
@@ -14452,7 +15676,7 @@ function terrorTick(dt) {
   const behind = kind === "pengintai" && opt.scares && !g.sneak;
   for (let i = 0; i < 15; i++) {
     const yaw = g.yaw + (behind ? PI + (rnd() - 0.5) * 1.7 : (i % 2 ? 1 : -1) * (1.04 + rnd() * 1.8));
-    const d = (behind ? 5.5 : kind === "pemburu" ? 17 : 10) + rnd() * 6;
+    const d = (behind ? (slow ? 9 : 5.5) : kind === "pemburu" ? 17 : 10) + rnd() * 6;
     const x = g.x - Math.sin(yaw) * d,
       z = g.z - Math.cos(yaw) * d;
     if (
@@ -14480,7 +15704,9 @@ function terrorTick(dt) {
       terrorHint("Hunter · shoot its legs before it charges");
     }
     f.beat++;
-    t.beat = (nightmare ? 7 : 12) + rnd() * 7 + (g.sneak ? 5 : 0);
+    t.encounterX = g.x;
+    t.encounterZ = g.z;
+    t.beat = (nightmare ? 7 : slow ? 27 : 12) + rnd() * 7 + (g.sneak ? 5 : 0);
     return;
   }
   // No valid unseen approach from this room. Try a different tactic next beat.
@@ -16019,9 +17245,7 @@ function memoryButtons(button) {
       break;
     }
     if (i && !kit().records[i - 1]) break;
-    html += button(kit().records[i] ? "Replay" : "Recover data", recovered[i][0], () =>
-      playMemory(i),
-    );
+    html += button(kit().records[i] ? "Replay" : "Recover data", recovered[i][0], () => playMemory(i));
   }
   return html;
 }
@@ -16110,10 +17334,9 @@ function archiveView(i, ctx) {
     stage.add(light, new T.HemisphereLight(0xcbdbde, 0x31454a, 1.39));
     stage.background = new T.Color(0x0b2022);
     stage.fog = new T.FogExp2(0x17272a, 0.093);
-    const cast = [survivor(1, true), survivor(1, true)];
+    const cast = [survivor(1), survivor(1)];
     for (const r of cast) {
       stage.add(r.root);
-      flat(r.root, shadow, 0, 0.03, 0.04, 1.32, 0.85);
     }
     const van = ambulance.clone();
     stage.add(van);
@@ -16161,6 +17384,8 @@ function archiveView(i, ctx) {
       r.head.rotation.y = -0.29 + 0.29 * Math.cos(phase * 1.7);
       r.head.rotation.z = j ? 0.37 * smooth01(clamp(phase / 3, 0, 1)) : 0;
       r.arm.rotation.x = i === 2 ? -1.12 + 0.35 * Math.sin(phase * 6) : -stride * 0.91;
+      r.head.rotation.x = 0;
+      actSurvivor(r, t, 4, stride);
       for (let q = 0; q < 2; q++) {
         const sign = q ? 1 : -1;
         r.legs[q].rotation.x = sign * stride;
@@ -16261,7 +17486,7 @@ const trials = {
   ],
   roam: [
     "Free Roam",
-    "Explore Jakarta, escort civilians and try every weapon. Mark a spot on the map and take your time.",
+    "Explore at your own pace with every weapon. No timed street waves. Buildings, rescues and loud noises can still attract trouble.",
   ],
 };
 function arcadeMode() {
@@ -16275,22 +17500,15 @@ function chooseTrial() {
     '<div class="dossier">' +
       Object.entries(trials)
         .map(([id, [title, desc]]) => {
-          const locked = id === "roam" && !read("cleared");
           return (
-            '<button data-trial="' +
-            id +
-            '" ' +
-            (locked ? "disabled" : "") +
-            "><span>" +
-            (locked
-              ? "FINISH THE STORY TO UNLOCK"
-              : id === "horde"
-                ? "BEST WAVE  " + (read("wave") || 0)
-                : id === "extraction"
-                  ? "09:00  /  THREE SAMPLES"
-                  : id === "nightmare"
-                    ? "PERMADEATH"
-                    : "ALL WEAPONS") +
+            '<button data-trial="' + id + '"><span>' +
+            (id === "horde"
+              ? "BEST WAVE  " + (read("wave") || 0)
+              : id === "extraction"
+                ? "09:00  /  THREE SAMPLES"
+                : id === "nightmare"
+                  ? "PERMADEATH"
+                  : "QUIET STREETS  /  ALL WEAPONS") +
             "</span>" +
             title +
             "<small>" +
@@ -16854,8 +18072,8 @@ function frequencyTick() {
   if (g.coldOpen && (g.time >= 8.5 || g.z < 111 || g.fire > 0 || g.noise > 8)) {
     g.coldOpen = false;
     g.remindControls = true;
-    // A runner breaks cover farther up the street, outside the starting pool of light.
-    if (g.z >= 111 && Math.abs(g.x) < 9 && terrorCapacity()) enemy(1.7, 103, 1);
+    // The first figure stays up the street until Raka approaches or makes noise.
+    if (g.z >= 111 && Math.abs(g.x) < 9 && terrorCapacity()) enemy(1.7, 103, survivalPace() ? 0 : 1);
   }
   if (
     g.remindControls &&
@@ -16948,6 +18166,226 @@ function campAssist() {
   toggleGate(a);
   f.shutterHelp = true;
   note("Iwan opened the side shutter", 2.6);
+}
+
+</script>
+    <script>"use strict";
+// A small atlas for surface wear, evidence and wayfinding. Generated in memory.
+let evidenceMat;
+const evidenceTiles = [];
+function printEvidence() {
+  let seed = 8432;
+  const r = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const map = texture(1024, 512, (c) => {
+    function rect(color, ...v) {
+      c.fillStyle = color;
+      c.fillRect(...v);
+    }
+    function text(s, x, y, size, color = "#f1e8c8") {
+      c.fillStyle = color;
+      c.font = "bold " + size + "px Arial";
+      c.fillText(s, x, y, 238 - x);
+    }
+    for (let k = 0; k < 8; k++) {
+      c.save();
+      c.translate((k % 4) * 256, Math.floor(k / 4) * 256);
+      c.beginPath();
+      c.rect(1, 1, 254, 254);
+      c.clip();
+      if (k === 0) {
+        // A staggered trail of partial shoe prints.
+        for (let j = 0; j < 6; j++) {
+          c.save();
+          c.translate(114 + 28 * (j % 2) + 7 * Math.sin(j), 23 + j * 41);
+          c.rotate(0.27 * (j % 2 ? 1 : -1));
+          for (let m = 0; m < 100; m++) rect("#44080bbc", r() * 15 - 7, r() * 27 - 16, r() * 3, r() * 6);
+          for (let m = 0; m < 17; m++) rect("#611910a0", r() * 72 - 38, r() * 44 - 19, 1.4, 1.9);
+          c.restore();
+        }
+      } else if (k === 1) {
+        for (let j = 0; j < 14; j++) {
+          c.save();
+          c.translate(16 + r() * 225, 17 + r() * 226);
+          c.rotate(r() * 5.5);
+          rect("#11141399", -11, -14, 24, 34);
+          rect(j % 3 ? "#aaaa98" : "#897d6a", -12, -17, 24, 34);
+          rect("#502921", -9, -13, 14, 3);
+          for (let m = 0; m < 7; m++) rect("#4a5453", -9, -6 + m * 2, 7 + r() * 12, 0.8);
+          c.restore();
+        }
+      } else if (k === 2) {
+        for (let j = 0; j < 4; j++) {
+          let x = 40 + r() * 170,
+            y = 30 + r() * 176,
+            a = r() * 6;
+          for (let m = 0; m < 62; m++) {
+            rect("#1a1b1bda", x, y, 2, 1.6);
+            x += 2 * Math.cos(a);
+            y += 2 * Math.sin(a);
+            a += r() - 0.5;
+            rect("#99aaa452", x + 0.5, y + 1, 2, 1.5);
+          }
+        }
+      } else if (k === 3) {
+        rect("#172528", 0, 0, 256, 256);
+        rect("#bd632e", 0, 4, 256, 45);
+        text("GAMBIR    /    02", 12, 36, 30);
+        text("DEPARTURES", 12, 82, 23);
+        for (let j = 0; j < 4; j++) {
+          rect("#354445", 12, 93 + j * 36, 228, 2);
+          text(
+            ["02:20   CIKINI", "02:35   KOTA", "02:52   JATINEGARA", "03:18   BEKASI"][j],
+            12,
+            119 + 36 * j,
+            15,
+          );
+          text("CLOSED", 174, 119 + 36 * j, 16, "#ff7453");
+        }
+        for (let j = 0; j < 120; j++) rect("#0013155e", 0, j * 2, 256, 0.8);
+      } else if (k === 4) {
+        rect("#c6cabc", 0, 0, 256, 256);
+        rect("#743632", 5, 6, 246, 62);
+        text("C I K I N I", 22, 49, 36);
+        text("EMERGENCY", 13, 104, 30, "#2e3c43");
+        text("ISOLATION", 15, 144, 32, "#742a20");
+        rect("#434c48", 15, 157, 224, 3);
+        text("PPE REQUIRED", 14, 191, 25, "#33383e");
+        text("RESTRICTED", 14, 226, 25, "#33383e");
+      } else if (k === 5) {
+        rect("#c9a560", 0, 0, 256, 256);
+        rect("#1f211c", 0, 14, 256, 11);
+        rect("#1f211c", 0, 230, 256, 11);
+        c.save();
+        c.scale(1, 4);
+        text("POLICE LINE", 11, 42, 33, "#191c18");
+        c.restore();
+      } else if (k === 6) {
+        // Service hatch with louvres, screws and a worn inventory stencil.
+        rect("#171f22", 0, 0, 256, 256);
+        rect("#364045", 5, 5, 246, 246);
+        for (let j = 0; j < 8; j++) {
+          rect("#182025", 25, 126 + j * 13, 207, 9);
+          rect("#687271", 25, 126 + j * 13, 207, 2);
+        }
+        rect("#768384", 24, 23, 205, 79);
+        rect("#242a28", 28, 26, 197, 72);
+        text("JKT  /  04", 42, 76, 38);
+        for (const x of [12, 235]) for (const y of [12, 236]) rect("#828c8a", x, y, 7, 7);
+      } else {
+        for (let j = 0; j < 900; j++) {
+          const x = 128 + (r() + r() + r() - 1.5) * 73,
+            y = 110 + (r() + r() - 1) * 43;
+          rect(r() < 0.6 ? "#381617aa" : "#591814bc", x, y, 1 + r() * 6, r() ** 6 * 94 + 2);
+        }
+      }
+      c.globalCompositeOperation = "source-atop";
+      for (let i = 0; i < 1300; i++)
+        rect(i % 4 ? "#22222154" : "#cfa88646", r() * 256, r() * 256, r() * 3, r() * 5);
+      c.restore();
+      const geo = new T.PlaneGeometry(),
+        uv = geo.attributes.uv;
+      for (let i = 0; i < 4; i++)
+        uv.setXY(
+          i,
+          ((k % 4) + 0.012 + 0.976 * uv.getX(i)) / 4,
+          (1 - Math.floor(k / 4) + 0.012 + 0.976 * uv.getY(i)) / 2,
+        );
+      evidenceTiles.push(geo);
+    }
+  });
+  evidenceMat = new T.MeshBasicMaterial({ map, alphaTest: 0.31, side: T.DoubleSide });
+}
+function evidence(p, k, x, y, z, w, h, angle = 0, floor = false) {
+  const m = mesh(p, evidenceTiles[k], evidenceMat, x, y, z, w, h);
+  if (floor) m.rotation.set(-PI / 2, 0, angle);
+  else m.rotation.y = angle;
+  return m;
+}
+function failedTransfer(p) {
+  // Slack service lines anchored to the concrete viaduct, well above the route.
+  for (let s of [-1, 1]) {
+    const x = 3.33 * s;
+    box(p, 0x242a30, x, 4.933, 0.06, 2.08, 1.38, 0.154);
+    evidence(p, 3, x, 4.93, 0.142, 1.96, 1.26);
+    for (let i of [-1, 1]) box(p, 0x3b4444, x + i * 0.82, 6.2, 0, 0.053, 1.42, 0.053);
+    for (let i = 0; i < 2; i++) {
+      const cable = new T.CatmullRomCurve3([
+        new V(0, 7.05, -0.34),
+        new V(x * 0.74, 5.77 + i * 0.26, -0.1),
+        new V(5.4 * s, 6.63, 0.21),
+      ]);
+      mesh(p, new T.TubeGeometry(cable, 9, 0.032, 4, false), 0x1b2022, 0, 0, 0);
+    }
+    const u = 5.4 * s;
+    box(p, 0x1c2426, u, 0.4, 0, 0.9, 0.75, 0.45);
+    evidence(p, 6, u, 0.52, 0.232, 0.75, 0.56);
+    for (let j = 0; j < 4; j++)
+      box(p, j === 1 ? "!#ffd16c" : 0x162023, u - 0.36 + j * 0.206, 1.59, 0.255, 0.122, 0.052, 0.024);
+    evidence(p, 1, 3.29 * s, 0.048, 3.4, 3.6, 3.5, 0.18 * s, true);
+    evidence(p, 2, 1.57 * s, 0.042, 6.4, 3.63, 4.12, 0.43 * s, true);
+    // Platform edge line and alternating tactile panels.
+    for (let j = -4; j <= 4; j++)
+      flat(p, j % 3 ? 0x967742 : 0x7b653e, s * 3.61, 0.042, j * 2, 0.21, 1.91);
+  }
+}
+function isolationDressing(p) {
+  for (const s of [-1, 1]) {
+    const x = 3.88 * s;
+    box(p, 0x687a78, x, 1.95, 0.369, 0.6, 0.892, 0.055);
+    evidence(p, 4, x, 1.95, 0.401, 0.553, 0.809);
+    box(p, 0x131c23, x, 0.63, 0.354, 0.633, 0.855, 0.042);
+    evidence(p, 6, x, 0.645, 0.381, 0.61, 0.778);
+    for (const dx of [-0.27, 0.27]) box(p, 0x697574, x + dx, 3.66, 0.36, 0.037, 1.28, 0.061);
+    box(p, 0x161f22, s * 1.55, 4.122, -3.1, 0.043, 0.72, 0.051);
+    // Rails and safety panels stay inside the existing partition outlines.
+    for (let i of [-1, 1]) {
+      box(p, 0x859696, 3.45 * s, 1.24, i * 8, 0.07, 0.13, 6.62);
+      box(p, 0x263538, 3.46 * s, 0.297, i * 8, 0.053, 0.206, 6.64);
+      evidence(p, 4, s * 3.453, 2.38, i * 6, 0.737, 1, (-s * PI) / 2);
+    }
+    evidence(p, 1, s * 2.48, 0.196, 2.91 + s, 2.28, 2.23, s * 0.319, true);
+    evidence(p, 2, s * 1.476, 0.194, 3.17, 2.97, 3.48, s * 0.76, true);
+    if (s < 0) evidence(p, 7, x, 1.05, 0.397, 0.63, 1.62);
+    if (s < 0) groundArt(p, 13, x * 0.76, 0.193, 1.35, 2.76, 2.24, s * 0.24);
+  }
+  evidence(p, 0, -0.917, 0.197, 2.67, 1.63, 5.22, 0.32, true);
+  evidence(p, 0, 0.917, 0.197, 7.53, 1.63, 5.22, 0.4, true);
+  for (let j = 0; j < 5; j++) {
+    const item = group(p, 1.824 + 0.39 * Math.cos(7 * j), 0.226, 3.1 + 0.73 * Math.sin(j * 2));
+    item.rotation.z = PI / 2;
+    item.rotation.y = j * 1.71;
+    cyl(item, 0x8caba9, 0, 0, 0, 0.06, 0.223, 0.06);
+    cyl(item, 0x8e302b, 0, 0.118, 0, 0.061, 0.047, 0.061);
+  }
+}
+function streetEvidence(p) {
+  for (let s of [-1, 1]) {
+    evidence(p, 1, 2.96 * s, 0.045, 136.14 + s * 2.2, 3.1, 3.45, s * 1.21, true);
+    evidence(p, 2, s * 1.72, 0.04, 138.1, 3.95, 4.31, s * 0.98, true);
+    evidence(p, 2, s * 2.16, 0.04, 130.45, 3.73, 3.47, s * 0.57, true);
+  }
+  // Damaged red-and-white pennants at the entrance to the evacuation route.
+  for (let j = 0; j < 3; j++) {
+    const points = [];
+    for (let i = -6; i <= 6; i++)
+      points.push(
+        new V(i * 1.35, 5.79 + j * 0.235 + 0.043 * i * i, 128.1 + j * 0.51 + 0.19 * Math.sin(i)),
+      );
+    mesh(p, new T.TubeGeometry(new T.CatmullRomCurve3(points), 19, 0.019, 4, false), 0x181d22, 0, 0, 0);
+    if (!j)
+      for (let i = -12; i <= 12; i++) {
+        if ((i > -3 && i < 4) || i === 8 || i === -7) continue;
+        const x = i * 0.624,
+          y = 5.79 + 0.043 * (x / 1.35) ** 2,
+          z = 128.1 + 0.19 * Math.sin(x / 1.35);
+        const flag = group(p, x, y, z);
+        flag.rotation.set(0.38 * Math.sin(i * 2.43), 0.42 * Math.sin(i), 0.08 * i);
+        for (const k of [0, 1])
+          box(flag, k ? 0xa39e91 : 0x8b2123, 0, -0.105 - 0.201 * k, 0, 0.325, 0.205, 0.017);
+      }
+  }
+  evidence(p, 5, -3.113, 0.767, 131.82, 2.84, 0.104).rotation.z = -0.099;
+  evidence(p, 0, -1, 0.049, 134.86, 1.87, 4.6, 0.74, true);
 }
 
 </script>
@@ -17106,24 +18544,24 @@ function rearWindow(p, w, d, bus) {
     box(p, 0x12171a, 0.11, 1.276, -1.565, 0.71, 0.04, 0.032).rotation.z = 0.088;
     box(p, 0x101b23, 0, 0.81, z - 0.021, 0.73, 0.284, 0.045);
     box(p, 0xa9a193, 0, 0.97, z - 0.036, 1.58, 0.025, 0.055);
-    box(p, 0x414d53, 0, 1.12, z - .023,1.78,.049,.071);
-    box(p, 0xaeb6ae, 0, 1.062, z - .055,.106,.053,.022);
-    box(p, 0x1e252a, 0, 1.062, z - .069,.062,.028,.013);
-    box(p, 0xa9b3b2, .584,1.056,z-.044,.221,.027,.019);
-    box(p, 0x262f33,-.53,1.81,-.74,.018,.35,.018).rotation.x=-.43;
+    box(p, 0x414d53, 0, 1.12, z - 0.023, 1.78, 0.049, 0.071);
+    box(p, 0xaeb6ae, 0, 1.062, z - 0.055, 0.106, 0.053, 0.022);
+    box(p, 0x1e252a, 0, 1.062, z - 0.069, 0.062, 0.028, 0.013);
+    box(p, 0xa9b3b2, 0.584, 1.056, z - 0.044, 0.221, 0.027, 0.019);
+    box(p, 0x262f33, -0.53, 1.81, -0.74, 0.018, 0.35, 0.018).rotation.x = -0.43;
   }
   for (const s of [-1, 1]) ink(p, 2, s * w * 0.34, 0.84, z - 0.035, 0.47, 0.19, PI);
 }
 function setupRainlight() {
+  printEvidence();
   const root = group(scene);
   zones.push({ root, x: -4.67, z: 135.39, r: 5 });
   const van = group(root, -4.67, 0, 135.39);
   van.rotation.y = 0.17;
-  ink(van, 1, 0, 1.831, 2.212, 1.97, 0.946).rotation.x = -.637;
+  ink(van, 1, 0, 1.831, 2.212, 1.97, 0.946).rotation.x = -0.637;
   ink(van, 1, 1.052, 1.827, 1.55, 1.17, 0.72, PI / 2);
   ink(van, 6, 1.101, 0.883, -0.45, 1.64, 0.229, PI / 2);
   for (const s of [-1, 1]) {
-
     box(van, 0x434849, s * 1.078, 1.403, -0.94, 0.024, 0.055, 3.74);
     for (let k = 0; k < 3; k++)
       box(van, 0x44494a, s * 1.087, 1.389, -2.62 + k * 1.51, 0.026, 1.98, 0.025);
@@ -17131,6 +18569,7 @@ function setupRainlight() {
     for (let j = 0; j < 7; j++)
       box(van, 0x817969, s * 0.8 + 0.054 * (j - 3), 0.974, 2.909, 0.012, 0.244, 0.01);
   }
+  streetEvidence(root);
   batch(root);
   // A figure inside the front cab, mirrored on the wet road before it rises.
   const shade = group(scene);
@@ -17220,6 +18659,7 @@ function setupRainlight() {
     box(station, 0x304140, x * 0.6, 3.64, 0, 4.42, 0.13, 0.2);
   }
   for (const s of [-1, 1]) ink(station, 5, 0, 3.62, s * 0.17, 6.57, 0.94, s < 0 ? PI : 0);
+  failedTransfer(station);
   batch(station);
 
   const ward = group(scene, 100, 0, 60);
@@ -17245,6 +18685,7 @@ function setupRainlight() {
     mesh(ward, curtain, 0x416964, x, 1.569, -5);
     mesh(ward, curtain, 0x2a4949, x, 1.569, -5.015).rotation.y = PI;
   }
+  isolationDressing(ward);
   batch(ward);
   for (const set of [ward, station, root]) {
     set.updateMatrixWorld(true);
@@ -18144,6 +19585,15 @@ function field() {
   }
   plotRoute();
 }
+// Story and Free Roam share a walking pace. Timed modes keep their pursuit rules.
+function survivalPace() {
+  return g.runMode === "story" || g.runMode === "roam";
+}
+function defending() {
+  if (g.boss || g.hunt || (g.generator > 0 && delta(60, 100) < 6)) return true;
+  const dest = points[g.stage];
+  return !!(g.zone && dest && delta(dest.x, dest.z) < 15);
+}
 function enemy(x, z, type = 0, look = type) {
   let model = newActor(look);
   scene.add(model);
@@ -18178,7 +19628,8 @@ function enemy(x, z, type = 0, look = type) {
     special: look === 6 ? 1 : 4,
     charge: 0,
     warning: 0,
-    speed: [2.19, 4.69, 1.81, 2.96, 3.36, 2.24][type] * (0.85 + rnd() * 0.25) * (0.71 + 0.29 * level()),
+    speed: (type < 3 && survivalPace() ? [1.16, 2.02, 0.94] : [2.19, 4.69, 1.81, 2.96, 3.36, 2.24])[type]
+      * (0.85 + rnd() * 0.25) * (0.71 + 0.29 * level()),
   };
   enemies.push(e);
   pose(e, elapsed);
@@ -18202,6 +19653,8 @@ function spawn(near = false, type = null) {
     let r = rnd();
     const variant = type === null ? mutation() : 0;
     if (variant) enemy(x, z, [0, 1, 2][variant - 6], variant);
+    else if (type === null && survivalPace())
+      enemy(x, z, r < 0.13 && g.stage >= 1 ? 2 : r > 0.94 && g.stage >= 2 ? 1 : 0);
     else enemy(x, z, type ?? (r < 0.15 && g.stage >= 1 ? 2 : r < 0.39 ? 1 : 0));
     return;
   }
@@ -18326,6 +19779,8 @@ async function startGame(cp = null, intro = false, runMode = "story") {
     headshots: cp?.headshots || 0,
     safe: 1.5,
     spawn: 2.6,
+    streetX: loc.x,
+    streetZ: loc.z,
     progress: 0,
     zone: false,
     bob: 0,
@@ -18375,7 +19830,7 @@ async function startGame(cp = null, intro = false, runMode = "story") {
   }
   field();
   if (arcadeMode()) return startArcade();
-  if (cp) for (let i = 0; i < 4; i++) spawn();
+  if (cp) for (let i = 0; i < (survivalPace() ? 2 : 4); i++) spawn();
   updateObjective();
   if (cp) note(mobile ? "Tap your objective at the top left" : "L  /  Mission briefing", 3.3);
   if (!cp && intro) {
@@ -18408,6 +19863,7 @@ function hurt(n, direction) {
 }
 function ai(dt) {
   field();
+  const slow = survivalPace();
   let close = 99,
     nearest = null;
   for (let i = enemies.length - 1; i >= 0; i--) {
@@ -18488,7 +19944,7 @@ function ai(dt) {
     if (e.charge <= 0 && e.warning <= 0) e.yaw += angleDiff(dir, e.yaw) * Math.min(1, dt * 12);
     if (e.charge > 0) {
       dir = e.yaw;
-      e.charge -= dt;
+      e.charge = Math.max(0, e.charge - dt);
     }
     if (d < 0.85 && g.dash === 0 && Math.abs(g.y - e.floor) < 1.5)
       move(e, (-dx / d) * (0.85 - d), (-dz / d) * (0.85 - d), rad);
@@ -18497,7 +19953,7 @@ function ai(dt) {
     if (e.windup > 0) {
       if (g.hiding || e.stagger > 0.05 || e.warning > 0) e.windup = 0;
       else {
-        e.windup -= dt;
+        e.windup = Math.max(0, e.windup - dt);
         if (e.windup <= 0) {
           if (
             clear &&
@@ -18507,7 +19963,7 @@ function ai(dt) {
           ) {
             hurt([13, 10, 21, 28, 18, 30][e.type], dir);
           } else if (!e.dead && !e.stagger) play("blade", 0.18, 0.83, false, 0, Math.sin(g.yaw - dir));
-          e.atk = boss ? 1.13 : 0.9;
+          e.atk = boss ? 1.13 : slow ? 1.48 : 0.9;
           e.swing = 0.39;
           if (state !== "play") return;
           if (e.dead) continue;
@@ -18528,7 +19984,9 @@ function ai(dt) {
         if (state !== "play") return;
       } else {
         e.hand = e.type === 5 ? 1 : -e.hand;
-        e.windTime = e.windup = e.type === 1 ? 0.255 : e.type === 2 || boss ? 0.43 : 0.34;
+        e.windTime = e.windup = slow && !boss
+          ? [0.62, 0.49, 0.78][e.type]
+          : e.type === 1 ? 0.255 : e.type === 2 || boss ? 0.43 : 0.34;
         e.attackAngle = dir;
         if (!g.scratch || elapsed > g.scratch) {
           g.scratch = elapsed + 0.21;
@@ -18544,7 +20002,7 @@ function ai(dt) {
           : e.warning > 0 || e.stagger > 0 || d < reach * 0.74
             ? 0
             : e.speed;
-    if (!distracted && g.mode && e.type === 1 && clear && d > 3.5 && d < 11 && !e.stagger) {
+    if (!slow && !distracted && g.mode && e.type === 1 && clear && d > 3.5 && d < 11 && !e.stagger) {
       // Short closing sprint. A sidestep or a leg wound breaks the rush.
       e.pursuit = (e.pursuit || 0) - dt;
       if (e.pursuit <= 0) {
@@ -18558,9 +20016,10 @@ function ai(dt) {
       if (!distracted && !e.limp) speed *= 1.52;
     }
     if (e.limp > 0) speed *= 0.47;
-    if (e.windup > 0 && e.windup < e.windTime * 0.32 && clear && d > 0.94)
+    if (slow && !boss && (e.windup > 0 || e.swing > 0)) speed *= 0.18;
+    else if (e.windup > 0 && e.windup < e.windTime * 0.32 && clear && d > 0.94)
       speed = Math.max(speed, Math.min(3.4, (d - 0.91) * 12));
-    if (clear && !distracted && g.mode) dir=flankAngle(e,dir,d);
+    if (!slow && clear && !distracted && g.mode) dir = flankAngle(e, dir, d);
     let vx = Math.sin(dir) * speed,
       vz = Math.cos(dir) * speed;
     for (let j = 0; j < enemies.length; j++) {
@@ -18604,6 +20063,21 @@ function ai(dt) {
     }
     if (g.quiet > 8 && g.quiet < 13 && !g.zone && !g.boss) {
       g.spawn = 0.5;
+      return;
+    }
+    if (slow) {
+      // Searching a cleared block, reading a clue or standing still cannot refill it.
+      const siege = defending();
+      const cap = siege ? 6 + g.mode : 3 + g.mode;
+      if ((!siege && (g.runMode === "roam" || g.sneak || g.y > 1.5 || roomAt(g.x, g.z) || delta(g.streetX, g.streetZ) < 18))
+          || enemies.filter(e => !e.dead && delta(e.x, e.z) < 32).length >= cap) {
+        g.spawn = 1;
+        return;
+      }
+      g.streetX = g.x;
+      g.streetZ = g.z;
+      g.spawn = (siege ? 3.6 + rnd() * 1.6 : 9 + rnd() * 5) / level();
+      spawn();
       return;
     }
     let zone = g.zone || g.boss || (g.generator > 0 && delta(60, 100) < 6);
@@ -19184,6 +20658,8 @@ function tick(t) {
   let dt = Math.min(0.09, frameTime);
   prev = t;
   samplePad();
+  // AudioContext time can freeze in an iframe. The animation clock must keep going.
+  if (talking && t >= talking.expires) stopDialogue();
   if (state === "film") {
     filmFrame(Math.min(frameTime, 0.25));
     return;
@@ -19657,6 +21133,7 @@ document.addEventListener("pointerlockchange", () => {
   wasLocked = locked;
 });
 document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) resumeAudio();
   if (document.hidden && state === "play") pauseGame();
   else if (document.hidden && state !== "film") stopDialogue();
   if (document.hidden && state === "film" && talking) {

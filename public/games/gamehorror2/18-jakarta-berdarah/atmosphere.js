@@ -226,6 +226,27 @@ function crown(root, x, z, h) {
     box(p, trim, 0, h - 0.6, s * 12.13, 23.9, 0.14, 0.2);
     box(p, trim, s * 12.13, h - 0.6, 0, 0.2, 0.14, 23.9);
   }
+  // Project the service ledge beyond the glass. These pieces join the
+  // existing opaque batches, with the street atlas supplying the fan grille.
+  const style = Math.abs(lot(x, z) * 7) % 5;
+  for (let side of [-1, 1]) {
+    const q = group(p);
+    q.rotation.y = (side * PI) / 2;
+    const y = 5.6 + (style % 3) * 0.31;
+    box(q, 0x20292d, 0, y, 12.21, 23.71, 0.24, 0.73);
+    box(q, 0x6d726e, 0, y + 0.132, 12.49, 23.76, 0.061, 0.19);
+    if (style === 3 || style === 0) {
+      for (let k = 0; k < 2; k++) {
+        const u = (style === 3 ? 1 : -1) * (5.41 + 1.64 * k);
+        box(q, 0x5b6566, u, y + 0.584, 12.29, 1.43, 0.88, 0.56);
+        card(q, 15, u, y + 0.59, 12.58, 1.36, 0.804);
+      }
+    }
+    if (!mobile && h > 15)
+      for (let j = -2; j <= 2; j++) {
+        box(q, metal, 4.22 * j, (y + h) / 2, 12.175, 0.107, h - y, 0.24);
+      }
+  }
   if (h >= 30) {
     box(p, metal, 0, h + 2, 0, 15, 4, 12);
     box(p, 0x25313b, 0, h + 4, 0, 11, 2, 8);
@@ -295,10 +316,11 @@ function driftingSmoke(t) {
   fireGlints.count = fireSmoke.count = 0;
   lookToCamera.copy(camera.quaternion);
   const v = camera.position;
-  if(streetFog)streetFog.count=0;
+  if (streetFog) streetFog.count = 0;
   for (const a of lamps) {
     const d = (a.x - v.x) ** 2 + (a.z - v.z) ** 2;
-    if(streetFog && d<1764) streetFog.setMatrixAt(streetFog.count++,fogPlacement.makeTranslation(a.x,a.y-3.208,a.z));
+    if (streetFog && d < 1764)
+      streetFog.setMatrixAt(streetFog.count++, fogPlacement.makeTranslation(a.x, a.y - 3.208, a.z));
     if (d < 2116) puff(fireGlints, a.x, a.y, a.z, 4, 4, 0xffac54, Math.min(1, (2116 - d) / 900));
     if (d > 19 && d < (mobile ? 460 : 750)) {
       // Mist caught beneath the lamp, soft enough to preserve enemy contrast.
@@ -307,7 +329,7 @@ function driftingSmoke(t) {
       if (!mobile) puff(fireGlints, a.x, 1.22, a.z, 6.82, 3.25, 0xffcb8e, 0.055 * rain);
     }
   }
-  if(streetFog)streetFog.instanceMatrix.needsUpdate=true;
+  if (streetFog) streetFog.instanceMatrix.needsUpdate = true;
   for (const b of blazes) {
     const d = (b.x - v.x) ** 2 + (b.z - v.z) ** 2;
     if (d > 2304) continue;
@@ -340,17 +362,7 @@ function driftingSmoke(t) {
         0.22 * Math.sin(clock * 6 + i),
       );
       const a = (clock * 0.54 + i * 0.63) % 1;
-      puff(
-        fireGlints,
-        x + a * 1.42,
-        b.y + a * 4.5,
-        z,
-        0.055,
-        0.186,
-        0xffad46,
-        fade * (1 - a) * 3,
-        -0.31,
-      );
+      puff(fireGlints, x + a * 1.42, b.y + a * 4.5, z, 0.055, 0.186, 0xffad46, fade * (1 - a) * 3, -0.31);
     }
     const wisps = opt.quality === 0 ? 3 : 5;
     for (let i = 0; i < wisps; i++) {

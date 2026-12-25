@@ -64,7 +64,7 @@ function moveMonsters(t, menu) {
   let who = hunters[species];
   if (!menu) beast.body.visible = active && species === 0;
   if (beast.body.visible) {
-    const walk = !menu && stun <= 0 && grace <= 0 && !hidden && !enclosure;
+    const walk = !menu && !senses17.scan && stun <= 0 && grace <= 0 && !hidden && !enclosure;
     const stride = walk ? Math.sin(huntPhase) : 0;
     beast.head.rotation.x =
       (stun > 0 && !menu ? 0.34 : 0) +
@@ -99,7 +99,7 @@ function moveMonsters(t, menu) {
     h.body.visible = !menu && active && who === h;
     if (!h.body.visible) continue;
     let wave = h.type === 1 ? huntPhase * 1.66 : t * 2,
-      frozen = stun > 0 || watching;
+      frozen = stun > 0 || watching || senses17.scan;
     h.body.position.copy(beast.body.position);
     h.body.rotation.y = beast.body.rotation.y;
     if (h.type === 2) {
@@ -338,7 +338,7 @@ function dogEvent(dt, dist) {
     dog.body.rotation.y = Math.atan2(p.x - a.x, p.z - a.z);
     return;
   }
-  if (time < dogNext || scare > 0 || dist < 15 || grace > 0 || ambush > 0)
+  if (senses17.goal || time < dogNext || scare > 0 || dist < 15 || grace > 0 || ambush > 0)
     return;
   let side = Math.random() > 0.5 ? 1 : -1;
   for (let offset of [

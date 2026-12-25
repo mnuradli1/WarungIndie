@@ -60,7 +60,9 @@ function resetTerror(cp) {
     room: null,
     step: 0,
     quiet: 0,
-    beat: 7,
+    beat: survivalPace() ? 22 : 7,
+    encounterX: g.x,
+    encounterZ: g.z,
     climb: 0,
     shock: 4,
     peek: 4,
@@ -76,7 +78,8 @@ function terrorAlter(e, kind) {
   const [, hp, speed] = terrorTypes[kind];
   e.terror = kind;
   e.hp = e.max = hp * (0.65 + 0.35 * level());
-  e.speed = e.basePace = speed * (0.71 + 0.29 * level());
+  const pace = survivalPace() ? Math.min(speed, kind === "pemburu" ? 2.25 : 1.72) : speed;
+  e.speed = e.basePace = pace * (0.71 + 0.29 * level());
   e.pursuit = 999;
   e.sense = 0;
   if (kind === "sarang") e.root = { x: e.x, z: e.z };
@@ -207,8 +210,9 @@ function terrorAI(e, d, dt) {
     e.x = e.root.x;
     e.z = e.root.z;
     e.pushX = e.pushZ = 0;
-    if (!e.stagger && !g.hiding && g.y < 1.5 && d < 18 && (e.trick -= dt) <= 0) {
-      e.trick = 6.9;
+    const awake = !survivalPace() || (d < 11 && terrorClear(e, d)) || e.wound > 0;
+    if (awake && !e.stagger && !g.hiding && g.y < 1.5 && d < 18 && (e.trick -= dt) <= 0) {
+      e.trick = survivalPace() ? 14 : 6.9;
       e.spitting = 0.48;
       if (g.runMode === "horde") {
         const p = patches.find((q) => !q.life);
@@ -238,7 +242,21 @@ function terrorAI(e, d, dt) {
       return false;
     }
   }
+  const slow = survivalPace();
   const alert = director.heard > 0 && d < director.radius;
+  // A walker only follows a trace it saw or heard. Lures, hiding and wounds take precedence.
+  if (slow && !e.lost && !e.call && !(e.windowTime > 0) && !e.leap && !e.tell && kind !== "buta") {
+    const range = g.sneak ? 3.6 : e.trail > 0 ? 15 : 9 + g.mode;
+    const heard = alert && (director.radius > 8 || d < 5);
+    if (heard || e.wound > 0 || (d < range && terrorClear(e, d))) {
+      e.trail = 2.5;
+    } else if (e.trail > 0 && d < 15) {
+      e.trail = Math.max(0, e.trail - dt);
+    } else if (!defending()) {
+      e.trail = 0;
+      return terrorWait(e, dt, null);
+    }
+  }
   if (alert || e.wound > 0 || d < 1.46) e.sense = kind === "buta" ? 3.7 : 2.25;
   else e.sense = Math.max(0, (e.sense || 0) - dt);
   if (kind === "buta" && !e.sense && g.runMode !== "horde") {
@@ -274,7 +292,7 @@ function terrorAI(e, d, dt) {
       return terrorWait(e, dt, dir);
     }
     e.frozen = false;
-    e.speed = e.basePace * (seen ? 0.87 : 1.49);
+    e.speed = e.basePace * (seen ? 0.87 : slow ? 1.12 : 1.49);
   }
   if (
     kind === "peniru" &&
@@ -319,7 +337,7 @@ function terrorAI(e, d, dt) {
     }
     if (e.leap > 0) {
       e.leap = Math.max(0, e.leap - dt);
-      if (d > 1.27) return terrorStride(e, dt, e.locked, kind === "pemburu" ? 10.3 : 8.7);
+      if (d > 1.27) return terrorStride(e, dt, e.locked, slow ? 4.1 : kind === "pemburu" ? 10.3 : 8.7);
       e.leap = 0;
     }
     if (e.tell > 0) {
@@ -331,8 +349,8 @@ function terrorAI(e, d, dt) {
       return terrorWait(e, dt, e.locked);
     }
     if (!e.trick && d > 3.3 && d < 8.4 && !e.limp && terrorClear(e, d)) {
-      e.tell = 0.62;
-      e.trick = 5.6;
+      e.tell = slow ? 1.1 : 0.62;
+      e.trick = slow ? 9 : 5.6;
       e.locked = dir;
       stalkerSound(e, "roar", 0.69, kind === "pemburu" ? 0.64 : 1.32, 0.64);
       terrorHint(kind === "pemburu" ? "Hunter · dodge the charge" : "Climber · sidestep");
@@ -364,7 +382,7 @@ function terrorTick(dt) {
     t.radius = pace > 5.3 ? 14 : 7.5;
   }
   t.dark = Math.max(0, t.dark - dt);
-  if (g.runMode === "horde") return;
+  if (g.runMode === "horde" || g.runMode === "roam") return;
   t.beat -= dt;
   t.step -= dt;
   t.peek -= dt;
@@ -460,8 +478,10 @@ function terrorTick(dt) {
   }
   if (t.beat > 0) return;
   t.beat = 1.65;
+  const slow = survivalPace();
+  if (slow && (room || g.sneak || nearby >= 2 || delta(t.encounterX, t.encounterZ) < 32)) return;
   const active = enemies.filter((e) => e.terror && !e.dead);
-  if (active.length >= (nightmare ? 5 : 3)) return;
+  if (active.length >= (nightmare ? 5 : slow ? 2 : 3)) return;
   if (!active.some((e) => e.nestKey)) {
     for (const site of t.sites) {
       if (f.nests[site.key] === 0) continue;
@@ -470,7 +490,9 @@ function terrorTick(dt) {
       const nest = terrorSpawn("sarang", site.x, site.z);
       nest.nestKey = site.key;
       nest.hp = f.nests[site.key] || nest.max;
-      t.beat = nightmare ? 5 : 9;
+      t.encounterX = g.x;
+      t.encounterZ = g.z;
+      t.beat = nightmare ? 5 : slow ? 24 : 9;
       return;
     }
   }
@@ -485,7 +507,7 @@ function terrorTick(dt) {
   const behind = kind === "pengintai" && opt.scares && !g.sneak;
   for (let i = 0; i < 15; i++) {
     const yaw = g.yaw + (behind ? PI + (rnd() - 0.5) * 1.7 : (i % 2 ? 1 : -1) * (1.04 + rnd() * 1.8));
-    const d = (behind ? 5.5 : kind === "pemburu" ? 17 : 10) + rnd() * 6;
+    const d = (behind ? (slow ? 9 : 5.5) : kind === "pemburu" ? 17 : 10) + rnd() * 6;
     const x = g.x - Math.sin(yaw) * d,
       z = g.z - Math.cos(yaw) * d;
     if (
@@ -513,7 +535,9 @@ function terrorTick(dt) {
       terrorHint("Hunter · shoot its legs before it charges");
     }
     f.beat++;
-    t.beat = (nightmare ? 7 : 12) + rnd() * 7 + (g.sneak ? 5 : 0);
+    t.encounterX = g.x;
+    t.encounterZ = g.z;
+    t.beat = (nightmare ? 7 : slow ? 27 : 12) + rnd() * 7 + (g.sneak ? 5 : 0);
     return;
   }
   // No valid unseen approach from this room. Try a different tactic next beat.

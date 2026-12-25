@@ -1,5 +1,14 @@
 # Catatan playtest Kalang
 
+## Night pursuit and rendering
+
+The compact build is 5,932,015 bytes. All 51 scripts parse. Web Audio decoded 22 local samples and the voice test decoded all 52 English clips. The tests below use Node with Playwright and CHROME_PATH set to Chrome.
+
+- `node ../tests/kalang-pursuit.cjs console` exercises a charged line, collision with a moving hunter, quiet movement, simulated left trigger, controller feedback commands, sight reacquisition, both new badges, muted subtitles and the two-thumb listening gesture including cancellation. The 1280x720, 390x844, 844x390 and 1024x768 layouts use High, Low, Potato and Medium respectively. These are browser viewports. Device thermals and physical gamepad motors were not measured.
+- `node ../tests/kalang-gauntlet.cjs console --offline` captures the menu, ticket, lane and watch in four layouts. Desktop also checks the pen, intersection and gate. See `../tests/kalang-qa/console`.
+- `node ../tests/kalang-actors.cjs console-actors` checks three roaming hunter rigs, all 15 pens, blink animation, the depot rescue and the prologue. The memory, predator, field trial, audio and local iframe redirect tests also passed.
+- `node ../tests/kalang-frame.cjs` measures browser animation intervals in the offline build, with a moving camera facing the Horned One in the rain. Chrome used Intel UHD 770 via ANGLE D3D11 at a 1280x720 viewport. One run averaged 48.8 FPS at Medium (1162x653), 47.8 at High (1280x720) and 58.9 at Low (832x468). The sample covers about 4.5 seconds per setting after warmup. These are scene-specific results, not a guaranteed minimum.
+
 ## Audio 360°
 
 - Pengaturan diuji di Chrome dengan emulasi sentuh 390 × 844. Uji suara memulai geraman berputar. Kembali ke permainan saat tes berlangsung menghentikan demo dan memulihkan ambience. Jeda menghentikan sumber serta menangguhkan AudioContext.

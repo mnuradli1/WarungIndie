@@ -60,7 +60,7 @@ function pack(small) {
     );
   fs.mkdirSync(path.join(__dirname, "portable"), { recursive: true });
   const name = small ? "Jakarta-Berdarah-Ringan.html" : "Jakarta-Berdarah.html";
-  const output = small ? html.replace("V.8.0.0", "V.8.0.0 · LITE") : html;
+  const output = small ? html.replace(/V\.\d+\.\d+\.\d+/, "$& · LITE") : html;
   fs.writeFileSync(path.join(__dirname, "portable", name), output);
   console.log(name, Buffer.byteLength(output));
 }

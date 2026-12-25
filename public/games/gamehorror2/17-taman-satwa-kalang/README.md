@@ -1,6 +1,13 @@
 # Taman Satwa Kalang — The Zoo Remembers
 
-**Main offline** · Buka [Kalang.html](portable/Kalang.html) di browser dengan WebGL. Pilih **Cerita → Mulai Cerita** untuk shift pertama. Pemain dengan simpanan aktif dapat memilih Lanjut atau memakai slot kosong.
+**Play offline** · Open [Kalang.html](portable/Kalang.html) in a WebGL browser and select **Story** and **Start Story**. Use **Continue** for a saved shift.
+
+## Surviving the night
+
+- Hold **C**, the left trigger, or **LISTEN** to lower the flashlight and walk quietly. Drag from the button to turn while holding the movement stick. The arrow and distance band work with audio muted. Release to recover stamina.
+- Turn a corner out of sight of the Horned One or Crawler. Stay quiet until the search ends to earn **Cold Trail**. Crouching with the light off also works. Keep facing Mother Mist instead. Inside lockers the same button holds your breath.
+- Look for four violet lightning marks on the park map. Press **E**, gamepad **A** or **USE** at the striped threshold. Lead the roaming hunter across within 15 seconds to earn **Live Wire**, restore your handheld UV charge and stun it for 6.5 seconds. The line takes 56 seconds to recharge after a hit.
+- In **Settings**, Medium adds depth shading and lamp halos. High also reflects moving objects on wet roads. Low and Potato skip the additional render targets. Reduce motion turns off controller vibration and camera sway. The new effects use existing scene geometry and code-generated textures.
 
 ## Radio 03 dan tujuh pos pantau
 
@@ -27,9 +34,9 @@ Buka **Pengaturan → Uji suara 360°** dengan volume rendah. Geraman bergerak d
 
 Suara jeruji, langkah, geraman dan bisikan mengikuti posisi sumber. Dinding meredam frekuensi tinggi. Latar berubah saat memasuki terowongan, bersembunyi, atau keluar ke taman. Musik cello dan piano mereda ketika pengejaran dimulai atau radio aktif. Relai 1, 3 dan 5 menambahkan pesan tertulis dengan efek dari arah berbeda. Baca kembali lewat **Buku → Catatan**. 
 
-Seluruh 30 pita memiliki dialog Indonesia dari Ratri, Arga, Sari, dan Damar. Buka Buku → Arsip lalu pilih pita yang ditemukan. Baris pertama mengikuti dialog yang terdengar. Catatan arsip menyimpan versi panjang, termasuk detail cerita dan petunjuk. Beberapa adegan bab masih menggunakan penggalan suara. Putar ulang pesan radio lewat Buku → Catatan. Pengaturan → Suara karakter mengatur dialog secara terpisah. Seluruh 48 klip dialog, termasuk tiga respons Sari, dibuat dengan Sound dan tertanam dalam voices.js, field-bank.js dan edisi portabel. Efek langkah baru juga berasal dari Sound.
+The build includes 52 English dialogue clips. Voice playback ducks the effects and background mix. The room uses two early stereo reflections and a filtered return. Ambience stays outside this return. The Horned One's footsteps follow its gait. The sniff and metal impact play at the hunter and trap locations.
 
-Rekaman mist, sump, rattle, stalk dan lament dibuat melalui Sound. Jalankan **node portable.cjs** untuk memperbarui spatial-bank.js dan versi portabel setelah mengubah audio. File master tidak diperlukan saat bermain.
+The new sniff, hoof and snap recordings were generated with Sound. Keep the three MP3 files alongside mist, sump, rattle and stalk when rebuilding. Run `node portable.cjs --compact` with esbuild available to refresh both the spatial bank and the offline HTML. No audio generation or network request is required during play.
 
 ## Something Is Watching
 

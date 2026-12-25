@@ -13,6 +13,8 @@ function effect(a) {
   play(a);
 }
 const badges = {
+  vanish: ["Cold Trail", "Break sight and stay quiet until the hunter loses you"],
+  livewire: ["Live Wire", "Lure a hunter across an armed UV tripline"],
   first: ["Chain Breaker", "Isolate one habitat"],
   archive: ["Eyewitness", "Find Archive 017 in the Clinic"],
   photo: ["Three Faces", "Photograph three mutant species"],
@@ -249,7 +251,8 @@ function storyTick(dt, dist) {
     notify("Ratri • " + warningLine, 9);
     ambience.speak("warning");
   }
-  pursuit.volume += ((danger ? 0.38 : 0) - pursuit.volume) * dt * 1.7;
+  const soundBed=1-.76*senses17.focus;
+  pursuit.volume += ((danger ? (ambience.duck() ? .15 : .38)*soundBed : 0) - pursuit.volume) * dt * 1.7;
   const memory =
     !danger &&
     !bossActive() &&
@@ -259,11 +262,11 @@ function storyTick(dt, dist) {
       run.rescue ||
       time % 118 < 28);
   const tension = danger || bossActive() || scare > 0;
-  const fade = 1 - Math.exp(-dt * (tension ? 3.8 : 0.86));
+  const fade = 1 - Math.exp(-dt * (senses17.held ? 8 : tension ? 3.8 : 0.86));
   lament.volume +=
-    ((memory ? (ambience.duck() ? 0.1 : 0.42) : 0) - lament.volume) * fade;
+    ((memory ? (ambience.duck() ? 0.1 : 0.42) : 0)*soundBed - lament.volume) * fade;
   score.volume +=
-    ((memory ? 0 : danger ? 0.055 : ambience.duck() ? 0.085 : 0.235) -
+    ((memory ? 0 : danger ? 0.055 : ambience.duck() ? 0.085 : 0.235)*soundBed -
       score.volume) *
     fade;
   night.volume +=
@@ -271,7 +274,7 @@ function storyTick(dt, dist) {
       ? 0.1
       : expansionInside(p.x, p.z) || frontierInside(p.x, p.z)
         ? 0.18
-        : 0.42) -
+        : 0.42)*soundBed -
       night.volume) *
     fade;
 }
@@ -320,7 +323,7 @@ function photograph() {
     livingFrame(clock, true);
     instinctsFrame(clock, true);
   }
-  renderer.render(scene, cam);
+  cinema17.draw();
   c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
   let digit = run.freq[run.photos.size];
   if (digit) {
@@ -1185,7 +1188,7 @@ function filmTick(dt) {
   openingFrame(clock);
   imprintFilm(name);
   verge17();
-  renderer.render(scene, cam);
+  cinema17.draw();
 }
 
 // Bypass has a hard limit. All target pressures are reachable from zero.

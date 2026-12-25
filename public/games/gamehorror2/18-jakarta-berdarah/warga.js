@@ -77,8 +77,7 @@ function setupNeighbors() {
   box(desk, 0x152126, 0.034, 1.07, 0, 0.35, 0.41, 0.58);
   box(desk, "!#ffb358", -0.149, 1.12, 0, 0.015, 0.097, 0.43);
   cyl(desk, 0x303337, 0.116, 1.565, 0.198, 0.021, 0.69, 0.021);
-  for (let i = 0; i < 6; i++)
-    box(desk, 0x607279, -0.151, 1.024, -0.167 + i * 0.069, 0.027, 0.053, 0.039);
+  for (let i = 0; i < 6; i++) box(desk, 0x607279, -0.151, 1.024, -0.167 + i * 0.069, 0.027, 0.053, 0.039);
   flat(tent, lamps.pool, 0, 0.04, 0, 5.2, 6.1);
   batch(tent);
   freezeScenery(tent);
@@ -263,20 +262,21 @@ function showNeighbors(t) {
     n.pin.visible = !safe;
     root.visible = !kit().lost[n.id] && delta(stand.x, stand.z) < (n === escort ? 45 : safe ? 12 : 22);
     if (!root.visible) continue;
-    const walking = n === escort && n.walk > 0.0001,
-      swing = walking ? 0.62 * Math.sin(n.phase) : 0;
+    const walking = n === escort && n.walk > 0.0001;
     // Lower the hips as the knees fold. Stand up on recruitment.
     const low = n.fear || (!safe && n !== escort);
-    n.crouch += clamp(Number(low) - n.crouch, -0.088, 0.088);
+    const dt = clamp(t - (n.rig.lastT ?? t - 0.025), 0, 0.1);
+    n.rig.lastT = t;
+    n.crouch += clamp(Number(low) - n.crouch, -dt * 2.6, dt * 2.6);
+    n.motion = (n.motion || 0) + (Number(walking) - (n.motion || 0)) * (1 - Math.exp(-dt * 15));
     const bend = smooth01(n.crouch),
-      stride = swing * (1 - bend);
-    root.position.set(
-      stand.x,
-      (roomAt(stand.x, stand.z) ? 0.165 : 0) +
-        0.041 * Math.abs(stride) -
-        0.86 * (1 - Math.cos(1.08 * bend)),
-      stand.z,
-    );
+      amount = n.motion * (1 - bend),
+      stride = 0.54 * Math.cos(n.phase) * amount;
+    const sink =
+      0.818 * (1 - Math.cos(1.08 * bend)) +
+      0.023 * (1 - bend) +
+      amount * (0.036 + 0.041 * Math.cos(2 * n.phase));
+    root.position.set(stand.x, (roomAt(stand.x, stand.z) ? 0.165 : 0) - sink * root.scale.y, stand.z);
     const dir = guide
       ? Math.atan2(g.x - stand.x, g.z - stand.z)
       : walking
@@ -284,17 +284,28 @@ function showNeighbors(t) {
         : safe
           ? PI / 2 + 0.18 * Math.sin(n.id + t)
           : Math.atan2(g.x - n.x, g.z - n.z);
-    root.rotation.y += angleDiff(dir, root.rotation.y) * 0.24;
+    root.rotation.y += angleDiff(dir, root.rotation.y) * (1 - Math.exp(-dt * 10));
+    // Match the 1.595 m cycle in followStep. Solve the knee from the ankle
+    // target so the planted foot travels backwards as the root moves forwards.
     for (let i = 0; i < 2; i++) {
-      const phase = i ? -1 : 1;
-      const knee = walking ? Math.max(0, phase * Math.cos(n.phase)) * 0.73 * (1 - bend) : 0;
-      legs[i].rotation.x = phase * stride - 1.08 * bend - 0.44 * knee;
-      legs[i].knee.rotation.x = 2.16 * bend + knee;
+      const phase = (n.phase / (2 * PI) + i * 0.5) % 1;
+      const step = clamp((phase - 0.39) / 0.61, 0, 1);
+      const toe = Math.sin(step * PI) * 0.193 * amount;
+      const forward = (phase < 0.39 ? 0.5 - phase / 0.39 : smooth01(step) - 0.5) * 1.595 * 0.39 * amount;
+      const height = 0.818 - sink - toe;
+      const dist = clamp(Math.hypot(forward, height), 0.12, 0.8179);
+      const knee = Math.acos(clamp((dist * dist - 0.418 ** 2 - 0.4 ** 2) / (0.836 * 0.4), -1, 1));
+      const leg = legs[i];
+      leg.rotation.x =
+        -Math.atan2(forward, height) - Math.atan2(0.4 * Math.sin(knee), 0.418 + 0.4 * Math.cos(knee));
+      leg.knee.rotation.x = knee;
+      leg.end.rotation.x = -leg.rotation.x - knee + toe * 1.38;
     }
     head.rotation.x = n.fear ? 0.48 : 0.08 + 0.055 * Math.sin(3 * t);
     head.rotation.y = 0.16 * Math.sin(t * 1.68 + n.id);
     arm.rotation.x = guide ? -2.42 + 0.22 * Math.sin(t * 4) : -0.22 - 0.83 * bend - stride * 0.6;
-    arm.rotation.z = 0.21 + 0.09 * Math.sin(t * 2);
+    actSurvivor(n.rig, t, delta(stand.x, stand.z), stride, bend, guide);
+    n.rig.shade.position.y = 0.024 + sink;
   }
 }
 function neighborLog() {

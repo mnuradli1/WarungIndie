@@ -4,7 +4,12 @@ const ambience = (() => {
   let ctx,
     master,
     room,
-    delay,
+    send,
+    effects,
+    damping,
+    feedback,
+    early,
+    late,
     filter,
     lastStep = 0,
     lastThunder = -1,
@@ -74,7 +79,9 @@ const ambience = (() => {
           }
         }
       const attenuation = 1 / (1 + 0.075 * Math.max(0, d - 3));
-      const level = item.volume * attenuation * (wall ? 0.445 : 1);
+      const focus = senses17.focus;
+      const level = item.volume * attenuation * (wall ? 0.445 + focus * 0.18 : 1) *
+        (item.name === "hoof" || item.name === "sniff" || item.name === "stalk" ? 1 + focus * 0.54 : 1);
       const hz = wall ? 1250 : Math.max(2800, 15100 - 320 * d);
       if (first) {
         item.gain.gain.value = level;
@@ -129,7 +136,16 @@ const ambience = (() => {
         .connect(pan)
         .connect(test ? master : filter);
       if (position) place(item, true);
-    } else gain.connect(name === "denyut" ? master : filter);
+      if (!test && !loop && name !== "guntur") pan.connect(send);
+    } else if (/^(sole|soil)/.test(name) && ctx.createStereoPanner) {
+      item.foot = ctx.createStereoPanner();
+      item.foot.pan.value = side * 0.135;
+      gain.connect(item.foot).connect(filter);
+      item.foot.connect(send);
+    } else {
+      gain.connect(name === "denyut" ? master : filter);
+      if (!loop) gain.connect(send);
+    }
     live.add(item);
     src.onended = () => {
       live.delete(item);
@@ -137,6 +153,7 @@ const ambience = (() => {
       gain.disconnect();
       item.occlusion?.disconnect();
       item.pan?.disconnect();
+      item.foot?.disconnect();
     };
     src.start();
     return item;
@@ -243,12 +260,36 @@ const ambience = (() => {
       filter = ctx.createBiquadFilter();
       filter.type = "lowpass";
       filter.frequency.value = 11500;
-      filter.connect(master);
+      effects = ctx.createGain();
+      filter.connect(effects).connect(master);
+      // Only spot effects excite the room. Fixed tap times avoid pitch
+      // sweeps at doorways, and a damped return never feeds the dry mix.
+      send = ctx.createGain();
       room = ctx.createGain();
       room.gain.value = 0;
-      delay = ctx.createDelay();
-      delay.delayTime.value = 0.132;
-      filter.connect(delay).connect(room).connect(master);
+      damping = ctx.createBiquadFilter();
+      damping.type = "lowpass";
+      damping.frequency.value = 3800;
+      feedback = ctx.createGain();
+      feedback.gain.value = 0.16;
+      send.connect(damping);
+      room.connect(filter);
+      function reflection(seconds, side) {
+        const tap = ctx.createDelay(.22), gain = ctx.createGain();
+        tap.delayTime.value = seconds;
+        damping.connect(tap).connect(gain);
+        if (ctx.createStereoPanner) {
+          const spread = ctx.createStereoPanner();
+          spread.pan.value = side;
+          gain.connect(spread).connect(room);
+        } else gain.connect(room);
+        return gain;
+      }
+      early = reflection(.039, -.55);
+      late = reflection(.073, .62);
+      const tail = reflection(.167, 0);
+      tail.gain.value = .51;
+      tail.connect(feedback).connect(damping);
       const pending = [];
       for (let [name, bytes] of Object.entries(recordings)) {
         delete recordings[name];
@@ -335,6 +376,8 @@ const ambience = (() => {
     stopVoice();
     previewEpoch++;
     if (!ctx) return;
+    room.gain.cancelScheduledValues(ctx.currentTime);
+    room.gain.value = 0;
     for (let item of live) item.src.stop();
     live.clear();
     for (let id in tracks) delete tracks[id];
@@ -346,11 +389,14 @@ const ambience = (() => {
     if (!clip) return;
     smooth(
       clip.gain.gain,
-      vol * ({ hujan: 4.35, denyut: 1.88 }[name] || 1),
+      vol * ({ hujan: 4.35, denyut: 1.88 }[name] || 1) *
+        (1 - senses17.focus * (name === "denyut" ? .33 : .77)) *
+        (speaker && name === "denyut" ? .52 : 1),
       0.21,
     );
     smooth(clip.src.playbackRate, rate);
   }
+  let lastContact = 0, lastImpact = -1;
   let stride = 0, lastFoot = -1, previous = -1, side = 1;
   function frame() {
     if (!ctx || mode !== "play") return;
@@ -381,8 +427,12 @@ const ambience = (() => {
     const tile = Math.abs(p.x - 4) < 9 && Math.abs(p.z + 206) < 10;
     const wet = frontierSection(p.x, p.z)?.id === 6;
     const grass = Math.abs(p.x % 40) !== 20 && !!enclosure;
-    smooth(room.gain, below ? 0.43 : tile ? 0.34 : indoor ? 0.22 : 0.025);
-    smooth(delay.delayTime, below ? 0.217 : tile ? 0.068 : 0.132, 0.18);
+    smooth(effects.gain, speaker ? .59 : 1, speaker ? .052 : .31);
+    smooth(room.gain, hidden ? .055 : below ? .33 : tile ? .245 : indoor ? .18 : .048, .2);
+    smooth(damping.frequency, below ? 2550 : tile ? 5300 : indoor ? 3650 : 2100, .19);
+    smooth(early.gain, below ? .39 : .89);
+    smooth(late.gain, below ? .78 : .48);
+    smooth(feedback.gain, below ? 1.12 : tile ? .89 : indoor ? .64 : .17);
     const day = campaignNight() === -2 || campaignNight() === 0;
     const hush =
       field17.quiet > time + 14 ||
@@ -400,6 +450,15 @@ const ambience = (() => {
     );
     if (below || tracks.sump) bed("sump", below ? 0.43 : 0, 1);
     bed("hujan", day ? 0 : indoor ? 0.055 : hidden ? 0.075 : 0.255, 1);
+    // Contact on each planted hoof, including when the hunter is out of view.
+    const contact = Math.floor((huntPhase + Math.PI / 2) / Math.PI);
+    if (contact !== lastContact && !day && active && species === 0 && !enclosure &&
+        !hidden && !death && !bossActive() && stun <= 0 && dist < 29 && time - lastImpact > .2) {
+      sound("hoof", .51, {x:hunter.x, z:hunter.z, height:.08},
+        (contact % 2 ? .92 : 1.02) + .04 * Math.sin(contact * 8.9));
+      lastImpact = time;
+    }
+    lastContact = contact;
     if (!day && !hidden && !death && !bossActive() && !inRide()) {
       if (enclosure !== lastArea) {
         lastArea = enclosure;
@@ -458,7 +517,7 @@ const ambience = (() => {
         side *= -1;
         const volume = running ? 0.42 : [0.29, 0.15, 0.07][stance];
         sound((soft ? "soil" : "sole") + previous,
-          volume * between(0.88, 1.05) * (line ? 0.62 : 1), null,
+          volume * (1 - .78 * senses17.focus) * between(0.88, 1.05) * (line ? 0.62 : 1), null,
           (running ? 1.06 : wet ? 0.89 : 1) + side * 0.024 + between(-0.03, 0.03));
       }
     }
@@ -511,7 +570,8 @@ const ambience = (() => {
     sound,
     reset() {
       stride = 0;
-      lastFoot = -1;
+      lastImpact = lastFoot = -1;
+      lastContact = Math.floor((huntPhase + Math.PI / 2) / Math.PI);
       lastStep = 0;
       sequence = [];
       radioUntil = 0;

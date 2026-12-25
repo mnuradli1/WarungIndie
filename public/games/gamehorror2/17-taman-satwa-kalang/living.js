@@ -247,6 +247,8 @@ const livingFrame = (() => {
         }
         outgoingLight*=mix(.69,.97,lvDay)*(mix(.91,1.,sunShade)*(1.-lvDay)+sunShade*lvDay);
         outgoingLight+=spec17*(.06+gloss*.58)*(.97-lvDay*.66)*(.5+stone.g*.5);
+        float fresnel17=pow(1.-abs(look.y),4.);
+        outgoingLight+=vec3(.028,.052,.069)*gloss*fresnel17*lvRain;
         outgoingLight*=contactShadow;
         #include <opaque_fragment>`,
       );
@@ -254,7 +256,7 @@ const livingFrame = (() => {
     // Dominant-axis UV projection prevents one giant stretched patch on walls.
     hook(staticLit, "lv-park", (s) => {
       const varying =
-        "varying vec2 lvWorld; varying vec3 lvSurface; varying vec2 lvIncline;\n";
+        "varying vec2 lvWorld; varying vec3 lvRim,lvOther; varying vec3 lvSurface; varying vec2 lvIncline;\n";
       s.vertexShader =
         varying +
         s.vertexShader.replace(
@@ -263,6 +265,11 @@ const livingFrame = (() => {
         #include <begin_vertex>
         vec3 wp=(instanceMatrix*vec4(position,1.)).xyz;
         vec3 an=abs(normalize(mat3(instanceMatrix)*normal));
+        // Distance from both bevels on a box face, in metres. Discard
+        // the face-normal component before interpolation.
+        vec3 span=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+        lvRim=(vec3(.5)-position)*span+abs(normal)*40.;
+        lvOther=vec3(span)-lvRim+abs(normal)*80.;
         vec2 planeUV=an.y>.7?wp.xz:(an.x>an.z?wp.zy:wp.xy);
         lvWorld=wp.xz; lvSurface=vec3(planeUV,wp.y);
         lvIncline=vec2(an.y,max(length(instanceMatrix[0].xyz),length(instanceMatrix[2].xyz)));
@@ -286,6 +293,11 @@ const livingFrame = (() => {
         diffuseColor.rgb*=.70*(.76+.41*chip.r)*(.81+.38*wear.y)*(1.-.36*stain*upright);
         diffuseColor.rgb*=mix(vec3(1.),tint,low*.8);
         diffuseColor.rgb*=mix(1.,(.5+chip.g*.5)*(.72+chip.b*.49),brick);
+        vec3 ends=min(lvRim,lvOther);
+        float edgeDist=min(min(ends.x,ends.y),ends.z);
+        float rim17=(1.-smoothstep(.003,.026,edgeDist))*step(0.,edgeDist);
+        float wear17=rim17*smoothstep(.26,.83,chip.r+wear.g*.38);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.31,.29,.24),wear17*.48);
         float rust=smoothstep(.68,1.,wear.r*chip.r+.21*wear.y)*upright;
         float soot=texture2D(lvChar,(lvWorld+vec2(140.,320.))/512.).a;
         diffuseColor.rgb*=mix(vec3(1.),vec3(.19,.11,.08),smoothstep(.05,.68,soot-lvSurface.z*.105+chip.r*.13));
@@ -296,6 +308,15 @@ const livingFrame = (() => {
         diffuseColor.rgb*=mix(.42,1.,smoothstep(-.02,.39,lvSurface.z+chip.r*.09));
       `,
         );
+      s.fragmentShader=s.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+        float grazing=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+        float varnish=(.2+.8*lvRain)*(.28+.72*chip.r);
+        vec3 polish=vec3(.066,.108,.14)*grazing*grazing;
+        outgoingLight+=varnish*(polish*(.22+.66*streak)+wear17*(.014+outgoingLight*.36));
+        #include <opaque_fragment>`
+      );
     });
     hook(foliageMat, "lv-canopy", (s) => {
       s.vertexShader =

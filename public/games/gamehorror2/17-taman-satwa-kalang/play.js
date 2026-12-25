@@ -119,7 +119,7 @@ function help() {
   sheet(
     "KEEPER HANDBOOK",
     "Night shift",
-    "<p><b>Story</b> · Find out what happened to Ratri. Take the ticket at the gold sign ahead. Gold marks your goal, mint marks the next turn. Tap the objective to open the map.</p><p><b>Expedition</b> · Enter any six enclosures through the green gates. Aim UV at a mutant, then solve the yellow terminal. Collect the quarantine keycard and return to the south gate.</p><p>Drag to look, push the stick past its rim to sprint. Desktop controls are WASD, Shift, E to use, Space for UV, F to photograph, M for map, J for log and B for bag. Hide in blue lockers and hold C to quiet your breathing.</p><p>Tap the zone name or press K for your compass. Fire UV at a UV-17 tank from over 5.5 m away. Use a hydrant to recharge UV and stamina.</p><p>Bag → Tactics (I) includes crouch and crawl (Z), lean (Q/V), thermal (T), bottles (G), barricades (Y), CCTV and power. Watch your composure ◉ and noise ▸.</p>",
+    "<p><b>Story</b> · Find out what happened to Ratri. Take the ticket at the gold sign ahead. Gold marks your goal, mint marks the next turn. Tap the objective to open the map.</p><p><b>Expedition</b> · Enter any six enclosures through the green gates. Aim UV at a mutant, then solve the yellow terminal. Collect the quarantine keycard and return to the south gate.</p><p>Drag to look, push the stick past its rim to sprint. Desktop controls are WASD, Shift, E to use, Space for UV, F to photograph, M for map, J for log and B for bag. Hold LISTEN (C or L2) to lower your light and track nearby threats by ear. On touchscreens drag from LISTEN to turn. Break sight around a corner and stay quiet to shake a pursuer. Face Mother Mist to stop her. In blue lockers the same control holds your breath.</p><p>Violet lines on the roads are UV traps. Use one and lead the hunter through the beam within 15 seconds.</p><p>Tap the zone name or press K for your compass. Fire UV at a UV-17 tank from over 5.5 m away. Use a hydrant to recharge UV and stamina.</p><p>Bag → Tactics (I) includes crouch and crawl (Z), lean (Q/V), thermal (T), bottles (G), barricades (Y), CCTV and power. Watch your composure ◉ and noise ▸.</p>",
     [["BACK", home]],
     home,
   );
@@ -130,6 +130,7 @@ function notify(msg, d = 3.6) {
   messageUntil = time + d;
 }
 function start(retry, data = null) {
+  senses17.reset();
   playingShift = true;
   signature = "";
   hideEcho();
@@ -362,7 +363,7 @@ function atlas(floor) {
     (expedition
       ? "Containment " + completed + "/15 · Choose 6 enclosures"
       : "Red · relay") +
-    " · ○ goal · + crate<br>■ terminal · Blue locker · Green secured<br>▲ white you · ▲ gold mission tape · ◆ exit";
+    " · ○ goal · + crate<br>■ terminal · Blue locker · Green secured<br>▲ white you · ▲ gold mission tape · ◆ exit \u00b7 \u03df UV line";
   for (let a of expedition ? spots : [...spots, ...relays]) {
     c.fillStyle = a.done ? "#86ee95" : a.light ? "#fa5444" : "#59cee7";
     c.beginPath();
@@ -389,6 +390,7 @@ function atlas(floor) {
   chronicleMap(c);
   campaignMap(c);
   c.restore();
+  grid17.map(c);
   let [g] = objective();
   missionMap(c, floor);
   c.strokeStyle = "#fff6bc";
@@ -518,7 +520,7 @@ function act() {
     return;
   }
   let a = near(relays);
-  if (!a || a.done) return;
+  if (!a || a.done) return grid17.act();
   if (expedition) {
     notify("Activate the relay inside the enclosure.");
     return;
@@ -603,6 +605,7 @@ function uv() {
   }
   if (cool > 0) return;
   if (tanksUV()) return;
+  rumble17(80,.22,.52);
   run.stats.uv++;
   uvLightUntil = time + (reduce ? 0.08 : 0.27);
   cool = 14;
@@ -808,6 +811,7 @@ let lastTask = "";
 function visitorCanWalk(x, z, r = 0.36) {
   return (
     !trialSolid(x,z,r) &&
+    !grid17.solid(x,z,r) &&
     !blocked(x, z, r, true) &&
     !(
       Math.abs(x + 16.68) < 0.38 &&
@@ -856,8 +860,9 @@ function update(dt) {
       ? 0
       : pad17.x + joyX + (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0),
     len = Math.hypot(f, s);
+  senses17.begin(dt);
   let sprint =
-    (pad17.run || stickSprint || keys.ShiftLeft || keys.ShiftRight) &&
+    !senses17.held && (pad17.run || stickSprint || keys.ShiftLeft || keys.ShiftRight) &&
     len > 0.2 &&
     stamina > 0 &&
     !hidden;
@@ -869,12 +874,14 @@ function update(dt) {
   sprint = sprint && !winded && !inRide() && !field17.stance && len > 0;
   tickField(dt, len > 0.1, sprint);
   if (holdingBreath()) stamina = Math.max(0, stamina - 23 * dt);
+  else if (senses17.held) stamina = Math.max(0, stamina - 8 * dt);
   else if (sprint)
     stamina = Math.max(0, stamina - dt * (run.nightmare ? 20 : 15));
   else if (winded || !(keys.ShiftLeft || keys.ShiftRight) || !len)
     stamina = Math.min(100, stamina + dt * 10);
   if (hidden) {
     hideEcho();
+    senses17.walk(dt,0,0);
     const hidingStep = dt * (holdingBreath() ? 2 : 1);
     hideTime += hidingStep;
     if (
@@ -893,7 +900,7 @@ function update(dt) {
     }
   } else {
     let speed =
-      (dt * travelSpeed(sprint ? 7.8 : [4.15, 2.6, 1.35][field17.stance])) /
+      (dt * (senses17.held ? .41 : 1) * travelSpeed(sprint ? 7.8 : [4.15, 2.6, 1.35][field17.stance])) /
       Math.max(1, len);
     let x = p.x + speed * (s * Math.cos(yaw) - f * Math.sin(yaw)),
       z = p.z - speed * (s * Math.sin(yaw) + f * Math.cos(yaw));
@@ -908,10 +915,13 @@ function update(dt) {
     leavePrint(dx, dz);
     playerSprinting = sprint;
     step += Math.hypot(dx, dz) * 2.2;
+    senses17.walk(dt,dx,dz);
     changePen(penAt(p.x, p.z));
     if (campaignNight() !== -2) localHunt(dt, dx, dz, sprint, f < 0);
     if (death) return;
   }
+  grid17.tick();
+  senses17.track();
   if (
     !bossActive() &&
     !inRide() &&
@@ -928,13 +938,13 @@ function update(dt) {
         hunter,
         flareActive() && !blocked(flare.x, flare.z)
           ? flare
-          : survivalLure() || instinctsTarget(),
+          : survivalLure() || senses17.goal || instinctsTarget(),
       );
     }
     let d = distance(hunter, target),
       v = Math.min(
         1,
-        (dt * pursue(dt, sprint) * (run.nightmare ? 1.18 : 1)) /
+        (dt * senses17.speed * pursue(dt, sprint) * (run.nightmare ? 1.18 : 1)) /
           Math.max(0.01, d),
       );
     huntPhase += d * v * 2.12;
@@ -961,7 +971,7 @@ function update(dt) {
     breath.volume = holdingBreath()
       ? 0
       : Math.max(0, 1 - dist / 33) *
-        0.78 *
+        0.78 * (1 - .64*senses17.focus) *
         (hidden ? Math.max(0, 1 - hideTime / 3) : 1);
   } else if (enclosure.done) {
     breath.volume = 0;
@@ -969,7 +979,7 @@ function update(dt) {
   }
   if (dist < 13 && !events.has("near")) {
     events.add("near");
-    notify("It's close! Aim UV or run to a blue locker.");
+    notify("Break sight and hold LISTEN, or aim UV to stun it.");
   }
   if (!enclosure && active && !hidden && scare <= 0) {
     if (Math.abs(p.x) < 3 && Math.abs(p.z) < 12 && !events.has("ward")) {
@@ -1089,6 +1099,8 @@ function update(dt) {
         $("hint").textContent=e+" EXAMINE PLATES";
       trialFrame(dt);
       guideTick();
+      grid17.hint();
+      senses17.hud();
     }
   }
   saveShift();
@@ -1117,15 +1129,18 @@ function render() {
     torch.intensity = 1.4;
     scene.fog.density = 0.054;
   } else {
-    let bob = reduce || hidden ? 0 : Math.sin(step) * 0.043;
+    let bob = reduce || hidden ? 0 : Math.sin(step) * .043 * senses17.gait;
+    const impact = reduce ? 0 : Math.max(0, (hurtUntil-time-1.91)/.49);
     cam.position.set(p.x, hidden ? 1.25 : 1.65 + bob, p.z);
     cam.rotation.set(
-      pitch + bob * 0.22 + between(-j, j),
+      pitch + bob * .22 + between(-j, j) - .04 * Math.sin(impact * pi * 1.25) * impact,
       yaw + between(-j, j),
-      bob * 0.18 + between(-j, j),
+      bob * .18 + between(-j, j) + .055 * impact * impact + senses17.bank,
     );
     beast.body.position.set(hunter.x, 0, hunter.z);
-    beast.body.rotation.y = Math.atan2(p.x - hunter.x, p.z - hunter.z);
+    const aim = senses17.goal && target ? target : p;
+    beast.body.rotation.y = Math.atan2(aim.x - hunter.x, aim.z - hunter.z)
+      + (senses17.scan ? .64 * Math.sin(t * 2.6) : 0);
     torch.intensity = hidden
       ? 0
       : cool > 13.6 || time < uvLightUntil
@@ -1209,7 +1224,9 @@ function render() {
   predatorsRender(t);
   trialRender(t);
   openingFrame(t);
-  renderer.render(scene, cam);
+  senses17.pose();
+  grid17.render();
+  cinema17.draw();
   if (!menu && scare > 0 && kind !== 3) apparition(t);
 }
 let prev = performance.now(),
