@@ -1,4 +1,4 @@
-# Jakarta Bleeds · 11.0.0
+# Jakarta Bleeds · 11.1.0
 
 Jakarta, 02:17. Raka hears his sister on the radio. Sari is trapped in an ambulance with six patients. Someone on the same frequency knows exactly how she sounds.
 
@@ -8,10 +8,17 @@ Open either HTML file in a browser with WebGL and Web Audio. Both files are self
 
 | Edition | Size | Audio |
 | --- | ---: | --- |
-| [Full](portable/Jakarta-Berdarah.html) | 10.51 MB | Full dialogue, combat callouts and extra environmental effects |
-| [Lite](portable/Jakarta-Berdarah-Ringan.html) | 7.17 MB | All 136 story, exploration and character recordings, compressed for mobile |
+| [Full](portable/Jakarta-Berdarah.html) | 10.53 MB | Full dialogue, combat callouts and extra environmental effects |
+| [Lite](portable/Jakarta-Berdarah-Ringan.html) | 7.18 MB | All 136 story, exploration and character recordings, compressed for mobile |
 
 Both editions include the same map, missions, rescues, alternate modes and endings. Lite drops 13 short combat callouts and 29 additional environment and interaction sounds. The core effects remain available. The English interface retains local names and the Jakarta time zone. Headphones help with positioning enemies. Settings include dialogue volume, aim assist, reduced motion and jump scares.
+
+## What's new in 11.1.0
+
+- In Story and Free Roam, a quiet approach from behind can keep Raka out of sight. Keep your light off, stay low and listen. After a noise, the Blind One searches the point it heard. Moving quietly gives you a chance to slip away.
+- Watch a walker's shoulders. Once the arm draws back, the swing commits to a direction and a limited step. Sidestep, retreat or parry. Crowds stagger their swipes, and a missed strike leaves a short opening. Boss abilities have separate rules.
+- Walking into an infected meets resistance. Slide along its shoulder, dodge past it or stagger it first. A wounded leg buckles and drags as the infected advances.
+- The Spitter inhales before launching. Hit it during that breath to interrupt it, or move away from the spot it aimed at. Be careful with gunfire around closed shutters. A nearby infected can follow the noise and batter its way inside.
 
 ## What's new in 11.0.0
 

@@ -58,48 +58,70 @@ const phantoms = hunters.slice(1).map((h) => {
 });
 const lurker = hunters[2].body.clone();
 scene.add(lurker);
-for (let h of hunters.slice(1)) shadow(0, 0, 4, 3, h.body);
+for (let h of hunters.slice(1)) h.contact = shadow(0, 0, 4, 3, h.body);
+// Keep the pelvis planted while the upper body twists through a swipe.
+const chest17 = new T.Group();
+{
+  const contents=new T.Group();
+  chest17.position.y=1.5;
+  contents.position.y=-1.5;
+  for (const child of [...beast.body.children])
+    if(!beast.legs.includes(child) && !child.material?.transparent) contents.add(child);
+  chest17.add(contents);
+  beast.body.add(chest17);
+}
 function moveMonsters(t, menu) {
   renderDog(t, menu);
   let who = hunters[species];
+  const posed = !menu && active && !enclosure && !hidden && stun<=0 && grace<=0;
+  const brace=posed?stalk17.brace:0, lash=posed?stalk17.strike:0, spent=posed?stalk17.rest:0;
+  chest17.rotation.set(0,0,0);
   if (!menu) beast.body.visible = active && species === 0;
   if (beast.body.visible) {
-    const walk = !menu && !senses17.scan && stun <= 0 && grace <= 0 && !hidden && !enclosure;
+    const walk = posed && stalk17.moving;
     const stride = walk ? Math.sin(huntPhase) : 0;
     beast.head.rotation.x =
       (stun > 0 && !menu ? 0.34 : 0) +
       Math.sin(t * 1.76) * 0.05 +
-      0.072 * Math.abs(stride);
+      0.072 * Math.abs(stride) - brace*.34 + lash*.24 + spent*.37;
     beast.head.rotation.y = 0.064 * Math.sin(t * 1.41) - stride * 0.08;
-    beast.body.rotation.z = stride * 0.035;
+    const follow=stalk17.follow*lash;
+    const flinch=!menu && stun>0?Math.min(1,stun*2):0;
+    chest17.rotation.set(.055*brace+.27*follow+.22*spent+.2*flinch,
+       -.11*stride-.54*brace+lash*(1.09*follow-.54)+spent*.51,
+       -.074*brace+.08*follow);
+    beast.head.rotation.y+=brace*.41-.39*follow-.28*spent;
+    beast.body.rotation.z = stride * 0.026;
     const tension = walk ? Math.max(0, 1 - distance(p, hunter) / 7) : 0;
-    beast.head.position.z = 0.24 + 0.024 * Math.sin(t * 2.3) + tension * 0.13;
-    beast.head.position.y = 2.67 + 0.026 * Math.sin(t * 2.23) - tension * 0.127;
+    beast.head.position.z = 0.24 + 0.024 * Math.sin(t * 2.3) + tension * 0.13 - brace*.09 + follow*.08;
+    beast.head.position.y = 2.67 + 0.026 * Math.sin(t * 2.23) - tension * 0.127 - brace*.12 - spent*.14;
     beast.jaw.rotation.x =
       0.18 +
       Math.sin(t * 3) * 0.16 +
       (walk ? Math.max(0, 1 - distance(p, hunter) / 14) * 0.43 : 0) +
-      tension * 0.11 * Math.sin(t * 12);
-    beast.body.position.y = walk ? -0.107 * stride * stride : 0;
+      tension * 0.11 * Math.sin(t * 12) + brace*.59 - lash*.06;
+    beast.body.position.y = (walk ? -0.107 * stride * stride : 0)-.067*brace-.04*spent;
     beast.legs.forEach((leg, i) => {
       const lift = walk ? Math.max(0, Math.cos(huntPhase + i * pi)) : 0;
       const s = i ? 1 : -1,
-        flex = lift * 0.81;
+        flex = lift*.81+.25*brace+.17*spent;
       beast.knees[i].rotation.x = flex;
       leg.rotation.x = -s * stride * 0.46 - flex * 0.44;
       leg.rotation.z = -s * (0.022 + lift * 0.032);
       const a = beast.shoulders[i];
-      a.rotation.x =
-        s * stride * 0.44 - 0.07 - 0.67 * tension + 0.047 * Math.sin(t * 2 + i);
-      a.rotation.z =
-        s * (0.07 + 0.11 * tension + 0.034 * Math.cos(t * 1.32 + i));
+      const coil=brace+lash*(1-follow);
+      const swing=follow+spent;
+      a.rotation.x=s*stride*.44-.07-.42*tension+.047*Math.sin(t*2+i)
+        -(i?.64:.21)*coil-(i?.98:.22)*swing;
+      a.rotation.y=(i?-.32:.09)*coil+(i?-.58:.21)*swing;
+      a.rotation.z=s*(.07+.10*tension+(i?.28:.025)*coil-(i?.36:.12)*swing+.034*Math.cos(t*1.32+i));
     });
   }
   for (let h of hunters.slice(1)) {
     h.body.visible = !menu && active && who === h;
     if (!h.body.visible) continue;
     let wave = h.type === 1 ? huntPhase * 1.66 : t * 2,
-      frozen = stun > 0 || watching || senses17.scan;
+      frozen = stun > 0 || watching || senses17.scan || (h.type===1 && !stalk17.moving);
     h.body.position.copy(beast.body.position);
     h.body.rotation.y = beast.body.rotation.y;
     if (h.type === 2) {
@@ -108,7 +130,7 @@ function moveMonsters(t, menu) {
       if (!frozen) h.floatY = 0.1 + Math.sin(t * 2) * 0.085;
       h.body.position.y = h.floatY || 0.1;
       if (!frozen) {
-        h.head.rotation.x = 0.13 * Math.sin(t * 1.87);
+        h.head.rotation.x = 0.13 * Math.sin(t * 1.87) - brace*.39 + spent*.2;
         h.head.rotation.y = 0.19 * Math.sin(t * 1.22);
         h.body.rotation.z = 0.041 * Math.cos(t * 2);
       }
@@ -118,13 +140,13 @@ function moveMonsters(t, menu) {
         h.fangs[i].rotation.z =
           s *
           (frozen
-            ? -0.15
+            ? -0.15 + brace*.72
             : 0.16 +
               0.145 * Math.sin(wave * 1.37 + i * 0.3) +
               0.29 * (charge > 3.65));
       }
-      h.body.position.y = frozen ? 0 : Math.abs(Math.sin(wave)) * 0.055;
-      h.head.rotation.x = charge > 3.65 ? -0.29 : Math.sin(wave) * 0.045;
+      h.body.position.y = frozen ? -.11*brace-.08*spent : Math.abs(Math.sin(wave)) * 0.055;
+      h.head.rotation.x = lash ? -0.29 : Math.sin(wave) * 0.045 + brace*.26 + spent*.34;
     }
     h.head.rotation.z =
       stun > 0
@@ -139,7 +161,7 @@ function moveMonsters(t, menu) {
         h.type === 2
           ? watching
             ? -0.04
-            : -0.83 + 0.11 * Math.sin(wave + i)
+            : -0.83 - .65*brace - .32*lash + 0.11 * Math.sin(wave + i)
           : 0;
       const phase = wave + i * pi + (i >= 4 ? pi : 0) + (i % 4) * 0.29;
       arm.rotation.y = frozen ? 0 : 0.24 * Math.sin(phase);
@@ -154,6 +176,7 @@ function moveMonsters(t, menu) {
           : 0;
     });
   }
+  if (!menu && active) seatShadow17(who.contact,who.body,.021);
   lurker.visible = !menu && (ambush > 0 || !!doorway?.seen) && !hidden;
   if (lurker.visible) {
     lurker.lookAt(p.x, 0, p.z);
@@ -196,25 +219,6 @@ function visionMonster(t) {
       o.position.x += 2.24 * Math.sin(o.rotation.z);
     }
   });
-}
-function pursue(dt, sprint) {
-  watching =
-    species === 2 &&
-    distance(hunter, p) < 26 &&
-    facing(hunter) > 0.79 &&
-    Math.abs(pitch) < 0.65 &&
-    clear(hunter, p);
-  if (watching) return 0;
-  if (species === 1) {
-    charge -= dt;
-    if (sprint && charge <= 0 && distance(hunter, p) < 24 && clear(p, hunter)) {
-      charge = 5;
-      cue(3, 1.12);
-      notify("The Crawler heard your footsteps!", 1.6);
-    }
-    return charge > 3.65 ? 9.3 : 3.47;
-  }
-  return species === 2 ? 5.62 : 3.65 + count() * 0.18;
 }
 function haunting(dt, dist) {
   dogEvent(dt, dist);

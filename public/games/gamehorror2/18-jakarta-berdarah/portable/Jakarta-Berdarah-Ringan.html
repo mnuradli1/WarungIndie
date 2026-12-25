@@ -2636,6 +2636,23 @@ article:has(.storySheet) h2 {
   #receiver #signalWave {display:none}
 }
 
+
+/* Short, nearly square embedded game windows still need separate tap targets. */
+@media (orientation:portrait) and (max-height:490px) {
+  #home header {top:3px}
+  #home header button {height:32px;width:34px}
+  #home .location,#home footer {display:none}
+  #home main {bottom:calc(62px + env(safe-area-inset-bottom));width:84vw}
+  #home #logo,#home main:has(#resume:not([hidden])) #logo {width:min(65vw,44vh)}
+  #home h1 {margin:0 0 7px}
+  #home nav {width:min(100%,260px)}
+  #home nav button,#home main:has(#resume:not([hidden])) nav button {
+    height:clamp(27px,9.2vh,38px);font-size:clamp(16px,5.2vh,20px);white-space:nowrap
+  }
+  #home #receiver {bottom:max(4px,env(safe-area-inset-bottom))}
+  #home #intercept {top:6px;left:5vw;right:5vw;font-size:14px;padding:7px;pointer-events:none}
+}
+
 </style>
   </head>
   <body>
@@ -2676,7 +2693,7 @@ article:has(.storySheet) h2 {
       </aside>
       <footer>
         <div class="row"><span data-icon="phones"></span>Headphones recommended</div>
-        <div class="version">V.11.0.0 · LITE</div>
+        <div class="version">V.11.1.0 · LITE</div>
       </footer>
     </div>
     <section id="hud" hidden>
@@ -4592,6 +4609,26 @@ function infected(look, detail = 0, kind = "") {
   // Additional cuts share the skeleton and appear only where the infected was hit.
   const skullCut = joint(neck, 0.046, 1.785, 0.202),
     chestCut = joint(spine, -0.063, 1.338, 0.17);
+  // Keep the joint layout identical across all LODs. At street distance the
+  // torn cloth disappears while the asymmetric gait remains visible.
+  const kneeCuts = legs.map(([, knee], i) => {
+    const x = i ? .103 : -.103;
+    const patch = joint(knee, x, .49, .108);
+    if (!detail) {
+      loft(patch, cloth, 0x480e0a, [
+        [.401,.009,.006,.089,x+.018],
+        [.46,.048,.014,.105,x-.004],
+        [.492,.058,.017,.108,x+.003],
+        [.535,.039,.015,.104,x-.009],
+        [.551,.007,.005,.1,x-.017],
+      ], 7);
+      for (let n=0;n<4;n++) {
+        const u=x-.036+.023*n;
+        spike(patch,u,.504,.118,u+.011,.456-.033*(n%3),.109,.009,n===2?0xba6251:0x721c14);
+      }
+    }
+    return patch;
+  });
   if (detail === 0) {
     for (const j of [skullCut, chestCut]) {
       const { x, y, z } = joints[j],
@@ -4689,7 +4726,7 @@ function infected(look, detail = 0, kind = "") {
   geo.setAttribute("skinIndex", new T.Uint16BufferAttribute(boneIds, 4));
   geo.computeVertexNormals();
   geo.boundingSphere = new T.Sphere(new V(0, 1, 0), 1.73);
-  return { geo, joints, arms, legs, scale, jaw, hairRoot, skullCut, chestCut };
+  return { geo, joints, arms, legs, scale, jaw, hairRoot, skullCut, chestCut, kneeCuts };
 }
 
 const retiredRigs = [];
@@ -4743,13 +4780,20 @@ function retire(o) {
 }
 
 // Root motion follows the distance actually travelled, including when blocked by scenery.
+function gaitLength(e, fast) {
+  const base = fast ? (e.speed < 2.8 ? 1.56 : 2.04) : 1.38;
+  return base * (e.crippled ? .52 : e.limp > 0 ? .81 : 1);
+}
 function gait(e, dt, distance) {
   const fast = e.type === 1 || e.type === 4;
-  const stride = (fast ? 2.04 : 1.38) * e.model.scale.x;
+  // A slow shamble has a short step. Use its actual length for phase and
+  // for the planted ankle so a walking runner doesn't skate down the street.
+  const stride = gaitLength(e, fast) * e.model.scale.x;
   const previousStep = Math.floor((e.stride + e.phase) / PI);
   e.stride += (Math.min(distance, dt * 5.8) * 2 * PI) / stride;
   if (Math.floor((e.stride + e.phase) / PI) !== previousStep) footfall(e, previousStep);
-  e.walk += (Math.min(1, distance / (dt * (fast ? 3.8 : 1.58))) - e.walk) * Math.min(1, dt * 13);
+  const fraction = Math.min(1, distance / (dt * (e.crippled ? .24 : fast ? 1.6 : .91)));
+  e.walk += (fraction - e.walk) * Math.min(1, dt * 13);
 }
 function smooth01(t) {
   t = clamp(t, 0, 1);
@@ -4842,10 +4886,12 @@ function pose(e, t, viewer = g) {
     range = distance / scale;
   const lod =
     range > (lite ? 11 * autoResolution : 20) ? 2 : range > (lite ? 5.8 : 9) || e.reduce ? 1 : 0;
-  const { geo, arms, legs, jaw, hairRoot, skullCut, chestCut } = actorSurface(e, lod);
+  const { geo, arms, legs, jaw, hairRoot, skullCut, chestCut, kneeCuts } = actorSurface(e, lod);
   model.geometry = geo;
   b[skullCut].scale.setScalar(e.skullCut ? 1 : 0.001);
   b[chestCut].scale.setScalar(e.chestCut ? 1 : 0.001);
+  b[kneeCuts[0]].scale.setScalar(e.badLeg === -1 ? 1 : .001);
+  b[kneeCuts[1]].scale.setScalar(e.badLeg === 1 ? 1 : .001);
   model.scale.x = 1 + 0.056 * Math.sin(e.phase * 5.1);
   model.scale.y = 1 + 0.022 * Math.sin(e.phase * 1.2);
   const fast = e.type === 1 || e.type === 4,
@@ -4854,7 +4900,7 @@ function pose(e, t, viewer = g) {
     fall = Math.max(smooth01(e.sleep || 0), smooth01((dead - 0.045) / (e.heavyHit ? 0.41 : 0.58))),
     alive = 1 - fall;
   const clock = dead || e.sleep === 1 ? e.deathClock : t;
-  const braceDown = e.tell > 0 ? smooth01(1 - e.tell / 0.62) : 0;
+  const braceDown = e.tell > 0 ? smooth01(1 - e.tell / (e.tellDuration || .62)) : 0;
   const leap = e.leap > 0 ? Math.sin((PI * e.leap) / 0.55) : 0;
   const stalk = e.terror === "pengintai" && !e.frozen;
   const listening = e.terror === "buta" && e.listening;
@@ -4868,18 +4914,23 @@ function pose(e, t, viewer = g) {
     Math.sin(clock * 11 + e.phase) * Math.pow(Math.max(0, Math.sin(clock * 2.4 + e.phase)), 6);
   const limp = fast ? 0 : (0.5 + 0.5 * twist * s) * walk;
   const hand = e.hand,
-    prepare = e.windup > 0 ? clamp(1 - e.windup / e.windTime, 0, 1) : e.pound || 0;
+    interrupted = e.cutTime > 0 && !e.windup,
+    release = interrupted ? smooth01(e.cutTime / .16) : 1,
+    prepare = e.windup > 0 ? clamp(1 - e.windup / e.windTime, 0, 1) :
+      interrupted ? e.cutPose : e.pound || 0;
   const recover = clamp(e.swing / 0.39, 0, 1);
   // Feet brace before the hips drive. The claw accelerates in the last third
   // of the warning and stays extended briefly across the damage frame.
   const peak = heavy ? 0.55 : fast ? 0.45 : 0.555;
-  const draw = smooth01(prepare / peak) * (1 - smooth01((prepare - peak) / (1 - peak)));
-  const rake = Math.max(smooth01((prepare - peak) / (1 - peak)), smooth01(recover * 1.38));
+  const draw = release * smooth01(prepare / peak) * (1 - smooth01((prepare - peak) / (1 - peak)));
+  const rake = Math.max(release * smooth01((prepare - peak) / (1 - peak)), smooth01(recover * 1.38));
   const through = Math.sin(PI * smooth01(1 - recover));
   const surge = alive * ((fast ? 0.15 : heavy ? 0.093 : 0.126) * rake - 0.052 * draw + 0.034 * through);
   const list = twist * 0.043 * walk * (0.52 + 0.48 * Math.cos(a - 0.43));
   const stagger = e.flinch * (1 - e.flinch) * 4;
-  const aim = smooth01((4.5 - range) / 3);
+  const idle = e.idleWeight || 0;
+  const sway = idle * Math.sin(.93 * clock + e.phase);
+  const aim = (1 - idle) * smooth01((4.5 - range) / 3);
   const agony = e.flinch,
     flop = e.hitSide;
   const wind = e.local === 2 ? 2.1 : e.local === 1 ? 1.55 : e.type === 4 ? 1.65 : 1.17;
@@ -4892,9 +4943,14 @@ function pose(e, t, viewer = g) {
   const howl = e.type === 4 ? casting : 0,
     lift = e.type === 5 && !e.local ? casting * (1 - smash) : 0;
   const rush = e.charge > 0 ? smooth01(e.charge / 0.18) : 0;
-  const gag = e.spitting > 0 ? Math.sin(PI * clamp(e.spitting / 0.48, 0, 1)) : 0;
+  const gag = e.spitting > 0 ? Math.sin(PI * clamp(e.spitting / .48, 0, 1)) : 0;
+  const inhale = e.gather > 0 ? smooth01(1 - e.gather / e.gatherDuration) :
+    e.spitting > 0 ? smooth01((e.spitting - .31) / .17) : 0;
   const prime = e.fuse > 0 ? smooth01((1.08 - e.fuse) * 1.65) : 0;
   const injury = clamp(e.limp * 2, 0, 1);
+  const badLeg = e.badLeg || twist;
+  const buckle = (e.buckle > 0 ? Math.sin(PI * e.buckle / .51) : 0) * alive;
+  const hobble = injury * (.5 + .5 * badLeg * s) * walk;
   const weight = walk * (0.5 - 0.5 * Math.cos(2 * a));
   const hips =
     (fast ? 0.826 : 0.855) -
@@ -4903,7 +4959,7 @@ function pose(e, t, viewer = g) {
     (rooted ? 0.17 : 0) -
     0.032 * weight -
     0.023 * limp -
-    0.105 * injury -
+    .075 * injury - .08 * hobble - .126 * buckle -
     0.21 * smash -
     0.08 * prime -
     0.05 * gag -
@@ -4922,7 +4978,7 @@ function pose(e, t, viewer = g) {
     0.061 * limp +
     0.06 * walk * Math.sin(a * 2 - 0.5) +
     0.8 * smash +
-    0.4 * gag +
+    .4 * gag - .33 * inhale +
     0.28 * prime +
     (fast ? 0.22 : 0.16) * rake +
     0.17 * through -
@@ -4930,11 +4986,11 @@ function pose(e, t, viewer = g) {
     0.29 * howl -
     0.23 * lift +
     0.27 * rush +
-    0.19 * injury +
+    .19 * injury + .225 * buckle + .073 * idle +
     0.28 * (e.type === 3 ? casting : 0) -
     agony * (e.headHit ? 0.27 : 0.43);
   const bank =
-    list +
+    list + .049 * sway - badLeg * (.106 * hobble + .17 * buckle) +
     0.058 * s * walk +
     0.057 * twist +
     0.051 * limp * twist +
@@ -4947,7 +5003,7 @@ function pose(e, t, viewer = g) {
   model.position.y = -sink + alive * leap * 0.184;
   model.rotation.set(0, 0, 0);
   b[0].position.set(
-    0.031 * walk * s +
+    .031 * walk * s + .023 * sway - badLeg * (.046 * injury + .035 * buckle) +
       flop * 0.091 * fall +
       alive * (hand * (0.041 * draw - 0.043 * through) + 0.031 * flop * stagger),
     hips * alive + 0.158 * fall + bounce,
@@ -4974,7 +5030,7 @@ function pose(e, t, viewer = g) {
         ? 1.05 + 0.048 * Math.sin(t * 4) + 0.089 * gag
         : 1,
   );
-  const track = clamp(angleDiff(Math.atan2(viewer.x - e.x, viewer.z - e.z), e.yaw), -0.57, 0.57);
+  const track = clamp(angleDiff(e.lookAtYaw ?? Math.atan2(viewer.x - e.x, viewer.z - e.z), e.yaw), -0.57, 0.57);
   const pitch = clamp(
     Math.atan2(1.675 * scale + e.floor - 1.56 - (viewer === g ? g.y : 0), Math.max(0.85, distance)),
     -0.38,
@@ -4988,7 +5044,7 @@ function pose(e, t, viewer = g) {
       0.16 * rake -
       0.14 * tremor -
       agony * (e.headHit ? 0.63 : 0.18) -
-      0.24 * howl) *
+      .24 * howl - .29 * inhale) *
       alive +
       0.18 * back * fall,
     (track +
@@ -5028,7 +5084,7 @@ function pose(e, t, viewer = g) {
       0.15 * draw +
       0.191 * rake +
       0.063 * through +
-      0.36 * gag +
+      .36 * gag + .42 * inhale +
       0.26 * prime +
       0.25 * howl +
       0.12 * agony +
@@ -5056,13 +5112,14 @@ function pose(e, t, viewer = g) {
     const phase = (((a / (2 * PI) + i * 0.5) % 1) + 1) % 1;
     const stance = fast ? 0.4 : 0.56;
     const swing = clamp((phase - stance) / (1 - stance), 0, 1);
-    const toeLift = Math.sin(PI * swing) * walk * (fast ? 0.245 : side === twist ? 0.073 : 0.121);
+    const weak = side === badLeg ? injury : 0;
+    const toeLift = Math.sin(PI * swing) * walk * (fast ? .201 : side === twist ? .073 : .121) * (1 - .87 * weak);
     const z =
       (phase < stance ? 0.5 - phase / stance : smooth01(swing) - 0.5) *
-        (fast ? 2.04 : 1.38) *
+        gaitLength(e, fast) *
         stance *
         walk +
-      0.048 * side -
+      .048 * side - .107 * weak -
       surge * (1 - 0.57 * Math.sin(swing * PI));
     const h = Math.max(0.28, hips - 0.11 - toeLift);
     const len = clamp(Math.sqrt(h * h + z * z), 0.13, 0.78);
@@ -5086,11 +5143,12 @@ function pose(e, t, viewer = g) {
     const brace = e.type === 1 ? 0.36 * rake : e.type === 3 ? 0.31 * casting : 0;
     const attack = striking ? rake : (fast ? 0.78 : heavy ? 0.47 : 0.21) * rake;
     const reach = (side === twist ? 0.9 : 0.56) * aim + 0.52 * leap;
-    const pendulum = k * walk * (fast ? 0.75 : 0.47);
+    const pendulum = k * walk * (fast ? .75 : .47) * (1 - .52 * injury);
+    const dangling = side === twist ? .22 * idle + .11 * sway : -.14 * idle;
     let upper =
       -bend -
       0.24 +
-      pendulum -
+      pendulum + dangling - .32 * buckle -
       0.74 * reach -
       0.09 * breath * side -
       (fast ? 0.7 : 0.97) * liftArm -
@@ -5099,7 +5157,7 @@ function pose(e, t, viewer = g) {
       0.85 * smash -
       brace -
       0.43 * prime +
-      0.56 * gag -
+      .56 * gag + .36 * inhale -
       1.3 * howl;
     // Runners grab with both hands. Heavies chamber the arm above their
     // shoulder and drop it into the hit. Walkers swing across the chest.
@@ -5111,7 +5169,7 @@ function pose(e, t, viewer = g) {
     if (listening) upper = side < 0 ? -1.49 : -0.58;
     if (rooted) upper = 0.42 + 0.13 * Math.cos(t * 4 + side);
     let abduction =
-      side * (0.065 + 0.055 * breath + 0.099 * reach + 0.73 * liftArm + 0.49 * howl + 0.26 * agony);
+      side * (.065 + .36 * buckle + .15 * hobble + 0.055 * breath + 0.099 * reach + 0.73 * liftArm + 0.49 * howl + 0.26 * agony);
     let cross =
       side *
       (0.035 +
@@ -9138,6 +9196,22 @@ function guard() {
   g.guardCD = 1.04;
   play("blade", 0.3, 1.34);
 }
+// The claw crosses a short corridor in front of the planted foot. The same
+// envelope drives damage, the parry prompt and the last-frame dodge.
+function clawContact(e, d, dir) {
+  const angle = angleDiff(dir, e.attackAngle);
+  if (e.type >= 3) return d < (e.type === 4 ? 2.02 : 2.7) && Math.abs(angle) < 1.19;
+  const width = e.type === 2 ? .78 : e.type === 1 ? .55 : .66;
+  const length = e.type === 2 ? 1.55 : 1.45;
+  return Math.abs(angle) < .95 && d < length && Math.abs(d * Math.sin(angle)) < width;
+}
+function interruptClaw(e) {
+  if (!e.windup) return;
+  e.cutPose = 1 - e.windup / e.windTime;
+  e.cutTime = .16;
+  e.windup = 0;
+  e.atk = Math.max(e.atk, .5);
+}
 function parry(e, dir) {
   if (!g.guard || Math.abs(angleDiff(g.yaw, dir)) > 1.44 || e.charge > 0) return false;
   g.safe = Math.max(g.safe, 0.36);
@@ -9195,17 +9269,17 @@ function initAcid() {
     patches.push({ model, glob, life: 0 });
   }
 }
-function spit(p, e) {
-  p.startX = e.x - g.x;
-  p.startZ = e.z - g.z;
+function spit(p, e, x = g.x, z = g.z, height = g.room ? .2 : .057) {
+  p.startX = e.x - x;
+  p.startZ = e.z - z;
   p.startY = 1.48 + e.floor;
   p.glob.visible = true;
   p.glob.position.set(p.startX, p.startY, p.startZ);
   p.glob.rotation.y = Math.atan2(-p.startX, -p.startZ);
   p.life = 4.5;
-  p.x = g.x;
-  p.z = g.z;
-  p.model.position.set(g.x, g.room ? 0.2 : 0.057, g.z);
+  p.x = x;
+  p.z = z;
+  p.model.position.set(x, height, z);
   p.model.visible = true;
   p.model.children[0].material.opacity = 0.06;
   p.model.children[1].material.opacity = 0.94;
@@ -9213,13 +9287,31 @@ function spit(p, e) {
   note("ACID  /  DODGE!", 1);
 }
 function specialAI(e, d, dir, clear, dt) {
-  if (e.look === 6 && clear && d < 15 && d > 3 && !e.stagger && (e.special -= dt) <= 0) {
-    let p = patches.find((p) => !p.life);
-    if (p) {
-      spit(p, e);
-      e.spitting = 0.48;
-      e.stagger = 0.48;
-      e.special = 6.8;
+  if (e.look === 6) {
+    if (e.gather > 0) {
+      e.gather = Math.max(0, e.gather - dt);
+      if (e.stagger || g.hiding || g.sheltered) {
+        e.gather = 0;
+        e.special = 2.5;
+      } else if (!e.gather) {
+        const p = patches.find(p => !p.life);
+        const x = e.acidX - e.x, z = e.acidZ - e.z, r = Math.max(.01, Math.hypot(x, z));
+        // Aim is committed before release. A closing shutter can still stop it.
+        if (p && wallDist(e.x, e.z, x / r, z / r, r, 0, e.floor + 1.17) > r - .05) {
+          spit(p, e, e.acidX, e.acidZ, e.acidHeight);
+          e.spitting = .48;
+          e.stagger = .48;
+        }
+        e.special = 6.8;
+      }
+    } else if (clear && d < 15 && d > 3 && !e.stagger && !e.swing && !e.windup &&
+      !g.hiding && !g.sheltered && (e.special -= dt) <= 0 && patches.some(p => !p.life)) {
+      e.gather = e.gatherDuration = survivalPace() ? .66 : .38;
+      e.acidX = g.x;
+      e.acidZ = g.z;
+      e.acidHeight = g.room ? .2 : .057;
+      e.acidYaw = dir;
+      threatClip(e, ["acid", 0, .43, .71], .47, 0, 0, 1);
     }
   }
   if (e.look === 7) {
@@ -9371,9 +9463,14 @@ function wound(e, power, head, source, y, side, originX, originZ) {
   e.hitSide = sign;
   e.fallDir = leg || (!heavy && e.phase > 5) ? -1 : 1;
   e.flinch = Math.min(1, force + 0.21);
-  if (leg && !lethal && e.type < 3 && !armored) {
-    e.limp = 1.05;
-    e.stagger = 0.32;
+  if (leg && e.type < 3 && !armored) {
+    // Transform the lateral hit into the rig's coordinates, even for a rear shot.
+    if (!e.crippled) e.badLeg = (dx * Math.sin(e.yaw) + dz * Math.cos(e.yaw)) > 0 ? -sign : sign;
+    if (!lethal) {
+      e.limp = 1.05;
+      e.stagger = Math.max(e.stagger, .32);
+      e.buckle = .51;
+    }
   }
   if (!armored) {
     if (head) e.skullCut = true;
@@ -16598,6 +16695,7 @@ function resetTerror(cp) {
     z: g.z,
     noise: g.noise,
     heard: 0,
+    soundX: g.x, soundZ: g.z, soundFloor: g.y,
     room: null,
     step: 0,
     quiet: 0,
@@ -16679,7 +16777,7 @@ function terrorClear(e, d) {
   );
 }
 function terrorWait(e, dt, dir) {
-  if (dir != null) e.yaw += angleDiff(dir, e.yaw) * Math.min(1, dt * 6);
+  if (dir != null) turnBody(e, dir, dt, 3.4);
   e.swing = Math.max(0, e.swing - dt);
   e.windup = 0;
   e.atk = Math.max(0.1, e.atk - dt);
@@ -16689,7 +16787,7 @@ function terrorWait(e, dt, dir) {
 function terrorStride(e, dt, dir, speed) {
   const x = e.x,
     z = e.z;
-  e.yaw += angleDiff(dir, e.yaw) * Math.min(1, dt * 13);
+  turnBody(e, dir, dt, 4.2);
   move(e, Math.sin(dir) * speed * dt, Math.cos(dir) * speed * dt, 0.35);
   e.swing = Math.max(0, e.swing - dt);
   e.atk = Math.max(0, e.atk - dt);
@@ -16697,13 +16795,13 @@ function terrorStride(e, dt, dir, speed) {
   return true;
 }
 // Use the same first solid hit as a bullet. A wall or parked car prevents remote door damage.
-function batterGate(e, d, dt, dir) {
+function batterGate(e, d, dt, dir, targetX = g.x, targetZ = g.z) {
   let a = e.battering;
   e.checkDoor = (e.checkDoor || 0) - dt;
   if (e.checkDoor <= 0) {
     e.checkDoor = 0.16;
     const trace = director.trace;
-    const dist = wallDist(e.x, e.z, (g.x - e.x) / d, (g.z - e.z) / d, Math.min(4.8, d), 0, 1.12, trace);
+    const dist = wallDist(e.x, e.z, (targetX - e.x) / d, (targetZ - e.z) / d, Math.min(4.8, d), 0, 1.12, trace);
     a = e.battering = trace.wall?.gate || null;
     e.threshold = dist;
   }
@@ -16711,11 +16809,18 @@ function batterGate(e, d, dt, dir) {
   const lateral = a.glass ? Math.abs(e.x - a.x) : Math.abs(e.z - a.z);
   if (lateral > 2.32) return false;
   if (e.threshold > 1.13) return terrorStride(e, dt, dir, e.basePace || e.speed);
-  e.bang = (e.bang ?? 0.52) - dt;
+  if (e.lastGate !== a) {
+    e.lastGate = a;
+    e.bang = .52;
+    // Finish the attempt at this specific door even after a single short noise.
+    if (e.trail && e.traceX != null) e.trail = Math.max(e.trail, 3.15);
+  }
+  if (e.bang > .49 && e.bang - dt <= .49) e.hand *= -1;
+  e.bang -= dt;
   e.pound = clamp(1 - e.bang / 0.49, 0, 1);
   if (e.bang <= 0) {
     e.bang = e.terror === "pemburu" ? 0.64 : 1.04;
-    e.hand *= -1;
+    e.attackAngle = dir;
     e.swing = 0.39;
     const hits = director.gateHits;
     const n = (hits.get(a) || 0) + (e.type === 2 ? 2 : 1);
@@ -16737,11 +16842,76 @@ function batterGate(e, d, dt, dir) {
   }
   return terrorWait(e, dt, dir);
 }
+// Ordinary patrols remember one point in the world. Never use the player's
+// path field when investigating an old sound or a corner they disappeared around.
+function followTrace(e, d, dir, dt) {
+  const blind = e.terror === "buta";
+  const facing = Math.cos(e.yaw - dir);
+  const near = d < (g.sneak ? 1.02 : 1.46);
+  const lit = g.lamp && Math.abs(angleDiff(g.yaw, dir)) < .55;
+  const range = g.sneak ? (lit ? 5.8 : 3.6) : e.trail > 0 ? 15 : 9 + g.mode;
+  const visible = !blind && d < range && facing > (e.trail > 0 ? -.44 : .06);
+  const contact = (near || visible) && terrorClear(e, d);
+  if (contact) {
+    e.trail = blind ? 3.7 : 2.5;
+    e.hitTrace = null;
+    e.traceX = g.x;
+    e.traceZ = g.z;
+    e.sense = blind ? 3.7 : 2.25;
+    e.listening = 0;
+    return false;
+  }
+
+  const t = director;
+  const audible = t.heard > 0 && Math.abs(t.soundFloor - e.floor) < 2 &&
+    delta(t.soundX, t.soundZ, e) < (blind || t.radius > 8 ? t.radius : 5);
+  if (audible || e.hitTrace) {
+    if (e.hitTrace) {
+      e.traceX = e.hitTrace.x;
+      e.traceZ = e.hitTrace.z;
+    } else {
+      e.traceX = t.soundX;
+      e.traceZ = t.soundZ;
+    }
+    e.trail = Math.max(e.trail || 0, blind ? 3.7 : 2.5);
+    e.sense = 0;
+  } else e.trail = Math.max(0, (e.trail || 0) - dt);
+  if (!blind && defending()) return false;
+
+  if (e.trail > 0 && (blind || d < 15 || audible || e.hitTrace)) {
+    const r = Math.max(.001, delta(e.traceX, e.traceZ, e));
+    const target = Math.atan2(e.traceX - e.x, e.traceZ - e.z);
+    e.lookAtYaw = target;
+    if (r > .52) {
+      if (e.floor < .4 && r < 14 && batterGate(e, r, dt, target, e.traceX, e.traceZ)) return true;
+      const pace = e.speed * (e.limp ? .47 : 1) * clamp(1.4 * (r - .46), .16, 1);
+      e.listening = 0;
+      return terrorStride(e, dt, target, pace * Math.max(0, Math.cos(e.yaw - target)));
+    }
+    // Stop and search at the source. The head moves before the shoulders.
+    e.trail = Math.min(e.trail, 1.25);
+    e.lookAtYaw = target + Math.sin((1.25 - e.trail) * 5.3) * .94;
+    e.listening = blind ? 1 : 0;
+    return terrorWait(e, dt, target);
+  }
+  e.trail = 0;
+  e.sense = 0;
+  if (blind && !e.intro && d < 9) {
+    e.intro = true;
+    terrorHint("Blind One · stay still or sneak");
+  }
+  e.listening = blind ? 1 : 0;
+  e.loiter = true;
+  e.lookAtYaw = e.yaw + .42 * Math.sin(elapsed * .94 + e.phase);
+  return terrorWait(e, dt, null);
+}
 // Roles keep the normal actor's rig, wounds, parry, melee and path following.
 function terrorAI(e, d, dt) {
   if (e.type >= 3 || !g.field.terror) return false;
   const kind = e.terror;
   e.pound = 0;
+  e.loiter = false;
+  e.lookAtYaw = null;
   if (e.nestKey) g.field.terror.nests[e.nestKey] = e.hp;
   if (e.persistentHunter) g.field.terror.hunter = e.hp;
   const dir = Math.atan2(g.x - e.x, g.z - e.z);
@@ -16775,7 +16945,7 @@ function terrorAI(e, d, dt) {
     }
     return terrorWait(e, dt, dir);
   }
-  if (e.stagger || e.fuse || e.windup || e.charge) return false;
+  if (e.stagger || e.fuse || e.gather || e.windup || e.charge || (e.swing > .14 && !e.battering)) return false;
   if (e.call && (g.hiding || g.decoy)) stopBorrowed(e);
   if (g.hiding || g.decoy || liveFuel.length) {
     if (g.hiding || (g.decoy && lure(e, d)) || (liveFuel.length && drawToAlarm(e, d))) {
@@ -16785,19 +16955,9 @@ function terrorAI(e, d, dt) {
   }
   const slow = survivalPace();
   const alert = director.heard > 0 && d < director.radius;
-  // A walker only follows a trace it saw or heard. Lures, hiding and wounds take precedence.
-  if (slow && !e.lost && !e.call && !(e.windowTime > 0) && !e.leap && !e.tell && kind !== "buta") {
-    const range = g.sneak ? 3.6 : e.trail > 0 ? 15 : 9 + g.mode;
-    const heard = alert && (director.radius > 8 || d < 5);
-    if (heard || e.wound > 0 || (d < range && terrorClear(e, d))) {
-      e.trail = 2.5;
-    } else if (e.trail > 0 && d < 15) {
-      e.trail = Math.max(0, e.trail - dt);
-    } else if (!defending()) {
-      e.trail = 0;
-      return terrorWait(e, dt, null);
-    }
-  }
+  const tracing = slow && !e.lost && !e.call && !(e.windowTime > 0) && !e.leap && !e.tell &&
+    !(kind === "pemanjat" && g.y >= deckHeight - .15);
+  if (tracing && followTrace(e, d, dir, dt)) return true;
   if (alert || e.wound > 0 || d < 1.46) e.sense = kind === "buta" ? 3.7 : 2.25;
   else e.sense = Math.max(0, (e.sense || 0) - dt);
   if (kind === "buta" && !e.sense && g.runMode !== "horde") {
@@ -16890,7 +17050,7 @@ function terrorAI(e, d, dt) {
       return terrorWait(e, dt, e.locked);
     }
     if (!e.trick && d > 3.3 && d < 8.4 && !e.limp && terrorClear(e, d)) {
-      e.tell = slow ? 1.1 : 0.62;
+      e.tell = e.tellDuration = slow ? 1.1 : 0.62;
       e.trick = slow ? 9 : 5.6;
       e.locked = dir;
       stalkerSound(e, "roar", 0.69, kind === "pemburu" ? 0.64 : 1.32, 0.64);
@@ -16915,6 +17075,11 @@ function terrorTick(dt) {
     (g.fire > 0 && g.slot !== 9 && !isBlade(g.slot) && !equippedMod("silencer") && g.kick > 0);
   t.noise = g.noise;
   t.heard = Math.max(0, t.heard - dt);
+  if (loud || (!t.heard && !g.sneak && pace > 1.3 && pace < 14)) {
+    t.soundX = g.x;
+    t.soundZ = g.z;
+    t.soundFloor = g.y;
+  }
   if (loud) {
     t.heard = 0.95;
     t.radius = 24;
@@ -20771,6 +20936,8 @@ function footfall(e, step) {
     0,
     -1,
   );
+  if (e.badLeg && e.limp > 0 && d < 6 && (step % 2 ? 1 : -1) === e.badLeg)
+    threatClip(e, ["steps", 3.03, .39, .59], volume * .62, 0, .08, -1);
   if (heavy && d < 6 && step % 2 === 0)
     threatClip(e, ["thump", 0, 0.26, 0.68], volume * 0.71, 0, 0.018, -1);
 }
@@ -20882,7 +21049,7 @@ function perfectEvade() {
     if (
       d > (e.type >= 3 ? 2.53 : 1.57) ||
       Math.abs(angleDiff(g.yaw, angle)) > 1.31 ||
-      Math.abs(angleDiff(angle, e.attackAngle)) > 1.19 ||
+      !clawContact(e, d, angle) ||
       wallDist(g.x, g.z, -Math.sin(angle), -Math.cos(angle), d, 0, g.y + 1.13) < d - 0.06
     )
       continue;
@@ -21555,6 +21722,13 @@ function spawn(near = false, type = null) {
     else if (type === null && survivalPace())
       enemy(x, z, r < 0.13 && g.stage >= 1 ? 2 : r > 0.94 && g.stage >= 2 ? 1 : 0);
     else enemy(x, z, type ?? (r < 0.15 && g.stage >= 1 ? 2 : r < 0.39 ? 1 : 0));
+    if (type === null && !near && survivalPace() && !defending()) {
+      // Unalerted passers-by have no reason to face the player at spawn.
+      const passer = enemies[enemies.length - 1];
+      passer.yaw = passer.phase * 2.73;
+      passer.lookAtYaw = passer.yaw;
+      passer.loiter = true;
+    }
     return;
   }
 }
@@ -21762,6 +21936,19 @@ function hurt(n, direction) {
   }
   if (g.hp <= 0 && state === "play") endGame(false);
 }
+// Close attackers keep their feet planted. Let the next shoulder in the
+// crowd wind up as the first attacker recovers, even if the first one missed.
+function crowdedStrike(e) {
+  for (const other of enemies) {
+    if (e === other || other.dead || other.type >= 3 || Math.abs(other.floor - e.floor) > 1.4) continue;
+    if ((other.windup > 0 || other.swing > .27) && delta(other.x, other.z, e) < 3.25) return true;
+  }
+  return false;
+}
+function turnBody(e, dir, dt, rate) {
+  const angle = angleDiff(dir, e.yaw);
+  e.yaw += clamp(angle * Math.min(1, dt * 11), -rate * dt, rate * dt);
+}
 function ai(dt) {
   field();
   const slow = survivalPace();
@@ -21774,6 +21961,11 @@ function ai(dt) {
     let d = Math.max(0.001, delta(e.x, e.z));
     e.stagger = Math.max(0, e.stagger - dt);
     e.flinch = Math.max(0, e.flinch - dt * 4.75);
+    if (e.buckle > 0) e.buckle = Math.max(0, e.buckle - dt);
+    if (e.loiter || e.idleWeight > 0) {
+      e.idleWeight = clamp((e.idleWeight || 0) + dt * (e.loiter ? 2.4 : -5.5), 0, 1);
+    }
+    if (e.cutTime > 0) e.cutTime = Math.max(0, e.cutTime - dt);
     e.limp = Math.max(e.crippled ? 0.58 : 0, e.limp - dt);
     if (e.slam > 0) e.slam = Math.max(0, e.slam - dt);
     if (e.spitting > 0) e.spitting = Math.max(0, e.spitting - dt);
@@ -21798,6 +21990,8 @@ function ai(dt) {
       continue;
     }
 
+    e.wound = Math.max(0, (e.wound || 0) - dt);
+    if (e.hitTrace && !e.wound) e.hitTrace = null;
     if (g.cover > 0 && escort && e.type < 3 && delta(e.x, e.z, escort) < 6) {
       terrorWait(e, dt, null);
       continue;
@@ -21823,14 +22017,18 @@ function ai(dt) {
       if (best !== index)
         dir = Math.atan2(((best % N) - 125) * 2 - e.x, (Math.floor(best / N) - 125) * 2 - e.z);
     }
-    e.wound = Math.max(0, (e.wound || 0) - dt);
     const distracted = drawToAlarm(e, d) || lure(e, d) || loseTrail(e, d);
     if (distracted) {
-      dir = distracted.dir;
-      e.windup = 0;
+      dir = e.lookAtYaw = distracted.dir;
+      e.trail = 0;
+      interruptClaw(e);
     }
     e.atk -= dt;
     e.swing = Math.max(0, e.swing - dt);
+    if (distracted && e.gather) {
+      e.gather = 0;
+      e.special = 2.5;
+    }
     if (!distracted && e.look >= 6 && !boss) {
       specialAI(e, d, dir, clear, dt);
       if (state !== "play") return;
@@ -21842,7 +22040,16 @@ function ai(dt) {
       if (e.dead) continue;
       if (state !== "play") return;
     }
-    if (e.charge <= 0 && e.warning <= 0) e.yaw += angleDiff(dir, e.yaw) * Math.min(1, dt * 12);
+    const committed = !boss && !distracted && (e.windup > 0 || e.swing > .14);
+    if (e.gather > 0) {
+      e.lookAtYaw = e.acidYaw;
+      turnBody(e, e.acidYaw, dt, 4);
+    } else if (committed) {
+      e.lookAtYaw = e.attackAngle ?? e.yaw;
+      turnBody(e, e.lookAtYaw, dt, 3);
+    } else if (e.charge <= 0 && e.warning <= 0 && !e.stagger) {
+      turnBody(e, dir, dt, boss ? 7 : e.type === 1 ? 5.3 : e.type === 2 ? 2.7 : 3.9);
+    }
     if (e.charge > 0) {
       dir = e.yaw;
       e.charge = Math.max(0, e.charge - dt);
@@ -21852,20 +22059,17 @@ function ai(dt) {
     let reach = boss ? (e.type === 4 ? 1.8 : 2.48) : 1.44;
     // Normal claws give a short audio and animation cue before damage.
     if (e.windup > 0) {
-      if (g.hiding || e.stagger > 0.05 || e.warning > 0) e.windup = 0;
+      if (g.hiding || e.stagger > 0 || e.warning > 0) interruptClaw(e);
       else {
         e.windup = Math.max(0, e.windup - dt);
         if (e.windup <= 0) {
-          if (
-            clear &&
-            d < reach + 0.22 &&
-            Math.abs(angleDiff(dir, e.attackAngle)) < 1.19 &&
-            !parry(e, dir)
-          ) {
-            hurt([13, 10, 21, 28, 18, 30][e.type], dir);
-          } else if (!e.dead && !e.stagger) play("blade", 0.18, 0.83, false, 0, Math.sin(g.yaw - dir));
+          const contact = clear && clawContact(e, d, dir);
+          const blocked = contact && parry(e, dir);
+          if (contact && !blocked) hurt([13, 10, 21, 28, 18, 30][e.type], dir);
+          else if (!contact && !e.dead && !e.stagger)
+            play("blade", 0.18, e.type === 2 ? .68 : .92, false, 0, Math.sin(g.yaw - dir));
           e.atk = boss ? 1.13 : slow ? 1.48 : 0.9;
-          e.swing = 0.39;
+          if (!blocked) e.swing = 0.39;
           if (state !== "play") return;
           if (e.dead) continue;
         }
@@ -21875,9 +22079,11 @@ function ai(dt) {
       !distracted &&
       d < reach &&
       clear &&
-      e.atk <= 0 &&
+      e.atk <= 0 && !e.gather &&
       e.warning <= 0 &&
-      e.stagger < 0.05
+      e.stagger <= 0 &&
+      (boss || (Math.abs(angleDiff(dir, e.yaw)) < .37 &&
+        (!slow || !crowdedStrike(e))))
     ) {
       if (e.charge > 0) {
         hurt(28, dir);
@@ -21889,6 +22095,9 @@ function ai(dt) {
           ? [0.62, 0.49, 0.78][e.type] * (g.runMode === "story" ? difficulties[g.mode].tell : 1)
           : e.type === 1 ? 0.255 : e.type === 2 || boss ? 0.43 : 0.34;
         e.attackAngle = dir;
+        // Fix the step length when winding up. Backing away cannot pull the
+        // attacker along, even during a long Easy-mode telegraph.
+        e.stepLeft = clamp(d - 1.11, 0, slow ? .25 : .33);
         if (!g.scratch || elapsed > g.scratch) {
           g.scratch = elapsed + 0.21;
           enemyVoice(e, true);
@@ -21900,7 +22109,7 @@ function ai(dt) {
         ? 0
         : e.charge > 0
           ? 14
-          : e.warning > 0 || e.stagger > 0 || d < reach * 0.74
+          : e.gather > 0 || e.warning > 0 || e.stagger > 0 || (!distracted && d < reach * 0.74)
             ? 0
             : e.speed;
     if (!slow && !distracted && g.mode && e.type === 1 && clear && d > 3.5 && d < 11 && !e.stagger) {
@@ -21917,9 +22126,18 @@ function ai(dt) {
       if (!distracted && !e.limp) speed *= 1.52;
     }
     if (e.limp > 0) speed *= 0.47;
-    if (slow && !boss && (e.windup > 0 || e.swing > 0)) speed *= 0.18;
-    else if (e.windup > 0 && e.windup < e.windTime * 0.32 && clear && d > 0.94)
-      speed = Math.max(speed, Math.min(3.4, (d - 0.91) * 12));
+    if (!boss) {
+      if (e.windup || e.swing > .14) dir = e.attackAngle ?? e.yaw;
+      if (e.windup && clear && !e.stagger) {
+        const forward = dx * Math.sin(dir) + dz * Math.cos(dir);
+        const progress = 1 - e.windup / e.windTime;
+        const thrust = clamp((forward - 1.08) * 9, 0, slow ? 1.6 : 2.4) * smooth01((progress - .4) / .4);
+        speed = Math.min(thrust, (e.stepLeft || 0) / dt);
+        e.stepLeft = Math.max(0, (e.stepLeft || 0) - speed * dt);
+      } else if (e.swing > 0) speed *= smooth01(1 - e.swing / .25);
+      else speed *= Math.max(0, Math.cos(angleDiff(dir, e.yaw)));
+    } else if (e.windup > 0 && e.windup < e.windTime * .32 && clear && d > .94)
+      speed = Math.max(speed, Math.min(3.4, (d - .91) * 12));
     if (!slow && clear && !distracted && g.mode) dir = flankAngle(e, dir, d);
     let vx = Math.sin(dir) * speed,
       vz = Math.cos(dir) * speed;
@@ -22125,7 +22343,13 @@ function strike(
     stopBorrowed(e);
     note("Voice cut off · pack diverted", 1.5);
   }
+  if (e.gather > 0) {
+    e.gather = 0;
+    e.special = 2.5;
+    if (power * (head ? 2.5 : 1) < e.hp) note("Spit interrupted", .85);
+  }
   e.wound = 1.8;
+  if (e.type < 3) e.hitTrace = { x: originX, z: originZ };
   e.hp -= power * (head ? 2.5 : 1);
   g.hit = 0.15;
   g.critical = head;
@@ -22137,7 +22361,13 @@ function strike(
     if (head || e.hp <= 0) play("steps", 0.34, 0.67 + rnd() * 0.11, false, 1.03, pan, 0.32);
   }
   if (e.hp <= 0 && e.type >= 2) play(e.type >= 3 ? "titan" : "stalker", 0.65, 0.84);
-  if (e.type < 3) e.stagger = e.type === 2 ? 0.06 : 0.125;
+  if (e.type < 3) {
+    const interrupts = head || !e.armor && (e.type !== 2 || power >= 45 || y < .87);
+    if (!e.windup || interrupts) {
+      e.stagger = Math.max(e.stagger, e.type === 2 ? .06 : .125);
+      interruptClaw(e);
+    }
+  }
   wound(e, power, head, source, y, side, originX, originZ);
   if (!e.crippled && e.hp > 0 && e.type < 3 && !head && y < 0.72 && power >= 24) {
     e.speed *= 0.32;
@@ -22341,6 +22571,24 @@ function dash() {
   g.stamina -= 24;
   g.safe = Math.max(0.35, g.safe);
 }
+// Resolve the inward part of a walking step against living shoulders. Tangential
+// movement, retreat, dodges, slides and passage past a staggered enemy stay free.
+function walkStep(dx, dz) {
+  if (!g.dash && !g.slide && !g.air) for (const e of enemies) {
+    if (e.dead || e.sleep || e.stagger || e.ascent || Math.abs(g.y - e.floor) > 1.25) continue;
+    const x = g.x - e.x, z = g.z - e.z;
+    const along = x * dx + z * dz;
+    if (along >= 0) continue;
+    const radius = e.type >= 3 ? 1.02 : e.type === 2 ? .79 : .68;
+    const d2 = x*x + z*z;
+    if (d2 + 2 * along + dx*dx + dz*dz >= radius*radius) continue;
+    const d = Math.max(.001, Math.sqrt(d2));
+    const remove = Math.min(0, along/d + Math.max(0,d-radius));
+    dx -= remove * x/d;
+    dz -= remove * z/d;
+  }
+  move(g, dx, dz, .36);
+}
 function player(dt) {
   for (let k of [
     "hideLock",
@@ -22430,9 +22678,10 @@ function player(dt) {
   if (len > 0.05) {
     let c = Math.cos(g.yaw),
       s = Math.sin(g.yaw);
-    move(g, (x * c + z * s) * dt * speed, (z * c - x * s) * dt * speed, 0.36);
+    const beforeX = g.x, beforeZ = g.z;
+    walkStep((x * c + z * s) * dt * speed, (z * c - x * s) * dt * speed);
     let foot = Math.floor(g.bob / 4);
-    g.bob += dt * speed * 2.19;
+    g.bob += delta(beforeX, beforeZ) * 2.19;
     if (!g.air && Math.floor(g.bob / 4) !== foot) {
       if (!g.sneak) {
         wake(g.x, g.z, g.y, fast ? 0.61 : 0.38);
@@ -22780,7 +23029,11 @@ function hud() {
   $("aim").classList.toggle("parry", !!g.guard);
   $("aim").classList.toggle(
     "danger",
-    enemies.some((e) => !e.dead && e.windup > 0 && (blade||e.windup<=.145) && Math.abs(angleDiff(g.yaw, e.yaw)) < 1.31),
+    enemies.some((e) => {
+      if (e.dead || !e.windup || (!blade && e.windup > .145)) return false;
+      const dir = Math.atan2(g.x - e.x, g.z - e.z);
+      return Math.abs(angleDiff(g.yaw, dir)) < 1.31 && clawContact(e, delta(e.x, e.z), dir);
+    }),
   );
   $("noise").style.width = (g.quiet ? 0 : g.noise) + "%";
   setText("bait", g.decoyCD ? Math.ceil(g.decoyCD) + " s" : controller.used ? "→ Lure" : mobile ? "Lure" : "T · Lure");

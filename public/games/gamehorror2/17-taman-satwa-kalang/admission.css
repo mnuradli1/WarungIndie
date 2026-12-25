@@ -1521,3 +1521,16 @@ body.monitor #hud #rack17 button:not(#pause) {
 @media (orientation: landscape) and (max-height: 540px) {
   #hud #note.dialHint { top: 28%; }
 }
+
+/* Leave the claws and eyes visible during the last beat before contact. */
+#hud #hint.counter17:not(:empty):not(.trialPrompt) {
+  top: 68%; color: #ffe6b3;
+  border-bottom: 2px solid #d87245;
+  letter-spacing: 1.2px;
+}
+@media (pointer: coarse) {
+  #hud #hint.counter17:not(:empty):not(.trialPrompt) { top: 39%; }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  #hud #hint.counter17:not(:empty):not(.trialPrompt) { top: 55.5%; }
+}

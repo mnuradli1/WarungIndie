@@ -84,6 +84,22 @@ function copyWithBridge(srcPath, destPath) {
   fs.writeFileSync(destPath, html, 'utf8');
 }
 
+function copyFileSafe(srcPath, destPath) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      fs.copyFileSync(srcPath, destPath);
+      return;
+    } catch (err) {
+      try {
+        fs.writeFileSync(destPath, fs.readFileSync(srcPath));
+        return;
+      } catch (writeErr) {
+        if (attempt === 2) throw writeErr;
+      }
+    }
+  }
+}
+
 function copyRecursive(src, dest, depth = 0, skipDirs = []) {
   const entries = fs.readdirSync(src, { withFileTypes: true });
   for (const entry of entries) {
@@ -97,7 +113,7 @@ function copyRecursive(src, dest, depth = 0, skipDirs = []) {
     } else if (depth === 1 && entry.name === 'index.html') {
       copyWithBridge(srcPath, destPath);
     } else {
-      fs.copyFileSync(srcPath, destPath);
+      copyFileSafe(srcPath, destPath);
     }
   }
 }

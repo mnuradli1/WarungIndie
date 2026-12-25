@@ -27,7 +27,7 @@ function animalCoat(id) {
     : [2, 12, 17].includes(id)
       ? "hide"
       : "fur";
-  const motif = [0, 6, 7, 8].includes(id) ? id : style;
+  const motif = [0, 6, 7, 8,12].includes(id) ? id : style;
   if (coatBank.has(motif)) return coatBank.get(motif);
   let seed = 271;
   const rand = () =>
@@ -68,6 +68,30 @@ function animalCoat(id) {
         c.arc(x - 0.4, y - 0.4, r * 0.87, 0, 2 * pi);
         c.fill();
       }
+    }
+    if (style==="hide" || style==="scales") {
+      // Irregular pigment under the top layer, then fine fissures and pores.
+      c.save();
+      c.globalCompositeOperation="multiply";
+      const amphibian=id===12;
+      for(let i=0;i<132;i++){
+        const x=rand()*256,y=rand()*256,r=2+rand()**3*(amphibian?17:12);
+        c.fillStyle=amphibian?"#293c2a9b":"#57342d44";
+        c.beginPath();
+        for(let k=0;k<11;k++){
+          const rad=r*(.54+.62*rand());
+          c.lineTo(x+Math.cos(k*.571)*rad,y+Math.sin(k*.571)*rad*.72);
+        }
+        c.fill();
+      }
+      for(let i=0;i<30;i++){
+        let x=rand()*256,y=rand()*256;
+        c.strokeStyle=amphibian?"#48191272":"#321e1558";c.lineWidth=.7;
+        c.beginPath();c.moveTo(x,y);
+        for(let j=0;j<9;j++){x+=rand()*8-4;y+=rand()*6;c.lineTo(x,y);}
+        c.stroke();
+      }
+      c.restore();
     }
     for (let i = 0; i < 8000; i++) {
       const x = rand() * 256,
@@ -145,14 +169,15 @@ function organism(b) {
   const skin = surface(
     [
       0xaa4b23, 0x241729, 0x605962, 0x3a5645, 0, 0x503128, 0x7d5442, 0x51653c,
-      0xba8537, 0, 0xc7bcbc, 0, 0x628141, 0x543465, 0x474046, 0x375e71, 0,
+      0xba8537, 0, 0xc7bcbc, 0, 0x445939, 0x543465, 0x474046, 0x375e71, 0,
       0x4d2327, 0x543a3d,
     ][id],
   );
   skin.map = skin.bumpMap = animalCoat(id);
   skin.bumpScale = b.wet ? 0.0045 : 0.0021;
   skin.shininess = b.wet ? 62 : 16;
-  if (b.wet) skin.specular.setHex(0x62594b);
+  if (b.wet) skin.specular.setHex(0x423e30);
+  else skin.specular.setHex(0x231e1a);
   const eyes = new T.MeshBasicMaterial({ color: b.color });
   function ell(g, m, x, y, z, w, h, d, tilt = 0) {
     let o = piece(g, m, Math.max(w, h, d) < 0.22 ? clawOrb : orb);
@@ -795,10 +820,9 @@ function organism(b) {
   traits(id, skullRig, torso, skin, eyes, ell, tube, H);
   compact(skullRig);
   compact(torso);
-  shadow(0, 0, 3, 4, root);
-  root.children.at(-1).position.y = 0.157;
+  const contact=shadow(0, 0, 3, 4, root);
   return {
-    root,
+    root,contact,
     skullRig,
     gaze,
     legs,
@@ -822,6 +846,11 @@ function resetPens(retry) {
     visions.remove(impactRig);
     impactRig = null;
   }
+  for(const b of pens.values()){
+    b.patrol=null;
+    b.freeze=0;
+    if(b.rig) b.rig.lastPose=null;
+  }
   if (retry) return;
   completed = 0;
   for (let b of pens.values()) {
@@ -836,6 +865,7 @@ function resetPens(retry) {
 function changePen(next) {
   if (enclosure === next) return;
   if (enclosure) {
+    pens17.leave(enclosure);
     doorway = null;
     grace = Math.max(grace, 4);
     think = 0;
@@ -846,19 +876,7 @@ function changePen(next) {
   warning.visible = false;
   if (!next) return;
   dogTimer = ambush = 0;
-  Object.assign(next, {
-    mob: { x: next.x + 7, z: next.z + (p.z > next.z ? -8 : 8) },
-    stride: 0,
-    feint: null,
-    feintUsed: false,
-    running: false,
-    age: 0,
-    heard: false,
-    freeze: 0,
-    cycle: 0,
-    phase: 0,
-    aim: null,
-  });
+  pens17.enter(next);
   notify(next.done ? "Habitat secured." : next.title + " • " + next.tip, 5);
 }
 function bearing(where) {
@@ -877,12 +895,8 @@ function penUV() {
       left: Math.max(0.35, 4.6 - range),
     };
     b.freeze = 4.8;
-    b.feint = null;
+    pens17.interrupt(b);
     b.feintUsed = true;
-    b.phase = 0;
-    b.aim = null;
-    b.cycle = b.age + 6;
-    warning.visible = false;
     cue(5, 1.34);
     if (!counterFlash(b.mob))
       notify("Mutant stunned. Find the yellow terminal!", 2);
@@ -895,9 +909,16 @@ function localHunt(dt, dx, dz, sprint, backwards) {
   if (!b || b.done) return;
   b.age += dt;
   b.freeze -= dt;
+  if (b.freeze>0 && (!b.wasFrozen||b.aim||b.feint)) pens17.interrupt(b);
+  if (b.wasFrozen && b.freeze<=0) {
+    b.wasFrozen=false;
+    b.recoil=null;
+    b.restUntil=b.age+.46;
+    pens17.call(b);
+  }
   if (b.age > 1 && b.freeze <= 0 && distance(p, b.mob) < 9 && !b.heard) {
     b.heard = true;
-    ambience.sound("bisik", 0.57, b.mob, 0.86);
+    pens17.call(b);
   }
   const m = b.mob,
     t = b.age,
@@ -915,10 +936,15 @@ function localHunt(dt, dx, dz, sprint, backwards) {
     }
     push.left -= travel;
   }
-  if (t < 1 || b.freeze > 0) return;
+  b.running=false;
+  if (t < 1 || b.freeze > 0 || t<b.restUntil) return;
+  const bait=pens17.decoy(b,d);
+  b.stopped=moving?0:b.stopped+dt;
+  const watched=facing(m);
+
 
   if (
-    !b.feintUsed &&
+    !bait && !b.feintUsed && !b.aim &&
     [3, 10, 18].includes(b.id) &&
     !sprint &&
     t > 1.36 &&
@@ -943,25 +969,39 @@ function localHunt(dt, dx, dz, sprint, backwards) {
   let speed = 3.38,
     goal = p;
   // Each telegraphed lunge commits to its target even if the player dodges.
-  function strike(gap, delay, velocity, predict = 0) {
-    if (t >= b.cycle) {
-      b.aim = { x: p.x + (dx * predict) / dt, z: p.z + (dz * predict) / dt };
+  function strike(gap, delay, velocity, predict = 0, trigger=true) {
+    if (!b.aim && trigger && t>=b.cycle) {
+      const lead=predict/Math.max(dt,.001);
+      b.aim = {
+        x:T.MathUtils.clamp(p.x+dx*lead,b.x-9.7,b.x+9.7),
+        z:T.MathUtils.clamp(p.z+dz*lead,b.z-14.5,b.z+14.5),
+      };
+      b.windup=delay;
+      b.rushTime=Math.min(1.46,distance(m,b.aim)/(velocity*duty17.pen)+.1);
       b.cycle = t + gap;
       b.phase = t + delay;
-      cue(3, 1.17);
+      ambience.sound(b.id===7||b.id===1?"rattle":b.wet?"mist":"sniff",.76,m,b.id===2?.61:1.14);
     }
     if (!b.aim) return;
     goal = b.aim;
     if (t < b.phase) {
       warning.position.set(goal.x, 0.171, goal.z);
       warning.visible = true;
+      warning.scale.setScalar(1 + (reduce?0:.42*(b.phase-t)/b.windup));
+      warning.material.opacity = .94 - .46*(b.phase-t)/b.windup;
       speed = 0;
     } else {
       speed = velocity;
-      if (distance(m, goal) < 0.38 || t > b.phase + 1.31) b.aim = null;
+      if(t-dt<b.phase) {
+        ambience.sound(b.wet?"mist":"stalk",.62,m,b.id===2?.72:1.17);
+        if(b.wet)ecosystem.ripple(m.x,m.z,2);
+      }
     }
   }
-  switch (b.id) {
+  if (bait) {
+    goal=bait;
+    speed=distance(m,bait)<.59?0:b.id===10?4.8:3.8;
+  } else switch (b.id) {
     case 0:
       strike(4.4, 0.88, 13);
       break;
@@ -975,24 +1015,30 @@ function localHunt(dt, dx, dz, sprint, backwards) {
       strike(5.6, 1.66, 18);
       break;
     case 3:
-      speed = moving ? 2.1 : 7.1;
+      speed = moving ? 2.1 : 3.5;
+      strike(3,.53,10.5,0,b.stopped>.26&&d<9);
       break;
     case 5:
-      speed = moving ? 2 : 9.6;
+      speed = moving ? 2 : 4.1;
+      strike(3.2,.59,12,0,b.stopped>.26&&d<12);
       break;
     case 6:
-      speed = facing(m) > 0.42 ? 7.3 : 0.92;
+      speed = watched > .42 ? 7.3 : .92;
       break;
     case 7:
       goal = { x: p.x + Math.sin(t * 4) * Math.min(d * 0.42, 3), z: p.z };
-      speed = d < 4.7 ? 7.2 : 3.32;
+      speed = 3.32;
+      strike(2.7,.51,10.8,0,d<5.5);
       break;
     case 8:
       speed =
         Math.min(Math.abs(p.x - m.x), Math.abs(p.z - m.z)) < 2.1 ? 7.81 : 1.89;
       break;
     case 10:
-      speed = sprint ? 10.4 : 1.7;
+      if(sprint && moving)b.alertAt=t+1.4;
+      speed = b.alertAt>t ? 9.8 : moving ? 1.7 : .39;
+      if(!b.wasAlert&&b.alertAt>t)pens17.call(b);
+      b.wasAlert=b.alertAt>t;
       break;
     case 12:
       strike(3.83, 0.73, 10, 0.58);
@@ -1005,7 +1051,11 @@ function localHunt(dt, dx, dz, sprint, backwards) {
       speed = 7.31;
       break;
     case 14:
-      goal = { x: p.x + (dx * 0.84) / dt, z: p.z + (dz * 0.84) / dt };
+      // Commit briefly to an interception instead of mirroring every reversal.
+      if(!b.evade||t>=b.evade.until) b.evade={
+        x:p.x+dx*.78/Math.max(dt,.001),z:p.z+dz*.78/Math.max(dt,.001),until:t+.56
+      };
+      goal=b.evade;
       speed = 4.95;
       break;
     case 15:
@@ -1016,15 +1066,16 @@ function localHunt(dt, dx, dz, sprint, backwards) {
       speed = 9.2;
       break;
     case 17:
-      speed = facing(m) > 0.72 ? 0 : 6.6;
+      speed = watched > .72 && Math.abs(pitch)<.79 ? 0 : 6.6;
       break;
     case 18:
-      speed = backwards ? 11.5 : 3.03;
+      speed = 3.03;
+      strike(3.25,.55,13,0,backwards && moving && d<14);
       break;
   }
   // Keep ground animals on the outside of the steel terminal.
   // Choose a tangent when a straight charge would cross its footprint.
-  if (![1, 13].includes(b.id)) {
+  if (!b.aim && ![1, 13].includes(b.id)) {
     const vx = m.x - b.x,
       vz = m.z - b.z,
       r = Math.hypot(vx, vz);
@@ -1047,19 +1098,15 @@ function localHunt(dt, dx, dz, sprint, backwards) {
     }
   }
   speed *= duty17.pen;
-  if (
-    flareActive() &&
-    distance(flare, b) < 14 &&
-    !b.aim &&
-    ![1, 13].includes(b.id)
-  )
-    goal = flare;
   const k = Math.min(1, (speed * dt) / Math.max(0.01, distance(m, goal)));
   const oldX = m.x,
     oldZ = m.z;
   m.x = T.MathUtils.clamp(m.x + (goal.x - m.x) * k, b.x - 9.7, b.x + 9.7);
   m.z = T.MathUtils.clamp(m.z + (goal.z - m.z) * k, b.z - 14.5, b.z + 14.5);
+  const launched=b.aim && t>=b.phase;
+  let stopped=false;
   if (![1, 13].includes(b.id) && distance(m, b) < 1.42) {
+    stopped=true;
     const angle = Math.atan2(m.x - b.x, m.z - b.z);
     m.x = b.x + 1.42 * Math.sin(angle);
     m.z = b.z + 1.42 * Math.cos(angle);
@@ -1067,11 +1114,17 @@ function localHunt(dt, dx, dz, sprint, backwards) {
   let travel = Math.hypot(m.x - oldX, m.z - oldZ);
   b.running = travel > 0.0001;
   if (b.running) b.motionAngle = Math.atan2(m.x - oldX, m.z - oldZ);
-  b.stride += travel * (b.id === 17 ? 4.6 : b.id === 2 ? 1.52 : 2.7);
-  if (distance(p, m) < 1.42) {
+  b.stride += travel*pens17.strideFor(b);
+  // Test the whole travelled segment, including a full frame of a Hard charge.
+  const sx=m.x-oldX,sz=m.z-oldZ;
+  const u=T.MathUtils.clamp(((p.x-oldX)*sx+(p.z-oldZ)*sz)/(travel*travel||1),0,1);
+  const hit=Math.hypot(p.x-oldX-u*sx,p.z-oldZ-u*sz)<1.42;
+  if(launched && (stopped||k===1||t-b.phase>=b.rushTime))pens17.finish(b);
+  if (hit) {
     if (run.difficulty==="easy" && (time<hurtUntil || run.bag.hp>54)) {
       hurt(90,b.title+" struck you");
       b.freeze=3.6;
+      pens17.interrupt(b);
       b.recoil={angle:Math.atan2(m.x-p.x,m.z-p.z),left:3.4};
       cool=0;
       return;
@@ -1108,38 +1161,36 @@ function drawPens(t, menu) {
       ? b.mob
       : b.done
         ? (b.rest ?? { x: b.x + 4, z: b.z - 3 })
-        : {
-            x: b.x + 4 + Math.sin(t * 0.4) * 2,
-            z: b.z - 3 + Math.cos(t * 0.4) * 3,
-          };
+        : pens17.sample(b);
+    const patrol=!on&&!b.done;
+    const stunned=!b.done&&(on?b.freeze>0:m.freeze>0);
+    const rest=on && b.restUntil>b.age ? Math.min(1,(b.restUntil-b.age)*1.9):0;
     // A dormant animal ducks away instead of letting its head fill the camera.
     r.root.visible = !(
-      (b.done || b.freeze > 0) &&
+      (b.done || stunned) &&
       distance(m, cam.position) < 1.36
     );
     r.root.position.set(m.x, 0.036, m.z);
-    if (b.id === 5 && on && b.running && b.freeze <= 0)
-      r.root.position.y += Math.abs(Math.sin(t * 6)) * 0.39;
+    if (b.id===5 && on && b.aim && b.age>b.phase)
+      r.root.position.y+=Math.max(0,Math.sin(Math.PI*(b.age-b.phase)/b.rushTime))*.72;
     // Turn into the committed strike. A successful sidestep no longer causes
     // the entire animal to turn around while its feet slide backwards.
-    const focus = on && b.aim ? b.aim : cam.position;
-    const heading =
-      on && b.running && !b.aim && b.motionAngle != null
-        ? b.motionAngle
-        : Math.atan2(focus.x - m.x, focus.z - m.z);
+    const focus = on && b.aim ? b.aim : on && b.distracted ? b.lure : p;
+    const heading = patrol ? m.heading :
+      on && !b.aim && (b.running||rest) && b.motionAngle!=null ?
+        b.motionAngle : Math.atan2(focus.x-m.x,focus.z-m.z);
     const delta = Math.min(0.1, Math.max(0, t - (r.lastPose ?? t)));
     let gap = heading - r.root.rotation.y;
     gap = Math.atan2(Math.sin(gap), Math.cos(gap));
-    if (r.lastPose == null || t - r.lastPose > 0.18 || !on)
+    if (r.lastPose == null || t - r.lastPose > 0.35)
       r.root.rotation.y = heading;
-    else if (b.freeze <= 0)
+    else if (!stunned && !b.done)
       r.root.rotation.y += gap * (1 - Math.exp(-delta * (b.aim ? 17 : 10)));
-    const stunned = on && b.freeze > 0;
     const feigning = on && b.feint && !b.feint.rise;
-    const gait = on && b.running && !stunned;
+    const gait = (patrol || on && b.running) && !stunned;
     const windup = on && b.aim && b.age < b.phase;
     const reach = on && !stunned ? Math.max(0, 1 - distance(p, m) / 7) : 0;
-    const pace = gait ? b.stride : t * 1.4,
+    const pace = gait ? (patrol ? m.stride : b.stride) : t * 1.4,
       breath = Math.sin(t * 2.4 + b.id);
     r.lastPose = t;
     r.pose +=
@@ -1165,16 +1216,20 @@ function drawPens(t, menu) {
       );
     const collapse = on && b.feint ? slump : 0;
     r.root.position.y -= r.growth.position.y * 0.38 * collapse;
-    r.root.rotation.z += 0.51 * collapse;
+
     r.torso.scale.y =
       1 + 0.014 * breath - 0.06 * slump - 0.09 * brace + 0.045 * lunge;
-    r.torso.rotation.x = 0.072 * brace - 0.076 * lunge;
+    r.torso.rotation.x = 0.072 * brace - 0.076 * lunge + .092*rest;
     r.root.position.y += gait
       ? 0.048 * Math.abs(Math.sin(pace))
       : 0.009 * breath;
-    r.root.rotation.z = gait
+    r.root.rotation.z = .51*collapse+(gait
       ? 0.042 * Math.sin(pace) + 0.081 * Math.sin(gap)
-      : 0.012 * breath;
+      : 0.012 * breath);
+    r.root.position.y-=.105*rest+.086*brace;
+    const prey=Math.atan2(focus.x-m.x,focus.z-m.z)-r.root.rotation.y;
+    const gaze=on && !stunned && !feigning && !b.aim ?
+      T.MathUtils.clamp(Math.atan2(Math.sin(prey),Math.cos(prey)),-.52,.52)*(1-rest):0;
     const retract = Math.min(
       0.76,
       Math.max(0, r.Z + 1.75 - distance(m, cam.position)),
@@ -1187,12 +1242,12 @@ function drawPens(t, menu) {
     r.skullRig.rotation.z =
       collapse * 0.61 + slump * 0.61 + Math.sin(t * 1.8) * 0.095;
     r.skullRig.rotation.y =
-      arch +
+      arch + gaze +
       (gait ? 0.19 * Math.sin(gap) : 0) +
       0.11 * Math.sin(t * 1.57) * (1 - reach);
     r.skullRig.rotation.x =
       Math.atan2(r.H - 1.54, Math.max(1, distance(cam.position, m))) * 0.75 +
-      slump * 0.33 -
+      slump * 0.33 + rest*.29 -
       (windup ? 0.22 : 0);
     // Brief, offset nictitation. The eye shine is still visible during a tell.
     const blink =
@@ -1208,7 +1263,7 @@ function drawPens(t, menu) {
       0.031 * Math.sin(t * 5.7 + b.id) * reach +
       0.05 * breath +
       reach * 0.57 +
-      (windup ? 0.32 + 0.18 * brace : -0.19 * lunge);
+      (windup ? 0.32 + 0.18 * brace : -0.19 * lunge) + .16*rest;
     r.eyes.color
       .setHex(b.color)
       .multiplyScalar(
@@ -1233,14 +1288,16 @@ function drawPens(t, menu) {
             ? 0.63
             : 0);
 
-      const lift = gait ? Math.max(0, Math.cos(phase)) : 0;
+      const jump=on && (b.id===5||b.id===12) && b.aim && b.age>=b.phase
+        ? Math.max(0,Math.sin(Math.PI*(b.age-b.phase)/b.rushTime)):0;
+      const lift = gait ? Math.max(0, Math.cos(phase))*(1-jump) : 0;
       const fold =
         (b.id === 17 ? 0.19 : 0.6) * lift + 0.31 * slump + 0.19 * brace;
       const fore = leg.position.z > 0;
       const lower = leg.children[leg.userData.lowerIndex];
       if (lower) lower.rotation.x = (fore ? 1 : -1) * fold;
       leg.rotation.x =
-        Math.sin(phase) * (gait ? 0.43 : 0.022) - (fore ? 1 : -1) * fold * 0.34;
+        Math.sin(phase) * (gait ? 0.43*(1-jump) : 0.022) - (fore ? 1 : -1) * (fold*.34+jump*.82);
       const height = r.growth.position.y;
       const plant =
         gait && b.id !== 17 ? 0.086 * height * Math.sin(phase) ** 2 : 0;
@@ -1258,12 +1315,13 @@ function drawPens(t, menu) {
           (Math.sin(t * (b.id === 15 ? 3 : 9)) * 0.5 * (1 - slump) -
             0.5 * slump)),
     );
-    if (b.id === 3 && on && distance(m, p) > 4) r.root.position.y = -0.36;
+    if (b.id === 3 && on && !stunned)
+      r.root.position.y -= .39*T.MathUtils.smoothstep(distance(m,p),3,6)*(1-brace);
     if (b.id === 1 && on && b.aim)
       r.root.position.y += Math.min(1, Math.max(-0.5, b.phase - b.age));
-    if (b.id === 12 && on && b.aim)
-      r.root.position.y +=
-        Math.max(0, Math.sin(((b.age - b.phase) * pi) / 0.86)) * 1.5;
+    if (b.id === 12 && on && b.aim && b.age>b.phase)
+      r.root.position.y+=Math.max(0,Math.sin(((b.age-b.phase)*pi)/b.rushTime))*1.5;
+    seatShadow17(r.contact,r.root,.157);
   }
 }
 

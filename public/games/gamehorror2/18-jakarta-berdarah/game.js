@@ -319,6 +319,13 @@ function spawn(near = false, type = null) {
     else if (type === null && survivalPace())
       enemy(x, z, r < 0.13 && g.stage >= 1 ? 2 : r > 0.94 && g.stage >= 2 ? 1 : 0);
     else enemy(x, z, type ?? (r < 0.15 && g.stage >= 1 ? 2 : r < 0.39 ? 1 : 0));
+    if (type === null && !near && survivalPace() && !defending()) {
+      // Unalerted passers-by have no reason to face the player at spawn.
+      const passer = enemies[enemies.length - 1];
+      passer.yaw = passer.phase * 2.73;
+      passer.lookAtYaw = passer.yaw;
+      passer.loiter = true;
+    }
     return;
   }
 }
@@ -526,6 +533,19 @@ function hurt(n, direction) {
   }
   if (g.hp <= 0 && state === "play") endGame(false);
 }
+// Close attackers keep their feet planted. Let the next shoulder in the
+// crowd wind up as the first attacker recovers, even if the first one missed.
+function crowdedStrike(e) {
+  for (const other of enemies) {
+    if (e === other || other.dead || other.type >= 3 || Math.abs(other.floor - e.floor) > 1.4) continue;
+    if ((other.windup > 0 || other.swing > .27) && delta(other.x, other.z, e) < 3.25) return true;
+  }
+  return false;
+}
+function turnBody(e, dir, dt, rate) {
+  const angle = angleDiff(dir, e.yaw);
+  e.yaw += clamp(angle * Math.min(1, dt * 11), -rate * dt, rate * dt);
+}
 function ai(dt) {
   field();
   const slow = survivalPace();
@@ -538,6 +558,11 @@ function ai(dt) {
     let d = Math.max(0.001, delta(e.x, e.z));
     e.stagger = Math.max(0, e.stagger - dt);
     e.flinch = Math.max(0, e.flinch - dt * 4.75);
+    if (e.buckle > 0) e.buckle = Math.max(0, e.buckle - dt);
+    if (e.loiter || e.idleWeight > 0) {
+      e.idleWeight = clamp((e.idleWeight || 0) + dt * (e.loiter ? 2.4 : -5.5), 0, 1);
+    }
+    if (e.cutTime > 0) e.cutTime = Math.max(0, e.cutTime - dt);
     e.limp = Math.max(e.crippled ? 0.58 : 0, e.limp - dt);
     if (e.slam > 0) e.slam = Math.max(0, e.slam - dt);
     if (e.spitting > 0) e.spitting = Math.max(0, e.spitting - dt);
@@ -562,6 +587,8 @@ function ai(dt) {
       continue;
     }
 
+    e.wound = Math.max(0, (e.wound || 0) - dt);
+    if (e.hitTrace && !e.wound) e.hitTrace = null;
     if (g.cover > 0 && escort && e.type < 3 && delta(e.x, e.z, escort) < 6) {
       terrorWait(e, dt, null);
       continue;
@@ -587,14 +614,18 @@ function ai(dt) {
       if (best !== index)
         dir = Math.atan2(((best % N) - 125) * 2 - e.x, (Math.floor(best / N) - 125) * 2 - e.z);
     }
-    e.wound = Math.max(0, (e.wound || 0) - dt);
     const distracted = drawToAlarm(e, d) || lure(e, d) || loseTrail(e, d);
     if (distracted) {
-      dir = distracted.dir;
-      e.windup = 0;
+      dir = e.lookAtYaw = distracted.dir;
+      e.trail = 0;
+      interruptClaw(e);
     }
     e.atk -= dt;
     e.swing = Math.max(0, e.swing - dt);
+    if (distracted && e.gather) {
+      e.gather = 0;
+      e.special = 2.5;
+    }
     if (!distracted && e.look >= 6 && !boss) {
       specialAI(e, d, dir, clear, dt);
       if (state !== "play") return;
@@ -606,7 +637,16 @@ function ai(dt) {
       if (e.dead) continue;
       if (state !== "play") return;
     }
-    if (e.charge <= 0 && e.warning <= 0) e.yaw += angleDiff(dir, e.yaw) * Math.min(1, dt * 12);
+    const committed = !boss && !distracted && (e.windup > 0 || e.swing > .14);
+    if (e.gather > 0) {
+      e.lookAtYaw = e.acidYaw;
+      turnBody(e, e.acidYaw, dt, 4);
+    } else if (committed) {
+      e.lookAtYaw = e.attackAngle ?? e.yaw;
+      turnBody(e, e.lookAtYaw, dt, 3);
+    } else if (e.charge <= 0 && e.warning <= 0 && !e.stagger) {
+      turnBody(e, dir, dt, boss ? 7 : e.type === 1 ? 5.3 : e.type === 2 ? 2.7 : 3.9);
+    }
     if (e.charge > 0) {
       dir = e.yaw;
       e.charge = Math.max(0, e.charge - dt);
@@ -616,20 +656,17 @@ function ai(dt) {
     let reach = boss ? (e.type === 4 ? 1.8 : 2.48) : 1.44;
     // Normal claws give a short audio and animation cue before damage.
     if (e.windup > 0) {
-      if (g.hiding || e.stagger > 0.05 || e.warning > 0) e.windup = 0;
+      if (g.hiding || e.stagger > 0 || e.warning > 0) interruptClaw(e);
       else {
         e.windup = Math.max(0, e.windup - dt);
         if (e.windup <= 0) {
-          if (
-            clear &&
-            d < reach + 0.22 &&
-            Math.abs(angleDiff(dir, e.attackAngle)) < 1.19 &&
-            !parry(e, dir)
-          ) {
-            hurt([13, 10, 21, 28, 18, 30][e.type], dir);
-          } else if (!e.dead && !e.stagger) play("blade", 0.18, 0.83, false, 0, Math.sin(g.yaw - dir));
+          const contact = clear && clawContact(e, d, dir);
+          const blocked = contact && parry(e, dir);
+          if (contact && !blocked) hurt([13, 10, 21, 28, 18, 30][e.type], dir);
+          else if (!contact && !e.dead && !e.stagger)
+            play("blade", 0.18, e.type === 2 ? .68 : .92, false, 0, Math.sin(g.yaw - dir));
           e.atk = boss ? 1.13 : slow ? 1.48 : 0.9;
-          e.swing = 0.39;
+          if (!blocked) e.swing = 0.39;
           if (state !== "play") return;
           if (e.dead) continue;
         }
@@ -639,9 +676,11 @@ function ai(dt) {
       !distracted &&
       d < reach &&
       clear &&
-      e.atk <= 0 &&
+      e.atk <= 0 && !e.gather &&
       e.warning <= 0 &&
-      e.stagger < 0.05
+      e.stagger <= 0 &&
+      (boss || (Math.abs(angleDiff(dir, e.yaw)) < .37 &&
+        (!slow || !crowdedStrike(e))))
     ) {
       if (e.charge > 0) {
         hurt(28, dir);
@@ -653,6 +692,9 @@ function ai(dt) {
           ? [0.62, 0.49, 0.78][e.type] * (g.runMode === "story" ? difficulties[g.mode].tell : 1)
           : e.type === 1 ? 0.255 : e.type === 2 || boss ? 0.43 : 0.34;
         e.attackAngle = dir;
+        // Fix the step length when winding up. Backing away cannot pull the
+        // attacker along, even during a long Easy-mode telegraph.
+        e.stepLeft = clamp(d - 1.11, 0, slow ? .25 : .33);
         if (!g.scratch || elapsed > g.scratch) {
           g.scratch = elapsed + 0.21;
           enemyVoice(e, true);
@@ -664,7 +706,7 @@ function ai(dt) {
         ? 0
         : e.charge > 0
           ? 14
-          : e.warning > 0 || e.stagger > 0 || d < reach * 0.74
+          : e.gather > 0 || e.warning > 0 || e.stagger > 0 || (!distracted && d < reach * 0.74)
             ? 0
             : e.speed;
     if (!slow && !distracted && g.mode && e.type === 1 && clear && d > 3.5 && d < 11 && !e.stagger) {
@@ -681,9 +723,18 @@ function ai(dt) {
       if (!distracted && !e.limp) speed *= 1.52;
     }
     if (e.limp > 0) speed *= 0.47;
-    if (slow && !boss && (e.windup > 0 || e.swing > 0)) speed *= 0.18;
-    else if (e.windup > 0 && e.windup < e.windTime * 0.32 && clear && d > 0.94)
-      speed = Math.max(speed, Math.min(3.4, (d - 0.91) * 12));
+    if (!boss) {
+      if (e.windup || e.swing > .14) dir = e.attackAngle ?? e.yaw;
+      if (e.windup && clear && !e.stagger) {
+        const forward = dx * Math.sin(dir) + dz * Math.cos(dir);
+        const progress = 1 - e.windup / e.windTime;
+        const thrust = clamp((forward - 1.08) * 9, 0, slow ? 1.6 : 2.4) * smooth01((progress - .4) / .4);
+        speed = Math.min(thrust, (e.stepLeft || 0) / dt);
+        e.stepLeft = Math.max(0, (e.stepLeft || 0) - speed * dt);
+      } else if (e.swing > 0) speed *= smooth01(1 - e.swing / .25);
+      else speed *= Math.max(0, Math.cos(angleDiff(dir, e.yaw)));
+    } else if (e.windup > 0 && e.windup < e.windTime * .32 && clear && d > .94)
+      speed = Math.max(speed, Math.min(3.4, (d - .91) * 12));
     if (!slow && clear && !distracted && g.mode) dir = flankAngle(e, dir, d);
     let vx = Math.sin(dir) * speed,
       vz = Math.cos(dir) * speed;
@@ -889,7 +940,13 @@ function strike(
     stopBorrowed(e);
     note("Voice cut off · pack diverted", 1.5);
   }
+  if (e.gather > 0) {
+    e.gather = 0;
+    e.special = 2.5;
+    if (power * (head ? 2.5 : 1) < e.hp) note("Spit interrupted", .85);
+  }
   e.wound = 1.8;
+  if (e.type < 3) e.hitTrace = { x: originX, z: originZ };
   e.hp -= power * (head ? 2.5 : 1);
   g.hit = 0.15;
   g.critical = head;
@@ -901,7 +958,13 @@ function strike(
     if (head || e.hp <= 0) play("steps", 0.34, 0.67 + rnd() * 0.11, false, 1.03, pan, 0.32);
   }
   if (e.hp <= 0 && e.type >= 2) play(e.type >= 3 ? "titan" : "stalker", 0.65, 0.84);
-  if (e.type < 3) e.stagger = e.type === 2 ? 0.06 : 0.125;
+  if (e.type < 3) {
+    const interrupts = head || !e.armor && (e.type !== 2 || power >= 45 || y < .87);
+    if (!e.windup || interrupts) {
+      e.stagger = Math.max(e.stagger, e.type === 2 ? .06 : .125);
+      interruptClaw(e);
+    }
+  }
   wound(e, power, head, source, y, side, originX, originZ);
   if (!e.crippled && e.hp > 0 && e.type < 3 && !head && y < 0.72 && power >= 24) {
     e.speed *= 0.32;
@@ -1105,6 +1168,24 @@ function dash() {
   g.stamina -= 24;
   g.safe = Math.max(0.35, g.safe);
 }
+// Resolve the inward part of a walking step against living shoulders. Tangential
+// movement, retreat, dodges, slides and passage past a staggered enemy stay free.
+function walkStep(dx, dz) {
+  if (!g.dash && !g.slide && !g.air) for (const e of enemies) {
+    if (e.dead || e.sleep || e.stagger || e.ascent || Math.abs(g.y - e.floor) > 1.25) continue;
+    const x = g.x - e.x, z = g.z - e.z;
+    const along = x * dx + z * dz;
+    if (along >= 0) continue;
+    const radius = e.type >= 3 ? 1.02 : e.type === 2 ? .79 : .68;
+    const d2 = x*x + z*z;
+    if (d2 + 2 * along + dx*dx + dz*dz >= radius*radius) continue;
+    const d = Math.max(.001, Math.sqrt(d2));
+    const remove = Math.min(0, along/d + Math.max(0,d-radius));
+    dx -= remove * x/d;
+    dz -= remove * z/d;
+  }
+  move(g, dx, dz, .36);
+}
 function player(dt) {
   for (let k of [
     "hideLock",
@@ -1194,9 +1275,10 @@ function player(dt) {
   if (len > 0.05) {
     let c = Math.cos(g.yaw),
       s = Math.sin(g.yaw);
-    move(g, (x * c + z * s) * dt * speed, (z * c - x * s) * dt * speed, 0.36);
+    const beforeX = g.x, beforeZ = g.z;
+    walkStep((x * c + z * s) * dt * speed, (z * c - x * s) * dt * speed);
     let foot = Math.floor(g.bob / 4);
-    g.bob += dt * speed * 2.19;
+    g.bob += delta(beforeX, beforeZ) * 2.19;
     if (!g.air && Math.floor(g.bob / 4) !== foot) {
       if (!g.sneak) {
         wake(g.x, g.z, g.y, fast ? 0.61 : 0.38);
@@ -1544,7 +1626,11 @@ function hud() {
   $("aim").classList.toggle("parry", !!g.guard);
   $("aim").classList.toggle(
     "danger",
-    enemies.some((e) => !e.dead && e.windup > 0 && (blade||e.windup<=.145) && Math.abs(angleDiff(g.yaw, e.yaw)) < 1.31),
+    enemies.some((e) => {
+      if (e.dead || !e.windup || (!blade && e.windup > .145)) return false;
+      const dir = Math.atan2(g.x - e.x, g.z - e.z);
+      return Math.abs(angleDiff(g.yaw, dir)) < 1.31 && clawContact(e, delta(e.x, e.z), dir);
+    }),
   );
   $("noise").style.width = (g.quiet ? 0 : g.noise) + "%";
   setText("bait", g.decoyCD ? Math.ceil(g.decoyCD) + " s" : controller.used ? "→ Lure" : mobile ? "Lure" : "T · Lure");

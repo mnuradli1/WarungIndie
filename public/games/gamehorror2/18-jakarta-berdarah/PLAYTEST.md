@@ -1,4 +1,18 @@
-# Jakarta Bleeds · 11.0.0 test notes
+# Jakarta Bleeds · 11.1.0 test notes
+
+## Encounter review for 11.1.0
+
+Five passes through the same street encounter in offline Chrome. The tests stage actors at fixed positions, advance the game simulation in 25 ms steps and capture the WebGL scene. The Normal story profile was used. The last run also passed on Full and Lite.
+
+| Pass | Findings |
+| --- | --- |
+| 1 · baseline | A walker facing away travelled 0.90 m in 750 ms. The Blind One turned 1.00 m sideways toward silent movement. The swipe followed a 63° sidestep and dealt 13 damage. Three attackers wound up together. |
+| 2 · perception | Both unintended movements fell to zero. The Blind One still advanced 2.62 m toward the sound. A retreating player was hit and a pursuer stopped short of opening a closed shutter. |
+| 3 · contact | A sidestep avoided the hit and one of three attackers wound up. The shutter opened. Backing up 52 cm during the windup still resulted in a hit. |
+| 4 · footwork | Capping the last step fixed the retreat. A direct hit still dealt 13 damage. A knee hit and a strong hit to a heavy interrupted their attacks. |
+| 5 · interactions | Confirmed body contact, sliding along a shoulder, passing with a dodge, Spitter warning and interruption, fixed acid aim, Stalker movement when unwatched, parrying and reacquisition after a miss. |
+
+Compare the [original encounter](docs/encounters-before.jpg) and [updated encounter](docs/encounters-after.jpg). The top row shows the same sidestep. The bottom row shows a heavy taking a knee hit. The [motion sheet](docs/attack-motion.jpg) shows the walker, runner and heavy at four points in an attack.
 
 ## Results
 
@@ -63,6 +77,9 @@ The signal tests cover the three-tap response, both receiver assignments, replay
 With Chrome installed and `playwright-core` available to Node.js, build both files as described in [README](README.md) and run the tests from this folder.
 
 ```sh
+node tests/encounters.cjs tests/frames
+node tests/encounters.cjs tests/full portable/Jakarta-Berdarah.html
+node tests/encounters.cjs tests/lite portable/Jakarta-Berdarah-Ringan.html
 node tests/instrument.cjs
 node tests/district.cjs
 node tests/receiver.cjs

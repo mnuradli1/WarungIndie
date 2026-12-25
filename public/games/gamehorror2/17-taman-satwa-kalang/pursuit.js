@@ -101,7 +101,10 @@ const senses17 = (() => {
       sight = clear(hunter, p);
       checkAt = time + 0.105;
     }
-    const silent = held || (field17.stance > 0 && !run.bag.lit);
+    // A wall also muffles footsteps. Standing still behind it should not
+    // reveal a moving target just because the player released LISTEN.
+    const ear = (species === 1 ? 1.22 : 1) * (2 + 15 * field17.noise);
+    const silent = held || range > ear || (field17.stance > 0 && !run.bag.lit);
     if (
       sight ||
       !silent ||
@@ -233,7 +236,7 @@ const senses17 = (() => {
   function pose() {
     if (!focus || mode !== "play" || hidden || death || field17.cam >= 0)
       return;
-    if (time > uvLightUntil && cool < 13.6) torch.intensity *= 1 - 0.86 * focus;
+    if (time > uvLightUntil) torch.intensity *= 1 - 0.86 * focus;
     if (instrument.visible && !reduce) {
       instrument.rotation.x -= focus * 0.22;
       instrument.position.y -= 0.041 * focus * instrument.scale.x;

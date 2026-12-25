@@ -242,6 +242,8 @@ function footfall(e, step) {
     0,
     -1,
   );
+  if (e.badLeg && e.limp > 0 && d < 6 && (step % 2 ? 1 : -1) === e.badLeg)
+    threatClip(e, ["steps", 3.03, .39, .59], volume * .62, 0, .08, -1);
   if (heavy && d < 6 && step % 2 === 0)
     threatClip(e, ["thump", 0, 0.26, 0.68], volume * 0.71, 0, 0.018, -1);
 }
@@ -353,7 +355,7 @@ function perfectEvade() {
     if (
       d > (e.type >= 3 ? 2.53 : 1.57) ||
       Math.abs(angleDiff(g.yaw, angle)) > 1.31 ||
-      Math.abs(angleDiff(angle, e.attackAngle)) > 1.19 ||
+      !clawContact(e, d, angle) ||
       wallDist(g.x, g.z, -Math.sin(angle), -Math.cos(angle), d, 0, g.y + 1.13) < d - 0.06
     )
       continue;

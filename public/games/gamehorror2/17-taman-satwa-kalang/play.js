@@ -121,7 +121,7 @@ function help() {
   sheet(
     "KEEPER HANDBOOK",
     "Night shift",
-    "<p><b>Story</b> · Find out what happened to Ratri. Take the ticket at the gold sign ahead. Gold marks your goal, mint marks the next turn. Tap the objective to open the map.</p><p><b>Expedition</b> · Enter any six enclosures through the green gates. Aim UV at a mutant, then solve the yellow terminal. Collect the quarantine keycard and return to the south gate.</p><p>Drag to look, push the stick past its rim to sprint. Desktop controls are WASD, Shift, E to use, Space for UV, F to photograph, M for map, J for log and B for bag. Hold LISTEN (C or L2) to lower your light and track nearby threats by ear. On touchscreens drag from LISTEN to turn. Break sight around a corner and stay quiet to shake a pursuer. Face Mother Mist to stop her. In blue lockers the same control holds your breath.</p><p>Violet lines on the roads are UV traps. Use one and lead the hunter through the beam within 15 seconds.</p><p>Tap the zone name or press K for your compass. Fire UV at a UV-17 tank from over 5.5 m away. Use a hydrant to recharge UV and stamina.</p><p>Bag → Tactics (I) includes crouch and crawl (Z), lean (Q/V), thermal (T), bottles (G), barricades (Y), CCTV and power. The arc around your health shows stamina. The eye tracks composure, and the bars show how much noise you make.</p>",
+    "<p><b>Story</b> · Find out what happened to Ratri. Take the ticket at the gold sign ahead. Gold marks your goal, mint marks the next turn. Tap the objective to open the map.</p><p><b>Expedition</b> · Enter any six enclosures through the green gates. Aim UV at a mutant, then solve the yellow terminal. Collect the quarantine keycard and return to the south gate.</p><p>Drag to look, push the stick past its rim to sprint. Desktop controls are WASD, Shift, E to use, Space for UV, F to photograph, M for map, J for log and B for bag. Hold LISTEN (C or L2) to lower your light and track nearby threats by ear. On touchscreens drag from LISTEN to turn. When the hunter braces, step sideways or use UV to interrupt it. Running draws the Crawler. Break sight around a corner and stay quiet to shake a pursuer. Throw glass to draw ground animals off your path before they commit to a strike. Face Mother Mist to stop her. In blue lockers the same control holds your breath.</p><p>Violet lines on the roads are UV traps. Use one and lead the hunter through the beam within 15 seconds.</p><p>Tap the zone name or press K for your compass. Fire UV at a UV-17 tank from over 5.5 m away. Use a hydrant to recharge UV and stamina.</p><p>Bag → Tactics (I) includes crouch and crawl (Z), lean (Q/V), thermal (T), bottles (G), barricades (Y), CCTV and power. The arc around your health shows stamina. The eye tracks composure, and the bars show how much noise you make.</p>",
     [["BACK", home]],
     home,
   );
@@ -133,6 +133,7 @@ function notify(msg, d = 3.6) {
 }
 function start(retry, data = null, level = "normal") {
   senses17.reset();
+  spoor17.reset();
   playingShift = true;
   signature = "";
   hideEcho();
@@ -549,6 +550,7 @@ function updateDanger(dist) {
   const b = enclosure,
     ring = $("alertRing");
   const other = dreadTarget();
+  const sideTarget=(!hidden && !b && !other && dogTimer<=0 && (dist>=15 || stun>0)) ? roadPredators.beam():null;
   const predator = hidden
     ? null
     : doorway?.seen
@@ -559,11 +561,11 @@ function updateDanger(dist) {
           : null
         : dogTimer > 0
           ? dog.body.position
-          : other || (dist < 15 && stun <= 0 ? hunter : null);
+          : other || (dist < 15 && stun <= 0 ? hunter : sideTarget);
   const range = predator ? distance(p, predator) : Infinity;
   const visible = range < 15 && (b || dogTimer > 0 || clear(p, predator));
   ring.hidden = !visible;
-  const limit = doorway?.seen ? 0.58 : b || dogTimer > 0 ? 0.55 : 0.68;
+  const limit = doorway?.seen ? 0.58 : b || dogTimer > 0 ? 0.55 : sideTarget ? .62 : 0.68;
   const ready = visible && cool <= 0 && facing(predator) > limit;
   $("dot").classList.toggle("locked", !!ready);
   $("burst").classList.toggle("locked", !!ready);
@@ -599,6 +601,7 @@ function uv() {
     return;
   }
   if (dreadUV() || penUV()) return;
+  const repelled=roadPredators.beam(true);
   if (
     dogTimer > 0 &&
     distance(p, dog.body.position) < 15 &&
@@ -615,7 +618,10 @@ function uv() {
     facing(hunter) > 0.68
   ) {
     stun = 5;
+    stalk17.flash();
     if (!counterFlash(hunter)) notify("Stunned for 5 seconds. Run!");
+  } else if(repelled){
+    if (!counterFlash(repelled)) notify("UV hit. Eight seconds to get past.",2.2);
   } else notify("UV depleted. Recharging for " + cool + " seconds.", 2);
 }
 function facing(a) {
@@ -844,7 +850,7 @@ function update(dt) {
     len > 0.2 &&
     stamina > 0 &&
     !hidden;
-  if (sprint && stamina <= dt * 15) winded = true;
+  if (sprint && stamina <= dt * duty17.sprint) winded = true;
   if (winded && stamina > 23) winded = false;
   if (field17.cam >= 0) {
     f = s = len = 0;
@@ -900,48 +906,22 @@ function update(dt) {
   }
   grid17.tick();
   senses17.track();
-  if (
-    !bossActive() &&
-    !inRide() &&
-    !enclosure &&
-    active &&
-    !hidden &&
-    stun <= 0 &&
-    grace <= 0
-  ) {
-    think -= dt;
-    if (think <= 0) {
-      think = 0.26;
-      target = route(
-        hunter,
-        flareActive() && !blocked(flare.x, flare.z)
-          ? flare
-          : survivalLure() || senses17.goal || instinctsTarget(),
-      );
-    }
-    let d = distance(hunter, target),
-      v = Math.min(
-        1,
-        (dt * senses17.speed * pursue(dt, sprint) * duty17.hunter) /
-          Math.max(0.01, d),
-      );
-    huntPhase += d * v * 2.12;
-    hunter.x += (target.x - hunter.x) * v;
-    hunter.z += (target.z - hunter.z) * v;
-    if (distance(hunter, p) < 1.38) {
-      if (!run.nightmare && run.bag.hp > Math.ceil(60*duty17.damage)) {
-        hurt(60, hunterNames[species] + " clawed your shoulder");
-        fright([4, 5, 6][species], 0.54);
-        stun = 3;
-        cool = 0;
-        return;
-      }
-      fright([4, 5, 6][species], 1.42);
-      death = true;
-      $("note").textContent = $("hint").textContent = "";
+  const chase = !bossActive() && !inRide() && !enclosure && active &&
+    !hidden && stun <= 0 && grace <= 0;
+  if (stalk17.tick(dt, sprint, chase)) {
+    if (!run.nightmare && run.bag.hp > Math.ceil(60*duty17.damage)) {
+      hurt(60, hunterNames[species] + " clawed your shoulder");
+      fright([4, 5, 6][species], 0.54);
+      stun = 3;
+      cool = 0;
       return;
     }
+    fright([4, 5, 6][species], 1.42);
+    death = true;
+    $("note").textContent = $("hint").textContent = "";
+    return;
   }
+  spoor17.tick();
   let dist = active && !enclosure ? distance(hunter, p) : 999;
   if (!enclosure) {
     if (!inRide() && !bossActive() && campaignNight() !== -2)
@@ -993,7 +973,7 @@ function update(dt) {
       : distance(enclosure, p) < 3.2
         ? e + " CONTAIN MUTANT"
         : enclosure.aim && enclosure.age < enclosure.phase
-          ? "DODGE!"
+          ? enclosure.id===12 ? "REVERSE!" : "SIDESTEP!"
           : enclosure.freeze <= 0 && distance(p, enclosure.mob) < 4 && cool <= 0
             ? "FLASH NOW"
             : "";
@@ -1016,13 +996,17 @@ function update(dt) {
       : enclosure
         ? enclosure.done
           ? "SAFE " + completed + "/15"
+          : enclosure.distracted
+            ? "INVESTIGATING"
+          : enclosure.restUntil>enclosure.age
+            ? "RECOVERING"
           : enclosure.freeze > 0
             ? "STUNNED " + Math.ceil(enclosure.freeze) + " sec"
             : bearing(enclosure.mob) + " " + enclosure.title.toUpperCase()
         : dist < 14
           ? stun > 0
             ? "STUNNED"
-            : (watching ? "STILL · " : "⚠ ") + hunterNames[species].toUpperCase()
+            : (watching ? "STILL · " : stalk17.state==="recover" ? "WINDED · " : "⚠ ") + hunterNames[species].toUpperCase()
           : mobile
             ? count() < 6
               ? expedition
@@ -1074,6 +1058,9 @@ function update(dt) {
       guideTick();
       grid17.hint();
       counterfoil17.tick(dt);
+      const tell=stalk17.prompt();
+      if (!$("hint").textContent && tell) $("hint").textContent=tell;
+      $("hint").classList.toggle("counter17",!!tell && $("hint").textContent===tell);
       senses17.hud();
       desk17.update();
     }
@@ -1113,9 +1100,12 @@ function render() {
       bob * .18 + between(-j, j) + .055 * impact * impact + senses17.bank,
     );
     beast.body.position.set(hunter.x, 0, hunter.z);
-    const aim = senses17.goal && target ? target : p;
-    beast.body.rotation.y = Math.atan2(aim.x - hunter.x, aim.z - hunter.z)
-      + (senses17.scan ? .64 * Math.sin(t * 2.6) : 0);
+    if(active && !hidden && distance(p,hunter)<1.05){
+      const dx=hunter.x-p.x, dz=hunter.z-p.z;
+      const dir=dx||dz ? Math.atan2(dx,dz):stalk17.heading+pi;
+      beast.body.position.set(p.x+1.05*Math.sin(dir),0,p.z+1.05*Math.cos(dir));
+    }
+    beast.body.rotation.y = stalk17.heading + (senses17.scan ? .64 * Math.sin(t * 2.6) : 0);
     torch.intensity = hidden
       ? 0
       : time < uvLightUntil
@@ -1204,6 +1194,7 @@ function render() {
   gateworks17.frame(t,menu);
   habitatLife17.frame(t,menu);
   grid17.render();
+  spoor17.draw(menu);
   counterfoil17.frame(t,menu);
   cinema17.draw();
   if (!menu && scare > 0 && kind !== 3) apparition(t);

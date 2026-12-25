@@ -21,6 +21,15 @@ Difficulty stays with each shift, including retries. Older ordinary saves use No
 - After the prologue fire alarm, choose **Log > Torn Tickets > Track Torn Tickets**. Follow the coral lamps and trace the railway's last passenger in *Half Fare*. Your choices travel between three stops. The epilogue describes a different wedding photograph depending on the date you choose.
 - On Nights 5 and 6, decide who answers the radio and who hears a recording. Revisit the chapter pages in the log to see what the keepers remember. Each of the 11 existing endings can reflect these decisions.
 
+## Reading an encounter
+
+- **The Horned One** winds back a shoulder and plants its feet. Let it commit, then sidestep. On Normal, the wind-up lasts about 0.62 seconds before it can swing. If it misses, you have about a second to get past.
+- **The Crawler** hears a sprint and launches along the line you were on. Walk quietly or change direction during the rattle. A bottle can distract it before it commits.
+- **Mother Mist** stops while you face her with a clear view. Turn back during her reach to interrupt it. If you have to look away, move first.
+- **Inside an enclosure**, the animal you see through the fence keeps its position as you enter. A stun continues to run down outside the gate. Watch the shrinking ring, then step clear of the landing point. Reverse direction when the frog aims ahead. The wolf also predicts your path.
+- **Glass, flares and UV** do different jobs. Throw glass with **G** or use a flare to lead a curious animal away from the terminal. A creature already mid-strike will follow through. Flash it with **Space** or **UV** to stop the strike. Use the recovery window after a miss to move.
+- **Tracks** on Low or above show recent movement. Look for split hooves, paws, claw streaks and rings on water. Reduce motion suppresses the extra water rings.
+
 ## Surviving the night
 
 - Hold **C**, the left trigger, or **LISTEN** to lower the flashlight and walk quietly. Drag from the button to turn while holding the movement stick. The arrow and distance band work with audio muted. Release to recover stamina.

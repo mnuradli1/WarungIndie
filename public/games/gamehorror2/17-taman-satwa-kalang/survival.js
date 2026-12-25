@@ -301,7 +301,7 @@ function tickField(dt, moving, sprint) {
     tripRig.position.set(m.x, expansionY(m.x, m.z) + frontierY(m.x, m.z), m.z);
     if (enemy && distance(m, enemy) < 2.1) {
       if (enemy === hunter) stun = 6;
-      else enclosure.freeze = 6;
+      else { enclosure.freeze = 6; pens17.interrupt(enclosure); }
       ambience.sound("snap", .64, m, 1.08);
       m.end = 0;
       notify("Barricade broken. Run!");

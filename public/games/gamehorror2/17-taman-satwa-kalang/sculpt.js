@@ -502,6 +502,15 @@ function skull(rig) {
       );
     }
   }
+  // Stringy abdominal wall continues into the pelvic girdle below the ribs.
+  for (const s of [-1,1]) {
+    mass(body,hideMat,s*.177,1.49,.012,.197,.18,.205);
+    sinew(body,hideMat,[[s*.23,1.46,.11],[s*.14,1.65,.154],[s*.19,1.87,.156],[s*.27,2.04,.105]],[.092,.066,.052,.04],12,6);
+    for (let i=0;i<3;i++){
+      const h=1.54+i*.064;
+      sinew(body,horn,[[s*.04,h-.032,.181],[s*.19,h,.155],[s*.253,h+.071,.068]],[.009,.018,.003],6,4);
+    }
+  }
   profile(body, hideMat, [
     [1.19, 0, 0],
     [1.4, 0.354, 0.24],

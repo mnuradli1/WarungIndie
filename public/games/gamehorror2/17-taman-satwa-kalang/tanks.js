@@ -312,10 +312,7 @@ const pressureWorks = (() => {
     const b = enclosure;
     if (b && !b.done && b.mob && distance(q, b.mob) < r) {
       b.freeze = Math.max(b.freeze || 0, duration);
-      b.phase = 0;
-      b.aim = null;
-      b.cycle = b.age + duration + 1;
-      warning.visible = false;
+      pens17.interrupt(b);
       hits++;
     }
     return hits;

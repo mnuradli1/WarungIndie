@@ -99,6 +99,22 @@ function guard() {
   g.guardCD = 1.04;
   play("blade", 0.3, 1.34);
 }
+// The claw crosses a short corridor in front of the planted foot. The same
+// envelope drives damage, the parry prompt and the last-frame dodge.
+function clawContact(e, d, dir) {
+  const angle = angleDiff(dir, e.attackAngle);
+  if (e.type >= 3) return d < (e.type === 4 ? 2.02 : 2.7) && Math.abs(angle) < 1.19;
+  const width = e.type === 2 ? .78 : e.type === 1 ? .55 : .66;
+  const length = e.type === 2 ? 1.55 : 1.45;
+  return Math.abs(angle) < .95 && d < length && Math.abs(d * Math.sin(angle)) < width;
+}
+function interruptClaw(e) {
+  if (!e.windup) return;
+  e.cutPose = 1 - e.windup / e.windTime;
+  e.cutTime = .16;
+  e.windup = 0;
+  e.atk = Math.max(e.atk, .5);
+}
 function parry(e, dir) {
   if (!g.guard || Math.abs(angleDiff(g.yaw, dir)) > 1.44 || e.charge > 0) return false;
   g.safe = Math.max(g.safe, 0.36);
@@ -156,17 +172,17 @@ function initAcid() {
     patches.push({ model, glob, life: 0 });
   }
 }
-function spit(p, e) {
-  p.startX = e.x - g.x;
-  p.startZ = e.z - g.z;
+function spit(p, e, x = g.x, z = g.z, height = g.room ? .2 : .057) {
+  p.startX = e.x - x;
+  p.startZ = e.z - z;
   p.startY = 1.48 + e.floor;
   p.glob.visible = true;
   p.glob.position.set(p.startX, p.startY, p.startZ);
   p.glob.rotation.y = Math.atan2(-p.startX, -p.startZ);
   p.life = 4.5;
-  p.x = g.x;
-  p.z = g.z;
-  p.model.position.set(g.x, g.room ? 0.2 : 0.057, g.z);
+  p.x = x;
+  p.z = z;
+  p.model.position.set(x, height, z);
   p.model.visible = true;
   p.model.children[0].material.opacity = 0.06;
   p.model.children[1].material.opacity = 0.94;
@@ -174,13 +190,31 @@ function spit(p, e) {
   note("ACID  /  DODGE!", 1);
 }
 function specialAI(e, d, dir, clear, dt) {
-  if (e.look === 6 && clear && d < 15 && d > 3 && !e.stagger && (e.special -= dt) <= 0) {
-    let p = patches.find((p) => !p.life);
-    if (p) {
-      spit(p, e);
-      e.spitting = 0.48;
-      e.stagger = 0.48;
-      e.special = 6.8;
+  if (e.look === 6) {
+    if (e.gather > 0) {
+      e.gather = Math.max(0, e.gather - dt);
+      if (e.stagger || g.hiding || g.sheltered) {
+        e.gather = 0;
+        e.special = 2.5;
+      } else if (!e.gather) {
+        const p = patches.find(p => !p.life);
+        const x = e.acidX - e.x, z = e.acidZ - e.z, r = Math.max(.01, Math.hypot(x, z));
+        // Aim is committed before release. A closing shutter can still stop it.
+        if (p && wallDist(e.x, e.z, x / r, z / r, r, 0, e.floor + 1.17) > r - .05) {
+          spit(p, e, e.acidX, e.acidZ, e.acidHeight);
+          e.spitting = .48;
+          e.stagger = .48;
+        }
+        e.special = 6.8;
+      }
+    } else if (clear && d < 15 && d > 3 && !e.stagger && !e.swing && !e.windup &&
+      !g.hiding && !g.sheltered && (e.special -= dt) <= 0 && patches.some(p => !p.life)) {
+      e.gather = e.gatherDuration = survivalPace() ? .66 : .38;
+      e.acidX = g.x;
+      e.acidZ = g.z;
+      e.acidHeight = g.room ? .2 : .057;
+      e.acidYaw = dir;
+      threatClip(e, ["acid", 0, .43, .71], .47, 0, 0, 1);
     }
   }
   if (e.look === 7) {
@@ -332,9 +366,14 @@ function wound(e, power, head, source, y, side, originX, originZ) {
   e.hitSide = sign;
   e.fallDir = leg || (!heavy && e.phase > 5) ? -1 : 1;
   e.flinch = Math.min(1, force + 0.21);
-  if (leg && !lethal && e.type < 3 && !armored) {
-    e.limp = 1.05;
-    e.stagger = 0.32;
+  if (leg && e.type < 3 && !armored) {
+    // Transform the lateral hit into the rig's coordinates, even for a rear shot.
+    if (!e.crippled) e.badLeg = (dx * Math.sin(e.yaw) + dz * Math.cos(e.yaw)) > 0 ? -sign : sign;
+    if (!lethal) {
+      e.limp = 1.05;
+      e.stagger = Math.max(e.stagger, .32);
+      e.buckle = .51;
+    }
   }
   if (!armored) {
     if (head) e.skullCut = true;

@@ -1228,6 +1228,12 @@ const roadPredators = (() => {
       a.phase += dt * 15 * a.walk;
     }
     const d = distance(a, p);
+    // A recorded route can pass exactly through the current player's head.
+    // Suppress a competing replay during a chase and wait for a clear gap
+    // before making that echo tangible again. Keep advancing the recording.
+    if (d<4 && (safe||hidden)) a.yielding=true;
+    if (d>4.6) a.yielding=false;
+    if (a.yielding) a.show=false;
     if (d < 7 && !safe && !hidden && a.show && time > a.until && clear(p, a))
       warn(a, "bisik", "017 is following your trail. Step aside.");
     strike(a, dt, a.show && d < 1.23, 1.3, 12);
@@ -1298,8 +1304,7 @@ const roadPredators = (() => {
     for (const a of actors) {
       a.walk = clamp(a.walk - 3 * dt);
       if (!a.show || distance(p, a) > 15) continue;
-      if (time < uvLightUntil && facing(a) > 0.62 && clear(p, a))
-        a.until = time + 8;
+
       if (
         !a.seen &&
         !hidden &&
@@ -1444,12 +1449,45 @@ const roadPredators = (() => {
     if (disabled()) return;
     for (let i = 0; i < actors.length; i++) {
       const a = actors[i];
-      if (!a.show || distance(cam.position, a) > (low ? 19 : 26)) continue;
+      const range=distance(cam.position,a);
+      if (!a.show || range > (low ? 19 : 26)) continue;
       if (a.id === 3 && a.pool) a.pool.visible = true;
       const r = (models[i] ??= build(a.id));
       r.root.visible = true;
       pose(r, a, t + i * 1.73);
+      // Keep a face outside the near plane even when crossing a recorded
+      // path. Only the visual root shifts, preserving the narrow hit area.
+      const radius = a.id===0?1.44:a.id===2?1.07:.88;
+      if(range<radius){
+        const angle=range>.08 ? Math.atan2(a.x-cam.position.x,a.z-cam.position.z) : a.approach??yaw+pi;
+        a.approach=angle;
+        r.root.position.x=cam.position.x+Math.sin(angle)*radius;
+        r.root.position.z=cam.position.z+Math.cos(angle)*radius;
+      }
+      const u=(time-(a.repelled??-5))/.68;
+      const recoil=u>=0&&u<1?Math.sin(Math.sqrt(u)*pi):0;
+      r.root.rotation.x=-.19*recoil;
+      if(recoil>0)r.eyes.scale.y*=1-.88*recoil;
     }
+  }
+  // Resolve the beam once on the input frame. A quick camera turn during
+  // the afterglow cannot hit something behind the original target.
+  function beam(fire=false){
+    if(disabled()||hidden||enclosure) return null;
+    let nearest=null,range=15;
+    for(const a of actors){
+      if(!a.show || a.until>time || (a.id===5&&!a.seen))continue;
+      const gap=distance(a,p);
+      if(gap>=15||facing(a)<=.62||!clear(p,a)) continue;
+      if(fire){
+        a.warning=0;
+        a.until=time+8;
+        a.repelled=time;
+      }
+      if(gap<range){nearest=a;range=gap;}
+    }
+    if(fire && nearest)ambience.sound("snap",.53,nearest,.82);
+    return nearest;
   }
   function nearby(){
     if(disabled()) return null;
@@ -1461,7 +1499,7 @@ const roadPredators = (() => {
     }
     return who;
   }
-  return { tick, render, reset, nearby };
+  return { tick, render, reset, nearby,beam };
 })();
 const predatorsTick = roadPredators.tick,
   predatorsRender = roadPredators.render,

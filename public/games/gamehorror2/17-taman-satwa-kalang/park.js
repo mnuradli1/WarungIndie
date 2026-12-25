@@ -603,8 +603,9 @@ function shadow(x, z, w, d, parent = scene) {
   o.rotation.x = -pi / 2;
   o.position.set(x, 0.018, z);
   parent.add(o);
+  return o;
 }
-shadow(0, 0, 4, 3, beast.body);
+beast.contact = shadow(0, 0, 4, 3, beast.body);
 for (let a of [...relays, ...spots]) shadow(a.x, a.z, 6, 4);
 
 const motes = new T.BufferGeometry(),

@@ -1154,6 +1154,7 @@ function filmTick(dt) {
   cam.lookAt(a[6], a[7], a[8]);
   beast.body.visible = name === "stag";
   if (beast.body.visible) {
+    chest17.rotation.set(0,0,0);
     beast.body.position.set(0, 0, 64);
     beast.body.rotation.y = pi;
     beast.head.rotation.z = 0.3 * Math.sin(clock * 2);
@@ -1201,6 +1202,7 @@ function filmTick(dt) {
   propFinish17.frame();
   habitatLife17.frame(clock, false);
   gateworks17.frame(clock,true);
+  spoor17.draw(true);
   cinema17.draw();
 }
 

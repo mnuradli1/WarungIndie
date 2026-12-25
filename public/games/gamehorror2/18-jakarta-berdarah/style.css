@@ -2626,3 +2626,20 @@ article:has(.storySheet) h2 {
   #receiver #signalWave {display:none}
 }
 
+
+/* Short, nearly square embedded game windows still need separate tap targets. */
+@media (orientation:portrait) and (max-height:490px) {
+  #home header {top:3px}
+  #home header button {height:32px;width:34px}
+  #home .location,#home footer {display:none}
+  #home main {bottom:calc(62px + env(safe-area-inset-bottom));width:84vw}
+  #home #logo,#home main:has(#resume:not([hidden])) #logo {width:min(65vw,44vh)}
+  #home h1 {margin:0 0 7px}
+  #home nav {width:min(100%,260px)}
+  #home nav button,#home main:has(#resume:not([hidden])) nav button {
+    height:clamp(27px,9.2vh,38px);font-size:clamp(16px,5.2vh,20px);white-space:nowrap
+  }
+  #home #receiver {bottom:max(4px,env(safe-area-inset-bottom))}
+  #home #intercept {top:6px;left:5vw;right:5vw;font-size:14px;padding:7px;pointer-events:none}
+}
+

@@ -57,6 +57,7 @@ function resetTerror(cp) {
     z: g.z,
     noise: g.noise,
     heard: 0,
+    soundX: g.x, soundZ: g.z, soundFloor: g.y,
     room: null,
     step: 0,
     quiet: 0,
@@ -138,7 +139,7 @@ function terrorClear(e, d) {
   );
 }
 function terrorWait(e, dt, dir) {
-  if (dir != null) e.yaw += angleDiff(dir, e.yaw) * Math.min(1, dt * 6);
+  if (dir != null) turnBody(e, dir, dt, 3.4);
   e.swing = Math.max(0, e.swing - dt);
   e.windup = 0;
   e.atk = Math.max(0.1, e.atk - dt);
@@ -148,7 +149,7 @@ function terrorWait(e, dt, dir) {
 function terrorStride(e, dt, dir, speed) {
   const x = e.x,
     z = e.z;
-  e.yaw += angleDiff(dir, e.yaw) * Math.min(1, dt * 13);
+  turnBody(e, dir, dt, 4.2);
   move(e, Math.sin(dir) * speed * dt, Math.cos(dir) * speed * dt, 0.35);
   e.swing = Math.max(0, e.swing - dt);
   e.atk = Math.max(0, e.atk - dt);
@@ -156,13 +157,13 @@ function terrorStride(e, dt, dir, speed) {
   return true;
 }
 // Use the same first solid hit as a bullet. A wall or parked car prevents remote door damage.
-function batterGate(e, d, dt, dir) {
+function batterGate(e, d, dt, dir, targetX = g.x, targetZ = g.z) {
   let a = e.battering;
   e.checkDoor = (e.checkDoor || 0) - dt;
   if (e.checkDoor <= 0) {
     e.checkDoor = 0.16;
     const trace = director.trace;
-    const dist = wallDist(e.x, e.z, (g.x - e.x) / d, (g.z - e.z) / d, Math.min(4.8, d), 0, 1.12, trace);
+    const dist = wallDist(e.x, e.z, (targetX - e.x) / d, (targetZ - e.z) / d, Math.min(4.8, d), 0, 1.12, trace);
     a = e.battering = trace.wall?.gate || null;
     e.threshold = dist;
   }
@@ -170,11 +171,18 @@ function batterGate(e, d, dt, dir) {
   const lateral = a.glass ? Math.abs(e.x - a.x) : Math.abs(e.z - a.z);
   if (lateral > 2.32) return false;
   if (e.threshold > 1.13) return terrorStride(e, dt, dir, e.basePace || e.speed);
-  e.bang = (e.bang ?? 0.52) - dt;
+  if (e.lastGate !== a) {
+    e.lastGate = a;
+    e.bang = .52;
+    // Finish the attempt at this specific door even after a single short noise.
+    if (e.trail && e.traceX != null) e.trail = Math.max(e.trail, 3.15);
+  }
+  if (e.bang > .49 && e.bang - dt <= .49) e.hand *= -1;
+  e.bang -= dt;
   e.pound = clamp(1 - e.bang / 0.49, 0, 1);
   if (e.bang <= 0) {
     e.bang = e.terror === "pemburu" ? 0.64 : 1.04;
-    e.hand *= -1;
+    e.attackAngle = dir;
     e.swing = 0.39;
     const hits = director.gateHits;
     const n = (hits.get(a) || 0) + (e.type === 2 ? 2 : 1);
@@ -196,11 +204,76 @@ function batterGate(e, d, dt, dir) {
   }
   return terrorWait(e, dt, dir);
 }
+// Ordinary patrols remember one point in the world. Never use the player's
+// path field when investigating an old sound or a corner they disappeared around.
+function followTrace(e, d, dir, dt) {
+  const blind = e.terror === "buta";
+  const facing = Math.cos(e.yaw - dir);
+  const near = d < (g.sneak ? 1.02 : 1.46);
+  const lit = g.lamp && Math.abs(angleDiff(g.yaw, dir)) < .55;
+  const range = g.sneak ? (lit ? 5.8 : 3.6) : e.trail > 0 ? 15 : 9 + g.mode;
+  const visible = !blind && d < range && facing > (e.trail > 0 ? -.44 : .06);
+  const contact = (near || visible) && terrorClear(e, d);
+  if (contact) {
+    e.trail = blind ? 3.7 : 2.5;
+    e.hitTrace = null;
+    e.traceX = g.x;
+    e.traceZ = g.z;
+    e.sense = blind ? 3.7 : 2.25;
+    e.listening = 0;
+    return false;
+  }
+
+  const t = director;
+  const audible = t.heard > 0 && Math.abs(t.soundFloor - e.floor) < 2 &&
+    delta(t.soundX, t.soundZ, e) < (blind || t.radius > 8 ? t.radius : 5);
+  if (audible || e.hitTrace) {
+    if (e.hitTrace) {
+      e.traceX = e.hitTrace.x;
+      e.traceZ = e.hitTrace.z;
+    } else {
+      e.traceX = t.soundX;
+      e.traceZ = t.soundZ;
+    }
+    e.trail = Math.max(e.trail || 0, blind ? 3.7 : 2.5);
+    e.sense = 0;
+  } else e.trail = Math.max(0, (e.trail || 0) - dt);
+  if (!blind && defending()) return false;
+
+  if (e.trail > 0 && (blind || d < 15 || audible || e.hitTrace)) {
+    const r = Math.max(.001, delta(e.traceX, e.traceZ, e));
+    const target = Math.atan2(e.traceX - e.x, e.traceZ - e.z);
+    e.lookAtYaw = target;
+    if (r > .52) {
+      if (e.floor < .4 && r < 14 && batterGate(e, r, dt, target, e.traceX, e.traceZ)) return true;
+      const pace = e.speed * (e.limp ? .47 : 1) * clamp(1.4 * (r - .46), .16, 1);
+      e.listening = 0;
+      return terrorStride(e, dt, target, pace * Math.max(0, Math.cos(e.yaw - target)));
+    }
+    // Stop and search at the source. The head moves before the shoulders.
+    e.trail = Math.min(e.trail, 1.25);
+    e.lookAtYaw = target + Math.sin((1.25 - e.trail) * 5.3) * .94;
+    e.listening = blind ? 1 : 0;
+    return terrorWait(e, dt, target);
+  }
+  e.trail = 0;
+  e.sense = 0;
+  if (blind && !e.intro && d < 9) {
+    e.intro = true;
+    terrorHint("Blind One · stay still or sneak");
+  }
+  e.listening = blind ? 1 : 0;
+  e.loiter = true;
+  e.lookAtYaw = e.yaw + .42 * Math.sin(elapsed * .94 + e.phase);
+  return terrorWait(e, dt, null);
+}
 // Roles keep the normal actor's rig, wounds, parry, melee and path following.
 function terrorAI(e, d, dt) {
   if (e.type >= 3 || !g.field.terror) return false;
   const kind = e.terror;
   e.pound = 0;
+  e.loiter = false;
+  e.lookAtYaw = null;
   if (e.nestKey) g.field.terror.nests[e.nestKey] = e.hp;
   if (e.persistentHunter) g.field.terror.hunter = e.hp;
   const dir = Math.atan2(g.x - e.x, g.z - e.z);
@@ -234,7 +307,7 @@ function terrorAI(e, d, dt) {
     }
     return terrorWait(e, dt, dir);
   }
-  if (e.stagger || e.fuse || e.windup || e.charge) return false;
+  if (e.stagger || e.fuse || e.gather || e.windup || e.charge || (e.swing > .14 && !e.battering)) return false;
   if (e.call && (g.hiding || g.decoy)) stopBorrowed(e);
   if (g.hiding || g.decoy || liveFuel.length) {
     if (g.hiding || (g.decoy && lure(e, d)) || (liveFuel.length && drawToAlarm(e, d))) {
@@ -244,19 +317,9 @@ function terrorAI(e, d, dt) {
   }
   const slow = survivalPace();
   const alert = director.heard > 0 && d < director.radius;
-  // A walker only follows a trace it saw or heard. Lures, hiding and wounds take precedence.
-  if (slow && !e.lost && !e.call && !(e.windowTime > 0) && !e.leap && !e.tell && kind !== "buta") {
-    const range = g.sneak ? 3.6 : e.trail > 0 ? 15 : 9 + g.mode;
-    const heard = alert && (director.radius > 8 || d < 5);
-    if (heard || e.wound > 0 || (d < range && terrorClear(e, d))) {
-      e.trail = 2.5;
-    } else if (e.trail > 0 && d < 15) {
-      e.trail = Math.max(0, e.trail - dt);
-    } else if (!defending()) {
-      e.trail = 0;
-      return terrorWait(e, dt, null);
-    }
-  }
+  const tracing = slow && !e.lost && !e.call && !(e.windowTime > 0) && !e.leap && !e.tell &&
+    !(kind === "pemanjat" && g.y >= deckHeight - .15);
+  if (tracing && followTrace(e, d, dir, dt)) return true;
   if (alert || e.wound > 0 || d < 1.46) e.sense = kind === "buta" ? 3.7 : 2.25;
   else e.sense = Math.max(0, (e.sense || 0) - dt);
   if (kind === "buta" && !e.sense && g.runMode !== "horde") {
@@ -349,7 +412,7 @@ function terrorAI(e, d, dt) {
       return terrorWait(e, dt, e.locked);
     }
     if (!e.trick && d > 3.3 && d < 8.4 && !e.limp && terrorClear(e, d)) {
-      e.tell = slow ? 1.1 : 0.62;
+      e.tell = e.tellDuration = slow ? 1.1 : 0.62;
       e.trick = slow ? 9 : 5.6;
       e.locked = dir;
       stalkerSound(e, "roar", 0.69, kind === "pemburu" ? 0.64 : 1.32, 0.64);
@@ -374,6 +437,11 @@ function terrorTick(dt) {
     (g.fire > 0 && g.slot !== 9 && !isBlade(g.slot) && !equippedMod("silencer") && g.kick > 0);
   t.noise = g.noise;
   t.heard = Math.max(0, t.heard - dt);
+  if (loud || (!t.heard && !g.sneak && pace > 1.3 && pace < 14)) {
+    t.soundX = g.x;
+    t.soundZ = g.z;
+    t.soundFloor = g.y;
+  }
   if (loud) {
     t.heard = 0.95;
     t.radius = 24;

@@ -1,6 +1,39 @@
 # Catatan playtest Kalang
 
-## Keeper's ticket release
+## Monster encounters / v16
+
+[Offline build](portable/Kalang.html) · [Horned One](../tests/kalang-qa/encounters/final/horns.jpg) · [Crawler on touch](../tests/kalang-qa/encounters/phone/crawler.jpg) · [Python](../tests/kalang-qa/encounters/final/python.jpg) · [Frog](../tests/kalang-qa/encounters/final/frog.jpg)
+
+The compact build is 6,046,516 bytes, an increase of 13,444 bytes over the keeper's ticket build. The changes use procedural materials and local sound samples. The trail renderer batches up to 24 fading marks in one mesh and skips them on Potato.
+
+### Evaluation passes
+
+1. [Baseline](../tests/kalang-qa/encounters/baseline/results.json). On Normal, a hunter placed 1.5 m away damaged the stationary player after two 60 Hz ticks. Mother Mist dealt 60 damage while frozen by eye contact. A scripted step through the gates produced a maximum position jump of 4.6 m across the 15 pens sampled. All 15 lost their state when re-entered immediately.
+2. [Street encounters](../tests/kalang-qa/encounters/street/results.json). The same close encounter took 650 ms before the first hit. Mother Mist stayed still without inflicting damage. The Crawler stopped to telegraph its sprint attack. The same test still showed a pen reset and a stale attack target after stun.
+3. [Enclosures](../tests/kalang-qa/encounters/pen/results.json). The maximum gate transition jump was zero and all 15 retained their position and stun on immediate re-entry. A glass decoy drew the python toward it. Barricades, UV and tank stuns now clear the pending strike. Re-entry state here is transient within the running shift.
+4. [Final desktop](../tests/kalang-qa/encounters/final/behaviour.json) and [touch replay](../tests/kalang-qa/encounters/phone/behaviour.json). At 15, 30, 60 and 120 simulation ticks per second, a sidestep avoided both committed street attacks. Re-establishing eye contact interrupted Mother Mist. Tests also checked the wolf and other species stayed inside their pens, the deer accelerated under direct observation, the spider stopped under observation and a tiger recovered after a miss. A separate regression reproduced a delayed Patient 017 replay inside the camera during pursuit. The replay now yields, then reappears after separation. The Long Visitor's UV response was checked on the firing frame.
+
+### Verification
+
+The hunter, seven secondary predators, 15 pen rigs, touch pursuit, difficulty, audio, memory, railway case, field trial and offline iframe suites passed during the review. The two encounter profiles, pursuit and offline iframe tests passed again after the final changes. All 58 source scripts and 59 inline release blocks parse. No external script or stylesheet is required.
+
+The [frame sample](../tests/kalang-qa/encounters/final/performance.txt) measured 58.9 FPS Low, 58.7 Medium and 46.3 High in Chrome on Intel UHD 770 at 1280x720. This scripted scene holds the hunter in place while the camera moves in the rain. The earlier sample measured 58.9, 53.4 and 48.0 respectively. These numbers are scene-specific. They do not represent minimum frame rates during combat.
+
+### Reproduce
+
+Run from this directory with Playwright and Chrome available. The encounter test uses a controlled clock and sets up individual positions and situations. The phone profile uses an emulated 390x844 touchscreen. It does not measure physical phone performance or represent a continuous story run.
+
+```sh
+node ../tests/kalang-encounters.cjs final --offline
+node ../tests/kalang-encounters.cjs phone --phone --offline
+node ../tests/kalang-predators.cjs
+node ../tests/kalang-actors.cjs encounters/actors
+node ../tests/kalang-pursuit.cjs encounters/control
+node ../tests/kalang-duty.cjs encounters/level --offline
+node ../tests/kalang-frame.cjs
+```
+
+## Previous build / Keeper's ticket release
 
 [Play the offline build](portable/Kalang.html) or inspect the [title screen](../tests/kalang-qa/keeper/1280-title.jpg), [difficulty selection](../tests/kalang-qa/keeper/390-difficulty.jpg), [night encounter](../tests/kalang-qa/keeper/1280-tripline.jpg), [touch controls](../tests/kalang-qa/keeper/390-tripline.jpg), [folding park plan](../tests/kalang-qa/keeper/390-map.jpg) and [railway case](../tests/kalang-qa/keeper/390-case-0-world.jpg).
 

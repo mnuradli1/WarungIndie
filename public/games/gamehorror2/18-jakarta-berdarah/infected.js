@@ -832,6 +832,26 @@ function infected(look, detail = 0, kind = "") {
   // Additional cuts share the skeleton and appear only where the infected was hit.
   const skullCut = joint(neck, 0.046, 1.785, 0.202),
     chestCut = joint(spine, -0.063, 1.338, 0.17);
+  // Keep the joint layout identical across all LODs. At street distance the
+  // torn cloth disappears while the asymmetric gait remains visible.
+  const kneeCuts = legs.map(([, knee], i) => {
+    const x = i ? .103 : -.103;
+    const patch = joint(knee, x, .49, .108);
+    if (!detail) {
+      loft(patch, cloth, 0x480e0a, [
+        [.401,.009,.006,.089,x+.018],
+        [.46,.048,.014,.105,x-.004],
+        [.492,.058,.017,.108,x+.003],
+        [.535,.039,.015,.104,x-.009],
+        [.551,.007,.005,.1,x-.017],
+      ], 7);
+      for (let n=0;n<4;n++) {
+        const u=x-.036+.023*n;
+        spike(patch,u,.504,.118,u+.011,.456-.033*(n%3),.109,.009,n===2?0xba6251:0x721c14);
+      }
+    }
+    return patch;
+  });
   if (detail === 0) {
     for (const j of [skullCut, chestCut]) {
       const { x, y, z } = joints[j],
@@ -929,7 +949,7 @@ function infected(look, detail = 0, kind = "") {
   geo.setAttribute("skinIndex", new T.Uint16BufferAttribute(boneIds, 4));
   geo.computeVertexNormals();
   geo.boundingSphere = new T.Sphere(new V(0, 1, 0), 1.73);
-  return { geo, joints, arms, legs, scale, jaw, hairRoot, skullCut, chestCut };
+  return { geo, joints, arms, legs, scale, jaw, hairRoot, skullCut, chestCut, kneeCuts };
 }
 
 const retiredRigs = [];
@@ -983,13 +1003,20 @@ function retire(o) {
 }
 
 // Root motion follows the distance actually travelled, including when blocked by scenery.
+function gaitLength(e, fast) {
+  const base = fast ? (e.speed < 2.8 ? 1.56 : 2.04) : 1.38;
+  return base * (e.crippled ? .52 : e.limp > 0 ? .81 : 1);
+}
 function gait(e, dt, distance) {
   const fast = e.type === 1 || e.type === 4;
-  const stride = (fast ? 2.04 : 1.38) * e.model.scale.x;
+  // A slow shamble has a short step. Use its actual length for phase and
+  // for the planted ankle so a walking runner doesn't skate down the street.
+  const stride = gaitLength(e, fast) * e.model.scale.x;
   const previousStep = Math.floor((e.stride + e.phase) / PI);
   e.stride += (Math.min(distance, dt * 5.8) * 2 * PI) / stride;
   if (Math.floor((e.stride + e.phase) / PI) !== previousStep) footfall(e, previousStep);
-  e.walk += (Math.min(1, distance / (dt * (fast ? 3.8 : 1.58))) - e.walk) * Math.min(1, dt * 13);
+  const fraction = Math.min(1, distance / (dt * (e.crippled ? .24 : fast ? 1.6 : .91)));
+  e.walk += (fraction - e.walk) * Math.min(1, dt * 13);
 }
 function smooth01(t) {
   t = clamp(t, 0, 1);
@@ -1082,10 +1109,12 @@ function pose(e, t, viewer = g) {
     range = distance / scale;
   const lod =
     range > (lite ? 11 * autoResolution : 20) ? 2 : range > (lite ? 5.8 : 9) || e.reduce ? 1 : 0;
-  const { geo, arms, legs, jaw, hairRoot, skullCut, chestCut } = actorSurface(e, lod);
+  const { geo, arms, legs, jaw, hairRoot, skullCut, chestCut, kneeCuts } = actorSurface(e, lod);
   model.geometry = geo;
   b[skullCut].scale.setScalar(e.skullCut ? 1 : 0.001);
   b[chestCut].scale.setScalar(e.chestCut ? 1 : 0.001);
+  b[kneeCuts[0]].scale.setScalar(e.badLeg === -1 ? 1 : .001);
+  b[kneeCuts[1]].scale.setScalar(e.badLeg === 1 ? 1 : .001);
   model.scale.x = 1 + 0.056 * Math.sin(e.phase * 5.1);
   model.scale.y = 1 + 0.022 * Math.sin(e.phase * 1.2);
   const fast = e.type === 1 || e.type === 4,
@@ -1094,7 +1123,7 @@ function pose(e, t, viewer = g) {
     fall = Math.max(smooth01(e.sleep || 0), smooth01((dead - 0.045) / (e.heavyHit ? 0.41 : 0.58))),
     alive = 1 - fall;
   const clock = dead || e.sleep === 1 ? e.deathClock : t;
-  const braceDown = e.tell > 0 ? smooth01(1 - e.tell / 0.62) : 0;
+  const braceDown = e.tell > 0 ? smooth01(1 - e.tell / (e.tellDuration || .62)) : 0;
   const leap = e.leap > 0 ? Math.sin((PI * e.leap) / 0.55) : 0;
   const stalk = e.terror === "pengintai" && !e.frozen;
   const listening = e.terror === "buta" && e.listening;
@@ -1108,18 +1137,23 @@ function pose(e, t, viewer = g) {
     Math.sin(clock * 11 + e.phase) * Math.pow(Math.max(0, Math.sin(clock * 2.4 + e.phase)), 6);
   const limp = fast ? 0 : (0.5 + 0.5 * twist * s) * walk;
   const hand = e.hand,
-    prepare = e.windup > 0 ? clamp(1 - e.windup / e.windTime, 0, 1) : e.pound || 0;
+    interrupted = e.cutTime > 0 && !e.windup,
+    release = interrupted ? smooth01(e.cutTime / .16) : 1,
+    prepare = e.windup > 0 ? clamp(1 - e.windup / e.windTime, 0, 1) :
+      interrupted ? e.cutPose : e.pound || 0;
   const recover = clamp(e.swing / 0.39, 0, 1);
   // Feet brace before the hips drive. The claw accelerates in the last third
   // of the warning and stays extended briefly across the damage frame.
   const peak = heavy ? 0.55 : fast ? 0.45 : 0.555;
-  const draw = smooth01(prepare / peak) * (1 - smooth01((prepare - peak) / (1 - peak)));
-  const rake = Math.max(smooth01((prepare - peak) / (1 - peak)), smooth01(recover * 1.38));
+  const draw = release * smooth01(prepare / peak) * (1 - smooth01((prepare - peak) / (1 - peak)));
+  const rake = Math.max(release * smooth01((prepare - peak) / (1 - peak)), smooth01(recover * 1.38));
   const through = Math.sin(PI * smooth01(1 - recover));
   const surge = alive * ((fast ? 0.15 : heavy ? 0.093 : 0.126) * rake - 0.052 * draw + 0.034 * through);
   const list = twist * 0.043 * walk * (0.52 + 0.48 * Math.cos(a - 0.43));
   const stagger = e.flinch * (1 - e.flinch) * 4;
-  const aim = smooth01((4.5 - range) / 3);
+  const idle = e.idleWeight || 0;
+  const sway = idle * Math.sin(.93 * clock + e.phase);
+  const aim = (1 - idle) * smooth01((4.5 - range) / 3);
   const agony = e.flinch,
     flop = e.hitSide;
   const wind = e.local === 2 ? 2.1 : e.local === 1 ? 1.55 : e.type === 4 ? 1.65 : 1.17;
@@ -1132,9 +1166,14 @@ function pose(e, t, viewer = g) {
   const howl = e.type === 4 ? casting : 0,
     lift = e.type === 5 && !e.local ? casting * (1 - smash) : 0;
   const rush = e.charge > 0 ? smooth01(e.charge / 0.18) : 0;
-  const gag = e.spitting > 0 ? Math.sin(PI * clamp(e.spitting / 0.48, 0, 1)) : 0;
+  const gag = e.spitting > 0 ? Math.sin(PI * clamp(e.spitting / .48, 0, 1)) : 0;
+  const inhale = e.gather > 0 ? smooth01(1 - e.gather / e.gatherDuration) :
+    e.spitting > 0 ? smooth01((e.spitting - .31) / .17) : 0;
   const prime = e.fuse > 0 ? smooth01((1.08 - e.fuse) * 1.65) : 0;
   const injury = clamp(e.limp * 2, 0, 1);
+  const badLeg = e.badLeg || twist;
+  const buckle = (e.buckle > 0 ? Math.sin(PI * e.buckle / .51) : 0) * alive;
+  const hobble = injury * (.5 + .5 * badLeg * s) * walk;
   const weight = walk * (0.5 - 0.5 * Math.cos(2 * a));
   const hips =
     (fast ? 0.826 : 0.855) -
@@ -1143,7 +1182,7 @@ function pose(e, t, viewer = g) {
     (rooted ? 0.17 : 0) -
     0.032 * weight -
     0.023 * limp -
-    0.105 * injury -
+    .075 * injury - .08 * hobble - .126 * buckle -
     0.21 * smash -
     0.08 * prime -
     0.05 * gag -
@@ -1162,7 +1201,7 @@ function pose(e, t, viewer = g) {
     0.061 * limp +
     0.06 * walk * Math.sin(a * 2 - 0.5) +
     0.8 * smash +
-    0.4 * gag +
+    .4 * gag - .33 * inhale +
     0.28 * prime +
     (fast ? 0.22 : 0.16) * rake +
     0.17 * through -
@@ -1170,11 +1209,11 @@ function pose(e, t, viewer = g) {
     0.29 * howl -
     0.23 * lift +
     0.27 * rush +
-    0.19 * injury +
+    .19 * injury + .225 * buckle + .073 * idle +
     0.28 * (e.type === 3 ? casting : 0) -
     agony * (e.headHit ? 0.27 : 0.43);
   const bank =
-    list +
+    list + .049 * sway - badLeg * (.106 * hobble + .17 * buckle) +
     0.058 * s * walk +
     0.057 * twist +
     0.051 * limp * twist +
@@ -1187,7 +1226,7 @@ function pose(e, t, viewer = g) {
   model.position.y = -sink + alive * leap * 0.184;
   model.rotation.set(0, 0, 0);
   b[0].position.set(
-    0.031 * walk * s +
+    .031 * walk * s + .023 * sway - badLeg * (.046 * injury + .035 * buckle) +
       flop * 0.091 * fall +
       alive * (hand * (0.041 * draw - 0.043 * through) + 0.031 * flop * stagger),
     hips * alive + 0.158 * fall + bounce,
@@ -1214,7 +1253,7 @@ function pose(e, t, viewer = g) {
         ? 1.05 + 0.048 * Math.sin(t * 4) + 0.089 * gag
         : 1,
   );
-  const track = clamp(angleDiff(Math.atan2(viewer.x - e.x, viewer.z - e.z), e.yaw), -0.57, 0.57);
+  const track = clamp(angleDiff(e.lookAtYaw ?? Math.atan2(viewer.x - e.x, viewer.z - e.z), e.yaw), -0.57, 0.57);
   const pitch = clamp(
     Math.atan2(1.675 * scale + e.floor - 1.56 - (viewer === g ? g.y : 0), Math.max(0.85, distance)),
     -0.38,
@@ -1228,7 +1267,7 @@ function pose(e, t, viewer = g) {
       0.16 * rake -
       0.14 * tremor -
       agony * (e.headHit ? 0.63 : 0.18) -
-      0.24 * howl) *
+      .24 * howl - .29 * inhale) *
       alive +
       0.18 * back * fall,
     (track +
@@ -1268,7 +1307,7 @@ function pose(e, t, viewer = g) {
       0.15 * draw +
       0.191 * rake +
       0.063 * through +
-      0.36 * gag +
+      .36 * gag + .42 * inhale +
       0.26 * prime +
       0.25 * howl +
       0.12 * agony +
@@ -1296,13 +1335,14 @@ function pose(e, t, viewer = g) {
     const phase = (((a / (2 * PI) + i * 0.5) % 1) + 1) % 1;
     const stance = fast ? 0.4 : 0.56;
     const swing = clamp((phase - stance) / (1 - stance), 0, 1);
-    const toeLift = Math.sin(PI * swing) * walk * (fast ? 0.245 : side === twist ? 0.073 : 0.121);
+    const weak = side === badLeg ? injury : 0;
+    const toeLift = Math.sin(PI * swing) * walk * (fast ? .201 : side === twist ? .073 : .121) * (1 - .87 * weak);
     const z =
       (phase < stance ? 0.5 - phase / stance : smooth01(swing) - 0.5) *
-        (fast ? 2.04 : 1.38) *
+        gaitLength(e, fast) *
         stance *
         walk +
-      0.048 * side -
+      .048 * side - .107 * weak -
       surge * (1 - 0.57 * Math.sin(swing * PI));
     const h = Math.max(0.28, hips - 0.11 - toeLift);
     const len = clamp(Math.sqrt(h * h + z * z), 0.13, 0.78);
@@ -1326,11 +1366,12 @@ function pose(e, t, viewer = g) {
     const brace = e.type === 1 ? 0.36 * rake : e.type === 3 ? 0.31 * casting : 0;
     const attack = striking ? rake : (fast ? 0.78 : heavy ? 0.47 : 0.21) * rake;
     const reach = (side === twist ? 0.9 : 0.56) * aim + 0.52 * leap;
-    const pendulum = k * walk * (fast ? 0.75 : 0.47);
+    const pendulum = k * walk * (fast ? .75 : .47) * (1 - .52 * injury);
+    const dangling = side === twist ? .22 * idle + .11 * sway : -.14 * idle;
     let upper =
       -bend -
       0.24 +
-      pendulum -
+      pendulum + dangling - .32 * buckle -
       0.74 * reach -
       0.09 * breath * side -
       (fast ? 0.7 : 0.97) * liftArm -
@@ -1339,7 +1380,7 @@ function pose(e, t, viewer = g) {
       0.85 * smash -
       brace -
       0.43 * prime +
-      0.56 * gag -
+      .56 * gag + .36 * inhale -
       1.3 * howl;
     // Runners grab with both hands. Heavies chamber the arm above their
     // shoulder and drop it into the hit. Walkers swing across the chest.
@@ -1351,7 +1392,7 @@ function pose(e, t, viewer = g) {
     if (listening) upper = side < 0 ? -1.49 : -0.58;
     if (rooted) upper = 0.42 + 0.13 * Math.cos(t * 4 + side);
     let abduction =
-      side * (0.065 + 0.055 * breath + 0.099 * reach + 0.73 * liftArm + 0.49 * howl + 0.26 * agony);
+      side * (.065 + .36 * buckle + .15 * hobble + 0.055 * breath + 0.099 * reach + 0.73 * liftArm + 0.49 * howl + 0.26 * agony);
     let cross =
       side *
       (0.035 +
