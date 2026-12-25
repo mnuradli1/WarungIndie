@@ -1,6 +1,25 @@
 # Taman Satwa Kalang — The Zoo Remembers
 
-**Play offline** · Open [Kalang.html](portable/Kalang.html) in a WebGL browser and select **Story** and **Start Story**. Use **Continue** for a saved shift.
+**Play offline** · Open [Kalang.html](portable/Kalang.html) in a WebGL browser. Choose **Story**, a difficulty and **Start Story**. Take the last ticket at the gold sign four metres ahead. **Continue** restores the current slot.
+
+## The keeper's ticket
+
+The punched ticket at top left shows the next action. Tap it for the park plan. Match the brass animal stamps on the map to the enamel gate signs. Gold marks the destination and mint marks the next turn. A red ticket warns of danger. Press **K** or tap the compass heading to inspect your wrist compass.
+
+The arc around your health is stamina. The eye shows composure and the bars show noise. The UV-17 has a separate charge ring and battery indicator. An empty UV ring will recover on its own.
+
+| Difficulty | Bandages | Flares | UV recharge | What changes |
+| --- | ---: | ---: | ---: | --- |
+| Easy | 4 | 4 | 10 s | More time to escape. A pen attack costs 54 HP when you have enough health to survive it. |
+| Normal | 2 | 3 | 14 s | Standard patrols. Contact with a pen mutant is lethal. |
+| Hard | 1 | 2 | 17 s | Quicker hunters, heavier hits and faster battery and stamina drain. |
+
+Difficulty stays with each shift, including retries. Older ordinary saves use Normal. Daily and Speedrun use Normal for comparable scores. Nightmare keeps its own rules.
+
+## Two leads in Story
+
+- After the prologue fire alarm, choose **Log > Torn Tickets > Track Torn Tickets**. Follow the coral lamps and trace the railway's last passenger in *Half Fare*. Your choices travel between three stops. The epilogue describes a different wedding photograph depending on the date you choose.
+- On Nights 5 and 6, decide who answers the radio and who hears a recording. Revisit the chapter pages in the log to see what the keepers remember. Each of the 11 existing endings can reflect these decisions.
 
 ## Surviving the night
 

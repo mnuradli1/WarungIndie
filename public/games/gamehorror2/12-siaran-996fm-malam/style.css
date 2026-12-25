@@ -1321,3 +1321,17 @@ html, body {
   .hw-main { font-size: 9px; letter-spacing: 0.2px; }
   .sensor-chip { font-size: 9.2px; padding: 4px 6px; }
 }
+
+/* Tuner analog */
+:root{--dial-ink:#ffbb6f}
+.start-title{font:italic 900 51px/1 Arial,sans-serif;letter-spacing:-.07em;color:#ffb75f;text-shadow:0 4px #762b10,0 0 23px #e9591480}
+.start-title::after{content:"";display:block;width:76%;height:16px;margin:10px auto 0;background:linear-gradient(#ff5029 0 0) 48% 0/3px 100% no-repeat,repeating-linear-gradient(90deg,#f4c289 0 1px,transparent 1px 20px),repeating-linear-gradient(90deg,#e0ad6e 0 1px,transparent 1px 4px) bottom/100% 40% no-repeat}
+#btn-start{background:#a92b0c;color:#ffedcb;border:2px solid #ec7845;box-shadow:inset 0 -6px #5d1607,0 0 14px #ce3c1644}
+.hud-top{background:linear-gradient(#37271f,#100d09e8);border-bottom:2px solid #60442d}
+.status-pill.on-air{border-radius:2px;box-shadow:inset 0 0 5px #ff5628,0 0 10px #fa481344}
+.tele-track{outline:1px solid #846447}
+.tuner-bar{border:2px groove #886648;background-image:linear-gradient(#bf93652a,transparent)}
+.console-deck .hw-btn{border-radius:4px;box-shadow:inset 0 3px #f8ceb842,inset 0 -6px #040201,0 0 0 2px #070504;background-image:linear-gradient(#493b3077,#110d0b55)}
+.console-deck .hw-btn:active{box-shadow:inset 0 3px #000a;transform:translateY(2px)}
+
+.tele-fill{background-image:repeating-linear-gradient(90deg,#130b0777 0 1px,transparent 1px 4px)}

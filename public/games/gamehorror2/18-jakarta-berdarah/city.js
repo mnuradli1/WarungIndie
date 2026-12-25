@@ -231,6 +231,19 @@ function vehicle(root, x, z, bus, turn, fire) {
   } else sedanCabin(p, col, fire);
   carTrim(p, w, d, bus, fire);
   rearWindow(p,w,d,bus);
+  const scrape = Math.floor(Math.abs(x + z * 1.7)) % 4;
+  for (const sign of [-1, 1]) {
+    card(p, 16, sign * (w * 0.5 + 0.001), 0.769, 0.24 + 0.063 * scrape,
+      bus ? 3.83 : 2.08, 0.44, sign * PI / 2);
+    if (!bus) {
+      // Angle the side glass inward to follow the roof and A/B pillars.
+      const m = card(p, scrape === 0 && sign === 1 ? 7 : 20, sign * 0.846, 1.43, 0.254, 0.762, 0.498);
+      m.rotation.set(-0.335, sign * PI / 2, 0, "YXZ");
+    } else {
+      for (const offset of [-1.12, 0.88])
+        card(p, 20, sign * 1.286, 2.131, offset, 1.86, 1.08, sign * PI / 2);
+    }
+  }
   for (let a of [-1, 1]) {
     for (let b of [-1, 1]) {
       let wheel = cyl(p, 0x101114, a * w * 0.47, 0.4, b * d * 0.33, 0.82, w * 0.14, 0.82);
@@ -340,6 +353,15 @@ function makeCity() {
     for (let i = -6; i <= 6; i++) box(roads, 0xb4b4a9, x + i, 0.012, z, 0.49, 0.01, 3.1);
     cyl(roads, 0x667377, x - 6, 3.6, z, 0.19, 7.2, 0.19);
     box(roads, 0x536265, x - 3, 7, z, 6, 0.12, 0.15);
+    // Backplate, channel rails and clamps remain visible on the return trip.
+    box(roads, 0x424e4f, x - 2.6, 6.5, z + 0.047, 5.76, 1.6, 0.08);
+    for (const side of [-1, 1]) {
+      box(roads, 0x6d7c7a, x - 2.6, 6.5 + side * 0.46, z - 0.051, 5.54, 0.095, 0.121);
+      box(roads, 0x313b3d, x - 2.6 + side * 1.92, 6.55, z - 0.14, 0.071, 1.39, 0.109);
+      box(roads, 0x8a928c, x - 6, 6.513 + side * 0.49, z, 0.244, 0.116, 0.26);
+    }
+    box(roads, 0x3f4b4b, x - 6, 0.317, z, 0.346, 0.63, 0.349);
+    box(roads, 0x4a5556, x - 5.31, 6.28, z, 0.085, 1.98, 0.084).rotation.z = -0.78;
     sign(roads, name, x - 2.6, 6.5, z + 0.1, 5.7, 1.54, "#106447", "#effff0");
   }
   batch(roads);
@@ -369,6 +391,7 @@ function makeCity() {
       if (!roofPlan(i, j)) {
         box(root, fac[h < 22 ? 0 : h < 38 ? 1 : 2], x, h * 0.5 + 2.5, z, w, h - 5, w);
         crown(root, x, z, h);
+        boardingHouse(root, x, z, h);
         box(root, 0x343d43, x, h, z, w + 0.5, 0.56, w + 0.5);
         box(root, 0x233138, x, h + 1, z, 7, 3, 8);
       }

@@ -247,7 +247,7 @@ function weathering(t, menu) {
   scene.background.copy(nightSky).lerp(morning, dawn);
   scene.fog.color.copy(scene.background);
   if (!inside && !hidden) scene.fog.density += storm * 0.007;
-  if ((!run.bag.lit || nv) && cool <= 13.6 && time > uvLightUntil)
+  if ((!run.bag.lit || nv) && time > uvLightUntil)
     torch.intensity = nv ? 16 : 0;
   document.body.classList.toggle("nv", nv);
   $("rainGlass").hidden =

@@ -58,7 +58,7 @@ let hasPass = false,
 const mobile = matchMedia("(pointer:coarse)").matches;
 let reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const count = () => relays.filter((a) => a.done).length;
-const title = "<small>WILDLIFE PARK</small><h1>KALANG</h1>";
+const title = desk17.title();
 function page(name, html, buttons) {
   endMonitor();
   if (playingShift && mode === "play" && !death) saveShift(name === "pause");
@@ -81,6 +81,7 @@ function page(name, html, buttons) {
     if (label === buttons[0][0]) btn.className = "primary";
     $("card").append(btn);
   }
+  desk17.page(name);
   $("hud").hidden = true;
   $("rainGlass").hidden = true;
   document.body.classList.remove("nv");
@@ -94,6 +95,7 @@ function page(name, html, buttons) {
   stopTape();
   audio.forEach((a) => a.pause());
   ambience.halt();
+  if (name==="book"||name==="map") ambience.paper($("difficulty17")?"ticket":"log");
 }
 function home() {
   if (playingShift) saveShift(true);
@@ -105,7 +107,7 @@ function home() {
   page(
     "title",
     title +
-      '<div class="subtitle">THE ZOO REMEMBERS</div><p>' +
+      '<p>' +
       (saved.has("true")
         ? "Ratri went home. Who's still knocking?"
         : hasEnding()
@@ -119,7 +121,7 @@ function help() {
   sheet(
     "KEEPER HANDBOOK",
     "Night shift",
-    "<p><b>Story</b> · Find out what happened to Ratri. Take the ticket at the gold sign ahead. Gold marks your goal, mint marks the next turn. Tap the objective to open the map.</p><p><b>Expedition</b> · Enter any six enclosures through the green gates. Aim UV at a mutant, then solve the yellow terminal. Collect the quarantine keycard and return to the south gate.</p><p>Drag to look, push the stick past its rim to sprint. Desktop controls are WASD, Shift, E to use, Space for UV, F to photograph, M for map, J for log and B for bag. Hold LISTEN (C or L2) to lower your light and track nearby threats by ear. On touchscreens drag from LISTEN to turn. Break sight around a corner and stay quiet to shake a pursuer. Face Mother Mist to stop her. In blue lockers the same control holds your breath.</p><p>Violet lines on the roads are UV traps. Use one and lead the hunter through the beam within 15 seconds.</p><p>Tap the zone name or press K for your compass. Fire UV at a UV-17 tank from over 5.5 m away. Use a hydrant to recharge UV and stamina.</p><p>Bag → Tactics (I) includes crouch and crawl (Z), lean (Q/V), thermal (T), bottles (G), barricades (Y), CCTV and power. Watch your composure ◉ and noise ▸.</p>",
+    "<p><b>Story</b> · Find out what happened to Ratri. Take the ticket at the gold sign ahead. Gold marks your goal, mint marks the next turn. Tap the objective to open the map.</p><p><b>Expedition</b> · Enter any six enclosures through the green gates. Aim UV at a mutant, then solve the yellow terminal. Collect the quarantine keycard and return to the south gate.</p><p>Drag to look, push the stick past its rim to sprint. Desktop controls are WASD, Shift, E to use, Space for UV, F to photograph, M for map, J for log and B for bag. Hold LISTEN (C or L2) to lower your light and track nearby threats by ear. On touchscreens drag from LISTEN to turn. Break sight around a corner and stay quiet to shake a pursuer. Face Mother Mist to stop her. In blue lockers the same control holds your breath.</p><p>Violet lines on the roads are UV traps. Use one and lead the hunter through the beam within 15 seconds.</p><p>Tap the zone name or press K for your compass. Fire UV at a UV-17 tank from over 5.5 m away. Use a hydrant to recharge UV and stamina.</p><p>Bag → Tactics (I) includes crouch and crawl (Z), lean (Q/V), thermal (T), bottles (G), barricades (Y), CCTV and power. The arc around your health shows stamina. The eye tracks composure, and the bars show how much noise you make.</p>",
     [["BACK", home]],
     home,
   );
@@ -129,7 +131,7 @@ function notify(msg, d = 3.6) {
   $("note").textContent = msg;
   messageUntil = time + d;
 }
-function start(retry, data = null) {
+function start(retry, data = null, level = "normal") {
   senses17.reset();
   playingShift = true;
   signature = "";
@@ -163,7 +165,8 @@ function start(retry, data = null) {
   watching = false;
   nextEvent = time + 9 + Math.random() * 10;
   hunter = { x: 20, z: 20 };
-  grace = 9;
+  rules17(level,retry,data);
+  grace = duty17.grace;
   if (retry && count() === 6) {
     p = { x: -20, z: 20 };
     yaw = -pi / 2;
@@ -250,7 +253,7 @@ function pause() {
   if (mode !== "play" || death) return;
   page(
     "pause",
-    "<small>SHIFT ON HOLD</small><h2>Paused</h2><p>" +
+    "<small>SHIFT ON HOLD / " + duty17.name.toUpperCase() + "</small><h2>Paused</h2><p>" +
       (expedition
         ? completed + " / 15 enclosures secured. Secure six to open Quarantine. "
         : "" + count() + " / 6 relays online. ") +
@@ -323,6 +326,7 @@ function atlas(floor) {
     ],
   );
   let c = $("map").getContext("2d");
+  c.fillStyle="#0e1b18";c.fillRect(0,0,740,740);
   $("card").querySelectorAll("button")[floor + 1].classList.add("chosen");
   c.translate([370, 370, 230, -307][floor], [477, 943, 580, 712][floor]);
   c.letterSpacing = "0px";
@@ -339,31 +343,8 @@ function atlas(floor) {
   c.save();
   frontierMap(c);
   c.restore();
-  blocks.forEach(({ x, z }, i) => {
-    c.fillStyle = "#101a1b";
-    c.fillRect(x - 16, z - 16, 32, 32);
-    c.fillStyle = "#b7b6a3";
-    c.fillText(names[i], x, z + (i === 11 ? -5 : 1), 30);
-    if (i === 11) {
-      c.fillStyle = "#293738";
-      c.fillRect(-16, -83, 32, 6);
-      if (!evidence) {
-        c.fillStyle = "#eee";
-        c.fillRect(-2, -82, 4, 4);
-      }
-    }
-  });
-  for (let b of pens.values()) {
-    c.fillStyle = b.done ? "#85ff95" : "#ffba50";
-    c.fillRect(b.x - 1.7, b.z + 4, 3.4, 3.4);
-    c.fillStyle = "#95cfc2";
-    for (let s of [-1, 1]) c.fillRect(b.x - 7, b.z + s * 14 - 2, 4, 4);
-  }
-  $("map").nextElementSibling.innerHTML =
-    (expedition
-      ? "Containment " + completed + "/15 · Choose 6 enclosures"
-      : "Red · relay") +
-    " · ○ goal · + crate<br>■ terminal · Blue locker · Green secured<br>▲ white you · ▲ gold mission tape · ◆ exit \u00b7 \u03df UV line";
+  desk17.parkPlan(c);
+  desk17.fold(c,floor);
   for (let a of expedition ? spots : [...spots, ...relays]) {
     c.fillStyle = a.done ? "#86ee95" : a.light ? "#fa5444" : "#59cee7";
     c.beginPath();
@@ -401,11 +382,8 @@ function atlas(floor) {
   c.rotate(-yaw);
   c.fillStyle = "white";
   c.beginPath();
-  c.moveTo(0, -3);
-  c.lineTo(2.4, 2);
-  c.lineTo(0, 1);
-  c.lineTo(-2.4, 2);
-  c.fill();
+  c.moveTo(0,-4.2);c.lineTo(3.4,3.3);c.lineTo(0,2);c.lineTo(-3.4,3.3);
+  c.closePath();c.strokeStyle="#0e1c18";c.lineWidth=1.6;c.stroke();c.fill();
 }
 function near(list, r = 2.9) {
   return list.find((a) => distance(a, p) < r);
@@ -520,7 +498,7 @@ function act() {
     return;
   }
   let a = near(relays);
-  if (!a || a.done) return grid17.act();
+  if (!a || a.done) return grid17.act() || counterfoil17.act();
   if (expedition) {
     notify("Activate the relay inside the enclosure.");
     return;
@@ -562,9 +540,9 @@ function powerOn(a) {
 let uvLightUntil = 0;
 function counterFlash(who) {
   if (distance(p, who) > 4) return false;
-  cool = 6;
+  cool = duty17.charge;
   stamina = Math.min(100, stamina + 30);
-  notify("Close flash · +30 stamina · 6 sec", 2.3);
+  notify("Close flash · +30 stamina · " + cool + " sec", 2.3);
   return true;
 }
 function updateDanger(dist) {
@@ -608,7 +586,7 @@ function uv() {
   rumble17(80,.22,.52);
   run.stats.uv++;
   uvLightUntil = time + (reduce ? 0.08 : 0.27);
-  cool = 14;
+  cool = duty17.uv;
   if (
     doorway?.seen &&
     facing(lurker.position) > 0.58 &&
@@ -638,7 +616,7 @@ function uv() {
   ) {
     stun = 5;
     if (!counterFlash(hunter)) notify("Stunned for 5 seconds. Run!");
-  } else notify("UV depleted. Recharging for 14 seconds.", 2);
+  } else notify("UV depleted. Recharging for " + cool + " seconds.", 2);
 }
 function facing(a) {
   return (
@@ -876,7 +854,7 @@ function update(dt) {
   if (holdingBreath()) stamina = Math.max(0, stamina - 23 * dt);
   else if (senses17.held) stamina = Math.max(0, stamina - 8 * dt);
   else if (sprint)
-    stamina = Math.max(0, stamina - dt * (run.nightmare ? 20 : 15));
+    stamina = Math.max(0, stamina - dt * duty17.sprint);
   else if (winded || !(keys.ShiftLeft || keys.ShiftRight) || !len)
     stamina = Math.min(100, stamina + dt * 10);
   if (hidden) {
@@ -944,14 +922,14 @@ function update(dt) {
     let d = distance(hunter, target),
       v = Math.min(
         1,
-        (dt * senses17.speed * pursue(dt, sprint) * (run.nightmare ? 1.18 : 1)) /
+        (dt * senses17.speed * pursue(dt, sprint) * duty17.hunter) /
           Math.max(0.01, d),
       );
     huntPhase += d * v * 2.12;
     hunter.x += (target.x - hunter.x) * v;
     hunter.z += (target.z - hunter.z) * v;
     if (distance(hunter, p) < 1.38) {
-      if (!run.nightmare && run.bag.hp > 60) {
+      if (!run.nightmare && run.bag.hp > Math.ceil(60*duty17.damage)) {
         hurt(60, hunterNames[species] + " clawed your shoulder");
         fright([4, 5, 6][species], 0.54);
         stun = 3;
@@ -1026,18 +1004,13 @@ function update(dt) {
       : mobile
         ? "UV READY"
         : "[SPACE] UV";
+  const statusLine = hasPass
+    ? "SOUTH GATE"
+    : count() === 6
+      ? "QUARANTINE CARD"
+      : expedition ? "PENS SECURED" : "RELAYS ONLINE";
   let taskText =
-    "<b>" +
-    count() +
-    " / 6</b> &nbsp;" +
-    (hasPass
-      ? "TO SOUTH GATE"
-      : count() === 6
-        ? "CARD IN QUARANTINE"
-        : expedition
-          ? "ENCLOSURES SECURED"
-          : "RELAYS ONLINE") +
-    "<br>" +
+    "<b>" + count() + "/6 \u00b7 " + statusLine + "</b><br>" +
     (hidden
       ? "HIDING"
       : enclosure
@@ -1063,9 +1036,9 @@ function update(dt) {
               : "CLICK TO AIM");
   if (bossActive())
     taskText =
-      "<b>OPERATOR</b> · " +
+      "<b>OPERATOR · " +
       (broadcast.stage + 1) +
-      " / 3<br>" +
+      " / 3</b><br>" +
       (broadcast.armed ? "AIM AT THE WHITE EYE" : "FIND THE GOLD RING");
   taskText = guideTask(campaignTask(taskText, dist), dist);
   if (taskText !== lastTask) {
@@ -1100,7 +1073,9 @@ function update(dt) {
       trialFrame(dt);
       guideTick();
       grid17.hint();
+      counterfoil17.tick(dt);
       senses17.hud();
+      desk17.update();
     }
   }
   saveShift();
@@ -1143,13 +1118,13 @@ function render() {
       + (senses17.scan ? .64 * Math.sin(t * 2.6) : 0);
     torch.intensity = hidden
       ? 0
-      : cool > 13.6 || time < uvLightUntil
+      : time < uvLightUntil
         ? 430
         : scare > 0 && kind === 3
           ? 0
           : 68 + between(-1, 1);
     torch.color.setHex(
-      cool > 13.6 || time < uvLightUntil ? 0x8570ff : 0xffedd0,
+      time < uvLightUntil ? 0x8570ff : 0xffedd0,
     );
     scene.fog.density = hidden ? 0.23 : 0.038;
   }
@@ -1225,7 +1200,11 @@ function render() {
   trialRender(t);
   openingFrame(t);
   senses17.pose();
+  propFinish17.frame();
+  gateworks17.frame(t,menu);
+  habitatLife17.frame(t,menu);
   grid17.render();
+  counterfoil17.frame(t,menu);
   cinema17.draw();
   if (!menu && scare > 0 && kind !== 3) apparition(t);
 }

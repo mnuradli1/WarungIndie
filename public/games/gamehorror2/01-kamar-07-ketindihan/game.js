@@ -1273,7 +1273,7 @@
     setEyesClosed(false);
     state.callActive = true;
     state.callConnected = false;
-    state.callTimer = state.nightmare ? 6 : state.hard ? 8 : 11;
+    state.callTimer = state.nightmare ? 6 : state.hard ? 8 : window.Malam?.easy ? 16 : 11;
     state.callsTriggered++;
 
     var r=state.ritual;
@@ -1413,7 +1413,9 @@
       btnSwitchHp.disabled=false;btnSwitchHp.style.opacity='';
       setEyesClosed(false);state.darkBlind=.8;
       if(r.failed){state.bpm=Math.min(159,state.bpm+23);state.answeredUnknown=true;}
-      showCaption(r.failed?'Aku memanggil Rina. Yang menjawab punya suaraku.':'Aku terbangun lagi. Masih gelap. Kali ini jamnya sepakat.',3.6);
+      showCaption(r.failed?'“Rin, bangunin aku.” Dari balik dinding, suaraku memohon hal yang sama.':
+        r.wrong?'Jamnya cocok. Setiap kali aku salah menyorot, kaca weker ikut retak.':
+        'Jamnya cocok. Terdengar dua ketukan. Kode Rina kalau mau pinjam jam weker.',4.2);
     }
     return true;
   }
@@ -1604,7 +1606,7 @@
       kind: kind,
       stage: 0,
       timer: 0,
-      duration: dur * (state.nightmare ? .75 : state.hard ? .88 : 1) + (state.focused ? 2.5 : 0),
+      duration: dur * (state.nightmare ? .75 : state.hard ? .88 : window.Malam?.easy ? 1.35 : 1) + (state.focused ? 2.5 : 0),
       holdNeeded: kind === 'door' ? 2.6 : (kind === 'ceiling' ? 3.5 : 0),
       holdProgress: 0,
       slamsDone: 0,
@@ -1813,7 +1815,10 @@
     elVicTitle.textContent = title;
     if(state.fold.done&&!state.fold.mistakes)epilogue+=' Aku membalik foto di ponsel. Hanya tubuhku yang masih terbalik.';
     if(state.watch.evaded>=3)epilogue+=' Di balik pintu ada denah kamar. Sudut yang paling sering kuperiksa ditandai dengan bekas kuku.';
-    if(state.waking?.done&&!state.waking.failed)epilogue+=' Aku melepas baterai jam. Jarum detiknya masih berputar mundur.';
+    if(state.waking?.done)epilogue+=state.waking.failed?
+      ' Pukul 04.31, dari dinding kamar enam terdengar jawabanku sendiri. “Lima menit lagi, Rin.”':
+      state.waking.wrong?' Kaca weker sudah utuh lagi. Di kuku jempolku terselip '+state.waking.wrong+' serpih kaca.':
+      ' Saat kubalik weker, penutup baterainya diketuk dua kali dari dalam.';
     elVicEpilogue.textContent = epilogue;
     if(state.chapter?.done){
       chatHead=state.chapter.saved?'Rina • pinggir jalan':'06 • pesan suara';
@@ -2209,6 +2214,7 @@
 
     var batInt = Math.round(state.battery);
     elHudBat.textContent = batInt + '%';
+    window.Malam?.gauge?.(elHudBat, batInt/100);
     elRpBat.textContent = batInt + '%';
     elHudBat.classList.toggle('low', batInt <= 20);
 
@@ -2365,6 +2371,31 @@
       lampG.addColorStop(1, 'rgba(0, 0, 0, 0)');
       sceneCtx.fillStyle = lampG;
       sceneCtx.fillRect(winX, winY, 154, 150);
+
+      // The roof across the courtyard. A second tenant reaches the ladder only after the glass turns.
+      sceneCtx.save();
+      sceneCtx.translate(winX,winY);
+      sceneCtx.fillStyle='#090d10';
+      sceneCtx.fillRect(0,89,115,62);
+      sceneCtx.fillRect(0,86,118,4);
+      sceneCtx.fillRect(72,60,32,26);
+      sceneCtx.fillRect(76,57,24,4);
+      sceneCtx.fillStyle='rgba(159,182,175,.28)';
+      for(var rib=0;rib<4;rib++)sceneCtx.fillRect(73,61+rib*6,25-rib,1);
+      sceneCtx.strokeStyle='#05080b';sceneCtx.lineWidth=1.6;
+      sceneCtx.beginPath();
+      sceneCtx.moveTo(106,87);sceneCtx.lineTo(106,54);sceneCtx.lineTo(114,54);sceneCtx.lineTo(114,87);
+      for(var rung=59;rung<87;rung+=6){sceneCtx.moveTo(106,rung);sceneCtx.lineTo(114,rung);}
+      sceneCtx.moveTo(90,57);sceneCtx.quadraticCurveTo(53,75,0,50);sceneCtx.stroke();
+      sceneCtx.fillStyle=state.chapter?.done?'#202326':'#785f3f';
+      sceneCtx.fillRect(18,97,14,13);sceneCtx.fillRect(34,97,7,13);
+      if(state.ritual?.swapped&&!state.chapter?.done){
+        sceneCtx.translate(111,62+5*Math.sin(state.realSec*.44));
+        sceneCtx.fillStyle='#07080a';sceneCtx.beginPath();sceneCtx.ellipse(0,-3,4,6,0,0,Math.PI*2);sceneCtx.fill();
+        sceneCtx.fillRect(-5,1,10,18);sceneCtx.fillRect(-9,-7,2,14);
+        sceneCtx.fillStyle='#857862';sceneCtx.fillRect(-9,-8,2,3);
+      }
+      sceneCtx.restore();
 
       var sway = Math.sin(state.realSec * 1.4) * 5;
       sceneCtx.fillStyle = (lFlash > 0.2 || dawn > 0.3) ? '#080b10' : '#050709';
@@ -2624,6 +2655,25 @@
         sceneCtx.restore();
       }
       var hrAng = (((120 + state.gameMin) / 720) * Math.PI * 2) - Math.PI * 0.5;
+      // Nickelled case, luminous quarter marks and a cracked, convex glass.
+      sceneCtx.save();
+      sceneCtx.translate(clkX,clkY);
+      var rim=sceneCtx.createLinearGradient(-7,-11,7,11);
+      rim.addColorStop(0,'#bbaf97');rim.addColorStop(.24,'#524435');
+      rim.addColorStop(.7,'#241c15');rim.addColorStop(1,'#857862');
+      sceneCtx.strokeStyle=rim;sceneCtx.lineWidth=1.8;
+      sceneCtx.beginPath();sceneCtx.arc(0,0,11,0,Math.PI*2);sceneCtx.stroke();
+      sceneCtx.fillStyle=state.clockGlitchTimer>0?'#8e2819':'#37312b';
+      for(var numeral=0;numeral<12;numeral++){
+        sceneCtx.fillRect(-.55,-10,1.1,numeral%3===0?2.6:1.2);
+        sceneCtx.rotate(Math.PI/6);
+      }
+      sceneCtx.strokeStyle='#fff2c88c';sceneCtx.lineWidth=.65;
+      sceneCtx.beginPath();sceneCtx.arc(0,0,8.5,3.36,4.23);
+      sceneCtx.moveTo(8,-6);sceneCtx.lineTo(4,-3);sceneCtx.lineTo(5,-2);sceneCtx.lineTo(2,1);sceneCtx.stroke();
+      sceneCtx.rotate(state.clockGlitchTimer>0?-state.realSec*6:Math.floor(state.realSec)*Math.PI/30);
+      sceneCtx.fillStyle='#872318';sceneCtx.fillRect(-.45,-8,.9,11);
+      sceneCtx.restore();
       sceneCtx.strokeStyle = '#1a1816';
       sceneCtx.lineWidth = 1.2;
       sceneCtx.beginPath();

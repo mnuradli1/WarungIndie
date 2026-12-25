@@ -55,7 +55,8 @@ async function check(browser, width, height, isMobile) {
       curbSets.every(({ position: v }) => collides(v.x, v.z, 0.2)) &&
       curbSets.some((o) => !o.visible) &&
       curbSets.some((o) => o.visible) &&
-      printCells.length <= 64 &&
+      printCells.length < printRows * 4 &&
+      printCells.every((geo) => geo.attributes.uv.array.every((n) => n >= 0 && n <= 1)) &&
       printCells.length === 16 + Object.keys(signage).length + 16;
     const initialTime = g.time,
       initialStage = g.stage;
@@ -112,7 +113,8 @@ async function check(browser, width, height, isMobile) {
     const localBodies = remains.filter((o) => o.visible).length;
     const cityArtLoaded =
       sky.material.map.image.width >= 1024 &&
-      cards.length === 16 &&
+      cards.length === 21 &&
+      cards.every((geo) => geo.attributes.uv.array.every((n) => n >= 0 && n <= 1)) &&
       localBodies > 0 &&
       localBodies < remains.length &&
       collides(-4.67, 135.39, 0.1) &&

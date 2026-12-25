@@ -132,31 +132,7 @@ function keepScore() {
 }
 
 function campaignStart() {
-  const key = mobile ? "USE" : "E";
-  sheet(
-    "STORY / SLOT " + (currentSlot + 1),
-    "The Last Visitor",
-    "<p>" +
-      "Your sister Ratri vanished in the zoo fire. Her voice is back on the radio. Retrace your last visit together and find a way out." +
-      "</p>" +
-      '<div class="line"><strong>' +
-      "PROLOGUE · FIRST MOVE" +
-      "</strong>" +
-      "Walk 4 m straight ahead to the gold ticket sign. Press " +
-      "<b>" +
-      key +
-      "</b>" +
-      " when close." +
-      "</div>" +
-      "<p>" +
-      "Prologue · 7 nights · 1 hidden chapter. Review your next steps in Log → Chapters." +
-      "</p>",
-    [
-      ["START STORY", () => newShift("campaign")],
-      ["BACK", home],
-    ],
-    home,
-  );
+  selectDuty17("campaign");
 }
 
 function modeName(m) {
@@ -416,6 +392,18 @@ function followChapter(east) {
 }
 function chapterButtons(brief) {
   const q = run.route;
+  // The reply takes the place of Continue. A save made during the film can
+  // still be answered from Chapters, up to the first fuse or the next night.
+  const line = nightLine[q.chapter];
+  if (line && !q.step && !q.choices[line.slot]) {
+    return line.options.map(([key, label]) => [
+      label,
+      () => {
+        q.choices[line.slot] = key;
+        followChapter(false);
+      },
+    ]);
+  }
   if (q.chapter !== 7)
     return [[brief ? "CONTINUE" : "TRACK CHAPTER", () => followChapter(false)]];
   const south = ["SOUTH GATE", () => followChapter(false)];
@@ -427,25 +415,21 @@ function campaignJournal() {
   if (q.mode === "campaign") {
     const links = chapterButtons(false);
     links.push(["BACK", () => journal()]);
-    const history = chapters
-      .slice(0, q.chapter + 1)
-      .map(
-        (row, i) =>
-          (i < q.chapter ? "✓ " : "◆ ") + chapterLabel(i) + " · " + row[1],
-      )
-      .join("<br>");
+    const history = chapters.slice(0, q.chapter).map((row, i) =>
+      '<div class="line"><strong>✓ ' + chapterLabel(i) + " · " +
+      row[1] + "</strong>" + nightEntry(i) + "</div>"
+    ).join("");
     sheet(
       chapterLabel(q.chapter),
       chapters[q.chapter][1],
-      chapterChecklist() +
+      "<p>" + nightEntry(q.chapter) + "</p>" +
+        chapterChecklist() +
         "<p>" +
         chapterNote(q.chapter) +
         "</p>" +
-        "<details><summary>" +
-        "Chapter history" +
-        "</summary><p>" +
-        history +
-        "</p></details>",
+        (history ? '<details><summary style="cursor:pointer">Chapter history</summary>' +
+          history + "</details>" : "") +
+        nightPrompt(),
       links,
       () => journal(),
     );
@@ -536,34 +520,98 @@ function chapterNote(i) {
   ];
   return note[i];
 }
-function routeBrief() {
-  const q = run.route,
-    i = q.chapter;
-  const lead = [
-    "Ratri holds out the last ticket. You smell burning wire by the deer fence.",
-    "The alarm cuts off. The park is dark and Ratri is missing. One terminal can bring her radio back.",
-    "The radio picks up a cry from the west. There is only one ration left.",
-    q.choices[0] === "satwa"
-      ? "The deer is eating again. Two school wristbands hang on the eastern fence."
-      : "The keeper points east. Two school wristbands hang on the fence.",
-    "The same name is on both bands. Ratri’s last recording is locked in the lab.",
-    "The tape goes quiet. Three blown fuses have cut power to the park.",
-    "A voice on the radio knows your name. Three tapes can lead you to its source.",
-    "The Operator falls silent. Your card opens the gate, but there’s still one missing night.",
-    "The park is bright again. Ratri left two tickets here before the fire.",
+// Slot zero is the ration. Keep the other replies on the same route, so a
+// chapter replay, a retry and each save slot have independent conversations.
+const nightLine = {
+  5: {
+    slot: 1,
+    prompt: "Ratri on the emergency line · “Who am I talking to?”",
+    options: [
+      ["me", "“IT’S ME, RATRI.”", "You tell Ratri it’s you."],
+      ["boy", "“LET HIM ANSWER.”", "You ask her to let the boy answer."],
+    ],
+  },
+  6: {
+    slot: 2,
+    prompt: "Ratri has his home number. You can patch Tape 29 through to his mother alone, or put the whole confession on the park speakers.",
+    options: [
+      ["home", "CALL HIS MOTHER", "You play the tape for his mother alone."],
+      ["park", "BROADCAST TAPE 29", "You put Ratri’s confession on every speaker in Kalang."],
+    ],
+  },
+};
+function nightPrompt() {
+  const q = run.route, line = nightLine[q.chapter];
+  return line && !q.step && !q.choices[line.slot]
+    ? '<div class="line"><strong>CHOICE / 0' + (line.slot + 1) + "</strong>" +
+      line.prompt + "</div>"
+    : "";
+}
+function fuseReply(step) {
+  const replies = {
+    me: [
+      "Ratri laughs. “Sorry. I was so sure I’d never hear you say that again.”",
+      "Someone speaks under your voice. “It’s me, too.”",
+    ],
+    boy: [
+      "Ratri sets the receiver down. You hear her pull a chair up to the glass.",
+      "“Take your time,” she says. “I can wait.” A child clears his throat.",
+    ],
+  };
+  const reply = replies[run.route.choices[1]]?.[step - 1];
+  return (step === 1 ? "West" : "Platform") + " fuse · Light recharged. " + (reply || "");
+}
+function nightEntry(i) {
+  const q = run.route, [ration, voice, call] = q.choices;
+  const step = i < q.chapter ? nightStops[i].length : q.step;
+  const line = nightLine[i];
+  const reply = line?.options.find(([key]) => key === q.choices[line.slot]);
+  const text = [
+    "Ratri offers you the last ticket. Her thumb finds the gap in the scar on your left palm. “I still owe you one stitch.” By the deer fence you smell burning wire.",
+    "The bell goes quiet. Ratri’s gone. You remember her stitching your hand, her wrist resting in your good one. Two taps meant stop. She stopped with one stitch to go.",
+    "The first relay brings the radio back. A keeper at the west pens is counting children. He gets to sixteen, swears under his breath and starts again.",
+    (ration === "satwa"
+      ? "The fawn noses a school photo out of the straw. You wipe it clean on your sleeve."
+      : "The keeper gives you a school photo. He’s worn a hole in it counting heads.") +
+      " Seventeen children in yellow wristbands. Two bands hang on the east fence." +
+      (step ? "<br>" + firstBand : ""),
+    "Both bands bear your name. Under the second clasp, in a child’s handwriting, “He left the queue to get me out.” A lab tag covers the boy’s original name.",
+    "You died in the fire. Ratri copied your memories into the boy you pulled out. On the back of the consent form she wrote, “I felt him tap twice. I told them to keep going.”",
+    (voice === "me" ? "Ratri asks the second voice its name." :
+      voice === "boy" ? "You hold your breath so he can speak." : "The last fuse brings the line back.") +
+      " “Bima. B, I, M, A.” He spells it twice. “Mum sewed it into my collar in case I got lost.” Behind him, the Operator starts spelling along.",
+    (call === "home"
+      ? "Ratri stays on the line after the tape runs out. “I signed the form,” she says. Bima’s mother asks her to read every word of it. She does."
+      : call === "park"
+        ? "When the Operator falls silent, every keeper has heard what Ratri did. She takes the microphone back. “I have a correction to the register.” She reads out Bima’s name."
+        : "The Operator falls silent. Your card opens the gate, but there’s still one missing night."),
+    "Daylight again. Before the fire, Ratri left two tickets here. There’s a needle stuck through the paper and a length of blue thread." +
+      (step ? "<br>" + firstTicket : "") + (step > 1 ? "<br>" + joinedTickets : ""),
   ];
+  let entry = text[i] + (reply ? "<br><b>" + reply[2] + "</b>" : "");
+  if (i === 5) {
+    if (step) entry += "<br>" + fuseReply(1);
+    if (step > 1) entry += "<br>" + fuseReply(2);
+  }
+  return entry;
+}
+const firstBand = "Your name on the first band. On the back, “Find my friend on the east side.”";
+const firstTicket = "Under the scratched-out date, your birthday. Find the second ticket.";
+const joinedTickets = "One stitch joins the tickets. Take them to the south gate.";
+function routeBrief() {
+  const i = run.route.chapter;
   grace = 10;
   const previous = i > 0 ? "✓ " + chapterLabel(i - 1) + " COMPLETE · " : "";
   sheet(
     previous + chapterLabel(i),
     chapters[i][1],
     "<p>" +
-      lead[i] +
+      nightEntry(i) +
       "</p>" +
       (i === 7 ? "" : chapterChecklist()) +
       "<p>" +
       chapterNote(i) +
-      "</p>",
+      "</p>" + nightPrompt(),
     chapterButtons(true),
   );
 }
@@ -611,10 +659,7 @@ function campaignAct() {
     }
   } else if (q.chapter === 3) {
     if (q.step === 1)
-      notify(
-        "On the back of the wristband, someone wrote “Find my friend on the east side.”",
-        5,
-      );
+      notify(firstBand, 6);
     else {
       earn("routePhotos");
       chapterOpen(4);
@@ -622,17 +667,13 @@ function campaignAct() {
   } else if (q.chapter === 5) {
     run.bag.cell = Math.min(100, run.bag.cell + 23);
     if (q.step === 3) chapterOpen(6);
-    else notify("Circuit restored. Flashlight partially recharged.", 4);
+    else notify(fuseReply(q.step), 7);
   } else if (q.chapter === 8) {
     if (q.step === 2) {
       earn("chapter8");
 
-      notify("You’ve joined the tickets. Take them to the south gate.", 6);
-    } else
-      notify(
-        "One more ticket to find. The date on this one is your birthday.",
-        5,
-      );
+      notify(joinedTickets, 6);
+    } else notify(firstTicket, 5);
   }
   saveShift(true);
   return true;
@@ -1022,7 +1063,7 @@ function campaignDeath() {
       formatRouteTime(time) +
       ".</p>",
     [
-      ["TRY AGAIN", () => newShift("permadeath")],
+      ["TRY AGAIN", () => newShift("permadeath",run.difficulty)],
       ["MAIN MENU", home],
     ],
     home,
@@ -1040,10 +1081,45 @@ function reportLosses(q) {
         Array.from(freq, ([key, n]) => key + " × " + n).join("<br>")
     : "";
 }
+function nightAftermath(id) {
+  const q = run.route;
+  if (q.mode !== "campaign") return "";
+  const [ration, voice, call] = q.choices;
+  const witness = ration === "satwa"
+    ? "At dawn, the fawn stands on the other side of the fence."
+    : "The keeper you helped crosses your name off the casualty list.";
+  const stitch = q.chapter === 8
+    ? " The blue thread holds. The tickets now bear different dates." : "";
+  // Each coda follows the ending already chosen. Older saves without a
+  // conversation keep the original witness and tickets.
+  const coda = {
+    escape: call === "home"
+      ? "Your phone lights up. Bima’s mother wants to know if you can hear him in there."
+      : "A voice from the trunk spells a name. By the second letter you know who got out with you.",
+    proof: call === "home"
+      ? "Bima’s mother is already at the station. She unfolds a school shirt and shows the officer the name inside the collar."
+      : "The officer puts the call on hold. Fifteen keepers have come to give statements against Ratri.",
+    sister: voice === "boy"
+      ? "In her sleep, Ratri asks Bima if he wants the window seat. Your mouth says yes."
+      : "You tap her wrist twice. Even asleep, she lets go of your hand.",
+    heal: "At the lost property desk, a keeper unpicks a number from a school shirt. Four blue letters underneath.",
+    dawn: "When Ratri calls Bima, you feel your lips part. You wait. He answers for himself.",
+    relay: "You tell the caller to take his time. A small voice asks if you can put him through to his mum.",
+    true: call === "home"
+      ? "Outside, a woman is waiting with a school shirt across her knees. Ratri sits beside her. They stay until the last name is called."
+      : "Ratri signs her confession at the gate. Under WITNESSES, the keepers line up to sign.",
+    keeper17: "Every morning she brings a needle. Every morning you tap twice and she puts it away.",
+    ash17: "On the back of one print, in Ratri’s hand, a name spelled out very slowly. B, I, M, A.",
+    patient17: "Someone asks you to state your name. You turn down the collar of your shirt to check.",
+    lastVisitor: "At the crossing a woman buttons a boy’s school shirt. Ratri mouths his name. This time he has no idea who she is.",
+  };
+  return "<p>" + witness + stitch + "</p>" +
+    ((call || voice) && coda[id] ? "<p>" + coda[id] + "</p>" : "");
+}
 function campaignEnd(id, fallen = false) {
   const q = run.route;
   if (!q || !endings[id]) return false;
-  const key = q.mode === "daily" ? q.today : q.mode,
+  const key = q.mode === "daily" ? q.today : q.mode + (["easy","hard"].includes(run.difficulty) ? "/"+run.difficulty : ""),
     elapsed = q.mode === "speedrun" ? q.lap : time;
   let scoreValue = Math.max(
     0,
@@ -1088,24 +1164,13 @@ function campaignEnd(id, fallen = false) {
   row.fast = Math.min(row.fast ?? Infinity, elapsed);
   row.wave = Math.max(row.wave || 0, q.wave);
   if (
-    new Set(Object.keys(marks).map((k) => (k.match(/^\d{4}-/) ? "daily" : k)))
+    new Set(Object.keys(marks).map((k) => (k.match(/^\d{4}-/) ? "daily" : k.split("/")[0])))
       .size >= 3
   )
     earn("routeThree");
   keepScore();
   const [title, , body] = endings[id],
     endless = q.mode === "endless";
-  let extra =
-    q.mode === "campaign"
-      ? "<p>" +
-        (q.choices[0] === "satwa"
-          ? "At dawn, the fawn stands on the other side of the fence."
-          : "The keeper you helped crosses your name off the casualty list.") +
-        (q.chapter === 8
-          ? " The two tickets in your pocket now bear different dates. You still have a tomorrow."
-          : "") +
-        "</p>"
-      : "";
   sheet(
     (endless
       ? "ENDLESS"
@@ -1121,8 +1186,8 @@ function campaignEnd(id, fallen = false) {
         ? q.wave + " waves cleared. Personal best " + row.wave + "."
         : body) +
       "</p>" +
-      extra +
-      dispatchEpilogue() +
+      nightAftermath(id) +
+      dispatchEpilogue() + counterfoil17.epilogue() +
       "<p><b>" +
       modeName(q.mode) +
       " · " +
@@ -1150,7 +1215,7 @@ function campaignEnd(id, fallen = false) {
       reportLosses(q) +
       "</p>",
     [
-      ["PLAY AGAIN", () => newShift(q.mode)],
+      ["PLAY AGAIN", () => newShift(q.mode,run.difficulty)],
       ["ACHIEVEMENTS", () => journal(2, true)],
       ["MAIN MENU", home],
     ],
@@ -1171,7 +1236,7 @@ function galleryMenu() {
         .map(
           ([id, row]) =>
             '<div class="line"><strong>' +
-            (/^\d{4}-\d\d-\d\d$/.test(id) ? id : modeName(id)) +
+            (/^\d{4}-\d\d-\d\d$/.test(id) ? id : modeName(id.split("/")[0]) + (id.includes("/") ? " / " + (id.endsWith("/easy") ? "Easy" : "Hard") : "")) +
             " · " +
             Number(row.best) +
             " / 100</strong>" +

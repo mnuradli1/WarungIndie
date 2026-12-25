@@ -109,6 +109,7 @@ function sideGoal() {
   if (trackedNeighbor()) return trackedNeighbor();
   if (i === null) return null;
   if (i === "secret") return secretSite;
+  if (i === "tins") return kit().tin ? null : tinTarget();
   if (typeof i === "string") return shopRooms.get(+i.slice(1));
   const n = people[i];
   if (!n || f.quests[i] === 2 || g.stage > 8) return null;
@@ -128,6 +129,10 @@ function sideTask(o) {
   if (escort || trackedNeighbor()) return escortTask(o);
   const i = g.field.track,
     n = people[i];
+  if (i === "tins")
+    return o === shelter
+      ? atTinTable() ? "Inspect the fourth tin" : "Return the tins to Camp 04"
+      : "Search the center of " + o.room;
   if (!n)
     return o === secretSite
       ? "Open the post office locker"
@@ -179,7 +184,7 @@ function witnessLog() {
   if (f.secret)
     entries +=
       "<section><small>SIDE B　/　KAMPUNG MELAYU</small><p>“Once you can hear each other, stop knocking. Mom needs to hear the other neighbors too.”</p></section>";
-  return entries + neighborLog();
+  return tinLog() + dispatchLog() + entries + neighborLog();
 }
 function ledger() {
   if (arcadeMode() && g.runMode !== "roam") return arcadeInfo();
@@ -233,6 +238,7 @@ function ledger() {
   html +=
     '<div class="leadLabel">Optional · Rescue survivors</div>' +
     neighborLeads() +
+    (arcadeMode() ? "" : tinLead()) +
     '<div class="leadLabel">Optional · Explore Jakarta</div>' +
     districtLeads();
   if (arcadeMode()) html += "</div>";
@@ -413,7 +419,9 @@ function searchRoom(b) {
       finds[b.shop ?? b.id % 8] +
       " " +
       voices[(b.id + Math.floor(b.id / 12) * 5) % 12] +
-      "</p><p>" +
+      "</p>" +
+      tinFind(b) +
+      "<p>" +
       (!arcadeMode() && [1, 3, 5].includes(Object.keys(f.checked).length)
         ? "Found a recording from Sari. Open your bag to recover it.</p><p>"
         : "") +
@@ -466,7 +474,9 @@ function locker(error = false) {
   };
 }
 function inspect() {
-  if (state !== "play" || !g.near) return;
+  if (state !== "play") return;
+  if (atTinTable()) return readTins();
+  if (!g.near) return;
   const b = g.near,
     f = g.field,
     i = people.findIndex((n) => n.x === b.x && n.z === b.z);
@@ -669,6 +679,11 @@ function areaPower(e, d, dir, clear, dt) {
 }
 function roomHUD() {
   const b = g.near;
+  if (atTinTable()) {
+    $("inspect").hidden = false;
+    setText("inspect", (controller.used ? "Cross / A · " : mobile ? "" : "G  ") + "The fourth tin");
+    return;
+  }
   $("inspect").hidden = !b;
   if (b) {
     const local = people.find((n) => n.x === b.x && n.z === b.z);

@@ -65,7 +65,7 @@ function applySettings() {
             a === score ||
             a === pursuit))),
   );
-  $("sound").textContent = "◖))  AUDIO " + (muted ? "OFF" : "ON");
+  desk17.audio(muted);
   document.body.classList.toggle("steady", reduce);
   window.kalangLite = config.lite;
   renderer.shadowMap.enabled = !config.lite;
@@ -171,7 +171,7 @@ function saveShift(force = false) {
     return;
   }
   const token = [
-    run.trials?.length,run.imprint?.verdict,
+    run.difficulty,run.trials?.length,run.imprint?.verdict,
     run.route?.chapter,
     run.route?.step,
     run.route?.wave,
@@ -265,12 +265,16 @@ function continueShift() {
   technician = checkpoint.technician;
   start(false, checkpoint);
 }
-function newShift(kind) {
+function newShift(kind, level = 'normal') {
   function launch() {
     fieldMode = kind;
     expedition = !["classic", "technician"].includes(kind);
     technician = kind === "technician";
-    start(false);
+    if(!["nightmare","daily","speedrun"].includes(kind)) {
+      config.nextDifficulty=shiftLevel17(kind,level);
+      try { localStorage.setItem(settingsKey,JSON.stringify(config)); } catch {}
+    }
+    start(false,null,level);
   }
   if (!checkpoint) return launch();
   sheet(
@@ -290,7 +294,7 @@ function homeActions() {
       ? [["CONTINUE · SLOT " + (currentSlot + 1), continueShift]]
       : []),
     ["STORY   →", () => campaignStart()],
-    ["EXPEDITION", () => newShift("expedition")],
+    ["EXPEDITION", () => selectDuty17("expedition")],
     ["OTHER MODES", modes],
     ["SAVE SLOTS", slotMenu],
     ["GALLERY", galleryMenu],
@@ -312,17 +316,17 @@ function hasEnding() {
 }
 function modes() {
   const links = [
-    ["FIELD VIGIL", () => newShift("vigil")],
-    ["CLASSIC", () => newShift("classic")],
-    ["ENDLESS", () => newShift("endless")],
-    ["RANDOM WORLD", () => newShift("random")],
-    ["PERMADEATH", () => newShift("permadeath")],
+    ["FIELD VIGIL", () => selectDuty17("vigil",modes)],
+    ["CLASSIC", () => selectDuty17("classic",modes)],
+    ["ENDLESS", () => selectDuty17("endless",modes)],
+    ["RANDOM WORLD", () => selectDuty17("random",modes)],
+    ["PERMADEATH", () => selectDuty17("permadeath",modes)],
     ["DAILY", () => newShift("daily")],
     ["SPEEDRUN", () => newShift("speedrun")],
-    ["TECHNICIAN", () => newShift("technician")],
+    ["TECHNICIAN", () => selectDuty17("technician",modes)],
     ["NIGHTMARE", () => newShift("nightmare")],
   ];
-  if (hasEnding()) links.push(["NEW GAME +", () => newShift("plus")]);
+  if (hasEnding()) links.push(["NEW GAME +", () => selectDuty17("plus",modes)]);
   sheet(
     "SELECT SHIFT",
     "Other modes",
@@ -394,7 +398,7 @@ function slotMenu() {
                 .replace(/[^A-Za-z]/g, "")
                 .toUpperCase() +
               " · " +
-              entry.pens.length +
+              duties17[shiftLevel17(entry.notes.route?.mode,entry.notes.difficulty)].name + " / " + entry.pens.length +
               " enclosures · " +
               Math.floor(entry.time / 60) +
               " min"

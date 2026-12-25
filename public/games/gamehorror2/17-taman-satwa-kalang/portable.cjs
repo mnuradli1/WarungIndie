@@ -28,6 +28,7 @@ const html = read("index.html")
     /<link rel="stylesheet" href="style.css"\s*\/>/,
     () => "<style>" + read("style.css") + "</style>",
   )
+  .replace(/<link rel="stylesheet" href="admission.css"\s*\/>/, () => "<style>" + read("admission.css") + "</style>")
   .replace(/<script src="([^"]+)"><\/script>/g, (_, name) => {
     const data =
       name === "three.min.js"

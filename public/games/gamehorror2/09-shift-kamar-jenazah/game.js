@@ -695,7 +695,7 @@
     state.selectedSealIdx = -1;
     state.scanAction = null;
     state.kamperCd = 0;
-    state.kamperMaxCd = state.hardMode ? 4.8 : 3.6;
+    state.kamperMaxCd = state.hardMode ? 4.8 : window.Malam?.easy ? 2.4 : 3.6;
     state.recoilTimer = 0;
     state.corpseWakeTimer = 0;
     state.corpseEyeOpen = false;
@@ -781,6 +781,7 @@
     // Digital room thermostat display
     var tVal = state.roomTemp.toFixed(1) + '°C';
     elHudTemp.textContent = tVal;
+    window.Malam?.gauge?.(elHudTemp, (state.roomTemp+10)/11);
     elHudTemp.className = 'hud-temp' +
       (state.roomTemp > -1.0 ? ' hot' : state.roomTemp < -8.0 ? ' freeze' : '');
 
@@ -1365,7 +1366,7 @@
       }
     }
     if (state.foundDanuBadge) {
-      hHtml += '<li class="red-ink">catatan di balik kartu pengenal pak danu (ditemukan di loker 0' + (state.emptyIdx + 1) + '): "aku tidak pulang. aku ditarik masuk waktu mengunci loker yang salah. periksa juga kafan dan kamper sebelum 05:00."</li>';
+      hHtml += '<li class="red-ink">Kartu Pak Danu, loker 0' + (state.emptyIdx + 1) + '. “Saya salah kunci. Mereka tarik saya masuk. Cek kafan dan kamper sebelum 05.00. Tolong cabut kartu saya dari mesin absen. Anak saya masih jemput tiap pagi.”</li>';
     }
     elHandoverList.innerHTML = hHtml;
 
@@ -1579,6 +1580,9 @@
     elOverKicker.textContent = formatShiftClock(state.shiftMinutes) + ' WIB — RSUD MELATI';
     elOverTitle.textContent = state.failTitle;
     elOverReason.textContent = state.failReason;
+    elOverReason.textContent += state.foundDanuBadge
+      ? ' Mesin absen berbunyi dua kali. Kau dan Pak Danu tercatat lembur.'
+      : ' Anak Pak Danu datang menjemput. Kali ini ia membawa dua helm cadangan.';
     elOverTruth.innerHTML =
       '<div><strong>JENAZAH BERISI:</strong> LOKER ' + trueLk.code + ' — ' + trueLk.name + ' (' + trueLk.rm + ')</div>' +
       '<div><strong>BUKTI TERKUMPUL:</strong> ' + state.discoveredClues.length + ' / 3 anomali</div>' +
@@ -1614,7 +1618,7 @@
       saksi_kaca:'Laporan asli '+trueLk.rm+' mencatat bekas '+remedies[state.traceType]+' sebelum jenazah tiba. Petugas pagi mencocokkan sidik jarinya. Pak Danu menandatangani laporan itu seminggu setelah dimakamkan.',
       nama_pulang:'Bekas '+remedies[state.traceType]+' memudar. Pagi itu keluarga '+trueLk.name+' datang membawa pakaian ganti. Untuk pertama kalinya sejak kau bekerja di sini, nomor di gelang jenazah cocok dengan surat kematian. Di baliknya ada namamu, dicoret dua kali.',
       tersegel: 'loker ' + trueLk.code + ' berhasil disegel sebelum pukul 05:00. saat petugas shift pagi masuk, termometer kembali stabil di -4.2°c.',
-      arsip_04: 'selembar surat jatuh dari pipa yang kau buka. pak danu meninggalkan nama petugas yang mengubah label loker ' + trueLk.code + '. kau menyerahkan surat itu bersama kartunya.',
+      arsip_04: 'Di pipa ada surat Pak Danu. Ia menyebut petugas yang mengganti label loker ' + trueLk.code + '. Kau serahkan surat itu dan mencabut kartu absennya. Di parkiran, anaknya memeluk helm kosong. “Akhirnya Bapak boleh pulang.”',
       subuh_sunyi: 'kamu bertahan menahan pintu baja hingga adzan subuh berkumandang. saat petugas pagi membuka loker ' + trueLk.code + ', laci di dalamnya kosong dan basah.'
     };
 
@@ -1636,7 +1640,7 @@
     elWinReport.innerHTML =
       '<div><strong>KASUS:</strong> LOKER ' + trueLk.code + ' — ' + trueLk.name + '</div>' +
       '<div><strong>BUKTI ANOMALI:</strong> ' + state.discoveredClues.length + ' / 3 • <strong>KETENANGAN:</strong> ' + Math.round(state.calm) + '%</div>' +
-      '<div><strong>MODE:</strong> ' + (state.hardMode ? 'malam jumat (hard)' : 'shift biasa') + ' • <strong>KUNCI PAKSA:</strong> ' + state.bracesDone + 'x</div>';
+      '<div><strong>MODE:</strong> ' + (window.Malam?.easy ? 'mudah' : state.hardMode ? 'malam jumat (hard)' : 'shift biasa') + ' • <strong>KUNCI PAKSA:</strong> ' + state.bracesDone + 'x</div>';
 
     var endDefs = [
       {id:'saksi_kaca',lbl:'SAKSI KACA'},
@@ -1885,7 +1889,7 @@
           lockerIdx: candidate,
           stage: 'scrape',
           age: 0,
-          maxAge: state.hardMode ? 11.8 : 15.2,
+          maxAge: state.hardMode ? 11.8 : window.Malam?.easy ? 21 : 15.2,
           lastBangAt: 0
         };
         Audio.playNailScrape(LOCKER_RECTS[candidate].pan);
@@ -2406,6 +2410,39 @@
       c.fillRect(213, state.dripDropY | 0, 2, 4);
     }
 
+    // Ratih's six blood tubes face their drawers. Thawing reveals a rust trail
+    // from the specimen rack to the drain, even before a drawer is pulled.
+    c.save();
+    c.translate(151,271);
+    c.fillStyle='#070f12';c.fillRect(-23,9,47,6);
+    for (var tube=0;tube<6;tube++) {
+      var vial=state.lockers[tube], vx=tube*7-20;
+      c.fillStyle='#567879';c.fillRect(vx,-6,5,17);
+      c.fillStyle='#bfd9d2';c.fillRect(vx,-6,1,14);
+      if(vial && vial.checkedTag && !vial.isEmpty) {
+        c.fillStyle='#631820';c.fillRect(vx+1,2,4,8);
+        c.fillStyle='#c7b99d';c.fillRect(vx,-3,5,6);
+        c.fillStyle='#382625';c.fillRect(vx+1,-2,1,3);
+      }
+      c.fillStyle=vial && vial.checkedTag?'#983a34':'#183336';
+      c.fillRect(vx-1,-9,6,4);
+      c.fillStyle='#99a99d';c.fillRect(vx,-9,3,1);
+    }
+    c.fillStyle='#46504d';c.fillRect(-23,5,47,3);
+    c.fillStyle='#b9c1a5';c.fillRect(-23,5,47,1);
+    c.translate(34,45);c.rotate(-.12);
+    c.fillStyle='#405453';c.fillRect(-11,-6,22,12);
+    c.fillStyle='#060e10';
+    for(var slot=-8;slot<10;slot+=4)c.fillRect(slot,-4,2,9);
+    if(tempHot){
+      c.fillStyle='rgba(125,34,27,.84)';
+      for(var bead=0;bead<12;bead++){
+        var drop=(bead*3+t*4)%36;
+        c.fillRect(-18+drop*.48+Math.sin(drop*.33)*2,-36+drop,2,1.5);
+      }
+    }
+    c.restore();
+
     // Foreground Draped Stainless-Steel Autopsy Trolley Silhouette
     c.fillStyle = '#0e1618';
     c.fillRect(18, 286, 152, 8);
@@ -2782,15 +2819,28 @@
     c.moveTo(156, 256);
     c.lineTo(164 + sway, 270);
     c.stroke();
-    c.fillStyle = '#c8c0a8';
-    c.fillRect((154 + sway) | 0, 270, 22, 16);
-    c.fillStyle = '#2d3533';
-    c.fillRect((157 + sway) | 0, 274, 16, 2);
-    c.fillRect((157 + sway) | 0, 278, 12, 2);
+    // Wire eyelet, typewritten drawer number and a folded carbon-copy stub.
+    c.save();
+    c.translate(164+sway,270);
+    c.rotate(-.22+sway*.055);
+    c.fillStyle='rgba(8,15,16,.6)';c.fillRect(-10,2,28,21);
+    c.fillStyle='#9d9681';c.fillRect(-11,0,28,21);
+    c.fillStyle='#d1c8ab';c.fillRect(-12,-1,28,20);
+    c.fillStyle='#766042';c.fillRect(-2,-1,4,4);
+    c.fillStyle='#1f2624';c.fillRect(-1,0,2,2);
+    c.fillStyle='#734944';c.fillRect(-11,4,26,1);
+    c.font='bold 8px monospace';c.textAlign='left';c.textBaseline='alphabetic';
+    c.fillStyle='#26342f';c.fillText('0'+(state.activeLocker+1),-10,13);
+    c.fillStyle='#57554e';
+    for(var bar=0;bar<5;bar++)c.fillRect(2+bar*2.5,7,bar%2+1,6);
+    c.fillStyle=lk.checkedTag?'#974330':'#96876e';c.fillRect(-10,15,19,1);
+    c.fillStyle='#a19680';c.beginPath();c.moveTo(10,19);c.lineTo(16,13);c.lineTo(10,13);c.fill();
     if (lk.checkedTag && lk.tagAnomaly === 'blood_tag') {
-      c.fillStyle = '#9c1620';
-      c.fillRect((160 + sway) | 0, 275, 12, 9);
+      c.fillStyle='#7e141ac9';
+      c.beginPath();c.ellipse(4,11,6,4,.8,0,6.29);c.fill();
+      c.fillRect(5,12,2,7);c.fillRect(-4,7,2,1);
     }
+    c.restore();
 
     c.restore(); // end convulse
     c.restore(); // end slideOff

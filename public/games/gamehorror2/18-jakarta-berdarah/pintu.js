@@ -305,6 +305,14 @@ function stockKit(med) {
     box(p, 0x315349, 0, 0.16, 0, 0.56, 0.32, 0.34);
     box(p, 0x116457, 0, 0.3, 0, 0.575, 0.058, 0.36);
     box(p, 0x182927, 0, 0.38, 0, 0.22, 0.097, 0.056);
+    box(p, 0x5a746b, 0, 0.384, 0, 0.133, 0.046, 0.058);
+    for (const s of [-1, 1]) {
+      box(p, 0x223431, s * 0.208, 0.155, 0, 0.049, 0.309, 0.352);
+      for (const z of [-0.182, 0.182]) {
+        box(p, 0xbfb9a7, s * 0.208, 0.263, z, 0.078, 0.095, 0.019);
+        box(p, 0x536861, s * 0.208, 0.276, z * 1.065, 0.054, 0.028, 0.008);
+      }
+    }
     for (let i = 0; i < 4; i++) {
       const side = group(p);
       side.rotation.y = (i * PI) / 2;
@@ -320,6 +328,10 @@ function stockKit(med) {
     box(p, 0x356441, 0, 0.302, 0, 0.366, 0.025, 0.225);
     box(p, 0xcca870, 0, 0.324, 0, 0.346, 0.023, 0.085).rotation.z = 0.05;
     box(p, 0x914629, 0, 0.331, 0, 0.017, 0.053, 0.219);
+    for (const s of [-1, 1]) {
+      box(p, 0x49642c, s * 0.103, 0.324, 0, 0.138, 0.009, 0.128).rotation.y = 0.27 * s;
+      box(p, 0xdeb66d, s * 0.046, 0.35, 0, 0.103, 0.013, 0.018).rotation.z = 0.25 * s;
+    }
     for (const s of [-1, 1])
       box(p, 0x9f371b, 0, 0.15, s * 0.164, 0.021, 0.315, 0.022).rotation.x = -s * 0.339;
   }
@@ -415,6 +427,9 @@ function localAction() {
       if (item.b !== room || g.field.taken[item.key] || delta(item.x, item.z) > 2.48) continue;
       if (visibleFromHere(item)) return { label: item.med ? "Take medkit" : "Take rations", item };
     }
+    // Keep the glass action available from either side of the doorway.
+    if (room.props && g.x > room.x + 2.4 && delta(room.x + 3.53, room.z - 11.48) < 2.32)
+      return { label: "Read dispatch", dispatch: room };
   }
   for (const a of gates) {
     if ((a.glass && a.open) || movingGates.has(a)) continue;
@@ -444,6 +459,7 @@ function visibleFromHere(obj) {
   return d < 0.1 || wallDist(g.x, g.z, (obj.x - g.x) / d, (obj.z - g.z) / d, d, 0, 1.49) >= d - 0.03;
 }
 function interactShop(action) {
+  if (action.dispatch) return readDispatch(action.dispatch);
   const { person, item, gate } = action;
   if (person) return inviteNeighbor(person);
   if (item) return takeParcel(item);
@@ -451,4 +467,138 @@ function interactShop(action) {
     breakPane(gate);
     g.kick = 0.23;
   } else toggleGate(gate);
+}
+
+// The same dispatch was relayed to every branch of a trade. Each carries one
+// surviving paper copy of the night bus log, in timestamp order.
+const nightBus = [
+  ["01:41", "Meals", "Driver asked for twenty rice boxes at the Blok M stop. He paid for twenty-one and wrote WINDOW SEAT on the spare."],
+  ["01:46", "Fleet", "Replaced the left mirror on bus 604. Driver says a passenger keeps waving from beside the rear wheel."],
+  ["01:50", "Medical", "Sent motion sickness tablets to 604. The driver wants a child's dose too. No children on the manifest."],
+  ["01:53", "Lost property", "Walkman from seat 8. Both batteries missing. I can hear a school roll call through the foam."],
+  ["01:57", "Kitchen", "Bus 604 stopped by the soup stall. A little hand drew a flower on the steamed glass. From outside."],
+  ["02:00", "Laundry", "Twenty wet blankets from the relief bus. Found a badge sewn inside one. MELATI, CLASS 6B."],
+  ["02:05", "Night shift", "Driver left his coffee untouched. Asked me to hold his seat while he counted the passengers again."],
+  ["02:09", "Maintenance", "Disconnected the stop bell on 604. It keeps ringing. Twice, every time we pass the school."],
+];
+const lastDispatch = "Made it to School 04. Twenty got off. I left her rice by the gate. The bell finally stopped.";
+function dispatchLog() {
+  const seen = kit().slips || 0;
+  if (!seen) return "";
+  const slips = nightBus.filter((_,i) => seen & (1 << i));
+  return '<details class="archive"><summary>Night bus 604 · ' + slips.length + ' of 8 slips</summary>' +
+    slips.map(([t, desk, line]) => '<section><small>' + t + ' WIB / ' + desk + '</small><p>' + line + '</p></section>').join("") +
+    (slips.length === nightBus.length ? '<section><small>02:16 WIB / Driver’s copy</small><p>' + lastDispatch + '</p></section>' : '') + '</details>';
+}
+function readDispatch(room) {
+  if (state !== "play") return;
+  state = "paused";
+  suspend();
+  const k = kit(), id = room.shop, [stamp, desk, copy] = nightBus[id], bit = 1 << id;
+  const fresh = !(k.slips & bit);
+  k.slips |= bit;
+  const count = nightBus.reduce((n, _, i) => n + ((k.slips >> i) & 1), 0);
+  if (fresh && g.runMode === "story") saveProgress();
+  play("reload", 0.32, 1.62, false, 0, 0, 0.24);
+  const choices = [["Leave", resumeGame]];
+  if (!(k.taps & bit) && k.battery < 100) {
+    choices.unshift(["Charge flashlight · up to 20%", () => {
+      if (!(k.taps & bit)) {
+        k.taps |= bit;
+        k.battery = Math.min(100, k.battery + 20);
+        if (g.runMode === "story") saveProgress();
+      }
+      resumeGame();
+      note("Flashlight · " + Math.ceil(k.battery) + "%");
+    }]);
+  }
+  const end = count === 8
+    ? "<hr><b>02:16 · DRIVER’S COPY</b><br>" + lastDispatch
+    : "";
+  dialog("room", "Night bus 604", room.room + "  /  RELIEF LOG  " + count + " OF 8",
+    '<div style="margin:14px 0;padding:16px 18px;color:#2c2923;background:repeating-linear-gradient(#d9cbae 0 3px,#d5c6a9 3px 4px);border-block:3px dashed #756755;font:600 15px/1.42 monospace;letter-spacing:0">' +
+    '<b style="color:#723221">' + stamp + ' WIB  /  ' + desk.toUpperCase() + '  /  0' + (id + 1) +
+    '</b><hr>' + copy + end + '</div>' +
+    (count < 8 ? '<p>Each trade received one line of the log. Check the red printers beside the glass doors.</p>' : ""),
+    choices);
+}
+
+// Built into eight shared, doorway-culled kits. No new per-frame scene nodes.
+function shopRemnants(p, type) {
+  const q = group(p, 3.53, 1.55, -11.53);
+  const red = 0x9a3427, ink = 0x1d2729, paper = 0xe1d1ae;
+  box(q, ink, 0, 0, -0.08, 1.03, 1.4, 0.19);
+  box(q, red, 0, 0, 0.022, 0.944, 1.323, 0.247);
+  box(q, ink, 0, 0.22, 0.149, 0.761, 0.431, 0.057);
+  box(q, "!#f1c275", 0, 0.224, 0.18, 0.677, 0.34, 0.015);
+  for (let i = 0; i < 4; i++)
+    box(q, 0x573e2a, -0.067, 0.322 - i * 0.067, 0.195, i % 2 ? 0.47 : 0.32, 0.022, 0.011);
+  box(q, ink, 0, -0.123, 0.18, 0.811, 0.085, 0.145);
+  const slip = group(q, 0, -0.16, 0.212);
+  slip.rotation.x = -0.24;
+  box(slip, paper, 0, -0.252, 0, 0.43, 0.51, 0.024);
+  for (let i = 0; i < 8; i++)
+    box(slip, i ? 0x544b3d : red, 0, -0.06 - i * 0.051, 0.016, i % 3 ? 0.33 : 0.242, 0.015, 0.008);
+  for (const s of [-1, 1]) {
+    box(q, ink, s * 0.347, -0.341, 0.16, 0.113, 0.13, 0.047);
+    box(q, s > 0 ? "!#e45435" : "!#78e6b6", s * 0.347, -0.325, 0.187, 0.079, 0.052, 0.014);
+    box(q, 0x455759, s * 0.24, 1.866, -0.149, 0.035, 2.39, 0.034);
+  }
+  box(q, ink, 0, 0.902, -0.033, 1.392, 0.417, 0.199);
+  sign(q, "DISPATCH", 0, 0.902, 0.07, 1.32, 0.342, "#922f1a", "#fff5bb");
+  // Dark threshold, broken wet sole prints and the clipped trail of a rolling cart.
+  for (const s of [-1, 1]) {
+    flat(p, 0x262b28, 0, 0.19, s * 10.996, 3.29, 1.33);
+    for (let i = 0; i < 6; i++)
+      flat(p, 0x48483d, 0, 0.194, s * (10.53 + i * 0.185), 3.07, 0.04);
+  }
+  for (let i = 0; i < 13; i++) {
+    const d = i % 2 ? -1 : 1;
+    const tread = group(p, 0.21 * d + 0.047 * i + Math.sin(type), 0.194, -10 + i * 0.636);
+    tread.rotation.y = 0.16 * d + type * 0.056;
+    for (const [z, w, h] of [[-0.112, 0.087, 0.066], [0.041, 0.115, 0.127], [0.14, 0.096, 0.042]])
+      flat(tread, i < 5 ? 0x332b25 : 0x383736, 0, 0, z, w, h);
+  }
+  const counter = group(p, 6.72, 0, -6.4);
+  if (type === 5) {
+    for (const s of [-1, 0, 1]) {
+      box(counter, ink, s * 1.24, 1.185, -0.588, 0.96, 0.137, 0.034);
+      box(counter, "!#83c991", s * 1.24 + 0.207, 1.186, -0.61, 0.256, 0.064, 0.019);
+    }
+    for (let n = 0; n < 4; n++)
+      box(counter, [0xa59672, 0x8f5745, 0x536876, 0xa4a69a][n], 1.24, 1.362 + n * 0.097, 0, 0.83, 0.098, 0.55).rotation.y = n * 0.078;
+  } else if (type === 1) {
+    const tool = group(counter, 0, 1.156, 0);
+    tool.rotation.y = 0.6;
+    box(tool, 0x797b76, 0, 0, 0, 0.89, 0.052, 0.076);
+    box(tool, red, 0.22, 0, 0, 0.423, 0.059, 0.092);
+    for (const s of [-1, 1])
+      box(tool, 0x9b9c8f, -0.444, 0, s * 0.091, 0.191, 0.064, 0.079).rotation.y = -s * 0.24;
+  } else if (type === 2 || type === 3 || type === 7) {
+    for (let i = 0; i < 5; i++) {
+      const x = 1.18 - 0.252 * i;
+      if (type === 2) {
+        cyl(counter, 0x813f22, x, 1.314, 0.86, 0.168, 0.264, 0.168);
+        cyl(counter, paper, x, 1.301, 0.86, 0.175, 0.124, 0.175);
+        cyl(counter, 0x286149, x, 1.466, 0.86, 0.177, 0.048, 0.177);
+      } else if (type === 3) {
+        box(counter, ink, x, 1.335, 0.972, 0.112, 0.304, 0.462).rotation.z = -0.23;
+        box(counter, paper, x + 0.015, 1.394, 1.208, 0.082, 0.141, 0.023).rotation.z = -0.23;
+      } else {
+        cyl(counter, ink, x, 1.336, 0.948, 0.194, 0.283, 0.194);
+        cyl(counter, i % 2 ? 0x936e39 : red, x, 1.353, 0.948, 0.204, 0.139, 0.204);
+        cyl(counter, 0xa7aaa3, x, 1.493, 0.948, 0.096, 0.042, 0.096);
+      }
+    }
+  } else {
+    // A tray of skewers and a folded bill by the lone window table.
+    box(counter, ink, -1.535, 1.106, 0.243, 0.526, 0.054, 0.578);
+    for (let i = 0; i < 4; i++) {
+      const x = -1.73 + 0.114 * i;
+      box(counter, 0xc7a673, x, 1.172, 0.147, 0.016, 0.019, 0.67);
+      for (let j = 0; j < 3; j++)
+        box(counter, j % 2 ? 0x854621 : 0x6c3722, x, 1.169, 0.168 + j * 0.114, 0.086, 0.081, 0.091).rotation.y = i * 0.17;
+    }
+    flat(counter, paper, -1.53, 1.082, -0.426, 0.359, 0.241).rotation.z = 0.28;
+  }
 }

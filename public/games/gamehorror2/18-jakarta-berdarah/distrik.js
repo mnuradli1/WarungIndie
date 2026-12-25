@@ -506,6 +506,13 @@ function districtInterior(site) {
   } else if (key === "sekolah") {
     signAt("CLASS ROSTER", "CLASS 6B", 6.66, 2.27, -4.43, 3.35);
     marker("absen", 6.39, -4.05);
+    // The extra meal from the night bus, waiting beside the glass doors.
+    const parcel = group(p, 2.92, 0.19, -11.19);
+    parcel.rotation.y = -0.34;
+    box(parcel, 0x997b43, 0, 0.109, 0, 0.554, 0.216, 0.399);
+    box(parcel, 0x3e5b36, 0, 0.231, 0, 0.571, 0.046, 0.414);
+    box(parcel, 0xb77a51, 0, 0.264, 0, 0.047, 0.025, 0.423);
+    for (const z of [-0.208, 0.208]) box(parcel, 0xb77a51, 0, 0.134, z, 0.047, 0.262, 0.025);
   } else if (key === "spbu") {
     site.drums = [];
     for (const x of [-6, -2, 2, 6]) {

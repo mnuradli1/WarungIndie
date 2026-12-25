@@ -966,7 +966,9 @@
     document.getElementById('victory-title').textContent = title;
     document.getElementById('victory-desc').textContent = desc;
     document.getElementById('victory-note-head').textContent = noteHead;
-    if(state.passage?.failed)epi+=' Di peta, gang yang kulewati membentuk simpul di rumahku.';
+    if(state.passage?.done)epi+=state.passage.failed?' Di lehermu membekas garis lumpur setinggi tanda banjir tadi.':
+      state.passage.wrong>1?' Kau pulang dengan sepatu penuh lumpur. Di bahumu ada dua jejak kaki kecil.':
+      ' Kau menelepon Bapak. Katanya, “Waktu banjir itu kamu yang gendong Bapak. Lupa?”';
     if(state.parade?.done)epi+=state.parade.caught?' Di bahumu ada tiga cap jempol hitam.':' Di seberang jalan, ketiga tetangga masih berbaris. Tak satu pun punya bayangan.';
     if(state.chapter?.done)epi+=state.chapter.saved?' Di halte, Laras memberikan foto yang sudah kering. Sekarang ada dua orang di dalamnya.':' Laras tinggal di dalam cermin. Sewaktu aku menjauh dari kaca, ia tidak ikut bergerak.';
     document.getElementById('victory-epilogue').textContent = epi;
@@ -1012,6 +1014,7 @@
     const gate=state.passage?.active?state.passage:null;
     hudGang.textContent = gate?'LIPATAN '+(gate.step+1)+'/'+gate.signs.length:'GANG ' + state.gang + '/' + TARGET_GANG;
     hudDist.textContent = gate?Math.max(0, Math.ceil(38-gate.age))+' dtk':rem + 'm';
+    window.Malam?.gauge?.(hudDist, gate ? 1-gate.age/38 : rem/TOTAL_DIST);
     if (hudClock) {
       // Diegetic alley time creeps from 02:00 toward 04:30 as player nears Jalan Raya
       var mins = Math.floor(HA.clamp(state.dist / TOTAL_DIST, 0, 1) * 150);
@@ -1171,7 +1174,8 @@
       p.active=false;
       updateHudDisplay();
       window.GangAudio.setCricketsSilent(false);
-      showCaption(p.failed?'Aku kembali lima meter ke belakang. Ada napas di kerah bajuku.':'Gapura terakhir melipat ke dalam selokan. Tiga rumah ikut terlipat.',true,3.6);
+      showCaption(p.failed?'Mundur lima meter. Di tiang ada garis bekas banjir setinggi leherku.':
+        'Di tiang gapura terakhir masih ada garis banjir. Dulu Bapak menggendongku lewat sini.',true,4.2);
       return true;
     }
     const tell=p.signs[p.step]?'NYALA':'PADAM';
@@ -1724,10 +1728,10 @@
 
       // Trigger Hunt Pause ("Langkahnya Berhenti") periodically
       if (!safeZone && (!state.activeFront || state.activeFront.resolved)) {
-        state.huntCooldown -= dt*(1+.18*state.danger);
+        state.huntCooldown -= dt*(window.Malam?.easy ? .74 : 1+.18*state.danger);
         if ((state.huntCooldown <= 0 || state.stalkerDist <= 3.6) && state.breath >= 92 && state.gaspLock <= 0) {
           state.stalkerPhase = 'hunt_warn';
-          state.stalkerTimer = 2.2-.25*state.danger; // fair 2.2s reaction window
+          state.stalkerTimer = window.Malam?.easy ? 3.4 : 2.2-.25*state.danger; // fair 2.2s reaction window
           state.huntSafeTime = 0;
           state.huntStepTimer = 0.4;
           window.GangAudio.setCricketsSilent(true);
@@ -2189,6 +2193,24 @@
       sctx.moveTo(lFarT.x, lFarT.y + 3);
       sctx.quadraticCurveTo(vpX, (lFarT.y + rFarT.y) * 0.5 + 10 + cableSway, rFarT.x, rFarT.y + 3);
       sctx.stroke();
+
+      // A fleet folded from the missing photograph. After the ferry there is only wet paper.
+      var boatZ=zFar-1.9+.13*Math.sin(t*.7+worldIdx);
+      if(Math.abs(worldIdx)%3===1&&boatZ>.76&&boatZ<8){
+        var boat=proj((worldIdx%2?.46:-.46)+Math.sin(t*.8)*.04,.89,boatZ);
+        sctx.save();sctx.translate(boat.x,boat.y);
+        sctx.scale(boat.s*.009,boat.s*.009);
+        sctx.rotate(.09*Math.sin(t*1.8+worldIdx));
+        sctx.fillStyle='#0b1116';sctx.beginPath();sctx.ellipse(0,2,16,3,0,0,6.29);sctx.fill();
+        sctx.strokeStyle='#6f777266';sctx.lineWidth=.9;
+        sctx.beginPath();sctx.ellipse(0,2,18+Math.sin(t*2)*3,4,0,0,6.29);sctx.stroke();
+        if(state.chapter?.saved)sctx.scale(1,.18);
+        sctx.fillStyle='#afa48a';sctx.beginPath();sctx.moveTo(-8,-3);sctx.lineTo(1,-15);sctx.lineTo(7,-3);sctx.fill();
+        sctx.fillStyle=isBlood?'#712e29':'#605e56';sctx.beginPath();sctx.moveTo(1,-15);sctx.lineTo(1,-4);sctx.lineTo(9,-3);sctx.fill();
+        sctx.fillStyle='#c3bb9f';sctx.beginPath();sctx.moveTo(-16,-8);sctx.lineTo(-9,1);sctx.lineTo(9,1);sctx.lineTo(16,-7);sctx.lineTo(0,-4);sctx.fill();
+        sctx.fillStyle='#302421';sctx.fillRect(-7,-3,5,1);sctx.fillRect(-7,-1,9,.6);
+        sctx.restore();
+      }
 
       // SODIUM STREETLAMPS + SPECULAR WET PUDDLE REFLECTIONS (every 3rd bay)
       var isLampBay = ((Math.abs(worldIdx) % 3) === 0);
@@ -2719,6 +2741,33 @@
 
     var eyelid = state.holdingBreath ? 0.18 : 0;
     var chroma = (state.torchGlitchTimer > 0 || state.stalkerPhase === 'hunt_pass' || tens > 0.72) ? 2 : (tens > 0.45 ? 1 : 0);
+
+    // The folded hand and rain-wet corner of the torch phone dip on each step.
+    if(state.mode==='playing'&&!state.passage?.active&&!state.parade?.active&&!state.darkBlind){
+      var swing=state.walking?Math.sin(state.walkPhase)*5:Math.sin(t*1.6);
+      var gripX=W-39+swing+state.panX*7,gripY=H-81+Math.abs(swing)*1.65+state.lookBackBlend*32;
+      sctx.save();sctx.translate(gripX,gripY);sctx.rotate(-.32+swing*.017);
+      sctx.fillStyle='#05080b';sctx.beginPath();
+      if(sctx.roundRect)sctx.roundRect(-18,0,49,98,6);else sctx.rect(-18,0,49,98);
+      sctx.fill();
+      sctx.strokeStyle='#76818a';sctx.lineWidth=1.5;sctx.stroke();
+      sctx.fillStyle=state.torchOn?'#263945':'#161b1e';sctx.fillRect(-15,5,43,74);
+      sctx.fillStyle='#4f5658';sctx.fillRect(0,2,12,1);
+      sctx.strokeStyle='#9cb7bc86';sctx.lineWidth=.6;
+      sctx.beginPath();sctx.moveTo(-15,6);sctx.lineTo(-6,15);sctx.lineTo(-7,19);sctx.lineTo(1,30);
+      sctx.moveTo(-6,15);sctx.lineTo(8,11);sctx.lineTo(12,6);sctx.stroke();
+      sctx.fillStyle=state.torchOn?'#b7e1da':'#616971';sctx.fillRect(3,24,8,4);sctx.fillRect(5,29,4,8);
+      for(var rain=0;rain<9;rain++){
+        sctx.fillStyle='#cfe1ea99';sctx.fillRect(-12+rain*13%37,7+rain*9%28,1,rain%3+1);
+      }
+      for(var knuckle=0;knuckle<3;knuckle++){
+        sctx.fillStyle='#523729';sctx.beginPath();
+        sctx.ellipse(-16,34+knuckle*12,7,5,0,0,Math.PI*2);sctx.fill();
+        sctx.fillStyle='#ad8371';sctx.fillRect(-16,31+knuckle*12,5,4);
+      }
+      sctx.restore();
+      sceneInfo.emissiveBoxes.push({x:Math.floor(gripX-10),y:Math.floor(gripY+4),w:42,h:37,boost:state.torchOn ? .38 : .09});
+    }
 
     HA.renderNightPass(sctx, mainCtx, outImg, {
       mode: 'flashlight',

@@ -455,7 +455,7 @@
     $('seat-bank').hidden = true;
     state.service = null;
     $('winch').hidden=true;
-    state.vehicle = { fuel:state.nightmare ? 53 : hard ? 61 : 70, tire:false, lamp:false,
+    state.vehicle = { fuel:state.nightmare ? 53 : hard ? 61 : window.Malam?.easy ? 88 : 70, tire:false, lamp:false,
       stops:[], receipts:[], visitedGhost:false, repairs:0, lastGauge:'' };
     $('garage').hidden = true;
     $('service-stop').hidden = true;
@@ -933,7 +933,7 @@
     state.crosser.x = dir > 0 ? -1.15 : 1.15;
     state.crosser.dir = dir;
     state.crosser.kind = Math.random() < 0.55 ? 'kuntilanak' : 'pocong';
-    state.crosser.grace = state.hardMode ? 1.35 : 1.70;
+    state.crosser.grace = state.hardMode ? 1.35 : window.Malam?.easy ? 2.45 : 1.70;
     state.crosser.stalledByMe = false;
 
     if (Audio) Audio.playVacuumSilence(2.0);
@@ -1089,12 +1089,17 @@
     document.title = 'TERHENTI DI KM ' + state.km.toFixed(1) + ' — ALAS ROBAN';
     if (dom.gameoverKicker) dom.gameoverKicker.textContent = formatRealClock() + ' WIB \u2014 KM ' + state.km.toFixed(1);
     if (dom.gameoverTitle) dom.gameoverTitle.textContent = info.title;
-    if (dom.gameoverReason) dom.gameoverReason.textContent = info.reason;
+    if (dom.gameoverReason) {
+      dom.gameoverReason.textContent = info.reason;
+      if(state.vehicle.aji!==undefined)dom.gameoverReason.textContent+=state.vehicle.aji
+        ? ' Mas Aji menelepon derek. “Iya, Pak. Di tikungan yang sama dengan bapaknya.”'
+        : ' Dari bawah jok terdengar suara montir itu. “Gantian, Mas. Sekarang kaki siapa yang kejepit?”';
+    }
     if (dom.gameoverTip) dom.gameoverTip.textContent = info.tip;
     if (dom.gameoverSummary) {
       dom.gameoverSummary.innerHTML =
         '<div class="sum-box"><span class="sum-k">JARAK</span><span class="sum-v">KM ' + state.km.toFixed(1) + ' / 10</span></div>' +
-        '<div class="sum-box"><span class="sum-k">JALUR</span><span class="sum-v">' + (state.hardMode ? 'KLIWON' : 'NORMAL') + '</span></div>' +
+        '<div class="sum-box"><span class="sum-k">JALUR</span><span class="sum-v">' + (window.Malam?.easy ? 'MUDAH' : state.hardMode ? 'KLIWON' : 'NORMAL') + '</span></div>' +
         '<div class="sum-box"><span class="sum-k">KLAKSON PERMISI</span><span class="sum-v">' + state.bendsHonored + '/3</span></div>' +
         '<div class="sum-box"><span class="sum-k">SOSOK DIUSIR</span><span class="sum-v">' + state.backseatBanished + 'x</span></div>';
     }
@@ -1186,8 +1191,8 @@
     if(dom.victoryNoteBody && state.pads?.step===3)dom.victoryNoteBody.textContent+=state.pads.missed?
       ' Di kolong mobil ada bekas kuku sepanjang kampas rem.':' Tiga rambu tadi sudah dicabut sejak kecelakaan Ayah.';
     if(dom.victoryNoteBody && state.convoy.done)dom.victoryNoteBody.textContent+=state.vehicle.aji ?
-      ' Mas Aji mengirim foto Ayah di depan bengkel. Di belakang mereka ada aku, masih kecil.' :
-      ' Besok pagi derek datang. Di dalam pikap cuma ada sepasang sepatu Mas Aji.';
+      ' Mas Aji menunjukkan foto bengkel. Aku masih kecil, duduk di bahu Ayah. “Dulu bapakmu juga berhenti buat saya, Mas.”' :
+      ' Sopir derek menemukan sepatu Mas Aji. Di dalamnya ada kartu bengkel bertulisan Ayah. “Ji, kalau anakku lewat, tolong temani.”';
     if(dom.victoryNoteBody && state.convoy.done)dom.victoryNoteBody.textContent+=state.convoy.hits ?
       ' Di kaca spion, seorang sopir tanpa wajah masih melambai.' :
       ' Di laci dasbor ada karcis tol. Semua mobil di iringan tadi membayar atas nama Ayah.';
@@ -2315,6 +2320,7 @@
     if (dom.hudKm) dom.hudKm.textContent = 'KM ' + state.km.toFixed(1);
     if (dom.kmBar) dom.kmBar.style.width = ((state.km / TARGET_KM) * 100).toFixed(1) + '%';
     if (dom.hudSpeed) dom.hudSpeed.textContent = state.speedKmh + ' km/j';
+    window.Malam?.gauge?.(dom.hudSpeed, state.speedKmh/120);
 
     var hullInt = Math.round(state.hull);
     if (dom.hullBar) {
@@ -2657,6 +2663,38 @@
       sctx.scale(tr.side,1);
       sctx.globalAlpha = .99 - tr.z * .22;
       sctx.drawImage(teakSprite(Math.floor(tr.height*97)%5),-trunkH*.32,-trunkH,trunkH*.64,trunkH);
+      sctx.restore();
+    }
+
+    // A roadside tyre repair shelter, projected with the shoulder stakes.
+    // The shutters are open only on the last stretch out of the forest.
+    var layBy=(state.roadScroll*.20+.18)%5;
+    if(layBy<1){
+      var bay=projectZ(1-layBy);
+      sctx.save();
+      sctx.translate(bay.cx-bay.halfW*1.14,bay.y);
+      sctx.scale(bay.scale,bay.scale);
+      sctx.globalAlpha=.42+beamReach*.55;
+      sctx.fillStyle='#0b1010';sctx.fillRect(-78,-65,75,66);
+      sctx.fillStyle=progress>.92?'#9e6337':'#36423b';sctx.fillRect(-71,-45,61,44);
+      if(progress<=.92){
+        sctx.fillStyle='#16221e';
+        for(var rib=-43;rib<0;rib+=5)sctx.fillRect(-71,rib,61,2);
+      }
+      sctx.fillStyle='#121716';sctx.fillRect(-84,-73,87,10);
+      for(var roof=-83;roof<2;roof+=7){
+        sctx.fillStyle='#535749';sctx.fillRect(roof,-73,5,3);
+      }
+      sctx.fillStyle='#c3ae76';sctx.fillRect(-75,-65,71,16);
+      sctx.fillStyle='#492619';sctx.font='bold 11px monospace';sctx.textAlign='center';
+      sctx.fillText('TAMBAL BAN',-40,-53);
+      sctx.fillStyle=progress>.92?'#ffe290':'#583827';sctx.fillRect(-30,-48,17,3);
+      for(var tyre=0;tyre<2;tyre++){
+        sctx.strokeStyle='#090c0c';sctx.lineWidth=6;sctx.beginPath();
+        sctx.arc(-60+tyre*21,-11,10,0,6.29);sctx.stroke();
+        sctx.strokeStyle='#6f7766';sctx.lineWidth=1;sctx.beginPath();
+        sctx.arc(-60+tyre*21,-11,12,3.4,5.3);sctx.stroke();
+      }
       sctx.restore();
     }
 
@@ -3162,6 +3200,21 @@
     gctx.strokeStyle = 'rgba(218, 162, 74, 0.34)';
     gctx.lineWidth = 1;
     gctx.strokeRect(cx - 72, dashY + 6, 144, 50);
+
+    // Mechanical fuel gauge with a reserve band. Slight float movement
+    // follows the moving car; the warning lamp uses the actual tank level.
+    var tank=state.vehicle?.fuel ?? 70;
+    gctx.save();gctx.translate(cx+54,dashY+31);
+    gctx.lineWidth=2;gctx.strokeStyle='#967044';
+    gctx.beginPath();gctx.arc(0,0,12,3.65,5.77);gctx.stroke();
+    gctx.strokeStyle='#ef432b';gctx.beginPath();gctx.arc(0,0,12,3.65,4.14);gctx.stroke();
+    gctx.font='bold 6px monospace';gctx.textAlign='center';gctx.textBaseline='alphabetic';
+    gctx.fillStyle='#e5b770';gctx.fillText('E',-10,1);gctx.fillText('F',10,1);
+    gctx.fillStyle=tank<=23?'#ff4930':'#947242';gctx.fillText('BBM',0,10);
+    var floatAngle=3.65+2.12*clamp(tank/100+.018*Math.sin(t*3.2)*state.speedKmh/100,0,1);
+    gctx.rotate(floatAngle);gctx.fillStyle='#feae50';gctx.fillRect(0,-.65,11,1.3);
+    gctx.fillStyle='#9e7650';gctx.fillRect(-2,-2,4,4);
+    gctx.restore();
 
     // Left Analog Speedometer Dial
     var gx = cx - 38;

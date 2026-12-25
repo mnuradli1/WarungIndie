@@ -1,5 +1,5 @@
-/* All sources are recordings. The location and effect list are selected by each
-   game, with no fetch or autoplay required for file://. */
+/* Recorded room beds and voices, plus short procedural contact sounds.
+   No fetch or autoplay required for file://. */
 (function (global) {
   'use strict';
 
@@ -32,6 +32,114 @@
     cutoff: Number(config.cutoff),
     clips: config.clips.split(' ')
   };
+
+  // Each control has a physical material. Each burst specifies offset (ms),
+  // resonant frequency, decay (ms), resonance and relative force. These are
+  // deliberately irregular pairs, e.g. a moving bolt followed by its stop.
+  const contacts = entry && [
+    null,
+    [
+      ['#take-key,#key-left,#key-right,#btn-bolt', [0,1060,78,8,.6],[30,3410,86,25,.29],[64,485,75,15,.88]],
+      ['#btn-eyes,#btn-pan-left,#btn-pan-right', [0,820,148,1,.35],[55,420,171,1,.5]],
+      ['#btn-flash,#switch-hp', [0,1900,21,4,.58],[11,380,36,5,.63]]
+    ],
+    [
+      ['.mcb-unit,#btn-token-hold,#btn-context', [0,280,61,8,1],[18,1300,39,6,.6],[31,3150,63,2,.34]],
+      ['#btn-turn,#btn-step,#btn-crouch', [0,373,91,3,.64],[43,1860,120,1,.37]],
+      ['#btn-torch,#btn-meter-peek', [0,1230,27,4,.5],[9,2300,23,5,.45]]
+    ],
+    [
+      ['.pin-key,.app-tile,.nav-btn,#haunt-strip', [0,211,35,10,.56],[8,1850,16,2,.22]],
+      ['#btn-cam-flip,#btn-cam-flash,#btn-choice-flash', [0,3220,27,6,.38],[24,1050,32,4,.53],[48,2370,19,4,.27]],
+      ['#btn-open-door,#btn-call-accept,#btn-call-decline', [0,167,58,16,.7],[49,165,32,8,.37]]
+    ],
+    [
+      ['.cam-btn,#btn-flood,#btn-power', [0,910,41,3,.72],[14,305,38,6,.65],[24,4180,56,1,.22]],
+      ['#vhs-decoy,#btn-reset', [0,201,122,8,.75],[68,1450,140,3,.48],[165,431,57,7,.69]],
+      ['#btn-curtain,#btn-window', [0,2320,167,2,.41],[57,701,155,4,.53]]
+    ],
+    [
+      ['#btn-walk,#route-left,#route-right', [0,239,84,3,.83],[25,2300,138,1,.33],[76,908,85,7,.27]],
+      ['#btn-lookback,#btn-hold', [0,1530,125,1,.43],[58,723,160,2,.33]],
+      ['#btn-torch', [0,540,45,4,.82],[22,2650,50,6,.4]]
+    ],
+    [
+      ['#btn-finger,#btn-eyes', [0,1230,95,1,.29],[40,608,116,1,.47],[75,294,112,3,.32]],
+      ['#btn-glance-left,#btn-glance-right,#btn-breath', [0,305,170,4,.51],[65,680,235,2,.41]]
+    ],
+    [
+      ['#btn-pebble,#wire-join', [0,1440,63,18,.6],[53,2570,78,28,.38],[99,761,110,15,.48]],
+      ['#pump,#btn-sonar', [0,218,86,5,.94],[26,1190,94,24,.38],[103,233,70,8,.34]],
+      ['#btn-sneak,#btn-clap', [0,342,137,3,.64],[113,406,189,4,.22]]
+    ],
+    [
+      ['#btn-sightjack', [0,3570,45,2,.31],[25,1100,106,3,.45],[75,163,169,8,.71]],
+      ['#btn-action,#dispatch-go', [0,847,57,12,.68],[18,2791,115,33,.29],[38,525,66,8,.4]]
+    ],
+    [
+      ['.locker-tab,#btn-toggle-drawer,#btn-brace-lock', [0,655,127,32,.55],[35,1570,172,18,.31],[82,241,119,10,.77]],
+      ['#slide-open,#slide-plane,#slide-light', [0,3010,94,26,.31],[21,2090,144,36,.39]],
+      ['#btn-kamper,#btn-seal,#btn-confirm-seal', [0,2320,116,1,.45],[51,790,93,4,.48]]
+    ],
+    [
+      ['#btn-draw-self,#btn-draw-entity,#bargain', [0,2910,94,1,.38],[34,1310,135,1,.51],[98,570,38,6,.63]],
+      ['#btn-ask-doll,#btn-ritual-hold', [0,431,102,9,.83],[56,785,85,12,.42],[129,392,63,6,.27]]
+    ],
+    [
+      ['#ticket-open,#carbon-copy,#identity-compare', [0,2700,110,1,.44],[46,1420,81,2,.5],[72,510,54,7,.61]],
+      ['#btn-advance,#btn-duck,#btn-wait-station', [0,193,140,6,.87],[65,762,120,17,.48],[112,246,121,10,.44]],
+      ['#btn-reflect,#era-open,#era-leave', [0,1810,75,9,.39],[22,941,172,22,.32]]
+    ],
+    [
+      ['#band-minus,#band-plus,#band-lock', [0,1740,22,5,.58],[15,770,36,7,.5],[27,4210,73,1,.24]],
+      ['#btn-caller-air,#btn-caller-cut,#btn-jam,#btn-spot,#btn-booth-light', [0,457,56,5,.79],[15,2140,36,4,.55],[49,319,62,7,.31]]
+    ],
+    [
+      ['#btn-hold-flame', [0,3510,52,1,.33],[21,1800,105,1,.38],[51,554,215,2,.52]],
+      ['#tie-cloth,#btn-to-discuss', [0,1810,123,2,.39],[61,772,131,1,.43]]
+    ],
+    [
+      ['#btn-gear,#btn-brake,#service-stop', [0,181,79,7,.96],[33,1130,101,4,.42],[79,324,88,7,.76]],
+      ['#btn-highbeam,#btn-mirror,#btn-cabin-light', [0,631,41,6,.7],[19,1860,48,4,.47]],
+      ['#btn-steer-left,#btn-steer-right', [0,400,89,2,.4],[34,1031,91,3,.25]]
+    ],
+    [
+      ['#pour,.tac-menu', [0,2083,158,42,.41],[18,3370,151,33,.21],[29,755,91,9,.56]],
+      ['#hand-over,#btn-check-money,#undo-note,#reset-cash', [0,2440,122,1,.4],[47,1360,97,1,.47]],
+      ['#btn-salt,#btn-banish', [0,4320,42,1,.35],[34,2620,79,2,.43],[94,1710,104,2,.3]]
+    ],
+    [
+      ['#btn-hide,#footprint', [0,285,116,9,.74],[42,1170,144,14,.35],[93,407,129,7,.42]],
+      ['#btn-grab', [0,2790,68,25,.31],[26,1240,118,21,.5],[64,622,71,9,.39]],
+      ['#btn-salt-splash', [0,3700,66,1,.39],[18,2600,121,1,.37],[83,1920,117,3,.27]]
+    ]
+  ][Number(entry.dataset.encounter)];
+
+  // Render damped resonators once on first use, not on the animation clock.
+  // A private PRNG keeps sound variations from changing gameplay RNG.
+  function contactBuffer(ctx,parts) {
+    const rate=22050, length=Math.max(...parts.map(([delay,,ms])=>delay+ms));
+    const buf=ctx.createBuffer(1,Math.ceil(rate*length/1000),rate);
+    const samples=buf.getChannelData(0);
+    let seed=93017;
+    for(const [delay,hz,ms,q,force] of parts){
+      const offset=Math.floor(delay*rate/1000), count=Math.floor(ms*rate/1000);
+      const w=2*Math.PI*hz/rate, r=Math.exp(-w/(2*q));
+      const a=2*r*Math.cos(w), b=r*r;
+      let prev=0,older=0,peak=0;
+      const layer=new Float32Array(count);
+      for(let i=0;i<count;i++){
+        seed=Math.imul(1664525,seed)+1013904223|0;
+        const value=seed/2147483648+a*prev-b*older;
+        older=prev;prev=value;
+        const envelope=Math.min(1,i/(q>3?12:130))*(1-i/count)**3;
+        layer[i]=value*envelope;
+        peak=Math.max(peak,Math.abs(layer[i]));
+      }
+      for(let i=0;i<count;i++)samples[offset+i]+=layer[i]*force/peak;
+    }
+    return buf;
+  }
 
   // Some games call the story cue just before creating their audio context.
   // Bind only the gameplay master. A preview or test mixer must not double it.
@@ -283,6 +391,72 @@
       gain.connect(spatial((pan || 0)*(prefs?.phone?.34:1), 0, -0.68, true));
       source.start(now + (delay || 0));
       if (id !== 'petir') duck(Math.min(buffer.duration, 0.5), 0.65);
+    }
+
+    // Dry mechanical contact follows the hand. In haunted rooms, occasionally
+    // answer the last gesture from the opposite wall, only during a real lull.
+    // Use the existing focus and visibility chain, never a second audio context.
+    if(gameplay && contacts && ambience){
+      const cache=new Map(), room=Number(entry.dataset.encounter);
+      let last=-1, serial=0, answer=null, after=0;
+      function audible(){
+        return !muted && !inactive && !quiet && !document.hidden && global.Malam?.active &&
+          ctx.state==='running' && ctx.currentTime>=silenceUntil;
+      }
+      function contact(buffer,pan,reply){
+        const src=ctx.createBufferSource(), gain=ctx.createGain();
+        const spread=ctx.createStereoPanner?.();
+        src.buffer=buffer;
+        src.playbackRate.value=reply ? .68 : 1.03-.016*(serial%5);
+        gain.gain.value=ambience*(prefs?.gentle ? .67 : 1)*(speech ? .3 : 1)*
+          (sheltered ? .46 : 1)*(reply ? .076 : .19-.07*tension);
+        src.connect(gain);
+        if(spread){
+          spread.pan.value=pan*(prefs?.phone ? .3 : 1);
+          gain.connect(spread);spread.connect(focus);
+        }else gain.connect(focus);
+        src.onended=()=>{src.disconnect();gain.disconnect();spread?.disconnect()};
+        src.start();
+      }
+      function touch(e){
+        if(e.type==='click' && e.detail!==0)return;
+        if(e.button>0 || !audible() || ctx.currentTime-last<.095)return;
+        const button=e.target.closest?.('button:enabled');
+        if(!button || button.getAttribute('aria-disabled')==='true')return;
+        const key=contacts.find(([selector])=>button.matches(selector));
+        if(!key)return;
+        if(!cache.has(key))cache.set(key,contactBuffer(ctx,key.slice(1)));
+        const buffer=cache.get(key), bounds=button.getBoundingClientRect();
+        if(!bounds.width)return;
+        const pan=Math.max(-.65,Math.min(.65,(bounds.left+bounds.width/2)/innerWidth*1.6-.8));
+        last=ctx.currentTime;serial++;
+        contact(buffer,pan,false);
+        if(room!==13 && !prefs?.gentle && last>=after &&
+            (global.Malam.haunted || global.Malam.pressure>.36)){
+          answer={buffer,pan:pan>0?-.75:.75,at:last+1.7};
+        }
+      }
+      function respond(){
+        if(!answer)return;
+        if(!audible()){answer=null;return}
+        const now=ctx.currentTime;
+        if(now<answer.at)return;
+        if(now<answer.at+1.1 && !speech && !sheltered && !active && now>=nextCue && tension<.5){
+          contact(answer.buffer,answer.pan,true);
+          after=now+23;
+        }
+        answer=null;
+      }
+      document.addEventListener('pointerdown',touch,true);
+      document.addEventListener('click',touch,true);
+      global.addEventListener('malam:pulse',respond);
+      ctx.addEventListener('statechange',()=>{
+        if(ctx.state!=='closed')return;
+        document.removeEventListener('pointerdown',touch,true);
+        document.removeEventListener('click',touch,true);
+        global.removeEventListener('malam:pulse',respond);
+        cache.clear();
+      });
     }
 
     // Never cover a real warning, a scripted silence or a hidden handoff.

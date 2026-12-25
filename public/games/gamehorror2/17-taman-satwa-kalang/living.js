@@ -9,7 +9,8 @@ const livingFrame = (() => {
   const wind = { value: 0 },
     day = { value: 0 },
     rainfall = { value: 0 },
-    motion = { value: 1 };
+    motion = { value: 1 },
+    relief = { value: 1 };
   const layers = [],
     beams = [],
     placards = [];
@@ -99,6 +100,7 @@ const livingFrame = (() => {
         lvDay: day,
         lvRain: rainfall,
         lvMove: motion,
+        lvRelief: relief,
         lvFloor: { value: gravel },
         lvCloud: { value: storm },
       });
@@ -108,6 +110,26 @@ const livingFrame = (() => {
   }
   const common =
     "uniform sampler2D lvCloud,lvFloor,lvChar; uniform float lvTime,lvDay,lvRain,lvMove;\n";
+  // Perturb the *lighting* normal using the packed aggregate and mortar
+  // already sampled for albedo. No second atlas or tangent buffers required.
+  function raised(shader, height) {
+    shader.fragmentShader="uniform float lvRelief;\n"+shader.fragmentShader.replace(
+      "#include <normal_fragment_maps>",
+      `
+      #include <normal_fragment_maps>
+      #if __VERSION__ >= 300
+        if(lvRelief>0.){
+          float altitude17=${height};
+          vec3 a17=dFdx(-vViewPosition), b17=dFdy(-vViewPosition);
+          vec3 u17=cross(b17,normal), v17=cross(normal,a17);
+          float det17=dot(a17,u17);
+          vec3 slope17=(dFdx(altitude17)*u17+dFdy(altitude17)*v17)*sign(det17)/max(1e-9,abs(det17));
+          float amount17=1.-smoothstep(4.,16.,vViewPosition.z);
+          normal=normalize(normal-amount17*clamp(slope17,vec3(-.31),vec3(.31)));
+        }
+      #endif`
+    );
+  }
   // Project the zoo's opaque geometry into an atlas once. Near-contact and
   // raking sunlight occupy separate channels. No extra scene render.
   function shadeAtlas() {
@@ -188,6 +210,7 @@ const livingFrame = (() => {
   function surfaces() {
     const shade = shadeAtlas();
     hook(ground.material, "lv-road", (s) => {
+      raised(s, "(stone.r-.54)*.006+stone.g*.008*(.24+curb*.76)");
       s.uniforms.contact17 = { value: shade };
       s.uniforms.reflected17 = { value: reflected };
       s.uniforms.source17 = { value: lampColor };
@@ -255,6 +278,7 @@ const livingFrame = (() => {
     });
     // Dominant-axis UV projection prevents one giant stretched patch on walls.
     hook(staticLit, "lv-park", (s) => {
+      raised(s, "chip.r*.005+brick*chip.g*.009-.003*rust-.004*wear17-.0017*streak");
       const varying =
         "varying vec2 lvWorld; varying vec3 lvRim,lvOther; varying vec3 lvSurface; varying vec2 lvIncline;\n";
       s.vertexShader =
@@ -314,6 +338,10 @@ const livingFrame = (() => {
         float grazing=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
         float varnish=(.2+.8*lvRain)*(.28+.72*chip.r);
         vec3 polish=vec3(.066,.108,.14)*grazing*grazing;
+        // Exposed edge metal and wet enamel catch the moving torch.
+        vec3 glintDir=normalize(vViewPosition);
+        float gloss17=pow(max(0.,dot(glintDir,normal)),28.)*(.08+.54*wear17+.2*streak);
+        outgoingLight+=outgoingLight*gloss17*varnish;
         outgoingLight+=varnish*(polish*(.22+.66*streak)+wear17*(.014+outgoingLight*.36));
         #include <opaque_fragment>`
       );
@@ -703,6 +731,7 @@ const livingFrame = (() => {
       lampColor[i].copy(l.color);
     }
     updateScars();
+    relief.value=quality>=2?1:0;
     motion.value = reduce || !quality ? 0 : 1;
     wind.value = motion.value * t;
     day.value = Math.min(1, Math.max(0, (scene.background.r - 0.055) * 4.7));

@@ -1234,3 +1234,18 @@ html, body {
   60% { transform: translate3d(5px, 4px, 0); }
   80% { transform: translate3d(-2px, 2px, 0); }
 }
+
+/* Jahitan di rumah jahit */
+:root{--dial-ink:#dbadad}
+.start-title{font:normal 29px/1.1 Georgia,serif;letter-spacing:.06em;color:#e6e1d5;transform:rotate(-2deg)}
+.start-title span{display:inline-block;letter-spacing:.16em;font:italic 38px/1.2 Georgia,serif;color:#e6918a;border-bottom:2px dashed #a64846;text-shadow:2px 2px #501412}
+#btn-start{border:1px dashed #e7afac;border-radius:8px 2px 9px 1px;outline:3px solid #4e1719;background:repeating-linear-gradient(45deg,#591d20 0 1px,#4b191b 1px 3px)}
+.hud-top{background:linear-gradient(#182028,#0a0d12cd);border-bottom:1px dashed #9d6767}
+.hud-zone{color:#dfd3c7;font:italic 14px Georgia,serif}
+.hud-salt-pill{border-radius:16px 2px;border:1px dashed #c1bfb6}
+.breath-track{box-shadow:0 0 0 1px #687f8a}
+.room-deck .tac-btn{border-radius:2px 12px 3px 12px;border-style:dashed;box-shadow:inset 0 0 12px #b1b6d010}
+.room-deck .tac-hide{border:2px dashed #966565;box-shadow:inset 0 0 0 3px #170e11,inset 0 0 0 4px #69373b;background-image:repeating-linear-gradient(-36deg,#99525414 0 2px,transparent 2px 5px)}
+
+#hud-salt{position:relative}
+#hud-salt::after{content:"";position:absolute;inset:auto 0 -4px;height:3px;pointer-events:none;background:linear-gradient(90deg,transparent 30%,#0a0d12 30% 35%,transparent 35% 64%,#0a0d12 64% 69%,transparent 69%),linear-gradient(90deg,#d6f9ff var(--reading,0%),#ffffff26 0)}

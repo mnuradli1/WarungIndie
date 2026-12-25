@@ -554,11 +554,13 @@
       f.heat=Math.max(0,f.heat-7);
       if(f.round===(state.pursuit.plus?4:3)){
         f.done=true;f.active=false;emberCanvas.hidden=true;
-        showCaption('arus curian berhenti. di dalam kotak meter ada gigi yang masih panas.',3,false);
+        showCaption(f.crossed?'arus putus. di balik segel, bon setrika nadia dicoret. gantinya nomor kamarku.':
+          'arus putus. ada bon setrika nadia di dalam meter. tarifnya per jam tidur.',4.1,false);
         mcbButtons.forEach(b=>b.style.removeProperty('box-shadow'));
         state.stalker.stepTimer=Math.max(state.stalker.stepTimer,1.3);
       }else reroute();
     }else{
+      f.crossed=(f.crossed||0)+1;
       f.heat+=22;Audio.playDoorKnock(.7,2,.65);reroute();
       if(f.heat>=100){heatTick(0);return;}
     }
@@ -1041,7 +1043,7 @@
     // Reset stalker for escalated round
     state.stalker.state = 'dormant';
     state.stalker.depth = 2.15;
-    state.stalker.timer = state.nightmare ? 5.5 : 8.5;
+    state.stalker.timer = state.nightmare ? 5.5 : window.Malam?.easy ? 12 : 8.5;
     state.stalker.door05Crack = nextStage === 2 ? 0.35 : 0.65;
 
     if (nextStage === 2) {
@@ -1227,7 +1229,9 @@
       ' Dari balik pintu terdengar seseorang mengulang langkahku, termasuk saat aku tersandung.':
       ' Di kaus yang kupakai tidur muncul angka 04, tepat di antara tulang belikat.';
     if(state.chapter?.done)epilogue+=state.chapter.saved?' Pagi-pagi Dimas datang membawa baju ganti. Katanya, dari tadi dia mengeringkan lorong sendirian.':' Di bawah pompa, ibu kos menemukan kartu mahasiswa Dimas. Tinggal fotonya yang luntur.';
-    if(state.theft?.done)epilogue+=' Tagihan kamar 05 kini nol. Tiga baris terakhirnya tercetak di kulit tanganku.';
+    if(state.theft?.done)epilogue+=state.theft.crossed?
+      ' Di bon itu tertulis “Kamar 04, lembur '+state.theft.crossed+' jam”. Tiap salah segel rupanya dihitung.':
+      ' Di bawah bon Nadia tercetak “LUNAS”. Untuk pertama kalinya, kutemukan setrika di dapur dalam keadaan dingin.';
     elVicEpilogue.textContent = epilogue;
     elVicNoteHead.textContent = noteHead;
     elVicNoteBody.textContent = noteBody + (state.coins.saved ? ' p.s. ibu nemu ' + state.coins.saved +
@@ -1536,7 +1540,7 @@
     if (!state.tripNeedReturn) {
       var drainBase = state.nightmare ? 1.35 : 0.88;
       var drainMul = state.mcb[3] ? 1.32 : 0.82; // Cursed Kamar 05 drains faster!
-      state.kwh = Math.max(0, state.kwh - dt * drainBase * drainMul);
+      state.kwh = Math.max(0, state.kwh - dt * drainBase * drainMul * (window.Malam?.easy ? .66 : 1));
       if (state.kwh <= 0 && !state.powerOut) {
         state.powerOut = true;
         state.fluoPower = 0;
@@ -1652,6 +1656,7 @@
     elHudClock.textContent = formatClock(state.nightTime);
     elHudZone.textContent = getZoneLabel();
     elHudKwhVal.textContent = Math.round(state.kwh) + '%';
+    window.Malam?.gauge?.(elHudKwhVal, state.kwh/100);
     elHudKwh.classList.toggle('low', state.kwh < 25 || state.powerOut);
     elHudBpm.textContent = String(state.bpm);
     elHudBpm.classList.toggle('high', state.bpm > 116);
@@ -2256,6 +2261,28 @@
       g.stroke();
     }
 
+    // A leak travels along the grout beside Dimas' single rubber sandal.
+    var leakDepth=(3.68-state.depth)*state.facing;
+    if(leakDepth>.7&&leakDepth<farDepth){
+      var puddle=projectCorridorRect(leakDepth,vpX,vpY);
+      g.save();g.translate(vpX-55*state.facing*puddle.scale,puddle.y2);
+      g.scale(puddle.scale*state.facing,puddle.scale*.48);
+      g.fillStyle='rgba(8,18,22,.65)';
+      g.beginPath();g.ellipse(-13,0,61,26,.1,0,Math.PI*2);g.fill();
+      for(var drop=0;drop<3;drop++){
+        var wave=(state.time*(state.chapter?.saved?2.5:1)+drop*.333)%1;
+        g.strokeStyle='rgba(157,192,181,'+((1-wave)*.5)+')';
+        g.beginPath();g.ellipse(-25,-4,29*wave,21*wave,0,0,Math.PI*2);g.stroke();
+      }
+      g.rotate(-.55);
+      g.fillStyle='#0b0a0a';g.beginPath();g.ellipse(9,7,11,23,0,0,Math.PI*2);g.fill();
+      g.fillStyle='#535848';g.beginPath();g.ellipse(9,3,10,22,0,0,Math.PI*2);g.fill();
+      g.fillStyle='#262b25';
+      for(var tread=0;tread<8;tread++)g.fillRect(3,tread*4-11,12,1.5);
+      g.strokeStyle='#965442';g.lineWidth=3;g.beginPath();g.moveTo(0,7);g.lineTo(9,-13);g.lineTo(18,7);g.stroke();
+      g.restore();
+    }
+
     // Broken strips of fluorescent light, stretched in the wet tile glaze.
     g.save();
     g.globalCompositeOperation = 'screen';
@@ -2458,6 +2485,24 @@
       }
 
       // 4 miniature MCB levers visible on the box
+      if(mbW>=17){
+        // Project the live counter and the wire seal in the same plane as the breakers.
+        g.save();g.translate(mbX,mbY);g.scale(mbW/64,mbH/76);
+        g.fillStyle=isCrit?'#ff9a85':'#b4fdd8';g.font='bold 12px monospace';g.textAlign='right';
+        g.fillText(Math.max(0,state.kwh).toFixed(1),51,25,29);
+        g.fillStyle='#ffffff2b';g.fillRect(11,13,42,2);
+        g.fillStyle='#d6d0b7';g.fillRect(9,33,45,6);
+        g.fillStyle='#332b24';
+        for(var bar=0;bar<15;bar++)g.fillRect(11+bar*2.8,34,bar%3===1?2:1,4);
+        for(var screw of [4,60]){
+          g.fillStyle='#c7bca3';g.fillRect(screw-1,4,3,3);
+          g.fillStyle='#28292b';g.fillRect(screw-1,5,3,1);
+        }
+        g.strokeStyle='#b08b68';g.lineWidth=1.1;g.beginPath();g.moveTo(49,64);
+        g.bezierCurveTo(43,82,64,84,59,65);g.stroke();
+        g.fillStyle='#702223';g.fillRect(49,70,9,6);g.fillStyle='#d48057';g.fillRect(50,70,7,1);
+        g.restore();
+      }
       for (var bi = 0; bi < 4; bi++) {
         var bx2 = mbX + mbW * (0.15 + bi * 0.19);
         var by2 = mbY + mbH * 0.56;

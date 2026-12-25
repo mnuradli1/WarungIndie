@@ -144,6 +144,19 @@ function opening(id,lost){
  scene.innerHTML='<canvas width="384" height="98" style="display:block;width:100%;height:auto;position:static;transform:none;margin-bottom:10px"></canvas>';
  scene.append(document.createTextNode(lost?'“Kok balik lagi? Aku masih di sini.”':signs[id-1]));
  document.body.append(scene);
+ // Keep the moving strip out of the title and controls on short screens.
+ const heading=document.querySelector('.start-center,.splash-center,h1');
+ const roof=document.querySelector('.start-top-row,.splash-top');
+ const top=Math.max(44,Math.ceil(roof?.getBoundingClientRect().bottom||0)+4);
+ const space=(heading?.getBoundingClientRect().top||0)-top-6;
+ if(space<54){scene.remove();return}
+ scene.style.top=top+'px';
+ scene.style.padding='0 0 3px';
+ scene.style.fontSize='13px';
+ const art=scene.firstChild;
+ art.style.marginBottom='3px';
+ art.style.height=Math.min(100,Math.max(0,space-scene.offsetHeight+art.offsetHeight))+'px';
+ art.style.objectFit='cover';
  const c=scene.firstChild.getContext('2d'),start=performance.now();
  const stop=()=>{scene.remove();for(const e of ['pointerdown','keydown','pagehide'])window.removeEventListener(e,stop,true)};
  for(const e of ['pointerdown','keydown','pagehide'])window.addEventListener(e,stop,true);

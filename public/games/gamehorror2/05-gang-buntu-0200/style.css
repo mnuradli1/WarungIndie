@@ -1209,3 +1209,20 @@ html, body {
     padding: 7px 9px;
   }
 }
+
+/* Marka gang dan viewfinder */
+:root{--dial-ink:#f3cd6d}
+.start-title{font:1000 italic 43px/.9 Arial,sans-serif;letter-spacing:-.055em;color:#f4d173;text-shadow:2px 3px #251a0a;transform:rotate(-4deg);max-width:5em;margin-inline:auto;border-block:3px solid;padding-block:5px}
+#btn-start{clip-path:polygon(0 0,94% 0,100% 50%,94% 100%,0 100%,5% 50%);color:#181611;background:#e6c36b;border:0}
+.hud-top{background:linear-gradient(180deg,#03070bed,transparent)}
+.hud-left,.hud-vitals{border-top:2px solid #dddaca;border-inline-start:2px solid #dddaca;padding:3px 0 0 5px}
+.hud-vitals{border-inline-start:0;border-inline-end:2px solid #dddaca;padding:3px 5px 0 0}
+.hud-tag{background:#d6caa9;color:#171813;font-weight:bold}
+.hud-dist{color:#f1cd6c}
+.view-badge{border-radius:0;letter-spacing:.12em}
+.control-deck .tac-btn{border-radius:0;border-top:2px solid #b7ad8e;background-image:linear-gradient(115deg,#8c87752a,transparent)}
+.deck-primary .tac-btn{clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+.deck-primary .tac-main{font:italic 900 14px Arial,sans-serif}
+
+#hud-dist{position:relative}
+#hud-dist::after{content:"";position:absolute;inset:auto 0 -4px;height:3px;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 6px,#191611 6px 9px),linear-gradient(90deg,#ffe194 var(--reading,0%),#ffffff26 0)}

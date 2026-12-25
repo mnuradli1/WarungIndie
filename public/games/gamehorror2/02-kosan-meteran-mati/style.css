@@ -1437,3 +1437,18 @@ html, body {
   .end-inner .btn-share-nyali { margin-top: 6px; padding: 9px 12px; min-height: 42px; font-size: 10.5px; }
   .minimal-link.center { margin-top: 8px; }
 }
+
+/* Deret sekring bakelit */
+:root{--dial-ink:#ffbc55}
+.start-title{font:1000 40px/.96 Arial,sans-serif;text-align:left;letter-spacing:-.045em;color:#e6ddc4;border-left:12px solid #cc6c26;padding-left:12px;text-shadow:3px 4px #100906;max-width:7em;margin-inline:auto}
+#btn-start{background:repeating-linear-gradient(-60deg,#c78730 0 7px,#17120c 7px 14px) left/22px 100% no-repeat,linear-gradient(#33332c,#11110f);border:1px solid #9a8a64;box-shadow:inset 0 -5px #070705;color:#ffda8e;border-radius:0}
+.hud-top{background:linear-gradient(#262724,#100f0ded);border-bottom:2px solid #615942}
+.hud-kwh{background:#110904;box-shadow:0 0 0 3px #070604,inset 0 0 9px #ad492233;letter-spacing:1.5px;color:#ffbd4a;text-shadow:0 0 5px #ff8200}
+.hud-zone{color:#d6cdb3;border:1px dashed #746950}
+.strip-track{background-image:repeating-linear-gradient(90deg,#dbc39466 0 1px,transparent 1px 6px)}
+.corridor-deck .tac-btn,.mcb-unit{border-radius:2px;box-shadow:inset 0 3px #eee4cd29,inset 0 -6px #050504,0 0 0 2px #060605;background-image:linear-gradient(#34353177,#11111033 53%,#0006 54%,#fff1)}
+.corridor-deck .tac-btn:active{transform:translateY(2px);box-shadow:inset 0 4px #000b}
+.tac-main{font-family:Arial,sans-serif;font-weight:900}
+
+#hud-kwh-val{position:relative}
+#hud-kwh-val::after{content:"";position:absolute;inset:auto 0 -4px;height:3px;pointer-events:none;background:repeating-linear-gradient(115deg,#160c05 0 1px,transparent 1px 4px),linear-gradient(90deg,#fba73b var(--reading,0%),#ffffff26 0)}

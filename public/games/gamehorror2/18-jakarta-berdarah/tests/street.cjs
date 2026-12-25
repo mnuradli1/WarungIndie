@@ -20,6 +20,7 @@ const src = /^https?:/.test(input) ? new URL(input) : pathToFileURL(path.resolve
     });
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
+    p.on("console", (m) => { if(m.type()==="error")console.error(m.text().slice(0,500)); });
     p.on("response", (r) => {
       if (r.status() >= 400) errors.push(r.url());
     });
@@ -42,7 +43,16 @@ const src = /^https?:/.test(input) ? new URL(input) : pathToFileURL(path.resolve
     console.log(f.url(), await f.innerText(".version"));
     await f.tap("#start");
     await f.tap("#briefStart");
-    await f.waitForFunction(() => talking?.id === "film-01" && !!talking.source);
+    try {
+      await f.waitForFunction(() => talking?.id === "film-01" && !!talking.source);
+    } catch (err) {
+      console.error(errors, await f.evaluate(() => ({
+        state,modal,shot:typeof reel !== "undefined" && reel?.shot,
+        active:talking?.id,audio:audioCtx?.state,hidden:document.hidden,
+        screen:$("panel").innerText.slice(-160),
+      })));
+      throw err;
+    }
     await f.evaluate(() => audioCtx.suspend());
     await f.waitForFunction(() => reel?.shot === 1, null, { timeout: 12000 });
     await f.waitForFunction(() => reel?.shot === 2);

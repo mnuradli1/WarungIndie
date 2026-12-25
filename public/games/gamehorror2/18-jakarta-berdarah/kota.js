@@ -8,16 +8,19 @@ const printCells = [],
   motorbikes = [];
 let printMat, roadGlow, warmth, streetClock, trafficLights;
 const breeze = { value: 0 };
+// Keep the same image budget even on the low quality tier. Allow room for
+// signs allocated later by quest props, including the emergency fuse.
+const printRows = 18;
 function printedTile(draw) {
   const k = printCells.length,
     x = (k % 4) * 512,
     y = Math.floor(k / 4) * 128;
-  if (k >= 64) throw new Error("Shop sign sheet is full");
+  if (k >= printRows * 4) throw new Error("Shop sign sheet is full");
   const map = printMat.map,
     c = map.image.getContext("2d"),
     scale = map.image.width / 2048;
   c.save();
-  c.scale(scale, scale);
+  c.scale(scale, map.image.height / (128 * printRows));
   c.translate(x, y);
   c.beginPath();
   c.rect(0, 0, 512, 128);
@@ -28,7 +31,7 @@ function printedTile(draw) {
   const geo = new T.PlaneGeometry(),
     uv = geo.attributes.uv;
   for (let i = 0; i < 4; i++)
-    uv.setXY(i, (x + 3 + 506 * uv.getX(i)) / 2048, 1 - (y + 125 - 122 * uv.getY(i)) / 2048);
+    uv.setXY(i, (x + 3 + 506 * uv.getX(i)) / 2048, 1 - (y + 125 - 122 * uv.getY(i)) / (128 * printRows));
   printCells.push(geo);
   return geo;
 }
@@ -39,7 +42,7 @@ function printSheet() {
     ["#164f3c", "#ffdf95", "JAVA COFFEE", "COFFEE STALL  •  OPEN 24H"],
     ["#912424", "#ffe4ad", "BETAWI SOUP", "CHICKEN SOUP  •  BEEF RIBS"],
     ["#153844", "#9fe7ef", "TIRE REPAIR", "NITROGEN  •  OIL CHANGE"],
-    ["#096850", "#dcffdc", "+   CLINIC", "EMERGENCY CARE  /  24H"],
+    ["#096850", "#dcffdc", "CLINIC", "EMERGENCY CARE  /  24H"],
     ["#881b31", "#ffe7a6", "WOMEN’S HOSTEL", "MONTHLY RENTALS"],
     ["#124e85", "#ffdd85", "TOP-UPS", "POWER TOKENS  •  DATA"],
     ["#17524c", "#cbe7be", "PHARMACY", "OPEN 24 HOURS"],
@@ -57,21 +60,72 @@ function printSheet() {
   printMat = new T.MeshBasicMaterial({
     map: texture(size, size, () => {}, { willReadFrequently: true }),
   });
-  for (const [bg, ink, name, sub] of paint) {
+  for (const [index, [bg, ink, name, sub]] of paint.entries()) {
     printedTile((c) => {
       c.fillStyle = bg;
       c.fillRect(0, 0, 512, 128);
+      const food = [0, 1, 2, 3, 9, 15].includes(index),
+        health = index === 5 || index === 8,
+        garage = index === 4,
+        badge = food || health || garage;
+      // Hand-painted trade marks and different type treatments for each shop.
+      if (badge) {
+        c.save();
+        c.translate(72, 64);
+        c.strokeStyle = ink;
+        c.lineWidth = 4;
+        c.fillStyle = ink;
+        if (health) {
+          c.fillRect(-14, -39, 28, 78);
+          c.fillRect(-39, -14, 78, 28);
+        } else if (garage) {
+          for (const radius of [41, 28, 9]) {
+            c.beginPath();
+            c.arc(0, 0, radius, 0, 2 * PI);
+            c.stroke();
+          }
+          for (let spoke = 0; spoke < 6; spoke++) {
+            c.fillRect(-3, 8, 6, 20);
+            c.rotate(PI / 3);
+          }
+        } else {
+          c.beginPath();
+          c.ellipse(0, 1, 43, 30, 0, 0, PI);
+          c.fill();
+          c.fillRect(-28, 32, 56, 5);
+          for (const x of [-19, 0, 19]) {
+            c.beginPath();
+            c.moveTo(x, -7);
+            c.bezierCurveTo(x + 18, -24, x - 17, -21, x + 6, -41);
+            c.stroke();
+          }
+        }
+        c.restore();
+      }
       c.strokeStyle = ink;
       c.lineWidth = 3;
       c.strokeRect(9, 8, 494, 112);
       c.textAlign = "center";
-      c.font = "900 73px Arial";
+      c.font = food ? "italic 900 70px Georgia" : garage ? "italic 900 73px Arial" : "900 73px Arial";
+      const center = badge ? 308 : 256, width = badge ? 360 : 455;
       c.fillStyle = "#160701aa";
-      c.fillText(name, 259, 80, 455);
+      c.fillText(name, center + 3, 80, width);
       c.fillStyle = ink;
-      c.fillText(name, 256, 76, 455);
+      c.fillText(name, center, 76, width);
       c.font = "bold 28px Arial";
-      c.fillText(sub, 256, 109, 455);
+      c.fillText(sub, center, 109, width);
+      const shade = c.createLinearGradient(0,0,0,128);
+      shade.addColorStop(0, "#160e0a73");
+      shade.addColorStop(0.49, "#fff3c10d");
+      shade.addColorStop(1, "#160e0a39");
+      c.fillStyle = shade;
+      c.fillRect(0,0,512,128);
+      for (const x of [16, 495]) for (const y of [16, 112]) {
+        c.fillStyle = "#1a2123";
+        c.fillRect(x - 3, y - 3, 6, 6);
+        c.fillStyle = "#e1d2b6";
+        c.fillRect(x - 3, y - 3, 5, 2);
+      }
       for (let n = 0; n < 275; n++) {
         c.fillStyle = n % 2 ? "#16111436" : "#fef4d921";
         c.fillRect(grain() * 510, grain() * 117, grain() * 4, grain() * 9);

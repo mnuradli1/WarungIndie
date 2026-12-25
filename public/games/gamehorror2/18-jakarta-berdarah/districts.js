@@ -125,13 +125,41 @@ function furnishedBlock(root, site) {
         part(0x41231f, cx + 0.11, 0.896, cz, 0.88, 0.011, 0.73, false);
         cyl(p, 0x586a6b, cx + 1.14, 1.3, cz, 0.055, 2.3, 0.055);
         part(0xa4b7a6, cx + 1.15, 2.13, cz, 0.27, 0.47, 0.13, false);
+        // Drip chamber and tubing lead to the patient rail. Keep the aisle clear.
+        part(0x366566, cx + 1.15, 2.04, cz, 0.279, 0.117, 0.135, false);
+        part(0x9ac0b3, cx + 1.096, 1.816, cz, 0.057, 0.152, 0.053, false);
+        part(0x9caea5, cx + 0.938, 1.438, cz, 0.018, 0.696, 0.021, false).rotation.z = -0.47;
+        for (const s of [-1, 1]) {
+          part(0x688481, cx + s * 0.752, 1.094, cz, 0.048, 0.052, 1.85, false);
+          for (const end of [-1, 1])
+            part(0x53615e, cx + s * 0.752, 0.871, cz + end * 0.882, 0.046, 0.465, 0.042, false);
+        }
+        if (side === a) {
+          const cuff = group(p, cx - 0.263, 0.902, cz - a * 0.796);
+          cuff.rotation.y = -a * 0.408;
+          flat(cuff, 0xcdc0ab, 0, 0, 0, 0.53, 0.246);
+          flat(cuff, 0xb13e28, -0.145, 0.004, 0, 0.075, 0.243);
+          for (let k = 0; k < 4; k++) flat(cuff, 0x4e4b45, 0.07, 0.005, k * 0.042 - 0.066, 0.216, 0.015);
+        }
       } else if (warehouse) {
         part(shutter, cx, 1.28, cz, 3.6, 2.56, 3.4);
         for (let k of [-1, 1]) part(0x222a2c, cx + k, 1.3, cz, 0.18, 2.61, 3.46, false);
+        part(0x65503b, cx, 0.269, cz, 3.66, 0.158, 3.48, false);
+        part(0x1c2728, cx, 1.317, cz, 3.625, 0.089, 3.45, false);
+        const stencil = group(p, cx, 1.974, cz - a * 1.715);
+        if (a > 0) stencil.rotation.y = PI;
+        box(stencil, 0xc8ba95, 0, 0, 0, 0.894, 0.543, 0.02);
+        for (let k = 0; k < 11; k++)
+          box(stencil, 0x393c34, 0.066 * k - 0.331, 0.029, 0.019, k % 3 ? 0.024 : 0.051, 0.334, 0.014);
       } else {
         part(0x4c3930, cx, 0.58, cz, 4, 1, 1.55);
         part(0x19282d, cx, 1.61, cz, 1.2, 0.93, 0.2, false);
         part("!#53898e", cx, 1.61, cz - a * 0.11, 1.07, 0.72, 0.04, false);
+        for (let k = 0; k < 5; k++)
+          part(0x244544, cx - 0.14, 1.853 - k * 0.096, cz - a * 0.137, k % 2 ? 0.668 : 0.411, 0.043, 0.014, false);
+        part(0x283635, cx + 1.44, 1.289, cz - a * 0.18, 0.62, 0.419, 0.585, false);
+        for (let k = 0; k < 4; k++)
+          part(0x796f52, cx + 1.44, 1.193 + k * 0.072, cz - a * 0.482, 0.447, 0.036, 0.028, false);
         for (let i = -2; i <= 2; i++)
           part(0xb8b8ac, cx + 0.61 * i, 1.107, cz + 0.42, 0.49, 0.04, 0.26, false).rotation.y = i * 0.36;
       }

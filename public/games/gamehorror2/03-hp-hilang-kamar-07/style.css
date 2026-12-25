@@ -2414,3 +2414,21 @@ button, a {
   .screen-ending .btn-enter { padding: 10px 12px; font-size: 11.5px; }
   .screen-ending .btn-share-nyali { margin-top: 0; padding: 9px 12px; font-size: 10.5px; }
 }
+
+/* Ponsel curian */
+:root{--dial-ink:#99dece}
+.splash-title{font:200 43px/1.1 "Segoe UI",sans-serif;text-transform:lowercase;letter-spacing:-.055em;color:white;text-shadow:-2px 0 #ff405572,2px 0 #46fff583}
+.splash-title::after{content:"";display:inline-block;width:2px;height:.78em;background:#a3edda;margin-left:5px}
+#btn-power-on{border-radius:32px;background:#badacc;color:#101e19;border:0;letter-spacing:1px;box-shadow:0 3px 14px #8bfff21f}
+.earphone-line{display:none}
+.status-bar{background:linear-gradient(#020607,#05090788);font-family:Arial,sans-serif}
+.status-carrier{color:#a7d1c6}
+.lock-time{font-family:"Segoe UI",Arial,sans-serif;font-weight:200;letter-spacing:-.055em;text-shadow:0 2px 18px #bbffea44}
+.lock-notif-card{border-radius:15px 15px 15px 2px;border-inline-start:3px solid #89c9ba;background-image:linear-gradient(112deg,#7cb5b227,transparent)}
+.lock-notif-card.urgent{border-inline-start-color:#dc6274}
+.pin-key{border-radius:50%;box-shadow:inset 0 1px #ffffff1c;background:radial-gradient(ellipse at top,#87b8bb26,#19212366)}
+.pin-key:active{background:#9cd3c4;color:#0b1615}
+.app-tile:active{transform:scale(.94)}
+
+.battery-icon{box-shadow:inset 0 0 2px #adc5bf}
+.battery-fill{background-image:repeating-linear-gradient(90deg,#06151466 0 1px,transparent 1px 4px)}

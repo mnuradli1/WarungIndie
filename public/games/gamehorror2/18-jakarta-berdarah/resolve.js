@@ -101,9 +101,15 @@ function createOptics(w, h) {
       halo+=.07*(spill(vec2(2,2))+spill(vec2(-2,2))+spill(vec2(2,-2))+spill(vec2(-2,-2)));
       c+=.142*halo+.032*(spill(vec2(-4,0))+spill(vec2(4,0)));
       float y=luma(c);
-      c=mix(vec3(y),c,.91);
+      c=mix(vec3(y),c,.84);
       c*=mix(vec3(.91,1.028,1.09),vec3(1.11,1.025,.91),smoothstep(.025,.52,y));
-      c*=1.16/(1.+.45*max(0.,peak(c)-.36));
+      c*=1.18/(1.+.52*max(0.,peak(c)-.36));
+      // Compress hot signs, leave faces readable and separate the cold middle distance.
+      float mist=smoothstep(11.,68.,z)*(1.-smoothstep(90.,145.,z));
+      c=mix(c,vec3(.039,.064,.073),.17*mist);
+      c*=.81+.23*smoothstep(.002,.083,y);
+      float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+      c*=.978+.044*grain;
       vec2 lens=st-.5;
       c*=1.-dot(lens,lens)*.48;
       c+=strength*vec3(.03,.22,.19)*smoothstep(.12,.45,dot(lens,lens));
@@ -211,6 +217,8 @@ function streetHaze() {
 }
 function polishSteel() {
   weaponMetal.onBeforeCompile = (shader) => {
+    shader.uniforms.uGunLight=gunLight;
+    shader.fragmentShader="uniform vec4 uGunLight;\n"+shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <opaque_fragment>",
       `
@@ -222,7 +230,14 @@ function polishSteel() {
       float scuff=texture2D(map,vMapUv*2.51).g;
       vec3 rimLight=vec3(.075,.126,.158)*(grazing*.74+softbox);
       outgoingLight=outgoingLight*(.91+.32*scuff)+rimLight*(.28+scuff)*(.26+.74*metalness);
-      outgoingLight+=vec3(.024,.036,.042)*smoothstep(.66,.81,scuff)*metalness;
+      vec3 beaconDir=normalize(vec3(uGunLight.z,.43,-.38));
+      float sheen=pow(max(0.,dot(beaconDir,env)),7.);
+      float wrap=max(0.,dot(normal,beaconDir));
+      float rub=smoothstep(.54,.79,scuff)*metalness;
+      outgoingLight*=uGunLight.y*(1.-.35*uGunLight.w);
+      outgoingLight+=vec3(.011,.026,.021)*uGunLight.w*max(normal.y,0.);
+      outgoingLight+=vec3(.025,.037,.043)*rub*(.38+grazing);
+      outgoingLight+=vec3(.25,.013,.004)*uGunLight.x*(.22*wrap+sheen*.64+grazing*.5)*(.61+rub);
       #include <opaque_fragment>
     `,
     );

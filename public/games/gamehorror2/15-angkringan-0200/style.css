@@ -1117,3 +1117,17 @@ html, body {
   .btn-share-nyali { margin-top: 2px !important; padding: 9px 10px !important; min-height: 42px; }
   .minimal-link.center { margin-top: 4px; }
 }
+
+/* Spanduk warung dan sobekan bon */
+:root{--dial-ink:#f4bb74}
+.start-title{font:bold italic 34px/.99 Georgia,serif;letter-spacing:-.055em;transform:rotate(-4deg);color:#ffdf96;text-shadow:2px 2px #732e11,3px 3px #0e0803;max-width:8em;margin-inline:auto;border-block:2px solid #e7a949;padding:7px}
+#btn-start{background:#ce873a;color:#1c120a;border:2px dashed #43250b;outline:3px solid #ce873a;border-radius:0}
+.hud-top{background:linear-gradient(110deg,#372016,#100d09ec);border-bottom:1px solid #d69c5e}
+.hud-omzet{color:#fbd795;font-weight:800;font-variant-numeric:tabular-nums}
+.env-strip{border-bottom:1px dashed #a08664}
+.cust-order-tag{background:#f0dcad;color:#281a0d;text-align:left;font-family:"Courier New",monospace;box-shadow:1px 3px 8px #0009;transform:rotate(-1deg)}
+.cart-deck .tac-menu{border:1px dashed #bc8c56;background-image:linear-gradient(118deg,#e9bc731f,transparent);border-radius:0}
+.cart-deck .tac-btn{border-radius:0;border-top:2px solid #975c31;background-image:repeating-linear-gradient(3deg,#ad703b14 0 1px,transparent 1px 5px)}
+
+#customer-counter{position:relative}
+#customer-counter::after{content:"";position:absolute;inset:auto 0 -4px;height:3px;pointer-events:none;background:repeating-linear-gradient(90deg,#352619 0 1px,transparent 1px 4px),linear-gradient(90deg,#f4c67d var(--reading,0%),#ffffff26 0)}

@@ -1046,7 +1046,7 @@ function localHunt(dt, dx, dz, sprint, backwards) {
       }
     }
   }
-  if (run.nightmare) speed *= 1.14;
+  speed *= duty17.pen;
   if (
     flareActive() &&
     distance(flare, b) < 14 &&
@@ -1069,6 +1069,13 @@ function localHunt(dt, dx, dz, sprint, backwards) {
   if (b.running) b.motionAngle = Math.atan2(m.x - oldX, m.z - oldZ);
   b.stride += travel * (b.id === 17 ? 4.6 : b.id === 2 ? 1.52 : 2.7);
   if (distance(p, m) < 1.42) {
+    if (run.difficulty==="easy" && (time<hurtUntil || run.bag.hp>54)) {
+      hurt(90,b.title+" struck you");
+      b.freeze=3.6;
+      b.recoil={angle:Math.atan2(m.x-p.x,m.z-p.z),left:3.4};
+      cool=0;
+      return;
+    }
     casualty = b;
     fright(4, 1.31);
     death = true;

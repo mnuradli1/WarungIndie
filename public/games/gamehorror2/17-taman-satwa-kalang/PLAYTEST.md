@@ -1,6 +1,31 @@
 # Catatan playtest Kalang
 
-## Night pursuit and rendering
+## Keeper's ticket release
+
+[Play the offline build](portable/Kalang.html) or inspect the [title screen](../tests/kalang-qa/keeper/1280-title.jpg), [difficulty selection](../tests/kalang-qa/keeper/390-difficulty.jpg), [night encounter](../tests/kalang-qa/keeper/1280-tripline.jpg), [touch controls](../tests/kalang-qa/keeper/390-tripline.jpg), [folding park plan](../tests/kalang-qa/keeper/390-map.jpg) and [railway case](../tests/kalang-qa/keeper/390-case-0-world.jpg).
+
+The compact file is 6,033,072 bytes, up 101,057 bytes (1.7%) from the previous build. All 57 source scripts and 58 packed script blocks parse. The export includes Three.js, styles, recordings and all game code. Build from this folder with `node portable.cjs --compact` and esbuild available to Node. The game itself runs without Node.
+
+### Regression checks
+
+These use Playwright and Chrome. Set CHROME_PATH to a local Chrome executable. Test setup can advance the story clock or move directly to an encounter. Mobile and tablet results use touch emulation. These checks do not cover a continuous real-time playthrough, device heat or physical controllers.
+
+- `node ../tests/kalang-duty.cjs keeper --offline` checks the title, difficulty selector, first mission, pointer and touch targets, CCTV, log, UV recharge time, damage, starting kit, pen attack, retry, browser reload and legacy saves. It covers 1280x720, 1024x768, 844x390, 390x844 and 320x568.
+- `node ../tests/kalang-tickets.cjs keeper --offline` checks three railway sites, an incorrect ticket, a deferred decision, saved choices, four reunions and two epilogue variants. It also checks both Night 5 responses and both Night 6 choices, the journal, all eleven ending callbacks, an older save and isolation from Expedition.
+- `node ../tests/kalang-pursuit.cjs keeper` and `node ../tests/kalang-gauntlet.cjs keeper --offline` cover active pursuit, UV trip lines, simultaneous listening and turning, the new wrist compass and rendered environments. `node ../tests/kalang-actors.cjs keeper-actors` covers the three hunters and all 15 pen creatures.
+- The audio, memory, field trial, predator and local iframe redirect suites passed. The audio checks decoded 52 existing English voice clips and 22 local Web Audio samples. They detected eight walking and thirteen sprinting contacts, with none at rest. The redirect fixture migrated an older cache to v15, reopened the iframe and loaded the offline copy.
+
+### Frame sample
+
+`node ../tests/kalang-frame.cjs` measured a moving camera facing the Horned One in rain under Chrome on Intel UHD 770, ANGLE D3D11. The viewport was 1280x720. Each sample lasted about 4.5 seconds after warmup. These values describe that specific scene. See the [timings](../tests/kalang-qa/keeper/performance.txt).
+
+| Preset | Internal resolution | Mean FPS | 95th percentile interval |
+| --- | --- | ---: | ---: |
+| Low | 832x468 | 60.0 | 17 ms |
+| Medium | 1162x653 | 57.1 | 33 ms |
+| High | 1280x720 | 53.3 | 33 ms |
+
+## Previous release / Night pursuit and rendering
 
 The compact build is 5,932,015 bytes. All 51 scripts parse. Web Audio decoded 22 local samples and the voice test decoded all 52 English clips. The tests below use Node with Playwright and CHROME_PATH set to Chrome.
 

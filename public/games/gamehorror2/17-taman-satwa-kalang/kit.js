@@ -50,8 +50,8 @@ function kitReset(retry, data) {
   run.bag ??= {
     hp: 100,
     cell: 100,
-    bandages: run.nightmare ? 1 : 2,
-    flares: run.nightmare ? 1 : 3,
+    bandages: duty17.bandages,
+    flares: duty17.flares,
     nv: false,
     lit: true,
   };
@@ -75,7 +75,7 @@ function kitReset(retry, data) {
 function hurt(amount, msg) {
   if (death || time < hurtUntil || inRide()) return false;
   let b = run.bag;
-  b.hp = Math.max(0, b.hp - Math.ceil(amount * (run.nightmare ? 1.42 : 1)));
+  b.hp = Math.max(0, b.hp - Math.ceil(amount * duty17.damage));
   run.stats.scars++;
   hurtUntil = time + 2.4;
   rumble17(165,.76,.33);
@@ -343,7 +343,7 @@ function kitTick(dt, dist) {
         dt *
           (hidden || (!b.nv && !b.lit)
             ? 1.8
-            : -(b.nv ? 1.25 : 0.19) * (run.nightmare ? 1.6 : 1)),
+            : -(b.nv ? 1.25 : 0.19) * duty17.cell),
     ),
   );
   if (!b.cell && (b.nv || b.lit)) {

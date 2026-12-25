@@ -869,7 +869,7 @@
   // Save only between guests. Do not serialize timers, input or canvas objects.
   var checkpointFields=('queue custIndex totalCustomers sanity rep omzet drawer firstLooks debt forgiven settled saltLeft kettle stolen returnee oldHabit exposed humansServed orderStreak ghostsBanished ghostsCalmed saltUsedOnGhost wrongOrders ghostsServed falseBanishes').split(' ');
   function shiftSlot(){
-    return 'malam.shift.2.'+[!!window.Malam?.nightmare,!!state.hardMode,!!window.Malam?.plus].map(Number).join('')+(window.Malam?.cut?'.cut':'');
+    return 'malam.shift.2.'+(window.Malam?.easy?'easy.':'')+[!!window.Malam?.nightmare,!!state.hardMode,!!window.Malam?.plus].map(Number).join('')+(window.Malam?.cut?'.cut':'');
   }
   function readShift(){
     try{
@@ -898,6 +898,7 @@
   resume.onclick=()=>{var saved=readShift();if(saved)startShift(saved);else offerShift()};
   btnHardMode?.addEventListener('click',()=>queueMicrotask(offerShift));
   window.addEventListener('load',()=>queueMicrotask(offerShift));
+  window.addEventListener('malam:level',offerShift);
   offerShift();
   function startShift(saved) {
     var continuing=!!saved?.queue;
@@ -908,7 +909,7 @@
     if(!continuing)clearShift();
     window.Malam?.begin();
     state.nightmare = !!window.Malam?.nightmare;
-    state.kettle = state.nightmare ? 2 : 3;
+    state.kettle = state.nightmare ? 2 : window.Malam?.easy ? 4 : 3;
     state.fence = 0;
     state.stolen = 0;
     state.returnee = null;
@@ -1024,6 +1025,7 @@
     var tIdx = clamp(state.custIndex, 0, times.length - 1);
     elShiftClock.textContent = state.rollCall?'04:29':times[tIdx];
     elCustCounter.textContent = Math.min(state.custIndex + (state.current ? 1 : 0), state.totalCustomers) + '/' + state.totalCustomers;
+    window.Malam?.gauge?.(elCustCounter, state.custIndex/state.totalCustomers);
     elOmzet.textContent = formatRp(state.omzet);
 
     var sPct = Math.round(clamp(state.sanity, 0, 100));
@@ -1195,7 +1197,7 @@
     state.tarpHoldProg = 0;
     elTarpBar.style.width = '0%';
 
-    var basePatience = state.nightmare ? 23 : state.hardMode ? 28 : 36;
+    var basePatience = state.nightmare ? 23 : state.hardMode ? 28 : window.Malam?.easy ? 49 : 36;
     state.maxPatience = Math.max(19, basePatience - state.custIndex * 0.85);
     state.patience = 1;
 
@@ -1248,7 +1250,7 @@
     var line = cust.useDecoyDialogue ? cust.decoyDialogue : cust.dialogue;
     line = line.replace(/\{CLOCK\}/g, clockStr);
     if(cust.remembers && !state.debt)line=(cust.remembers==='money'?'Uangnya sudah saya taruh di situ. Mas selalu pegang dulu, kan? ':'Sandalku baru, Mas. Masih mau lihat kolong? ')+MENU_INFO[cust.order].name+' satu.';
-    if(state.gate && state.custIndex===3)line=(state.gate.safe?'“Pak Slamet minta bilang terima kasih.” ':'“Pak Slamet masih di bawah palang. Kok Mas pulang duluan?” ')+line;
+    if(state.gate && state.custIndex===3)line=(state.gate.safe?'“Pak Slamet nitip teh. Gula setengah, kayak biasa.” ':'“Pak Slamet masih di bawah palang. Kok Mas pulang duluan?” ')+line;
     if(state.haunt && state.custIndex===4)line='“Saya Aji. Tadi Mas lihat saya di mobil, kan?” '+line;
 
     var menu = MENU_INFO[cust.order];
@@ -1433,7 +1435,7 @@
     var p=state.pot;
     if(!p || state.phase!=='playing')return;
     if(!state.kettle){
-      state.kettle=state.nightmare?2:3;
+      state.kettle=state.nightmare?2:window.Malam?.easy?4:3;
       state.patience=Math.max(0,state.patience-.06);
       pour.textContent='Angkat';
       recipe.textContent=MENU_INFO[p.id].name+' • '+brews[p.id][1]+' • air '+state.kettle;
@@ -2039,6 +2041,8 @@
     elOverKicker.textContent = reached + ' WIB — BOHLAM PADAM';
     elOverTitle.textContent = title.toUpperCase();
     elOverReason.textContent = reason;
+    if(state.debt)elOverReason.textContent+=' Di buku bon, '+state.debt.name+' sudah lunas. Namamu pindah ke kolom jaminan.';
+    else if(state.forgiven)elOverReason.textContent+=' Dari balik terpal ada yang membela kamu. “Masnya baik, Bu. Tadi saya boleh makan.”';
     elOverTip.textContent = tip || 'cek kolong meja dan uang di lepek sebelum menuang pesanan.';
     elOverStats.textContent =
       'omzet ' + formatRp(state.omzet) + ' • ' + state.humansServed + ' warga • ' + state.ghostsBanished + ' arwah ditolak';
@@ -2120,7 +2124,7 @@
 
     if (state.debt) elWinNoteBody.textContent = 'nama ' + state.debt.name + ' belum dicoret. dari dalam laci, suaranya terus menawar harga wedang. lacinya tak bisa dibuka.';
     if (state.stolen) elWinNoteBody.textContent += ' di pagar, ada ' + state.stolen + ' gelang pasien Bangsal 13. semuanya pakai namamu.';
-    if(state.gate)elWinNoteBody.textContent+=state.gate.safe?' Pak Slamet datang bawa bohlam baru. Katanya semalam ia melihatmu di dua sisi palang.':' Di bon terakhir tertulis upah jaga Pak Slamet. Tanggalnya besok malam.';
+    if(state.gate)elWinNoteBody.textContent+=state.gate.safe?' Pak Slamet datang bawa bohlam. “Lho, siapa yang pesen teh? Sejak gula saya naik, saya cuma minum air putih.”':' Di bon terakhir tertulis upah jaga Pak Slamet. Tanggalnya besok malam.';
     else if(state.rollCallErrors!=null)elWinNoteBody.textContent+=state.rollCallErrors?' Peluit Pak Slamet terus berbunyi di bawah palang.':' Pak Slamet sudah di seberang jalan. Ia mengangkat bon pertamamu.';
     if(state.fund)elWinNoteBody.textContent+=state.fund.due?
       ' Kas tersisa '+formatRp(state.fund.wallet)+'. Di buku arang, utang '+formatRp(state.fund.due)+' ditagihkan atas nama Ibu.':
@@ -2651,6 +2655,36 @@
       }
       g.restore();
     }
+    // The becak by the gate has been waiting for a fare all night.
+    // A passenger sits under the hood only while the stall still owes money.
+    g.save();
+    g.translate(44-camPan*.56,185);
+    for(var wheel=-17;wheel<=17;wheel+=34){
+      g.strokeStyle='#686b63';g.lineWidth=1.4;
+      g.beginPath();g.arc(wheel,-6,10,0,6.29);g.stroke();
+      g.strokeStyle='#343e41';g.lineWidth=.8;g.beginPath();
+      for(var spoke=0;spoke<8;spoke++){
+        g.moveTo(wheel,-6);
+        g.lineTo(wheel+Math.sin(spoke*.785)*10,-6+Math.cos(spoke*.785)*10);
+      }
+      g.stroke();
+    }
+    g.strokeStyle='#84624a';g.lineWidth=1.5;
+    g.beginPath();g.moveTo(-17,-6);g.lineTo(-10,-24);g.lineTo(-4,-6);
+    g.lineTo(17,-6);g.lineTo(3,-39);g.moveTo(-4,-6);g.lineTo(-17,-6);g.stroke();
+    g.fillStyle='#0a1015';g.fillRect(-15,-24,10,3);
+    g.beginPath();g.moveTo(-2,-22);g.lineTo(-1,-40);
+    g.quadraticCurveTo(12,-54,29,-37);g.lineTo(10,-36);g.lineTo(8,-22);g.fill();
+    if(state.debt){
+      g.fillStyle='#111118';g.beginPath();g.ellipse(17,-31,4,6,-.24,0,6.29);g.fill();
+      g.fillRect(12,-27,9,10);g.fillStyle='#a3927a';g.fillRect(19,-31,1,2);
+    }
+    g.fillStyle='#562721';g.fillRect(5,-22,21,8);
+    g.fillStyle='#c69b63';g.fillRect(6,-22,20,1);g.fillRect(25,-18,2,3);
+    g.fillStyle='rgba(196,154,97,.42)';
+    for(var wet=0;wet<4;wet++)g.fillRect(20+Math.sin(t*3+wet)*4,4+wet,5,1);
+    g.restore();
+
     // Peripheral fleeting figure standing by cemetery tree outside the tarp!
     if (state.periphVis > 0.05 && HA && HA.bakePortrait) {
       var pSpr = HA.bakePortrait('shadow', Math.floor(t * 6) % 2, { w: 64, h: 84 });
@@ -3011,8 +3045,27 @@
     g.lineTo(65, topY - 3);
     g.stroke();
 
-    // Rising kettle steam wisps
-    for (var i = 0; i < steamPuffs.length; i++) {
+    // The old bail was repaired with rattan. Its burned grip, seams and
+    // water marks are visible in the charcoal light.
+    g.save();g.translate(42,topY);
+    g.lineWidth=2;g.strokeStyle='#30201b';
+    g.beginPath();g.moveTo(-13,4);g.bezierCurveTo(-19,-22,19,-22,13,4);g.stroke();
+    g.fillStyle='#96592d';g.fillRect(-7,-17,14,4);
+    g.fillStyle='#462715';for(var wrap=-6;wrap<=6;wrap+=3)g.fillRect(wrap,-17,1,4);
+    g.fillStyle='#272123';g.fillRect(-3,-8,6,3);
+    g.fillStyle='#e5ca9a';g.fillRect(-7,-5,13,1);g.fillRect(-13,3,2,2);g.fillRect(11,3,2,2);
+    g.lineWidth=1;g.strokeStyle='#f2c69b94';
+    g.beginPath();g.ellipse(0,6,15,5,0,.4,2.9);g.stroke();
+    g.strokeStyle='#bd6338';g.beginPath();g.ellipse(0,10,14,6,0,.15,2.9);g.stroke();
+    g.fillStyle='#221917';g.fillRect(21,-4,4,2);
+    g.fillStyle='#332822';g.fillRect(-7,1,14,6);
+    for(var cup=0;cup<(state.kettle??3);cup++){
+      g.fillStyle='#dec589';g.fillRect(-6+cup*3,2,2,4);
+    }
+    g.restore();
+
+    // Rising kettle steam wisps stop when the water runs out.
+    for (var i = 0; state.kettle!==0 && i < steamPuffs.length; i++) {
       var p = steamPuffs[i];
       var a = clamp((p.y - 138) / 60, 0, 1) * p.a;
       g.fillStyle = 'rgba(232, 226, 214, ' + a.toFixed(3) + ')';

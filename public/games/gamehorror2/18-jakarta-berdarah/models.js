@@ -3,6 +3,117 @@ let weaponScene, weaponCamera, gun, muzzle, knife, beacon, chopper, rotor;
 const zombies = [],
   guns = [],
   flares = [];
+// A milled cross-section, shared by the receiver, slide, folded sight and dovetails.
+const machinedBlank = new T.ExtrudeGeometry(new T.Shape([
+  [-.5, -.35], [-.5, .26], [-.36, .5], [.36, .5], [.5, .26],
+  [.5, -.35], [.38, -.5], [-.38, -.5],
+].map(([x,y]) => new T.Vector2(x,y))), { depth: 1, bevelEnabled: false }).translate(0,0,-.5);
+function machined(p, c, x, y, z, w, h, d) {
+  return mesh(p, machinedBlank, c, x, y, z, w, h, d);
+}
+
+// Project each flat surface along its own plane, once at build time. Curves use
+// one continuous diagonal projection so a wrapped grip has no changing UV seams.
+function dressMetal(root) {
+  for (const part of root.children) {
+    if (part.material !== litBatch) continue;
+    const geo = part.geometry, a = geo.attributes.position, n = geo.attributes.normal;
+    const uv = new Float32Array(a.count * 2), index = geo.index.array;
+    const plane = new Uint8Array(a.count);
+    for (let k=0; k<index.length; k+=3) {
+      const i=index[k], j=index[k+1], l=index[k+2];
+      const x=n.getX(i), y=n.getY(i), z=n.getZ(i);
+      if (Math.abs(x-n.getX(j))+Math.abs(y-n.getY(j))+Math.abs(z-n.getZ(j))+
+          Math.abs(x-n.getX(l))+Math.abs(y-n.getY(l))+Math.abs(z-n.getZ(l))>.0001) continue;
+      plane[i]=plane[j]=plane[l]=Math.abs(x)>.7?1:Math.abs(y)>.7?2:3;
+    }
+    for(let i=0; i<a.count; i++) {
+      const x=a.getX(i), y=a.getY(i), z=a.getZ(i);
+      const u=plane[i] ? (plane[i]===1?z:x) : (x-z)*.71;
+      const v=plane[i] ? (plane[i]===2?z:y) : .81*y-.41*(x+z);
+      uv[2*i]=u*3.74+v*.54;
+      uv[2*i+1]=v*3.74-u*.54;
+    }
+    geo.setAttribute("uv",new T.BufferAttribute(uv,2));
+    part.material=weaponMetal;
+  }
+}
+
+// Rear folding sight. Creases around the hinge and the paint on the winding
+// drum survive reduction to a small mobile viewport.
+function rearDrum(p, pump) {
+  const mount = group(p,0,.137,-.116);
+  machined(mount,0x212628,0,0,0,.118,.021,.124);
+  machined(mount,0x0b1013,0,.011,.004,.085,.018,.085);
+  for (let s of [-1,1]) {
+    machined(mount,0x434b4d,s*.042,.014,-.009,.018,.028,.119);
+    box(mount,0x949387,s*.041,.028,-.022,.003,.001,.068);
+    cyl(mount,0x12181b,s*.058,.019,.029,.038,.027,.038).rotation.z=PI/2;
+    cyl(mount,0x686d6a,s*.072,.019,.029,.026,.003,.026).rotation.z=PI/2;
+    box(mount,0x0f1313,s*.074,.019,.029,.002,.006,.022).rotation.x=.54;
+  }
+  const roller=group(mount,0,.018,.027);
+  mesh(roller,new T.CylinderGeometry(.022,.022,.071,16),0x323a3d,0,0,0).rotation.z=PI/2;
+  for(let i=-4;i<=4;i++){
+    const t=i*.35;
+    box(roller,0x111618,0,.022*Math.cos(t),.022*Math.sin(t),.069,.003,.003).rotation.x=t;
+  }
+  for(let x of [-.031,.031])
+    cyl(roller,0x7f8989,x,0,0,.047,.003,.047).rotation.z=PI/2;
+  // An armourer's two dabs of witness paint on the roller and its cradle.
+  box(mount,pump?0xb43d24:0xc69852,-.015,.037,.039,.006,.004,.014).rotation.x=.57;
+  box(mount,0xc69852,-.015,.012,.057,.006,.011,.002);
+  for(let i=-2;i<=2;i++)
+    box(mount,i?0x898d82:0xe8e2ca,i*.01,.021,-.013,.002,.003,i?.01:.019);
+}
+
+function supportGrip(p) {
+  for (let j = 0; j < 2; j++)
+    for (let k = 0; k < 5; k++)
+      box(
+        p,
+        0x181d20,
+        -0.128 + j * 0.012,
+        -0.05 - j * 0.029,
+        -0.516 - k * 0.042,
+        0.036,
+        0.026,
+        0.029,
+      ).rotation.z = 0.26;
+  cyl(p, 0x262723, -0.139, -0.131, -0.481, 0.182, 0.066, 0.162).rotation.x = 0.9;
+  mesh(p,simpleRound, 0x24211c, -0.076, -0.084, -0.571, 0.175, 0.195, 0.223);
+  for (let i = 0; i < 4; i++)
+    mesh(p,simpleRound, 0x443b31, -0.089, -0.023, -0.517 - 0.043 * i, 0.074, 0.14, 0.056);
+  // Folded, double-layer thumb and split knuckle protection on the support hand.
+  mesh(p,ballG,0x372d24,-.121,.006,-.514,.076,.122,.158).rotation.x=-.62;
+  mesh(p,ballG,0x5a4c3d,-.111,.045,-.563,.068,.074,.12).rotation.x=-.29;
+  mesh(p,simpleRound,0x28241e,-.134,.055,-.568,.029,.054,.096).rotation.x=-.28;
+  for(let k=0;k<4;k++){
+    const z=-.523-.042*k;
+    mesh(p,simpleRound,0x29251f,-.121,-.046,z,.06,.063,.042);
+    box(p,0x907455,-.15,-.043,z,.0022,.004,.023).rotation.z=-.4;
+    box(p,0xb09770,-.131-k*.006,-.005-k*.011,-.451,.008,.003,.004).rotation.z=-.7;
+  }
+  const wrist=group(p,-.175,-.18,-.472);
+  wrist.rotation.set(.68,-.72,0);
+  for(let j=0;j<3;j++) {
+    const fold=mesh(wrist,simpleRound,j%2?0x343d37:0x425049,0,0,.092+j*.038,.24,.228,.083);
+    fold.rotation.y=(j%2?-.2:.24);
+  }
+  for(const [z,w,col] of [[-.035,.178,0x1d2224],[0,.193,0x494a3e],[.029,.204,0x242927],[.042,.21,0x393e37]])
+    cyl(wrist,col,0,0,z,w,.035,w).rotation.x=PI/2;
+  box(wrist,0x292d29,0,.092,.012,.092,.018,.056);
+  box(wrist,0x84806d,0,.103,.006,.066,.007,.031);
+  box(wrist,0x353630,0,.107,.006,.055,.003,.019);
+  // Frayed red and white fabric patch sewn to the cuff.
+  for(let side of [-1,1]) {
+    box(wrist,side===1?0xd7cab0:0x982b22,.001,.114,.007+side*.01,.064,.004,.02);
+    for(let j=0;j<4;j++)box(wrist,0xaa9476,-.023+j*.015,.117,.007+side*.017,.009,.002,.002);
+  }
+  let sleeve = ball(p, 0x343f38, -0.25, -0.275, -0.379, 0.217, 0.232, 0.66);
+  sleeve.rotation.set(0.68, -0.72, 0);
+}
+
 function makeGun(type) {
   let p = group(gun),
     rifle = type !== 1 && type !== 2,
@@ -38,7 +149,7 @@ function makeGun(type) {
     0,
     -0.504,
   );
-  box(p, steel, 0, 0.055, -0.285, 0.126, 0.083, 0.486);
+  machined(p, steel, 0, .055, -.285, .140, .083, .486);
   for (const side of [-1, 1]) {
     box(p, 0x212929, side * 0.072, 0.005, -0.22, 0.009, 0.068, 0.31);
     box(p, 0x788684, side * 0.071, 0.079, -0.285, 0.006, 0.006, 0.422);
@@ -47,14 +158,24 @@ function makeGun(type) {
       cyl(p, black, side * 0.082, 0.019, -0.1 - i * 0.11, 0.008, 0.002, 0.008).rotation.z = PI / 2;
     }
   }
-  box(p, 0x0f1014, -0.079, -0.003, -0.29, 0.006, 0.047, 0.151);
-  box(p, 0x99562e, -0.084, -0.002, -0.234, 0.009, 0.009, 0.035);
-  for (let s of [-1, 1]) {
-    box(p, metal, s * 0.074, 0.052, -0.27, 0.008, 0.018, 0.433);
-    for (let j = 0; j < 7; j++)
-      box(p, black, s * 0.078, 0.035, -0.16 - j * 0.025, 0.01, 0.067, 0.015).rotation.x = -0.26;
+  // Bolt channel with a bronze extractor, worn lip and separate selector.
+  machined(p,0x0b0f11,-.079,-.002,-.292,.008,.043,.151);
+  box(p,0x516169,-.084,.002,-.304,.004,.026,.109);
+  box(p,0xb68044,-.086,-.005,-.251,.003,.008,.049);
+  for (const s of [-1,1]) {
+    machined(p,0x505d60,s*.071,.053,-.269,.01,.016,.427);
+    for (let j=0;j<7;j++)
+      box(p,0x111718,s*.077,.025,-.064-j*.016,.006,.044,.007).rotation.x=-.26;
   }
-  if (type === 5) {
+  if (type===5) {
+    // Ladder sight with a thin case-coloured edge and three range marks.
+    machined(p,black,0,.105,-.278,.11,.038,.13);
+    for (let s of [-1,1]) {
+      machined(p,0x414a44,s*.044,.158,-.289,.013,.138,.021);
+      for(let k=0;k<3;k++) box(p,0xe0bf74,s*.044,.149+k*.024,-.278,.01,.004,.003);
+    }
+    machined(p,black,0,.217,-.289,.091,.02,.02);
+    machined(p,0x717969,0,.165,-.287,.081,.003,.007);
     cyl(p, 0x3e4535, 0, -0.097, -0.48, 0.345, 0.37, 0.345).rotation.x = PI / 2;
     for (let i = 0; i < 8; i++) {
       let a = (i * PI) / 4;
@@ -76,7 +197,10 @@ function makeGun(type) {
     cyl(p, black, 0, 0.021, -0.685, 0.074, 0.45, 0.074).rotation.x = PI / 2;
     for (let i = 0; i < 7; i++) box(p, 0x284646, 0, 0.021, -0.49 - i * 0.021, 0.12, 0.116, 0.011);
     box(p, 0x1b2425, 0, -0.189, -0.36, 0.077, 0.36, 0.102).rotation.x = -0.14;
-    box(p, 0x1d2222, 0, 0.118, -0.26, 0.16, 0.032, 0.08);
+    machined(p,0x444e4c,0,.093,-.32,.117,.027,.37);
+    for(let i=0;i<7;i++) machined(p,0x191f23,0,.105,-.111-i*.018,.103,.011,.009);
+    machined(p,0x1d2222,0,.118,-.26,.154,.032,.08);
+    for(let s of [-1,1])box(p,0xe7dfa2,s*.058,.155,-.219,.01,.023,.003);
     for (let s of [-1, 1]) box(p, metal, s * 0.062, 0.144, -0.26, 0.026, 0.068, 0.079);
     box(p, "!#4cffcf", 0, 0.152, -0.53, 0.014, 0.029, 0.027);
   } else if (rifle || pump) {
@@ -86,31 +210,26 @@ function makeGun(type) {
     cyl(p, steel, 0, 0.042, -0.738, 0.061, (len - 0.55) * 1.31, 0.061).rotation.x = PI / 2;
     cyl(p, black, 0, 0.042, -len, 0.09, 0.152, 0.09).rotation.x = PI / 2;
     if (pump) cyl(p, steel, 0, -0.041, -0.783, 0.061, 0.3, 0.061).rotation.x = PI / 2;
-    box(p, black, 0, 0.04, -0.35, 0.108, 0.17, 0.63);
-    for (let i = 0; i < 20; i++) {
-      const z = -0.08 - 0.028 * i;
-      box(p, 0x353c40, 0, 0.129, z, 0.102, 0.013, 0.015);
-      box(p, 0x536062, 0, 0.136, z - 0.002, 0.087, 0.004, 0.012);
+    machined(p,0x1a2227,0,.066,-.35,.116,.112,.63);
+    machined(p,0x0b1015,0,.122,-.36,.079,.017,.588);
+    for (let i=0;i<18;i++) {
+      const z=-.149-.028*i;
+      if(i>8 && i<13) continue;
+      machined(p,0x394246,0,.13,z,.1,.015,.016);
+      box(p,i%3?0x737e7f:0x555d5c,-.04,.1375,z,.005,.001,.012);
     }
-    for (let j = 0; j < 2; j++)
-      for (let k = 0; k < 5; k++)
-        box(
-          p,
-          0x181d20,
-          -0.128 + j * 0.012,
-          -0.05 - j * 0.029,
-          -0.516 - k * 0.042,
-          0.036,
-          0.026,
-          0.029,
-        ).rotation.z = 0.26;
-    cyl(p, 0x262723, -0.139, -0.131, -0.481, 0.182, 0.066, 0.162).rotation.x = 0.9;
+    if(type!==4)rearDrum(p,pump);
     if (type === 4) {
       for (let s of [-1, 1]) box(p, steel, 0, 0.159, -0.36 + s * 0.17, 0.09, 0.073, 0.06);
       cyl(p, 0x161f24, 0, 0.224, -0.379, 0.163, 0.578, 0.163).rotation.x = PI / 2;
       for (let i = 0; i < 5; i++)
         cyl(p, 0x393d37, 0, 0.224, -0.096 - i * 0.022, 0.184, 0.012, 0.184).rotation.x = PI / 2;
-      cyl(p, 0x183c41, 0, 0.224, -0.085, 0.142, 0.011, 0.142).rotation.x = PI / 2;
+      cyl(p, 0x0c181e, 0, 0.224, -0.085, 0.15, 0.011, 0.15).rotation.x = PI / 2;
+      mesh(p,new T.TorusGeometry(.076,.006,4,24),0x454b4d,0,.224,-.079);
+      for(let k=0;k<9;k++){
+        const a=k*.29-1.16;
+        box(p,k===4?0xedac53:0xada697,.086*Math.sin(a),.224+.086*Math.cos(a),-.088,.003,.01,.005).rotation.z=-a;
+      }
       cyl(p, metal, 0, 0.308, -0.36, 0.077, 0.072, 0.077);
       for (let i = 0; i < 6; i++)
         cyl(p, black, 0, 0.042, -1.14 - i * 0.03, 0.084, 0.019, 0.084).rotation.x = PI / 2;
@@ -124,7 +243,17 @@ function makeGun(type) {
        box(p,0x303a3d,.056*side,.105,-.245,.007,.038,.177);
        for(let i=0;i<6;i++)box(p,0x131817,.06*side,.104,-.195-i*.019,.004,.025,.006).rotation.x=.24;
       }
-      const ring = new T.TorusGeometry(0.052, 0.009, 6, 20);
+      // Anodized optic housing, recessed front lip, elevation turret and ridged dial.
+      const collar = new T.CylinderGeometry(.058,.059,.057,20,1,true);
+      mesh(p,collar,0x20272b,0,.194,-.478).rotation.x=PI/2;
+      mesh(p,new T.TorusGeometry(.055,.0055,4,20),0x414545,0,.194,-.506);
+      cyl(p,0x212529,0,.253,-.471,.052,.014,.052);
+      cyl(p,0x576061,0,.261,-.471,.044,.002,.044);
+      for(let k=-3;k<=3;k++){
+        const a=k*.44;
+        box(p,k===0?0xd4b986:0x434849,.025*Math.sin(a),.253,-.471+.025*Math.cos(a),.004,.009,.005).rotation.y=a;
+      }
+      const ring = new T.TorusGeometry(0.052, 0.009, mobile ? 4 : 6, 20);
       mesh(p, ring, 0x222b31, 0, 0.194, -0.45);
       mesh(p, ring, 0x4a5152, 0, 0.194, -0.443, 0.96, 0.96, 0.6);
       box(p, black, 0, 0.141, -0.45, 0.112, 0.03, 0.076);
@@ -136,19 +265,28 @@ function makeGun(type) {
       box(p, black, 0, 0.143, -0.747, 0.013, 0.079, 0.031);
       box(p, "!#ff754c", 0, 0.184, -0.729, 0.007, 0.013, 0.009);
     }
-    ball(p, 0x24211c, -0.076, -0.084, -0.571, 0.175, 0.195, 0.223);
-    for (let i = 0; i < 4; i++)
-      ball(p, 0x443b31, -0.089, -0.023, -0.517 - 0.043 * i, 0.074, 0.14, 0.056);
-    let sleeve = ball(p, 0x343f38, -0.25, -0.275, -0.379, 0.217, 0.232, 0.66);
-    sleeve.rotation.set(0.68, -0.72, 0);
   } else {
+    machined(p,0x171c20,0,.095,-.272,.095,.012,.443);
+    machined(p,0x0c1012,0,.102,-.335,.082,.005,.101);
+    machined(p,0x687274,.014,.105,-.337,.045,.006,.086);
+    for(let k=0;k<3;k++)
+      box(p,0x14232b,0,.103,-.185-k*.021,.074,.004,.008);
     box(p, black, 0, 0.114, -0.44, 0.03, 0.05, 0.04);
     box(p, "!#89ffc2", 0, 0.14, -0.419, 0.012, 0.012, 0.009);
-    for (let s of [-1, 1]) box(p, metal, 0.045 * s, 0.111, -0.12, 0.027, 0.031, 0.034);
+    for (let s of [-1,1]){
+      machined(p,0x212626,.041*s,.115,-.12,.036,.04,.04);
+      cyl(p,"!#cff4cd",.041*s,.123,-.098,.009,.004,.009).rotation.x=PI/2;
+    }
   }
   box(p, black, 0, -0.166, -0.118, 0.105, 0.29, 0.15).rotation.x = 0.27;
-  ball(p, 0x302922, 0.032, -0.18, -0.096, 0.212, 0.195, 0.25);
-  ball(p, 0x292e2f, 0.118, -0.28, 0.022, 0.254, 0.266, 0.49).rotation.x = 0.63;
+  mesh(p,simpleRound, 0x302922, 0.032, -0.18, -0.096, 0.212, 0.195, 0.25);
+  for(let i=0;i<3;i++) {
+    const y=-.116-.042*i;
+    mesh(p,simpleRound,0x4c4033,-.025,y,-.20,.125,.054,.069).rotation.z=-.18;
+    mesh(p,simpleRound,0x302b23,-.064,y,-.159,.05,.05,.114);
+  }
+  mesh(p,ballG,0x473932,-.064,-.102,-.111,.062,.124,.164).rotation.x=-.41;
+  mesh(p,simpleRound, 0x292e2f, 0.118, -0.28, 0.022, 0.254, 0.266, 0.49).rotation.x = 0.63;
   box(p, 0x16181b, 0, 0.005, -0.013, 0.125, 0.111, 0.032);
   for (let s of [-1, 1]) box(p, metal, s * 0.04, 0.025, 0.006, 0.008, 0.008, 0.009);
   for (let i = 0; i < 4; i++) {
@@ -168,16 +306,47 @@ function makeGun(type) {
     box(p,0x25282a,-.104,.023,-.14,.006,.006,.022).rotation.x=.8;
     box(p,0xd4b579,-.089,-.004,-.115,.006,.008,.011);
   }
+  // Pack the supporting hand last so the magazine animation can take its
+  // place without drawing two left hands, or spending another draw each frame.
+  let handIndices=0;
+  if(type===0 || type===1 || type===4) {
+    const hand=group(p);
+    supportGrip(hand);
+    hand.traverse(o=>{
+      if(o.isMesh) handIndices+=o.geometry.index?.count ?? o.geometry.attributes.position.count;
+    });
+  }
   batch(p);
-  for (let part of p.children)
-    if (part.material === litBatch) {
-      let a = part.geometry.attributes.position,
-        uv = [];
-      for (let i = 0; i < a.count; i++)
-        uv.push(a.getX(i) * 3.83 + a.getZ(i) * 0.24, a.getZ(i) * 2 + a.getY(i) * 1.8);
-      part.geometry.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
-      part.material = weaponMetal;
+  dressMetal(p);
+  if(handIndices) {
+    const geometry=p.children.find(part=>part.material===weaponMetal).geometry;
+    p.userData.support={geometry,cut:geometry.index.count-handIndices};
+  }
+  if ([0,1,4].includes(type)) {
+    // Real transparent glass in the optic. Keep the bore and aiming point clear.
+    if (!opticLens) {
+      const optic = texture(96,96,(c)=>{
+        const grad=c.createRadialGradient(45,56,9,48,48,49);
+        grad.addColorStop(0,"#4fb1b312");grad.addColorStop(.62,"#44778439");
+        grad.addColorStop(.88,"#56b8b990");grad.addColorStop(1,"#172e38ec");
+        c.fillStyle=grad;c.fillRect(0,0,96,96);
+        c.strokeStyle="#d8ebe26a";c.lineWidth=2;
+        c.beginPath();c.arc(48,48,42,3.35,4.87);c.stroke();
+        c.beginPath();c.arc(49,48,37,.4,1.04);c.stroke();
+        c.fillStyle="#bff6f532";
+        c.beginPath();c.moveTo(0,44);c.lineTo(67,0);c.lineTo(82,0);c.lineTo(0,51);c.fill();
+        for (let i=0;i<16;i++){
+          const x=(29*i+7)%96,y=(23*i+14)%96;
+          if (Math.hypot(x-48,y-48)<28)continue;
+          c.fillStyle="#0718166f";c.beginPath();c.arc(x,y,1.9,0,PI*2);c.fill();
+          c.fillStyle="#e5eee4a0";c.fillRect(x-1,y+.25,1.9,1);
+        }
+      });
+      opticLens = new T.MeshBasicMaterial({map:optic,transparent:true,depthWrite:false});
     }
+    if(type===4) mesh(p,new T.CircleGeometry(.07,24),opticLens,0,.224,-.078);
+    else mesh(p,new T.CircleGeometry(.043,24),opticLens,0,.194,-.451);
+  }
   guns.push(p);
   let f = sprite(gun, glowMap, 0, 0.045, -len - 0.115, 0.86, 0.86, 0xffae3a);
   f.visible = false;
@@ -403,30 +572,55 @@ function makeBlade(i) {
   ball(m, 0x5b4d3f, 0.044, -0.093, 0.082, 0.069, 0.145, 0.06).rotation.z = -0.74;
   cyl(m, 0x14171a, 0.061, -0.238, 0.029, 0.182, 0.073, 0.165);
   ball(m, 0x343533, 0.106, -0.365, 0.082, 0.219, 0.344, 0.21).rotation.z = 0.32;
+  for(let j=0;j<4;j++){
+    const y=-.06-.043*j;
+    mesh(m,simpleRound,0x231e1a,-.019,y,.073,.051,.032,.021).rotation.z=.08;
+    box(m,0xa58868,-.016,y+.001,.083,.026,.002,.002).rotation.z=.08;
+  }
+  // Hammered tang marks, filed edge and brass bolster near the hand.
+  if (i===0 || i===1 || i===3) {
+    const z=i===3?.023:.018;
+    for(let j=0;j<3;j++)box(m,0x2e3130,-.014+j*.007,.047,z,.002,.013,.003).rotation.z=-.33;
+    if(i===3)for(let k=0;k<2;k++)cyl(m,brass,.004,.096+k*.048,0,.014,.052,.014).rotation.x=PI/2;
+  }
   batch(m);
-  let part = m.children[0],
-    pos = part.geometry.attributes.position,
-    uv = [];
-  for (let k = 0; k < pos.count; k++) uv.push(pos.getX(k) * 4 + pos.getZ(k), pos.getY(k) * 2);
-  part.geometry.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
-  part.material = weaponMetal;
+  dressMetal(m);
 }
-let weaponMetal;
+let weaponMetal, opticLens;
+const gunLight = {value: new T.Vector4(0,1,0,1)};
 function makeModels() {
   let wear = texture(256, 256, (c) => {
-    c.fillStyle = "#d6d8da";
-    c.fillRect(0, 0, 256, 256);
-    grit(c, 256, 256, 6700);
-    for (let i = 0; i < 760; i++) {
-      c.fillStyle = i % 6 ? "#10121620" : "#ffffff83";
-      c.fillRect(random() * 256, random() * 256, 0.6, random() * 35);
+    c.fillStyle = "#dadcde";
+    c.fillRect(0,0,256,256);
+    // Fine peening, rubbed-through finish and directional hairlines. Preserve
+    // the world random stream used by the original grit and scratch pass.
+    c.globalAlpha=.35;
+    grit(c,256,256,6700);
+    c.globalAlpha=1;
+    for(let i=0;i<760;i++) {
+      const x=random()*256, y=random()*256, len=random();
+      const w=.42+len*.66;
+      c.fillStyle=i%7?"#18232a28":"#ffffffa3";
+      c.fillRect(x,y,w,w);
+      if(i%6)continue;
+      c.strokeStyle=i%18?"#1e242c3d":"#ffffffb0";
+      c.lineWidth=.45+len*.48;
+      c.beginPath(); c.moveTo(x,y);
+      c.lineTo(x+Math.cos(i)*len*17, y+(i%12?3:17)*Math.sin(i)*len);
+      c.stroke();
+    }
+    for(let k=0;k<22;k++) {
+      const x=(k*117+19)%256, y=(k*51)%256, r=8+k%7*3;
+      const rub=c.createRadialGradient(x,y,0,x,y,r);
+      rub.addColorStop(0,k%2?"#56402744":"#121c2c31");rub.addColorStop(1,"#20232a00");
+      c.fillStyle=rub;c.fillRect(x-r,y-r,2*r,2*r);
     }
   });
   wear.wrapS = wear.wrapT = T.RepeatWrapping;
   weaponMetal = new T.MeshPhongMaterial({
     map: wear,
     bumpMap: wear,
-    bumpScale: 0.004,
+    bumpScale: 0.00165,
     vertexColors: true,
     shininess: 23,
     specular: 0x484545,
@@ -448,6 +642,7 @@ function makeModels() {
   gun = group(weaponScene);
   for (let i = 0; i < 6; i++) makeGun(i);
   buildRewards();
+  for (const body of rewardModels) dressMetal(body);
   knife = group(weaponScene);
   for (let i = 0; i < 3; i++) makeBlade(i);
   supplyModel = new T.Group();
@@ -583,10 +778,19 @@ function animateWeapon(g, t) {
     const key = p.userData.attachment;
     if (!key) continue;
     p.visible = equippedMod(key);
+    if(p.visible && !p.userData.finished) {
+      dressMetal(p);
+      p.userData.finished=true;
+    }
     if (key === "silencer") p.position.z = -[1.095, 1.24, 0.76, 1, 1.49][g.slot] || 0;
     if (key === "scope") p.position.z = -0.49;
     if (key === "mag") p.position.y = -load * 0.2;
   }
+  // Match the independent view model to the nearest emergency beacon and the room.
+  const dx=siren.position.x-g.x,dz=siren.position.z-g.z;
+  const beaconGlow=Math.max(0,1-Math.hypot(dx,dz)/12)*siren.intensity/38;
+  gunLight.value.set(beaconGlow, clamp(ambient.intensity*.65+.26,.42,1.2),
+    clamp((dx*Math.cos(g.yaw)-dz*Math.sin(g.yaw))*.25,-1,1),g.room?.district ? .65 : g.room ? .48 : 0);
   muzzle.position.copy(gun.position);
   muzzle.position.z -= 0.56;
   muzzle.intensity = opt.calm || g.slot >= 6 || g.slash ? 0 : fire * 1.55;
@@ -674,7 +878,9 @@ function setupMechanism() {
   cyl(rifleBolt, 0x25282b, -0.106, 0, 0.048, 0.031, 0.064, 0.031).rotation.z = PI / 2;
   for (let n = 0; n < 3; n++)
     cyl(rifleBolt, 0x62686b, -0.128 + n * 0.012, 0, 0.048, 0.034, 0.005, 0.034).rotation.z = PI / 2;
+  for(let j=0;j<4;j++)box(rifleBolt,j===3?0xcd994d:0x40484a,-.037,.007,-.035+j*.021,.019,.008,.008);
   batch(rifleBolt);
+  dressMetal(rifleBolt);
   spareMag = group(weaponScene);
   box(spareMag, 0x282d2c, 0, 0.03, 0, 0.086, 0.266, 0.124);
   for (const s of [-1, 1]) {
@@ -688,6 +894,7 @@ function setupMechanism() {
     ball(spareMag, 0x51473c, 0, 0.01 - j * 0.034, 0.049, 0.124, 0.044, 0.068).rotation.z = 0.23;
   ball(spareMag, 0x283136, -0.094, -0.189, 0.044, 0.134, 0.27, 0.19).rotation.z = -0.34;
   batch(spareMag);
+  dressMetal(spareMag);
   shellBatch = new T.InstancedMesh(
     cylG,
     new T.MeshPhongMaterial({ color: 0xb8833c, shininess: 53, specular: 0xefda94 }),
@@ -704,6 +911,8 @@ function animateMechanism(g, t, load) {
   rifleBolt.visible = gunType === 0 || gunType === 1 || gunType === 4;
   rifleBolt.position.set(0, 0.139, -0.255 + 0.113 * slide + 0.089 * g.kick * g.kick);
   spareMag.visible = reload > 0.14 && reload < 0.79 && [0, 2, 3, 4].includes(gunType);
+  const support = guns[gunType]?.userData.support;
+  if (support) support.geometry.setDrawRange(0,spareMag.visible ? support.cut : Infinity);
   if (spareMag.visible) {
     const q = (reload - 0.14) / 0.65,
       lift = Math.sin(PI * q);

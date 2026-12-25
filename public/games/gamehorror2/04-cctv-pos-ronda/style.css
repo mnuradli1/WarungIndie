@@ -1407,3 +1407,18 @@ html, body {
     line-height: 1.38;
   }
 }
+
+/* Multiplexer pos ronda */
+:root{--dial-ink:#8fe39d}
+.start-title{font:900 32px/1.07 "Courier New",monospace;text-align:left;letter-spacing:-.02em;color:#a0eeb0;max-width:8em;margin-inline:auto;text-shadow:0 0 8px #17c553,3px 0 #032308}
+.start-title::before{content:"CAM 04   •   REC";font:700 11px/1 monospace;background:#97e5ab;color:#102717;display:table;padding:4px;margin-bottom:8px;text-shadow:none;letter-spacing:.08em}
+#btn-start{background:#b8d2bc;border-radius:1px;color:#0b2012;box-shadow:inset 0 -5px #607e66}
+.top-hud{border-bottom:1px solid #87e6a06e;background:repeating-linear-gradient(#0000 0 2px,#0004 2px 3px),#06110cef}
+.shift-clock,.meter-num{color:#9effaf;text-shadow:0 0 6px #45ba61}
+.meter-track{outline:1px solid #355840}
+.control-deck{background-image:repeating-linear-gradient(#545e511a 0 1px,transparent 1px 4px),linear-gradient(#262d29,#0b0f0d);border-top:3px ridge #455449}
+.cam-btn{box-shadow:inset 1px 2px #ffffff20,inset 0 -4px #010403bf,0 0 0 2px #040905;border-radius:2px}
+.cam-btn[aria-pressed=true],.cam-btn.active{box-shadow:inset 0 0 0 2px #7ff291,inset 0 0 18px #3aff693d,0 0 8px #8aff9f33}
+.act-btn,.sys-btn{border-radius:0;background-image:linear-gradient(120deg,#8daba617,transparent);border-top:2px solid #788579}
+
+.meter-fill{background-image:repeating-linear-gradient(90deg,transparent 0 5px,#031208ad 5px 6px)}

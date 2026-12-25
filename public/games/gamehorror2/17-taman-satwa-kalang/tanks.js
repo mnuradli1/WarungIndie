@@ -340,7 +340,7 @@ const pressureWorks = (() => {
       hurt(
         Math.min(
           20 * (1 - d / 5.5) + 3,
-          (hp - 1) / (run.nightmare ? 1.42 : 1) - 0.001,
+          (hp - 1) / duty17.damage - 0.001,
         ),
         "UV-17",
       );

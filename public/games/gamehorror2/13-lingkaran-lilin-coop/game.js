@@ -809,6 +809,34 @@
     g.strokeStyle = '#2a201b';
     g.strokeRect(76, 14, 88, 34);
 
+    // Three votive masks over the skirting, each lit from its own candle.
+    // Its eyelids part as soon as the corresponding wick dies.
+    g.save();
+    for(var mask=0;mask<3;mask++){
+      g.save();
+      g.translate(89+mask*31,44);
+      var burning=state.candles[mask];
+      g.rotate((state.draftIntensity*.19+.018)*Math.sin(t*2+mask));
+      g.fillStyle='#1c1510';g.fillRect(-1,-4,2,10);
+      g.fillStyle='rgba(3,2,4,.66)';
+      g.beginPath();g.ellipse(2,17,8,12,.1,0,6.29);g.fill();
+      g.fillStyle=burning?'#b7814c':'#605c52';
+      g.beginPath();g.moveTo(-8,9);g.quadraticCurveTo(0,2,8,9);
+      g.bezierCurveTo(8,20,4,25,0,26);
+      g.quadraticCurveTo(-8,23,-8,9);g.fill();
+      g.fillStyle=burning?'#724127':'#393833';
+      g.beginPath();g.moveTo(0,6);g.lineTo(8,9);g.quadraticCurveTo(8,22,0,26);g.fill();
+      for(var eye=-1;eye<=1;eye+=2){
+        g.fillStyle='#1e1312';
+        g.beginPath();g.ellipse(eye*3.7,14,2.8,burning?.7:2.3,-eye*.24,0,6.29);g.fill();
+        if(!burning){g.fillStyle='#e1cebc';g.fillRect(eye*3.7-1,13,1.5,1.5);}
+      }
+      g.fillStyle='#3e1611';g.fillRect(-2,20,4,1+mask);
+      g.fillStyle=burning?'#eac18b':'#908876';g.fillRect(-1,14,1,4);
+      g.restore();
+    }
+    g.restore();
+
     // The shadows point away from each flickering flame.
     g.save();
     g.drawImage(wovenMat(),cx-103,cy-77);
@@ -1135,6 +1163,24 @@
         g.stroke();
         g.restore();
       }
+
+      // Hammered brass offering trays sit in the weave. A shielding hand
+      // blocks the hot reflection on the windward side.
+      g.save();g.translate(cp.x,cp.y+6);
+      g.fillStyle='#251310';g.beginPath();g.ellipse(0,2,14,6,0,0,6.29);g.fill();
+      g.fillStyle=isLit?'#ac6930':'#503b26';
+      g.beginPath();g.ellipse(0,0,14,6,0,0,6.29);g.fill();
+      g.fillStyle=isLit?'#5c3317':'#241d19';
+      g.beginPath();g.ellipse(0,0,12,5,0,0,6.29);g.fill();
+      g.lineWidth=1.3;g.strokeStyle=isLit?'#ffda87':'#806448';
+      g.beginPath();g.ellipse(0,0,13,5.5,0,.6,2.4);g.stroke();
+      for(var nick=0;nick<13;nick++){
+        var px=Math.cos(nick*.48),py=Math.sin(nick*.48);
+        var shielded=state.flameShieldHeld && px*state.draftDir<0;
+        g.fillStyle=isLit&&!shielded?'#ffbb64':'#382114';
+        g.fillRect(px*12.5-.6,py*5,1.3,1.5);
+      }
+      g.restore();
 
       // Melted wax puddle on wooden/tikar dish
       g.fillStyle = 'rgba(0,0,0,0.55)';
@@ -2599,7 +2645,7 @@
       }else{
         c.seen.push(i);
         c.line=['Kau mencabut paku dan mematahkan dua bilah. Ada yang mengetuk balik.',
-          'Gagang palu lengket oleh lilin.','Buku harian Sari terbuka. “Balas ketukanku, bukan bisikannya.”'][i];
+          'Gagang palu lengket oleh lilin.','Buku Sari. “Dulu Ibu ketuk dua kali kalau nasi sudah matang. Sekarang dia malah bisik. Balas ketukanku saja.”'][i];
         if(c.seen.length===3)return sendKnocks();
       }
     }else if(c.stage==='choice'){
@@ -2788,7 +2834,7 @@
     state.phase = 'vote';
     state.selectedSuspectId = null;
     state.voteResolved = false;
-    state.voteTimeLeft = state.nightmare ? 47 : state.hardRitual ? 65 : 90;
+    state.voteTimeLeft = state.nightmare ? 47 : state.hardRitual ? 65 : window.Malam?.easy ? 120 : 90;
     state.voteTimerAcc = 0;
 
     setActiveView('vote');
@@ -3208,8 +3254,12 @@
     if(state.pacts.moves)desc+=' Kain ikrar menyimpan '+state.pacts.moves+' bekas telapak tangan yang berpindah tubuh.';
     else if(state.pacts.pairs.length)desc+=' Dua nama masih bersulam di kain ikrar. '+state.pacts.pairs.at(-1)+'.';
     if (state.oilCleared) desc += ' Pagi itu, sumbu yang kalian bersihkan tumbuh sepanjang rambut manusia.';
-    if(state.visitor.sari===true)desc+=' Sari menaruh sepiring nasi di ambang pintu. Malam ini ia tidur di kamar ibunya.';
-    if(state.visitor.sari===false)desc+=' Setiap tengah malam, dari bawah dipan terdengar suara Sari mengulang doa kalian.';
+    if(state.visitor.sari===true)desc+=isVictory
+      ? ' Dua ketukan dari dapur. Sari lari memeluk ibunya sebelum nasi sempat dituang.'
+      : ' Sari sudah di luar. Dari dapur, suara ibunya membujuknya masuk lagi. Kali ini Sari tak menjawab.';
+    if(state.visitor.sari===false)desc+=state.visitor.admitted
+      ? ' Orang asing itu makan di kursi Sari. Di bawahnya Sari mengetuk dua kali, pelan sekali.'
+      : ' Setiap nasi matang, Ibu mengetuk lantai dua kali. Di sela papan muncul butir nasi yang masih hangat.';
     if(state.visitor.admitted) desc+=' Di foto pagi itu, seorang asing duduk di pangkuan '+state.visitor.stolen+'.';
     else if(state.visitor.sealed) desc+=' Kami bakar daftar tamu. Hanya tanda tangan yang dicoret itu yang tidak hangus.';
     if (state.inquiries.count && state.inquiries.last) desc+=' Kertas di bawah tikar mengulang nama '+getPlayerById(state.inquiries.last).name+' sampai ke pinggir halaman.';
@@ -3364,7 +3414,7 @@
           if (!micSpiked && el.flameSub.textContent.indexOf('Tahan ') === 0) {
             el.flameSub.textContent = 'Tangan itu mendekat. Tahan api!';
           }
-          state.flameStability = clamp(state.flameStability - drain * (state.nightmare ? 1.6 : state.hardRitual ? 1.25 : 1) * dt, 0, 1);
+          state.flameStability = clamp(state.flameStability - drain * (state.nightmare ? 1.6 : state.hardRitual ? 1.25 : window.Malam?.easy ? .65 : 1) * dt, 0, 1);
         }
 
         el.flameMeterFill.style.width = Math.round(state.flameStability * 100) + '%';

@@ -1585,3 +1585,18 @@ html, body {
 #evidence-slip:not([hidden]){font:12px/1.4 monospace;color:#b8dace;border-left:2px solid #80af9d;background:#17221f;margin:4px 0;padding:5px 8px}
 #trace #slide-open{border-color:#aa8259;color:#efd3b4}
 #trace:has(#slide-open:not([hidden])) button{padding:4px 7px}
+
+/* Label barang bukti */
+:root{--dial-ink:#aecfd7}
+.start-title{font:700 35px/.95 "Courier New",monospace;letter-spacing:-.04em;text-align:left;color:#172426;text-shadow:none;background:linear-gradient(100deg,#bec6c1,#e4dfcd);width:max-content;margin-inline:auto;padding:12px 25px 12px 14px;transform:rotate(-3deg);border-right:8px solid #812f31;clip-path:polygon(0 0,90% 0,100% 20%,100% 80%,90% 100%,0 100%)}
+.start-title::after{content:"№ 09    /    FORENSIK";display:block;font:700 10px/1 monospace;border-top:1px solid;margin-top:6px;padding-top:4px;letter-spacing:.12em}
+#btn-start{border-radius:0;background:#b0c4c6;color:#0a1d24;border:3px double #162733;letter-spacing:.1em}
+.hud-top{background:linear-gradient(#243035,#0e1519);border-bottom:1px solid #58666c}
+.hud-temp{font:bold 15px monospace;text-shadow:0 0 6px #7de2ff88}
+.inspect-strip{border-left:4px solid #a2c3cb;background-image:repeating-linear-gradient(#bedfeb0c 0 1px,transparent 1px 5px)}
+.locker-tab{border-radius:1px;box-shadow:inset 0 3px #d6eff021,inset 0 -5px #02050577;letter-spacing:.12em}
+.morgue-deck .tac-btn{border-radius:0;background-image:linear-gradient(125deg,#b7d3d621,transparent 36%,#94adbb1c 62%,transparent);border-top:2px solid #748c94}
+.tac-steel{box-shadow:inset 0 -4px #3f5159}
+
+#hud-temp{position:relative}
+#hud-temp::after{content:"";position:absolute;inset:auto 0 -4px;height:3px;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 4px,#1b242733 4px 5px),linear-gradient(90deg,currentColor var(--reading,0%),#ffffff26 0)}

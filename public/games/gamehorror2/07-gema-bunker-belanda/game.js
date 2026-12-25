@@ -837,7 +837,7 @@
 
   // ================= LIDAR CONTOUR POINTS =================
   function addPoint(x, y, kind, lifeScale, size) {
-    var baseLife = hardMode ? 2.0 : 2.65;
+    var baseLife = hardMode ? 2.0 : window.Malam?.easy ? 3.8 : 2.65;
     var maxLife = baseLife * (lifeScale || 1);
     points[pointHead] = {
       x: x,
@@ -1272,7 +1272,7 @@
     if(m.seen)return;
     m.seen=m.active=true;
     if(!musterImages[0]){musterImages=[bakeRanks(false),bakeRanks(true)];}
-    setWhisper('Ada ratusan orang di sini. Diam dan tahan napas sampai barisan mereka lewat.', 'alert',4.3);
+    setWhisper('“Dua ratus tujuh puluh. Kurang satu.” Diam dan tahan napas sampai barisan lewat.', 'alert',4.3);
     window.BunkerAudio?.playIronGroan(-.45,.55);
   }
   function disturbRanks(){
@@ -1298,7 +1298,8 @@
     if(m.silence>=(player.plus?2.2:1.55)){
       m.active=false;m.passed=true;
       player.mimic=null;player.metalPing=3.1;player.breath=1;
-      setWhisper('Seseorang di baris paling belakang menunjuk ke arah kunci.', 'good',3.6);
+      setWhisper(m.turned?'Orang terakhir mencoret namamu dari daftar. “Cepat, ambil kuncinya.”':
+        'Orang terakhir menunjuk ke arah kunci. Pensil di tangannya patah.', 'good',3.9);
     }else if(m.age>6.5){
       m.active=false;
       player.metalPing=0;
@@ -1370,7 +1371,7 @@
       }
     }
     player.clapCd = hardMode ? 0.95 : 0.72;
-    var radius = hardMode ? 128 : 148;
+    var radius = hardMode ? 128 : window.Malam?.easy ? 181 : 148;
     emitWave(player.x, player.y, radius, 215, 68, 'clap', 0.82);
 
     if (window.BunkerAudio) {
@@ -1767,6 +1768,24 @@
         sctx.fillRect(wet?-33+Math.sin(elapsedSec*2+j*12)*12:-44,j*4.5-51,wet?9+(j*7)%50:88,1);
       }
       sctx.globalAlpha=1;
+      // Water-depth staff bolted to the edge of each crossing. Rust preserves the former high-water mark.
+      sctx.save();sctx.translate(i%2?33:-33,-16);
+      sctx.fillStyle='#0a1516';sctx.fillRect(-7,-19,14,51);
+      sctx.fillStyle='#937052';sctx.fillRect(-6,-19,12,48);
+      sctx.fillStyle='#bdb395';sctx.fillRect(-4,-18,8,46);
+      for(var tick=0;tick<12;tick++){
+        sctx.fillStyle=tick<4?'#88392c':'#313130';
+        sctx.fillRect(-4,-15+tick*3.5,tick%3===0?8:4,1.8);
+      }
+      sctx.fillStyle='#201a14';sctx.fillRect(-1,-18,2,2);sctx.fillRect(-1,25,2,2);
+      sctx.fillStyle='#793a29';sctx.fillRect(-8,-5,16,2);
+      if(wet){
+        var tideY=-3+Math.sin(elapsedSec*2+i)*4;
+        sctx.fillStyle='rgba(33,74,85,.8)';sctx.fillRect(-7,tideY,14,31-tideY);
+        sctx.fillStyle='#88bebf';sctx.fillRect(-10,tideY,20,1.5);
+      }
+      sctx.restore();
+
       if(wet&&player.moving&&Math.hypot(player.x-c[0],player.y-c[1])<55){
         sctx.strokeStyle='#80a3aa';sctx.beginPath();sctx.ellipse(player.x-c[0],player.y-c[1],(elapsedSec%1)*35,(elapsedSec%1)*18,0,0,6.29);sctx.stroke();
       }
@@ -1898,6 +1917,7 @@
     if (hudBpmBox) hudBpmBox.classList.remove('high');
 
     hudKeys.textContent = '0/3';
+    window.Malam?.gauge?.(hudKeys, 0);
     hudKeysBox.classList.remove('unlocked');
     updateSneakState();
     updateMicHudVisibility();
@@ -2065,6 +2085,7 @@
         }
 
         hudKeys.textContent = player.keys + '/3';
+    window.Malam?.gauge?.(hudKeys, player.keys/3);
         // A steady hand muffles the metal. The last key still opens the gate.
         var muffled = player.sneaking;
         if (muffled) player.silentKeys++;
@@ -2249,7 +2270,7 @@
     var sp = getSpatialCoords(predator.x, predator.y);
 
     var keyBoost = 1 + player.keys * (hardMode ? 0.1 : 0.065);
-    var hardMult = hardMode ? 1.2 : 1.0;
+    var hardMult = hardMode ? 1.2 : window.Malam?.easy ? .78 : 1.0;
 
     // Close-range breathing sense
     if (predator.graceTimer <= 0 && distToPlayer < (player.sneaking ? 28 : 74) && hasLineOfSight(predator.x, predator.y, player.x, player.y)) {
@@ -2744,8 +2765,10 @@
 
     if(player.dive?.vents)vicDesc.textContent+=' Setiap kali bernapas kau mendengar '+player.dive.vents+' gelembung pecah di dalam dada.';
     vicDesc.textContent+=chapter.result;
-    if(player.muster.passed)vicDesc.textContent+=' Di daftar hadir 1942 ada 270 nama. Satu nama lagi sudah dihapus dengan jempol basah.';
-    else if(player.muster.turned)vicDesc.textContent+=' Setiap kali kau berbalik, semua wajah di foto rombongan itu ikut menoleh.';
+    if(player.muster.passed)vicDesc.textContent+=player.muster.turned?
+      ' Nomor 271 dicoret di daftar pekerja. Di bawah coretan itu ada cap jempolmu.':
+      ' Di lipatan daftar pekerja 1942 ada mata pensil patah. Namamu baru ditulis separuh.';
+    else if(player.muster.seen)vicDesc.textContent+=' Waktu kau menginjak tanah di luar, mandor di bawah berseru, “Dua ratus tujuh puluh satu. Lengkap!”';
     if(player.checked)vicDesc.textContent+=' Di saku, gigi-gigi kuningan berdenting bersamaan. Dari balik pintu, ada yang mencoba menirukannya lagi.';
     else if(player.tricked)vicDesc.textContent+=' Sepanjang perjalanan pulang, tiap langkahmu masih terdengar dua kali.';
     if (lineCount >= 2) vicDesc.textContent += ' di luar, operator akhirnya menjawab. titik pemburu kini ikut bergerak di belakangmu.';
@@ -3015,9 +3038,20 @@
         var key = keysList[ki];
         if (!key.collected && Math.hypot(key.x - player.x, key.y - player.y) < 52) {
           sctx.save();sctx.translate(key.x,key.y);sctx.rotate(-.8);
+          // Waxed string, numbered inventory tag, tarnish and a polished keyway.
+          sctx.strokeStyle='#9e855c';sctx.lineWidth=.9;
+          sctx.beginPath();sctx.moveTo(-5,-1);sctx.bezierCurveTo(-13,-9,-16,3,-8,4);sctx.stroke();
+          sctx.save();sctx.translate(-9,4);sctx.rotate(.8);
+          sctx.fillStyle='#b39559';sctx.fillRect(-3,0,7,8);
+          sctx.fillStyle='#35250f';sctx.fillRect(0,1,1,1);
+          for(var tally=0;tally<=ki&&tally<3;tally++)sctx.fillRect(-2+tally*2,3,1,4);
+          sctx.restore();
+          sctx.fillStyle='#825327';sctx.fillRect(-2,-1,11,3);
           sctx.lineWidth=1.7;sctx.strokeStyle='#f8d180';
           sctx.beginPath();sctx.arc(-4,0,3,0,6.29);sctx.moveTo(0,0);sctx.lineTo(8,0);
           sctx.lineTo(8,3);sctx.moveTo(5,0);sctx.lineTo(5,2);sctx.stroke();
+          sctx.fillStyle='#fff5bc';sctx.fillRect(1,-1,7,.7);sctx.fillRect(-6,-3,3,1);
+          sctx.fillStyle='#89633a';sctx.fillRect(1,-2,1,4);
           sctx.restore();
         }
       }

@@ -96,6 +96,7 @@ function fixtures(type) {
         }
       }
     }
+  shopRemnants(p, type);
   return batch(p);
 }
 function catalogue() {

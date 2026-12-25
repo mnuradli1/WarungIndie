@@ -34,6 +34,7 @@ function drawRouteCues() {
   const marks = routeCues;
   marks.visible = false;
   if (
+    opt.unobtrusive ||
     (state !== "play" && state !== "bench") ||
     g.shock ||
     g.hiding ||

@@ -232,29 +232,11 @@ compact(mask);
 let arrival = 0,
   leap = 0;
 const caseGlow = glow(0, 1.52, -78.31, 0x24ffe8, 1.66, 0.83);
+// The UV-17 is assembled with the keeper's hands in hands.js.
 const instrument = groupIn(cam);
-const blackSteel = surface(0x20252b, 0x22272b, 0.001),
-  rim = surface(0x898565, 0x454236);
-function barrel(z, r, h, mat) {
-  let cylinder = piece(instrument, mat, new T.CylinderGeometry(r, r, h, 40));
-  cylinder.rotation.x = pi / 2;
-  cylinder.position.z = z;
-}
-barrel(0.019, 0.019, 0.148, blackSteel);
-barrel(-0.075, 0.036, 0.058, blackSteel);
-barrel(-0.045, 0.029, 0.014, blackSteel);
-barrel(-0.027, 0.022, 0.023, blackSteel);
-barrel(-0.105, 0.0365, 0.003, rim);
-for (let i = 0; i < 5; i++) barrel(-0.05 - i * 0.007, 0.037, 0.003, blackSteel);
-for (let i = 0; i < 11; i++) barrel(-0.022 + i * 0.01, 0.02, 0.003, blackSteel);
-mass(instrument, brass, 0, 0.019, 0.017, 0.009, 0.004, 0.013);
-const indicator = new T.MeshBasicMaterial({ color: 0x85f8ff });
-mass(instrument, indicator, 0, 0.022, 0.017, 0.005, 0.002, 0.007);
+const blackSteel = surface(0x20252b, 0x22272b, 0.001);
 const coat17 = surface(0x253533, 0x131d1a),
   hem17 = surface(0x594c32, 0x241806);
-instrument.traverse((o) => (o.castShadow = false));
-instrument.scale.setScalar(0.79);
-instrument.rotation.set(-0.27, 0.45, 0.01);
 const rimLight = new T.PointLight(0xfc4a24, 17, 6, 1.72);
 rimLight.position.set(-1.55, 3.66, 64.55);
 scene.add(rimLight);
@@ -271,7 +253,6 @@ function exhibits(t, menu) {
   instrument.visible =
     !inRide() && !menu && !hidden && mode === "play" && scare <= 0;
   keeperView(t, menu);
-  indicator.color.setHex(cool > 0 ? 0xfd3311 : 0x85f8ff);
   caseGlow.visible = !evidence;
   let inside = !menu && Math.abs(dx) < 15.9 && Math.abs(dz + 80) < 2.95;
   if (inside && !events.has("doctor")) {

@@ -888,6 +888,28 @@
     ctx.moveTo(140, 314); ctx.lineTo(220, 314);
     ctx.lineTo(207, 380); ctx.lineTo(56, 380); ctx.fill();
 
+    // Sari's contact prints dry under the sill. The same figure walks between exposures.
+    ctx.save();
+    ctx.strokeStyle='#645749';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(0,193);ctx.quadraticCurveTo(64,220,128,195);ctx.stroke();
+    for(var photo=0;photo<4;photo++){
+      ctx.save();
+      ctx.translate(17+photo*29,photo===0||photo===3?200:206);
+      ctx.rotate(.08*Math.sin(t*1.3+photo)-.12+photo*.06);
+      ctx.fillStyle='#080a0b';ctx.fillRect(-9,4,22,30);
+      ctx.fillStyle=photo===stage?'#999380':'#625e50';ctx.fillRect(-11,0,22,29);
+      ctx.fillStyle='#273339';ctx.fillRect(-9,2,18,21);
+      ctx.fillStyle='#111517';ctx.fillRect(-9,15,18,8);
+      ctx.fillStyle='#07090a';ctx.fillRect(-6,5,7,13);
+      if(photo===stage||state.frontCamSeen){
+        ctx.fillStyle='#b3a794';ctx.beginPath();ctx.ellipse(3,10,1.8,2.6,0,0,Math.PI*2);ctx.fill();
+        ctx.fillRect(1,13,4,9);
+      }
+      ctx.fillStyle='#795336';ctx.fillRect(-2,-3,4,8);ctx.fillStyle='#bf986f';ctx.fillRect(-2,-2,1,6);
+      ctx.restore();
+    }
+    ctx.restore();
+
     // Escalation stage visuals
     var gFrame = Math.floor(t * 6) % 2;
     if (stage === 0) {
@@ -1203,7 +1225,7 @@
     window.Malam?.voice?.();
     state.plus=!!window.Malam?.plus;
     PADLOCK_CODE=state.plus?'7014':'4107';
-    state.danger=window.Malam?.nightmare?2:window.Malam?.hard?1:0;
+    state.danger=window.Malam?.nightmare?2:window.Malam?.hard?1:window.Malam?.easy?-1:0;
   }
 
   // The synced account is local fiction. No geolocation, email or contacts are accessed.
@@ -1827,6 +1849,20 @@
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
+    // Oily whorls trapped in the fog. Erasing this layer wipes away the prints too.
+    for(var print=0;print<3;print++){
+      ctx.save();ctx.translate(w*(.24+print*.18),h*(print===1?.27:.36));
+      ctx.rotate((print-1)*.32);ctx.scale(.76,1.12);
+      ctx.lineWidth=.85;
+      for(var ridge=0;ridge<15;ridge++){
+        var radius=2+ridge*1.45;
+        ctx.strokeStyle=ridge%4===1?'#dae6f12e':'#0b172448';
+        ctx.beginPath();
+        ctx.ellipse(0,ridge*.26,radius,radius*1.28,.05,1.75+Math.sin(ridge)*.18,7.47);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
     // Condensation vertical drip streaks
     ctx.strokeStyle = 'rgba(220, 232, 242, 0.12)';
     ctx.lineWidth = 1.5;
@@ -2377,7 +2413,10 @@
           f.active=false;f.done=true;copyShell.hidden=true;
           document.querySelector('#view-home .home-inner').inert=false;
           updateHomeHUD();
-          dom.homeTip.textContent=f.corrupt>=3?'Raka • Jangan percaya pesanku. Sekarang dia punya salinan HP ini.':'Raka • HP satunya sudah mati. Kok di sini masih ada dua tanda dibaca?';
+          dom.homeTip.textContent=f.corrupt>=3?'Raka • blokir nomorku. dia udah bisa bales chat pakai suaraku.':
+            f.wiped?'Raka • tadi kamu hapus apa? ibu barusan dapet pesan kosong.':
+            f.corrupt?'Raka • ibuku dapat chat minta dijemput. aku nggak ngirim apa-apa.':
+            'Raka • hp satunya udah mati. draf buat ibu masih ada kan?';
         }else cloneApps();
       });
       duplicateGrid.append(tile);
@@ -3161,7 +3200,7 @@
   function startHauntWarning() {
     var h = state.haunt;
     h.phase = 'warning';
-    h.timer = 4.2-.6*state.danger;
+    h.timer = window.Malam?.easy ? 6.2 : 4.2-.6*state.danger;
     h.dir = state.account.sent==='raka'||state.chapter?.memory>=3?(state.camDir+1)%3:Math.floor(Math.random()*3);
     h.ghostType = Math.random() < 0.6 ? 'kuntilanak' : 'pocong';
     h.approach = 0;
@@ -3652,7 +3691,13 @@
       description='Di warung bubur hanya ada ponsel Sari. Seluruh arsip Laras sudah dibuka oleh orang lain.';
     }
     if(state.chapter?.done)description+=state.chapter.saved?' Sari mengirim foto dari kantor polisi. Di halte itu tinggal bayanganmu.':' Akun Sari mengganti alamat rumahnya menjadi kamar 07.';
-    if(state.copyOS?.done)description+=state.copyOS.corrupt?' Di daftar perangkat tertaut, satu ponsel masih mengetik.':state.copyOS.wiped?' Raka membalas pesan yang tadi kamu hapus. “Masuk aja.”':' Saat ponsel dimatikan, ada bunyi klik kedua dari dalam laci.';
+    if(state.copyOS?.done){
+      const f=state.copyOS;
+      description+=f.corrupt>=3?' Ibu Raka menerima pesan suara dari anaknya. Di belakang suaranya terdengar napasmu.':
+        f.wiped?' Pesan kosong itu dibalas. “Iya, Nak. Ibu juga kangen.”':
+        f.corrupt?' Di lokasi penjemputan, Ibu Raka membagikan foto pintu kamar 07. Diambil dari dalam.':
+        ' Di draf terakhir Raka cuma ada dua kata. “Bu, pulang.” Kau mengenali tulisan tanganmu di lampirannya.';
+    }
     dom.endingDesc.textContent = description;
 
     var mins = Math.floor(state.elapsedSec / 60);

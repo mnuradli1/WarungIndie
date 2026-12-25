@@ -46,8 +46,8 @@ function armory() {
         '" class="' +
         (i === g.slot ? "current" : "") +
         '"><span>' +
-        (i < 9 ? "0" + (i + 1) : i === 9 ? "0" : "V") +
-        "</span><div>" +
+        (i < 9 ? "" + (i + 1) : i === 9 ? "0" : "V") +
+        "</span>" + weaponPrint(i) + "<div>" +
         w.name +
         "<small>" +
         (available(i) ? weaponRoles[i] : i === 9 ? "Meet Bayu" : "Craft • 3 parts") +
@@ -60,7 +60,7 @@ function armory() {
         "</b></button>",
     )
     .join("");
-  dialog("armory", "Choose Weapon", "Arsenal  //  Raka", '<div id="rack">' + rows + "</div>", []);
+  dialog("armory", "Raka’s kit", "Weapon locker   /   Select a weapon", '<div id="rack">' + rows + "</div>", []);
   $("rack").onclick = (ev) => {
     let item = ev.target.closest("button");
     if (item) {
@@ -429,7 +429,7 @@ async function startGame(cp = null, intro = false, runMode = "story") {
     yaw: Math.atan2(loc.x - points[stage].x, loc.z - points[stage].z),
     pitch: 0,
     stage,
-    mode: runMode === "nightmare" ? 2 : (cp?.mode ?? opt.mode),
+    mode: runMode === "nightmare" ? 2 : difficultyOf(cp?.mode),
     hp: 100,
     stamina: 100,
     med: Math.max(2, cp?.med || 0),
@@ -484,6 +484,8 @@ async function startGame(cp = null, intro = false, runMode = "story") {
     combo: 0,
   };
   for (const a of loot) a.model.visible = delta(a.x, a.z) < 45 && (a.model.position.y < 1 || g.y > 2);
+  // Keep the story pacing slow at every setting. Easy adds room to recover.
+  if (runMode === "story" && g.mode === 0) g.med = Math.max(3, g.med);
   resetField(cp);
   resetDistricts(cp);
   resetTerror(cp);
@@ -648,7 +650,7 @@ function ai(dt) {
       } else {
         e.hand = e.type === 5 ? 1 : -e.hand;
         e.windTime = e.windup = slow && !boss
-          ? [0.62, 0.49, 0.78][e.type]
+          ? [0.62, 0.49, 0.78][e.type] * (g.runMode === "story" ? difficulties[g.mode].tell : 1)
           : e.type === 1 ? 0.255 : e.type === 2 || boss ? 0.43 : 0.34;
         e.attackAngle = dir;
         if (!g.scratch || elapsed > g.scratch) {
@@ -1349,7 +1351,7 @@ function drawMap(big = false) {
     s = big ? size / 530 : size / 82;
   c.save();
   c.clearRect(0, 0, size, size);
-  c.fillStyle = "#101b1deb";
+  c.fillStyle = big ? "#121b19" : "#0b1716e8";
   c.fillRect(0, 0, size, size);
   c.translate(size / 2, size / 2);
   c.scale(s, s);
@@ -1359,13 +1361,13 @@ function drawMap(big = false) {
   }
   for (let b of buildings) {
     if (!big && (Math.abs(b.x - g.x) > 64 || Math.abs(b.z - g.z) > 64)) continue;
-    c.fillStyle = g.field.checked[b.id] ? "#252c31" : "#224f48";
+    c.fillStyle = g.field.checked[b.id] ? "#2a302d" : "#3c6254";
     c.fillRect(b.x - 12, b.z - 12, 24, 24);
   }
   for (let b of walls) {
     if (b.h < 0) continue;
     if (!big && (b.l > g.x + 58 || b.r < g.x - 58 || b.t > g.z + 58 || b.b < g.z - 58)) continue;
-    c.fillStyle = b.h > 4 ? "#364849" : "#5c6058";
+    c.fillStyle = b.h > 4 ? "#505f53" : "#928a72";
     c.fillRect(b.l, b.t, b.r - b.l, b.b - b.t);
   }
   function dot(o, col, r) {
@@ -1451,7 +1453,18 @@ function drawMap(big = false) {
   c.restore();
 }
 function setText(id, str) {
-  if ($(id).textContent !== str) $(id).textContent = str;
+  const el=$(id);
+  if(el.textContent===str)return;
+  if(id==="radio" || id==="sub"){
+    const parts=/^([^·“]{1,24}?(?:\s*·\s*|\s{2,}(?=“)))(.+)$/.exec(str);
+    if(parts){
+      const source=document.createElement("b");
+      source.textContent=parts[1];
+      el.replaceChildren(source,parts[2]);
+      return;
+    }
+  }
+  el.textContent=str;
 }
 // Follow the visible section of the map route, leaving clearance on either shoulder.
 function routeTurn(dest) {
@@ -1495,7 +1508,8 @@ function hud() {
   kitHUD();
   combatCue();
   setText("hp", String(Math.ceil(g.hp)));
-  setText("meds", "+ " + g.med);
+  setText("meds", String(g.med));
+  updateInstruments();
   $("status").querySelector(".track i").style.width = g.hp + "%";
   $("status").querySelector(".stamina i").style.width = g.stamina + "%";
   let ammo = $("ammo").children,
@@ -1554,6 +1568,7 @@ function hud() {
             ? 2.3
             : 5);
   if (stationActive() && target !== dest) $("waypoint").hidden = !!g.interference || d < 2.85;
+  if (opt.unobtrusive && !g.relay && !boss) $("waypoint").hidden = true;
   $("waypoint").classList.toggle("pursuit", !!boss);
   let dx = clamp(a / (2 * Math.atan(Math.tan((camera.fov * PI) / 360) * camera.aspect)), -0.43, 0.43);
   $("waypoint").style.left = 50 + dx * 100 + "%";
@@ -1603,6 +1618,7 @@ function hud() {
   }
   if (!g.nextMap || elapsed >= g.nextMap) {
     drawMap();
+    updateBearing();
     g.nextMap = elapsed + (mobile ? 0.09 : 0.062);
   }
 }
@@ -1685,8 +1701,9 @@ function pauseGame(map = false) {
         clockTime(g.time) +
         "  ·  " +
         g.kills +
-        (g.kills === 1 ? " kill" : " kills"),
-      "<p>" + (arcadeMode() ? arcadeOrder() : transmission(g.stage)) + "</p>",
+        (g.kills === 1 ? " kill" : " kills") + "  ·  " + difficulties[g.mode].name,
+      '<div class="pauseSignal"><small>' + (arcadeMode() ? "Objective" : storyStages[g.stage].title) +
+        '</small><p>' + (arcadeMode() ? arcadeOrder() : storyOrder()) + '</p></div>',
       [
         ["Resume", resumeGame],
         [arcadeMode() ? "Objective" : "Story Objective", () => briefing("live")],
@@ -1862,7 +1879,6 @@ document.addEventListener("keydown", (e) => {
   if (/^Digit[1-9]$/.test(k)) swap(+k[5] - 1);
 });
 document.addEventListener("keyup", (e) => keys.delete(e.code));
-let prevTap = 0;
 function turnAround() {
   g.yaw += PI;
   g.lift = g.pitch = 0;
@@ -1911,12 +1927,9 @@ document.addEventListener(
       return;
     }
     let type = id === "fire" ? "fire" : e.clientX < innerWidth * 0.42 ? "move" : "look";
-    let ptr = { type, x: e.clientX, y: e.clientY, moved: 0 };
-    if (type === "look" && performance.now() - prevTap < 285 && prevTap > 0) {
-      turnAround();
-      ptr.moved = 100;
-      prevTap = 0;
-    }
+    // A tap never turns the camera. Only one finger owns each control until release.
+    for (const active of pointers.values()) if (active.type === type) return;
+    const ptr = { type, x: e.clientX, y: e.clientY };
     if (type === "fire") {
       shooting = true;
       $("fire").classList.add("pressed");
@@ -1952,8 +1965,13 @@ document.addEventListener("pointermove", (e) => {
   if (!ptr || state !== "play") return;
   if (ptr.type === "move") stick(e, ptr);
   else {
-    ptr.moved += Math.hypot(e.clientX - ptr.x, e.clientY - ptr.y);
-    look(e.clientX - ptr.x, e.clientY - ptr.y, true);
+    // Drag Fire to aim with two thumbs. A separate look finger takes priority.
+    // Track both coordinates so lifting that finger cannot apply a buffered turn.
+    let steer = true;
+    if (ptr.type === "fire") {
+      for (const active of pointers.values()) if (active.type === "look") steer = false;
+    }
+    if (steer) look(e.clientX - ptr.x, e.clientY - ptr.y, true);
     ptr.x = e.clientX;
     ptr.y = e.clientY;
   }
@@ -1965,7 +1983,6 @@ function release(e) {
   }
   let p = pointers.get(e.pointerId);
   if (!p) return;
-  if (p.type === "look" && p.moved < 8) prevTap = performance.now();
   if (p.type === "fire") {
     shooting = false;
     $("fire").classList.remove("pressed");

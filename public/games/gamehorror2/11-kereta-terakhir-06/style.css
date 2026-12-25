@@ -1324,3 +1324,18 @@ html, body {
     gap: 6px;
   }
 }
+
+/* Karcis kelas ekonomi */
+:root{--dial-ink:#ecd4a2}
+.start-title,#btn-start{background:radial-gradient(circle at 0 50%,#161516 0 7px,transparent 8px),radial-gradient(circle at 100% 50%,#161516 0 7px,transparent 8px),linear-gradient(105deg,#d0b585,#f2e2be 55%,#b49b76);color:#142534;text-shadow:none;border-radius:0;border:0}
+.start-title{font:900 29px/1.1 "Courier New",monospace;letter-spacing:-.02em;width:max-content;max-width:100%;margin-inline:auto;padding:11px 18px;transform:rotate(2deg)}
+.start-title::before{content:"EKONOMI     •     SEKALI JALAN";display:block;font:700 10px/1 monospace;letter-spacing:.12em;border-bottom:1px dashed;padding-bottom:6px;margin-bottom:6px}
+.hud-top{border-bottom:2px solid #bf7042;background:linear-gradient(#142236,#10171de8)}
+.hud-carriage{background:#ecc998;color:#182432;padding:3px 5px;font-weight:bold}
+.carriage-pips .pip{border-radius:1px;box-shadow:0 2px #aebfc056}
+.hud-clock{font-weight:bold;color:#ffd194}
+.deck-status{border-block:1px dashed #aa9474}
+.deck-grid .tac-btn{border-radius:1px 1px 9px 9px;border-top:3px solid #a07856;background-image:linear-gradient(105deg,#42688e36,transparent)}
+.tac-main{font-weight:800;letter-spacing:.06em}
+
+.hud-vitals .vital-fill{background-image:repeating-linear-gradient(90deg,transparent 0 11px,#0e151aab 11px 13px)}

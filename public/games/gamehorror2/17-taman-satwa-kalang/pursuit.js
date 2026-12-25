@@ -179,7 +179,10 @@ const senses17 = (() => {
         : held
           ? "LISTENING"
           : prefix + "LISTEN";
-    if (key.textContent !== caption) key.textContent = caption;
+    if (key.textContent !== caption || key.classList.contains("listen") !== !!key.firstElementChild) {
+      if (hidden) key.textContent = caption;
+      else key.innerHTML = desk17.icon("ear") + "<span>" + caption + "</span>";
+    }
     contact.hidden = !(held || search) || !available();
     if (contact.hidden) return;
     const who = nearest(),

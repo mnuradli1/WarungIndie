@@ -1315,3 +1315,19 @@ html, body {
 #dispatch button.chosen{background:#354031;border-color:#e6cea4;color:white}
 #dispatch #dispatch-go{color:#f3dcb7;text-align:center;background:#402a1a;border-color:#906d4a}
 @media(max-height:550px){#dispatch canvas{max-height:11dvh}#dispatch p{font-size:13px;margin:5px 0}#dispatch h2{font-size:17px;margin:3px 0}}
+
+/* Gelang pasien dan garis triase */
+:root{--dial-ink:#b4e4cd}
+.start-title{font:900 35px/.96 Arial,sans-serif;letter-spacing:-.04em;background:#c7d8c8;color:#172e2a;text-shadow:none;transform:rotate(-2deg);padding:7px 3px;box-shadow:0 5px #30665a}
+.start-title::after{content:"";display:block;height:8px;margin:6px 12% 0;background:repeating-linear-gradient(90deg,#18302b 0 1px,transparent 1px 3px,#18302b 3px 6px,transparent 6px 8px,#18302b 8px 10px,transparent 10px 11px)}
+#btn-start{background:#15564d;border:1px solid #87cdb6;border-left:12px solid #c1dbd0;border-radius:0}
+.hud-top{background:linear-gradient(to right,#14312b,#050c0be6);border-bottom:1px solid #8cae95}
+.hud-room{font:bold 14px Arial,sans-serif;letter-spacing:.015em;color:#d2f3df}
+.hud-stats-row{font-variant-numeric:tabular-nums;color:#afd7c9}
+.hud-icon{border-radius:50%}
+.controls-deck .btn-action{border-left:6px solid #bbd2a4;border-radius:1px 8px 8px 1px;background-image:linear-gradient(120deg,#a7ccaa20,transparent)}
+.controls-deck .tac-btn:last-child{border-right:6px solid #c76867;border-radius:8px 1px 1px 8px;background-image:repeating-linear-gradient(-55deg,#c75d6612 0 4px,transparent 4px 9px)}
+.sj-hud-top{border:1px solid #c4746c}
+
+#hud-fuses-txt{position:relative}
+#hud-fuses-txt::after{content:"";position:absolute;inset:auto 0 -4px;height:3px;pointer-events:none;background:linear-gradient(90deg,transparent 31%,#10201b 31% 35%,transparent 35% 64%,#10201b 64% 68%,transparent 68%),linear-gradient(90deg,#90f5c6 var(--reading,0%),#ffffff26 0)}

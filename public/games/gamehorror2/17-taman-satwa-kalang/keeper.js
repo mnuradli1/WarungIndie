@@ -83,7 +83,12 @@ function keeperView(t, menu) {
   }
   const h = 0.4 * Math.tan((cam.fov * pi) / 360),
     w = h * cam.aspect;
-  const s = Math.min(0.97, h * 3.45, w * 3.74),
+  // Reserve both outer edges for the thumb controls on landscape touchscreens.
+  const touchWidth =
+    mobile && cam.aspect > 1
+      ? w * Math.max(0.31, 0.87 - 439 / innerWidth)
+      : Infinity;
+  const s = Math.min(0.97, h * 3.45, w * 3.74, touchWidth * 5.4),
     stride = reduce ? 0 : Math.sin(step * 0.5) * walk17;
   const shake = reduce ? 0 : (1 - stamina / 100) * 0.004 * Math.sin(t * 27);
   sway17 +=
@@ -92,8 +97,12 @@ function keeperView(t, menu) {
     0.28;
   instrument.scale.setScalar(s);
   instrument.position.set(
-    Math.min(w * 0.46, 0.19) + sway17 * 0.6,
-    -h * (cam.aspect < 0.8 ? 0.52 : 0.603) + sway17,
+    Math.min(w * 0.46, 0.19, touchWidth * 0.69) + sway17 * 0.6,
+    -h *
+      (cam.aspect <= 1
+        ? T.MathUtils.clamp(0.83 - 310 / innerHeight, 0.278, 0.45)
+        : 0.58) +
+      sway17,
     -0.4,
   );
   instrument.rotation.set(
@@ -101,7 +110,7 @@ function keeperView(t, menu) {
     Math.min(0.42, cam.aspect * 0.31 + 0.18) + stride * 0.025,
     0.28 + stride * 0.02,
   );
-  fieldHands.pose(t, h, w, s, stride);
+  fieldHands.pose(t, h, w, s, stride, touchWidth);
 }
 
 const splash17 = new T.Mesh(

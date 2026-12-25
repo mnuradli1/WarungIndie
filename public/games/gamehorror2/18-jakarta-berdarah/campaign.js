@@ -91,14 +91,25 @@ function journal() {
 function studio() {
   state = "paused";
   suspend();
+  const f = g.field;
+  const missing = ["Bayu", "Mira", "Ratih"].filter((_, i) => f.quests[i] !== 2);
+  const memory = f.secret
+    ? "You remember Mom asking for quiet. Under the two taps, you can just hear a door slide shut."
+    : f.saved[0] && f.saved[1] && f.saved[2]
+      ? "For a moment the camp mic opens. Dini, Iwan and their mother are eating together. You can hear the spoons."
+      : f.deceived
+        ? "At Gambir you trusted the wrong voice. This time you wait. Two taps on steel, then the click of a turn signal."
+        : "Two taps on steel. In your hand, the wrench still bears a rust line from the flood.";
   dialog(
     "studio",
     "Two Knocks",
     "Radio 93 FM　//　Tanah Abang",
-    '<p>On the main channel, Sari keeps saying, “Come alone, Raka.”</p><p>On the ambulance channel, two soft knocks. A child coughs. Raka lifts his wrench to the mic stand.</p><div id="decision"><section><small>KNOCK BACK THREE TIMES</small><p>Guide the ambulance to Monas. The horde will follow. Defend the pickup zone for 15 seconds.</p></section><section><small>SEND COORDINATES ONLY</small><p>Save the serum for the lab. The helicopter leaves as soon as you board. The ambulance loses its guide.</p></section></div>' +
+    "<p>The main channel repeats “Come alone, Raka.” You open the ambulance line.</p><p>" +
+      memory +
+      '</p><div id="decision"><section><small>KNOCK BACK THREE TIMES</small><p>Give all seven doses to Sari and the patients. The horde will follow. Hold the pickup zone for 15 seconds.</p></section><section><small>SEND COORDINATES ONLY</small><p>Fly the serum to the lab to make more doses. Board immediately. The ambulance loses its guide.</p></section></div>' +
       (readyDual()
-        ? "<p>Ratih can divert the horde. Protect the patients and the sample at Monas.</p>"
-        : "<p>Complete the leads for Bayu, Mira and Ratih to unlock Dual Broadcast.</p>"),
+        ? "<p><b>Dual Broadcast</b> · Bayu has Mira’s culture on ice. Ratih can draw the horde away. Hold for 15 seconds to get both the patients and the sample out.</p>"
+        : "<p>Dual Broadcast needs " + missing.join(" · ") + ". Finish the remaining leads to save the patients and the sample.</p>"),
     [
       ...(readyDual() ? [["Dual Broadcast", () => decide(true, true)]] : []),
       ["Knock back three times", () => decide(true)],

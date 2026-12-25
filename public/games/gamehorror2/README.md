@@ -1,5 +1,32 @@
 # Antologi Malam 02:00
 
+## Memilih kesulitan
+
+Pilih tingkat permainan di antologi atau ubah sebelum memulai satu judul. Antologi menyimpan pilihan terakhir di peramban. Perubahan di dalam satu game hanya berlaku untuk halaman itu. **Normal** memakai aturan awal. **Sulit / Hard** mengaktifkan tantangan khas tiap judul. **Mimpi buruk** tetap tersedia. Saat mengikuti Ronda, aturan harian mengunci pilihan ini.
+
+**Mudah / Easy** mempertahankan teka-teki dan pilihan cerita. Keringanannya mengikuti dunia permainan.
+
+| Judul | Bantuan utama |
+|---|---|
+| 01 Kamar 07 | Lebih banyak waktu menjawab telepon dan merespons gangguan |
+| 02 Meteran Mati | Pemakaian listrik lebih hemat |
+| 03 HP Hilang | Peringatan lebih panjang sebelum sosok mendekat |
+| 04 CCTV | Rekaman bertahan lebih lama |
+| 05 Gang Buntu | Lebih banyak waktu untuk menoleh |
+| 06 Ketindihan | Tekanan berkurang dan waktu menjahit bertambah |
+| 07 Gema | Gema lebih awet, jangkauan tepuk lebih jauh |
+| 08 Bangsal 13 | Waktu triase bertambah dan cahaya lebih luas |
+| 09 Kamar Jenazah | Kamper lebih cepat siap dan gedoran lebih mudah ditangani |
+| 10 Meja Jelangkung | Tiga bekal untuk pemain dan bekal lawan berkurang |
+| 11 Gerbong 06 | Waktu memeriksa karcis dan catatan bertambah |
+| 12 Siaran 99.6 | Pengacak lebih cepat siap dan waktu menyetel sinyal bertambah |
+| 13 Lingkaran Lilin | Api lebih stabil dan diskusi lebih lama |
+| 14 Alas Roban | Bensin awal lebih banyak dan waktu reaksi lebih panjang |
+| 15 Angkringan | Tamu lebih sabar dan satu porsi air ekstra |
+| 16 Petak Umpet | Boneka lebih lambat dan waktu untuk melepaskan diri lebih lama |
+
+Untuk menguji menu dan memulai 16 judul di tiga ukuran layar, jalankan `node tests/levels.cjs` dengan Chrome dan `playwright-core`. Pengujian ini memeriksa perubahan mode, lalu memulai Mudah di HP, Normal di tablet, dan Sulit di desktop.
+
 ## Suara tambahan per judul
 
 Buka **Suara, kenyamanan & mode luring**, pilih judul dan peran, lalu tekan **Coba dialog**. Ada tiga rekaman tambahan per judul. Suara penunggu, pesan suara, dan peringatan saksi atau petugas bergantian sesuai sesi. Ketiga pilihan dialog utama lama masih tersedia untuk Bangsal 13, CCTV Pos Ronda, dan Petak Umpet.

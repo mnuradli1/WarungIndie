@@ -1,6 +1,6 @@
 "use strict";
 // Fixed taps keep tails in tune as the listener crosses doorways. Only their
-// levels and damping follow the nearest walls. All sources are recorded cues.
+// levels and damping follow the nearest walls.
 const reflections = [];
 function buildRoomBus() {
   const input = audioCtx.createBiquadFilter();
@@ -42,6 +42,7 @@ function updateRoomBus() {
       angle = g.yaw - (far ? 0 : Math.sign(tap.pan) * PI * 0.5);
     const wall = wallDist(g.x, g.z, -Math.sin(angle), -Math.cos(angle), 22, 0, ear);
     const proximity = 1 - wall / 22;
+    tap.wall = wall;
     const volume = far
       ? inside
         ? 0.039
@@ -55,6 +56,167 @@ function updateRoomBus() {
     );
     tap.feedback.gain.setTargetAtTime(far ? 0.24 : inside ? 0.36 : 0.16, now, 0.11);
   }
+  streetFoley();
+}
+// Short, non-looping contact sounds. Each shape is rendered once into a mono
+// buffer. Seeded noise never advances the encounter or weapon spread RNG.
+const foleyCache = new Map(),
+  foleyVoices = new Set();
+function foleyBuffer(id) {
+  if (foleyCache.has(id)) return foleyCache.get(id);
+  const hz = 22050;
+  const seconds = {
+    recoil: 0.21,
+    slide: 0.12,
+    brass: 0.41,
+    chip: 0.27,
+    ping: 0.31,
+    water: 0.26,
+    rain: 0.6,
+    relay: 0.45,
+    draft: 1.45,
+    string: 0.21,
+  }[id];
+  const buf = audioCtx.createBuffer(1, Math.ceil(hz * seconds), hz);
+  const out = buf.getChannelData(0);
+  let seed = 9071;
+  // Damped resonance + surface noise. Each grain starts at zero and fades
+  // before the end of the buffer, even when its playback speed changes.
+  function grain(start, decay, volume, freq, sweep, grit, air = 0.7) {
+    let phase = 0,
+      low = 0;
+    const first = Math.round(start * hz),
+      fall = Math.exp(-1 / (decay * hz));
+    for (let i = first, env = 1; i < out.length && env > 0.001; i++, env *= fall) {
+      seed = (Math.imul(1664525, seed) + 1013904223) | 0;
+      low += (seed / 2147483648 - low) * air;
+      phase += (freq + sweep * env * env) * ((Math.PI * 2) / hz);
+      const edge = Math.min(1, (i - first) / 14, (out.length - i) / 128);
+      out[i] += edge * env * volume * (Math.sin(phase) * (1 - grit) + low * grit);
+    }
+  }
+  if (id === "recoil") {
+    grain(0, 0.039, 0.92, 78, 224, 0.25, 0.26);
+    grain(0.011, 0.042, 0.58, 174, 85, 0.77, 0.46);
+    grain(0.003, 0.01, 0.62, 690, 1350, 0.82);
+  } else if (id === "slide") {
+    grain(0, 0.008, 0.75, 731, 351, 0.67);
+    grain(0.012, 0.023, 0.51, 1675, 210, 0.94);
+    grain(0.047, 0.011, 0.89, 488, 220, 0.51);
+    grain(0.049, 0.012, 0.25, 2831, -167, 0.14);
+  } else if (id === "brass" || id === "ping") {
+    const brass = id === "brass";
+    for (const t of brass ? [0, 0.115, 0.188, 0.228, 0.256] : [0]) {
+      const v = 1 - t * 3.1;
+      grain(t, 0.007, 0.86 * v, 627, 1300, 0.77);
+      grain(t, brass ? 0.024 : 0.063, 0.39 * v, brass ? 3423 : 1860, 83, 0.07);
+      grain(t, 0.033, 0.31 * v, brass ? 4927 : 3656, 25, 0.02);
+      if (!brass) grain(0.018, 0.07, 0.19, 1058, 1460, 0.31);
+    }
+  } else if (id === "chip") {
+    grain(0, 0.034, 0.89, 271, 200, 0.76, 0.44);
+    for (const t of [0.03, 0.048, 0.091, 0.15, 0.166, 0.202])
+      grain(t, 0.008, 0.61 - t * 2, 500 + t * 6500, 959, 0.89);
+  } else if (id === "water" || id === "rain") {
+    const drip = id === "rain";
+    if (!drip) grain(0.004, 0.036, 0.93, 149, 104, 0.82, 0.32);
+    for (let i = 0; i < (drip ? 6 : 18); i++) {
+      const t = drip ? [0, 0.019, 0.195, 0.24, 0.318, 0.51][i] : i * i * 0.00057;
+      const pitch = 790 + ((i * 7919) % 2200);
+      grain(t, 0.005 + 0.002 * (i % 4), drip ? 0.67 : 0.32, pitch, -pitch * 0.57, drip ? 0.52 : 0.78);
+    }
+  } else if (id === "relay") {
+    for (let i = 0; i < 32; i++) {
+      if (i > 6 && i < 19) continue;
+      grain(0.01 * i, 0.006, 0.32 + (i % 3) * 0.09, 244, 226, 0.68, 0.38);
+    }
+    grain(0.075, 0.017, 0.63, 491, 500, 0.55);
+    grain(0.324, 0.018, 0.44, 369, 302, 0.6);
+  } else if (id === "draft") {
+    for (let i = 0; i < 26; i++) grain(0.045 * i, 0.09, 0.45 * Math.sin(i * 0.12), 0, 0, 1, 0.075);
+  } else if (id === "string") {
+    grain(0, 0.041, 0.65, 161, 120, 0.16);
+    grain(0.008, 0.026, 0.61, 462, 67, 0.57);
+    grain(0.013, 0.021, 0.25, 2110, 583, 0.85);
+  }
+  foleyCache.set(id, buf);
+  return buf;
+}
+function quietFoley(environmentOnly = false) {
+  for (const v of foleyVoices) {
+    if (environmentOnly && !v.ambient) continue;
+    v.level.gain.setTargetAtTime(0, audioCtx.currentTime, 0.007);
+    v.src.stop(audioCtx.currentTime + 0.035);
+    foleyVoices.delete(v);
+  }
+}
+function foley(id, volume, pan, rate, delay = 0, ambient = false) {
+  if (
+    !opt.sound ||
+    (ambient && !opt.environ) ||
+    state !== "play" ||
+    document.hidden ||
+    audioCtx?.state !== "running" ||
+    foleyVoices.size >= (mobile ? 8 : 12)
+  )
+    return;
+  const src = audioCtx.createBufferSource(),
+    level = audioCtx.createGain();
+  src.buffer = foleyBuffer(id);
+  src.playbackRate.value = rate * (0.965 + Math.random() * 0.07);
+  level.gain.value = volume * (talking ? 0.63 : 1);
+  src.connect(level);
+  level.connect(roomSend);
+  const stereo = pan && audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null;
+  if (stereo) {
+    stereo.pan.value = pan;
+    level.connect(stereo).connect(duckBus);
+  } else level.connect(duckBus);
+  const entry = { src, level, ambient };
+  foleyVoices.add(entry);
+  src.onended = () => {
+    foleyVoices.delete(entry);
+    src.disconnect();
+    level.disconnect();
+    stereo?.disconnect();
+  };
+  src.start(audioCtx.currentTime + delay);
+}
+function streetFoley() {
+  // Leave quiet space for the mimic, puzzles, hiding and dialogue.
+  if (
+    !opt.environ ||
+    state !== "play" ||
+    g.hiding ||
+    g.shock ||
+    talking ||
+    g.radio ||
+    g.interference ||
+    g.fire ||
+    g.nextDetail > g.time
+  )
+    return;
+  g.nextDetail = g.time + 2.3 + Math.random() * 3.8;
+  if (g.y > 4) return foley("draft", 0.33, Math.sin(g.yaw + 0.6) * 0.82, 0.88, 0, true);
+  if (Number.isFinite(g.room?.x) && !g.blackout && Math.random() < 0.55) {
+    const x = g.room.x,
+      z = g.room.z;
+    const pan = Math.sin(g.yaw - Math.atan2(g.x - x, g.z - z)) * 0.83;
+    return foley("relay", 0.17 / (1 + delta(x, z) * 0.13), pan, 0.86, 0, true);
+  }
+  // Reuse the reflection probes for gutter spray off a nearby surface.
+  const left = reflections[0],
+    right = reflections[1];
+  const near = left.wall < right.wall ? left : right;
+  if (near.wall < 11)
+    foley(
+      "rain",
+      (g.room ? 0.1 : 0.23) / (1 + near.wall * 0.17),
+      near.pan,
+      0.68 + Math.random() * 0.56,
+      0,
+      true,
+    );
 }
 function footfall(e, step) {
   if (
@@ -92,6 +254,14 @@ function impactAudio(wall, distance, muted) {
     -0.82,
     0.82,
   );
+  const soft = g.slot === 9;
+  foley(
+    metal && !soft ? "ping" : "chip",
+    (soft ? 0.21 : 0.36) / (1 + distance * 0.073),
+    pan,
+    soft ? 0.66 : 0.94 + Math.random() * 0.21,
+    0.017 + distance / 343,
+  );
   threatClip(
     null,
     [metal ? "clang" : "knock", 0, metal ? 0.42 : 0.29, metal ? 1.35 + Math.random() * 0.32 : 1.11],
@@ -102,11 +272,31 @@ function impactAudio(wall, distance, muted) {
   );
 }
 function caseAudio(type) {
+  if (type === 9) return foley("string", 0.36, 0.07, 0.98);
+  if (type <= 5) {
+    const suppressed = equippedMod("silencer");
+    if (!suppressed)
+      foley(
+        "recoil",
+        [0.46, 0.67, 0.36, 0.32, 0.55, 0.59][type],
+        0,
+        [0.93, 0.76, 1.24, 1.46, 0.86, 0.68][type],
+      );
+    if (type < 5 && !(g.actionAt > elapsed)) {
+      g.actionAt = elapsed + 0.092;
+      foley("slide", suppressed ? 0.17 : 0.25, 0.27, type === 1 ? 0.65 : 1.09, type === 1 ? 0.33 : 0.028);
+    }
+  }
   if (type >= 5 || !opt.sound || g.brassAt > elapsed) return;
   g.brassAt = elapsed + (mobile ? 0.36 : 0.24);
-  threatClip(null, ["clang", 0, 0.19, type === 1 ? 1.54 : 2.36], g.room ? 0.135 : 0.074, 0.57, 0.39, -1);
+  foley(
+    "brass",
+    g.room ? 0.15 : 0.092,
+    0.44 + Math.random() * 0.37,
+    type === 1 ? 0.58 : type === 2 ? 1.17 : 0.89,
+    type === 1 ? 0.62 : 0.38,
+  );
 }
-
 // Reload is always safe. One optional second input speeds up the remaining animation.
 const quickStart = 0.46,
   quickEnd = 0.7;
@@ -356,6 +546,10 @@ function surfaceSpray(wall, dx, dz, slope, d) {
   const height = eyeLevel();
   const ground = height + Math.min(0, slope) * d < 0;
   if (ground) d = -height / slope;
+  if (ground && d < 19 && !g.room && !(g.splashAt > elapsed)) {
+    g.splashAt = elapsed + 0.14;
+    foley("water", 0.42 / (1 + d * 0.12), 0, 1.16, 0.025 + d / 343);
+  }
   if ((!wall && !ground) || d > 25 || d < 0.13 || opt.calm) return;
   const metal = !ground && !!(wall.fuel || wall.gate || wall.h < 2);
   const wet = ground && !g.room;

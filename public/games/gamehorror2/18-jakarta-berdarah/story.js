@@ -8,16 +8,16 @@ const storyStages = [
     chapter: "Sari’s Voice",
     title: "Broken Signal",
     destination: "Bundaran HI",
-    why: "Your sister Sari is trapped in an ambulance with six patients. Her signal is fading.",
+    why: "During the flood in Kampung Melayu, two knocks on the pipe meant “I’m here.” Now your sister Sari taps the radio. She’s trapped with six patients in an ambulance.",
     action:
-      "Follow the gold arrows. Hold the transmitter circle for 12 seconds. If power fails, go to the 2-stripe panel and select Connect.",
+      "Follow the map to the transmitter. Hold the circle for 12 seconds. When the power cuts out, select Connect at the two-stripe panel.",
   },
   {
     act: 1,
     chapter: "Sari’s Voice",
     title: "A Dose for Dimas",
     destination: "Cikini ER",
-    why: "The radio crackles back to life. Sari needs serum. The bite on Dimas’s hand is turning black.",
+    why: "Dimas drops the radio. He can’t feel the hand Sari just bandaged. The black stain has reached his wrist. She wants every vial left in Cikini.",
     action:
       "Enter Cikini ER. Walk up to the red-capped vials on the center table to collect the serum automatically.",
   },
@@ -26,7 +26,7 @@ const storyStages = [
     chapter: "Sari’s Voice",
     title: "Platform Two",
     destination: "Gambir Station",
-    why: "Sari’s voice tells you to come to platform two alone. The second transmitter can trace the call.",
+    why: "Seven doses for six patients. You call Sari to ask why. One Sari wants you on platform two. The other is counting breaths in the ambulance.",
     action:
       "Compare receivers A and B outside Gambir Station. Listen for the family knock code, then choose which signal to trust.",
   },
@@ -35,7 +35,12 @@ const storyStages = [
     chapter: "What Mimics Us",
     title: "A Sharp Breath",
     destination: "Pasar Baru",
-    why: "Something at Gambir copied the sound of Sari breathing. Now it’s drawing the horde toward the ambulance.",
+    get why() {
+      const f = (state === "menu" ? checkpoint : g)?.field;
+      return f?.deceived
+        ? "You followed the copy at Gambir. Now it knows how you answer. A mouth in Pasar Baru is calling the infected to Sari’s ambulance."
+        : "The empty platform goes quiet. Across the tracks, a market shutter rattles with Sari’s breath. The infected turn toward her ambulance.";
+    },
     action:
       "Follow the marker to Pasar Baru and kill the Screamer. Fire a burst as it inhales to cut off the scream.",
   },
@@ -44,7 +49,7 @@ const storyStages = [
     chapter: "What Mimics Us",
     title: "Borrowed Voices",
     destination: "Depot 17, Kemayoran",
-    why: "The first recording of a mimic is on a dead server. A fuse from Depot 17 could bring it back online.",
+    why: "The Screamer died with your question in its mouth. Who needs the seventh vial? The city taped the first copy. A fuse from Depot 17 will power the archive.",
     action:
       "Enter Depot 17 in Kemayoran. Walk up to the box marked FUSE in the middle of the warehouse to take it.",
   },
@@ -53,7 +58,7 @@ const storyStages = [
     chapter: "What Mimics Us",
     title: "The First Recording",
     destination: "City Archives, Kota Tua",
-    why: "A recording of the first patient may reveal where the voice hunting Sari came from.",
+    why: "Sari needs the seventh dose herself. She’s been hiding a bite under her sleeve. Find out how the first patient learned to call people by name.",
     action:
       "Enter the City Archives and find the green screen in the center. Stay within 5 m of the server for 10 seconds to copy the recording. Gunfire interrupts the transfer.",
   },
@@ -62,7 +67,7 @@ const storyStages = [
     chapter: "What Mimics Us",
     title: "Behind the Bus",
     destination: "Glodok",
-    why: "The recording points to Monas, but the Butcher has cut off Sari’s ambulance in Glodok.",
+    why: "Every stolen voice leads back to a nest at Monas. Then you hear a bus scrape sideways across Glodok. The ambulance is pinned behind it.",
     action:
       "Reach the marker in Glodok and kill the Butcher. Get out of the red circle before its fists hit the pavement.",
   },
@@ -71,7 +76,7 @@ const storyStages = [
     chapter: "Two Knocks",
     title: "A Stranger on the Line",
     destination: "Harmoni",
-    why: "One last transmitter will let you guide Sari without giving away her position over the radio.",
+    why: "The ambulance is moving. Sari switches off her mic. Her first distress call starts again, word for word. Cut the copy before it gives away her route.",
     action:
       "Approach the transmitter. Cut the false channel at the striped panel, then take the live line back to the mast.",
   },
@@ -80,7 +85,7 @@ const storyStages = [
     chapter: "Two Knocks",
     title: "Raka’s Answer",
     destination: "93 FM Studio, Tanah Abang",
-    why: "The pilot has one flight left. Through the static you hear two knocks, the code you and Sari used during the flood.",
+    why: "One flight left. Seven doses could save everyone in the ambulance. The lab needs a living sample to make more. Two knocks come through the desk.",
     get action() {
       const dual = (state === "menu" ? checkpoint : g)?.field?.quests?.every((q) => q === 2);
       return dual
@@ -96,10 +101,10 @@ const storyStages = [
     get why() {
       const run = state === "menu" ? checkpoint : g;
       if (run?.field?.dual)
-        return "Sari is bringing the patients to Monas. Bayu has the sample. The Broodmother is blocking the flight path.";
+        return "Bayu’s fridge is cold. Mira’s culture can reach the lab, and Sari can use all seven doses. The Broodmother stands between you and the landing site.";
       return run?.convoy
-        ? "Your three knocks have guided the ambulance to Monas. The pilot won’t land while the Broodmother is alive."
-        : "The helicopter can’t take the serum to the lab until you clear the Broodmother from the flight path.";
+        ? "You knock three times. An engine turns over. Sari is coming to Monas, straight into the nest. The pilot won’t land until the Broodmother falls."
+        : "The pilot reads back your coordinates. The ambulance channel stays open. Clear the Broodmother from Monas so the serum can reach the lab.";
     },
     action:
       "Reach the marker at Monas and kill the Broodmother. When the red lane appears, dodge sideways and aim for the head.",
@@ -112,10 +117,10 @@ const storyStages = [
     get why() {
       const run = state === "menu" ? checkpoint : g;
       if (run?.field?.dual)
-        return "Ratih will draw the horde away so the patients and Mira’s sample can reach the helicopter.";
+        return "Ratih takes the other frequency to draw the horde away. Keep the north gate open for the ambulance and Mira’s sample.";
       return run?.convoy
-        ? "Sari needs time to get all six patients to the helicopter."
-        : "The pilot is hovering over the pickup zone, waiting to fly the serum to the lab.";
+        ? "Sari is steering with one good hand. Every turn takes her wide. Give the ambulance time to reach the helicopter."
+        : "In the rotor noise you can still hear the seventh vial tapping against the others. The pilot is waiting to take you to the lab.";
     },
     get action() {
       return (state === "menu" ? checkpoint : g)?.convoy
@@ -124,6 +129,44 @@ const storyStages = [
     },
   },
 ];
+
+// Short, unvoiced annotations in the completed-mission foldout. A continuation
+// can show this log before the world exists, so only consult the supplied save.
+function missionAfterword(index, run) {
+  const f = run?.field || {};
+  switch (index) {
+    case 0:
+      return f.answer
+        ? "I dented the pipe on the third hit. For a second I was twelve again, standing on the kitchen table."
+        : "I got the mast working. A woman on the next frequency was reading out house numbers in our old street.";
+    case 1:
+      return "Six names on the sheet. Seven red caps. I put the spare in my breast pocket.";
+    case 2:
+      return f.deceived
+        ? "I trusted my own three knocks. By the time I found Sari’s line, every face on the platform had turned."
+        : "Two taps got me through to Sari. The other receiver kept answering a question I hadn’t asked yet.";
+    case 3:
+      return "It had my voice right down to the whistle where I chipped my tooth. I used my tongue to check the gap.";
+    case 4:
+      return "I moved the seventh vial back with the others. Sari would hate getting special treatment.";
+    case 5:
+      return "The nurse on the tape used her daughter’s pet name once. Six hours later the whole ward was calling for that little girl.";
+    case 6:
+      return "The bus settled on its wheels. I heard one last coin spin on the floor until the engine caught.";
+    case 7:
+      return "I cut the wire. For the first time in an hour I could hear the rain hitting the tin roof above me.";
+    case 8:
+      return f.dual
+        ? "Three people answered roll call. I drew a line from the fridge to the lab and another from the ambulance to me."
+        : run?.convoy
+          ? "Three dents in the mic stand. Dad’s wrench still fits my hand exactly the way it did that night."
+          : "I sent the pilot our position. I took my hand off the wrench one finger at a time.";
+    case 9:
+      return "I watched the last mouth close. Then I felt two taps through the soles of my shoes.";
+    default:
+      return "";
+  }
+}
 
 // One actionable instruction at a time. The HUD supplies the destination and distance.
 function storyOrder() {

@@ -705,7 +705,7 @@
     var candidates=[0,1,2].filter(function(i){return i!==thief;});
     var donor=candidates.sort(function(a,b){return archive.taps[b]-archive.taps[a];})[0];
     if (archive.taps[candidates[0]]===archive.taps[candidates[1]]) donor=pickRandom(candidates);
-    var time=(state.nightmare?13:state.hardMode?18:25)-Math.round((window.Malam?.pressure||0)*3);
+    var time=(state.nightmare?13:state.hardMode?18:window.Malam?.easy?36:25)-Math.round((window.Malam?.pressure||0)*3);
     state.identity={list:list,thief:thief,donor:donor,checking:false,second:false,
       time:time,elapsed:0,warning:'', snapshots:state.passengers.map(function(p){
         return Object.assign({},p,{present:true,anomalyType:null});
@@ -724,7 +724,7 @@
     m.platform=true;
     m.checking=false;
     m.elapsed=0;
-    m.time=state.nightmare?11:state.hardMode?15:22;
+    m.time=state.nightmare?11:state.hardMode?15:window.Malam?.easy?32:22;
     m.blink=pickRandom([0,1,2].filter(function(i){return i!==m.thief;}));
     m.warning='';
     m.pulse=-1;
@@ -742,7 +742,7 @@
       voice:haunted?'Dari ujung gang buntu, peluit menjerit dua kali. ':
         h>=2?'Ada bekas sidik jarimu di daftar yang belum kau sentuh. ':''};
     m.elapsed=0;
-    m.time=(window.Malam?.cut?70:26)*(state.nightmare ? .62 : state.hardMode ? .8 : 1);
+    m.time=(window.Malam?.cut?70:26)*(state.nightmare ? .62 : state.hardMode ? .8 : window.Malam?.easy ? 1.4 : 1);
     m.last=-1;
     paintManifest();
   }
@@ -760,7 +760,7 @@
       identityCompare.hidden=false;
       identityCompare.textContent='Kunci jalur';
     } else {
-      story=y.voice+'“Nak, kakiku nyangkut. Tarik rem darurat, tapi nanti mereka naik.”';
+      story=y.voice+'“Nak, kaki saya kejepit. Tarik rem, mereka ikut naik. Kalau jalan terus, titip rantang ini ke anak saya.”';
       actions=['Rem • −8 tenang','Periksa rel','Jalan terus'];
     }
     document.getElementById('identity-story').textContent=story;
@@ -1021,7 +1021,7 @@
     var record = histories[state.carriage];
     state.reflectMode = false;
     state.reflectBlend = 0;
-    state.past = { record:record, step:0, time:state.nightmare ? 16 : state.hardMode ? 23 : 34,
+    state.past = { record:record, step:0, time:state.nightmare ? 16 : state.hardMode ? 23 : window.Malam?.easy ? 48 : 34,
       order:record.labels.map(function (_,i) { return i; }), misses:0 };
     var shift = Math.floor(Math.random()*3);
     state.past.order.push.apply(state.past.order,state.past.order.splice(0,shift));
@@ -1944,11 +1944,16 @@
 
     if (dom['gameover-kicker']) dom['gameover-kicker'].textContent = formatLocalClock() + ' WIB — GERBONG 0' + state.carriage;
     if (dom['gameover-title']) dom['gameover-title'].textContent = state.pendingDeathTitle || 'KAU TIDAK PERNAH TURUN';
-    if (dom['gameover-reason']) dom['gameover-reason'].textContent = state.pendingDeathReason;
+    if (dom['gameover-reason']) {
+      dom['gameover-reason'].textContent = state.pendingDeathReason;
+      if(state.journey.yus!==undefined)dom['gameover-reason'].textContent+=state.journey.yus
+        ? ' Pak Yus memukul kaca dari peron. Di dalam gerbong, kau ikut mengangkat peluit.'
+        : ' Sepanjang rel terdengar bunyi rantang beradu dengan bantalan besi.';
+    }
     if (dom['gameover-tip']) dom['gameover-tip'].textContent = state.pendingDeathTip;
     if (dom['gameover-summary']) {
       dom['gameover-summary'].textContent =
-        'gerbong 0' + state.carriage + ' • mode ' + (state.hardMode ? 'ekstrem' : 'normal') +
+        'gerbong 0' + state.carriage + ' • mode ' + (window.Malam?.easy ? 'mudah' : state.hardMode ? 'ekstrem' : 'normal') +
         ' • anomali ditandai: ' + state.anomaliesSpotted +
         ' • terowongan: ' + state.tunnelsSurvived +
         ' • total terjebak: ' + saveData.deaths + 'x';
@@ -2048,9 +2053,9 @@
         dom['victory-dispatch-body'].textContent = state.ticket.valid ? '“Ibu tunggu di pintu keluar. Kali ini kita pulang berempat.”' : '“Kamu sudah memulangkan kami. Sekarang cari karcis ibumu.”';
       }
       if (dom['victory-dispatch-body'] && state.journey.caught.length) {
-        dom['victory-dispatch-body'].textContent+=state.journey.yus ?
-          ' Pak Yus naik dengan kaki berlumur oli. “Peluit terakhir itu bukan saya yang meniup.”':
-          ' Di pos wesel, anak Pak Yus masih menunggu bapaknya pulang.';
+        if(state.journey.yus!==undefined)dom['victory-dispatch-body'].textContent+=state.journey.yus ?
+          ' Pak Yus membagi telur dadar dengan anaknya di peron. Dari dasar rantang tertutup, peluit panjang menyuruh kereta berangkat.':
+          ' Anak Pak Yus membuka rantang itu. “Lho, tadi Bapak sudah antar yang ini.” Di meja ada dua rantang dengan penyok yang sama.';
         if(state.ticket.correction)dom['victory-dispatch-body'].textContent+=' Salinan karbon dari '+state.ticket.correction+' kupulangkan ke loket. Petugasnya tak punya tangan.';
         if(state.journey.platform) dom['victory-dispatch-body'].textContent+=' Ibu melambaikan tangan dari peron '+state.journey.platform+'. Besoknya ada bekas lima jari di luar kaca kamarku.';
         dom['victory-dispatch-body'].textContent += ' Nama yang kembali ke daftar pagi itu — ' + state.journey.caught.join(', ') + '.';
@@ -2768,6 +2773,29 @@
     g.fillRect(68, 326, 7, 4);
     g.fillStyle = 'rgba(148, 36, 40, 0.55)';
     g.fillRect(70, 327, 3, 1);
+
+    // A porter's overnight bag, buckles and punched paper labels. The
+    // carriage number on the luggage reverses with the route display.
+    g.save();
+    g.translate(99,294);g.rotate(-.055);
+    g.fillStyle='#070a0c';g.beginPath();g.ellipse(0,4,30,6,0,0,6.29);g.fill();
+    g.strokeStyle='#6a4934';g.lineWidth=3;g.strokeRect(-7,-30,14,8);
+    g.fillStyle='#1b1410';g.fillRect(-24,-24,48,27);
+    g.fillStyle='#623d29';g.fillRect(-23,-23,44,23);
+    g.fillStyle='#271b18';g.fillRect(-23,-15,44,2);
+    g.fillStyle='#ad8051';g.fillRect(-21,-23,41,1);
+    for(var strap=-16;strap<17;strap+=31){
+      g.fillStyle='#36221b';g.fillRect(strap,-24,5,25);
+      g.strokeStyle='#b89664';g.lineWidth=1;g.strokeRect(strap,-17,5,6);
+      g.fillStyle='#b89664';g.fillRect(strap+2,-18,1,5);
+    }
+    g.rotate(.18+swayY*.015);
+    g.fillStyle=state.isCursedLed?'#bd6a59':'#c1b395';
+    g.fillRect(-8,-22,14,15);
+    g.fillStyle='#301d1b';g.fillRect(-3,-21,2,2);
+    g.font='bold 8px monospace';g.textAlign='center';
+    g.fillText(state.isCursedLed?'60':'06',-1,-10);
+    g.restore();
 
     // Anomaly: Wet barefoot footprints leading to haunted seat
     if (state.footprintSeatIndex >= 0) {
@@ -3603,7 +3631,16 @@
     g.beginPath();
     g.arc(70, 278, 22, 0, Math.PI * 2);
     g.stroke();
-    var needleAng = -Math.PI * 0.8 + state.trainSpeed * 1.45;
+    g.save();g.translate(70,278);g.rotate(Math.PI*.7);
+    for(var tick=0;tick<=20;tick++){
+      g.fillStyle=tick>16?'#d74935':'#c1c4ab';
+      g.fillRect(tick%5?18:15,-.6,tick%5?2:5,1.2);
+      g.rotate(.08*Math.PI);
+    }
+    g.restore();
+    g.save();g.textAlign='center';g.font='6px monospace';
+    g.fillStyle='#bbbea9';g.fillText('KM/J',70,291);g.restore();
+    var needleAng = Math.PI * (.7 + Math.min(1.6,state.trainSpeed));
     g.strokeStyle = '#ff5c64';
     g.beginPath();
     g.moveTo(70, 278);
@@ -3619,6 +3656,14 @@
     g.strokeRect(leverX - 14, 242, 28, 68);
 
     var handleY = 252 + pullFrac * 46;
+    // Notched quadrant and mechanical rack. The exposed teeth track the lever.
+    for(var tooth=0;tooth<=10;tooth++){
+      var ty=252+tooth*4.6;
+      g.fillStyle=ty<handleY?'#f2bf71':'#526465';
+      g.fillRect(leverX-12,ty,5,2);g.fillRect(leverX+7,ty,5,2);
+      g.fillStyle='#0b1113';g.fillRect(leverX+8,ty+1,4,1);
+    }
+    g.fillStyle='rgba(0,0,0,.65)';g.fillRect(leverX-18,handleY,38,9);
     g.strokeStyle = '#9aaea9';
     g.lineWidth = 4;
     g.beginPath();
@@ -3628,6 +3673,11 @@
 
     g.fillStyle = state.locoPhase === 'brake' ? '#ff2c34' : '#632024';
     g.fillRect(leverX - 19, handleY - 5, 38, 10);
+    g.fillStyle='#ff967275';g.fillRect(leverX-18,handleY-4,36,2);
+    g.fillStyle='#3b1216';g.fillRect(leverX-18,handleY+3,36,2);
+    for(var rib=-15;rib<=15;rib+=3)g.fillRect(leverX+rib,handleY-2,1,5);
+    g.fillStyle='#ceb99c';
+    g.fillRect(leverX-19,handleY-4,2,7);g.fillRect(leverX+17,handleY-4,2,7);
     if (state.locoPhase === 'brake') {
       emissiveBoxes.push({ x: leverX - 22, y: handleY - 8, w: 44, h: 16, boost: 0.85 });
     }

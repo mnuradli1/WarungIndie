@@ -68,6 +68,17 @@ function createSkin() {
       vec3 halfLight=normalize(normalize(vViewPosition)+vec3(.38,.75,.42));
       shade+=vec3(.33,.41,.48)*pow(max(0.,dot(normal,halfLight)),29.)*(.14+blood);
       shade*=.82+.22*smoothstep(-.5,.28,normal.y);
+      // Moisture collects in cuts, while the surrounding tissue stays matte.
+      float closeSkin=1.-smoothstep(2.,9.,length(vViewPosition));
+      if(vMapUv.x<.5 && closeSkin>.0){
+        float pores=texture2D(map,vMapUv*6.73).g;
+        float moisture=smoothstep(.025,.27,pores)*(.16+.84*blood);
+        vec3 facing=normalize(vViewPosition);
+        vec3 bounce=reflect(-facing,normal);
+        float sheen=pow(max(0.,dot(bounce,normalize(vec3(-.19,.62,.68)))),18.);
+        shade*=1.+closeSkin*((pores-.17)*.19-.08*blood);
+        shade+=closeSkin*moisture*(vec3(.48,.57,.56)*sheen+vec3(.13,.045,.019)*rim);
+      }
       outgoingLight=shade*vec3(.96,.926,.893);
       #include <opaque_fragment>
     `,

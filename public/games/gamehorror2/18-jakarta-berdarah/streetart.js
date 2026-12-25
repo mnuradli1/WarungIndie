@@ -63,9 +63,17 @@ function buildCards() {
         c.fill();
       }
     }
-    for (let k = 0; k < 16; k++) {
+    // Leave the foliage UVs intact for the wind shader. Pack the two lower
+    // rows more tightly to fit four new surfaces in the existing 1K texture.
+    let weatherSeed = 2179;
+    const wear = () => (weatherSeed = (Math.imul(weatherSeed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    for (let k = 0; k < 20; k++) {
+      const row = Math.floor(k / 4),
+        cellH = row < 2 ? 256 : 512 / 3,
+        offset = row < 2 ? row * 256 : 512 + (row - 2) * cellH;
       c.save();
-      c.translate((k % 4) * 256, Math.floor(k / 4) * 256);
+      c.translate((k % 4) * 256, offset);
+      c.scale(1, cellH / 256);
       c.beginPath();
       c.rect(3, 3, 250, 250);
       c.clip();
@@ -365,6 +373,104 @@ function buildCards() {
           8,
         );
       }
+      if (k === 16) {
+        // Grit flung up behind wheels, primer showing through a shallow scrape.
+        for (let i = 0; i < 1450; i++) {
+          const x = wear() * 256;
+          const y = 240 - Math.pow(wear(), 3) * (70 + x * 0.59);
+          c.fillStyle = ["#221e1b", "#52463a", "#443934", "#6d5b49"][i % 4];
+          c.fillRect(x, y, 0.9 + wear() * 3, 1 + wear() * 12);
+        }
+        for (let n = 0; n < 8; n++) {
+          const v = 94 + wear() * 17;
+          path([[44 + wear() * 32, v + 13], [108, v], [168 + wear() * 51, v - 28]],
+            n % 2 ? "#332d29" : "#9c9383", wear() * 2);
+        }
+      }
+      if (k === 17) {
+        // Shirts, trousers and a batik cloth stay pinned to the sagging line.
+        path([[0, 7], [64, 19], [128, 23], [192, 19], [256, 7]], "#2b2b29", 4);
+        for (const [x, y, color, type] of [[36,14,"#adaca2",0],[92,19,"#8d4930",1],
+          [147,21,"#20374a",2],[209,15,"#37776e",0]]) {
+          c.save();
+          c.translate(x, y);
+          c.rotate((128 - x) * 0.001);
+          if (!type) {
+            path([[-26, 0], [-8, 3], [0, 13], [9, 3], [26, 0], [34, 60], [23, 74],
+              [19, 53], [20, 153], [-19, 147], [-19, 59], [-24, 76], [-33, 68]], color);
+          } else if (type === 1) {
+            c.fillStyle = color;
+            c.fillRect(-19, 0, 38, 174);
+            for (let i = 0; i < 7; i++) for (let dx of [-10, 9])
+              path([[dx, 3+24*i], [dx+8, 14+24*i], [dx, 24+24*i], [dx-8, 14+24*i]], "#c49353");
+          } else path([[-19,0], [19,0], [23,212], [6,214], [0,71], [-6,216], [-22,212]], color);
+          for (let dx of [-17, 15]) {
+            c.fillStyle = "#bf9461";
+            c.fillRect(dx, -6, 3, 19);
+            path([[dx, 14], [dx-4, 94], [dx+1, 140]], "#11182051");
+          }
+          c.restore();
+        }
+      }
+      if (k === 18) {
+        for (let i = 0; i < 6; i++) {
+          c.fillStyle = ["#171b1c", "#727577", "#242c2f", "#535b5e", "#121b1e", "#3b4448"][i];
+          c.beginPath();
+          c.arc(128, 128, [124, 117, 114, 103, 99, 96][i], 0, 2 * PI);
+          c.fill();
+        }
+        c.save();
+        c.clip();
+        for (let j = 0; j < 15; j++) for (let i = 0; i < 12; i++) {
+          const x = i * 19 + 12, y = j * 14 + 28;
+          path([[x-6,y+4],[x,y-2],[x+6,y+4]], "#172324", 6);
+          path([[x-6,y],[x,y-5],[x+6,y]], "#687270", 2);
+        }
+        c.fillStyle = "#253033";
+        c.fillRect(31, 104, 194, 46);
+        words("JKT   •   1987", 137, 29, "#99a09a");
+        c.restore();
+        for (let j = 0; j < 680; j++) {
+          const a = wear() * PI * 2, radius = 120 * wear();
+          c.fillStyle = j % 3 ? "#1d211e81" : "#8157427e";
+          c.fillRect(128 + radius * Math.cos(a), 128 + radius * Math.sin(a), 3, 4);
+        }
+      }
+      if (k === 19) {
+        // A handbill from before the evacuation. No modern devices still work.
+        c.fillStyle = "#d0c3a2";
+        c.fillRect(0, 0, 256, 256);
+        c.fillStyle = "#712925";
+        c.fillRect(7, 8, 242, 44);
+        words("MISSING", 44, 41, "#f5eacd");
+        c.fillStyle = "#8b877b";
+        c.fillRect(17, 61, 94, 101);
+        const oval = (x,y,w,h,color) => {
+          c.fillStyle = color;
+          c.beginPath();
+          c.ellipse(x,y,w,h,0,0,PI*2);
+          c.fill();
+        };
+        oval(63, 111, 31, 43, "#252320");
+        oval(61, 105, 21, 26, "#bab09a");
+        path([[32,102],[56,71],[82,72],[90,104],[58,87]], "#252320");
+        for (let x of [51,69]) oval(x, 104, 5, 2, "#322f2b");
+        path([[54,117],[61,118],[68,116]], "#4f4238", 2);
+        path([[26,162],[33,139],[60,130],[94,138],[101,162]], "#333c3b");
+        c.fillStyle = "#272c28";
+        c.font = "bold 30px Arial";
+        c.fillText("AYU, 28", 179, 92, 117);
+        c.font = "bold 19px Arial";
+        c.fillText("LAST SEEN", 179, 120, 115);
+        c.fillText("AT GAMBIR", 179, 144, 116);
+        words("Ayu, I still wait for you", 192, 22, "#312a25");
+        words("at the night train.", 218, 21, "#312a25");
+        for (let i = 0; i < 32; i++) c.clearRect(wear() * 256, 249 - wear() * 20, 15, 32);
+        for (let i = 0; i < 450; i++) {
+          c.fillStyle = "#4531264f";
+          c.fillRect(wear() * 256, wear() * 256, 3, 6);
+        }
+      }
       c.restore();
       const geo = new T.PlaneGeometry(1, 1, 1, k === 0 ? 5 : 1),
         uv = geo.attributes.uv;
@@ -380,11 +486,15 @@ function buildCards() {
         uv.setXY(
           i,
           ((k % 4) + 0.012 + 0.976 * uv.getX(i)) / 4,
-          (3 - Math.floor(k / 4) + 0.012 + 0.976 * uv.getY(i)) / 4,
+          1 - (offset + cellH * (0.988 - 0.976 * uv.getY(i))) / size,
         );
       cards.push(geo);
     }
   });
+  // Crop out the wipers for side glass.
+  const sideGlass = cards[11].clone(), uv = sideGlass.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setY(i, 0.5 - (0.5 - uv.getY(i)) * 0.51);
+  cards.push(sideGlass);
   streetMat = new T.MeshLambertMaterial({ map, side: T.DoubleSide, alphaTest: 0.38 });
 }
 function groundArt(p, id, x, y, z, w, d, angle) {
@@ -411,6 +521,13 @@ function curbDetails(root, x, z, id) {
     const p = group(root, x, 0, z);
     p.rotation.y = (i * PI) / 2;
     const s = (id + i) % 2 ? 1 : -1;
+    if (i === (x > 0 ? 3 : 1)) {
+      const lane = (id * 7) % 13 - 6;
+      groundArt(p, 18, lane, 0.017, 17.51, 1.04, 1.04, 0.29 * id);
+      if (id % 6 === 3 || (x === 20 && z === 140)) {
+        card(p, 19, -s * 3.12, 1.64, 12.316, 0.61, 0.83).rotation.z = 0.067;
+      }
+    }
     if ((id + i) % 3 !== 0) {
       card(p, (id + i) % 4 ? 4 : 5, s * 5.9, 1.98, 12.31, 1.37, 1.61).rotation.z = s * 0.09;
       if ((id + i) % 4 !== 1) card(p, 6, s * 5.05, 1.19, 12.34, 2.05, 1.58);
@@ -436,5 +553,35 @@ function curbDetails(root, x, z, id) {
       for (let i = 0; i < 3; i++) card(p, 3, a * 1.45, 5.7 + grain(), a * 0.79, 5.44, 3.7, (i * PI) / 3);
     }
     card(p, 3, 0, 7.4, 0, 5.72, 3.61, 1.1);
+  }
+}
+
+// Distinct lived-in upper floors along the street. Everything is merged into
+// the existing block. No balconies above open roofs or across ladder paths.
+function boardingHouse(root, x, z, h) {
+  const id = lot(x, z);
+  if (h > 30 && Math.abs(x) > 20) return;
+  const corner = group(root, x, 0, z);
+  corner.rotation.y = x > 0 ? -PI / 2 : PI / 2;
+  const side = x > 0 ? -1 : 1;
+  const q = group(corner, side * (4.6 + (id % 4)), 6.78, 12.59);
+  const shade = [0x764942, 0x335959, 0x665645, 0x315067][id % 4];
+  box(q, 0x5d635f, 0, 0, 0, 6.54, 0.18, 1.28);
+  box(q, 0x252e2e, 0, 0.45, 0.61, 6.46, 0.71, 0.065);
+  box(q, 0x777d77, 0, 0.96, 0.625, 6.52, 0.058, 0.079);
+  for (let k = -2; k <= 2; k++) {
+    box(q, 0x343939, k * 1.6, 0.49, 0.64, 0.054, 0.986, 0.081);
+  }
+  for (const s of [-1, 1]) {
+    box(q, 0x413d39, s * 3.18, 1.23, 0.24, 0.055, 2.52, 0.053);
+    box(q, 0x303637, s * 3.17, 0.54, 0, 0.06, 0.91, 1.21);
+  }
+  box(q, shade, 0, 2.52, 0.19, 6.74, 0.066, 1.91).rotation.x = 0.193;
+  box(q, shade, 0, 2.22, 1.131, 6.76, 0.24, 0.065);
+  if (id % 3 !== 1 || Math.abs(x) === 20) {
+    card(q, 17, 0, 1.47, 0.252, 6.36, 1.42);
+  } else {
+    box(q, 0x606666, -1.48, 0.98, 0.028, 1.4, 0.99, 0.82);
+    card(q, 15, -1.48, 0.98, 0.445, 1.29, 0.88);
   }
 }

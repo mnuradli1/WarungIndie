@@ -131,6 +131,7 @@ function evidence(p, k, x, y, z, w, h, angle = 0, floor = false) {
   return m;
 }
 function failedTransfer(p) {
+  triageChair(p, 4.67,0,1.14,-.84);
   // Slack service lines anchored to the concrete viaduct, well above the route.
   for (let s of [-1, 1]) {
     const x = 3.33 * s;
@@ -158,6 +159,7 @@ function failedTransfer(p) {
   }
 }
 function isolationDressing(p) {
+  triageChair(p, -2.87,.167,3.83,.73);
   for (const s of [-1, 1]) {
     const x = 3.88 * s;
     box(p, 0x687a78, x, 1.95, 0.369, 0.6, 0.892, 0.055);
@@ -188,6 +190,32 @@ function isolationDressing(p) {
   }
 }
 function streetEvidence(p) {
+  triageChair(p, -2.72,0,137.63,-.69,true);
+  const ambulance = group(p, -4.67, 0, 135.39);
+  ambulance.rotation.y = 0.17;
+  card(ambulance, 16, 1.104, 0.829, -0.1, 2.65, 0.91, PI / 2);
+  card(ambulance, 16, 0.19, 0.516, 2.956, 1.72, 0.257);
+  // Tow hooks, a bent number plate bracket, and a form under the wiper.
+  for (const s of [-1, 1]) {
+    box(ambulance, 0x24292e, s * 0.48, 0.376, 2.844, 0.147, 0.126, 0.082);
+    box(ambulance, 0x9e6f48, s * 0.48, 0.302, 2.858, 0.098, 0.048, 0.124);
+    box(ambulance, 0x202326, s * 0.245, 0.624, 2.953, 0.051, 0.028, 0.025);
+  }
+  const windscreen = group(ambulance, 0, 1.83, 2.206);
+  windscreen.rotation.x = -0.637;
+  card(windscreen, 19, 0.645, -0.218, 0.023, 0.236, 0.34).rotation.z = -0.347;
+  groundArt(p, 18, -0.893, 0.019, 137.882, 1.113, 1.113, -0.261);
+  // A courier's cracked half helmet and torn strap, abandoned in the gutter.
+  const helmet = group(p, 2.37, 0.148, 137.636);
+  helmet.rotation.set(0.48, 0.73, -1.42);
+  mesh(helmet, new T.SphereGeometry(0.167, 11, 6, 0, PI * 2, 0, 1.943), 0x44876c, 0, 0, 0);
+  mesh(helmet, new T.SphereGeometry(0.157, 11, 5, 0, PI * 2, 0, 1.945).scale(1, 1, -1),
+    0x192127, 0, -0.015, 0);
+  box(helmet, 0x1d262a, 0, 0.052, 0.146, 0.237, 0.022, 0.173).rotation.x = 0.21;
+  box(helmet, 0xd6c899, 0, 0.051, -0.155, 0.081, 0.023, 0.012).rotation.x = -0.32;
+  box(p, 0x181c1d, 2.16, 0.036, 137.692, 0.224, 0.014, 0.036).rotation.y = 0.37;
+  box(p, 0x9c382b, 2.046, 0.041, 137.736, 0.043, 0.02, 0.056).rotation.y = 0.37;
+  flat(p, shadow, 2.366, 0.018, 137.636, 0.665, 0.58);
   for (let s of [-1, 1]) {
     evidence(p, 1, 2.96 * s, 0.045, 136.14 + s * 2.2, 3.1, 3.45, s * 1.21, true);
     evidence(p, 2, s * 1.72, 0.04, 138.1, 3.95, 4.31, s * 0.98, true);
@@ -216,3 +244,48 @@ function streetEvidence(p) {
   evidence(p, 5, -3.113, 0.767, 131.82, 2.84, 0.104).rotation.z = -0.099;
   evidence(p, 0, -1, 0.049, 134.86, 1.87, 4.6, 0.74, true);
 }
+
+// Abandoned evacuation kit. Use the existing city batches so each piece shares light and culling.
+function triageChair(root,x,y,z,angle,fallen=false) {
+  const base=group(root,x,y,z);
+  base.rotation.y=angle;
+  const seat=group(base);
+  if(fallen){seat.rotation.z=-PI/2;seat.position.set(-.48,.354,0);}
+  const tube=0x89928e,canvas=0x213c3e,rubber=0x191e22;
+  const tyre=new T.TorusGeometry(.293,.026,4,mobile?14:22);
+  box(seat,canvas,0,.485,0,.49,.053,.475);
+  box(seat,canvas,0,.721,-.22,.474,.379,.042).rotation.x=-.09;
+  box(seat,0x9c9881,0,.747,-.19,.37,.062,.014);
+  box(seat,0x8b2920,0,.747,-.181,.059,.172,.011);
+  box(seat,0x8b2920,0,.747,-.18,.161,.058,.011);
+  for(const side of [-1,1]){
+    const x=.248*side;
+    box(seat,tube,x,.61,-.227,.027,.744,.027).rotation.x=-.072;
+    box(seat,rubber,x,.974,-.319,.036,.036,.159);
+    box(seat,tube,x,.44,0,.037,.032,.552);
+    box(seat,tube,x,.426,.215,.022,.479,.031);
+    box(seat,tube,x,.282,.017,.024,.027,.518);
+    box(seat,rubber,x,.673,.012,.049,.049,.43);
+    box(seat,tube,x,.208,.316,.025,.317,.025).rotation.x=-.65;
+    box(seat,rubber,x*.68,.085,.443,.169,.025,.195);
+    mesh(seat,tyre,rubber,.316*side,.321,-.135).rotation.y=PI/2;
+    cyl(seat,tube,x,.32,-.135,.086,.16,.086).rotation.z=PI/2;
+    for(let k=0;k<7;k++)
+      box(seat,tube,.316*side,.321,-.135,.008,.571,.007).rotation.x=k*PI/7;
+    cyl(seat,rubber,x,.083,.166,.156,.056,.156).rotation.z=PI/2;
+    box(seat,tube,x,.166,.166,.034,.188,.022);
+    box(seat,tube,0,.332,side*.16,.561,.023,.024).rotation.z=side*.46;
+  }
+  const bottle=group(base,.59,.102,.374);
+  bottle.rotation.set(.3,.21,PI/2);
+  cyl(bottle,0x3d6b66,0,0,0,.181,.679,.181);
+  cyl(bottle,0xd4cfbe,0,.238,0,.185,.118,.185);
+  cyl(bottle,0x172e30,0,-.334,0,.198,.036,.198);
+  cyl(bottle,0x926b3e,0,.393,0,.045,.118,.045);
+  cyl(bottle,0x808988,0,.422,0,.106,.021,.106);
+  const line=new T.CatmullRomCurve3([new V(.17,.158,.367),new V(.18,.045,.55),new V(.38,.049,.91),new V(.26,.045,1.19),new V(-.26,.047,.86)]);
+  mesh(base,new T.TubeGeometry(line,14,.009,4,false),0x6f8d83,0,0,0);
+  flat(base,shadow,0,.028,.015,2.17,1.73);
+  evidence(base,7,-.17,.039,.775,.57,.84,-.38,true);
+}
+

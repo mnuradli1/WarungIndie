@@ -1,4 +1,4 @@
-# Jakarta Bleeds · 9.0.1
+# Jakarta Bleeds · 11.0.0
 
 Jakarta, 02:17. Raka hears his sister on the radio. Sari is trapped in an ambulance with six patients. Someone on the same frequency knows exactly how she sounds.
 
@@ -8,10 +8,33 @@ Open either HTML file in a browser with WebGL and Web Audio. Both files are self
 
 | Edition | Size | Audio |
 | --- | ---: | --- |
-| [Full](portable/Jakarta-Berdarah.html) | 10.41 MB | Full dialogue, combat callouts and extra environmental effects |
-| [Lite](portable/Jakarta-Berdarah-Ringan.html) | 7.06 MB | All 136 story, exploration and character recordings, compressed for mobile |
+| [Full](portable/Jakarta-Berdarah.html) | 10.51 MB | Full dialogue, combat callouts and extra environmental effects |
+| [Lite](portable/Jakarta-Berdarah-Ringan.html) | 7.17 MB | All 136 story, exploration and character recordings, compressed for mobile |
 
 Both editions include the same map, missions, rescues, alternate modes and endings. Lite drops 13 short combat callouts and 29 additional environment and interaction sounds. The core effects remain available. The English interface retains local names and the Jakarta time zone. Headphones help with positioning enemies. Settings include dialogue volume, aim assist, reduced motion and jump scares.
+
+## What's new in 11.0.0
+
+- Tune the receiver on the [title screen](docs/title-v11.jpg). Try 93, 98 and 103 FM. Use the arrows on the dial or press the left and right keys while the receiver has focus. The three transmissions reuse English recordings from the game.
+- Set **Easy**, **Normal** or **Hard** in the [first briefing](docs/briefing-v11.jpg). Normal is the default. Your story checkpoint keeps its own setting. Easy provides at least three medkits and longer attack warnings. Hard leaves less time to dodge and reduces resupply. Story walkers remain slow at all three levels. Nightmare still has its own rules.
+- Read Raka’s pulse in the [lower left](docs/street-v11.jpg). The trace speeds up as he tires or takes damage. The upper strip shows health, the bolt marks stamina and the sound bars show noise. The number beside the cross counts medkits. The heading under the map follows your view.
+- Open [Raka’s kit](docs/weapons-v11.jpg) with **B** or tap the [weapon readout](docs/mobile-v11.jpg). The notches show rounds in the current magazine or stamina when holding a blade.
+- Follow **The Fourth Tin** in Leads. Search three family shops, then visit the radio in Safe Camp 04. Read the lids before deciding how to answer.
+- Look for the red dispatch printers beside the glass doors. Eight types of business received different pieces of the night bus 604 log. Review the recovered slips in Radio Log. Each trade can give the flashlight one partial charge.
+- Check the ambulance windshield, boarding house balconies, [isolation ward](docs/clinic-v11.jpg), street carts and shop counters. Listen for roof drafts, nearby gutter spray, indoor relay clicks and spent brass hitting the street.
+
+[Compare v10 and v11 offline](docs/visual-review-v11.html) with the same cameras at two screen sizes. Review files are separate from both games.
+
+## What's new in 10.0.0
+
+- From the [title screen](docs/title-v10.jpg), select **Listen** at 93.0 FM to hear [Sari’s warning](docs/radio-v10.jpg). The signal trace follows the recording. The title lettering is drawn in code over the existing Jakarta artwork.
+- Flip the [mission map](docs/briefing-v10.jpg) to read [Raka’s notes](docs/notes-v10.jpg). Each of the 11 missions has a journal entry. The late entries reflect the route you took.
+- To explore by street signs and minimap, enable **Hide road arrows and floating markers** in Settings. The mission objective stays visible.
+- Watch the reflections on the [wet street](docs/street-v10.jpg) and the light on your weapon as you leave the ambulance. Look for abandoned medical equipment along the way and rain on [nearby infected](docs/attack-v10.jpg).
+
+## What's new in 9.0.2
+
+- Tapping twice on the right no longer flips your view. Swipe to look, or drag Fire to aim while shooting. When you use both, the separate look finger controls the camera. Press X on a keyboard for a deliberate 180° turn.
 
 ## What's new in 9.0.1
 
@@ -79,6 +102,6 @@ node voice/script.cjs
 node pack.cjs
 ```
 
-The first command updates the main cue list. The second validates English keys against [the master script](voice/script.json). The packer builds both editions from the included bank and refreshes content hashes for the CSS and script URLs in index.html. Run it before publishing the source directory to a portal. Publish the updated index alongside the matching scripts, including cast.js, evidence.js, resolve.js and feedback.js. The portal must revalidate HTML and respect URL query parameters for cache invalidation to work. It caches compressed audio outside the game. No service account or network access is needed. The optional `voice/eleven.cjs` importer is only for rebuilding the full bank from the original private recording directory.
+The first command updates the main cue list. The second validates English keys against [the master script](voice/script.json). The packer builds both editions from the included bank and refreshes content hashes for the CSS and script URLs in index.html. Run it before publishing the source directory to a portal. Publish the updated index alongside the matching scripts, including instrument.js, broadcast.js, cast.js, evidence.js, resolve.js and feedback.js. The portal must revalidate HTML and respect URL query parameters for cache invalidation to work. It caches compressed audio outside the game. No service account or network access is needed. The optional `voice/eleven.cjs` importer is only for rebuilding the full bank from the original private recording directory.
 
 See the [original concept review](REVIEW.md) and [test notes](PLAYTEST.md). Earlier development records are preserved under `docs/history` and excluded from both game files.

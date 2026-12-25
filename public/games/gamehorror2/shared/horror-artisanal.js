@@ -383,9 +383,11 @@
     }
     var effAmbient = ambient * (1.0 - blind * 0.72);
     var effBeam = beamPower * (1.0 - blind * 0.65);
-    // At 30 Hz shade small spans with one light sample. Keep every source
-    // pixel, so small print, wires and item highlights retain their outlines.
-    var economy=global.Malam?.fps===30 && mode!=='nvg' && chromaShift<2;
+    // Share light samples before dropping frames. Keep source pixels intact
+    // for thin wires and lettering. Restore full sampling after a quick run.
+    var adaptive=global.Malam?.adaptive;
+    var passStart=adaptive ? performance.now() : 0;
+    var economy=(global.Malam?.fps===30 || (adaptive && tables.coarseLight)) && mode!=='nvg' && chromaShift<2;
     var halfPass=economy && global.Malam?.lowResolution && !eyeClosePx;
     var warm=mode==='candle',crt=mode==='crt';
 
@@ -503,6 +505,12 @@
     }
 
     dstCtx.putImageData(outImg, 0, 0);
+    if(adaptive){
+      var cost=performance.now()-passStart;
+      tables.load=clamp((tables.load||0)+(cost>13?2:cost<8?-1:0),0,16);
+      if(tables.load>=8)tables.coarseLight=true;
+      if(!tables.load)tables.coarseLight=false;
+    }
   }
 
   // --------------------------------------------------------------------------

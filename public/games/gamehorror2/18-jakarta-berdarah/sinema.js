@@ -284,7 +284,25 @@ function setupSinema(sun) {
     float lightPath=abs(dot(p-vec2(4.65,130.0),normalize(vec2(-eye.z,eye.x)+.00001))+.68*(spray.g-.5));
     float pathfall=1.-smoothstep(.05,13.,length(p-vec2(4.65,130.)));
     vec3 amber=vec3(.46,.174,.047)*pathfall*pathfall/(.31+lightPath*lightPath);
-    outgoingLight=(asphalt+water*(.93+.77*dirt)+(siren+amber)*gloss*spray.b)*(.24+.76*pools.r);
+    // Vertical streaks in rainwater under the amber lamp grid. The pool mask
+    // prevents a reflected light from appearing under a wall or on dry asphalt.
+    float glimmer=smoothstep(.45,.69,spray.b+film.g*.15);
+    vec3 streetGlow=vec3(.21,.115,.047)*pools.g+vec3(.28,.027,.004)*pools.b;
+    float nearRoad=1.-smoothstep(4.,19.,length(cameraPosition.xz-p));
+    float ripple=0.;
+    if(nearRoad>.0 && puddle>.05){
+      vec2 grid=p*2.85;
+      vec2 id=floor(grid);
+      float phase=fract(dot(id,vec2(.43731,.711594))+.27*dot(mod(id,7.),id));
+      float age=fract(uStorm.x*1.38+phase);
+      vec2 center=.26+.48*fract(vec2(phase,phase*13.1)*vec2(4.3,2.1));
+      float ring=abs(length(fract(grid)-center)-age*.36);
+      ripple=(1.-smoothstep(.004,.024,ring))*age*(1.-age)*nearRoad*puddle*step(.61,phase);
+    }
+    water+=streetGlow*gloss*glimmer*(.25+grazing);
+    water+=ripple*(vec3(.18,.26,.31)+streetGlow);
+    water*=.76+spray.g*.49;
+    outgoingLight=(asphalt+water*(.93+.77*dirt)+(siren+amber)*gloss*spray.b)*(.19+.81*pools.r);
   `,
     {
       uShade: { value: cityShade() },

@@ -6,6 +6,7 @@ function guidedPen(remaining) {
   return next;
 }
 function guideAction(goal, label) {
+  if (run.pin==="counterfoil" && !bossActive()) return counterfoil17.action();
   const q = run.route,
     use = mobile ? "USE" : "E";
   if (run.pin === "silver" && !bossActive()) return "Face the mirror";

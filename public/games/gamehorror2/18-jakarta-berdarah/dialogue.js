@@ -178,7 +178,7 @@ function saveRadio() {
 }
 function showRadio(s, t, offset = 0) {
   if (!offset) play("radiofx", 0.32, 0.93 + rnd() * 0.13);
-  $("radio").textContent = s;
+  setText("radio", s);
   const id = voiceId(s);
   g.radio = t;
   if (!soundBank[id] || !opt.speech || !opt.sound) return;

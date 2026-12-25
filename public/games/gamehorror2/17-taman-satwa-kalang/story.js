@@ -13,6 +13,7 @@ function effect(a) {
   play(a);
 }
 const badges = {
+  counterfoil: ["Off the Clock", "Settle the keeper's fare in Story mode"],
   vanish: ["Cold Trail", "Break sight and stay quiet until the hunter loses you"],
   livewire: ["Live Wire", "Lure a hunter across an armed UV tripline"],
   first: ["Chain Breaker", "Isolate one habitat"],
@@ -109,6 +110,7 @@ function closest(list) {
 }
 function objective() {
   if (!bossActive()) {
+    if(run.pin==="counterfoil" && counterfoil17.goal()) return counterfoil17.goal();
     if(run.pin==="scan17" && !run.imprint?.verdict)return [surgery,evidence?"Examine plates":"Clinic archive"];
     if(run.pin==="trials" && trialGoal())return trialGoal();
   }
@@ -323,6 +325,9 @@ function photograph() {
     livingFrame(clock, true);
     instinctsFrame(clock, true);
   }
+  propFinish17.frame();
+  habitatLife17.frame(clock, false);
+  gateworks17.frame(clock,mode==="film");
   cinema17.draw();
   c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
   let digit = run.freq[run.photos.size];
@@ -401,7 +406,7 @@ function missionMap(c, floor) {
     "</b><br>" +
     action +
     "<br>" +
-    ("▲ You · ○ Goal · ■ Terminal · + Crate<br>Blue locker · Gold tape · Green safe");
+    ("▲ You · ○ Goal · ■ Terminal · + Crate<br>Blue locker · Gold tape · Green safe · \u03df UV line");
   const buttons = $("card").querySelectorAll("button");
   const target = buttons[current.floor + 1];
   target.textContent = "◎ " + target.textContent;
@@ -515,6 +520,8 @@ function journal(tab = 0, homeOnly = false) {
         steps.length +
         " ›</button>";
     }
+    if (story)
+      html += '<button id="focusCounterfoil" class="cassette" style="display:inline-block">TORN TICKETS</button>';
     if (bossActive())
       html +=
         "<p>" +
@@ -721,6 +728,8 @@ function journal(tab = 0, homeOnly = false) {
   if (focus) focus.onclick = () => atlas(missionFloor(objective()[0]));
   const chapter = $("focusChapter");
   if (chapter) chapter.onclick = campaignJournal;
+  const tickets = $("focusCounterfoil");
+  if (tickets) tickets.onclick = () => counterfoil17.journal(() => journal());
   document.querySelectorAll("button.line").forEach(
     (el, i) =>
       (el.onclick = () => {
@@ -1008,6 +1017,7 @@ let doubles = [];
 function makeDoubles() { return depotCast(); }
 function beginFilm(id) {
   memory17.render(true);
+  counterfoil17.frame(0,true);
   keeperEffects(clock, true);
   tanksFrame(0, true);
   wildlifeFrame(0, true);
@@ -1101,7 +1111,7 @@ function skipFilm() {
       Math.floor(time % 60) +
       "s</p>",
     [
-      ["PLAY AGAIN", () => newShift(fieldMode)],
+      ["PLAY AGAIN", () => newShift(fieldMode,run.difficulty)],
       ["ACHIEVEMENTS", () => journal(2, true)],
       ["MAIN MENU", home],
     ],
@@ -1188,6 +1198,9 @@ function filmTick(dt) {
   openingFrame(clock);
   imprintFilm(name);
   verge17();
+  propFinish17.frame();
+  habitatLife17.frame(clock, false);
+  gateworks17.frame(clock,true);
   cinema17.draw();
 }
 

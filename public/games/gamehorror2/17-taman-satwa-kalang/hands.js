@@ -19,7 +19,9 @@ const fieldHands = (() => {
     inspect = 0,
     pressAt = -5,
     wall = 0,
-    lastPose = 0;
+    lastPose = 0,
+    lastYaw = 0,
+    turnLag = 0;
   // Small caps occupy only a few pixels. Share a compact indexed surface.
   const capGeo = new T.SphereGeometry(1, 12, 8);
   function mass(parent, m, x, y, z, a, b, c, roll = 0) {
@@ -345,53 +347,472 @@ const fieldHands = (() => {
       [0.0001, 0.00036, 0.0001],
     );
   }
-  const face = texture(128, 128, (c) => {
-    c.fillStyle = "#0b201f";
+  // The UV-17 and compass share a strip of weathered metal. Horizontal
+  // coordinates follow the barrel in millimetres, the seam runs underneath.
+  const finish = texture(512, 512, (c) => {
+    let state = 17;
+    const rng = () =>
+      (state = (Math.imul(1664525, state) + 1013904223) >>> 0) / 4294967296;
+    c.scale(2, 2);
+    c.translate(132, 0);
+    function band(a, b, col) {
+      c.fillStyle = col;
+      c.fillRect(a, 0, b - a, 256);
+    }
+    band(-132, 124, "#424e51");
+    band(-123, -119, "#bfa76d");
+    band(-118, -113, "#191d21");
+    band(-111, -66, "#b77825");
+    band(-110, -68, "#d49939");
+    band(-108, -106, "#422b1b");
+    band(-70, -69, "#472f22");
+    c.fillStyle = "#181d1c";
+    c.textAlign = "center";
+    c.font = "900 18px Arial";
+    c.fillText("UV-17", -88, 169, 35);
+    c.font = "bold 5px monospace";
+    c.fillText("KALANG  /  365 nm", -88, 177, 35);
+    for (let i = 0; i < 6; i++) {
+      c.beginPath();
+      c.moveTo(-108 + 7 * i, 141);
+      c.lineTo(-104 + 7 * i, 141);
+      c.lineTo(-100 + 7 * i, 149);
+      c.lineTo(-104 + 7 * i, 149);
+      c.fill();
+    }
+    band(-66, -63, "#1a2123");
+    band(-62, -60, "#bcaf8c");
+    for (let i = 0; i < 3; i++) {
+      const z = -59 + 7 * i;
+      band(z, z + 3, "#12191a");
+      band(z + 3, z + 4, "#83908c");
+    }
+    band(-37, -31, "#1b2223");
+    band(-31, -29, "#c39b5e");
+    band(-26, 75, "#232c2d");
+    // Diamond-cut rubber sleeve, polished edges and a recessed cell window.
+    c.lineWidth = 0.65;
+    for (let d of [-1, 1]) {
+      c.strokeStyle = d > 0 ? "#465150" : "#141819";
+      c.beginPath();
+      for (let y = -256; y < 512; y += 8) {
+        c.moveTo(-26, y);
+        c.lineTo(75, y + d * 180);
+      }
+      c.stroke();
+    }
+    c.fillStyle = "#080e10";
+    c.fillRect(-26, 149, 22, 21);
+    band(75, 76, "#80725b");
+    band(77, 85, "#141c1d");
+    band(86, 89, "#c39859");
+    band(90, 100, "#20282b");
+    for (let i = 0; i < 48; i++) {
+      c.fillStyle = "#060f13";
+      c.fillRect(91, (256 * i) / 48, 8, 2);
+    }
+    band(101, 104, "#988e77");
+    // Spare swatches for the brass case and brushed steel surround.
+    band(110, 117, "#b48b50");
+    band(117, 124, "#919b98");
+    for (let i = 0; i < 5700; i++) {
+      const x = rng() * 256 - 132,
+        y = rng() * 256;
+      c.fillStyle = rng() > 0.48 ? "#fff3c54c" : "#0c111584";
+      c.fillRect(x, y, 0.28 + rng() * 0.84, rng() ** 4 * 3 + 0.32);
+    }
+    for (let i = 0; i < 190; i++) {
+      const x = rng() * 239 - 132,
+        y = rng() * 256;
+      c.strokeStyle = rng() < 0.6 ? "#141919a6" : "#f2e3c778";
+      c.lineWidth = 0.18 + 0.72 * rng();
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x + rng() * 8 - 4, y + rng() * 14);
+      c.stroke();
+    }
+    for (const x of [-111, -108, -68, -63, -53, -46, -39, 89, 102])
+      for (let i = 0; i < 83; i++) {
+        c.fillStyle = rng() < 0.52 ? "#d7ccad9a" : "#161f21b0";
+        c.fillRect(x + rng() * 2 - 1, rng() * 256, rng() * 1.4, rng() * 4.8);
+      }
+  });
+  finish.anisotropy = 4;
+  // A cool skylight and narrow strip reflection travel across the bevels as
+  // the keeper turns. No extra lights, environment pass or material per band.
+  const arcLight = { value: 0 };
+  const metal = new T.ShaderMaterial({
+    uniforms: {
+      paint: { value: finish },
+      uvFlash: arcLight,
+      lamp: { value: 1 },
+    },
+    vertexShader: `
+      varying vec3 n,eye;
+      varying vec2 st;
+      void main(){
+        vec4 p=modelViewMatrix*vec4(position,1.);
+        n=normalMatrix*normal;
+        eye=-p.xyz;
+        st=uv;
+        gl_Position=projectionMatrix*p;
+      }`,
+    fragmentShader: `
+      uniform sampler2D paint;
+      uniform float uvFlash, lamp;
+      varying vec3 n,eye;
+      varying vec2 st;
+      void main(){
+        vec3 N=normalize(n),V=normalize(eye);
+        vec3 R=reflect(-V,N);
+        vec3 c=texture2D(paint,st).rgb;
+        float rim=pow(clamp(1.-dot(N,V),0.,1.),3.);
+        float sky=max(0.,dot(N,vec3(-.46,.84,.28)));
+        float strip=pow(max(0.,1.-abs(R.y-.56)),12.);
+        vec3 light=c*(.15+.87*sky)+vec3(.64,.86,1.)*(.066*rim+.108*strip);
+        light+=vec3(.026,.012,.003)*max(0.,-R.y);
+        light*=lamp;
+        light+=uvFlash*vec3(.25,.14,.72)*(.05+.5*rim+.22*sky);
+        gl_FragColor=vec4(light,1.);
+        #include <colorspace_fragment>
+      }`,
+  });
+  // Turn a section drawing [axial position, radius, optional paint sample]
+  // into a single indexed shell. Split the normals at each machined corner.
+  function turn(parent, rows, material = metal, n = 32) {
+    const xyz = [],
+      normals = [],
+      st = [],
+      indices = [];
+    for (let j = 1; j < rows.length; j++) {
+      const [z0, r0] = rows[j - 1],
+        [z1, r1, swatch] = rows[j];
+      const len = Math.hypot(z1 - z0, r1 - r0),
+        s = (z1 - z0) / len,
+        f = (r0 - r1) / len;
+      for (let i = 0; i <= n; i++) {
+        const x = Math.sin((2 * pi * i) / n),
+          y = -Math.cos((2 * pi * i) / n),
+          k = xyz.length / 3;
+        for (let [z, r] of [rows[j - 1], rows[j]]) {
+          xyz.push(0.001 * r * x, 0.001 * r * y, 0.001 * z);
+          normals.push(x * s, y * s, f);
+          st.push(((swatch ?? z) + 132) / 256, 1 - i / n);
+        }
+        if (i) indices.push(k - 2, k, k - 1, k, k + 1, k - 1);
+      }
+    }
+    const geo = new T.BufferGeometry();
+    geo.setIndex(indices);
+    geo.setAttribute("position", new T.Float32BufferAttribute(xyz, 3));
+    geo.setAttribute("normal", new T.Float32BufferAttribute(normals, 3));
+    geo.setAttribute("uv", new T.Float32BufferAttribute(st, 2));
+    return piece(parent, material, geo);
+  }
+  const fins = [];
+  for (let z = -59; z <= -45; z += 7)
+    fins.push(
+      [z, 32],
+      [z + 3, 32],
+      [z + 3.5, 37],
+      [z + 4.5, 38],
+      [z + 6, 38],
+      [z + 7, 37],
+    );
+  turn(g, [
+    [-123, 0],
+    [-123, 35],
+    [-121, 39],
+    [-118, 39],
+    [-117, 36],
+    [-114, 36],
+    [-113, 38],
+    [-111, 38],
+    [-110, 37],
+    [-67, 37],
+    [-65, 39],
+    [-62, 39],
+    [-59, 37],
+    ...fins,
+    [-37, 30],
+    [-32, 24],
+    [-30, 24],
+    [-28, 22],
+    [-25, 20],
+    [75, 20],
+    [76, 21],
+    [79, 21],
+    [80, 19],
+    [84, 19],
+    [86, 22],
+    [89, 22],
+    [90, 23],
+    [99, 23],
+    [101, 22],
+    [103, 21],
+    [103, 18, 80],
+    [102, 17, 80],
+    [102, 0, 80],
+  ]);
+  const lens = turn(
+    g,
+    [
+      [-118, 36.6],
+      [-114, 36.6],
+    ],
+    new T.MeshBasicMaterial(),
+  );
+  const spill = glow(-0.024, 0.023, -0.12, 0xb09bff, 0.208, 0, g);
+  const collar = turn(
+    g,
+    [
+      [0, 11],
+      [3, 11, 79],
+      [5, 9, 114],
+      [5, 7, 120],
+      [4, 6, 79],
+    ],
+    metal,
+    20,
+  );
+  collar.position.set(0, 0.018, 0.017);
+  collar.rotation.x = -pi / 2;
+  const switchLight = turn(
+    g,
+    [
+      [4, 6],
+      [6, 5],
+      [6, 0],
+    ],
+    new T.MeshBasicMaterial(),
+    20,
+  );
+  switchLight.position.copy(collar.position);
+  switchLight.rotation.copy(collar.rotation);
+  const charge = groupIn(g);
+  charge.rotation.z = 0.78;
+  const batteryLight = new T.MeshBasicMaterial();
+  for (let i = 0; i < 4; i++) {
+    const led = piece(charge, batteryLight, geometries.box);
+    led.position.set(0, 0.02, -0.023 + i * 0.005);
+    led.scale.set(0.008, 0.0012, 0.0033);
+  }
+  compact(charge);
+  const battery = charge.children[0].geometry;
+  // The rear cap meters the UV reserve independently of the torch batteries.
+  const capArt = texture(128, 128, (c) => {
+    c.fillStyle = "#10191c";
     c.fillRect(0, 0, 128, 128);
-    for (let i = 0; i < 40; i++) {
+    c.translate(64, 64);
+    c.lineWidth = 9;
+    c.strokeStyle = "#344346";
+    c.beginPath();
+    c.arc(0, 0, 52, 0, 2 * pi);
+    c.stroke();
+    c.lineWidth = 3;
+    c.strokeStyle = "#716b54";
+    c.beginPath();
+    c.arc(0, 0, 38, 0, 2 * pi);
+    c.stroke();
+    c.fillStyle = "#ecd7a5";
+    c.beginPath();
+    c.moveTo(7, -33);
+    c.lineTo(-19, 5);
+    c.lineTo(-3, 5);
+    c.lineTo(-8, 33);
+    c.lineTo(20, -6);
+    c.lineTo(4, -6);
+    c.fill();
+  });
+  const cap = piece(
+    g,
+    new T.MeshBasicMaterial({ map: capArt }),
+    new T.CircleGeometry(0.0175, 32),
+  );
+  cap.position.z = 0.1024;
+  const gauge = groupIn(g, 0, 0, 0.1028);
+  const meterLight = new T.MeshBasicMaterial();
+  for (let i = 0; i < 12; i++)
+    piece(
+      gauge,
+      meterLight,
+      new T.RingGeometry(
+        0.0127,
+        0.0159,
+        4,
+        1,
+        pi / 2 - ((i + 1) * pi) / 6 + 0.04,
+        pi / 6 - 0.08,
+      ),
+    );
+  compact(gauge);
+  const meter = gauge.children[0].geometry;
+  function readouts(pulse, press) {
+    const cell = run.bag.cell;
+    battery.setDrawRange(0, Math.ceil(cell / 25) * 36);
+    batteryLight.color.setHex(
+      cell < 18 ? 0xff4a1e : cell < 35 ? 0xffac4b : 0xa6eabd,
+    );
+    const live = time < uvLightUntil;
+    const count =
+      12 - Math.ceil(T.MathUtils.clamp(cool / duty17.uv, 0, 1) * 12);
+    meter.setDrawRange(0, (live ? 12 : count) * 24);
+    meterLight.color.setHex(live ? 0xd8baff : cool > 0 ? 0xffb043 : 0x89ebd4);
+    switchLight.material.color.setHex(
+      live ? 0xd8baff : cool > 0 ? 0xff6321 : 0x89ebd4,
+    );
+    switchLight.position.y = 0.018 - 0.002 * press;
+    const lit = run.bag.lit && !nightVision();
+    metal.uniforms.lamp.value = lit ? 1 : 0.38;
+    lens.material.color.setHex(live ? 0xe8deff : lit ? 0xf4d298 : 0x2f3233);
+    spill.visible = live && !reduce;
+    spill.material.opacity = 0.92 * pulse;
+    arcLight.value = pulse;
+  }
+
+  const rose = texture(256, 256, (c) => {
+    c.translate(128, 128);
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    const ink = c.createRadialGradient(0, 0, 2, 0, 0, 124);
+    ink.addColorStop(0, "#1d4343");
+    ink.addColorStop(0.8, "#0c2024");
+    ink.addColorStop(1, "#080f0f");
+    c.fillStyle = ink;
+    c.fillRect(-128, -128, 256, 256);
+    c.lineWidth = 2;
+    c.strokeStyle = "#668074";
+    for (let r of [56, 123]) {
+      c.beginPath();
+      c.arc(0, 0, r, 0, 2 * pi);
+      c.stroke();
+    }
+    for (let i = 0; i < 36; i++) {
       c.save();
-      c.translate(64, 64);
-      c.rotate((pi * i) / 20);
-      c.fillStyle = i % 5 ? "#73a18f" : "#ecdebb";
-      c.fillRect(-1, 5, 3, i % 5 ? 6 : 13);
+      c.rotate((i * pi) / 18);
+      c.fillStyle = i === 0 ? "#ff8652" : i % 3 ? "#8bb4aa" : "#f5dda2";
+      if (i % 9 === 0) {
+        c.font = "900 35px Arial";
+        c.fillText("NESW"[i / 9], 0, -80);
+        c.beginPath();
+        c.moveTo(-10, -120);
+        c.lineTo(10, -120);
+        c.lineTo(0, -103);
+        c.fill();
+      } else if (i % 3 === 0) c.fillRect(-3, -120, 6, 22);
+      else c.fillRect(-2, -120, 4, 10);
       c.restore();
     }
-    c.fillStyle = "#b9ffee";
-    c.font = "bold 23px monospace";
-    c.textAlign = "center";
-    c.fillText("17", 64, 99);
-    c.font = "bold 17px monospace";
-    c.fillText("N", 64, 35);
+    for (let i = 0; i < 8; i++) {
+      c.rotate(pi / 4);
+      c.fillStyle = i % 2 ? "#817e5d" : "#46685d";
+      c.beginPath();
+      c.moveTo(-9, 0);
+      c.lineTo(0, -(i % 2 ? 50 : 80));
+      c.lineTo(9, 0);
+      c.fill();
+    }
   });
-  wrist.scale.setScalar(0.73);
-
-  function watch(r, y, m) {
-    let a = piece(wrist, m, new T.CylinderGeometry(r, r, 0.008, 24));
-    a.position.y = y;
+  wrist.scale.setScalar(0.82);
+  // The bezel and glass stay fixed to the strap as the compass card rotates.
+  const housing = groupIn(wrist);
+  housing.rotation.x = -pi / 2;
+  turn(
+    housing,
+    [
+      [10, 0],
+      [10, 33, 80],
+      [13, 37, 80],
+      [20, 37, 114],
+      [22, 38, 120],
+      [25, 38, 114],
+      [26, 36, 120],
+      [28, 36, 80],
+      [29, 38, 114],
+      [32, 38, 114],
+      [34, 36, 120],
+      [34, 33, 114],
+      [33, 32, 80],
+      [29, 31, 80],
+    ],
+    metal,
+    44,
+  );
+  for (let sign of [-1, 1]) {
+    const lug = piece(housing, strap, geometries.box);
+    lug.position.set(0.03 * sign, 0, 0.009);
+    lug.scale.set(0.012, 0.03, 0.015);
+    const crown = turn(
+      housing,
+      [
+        [34, 6],
+        [39, 6, 114],
+        [40, 4, 120],
+        [40, 0, 80],
+      ],
+      metal,
+      12,
+    );
+    crown.rotation.x = (sign * pi) / 2;
+    crown.position.z = 0.021;
   }
-  watch(0.038, 0.02, strap);
-  watch(0.036, 0.027, hem17);
-  const tracker = new T.MeshBasicMaterial({ color: 0x9eefd7 });
   const dial = piece(
-    wrist,
-    new T.MeshBasicMaterial({ map: face }),
-    new T.CircleGeometry(0.032, 32),
+    housing,
+    new T.MeshBasicMaterial({ map: rose }),
+    new T.CircleGeometry(0.032, 44),
   );
-  dial.rotation.x = -pi / 2;
-  dial.position.y = 0.032;
-  const needle = groupIn(wrist, 0, 0.034, 0);
-  box("#ff733c", 0, 0, -0.011, 0.004, 0.002, 0.022, 0, 0, 0, needle);
-  box("#d9ecca", 0, 0, 0.009, 0.003, 0.002, 0.018, 0, 0, 0, needle);
-  const cellRing = piece(
-    g,
-    new T.MeshBasicMaterial({ color: 0x89f8c8 }),
-    new T.RingGeometry(0.022, 0.025, 26),
+  dial.position.z = 0.0295;
+  const needle = groupIn(housing, 0, 0, 0.0305);
+  const pointer = new T.MeshBasicMaterial();
+  for (const side of [1, -1]) {
+    const arrow = piece(
+      needle,
+      side === 1 ? pointer : new T.MeshBasicMaterial({ color: 0xe0c493 }),
+      new T.ConeGeometry(0.0058, side === 1 ? 0.027 : 0.017, 4),
+    );
+    arrow.position.y = side === 1 ? 0.0135 : -0.0085;
+    arrow.rotation.z = side === 1 ? 0 : pi;
+    arrow.scale.z = 0.11;
+  }
+  turn(
+    housing,
+    [
+      [31, 5],
+      [32, 5, 120],
+      [33, 4, 114],
+      [33, 2, 114],
+      [33, 0, 80],
+    ],
+    metal,
+    16,
   );
-  cellRing.scale.setScalar(0.61);
-  cellRing.position.z = 0.104;
-  barrel(0.094, 0.022, 0.011, strap);
-  barrel(0.1, 0.019, 0.006, blackSteel);
-  barrel(0.103, 0.009, 0.004, strap);
+  compact(housing);
+  const glass = texture(128, 128, (c) => {
+    const reflection = c.createLinearGradient(27, 0, 87, 128);
+    for (let [t, alpha] of [
+      [0, 0.44],
+      [0.23, 0.1],
+      [0.24, 0.25],
+      [0.28, 0.04],
+      [0.32, 0.1],
+      [0.33, 0],
+      [0.84, 0],
+      [1, 0.28],
+    ])
+      reflection.addColorStop(t, "rgba(174,224,239," + alpha + ")");
+    c.fillStyle = reflection;
+    c.fillRect(0, 0, 128, 128);
+  });
+  const crystal = piece(
+    housing,
+    new T.MeshBasicMaterial({
+      map: glass,
+      transparent: true,
+      depthWrite: false,
+    }),
+    new T.CircleGeometry(0.0318, 36),
+  );
+  crystal.position.z = 0.0335;
   for (const f of [...tips, ...ends]) compact(f);
   compact(thumbSkin);
   compact(left);
@@ -417,28 +838,36 @@ const fieldHands = (() => {
       }
     });
   const watchRotation = new T.Quaternion();
+  const elbowAxis = new T.Vector3(0, 0, 1);
   const raised = new T.Quaternion().setFromAxisAngle(
     new T.Vector3(1, 0, 0),
     1.11,
   );
   left.visible = false;
-  function pose(t, h, w, s, stride) {
-    const upright = cam.aspect < 0.85,
+  function pose(t, h, w, s, stride, touchWidth) {
+    const upright = cam.aspect <= 1,
       u = reduce ? 0 : Math.sin(t * 2.2) * 0.003,
       fast = field17.noise > 0.86 && !reduce ? 1 : 0;
-    const recoil = reduce
-      ? 0
-      : Math.max(0, Math.min(1, (uvLightUntil - time) * 4));
+    const pulse = T.MathUtils.clamp((uvLightUntil - time) * 4, 0, 1);
+    const recoil = reduce ? 0 : Math.sin(pi * pulse * 0.81) * pulse;
     const reach = reduce
       ? 0
       : Math.sin(Math.min(1, Math.max(0, (time - handTime) / 0.65)) * pi);
-    cellRing.material.color.setHex(
-      run.bag.cell < 18 ? 0xff4012 : cool > 0 ? 0xe7a344 : 0x7ed7ad,
-    );
     left.visible = g.visible && pitch > -1.1;
     const aim = time < lookUntil && left.visible && reach < 0.01 ? 1 : 0;
     const dt = Math.min(0.08, Math.max(1 / 120, t - lastPose));
+    // A short, damped follow-through when turning. Ignore respawn or camera cuts.
+    const deltaYaw = yaw - lastYaw;
+    turnLag =
+      reduce || t - lastPose > 0.2 || Math.abs(deltaYaw) > 0.5
+        ? 0
+        : T.MathUtils.clamp(
+            turnLag * Math.exp(-12 * dt) + deltaYaw * 0.21,
+            -0.058,
+            0.058,
+          );
     lastPose = t;
+    lastYaw = yaw;
     inspect += (aim - inspect) * (reduce ? 1 : 1 - Math.exp(-15 * dt));
     // Pull the light back and lift its nose instead of passing through a wall.
     const nearWall =
@@ -452,13 +881,18 @@ const fieldHands = (() => {
         true,
       );
     wall += (Number(nearWall) - wall) * (1 - Math.exp(-12 * dt));
-    const amount = Math.min(1, s * 1.07) * (1 + inspect * 0.2);
+    const rest =
+      upright && mobile
+        ? T.MathUtils.clamp(0.83 - 350 / innerHeight, 0.256, 0.5)
+        : 0.616;
+    const amount =
+      Math.min(1, s * 1.07) * (1 + inspect * (upright ? 0.18 : 0.31));
     left.scale.setScalar(amount);
     left.position.set(
-      -Math.min(w * 0.52, 0.251) * (1 - inspect * 0.86) +
+      -Math.min(w * 0.52, 0.251, touchWidth * 0.94) * (1 - inspect * 0.68) +
         stride * 0.01 +
         Math.min(0.085, w * 0.235) * reach,
-      -h * ((upright ? 0.6 : 0.672) - inspect * 0.37) +
+      -h * T.MathUtils.lerp(rest, upright ? 0.204 : 0.32, inspect) +
         u +
         stride * 0.014 -
         recoil * 0.042 +
@@ -467,23 +901,22 @@ const fieldHands = (() => {
     );
     left.rotation.set(
       0.128 + reach * 0.12 + fast * 0.27 + u * 4 + 0.1 * inspect,
-      -0.42 - stride * 0.05 - 0.59 * inspect,
-      -0.18 + stride * 0.045 + 0.2 * inspect,
+      -0.42 - stride * 0.05 - 0.73 * inspect,
+      -0.18 + stride * 0.045 - 0.46 * inspect,
     );
-    // Slide the watch case to the upper wrist as the forearm turns.
-    wrist.position.set(
-      -0.003,
-      0.002 + 0.019 * inspect,
-      0.035 - 0.006 * inspect,
-    );
+    left.rotateOnWorldAxis(elbowAxis, inspect * (upright ? 0.12 : 0.26));
+    // Keep the case seated on the strap as the forearm turns.
+    wrist.position.set(-0.003, 0.005 + 0.003 * inspect, 0.035);
     wrist.rotation.set(0.22, 0, 0);
     wrist.quaternion.slerp(
       watchRotation.copy(left.quaternion).invert().multiply(raised),
       inspect,
     );
     const q = inspect > 0.02 ? objective()[0] : null;
-    needle.rotation.y = -yaw + (q ? Math.atan2(p.x - q.x, p.z - q.z) : 0);
-    needle.children[0].material = q ? tracker : materials["#ff733c"];
+    dial.rotation.z = -yaw;
+    needle.rotation.z = -yaw + (q ? Math.atan2(p.x - q.x, p.z - q.z) : 0);
+    pointer.color.setHex(q ? 0x95ffe1 : 0xff622c);
+    crystal.rotation.z = -0.22 + inspect * 0.42 + stride * 0.18;
     const close =
       enclosure && !enclosure.done
         ? distance(p, enclosure.mob)
@@ -502,10 +935,14 @@ const fieldHands = (() => {
     const tap = reduce
       ? 0
       : Math.sin(pi * T.MathUtils.clamp((time - pressAt) / 0.24, 0, 1));
-    thumb.rotation.x = -0.065 * Math.max(tap, recoil) + 0.028 * grasp;
+    const press = Math.max(tap, recoil);
+    readouts(pulse, press);
+    thumb.rotation.x = -0.065 * press + 0.028 * grasp;
     g.rotation.y += 0.07 * tap;
     g.rotation.z += 0.13 * tap;
-    g.rotation.z += twitch * 0.011;
+    g.rotation.z += twitch * 0.011 + turnLag * 0.58;
+    g.rotation.y -= turnLag;
+    g.position.x += turnLag * 0.088;
     fingers.forEach((f, i) => {
       f.rotation.x = -0.48 + i * 0.105 - fast * 0.32 + u * 6 - recoil * 0.36;
       const extension = reach * (i === 3 ? 0.59 : 0.42);
@@ -524,7 +961,9 @@ const fieldHands = (() => {
         twitch * 0.024;
       ends[i].rotation.x = Math.min(0, tips[i].rotation.x * 0.64);
     });
-    g.rotation.x += recoil * 0.14 - reach * 0.23 - fast * 0.11;
+    // Angle the torch below the left thumb when checking the compass.
+    g.rotation.x += recoil * 0.21 - reach * 0.23 - fast * 0.11 - inspect * 0.16;
+    g.position.z += recoil * 0.016;
     g.rotation.y -= reach * 0.13;
     g.position.y -= reach * 0.026;
     g.position.z += 0.026 * wall - fast * 0.025;
@@ -554,7 +993,8 @@ const fieldHands = (() => {
       pressAt = time;
     },
     reset() {
-      lookUntil = inspect = wall = lastPose = 0;
+      lookUntil = inspect = wall = lastPose = turnLag = 0;
+      lastYaw = yaw;
       pressAt = -5;
     },
   };

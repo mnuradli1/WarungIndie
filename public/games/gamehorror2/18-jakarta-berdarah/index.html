@@ -8,7 +8,7 @@
     />
     <meta name="theme-color" content="#080d0d" />
     <title>Jakarta Bleeds — Senju Studio</title>
-    <link rel="stylesheet" href="style.css?v=a9b10fd89c2f" />
+    <link rel="stylesheet" href="style.css?v=94ce40ad95d6" />
     <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
   <body>
@@ -28,19 +28,28 @@
         </div>
       </header>
       <main>
-        <div class="location"><i></i>JAKARTA, INDONESIA <b>//</b> 02:17 WIB</div>
-        <h1 aria-label="Jakarta Bleeds"><canvas id="logo" width="1500" height="810"></canvas></h1>
-        <nav>
-          <button class="primary" id="start"><span data-icon="play"></span>Story Mode</button>
-          <button id="resume" hidden><span data-icon="resume"></span>Continue Story</button>
-          <button id="modes"><span data-icon="map"></span>More Modes</button>
-          <button id="guide"><span data-icon="guide"></span>How to Play</button>
-          <button id="settings"><span data-icon="gear"></span>Settings</button>
+        <div class="location"><i></i>Jakarta, Indonesia <b></b> 02:17 WIB</div>
+        <h1 aria-label="Jakarta Bleeds"><canvas id="logo" width="1540" height="554"></canvas></h1>
+        <nav aria-label="Main menu">
+          <button id="resume" hidden>Continue story<small id="savedAct"></small></button>
+          <button class="primary" id="start">Story mode</button>
+          <button id="modes">More modes</button>
+          <button id="guide">How to play</button>
+          <button id="settings">Settings</button>
         </nav>
       </main>
+      <aside id="receiver">
+        <p id="intercept" aria-live="polite" hidden></p>
+        <div class="band" aria-hidden="true"><i></i><b>88</b><b>93</b><b>98</b><b>103</b><b>108</b></div>
+        <button id="dialLeft" class="seek" aria-label="Previous frequency">‹</button>
+        <button id="listen" type="button" aria-label="Listen to the emergency frequency" aria-pressed="false">
+          <span id="dialFace"><i></i><span id="station">93.0 FM</span></span><canvas id="signalWave" width="312" height="68"></canvas><span id="tuneAction">Listen</span>
+        </button>
+        <button id="dialRight" class="seek" aria-label="Next frequency">›</button>
+      </aside>
       <footer>
         <div class="row"><span data-icon="phones"></span>Headphones recommended</div>
-        <div class="version">V.9.0.1</div>
+        <div class="version">V.11.0.0</div>
       </footer>
     </div>
     <section id="hud" hidden>
@@ -51,9 +60,9 @@
       <div id="blood"></div>
       <canvas id="spray" width="640" height="360" hidden></canvas>
       <div id="wound"></div>
-      <div id="radar"><canvas id="mini" width="260" height="260"></canvas></div>
-      <button id="bait" aria-label="Throw lure">Lure</button>
-      <button id="bag" title="Field Bag (I)">Bag</button><button id="leads">Leads</button><button id="inspect" hidden></button>
+      <div id="radar"><canvas id="mini" width="260" height="260"></canvas><span id="bearing"></span></div>
+      <div id="tools"><button id="bait" aria-label="Throw lure">Lure</button>
+      <button id="bag" title="Field Bag (I)">Bag</button><button id="leads">Leads</button></div><button id="inspect" hidden></button>
       <button id="mission" title="Mission briefing (L)"><small id="district"></small><strong id="task"></strong></button>
       <div id="bar">
         <button id="map" data-icon="map" aria-label="Map"></button
@@ -67,13 +76,21 @@
       <div id="hitmark"></div>
       <div id="notice"></div>
       <div id="radio"></div>
-      <div id="status">
-        <div><span data-icon="heart"></span><strong id="hp"></strong><span id="meds"></span></div>
-        <div class="track"><i></i></div>
-        <div class="track noise"><i id="noise"></i></div>
-        <div class="track stamina"><i></i></div>
+      <div id="status" aria-label="Vital signs">
+        <div class="triage">
+          <strong id="hp"></strong>
+          <canvas id="pulse" width="224" height="62" aria-hidden="true"></canvas>
+          <span id="meds" title="Medkits"></span>
+        </div>
+        <div class="track life"><i></i></div>
+        <div class="readings">
+          <div class="track stamina" title="Stamina"><i></i></div>
+          <div class="track noise" title="Noise"><i id="noise"></i></div>
+        </div>
       </div>
-      <div id="ammo"><small></small><strong></strong><em></em></div>
+      <div id="ammo" title="Choose weapon (B)"><small></small><strong></strong><em></em>
+        <span id="profile"></span><span id="rounds"><i></i></span>
+      </div>
       <div id="touch">
         <div id="stick"><i></i></div>
         <button id="fire" data-icon="fire" aria-label="Fire"></button>
@@ -101,47 +118,49 @@
     <script src="assets/audio.js?v=29766b2f5e0d"></script>
     <script src="assets/effects.js?v=66e1d40b906f"></script>
     <script src="assets/foley.js?v=b6f8d5eca90c"></script>
-    <script src="ui.js?v=136d5758978a"></script>
+    <script src="ui.js?v=af4ce771cbf4"></script>
     <script src="assets/materials.js?v=4e89d65f486a"></script>
     <script src="anatomy.js?v=8fbc9856fdfa"></script>
-    <script src="infected.js?v=7834cf40a6ec"></script>
-    <script src="districts.js?v=4a3ec7220511"></script>
-    <script src="city.js?v=0f400ac6c714"></script>
+    <script src="infected.js?v=25bab591d62b"></script>
+    <script src="districts.js?v=7d0e7c6b6ec6"></script>
+    <script src="city.js?v=4ffaf591316c"></script>
     <script src="atmosphere.js?v=e1d20874b297"></script>
-    <script src="streetart.js?v=89413ab20819"></script>
+    <script src="streetart.js?v=dac1d0dd033b"></script>
     <script src="aftermath.js?v=24ef77618013"></script>
-    <script src="streets.js?v=21c679cec0ab"></script>
-    <script src="models.js?v=8c732552aacf"></script>
-    <script src="campaign.js?v=10c88913c27b"></script>
+    <script src="streets.js?v=fe3ace5c9320"></script>
+    <script src="models.js?v=94c35ab74d3b"></script>
+    <script src="campaign.js?v=be7a0a0339fd"></script>
     <script src="combat.js?v=f993c4bf095e"></script>
     <script src="cast.js?v=a4292d41be4e"></script>
     <script src="survivors.js?v=6e66d1422518"></script>
-    <script src="expedition.js?v=e333697fec61"></script>
+    <script src="expedition.js?v=c37089b26177"></script>
     <script src="cinema.js?v=6fa656e522e1"></script>
     <script src="voice/bank.js?v=66f23ccaec5b"></script>
-    <script src="dialogue.js?v=fc6bce36cef9"></script>
+    <script src="dialogue.js?v=dfdc58d8e0cb"></script>
     <script src="escape.js?v=b28bac1c4a1a"></script>
     <script src="fuel.js?v=f2e430614fe1"></script>
-    <script src="kota.js?v=0dfae7b99a53"></script>
+    <script src="kota.js?v=aac96b4ad843"></script>
     <script src="hujan.js?v=03c89dcaee54"></script>
-    <script src="pintu.js?v=220d33481d19"></script>
+    <script src="pintu.js?v=ebdc35763d93"></script>
     <script src="warga.js?v=b9125fcbca04"></script>
-    <script src="story.js?v=255184a2d1e7"></script>
-    <script src="briefing.js?v=e57f587bc5d5"></script>
-    <script src="arah.js?v=4f20a5f7d414"></script>
-    <script src="sinema.js?v=afd39114e6c6"></script>
+    <script src="story.js?v=629905940648"></script>
+    <script src="briefing.js?v=1df080f5e5ee"></script>
+    <script src="arah.js?v=630adbf9abff"></script>
+    <script src="sinema.js?v=04a8c045118f"></script>
     <script src="teror.js?v=b48a21889e04"></script>
-    <script src="distrik.js?v=8d9ba3d368c2"></script>
+    <script src="distrik.js?v=afcc6cadb737"></script>
     <script src="survival.js?v=ce7fd48c2645"></script>
-    <script src="memori.js?v=42d7320546d9"></script>
+    <script src="memori.js?v=1729c6053927"></script>
     <script src="runmode.js?v=ebb0b9fdcff8"></script>
     <script src="ancaman.js?v=1ef73dcdc582"></script>
     <script src="echoes.js?v=69c4628bbb7b"></script>
-    <script src="evidence.js?v=acfa8aa0b85b"></script>
+    <script src="evidence.js?v=a4c66310e7fa"></script>
     <script src="rainlight.js?v=d294ce0a079b"></script>
-    <script src="resolve.js?v=98186228b307"></script>
-    <script src="feedback.js?v=e2dee2b7262a"></script>
-    <script src="game.js?v=b8d5bac65c88"></script>
+    <script src="resolve.js?v=a819b7449006"></script>
+    <script src="feedback.js?v=361688aea215"></script>
+    <script src="instrument.js?v=91bac84c9d37"></script>
+    <script src="game.js?v=85433bd4cc9a"></script>
+    <script src="broadcast.js?v=f5ba3beb5600"></script>
     <script defer src="../../warungindie-bridge.js"></script>
 </body>
 </html>

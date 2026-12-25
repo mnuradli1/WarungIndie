@@ -1088,7 +1088,7 @@
       global.RadioAudio.vibrate([50, 30, 70], 'light');
       this._flashScreen('amber');
       st.darkBlind = Math.min(0.75, st.darkBlind + 0.35);
-      st.jamCooldown = this.hardMode ? 16 : 12.5;
+      st.jamCooldown = this.hardMode ? 16 : window.Malam?.easy ? 8 : 12.5;
 
       if (st.hijackState === 'active' || st.hijackState === 'warning') {
         st.hijackState = 'idle';
@@ -1138,7 +1138,7 @@
 
     _openSpectrum() {
       var st=this.state;
-      var s=st.spectrum={age:0,round:0,time:this.nightmare?21:this.hardMode?28:36,
+      var s=st.spectrum={age:0,round:0,time:this.nightmare?21:this.hardMode?28:window.Malam?.easy?52:36,
         count:this.plus?3:2,miss:0,flip:!!st.district.reverseTape};
       $('spectrum').hidden=false;
       $('notch').value=500;
@@ -1234,7 +1234,7 @@
 
     _startRelay() {
       var st = this.state, second = st.relaysDone === 1;
-      var limit = (this.nightmare ? 13 : this.hardMode ? 17 : 22) + (second && st.rescued ? 4 : 0);
+      var limit = (this.nightmare ? 13 : this.hardMode ? 17 : window.Malam?.easy ? 32 : 22) + (second && st.rescued ? 4 : 0);
       var posts = second ? ['bendung', 'menara'] : ['pinus', 'sumur'];
       var calls = second ? ['air naik ke pintu limpasan', 'aku di tangga antena'] :
         ['getah pohon menempel di rambutku', 'aku jatuh ke lubang timba'];
@@ -1495,7 +1495,7 @@
           p.line='Gemboknya berkarat. Cari pemotong rantai di lorong. ';
         }else{
           p.found.push(i);
-          p.line=['Di lorong ada pemotong rantai. Sepatu bidan hanyut ke ruang tunggu. ',
+          p.line=['Pemotong rantai di lorong. Di papan kelahiran, nama terakhir tertulis “Wawan”. ',
             'Antena menangkap pulsa kendali pompa. Sinyalnya terlambat beberapa ketuk. ',
             'Rantai putus. Panel menyala. “Tolong kirim ulang pulsa klinik, Mas.” '][i];
           if(i===2) p.broken=true;
@@ -1865,9 +1865,12 @@
       this.dom.gameoverKicker.textContent = formatShiftClock(st.gameMinutes) + ' WIB — OFF AIR';
       this.dom.gameoverTitle.textContent = st.scareTitle;
       this.dom.gameoverReason.textContent = st.scareCause;
+      if(st.district.retno!==undefined)this.dom.gameoverReason.textContent+=st.district.retno
+        ? ' Bu Retno menelepon studio. Rekaman suaramu menyuruhnya kembali ke klinik.'
+        : ' Di kanal darurat, seorang bayi menangis setiap kali lampu ON AIR menyala.';
       this.dom.gameoverTip.textContent = st.scareTip;
       this.dom.gameoverSummary.innerHTML =
-        'mode: <strong>' + (this.hardMode ? 'jumat kliwon' : 'normal') + '</strong> • ' +
+        'mode: <strong>' + (window.Malam?.easy ? 'mudah' : this.hardMode ? 'jumat kliwon' : 'normal') + '</strong> • ' +
         'warga on-air: <strong>' + st.run.humanAired + '</strong> • ' +
         'gaib diputus: <strong>' + st.run.ghostsCut + '</strong> • ' +
         'dihalau: <strong>' + (st.run.hijacksCleared + st.run.knocksSurvived) + '</strong>';
@@ -1966,9 +1969,9 @@
         ' Kedua korban selamat. Mereka sama-sama menyebut Wawan sebagai penunjuk jalan.'
       ][this.state.rescued];
 
-      if(st.district.chorusDone)this.dom.victoryLogBody.textContent+=st.district.retno ?
-        ' Bu Retno mengantar surat terima kasih. Amplopnya masih basah.' :
-        ' Di ruang bersalin mereka hanya menemukan radio Bu Retno. Baterainya sudah dilepas.';
+      if(st.district.retno!==undefined)this.dom.victoryLogBody.textContent+=st.district.retno ?
+        ' Bu Retno datang membawa gelang bayi. “Wawan itu anak pertama yang saya bantu lahir. Harusnya hari ini dia seumur Mas.”' :
+        ' Radio Bu Retno terbungkus kain bedong. Saat kainnya dibuka, suara Wawan minta digendong.';
       if(st.filtered)this.dom.victoryLogBody.textContent+=' Di bagian pita yang kubuang, Wawan masih menghitung mundur.';
       if (st.district.chorusDone) this.dom.victoryLogBody.textContent+=st.district.cleanMix ?
         ' Kuputar lagi pita kosong itu. Untuk pertama kalinya mereka bicara bergantian.' :
@@ -1988,7 +1991,7 @@
       }, this).join('');
 
       this.dom.victorySummary.innerHTML =
-        'mode: <strong>' + (this.hardMode ? 'jumat kliwon' : 'normal') + '</strong> • ' +
+        'mode: <strong>' + (window.Malam?.easy ? 'mudah' : this.hardMode ? 'jumat kliwon' : 'normal') + '</strong> • ' +
         'sinyal akhir: <strong>' + Math.round(st.stability) + '%</strong> • ' +
         'warga on-air: <strong>' + st.run.humanAired + '</strong> • ' +
         'gaib diputus: <strong>' + st.run.ghostsCut + '</strong>';
@@ -2586,6 +2589,35 @@
         }
       }
 
+      // Klinik Bukit is visible below the western ridge. The maternity ward
+      // keeps its emergency lights on until the relay gets an answer.
+      bctx.save();
+      bctx.translate(53-px,143);
+      var wardOutcome=st.district?.retno;
+      var reserve=wardOutcome===true || (wardOutcome!==false &&
+        (!st.spill || Math.sin(this.elapsedTime*5)>-.25));
+      bctx.fillStyle='#121f27';bctx.fillRect(-20,-14,44,15);
+      bctx.fillStyle='#0c141c';
+      bctx.beginPath();bctx.moveTo(-24,-14);bctx.lineTo(-14,-21);
+      bctx.lineTo(15,-21);bctx.lineTo(27,-14);bctx.fill();
+      bctx.fillStyle='#49606a';bctx.fillRect(-21,-15,46,1);
+      bctx.fillStyle='#d9dcc4';bctx.fillRect(-5,-26,10,11);
+      bctx.fillStyle=reserve?'#31775d':'#35403b';
+      bctx.fillRect(-1,-25,2,8);bctx.fillRect(-4,-22,8,2);
+      bctx.fillStyle='#101e26';bctx.fillRect(-25,0,56,15);
+      for(var ward=0;ward<7;ward++){
+        var left=-18+ward*6;
+        bctx.fillStyle=reserve?(wardOutcome===true?'#ffe2a0':'#a0d7d7'):'#344852';
+        bctx.fillRect(left,-10,3,5);
+        if(!reserve)continue;
+        bctx.globalAlpha=.42;
+        for(var wave=0;wave<4;wave++){
+          bctx.fillRect(left+Math.sin(this.elapsedTime*3+wave+ward),2+wave*3,3+wave,1);
+        }
+        bctx.globalAlpha=1;
+      }
+      bctx.restore();
+
       // Outer Courtyard Wire Fence & Hilltop Radio Transmitter Tower
       var tx = 186 - Math.round(px * 1.2);
       bctx.strokeStyle = '#0b1118';
@@ -3061,6 +3093,13 @@
         bctx.fillRect(tx2, dialY + 2, 1, maj ? 7 : 4);
       }
 
+      bctx.save();bctx.textAlign='center';bctx.font='6px monospace';
+      bctx.textBaseline='alphabetic';bctx.fillStyle='#f1c880';
+      for(var mark=88;mark<=108;mark+=4)bctx.fillText(String(mark),freqToX(mark),dialY+14);
+      bctx.fillStyle='rgba(255,228,186,.14)';
+      bctx.beginPath();bctx.moveTo(47,214);bctx.lineTo(81,214);bctx.lineTo(69,228);bctx.lineTo(35,228);bctx.fill();
+      bctx.restore();
+
       // Red Glowing Tuning Needle
       var needleX = Math.round(freqToX(st.currentFreq));
       bctx.fillStyle = '#ff3e46';
@@ -3078,9 +3117,21 @@
         bctx.beginPath(); bctx.arc(kx, ky, 7, 0, Math.PI * 2); bctx.fill();
         bctx.fillStyle = '#3a332c';
         bctx.beginPath(); bctx.arc(kx, ky, 5, 0, Math.PI * 2); bctx.fill();
-        bctx.fillStyle = '#c89452';
-        bctx.fillRect(kx - 1, ky - 5, 2, 4);
+        // Bakelite skirts catch the desk light; each index follows its own circuit.
+        bctx.save();bctx.translate(kx,ky);
+        bctx.lineWidth=1;bctx.strokeStyle='#b08a61';
+        bctx.beginPath();bctx.arc(0,0,5,3,5.4);bctx.stroke();
+        var fraction=ki===0?(st.currentFreq-FREQ_MIN)/(FREQ_MAX-FREQ_MIN):
+          ki===1?(st.lightOn?1:0):ki===2?(st.spotHeld?1:0):(st.hijackState==='active'?1:0);
+        bctx.rotate((fraction-.5)*4.2);
+        bctx.fillStyle='#f3c383';bctx.fillRect(-1,-5,2,4);
+        bctx.restore();
       }
+      bctx.save();bctx.textAlign='center';bctx.font='bold 6px monospace';bctx.textBaseline='alphabetic';
+      bctx.fillStyle='#29201a';
+      bctx.fillText('FM',118,255);bctx.fillText('LMP',148,255);
+      bctx.fillText('SOROT',178,255);bctx.fillText('RF',208,255);
+      bctx.restore();
 
       // Volumetric Studio Dust Motes
       if (HA) {

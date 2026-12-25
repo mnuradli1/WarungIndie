@@ -1200,7 +1200,7 @@
       if(s.mark===s.target){
         s.predicted=true;
         state.power=Math.min(100,state.power+5);
-        setTicker('Tandamu tepat. Pak Agus menyalakan aki cadangan. +5 daya.','');
+        setTicker('Tanda tepat. Aki +5. “Mas, kok saya di TV udah pakai baju ganti?”','');
       }else setTicker('Pita terpotong. Pak Agus masih bernapas di rekaman yang baru.','');
     }else{
       state.sanity=Math.max(0,state.sanity-21);state.power=Math.max(1,state.power-9);
@@ -1250,6 +1250,22 @@
     g.save();g.drawImage(backdrops[state.currentCam],0,0);
     g.fillStyle='#070806a6';g.fillRect(0,0,W,H);
     const clips=s.era<0?s.past:s.future;
+    // Twin hubs reverse with the transport. Opposing tape packs show elapsed time.
+    g.save();g.translate(120,22);
+    g.fillStyle='#141b17';g.fillRect(-56,-14,112,28);
+    g.lineWidth=1;g.strokeStyle='#678175';g.strokeRect(-56,-14,112,28);
+    for(const side of [-1,1]){
+      g.save();g.translate(37*side,0);
+      g.fillStyle='#516055';g.beginPath();g.arc(0,0,12,0,Math.PI*2);g.fill();
+      const reel=side*s.era;
+      g.fillStyle='#141610';g.beginPath();g.arc(0,0,8+reel*(Math.min(s.age,27)/27-.5)*6,0,Math.PI*2);g.fill();
+      g.rotate(t*s.era*3);
+      g.strokeStyle='#e1dcc0';g.lineWidth=2;g.beginPath();g.arc(0,0,4,0,Math.PI*2);g.stroke();
+      g.fillStyle='#e1dcc0';for(let spoke=0;spoke<6;spoke++){g.fillRect(-.6,2,1.2,2);g.rotate(Math.PI/3)}
+      g.restore();
+    }
+    g.fillStyle='#c5c6a1';g.fillRect(-20,-8,40,16);g.fillStyle='#233128';g.textAlign='center';g.font='bold 10px monospace';
+    g.fillText(s.era<0?'REW':s.era?'FWD':'STOP',0,3);g.restore();
     const head=Art.bakePortrait(s.rare?'kuntilanak':'old_woman',Math.floor(t*5)%2);
     if(s.era){
       clips.forEach((cam,i)=>{
@@ -1634,7 +1650,7 @@
   });
   function updateThreats(dt) {
     var hour = getCurrentHourIndex(state.elapsed);
-    var extMult = state.nightmare ? 1.38 : state.extreme ? 1.26 : 1.0;
+    var extMult = state.nightmare ? 1.38 : state.extreme ? 1.26 : window.Malam?.easy ? .74 : 1.0;
     var pace = (1 + hour * 0.16) * extMult;
     var stareLimit = state.extreme ? 2.9 : 3.5;
 
@@ -1905,7 +1921,7 @@
       var kind=(w.serial+Math.floor(Math.random()*2))%3;
       w.serial++;
       w.event={cam:index,other:(index+1+Math.floor(Math.random()*5))%6,kind:kind,
-        life:state.nightmare?15:state.extreme?19:24, drift:state.nightmare?6:10,lock:0,
+        life:state.nightmare?15:state.extreme?19:window.Malam?.easy?34:24, drift:state.nightmare?6:10,lock:0,
         variant:Math.floor(Math.random()*3),moved:false,verified:0};
       w.previous=index;
       setTicker('Pak, coba cek plang ronda. Ada yang beda. Cari di dua kamera yang ditandai.', 'warn');
@@ -2817,6 +2833,28 @@
       ctx.fillStyle=cone;ctx.fillRect(-60,-56,120,116);
       ctx.restore();
 
+      // Abandoned patrol bicycle, one wheel still turning after the gate moves.
+      ctx.save();ctx.translate(32,195);
+      ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.ellipse(0,13,37,5,0,0,6.29);ctx.fill();
+      for(var hub=-17;hub<=17;hub+=34){
+        ctx.save();ctx.translate(hub,0);
+        ctx.rotate(hub>0&&an&&an.kind==='gate_open'?an.age*3:.5);
+        ctx.strokeStyle='#080e09';ctx.lineWidth=3;
+        ctx.beginPath();ctx.arc(0,0,12,0,6.29);ctx.stroke();
+        ctx.strokeStyle='#687665';ctx.lineWidth=.7;ctx.stroke();
+        ctx.beginPath();
+        for(var spoke=0;spoke<10;spoke++){
+          ctx.moveTo(0,0);ctx.lineTo(11,0);ctx.rotate(Math.PI/5);
+        }
+        ctx.stroke();ctx.fillStyle='#b3bea0';ctx.fillRect(8,-1,3,2);ctx.restore();
+      }
+      ctx.strokeStyle='#556655';ctx.lineWidth=2;ctx.beginPath();
+      ctx.moveTo(-17,0);ctx.lineTo(-3,1);ctx.lineTo(-9,-19);ctx.lineTo(-17,0);
+      ctx.moveTo(-3,1);ctx.lineTo(11,-16);ctx.lineTo(17,0);
+      ctx.moveTo(11,-16);ctx.lineTo(9,-22);ctx.lineTo(15,-24);ctx.stroke();
+      ctx.fillStyle='#0b110b';ctx.fillRect(-14,-21,12,4);ctx.fillRect(-28,-15,17,2);
+      ctx.fillStyle='#758169';ctx.fillRect(-1,4,6,2);ctx.restore();
+
       // Puddle reflection
       for(var rs=0;rs<20;rs++) {
         var drift=Math.sin(t*3.1+rs*13)*5;
@@ -3263,6 +3301,24 @@
     dom.edgeTop.classList.remove('active');
   }
 
+  // Add a single incident after the outcome text, keeping the retry tip readable.
+  function appendShiftRecord(lost) {
+    const c=state.chapter, reel=state.spool;
+    let line='';
+    if(c?.done){
+      line=c.saved?(lost?'Pak Agus melapor lewat HT. “Saya di pos. Penjaganya masih di layar, Pak. Gimana cara ngeluarinnya?”':
+        'Pak Agus melepas ban putih. Di baliknya ada namamu, disulam benang hitam. “Buat besok. Saya sudah diganti.”'):
+        'Di buku ronda, nama Agus dicoret. Tiap pergantian piket, HT masih minta dibukakan palang.';
+    }else if(reel?.predicted){
+      line='CAM 0'+(reel.mark+1)+' merekam Pak Agus ganti baju. Kemeja lamanya berjalan sendiri ke pos.';
+    }else if(reel?.done&&!reel.saved){
+      line='Pita yang gagal kau potong merekam lima menit berikutnya. Di kursimu duduk seorang anak berseragam ronda.';
+    }else if(state.chair?.phase==='done'){
+      line=state.chair.saved?'Kabel ketujuh berakhir di dalam sandaran kursimu.':'Di daftar piket ada tanda tangan kedua.';
+    }
+    if(line)dom.endPostscript.textContent+=' '+line;
+  }
+
   function finishGameOver(causeKey, causeLabel) {
     if (!state || state.ended) return;
     state.ended = true;
@@ -3303,18 +3359,15 @@
     dom.endStamp.textContent = (state.extreme ? 'JUMAT KLIWON • ' : 'LAPORAN POS 04 • ') + formatShiftTime(state.elapsed) + ' WIB';
     dom.endTitle.textContent = 'SHIFT GAGAL';
     dom.endDesc.textContent = descriptions[causeKey] || 'pos ronda 04 ditemukan kosong sebelum subuh.';
-    if(state.chair?.phase==='done')dom.endPostscript.textContent+=state.chair.saved?' Kabel ketujuh berakhir di dalam sandaran kursimu.':' Di daftar piket ada tanda tangan kedua.';
-    if(state.spool?.done&&!state.spool.saved)dom.endPostscript.textContent+=' Lima menit kemudian, kamera memperlihatkan kursi yang kosong.';
-    if(state.spool?.predicted)dom.endPostscript.textContent+=' Pak Agus bersumpah tanda di CAM 0'+(state.spool.mark+1)+' sudah ada sebelum kamu piket.';
-    if(state.chapter?.done)dom.endPostscript.textContent+=state.chapter.saved?' Pak Agus menyerahkan ban lengannya. Di situ tertera tanggal kematianku.':' Nama Pak Agus hilang dari jadwal. Setiap malam radionya tetap minta dibukakan palang.';
     dom.endStats.innerHTML =
       '<div>Laporan warga: <strong>'+state.watch.resolved+'</strong></div>'+
-      '<div>Mode: <strong>' + (state.extreme ? 'Jumat Kliwon' : 'Biasa') + '</strong></div>' +
+      '<div>Mode: <strong>' + (window.Malam?.easy ? 'Mudah' : state.extreme ? 'Jumat Kliwon' : 'Biasa') + '</strong></div>' +
       '<div>Bertahan: <strong>' + formatShiftTime(state.elapsed) + '</strong></div>' +
       '<div>Sorot / Kentongan: <strong>' + (state.stats.repelled + state.stats.kentonganRepelled) + '</strong></div>' +
       '<div>Anomali / Pos: <strong>' + (state.stats.anomaliesCleared + state.stats.knocksSurvived + state.stats.gamelanSurvived) + '</strong></div>';
     dom.endEndingsBar.hidden = true;
     dom.endPostscript.textContent = 'penyebab: ' + causeLabel.toLowerCase() + ' — ' + (tips[causeKey] || 'pantau led kamera & dengarkan ht.');
+    appendShiftRecord(true);
     dom.btnRestart.className = 'btn-enter' + (state.extreme ? ' extreme' : '');
     dom.btnRestart.textContent = state.extreme ? 'ULANGI JUMAT KLIWON' : 'ULANGI SHIFT (00:00)';
     dom.endScreen.hidden = false;
@@ -3394,9 +3447,10 @@
       dom.endTitle.textContent='LAPORAN TERAKHIR POS 01';
       dom.endPostscript.textContent='Pak RT membuka buku piket. “Mas, semua pelapor ini warga blok lama. Sejak kebakaran, tanahnya masih kosong.”';
     }
+    appendShiftRecord(false);
     dom.endStats.innerHTML =
       '<div>Laporan warga: <strong>'+state.watch.resolved+'</strong></div>'+
-      '<div>Mode: <strong>' + (state.extreme ? 'Jumat Kliwon' : 'Biasa') + '</strong></div>' +
+      '<div>Mode: <strong>' + (window.Malam?.easy ? 'Mudah' : state.extreme ? 'Jumat Kliwon' : 'Biasa') + '</strong></div>' +
       '<div>Umpan VHS: <strong>'+state.vhs.count+'</strong></div>'+
       '<div>Sorot / Kentongan: <strong>' + (state.stats.repelled + state.stats.kentonganRepelled) + '</strong></div>' +
       '<div>Anomali RF: <strong>' + state.stats.anomaliesCleared + '</strong></div>' +

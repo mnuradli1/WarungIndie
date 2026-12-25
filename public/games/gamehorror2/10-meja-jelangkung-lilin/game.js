@@ -715,7 +715,7 @@
     state.entityProximity=clamp(state.entityProximity+.09,0,1);
     rememberRisk(1);
     AUDIO.playChairCreak();
-    setSpeech('“Bilah ke-'+(depth+1)+' itu '+chairs.slip.type+'. Sekarang aku boleh pulang?”');
+    setSpeech('“Bilah ke-'+(depth+1)+' itu '+chairs.slip.type+'. '+(state.sentHome===1?'Karcis pulangku mana, Mas?':'Yang tadi pulang naik apa? Bus terakhir sudah lewat.')+'”');
     showToast('Saat gilirannya, lawan boleh mengintip.',2.3);
     updateUI();
   }
@@ -916,14 +916,14 @@
     }
     state.deck = deck;
 
-    var playerGrant = state.hardMode ? 3 : (state.round === 3 ? 3 : 2);
+    var playerGrant = (state.hardMode || window.Malam?.easy) ? 3 : (state.round === 3 ? 3 : 2);
     var entityGrant = state.hardMode ? 3 : (state.round === 1 ? 0 : (state.round === 2 ? 2 : 3));
     grantItems(state.playerItems, playerGrant);
     // A fresh visitor gets one reliable way to check the first answer.
     if(isRoundStart&&!state.hardMode&&!state.plus&&!state.playerItems.includes('incense')){
       state.playerItems[0]='incense';
     }
-    grantItems(state.entityItems, entityGrant+(state.nightmare?1:0));
+    grantItems(state.entityItems, (window.Malam?.easy ? Math.max(0,entityGrant-1) : entityGrant)+(state.nightmare?1:0));
 
     state.dealPreviewTimer = 2.05;
     dom.dealBannerTitle.textContent = isRoundStart
@@ -1719,6 +1719,7 @@
         : 'sosok di seberang menyodorkan kutukan terakhir. pintu pendopo terkunci dari luar — tinggal kursi kosong dan sisa lilin.';
     }
 
+    if(state.sentHome)dom.gameoverReason.textContent+=' Kondektur menyobek karcis ke-'+(state.sentHome+1)+'. “Yang ini tinggal di sini.”';
     if (dom.gameoverTip) {
       var tipMap = {
         draft: 'catatan meja: saat tepi layar membiru dan angin masuk, tekan lalu tahan LINDUNGI LILIN hingga bilah penuh.',
@@ -1731,7 +1732,7 @@
     }
 
     dom.gameoverStats.textContent =
-      (state.hardMode ? 'malam kliwon' : 'ritual standar') + ' • babak ' + state.round +
+      (window.Malam?.easy ? 'mudah' : state.hardMode ? 'malam kliwon' : 'ritual standar') + ' • babak ' + state.round +
       ' • ' + state.slipsDrawnTotal + ' bilah • ' + state.questionsAskedTotal + ' pertanyaan';
 
     dom.toastMsg.hidden = true;
@@ -1807,7 +1808,8 @@
       if(state.dealings.signed.includes('Tanpa nama'))dom.victoryDesc.textContent+=' Kolom namamu kosong.';
     }
     dom.victoryDesc.textContent+=chapter.result;
-    if(state.sentHome>=2)dom.victoryDesc.textContent+=' Kursi-kursi itu kini kosong. Di saku bajumu ada karcis pulang untuk '+state.sentHome+' orang.';
+    if(state.sentHome>=2)dom.victoryDesc.textContent+=' Ada '+state.sentHome+' karcis di sakumu. Bus kosong melintas. Dari balik setiap jendela, bekas telapak tangan kecil melambai.';
+    else if(state.sentHome===1)dom.victoryDesc.textContent+=' Satu karcis terselip di pintu. Di kolom tujuan tertulis alamat rumah bapak.';
     else if(!state.sentHome)dom.victoryDesc.textContent+=' Kursi samping sudah terisi saat kau pergi. Di sandarannya terukir namamu.';
     if(state.reading.last==='nekat')dom.victoryDesc.textContent+=' Di buku utang, namamu ditulis di kolom bandar.';
     if(state.reading.last==='hati-hati')dom.victoryDesc.textContent+=' Pagi itu, semua cermin di rumah tertutup kain.';
@@ -1831,6 +1833,7 @@
 
     dom.hudDeckCount.textContent = state.deck.length + ' bilah';
     dom.hudSuciLeft.textContent = state.topInvertedUnknown ? (origSuci + '~') : String(origSuci);
+    window.Malam?.gauge?.(dom.hudDeckCount, origSuci/Math.max(1,origSuci+origKutukan));
     dom.hudKutukanLeft.textContent = state.topInvertedUnknown ? (origKutukan + '~') : String(origKutukan);
 
     var isPlayer = state.phase === 'player_turn';
@@ -2039,6 +2042,35 @@
           srcCtx.strokeStyle='#563720';srcCtx.lineWidth=1;
           srcCtx.beginPath(); srcCtx.ellipse(post*47-1,notch*12,2,5,.17,0,Math.PI*2);srcCtx.stroke();
         }
+      }
+      srcCtx.restore();
+    }
+    srcCtx.restore();
+
+    // Pledged jewellery hanging from the lintel. Only one lot catches
+    // the light after a question, when its owner's chair should still be empty.
+    srcCtx.save();
+    srcCtx.translate(18+swayX*.35,17);
+    srcCtx.fillStyle='#392216';srcCtx.fillRect(-8,-5,221,6);
+    for(var lot=0;lot<4;lot++){
+      var claimed=state.askedThisDeal && lot===Math.min(3,totalMax-totalLit);
+      srcCtx.save();
+      srcCtx.translate([12,37,169,194][lot],0);
+      srcCtx.rotate(Math.sin(t*2.2+lot)*(.05+effectiveDraft*.37)+(claimed?.22:0));
+      var cord=lot%2?23:31;
+      srcCtx.strokeStyle='#947250';srcCtx.lineWidth=.9;
+      srcCtx.beginPath();srcCtx.moveTo(-3,-3);srcCtx.lineTo(0,cord);srcCtx.lineTo(3,-3);srcCtx.stroke();
+      srcCtx.fillStyle=claimed?'#e1b470':'#97754e';
+      srcCtx.fillRect(-6,6,12,11);
+      srcCtx.fillStyle='#39150c';srcCtx.font='bold 7px monospace';srcCtx.textAlign='center';
+      srcCtx.fillText('0'+(lot+1),0,14);
+      srcCtx.strokeStyle=claimed?'#fff0b5':'#b38343';srcCtx.lineWidth=1.5;
+      srcCtx.beginPath();srcCtx.arc(0,cord+4,4,0,Math.PI*2);srcCtx.stroke();
+      if(lot%2){
+        srcCtx.fillStyle='#b38343';srcCtx.fillRect(-1,cord+8,2,9);
+        srcCtx.fillRect(0,cord+14,4,2);
+      } else {
+        srcCtx.fillStyle=claimed?'#ff6b41':'#7f251d';srcCtx.fillRect(-2,cord+6,4,4);
       }
       srcCtx.restore();
     }
@@ -2544,6 +2576,27 @@
       srcCtx.fillRect(dx - 11, sy, 22, 14);
       srcCtx.strokeStyle = '#20150d';
       srcCtx.strokeRect(dx - 11, sy, 22, 14);
+    }
+
+    // Strips of split bamboo bound in two places. Keep the face concealed.
+    if (count > 0) {
+      var slipY = dy + 16 - (Math.min(count, 8) - 1) * 2.5;
+      srcCtx.save();srcCtx.translate(dx,slipY);
+      srcCtx.fillStyle='#b88650';srcCtx.fillRect(-10,1,20,12);
+      for(var grain=0;grain<4;grain++){
+        srcCtx.fillStyle='#75401f';srcCtx.fillRect(-10,3+grain*3,20,1);
+        srcCtx.fillStyle='#e4ba75';srcCtx.fillRect(-9+grain,1+grain*3,13-grain*2,1);
+      }
+      for(var cord=-7;cord<=7;cord+=14){
+        srcCtx.fillStyle='#301714';srcCtx.fillRect(cord-1,0,3,14);
+        srcCtx.fillStyle='#872d1b';srcCtx.fillRect(cord-1,1,2,12);
+        srcCtx.fillStyle='#d48251';srcCtx.fillRect(cord-1,4,1,4);
+      }
+      srcCtx.translate(0,7);srcCtx.rotate(.785);
+      srcCtx.fillStyle='#74211b';srcCtx.fillRect(-3,-3,6,6);
+      srcCtx.fillStyle=state.mantraActive?'#ffb344':'#db8f53';
+      srcCtx.fillRect(-2,-2,4,1);srcCtx.fillRect(0,-2,1,4);
+      srcCtx.restore();
     }
 
     // Kemenyan peek aura or Mantra ember aura on top slip!

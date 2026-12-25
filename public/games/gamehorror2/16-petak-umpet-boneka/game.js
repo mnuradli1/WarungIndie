@@ -562,6 +562,7 @@
     elRoom.textContent = room.name;
     elClock.textContent = formatGameClock();
     elSalt.textContent = state.saltCount + '/3';
+    window.Malam?.gauge?.(elSalt, state.saltCount/3);
     elSaltBox.classList.toggle('ready', state.saltCount >= 3);
 
     var bPct = Math.round(state.breath);
@@ -1047,7 +1048,7 @@
       }
     }
     if (candidates.indexOf(state.doll.trail) >= 0) return state.doll.trail;
-    var huntBias = 0.39 + state.saltCount * 0.16 + (state.hardMode ? 0.14 : 0) + (state.nightmare ? .18 : 0)+.12*(window.Malam?.pressure||0);
+    var huntBias = 0.39 + state.saltCount * 0.16 + (state.hardMode ? 0.14 : window.Malam?.easy ? -.12 : 0) + (state.nightmare ? .18 : 0)+.12*(window.Malam?.pressure||0);
     if (state.saltCount >= 3) huntBias = 0.88;
 
     if (candidates.indexOf(state.playerRoom) !== -1 && Math.random() < huntBias) {
@@ -1109,7 +1110,7 @@
 
   function triggerYankTelegraph(whisperLine, reasonCode) {
     state.doll.yankState = 'telegraph';
-    state.doll.yankTimer = state.hardMode ? 0.95 : 1.25;
+    state.doll.yankTimer = state.hardMode ? 0.95 : window.Malam?.easy ? 2 : 1.25;
     state.doll.yankReason = reasonCode;
     showWhisper('"' + whisperLine + '"', 'doll', 2.2);
     if (global.BonekaAudio) {
@@ -1133,7 +1134,7 @@
     state.doll.yankState = 'none';
     state.doll.prevRoom = oldRoom;
     state.doll.room = next;
-    state.doll.moveTimer = (state.hardMode ? 3.8 : 5.2) + Math.random() * 2.3;
+    state.doll.moveTimer = (state.hardMode ? 3.8 : window.Malam?.easy ? 7 : 5.2) + Math.random() * 2.3;
     state.doll.vacuumDone = false;
 
     if (state.isHiding) {
@@ -1357,6 +1358,9 @@
     }
     elGoKicker.textContent = formatGameClock() + ' WIB • ' + ROOMS[state.playerRoom].name;
     elGoReason.textContent = state.pendingDeathReason;
+    if(state.lining)elGoReason.textContent+=state.lining.safe
+      ? ' Ningsih menghitung sampai sepuluh. Waktu matanya terbuka, bajumu sudah pas di badan boneka.'
+      : ' Dari balik kampuh, Ningsih berbisik, “Geser sedikit, Kak. Di sini muat berdua.”';
     elGoTip.textContent = state.pendingDeathTip;
     elGoStats.textContent =
       'garam ' + state.saltCount + '/3 • lolos patroli ' + state.evadesCount +
@@ -1450,11 +1454,11 @@
     elWinNoteHead.textContent = noteHead;
     elWinNoteBody.textContent = noteBody+(state.double?.used?' Keesokan hari rekaman ibu memperlihatkanmu berjalan ke dua kamar sekaligus.':'');
     if(state.lining)elWinNoteBody.textContent+=state.lining.safe?
-      ' Ningsih menggenggam tanganmu sampai jalan raya. Di rumah, mesin jahit bergerak sendiri menambal '+state.lining.rips+' sobekan.':
+      (state.lining.rips?' Ningsih membawamu ke jalan raya. Di punggung bajunya ada '+state.lining.rips+' sobekan. Dari tiap sobekan, satu mata mengintip.':' Ningsih menggandengmu menyeberang. “Kak, aku boleh buka mata sekarang?” Dari rumah, Ibu masih menghitung.'):
       ' Benang di tanganmu putus. Dari lapisan dalam lemari, Ningsih terus memanggil kakaknya.';
     elWinStats.textContent =
       'selesai ' + formatGameClock() + ' wib • lolos patroli ' + state.evadesCount +
-      'x • ' + (state.plus?'NG+ • ':'') + (state.nightmare?'mimpi buruk':state.hardMode ? 'malam kliwon' : 'normal');
+      'x • ' + (state.plus?'NG+ • ':'') + (state.nightmare?'mimpi buruk':window.Malam?.easy ? 'mudah' : state.hardMode ? 'malam kliwon' : 'normal');
 
     elWinEndingsBar.innerHTML = '';
     for (var i = 0; i < ENDINGS_META.length; i++) {
@@ -1626,7 +1630,7 @@
       var old=visitor.left;
       visitor.left-=dt;
       if(old>4 && visitor.left<=4){
-        showWhisper('“Kak, sembunyi sama aku. Kalau dia lihat kita, kita dijahit jadi satu.”','doll',3.9);
+        showWhisper('“Kak, sembunyi sama aku. Ibu cuma punya kain buat satu anak.”','doll',3.9);
         global.BonekaAudio?.playCeiling?.();
       }
       visitor.safe=state.isHiding?visitor.safe+dt:0;
@@ -1982,6 +1986,27 @@
       sctx.fillStyle='#a08c72';sctx.fillRect(159,181,3,8);sctx.fillRect(171,181,3,8);
       sctx.fillStyle='#b8a390';
       for(var finger=0;finger<4;finger++) sctx.fillRect(166,151+finger*4,5+Math.sin(t*1.8)*2,2);
+      // Ningsih measured herself on the strip between the window and
+      // the cupboard. Something much taller borrows her name when nearby.
+      sctx.save();
+      sctx.translate(119,234);
+      sctx.fillStyle='#3d3029';sctx.fillRect(-2,-147,13,152);
+      sctx.fillStyle='#b19a77';sctx.fillRect(-1,-147,9,150);
+      sctx.fillStyle='#504233';
+      for(var tick=0;tick<30;tick++)sctx.fillRect(-1,-tick*5,tick%5?3:7,1);
+      sctx.font='italic 8px serif';sctx.textAlign='right';
+      for(var year=0;year<3;year++){
+        var mark=-65-year*16;
+        sctx.fillStyle='#dfcead';sctx.fillText('N.  '+(6+year)+' th',-7,mark+2);
+        sctx.fillStyle='#6e2625';sctx.fillRect(-6,mark,15,1.5);
+      }
+      if(!isTitleScene && (state.doll.inRoom || isAdjacent(room.id,state.doll.room))){
+        sctx.fillStyle='#eb806a';sctx.fillText('Ningsih',-6,-134);
+        sctx.fillRect(-6,-136,16,1);
+        for(var stain=0;stain<3;stain++)sctx.fillRect(stain*3,-136,1,6+stain*4);
+      }
+      sctx.restore();
+
       // Bedframe edge bottom-left + coiled red thread on floor
       sctx.fillStyle = '#241a20';
       sctx.fillRect(34, 242, 86, 44);
@@ -2230,6 +2255,24 @@
     sctx.quadraticCurveTo(sp.x, sp.y - 8, sp.x + 8, sp.y + 3);
     sctx.closePath();
     sctx.fill();
+
+    // Broken cobalt glaze on the rim. Loose salt tumbles off the lip as
+    // the player scoops it; the original progress ring stays unobstructed.
+    sctx.lineWidth=1.5;sctx.strokeStyle='#b9d2ca';
+    sctx.beginPath();sctx.ellipse(sp.x,sp.y+3,11,4,0,.1,3.1);sctx.stroke();
+    sctx.strokeStyle='#4d8ba0';sctx.lineWidth=1;
+    sctx.beginPath();sctx.ellipse(sp.x,sp.y+3,10,3,0,.4,2.8);sctx.stroke();
+    var scoop=state.grabTimer>0?1-state.grabTimer/state.grabDuration:0;
+    for(var grain=0;grain<19;grain++){
+      var gx=(grain*7%15)-7;
+      var gy=Math.abs(gx)*.48+(grain*11%6)-3;
+      if(grain%4===0){
+        gx=(grain%8?1:-1)*(9+grain%5+scoop*4);
+        gy=6+grain%3+scoop*5;
+      }
+      sctx.fillStyle=grain%3===0?'#8eb7bd':grain%3===1?'#ffffff':'#c3dde0';
+      sctx.fillRect(sp.x+gx,sp.y+gy,1+(grain%2),1.2);
+    }
 
     // Expanding grab progress ring feedback
     if (state.grabTimer > 0) {
@@ -2772,7 +2815,7 @@
     state.doll = {
       room: 'mandi',
       prevRoom: 'mandi',
-      moveTimer: state.hardMode ? 3.8 : 5.2,
+      moveTimer: state.hardMode ? 3.8 : window.Malam?.easy ? 7 : 5.2,
       inRoom: false,
       proximity: 0,
       searchTimer: 0,

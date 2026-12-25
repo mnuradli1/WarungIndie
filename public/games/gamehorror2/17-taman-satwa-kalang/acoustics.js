@@ -13,13 +13,105 @@ const ambience = (() => {
     filter,
     lastStep = 0,
     lastThunder = -1,
-    nextBreath = 0,
     nextCall = 0;
   const tracks = {},
     samples = {},
+    decoding = {},
     live = new Set();
   function smooth(param, value, period = 0.07) {
     param.setTargetAtTime(value, ctx.currentTime, period);
+  }
+  // A menu gesture can request its two small samples before the park loads.
+  // Share the pending decode as well as the buffer across both audio contexts.
+  function decode(name, audio) {
+    if (decoding[name]) return decoding[name];
+    const bytes = Uint8Array.from(atob(recordings[name]), (c) => c.charCodeAt(0));
+    delete recordings[name];
+    decoding[name] = audio.decodeAudioData(bytes.buffer)
+      .then((buf) => (samples[name] = buf))
+      .catch(() => console.warn("Failed to decode " + name));
+    return decoding[name];
+  }
+  function envelope(audio, src, start, duration, attack) {
+    const shape = audio.createGain();
+    shape.gain.setValueAtTime(0, start);
+    shape.gain.linearRampToValueAtTime(1, start + attack);
+    shape.gain.setValueAtTime(1, start + Math.max(attack, duration * .42));
+    shape.gain.linearRampToValueAtTime(0, start + duration);
+    src.connect(shape);
+    return shape;
+  }
+
+  // Small, dry cuts of the switch and snapping fibres. Offsets are in the
+  // recording, durations on the output timeline. The second click is the die
+  // lifting off the ticket. A page has a slower, overlapping double rustle.
+  const paperCuts = {
+    ticket: [
+      ["saklar", .021, .136, .73, 3.6, 0, .002],
+      ["snap", .246, .089, 1.32, .22, .026, .005],
+      ["saklar", .023, .089, 1.4, 1.6, .12, .002],
+    ],
+    log: [
+      ["snap", .202, .21, .86, .15, 0, .044],
+      ["snap", .316, .192, 1.23, .21, .09, .029],
+    ],
+    select: [["saklar", .022, .069, 1.46, 2.4, 0, .002]],
+  };
+  let desk, paperEpoch = 0, lastPaper = -Infinity, preparingPaper = false;
+  const cuts = new Set();
+  function stopPaper() {
+    paperEpoch++;
+    preparingPaper = false;
+    for (const src of cuts) src.stop();
+    cuts.clear();
+    if (desk) desk.suspend().catch(() => {});
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopPaper();
+  });
+  async function paper(type = "select") {
+    const notes = paperCuts[type], now = performance.now();
+    if (!Array.isArray(notes) || muted || document.hidden || !window.AudioContext ||
+        navigator.userActivation?.isActive === false || now - lastPaper < 85) return;
+    lastPaper = now;
+    const id = ++paperEpoch;
+    try {
+      // Keep the park and any paused tape entirely suspended in menus.
+      desk ||= new AudioContext();
+      // Schedule cached cuts on the audio clock immediately. A busy render
+      // thread can receive the resume callback well after the device starts.
+      desk.resume().catch(() => {
+        if (id === paperEpoch) stopPaper();
+      });
+      preparingPaper = notes.some(([name]) => !samples[name]);
+      if (preparingPaper) await Promise.all(notes.map(([name]) => decode(name, desk)));
+      if (id !== paperEpoch) return;
+      preparingPaper = false;
+      if (muted || document.hidden || performance.now() - now > 350) return stopPaper();
+      const at = desk.currentTime;
+      for (const [name, offset, duration, rate, volume, delay, attack] of notes) {
+        if (!samples[name]) continue;
+        const src = desk.createBufferSource(), level = desk.createGain();
+        src.buffer = samples[name];
+        src.playbackRate.value = rate;
+        level.gain.value = volume * (line ? .32 : .78);
+        const shape = envelope(desk, src, at + delay, duration, attack);
+        shape.connect(level).connect(desk.destination);
+        cuts.add(src);
+        src.onended = () => {
+          src.disconnect();
+          shape.disconnect();
+          level.disconnect();
+          if (cuts.delete(src) && !cuts.size && !preparingPaper)
+            desk.suspend().catch(() => {});
+        };
+        src.start(at + delay, offset);
+        src.stop(at + delay + duration);
+      }
+      if (!cuts.size) stopPaper();
+    } catch {
+      if (id === paperEpoch) stopPaper();
+    }
   }
   let ready,
     previewEpoch = 0,
@@ -51,8 +143,13 @@ const ambience = (() => {
     const dx = q.x - p.x,
       dz = q.z - p.z,
       d = Math.hypot(dx, dz);
+    const height = q === hunter
+      ? hunterHeight[species]
+      : q === enclosure?.mob
+        ? (enclosure.rig?.root.position.y || 0) + (enclosure.rig?.skullRig.position.y ?? 1.06)
+        : q.height ?? (q.y > 0 ? q.y : 1.48);
     const dy =
-      (q.height ?? (q.y > 0 ? q.y : 1.48)) +
+      height +
       expansionY(q.x, q.z) +
       frontierY(q.x, q.z) -
       cam.position.y;
@@ -81,7 +178,7 @@ const ambience = (() => {
       const attenuation = 1 / (1 + 0.075 * Math.max(0, d - 3));
       const focus = senses17.focus;
       const level = item.volume * attenuation * (wall ? 0.445 + focus * 0.18 : 1) *
-        (item.name === "hoof" || item.name === "sniff" || item.name === "stalk" ? 1 + focus * 0.54 : 1);
+        (item.contact ? 1 + focus * 0.54 : 1);
       const hz = wall ? 1250 : Math.max(2800, 15100 - 320 * d);
       if (first) {
         item.gain.gain.value = level;
@@ -99,8 +196,10 @@ const ambience = (() => {
     rate = 1,
     loop = false,
     test = false,
+    cut = null,
   ) {
-    if (!ctx || !samples[name] || (!test && mode !== "play")) return;
+    if (!ctx || !samples[name] || (!test && mode !== "play") || (muted && !loop)) return;
+    const at = ctx.currentTime;
     const src = ctx.createBufferSource(),
       gain = ctx.createGain();
     src.buffer = samples[name];
@@ -114,18 +213,22 @@ const ambience = (() => {
       position,
       volume: gain.gain.value,
       name,
+      contact: !!cut?.contact || position === hunter || position === enclosure?.mob ||
+        name === "hoof" || name === "sniff" || name === "stalk",
       t: 0,
       start: clock,
       test,
     };
-    src.connect(gain);
+    if (cut) {
+      item.shape = envelope(ctx, src, at, cut.duration, cut.attack ?? .006);
+      item.shape.connect(gain);
+    } else src.connect(gain);
     if (position || test) {
       const pan = (item.pan = ctx.createPanner());
       // Limit convolution to nearby one-shots. Beds keep their original stereo image.
-      const count = [...live].filter(
-        (i) => i.pan?.panningModel === "HRTF",
-      ).length;
-      pan.panningModel = config.binaural && count < 6 ? "HRTF" : "equalpower";
+      let count = 0;
+      for (const other of live) if (other.pan?.panningModel === "HRTF") count++;
+      pan.panningModel = config.binaural && !loop && count < 6 ? "HRTF" : "equalpower";
       pan.rolloffFactor = 0;
       const occlusion = (item.occlusion = ctx.createBiquadFilter());
       occlusion.type = "lowpass";
@@ -137,7 +240,7 @@ const ambience = (() => {
         .connect(test ? master : filter);
       if (position) place(item, true);
       if (!test && !loop && name !== "guntur") pan.connect(send);
-    } else if (/^(sole|soil)/.test(name) && ctx.createStereoPanner) {
+    } else if ((cut?.foot || /^(sole|soil)/.test(name)) && ctx.createStereoPanner) {
       item.foot = ctx.createStereoPanner();
       item.foot.pan.value = side * 0.135;
       gain.connect(item.foot).connect(filter);
@@ -150,12 +253,14 @@ const ambience = (() => {
     src.onended = () => {
       live.delete(item);
       src.disconnect();
+      item.shape?.disconnect();
       gain.disconnect();
       item.occlusion?.disconnect();
       item.pan?.disconnect();
       item.foot?.disconnect();
     };
-    src.start();
+    src.start(at, cut?.offset ?? 0);
+    if (cut) src.stop(at + cut.duration);
     return item;
   }
   async function preview() {
@@ -290,20 +395,8 @@ const ambience = (() => {
       const tail = reflection(.167, 0);
       tail.gain.value = .51;
       tail.connect(feedback).connect(damping);
-      const pending = [];
-      for (let [name, bytes] of Object.entries(recordings)) {
-        delete recordings[name];
-        const arr = Uint8Array.from(atob(bytes), (a) => a.charCodeAt(0));
-        pending.push(
-          ctx
-            .decodeAudioData(arr.buffer)
-            .then((buf) => {
-              samples[name] = buf;
-            })
-            .catch(() => console.warn("Failed to decode " + name)),
-        );
-      }
-      ready = Promise.all(pending);
+      for (const name of Object.keys(recordings)) decode(name, ctx);
+      ready = Promise.all(Object.values(decoding));
     }
     ctx.resume().catch(() => {});
     master.gain.value = muted ? 0 : 0.82;
@@ -383,20 +476,94 @@ const ambience = (() => {
     for (let id in tracks) delete tracks[id];
     ctx.suspend().catch(() => {});
   }
-  function bed(name, vol, rate) {
+  function bed(name, vol, rate, fade = .21) {
+    if (!vol && !tracks[name]) return;
     if (!tracks[name]) tracks[name] = sound(name, 0, null, 1, true);
-    let clip = tracks[name];
+    const clip = tracks[name];
     if (!clip) return;
+    if (!vol && clip.gain.gain.value < .0002) {
+      clip.src.stop();
+      delete tracks[name];
+      return;
+    }
     smooth(
       clip.gain.gain,
       vol * ({ hujan: 4.35, denyut: 1.88 }[name] || 1) *
         (1 - senses17.focus * (name === "denyut" ? .33 : .77)) *
         (speaker && name === "denyut" ? .52 : 1),
-      0.21,
+      fade,
     );
     smooth(clip.src.playbackRate, rate);
   }
-  let lastContact = 0, lastImpact = -1;
+  // In the north yard the same motor heard below the glass is attached to
+  // an actual pipe. Let it fall away before releasing the looping source.
+  const pipe = { x: 78, z: -137, height: 1.15 };
+  function pump(hush) {
+    const range = distance(p, pipe);
+    if (!tracks.pipe && range < 21)
+      tracks.pipe = sound("sump", 0, pipe, .82, true);
+    const motor = tracks.pipe;
+    if (!motor) return;
+    motor.volume = hush ? 0 : .29 * Math.min(1, Math.max(0, (21 - range) / 13)) *
+      (1 - .8 * senses17.focus);
+    if (range > 23) {
+      motor.position = null;
+      smooth(motor.gain.gain, 0, .06);
+      motor.src.stop(ctx.currentTime + .42);
+      delete tracks.pipe;
+    }
+  }
+  // Use the rigs' actual travel phases. A change of target, stun or a
+  // stationary pose must never manufacture a step.
+  const hunterHeight = [2.45, .36, 1.84];
+  let movingActor = null, lastContact = 0, lastImpact = -1, wasStill = false;
+  function movement(who, dist, quiet) {
+    const b = enclosure;
+    const crawler = !b && species === 1;
+    const spectral = !b && species === 2;
+    const phase = b ? b.stride : huntPhase * (crawler ? 1.66 : 1);
+    const contact = Math.floor(phase / Math.PI + .5);
+    const same = who && movingActor === who;
+    const changed = same && contact !== lastContact;
+    const released = same && spectral && wasStill && !watching;
+    movingActor = who;
+    lastContact = contact;
+    wasStill = spectral && watching;
+    if (!who || dist > 29 || (b && !b.running)) return;
+    if (spectral) {
+      if (released && !quiet && time >= nextGrowl) {
+        sound("bisik", .37, who, .94, false, false,
+          { offset: .31, duration: .82, attack: .12 });
+        nextGrowl = time + 5;
+      }
+      return;
+    }
+    if (!changed) return;
+    const wing = b && (b.id === 1 || b.id === 13);
+    const claw = crawler || b?.id === 17;
+    const water = b?.wet, scales = b?.id === 7;
+    const gap = wing || water || scales ? .78 : claw ? .32 : b ? .37 : .2;
+    if (time - lastImpact < gap || (quiet && b)) return;
+    lastImpact = time;
+    const at = { x: who.x, z: who.z, height: .09 };
+    const variation = .04 * Math.sin(contact * 8.9);
+    if (wing || water || scales) {
+      sound(water ? "hujan" : "mist", water ? 3.2 : wing ? .45 : .28,
+        wing ? who : at, (wing ? .67 : water ? .78 : 1.19) + variation,
+        false, false, { offset: (contact % 7) + .18, duration: wing ? .35 : .29,
+          attack: wing ? .11 : .041, contact: true });
+    } else if (claw) {
+      sound("snap", .18, at, (contact % 2 ? 1.5 : 1.18) + variation,
+        false, false, { offset: .223, duration: .146, contact: true });
+    } else if (!b || b.id === 2 || b.id === 6 || b.id === 8 || b.id === 18) {
+      const weight = !b ? 1 : b.id === 2 ? .68 : b.id === 6 ? 1.22 : .88;
+      sound("hoof", !b ? .51 : .39, at, weight * (contact % 2 ? .92 : 1.02) + variation,
+        false, false, { offset: .161, duration: .49 });
+    } else {
+      sound("jejak", .48, at, (b.id === 10 ? .71 : 1.12) + variation,
+        false, false, { offset: .138, duration: .25, contact: true });
+    }
+  }
   let stride = 0, lastFoot = -1, previous = -1, side = 1;
   function frame() {
     if (!ctx || mode !== "play") return;
@@ -406,33 +573,37 @@ const ambience = (() => {
       if (!hidden && !inRide())
         sound(cue.name, cue.volume * (line ? 0.42 : 1), cue.pos, 0.9);
     }
-    const indoor =
-        expansionInside(p.x, p.z) ||
-        frontierInside(p.x, p.z) ||
-        (Math.abs(p.x) < 3 && Math.abs(p.z) < 16) ||
-        (Math.abs(p.z + 80) < 3 && Math.abs(p.x) < 16),
-      dist =
-        enclosure && !enclosure.done
-          ? distance(p, enclosure.mob)
-          : active
-            ? distance(p, hunter)
-            : 100;
-    let danger = Math.max(0, 1 - dist / 24),
+    const zone = frontierSection(p.x, p.z)?.id;
+    const quarantine = Math.abs(p.x) < 3 && Math.abs(p.z) < 16;
+    const clinic = Math.abs(p.z + 80) < 3 && Math.abs(p.x) < 16;
+    const indoor = quarantine || clinic || expansionInside(p.x, p.z) || frontierInside(p.x, p.z);
+    const actor = enclosure ? (enclosure.done ? null : enclosure.mob) : active ? hunter : null;
+    const dist = actor ? distance(p, actor) : 100;
+    const danger = Math.max(0, 1 - dist / 24),
       pulse = Math.max(danger, 1 - stamina / 100),
       distanceTravelled = Math.max(0, (step - lastStep) / 2.2),
       moving = distanceTravelled > 0;
     lastStep = step;
-    smooth(filter.frequency, hidden ? 620 : indoor ? 8900 : 11500, 0.16);
-    const below = expansionY(p.x, p.z) + frontierY(p.x, p.z) < -1;
-    const tile = Math.abs(p.x - 4) < 9 && Math.abs(p.z + 206) < 10;
-    const wet = frontierSection(p.x, p.z)?.id === 6;
-    const grass = Math.abs(p.x % 40) !== 20 && !!enclosure;
-    smooth(effects.gain, speaker ? .59 : 1, speaker ? .052 : .31);
-    smooth(room.gain, hidden ? .055 : below ? .33 : tile ? .245 : indoor ? .18 : .048, .2);
-    smooth(damping.frequency, below ? 2550 : tile ? 5300 : indoor ? 3650 : 2100, .19);
+    // The ramps crossfade the exterior into concrete or glass as you descend.
+    const depth = Math.min(1, -(expansionY(p.x, p.z) + frontierY(p.x, p.z)) / 5);
+    const below = depth > .06;
+    const tile = clinic || zone === 1 || (Math.abs(p.x - 4) < 9 && Math.abs(p.z + 206) < 10);
+    const boards = enclosure?.wet &&
+      (Math.abs(p.x - enclosure.x + 5) < 1.91 ||
+       (Math.abs(p.z - enclosure.z) < 2 && Math.abs(p.x - enclosure.x + 2.9) < 3.1));
+    const pool = zone === 0 && frontierState.pool?.position.y > .1 &&
+      Math.abs(p.x - 132) < 9.5 && Math.abs(p.z + 139) < 8.5;
+    const wet = (enclosure?.wet && !boards) || zone === 6 || pool;
+    const quiet = line || time < radioUntil;
+    smooth(filter.frequency, hidden ? 620 : indoor ? 8900 - depth * 2500 : 11500, .16);
+    smooth(effects.gain, line ? .56 : 1, line ? .052 : .31);
+    smooth(room.gain, hidden ? .055 : below ? .18 + .15 * depth :
+      tile ? .245 : quarantine ? .215 : indoor ? .18 : boards ? .096 : .048, .2);
+    smooth(damping.frequency, below ? 3650 - depth * 1100 : tile ? 5300 :
+      quarantine ? 4580 : indoor ? 3650 : 2100, .19);
     smooth(early.gain, below ? .39 : .89);
     smooth(late.gain, below ? .78 : .48);
-    smooth(feedback.gain, below ? 1.12 : tile ? .89 : indoor ? .64 : .17);
+    smooth(feedback.gain, below ? .64 + .48 * depth : tile ? .89 : indoor ? .64 : .17);
     const day = campaignNight() === -2 || campaignNight() === 0;
     const hush =
       field17.quiet > time + 14 ||
@@ -448,23 +619,21 @@ const ambience = (() => {
             : 0.25 * (1 - danger * 0.67),
       1,
     );
-    if (below || tracks.sump) bed("sump", below ? 0.43 : 0, 1);
-    bed("hujan", day ? 0 : indoor ? 0.055 : hidden ? 0.075 : 0.255, 1);
-    // Contact on each planted hoof, including when the hunter is out of view.
-    const contact = Math.floor((huntPhase + Math.PI / 2) / Math.PI);
-    if (contact !== lastContact && !day && active && species === 0 && !enclosure &&
-        !hidden && !death && !bossActive() && stun <= 0 && dist < 29 && time - lastImpact > .2) {
-      sound("hoof", .51, {x:hunter.x, z:hunter.z, height:.08},
-        (contact % 2 ? .92 : 1.02) + .04 * Math.sin(contact * 8.9));
-      lastImpact = time;
-    }
-    lastContact = contact;
-    if (!day && !hidden && !death && !bossActive() && !inRide()) {
+    bed("sump", hush ? 0 : depth * (zone === 2 ? .32 : .43), zone === 2 ? .83 : 1);
+    pump(hush);
+    bed("hujan", day || hush ? 0 : hidden ? .075 : indoor ? .055 * (1 - depth)
+      : wet || boards ? .35 : .255, 1, hush ? .04 : .21);
+    const awake = !day && !hidden && !death && !bossActive() && !inRide() && !hush && scare <= 0;
+    const who = awake && (enclosure ? enclosure.freeze <= 0 && !enclosure.feint :
+      stun <= 0 && grace <= 0 && !senses17.scan) ? actor : null;
+    movement(who, dist, quiet);
+    if (awake) {
       if (enclosure !== lastArea) {
         lastArea = enclosure;
         if (
           enclosure &&
           !enclosure.done &&
+          !quiet &&
           time >= nextCage &&
           samples.rattle
         ) {
@@ -476,26 +645,20 @@ const ambience = (() => {
           nextCage = time + 13;
         }
       }
-      const who =
-        enclosure && !enclosure.done
-          ? enclosure.mob
-          : active && stun <= 0
-            ? hunter
-            : null;
       if (
         who &&
+        !quiet && !senses17.held &&
+        (enclosure || species !== 2 || !watching) &&
         dist < 17 &&
         dist > 2.5 &&
         time >= nextGrowl &&
         samples.stalk
       ) {
-        sound(
-          "stalk",
-          0.37 + 0.17 * danger,
-          who,
-          enclosure?.wet ? 0.78 : species === 1 ? 1.15 : 0.93,
-        );
-        nextGrowl = time + 12 + Math.random() * 7;
+        const hiss = enclosure ? enclosure.id === 7 || enclosure.id === 17 : species === 2;
+        const sniff = enclosure ? enclosure.id === 10 || enclosure.id === 14 : species === 1;
+        sound(hiss ? "bisik" : sniff ? "sniff" : "stalk", .34 + .15 * danger, who,
+          enclosure?.wet ? .78 : enclosure?.id === 2 ? .71 : sniff ? 1.17 : .93);
+        nextGrowl = time + 9 + Math.random() * 6;
       }
     }
     bed("denyut", pulse * 0.59, 0.8 + pulse * 0.54);
@@ -511,22 +674,26 @@ const ambience = (() => {
       if (stride >= 1 && time - lastFoot > (running ? 0.23 : 0.34)) {
         stride %= 1;
         lastFoot = time;
-        const soft = wet || below || (!tile && !indoor && (grass || p.z < -119));
+        const soft = wet || (!boards && !indoor && !below && (enclosure || p.z < -119));
         const count = soft ? 3 : 5;
         previous = (previous + 1 + Math.floor(Math.random() * (count - 1))) % count;
         side *= -1;
-        const volume = running ? 0.42 : [0.29, 0.15, 0.07][stance];
-        sound((soft ? "soil" : "sole") + previous,
-          volume * (1 - .78 * senses17.focus) * between(0.88, 1.05) * (line ? 0.62 : 1), null,
-          (running ? 1.06 : wet ? 0.89 : 1) + side * 0.024 + between(-0.03, 0.03));
+        const volume = (running ? .42 : [.29, .15, .07][stance]) *
+          (1 - .78 * senses17.focus) * between(.88, 1.05) * (line ? .62 : 1);
+        const rate = (boards ? .8 : wet ? .89 : tile ? 1.1 : 1) +
+          (running ? .06 : 0) + side * .024 + between(-.03, .03);
+        sound((soft ? "soil" : "sole") + previous, volume, null, rate,
+          false, false, { offset: .05, duration: .408 / rate, foot: true });
+        // Keep the additional surface sound in the same ear as the shoe.
+        if (!quiet && (boards || wet)) {
+          if (boards)
+            sound("saklar", volume * .57, null, .72 + side * .06, false, false,
+              { offset: .018, duration: .19, foot: true });
+          else
+            sound("hujan", volume * 9, null, .86 + side * .09, false, false,
+              { offset: 1 + previous * 2.7, duration: .25, attack: .05, foot: true });
+        }
       }
-    }
-    if (
-      field17.quiet > time + 14 ||
-      (time > field17.alarm - 2.6 && time < field17.alarm)
-    ) {
-      if (tracks.hujan) smooth(tracks.hujan.gain.gain, 0.006, 0.04);
-
     }
     if (
       !day &&
@@ -535,29 +702,31 @@ const ambience = (() => {
       clock < lightning + 1
     ) {
       lastThunder = lightning;
-      sound("guntur", 0.52, { x: p.x - 24, z: p.z + 14 }, between(0.85, 1.08));
+      if (!hush) sound("guntur", quiet ? .25 : .52,
+        { x: p.x - 24, z: p.z + 14, height: 19 }, between(.85, 1.08));
     }
-    if (!hidden && active && !enclosure && dist < 19 && time > nextBreath) {
-      nextBreath = time + between(4.3, 8.1);
-      sound(
-        "bisik",
-        (0.26 + danger * 0.48) * (clear(p, hunter) ? 1 : 0.48),
-        hunter,
-        species === 2 ? 1.1 : 0.79,
-      );
-    }
-    if (!day && time > nextCall && !hidden) {
-      let den = [blocks[0], blocks[14], blocks[5]].sort(
-        (a, b) => distance(a, p) - distance(b, p),
-      )[0];
-      if (distance(p, den) < 36) {
-        nextCall = time + between(21, 40);
-        sound("singa", 0.42, den, between(0.86, 1.02));
+    if (awake && !quiet && !indoor && !enclosure && !senses17.held &&
+        dist > 24 && time > nextCall) {
+      nextCall = time + 2;
+      let nearest = 36, site = null;
+      for (const id of [0, 14, 5]) {
+        const range = distance(p, blocks[id]);
+        if (range < nearest && !pens.get(id).done) {
+          nearest = range;
+          site = id;
+        }
+      }
+      if (site !== null) {
+        nextCall = time + between(23, 40);
+        const den = blocks[site];
+        sound(site === 0 ? "singa" : site === 14 ? "stalk" : "rattle", .44,
+          { x: den.x, z: den.z, height: site === 5 ? 4.5 : .92 }, between(.86, 1.02));
       }
     }
     for (let item of live) if (item.position) place(item);
   }
   return {
+    paper,
     preview,
     begin,
     transmission,
@@ -571,18 +740,23 @@ const ambience = (() => {
     reset() {
       stride = 0;
       lastImpact = lastFoot = -1;
-      lastContact = Math.floor((huntPhase + Math.PI / 2) / Math.PI);
+      movingActor = null;
+      wasStill = false;
       lastStep = 0;
       sequence = [];
       radioUntil = 0;
       nextCage = nextGrowl = 0;
       lastArea = null;
-      nextBreath = 0;
       nextCall = 4;
     },
     mute() {
+      if (muted) stopPaper();
       if (muted || !config.voice) stopVoice();
-      if (master) smooth(master.gain, muted ? 0 : 0.82);
+      if (master) {
+        master.gain.cancelScheduledValues(ctx.currentTime);
+        if (muted) master.gain.setValueAtTime(0, ctx.currentTime);
+        else smooth(master.gain, .82);
+      }
     },
     info() {
       return [ctx?.state, Object.keys(samples).length, live.size];

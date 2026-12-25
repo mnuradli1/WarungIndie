@@ -756,7 +756,7 @@
     var clock = depth===1 ? '02:31' : depth===2 ? '04:30' : '05:00';
     var portraits = depth===3 ? 2 : 1;
     S.wake = {
-      depth:depth, left:S.nightmare ? 11 : S.hard ? 15 : 20,
+      depth:depth, left:S.nightmare ? 11 : S.hard ? 15 : W.Malam?.easy ? 30 : 20,
       falseRoom:falseRoom, clock:wrongClock ? '02:30' : clock,
       portraits:falseRoom && !wrongClock && !fanRule ? 3-portraits : portraits,
       fan:fanRule?(falseRoom?-direction:direction):0,fanRule:fanRule,seenFan:false,centerTime:0,
@@ -1106,12 +1106,16 @@
     var endCount = (rec.endings.calm ? 1 : 0) + (rec.endings.scarred ? 1 : 0) + (rec.endings.falseAwake ? 1 : 0) + (rec.endings.benang ? 1 : 0);
     if(S.motor?.stage===2)E.vicDesc.textContent+=S.motor.miss?' Memar berbentuk jari di kedua kaki tidak memudar.':' Saat kubuka telapak tangan, ada sehelai rambut putih di sana.';
     E.vicDesc.textContent+=chapter.result;
-    if(S.under.done&&S.under.grips>=S.under.need)E.vicDesc.textContent+=' Di balik selimut, benang jahitan membentuk lima jari kecil.';
+    if(S.under.done&&S.under.grips>=S.under.need){
+      E.vicDesc.textContent+=S.under.misses?' Jahitan merah itu basah. Aku minta maaf pelan-pelan. Isaknya reda.':
+        isFalseAwake?' Dari saku kecil itu terdengar gemerisik bungkus permen. “Satu lagi, baru boleh bangun.”':
+        ' Di saku selimut ada dua permen asam. Satu untukku, satu untuk Nisa. Seperti dulu.';
+    }
     if(rhythm.caught)E.vicDesc.textContent+=' Di rekaman ponsel, ada yang meneruskan napasku saat aku sudah duduk.';
     else if(rhythm.broken)E.vicDesc.textContent+=' Untuk pertama kalinya aku bisa mendengar kapan napas Nenek berhenti.';
     if (S.thread.saved) E.vicDesc.textContent += ' seutas benang putus tertinggal di bantal.';
     else if (S.thread.ward && !lucid) E.vicDesc.textContent += ' di foto, benang yang tadi melilit tangan nenek kini melingkar di jarimu.';
-    E.vicStats.textContent = 'PANIK PUNCAK: ' + M.round(S.maxPanic) + '% • ENDING: ' + endCount + '/4 • ' + (S.hard ? 'MALAM JUMAT' : 'NORMAL');
+    E.vicStats.textContent = 'PANIK PUNCAK: ' + M.round(S.maxPanic) + '% • ENDING: ' + endCount + '/4 • ' + (W.Malam?.easy ? 'MUDAH' : S.hard ? 'MALAM JUMAT' : 'NORMAL');
     E.winScreen.hidden = false;
   }
 
@@ -1301,7 +1305,8 @@
       if(b.grips>=b.need){
         S.entityDist=M.max(.04,S.entityDist-.1);
         S.nerve=M.min(nerveLimit(),S.nerve+6);
-        showCaption('Aku tarik kainnya sampai rata. Bekas tangannya masih di sana.', 'dawn',3.4,3);
+        showCaption(b.misses?'Kainnya lepas. Ada yang terisak di balik tambalan merah.':
+          'Di balik tambalan merah ada saku kecil. Dulu Nenek suka sembunyikan permen di situ.', 'dawn',4.2,3);
       }else enterChestCrush();
     }
     return true;
@@ -1464,7 +1469,7 @@
       beginAwakening();
       return;
     }
-    var hm = (S.hard ? 1.24 : 1.0) * (S.nightmare ? 1.19 : 1) * (1+S.dreamDebt*.06);
+    var hm = (S.hard ? 1.24 : W.Malam?.easy ? .76 : 1.0) * (S.nightmare ? 1.19 : 1) * (1+S.dreamDebt*.06);
 
     // Optional Gyroscope subtle eye-shift look
     if (gyro && gyro.hasSignal() && !drag) {
@@ -1789,6 +1794,7 @@
     if(E.hudZone.textContent!==zoneLabel)E.hudZone.textContent=zoneLabel;
 
     E.hudBpm.textContent = S.bpm;
+    window.Malam?.gauge?.(E.hudBpm, (S.bpm-55)/110);
     E.hudBpm.classList.toggle('high', S.bpm >= 120);
 
     E.barNerve.parentNode.dataset.escapes = M.min(S.escapes, 2);
@@ -1917,6 +1923,24 @@
 
     // 2. Left Moonlit Louvered Window (rain streaks + window stalker + slats + wall leaf shadow)
     drawWindowDynamic(sctx, wxOff, wyOff, t);
+
+    // A sewing bobbin hanging by its own thread. Every successful grip unwinds another loop.
+    sctx.save();
+    sctx.translate(wxOff+82,wyOff+77);
+    var loops=M.min(5,S.under?.grips||0);
+    sctx.rotate(.07*M.sin(t*1.7)+pn*.12*M.cos(t*4));
+    var drop=93+loops*9;
+    sctx.strokeStyle='#9c473d';sctx.lineWidth=.8;
+    sctx.beginPath();sctx.moveTo(0,0);sctx.lineTo(0,drop);sctx.stroke();
+    sctx.translate(0,drop);
+    sctx.fillStyle='#241918';sctx.fillRect(-4,0,8,14);
+    sctx.fillStyle='#9e8360';sctx.fillRect(-6,0,12,2);sctx.fillRect(-6,12,12,2);
+    for(var wound=0;wound<10-loops;wound++){
+      sctx.fillStyle=wound%2?'#6d1d20':'#af453b';sctx.fillRect(-4,11-wound,8,1);
+    }
+    sctx.strokeStyle='#a68b79';sctx.beginPath();sctx.moveTo(-4,3);sctx.lineTo(7,15);sctx.stroke();
+    sctx.strokeStyle='#9b392e';sctx.beginPath();sctx.moveTo(4,9);
+    sctx.bezierCurveTo(14,27,-8,23,2,31+loops*3);sctx.stroke();sctx.restore();
 
     // 3. Antique Pendulum Wall Clock hands
     drawWallClockDynamic(sctx, wxOff + 97, wyOff + 140, t);
@@ -2177,17 +2201,35 @@
     }
   }
 
+  // Seven-segment masks, including the horizontal bars of the blackout state.
+  var alarmMasks=[63,6,91,79,102,109,125,7,127,111];
+  var alarmSegments=[[1,0,4,1],[5,1,1,3],[5,5,1,3],[1,8,4,1],[0,5,1,3],[0,1,1,3],[1,4,4,1]];
   function drawCrimsonAlarmDigits(g, x, y, text, t) {
     var flicker = (S.clockFrozen && M.sin(t * 28) > 0.7) ? 0.45 : 0.96;
     // Soft red LED halo seated cleanly inside alarm clock bezel
     g.fillStyle = 'rgba(210, 26, 36, ' + (0.20 * flicker).toFixed(2) + ')';
     g.fillRect(x - 2, y - 3, 39, 15);
 
-    g.fillStyle = 'rgba(255, 58, 68, ' + flicker.toFixed(2) + ')';
-    g.font = 'bold 11px "Courier New", monospace';
-    g.textAlign = 'left';
-    g.textBaseline = 'top';
-    g.fillText(text, x + 1, y);
+    g.save();g.translate(M.round(x),M.round(y));
+    g.fillStyle='#291216';g.fillRect(-1,-2,37,13);
+    g.fillStyle='#6d6055';g.fillRect(2,-5,9,2);g.fillRect(14,-5,4,2);
+    g.fillStyle='#af9680';g.fillRect(2,-5,9,1);
+    g.fillStyle='#9d3434';g.fillRect(-1,-2,37,1);
+    g.globalAlpha*=flicker;
+    for(var digit=0;digit<text.length;digit++){
+      if(text[digit]===':'){
+        g.fillStyle=S.clockFrozen||M.sin(t*6.28)>0?'#ff8056':'#882326';
+        g.fillRect(16,2,2,2);g.fillRect(16,6,2,2);continue;
+      }
+      var mask=alarmMasks[text[digit]]||64;
+      for(var seg=0;seg<7;seg++){
+        var box=alarmSegments[seg];
+        g.fillStyle=(mask&(1<<seg))?'#ff654e':'#50191a';
+        g.fillRect((digit<2?2:0)+digit*7+box[0],box[1],box[2],box[3]);
+      }
+    }
+    g.fillStyle='#ffc7a61f';g.beginPath();g.moveTo(0,-1);g.lineTo(23,-1);g.lineTo(10,10);g.lineTo(0,10);g.fill();
+    g.restore();
   }
 
   function drawCeilingFan(g, cx, cy, angle) {

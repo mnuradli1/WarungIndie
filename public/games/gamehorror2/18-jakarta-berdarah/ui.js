@@ -50,86 +50,13 @@ const opt = {
   environ: true,
   sens: 100,
   assist: false,
+  unobtrusive: false,
   scares: true,
   calm: matchMedia("(prefers-reduced-motion:reduce)").matches,
   quality: mobile ? 0 : 1,
   mode: 1,
   ...read("opt"),
 };
-function paintTitle() {
-  const c = $("logo"),
-    ctx = c.getContext("2d", { willReadFrequently: true });
-  ctx.clearRect(0, 0, 1500, 810);
-  ctx.font = "400 400px Anton,Impact,sans-serif";
-  for (const [word, y, h, color] of [
-    ["JAKARTA", 6, 423, "#f1efe4"],
-    ["BLEEDS", 456, 345, "#ed3021"],
-  ]) {
-    let m = ctx.measureText(word),
-      w = m.actualBoundingBoxRight + m.actualBoundingBoxLeft;
-    ctx.save();
-    ctx.translate(6, y);
-    ctx.scale(1488 / w, h / (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent));
-    ctx.fillStyle = color;
-    ctx.fillText(word, m.actualBoundingBoxLeft, m.actualBoundingBoxAscent);
-    ctx.restore();
-  }
-  let im = ctx.getImageData(0, 0, 1500, 810),
-    px = im.data;
-  for (let i = 0; i < px.length; i += 4) {
-    let n = rnd() * 34 + 15 * Math.sin(i * 0.0002) * rnd();
-    for (let j = 0; j < 3; j++) px[i + j] -= n;
-  }
-  ctx.putImageData(im, 0, 0);
-  const tex = document.createElement("canvas");
-  tex.width = 1500;
-  tex.height = 810;
-  let t = tex.getContext("2d");
-  for (let i = 0; i < 24000; i++) {
-    let x = rnd() * 1500,
-      y = rnd() * 810,
-      r = 0.4 + Math.pow(rnd(), 8) * 4;
-    t.fillStyle = "rgba(0,0,0," + rnd() + ")";
-    t.fillRect(x, y, r, r * (0.5 + rnd() * 1.4));
-    if (i % 9 === 0) {
-      t.save();
-      t.translate(x, y);
-      t.rotate(-0.9 + rnd() * 0.45);
-      t.fillRect(0, 0, Math.pow(rnd(), 4) * 110, rnd() * 2.4);
-      t.restore();
-    }
-  }
-  ctx.globalCompositeOperation = "destination-out";
-  ctx.drawImage(tex, 0, 0);
-  ctx.globalCompositeOperation = "source-over";
-  document.documentElement.style.setProperty("--grit", "url(" + tex.toDataURL() + ")");
-}
-document.fonts.load("400 48px Anton").then(paintTitle, paintTitle);
-const ash = $("ash"),
-  ac = ash.getContext("2d"),
-  sparks = Array.from({ length: 90 }, () => [rnd(), rnd(), rnd() * 2 + 0.3]);
-let ashT = 0;
-function embers(t) {
-  requestAnimationFrame(embers);
-  if (state !== "menu" || t - ashT < 33) return;
-  let d = Math.min(60, t - ashT);
-  ashT = t;
-  if (ash.width !== innerWidth || ash.height !== innerHeight) {
-    ash.width = innerWidth;
-    ash.height = innerHeight;
-  }
-  ac.clearRect(0, 0, ash.width, ash.height);
-  if (opt.calm) return;
-  ac.shadowBlur = 6;
-  ac.shadowColor = "#ff4912";
-  for (let a of sparks) {
-    a[1] = (a[1] + 1 - d * 0.000036 * a[2]) % 1;
-    a[0] = (a[0] + d * 0.000017 * a[2]) % 1;
-    ac.fillStyle = "rgba(255,115,45," + a[1] * (0.53 + 0.46 * Math.sin(t * 0.002 + a[0] * 102)) + ")";
-    ac.fillRect(a[0] * ash.width, a[1] * ash.height, a[2], a[2] * 1.42);
-  }
-}
-requestAnimationFrame(embers);
 let roomSend,
   audioCtx,
   master,
@@ -171,8 +98,10 @@ function initAudio() {
 }
 function play(n, volume = 1, rate = 1, loop = false, offset = 0, pan = 0, length = 0, muffled = false) {
   if (!sounds[n] || (!loop && audioCtx.state !== "running")) return;
+  if (n === "steps" && length === .44 && state === "play" && !g.room && g.y < .45)
+    foley("water", volume * .61, pan * 1.44, rate * .77, .034, true);
   let src = audioCtx.createBufferSource(),
-    g = audioCtx.createGain();
+    gainNode = audioCtx.createGain();
   src.buffer = sounds[n];
   src.playbackRate.value = rate;
   src.loop = loop;
@@ -182,28 +111,31 @@ function play(n, volume = 1, rate = 1, loop = false, offset = 0, pan = 0, length
     filter.frequency.value = 1120;
     filter.Q.value = 0.45;
     src.connect(filter);
-    filter.connect(g);
+    filter.connect(gainNode);
     volume *= 0.57;
-  } else src.connect(g);
+  } else src.connect(gainNode);
   if (pan && audioCtx.createStereoPanner) {
     let stereo = audioCtx.createStereoPanner();
     stereo.pan.value = clamp(pan, -1, 1);
-    g.connect(stereo);
+    gainNode.connect(stereo);
     stereo.connect(duckBus);
-  } else g.connect(duckBus);
-  g.gain.value = volume;
-  if (!loop && state === "play") g.connect(roomSend);
+  } else gainNode.connect(duckBus);
+  gainNode.gain.value = volume;
+  if (!loop && state === "play") gainNode.connect(roomSend);
   if (length) {
-    g.gain.setValueAtTime(volume, audioCtx.currentTime);
-    g.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + length / rate);
+    gainNode.gain.setValueAtTime(volume, audioCtx.currentTime);
+    gainNode.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + length / rate);
     src.start(0, offset, length);
   } else src.start(0, offset);
-  return g;
+  return gainNode;
 }
 function mix() {
   $("sound").innerHTML = icon(opt.sound ? "audio" : "mute");
   if (!master) return;
-  if (!opt.sound || document.hidden || state !== "play") hushThreats();
+  if (!opt.sound || document.hidden || state !== "play") {
+    hushThreats();
+    quietFoley();
+  } else if (!opt.environ) quietFoley(true);
   if (!opt.sound || !opt.speech) {
     stopDialogue();
     if (typeof g !== "undefined" && g) {
@@ -280,6 +212,10 @@ function home() {
   $("home").hidden = false;
   $("hud").hidden = $("overlay").hidden = true;
   $("resume").hidden = !checkpoint;
+  $("resume").classList.toggle("primary",!!checkpoint);
+  $("start").classList.toggle("primary",!checkpoint);
+  $("start").textContent = checkpoint ? "New story" : "Story mode";
+  $("savedAct").textContent = checkpoint && checkpoint.version === 2 ? " / " + String(checkpoint.stage + 1).padStart(2,"0") : "";
   mix();
 }
 home();
@@ -290,6 +226,7 @@ function dialog(type, title, kicker, body, actions, close = true) {
   )
     stopDialogue();
   modal = type;
+  $("panel").dataset.view = type;
   $("overlay").hidden = false;
   $("close").hidden = !close;
   $("panel").innerHTML = "<small>" + kicker + "</small><h2>" + title + "</h2>" + body;
@@ -333,7 +270,7 @@ function guide() {
         ["Mission briefing", "Tap objective"],
         ["Throw radio", "Tap Lure"],
         ["Radio Log", "Pause menu"],
-        ["Quick turn", "Double-tap on right"],
+        ["Aim while firing", "Drag the Fire button"],
         ["Choose weapon", "Tap weapon name"],
         ["Dodge / slash", "Arrows / knife"],
         ["Heal / reload", "Plus / circular arrow"],
@@ -403,6 +340,7 @@ function settings() {
     ["sens", "Look sensitivity", 35, 200],
     ["quality", "Graphics", ["Low", "Medium", "High"]],
     ...(mobile ? [["assist", "Touch aim assist"]] : []),
+    ["unobtrusive", "Hide road arrows and floating markers"],
     ["scares", "Jump scares"],
     ["calm", "Reduce flashes, shake and splatter"],
   ];

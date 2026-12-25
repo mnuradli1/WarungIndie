@@ -303,7 +303,9 @@ if(!id){
    }
    window.dispatchEvent(new Event('malam:routes'));
  }
- mode.onchange=route;
+ const lastLevel=read('malam.level');
+ if([...mode.options].some(o=>o.value===lastLevel))mode.value=lastLevel;
+ mode.onchange=()=>{write('malam.level',mode.value);route()};
  $('silent-notes').checked=read('malam.silent')==='1';
  $('silent-notes').onchange=()=>{write('malam.silent',$('silent-notes').checked?'1':'0');route()};
  const counts=()=>chapters.map((_,i)=>entries(i+1).size);
@@ -346,7 +348,7 @@ if(!id){
 }
 const cut=query.get('cut')==='1',level=query.get('level');
 const plus=query.get('plus')==='1',quality=query.get('fps')||read('malam.quality')||'auto';
-const nightmare=level==='nightmare',hard=nightmare||level==='hard';
+let nightmare=level==='nightmare',hard=nightmare||level==='hard',easy=level==='easy';
 const silent=query.get('journal')==='silent'||read('malam.silent')==='1';
 const chapter=chapters[id-1];
 const tapeEnding=read('asal.akhir');
@@ -555,7 +557,7 @@ function begin(){
    if(ranked)write(patrol.stamp,'Kesempatan terpakai');
    watch.textContent=ranked?'RONDA · 0:00':'0:00';watch.hidden=!prefs.clock&&!ranked;
    write('ronda.resume',String(id));
-   write('ronda.mode',location.search);
+   write('ronda.mode',query.toString());
  }
  elapsed=phase=0;nextBeat=plus?4:7;lastBeat=-1;pressure=.08;cooldown=0;
  timer=setInterval(tick,1000);
@@ -688,7 +690,16 @@ function paint(c,w,h){
  }
  c.restore();
 }
-window.Malam={hard,nightmare,plus,relic,cut,haunted,fate,habit,begin,end,frame,paint,voice,incident(fn){listeners.add(fn);return ()=>listeners.delete(fn)},
+window.Malam={get hard(){return hard},get nightmare(){return nightmare},get easy(){return easy},plus,relic,cut,haunted,fate,habit,begin,end,frame,paint,voice,incident(fn){listeners.add(fn);return ()=>listeners.delete(fn)},
+ // Update the small instrument only when a visible graduation moves.
+ gauge(el,fraction){
+   if(!el || !Number.isFinite(fraction))return;
+   const pct=Math.round(Math.max(0,Math.min(1,fraction))*100);
+   if(el._reading===pct)return;
+   el._reading=pct;
+   el.style.setProperty('--reading',pct+'%');
+ },
+ adaptive:quality==='auto',
  get pressure(){return pressure},get phase(){return phase},get fps(){return fps},get active(){return running},get lowResolution(){return lowResolution},
  get scareTake(){return (afterimage+Number(haunted))%3},
  hit(){
@@ -702,14 +713,63 @@ if(plus||cut)window.addEventListener('load',()=>{
  if(start)start.append(document.createTextNode((plus?' · NG+':'')+(cut?' · CUT':'')));
 });
 if(id===13) new MutationObserver(()=>{if(!$('view-pass').hidden)note.hidden=true}).observe($('view-pass'),{attributes:true,attributeFilter:['hidden']});
-if(hard)window.addEventListener('load',()=>{
+window.addEventListener('load',()=>{
  const toggle=document.querySelector('#btn-nightmare-toggle,#btn-hard-mode,#btn-mode-toggle');
- if(toggle){
-   if(toggle.getAttribute('aria-pressed')!=='true')toggle.click();
-   toggle.disabled=true;
-   toggle.title='Diatur dari menu antologi';
+ const startButton=document.querySelector('#btn-start,#btn-power-on');
+ if(!startButton)return;
+ const rules=[
+  ['Lebih lama untuk menjawab','Waktu menjawab dipangkas'],
+  ['Listrik lebih awet','Cadangan listrik menipis'],
+  ['Peringatan enam detik','Waktu mengunci lebih singkat'],
+  ['Rekaman bertahan lebih lama','Gangguan lebih cepat'],
+  ['Waktu menoleh lebih panjang','Lebih sering dibuntuti'],
+  ['Tekanan naik perlahan','Panik lebih cepat naik'],
+  ['Gema bertahan lebih lama','Gema cepat lenyap'],
+  ['Waktu triase lebih panjang','Cahaya lebih sempit'],
+  ['Kamper cepat siap lagi','Gedoran lebih rapat'],
+  ['Bekal lebih banyak','Lawan bawa tiga benda'],
+  ['Waktu periksa lebih panjang','Batas pemeriksaan ketat'],
+  ['Pengacak cepat siap lagi','Jeda pengacak lebih lama'],
+  ['Api lebih stabil','Api cepat goyah'],
+  ['Bensin ekstra','Klakson dua kali di tikungan'],
+  ['Tamu lebih sabar','Sembilan tamu tak sabaran'],
+  ['Boneka lebih lambat','Boneka makin gesit']
+ ][id-1];
+ const strip=document.createElement('label'), choice=document.createElement('select'),hint=document.createElement('span');
+ strip.className='night-dial';
+ choice.id='night-level';choice.setAttribute('aria-label','Tingkat kesulitan');
+ for(const [key,title] of Object.entries({easy:'Mudah · Easy',normal:'Normal',hard:'Sulit · Hard',nightmare:'Mimpi buruk'}))choice.add(new Option(title,key));
+ choice.value=nightmare?'nightmare':hard?'hard':easy?'easy':'normal';
+ choice.disabled=query.has('ronda');
+ strip.append(choice,hint);
+ const advice=startButton.parentNode.querySelector('.start-earphone');
+ advice?.remove();startButton.before(strip);
+ const css=document.createElement('style');
+ css.textContent=`
+ .night-dial{display:flex;align-items:center;justify-content:center;align-self:center;gap:10px;width:min(100%,360px);min-height:42px;flex:none;letter-spacing:normal;text-transform:none;color:#d5ccbd;font:13px/1.22 system-ui;text-align:left;pointer-events:auto}
+ .night-dial select{flex:none;min-height:42px;padding:0 4px;border:none;border-block:1px solid currentColor;border-radius:0;background:#100f0f;color:var(--dial-ink,#e4c493);font:600 14px/1 monospace;cursor:pointer;color-scheme:dark}
+ .night-dial span{max-width:16ch;text-wrap:balance}
+ @media(max-height:650px){.night-dial{min-height:36px}.night-dial select{min-height:36px} .start-bottom{gap:6px} .start-title{font-size:min(8vw,29px)}}
+ @media(max-width:350px){.hud-left,.hud-right{gap:4px}.night-dial{gap:6px;font-size:12px}}
+ 
+ .night-dial select:focus-visible{outline:2px solid white;outline-offset:2px}
+ `;
+ document.head.append(css);
+ function sync(){
+   easy=choice.value==='easy';nightmare=choice.value==='nightmare';hard=nightmare||choice.value==='hard';
+   hint.textContent=choice.disabled?'Ronda hari ini':nightmare?'Tanpa ampun':easy?rules[0]:hard?rules[1]:'Disarankan pakai earphone';
+   if(toggle){
+     toggle.style.setProperty('display','none','important');
+     if((toggle.getAttribute('aria-pressed')==='true')!==hard)toggle.click();
+   }
+   window.dispatchEvent(new Event('malam:level'));
  }
- const start=document.querySelector('#btn-start,#btn-power-on');
- if(start)start.append(document.createTextNode(nightmare?' · MIMPI BURUK':' · SULIT'));
+ choice.onchange=()=>{
+   sync();
+   query.set('level',choice.value);
+   const url=new URL(location.href);url.search=query;
+   try{history.replaceState(history.state,'',url)}catch{}
+ };
+ sync();
 });
 })();

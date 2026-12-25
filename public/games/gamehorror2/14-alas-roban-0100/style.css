@@ -1215,3 +1215,19 @@ html, body {
     margin-top: 2px;
   }
 }
+
+/* Penanda ruas jalan, tombol kemudi */
+:root{--dial-ink:#d0e5cd}
+.start-title{font:700 32px/1 Arial,sans-serif;letter-spacing:-.035em;text-shadow:1px 2px #061f15;color:#e5e9d8;background:linear-gradient(115deg,#245541,#0b3025);border:2px solid;border-radius:6px;width:max-content;max-width:98%;margin-inline:auto;padding:10px 16px;transform:perspective(290px) rotateY(-9deg)}
+.start-title::after{content:"BATANG     ↑     KM 10";font:700 12px/1.2 Arial,sans-serif;display:block;border-top:1px solid;margin-top:6px;padding-top:5px;letter-spacing:.12em}
+#btn-start{color:#f8cd78;border:2px solid #a28359;border-radius:50px;box-shadow:0 0 0 3px #090b09,inset 0 0 14px #d18c333b;background:#16140e}
+.hud-top{background:repeating-linear-gradient(42deg,#ffffff05 0 2px,transparent 2px 4px),#090b0be6;border-bottom:1px solid #726349}
+.hud-km{font:bold 16px monospace;background:#141411;color:#ffd68b;text-shadow:0 0 6px #f79d39aa;letter-spacing:.04em}
+.hud-speed{font-weight:bold;color:#eae7d5}
+.steer-btn{background-image:repeating-linear-gradient(112deg,#77756819 0 2px,transparent 2px 5px);border:2px ridge #59574f}
+#btn-steer-left{border-radius:32px 2px 2px 10px}
+#btn-steer-right{border-radius:2px 32px 10px 2px}
+.control-deck .sys-btn{border-bottom:4px solid #393a32;box-shadow:inset 0 2px #ffefcf26}
+
+#hud-speed{position:relative}
+#hud-speed::after{content:"";position:absolute;inset:auto 0 -4px;height:3px;pointer-events:none;background:repeating-linear-gradient(110deg,#171816 0 1px,transparent 1px 5px),linear-gradient(90deg,#ffc570 var(--reading,0%),#ffffff26 0)}

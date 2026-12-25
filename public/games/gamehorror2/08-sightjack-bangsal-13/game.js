@@ -945,7 +945,7 @@
       return {name:name,bed:i+(n?4:11),stamp:role===2?String(Number(stamp)+1):stamp,
         fake:role===2,urgent:role===0,value:role===0?(n?2:7):role===1?(n?5:3):(n?1:9),seen:false};
     });
-    tr.index=-1;tr.limit=monster.nightmare?16:player.plus?22:28;tr.remaining=tr.limit;
+    tr.index=-1;tr.limit=monster.nightmare?16:window.Malam?.easy?39:player.plus?22:28;tr.remaining=tr.limit;
     tr.session++;tr.pending=false;tr.glare=0;tr.sec=0;
     bandRule.textContent='Stempel malam ini '+stamp+'. '+(n?'Baca daya cadangan. Kirim ranjang ke angka terendah.':'Baca tekanan pintu. Utamakan angka tertinggi.')+' Abaikan stempel palsu.';
     bandList.replaceChildren();
@@ -961,8 +961,10 @@
           bandList.children[j].setAttribute('aria-pressed',String(i===j));
         }
         button.textContent='R'+row.bed+' · '+row.name+' · '+row.stamp+' · '+row.value+' unit';
-        bandText.textContent=row.fake?'“Boleh pakai gelangmu sebentar?” Suaranya sama persis dengan suaramu.':
-          row.urgent?(n?'“Lampunya sudah berkedip, Sus.”':'“Saya dorong dari dalam, kok pintunya malah menekuk?”'):'“Tolong cek kamar sebelah dulu.”';
+        bandText.textContent=row.fake?(tr.saved.length?'“Ini '+tr.saved[0]+'. Saya masih di atas, Sus. Siapa yang tadi turun?”':
+          '“Boleh pakai gelangmu sebentar?” Suaranya persis suaramu.'):
+          row.urgent?(n?'“Lampunya kedip, Sus. Titip bilang Ibu, tunggu di kios koran.”':'“Asap masuk lewat engsel. Di luar ada suara las, Sus!”'):
+          n?'“Saya masih kuat. Cek yang di ujung dulu.”':'“Dulu waktu kebakaran, kami juga diminta tunggu di sini.”';
         if(row.fake)tr.glare=tr.rare?3:1.25;
         bandGo.textContent='Kirim ke '+row.name+' · R'+row.bed;
       };
@@ -987,6 +989,7 @@
       alertMonsterAt(player.x,player.y,false);
       window.HospitalAudio.playGurneySqueak(.62);
       var urgent=tr.rows.find(r=>r.urgent);
+      tr.lastMissed=urgent.name;
       showToast(row?.fake?'Stempel palsu. Ranjang kembali membawa Suster. Ia mengenal suaramu.':
         (timeout?'Waktu habis. ':'')+'R'+urgent.bed+' butuh ranjang lebih dulu. Alarm membocorkan posisimu.',true,4);
     }
@@ -1121,6 +1124,24 @@
       }
       sc.fillStyle='#63281d';
       for(var spot=0;spot<13;spot++)sc.fillRect(-7+spot*.81,3+Math.sin(spot*4)*1.6,spot%4===1?2:.7,1.2);
+      // A portable oxygen cylinder rattles against the rail. The lever flips across the gauge when braked.
+      sc.save();sc.translate(-1,-12);
+      sc.rotate(bed.hit?.38:bed.locked?0:Math.sin(bed.turn)*.08);
+      sc.fillStyle='#121916';sc.fillRect(-11,-3,21,7);
+      sc.fillStyle='#376052';sc.fillRect(-10,-2.5,17,5);
+      sc.fillStyle='#89b2a0';sc.fillRect(-10,-2,17,1);
+      sc.fillStyle='#d8d8c2';sc.fillRect(4,-2.5,3,5);
+      sc.fillStyle='#b9a36e';sc.fillRect(7,-1,4,2);
+      sc.fillStyle='#292e28';sc.fillRect(-7,-3,1.5,6);sc.fillRect(1,-3,1.5,6);
+      sc.strokeStyle='#858779';sc.lineWidth=.75;sc.beginPath();
+      sc.moveTo(11,0);sc.bezierCurveTo(20,0,15,6,11,7);sc.stroke();
+      sc.translate(10,0);
+      sc.fillStyle=bed.locked?'#a8deae':bed.hit?'#d05c44':'#ded5ab';
+      sc.beginPath();sc.arc(0,0,2.4,0,6.29);sc.fill();
+      sc.rotate(bed.locked?2.7:bed.hit?.8:-1.2);
+      sc.fillStyle='#171a13';sc.fillRect(-.4,-.45,2.5,.9);
+      sc.restore();
+
       if(!bed.hit&&!bed.locked){
         // An empty IV line whips behind the rail. Fingers fold down from underneath.
         var sway=Math.sin(bed.turn*.24)*3;
@@ -1154,7 +1175,7 @@
     document.title = 'SIGHT-JACK: BANGSAL 13';
 
     elapsedTime = 0;
-    graceTimer = hardMode ? 3.0 : 5.0;
+    graceTimer = hardMode ? 3.0 : window.Malam?.easy ? 8 : 5.0;
     runFusesDone = 0;
     runLoreCount = 0;
     player.insulators = 0;
@@ -1232,6 +1253,7 @@
 
   function updateHudCounts() {
     if (dom.hudFusesTxt) dom.hudFusesTxt.textContent = fuseWanted()?wingLabels[fuseWanted()]+' '+runFusesDone+'/3':'SEKRING ' + runFusesDone + '/3';
+    window.Malam?.gauge?.(dom.hudFusesTxt, runFusesDone/3);
     if (dom.hudFuses) dom.hudFuses.classList.toggle('ready', elevatorUnlocked);
     if (dom.hudLoreTxt) dom.hudLoreTxt.textContent = runLoreCount + '/3';
     if (dom.helpLoreProgress) {
@@ -1370,7 +1392,7 @@
     dom.deathReason.textContent = scareReason;
     if (dom.deathTip) dom.deathTip.textContent = scareTip;
     dom.deathStats.textContent =
-      'mode: ' + (hardMode ? 'shift ekstrem' : 'normal') +
+      'mode: ' + (window.Malam?.easy ? 'mudah' : hardMode ? 'shift ekstrem' : 'normal') +
       '  •  sekring: ' + runFusesDone + '/3' +
       '  •  dibawa: ' + runLoreCount + '/3' +
       '  •  waktu: ' + formatDuration(elapsedTime);
@@ -1449,8 +1471,13 @@
     }
     if(monster.evaded)vNoteBody+=' Di rekaman terakhir dia masih mengawasi tikungan tempatmu menghilang.';
     else if(monster.feints)vNoteBody+=' Di setiap foto dia membelakangimu. Matanya terlihat di kaca lemari obat.';
-    if(player.triage?.saved.length)vNoteBody+=' Di lobi, '+player.triage.saved.join(' dan ')+' masih menyimpan gelang yang kau periksa.';
-    if(player.triage?.missed)vNoteBody+=' Di radio masih ada '+player.triage.missed+' panggilan yang tak pernah dijawab.';
+    const shift=player.triage;
+    if(shift?.saved.length){
+      vNoteBody+=shift.saved.length===2?
+        ' Di kios koran, '+shift.saved.join(' dan ')+' memeluk keluarga masing-masing. Koran di tangan mereka masih hangat. Edisi 1998.':
+        ' '+shift.saved[0]+' menyerahkan gelangnya ke satpam. “Sus yang nganter saya masih di atas. Jemput, Pak.”';
+    }
+    if(shift?.lastMissed)vNoteBody+=' Pengeras suara lobi mengulang namamu. Keluarga '+shift.lastMissed+' ingin bertemu.';
     vNoteBody+=chapter.result;
     if(player.braked)vNoteBody+=' Gelang itu milik pasien bayinya Ibu. Tanggalnya sama dengan tanggal lahirmu.';
     else if(player.collisions)vNoteBody+=' Saat pintu terbuka, suara roda masih mengikutimu.';
@@ -2394,6 +2421,21 @@
       sc.lineWidth = 1.8;
       sc.strokeRect(-10, -10, 20, 20);
 
+      // Ceramic fuse cartridges. Copper links close one by one while held.
+      for(var wire=-1;wire<=1;wire+=2){
+        sc.strokeStyle=wire<0?'#954734':'#637799';sc.lineWidth=1.25;
+        sc.beginPath();sc.moveTo(wire*6,6);sc.bezierCurveTo(wire*12,20,wire*2,15,wire*3,8);sc.stroke();
+        sc.fillStyle='#111717';sc.fillRect(wire*6-2,-8,4,16);
+        sc.fillStyle='#bbb69b';sc.fillRect(wire*6-1,-6,2,12);
+        sc.fillStyle='#aa683c';sc.fillRect(wire*6-1.5,-6,3,3);sc.fillRect(wire*6-1.5,3,3,3);
+      }
+      sc.fillStyle='#080e11';sc.fillRect(-4,-8,8,3);
+      for(var link=0;link<3;link++){
+        sc.fillStyle=fuse.fixed||fuse.progress>(link+1)*.28?'#98f4cc':'#693828';
+        sc.fillRect(link*3-4,-7,2,1.5);
+      }
+      sc.fillStyle='#101414';sc.fillRect(-4,5,8,3);
+      sc.fillStyle='#c1c6b5';sc.fillRect(fuse.fixed?0:-4,5,4,2);
       var ledOn = fuse.fixed || (Math.sin(now * 7 + fuse.id) > 0);
       sc.fillStyle = fuse.fixed ? '#64f8ae' : (ledOn ? '#ff4652' : '#5c181d');
       sc.beginPath();
@@ -2609,7 +2651,7 @@
         mode: 'flashlight',
         beamCx: beamCx,
         beamCy: beamCy,
-        beamRadius: player.hiding ? 70 : (hardMode ? 128 : 154),
+        beamRadius: player.hiding ? 70 : (hardMode ? 128 : window.Malam?.easy ? 184 : 154),
         beamPower: player.hiding ? 0.55 : 1.18,
         ambient: hardMode ? 0.22 : 0.32,
         flash: flashBoost,

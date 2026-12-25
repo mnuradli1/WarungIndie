@@ -1344,3 +1344,18 @@ html, body {
 #parley button.favorite::after,#parley button.familiar::after{display:block;font:10px/1.2 monospace;margin-top:3px}
 #parley button.favorite::after{content:"favorit";color:#ffda90}
 #parley button.familiar::after{content:"ingat";color:#f6a488}
+
+/* Papan kayu dan keping ramalan */
+:root{--dial-ink:#ebbd83}
+.start-title{font:italic 32px/1.12 Georgia,serif;letter-spacing:.03em;color:#ffe5b5;text-shadow:0 2px #672911,0 0 21px #f38633}
+.start-title::before,.start-title::after{display:block;content:"";height:13px;margin:6px auto;width:150px;background:radial-gradient(circle,#ffe5b5 0 2px,#5a2e15 3px 5px,#dfad6d 6px,transparent 7px),linear-gradient(#cea776 0 0) center/100% 1px no-repeat}
+#btn-start,.control-deck .tac-btn{border:3px double #97703f;border-radius:3px 17px;background-image:repeating-linear-gradient(7deg,#10070020 0 3px,#b4743212 4px 5px),linear-gradient(110deg,#66361c55,#220d0555)}
+.hud-top{background:linear-gradient(100deg,#241406,#090503db);border-bottom:3px double #926738}
+.hud-round,.hud-deck{font-family:Georgia,serif;letter-spacing:.05em;color:#ffcf87}
+.pip-dot{box-shadow:0 0 6px #ed8b3b}
+.turn-tag{background:#ceab70;color:#231307}
+.entity-speech{font-style:italic;color:#f1ce9c}
+.tac-hold-btn{box-shadow:inset 0 0 0 3px #201006,inset 0 0 0 4px #b98e54;border-radius:45%}
+
+#hud-deck-count{position:relative}
+#hud-deck-count::after{content:"";position:absolute;inset:auto 0 -4px;height:3px;pointer-events:none;background:repeating-linear-gradient(115deg,#231202 0 1px,transparent 1px 6px),linear-gradient(90deg,#e7ce92 var(--reading,0%),#9f4334 0)}
