@@ -121,7 +121,7 @@ function help() {
   sheet(
     "KEEPER HANDBOOK",
     "Night shift",
-    "<p><b>Story</b> · Find out what happened to Ratri. Take the ticket at the gold sign ahead. Gold marks your goal, mint marks the next turn. Tap the objective to open the map.</p><p><b>Expedition</b> · Enter any six enclosures through the green gates. Aim UV at a mutant, then solve the yellow terminal. Collect the quarantine keycard and return to the south gate.</p><p>Drag to look, push the stick past its rim to sprint. Desktop controls are WASD, Shift, E to use, Space for UV, F to photograph, M for map, J for log and B for bag. Hold LISTEN (C or L2) to lower your light and track nearby threats by ear. On touchscreens drag from LISTEN to turn. When the hunter braces, step sideways or use UV to interrupt it. Running draws the Crawler. Break sight around a corner and stay quiet to shake a pursuer. Throw glass to draw ground animals off your path before they commit to a strike. Face Mother Mist to stop her. In blue lockers the same control holds your breath.</p><p>Violet lines on the roads are UV traps. Use one and lead the hunter through the beam within 15 seconds.</p><p>Tap the zone name or press K for your compass. Fire UV at a UV-17 tank from over 5.5 m away. Use a hydrant to recharge UV and stamina.</p><p>Bag → Tactics (I) includes crouch and crawl (Z), lean (Q/V), thermal (T), bottles (G), barricades (Y), CCTV and power. The arc around your health shows stamina. The eye tracks composure, and the bars show how much noise you make.</p>",
+    "<p><b>Story</b> · Find out what happened to Ratri. Take the ticket at the gold sign ahead. Raise your wrist with K or tap Compass for the ticket and next turn. Press again to lower it. The light dips while you read. For a permanent marker, enable Always show route in Settings.</p><p><b>Expedition</b> · Enter any six enclosures through the green gates. Aim UV at a mutant, then solve the yellow terminal. Collect the quarantine keycard and return to the south gate.</p><p>Drag to look, push the stick past its rim to sprint. Desktop controls are WASD, Shift, E to use, Space for UV, F to photograph, M for map, J for log and B for bag. Hold LISTEN (C or L2) to lower your light and track nearby threats by ear. On touchscreens drag from LISTEN to turn. When the hunter braces, step sideways or use UV to interrupt it. Running draws the Crawler. Break sight around a corner and stay quiet to shake a pursuer. Throw glass to draw ground animals off your path before they commit to a strike. Face Mother Mist to stop her. In blue lockers the same control holds your breath.</p><p>Violet lines on the roads are UV traps. Use one and lead the hunter through the beam within 15 seconds.</p><p>Tap the zone name or press K for your compass. Fire UV at a UV-17 tank from over 5.5 m away. Use a hydrant to recharge UV and stamina.</p><p>Bag → Tactics (I) includes crouch and crawl (Z), lean (Q/V), thermal (T), bottles (G), barricades (Y), CCTV and power. The arc around your health shows stamina. The eye tracks composure, and the bars show how much noise you make.</p>",
     [["BACK", home]],
     home,
   );
@@ -253,6 +253,7 @@ function resume() {
 }
 function pause() {
   if (mode !== "play" || death) return;
+  gait17.brakeNow();
   page(
     "pause",
     "<small>SHIFT ON HOLD / " + duty17.name.toUpperCase() + "</small><h2>Paused</h2><p>" +
@@ -580,6 +581,7 @@ function updateDanger(dist) {
 }
 function uv() {
   if (mode !== "play" || hidden || death) return;
+  fieldHands.lower();
   if (bossActive()) {
     bossUV();
     return;
@@ -642,6 +644,7 @@ onkeydown = (e) => {
   keys[e.code] = true;
   if (e.repeat) return;
   if (mode === "film") {
+    if(platform17.key(e.code)){e.preventDefault();return}
     if (["Space", "Escape", "Enter"].includes(e.code)) {
       e.preventDefault();
       skipFilm();
@@ -885,11 +888,13 @@ function update(dt) {
       notify("The footsteps are fading. You can come out.");
     }
   } else {
-    let speed =
-      (dt * (senses17.held ? .41 : 1) * travelSpeed(sprint ? 7.8 : [4.15, 2.6, 1.35][field17.stance])) /
-      Math.max(1, len);
-    let x = p.x + speed * (s * Math.cos(yaw) - f * Math.sin(yaw)),
-      z = p.z - speed * (s * Math.sin(yaw) + f * Math.cos(yaw));
+    // The memory is walked at human scale. Preserve the escape speeds that
+    // the night encounters, crossings and timed gates are balanced around.
+    const calm=campaignNight()===-2;
+    const speed=(senses17.held?.41:1)*travelSpeed(sprint?(calm?5.5:7.8):[calm?2.55:4.15,calm?1.8:2.6,1.35][field17.stance])/Math.max(1,len);
+    const travel=gait17.drive(dt,speed*(s*Math.cos(yaw)-f*Math.sin(yaw)),
+      -speed*(s*Math.sin(yaw)+f*Math.cos(yaw)));
+    const x=p.x+travel.x,z=p.z+travel.z;
     let startX = p.x,
       startZ = p.z;
     if (visitorCanWalk(x, p.z)) p.x = x;
@@ -1074,6 +1079,7 @@ function update(dt) {
 }
 let grainFrame = -1;
 function render() {
+  torch.target.position.set(0,-.25,-6);
   shutters.forEach((o) => (o.visible = count() < 6));
   passGlow.visible = !hasPass;
   let menu = ["title", "help"].includes(mode),
@@ -1095,14 +1101,15 @@ function render() {
     torch.intensity = 1.4;
     scene.fog.density = 0.054;
   } else {
-    const bob=hidden?0:gait17.rise;
-    const sway=hidden?0:gait17.sway;
+    const motion=hidden||reduce?0:config.bob;
+    const bob=motion*(gait17.rise+gait17.dip-.012*gait17.stop);
+    const sway=motion*gait17.sway;
     const impact = reduce ? 0 : Math.max(0, (hurtUntil-time-1.91)/.49);
     cam.position.set(p.x+.019*sway*Math.cos(yaw), hidden ? 1.25 : 1.65 + bob, p.z-.019*sway*Math.sin(yaw));
     cam.rotation.set(
       pitch + bob * .22 + between(-j, j) - .04 * Math.sin(impact * pi * 1.25) * impact,
       yaw + between(-j, j),
-      sway * .005 + between(-j, j) + .055 * impact * impact + senses17.bank,
+      sway * .005 + between(-j, j) + .055 * impact * impact + motion*(senses17.bank+gait17.bank),
     );
     beast.body.position.set(hunter.x, 0, hunter.z);
     if(active && !hidden && distance(p,hunter)<1.05){

@@ -138,7 +138,7 @@ const desk17 = (() => {
     '<div class="stub17" aria-hidden="true"><i>17</i><span id="punches17"></span></div>',
   );
   group("rack17", ["atlas", "journal", "photo", "bag", "pause"]);
-  const wind = group("wind17", ["zone"]);
+  const wind = group("wind17", ["zone","check17"]);
   wind.insertAdjacentHTML("afterbegin", '<i></i><div id="tape17"></div>');
   control("atlas", "atlas", "Map", "M");
   control("journal", "journal", "Log", "J");

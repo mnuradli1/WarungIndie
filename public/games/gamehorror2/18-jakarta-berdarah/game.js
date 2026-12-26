@@ -593,7 +593,8 @@ function ai(dt) {
       terrorWait(e, dt, null);
       continue;
     }
-    if (terrorAI(e, d, dt)) continue;
+    const pull=g.echoSource && echoPull(e,d);
+    if (terrorAI(e, d, dt, pull)) continue;
     let dx = g.x - e.x,
       dz = g.z - e.z,
       dir = Math.atan2(dx, dz);
@@ -614,7 +615,7 @@ function ai(dt) {
       if (best !== index)
         dir = Math.atan2(((best % N) - 125) * 2 - e.x, (Math.floor(best / N) - 125) * 2 - e.z);
     }
-    const distracted = drawToAlarm(e, d) || lure(e, d) || loseTrail(e, d);
+    const distracted = drawToAlarm(e, d) || lure(e, d) || pull || loseTrail(e, d);
     if (distracted) {
       dir = e.lookAtYaw = distracted.dir;
       e.trail = 0;
@@ -938,7 +939,7 @@ function strike(
   }
   if (e.call) {
     stopBorrowed(e);
-    note("Voice cut off · pack diverted", 1.5);
+    note("Voice cut off", 1.5);
   }
   if (e.gather > 0) {
     e.gather = 0;
@@ -1482,6 +1483,14 @@ function drawMap(big = false) {
   const base = shopRooms.get(kit().base);
   if (base) dot(base, "#48fcb6", big ? 5 : 3.5);
   if (arcadeMode()) dot(arcadeTarget(), "#5dfed5", big ? 5 : 3);
+  if(g.echoSource){
+    const e=g.echoSource;
+    c.strokeStyle="#78ffda";
+    c.lineWidth=.85;
+    c.beginPath();
+    c.arc(e.x,e.z,opt.calm?3.6:2.6+2.5*((e.call*1.5)%1),0,2*PI);
+    c.stroke();
+  }
   if (recorder.visible) dot(recorder.position, "#3dffff", 2.4);
   if (ambulance.visible) dot(ambulance.position, "#ffffff", 2.4);
   for (const b of roofLots)
@@ -1639,6 +1648,7 @@ function hud() {
   );
   $("noise").style.width = (g.quiet ? 0 : g.noise) + "%";
   setText("bait", g.decoyCD ? Math.ceil(g.decoyCD) + " s" : controller.used ? "→ Lure" : mobile ? "Lure" : "T · Lure");
+  echoHud();
   $("bait").classList.toggle("cool", !!g.decoyCD);
   const defending =
     dest === points[g.stage] && g.zone && (dest.hold || (dest.exit && g.convoy ? 15 : 0));
@@ -1896,6 +1906,7 @@ $("mission").onclick = () => briefing("live");
 $("inspect").onclick = contextAction;
 $("leads").onclick = ledger;
 $("bait").onclick = decoy;
+$("echo").onclick = reverseCall;
 $("map").onclick = () => pauseGame(true);
 $("pause").onclick = () => pauseGame();
 document.addEventListener("pointerlockchange", () => {
@@ -1957,6 +1968,7 @@ document.addEventListener("keydown", (e) => {
   if (k === "KeyR") reload();
   if (k === "KeyQ") swap();
   if (k === "KeyT") decoy();
+  if (k === "KeyY") reverseCall();
   if (k === "KeyJ") journal();
   if (k === "KeyL") return briefing("live");
   if (k === "KeyN") ledger();
@@ -1996,7 +2008,7 @@ document.addEventListener(
     }
     if (state !== "play") return;
     let id = e.target.closest("button")?.id;
-    if (id === "bag" || id === "mission" || id === "bait" || id === "leads" || id === "inspect") return;
+    if (id === "bag" || id === "mission" || id === "bait" || id === "echo" || id === "leads" || id === "inspect") return;
     if (g.shock || g.hiding || g.climbing || id === "pause" || id === "map" || e.target.closest("#ammo"))
       return;
     e.preventDefault();

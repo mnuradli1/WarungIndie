@@ -28,6 +28,8 @@ const config = Object.assign(
     binaural: true,
     rumble: true,
     sensitivity: 1,
+    guided: false,
+    bob: 1,
     steady: matchMedia("(prefers-reduced-motion: reduce)").matches,
   },
   readLocal(settingsKey),
@@ -65,6 +67,7 @@ function applySettings() {
             a === score ||
             a === pursuit))),
   );
+  document.body.classList.toggle("always17",!!config.guided);
   desk17.audio(muted);
   document.body.classList.toggle("steady", reduce);
   window.kalangLite = config.lite;
@@ -78,11 +81,15 @@ function preferences(inGame) {
   const back = inGame ? resume : home;
   let entries = [
 
+    ["guided", "Always show route", "Keep the ticket and directional marker on screen. Otherwise raise your wrist with K or tap Compass. Help appears after 90 seconds without progress."],
     ["view", "Field of view", "Normal • Wide • Minimal"],
     [
       "grade",
       "Graphics",
       "Potato and Low save power. Medium adds contact shadows, glow and lens grading. High adds wet-road reflections and finer shadows on WebGL 2.",
+    ],
+    [
+      "bob", "Camera movement", "Adjust walking sway, turn lean and the crouch dip. Reduce motion overrides this slider.",
     ],
     [
       "steady",
@@ -116,7 +123,8 @@ function preferences(inGame) {
     "Settings",
     entries
       .map(
-        ([key, title, hint]) =>
+        ([key, title, hint]) => key==="bob" ?
+          '<label class="line motionSetting17" for="movement17"><strong>Camera movement &middot; <output id="percent17">'+Math.round(config.bob*100)+'%</output></strong><input type="range" id="movement17" min="0" step="10" max="100" value="'+Math.round(config.bob*100)+'">'+hint+'</label>' :
           '<button class="line"><strong>' +
           title +
           " · " +
@@ -142,10 +150,16 @@ function preferences(inGame) {
     ],
     back,
   );
+  $("movement17").oninput = e=>{
+    config.bob=Number(e.target.value)/100;
+    $("percent17").textContent=e.target.value+"%";
+    applySettings();
+  };
+  const buttons=entries.filter(row=>row[0]!=="bob");
   document.querySelectorAll("button.line").forEach(
     (el, i) =>
       (el.onclick = () => {
-        let key = entries[i][0],
+        let key = buttons[i][0],
           levels = [0.55, 0.8, 1, 1.3, 1.65],
           scroll = $("card").scrollTop;
         config[key] =

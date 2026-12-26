@@ -482,7 +482,59 @@ const ambience = (() => {
         if (epoch === voiceEpoch) stopVoice();
       });
   }
+  // A single reusable noise buffer drives quiet, non-tonal breath and shoe
+  // textures. Envelope position follows the chest instead of the audio clock.
+  let airBuffer, lungs;
+  function airSource(){
+    if(!airBuffer){
+      airBuffer=ctx.createBuffer(1,16000,16000);
+      const data=airBuffer.getChannelData(0);
+      let seed=0x17f5;
+      for(let i=0;i<data.length;i++){
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        data[i]=seed/2147483648-1;
+      }
+    }
+    const source=ctx.createBufferSource();
+    source.buffer=airBuffer;
+    return source;
+  }
+  function breathing(hush,quiet){
+    const load=gait17.strain;
+    if(load<.015||death||muted||holdingBreath()||hush||hidden||inRide()){
+      if(lungs){lungs.source.stop();lungs=null}
+      return;
+    }
+    if(!lungs){
+      const source=airSource(), band=ctx.createBiquadFilter(), level=ctx.createGain();
+      band.type="bandpass";band.Q.value=1.1;
+      level.gain.value=0;source.loop=true;
+      source.connect(band).connect(level).connect(filter);source.start();
+      lungs={source,band,level};
+    }
+    const a=gait17.air, inhale=a<.37;
+    const flow=inhale?Math.sin(pi*a/.37):a<.46?0:Math.sin(pi*(a-.46)/.54);
+    smooth(lungs.band.frequency,inhale?1120+flow*390:480+flow*270,.052);
+    smooth(lungs.level.gain,(inhale?.107:.154)*flow*flow*load*(quiet?.28:1)*(1-.92*senses17.focus),.036);
+  }
+  function soleDetail(tile,soft,volume,side){
+    const source=airSource(),band=ctx.createBiquadFilter(),level=ctx.createGain();
+    const t=ctx.currentTime;
+    band.type="bandpass";
+    band.frequency.value=tile?2320:soft?510:1040;
+    band.Q.value=tile?2.7:.83;
+    level.gain.setValueAtTime(.0001,t);
+    level.gain.linearRampToValueAtTime(volume*(tile?.18:soft?.12:.08),t+.009);
+    level.gain.exponentialRampToValueAtTime(.0001,t+(soft?.16:.086));
+    source.connect(band).connect(level);
+    if(ctx.createStereoPanner){
+      const pan=ctx.createStereoPanner();pan.pan.value=side*.13;
+      level.connect(pan).connect(filter);
+    }else level.connect(filter);
+    source.start(t,(gait17.count%5)*.16,.17);
+  }
   function halt() {
+    if(lungs){lungs.source.stop();lungs=null}
     stopVoice();
     previewEpoch++;
     if (!ctx) return;
@@ -638,6 +690,7 @@ const ambience = (() => {
     );
     bed("sump", hush ? 0 : depth * (zone === 2 ? .32 : .43), zone === 2 ? .83 : 1);
     pump(hush);
+    breathing(hush,quiet);
     bed("hujan", day || hush ? 0 : hidden ? .075 : indoor ? .055 * (1 - depth)
       : wet || boards ? .35 : .255, 1, hush ? .04 : .21);
     const awake = !day && !hidden && !death && !bossActive() && !inRide() && !hush && scare <= 0;
@@ -695,6 +748,7 @@ const ambience = (() => {
           (running ? .06 : 0) + side * .024 + between(-.03, .03);
         sound((soft ? "soil" : "sole") + previous, volume, null, rate,
           false, false, { offset: .05, duration: .408 / rate, foot: true });
+        if(!quiet&&!boards&&!wet&&!muted)soleDetail(tile,soft,volume,side);
         // Keep the additional surface sound in the same ear as the shoe.
         if (!quiet && (boards || wet)) {
           if (boards)

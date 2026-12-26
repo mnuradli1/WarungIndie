@@ -529,7 +529,7 @@ function samplePad() {
   if (hit(11)) sneakSwitch();
   if (hit(12)) heal();
   if (hit(14)) toggleLight();
-  if (hit(15)) decoy();
+  if (hit(15)) (down & 64 ? reverseCall : decoy)();
 }
 
 function carryMotion(dt, fast, strafe) {

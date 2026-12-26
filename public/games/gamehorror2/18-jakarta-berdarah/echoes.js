@@ -19,6 +19,10 @@ function resetFrequency(cp) {
   g.field.answer = !!f?.answer;
   g.field.intercept = f?.intercept || 0;
   g.field.shutterHelp = !!f?.shutterHelp;
+  g.echoSource=null;
+  g.echoReady=0;
+  g.field.reversals=f?.reversals||0;
+  g.echoTaught=!!g.field.reversals;
   g.mimicAt = 0;
   g.interference = null;
   g.supportClock = 0;
@@ -188,14 +192,98 @@ function tune(i) {
   director.quiet = 8;
   g.pendingProof = true;
 }
+// A reversed call uses the Mimic as a live transmitter. Keep the recorder,
+// story broadcasts and the two station receivers on independent paths.
+function echoTarget() {
+  if(g.hiding || g.climbing || g.shock || g.knocks || g.relay || g.decoy || g.coldOpen ||
+     g.interference || g.sheltered || (stationActive() && delta(120,0)<18)) return null;
+  let nearest=null, range=16;
+  for(const e of enemies){
+    if(e.terror!=="peniru" || e.dead || e.sleep || e.stagger || e.windup || e.swing>.14 ||
+       e.wound>0 || e.fuse || Math.abs(e.floor-g.y)>1.45)continue;
+    const d=delta(e.x,e.z);
+    if(d<=2 || d>16)continue;
+    if(e.call) return e;
+    if(d<=range && terrorClear(e,d)){nearest=e;range=d;}
+  }
+  return nearest;
+}
+function echoBusy(e){
+  return !!(g.broadcasts.length || (talking && talking.actor!==e) || (g.radio && !e.call));
+}
+function reverseCall(){
+  if(state!=="play") return;
+  if(g.echoSource || g.echoReady>g.time) return note("Echo recharging",1);
+  const e=echoTarget();
+  if(!e) return note("No Mimic in range",1.2);
+  if(echoBusy(e)) return note("Radio in use",1.2);
+  const d=delta(e.x,e.z);
+  play("radiofx",.46,.73);
+  if(!e.call) borrowedCall(e,d,true);
+  // Catch an existing call even just before its scream. Tail noise keeps
+  // the diversion alive after the line ends without replaying the voice.
+  e.call=Math.max(4.5,e.call);
+  e.echoEnd=g.time+e.call;
+  g.echoSource=e;
+  g.field.reversals++;
+  g.echoReady=g.time+22;
+  g.mimicAt=g.time+14;
+  e.trick=19;
+  e.traceX=g.x; e.traceZ=g.z;
+  e.trail=3;
+  note("Echo reversed · move away quietly",2.1);
+}
+function echoHud(){
+  const btn=$("echo"), e=g.echoSource || echoTarget();
+  if(btn.hidden!==!e)btn.hidden=!e;
+  if(!e)return;
+  const active=g.echoSource===e, wait=Math.ceil(g.echoReady-g.time);
+  const busy=!active && echoBusy(e);
+  if(!g.echoTaught && !busy && !active && !g.message && state==="play"){
+    g.echoTaught=true;
+    note((controller.used?"LT + →":mobile?"Tap Echo":"Y · Echo")+" to lure the pack to its voice",3.1);
+  }
+  const label=active?"Live "+Math.ceil(e.call)+"s":wait>0?"Echo "+wait:busy?"Busy":
+    (controller.used?"LT+→ ":mobile?"":"Y · ")+"Echo";
+  setText("echo",label);
+  btn.classList.toggle("live",active);
+  const disabled=active||wait>0||busy;
+  if(btn.disabled!==disabled)btn.disabled=disabled;
+}
+function echoTick(){
+  const e=g.echoSource;
+  if(!e)return;
+  if(e.dead || !e.call || !enemies.includes(e) || g.hiding || g.decoy || g.interference ||
+     g.sheltered || delta(e.x,e.z)>22 || (stationActive() && delta(120,0)<18)){
+    stopBorrowed(e);
+    return;
+  }
+  if(e.echoEnd<=g.time){stopBorrowed(e);return;}
+  if(Math.floor(e.call*2)!==e.echoPulse){
+    e.echoPulse=Math.floor(e.call*2);
+    play("radiofx",.1,.88,false,0,terrorPan(e),.07);
+  }
+}
+function echoPull(e,d){
+  const source=g.echoSource;
+  if(!source || source.dead || !source.call || e===source || e.type>=3 || e.terror==="sarang" ||
+     e.terror==="peniru" || e.terror==="pengintai" || e.charge || e.gather || e.windup || e.swing>.14 ||
+     e.fuse || e.ascent || e.leap || e.tell || e.stagger || e.wound>0 || d<1.9 ||
+     Math.abs(e.floor-source.floor)>1.2)return false;
+  return soundRoute(e,source,13);
+}
 function stopBorrowed(e) {
+  if(g.echoSource===e) g.echoSource=null;
+  // Muted subtitles have no associated Web Audio source.
+  if(!talking && e.callWords && $("radio").textContent.endsWith(e.callWords))g.radio=0;
+  e.callWords=null;
   if (talking?.actor === e) {
     stopDialogue();
     g.radio = 0;
   }
   e.call = 0;
 }
-function borrowedCall(e, d) {
+function borrowedCall(e, d, forced=false) {
   const f = g.field;
   // Match the available voices to story progress and people the player saved.
   const pool = [
@@ -206,7 +294,7 @@ function borrowedCall(e, d) {
     pool.push(["radio-04", "Seven vials? Sari, you only have six patients. Who else got bitten?"]);
   for (const n of neighbors)
     if (f.saved[n.id]) pool.push(["wound" + n.id, "Please. I can't run anymore."]);
-  const [id, words] = e.repeating ? pool[2] : pool[f.intercept % pool.length];
+  const [id, words] = forced ? pool[1] : e.repeating ? pool[2] : pool[f.intercept % pool.length];
   f.intercept++;
   e.repeating = false;
   e.call = Math.max(2.75, (soundBank[id]?.[1] || 2) + 0.55);
@@ -214,12 +302,14 @@ function borrowedCall(e, d) {
   g.mimicAt = g.time + 11;
   e.spitting = 0.7;
   const line = (terrorPan(e) < 0 ? "◀  " : "▶  ") + (d > 9 ? "DISTANT" : "NEARBY") + "  ·  " + words;
+  e.callWords=words;
   setText("radio", line);
   g.radio = e.call;
   speak(id, line, null, null, 0, e);
   if (f.saved[0]) note("Dini’s voice check · copied signal", 2.5);
 }
 function frequencyTick() {
+  echoTick();
   if (g.interference && (g.interference.dead || g.hiding || delta(120, 0) >= 14)) {
     stopBorrowed(g.interference);
     g.interference = null;
@@ -301,6 +391,7 @@ function signalLog() {
         ? "followed the false call first. It knew my voice."
         : "recognized her signal before it could draw the pack.");
   if (f.shutterHelp) log += " Iwan opened a shortcut for me.";
+  if (f.reversals) log += " I keyed the radio. It answered in Sari’s voice. For once they went after her voice instead of mine.";
   if (f.intercept) log += " Copied voices heard in the city · " + f.intercept;
   return log ? "<section><small>RAKA　/　FIELD NOTES</small><p>" + log + "</p></section>" : "";
 }

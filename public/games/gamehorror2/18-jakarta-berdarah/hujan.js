@@ -115,7 +115,7 @@ function rainDetail(t) {
   flagCloth.instanceMatrix.needsUpdate = true;
 
   if (v.y > 4.65 || !roomAt(v.x, v.z)) {
-    const count = opt.quality === 0 ? 32 : 74;
+    const count = mobile && autoResolution<.85 ? 22 : opt.quality === 0 ? 32 : 74;
     for (let j = 0; j < count; j++) {
       const d = drizzle[j],
         time = t * d.speed + d.phase,

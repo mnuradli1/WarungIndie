@@ -13,7 +13,77 @@ const gait17 = (() => {
     gain = 0,
     brake = 0,
     lastSpeed = 0;
+  let vx = 0,
+    vz = 0,
+    lastYaw = 0,
+    bank = 0,
+    dip = 0,
+    posture = 0,
+    stopAge = 0.2,
+    lastStride = 0;
+  let strain = 0,
+    air = 0;
+  function brakeNow() {
+    vx = vz = bank = dip = 0;
+    stopAge = 0.2;
+    lastYaw = yaw;
+  }
+  // Integrate velocity in world space. A direction reversal and an intentional
+  // dodge take priority over the old stride. Releasing has a short, finite tail.
+  const travel = { x: 0, z: 0 };
+  function drive(dt, x, z) {
+    const desired = Math.hypot(x, z);
+    if (
+      inRide() ||
+      hidden ||
+      death ||
+      field17.cam >= 0 ||
+      frontierState.scope ||
+      frontierState.slide?.here
+    ) {
+      brakeNow();
+      travel.x = x * dt;
+      travel.z = z * dt;
+      return travel;
+    }
+    const dot = vx * x + vz * z;
+    const scale = Math.hypot(vx, vz) * desired;
+    const reverse = scale > 0.01 && dot < 0.4 * scale;
+    const release = desired < 0.001;
+    if (!release) stopAge = 0;
+    else stopAge += dt;
+    const calm = campaignNight() === -2 && !field17.stance;
+    const tau = release
+      ? calm
+        ? 0.087
+        : 0.019
+      : reverse
+        ? 0.014
+        : mobile
+          ? 0.036
+          : 0.048;
+    if (reverse) {
+      vx *= 0.16;
+      vz *= 0.16;
+    }
+    const k = Math.exp(-dt / tau);
+    // Integrate the exponential instead of smoothing the displacement per frame.
+    const area = tau * (1 - k);
+    travel.x = x * dt + (vx - x) * area;
+    travel.z = z * dt + (vz - z) * area;
+    vx = x + (vx - x) * k;
+    vz = z + (vz - z) * k;
+    if (release && stopAge >= (calm ? 0.18 : 0.12)) {
+      vx = vz = 0;
+    }
+    if (release && Math.hypot(travel.x, travel.z) < 0.0001)
+      travel.x = travel.z = 0;
+    return travel;
+  }
   const reset = () => {
+    brakeNow();
+    posture = field17.stance;
+    strain = air = lastStride = 0;
     previous = step;
     fraction = 0.64;
     count = 0;
@@ -36,7 +106,10 @@ const gait17 = (() => {
       return false;
     const posture = field17.stance;
     const fast = playerSprinting && !posture;
-    fraction += meters / (fast ? 2.36 : [2.04, 1.64, 1.13][posture]);
+    const calm = campaignNight() === -2;
+    fraction +=
+      meters /
+      (fast ? (calm ? 1.86 : 2.36) : [calm ? 1.27 : 2.04, 1.64, 1.13][posture]);
     if (fraction < 1) return false;
     fraction %= 1;
     last = time;
@@ -50,6 +123,26 @@ const gait17 = (() => {
       pace = moving ? distance / Math.max(0.001, dt) : 0;
     if (moving && still > 0.5) fraction = 0.64;
     still = moving ? 0 : still + dt;
+    if (!dx) vx = 0;
+    if (!dz) vz = 0;
+    if (hidden || inRide() || field17.cam >= 0) brakeNow();
+    const delta = yaw - lastYaw;
+    lastYaw = yaw;
+    const lean =
+      reduce || !moving || Math.abs(delta) > 0.48
+        ? 0
+        : T.MathUtils.clamp(delta / Math.max(dt, 0.001), -3.5, 3.5) * 0.006;
+    bank += (lean - bank) * (1 - Math.exp(-dt * 8));
+    if (posture !== field17.stance) {
+      dip = field17.stance > posture ? -0.038 : 0.018;
+      posture = field17.stance;
+    }
+    dip *= Math.exp(-8 * dt);
+    const tired = T.MathUtils.smoothstep(100 - stamina, 34, 94);
+    strain +=
+      (tired - strain) * (1 - Math.exp(-dt * (tired > strain ? 4 : 1.9)));
+    air = (air + dt * (0.39 + 0.46 * strain)) % 1;
+    if (moving) lastStride = pace;
     const fast = moving && playerSprinting && !field17.stance ? 1 : 0;
     const speed = pace / 7.8;
     // Separate the small plant impact from deceleration as the keeper stops.
@@ -61,7 +154,12 @@ const gait17 = (() => {
         );
     lastSpeed = speed;
     effort += (fast - effort) * (1 - Math.exp(-dt * 7.8));
-    gain += ((moving ? Math.min(1, pace / 4.15) : 0) - gain) * smooth;
+    gain +=
+      ((moving
+        ? Math.min(1, pace / (campaignNight() === -2 ? 2.55 : 4.15))
+        : 0) -
+        gain) *
+      smooth;
     if (moving) {
       forward +=
         ((-dx * Math.sin(yaw) - dz * Math.cos(yaw)) / distance - forward) *
@@ -74,6 +172,24 @@ const gait17 = (() => {
   }
   return {
     advance,
+    drive,
+    brakeNow,
+    get bank() {
+      return reduce ? 0 : bank;
+    },
+    get dip() {
+      return reduce ? 0 : dip;
+    },
+    get strain() {
+      return strain;
+    },
+    get air() {
+      return air;
+    },
+    get stop() {
+      if (reduce || stopAge <= 0 || stopAge >= 0.17) return 0;
+      return Math.sin((stopAge * pi) / 0.17) * Math.min(1, lastStride / 7.8);
+    },
     sample,
     reset,
     get count() {
@@ -182,7 +298,7 @@ const escort17 = (() => {
     else if (gap > 6.4) state.waiting = true;
     const greet = state.nod > 0,
       halted = state.waiting || greet;
-    const pace = ahead ? 4.7 : gap < 2.6 ? 3.28 : 2.46;
+    const pace = ahead ? 4.3 : gap < 2.6 ? 2.53 : 2.07;
     const heading = place(state.d);
     // Let the player overtake on either side. Commit to one side while passing
     // so someone running along the centreline can't cause left/right jitter.

@@ -2447,6 +2447,18 @@ article:has(.storySheet) h2 {
 #hud #tools button:active {background:#b89d663d}
 #hud #bag.infected {color:#ff876f}
 #hud #bait.cool {color:#bbb5aa}
+#tools #echo:not([hidden]) {
+  display:flex;align-items:center;height:100%;position:relative;
+  background:#3a2819;color:#ffdb96;border:0;border-left:2px solid #fcad55;
+  font:600 clamp(10px,1.35vh,14px) Mono;letter-spacing:0;
+  gap:5px;padding:0 10px;white-space:nowrap;pointer-events:auto
+}
+#tools #echo:disabled {color:#b7b5a9;background:#171e1d;border-color:#67716b}
+#tools #echo.live {background:#133a32;color:#8cffe5;border-color:currentColor}
+#tools #echo:before {background:currentColor;clip-path:polygon(0 47%,12% 47%,12% 28%,23% 28%,23% 68%,34% 68%,34% 4%,47% 4%,47% 91%,59% 91%,59% 23%,72% 23%,72% 56%,82% 56%,82% 40%,92% 40%,92% 47%,100% 47%,100% 59%,0 59%)}
+@media(max-width:420px){
+  #hud #tools:has(#echo:not([hidden])) button {padding-inline:6px;gap:3px}
+}
 #tools button:before {
   content:"";width:1.38em;height:1.38em;background:#ecc497;
   clip-path:polygon(0 14%,100% 14%,100% 86%,0 86%,0 14%,9% 24%,9% 65%,91% 65%,91% 24%,9% 24%,0 14%,23% 36%,23% 55%,39% 55%,39% 36%,23% 36%,61% 36%,61% 55%,77% 55%,77% 36%,61% 36%);
@@ -2693,7 +2705,7 @@ article:has(.storySheet) h2 {
       </aside>
       <footer>
         <div class="row"><span data-icon="phones"></span>Headphones recommended</div>
-        <div class="version">V.11.2.0</div>
+        <div class="version">V.11.3.0</div>
       </footer>
     </div>
     <section id="hud" hidden>
@@ -2706,7 +2718,7 @@ article:has(.storySheet) h2 {
       <div id="wound"></div>
       <div id="radar"><canvas id="mini" width="260" height="260"></canvas><span id="bearing"></span></div>
       <div id="tools"><button id="bait" aria-label="Throw lure">Lure</button>
-      <button id="bag" title="Field Bag (I)">Bag</button><button id="leads">Leads</button></div><button id="inspect" hidden></button>
+      <button id="bag" title="Field Bag (I)">Bag</button><button id="leads">Leads</button><button hidden id="echo" title="Reverse a Mimic call and draw infected to its voice" aria-label="Reverse Mimic call">Echo</button></div><button id="inspect" hidden></button>
       <button id="mission" title="Mission briefing (L)"><small id="district"></small><strong id="task"></strong></button>
       <div id="bar">
         <button id="map" data-icon="map" aria-label="Map"></button
@@ -3044,6 +3056,7 @@ function guide() {
         ["Parry", "Tap shield"],
         ["Mission briefing", "Tap objective"],
         ["Throw radio", "Tap Lure"],
+        ["Turn a Mimic into a lure", "Tap Echo"],
         ["Radio Log", "Pause menu"],
         ["Aim while firing", "Drag the Fire button"],
         ["Choose weapon", "Tap weapon name"],
@@ -3059,6 +3072,7 @@ function guide() {
         ["Choose / cycle weapon", "B / Q or wheel"],
         ["Weapon shortcuts", "1–9, 0, V"],
         ["Slash / throw lure", "F / T"],
+        ["Reverse a Mimic call", "Y / LT + D-pad right"],
         ["Jump / climb", "C"],
         ["Interact / loot / hide", "G"],
         ["Dodge / heal", "Space / H"],
@@ -4893,6 +4907,9 @@ function animateCrowd(t) {
   contactShadows.count = 0;
   const fx = -Math.sin(g.yaw),
     fz = -Math.cos(g.yaw);
+  // Under sustained load, keep facial detail for the immediate threat first.
+  const crowded=mobile && autoResolution<.85 && enemies.length>=10;
+  const budget=lite ? (autoResolution<.85 ? (crowded?1:2) : enemies.length>10?3:4) : 8;
   closeActors.length = 0;
   for (const e of enemies) {
     const forward = (e.x - g.x) * fx + (e.z - g.z) * fz;
@@ -4910,10 +4927,11 @@ function animateCrowd(t) {
     const range = delta(e.x, e.z) / e.model.scale.x;
     e.reduce = range < 9;
     if (!e.reduce) continue;
-    e.priority = range + (e.dead > 0.6 ? 4 : 0) + (forward < 0 ? 3 : 0);
+    const centre = forward / Math.max(.01,range*e.model.scale.x);
+    const threat = e.windup || e.call || e.tell || e.gather;
+    e.priority = range - (threat ? 3 : 0) - (e.closeDetail ? .55 : 0) + (1-centre)*1.5 + (e.dead > 0.6 ? 4 : 0) + (forward < 0 ? 3 : 0);
     let i = closeActors.length;
     while (i > 0 && closeActors[i - 1].priority > e.priority) i--;
-    const budget = lite ? (autoResolution < 0.85 ? 2 : enemies.length > 10 ? 3 : 4) : 8;
     if (i < budget) {
       closeActors.splice(i, 0, e);
       if (closeActors.length > budget) closeActors.pop();
@@ -4923,6 +4941,7 @@ function animateCrowd(t) {
   let casters = opt.quality === 2 ? 7 : 4;
   for (const e of enemies) {
     if (e.hiddenBehind) continue;
+    e.closeDetail=!e.reduce;
     pose(e, t);
     e.model.children[0].castShadow =
       !!opt.quality &&
@@ -5038,8 +5057,12 @@ function pose(e, t, viewer = g) {
   const weight = walk * (.5 + .5 * Math.cos(2*a - (fast ? 1.49 : .31)));
   const drive = Math.cos(a - .14) * walk, sidestep = e.lateral || 0;
   const stance = fast ? (e.speed < 2.8 ? .396 : .275) : e.speed > 2.5 ? .404 : .524;
+  // Each warning has a different outline even in silhouette. The attack
+  // clock and the point where the hand reaches the player stay unchanged.
+  const coil=e.type===0 ? draw : 0, crouch=e.type===1 ? draw : 0;
+  const stretch=e.type===2 ? draw : 0;
   const hips =
-    (fast ? 0.826 : 0.855) -
+    (fast ? 0.826 : 0.855) - .119*crouch + .156*stretch -
     0.19 * braceDown -
     (stalk ? 0.095 : 0) -
     (rooted ? 0.17 : 0) -
@@ -5055,7 +5078,7 @@ function pose(e, t, viewer = g) {
     0.041 * stagger;
   let bend =
     (fast ? 0.323 : heavy ? 0.173 : 0.232) +
-    0.31 * braceDown +
+    0.31 * braceDown + .47*crouch + .115*coil +
     0.27 * leap +
     (stalk ? 0.18 : 0) +
     (rooted ? 0.29 : 0) +
@@ -5080,7 +5103,7 @@ function pose(e, t, viewer = g) {
     0.058 * s * walk +
     0.057 * twist +
     0.051 * limp * twist +
-    hand * (0.21 * draw - 0.18 * rake) +
+    hand * (0.21 * draw - 0.18 * rake - .16*crouch - .22*coil - .17*stretch) +
     flop * 0.24 * agony;
   // Settle at the hips after shoulder contact. The remaining momentum folds the knees.
   const sink = Math.max(0, dead - 1.94) * 1.72;
@@ -5093,7 +5116,7 @@ function pose(e, t, viewer = g) {
       flop * 0.091 * fall +
       alive * (hand * (0.041 * draw - 0.043 * through) + 0.031 * flop * stagger),
     hips * alive + 0.158 * fall + bounce,
-    -0.063 * agony + surge,
+    -0.063 * agony + surge - .062*crouch -.037*coil,
   );
   b[0].rotation.set(
     -back * fall * 1.51,
@@ -5103,7 +5126,7 @@ function pose(e, t, viewer = g) {
   );
   b[1].rotation.set(
     bend * alive + 0.105 * back * fall,
-    (-.245 * drive +
+    (-.245 * drive + hand*(.15*coil-.18*crouch-.23*stretch) +
       hand * ((fast ? 0.22 : 0.37) * draw - (fast ? 0.18 : 0.31) * rake - 0.29 * through) +
       flop * 0.34 * agony) *
       alive,
@@ -5133,7 +5156,7 @@ function pose(e, t, viewer = g) {
       .24 * howl - .29 * inhale) *
       alive +
       0.18 * back * fall,
-    (track +
+    (track - hand*.5*coil +
       0.12 * twist * stagger +
       (listening ? 0.37 * Math.sin(t * 1.87) : 0) -
       hand * (0.28 * draw - 0.29 * rake) +
@@ -5205,9 +5228,9 @@ function pose(e, t, viewer = g) {
     const heel=b[foot].userData;
     heel.x=side*(.121+.021*heavy)+step*sidestep;
     heel.z=step*(e.forward??1)+.045*side*(1-walk)-.077*weak;
-    heel.air=toeLift;
-    plantLeg(b[thigh],b[knee],b[foot],heel.x,.108+toeLift,heel.z,
-      roll, side*.117 + .28*sidestep*walk,fall,back);
+    heel.air=toeLift + .039*stretch;
+    plantLeg(b[thigh],b[knee],b[foot],heel.x,.108+heel.air,heel.z,
+      roll+.216*stretch, side*.117 + .28*sidestep*walk,fall,back);
     // Opposing arm counterbalances the swipe. The wrist trails the elbow on recovery.
     const striking = side === hand;
     const liftArm = (striking ? draw : draw * 0.19) + (heavy ? 0.28 * draw : 0);
@@ -5237,6 +5260,11 @@ function pose(e, t, viewer = g) {
     if (striking || fast) upper += (reachAngle - upper) * rake * (striking ? 0.94 : 0.76);
     upper +=
       through * (striking ? (heavy ? 0.94 : 0.42) : 0.24) - 0.34 * draw * Number(heavy) - 0.36 * agony;
+    // Runners throw both elbows behind their hips. Walkers load one
+    // shoulder sideways. A heavy raises both hands above its brow.
+    upper += (.33-upper)*crouch;
+    upper += ((striking?-1.15:-.48)-upper)*coil;
+    upper += ((striking?-2.76:-2.32)-upper)*stretch;
     if (e.ascent) upper = -2.39 + 0.6 * k;
     if (listening) upper = side < 0 ? -1.49 : -0.58;
     if (rooted) upper = 0.42 + 0.13 * Math.cos(t * 4 + side);
@@ -5249,6 +5277,10 @@ function pose(e, t, viewer = g) {
         0.11 * attack -
         (striking ? (fast ? 0.2 : heavy ? 0.29 : 0.63) * through : 0));
     if (!e.warning && !e.charge) abduction += side * (0.097 * draw - 0.11 * attack);
+    abduction += (side*(striking?1.32:.22)-abduction)*coil;
+    abduction += (side*.49-abduction)*crouch;
+    abduction += (side*.31-abduction)*stretch;
+    cross -= side*(.34*coil+.26*stretch);
     b[arm].rotation.set(
       upper * alive + 0.22 * back * fall,
       cross * alive,
@@ -5261,7 +5293,7 @@ function pose(e, t, viewer = g) {
     b[elbow].rotation.set(
       (-((fast ? 0.92 : 0.46) + 0.18 * side * breath) * (1 - 0.67 * aim) -
         0.46 * liftArm +
-        0.12 * attack + pump*(fast?.29:.12)) *
+        0.12 * attack + pump*(fast?.29:.12) + .29*stretch + .16*crouch) *
         alive -
         0.27 * fall,
       0,
@@ -9512,9 +9544,11 @@ function decoyStep(dt) {
 }
 function lure(e, d) {
   if (!g.decoy || e.type >= 3 || e.fuse || d < 1.67 || e.stagger || e.wound > 0) return false;
-  const p = recorder.position,
-    range = Math.max(0.01, delta(p.x, p.z, e));
-  if (range > 16) return false;
+  return soundRoute(e,recorder.position,16);
+}
+function soundRoute(e,p,radius) {
+  const range=Math.max(.01,delta(p.x,p.z,e));
+  if(range>radius)return false;
   const dx = (p.x - e.x) / range,
     dz = (p.z - e.z) / range;
   if (wallDist(e.x, e.z, dx, dz, range, 0, 0.48) < range - 0.1) return false;
@@ -10733,6 +10767,43 @@ function survivor(look, walker = false) {
     legs,
   };
 }
+// Hand-to-head contact in spine space. The hinge pole keeps the elbow
+// outside the rib cage as the head turns. All scratch space is reused.
+const receiverReach = new THREE.Vector3(), receiverPole = new THREE.Vector3(),
+  receiverAxis = new THREE.Vector3(), receiverJoint = new THREE.Vector3(),
+  receiverTip = new THREE.Vector3(), receiverRot = new THREE.Quaternion(),
+  receiverGrip = new THREE.Quaternion(), receiverTurn = new THREE.Quaternion(),
+  receiverEuler = new THREE.Euler();
+function holdReceiver(r,side,amount) {
+  if(amount<=0)return;
+  const a=r.arms[side>0?1:0], b=a.knee, c=a.end;
+  const radio=side<0;
+  receiverGrip.copy(r.head.quaternion).multiply(receiverRot.setFromEuler(
+    receiverEuler.set(-PI-.16,side*.12,-side*.12)));
+  receiverTip.set(radio?.025:0,radio?-.104:-.093,radio?.025:.012).applyQuaternion(receiverGrip);
+  receiverReach.set(side*(radio?.135:.164),.122,radio?.03:-.01)
+    .applyQuaternion(r.head.quaternion).add(r.head.position).sub(receiverTip).sub(a.position);
+  const length=receiverReach.length(), upper=b.position.lengthSq(), lower=c.position.lengthSq();
+  receiverAxis.copy(receiverReach).normalize();
+  receiverPole.set(side*.34,-.97,.58);
+  receiverPole.addScaledVector(receiverAxis,-receiverAxis.dot(receiverPole)).normalize();
+  const along=(length*length+upper-lower)/(2*length);
+  receiverJoint.copy(receiverAxis).multiplyScalar(along)
+    .addScaledVector(receiverPole,Math.sqrt(Math.max(0,upper-along*along)));
+  receiverRot.setFromUnitVectors(receiverTip.copy(b.position).normalize(),receiverPole.copy(receiverJoint).normalize());
+  // Put the bend in the elbow, keeping the sleeve from twisting shut.
+  receiverReach.sub(receiverJoint).normalize();
+  receiverPole.copy(receiverReach).applyQuaternion(receiverTurn.copy(receiverRot).invert());
+  const roll=Math.atan2(receiverTip.y*receiverPole.x-receiverTip.x*receiverPole.y,receiverPole.z);
+  receiverRot.multiply(receiverTurn.setFromAxisAngle(receiverTip,roll));
+  a.quaternion.slerp(receiverRot,amount);
+  receiverTurn.copy(receiverRot).invert();
+  receiverReach.applyQuaternion(receiverTurn);
+  receiverRot.setFromUnitVectors(receiverTip.copy(c.position).normalize(),receiverReach);
+  b.quaternion.slerp(receiverRot,amount);
+  receiverTurn.premultiply(receiverRot.invert()).multiply(receiverGrip);
+  c.quaternion.slerp(receiverTurn,amount);
+}
 function actSurvivor(r, t, d, travel = 0, bend = 0, guide = false) {
   const { id, spine, arms, lids, hip, head } = r,
     walking = id >= 3;
@@ -10770,6 +10841,47 @@ function actSurvivor(r, t, d, travel = 0, bend = 0, guide = false) {
   arms[1].rotation.x = -0.11 + 0.036 * breath + 0.6 * travel - 0.79 * bend;
   arms[1].rotation.z = 0.034 + 0.13 * bend;
   arms[1].knee.rotation.x = -0.29 - 0.51 * Math.abs(travel) - 0.77 * bend - 0.05 * breath;
+  if(!walking && !r.replay) {
+    const left=arms[0], right=arms[1], near=1-smooth01((d-1.7)/2.3);
+    const work=1-near*.86;
+    const check=work*(.66+.34*Math.sin(phase*.48));
+    const dart=.048*Math.sin(phase*1.86)*smooth01((Math.cos(phase*.72)-.5)*2);
+    head.rotation.y+=dart;
+    // Bayu reads the handset, Mira listens and Ratih cups her headset.
+    // Keep the handheld and fingers on one joint throughout the gesture.
+    if(id===0){
+      left.rotation.set(-.21-.13*check,.39,.065,"YXZ");
+      left.knee.rotation.set(-1.22-.39*check,.15,0);
+      left.end.rotation.set(-1.32+.28*check,-.16,.13);
+      head.rotation.x+=.42*check;
+      head.rotation.y-=.14*check;
+      right.rotation.set(-.07-.28*check,-.29*check,.06,"YXZ");
+      right.knee.rotation.x=-.43-1.14*check;
+      spine.rotation.x+=.06*check;
+    }else if(id===1){
+      const ear=.64+.36*(work*.62+.38*listen);
+      left.rotation.set(-.46-.44*ear,.09,.104,"YXZ");
+      left.knee.rotation.set(-2.02-.51*ear,.126,0);
+      left.end.rotation.set(-.57+.69*ear,.15,-.083);
+      head.rotation.z+=.143*ear;
+      head.rotation.y-=.095*ear;
+      right.rotation.set(-.09,-.06,.05,"YXZ");
+      right.knee.rotation.x=-.35-.37*near;
+      right.end.rotation.x=-.08-.23*near;
+      holdReceiver(r,-1,smooth01((ear-.63)/.21));
+    }else{
+      const press=smooth01((Math.sin(phase*.32)+.8)*.87);
+      left.rotation.set(-.126-.12*work,.05,-.057,"YXZ");
+      left.knee.rotation.set(-.26-.17*check,0,0);
+      left.end.rotation.set(.31,-.39,.036);
+      right.rotation.set(-.18-.66*press,-.12,.12+.08*press,"YXZ");
+      right.knee.rotation.set(-.38-2.17*press,-.24*press,-.09*press);
+      right.end.rotation.set(.38*press,0,-.21*press);
+      head.rotation.z-=.17*press;
+      spine.rotation.y+=.105*press;
+      holdReceiver(r,1,smooth01((press-.2)/.76));
+    }
+  }
   r.shade.position.y = 0.023 + 0.86 * (1 - Math.cos(1.08 * bend));
 }
 
@@ -14378,7 +14490,7 @@ function rainDetail(t) {
   flagCloth.instanceMatrix.needsUpdate = true;
 
   if (v.y > 4.65 || !roomAt(v.x, v.z)) {
-    const count = opt.quality === 0 ? 32 : 74;
+    const count = mobile && autoResolution<.85 ? 22 : opt.quality === 0 ? 32 : 74;
     for (let j = 0; j < count; j++) {
       const d = drizzle[j],
         time = t * d.speed + d.phase,
@@ -16800,7 +16912,7 @@ function sinemaFrame(t, p, strike, dark) {
   scene.fog.color.lerp(morningMist, 0.68 * phase.y * (1 - dark));
   scene.fog.density *= 0.89 + 0.19 * phase.w;
   rainMesh.material.opacity = 0.102 + 0.148 * phase.w;
-  rainMesh.geometry.setDrawRange(0, 2 * Math.floor(760 * phase.w));
+  rainMesh.geometry.setDrawRange(0, 2 * Math.floor((mobile && autoResolution<.85 ? 480 : 760) * phase.w));
   torch.color.setHex(0xfff1d4);
   torch.penumbra = 0.83;
   torch.intensity *= 0.84;
@@ -17158,7 +17270,7 @@ function followTrace(e, d, dir, dt) {
   return terrorWait(e, dt, null);
 }
 // Roles keep the normal actor's rig, wounds, parry, melee and path following.
-function terrorAI(e, d, dt) {
+function terrorAI(e, d, dt, pull=false) {
   if (e.type >= 3 || !g.field.terror) return false;
   const kind = e.terror;
   e.pound = 0;
@@ -17168,6 +17280,15 @@ function terrorAI(e, d, dt) {
   if (e.persistentHunter) g.field.terror.hunter = e.hp;
   const dir = Math.atan2(g.x - e.x, g.z - e.z);
   if (g.sheltered) return terrorWait(e, dt, null);
+  if(g.echoSource===e){
+    e.call=Math.max(0,e.call-dt);
+    if(!e.call){
+      stopBorrowed(e);
+      e.trail=3;
+      stalkerSound(e,"radiofx",.44,.62,.21);
+    }
+    return terrorWait(e,dt,dir);
+  }
   if (kind === "sarang") {
     // The growth is rooted even when the rest of the crowd is distracted.
     e.x = e.root.x;
@@ -17199,6 +17320,7 @@ function terrorAI(e, d, dt) {
   }
   if (e.stagger || e.fuse || e.gather || e.windup || e.charge || (e.swing > .14 && !e.battering)) return false;
   if (e.call && (g.hiding || g.decoy)) stopBorrowed(e);
+  if (pull) return false;
   if (g.hiding || g.decoy || liveFuel.length) {
     if (g.hiding || (g.decoy && lure(e, d)) || (liveFuel.length && drawToAlarm(e, d))) {
       e.leap = e.tell = 0;
@@ -19293,6 +19415,7 @@ function archiveView(i, ctx) {
       r.head.rotation.z = j ? 0.37 * smooth01(clamp(phase / 3, 0, 1)) : 0;
       r.arm.rotation.x = i === 2 ? -1.12 + 0.35 * Math.sin(phase * 6) : stride * .94;
       r.head.rotation.x = 0;
+      r.replay=true;
       actSurvivor(r, t, 4, stride);
       r.hip.rotation.y=.19*stride;
       r.spine.rotation.y=-.39*stride;
@@ -19764,6 +19887,10 @@ function resetFrequency(cp) {
   g.field.answer = !!f?.answer;
   g.field.intercept = f?.intercept || 0;
   g.field.shutterHelp = !!f?.shutterHelp;
+  g.echoSource=null;
+  g.echoReady=0;
+  g.field.reversals=f?.reversals||0;
+  g.echoTaught=!!g.field.reversals;
   g.mimicAt = 0;
   g.interference = null;
   g.supportClock = 0;
@@ -19933,14 +20060,98 @@ function tune(i) {
   director.quiet = 8;
   g.pendingProof = true;
 }
+// A reversed call uses the Mimic as a live transmitter. Keep the recorder,
+// story broadcasts and the two station receivers on independent paths.
+function echoTarget() {
+  if(g.hiding || g.climbing || g.shock || g.knocks || g.relay || g.decoy || g.coldOpen ||
+     g.interference || g.sheltered || (stationActive() && delta(120,0)<18)) return null;
+  let nearest=null, range=16;
+  for(const e of enemies){
+    if(e.terror!=="peniru" || e.dead || e.sleep || e.stagger || e.windup || e.swing>.14 ||
+       e.wound>0 || e.fuse || Math.abs(e.floor-g.y)>1.45)continue;
+    const d=delta(e.x,e.z);
+    if(d<=2 || d>16)continue;
+    if(e.call) return e;
+    if(d<=range && terrorClear(e,d)){nearest=e;range=d;}
+  }
+  return nearest;
+}
+function echoBusy(e){
+  return !!(g.broadcasts.length || (talking && talking.actor!==e) || (g.radio && !e.call));
+}
+function reverseCall(){
+  if(state!=="play") return;
+  if(g.echoSource || g.echoReady>g.time) return note("Echo recharging",1);
+  const e=echoTarget();
+  if(!e) return note("No Mimic in range",1.2);
+  if(echoBusy(e)) return note("Radio in use",1.2);
+  const d=delta(e.x,e.z);
+  play("radiofx",.46,.73);
+  if(!e.call) borrowedCall(e,d,true);
+  // Catch an existing call even just before its scream. Tail noise keeps
+  // the diversion alive after the line ends without replaying the voice.
+  e.call=Math.max(4.5,e.call);
+  e.echoEnd=g.time+e.call;
+  g.echoSource=e;
+  g.field.reversals++;
+  g.echoReady=g.time+22;
+  g.mimicAt=g.time+14;
+  e.trick=19;
+  e.traceX=g.x; e.traceZ=g.z;
+  e.trail=3;
+  note("Echo reversed · move away quietly",2.1);
+}
+function echoHud(){
+  const btn=$("echo"), e=g.echoSource || echoTarget();
+  if(btn.hidden!==!e)btn.hidden=!e;
+  if(!e)return;
+  const active=g.echoSource===e, wait=Math.ceil(g.echoReady-g.time);
+  const busy=!active && echoBusy(e);
+  if(!g.echoTaught && !busy && !active && !g.message && state==="play"){
+    g.echoTaught=true;
+    note((controller.used?"LT + →":mobile?"Tap Echo":"Y · Echo")+" to lure the pack to its voice",3.1);
+  }
+  const label=active?"Live "+Math.ceil(e.call)+"s":wait>0?"Echo "+wait:busy?"Busy":
+    (controller.used?"LT+→ ":mobile?"":"Y · ")+"Echo";
+  setText("echo",label);
+  btn.classList.toggle("live",active);
+  const disabled=active||wait>0||busy;
+  if(btn.disabled!==disabled)btn.disabled=disabled;
+}
+function echoTick(){
+  const e=g.echoSource;
+  if(!e)return;
+  if(e.dead || !e.call || !enemies.includes(e) || g.hiding || g.decoy || g.interference ||
+     g.sheltered || delta(e.x,e.z)>22 || (stationActive() && delta(120,0)<18)){
+    stopBorrowed(e);
+    return;
+  }
+  if(e.echoEnd<=g.time){stopBorrowed(e);return;}
+  if(Math.floor(e.call*2)!==e.echoPulse){
+    e.echoPulse=Math.floor(e.call*2);
+    play("radiofx",.1,.88,false,0,terrorPan(e),.07);
+  }
+}
+function echoPull(e,d){
+  const source=g.echoSource;
+  if(!source || source.dead || !source.call || e===source || e.type>=3 || e.terror==="sarang" ||
+     e.terror==="peniru" || e.terror==="pengintai" || e.charge || e.gather || e.windup || e.swing>.14 ||
+     e.fuse || e.ascent || e.leap || e.tell || e.stagger || e.wound>0 || d<1.9 ||
+     Math.abs(e.floor-source.floor)>1.2)return false;
+  return soundRoute(e,source,13);
+}
 function stopBorrowed(e) {
+  if(g.echoSource===e) g.echoSource=null;
+  // Muted subtitles have no associated Web Audio source.
+  if(!talking && e.callWords && $("radio").textContent.endsWith(e.callWords))g.radio=0;
+  e.callWords=null;
   if (talking?.actor === e) {
     stopDialogue();
     g.radio = 0;
   }
   e.call = 0;
 }
-function borrowedCall(e, d) {
+function borrowedCall(e, d, forced=false) {
   const f = g.field;
   // Match the available voices to story progress and people the player saved.
   const pool = [
@@ -19951,7 +20162,7 @@ function borrowedCall(e, d) {
     pool.push(["radio-04", "Seven vials? Sari, you only have six patients. Who else got bitten?"]);
   for (const n of neighbors)
     if (f.saved[n.id]) pool.push(["wound" + n.id, "Please. I can't run anymore."]);
-  const [id, words] = e.repeating ? pool[2] : pool[f.intercept % pool.length];
+  const [id, words] = forced ? pool[1] : e.repeating ? pool[2] : pool[f.intercept % pool.length];
   f.intercept++;
   e.repeating = false;
   e.call = Math.max(2.75, (soundBank[id]?.[1] || 2) + 0.55);
@@ -19959,12 +20170,14 @@ function borrowedCall(e, d) {
   g.mimicAt = g.time + 11;
   e.spitting = 0.7;
   const line = (terrorPan(e) < 0 ? "◀  " : "▶  ") + (d > 9 ? "DISTANT" : "NEARBY") + "  ·  " + words;
+  e.callWords=words;
   setText("radio", line);
   g.radio = e.call;
   speak(id, line, null, null, 0, e);
   if (f.saved[0]) note("Dini’s voice check · copied signal", 2.5);
 }
 function frequencyTick() {
+  echoTick();
   if (g.interference && (g.interference.dead || g.hiding || delta(120, 0) >= 14)) {
     stopBorrowed(g.interference);
     g.interference = null;
@@ -20046,6 +20259,7 @@ function signalLog() {
         ? "followed the false call first. It knew my voice."
         : "recognized her signal before it could draw the pack.");
   if (f.shutterHelp) log += " Iwan opened a shortcut for me.";
+  if (f.reversals) log += " I keyed the radio. It answered in Sari’s voice. For once they went after her voice instead of mine.";
   if (f.intercept) log += " Copied voices heard in the city · " + f.intercept;
   return log ? "<section><small>RAKA　/　FIELD NOTES</small><p>" + log + "</p></section>" : "";
 }
@@ -21481,7 +21695,7 @@ function samplePad() {
   if (hit(11)) sneakSwitch();
   if (hit(12)) heal();
   if (hit(14)) toggleLight();
-  if (hit(15)) decoy();
+  if (hit(15)) (down & 64 ? reverseCall : decoy)();
 }
 
 function carryMotion(dt, fast, strafe) {
@@ -22254,7 +22468,8 @@ function ai(dt) {
       terrorWait(e, dt, null);
       continue;
     }
-    if (terrorAI(e, d, dt)) continue;
+    const pull=g.echoSource && echoPull(e,d);
+    if (terrorAI(e, d, dt, pull)) continue;
     let dx = g.x - e.x,
       dz = g.z - e.z,
       dir = Math.atan2(dx, dz);
@@ -22275,7 +22490,7 @@ function ai(dt) {
       if (best !== index)
         dir = Math.atan2(((best % N) - 125) * 2 - e.x, (Math.floor(best / N) - 125) * 2 - e.z);
     }
-    const distracted = drawToAlarm(e, d) || lure(e, d) || loseTrail(e, d);
+    const distracted = drawToAlarm(e, d) || lure(e, d) || pull || loseTrail(e, d);
     if (distracted) {
       dir = e.lookAtYaw = distracted.dir;
       e.trail = 0;
@@ -22599,7 +22814,7 @@ function strike(
   }
   if (e.call) {
     stopBorrowed(e);
-    note("Voice cut off · pack diverted", 1.5);
+    note("Voice cut off", 1.5);
   }
   if (e.gather > 0) {
     e.gather = 0;
@@ -23143,6 +23358,14 @@ function drawMap(big = false) {
   const base = shopRooms.get(kit().base);
   if (base) dot(base, "#48fcb6", big ? 5 : 3.5);
   if (arcadeMode()) dot(arcadeTarget(), "#5dfed5", big ? 5 : 3);
+  if(g.echoSource){
+    const e=g.echoSource;
+    c.strokeStyle="#78ffda";
+    c.lineWidth=.85;
+    c.beginPath();
+    c.arc(e.x,e.z,opt.calm?3.6:2.6+2.5*((e.call*1.5)%1),0,2*PI);
+    c.stroke();
+  }
   if (recorder.visible) dot(recorder.position, "#3dffff", 2.4);
   if (ambulance.visible) dot(ambulance.position, "#ffffff", 2.4);
   for (const b of roofLots)
@@ -23300,6 +23523,7 @@ function hud() {
   );
   $("noise").style.width = (g.quiet ? 0 : g.noise) + "%";
   setText("bait", g.decoyCD ? Math.ceil(g.decoyCD) + " s" : controller.used ? "→ Lure" : mobile ? "Lure" : "T · Lure");
+  echoHud();
   $("bait").classList.toggle("cool", !!g.decoyCD);
   const defending =
     dest === points[g.stage] && g.zone && (dest.hold || (dest.exit && g.convoy ? 15 : 0));
@@ -23557,6 +23781,7 @@ $("mission").onclick = () => briefing("live");
 $("inspect").onclick = contextAction;
 $("leads").onclick = ledger;
 $("bait").onclick = decoy;
+$("echo").onclick = reverseCall;
 $("map").onclick = () => pauseGame(true);
 $("pause").onclick = () => pauseGame();
 document.addEventListener("pointerlockchange", () => {
@@ -23618,6 +23843,7 @@ document.addEventListener("keydown", (e) => {
   if (k === "KeyR") reload();
   if (k === "KeyQ") swap();
   if (k === "KeyT") decoy();
+  if (k === "KeyY") reverseCall();
   if (k === "KeyJ") journal();
   if (k === "KeyL") return briefing("live");
   if (k === "KeyN") ledger();
@@ -23657,7 +23883,7 @@ document.addEventListener(
     }
     if (state !== "play") return;
     let id = e.target.closest("button")?.id;
-    if (id === "bag" || id === "mission" || id === "bait" || id === "leads" || id === "inspect") return;
+    if (id === "bag" || id === "mission" || id === "bait" || id === "echo" || id === "leads" || id === "inspect") return;
     if (g.shock || g.hiding || g.climbing || id === "pause" || id === "map" || e.target.closest("#ammo"))
       return;
     e.preventDefault();

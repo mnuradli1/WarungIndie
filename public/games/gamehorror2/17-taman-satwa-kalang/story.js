@@ -1017,6 +1017,175 @@ const cuts = {
 };
 let film;
 let doubles = [];
+// Platform 03. Inspect a person in the scene before making a commitment.
+// Focus changes the camera only. The real sister is read only at confirmation.
+const platform17 = (() => {
+  let focus = -1,
+    approach = 0,
+    offset = 0,
+    aim = 0,
+    waveAt = -10,
+    confirm,
+    back,
+    signal;
+  const pos = new T.Vector3();
+  const active = () => mode === "film" && film?.id === "depot";
+  const names = ["Left", "Center", "Right"];
+  function caption() {
+    const hint =
+      config.guided || reduce
+        ? "Ratri nods twice. The others shake their heads."
+        : run.route?.nod17
+          ? "Remember the signal at the gate."
+          : "Wave and watch their heads.";
+    $("sub").textContent =
+      focus < 0
+        ? hint +
+          " " +
+          (mobile
+            ? "Tap a person to step closer."
+            : pad17.connected
+              ? "Use the D-pad."
+              : "Click a person or use the arrow keys.")
+        : "Watch closely before you take her hand.";
+    confirm.hidden = focus < 0;
+    back.textContent = focus === -1 ? "Leave" : "Step back";
+  }
+  function choose(i) {
+    if (!active()) return;
+    focus = i;
+    if (i >= 0) offset = i - 1;
+    caption();
+  }
+  function wave() {
+    if (!active() || film.t - waveAt < 1.8) return;
+    waveAt = film.t;
+    $("sub").textContent = reduce ? "Watch for her reply." : "";
+    sfx("click", 0.13);
+  }
+  function answer() {
+    if (
+      !active() ||
+      focus < 0 ||
+      approach < 0.82 ||
+      Math.abs(aim - offset) > 0.08
+    )
+      return;
+    const right = focus === run.sister;
+    skipFilm();
+    if (right) {
+      run.rescue = true;
+      earn("rescue");
+      effect(gateFX);
+      notify(
+        "Ratri boards the train. There’s writing on her ticket. Check Notes.",
+        6,
+      );
+    } else {
+      fright(1, 0.82);
+      run.sister = (run.sister + 1 + Math.floor(Math.random() * 2)) % 3;
+      notify("A double! They’ve switched places. Watch again.");
+    }
+  }
+  function exit() {
+    if (focus >= 0) choose(-1);
+    else skipFilm();
+  }
+  function start(option) {
+    focus = -1;
+    approach = offset = aim = 0;
+    waveAt = -10;
+    $("film").classList.add("depot17");
+    // Visible text controls remain available with assisted navigation.
+    if (config.guided)
+      names.forEach((name, i) => option(name, () => choose(i)));
+    signal = option("Wave", wave);
+    signal.id = "wave17";
+    confirm = option("Take hand", answer);
+    confirm.id = "rescue17";
+    back = option("Leave", exit);
+    back.id = "return17";
+    caption();
+  }
+  function key(k) {
+    if (!active()) return false;
+    if (k === "Escape") exit();
+    if (k === "KeyK" || k === "Space") wave();
+    if (["ArrowLeft", "KeyA", "ArrowRight", "KeyD"].includes(k)) {
+      const d = k === "KeyA" || k === "ArrowLeft" ? -1 : 1;
+      choose(focus < 0 ? (d < 0 ? 0 : 2) : (focus + 3 + d) % 3);
+    }
+    if (k === "Enter" || k === "KeyE") {
+      if (focus < 0) choose(1);
+      else answer();
+    }
+    return true;
+  }
+  $("film").addEventListener("click", (e) => {
+    if (!active() || e.target.closest("button") || focus >= 0 || approach > 0.1)
+      return;
+    cam.updateMatrixWorld();
+    let found = -1,
+      near = Infinity;
+    doubles.forEach((o, i) => {
+      pos.set(o.position.x, 1.18, o.position.z).project(cam);
+      const dx = Math.abs(e.clientX - (innerWidth * (pos.x + 1)) / 2);
+      const dy = Math.abs(e.clientY - (innerHeight * (1 - pos.y)) / 2);
+      if (
+        dx < near &&
+        dx < Math.max(48, innerHeight * 0.125) &&
+        dy < innerHeight * 0.256
+      ) {
+        near = dx;
+        found = i;
+      }
+    });
+    if (found >= 0) choose(found);
+  });
+  function frame(dt) {
+    const u = focus < 0 ? 0 : 1;
+    approach += T.MathUtils.clamp(u - approach, -dt * 2.55, dt * 2.55);
+    if (reduce) approach = u;
+    const zoom = T.MathUtils.smoothstep(approach, 0, 1);
+    // Frame both end faces with a touch margin, even before FOV adaptation.
+    const distance = Math.max(
+      3.48,
+      2.24 / (Math.tan((cam.fov * pi) / 360) * cam.aspect),
+    );
+    const z = cam.aspect < 0.81 ? 0.94 : 1.28;
+    aim += (offset - aim) * (reduce ? 1 : 1 - Math.exp(-dt * 15));
+    cam.position.set(
+      5 + aim * 1.55 * zoom,
+      1.46,
+      -148 + distance * (1 - zoom) + z * zoom,
+    );
+    cam.lookAt(cam.position.x, 1.09 + 0.32 * zoom, -148);
+    confirm.disabled = approach < 0.82 || Math.abs(aim - offset) > 0.08;
+    const age = film.t - waveAt;
+    if (age > 1.92 && waveAt >= 0) {
+      waveAt = -10;
+      caption();
+    }
+    signal.disabled = age < 1.8;
+    const raised = age < 0.72 && !reduce ? Math.sin((pi * age) / 0.72) : 0;
+    fieldHands.answerWave(raised);
+    return zoom;
+  }
+  return {
+    start,
+    key,
+    frame,
+    get phase() {
+      return waveAt < 0 ? film.t : Math.max(0, film.t - waveAt - 0.55);
+    },
+    get responding() {
+      return waveAt >= 0;
+    },
+    get focus() {
+      return focus;
+    },
+  };
+})();
 function makeDoubles() { return depotCast(); }
 function beginFilm(id) {
   memory17.render(true);
@@ -1043,25 +1212,10 @@ function beginFilm(id) {
     el.textContent = text;
     el.onclick = fn;
     $("decide").append(el);
+    return el;
   }
-  if (id === "depot")
-    ["Left", "Center", "Right"].forEach((v, i) =>
-      option(v, () => {
-        let right = i === run.sister;
-        skipFilm();
-        if (right) {
-          run.rescue = true;
-          earn("rescue");
-          effect(gateFX);
-          notify("Ratri boards the train. There’s writing on her ticket. Check Notes.", 6);
-        } else {
-          fright(1, 0.82);
-          run.sister = (run.sister + 1 + Math.floor(Math.random() * 2)) % 3;
-          notify("A double! They’ve switched places. Watch again.");
-        }
-      }),
-    );
-  option(id === "depot" ? "Cancel" : "Skip  ›", skipFilm);
+  if(id==="depot")platform17.start(option);
+  else option("Skip  ›",skipFilm);
   lament.volume = 0.43;
   score.volume = 0;
   play(lament);
@@ -1078,6 +1232,9 @@ function beginFilm(id) {
 }
 function skipFilm() {
   if (mode !== "film") return;
+  $("film").classList.remove("depot17");
+  fieldHands.left.visible=false;
+  torch.angle=.55;
   ambience.stopVoice();
   if (skipCampaignFilm()) return;
   chronicleFilm("", 0);
@@ -1147,14 +1304,14 @@ function filmTick(dt) {
       (id === "intro" ? "RECORDING" : id === "depot" ? "PLATFORM 03" : "EPILOGUE") +
       "   0" +
       (index + 1);
-    $("sub").textContent = ratriClips[name]?.text || a[9];
+    if(name!=="depot")$("sub").textContent=ratriClips[name]?.text||a[9];
     if (name === "face") effect(radioFX);
     if (name === "empty") effect(gateFX);
   }
   let at = (i) => a[i] + (a[i + 3] - a[i]) * u;
   cam.position.set(at(0), at(1), at(2));
-  if (name === "depot") cam.position.z += Math.max(0, 3.2 / cam.aspect - 4);
-  cam.lookAt(a[6], a[7], a[8]);
+  const approach=name==="depot"?platform17.frame(dt):0;
+  if(name!=="depot")cam.lookAt(a[6], a[7], a[8]);
   beast.body.visible = name === "stag";
   if (beast.body.visible) {
     chest17.rotation.set(0,0,0);
@@ -1166,11 +1323,24 @@ function filmTick(dt) {
     doubles.forEach((o, i) => {
       o.visible = true;
       o.position.set(5 + (i - 1) * 1.55, 0, -148);
-      let wave = Math.sin(film.t * 4) * (reduce ? .25 : .41);
-      if (run.route?.nod17 && i===run.sister) {
-        const answer=film.t%2.24;
+      const real=i===run.sister;
+      const copy=(i-run.sister+3)%3;
+      let wave=Math.sin(film.t*4)*(reduce?.25:.41);
+      // One copy blinks on a mechanical interval. The other looks past you.
+      // Their gestures stay legible if the player has reduced motion enabled.
+      const t=film.t;
+      const pulse=real?3.2+.27*Math.sin(.82*t):copy===1?1.22:5.8;
+      const blink=reduce?0:1-T.MathUtils.smoothstep(Math.abs((t+.62)%pulse-.18),.023,.116);
+      const gaze=reduce?0:real?.38*Math.sin(1.67*t):copy===1?0:1.14;
+      o.depotFace.express(blink,0,gaze,real?.2:0);
+      o.depotShoulders.rotation.z=reduce?0:real?.026*Math.sin(1.4*t):copy===2?.026*Math.sin(t*4):0;
+      if(!real&&!reduce)wave*=copy===1?.76+.22*Math.cos(.9*t):.8;
+
+      if (real) {
+        const answer=platform17.phase%2.24;
         wave=answer<1.25?(reduce?.17:.36)*Math.sin(answer*pi*1.6)**2:0;
       }
+      if(!real&&platform17.responding)wave=.39*Math.sin(platform17.phase*(copy===1?7:4.5))*(reduce?.55:1);
       o.getObjectByName("visitor-head").rotation.set(
         i === run.sister ? wave : 0,
         i === run.sister ? 0 : wave,
@@ -1184,7 +1354,10 @@ function filmTick(dt) {
     });
   if (name === "face") poseWitness({ x: -100, z: -156 }, clock, 2, u < 0.78);
   else if (witness) witness.root.visible = false;
-  torch.intensity = name === "depot" ? 105 : 86;
+  torch.intensity = name === "depot" ? 24*(1-approach)+3*approach : 86;
+  torch.angle=name==="depot"?1.14:.55;
+  torch.target.position.set(0,-.25,-6);
+
   torch.color.setHex(id === "dawn" ? 0xffbf80 : 0xbbdeff);
   ash.position.copy(cam.position);
   scene.fog.density = 0.034;

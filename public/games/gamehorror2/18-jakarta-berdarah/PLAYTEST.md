@@ -1,4 +1,30 @@
-# Jakarta Bleeds · 11.2.0 test notes
+# Jakarta Bleeds · 11.3.0 test notes
+
+## Echo and character review
+
+The review used Chrome offline, fixed encounters and captured WebGL frames. The controls test used keyboard input for Full and a real browser touch event on the Lite layout. These checks cover individual game systems. They do not measure recognition rates in human players or sustained frame rates on physical Android hardware.
+
+| Pass | Observation | Action |
+| --- | --- | --- |
+| 1 · 11.2 baseline | At the sampled warning frame, all three striking wrists reached 1.59–1.79 m in normalized model space. The three contacts held their radios forward. | Separate the warning silhouettes, stage three different radio poses and keep the existing hit timing. |
+| 2 · first playable pass | The runner dipped and the heavy rose, but a walker's hand vanished behind the torso at the test angle. Ratih reached short of the headset. A touch-triggered call drew the walker toward the Mimic. | Open the walker's arm, reduce shoulder twist and solve the listening hands relative to the moving head. |
+| 3 · correction | The walker's peak wrist displacement between samples fell from 216 to 159 mm. The first contact solver made Ratih's hand move up to 73 mm in one 60 Hz sample and twisted the sleeves. | Align the forearm bend with the elbow, ease the transition and lengthen Ratih's gesture. Added a tutorial, journal entry, timeout and muted subtitle cleanup. |
+| 4 · regression | Ratih's peak hand displacement fell to 36 mm. Mira's handset and Ratih's palm reached their ear targets to the nearest millimetre. | Measure 481 poses per NPC, test normal calls, interceptions, cancellations, combat and headset contact on the packaged builds. |
+
+See the [previous poses](docs/cast-11.2.jpg), [updated contacts](docs/cast-11.3.jpg), [attack motion](docs/attacks-11.3.jpg) and [Echo on a narrow screen](docs/echo-11.3.jpg).
+
+**Radio test.** The player starts 9.1 m from the Mimic with a walker in between. Echo must play a panned reply from the actor, draw the walker closer over 60 fixed 25 ms updates and expire without spawning another enemy. Tests also cover blocking geometry, committed story traffic, interference at Gambir, cooldown, a late interception with audio muted, gunfire, hiding, recorder priority and journal feedback.
+
+The release builds both diverted the staged walker by 1.32 m toward the source in 1.5 seconds. All 16 reverse-call checks and the existing encounter checks passed on Full and Lite. The station test covered the flood code, picking the wrong channel, retreat, retry, a clean choice, spatial speech and survivor assistance at widths of 1100, 390 and 812 pixels.
+
+**Rendering probe.** The 640×360 touch layout stages twelve infected, low quality, rain and a reduced render scale of 0.7. Chrome uses software WebGL. Removing only the additive road streaks saved one draw and showed no reliable timing advantage. The staged street kept those streaks. Under sustained mobile load the rain line count in this scene fell from 651 to 411 and splash instances from 20 to 13. The updated crowd prioritizes an immediate threat for fine detail. With weather and the full staged crowd enabled the sample reported 52,380 triangles and 105 calls. The probe includes variants without precipitation and with lower-detail actors. Absolute timings depend on the host.
+
+```sh
+node tests/echoes.cjs
+node tests/reverse.cjs tests/full portable/Jakarta-Berdarah.html
+node tests/reverse.cjs tests/lite portable/Jakarta-Berdarah-Ringan.html
+node tests/rain-cost.cjs portable/Jakarta-Berdarah-Ringan.html
+```
 
 ## Movement and gameplay review for 11.2.0
 

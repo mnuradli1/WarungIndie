@@ -1116,6 +1116,9 @@ function animateCrowd(t) {
   contactShadows.count = 0;
   const fx = -Math.sin(g.yaw),
     fz = -Math.cos(g.yaw);
+  // Under sustained load, keep facial detail for the immediate threat first.
+  const crowded=mobile && autoResolution<.85 && enemies.length>=10;
+  const budget=lite ? (autoResolution<.85 ? (crowded?1:2) : enemies.length>10?3:4) : 8;
   closeActors.length = 0;
   for (const e of enemies) {
     const forward = (e.x - g.x) * fx + (e.z - g.z) * fz;
@@ -1133,10 +1136,11 @@ function animateCrowd(t) {
     const range = delta(e.x, e.z) / e.model.scale.x;
     e.reduce = range < 9;
     if (!e.reduce) continue;
-    e.priority = range + (e.dead > 0.6 ? 4 : 0) + (forward < 0 ? 3 : 0);
+    const centre = forward / Math.max(.01,range*e.model.scale.x);
+    const threat = e.windup || e.call || e.tell || e.gather;
+    e.priority = range - (threat ? 3 : 0) - (e.closeDetail ? .55 : 0) + (1-centre)*1.5 + (e.dead > 0.6 ? 4 : 0) + (forward < 0 ? 3 : 0);
     let i = closeActors.length;
     while (i > 0 && closeActors[i - 1].priority > e.priority) i--;
-    const budget = lite ? (autoResolution < 0.85 ? 2 : enemies.length > 10 ? 3 : 4) : 8;
     if (i < budget) {
       closeActors.splice(i, 0, e);
       if (closeActors.length > budget) closeActors.pop();
@@ -1146,6 +1150,7 @@ function animateCrowd(t) {
   let casters = opt.quality === 2 ? 7 : 4;
   for (const e of enemies) {
     if (e.hiddenBehind) continue;
+    e.closeDetail=!e.reduce;
     pose(e, t);
     e.model.children[0].castShadow =
       !!opt.quality &&
@@ -1261,8 +1266,12 @@ function pose(e, t, viewer = g) {
   const weight = walk * (.5 + .5 * Math.cos(2*a - (fast ? 1.49 : .31)));
   const drive = Math.cos(a - .14) * walk, sidestep = e.lateral || 0;
   const stance = fast ? (e.speed < 2.8 ? .396 : .275) : e.speed > 2.5 ? .404 : .524;
+  // Each warning has a different outline even in silhouette. The attack
+  // clock and the point where the hand reaches the player stay unchanged.
+  const coil=e.type===0 ? draw : 0, crouch=e.type===1 ? draw : 0;
+  const stretch=e.type===2 ? draw : 0;
   const hips =
-    (fast ? 0.826 : 0.855) -
+    (fast ? 0.826 : 0.855) - .119*crouch + .156*stretch -
     0.19 * braceDown -
     (stalk ? 0.095 : 0) -
     (rooted ? 0.17 : 0) -
@@ -1278,7 +1287,7 @@ function pose(e, t, viewer = g) {
     0.041 * stagger;
   let bend =
     (fast ? 0.323 : heavy ? 0.173 : 0.232) +
-    0.31 * braceDown +
+    0.31 * braceDown + .47*crouch + .115*coil +
     0.27 * leap +
     (stalk ? 0.18 : 0) +
     (rooted ? 0.29 : 0) +
@@ -1303,7 +1312,7 @@ function pose(e, t, viewer = g) {
     0.058 * s * walk +
     0.057 * twist +
     0.051 * limp * twist +
-    hand * (0.21 * draw - 0.18 * rake) +
+    hand * (0.21 * draw - 0.18 * rake - .16*crouch - .22*coil - .17*stretch) +
     flop * 0.24 * agony;
   // Settle at the hips after shoulder contact. The remaining momentum folds the knees.
   const sink = Math.max(0, dead - 1.94) * 1.72;
@@ -1316,7 +1325,7 @@ function pose(e, t, viewer = g) {
       flop * 0.091 * fall +
       alive * (hand * (0.041 * draw - 0.043 * through) + 0.031 * flop * stagger),
     hips * alive + 0.158 * fall + bounce,
-    -0.063 * agony + surge,
+    -0.063 * agony + surge - .062*crouch -.037*coil,
   );
   b[0].rotation.set(
     -back * fall * 1.51,
@@ -1326,7 +1335,7 @@ function pose(e, t, viewer = g) {
   );
   b[1].rotation.set(
     bend * alive + 0.105 * back * fall,
-    (-.245 * drive +
+    (-.245 * drive + hand*(.15*coil-.18*crouch-.23*stretch) +
       hand * ((fast ? 0.22 : 0.37) * draw - (fast ? 0.18 : 0.31) * rake - 0.29 * through) +
       flop * 0.34 * agony) *
       alive,
@@ -1356,7 +1365,7 @@ function pose(e, t, viewer = g) {
       .24 * howl - .29 * inhale) *
       alive +
       0.18 * back * fall,
-    (track +
+    (track - hand*.5*coil +
       0.12 * twist * stagger +
       (listening ? 0.37 * Math.sin(t * 1.87) : 0) -
       hand * (0.28 * draw - 0.29 * rake) +
@@ -1428,9 +1437,9 @@ function pose(e, t, viewer = g) {
     const heel=b[foot].userData;
     heel.x=side*(.121+.021*heavy)+step*sidestep;
     heel.z=step*(e.forward??1)+.045*side*(1-walk)-.077*weak;
-    heel.air=toeLift;
-    plantLeg(b[thigh],b[knee],b[foot],heel.x,.108+toeLift,heel.z,
-      roll, side*.117 + .28*sidestep*walk,fall,back);
+    heel.air=toeLift + .039*stretch;
+    plantLeg(b[thigh],b[knee],b[foot],heel.x,.108+heel.air,heel.z,
+      roll+.216*stretch, side*.117 + .28*sidestep*walk,fall,back);
     // Opposing arm counterbalances the swipe. The wrist trails the elbow on recovery.
     const striking = side === hand;
     const liftArm = (striking ? draw : draw * 0.19) + (heavy ? 0.28 * draw : 0);
@@ -1460,6 +1469,11 @@ function pose(e, t, viewer = g) {
     if (striking || fast) upper += (reachAngle - upper) * rake * (striking ? 0.94 : 0.76);
     upper +=
       through * (striking ? (heavy ? 0.94 : 0.42) : 0.24) - 0.34 * draw * Number(heavy) - 0.36 * agony;
+    // Runners throw both elbows behind their hips. Walkers load one
+    // shoulder sideways. A heavy raises both hands above its brow.
+    upper += (.33-upper)*crouch;
+    upper += ((striking?-1.15:-.48)-upper)*coil;
+    upper += ((striking?-2.76:-2.32)-upper)*stretch;
     if (e.ascent) upper = -2.39 + 0.6 * k;
     if (listening) upper = side < 0 ? -1.49 : -0.58;
     if (rooted) upper = 0.42 + 0.13 * Math.cos(t * 4 + side);
@@ -1472,6 +1486,10 @@ function pose(e, t, viewer = g) {
         0.11 * attack -
         (striking ? (fast ? 0.2 : heavy ? 0.29 : 0.63) * through : 0));
     if (!e.warning && !e.charge) abduction += side * (0.097 * draw - 0.11 * attack);
+    abduction += (side*(striking?1.32:.22)-abduction)*coil;
+    abduction += (side*.49-abduction)*crouch;
+    abduction += (side*.31-abduction)*stretch;
+    cross -= side*(.34*coil+.26*stretch);
     b[arm].rotation.set(
       upper * alive + 0.22 * back * fall,
       cross * alive,
@@ -1484,7 +1502,7 @@ function pose(e, t, viewer = g) {
     b[elbow].rotation.set(
       (-((fast ? 0.92 : 0.46) + 0.18 * side * breath) * (1 - 0.67 * aim) -
         0.46 * liftArm +
-        0.12 * attack + pump*(fast?.29:.12)) *
+        0.12 * attack + pump*(fast?.29:.12) + .29*stretch + .16*crouch) *
         alive -
         0.27 * fall,
       0,

@@ -245,6 +245,26 @@ const { openingFrame, openingReset, depotCast } = (() => {
       skin,
       Math.round(x * 100),
     );
+    // A visitor has brought a small point-and-shoot to the gate.
+    const camera = shirt === 0xe68966 ? groupIn(upper) : null;
+    if (camera)
+      model(camera, (o, r, form) => {
+        form(0x242524, [
+          [-0.049, 0.085, 0.03],
+          [-0.039, 0.095, 0.036],
+          [0.037, 0.095, 0.036],
+          [0.048, 0.083, 0.032],
+        ]);
+        form(0xb6a485, [
+          [0.024, 0.095, 0.036],
+          [0.042, 0.091, 0.035],
+        ]);
+        o(0x463c2d, 0.012, 0, 0.035, 0.041, 0.041, 0.024);
+        o(0x131e21, 0.012, 0, 0.052, 0.033, 0.033, 0.019);
+        o(0x6ca396, 0.021, 0.009, 0.069, 0.011, 0.009, 0.003);
+        o(0xe2d9bd, -0.06, 0.032, 0.031, 0.015, 0.007, 0.006);
+        o(0xbd5038, 0.05, 0.046, 0, 0.013, 0.008, 0.011);
+      });
     const arms = [],
       legs = [],
       knees = [],
@@ -675,6 +695,7 @@ const { openingFrame, openingReset, depotCast } = (() => {
       elbow,
       portrait,
       waist,
+      camera,
       arms,
       legs,
       knees,
@@ -794,36 +815,134 @@ const { openingFrame, openingReset, depotCast } = (() => {
           0.017,
           0.107,
         );
-    const gaze =
-      0.57 * Math.tanh(4 * Math.sin(u * 1.83)) + 0.23 * Math.sin(0.72 * u);
+    const gaze = reduce
+      ? 0
+      : T.MathUtils.clamp(
+          0.38 * Math.tanh(4 * Math.sin(u * 1.83)) +
+            0.16 * Math.sin(0.72 * u) +
+            0.94 * head.rotation.y,
+          -1.18,
+          1.18,
+        );
     const world = actor.root.parent.position,
       local = actor.root.position;
     const near =
       Math.hypot(
         cam.position.x - world.x - local.x,
         cam.position.z - world.z - local.z,
-      ) < (compactGPU ? 2.7 : 3.6);
+      ) < (alert > 0.2 ? (compactGPU ? 4.1 : 5.45) : compactGPU ? 2.7 : 3.6);
     portrait.detail(near);
     if (near)
       portrait.express(
-        blink,
-        reduce ? 0 : speaking + alert * 3.1,
+        Math.max(
+          blink,
+          reduce ? 0 : alert * (0.09 + 0.085 * Math.sin(u * 3.7)),
+        ),
+        reduce ? 0 : speaking + alert * (5.15 + 1.72 * Math.sin(u * 6)),
         gaze,
-        alert + speaking * 0.06,
+        1.51 * alert + speaking * 0.06,
       );
   }
   function depotCast() {
     const actor = visitor(scene, 0, 0, 0, 0xf5d6a0, 1, "ratri");
     actor.tickets.visible = false;
     actor.portrait.detail(!compactGPU);
-    actor.elbow.rotation.x = 1.79;
-    // All three silhouettes must match. The nod is the only clue.
+    actor.elbow.rotation.x = 1.66;
+    actor.arms[1].rotation.x = 0.56;
+    // Share the body meshes. Each copy needs independent eyelid vertices.
     const list = [actor.root, actor.root.clone(), actor.root.clone()];
     for (const o of list) {
       o.visible = false;
+      const head = o.getObjectByName("visitor-head");
+      if (o === actor.root) o.depotFace = actor.portrait;
+      else {
+        head.remove(head.getObjectByName("portrait"));
+        o.depotFace = portrait17(head, "ratri", 0xc98663, 0);
+      }
+      o.depotFace.detail(true);
+      o.depotShoulders = head.parent.parent;
       scene.add(o);
     }
     return list;
+  }
+  // A small directed action for each visitor. Drive the pose from shot time
+  // so replay and skipping use the same positions and never queue timers.
+  function visitorBeat(a, i, alarm, rush, turn, t, walk) {
+    const { head, arms, forearms, waist, camera } = a;
+    const mix = T.MathUtils.lerp;
+    const engage = reduce ? 0 : 1;
+    const reach = (j, lift, bend, spread, amount) => {
+      const sign = j ? 1 : -1;
+      arms[j].rotation.x = mix(arms[j].rotation.x, -lift, amount);
+      arms[j].rotation.z = mix(arms[j].rotation.z, sign * spread, amount);
+      forearms[j].rotation.x = mix(forearms[j].rotation.x, -bend, amount);
+      forearms[j].rotation.z = -sign * amount * Math.max(0, spread + 0.19);
+    };
+    forearms[0].rotation.z = forearms[1].rotation.z = 0;
+    if (alarm) {
+      const scan = engage * (ease(rush, 0.02, 0.22) - ease(rush, 0.42, 0.98));
+      head.rotation.y += scan * (i % 2 ? 0.33 : -0.37);
+      head.rotation.x -= scan * 0.18;
+    }
+    if (i === 0) {
+      // First to turn. Catch a toe, pitch forward and throw both arms out.
+      const fall = (ease(rush, 0.49, 0.79) - ease(rush, 0.81, 1.22)) * engage;
+      waist.rotation.x += fall * 0.36;
+      waist.rotation.z -= fall * 0.16;
+      head.rotation.x -= fall * 0.23;
+      reach(1, 1.11, 0.07, 0.92, fall);
+      reach(0, 0.62, 0.21, 0.8, fall);
+      if (!alarm) {
+        const listen = engage * (0.5 + 0.5 * Math.sin(t * 1.18));
+        head.rotation.z -= 0.096 * listen;
+        reach(0, 0.21, 1.19, 0.23, 0.58 * listen);
+      }
+    } else if (i === 1 && camera) {
+      // She lowers the camera before turning to run. The strap catches it.
+      const frame = alarm
+        ? 1 - ease(rush, 0, 0.44)
+        : reduce
+          ? 0.44
+          : 0.68 + 0.3 * Math.cos(t * 0.93);
+      const hold = alarm ? 1 - ease(rush, 0.16, 0.54) : 1;
+      const swing = engage * turn * Math.sin(10 * rush);
+      camera.position.set(
+        0.042 * swing,
+        1.038 + 0.36 * frame + 0.018 * swing,
+        0.208 + 0.109 * frame,
+      );
+      camera.rotation.set(0.19 * (1 - frame), 0.08 * swing, 0.134 * swing);
+      head.rotation.x += 0.19 * (1 - frame) * hold;
+      for (const side of [0, 1]) {
+        reach(side, 0.38 + 0.41 * frame, 0.42 + 0.51 * frame, 0.05, hold);
+        forearms[side].rotation.z = (side ? -1 : 1) * 0.47 * hold;
+      }
+    } else if (i === 2 || i === 3) {
+      // The adult on the right checks on the child, who reaches up.
+      const check = alarm
+        ? ease(rush, 0.1, 0.38) * (1 - ease(rush, 1.05, 1.6))
+        : walk
+          ? 0.19
+          : 0.6;
+      const sign = i === 2 ? -1 : 1;
+      head.rotation.y += sign * check * 0.83;
+      head.rotation.x -= sign * check * (i === 2 ? 0.41 : 0.56);
+      waist.rotation.y += sign * check * 0.28;
+      if (i === 2) reach(0, 0.035, 0.16, 0.49, check);
+      else reach(1, 1.32, 0.46, 0.7, check);
+    } else if (i === 4) {
+      // Shield the eyes as the light fails, then look back at the gate.
+      const shield = ease(rush, 0, 0.29) * (1 - ease(rush, 0.75, 1.16));
+      reach(1, 1.39, 1.31, 0.32, shield);
+      head.rotation.x += shield * 0.18;
+      head.rotation.y +=
+        0.64 * (ease(rush, 0.96, 1.44) - ease(rush, 1.65, 2.01));
+    } else if (i === 5) {
+      const flinch = ease(rush, 0, 0.2) * (1 - ease(rush, 0.56, 1.05));
+      head.rotation.x += 0.37 * flinch;
+      waist.rotation.x += 0.26 * flinch;
+      for (const side of [0, 1]) reach(side, 0.96, 1.81, 0.23, flinch);
+    }
   }
 
   function deer(z, scale, angle) {
@@ -1170,6 +1289,7 @@ const { openingFrame, openingReset, depotCast } = (() => {
       step ? 0 : -0.11,
       step ? 0 : -0.045,
     );
+    sister.tickets.rotation.set(0, 0, 0);
     if (sister.root.visible) {
       const voiceTime = name === "chapter0" && elapsed > 0.21 && elapsed < 3.24;
       const speaking =
@@ -1193,6 +1313,27 @@ const { openingFrame, openingReset, depotCast } = (() => {
         sister.arms[1].rotation.x *= release * (1 - beckon);
         sister.elbow.rotation.x =
           release * (1.66 - 0.35 * tense - 1.47 * beckon);
+      }
+      if (sister.tickets.visible && !reduce) {
+        const fidget = (0.5 + 0.5 * Math.sin(2.3 * t)) ** 5;
+        sister.elbow.rotation.x += 0.045 * fidget;
+        sister.arms[1].rotation.z += 0.047 * fidget;
+        // Rotate paper around the pinch, not the scene origin.
+        const a = 0.068 * fidget;
+        sister.tickets.rotation.z = a;
+        sister.tickets.position.x =
+          -0.236 + 0.17 * (1 - Math.cos(a)) + 1.285 * Math.sin(a);
+        sister.tickets.position.y =
+          -1.055 + 1.285 * (1 - Math.cos(a)) - 0.17 * Math.sin(a);
+        sister.waist.rotation.z += 0.026 * Math.sin(1.4 * t);
+        sister.head.rotation.x += 0.056 * fidget;
+      } else sister.tickets.position.set(-0.236, -1.055, -0.179);
+      // Teach the shared signal even when the player skips the optional greeting.
+      if (sister.tickets.visible) {
+        const lesson = (walk ? time % 5.4 : elapsed) - 0.32;
+        if (lesson > 0 && lesson < 1.25)
+          sister.head.rotation.x +=
+            (reduce ? 0.17 : 0.36) * Math.sin(lesson * pi * 1.6) ** 2;
       }
       if (name === "chapter0" && !reduce) {
         const lower = ease(elapsed, 0.38, 0.96) - ease(elapsed, 1.18, 1.85);
@@ -1236,11 +1377,14 @@ const { openingFrame, openingReset, depotCast } = (() => {
     if (crowd.visible) {
       family.forEach((actor, i) => {
         const { head, root } = actor;
-        const rush = alarm ? Math.max(0, elapsed - 0.14 - i * 0.073) : 0;
+        const rush = alarm
+          ? Math.max(0, elapsed - [0.12, 0.21, 0.38, 0.31, 0.18, 0.41][i])
+          : 0;
         const turn = ease(rush, 0, 0.41);
-        const lane = [-0.53, -0.34, 0.34, 0.29, 0.57, 0.64][i];
-        const age = Math.max(0, rush - 0.31),
-          vmax = [3.44, 3.67, 3.06, 3.17, 3, 3.18][i];
+        const lane = [-0.66, -0.81, 0.44, 0.37, 0.57, 0.64][i];
+        const stumble = i === 0 ? 0.24 * ease(rush, 0.56, 1.12) : 0;
+        const age = Math.max(0, rush - 0.31 - stumble),
+          vmax = [3.91, 3.15, 3.12, 3.02, 3, 3.18][i];
         // The pair at the back drift onto the path together while the others talk.
         const entry =
           walk && (i === 4 || i === 5)
@@ -1296,6 +1440,7 @@ const { openingFrame, openingReset, depotCast } = (() => {
           0,
         );
         breathe(actor, t, 1.1 * i + 1, turn, 0, dist, speed);
+        visitorBeat(actor, i, alarm, rush, turn, t, walk);
       });
       const delta = Math.atan2(
         cam.position.x - crowd.position.x + 1,
@@ -1309,6 +1454,13 @@ const { openingFrame, openingReset, depotCast } = (() => {
       girl.root.rotation.y += follow - girl.head.rotation.y;
       girl.head.rotation.x = -0.107 * turn;
       breathe(girl, t, 3.13);
+      // Tension moves from her wrist up the balloon string after the first siren.
+      if (!reduce) {
+        girl.forearms[0].rotation.z =
+          (alarm ? 0.31 * ease(elapsed, 0.12, 1.7) : 0.056) *
+          Math.sin(t * 1.72);
+        girl.forearms[0].rotation.x += 0.086 * Math.sin(t * 1.29 + 0.7);
+      } else girl.forearms[0].rotation.z = 0;
     }
     const turn = atFence ? ease(elapsed, 0.96, 1.54) : step >= 2 ? 1 : 0;
     if (atFence && turn > 0 && !chime) {

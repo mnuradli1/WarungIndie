@@ -268,7 +268,7 @@ function followTrace(e, d, dir, dt) {
   return terrorWait(e, dt, null);
 }
 // Roles keep the normal actor's rig, wounds, parry, melee and path following.
-function terrorAI(e, d, dt) {
+function terrorAI(e, d, dt, pull=false) {
   if (e.type >= 3 || !g.field.terror) return false;
   const kind = e.terror;
   e.pound = 0;
@@ -278,6 +278,15 @@ function terrorAI(e, d, dt) {
   if (e.persistentHunter) g.field.terror.hunter = e.hp;
   const dir = Math.atan2(g.x - e.x, g.z - e.z);
   if (g.sheltered) return terrorWait(e, dt, null);
+  if(g.echoSource===e){
+    e.call=Math.max(0,e.call-dt);
+    if(!e.call){
+      stopBorrowed(e);
+      e.trail=3;
+      stalkerSound(e,"radiofx",.44,.62,.21);
+    }
+    return terrorWait(e,dt,dir);
+  }
   if (kind === "sarang") {
     // The growth is rooted even when the rest of the crowd is distracted.
     e.x = e.root.x;
@@ -309,6 +318,7 @@ function terrorAI(e, d, dt) {
   }
   if (e.stagger || e.fuse || e.gather || e.windup || e.charge || (e.swing > .14 && !e.battering)) return false;
   if (e.call && (g.hiding || g.decoy)) stopBorrowed(e);
+  if (pull) return false;
   if (g.hiding || g.decoy || liveFuel.length) {
     if (g.hiding || (g.decoy && lure(e, d)) || (liveFuel.length && drawToAlarm(e, d))) {
       e.leap = e.tell = 0;

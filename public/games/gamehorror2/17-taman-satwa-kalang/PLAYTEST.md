@@ -1,5 +1,49 @@
 # Catatan playtest Kalang
 
+## The wrist ticket and Platform 03 / v18
+
+[Play offline](portable/Kalang.html) · [Silent 17.6-second preview](../tests/kalang-qa/fable/Kalang-v18.mp4) · [Pocketed](../tests/kalang-qa/fable/390-folded.jpg) · [Wrist](../tests/kalang-qa/fable/390-read.jpg) · [Evacuation](../tests/kalang-qa/fable/alarm-turn.jpg) · [Platform](../tests/kalang-qa/fable/390-platform.jpg) · [Greeting](../tests/kalang-qa/fable/390-wave.jpg)
+
+### Review and revisions
+
+Claude Fable 5.2 reviewed six game captures and measured results after the first implementation. The review covered the wrist navigation, crowd, movement and rescue decision. It was a review of supplied evidence. No external model runs in the game.
+
+* Fable spotted a choice that looked like a three-button quiz. Tapping a person now brings the player closer. They can repeat a gesture, look at another person or confirm. Ratri also teaches the gesture at the gate. The first narrow portrait test missed the rightmost face. The camera now fits all three heads with room to tap.
+* The first implementation covered 3.95 m in the first walking second, then stopped in 7.9 cm. The daytime memory now uses a relaxed walk, shorter strides and a longer stop. The night escape speeds and tight braking stay intact for dodges. The UV light drops with the wrist check and realigns on the firing frame.
+* The camera carrier crossed in front of Ratri during evacuation. The new escape lanes send the visitors to either side. The child reaches up, the parent checks back, a visitor loses balance and the balloon pulls against its string. Face animation includes gaze, eyebrows and eyelids. The gesture and accessible route options still work under reduced motion.
+
+Fable 5.2 then checked five revised captures and the new movement measurements. It found the gesture clearer at 390 px and the family visible between the evacuation lanes. It flagged the small suggested face target and the greeting text lingering into the reply. The final pass enlarged the touch area to include the torso and removed the redundant caption during the gesture. The phone-layout test now compares [the nod](../tests/kalang-qa/fable/390-answer.jpg) with [the double](../tests/kalang-qa/fable/390-double.jpg) at the same instant. The reviewer assessed screenshots and reported figures. Physical phone performance and human recognition of the gestures remain unverified.
+
+### Checks
+
+[Movement and settings](../tests/kalang-qa/fable/weight.txt) · [Signal and route](../tests/kalang-qa/fable/motion.txt) · [Platform](../tests/kalang-qa/fable/platform.txt) · [Compass](../tests/kalang-qa/fable/watch.txt) · [Audio](../tests/kalang-qa/fable/audio.txt) · [Actors](../tests/kalang-qa/fable/actors.txt) · [Difficulty](../tests/kalang-qa/fable/duty.txt) · [Offline reload](../tests/kalang-qa/fable/redirect.txt) · [Encounters](../tests/kalang-qa/fable/encounters.txt)
+
+| Simulation | First walking second | Travel after release |
+| --- | ---: | ---: |
+| 30 Hz | 2.428 m | 20.0 cm |
+| 60 Hz | 2.428 m | 19.5 cm |
+| 90 Hz | 2.428 m | 19.7 cm |
+
+The character moved on the first simulation frame at every rate. These are game-world measurements. Display and touch latency remain unmeasured. The camera slider and assisted navigation saved correctly. The offline browser test checked the compass on keyboard and touch, the 90-second fallback, UV interruption and both rescue outcomes. Tested viewports were 1080×630, 390×844, 844×390 and 1024×768. Mobile checks used Chrome emulation. The 52 existing English clips decoded. The new breath noise and ground textures are synthesized in Web Audio.
+
+[Live frame sample](../tests/kalang-qa/fable/frame.txt) · Chrome at 1280×720 on Intel UHD Graphics 770, following Ratri. Low averaged 59.1 FPS with a 17 ms 95th-percentile frame interval. Medium averaged 54.6 FPS with a 33 ms 95th-percentile interval. These numbers apply only to that scripted daytime scene. The scripted preview uses a fixed 24 Hz timeline and omits the HTML overlay. It is separate from the 6,078,204-byte game, a 16,898-byte increase over v17.
+
+### Reproduce
+
+Use a local Chrome executable in CHROME_PATH, Playwright for the browser tests and FFmpeg for the optional preview. Run from the Kalang game directory.
+
+```powershell
+node portable.cjs --compact
+node ../tests/kalang-weight.cjs
+node ../tests/kalang-watch.cjs fable
+node ../tests/kalang-platform.cjs
+node ../tests/kalang-motion.cjs fable-motion
+node ../tests/kalang-actors.cjs fable-actors
+node ../tests/kalang-audio.cjs
+node ../tests/kalang-frame.cjs --escort
+node ../tests/kalang-motion-reel.cjs --watch
+```
+
 ## Walking with Ratri / v17
 
 [Play offline](portable/Kalang.html) · [Motion preview](../tests/kalang-qa/motion/Kalang-motion.mp4) · [Ratri at the gate](../tests/kalang-qa/motion-actors/1080-sister.jpg) · [Touch greeting](../tests/kalang-qa/motion/390-signal.jpg) · [Alarm](../tests/kalang-qa/motion/still-290.jpg)

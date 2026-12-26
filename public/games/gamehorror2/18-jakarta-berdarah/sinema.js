@@ -358,7 +358,7 @@ function sinemaFrame(t, p, strike, dark) {
   scene.fog.color.lerp(morningMist, 0.68 * phase.y * (1 - dark));
   scene.fog.density *= 0.89 + 0.19 * phase.w;
   rainMesh.material.opacity = 0.102 + 0.148 * phase.w;
-  rainMesh.geometry.setDrawRange(0, 2 * Math.floor(760 * phase.w));
+  rainMesh.geometry.setDrawRange(0, 2 * Math.floor((mobile && autoResolution<.85 ? 480 : 760) * phase.w));
   torch.color.setHex(0xfff1d4);
   torch.penumbra = 0.83;
   torch.intensity *= 0.84;

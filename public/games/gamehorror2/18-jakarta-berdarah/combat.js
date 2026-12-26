@@ -339,9 +339,11 @@ function decoyStep(dt) {
 }
 function lure(e, d) {
   if (!g.decoy || e.type >= 3 || e.fuse || d < 1.67 || e.stagger || e.wound > 0) return false;
-  const p = recorder.position,
-    range = Math.max(0.01, delta(p.x, p.z, e));
-  if (range > 16) return false;
+  return soundRoute(e,recorder.position,16);
+}
+function soundRoute(e,p,radius) {
+  const range=Math.max(.01,delta(p.x,p.z,e));
+  if(range>radius)return false;
   const dx = (p.x - e.x) / range,
     dz = (p.z - e.z) / range;
   if (wallDist(e.x, e.z, dx, dz, range, 0, 0.48) < range - 0.1) return false;

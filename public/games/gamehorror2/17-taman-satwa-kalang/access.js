@@ -45,6 +45,7 @@ function gamepad17(dt) {
       Math.min(1.28, pitch - aim(3) * dt * 2.2 * config.sensitivity),
     );
     if (pressed(9)) pause();
+    else if (pressed(11)) fieldHands.inspectDial();
     else if (pressed(0)) act();
     else if (pressed(7)) uv();
     else if (pressed(2)) photograph();
@@ -57,7 +58,12 @@ function gamepad17(dt) {
     else if (pressed(15)) fieldUse("v");
     else if (pressed(13)) fieldPanel();
   } else if (mode === "film") {
-    if (pressed(0) || pressed(9)) skipFilm();
+    if(film.id==="depot"){
+      if(pressed(0))platform17.key("Enter");
+      else if(pressed(1)||pressed(9))platform17.key("Escape");
+      else if(pressed(2)||pressed(11))platform17.key("KeyK");
+      else if(pressed(14)||pressed(15))platform17.key(pressed(14)?"ArrowLeft":"ArrowRight");
+    }else if (pressed(0) || pressed(9)) skipFilm();
   } else {
     const buttons = [...document.querySelectorAll("button")].filter(
       (b) => b.offsetWidth && !b.disabled && b.id !== "sound",

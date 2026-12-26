@@ -281,6 +281,7 @@ function archiveView(i, ctx) {
       r.head.rotation.z = j ? 0.37 * smooth01(clamp(phase / 3, 0, 1)) : 0;
       r.arm.rotation.x = i === 2 ? -1.12 + 0.35 * Math.sin(phase * 6) : stride * .94;
       r.head.rotation.x = 0;
+      r.replay=true;
       actSurvivor(r, t, 4, stride);
       r.hip.rotation.y=.19*stride;
       r.spine.rotation.y=-.39*stride;

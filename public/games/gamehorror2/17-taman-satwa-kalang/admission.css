@@ -1534,3 +1534,40 @@ body.monitor #hud #rack17 button:not(#pause) {
 @media (pointer: coarse) and (orientation: portrait) {
   #hud #hint.counter17:not(:empty):not(.trialPrompt) { top: 55.5%; }
 }
+
+/* The keeper's compass tab replaces the heading while the paper is folded. */
+#hud.pocket17 #ticket17 {display:none}
+body:not(.always17) #hud #wind17 {background:none;min-width:116px;width:max-content;overflow:visible}
+body:not(.always17) #hud #wind17 > :is(i,#tape17,#zone),body.always17 #hud #check17 {display:none}
+#hud #check17:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:5px 12px 5px 6px;min-height:39px;pointer-events:auto;border:1px solid #d1a26288;border-radius:24px 5px 5px 24px;box-shadow:0 2px 7px #0006;background:linear-gradient(170deg,#2c3129eb,#0b1413ea);color:#f7dfb6;letter-spacing:.04em;font:bold 12px Georgia,serif;cursor:pointer}
+#hud #check17 svg{width:27px;height:27px}
+#hud #check17[aria-pressed=true]{color:#aff4e2;border-color:#92dac5}
+#card .motionSetting17{display:block}
+#card #movement17{display:block;width:100%;accent-color:#e9b76f;height:28px;margin:6px 0;touch-action:pan-y}
+@media(max-width:650px) and (orientation:portrait) {
+ body:not(.always17) #hud #wind17{top:calc(var(--top) + 88px)}
+ body:not(.always17) #hud.pocket17 #wind17{top:var(--top);left:var(--edge);transform:none;text-align:left}
+}
+@media(max-height:510px) and (orientation:landscape) {
+ body:not(.always17) #hud #wind17{top:var(--top);left:50%;transform:translateX(-50%)}
+ #hud #check17:not([hidden]){min-height:34px;padding:2px 8px 2px 4px;font-size:11px}
+}
+
+#film.depot17 {cursor:crosshair}
+#film.depot17 #sub {margin:0 auto;line-height:1.22;font-size:clamp(14px,2vw,22px)}
+#film.depot17 #decide {width:100%;left:0;gap:.8em;flex-wrap:wrap}
+#film.depot17 #decide button {min-width:52px;padding:9px 6px;cursor:pointer;text-transform:uppercase}
+#film.depot17 #rescue17 {color:#a5e2c8}
+#film.depot17 button:disabled {opacity:.5}
+#film.depot17 button:hover {text-decoration:underline}
+@media(max-width:560px){
+ #film.depot17 #decide{gap:1px;align-content:center}
+ #film.depot17 #decide button{font-size:11px}
+}
+
+/* The raised wrist leaves the movement and UV targets in place. */
+#hud.checking17 :is(#rack17,#instrument17) {opacity:.25}
+#hud.checking17 #rack17:focus-within {opacity:1}
+@media(pointer:coarse) {
+ #hud.checking17 :is(#run,#use,#stance17) {opacity:.5}
+}

@@ -1,5 +1,5 @@
 "use strict";
-const key = "kalang-17-v17";
+const key = "kalang-17-v18";
 const portable = "portable/Kalang.html";
 const assets = ["kalang.webmanifest", "kalang-192.png", "kalang-512.png"];
 const pages = new Set(["", "index.html", portable, "portable/Kalang"]);

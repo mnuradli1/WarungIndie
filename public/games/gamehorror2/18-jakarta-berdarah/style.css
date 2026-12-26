@@ -2437,6 +2437,18 @@ article:has(.storySheet) h2 {
 #hud #tools button:active {background:#b89d663d}
 #hud #bag.infected {color:#ff876f}
 #hud #bait.cool {color:#bbb5aa}
+#tools #echo:not([hidden]) {
+  display:flex;align-items:center;height:100%;position:relative;
+  background:#3a2819;color:#ffdb96;border:0;border-left:2px solid #fcad55;
+  font:600 clamp(10px,1.35vh,14px) Mono;letter-spacing:0;
+  gap:5px;padding:0 10px;white-space:nowrap;pointer-events:auto
+}
+#tools #echo:disabled {color:#b7b5a9;background:#171e1d;border-color:#67716b}
+#tools #echo.live {background:#133a32;color:#8cffe5;border-color:currentColor}
+#tools #echo:before {background:currentColor;clip-path:polygon(0 47%,12% 47%,12% 28%,23% 28%,23% 68%,34% 68%,34% 4%,47% 4%,47% 91%,59% 91%,59% 23%,72% 23%,72% 56%,82% 56%,82% 40%,92% 40%,92% 47%,100% 47%,100% 59%,0 59%)}
+@media(max-width:420px){
+  #hud #tools:has(#echo:not([hidden])) button {padding-inline:6px;gap:3px}
+}
 #tools button:before {
   content:"";width:1.38em;height:1.38em;background:#ecc497;
   clip-path:polygon(0 14%,100% 14%,100% 86%,0 86%,0 14%,9% 24%,9% 65%,91% 65%,91% 24%,9% 24%,0 14%,23% 36%,23% 55%,39% 55%,39% 36%,23% 36%,61% 36%,61% 55%,77% 55%,77% 36%,61% 36%);

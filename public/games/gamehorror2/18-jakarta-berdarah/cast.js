@@ -1089,6 +1089,43 @@ function survivor(look, walker = false) {
     legs,
   };
 }
+// Hand-to-head contact in spine space. The hinge pole keeps the elbow
+// outside the rib cage as the head turns. All scratch space is reused.
+const receiverReach = new THREE.Vector3(), receiverPole = new THREE.Vector3(),
+  receiverAxis = new THREE.Vector3(), receiverJoint = new THREE.Vector3(),
+  receiverTip = new THREE.Vector3(), receiverRot = new THREE.Quaternion(),
+  receiverGrip = new THREE.Quaternion(), receiverTurn = new THREE.Quaternion(),
+  receiverEuler = new THREE.Euler();
+function holdReceiver(r,side,amount) {
+  if(amount<=0)return;
+  const a=r.arms[side>0?1:0], b=a.knee, c=a.end;
+  const radio=side<0;
+  receiverGrip.copy(r.head.quaternion).multiply(receiverRot.setFromEuler(
+    receiverEuler.set(-PI-.16,side*.12,-side*.12)));
+  receiverTip.set(radio?.025:0,radio?-.104:-.093,radio?.025:.012).applyQuaternion(receiverGrip);
+  receiverReach.set(side*(radio?.135:.164),.122,radio?.03:-.01)
+    .applyQuaternion(r.head.quaternion).add(r.head.position).sub(receiverTip).sub(a.position);
+  const length=receiverReach.length(), upper=b.position.lengthSq(), lower=c.position.lengthSq();
+  receiverAxis.copy(receiverReach).normalize();
+  receiverPole.set(side*.34,-.97,.58);
+  receiverPole.addScaledVector(receiverAxis,-receiverAxis.dot(receiverPole)).normalize();
+  const along=(length*length+upper-lower)/(2*length);
+  receiverJoint.copy(receiverAxis).multiplyScalar(along)
+    .addScaledVector(receiverPole,Math.sqrt(Math.max(0,upper-along*along)));
+  receiverRot.setFromUnitVectors(receiverTip.copy(b.position).normalize(),receiverPole.copy(receiverJoint).normalize());
+  // Put the bend in the elbow, keeping the sleeve from twisting shut.
+  receiverReach.sub(receiverJoint).normalize();
+  receiverPole.copy(receiverReach).applyQuaternion(receiverTurn.copy(receiverRot).invert());
+  const roll=Math.atan2(receiverTip.y*receiverPole.x-receiverTip.x*receiverPole.y,receiverPole.z);
+  receiverRot.multiply(receiverTurn.setFromAxisAngle(receiverTip,roll));
+  a.quaternion.slerp(receiverRot,amount);
+  receiverTurn.copy(receiverRot).invert();
+  receiverReach.applyQuaternion(receiverTurn);
+  receiverRot.setFromUnitVectors(receiverTip.copy(c.position).normalize(),receiverReach);
+  b.quaternion.slerp(receiverRot,amount);
+  receiverTurn.premultiply(receiverRot.invert()).multiply(receiverGrip);
+  c.quaternion.slerp(receiverTurn,amount);
+}
 function actSurvivor(r, t, d, travel = 0, bend = 0, guide = false) {
   const { id, spine, arms, lids, hip, head } = r,
     walking = id >= 3;
@@ -1126,5 +1163,46 @@ function actSurvivor(r, t, d, travel = 0, bend = 0, guide = false) {
   arms[1].rotation.x = -0.11 + 0.036 * breath + 0.6 * travel - 0.79 * bend;
   arms[1].rotation.z = 0.034 + 0.13 * bend;
   arms[1].knee.rotation.x = -0.29 - 0.51 * Math.abs(travel) - 0.77 * bend - 0.05 * breath;
+  if(!walking && !r.replay) {
+    const left=arms[0], right=arms[1], near=1-smooth01((d-1.7)/2.3);
+    const work=1-near*.86;
+    const check=work*(.66+.34*Math.sin(phase*.48));
+    const dart=.048*Math.sin(phase*1.86)*smooth01((Math.cos(phase*.72)-.5)*2);
+    head.rotation.y+=dart;
+    // Bayu reads the handset, Mira listens and Ratih cups her headset.
+    // Keep the handheld and fingers on one joint throughout the gesture.
+    if(id===0){
+      left.rotation.set(-.21-.13*check,.39,.065,"YXZ");
+      left.knee.rotation.set(-1.22-.39*check,.15,0);
+      left.end.rotation.set(-1.32+.28*check,-.16,.13);
+      head.rotation.x+=.42*check;
+      head.rotation.y-=.14*check;
+      right.rotation.set(-.07-.28*check,-.29*check,.06,"YXZ");
+      right.knee.rotation.x=-.43-1.14*check;
+      spine.rotation.x+=.06*check;
+    }else if(id===1){
+      const ear=.64+.36*(work*.62+.38*listen);
+      left.rotation.set(-.46-.44*ear,.09,.104,"YXZ");
+      left.knee.rotation.set(-2.02-.51*ear,.126,0);
+      left.end.rotation.set(-.57+.69*ear,.15,-.083);
+      head.rotation.z+=.143*ear;
+      head.rotation.y-=.095*ear;
+      right.rotation.set(-.09,-.06,.05,"YXZ");
+      right.knee.rotation.x=-.35-.37*near;
+      right.end.rotation.x=-.08-.23*near;
+      holdReceiver(r,-1,smooth01((ear-.63)/.21));
+    }else{
+      const press=smooth01((Math.sin(phase*.32)+.8)*.87);
+      left.rotation.set(-.126-.12*work,.05,-.057,"YXZ");
+      left.knee.rotation.set(-.26-.17*check,0,0);
+      left.end.rotation.set(.31,-.39,.036);
+      right.rotation.set(-.18-.66*press,-.12,.12+.08*press,"YXZ");
+      right.knee.rotation.set(-.38-2.17*press,-.24*press,-.09*press);
+      right.end.rotation.set(.38*press,0,-.21*press);
+      head.rotation.z-=.17*press;
+      spine.rotation.y+=.105*press;
+      holdReceiver(r,1,smooth01((press-.2)/.76));
+    }
+  }
   r.shade.position.y = 0.023 + 0.86 * (1 - Math.cos(1.08 * bend));
 }

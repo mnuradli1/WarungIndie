@@ -92,7 +92,7 @@ function keeperView(t, menu) {
     field17.stance !== 2 &&
     !mini;
   if (keeperBody.visible) {
-    keeperBody.position.set(p.x, cam.position.y - 1.65 - gait17.rise, p.z);
+    keeperBody.position.set(p.x, 0, p.z);
     keeperBody.rotation.y = yaw;
     boots17.forEach(({ leg, knee, ankle }, i) => {
       const side = i ? 1 : -1;

@@ -600,6 +600,7 @@ const bindActions = {
   KeyX: "Flare",
   KeyZ: "Crouch",
   KeyC: "Listen / hold breath",
+  KeyK: "Compass and ticket",
 };
 let binding = null;
 function boundCode(code) {
@@ -647,7 +648,7 @@ function controlDesk(inGame) {
   sheet(
     "INPUT  /  KEYBOARD",
     "Controls",
-    '<p id="bindingPrompt">Choose an action, then press a listed key to swap bindings. On-screen prompts show the default keys.</p><p>Gamepad · Left stick to move, right stick to aim, A for action, RT for UV, LT to listen or hold your breath, X for photo, Y for bag, RB for book.</p>',
+    '<p id="bindingPrompt">Choose an action, then press a listed key to swap bindings. On-screen prompts show the default keys.</p><p>Gamepad · Left stick to move, right stick to aim, A for action, RT for UV, LT to listen or hold your breath, X for photo, Y for bag, RB for book, press right stick for compass.</p>',
     [
       ...rows,
       [

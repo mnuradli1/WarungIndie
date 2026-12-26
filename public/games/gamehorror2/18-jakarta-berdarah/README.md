@@ -1,4 +1,4 @@
-# Jakarta Bleeds · 11.2.0
+# Jakarta Bleeds · 11.3.0
 
 Jakarta, 02:17. Raka hears his sister on the radio. Sari is trapped in an ambulance with six patients. Someone on the same frequency knows exactly how she sounds.
 
@@ -8,10 +8,17 @@ Open either HTML file in a browser with WebGL and Web Audio. Both files are self
 
 | Edition | Size | Audio |
 | --- | ---: | --- |
-| [Full](portable/Jakarta-Berdarah.html) | 10.54 MB | Full dialogue, combat callouts and extra environmental effects |
-| [Lite](portable/Jakarta-Berdarah-Ringan.html) | 7.19 MB | All 136 story, exploration and character recordings, compressed for mobile |
+| [Full](portable/Jakarta-Berdarah.html) | 10.55 MB | Full dialogue, combat callouts and extra environmental effects |
+| [Lite](portable/Jakarta-Berdarah-Ringan.html) | 7.20 MB | All 136 story, exploration and character recordings, compressed for mobile |
 
 Both editions include the same map, missions, rescues, alternate modes and endings. Lite drops 13 short combat callouts and 29 additional environment and interaction sounds. The core effects remain available. The English interface retains local names and the Jakarta time zone. Headphones help with positioning enemies. Settings include dialogue volume, aim assist, reduced motion and jump scares.
+
+## What's new in 11.3.0
+
+- **Turn the Mimic's voice against it.** Watch for **Echo** next to Leads. Press **Y**, tap **Echo**, or hold **LT** and tap D-pad right. A Mimic within 16 metres can answer in Sari's voice. You can also intercept its call before it screams. An expanding green ring marks the source on the map. Move away quietly. After the diversion the Mimic can look for you where you transmitted.
+- The reply lasts at least 4.5 seconds. Infected within 13 metres need an open path to the voice. Enemies in striking distance, committed attackers, bosses and some special enemies keep their attention. Shooting the Mimic, hiding or using **Lure** breaks the connection. Echo recharges in 22 seconds. Story broadcasts and Gambir's two receivers take priority.
+- **Read the shoulders.** A walker coils sideways, a runner sinks low with its arms behind it, and a heavy raises both hands. They keep their previous damage and timing. See the [attack sequence](docs/attacks-11.3.jpg).
+- [Bayu checks the display, Mira listens and Ratih adjusts her headset](docs/cast-11.3.jpg). These poses use the existing skeletons. When a phone has already reduced resolution under sustained load, fewer raindrops and splashes are drawn. Crowds prioritize nearby attackers and callers.
 
 ## What's new in 11.2.0
 

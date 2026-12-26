@@ -913,7 +913,8 @@ const fieldHands = (() => {
       watchRotation.copy(left.quaternion).invert().multiply(raised),
       inspect,
     );
-    const q = inspect > 0.02 ? objective()[0] : null;
+    const q = inspect > 0.02 ? routeWatch17.aim||objective()[0] : null;
+    routeWatch17.pose(housing,amount,w,inspect);
     dial.rotation.z = -yaw;
     needle.rotation.z = -yaw + (q ? Math.atan2(p.x - q.x, p.z - q.z) : 0);
     pointer.color.setHex(q ? 0x95ffe1 : 0xff622c);
@@ -977,27 +978,56 @@ const fieldHands = (() => {
     left.position.z += 0.03 * wall;
     left.rotation.x += 0.27 * wall;
     g.rotation.z -= 0.06 * inspect;
+    g.position.y-=h*.27*inspect;
+    g.rotation.x-=.26*inspect;
+    if(time>=uvLightUntil)torch.target.position.y-=2.9*inspect;
+    // Keep fatigue cosmetic. It should never deflect the UV hit test.
+    const fatigue=reduce?0:gait17.strain*(1-senses17.focus*.82);
+    const tremor=fatigue*(.63*Math.sin(t*27.1)+.37*Math.sin(t*44.7));
+    const exhale=fatigue*Math.sin(gait17.air*pi*2);
+    g.rotation.x+=.019*exhale+.013*tremor-.061*gait17.stop;
+    g.rotation.y+=.015*tremor-.31*gait17.bank;
+    g.position.y+=.006*exhale-.009*gait17.stop;
+    left.position.y+=.004*exhale-.007*gait17.stop;
+    torch.target.position.x+=.073*tremor;
+    torch.target.position.y+=.088*exhale+.056*tremor;
   }
   function inspectDial() {
     if (mode !== "play" || death || hidden || field17.cam >= 0 || inRide())
       return;
-    const [q, name] = objective();
-    if (!q) return;
-    lookUntil = time + 2.8;
-    notify(
-      "Compass" + " · " + name + " · " + Math.round(distance(p, q)) + " m",
-      2.8,
-    );
+    lookUntil=time<lookUntil?0:time+5.8;
+
   }
+  $("check17").onclick=inspectDial;
   $("zone").onclick = inspectDial;
   return {
     left,
     pose,
     inspectDial,
+    answerWave(wave){
+      left.visible=wave>.01&&config.view!=="minimal";
+      routeWatch17.hideSlip();
+      if(!left.visible)return;
+      const h=.4*Math.tan(cam.fov*pi/360);
+      const w=h*cam.aspect;
+      const scale=Math.min(.98,w*3.95,h*3.4);
+      left.scale.setScalar(scale);
+      left.position.set(-Math.min(.22,w*.75),h*(-1.42+.98*wave),-.4);
+      left.rotation.set(.94,-.44,.11+.22*Math.sin(wave*pi));
+      wrist.rotation.set(.22,0,0);
+      fingers.forEach((f,i)=>{
+        f.rotation.set(.018,(1.5-i)*.13,0);
+        tips[i].rotation.x=-.085;
+        ends[i].rotation.x=-.07;
+      });
+    },
+    get reading(){return time<lookUntil && mode==="play" && !hidden && !inRide() && field17.cam<0},
+    lower(){lookUntil=0;inspect=Math.min(inspect,.04);},
     press() {
       pressAt = time;
     },
     reset() {
+      routeWatch17.reset();
       lookUntil = inspect = wall = lastPose = turnLag = 0;
       lastYaw = yaw;
       pressAt = -5;
