@@ -523,11 +523,16 @@
     updateControlsUI();
   }
   spools.forEach(function (button,i) { button.onclick = function () { turnSpool(i); }; });
+  // While both hands pull at the cover the doll cannot guard the exit.
+  function exitBlocked(){
+    return state.doll.inRoom && state.doll.proximity>.56 && state.doll.yankState!=='telegraph';
+  }
+
   function rebuildRoomNav() {
     var room = ROOMS[state.playerRoom];
     elRoomNav.innerHTML = '';
     var locked = !!state.bent || state.isHiding || state.grabTimer > 0 || state.phase !== 'playing' ||
-      (state.doll.inRoom && state.doll.proximity > 0.56);
+      (exitBlocked());
 
     for (var i = 0; i < room.doors.length; i++) {
       var d = room.doors[i];
@@ -574,7 +579,7 @@
     if (state.doll.yankState !== 'none') {
       elSpotStatus.textContent = 'terbongkar';
       elSpotStatus.className = 'hud-spot danger';
-      elBtnHideSub.textContent = 'dia sudah tahu kamu di sini...';
+      elBtnHideSub.textContent = state.isHiding?'lepas lalu pilih pintu!':'cepat pilih pintu!';
       elBtnHide.classList.add('camp-danger');
     } else if (state.campRiskRoom === state.playerRoom) {
       elSpotStatus.textContent = room.spot + ' • diingat';
@@ -595,10 +600,11 @@
 
     // Proximity alert
     if (state.doll.inRoom) {
-      elAlert.textContent = 'di dalam ruang';
+      elAlert.textContent = state.doll.yankState==='telegraph'?'lepas • lari':state.isHiding&&state.doll.inspect>.85?'menguping':'di dalam ruang';
       elAlert.className = 'hud-alert danger';
     } else if (isAdjacent(state.playerRoom, state.doll.room)) {
-      elAlert.textContent = state.tvTrap && room.id==='tamu' ? 'tahan sekarang' : 'dekat pintu';
+      elAlert.textContent = state.tvTrap && room.id==='tamu' ? 'tahan sekarang' :
+        state.doll.plan?.to===state.playerRoom ? (isBraced(state.doll.room,state.playerRoom)?'kayu berderak':'gagang berputar') : 'dekat pintu';
       elAlert.className = 'hud-alert near';
     } else {
       elAlert.textContent = 'sepi';
@@ -652,7 +658,7 @@
       elBtnHideSub.textContent='jangan keluar sebelum benangnya putus';
     }
     var locked = !!state.bent || state.isHiding || state.grabTimer > 0 || state.phase !== 'playing' ||
-      (state.doll.inRoom && state.doll.proximity > 0.56);
+      (exitBlocked());
     var pills = elRoomNav.querySelectorAll('.door-pill');
     for (var i = 0; i < pills.length; i++) {
       pills[i].disabled = locked;
@@ -704,7 +710,7 @@
     if(isBraced(state.playerRoom,to)){
       showWhisper('cabut ganjal dulu.', '', 1.5);return;
     }
-    if(state.doll.inRoom && state.doll.proximity>.56)return;
+    if(exitBlocked())return;
     if(state.trip?.from===state.playerRoom && state.trip.to===to){
       if(state.stepEcho>0){
         state.doll.destination=to;
@@ -821,7 +827,7 @@
   function moveToRoom(targetId) {
     if (state.phase !== 'playing' || state.isHiding || state.grabTimer > 0) return;
     if (!ROOMS[targetId] || !isAdjacent(state.playerRoom, targetId)) return;
-    if (state.doll.inRoom && state.doll.proximity > 0.56) {
+    if (exitBlocked()) {
       showWhisper('terlalu dekat. sembunyi atau siram air garam sekarang.', 'doll', 1.8);
       return;
     }
@@ -862,6 +868,10 @@
     } else {
       if (state.doll.inRoom) {
         state.doll.inRoom = false;
+        state.doll.moveTimer=state.doll.yankState==='telegraph'?2.6:1.85;
+        state.doll.vacuumDone=false;
+        state.doll.inspect=0;
+        state.doll.trail=targetId;
         state.doll.proximity = 0;
         state.doll.yankState = 'none';
       }
@@ -1068,9 +1078,17 @@
     state.choosing=false;
     state.doll.destination = null;
     state.doll.trail = null;
+    state.doll.plan=null;
     state.doll.inRoom = true;
     state.doll.proximity = walkedIntoHer ? 0.34 : 0.22;
-    state.doll.searchTimer = state.hardMode ? 5.5 : 4.5;
+    // From a full breath even a hard-mode player who hides on the scrape
+    // must have enough air to outlast the entire search.
+    state.doll.searchTimer = state.hardMode ? 4.7 : window.Malam?.easy ? 3.8 : 4.5;
+    state.doll.searchLength=state.doll.searchTimer;
+    state.doll.glance=state.campRiskRoom===state.playerRoom?.84:0;
+    state.doll.inspect=0;
+    state.doll.sweepSide=state.doll.prevRoom==='kamar'?-1:1;
+    state.doll.stride=0;
     state.doll.xOffset = (Math.random() - 0.5) * 26;
     state.doll.yankState = 'none';
     state.doll.yankTimer = 0;
@@ -1111,6 +1129,7 @@
   function triggerYankTelegraph(whisperLine, reasonCode) {
     state.doll.yankState = 'telegraph';
     state.doll.yankTimer = state.hardMode ? 0.95 : window.Malam?.easy ? 2 : 1.25;
+    state.doll.yankLength=state.doll.yankTimer;
     state.doll.yankReason = reasonCode;
     showWhisper('"' + whisperLine + '"', 'doll', 2.2);
     if (global.BonekaAudio) {
@@ -1155,6 +1174,19 @@
     updateControlsUI();
   }
 
+  // A scrape belongs to a specific doorway. Quiet movement can evade her
+  // committed step, while new sound or a barrier can still divert her.
+  function plannedStep(d){
+    var plan=d.plan;
+    if(!plan || plan.from!==d.room || plan.sound!==d.destination ||
+       plan.trail!==d.trail || plan.brace!==state.brace || plan.trap!==state.tvTrap){
+      plan=d.plan={from:d.room,to:pickNextDollRoom(),sound:d.destination,
+        trail:d.trail,brace:state.brace,trap:state.tvTrap};
+      d.vacuumDone=false;
+    }
+    return plan.to;
+  }
+
   function updateDoll(dt) {
     var d = state.doll;
 
@@ -1172,8 +1204,9 @@
       d.moveTimer -= dt;
 
       // Vacuum silence + blade scrape telegraph when approaching from adjacent room
-      if (d.moveTimer < 1.3 && !d.vacuumDone && isAdjacent(state.playerRoom, d.room)) {
+      if (d.moveTimer < 1.3 && plannedStep(d)===state.playerRoom && !d.vacuumDone) {
         d.vacuumDone = true;
+        updateControlsUI();
         var va = getVectorToRoom(d.room);
         pulseRadarToward(d.room, 0.85);
         if (global.BonekaAudio) {
@@ -1187,7 +1220,9 @@
       }
 
       if (d.moveTimer <= 0) {
-        var next = pickNextDollRoom();
+        var next = plannedStep(d);
+        d.plan=null;
+        d.vacuumDone=false;
         if(isBraced(d.room,next)){
           state.broken=next;
           state.brace=null;
@@ -1209,7 +1244,7 @@
         }
         d.vacuumDone = false;
 
-        var baseDelay = state.nightmare ? 2.7 : state.hardMode ? 3.5 : 5.0;
+        var baseDelay = state.nightmare ? 2.7 : state.hardMode ? 3.5 : window.Malam?.easy ? 6.4 : 5.0;
         if (state.saltCount >= 3) baseDelay *= 0.74;
         if(state.lining?.safe && state.isHiding && !state.tvTrap)baseDelay*=.7;
         d.moveTimer = baseDelay + Math.random() * 2.2;
@@ -1245,9 +1280,14 @@
     }
 
     // DOLL IS INSIDE PLAYER'S ROOM
+    d.glance=Math.max(0,(d.glance||0)-dt);
     pulseRadarToward(state.playerRoom, 0.52 + d.proximity * 0.48);
 
-    d.stepAudioTimer -= dt;
+    if(!state.isHiding)d.inspect=0;
+    if((!d.inspect||d.inspect<.85)&&d.yankState==='none'){
+      d.stepAudioTimer -= dt;
+      d.stride=(d.stride||0)+dt*Math.PI*2/(state.isHiding?1.45:.65);
+    }
     if (d.stepAudioTimer <= 0) {
       d.stepAudioTimer = state.isHiding ? 1.45 : 0.65;
       if (global.BonekaAudio) {
@@ -1278,13 +1318,19 @@
 
     if (state.isHiding) {
       d.proximity = Math.min(0.72, d.proximity + dt * 0.16);
-      d.xOffset = Math.sin(state.t * 1.32) * 36;
+      // Check one corner, listen at the cover, then look away before leaving.
+      var progress=clamp(1-d.searchTimer/(d.searchLength||4.5),0,1);
+      var listen=clamp(Math.min((progress-.16)*4,(.82-progress)*5),0,1);
+      d.inspect=listen;
+      var side=d.sweepSide||1;
+      var aim=side*(progress<.5?32:-34)*(1-listen);
+      d.xOffset+=(aim-d.xOffset)*Math.min(1,dt*6);
       d.searchTimer -= dt;
       if (d.searchTimer <= 0) {
         dollLeaveRoom();
       }
     } else {
-      var approachRate = state.nightmare ? 0.54 : state.hardMode ? 0.46 : 0.33;
+      var approachRate = state.nightmare ? 0.54 : state.hardMode ? 0.46 : window.Malam?.easy ? .27 : 0.33;
       d.proximity += dt * approachRate;
       d.xOffset *= 0.88;
       if (d.proximity >= 1.0) {
@@ -1618,6 +1664,7 @@
         if (state.doll.inRoom && state.doll.yankState === 'none') {
           triggerYankTelegraph('suara apa itu? ketemu.', 'mic');
         } else if (isAdjacent(state.playerRoom, state.doll.room)) {
+          state.doll.destination=state.playerRoom;
           state.doll.moveTimer = Math.min(state.doll.moveTimer, 0.45);
           showWhisper('mikrofon menangkap suaramu. langkah kecil di luar langsung berbalik arah.', 'doll', 2.4);
         }
@@ -2287,7 +2334,17 @@
   }
 
   // Draw the cracked porcelain doll grounded in perspective (6 FPS uncanny stutter!)
-  function drawDollEntity(x, y, scale, frameIdx, alpha, holdingBlade) {
+  // Share wrist positions with the puppet strings, including the wind-up
+  // when the doll stops listening and takes hold of the hiding cover.
+  function dollWrist(side,threat,rock,jerk){
+    var pull=threat && state.doll.yankState==='telegraph'
+      ? clamp(1-state.doll.yankTimer/(state.doll.yankLength||1.25),0,1):0;
+    var grip=side===-1?pull*pull*(3-2*pull):0;
+    return {x:22+threat*8-grip*18,
+      y:34+2*Math.sin(jerk*4)+side*rock*3-threat*(side===1?38:21)-grip*17,
+      grip:grip};
+  }
+  function drawDollEntity(x, y, scale, frameIdx, alpha, holdingBlade, walk) {
     if (!dollSprites.length) return;
     var sp = dollSprites[clamp(frameIdx, 0, dollSprites.length - 1)];
     sctx.save();
@@ -2296,7 +2353,9 @@
     // Cast dark shadow on floor beneath doll
     sctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
     sctx.beginPath();
-    sctx.ellipse(x, y + 48 * scale, 22 * scale, 7 * scale, 0, 0, Math.PI * 2);
+    var weight=Math.sin(walk||0),rock=walk?Math.cos(walk):0;
+    var crouch=walk?2*(1-Math.abs(weight)):0;
+    sctx.ellipse(x-weight*scale*3, y + (55-crouch) * scale, 21 * scale, 5 * scale, 0, 0, Math.PI * 2);
     sctx.fill();
 
     // Stitched frayed crimson cloth body underneath porcelain head
@@ -2323,10 +2382,17 @@
     // A ragged hem, faded printed fabric and two legs of knotted cotton.
     for(var hem=-1;hem<=1;hem+=2) {
       sctx.fillStyle='#442029';
-      var stride=holdingBlade && !state.isHiding && !reducedMotion.matches ? Math.sin(Math.floor(state.t*8)*.86)*hem : 0;
-      sctx.save();sctx.translate(hem*8,42);sctx.rotate(stride*.4);
-      sctx.fillRect(-3,0,6,12);
-      sctx.fillStyle='#151016';sctx.fillRect(-5,9,10,4);
+      var stride=rock*hem;
+      var lift=Math.max(0,-weight*hem)*6;
+      var ankle=hem*8-weight*3,sole=54+stride*3-lift-crouch;
+      sctx.save();sctx.translate(ankle,sole);
+      sctx.lineCap='round';sctx.strokeStyle='#76514b';sctx.lineWidth=5;
+      sctx.beginPath();sctx.moveTo(hem*7-ankle,38-sole);
+      sctx.lineTo(hem*lift*.4,-8+stride);sctx.lineTo(0,-3);sctx.stroke();
+      sctx.fillStyle='#c0997a';sctx.beginPath();sctx.arc(hem*lift*.4,-8+stride,2,0,6.29);sctx.fill();
+      sctx.rotate(hem*lift*.065);sctx.fillStyle='#151016';
+      sctx.beginPath();sctx.ellipse(0,-1,5+stride,3+stride,0,0,6.29);sctx.fill();
+      sctx.fillStyle='#915a52';sctx.fillRect(-3,-2,6,1);
       sctx.restore();
       sctx.strokeStyle='#a56254';sctx.lineWidth=.65;
       sctx.beginPath();sctx.moveTo(hem*4,14);sctx.lineTo(hem*10,43);sctx.stroke();
@@ -2343,9 +2409,10 @@
       sctx.save();sctx.scale(side,1);
       var shoulder = 13;
       var elbowX=19+3*Math.sin(jerk*3+side);
-      var elbowY=24-6*threat;
-      var wristX=22+threat*8;
-      var wristY=elbowY+10-(side===1?threat*32:threat*15)+2*Math.sin(jerk*4);
+      var elbowY=24-6*threat+side*rock*3;
+      var joint=dollWrist(side,threat,rock,jerk);
+      var wristX=joint.x,wristY=joint.y;
+      elbowY-=joint.grip*8;
       sctx.lineCap='round';
       sctx.beginPath();sctx.moveTo(8,shoulder);sctx.lineTo(elbowX,elbowY);sctx.lineTo(wristX,wristY);
       sctx.lineWidth=6.5;sctx.strokeStyle='#26080f';sctx.stroke();
@@ -2354,7 +2421,7 @@
       sctx.fillStyle='#beb097';sctx.beginPath();sctx.arc(elbowX,elbowY,2.4,0,6.29);sctx.fill();
       sctx.fillStyle='#342323';sctx.fillRect(elbowX-1,elbowY-1,1.8,1.8);
       sctx.translate(wristX,wristY);
-      sctx.rotate(-threat*1.48+.15*Math.sin(jerk*3));
+      sctx.rotate(-threat*1.48+.15*Math.sin(jerk*3)-joint.grip*1.4);
       if(side===1 && holdingBlade){
         var edge=sctx.createLinearGradient(-1,0,9,0);
         edge.addColorStop(0,'#303f52');edge.addColorStop(.46,'#c8c7b3');edge.addColorStop(1,'#37414c');
@@ -2389,8 +2456,17 @@
     var hw = 54 * scale;
     var hh = 68 * scale;
     sctx.translate(x,y+scale*9);
-    var cock = Math.sin(jerk*1.32)*.08;
+    var cock = Math.sin(jerk*1.32)*.08-weight*.071;
     if (threat>.46 || frameIdx===2) cock += .35;
+    if(holdingBlade && !reducedMotion.matches && !global.NightOptions?.still){
+      cock-=(state.doll.inspect||0)*.64;
+      if(state.doll.inRoom && state.doll.glance>0){
+        var recall=Math.sin(Math.PI*state.doll.glance/.84);
+        var bearing=state.playerRoom==='mandi'||state.playerRoom==='loteng'?-1:1;
+        cock+=bearing*recall*.38;
+        sctx.translate(bearing*recall*scale*5,recall*scale*(state.playerRoom==='tamu'?7:2));
+      }
+    }
     sctx.rotate(cock);
     // Tangled fibres hang from the hairline even while the neck is still.
     for(var fibre=0;fibre<12;fibre++) {
@@ -2612,9 +2688,10 @@
         var prox = state.phase === 'exorcise' ? 0.72 :
                    state.phase === 'dread' ? 0.96 : state.doll.proximity;
         var dScale = 0.56 + prox * 1.18;
-        var footfall = reducedMotion.matches ? 0 : Math.sin(Math.floor(state.t*8)*.86);
-        var jitX = state.isHiding ? 0 : footfall*(1.5+prox*3);
-        var jitY = state.isHiding ? 0 : -Math.abs(footfall)*(1.2+prox*3);
+        var walk=reducedMotion.matches||global.NightOptions?.still||state.phase!=='playing'?0:state.doll.stride||0;
+        var footfall=Math.sin(walk);
+        var jitX = footfall*3*dScale;
+        var jitY = walk?2*(1-Math.abs(footfall))*dScale:0;
         var dx = W * 0.5 + (state.phase === 'dread' ? 0 : state.doll.xOffset) + jitX;
         var dy = (state.isHiding ? 206 : 226) - (1 - prox) * 34 + jitY;
         var dFrame = (state.phase === 'dread' || state.doll.yankState !== 'none' || prox > 0.76)
@@ -2630,8 +2707,9 @@
         sctx.lineWidth = 1;
         for (var thread = -1; thread <= 1; thread++) {
           var puppetPull = state.phase==='exorcise'?0:clamp(state.doll.proximity,0,1);
-          var knot = dx + thread * (22 + puppetPull*8) * dScale;
-          var attachment = thread ? 34+2*Math.sin(step6/6*4)-puppetPull*(thread===1?38:21) : -24;
+          var wrist=dollWrist(thread,puppetPull,walk?Math.cos(walk):0,step6/6);
+          var knot = dx + thread * wrist.x * dScale;
+          var attachment = thread ? wrist.y : -24;
           var slack = state.phase === 'exorcise' ? 1.9 - state.exorciseTimer : 0;
           sctx.beginPath();
           sctx.moveTo(knot + thread * 44, 0);
@@ -2649,7 +2727,7 @@
         sctx.beginPath();sctx.ellipse(0,-23,24,35,-.15,0,6.29);sctx.fill();
         sctx.beginPath();sctx.moveTo(-12,-4);sctx.lineTo(-30,66);sctx.lineTo(24,66);sctx.lineTo(9,-6);sctx.fill();
         sctx.restore();
-        drawDollEntity(dx, dy, dScale, dFrame, dAlpha, state.phase !== 'exorcise');
+        drawDollEntity(dx, dy, dScale, dFrame, dAlpha, state.phase !== 'exorcise',walk);
       }
 
       // Exorcism salt-water splash & steam particles
@@ -2682,10 +2760,17 @@
 
       // Unmistakable crimson eye-glint & reaching hands when doll yanks hiding cover
       if (state.doll.yankState === 'telegraph' && state.hideAnim > 0.35) {
-        var yankFlash = 0.62 + 0.35 * Math.sin(state.t * 22);
-        sctx.fillStyle = 'rgba(235, 34, 48, ' + yankFlash.toFixed(2) + ')';
-        sctx.fillRect(W * 0.5 - 12, 166, 4, 3);
-        sctx.fillRect(W * 0.5 + 8, 166, 4, 3);
+        var steady=reducedMotion.matches||global.NightOptions?.still;
+        var pull=steady?.7:clamp(1-state.doll.yankTimer/(state.doll.yankLength||1.25),0,1);
+        var upright=room.id!=='kamar'&&room.id!=='tamu';
+        sctx.save();
+        sctx.translate(upright?(room.id==='dapur'?91:room.id==='loteng'?82:96):111,
+          upright?156:room.id==='tamu'?134:171);
+        if(upright)sctx.rotate(-Math.PI/2);
+        sctx.beginPath();sctx.rect(-55,-6,110,76);sctx.clip();
+        sctx.scale(1.32,1.32);
+        HA?.grip?.(sctx,pull,true);
+        sctx.restore();
       }
     }
 

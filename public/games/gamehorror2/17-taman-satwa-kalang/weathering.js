@@ -32,9 +32,8 @@ const boots = Array.from({ length: 16 }, () => {
   scene.add(o);
   return o;
 });
-let printIndex = 0,
-  walkSpan = 0;
-function leavePrint(dx, dz) {
+let printIndex = 0;
+function leavePrint(dx, dz, foot) {
   if (
     inRide() ||
     enclosure ||
@@ -43,12 +42,9 @@ function leavePrint(dx, dz) {
     !config.grade
   )
     return;
-  walkSpan += Math.hypot(dx, dz);
-  if (walkSpan < 0.85) return;
-  walkSpan = 0;
   let o = boots[printIndex++ % boots.length],
     a = Math.atan2(-dx, -dz),
-    side = printIndex % 2 ? 0.117 : -0.117;
+    side = foot * .117;
   o.position.set(p.x + side * Math.cos(a), 0.022, p.z - side * Math.sin(a));
   o.rotation.y = a;
   o.visible = true;
@@ -172,7 +168,6 @@ function clearWeathering() {
 }
 function resetWeathering() {
   clearWeathering();
-  walkSpan = 0;
   printIndex = 0;
 }
 function weathering(t, menu) {

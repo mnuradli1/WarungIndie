@@ -760,7 +760,7 @@ function ai(dt) {
       play("thump", 0.68, 0.63, false, 0, Math.sin(g.yaw - dir));
       note("Stunned · attack now!", 1.05);
     }
-    gait(e, dt, travel);
+    gait(e, dt, travel,e.x-oldX,e.z-oldZ);
   }
   if (nearest && close < 14 && g.groan <= 0) {
     enemyVoice(nearest);
@@ -1256,7 +1256,7 @@ function player(dt) {
       !g.exhausted &&
       !focused;
   if (g.sneak) fast = false;
-  carryMotion(dt,fast,x);
+  let distanceOnFoot = 0;
   let speed = g.dash ? 14 : g.sneak ? 2.87 : fast ? 7.4 : focused ? 3.1 : 4.75;
   if (len > 1) {
     x /= len;
@@ -1277,9 +1277,11 @@ function player(dt) {
       s = Math.sin(g.yaw);
     const beforeX = g.x, beforeZ = g.z;
     walkStep((x * c + z * s) * dt * speed, (z * c - x * s) * dt * speed);
-    let foot = Math.floor(g.bob / 4);
-    g.bob += delta(beforeX, beforeZ) * 2.19;
-    if (!g.air && Math.floor(g.bob / 4) !== foot) {
+    distanceOnFoot = g.air || g.dash ? 0 : delta(beforeX,beforeZ);
+    const foot = Math.floor(g.bob / PI);
+    const length = g.sneak ? 1.2 : fast ? 1.88 : focused ? 1.24 : 1.58;
+    g.bob += distanceOnFoot * PI / length;
+    if (Math.floor(g.bob / PI) !== foot) {
       if (!g.sneak) {
         wake(g.x, g.z, g.y, fast ? 0.61 : 0.38);
         if(g.y>2||g.room)play(g.y>2?"clang":"knock",fast?.104:.068,1.47,false,0,foot%2?.21:-.21,.17);
@@ -1295,6 +1297,9 @@ function player(dt) {
       );
     }
   }
+  const exertion = clamp(distanceOnFoot/Math.max(.0001,dt*speed),0,1);
+  g.stepping = (g.stepping||0) + (exertion-(g.stepping||0))*(1-Math.exp(-dt*14));
+  carryMotion(dt,fast && exertion>.1,x*exertion);
   altitude(dt);
   for (let i = loot.length - 1; i >= 0; i--) {
     let o = loot[i];
@@ -1370,7 +1375,7 @@ function render() {
   showNeighbors(elapsed);
   camera.position.set(
     g.x,
-    eyeLevel() + (opt.calm ? 0 : Math.sin(g.bob * 2) * 0.021 - 0.115 * Math.sin(g.landing * PI)),
+    eyeLevel() + (opt.calm ? 0 : -Math.cos(g.bob*2-.42)*(g.stepping||0)*(g.sneak?.008:.014+.009*(g.running||0))*(1-.82*g.zoom) - 0.115 * Math.sin(g.landing * PI)),
     g.z,
   );
   const punch = opt.calm ? 0 : g.punch * g.punch;

@@ -19,7 +19,7 @@ function guideAction(goal, label) {
       j = q.step;
     return (
       {
-        0: ["Take the last ticket", "Meet Ratri", "Ring the red bell"],
+        0: ["Take the last ticket", "Follow Ratri", "Ring the red bell"],
         2: ["Take feed", "Deliver feed"],
         3: ["Take band 1/2", "Take band 2/2"],
         5: Array(3).fill("Restore power"),
@@ -255,7 +255,7 @@ function guideTick() {
       : bearing(aim);
   const textGoal = caption + " " + label + " · " + Math.ceil(d) + " m";
   if ($("track").textContent !== textGoal) $("track").textContent = textGoal;
-  marker.hidden = close || next === p || !!bossActive() || scare > 0;
+  marker.hidden = close || next === p || !!bossActive() || scare > 0 || escort17.greeting;
   if (marker.hidden) return;
   const delta = Math.atan2(p.x - aim.x, p.z - aim.z) - yaw;
   const angle = Math.atan2(Math.sin(delta), Math.cos(delta));

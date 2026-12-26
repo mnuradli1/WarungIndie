@@ -1901,14 +1901,32 @@
       var b = state.bang;
       b.age += dt;
       var pan = LOCKER_RECTS[b.lockerIdx].pan;
+      b.impact=Math.max(0,(b.impact||0)-dt*3.6);
+      var held=state.bracing&&state.viewMode==='wall'&&state.activeLocker===b.lockerIdx;
+      if(b.resisting&&!held&&!b.countered){
+        b.countered=true;b.reach=.72;
+        Audio.playNailScrape(pan);
+        setCaption('Gagangnya ketarik balik. Tahan lagi sampai bunyi klik!', 'anomaly', 2.4);
+      }
+      if(b.reach>0){
+        b.reach=Math.max(0,b.reach-dt);
+        if(!b.reach&&!held){
+          b.impact=1;
+          b.age+=Math.min(.8,Math.max(0,b.maxAge-b.age-2));
+          Audio.playLockerBang(pan,.85);
+          b.lastBangAt=b.age;
+        }
+      }
       if (b.stage === 'scrape' && b.age >= 2.6) {
         b.stage = 'bang';
+        b.impact=1;
         b.lastBangAt = b.age;
         Audio.playLockerBang(pan, 1.0);
         Audio.vibrate([45, 30, 75], elShell, 'md');
         setCaption('brak! loker 0' + (b.lockerIdx + 1) + ' digedor dari dalam. pilih loker itu lalu tahan kunci paksa!', 'anomaly', 6.0);
         refreshUI();
       } else if (b.stage === 'bang' && b.age - b.lastBangAt >= (state.hardMode ? 1.8 : 2.3)) {
+        b.impact=1;
         b.lastBangAt = b.age;
         Audio.playLockerBang(pan, 0.95);
         Audio.vibrate(35, elShell, 'sm');
@@ -1918,10 +1936,12 @@
       state.calm = Math.max(0, state.calm - dt * (b.stage === 'bang' ? 3.8 : 1.4));
 
       // Bracing progress when player holds KUNCI PAKSA on the banging locker!
-      if (state.bracing && state.viewMode === 'wall' && state.activeLocker === b.lockerIdx) {
+      if (held) {
+        b.resisting=true;
         var fillRate = state.hardMode ? 0.66 : 0.78;
         state.braceProgress = clamp(state.braceProgress + dt * fillRate, 0, 1);
-        b.age = Math.max(2.6, b.age - dt * 0.65); // Bracing buys you time!
+        // Catching the first scrape should not skip straight to the blow.
+        b.age = Math.max(0, b.age - dt * 0.65);
         state.braceSoundTimer -= dt;
         if (state.braceSoundTimer <= 0) {
           state.braceSoundTimer = 0.34;
@@ -2207,13 +2227,21 @@
       var forcing=breach?Math.pow(state.climaxTimer/state.climaxDuration,2):0;
 
       var jx = 0, jy = 0;
+      var impact=isBang?state.bang.impact||0:0;
+      var pull=isBang?(state.bang.reach||0)/.72:0;
+      var brace=isBang?state.braceProgress:0;
+      var nextHit=isBang?(state.bang.reach>0?state.bang.reach:
+        state.bang.stage==='scrape'?2.6-state.bang.age:
+        (state.hardMode?1.8:2.3)+state.bang.lastBangAt-state.bang.age):10;
+      var preLoad=clamp(1-nextHit/.55,0,1)*(1-brace);
       if (isBang && state.bang.stage === 'bang') {
-        jx = Math.sin(ut6 * 67 + i) * 2.2;
-        jy = Math.cos(ut6 * 53 + i) * 1.4;
+        jx = Math.sin(t * 67 + i) * (.5+impact*3)*(1-brace);
+        jy = Math.cos(t * 53 + i) * (.4+impact*2)*(1-brace);
       } else if (isBang && state.bang.stage === 'scrape') {
         jx = Math.sin(ut6 * 31) * 0.8;
       }
 
+      if(preLoad>0&&!window.NightOptions?.still)jx+=Math.sin(t*45)*1.75*preLoad;
       var rx = (r.x + jx) | 0;
       var ry = (r.y + jy) | 0;
 
@@ -2273,7 +2301,8 @@
       }
 
       // Steel panel surface (slightly ajar when banging)
-      var ajar=breach?Math.round(forcing*r.w*.84):isBang?(state.bang.stage==='bang'?7:2):0;
+      var gap=isBang?(state.bang.stage==='bang'?7:2):0;
+      var ajar=breach?Math.round(forcing*r.w*.84):Math.round((gap+impact*5+pull*5)*(1-.92*brace));
       c.drawImage(texSteel, (i % 3) * 20, (i > 2 ? 32 : 0), 62, 68, rx - ajar, ry, r.w, r.h);
 
       c.drawImage(hatchWear[i], rx-ajar, ry);
@@ -2323,6 +2352,8 @@
       }
 
       // Heavy Industrial Chrome Latch Handle (right side of door)
+      c.save();
+      c.translate(preLoad*(window.NightOptions?.still?0:Math.sin(t*32)*1.6),preLoad*2);
       c.fillStyle = '#253133';
       c.fillRect(rx - ajar + r.w - 12, ry + 26, 7, 22);
       c.fillStyle = isBang ? '#c44a54' : '#7b8f91';
@@ -2333,6 +2364,11 @@
       c.fillStyle = '#ced3c4'; c.fillRect(rx-ajar+r.w-21,ry+31,13,1);
       c.fillStyle = '#182020'; c.fillRect(rx-ajar+r.w-19,ry+34,4,4);
       c.fillStyle = '#868568'; c.fillRect(rx-ajar+r.w-18,ry+34,1,3);
+      if(preLoad>0){
+        c.fillStyle='rgba(255,214,155,'+preLoad+')';
+        c.fillRect(rx-ajar+r.w-11,ry+26,5,2);
+      }
+      c.restore();
       if (lk && lk.checkedTag && !lk.isEmpty) {
         c.save();
         c.translate(rx-ajar+r.w-14,ry+40);
@@ -2345,10 +2381,11 @@
         c.restore();
       }
 
-      if (breach || (isBang&&state.bang.stage==='bang')) {
+      if (breach || (isBang && ajar>=3)) {
         // Four joints curl over the moving steel edge one after the other.
         var fX=rx-ajar+r.w, fY=ry+22+Math.sin(ut6*14)*1.8;
         c.save();c.translate(fX,fY);c.lineCap='round';
+        if(!breach)c.scale(Math.min(1.4,ajar/7),1);
         for(var finger=0;finger<4;finger++){
           var y=finger*4.8, grip=4+Math.sin(finger*.96)*3+forcing*6+Math.sin(t*8+finger)*1.8;
           c.beginPath();c.moveTo(4,y+3);c.lineTo(1,y);
@@ -2573,10 +2610,22 @@
       var turn=lk.isPossessed && state.corpseEyeOpen ? Math.min(1,state.corpseWakeTimer*.65) : 0;
       if(state.phase==='climax_dread')turn+=state.climaxTimer/state.climaxDuration;
       c.save();
-      c.translate(120,172);
-      c.rotate(-turn*.13);
+      var still=window.NightOptions?.still||window.NightOptions?.gentle;
+      var tendon=still?0:Math.sin(Math.min(1,state.corpseWakeTimer*.45)*Math.PI)*turn;
+      c.translate(120-tendon*4,172-breath*.43+tendon*3);
+      c.rotate(-turn*.13-tendon*.08);
       var rise=Math.max(0,turn-1);
       c.scale(1+rise*.5,1+rise*.5);
+      // Raised sternomastoid, collar bones and the slack tie under the ear.
+      var neck=c.createLinearGradient(-27,0,27,0);
+      neck.addColorStop(0,'#181918');neck.addColorStop(.35,'#7d7566');
+      neck.addColorStop(.58,'#504c43');neck.addColorStop(1,'#15191a');
+      c.fillStyle=neck;c.beginPath();c.moveTo(-18,-23);c.lineTo(20,-22);
+      c.quadraticCurveTo(12,15,37,28);c.lineTo(-36,28);c.quadraticCurveTo(-13,13,-18,-23);c.fill();
+      for(var side=-1;side<=1;side+=2){
+        c.lineWidth=1.7;c.strokeStyle='#a39579';c.beginPath();c.moveTo(side*18,0);
+        c.quadraticCurveTo(side*8+tendon*3,13,side*3,23);c.lineTo(side*29,20);c.stroke();
+      }
       c.drawImage(sp,-63,-91,126,124);
       c.restore();
 
@@ -2747,8 +2796,23 @@
     if (state.shroudPeel > .35) {
       c.save();
       var tension = lk.isPossessed ? Math.min(1,state.corpseWakeTimer*.6) : 0;
-      c.translate(162+tension*11,228-breath-tension*8);
-      c.rotate(-.58+tension*.86);
+      // Once the bracelet turns, the fingers lock from little finger to
+      // thumb. The final pull draws the shroud taut at the actual deadline.
+      var remaining=(state.hardMode?4.4:5.8)-state.corpseWakeTimer;
+      var grip=lk.isPossessed&&state.corpseEyeOpen?clamp(1-remaining/2.2,0,1):0;
+      var pull=clamp((grip-.55)/.45,0,1);
+      var flex=still?0:Math.sin(t*3.8)*tension*(1-grip);
+      if(grip){
+        c.globalAlpha=grip;
+        for(var fold=-2;fold<=2;fold++){
+          c.strokeStyle=fold%2?'#242522':'#9b9880';c.lineWidth=fold%2?2:1;
+          c.beginPath();c.moveTo(114,218+fold*8);
+          c.quadraticCurveTo(142,231+fold*9-pull*13,167-pull*6,231+fold*2);c.stroke();
+        }
+        c.globalAlpha=1;
+      }
+      c.translate(162+tension*11-pull*6,228-breath*(1-grip)-tension*8-pull*4);
+      c.rotate(-.58+tension*.86-pull*.19);
       c.fillStyle='rgba(17,20,19,.7)';c.beginPath();c.ellipse(0,8,17,13,-.4,0,6.29);c.fill();
       c.fillStyle='#575c51';
       c.beginPath();c.moveTo(-31,-36);c.quadraticCurveTo(-5,-46,1,-20);
@@ -2761,14 +2825,23 @@
       c.quadraticCurveTo(14,-2,9,8);c.lineTo(-9,7);c.fill();
       c.fillStyle='#b0af8f';c.fillRect(-12,-14,18,6);
       c.fillStyle='#48504c';for(var bar=0;bar<7;bar++) c.fillRect(-10+bar*2,-13,bar%2+.6,4);
+      c.strokeStyle='#3a4546';c.lineWidth=.82;
+      for(var vein=0;vein<4;vein++){
+        c.beginPath();c.moveTo(-5+vein*2,-8);
+        c.quadraticCurveTo(-3+vein+flex,-2,vein*4-5,4);c.stroke();
+      }
       c.lineCap='round';
       for(var digit=0;digit<5;digit++){
         var x=(digit-2)*4;
-        var bend=tension*(2+Math.sin(t*5+digit)*3);
+        var lock=clamp((grip-(4-digit)*.14)*4,0,1);
+        var bend=tension*(3+(still?0:Math.sin(t*4.6-digit*.77)*4)*(1-lock)+lock*(digit?5:2));
         var y=10+[0,8,11,9,5][digit]-bend;
         c.strokeStyle='#282624';c.lineWidth=4.8;
         c.beginPath();c.moveTo(x,2);c.lineTo(x*1.4,y*.6);c.lineTo(x*1.4-bend,y);c.stroke();
         c.strokeStyle='#908c78';c.lineWidth=3.6;c.stroke();
+        c.strokeStyle='#c0b59a';c.lineWidth=.9;c.beginPath();c.moveTo(x-1,2);
+        c.lineTo(x*1.4-1,y*.56);c.stroke();
+        c.fillStyle='#554d42';c.fillRect(x*1.4-1.4,y*.6,2.8,.86);
         c.strokeStyle='#40352e';c.lineWidth=2.3;
         c.beginPath();c.moveTo(x*1.4-bend,y-2);c.lineTo(x*1.4-bend,y);c.stroke();
       }

@@ -2612,7 +2612,7 @@
       dom.camThreatHint.textContent = leftHint ? '← suara dari arah kiri' : 'suara dari arah kanan →';
     } else if (frontHint) {
       dom.camThreatHint.classList.remove('hidden');
-      dom.camThreatHint.textContent = 'tepat di depanmu — tembak flash';
+      dom.camThreatHint.textContent = state.haunt.still>0?'dia terpaku di lensa. FLASH!':'tepat di depanmu — tembak flash';
     } else {
       dom.camThreatHint.classList.add('hidden');
     }
@@ -2655,6 +2655,7 @@
 
     if (hit) {
       h.phase = 'recoil';
+      h.still=h.focus=0;
       state.repelled++;
       AUDIO.playRecoil();
       AUDIO.setTension(0.2);
@@ -2705,13 +2706,14 @@
   dom.camStage.addEventListener('pointercancel', cancelCamSwipe);
   dom.camStage.addEventListener('lostpointercapture', cancelCamSwipe);
 
+  var steadyLens=window.matchMedia('(prefers-reduced-motion: reduce)');
   function drawArtisanalCamGhost(ctx, w, h, ghostType, prog, flashLit, recoil, t) {
     var kind = ghostType === 'pocong' ? 'pocong' : 'kuntilanak';
     var frame = recoil || prog > 0.72 ? 2 : (Math.floor(t * 6) % 2);
     var sp = ART ? ART.bakePortrait(kind, frame) : null;
     if (!sp) return;
 
-    var scale = prog < 0.35 ? (0.72 + prog * 0.7) : (prog < 0.72 ? (0.96 + (prog - 0.35) * 1.4) : (1.5 + (prog - 0.72) * 1.8));
+    var scale = .72+prog*.7+Math.max(0,prog-.35)*.7+Math.max(0,prog-.72)*.4;
     var dw = sp.width * scale;
     var dh = sp.height * scale;
     var jx = Math.sin(t * (recoil ? 26 : 9)) * (recoil ? 11 : (prog > 0.7 ? 4 : 1.5));
@@ -2720,40 +2722,68 @@
 
     ctx.save();
     // The apparition approaches the lens at a different angle from its hands.
+    var locked=state.haunt.still>0 && !recoil && !flashLit;
+    var calm=steadyLens.matches||window.NightOptions?.still;
+    // Respect the fading exposure of the camera's secondary retinal image.
+    var exposure=ctx.globalAlpha;
+    if(locked||calm)t=0;
+    var stride=calm?0:Math.sin(prog*32);
+    var shoulder=kind==='pocong'?0:stride*4;
+    if(calm)jx=jy=0;
     var turn=(recoil ? -.4:.12)+Math.sin(t*1.9)*.09;
+    if(locked){turn=-.26;jx=jy=0;alpha=Math.min(1,alpha+.16);}
     if(state.account.spoof){
       // A delayed double image moves against the camera lens.
       ctx.save();
-      ctx.globalAlpha=.17+.08*Math.sin(t*5);
+      ctx.globalAlpha=exposure*(.17+.08*Math.sin(t*5));
       ctx.drawImage(sp,w*.5-dw*.5+Math.cos(t*3)*18,(h-dh)*.55,dw,dh);
       ctx.restore();
       turn+=.24*Math.sin(t*3);
     }
+    var withdraw=0;
     if(recoil){
       // The neck throws back first. The body recedes into the photograph.
       var travel=1-Math.min(1,state.flashBurnTimer/.68);
-      turn-=Math.sin(travel*Math.PI)*.56;
+      withdraw=calm?0:Math.min(1,Math.max(0,(travel-.12)*2.7));
+      withdraw*=withdraw*(3-2*withdraw);
+      if(!calm)turn-=Math.sin(travel*Math.PI)*.56;
       dw*=1-.32*travel;
       dh*=1-.32*travel;
       alpha*=1-travel;
     }
-    ctx.translate(w*.5+jx,(h-dh)*.54+jy+dh*.7);
+    ctx.translate(w*.5+jx+shoulder,(h-dh)*.54+jy+dh*.7-Math.abs(stride)*(kind==='pocong'?14:3));
     ctx.scale(dw/100,dh/125);
-    ctx.globalAlpha=Math.min(1,alpha+.18);
+    ctx.globalAlpha=exposure*Math.min(1,alpha+(recoil?0:.18));
     var robe=ctx.createLinearGradient(-45,0,45,0);
     robe.addColorStop(0,'#0d0f0e');robe.addColorStop(.52,'#544e41');robe.addColorStop(1,'#090b0a');
     ctx.fillStyle=robe;ctx.beginPath();ctx.moveTo(-16,-24);ctx.lineTo(13,-24);
     ctx.bezierCurveTo(14,3,45,-2,47,32);ctx.lineTo(50,171);ctx.lineTo(-54,171);
     ctx.quadraticCurveTo(-43,2,-16,-8);ctx.fill();
+    ctx.save();ctx.clip();
+    for(var fold=-8;fold<=8;fold++){
+      var sx=fold*5;
+      ctx.strokeStyle=fold%3?'#0d0b0b88':'#bfa88a70';ctx.lineWidth=1.06;
+      ctx.beginPath();ctx.moveTo(sx*.66,12+Math.abs(fold)+shoulder);
+      ctx.bezierCurveTo(sx-shoulder,47,sx*.85,70,sx*1.52-shoulder,135);ctx.stroke();
+    }
+    if(kind==='pocong'){
+      ctx.lineWidth=4;ctx.strokeStyle='#27231d';
+      ctx.beginPath();ctx.moveTo(-49,38);ctx.quadraticCurveTo(2,54,52,30);ctx.stroke();
+      ctx.lineWidth=1.4;ctx.strokeStyle='#b9a885';ctx.stroke();
+    }
+    ctx.restore();
     ctx.save();ctx.rotate(turn);ctx.drawImage(sp,-50,-87.5,100,125);ctx.restore();
     if(kind!=='pocong'){
       for(var side=-1;side<=1;side+=2){
-        var reach=Math.min(1,Math.max(0,prog*1.6-.15));
-        var wristX=side*(49-reach*10+Math.sin(t*2+side)*3);
-        var wristY=51-reach*(side===1?77:21);
+        var reach=Math.min(1,Math.max(0,prog*1.6-.15))*(1-.78*withdraw);
+        var wristX=side*(49-reach*10+Math.sin(t*2+side)*3)+shoulder;
+        var wristY=51-reach*(side===1?77:21)+side*shoulder*2;
+        var elbowY=43+side*shoulder*1.4-reach*13;
         ctx.lineCap='round';ctx.strokeStyle='#37372f';ctx.lineWidth=10;
-        ctx.beginPath();ctx.moveTo(side*32,16);ctx.lineTo(side*52,43);ctx.lineTo(wristX,wristY);ctx.stroke();
-        ctx.save();ctx.translate(wristX,wristY);ctx.rotate(side*(side===1 ? .19:.82));
+        ctx.beginPath();ctx.moveTo(side*32,16+shoulder*side);ctx.lineTo(side*52,elbowY);ctx.lineTo(wristX,wristY);ctx.stroke();
+        ctx.lineWidth=2.4;ctx.strokeStyle='#837665';
+        ctx.beginPath();ctx.moveTo(side*52-3,elbowY);ctx.lineTo(wristX-2,wristY);ctx.stroke();
+        ctx.save();ctx.translate(wristX,wristY);ctx.rotate(side*((side===1 ? .19:.82)+withdraw*.87));
         ctx.scale(side*(.65+reach*.25),.7+reach*.35);
         var palm=ctx.createLinearGradient(-10,0,10,0);
         palm.addColorStop(0,'#161815');palm.addColorStop(.5,'#817862');palm.addColorStop(1,'#292922');
@@ -2762,6 +2792,8 @@
         for(var digit=0;digit<5;digit++) {
           var root=digit*3.4-6.7,spread=root*1.54+Math.sin(t*4+digit)*1.7;
           var tip=-37+Math.pow(digit-2,2)*2+(digit===0?9:0)+4*Math.sin(t*3+digit);
+          var curl=Math.max(0,withdraw*1.4-digit*.1);
+          tip+=curl*8;spread-=curl*root*.43;
           ctx.beginPath();ctx.moveTo(root,-10);ctx.lineTo(spread,tip+10);ctx.lineTo(spread-4,tip+3);ctx.lineTo(spread-5,tip);
           ctx.strokeStyle='#161916';ctx.lineWidth=3.9;ctx.stroke();
           ctx.strokeStyle='#706857';ctx.lineWidth=2.6;ctx.stroke();
@@ -3114,13 +3146,18 @@
 
     // Failed autofocus locks beyond the moving face; the square contracts when it comes close.
     if (state.camMode==='rear' && visibleHere && !flashLit) {
-      var box=28+Math.sin(t*7)*4+haunt.approach*37;
-      dstCtx.save();dstCtx.translate(W*.5+Math.sin(t*4)*8,H*.47);
-      dstCtx.strokeStyle='rgba(208,201,134,.56)';dstCtx.lineWidth=.75;
+      var focus=haunt.phase==='active'?haunt.focus||0:0;
+      var focusEase=focus*focus*(3-2*focus);
+      var box=(28+haunt.approach*37)*(1-.25*focusEase)+Math.sin(t*7)*4*(1-focus);
+      dstCtx.save();dstCtx.translate(W*.5+Math.sin(t*4)*8*(1-focusEase),H*.47);
+      dstCtx.strokeStyle=haunt.still>0?'#a1dfc0':'rgba(208,201,134,.56)';dstCtx.lineWidth=.75;
+      if(focus>0){
+        dstCtx.beginPath();dstCtx.arc(0,0,box*.85,-Math.PI*.5,Math.PI*(2*focus-.5));dstCtx.stroke();
+      }
       for(var corner=0;corner<4;corner++){
         dstCtx.beginPath();dstCtx.moveTo(-box+10,-box);dstCtx.lineTo(-box,-box);dstCtx.lineTo(-box,-box+10);dstCtx.stroke();dstCtx.rotate(Math.PI/2);
       }
-      dstCtx.fillStyle='#cfc68c';dstCtx.font='8px monospace';dstCtx.fillText('AF ?',-box,-box-4);dstCtx.restore();
+      dstCtx.fillStyle='#cfc68c';dstCtx.font='8px monospace';dstCtx.fillText(haunt.still>0?'AF LOCK':'AF ?',-box,-box-4);dstCtx.restore();
     }
 
     // Viewfinder corner brackets & CMOS metadata
@@ -3165,14 +3202,27 @@
       h.timer -= dt;
       if (h.timer <= 0) {
         h.phase = 'active';
-        h.approach = 0.08;
+        h.approach = .16; // Don't teleport backward after the warning frame.
         h.cueTimer = 2.6;
         AUDIO.triggerVacuumSilence(1.1);
         updateHauntUI();
         if (state.activeView === 'camera') updateCameraUI();
       }
     } else if (h.phase === 'active') {
-      h.approach += dt / (15.5-2*state.danger);
+      // Rear camera focus briefly checks her advance. Panning loses the lock.
+      const centered=state.activeView==='camera' && state.camMode==='rear' && state.camDir===h.dir;
+      h.focus=centered?Math.min(1,(h.focus||0)+dt*2.5):0;
+      if(h.focus>=1 && !h.pinned){
+        h.pinned=true;
+        h.still=1.35;
+        AUDIO.playKnock(DIR_PANS[h.dir],1,.2);
+        updateCameraUI();
+      }
+      if(!centered)h.still=0;
+      if(h.still>0){
+        h.still=Math.max(0,h.still-dt);
+        if(!h.still)updateCameraUI();
+      }else h.approach += dt / (15.5-2*state.danger);
       AUDIO.setTension(0.4 + Math.min(0.6, h.approach * 0.6));
       h.cueTimer -= dt;
       if (h.cueTimer <= 0) {
@@ -3200,6 +3250,7 @@
   function startHauntWarning() {
     var h = state.haunt;
     h.phase = 'warning';
+    h.pinned=false;h.focus=h.still=0;
     h.timer = window.Malam?.easy ? 6.2 : 4.2-.6*state.danger;
     h.dir = state.account.sent==='raka'||state.chapter?.memory>=3?(state.camDir+1)%3:Math.floor(Math.random()*3);
     h.ghostType = Math.random() < 0.6 ? 'kuntilanak' : 'pocong';

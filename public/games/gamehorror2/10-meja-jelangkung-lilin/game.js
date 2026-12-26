@@ -792,6 +792,8 @@
     state.entityTilt = 0;
     state.entityTiltTarget = 0;
     state.fingerTapAnim = 0;
+    state.intent=null;
+    state.reachPose=state.shoulderPose=state.answerPose=0;
     state.lookX = 0;
     state.dragStartX = null;
     state.dollX = 110;
@@ -1388,6 +1390,7 @@
   }
 
   function executeDraw(actor, target) {
+    state.intent=null;
     if (state.deck.length === 0) return;
 
     if(actor==='player'){
@@ -1600,7 +1603,8 @@
       }
 
       var idxMan = state.entityItems.indexOf('mantra');
-      if (idxMan !== -1 && !state.mantraActive && state.playerCandles >= 2 && (knownTop === 'kutukan' || pKutukan >= (approach==='nekat'?.57:.68))) {
+      if (idxMan !== -1 && !state.mantraActive && state.playerCandles >= 2 &&
+          (knownTop === 'kutukan' || (!knownTop && pKutukan >= (approach==='nekat'?.57:.68)))) {
         state.entityItems.splice(idxMan, 1);
         applyItemEffect('entity', 'mantra');
         updateUI();
@@ -1615,13 +1619,19 @@
     else {
       var noise = (!state.hardMode && state.round === 1) ? (Math.random() - 0.5) * 0.24 : (Math.random() - 0.5) * 0.08;
       var threshold=(state.nightmare?.5:state.guest.attack)+(approach==='nekat'?-.11:approach==='hati-hati'?.08:0);
+      // When the last candle is at stake, avoid drawing on herself. A bound
+      // opponent on the other hand gives her time to fish for a safe slip.
+      if(state.entityCandles===1)threshold-=.13;
+      else if(state.playerSkipped&&total>1)threshold+=.09;
       target = (pKutukan + noise >= threshold) ? 'player' : 'entity';
     }
 
     AUDIO.playWoodTap(0.15, true);
     state.fingerTapAnim = 1.0;
-    setSpeech(target === 'player' ? state.guest.threat : 'aku tarik sendiri yang ini...');
-    scheduleTask(0.50, function () { executeDraw('entity', target); });
+    state.intent={target:target,certain:!!knownTop};
+    setSpeech(target === 'player' ? state.guest.threat :
+      knownTop?'Yang ini tak akan melukai aku.':'Coba... biar aku dulu.');
+    scheduleTask(knownTop?.54:.8, function () { executeDraw('entity', target); });
   }
 
   /* ---------------- ROUND CLEAR, DREAD-BEAT JUMPSCARE & ENDINGS ---------------- */
@@ -2345,18 +2355,45 @@
     var scale = 0.78 + prox * 0.36;
     var dw = sp.width * scale * 1.12;
     var dh = sp.height * scale * 0.86;
-    var bobY = Math.sin(t * 1.6) * 1.6;
+    var still=window.NightOptions?.still||window.NightOptions?.gentle;
+    var bobY = still?0:Math.sin(t * 1.6) * 1.6;
     var claim=state.testimony;
-    var lean=claim?(claim.tell===0?-1:claim.tell===1?1:0):0;
+    var lean=state.answerPose||0;
+    cx+=lean*12;
     if(claim){
-      cx+=lean*12;
       bobY+=lean?3:10;
       dh+=state.dollSpellCharIdx%2?3:0;
     }
-    var hurtX = state.entityHurt > 0 ? Math.sin(t * 52) * state.entityHurt * 5 : 0;
+    var hurtX = still?0:Math.sin(state.entityHurt*8)*state.entityHurt*9;
+    // The waist stays seated while the active shoulder drops into the reach.
+    var pivot=state.shoulderPose||0;
+    var leading=Math.sign(pivot);
+    var inhale=still?0:Math.sin(t*1.6-.65);
+    var neckX=cx+pivot*5+hurtX*.38;
+    srcCtx.save();srcCtx.translate(neckX,128+prox*6+inhale);
+    srcCtx.rotate(pivot*.085+lean*.1);
+    for(var shoulder=-1;shoulder<=1;shoulder+=2){
+      srcCtx.save();srcCtx.scale(shoulder,1);
+      var drop=shoulder===leading?5*Math.abs(pivot):0;
+      var cloth=srcCtx.createLinearGradient(8,-9,43,16);
+      cloth.addColorStop(0,'#120c09');cloth.addColorStop(.54,kind==='old_woman'?'#654933':'#504336');
+      cloth.addColorStop(.82,'#241810');cloth.addColorStop(1,'#100906');
+      srcCtx.fillStyle=cloth;srcCtx.beginPath();srcCtx.moveTo(0,-18);
+      srcCtx.bezierCurveTo(15,-10,38,-22+drop,48,-7+drop);
+      srcCtx.lineTo(66,18+drop);srcCtx.lineTo(0,25);srcCtx.fill();
+      // Batik lozenges, visible on the raised lantern-facing ridge.
+      for(var stitch=0;stitch<7;stitch++){
+        var sx=28+stitch*4,sy=-10+drop+stitch*stitch*.54;
+        srcCtx.strokeStyle=stitch%2?'#896945':'#b0824a';srcCtx.lineWidth=.7;
+        srcCtx.beginPath();srcCtx.moveTo(sx,sy-2);srcCtx.lineTo(sx+2,sy);
+        srcCtx.lineTo(sx,sy+3);srcCtx.lineTo(sx-2,sy);srcCtx.closePath();srcCtx.stroke();
+      }
+      srcCtx.restore();
+    }
+    srcCtx.restore();
 
     srcCtx.save();
-    srcCtx.translate(cx + hurtX, 98 + prox * 12 + bobY);
+    srcCtx.translate(cx + hurtX+pivot*7, 98 + prox * 12 + bobY + Math.abs(pivot)*3);
     srcCtx.rotate(state.entityTilt + lean*.24 + (frameIdx === 1 ? 0.04 : 0));
     srcCtx.globalAlpha = clamp(0.68 + prox * 0.32, 0.65, 1.0);
     srcCtx.drawImage(sp, -dw * 0.5, -dh * 0.5, dw, dh);
@@ -2383,11 +2420,6 @@
       srcCtx.quadraticCurveTo(root*(1.40+.14*Math.cos(strand)),-dh*.07,root*1.17+Math.sin(t+strand)*5,dh*.38+strand*.44);srcCtx.stroke();
     }
 
-    // Subtle dark shroud shoulders blending into far table shadow
-    srcCtx.fillStyle = 'rgba(6, 4, 4, 0.85)';
-    srcCtx.beginPath();
-    srcCtx.ellipse(0, dh * 0.44, dw * 0.62, 22, 0, 0, Math.PI * 2);
-    srcCtx.fill();
     srcCtx.restore();
   }
 
@@ -2410,9 +2442,15 @@
     var lens = [6, 8, 10, 7];
 
     for (var h = 0; h < 2; h++) {
-      var hx = hands[h]+(h===1 ? -1:1)*state.entityLunge*14;
+      // The wrist with the red thread reaches for the player. A hesitant
+      // hand shakes before an uncertain draw, revealing intent, not the slip.
+      var poised=state.intent && h===(state.intent.target==='player'?0:1);
+      var tremor=poised&&!state.intent.certain&&!window.NightOptions?.still?Math.sin(t*29)*2:0;
+      var extension=Math.max(0,(h?1:-1)*(state.reachPose||0));
+      var hx = hands[h]+(h===1 ? -1:1)*(state.entityLunge*14+extension*8)+tremor;
       var reading=state.reading?.style;
       var lunge=state.entityLunge*9+(reading==='nekat'&&h===0?6:reading==='hati-hati'&&h===1?5:0);
+      lunge+=10*extension+tremor;
       srcCtx.save();
       srcCtx.translate(0,lunge);
       var bone = srcCtx.createLinearGradient(hx,0,hx+16,0);
@@ -2424,8 +2462,13 @@
       srcCtx.beginPath();srcCtx.moveTo(hx+7,baseY-6);srcCtx.lineTo(hx+(h? -3:17),baseY-1);
       srcCtx.lineTo(hx+(h?-4:18),baseY+5);srcCtx.stroke();
       if(h===0){
-        srcCtx.strokeStyle='#843627';srcCtx.lineWidth=1.6;
+        srcCtx.strokeStyle=poised?'#f16c40':'#843627';srcCtx.lineWidth=poised?2.5:1.6;
         srcCtx.beginPath();srcCtx.moveTo(hx+1,baseY-10);srcCtx.lineTo(hx+13,baseY-8);srcCtx.stroke();
+      }else{
+        srcCtx.strokeStyle=poised?'#ebe2c0':'#786757';srcCtx.lineWidth=poised?2.5:1.6;
+        srcCtx.beginPath();srcCtx.moveTo(hx+2,baseY-8);srcCtx.lineTo(hx+12,baseY-10);srcCtx.stroke();
+        srcCtx.fillStyle=poised?'#fff0b6':'#92774c';srcCtx.beginPath();
+        srcCtx.arc(hx+10,baseY-8,2.2,0,Math.PI*2);srcCtx.fill();
       }
       // Soft dark hand shadow curling from beyond the table lip
       srcCtx.fillStyle = 'rgba(5, 3, 3, 0.72)';
@@ -2437,6 +2480,7 @@
       for (var i = 0; i < 4; i++) {
         var fx = hx + i * 3.5;
         var lift = ((h === 0 && i === 2) || (h === 1 && i === 1)) ? -tapY : 0;
+        if(poised&&!window.NightOptions?.still)lift-=Math.max(0,Math.sin(t*5.5-i*.7))*2;
         var flen = lens[h === 0 ? i : (3 - i)];
         srcCtx.save();
         srcCtx.translate(fx+1,baseY+lift);
@@ -3013,6 +3057,15 @@
     dom.edgeDraft.classList.toggle('active', state.draftStrength > 0.22);
 
     // 6. Smooth decays
+    // A guest commits the shoulder before reaching. After the draw the
+    // wrist stays a moment longer, then slides back over the table lip.
+    var still=window.NightOptions?.still||window.NightOptions?.gentle;
+    var aim=state.intent?(state.intent.target==='player'?-1:1):0;
+    var tell=state.testimony?.tell;
+    var follow=still?1:1-Math.exp(-dt*16);
+    state.answerPose=lerp(state.answerPose||0,tell===0?-1:tell===1?1:0,follow);
+    state.shoulderPose=lerp(state.shoulderPose||0,aim*(state.intent?.certain?1:.55),follow);
+    state.reachPose=lerp(state.reachPose||0,aim,still?1:1-Math.exp(-dt*(aim?10:7)));
     state.entityTilt = lerp(state.entityTilt, state.entityTiltTarget, clamp(dt * 5, 0, 1));
     if (state.entityHurt > 0) state.entityHurt = Math.max(0, state.entityHurt - dt * 1.8);
     if (state.entityAngryGlow > 0) state.entityAngryGlow = Math.max(0, state.entityAngryGlow - dt * 0.55);

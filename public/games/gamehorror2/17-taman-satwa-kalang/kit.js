@@ -372,7 +372,7 @@ function kitTick(dt, dist) {
     );
   if (dogTimer > 0) logCreature("Black Dog", "Use UV before it bites.");
   let a = near(crates, 2.45);
-  if (a && !run.crates.includes(a.id) && !hidden)
+  if (a && !run.crates.includes(a.id) && !hidden && (campaignNight()!==-2 || facing(a)>.33))
     $("hint").textContent = (mobile ? "USE" : "[ E ]") + " TAKE SUPPLIES";
   const boss = bossActive();
   if (boss) {

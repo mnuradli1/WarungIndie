@@ -809,9 +809,14 @@
 
   function alertMonsterAt(tx, ty, chaseImmediately) {
     if (monster.stunnedFor>0) return;
+    monster.sweep=null;
     monster.targetX = tx;
     monster.targetY = ty;
-    monster.path = computePath(monster.x, monster.y, tx, ty);
+    // A moving target in an uninterrupted chase is repathed by pathTimer.
+    if (!chaseImmediately || monster.state !== 'CHASE') {
+      monster.path = computePath(monster.x, monster.y, tx, ty);
+      monster.pathTimer = .32;
+    }
     monster.waitTimer = 0;
     if (chaseImmediately) {
       if (monster.state !== 'CHASE') {
@@ -891,7 +896,8 @@
     monster.walkPhase+=dt*1.3;
     f.time-=dt;
     if(distance>=35&&f.time>0)return true;
-    var caught=hasLineOfSight(monster.x,monster.y,player.x,player.y)&&distance<203;
+    var caught=(!player.hiding||monster.sawPlayerHide)&&
+      hasLineOfSight(monster.x,monster.y,player.x,player.y)&&distance<203;
     stopFeign();
     if(caught){
       monster.sawPlayerHide=player.hiding;
@@ -1218,13 +1224,16 @@
     player.channelingFuse = null;
     player.fuseSparkTimer = 0;
     player.stepTimer = 0;
+    player.walkPhase=0;player.weight=0;
 
     monster.angle = Math.PI / 2;
+    monster.hipAngle=monster.angle;
     monster.state = 'PATROL';
     monster.waitTimer = hardMode ? 0.6 : 1.2;
     monster.lostSightTimer = 0;
     monster.stepTimer = 0.4;
     monster.walkPhase = 0;
+    monster.sweep=null;
     monster.sawPlayerHide = false;
     monster.alertCooldown = 0;
     monster.linkSenseBoost = 0;
@@ -1809,6 +1818,7 @@
     // 1. Player Movement (locked while Sight-Jacking, Hiding, or Repairing Fuse)
     var moveX = 0;
     var moveY = 0;
+    var footDistance=0;
     if (!isSightJackHeld && !player.hiding && !player.channelingFuse) {
       if (keys.ArrowUp || keys.KeyW) moveY -= 1;
       if (keys.ArrowDown || keys.KeyS) moveY += 1;
@@ -1825,13 +1835,16 @@
         var nx = moveX / mag;
         var ny = moveY / mag;
         var speed = 108 * clampedMag * (player.drag>0?.64:1);
+        var priorX=player.x,priorY=player.y;
         moveWithCollision(player, nx * speed * dt, ny * speed * dt);
+        footDistance=Math.hypot(player.x-priorX,player.y-priorY);
+        player.walkPhase=(player.walkPhase+footDistance*Math.PI/38.88)%(2*Math.PI);
 
         var targetAng = Math.atan2(ny, nx);
         player.angle = lerpAngle(player.angle, targetAng, dt * 11);
 
-        player.stepTimer -= dt * clampedMag;
-        if (player.stepTimer <= 0) {
+        player.stepTimer -= footDistance/108;
+        if (footDistance>.01 && player.stepTimer <= 0) {
           window.HospitalAudio.playPlayerStep();
           player.stepTimer = 0.36;
           if (clampedMag > (monster.profile===watchers[1]?.58:.85) && dist(player.x, player.y, monster.x, monster.y) < monster.profile.ear*(monster.nightmare?1.32:1) && monster.state === 'PATROL') {
@@ -1847,6 +1860,7 @@
       }
     }
 
+    player.weight+=((footDistance>.01?1:0)-player.weight)*Math.min(1,dt*15);
     // 2. Fuse Box Repair (2.0s normal, 2.6s Ekstrem)
     if (player.channelingFuse && isActionHeld && !isSightJackHeld) {
       var f = player.channelingFuse;
@@ -1952,6 +1966,8 @@
     // 5. Update Suster Ngesot AI
     updateMonsterAI(dt);
     if (mode !== 'playing') return;
+    // Her eyes still own the view cone. The soaked gown turns last.
+    monster.hipAngle=lerpAngle(monster.hipAngle??monster.angle,monster.angle,1-Math.exp(-dt*9));
 
     // A fading trail of dragged palms records her actual path.
     var trail = monster.trail;
@@ -2100,7 +2116,8 @@
     }
 
     var catchRadius = player.hiding ? (monster.sawPlayerHide ? 26 : 0) : 20;
-    if (catchRadius > 0 && dPlayer < catchRadius) {
+    if (graceTimer <= 0 && catchRadius > 0 && dPlayer < catchRadius &&
+        hasLineOfSight(monster.x,monster.y,player.x,player.y)) {
       var deathMsg = monster.sawPlayerHide
         ? 'tirai ranjang tersingkap perlahan. dia sudah melihatmu masuk sebelum sempat menahan napas.'
         : 'kedua tangannya mencengkeram pergelangan kakimu dan menyeretmu mundur ke kamar mayat.';
@@ -2109,7 +2126,7 @@
     }
 
     monster.pathTimer -= dt;
-    if (monster.state === 'CHASE' && canSeePlayer && monster.pathTimer <= 0) {
+    if (monster.state === 'CHASE' && canSeePlayer && (monster.pathTimer <= 0 || !monster.path.length)) {
       monster.path = computePath(monster.x, monster.y, player.x, player.y);
       monster.pathTimer = 0.32;
     }
@@ -2121,9 +2138,19 @@
 
     if (monster.waitTimer > 0) {
       monster.waitTimer -= dt;
-      monster.angle += monster.scanDir * dt * 1.15;
-      if (Math.random() < dt * 0.7) monster.scanDir *= -1;
+      if(monster.sweep){
+        // At the last sighting, inspect both doorways without tracking the
+        // player through walls. Lastri sweeps, the patient stops to listen.
+        var sw=monster.sweep;
+        sw.t+=dt;
+        var arc=monster.profile===watchers[0]?1.45:monster.profile===watchers[1]?.45:1.12;
+        monster.angle=sw.angle+sw.sign*arc*Math.sin(sw.t*2.45);
+      }else{
+        monster.angle += monster.scanDir * dt * 1.15;
+        if (Math.random() < dt * 0.7) monster.scanDir *= -1;
+      }
       if (monster.waitTimer <= 0) {
+        monster.sweep=null;
         if (monster.state === 'INVESTIGATE') monster.state = 'PATROL';
         pickNextPatrol();
       }
@@ -2137,7 +2164,9 @@
       if (monster.path.length > 0) {
         monster.path.shift();
       } else {
-        monster.waitTimer = monster.state === 'INVESTIGATE' ? 3.0 : (1.5 + Math.random() * 1.5);
+        if(monster.state==='CHASE')monster.state='INVESTIGATE';
+        monster.sweep=monster.state==='INVESTIGATE'?{angle:monster.angle,sign:monster.scanDir,t:0}:null;
+        monster.waitTimer = monster.sweep ? 2.56 : (1.5 + Math.random() * 1.5);
         monster.scanDir = Math.random() < 0.5 ? 1 : -1;
         return;
       }
@@ -2147,7 +2176,9 @@
 
     var moveAng = Math.atan2(nextPt.y - monster.y, nextPt.x - monster.x);
     monster.angle = lerpAngle(monster.angle, moveAng, dt * 6.5);
+    var oldX=monster.x,oldY=monster.y;
     moveWithCollision(monster, Math.cos(moveAng) * speed * dt, Math.sin(moveAng) * speed * dt);
+    var advance=Math.hypot(monster.x-oldX,monster.y-oldY);
 
     // Pathing stuck-recovery guard so Suster never stalls on a bed or doorframe
     monster.stuckTimer += dt;
@@ -2167,9 +2198,11 @@
     }
 
     // Suster Ngesot rhythmic wet palm-pull & cloth-drag crawl cadence
-    monster.walkPhase += dt * (monster.state === 'CHASE' ? 10.2 : 6.2);
-    monster.stepTimer -= dt;
-    if (monster.stepTimer <= 0) {
+    // Wall contact stops the dragging sound and freezes the load-bearing palm.
+    var stroke=advance/Math.max(1,speed);
+    monster.walkPhase += stroke*Math.PI/(monster.state==='CHASE'?.34:.64);
+    monster.stepTimer -= stroke;
+    if (advance>.01 && monster.stepTimer <= 0) {
       monster.stepTimer = monster.state === 'CHASE' ? 0.34 : 0.64;
       if (dPlayer < 360) {
         var pan = clamp((monster.x - player.x) / 180, -1, 1);
@@ -2548,21 +2581,38 @@
       sc.save();
       sc.rotate(monster.angle);
       // A dragging soaked uniform. Hips lag behind each alternating palm strike.
-      var cadence=monster.profile===watchers[0]?5:monster.profile===watchers[1]?8:6;
-      var stride=monster.stunnedFor?.15*Math.sin(now*24):Math.sin(now*(monster.state==='CHASE'?cadence*1.8:cadence));
-      if(monster.profile===watchers[0]){
-        // The matron sweeps the tiles with the slit beam of a failing penlight.
-        var cone=sc.createLinearGradient(8,0,72,0);
-        cone.addColorStop(0,'rgba(204,193,122,.48)');cone.addColorStop(1,'rgba(193,175,111,0)');
-        sc.fillStyle=cone;sc.beginPath();sc.moveTo(8,0);sc.lineTo(72,-21+stride*10);
-        sc.lineTo(72,21+stride*10);sc.fill();
+      var still=window.NightOptions?.still||window.NightOptions?.gentle;
+      var lag=still?0:clamp(normalizeAngle((monster.hipAngle??monster.angle)-monster.angle),-.76,.76);
+      var brace=monster.stunnedFor?Math.min(1,monster.stunnedFor/.59):0;
+      var stride=still?0:monster.stunnedFor?.15*Math.sin(now*24):
+        monster.sweep?.t ? Math.sin(monster.sweep.t*2.45)*.18 :
+        monster.waitTimer>0?0:Math.sin(monster.walkPhase);
+      if(monster.profile===watchers[0]||monster.sweep){
+        // Brighten when the sweep pauses. Tile intersections stop each ray.
+        var dwell=monster.sweep?Math.abs(Math.sin(monster.sweep.t*2.45)):0;
+        var coneLength=72+42*dwell;
+        var cone=sc.createLinearGradient(8,0,coneLength,0);
+        cone.addColorStop(0,'rgba(204,193,122,'+(.4+dwell*.31)+')');cone.addColorStop(1,'rgba(193,175,111,0)');
+        sc.fillStyle=cone;sc.beginPath();sc.moveTo(0,0);
+        for(var ray=-5;ray<=5;ray++){
+          var a=ray*(monster.sweep?.105:.061);
+          var len=Math.min(coneLength,castWallRay(monster.x,monster.y,monster.angle+a,coneLength).dist);
+          sc.lineTo(Math.cos(a)*len,Math.sin(a)*len);
+        }
+        sc.fill();
       }
+      sc.rotate(lag);
       sc.lineCap='round';
       sc.strokeStyle='#511613'; sc.lineWidth=4;
       sc.beginPath();sc.moveTo(-12,-2);sc.quadraticCurveTo(-26,stride*4,-36,-3);sc.stroke();
       for (var side=-1;side<=1;side+=2) {
-        var elbow=side*(16+stride*3);
-        var wrist=18+side*stride*7;
+        var elbow=side*(17+brace*5)+stride*3-lag*4;
+        var wrist=18+side*stride*7+side*lag*8-brace*10;
+        if(monster.sweep)wrist+=side*monster.sweep.sign*Math.sin(monster.sweep.t*2.45)*5;
+        if(side===1)var cuffX=wrist;
+        var palmLoad=monster.waitTimer>0||brace?1:Math.max(0,-side*Math.cos(monster.walkPhase));
+        sc.fillStyle='rgba(23,12,10,'+(.21+.52*palmLoad)+')';
+        sc.beginPath();sc.ellipse(wrist+4,side*13+3,9,4+2*palmLoad,0,0,6.29);sc.fill();
         sc.beginPath();sc.moveTo(-8,side*7);
         sc.lineTo(-3-side*stride*5,elbow);sc.lineTo(wrist,side*13);
         sc.strokeStyle='#292421';sc.lineWidth=6;sc.stroke();
@@ -2576,7 +2626,10 @@
         }
         // Bare heels twisted out beneath the hem.
         sc.strokeStyle='#968471';sc.lineWidth=3;
-        sc.beginPath();sc.moveTo(-21,side*3);sc.lineTo(-29,side*5+stride*3);sc.lineTo(-31,side*9+stride*3);sc.stroke();
+        var heel=-31-side*stride*5;
+        sc.beginPath();sc.moveTo(-21,side*3);sc.lineTo(heel+2,side*5+stride*3);sc.lineTo(heel,side*9+stride*3);sc.stroke();
+        sc.strokeStyle='#534237';sc.lineWidth=1;
+        for(var toe=0;toe<4;toe++)sc.strokeRect(heel-1.5+toe,side*10+stride*3,1,side*(toe*.45+1));
       }
       var cotton=sc.createLinearGradient(0,-11,0,11);
       cotton.addColorStop(0,'#444336'); cotton.addColorStop(.3,'#bab5a2');cotton.addColorStop(.7,'#878275');cotton.addColorStop(1,'#39352f');
@@ -2589,15 +2642,15 @@
       sc.fillStyle='rgba(82,10,13,.68)';
       sc.beginPath();sc.ellipse(-17,-3,6,3,.28,0,6.29);sc.fill();
       // Broken infusion tube still cuffed to the wrist.
-      sc.strokeStyle='#76654c';sc.lineWidth=.9;sc.beginPath();sc.moveTo(14+stride*7,14);
-      sc.bezierCurveTo(8,23,-21,10,-27,22);sc.stroke();
+      sc.strokeStyle='#76654c';sc.lineWidth=.9;sc.beginPath();sc.moveTo(cuffX-2,14);
+      sc.bezierCurveTo(cuffX-5,23,-21,10,-27,22-lag*10);sc.stroke();
       sc.restore();
 
       // Uncanny 2-frame anatomical Suster portrait (upright for horrifying instant recognition in beam!)
       if (susterFrames.length > 0) {
         var sp = susterFrames[monster.state === 'CHASE' ? (frameIdx === 0 ? 1 : 2) : frameIdx];
-        sc.translate(Math.cos(monster.angle)*4,Math.sin(monster.angle)*4);
-        sc.rotate(stride*.11+(monster.profile===watchers[1]?-.34:monster.profile===watchers[2]?.22:0));
+        sc.translate(Math.cos(monster.angle)*(5-brace*7),Math.sin(monster.angle)*(5-brace*7));
+        sc.rotate(stride*.11-lag*.3+brace*.49+(monster.profile===watchers[1]?-.34:monster.profile===watchers[2]?.22:0));
         sc.drawImage(sp, -15, -19, 30, 37);
       }
 
@@ -2614,12 +2667,24 @@
       sc.fill();
       sc.rotate(player.angle);
       // Stained cotton scrubs. A moving elbow keeps the torch ahead of the body.
-      var gait = player.moving ? Math.sin(now*11)*1.4 : Math.sin(now*2)*.35;
+      var walk=window.NightOptions?.still?0:(player.weight||0)*Math.cos(player.walkPhase||0);
+      var gait=walk*4.8;
+      sc.lineCap='round';
+      for(var leg=-1;leg<=1;leg+=2){
+        var heelX=-4+leg*walk*9,heelY=leg*4;
+        sc.beginPath();sc.moveTo(-1,leg*3);sc.lineTo(heelX,heelY);
+        sc.strokeStyle='#101e1d';sc.lineWidth=6;sc.stroke();
+        sc.strokeStyle='#547265';sc.lineWidth=3;sc.stroke();
+        sc.fillStyle='#1d211c';sc.beginPath();sc.ellipse(heelX+2,heelY+1.5,4.6,2.6,0,0,6.29);sc.fill();
+        sc.fillStyle='#acb8a0';sc.beginPath();sc.ellipse(heelX+2,heelY,4.1,2.2,0,0,6.29);sc.fill();
+        sc.fillStyle='#4c5c4c';sc.fillRect(heelX+1,heelY-2,1,4);
+      }
+      sc.rotate(.13*walk);
       sc.fillStyle='#1e322d';sc.fillRect(-7,-7,9,14);
       sc.fillStyle='#456c61';
       sc.beginPath();sc.ellipse(-2,0,5.5,9,0,0,Math.PI*2);sc.fill();
       sc.fillStyle='#25443a';sc.fillRect(-3,-7,2,14);
-      sc.fillStyle='#7d9986';sc.fillRect(-2,-8,6,3);sc.fillRect(-2,6,9,3);
+      sc.fillStyle='#7d9986';sc.fillRect(-2,-8,6+gait,3);sc.fillRect(-2,6,9,3);
       sc.fillStyle='#b99778';sc.fillRect(5,5,4,3);sc.fillRect(3+gait,-8,3,3);
       sc.fillStyle='#232827';sc.fillRect(6,4,6,4);
       sc.fillStyle='#ffefc0';sc.fillRect(11,4,2,4);

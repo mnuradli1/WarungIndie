@@ -1,4 +1,28 @@
-# Jakarta Bleeds · 11.1.0 test notes
+# Jakarta Bleeds · 11.2.0 test notes
+
+## Movement and gameplay review for 11.2.0
+
+**What made the movement feel stiff?** The fastest rescue pace drove the same short stride as a walk, reaching about seven steps a second. The infected could swing an arm forward with the leg on the same side. Camera movement and footstep sounds followed different clocks. During rescues the player also had little indication of how long they could leave a frightened civilian in danger.
+
+The new step solver accounts for hip rotation and lateral movement. At full pursuit speed Dini now takes about 4.2 steps per second. At walking speed she shortens her stride. Raka's movement uses one distance counter for camera, footsteps and weapons, and blends back to rest after stopping. The rescue warning shows time left until the emergency choice. Stay near a frightened civilian on the side away from the threat and sneak to draw them away. Clear close threats and defend the tent as before.
+
+### Controlled measurements
+
+Offline Chrome rendered 121 poses per character with one straight stride each on flat ground. Values are the maximum minus minimum world-space ankle position along the direction of travel during the central part of the first stance, rounded to the nearest millimetre.
+
+| Movement | 11.1 Full | 11.2 Full | 11.2 Lite |
+| --- | ---: | ---: | ---: |
+| Walker | 7 mm | 0 mm | 0 mm |
+| Runner | 7 mm | 0 mm | 0 mm |
+| Dini at 3.78 m/s | 23 mm | 0 mm | 0 mm |
+
+The test does not measure turning, stairs, the entire stance or device frame rates. The rig tests checked 45 meshes per edition, plus 140 samples during crouch transitions. The attack test sampled 73 poses each for three classes. Both offline builds passed the encounter checks, rescue direction and distance checks, player step timing and settling. Maps, shops, story branches and rescue completion were checked in five viewport sizes. Touch emulation was used for mobile.
+
+- [Watch the staged movement clip](docs/walk-v11.2.mp4) from the Full build. It uses a controlled camera and 144 offline WebGL frames at 24 fps, without audio. It is separate from both playable files.
+- Compare [walking before](docs/walk-11.1.jpg) with [walking after](docs/walk-11.2.jpg).
+- Compare [the original cast](docs/cast-11.1.jpg) with [the updated cast](docs/cast-11.2.jpg).
+
+**Remaining review items.** At very close range, hair clumps and some clothing edges still look angular. Check rapid turns near shop doorways, escalation from a quiet escort into combat and sustained performance on a physical midrange phone before claiming console-level parity.
 
 ## Encounter review for 11.1.0
 
@@ -77,6 +101,8 @@ The signal tests cover the three-tap response, both receiver assignments, replay
 With Chrome installed and `playwright-core` available to Node.js, build both files as described in [README](README.md) and run the tests from this folder.
 
 ```sh
+node tests/walk.cjs tests/full portable/Jakarta-Berdarah.html
+node tests/walk.cjs tests/lite portable/Jakarta-Berdarah-Ringan.html
 node tests/encounters.cjs tests/frames
 node tests/encounters.cjs tests/full portable/Jakarta-Berdarah.html
 node tests/encounters.cjs tests/lite portable/Jakarta-Berdarah-Ringan.html

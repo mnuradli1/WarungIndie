@@ -2,6 +2,14 @@
 
 **Play offline** · Open [Kalang.html](portable/Kalang.html) in a WebGL browser. Choose **Story**, a difficulty and **Start Story**. Take the last ticket at the gold sign four metres ahead. **Continue** restores the current slot.
 
+### Walk with Ratri
+
+After you take the ticket, follow Ratri west and turn with her toward the deer fence. If you fall behind, she turns and waits. Catch up to her or follow the gold objective to the fence yourself. Both routes let you ring the fire alarm.
+
+While walking, look at Ratri from a few steps away and press **E** or tap **Use** when **Wave to Ratri** appears. Watch her answer. You can read the memory again in your log. The greeting is optional.
+
+[Watch the silent movement preview](../tests/kalang-qa/motion/Kalang-motion.mp4) · [Test results](PLAYTEST.md)
+
 ## The keeper's ticket
 
 The punched ticket at top left shows the next action. Tap it for the park plan. Match the brass animal stamps on the map to the enamel gate signs. Gold marks the destination and mint marks the next turn. A red ticket warns of danger. Press **K** or tap the compass heading to inspect your wrist compass.

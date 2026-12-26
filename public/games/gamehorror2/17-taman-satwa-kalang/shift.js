@@ -173,7 +173,7 @@ function saveShift(force = false) {
   const token = [
     run.difficulty,run.trials?.length,run.imprint?.verdict,
     run.route?.chapter,
-    run.route?.step,
+    run.route?.step,run.route?.nod17,
     run.route?.wave,
     run.frontier?.done?.length,
     count(),

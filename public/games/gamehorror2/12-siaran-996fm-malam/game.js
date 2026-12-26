@@ -14,6 +14,7 @@
   'use strict';
 
   var STORAGE_KEY = 'siaran_996fm_v1';
+  var boothMotion=global.matchMedia('(prefers-reduced-motion: reduce)');
   var W = 240;
   var H = 360;
   var FREQ_MIN = 88.0;
@@ -1799,6 +1800,9 @@
       st.windowState = 'approach';
       st.windowSide = Math.random() < 0.5 ? 'left' : 'right';
       st.windowKind = preferredKind || kinds[Math.floor(Math.random() * kinds.length)];
+      st.windowSwitched=false;
+      st.windowLure=0;
+      st.windowSlide=0;
       st.windowTimer = this.hardMode ? 2.8 : 3.6;
       st.windowExposure = 0;
       st.windowHideProgress = 0;
@@ -2152,7 +2156,7 @@
       }
       if (st.hijackState === 'idle') {
         st.nextHijackTimer -= dt * (1 + progress * 0.45);
-        if (!st.relay && st.nextHijackTimer <= 0 && st.windowState !== 'knocking') {
+        if (!st.relay && st.nextHijackTimer <= 0 && st.windowState === 'idle') {
           st.hijackState = 'warning';
           st.hijackTimer = hard ? 2.2 : 2.7;
           st.hijackNoteTimer = 0.2;
@@ -2294,11 +2298,25 @@
       if (st.windowState === 'idle') {
         st.spotHeat = Math.max(0, st.spotHeat - dt * 1.5);
         st.nextWindowTimer -= dt * (1 + progress * 0.35);
-        if (!st.relay && st.nextWindowTimer <= 0 && st.hijackState !== 'active') {
+        if (!st.relay && st.nextWindowTimer <= 0 && st.hijackState === 'idle') {
           this._triggerWindowThreat();
         }
       } else if (st.windowState === 'approach') {
         st.windowTimer -= dt;
+        // The old woman ducks below a sweeping beam and resurfaces at
+        // the opposite pane. The white figure follows the light instead.
+        if(st.spotHeld && st.windowKind!=='shadow'){
+          st.windowLure+=dt;
+          if(st.windowKind==='kuntilanak')st.windowTimer-=.48*dt;
+          if(st.windowKind==='old_woman' && !st.windowSwitched && st.windowLure>.52 && st.windowTimer>.7){
+            st.windowSwitched=true;
+            st.windowSlide=.62;
+            st.windowSide=st.windowSide==='left'?'right':'left';
+            global.RadioAudio.playGlassScratch(st.windowSide);
+            this._setRadioLog('Dia merunduk. Kukunya sekarang di kaca sebelah.','log-warn');
+          }
+        }
+        st.windowSlide=Math.max(0,st.windowSlide-dt);
         // Holding SOROT KACA early during approach while shadow is still far pushes back distant shadows!
         if (st.spotHeld && st.windowKind === 'shadow' && st.windowTimer > 1.2) {
           st.spotHeat += dt;
@@ -2319,6 +2337,8 @@
         if (st.windowState === 'approach' && st.windowTimer <= 0) {
           st.windowState = 'knocking';
           st.windowKnockInterval = 1.85;
+          st.glassImpact = .32;
+          st.glassDrag = false;
           var sideX = st.windowSide === 'left' ? -1.1 : 1.1;
           global.RadioAudio.playWindowKnock(st.windowSide, 0.95);
           if (this.proAudio) this.proAudio.playSpatialKnock(sideX, 0, 0.5, 3, 0.85);
@@ -2331,12 +2351,17 @@
         }
       } else if (st.windowState === 'knocking') {
         st.windowKnockInterval -= dt;
+        st.glassImpact=Math.max(0,(st.glassImpact||0)-dt);
         if (st.lightOn || st.spotHeld) {
+          // Light catches her eye again, undoing a partial retreat.
+          st.windowHideProgress = Math.max(0,st.windowHideProgress-dt*1.5);
           st.windowExposure += dt * (st.spotHeld ? 1.65 : 1.0);
           st.sanity -= dt * (hard ? 10.2 : 8.0);
           if (st.windowKnockInterval <= 0) {
             var sx = st.windowSide === 'left' ? -1.1 : 1.1;
-            if (Math.random() < 0.5) {
+            st.glassImpact=.32;
+            st.glassDrag=Math.random()>=.5;
+            if (!st.glassDrag) {
               global.RadioAudio.playWindowKnock(st.windowSide, 1.0);
               if (this.proAudio) this.proAudio.playSpatialKnock(sx, 0, 0.5, 3, 0.9);
             } else {
@@ -2359,6 +2384,8 @@
           if (st.windowKnockInterval <= 0) {
             global.RadioAudio.playGlassScratch(st.windowSide);
             st.windowKnockInterval = 2.15;
+            st.glassImpact=.32;
+            st.glassDrag=true;
           }
           if (st.windowHideProgress >= st.windowHideRequired) {
             var side = st.windowSide;
@@ -2480,7 +2507,11 @@
       global.RadioAudio.updateRadioState({
         active: true,
         tuningError: distToTarget,
-        hijackLevel: st.hijackState === 'active' ? (isLocked ? 0.25 : 1.0) : (st.hijackState === 'warning' ? 0.35 : 0),
+        // Use the interference bus only. Do not disturb the actual tuning
+        // or station lock. The first knock cuts the rising hiss.
+        hijackLevel: st.hijackState === 'active' ? (isLocked ? 0.25 : 1.0) :
+          st.hijackState==='warning' ? .35 : st.windowState==='approach' ?
+            .69*Math.pow(clamp(1-st.windowTimer/(this.hardMode?2.8:3.6),0,1),2) : 0,
         forbiddenLevel: nearForbidden ? 0.9 : 0,
         lightOn: st.lightOn,
         spotOn: st.spotHeld,
@@ -2793,12 +2824,42 @@
           var side = st.windowSide === 'left' ? -1 : 1;
           var distance = clamp(1-st.windowTimer/(this.hardMode ? 2.8 : 3.6),0,1);
           var hiddenFor = isClose ? clamp(st.windowHideProgress/st.windowHideRequired,0,1) : 0;
-          var knock = isClose ? Math.max(0,1-Math.abs(st.windowKnockInterval-.08)*5) : 0;
+          // Follow the actual audio event. Pull back before impact, then
+          // rebound from the glass or drag the nails down in one stroke.
+          var stillPose=boothMotion.matches||global.NightOptions?.still;
+          var windup=isClose&&!stillPose?clamp(1-st.windowKnockInterval/.28,0,1):0;
+          var impact=isClose&&!stillPose?(st.glassImpact||0)/.32:0;
+          var knock=st.glassDrag?0:impact*impact;
+          var scrape=st.glassDrag?Math.sin(Math.PI*impact):0;
           var exposure = isClose ? Math.pow(st.windowExposure/st.windowMaxExposure,2) : 0;
-          var dw = isClose ? 98 + knock*6 + exposure*36 - hiddenFor*54 : 31 + 55*distance*distance;
+          var dw = isClose ? 98 + knock*6 - windup*5 + exposure*36 - hiddenFor*54 : 31 + 55*distance*distance;
           var dh = dw * 1.29;
-          var ex = 120 + side*(54 + 37*(1-distance)) - dw*.5 - px + 1.6*Math.sin(this.elapsedTime*3);
-          var ey = wy0+140-dh + Math.sin(this.elapsedTime*4)*1.5;
+          if(!isClose && distance>.24){
+            bctx.save();
+            bctx.fillStyle='rgba(188,213,208,.27)';
+            var phase=stillPose?0:Math.floor(this.elapsedTime*8);
+            for(var speck=0;speck<distance*distance*48;speck++){
+              bctx.fillRect(120+side*(8+(speck*43+phase*13)%73),wy0+12+(speck*19+phase*11)%106,1+speck%7,1);
+            }
+            bctx.restore();
+          }
+          var pace=distance*15.708;
+          var sway=stillPose?0:isClose?Math.sin(this.elapsedTime*2)*1.2:Math.sin(pace)*dw*.073;
+          var ex = 120 + side*(54 + 37*(1-distance)) - dw*.5 - px + sway;
+          var ey = wy0+140-dh + (stillPose?0:isClose?knock*3:-Math.sin(pace)*Math.sin(pace)*dw*.06);
+          if(st.windowSlide>0 && !isClose){
+            var cross=st.windowSlide/.62;
+            ex-=side*(54+37*(1-distance))*2*cross*cross*(3-2*cross);
+            ey+=Math.sin(Math.PI*cross)*dh*.84;
+            bctx.save();
+            bctx.strokeStyle='rgba(187,216,210,.48)';
+            for(var nail=0;nail<4;nail++){
+              bctx.beginPath();bctx.moveTo(120-side*74,wy0+101+nail*4);
+              bctx.quadraticCurveTo(120,wy0+147+nail*3,ex+dw*.5,ey+dh*.45+nail*4);
+              bctx.stroke();
+            }
+            bctx.restore();
+          }
 
           // Cold breath condensation fog blooming on acoustic glass when pressing!
           if (isClose) {
@@ -2811,7 +2872,29 @@
 
           bctx.save();
           bctx.globalAlpha = isClose ? (st.lightOn || st.spotHeld ? .96 : .68*(1-hiddenFor)) : (st.spotHeld ? .85 : .3+.35*distance);
-          var jitterX = isClose && st.lightOn ? (Math.random() - 0.5) * 2.5 : 0;
+          // The shoulder on the striking side rises before the knuckles hit.
+          bctx.save();bctx.translate(ex+dw*.5-sway*.7,ey+dh*.72);
+          bctx.scale(side*dw*.01,dw*.01);
+          var shrug=stillPose?0:isClose?windup*11+knock*5-scrape*7:Math.cos(pace)*6;
+          var slick=bctx.createLinearGradient(-55,0,55,0);
+          slick.addColorStop(0,'#536368');slick.addColorStop(.17,'#1b2426');
+          slick.addColorStop(.61,'#070d11');slick.addColorStop(1,'#414644');
+          bctx.fillStyle=slick;bctx.beginPath();bctx.moveTo(-14,-13);
+          bctx.bezierCurveTo(-11,18,-54,6+shrug,-59,52);bctx.lineTo(-69,114);
+          bctx.lineTo(67,114);bctx.lineTo(55,33-shrug);
+          bctx.bezierCurveTo(48,5-shrug,18,22,14,-13);bctx.fill();
+          for(var seam=-1;seam<=1;seam+=2){
+            bctx.beginPath();bctx.moveTo(seam*20,13);
+            bctx.lineTo(seam*38,17-shrug*seam);bctx.lineTo(seam*12,65);
+            bctx.strokeStyle='#5b615b';bctx.lineWidth=1.3;bctx.stroke();
+            for(var lock=0;lock<5;lock++){
+              bctx.beginPath();bctx.moveTo(seam*(23+lock*3),-32);
+              bctx.quadraticCurveTo(seam*46,12,seam*(29+lock*3)+sway,54+lock*7);
+              bctx.strokeStyle=lock===2?'#3a3d3e':'#090b0e';bctx.lineWidth=2;bctx.stroke();
+            }
+          }
+          bctx.restore();
+          var jitterX = !stillPose && isClose && st.lightOn ? (Math.random() - 0.5) * 2.5 : 0;
           // A mistuned carrier tears the face into horizontal bands. Locking
           // the receiver makes the features snap back into alignment.
           var drift = Math.abs(st.currentFreq - st.mainTargetFreq);
@@ -2829,7 +2912,11 @@
           if (isClose) {
             bctx.save();
             var toward = st.windowSide === 'left' ? -1 : 1;
-            var handY = 133 + Math.min(18,st.windowExposure*7) + hiddenFor*40;
+            var handY = 133 + Math.min(18,st.windowExposure*7) + hiddenFor*40 - windup*10 + scrape*22;
+            if(knock>0){
+              bctx.strokeStyle='rgba(197,220,226,'+(knock*.7)+')';
+              bctx.beginPath();bctx.ellipse(ex+dw*.5+toward*30,handY-7,23-knock*15,17-knock*10,0,0,6.29);bctx.stroke();
+            }
             bctx.globalAlpha = 1-hiddenFor*.8;
             bctx.translate(ex + dw*.5 + toward*30,handY);
             bctx.scale(toward,1);
@@ -2842,7 +2929,7 @@
             bctx.lineCap='round';
             for(var finger=0;finger<5;finger++){
               var root=(finger-2)*3.7;
-              var curl=knock*1.5+Math.max(0,Math.sin(this.elapsedTime*4+finger*.7));
+              var curl=knock*1.5+windup*1.2+(stillPose?0:Math.max(0,Math.sin(this.elapsedTime*4+finger*.7))*(1-scrape));
               var end=[-9,-24,-28,-26,-19][finger]+curl*4;
               var tipX=root*1.83+(finger===0?-4:0);
               bctx.strokeStyle='rgba(188,220,223,.19)';
@@ -3268,7 +3355,7 @@
         wh.hidden = false;
       } else if (st.windowState === 'knocking' && st.lightOn) {
         wh.textContent = 'Ketukan di ' + (st.windowSide === 'left' ? 'kiri' : 'kanan') + ' • matikan lampu! ' +
-          Math.ceil(st.windowMaxExposure-st.windowExposure) + ' dtk';
+          Math.ceil((st.windowMaxExposure-st.windowExposure)/(st.spotHeld?1.65:1)) + ' dtk';
         wh.className = 'booth-whisper danger';
         wh.hidden = false;
       } else if (st.windowState === 'knocking' && !st.lightOn) {
@@ -3281,7 +3368,9 @@
         wh.className = 'booth-whisper danger';
         wh.hidden = false;
       } else if (st.windowState === 'approach') {
-        wh.textContent = 'jangkrik di luar berhenti. sesuatu mendekati kaca.';
+        wh.textContent = st.windowKind==='shadow' && st.windowTimer>1.2 ?
+          'Bayangan jauh • tahan SOROT KACA atau padamkan lampu.' :
+          (st.windowKind==='old_woman'?'Kuku di kaca ':st.windowKind==='shadow'?'Bayangan di kaca ':'Rambut di kaca ')+(st.windowSide==='left'?'kiri':'kanan')+' • matikan kedua lampu.';
         wh.className = 'booth-whisper';
         wh.hidden = false;
       } else {

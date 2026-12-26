@@ -2104,7 +2104,16 @@
       t.stage = clamp(t.timer / t.duration, 0, 1);
 
       if (t.kind === 'wardrobe') {
-        state.wardrobeOpen = lerp(0.14, 0.94, t.stage);
+        // Eye contact startles the hand once. A second look no longer works.
+        if(!t.caughtLooking && t.stage>.2 && state.view==='room' && z==='wardrobe' && !state.eyesClosed){
+          t.caughtLooking=true;
+          t.flinch=.82;
+          AudioEng.playCreak(0);
+          showCaption('dia lihat aku. tangannya lepas… sekarang, flash!',2);
+        }
+        t.flinch=Math.max(0,(t.flinch||0)-dt);
+        if(t.flinch>0)t.timer=Math.max(0,t.timer-dt*.93);
+        state.wardrobeOpen = lerp(0.14, 0.94, t.stage)-.095*Math.sin(t.flinch*Math.PI/.82);
         if (!t.midAudioPlayed && t.stage > 0.45) {
           t.midAudioPlayed = true;
           AudioEng.playCreak(0);
@@ -2147,6 +2156,7 @@
       } else if (t.kind === 'window') {
         if (!t.midAudioPlayed && t.stage > 0.45) {
           t.midAudioPlayed = true;
+          t.scratchAt = state.realSec;
           AudioEng.playWindowScratch();
           AudioEng.playVocal('distant_sob', -1.0, 0.1, -0.5);
         }
@@ -2171,6 +2181,8 @@
         }
       }
 
+      // Resolve the bolt / eyelids before judging a last-frame catch.
+      t.stage = clamp(t.timer / t.duration, 0, 1);
       if (state.threat && t.stage >= 1.0) {
         if (t.kind === 'window') {
           beginDreadBeat('window', 'Sosok di balik tralis jendela berhasil menarik perhatianmu terlalu lama.',
@@ -2421,25 +2433,70 @@
         var gx = winX + 78 - gw * 0.5 + state.ghostJitterX * wt;
         var gy = winY + 154 - gh * (0.68 + wt * 0.25) + state.ghostJitterY * wt;
         sceneCtx.globalAlpha = clamp(0.45 + wt * 0.55 + lFlash * 0.35, 0, 1);
-        // The watcher cranes sideways and slides a hand down the wet pane.
+        // A shoulder takes the load first, then her jaw reaches the pane.
+        var stillWatcher=reduceRoll||window.NightOptions?.still;
+        var crawl=stillWatcher?0:Math.sin(wt*12.57);
+        // The first scrape leads the head by a fraction of a second.
+        var scrapeTime=state.realSec-(state.threat.scratchAt??Infinity);
+        var recoil=stillWatcher?0:smoothstep(.06,.19,scrapeTime)*(1-smoothstep(.19,.62,scrapeTime));
+        var leanX=(state.pan-.12)*wt*22+crawl*4-6*recoil;
+        gy+=recoil*4;
+        sceneCtx.save();
+        sceneCtx.translate(gx+gw*.5,gy+gh*.78);
+        sceneCtx.scale(gw/100,gh/125);
+        var coat=sceneCtx.createLinearGradient(-52,8,45,0);
+        coat.addColorStop(0,'#091013');coat.addColorStop(.31,'#655f53');
+        coat.addColorStop(.7,'#2a2623');coat.addColorStop(1,'#050609');
+        sceneCtx.fillStyle=coat;sceneCtx.beginPath();sceneCtx.moveTo(-16,-13);
+        sceneCtx.quadraticCurveTo(-21,3,-41,6+crawl*4);
+        sceneCtx.quadraticCurveTo(-55,11,-57,71);sceneCtx.lineTo(56,71);
+        sceneCtx.quadraticCurveTo(57,3-crawl*3,30,-2);sceneCtx.lineTo(12,-10);sceneCtx.fill();
+        for(var fold=-4;fold<=4;fold++){
+          sceneCtx.strokeStyle=fold%2?'#120e11ad':'#a290743d';sceneCtx.lineWidth=1.6;
+          sceneCtx.beginPath();sceneCtx.moveTo(fold*8,11+Math.abs(fold)*1.2);
+          sceneCtx.quadraticCurveTo(fold*7,27,fold*11+crawl*4,68);sceneCtx.stroke();
+        }
+        sceneCtx.restore();
+        gx+=leanX;
+        gy-=Math.abs(crawl)*2;
         sceneCtx.save();
         sceneCtx.translate(gx+gw*.5,gy+gh*.79);
-        sceneCtx.rotate(Math.sin(state.realSec*.9)*.05 + (state.pan-.12)*wt);
+        sceneCtx.rotate((stillWatcher?0:Math.sin(state.realSec*.9)*.05) + (state.pan-.12)*wt-.18*recoil);
         sceneCtx.drawImage(wSp,-gw*.5,-gh*.79,gw,gh);
+        for(var strand=0;strand<18;strand++){
+          var dir=strand%2?1:-1,offset=(.24+.08*Math.sin(strand*5))*gw*dir;
+          sceneCtx.lineWidth=strand%3?1:.6;sceneCtx.strokeStyle=strand%4?'#090708e0':'#5547398a';
+          sceneCtx.beginPath();sceneCtx.moveTo(offset,-gh*.49);
+          sceneCtx.quadraticCurveTo(offset*1.65,-gh*.27,offset*1.33-leanX*.8,17+strand*1.4);sceneCtx.stroke();
+        }
         sceneCtx.restore();
+        if(wt>.41){
+          var mist=sceneCtx.createRadialGradient(gx+gw*.49,gy+gh*.61,0,gx+gw*.49,gy+gh*.61,28);
+          mist.addColorStop(0,'#aecacb48');mist.addColorStop(1,'#ccdddc00');
+          sceneCtx.fillStyle=mist;sceneCtx.globalAlpha=clamp((wt-.41)*2,0,1)*(stillWatcher?.7:.7+.29*Math.sin(state.realSec*2));
+          sceneCtx.fillRect(gx+gw*.49-28,gy+gh*.61-28,56,56);
+        }
         if(wt>.12){
           var lean=smoothstep(.12,.75,wt);
           sceneCtx.save();
           sceneCtx.lineCap='round';
           for(var f=0;f<4;f++){
-            var px=winX+34+f*5,py=winY+112+lean*32+Math.cos(f*.9)*6;
+            var drag=stillWatcher?Number(scrapeTime>=0):smoothstep(0,.34,scrapeTime-f*.046);
+            var px=winX+34+f*5,py=winY+112+lean*18+Math.cos(f*.9)*6;
+            if(drag>0){
+              sceneCtx.globalAlpha=.78;
+              sceneCtx.strokeStyle='#c5e0df';sceneCtx.lineWidth=.8;
+              sceneCtx.beginPath();sceneCtx.moveTo(px,py);
+              sceneCtx.quadraticCurveTo(px+drag,py+drag*6,px-3*drag,py+14*drag);sceneCtx.stroke();
+              px-=3*drag;py+=14*drag;
+            }
             sceneCtx.globalAlpha=lean*.42;
             sceneCtx.strokeStyle='#739095';sceneCtx.lineWidth=2;
             sceneCtx.beginPath();sceneCtx.moveTo(px+3,py-lean*30);sceneCtx.lineTo(px,py);sceneCtx.stroke();
             sceneCtx.globalAlpha=lean*.84;
             sceneCtx.strokeStyle='#857e70';sceneCtx.lineWidth=3;
             sceneCtx.beginPath();sceneCtx.moveTo(px,py);
-            sceneCtx.quadraticCurveTo(px-1.5,py+9,winX+39+f*4,winY+141+lean*22);
+            sceneCtx.quadraticCurveTo(px-1.5-3*drag,py+9,winX+39+f*4,winY+141+lean*22);
             sceneCtx.stroke();
             sceneCtx.fillStyle='#352924';sceneCtx.fillRect(px-1,py-1,2,3);
           }
@@ -2558,7 +2615,12 @@
         sceneCtx.restore();
       }
 
-      var doorWidth = Math.max(8, Math.round(66 * Math.cos(open * 1.28)));
+      // A tiny catch in the hinge precedes the long swing. Input is live
+      // throughout, so a player who sees the seam can flash immediately.
+      var catchTime=state.threat?.kind==='wardrobe'?state.threat.timer:1;
+      var tug=catchTime<.41&&!reduceRoll&&!window.NightOptions?.still ?
+        Math.sin(Math.PI*clamp(catchTime/.41,0,1))*2 : 0;
+      var doorWidth = Math.max(8, Math.round(66 * Math.cos(open * 1.28)-tug));
       var perspectiveDrop = Math.round(open * 12);
       sceneCtx.fillStyle = '#3b2b1d';
       sceneCtx.beginPath();
@@ -2625,12 +2687,20 @@
       // Articulated shaded pale fingers gripping around the swinging wardrobe door edge
       if (state.threat && state.threat.kind === 'wardrobe' && open > 0.25) {
         var edgeX = wLeftX + doorWidth;
+        var recoil=Math.sin((state.threat.flinch||0)*Math.PI/.82);
         var grip = .5 + .5*Math.sin(state.realSec*3.5);
+        // Abrasions sit on the lacquer as each finger jerks back into the gap.
+        for(var scratch=0;scratch<4;scratch++){
+          sceneCtx.fillStyle='#271611';
+          sceneCtx.fillRect(edgeX-18+scratch,wTopY+86+scratch*4.5,11,.85);
+          sceneCtx.fillStyle='#8d6646';
+          sceneCtx.fillRect(edgeX-18+scratch,wTopY+85+scratch*4.5,6,.6);
+        }
         var fLens = [8+grip, 12+grip*3, 11+grip*2, 7+grip];
         var fTilt = [-1, 0, 1, 2];
         for (var fi = 0; fi < 4; fi++) {
           var fy = wTopY + 86 + fi * 4.5;
-          var fl = fLens[fi];
+          var fl = fLens[fi]*(1-recoil*(.94-fi*.055));
           sceneCtx.fillStyle = 'rgba(18, 16, 15, 0.72)';
           sceneCtx.lineCap='round';sceneCtx.lineWidth=3.8;
           sceneCtx.strokeStyle='#0d0e10';sceneCtx.beginPath();sceneCtx.moveTo(edgeX+5,fy+1);
@@ -2825,6 +2895,22 @@
       sceneCtx.translate(VW * 0.5 + state.ghostJitterX * 1.4, toY(18) + ct * 76 + state.ghostJitterY);
       sceneCtx.scale(1, -1);
       sceneCtx.globalAlpha = clamp(0.28 + ct * 0.72, 0, 1);
+      // Alternating joints test the ceiling. Closing both eyes loosens its grip.
+      var reach=1-state.threat.holdProgress/state.threat.holdNeeded;
+      sceneCtx.lineCap='round';
+      for(var arm=-1;arm<=1;arm+=2){
+        var step=Math.sin(state.realSec*3.6+arm*1.57)*reach;
+        var wx=arm*cw*(.54+.17*reach),wy=ch*(step*.17-.15);
+        sceneCtx.beginPath();sceneCtx.moveTo(arm*cw*.19,ch*.24);
+        sceneCtx.lineTo(arm*cw*.57,ch*.39);sceneCtx.lineTo(wx,wy);
+        sceneCtx.lineWidth=6;sceneCtx.strokeStyle='#161314';sceneCtx.stroke();
+        sceneCtx.lineWidth=2.8;sceneCtx.strokeStyle='#665748';sceneCtx.stroke();
+        for(var nail=0;nail<4;nail++){
+          sceneCtx.lineWidth=1.25;sceneCtx.strokeStyle='#a59375';sceneCtx.beginPath();
+          sceneCtx.moveTo(wx,wy);sceneCtx.lineTo(wx+arm*(nail-2)*3,wy-8);
+          sceneCtx.lineTo(wx+arm*(nail-2)*4-2,wy-10-reach*4);sceneCtx.stroke();
+        }
+      }
       sceneCtx.drawImage(cSp, -cw * 0.5, -ch * 0.5, cw, ch);
       sceneCtx.restore();
     }

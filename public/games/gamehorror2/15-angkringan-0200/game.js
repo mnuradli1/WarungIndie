@@ -580,8 +580,77 @@
     }
 
     pctx.putImageData(img, 0, 0);
+    // These landmarks live in face space and are cached with each guest.
+    // Preserve the borrowed guest's asymmetry when a returnee wears their face.
+    pctx.save();pctx.translate(pw*(.5-.0135*Math.sin(seed)),ph*.42);
+    pctx.scale(pw*.5,pw*.5);pctx.rotate(-.065*Math.sin(seed*7));
+    pctx.lineCap='round';
+    var older=['h_satpam','h_pasar','h_ronda','h_truk'].includes(cust.id);
+    for(var side=-1;side<=1;side+=2){
+      pctx.save();pctx.scale(side,1);
+      if(gear!=='helmet'&&gear!=='broken_helmet'){
+        pctx.lineWidth=.014;pctx.strokeStyle='rgba(42,19,12,.67)';
+        pctx.beginPath();pctx.moveTo(.056,-.10);
+        pctx.quadraticCurveTo(.15,-.16,.27,-.105);pctx.stroke();
+        pctx.strokeStyle='rgba(211,154,106,.47)';pctx.lineWidth=.009;
+        pctx.beginPath();pctx.moveTo(.09,-.061);
+        pctx.quadraticCurveTo(.17,-.029,.24,-.077);pctx.stroke();
+        pctx.fillStyle='#cdc6a6';pctx.fillRect(.16-side*.016,-.105,.016,.016);
+        if(older){
+          pctx.strokeStyle='#341d196e';pctx.lineWidth=.013;
+          pctx.beginPath();pctx.moveTo(.097,.11);pctx.quadraticCurveTo(.19,.18,.173,.284);pctx.stroke();
+          for(var crease=0;crease<3;crease++){
+            pctx.beginPath();pctx.moveTo(.25,-.086+crease*.016);
+            pctx.lineTo(.308,-.097+crease*.031);pctx.stroke();
+          }
+        }
+      }
+      if(gear==='peci'||gear==='towel'||gear==='cap'){
+        pctx.strokeStyle='rgba(26,17,15,.7)';pctx.lineWidth=.012;
+        for(var hair=0;hair<16;hair++){
+          var u=hair*.008;
+          pctx.beginPath();pctx.moveTo(u,.16+u*.21+Math.sin(hair*12)*.008);
+          pctx.lineTo(u+.028,.19+u*.38);pctx.stroke();
+        }
+      }
+      if(gear==='hoodie'||gear==='peci'){
+        pctx.strokeStyle=gear==='peci'?'#907658':'#231f20';pctx.lineWidth=.021;
+        pctx.beginPath();pctx.ellipse(.171,-.093,.133,.091,0,0,Math.PI*2);pctx.stroke();
+        pctx.fillStyle='rgba(180,211,187,.12)';pctx.fill();
+        pctx.strokeStyle='#d0ac83';pctx.lineWidth=.01;
+        pctx.beginPath();pctx.moveTo(.085,-.147);pctx.lineTo(.19,-.17);pctx.stroke();
+        pctx.fillStyle='#302320';pctx.fillRect(0,-.102,.045,.021);
+      }
+      pctx.restore();
+    }
+    pctx.fillStyle='rgba(229,157,119,.6)';pctx.fillRect(-.055,.255,.094,.012);
+    pctx.restore();
+    c.eyeX=pw*(.5-.0135*Math.sin(seed));c.eyeY=ph*.42-.0465*pw;
+    c.eyeTilt=-.065*Math.sin(seed*7);c.phase=seed%3;
+    c.visor=gear==='helmet'||gear==='broken_helmet';
     humanPortraitCache[key] = c;
     return c;
+  }
+
+  function drawLivingGuest(g,portrait,x,y,t){
+    var calm=lowMotion.matches||window.NightOptions?.still;
+    var breath=calm?0:Math.sin(t*2.3+portrait.phase);
+    g.save();g.translate(x+portrait.width*.5,y+portrait.height*.78);
+    g.rotate(breath*.014);
+    g.translate(-portrait.width*.5,-portrait.height*.78);
+    g.drawImage(portrait,0,0);
+    if(!calm && !portrait.visor){
+      var close=Math.max(0,1-Math.abs((t+portrait.phase)%(3.1+portrait.phase*.5)-.12)/.105);
+      if(close>0){
+        g.translate(portrait.eyeX,portrait.eyeY);g.rotate(portrait.eyeTilt);
+        g.scale(portrait.width*.5,portrait.width*.5);
+        for(var side=-1;side<=1;side+=2){
+          g.beginPath();g.ellipse(.164*side,0,.099,.048*close,0,0,Math.PI*2);
+          g.fillStyle='#583e30';g.fill();g.fillStyle='#201714';g.fillRect(.164*side-.09,.028*close,.18,.012);
+        }
+      }
+    }
+    g.restore();
   }
 
   // Optional sensors
@@ -945,6 +1014,7 @@
     state.tension = 0.14;
     state.dawnAmt = 0;
     state.lookX = 0;
+    state.dipStarted=-1;
     state.lookTargetX = 0;
     state.periphVis = 0;
     state.periphTimer = 9;
@@ -1059,6 +1129,7 @@
   function setCamMode(mode, silent) {
     if (state.camMode === mode) return;
     state.camMode = mode;
+    if(mode==='feet')state.dipStarted=state.time;
 
     btnCheckFeet.classList.toggle('active', mode === 'feet');
     btnCheckFeet.setAttribute('aria-pressed', mode === 'feet' ? 'true' : 'false');
@@ -1084,7 +1155,7 @@
       state.checkRun[mode]=window.Malam?.habit?.('periksa-'+mode)||0;
     }
     if (mode === 'feet') {
-      var uncannyFeet = c.isGhost && !c.hideFeetTell;
+      var uncannyFeet = c.isGhost && (!c.hideFeetTell || c.salted);
       elInspectNote.textContent = 'kolong: ' + c.feetNote;
       elInspectNote.className = 'inspect-note' + (uncannyFeet ? ' uncanny' : '');
       elInspectNote.hidden = false;
@@ -1098,7 +1169,7 @@
       state.inspectedFeet = true;
       updateHUD();
     } else if (mode === 'money') {
-      var uncannyMoney = c.isGhost && !c.hideMoneyTell;
+      var uncannyMoney = c.isGhost && (!c.hideMoneyTell || c.salted);
       elInspectNote.textContent = 'lepek: ' + c.moneyNote;
       elInspectNote.className = 'inspect-note' + (uncannyMoney ? ' uncanny' : '');
       elInspectNote.hidden = false;
@@ -1298,7 +1369,18 @@
 
     if (cust.isGhost) {
       state.saltUsedOnGhost += 1;
+      var actual=GHOST_POOL.find(g=>g.id===cust.id);
+      if(actual){
+        for(var field of ['feetType','feetNote','moneyType','moneyNote'])cust[field]=actual[field];
+        cust.hideFeetTell=cust.hideMoneyTell=false;
+        if(state.camMode!=='normal'){
+          elInspectNote.textContent=state.camMode==='feet'?'kolong: '+cust.feetNote:'lepek: '+cust.moneyNote;
+          elInspectNote.className='inspect-note uncanny';
+        }
+      }
       state.saltRevealTimer = 3.2;
+      state.moneyStareTime = 0;
+      if(state.camMode==='money')elCamBadge.textContent='GARAM • AMAN';
       state.patience = clamp(state.patience + 0.28, 0, 1);
       triggerShake(false);
 
@@ -2352,9 +2434,22 @@
             window.WarungAudio.playVocal(vKind, (Math.random() * 1.6) - 0.8, 0.1, 0.3, 0.65);
           }
         }
-        // Staring closely at ghost face slowly drains sanity after 2.6s
+        // A sustained look gets noticed. Looking under the bench breaks eye contact faster.
+        if(state.camMode!=='money'){
+          state.moneyStareTime=Math.max(0,state.moneyStareTime-dt*(state.camMode==='feet'?3:1.6));
+        }
         if (state.camMode === 'money') {
-          state.moneyStareTime += dt;
+          var before=state.moneyStareTime;
+          var safe=state.saltRevealTimer>0;
+          if(!safe)state.moneyStareTime=Math.min(4,before+dt*(state.nightmare?1.17:window.Malam?.easy?.78:1));
+          var gaze=state.moneyStareTime;
+          var warning=safe?'GARAM • AMAN':gaze>=2.6?'LEPAS SEKARANG':gaze>=1.45?'DIA MENATAP BALIK':'CEK BAYAR';
+          if(elCamBadge.textContent!==warning)elCamBadge.textContent=warning;
+          if(before<1.45 && gaze>=1.45){
+            if(window.WarungAudio)window.WarungAudio.playInspectSound('money',true);
+            elInspectNote.textContent='Matanya ikut bergerak. Lepas atau lihat kolong.';
+            elInspectNote.className='inspect-note uncanny';
+          }
           if (state.moneyStareTime > 2.6) {
             state.sanity = clamp(state.sanity - dt * 3.6, 0, 100);
             updateHUD();
@@ -2443,9 +2538,18 @@
     var emissiveBoxes = null;
 
     if (state.camMode === 'feet') {
-      drawFeetScene(sctx, t, camPan);
+      // Lean under the counter, settle past centre, then brace. Clues
+      // remain interactive from the first frame, including quick taps.
+      var dip=lowMotion.matches||window.NightOptions?.still?1:clamp((t-state.dipStarted)/.34,0,1);
+      var residual=(1-dip)*(1-dip);
+      var pitch=residual*Math.cos(dip*5.6);
+      sctx.fillStyle='#070605';sctx.fillRect(0,0,W,H);
+      sctx.save();sctx.translate(W*.5,H*.5+pitch*23);
+      sctx.rotate(-.034*residual);sctx.scale(1+.16*residual,1+.16*residual);
+      sctx.translate(-W*.5,-H*.5);
+      drawFeetScene(sctx, t, camPan);sctx.restore();
       beamCx = W * 0.5 + Math.sin(t * 2.0) * 6 - camPan * 0.6;
-      beamCy = 182;
+      beamCy = 182-60*pitch;
       beamRadius = 124;
       beamPower = 0.96;
       ambient = 0.09;
@@ -2887,9 +2991,19 @@
 
   function drawCustomerAtCounter(g, t, cust, light, camPan) {
     var cx = W * 0.52 - camPan * 0.55;
-    var slideX = (1 - state.enterProgress) * -78;
+    var quiet=lowMotion.matches||window.NightOptions?.still;
+    var walk=state.enterProgress,arriving=state.flow==='entering'&&!quiet;
+    var slideX = -78*(1-walk)*(1-walk*.45);
+    var leaving=state.flow==='leaving'&&!quiet;
+    var seat=arriving||leaving?clamp((walk-.68)/.32,0,1):1;
+    var leanIn=Math.sin(seat*Math.PI);
+    // An impatient guest pushes up from the stool before walking away.
+    if(leaving)slideX*=1-seat;
+    var step=(78+slideX)*Math.PI/19.5;
     var baseY = 194;
-    var breath = Math.sin(t * (cust.isGhost ? 1.1 : 2.3)) * 1.4;
+    var breath = quiet?0:Math.sin(t * (cust.isGhost ? 1.1 : 2.3)) * 1.4;
+    baseY-=(1-seat)*(14+Math.abs(Math.sin(step))*3);
+    baseY+=leanIn*4;
 
     // Supernatural customer true nature flickers through in 2-frame 6 FPS chiaroscuro!
     var trueFormAlpha = 0;
@@ -2908,6 +3022,17 @@
 
     g.save();
     g.translate(cx + slideX, baseY + breath);
+    if(arriving||leaving)g.rotate(Math.sin(step)*.046*(1-seat)+leanIn*(leaving?-.17:.095));
+    if(state.flow==='serving'){
+      if(cust.isGhost){
+        var peace=clamp(1-state.flowTimer/2,0,1);
+        g.globalAlpha*=1-peace*peace;
+        if(!quiet)g.translate(0,-peace*peace*19);
+      }else if(!quiet){
+        var nod=Math.sin(Math.PI*clamp((1.6-state.flowTimer)/.62,0,1));
+        g.translate(0,nod*5);g.rotate(-nod*.052);
+      }
+    }
     if (cust.isGhost) {
       var stut = Math.floor(t * 6) / 6;
       g.rotate(0.042 + Math.sin(stut * 3.1) * 0.022);
@@ -2929,13 +3054,14 @@
       g.closePath();
       g.fill();
 
-      var lean=lowMotion.matches?0:clamp((.55-state.patience)*3,0,1);
+      var lean=lowMotion.matches||window.NightOptions?.still?0:clamp(Math.max((.55-state.patience)*3,state.moneyStareTime*.34),0,1);
       var frame = lean>.87 && !cust.canCalm ? 2 : cust.salted ? 1 : 0;
       var pSp = HA.bakePortrait(cust.portraitKind || 'kuntilanak', frame, { w: 96, h: 124 });
       g.save();
-      g.globalAlpha = clamp(trueFormAlpha, 0, 1);
+      g.globalAlpha *= clamp(trueFormAlpha, 0, 1);
       var neckTilt = cust.salted ? -.21 : lean*.27+(lowMotion.matches?0:.04*Math.sin(t*2));
-      g.translate(lean*4,-36+lean*9);g.rotate(neckTilt);
+      var flinch=quiet?0:Math.sin(Math.PI*clamp((3.2-state.saltRevealTimer)/.48,0,1));
+      g.translate(lean*4+flinch*6,-36+lean*9-flinch*8);g.rotate(neckTilt-flinch*.18);
       g.scale(1+lean*.18,1+lean*.18);
       g.drawImage(pSp,-44,-78,88,112);
       if(cust.canCalm) {
@@ -2952,14 +3078,14 @@
     } else {
       // Per-pixel anatomical chiaroscuro human / disguised guest portrait!
       var hSp = bakeHumanPortrait(cust, false);
-      g.drawImage(hSp, -46, -108, 92, 118);
+      drawLivingGuest(g,hSp,-46,-108,t);
 
       // Subtle uncanny 6 FPS ghost overlay bleeding through disguise!
       if (cust.isGhost && HA && HA.bakePortrait) {
         var fSub = Math.floor(t * 6) % 2;
         var spSub = HA.bakePortrait(cust.portraitKind || 'kuntilanak', fSub, { w: 96, h: 124 });
         g.save();
-        g.globalAlpha = trueFormAlpha;
+        g.globalAlpha *= trueFormAlpha;
         g.drawImage(spSub, -42, -112, 84, 108);
         g.restore();
       }
@@ -3481,15 +3607,29 @@
 
     var cust = state.current;
     if (cust) {
-      if (cust.isGhost && (!cust.hideMoneyTell || cust.salted) && HA && HA.bakePortrait) {
+      if (cust.isGhost && (!cust.hideMoneyTell || cust.salted || state.moneyStareTime>=1.45) && HA && HA.bakePortrait) {
         // Close-up 2-frame 6 FPS anatomical chiaroscuro ghost portrait!
         var fr = state.moneyStareTime > 2.2 ? 2 : (Math.floor(t * 6) % 2);
         var pSp = HA.bakePortrait(cust.portraitKind || 'kuntilanak', fr, { w: 120, h: 150 });
-        g.drawImage(pSp, W * 0.5 - 58 - camPan * 0.35, 34, 116, 145);
+        // The guest first mirrors your head, then cuts across your line of sight.
+        var lock=clamp((state.moneyStareTime-.45)/2.15,0,1);
+        var reach=lock*lock*(3-2*lock);
+        var still=lowMotion.matches||window.NightOptions?.still;
+        var recoil=clamp((state.saltRevealTimer-2.55)/.65,0,1);
+        var turn=cust.portraitKind==='pocong'?0:cust.canCalm?-1:1;
+        g.save();
+        g.translate(120-camPan*.35+(still?0:camPan*reach*.82),158);
+        if(!still){
+          var scale=1+reach*(cust.canCalm?.19:.34)-recoil*.17;
+          g.scale(scale,scale);
+          g.rotate(turn*(reach*.115-recoil*.14));
+        }
+        g.drawImage(pSp,-58,-124,116,145);
+        g.restore();
       } else {
         // Tired human close-up per-pixel chiaroscuro portrait!
         var hCu = bakeHumanPortrait(cust, true);
-        g.drawImage(hCu, W * 0.5 - 58 - camPan * 0.35, 36, 116, 140);
+        drawLivingGuest(g,hCu,W*.5-58-camPan*.35,36,t);
       }
     }
 
@@ -3508,6 +3648,19 @@
 
     if (cust) {
       drawZoomedPayment(g, W * 0.5, slabY + 46, cust.moneyType, t);
+      // Fingers creep over the counter from opposite sides of the payment.
+      if(cust.isGhost && state.moneyStareTime>1.1 && !state.saltRevealTimer){
+        var bend=clamp((state.moneyStareTime-1.1)/1.65,0,1);
+        if(lowMotion.matches||window.NightOptions?.still)bend=.62;
+        for(var side=-1;side<=1;side+=2){
+          g.save();g.translate(120+side*(62-16*bend),slabY-4);g.scale(side,1);
+          g.rotate(.35*bend);
+          g.globalAlpha=clamp(bend*4,0,1);
+          g.beginPath();g.rect(-50,-9,100,55);g.clip();
+          HA?.grip?.(g,clamp(bend+(side===1?0:-.13),0,1),false);
+          g.restore();
+        }
+      }
     }
   }
 

@@ -683,16 +683,19 @@ function animateWeapon(g, t) {
     fire = g.kick,
     sl = Math.sin((g.slash * PI) / blades[g.edge].delay),
     load = isBlade(g.slot) ? 0 : g.reload ? Math.sin((PI * g.reload) / g.loadDuration) : 0;
+  const gaitWeight=opt.calm?0:(g.stepping||0)*(g.sneak?.51:1)*(1+.32*(g.running||0));
+  const swayStep=Math.sin(g.bob-.37)*gaitWeight;
+  const dipStep=Math.cos(g.bob*2-.94)*gaitWeight;
   let offset = Math.min(1, camera.aspect * 1.37);
   const narrow = Math.max(0, 1 - camera.aspect);
   gun.scale.setScalar(1 - 0.43 * narrow);
   gun.visible = !((g.slot === 4 || equippedMod("scope")) && aiming > 0.76);
   $("scope").hidden = gun.visible;
   gun.position.set(
-    (0.247 - aiming * 0.247) * offset + Math.sin(g.bob) * 0.012 * (1 - aiming),
+    (0.247 - aiming * 0.247) * offset + swayStep * .014 * (1 - aiming),
     -0.294 +
       aiming * (g.slot === 2 ? 0.123 : g.slot === 3 ? 0.102 : g.slot === 5 ? 0.112 : 0.077) -
-      Math.abs(Math.cos(g.bob)) * 0.015 * (1 - aiming) -
+      (.007 + dipStep*.009) * (1 - aiming) -
       load * 0.32 -
       sl * 0.42,
     -0.436 + fire * 0.066 - load * 0.064,
@@ -723,7 +726,7 @@ function animateWeapon(g, t) {
     const dir = i === 1 && g.reverse ? -1 : 1;
     let swing = 0,
       x = 0.364 + (i === 2 ? 0.044 - 0.103 * narrow : 0) - 0.12 * block;
-    let y = -0.281 + (i === 2 ? 0.092 * narrow : 0) + Math.sin(g.bob) * 0.012 + 0.14 * block,
+    let y = -0.281 + (i === 2 ? 0.092 * narrow : 0) + -dipStep * .011 + 0.14 * block,
       z = -0.65,
       pitch = -[0.54, 0.88, 0.51][i];
     if (i === 0) {
@@ -754,7 +757,7 @@ function animateWeapon(g, t) {
     knife.rotation.set(
       pitch + 0.38 * block + Math.sin(t * 1.5) * 0.026,
       -0.33 + 0.31 * cut,
-      0.25 + swing + 1.02 * block + Math.sin(g.bob) * 0.026,
+      0.25 + swing + 1.02 * block + swayStep * .033,
       "ZXY",
     );
   }
@@ -767,7 +770,8 @@ function animateWeapon(g, t) {
     held.position.x+=inertia*.049-run*.038;
     held.position.y+=.029*(g.tilt||0)*relax-run*.046;
     held.rotation.y+=run*.31-inertia*.083;
-    held.rotation.z-=run*.24+inertia*.087;
+    held.rotation.z-=run*.24+inertia*.087+swayStep*.026*relax;
+    held.position.z+=dipStep*.007*relax;
     held.rotation.x-=run*.094;
   }
   held.position.y += inspection * 0.117 + (opt.calm ? 0 : Math.sin(t * 2.13) * 0.004);

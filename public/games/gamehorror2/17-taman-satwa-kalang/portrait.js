@@ -1,6 +1,6 @@
 "use strict";
 // All portrait dimensions below are millimetres, measured from the eye line.
-// Only the eye and mouth vertex ranges change after the initial build.
+// Only the brow, eye and mouth vertex ranges change after the initial build.
 const portrait17 = (() => {
   const material = new T.MeshPhongMaterial({
     vertexColors: true,
@@ -16,6 +16,84 @@ const portrait17 = (() => {
   function tint(hex) {
     if (!palette.has(hex)) palette.set(hex, new T.Color(hex));
     return palette.get(hex);
+  }
+  // Shared, linear-colour skin washes. Keep non-skin vertices on the white border.
+  const faces = new Map();
+  function skinMaterial(type) {
+    if (faces.has(type)) return faces.get(type);
+    const copy = material.clone();
+    copy.map = texture(256, 256, (c) => {
+      let salt = 193;
+      const next = () => (salt = Math.imul(salt, 16807) >>> 0) / 4294967296;
+      c.fillStyle = "#fff";
+      c.fillRect(0, 0, 256, 256);
+      c.translate(128, 128);
+      c.scale(1.39, -1);
+      function stain(x, y, w, h, tint) {
+        c.save();
+        c.translate(x, y);
+        c.scale(w, h);
+        const d = c.createRadialGradient(0, 0, 0.07, 0, 0, 1);
+        d.addColorStop(0, tint);
+        d.addColorStop(1, "rgba(139,57,40,0)");
+        c.fillStyle = d;
+        c.fillRect(-1, -1, 2, 2);
+        c.restore();
+      }
+      for (const s of [-1, 1]) {
+        stain(31 * s, -8, 22, 7, "#58283046");
+        stain(44 * s, -20, 22, 14, "#b32a2540");
+        stain(12 * s, -38, 6, 6, "#6d292245");
+        stain(6 * s, -50, 2, 8, "#822a202f");
+        stain(31 * s, 15, 22, 6, "#5d281839");
+        stain(23 * s, -63, 4, 5, "#6d29194a");
+        if (type !== "child") {
+          c.strokeStyle = "#54201526";
+          c.lineWidth = 0.65;
+          c.beginPath();
+          c.moveTo(s * 14, -41);
+          c.bezierCurveTo(s * 21, -44, s * 26, -56, s * 26, -64);
+          c.stroke();
+          c.beginPath();
+          c.moveTo(s * 18, -6);
+          c.quadraticCurveTo(s * 28, -13, s * 42, -9);
+          c.stroke();
+        }
+      }
+      stain(0, -74, 17, 6, "#68342661");
+      stain(0, -36, 13, 8, "#b22d2633");
+      c.fillStyle = "#66331f18";
+      for (let i = 0; i < 3200; i++)
+        c.fillRect(128 * next() - 64, 154 * next() - 100, 0.54, 0.78);
+      for (let i = 0; i < 82; i++) {
+        const x = (next() - 0.5) * 111;
+        stain(
+          x,
+          -12 - 20 * next(),
+          0.4 + 0.98 * next(),
+          0.6 + next(),
+          "#81361866",
+        );
+      }
+      if (type === "ratri") stain(44, -35, 1.55, 1.75, "#431a18e0");
+      if (type === "stubble") {
+        stain(0, -94, 64, 36, "#252330a8");
+        stain(0, -53, 23, 7, "#32232a99");
+        c.fillStyle = "#281b2359";
+        for (let j = 0; j < 2600; j++) {
+          const x = 124 * next() - 62,
+            y = 38 + 70 * next();
+          if (
+            y > 81 - 35 * (x / 60) ** 2 ||
+            (y > 47 + abs(x) * 0.22 && y < 54 + abs(x) * 0.19 && abs(x) < 22)
+          )
+            c.fillRect(x, -y, 0.51, 0.92);
+        }
+      }
+    });
+    copy.map.colorSpace = T.NoColorSpace;
+    faces.set(type, copy);
+    return copy;
   }
   // Horizontal skull sections: height, temple width, front and back extents.
   const skull = [
@@ -58,14 +136,15 @@ const portrait17 = (() => {
       haunted = !npc,
       hero = woman || style === "stare",
       longHair = woman || style === "friend" || style === 6,
-      lean = haunted ? 1 : man ? 0.35 : 0,
+      lean = haunted ? 1 : man ? 0.24 : 0,
       fine = hero || (haunted && !compactGPU),
       low = compactGPU || config.grade === 0;
     const pos = [],
       rgb = [],
       idx = [],
       distant = [],
-      range = [];
+      range = [],
+      brows = [];
     let salt = 17 + seed * 37;
     const rnd = () => {
       salt = (Math.imul(salt, 1664525) + 1013904223) >>> 0;
@@ -147,12 +226,15 @@ const portrait17 = (() => {
       return z * (0.13 + 0.87 * pow(c, 0.81)) + relief(x, y) * c;
     }
     const hair = man ? 0x211917 : 0x251817;
-    const levels = fine ? (low ? 38 : 51) : haunted ? 32 : 23;
-    const slices = fine ? (low ? 36 : 46) : haunted ? 30 : 22;
+    const levels = fine ? (low ? 40 : 58) : haunted ? 32 : low ? 26 : 38;
+    const slices = fine ? (low ? 36 : 50) : haunted ? 30 : low ? 24 : 32;
     const rows = Array.from({ length: levels + 1 }, (_, i) => {
       const v = i / levels,
         y = -110 + (v < 0.75 ? v * 180 : 135 + (v - 0.75) * 388);
-      return [y, section(y)];
+      const row = section(y);
+      if (man) row[0] *= 1 + (0.074 + 0.029 * cos(seed)) * g(y + 75, 29);
+      if (kid) row[0] *= 1 + 0.083 * g(y + 58, 34);
+      return [y, row];
     });
     // Put the vertices where the nose, eyelids and lips change curvature fastest.
     patch(slices, levels, (u, v, j) => {
@@ -210,6 +292,11 @@ const portrait17 = (() => {
         3,
         0.25 * side,
       );
+      if (woman) {
+        oval(0xc2945e, side * 77, -32, 9, 3.1, 3.4, 4);
+        oval(0xffe29b, side * 77, -31, 12, 0.94, 0.9, 1.5);
+      }
+      const startBrow = pos.length;
       // Brow arch and a shorter soft shadow under it.
       patch(
         12,
@@ -232,6 +319,11 @@ const portrait17 = (() => {
         },
         side < 0,
       );
+      if (npc)
+        brows.push({
+          start: startBrow,
+          rest: new Float32Array(pos.slice(startBrow)),
+        });
       if (haunted) {
         // Dry tracks branch from each socket and conform to the cheek surface.
         for (let j = 0; j < (style === 5 ? 2 : 5); j++) {
@@ -265,7 +357,7 @@ const portrait17 = (() => {
     }
     if (npc || longHair) {
       // Hairline wraps over the ears into the occiput. Fluted locks follow the part.
-      const strands = longHair ? (low ? 32 : 46) : 16,
+      const strands = longHair ? (low ? 32 : 46) : 26,
         part = woman ? 20 : 4;
       patch(strands, 10, (u, v) => {
         const a = (u - 0.5) * tau,
@@ -291,7 +383,9 @@ const portrait17 = (() => {
             a = (0.83 + f * 2.44) * s,
             x = sin(a),
             z = cos(a),
-            end = -(woman ? 167 : style === "friend" ? 98 : 265) - 42 * rnd(),
+            end =
+              -(woman ? 131 : style === "friend" ? 98 : 265) -
+              (woman ? 77 : 42) * rnd(),
             w = 0.077 + rnd() * 0.121,
             k = 0.58 + rnd() * 0.56,
             front = clamp(z * 2),
@@ -301,12 +395,13 @@ const portrait17 = (() => {
               arc = min(1, t),
               b = arc * 1.41,
               down = max(0, t - 1),
-              flick = 7 * sin(t * 4 + wave) * down,
+              flick =
+                (7 * sin(t * 4 + wave) + 6 * sin(down * 8 + wave * 0.3)) * down,
               r = (1 - abs(2 * u - 1) ** 2) * 6 - 2,
-              dir = a + (u - 0.5) * w * 2.1 * (1 - down ** 3);
+              dir = a + (u - 0.5) * w * 2.1 * (1 - down ** 2);
             return [
               part * (1 - arc) ** 2 +
-                (91 + r + down * 15 - 7 * sin(down * 5)) * sin(dir) * sin(b) +
+                (91 + r + down * 7 - 6 * sin(down * 6)) * sin(dir) * sin(b) +
                 flick,
               14 + 122 * cos(b) + (end - 33 + 10 * (u - 0.5)) * down,
               -11 +
@@ -351,8 +446,25 @@ const portrait17 = (() => {
           );
         }
       }
-      if (man && seed > 0) {
+      if (man) {
         const dir = seed < 0 ? 1 : -1;
+        for (const side of [-1, 1]) {
+          patch(
+            4,
+            8,
+            (u, v) => {
+              const x = side * (69 + 6 * u - 3 * v);
+              return [
+                x,
+                55 - 68 * v + 4 * Math.sin(u * 4),
+                22 + u * 24 - 14 * v,
+                hair,
+                0.73 + 0.19 * sin(13 * u),
+              ];
+            },
+            side > 0,
+          );
+        }
         for (let j = 0; j < 9; j++) {
           patch(
             3,
@@ -361,13 +473,38 @@ const portrait17 = (() => {
               const a = (v - 0.41) * 1.93;
               return [
                 dir * 85 * sin(a),
-                49 + 13 * cos(3 * a) + j * 3 + u * 5 + sin(a * 2) * 9,
-                102 * cos(a) - j * 1.5 + 1.9 * sin(pi * u),
+                49 +
+                  12 * cos(3 * a) +
+                  j * 3 +
+                  u * 5 +
+                  sin(a * 2) * 9 +
+                  6 * sin(seed),
+                105 * cos(a) - j * 1.63 + 1.9 * sin(pi * u),
                 j % 2 ? hair : 0x312121,
               ];
             },
             dir < 0,
           );
+        }
+      }
+      if (man) {
+        // Short irregular tufts swept away from the forehead.
+        for (let k = 0; k < (low ? 10 : 20); k++) {
+          const n = k / (low ? 9 : 19),
+            s = seed < 0 ? 1 : -1,
+            tip = rnd() * 15;
+          patch(3, 8, (u, v) => {
+            const a =
+              (n - 0.5) * 2.11 + 0.22 * s * v + (0.5 - u) * 0.22 * (1 - v * v);
+            const b = 0.31 + 0.86 * v + 0.19 * n + 0.054 * sin(k * 7);
+            return [
+              (90 + tip * 0.42) * sin(a) * cos(b),
+              10 + (126 + tip * 0.28) * sin(b),
+              -3 + (120 + 2.4 * sin(pi * u)) * cos(a) * cos(b),
+              k % 3 ? hair : 0x33231e,
+              0.64 + 0.5 * sin(pi * u),
+            ];
+          });
         }
       }
       if (kid) {
@@ -400,6 +537,30 @@ const portrait17 = (() => {
         );
       }
     }
+    if (woman || style === "friend") {
+      for (const side of [-1, 1])
+        for (let k = 0; k < 7; k++) {
+          const drift = rnd() * 6,
+            fall = 91 + rnd() * 103;
+          patch(
+            2,
+            13,
+            (u, v) => {
+              const w = (u - 0.5) * (1 - v) ** 0.65;
+              const a = v * 1.48;
+              return [
+                18 * cos(a) +
+                  side * (81 + drift + 3 * w - 7 * sin(v * 12)) * sin(a),
+                62 + k * 1.9 - 24 * sin(a * 2) - fall * v ** 2.7,
+                103 + 6 * sin(3 * v) - 41 * v ** 2 + 1.4 * sin(pi * u) + drift,
+                hair,
+                0.89 + 0.65 * sin(pi * u),
+              ];
+            },
+            side < 0,
+          );
+        }
+    }
     const from = pos.length;
     // Store the displacement for a blink or jaw opening on each moving vertex.
     function motion(blink = 0, speak = 0, eye = 0) {
@@ -407,8 +568,8 @@ const portrait17 = (() => {
     }
     for (const s of [-1, 1]) {
       const eyeX = 31 * s,
-        wide = haunted ? 17 : 14.6,
-        h = haunted ? 9.4 : kid ? 5.44 : 4.44;
+        wide = haunted ? 17 : man ? 14 : 14.2,
+        h = haunted ? 9.4 : kid ? 5.34 : man ? 3.56 : 4.09;
       const arc = (x) => 1 - (x / wide) ** 2,
         mid = (x) => 0.073 * x * s + 0.3 * s;
       const base = (x, y) =>
@@ -417,7 +578,7 @@ const portrait17 = (() => {
         motion(t, 0, gaze);
         return [eyeX + x, mid(x) + y, base(x, y) + (gaze ? 1 : 0), c, k];
       };
-      const n = fine ? 18 : 12;
+      const n = fine ? 20 : 12;
       patch(n, 5, (u, v) => {
         const x = (2 * u - 1) * wide,
           b = arc(x) * h,
@@ -443,7 +604,7 @@ const portrait17 = (() => {
           y,
           j < 2 || j === 5 ? 0x100b0b : iris,
           -y - 0.33 * b,
-          0.66 + 0.3 * v + 0.15 * sin(41 * u),
+          0.64 + 0.32 * v + 0.19 * sin(41 * u) - 0.11 * cos(a),
           1,
         );
       });
@@ -490,6 +651,22 @@ const portrait17 = (() => {
           },
           up < 0,
         );
+        if (npc && up === 1)
+          for (let k = 0; k < (fine ? 12 : 7); k++) {
+            const x = wide * s * (0.93 - (1.56 * k) / (fine ? 12 : 7));
+            const bound = 1.19 * arc(x) * h;
+            patch(1, 2, (u, v) => {
+              const y = bound + (woman ? 2.33 : 1.42) * v;
+              motion(-1.52 * arc(x) * h);
+              return [
+                eyeX + x + s * (v * 1.63 + u * (1 - v) * 0.86),
+                mid(x) + y,
+                base(x, bound) + 1.7 + v * 1.8,
+                hair,
+                0.68,
+              ];
+            });
+          }
         if (up > 0)
           patch(n, 1, (u, v) => {
             const x = (2 * u - 1) * wide,
@@ -537,7 +714,13 @@ const portrait17 = (() => {
             x,
             y,
             z,
-            up === 0 ? 0x220d13 : j === 4 ? skin : lip,
+            up === 0
+              ? npc && j === 1 && abs(q) < 0.59
+                ? 0xa48473
+                : 0x220d13
+              : j === 4
+                ? skin
+                : lip,
             up === 1 ? 0.73 : 1,
           ];
         },
@@ -572,7 +755,29 @@ const portrait17 = (() => {
     geo.setAttribute("position", position);
     geo.setAttribute("color", new T.Float32BufferAttribute(rgb, 3));
     geo.computeVertexNormals();
-    const mesh = piece(parent, material, geo);
+    if (npc) {
+      const uv = new Float32Array(position.count * 2);
+      for (let i = 0; i < (slices + 1) * (levels + 1); i++) {
+        uv[i * 2] = 0.5 + (pos[3 * i] * 1.39) / 256;
+        uv[i * 2 + 1] = 0.5 + pos[3 * i + 1] / 256;
+      }
+      geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+    }
+    const mesh = piece(
+      parent,
+      npc
+        ? skinMaterial(
+            kid
+              ? "child"
+              : woman
+                ? "ratri"
+                : man && seed < 200
+                  ? "stubble"
+                  : "adult",
+          )
+        : material,
+      geo,
+    );
     mesh.name = "portrait";
     mesh.scale.setScalar(0.001);
     mesh.castShadow = false;
@@ -587,11 +792,11 @@ const portrait17 = (() => {
     const original = position.array.slice(from),
       weights = new Float32Array(range);
     let last = -1;
-    function express(blink, open, gaze) {
+    function express(blink, open, gaze, tension = 0) {
       const b = Math.round(blink * 20),
         m = Math.round(open * 20),
         e = Math.round(gaze * 8),
-        code = b * 10000 + m * 100 + e;
+        code = b * 1000000 + m * 1000 + e * 32 + Math.round(tension * 14);
       if (last === code) return;
       last = code;
       const a = position.array;
@@ -605,6 +810,15 @@ const portrait17 = (() => {
           a[from + i + 2] = original[i + 2] - blink * blink * 3;
       }
       position.clearUpdateRanges();
+      for (const { start, rest } of brows) {
+        const amount = 2.9 * tension - 1.6 * blink;
+        for (let j = 0; j < rest.length; j += 3) {
+          const lift = amount * (1.18 - abs(rest[j]) / 49);
+          a[start + j + 1] = rest[j + 1] + lift;
+          a[start + j + 2] = rest[j + 2] + lift * 0.13;
+        }
+        position.addUpdateRange(start, rest.length);
+      }
       position.addUpdateRange(from, weights.length);
       position.needsUpdate = true;
     }

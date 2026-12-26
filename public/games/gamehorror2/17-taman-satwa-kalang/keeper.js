@@ -20,13 +20,17 @@ for (const side of [-1, 1]) {
   );
   mass(leg, coat17, 0.061 * side, -0.196, 0.035, 0.085, 0.13, 0.111);
   mass(leg, hem17, 0.092 * side, -0.143, 0.02, 0.055, 0.025, 0.093);
-  mass(leg, coat17, 0, -0.55, -0.026, 0.087, 0.258, 0.098);
-  mass(leg, leather, 0, -0.43, -0.113, 0.09, 0.124, 0.052);
-  mass(leg, leather, 0, -0.72, -0.034, 0.094, 0.147, 0.108);
-  mass(leg, blackSteel, 0, -0.816, -0.174, 0.1, 0.087, 0.205);
+  const knee = groupIn(leg, 0, -0.43, -0.03),
+    shin = groupIn(knee, 0, 0.43, 0.03);
+  mass(shin, coat17, 0, -0.55, -0.026, 0.087, 0.258, 0.098);
+  mass(shin, leather, 0, -0.43, -0.113, 0.09, 0.124, 0.052);
+  const ankle = groupIn(shin, 0, -0.776, -0.046),
+    foot = groupIn(ankle, 0, 0.776, 0.046);
+  mass(foot, leather, 0, -0.72, -0.034, 0.094, 0.147, 0.108);
+  mass(foot, blackSteel, 0, -0.816, -0.174, 0.1, 0.087, 0.205);
   for (let i = 0; i < 4; i++)
     mass(
-      leg,
+      foot,
       hem17,
       0,
       -0.733 - i * 0.006,
@@ -35,8 +39,26 @@ for (const side of [-1, 1]) {
       0.008,
       0.008,
     );
+  for (const k of [-1, 1]) {
+    sinew(
+      foot,
+      hem17,
+      [
+        [k * 0.066, -0.763, -0.115],
+        [k * 0.07, -0.779, -0.24],
+        [k * 0.04, -0.793, -0.329],
+      ],
+      [0.006, 0.005, 0.003],
+      6,
+      4,
+    );
+    mass(shin, hem17, k * 0.071, -0.46, -0.111, 0.011, 0.017, 0.008);
+  }
+  mass(foot, leather, 0, -0.855, -0.168, 0.105, 0.041, 0.211);
   compact(leg);
-  boots17.push(leg);
+  compact(shin);
+  compact(foot);
+  boots17.push({ leg, knee, ankle });
 }
 keeperBody.visible = false;
 for (const rig of [keeperBody])
@@ -59,21 +81,31 @@ function adaptView(menu) {
     cam.updateProjectionMatrix();
   }
 }
-let sway17 = 0,
-  walk17 = 0,
-  prevStep17 = 0;
 function keeperView(t, menu) {
   const mini = config.view === "minimal";
   keeperBody.visible =
-    !menu && mode === "play" && !hidden && !inRide() && pitch < -0.49 && !mini;
-  walk17 += ((step !== prevStep17 && !reduce ? 1 : 0) - walk17) * 0.23;
-  prevStep17 = step;
+    !menu &&
+    mode === "play" &&
+    !hidden &&
+    !inRide() &&
+    pitch < -0.49 &&
+    field17.stance !== 2 &&
+    !mini;
   if (keeperBody.visible) {
-    keeperBody.position.set(p.x, cam.position.y - 1.65, p.z);
+    keeperBody.position.set(p.x, cam.position.y - 1.65 - gait17.rise, p.z);
     keeperBody.rotation.y = yaw;
-    boots17.forEach(
-      (leg, i) => (leg.rotation.x = Math.sin(step + i * pi) * 0.31 * walk17),
-    );
+    boots17.forEach(({ leg, knee, ankle }, i) => {
+      const side = i ? 1 : -1;
+      const reach = -side * Math.cos(gait17.phase) * gait17.weight;
+      const lift = Math.max(0, side * Math.sin(gait17.phase)) * gait17.weight;
+      const fold = lift * (0.54 + 0.46 * gait17.run);
+      leg.rotation.x =
+        reach * gait17.forward * (0.32 + 0.14 * gait17.run) + fold * 0.47;
+      leg.rotation.z = reach * gait17.lateral * 0.23;
+      knee.rotation.x = -fold;
+      ankle.rotation.x = fold - leg.rotation.x - lift * 0.19;
+      leg.position.y = 0.9 - 0.04 * reach * reach + lift * 0.025;
+    });
   }
   fieldHands.left.visible = false;
   if (!instrument.visible) return;
@@ -89,15 +121,16 @@ function keeperView(t, menu) {
       ? w * Math.max(0.31, 0.87 - 439 / innerWidth)
       : Infinity;
   const s = Math.min(0.97, h * 3.45, w * 3.74, touchWidth * 5.4),
-    stride = reduce ? 0 : Math.sin(step * 0.5) * walk17;
-  const shake = reduce ? 0 : (1 - stamina / 100) * 0.004 * Math.sin(t * 27);
-  sway17 +=
-    ((reduce ? 0 : Math.sin(t * 2.25) * 0.005 + stride * 0.011 + shake) -
-      sway17) *
-    0.28;
+    stride = gait17.sway;
+  const breath = reduce
+    ? 0
+    : Math.sin(t * 2.25) * (0.0025 + 0.0025 * (1 - stamina / 100));
+  const sway17 = breath + gait17.rise * 0.27 - 0.005 * gait17.impact;
   instrument.scale.setScalar(s);
   instrument.position.set(
-    Math.min(w * 0.46, 0.19, touchWidth * 0.69) + sway17 * 0.6,
+    Math.min(w * 0.46, 0.19, touchWidth * 0.69) +
+      stride * 0.007 -
+      0.01 * gait17.lateral * gait17.weight,
     -h *
       (cam.aspect <= 1
         ? T.MathUtils.clamp(0.83 - 310 / innerHeight, 0.278, 0.45)
@@ -106,9 +139,9 @@ function keeperView(t, menu) {
     -0.4,
   );
   instrument.rotation.set(
-    -0.12 + sway17 * 2,
+    -0.12 + sway17 * 2 + 0.057 * gait17.brake,
     Math.min(0.42, cam.aspect * 0.31 + 0.18) + stride * 0.025,
-    0.28 + stride * 0.02,
+    0.28 + stride * 0.026 + 0.08 * gait17.lateral * gait17.weight,
   );
   fieldHands.pose(t, h, w, s, stride, touchWidth);
 }

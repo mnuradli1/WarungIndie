@@ -316,7 +316,7 @@ function campaignSteps() {
   const spots = nightStops[q.chapter];
   if (spots.length) {
     const verbs = {
-      0: ["Take", "Check", "Ring"],
+      0: ["Take", "Follow Ratri to the", "Ring"],
       2: ["Open", "Deliver feed to"],
       3: ["Collect"],
       5: ["Repair"],
@@ -621,14 +621,14 @@ function campaignAct() {
   if (q?.mode !== "campaign" || bossActive() || inRide() || hidden)
     return false;
   const spot = missionStop();
-  if (!spot || distance(spot, p) > 2.9) return false;
+  if (!spot || distance(spot, p) > 2.9) return escort17.signal(q);
   animateHand();
   sfx("click", 0.32);
   q.step++;
   if (q.chapter === 0) {
     if (q.step === 3) chapterOpen(1);
     else if (q.step === 2) beginFilm("deerWatch");
-    else notify("Ratri still has the other ticket. Meet her at the deer fence.", 5);
+    else notify("Follow Ratri to the deer fence.", 5);
   } else if (q.chapter === 2) {
     if (q.step === 1) notify("Crate open. Take the ration to the trough.", 4);
     else {
@@ -717,6 +717,7 @@ function campaignTask(text, dist) {
 function campaignTick(dt) {
   if (!run.route || death || mode !== "play") return;
   const q = run.route;
+  if (q.mode==='campaign' && !q.chapter && (q.step===1||q.step===2)) escort17.tick(q,dt);
   if (enclosure && !saved.has("model" + enclosure.id))
     earn("model" + enclosure.id);
   if ((q.bookCount || 0) !== Object.keys(run.book).length) {

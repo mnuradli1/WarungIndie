@@ -1029,6 +1029,8 @@
       angle: angle,
       life: life || 1.65,
       maxLife: life || 1.65,
+      sniff: !isPhantom && predator.inhale>0 ? predator.inhale : 0,
+      stride: !isPhantom && predator.state==='HUNT' ? 11 : 7.5,
       phantom: !!isPhantom
     });
     if (echoApparitions.length > 6) echoApparitions.shift();
@@ -1096,14 +1098,27 @@
     var isDecoy = (noiseType === 'pebble');
     if (isDecoy || priority >= 2 || predator.state !== 'HUNT') {
       var wasCalm = (predator.state === 'PATROL');
+      var pursuit=predator.state==='HUNT';
       predator.targetX = nx;
       predator.targetY = ny;
       predator.path = computePath(predator.x, predator.y, nx, ny);
       predator.searchTimer = 0;
+      predator.inhale=0;
 
       if (!isDecoy && (dist < (hardMode ? 215 : 165) || priority >= 3)) {
         predator.state = 'HUNT';
+        // One wind-up per pursuit, never extended by spamming the sonar.
+        if(!pursuit && dist>32 && !predator.turnRest){
+          predator.turnRest=2;
+          predator.windup=.21;
+          predator.heardAngle=Math.atan2(ny-predator.y,nx-predator.x);
+          if(dist<265&&hasLineOfSight(predator.x,predator.y,nx,ny)){
+            paintPredatorEcho(predator.x,predator.y,predator.angle,.42);
+            echoApparitions[echoApparitions.length-1].turn=predator.heardAngle;
+          }
+        }
       } else {
+        predator.windup=0;
         predator.state = 'INVESTIGATE';
       }
 
@@ -1863,6 +1878,7 @@
     player.sonarCd = 0;
     player.pebbleCd = 0;
     player.stepTimer = 0;
+    player.walk=0;player.weight=0;
     player.lastNoiseReason = 'suara langkahmu menariknya di gelap.';
     player.lastNoiseType = 'step';
 
@@ -1893,6 +1909,8 @@
     predator.x = 805;
     predator.y = 175;
     predator.angle = Math.PI;
+    predator.inhale=0;predator.sniffRest=0;
+    predator.windup=predator.turnRest=0;
     predator.state = 'PATROL';
     predator.patrolNode = 9;
     predator.targetX = NAV_NODES[9].x;
@@ -2001,12 +2019,16 @@
     player.vy = iy * baseSpeed;
     player.moving = mag > 0.12;
 
+    var pxBefore=player.x,pyBefore=player.y;
     if (player.moving) {
       player.angle = Math.atan2(iy, ix);
       player.x += player.vx * dt;
       player.y += player.vy * dt;
       circleRectResolve(player);
     }
+    var travelled=Math.hypot(player.x-pxBefore,player.y-pyBefore);
+    player.weight+=((travelled>.03?1:0)-player.weight)*Math.min(1,dt*14);
+    player.walk=(player.walk+travelled*Math.PI/(player.sneaking?22:34))%(Math.PI*2);
 
     player.metalPing = Math.max(0, player.metalPing - dt);
     updateImitation(dt);
@@ -2272,9 +2294,37 @@
     var keyBoost = 1 + player.keys * (hardMode ? 0.1 : 0.065);
     var hardMult = hardMode ? 1.2 : window.Malam?.easy ? .78 : 1.0;
 
+    // First faint breath: stop to sample the air. Loud noise bypasses this
+    // hesitation. A player who crouches in time can let the sniff pass.
+    predator.sniffRest=Math.max(0,predator.sniffRest-dt);
+    predator.turnRest=Math.max(0,predator.turnRest-dt);
+    if(predator.windup>0 && predator.state==='HUNT'){
+      var rotateBy=predator.heardAngle-predator.angle;
+      predator.angle+=Math.atan2(Math.sin(rotateBy),Math.cos(rotateBy))*Math.min(1,dt/predator.windup);
+      predator.windup=Math.max(0,predator.windup-dt);
+      if(predator.windup>0&&distToPlayer>32)return;
+    }
+    if(predator.state==='HUNT'||predator.graceTimer>0)predator.inhale=0;
+    if(predator.inhale>0){
+      predator.inhale=Math.max(0,predator.inhale-dt);
+      if(predator.inhale>0)return;
+      if(player.sneaking&&!player.moving){
+        predator.state='SEARCH';predator.searchTimer=1.2;predator.path=[];
+        setWhisper('Ia kehilangan napasmu. Tunggu sampai langkahnya menjauh.', 'good',2);
+      }
+    }
     // Close-range breathing sense
     if (predator.graceTimer <= 0 && distToPlayer < (player.sneaking ? 28 : 74) && hasLineOfSight(predator.x, predator.y, player.x, player.y)) {
       if (!player.sneaking || player.moving) {
+        if(predator.state!=='HUNT'&&!predator.sniffRest&&distToPlayer>32){
+          predator.inhale=hardMode?.4:window.Malam?.easy?.95:.68;
+          predator.sniffRest=4;
+          predator.angle=Math.atan2(player.y-predator.y,player.x-predator.x);
+          window.BunkerAudio?.playPredatorSniff(pan,.9,sp.x,sp.z);
+          paintPredatorEcho(predator.x,predator.y,predator.angle,.76);
+          setWhisper('Ia mengendus! Diam dan tahan napas.', 'alert',1.45);
+          return;
+        }
         predator.state = 'HUNT';
         predator.targetX = player.x;
         predator.targetY = player.y;
@@ -2372,7 +2422,8 @@
     }
 
     var catchDist = (player.sneaking && !player.moving) ? 18 : 24;
-    if (predator.graceTimer <= 0 && distToPlayer < catchDist) {
+    if (predator.graceTimer <= 0 && distToPlayer < catchDist &&
+        hasLineOfSight(predator.x,predator.y,player.x,player.y)) {
       triggerCapture();
     }
   }
@@ -2548,7 +2599,10 @@
     }
 
     hudBearing.classList.remove('loud', 'danger', 'silent');
-    if (predator.state === 'HUNT' && dist < 240) {
+    if(predator.inhale>0){
+      hudBearing.textContent='DIAM • TAHAN NAPAS';
+      hudBearing.classList.add('danger');
+    } else if (predator.state === 'HUNT' && dist < 240) {
       hudBearing.textContent = 'IA MEMBURU';
       hudBearing.classList.add('danger');
     } else if ((predator.state === 'SEARCH' || predator.state === 'INVESTIGATE') && dist < 200) {
@@ -2967,19 +3021,34 @@
       sctx.arc(ap.x, ap.y - 4, 34, 0, Math.PI * 2);
       sctx.fill();
 
+      var quietMotion=window.NightOptions?.still||window.NightOptions?.gentle;
+      var age=ap.maxLife-ap.life, headDirection=ap.angle, brace=0;
       if (!ap.phantom) {
         // Each echo is an impression at the time of contact, facing the source of the noise.
-        sctx.save(); sctx.translate(ap.x,ap.y); sctx.rotate(ap.angle);
+        var direction=ap.angle;
+        if(ap.turn!==undefined){
+          var delta=ap.turn-ap.angle;
+          delta=Math.atan2(Math.sin(delta),Math.cos(delta));
+          var spin=quietMotion?1:Math.min(1,age/.21);
+          direction+=delta*spin*spin*(3-2*spin);
+          // The skull locates the ping first. The inside elbow braces until
+          // the AI's wind-up ends and the outside claws can strike forward.
+          headDirection+=delta*Math.min(1,spin*1.85);
+          brace=Math.sin(Math.PI*spin)*Math.sign(delta);
+        }
+        sctx.save(); sctx.translate(ap.x,ap.y); sctx.rotate(direction);
         sctx.globalAlpha=Math.min(1,aa*1.8);
         sctx.lineCap='round';
-        var stride=Math.sin(elapsedSec*7.5);
+        var sniff=ap.sniff&&!quietMotion?Math.sin(Math.PI*Math.min(1,age/ap.sniff)):0;
+        var stride=ap.sniff||quietMotion?0:Math.sin(age*ap.stride+ap.x*.03+ap.y*.04)*(1-Math.abs(brace));
         for(var side=-1;side<=1;side+=2) {
-          var reach=39+stride*side*8;
-          var elbow=side*(25+stride*4);
+          var reach=39+stride*side*8-sniff*8-side*brace*11;
+          var elbow=side*25+stride*4+brace*6;
+          var tuck=side*stride*9;
           // Folded hind legs and long forearms fold out of the reverberation.
           sctx.beginPath();sctx.moveTo(-26,side*6);
-          sctx.quadraticCurveTo(-13,side*16,-19,side*25);
-          sctx.quadraticCurveTo(-32,side*19,-43,side*19);sctx.lineTo(-49,side*24);
+          sctx.quadraticCurveTo(-13,side*16,-19-tuck,side*25);
+          sctx.quadraticCurveTo(-32-tuck,side*19,-43-tuck,side*19);sctx.lineTo(-49-tuck,side*24);
           sctx.moveTo(-6,side*10);sctx.quadraticCurveTo(-3,elbow,5,elbow);
           sctx.quadraticCurveTo(16,elbow+side*2,reach,side*19);
           sctx.strokeStyle='#0d090c';sctx.lineWidth=9;sctx.stroke();
@@ -2997,6 +3066,7 @@
             sctx.lineTo(reach+10+claw%2*4,side*(11+claw*4));sctx.stroke();
           }
         }
+        sctx.scale(1,1+sniff*.36);
         sctx.fillStyle='#130d10';sctx.beginPath();sctx.ellipse(-16,0,21,13,0,0,6.29);sctx.fill();
         for(var rib=0;rib<7;rib++){
           sctx.strokeStyle=rib%2?'#92514a':'#723431';sctx.lineWidth=1.65;
@@ -3021,12 +3091,12 @@
 
       // 2-frame uncanny chiaroscuro portrait in stark white/cyan relief
       sctx.globalAlpha = Math.min(0.96, aa * (ap.phantom ? 0.58 : 1.15));
-      var rise=ap.phantom?0:Math.sin(Math.PI*aa);
+      var rise=ap.phantom||quietMotion?0:Math.sin(Math.PI*aa);
       var pw = 48+rise*7;
       var ph = 62+rise*13;
-      var jx2 = ap.phantom ? 0 : (Math.random() - 0.5) * 2.2;
-      sctx.translate(ap.x+jx2,ap.y-rise*3);
-      sctx.rotate(rise*Math.sin(ap.angle)*.3);
+      var thrust=rise*8+Math.abs(brace)*5;
+      sctx.translate(ap.x+Math.cos(headDirection)*thrust,ap.y-rise*3+Math.sin(headDirection)*thrust);
+      sctx.rotate(rise*Math.sin(headDirection)*.3+brace*.21);
       sctx.drawImage(sp,-pw*.5,-ph*.56,pw,ph);
       sctx.restore();
     }
@@ -3148,10 +3218,34 @@
       sctx.lineWidth = 1.3;
       sctx.stroke();
 
-      sctx.beginPath();
-      sctx.arc(player.x, player.y, player.sneaking ? 3.8 : 4.6, 0, Math.PI * 2);
-      sctx.fillStyle = player.sneaking ? '#84e4b4' : '#e4f8fa';
-      sctx.fill();
+      // Overhead surveyor, canvas shoulder straps and a brass headlamp.
+      // Torso turns toward the sound while boots stay on the travel axis.
+      sctx.save();sctx.translate(player.x,player.y);sctx.rotate(player.angle);
+      var walk=window.NightOptions?.still?0:(player.weight||0)*Math.cos(player.walk||0);
+      sctx.lineCap='round';
+      for(var leg=-1;leg<=1;leg+=2){
+        var boot=-4+leg*walk*(player.sneaking?5:8);
+        sctx.beginPath();sctx.moveTo(-2,leg*3);sctx.lineTo(boot,leg*5);
+        sctx.strokeStyle='#0b1012';sctx.lineWidth=6;sctx.stroke();
+        sctx.strokeStyle='#707468';sctx.lineWidth=3;sctx.stroke();
+        sctx.fillStyle='#383a36';sctx.fillRect(boot-1,leg*5-2,5,4);
+        sctx.fillStyle='#b8a788';sctx.fillRect(boot+3,leg*5-1,1,2);
+      }
+      sctx.rotate(walk*.18);
+      sctx.fillStyle='#2b423e';sctx.beginPath();sctx.ellipse(-1,0,6,9.5,0,0,6.29);sctx.fill();
+      for(var arm=-1;arm<=1;arm+=2){
+        sctx.fillStyle='#977953';sctx.fillRect(-6,arm*5,9,1.8);
+        var hand=4-arm*walk*5;
+        sctx.strokeStyle='#57675c';sctx.lineWidth=3.8;
+        sctx.beginPath();sctx.moveTo(0,arm*8);sctx.lineTo(hand,arm*9);sctx.stroke();
+        sctx.fillStyle='#c5a47c';sctx.fillRect(hand,arm*9-1.5,2.7,3);
+      }
+      sctx.fillStyle='#171b1c';sctx.beginPath();sctx.arc(1,0,5.2,0,6.29);sctx.fill();
+      sctx.fillStyle=player.sneaking?'#55ac87':'#96bdc8';
+      sctx.beginPath();sctx.arc(2,0,4.5,0,6.29);sctx.fill();
+      sctx.fillStyle='#3c524c';sctx.fillRect(1,-4,1.5,8);
+      sctx.fillStyle=player.sneaking?'#84e4b4':'#e4f8fa';sctx.fillRect(5,-2,3,4);
+      sctx.restore();
     }
 
     sctx.restore();

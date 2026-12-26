@@ -1346,6 +1346,7 @@
     state.ledScroll = 148;
     state.tunnelState = 'open';
     state.blackoutExposure = 0;
+    state.aisle = null;
     state.brakeHold = false;
     state.brakeProgress = 0;
     state.dawnGlow = 0;
@@ -2240,11 +2241,12 @@
         dot.classList.toggle('hot', micSample.level > 0.42 && state.micSpikeFlash <= 0);
         dot.classList.toggle('spiked', state.micSpikeFlash > 0);
       }
-      if (micSample.spiked && state.tunnelState === 'blackout' && state.isDucking && state.micPenaltyCooldown <= 0) {
+      if (micSample.spiked && state.tunnelState === 'blackout' && state.isDucking && hasActiveEntity() && state.micPenaltyCooldown <= 0) {
         state.micPenaltyCooldown = 1.65;
         state.micSpikeFlash = 0.85;
         state.sanity = Math.max(0, state.sanity - 18);
-        var micSide = Math.random() < 0.5 ? -0.65 : 0.65;
+        if(state.aisle) state.aisle.listen=1.35;
+        var micSide = state.aisle?.x ?? 0;
         pulseSideRadar(micSide, false);
         if (proAudio) proAudio.playVocalHorror('whisper_close', micSide, 0, 0.65, 1.0);
         if (global.TrainAudio) {
@@ -2290,7 +2292,8 @@
     // Breath
     if (state.breathLockTimer > 0) state.breathLockTimer -= dt;
     if (state.isDucking) {
-      var drainRate = state.hardMode ? 16.0 : 13.0;
+      // A full breath must cover the warning and the longest tunnel.
+      var drainRate = state.tunnelState==='warning' ? 3 : state.hardMode ? 16.0 : 13.0;
       state.breath = Math.max(0, state.breath - drainRate * dt);
       if (state.breath <= 0) {
         state.isDucking = false;
@@ -2314,7 +2317,8 @@
       if (state.sparkFlash > 0) state.sparkFlash = Math.max(0, state.sparkFlash - dt * 4.2);
     } else if (state.tunnelState === 'warning') {
       lightFlicker = true;
-      state.lightPower = Math.random() < 0.42 ? (0.12 + Math.random() * 0.44) : 0.92;
+      // Each half of the overhead circuit browns out in sequence.
+      state.lightPower=.24+.68*Math.min(1,Math.max(0,state.tunnelTimer/2));
       state.radarTop = Math.max(state.radarTop, 0.78);
       state.radarTopDanger = false;
     } else {
@@ -2390,6 +2394,9 @@
         state.tunnelState = 'blackout';
         state.reflectMode = false;
         state.blackoutExposure = 0;
+        var seat=SEATS[state.anomalies[0]?.seatIndex];
+        var origin=seat?.pan || (state.tunnelsSurvived%2 ? .78 : -.78);
+        state.aisle={x:origin,dir:-Math.sign(origin),listen:0,walk:0};
         state.blackoutWhisperTimer = 0.9;
         state.blackoutSparkTimer = 1.0;
         state.darkBlind = 0.72;
@@ -2403,6 +2410,16 @@
         }
         updateHUD();
       } else if (state.tunnelState === 'blackout') {
+        var hunter=state.aisle;
+        if(hunter && hasActiveEntity()){
+          // Standing draws the conductor to the player's aisle. Duck and
+          // stay quiet until it quits listening and resumes its patrol.
+          hunter.listen=state.isDucking?Math.max(0,hunter.listen-dt):.62;
+          var step=hunter.listen>0 ? -hunter.x*Math.min(1,dt*2.8) : hunter.dir*dt*.43;
+          hunter.walk+=Math.abs(step);
+          hunter.x=Math.max(-1,Math.min(1,hunter.x+step));
+          if(Math.abs(hunter.x)>=1)hunter.dir=-hunter.dir;
+        }
         state.radarTop = Math.max(state.radarTop, 0.9);
         state.radarTopDanger = true;
 
@@ -2416,7 +2433,7 @@
 
         state.blackoutWhisperTimer -= dt;
         if (state.blackoutWhisperTimer <= 0 && hasActiveEntity()) {
-          var side = Math.random() < 0.5 ? -0.85 : 0.85;
+          var side = hunter?.x ?? 0;
           pulseSideRadar(side, state.isDucking);
           if (proAudio) proAudio.playVocalHorror('whisper_close', side, 0, 0.65, 0.95);
           else if (global.TrainAudio) global.TrainAudio.playWhisper(side);
@@ -2446,7 +2463,7 @@
             }
           }
         } else {
-          state.blackoutExposure = Math.max(0, state.blackoutExposure - dt * 1.5);
+          state.blackoutExposure = Math.max(0, state.blackoutExposure - dt * (hunter?.listen>0 ? .65 : 1.5));
         }
 
         if (state.tunnelTimer <= 0) {
@@ -2568,13 +2585,41 @@
 
     // Ducking peripheral view: ragged shroud hem passing along vibrating floor
     if (state.duckBlend > 0.15 && state.tunnelState === 'blackout' && hasActiveEntity()) {
-      var stepT = Math.floor(state.time * 6) / 6;
-      var paceX = ((stepT * 64) % (W + 80)) - 40;
-      offCtx.fillStyle = 'rgba(155, 162, 152, 0.35)';
-      offCtx.fillRect(paceX - 16, 108, 32, 42);
-      offCtx.fillStyle = 'rgba(20, 22, 24, 0.85)';
-      offCtx.fillRect(paceX - 10, 146, 7, 10);
-      offCtx.fillRect(paceX + 4, 146, 7, 10);
+      // Map progress along the aisle to pixels on the floor. Each sole
+      // holds its screen coordinate through the stance half of the step.
+      var quietPose=global.NightOptions?.still||trainMotion.matches;
+      var gait=quietPose?0:(state.aisle?.walk||0)*W*.39/36;
+      var paceX=W*(.5+.39*(state.aisle?.x||0));
+      offCtx.save();
+      offCtx.translate(paceX,154);
+      offCtx.scale(state.aisle?.listen?-Math.sign(state.aisle.x)||1:state.aisle?.dir||1,1);
+      for(var leg=-1;leg<=1;leg+=2){
+        var phase=(gait+(leg>0?.5:0))%1,swing=Math.max(0,phase*2-1);
+        var foot=9-36*phase+36*swing*swing*(3-2*swing);
+        var lift=Math.sin(swing*Math.PI)*6,sole=leg*2;
+        offCtx.fillStyle='rgba(0,0,0,'+(.8-lift*.085)+')';
+        offCtx.beginPath();offCtx.ellipse(foot+3,sole,11,2,0,0,Math.PI*2);offCtx.fill();
+        offCtx.save();offCtx.lineCap='round';
+        offCtx.beginPath();offCtx.moveTo(leg*3,-32);
+        offCtx.lineTo(foot*.55+lift,-17-lift*.7);offCtx.lineTo(foot,sole-4-lift);
+        offCtx.lineWidth=7;offCtx.strokeStyle=leg<0?'#251e1a':'#5a4941';offCtx.stroke();
+        offCtx.lineWidth=1.4;offCtx.strokeStyle='#9b8870';offCtx.stroke();
+        offCtx.translate(foot,sole-lift);
+        offCtx.rotate(Math.sin(swing*6.28)*.32);
+        offCtx.fillStyle=leg<0?'#4c3e32':'#816c59';
+        offCtx.beginPath();offCtx.moveTo(-3,-5);offCtx.lineTo(2,-6);
+        offCtx.quadraticCurveTo(5,-3,10,-3);offCtx.lineTo(12,0);offCtx.lineTo(-4,0);offCtx.fill();
+        for(var toe=0;toe<3;toe++){offCtx.fillStyle='#beab97';offCtx.fillRect(8+toe*1.7,-2,1,1)}
+        offCtx.restore();
+      }
+      for(var fold=-7;fold<=7;fold++){
+        offCtx.fillStyle=fold%3===0?'#615f55':fold%2?'#817e71':'#a5a698';
+        var hem=34+Math.sin(fold*7+gait*6.28)*3+Math.cos(fold*2)*3;
+        offCtx.fillRect(fold*2,-46,2,hem);
+        if(fold%3===0)offCtx.fillRect(fold*2,hem-46,1,6);
+      }
+      offCtx.restore();
+      emissiveBoxes.push({x:paceX-22,y:108,w:44,h:48,boost:.23});
     }
 
     // Blackout stalking silhouette in aisle during electrical sparks!
@@ -2588,9 +2633,21 @@
       var bh = bSprite.height * bScale;
       offCtx.save();
       offCtx.globalAlpha = Math.min(0.96, 0.35 + state.sparkFlash * 0.85);
-      offCtx.drawImage(bSprite, (W - bw) * 0.5, (H - bh) * 0.38, bw, bh);
+      var stalkX=(W-bw)*.5+W*.39*(state.aisle?.x||0);
+      var rise=(H-bh)*.38;
+      offCtx.translate(stalkX+bw*.5,rise+bh*.71);
+      offCtx.fillStyle='#373934';offCtx.beginPath();offCtx.moveTo(-bw*.26,-4);
+      offCtx.quadraticCurveTo(-bw*.87,10,-bw*.84,H);offCtx.lineTo(bw*.84,H);
+      offCtx.quadraticCurveTo(bw*.87,6,bw*.26,-4);offCtx.fill();
+      offCtx.strokeStyle='#79735c';offCtx.lineWidth=2;
+      for(var seam=-1;seam<=1;seam+=2){
+        offCtx.beginPath();offCtx.moveTo(seam*bw*.29,6);
+        offCtx.lineTo(seam*bw*.35,bh*.19);offCtx.lineTo(0,bh*.45);offCtx.stroke();
+      }
+      offCtx.rotate(-(state.aisle?.x||0)*.21);
+      offCtx.drawImage(bSprite,-bw*.5,-bh*.71,bw,bh);
       offCtx.restore();
-      emissiveBoxes.push({ x: (W - bw) * 0.5 + 14, y: (H - bh) * 0.38 + 18, w: bw - 28, h: bh - 36, boost: 0.38 * state.sparkFlash });
+      emissiveBoxes.push({ x: stalkX + 14, y: (H - bh) * 0.38 + 18, w: bw - 28, h: bh - 36, boost: 0.38 * state.sparkFlash });
     }
 
     // Tap confirmation ripple
@@ -2667,15 +2724,20 @@
     var lp = state.lightPower;
     g.fillStyle = '#0a0e10';
     g.fillRect(42, 22, WORLD_W - 84, 9);
-    g.fillStyle = lp > 0.05 ? 'rgba(204, 245, 232, ' + (0.9 * lp) + ')' : '#182022';
-    g.fillRect(50, 24, WORLD_W - 100, 5);
+    var tubeW=(WORLD_W-104)*.5;
+    for(var tube=0;tube<2;tube++){
+      var tubeX=50+tube*(tubeW+4);
+      var power=state.tunnelState==='warning'?
+        Math.min(1,Math.max(0,(state.tunnelTimer-(tube?.16:1.09))/.72)):lp;
+      g.fillStyle=power>.05?'rgba(204,245,232,'+(.9*power)+')':'#182022';
+      g.fillRect(tubeX,24,tubeW,5);
+      if(power>.05&&state.tunnelState!=='blackout'){
+        emissiveBoxes.push({x:tubeX+camOffsetX,y:22,w:tubeW,h:10,boost:.7*power});
+      }
+    }
     g.fillStyle = 'rgba(18, 16, 12, 0.72)';
     g.fillRect(50, 24, 11, 5);
     g.fillRect(WORLD_W - 61, 24, 11, 5);
-
-    if (lp > 0.2 && state.tunnelState !== 'blackout') {
-      emissiveBoxes.push({ x: 50 + camOffsetX, y: 22, w: WORLD_W - 100, h: 10, boost: 0.7 * lp });
-    }
 
     // 2. Red glowing LED dot-matrix route display
     var ledX = 48, ledY = 44, ledW = WORLD_W - 96, ledH = 18;
@@ -3255,8 +3317,15 @@
 
   function renderForegroundPassenger(g, cx, p, swayY) {
     var breathe = Math.sin(state.time * 1.35 + p.phase) * 0.7;
-    var px = cx + Math.sin(state.swayPhase + p.phase) * 1.1;
-    var py = 180 + swayY * 0.5 + breathe * 0.3;
+    // Shoes stay on the carriage floor. Each passenger braces independently
+    // when the tunnel warning sounds, then slowly peers up before daylight.
+    var still=trainMotion.matches||global.NightOptions?.still;
+    var px = cx, py = 180 + swayY * .5;
+    var brace = state.tunnelState==='warning'
+      ? Math.max(0,Math.min(1,((state.hardMode?2.1:2.5)-state.tunnelTimer-p.phase*.13)/.72))
+      : state.tunnelState==='blackout'?Math.max(0,Math.min(1,state.tunnelTimer/.7)):0;
+    brace=brace*brace*(3-2*brace);
+    if(still)breathe=0;
 
     g.save();
     g.translate(px, py);
@@ -3279,6 +3348,10 @@
       g.strokeStyle='#4b4b46';g.beginPath();g.moveTo(12,114);g.lineTo(16,115);g.stroke();
       g.restore();
     }
+    g.translate(0,74);
+    g.rotate(still?0:Math.sin(state.swayPhase+p.phase)*.021*(1-brace));
+    g.scale(1,1-brace*.125);
+    g.translate(0,-74+breathe*.3);
     // Slumped coat / jacket torso with chiaroscuro fold
     g.fillStyle = p.style.coat;
     g.beginPath();
@@ -3337,7 +3410,8 @@
     // Bowed head drowned in overhead shadow
     g.save();
     g.translate(0, 2 + breathe * 0.3);
-    g.rotate(p.headTilt);
+    var lean=trainMotion.matches||global.NightOptions?.still?0:Math.sin(state.time*1.17+p.headTilt*33);
+    g.rotate(p.headTilt+lean*.038+brace*(p.phase>3?.21:-.21));
 
     if (p.style.hijab) {
       var scarf = g.createLinearGradient(-14,0,14,0);
@@ -3382,6 +3456,14 @@
     g.fillStyle='#665d53'; g.beginPath();g.moveTo(0,4);g.lineTo(-2,9);g.lineTo(1,9);g.fill();
     g.fillStyle='#090b0f';g.fillRect(-4,5,3,1);g.fillRect(2,5,3,1);
     g.fillRect(-2,11,5,1);
+    // A reflected strip light catches the nose and lower lids of commuters.
+    g.fillStyle='#938171';g.fillRect(-1,5,.7,3);g.fillRect(1,12,2,.55);
+    for(var rim=-1;rim<=1;rim+=2){
+      g.fillStyle='#584a43';g.fillRect(rim*3-1,6.6,2.7,.65);
+      if(lean<.98 && brace<.56){g.fillStyle='#9e937b';g.fillRect(rim*3,5,.65,.55)}
+      g.strokeStyle='#211b19';g.lineWidth=.8;g.beginPath();g.moveTo(rim,3.3);
+      g.quadraticCurveTo(rim*3,2,rim*5.2,3.6);g.stroke();
+    }
     if (!p.style.hijab && !p.style.hood) {
       g.fillStyle = '#090b0e';
       g.beginPath();
@@ -3393,6 +3475,7 @@
     g.restore();
   }
 
+  var trainMotion=global.matchMedia('(prefers-reduced-motion: reduce)');
   function renderHandStraps(g) {
     // Horizontal stainless steel grab pole
     g.fillStyle = '#536668';

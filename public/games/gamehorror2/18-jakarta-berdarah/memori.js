@@ -269,22 +269,28 @@ function archiveView(i, ctx) {
       const r = cast[j],
         phase = Math.max(0, t - j * 1.94);
       const moving = i === 2 ? 0 : Math.min(1, phase * 2) * clamp((5.7 - phase) * 3, 0, 1);
-      const stride = 0.47 * moving * Math.sin(phase * 7);
+      const stridePhase=phase*1.14*2*PI/(1.26*r.root.scale.y);
+      const stride = .39*moving*Math.cos(stridePhase-.18);
       r.root.position.set(
         i === 2 ? -0.54 + j * 1.7 : -3.48 + Math.min(5.7, phase) * 1.14,
-        0.176 + 0.04 * Math.abs(stride),
+        0.176 - moving*(.043+.026*Math.cos(2*stridePhase)),
         j ? -0.92 : 0.4,
       );
       r.root.rotation.y = (i === 2 ? -0.16 : 1.5) - smooth01(clamp((phase - 4.4) / 1.25, 0, 1)) * 1.13;
       r.head.rotation.y = -0.29 + 0.29 * Math.cos(phase * 1.7);
       r.head.rotation.z = j ? 0.37 * smooth01(clamp(phase / 3, 0, 1)) : 0;
-      r.arm.rotation.x = i === 2 ? -1.12 + 0.35 * Math.sin(phase * 6) : -stride * 0.91;
+      r.arm.rotation.x = i === 2 ? -1.12 + 0.35 * Math.sin(phase * 6) : stride * .94;
       r.head.rotation.x = 0;
       actSurvivor(r, t, 4, stride);
+      r.hip.rotation.y=.19*stride;
+      r.spine.rotation.y=-.39*stride;
+      r.arms[1].rotation.x-=1.51*stride;
       for (let q = 0; q < 2; q++) {
-        const sign = q ? 1 : -1;
-        r.legs[q].rotation.x = sign * stride;
-        r.legs[q].knee.rotation.x = moving * Math.max(0, sign * Math.cos(phase * 7)) * 0.64;
+        const leg=r.legs[q], f=(stridePhase/(2*PI)+q*.5)%1;
+        const sw=clamp((f-.54)/.46,0,1), lift=Math.sin(PI*sw)*moving;
+        plantLeg(leg,leg.knee,leg.end,(q?1:-1)*.098,
+          .115+moving*(.043+.026*Math.cos(2*stridePhase))+.109*lift,
+          1.26*moving*footArc(f,.54,sw),lift*.31,0);
       }
     }
     const prior = renderer.getRenderTarget();

@@ -847,9 +847,10 @@ const fieldHands = (() => {
   function pose(t, h, w, s, stride, touchWidth) {
     const upright = cam.aspect <= 1,
       u = reduce ? 0 : Math.sin(t * 2.2) * 0.003,
-      fast = field17.noise > 0.86 && !reduce ? 1 : 0;
+      fast = gait17.run;
     const pulse = T.MathUtils.clamp((uvLightUntil - time) * 4, 0, 1);
     const recoil = reduce ? 0 : Math.sin(pi * pulse * 0.81) * pulse;
+    const wave=escort17.wave;
     const reach = reduce
       ? 0
       : Math.sin(Math.min(1, Math.max(0, (time - handTime) / 0.65)) * pi);
@@ -897,7 +898,7 @@ const fieldHands = (() => {
         stride * 0.014 -
         recoil * 0.042 +
         h * 0.31 * reach,
-      -0.4 - 0.068 * reach,
+      -0.4 - 0.068 * reach - stride*(.008+.023*fast)*(1-inspect),
     );
     left.rotation.set(
       0.128 + reach * 0.12 + fast * 0.27 + u * 4 + 0.1 * inspect,
@@ -925,11 +926,15 @@ const fieldHands = (() => {
           : 100;
     const fear = reduce ? 0 : Math.max(0, 1 - close / 13);
     const twitch = fear * (Math.sin(t * 22.6) + 0.5 * Math.sin(t * 31.7));
-    const grasp = reduce
+    const grasp = reduce||wave>.01
       ? 0
       : Math.max(0, Math.sin(((time - handTime - 0.23) * pi) / 0.43)) *
         (time - handTime < 0.66 && time >= handTime ? 1 : 0);
-    left.position.y += twitch * 0.0025;
+    // Lift the open hand from the elbow, then turn the palm away in greeting.
+    left.position.y += twitch * 0.0025 + wave*h*.28;
+    left.position.x += wave*.029*Math.sin((time-handTime)*11);
+    left.rotation.x += wave*.7;
+    left.rotation.z -= wave*.23;
     left.rotation.z += twitch * 0.023 + grasp * 0.19;
     g.position.y += u * 0.36;
     const tap = reduce
@@ -945,7 +950,7 @@ const fieldHands = (() => {
     g.position.x += turnLag * 0.088;
     fingers.forEach((f, i) => {
       f.rotation.x = -0.48 + i * 0.105 - fast * 0.32 + u * 6 - recoil * 0.36;
-      const extension = reach * (i === 3 ? 0.59 : 0.42);
+      const extension = reach * (i === 3 ? 0.59 : 0.42) + .193*wave;
       f.rotation.x += extension - grasp * (0.81 - 0.08 * i) - fear * 0.1;
       f.rotation.y = (1.5 - i) * (0.09 + 0.05 * reach - 0.08 * grasp);
       tips[i].rotation.x =
@@ -963,7 +968,7 @@ const fieldHands = (() => {
     });
     // Angle the torch below the left thumb when checking the compass.
     g.rotation.x += recoil * 0.21 - reach * 0.23 - fast * 0.11 - inspect * 0.16;
-    g.position.z += recoil * 0.016;
+    g.position.z += recoil * .016 + stride*(.006+.016*fast)*(1-inspect);
     g.rotation.y -= reach * 0.13;
     g.position.y -= reach * 0.026;
     g.position.z += 0.026 * wall - fast * 0.025;

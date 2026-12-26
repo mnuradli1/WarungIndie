@@ -97,6 +97,7 @@ function returnHome(n) {
     x: n.cx + 3.83,
     z: n.cz - 5.38,
     phase: 0,
+    pace: 0, motion: 0, forward: 1, lateral: 0, peril: 0, guided: false, threat: null,
     crouch: 1,
     walk: 0,
     fear: 0,
@@ -137,7 +138,7 @@ function settleNeighbor(n) {
   Object.assign(n, {
     x: shelter.x - 0.97,
     z: shelter.z + (n.id - 1) * 1.11,
-    fear: false,
+    fear: false, threat: null, guided: false, pace: 0,
     wait: false,
     walk: 0,
   });
@@ -165,7 +166,8 @@ function escortTask(dest) {
   const n = escort || trackedNeighbor();
   if (!n) return "";
   if (!escort) return "Find at " + n.place;
-  if (n.fear) return "Clear zombies near " + n.name;
+  if (n.fear) return (n.canGuide ? "Sneak away with " : "Protect ") + n.name + " · " + Math.ceil(8-n.peril) + "s";
+  if (n.guided) return "Stay close · guide " + n.name + " away";
   if (n.wait) return g.y > 1.45 ? "Get back to street level with " + n.name : "Return to " + n.name;
   if (n.arrive) return "Defend camp · " + Math.ceil(3 - n.arrive) + "s";
   return "Escort " + n.name + " · " + Math.round(delta(n.x, n.z)) + " m";
@@ -180,6 +182,9 @@ function pathClear(n, x, z) {
   return true;
 }
 // Use the horde's existing distance field. One adult walks on the ground at a time.
+function rescueCycle(n, pace) {
+  return (1.24 + 1.63 * smooth01((pace - 1.05) / 4.9)) * n.rig.root.scale.x;
+}
 function followStep(n, dt, d) {
   n.walk = 0;
   if (d < 1.27 || g.hiding || g.y > 1.45) return;
@@ -208,29 +213,42 @@ function followStep(n, dt, d) {
     dz = target.z - n.z,
     len = Math.hypot(dx, dz);
   if (len < 0.01) return;
-  const step = Math.min(len, dt * (d > 4 ? 5.65 : 3.78));
+  // Match the player's pace in open space and shorten steps before stopping.
+  const limit = g.sneak ? 3.18 : 5.65;
+  const wanted = Math.min(limit, .51 + (d-1.27)*2.18);
+  n.pace = Math.min(wanted, (n.pace||0) + dt*13);
+  const step = Math.min(len, dt * n.pace);
   const x = n.x,
     z = n.z;
   move(n, (dx * step) / len, (dz * step) / len, 0.295);
   n.walk = Math.hypot(n.x - x, n.z - z);
-  n.phase += n.walk * 3.94;
-  n.dir = Math.atan2(dx, dz);
+  n.phase += n.walk * 2*PI / rescueCycle(n,n.pace);
+  if(n.walk>.00001){
+    n.dir = Math.atan2(n.x-x,n.z-z);
+    legDirection(n,n.x-x,n.z-z,n.rig.root.rotation.y,dt);
+  }
 }
 function guideNeighbor(dt) {
   const n = escort;
   if (!n) return;
   const d = delta(n.x, n.z),
     atPost = delta(shelter.x, shelter.z, n) < 3 && delta(shelter.x, shelter.z) < 2.35;
-  const fear =
-    !g.cover &&
-    enemies.some(
-      (e) =>
-        !e.dead &&
-        !e.sleep &&
-        e.floor < 1.5 &&
-        delta(e.x, e.z, n) < (atPost ? 5 : 2.45) &&
-        pathClear(n, e.x, e.z),
-    );
+  let closest=atPost ? 5 : 2.45;
+  n.threat=null;
+  if(!g.cover) for(const e of enemies){
+    if(e.dead || e.sleep || e.floor>=1.5) continue;
+    const r=delta(e.x,e.z,n);
+    if(r<closest && pathClear(n,e.x,e.z)){
+      closest=r;
+      n.threat=e;
+    }
+  }
+  // Within arm's reach a threat must be dealt with. Outside it, stay
+  // close on the safe side and crouch to lead them away.
+  n.canGuide=!!n.threat && !atPost && closest>1.42;
+  n.guided=n.canGuide && !!g.sneak && d<3.35 && !g.hiding && g.y<.45 &&
+    pathClear(n,g.x,g.z) && (g.x-n.x)*(n.threat.x-n.x)+(g.z-n.z)*(n.threat.z-n.z)<0;
+  const fear=!!n.threat && !n.guided;
   if (neighborDanger(n, dt, fear)) return;
   const wait = d > (n.wait ? 10 : 13) || g.y > 1.45 || !!g.hiding;
   if (fear !== n.fear || wait !== n.wait) {
@@ -240,6 +258,7 @@ function guideNeighbor(dt) {
   }
   n.walk = 0;
   if (fear || wait) {
+    n.pace=0;
     n.arrive = 0;
     return;
   }
@@ -250,6 +269,7 @@ function guideNeighbor(dt) {
   }
   n.arrive = 0;
   followStep(n, dt, d);
+  if(!n.walk) n.pace=0;
 }
 function showNeighbors(t) {
   tent.visible = delta(shelter.x, shelter.z) < 64;
@@ -264,18 +284,17 @@ function showNeighbors(t) {
     if (!root.visible) continue;
     const walking = n === escort && n.walk > 0.0001;
     // Lower the hips as the knees fold. Stand up on recruitment.
-    const low = n.fear || (!safe && n !== escort);
+    const low = n.fear || (!safe && n !== escort) ? 1 : n === escort && g.sneak ? .38 : 0;
     const dt = clamp(t - (n.rig.lastT ?? t - 0.025), 0, 0.1);
     n.rig.lastT = t;
     n.crouch += clamp(Number(low) - n.crouch, -dt * 2.6, dt * 2.6);
     n.motion = (n.motion || 0) + (Number(walking) - (n.motion || 0)) * (1 - Math.exp(-dt * 15));
     const bend = smooth01(n.crouch),
-      amount = n.motion * (1 - bend),
-      stride = 0.54 * Math.cos(n.phase) * amount;
-    const sink =
-      0.818 * (1 - Math.cos(1.08 * bend)) +
-      0.023 * (1 - bend) +
-      amount * (0.036 + 0.041 * Math.cos(2 * n.phase));
+      amount = n.motion * (1-smooth01((bend-.42)/.58)),
+      run = smooth01(((n.pace||0)-1.45)/2.65),
+      stride = (.34+.44*run)*Math.cos(n.phase-.16)*amount;
+    const sink = .818*(1-Math.cos(1.08*bend))+.023*(1-bend)+
+      amount*(.041 + .034*Math.cos(2*n.phase-(.18+run*1.46)));
     root.position.set(stand.x, (roomAt(stand.x, stand.z) ? 0.165 : 0) - sink * root.scale.y, stand.z);
     const dir = guide
       ? Math.atan2(g.x - stand.x, g.z - stand.z)
@@ -285,26 +304,35 @@ function showNeighbors(t) {
           ? PI / 2 + 0.18 * Math.sin(n.id + t)
           : Math.atan2(g.x - n.x, g.z - n.z);
     root.rotation.y += angleDiff(dir, root.rotation.y) * (1 - Math.exp(-dt * 10));
-    // Match the 1.595 m cycle in followStep. Solve the knee from the ankle
-    // target so the planted foot travels backwards as the root moves forwards.
-    for (let i = 0; i < 2; i++) {
-      const phase = (n.phase / (2 * PI) + i * 0.5) % 1;
-      const step = clamp((phase - 0.39) / 0.61, 0, 1);
-      const toe = Math.sin(step * PI) * 0.193 * amount;
-      const forward = (phase < 0.39 ? 0.5 - phase / 0.39 : smooth01(step) - 0.5) * 1.595 * 0.39 * amount;
-      const height = 0.818 - sink - toe;
-      const dist = clamp(Math.hypot(forward, height), 0.12, 0.8179);
-      const knee = Math.acos(clamp((dist * dist - 0.418 ** 2 - 0.4 ** 2) / (0.836 * 0.4), -1, 1));
-      const leg = legs[i];
-      leg.rotation.x =
-        -Math.atan2(forward, height) - Math.atan2(0.4 * Math.sin(knee), 0.418 + 0.4 * Math.cos(knee));
-      leg.knee.rotation.x = knee;
-      leg.end.rotation.x = -leg.rotation.x - knee + toe * 1.38;
-    }
-    head.rotation.x = n.fear ? 0.48 : 0.08 + 0.055 * Math.sin(3 * t);
-    head.rotation.y = 0.16 * Math.sin(t * 1.68 + n.id);
-    arm.rotation.x = guide ? -2.42 + 0.22 * Math.sin(t * 4) : -0.22 - 0.83 * bend - stride * 0.6;
+    const glance=n.threat ? angleDiff(Math.atan2(n.threat.x-n.x,n.threat.z-n.z),root.rotation.y) :
+      angleDiff(Math.atan2(g.x-stand.x,g.z-stand.z),root.rotation.y);
+    n.rig.glance=(n.rig.glance||0)+(clamp(glance,-.83,.83)-(n.rig.glance||0))*(1-Math.exp(-dt*8));
+    head.rotation.x = .074 + .22*bend + .036*Math.sin(3*t) - .075*run*amount;
+    head.rotation.y = .064*Math.sin(t*1.68+n.id)+n.rig.glance*(n.threat?.96:.58);
+    arm.rotation.x = guide ? -2.42 + .22*Math.sin(t*4) : -.11-.83*bend+stride*.89;
     actSurvivor(n.rig, t, delta(stand.x, stand.z), stride, bend, guide);
+    const r=n.rig, wave=Math.sin(n.phase)*amount;
+    r.hip.position.x=.011*Math.sin(t*1.2+n.id)-.031*wave;
+    r.hip.rotation.y=.18*stride;
+    r.hip.rotation.z=.043*wave;
+    r.spine.rotation.y=-.37*stride+.034*Math.sin(t*.94);
+    r.spine.rotation.x+=.152*run*amount;
+    r.arms[1].rotation.x-=1.52*stride;
+    for(let i=0;i<2;i++){
+      const leg=legs[i], hand=r.arms[i], side=i?1:-1;
+      const contact=.535-.282*run;
+      const phase=(n.phase/(2*PI)+i*.5)%1;
+      const sw=clamp((phase-contact)/(1-contact),0,1);
+      const step=footArc(phase,contact,sw)*amount*rescueCycle(n,n.pace||0)/root.scale.y;
+      const clear=Math.sin(PI*sw)*amount;
+      const toe=(.094+.17*run)*clear*(1+.25*Math.cos(PI*sw));
+      plantLeg(leg,leg.knee,leg.end,side*.097+step*(n.lateral||0),
+        .092+sink+toe,step*(n.forward??1),clear*(.16+.74*Math.cos(PI*sw)),side*.092);
+      hand.knee.rotation.x-=run*amount*(.49+side*.27*stride);
+      hand.end.rotation.z=side*(.12+.19*bend)+wave*.12;
+      hand.rotation.z+=side*.17*run*amount;
+      if(!guide) hand.rotation.x-=bend*bend*(i?.46:.16);
+    }
     n.rig.shade.position.y = 0.024 + sink;
   }
 }

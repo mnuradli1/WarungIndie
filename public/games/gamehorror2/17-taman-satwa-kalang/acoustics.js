@@ -12,6 +12,7 @@ const ambience = (() => {
     late,
     filter,
     lastStep = 0,
+    contactCount = 0,
     lastThunder = -1,
     nextCall = 0;
   const tracks = {},
@@ -401,14 +402,29 @@ const ambience = (() => {
     ctx.resume().catch(() => {});
     master.gain.value = muted ? 0 : 0.82;
     lastStep = step;
+    contactCount=gait17.count;
   }
 
   // Decode only the current line. Page changes invalidate pending decodes too.
+  // Sample one short window of the decoded ticket line per animation frame.
+  // Use the audio clock so loading time and pauses cannot move the mouth early.
+  let mouthSource=null;
+  function mouth(){
+    if(!mouthSource)return null;
+    const {samples,rate,start}=mouthSource;
+    const from=Math.floor((ctx.currentTime-start)*rate);
+    let energy=0,n=0;
+    for(let i=Math.max(0,from);i<Math.min(samples.length,from+.048*rate);i+=8){
+      energy+=samples[i]*samples[i];n++;
+    }
+    return n?Math.min(1,Math.max(0,(Math.sqrt(energy/n)-.006)*6.8)**.67):0;
+  }
   let speaker = null,
     voiceEpoch = 0,
     line = null;
   function stopVoice() {
     voiceEpoch++;
+    mouthSource=null;
     line = null;
     if (speaker) {
       speaker.stop();
@@ -438,7 +454,7 @@ const ambience = (() => {
         src.connect(eq).connect(air).connect(master);
         src.onended = () => {
           if (epoch !== voiceEpoch) return;
-          speaker = line = null;
+          speaker = line = mouthSource = null;
           if (
             key === "warning" &&
             mode === "play" &&
@@ -459,6 +475,7 @@ const ambience = (() => {
             );
           }
         };
+        if(key==="chapter0")mouthSource={samples:buf.getChannelData(0),rate:buf.sampleRate,start:ctx.currentTime};
         src.start();
       })
       .catch(() => {
@@ -564,7 +581,7 @@ const ambience = (() => {
         false, false, { offset: .138, duration: .25, contact: true });
     }
   }
-  let stride = 0, lastFoot = -1, previous = -1, side = 1;
+  let previous = -1, side = 1;
   function frame() {
     if (!ctx || mode !== "play") return;
     if (death || bossActive() || scare > 0) sequence = [];
@@ -662,22 +679,16 @@ const ambience = (() => {
       }
     }
     bed("denyut", pulse * 0.59, 0.8 + pulse * 0.54);
-    // Integrate actual displacement. Pause or teleport without banking extra steps.
-    if (!moving || distanceTravelled > 1.5 || inRide() || hidden || death || hush) {
-      stride = 0;
-    } else {
-      const stance = field17.stance;
-      const running = !stance && playerSprinting;
-      const interval = running ? 2.36 : [2.04, 1.64, 1.13][stance];
-      if (!stride && time - lastFoot > 0.5) stride = 0.64;
-      stride += distanceTravelled / interval;
-      if (stride >= 1 && time - lastFoot > (running ? 0.23 : 0.34)) {
-        stride %= 1;
-        lastFoot = time;
+    // The same contact drives the bootprint, hand settling and sole sample.
+    gait17.sample();
+    if (gait17.count!==contactCount) {
+      contactCount=gait17.count;
+      if (!inRide() && !hidden && !death && !hush) {
+        const stance=field17.stance, running=!stance&&playerSprinting;
         const soft = wet || (!boards && !indoor && !below && (enclosure || p.z < -119));
         const count = soft ? 3 : 5;
         previous = (previous + 1 + Math.floor(Math.random() * (count - 1))) % count;
-        side *= -1;
+        side = gait17.side;
         const volume = (running ? .42 : [.29, .15, .07][stance]) *
           (1 - .78 * senses17.focus) * between(.88, 1.05) * (line ? .62 : 1);
         const rate = (boards ? .8 : wet ? .89 : tile ? 1.1 : 1) +
@@ -733,13 +744,14 @@ const ambience = (() => {
     speak,
     stopVoice,
     speaking: () => line,
+    mouth,
     duck: () => !!line || time < radioUntil,
     halt,
     frame,
     sound,
     reset() {
-      stride = 0;
-      lastImpact = lastFoot = -1;
+      contactCount=0;
+      lastImpact=-1;
       movingActor = null;
       wasStill = false;
       lastStep = 0;

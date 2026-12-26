@@ -897,6 +897,7 @@
     S.entityDist = S.hard ? 0.14 : 0.06;
     S.entityState = 'creeping';
     S.entityTimer = S.hard ? 8.5 : 11.5;
+    S.stillGaze=0; S.gazeFoiled=false;
     S.chest = 0;
     S.crushSteps = 0;
     S.bedSag = 0;
@@ -1496,7 +1497,8 @@
       }
     }
     S.lid = lerp(S.lid, targetLid, clamp(dt * (S.holdEyes ? 8.2 : 5.6), 0, 1));
-    var shut = S.lid > 0.65;
+    // A deliberate press protects at contact, even before the lid tween ends.
+    var shut = S.holdEyes || (S.lid > 0.65 && !S.autoBlink);
 
     if (S.fingerTwitch > 0) S.fingerTwitch = M.max(0, S.fingerTwitch - dt * 4.2);
 
@@ -1559,6 +1561,7 @@
       } else if (S.entityTimer <= 0) {
         // Enters Stare Warning!
         S.entityState = 'warn_stare';
+        S.stillGaze=0; S.gazeFoiled=false;
         S.entityTimer = S.hard ? 1.15 : 1.45;
         if (audio) {
           audio.triggerVacuumSilence(2.2);
@@ -1575,6 +1578,15 @@
         if (audio) audio.playVocal('guttural_groan', 0, 0.1, 0.45);
       }
     } else if (S.entityState === 'staring') {
+      // She listens for a broken breath. A sustained blind interval makes her
+      // check the empty side of the bed. A blink never earns the reprieve.
+      S.stillGaze=S.holdEyes ? S.stillGaze+dt : 0;
+      if(!S.gazeFoiled && S.stillGaze>1.45){
+        S.gazeFoiled=true;
+        S.entityTimer=M.max(0,S.entityTimer-.66);
+        audio?.playMattressCreak(S.lookX>0?-.78:.78,false);
+        showCaption('Dia meraba bantal sebelah. Tetap pejam sampai pernya lepas.', 'urgent', 2, 3);
+      }
       if (!shut) {
         // Direct eye contact! Rapidly drains calm & surges weight
         S.entityDist = clamp(S.entityDist + 0.095 * hm * dt, 0, 1);
@@ -2298,7 +2310,7 @@
     var dw = sp.width * scale;
     var dh = sp.height * scale;
     var warning=S.entityState==='warn_stare'?clamp(1-S.entityTimer/1.45,0,1):S.entityState==='staring'?1:0;
-    var sway=M.sin(t*1.4)*1.5+warning*4;
+    var sway=M.sin(t*1.4)*1.5+warning*(S.gazeFoiled?-5:4+S.lookX*4);
     // The body stays planted. The neck rolls forward before eye contact.
     if(warning>0){
       g.save();g.translate(cx+24,cy+3);
@@ -2394,7 +2406,9 @@
     // Your paralyzed left hand / thumb resting on blanket above bottom deck (twitches on GERAK JARI!)
     var fx = 30;
     var fy = baseY + 14 + sagPx * 0.45;
-    var tw = twitch > 0 ? M.sin(twitch * M.PI * 3) * 3.5 : 0;
+    var awake=clamp(S.nerve/100,0,1);
+    var tw=twitch>0&&!W.NightOptions?.still?M.sin(twitch*M.PI*3)*(1-awake)*3.5:0;
+    var control=awake*(.45+.55*M.sin(twitch*M.PI));
     g.save();
     g.translate(fx, fy);
     g.fillStyle = '#6c645c';
@@ -2404,11 +2418,13 @@
     g.strokeStyle='#4d4845';g.stroke();
     g.beginPath();g.ellipse(3,10,10,12,.25,0,6.29);g.fill();
     for(var d=0;d<5;d++){
+      var bend=control*[3,10,9,7,5][d];
       var tx=d*4-5,ty=[-3,-7,-10,-8,0][d]-tw*(d>.5?.8:.3);
-      g.beginPath();g.moveTo(tx,8);g.lineTo(tx+d*.7,ty+4);g.lineTo(tx+2+tw*.38,ty);
+      var endX=tx+2+tw*.38+bend*.25;
+      g.beginPath();g.moveTo(tx,8);g.lineTo(tx+d*.7,ty+4-bend*.24);g.lineTo(endX,ty+bend);
       g.strokeStyle='#26282b';g.lineWidth=4.6;g.stroke();
       g.strokeStyle='#87796d';g.lineWidth=3.1;g.stroke();
-      g.fillStyle='#b6a590';g.fillRect(tx+1+tw*.38,ty,1.6,2.2);
+      g.fillStyle='#b6a590';g.fillRect(endX-1,ty+bend,1.6,2.2);
     }
     if (twitch > 0.08) {
       g.strokeStyle = 'rgba(224, 196, 138, ' + (twitch * 0.75).toFixed(2) + ')';
@@ -2444,8 +2460,17 @@
     g.restore();
   }
   function drawUnderCloth(g,b,t){
-    var p=b.progress,scale=.58+p*1.32,weight=b.contact?1:.46;
-    var x=120+M.sin(b.age*2.95)*14, y=304-p*134+M.sin(t*6)*2;
+    var p=b.progress,scale=.58+p*1.32;
+    var still=W.NightOptions?.still||W.NightOptions?.gentle;
+    // Shift weight onto the next hand during the gap between pulls, including
+    // the shorter nightmare beat. Only a fully loaded hand exposes its nails.
+    var phase=(b.age-1.2)/(S.nightmare?1.69:2.14)-b.step;
+    var shift=clamp((phase-.53)/.47,0,1);
+    shift=shift*shift*(3-2*shift);
+    var load=b.side*(1-2*shift);
+    var release=b.withdraw>0?.92-b.withdraw:b.age-b.last;
+    var snap=still||!b.planted?0:M.sin(clamp(release/.35,0,1)*M.PI);
+    var x=120+(still?0:load*(8-5*snap)), y=304-p*134+(still?0:M.sin(t*6)*2+snap*13);
     g.save();
     // A taut ridge rises from the ankles. Stitch lines converge at the head.
     g.beginPath();g.moveTo(-8,VH);g.lineTo(-8,319);
@@ -2469,7 +2494,7 @@
     g.fillStyle=skin;g.fillRect(-24,-24,48,48);
     // The pressure of a jaw pulls the weave tight before the hands reach.
     g.save();
-    g.rotate(.17*M.sin(b.age*2.95));
+    if(!still)g.rotate(.14*load-b.side*snap*.24);
     g.globalAlpha=.29+.43*p;
     g.drawImage(b.contact?sprites.hag1:sprites.hag0,-19,-22,38,48);
     g.globalAlpha=.37;g.strokeStyle='#969caa';g.lineWidth=.4;
@@ -2478,17 +2503,20 @@
     }
     g.restore();
     for(var side of [-1,1]){
-      var lead=side===b.side?weight:.1;
-      g.save();g.scale(side,1);g.translate(28+4*M.sin(t*3+side),12-27*lead);g.rotate(-.53*lead-.07);
+      var press=side===b.side&&b.contact;
+      var lead=still?(press?1:.1):.1+.9*(side===b.side?
+        (b.planted?1-clamp(release*6,0,1):1-shift):shift);
+      g.save();g.scale(side,1);g.translate(28+snap*4,12-27*lead);g.rotate(-.53*lead-.07);
       g.lineCap='round';g.beginPath();g.moveTo(-10,33);g.lineTo(2,19);g.lineTo(0,3);
       g.strokeStyle='#141b25';g.lineWidth=11;g.stroke();g.strokeStyle='#505e70';g.lineWidth=7;g.stroke();
       g.fillStyle='#68778b';g.beginPath();g.ellipse(0,0,7,9,-.12,0,6.29);g.fill();
       for(var j=0;j<5;j++){
         var length=[8,15,18,16,12][j],spread=(j-2)*(3.4+lead*.9);
         g.beginPath();g.moveTo((j-2)*2,-1);g.lineTo(spread,-length*.67);
-        g.lineTo(spread-3.4*lead,-length+2*M.sin(t*4+j));
+        g.lineTo(spread-3.4*lead,-length+(still?0:2*(1-lead)*M.sin(t*4+j))+snap*(j+1));
         g.strokeStyle='#121b27';g.lineWidth=4.8;g.stroke();
-        g.strokeStyle=lead>.8?'#a8a497':'#6e7a8d';g.lineWidth=2.8;g.stroke();
+        g.strokeStyle=press?'#a8a497':'#6e7a8d';g.lineWidth=2.8;g.stroke();
+        if(press){g.fillStyle='#e3d6b8';g.fillRect(spread-3.9,-length,1.2,2.6);}
       }
       g.restore();
     }
@@ -2507,7 +2535,16 @@
     var dh = sp.height * scale;
 
     var ex = cx + M.sin(t * (S.entityState === 'staring' ? 9.0 : 2.1)) * (S.entityState === 'staring' ? 2.4 : 1.5);
-    var ey = lerp(258, 178, prog) + wyOff * 0.65;
+    var listening=S.entityState==='staring' && S.gazeFoiled;
+    var lean=listening?(S.lookX>0?-1:1):S.entityState==='warn_stare'?S.lookX*.7:0;
+    ex+=lean*11;
+    var ey = lerp(258, 178, prog) + wyOff * 0.65 + M.abs(lean)*5;
+    // Advance the crawl by distance. A stalled apparition keeps a planted hand.
+    var still=W.NightOptions?.still || W.NightOptions?.gentle;
+    var crawl=still?0:prog*4.5;
+    var weight=M.sin(crawl*M.PI*2);
+    ex+=weight*(3+prog*4);
+    ey+=M.abs(weight)*4;
 
     g.save();
 
@@ -2527,19 +2564,37 @@
     g.ellipse(ex, ey + dh * 0.36, dw * 0.46, dh * 0.42, 0, 0, M.PI * 2);
     g.fill();
 
-    // 2-frame 6 FPS uncanny chiaroscuro portrait!
-    g.drawImage(sp, ex - dw * 0.5, ey - dh * 0.52, dw, dh);
+    // The head counter-rotates as the shoulder carries the load.
+    g.save();g.translate(ex,ey);g.rotate(-.095*weight+lean*.105);
+    g.drawImage(sp,-dw*.5,-dh*.52,dw,dh);
+    g.restore();
 
     // Shoulders push up under the cotton. Each crooked hand lands on a different beat.
     if (prog > .04) {
       for (var side=-1; side<=1; side+=2) {
-        var creep = M.sin(t*2.7+side*1.6);
+        var cycle=(crawl+(side>0?.5:0))%1;
+        var swing=clamp((cycle-.57)/.43,0,1);
+        var lift=M.sin(swing*M.PI);
+        var reach=swing*swing*(3-2*swing)-cycle;
+        var creep = (still?0:M.sin(t*2.7+side*1.6))*.32+lean*side;
+        var palmX=cx+side*(46+prog*51+reach*11+lift*4)+lean*5;
+        var palmY=contactY-6+creep*4+reach*16-lift*14;
+        var handScale=.65+prog*.7;
         g.save();
-        g.translate(ex + side*(46 + prog*51), contactY-6+creep*5);
-        g.scale(side*(.65+prog*.7),.65+prog*.7);
+        g.translate(palmX,palmY+lift*15+handScale*17);
+        g.globalAlpha=clamp(prog*4,0,1)*(1-lift*.8);
+        g.fillStyle='#08070a';
+        g.beginPath();g.ellipse(0,0,25*handScale,10*handScale,-side*.27,0,6.29);g.fill();
+        for(var crease=-2;crease<=2;crease++){
+          g.strokeStyle=crease%2?'#1c1922':'#61554e';
+          g.lineWidth=.8;g.beginPath();g.moveTo(crease*5,2);
+          g.quadraticCurveTo(crease*9,13,crease*16,18-crease*2);g.stroke();
+        }
+        g.restore();
+        g.save();
+        g.translate(palmX,palmY);
+        g.scale(side*handScale,handScale);g.rotate(lift*.25);
         g.globalAlpha = clamp(prog*4,0,1);
-        g.fillStyle='rgba(4,5,8,.82)';
-        g.beginPath();g.ellipse(0,17,25,10,-.27,0,6.29);g.fill();
         // A rumpled sleeve connects the foreshortened wrist to the shoulder.
         g.fillStyle='#19191c';
         g.beginPath();g.moveTo(-36,-53);g.quadraticCurveTo(-8,-70,1,-42);
@@ -2557,7 +2612,7 @@
         g.lineCap='round';
         for(var digit=0;digit<5;digit++) {
           var x=-11+digit*5.5, y=digit===0? -4 : 1;
-          var curl=3*M.sin(digit*.8+t*3.4+side);
+          var curl=(still?0:2*M.sin(digit*.8+t*3.4+side))-lift*(5+digit*.7)-5*S.chest+lean*side*4;
           var bend=x+(digit-2)*2;
           var tip=13+([0,7,10,8,4][digit])+curl;
           g.strokeStyle='#393336';g.lineWidth=1;

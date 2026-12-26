@@ -95,7 +95,8 @@ const { chromium } = require("playwright-core"),
         for (let i = 0; i < 140; i++) {
           n.fear = i >= 63 && i <= 100;
           n.walk = n.fear ? 0 : 0.024;
-          n.phase += n.walk * 3.94;
+          n.pace=n.walk*60;
+          n.phase += n.walk * 2*PI / rescueCycle(n,n.pace);
           showNeighbors(i / 60 + 4);
           n.rig.root.updateMatrixWorld(true);
           for (const leg of n.rig.legs) {

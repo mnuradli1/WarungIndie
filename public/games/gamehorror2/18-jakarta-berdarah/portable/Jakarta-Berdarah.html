@@ -2693,7 +2693,7 @@ article:has(.storySheet) h2 {
       </aside>
       <footer>
         <div class="row"><span data-icon="phones"></span>Headphones recommended</div>
-        <div class="version">V.11.1.0</div>
+        <div class="version">V.11.2.0</div>
       </footer>
     </div>
     <section id="hud" hidden>
@@ -4129,6 +4129,34 @@ function infected(look, detail = 0, kind = "") {
       [0.128, 0.073, 0.094, -0.003, x],
       [0.185, 0.067, 0.077, -0.009, x],
     ]);
+    if(!low){
+      // Separate tread, raised toe guard, torn hems and compressed knee folds.
+      loft(ankle,cloth,0x29242a,[
+        [.005,.068,.144,.057,x],[.016,.078,.161,.058,x],[.037,.081,.164,.056,x],
+        [.043,.079,.16,.056,x]],12);
+      loft(ankle,cloth,0x6d5c50,[
+        [.041,.078,.153,.064,x],[.056,.079,.156,.063,x],[.074,.075,.142,.069,x]],10);
+      for(let j=0;j<3;j++){
+        const h=.088+j*.014, z=.135-.024*j;
+        for(const d of [-1,1]) spike(ankle,x-.04*d,h,z,x+.037*d,h+.012,z-.021,.006,0xb3a893,cloth);
+      }
+      loft(knee,cloth,look===1?0x6d848a:0x75645e,[
+        [.183,.073,.082,0,x],[.21,.081,.087,-.004,x],[.231,.069,.074,-.007,x],
+        [.241,.078,.087,-.006,x],[.259,.071,.079,-.012,x]],10,"rag",.084);
+      for(let j=0;j<3;j++){
+        const h=.306+j*.044;
+        loft(knee,cloth,look===1?0x799099:0x7f736f,[
+          [h,.08,.088,-.011,x],[h+.016,.096,.101,-.008,x],
+          [h+.036,.082,.087,-.004,x]],9,"leg",.1);
+      }
+      const split=side===(look%2?1:-1);
+      if(split){
+        loft(thigh,skin,0x9c402e,[[.559,.013,.01,.096,x],[.591,.043,.018,.098,x],
+          [.633,.035,.015,.098,x+.015],[.66,.007,.008,.105,x+.027]],7);
+        for(let j=0;j<6;j++) spike(thigh,x-.036+j*.014,.644,.117,
+          x-.051+j*.016,.55+.062*Math.sin(j*1.39),.129,.008,0x706862,cloth);
+      }
+    }
     let sx = 0.229 * side * width,
       el = sx + 0.05 * side,
       wx = el + 0.028 * side;
@@ -4779,20 +4807,63 @@ function retire(o) {
   }
 }
 
+// Solve in the pelvis' frame so a planted shoe stays put through hip yaw,
+// lateral weight transfer and the lean of a turn. Scratch objects are shared.
+const legTarget = new THREE.Vector3(), legFrame = new THREE.Quaternion(),
+  soleFrame = new THREE.Euler();
+function plantLeg(thigh, knee, shoe, x, height, z, roll, yaw, fall=0, back=0) {
+  const hip = thigh.parent, side = Math.sign(thigh.position.x);
+  legFrame.copy(hip.quaternion).invert();
+  const p = legTarget.set(x - hip.position.x, height - hip.position.y, z - hip.position.z)
+    .applyQuaternion(legFrame).sub(thigh.position);
+  const leg = thigh.userData;
+  if (!leg.upper) {
+    leg.upper = knee.position.length();
+    leg.lower = shoe.position.length();
+    leg.kneeOffset = Math.atan2(knee.position.z, -knee.position.y);
+    leg.heelOffset = Math.atan2(shoe.position.z, -shoe.position.y);
+  }
+  const {upper,lower,kneeOffset,heelOffset}=leg;
+  const flex=Math.acos(clamp((p.lengthSq()-upper*upper-lower*lower)/(2*upper*lower),-.999,.9995));
+  const angle=kneeOffset - Math.atan2(p.z,Math.hypot(p.x,p.y)) -
+    Math.atan2(lower*Math.sin(flex),upper+lower*Math.cos(flex));
+  const live=1-fall;
+  thigh.rotation.set(angle*live + (back>0?-.22-.084*side:.073)*fall, 0,
+    Math.atan2(p.x,-p.y)*live + side*.257*fall,"ZXY");
+  knee.rotation.set((flex+heelOffset-kneeOffset)*live + (back>0?.44+.168*side:.07)*fall,0,0);
+  // Cancel the full parent transform. A rolling heel lifts the toe first.
+  legFrame.copy(hip.quaternion).multiply(thigh.quaternion).multiply(knee.quaternion).invert();
+  shoe.quaternion.setFromEuler(soleFrame.set(roll,yaw,0,"YXZ")).premultiply(legFrame);
+  if (fall) shoe.quaternion.slerp(legFrame.setFromEuler(soleFrame.set(back>0?.25:-.94,side*.3,0)),fall);
+}
+// The swing leaves and arrives at ground speed, easing out of toe-off.
+function footArc(phase, stance, swing) {
+  return stance * .5 - phase + smooth01(swing);
+}
+function legDirection(actor, dx, dz, yaw, dt) {
+  const d=Math.hypot(dx,dz);
+  if(d<.00001)return;
+  const k=1-Math.exp(-dt*16);
+  const x=(dx*Math.cos(yaw)-dz*Math.sin(yaw))/d;
+  const z=(dz*Math.cos(yaw)+dx*Math.sin(yaw))/d;
+  actor.lateral=(actor.lateral||0)*(1-k)+x*k;
+  actor.forward=(actor.forward??1)*(1-k)+z*k;
+}
 // Root motion follows the distance actually travelled, including when blocked by scenery.
 function gaitLength(e, fast) {
-  const base = fast ? (e.speed < 2.8 ? 1.56 : 2.04) : 1.38;
+  const base = fast ? (e.speed < 2.8 ? 1.62 : 2.37) : e.speed > 2.5 ? 1.76 : 1.31;
   return base * (e.crippled ? .52 : e.limp > 0 ? .81 : 1);
 }
-function gait(e, dt, distance) {
+function gait(e, dt, distance, dx=0, dz=0) {
+  legDirection(e,dx,dz,e.yaw,dt);
   const fast = e.type === 1 || e.type === 4;
   // A slow shamble has a short step. Use its actual length for phase and
   // for the planted ankle so a walking runner doesn't skate down the street.
   const stride = gaitLength(e, fast) * e.model.scale.x;
   const previousStep = Math.floor((e.stride + e.phase) / PI);
   e.stride += (Math.min(distance, dt * 5.8) * 2 * PI) / stride;
-  if (Math.floor((e.stride + e.phase) / PI) !== previousStep) footfall(e, previousStep);
-  const fraction = Math.min(1, distance / (dt * (e.crippled ? .24 : fast ? 1.6 : .91)));
+  if (Math.floor((e.stride + e.phase) / PI) !== previousStep) footfall(e, previousStep+1);
+  const fraction = Math.min(1, distance / (dt * (e.crippled ? .14 : fast ? 1.22 : .42)));
   e.walk += (fraction - e.walk) * Math.min(1, dt * 13);
 }
 function smooth01(t) {
@@ -4868,6 +4939,19 @@ function animateCrowd(t) {
     footprint.scale.set(2.22 * k, (1.65 + smooth01(e.dead * 2) * 1.12) * k, 1);
     footprint.updateMatrix();
     contactShadows.setMatrixAt(contactShadows.count++, footprint.matrix);
+    // Close contact patches use the same batch as the broad body shadows.
+    if(e.dead||e.sleep||e.leap>0||e.ascent||delta(e.x,e.z)>7*k)continue;
+    const body=e.model.children[0], cs=Math.cos(e.yaw), sn=Math.sin(e.yaw);
+    for(const leg of zombies[e.look][0].legs){
+      const shoe=body.skeleton.bones[leg[2]].userData;
+      if(shoe.air>.105 || contactShadows.count>=48)continue;
+      const x=shoe.x*body.scale.x, z=shoe.z+.051;
+      footprint.position.set(e.x+k*(cs*x+sn*z),e.floor+.042*k,e.z+k*(cs*z-sn*x));
+      const pressure=k*(1-shoe.air*9);
+      footprint.scale.set(.48*pressure,.75*pressure,1);
+      footprint.updateMatrix();
+      contactShadows.setMatrixAt(contactShadows.count++,footprint.matrix);
+    }
   }
   contactShadows.visible = contactShadows.count > 0;
   if (contactShadows.count) contactShadows.instanceMatrix.needsUpdate = true;
@@ -4951,13 +5035,15 @@ function pose(e, t, viewer = g) {
   const badLeg = e.badLeg || twist;
   const buckle = (e.buckle > 0 ? Math.sin(PI * e.buckle / .51) : 0) * alive;
   const hobble = injury * (.5 + .5 * badLeg * s) * walk;
-  const weight = walk * (0.5 - 0.5 * Math.cos(2 * a));
+  const weight = walk * (.5 + .5 * Math.cos(2*a - (fast ? 1.49 : .31)));
+  const drive = Math.cos(a - .14) * walk, sidestep = e.lateral || 0;
+  const stance = fast ? (e.speed < 2.8 ? .396 : .275) : e.speed > 2.5 ? .404 : .524;
   const hips =
     (fast ? 0.826 : 0.855) -
     0.19 * braceDown -
     (stalk ? 0.095 : 0) -
     (rooted ? 0.17 : 0) -
-    0.032 * weight -
+    (fast ? .054 : .051) * weight -
     0.023 * limp -
     .075 * injury - .08 * hobble - .126 * buckle -
     0.21 * smash -
@@ -5003,7 +5089,7 @@ function pose(e, t, viewer = g) {
   model.position.y = -sink + alive * leap * 0.184;
   model.rotation.set(0, 0, 0);
   b[0].position.set(
-    .031 * walk * s + .023 * sway - badLeg * (.046 * injury + .035 * buckle) +
+    -.036 * walk * s + .023 * sway - badLeg * (.046 * injury + .035 * buckle) +
       flop * 0.091 * fall +
       alive * (hand * (0.041 * draw - 0.043 * through) + 0.031 * flop * stagger),
     hips * alive + 0.158 * fall + bounce,
@@ -5011,13 +5097,13 @@ function pose(e, t, viewer = g) {
   );
   b[0].rotation.set(
     -back * fall * 1.51,
-    alive * (0.113 * s * walk + hand * (0.076 * draw - 0.076 * rake)) + flop * 0.25 * fall,
+    alive * (.13 * drive + hand * (0.076 * draw - 0.076 * rake)) + flop * 0.25 * fall,
     0.037 * walk * s + 0.07 * fall * flop,
     "YXZ",
   );
   b[1].rotation.set(
     bend * alive + 0.105 * back * fall,
-    (-0.265 * s * walk +
+    (-.245 * drive +
       hand * ((fast ? 0.22 : 0.37) * draw - (fast ? 0.18 : 0.31) * rake - 0.29 * through) +
       flop * 0.34 * agony) *
       alive,
@@ -5051,7 +5137,7 @@ function pose(e, t, viewer = g) {
       0.12 * twist * stagger +
       (listening ? 0.37 * Math.sin(t * 1.87) : 0) -
       hand * (0.28 * draw - 0.29 * rake) +
-      0.132 * s * walk -
+      .104 * drive -
       0.11 * hand * draw +
       0.13 * tremor +
       0.11 * breath) *
@@ -5108,42 +5194,28 @@ function pose(e, t, viewer = g) {
       k = s * side;
     const [thigh, knee, foot] = legs[i],
       [arm, elbow, wrist] = arms[i];
-    // Two-link leg IK. Stance travels backward under the pelvis, swing lifts the toe.
-    const phase = (((a / (2 * PI) + i * 0.5) % 1) + 1) % 1;
-    const stance = fast ? 0.4 : 0.56;
+    const phase = ((a / (2 * PI) + i * .5) % 1 + 1) % 1;
     const swing = clamp((phase - stance) / (1 - stance), 0, 1);
     const weak = side === badLeg ? injury : 0;
-    const toeLift = Math.sin(PI * swing) * walk * (fast ? .201 : side === twist ? .073 : .121) * (1 - .87 * weak);
-    const z =
-      (phase < stance ? 0.5 - phase / stance : smooth01(swing) - 0.5) *
-        gaitLength(e, fast) *
-        stance *
-        walk +
-      .048 * side - .107 * weak -
-      surge * (1 - 0.57 * Math.sin(swing * PI));
-    const h = Math.max(0.28, hips - 0.11 - toeLift);
-    const len = clamp(Math.sqrt(h * h + z * z), 0.13, 0.78);
-    const flex = Math.acos(clamp((len * len - 0.398 ** 2 - 0.383 ** 2) / (2 * 0.398 * 0.383), -1, 1));
-    let hipAngle = 0.061 - Math.atan2(z, h) - flex * 0.49;
-    let kneeAngle = flex - 0.123;
-    b[thigh].rotation.set(
-      hipAngle * alive + (back > 0 ? -0.22 - 0.084 * side : 0.073) * fall,
-      side * 0.07,
-      side * (0.047 + 0.21 * fall),
-    );
-    b[knee].rotation.set(kneeAngle * alive + (back > 0 ? 0.44 + 0.168 * side : 0.07) * fall, 0, 0);
-    b[foot].rotation.set(
-      (-hipAngle - kneeAngle + toeLift * 1.6) * alive + (back > 0 ? 0.25 : -0.94) * fall,
-      side * (0.08 + 0.22 * fall),
-      0,
-    );
+    const liftWave = Math.sin(PI * swing), clear = walk * (1 - .8 * weak);
+    const toeLift = liftWave * (1 + .24 * Math.cos(PI*swing)) * clear *
+      (fast ? .224 : heavy ? .098 : side === twist ? .072 : .139);
+    const step = footArc(phase,stance,swing) * gaitLength(e,fast) * walk;
+    const roll = liftWave * (.13 + (fast ? .81 : .42) * Math.cos(PI*swing)) * clear;
+    const heel=b[foot].userData;
+    heel.x=side*(.121+.021*heavy)+step*sidestep;
+    heel.z=step*(e.forward??1)+.045*side*(1-walk)-.077*weak;
+    heel.air=toeLift;
+    plantLeg(b[thigh],b[knee],b[foot],heel.x,.108+toeLift,heel.z,
+      roll, side*.117 + .28*sidestep*walk,fall,back);
     // Opposing arm counterbalances the swipe. The wrist trails the elbow on recovery.
     const striking = side === hand;
     const liftArm = (striking ? draw : draw * 0.19) + (heavy ? 0.28 * draw : 0);
     const brace = e.type === 1 ? 0.36 * rake : e.type === 3 ? 0.31 * casting : 0;
     const attack = striking ? rake : (fast ? 0.78 : heavy ? 0.47 : 0.21) * rake;
     const reach = (side === twist ? 0.9 : 0.56) * aim + 0.52 * leap;
-    const pendulum = k * walk * (fast ? .75 : .47) * (1 - .52 * injury);
+    const pump = -side * Math.cos(a - .24) * walk;
+    const pendulum = pump * (fast ? .72 : heavy ? .33 : .49) * (1 - .52*injury) * (1-.65*rake);
     const dangling = side === twist ? .22 * idle + .11 * sway : -.14 * idle;
     let upper =
       -bend -
@@ -5189,14 +5261,14 @@ function pose(e, t, viewer = g) {
     b[elbow].rotation.set(
       (-((fast ? 0.92 : 0.46) + 0.18 * side * breath) * (1 - 0.67 * aim) -
         0.46 * liftArm +
-        0.12 * attack) *
+        0.12 * attack + pump*(fast?.29:.12)) *
         alive -
         0.27 * fall,
       0,
       -side * 0.11,
     );
     b[wrist].rotation.set(
-      0.35 - 0.18 * breath - 0.46 * attack + 0.28 * through + 0.18 * liftArm - 0.18 * stagger,
+      0.35 - .19*walk*side*Math.cos(a-.64) - 0.18 * breath - 0.46 * attack + 0.28 * through + 0.18 * liftArm - 0.18 * stagger,
       0.19 * k * walk + side * (0.72 + 0.6 * aim + 0.49 * draw + 0.89 * attack - 0.28 * through),
       side * (0.07 + 0.15 * attack) + 0.24 * flop * agony,
     );
@@ -8344,16 +8416,19 @@ function animateWeapon(g, t) {
     fire = g.kick,
     sl = Math.sin((g.slash * PI) / blades[g.edge].delay),
     load = isBlade(g.slot) ? 0 : g.reload ? Math.sin((PI * g.reload) / g.loadDuration) : 0;
+  const gaitWeight=opt.calm?0:(g.stepping||0)*(g.sneak?.51:1)*(1+.32*(g.running||0));
+  const swayStep=Math.sin(g.bob-.37)*gaitWeight;
+  const dipStep=Math.cos(g.bob*2-.94)*gaitWeight;
   let offset = Math.min(1, camera.aspect * 1.37);
   const narrow = Math.max(0, 1 - camera.aspect);
   gun.scale.setScalar(1 - 0.43 * narrow);
   gun.visible = !((g.slot === 4 || equippedMod("scope")) && aiming > 0.76);
   $("scope").hidden = gun.visible;
   gun.position.set(
-    (0.247 - aiming * 0.247) * offset + Math.sin(g.bob) * 0.012 * (1 - aiming),
+    (0.247 - aiming * 0.247) * offset + swayStep * .014 * (1 - aiming),
     -0.294 +
       aiming * (g.slot === 2 ? 0.123 : g.slot === 3 ? 0.102 : g.slot === 5 ? 0.112 : 0.077) -
-      Math.abs(Math.cos(g.bob)) * 0.015 * (1 - aiming) -
+      (.007 + dipStep*.009) * (1 - aiming) -
       load * 0.32 -
       sl * 0.42,
     -0.436 + fire * 0.066 - load * 0.064,
@@ -8384,7 +8459,7 @@ function animateWeapon(g, t) {
     const dir = i === 1 && g.reverse ? -1 : 1;
     let swing = 0,
       x = 0.364 + (i === 2 ? 0.044 - 0.103 * narrow : 0) - 0.12 * block;
-    let y = -0.281 + (i === 2 ? 0.092 * narrow : 0) + Math.sin(g.bob) * 0.012 + 0.14 * block,
+    let y = -0.281 + (i === 2 ? 0.092 * narrow : 0) + -dipStep * .011 + 0.14 * block,
       z = -0.65,
       pitch = -[0.54, 0.88, 0.51][i];
     if (i === 0) {
@@ -8415,7 +8490,7 @@ function animateWeapon(g, t) {
     knife.rotation.set(
       pitch + 0.38 * block + Math.sin(t * 1.5) * 0.026,
       -0.33 + 0.31 * cut,
-      0.25 + swing + 1.02 * block + Math.sin(g.bob) * 0.026,
+      0.25 + swing + 1.02 * block + swayStep * .033,
       "ZXY",
     );
   }
@@ -8428,7 +8503,8 @@ function animateWeapon(g, t) {
     held.position.x+=inertia*.049-run*.038;
     held.position.y+=.029*(g.tilt||0)*relax-run*.046;
     held.rotation.y+=run*.31-inertia*.083;
-    held.rotation.z-=run*.24+inertia*.087;
+    held.rotation.z-=run*.24+inertia*.087+swayStep*.026*relax;
+    held.position.z+=dipStep*.007*relax;
     held.rotation.x-=run*.094;
   }
   held.position.y += inspection * 0.117 + (opt.calm ? 0 : Math.sin(t * 2.13) * 0.004);
@@ -9617,6 +9693,7 @@ function makeCastMaterial() {
       for (let s of [-1, 1]) {
         c.save();
         c.scale(s, 1);
+        c.scale([1.065,.998,.957,1.023,1.02,.953][id], [.91,1,.91,1.04,.83,1.12][id]);
         shade(82, 15, 29, 117, "#401e1fac");
         shade(47, 24, 32, 24, "#b449356f");
         shade(44, 19, 20, 9, "#ffd6ad6c");
@@ -9674,15 +9751,59 @@ function makeCastMaterial() {
       shade(0, 30, 10, 6, "#ffdfb390");
       shade(0, 42, 5, 9, "#512019a2");
       shade(0, 68, 23, 6, "#34101399");
-      oval(0, 57, male ? 25 : 22, 6, male ? "#7c4031" : "#9c473b");
-      line([-24, 56, -4, 56, 2, 59, 24, 56], "#401418", 1.7);
-      line([-13, 60, 0, 63, 5, 62, 11, 60], "#fba6878a", 1.2);
-      if (id === 0)
-        for (let j = 0; j < 2500; j++) {
+      // Brow tension, asymmetric cheek bruising, rain and individual age marks.
+      const bruiseSide = [1,-1,1,-1,1,-1][id];
+      shade(0,-60,91,23,"#201313bf");
+      for(let j=0;j<(older?5:2);j++){
+        const y=-31-j*4;
+        line([-39,y,-21,y-3,20,y+2,36,y-2],"#60241950",.86);
+        line([-33,y+1,-17,y-1,16,y+3,31,y-1],"#ffdead54",.68);
+      }
+      for (let j=0;j<130;j++){
+        const x=rand()*130-65, y=10+rand()*47;
+        if(Math.abs(x)>18) oval(x,y,rand()*.93,.64,older?"#4a261a62":"#562d2429");
+      }
+      shade(bruiseSide*46,17,20,12,["#56262788","#27172770","#6f182496","#37171ca9","#4b202552","#51182385"][id]);
+      const scarX=bruiseSide*(id===3?29:48);
+      if(id!==4){
+        const y=id===0||id===3?-21:14;
+        line([scarX-7,y-4,scarX,y+5,scarX-1,y+11,scarX+6,y+17],"#4a1f235a",4);
+        line([scarX-6,y-4,scarX,y+5,scarX,y+10,scarX+6,y+17],"#682120c9",1.4);
+        line([scarX-5,y-4,scarX+1,y+5,scarX+1,y+10,scarX+7,y+17],"#ffb88dae",.74);
+      }
+      for(let j=0;j<15;j++){
+        const x=(j%2?1:-1)*(23+rand()*34), y=rand()*36+9;
+        line([x,y,x,y+4,x+1,y+7,x+1.4,y+10],"#ffdaac44",.66);
+        oval(x+1.4,y+10,.79,1.17,"#ffe9c380");
+      }
+      for(let s of [-1,1]){
+        c.save();
+        c.scale(s,1);
+        shade(60,44,19,26,"#49202474");
+        line([15,33,25,37,30,49,32,61],older?"#33191394":"#35171054",1.22);
+        line([15,34,23,39,27,48,30,58],"#ffd09b75",1.05);
+        line([17,-11,23,-18+2*bruiseSide*s,43,-17,55,-11],"#2b1918b4",male?3.4:1.8);
+        line([16,1,24,-10,42,-7,50,-2],"#251617",1.65);
+        oval(30.6,-1,1.26,1.21,"#fff9e9");
+        line([25,7,33,8,44,4,48,2],"#ffdbc7bb",.69);
+        if(older)for(let j=0;j<3;j++)line([46,2,55,1+j*3,57,3+j*3,62,2+j*3],"#37131580",.84);
+        c.restore();
+      }
+      const lip=male?25:22;
+      c.fillStyle=male?"#793932":"#923a32";
+      c.beginPath(); c.moveTo(-lip,58);
+      c.bezierCurveTo(-14,56,-10,49,0,53);
+      c.bezierCurveTo(8,49,14,56,lip,58);
+      c.bezierCurveTo(9,67,-11,66,-lip,58);
+      c.fill();
+      line([-lip-1,58,-8,55,4,57,lip+1,58],"#380f13",2);
+      line([-14,60,-6,62,6,62,12,60],"#ffbb988f",1.4);
+      if (male)
+        for (let j = 0; j < (id===0?1900:850); j++) {
           let x = rand() * 118 - 59,
             y = 45 + rand() * 63;
           if (y + Math.abs(x) * 0.5 > 79 || (y < 53 && Math.abs(x) < 23))
-            oval(x, y, 0.68, 1.3, "#211b1b9f", 0.15);
+            oval(x, y, .46, .93, "#211b1b9f", .15);
         }
       if (id === 2 || id === 5) line([-67, -31, -56, -28, -58, -10, -54, 15], "#6b1818cc", 1.55);
       c.restore();
@@ -9709,6 +9830,15 @@ function makeCastMaterial() {
       line([x - 38, y + 6, x - 25, y, x, y - 12, x + 27, y], "#1c111220", 3);
       line([x - 38, y + 8, x - 25, y + 2, x, y - 10, x + 27, y + 2], "#ebe9db86", 2);
     }
+    for(let i=0;i<180;i++){
+      const x=rand()*1024,y=777+rand()*228;
+      shade(x,y,5+rand()*52,1.4+rand()*3,"#28191365");
+      line([x-38,y+1,x-16,y+4,x+12,y+2,x+32,y],"#ffedde65",1);
+    }
+    for(let i=0;i<48;i++){
+      const x=rand()*1024,y=791+rand()*210;
+      for(let j=0;j<14;j++)oval(x+rand()*58-29,y+rand()*16-8,rand()*2,rand()*2,"#43160989");
+    }
     const data = c.getImageData(0, 0, 1024, 1024);
     for (let i = 0; i < data.data.length; i += 4) {
       const v = (rand() - 0.5) * (i < 3145728 ? 17 : 39);
@@ -9729,7 +9859,14 @@ function makeCastMaterial() {
           +reflectedLight.directSpecular*min(.38,direct)+reflectedLight.indirectSpecular;
       float top=clamp(.66+dot(normal,normalize(vec3(-.42,.82,.35)))*.52,.31,1.);
       c*=top;
-      
+      float nearView=1.-smoothstep(2.8,7.,length(vViewPosition));
+      float skinZone=smoothstep(.247,.254,vMapUv.y);
+      vec3 reflected=reflect(-normalize(vViewPosition),normal);
+      float rain=pow(max(0.,dot(reflected,normalize(vec3(-.29,.62,.91)))),22.);
+      c+=nearView*(.15+.85*skinZone)*rain*vec3(.12,.105,.094);
+      c+=vec3(.032,.063,.078)*rim*rim*max(0.,normal.y+.19);
+      c*=mix(.88,1.,skinZone);
+
       float peak=max(c.r,max(c.g,c.b));
       c/=1.+max(0.,peak-.26)*.86;
       outgoingLight=c*vec3(.95,.97,1.)+vec3(.024,.044,.061)*rim*rim;
@@ -9799,6 +9936,9 @@ function castShape(id, low) {
         if (style === "face") {
           const jawWidth = [1.07, 0.92, 0.91, 1, 0.94, 0.9][id];
           px *= 1 + (jawWidth - 1) * smooth01((1.628 - y) / 0.074);
+          const cheek = smooth01((1.712-y)/.08);
+          px*=1+cheek*[.047,-.021,.011,-.025,.069,-.04][id];
+          py+=cheek*[.001,.002,-.002,-.006,-.005,.005][id];
           if (id === 4) py -= 0.004 * smooth01((1.677 - y) / 0.068);
           if (id === 5) pz -= 0.005 * smooth01((1.65 - y) / 0.055);
           const h = (1.644 - y) * 1000,
@@ -9808,15 +9948,17 @@ function castShape(id, low) {
             const eye = g(32, 0, 19, 9);
             pz +=
               front *
-              (0.024 * g(0, 28, 10, 10) +
+              ([.028,.021,.026,.024,.023,.019][id] * g(0, 28, 10, 10) +
                 0.015 * g(0, 12, 8, 25) +
                 0.006 * g(10, 31, 6, 5) +
                 0.005 * g(36, 21, 22, 12) -
-                0.009 * eye +
+                0.006 * eye +
                 0.009 * g(33, -13, 25, 8) +
-                0.005 * g(8, 56, 19, 7) +
+                0.007 * g(8, 56, 19, 7) -
+                .003*g(0,58,18,2) - .003*g(19,40,5,13) +
+                .004*g(31,4,16,4) - .003*g(42,45,20,16) +
                 0.006 * g(0, 89, 25, 13));
-            value = (0.69 + 0.31 * front) * (1 - 0.15 * eye - 0.22 * g(6, 37, 13, 5));
+            value = (0.56 + 0.44 * front) * (1 - 0.15 * eye - 0.22 * g(6, 37, 13, 5));
             if (h > -10 && h < 10 && xx > 13 && xx < 56) {
               joint2 = lids;
               amount = 1;
@@ -9826,7 +9968,12 @@ function castShape(id, low) {
           v = 1 - (384 * Math.floor(id / 3) + clamp(186 + h * 1.32, 2, 382)) / 1024;
         } else if (style === "cloth") {
           const fold = Math.sin(7 * a + py * 33) * Math.cos(5 * a + py * 21);
-          value *= 0.95 + 0.18 * fold;
+          value *= .93+.19*fold;
+          if (b===spine && y>1.1) {
+            const shadow = Math.exp(-(((Math.abs(px)-.134)/.024)**2));
+            value *= 1-.33*shadow-.32*smooth01((y-1.375)/.105);
+          }
+          if (b!==spine) value*=.74+.26*smooth01((y-.13)/.44);
           pz += fold * 0.006;
           py += 0.007 * Math.sin(4 * a + y * 14);
         } else if (style === "hair") {
@@ -10463,6 +10610,72 @@ function castShape(id, low) {
     );
     panel(head, 0x243631, 0, 1.691, 0.124, 0.158, 0.012, 0.126, 0, 0.106);
   }
+  if(!low){
+    // Side-swept fringe follows the head instead of the torso.
+    if(id===1||id===2||id===5){
+      const side=id===2?-1:1;
+      for(let j=0;j<14;j++){
+        const x=side*(j*.008-.049), z=.119-x*x*7.1;
+        const end=1.675+.016*Math.sin(j*.29+id)+.012*Math.cos(j*1.31);
+        loft(head,j%4?hair:0x493127,[
+          [end,.001,.002,z-.004,x-.016*side],
+          [1.704,.008,.005,z+.002,x],
+          [1.73,.011,.009,z-.013,x+.015*side],
+          [1.752,.005,.004,z-.049,x+.018*side]
+        ],5,"hair");
+      }
+    }
+    if(id===3){
+      panel(head,0x97d798,0,1.731,.128,.052,.012,.006,.24);
+      panel(head,0x97d798,0,1.718,.13,.035,.006,.006,.24);
+    }
+    if(id===5){
+      panel(head,0xd7b89b,-.044,1.617,.116,.036,.012,.005,-.42);
+      panel(head,0xa9765e,-.044,1.617,.119,.014,.01,.002,-.42);
+    }
+    // Back seams and shoulder hardware are visible while guiding a survivor.
+    for(const s of [-1,1]){
+      if(walker){
+        panel(spine,0x1d2421,s*.133,1.17,-.307,.021,.218,.017);
+        panel(spine,0x6f7058,s*.133,1.118,-.319,.034,.043,.009);
+        panel(spine,0x272729,s*.133,1.116,-.327,.021,.021,.006);
+        panel(spine,0x393934,s*.169,1.259,-.235,.025,.015,.136);
+        panel(spine,0x312e27,s*.117,1.372,-.224,.04,.077,.054,s*-.35);
+      } else {
+        panel(spine,dark,s*.152,1.071,.108,.063,.143,.073,s*-.067);
+        panel(spine,0x53504a,s*.152,1.091,.152,.06,.027,.012);
+        panel(spine,0xb7ae99,s*.152,1.088,.159,.014,.014,.008);
+      }
+      const arm=arms[s===-1?0:1][1], x=(shoulder+.039)*s;
+      const sleeve=walker||id===2;
+      loft(arm,sleeve?coat:0x382d28,[
+        [.853,.044,.046,0,x],[.866,.046,.048,0,x],
+        [.889,.045,.047,0,x],[.897,.042,.042,0,x]
+      ],10);
+      if(s===1){
+        panel(arm,0x1b2223,x,.876,.046,.047,.043,.014);
+        panel(arm,0xa1aaa0,x,.876,.055,.032,.031,.005);
+        panel(arm,dark,x-.002,.88,.059,.003,.022,.003,-.47);
+      }
+      if(sleeve){
+        for(let k=0;k<3;k++){
+          const y=1.016+k*.039;
+          loft(arm,coat,[[y,.055,.05,0,x],[y+.012,.066,.064,.002,x],[y+.031,.057,.057,0,x]],10,"cloth");
+        }
+      }
+    }
+    if(walker){
+      panel(spine,dark,0,1.267,-.312,.238,.013,.012);
+      panel(spine,0xa3997d,.075,1.253,-.323,.011,.042,.007,-.34);
+      panel(spine,0xc1b696,-.04,1.14,-.312,.081,.04,.006,.09);
+      for(let j=0;j<3;j++)panel(spine,0x342f2b,-.041,1.15-j*.009,-.317,.058,.004,.005,.09);
+    }else{
+      // Emergency handset grille and push-to-talk switch.
+      const h=arms[0][2],x=-shoulder-.014;
+      for(let j=0;j<5;j++)panel(h,0x121112,x,.69+j*.007,.001,.051,.003,.004);
+      panel(h,0xc75129,x+.039,.725,.02,.009,.029,.022);
+    }
+  }
   const geo = new T.BufferGeometry();
   for (const [name, data, n] of [
     ["position", pos, 3],
@@ -10537,7 +10750,18 @@ function actSurvivor(r, t, d, travel = 0, bend = 0, guide = false) {
   head.rotation.x -= spine.rotation.x * 0.71;
   head.rotation.z = 0.04 * Math.sin(phase * 0.51) + 0.073 * bend;
   const listen = walking ? 0 : smooth01((Math.sin(0.63 * t + id) - 0.25) * 1.48);
-  arms[0].rotation.x -= 0.43 * listen;
+  arms[0].rotation.x -= .47*listen;
+  arms[0].rotation.y=walking?-.035:.36+.13*listen;
+  arms[0].knee.rotation.y=walking?0:.17;
+  if(!walking){
+    head.rotation.y=clamp(head.rotation.y,-.77,.77)-.122*listen;
+    head.rotation.x+=.13*listen;
+    hip.position.y=.894+.003*breath;
+    for(let i=0;i<2;i++){
+      const leg=r.legs[i],side=i?1:-1;
+      plantLeg(leg,leg.knee,leg.end,.114*side,.092,side*.083,0,.135*side);
+    }
+  }
   arms[0].rotation.z = walking ? -0.1 - 0.07 * bend : 0.03 + 0.16 * listen;
   arms[0].end.rotation.x = walking ? 0.09 : -1.22 + 0.15 * breath;
   arms[0].knee.rotation.x = walking
@@ -14967,6 +15191,7 @@ function returnHome(n) {
     x: n.cx + 3.83,
     z: n.cz - 5.38,
     phase: 0,
+    pace: 0, motion: 0, forward: 1, lateral: 0, peril: 0, guided: false, threat: null,
     crouch: 1,
     walk: 0,
     fear: 0,
@@ -15007,7 +15232,7 @@ function settleNeighbor(n) {
   Object.assign(n, {
     x: shelter.x - 0.97,
     z: shelter.z + (n.id - 1) * 1.11,
-    fear: false,
+    fear: false, threat: null, guided: false, pace: 0,
     wait: false,
     walk: 0,
   });
@@ -15035,7 +15260,8 @@ function escortTask(dest) {
   const n = escort || trackedNeighbor();
   if (!n) return "";
   if (!escort) return "Find at " + n.place;
-  if (n.fear) return "Clear zombies near " + n.name;
+  if (n.fear) return (n.canGuide ? "Sneak away with " : "Protect ") + n.name + " · " + Math.ceil(8-n.peril) + "s";
+  if (n.guided) return "Stay close · guide " + n.name + " away";
   if (n.wait) return g.y > 1.45 ? "Get back to street level with " + n.name : "Return to " + n.name;
   if (n.arrive) return "Defend camp · " + Math.ceil(3 - n.arrive) + "s";
   return "Escort " + n.name + " · " + Math.round(delta(n.x, n.z)) + " m";
@@ -15050,6 +15276,9 @@ function pathClear(n, x, z) {
   return true;
 }
 // Use the horde's existing distance field. One adult walks on the ground at a time.
+function rescueCycle(n, pace) {
+  return (1.24 + 1.63 * smooth01((pace - 1.05) / 4.9)) * n.rig.root.scale.x;
+}
 function followStep(n, dt, d) {
   n.walk = 0;
   if (d < 1.27 || g.hiding || g.y > 1.45) return;
@@ -15078,29 +15307,42 @@ function followStep(n, dt, d) {
     dz = target.z - n.z,
     len = Math.hypot(dx, dz);
   if (len < 0.01) return;
-  const step = Math.min(len, dt * (d > 4 ? 5.65 : 3.78));
+  // Match the player's pace in open space and shorten steps before stopping.
+  const limit = g.sneak ? 3.18 : 5.65;
+  const wanted = Math.min(limit, .51 + (d-1.27)*2.18);
+  n.pace = Math.min(wanted, (n.pace||0) + dt*13);
+  const step = Math.min(len, dt * n.pace);
   const x = n.x,
     z = n.z;
   move(n, (dx * step) / len, (dz * step) / len, 0.295);
   n.walk = Math.hypot(n.x - x, n.z - z);
-  n.phase += n.walk * 3.94;
-  n.dir = Math.atan2(dx, dz);
+  n.phase += n.walk * 2*PI / rescueCycle(n,n.pace);
+  if(n.walk>.00001){
+    n.dir = Math.atan2(n.x-x,n.z-z);
+    legDirection(n,n.x-x,n.z-z,n.rig.root.rotation.y,dt);
+  }
 }
 function guideNeighbor(dt) {
   const n = escort;
   if (!n) return;
   const d = delta(n.x, n.z),
     atPost = delta(shelter.x, shelter.z, n) < 3 && delta(shelter.x, shelter.z) < 2.35;
-  const fear =
-    !g.cover &&
-    enemies.some(
-      (e) =>
-        !e.dead &&
-        !e.sleep &&
-        e.floor < 1.5 &&
-        delta(e.x, e.z, n) < (atPost ? 5 : 2.45) &&
-        pathClear(n, e.x, e.z),
-    );
+  let closest=atPost ? 5 : 2.45;
+  n.threat=null;
+  if(!g.cover) for(const e of enemies){
+    if(e.dead || e.sleep || e.floor>=1.5) continue;
+    const r=delta(e.x,e.z,n);
+    if(r<closest && pathClear(n,e.x,e.z)){
+      closest=r;
+      n.threat=e;
+    }
+  }
+  // Within arm's reach a threat must be dealt with. Outside it, stay
+  // close on the safe side and crouch to lead them away.
+  n.canGuide=!!n.threat && !atPost && closest>1.42;
+  n.guided=n.canGuide && !!g.sneak && d<3.35 && !g.hiding && g.y<.45 &&
+    pathClear(n,g.x,g.z) && (g.x-n.x)*(n.threat.x-n.x)+(g.z-n.z)*(n.threat.z-n.z)<0;
+  const fear=!!n.threat && !n.guided;
   if (neighborDanger(n, dt, fear)) return;
   const wait = d > (n.wait ? 10 : 13) || g.y > 1.45 || !!g.hiding;
   if (fear !== n.fear || wait !== n.wait) {
@@ -15110,6 +15352,7 @@ function guideNeighbor(dt) {
   }
   n.walk = 0;
   if (fear || wait) {
+    n.pace=0;
     n.arrive = 0;
     return;
   }
@@ -15120,6 +15363,7 @@ function guideNeighbor(dt) {
   }
   n.arrive = 0;
   followStep(n, dt, d);
+  if(!n.walk) n.pace=0;
 }
 function showNeighbors(t) {
   tent.visible = delta(shelter.x, shelter.z) < 64;
@@ -15134,18 +15378,17 @@ function showNeighbors(t) {
     if (!root.visible) continue;
     const walking = n === escort && n.walk > 0.0001;
     // Lower the hips as the knees fold. Stand up on recruitment.
-    const low = n.fear || (!safe && n !== escort);
+    const low = n.fear || (!safe && n !== escort) ? 1 : n === escort && g.sneak ? .38 : 0;
     const dt = clamp(t - (n.rig.lastT ?? t - 0.025), 0, 0.1);
     n.rig.lastT = t;
     n.crouch += clamp(Number(low) - n.crouch, -dt * 2.6, dt * 2.6);
     n.motion = (n.motion || 0) + (Number(walking) - (n.motion || 0)) * (1 - Math.exp(-dt * 15));
     const bend = smooth01(n.crouch),
-      amount = n.motion * (1 - bend),
-      stride = 0.54 * Math.cos(n.phase) * amount;
-    const sink =
-      0.818 * (1 - Math.cos(1.08 * bend)) +
-      0.023 * (1 - bend) +
-      amount * (0.036 + 0.041 * Math.cos(2 * n.phase));
+      amount = n.motion * (1-smooth01((bend-.42)/.58)),
+      run = smooth01(((n.pace||0)-1.45)/2.65),
+      stride = (.34+.44*run)*Math.cos(n.phase-.16)*amount;
+    const sink = .818*(1-Math.cos(1.08*bend))+.023*(1-bend)+
+      amount*(.041 + .034*Math.cos(2*n.phase-(.18+run*1.46)));
     root.position.set(stand.x, (roomAt(stand.x, stand.z) ? 0.165 : 0) - sink * root.scale.y, stand.z);
     const dir = guide
       ? Math.atan2(g.x - stand.x, g.z - stand.z)
@@ -15155,26 +15398,35 @@ function showNeighbors(t) {
           ? PI / 2 + 0.18 * Math.sin(n.id + t)
           : Math.atan2(g.x - n.x, g.z - n.z);
     root.rotation.y += angleDiff(dir, root.rotation.y) * (1 - Math.exp(-dt * 10));
-    // Match the 1.595 m cycle in followStep. Solve the knee from the ankle
-    // target so the planted foot travels backwards as the root moves forwards.
-    for (let i = 0; i < 2; i++) {
-      const phase = (n.phase / (2 * PI) + i * 0.5) % 1;
-      const step = clamp((phase - 0.39) / 0.61, 0, 1);
-      const toe = Math.sin(step * PI) * 0.193 * amount;
-      const forward = (phase < 0.39 ? 0.5 - phase / 0.39 : smooth01(step) - 0.5) * 1.595 * 0.39 * amount;
-      const height = 0.818 - sink - toe;
-      const dist = clamp(Math.hypot(forward, height), 0.12, 0.8179);
-      const knee = Math.acos(clamp((dist * dist - 0.418 ** 2 - 0.4 ** 2) / (0.836 * 0.4), -1, 1));
-      const leg = legs[i];
-      leg.rotation.x =
-        -Math.atan2(forward, height) - Math.atan2(0.4 * Math.sin(knee), 0.418 + 0.4 * Math.cos(knee));
-      leg.knee.rotation.x = knee;
-      leg.end.rotation.x = -leg.rotation.x - knee + toe * 1.38;
-    }
-    head.rotation.x = n.fear ? 0.48 : 0.08 + 0.055 * Math.sin(3 * t);
-    head.rotation.y = 0.16 * Math.sin(t * 1.68 + n.id);
-    arm.rotation.x = guide ? -2.42 + 0.22 * Math.sin(t * 4) : -0.22 - 0.83 * bend - stride * 0.6;
+    const glance=n.threat ? angleDiff(Math.atan2(n.threat.x-n.x,n.threat.z-n.z),root.rotation.y) :
+      angleDiff(Math.atan2(g.x-stand.x,g.z-stand.z),root.rotation.y);
+    n.rig.glance=(n.rig.glance||0)+(clamp(glance,-.83,.83)-(n.rig.glance||0))*(1-Math.exp(-dt*8));
+    head.rotation.x = .074 + .22*bend + .036*Math.sin(3*t) - .075*run*amount;
+    head.rotation.y = .064*Math.sin(t*1.68+n.id)+n.rig.glance*(n.threat?.96:.58);
+    arm.rotation.x = guide ? -2.42 + .22*Math.sin(t*4) : -.11-.83*bend+stride*.89;
     actSurvivor(n.rig, t, delta(stand.x, stand.z), stride, bend, guide);
+    const r=n.rig, wave=Math.sin(n.phase)*amount;
+    r.hip.position.x=.011*Math.sin(t*1.2+n.id)-.031*wave;
+    r.hip.rotation.y=.18*stride;
+    r.hip.rotation.z=.043*wave;
+    r.spine.rotation.y=-.37*stride+.034*Math.sin(t*.94);
+    r.spine.rotation.x+=.152*run*amount;
+    r.arms[1].rotation.x-=1.52*stride;
+    for(let i=0;i<2;i++){
+      const leg=legs[i], hand=r.arms[i], side=i?1:-1;
+      const contact=.535-.282*run;
+      const phase=(n.phase/(2*PI)+i*.5)%1;
+      const sw=clamp((phase-contact)/(1-contact),0,1);
+      const step=footArc(phase,contact,sw)*amount*rescueCycle(n,n.pace||0)/root.scale.y;
+      const clear=Math.sin(PI*sw)*amount;
+      const toe=(.094+.17*run)*clear*(1+.25*Math.cos(PI*sw));
+      plantLeg(leg,leg.knee,leg.end,side*.097+step*(n.lateral||0),
+        .092+sink+toe,step*(n.forward??1),clear*(.16+.74*Math.cos(PI*sw)),side*.092);
+      hand.knee.rotation.x-=run*amount*(.49+side*.27*stride);
+      hand.end.rotation.z=side*(.12+.19*bend)+wave*.12;
+      hand.rotation.z+=side*.17*run*amount;
+      if(!guide) hand.rotation.x-=bend*bend*(i?.46:.16);
+    }
     n.rig.shade.position.y = 0.024 + sink;
   }
 }
@@ -16791,7 +17043,7 @@ function terrorStride(e, dt, dir, speed) {
   move(e, Math.sin(dir) * speed * dt, Math.cos(dir) * speed * dt, 0.35);
   e.swing = Math.max(0, e.swing - dt);
   e.atk = Math.max(0, e.atk - dt);
-  gait(e, dt, Math.hypot(e.x - x, e.z - z));
+  gait(e, dt, Math.hypot(e.x - x, e.z - z),e.x-x,e.z-z);
   return true;
 }
 // Use the same first solid hit as a bullet. A wall or parked car prevents remote door damage.
@@ -19029,22 +19281,28 @@ function archiveView(i, ctx) {
       const r = cast[j],
         phase = Math.max(0, t - j * 1.94);
       const moving = i === 2 ? 0 : Math.min(1, phase * 2) * clamp((5.7 - phase) * 3, 0, 1);
-      const stride = 0.47 * moving * Math.sin(phase * 7);
+      const stridePhase=phase*1.14*2*PI/(1.26*r.root.scale.y);
+      const stride = .39*moving*Math.cos(stridePhase-.18);
       r.root.position.set(
         i === 2 ? -0.54 + j * 1.7 : -3.48 + Math.min(5.7, phase) * 1.14,
-        0.176 + 0.04 * Math.abs(stride),
+        0.176 - moving*(.043+.026*Math.cos(2*stridePhase)),
         j ? -0.92 : 0.4,
       );
       r.root.rotation.y = (i === 2 ? -0.16 : 1.5) - smooth01(clamp((phase - 4.4) / 1.25, 0, 1)) * 1.13;
       r.head.rotation.y = -0.29 + 0.29 * Math.cos(phase * 1.7);
       r.head.rotation.z = j ? 0.37 * smooth01(clamp(phase / 3, 0, 1)) : 0;
-      r.arm.rotation.x = i === 2 ? -1.12 + 0.35 * Math.sin(phase * 6) : -stride * 0.91;
+      r.arm.rotation.x = i === 2 ? -1.12 + 0.35 * Math.sin(phase * 6) : stride * .94;
       r.head.rotation.x = 0;
       actSurvivor(r, t, 4, stride);
+      r.hip.rotation.y=.19*stride;
+      r.spine.rotation.y=-.39*stride;
+      r.arms[1].rotation.x-=1.51*stride;
       for (let q = 0; q < 2; q++) {
-        const sign = q ? 1 : -1;
-        r.legs[q].rotation.x = sign * stride;
-        r.legs[q].knee.rotation.x = moving * Math.max(0, sign * Math.cos(phase * 7)) * 0.64;
+        const leg=r.legs[q], f=(stridePhase/(2*PI)+q*.5)%1;
+        const sw=clamp((f-.54)/.46,0,1), lift=Math.sin(PI*sw)*moving;
+        plantLeg(leg,leg.knee,leg.end,(q?1:-1)*.098,
+          .115+moving*(.043+.026*Math.cos(2*stridePhase))+.109*lift,
+          1.26*moving*footArc(f,.54,sw),lift*.31,0);
       }
     }
     const prior = renderer.getRenderTarget();
@@ -22163,7 +22421,7 @@ function ai(dt) {
       play("thump", 0.68, 0.63, false, 0, Math.sin(g.yaw - dir));
       note("Stunned · attack now!", 1.05);
     }
-    gait(e, dt, travel);
+    gait(e, dt, travel,e.x-oldX,e.z-oldZ);
   }
   if (nearest && close < 14 && g.groan <= 0) {
     enemyVoice(nearest);
@@ -22659,7 +22917,7 @@ function player(dt) {
       !g.exhausted &&
       !focused;
   if (g.sneak) fast = false;
-  carryMotion(dt,fast,x);
+  let distanceOnFoot = 0;
   let speed = g.dash ? 14 : g.sneak ? 2.87 : fast ? 7.4 : focused ? 3.1 : 4.75;
   if (len > 1) {
     x /= len;
@@ -22680,9 +22938,11 @@ function player(dt) {
       s = Math.sin(g.yaw);
     const beforeX = g.x, beforeZ = g.z;
     walkStep((x * c + z * s) * dt * speed, (z * c - x * s) * dt * speed);
-    let foot = Math.floor(g.bob / 4);
-    g.bob += delta(beforeX, beforeZ) * 2.19;
-    if (!g.air && Math.floor(g.bob / 4) !== foot) {
+    distanceOnFoot = g.air || g.dash ? 0 : delta(beforeX,beforeZ);
+    const foot = Math.floor(g.bob / PI);
+    const length = g.sneak ? 1.2 : fast ? 1.88 : focused ? 1.24 : 1.58;
+    g.bob += distanceOnFoot * PI / length;
+    if (Math.floor(g.bob / PI) !== foot) {
       if (!g.sneak) {
         wake(g.x, g.z, g.y, fast ? 0.61 : 0.38);
         if(g.y>2||g.room)play(g.y>2?"clang":"knock",fast?.104:.068,1.47,false,0,foot%2?.21:-.21,.17);
@@ -22698,6 +22958,9 @@ function player(dt) {
       );
     }
   }
+  const exertion = clamp(distanceOnFoot/Math.max(.0001,dt*speed),0,1);
+  g.stepping = (g.stepping||0) + (exertion-(g.stepping||0))*(1-Math.exp(-dt*14));
+  carryMotion(dt,fast && exertion>.1,x*exertion);
   altitude(dt);
   for (let i = loot.length - 1; i >= 0; i--) {
     let o = loot[i];
@@ -22773,7 +23036,7 @@ function render() {
   showNeighbors(elapsed);
   camera.position.set(
     g.x,
-    eyeLevel() + (opt.calm ? 0 : Math.sin(g.bob * 2) * 0.021 - 0.115 * Math.sin(g.landing * PI)),
+    eyeLevel() + (opt.calm ? 0 : -Math.cos(g.bob*2-.42)*(g.stepping||0)*(g.sneak?.008:.014+.009*(g.running||0))*(1-.82*g.zoom) - 0.115 * Math.sin(g.landing * PI)),
     g.z,
   );
   const punch = opt.calm ? 0 : g.punch * g.punch;

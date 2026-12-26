@@ -1291,6 +1291,7 @@
     state.facing = 1;
     state.turnAnim = 0;
     state.walkPhase = 0;
+    state.strideWeight=0;
     state.stepTimer = 0;
     state.crouched = false;
     state.crouchAmt = 0;
@@ -1501,7 +1502,8 @@
       state.breath = Math.min(100, state.breath + dt * 19);
       if (state.breathExhausted && state.breath >= 35) state.breathExhausted = false;
     }
-    state.crouchAmt = lerp(state.crouchAmt, state.crouched ? 1.0 : 0.0, Math.min(1, dt * 9));
+    // Visual weight shift only. Stealth still takes effect on the input frame.
+    state.crouchAmt = lerp(state.crouchAmt, state.crouched ? 1 : 0,1-Math.exp(-dt*(state.crouched?11:7.8)));
     elCrouchCaption.hidden = !state.crouched;
     elBreathStrip.hidden = !state.crouched && state.breath > 96;
     elBreathFill.style.width = Math.round(state.breath) + '%';
@@ -1518,12 +1520,14 @@
 
     // Walking along the corridor
     var walking = (holdStep || keys.KeyW || keys.ArrowUp) && !state.crouched && !state.meterOpen;
+    var displaced=false;
     if (walking) {
       var speed = state.torchOn ? 0.92 : 0.66;
       var nextD = clamp(state.depth + state.facing * speed * dt, 0.05, 4.95);
       if (Math.abs(nextD - state.depth) > 0.0005) {
         state.depth = nextD;
-        state.walkPhase += dt * (state.torchOn ? 8.2 : 6.4);
+        displaced=true;
+        state.walkPhase += dt*Math.PI/(state.torchOn?.44:.56);
         state.stepTimer -= dt;
         if (state.stepTimer <= 0) {
           state.stepTimer = state.torchOn ? 0.44 : 0.56;
@@ -1536,6 +1540,7 @@
       state.stepTimer = Math.min(state.stepTimer, 0.12);
     }
 
+    state.strideWeight+=(Number(displaced)-state.strideWeight)*Math.min(1,dt*11);
     // PLN Token Drain & Beeping ("tit... tit...")
     if (!state.tripNeedReturn) {
       var drainBase = state.nightmare ? 1.35 : 0.88;
@@ -1893,6 +1898,10 @@
       return;
     }
     var st = state.stalker;
+    // A halt at a thrown coin must not leave a suspended foot or shroud.
+    var advancing=(st.travel||0)>(st.lastTravel||0);
+    st.lastTravel=st.travel||0;
+    st.motion=lerp(st.motion||0,Number(advancing),1-Math.exp(-dt*(advancing?18:12)));
     var dist = Math.abs(st.depth - state.depth);
     var relD = (st.depth - state.depth) * state.facing; // >0 ahead, <0 behind
     var playerHidden = state.crouched && !state.torchOn && !micSpiked;
@@ -1903,6 +1912,7 @@
       st.door05Crack = lerp(st.door05Crack, state.tripStage >= 2 ? 0.35 : 0.12, dt * 1.5);
       if (st.timer <= 0) {
         // Choose between door_peek at Kamar 05 OR corridor stalking
+        st.travel=0;
         if (Math.abs(state.depth - 2.15) > 0.7 && Math.random() < 0.45) {
           st.state = 'door_peek';
           st.archetype = 'kuntilanak';
@@ -1955,6 +1965,8 @@
         st.state = 'stalking';
         st.sideOffset = 0;
         st.timer = 9;
+        st.emerging = window.Malam?.easy ? 1.55 : state.nightmare ? .8 : 1.15;
+        st.glareTime = 0;
         Audio.playVocal('distant_sob', -0.6, 0, -0.3);
         showCaption('sesuatu keluar dari kamar 05! matikan senter & sembunyi!', 3.0, true);
         return;
@@ -1970,6 +1982,11 @@
 
     if (st.state === 'stalking') {
       st.timer -= dt;
+      if (st.emerging > 0) {
+        st.emerging = Math.max(0, st.emerging - dt);
+        st.door05Crack = lerp(st.door05Crack, 1, dt * 5);
+        return;
+      }
       var dirToPlayer = state.depth > st.depth ? 1 : -1;
       var moveSpeed = state.nightmare ? 0.58 : 0.44;
       if (state.powerOut) moveSpeed *= 1.25;
@@ -2001,6 +2018,7 @@
 
       if(ai.surge>0&&!c.remaining&&!playerHidden)moveSpeed*=1.33+.22*(window.Malam?.pressure||0);
       st.depth = clamp(st.depth + dirToPlayer * moveSpeed * dt, 0.25, 4.75);
+      st.travel=(st.travel||0)+Math.abs(st.depth-previous);
 
       if(ai.rack && (previous-2.85)*(st.depth-2.85)<=0 && previous!==st.depth && dist>.62){
         ai.rack=false;
@@ -2030,7 +2048,7 @@
       var beamOnEntity = relD > 0.15 && relD < 3.2 && state.torchOn && !state.crouched && Math.abs(state.aimX - 0.5) < 0.26;
       if (beamOnEntity) {
         st.glareTime += dt;
-        if (st.glareTime > 0.65 && st.glareTime < 0.85) {
+        if (st.glareTime > 0.65 && st.glareTime - dt <= 0.65) {
           Audio.playVocal('guttural_groan', 0, 0, -0.4);
           showCaption('jangan sorot wajahnya! matikan senter!', 2.2, true);
         }
@@ -2051,6 +2069,9 @@
         if (playerHidden) {
           // Terrifying close pass — player survives!
           st.state = 'passing';
+          st.passFrom=st.depth;
+          st.passTo=clamp(state.depth+(state.depth>=st.depth?1:-1)*.78,.25,4.75);
+          st.passSide=state.aimX>.5?-.23:.23;
           st.timer = 2.6;
           Audio.playVocal('whisper_close', (Math.random() > 0.5 ? 0.7 : -0.7), 0.1, 0.35);
           showCaption('bau tanah basah melintas tepat di sebelahmu... tahan napas...', 2.6, false);
@@ -2083,7 +2104,16 @@
 
     if (st.state === 'passing') {
       st.timer -= dt;
-      // If player breaks cover (turns on torch or stands up) while it's right next to them -> instant lunge!
+      // Walk past the hiding place in world space, with a footfall on each side.
+      var progress=clamp(1-st.timer/2.6,0,1);
+      if(st.passFrom!==undefined){
+        var lastPassDepth=st.depth;
+        st.depth=lerp(st.passFrom,st.passTo,progress*progress*(3-2*progress));
+        st.travel=(st.travel||0)+Math.abs(st.depth-lastPassDepth);
+        st.sideOffset=st.passSide*Math.sin(Math.PI*progress);
+        if(progress>=.6 && st.timer+dt>1.04)Audio.playStalkerStep(st.passSide*2,.13,(st.depth-state.depth)*state.facing<0);
+      }
+      // Breaking cover still gives the player away until the last foot clears.
       if (!playerHidden && dist < 0.85) {
         triggerDreadAndScare(
           st.archetype,
@@ -2121,7 +2151,9 @@
       var awayDir = Math.abs(st.depth - state.depth) < 0.35
         ? (state.depth > 2.5 ? -1 : 1)
         : (st.depth >= state.depth ? 1 : -1);
+      var oldDepth=st.depth;
       st.depth = clamp(st.depth + awayDir * 0.65 * dt, 0.25, 4.75);
+      st.travel=(st.travel||0)+Math.abs(st.depth-oldDepth);
       st.stepTimer -= dt;
       if (st.stepTimer <= 0) {
         st.stepTimer = 0.72;
@@ -2152,17 +2184,20 @@
     };
   }
 
+  var calmStride=window.matchMedia('(prefers-reduced-motion: reduce)');
   function renderCorridorScene(emissiveBoxes) {
     var g = sceneCtx;
     g.fillStyle = '#07080a';
     g.fillRect(0, 0, VW, VH);
 
     // Camera vanishing point with aim parallax, walk bob, crouch drop & turn whip
-    var bobX = Math.sin(state.walkPhase) * 3.0 * (1 - state.crouchAmt);
-    var bobY = Math.abs(Math.cos(state.walkPhase)) * 3.8 * (1 - state.crouchAmt);
+    var weight=calmStride.matches||window.NightOptions?.still?0:(state.strideWeight||0)*(1-state.crouchAmt);
+    var bobX = Math.sin(state.walkPhase-.28) * 3.0 * weight;
+    var bobY = (Math.cos(state.walkPhase*2)*1.8+Math.cos(state.walkPhase*4)*.46)*weight;
     var whipX = state.turnAnim > 0 ? Math.sin(state.turnAnim * Math.PI) * 44 * state.facing : 0;
     var vpX = VW * 0.5 + (0.5 - state.aimX) * 28 + bobX + whipX;
-    var vpY = VH * 0.45 + (0.48 - state.aimY) * 18 + bobY + state.crouchAmt * 38;
+    var crouchEase=state.crouchAmt*state.crouchAmt*(3-2*state.crouchAmt);
+    var vpY = VH * 0.45 + (0.48 - state.aimY) * 18 + bobY + crouchEase * 38;
 
     // Far end distance from player in current facing direction
     var farDepth = state.facing === 1 ? (5.45 - state.depth) : (state.depth + 0.75);
@@ -2974,26 +3009,38 @@
     var cx = (r.x1 + r.x2) * 0.5 + (r.x2 - r.x1) * screenSideOff;
     var jitterX = (st.glareTime > 0.2 || frameIdx > 0) ? (Math.random() - 0.5) * 2.8 : 0;
     var feetY = r.y2;
-    var gait=state.time*(state.stalker.state==='stalking'?3.45:1.25);
+    var still=calmStride.matches||window.NightOptions?.still;
+    var gait=still?0:(st.travel||0)*Math.PI/.31;
+    var motion=still?0:st.motion||0;
+    var roll=Math.sin(gait)*motion, rise=Math.cos(2*gait)*motion;
+    jitterX=still?0:jitterX*.4;
+    if(!isPocong)cx+=roll*fullH*.014;
     var listening=state.pursuit?.noise?.checked && !state.torchOn;
-    var tilt=Math.sin(gait)*.06+Math.min(.39,st.glareTime*.35);
-    if(listening)tilt+=Math.sin(state.time*2)*.28;
+    var tilt=roll*.06+Math.min(.39,st.glareTime*.35);
+    if(listening&&!still)tilt+=(1-motion)*(.29+Math.sin(state.time*2)*.045);
+    if(st.emerging>0){
+      var lean=Math.min(1,st.emerging);
+      cx-=lean*fullH*.19*state.facing;
+      tilt+=lean*.51*state.facing;
+    }
+    if(st.state==='passing')tilt-=st.sideOffset*1.55*state.facing;
     if(st.state==='retreating'&&state.pursuit?.feint){
       // Its shoulders recede, but the head swivels back before it attacks.
       tilt-=.55*Math.min(1,Math.max(0,(3-st.timer)*.8));
     }
-    var headTopY = feetY - fullH + Math.cos(gait)*fullH*.009;
+    var headTopY = feetY - fullH + rise*fullH*.009;
     // The shroud does not swing with the body. Feet briefly clear the reflected floor.
     if(isPocong) {
-      var lift=Math.pow(Math.max(0,Math.sin(gait)),3)*fullH*.053;
+      var hop=Math.max(0,(Math.abs(Math.sin(gait))-.19)/.81);
+      var lift=hop*(2-hop)*fullH*.067*motion;
       headTopY-=lift;
-      cx+=fullH*.009*Math.sin(gait);
+      cx+=fullH*.009*roll;
     }
 
     // Dark shadow pool beneath standing entity on wet ceramic tiles
     g.fillStyle = 'rgba(0, 0, 0, 0.76)';
     g.beginPath();
-    g.ellipse(cx, feetY, headW * 0.62, Math.max(2, 6 * r.scale), 0, 0, Math.PI * 2);
+    g.ellipse(cx, feetY, headW * (isPocong?.62-.19*hop*motion:.62), Math.max(2, 6 * r.scale), 0, 0, Math.PI * 2);
     g.fill();
 
     if(isPocong)feetY-=lift;
@@ -3013,12 +3060,23 @@
       }
     } else {
       g.save();g.translate(cx,shoulderY);g.scale(fullH/100,fullH/100);
+      // Solve both ankles against the projected tile line. A heel moves
+      // only during swing, with load passing through the opposite knee.
+      var floor=(feetY-shoulderY)*100/fullH;
+      for(var leg=-1;leg<=1;leg+=2){
+        var air=Math.max(0,leg*roll), toes=leg*5-roll*1.4;
+        var sole=floor-air*4.4;
+        g.strokeStyle='#564e42';g.lineWidth=4;g.lineCap='round';
+        g.beginPath();g.moveTo(leg*5,41);g.lineTo(leg*(5+air*3),57-air*3);g.lineTo(toes,sole-2);g.stroke();
+        g.fillStyle='#281f1c';g.beginPath();g.ellipse(toes,sole-1.5,3.3,1.6,leg*air*.33,0,Math.PI*2);g.fill();
+        g.fillStyle='#968171';g.fillRect(toes-1.6,sole-2.1,3,.65);
+      }
       var dress=g.createLinearGradient(-16,0,17,0);
       dress.addColorStop(0,'#171712');dress.addColorStop(.39,'#655d50');
       dress.addColorStop(.74,'#302b23');dress.addColorStop(1,'#100f0e');
       g.fillStyle=dress;g.beginPath();g.moveTo(-5,-3);
-      g.quadraticCurveTo(-18,3,-11,21);g.lineTo(-9,30);g.lineTo(-16,75);
-      for(var seam=0;seam<20;seam++)g.lineTo(-16+seam*1.7,75+2*Math.sin(seam*3.57));
+      g.quadraticCurveTo(-18,3,-11,21);g.lineTo(-9,30);
+      for(var seam=0;seam<20;seam++)g.lineTo(-16+seam*1.7-Math.sin(gait-.55)*2,69+2*Math.sin(seam*3.57)-Math.max(0,roll*(seam-10)*.41));
       g.quadraticCurveTo(10,29,11,23);g.quadraticCurveTo(16,1,6,-3);g.closePath();g.fill();
       g.save();g.clip();
       for(var pleat=0;pleat<21;pleat++){
@@ -3031,9 +3089,11 @@
       g.fillStyle=grime;g.fillRect(-20,18,40,58);
       g.restore();
       for(var side=-1;side<=1;side+=2){
-        var reach=13*side+Math.sin(gait)*1.9;
+        var reach=13*side+Math.sin(gait-.42)*3.4*motion;
+        if(st.state==='passing' && side*st.sideOffset*state.facing<0)
+          reach+=side*12*Math.sin(Math.PI*st.timer/2.6);
         g.strokeStyle='#3f352d';g.lineWidth=4.6;g.lineCap='round';
-        g.beginPath();g.moveTo(11*side,6);g.lineTo(15*side,22);g.lineTo(reach,40+side*4);g.stroke();
+        g.beginPath();g.moveTo(11*side,6+side*roll);g.lineTo(15*side+roll*2,22-side*roll*3);g.lineTo(reach,40+side*4);g.stroke();
         for(var finger=0;finger<4;finger++){
           g.strokeStyle='#857362';g.lineWidth=.95;g.beginPath();
           g.moveTo(reach+finger-1.5,40+side*4);

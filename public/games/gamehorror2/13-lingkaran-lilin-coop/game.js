@@ -14,6 +14,7 @@
   'use strict';
 
   var STORAGE_KEY = 'lingkaran_lilin_v1';
+  var ritualMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
   var DEFAULT_NAMES = ['Raka', 'Ayu', 'Dimas', 'Nadia', 'Bima', 'Tari'];
   var CANDLE_NAMES = ['lilin utara (#1)', 'lilin timur (#2)', 'lilin selatan (#3)'];
   var NIGHT_CLOCKS = ['02:00 WIB', '02:44 WIB', '03:18 WIB', '03:56 WIB', '04:30 SUBUH'];
@@ -1060,8 +1061,10 @@
     if (entityAlpha > 0.03 && portraits[entityKind]) {
       var frameIdx = Math.floor(t * 6) % 2; // 6 FPS uncanny stop-motion stutter!
       var sprite = portraits[entityKind][frameIdx];
-      var jitterX = (Math.floor(t * 12) % 3 === 0 && state.draftActive) ? ((Math.random() - 0.5) * 3) : 0;
-      var bobY = Math.sin(t * 2.4) * 2.2;
+      var quiet=ritualMotion.matches||window.NightOptions?.still;
+      var ward=state.phase==='night'?(state.wardPressure||0):0;
+      var jitterX = !quiet && state.draftActive ? Math.sin(t*24)*1.5*(1-ward) : 0;
+      var bobY = quiet?0:Math.sin(t * 2.4) * 2.2;
       var threat = state.phase === 'night' ? 1-state.flameStability : 0;
       var recoil = state.phase === 'night' && state.draftShieldSuccess ?
         clamp((state.nightAnimTime-3.6)*3,0,1) : 0;
@@ -1083,7 +1086,9 @@
         entityX += flick*7;
         entityY += threat*24-recoil*9;
         reachAmt *= 1-recoil*.87;
-        if (state.flameShieldHeld) reachAmt *= .55;
+        reachAmt *= 1-.45*ward;
+        entityY -= ward*6;
+        entityX += clamp((entityX-VW*.5)/16,-1,1)*ward*4;
       }
       var drawX = (entityX - sw * 0.5 + jitterX) | 0;
       var drawY = (entityY - sh * 0.36 + bobY) | 0;
@@ -1098,6 +1103,30 @@
       g.fillStyle = shGrad;
       g.fillRect(shCx - 54, shCy - 46, 108, 92);
       g.globalAlpha = clamp(entityAlpha, 0, 0.96);
+      // A crawling torso bears weight on one arm, freeing the other to reach.
+      var goalX=reachingFor>=0?getCandlePos(reachingFor).x:entityX;
+      var pivot=clamp((goalX-entityX)/74,-1,1)*reachAmt;
+      var swell=ritualMotion.matches||window.NightOptions?.still?0:Math.sin(t*2.34);
+      var tilt=pivot*.21+swell*.022;
+      var neckY=drawY+sh*.7;
+      g.save();g.translate(entityX-pivot*sw*.14,neckY);
+      g.rotate(tilt);g.scale(sw/100,sw/100);
+      var fabric=g.createLinearGradient(0,2,0,78);
+      fabric.addColorStop(0,'#0f0908');fabric.addColorStop(.33,'#402821');
+      fabric.addColorStop(1,'rgba(20,9,8,0)');
+      g.fillStyle=fabric;g.beginPath();g.moveTo(-14,-10);g.lineTo(14,-10);
+      g.bezierCurveTo(11,17,56,3,65,68);g.lineTo(-65,68);
+      g.bezierCurveTo(-56,3,-11,17,-14,-10);g.fill();
+      for(var flank=-1;flank<=1;flank+=2){
+        g.strokeStyle='#916448';g.lineWidth=1;
+        g.beginPath();g.moveTo(0,27+swell);g.quadraticCurveTo(15*flank,18,35*flank,16);g.stroke();
+        for(var rib=0;rib<4;rib++){
+          g.strokeStyle='rgba(150,97,64,'+(.35-rib*.07)+')';
+          g.beginPath();g.moveTo(3*flank,35+swell+rib*6);
+          g.quadraticCurveTo(26*flank,25+rib*7,(33+swell)*flank,37+rib*6);g.stroke();
+        }
+      }
+      g.restore();
       // Incense threads twist back towards the figure instead of rising.
       g.strokeStyle='rgba(15,7,11,.72)';g.lineWidth=1.3;
       for(var lock=0;lock<13;lock++){
@@ -1107,13 +1136,20 @@
         g.bezierCurveTo(rootX+Math.sin(lock*8)*41,drawY+sh,rootX+13*Math.sin(t+lock),cy-29,endX,cy-9);g.stroke();
       }
       g.translate(drawX+sw*.5,drawY+sh*.66);
-      g.rotate(Math.sin(t*1.4)*.055+threat*.18);
+      g.rotate(-tilt*.55+swell*.04+threat*.18-ward*.17);
+      if(ward>.01){
+        var ember=g.createRadialGradient(0,0,1,0,0,sw*.49);
+        ember.addColorStop(0,'rgba(255,151,68,'+(ward*.49)+')');
+        ember.addColorStop(1,'rgba(255,142,49,0)');
+        g.fillStyle=ember;g.fillRect(-sw*.5,-sw*.5,sw,sw);
+      }
       g.drawImage(sprite,-sw*.5,-sh*.66,sw,sh);
       g.restore();
 
       if (reachAmt > .05 && reachingFor >= 0) {
         var tgtPos = getCandlePos(reachingFor);
-        drawCreepingHand(g, tgtPos.x,tgtPos.y-8,reachAmt,entityX<tgtPos.x,entityX,drawY+sh*.76);
+        drawCreepingHand(g, tgtPos.x,tgtPos.y-8,reachAmt,entityX<tgtPos.x,
+          entityX+sw*((entityX<tgtPos.x?.36:-.36)-pivot*.14),neckY+sw*.19);
       }
     }
 
@@ -1152,6 +1188,18 @@
       var isLit = state.candles[ci];
       var waxH = Math.round(10 + state.waxHeight[ci] * 10); // melts over time!
       var candleTopY = cp.y + 6 - waxH;
+      // The previous ward leaves a scorched outline in the mat until
+      // the next attack. Only show after the public reveal.
+      if(ci===state.lastWard && (state.phase!=='night'||state.nightStage>=2)){
+        g.save();g.translate(cp.x,cp.y+8);
+        g.strokeStyle='rgba(81,35,16,.9)';g.lineWidth=2;
+        g.beginPath();g.ellipse(0,0,10,5,0,0,Math.PI*2);g.stroke();
+        g.strokeStyle='#e2b264';g.lineWidth=.75;
+        for(var tip=-2;tip<=2;tip++){
+          g.beginPath();g.moveTo(tip*3,3);g.lineTo(tip*5,10-Math.abs(tip)*2);g.stroke();
+        }
+        g.restore();
+      }
 
       // Protective ward ring pulse
       if (state.wardPulse > 0.01 && state.resolution && state.resolution.targetCandle === ci) {
@@ -1217,12 +1265,16 @@
           g.fillStyle='#947149';g.fillRect(cp.x-4+drop*3,candleTopY+height-2,1,1);
         }
       }
-      // Charred wick
-      g.fillStyle = '#181210';
-      g.fillRect((cp.x - 0.5) | 0, (candleTopY - 3) | 0, 1, 3);
+      // Pull only toward an already visible apparition. Never consult a
+      // player's seat, role or private vote for this tell.
+      var pull=isLit && state.phase==='night' && reachingFor>=0 ?
+        clamp((entityX-cp.x)/42,-1,1)*entityAlpha*(state.flameShieldHeld?1:5.8):0;
+      g.strokeStyle='#181210';g.lineWidth=1.25;
+      g.beginPath();g.moveTo(cp.x,candleTopY);
+      g.lineTo(cp.x+pull*.43,candleTopY-4);g.stroke();
 
       if (isLit) {
-        var flick = Math.sin(t * 16 + ci * 2.3) * 1.1 + swayWind;
+        var flick = Math.sin(t * 16 + ci * 2.3) * 1.1 + swayWind*(pull?.18:1)+pull;
         var fScale = (0.86 + 0.14 * Math.sin(t * 23 + ci)) * (state.draftActive ? (0.55 + state.flameStability * 0.5) : 1.0);
         var flameH = Math.max(6, 14 * fScale);
 
@@ -1556,6 +1608,7 @@
     }
 
     state.candles = [true, true, true];
+    state.lastWard = -1;
     state.waxHeight = [1.0, 1.0, 1.0];
     state.night = 1;
     state.repaired = 0;
@@ -2041,6 +2094,13 @@
   // --------------------------------------------------------------------------
   // SOLO + BOT AI NIGHT ACTIONS
   // --------------------------------------------------------------------------
+  // The intruder remembers a blocked blow, never tonight's private actions.
+  function chooseWick(lit) {
+    var exposed = lit.filter(function(i){return i !== state.lastWard && i !== state.oil;});
+    var candidates = exposed.length ? exposed : lit;
+    return candidates[Math.floor(Math.random()*candidates.length)];
+  }
+
   function runBotsAndEnterNight() {
     el.passShield.hidden = true;
     el.passSecret.hidden = true;
@@ -2055,13 +2115,13 @@
         state.claims[bot.id] = Math.random()<.5 ? 'mat' : String(lit[Math.floor(Math.random()*lit.length)]);
         var willSnuff = lit.length <= 1 || Math.random() < (state.hardRitual ? .88 : .72);
         if (state.night < 4 && state.oil < 0 && lit.length > 1 && Math.random() < (state.nightmare ? .62 : .3)) {
-          state.nightActions[bot.id] = {type:'sabotase', target:lit[Math.floor(Math.random()*lit.length)]};
+          state.nightActions[bot.id] = {type:'sabotase', target:chooseWick(lit)};
           return;
         }
         if (willSnuff && lit.length > 0) {
           state.nightActions[bot.id] = {
             type: 'padamkan',
-            target: lit[Math.floor(Math.random() * lit.length)]
+            target: chooseWick(lit)
           };
         } else if (others.length > 0) {
           var near = state.seams.filter(function (s) { return s.from === bot || s.to === bot; });
@@ -2284,7 +2344,8 @@
         res.captionText = 'angin dingin tertahan. ' + CANDLE_NAMES[evilAct.target] + ' masih menyala.';
         res.clues.push({
           tone: 'safe',
-          text: 'seseorang meniup ' + CANDLE_NAMES[evilAct.target] + ', tetapi ada tangan yang berhasil menahan apinya.'
+          text: 'Seseorang melindungi '+CANDLE_NAMES[evilAct.target]+'. Bekas jarinya hangus.'+
+            (possessed.isBot && litCandleIndices().length>1 ? ' Tangan di balik tikar kini merayap ke sumbu lain.' : '')
         });
       } else {
         res.outcome = 'snuffed';
@@ -2323,6 +2384,7 @@
 
     auditAlibis(res,alive);
     resolveOil(res,evilAct,alive,guardsByCandle);
+    state.lastWard = res.outcome==='blocked' ? res.targetCandle : -1;
     if (praying.length > 0 && possessed) {
       var seatParity = (possessed.seat % 2 === 1) ? 'ganjil (#1, #3, #5)' : 'genap (#2, #4, #6)';
       var halfBound = Math.ceil(state.players.length / 2);
@@ -2356,8 +2418,10 @@
     state.cursePulse = 0;
     state.draftActive = false;
     state.draftIntensity = 0;
-    state.draftDir = Math.random() < 0.5 ? -1 : 1;
+    var aimed=state.resolution.targetCandle>=0 ? state.resolution.targetCandle : state.resolution.oilOut ?? state.oil;
+    state.draftDir = aimed<0 ? (Math.random()<.5?-1:1) : getCandlePos(aimed).x<VW/2 ? 1 : -1;
     state.flameStability = 0.85;
+    state.wardPressure = 0;
     state.flameShieldHeld = false;
     state.draftShieldSuccess = false;
 
@@ -2395,7 +2459,9 @@
     el.draftWarningTag.hidden = false;
     el.draftControlWrap.hidden = false;
     el.draftEdge.classList.add('active');
-    el.nightCaption.textContent = 'angin dingin menyapu belakang lingkaran — tahan api sekarang.';
+    var aimed=state.resolution.targetCandle;
+    el.nightCaption.textContent = aimed>=0 ? 'Jarinya mengarah ke '+CANDLE_NAMES[aimed]+'. Tahan api!' :
+      'angin dingin menyapu belakang lingkaran — tahan api sekarang.';
     el.flameSub.textContent = 'tahan dan jaga ponsel tetap tenang';
     updateHUD();
 
@@ -2422,7 +2488,7 @@
     if (state.flameStability >= 0.72) {
       state.draftShieldSuccess = true;
       var evilP = getPossessedPlayer();
-      if (evilP && res.clues.length < 3) {
+      if (evilP) {
         var nearIdx = evilP.seat === 1 ? state.players.length : evilP.seat - 1;
         res.clues.push({
           tone: 'safe',
@@ -3391,6 +3457,9 @@
       if (state.draftActive) {
         state.draftIntensity = clamp(state.draftIntensity + dt * 1.4, 0, 1);
 
+        // Build resistance smoothly, then let the hand spring back on release.
+        state.wardPressure += ((state.flameShieldHeld?1:0)-state.wardPressure)*
+          (1-Math.exp(-dt*(state.flameShieldHeld?9:5)));
         // Drain flame stability during cold draft unless held steady
         var drain = 0.24;
         if (micSpiked) {

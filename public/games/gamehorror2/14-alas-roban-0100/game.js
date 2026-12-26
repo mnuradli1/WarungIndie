@@ -733,7 +733,8 @@
     bank.hidden = false;
     var label = b.slide > 0 ? 'Dia pindah. Lihat lagi.' : state.cabinCooldown > 0 ?
       'Lampu mengisi ulang…' : b.seenInMirror ? 'Sorot jok sesuai letak wajah di spion.' : 'Tahan spion untuk mencari wajah.';
-    if (b.locks > 1) label = 'Dua sorotan • ' + label;
+    if(b.patience<3)label=Math.ceil(Math.max(0,b.patience))+' dtk • '+(b.seenInMirror?'Sorot jok sekarang!':'Cari di spion!');
+    else if (b.locks > 1) label = 'Dua sorotan • ' + label;
     if ($('seat-cue').textContent !== label) $('seat-cue').textContent = label;
     var locked = b.slide>0 || state.cabinCooldown>0 || !b.seenInMirror;
     if (b.locked !== locked) {
@@ -749,7 +750,7 @@
       return;
     }
     var b = state.backseat;
-    if (held && !state.mirrorHeld && b.active && b.seenInMirror && b.moves<2) shiftPassenger();
+    if (held && !state.mirrorHeld && b.active && b.seenInMirror && b.moves<2 && b.patience>2) shiftPassenger();
     state.mirrorHeld = !!held;
     syncSystemButtonsUI();
   }
@@ -999,6 +1000,8 @@
     Object.assign(state.backseat,{seat:seat, from:seat, slide:0, focus:0, moves:0,
       locks:state.plus ? 2:1, locked:null, shiftAfter:1.28-.38*(window.Malam?.pressure||0)});
     state.backseat.kind = kinds[Math.floor(Math.random() * kinds.length)];
+    // A corpse stays wedged in its seat. A shadow slips away quickly.
+    state.backseat.shiftAfter += state.backseat.kind==='corpse' ? .52 : state.backseat.kind==='shadow' ? -.16 : 0;
     state.backseat.maxPatience = hard ? 8.8 : 11.8;
     state.backseat.patience = state.backseat.maxPatience;
     state.backseat.stareTime = 0;
@@ -2147,14 +2150,19 @@
         }
       }
       if (dom.mirrorAlert) dom.mirrorAlert.hidden = true;
+    } else if (state.stalled) {
+      // The seat switches are locked until ignition. Don't spend the
+      // passenger's reaction window while the driver cannot defend.
+      syncSeats();
+      if(dom.mirrorAlert) dom.mirrorAlert.hidden=true;
     } else {
       var bs = state.backseat;
       bs.patience -= dt;
       bs.slide = Math.max(0,(bs.slide||0)-dt);
-      if (state.mirrorZoom > .56 && !bs.slide) {
+      if (state.mirrorHeld && state.mirrorZoom > .56 && !bs.slide) {
         bs.focus += dt;
         if (bs.focus >= .18) bs.seenInMirror=true;
-        if (bs.focus>bs.shiftAfter && bs.moves<1) shiftPassenger();
+        if (bs.focus>bs.shiftAfter && bs.moves<1 && bs.patience>2) shiftPassenger();
       }
       syncSeats();
       bs.breathTimer -= dt;
@@ -2163,7 +2171,7 @@
         if (Audio) Audio.playBackseatBreath(0.84 + (1 - bs.patience / bs.maxPatience) * 0.3);
       }
 
-      if (state.mirrorZoom > 0.56) {
+      if (state.mirrorHeld && state.mirrorZoom > 0.56) {
         bs.stareTime += dt;
         if (dom.mirrorAlert) {
           dom.mirrorAlert.hidden = false;
@@ -2427,28 +2435,45 @@
 
   // The shroud trails the crossing figure. The mirror and windshield lunge
   // still use the full portrait for close encounters.
-  function drawRoadFigure(kind, x, y, size, alpha, t) {
+  var roadMotion=global.matchMedia('(prefers-reduced-motion: reduce)');
+  function drawRoadFigure(kind, x, y, size, alpha, t, crossing) {
     sctx.save();
     sctx.translate(x,y);
     sctx.scale(size,size);
     sctx.globalAlpha=alpha;
-    var step = Math.sin(t*5);
+    var still=roadMotion.matches||global.NightOptions?.still;
+    var heading=crossing?crossing.dir:1;
+    // Use distance across the road instead of the dashboard clock. Roadside
+    // apparitions stay planted while the approaching car changes perspective.
+    var cycle=!crossing||still?0:Math.abs(crossing.x+1.15*heading)*2.95;
+    var step = Math.sin(cycle*6.283);
+    sctx.scale(heading,1);
     var bound = kind === 'pocong';
-    if (bound) sctx.translate(0,-Math.pow(Math.max(0,step),.7)*9);
+    if (bound) {
+      var jump=cycle%1;
+      var lift=4*jump*(1-jump);
+      sctx.translate(0,-lift*13);
+      sctx.rotate(step*.113);
+    }
     else {
-      sctx.strokeStyle='#302c29';
-      sctx.lineWidth=4;
       sctx.lineCap='round';
       for(var foot=-1;foot<=1;foot+=2) {
-        var ankle = foot*(5+step*6);
-        var ground = -Math.max(0,Math.cos(t*5)*foot)*6;
+        var stride=(cycle+(foot<0?.5:0))%1;
+        var swing=Math.max(0,stride*2-1);
+        var ankle=crossing?12-stride*48+swing*swing*(3-2*swing)*48:foot*6;
+        var ground=foot*-1.3-Math.sin(swing*Math.PI)*8;
+        var knee=ankle*.5+Math.sin(swing*Math.PI)*8;
+        sctx.fillStyle='rgba(4,4,4,.65)';sctx.beginPath();
+        sctx.ellipse(ankle+3,0,8,2,0,0,6.283);sctx.fill();
         sctx.beginPath();
-        sctx.moveTo(foot*5,-27);
+        sctx.moveTo(foot*3,-39);
+        sctx.lineTo(knee,-21+ground*.55);
         sctx.lineTo(ankle,ground-3);
         sctx.lineTo(ankle+5,ground-1);
-        sctx.stroke();
+        sctx.strokeStyle=foot===1?'#373536':'#69594c';sctx.lineWidth=5;sctx.stroke();
+        sctx.strokeStyle='#96867a';sctx.lineWidth=1;sctx.stroke();
       }
-      sctx.translate(0,-4-Math.abs(step)*2);
+      sctx.translate(0,-7-step*step*2);
       sctx.rotate(step*.045);
     }
     var white = kind==='kuntilanak' || kind==='pocong';
@@ -2474,11 +2499,11 @@
     }
     if (!bound) {
       for(var arm=-1;arm<=1;arm+=2) {
-        var hand = arm*(15+step*6);
-        var wrist = -32-Math.abs(step)*4;
+        var hand = arm*(14+Math.cos(cycle*6.283)*(crossing?10:0));
+        var wrist = -32-Math.abs(step)*5;
         sctx.beginPath();
         sctx.moveTo(arm*8,-72);
-        sctx.lineTo(arm*16,-55);
+        sctx.lineTo(arm*12+(hand-arm*14)*.42,-55);
         sctx.lineTo(hand,wrist);
         sctx.lineWidth=7;
         sctx.strokeStyle=white?'#646962':'#1a1b1b';
@@ -2493,7 +2518,8 @@
         }
       }
     }
-    drawEntityPortrait(sctx,kind,wind*.4,-59,.47,alpha,t,.8);
+    sctx.translate(wind*.4,-64);sctx.rotate(step*-.072);
+    drawEntityPortrait(sctx,kind,0,5,.47,alpha,t,still?0:.22);
     sctx.restore();
   }
 
@@ -2866,7 +2892,7 @@
         }
         drawEntityPortrait(sctx, cr.kind, cxPos, pc.y + 6 * cScale, cScale, cVis, t, 2.4);
       } else {
-        drawRoadFigure(cr.kind, cxPos, pc.y + 4 * cScale, cScale, cVis, t);
+        drawRoadFigure(cr.kind, cxPos, pc.y + 4 * cScale, cScale, cVis, t,cr);
       }
     }
 
@@ -3384,9 +3410,19 @@
       gctx.fillText(state.memory.errors?'SALAH JOK':'AYAH',0,0);gctx.restore();
     }
     // Rear bench headrest silhouettes
-    gctx.fillStyle = '#050706';
-    gctx.fillRect(mx + mw * 0.12, my + mh * 0.64, mw * 0.24, mh * 0.42);
-    gctx.fillRect(mx + mw * 0.64, my + mh * 0.64, mw * 0.24, mh * 0.42);
+    var passenger=state.backseat;
+    var transfer=passenger.active?clamp(1-(passenger.slide||0)/.48,0,1):1;
+    var recoil=roadMotion.matches||global.NightOptions?.still?0:Math.sin(transfer*Math.PI);
+    for(var cushion=0;cushion<3;cushion++){
+      var shift=passenger.active?(cushion===passenger.from?-recoil:
+        cushion===passenger.seat?transfer*recoil*1.7:0):0;
+      var seatTop=my+mh*((cushion===1?.8:.64)+shift*.081);
+      var seatLeft=mx+mw*(.12+.26*cushion);
+      gctx.fillStyle='#050706';gctx.fillRect(seatLeft,seatTop,mw*.24,mh*.42);
+      gctx.strokeStyle=shift?'#706651':'#2a2e28';gctx.lineWidth=1;
+      gctx.beginPath();gctx.moveTo(seatLeft,seatTop+2);
+      gctx.quadraticCurveTo(seatLeft+mw*.12,seatTop-4+mh*shift*.12,seatLeft+mw*.24,seatTop+2);gctx.stroke();
+    }
 
     // Occasional eerie start-screen mirror flicker (subtle atmosphere!)
     var startTease = (state.mode === 'start' && Math.sin(t * 0.45) > 0.88);
@@ -3396,10 +3432,14 @@
       var kind = state.backseat.active ? state.backseat.kind : 'kuntilanak';
       var b = state.backseat;
       var slide = Math.max(0,b.slide||0)/.48;
-      var bend = Math.sin(Math.PI*slide);
+      var steady=roadMotion.matches||global.NightOptions?.still;
+      var bend = steady?0:Math.sin(Math.PI*slide);
+      var direction=slide?Math.sign(b.seat-b.from):0;
       var offset = b.active ? lerp(b.seat??1,b.from??1,slide*slide*(3-2*slide))-1 : 0;
       var headX = VW*.5+offset*mw*.26;
-      var gScale = lerp(.32,.89+stareRatio*.34,z);
+      var reach=b.active ? clamp(1-b.patience/3,0,1) : 0;
+      var ready=b.active && !b.moves && b.patience>2 ? clamp((b.focus-b.shiftAfter+.36)/.36,0,1) : 0;
+      var gScale = lerp(.32,.89+stareRatio*.34,z)+reach*.14;
       var gBottomY = my + mh * lerp(1.16, 1.08 - stareRatio * 0.06, z);
       var gVis = state.backseat.active
         ? (z > 0.18 ? clamp(0.58 + z * 0.42, 0, 1) : 0.48)
@@ -3414,7 +3454,7 @@
         gctx.restore();
       }
       gctx.save();gctx.translate(headX,gBottomY+bend*mh*.24);
-      gctx.rotate(bend*Math.sign(b.seat-b.from||0)*.31);
+      gctx.rotate(bend*Math.sign(b.seat-b.from||0)*.31+ready*.18);
       drawEntityPortrait(gctx,kind,0,0,gScale,gVis,t,b.active?.6+stareRatio*2.2:.4);
       gctx.restore();
 
@@ -3424,11 +3464,19 @@
         gctx.translate(headX,my+mh*(.65+bend*.18));
         gctx.scale(mw/192,mh/92);
         for(var arm=-1;arm<=1;arm+=2){
-          gctx.save();gctx.scale(arm,1);gctx.translate(47,2);
-          var amount=stareRatio*10+Math.sin(t*4)*1.5;
+          // The leading hand grips the next headrest while the other
+          // stays planted until the passenger's weight crosses the seat.
+          var leading=arm===direction;
+          var grip=clamp((1-slide-(leading?0:.39))/.61,0,1);
+          var handTravel=direction&&!steady?(b.seat-b.from)*.26*192*
+            (grip*grip*(3-2*grip)-(1-slide*slide*(3-2*slide))):0;
+          var release=steady?0:Math.sin(grip*Math.PI);
+          gctx.save();gctx.translate(handTravel,0);gctx.scale(arm,1);gctx.translate(47,2-release*11);
+          gctx.rotate(-release*.38);
+          var amount=stareRatio*10+(steady?0:Math.sin(t*4)*1.5)+reach*9-ready*5-release*3;
           gctx.fillStyle='#292526';gctx.beginPath();gctx.ellipse(0,-1,11,4,-.1,0,6.29);gctx.fill();
           for(var f=0;f<4;f++){
-            var root=f*5-8, len=8+amount+(f===2?4:0);
+            var root=f*5-8, len=Math.max(3,8+amount+(f===2?4:0)-release*f);
             gctx.beginPath();gctx.moveTo(root,-3);gctx.quadraticCurveTo(root-3,3,root-2,len);
             gctx.lineCap='round';gctx.lineWidth=3.8;gctx.strokeStyle='#514136';gctx.stroke();
             gctx.lineWidth=1;gctx.strokeStyle='#a48668';gctx.stroke();

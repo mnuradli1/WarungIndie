@@ -1093,13 +1093,16 @@ function chronicleRender(t, menu) {
   if (tape && distance(p, tape) < 22) {
     const deck = (tapeModel ??= makeCassette());
     deck.visible = true;
+    // In the memory the tape is a lost object. Only the night version levitates.
+    const daylight=campaignNight()===-2;
+    deck.scale.setScalar(daylight?.57:1);
     deck.position.set(
       tape.x,
-      expansionY(tape.x, tape.z) + 1.14 + 0.058 * Math.sin(t * 2.3),
+      expansionY(tape.x, tape.z) + (daylight?.064:1.14+.058*Math.sin(t*2.3)),
       tape.z,
     );
-    deck.rotation.y = Math.atan2(p.x - tape.x, p.z - tape.z);
-    deck.rotation.z = 0.16 * Math.sin(t);
+    if(daylight)deck.rotation.set(-pi/2,0,.48);
+    else deck.rotation.set(0,Math.atan2(p.x-tape.x,p.z-tape.z),.16*Math.sin(t));
   }
   if (distance(p, keeperCenter) > 39) return;
   const { floor, pads, blast, pulse } = (keeperStage ??= createArena());

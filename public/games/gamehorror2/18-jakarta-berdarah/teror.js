@@ -153,7 +153,7 @@ function terrorStride(e, dt, dir, speed) {
   move(e, Math.sin(dir) * speed * dt, Math.cos(dir) * speed * dt, 0.35);
   e.swing = Math.max(0, e.swing - dt);
   e.atk = Math.max(0, e.atk - dt);
-  gait(e, dt, Math.hypot(e.x - x, e.z - z));
+  gait(e, dt, Math.hypot(e.x - x, e.z - z),e.x-x,e.z-z);
   return true;
 }
 // Use the same first solid hit as a bullet. A wall or parked car prevents remote door damage.

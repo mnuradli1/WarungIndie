@@ -1,5 +1,44 @@
 # Catatan playtest Kalang
 
+## Walking with Ratri / v17
+
+[Play offline](portable/Kalang.html) · [Motion preview](../tests/kalang-qa/motion/Kalang-motion.mp4) · [Ratri at the gate](../tests/kalang-qa/motion-actors/1080-sister.jpg) · [Touch greeting](../tests/kalang-qa/motion/390-signal.jpg) · [Alarm](../tests/kalang-qa/motion/still-290.jpg)
+
+### Gameplay review
+
+1. The original ticket interaction moved Ratri straight to the fence. The mission asked the player to meet her just as she disappeared. She now takes a continuous path past the intersection. Her pace responds to distance and she turns back when the player stops. The fence and alarm remain available to players who run ahead.
+2. The first playable walk exposed a night warning during daylight. The warning now waits for night. A greeting gives the player a reason to look up from the objective marker. Ratri acknowledges the gesture twice. The log retains that memory and the real sister repeats the same gesture in the depot encounter.
+3. Reviewing the capture exposed a floating cassette in front of Ratri, a marker over the raised hand and a knee intersecting a visitor's shirt during the evacuation. The daytime tape now rests on the ground. The turn marker clears for the greeting. The new waistbands leave room for the knee to lift. A separate centreline test checks that Ratri steps past a stationary player.
+
+### Verification
+
+- The offline route test runs at 1080×630 with keyboard input and at 390×844 and 1024×768 with simulated touch input. It takes the ticket, waits, approaches Ratri, waves, follows, saves and reloads, sprints ahead, checks the fence, rings the alarm and checks the depot gesture. It also tests reduced camera motion and all three witness poses. The alarm and depot shots were checked at 844×390 as well. Touch results come from browser emulation.
+- The planted left ankle shifted less than 1 mm along the direction of travel between sampled frames on a straight stretch. This is a check on the middle of the stance, excluding turns and stops. The passing test measured 0.82 m of clearance between the two character centres.
+- The audio test decoded all 52 existing English clips. It sampled the ticket line while playing, verified that the mouth envelope opened and returned to rest, then stopped playback. Four seconds each of walking, standing still, sprinting and standing still yielded 8, 0, 13 and 0 player footfalls. Ratri's footsteps have a separate spatial source.
+- The actor, encounter, pursuit, story ticket, difficulty, audio and local offline iframe tests passed during this iteration. The release has 60 inline script blocks. The source has 59 scripts. The game file is 6,061,306 bytes, up 14,790 bytes from v16. The preview is a separate 13-second silent capture of the game canvas with a scripted camera and a fixed 24 Hz simulation. The game does not load it.
+
+### Live frame sample
+
+[Measured intervals](../tests/kalang-qa/motion/performance.txt) for following Ratri at 1280×720 on Chrome, Intel UHD Graphics 770 with ANGLE D3D11. Each preset ran for 6.3 seconds including 1.8 seconds of warmup. This sample covers the daytime approach only.
+
+| Preset | Render buffer | Mean FPS | 95th percentile frame time |
+| --- | --- | ---: | ---: |
+| Low | 832×468 | 56.2 | 17 ms |
+| Medium | 1162×653 | 45.5 | 33 ms |
+
+### Reproduce the new checks
+
+Run in the game directory with Playwright, a local browser at CHROME_PATH and FFmpeg for the optional preview.
+
+```powershell
+node portable.cjs --compact
+node ../tests/kalang-motion.cjs
+node ../tests/kalang-actors.cjs motion-actors
+node ../tests/kalang-audio.cjs
+node ../tests/kalang-frame.cjs --escort
+node ../tests/kalang-motion-reel.cjs
+```
+
 ## Monster encounters / v16
 
 [Offline build](portable/Kalang.html) · [Horned One](../tests/kalang-qa/encounters/final/horns.jpg) · [Crawler on touch](../tests/kalang-qa/encounters/phone/crawler.jpg) · [Python](../tests/kalang-qa/encounters/final/python.jpg) · [Frog](../tests/kalang-qa/encounters/final/frog.jpg)

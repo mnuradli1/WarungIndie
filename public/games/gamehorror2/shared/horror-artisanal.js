@@ -60,7 +60,8 @@
     var f = frame || 0;
     var W = (sizeOpts && sizeOpts.w) || (kind === 'closeup' ? 160 : 96);
     var H = (sizeOpts && sizeOpts.h) || (kind === 'closeup' ? 200 : 124);
-    var key = [kind, f, W, H].join('/');
+    var place=(sizeOpts && sizeOpts.place)||encounter||0;
+    var key = [kind, f, W, H].join('/')+(place && place!==encounter?'/'+place:'');
     if (portraitCache[key]) return portraitCache[key];
     var canvas = typeof document==='undefined' ? new OffscreenCanvas(W,H) : document.createElement('canvas');
     canvas.width = W;
@@ -72,7 +73,6 @@
     var beast = kind === 'genderuwo';
     var seed = 5;
     for (var k = 0; k < kind.length; k++) seed = (seed * 37 + kind.charCodeAt(k)) % 997;
-    var place=encounter||0;
     seed+=place*13;
     var angle = (doll ? -0.17 : old ? 0.13 : -0.03) + [0, 0.105, -0.08][f % 3];
     var ct = Math.cos(angle), st = Math.sin(angle);
@@ -109,7 +109,8 @@
       a = Math.abs(u);
       var jaw = Math.max(0, v-0.08);
       var hv = v < 0 ? 0.87 : (doll ? 0.685 : 0.8) + gape*0.62;
-      var radius = sq(u*(1+jaw*(doll ? 0.03 : 0.36)))+sq(v/hv);
+      var angleJaw=doll?.03:beast?.13:old?.44:dead?.32:.36;
+      var radius = sq(u*(1+jaw*angleJaw))+sq(v/hv);
       if (radius >= 1) continue;
       var z = Math.sqrt(1-radius)*0.62;
       if (old || dead) z -= 0.074*hill((a-0.74)*7,(v+0.19)*6);
@@ -119,6 +120,13 @@
       // Superciliary arch, orbital cavity, cheek, temporal hollow and chin.
       z += 0.118*hill((a-0.42)*3.2,(ey+0.16-0.28*sq(a-0.46))*12);
       z -= 0.192*hill((a-eyeX)*3.5,ey*7.8);
+      // Round the globe inside its orbit and raise the rim of the lower lid.
+      if(a>.13 && a<.83 && Math.abs(ey)<.22 && !nurse){
+        var orb=(a-eyeX)*4.1;
+        z+=(doll?.126:.081)*hill(orb,ey*11);
+        z+=.026*hill(orb,(ey-.074+.04*orb*orb)*38);
+        z-=.015*hill(orb,(ey+.083-.038*orb*orb)*41);
+      }
       z += 0.083*hill((a-0.58)*3.8,(v-0.115)*9);
       z -= (doll ? 0.01 : 0.095)*hill((a-0.55)*5,(v-0.29)*7);
       z += 0.072*hill(u*3.4,(v-0.6-gape*0.75)*11);
@@ -141,7 +149,7 @@
       var stain = fbm(u*6+seed,v*8)-0.5;
       var L = 0, opacity = 1;
       var red = 1, green = 0.98, blue = 0.9;
-      var noise = grain*0.18 + stain*0.58;
+      var noise = grain*0.115 + stain*0.47;
       var edge = 1.31 - Math.max(0,-v-0.33)*0.56 + 0.075*Math.sin(v*5+seed) + stain*0.14;
       if (v > 0.7) edge += (v-0.7)*1.2;
       var head = v > -0.989 + 0.31*sq(u) && a < edge;
@@ -179,6 +187,19 @@
         var sockets=hill((a-eyeX)*3.05,(v+0.066)*6.3);
         L=0.025+occlusion*(0.11+0.84*Math.max(0,diffuse)+0.37*specular+noise*rough);
         L *= clamp(heights[i]*4,0.09,1)*(1-0.88*sockets);
+        // Cool return light picks out the unlit cheek. Restrict the damp
+        // highlight to the nose and cheekbone rather than glazing the skull.
+        var rim=clamp((-lamp*nx*.92-ny*.22)*inv-.22,0,1);
+        var glint=specular*specular*(doll?.52:.21);
+        if(!dark){
+          var bounce=rim*rim*(1-sockets)*clamp(heights[i]*6,0,1);
+          L+=bounce*.14+glint*(a<.21||doll?1:.4);
+          blue+=bounce*.63;green+=bounce*.23;
+          if(!doll&&!dead&&!beast){
+            var flush=hill((a-.55)*4,(v-.14)*7)+.5*hill(u*6,(v-.16)*10);
+            red+=flush*.10;blue-=flush*.095;green-=flush*.045;
+          }
+        }
         if (dead) { red=0.72;green=0.85;blue=0.94; }
         if (beast) { red=0.68;green=0.48;blue=0.36; }
         if (old || dead || veil) L*=clamp(0.81+noise,0.29,1.13);
@@ -197,7 +218,20 @@
             L=u>0 ? 0.012 : 0.026+0.36*sq(almond)+0.66*hill(ex*3+1.1,ey2*39+1.7);
             if (u<0 && iris<1.6) { L*=iris<0.62 ? 0.12 : 0.68; red*=0.61; blue*=1.25; }
           }
-          if (sq((ex-0.17)*10)+sq((ey2+0.014)*72)<1.1) L=0.93;
+          if(!doll && !dead && iris<1 && iris>.48){
+            L*=.8+.36*Math.sin(21*Math.atan2(ey2,u-Math.sign(u)*eyeX)+seed);
+          }
+          if(!(doll&&u>0)){
+            if(almond>.71 && ey2>0)L+=.14*(1-Math.abs(ex));
+            if (sq((ex-0.17)*10)+sq((ey2+0.014)*72)<1.1) L=0.93;
+          }
+        }
+        if(!doll && !nurse && a>.2 && a<.82 && v<-.11){
+          var brow=v+.226-.49*sq(a-.53)+(f===2?.065:0)*(.52-a);
+          if(Math.abs(brow)<.043){
+            var hairline=Math.max(0,1-Math.abs(brow)*25)*Math.sin((a-.2)*5);
+            L*=1-hairline*(.62+.25*Math.sin(184*u+62*v));
+          }
         }
         if (nurse) {
           var erasure=clamp((0.207-Math.abs(v+0.058+stain*0.075))*11,0,1);
@@ -234,6 +268,11 @@
               green=0.94;blue=0.77;
             }
           }
+        }
+        if(!veil && Math.abs(mx)<.97 && my>bottom && my<bottom+.046){
+          var wet=1-Math.abs((my-bottom)/.023-1);
+          red*=1.09;green*=.79;blue*=.82;
+          L+=wet*wet*(1-mx*mx)*(.06+.12*grain);
         }
         if (veil && a<0.4 && my>top-0.055 && my<bottom+0.047) {
           var thread=Math.abs(Math.sin(32*u+my*8));
@@ -677,7 +716,7 @@
         var porcelain=model==='boneka',aged=model==='old_woman';
         var skull=(porcelain?-.17:aged?.13:-.03)+[0,.105,-.08][frame%3];
         var span=porcelain?.65:model==='genderuwo'?.7:model==='pocong'?.48:aged?.52:.57;
-        span*=({3:.88,6:1.12,7:.89,13:1.17,15:1.1}[k]||1);
+        span*=({3:.88,6:1.12,7:.89,10:.93,13:1.17,15:1.1}[k]||1);
         var socket=({3:.48,6:.39,11:.49,14:.37,15:.47}[k]||(porcelain?.46:.433));
         var seed=5;
         for(var ch=0;ch<model.length;ch++)seed=(seed*37+model.charCodeAt(ch))%997;
@@ -687,10 +726,34 @@
           var v=-.066-(dir>0?.013:-.01),dy=v-(frame===2?.035:0);
           var dx=(dir*socket-.033*Math.sin(v*6+seed)-(frame===1?.055:0)*v)*span;
           var focus=ease(.12+dir*.045,.36+dir*.045);
-          c.save();c.scale(width*.5,width*.5);c.translate(0,.065);c.rotate(-skull);c.translate(dx,dy);
-          c.beginPath();c.ellipse(0,0,span*.163,aged?.025:.038,0,0,7);c.clip();
-          c.fillStyle='rgba(153,140,118,.48)';c.fill();
-          c.translate(span*(gazeX*.085*focus-.05*(1-focus)),gazeY*.016*focus);
+          c.save();c.scale(width*.5,width*.5);c.translate(0,.065);c.rotate(skull);c.translate(dx,dy);
+          // A flinch travels from the lit eye to its partner just before impact.
+          var blinkAt=hit-.088+dir*.009;
+          var blink=porcelain?0:ease(blinkAt-.04,blinkAt)-ease(blinkAt,blinkAt+.072);
+          var aperture=(porcelain?.096:frame===2?.073:aged?.034:.048)*(dir>0?.76:1);
+          c.rotate(-dir*.08/span);
+          c.beginPath();c.ellipse(0,0,span*.215,aperture*1.14,0,0,7);c.clip();
+          c.fillStyle='#1c1312';c.fill();
+          var half=span*.2,open=aperture*(1-.97*blink);
+          c.translate(0,aperture*.48*blink);
+          c.beginPath();
+          if(porcelain)c.ellipse(0,0,half,open,0,0,7);
+          else{
+            c.moveTo(-half,0);
+            c.bezierCurveTo(-half*.48,-open*1.18,half*.55,-open*1.42,half,0);
+            c.bezierCurveTo(half*.3,open,-half*.58,open*1.12,-half,0);
+          }
+          c.clip();
+          var wet=c.createRadialGradient(-dir*half*.27,open*.33,0,0,0,half);
+          wet.addColorStop(0,porcelain?'#514558':aged?'#c4bba0':'#a7a08e');
+          wet.addColorStop(.63,dir>0?'#605955':'#776957');wet.addColorStop(1,'#241916');
+          c.fillStyle=wet;c.fill();
+          c.beginPath();c.moveTo(-half,0);c.quadraticCurveTo(0,-open,half,0);
+          c.lineTo(half,-open);c.lineTo(-half,-open);c.fillStyle='#0e080b85';c.fill();
+          var aim=skull+angle,ax=gazeX*Math.cos(aim)+gazeY*Math.sin(aim);
+          var ay=gazeY*Math.cos(aim)-gazeX*Math.sin(aim);
+          c.translate(span*(ax*.073*focus-.05*(1-focus)),ay*.016*focus);
+          c.fillStyle=porcelain?'#302339':'#403d30';c.beginPath();c.arc(0,0,span*.108,0,7);c.fill();
           c.fillStyle='#060508';c.beginPath();c.arc(0,0,span*.081,0,7);c.fill();
           c.fillStyle='#dcd3be';c.fillRect(.007,-.014,.012,.009);c.restore();
         }
@@ -1026,7 +1089,56 @@
     }
   }
 
+  // Local origin is the lip of a table or hiding place. Each joint closes
+  // a little later than its neighbour, with a thumb opposed to the fingers.
+  function grip(c,amount,porcelain){
+    c.save();
+    c.lineJoin=c.lineCap='round';
+    var bone=porcelain?'#d6c2a8':'#998b75',shade=porcelain?'#574544':'#443731';
+    var surface=c.createLinearGradient(-17,0,17,0);
+    surface.addColorStop(0,'#211620');surface.addColorStop(.32,bone);
+    surface.addColorStop(.6,shade);surface.addColorStop(1,'#151116');
+    c.translate(0,-16+amount*15);
+    c.fillStyle=surface;
+    c.beginPath();c.moveTo(-10,-38);c.lineTo(7,-38);c.lineTo(10,-16);
+    c.quadraticCurveTo(19,-4,14,4);c.lineTo(-13,7);
+    c.quadraticCurveTo(-18,-3,-11,-18);c.fill();
+    var lip=-6+16-amount*15;
+    for(var i=-1;i<4;i++){
+      var thumb=i<0,x=thumb?-12:(i-1.5)*7.4;
+      var curl=clamp(amount*1.35-(thumb?.34:i*.1),0,1);
+      var length=thumb?15:i===1?31:i===3?20:26;
+      var spread=thumb?-8:(i-1.4)*(5-3*curl);
+      var y=thumb?-5:4-Math.abs(i-1)*1.5;
+      var knuckle=x+spread,mid=y+length*.54;
+      var tip=knuckle+(thumb?4:(1-i)*curl),end=y+length*(1-.22*curl);
+      var width=i===3?5:6.2;
+      for(var pass=0;pass<4;pass++){
+        var ox=pass===0?2:pass===3?-1.2:0,oy=pass===0?4:0;
+        c.strokeStyle=pass===0?'rgba(4,2,4,.72)':pass===1?'#1d1314':pass===2?surface:bone;
+        c.lineWidth=pass===0?width+2:pass===1?width+1:pass===2?width:1.1;
+        c.beginPath();c.moveTo(x*.73+ox,y-11+oy);c.lineTo(x+ox,y+oy);
+        c.lineTo(knuckle+ox,mid+oy);c.lineTo(tip+ox,end+oy);c.stroke();
+      }
+      c.strokeStyle=shade;c.lineWidth=1;
+      c.beginPath();c.moveTo(knuckle-2.7,mid);c.quadraticCurveTo(knuckle,mid-2,knuckle+2.5,mid+.4);c.stroke();
+      c.fillStyle=porcelain?'#781d25':'#21171b';
+      c.beginPath();c.ellipse(tip,end-.6,1.95,3.4+curl,.05,0,Math.PI*2);c.fill();
+      c.fillStyle=porcelain?'#ec9991':'#b49d85';c.fillRect(tip-1,end-2,1,2);
+      if(porcelain){
+        c.strokeStyle='#432e2e';c.beginPath();c.moveTo(x-2,y);c.lineTo(x+.6,y+3);
+        c.lineTo(x-.7,y+5);c.lineTo(x+1,y+8);c.stroke();
+      }
+    }
+    // The back of the wrist disappears under the unlit ledge.
+    var dusk=c.createLinearGradient(0,lip-3,0,lip+10);
+    dusk.addColorStop(0,'#070506');dusk.addColorStop(1,'rgba(7,5,6,0)');
+    c.fillStyle=dusk;c.fillRect(-22,lip-3,44,13);
+    c.restore();
+  }
+
   global.HorrorArtisanal = {
+    grip: grip,
     BAYER4: BAYER4,
     clamp: clamp,
     lerp: lerp,

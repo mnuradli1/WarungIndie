@@ -1617,16 +1617,25 @@
   function startWindowThreat(sideOverride, fromEntity, archetype) {
     var wt = state.windowThreat;
     if (wt.active) {
-      wt.unprotectedTime += 2.2;
+      // A second arrival joins the knocks, never striking through a shut curtain.
+      wt.urgent = true;
+      wt.knockInterval = Math.min(.2, wt.knockInterval);
+      wt.second=archetype||'shadow';
+      wt.requiredWait = Math.max(wt.requiredWait, wt.waitClosedTime + 1.25);
+      if(!state.curtainClosed && wt.unprotectedTime<7)
+        wt.unprotectedTime = Math.min(7, wt.unprotectedTime+1.2);
+      setTicker('Dua pasang tangan di kaca. Tutup gorden sampai keduanya pergi!', 'alert');
       return;
     }
     wt.active = true;
+    wt.draftSide=0;
     wt.side = sideOverride || (Math.random() < 0.5 ? -1 : 1);
     wt.unprotectedTime = 0;
     wt.waitClosedTime = 0;
     wt.requiredWait = 4.2 + Math.random() * 1.4;
     wt.knockInterval = 2.0;
     wt.urgent = !!fromEntity;
+    wt.second=null;
     wt.archetype = archetype || 'pocong';
 
     state.knockShakeTimer = 0.35;
@@ -1723,6 +1732,8 @@
       if (pr.cooldown <= 0 && state.elapsed > 26 && state.gamelan.phase === 'idle') {
         var candidates = [0, 1, 3, 5].filter(function (c) { return c !== st.cam && c !== state.anomaly.cam; });
         pr.active = true;
+        pr.listening=false;
+        pr.listenPose=0;
         pr.kind = Math.random() < 0.58 ? 'genderuwo' : 'shadow';
         pr.cam = candidates[Math.floor(Math.random() * candidates.length)];
         pr.patience = Math.max(12, (20 - hour * 1.5) / extMult);
@@ -1730,7 +1741,17 @@
         setTicker('bayangan tinggi gelap terlihat di ' + CAMERAS[pr.cam].id.toLowerCase() + '. pukul kentongan.', 'warn');
       }
     } else {
-      pr.patience -= dt*(state.chapter?.predicted===pr.cam?1.22:1);
+      // The prowler listens for a reply to the distant instrument. A player
+      // following the blackout rule must not be forced to strike the gong.
+      if(state.gamelan.phase!=='idle'){
+        if(!pr.listening)pr.patience=Math.max(pr.patience,4.5);
+        pr.listening=true;
+      }else{
+        if(pr.listening)setTicker('Bayangan masih di '+CAMERAS[pr.cam].id+'. Sekarang pukul kentongan!', 'alert');
+        pr.listening=false;
+        pr.patience -= dt*(state.chapter?.predicted===pr.cam?1.22:1);
+      }
+      pr.listenPose=(pr.listenPose||0)+(Number(pr.listening)-(pr.listenPose||0))*(1-Math.exp(-dt*10));
       if (pr.patience <= 0) {
         var prKind = pr.kind;
         pr.active = false;
@@ -1857,8 +1878,10 @@
     var wt = state.windowThreat;
     if (!wt.active) {
       wt.cooldown -= dt * pace;
+      if(wt.cooldown<1.5&&hour>=1&&gm.phase==='idle'&&!wt.draftSide)
+        wt.draftSide=(state.elapsed*10|0)%2?-1:1;
       if (wt.cooldown <= 0 && hour >= 1 && gm.phase === 'idle') {
-        startWindowThreat(Math.random() < 0.5 ? -1 : 1, false, 'pocong');
+        startWindowThreat(wt.draftSide, false, 'pocong');
       }
     } else {
       wt.knockInterval -= dt;
@@ -3058,6 +3081,7 @@
     }
   }
 
+  var steadyFeed=global.matchMedia('(prefers-reduced-motion: reduce)');
   function drawEntityPortrait(ctx, archetype, camIdx, stage, t) {
     // 2-frame 6 FPS uncanny stutter animation!
     var frame = Math.floor(t * 6) % 2;
@@ -3079,23 +3103,52 @@
     var bound=archetype==='pocong';
     var h=p.scale*(dark ? 188:174);
     var foot=[184,181,179,198,185,190][camIdx];
+    if(dark && state.prowler.active)h*=1+Math.max(0,1-state.prowler.patience/12)*.19;
     var tremor=Math.sin(Math.floor(t*5)*6.93)*.8;
     var step=Math.sin(t*1.95);
     var near=stage===3?Math.max(0,1-state.stalker.stepTimer/8):0;
     var attention=dark?0:Math.min(1,state.pursuit.fixed*.45);
+    // A moving subject crosses the fixed camera, then plants both feet
+    // when it hears the operator. Bound visitors move by short lunges.
+    var still=steadyFeed.matches||global.NightOptions?.still;
+    var gait=still?0:t*(dark?4.6:3.5)+camIdx;
+    var listening=dark?(state.prowler.listenPose||0):0;
+    var travel=still?0:(1-attention)*(dark?1-listening:.73);
+    var loaded=Math.sin(gait)*travel;
+    if(still){step=0;tremor=0}
     var neck=step*(2-attention*1.8)+(stage===3?7:1)-near*9;
     tremor*=1-attention;
-    ctx.save();ctx.translate(p.x,foot);ctx.scale(h/128,h/128);
+    var drift=travel*Math.sin(gait*.33)*8;
+    ctx.save();ctx.translate(p.x+drift,foot);ctx.scale(h/128,h/128);
     ctx.fillStyle='#020603be';ctx.beginPath();ctx.ellipse(0,0,23,3,0,0,Math.PI*2);ctx.fill();
-    ctx.translate(0,-128-(bound?Math.pow(Math.max(0,step),4)*5:0));
+    var heave=bound?Math.pow(Math.max(0,step),4)*9*travel:Math.abs(loaded)*2.1;
+    if(!bound)for(var leg=-1;leg<=1;leg+=2){
+      var lift=Math.max(0,leg*loaded),heel=leg*7,ankle=-4-9*lift;
+      // Keep each shoe on a fixed patch of pavement until toe-off. The
+      // swing interpolates between the previous and next contact points.
+      var cycle=(gait/Math.PI+(leg<0?1:0))%2;
+      var mid=gait-(cycle+.5)*Math.PI;
+      var swing=Math.min(1,cycle);
+      swing*=swing*(3-2*swing);
+      var plant=Math.sin(mid*.33)*(1-swing)+Math.sin((mid+2*Math.PI)*.33)*swing;
+      heel+=(travel*8*plant-drift)*128/h;
+      ctx.strokeStyle=dark?'#101710':'#506451';ctx.lineWidth=6;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(leg*5,-52);ctx.lineTo(heel+leg*lift*6,-27-9*lift);
+      ctx.lineTo(heel,ankle);ctx.stroke();
+      ctx.fillStyle=dark?'#0b160d':'#778b70';
+      ctx.beginPath();ctx.ellipse(heel,ankle+2,5,2.3,leg*.3*lift,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#040e06';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(heel-4,ankle+3);ctx.lineTo(heel+4,ankle+4);ctx.stroke();
+    }
+    ctx.translate(loaded*1.7,-128-heave);
     // Moving IR catches strips of the robe. All folds disappear when it turns sideways.
     var cloth=ctx.createLinearGradient(-20,0,20,0);
     cloth.addColorStop(0,dark?'#080f09':'#263426');cloth.addColorStop(.35,dark?'#1b271e':'#889984');
     cloth.addColorStop(.68,dark?'#060a07':'#465448');cloth.addColorStop(1,'#0b160c');
     ctx.fillStyle=cloth;ctx.beginPath();ctx.moveTo(neck-6,23);
     ctx.bezierCurveTo(-26,36,-13,48,-11,69);
-    ctx.lineTo(bound?-5:-22,121);
-    for(var fold=0;fold<15;fold++)ctx.lineTo((fold-7)*(bound ? .82:3.1),125+Math.cos(fold*23+step)*3);
+    ctx.lineTo(bound?-5:-22,bound?121:108);
+    for(var fold=0;fold<15;fold++)ctx.lineTo((fold-7)*(bound ? .82:3.1),(bound?125:dark?94:111)+Math.cos(fold*23+step)*3-Math.max(0,(fold-7)*loaded));
     ctx.lineTo(11,64);ctx.bezierCurveTo(18,44,23,34,neck+6,23);ctx.fill();
     ctx.save();ctx.clip();
     for(var crease=-7;crease<=7;crease++){
@@ -3114,10 +3167,12 @@
     ctx.restore();
     if(!bound)for(var side=-1;side<=1;side+=2){
       var reach=stage===3&&side===-1;
-      var handX=side*(reach?31:20+step*3);
-      var handY=reach?26+step*5-near*19:82+side*6;
+      var handX=side*(reach?31:20+step*3)+loaded*3;
+      var handY=reach?26+step*5-near*19:82+side*6+side*loaded*7;
       ctx.strokeStyle=dark?'#070c08':'#445246';ctx.lineWidth=6;ctx.lineCap='round';
-      ctx.beginPath();ctx.moveTo(side*12,36);ctx.lineTo(side*(reach?34:17),55+side*3);ctx.lineTo(handX,handY);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(side*12,36);ctx.lineTo(side*(reach?34:17),55+side*3+loaded*3);ctx.lineTo(handX,handY);ctx.stroke();
+      ctx.strokeStyle=dark?'#314338':'#9dae99';ctx.lineWidth=1.1;
+      ctx.beginPath();ctx.moveTo(side*(reach?34:17)-2,55+side*3+loaded*3);ctx.lineTo(handX-2,handY);ctx.stroke();
       for(var digit=0;digit<4;digit++){
         var dx=handX+(digit-2)*1.6;
         ctx.strokeStyle=dark?'#060905':'#899985';ctx.lineWidth=1.2;
@@ -3126,7 +3181,7 @@
       }
     }
     ctx.translate(neck+tremor,28);
-    ctx.rotate((bound ? .07*step:-.25+step*.15)-near*.56+attention*.42);
+    ctx.rotate((bound ? .07*step:-.25+step*.15)-near*.56+attention*.42+listening*.82);
     ctx.drawImage(sp,-17,-32,34,44);
     if(!bound)for(var lock=0;lock<30;lock++){
       var x=(lock%2?-1:1)*(8+Math.sin(lock)*3);
@@ -3155,7 +3210,18 @@
       ctx.beginPath(); ctx.rect(18, 40, W - 36, 158); ctx.clip();
       ctx.globalAlpha = state.curtainClosed ? 0.35 : 0.92;
       var jitter = state.knockShakeTimer > 0 ? (Math.random() - 0.5) * 4 : 0;
-      ctx.drawImage(sp, sx - 44 + jitter, 68, 88, 114);
+      var crowd=wt.second;
+      if(crowd){
+        ctx.save();
+        ctx.translate(W-sx,122+4*Math.sin(t*1.7));ctx.rotate(wt.side*.29);
+        ctx.globalAlpha*=.72;
+        ctx.drawImage(Art.bakePortrait(crowd,Math.floor(t*4)%2,{w:96,h:124}),-34,-44,68,88);
+        ctx.restore();
+      }
+      var lean=Math.min(1,wt.unprotectedTime/8);
+      ctx.translate(sx+jitter,125);ctx.rotate(-wt.side*(.05+lean*.18));
+      ctx.scale(1+lean*.18,1+lean*.18);
+      ctx.drawImage(sp,-44,-57,88,114);
       ctx.restore();
     } else if (state.peripheralFakeTimer > 0) {
       // Psychological peripheral dart at window edge!
@@ -3193,6 +3259,18 @@
     ctx.stroke();
 
     // Sliding batik cloth curtain (Gorden Pos Ronda)
+    var draft=state.windowThreat.draftSide;
+    if(draft&&!state.windowThreat.active&&state.gamelan.phase==='idle'&&state.curtainProgress<.1){
+      var swell=steadyFeed.matches||global.NightOptions?.still?7:9+4*Math.sin(t*7);
+      ctx.save();ctx.translate(draft<0?18:W-18,40);ctx.scale(-draft,1);
+      for(var fold=0;fold<4;fold++){
+        ctx.fillStyle=['#674839','#423225','#3a281e','#17100d'][fold];
+        var curl=3+fold*2;
+        ctx.beginPath();ctx.moveTo(curl,0);ctx.quadraticCurveTo(curl+2,74,curl+swell,158);
+        ctx.lineTo(curl+swell-3,157);ctx.quadraticCurveTo(curl-1,79,curl-3,0);ctx.fill();
+      }
+      ctx.restore();
+    }
     if (state.curtainProgress > 0.01) {
       var cov = (W - 36) * 0.5 * state.curtainProgress;
       ctx.fillStyle = '#241e19';

@@ -238,6 +238,7 @@ function storyTick(dt, dist) {
         distance(p, enclosure.mob) < 10));
   if (
     !run.ratriWarning &&
+    campaignNight() !== -2 && campaignNight() !== 0 &&
     time > 9 &&
     !danger &&
     !death &&
@@ -609,6 +610,8 @@ function journal(tab = 0, homeOnly = false) {
   } else if (tab === 1) {
     html +=
       "<p><b>01.56 · Voicemail</b><br>“It’s Ratri. They replaced our name tags with numbered collars. Photograph three collars. Tune the radio in the order you took the photos.”</p>";
+    if (run.route?.nod17)
+      html+="<p><b>At the gate</b><br>I raised my hand. Two short nods from Ratri, just like when we were little and the school gates were packed.</p>";
     if (run.ratriWarning)
       html +=
         "<p><b>Ratri</b><br>“" + warningLine + "”</p>" + replayRatri("warning");
@@ -1164,6 +1167,10 @@ function filmTick(dt) {
       o.visible = true;
       o.position.set(5 + (i - 1) * 1.55, 0, -148);
       let wave = Math.sin(film.t * 4) * (reduce ? .25 : .41);
+      if (run.route?.nod17 && i===run.sister) {
+        const answer=film.t%2.24;
+        wave=answer<1.25?(reduce?.17:.36)*Math.sin(answer*pi*1.6)**2:0;
+      }
       o.getObjectByName("visitor-head").rotation.set(
         i === run.sister ? wave : 0,
         i === run.sister ? 0 : wave,

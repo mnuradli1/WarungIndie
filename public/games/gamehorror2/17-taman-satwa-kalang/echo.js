@@ -39,7 +39,9 @@ function makeWitness() {
     head = groupIn(root),
     coatRig = groupIn(root),
     gaze = groupIn(head),
-    arms = [];
+    arms = [],
+    elbows = [],
+    wrists = [];
   head.position.y = 2.12;
   profile(
     coatRig,
@@ -103,30 +105,89 @@ function makeWitness() {
     let arm = groupIn(root);
     arm.position.set(s * 0.3, 1.74, 0);
     arms.push(arm);
+    const elbow = groupIn(arm, s * 0.11, -0.42, -0.047);
+    const wrist = groupIn(elbow, 0, -0.47, 0.106);
+    elbows.push(elbow);
+    wrists.push(wrist);
     sinew(
       arm,
       coat,
       [
         [0, 0, 0],
+        [s * 0.064, -0.186, -0.03],
         [s * 0.11, -0.42, -0.047],
-        [s * 0.11, -0.9, 0.06],
       ],
-      [0.12, 0.096, 0.067],
+      [0.12, 0.112, 0.094],
     );
-    mass(arm, chalk, s * 0.11, -0.96, 0.06, 0.069, 0.141, 0.06);
-    for (let j = 0; j < 5; j++)
+    mass(elbow, coat, 0, 0, 0, 0.094, 0.106, 0.098);
+    sinew(
+      elbow,
+      coat,
+      [
+        [0, 0, 0],
+        [0, -0.145, 0.038],
+        [0, -0.396, 0.092],
+        [0, -0.478, 0.106],
+      ],
+      [0.093, 0.101, 0.066, 0.081],
+    );
+    sinew(
+      elbow,
+      rusty,
+      [
+        [0, -0.427, 0.095],
+        [0, -0.446, 0.1],
+        [0, -0.454, 0.102],
+      ],
+      [0.074, 0.079, 0.078],
+      10,
+      4,
+    );
+    mass(wrist, chalk, 0, -0.083, 0.006, 0.073, 0.128, 0.047);
+    sinew(
+      wrist,
+      chalk,
+      [
+        [-s * 0.044, -0.063, 0.019],
+        [-s * 0.094, -0.13, 0.046],
+        [-s * 0.077, -0.178, 0.089],
+      ],
+      [0.027, 0.022, 0.013],
+      7,
+      5,
+    );
+    for (let j = 0; j < 4; j++) {
+      const a = s * (j - 1.5),
+        drop = 0.355 - 0.044 * Math.abs(j - 1);
       sinew(
-        arm,
+        wrist,
         chalk,
         [
-          [s * 0.11 + 0.019 * (j - 2), -1, 0.07],
-          [s * 0.12 + 0.032 * (j - 2), -1.15, 0.13],
-          [s * 0.12 + 0.045 * (j - 2), -1.29 + 0.029 * Math.abs(j - 2), 0.22],
+          [a * 0.027, -0.129, 0.012],
+          [a * 0.038, -0.211, 0.031],
+          [a * 0.043, -drop, 0.074],
+          [a * 0.037, -drop - 0.049, 0.138],
         ],
-        [0.016, 0.012, 0.003],
+        [0.021, 0.018, 0.013, 0.004],
         6,
-        5,
+        6,
       );
+      mass(wrist, chalk, a * 0.038, -0.21, 0.031, 0.019, 0.022, 0.02);
+      sinew(
+        wrist,
+        rusty,
+        [
+          [a * 0.037, -drop - 0.04, 0.125],
+          [a * 0.035, -drop - 0.054, 0.15],
+          [a * 0.032, -drop - 0.048, 0.171],
+        ],
+        [0.009, 0.007, 0.001],
+        5,
+        3,
+      );
+    }
+    compact(wrist);
+    compact(elbow);
     compact(arm);
   }
   compact(coatRig);
@@ -135,22 +196,49 @@ function makeWitness() {
   compact(head);
   head.add(gaze);
   glow(0, 1.4, -0.35, 0x69bbae, 4, 0.45, root);
-  return { root, head, gaze, arms, face };
+  return { root, head, gaze, arms, elbows, wrists, coatRig, face };
 }
 function poseWitness(w, t, i, open) {
   let model = (witness ??= makeWitness());
   let { root, head, gaze, arms } = model;
   root.visible = true;
-  root.position.set(w.x, 0.04 + Math.sin(t * 2) * 0.06, w.z);
+  const beat = reduce ? 0 : Math.sin(t * 1.83 + i * 1.1);
+  const reaction = nearEcho === i ? T.MathUtils.smoothstep(focusTime, 0, 1) : 0;
+  const reach = i === 2 ? 0.65 + 0.35 * reaction : reaction;
+  root.position.set(w.x, 0.044 + 0.042 * beat, w.z);
   root.rotation.y = Math.atan2(cam.position.x - w.x, cam.position.z - w.z);
-  head.rotation.z = 0.15 * Math.sin(1.7 * t) + [0.22, -0.32, 0.53][i];
-  head.rotation.x = 0.14 * Math.cos(t * 2);
+  // The three stills have different physical tells. Keep the pupil lights
+  // unobstructed even with the arm raised and preserve the shutter window.
+  model.coatRig.rotation.z = 0.016 * beat - 0.024 * reach;
+  head.rotation.z =
+    0.09 * beat + [0.22, -0.32, 0.53][i] * (1 - 0.65 * reaction);
+  head.rotation.x = 0.086 * beat + 0.147 * reaction;
+  head.rotation.y = reduce ? 0 : 0.1 * Math.sin(t * 1.22) * (1 - reaction);
   gaze.visible = open;
-  model.face.detail(distance(cam.position, w) < 7);
-  model.face.express(open ? 0 : 1, reduce ? 0 : 1.7 + 1.6 * Math.sin(t * 5), 0);
-  arms[0].rotation.x = -0.25 + 0.17 * Math.sin(t);
-  arms[1].rotation.x = i === 2 ? -1.42 : -0.71 + Math.sin(t * 1.5) * 0.38;
-  arms[1].rotation.z = 0.15 * Math.cos(t);
+  const near = distance(cam.position, w) < 7;
+  model.face.detail(near);
+  if (near)
+    model.face.express(
+      open ? 0 : 1,
+      reduce ? 0 : 1.7 + 1.46 * beat + 3.4 * reaction,
+      0,
+    );
+  for (let j = 0; j < 2; j++) {
+    const side = j ? 1 : -1,
+      arm = arms[j],
+      elbow = model.elbows[j],
+      wrist = model.wrists[j];
+    const intent = j ? reach : i === 1 && !open ? 0.65 : reaction * 0.33;
+    arm.rotation.x = -0.16 - 0.87 * intent + 0.117 * side * beat;
+    arm.rotation.z = side * (0.12 + 0.099 * intent);
+    elbow.rotation.x = -0.23 - 0.38 * intent - 0.12 * beat;
+    wrist.rotation.set(
+      -0.16 - 0.26 * intent,
+      side * (0.25 + 0.3 * intent),
+      side * 0.103 * beat,
+    );
+    if (i === 0 && j === 1) wrist.rotation.x -= 0.75 * reaction;
+  }
 }
 function hideEcho() {
   if (witness) witness.root.visible = false;

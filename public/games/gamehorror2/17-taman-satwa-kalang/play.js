@@ -155,6 +155,7 @@ function start(retry, data = null, level = "normal") {
   p = { x: expedition ? -5 : 0, z: 62 };
   yaw = pitch = step = cool = stun = scare = think = 0;
   uvLightUntil = 0;
+  gait17.reset();
   winded = false;
   stamina = 100;
   death = hidden = false;
@@ -866,6 +867,7 @@ function update(dt) {
   if (hidden) {
     hideEcho();
     senses17.walk(dt,0,0);
+    gait17.advance(dt,0,0);
     const hidingStep = dt * (holdingBreath() ? 2 : 1);
     hideTime += hidingStep;
     if (
@@ -896,10 +898,10 @@ function update(dt) {
       dz = p.z - startZ;
     echoFrame(dt, dx, dz);
     if (!inRide()) run.stats.meters += Math.hypot(dx, dz);
-    leavePrint(dx, dz);
     playerSprinting = sprint;
     step += Math.hypot(dx, dz) * 2.2;
     senses17.walk(dt,dx,dz);
+    gait17.advance(dt,dx,dz);
     changePen(penAt(p.x, p.z));
     if (campaignNight() !== -2) localHunt(dt, dx, dz, sprint, f < 0);
     if (death) return;
@@ -1058,6 +1060,8 @@ function update(dt) {
       guideTick();
       grid17.hint();
       counterfoil17.tick(dt);
+      if (escort17.greeting) $("hint").textContent="";
+      else if (escort17.available(run.route)) $("hint").textContent=e+" WAVE TO RATRI";
       const tell=stalk17.prompt();
       if (!$("hint").textContent && tell) $("hint").textContent=tell;
       $("hint").classList.toggle("counter17",!!tell && $("hint").textContent===tell);
@@ -1091,13 +1095,14 @@ function render() {
     torch.intensity = 1.4;
     scene.fog.density = 0.054;
   } else {
-    let bob = reduce || hidden ? 0 : Math.sin(step) * .043 * senses17.gait;
+    const bob=hidden?0:gait17.rise;
+    const sway=hidden?0:gait17.sway;
     const impact = reduce ? 0 : Math.max(0, (hurtUntil-time-1.91)/.49);
-    cam.position.set(p.x, hidden ? 1.25 : 1.65 + bob, p.z);
+    cam.position.set(p.x+.019*sway*Math.cos(yaw), hidden ? 1.25 : 1.65 + bob, p.z-.019*sway*Math.sin(yaw));
     cam.rotation.set(
       pitch + bob * .22 + between(-j, j) - .04 * Math.sin(impact * pi * 1.25) * impact,
       yaw + between(-j, j),
-      bob * .18 + between(-j, j) + .055 * impact * impact + senses17.bank,
+      sway * .005 + between(-j, j) + .055 * impact * impact + senses17.bank,
     );
     beast.body.position.set(hunter.x, 0, hunter.z);
     if(active && !hidden && distance(p,hunter)<1.05){

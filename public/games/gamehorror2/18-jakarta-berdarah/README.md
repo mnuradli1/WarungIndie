@@ -1,4 +1,4 @@
-# Jakarta Bleeds · 11.1.0
+# Jakarta Bleeds · 11.2.0
 
 Jakarta, 02:17. Raka hears his sister on the radio. Sari is trapped in an ambulance with six patients. Someone on the same frequency knows exactly how she sounds.
 
@@ -8,10 +8,16 @@ Open either HTML file in a browser with WebGL and Web Audio. Both files are self
 
 | Edition | Size | Audio |
 | --- | ---: | --- |
-| [Full](portable/Jakarta-Berdarah.html) | 10.53 MB | Full dialogue, combat callouts and extra environmental effects |
-| [Lite](portable/Jakarta-Berdarah-Ringan.html) | 7.18 MB | All 136 story, exploration and character recordings, compressed for mobile |
+| [Full](portable/Jakarta-Berdarah.html) | 10.54 MB | Full dialogue, combat callouts and extra environmental effects |
+| [Lite](portable/Jakarta-Berdarah-Ringan.html) | 7.19 MB | All 136 story, exploration and character recordings, compressed for mobile |
 
 Both editions include the same map, missions, rescues, alternate modes and endings. Lite drops 13 short combat callouts and 29 additional environment and interaction sounds. The core effects remain available. The English interface retains local names and the Jakarta time zone. Headphones help with positioning enemies. Settings include dialogue volume, aim assist, reduced motion and jump scares.
+
+## What's new in 11.2.0
+
+- **Lead someone out quietly.** When a survivor freezes and the objective says **Sneak away**, get close on the side away from the infected. Crouch with **Z** or **Sneak** and move away together. Keep the path between you clear. When the warning changes to **Protect**, clear the immediate threat. At Camp 04 you still have to defend the tent.
+- Eyes turn toward danger. Survivors shorten their steps as they approach, match a crouched escape and break into a run to catch up. Watch their shoulders and where they look. Their clothing, faces and equipment show different signs of the night.
+- The infected push off their toes, shift weight and counterbalance with their arms. Close to Raka, their shoes cast small contact shadows. Running, aiming and creeping change the rhythm of Raka's footsteps. Camera and weapon movement settle after the last step. Reduced motion suppresses the walking bob.
 
 ## What's new in 11.1.0
 

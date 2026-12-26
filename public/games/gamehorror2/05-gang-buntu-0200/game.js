@@ -605,12 +605,16 @@
     state.walking = false;
     state.holdingBreath = false;
     state.walkPhase = 0;
+    state.paceWeight=0;
     state.stepDistAcc = 0;
     state.wasWalking = false;
     state.trailingSteps = [];
     state.trailCaptionShown = false;
 
     state.stalkerDist = 14.5;
+    state.tailMemory=0;
+    state.beamPause=0;
+    state.shieldPose=state.beamRecoil=0;
     state.stalkerPhase = 'tail';
     state.stalkerTimer = 0;
     state.huntCooldown = 16.0;
@@ -1391,7 +1395,7 @@
     }
     state.holdingBreath = canHold;
     if (state.holdingBreath) {
-      state.breath = Math.max(0, state.breath - dt * 18.5);
+      state.breath = Math.max(0, state.breath - dt * (state.stalkerPhase==='hunt_warn' ? 10 : 18.5));
       if (state.breath <= 0.5) {
         state.holdingBreath = false;
         state.gaspLock = 2.0;
@@ -1412,6 +1416,7 @@
     // Walking forward (cannot walk while looking back or holding breath)
     var blockedByFront = state.activeFront && !state.activeFront.resolved && state.activeFront.zDist < 3.6;
     state.walking = input.walk && !state.lookBack && !state.holdingBreath && !blockedByFront;
+    var strideSpeed=0;
 
     if (state.walking) {
       var speed = state.torchOn ? 2.45 : 1.78;
@@ -1421,7 +1426,9 @@
         else state.parade.walked+=speed*dt;
       }
       state.dist += speed * dt;
-      state.walkPhase += dt * (state.torchOn ? 7.2 : 5.6);
+      // One half-cycle per actual footfall. A blocked path cannot cause skating.
+      strideSpeed=speed;
+      state.walkPhase += dt*speed*Math.PI/1.12;
       state.stepDistAcc += speed * dt;
       if (state.stepDistAcc >= 1.12) {
         state.stepDistAcc -= 1.12;
@@ -1452,6 +1459,7 @@
         }
       }
     }
+    state.paceWeight+=(Number(strideSpeed>0)-state.paceWeight)*Math.min(1,dt*10);
     state.wasWalking = state.walking;
 
     // Drain scheduled trailing footsteps
@@ -1696,6 +1704,12 @@
   }
 
   function updateStalkerAI(dt) {
+    state.beamPause=Math.max(0,(state.beamPause||0)-dt);
+    // The AI takes the full knockback immediately. The visible retreat
+    // follows it over a few frames, with a slower release of the forearm.
+    state.beamRecoil=(state.beamRecoil||0)*Math.exp(-dt*13);
+    state.shieldPose=(state.shieldPose||0)+(Number(state.beamPause>0)-(state.shieldPose||0))*
+      (1-Math.exp(-dt*(state.beamPause>0?21:8)));
     // No hunts in Gang 0 safe intro or last 12m sprint to the main road
     var safeZone = state.dist < 14 || state.dist > TOTAL_DIST - 12;
 
@@ -1703,9 +1717,10 @@
       // Stalker slowly creeps closer if you stand around with flashlight ON, or steadily tails you
       if (!safeZone) {
         var creepRate = state.walking ? 0.16 : (state.torchOn ? 0.42 : 0.08);
+        if(!state.torchOn && !state.lookBack)state.tailMemory=Math.max(0,state.tailMemory-dt*.16);
         if(state.chapter?.memory>=3&&state.lookBack)creepRate+=.46;
         if (state.holdingBreath && !state.torchOn) creepRate = -0.25;
-        state.stalkerDist = HA.clamp(state.stalkerDist - creepRate * dt, 2.4, 15.0);
+        if(!state.beamPause)state.stalkerDist = HA.clamp(state.stalkerDist - creepRate * dt, 2.4, 15.0);
       }
 
       // Looking back logic
@@ -1713,11 +1728,20 @@
         state.lookBackHoldTime += dt;
         // Brief glance with flashlight ON stalls stalker slightly
         if (state.torchOn && state.lookBackHoldTime > 0.25 && state.lookBackStallCd <= 0 && state.stalkerDist > 3.8) {
-          state.stalkerDist = Math.min(13.5, state.stalkerDist + 2.2);
+          // Repeated checks teach her to shield her eyes. Darkness resets the trick.
+          var beforeBeam=state.stalkerDist;
+          state.stalkerDist = Math.min(15, state.stalkerDist + 2.2/(1+state.tailMemory));
+          state.beamRecoil=state.stalkerDist-beforeBeam;
+          state.tailMemory=Math.min(3,state.tailMemory+1);
+          state.beamPause=.62/(1+.55*(state.tailMemory-1));
           state.lookBackStallCd = 5.5;
-          showCaption('dia berhenti begitu kena senter. jangan tatap lama-lama.', false, 2.6);
+          showCaption(state.tailMemory>1.5?'dia sudah tahu. matikan senter sampai dia lupa.':'dia berhenti begitu kena senter. jangan tatap lama-lama.', false, 2.6);
         }
         // Staring too long (>2.1s) or glancing when right behind you provokes attack!
+        if(!safeZone && state.lookBackHoldTime>=1.2 && state.lookBackHoldTime-dt<1.2){
+          window.GangAudio.playStalkerStep(1.2,true,true);
+          showCaption('lepas TOLEH! dia maju lagi!',true,1.25);
+        }
         if (state.lookBackHoldTime > 2.15 && !safeZone) {
           triggerCloseCallOrScare('old_woman', 'kamu menoleh terlalu lama. dia sudah tepat di depan wajahmu.', 'toleh belakang sekilas saja untuk cek jarak, lalu cepat hadap depan lagi.', true);
           return;
@@ -1735,7 +1759,7 @@
           state.huntSafeTime = 0;
           state.huntStepTimer = 0.4;
           window.GangAudio.setCricketsSilent(true);
-          window.GangAudio.triggerVacuumSilence(2.2);
+          window.GangAudio.triggerVacuumSilence(state.stalkerTimer);
           window.GangAudio.playVocalHorror('whisper_close', Math.random() < 0.5 ? -0.9 : 0.9, 0.1, 0.75, 0.92);
           showCaption('suasana mendadak sunyi. langkahnya berhenti. matikan senter, tahan napas.', true, 3.8);
           recordAnomaly('reverse_whisper');
@@ -1827,11 +1851,13 @@
   }
 
   // ==================== FIRST-PERSON ALLEYWAY RENDERER (240x380) ====================
+  var steadyAlley=window.matchMedia('(prefers-reduced-motion: reduce)');
   function drawAlleyScene() {
     var t = state.elapsed;
     var lookingBack = state.lookBackBlend > 0.5;
-    var bobY = state.walking ? Math.sin(state.walkPhase * 2) * 3.8 : Math.sin(t * 1.4) * 0.9;
-    var bobX = state.walking ? Math.cos(state.walkPhase) * 2.6 : 0;
+    var gaitWeight=steadyAlley.matches||window.NightOptions?.still?0:state.paceWeight||0;
+    var bobY = (Math.cos(state.walkPhase*2)*2.55+Math.cos(state.walkPhase*4)*.62)*gaitWeight + Math.sin(t*1.4)*.79*(1-gaitWeight);
+    var bobX = Math.sin(state.walkPhase-.23)*gaitWeight*2.7;
 
     // Smooth shoulder turn horizontal sweep
     var turnSwing = Math.sin(state.lookBackBlend * Math.PI) * 34;
@@ -2407,7 +2433,7 @@
     var animFrame = (Math.floor(t * 6) & 1); // 6 FPS uncanny stop-motion stutter!
 
     // Helper: Draws a full-height standing Indonesian apparition with grounded body + wet puddle reflection
-    function drawStandingEntity(arch, footX, footY, totalH, alpha) {
+    function drawStandingEntity(arch, footX, footY, totalH, alpha, pursuitPhase) {
       var spList = assets.portraits[arch] || assets.portraits.shadow;
       var sp = spList[animFrame];
       var isPocong = arch === 'pocong';
@@ -2460,6 +2486,26 @@
         var headW = headH * (sp.width / sp.height);
         sctx.drawImage(sp,footX-headW*.5,footY-totalH,headW,headH);
       } else {
+        var trailing=pursuitPhase!==undefined;
+        var reduced=steadyAlley.matches||window.NightOptions?.still;
+        var block=trailing?(reduced?Number(state.beamPause>0):state.shieldPose||0):0;
+        var tread=trailing?Math.sin(pursuitPhase)*(1-block):0;
+        if(trailing){
+          // The toes touch the reflected light first, then the weight transfers.
+          sctx.save();sctx.translate(footX,footY);sctx.scale(totalH/100,totalH/100);
+          for(var leg=-1;leg<=1;leg+=2){
+            var free=Math.max(0,tread*leg), sole=-1-free*7,ankle=leg*6;
+            sctx.lineWidth=5;sctx.lineCap='round';sctx.strokeStyle='#51483c';
+            sctx.beginPath();sctx.moveTo(leg*5,-27);sctx.lineTo(ankle+leg*free*3,-14-free*5);
+            sctx.lineTo(ankle,sole-2);sctx.stroke();
+            sctx.fillStyle='#736254';sctx.beginPath();sctx.ellipse(ankle,sole,3.2,1.35,.2*leg,0,Math.PI*2);sctx.fill();
+            sctx.strokeStyle='rgba(151,178,186,'+(.37*(1-free))+')';sctx.lineWidth=.8;
+            sctx.beginPath();sctx.ellipse(ankle,1,5+6*free,1.8,.05,.1,2.9);sctx.stroke();
+          }
+          sctx.restore();
+          footX+=tread*totalH*.016;
+          footY-=Math.abs(tread)*totalH*.023;
+        }
         // Tall gaunt rain-soaked dark silhouette / torn long dress down to wet asphalt
         var gownGrad = sctx.createLinearGradient(footX, footY - totalH * 0.68, footX, footY);
         gownGrad.addColorStop(0, '#0a0b0e');
@@ -2469,24 +2515,29 @@
         sctx.beginPath();
         sctx.translate(footX,footY-totalH);
         sctx.moveTo(-bodyW*.14,totalH*.23);
-        sctx.bezierCurveTo(-bodyW*.61,totalH*.25,-bodyW*.19,totalH*.55,-bodyW*.53,totalH*.98);
-        for (var hem=0;hem<13;hem++)sctx.lineTo(bodyW*(hem/12-.5),totalH*(.98+.019*Math.sin(hem*5)));
+        var length=trailing?.903:.98;
+        sctx.bezierCurveTo(-bodyW*.61,totalH*.25,-bodyW*.19,totalH*.55,-bodyW*.53,totalH*length);
+        for (var hem=0;hem<13;hem++)sctx.lineTo(bodyW*(hem/12-.5),totalH*(length+.019*Math.sin(hem*5)-.007*Math.max(0,(hem-6)*tread)));
         sctx.bezierCurveTo(bodyW*.27,totalH*.58,bodyW*.62,totalH*.24,bodyW*.15,totalH*.23);
         sctx.closePath();sctx.fill();
         sctx.save();sctx.scale(totalH/100,totalH/100);
-        var drift=Math.sin(t*2.6);
+        var drift=trailing?tread:Math.sin(t*2.6);
         for(var fold=-6;fold<=6;fold++){
           sctx.strokeStyle=fold%3?'#232223':'#090a0e';sctx.lineWidth=.8;
-          sctx.beginPath();sctx.moveTo(fold,27);sctx.quadraticCurveTo(fold,66,fold*2.5+drift*2,96);sctx.stroke();
+          sctx.beginPath();sctx.moveTo(fold,27);sctx.quadraticCurveTo(fold,66,fold*2.5+drift*2,trailing?85:96);sctx.stroke();
         }
         for(var side=-1;side<=1;side+=2){
-          var grab=state.stalkerPhase==='hunt_warn'||state.stalkerDist<5;
-          var wrist=side*(grab?25:17)+drift*2, end=grab?36+Math.sin(t*4+side)*3:71;
+          var shield=side===1?block:0;
+          var grab=trailing?(state.stalkerPhase==='hunt_warn'?1:HA.clamp((5.8-state.stalkerDist)/1.6,0,1)):0;
+          var wrist=side*(17+grab*8)+drift*2, end=(71+side*tread*6)*(1-grab)+grab*(36+Math.sin(t*4+side)*3);
+          wrist+=(6-wrist)*shield+9*shield*(1-shield);
+          end+=(17-end)*shield;
+          var elbow=47-12*shield;
           sctx.lineCap='round';sctx.strokeStyle='#242023';sctx.lineWidth=4;
-          sctx.beginPath();sctx.moveTo(side*10,30);sctx.lineTo(side*16,47);sctx.lineTo(wrist,end);sctx.stroke();
+          sctx.beginPath();sctx.moveTo(side*10,30);sctx.lineTo(side*16,elbow);sctx.lineTo(wrist,end);sctx.stroke();
           sctx.strokeStyle='#65594a';sctx.lineWidth=.85;
           for(var nail=0;nail<4;nail++){
-            sctx.beginPath();sctx.moveTo(wrist+nail-2,end);sctx.lineTo(wrist+nail*2-4,end+(grab?-8:8)+Math.sin(nail+drift)*2);sctx.stroke();
+            sctx.beginPath();sctx.moveTo(wrist+nail-2,end);sctx.lineTo(wrist+nail*2-4,end+8-16*Math.max(grab,shield)+Math.sin(nail+drift)*2);sctx.stroke();
           }
         }
         sctx.restore();
@@ -2495,8 +2546,17 @@
         var pH = totalH * 0.33;
         var pW = pH * (sp.width / sp.height);
         sctx.translate(footX,footY-totalH+pH*.7);
-        sctx.rotate(.11*Math.sin(t*1.2)+(state.stalkerDist<5 ? .27:0));
+        sctx.rotate((reduced?0:.11*Math.sin(t*1.2))+(trailing?grab*.27-block*.5:0));
         sctx.drawImage(sp,-pW*.5,-pH*.7,pW,pH);
+        if(block>.03){
+          // The fingers must cross in front of the face, not behind it.
+          sctx.scale(totalH/100,totalH/100);sctx.globalAlpha=alpha*block;
+          sctx.strokeStyle='#766752';sctx.lineWidth=1.3;sctx.lineCap='round';
+          for(var digit=0;digit<4;digit++){
+            sctx.beginPath();sctx.moveTo(7,2-digit);
+            sctx.quadraticCurveTo(3,-3-digit*1.1,-3,-2-digit*1.7);sctx.stroke();
+          }
+        }
       }
 
       sctx.restore();
@@ -2588,7 +2648,8 @@
         sctx.restore();
       } else if (f.kind === 'wallhead') {
         var whSp = (assets.portraits.kuntilanak || assets.portraits.old_woman)[animFrame];
-        var whP = proj(-0.74, -0.35, fz);
+        var peek=state.torchOn?Math.min(1,Math.max(0,(10-fz)/6)):0;
+        var whP = proj(-0.74+peek*.24, -0.35+peek*.18, fz);
         var whH = HA.clamp(140 / fz, 26, 160);
         var whW = whH * (whSp.width / whSp.height);
         var whFade = HA.clamp(1.0 - f.calmTime * 0.55, 0.15, 1.0);
@@ -2599,7 +2660,9 @@
         sctx.beginPath();
         sctx.ellipse(whP.x, whP.y - 1, whW * 0.44, Math.max(3, whH * 0.08), 0, 0, Math.PI * 2);
         sctx.fill();
-        sctx.drawImage(whSp, whP.x - whW * 0.5, whP.y - whH, whW, whH);
+        sctx.save();sctx.translate(whP.x,whP.y);
+        sctx.rotate(peek*.4+.064*Math.sin(t*2.8));
+        sctx.drawImage(whSp,-whW*.5,-whH,whW,whH);sctx.restore();
         sctx.fillStyle = 'rgba(176, 174, 162, 0.72)';
         for (var fi = -1; fi <= 1; fi++) {
           sctx.fillRect(whP.x + whW * 0.22 + fi * 2.5, whP.y - 3, 1.5, Math.max(3, whH * 0.07));
@@ -2621,13 +2684,16 @@
     }else if (lookingBack && state.mode !== 'start') {
       var sDist = (state.stalkerPhase === 'hunt_pass' || state.stalkerPhase === 'hunt_warn')
         ? 2.4
-        : Math.max(2.2, state.stalkerDist);
+        : Math.max(2.2, state.stalkerDist-(steadyAlley.matches||window.NightOptions?.still?0:state.beamRecoil||0));
       var arch = sDist < 6.2 ? 'old_woman' : 'shadow';
-      var stalkX = Math.sin(t * 0.9) * 0.05;
+      var stalkX = state.beamPause>0?0:Math.sin(t * 0.9) * 0.05;
+      if(state.torchOn && state.tailMemory>1.5&&!state.beamPause)stalkX+=.29*Math.min(1,state.lookBackHoldTime*2);
+      if(state.lookBackHoldTime>1.2 && state.dist>=14 && state.dist<=TOTAL_DIST-12)
+        sDist=sDist+(1.65-sDist)*Math.min(1,(state.lookBackHoldTime-1.2)/.95)**2;
       var spPt = proj(stalkX, 0.92, sDist);
       var sh = HA.clamp(310 / sDist, 38, 265);
-      var jx = (sDist < 5.0) ? (Math.random() - 0.5) * 2.2 : 0;
-      drawStandingEntity(arch, spPt.x + jx, spPt.y, sh, 0.96);
+      var phase=steadyAlley.matches||window.NightOptions?.still?0:(state.dist-sDist)*Math.PI/.74;
+      drawStandingEntity(arch, spPt.x, spPt.y, sh, 0.96,phase);
     }
 
     // 6. VOLUMETRIC FALLING RAIN STREAKS & DRIFTING ALLEY MIST/DUST MOTES
@@ -2654,13 +2720,13 @@
   }
 
   function drawSilentNeighbors(g,t,back){
-    var p=state.parade,pace=state.walkPhase,close=Math.min(1,p.alert*.35+p.clock*.04);
+    var p=state.parade,pace=steadyAlley.matches||window.NightOptions?.still?0:state.walkPhase,close=Math.min(1,p.alert*.35+p.clock*.04);
     var skins=['old_woman','shadow','kuntilanak'];
     for(var i=0;i<3;i++){
       var step=Math.sin(pace+i*2.2),swing=Math.cos(pace+i*2.2),x=[45,192,116][i]+4*swing;
       g.save();
       if(back){
-        g.translate(x,271+Math.abs(step)*4+i*23);
+        g.translate(x,271+i*23);
         var scale=1.18+i*.17+close*.52;
         g.scale(scale,scale);
       }else{
@@ -2672,17 +2738,33 @@
       g.lineCap='round';
       var dark='#05070b', cloth=back?['#635e57','#36434b','#9d9890'][i]:dark;
       for(var side=-1;side<=1;side+=2){
-        g.strokeStyle=back?'#3b3532':dark;g.lineWidth=8;
-        g.beginPath();g.moveTo(6*side,-49);g.lineTo(side*(8+step*3),-22+side*step*4);
-        g.lineTo(side*(8+step*6),-3+side*step*5);g.stroke();
+        var swingFoot=Math.max(0,side*step),heel=side*7-3*swing,toe=-2-10*swingFoot;
+        var advance=side*swing;
+        var knee=side*(7+4*swingFoot)-swing*2, bend=-22-7*swingFoot;
+        g.fillStyle='#020304bd';g.beginPath();g.ellipse(heel,0,7-swingFoot*3,1.7,0,0,6.29);g.fill();
+        g.strokeStyle=back?'#463b35':dark;g.lineWidth=6.5+advance;
+        g.beginPath();g.moveTo(6*side,-49);g.lineTo(knee,bend);g.lineTo(heel,toe-3);g.stroke();
+        if(back){
+          g.strokeStyle='#987d63';g.lineWidth=1.45;
+          g.beginPath();g.moveTo(knee-1,bend);g.lineTo(heel-1,toe-4);g.stroke();
+        }
+        g.save();g.translate(heel,toe);g.rotate(side*swingFoot*.36);
+        g.fillStyle=back?'#605047':dark;
+        g.beginPath();g.ellipse(0,0,4+advance*.75,2.5,0,0,6.29);g.fill();
+        if(back){
+          g.fillStyle='#c0a183';
+          for(var toeNo=0;toeNo<4;toeNo++)g.fillRect(side*(toeNo*1.65-2.4),.65,1.2,.95);
+        }
+        g.restore();
         g.strokeStyle=cloth;g.lineWidth=8;
-        g.beginPath();g.moveTo(11*side,-77);g.lineTo(17*side,-57+step*side*4);g.lineTo((18+close*8)*side,-39+step*side*4-40*close);g.stroke();
+        g.beginPath();g.moveTo(11*side,-77+advance);g.lineTo(17*side+swing*3,-57+step*side*4);g.lineTo((18+close*8)*side,-39+step*side*4-40*close);g.stroke();
         g.strokeStyle=back?'#bda994':dark;g.lineWidth=1.5;
         for(var j=0;j<4;j++){
           var palm=(18+close*8)*side,hand=-39+step*side*4-40*close;
           g.beginPath();g.moveTo(palm,hand);g.lineTo(palm-4+j*2,hand+5-12*close);g.lineTo(palm-4+j*2+step,hand+9-20*close+j*.6);g.stroke();
         }
       }
+      g.translate(step*1.7,-Math.abs(step)*2.2);g.rotate(.035*step);
       var fabric=cloth;
       if(back){
         fabric=g.createLinearGradient(-16,0,16,0);
@@ -2696,6 +2778,13 @@
       }
       if(back){
         g.fillStyle='#171514';g.font='bold 8px monospace';g.fillText(String(windowsAtNight[i].no),-5,-60);
+        g.strokeStyle='#bcad8e88';g.lineWidth=.7;
+        g.beginPath();g.moveTo(-8,-78);g.quadraticCurveTo(0,-64,8,-78);
+        g.moveTo(0,-71);g.lineTo(1,-45);g.stroke();
+        for(var button=0;button<4;button++){
+          g.fillStyle='#170f0e';g.fillRect(1,-71+button*6,1.8,1.9);
+          g.fillStyle='#ebd6b7';g.fillRect(1,-71+button*6,.8,.8);
+        }
         g.translate(swing,-91);g.rotate(.12*swing+.17*(i-1));
         g.drawImage(HA.bakePortrait(skins[i],Math.floor(t*3+i)%2),-15,-19,30,39);
         g.strokeStyle='#121113';g.lineWidth=.85;

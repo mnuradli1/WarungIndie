@@ -352,6 +352,34 @@ function infected(look, detail = 0, kind = "") {
       [0.128, 0.073, 0.094, -0.003, x],
       [0.185, 0.067, 0.077, -0.009, x],
     ]);
+    if(!low){
+      // Separate tread, raised toe guard, torn hems and compressed knee folds.
+      loft(ankle,cloth,0x29242a,[
+        [.005,.068,.144,.057,x],[.016,.078,.161,.058,x],[.037,.081,.164,.056,x],
+        [.043,.079,.16,.056,x]],12);
+      loft(ankle,cloth,0x6d5c50,[
+        [.041,.078,.153,.064,x],[.056,.079,.156,.063,x],[.074,.075,.142,.069,x]],10);
+      for(let j=0;j<3;j++){
+        const h=.088+j*.014, z=.135-.024*j;
+        for(const d of [-1,1]) spike(ankle,x-.04*d,h,z,x+.037*d,h+.012,z-.021,.006,0xb3a893,cloth);
+      }
+      loft(knee,cloth,look===1?0x6d848a:0x75645e,[
+        [.183,.073,.082,0,x],[.21,.081,.087,-.004,x],[.231,.069,.074,-.007,x],
+        [.241,.078,.087,-.006,x],[.259,.071,.079,-.012,x]],10,"rag",.084);
+      for(let j=0;j<3;j++){
+        const h=.306+j*.044;
+        loft(knee,cloth,look===1?0x799099:0x7f736f,[
+          [h,.08,.088,-.011,x],[h+.016,.096,.101,-.008,x],
+          [h+.036,.082,.087,-.004,x]],9,"leg",.1);
+      }
+      const split=side===(look%2?1:-1);
+      if(split){
+        loft(thigh,skin,0x9c402e,[[.559,.013,.01,.096,x],[.591,.043,.018,.098,x],
+          [.633,.035,.015,.098,x+.015],[.66,.007,.008,.105,x+.027]],7);
+        for(let j=0;j<6;j++) spike(thigh,x-.036+j*.014,.644,.117,
+          x-.051+j*.016,.55+.062*Math.sin(j*1.39),.129,.008,0x706862,cloth);
+      }
+    }
     let sx = 0.229 * side * width,
       el = sx + 0.05 * side,
       wx = el + 0.028 * side;
@@ -1002,20 +1030,63 @@ function retire(o) {
   }
 }
 
+// Solve in the pelvis' frame so a planted shoe stays put through hip yaw,
+// lateral weight transfer and the lean of a turn. Scratch objects are shared.
+const legTarget = new THREE.Vector3(), legFrame = new THREE.Quaternion(),
+  soleFrame = new THREE.Euler();
+function plantLeg(thigh, knee, shoe, x, height, z, roll, yaw, fall=0, back=0) {
+  const hip = thigh.parent, side = Math.sign(thigh.position.x);
+  legFrame.copy(hip.quaternion).invert();
+  const p = legTarget.set(x - hip.position.x, height - hip.position.y, z - hip.position.z)
+    .applyQuaternion(legFrame).sub(thigh.position);
+  const leg = thigh.userData;
+  if (!leg.upper) {
+    leg.upper = knee.position.length();
+    leg.lower = shoe.position.length();
+    leg.kneeOffset = Math.atan2(knee.position.z, -knee.position.y);
+    leg.heelOffset = Math.atan2(shoe.position.z, -shoe.position.y);
+  }
+  const {upper,lower,kneeOffset,heelOffset}=leg;
+  const flex=Math.acos(clamp((p.lengthSq()-upper*upper-lower*lower)/(2*upper*lower),-.999,.9995));
+  const angle=kneeOffset - Math.atan2(p.z,Math.hypot(p.x,p.y)) -
+    Math.atan2(lower*Math.sin(flex),upper+lower*Math.cos(flex));
+  const live=1-fall;
+  thigh.rotation.set(angle*live + (back>0?-.22-.084*side:.073)*fall, 0,
+    Math.atan2(p.x,-p.y)*live + side*.257*fall,"ZXY");
+  knee.rotation.set((flex+heelOffset-kneeOffset)*live + (back>0?.44+.168*side:.07)*fall,0,0);
+  // Cancel the full parent transform. A rolling heel lifts the toe first.
+  legFrame.copy(hip.quaternion).multiply(thigh.quaternion).multiply(knee.quaternion).invert();
+  shoe.quaternion.setFromEuler(soleFrame.set(roll,yaw,0,"YXZ")).premultiply(legFrame);
+  if (fall) shoe.quaternion.slerp(legFrame.setFromEuler(soleFrame.set(back>0?.25:-.94,side*.3,0)),fall);
+}
+// The swing leaves and arrives at ground speed, easing out of toe-off.
+function footArc(phase, stance, swing) {
+  return stance * .5 - phase + smooth01(swing);
+}
+function legDirection(actor, dx, dz, yaw, dt) {
+  const d=Math.hypot(dx,dz);
+  if(d<.00001)return;
+  const k=1-Math.exp(-dt*16);
+  const x=(dx*Math.cos(yaw)-dz*Math.sin(yaw))/d;
+  const z=(dz*Math.cos(yaw)+dx*Math.sin(yaw))/d;
+  actor.lateral=(actor.lateral||0)*(1-k)+x*k;
+  actor.forward=(actor.forward??1)*(1-k)+z*k;
+}
 // Root motion follows the distance actually travelled, including when blocked by scenery.
 function gaitLength(e, fast) {
-  const base = fast ? (e.speed < 2.8 ? 1.56 : 2.04) : 1.38;
+  const base = fast ? (e.speed < 2.8 ? 1.62 : 2.37) : e.speed > 2.5 ? 1.76 : 1.31;
   return base * (e.crippled ? .52 : e.limp > 0 ? .81 : 1);
 }
-function gait(e, dt, distance) {
+function gait(e, dt, distance, dx=0, dz=0) {
+  legDirection(e,dx,dz,e.yaw,dt);
   const fast = e.type === 1 || e.type === 4;
   // A slow shamble has a short step. Use its actual length for phase and
   // for the planted ankle so a walking runner doesn't skate down the street.
   const stride = gaitLength(e, fast) * e.model.scale.x;
   const previousStep = Math.floor((e.stride + e.phase) / PI);
   e.stride += (Math.min(distance, dt * 5.8) * 2 * PI) / stride;
-  if (Math.floor((e.stride + e.phase) / PI) !== previousStep) footfall(e, previousStep);
-  const fraction = Math.min(1, distance / (dt * (e.crippled ? .24 : fast ? 1.6 : .91)));
+  if (Math.floor((e.stride + e.phase) / PI) !== previousStep) footfall(e, previousStep+1);
+  const fraction = Math.min(1, distance / (dt * (e.crippled ? .14 : fast ? 1.22 : .42)));
   e.walk += (fraction - e.walk) * Math.min(1, dt * 13);
 }
 function smooth01(t) {
@@ -1091,6 +1162,19 @@ function animateCrowd(t) {
     footprint.scale.set(2.22 * k, (1.65 + smooth01(e.dead * 2) * 1.12) * k, 1);
     footprint.updateMatrix();
     contactShadows.setMatrixAt(contactShadows.count++, footprint.matrix);
+    // Close contact patches use the same batch as the broad body shadows.
+    if(e.dead||e.sleep||e.leap>0||e.ascent||delta(e.x,e.z)>7*k)continue;
+    const body=e.model.children[0], cs=Math.cos(e.yaw), sn=Math.sin(e.yaw);
+    for(const leg of zombies[e.look][0].legs){
+      const shoe=body.skeleton.bones[leg[2]].userData;
+      if(shoe.air>.105 || contactShadows.count>=48)continue;
+      const x=shoe.x*body.scale.x, z=shoe.z+.051;
+      footprint.position.set(e.x+k*(cs*x+sn*z),e.floor+.042*k,e.z+k*(cs*z-sn*x));
+      const pressure=k*(1-shoe.air*9);
+      footprint.scale.set(.48*pressure,.75*pressure,1);
+      footprint.updateMatrix();
+      contactShadows.setMatrixAt(contactShadows.count++,footprint.matrix);
+    }
   }
   contactShadows.visible = contactShadows.count > 0;
   if (contactShadows.count) contactShadows.instanceMatrix.needsUpdate = true;
@@ -1174,13 +1258,15 @@ function pose(e, t, viewer = g) {
   const badLeg = e.badLeg || twist;
   const buckle = (e.buckle > 0 ? Math.sin(PI * e.buckle / .51) : 0) * alive;
   const hobble = injury * (.5 + .5 * badLeg * s) * walk;
-  const weight = walk * (0.5 - 0.5 * Math.cos(2 * a));
+  const weight = walk * (.5 + .5 * Math.cos(2*a - (fast ? 1.49 : .31)));
+  const drive = Math.cos(a - .14) * walk, sidestep = e.lateral || 0;
+  const stance = fast ? (e.speed < 2.8 ? .396 : .275) : e.speed > 2.5 ? .404 : .524;
   const hips =
     (fast ? 0.826 : 0.855) -
     0.19 * braceDown -
     (stalk ? 0.095 : 0) -
     (rooted ? 0.17 : 0) -
-    0.032 * weight -
+    (fast ? .054 : .051) * weight -
     0.023 * limp -
     .075 * injury - .08 * hobble - .126 * buckle -
     0.21 * smash -
@@ -1226,7 +1312,7 @@ function pose(e, t, viewer = g) {
   model.position.y = -sink + alive * leap * 0.184;
   model.rotation.set(0, 0, 0);
   b[0].position.set(
-    .031 * walk * s + .023 * sway - badLeg * (.046 * injury + .035 * buckle) +
+    -.036 * walk * s + .023 * sway - badLeg * (.046 * injury + .035 * buckle) +
       flop * 0.091 * fall +
       alive * (hand * (0.041 * draw - 0.043 * through) + 0.031 * flop * stagger),
     hips * alive + 0.158 * fall + bounce,
@@ -1234,13 +1320,13 @@ function pose(e, t, viewer = g) {
   );
   b[0].rotation.set(
     -back * fall * 1.51,
-    alive * (0.113 * s * walk + hand * (0.076 * draw - 0.076 * rake)) + flop * 0.25 * fall,
+    alive * (.13 * drive + hand * (0.076 * draw - 0.076 * rake)) + flop * 0.25 * fall,
     0.037 * walk * s + 0.07 * fall * flop,
     "YXZ",
   );
   b[1].rotation.set(
     bend * alive + 0.105 * back * fall,
-    (-0.265 * s * walk +
+    (-.245 * drive +
       hand * ((fast ? 0.22 : 0.37) * draw - (fast ? 0.18 : 0.31) * rake - 0.29 * through) +
       flop * 0.34 * agony) *
       alive,
@@ -1274,7 +1360,7 @@ function pose(e, t, viewer = g) {
       0.12 * twist * stagger +
       (listening ? 0.37 * Math.sin(t * 1.87) : 0) -
       hand * (0.28 * draw - 0.29 * rake) +
-      0.132 * s * walk -
+      .104 * drive -
       0.11 * hand * draw +
       0.13 * tremor +
       0.11 * breath) *
@@ -1331,42 +1417,28 @@ function pose(e, t, viewer = g) {
       k = s * side;
     const [thigh, knee, foot] = legs[i],
       [arm, elbow, wrist] = arms[i];
-    // Two-link leg IK. Stance travels backward under the pelvis, swing lifts the toe.
-    const phase = (((a / (2 * PI) + i * 0.5) % 1) + 1) % 1;
-    const stance = fast ? 0.4 : 0.56;
+    const phase = ((a / (2 * PI) + i * .5) % 1 + 1) % 1;
     const swing = clamp((phase - stance) / (1 - stance), 0, 1);
     const weak = side === badLeg ? injury : 0;
-    const toeLift = Math.sin(PI * swing) * walk * (fast ? .201 : side === twist ? .073 : .121) * (1 - .87 * weak);
-    const z =
-      (phase < stance ? 0.5 - phase / stance : smooth01(swing) - 0.5) *
-        gaitLength(e, fast) *
-        stance *
-        walk +
-      .048 * side - .107 * weak -
-      surge * (1 - 0.57 * Math.sin(swing * PI));
-    const h = Math.max(0.28, hips - 0.11 - toeLift);
-    const len = clamp(Math.sqrt(h * h + z * z), 0.13, 0.78);
-    const flex = Math.acos(clamp((len * len - 0.398 ** 2 - 0.383 ** 2) / (2 * 0.398 * 0.383), -1, 1));
-    let hipAngle = 0.061 - Math.atan2(z, h) - flex * 0.49;
-    let kneeAngle = flex - 0.123;
-    b[thigh].rotation.set(
-      hipAngle * alive + (back > 0 ? -0.22 - 0.084 * side : 0.073) * fall,
-      side * 0.07,
-      side * (0.047 + 0.21 * fall),
-    );
-    b[knee].rotation.set(kneeAngle * alive + (back > 0 ? 0.44 + 0.168 * side : 0.07) * fall, 0, 0);
-    b[foot].rotation.set(
-      (-hipAngle - kneeAngle + toeLift * 1.6) * alive + (back > 0 ? 0.25 : -0.94) * fall,
-      side * (0.08 + 0.22 * fall),
-      0,
-    );
+    const liftWave = Math.sin(PI * swing), clear = walk * (1 - .8 * weak);
+    const toeLift = liftWave * (1 + .24 * Math.cos(PI*swing)) * clear *
+      (fast ? .224 : heavy ? .098 : side === twist ? .072 : .139);
+    const step = footArc(phase,stance,swing) * gaitLength(e,fast) * walk;
+    const roll = liftWave * (.13 + (fast ? .81 : .42) * Math.cos(PI*swing)) * clear;
+    const heel=b[foot].userData;
+    heel.x=side*(.121+.021*heavy)+step*sidestep;
+    heel.z=step*(e.forward??1)+.045*side*(1-walk)-.077*weak;
+    heel.air=toeLift;
+    plantLeg(b[thigh],b[knee],b[foot],heel.x,.108+toeLift,heel.z,
+      roll, side*.117 + .28*sidestep*walk,fall,back);
     // Opposing arm counterbalances the swipe. The wrist trails the elbow on recovery.
     const striking = side === hand;
     const liftArm = (striking ? draw : draw * 0.19) + (heavy ? 0.28 * draw : 0);
     const brace = e.type === 1 ? 0.36 * rake : e.type === 3 ? 0.31 * casting : 0;
     const attack = striking ? rake : (fast ? 0.78 : heavy ? 0.47 : 0.21) * rake;
     const reach = (side === twist ? 0.9 : 0.56) * aim + 0.52 * leap;
-    const pendulum = k * walk * (fast ? .75 : .47) * (1 - .52 * injury);
+    const pump = -side * Math.cos(a - .24) * walk;
+    const pendulum = pump * (fast ? .72 : heavy ? .33 : .49) * (1 - .52*injury) * (1-.65*rake);
     const dangling = side === twist ? .22 * idle + .11 * sway : -.14 * idle;
     let upper =
       -bend -
@@ -1412,14 +1484,14 @@ function pose(e, t, viewer = g) {
     b[elbow].rotation.set(
       (-((fast ? 0.92 : 0.46) + 0.18 * side * breath) * (1 - 0.67 * aim) -
         0.46 * liftArm +
-        0.12 * attack) *
+        0.12 * attack + pump*(fast?.29:.12)) *
         alive -
         0.27 * fall,
       0,
       -side * 0.11,
     );
     b[wrist].rotation.set(
-      0.35 - 0.18 * breath - 0.46 * attack + 0.28 * through + 0.18 * liftArm - 0.18 * stagger,
+      0.35 - .19*walk*side*Math.cos(a-.64) - 0.18 * breath - 0.46 * attack + 0.28 * through + 0.18 * liftArm - 0.18 * stagger,
       0.19 * k * walk + side * (0.72 + 0.6 * aim + 0.49 * draw + 0.89 * attack - 0.28 * through),
       side * (0.07 + 0.15 * attack) + 0.24 * flop * agony,
     );
