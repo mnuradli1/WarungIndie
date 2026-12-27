@@ -64,6 +64,7 @@ export interface SeriesProgress {
 }
 
 export function getSeriesId(g: Pick<Game, 'status' | 'anthology' | 'playUrl'>): string {
+  if (g.playUrl?.includes('/gamehorror2/')) return 'gh2';
   if (g.playUrl?.includes('/gameshorror3/') || g.status.includes('GamesHorror3')) return 'gh3';
   if (g.playUrl?.includes('/games-horror/') || g.status.includes('Games Horror')) return 'gh1';
   return 'gh2';
