@@ -8,7 +8,7 @@
     />
     <meta name="theme-color" content="#080d0d" />
     <title>Jakarta Bleeds — Senju Studio</title>
-    <link rel="stylesheet" href="style.css?v=9da366224a6d" />
+    <link rel="stylesheet" href="style.css?v=e6398810c022" />
     <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
   <body>
@@ -49,7 +49,7 @@
       </aside>
       <footer>
         <div class="row"><span data-icon="phones"></span>Headphones recommended</div>
-        <div class="version">V.11.4.0</div>
+        <div class="version">V.13.0.0</div>
       </footer>
     </div>
     <section id="hud" hidden>
@@ -62,7 +62,8 @@
       <div id="wound"></div>
       <div id="radar"><canvas id="mini" width="260" height="260"></canvas><span id="bearing"></span></div>
       <div id="tools"><button id="bait" aria-label="Throw lure">Lure</button>
-      <button id="bag" title="Field Bag (I)">Bag</button><button id="leads">Leads</button><button hidden id="echo" title="Reverse a Mimic call and draw infected to its voice" aria-label="Reverse Mimic call">Echo</button></div><button id="inspect" hidden></button>
+      <button id="bag" title="Field Bag (I)">Bag</button><button id="leads">Leads</button><button hidden id="echo" title="Reverse a Mimic call and draw infected to its voice" aria-label="Reverse Mimic call">Echo</button></div><div id="pickupBar"><button id="inspect" hidden></button><button id="treat" hidden></button></div>
+      <div id="supplyPin" hidden></div>
       <button id="mission" title="Mission briefing (L)"><small id="district"></small><strong id="task"></strong></button>
       <div id="bar">
         <button id="map" data-icon="map" aria-label="Map"></button
@@ -74,9 +75,10 @@
       <div id="timing" hidden><span></span><i></i></div>
       <div id="fuelHint" hidden></div>
       <div id="hitmark"></div>
-      <div id="notice"></div>
+      <div id="notice" role="status" aria-live="polite"></div>
       <div id="radio"></div>
-      <div id="status" aria-label="Vital signs">
+      <button id="status" aria-label="Open first aid and vital signs">
+        <div id="identity"><b>RAKA</b><span id="condition"></span><span id="healHint"></span></div>
         <div class="triage">
           <strong id="hp"></strong>
           <canvas id="pulse" width="224" height="62" aria-hidden="true"></canvas>
@@ -87,12 +89,13 @@
           <div class="track stamina" title="Stamina"><i></i></div>
           <div class="track noise" title="Noise"><i id="noise"></i></div>
         </div>
-      </div>
+      </button>
       <div id="ammo" title="Choose weapon (B)"><small></small><strong></strong><em></em>
         <span id="profile"></span><span id="rounds"><i></i></span>
       </div>
       <div id="touch">
         <div id="stick"><i></i></div>
+        <button id="stance" aria-label="Sneak" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="5" r="2.2"/><path d="m12 8-6 6 7 1 3 6M5 15l-2 5h6m2-11 4 4 6-1"/></svg></button>
         <button id="fire" data-icon="fire" aria-label="Fire"></button>
         <button id="swap" data-icon="swap" aria-label="Switch weapon"></button>
         <button id="heal" data-icon="heal" aria-label="Heal"></button>
@@ -118,10 +121,10 @@
     <script src="assets/audio.js?v=29766b2f5e0d"></script>
     <script src="assets/effects.js?v=66e1d40b906f"></script>
     <script src="assets/foley.js?v=b6f8d5eca90c"></script>
-    <script src="ui.js?v=1639faf13817"></script>
+    <script src="ui.js?v=adb1ae926cfd"></script>
     <script src="assets/materials.js?v=4e89d65f486a"></script>
-    <script src="anatomy.js?v=8fbc9856fdfa"></script>
-    <script src="infected.js?v=8d1aa680dbc1"></script>
+    <script src="anatomy.js?v=480aa3061040"></script>
+    <script src="infected.js?v=0b0fde33c91f"></script>
     <script src="districts.js?v=7d0e7c6b6ec6"></script>
     <script src="city.js?v=4ffaf591316c"></script>
     <script src="atmosphere.js?v=e1d20874b297"></script>
@@ -129,37 +132,38 @@
     <script src="aftermath.js?v=24ef77618013"></script>
     <script src="streets.js?v=fe3ace5c9320"></script>
     <script src="models.js?v=1088be6ceabe"></script>
-    <script src="campaign.js?v=ca6a27fb0e41"></script>
-    <script src="combat.js?v=6f177e331347"></script>
-    <script src="cast.js?v=61ec29ab2303"></script>
+    <script src="campaign.js?v=8c7819e4f849"></script>
+    <script src="combat.js?v=26dabf6898c8"></script>
+    <script src="cast.js?v=aad579043fe1"></script>
     <script src="survivors.js?v=6e66d1422518"></script>
-    <script src="expedition.js?v=aa86e2add508"></script>
+    <script src="expedition.js?v=9af0e7c02903"></script>
     <script src="cinema.js?v=6fa656e522e1"></script>
     <script src="voice/bank.js?v=66f23ccaec5b"></script>
-    <script src="dialogue.js?v=dfdc58d8e0cb"></script>
-    <script src="escape.js?v=2febb289c52b"></script>
-    <script src="fuel.js?v=f2e430614fe1"></script>
+    <script src="dialogue.js?v=4d1315055774"></script>
+    <script src="escape.js?v=b94dd5b7f783"></script>
+    <script src="fuel.js?v=3593c16ff64c"></script>
     <script src="kota.js?v=aac96b4ad843"></script>
     <script src="hujan.js?v=cdeacfcb0790"></script>
-    <script src="pintu.js?v=bc79e8389e81"></script>
-    <script src="warga.js?v=7e7ebbfdeae9"></script>
+    <script src="pintu.js?v=58ad4a70bc9e"></script>
+    <script src="warga.js?v=2fa48ba02299"></script>
     <script src="story.js?v=97484ae6113b"></script>
-    <script src="briefing.js?v=1df080f5e5ee"></script>
+    <script src="briefing.js?v=3b484d56a2ae"></script>
     <script src="arah.js?v=630adbf9abff"></script>
-    <script src="sinema.js?v=4c2d7ce8246b"></script>
-    <script src="teror.js?v=9927731bf372"></script>
-    <script src="distrik.js?v=afcc6cadb737"></script>
-    <script src="survival.js?v=ce7fd48c2645"></script>
+    <script src="sinema.js?v=22e517770bd4"></script>
+    <script src="teror.js?v=c391fade7eed"></script>
+    <script src="distrik.js?v=7b44a1f1b4ae"></script>
+    <script src="survival.js?v=e6cf081947b5"></script>
     <script src="memori.js?v=ac50925bf8a8"></script>
-    <script src="runmode.js?v=f53230c9f966"></script>
+    <script src="runmode.js?v=9b65a1fac4a1"></script>
     <script src="ancaman.js?v=1ef73dcdc582"></script>
-    <script src="echoes.js?v=66ac2832d0bd"></script>
+    <script src="echoes.js?v=f6b6e995674c"></script>
     <script src="evidence.js?v=a4c66310e7fa"></script>
     <script src="rainlight.js?v=d294ce0a079b"></script>
     <script src="resolve.js?v=a819b7449006"></script>
-    <script src="feedback.js?v=13618f1189f2"></script>
+    <script src="feedback.js?v=9ae9cdae9280"></script>
     <script src="instrument.js?v=91bac84c9d37"></script>
-    <script src="game.js?v=11b71c334735"></script>
+    <script src="satchel.js?v=a33c0e878950"></script>
+    <script src="game.js?v=8ee910638593"></script>
     <script src="broadcast.js?v=f5ba3beb5600"></script>
     <script defer src="../../warungindie-bridge.js"></script>
 </body>

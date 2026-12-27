@@ -403,7 +403,7 @@ const fieldTrials = (() => {
     const label = readings(s)[i];
     const timer =
       s.id === 4 && q.until ? " · " + Math.ceil(q.until - time) + " s" : "";
-    $("hint").textContent = (mobile ? "USE  " : "[ E ]  ") + label + timer;
+    readout17.hint = (usePrompt17()+"  ") + label + timer;
   }
   function call(q, i) {
     return (q.side === 0) === (i === q.call) ? "EVAC EAST" : "EVAC WEST";

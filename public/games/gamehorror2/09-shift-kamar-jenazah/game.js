@@ -834,7 +834,7 @@
       var waking = state.corpseEyeOpen && lk.isPossessed;
       elInspectStat.textContent = waking
         ? (state.shroudPeel > 0.35 ? 'MATA BERGERAK' : 'KAFAN MENGEJANG')
-        : (lk.checkedShroud ? 'KAFAN TERSINGKAP' : 'TERBUKA');
+        : (state.shroudPeel>.35 ? 'KAFAN TERSINGKAP' : 'TERBUKA');
       elInspectStat.className = 'inspect-status' + (waking ? ' alert' : '');
     }
 
@@ -849,9 +849,11 @@
     }
     lblDrawerSub.textContent = wakingUrgent
       ? 'tutup sekarang!'
-      : (isOpen ? 'dorong laci ' + lk.code : 'tarik laci ' + lk.code);
-    btnToggleDraw.classList.toggle('urgent-close', wakingUrgent);
-    btnToggleDraw.disabled = busy;
+      : (busy&&isOpen ? 'batalkan tes' : isOpen ? 'dorong laci ' + lk.code : 'tarik laci ' + lk.code);
+    btnToggleDraw.classList.toggle('urgent-close', wakingUrgent||!!(state.bang&&isOpen));
+    // Let a player abandon the test when another locker bangs or the
+    // body wakes. closeDrawer discards the scan before it awards evidence.
+    btnToggleDraw.disabled = busy&&!isOpen;
 
     // Context Buttons 2 & 3
     btnInspectVit.hidden = !isOpen;
@@ -1037,6 +1039,7 @@
   });
   function closeDrawer(silent) {
     if (state.viewMode !== 'inspect') return;
+    var interrupted=!!state.scanAction;
     var lk = state.lockers[state.activeLocker];
     state.viewMode = 'wall';
     state.shroudPeel = 0;
@@ -1047,7 +1050,9 @@
     aimBeamAtLocker(state.activeLocker);
     if (!silent) {
       Audio.playDrawerSlide(false, LOCKER_RECTS[state.activeLocker].pan);
-      setCaption('laci ' + lk.code + ' didorong kembali ke dinding pendingin.', null, 4.0);
+      if(state.bang)setCaption('Laci tertutup. Tahan grendel loker 0'+(state.bang.lockerIdx+1)+'!', 'anomaly',3);
+      else if(interrupted)setCaption('Pemeriksaan terputus. Belum ada hasil baru dari loker '+lk.code+'.',null,2.5);
+      else setCaption('laci ' + lk.code + ' didorong kembali ke dinding pendingin.', null, 4.0);
     }
     shiftBodies(lk);
     if((lk.checkedTag||lk.changed)&&!state.procession.done&&!state.bang&&!state.procession.active)state.procession.pending=true;
@@ -2053,7 +2058,9 @@
     // Jumpscare 3-frame lunge renderer
     if (state.phase === 'climax_scare') {
       var prog = clamp(state.climaxTimer / state.climaxDuration, 0, 1);
-      Art.drawLungingScare(ctx, VW, VH, state.scareArchetype, prog);
+      Art.drawLungingScare(ctx, VW, VH, state.scareArchetype, prog, {
+        locker: (state.bang?.lockerIdx ?? state.possessedIdx) + 1, roomTemp: state.roomTemp
+      });
       return;
     }
 
@@ -2363,6 +2370,34 @@
         }
       }
 
+      // The catch is bolted to the frame, not the drawer. A toothed slide
+      // runs under the handle and exposes its brass notch on a strike.
+      if(!breach){
+        c.save();c.translate(rx-ajar+12,ry+37);
+        if(!isBang&&!isSel)c.globalAlpha=.66;
+        c.fillStyle='#0a171b';c.fillRect(-3,-6,35,15);
+        c.fillStyle='#576973';c.fillRect(-2,-5,33,12);
+        c.fillStyle='#192225';c.fillRect(0,-3,31,8);
+        c.fillStyle='#b2bcb7';c.fillRect(-2,-5,32,1);
+        c.fillRect(-1,6,30,1);
+        var ready=isBang&&canWedge(state.bang);
+        var slide=isBang?brace*14-pull*2+preLoad:14;
+        c.fillStyle='#957344';c.fillRect(slide,-2,21,6);
+        c.fillStyle='#e5cc8e';c.fillRect(slide,-2,21,1.2);
+        for(var tooth=0;tooth<5;tooth++){
+          c.fillStyle='#402f22';c.fillRect(slide+1+tooth*4,1,1.4,3);
+        }
+        c.fillStyle=ready?'#fff4ae':isBang&&state.bang.wedged?'#a6e3db':'#796445';
+        c.fillRect(slide+2,-4,3,9);
+        c.save();c.translate(3,1);
+        c.rotate(-.3-(isBang?1-brace:0)*1.17+pull*.26);
+        c.fillStyle='#151f21';c.fillRect(-4,-2,8,18);
+        c.fillStyle='#9fada5';c.fillRect(-3,-2,6,16);
+        c.fillStyle='#3e4a47';c.fillRect(-2,3,4,10);
+        c.fillStyle=ready?'#ffe99f':'#aa5534';c.fillRect(-2,10,4,3);
+        c.fillStyle='#151817';c.fillRect(-2,0,4,1);c.restore();
+        c.restore();
+      }
       // Heavy Industrial Chrome Latch Handle (right side of door)
       c.save();
       c.translate(preLoad*(window.NightOptions?.still?0:Math.sin(t*32)*1.6),preLoad*2);
@@ -2508,8 +2543,10 @@
   }
 
   // -------------------- VIEW B: CLOSE-UP OPEN DRAWER / AUTOPSY TRAY --------------------
+  var quietTray=matchMedia('(prefers-reduced-motion: reduce)');
   function drawInspectView(c, t, ut6, emissiveBoxes) {
     var lk = state.lockers[state.activeLocker];
+    var still=quietTray.matches||window.NightOptions?.still||window.NightOptions?.gentle;
     var slideOff = (1 - state.drawerAnim) * 44;
 
     // Dark mortuary room backdrop behind open tray
@@ -2584,14 +2621,14 @@
     // --- SHROUDED CADAVER ON STAINLESS TRAY ---
     var convulseX = 0;
     var convulseY = 0;
-    if (state.recoilTimer > 0) {
+    if (!still&&state.recoilTimer > 0) {
       convulseX = Math.sin(ut6 * 54) * 3.5;
       convulseY = Math.cos(ut6 * 42) * 2.0;
-    } else if (lk.isPossessed && state.corpseEyeOpen && Math.sin(ut6 * 9) > 0.7) {
+    } else if (!still&&lk.isPossessed && state.corpseEyeOpen && Math.sin(ut6 * 9) > 0.7) {
       convulseX = Math.sin(ut6 * 61) * 1.4;
     }
 
-    var breath = (lk.isPossessed && lk.shroudAnomaly === 'wet_breath')
+    var breath = (!still&&lk.isPossessed && lk.shroudAnomaly === 'wet_breath')
       ? Math.sin(t * 2.1) * (lk.checkedShroud ? 3.2 : 1.1)
       : 0;
 
@@ -2622,7 +2659,6 @@
       var turn=lk.isPossessed && state.corpseEyeOpen ? Math.min(1,state.corpseWakeTimer*.65) : 0;
       if(state.phase==='climax_dread')turn+=state.climaxTimer/state.climaxDuration;
       c.save();
-      var still=window.NightOptions?.still||window.NightOptions?.gentle;
       var tendon=still?0:Math.sin(Math.min(1,state.corpseWakeTimer*.45)*Math.PI)*turn;
       c.translate(120-tendon*4,172-breath*.43+tendon*3);
       c.rotate(-turn*.13-tendon*.08);
@@ -2747,7 +2783,13 @@
       c.fillStyle = fg;
       c.fillRect(82, 90, 76, 68);
 
-      // Rain-soaked cloth follows the eye sockets and bridge. Pleats shift with the jaw.
+      // Camphor wakes the body even with the head still tied. The damp
+      // linen sucks into the mouth before the jaw starts dragging the cord.
+      var wake=lk.isPossessed&&state.corpseEyeOpen?clamp(state.corpseWakeTimer/(state.hardMode?4.4:5.8),0,1):0;
+      var drawIn=still?(wake>0?.78:0):clamp(wake*2.6,0,1);
+      var gape=still?(wake>.7?1:drawIn*.3):drawIn*.29+Math.pow(wake,2.4)*.71;
+      var jawX=120-6*gape, jawY=138+11*gape;
+      c.save();c.translate(120,130);c.rotate(-.14*drawIn);c.translate(-120,-130);
       for(var socket=0;socket<2;socket++){
         c.save();c.translate(socket?132:108,116+socket);
         c.rotate(socket?-.21:.21);c.scale(1,.69);
@@ -2756,17 +2798,47 @@
         hollow.addColorStop(.7,'rgba(28,29,24,.31)');
         hollow.addColorStop(1,'rgba(44,46,39,0)');
         c.fillStyle=hollow;c.fillRect(-14,-14,28,28);c.restore();
+        if(drawIn){
+          var orbit=socket?132:108;
+          var opening=drawIn*(socket?2.8:1.4);
+          c.save();c.translate(orbit,117);c.rotate(socket?-.11:.16);
+          c.beginPath();c.moveTo(-10,1);c.quadraticCurveTo(1,-opening*2.5,9,-1);
+          c.quadraticCurveTo(-1,opening*2,-10,1);c.fillStyle='#2b302e';c.fill();
+          c.clip();c.fillStyle='#8b9084';c.fillRect(-6,-3,13,6);
+          c.fillStyle='#1a211f';c.beginPath();c.arc(-2+gape*5,-1,3.9,0,6.29);c.fill();
+          c.fillStyle='#e2dbc6';c.fillRect(-4+gape*5,-1,1.2,1.2);
+          c.strokeStyle='#d2d6bb66';c.lineWidth=.65;
+          for(var web=-2;web<=2;web++){
+            c.beginPath();c.moveTo(web*4-2,-5);c.lineTo(web*4+2,4);c.stroke();
+          }
+          c.restore();
+        }
       }
       c.beginPath();c.moveTo(121,106);c.quadraticCurveTo(116,123,114,129);
       c.lineTo(126,126);c.closePath();c.fillStyle='rgba(207,208,187,.31)';c.fill();
       for(var fold=0;fold<16;fold++){
         var side=fold%2?1:-1;
-        c.beginPath();c.moveTo(120+side*(7+fold%4),124+fold*1.2);
+        c.beginPath();c.moveTo(jawX+side*(7+fold%4),124+fold*(1.2+gape*1.35));
         c.quadraticCurveTo(120+side*19,127+fold*2,120+side*52,100+fold*5+breath);
         c.lineWidth=fold%3+1;c.strokeStyle=fold%4>1?'rgba(40,48,45,.18)':'rgba(228,219,200,.15)';c.stroke();
       }
+      var open=2+breath*.38+gape*13;
       c.fillStyle='rgba(31,28,22,.27)';
-      c.beginPath();c.ellipse(120,138,9,2+breath*.38,.04,0,6.29);c.fill();
+      c.beginPath();c.ellipse(jawX,jawY,9+drawIn*3,open,.04,0,6.29);c.fill();
+      if(drawIn){
+        var hollowMouth=c.createRadialGradient(jawX,jawY,1,jawX,jawY,14);
+        hollowMouth.addColorStop(0,'#0c1110');hollowMouth.addColorStop(.64,'#30332e');
+        hollowMouth.addColorStop(1,'#acb09f');
+        c.fillStyle=hollowMouth;c.beginPath();c.ellipse(jawX,jawY,11,open,.04,0,6.29);c.fill();
+        c.lineWidth=.65;c.strokeStyle='#c4cebc85';
+        for(var fibre=-5;fibre<=5;fibre++){
+          var rowY=jawY+open*fibre/5;
+          c.beginPath();c.moveTo(jawX-18,rowY-1);c.quadraticCurveTo(jawX,rowY+5*drawIn,jawX+19,rowY);c.stroke();
+        }
+        c.strokeStyle='#ced3be55';c.lineWidth=1.3;
+        c.beginPath();c.moveTo(jawX-15,jawY+1);c.quadraticCurveTo(jawX,jawY+open*2.3,jawX+15,jawY);c.stroke();
+      }
+      c.restore();
 
       // Curved drapery creases across draped torso
       c.strokeStyle = 'rgba(20, 28, 28, 0.42)';
@@ -2780,7 +2852,19 @@
 
       // Kafan tie cords (tali pocong)
       c.fillStyle = 'rgba(56, 62, 58, 0.82)';
-      c.fillRect(86, 150, 68, 4);
+      var knotX=145-gape*12,knotY=157+gape*12;
+      c.lineCap='round';
+      c.beginPath();c.moveTo(71,157);c.quadraticCurveTo(105,150+gape*19,knotX,knotY);
+      c.lineTo(169,158-gape*4);
+      c.strokeStyle='#3d4441';c.lineWidth=5;c.stroke();
+      c.strokeStyle='#8b8a79';c.lineWidth=2.7;c.stroke();
+      c.strokeStyle='#cec7b5';c.lineWidth=.85;c.stroke();
+      c.beginPath();c.moveTo(knotX-4,knotY-2);
+      c.bezierCurveTo(knotX+12,knotY-13,knotX+9,knotY+7,knotX-3,knotY+1);
+      c.quadraticCurveTo(knotX-8,knotY+9,knotX+11+gape*6,knotY+17);
+      c.strokeStyle='#3c433f';c.lineWidth=4;c.stroke();
+      c.strokeStyle='#a8a898';c.lineWidth=2;c.stroke();
+      c.fillStyle='#6a6a58';c.fillRect(knotX-4,knotY-4,6,8);
       c.fillRect(68, 214 - breath * 0.5, 104, 4);
       c.fillRect(72, 272, 96, 4);
       c.restore();
@@ -3174,6 +3258,7 @@
       return;
     } else if (k === ' ' || k === 'Enter') {
       ev.preventDefault();
+      if(ev.repeat)return;
       if (state.viewMode === 'inspect') closeDrawer(false);
       else openDrawer();
     } else if (k === 'e' || k === 'E' || k === 'v' || k === 'V') {

@@ -586,49 +586,46 @@
     g.strokeStyle = '#070405';
     g.fillStyle = '#070405';
     var dir = fromLeft ? 1 : -1;
-    var baseX = tipX - dir * (28 + (1 - reach01) * 18);
-    var baseY = tipY + 10;
-
-    // Forearm shadow
-    g.lineWidth = 7;
-    g.beginPath();
-    g.moveTo(shoulderX,shoulderY);
-    g.quadraticCurveTo(baseX-dir*34,baseY-26,baseX,baseY);
-    g.stroke();
-    g.strokeStyle='#453833';g.lineWidth=1.3;
-    g.beginPath();g.moveTo(shoulderX+dir*2,shoulderY+1);
-    g.quadraticCurveTo(baseX-dir*30,baseY-27,baseX+dir*2,baseY-2);g.stroke();
-
-    // Knobby palm
-    g.beginPath();
-    g.ellipse(baseX + dir * 4, baseY - 1, 6, 4.5, dir * -0.2, 0, Math.PI * 2);
-    g.fill();
-
-    // 5 elongated crooked fingers reaching toward the candle with faint cold rim
-    var spreads = [-8, -4, 0, 4, 8];
-    var lengths = [15, 20, 23, 19, 14];
-    for (var f = 0; f < 5; f++) {
-      var fx = baseX + dir * 7;
-      var fy = baseY - 2 + spreads[f] * 0.45;
-      var midX = fx + dir * (lengths[f] * 0.55);
-      var midY = fy + spreads[f] * 0.5 - 2;
-      var endX = fx + dir * lengths[f] * reach01;
-      var endY = fy + spreads[f] * 0.72 + Math.sin(state.totalTime * 6 + f) * 1.2;
-      g.strokeStyle = '#050304';
-      g.lineWidth = 2.4;
-      g.beginPath();
-      g.moveTo(fx, fy);
-      g.lineTo(midX, midY);
-      g.lineTo(endX, endY);
-      g.stroke();
-
-      g.strokeStyle = 'rgba(154, 178, 206, 0.34)';
-      g.lineWidth = 0.8;
-      g.beginPath();
-      g.moveTo(fx, fy - 0.8);
-      g.lineTo(midX, midY - 0.8);
-      g.lineTo(endX, endY - 0.8);
-      g.stroke();
+    // Load the elbow outside the circle and pivot the forearm inward.
+    // The wick remains visible between the two longest fingertips.
+    var bend=1-reach01;
+    var baseX=tipX-dir*(31+bend*18),baseY=tipY-5-bend*38;
+    var elbowX=baseX-dir*(15+11*bend),elbowY=baseY-23;
+    var still=ritualMotion.matches||window.NightOptions?.still;
+    var tremble=still?0:Math.sin(state.totalTime*7)*reach01;
+    g.lineCap='round';g.lineJoin='round';
+    g.globalAlpha=clamp(.29+reach01*.69,0,1);
+    var socket=shoulderX-dir*39;
+    g.beginPath();g.moveTo(socket,shoulderY-5);
+    g.quadraticCurveTo(elbowX-dir*5,elbowY-19,elbowX,elbowY);
+    g.lineTo(baseX,baseY);
+    g.lineWidth=12;g.strokeStyle='#130e0e';g.stroke();
+    var tendon=g.createLinearGradient(elbowX,elbowY,baseX,baseY);
+    tendon.addColorStop(0,'#37252a');tendon.addColorStop(.7,'#64504c');tendon.addColorStop(1,'#806552');
+    g.strokeStyle=tendon;g.lineWidth=7;g.stroke();
+    g.beginPath();g.moveTo(socket,shoulderY-5);
+    g.quadraticCurveTo(elbowX-dir*5,elbowY-19,elbowX,elbowY);
+    g.lineWidth=14;g.strokeStyle='#271818';g.stroke();
+    g.lineWidth=8;g.strokeStyle='#402c28';g.stroke();
+    g.beginPath();g.moveTo(elbowX+dir*3,elbowY-3);g.lineTo(baseX+dir*2,baseY-3);
+    g.strokeStyle='#d1a379';g.lineWidth=1.4;g.stroke();
+    g.translate(baseX,baseY+tremble);g.scale(dir,1);
+    g.rotate(-.9*bend);
+    g.fillStyle='#4c3431';g.beginPath();g.ellipse(4,0,10,7,.13,0,6.29);g.fill();
+    for(var f=0;f<5;f++){
+      var root=(f-2)*2.55;
+      var hook=clamp(bend*1.35+Math.abs(root)*.034,0,1);
+      var joint=17+Math.sin(f*1.15)*2;
+      var jointY=root*1.53-3+hook*4;
+      var nail=joint+10-hook*14;
+      var nailY=root*1.85+hook*7+(f>2?3:0);
+      g.beginPath();g.moveTo(7,root);
+      g.lineTo(joint,jointY);g.lineTo(nail,nailY);
+      g.strokeStyle='#120b0c';g.lineWidth=4;g.stroke();
+      g.strokeStyle=f<2?'#896b59':'#59443d';g.lineWidth=2.4;g.stroke();
+      g.fillStyle='#c4b89d';g.fillRect(joint-1,jointY-1,1.7,1.6);
+      g.beginPath();g.moveTo(nail,nailY);g.lineTo(nail+3-hook*5,nailY+2);
+      g.lineWidth=1.3;g.strokeStyle='#ddd4bb';g.stroke();
     }
     g.restore();
   }
@@ -714,6 +711,32 @@
     g.restore();
   }
 
+  // Lamp oil wicks into the woven mat. The brass only catches a cool
+  // reflection on the oily side. Shielding the flame stills the ripples.
+  function drawOilBloom(g,cp,t){
+    var wind=state.draftIntensity*(1-(state.wardPressure||0));
+    var still=ritualMotion.matches||window.NightOptions?.still;
+    var shift=still?0:Math.sin(t*2)*(.6+wind*2);
+    g.save();g.translate(cp.x,cp.y+6);
+    g.scale(cp.x<120?-1:1,1);
+    var slick=g.createLinearGradient(-12,1,18,8);
+    slick.addColorStop(0,'#120d0c');slick.addColorStop(.42,'#292029');
+    slick.addColorStop(.58,'#32504a');slick.addColorStop(.65,'#18141c');slick.addColorStop(1,'#070708');
+    g.fillStyle=slick;g.beginPath();g.moveTo(-9,1);
+    g.bezierCurveTo(-16,8,-6,12,2,9);g.bezierCurveTo(13,8,9,17,21,12);
+    g.bezierCurveTo(25,9,14,9,16,3);g.quadraticCurveTo(11,-3,3,2);g.fill();
+    g.strokeStyle='#ba9072';g.lineWidth=.85;
+    g.beginPath();g.ellipse(3,3,13,4.6,.03,.1,2.7);g.stroke();
+    g.strokeStyle='#83b6ac';g.beginPath();
+    g.ellipse(9,5,7+shift,2.9,.31,-1.6,1.7);g.stroke();
+    for(var n=0;n<7;n++){
+      var x=10+n*2.3,y=10+Math.sin(n*17)*3+n*.65;
+      g.fillStyle='#130e11';g.beginPath();g.ellipse(x,y,n%2?2.4:1.7,1.6,.12,0,6.29);g.fill();
+      g.fillStyle='#a4c9b2';g.fillRect(x-.3+shift*.25,y-.9,1.3,.7);
+    }
+    g.restore();
+  }
+
   function renderLiveStage(dt) {
     if (!ctx || !sceneCtx) return;
     var t = state.totalTime;
@@ -745,7 +768,9 @@
 
       var lungeProg = clamp((state.scareTimer - 0.35) / 0.95, 0, 1);
       if (HA && HA.drawLungingScare) {
-        HA.drawLungingScare(ctx, VW, VH, state.scareArchetype || 'kuntilanak', lungeProg);
+        HA.drawLungingScare(ctx, VW, VH, state.scareArchetype || 'kuntilanak', lungeProg, {
+          seats: state.players.length || state.playerCount, candles: state.candles
+        });
       } else {
         ctx.fillStyle = '#180305';
         ctx.fillRect(0, 0, VW, VH);
@@ -1230,6 +1255,7 @@
       }
       g.restore();
 
+      if(state.oil===ci && isLit)drawOilBloom(g,cp,t);
       // Melted wax puddle on wooden/tikar dish
       g.fillStyle = 'rgba(0,0,0,0.55)';
       g.beginPath();
@@ -1262,6 +1288,7 @@
         for (var drop=0;drop<3;drop++) {
           var height=3+((t*4+drop*5)%waxH);
           g.fillStyle='#100c0c';g.fillRect(cp.x-4+drop*3,candleTopY,2,height);
+          g.beginPath();g.ellipse(cp.x-3+drop*3,candleTopY+height,1.65,2.2,0,0,6.29);g.fill();
           g.fillStyle='#947149';g.fillRect(cp.x-4+drop*3,candleTopY+height-2,1,1);
         }
       }
@@ -1289,10 +1316,14 @@
           halo.addColorStop(0.45, 'rgba(232, 128, 42, 0.24)');
         }
         halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        g.save();
         g.fillStyle = halo;
+        // A sooty wick absorbs much of its halo at the base.
+        if(state.oil===ci)g.globalAlpha*=.52;
         g.beginPath();
         g.arc(cp.x, candleTopY - 3, haloR, 0, Math.PI * 2);
         g.fill();
+        g.restore();
 
         // Cold draft turns outer flame spectral blue
         g.fillStyle = state.draftIntensity > 0.35 ? '#86b4e6' : '#f2922c';
@@ -1379,7 +1410,7 @@
       ? (0.14 + state.dawnFactor * 0.44)
       : (litCount > 0 ? (0.08 + litCount * 0.03) : 0.04);
     var effPower = litCount > 0
-      ? (0.87 + litCount * 0.19) * (state.flameShieldHeld ? 1.14 : 1.0)
+      ? (0.87 + litCount * 0.14) * (state.flameShieldHeld ? 1.10 : 1.0)
       : 0.25;
 
     var panicVal = clamp(state.tension * 0.72 + state.draftIntensity * 0.42, 0, 1);
@@ -2463,7 +2494,25 @@
     }
   }
 
+  function showDraftCue(noise,tilt) {
+    // Only show a tilt warning while it actually affects the unguarded flame.
+    var stable=state.flameStability>=.72;
+    if(stable && state.wasSteady===false && !state.recoveryCue){
+      window.RitualAudio?.vibrate?.([18,40,18],false);
+      window.RitualAudio?.playTap?.(310);
+      state.recoveryCue=true;
+    }
+    state.wasSteady=stable;
+    var left=Math.max(1,Math.ceil(3.6-state.nightAnimTime));
+    var label=noise?'Pelan! Suaramu menggoyang api.':
+      state.flameShieldHeld?(stable?'Asap mulai terbaca. Tahan ':'Api pulih. Tahan ')+left+' dtk':
+      tilt?'Luruskan ponsel dan tahan api!':stable?'Tahan api supaya asapnya terbaca.':'Tahan! Asapnya buyar di bawah 72%.';
+    if(el.flameSub.textContent!==label)el.flameSub.textContent=label;
+    el.flameMeterFill.style.width=Math.floor(state.flameStability*100)+'%';
+  }
   function beginNightDraft() {
+    state.wasSteady=true;
+    state.recoveryCue=false;
     state.draftActive = true;
     el.draftWarningTag.hidden = false;
     el.draftControlWrap.hidden = false;
@@ -3473,29 +3522,23 @@
         var drain = 0.24;
         if (micSpiked) {
           drain += 0.35;
-          el.flameSub.textContent = 'suara keras menggetarkan api — tenang!';
+          // Noise also slows recovery while shielding.
         }
+        var tiltWarning=false;
         if (gyroSensor && gyroSensor.isEnabled()) {
           if (Math.abs(gyroSensor.getNormX()) > 0.48 || Math.abs(gyroSensor.getNormY()) > 0.48) {
             drain += 0.14;
-            el.flameSub.textContent = 'ponsel miring — tahan lurus!';
+            tiltWarning=true;
           }
         }
 
         if (state.flameShieldHeld) {
           state.flameStability = clamp(state.flameStability + (0.34 - (micSpiked ? 0.22 : 0)) * dt, 0, 1);
-          if (!micSpiked) {
-            var holdLabel = 'Tahan ' + Math.ceil(3.6-state.nightAnimTime) + ' dtk lagi • apinya menguat';
-            if (el.flameSub.textContent !== holdLabel) el.flameSub.textContent = holdLabel;
-          }
         } else {
-          if (!micSpiked && el.flameSub.textContent.indexOf('Tahan ') === 0) {
-            el.flameSub.textContent = 'Tangan itu mendekat. Tahan api!';
-          }
           state.flameStability = clamp(state.flameStability - drain * (state.nightmare ? 1.6 : state.hardRitual ? 1.25 : window.Malam?.easy ? .65 : 1) * dt, 0, 1);
         }
 
-        el.flameMeterFill.style.width = Math.round(state.flameStability * 100) + '%';
+        showDraftCue(micSpiked,tiltWarning);
         if (state.flameStability < 0.32) {
           el.draftEdge.classList.add('blood');
         } else {

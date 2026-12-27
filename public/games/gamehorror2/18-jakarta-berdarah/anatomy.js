@@ -1,5 +1,25 @@
 "use strict";
 // Paint vascular, torn and stained regions once at load. Fixed local seed keeps city layout stable.
+function socketDetail(ctx, tile, side, dot) {
+  const injured = (side === 1) === (tile === 1 || tile === 4);
+  const x = 256 + side * (tile < 2 ? 92 : 103), y = tile ? 148 : 168;
+  const h = injured ? 8.2 : 13;
+  const angle = side * .1;
+  dot(x, y, 28, h+5, "#210f12c0", angle);
+  dot(x, y, 22, h, injured ? "#83584c" : "#b7b7a0", angle);
+  dot(x, y, 11, h*.87, "#4b5448", angle);
+  dot(x, y, 7, h*.69, "#272922");
+  // Broken vessels carried into the sclera, drying blood along the lower lid.
+  for (let i=0; i<17; i++) {
+    const u=(i-8)/8, curve=Math.sqrt(1-u*u);
+    dot(x+21*u,y+u*side*2+curve*h,2.9,1.2,"#742320aa",-u*.46);
+    dot(x+19*u,y+u*side*2-curve*h,3.4,2.6,"#230f13b9",u*.52);
+    if (i%3===0) dot(x+20*u,y+u*side*2+curve*(h+2),1.5,.68,"#e9c6a2ae");
+  }
+  if (injured) {
+    for (let i=0;i<28;i++) dot(x+side*(17+i*.43+1.8*Math.sin(i*.42)),y+4+i*1.6,2.2-i*.055,2.4,"#4a0c11a5");
+  }
+}
 function pathology(ctx) {
   let seed = 3421;
   const unit = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -66,6 +86,7 @@ function pathology(ctx) {
             trail(x + pick(-22, 22), eyeY + 13, pick(-0.3, 0.25), pick(13, 54), pick(2, 5), "#44041170");
           tear(x + s * 38, eyeY + 91, 43, -s * 0.84);
         }
+        socketDetail(ctx, tile, s, dot);
       }
       tear(tile % 2 ? 335 : 175, 68, 49, tile % 2 ? -0.55 : 0.52);
       for (let j = 0; j < 170; j++) {
@@ -390,7 +411,7 @@ function infectedHair(loft, neck, low, runner, look) {
       [1.907, 0.002, 0.003, 0.055],
     ],
     low ? 10 : 22,
-    "rag",
+    "scalp",
     0.09,
   );
   const amount = low ? 8 : mobile ? 14 : runner ? 28 : 20;
@@ -400,14 +421,15 @@ function infectedHair(loft, neck, low, runner, look) {
       z = Math.cos(a);
     const f = 0.5 + 0.5 * Math.sin(i * 18.514 + look * 4.3),
       length = runner ? 0.16 + 0.29 * f : 0.054 + 0.145 * f;
-    const tx = 0.131 * x,
-      tz = 0.083 + 0.149 * z;
+    const tx = .128*x, tz = .083 + .145*z;
+    const comb = Math.sin(i * 3.71 + look), wave = .014*Math.cos(1.36*i + look);
+    const taper = .71 + .29*comb;
     const rows = [
-      [1.837 - length, 0.001, 0.002, tz + 0.043 * f, tx * (0.81 + f * 0.38)],
-      [1.83 - 0.59 * length, 0.01, 0.011, tz + 0.023 * f, tx * 1.07],
-      [1.824 - 0.2 * length, 0.012, 0.014, tz, tx],
-      [1.848, 0.018, 0.021, 0.084 + 0.123 * z, 0.108 * x],
-      [1.88, 0.004, 0.006, 0.069 + 0.081 * z, 0.072 * x],
+      [1.837 - length, .0006, .001, tz + .036*f, tx*(.92 + .16*f) + wave],
+      [1.83 - .59*length, .008*taper, .006*taper, tz + .02*f + wave*.4, tx*1.07 - wave*.31],
+      [1.824 - .2*length, .011*taper, .012, tz, tx + wave*.49],
+      [1.848 + wave*.38, .017, .017, .084 + .123*z, .108*x],
+      [1.88, .004, .006, .069 + .081*z, .072*x],
     ];
     loft(
       neck,
@@ -422,19 +444,23 @@ function infectedHair(loft, neck, low, runner, look) {
   if (!low)
     for (let i = 0; i < 15; i++) {
       if (mobile && i % 2 === 0) continue;
-      const x = (i - 7) * 0.0127,
-        dir = runner ? -1 : 1,
-        z = 0.225 - x * x * 5.3;
-      const length = (runner ? 0.103 : 0.048) * (0.52 + 0.48 * Math.sin(i * 5.31));
+      const dir = runner ? -1 : 1, part = -.047*dir;
+      const x = (i-7)*.0127 + .004*Math.sin(3.18*look+i*2.2);
+      const z = .225 - x*x*5.3;
+      const tuft = .5+.5*Math.cos(i*1.12+.71*look);
+      const thin = .64+.31*Math.cos(i*4.62+look);
+      const length = .008 + (runner ? .095 : .051) * tuft * (.72+.28*Math.sin(i*7));
+      const fall = (x<part ? -1 : 1)*(.007+.023*tuft+.006*Math.cos(i*1.5));
       loft(
         neck,
         cloth,
         i % 3 ? 0x352827 : 0x58443c,
         [
-          [1.824 - length, 0.001, 0.001, z + 0.015, x + 0.044 * dir],
-          [1.83 - length * 0.28, 0.004, 0.005, z - 0.002, x + 0.023 * dir],
-          [1.864, 0.008, 0.012, z - 0.039, x],
-          [1.895, 0.004, 0.005, 0.128, x * 0.5],
+          [1.824-length,.0005+.0014*tuft,.0008,z+.012,x+fall],
+          [1.821-length*.52,.006*thin,.003,z+.009,x+.55*fall],
+          [1.842-length*.19,.011*thin,.006,z-.007,x+.11*fall],
+          [1.871-.008*tuft,.011,.009,z-.039,x*.79+part*.21],
+          [1.89+.009*tuft,.004,.005,.125,x*.23+part*.77],
         ],
         4,
         "locks",

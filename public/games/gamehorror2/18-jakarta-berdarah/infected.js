@@ -31,6 +31,12 @@ function createSkin() {
   });
   // Eye masks occupy UV space rather than floating in front of the face.
   skinMaterial.onBeforeCompile = (shader) => {
+    // The blue sign tags hair in the existing vertex stream. Restore its
+    // magnitude before lighting so the shared atlas stays usable for clothing.
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <color_fragment>",
+      "#include <color_fragment>\n diffuseColor.b=abs(diffuseColor.b);",
+    );
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <emissivemap_fragment>",
       `
@@ -41,16 +47,18 @@ function createSkin() {
  float span = vMapUv.y < .5 ? .19 : .171;
  vec2 at = vec2(abs(f.x-.5)-span, f.y-eyeY);
  at.y+=at.x*.105;
- float socket=length(at*vec2(1.,1.93));
+ bool damaged=(f.x>.5)==((vMapUv.x>.25)==(vMapUv.y>.5));
+ float socket=length(at*vec2(1.,damaged?2.85:1.94));
  float lid=1.-smoothstep(.038,.057,socket);
  float r=length(at*vec2(1.,1.12));
  float iris=1.-smoothstep(.019,.029,r);
  float ring=1.-smoothstep(.001,.004,abs(r-.018));
  float glint=1.-smoothstep(.001,.005,length(at-vec2(.008,.009)));
  vec3 glow=vMapUv.y>.5 ? vec3(.41,.56,.51):vec3(.9,.26,.038);
- float pupil=smoothstep(.007,.011,r);
+ float pupil=smoothstep(.008,.013,r);
  float fibres=.77+.22*sin(atan(at.y,at.x)*22.);
- totalEmissiveRadiance+=lid*(glow*iris*(.018+.33*pupil*fibres+.18*ring)+vec3(glint*.93+.069*(1.-iris)));
+ diffuseColor.rgb*=1.-lid*iris*(1.-pupil)*.82;
+ totalEmissiveRadiance+=lid*(glow*iris*(.004+.26*pupil*fibres+.10*ring)+vec3(glint*.98+.037*(1.-iris)))*(damaged?.44:1.);
  }
  `,
     );
@@ -79,6 +87,17 @@ function createSkin() {
         shade*=1.+closeSkin*((pores-.17)*.19-.08*blood);
         shade+=closeSkin*moisture*(vec3(.48,.57,.56)*sheen+vec3(.13,.045,.019)*rim);
       }
+      if(vColor.b < 0.){
+        // Soften the hard skin rim. Strand glints follow each lock from root
+        // to tip. At gameplay distances use a soft, uniform highlight.
+        vec2 uvHair=fract(vMapUv*vec2(4.,2.));
+        float phase=uvHair.x*44.+.31*sin(uvHair.y*10.);
+        float strand=sin(phase)*.5+.5;
+        float fibre=smoothstep(.67,1.,strand)*(.46+.54*pow(strand,6.));
+        float damp=1.-smoothstep(.65,3.,length(vViewPosition));
+        float streak=(.54+.46*sin(phase*1.81+uvHair.y*4.))*fibre;
+        shade=shade*(.23+.42*mix(.12,streak,damp))+vec3(.012,.009,.007)*(.59+(strand-.5)*.6*damp);
+      }
       outgoingLight=shade*vec3(.96,.926,.893);
       #include <opaque_fragment>
     `,
@@ -86,6 +105,25 @@ function createSkin() {
   };
 }
 // Each template is built once in bind space. One skinned draw per infected, including hands.
+// Attach behind the ear, with the base anchored to the upper chest.
+function neckBand(side, neck) {
+  return [
+    [1.449, .006, .005, .123, .021*side],
+    [1.512, .013, .010, .143, .038*side, neck, .89],
+    [1.563, .015, .012, .131, .061*side, neck, .42],
+    [1.614, .011, .012, .103, .079*side, neck],
+    [1.659, .006, .008, .083, .09*side, neck],
+  ];
+}
+function skullProfile(row,type,strain) {
+  const [y,w,d,z] = row;
+  const cheek = Math.exp(-(((y-1.687)/.055)**2));
+  const lower = Math.exp(-(((y-1.617)/.077)**2));
+  const heavy = type===2 || type===5, fast = type===1 || type===4;
+  const width = heavy ? 1 + .19*lower + .07*cheek : fast ? 1 - .13*lower - .065*cheek : 1;
+  const shift = strain==="peniru" ? -.008 : fast ? .004 : heavy ? -.003 : .002;
+  return [y,w*width,d, z + (heavy?.005:fast?-.004:0)*cheek, lower*shift];
+}
 function infected(look, detail = 0, kind = "") {
   const low = detail > 0,
     far = detail === 2;
@@ -218,7 +256,7 @@ function infected(look, detail = 0, kind = "") {
           blend = 1 - smooth01((1.843 - y) / 0.182);
         }
         let fray =
-          kind === "rag" && h < 0.01
+          (kind === "rag" || kind === "scalp") && h < 0.01
             ? (b === neck ? 0.011 : 0.024) * (1 + Math.cos(7 * a + x * 4)) + 0.008 * Math.sin(15 * a)
             : 0;
         if (kind === "leg") {
@@ -229,7 +267,8 @@ function infected(look, detail = 0, kind = "") {
           ((tileId % 4) + 0.026 + 0.948 * u) / 4,
           1 - (Math.floor(tileId / 4) + 0.022 + 0.956 * v) / 2,
         );
-        col.push(color.r * light, color.g * light, color.b * light);
+        const hair = kind === "locks" || kind === "scalp";
+        col.push(color.r * light, color.g * light, color.b * light * (hair ? -1 : 1));
         boneIds.push(bone, b, 0, 0);
         weights.push(1 - blend, blend, 0, 0);
         if (i && j) {
@@ -681,6 +720,7 @@ function infected(look, detail = 0, kind = "") {
     [1.871, 0.067, 0.084, 0.077],
     [1.884, 0.003, 0.004, 0.07],
   ];
+  skull = skull.map(row => skullProfile(row, type, kind));
   for (let i = 1; i < skull.length; i++)
     for (let j = 0, n = low ? 1 : i === 3 ? 5 : i >= 7 || i < 3 ? 2 : 4; j < n; j++)
       rows.push(skull[i - 1].map((a, k) => a + ((skull[i][k] - a) * j) / n));
@@ -700,7 +740,7 @@ function infected(look, detail = 0, kind = "") {
         ],
         6,
       );
-      spike(neck, s * 0.069, 1.629, 0.13, s * 0.093, 1.468, 0.122, 0.019, 0xb07762);
+      if (!low) loft(spine, skin, s < 0 ? 0x975547 : 0xb4866c, neckBand(s, neck), 4);
       if (!low) {
         for (let j = 0; j < 4; j++)
           spike(
@@ -1184,6 +1224,14 @@ function animateCrowd(t) {
   contactShadows.visible = contactShadows.count > 0;
   if (contactShadows.count) contactShadows.instanceMatrix.needsUpdate = true;
 }
+// Let the stolen voice pull one hand up, then let the wrist fall behind the elbow.
+function voiceGesture(e, t) {
+  const dt = Math.max(0,Math.min(.25, t - (e.gestureTime ?? t)));
+  e.gestureTime = t;
+  const reach = e.call && !e.dead && !e.windup && !e.stagger;
+  e.throat = Math.max(0, Math.min(1, (e.throat || 0) + dt * (reach ? 4 : -6)));
+  return smooth01(e.throat);
+}
 function pose(e, t, viewer = g) {
   const root = e.model,
     model = root.children[0],
@@ -1221,6 +1269,7 @@ function pose(e, t, viewer = g) {
     s = Math.sin(a),
     walk = e.walk * alive;
   const twist = e.phase < 4 ? -1 : 1;
+  const throat = e.terror === "peniru" ? voiceGesture(e,t)*alive : 0;
   const breath = Math.sin(clock * (fast ? 4.9 : 3.7) + e.phase);
   const tremor =
     Math.sin(clock * 11 + e.phase) * Math.pow(Math.max(0, Math.sin(clock * 2.4 + e.phase)), 6);
@@ -1376,13 +1425,15 @@ function pose(e, t, viewer = g) {
       alive +
       flop * 0.69 * fall,
     (-bank * 0.56 +
-      (e.call ? -0.39 + 0.08 * Math.sin(3 * t) : listening ? 0.43 : e.frozen ? 0.33 : 0) +
+      (throat ? throat*(-.36+.065*Math.sin(3*t)) : listening ? .43 : e.frozen ? .33 : 0) +
       0.126 * twist +
       0.076 * Math.sin(clock * 2.6 + e.phase) +
       0.15 * tremor +
       0.24 * flop * agony) *
       alive,
   );
+  const character = Math.sin(e.phase * 3.73);
+  b[2].scale.set(1+.057*character,1-.032*character,1+.024*Math.cos(e.phase));
   b[hairRoot].rotation.set(
     alive *
       (0.061 * breath +
@@ -1513,5 +1564,15 @@ function pose(e, t, viewer = g) {
       0.19 * k * walk + side * (0.72 + 0.6 * aim + 0.49 * draw + 0.89 * attack - 0.28 * through),
       side * (0.07 + 0.15 * attack) + 0.24 * flop * agony,
     );
+    if (throat && side === hand) {
+      const armPose = b[arm].rotation, fore = b[elbow].rotation, palm = b[wrist].rotation;
+      armPose.x += (-.72 - bend - armPose.x)*throat;
+      armPose.y += (-side*.62 - armPose.y)*throat;
+      armPose.z += (side*.24 - armPose.z)*throat;
+      fore.x += (-2.45 + .047*breath - fore.x)*throat;
+      fore.z += (-side*.48 - fore.z)*throat;
+      palm.x += (.52 - palm.x)*throat;
+      palm.y += (-side*.7 - palm.y)*throat;
+    }
   }
 }

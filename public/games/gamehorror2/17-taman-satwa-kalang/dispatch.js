@@ -282,14 +282,14 @@ function dispatchTick(dt) {
   radioHaunt();
   if (mode !== "play") return;
   if (silverNear())
-    $("hint").textContent = (mobile ? "USE" : "[E]") + " · MIRROR 017";
+    readout17.hint = (mobile ? "USE" : "[E]") + " · MIRROR 017";
   const a = dispatchState();
   if (a.cache && distance(p, a.cache) < 2.8)
-    $("hint").textContent = (mobile ? "USE" : "[E]") + " · OLD BAG";
+    readout17.hint = (mobile ? "USE" : "[E]") + " · OLD BAG";
   if (run.pin === "signal" && a.stage < 3) {
     const d = distance(p, signalGoal()[0]);
     if (d < 2.8)
-      $("hint").textContent =
+      readout17.hint =
         a.stage === 1
           ? alignedSignal()
             ? (mobile ? "PHOTO" : "[F]") + " · TAKE PHOTO"
@@ -603,6 +603,21 @@ const bindActions = {
   KeyK: "Compass and ticket",
 };
 let binding = null;
+const labels17 = Object.create(null);
+function refreshKeys17() {
+  for (const code of Object.keys(bindActions)) {
+    const target = config.bindings[code] || code;
+    labels17[target] = code.replace(/^Key/,"").toUpperCase();
+  }
+  for (const [id,action] of Object.entries({atlas:"KeyM",journal:"KeyJ",photo:"KeyF",bag:"KeyB"})) {
+    const button = $(id), key=labels17[action];
+    button.querySelector("kbd").textContent=key;
+    button.title=button.getAttribute("aria-label")+" ("+key+")";
+  }
+}
+function usePrompt17() {
+  return mobile ? "USE" : "[ " + (pad17.connected ? "A" : labels17.KeyE) + " ]";
+}
 function boundCode(code) {
   return (mode === "play" && config.bindings?.[code]) || code;
 }
@@ -648,7 +663,7 @@ function controlDesk(inGame) {
   sheet(
     "INPUT  /  KEYBOARD",
     "Controls",
-    '<p id="bindingPrompt">Choose an action, then press a listed key to swap bindings. On-screen prompts show the default keys.</p><p>Gamepad · Left stick to move, right stick to aim, A for action, RT for UV, LT to listen or hold your breath, X for photo, Y for bag, RB for book, press right stick for compass.</p>',
+    '<p id="bindingPrompt">Choose an action, then press a listed key to swap bindings. The field prompts follow your bindings.</p><p>Gamepad · Left stick to move, right stick to aim, A for action, RT for UV, LT to listen or hold your breath, X for photo, Y for bag, RB for book, press right stick for compass.</p>',
     [
       ...rows,
       [

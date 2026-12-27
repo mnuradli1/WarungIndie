@@ -326,12 +326,7 @@ function contextAction() {
   }
   const station = receiverHere();
   if (station >= 0) return listenAt(station);
-  if (ladderHere()) return jump();
-  const b = wardrobeHere();
-  if (b) return hideInside(b);
-  const local = localAction();
-  if (local) return interactShop(local);
-  const use = districtAction() || meleePrompt();
+  const use=nearAction();
   if (use) return use.run();
   if (g.y < 0.35) inspect();
 }
@@ -340,19 +335,17 @@ function escapeHUD() {
   $("hud").classList.toggle("inCloset", !!hiding);
   const prefix = controller.used ? "Cross / A · " : mobile ? "" : "G  ";
   const panel = relayClose();
-  let action = hiding
-    ? "Get out"
-    : receiverHere() >= 0
-      ? "Listen " + receivers[receiverHere()].name
-      : panel >= 0
-        ? g.relay.split
-          ? "Disconnect · " + (panel + 2) + " stripes"
-          : "Connect · 2 stripes"
-        : ladderHere()
-          ? "Climb to roof"
-          : wardrobeHere()
-            ? "Hide"
-            : localAction()?.label || districtAction()?.label || meleePrompt()?.label;
+  const receiver=receiverHere();
+  const use=!hiding && panel<0 && receiver<0 && !g.climbing && !g.shock ? nearAction() : null;
+  const action=hiding ? "Get out" : panel>=0 ?
+    (g.relay.split ? "Disconnect · "+(panel+2)+" stripes" : "Connect · 2 stripes") :
+    receiver>=0 ? "Listen "+receivers[receiver].name : use?.label;
+  const supply=use?.supply;
+  const treat=treatPrompt(supply);
+  $("treat").hidden=!treat;
+  if(treat)setText("treat",treat);
+  $("inspect").classList.toggle("pickup",!!supply);
+  $("inspect").classList.toggle("packed",!!supply && action.endsWith("full"));
   if (action) {
     $("inspect").hidden = false;
     setText("inspect", prefix + action);

@@ -56,6 +56,7 @@ interface SaveBundle {
 
 interface StoredProgress {
   wishlist?: string[];
+  pinnedGames?: string[];
   library?: Record<string, LibraryEntry>;
   unlockedAchievements?: Record<string, string>;
 }
@@ -146,6 +147,9 @@ export function mergeCloudBundleJson(rawJson: string): { ok: true; gameSaveCount
   const mergedWishlist = Array.from(
     new Set([...(localStore.wishlist ?? []), ...(cloudStore.wishlist ?? [])])
   );
+  const mergedPinned = Array.from(
+    new Set([...(localStore.pinnedGames ?? []), ...(cloudStore.pinnedGames ?? [])])
+  ).slice(0, 8);
 
   const mergedLibrary: Record<string, LibraryEntry> = { ...(cloudStore.library ?? {}) };
   for (const [id, entry] of Object.entries(localStore.library ?? {})) {
@@ -179,6 +183,7 @@ export function mergeCloudBundleJson(rawJson: string): { ok: true; gameSaveCount
     STORE_KEY,
     JSON.stringify({
       wishlist: mergedWishlist,
+      pinnedGames: mergedPinned,
       library: mergedLibrary,
       unlockedAchievements: mergedAchievements,
     })

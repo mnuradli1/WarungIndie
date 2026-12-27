@@ -6,7 +6,19 @@ const compactGPU =
   matchMedia("(pointer:coarse)").matches || navigator.deviceMemory <= 4;
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(72, 1, 0.035, 64),
-  renderer = new T.WebGLRenderer({ antialias: !compactGPU });
+  renderer = (() => {
+    try { return new T.WebGLRenderer({ antialias: !compactGPU }); }
+    catch (error) {
+      const gate = $("intake17");
+      gate.querySelector("p").textContent="The 3D view could not start.";
+      gate.querySelector("div").textContent="Try a browser with WebGL and hardware acceleration enabled. If memory is low, close other tabs before retrying.";
+      const retry=document.createElement("button");
+      retry.textContent="RETRY";
+      retry.onclick=()=>location.reload();
+      gate.append(retry);
+      throw error;
+    }
+  })();
 document.body.prepend(renderer.domElement);
 cam.rotation.order = "YXZ";
 scene.add(cam);

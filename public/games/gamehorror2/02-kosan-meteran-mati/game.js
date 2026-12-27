@@ -1712,6 +1712,8 @@
     c.mask=0;
     c.last=side;
     c.target=side<0 ? .25 : 4.75;
+    c.castFrom=state.depth;
+    c.castAt=state.time;
     c.remaining=c.learned ? 1.1 : 4.8;
     var across=(st.depth-state.depth)*side<0;
     if(!c.learned && !across) c.saved++;
@@ -2135,8 +2137,9 @@
       if (st.timer <= 0) {
         st.state = 'retreating';
         st.timer = 3.0;
+        st.waitForHandle=true;
         state.stealthEscapes++;
-        showCaption('langkahnya mengecil. tunggu sampai bunyi gagang pintu.', 2.4, false);
+        showCaption('tetap sembunyi. tunggu bunyi gagang pintu.', 2.4, false);
         ai.feint=!ai.returning && (state.tripStage>1||ai.extreme);
       }
       return;
@@ -2146,6 +2149,7 @@
       st.timer -= dt;
       if(ai.feint && st.timer<=1.45 && !ai.returning){
         ai.feint=false;
+        st.waitForHandle=false;
         ai.feints++;
         if(!playerHidden || playerWalking){
           ai.returning=true;
@@ -2155,8 +2159,12 @@
           showCaption('suara kakinya saja yang menjauh. badannya masih di sini!',2.6,true);
           return;
         }
-        showCaption('sebentar ada yang menunggu di sebelahku. lalu gagang pintu turun.',2.4,false);
+        showCaption('klik. tadi dia cuma pura-pura pergi. sekarang boleh keluar.',2.4,false);
         Audio.playDoorCreak(-.3);
+      }else if(st.waitForHandle && !ai.feint && st.timer<=2.45){
+        st.waitForHandle=false;
+        Audio.playDoorCreak(st.depth<state.depth?-.65:.65);
+        showCaption('klik. pintu kamar 05 menutup. boleh keluar.',2.2,false);
       }
       var awayDir = Math.abs(st.depth - state.depth) < 0.35
         ? (state.depth > 2.5 ? -1 : 1)
@@ -2272,17 +2280,6 @@
     floorGrad.addColorStop(1, 'rgba(8, 10, 12, 0.18)');
     g.fillStyle = floorGrad;
     g.fillRect(0, farR.y2 - 2, VW, VH - farR.y2 + 6);
-
-    if(state.coins && state.coins.remaining>0){
-      var coinZ=(state.coins.target-state.depth)*state.facing;
-      if(coinZ>.3){
-        var coin=projectCorridorRect(coinZ,vpX,vpY);
-        g.fillStyle='#e5bd74';
-        g.beginPath();g.ellipse(vpX+22*coin.scale,coin.y2,4*coin.scale,1.5*coin.scale,0,0,Math.PI*2);g.fill();
-        g.strokeStyle='rgba(199,170,106,.6)';
-        g.beginPath();g.ellipse(vpX+22*coin.scale,coin.y2,coin.scale*(5+(state.time*20)%26),5*coin.scale,0,0,Math.PI*2);g.stroke();
-      }
-    }
 
     // Perspective ceramic tile grout lines
     g.strokeStyle = 'rgba(10, 12, 14, 0.58)';
@@ -2630,6 +2627,17 @@
       }
     }
 
+    // A repeat throw reverses in mid-roll. Keep its world position even if
+    // the player turns away from the coin, then turns back towards the sound.
+    var coin=state.coins;
+    if(coin?.remaining>0 && coin.castAt!==undefined){
+      var age=state.time-coin.castAt;
+      var amount=coin.learned?Math.sin(Math.min(1,age/1.1)*Math.PI):Math.min(1,age/.88);
+      if(calmStride.matches||window.NightOptions?.still)amount=1;
+      var coinZ=(lerp(coin.castFrom,coin.target,amount)-state.depth)*state.facing;
+      if(coinZ>.17 && coinZ<farDepth)drawables.push({z:coinZ,kind:'coin',amount:amount});
+    }
+
     // Sort painter's algorithm far-to-near
     drawables.sort(function (a, b) { return b.z - a.z; });
 
@@ -2645,6 +2653,33 @@
         drawLorePaper(g, item.z, item.scrap, vpX, vpY);
       } else if (item.kind === 'fakeout') {
         drawFakeoutShadow(g, item.z, vpX, vpY);
+      } else if(item.kind==='coin'){
+        var tile=projectCorridorRect(item.z,vpX,vpY);
+        var flight=item.amount;
+        var height=flight<.54?Math.sin(flight*Math.PI/.54)*82:
+          Math.abs(Math.sin((flight-.54)*Math.PI/.23))*15*(1-flight)/.46;
+        var rim=flight<1?.18+.82*Math.abs(Math.cos(flight*29)):.32;
+        g.save();g.translate(vpX+state.facing*tile.scale*(27+13*Math.sin(flight*5)),tile.y2);
+        g.scale(tile.scale,tile.scale);
+        g.fillStyle='#0a0909ab';g.beginPath();g.ellipse(0,0,10,2.8,0,0,7);g.fill();
+        g.fillStyle='#caa3696d';
+        for(var glint=0;glint<6;glint++)g.fillRect(-6+Math.sin(glint*5)*3,height*.28+glint*2,10-glint,1);
+        if(flight>.54 && flight<1){
+          g.strokeStyle='#a1c5c999';g.lineWidth=1;
+          g.beginPath();g.ellipse(0,0,10+height*2,4+height*.38,0,.25,5.7);g.stroke();
+        }else if(flight===1&&!calmStride.matches&&!window.NightOptions?.still){
+          var ringPhase=Math.min(1,Math.max(0,(age-.88)*1.4));
+          g.strokeStyle='rgba(206,193,149,'+(1-ringPhase)+')';g.lineWidth=1;
+          g.beginPath();g.ellipse(0,0,9+ringPhase*26,4+ringPhase*4,0,0,7);g.stroke();
+        }
+        g.translate(0,-height-8*rim);g.rotate((1-flight)*4);
+        g.scale(1,rim);
+        g.beginPath();g.arc(0,0,8,0,Math.PI*2);
+        g.fillStyle=coin.learned?'#a8613e':'#c29d52';g.fill();
+        g.strokeStyle='#fff0b1';g.lineWidth=1.6;g.stroke();
+        g.strokeStyle='#593118';g.lineWidth=.85;g.beginPath();g.arc(0,0,6,0,7);g.stroke();
+        g.fillStyle='#372216';g.font='bold 7px serif';g.fillText('Rp',-4.8,2);
+        g.restore();
       } else if (item.kind === 'stalker') {
         drawStalkerEntity(g, item.z, vpX, vpY);
       }
@@ -3020,13 +3055,20 @@
     var jitterX = (st.glareTime > 0.2 || frameIdx > 0) ? (Math.random() - 0.5) * 2.8 : 0;
     var feetY = r.y2;
     var still=calmStride.matches||window.NightOptions?.still;
+    // Wet cloth takes the strain before the bound body springs. The same
+    // glare clock drives the warning and the actual attack threshold.
+    var glare=isPocong?clamp(st.glareTime/(state.nightmare?1.25:1.55),0,1):0;
+    var brace=glare*glare*(3-2*glare);
+    var snap=still?0:Math.max(0,(glare-.78)/.22);
+    var crouch=still?0:.084*brace-.145*snap*snap;
+    headH*=1+brace*(still?.06:.24);headW*=1+brace*(still?.06:.24);
     var gait=still?0:(st.travel||0)*Math.PI/.31;
     var motion=still?0:st.motion||0;
     var roll=Math.sin(gait)*motion, rise=Math.cos(2*gait)*motion;
     jitterX=still?0:jitterX*.4;
     if(!isPocong)cx+=roll*fullH*.014;
     var listening=state.pursuit?.noise?.checked && !state.torchOn;
-    var tilt=roll*.06+Math.min(.39,st.glareTime*.35);
+    var tilt=roll*.06+Math.min(.39,st.glareTime*.35)-snap*.56;
     if(listening&&!still)tilt+=(1-motion)*(.29+Math.sin(state.time*2)*.045);
     if(st.emerging>0){
       var lean=Math.min(1,st.emerging);
@@ -3038,7 +3080,7 @@
       // Its shoulders recede, but the head swivels back before it attacks.
       tilt-=.55*Math.min(1,Math.max(0,(3-st.timer)*.8));
     }
-    var headTopY = feetY - fullH + rise*fullH*.009;
+    var headTopY = feetY - fullH + (rise*.009+crouch)*fullH;
     // The shroud does not swing with the body. Feet briefly clear the reflected floor.
     if(isPocong) {
       var hop=Math.max(0,(Math.abs(Math.sin(gait))-.19)/.81);
@@ -3059,12 +3101,39 @@
     if (isPocong) {
       if (!burialCloth) burialCloth=bakeBurialCloth();
       g.drawImage(burialCloth,cx-fullH*.15,shoulderY-2,fullH*.30,feetY-shoulderY+4);
+      // Crossed wrists and elbows push out from under the burial wrap.
+      g.save();g.translate(cx,shoulderY);g.scale(fullH/100,(feetY-shoulderY)/77);
+      var binding=33-brace*3;
+      for(var d=-1;d<=1;d+=2){
+        var elbow=d*(10+brace*5),bend=28-brace*5+d*1.4;
+        var fist=-d*(1+brace*3),wrY=binding-1+d*1.2;
+        var wrap=g.createLinearGradient(elbow+d*5,bend*.48,elbow-d*6,bend*.6);
+        wrap.addColorStop(0,'#181515');wrap.addColorStop(.34,'#554e44');
+        wrap.addColorStop(.52,'#645f55');wrap.addColorStop(1,'#201c19');
+        g.fillStyle=wrap;g.beginPath();g.moveTo(d*8,4);
+        g.quadraticCurveTo(elbow+d*6,14,elbow+d*3,bend+1);
+        g.quadraticCurveTo(elbow,bend+5,fist,wrY+3);g.lineTo(fist,wrY-4);
+        g.lineTo(elbow-d*3,bend-3);g.lineTo(d*6,11);g.fill();
+        for(var seam=0;seam<8;seam++){
+          g.lineWidth=.41;g.strokeStyle=seam%2?'#19161488':'#d7c9a644';
+          g.beginPath();g.moveTo(elbow+d*2,bend+1-seam*1.2);
+          g.quadraticCurveTo(elbow*.54,bend+1-seam+Math.cos(seam)*1.8,fist,wrY+1-seam*.42);g.stroke();
+        }
+        g.lineCap='round';
+        for(var kn=0;kn<4;kn++){
+          g.lineWidth=.97;g.strokeStyle='#918976';
+          g.beginPath();g.moveTo(fist+d*kn*1.35,wrY-1);g.lineTo(fist+d*(kn*1.35-.44),wrY+1);g.stroke();
+        }
+      }
+      g.lineWidth=2.1;g.strokeStyle='#191511';
+      g.beginPath();g.moveTo(-10,binding);g.quadraticCurveTo(-.5,binding+6-4*brace,10,binding+.6);g.stroke();
+      g.strokeStyle='#9b8766';g.lineWidth=.54;g.stroke();g.restore();
       // Wet loose ends flutter sideways, away from the cloth.
       for(var knot=0;knot<2;knot++){
-        var knotX=cx+(knot ? -.068:.106)*fullH;
-        var knotY=lerp(shoulderY,feetY,knot ? .87 : .43);
+        var knotX=cx+(knot ? -.055:.094)*fullH;
+        var knotY=lerp(shoulderY,feetY,knot ? .87 : binding/77);
         g.save();g.translate(knotX,knotY);g.scale(fullH/100,fullH/100);
-        g.rotate(Math.sin(gait+knot)*.19);
+        g.rotate(Math.sin(gait+knot)*.19-(knot?0:brace*.95));
         g.fillStyle='#726248';g.beginPath();g.moveTo(-2,-1);g.lineTo(1,0);
         g.lineTo(1.7,13);g.lineTo(-.7,9);g.lineTo(-1,14);g.fill();g.restore();
       }

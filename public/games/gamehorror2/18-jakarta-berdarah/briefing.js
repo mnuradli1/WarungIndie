@@ -17,6 +17,14 @@ function objectiveHUD(dest, d) {
   setText("task", task);
   $("mission").classList.toggle("secondary", !primary);
 }
+function resumeRoute(cp) {
+  if (!cp?.field) return cp;
+  // Reopen a pinned investigation. Timed escorts and active hunts cannot be
+  // reconstructed from a pin alone, so keep the story default for those.
+  const f = cp.field;
+  const keep = f.track === "bus" && f.survival?.slips !== 255;
+  return { ...cp, field: { ...f, track: keep ? "bus" : null } };
+}
 function briefing(mode) {
   if (mode === "live" && arcadeMode()) return arcadeInfo();
   const newAct = mode === "act";
@@ -35,6 +43,7 @@ function briefing(mode) {
   const d = Math.round(Math.hypot(goal.x - start.x, goal.z - start.z));
   const detour = live && (sideGoal() || g.hunt);
   const continuing = !!cp;
+  const pinnedBus = continuing && resumeRoute(cp).field?.track === "bus";
   const chapter = chapterNumber(i + 1);
   const label = newAct
     ? "Begin Act " + entry.act
@@ -65,7 +74,7 @@ function briefing(mode) {
           .join("") +
         "</details>"
       : "";
-  const clue =
+  const clue = pinnedBus ? '<p class="diversion">Night bus 604 is pinned. Use Leads to return to the story route.</p>' :
     live && detour
       ? '<p class="diversion">Active lead · ' +
         (escort
@@ -165,8 +174,7 @@ function briefing(mode) {
     }
     $("briefStart").disabled = true;
     $("briefStart").textContent = "Loading Jakarta…";
-    // Start at the last checkpoint with the main story highlighted. Keep side progress.
-    const resume = cp?.field ? { ...cp, field: { ...cp.field, track: null } } : cp;
+    const resume = resumeRoute(cp);
     startGame(resume, !cp);
   };
 }

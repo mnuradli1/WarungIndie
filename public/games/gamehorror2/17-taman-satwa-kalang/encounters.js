@@ -167,7 +167,7 @@ const stalk17 = (() => {
       enter("track");
     }
     const lure =
-      flareActive() && !blocked(flare.x, flare.z) ? flare : survivalLure();
+      flareActive() && !blocked(flare.x, flare.z) ? flare : survivalLure() || borrowed17.target;
     if (state === "track") {
       const loud = type === 1 && sprint && d < 21 && time >= cooldown;
       const striking = d < (type === 0 ? 3.65 : type === 1 ? 2.95 : 2.68);

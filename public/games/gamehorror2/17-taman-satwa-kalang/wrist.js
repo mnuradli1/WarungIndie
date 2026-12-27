@@ -76,20 +76,20 @@ const routeWatch17 = (() => {
     $("hud").classList.toggle("pocket17", !(checking ? fallback : open));
     $("hud").classList.toggle("checking17", checking);
     const trigger = $("check17");
-    trigger.hidden = !!(
+    hideElement17(trigger,(
       hidden ||
       death ||
       inRide() ||
       field17.cam >= 0 ||
       scare > 0
-    );
+    ));
     const prompt = checking
       ? "Lower"
       : mobile
         ? "Compass"
         : pad17.connected
           ? "RS · Compass"
-          : "K · Compass";
+          : labels17.KeyK + " · Compass";
     if (trigger.lastChild.textContent !== prompt)
       trigger.lastChild.textContent = prompt;
     if (trigger.getAttribute("aria-pressed") !== String(checking))

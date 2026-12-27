@@ -203,13 +203,6 @@ function radioTick() {
           now,
           0.06,
         );
-        setText(
-          "radio",
-          (terrorPan(e) < 0 ? "◀  " : "▶  ") +
-            (d > 9 ? "DISTANT" : "NEARBY") +
-            "  ·  " +
-            talking.line.split("  ·  ").at(-1),
-        );
       }
     }
   }

@@ -619,7 +619,7 @@ const districtLabels = {
   kasir: "Take supplies",
   kunci: "Take key",
   alat: "Open toolbox",
-  rest: "Take shelter",
+  rest: "Restore HP & cure infection",
   naik: "Go up to level 2",
   turun: "Return to lobby",
   koper: "Open suitcase",

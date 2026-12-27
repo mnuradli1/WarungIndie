@@ -345,7 +345,7 @@ function fuelDamage(f, blastNow) {
   }
   const d = delta(f.x, f.z);
   if (d < r && g.y < (blastNow ? 3 : 1) && fuelClear(f.x, f.z, y, g.x, g.z, g.y + y, f.wall)) {
-    hurt(blastNow ? (f.drum ? 45 : 57) * (1 - (0.7 * d) / r) : 13, Math.atan2(g.x - f.x, g.z - f.z));
+    hurt(blastNow ? (f.drum ? 45 : 57) * (1 - (0.7 * d) / r) : 13, Math.atan2(g.x - f.x, g.z - f.z), "fire");
   }
 }
 function tickFuel(dt) {

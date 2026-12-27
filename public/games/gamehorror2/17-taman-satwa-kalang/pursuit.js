@@ -85,7 +85,7 @@ const senses17 = (() => {
       grace > 0 ||
       stun > 0 ||
       flareActive() ||
-      survivalLure() ||
+      survivalLure() || borrowed17.target ||
       species === 2
     ) {
       forget();
@@ -159,7 +159,7 @@ const senses17 = (() => {
     return who;
   }
   function hud() {
-    key.hidden = !hidden && !available();
+    hideElement17(key,!hidden&&!available());
     key.classList.toggle("listen", !hidden);
     key.classList.toggle("listening", held);
     const prefix = mobile
@@ -186,7 +186,7 @@ const senses17 = (() => {
       if (hidden) key.textContent = caption;
       else key.innerHTML = desk17.icon("ear") + "<span>" + caption + "</span>";
     }
-    contact.hidden = !(held || search) || !available();
+    hideElement17(contact,!(held||search)||!available());
     if (contact.hidden) return;
     const who = nearest(),
       d = who ? distance(who, p) : 100;
@@ -445,16 +445,16 @@ const grid17 = (() => {
     notify("Hunter stunned. Handheld UV recharged.", 3.1);
   }
   function hint() {
-    if (!enabled() || $("hint").textContent) return;
+    if (!enabled() || readout17.hint) return;
     const g = nearLine();
     if (g && !armed)
-      $("hint").textContent =
+      readout17.hint =
         g.ready > time
           ? "UV LINE  /  CHARGING"
-          : (mobile ? "USE" : pad17.connected ? "[ A ]" : "[ E ]") +
+          : (usePrompt17()) +
             "  ARM UV TRIPLINE";
     if (armed && distance(armed, p) < 15)
-      $("hint").textContent = "UV LINE  /  " + Math.ceil(until - time) + "s";
+      readout17.hint = "UV LINE  /  " + Math.ceil(until - time) + "s";
   }
   function render() {
     const on = mode === "play" && ![-2, 0].includes(campaignNight());
@@ -509,4 +509,106 @@ const grid17 = (() => {
     );
   }
   return { reset, act, tick, hint, render, map, solid };
+})();
+
+// The two school bands carry the same name. The second one can walk the
+// visitor's last eight footsteps in reverse. These slots belong to one life.
+const borrowed17=(()=>{
+  const size=8;
+  const steps=Array.from({length:size},()=>({x:0,z:0,angle:0,height:.08}));
+  const prints=[];
+  let witness=null;
+  let n=0, head=0, index=-1, next=0, showing=0, trace=null, ready=false;
+  function unlocked(){
+    return run?.route?.mode==="campaign" ? run.route.chapter>=4 && run.route.chapter!==8
+      : run?.plus && saved.has("chapter3");
+  }
+  function valid(){
+    return !death && !hidden && !enclosure && !bossActive() && !inRide() &&
+      field17.cam<0 && !frontierState.scope && !frontierState.slide?.here;
+  }
+  function reset(){
+    n=head=showing=0;
+    trace=null;index=-1;ready=false;witness=null;
+    for(const o of prints)o.visible=false;
+  }
+  function plant(dx,dz){
+    if(!unlocked()||!valid()||index>=0)return;
+    const a=steps[head];
+    a.x=p.x;a.z=p.z;a.angle=Math.atan2(dx,dz);
+    head=(head+1)%size;n=Math.min(size,n+1);
+  }
+  function hud(){
+    const hint=$("hint");
+    const reading=fieldHands.reading && unlocked() && valid() &&
+      !readout17.hint && !senses17.held && index<0;
+    ready=reading && n===size && stamina>=18 && !flareActive() && !survivalLure();
+    if(reading)readout17.hint=n<size?"FOOTSTEPS  "+n+" / 8":
+      stamina<18?"REST · 18 STAMINA":!ready?"LURE ACTIVE":usePrompt17()+" REPLAY STEPS";
+    hint.classList.toggle("borrow17",!!reading);
+    $("use").classList.toggle("echoReady",!!ready);
+  }
+  function cast(){
+    if(!ready || !fieldHands.reading || !valid() || !unlocked() || n!==size ||
+       stamina<18 || flareActive() || survivalLure())return false;
+    fieldHands.lower();ready=false;
+    run.stats.rewinds=(run.stats.rewinds||0)+1;
+    stamina-=18;
+    index=size;next=time+.12;showing=0;
+    witness=active && species!==2 && distance(p,hunter)<19
+      ? {x:p.x,z:p.z,actor:hunter,range:distance(p,hunter)}:null;
+    ambience.sound("saklar",.36,null,.91);
+    rumble17(62,.18,.21);
+    notify(species===2?"Mother Mist hunts by sight. Face her.":"Your steps turn back. Keep moving.",2.5);
+    return true;
+  }
+  function tick(){
+    if(index<0){
+      if(n && (!valid() || !unlocked()))reset();
+      return;
+    }
+    if(!valid() || !unlocked())return reset();
+    if(witness && hunter===witness.actor && trace && !flareActive() && !survivalLure() &&
+      species!==2 && active && stun<=0 && distance(hunter,witness)>witness.range+3 &&
+      distance(hunter,trace)<6) {
+      earn("retrace17");
+      witness=null;
+    }
+    if(time<next)return;
+    if(!index)return reset();
+    const step=steps[(head+(--index))%size];
+    trace=step;
+    ambience.sound("sole"+(index*3%5),.58,step,.84+index*.023,false,false,
+      {offset:.046,duration:.31});
+    next=time+(index?.43:1.15);
+    showing=time;
+  }
+  function render(menu){
+    if(!trace)return;
+    if(!prints.length){
+      const map=texture(96,160,c=>{
+        c.drawImage(printInk.image,0,0);c.globalCompositeOperation="source-in";
+        c.fillStyle="#ffdc7d";c.fillRect(0,0,96,160);
+      });
+      for(let i=0;i<3;i++){
+        const shoe=new T.Mesh(plane,new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}));
+        shoe.name="Borrowed step "+i;
+        shoe.rotation.order="YXZ";shoe.rotation.x=-pi/2;
+        scene.add(shoe);prints.push(shoe);
+      }
+    }
+    for(let i=0;i<3;i++){
+      const a=steps[(head+index+i)%size],shoe=prints[i];
+      shoe.visible=!menu && index+i<size;
+      if(!shoe.visible)continue;
+      const offset=(index+i)%2?-.107:.107;
+      shoe.position.set(a.x+offset*Math.cos(a.angle),.056+expansionY(a.x,a.z)+frontierY(a.x,a.z),a.z-offset*Math.sin(a.angle));
+      shoe.rotation.y=a.angle;
+      shoe.scale.set(.302,.48,1);
+      shoe.material.opacity=reduce?.67:Math.max(0,.97-i*.28-(time-showing)*.68);
+    }
+  }
+  return {reset,plant,tick,render,hud,cast,
+    get target(){return species===2?null:trace},
+    get count(){return n}};
 })();

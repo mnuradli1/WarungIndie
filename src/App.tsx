@@ -30,6 +30,10 @@ import { SubmitGameModal } from './components/SubmitGameModal';
 import { AuthModal } from './components/AuthModal';
 import { AfterPlay } from './components/AfterPlay';
 import { Footer } from './components/Footer';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { BackToTop } from './components/BackToTop';
+import { CommandPalette } from './components/CommandPalette';
+import { ShortcutsModal } from './components/ShortcutsModal';
 import { HOME_TITLE, collectionPageTitle, gamePageTitle, studioPageTitle, urlForPage } from './lib/route';
 import { SITE_URL } from './lib/seoData';
 
@@ -58,6 +62,11 @@ const WarungIndieShell: React.FC = () => {
     activePlayerGameId,
     authModalOpen,
     submitModalOpen,
+    commandPaletteOpen,
+    setCommandPaletteOpen,
+    shortcutsOpen,
+    setShortcutsOpen,
+    catalogQueryRequest,
     closeAuthModal,
     setSubmitModalOpen,
     toastMessage,
@@ -89,11 +98,44 @@ const WarungIndieShell: React.FC = () => {
     onConnected: () =>
       showToast(t('Gamepad terhubung — gunakan D-Pad, A untuk buka, B kembali', 'Gamepad connected — use D-Pad, A to select, B to go back')),
     onBack: () => {
-      if (authModalOpen) closeAuthModal();
+      if (commandPaletteOpen) setCommandPaletteOpen(false);
+      else if (shortcutsOpen) setShortcutsOpen(false);
+      else if (authModalOpen) closeAuthModal();
       else if (submitModalOpen) setSubmitModalOpen(false);
       else if (activePage !== 'store') navigateStore();
     },
   });
+
+  // Pintasan global ala Steam/studio: Ctrl+K / Cmd+K (Command Palette) & '?' (Daftar Pintasan)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        if (activePlayerGameId) return;
+        e.preventDefault();
+        setShortcutsOpen(false);
+        setCommandPaletteOpen(!commandPaletteOpen);
+        return;
+      }
+      if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (activePlayerGameId) return;
+        const tag = (e.target as HTMLElement)?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        e.preventDefault();
+        setCommandPaletteOpen(false);
+        setShortcutsOpen(!shortcutsOpen);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activePlayerGameId, commandPaletteOpen, shortcutsOpen, setCommandPaletteOpen, setShortcutsOpen]);
+
+  // Terima permintaan cari tag dari halaman detail game (Genre/Tag Pills)
+  useEffect(() => {
+    if (!catalogQueryRequest) return;
+    setCustomPlaylist(null);
+    setFilter('all');
+    setSearchQuery(catalogQueryRequest.query);
+  }, [catalogQueryRequest]);
 
   // Sinkronkan filter, pencarian, dan urutan ke query string saat di beranda utama.
   useEffect(() => {
@@ -178,9 +220,9 @@ const WarungIndieShell: React.FC = () => {
 
       <Navbar searchQuery={searchQuery} onSearchChange={setSearchQuery} />
 
-      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-3 md:pt-5">
+      <main className="mx-auto w-full min-w-0 max-w-[1280px] flex-1 px-4 pt-3 md:pt-5">
         {activePage === 'store' && (
-          <div className="space-y-7 md:space-y-10">
+          <div className="min-w-0 space-y-7 md:space-y-10">
             {showHomeHero && <NewReleasesNotice />}
             {showHomeHero && <ContinuePlayingStrip />}
             {showHomeHero && <HeroSpotlight />}
@@ -214,6 +256,7 @@ const WarungIndieShell: React.FC = () => {
       </main>
 
       <Footer />
+      <BackToTop />
       <MobileBottomNav onHome={goHome} />
 
       {/* Overlays */}
@@ -221,58 +264,89 @@ const WarungIndieShell: React.FC = () => {
       <SubmitGameModal />
       <AuthModal />
       <AfterPlay />
+      <CommandPalette
+        open={commandPaletteOpen}
+        onClose={() => setCommandPaletteOpen(false)}
+        onOpenShortcuts={() => {
+          setCommandPaletteOpen(false);
+          setShortcutsOpen(true);
+        }}
+      />
+      <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
 
-      {/* Pencapaian baru */}
-      {achievementToast && (
-        <div className="pointer-events-none fixed right-4 bottom-20 z-[60] flex w-80 max-w-[calc(100vw-2rem)] items-center gap-3 rounded-2xl bg-panel2 p-3 shadow-[0_0_20px_rgba(0,0,0,0.85)] md:bottom-4 [@media(max-height:520px)]:top-24 [@media(max-height:520px)]:right-1/2 [@media(max-height:520px)]:bottom-auto [@media(max-height:520px)]:translate-x-1/2">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-lampu/50 bg-kayu text-2xl">
-            {achievementToast.achievement.icon}
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="font-mono-tech text-[13px] font-bold text-lampu">
-              {t('Pencapaian terbuka', 'Achievement unlocked')}
-            </div>
-            <div className="truncate text-[13px] font-semibold text-krem">
-              {achievementToast.achievement.title}
-            </div>
-            <div className="truncate text-[13px] text-redup">
-              {achievementToast.gameTitle}
-            </div>
-          </div>
-          <button
-            type="button"
-            title="Bagikan Kartu Nyali"
-            aria-label="Bagikan Kartu Nyali"
-            onClick={async () => {
-              const g = games.find((x) => x.title === achievementToast.gameTitle);
-              if (!g) return;
-              const ach = getGameAchievementProgress(g.id);
-              const mode = await shareKartuNyali({
-                game: g,
-                playtimeMinutes: Math.round((library[g.id]?.playtimeSeconds ?? 0) / 60),
-                achievementTitle: achievementToast.achievement.title,
-                unlockedCount: ach.unlocked,
-                totalAchievements: ach.total,
-                streakDays: activeStreakCount(streak),
-              });
-              showToast(
-                mode === 'shared'
-                  ? 'Kartu Nyali dibagikan!'
-                  : mode === 'downloaded'
-                    ? 'Kartu Nyali diunduh (PNG)'
-                    : 'Gagal membuat Kartu Nyali'
-              );
-            }}
-            className="pointer-events-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-panel text-lampu hover:bg-lampu hover:text-[#1c1305]"
+      {/* Pencapaian baru dengan kilau rarity */}
+      {achievementToast && (() => {
+        const rarity = achievementToast.achievement.rarity;
+        const rarityRing =
+          rarity === 'Legendaris'
+            ? 'border-lampu shadow-[0_0_28px_rgba(245,177,61,0.4)]'
+            : rarity === 'Epik'
+              ? 'border-[#b983ff] shadow-[0_0_24px_rgba(185,131,255,0.3)]'
+              : rarity === 'Langka'
+                ? 'border-[#5ec2ff] shadow-[0_0_22px_rgba(94,194,255,0.25)]'
+                : 'border-garis shadow-[0_0_20px_rgba(0,0,0,0.85)]';
+        return (
+          <div
+            role="status"
+            aria-live="polite"
+            className={`wi-pop-in pointer-events-none fixed right-4 bottom-20 z-[60] flex w-80 max-w-[calc(100vw-2rem)] items-center gap-3 rounded-2xl border bg-panel2/95 p-3 backdrop-blur-md md:bottom-4 [@media(max-height:520px)]:top-24 [@media(max-height:520px)]:right-1/2 [@media(max-height:520px)]:bottom-auto [@media(max-height:520px)]:translate-x-1/2 ${rarityRing}`}
           >
-            <ImageIcon className="h-4 w-4" />
-          </button>
-        </div>
-      )}
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-lampu/50 bg-kayu text-2xl">
+              {achievementToast.achievement.icon}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 font-mono-tech text-[12px] font-bold text-lampu">
+                <span>{t('Pencapaian terbuka', 'Achievement unlocked')}</span>
+                <span className="rounded-full bg-kayu/80 px-1.5 py-0.5 text-[10px] uppercase text-krem">
+                  {rarity}
+                </span>
+              </div>
+              <div className="truncate text-[14px] font-bold text-krem">
+                {achievementToast.achievement.title}
+              </div>
+              <div className="truncate text-[12px] text-redup">
+                {achievementToast.gameTitle}
+              </div>
+            </div>
+            <button
+              type="button"
+              title={t('Bagikan Kartu Nyali', 'Share Courage Card')}
+              aria-label={t('Bagikan Kartu Nyali', 'Share Courage Card')}
+              onClick={async () => {
+                const g = games.find((x) => x.title === achievementToast.gameTitle);
+                if (!g) return;
+                const ach = getGameAchievementProgress(g.id);
+                const mode = await shareKartuNyali({
+                  game: g,
+                  playtimeMinutes: Math.round((library[g.id]?.playtimeSeconds ?? 0) / 60),
+                  achievementTitle: achievementToast.achievement.title,
+                  unlockedCount: ach.unlocked,
+                  totalAchievements: ach.total,
+                  streakDays: activeStreakCount(streak),
+                });
+                showToast(
+                  mode === 'shared'
+                    ? t('Kartu Nyali dibagikan!', 'Courage Card shared!')
+                    : mode === 'downloaded'
+                      ? t('Kartu Nyali diunduh (PNG)', 'Courage Card downloaded (PNG)')
+                      : t('Gagal membuat Kartu Nyali', 'Failed to create Courage Card')
+                );
+              }}
+              className="pointer-events-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-panel text-lampu transition hover:bg-lampu hover:text-[#1c1305]"
+            >
+              <ImageIcon className="h-4 w-4" />
+            </button>
+          </div>
+        );
+      })()}
 
       {/* Notifikasi singkat */}
       {toastMessage && (
-        <div className="fixed bottom-20 left-1/2 z-[60] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-full bg-panel2 px-4 py-2.5 text-[15px] font-medium text-krem shadow-[0_8px_30px_rgba(0,0,0,0.7)] md:bottom-6">
+        <div
+          role="status"
+          aria-live="polite"
+          className="wi-pop-in fixed bottom-20 left-1/2 z-[60] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-full border border-garis/60 bg-panel2/95 px-4 py-2.5 text-[15px] font-medium text-krem shadow-[0_8px_30px_rgba(0,0,0,0.75)] backdrop-blur-md md:bottom-6"
+        >
           <CheckCircle2 className="h-4 w-4 shrink-0 text-lampu" />
           <span>{toastMessage}</span>
         </div>
@@ -283,9 +357,11 @@ const WarungIndieShell: React.FC = () => {
 
 export function App() {
   return (
-    <StoreProvider>
-      <WarungIndieShell />
-    </StoreProvider>
+    <ErrorBoundary>
+      <StoreProvider>
+        <WarungIndieShell />
+      </StoreProvider>
+    </ErrorBoundary>
   );
 }
 

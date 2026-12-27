@@ -1417,6 +1417,7 @@
     clearDollSpelling();
     state.phase = 'animating';
     state.testimony=null;state.canBurn=false;
+    var inverted=state.topInvertedUnknown;
     var slip = state.deck.shift();
     state.slipsDrawnTotal++;
 
@@ -1429,7 +1430,7 @@
 
     if (damage > 1 || state.round >= state.maxRounds || state.hardMode) {
       AUDIO.triggerVacuumSilence(1.1);
-    } else if (slip.type === 'kutukan' || state.playerCandles === 1 || state.entityCandles === 1) {
+    } else if (state.playerCandles === 1 || state.entityCandles === 1 || state.deck.length<=1) {
       AUDIO.cutAmbientSilence(880);
     }
 
@@ -1442,6 +1443,8 @@
       actor: actor,
       target: target,
       type: slip.type,
+      countedAs:inverted?slip.originalType:slip.type,
+      inverted:inverted,
       t: 0,
       dur: 1.02,
       revealed: false
@@ -1858,10 +1861,17 @@
       if (shown === 'suci') origSuci++; else origKutukan++;
     }
 
-    dom.hudDeckCount.textContent = state.deck.length + ' bilah';
-    dom.hudSuciLeft.textContent = state.topInvertedUnknown ? (origSuci + '~') : String(origSuci);
+    // Hold the *public* count until the face and sound are revealed together.
+    // A mirror may have flipped an unknown top slip before it was drawn.
+    var hidden=state.slipAnim&&!state.slipAnim.revealed?state.slipAnim:null;
+    if(hidden){
+      if(hidden.countedAs==='suci')origSuci++;else origKutukan++;
+    }
+    var uncertain=state.topInvertedUnknown||hidden?.inverted;
+    dom.hudDeckCount.textContent = (origSuci+origKutukan) + ' bilah';
+    dom.hudSuciLeft.textContent = uncertain ? (origSuci + '~') : String(origSuci);
     window.Malam?.gauge?.(dom.hudDeckCount, origSuci/Math.max(1,origSuci+origKutukan));
-    dom.hudKutukanLeft.textContent = state.topInvertedUnknown ? (origKutukan + '~') : String(origKutukan);
+    dom.hudKutukanLeft.textContent = uncertain ? (origKutukan + '~') : String(origKutukan);
 
     var isPlayer = state.phase === 'player_turn';
     dom.turnIndicator.textContent = isPlayer
@@ -1899,7 +1909,7 @@
       else chips.push('<span class="effect-chip chip-mantra">mantra pamit</span>');
     }
     if (state.surgeOwed) chips.push('<span class="effect-chip chip-peek-kutukan">boneka bangun</span>');
-    if (state.topInvertedUnknown) chips.push('<span class="effect-chip chip-salt">~ sebelum dibalik</span>');
+    if (uncertain) chips.push('<span class="effect-chip chip-salt">~ sebelum dibalik</span>');
     if (state.mantraActive) chips.push('<span class="effect-chip chip-mantra">mantra 2x</span>');
     if (state.entitySkipped) chips.push('<span class="effect-chip chip-salt">seberang terikat</span>');
     if (state.playerSkipped) chips.push('<span class="effect-chip chip-salt">kamu terikat</span>');
@@ -2220,6 +2230,7 @@
     drawJelangkungDoll(t, swayX, effectiveDraft);
 
     // 9. ENTITY CRIMSON CANDLES (FAR) & PLAYER WHITE TALLOW CANDLES (NEAR)
+    if(state.wager&&!state.wager.result&&state.playerCandles>0)drawWagerThread(swayX);
     for (var ei = 0; ei < state.entityMaxCandles; ei++) {
       var ePos = getCandlePos('entity', ei, state.entityMaxCandles);
       var eLit = ei < state.entityCandles;
@@ -2228,7 +2239,8 @@
     for (var pi = 0; pi < state.playerMaxCandles; pi++) {
       var pPos = getCandlePos('player', pi, state.playerMaxCandles);
       var pLit = pi < state.playerCandles;
-      drawCandle(pPos.x + swayX * 0.85, pPos.y, pLit, false, t + pi * 1.5, effectiveDraft);
+      drawCandle(pPos.x + swayX * 0.85, pPos.y, pLit, false, t + pi * 1.5, effectiveDraft,
+        pi===state.playerCandles-1&&state.wager&&!state.wager.result);
     }
 
     // 10. DEAL PREVIEW FAN OR ACTIVE SLIP FLIP ANIMATION
@@ -2675,11 +2687,15 @@
     }
   }
 
+  var quietDoll=matchMedia('(prefers-reduced-motion: reduce)');
   function drawJelangkungDoll(t, swayX, draft) {
     var x = state.dollX + swayX * 0.68;
     var y = state.dollY;
-    var tremble = (state.holdEvent && (state.holdEvent.kind === 'surge' || state.holdEvent.kind === 'dismiss'))
-      ? (Math.sin(t * 42) * 1.8) : 0;
+    var still=quietDoll.matches||window.NightOptions?.still||window.NightOptions?.gentle;
+    var ev=state.holdEvent, surge=ev?.kind==='surge';
+    var strain=surge?clamp(ev.elapsed*1.45,0,1)*(1-clamp(ev.progress,0,1)):0;
+    if(still&&surge)strain=ev.progress>.68?0:.76;
+    var tremble=still?0:Math.sin(t*24)*strain*1.8;
 
     // Dynamic elongated cast shadow away from candles across the paper board
     srcCtx.save();
@@ -2689,7 +2705,35 @@
     srcCtx.fill();
 
     srcCtx.translate(x + tremble, y);
-    srcCtx.rotate(state.dollTilt + Math.sin(t * 2.1) * 0.03);
+    srcCtx.rotate(still?0:state.dollTilt + Math.sin(t * 2.1) * 0.03);
+    if(strain){
+      // The doll's own shadow grips both ends of its bamboo crossbar.
+      // With the player holding it down, the fingers uncurl one at a time.
+      for(var d=-1;d<=1;d+=2){
+        srcCtx.save();srcCtx.scale(d,1);
+        srcCtx.globalAlpha=Math.min(1,strain*3.2);
+        var wrist=21+strain*(d===1?14:10);
+        var arch=d===1?-19:-12;
+        srcCtx.beginPath();srcCtx.moveTo(1,10);
+        srcCtx.bezierCurveTo(wrist,12,wrist+6,arch+14,wrist-2,arch+3);
+        srcCtx.lineTo(wrist+5,arch);srcCtx.bezierCurveTo(wrist+14,arch+12,wrist+10,21,1,11);
+        srcCtx.fillStyle='#130d0b';srcCtx.fill();
+        srcCtx.strokeStyle='#6b3e24';srcCtx.lineWidth=1;srcCtx.stroke();
+        srcCtx.lineCap='round';
+        for(var finger=0;finger<4;finger++){
+          var hook=clamp(strain*2-finger*.22,0,1);
+          var tip=20+finger*1.2-hook*(finger===1?10:7);
+          var endY=-8+finger*2.3-hook;
+          srcCtx.beginPath();srcCtx.moveTo(wrist+finger,arch+finger*1.8);
+          srcCtx.lineTo(wrist-9+finger*1.6,arch-4+finger*3.4);
+          srcCtx.lineTo(tip,endY);srcCtx.lineTo(tip+2,endY+3);
+          srcCtx.strokeStyle='#160e09';srcCtx.lineWidth=3.3;srcCtx.stroke();
+          srcCtx.strokeStyle='#744534';srcCtx.lineWidth=1.15;srcCtx.stroke();
+          srcCtx.fillStyle='#bd9976';srcCtx.fillRect(tip,endY+1,1.3,2.2);
+        }
+        srcCtx.restore();
+      }
+    }
 
     // Weathered bamboo vertical shaft & handle (bottom touches paper)
     srcCtx.fillStyle = '#6f5637';
@@ -2722,8 +2766,8 @@
     // A cracked coconut shell bound with funeral linen. The folds move independently
     // of the bamboo as the borrowed voice pulls the head towards the player.
     var g = srcCtx;
-    g.save(); g.translate(0,-14);
-    g.rotate(-.18 + (state.surgeOwed ? Math.sin(Math.floor(t*5)*7)*.27 : .04*Math.sin(t*1.7)));
+    g.save(); g.translate(0,-14-strain*6);
+    g.rotate(-.18+strain*.53+(still?0:state.surgeOwed ? Math.sin(Math.floor(t*5)*7)*.27 : .04*Math.sin(t*1.7)));
     var shell = g.createLinearGradient(-7,0,6,0);
     shell.addColorStop(0,'#160d09'); shell.addColorStop(.42,'#604229'); shell.addColorStop(1,'#20150e');
     g.fillStyle=shell;g.beginPath();g.ellipse(0,-1,6.8,8.5,-.07,0,Math.PI*2);g.fill();
@@ -2733,13 +2777,20 @@
       g.strokeStyle=['#746246','#a08a65','#5a4633'][band];g.lineWidth=1.65;
       g.beginPath();g.moveTo(-6,-5+band*2);g.quadraticCurveTo(0,band*2-3,7,-4+band);g.stroke();
     }
-    g.fillStyle='#0a0706';g.fillRect(-2,3,4,.9);
+    g.fillStyle='#0a0706';
+    g.beginPath();g.ellipse(0,3,2+strain*2,.5+strain*4,.02,0,6.29);g.fill();
+    if(strain){
+      g.strokeStyle='#bda487';g.lineWidth=.75;
+      for(var stitch=-2;stitch<=2;stitch+=2){
+        g.beginPath();g.moveTo(stitch,3-strain*4);g.lineTo(stitch+1,4+strain*3.5);g.stroke();
+      }
+    }
     for(var strand=0;strand<11;strand++) {
       var strandX = (strand%2 ? -1 : 1)*(4+strand%4);
       g.strokeStyle=strand%3 ? '#130b08' : '#392114';g.lineWidth=.7;
       g.beginPath();g.moveTo(strandX*.35,-8);
       g.quadraticCurveTo(strandX*1.5,-10,strandX,4);
-      g.lineTo(strandX+.9*Math.sin(t+strand),8+strand);g.stroke();
+      g.lineTo(strandX+(still?0:.9*Math.sin(t+strand)),8+strand);g.stroke();
     }
     g.restore();
     g.strokeStyle='#897451';g.lineWidth=.7;
@@ -2755,7 +2806,36 @@
     srcCtx.restore();
   }
 
-  function drawCandle(x, y, lit, isEntity, phase, draft) {
+  function drawWagerThread(swayX){
+    var bet=state.wager;
+    var stake=getCandlePos('player',state.playerCandles-1,state.playerMaxCandles);
+    var x=stake.x+swayX*.85,y=stake.y-5;
+    var end=194+swayX*.72;
+    var sag=bet.first?(bet.skip?15:5):24;
+    var g=srcCtx;
+    g.save();g.lineCap='round';
+    // The red thread pulls taut after the first slip. A crossed knot
+    // promises different faces. A pair of parallel strands promises a match.
+    for(var line=-1;line<=1;line+=2){
+      var crossing=bet.same?line:-line;
+      g.beginPath();g.moveTo(x,y+line*2);
+      g.bezierCurveTo(x+23,y+line*4+sag,end+12,249+crossing*6+sag,end+crossing*6,226);
+      g.strokeStyle='#30100a';g.lineWidth=3;g.stroke();
+      g.strokeStyle=!bet.first?'#b54426':bet.first==='suci'?'#efc385':'#eb4225';
+      g.lineWidth=1.3;g.stroke();
+    }
+    // A second fastening is crusted with the salt spent on changing a bet.
+    g.translate(end,239);g.rotate(-.3);
+    g.strokeStyle='#42180b';g.lineWidth=2.6;g.strokeRect(-4,-3,8,7);
+    g.strokeStyle='#e69053';g.lineWidth=1.2;g.beginPath();
+    g.moveTo(-4,-3);g.lineTo(bet.same?-4:4,4);g.moveTo(4,-3);g.lineTo(bet.same?4:-4,4);g.stroke();
+    if(bet.retied){
+      g.fillStyle='#ffe9c7';
+      for(var i=0;i<10;i++)g.fillRect(Math.cos(i*3)*6,Math.sin(i*2)*5,1.4,1.3);
+    }
+    g.restore();
+  }
+  function drawCandle(x, y, lit, isEntity, phase, draft, pledged) {
     var cw = isEntity ? 7 : 9;
     var ch = isEntity ? 17 : 22;
 
@@ -2782,6 +2862,12 @@
     srcCtx.fillRect(x - cw * 0.5 + 1, y - ch, 2, 6);
     srcCtx.fillRect(x + cw * 0.5 - 2, y - ch, 2, 5);
 
+    // A cord physically marks the next flame owed to the guest.
+    if(pledged){
+      srcCtx.fillStyle='#772015';srcCtx.fillRect(x-cw*.5,y-8,cw,5);
+      srcCtx.fillStyle='#ff9856';srcCtx.fillRect(x-cw*.5,y-7,cw,1);
+      srcCtx.fillRect(x+cw*.4,y-8,3,4);
+    }
     // Wick
     srcCtx.fillStyle = '#16110e';
     srcCtx.fillRect(x - 0.5, y - ch - 3, 1, 3);
@@ -2859,9 +2945,15 @@
     var curX = lerp(194, W * 0.5, clamp(p * 2.2, 0, 1)) + swayX * 0.7;
     var curY = lerp(218, destY, clamp(p * 2.2, 0, 1));
 
-    var flipScaleX = a.revealed ? 1 : Math.max(0.12, Math.abs(Math.cos(clamp((p - 0.25) * 4, 0, 1) * Math.PI * 0.5)));
+    var still=window.NightOptions?.still||window.NightOptions?.gentle;
+    var flipScaleX=still?1:Math.max(.12,Math.sin(Math.min(1,Math.abs(a.t-.45)/.17)*Math.PI*.5));
     srcCtx.save();
+    var arc=still?0:Math.sin(Math.PI*Math.min(1,p*2.2));
+    srcCtx.fillStyle='rgba(10,4,1,.57)';
+    srcCtx.beginPath();srcCtx.ellipse(curX+3,curY+12,7*flipScaleX+arc*4,6,0,0,6.29);srcCtx.fill();
+    curY-=arc*16;
     srcCtx.translate(curX, curY);
+    srcCtx.rotate(-arc*.36);
     srcCtx.scale(flipScaleX, 1);
     if (!a.revealed) {
       srcCtx.fillStyle = '#5c432e';
@@ -2871,11 +2963,18 @@
     srcCtx.fillRect(-10, -16, 20, 32);
     srcCtx.strokeStyle = '#18100a';
     srcCtx.strokeRect(-10, -16, 20, 32);
+    srcCtx.fillStyle='#ffdea52b';
+    for(var grain=-8;grain<10;grain+=4)srcCtx.fillRect(grain,-15,1,26+grain%4);
+    srcCtx.fillStyle='#392113';srcCtx.fillRect(-10,-13,20,2);srcCtx.fillRect(-10,11,20,2);
+    srcCtx.fillStyle='#dca560';srcCtx.fillRect(-10,-13,20,1);srcCtx.fillRect(-10,11,20,1);
     if (a.revealed) {
-      srcCtx.fillStyle = a.type === 'kutukan' ? '#ff9c94' : '#3a2a1c';
-      srcCtx.font = 'bold 7px monospace';
-      srcCtx.textAlign = 'center';
-      srcCtx.fillText(a.type === 'kutukan' ? 'X' : 'O', 0, 3);
+      srcCtx.strokeStyle = a.type === 'kutukan' ? '#ffe1b6' : '#3a2a1c';
+      srcCtx.lineWidth=2;
+      srcCtx.beginPath();
+      if(a.type==='kutukan'){
+        srcCtx.moveTo(-5,-7);srcCtx.lineTo(5,7);srcCtx.moveTo(4,-6);srcCtx.lineTo(-5,6);
+      }else srcCtx.ellipse(0,0,5,6,-.2,0,Math.PI*2);
+      srcCtx.stroke();
     }
     srcCtx.restore();
   }
@@ -3045,7 +3144,7 @@
       if (ev.kind === 'draft' || ev.kind === 'dismiss') targetDraft = 0.92;
       if (ev.kind === 'surge') {
         // Doll wanders erratically unless held steady!
-        if (!ev.holding) {
+        if (!ev.holding&&!quietDoll.matches&&!window.NightOptions?.still&&!window.NightOptions?.gentle) {
           state.dollTargetX = 112 + Math.sin(state.time * 9.5) * 32;
           state.dollTargetY = 212 + Math.cos(state.time * 7.2) * 16;
         } else {

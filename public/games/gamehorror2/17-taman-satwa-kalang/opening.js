@@ -1,7 +1,7 @@
 "use strict";
 // The ticket, the deer fence and the alarm advance separate, skippable scenes.
 // Keep progression in the campaign save. The actors are only a view of it.
-const { openingFrame, openingReset, depotCast } = (() => {
+const { openingFrame, openingReset, depotCast, trailFawn17 } = (() => {
   Object.assign(shots, {
     visitors: [-4, 1.5, 59, -2.1, 1.16, 60.8, -1, 1.3, 63, ""],
     chapter0: [-6.2, 1.5, 60.5, -6, 1.5, 59.3, -6, 1.43, 58, chapters[0][4]],
@@ -31,7 +31,7 @@ const { openingFrame, openingReset, depotCast } = (() => {
     cream = 0xffe5b8,
     red = 0xd34028;
   const sides = [-1, 1];
-  let stage, crowd, family, girl, sister, herd, giant, bell, veil, title;
+  let stage, crowd, family, girl, sister, herd, giant, veil, title;
   let current, start, shot, chime;
   let failedLamps = null,
     unlitColor;
@@ -155,7 +155,7 @@ const { openingFrame, openingReset, depotCast } = (() => {
       add(tube, c);
     }
     // Horizontal sections maintain a continuous silhouette at collars and cuffs.
-    function form(c, rows) {
+    function form(c, rows, spine=false) {
       const segments = fine ? 18 : compactGPU ? 9 : 12;
       const positions = [],
         coords = [],
@@ -163,7 +163,8 @@ const { openingFrame, openingReset, depotCast } = (() => {
       rows.forEach(([y, width, depth, z = 0, x = 0], i) => {
         for (let j = 0; j <= segments; j++) {
           const a = (2 * pi * j) / segments;
-          positions.push(x + width * Math.sin(a), y, z + depth * Math.cos(a));
+          if(spine)positions.push(x+width*Math.sin(a),z-depth*Math.cos(a),y);
+          else positions.push(x + width * Math.sin(a), y, z + depth * Math.cos(a));
           coords.push(j / segments, i / (rows.length - 1));
           const k = i * (segments + 1) + j;
           if (i && j)
@@ -945,56 +946,115 @@ const { openingFrame, openingReset, depotCast } = (() => {
     }
   }
 
-  function deer(z, scale, angle) {
-    const root = groupIn(stage, -22.86, 0, z);
+  function deer(z, scale, angle, parent=stage) {
+    const root = groupIn(parent, -22.86, 0, z);
     root.rotation.y = pi / 2 + angle;
     root.scale.setScalar(scale);
-    const fur = 0xb37342,
-      horn = 0x5c3926;
-    contact(root, true);
-    model(root, (o, r) => {
-      o(fur, 0, 0.875, 0, 0.24, 0.272, 0.606);
-      o(cream, 0, 0.771, -0.047, 0.215, 0.198, 0.488);
-      r(fur, [0, 0.82, 0.36], [0, 1.385, 0.56], 0.167);
+    const calf=scale<.9, fur=calf?0xac6235:0x926044,point=0x5e3826,horn=0x70553b;
+    contact(root,true);
+    // Cross sections along the spine. The high croup, tucked waist and
+    // dropped brisket meet the shoulders without seams between ellipsoids.
+    model(root,(o,r,f)=>{
+      const ribs=[
+        [-.567,.012,.035,.919],[-.52,.139,.183,.889],[-.407,.209,.249,.858],
+        [-.28,.207,.215,.887],[-.16,.196,.206,.898],[-.018,.216,.236,.863],
+        [.152,.222,.273,.847],[.277,.212,.291,.84],[.39,.183,.274,.863],
+        [.476,.126,.218,.905],[.514,.05,.155,.956],[.52,.003,.01,.974]
+      ];
+      f(fur,ribs,true);
+      o(0xe0b580,0,.667,.068,.181,.105,.34,.121);
+      o(0xeed0a1,0,.962,-.507,.109,.123,.075,.25);
+      o(point,0,.972,-.567,.044,.136,.042,.43);
       for (const s of sides) {
-        for (const j of sides) {
-          const x = s * 0.14,
-            z = j * 0.35;
-          o(fur, x, 0.797, z, 0.095, 0.209, 0.152);
-          r(fur, [x, 0.815, z], [x, 0.43, z - 0.035], 0.061);
-          o(horn, x, 0.433, z - 0.035, 0.042, 0.054, 0.048);
-          r(horn, [x, 0.46, z - 0.035], [x, 0.062, z + 0.046], 0.033);
-          o(dark, x, 0.048, z + 0.068, 0.051, 0.05, 0.075);
+        // The rear hock points out. Stagger the hoof positions to keep
+        // both pairs readable in profile.
+        const x=s*.133, rear=-.42+s*.062,front=.36-s*.056;
+        f(fur,[[.278,.031,.036,rear-.054,x],[.396,.039,.044,rear-.067,x],
+          [.48,.048,.061,rear-.051,x],[.595,.079,.115,-.304,x],[.761,.09,.165,-.342,x],
+          [.904,.077,.152,-.364,x],[1,.039,.082,-.376,x]],false);
+        f(fur,[[.273,.028,.033,front,x],[.385,.034,.045,front,x],
+          [.47,.036,.041,front-.014,x],[.566,.053,.061,.277,x],[.685,.069,.092,.277,x],
+          [.821,.083,.134,.307,x],[1.021,.056,.10,.302,x]]);
+        for(const a of [rear-.052,front]){
+          f(point,[[.049,.026,.024,a+.036,x],[.106,.028,.032,a-.004,x],
+            [.14,.032,.03,a-.009,x],[.286,.024,.029,a,x],[.353,.032,.036,a,x]]);
+          for(const toe of sides)o(0x28211c,x+toe*.016,.038,a+.047,.023,.038,.056,.41);
+          o(cream,x,.119,a+.023,.017,.043,.009,.32);
         }
-        for (let i = 0; i < 5; i++)
-          o(
-            cream,
-            s * 0.21,
-            0.985 + (i % 2) * 0.036,
-            i * 0.122 - 0.28,
-            0.025,
-            0.024,
-            0.039,
-          );
-      }
-    });
-    const head = groupIn(root, 0, 1.407, 0.551);
-    model(head, (o, r) => {
-      o(fur, 0, 0, 0, 0.147, 0.162, 0.206);
-      o(fur, 0, -0.057, 0.16, 0.095, 0.082, 0.15, 0.22);
-      o(dark, 0, -0.086, 0.293, 0.067, 0.05, 0.045);
-      for (const s of sides) {
-        o(fur, s * 0.176, 0.114, -0.04, 0.064, 0.153, 0.043, 0, -s * 0.9);
-        o(dark, s * 0.105, 0.028, 0.128, 0.041, 0.035, 0.03);
-        o(cream, s * 0.105, 0.039, 0.156, 0.009, 0.009, 0.006);
-        if (scale > 0.9) {
-          r(horn, [s * 0.074, 0.121, 0], [s * 0.254, 0.466, -0.104], 0.027);
-          r(horn, [s * 0.168, 0.28, -0.07], [s * 0.338, 0.42, 0.019], 0.015);
-          r(horn, [s * 0.14, 0.24, -0.036], [s * 0.119, 0.386, 0.063], 0.012);
+        if(calf)for(let i=2;i<=8;i++){
+          const [z,w,h,y]=ribs[i];
+          for(let a of [.49,.74]){
+            const d=a+.05*Math.sin(i*9+a*5);
+            o(0xffdfae,s*w*Math.sqrt(1-d*d)*.975,y+d*h,z+(a>.5?.028:-.014),.017,.016,.023);
+          }
         }
       }
     });
-    return { root, head, angle };
+    const neck=groupIn(root,0,.919,.312);
+    model(neck,(o,r,f)=>{
+      f(fur,[[-.121,.134,.128,0],[.067,.169,.165,.067],[.176,.134,.131,.144],
+        [.289,.103,.105,.201],[.422,.085,.101,.241],[.507,.078,.073,.25]]);
+      o(0xe1b37b,0,.242,.282,.065,.19,.026,.364);
+      o(point,0,.273,.082,.022,.23,.022,.511);
+    });
+    const head=groupIn(neck,0,.487,.262);
+    head.name="Deer crown";
+    model(head,(o,r,f)=>{
+      f(fur,[[-.151,.016,.019,.027],[-.124,.083,.101,.021],[-.052,.127,.148,.006],
+        [.032,.139,.149,.004],[.099,.115,.125,-.006],[.162,.081,.082,-.036],
+        [.233,.065,.057,-.071],[.285,.047,.036,-.093]],true);
+      o(0xeed2a8,0,-.123,.147,.077,.04,.119,.154);
+      o(0x211a17,0,-.084,.267,.066,.043,.047,.219);
+      o(0x393226,0,-.142,.226,.057,.008,.043,.16);
+      for(const s of sides){
+        o(0x100d0b,s*.036,-.084,.301,.012,.008,.009,0,.3*s);
+        o(0xffdda8,s*.097,.026,.101,.038,.043,.04);
+        o(point,s*.111,.018,.118,.036,.031,.029);
+        o(0xe0b587,s*.084,-.01,.165,.012,.014,.057,.64);
+        o(point,s*.071,.102,.047,.03,.049,.037,-.46,-s*.15);
+        if(!calf){
+          r(horn,[s*.062,.114,-.017],[s*.146,.306,-.088],.03);
+          r(horn,[s*.146,.301,-.084],[s*.249,.498,-.069],.018);
+          r(horn,[s*.146,.3,-.084],[s*.194,.439,.032],.013);
+          r(horn,[s*.114,.223,-.055],[s*.09,.34,.056],.015);
+          o(0x493225,s*.076,.155,-.032,.049,.037,.046);
+        }
+      }
+    });
+    const eyes=groupIn(head,0,.019,.124);
+    model(eyes,o=>{
+      for(const s of sides){
+        o(0x17120c,s*.121,0,0,.031,.024,.03);
+        o(0x090808,s*.13,.002,.01,.022,.018,.022);
+        o(0xf3f4e6,s*.147,.009,.024,.006,.006,.005);
+      }
+    });
+    const ears=sides.map(s=>{
+      const ear=groupIn(head,s*.078,.084,-.056);
+      model(ear,(o,r,f)=>{
+        f(fur,[[0,.02,.016,0],[.072,.052,.034,-.021],[.13,.063,.029,-.036],
+          [.21,.034,.021,-.05],[.242,.002,.002,-.052]]);
+        o(0xefbe91,0,.128,-.007,.045,.087,.011,-.21);
+        o(0xb77d5b,0,.121,.002,.021,.065,.005,-.19);
+      });
+      return ear;
+    });
+    const phase=z*1.43+scale*4;
+    function pose(t,dip,look=0,tremble=0){
+      const k=t+phase,flow=reduce?0:1;
+      neck.rotation.x=dip*.37+flow*.012*Math.sin(2.67*k);
+      neck.rotation.y=look*.34;
+      head.rotation.x=dip*.63+flow*(.018*Math.sin(4.07*k)+tremble*Math.sin(19*t));
+      head.rotation.y=look*.66;
+      head.rotation.z=flow*.037*Math.sin(2.19*k);
+      eyes.scale.y=1-flow*.93*Math.max(0,1-Math.abs((k%4.28)-.91)/.112);
+      for(const s of sides){
+        const ear=ears[s>0?1:0],snap=flow*Math.max(0,1-Math.abs((k+s*.4)%3.69-1.34)/.185);
+        ear.rotation.set(-.11-snap*.37,s*(.38+snap*.51),-s*(.92-.1*dip+.32*snap+flow*.04*Math.sin(k*2+s)));
+      }
+    }
+    pose(0,0);
+    return {root,head,angle,pose};
   }
   // Each neck section keeps the same length as the animal folds over the road.
   function giraffe() {
@@ -1155,16 +1215,6 @@ const { openingFrame, openingReset, depotCast } = (() => {
       deer(40.32, 1, 1.21),
     ];
     giant = giraffe();
-    bell = groupIn(stage, -20, 0, 20);
-    model(
-      bell,
-      (o, r) => {
-        r(dark, [0, 0, 0], [0, 1.87, 0], 0.074);
-        o(red, 0, 1.83, 0.078, 0.284, 0.284, 0.123);
-        o(cream, 0, 1.83, 0.194, 0.059, 0.059, 0.03);
-      },
-      true,
-    );
     veil = document.createElement("div");
     veil.style.cssText =
       "position:absolute;inset:0;display:grid;place-items:center;background:#030506;pointer-events:none";
@@ -1204,7 +1254,10 @@ const { openingFrame, openingReset, depotCast } = (() => {
       shot = name;
       start = film.t;
       chime = false;
-      if (name === "lastCall") effect(radioFX);
+      if (name === "lastCall") {
+        effect(radioFX);
+        for(let j=0;j<5;j++)ambience.strike("gong",j<2?.152:.103,.06+j*.42,1.005-j*.006,null,-.21);
+      }
       if (name === "bow") sfx("giant", 0.34, 0.84);
       if (name === "borrowed") {
         ambience.speak("face");
@@ -1274,7 +1327,6 @@ const { openingFrame, openingReset, depotCast } = (() => {
     if (atFence && cam.aspect < 1) cam.position.x += 1.1;
     if (name === "visitors") cam.lookAt(-1, 1.18, 63);
     if (name === "chapter0") cam.lookAt(-6, 1.465, 58);
-    bell.visible = walk && step === 2;
     sister.root.visible = name === "chapter0" || walk || (alarm && !blackout);
     sister.tickets.visible = name === "chapter0" || (walk && step === 0);
     const lead = walk && step ? escort17.sync(run.route) : null;
@@ -1467,16 +1519,14 @@ const { openingFrame, openingReset, depotCast } = (() => {
       chime = true;
       sfx("lock", 0.29, 0.75);
     }
-    for (const { root, head, angle } of herd) {
+    for (const { root, pose, angle } of herd) {
       root.visible = atFence || walk;
       const target = Math.atan2(
         cam.position.x - root.position.x,
         cam.position.z - root.position.z,
       );
-      head.rotation.y = turn * (target - pi / 2 - angle);
-      head.rotation.x =
-        (1 - turn) * (0.48 + (reduce ? 0 : 0.18 * Math.sin(t + angle)));
+      pose(t,(1-turn)*(.515+(reduce?0:.18*Math.sin(t+angle))),turn*(target-pi/2-angle));
     }
   }
-  return { openingFrame, openingReset, depotCast };
+  return { openingFrame, openingReset, depotCast, trailFawn17:g=>deer(0,.813,0,g) };
 })();

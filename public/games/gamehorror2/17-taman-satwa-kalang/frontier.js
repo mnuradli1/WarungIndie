@@ -1253,7 +1253,7 @@ function frontierTick(dt) {
   const a = frontierSection(p.x, p.z),
     finished = a && state.done.includes(a.id);
   if (a) {
-    $("zone").textContent = a.name.toUpperCase() + (finished ? " ✓" : "");
+    readout17.zone = a.name.toUpperCase() + (finished ? " ✓" : "");
     if (!f.scope && !f.play && a.id !== f.enter && !finished)
       notify(
         a.task +
@@ -1293,7 +1293,7 @@ function frontierTick(dt) {
     f.last.x = p.x;
     f.last.z = p.z;
     if (f.play)
-      $("hint").textContent =
+      readout17.hint =
         (red ? "RED · FREEZE" : phase > 1.7 ? "STOP" : "GREEN · GO") +
         " · " +
         Math.ceil(Math.hypot(p.x - 228, p.z + 147)) +
@@ -1301,10 +1301,10 @@ function frontierTick(dt) {
   }
   const prompt = eastPrompt();
   if (prompt)
-    $("hint").textContent = (mobile ? "USE · " : "[ E ] ") + prompt.name;
+    readout17.hint = (usePrompt17()+(mobile?" · ":" ")) + prompt.name;
   else if (a && !finished && !f.play) {
     const [target, label] = frontierGoal(a.id);
-    $("hint").textContent =
+    readout17.hint =
       bearing(target) +
       " " +
       label +

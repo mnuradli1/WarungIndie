@@ -17,9 +17,9 @@
     <div id="hud" hidden>
       <div id="task"></div>
       <div id="track"></div><div id="waypoint" hidden></div>
-      <button id="journal">J Ã‚Â· LOG</button><button id="photo">F Ã‚Â· PHOTO</button>
+      <button id="journal">J · LOG</button><button id="photo">F · PHOTO</button>
       <div id="award"></div>
-      <button id="bag">B Ã‚Â· BAG</button
+      <button id="bag">B · BAG</button
       ><button id="hold" hidden>HOLD BREATH</button>
       <div id="vitals"></div>
       <div id="zone"></div>
@@ -37,15 +37,16 @@
       </div>
       <div id="hint"></div>
       <div id="note"></div>
-      <button id="level17" hidden>Ã¢Å â€¢ LEVEL</button
+      <div id="radio17" role="status" hidden><b>RATRI</b><span></span></div>
+      <button id="level17" hidden>⊕ LEVEL</button
       ><button id="link17" hidden>DISCONNECT</button>
       <div id="touch">
-        <button id="stance17" aria-label="Crouch">Ã¢â€ â€œ</button>
+        <button id="stance17" aria-label="Crouch">↓</button>
         <div id="stick"><i></i></div>
         <button id="run">RUN</button><button id="use">USE</button
         ><button id="burst">UV</button>
       </div>
-      <button id="atlas">M &nbsp; MAP</button><button id="pause">Ã¢â€¦Â¡</button>
+      <button id="atlas">M &nbsp; MAP</button><button id="pause">Ⅱ</button>
     </div>
     <div id="screen">
       <header>
@@ -64,10 +65,12 @@
         KEEPER DIVISION &nbsp; / &nbsp; 17
       </header>
       <main id="card">
-        <p>
-          Loading KalangÃ¢â‚¬Â¦ If this screen stays open, make sure your
-          browser supports JavaScript and WebGL.
-        </p>
+        <section id="intake17" role="status">
+          <small>WILDLIFE PARK &nbsp; / &nbsp; 017</small>
+          <h2>Kalang</h2>
+          <p>Unlocking the south gate…</p>
+          <div>If the gate stays closed, open this file in a browser with JavaScript and WebGL enabled.</div>
+        </section>
       </main>
       <footer>
         WARNING &nbsp; / &nbsp; Sudden sounds, flashing lights &amp;
@@ -79,7 +82,14 @@
       <p id="sub"></p>
       <div id="decide"></div>
     </div>
-    <button id="sound">Ã¢â€”â€“)) &nbsp; AUDIO ON</button>
+    <button id="sound">SOUND ON</button>
+    <dialog id="cutout17" aria-labelledby="cutoutHeading17">
+      <small>KEEPER DIVISION &nbsp; / &nbsp; 17</small>
+      <h2 id="cutoutHeading17">Picture interrupted</h2>
+      <p>Waiting for the 3D view to return. Time is paused.</p>
+      <p id="cutoutSave17"></p>
+      <button type="button" tabindex="-1">RELOAD GAME</button>
+    </dialog>
     <script src="three.min.js"></script>
     <script src="pens.js"></script>
     <script src="habitats.js"></script>
@@ -110,6 +120,7 @@
     <script src="dread.js"></script>
     <script src="chronicle.js"></script>
     <script src="campaign.js"></script>
+    <script src="line.js"></script>
     <script src="wrist.js"></script>
     <script src="hands.js"></script>
     <script src="keeper.js"></script>
@@ -134,6 +145,7 @@
     <script src="encounters.js"></script>
     <script src="pursuit.js"></script>
     <script src="gateworks.js"></script>
+    <script src="keepsakes.js"></script>
     <script src="habitatlife.js"></script>
     <script src="duty.js"></script>
     <script src="counterfoil.js"></script>

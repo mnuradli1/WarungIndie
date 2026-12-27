@@ -120,10 +120,6 @@ const nightStops = [
 let gallery = null,
   replayClip = false,
   runWall = null,
-  storyMarker = null,
-  storySign,
-  storySignLabel,
-  storyGlow,
   barricadeRig = null;
 const marks = readLocal("kalang.scores.v2") || {};
 function keepScore() {
@@ -190,7 +186,7 @@ function campaignReset(retry, data) {
     scene.remove(runWall);
     runWall = null;
   }
-  if (storyMarker) storyMarker.visible = false;
+  keepsakes17.hide();
   if (!run.route) {
     const today = dateSeed(),
       seed =
@@ -264,6 +260,10 @@ function buildDetours(walls) {
     o.position.set(w.x, 0, w.z);
   }
 }
+function stopAction17(spot){
+  return ({"Empty trough":"OFFER FEED","Deer fence":"LOOK THROUGH VIEWER",
+    "Fire alarm":"RING ALARM","Feed crate":"OPEN FEED CRATE","Last ticket":"TAKE TICKET"})[spot.label]||spot.label.toUpperCase();
+}
 function stopLabel(spot) {
   return spot.label;
 }
@@ -277,10 +277,7 @@ function routePen(list) {
   let target = closest(list.map((id) => pens.get(id)).filter((b) => !b.done));
   if (!target) return null;
   if (target === enclosure) return [target, "Terminal"];
-  return [
-    { x: target.x - 5, z: target.z + 17 * (p.z > target.z ? 1 : -1) },
-    "Gate to " + names[target.id],
-  ];
+  return threshold17(target);
 }
 function campaignGoal() {
   const q = run?.route;
@@ -391,6 +388,66 @@ function followChapter(east) {
   const next = campaignSteps().find((s) => !s.done);
   if (next) notify(chapterLabel(q.chapter) + " · " + next.text, 4);
 }
+// The last ticket can take you back through three consequences of the
+// night's choices. Nothing is spent if the game closes before the last cut.
+cuts.return17=["lastCircuit","lastRation","lastPunch"];
+Object.assign(shots,{
+  lastCircuit:[-66.85,1.66,-128.1,-67.51,1.17,-129.1,-68.75,1.27,-129,""],
+  lastRation:[-54,1.04,-17.8,-52.25,1.18,-18.2,-52.4,.83,-20,""],
+  lastPunch:[-4.42,1.11,59.6,-5.1,1.69,60.1,-5,1.32,58,""]
+});
+function canReturn17(){
+  const q=run.route;
+  return q.mode==="campaign" && (q.chapter===7 || (q.chapter===8&&q.step>=2)) &&
+    !q.returned && distance(p,exit)>35 && !inRide() && !hidden && !enclosure &&
+    !bossActive() && !death;
+}
+function return17(){
+  if(!canReturn17())return followChapter(false);
+  beginFilm("return17");
+}
+function recallFrame17(name){
+  const q=run.route,[ration,voice,call]=q.choices;
+  const stage=film.last;
+  const lines=[
+    voice==="boy"?"Bima taps twice on the glass. This time I stop.":"I hear my own voice asking permission. I wait for his answer.",
+    ration==="satwa"?"The fawn lifts her head. There are two sets of steps on the gravel.":"The keeper counts to seventeen. This time he gets to put the radio down.",
+    q.chapter===8?"One stitch. The tickets hang together.":call==="park"?
+      "A name over the loudspeaker. A mother on the other side of the gate.":
+      "Mum’s still on the line. I hear her turn the key in the front door."
+  ];
+  if(film.subtitle!==stage){
+    film.subtitle=stage;
+    if(stage===0){
+      ambience.strike("knock",.34,.27,.95,null,-.22);
+      ambience.strike("knock",.26,.64,1.12,null,.25);
+    }else if(stage===2)ambience.strike("bell",.18,.41,.93);
+    $("sub").textContent=lines[stage];
+    $("reel").textContent="017   /   RETURN TRIP     ·     0"+(3-stage);
+  }
+  const spot=[nightStops[5][0],nightStops[2][1],nightStops[0][0]][stage];
+  keepsakes17.recall(spot,film.t);
+  campaignSky([5,2,8][stage]);
+  torch.intensity=stage===0?8:stage===1?11:0;
+  torch.angle=.86;
+}
+function leaveEcho17(){
+  const q=run.route;
+  q.returned=true;
+  q.eastTrail=false;
+  run.pin="main";
+  p={x:0,z:60};
+  yaw=pi; pitch=step=0;
+  gait17.reset();
+  fieldHands.lower();
+  trail=null;
+  grace=10;
+  scare=charge=ambush=0;
+  keepsakes17.hide();
+  resume();
+  saveShift(true);
+  notify("The south gate. Choose whose story leaves with you.",5);
+}
 function chapterButtons(brief) {
   const q = run.route;
   // The reply takes the place of Continue. A save made during the film can
@@ -401,15 +458,22 @@ function chapterButtons(brief) {
       label,
       () => {
         q.choices[line.slot] = key;
+        q.pendingCall = false;
         followChapter(false);
       },
     ]);
   }
-  if (q.chapter !== 7)
-    return [[brief ? "CONTINUE" : "TRACK CHAPTER", () => followChapter(false)]];
+  const lift=["FOLLOW THE ECHO",return17];
+  if (q.chapter !== 7){
+    const list=[[brief ? "CONTINUE" : "TRACK CHAPTER", () => followChapter(false)]];
+    if(canReturn17())list.push(lift);
+    return list;
+  }
   const south = ["SOUTH GATE", () => followChapter(false)];
   const east = ["SECTOR 0 TRAIL", () => followChapter(true)];
-  return q.eastTrail ? [east, south] : [south, east];
+  const list=q.eastTrail ? [east, south] : [south, east];
+  if(canReturn17())list.push(lift);
+  return list;
 }
 function campaignJournal() {
   const q = run.route;
@@ -476,6 +540,9 @@ function chapterOpen(i) {
   earn("chapter" + q.chapter);
   q.chapter = i;
   q.step = 0;
+  // Only an unanswered call is pending. Loading a pre-existing slot with
+  // older, incomplete dialogue must not rewind the player's progress.
+  q.pendingCall = !!nightLine[i] && !q.choices[nightLine[i].slot];
   run.pin = "main";
   grace = 8;
   stamina = 100;
@@ -498,10 +565,10 @@ function chapterOpen(i) {
 }
 
 function chapterNote(i) {
-  const action = mobile ? "USE" : "E";
-  const uv = mobile ? "UV" : "Space";
+  const action = mobile ? "USE" : pad17.connected ? "A" : labels17.KeyE;
+  const uv = mobile ? "UV" : pad17.connected ? "RT" : labels17.Space;
   const note = [
-    "Follow the gold signs. Press " +
+    "Follow the gold marker. Press " +
       action +
       " nearby. The alarm ends this visit.",
     "Use a green gate. Stun the mutant with " +
@@ -511,15 +578,13 @@ function chapterNote(i) {
       " at the yellow terminal and solve its puzzle.",
     "Find the western crate. At the trough, decide who gets your help.",
     "Pass through the east gate. Inspect both wristbands with " + action + ".",
-    "Follow the road north of the tracks. Use " + action + " to open the lab.",
-    "Begin in the west and work east. Press " +
-      action +
-      " at each fuse to recharge your flashlight.",
+    "Find the key at the Ranger House, then unlock the lab. The two bands share your name. Walk eight steps on open ground. Raise the compass, then press " + action + " to send your footsteps back the way you came. This costs 18 stamina. Mother Mist won’t follow them.",
+    "Begin in the west. Match two contacts on each dial to restore power. Choose Manual to stop the needle and set it yourself.",
     "Each enclosure terminal restores one relay. Earlier ones count. Enter Quarantine from the north or south.",
     "The south gate leads to the ending choice. The optional eastern trail takes you through nine sites to Sector 0. Switch in Log → Chapters.",
-    "Find two gold signs in Sector 0 and take both tickets to the south gate.",
+    "Take both tickets from the filing cabinets in Sector 0 and return to the south gate.",
   ];
-  return note[i];
+  return note[i]+(canReturn17()?" Follow the Echo takes you straight back to the south gate once. You can still explore.":"");
 }
 // Slot zero is the ration. Keep the other replies on the same route, so a
 // chapter replay, a retry and each save slot have independent conversations.
@@ -614,6 +679,12 @@ function routeBrief() {
       chapterNote(i) +
       "</p>" + nightPrompt(),
     chapterButtons(true),
+    run.route.pendingCall ? () => {
+      // Back is always safe. Never silently discard a story decision.
+      sheet("LINE 017", "Leave the call?",
+        "<p>This line will stay open. Continue your shift to hear the question again.</p>",
+        [["BACK TO CALL",routeBrief],["SAVE AND QUIT",home]],routeBrief);
+    } : resume,
   );
 }
 
@@ -624,7 +695,10 @@ function campaignAct() {
   const spot = missionStop();
   if (!spot || distance(spot, p) > 2.9) return escort17.signal(q);
   animateHand();
+  if(q.chapter===5){line17.open();return true}
   sfx("click", 0.32);
+  if(!q.chapter && !q.step)ambience.strike("bell",.26,.05,1,{...spot,height:1.7});
+  if(q.chapter===8)ambience.strike("knock",.24,.02,.82,spot);
   q.step++;
   if (q.chapter === 0) {
     if (q.step === 3) chapterOpen(1);
@@ -650,7 +724,7 @@ function campaignAct() {
       sheet(
         "CHOICE / 01",
         "One ration left",
-        "<p>A fawn shivers behind the fence. A keeper is trapped to the east. Feed the fawn and you’ll get two flares, but the scent will attract the Crawler. Help the keeper and he’ll give you two bandages, but his voice will draw Mother Mist.</p>",
+        "<p>A fawn shivers next to the trough. A keeper is trapped to the east. Feed the fawn and you’ll get two flares, but the scent will attract the Crawler. Help the keeper and he’ll give you two bandages, but his voice will draw Mother Mist.</p>",
         [
           ["FEED THE DEER", () => decide(true)],
           ["HELP THE KEEPER", () => decide(false)],
@@ -665,15 +739,14 @@ function campaignAct() {
       earn("routePhotos");
       chapterOpen(4);
     }
-  } else if (q.chapter === 5) {
-    run.bag.cell = Math.min(100, run.bag.cell + 23);
-    if (q.step === 3) chapterOpen(6);
-    else notify(fuseReply(q.step), 7);
   } else if (q.chapter === 8) {
     if (q.step === 2) {
       earn("chapter8");
 
-      notify(joinedTickets, 6);
+      if(canReturn17())sheet("NIGHT 0  /  ADMIT TWO","The last stitch",
+        "<p>"+joinedTickets+" The sound of the ticket bell leads straight back there.</p>",
+        [["FOLLOW THE ECHO",return17],["WALK BACK",()=>followChapter(false)]],resume);
+      else notify(joinedTickets, 6);
     } else notify(firstTicket, 5);
   }
   saveShift(true);
@@ -746,7 +819,7 @@ function campaignTick(dt) {
   if (q.mode === "speedrun") {
     if (!q.liveSince) q.liveSince = performance.now();
     q.lap = q.spent + (performance.now() - q.liveSince) / 1000;
-    $("zone").textContent = "⏱ " + formatRouteTime(q.lap);
+    readout17.zone = "⏱ " + formatRouteTime(q.lap);
   }
   if (q.mode === "campaign") {
     const n = q.chapter;
@@ -761,18 +834,18 @@ function campaignTick(dt) {
     if (n === 6 && chronicleExit()) return chapterOpen(7);
     if (n === 7 && run.frontier?.done.includes(9)) return chapterOpen(8);
     if (spot && distance(p, spot) < 2.9 && !inRide() && !hidden)
-      $("hint").textContent =
-        (mobile ? "USE" : "[ E ]") + " " + stopLabel(spot).toUpperCase();
-    if (!bossActive()) $("zone").textContent = chapterLabel(n);
+      readout17.hint =
+        (usePrompt17()) + " " + stopLabel(spot).toUpperCase();
+    if (!bossActive()) readout17.zone = chapterLabel(n);
   }
   if (["daily", "random"].includes(q.mode))
-    $("zone").textContent =
+    readout17.zone =
       modeName(q.mode).toUpperCase() +
       " • " +
       q.targets.filter((id) => pens.get(id).done).length +
       "/3";
   if (q.mode === "endless") {
-    $("zone").textContent = "WAVE " + (q.wave + 1);
+    readout17.zone = "WAVE " + (q.wave + 1);
     if (q.targets.every((id) => pens.get(id).done)) {
       q.wave++;
       q.total = (q.total || 0) + 3;
@@ -852,7 +925,7 @@ function campaignSky(i) {
   }
 }
 function campaignRender(t, menu) {
-  if (storyMarker) storyMarker.visible = false;
+  keepsakes17.hide();
   if (runWall) runWall.visible = !menu;
   if (menu || run?.route?.mode !== "campaign") return;
   const q = run.route;
@@ -861,109 +934,12 @@ function campaignRender(t, menu) {
     for (let b of pens.values()) if (b.rig) b.rig.root.visible = false;
     beast.body.visible = false;
   }
-  const spot = missionStop();
-  if (!spot || distance(spot, p) > 40) return;
-  if (!storyMarker) {
-    storyMarker = groupIn(scene);
-    box(0x423423, 0, 0.6, 0, 0.16, 1.2, 0.16, 0, 0, 0, storyMarker);
-    box(0x7d4330, 0, 1.25, 0, 0.88, 0.62, 0.31, 0, 0, 0, storyMarker);
-    for (const side of [-1, 1]) {
-      box(
-        0x242728,
-        0,
-        1.25 + 0.29 * side,
-        0,
-        0.94,
-        0.05,
-        0.35,
-        0,
-        0,
-        0,
-        storyMarker,
-      );
-      box(
-        0x242728,
-        0.42 * side,
-        1.25,
-        0,
-        0.05,
-        0.54,
-        0.35,
-        0,
-        0,
-        0,
-        storyMarker,
-      );
-    }
-    compact(storyMarker);
-    storySign = texture(320, 192, () => {});
-    const plate = box(
-      0x2e2419,
-      0,
-      1.25,
-      0.164,
-      0.77,
-      0.46,
-      0.025,
-      0,
-      0,
-      0,
-      storyMarker,
-    );
-    plate.material = new T.MeshBasicMaterial({ map: storySign });
-    storyGlow = glow(0, 1.3, 0.22, 0xffa740, 2.75, 0.48, storyMarker);
-  }
-  if (storySignLabel !== stopLabel(spot)) {
-    storySignLabel = stopLabel(spot);
-    const c = storySign.image.getContext("2d");
-    const accent = q.chapter === 5 ? "#f67742" : "#ffcb70";
-    c.fillStyle = "#121c1a";
-    c.fillRect(0, 0, 320, 192);
-    c.fillStyle = accent;
-    c.fillRect(0, 0, 320, 42);
-    c.fillRect(4, 178, 312, 5);
-    c.textAlign = "center";
-    c.font = "bold 23px monospace";
-    c.fillStyle = "#121c1a";
-    c.fillText("017  /  " + chapterLabel(q.chapter), 160, 30);
-    c.fillStyle = accent;
-    c.font = "bold 32px sans-serif";
-    c.fillText(storySignLabel.toUpperCase(), 160, 157, 290);
-    c.strokeStyle = accent;
-    c.lineWidth = 6;
-    c.beginPath();
-    if (q.chapter === 2) {
-      c.rect(116, 58, 88, 51);
-      c.moveTo(116, 58);
-      c.lineTo(204, 109);
-      c.moveTo(204, 58);
-      c.lineTo(116, 109);
-    } else if (q.chapter === 3) {
-      c.arc(160, 84, 27, 0, 2 * pi);
-      c.rect(168, 68, 38, 24);
-    } else if (q.chapter === 5) {
-      c.moveTo(175, 52);
-      c.lineTo(143, 85);
-      c.lineTo(174, 85);
-      c.lineTo(145, 116);
-    } else {
-      c.rect(114, 63, 92, 41);
-      c.moveTo(177, 63);
-      c.lineTo(177, 104);
-      c.moveTo(125, 82);
-      c.lineTo(158, 82);
-    }
-    c.stroke();
-    storySign.needsUpdate = true;
-  }
-  storyGlow.material.opacity = reduce ? 0.38 : 0.4 + Math.sin(t * 4) * 0.12;
-  storyMarker.visible = true;
-  storyMarker.position.set(spot.x, 0, spot.z);
-  storyMarker.rotation.y = Math.atan2(p.x - spot.x, p.z - spot.z);
+  keepsakes17.frame(t,q,missionStop());
 }
 function campaignFilm(name, u) {
-  if (storyMarker) storyMarker.visible = false;
+  keepsakes17.hide();
   if (runWall) runWall.visible = false;
+  if (film.id==="return17")return recallFrame17(name);
   if (name.startsWith("chapter")) {
     const i = Number(name.slice(7));
     $("reel").textContent = chapterLabel(i) + "  /  " + chapters[i][1];
@@ -972,7 +948,8 @@ function campaignFilm(name, u) {
 }
 function skipCampaignFilm() {
   const deer = film.id === "deerWatch";
-  if (!deer && !replayClip && !film.id.startsWith("chapter")) return false;
+  const returning=film.id==="return17";
+  if (!returning && !deer && !replayClip && !film.id.startsWith("chapter")) return false;
   openingReset();
   chronicleFilm("", 0);
   gateScene(0, 0);
@@ -980,6 +957,7 @@ function skipCampaignFilm() {
   $("film").hidden = true;
   doubles.forEach((o) => (o.visible = false));
   torch.color.setHex(0xffedd0);
+  if(returning){leaveEcho17();return true}
   if (deer) {
     resume();
     notify("Smoke at the pump house. Ring the red bell at the crossroads!", 5);
@@ -1205,7 +1183,7 @@ function campaignEnd(id, fallen = false) {
       " deaths · " +
       formatRouteTime(elapsed) +
       "<br>" +
-      (run.stats.slips || 0) + " sidesteps / " + (run.stats.closeShots || 0) + " close flashes<br>" +
+      (run.stats.rewinds||0)+" echoes / "+(run.stats.slips || 0) + " sidesteps / " + (run.stats.closeShots || 0) + " close flashes<br>" +
       run.stats.uv +
       " UV · " +
       run.stats.scars +

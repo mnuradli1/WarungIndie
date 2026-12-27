@@ -168,7 +168,10 @@ const gait17 = (() => {
         ((dx * Math.cos(yaw) - dz * Math.sin(yaw)) / distance - lateral) *
         smooth;
     }
-    if (sample()) leavePrint(dx, dz, count % 2 ? 1 : -1);
+    if (sample()) {
+      leavePrint(dx, dz, count % 2 ? 1 : -1);
+      borrowed17.plant(dx,dz);
+    }
   }
   return {
     advance,

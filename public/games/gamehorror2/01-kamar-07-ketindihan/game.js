@@ -2110,7 +2110,9 @@
       if(t.kind===state.watch.blind && z!==t.kind && state.view==='room'&&!state.eyesClosed){
         t.timer+=dt*(.12+.15*(window.Malam?.pressure||0));
       }
-      t.timer += dt;
+      // Once the bolt is braced, even a last-instant grab holds the strike.
+      var braced=t.kind==='door' && state.holdingBolt && z==='door' && state.view==='room';
+      if(!braced)t.timer += dt;
       t.stage = clamp(t.timer / t.duration, 0, 1);
 
       if (t.kind === 'wardrobe') {
@@ -2155,15 +2157,16 @@
           AudioEng.playDoorTwist(1.0);
         }
 
-        if (state.holdingBolt && z === 'door' && state.view === 'room') {
+        t.kick=Math.max(0,(t.kick||0)-dt);
+        if (braced) {
           t.holdProgress += dt;
-          t.timer = Math.max(0, t.timer - dt * 0.74);
           state.boltProgress = clamp(t.holdProgress / t.holdNeeded, 0, 1);
 
           // Loop 6: Intruder physically slams Door 07 twice while you brace Grendel!
           if ((t.slamsDone === 0 && state.boltProgress > 0.34) ||
               (t.slamsDone === 1 && state.boltProgress > 0.72)) {
             t.slamsDone++;
+            t.kick=.29;
             AudioEng.playDoorSlam();
             triggerShake(true);
             vibrate([90, 30, 60]);
@@ -2276,7 +2279,7 @@
     if (showBolt) {
       elBoltBar.style.width = Math.round(state.boltProgress * 100) + '%';
       if (state.holdingBolt && state.threat && state.threat.kind === 'door') {
-        elBoltSub.textContent = Math.round(state.boltProgress * 100) + '%';
+        elBoltSub.textContent = state.threat.kick>0?'TAHAN!':Math.round(state.boltProgress * 100) + '%';
       } else if (state.threat && state.threat.kind === 'door') {
         elBoltSub.textContent = 'TAHAN SEKARANG';
       } else {
@@ -2345,26 +2348,84 @@
   }
 
   function drawCeilingHand(g,x,y,amount){
+    var still=reduceRoll||window.NightOptions?.still;
+    var urgency=state.fold.active?1-clamp(state.fold.wait/(state.plus?10:13),0,1):0;
+    var grasp=smoothstep(.65,1,urgency);
+    var sway=still?0:Math.sin(state.realSec*1.8)*2;
+    // The shoulder stays inside the broken ceiling panel. The forearm unfolds
+    // towards the player, followed by the thumb and then the fingertips.
     g.save();g.translate(x,y);
-    g.rotate(Math.sin(state.realSec*1.8)*.15);
-    var extension=amount*(78+Math.cos(state.realSec*2)*8);
-    g.lineCap='round';g.strokeStyle='#483c33';g.lineWidth=14;
-    g.beginPath();g.moveTo(-23,-30);g.lineTo(-12,extension*.53);g.lineTo(0,extension);g.stroke();
-    var shade=g.createLinearGradient(-12,0,10,0);
-    shade.addColorStop(0,'#251f21');shade.addColorStop(.4,'#766051');shade.addColorStop(.76,'#a3967d');shade.addColorStop(1,'#211b1a');
-    g.translate(0,extension);
-    g.fillStyle=shade;g.beginPath();g.moveTo(-8,-4);g.lineTo(-15,-extension*.52);g.lineTo(-8,-extension*.54);g.lineTo(7,-3);g.fill();
-    g.beginPath();g.ellipse(0,7,10,14,-.15,0,Math.PI*2);g.fill();
-    for(var i=0;i<5;i++){
-      var curl=Math.sin(state.realSec*3+i*.5);
-      var dx=i*4-8,tip=dx*1.5+curl*5;
-      var dy=(i===0?21:30)+5*Math.sin(i*.88)+curl*5;
-      g.beginPath();g.moveTo(dx*.76,8);g.lineTo(dx*1.3,17);g.lineTo(tip+curl*2,dy-4);g.lineTo(tip,dy);
-      g.strokeStyle='#302118';g.lineWidth=4.8;g.stroke();
-      g.strokeStyle=shade;g.lineWidth=3.2;g.stroke();
-      g.strokeStyle='#221c1c';g.lineWidth=.65;
-      g.beginPath();g.moveTo(dx*.75,9);g.quadraticCurveTo(dx,-1,dx*.42-1,-28);g.stroke();
-      g.fillStyle='#3c2e28';g.fillRect(tip-1,dy-1,2.4,4);
+    g.fillStyle='#0d0909';g.strokeStyle='#675747';g.lineWidth=1;
+    g.beginPath();g.moveTo(-65,-32);g.lineTo(-41,-39);g.lineTo(-30,-34);
+    g.lineTo(-13,-40);g.lineTo(14,-33);g.lineTo(-17,-23);
+    g.lineTo(-25,-26);g.lineTo(-40,-20);g.closePath();g.fill();g.stroke();
+    g.beginPath();g.moveTo(-63,-32);g.lineTo(-70,-28);g.lineTo(-92,-36);
+    g.moveTo(-13,-40);g.lineTo(-20,-46);g.lineTo(-15,-58);g.stroke();
+    g.translate(-29,-31);g.scale(.78+.22*amount,.08+.92*amount);
+    var lift=still?.65:urgency;
+    var elbowX=38-41*lift,elbowY=34+23*lift;
+    var wx=17+17*lift+sway,wy=69+53*lift-(still?0:13*grasp);
+    function bone(ax,ay,bx,by,w,tip){
+      var len=Math.hypot(bx-ax,by-ay);
+      g.save();g.translate(ax,ay);g.rotate(Math.atan2(ax-bx,by-ay));
+      var skin=g.createLinearGradient(-w,0,w,0);
+      skin.addColorStop(0,'#211a1b');skin.addColorStop(.27,'#503b31');skin.addColorStop(.68,'#917a5f');
+      skin.addColorStop(.9,'#604c3f');skin.addColorStop(1,'#161313');
+      g.fillStyle=skin;g.beginPath();g.moveTo(-w,0);g.quadraticCurveTo(-w*1.2,len*.45,-tip,len);
+      g.quadraticCurveTo(0,len+tip,tip,len);g.quadraticCurveTo(w*1.45,len*.3,w,0);
+      g.quadraticCurveTo(0,-w,-w,0);g.fill();
+      g.save();g.clip();
+      for(var k=0;k<24;k++){
+        var stainX=Math.sin(k*14.723)*w,stainY=(17*k)%len;
+        g.fillStyle=k%3?'#32192347':'#c4ad8c42';g.fillRect(stainX,stainY,1+k%3,k%4+1);
+      }
+      g.lineWidth=.66;g.strokeStyle='#311920a0';
+      g.beginPath();g.moveTo(-w*.5,1);g.bezierCurveTo(w*.24,len*.4,-w*.55,len*.6,-tip*.13,len-2);
+      g.moveTo(-w*.16,len*.49);g.lineTo(w*.2,len*.37);g.stroke();
+      if(ax===0){
+        g.fillStyle='#292626';g.beginPath();g.moveTo(-16,-10);g.lineTo(15,-9);
+        for(var tear=12;tear>=-12;tear-=2)g.lineTo(tear,len*.48+4*Math.sin(tear*6.8));
+        g.fill();
+        g.strokeStyle='#9a88744a';g.lineWidth=1.4;
+        for(var seam=-9;seam<12;seam+=4){
+          g.beginPath();g.moveTo(seam,-2);g.quadraticCurveTo(seam+6,len*.25,seam-1,len*.4);g.stroke();
+        }
+      }
+      g.restore();
+      g.restore();
+    }
+    bone(0,0,elbowX,elbowY,11,8);
+    bone(elbowX,elbowY,wx,wy,9,5.7);
+    g.translate(wx,wy);g.rotate(.36-.65*lift);
+    var reach=1+.54*lift;
+    g.scale(reach,reach);
+    var palm=g.createLinearGradient(-12,0,13,0);
+    palm.addColorStop(0,'#2e1e1c');palm.addColorStop(.57,'#90775d');palm.addColorStop(.84,'#a68e78');palm.addColorStop(1,'#3e2b25');
+    g.fillStyle=palm;g.beginPath();g.moveTo(-6,-4);g.bezierCurveTo(-7,4,-13,5,-10,17);
+    g.quadraticCurveTo(2,22,10,16);g.quadraticCurveTo(9,6,5,-4);g.fill();
+    g.lineCap='round';g.lineJoin='round';
+    for(var i=-1;i<4;i++){
+      var thumb=i===-1,root=thumb?-7:i*5-7.5;
+      var bend=smoothstep(.64+i*.045,.94+i*.014,urgency);
+      var spread=thumb?-1.05:(i-1.5)*(.18+.24*urgency);
+      var len=thumb?8:[10,12,10.5,8][i];
+      var px=root,py=thumb?6:16;
+      for(var joint=0;joint<3;joint++){
+        var angle=spread-(thumb?-1:1)*bend*joint*.8;
+        var nx=px+Math.sin(angle)*len,ny=py+Math.cos(angle)*len;
+        g.beginPath();g.moveTo(px,py);g.lineTo(nx,ny);
+        g.lineWidth=5.1-joint*.8;g.strokeStyle='#382529';g.stroke();
+        g.lineWidth=4.3-joint*.75;g.strokeStyle=joint===2?'#665044':joint===1?'#8f745a':'#a2856e';g.stroke();
+        if(joint===2){
+          g.beginPath();g.moveTo(nx,ny);g.lineTo(nx+Math.sin(angle-.45)*5,ny+Math.cos(angle-.45)*5);
+          g.strokeStyle='#25191b';g.lineWidth=2;g.stroke();
+        }
+        px=nx;py=ny;len*=.72;
+      }
+      if(!thumb){
+        g.strokeStyle='#4a342d';g.lineWidth=.72;g.beginPath();g.moveTo(root,16);
+        g.quadraticCurveTo(root,6,root*.42,-4);g.stroke();
+      }
     }
     g.restore();
   }
@@ -2843,15 +2904,31 @@
 
       // Brass Doorknob
       if(state.ritual.step>=2){
-        sceneCtx.save();
-        sceneCtx.translate(doorX+108,slitY+11);
-        if(state.ritual.swapped)sceneCtx.rotate(Math.PI);
-        sceneCtx.fillStyle='#898776';
-        sceneCtx.fillRect(-6,-9,12,16);
-        sceneCtx.strokeStyle='#aaa490';
-        sceneCtx.strokeRect(6,-6,4,9);
-        sceneCtx.fillStyle='#4b2921';sceneCtx.fillRect(-6,-9,12,3);
-        sceneCtx.restore();
+        // The two blows lift the tea from Rina's cup. After the swap it is upside down.
+        var cup=sceneCtx,hit=reduceRoll||window.NightOptions?.still?0:(state.threat?.kick||0)/.29;
+        var wave=Math.sin((1-hit)*10)*hit;
+        cup.save();cup.translate(doorX+108,slitY+16);
+        cup.fillStyle='#070405bc';cup.beginPath();cup.ellipse(4,2,16,4,.12,0,7);cup.fill();
+        cup.rotate(wave*.15);
+        if(state.ritual.swapped){cup.translate(0,-18);cup.rotate(Math.PI)}
+        cup.strokeStyle='#ad946d';cup.lineWidth=2;
+        cup.beginPath();cup.moveTo(7,-14);cup.bezierCurveTo(18,-20,17,-4,7,-5);cup.stroke();
+        var glaze=cup.createLinearGradient(-8,0,8,0);
+        glaze.addColorStop(0,'#574334');glaze.addColorStop(.25,'#dcc293');glaze.addColorStop(.49,'#99856a');
+        glaze.addColorStop(.9,'#403531');glaze.addColorStop(1,'#896445');
+        cup.fillStyle=glaze;cup.beginPath();cup.moveTo(-8,-18);cup.lineTo(-6,0);cup.quadraticCurveTo(0,3,6,0);cup.lineTo(8,-18);cup.fill();
+        cup.strokeStyle='#354444';cup.lineWidth=1.5;cup.beginPath();cup.moveTo(-7,-14);cup.quadraticCurveTo(-2,-11,7,-14);cup.stroke();
+        cup.fillStyle='#6d2820';cup.font='bold 8px serif';cup.fillText('R',-5,-4);
+        cup.fillStyle='#e0c294';cup.beginPath();cup.ellipse(0,-18,8,2.8,0,0,7);cup.fill();
+        if(!state.ritual.swapped){
+          cup.fillStyle='#3a150c';cup.beginPath();cup.ellipse(0,-18,7,2,wave*.19,0,7);cup.fill();
+          cup.fillStyle='#ecb569';cup.fillRect(-4,-18+wave,5,.75);
+          for(var drop=0;drop<6&&hit;drop++){
+            var arc=(1-hit)*(1+drop*.1);
+            if(arc<1)cup.fillRect((drop%2?1:-1)*(5+arc*(10+drop)),-18-4*arc*(1-arc)*(5+drop*2),1.4,2);
+          }
+        }
+        cup.restore();
       }
       var knobX = doorX + 16;
       var knobY = doorY + 104;
@@ -2868,9 +2945,19 @@
 
       // Iron Slide Bolt (Grendel)
       var boltY = doorY + 78;
-      sceneCtx.fillStyle = '#2d2d30';
-      sceneCtx.fillRect(doorX - 4, boltY, 26, 9);
+      sceneCtx.fillStyle='#140d0d';sceneCtx.fillRect(doorX-6,boltY-2,31,16);
+      sceneCtx.fillStyle='#514a40';sceneCtx.fillRect(doorX-5,boltY-2,28,13);
+      sceneCtx.fillStyle='#241e1a';sceneCtx.fillRect(doorX,boltY-2,2,13);
+      for(var boltPin=0;boltPin<4;boltPin++){
+        var pinX=doorX+(boltPin%2?20:-4),pinY=boltY+(boltPin<2?-1:9);
+        sceneCtx.fillStyle='#171412';sceneCtx.fillRect(pinX,pinY,2,2);
+        sceneCtx.fillStyle='#d8b887';sceneCtx.fillRect(pinX,pinY,1,1);
+      }
       var slideOffset = state.key.place==='locked' ? -5 : state.holdingBolt ? -4 : (state.doorTwistAmt * 4);
+      if(state.threat?.kick>0 && !reduceRoll && !window.NightOptions?.still){
+        var impact=.29-state.threat.kick;
+        slideOffset+=Math.sin(impact*39)*Math.exp(-impact*10)*5;
+      }
       if(state.key.place==='locked'){
         var dropX=knobX+Math.sin(state.realSec*2.8)*1.6;
         sceneCtx.strokeStyle='#a2844c';
@@ -2886,6 +2973,9 @@
       }
       sceneCtx.fillStyle = state.holdingBolt ? '#aeb8ba' : '#73767a';
       sceneCtx.fillRect(doorX + 2 + slideOffset, boltY + 2, 18, 5);
+      sceneCtx.fillStyle='#d6c8ae';sceneCtx.fillRect(doorX+2+slideOffset,boltY+3,18,1);
+      sceneCtx.fillStyle='#352b25';sceneCtx.fillRect(doorX+2+slideOffset,boltY+6,18,1);
+      sceneCtx.fillStyle='#897558';sceneCtx.fillRect(doorX+5,boltY,4,9);
       sceneCtx.fillStyle = '#c4c8cc';
       sceneCtx.fillRect(doorX + 14 + slideOffset, boltY, 4, 9);
     }

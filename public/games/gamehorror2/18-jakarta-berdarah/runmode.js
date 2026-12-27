@@ -78,7 +78,7 @@ function chooseTrial() {
         .join("") +
       '<button data-trial="shift"><span>09:00 / DAILY EXTRACTION · WIB</span>Night Shift<small>' +
       shiftDescription(today) + '. Reverse a Mimic to shorten pickup.</small></button></div>',
-    [["Back", back]],
+    [...(read("endings") ? [["After the flight · field notes", openTapes]] : []), ["Back", back]],
   );
   for (const b of $("panel").querySelectorAll("[data-trial]"))
     b.onclick = () => b.dataset.trial === "shift"
@@ -284,7 +284,7 @@ function finishArcade(won) {
     "end",
     shift == null ? trials[m][0] : "Night Shift",
     won ? "Back at Base" : "Radio Silence",
-    "<p>" + detail + "</p>" + (best ? "<p>Route best · " + best + " s</p>" : "") +
+    "<p>" + detail + "</p>" + (!won && g.hp <= 0 ? "<p>" + lastTransmission() + "</p>" : "") + (best ? "<p>Route best · " + best + " s</p>" : "") +
     "<p>" + clockTime(g.time) + " · " + g.kills + (g.kills === 1 ? " kill" : " kills") + "</p>",
     [
       ["Try Again", () => startGame(null, m === "nightmare", m, shift)],

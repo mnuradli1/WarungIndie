@@ -614,6 +614,7 @@
     state.stalkerDist = 14.5;
     state.tailMemory=0;
     state.beamPause=0;
+    state.wetTracks=[];
     state.shieldPose=state.beamRecoil=0;
     state.stalkerPhase = 'tail';
     state.stalkerTimer = 0;
@@ -1061,18 +1062,23 @@
       viewBadge.classList.toggle('calm',!danger);
       viewBadge.textContent=danger?'MUNDUR DALAM '+Math.ceil(6-gate.wrong)+' DTK':
         gate.seen?'TANDA TERBACA':'BACA DARI BELAKANG';
+    } else if (huntUrgent) {
+      // Never reassure someone who is holding their breath with the light still on.
+      var correction=huntCorrection();
+      viewBadge.hidden=false;
+      viewBadge.classList.toggle('calm',!correction);
+      viewBadge.textContent=correction||(state.stalkerPhase==='hunt_warn'?'TETAP DIAM':
+        (state.stalkerTimer>1.3?'DI BELAKANG':'DI SAMPING')+' • TAHAN');
     } else if (state.lookBackBlend > 0.55) {
       viewBadge.textContent = state.lookBackHoldTime > 1.25 ? 'HADAP DEPAN!' : 'MENOLEH BELAKANG';
       viewBadge.classList.remove('calm');
       viewBadge.hidden = false;
-    } else if (frontWarn && state.activeFront.divert>0 && state.torchOn && !huntUrgent) {
+    } else if (frontWarn && state.activeFront.divert>0 && state.torchOn) {
       viewBadge.hidden=false;
       viewBadge.classList.add('calm');
       viewBadge.textContent='SOROT KANAN • '+Math.floor(100*state.activeFront.divert/1.1)+'%';
     } else if (state.holdingBreath) {
-      viewBadge.textContent = huntUrgent ? (state.stalkerPhase === 'hunt_warn' ?
-        'JANGAN BERGERAK' : 'DIA LEWAT • ' + Math.ceil(state.stalkerTimer) + ' dtk')
-        : (frontWarn && !state.torchOn ? 'DIAM • ' + Math.floor(100 * state.activeFront.calmTime / 1.65) + '%' : 'TAHAN NAPAS');
+      viewBadge.textContent = frontWarn && !state.torchOn ? 'DIAM • ' + Math.floor(100 * state.activeFront.calmTime / 1.65) + '%' : 'TAHAN NAPAS';
       viewBadge.classList.add('calm');
       viewBadge.hidden = false;
     } else {
@@ -1721,6 +1727,12 @@
     }
   }
 
+  function huntCorrection(){
+    if(state.lookBackBlend>=.35)return 'HADAP DEPAN!';
+    if(state.torchOn)return 'MATIKAN SENTER!';
+    if(state.walking)return 'BERHENTI!';
+    return state.holdingBreath?'':'TAHAN NAPAS!';
+  }
   function updateStalkerAI(dt) {
     state.beamPause=Math.max(0,(state.beamPause||0)-dt);
     // The AI takes the full knockback immediately. The visible retreat
@@ -1792,6 +1804,7 @@
       if (state.stalkerTimer <= 0) {
         state.stalkerPhase = 'hunt_pass';
         state.stalkerTimer = 2.6;
+        state.wetTracks.length=0;
         state.huntStepTimer = 0.15;
       }
     } else if (state.stalkerPhase === 'hunt_pass') {
@@ -1799,11 +1812,19 @@
       state.huntStepTimer -= dt;
       if (state.huntStepTimer <= 0) {
         // Heavy wet dragging footsteps shuffling right past your shoulder!
-        window.GangAudio.playStalkerStep(1.4 + state.stalkerTimer * 0.4, false, true);
-        state.huntStepTimer = 0.62;
+        var crossing=1.3-state.stalkerTimer;
+        var distance=.85+Math.abs(crossing)*(crossing>0?4.5:2.9);
+        window.GangAudio.playStalkerStep(distance, crossing>0, true);
+        if(crossing>0){
+          var tracks=state.wetTracks;
+          if(tracks.length>=3)tracks.shift();
+          tracks.push({at:state.elapsed,z:state.dist+1.26+crossing*1.55,side:tracks.length%2?-1:1});
+        }
+        if(Math.abs(crossing)<.3)window.GangAudio.vibrate([18,50,10],null,false);
+        state.huntStepTimer += .62;
       }
 
-      var hiddenSafe = !state.walking && !state.torchOn && state.holdingBreath && state.lookBackBlend < 0.35;
+      var hiddenSafe = !huntCorrection();
       if (hiddenSafe) {
         state.huntSafeTime += dt;
       } else if (state.stalkerTimer < 2.25) {
@@ -2667,24 +2688,62 @@
       } else if (f.kind === 'wallhead') {
         var whSp = (assets.portraits.kuntilanak || assets.portraits.old_woman)[animFrame];
         var peek=state.torchOn?Math.min(1,Math.max(0,(10-fz)/6)):0;
-        var lure=steadyAlley.matches||window.NightOptions?.still?0:(f.divert||0)/1.1;
-        var whP = proj(-0.74+peek*.24+lure*lure*.55, -0.35+peek*.18-.1*Math.sin(lure*Math.PI), fz);
-        var whH = HA.clamp(140 / fz, 26, 160);
-        var whW = whH * (whSp.width / whSp.height);
-        var whFade = HA.clamp(1.0 - f.calmTime * 0.55, 0.15, 1.0);
-        sctx.save();
-        sctx.globalAlpha = whFade;
-        // Grounding shadow & pale gripping fingers clinging to left concrete wall crest
-        sctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-        sctx.beginPath();
-        sctx.ellipse(whP.x, whP.y - 1, whW * 0.44, Math.max(3, whH * 0.08), 0, 0, Math.PI * 2);
-        sctx.fill();
-        sctx.save();sctx.translate(whP.x,whP.y);
-        sctx.rotate(peek*.4+.064*Math.sin(t*2.8)+lure*.57);
-        sctx.drawImage(whSp,-whW*.5,-whH,whW,whH);sctx.restore();
-        sctx.fillStyle = 'rgba(176, 174, 162, 0.72)';
-        for (var fi = -1; fi <= 1; fi++) {
-          sctx.fillRect(whP.x + whW * 0.22 + fi * 2.5, whP.y - 3, 1.5, Math.max(3, whH * 0.07));
+        var still=steadyAlley.matches||window.NightOptions?.still;
+        var lure=still?0:(f.divert||0)/1.1;
+        var pull=HA.clamp(f.calmTime/1.65,0,1);
+        var hook=proj(-1,-1.05,fz);
+        var unit=HA.clamp(hook.s*.026,.55,1.5);
+        var whW=34*(whSp.width/whSp.height);
+        var whFade=HA.clamp(1-f.calmTime*.55,.15,1);
+        sctx.save();sctx.globalAlpha=whFade;
+        sctx.translate(hook.x,hook.y);sctx.scale(unit,unit);
+        // A hand stays locked to the roof. The other sweeps the alley,
+        // reaching after the torch or folding in as the player goes silent.
+        var lean=9+peek*8+lure*lure*21-pull*7;
+        var bend=8+peek*8-8*pull+6*Math.sin(lure*Math.PI);
+        var hand=lean+9+23*lure-8*pull;
+        sctx.lineJoin='round';sctx.lineCap='round';
+        var shoulder=sctx.createLinearGradient(-9,-9,lean,bend);
+        shoulder.addColorStop(0,'#0b0c0a');shoulder.addColorStop(.32,'#5a5141');
+        shoulder.addColorStop(.72,'#2c2720');shoulder.addColorStop(1,'#080909');
+        sctx.fillStyle=shoulder;sctx.beginPath();sctx.moveTo(-19,-5);
+        sctx.quadraticCurveTo(-8,-18,lean+2,bend-8);
+        sctx.quadraticCurveTo(lean+9,bend+6,lean-4,bend+6);
+        sctx.lineTo(-13,3);sctx.fill();
+        for(var fold=0;fold<8;fold++){
+          sctx.strokeStyle=fold%3?'#08070987':'#ba926b5c';sctx.lineWidth=1.1;
+          sctx.beginPath();sctx.moveTo(-9,-6+fold*.92);
+          sctx.quadraticCurveTo(lean*.39,bend*.55-9+fold*.96,lean-7,bend+fold-4);sctx.stroke();
+        }
+        sctx.fillStyle='#100e0d';sctx.fillRect(-20,-2,22,7);
+        sctx.fillStyle='#8b7861';sctx.fillRect(-20,-2,22,1.5);
+        for(var side=-1;side<=1;side+=2){
+          var anchored=side<0;
+          var ax=anchored?-8:lean-2,ay=anchored?0:bend;
+          var ex=anchored?-16:lean+7,ey=anchored?-7:bend+18-9*lure;
+          var wx=anchored?-12:hand,wy=anchored?1:bend+29-24*lure-13*pull;
+          sctx.beginPath();sctx.moveTo(ax,ay);sctx.lineTo(ex,ey);sctx.lineTo(wx,wy);
+          sctx.lineWidth=6;sctx.strokeStyle='#1b1614';sctx.stroke();
+          sctx.lineWidth=3.6;sctx.strokeStyle='#897057';sctx.stroke();
+          sctx.strokeStyle='#c3ad87';sctx.lineWidth=1;
+          sctx.beginPath();sctx.moveTo(ex-1,ey);sctx.lineTo(wx-1,wy);sctx.stroke();
+          sctx.save();sctx.translate(wx,wy);if(!anchored)sctx.rotate(-1.66*lure);
+          sctx.fillStyle='#77634d';sctx.fillRect(-3,-1,6,5);
+          for(var fi=0;fi<4;fi++){
+            var dx=(fi-1.5)*1.7;
+            var tip=8-Math.abs(fi-1.4)+(anchored?-1:4*lure);
+            sctx.strokeStyle='#b8a88c';sctx.lineWidth=1.24;sctx.beginPath();
+            sctx.moveTo(dx,2);sctx.lineTo(dx*1.35,tip*.63);sctx.lineTo(dx*1.5-.9,tip);sctx.stroke();
+          }
+          sctx.restore();
+        }
+        sctx.translate(lean,bend);sctx.rotate(peek*.3+(still?0:.06*Math.sin(t*2.8))+lure*.62);
+        sctx.drawImage(whSp,-whW*.5,-30,whW,34);
+        for(var lock=0;lock<14;lock++){
+          var sx=(lock%2?-1:1)*(6+Math.sin(lock*3)*2);
+          sctx.lineWidth=.9;sctx.strokeStyle=lock%4?'#080706':'#34291d';
+          sctx.beginPath();sctx.moveTo(sx,-16);
+          sctx.quadraticCurveTo(sx*1.43,-6,sx+lure*9,7+lock*.95);sctx.stroke();
         }
         sctx.restore();
       } else {
@@ -2715,6 +2774,47 @@
       drawStandingEntity(arch, spPt.x, spPt.y, sh, 0.96,phase);
     }
 
+    // Something just passed. Its bare toes point back at us. Each wet mark
+    // occupies the tile where the corresponding footfall struck, even as we walk.
+    if(!lookingBack&&!state.passage?.active&&!state.parade?.active&&state.wetTracks?.length){
+      for(var mark of state.wetTracks){
+        var age=t-mark.at,range=mark.z-state.dist;
+        if(age>=5||age<0||range<.7||range>5)continue;
+        var point=proj(.12+mark.side*.16,.93,range);
+        if(!state.torchOn&&age<3){
+          var glow=point.s*.26;
+          emissiveBoxes.push({x:point.x-glow,y:point.y-glow*.74,w:2*glow,h:glow*1.48,
+            featherY:true,boost:.24*(1-age/3)});
+        }
+        var quiet=steadyAlley.matches||window.NightOptions?.still;
+        var ripple=quiet?1:Math.min(1,age/.85);
+        sctx.save();sctx.translate(point.x,point.y);
+        sctx.scale(point.s/106,point.s/155);
+        sctx.globalAlpha=HA.clamp((5-age)/2,0,1);
+        var sheen=sctx.createRadialGradient(0,0,5,0,0,37);
+        sheen.addColorStop(0,'#afbeb2b8');sheen.addColorStop(1,'#587b8300');
+        sctx.fillStyle=sheen;sctx.fillRect(-37,-37,74,74);
+        if(ripple<1){
+          sctx.strokeStyle='rgba(211,231,212,'+(1-ripple)+')';sctx.lineWidth=1.3;
+          for(var ring=0;ring<2;ring++){
+            sctx.beginPath();sctx.ellipse(0,2,17+ripple*29+ring*8,19+ripple*14+ring*4,0,.15+ring*1.8,5.85+ring*1.5);sctx.stroke();
+          }
+          for(var spray=0;spray<9;spray++){
+            sctx.fillStyle='#c5d9e1';sctx.fillRect(Math.cos(22.5*spray)*(12+26*ripple),
+              Math.sin(22.5*spray)*10-4*ripple*(1-ripple)*(19+4*(spray%4)),1.15,2);
+          }
+        }
+        sctx.scale(mark.side,1);sctx.rotate(.23);
+        sctx.fillStyle='#111117';sctx.beginPath();sctx.moveTo(-5,-14);
+        sctx.bezierCurveTo(-4,-23,6,-21,6,-14);sctx.bezierCurveTo(6,-1,11,3,8,11);
+        sctx.bezierCurveTo(5,16,-10,16,-8,7);sctx.bezierCurveTo(-2,0,-6,-6,-5,-14);sctx.fill();
+        for(var toe=0;toe<5;toe++){
+          sctx.beginPath();sctx.ellipse(-6+toe*3.9,18-toe*toe*.3,2.5-.33*toe,3.2-.41*toe,.25,0,7);sctx.fill();
+        }
+        sctx.strokeStyle='#b2bea5';sctx.lineWidth=.85;sctx.beginPath();
+        sctx.moveTo(-6,-15);sctx.quadraticCurveTo(-4,-23,4,-18);sctx.stroke();sctx.restore();
+      }
+    }
     // 6. VOLUMETRIC FALLING RAIN STREAKS & DRIFTING ALLEY MIST/DUST MOTES
     sctx.strokeStyle = 'rgba(178, 194, 212, 0.24)';
     sctx.lineWidth = 1;

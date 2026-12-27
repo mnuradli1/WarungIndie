@@ -403,9 +403,9 @@ const pressureWorks = (() => {
         (danger ? "\n⚠ BACK UP 6 m" : "");
     else if (hydrant)
       label =
-        (mobile ? "USE" : "[E]") +
+        usePrompt17() +
         " · HYDRANT / UV + SPRINT";
-    badge.hidden = !label;
+    hideElement17(badge,!label);
     if (label && badge.textContent !== label) {
       badge.textContent = label;
       badge.style.color = danger ? "#ff7453" : target ? "#ffe283" : "#79eaff";

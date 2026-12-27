@@ -56,6 +56,8 @@ const ambience = (() => {
       ["snap", .202, .21, .86, .15, 0, .044],
       ["snap", .316, .192, 1.23, .21, .09, .029],
     ],
+    contact: [["saklar",.021,.139,.92,3.1,0,.002],["snap",.24,.116,1.11,.19,.03,.005]],
+    deny: [["saklar",.043,.11,.65,1.82,0,.006]],
     select: [["saklar", .022, .069, 1.46, 2.4, 0, .002]],
   };
   let desk, paperEpoch = 0, lastPaper = -Infinity, preparingPaper = false;
@@ -190,6 +192,46 @@ const ambience = (() => {
       }
     }
   }
+  // Model a desk bell, the emergency gong and a knuckle on safety glass.
+  // Their partials are deliberately inharmonic. Integrate each damped mode
+  // with a two-sample recurrence so no oscillator runs in the frame loop.
+  const dies=new Map();
+  const strikes={
+    bell:[1.31,[1367,.39,.268],[1392,.165,.243],[2711,.212,.121],[3814,.11,.103],[411,.175,.015]],
+    gong:[1.18,[633,.37,.28],[653,.24,.25],[1156,.156,.145],[1921,.19,.183],[322,.23,.04]],
+    knock:[.29,[214,.46,.031],[441,.284,.021],[974,.22,.038],[2059,.09,.057],[3692,.035,.024]]
+  };
+  function castMetal(kind){
+    if(dies.has(kind))return dies.get(kind);
+    const [seconds,...modes]=strikes[kind],hz=24000;
+    const buf=ctx.createBuffer(1,Math.ceil(hz*seconds),hz),data=buf.getChannelData(0);
+    for(const [pitch,level,decay] of modes){
+      const a=Math.exp(-1/(decay*hz)),w=2*Math.PI*pitch/hz;
+      const c=2*a*Math.cos(w),d=a*a;
+      let last=0,previous=-level*Math.sin(w)/a;
+      for(let j=0;j<data.length;j++){
+        const x=c*last-d*previous;
+        data[j]+=x;
+        previous=last;last=x;
+      }
+    }
+    let seed=1719;
+    for(let j=0;j<data.length;j++){
+      if(j<360){
+        seed=Math.imul(seed,48271)>>>0;
+        data[j]+=(seed/2147483648-1)*.27*(1-j/360)**3;
+      }
+      data[j]*=Math.min(1,j/22,(data.length-j-1)/110);
+    }
+    dies.set(kind,buf);
+    return buf;
+  }
+  function strike(kind,volume,offset=0,rate=1,position=null,side=0){
+    if(muted || !ctx || document.hidden || (mode!=="film"&&mode!=="play"))return;
+    // Reuse the park's occlusion, limiter and stop-on-pause path.
+    const clip=castMetal(kind);
+    return sound(kind,volume,position,rate,false,false,{clip,offset:0,delay:offset,side});
+  }
   function sound(
     name,
     vol = 1,
@@ -199,11 +241,11 @@ const ambience = (() => {
     test = false,
     cut = null,
   ) {
-    if (!ctx || !samples[name] || (!test && mode !== "play") || (muted && !loop)) return;
-    const at = ctx.currentTime;
+    if (!ctx || (!cut?.clip && !samples[name]) || (!test && mode !== "play" && !(cut?.clip && mode==="film")) || (muted && !loop)) return;
+    const at = ctx.currentTime+(cut?.delay||0);
     const src = ctx.createBufferSource(),
       gain = ctx.createGain();
-    src.buffer = samples[name];
+    src.buffer = cut?.clip||samples[name];
     src.loop = loop;
     src.playbackRate.value = rate;
     gain.gain.value =
@@ -220,7 +262,7 @@ const ambience = (() => {
       start: clock,
       test,
     };
-    if (cut) {
+    if (cut?.duration) {
       item.shape = envelope(ctx, src, at, cut.duration, cut.attack ?? .006);
       item.shape.connect(gain);
     } else src.connect(gain);
@@ -241,9 +283,9 @@ const ambience = (() => {
         .connect(test ? master : filter);
       if (position) place(item, true);
       if (!test && !loop && name !== "guntur") pan.connect(send);
-    } else if ((cut?.foot || /^(sole|soil)/.test(name)) && ctx.createStereoPanner) {
+    } else if ((cut?.side || cut?.foot || /^(sole|soil)/.test(name)) && ctx.createStereoPanner) {
       item.foot = ctx.createStereoPanner();
-      item.foot.pan.value = side * 0.135;
+      item.foot.pan.value = cut?.side || side * 0.135;
       gain.connect(item.foot).connect(filter);
       item.foot.connect(send);
     } else {
@@ -261,7 +303,7 @@ const ambience = (() => {
       item.foot?.disconnect();
     };
     src.start(at, cut?.offset ?? 0);
-    if (cut) src.stop(at + cut.duration);
+    if (cut?.duration) src.stop(at + cut.duration);
     return item;
   }
   async function preview() {
@@ -534,6 +576,9 @@ const ambience = (() => {
     source.start(t,(gait17.count%5)*.16,.17);
   }
   function halt() {
+    // A paused call will restart from its first word, including its echoes.
+    radioUntil = 0;
+    sequence = [];
     if(lungs){lungs.source.stop();lungs=null}
     stopVoice();
     previewEpoch++;
@@ -795,6 +840,7 @@ const ambience = (() => {
     preview,
     begin,
     transmission,
+    strike,
     speak,
     stopVoice,
     speaking: () => line,

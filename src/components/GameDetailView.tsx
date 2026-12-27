@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   Camera,
+  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -19,25 +21,30 @@ import {
   MessageCircle,
   Minimize,
   Monitor,
+  Pin,
   Play,
   RectangleHorizontal,
   RotateCcw,
   Share2,
+  ShieldCheck,
   Smartphone,
   Sun,
   Swords,
+  Tag,
   ThumbsUp,
   Trophy,
   Users,
   Volume2,
   VolumeX,
   X,
+  Zap,
   ZoomIn,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { gameSummary } from '../data/gamesEn';
 import { trackEvent } from '../lib/analytics';
 import { CURATED_COLLECTIONS, getCollectionGames } from '../lib/collections';
+import { checkGameCompatibility, computeReviewSentiment } from '../lib/compatibility';
 import { urlForPage } from '../lib/route';
 import {
   fetchGameLeaderboard,
@@ -69,6 +76,10 @@ import { GameLink } from './GameLink';
 const H2 = 'font-papan text-[24px] leading-tight text-krem md:text-[28px]';
 const INLINE_BAR_BTN =
   'inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold transition sm:h-11 sm:min-w-11';
+
+function formatIdr(amount: number): string {
+  return `Rp ${Math.round(amount).toLocaleString('id-ID')}`;
+}
 
 function getFullscreenEl(): Element | null {
   if (typeof document === 'undefined') return null;
@@ -109,6 +120,9 @@ export const GameDetailView: React.FC = () => {
     liveTelemetry,
     toggleWishlist,
     wishlist,
+    pinnedGames,
+    togglePinnedGame,
+    searchCatalogTag,
     showToast,
     getGameAchievementProgress,
     library,
@@ -178,8 +192,8 @@ export const GameDetailView: React.FC = () => {
     const challenger = p.get('tantang')?.trim().slice(0, 30);
     const mins = Math.max(0, Math.min(240, Number(p.get('menit')) || 0));
     if (!challenger && !mins) return null;
-    return { challenger: challenger || 'Temanmu', mins };
-  }, [game?.id]);
+    return { challenger: challenger || (lang === 'en' ? 'Your friend' : 'Temanmu'), mins };
+  }, [game?.id, lang]);
 
   // Prefetch HTML game sejak halaman detail dibuka agar mulai main terasa instan.
   useEffect(() => {
@@ -523,9 +537,48 @@ export const GameDetailView: React.FC = () => {
     return CURATED_COLLECTIONS[0];
   }, [game]);
 
+  const preflight = useMemo(
+    () => (game ? checkGameCompatibility(game, deviceClass, lang) : null),
+    [game, deviceClass, lang]
+  );
+
+  const sentiment = useMemo(
+    () => computeReviewSentiment(comments, reactions, lang),
+    [comments, reactions, lang]
+  );
+
+  const clickableTags = useMemo(() => {
+    if (!game) return [];
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const raw of [...game.genres, ...game.tags]) {
+      const clean = raw.trim();
+      const key = clean.toLowerCase();
+      if (!clean || seen.has(key)) continue;
+      seen.add(key);
+      out.push(clean);
+      if (out.length >= 6) break;
+    }
+    return out;
+  }, [game]);
+
+  const quickSwitchGames = useMemo(() => {
+    if (!game) return [];
+    const playablePool = games.filter((g) => Boolean(g.playUrl) || g.id === game.id);
+    const pool = playablePool.length >= 5 ? playablePool : games;
+    return suggestGames(
+      pool,
+      (id) => library[id]?.playtimeSeconds ?? 0,
+      isMobileDevice ? 'mobile' : 'desktop',
+      game.id,
+      4
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [games, game?.id, isMobileDevice]);
+
   if (!game) return null;
 
-  const embedCode = `<iframe src="https://warungindie.com${game.playUrl || `/g/${game.slug}/`}" width="800" height="450" style="border:0;border-radius:12px" allow="autoplay; fullscreen" loading="lazy" title="${game.title} — WarungIndie"></iframe>\n<p><a href="https://warungindie.com/g/${game.slug}/" target="_blank" rel="noopener">Mainkan ${game.title} gratis di WarungIndie</a></p>`;
+  const embedCode = `<iframe src="https://warungindie.com${game.playUrl || `/g/${game.slug}/`}" width="800" height="450" style="border:0;border-radius:12px" allow="autoplay; fullscreen" loading="lazy" title="${game.title} — WarungIndie"></iframe>\n<p><a href="https://warungindie.com/g/${game.slug}/" target="_blank" rel="noopener">${t(`Mainkan ${game.title} gratis di WarungIndie`, `Play ${game.title} free on WarungIndie`)}</a></p>`;
 
   const handleCopyEmbed = async () => {
     try {
@@ -539,6 +592,7 @@ export const GameDetailView: React.FC = () => {
   const slides = game.screenshots.length ? game.screenshots : [{ src: game.coverImage, caption: game.title }];
   const slide = slides[slideIdx] ?? slides[0];
   const wishlisted = wishlist.includes(game.id);
+  const isPinned = pinnedGames.includes(game.id);
   const plays = liveGameStats[game.id]?.plays ?? 0;
   const seconds = library[game.id]?.playtimeSeconds ?? 0;
   const ach = getGameAchievementProgress(game.id);
@@ -551,6 +605,17 @@ export const GameDetailView: React.FC = () => {
   const deviceOrientationBadge = orientationLabel(game, deviceClass, lang);
   const controlsHintLine = quickControlsHint(game, deviceClass, lang);
   const isTheaterLayout = inlinePlaying && Boolean(game.playUrl) && theaterMode;
+  const ratedReviewCount = (comments ?? []).filter((r) => r.recommended !== null).length;
+  const referencePrice = formatIdr(game.originalPriceIdr || 39000);
+
+  const scrollToComments = () => {
+    const prefersReduced =
+      typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('komentar')?.scrollIntoView({
+      behavior: prefersReduced ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  };
 
   const handleShare = async () => {
     const mode = await shareGameChallenge({
@@ -570,7 +635,7 @@ export const GameDetailView: React.FC = () => {
     e.preventDefault();
     if (scoreBusy || seconds < 60) return;
     setScoreBusy(true);
-    const name = scoreName.trim() || 'Penjaga Malam';
+    const name = scoreName.trim() || t('Penjaga Malam', 'Night Watch');
     try {
       if (scoreName.trim()) localStorage.setItem('wi_nama_komentar', scoreName.trim());
     } catch {
@@ -604,10 +669,10 @@ export const GameDetailView: React.FC = () => {
     setCardBusy(false);
     showToast(
       mode === 'shared'
-        ? 'Kartu Nyali dibagikan!'
+        ? t('Kartu Nyali dibagikan!', 'Bravery Card shared!')
         : mode === 'downloaded'
-          ? 'Kartu Nyali diunduh (PNG)'
-          : 'Gagal membuat Kartu Nyali'
+          ? t('Kartu Nyali diunduh (PNG)', 'Bravery Card downloaded (PNG)')
+          : t('Gagal membuat Kartu Nyali', 'Failed to create Bravery Card')
     );
   };
 
@@ -648,8 +713,10 @@ export const GameDetailView: React.FC = () => {
       badge: deviceOrientationBadge,
     },
     { Icon: Clock, text: game.estimatedDuration },
-    { Icon: Flame, text: `Tingkat seram ${game.scareLevel} dari 5` },
-    ...(plays > 0 ? [{ Icon: Users, text: `Dimainkan ${plays} kali minggu ini` }] : []),
+    { Icon: Flame, text: t(`Tingkat seram ${game.scareLevel} dari 5`, `Scare level ${game.scareLevel} of 5`) },
+    ...(plays > 0
+      ? [{ Icon: Users, text: t(`Dimainkan ${plays} kali minggu ini`, `Played ${plays} times this week`) }]
+      : []),
   ];
 
   return (
@@ -709,6 +776,7 @@ export const GameDetailView: React.FC = () => {
       <div className="mt-1 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:gap-8">
         <div className={isTheaterLayout ? 'lg:col-span-2' : ''}>
           {inlinePlaying && game.playUrl ? (
+            <>
             <div className="rounded-2xl border border-garis/60 bg-kayu shadow-2xl">
               <div
                 ref={inlineStageRef}
@@ -759,7 +827,7 @@ export const GameDetailView: React.FC = () => {
                     ref={inlineIframeRef}
                     key={`${game.id}-${inlineReloadKey}`}
                     src={game.playUrl}
-                    title={`Main ${game.title} di WarungIndie`}
+                    title={t(`Main ${game.title} di WarungIndie`, `Play ${game.title} on WarungIndie`)}
                     onLoad={() => {
                       setInlineLoaded(true);
                       postInlineBridgeSettings();
@@ -937,6 +1005,53 @@ export const GameDetailView: React.FC = () => {
                 </div>
               </div>
             </div>
+
+            {quickSwitchGames.length > 0 && (
+              <div
+                aria-label={t('Lanjut cepat ke game lain', 'Quick switch to next games')}
+                className="mt-3 rounded-2xl border border-garis/55 bg-panel/90 px-3 py-2.5"
+              >
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[12px] font-bold tracking-wide text-lampu uppercase">
+                    <Zap className="h-3.5 w-3.5 shrink-0" />
+                    {t('Lanjut cepat:', 'Quick switch:')}
+                  </span>
+                  <span className="text-[11px] text-redup">
+                    {t('Cocok di perangkatmu', 'Matched to your device')}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {quickSwitchGames.map((nextGame) => (
+                    <div
+                      key={nextGame.id}
+                      onMouseEnter={() => prefetchGameUrl(nextGame.playUrl)}
+                      onFocus={() => prefetchGameUrl(nextGame.playUrl)}
+                    >
+                      <GameLink
+                        slug={nextGame.slug}
+                        className="group flex min-h-12 items-center gap-2 rounded-xl border border-garis/45 bg-kayu/80 p-1.5 transition hover:border-lampu/60 hover:bg-panel2"
+                      >
+                        <img
+                          src={thumb(nextGame.coverImage)}
+                          alt=""
+                          loading="lazy"
+                          className="aspect-video w-14 shrink-0 rounded-md object-cover ring-1 ring-garis/40 sm:w-12"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[12px] font-bold text-krem transition group-hover:text-lampu">
+                            {nextGame.title}
+                          </span>
+                          <span className="block truncate text-[11px] text-redup">
+                            {nextGame.estimatedDuration}
+                          </span>
+                        </span>
+                      </GameLink>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            </>
           ) : (
             <>
               <div
@@ -989,12 +1104,12 @@ export const GameDetailView: React.FC = () => {
                 {slides.length > 1 &&
                   (
                     [
-                      [-1, 'Gambar sebelumnya', ChevronLeft, 'left-3'],
-                      [1, 'Gambar berikutnya', ChevronRight, 'right-3'],
+                      [-1, t('Gambar sebelumnya', 'Previous image'), ChevronLeft, 'left-3'],
+                      [1, t('Gambar berikutnya', 'Next image'), ChevronRight, 'right-3'],
                     ] as const
                   ).map(([step, label, Icon, side]) => (
                     <button
-                      key={label}
+                      key={step}
                       type="button"
                       onClick={() => move(step)}
                       aria-label={label}
@@ -1011,7 +1126,7 @@ export const GameDetailView: React.FC = () => {
                       key={`${s.src}-${i}`}
                       type="button"
                       onClick={() => setSlideIdx(i)}
-                      aria-label={`Gambar ${i + 1}: ${s.caption}`}
+                      aria-label={t(`Gambar ${i + 1}: ${s.caption}`, `Image ${i + 1}: ${s.caption}`)}
                       aria-current={i === slideIdx}
                       className={`aspect-video w-24 shrink-0 overflow-hidden rounded-lg transition sm:w-28 md:w-36 ${
                         i === slideIdx ? 'ring-3 ring-lampu' : 'opacity-60 hover:opacity-100'
@@ -1029,89 +1144,211 @@ export const GameDetailView: React.FC = () => {
         <div
           className={
             isTheaterLayout
-              ? 'flex flex-col lg:col-span-2 lg:grid lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-8'
+              ? 'flex flex-col lg:col-span-2 lg:grid lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8'
               : 'flex flex-col'
           }
         >
-          <h1
-            className={`font-papan text-[34px] leading-[1.04] break-words text-krem sm:text-[42px] md:text-[52px] ${
-              isTheaterLayout ? 'lg:col-start-1' : ''
-            }`}
-          >
-            {game.title}
-          </h1>
-          <p
-            className={`mt-3 text-[16px] leading-relaxed text-teks md:text-[17px] ${
-              isTheaterLayout ? 'lg:col-start-1' : ''
-            }`}
-          >
-            {gameSummary(game, lang)}
-          </p>
+          <div className={isTheaterLayout ? 'lg:col-start-1' : ''}>
+            <h1 className="font-papan text-[34px] leading-[1.04] break-words text-krem sm:text-[42px] md:text-[52px]">
+              {game.title}
+            </h1>
+            <p className="mt-3 text-[16px] leading-relaxed text-teks md:text-[17px]">
+              {gameSummary(game, lang)}
+            </p>
 
-          <ul
-            className={`order-last mt-6 space-y-2 text-[15px] text-teks lg:order-none lg:mt-4 ${
+            {/* Steam Review Sentiment Summary Row */}
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={scrollToComments}
+                className={`inline-flex min-h-10 max-w-full items-center gap-2 rounded-xl border px-3 py-1.5 text-left text-[13px] font-semibold transition ${
+                  sentiment.tone === 'positive'
+                    ? 'border-emerald-500/40 bg-emerald-950/45 text-emerald-300 hover:border-emerald-400/70 hover:bg-emerald-950/65'
+                    : sentiment.tone === 'mixed'
+                      ? 'border-lampu/45 bg-lampu/12 text-lampu hover:border-lampu/75'
+                      : sentiment.tone === 'negative'
+                        ? 'border-cabe/55 bg-cabe/18 text-[#ffaba0] hover:border-cabe/85'
+                        : 'border-garis/65 bg-panel2/80 text-teks hover:border-lampu/45 hover:text-krem'
+                }`}
+              >
+                {sentiment.tone === 'negative' ? (
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                ) : sentiment.tone === 'neutral' ? (
+                  <MessageCircle className="h-4 w-4 shrink-0 text-lampu" />
+                ) : (
+                  <ThumbsUp className="h-4 w-4 shrink-0" />
+                )}
+                <span className="truncate">
+                  <strong className="font-bold">{sentiment.label}</strong>
+                  {ratedReviewCount >= 2 && sentiment.percent !== null
+                    ? ` · ${sentiment.percent}% (${sentiment.totalVotes} ${t('ulasan', 'reviews')})`
+                    : sentiment.totalVotes > 0
+                      ? ` · ${sentiment.totalVotes} ${t('suka', 'likes')}`
+                      : ` · ${t('Tulis ulasan pertama', 'Be the first to review')}`}
+                </span>
+              </button>
+            </div>
+
+            {/* Real-Time Device & WebGL2 Preflight Verification Strip */}
+            {preflight && (
+              <div
+                className={`mt-3 rounded-xl border px-3 py-2.5 ${
+                  preflight.ready
+                    ? 'border-emerald-500/30 bg-emerald-950/25'
+                    : 'border-lampu/40 bg-lampu/10'
+                }`}
+              >
+                <div className="flex items-start gap-2">
+                  {preflight.ready ? (
+                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                  ) : (
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-lampu" />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p
+                      className={`text-[13px] leading-snug font-semibold ${
+                        preflight.ready ? 'text-emerald-100' : 'text-lampu'
+                      }`}
+                    >
+                      {preflight.summary}
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      {preflight.badges.map((badge) => {
+                        const isWarn = badge.endsWith('!');
+                        return (
+                          <span
+                            key={badge}
+                            className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+                              isWarn
+                                ? 'border-lampu/40 bg-kayu/80 text-lampu'
+                                : 'border-emerald-500/25 bg-kayu/80 text-emerald-200/90'
+                            }`}
+                          >
+                            {!isWarn && <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-400" />}
+                            {badge}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div
+            className={`order-last mt-6 lg:order-none lg:mt-4 ${
               isTheaterLayout ? 'lg:col-start-1 lg:self-start' : ''
             }`}
           >
-            {facts.map(({ Icon, text, badge }) => (
-              <li key={text} className="flex flex-wrap items-center gap-2">
-                <Icon className="h-[18px] w-[18px] shrink-0 text-lampu" />
-                <span>{text}</span>
-                {badge && (
-                  <span className="inline-flex items-center rounded-full border border-lampu/35 bg-panel px-2.5 py-0.5 text-[12px] font-bold text-lampu">
-                    {badge}
-                  </span>
-                )}
+            <ul className="space-y-2 text-[15px] text-teks">
+              {facts.map(({ Icon, text, badge }) => (
+                <li key={text} className="flex flex-wrap items-center gap-2">
+                  <Icon className="h-[18px] w-[18px] shrink-0 text-lampu" />
+                  <span>{text}</span>
+                  {badge && (
+                    <span className="inline-flex items-center rounded-full border border-lampu/35 bg-panel px-2.5 py-0.5 text-[12px] font-bold text-lampu">
+                      {badge}
+                    </span>
+                  )}
+                </li>
+              ))}
+              <li>
+                <button
+                  type="button"
+                  onClick={scrollToComments}
+                  className="-ml-1 inline-flex min-h-10 items-center gap-2.5 px-1 py-1.5 text-left hover:text-krem hover:underline"
+                >
+                  <MessageCircle className="h-[18px] w-[18px] shrink-0 text-lampu" />
+                  {comments?.length
+                    ? t(`${comments.length} komentar pemain`, `${comments.length} player reviews`)
+                    : t('Tulis komentar', 'Write a review')}
+                </button>
               </li>
-            ))}
-            <li>
-              <button
-                type="button"
-                onClick={() => document.getElementById('komentar')?.scrollIntoView()}
-                className="-ml-1 inline-flex min-h-10 items-center gap-2.5 px-1 py-1.5 text-left hover:text-krem hover:underline"
-              >
-                <MessageCircle className="h-[18px] w-[18px] shrink-0 text-lampu" />
-                {comments?.length ? `${comments.length} komentar pemain` : 'Tulis komentar'}
-              </button>
-            </li>
-          </ul>
+            </ul>
+
+            {clickableTags.length > 0 && (
+              <div className="mt-4">
+                <p className="mb-2 inline-flex items-center gap-1.5 text-[12px] font-bold tracking-wide text-redup uppercase">
+                  <Tag className="h-3.5 w-3.5 text-lampu" />
+                  {t('Genre & tag', 'Genres & tags')}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {clickableTags.map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => searchCatalogTag(tag)}
+                      title={t(`Cari game dengan tag "${tag}"`, `Browse games tagged "${tag}"`)}
+                      className="inline-flex min-h-10 items-center rounded-full border border-garis/65 bg-panel px-3 py-1 text-[12px] font-semibold text-teks transition hover:border-lampu/60 hover:bg-panel2 hover:text-lampu md:min-h-8"
+                    >
+                      {tag}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
 
           <div
             className={`mt-5 space-y-2.5 ${
-              isTheaterLayout ? 'lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:mt-0' : ''
+              isTheaterLayout ? 'lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:mt-0' : ''
             }`}
           >
-            {game.playUrl ? (
-              inlinePlaying ? (
-                <button
-                  type="button"
-                  onClick={handleInlineFullscreen}
-                  className="btn-main flex h-14 w-full items-center justify-center gap-2.5 rounded-full text-[18px] font-bold"
-                >
-                  <Maximize className="h-5 w-5" />
-                  {t('Perbesar layar penuh', 'Expand fullscreen')}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handlePlay}
-                  className="btn-main flex h-14 w-full items-center justify-center gap-2.5 rounded-full text-[18px] font-bold"
-                >
-                  <Play className="h-5 w-5 fill-current" />
-                  {seconds >= 60 ? 'Lanjut main' : 'Main sekarang'}
-                </button>
-              )
-            ) : game.externalPlayUrl ? (
-              <a
-                href={game.externalPlayUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-main flex h-14 w-full items-center justify-center gap-2.5 rounded-full text-[18px] font-bold"
-              >
-                <ExternalLink className="h-5 w-5" />
-                {game.externalSiteLabel || 'Main di situs developer'}
-              </a>
-            ) : null}
+            {(game.playUrl || game.externalPlayUrl) && (
+              <div className="surface-card space-y-3 rounded-2xl p-3.5 sm:p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[12px] leading-snug font-semibold text-redup">
+                    {t('Main langsung di browser · Tanpa install', 'Play right in browser · No install')}
+                  </span>
+                  <div className="inline-flex shrink-0 items-center overflow-hidden rounded-lg bg-kayu/95 ring-1 ring-garis/60">
+                    <span className="steam-deal-badge px-2 py-1 text-[13px] font-extrabold tracking-tight tabular-nums">
+                      -100%
+                    </span>
+                    <span className="flex items-baseline gap-1.5 px-2.5 py-1">
+                      <span className="text-[12px] text-redup line-through tabular-nums">
+                        {referencePrice}
+                      </span>
+                      <span className="text-[14px] font-extrabold tracking-wide text-[#beee11]">
+                        {t('GRATIS', 'FREE')}
+                      </span>
+                    </span>
+                  </div>
+                </div>
+
+                {game.playUrl ? (
+                  inlinePlaying ? (
+                    <button
+                      type="button"
+                      onClick={handleInlineFullscreen}
+                      className="btn-main flex h-14 w-full items-center justify-center gap-2.5 rounded-full text-[18px] font-bold"
+                    >
+                      <Maximize className="h-5 w-5" />
+                      {t('Perbesar layar penuh', 'Expand fullscreen')}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handlePlay}
+                      className="btn-main flex h-14 w-full items-center justify-center gap-2.5 rounded-full text-[18px] font-bold"
+                    >
+                      <Play className="h-5 w-5 fill-current" />
+                      {seconds >= 60 ? t('Lanjut main', 'Continue playing') : t('Main sekarang', 'Play now')}
+                    </button>
+                  )
+                ) : game.externalPlayUrl ? (
+                  <a
+                    href={game.externalPlayUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-main flex h-14 w-full items-center justify-center gap-2.5 rounded-full text-[18px] font-bold"
+                  >
+                    <ExternalLink className="h-5 w-5" />
+                    {game.externalSiteLabel || t('Main di situs developer', 'Play on developer site')}
+                  </a>
+                ) : null}
+              </div>
+            )}
             {game.playUrl && game.externalPlayUrl && (
               <a
                 href={game.externalPlayUrl}
@@ -1120,27 +1357,56 @@ export const GameDetailView: React.FC = () => {
                 className="btn-2 flex h-11 w-full items-center justify-center gap-2 rounded-full text-[14px] font-semibold"
               >
                 <ExternalLink className="h-4 w-4" />
-                {game.externalSiteLabel || 'Kunjungi situs developer'}
+                {game.externalSiteLabel || t('Kunjungi situs developer', 'Visit developer site')}
               </a>
             )}
             {isMobileDevice && !onPhone && (
-              <p className="text-center text-[14px] text-redup">Game ini lebih enak dimainkan di PC.</p>
+              <p className="text-center text-[14px] text-redup">
+                {t('Game ini lebih enak dimainkan di PC.', 'This game is best experienced on PC.')}
+              </p>
             )}
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={() => toggleWishlist(game.id)}
                 aria-pressed={wishlisted}
-                className="btn-2 inline-flex h-12 items-center justify-center gap-2 rounded-full text-[15px] font-semibold"
+                className="btn-2 inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-semibold"
               >
-                <Heart className={`h-[18px] w-[18px] ${wishlisted ? 'fill-cabe text-cabe' : ''}`} />
-                {wishlisted ? 'Di wishlist' : 'Wishlist'}
+                <Heart className={`h-[18px] w-[18px] shrink-0 ${wishlisted ? 'fill-cabe text-cabe' : ''}`} />
+                <span className="truncate">{wishlisted ? t('Di wishlist', 'Saved') : t('Wishlist', 'Wishlist')}</span>
               </button>
               <button
-                onClick={handleShare}
-                className="btn-2 inline-flex h-12 items-center justify-center gap-2 rounded-full text-[15px] font-semibold"
+                type="button"
+                onClick={() => togglePinnedGame(game.id)}
+                aria-pressed={isPinned}
+                aria-label={
+                  isPinned
+                    ? t('Lepas dari Favorit Pustaka', 'Unpin from Library Favorites')
+                    : t('Sematkan ke Favorit Pustaka', 'Pin to Library Favorites')
+                }
+                title={
+                  isPinned
+                    ? t('Lepas dari Favorit Pustaka', 'Unpin from Library Favorites')
+                    : t('Sematkan ke Favorit Pustaka', 'Pin to Library Favorites')
+                }
+                className={`inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold transition ${
+                  isPinned
+                    ? 'border border-lampu/55 bg-lampu/15 text-lampu hover:bg-lampu/25'
+                    : 'btn-2'
+                }`}
               >
-                <Share2 className="h-[18px] w-[18px]" />
-                {seconds >= 60 ? t('Tantang teman', 'Dare a friend') : t('Bagikan', 'Share')}
+                <Pin className={`h-[17px] w-[17px] shrink-0 ${isPinned ? 'fill-lampu text-lampu' : ''}`} />
+                <span>{isPinned ? t('Favorit', 'Pinned') : t('Semat', 'Pin')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleShare}
+                className="btn-2 inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-semibold"
+              >
+                <Share2 className="h-[18px] w-[18px] shrink-0" />
+                <span className="truncate">
+                  {seconds >= 60 ? t('Tantang', 'Dare') : t('Bagikan', 'Share')}
+                </span>
               </button>
             </div>
             <div className="grid grid-cols-2 gap-2.5">
@@ -1155,7 +1421,10 @@ export const GameDetailView: React.FC = () => {
                 }`}
               >
                 <ThumbsUp className="h-4 w-4 shrink-0" />
-                <span>Suka{reactions.likes > 0 ? ` · ${reactions.likes}` : ''}</span>
+                <span>
+                  {t('Suka', 'Like')}
+                  {reactions.likes > 0 ? ` · ${reactions.likes}` : ''}
+                </span>
               </button>
               <button
                 type="button"
@@ -1168,7 +1437,10 @@ export const GameDetailView: React.FC = () => {
                 }`}
               >
                 <Ghost className="h-4 w-4 shrink-0" />
-                <span>Seram!{reactions.scares > 0 ? ` · ${reactions.scares}` : ''}</span>
+                <span>
+                  {t('Seram!', 'Scary!')}
+                  {reactions.scares > 0 ? ` · ${reactions.scares}` : ''}
+                </span>
               </button>
             </div>
             <button
@@ -1178,7 +1450,9 @@ export const GameDetailView: React.FC = () => {
               className="btn-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full text-[14px] font-semibold disabled:opacity-60"
             >
               <ImageIcon className="h-4 w-4 text-lampu" />
-              {cardBusy ? 'Membuat Kartu Nyali…' : 'Bagikan Kartu Nyali (PNG)'}
+              {cardBusy
+                ? t('Membuat Kartu Nyali…', 'Creating Bravery Card…')
+                : t('Bagikan Kartu Nyali (PNG)', 'Share Bravery Card (PNG)')}
             </button>
             {game.supportUrl && (
               <a
@@ -1188,7 +1462,7 @@ export const GameDetailView: React.FC = () => {
                 className="btn-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-lampu"
               >
                 <Coffee className="h-4 w-4" />
-                {game.supportLabel || `Dukung ${game.developer}`}
+                {game.supportLabel || t(`Dukung ${game.developer}`, `Support ${game.developer}`)}
               </a>
             )}
           </div>
@@ -1215,7 +1489,7 @@ export const GameDetailView: React.FC = () => {
 
           {game.rulesOrFeatures.length > 0 && (
             <section>
-              <h2 className={H2}>Yang perlu diingat</h2>
+              <h2 className={H2}>{t('Yang perlu diingat', 'Things to remember')}</h2>
               <ol className="mt-4 space-y-3 text-[16px] leading-relaxed text-teks">
                 {game.rulesOrFeatures.map((rule, i) => (
                   <li key={rule} className="flex gap-3">
@@ -1231,7 +1505,7 @@ export const GameDetailView: React.FC = () => {
 
           {game.keymaps.length > 0 && (
             <section>
-              <h2 className={H2}>Cara main</h2>
+              <h2 className={H2}>{t('Cara main', 'How to play')}</h2>
               <p className="mt-2 text-[15px] text-redup">{game.deviceNote}</p>
               <ControlsList game={game} className="mt-4 sm:grid-cols-2" />
             </section>
@@ -1243,16 +1517,16 @@ export const GameDetailView: React.FC = () => {
             onChange={(update) => setComments((prev) => update(prev ?? []))}
             onRetry={() => setCommentsTry((n) => n + 1)}
             playtimeMinutes={Math.round(seconds / 60)}
-            onPosted={() => showToast('Komentar terkirim, terima kasih!')}
+            onPosted={() => showToast(t('Komentar terkirim, terima kasih!', 'Review posted, thank you!'))}
           />
         </div>
 
         <aside className="space-y-5 self-start lg:sticky lg:top-6">
           <section className="rounded-2xl bg-panel p-5">
             <div className="flex items-baseline justify-between gap-2">
-              <h2 className="text-[17px] font-bold text-krem">Pencapaian</h2>
-              <span className="text-[14px] text-redup">
-                {ach.unlocked} dari {ach.total}
+              <h2 className="text-[17px] font-bold text-krem">{t('Pencapaian', 'Achievements')}</h2>
+              <span className="text-[14px] text-redup tabular-nums">
+                {t(`${ach.unlocked} dari ${ach.total}`, `${ach.unlocked} of ${ach.total}`)}
               </span>
             </div>
             <div className="mt-3 mb-5 h-2 rounded-full bg-garis">
@@ -1320,37 +1594,37 @@ export const GameDetailView: React.FC = () => {
 
           <details className="group rounded-2xl bg-panel p-5">
             <summary className="flex list-none items-center justify-between text-[17px] font-bold text-krem [&::-webkit-details-marker]:hidden">
-              Info lain
+              {t('Info lain', 'More info')}
               <ChevronDown className="h-5 w-5 text-redup transition group-open:rotate-180" />
             </summary>
             <dl className="mt-4 space-y-3.5 text-[15px] leading-relaxed text-teks [&_dt]:text-[14px] [&_dt]:text-redup">
               {game.contentWarning && (
                 <div>
-                  <dt>Peringatan isi</dt>
+                  <dt>{t('Peringatan isi', 'Content warning')}</dt>
                   <dd>{game.contentWarning}</dd>
                 </div>
               )}
               <div>
-                <dt>Suara</dt>
+                <dt>{t('Suara', 'Audio')}</dt>
                 <dd>{game.specs.audio}</dd>
               </div>
               <div>
-                <dt>Bahasa</dt>
+                <dt>{t('Bahasa', 'Languages')}</dt>
                 <dd>{game.languages.filter((l) => l.ui || l.audio || l.sub).map((l) => l.name).join(', ')}</dd>
               </div>
               <div>
-                <dt>Kesulitan</dt>
+                <dt>{t('Kesulitan', 'Difficulty')}</dt>
                 <dd>
                   {game.difficultyLabel}
                   {game.endingsLabel ? `, ${game.endingsLabel}` : ''}
                 </dd>
               </div>
               <div>
-                <dt>Perangkat</dt>
+                <dt>{t('Perangkat', 'System')}</dt>
                 <dd>{game.specs.minSystem ?? game.specs.platforms.join(', ')}</dd>
               </div>
               <div>
-                <dt>Pembuat</dt>
+                <dt>{t('Pembuat', 'Developer')}</dt>
                 <dd>
                   <button
                     type="button"
@@ -1365,7 +1639,10 @@ export const GameDetailView: React.FC = () => {
               {game.changelog[0] && (
                 <div>
                   <dt>
-                    Pembaruan {game.changelog[0].version}, {game.changelog[0].date}
+                    {t(
+                      `Pembaruan ${game.changelog[0].version}, ${game.changelog[0].date}`,
+                      `Update ${game.changelog[0].version}, ${game.changelog[0].date}`
+                    )}
                   </dt>
                   <dd>
                     <ul className="list-disc space-y-1 pl-5">
@@ -1466,8 +1743,9 @@ export const GameDetailView: React.FC = () => {
           className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-3 bg-black/92 p-4"
         >
           <button
+            type="button"
             onClick={() => setZoomed(false)}
-            aria-label="Tutup gambar"
+            aria-label={t('Tutup gambar', 'Close image')}
             className="btn-2 absolute top-4 right-4 flex h-11 w-11 items-center justify-center rounded-full"
           >
             <X className="h-5 w-5" />
@@ -1480,7 +1758,7 @@ export const GameDetailView: React.FC = () => {
                   e.stopPropagation();
                   move(-1);
                 }}
-                aria-label="Gambar sebelumnya"
+                aria-label={t('Gambar sebelumnya', 'Previous image')}
                 className="btn-2 absolute top-1/2 left-3 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full"
               >
                 <ChevronLeft className="h-5 w-5" />
@@ -1491,7 +1769,7 @@ export const GameDetailView: React.FC = () => {
                   e.stopPropagation();
                   move(1);
                 }}
-                aria-label="Gambar berikutnya"
+                aria-label={t('Gambar berikutnya', 'Next image')}
                 className="btn-2 absolute top-1/2 right-3 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full"
               >
                 <ChevronRight className="h-5 w-5" />

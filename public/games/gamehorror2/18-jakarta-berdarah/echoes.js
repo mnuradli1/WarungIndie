@@ -22,6 +22,7 @@ function resetFrequency(cp) {
   g.echoSource=null;
   g.echoReady=0;
   g.field.reversals=f?.reversals||0;
+  g.field.cuts=f?.cuts||0;
   g.echoTaught=!!g.field.reversals;
   g.mimicAt = 0;
   g.interference = null;
@@ -211,6 +212,12 @@ function echoTarget() {
 function echoBusy(e){
   return !!(g.broadcasts.length || (talking && talking.actor!==e) || (g.radio && !e.call));
 }
+function throatCatch(e, previous) {
+  if (previous > .85 && cutWindow(e)) foley("catch",.62,terrorPan(e)*.85,1);
+}
+function cutWindow(e) {
+  return !!e && !g.echoSource && e.call > 0 && e.call <= .85 && g.voiceActor === e;
+}
 function reverseCall(){
   if(state!=="play") return;
   if(g.echoSource || g.echoReady>g.time) return note("Echo recharging",1);
@@ -219,6 +226,7 @@ function reverseCall(){
   if(echoBusy(e)) return note("Radio in use",1.2);
   const d=delta(e.x,e.z);
   play("radiofx",.46,.73);
+  const cut = cutWindow(e);
   if(!e.call) borrowedCall(e,d,true);
   // Catch an existing call even just before its scream. Tail noise keeps
   // the diversion alive after the line ends without replaying the voice.
@@ -226,12 +234,21 @@ function reverseCall(){
   e.echoEnd=g.time+e.call;
   g.echoSource=e;
   g.field.reversals++;
-  g.echoReady=g.time+(slipCount()>=5 ? 18 : 22);
+  g.echoReady=g.time+(slipCount()>=5 ? 18 : 22) * (cut ? .5 : 1);
+  if (cut) {
+    g.field.cuts = (g.field.cuts || 0) + 1;
+    pulsePad(.24, .52, 110);
+    foley("relay", .52, 0, 1.34);
+  }
   g.mimicAt=g.time+14;
   e.trick=19;
   e.traceX=g.x; e.traceZ=g.z;
   e.trail=3;
-  note(claimShortcut() ? "Signal copied · pickup now takes 7 s" : "Echo reversed · move away quietly",2.1);
+  note(claimShortcut() ? "Signal copied · pickup now takes 7 s" : cut ? "Clean cut · half recharge" : "Echo reversed · move away quietly",2.1);
+}
+function echoHint(cut) {
+  const action = controller.used ? "LT + →" : mobile ? (cut ? "Tap Cut!" : "Tap Echo") : "Y";
+  return action + (cut ? " · half recharge" : " · lure them to the voice");
 }
 function echoHud(){
   const btn=$("echo"), e=g.echoSource || echoTarget();
@@ -239,11 +256,16 @@ function echoHud(){
   if(!e)return;
   const active=g.echoSource===e, wait=Math.ceil(g.echoReady-g.time);
   const busy=!active && echoBusy(e);
-  if(!g.echoTaught && !busy && !active && !g.message && state==="play"){
-    g.echoTaught=true;
-    note((controller.used?"LT + →":mobile?"Tap Echo":"Y · Echo")+" to lure the pack to its voice",3.1);
+  const windowOpen = !busy && wait <= 0 && cutWindow(e);
+  if (!busy && !active && wait <= 0 && state === "play" &&
+      ((!g.echoTaught && !g.message) || (windowOpen && g.message && $("notice").textContent === g.echoLesson))) {
+    g.echoTaught = true;
+    g.echoLesson = windowOpen ? null : echoHint(false);
+    note(echoHint(windowOpen), windowOpen ? e.call : 2.35);
   }
-  const label=active?"Live "+Math.ceil(e.call)+"s":wait>0?"Echo "+wait:busy?"Busy":
+  if (windowOpen) btn.style.setProperty("--cut", Math.ceil(e.call * 24) / 21);
+  btn.classList.toggle("cut", windowOpen);
+  const label=windowOpen ? (controller.used?"LT+→ ":mobile?"":"Y · ")+"Cut!" : active?"Live "+Math.ceil(e.call)+"s":wait>0?"Echo "+wait:busy?"Busy":
     (controller.used?"LT+→ ":mobile?"":"Y · ")+"Echo";
   setText("echo",label);
   btn.classList.toggle("live",active);
@@ -283,6 +305,26 @@ function stopBorrowed(e) {
   }
   e.call = 0;
 }
+function voiceCaption(e, d) {
+  const angle = g.yaw - Math.atan2(g.x - e.x, g.z - e.z);
+  const side = Math.sin(angle);
+  const bearing = Math.abs(side) > .43 ? (side < 0 ? "◀" : "▶") :
+    Math.cos(angle) > 0 ? "AHEAD" : "BEHIND";
+  return bearing + (d > 9 ? "  DISTANT" : "  NEARBY") + "  ·  " + e.callWords;
+}
+// Keep captions attached to the actor, even when speech is turned off.
+function followVoice() {
+  const e = g.voiceActor;
+  if (!e) return;
+  if (!e.call || e.dead || !g.radio || !e.callWords) {
+    g.voiceActor = null;
+    return;
+  }
+  if (g.voiceCheck > g.time) return;
+  g.voiceCheck = g.time + .11;
+  if ($("radio").textContent.endsWith(e.callWords))
+    setText("radio", voiceCaption(e, delta(e.x, e.z)));
+}
 function borrowedCall(e, d, forced=false) {
   const f = g.field;
   // Match the available voices to story progress and people the player saved.
@@ -294,15 +336,17 @@ function borrowedCall(e, d, forced=false) {
     pool.push(["radio-04", "Seven vials? Sari, you only have six patients. Who else got bitten?"]);
   for (const n of neighbors)
     if (f.saved[n.id]) pool.push(["wound" + n.id, "Please. I can't run anymore."]);
-  const [id, words] = forced ? pool[1] : e.repeating ? pool[2] : pool[f.intercept % pool.length];
+  const [id, words] = forced ? pool[1] : e.repeating && pool[2] ? pool[2] : pool[f.intercept % pool.length];
   f.intercept++;
   e.repeating = false;
   e.call = Math.max(2.75, (soundBank[id]?.[1] || 2) + 0.55);
   e.trick = 18;
   g.mimicAt = g.time + 11;
   e.spitting = 0.7;
-  const line = (terrorPan(e) < 0 ? "◀  " : "▶  ") + (d > 9 ? "DISTANT" : "NEARBY") + "  ·  " + words;
-  e.callWords=words;
+  e.callWords = words;
+  g.voiceActor = e;
+  g.voiceCheck = 0;
+  const line = voiceCaption(e, d);
   setText("radio", line);
   g.radio = e.call;
   speak(id, line, null, null, 0, e);
@@ -310,6 +354,7 @@ function borrowedCall(e, d, forced=false) {
 }
 function frequencyTick() {
   echoTick();
+  followVoice();
   if (g.interference && (g.interference.dead || g.hiding || delta(120, 0) >= 14)) {
     stopBorrowed(g.interference);
     g.interference = null;

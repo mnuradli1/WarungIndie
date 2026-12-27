@@ -1,15 +1,33 @@
 {
   "name": "WarungIndie — Game Horor Indie Indonesia",
   "short_name": "WarungIndie",
-  "description": "Mainkan puluhan game horor indie Indonesia langsung di browser, gratis dan tanpa install.",
+  "description": "Mainkan 40+ game horor indie Indonesia gratis langsung di browser HP, Tablet & PC tanpa install.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
   "orientation": "any",
   "background_color": "#0a0e0c",
   "theme_color": "#0a0e0c",
   "lang": "id",
   "categories": ["games", "entertainment"],
+  "shortcuts": [
+    {
+      "name": "Katalog Game Horor",
+      "short_name": "Katalog",
+      "url": "/#katalog"
+    },
+    {
+      "name": "Pustaka & Pencapaian",
+      "short_name": "Pustaka",
+      "url": "/#library"
+    },
+    {
+      "name": "Koleksi Horor 3D",
+      "short_name": "Horor 3D",
+      "url": "/koleksi/horor-3d/"
+    }
+  ],
   "icons": [
     {
       "src": "/apple-touch-icon.png",
@@ -21,7 +39,7 @@
       "src": "/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }

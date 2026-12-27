@@ -69,6 +69,7 @@ function applySettings() {
   );
   document.body.classList.toggle("always17",!!config.guided);
   desk17.audio(muted);
+  refreshKeys17();
   document.body.classList.toggle("steady", reduce);
   window.kalangLite = config.lite;
   renderer.shadowMap.enabled = !config.lite;
@@ -175,8 +176,15 @@ function preferences(inGame) {
         applySettings();
         preferences(inGame);
         $("card").scrollTop = scroll;
+        if (!mobile) $("card").querySelectorAll("button.line")[i]?.focus({preventScroll:true});
       }),
   );
+}
+function junction17() {
+  // Enemies navigate roads, but the visitor also collides with tanks,
+  // lockers and street furniture. Filter with both sets of rules.
+  return closest(nodes.filter(n=>Math.abs(n.z)>16 && !blocked(n.x,n.z,.48) &&
+    visitorCanWalk(n.x,n.z,.48) && !penAt(n.x,n.z))) || {x:-5,z:62};
 }
 function saveShift(force = false) {
   if (!playingShift || !run || practiceShift) return;
@@ -214,9 +222,7 @@ function saveShift(force = false) {
   if (!force && signature === token) return;
   signature = token;
   // Save durable objectives, never an enemy position or an interrupted chase.
-  const safe = closest(
-    nodes.filter((n) => !blocked(n.x, n.z) && Math.abs(n.z) > 16),
-  );
+  const safe = junction17();
   checkpoint = {
     slot: currentSlot,
     date: Date.now(),
@@ -226,6 +232,7 @@ function saveShift(force = false) {
     evidence,
     hasPass,
     road: [safe.x, safe.z],
+    recovering: !!death,
     order: [...spawnOrder],
     pens: [...pens.values()].filter((b) => b.done).map((b) => b.id),
     relays: relays.map((r) => r.done),
@@ -407,10 +414,10 @@ function slotMenu() {
       slotCache
         .map((entry, i) => {
           let info = entry
-            ? (entry.notes.route?.mode || "shift")
+            ? (entry.notes.route?.mode==="campaign" && chapters[entry.notes.route.chapter] ? chapterLabel(entry.notes.route.chapter) + " · " + chapters[entry.notes.route.chapter][1] : (entry.notes.route?.mode || "shift")
                 .toString()
                 .replace(/[^A-Za-z]/g, "")
-                .toUpperCase() +
+                .toUpperCase()) +
               " · " +
               duties17[shiftLevel17(entry.notes.route?.mode,entry.notes.difficulty)].name + " / " + entry.pens.length +
               " enclosures · " +

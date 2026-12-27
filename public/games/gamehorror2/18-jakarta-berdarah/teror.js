@@ -381,7 +381,9 @@ function terrorAI(e, d, dt, pull=false) {
     borrowedCall(e, d);
   }
   if (e.call) {
+    const previous = e.call;
     e.call = Math.max(0, e.call - dt);
+    throatCatch(e, previous);
     if (!e.call) {
       if (!g.quiet) g.noise = Math.min(100, g.noise + 24);
       stalkerSound(e, "scream", 0.62, 0.85, 0.78);

@@ -1436,6 +1436,7 @@
   function heatPot(dt) {
     var pot = state.pot;
     if (!pot) return;
+    if(pot.retreat>0)pot.retreat=Math.max(0,pot.retreat-dt);
     if (!state.kettle) return;
     pot.clock += dt;
     pot.value = 100 - Math.abs((pot.clock*pot.speed)%200 - 100);
@@ -1448,7 +1449,11 @@
       pour.textContent=(state.plus&&!pot.steeped?'Seduh ↑':state.plus?'Angkat ↓':'Angkat')+(ready?'!':'');
     }
     if (!pot.watched && pot.stalker) {
+      var previousReach=state.fence;
       state.fence += dt;
+      if(previousReach<=.45 && state.fence>.45){
+        window.WarungAudio?.playVocal?.('whisper_close',.82,.1,.35,.46);
+      }
       if (state.fence >= 3.4) {
         state.stolen++;
         if (state.saltLeft > 0) {
@@ -1465,6 +1470,9 @@
     }
     var near = state.fence > .45 && !pot.watched;
     fence.classList.toggle('reaching',near);
+    if(pot.watched && !fence.disabled){
+      fence.disabled=true;fence.textContent='Pagar sepi';
+    }
     var sweet=ready && middleOfBand(pot);
     var line = near ? 'Ada jari di pagar. Sorot sekarang!' :
       sweet && (!state.plus || pot.steeped) && !state.current.precise?'Pas di tengah! Angkat buat tambah sabar.' : state.plus ?
@@ -1510,15 +1518,21 @@
     heat.style.left='0';
     pour.textContent=state.kettle?'Angkat':'Isi ceret';
     fence.classList.remove('reaching');
+    fence.disabled=state.pot.watched;
+    fence.textContent=state.pot.watched?'Pagar sepi':'Sorot pagar';
     stoveHint.textContent='Air habis. Isi ceret dulu • sabar −6%';
     heatPot(0);
   }
   fence.onclick=function(){
-    if(!state.pot || state.phase!=='playing')return;
+    if(!state.pot || state.phase!=='playing' || state.pot.watched)return;
     state.flashBoost=.32;
     if(state.fence>.45 && !state.pot.watched){
       state.current.watched=state.pot.watched=true;
+      state.pot.reach=state.fence;
+      state.pot.retreat=lowMotion.matches||window.NightOptions?.still?0:.32;
       state.fence=0;
+      window.WarungAudio?.playBulbFlicker?.(false);
+      heatPot(0);
       showToast('tangannya lepas. di pagar tertinggal gelang pasien.', 'safe', 2200);
     }else {
       state.patience=Math.max(0,state.patience-.05);
@@ -2764,10 +2778,12 @@
       }
       g.restore();
     }
-    if (state.pot && state.fence>.45 && !state.pot.watched) {
+    if (state.pot && (state.pot.retreat>0 || state.fence>.45 && !state.pot.watched)) {
       g.save();
       g.translate(181,129);
-      var reach=state.fence*8;
+      var withdrawal=state.pot.retreat>0?1-state.pot.retreat/.32:0;
+      var reach=withdrawal?(state.pot.reach*8)*(1-withdrawal)-withdrawal*12:state.fence*8;
+      g.globalAlpha*=1-withdrawal;
       for(var finger=0;finger<4;finger++){
         var fx=finger*4, fy=reach+Math.sin(finger)*4;
         var bend=lowMotion.matches?2:2+Math.sin(state.fence*5-finger)*2;
@@ -3008,6 +3024,14 @@
     g.restore();
   }
 
+  // At a third of their patience the customer checks their watch. Keep
+  // the same gesture on borrowed faces so it never gives away a mimic.
+  function checkWatch(){
+    if(state.flow!=='waiting' || lowMotion.matches || window.NightOptions?.still)return 0;
+    var progress=clamp((.48-state.patience)/.31,0,1);
+    return Math.sin(progress*Math.PI)**2;
+  }
+
   function drawCustomerAtCounter(g, t, cust, light, camPan) {
     var cx = W * 0.52 - camPan * 0.55;
     var quiet=lowMotion.matches||window.NightOptions?.still;
@@ -3097,7 +3121,10 @@
     } else {
       // Per-pixel anatomical chiaroscuro human / disguised guest portrait!
       var hSp = bakeHumanPortrait(cust, false);
+      var glance=checkWatch();
+      g.save();g.translate(-glance*3,glance*5);g.rotate(-glance*.09);
       drawLivingGuest(g,hSp,-46,-108,t);
+      g.restore();
 
       // Subtle uncanny 6 FPS ghost overlay bleeding through disguise!
       if (cust.isGhost && HA && HA.bakePortrait) {
@@ -3284,10 +3311,23 @@
       var slide=state.flow==='serving'?clamp(1-state.flowTimer/1.6,0,1):0;
       for(var hand=-1;hand<=1;hand+=2) {
         g.save();
-        g.translate(W*.52-camPan*.55+hand*(26-slide*13),topY+1+reach*.38+slide*4);
-        g.scale(hand,1);
-        g.rotate(hand*.03+Math.sin(t*.72)*.06);
-        g.fillStyle='rgba(8,6,4,.6)';g.beginPath();g.ellipse(1,7,12,4+reach*.3,0,0,6.29);g.fill();
+        var check=hand<0?checkWatch():0;
+        var palmX=W*.52-camPan*.55+hand*(26-slide*13);
+        var palmY=topY+1+reach*.38+slide*4;
+        g.translate(palmX,palmY);g.scale(hand,1);
+        g.fillStyle='rgba(8,6,4,'+(.6-check*.45)+')';
+        g.beginPath();g.ellipse(1-check*9,7,12+check*4,4+reach*.3,0,0,6.29);g.fill();
+        if(check>.01){
+          g.beginPath();g.moveTo(-4,-25);g.lineTo(7,-1);
+          g.lineTo(2-check*15,-4-check*18);g.lineJoin='round';g.lineCap='round';
+          g.strokeStyle='#15120d';g.lineWidth=17;g.stroke();
+          var weave=g.createLinearGradient(0,-26,5,0);
+          weave.addColorStop(0,guest.coat||'#483733');weave.addColorStop(.7,'#352a20');weave.addColorStop(1,'#15100f');
+          g.strokeStyle=weave;g.lineWidth=14;g.stroke();
+          g.strokeStyle='#be9d756b';g.lineWidth=1;g.stroke();
+          g.translate(-check*23,-check*26);
+        }
+        g.rotate(hand*.03+(lowMotion.matches||window.NightOptions?.still?0:Math.sin(t*.72)*.06)+check*1.97);
         var flesh=g.createLinearGradient(-9,0,11,0);
         flesh.addColorStop(0,uncanny?'#aaa898':'#bc8e6a');
         flesh.addColorStop(.55,uncanny?'#686657':'#815036');
@@ -3295,15 +3335,22 @@
         var cuff=g.createLinearGradient(-8,0,11,0);
         cuff.addColorStop(0,'#181517');cuff.addColorStop(.45,guest.isGhost?'#383134':guest.coat);
         cuff.addColorStop(1,'#111116');g.fillStyle=cuff;
-        g.beginPath();g.moveTo(-9,-26);g.quadraticCurveTo(4,-28,9,-16);g.lineTo(11,-5);g.lineTo(-5,-4);g.fill();
+        g.beginPath();g.moveTo(-8,-24+check*12);g.quadraticCurveTo(4,-26+check*11,9,-14);g.lineTo(11,-5);g.lineTo(-5,-4);g.fill();
         g.fillStyle='#16110e';g.fillRect(-6,-9,17,4);
+        if(hand<0){
+          g.fillStyle='#766656';g.beginPath();g.arc(1,-7,5,0,6.29);g.fill();
+          g.fillStyle='#191d19';g.beginPath();g.arc(1,-7,4,0,6.29);g.fill();
+          g.strokeStyle='#f4ddb0';g.lineWidth=.92;g.beginPath();
+          g.moveTo(1,-10);g.lineTo(1,-7);g.lineTo(-1,-6);g.stroke();
+          g.fillStyle='#fff8d8';g.fillRect(3,-9,1.2,1);
+        }
         g.fillStyle=flesh;g.beginPath();g.ellipse(1,0,8,6,-.2,0,6.29);g.fill();
         g.lineCap='round';
         for(var f=0;f<5;f++) {
           var pair=t%2.6;
           var tap=!lowMotion.matches && hand===guest.tapSide && pair<.68 ? Math.abs(Math.sin(pair*9.24))*(f===1?6:2) : 0;
           var x=f*3.7-7;
-          var len=[4,9,11,9,6][f]+reach-tap;
+          var len=[4,9,11,9,6][f]+reach-tap-check*(f===1?1:4);
           g.beginPath();g.moveTo(x*.8,0);g.lineTo(x*1.06,len*.48);g.lineTo(x-1,len);
           g.lineWidth=3.9;g.strokeStyle='#2b1a14';g.stroke();
           g.lineWidth=3;g.strokeStyle=flesh;g.stroke();
@@ -3683,6 +3730,47 @@
     }
   }
 
+  // Wet coffee rings keep the outline of the previous cup. In the salt
+  // window a crust of coarse grains crawls over the enamel and tarnishes.
+  function drawSaucer(g,t){
+    var salted=state.saltRevealTimer>0;
+    var wet=clamp((state.moneyStareTime||0)/2.6,0,1);
+    g.save();
+    g.lineWidth=2.5;g.strokeStyle='#201208b3';
+    g.beginPath();g.ellipse(-69,9,32,14,-.12,1.3,5.7);g.stroke();
+    g.strokeStyle='#ba82505e';g.lineWidth=.9;
+    g.beginPath();g.ellipse(-68,11,32,14,-.12,2,4.5);g.stroke();
+    var metal=g.createLinearGradient(0,-22,0,31);
+    metal.addColorStop(0,'#aac1ae');metal.addColorStop(.13,'#3a5952');
+    metal.addColorStop(.37,'#131e1a');metal.addColorStop(.8,'#344539');metal.addColorStop(1,'#839886');
+    g.fillStyle=metal;g.beginPath();g.ellipse(0,1,68,25,0,0,6.29);g.fill();
+    g.strokeStyle='#c9d0ba';g.lineWidth=1.1;
+    g.beginPath();g.ellipse(0,2,65,24,0,.45,2.42);g.stroke();
+    for(var i=0;i<22;i++){
+      var angle=i*.286;
+      var x=Math.cos(angle)*64,y=1+Math.sin(angle)*23;
+      g.fillStyle=i%4?'#212d26':'#9d663a';
+      g.fillRect(x-2,y,3+i%3,1.8);
+    }
+    if(salted){
+      var still=lowMotion.matches||window.NightOptions?.still;
+      var progress=still?1:clamp((3.2-state.saltRevealTimer)/.58,0,1);
+      for(var j=0;j<44;j++){
+        var a=j*1.67,r=1+(j%7)*.037;
+        var sx=Math.cos(a)*65*r,sy=3+Math.sin(a)*25*r;
+        sy-=Math.abs(Math.cos(j*9))*24*(1-progress);
+        g.fillStyle='#17130d';g.fillRect(sx+1,sy+1,3,2);
+        g.fillStyle=j%3?'#b9b5a0':'#f8f5d9';g.fillRect(sx,sy,1.7+j%2,1.8);
+      }
+    }else if(wet>0){
+      g.strokeStyle='#2d0b06';g.lineWidth=2;
+      for(var k=-1;k<=1;k+=2){
+        g.beginPath();g.ellipse(0,2,62,21,0,1.57+k*1.4,1.57+k*(1.4-1.3*wet),k>0);g.stroke();
+      }
+    }
+    g.restore();
+  }
+
   function drawZoomedPayment(g, cx, cy, mType, t) {
     g.save();
     g.translate(cx, cy);
@@ -3698,6 +3786,7 @@
     g.ellipse(0, 3, 64, 23, 0, 0, Math.PI * 2);
     g.stroke();
 
+    drawSaucer(g,t);
     // Soft elliptical drop shadow under payment object
     g.fillStyle = 'rgba(0, 0, 0, 0.48)';
     g.beginPath();

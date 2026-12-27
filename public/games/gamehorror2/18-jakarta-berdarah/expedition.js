@@ -83,10 +83,21 @@ function resetField(cp) {
   g.beam = 0;
   if (dangerZone) dangerZone.visible = false;
 }
+// Keep one snapshot from just before the broadcast. It cannot contain itself.
+function captureBooth() {
+  if (g.runMode !== "story" || g.stage !== 8) return;
+  const {x,z} = points[8];
+  const field = JSON.parse(JSON.stringify(g.field));
+  field.respawn = {x,z};
+  field.track = null;
+  g.booth = {version:2, stage:8, mode:g.mode, time:g.time, kills:g.kills, med:g.med,
+    headshots:g.headshots, convoy:false, field};
+}
 function saveProgress(at = null) {
   if (g.runMode !== "story") return;
   if (at) g.field.respawn = { x: at.x, z: at.z };
   checkpoint = {
+    booth: g.booth,
     version: 2,
     convoy: g.convoy,
     stage: g.stage,
@@ -106,6 +117,7 @@ function sideGoal() {
   const f = g.field,
     i = f.track;
   if (escort) return escortGoal();
+  if(g.aidRoute && aidTarget())return g.aidRoute;
   if (trackedNeighbor()) return trackedNeighbor();
   if (i === null) return null;
   if (i === "bus") return busTarget();
@@ -126,6 +138,7 @@ function travelTarget() {
   return sideGoal() || main;
 }
 function sideTask(o) {
+  if(o && o===g.aidRoute)return g.y>1 ? "Get down to the street" : delta(o.x,o.z)>2.4 ? "Reach the green case" : "Take a medkit or heal here";
   if (o && o === g.busStop)
     return g.y >= 1.5 ? "Get down to the shop" : delta(o.x, o.z) < 2
       ? (mobile ? "Tap Read dispatch" : "G · Read dispatch") : "604 · Red printer by glass door";
@@ -154,6 +167,7 @@ function sideTask(o) {
   return n.task;
 }
 function selectRoute(i) {
+  g.aidRoute=null;
   if (g.hunt && g.hunt.local !== i) abandonHunt();
   if (escort && i !== "r" + escort.id) {
     const n = escort;
@@ -674,13 +688,13 @@ function areaPower(e, d, dir, clear, dt) {
       z = g.z - dangerZone.position.z;
     const across = Math.abs(x * Math.cos(e.yaw) - z * Math.sin(e.yaw));
     const along = x * Math.sin(e.yaw) + z * Math.cos(e.yaw);
-    if (clear && Math.abs(along) < 12 && (across < 1.45 || Math.abs(across - 5) < 1.45)) hurt(32, dir);
+    if (clear && Math.abs(along) < 12 && (across < 1.45 || Math.abs(across - 5) < 1.45)) hurt(32, dir, "tracks");
     blast(dangerZone.position.x, dangerZone.position.z, 0);
     e.charge = 0.61;
   } else {
     play("scream", 0.71, 0.79);
     if (clear && delta(dangerZone.position.x, dangerZone.position.z) < 12) {
-      hurt(19, dir);
+      hurt(19, dir, "pulse");
       g.stamina = 0;
       g.blackout = 3;
     }

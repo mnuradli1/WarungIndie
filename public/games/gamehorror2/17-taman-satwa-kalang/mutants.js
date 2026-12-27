@@ -1149,8 +1149,9 @@ function drawPens(t, menu) {
     penLamp.position.set(enclosure.x, 2.26, enclosure.z);
     penLamp.intensity = 11 + Math.sin(4 * t);
   }
+  const closed=campaignNight()===-2;
   for (let b of pens.values()) {
-    const near = distance(cam.position, b) < (lowPower ? 25 : 32);
+    const near = !closed && distance(cam.position, b) < (lowPower ? 25 : 32);
     if (!near || menu || (death && b === casualty)) {
       if (b.rig) b.rig.root.visible = false;
       continue;

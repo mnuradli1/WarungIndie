@@ -1105,6 +1105,7 @@
       predator.path = computePath(predator.x, predator.y, nx, ny);
       predator.searchTimer = 0;
       predator.inhale=0;
+      predator.scentLost=0;
 
       if (!isDecoy && (dist < (hardMode ? 215 : 165) || priority >= 3)) {
         predator.state = 'HUNT';
@@ -1323,6 +1324,75 @@
       notifyPredatorNoise(player.x,player.y,365,2,'Orang terakhir dalam barisan memanggilnya.','step');
     }
   }
+  var quietMuster=matchMedia('(prefers-reduced-motion: reduce)');
+  function signRegister(g,turn,settle,turned){
+    // Hold the register with one arm. The pencil goes across the blank
+    // line only while the player is succeeding at holding their breath.
+    var rise=Math.min(1,settle*1.8);
+    var pageX=-11+turn*6,pageY=42-21*turn+4*settle;
+    function sleeve(d,x,y,ex,ey){
+      g.beginPath();g.moveTo(d*19,3);g.lineTo(ex,ey);g.lineTo(x,y);
+      g.strokeStyle='#060d0f';g.lineWidth=13;g.stroke();
+      g.strokeStyle='#27362f';g.lineWidth=9;g.stroke();
+      g.strokeStyle='#424f42';g.lineWidth=3;g.stroke();
+      g.save();g.translate(ex,ey);g.rotate(Math.atan2(y-ey,x-ex));
+      var len=Math.hypot(x-ex,y-ey);
+      var fabric=g.createLinearGradient(0,-6,0,6);
+      fabric.addColorStop(0,'#141917');fabric.addColorStop(.25,'#727868');
+      fabric.addColorStop(.55,'#354133');fabric.addColorStop(1,'#0e1715');
+      g.fillStyle=fabric;g.beginPath();g.moveTo(0,-5);
+      g.quadraticCurveTo(len*.4,-7,len,-3);g.lineTo(len,3);
+      g.quadraticCurveTo(-9,9,0,-5);g.fill();
+      for(var j=0;j<4;j++){
+        g.strokeStyle=j%2?'#16221d':'#697366';g.lineWidth=.7;
+        g.beginPath();g.moveTo(j*2,-5);g.lineTo(j*1.6+3,3);g.stroke();
+      }
+      g.fillStyle='#16231c';g.fillRect(len-8,-5,5,9);
+      g.fillStyle='#b6a577';g.fillRect(len-7,-3,1.7,1.7);g.restore();
+      g.fillStyle='#887d67';g.beginPath();g.ellipse(x,y,5,6,-d*.7,0,6.29);g.fill();
+    }
+    g.save();g.lineJoin='round';g.lineCap='round';
+    sleeve(-1,pageX-13,pageY+7,-30-turn*6,25+6*settle);
+    g.save();g.translate(pageX,pageY);g.rotate(-.11);
+    g.fillStyle='#281b13';g.fillRect(-15,-14,30,34);
+    g.fillStyle='#9b8c6e';g.fillRect(-13,-13,26,30);
+    g.fillStyle='#4d5a52';g.fillRect(-6,-15,12,4);
+    g.fillStyle='#625443';
+    for(var row=0;row<7;row++){
+      g.fillRect(-10,row*3.5-9,20,.6);
+      if(row!==4)g.fillRect(-8,row*3.5-8,7+row%3*2,1);
+    }
+    if(turned){g.fillStyle='#782c22';g.fillRect(-10,5,20*settle,1.6);}
+    for(var j=0;j<4;j++){
+      g.fillStyle='#34251b';g.fillRect(-16,j*3+2,8-j,3);
+      g.fillStyle='#958972';g.fillRect(-16,j*3+2,7-j,1.8);
+    }
+    g.restore();
+    var x=31-turn*8+rise*(pageX-25+settle*20);
+    var y=54-turn*72+rise*40;
+    var point=0;
+    if(!turned&&settle>.2){
+      // The map remains north-up. Follow the pencil, not the actor's gaze.
+      var target=nearestKey()||EXIT_GATE;
+      var bearing=Math.atan2(target.y-player.y,target.x-player.x);
+      var extend=Math.min(1,(settle-.2)*1.7);
+      x=31+extend*(Math.cos(bearing)*19+4);
+      y=54+extend*(Math.sin(bearing)*19-43);
+      point=(bearing+.81)*extend;
+    }
+    sleeve(1,x,y,34+14*Math.sin(turn*Math.PI),28-12*turn+settle*8);
+    g.save();g.translate(x,y);g.rotate(point-.32*turn+rise*.24);
+    g.beginPath();g.moveTo(-8,7);g.lineTo(12,-14);
+    g.strokeStyle='#161411';g.lineWidth=3;g.stroke();
+    g.strokeStyle='#dfb15f';g.lineWidth=1.6;g.stroke();
+    for(var digit=0;digit<4;digit++){
+      g.beginPath();g.moveTo(5,digit*2.3-3);
+      g.quadraticCurveTo(-2,digit*2.3-6,-4,digit*2.3-2);
+      g.strokeStyle='#33221d';g.lineWidth=3;g.stroke();
+      g.strokeStyle='#ad9e83';g.lineWidth=1.7;g.stroke();
+    }
+    g.restore();g.restore();
+  }
   function drawMuster(g){
     var m=player.muster;
     if(!m?.active)return;
@@ -1336,7 +1406,10 @@
       if(cut>1)g.drawImage(musterImages[1],0,0,220,cut,0,0,220,cut);
     }
     // The figure nearest the drain is the only one able to reach through.
-    var turn=m.turned?Math.min(1,(m.age-m.reveal)*1.6):0;
+    var still=quietMuster.matches||window.NightOptions?.still||window.NightOptions?.gentle;
+    var turn=m.turned?(still?1:Math.min(1,(m.age-m.reveal)*1.6)):0;
+    var settle=Math.min(1,m.silence/(player.plus?2.2:1.55));
+    if(still)settle=settle>.5?1:0;
     g.translate(109,271-turn*28);
     g.scale(1+turn*.36,1+turn*.36);
     g.fillStyle='#080c0c';g.beginPath();g.moveTo(-34,74);g.lineTo(-26,3);
@@ -1347,24 +1420,12 @@
     for(var pleat=-3;pleat<=3;pleat++){
       g.beginPath();g.moveTo(pleat*5,3);g.quadraticCurveTo(pleat*8,23,pleat*6+2,70);g.stroke();
     }
-    g.save();g.rotate(turn*.34);
+    g.save();g.translate(-settle*5,settle*8);g.rotate(turn*.34-settle*.63);
     var face=corpseSprites[turn>.5?1:0];
     if(turn&&face)g.drawImage(face,-21,-43,42,50);
     else {g.fillStyle='#0a1010';g.beginPath();g.ellipse(0,-17,13,18,.18,0,6.29);g.fill();}
     g.restore();
-    for(var side of [-1,1]){
-      g.save();g.scale(side,1);g.lineCap='round';
-      g.beginPath();g.moveTo(21,4);g.lineTo(33+8*turn,28-8*turn);g.lineTo(31,56-turn*75);
-      g.strokeStyle='#0b1110';g.lineWidth=10;g.stroke();g.strokeStyle='#38433d';g.lineWidth=6;g.stroke();
-      g.strokeStyle='#848375';g.lineWidth=.95;g.stroke();
-      g.fillStyle='#54564c';g.beginPath();g.ellipse(31,56-turn*75,4.5,5,.16,0,6.29);g.fill();
-      g.strokeStyle='#747664';
-      for(var j=0;j<5;j++){
-        g.beginPath();g.moveTo(31,56-turn*75);g.lineTo(27+j*2,61-turn*89);
-        g.lineTo(26+j*2.5,65-turn*(96+Math.sin(j)));g.lineWidth=1.45;g.stroke();
-      }
-      g.restore();
-    }
+    signRegister(g,turn,settle,m.turned);
     g.restore();
   }
   function triggerClapQuiet() {
@@ -1636,6 +1697,7 @@
     if(gameState!=='playing')return;
     if(nearPipe(sump)&&!player.drained) {
       player.drained=true;
+      player.drainStart=elapsedSec;
       window.BunkerAudio?.playIronGroan(0,.85);
       emitWave(sump.x,sump.y,350,180,38,'water',.85);
       notifyPredatorNoise(sump.x,sump.y,player.nightmare?1100:570,3,'putaran pompa membangunkannya.','puddle');
@@ -1768,6 +1830,47 @@
       } else if(floor==='BESI')window.BunkerAudio?.playIronGroan(0,.25);
     }
   }
+  function paintPump(g){
+    var still=window.NightOptions?.still||window.NightOptions?.gentle;
+    var elapsed=player.drained?Math.max(0,elapsedSec-(player.drainStart??-2)):0;
+    var turn=player.drained?(still?1:1-Math.pow(1-Math.min(1,elapsed/1.45),3)):0;
+    var rim=player.drained?'#88c8ba':'#d79653';
+    // Return pipe with a flanged collar. The sight glass drops with pressure.
+    g.fillStyle='#242f2e';g.fillRect(-38,-6,74,12);
+    g.fillStyle='#82735a';g.fillRect(-38,-4,74,4);
+    g.fillStyle='#b4a784';g.fillRect(-38,-4,74,1.2);
+    for(var d=-1;d<=1;d+=2){
+      g.fillStyle='#473b31';g.fillRect(d*27-3,-10,6,20);
+      g.fillStyle='#a8a48b';g.fillRect(d*27-2,-8,1.7,16);
+    }
+    g.fillStyle='#1f2827';g.fillRect(22,-27,11,25);
+    g.strokeStyle='#b6986a';g.lineWidth=1.5;g.strokeRect(22,-27,11,25);
+    g.fillStyle='#68acb4';g.fillRect(24,-5,7,-18*(1-turn)-2);
+    g.fillStyle='#cce6cb';g.fillRect(24,-7-18*(1-turn),7,1.5);
+    for(var mark=0;mark<4;mark++)g.fillRect(22,-10-mark*4,3,1);
+    g.fillStyle='#081211';g.beginPath();g.arc(0,0,19,0,6.29);g.fill();
+    g.strokeStyle='#654835';g.lineWidth=6;g.stroke();
+    g.strokeStyle=rim;g.lineWidth=2;g.beginPath();g.arc(0,-1,19,0,6.29);g.stroke();
+    g.save();g.rotate(turn*7.7);
+    for(var spoke=0;spoke<6;spoke++){
+      g.rotate(Math.PI/3);g.fillStyle='#63584a';g.fillRect(4,-2,15,4);
+      g.fillStyle=rim;g.fillRect(3,-1.8,15,1.4);g.fillRect(18,-1.4,3,3);
+    }
+    g.fillStyle='#9a3522';g.fillRect(-3,-22,6,10);
+    g.fillStyle='#ffe7a9';g.fillRect(-2,-22,4,4);
+    g.fillStyle='#ac946a';g.beginPath();
+    for(var k=0;k<6;k++)g.lineTo(Math.cos(k*Math.PI/3)*6,Math.sin(k*Math.PI/3)*6);
+    g.fill();g.fillStyle='#2a2421';g.fillRect(-3,-1,6,2);g.restore();
+    // Fingers under the grating let go in sequence after the wheel winds down.
+    if(player.drained&&elapsed<2.2&&!still){
+      g.lineCap='round';
+      for(var j=0;j<4;j++){
+        var grip=Math.max(0,Math.sin(Math.PI*Math.min(1,elapsed/(1.42+j*.25))));
+        g.strokeStyle='#937b66';g.lineWidth=3.3;g.beginPath();g.moveTo(-12+j*4,18);
+        g.quadraticCurveTo(-14+j*4,18-13*grip,-10+j*4,19-10*grip);g.stroke();
+      }
+    }
+  }
   function paintDrainage(sctx) {
     sctx.save();
     crossings.forEach(function(c,i){
@@ -1819,9 +1922,16 @@
         sctx.fillStyle=sctx.strokeStyle;
         [-7,6].forEach(function(x){sctx.fillRect(x,-13,2,26);});
         for(var j=-9;j<=10;j+=6)sctx.fillRect(-7,j,13,2);
+        // Each recovered key opens a real shackle on the ladder.
+        for(var lock=0;lock<2;lock++){
+          var x=lock?12:-12,loose=player.keys>lock;
+          sctx.strokeStyle='#b8b191';sctx.lineWidth=2;
+          sctx.beginPath();sctx.arc(x+(loose?3:0),-3,4,Math.PI,6.29);sctx.stroke();
+          sctx.fillStyle=loose?'#668d7f':'#be8544';sctx.fillRect(x-5,-3,10,10);
+          sctx.fillStyle='#211b10';sctx.fillRect(x-1,-1,2,5);
+        }
       }else{
-        if(player.drained)sctx.rotate(.48);
-        for(var k=0;k<3;k++){sctx.rotate(Math.PI/3);sctx.beginPath();sctx.moveTo(-15,0);sctx.lineTo(15,0);sctx.stroke();}
+        paintPump(sctx);
       }
       sctx.restore();
     });
@@ -1832,7 +1942,7 @@
     chapter.reset();
     player.dive={air:100,seal:false,phase:0,flood:false,pulse:0,warning:false,vents:0,
       ready:false,lure:false,reach:0,bends:0,rare:Math.random()<.16};
-    Object.assign(player,{drained:false,echoReply:null,tide:Math.floor(Math.random()*2),floor:'',nightmare:!!window.Malam?.nightmare});
+    Object.assign(player,{drained:false,drainStart:null,echoReply:null,tide:Math.floor(Math.random()*2),floor:'',nightmare:!!window.Malam?.nightmare});
     resetPhones();
     clearPoints();
     waves = [];
@@ -1913,7 +2023,7 @@
     predator.x = 805;
     predator.y = 175;
     predator.angle = Math.PI;
-    predator.inhale=0;predator.sniffRest=0;
+    predator.inhale=0;predator.sniffRest=0;predator.scentLost=0;
     predator.windup=predator.turnRest=0;
     predator.state = 'PATROL';
     predator.patrolNode = 9;
@@ -2307,6 +2417,7 @@
     // First faint breath: stop to sample the air. Loud noise bypasses this
     // hesitation. A player who crouches in time can let the sniff pass.
     predator.sniffRest=Math.max(0,predator.sniffRest-dt);
+    predator.scentLost=Math.max(0,predator.scentLost-dt);
     predator.turnRest=Math.max(0,predator.turnRest-dt);
     if(predator.windup>0 && predator.state==='HUNT'){
       var rotateBy=predator.heardAngle-predator.angle;
@@ -2315,16 +2426,23 @@
       if(predator.windup>0&&distToPlayer>32)return;
     }
     if(predator.state==='HUNT'||predator.graceTimer>0)predator.inhale=0;
+    var sampled=false;
     if(predator.inhale>0){
       predator.inhale=Math.max(0,predator.inhale-dt);
       if(predator.inhale>0)return;
+      sampled=true;
       if(player.sneaking&&!player.moving){
         predator.state='SEARCH';predator.searchTimer=1.2;predator.path=[];
-        setWhisper('Ia kehilangan napasmu. Tunggu sampai langkahnya menjauh.', 'good',2);
+        predator.scentLost=1.2;
+        window.BunkerAudio?.vibrate(18);
+        setWhisper('Ia kehilangan jejak. Mundur pelan selagi ia menoleh.', 'good',1.6);
       }
     }
     // Close-range breathing sense
-    if (predator.graceTimer <= 0 && distToPlayer < (player.sneaking ? 28 : 74) && hasLineOfSight(predator.x, predator.y, player.x, player.y)) {
+    // The player can slip away during the search, but a collision or fresh
+    // noise still gives them away. Moving on the sniff beat breaks stealth.
+    var breathRange=predator.scentLost>0?28:sampled?74:player.sneaking?28:74;
+    if (predator.graceTimer <= 0 && distToPlayer < breathRange && hasLineOfSight(predator.x, predator.y, player.x, player.y)) {
       if (!player.sneaking || player.moving) {
         if(predator.state!=='HUNT'&&!predator.sniffRest&&distToPlayer>32){
           predator.inhale=hardMode?.4:window.Malam?.easy?.95:.68;
@@ -2612,6 +2730,9 @@
     if(predator.inhale>0){
       hudBearing.textContent='DIAM • TAHAN NAPAS';
       hudBearing.classList.add('danger');
+    } else if(predator.scentLost>0&&predator.state==='SEARCH'){
+      hudBearing.textContent='MUNDUR • '+predator.scentLost.toFixed(1)+' dtk';
+      hudBearing.classList.add('silent');
     } else if (predator.state === 'HUNT' && dist < 240) {
       hudBearing.textContent = 'IA MEMBURU';
       hudBearing.classList.add('danger');

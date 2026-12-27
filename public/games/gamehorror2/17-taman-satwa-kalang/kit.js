@@ -60,7 +60,7 @@ function kitReset(retry, data) {
   run.lastWound = "";
   run.crates ??= [];
   run.channel ??= 0;
-  if (retry) {
+  if (retry || data?.recovering || (data && run.bag.hp<=0)) {
     run.bag.hp = 100;
     run.bag.cell = Math.max(50, run.bag.cell);
     run.bag.nv = false;
@@ -268,6 +268,8 @@ function bestiary() {
       "<p><b>Ticket 017 / In the margins</b><br>Step sideways as a street hunter lunges. A clean dodge restores up to 12 stamina. Gold teeth on the sight mean a close UV hit restores up to 30.</p>" +
       "<p>Between the Lines / " + [1,2,4].filter(bit=>s.readMask & bit).length +
       " of 3 hunters<br>" + (s.slips||0) + " sidesteps / " + (s.closeShots||0) + " close flashes</p>" +
+      (run.route?.mode==="campaign" && run.route.chapter>=4 ?
+        "<p><b>Borrowed footsteps · "+(s.rewinds||0)+" used</b><br>Walk eight steps outside. Raise the compass away from other interactions and use Replay Steps. Costs 18 stamina. The Horned One and Crawler follow the sound.</p>":"") +
       marginNotes17(s) +
       list
         .map(
@@ -386,7 +388,7 @@ function kitTick(dt, dist) {
   if (dogTimer > 0) logCreature("Black Dog", "Use UV before it bites.");
   let a = near(crates, 2.45);
   if (a && !run.crates.includes(a.id) && !hidden && (campaignNight()!==-2 || facing(a)>.33))
-    $("hint").textContent = (mobile ? "USE" : "[ E ]") + " TAKE SUPPLIES";
+    readout17.hint = (usePrompt17()) + " TAKE SUPPLIES";
   const boss = bossActive();
   if (boss) {
     lament.volume = score.volume = 0;

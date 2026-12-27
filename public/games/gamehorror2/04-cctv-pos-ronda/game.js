@@ -2507,7 +2507,7 @@
     if (inWindow) {
       if (state.windowThreat.active) {
         if (state.curtainClosed) {
-          dom.windowHint.textContent = 'gorden & kunci ditahan. tunggu langkah kaki menjauh...';
+          dom.windowHint.textContent = state.windowThreat.second?'ada langkah kedua. tetap tutup gorden!':'tunggu langkah kaki menjauh...';
           dom.windowHint.className = 'window-hint';
         } else {
           var sTxt = state.windowThreat.side < 0 ? 'kiri' : 'kanan';
@@ -2592,11 +2592,12 @@
     if (inWindow) {
       dom.btnCurtain.classList.toggle('held', state.curtainClosed);
       dom.btnCurtain.classList.toggle('urgent', knockWarn);
+      var latched=curtainPointerId===null||curtainHoldStart===-1;
       dom.btnCurtainLbl.textContent = state.curtainClosed
-        ? 'MENAHAN GORDEN & KUNCI POS'
+        ? (latched?'GORDEN TERKUNCI':'MENAHAN GORDEN & KUNCI POS')
         : 'TAHAN GORDEN & KUNCI POS';
       dom.btnCurtainSub.textContent = state.curtainClosed
-        ? (state.windowThreat.active ? 'jangan lepas sampai langkah menjauh' : 'ketuk atau lepas untuk buka')
+        ? (state.windowThreat.active ? (latched?'jangan ketuk dulu':'jangan lepas sampai langkah menjauh') : (latched?'ketuk untuk buka':'lepas untuk buka'))
         : 'tahan tombol atau ketuk untuk menutup kaca';
       var holdPct = state.windowThreat.active && state.curtainClosed
         ? Math.min(100, (state.windowThreat.waitClosedTime / state.windowThreat.requiredWait) * 100)
@@ -3156,6 +3157,32 @@
       ctx.beginPath();ctx.moveTo(heel-4,ankle+3);ctx.lineTo(heel+4,ankle+4);ctx.stroke();
     }
     ctx.translate(loaded*1.7,-128-heave);
+    // Loose camera lead. A fixed gaze gives it time to snag and drag the
+    // cable. The pull starts exactly as signal power starts to drain.
+    var focus=dark?0:state.pursuit.fixed;
+    var snag=Math.min(1,Math.max(0,(focus-.8)/1.85));
+    var tension=Math.min(1,Math.max(0,(focus-2.65)/.85));
+    snag*=snag*(3-2*snag);
+    tension*=tension*(3-2*tension);
+    if(still){snag=focus>1?1:0;tension=focus>=3.5?1:0}
+    var live=focus>=3.5;
+    var tug=live&&!still?Math.sin((focus-3.5)*7)*2:0;
+    var jackX=-32+13*tension+tug,jackY=21+26*tension;
+    if(!dark){
+      ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(-85,-225);
+      ctx.bezierCurveTo(-108,-48,-58,jackY-14,jackX,jackY);
+      ctx.quadraticCurveTo(jackX+19,jackY-13,-14,-230);
+      ctx.strokeStyle='#070d09';ctx.lineWidth=3.4;ctx.stroke();
+      ctx.strokeStyle='#617461';ctx.lineWidth=.7;ctx.stroke();
+      ctx.fillStyle='#13211a';ctx.fillRect(jackX-5,jackY-5,9,7);
+      ctx.fillStyle='#a3b18b';ctx.fillRect(jackX-5,jackY-5,9,1.3);
+      if(bound&&snag>0){
+        ctx.strokeStyle='#b1bb9e';ctx.lineWidth=2.3;
+        ctx.beginPath();ctx.moveTo(-5,31);
+        ctx.quadraticCurveTo(-14,42+9*(1-snag),-8+(jackX+8)*snag,36+(jackY-36)*snag);ctx.stroke();
+      }
+    }
     // Moving IR catches strips of the robe. All folds disappear when it turns sideways.
     var cloth=ctx.createLinearGradient(-20,0,20,0);
     cloth.addColorStop(0,dark?'#080f09':'#263426');cloth.addColorStop(.35,dark?'#1b271e':'#889984');
@@ -3181,19 +3208,35 @@
     }
     ctx.restore();
     if(!bound)for(var side=-1;side<=1;side+=2){
-      var reach=stage===3&&side===-1;
-      var handX=side*(reach?31:20+step*3)+loaded*3;
-      var handY=reach?26+step*5-near*19:82+side*6+side*loaded*7;
+      var reach=side===-1?snag:0;
+      var idleX=side*(20+step*3)+loaded*3;
+      var idleY=82+side*6+side*loaded*7;
+      var handX=idleX+(jackX-idleX)*reach-24*reach*(1-reach);
+      var handY=idleY+(jackY+3-idleY)*reach;
+      var elbowX=side*(17+20*reach+6*Math.sin(reach*Math.PI)-7*tension*reach);
+      var elbowY=55+side*3+loaded*3-16*reach+19*tension*reach;
       ctx.strokeStyle=dark?'#070c08':'#445246';ctx.lineWidth=6;ctx.lineCap='round';
-      ctx.beginPath();ctx.moveTo(side*12,36);ctx.lineTo(side*(reach?34:17),55+side*3+loaded*3);ctx.lineTo(handX,handY);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(side*12,36);ctx.lineTo(elbowX,elbowY);ctx.lineTo(handX,handY);ctx.stroke();
       ctx.strokeStyle=dark?'#314338':'#9dae99';ctx.lineWidth=1.1;
-      ctx.beginPath();ctx.moveTo(side*(reach?34:17)-2,55+side*3+loaded*3);ctx.lineTo(handX-2,handY);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(elbowX-2,elbowY);ctx.lineTo(handX-2,handY);ctx.stroke();
+      ctx.save();ctx.translate(handX,handY);ctx.rotate(reach*Math.PI);
+      ctx.fillStyle=dark?'#08150b':'#718369';ctx.fillRect(-3,-2,6,6);
       for(var digit=0;digit<4;digit++){
-        var dx=handX+(digit-2)*1.6;
+        var dx=(digit-1.5)*1.6;
         ctx.strokeStyle=dark?'#060905':'#899985';ctx.lineWidth=1.2;
-        ctx.beginPath();ctx.moveTo(dx,handY);
-        ctx.lineTo(dx+(digit-2)*1.5,handY+(reach?-1:1)*(10+Math.sin(t*2+digit)*3));ctx.stroke();
+        var length=10+(still?0:Math.sin(t*2+digit)*2);
+        ctx.beginPath();ctx.moveTo(dx,2);ctx.lineTo(dx*1.24,7);
+        ctx.lineTo(dx*(1.7-reach*.84),length-5*tension*reach);ctx.stroke();
       }
+      ctx.restore();
+    }
+    if(live&&!still){
+      ctx.strokeStyle='#d0ebbf';ctx.lineWidth=.9;ctx.beginPath();
+      for(var arc=0;arc<4;arc++){
+        var spark=(focus*5+arc*.27)%1;
+        ctx.moveTo(jackX-4,jackY-5);ctx.lineTo(jackX-4-spark*(arc+1)*3,jackY-6+spark*(arc-2)*6);
+      }
+      ctx.stroke();
     }
     ctx.translate(neck+tremor,28);
     ctx.rotate((bound ? .07*step:-.25+step*.15)-near*.56+attention*.42+listening*.82);
@@ -3206,6 +3249,73 @@
     ctx.restore();
   }
 
+  // One folded half, mirrored at the window centre. The resist-dyed pattern
+  // is baked once so opening the curtain never redraws hundreds of petals.
+  var windowCloth;
+  function bakeWindowCloth(){
+    var c=document.createElement('canvas');c.width=102;c.height=158;
+    var g=c.getContext('2d');
+    g.fillStyle='#64352a';g.fillRect(0,0,102,158);
+    for(var y=0;y<180;y+=14)for(var x=(y%28?9:0);x<106;x+=18){
+      g.save();g.translate(x,y);g.rotate(.15*Math.sin(x*.5));
+      for(var n=0;n<4;n++){
+        g.fillStyle='#241b19';g.beginPath();g.ellipse(3,3,4,2,.75,0,7);g.fill();
+        g.strokeStyle='#a3744a';g.lineWidth=.72;g.stroke();
+        g.fillStyle='#d4a96d';g.fillRect(2,2,1.5,1.5);g.rotate(Math.PI/2);
+      }
+      g.restore();
+    }
+    for(var thread=0;thread<158;thread+=2){
+      g.fillStyle='#0b071523';g.fillRect(0,thread,102,1);
+    }
+    for(var f=0;f<102;f+=17){
+      var tint=g.createLinearGradient(f,0,f+17,0);
+      tint.addColorStop(0,'#08060be5');tint.addColorStop(.32,'#0c0a0a88');
+      tint.addColorStop(.58,'#dca87020');tint.addColorStop(.84,'#27141588');tint.addColorStop(1,'#000000cf');
+      g.fillStyle=tint;g.fillRect(f,0,17,158);
+    }
+    g.fillStyle='#301c17';g.fillRect(96,0,6,158);
+    for(var seam=0;seam<158;seam+=4){
+      g.fillStyle='#c69b6b';g.fillRect(97,seam,.8,2);g.fillRect(100,seam+1,.7,2);
+    }
+    return c;
+  }
+  function drawWindowCloth(g,side,cov){
+    if(!windowCloth)windowCloth=bakeWindowCloth();
+    g.save();g.translate(side<0?18:W-18,40);g.scale(-side,1);
+    g.drawImage(windowCloth,102-cov,0,cov,158,0,0,cov,158);
+    var wt=state.windowThreat;
+    if(wt.active&&cov>42&&(wt.side===side||wt.second)){
+      g.beginPath();g.rect(0,0,cov,158);g.clip();
+      var still=steadyFeed.matches||global.NightOptions?.still;
+      var knock=still?0:Math.min(1,state.knockShakeTimer*5);
+      var slide=Math.min(1,wt.waitClosedTime/wt.requiredWait);
+      var secondary=wt.side!==side;
+      g.translate(secondary?46:67,77+(secondary?23:0)+slide*34-knock*6);
+      g.rotate(secondary?-.29:.21);
+      g.scale(1+knock*.15,1+knock*.15);
+      var pressure=g.createRadialGradient(0,0,5,0,0,51);
+      pressure.addColorStop(0,'#e5ad72c7');pressure.addColorStop(1,'#bf643500');
+      g.fillStyle=pressure;g.fillRect(-51,-51,102,102);
+      g.lineCap='round';
+      var shadow=g.createLinearGradient(0,8,0,49);
+      shadow.addColorStop(0,'#190d0bcc');shadow.addColorStop(1,'#190d0b00');
+      g.fillStyle=shadow;
+      g.beginPath();g.moveTo(-8,7);g.quadraticCurveTo(-6,22,-16,48);
+      g.lineTo(10,47);g.lineTo(7,8);g.fill();
+      for(var pass=0;pass<2;pass++){
+        g.fillStyle=g.strokeStyle=pass?'#180c0bc9':'#36161577';
+        g.beginPath();g.ellipse(0,3,pass?11:14,pass?15:19,-.21,0,7);g.fill();
+        for(var finger=-2;finger<=2;finger++){
+          var thumb=finger===-2;
+          g.lineWidth=pass?4:7;
+          g.beginPath();g.moveTo(finger*4,thumb?6:-5);
+          g.quadraticCurveTo(finger*7,-15+Math.abs(finger),finger*8,thumb?-8:-35+Math.abs(finger)*4+knock*4);g.stroke();
+        }
+      }
+    }
+    g.restore();
+  }
   function renderGuardWindow(t) {
     var ctx = sceneCtx;
     ctx.drawImage(windowBackdrop, 0, 0);
@@ -3288,19 +3398,8 @@
     }
     if (state.curtainProgress > 0.01) {
       var cov = (W - 36) * 0.5 * state.curtainProgress;
-      ctx.fillStyle = '#241e19';
-      ctx.fillRect(18, 40, cov, 158);
-      ctx.fillRect(W - 18 - cov, 40, cov, 158);
-
-      // Vertical fabric folds
-      ctx.strokeStyle = 'rgba(72, 60, 48, 0.48)';
-      ctx.lineWidth = 2;
-      for (var fx = 24; fx < 18 + cov; fx += 10) {
-        ctx.beginPath(); ctx.moveTo(fx, 40); ctx.lineTo(fx, 198); ctx.stroke();
-      }
-      for (var rx = W - 24; rx > W - 18 - cov; rx -= 10) {
-        ctx.beginPath(); ctx.moveTo(rx, 40); ctx.lineTo(rx, 198); ctx.stroke();
-      }
+      drawWindowCloth(ctx,-1,cov);
+      drawWindowCloth(ctx,1,cov);
     }
 
     // Wooden latch bolt indicator at bottom center of window frame (visible above compact deck!)
@@ -3643,9 +3742,9 @@
     dom.btnPower.addEventListener('click', toggleMonitorPower);
 
     // Tactile Hold-to-Lock (with setPointerCapture so screen shake never drops hold!)
-    // Also supports quick tap-toggle if user taps < 220ms!
+    // A second finger cannot take over a hold. A cancellation leaves it latched.
     dom.btnCurtain.addEventListener('pointerdown', function (e) {
-      if (!state || !state.running || state.viewMode !== 'window') return;
+      if (!state || !state.running || state.viewMode !== 'window'||curtainPointerId!==null||state.paused||state.ended) return;
       e.preventDefault();
       curtainPointerId = e.pointerId;
       curtainHoldStart = performance.now();
@@ -3662,6 +3761,7 @@
       if (curtainPointerId === null || e.pointerId !== curtainPointerId) return;
       curtainPointerId = null;
       try { dom.btnCurtain.releasePointerCapture(e.pointerId); } catch (err) {}
+      if(e.type!=='pointerup')return;
       if (!state || !state.running || state.viewMode !== 'window') return;
 
       if (curtainHoldStart === -1) {

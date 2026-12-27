@@ -514,6 +514,11 @@ const gateworks17 = (() => {
   }
   return {
     mark(id) { return records[id]?.[0]; },
+    hardware(parent,draw) {
+      const mesh=new T.Mesh(assembly(draw),metal);
+      parent.add(mesh);
+      return mesh;
+    },
     frame(t, menu) {
       const level = config.grade;
       const far = 14 + level * 5,
@@ -533,7 +538,7 @@ const gateworks17 = (() => {
           b.done || reduce || menu
             ? 1
             : 1 - T.MathUtils.smoothstep(Math.sqrt(d), 2.5, 7.75);
-        bar.position.y = 2.783 + rise * 0.25;
+        bar.position.y = campaignNight()===-2 ? .84 : 2.783 + rise * .25;
         drive.rotation.z = gate.angle + rise * 2.71;
       }
     },

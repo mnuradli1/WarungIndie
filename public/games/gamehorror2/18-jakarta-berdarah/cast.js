@@ -233,6 +233,33 @@ function makeCastMaterial() {
   return mat;
 }
 
+function respirator(loft,head) {
+  // Folded edges, with a slightly wider middle pleat at the cheek.
+  for (let i=0;i<4;i++) {
+    const y=1.545+.019*i;
+    const r=[.141,.153,.158,.16][i];
+    loft(head, i===3?0xa1cfca:0x639c9e, [
+      [y,.072,.085,r-.089],
+      [y+.004,.078,.091,r-.087],
+      [y+.009,.076,.086,r-.087]
+    ],16,"pleat");
+  }
+}
+function civilianFringe(loft,id,head,hair) {
+  const side=id===2?-1:1;
+  for(let j=0;j<14;j++){
+    const x=side*(j*.008-.049+.003*Math.sin(j*2.7)), z=.119-x*x*6.5;
+    const end=1.683+.012*Math.sin(j*.39+id)+.01*Math.cos(j*1.31);
+    const sweep = side*(.012+.01*Math.cos(.71*j+id));
+    loft(head,j%4?hair:0x493127,[
+      [end,.001,.002,z-.001,x-sweep],
+      [1.702,.004+.002*Math.sin(j),.005,z+.003,x-sweep*.51],
+      [1.719,.009,.008,z-.004,x+.002*side],
+      [1.737,.012,.01,z-.019,x+sweep*.74],
+      [1.755,.005,.004,z-.052,x+.018*side]
+    ],5,"fringe");
+  }
+}
 function castShape(id, low) {
   const key = id * 2 + Number(low);
   if (castMeshes.has(key)) return castMeshes.get(key);
@@ -332,6 +359,11 @@ function castShape(id, low) {
           if (b!==spine) value*=.74+.26*smooth01((y-.13)/.44);
           pz += fold * 0.006;
           py += 0.007 * Math.sin(4 * a + y * 14);
+        } else if (style === "pleat") {
+          py += .008*Math.abs(Math.sin(a))+.002*Math.sin(a*3);
+          value *= i===0 ? .48 : i===1 ? 1.2 : .86;
+        } else if (style === "fringe") {
+          value *= .72+.22*Math.sin(3*a+y*31);
         } else if (style === "hair") {
           value *= 0.63 + 0.28 * Math.sin(13 * a + y * 19);
           py += 0.006 * Math.sin(a * 6);
@@ -534,6 +566,14 @@ function castShape(id, low) {
       ],
       9,
     );
+    if (!low && doctor) {
+      loft(fore,0x92c0c0,[
+        [.812,.035,.037,0,wx,hand,.95],
+        [.856,.043,.042,0,wx,hand,.53],
+        [.864,.044,.045,0,wx],
+        [.872,.042,.043,0,wx]
+      ],10);
+    }
     const glove = doctor ? 0x92c0c0 : skin;
     loft(
       hand,
@@ -915,16 +955,7 @@ function castShape(id, low) {
       ],
       16,
     );
-    for (let i = 0; i < 3; i++)
-      loft(
-        head,
-        0x629693,
-        [
-          [1.551 + i * 0.019, 0.077, 0.091, 0.061],
-          [1.558 + i * 0.019, 0.079, 0.092, 0.061],
-        ],
-        16,
-      );
+    if (!low) respirator(loft,head);
   } else if (id === 2) {
     for (let s of [-1, 1]) {
       loft(
@@ -969,17 +1000,7 @@ function castShape(id, low) {
   if(!low){
     // Side-swept fringe follows the head instead of the torso.
     if(id===1||id===2||id===5){
-      const side=id===2?-1:1;
-      for(let j=0;j<14;j++){
-        const x=side*(j*.008-.049), z=.119-x*x*7.1;
-        const end=1.675+.016*Math.sin(j*.29+id)+.012*Math.cos(j*1.31);
-        loft(head,j%4?hair:0x493127,[
-          [end,.001,.002,z-.004,x-.016*side],
-          [1.704,.008,.005,z+.002,x],
-          [1.73,.011,.009,z-.013,x+.015*side],
-          [1.752,.005,.004,z-.049,x+.018*side]
-        ],5,"hair");
-      }
+      civilianFringe(loft,id,head,hair);
     }
     if(id===3){
       panel(head,0x97d798,0,1.731,.128,.052,.012,.006,.24);

@@ -10,6 +10,44 @@ function rumble17(ms, heavy, light) {
     })?.catch(()=>{});
   } catch { /* The controller may be disconnected between polls. */ }
 }
+// Keyboard and D-pad share spatial focus. The switch grid and menus can
+// wrap at different columns on a phone. Only do layout work on a press.
+function menuMove17(key) {
+  if (!["title","map","book","panel","pause","end"].includes(mode) ||
+      !["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Enter"].includes(key)) return false;
+  const items=[...$("card").querySelectorAll("button,input,select,[tabindex='0']")]
+    .filter(el=>!el.disabled && el.offsetWidth);
+  if(!items.length) return false;
+  const current=document.activeElement, index=items.indexOf(current);
+  if(current===$("sound") && key==="Enter") return false;
+  const horizontal=key==="ArrowLeft"||key==="ArrowRight";
+  const dir=key==="ArrowLeft"||key==="ArrowUp"?-1:1;
+  let next=items[0];
+  if(index>=0) {
+    if(key==="Enter") next=current;
+    else if(current.type==="range" && horizontal) {
+      if(dir>0)current.stepUp();else current.stepDown();
+      current.dispatchEvent(new Event("input",{bubbles:true}));
+      return true;
+    } else {
+      const a=current.getBoundingClientRect();
+      let best=Infinity;
+      next=items[(index+dir+items.length)%items.length];
+      for(const el of items){
+        const b=el.getBoundingClientRect(), x=b.left-a.left+(b.width-a.width)/2,
+          y=b.top-a.top+(b.height-a.height)/2;
+        const forward=dir*(horizontal?x:y), across=Math.abs(horizontal?y:x);
+        if(forward<3 || (horizontal && across>a.height*.75))continue;
+        const score=forward+across*.48;
+        if(score<best){best=score;next=el}
+      }
+    }
+  }
+  next.focus({preventScroll:true});
+  next.scrollIntoView({block:"nearest",inline:"nearest"});
+  if(key==="Enter") next.click();
+  return true;
+}
 function gamepad17(dt) {
   const k = pad17;
   if (!k.connected) return;
@@ -65,25 +103,22 @@ function gamepad17(dt) {
       else if(pressed(14)||pressed(15))platform17.key(pressed(14)?"ArrowLeft":"ArrowRight");
     }else if (pressed(0) || pressed(9)) skipFilm();
   } else {
-    const buttons = [...document.querySelectorAll("button")].filter(
-      (b) => b.offsetWidth && !b.disabled && b.id !== "sound",
-    );
-    const i = buttons.indexOf(document.activeElement);
-    if (buttons.length) {
-      let dir =
-        pressed(12) || pressed(14) ? -1 : pressed(13) || pressed(15) ? 1 : 0;
-      if (dir || pressed(0)) {
-        const b =
-          buttons[i < 0 ? 0 : (i + dir + buttons.length) % buttons.length];
-        b.focus();
-        b.scrollIntoView({ block: "nearest" });
-        if (pressed(0)) b.click();
-      }
-      if (pressed(1) || pressed(9)) {
-        if (mode === "book") bookBack();
-        else if (["map", "pause", "panel"].includes(mode)) resume();
-        else buttons.at(-1).click();
-      }
+    if (mode==="gallery") {
+      const index=pressed(14)?0:pressed(15)?4:pressed(12)?2:pressed(13)?1:
+        pressed(0)?3:pressed(1)||pressed(9)?5:-1;
+      if (index>=0) $("previewButtons")?.children[index]?.click();
+      k.old=btn;
+      return;
+    }
+    const key=pressed(12)?"ArrowUp":pressed(13)?"ArrowDown":pressed(14)?"ArrowLeft":
+      pressed(15)?"ArrowRight":pressed(0)?"Enter":"";
+    if(key) {
+      if(!line17.key(key))menuMove17(key);
+    }
+    else if(pressed(1)||pressed(9)){
+      if(mode==="book")bookBack();
+      else if(["map","pause","panel"].includes(mode))resume();
+
     }
   }
   k.old = btn;

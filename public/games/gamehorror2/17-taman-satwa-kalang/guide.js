@@ -5,15 +5,22 @@ function guidedPen(remaining) {
   run.guidePen = next?.id;
   return next;
 }
+// Aim at the threshold until the visitor is lined up. Then point *through*
+// the opening, so the compass never tells someone in the gate to turn around.
+function threshold17(b) {
+  const side=p.z>b.z ? 1 : -1;
+  const aligned=Math.abs(p.x-(b.x-5))<1.28 && Math.abs(p.z-b.z)<19.5;
+  return [{x:b.x-5,z:b.z+side*(aligned?14:17)}, "Gate to "+names[b.id]];
+}
 function guideAction(goal, label) {
   if (run.pin==="counterfoil" && !bossActive()) return counterfoil17.action();
   const q = run.route,
-    use = mobile ? "USE" : "E";
+    use = mobile ? "USE" : pad17.connected ? "A" : labels17.KeyE;
   if (run.pin === "silver" && !bossActive()) return "Face the mirror";
   if (run.pin === "trace9" && !bossActive()) return "Take supplies";
   if (run.pin === "signal" && !bossActive()) return signalAction();
   if (bossActive())
-    return broadcast.armed ? "Aim UV at white eyes" : "Activate ring";
+    return operatorCue17(broadcast);
   if (q?.mode === "campaign" && missionStop() === goal) {
     const i = q.chapter,
       j = q.step;
@@ -22,7 +29,7 @@ function guideAction(goal, label) {
         0: ["Take the last ticket", "Follow Ratri", "Ring the red bell"],
         2: ["Take feed", "Deliver feed"],
         3: ["Take band 1/2", "Take band 2/2"],
-        5: Array(3).fill("Restore power"),
+        5: ["Repair west fuse", "Repair platform fuse", "Repair pump fuse"],
         8: Array(2).fill("Join tickets"),
       }[i]?.[j] || label
     );
@@ -91,16 +98,16 @@ function guideTask(fallback, dist) {
 // Search the visitor walkways in small slices. Never route through an
 // unrelated pen as a shortcut. Sample each edge as well as its endpoints.
 let trail = null;
-function walkableGuide(x, z) {
-  if (!visitorCanWalk(x, z, 0.42)) return false;
+function walkableGuide(x, z, radius=.42) {
+  if (!visitorCanWalk(x, z, radius)) return false;
   const pen = penAt(x, z);
   return !pen || pen === enclosure;
 }
 function straightGuide(a, b) {
-  const n = Math.ceil(distance(a, b) / 0.66);
+  const n = Math.ceil(distance(a, b) / 0.54);
   for (let i = 1; i <= n; i++)
     if (
-      !walkableGuide(a.x + ((b.x - a.x) * i) / n, a.z + ((b.z - a.z) * i) / n)
+      !walkableGuide(a.x + ((b.x - a.x) * i) / n, a.z + ((b.z - a.z) * i) / n, i<=3?.36:.42)
     )
       return false;
   return true;
@@ -222,9 +229,9 @@ function guideWaypoint(goal) {
       trail.next = path[j];
     }
     if (trail.next && distance(trail.next, goal) < 2.7) trail.next = goal;
-    if (!trail.next || distance(p, trail.next) < 0.85) {
+    if (!trail.next || distance(p, trail.next) < 0.22) {
       trail.next = p;
-      if (time - trail.time > 1) trail.key = "";
+      if (time - trail.time > .25) trail.key = "";
       return p;
     }
   }
@@ -234,9 +241,9 @@ function guideTick() {
   const marker = $("waypoint");
   if (enclosure && !enclosure.done) run.guidePen = enclosure.id;
   if (hidden || inRide() || death || field17.cam >= 0) {
-    $("check17").hidden=true;
+    hideElement17($("check17"),true);
     $("track").textContent = "";
-    marker.hidden = true;
+    hideElement17(marker,true);
     return;
   }
   const [goal, label] = objective(),
@@ -244,8 +251,9 @@ function guideTick() {
   const next = guideWaypoint(goal);
   const turn = next !== p && distance(next, goal) > 0.1;
   const aim = turn ? next : goal;
-  const close = d < 2.85;
-  const key = mobile ? "USE" : "E";
+  const close = !label.startsWith("Gate to ") && d <
+    (keeperTapes.includes(goal) || label==="Lab key" ? 2.55 : 2.85);
+  const key = mobile ? "USE" : pad17.connected ? "A" : labels17.KeyE;
   const caption =
     close &&
     !(run.pin === "signal" && run.dispatch?.stage === 1) &&
@@ -257,7 +265,7 @@ function guideTick() {
   const textGoal = caption + " " + label + " · " + Math.ceil(d) + " m";
   if ($("track").textContent !== textGoal) $("track").textContent = textGoal;
   const assisted=routeWatch17.update(goal,label,next,d,turn);
-  marker.hidden = !assisted || close || next === p || !!bossActive() || scare > 0 || escort17.greeting;
+  hideElement17(marker,!assisted || close || next === p || !!bossActive() || scare > 0 || escort17.greeting);
   if (marker.hidden) return;
   const delta = Math.atan2(p.x - aim.x, p.z - aim.z) - yaw;
   const angle = Math.atan2(Math.sin(delta), Math.cos(delta));

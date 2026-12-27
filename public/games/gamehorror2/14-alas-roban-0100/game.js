@@ -769,6 +769,9 @@
     if (state.mode !== 'playing' || !state.stalled) return;
     state.crankCount += 1;
     var ignited = state.crankCount >= 3;
+    // Each engine cough interrupts the approach. Three distinct cranks
+    // still start the engine instantly, even during a recoil.
+    state.crankRespite=ignited?0:.34;
     if (Audio) Audio.playStarterCrank(state.crankCount, ignited);
     triggerShake(ignited);
 
@@ -787,7 +790,7 @@
       if (dom.starterLabel) {
         dom.starterLabel.textContent = 'STARTER ' + state.crankCount + '/3 • ' + Math.ceil(state.stallTimer) + ' dtk';
       }
-      setTicker('mesin batuk-batuk... putar kunci starter lagi (' + state.crankCount + '/3).', true);
+      setTicker(state.crankCount===1?'Dia tersentak. Putar kunci dua kali lagi!':'Mesin hampir hidup. Sekali lagi!',true);
     }
     syncSystemButtonsUI();
     updateHudUI();
@@ -985,6 +988,7 @@
     state.lastStarterSeconds = 0;
     state.crankCount = 0;
     state.crosser.stalledByMe = true;
+    state.crankRespite=0;
     state.crosser.x = clamp(state.carX * 0.4, -0.35, 0.35);
     state.obstacles = [];
 
@@ -2134,14 +2138,18 @@
         }
       }
     } else {
-      state.stallTimer -= dt;
+      var respite=Math.min(dt,state.crankRespite||0);
+      state.crankRespite=Math.max(0,(state.crankRespite||0)-dt);
+      state.stallTimer -= dt-respite;
       var stallProg = 1 - clamp(state.stallTimer / state.stallMaxTime, 0, 1);
       var secondsLeft = Math.ceil(state.stallTimer);
       if (dom.starterLabel && state.lastStarterSeconds !== secondsLeft) {
         state.lastStarterSeconds = secondsLeft;
         dom.starterLabel.textContent = 'STARTER ' + state.crankCount + '/3 • ' + secondsLeft + ' dtk';
       }
-      state.crosser.z = lerp(0.55, 0.06, stallProg);
+      var flinch=roadMotion.matches||global.NightOptions?.still?0:
+        Math.sin(Math.PI*state.crankRespite/.34);
+      state.crosser.z = lerp(0.55, 0.06, stallProg)+flinch*.064;
       state.crosser.x = lerp(state.crosser.x, 0, dt * 1.4);
 
       if (state.stallTimer <= 0) {
@@ -2539,6 +2547,131 @@
     sctx.restore();
   }
 
+  // A stalled car leaves the hazard lamps as the only side light.
+  // Her hands find the windshield at different heights before she leans in.
+  // The shrouded passenger instead strains against two knotted bindings.
+  function drawGlassVisitor(g,cr,cx,y,k,t,alpha){
+    var still=roadMotion.matches||global.NightOptions?.still;
+    var contact=clamp((.34-cr.z)/.25,0,1);
+    var flinch=still?0:Math.sin(Math.PI*(state.crankRespite||0)/.34);
+    var focus=still?.55:contact;
+    var edge=still?.68:.53+.32*Math.sin(t*10);
+    g.save();g.translate(cx,y);g.scale(k,k);
+    var linen=g.createLinearGradient(-45,0,45,0);
+    linen.addColorStop(0,'#563730');linen.addColorStop(.22,'#ceb99e');linen.addColorStop(.55,'#75635e');linen.addColorStop(1,'#473233');
+    g.fillStyle=linen;g.beginPath();g.moveTo(-29,10);g.quadraticCurveTo(-38,-26,-7,-29);
+    g.lineTo(6,-29);g.quadraticCurveTo(39,-26,29,10);
+    g.lineTo(36,74);g.lineTo(-32,74);g.closePath();g.fill();
+    var shadow=g.createLinearGradient(0,-16,0,45);
+    shadow.addColorStop(0,'#0f0b0e22');shadow.addColorStop(.76,'#0a090ae8');shadow.addColorStop(1,'#060505');
+    g.fillStyle=shadow;g.fill();
+    for(var fold=-3;fold<=3;fold++){
+      g.beginPath();g.moveTo(fold*7,-11);g.quadraticCurveTo(fold*5,13,fold*10,48);
+      g.strokeStyle='#1e13149c';g.lineWidth=1.7;g.stroke();
+    }
+    if(cr.kind==='pocong'){
+      for(var strip=0;strip<2;strip++){
+        g.beginPath();g.moveTo(-33,-12+strip*7);g.quadraticCurveTo(0,2+focus*4,33,-9-strip*6);
+        g.strokeStyle='#35272a';g.lineWidth=4;g.stroke();
+      }
+    }
+    g.save();g.translate(0,-14-flinch*6);
+    g.rotate(-.17*focus+flinch*.2);
+    drawEntityPortrait(g,cr.kind,0,9,.68+.24*focus,alpha,t,0);
+    g.restore();
+    if(cr.kind!=='pocong'){
+      for(var side=-1;side<=1;side+=2){
+        var reach=clamp(focus*1.5-(side>0?.36:0),0,1);
+        var palmX=36+reach*9,palmY=-12-reach*(side>0?24:39)+flinch*9;
+        g.save();g.scale(side,1);g.lineCap='round';g.lineJoin='round';
+        g.beginPath();g.moveTo(19,-12);g.lineTo(31,5+reach*4);g.lineTo(palmX,palmY);
+        g.strokeStyle='#322428';g.lineWidth=14;g.stroke();
+        g.strokeStyle='#907167';g.lineWidth=9;g.stroke();
+        g.strokeStyle='#d7bca9';g.lineWidth=1.35;g.stroke();
+        g.translate(palmX,palmY);g.rotate(.21+flinch*.18);
+        g.fillStyle='#b69b87';g.beginPath();g.ellipse(0,0,8,10,.03,0,6.29);g.fill();
+        g.strokeStyle='#714438';g.lineWidth=1.3;g.beginPath();
+        g.moveTo(-6,0);g.quadraticCurveTo(1,-4,5,5);g.stroke();
+        for(var finger=-2;finger<=2;finger++){
+          var length=14+reach*7-Math.pow(finger,2)*2;
+          var end=finger*(4.6+reach*1.6);
+          g.beginPath();g.moveTo(finger*3,-3);
+          g.lineTo(finger*4,-length*.65);g.lineTo(end,-length);
+          g.strokeStyle='#443136';g.lineWidth=5;g.stroke();
+          g.strokeStyle='#ba9e87';g.lineWidth=3.4;g.stroke();
+          g.fillStyle='#ecd3b8';g.fillRect(end-1,-length-1,2,3);
+        }
+        g.restore();
+      }
+    }
+    var rim=g.createRadialGradient(0,-34,3,0,-34,53);
+    rim.addColorStop(0,'#ffbe8b00');rim.addColorStop(.66,'#ed704544');rim.addColorStop(1,'#b5301700');
+    g.globalAlpha=edge*alpha;g.fillStyle=rim;g.fillRect(-54,-88,108,108);
+    g.restore();
+  }
+
+  // The oncoming truck dips its cab as the engine brakes. The paired
+  // reflections shorten directly beneath the lamps on the wet asphalt.
+  function drawTruckBody(g,x,y,scale,braking){
+    var dip=braking>0?Math.sin(Math.PI*braking/1.1):0;
+    if(roadMotion.matches||global.NightOptions?.still)dip=braking>0?.6:0;
+    g.save();g.translate(x,y);g.scale(scale,scale);
+    g.fillStyle='#020605ce';g.beginPath();g.ellipse(0,-1,29,4,0,0,6.29);g.fill();
+    for(var side=-1;side<=1;side+=2){
+      g.save();g.scale(side,1);
+      g.fillStyle='#080a09';g.fillRect(13,-14,8,14);
+      var len=45-dip*22;
+      var reflection=g.createLinearGradient(0,0,0,len);
+      reflection.addColorStop(0,'#ffe59e99');reflection.addColorStop(1,'#cc9b4800');
+      g.fillStyle=reflection;
+      for(var i=0;i<15;i++){
+        var span=5+Math.sin(i*18+side)*2+i*.44;
+        g.fillRect(15-span+i*.48,i*len/15,span*2,1.8);
+      }
+      g.restore();
+    }
+    g.translate(0,3*dip);
+    var paint=g.createLinearGradient(-23,0,23,0);
+    paint.addColorStop(0,'#0d1818');paint.addColorStop(.13,'#506659');
+    paint.addColorStop(.55,'#243630');paint.addColorStop(.95,'#486055');paint.addColorStop(1,'#111b17');
+    g.fillStyle=paint;g.beginPath();g.moveTo(-23,-7);g.lineTo(-23,-52);
+    g.quadraticCurveTo(-23,-56,-19,-56);g.lineTo(19,-56);
+    g.quadraticCurveTo(23,-56,23,-52);g.lineTo(23,-7);g.fill();
+    g.fillStyle='#342c1d';g.fillRect(-24,-55,48,4);
+    g.fillStyle='#090f0d';g.fillRect(-21,-50,42,19);
+    g.fillStyle='#263730';g.fillRect(-1,-50,2,19);
+    for(var d=-1;d<=1;d+=2){
+      g.save();g.scale(d,1);
+      g.fillStyle='#34403b';g.fillRect(6,-39,8,7);
+      g.fillStyle='#8cb5ac4a';g.beginPath();g.moveTo(2,-49);g.lineTo(18,-49);
+      g.lineTo(3,-34);g.fill();
+      g.strokeStyle='#101715';g.lineWidth=1.5;g.beginPath();
+      g.moveTo(4,-32);g.lineTo(16,-40);g.moveTo(21,-47);g.lineTo(27,-45);g.lineTo(27,-37);g.stroke();
+      g.fillStyle='#41534a';g.fillRect(26,-42,4,8);
+      g.fillStyle=braking>0?'#ff9d20':'#9b5534';g.fillRect(14,-54,6,2.6);
+      g.fillRect(18,-27,4,3);
+      g.restore();
+    }
+    g.fillStyle='#aa8860';g.fillRect(-21,-29,42,2);
+    g.fillStyle='#101312';g.fillRect(-10,-23,20,14);
+    g.fillStyle='#88907c';
+    for(var slat=0;slat<4;slat++)g.fillRect(-9,-22+slat*3,18,1);
+    g.fillStyle='#121611';g.fillRect(-24,-9,48,5);
+    g.fillStyle='#cc9443';g.fillRect(-6,-8,12,4);
+    // Local glare on each sealed beam avoids a rectangular patch of
+    // overexposed road and keeps the cab, mirrors and windshield legible.
+    for(var lamp=-1;lamp<=1;lamp+=2){
+      var cx=lamp*16,cy=-15;
+      var halo=g.createRadialGradient(cx,cy,2,cx,cy,34);
+      halo.addColorStop(0,'#fff9b9');halo.addColorStop(.17,'#ffdc7ca1');
+      halo.addColorStop(.55,'#ffaa402e');halo.addColorStop(1,'#ffc46600');
+      g.fillStyle=halo;g.fillRect(cx-34,cy-34,68,68);
+      g.fillStyle='#fff6c6';g.beginPath();
+      g.arc(cx,cy,Math.max(5,1.8/scale),0,6.29);g.fill();
+    }
+    g.restore();
+  }
+
   function renderScene() {
     if (state.service && state.mode === 'playing') return drawGarage();
     if (!ctx || !sctx) return;
@@ -2824,46 +2957,11 @@
     }
 
     // 6. PHANTOM ONCOMING TRUCK HEADLIGHTS
-    var truckEmissive = null;
     if (state.truck.active) {
       var trk = state.truck;
       var pk = projectZ(trk.z);
       var txp = pk.cx + trk.laneX * pk.halfW * 0.84;
-      var tw = 46 * pk.scale;
-      var th = 54 * pk.scale;
-      // Dark truck cab silhouette
-      sctx.fillStyle = '#0a0d0b';
-      sctx.fillRect((txp - tw * 0.5) | 0, (pk.y - th) | 0, tw | 0, th | 0);
-      sctx.fillStyle='#263733';sctx.fillRect(txp-tw*.43,pk.y-th*.9,tw*.86,th*.33);
-      sctx.fillStyle='#090e11';sctx.fillRect(txp-1,pk.y-th*.9,2,th*.33);
-      sctx.fillStyle='#54472d';sctx.fillRect(txp-tw*.42,pk.y-th*.49,tw*.84,th*.06);
-      for(var slat=0;slat<4;slat++)sctx.fillRect(txp-tw*.18,pk.y-th*(.36-.045*slat),tw*.36,th*.018);
-      sctx.fillStyle='#090e11';
-      sctx.fillRect(txp-tw*.6,pk.y-th*.79,tw*.12,th*.17);sctx.fillRect(txp+tw*.48,pk.y-th*.79,tw*.12,th*.17);
-      // Blinding twin yellow headlights
-      var hlRad = Math.max(2.5, 6.5 * pk.scale);
-      var hlY = pk.y - th * 0.26;
-      var hlSep = tw * 0.34;
-      sctx.fillStyle = '#fff5cc';
-      sctx.beginPath();
-      sctx.arc(txp - hlSep, hlY, hlRad, 0, Math.PI * 2);
-      sctx.moveTo(txp + hlSep + hlRad, hlY);
-      sctx.arc(txp + hlSep, hlY, hlRad, 0, Math.PI * 2);
-      sctx.fill();
-      var glG = sctx.createRadialGradient(txp, hlY, hlRad, txp, hlY, tw * 1.25);
-      glG.addColorStop(0, 'rgba(255, 224, 130, 0.65)');
-      glG.addColorStop(1, 'rgba(255, 196, 80, 0)');
-      sctx.fillStyle = glG;
-      sctx.beginPath();
-      sctx.arc(txp, hlY, tw * 1.25, 0, Math.PI * 2);
-      sctx.fill();
-      truckEmissive = {
-        x: Math.max(0, (txp - tw) | 0),
-        y: Math.max(0, (hlY - tw * 0.6) | 0),
-        w: (tw * 2) | 0,
-        h: (tw * 1.2) | 0,
-        boost: 1.2
-      };
+      drawTruckBody(sctx,txp,pk.y,pk.scale,trk.braking);
     }
 
     drawConvoy(sctx,state.convoy,t);
@@ -2891,9 +2989,13 @@
       sctx.ellipse(cxPos, pc.y + 4 * cScale, 18 * cScale, 5 * cScale, 0, 0, Math.PI * 2);
       sctx.fill();
 
-      if (state.stalled && cr.z < .28) {
+      if (state.stalled && cr.z < .34) {
+        var closeUp=clamp((.34-cr.z)/.075,0,1);
+        if(closeUp<1)drawRoadFigure(cr.kind,cxPos,pc.y+4*cScale,cScale,cVis*(1-closeUp),t,cr);
+        sctx.save();sctx.globalAlpha=closeUp;
+        drawGlassVisitor(sctx,cr,cxPos,pc.y,cScale,t,closeUp);sctx.restore();
         // A hairline fracture spreads from the impact while the engine is dead.
-        var split = (.28-cr.z)/.22;
+        var split = Math.max(0,(.28-cr.z)/.22);
         sctx.strokeStyle='rgba(197,215,216,.54)';
         sctx.lineWidth=.65;
         for(var crack=0;crack<8;crack++){
@@ -2906,7 +3008,6 @@
           sctx.lineTo(cxPos+Math.cos(angle)*reach,eye+Math.sin(angle)*reach);
           sctx.stroke();
         }
-        drawEntityPortrait(sctx, cr.kind, cxPos, pc.y + 6 * cScale, cScale, cVis, t, 2.4);
       } else {
         drawRoadFigure(cr.kind, cxPos, pc.y + 4 * cScale, cScale, cVis, t,cr);
       }
@@ -3040,7 +3141,6 @@
         // Rearview mirror glass
         mirrorBox
       ];
-      if (truckEmissive) emissive.push(truckEmissive);
 
       var beamCx = VW * 0.5 - state.carX * 18 + state.roadCurve * 24;
       var beamCy = state.highBeam ? 174 : 206;

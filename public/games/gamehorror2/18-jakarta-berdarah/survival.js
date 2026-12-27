@@ -169,6 +169,9 @@ function damageBarricade(a, amount) {
 function eyeLevel() {
   return 1.56 + g.y - (g.crouch || 0);
 }
+function quickStance() {
+  if (state === "play" && !g.hiding && !g.shock && !g.air && !g.dash && !g.climbing) sneakSwitch();
+}
 function sneakSwitch() {
   g.sneak = !g.sneak;
   note(g.sneak ? "Sneaking · dodge to slide" : "Standing", 1.3);
@@ -266,6 +269,7 @@ function survivalTick(dt) {
     }
   }
   if (k.infection >= 100) {
+    g.lastHarm = "infection";
     g.hp = Math.max(0, g.hp - 2 * dt);
     if (!g.hp) return endGame(false);
   }
@@ -345,11 +349,19 @@ function kitHUD() {
       " " +
       (k.infection > 0 ? Math.ceil(k.infection) + "%" : !g.lamp ? "○" : Math.ceil(k.battery) + "⚡"),
   );
+  if (mobile) {
+    const btn = $("stance");
+    if (btn.getAttribute("aria-pressed") !== String(g.sneak)) {
+      btn.setAttribute("aria-pressed", String(g.sneak));
+      btn.setAttribute("aria-label", g.sneak ? "Stand up" : "Sneak");
+    }
+  }
   $("bag").classList.toggle("infected", k.infection >= 70);
 }
 $("bag").onclick = () => openBag();
 
-function openBag(msg = "") {
+function openBag(msg = "", page = 0) {
+  if(typeof msg!=="string")msg="";
   if ((state !== "play" && state !== "paused") || g.climbing || g.hiding || g.shock) return;
   state = "paused";
   suspend();
@@ -380,7 +392,7 @@ function openBag(msg = "") {
   }
   function keep(t) {
     if (checkpoint) saveProgress();
-    openBag(t);
+    openBag(t,g.pocket);
   }
   function build(type, cost) {
     if (s.scrap < cost) return;
@@ -438,7 +450,8 @@ function openBag(msg = "") {
       s.scrap < (upgrade ? 4 : 3),
     );
   }
-  h += "</div><h4>Supplies · " + s.scrap + ' scrap</h4><div class="kitGrid">';
+  const fieldActions=h+"</div>";
+  h='<div class="kitGrid workshop">';
   for (const [id, [title, cost]] of Object.entries(kitRecipes)) {
     h += button(
       title + " ×" + s[id],
@@ -450,11 +463,13 @@ function openBag(msg = "") {
         lure: "Deploy a spare lure",
       }[id],
       () => useKit(id),
-      !s[id],
+      !s[id] || id==="serum" && !k.infection || id==="cell" && k.battery>=100,
     );
-    h += button("Craft +1", cost + " scrap", () => build(id, cost), s.scrap < cost);
+    const reason=recipeBlock(s,id,cost);
+    h+=button("Craft +1",reason||cost+" scrap",()=>build(id,cost),!!reason);
   }
-  h += '</div><h4>Melee · slot 7</h4><div class="kitGrid">';
+  const recipes=h+'</div>';
+  h=fieldActions+'<h4>Melee · slot 7</h4><div class="kitGrid">';
   handTools.forEach(
     (w, i) =>
       (h += button(
@@ -493,13 +508,21 @@ function openBag(msg = "") {
   } else h += "Select a gun in slots 1–5.";
   h +=
     "</div><p>Search buildings for scrap. Set up a Safe Camp in a regular shop. Stand near a closed door to barricade it. At 100% infection you lose HP.</p>";
-  dialog(
-    "bag",
-    "Field Bag",
-    packLoad(s) + "/8 slots  ·  Infection " + Math.ceil(k.infection) + "%  ·  " + s.scrap + " scrap",
-    '<div class="kitMsg">' + (msg || (insideBase() ? "Safe Camp · recovering" : "")) + "</div>" + h,
-    [["Back", resumeGame]],
-  );
+  const found=nearbyAid();
+  const care='<div class="packAid">'+medicalPouch()+'<div><small>Trauma pouch</small><strong>Medkits &nbsp; '+g.med+' / 5</strong>'+
+      kitAction(button,playNow,found)+'</div></div><div class="kitGrid remedy">'+
+      button("Antiviral ×"+s.serum,k.infection ? "Cure infection" : "No infection",()=>useKit("serum"),!s.serum||!k.infection)+
+      button("Rations ×"+g.field.meals,"Auto-eat at 15 stamina",null,true)+
+      '</div>'+aidRouteButton(button,playNow,found)+'<p class="careInfo">Medkits restore health. Antivirals clear infection.</p>';
+  const pages=[care,ammoLedger(button,playNow)+'<p>Select a weapon to equip it. Select the one in hand to reload.</p>',recipes,h];
+  dialog("bag","Field Bag","Emergency service &nbsp; / &nbsp; Jakarta",
+    '<div class="packFrame"><div class="packFile">'+playerFile()+
+    '<div class="cargo">'+cargoStrip(s)+'<div><b>'+packLoad(s)+'/8 slots</b><span>'+s.scrap+' scrap</span></div></div></div>'+
+    '<div class="pockets">'+pocketTabs(page)+
+    '<div role="status" class="kitMsg">'+(msg||(insideBase()?"Safe Camp · recovering":""))+'</div>'+
+    pages.map((html,i)=>'<div data-pocket-view="'+i+'" hidden>'+html+'</div>').join("")+'</div></div>',[["Resume",resumeGame]]);
+  selectPocket(page);
+  for(const b of $("panel").querySelectorAll("[data-pocket]"))b.onclick=()=>selectPocket(+b.dataset.pocket);
   for (const b of $("panel").querySelectorAll("[data-kit]")) b.onclick = items[b.dataset.kit];
 }
 function useKit(id) {

@@ -374,10 +374,7 @@ function chronicleObjective() {
       return a.capture
         ? [b.done ? b.rig?.root.position || b : b.mob, "Photo " + b.title]
         : [b, "Terminal"];
-    return [
-      { x: b.x - 5, z: b.z + (p.z > b.z ? 17 : -17) },
-      "Gate to " + names[b.id],
-    ];
+    return threshold17(b);
   }
   if (!Number.isInteger(id) || a.tapes.includes(id))
     id = a.targets.find((i) => !a.tapes.includes(i)) ?? 28;
@@ -569,15 +566,20 @@ function chronicleMap(c) {
 function chronicleAct() {
   if (!run?.archive || death || hidden || enclosure || inRide()) return false;
   if (broadcast) {
-    if (broadcast.armed) notify("Aim UV at the Operator when its eyes turn white.", 2);
+    if (broadcast.armed) notify(operatorCue17(broadcast),1.5);
     else if (distance(p, bossTarget()) < 3.4) {
-      broadcast.wave = null;
+      // The middle breaker throws its own charge back at the player.
+      // It is anchored to the place of use, so any clear direction is safe.
+      const span=run.difficulty==="easy"?2.45:run.difficulty==="normal"?1.95:1.59;
+      broadcast.wave = broadcast.stage===1 ? {x:p.x,z:p.z,r:2.15,span,elapsed:0} : null;
+      broadcast.second=false;
       broadcast.armed = true;
       broadcast.elapsed = 0;
       cool = 0;
       animateHand();
       effect(gateFX);
-      notify("Aim at the Operator’s body. Fire UV when its eyes turn white.", 3.2);
+      if(broadcast.stage===2)notify("Two taps. Fire once for each white light.",1.9);
+      else messageUntil=time;
     } else
       notify(
         "Approach the gold ring to the " + bossTarget().name.toLowerCase() + ".",
@@ -600,7 +602,7 @@ function chronicleAct() {
     sheet(
       "QUARANTINE / EMERGENCY BROADCAST",
       "Operator",
-      "<p>“Specimen 017, get back into bed.” On the screen, you see footage of yourself opening your eyes for the first time.</p><p>Cut three connections. Dodge the red circles. Step into the gold ring, press ACT and aim at the creature in the center. Fire UV when its eyes turn white. Leave the arena to cancel.</p>",
+      "<p>“Specimen 017, get back into bed.” On the screen, you see footage of yourself opening your eyes for the first time.</p><p>Use each gold breaker, then fire UV at the white eye. The second breaker electrifies the floor. Step out of the red circle. The last one needs two flashes. Wait for white each time. Leave the arena to cancel.</p>",
       [
         ["CUT BROADCAST", beginBroadcast],
         ["BACK", resume],
@@ -643,6 +645,12 @@ function beginBroadcast() {
   notify("Step into the gold ring. Avoid the red circles.", 3);
   sfx("giant", 0.41, 0.82);
 }
+function operatorCue17(b){
+  if(!b.armed)return "Activate ring";
+  if(b.wave)return distance(p,b.wave)<b.wave.r?"Leave red circle":"Hold outside ring";
+  if(b.stage===2)return b.second?"Second UV flash":"First UV flash";
+  return "Aim UV at white eye";
+}
 function bossUV() {
   const b = broadcast;
   if (!b) return false;
@@ -650,8 +658,8 @@ function bossUV() {
     notify("Activate the gold breaker first.", 2);
     return true;
   }
-  if (b.elapsed < 1) {
-    notify("Wait for its eyes to turn white.", 1);
+  if (b.wave || b.elapsed < 1) {
+    if(!b.wave)notify("Wait for the eye to turn white.",1);
     return true;
   }
   if (!(facing(keeperCenter) >= 0.83) || Math.abs(pitch) > 0.89) {
@@ -663,7 +671,16 @@ function bossUV() {
   uvLightUntil = time + (reduce ? 0.08 : 0.27);
   sfx("glass", 0.36, 0.89);
   effect(radioFX);
-  b.armed = false;
+  b.recoil=time;
+  rumble17(105,.29,.54);
+  if(b.stage===2&&!b.second){
+    b.second=true;
+    ambience.strike("knock",.35,.12,.91,null,-.15);
+    b.elapsed=0;
+    notify("One tap. Wait for the eye to open again.",1);
+    return true;
+  }
+  b.armed = b.second = false;
   b.elapsed = 0;
   b.wave = null;
   b.wait = 2;
@@ -694,19 +711,30 @@ function operatorFight(dt) {
   dogTimer = ambush = 0;
   let target = bossTarget(),
     d = distance(p, target),
-    action = mobile ? "USE" : "[ E ]";
+    action = usePrompt17();
   if (b.armed) {
+    if(b.wave){
+      const w=b.wave;
+      w.elapsed+=dt;
+      const inside=distance(p,w)<w.r;
+      readout17.hint=inside?"MOVE OUT OF THE RED CIRCLE":"CLEAR · AIM AT THE OPERATOR";
+      if(w.elapsed>=w.span){
+        if(inside){b.faults++;hurt(18,"Breaker discharge")}
+        else {sfx("lock",.3,1.15);rumble17(47,.08,.22)}
+        b.wave=null;
+        b.elapsed=.64;
+      }
+      return;
+    }
+    const before=b.elapsed;
     b.elapsed += dt;
-    const limit = run.nightmare ? 4.5 : 6;
-    $("hint").textContent =
-      b.elapsed < 1
-        ? "AIM AT THE OPERATOR"
-        : bearing(keeperCenter) +
-          " FIRE UV · " +
-          Math.max(0, Math.ceil(limit - b.elapsed)) +
-          " sec";
+    if(before<1&&b.elapsed>=1)ambience.strike("knock",.32,0,b.second?1.19:1.02,null,.13);
+    const limit=run.difficulty==="easy"?8:run.difficulty==="normal"?6:4.5;
+    const prefix=b.stage===2?(b.second?"2/2 · ":"1/2 · "):"";
+    readout17.hint=prefix+(b.elapsed<1?(b.second?"WAIT FOR WHITE":"AIM AT THE OPERATOR"):
+      bearing(keeperCenter)+" FIRE UV · "+Math.max(0,Math.ceil(limit-b.elapsed))+" s");
     if (b.elapsed > limit) {
-      b.armed = false;
+      b.armed = b.second = false;
       b.elapsed = 0;
       b.wait = 1.6;
       b.faults++;
@@ -715,9 +743,9 @@ function operatorFight(dt) {
     return;
   }
   if (d < 3.4)
-    $("hint").textContent = action + " CUT CONNECTION " + (b.stage + 1) + "/3";
+    readout17.hint = action + " CUT CONNECTION " + (b.stage + 1) + "/3";
   else
-    $("hint").textContent =
+    readout17.hint =
       bearing(target) +
       " BREAKER " +
       target.name.toUpperCase() +
@@ -727,7 +755,7 @@ function operatorFight(dt) {
   if (b.wave) {
     b.wave.elapsed += dt;
     if (distance(p, b.wave) < b.wave.r)
-      $("hint").textContent = "LEAVE THE RED CIRCLE";
+      readout17.hint = "LEAVE THE RED CIRCLE";
     if (b.wave.elapsed > b.wave.span) {
       if (distance(p, b.wave) < b.wave.r) {
         b.faults++;
@@ -762,12 +790,12 @@ function chronicleTick(dt) {
   if (run.rescue && run.pump) earn("rescuegrid");
   if (hidden && hideTime >= 6) earn("quietstep");
   if (hidden || inRide() || enclosure) return;
-  const action = mobile ? "USE" : "[ E ]";
+  const action = usePrompt17();
   if (!run.archive.defeated && near(keepers, 3.4))
-    $("hint").textContent = action + " BROADCAST BREAKER";
+    readout17.hint = action + " BROADCAST BREAKER";
   const t = near(keeperTapes, 2.55);
   if (t && !run.archive.tapes.includes(t.id) && (t.id !== 28 || run.labOpen))
-    $("hint").textContent = action + " TAKE TAPE " + tapeNo(t.id);
+    readout17.hint = action + " TAKE TAPE " + tapeNo(t.id);
 }
 
 function makeCassette() {
@@ -829,6 +857,40 @@ function keeperRing(parent, r, w, color) {
   parent.add(mesh);
   return mesh;
 }
+// The flat warning ring is underneath the camera when a charge starts.
+ // Wrap it with one translucent high-voltage fence at the actual hit radius.
+function surgeFence17(floor){
+  const map=texture(512,128,c=>{
+    const fade=c.createLinearGradient(0,0,0,128);
+    for(const [d,v] of [[0,"#ff6b2f00"],[.26,"#ff80211a"],[.62,"#f145113d"],[1,"#ff3f13b3"]])
+      fade.addColorStop(d,v);
+    c.fillStyle=fade;c.fillRect(0,0,512,128);
+    for(let i=0;i<32;i++){
+      const x=i*16;
+      c.fillStyle="#ffc564ad";c.fillRect(x,85,i%4?2:4,i%4?5:23);
+      if(i%4===2){
+        c.strokeStyle="#ffaf56c7";c.lineWidth=2;
+        c.beginPath();c.moveTo(x-9,56);c.lineTo(x,42);c.lineTo(x+9,56);
+        c.closePath();c.stroke();
+        c.fillStyle="#fedb86";c.fillRect(x-1,47,2,5);c.fillRect(x-1,53,2,2);
+      }
+    }
+    for(let i=0;i<2;i++){
+      c.lineWidth=i?1.4:4;c.strokeStyle=i?"#ffffbc":"#ff421d";
+      c.beginPath();
+      for(let x=0;x<=512;x+=4){
+        const a=x*pi/256;
+        c.lineTo(x,72+Math.sin(a*19)*3+Math.sin(a*51)*4+Math.sin(a*7)*3);
+      }
+      c.stroke();
+    }
+  });
+  map.wrapS=T.RepeatWrapping;map.repeat.x=3;
+  const veil=new T.Mesh(new T.CylinderGeometry(1,1,1,48,1,true),
+    new T.MeshBasicMaterial({map,transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}));
+  veil.name="Breaker discharge";floor.add(veil);
+  return veil;
+}
 function createArena() {
   const floor = groupIn(scene),
     pads = keepers.map(({ x, z }) => {
@@ -887,7 +949,7 @@ function createArena() {
     });
   const blast = keeperRing(floor, 1, 0.09, 0xff3c27),
     pulse = keeperRing(floor, 1, 0.3, 0xff6a33);
-  return { floor, pads, blast, pulse };
+  return { floor, pads, blast, pulse, fence:surgeFence17(floor) };
 }
 // The Operator wears the silhouette of a broadcast tower. Its ribs surround
 // the suspended signal lamp. Angled loudspeakers fan out behind the mask.
@@ -1071,17 +1133,21 @@ function showOperator(t, face, collapse = 0) {
     face.x - keeperCenter.x,
     face.z - keeperCenter.z,
   );
-  r.body.position.y = Math.sin(t * 2) * 0.061 - 4.7 * collapse;
+  const hit=time-(broadcast?.recoil??-9);
+  const kick=reduce||hit<0||hit>.71?0:Math.sin(Math.min(1,hit/.71)*pi)*Math.exp(-3*hit);
+  const brace=broadcast?.armed&&broadcast.wave?Math.min(1,broadcast.wave.elapsed*3):0;
+  r.body.position.y = Math.sin(t * 2) * 0.061 - 4.7 * collapse - .37*brace;
+  r.body.rotation.x=-.63*kick+.17*brace;
   r.body.rotation.z = 0.042 * Math.sin(t * 1.5) + collapse * 0.25;
   r.mask.rotation.y = 0.16 * Math.sin(t * 1.96);
   r.mask.rotation.z = 0.27 * Math.cos(t * 2.33);
-  r.mask.rotation.x = 0.26 + 0.14 * Math.sin(t * 2) - collapse;
+  r.mask.rotation.x = 0.26 + 0.14 * Math.sin(t * 2) - collapse -.48*kick + .36*brace;
   r.light.color.setHex(armed ? 0xffffff : 0xff5025);
   r.glowLamp.material.color.setHex(armed ? 0xc6eaff : 0xf33416);
   r.glowLamp.material.opacity = armed ? 0.94 : 0.36 + 0.2 * Math.sin(t * 4);
   r.arms.forEach((a, i) => {
-    a.rotation.x = -(armed ? 1.27 : 0.37) + Math.sin(t * 2 + i) * 0.21;
-    a.rotation.z = (i ? 1 : -1) * (0.21 + 0.17 * Math.sin(t * 1.7 + i));
+    a.rotation.x = -(armed ? 1.27 : 0.37) + Math.sin(t * 2 + i) * 0.21 - .64*brace - .6*kick;
+    a.rotation.z = (i ? 1 : -1) * (0.21 + 0.17 * Math.sin(t * 1.7 + i)+1.09*brace+.96*kick);
   });
 }
 function chronicleRender(t, menu) {
@@ -1105,7 +1171,7 @@ function chronicleRender(t, menu) {
     else deck.rotation.set(0,Math.atan2(p.x-tape.x,p.z-tape.z),.16*Math.sin(t));
   }
   if (distance(p, keeperCenter) > 39) return;
-  const { floor, pads, blast, pulse } = (keeperStage ??= createArena());
+  const { floor, pads, blast, pulse, fence } = (keeperStage ??= createArena());
   floor.visible = true;
   pads.forEach(({ ring, halo, eye }, i) => {
     const active = keepers[i] === bossTarget() && !run.archive.defeated;
@@ -1114,8 +1180,14 @@ function chronicleRender(t, menu) {
     halo.material.opacity = 0.6 + 0.24 * Math.sin(t * 4);
   });
   const wave = broadcast?.wave;
-  blast.visible = pulse.visible = !!wave;
+  fence.visible = blast.visible = pulse.visible = !!wave;
   if (wave) {
+    const a=Math.min(1,wave.elapsed/wave.span),inside=distance(p,wave)<wave.r;
+    const h=reduce?1.78:1.28+.91*a;
+    fence.position.set(wave.x,.14+h*.5,wave.z);
+    fence.scale.set(wave.r,h,wave.r);
+    fence.material.opacity=inside?.79+.21*a:.38;
+    if(!reduce)fence.material.map.offset.x=.05*t;
     blast.position.set(wave.x, 0.18, wave.z);
     blast.scale.setScalar(wave.r);
     pulse.position.set(wave.x, 0.19, wave.z);

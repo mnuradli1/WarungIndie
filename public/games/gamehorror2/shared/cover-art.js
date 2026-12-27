@@ -334,13 +334,84 @@
     grime();
   }
   const scenes=document.querySelectorAll('canvas[data-scene]');
+  const drawn=new WeakSet();
+  function once(c){
+    if(drawn.has(c))return;
+    paint(c);drawn.add(c);
+  }
   if ('IntersectionObserver' in window) {
     const observer=new IntersectionObserver(entries=>{
       for (const entry of entries) if (entry.isIntersecting) {
         observer.unobserve(entry.target);
-        paint(entry.target);
+        once(entry.target);
       }
     }, {rootMargin:'320px'});
     scenes.forEach(c=>observer.observe(c));
-  } else scenes.forEach(paint);
+  } else scenes.forEach(once);
+
+  const $=id=>document.getElementById(id);
+  if(!$('play-now'))return;
+  const titles=['Kamar 07','Meteran Mati','HP Hilang','CCTV Pos Ronda','Gang Buntu','Ketindihan 02:30',
+    'Gema Bunker','Bangsal 13','Shift Kamar Jenazah','Meja Jelangkung','Gerbong 06','Siaran 99.6 FM',
+    'Lingkaran Lilin','Alas Roban','Angkringan 02:00','Petak Umpet Boneka'];
+  const cards=Array.from(document.querySelectorAll('.grid a.card'));
+  const hero=document.querySelector('.panorama canvas'),deck=document.querySelector('.program');
+  let saved=0;
+  try{saved=Number(localStorage.getItem('ronda.resume'))}catch{}
+  let current=cards[saved-1]||cards.find(card=>!card.classList.contains('cleared'))||cards[0];
+  const ticks=cards.map(()=>$('pick-meter').appendChild(document.createElement('i')));
+  let displayed;
+  function pick(dir=0){
+    const series=cards.filter(c=>!c.classList.contains('hidden-card'));
+    const index=series.indexOf(current);
+    current=series[index<0?0:(index+dir+series.length)%series.length];
+    if(!current)return;
+    const n=cards.indexOf(current);
+    const title=titles[n],ref=new URL(current.href).searchParams;
+    const mode=[ref.has('plus')?'NG+':'',ref.has('cut')?'CUT':''].filter(Boolean).join(' · ');
+    $('pick-back').disabled=$('pick-forward').disabled=series.length<2;
+    $('pick-id').textContent='KISAH '+String(n+1).padStart(2,'0')+' / 16'+(mode?' · '+mode:'');
+    $('play-now').href=current.href;
+    $('play-now').textContent=n+1===saved?'Buka lagi':current.classList.contains('cleared')?'Main lagi':'Mainkan';
+    ticks.forEach((tick,i)=>{
+      tick.classList.toggle('here',i===n);
+      tick.classList.toggle('seen',cards[i].classList.contains('cleared'));
+    });
+    if(displayed===current)return;
+    $('pick-title').textContent=title;
+    $('pick-hook').textContent=current.querySelector('p').textContent;
+    $('pick-meta').textContent=current.querySelector('.meta-row span').textContent;
+    if(!displayed&&n===0)once(hero);
+    else {
+      const art=current.querySelector('canvas');
+      once(art);
+      // Reuse the chapter painting at menu resolution. Never repaint it on key repeat.
+      const ctx=hero.getContext('2d');ctx.resetTransform();
+      ctx.drawImage(art,0,0,hero.width,hero.height);
+      drawn.add(hero);
+      if(!window.NightOptions?.still&&!window.NightOptions?.gentle&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        hero.animate([{opacity:.5,transform:'scale(1.035)'},{opacity:1,transform:'scale(1)'}],{duration:330,easing:'ease-out'});
+      }
+    }
+    displayed=current;
+  }
+  $('pick-forward').onclick=()=>pick(1);
+  $('pick-back').onclick=()=>pick(-1);
+  deck.addEventListener('keydown',e=>{
+    if(e.target.tagName==='SELECT'||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();pick(e.key==='ArrowLeft'?-1:1)}
+  });
+  let finger;
+  deck.addEventListener('pointerdown',e=>{
+    if(e.isPrimary&&!e.target.closest('button,a,select'))finger=e;
+  });
+  deck.addEventListener('pointercancel',()=>finger=null);
+  deck.addEventListener('pointerup',e=>{
+    if(!finger||e.pointerId!==finger.pointerId)return;
+    const dx=e.clientX-finger.clientX,dy=e.clientY-finger.clientY;finger=null;
+    if(Math.abs(dx)>44&&Math.abs(dx)>1.6*Math.abs(dy))pick(dx<0?1:-1);
+  });
+  document.querySelector('.filter-bar').addEventListener('click',e=>{if(e.target.closest('.filter-pill'))pick()});
+  window.addEventListener('malam:routes',()=>pick());
+  pick();
 })();

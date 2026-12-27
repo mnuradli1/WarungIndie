@@ -12,7 +12,7 @@ const weapons = [
 ];
 const weaponRoles = [
   "Automatic rifle",
-  "Close-range spread",
+  "Load shells • Fire to interrupt",
   "Infinite reserve ammo",
   "High rate of fire",
   "Pierces enemies",
@@ -50,7 +50,7 @@ function armory() {
         "</span>" + weaponPrint(i) + "<div>" +
         w.name +
         "<small>" +
-        (available(i) ? weaponRoles[i] : i === 9 ? "Meet Bayu" : "Craft • 3 parts") +
+        (available(i) ? weaponRoles[i]+(kit().mods[i]?" · Installed mods "+Object.keys(kit().mods[i]).length:"") : i === 9 ? "Meet Bayu" : "Search 3 buildings") +
         "</small></div><b>" +
         (!available(i)
           ? "Locked"
@@ -60,12 +60,16 @@ function armory() {
         "</b></button>",
     )
     .join("");
-  dialog("armory", "Raka’s kit", "Weapon locker   /   Select a weapon", '<div id="rack">' + rows + "</div>", []);
+  dialog("armory", "Raka’s kit", "Weapon locker   /   Select a weapon", '<div class="rackLegend">Choose a weapon <b>Loaded / Reserve</b></div><div id="rack">' + rows + "</div>", []);
   $("rack").onclick = (ev) => {
     let item = ev.target.closest("button");
     if (item) {
       if (!available(+item.dataset.slot) && +item.dataset.slot === 9) {
         ledger();
+        return;
+      }
+      if(!available(+item.dataset.slot)){
+        $("panel").querySelector(".rackLegend").textContent="Arc Rifle · Search 3 buildings, then craft in a searched room.";
         return;
       }
       swap(+item.dataset.slot);
@@ -420,6 +424,7 @@ async function startGame(cp = null, intro = false, runMode = "story", route = nu
     loc = cp?.field?.respawn || points[stage - 1] || safeStreet;
   g = {
     runMode,
+    booth: cp?.booth,
     sneak: false,
     lamp: true,
     bodies: new Set(),
@@ -514,10 +519,11 @@ async function startGame(cp = null, intro = false, runMode = "story", route = nu
   homeToGame();
   dispatch();
 }
-function hurt(n, direction) {
+function hurt(n, direction, cause = "claw") {
   if (g.safe > 0 || g.dash > 0) return;
   pulsePad(.64,.25,183);
-  exposure();
+  if (cause === "claw") exposure();
+  g.lastHarm = cause;
   g.hurtDir = direction ?? g.yaw;
   g.hp = Math.max(0, g.hp - n * level());
   g.safe = 0.79;
@@ -684,7 +690,7 @@ function ai(dt) {
         (!slow || !crowdedStrike(e))))
     ) {
       if (e.charge > 0) {
-        hurt(28, dir);
+        hurt(28, dir, "charge");
         e.atk = 1.4;
         if (state !== "play") return;
       } else {
@@ -816,8 +822,27 @@ function reload() {
     return;
   }
   g.examine = 0;
-  g.loadDuration = g.reload = w.reload * (g.field.quests[0] === 2 ? 0.76 : 1);
+  g.loadStart = g.ammo[i];
+  g.loadCount = Math.min(w.size - g.loadStart, g.reserve[i]);
+  const duration = i === 1 ? .29 + g.loadCount * .25 : w.reload;
+  g.loadDuration = g.reload = duration * (g.field.quests[0] === 2 ? 0.76 : 1);
   play("reload", 0.82, 1.4 / w.reload);
+}
+function loadStep(dt) {
+  g.reload = Math.max(0, g.reload - dt * (g.reloadAttempt > 0 ? 3.6 : 1));
+  const i = g.slot;
+  if (g.reload && i !== 1) return;
+  const fraction = 1 - g.reload / g.loadDuration;
+  const loaded = g.reload ? Math.floor(fraction * (g.loadCount + .6)) : g.loadCount;
+  const n = Math.min(g.reserve[i], g.loadStart + loaded - g.ammo[i]);
+  if (!(n > 0)) return;
+  g.ammo[i] += n;
+  g.reserve[i] -= n;
+  if (i === 1) {
+    foley("slide",.4,.18, .84 + .025 * loaded);
+    pulsePad(.07,.12,30);
+    if (loaded === g.loadCount) g.reload = 0;
+  }
 }
 function swap(i = cycleWeapon()) {
   if (!available(i))
@@ -825,6 +850,7 @@ function swap(i = cycleWeapon()) {
       i === 9 ? "Help Bayu at Sudirman Clinic" : "Search 3 buildings to craft the Arc Rifle",
       2.5,
     );
+  g.shotUntil = 0;
   g.slot = i;
   g.examine = 0;
   g.guard = g.slash = g.contact = g.zoom = 0;
@@ -837,14 +863,22 @@ function swap(i = cycleWeapon()) {
     note(mobile ? "Hold attack · tap shield to parry" : "Hold left click · right-click to parry", 2);
   } else play("reload", 0.42, 1.45, false, 0.24);
 }
-function heal() {
-  if (!g.med) return note("No medkits left");
-  if (g.hp === 100) return note("Health full");
-  g.hp = Math.min(100, g.hp + (g.field.quests[1] === 2 ? 75 : 52));
-  g.med--;
-  g.panic = 0;
-  note("Wounds treated");
-  play("reload", 0.4, 1.35);
+function heal(carriedOnly=false) {
+  if(state!=="play" || g.hiding || g.climbing || g.shock || g.hp<=0)return;
+  const gain=aidGain();
+  if(!gain)return note("Health full · no medkit used");
+  const found=carriedOnly===true ? null : nearbyAid();
+  if(!found && !g.med)return note("No medkits · find a green case or pharmacy",2.3);
+  if(found?.model){found.spentMed=true;clearCase(found)}
+  else if(found){g.field.taken[found.key]=1;addSupply();saveProgress(found.b)}
+  else g.med--;
+  const before=Math.ceil(g.hp);
+  g.hp+=gain;
+  g.panic=0;
+  g.treatedUntil=g.time+1.3;
+  note("+"+(Math.ceil(g.hp)-before)+" HP · "+g.med+" medkits left",2.2);
+  if(!objectSound("pack",.58,0,.83))play("reload",.4,1.35);
+  pulsePad(.18,.22,125);
 }
 let debris;
 const marks = [],
@@ -1016,6 +1050,25 @@ function traceInfected(dx, dz, slope, max, hit) {
   }
   return hit ? max : false;
 }
+function triggerTap() {
+  if (g.shock || g.hiding || g.climbing) return;
+  if (g.slot === 1 && g.reload && g.ammo[1] && !g.fire && !g.slash) {
+    g.reload = g.reloadCueUntil = 0;
+  }
+  if (!g.reload && !g.slash && g.fire > 0 && g.fire <= .095) {
+    g.shotUntil = g.time + .095;
+    return;
+  }
+  shoot();
+}
+function pendingShot(dt = 0) {
+  if (!g.shotUntil || g.fire > 0) return false;
+  // Recovery can end between simulation ticks. Honor the first tick that
+  // crosses the valid window, while still dropping stale input after a delay.
+  const ready = g.time - dt <= g.shotUntil && !g.reload && !g.slash;
+  g.shotUntil = 0;
+  return ready;
+}
 function shoot() {
   if (g.shock || g.hiding || g.climbing) return;
   g.examine = 0;
@@ -1090,7 +1143,7 @@ function shoot() {
     if (i === 10) chainShock(victim, dx, dz, max, slope);
     if (i === 5) {
       if (g.mode && max < 3.6 && (!victim || Math.abs(g.y - victim.floor) < 2.6)) {
-        hurt(6 + (3.6 - max) * 5.8, yaw);
+        hurt(6 + (3.6 - max) * 5.8, yaw, "launcher");
         note("Too close · blast damage", 1);
       }
       blast(
@@ -1164,7 +1217,19 @@ function aimAssist(dt) {
 function dash() {
   if (g.hiding || g.climbing || g.air) return;
   if (g.stamina < 24 || g.dash) return;
-  perfectEvade();
+  const perfect = perfectEvade();
+  let x = joy.x + controller.x + keys.has("KeyD") - keys.has("KeyA"),
+    z = joy.y + controller.z + keys.has("KeyS") - keys.has("KeyW");
+  // A neutral dodge backs away. A neutral slide drives the boot forward.
+  const neutral = Math.hypot(x,z) < .1;
+  if (neutral) {
+    x = 0;
+    z = g.sneak ? -1 : perfect ? .24 : 1;
+  }
+  const scale = neutral ? 1 : 1 / Math.hypot(x,z);
+  const c = Math.cos(g.yaw), s = Math.sin(g.yaw);
+  g.dashX = (x*c + z*s) * scale;
+  g.dashZ = (z*c - x*s) * scale;
   g.dash = g.sneak ? 0.34 : 0.22;
   if (g.sneak) g.slide = true;
   g.stamina -= 24;
@@ -1172,8 +1237,8 @@ function dash() {
 }
 // Resolve the inward part of a walking step against living shoulders. Tangential
 // movement, retreat, dodges, slides and passage past a staggered enemy stay free.
-function walkStep(dx, dz) {
-  if (!g.dash && !g.slide && !g.air) for (const e of enemies) {
+function walkStep(dx, dz, dodging = g.dash) {
+  if (!dodging && !g.slide && !g.air) for (const e of enemies) {
     if (e.dead || e.sleep || e.stagger || e.ascent || Math.abs(g.y - e.floor) > 1.25) continue;
     const x = g.x - e.x, z = g.z - e.z;
     const along = x * dx + z * dz;
@@ -1189,6 +1254,7 @@ function walkStep(dx, dz) {
   move(g, dx, dz, .36);
 }
 function player(dt) {
+  const dodgeTime = Math.min(dt, g.dash), walkTime = dt - dodgeTime;
   for (let k of [
     "hideLock",
     "blackout",
@@ -1225,15 +1291,7 @@ function player(dt) {
     altitude(dt);
     return;
   }
-  if (g.reload) {
-    g.reload = Math.max(0, g.reload - dt * (g.reloadAttempt > 0 ? 3.6 : 1));
-    if (!g.reload) {
-      let i = g.slot,
-        n = Math.min(weapons[i].size - g.ammo[i], g.reserve[i]);
-      g.ammo[i] += n;
-      g.reserve[i] -= n;
-    }
-  }
+  if (g.reload) loadStep(dt);
   if(g.lift>0){
     const settle=g.lift*(1-Math.exp(-dt*6.6));
     g.pitch=Math.max(-1.19,g.pitch-settle);
@@ -1249,17 +1307,16 @@ function player(dt) {
   g.zoom += (Number(focused || (mobile && shooting && g.slot === 4)) - g.zoom) * Math.min(1, dt * 12);
   let x = joy.x + controller.x + keys.has("KeyD") - keys.has("KeyA"),
     z = joy.y + controller.z + keys.has("KeyS") - keys.has("KeyW");
-  if (g.dash && Math.hypot(x, z) < 0.1) z = -1;
   let len = Math.hypot(x, z),
     fast =
-      len > 0.1 &&
+      !g.dash && len > 0.1 &&
       (controller.sprint || keys.has("ShiftLeft") || keys.has("ShiftRight") || (mobile && !controller.used && len > 0.89)) &&
       g.stamina > 1 &&
       !g.exhausted &&
       !focused;
   if (g.sneak) fast = false;
   let distanceOnFoot = 0;
-  let speed = g.dash ? 14 : g.sneak ? 2.87 : fast ? 7.4 : focused ? 3.1 : 4.75;
+  const speed = g.sneak ? 2.87 : fast ? 7.4 : focused ? 3.1 : 4.75;
   if (len > 1) {
     x /= len;
     z /= len;
@@ -1274,11 +1331,16 @@ function player(dt) {
   if (g.stamina > 27) g.exhausted = false;
   g.yaw += (keys.has("ArrowLeft") - keys.has("ArrowRight")) * dt * 2.43;
   g.pitch = clamp(g.pitch + (keys.has("ArrowUp") - keys.has("ArrowDown")) * dt * 1.37, -1.19, 1.19);
-  if (len > 0.05) {
+  if (dodgeTime > 0) {
+    // The dodge already has a world heading. Arrow-key look changes yaw
+    // later than the stick, so a second camera transform would bend it.
+    walkStep(g.dashX * dodgeTime * 14, g.dashZ * dodgeTime * 14, true);
+  }
+  if (walkTime > 0 && len > 0.05) {
     let c = Math.cos(g.yaw),
       s = Math.sin(g.yaw);
     const beforeX = g.x, beforeZ = g.z;
-    walkStep((x * c + z * s) * dt * speed, (z * c - x * s) * dt * speed);
+    walkStep((x * c + z * s) * walkTime * speed, (z * c - x * s) * walkTime * speed);
     distanceOnFoot = g.air || g.dash ? 0 : delta(beforeX,beforeZ);
     const foot = Math.floor(g.bob / PI);
     const length = g.sneak ? 1.2 : fast ? 1.88 : focused ? 1.24 : 1.58;
@@ -1306,21 +1368,8 @@ function player(dt) {
   for (let i = loot.length - 1; i >= 0; i--) {
     let o = loot[i];
     o.model.visible = delta(o.x, o.z) < 45 && (o.model.position.y < 1 || g.y > 2);
-    if (
-      Math.abs(g.y - o.model.position.y) < 1.1 &&
-      delta(o.x, o.z) < 1.95 &&
-      (g.med < 5 || g.reserve.some((n, i) => available(i) && n < reserveLimit[i]))
-    ) {
-      addSupply();
-      resupply(g.mode === 2 ? 0.63 : 1);
-      g.med = Math.min(5, g.med + 1);
-      play("reload", 0.57, 1.25);
-      scene.remove(o.model);
-      loot.splice(i, 1);
-      note("+ Ammo & medkits");
-    }
   }
-  if (shooting || controller.fire || keys.has("KeyE")) {
+  if (pendingShot(dt) || shooting || controller.fire || keys.has("KeyE")) {
     if (mobile && !controller.fire && opt.assist) aimAssist(dt);
     shoot();
   }
@@ -1433,6 +1482,19 @@ function tick(t) {
   if (state === "play") render();
 }
 requestAnimationFrame(tick);
+// Cache references rather than pixels, so an opening door still updates live.
+function radarWalls(big) {
+  if (big) return walls;
+  if (!g.radarList || Math.abs(g.x-g.radarX)>8 || Math.abs(g.z-g.radarZ)>8) {
+    g.radarX=g.x;
+    g.radarZ=g.z;
+    const list=g.radarList || (g.radarList=[]);
+    list.length=0;
+    for (const b of walls)
+      if (b.l<=g.x+67 && b.r>=g.x-67 && b.t<=g.z+67 && b.b>=g.z-67) list.push(b);
+  }
+  return g.radarList;
+}
 function drawMap(big = false) {
   let cv = $(big ? "atlas" : "mini"),
     c = cv.getContext("2d"),
@@ -1453,7 +1515,7 @@ function drawMap(big = false) {
     c.fillStyle = g.field.checked[b.id] ? "#2a302d" : "#3c6254";
     c.fillRect(b.x - 12, b.z - 12, 24, 24);
   }
-  for (let b of walls) {
+  for (const b of radarWalls(big)) {
     if (b.h < 0) continue;
     if (!big && (b.l > g.x + 58 || b.r < g.x - 58 || b.t > g.z + 58 || b.b < g.z - 58)) continue;
     c.fillStyle = b.h > 4 ? "#505f53" : "#928a72";
@@ -1509,7 +1571,7 @@ function drawMap(big = false) {
       c.fillRect(b.x - 1.55, b.z - 8, 3.1, 16);
     }
   for (const m of relays) if (m.visible) dot(m.position, "#90ffdc", 2.12);
-  for (let o of loot) if (!o.model.position.y || g.y > 3 || big) dot(o, "#6cfbc6", big ? 1.76 : 1.12);
+  for (const o of loot) if(big || (Math.abs(o.model.position.y-g.y)<1.2 && delta(o.x,o.z)<58))supplySymbol(c,o,big);
   for (let o of enemies)
     if (!o.dead && o.sleep !== 1 && (big || delta(o.x, o.z) < 31))
       dot(
@@ -1589,9 +1651,17 @@ function routeTurn(dest) {
   g.turn = { point, until: elapsed + 0.14 };
   return point;
 }
+function waypointHeight(dx) {
+  if (mobile && innerWidth > innerHeight && innerHeight < 540 && Math.abs(dx) > .26) {
+    // Off-axis markers sit above the action buttons, still below the pause strip.
+    return Math.max(19, Math.min(30, (innerHeight - 251) * 100 / innerHeight));
+  }
+  return Math.abs(dx) >= .425 ? 44 : 34;
+}
 function hud() {
   roomHUD();
   escapeHUD();
+  supplyMarker();
   fuelHUD();
   const boss = g.boss || g.hunt,
     dest = g.relay ? points[g.stage] : travelTarget(),
@@ -1607,6 +1677,7 @@ function hud() {
   setText("hp", String(Math.ceil(g.hp)));
   setText("meds", String(g.med));
   updateInstruments();
+  healthHUD();
   $("status").querySelector(".track i").style.width = g.hp + "%";
   $("status").querySelector(".stamina i").style.width = g.stamina + "%";
   let ammo = $("ammo").children,
@@ -1628,7 +1699,7 @@ function hud() {
         ? "WAIT"
         : "STA"
     : "/ " + (i === 2 ? "∞" : g.reserve[i]);
-  const title = g.reload ? "RELOADING…" : weapons[i].name;
+  const title = g.reload ? "RELOADING…" : ammoHint(i,g.ammo[i],g.reserve[i],weapons[i].size)||weapons[i].name;
   if (ammo[0].textContent !== title) ammo[0].textContent = title;
   if (ammo[1].textContent !== count) ammo[1].textContent = count;
   if (ammo[2].textContent !== reserve) ammo[2].textContent = reserve;
@@ -1675,8 +1746,9 @@ function hud() {
   if (opt.unobtrusive && !g.relay && !boss) $("waypoint").hidden = true;
   $("waypoint").classList.toggle("pursuit", !!boss);
   let dx = clamp(a / (2 * Math.atan(Math.tan((camera.fov * PI) / 360) * camera.aspect)), -0.43, 0.43);
-  $("waypoint").style.left = 50 + dx * 100 + "%";
-  $("waypoint").style.top = (Math.abs(dx) >= 0.425 ? 44 : 34) + "%";
+  const edge = mobile ? Math.min(.43, .5 - 38 / Math.max(200, innerWidth)) : .43;
+  $("waypoint").style.left = 50 + clamp(dx,-edge,edge) * 100 + "%";
+  $("waypoint").style.top = waypointHeight(dx) + "%";
   $("waypoint").classList.toggle("bend", !!bend);
   $("waypoint").classList.toggle("relay", !!g.relay);
   $("waypoint").classList.toggle("detour", dest !== points[g.stage] && !boss);
@@ -1727,7 +1799,7 @@ function hud() {
   }
 }
 function resetInputs() {
-  if (g) g.jumpBuffer = 0;
+  if (g) g.jumpBuffer = g.shotUntil = 0;
   clearPad();
   pointers.clear();
   keys.clear();
@@ -1794,7 +1866,7 @@ function pauseGame(map = false) {
       "map",
       "Jakarta Map",
       "Route  //  " + (travelTarget().name || travelTarget().room),
-      '<canvas id="atlas" width="720" height="720"></canvas><p>Select a block to pin it. Yellow dots mark civilians. The green square in Sudirman is Safe Camp 04. Find Bayu at 1, Mira at 2 and Ratih at 3.</p>',
+      '<canvas id="atlas" width="720" height="720"></canvas><div class="mapCode"><b>✚ Medkit</b>　━ Supplies　 ● Civilian</div><p>Select a block to pin it. The green square in Sudirman is Safe Camp 04. Find Bayu at 1, Mira at 2 and Ratih at 3.</p>',
       [["Resume", resumeGame]],
     );
     drawMap(true);
@@ -1812,7 +1884,7 @@ function pauseGame(map = false) {
         g.kills +
         (g.kills === 1 ? " kill" : " kills") + "  ·  " + difficulties[g.mode].name,
       '<div class="pauseSignal"><small>' + (arcadeMode() ? "Objective" : storyStages[g.stage].title) +
-        '</small><p>' + (arcadeMode() ? arcadeOrder() : storyOrder()) + '</p></div>',
+        '</small><p>' + (arcadeMode() ? arcadeOrder() : storyOrder()) + '</p></div>'+pauseReadout(),
       [
         ["Resume", resumeGame],
         [arcadeMode() ? "Objective" : "Story Objective", () => briefing("live")],
@@ -1836,10 +1908,27 @@ function pauseGame(map = false) {
 function clockTime(s) {
   return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 }
+function lastTransmission() {
+  const line = {
+    infection: "Infection reached 100%. Use an antiviral in the Field Bag before your pulse falls.",
+    claw: "A claw got through. Wait for the shoulder to draw back, then dodge sideways or parry with a blade.",
+    fire: "The fire caught you. Keep a car length between you and a leaking tank. Wait for the flames to die.",
+    launcher: "You were inside your own blast. Switch to the pistol if the target is closer than four metres.",
+    charge: "The Broodmother caught you in her lane. Cross the red line sideways as she lowers her head.",
+    scream: "The scream broke through. Focus fire during the warning or get behind a wall.",
+    slam: "The Butcher hit the ground. Move outside the red circle before the hammer drops.",
+    tracks: "The train swept the tracks. Stand in the gap between the two red rails.",
+    pulse: "The broadcast overloaded your radio. Throw a Lure near the Broadcaster during its pulse.",
+    burst: "A carrier burst beside you. Back away when the red sacs start to swell.",
+    acid: "The acid pool burned through your boots. Move off the splash and shoot the next Spitter as it inhales.",
+  };
+  return line[g.lastHarm] || "The radio falls silent. The horde drowns out your last footsteps.";
+}
 function endGame(won, seen = false) {
   if (arcadeMode() || (!won && g.runMode === "nightmare")) return finishArcade(won);
-  if (won) save("cleared", true);
   if (won && !seen) {
+    save("cleared", true);
+    storeTape();
     playFilm(true);
     return;
   }
@@ -1852,7 +1941,7 @@ function endGame(won, seen = false) {
     checkpoint = null;
     save("checkpoint", null);
   }
-  let text = won ? ending() : "The radio falls silent. The horde drowns out your last footsteps.";
+  let text = won ? ending() : lastTransmission();
   const casualties = neighbors.reduce((mask, n) => (kit().lost[n.id] ? mask | (1 << n.id) : mask), 0);
   if (won) {
     const lines = endingVoices();
@@ -1872,6 +1961,15 @@ function endGame(won, seen = false) {
   }
   const actions =
     checkpoint && g.runMode === "story" ? [["Retry Checkpoint", () => startGame(checkpoint)]] : [];
+  if (won && g.runMode === "story" && g.booth) {
+    const snapshot = g.booth;
+    actions.push(["Rewind to 93 FM", async () => {
+      await startGame(snapshot);
+      if (state !== "play") return;
+      saveProgress();
+      studio();
+    }]);
+  }
   actions.push(["Restart", () => startGame(null, true, g.runMode)], ["Main Menu", home]);
   dialog(
     "end",
@@ -1887,7 +1985,9 @@ function endGame(won, seen = false) {
       : "Signal Lost",
     "<p>" +
       text +
-      "</p><label>Civilians at Safe Camp<b>" +
+      "</p>" +
+      (won ? '<details class="archive"><summary>After the flight · field notes</summary>' + tapeShelf() + '</details>' : "") +
+      "<label>Civilians at Safe Camp<b>" +
       g.field.saved.filter(Boolean).length +
       " / 3</b></label><label>Leads solved / Sites searched<b>" +
       g.field.quests.filter((q) => q === 2).length +
@@ -1911,7 +2011,9 @@ function endGame(won, seen = false) {
 $("start").onclick = () => briefing("new");
 $("resume").onclick = () => briefing("continue");
 $("mission").onclick = () => briefing("live");
+$("status").onclick=()=>{if(state==="play")openBag()};
 $("inspect").onclick = contextAction;
+$("treat").onclick = () => { if(nearbyAid())heal(); };
 $("leads").onclick = ledger;
 $("bait").onclick = decoy;
 $("echo").onclick = reverseCall;
@@ -1942,7 +2044,10 @@ window.addEventListener("blur", () => {
 document.addEventListener("contextmenu", (e) => e.preventDefault());
 document.addEventListener("keydown", (e) => {
   if (e.repeat) return;
-  if (state === "paused" && modal === "bag" && e.code === "KeyI") return resumeGame();
+  if (state === "paused" && modal === "bag") {
+    if(e.code==="KeyI")return resumeGame();
+    if(e.code==="KeyH"){e.preventDefault();$("panel").querySelector(".packAid button")?.click();return}
+  }
   if (state === "paused" && modal === "briefing" && e.code === "KeyL") {
     e.preventDefault();
     resumeGame();
@@ -1969,10 +2074,11 @@ document.addEventListener("keydown", (e) => {
   if (k === "KeyG") return contextAction();
   if (g.hiding || g.climbing || g.shock) return;
   if (k === "KeyI") return openBag();
-  if (k === "KeyZ") return sneakSwitch();
+  if (k === "KeyZ") return quickStance();
   if (k === "KeyK") return bootKick();
   if (k === "KeyU") return toggleLight();
   if (k === "KeyC") jump();
+  if (k === "KeyE") triggerTap();
   if (k === "KeyR") reload();
   if (k === "KeyQ") swap();
   if (k === "KeyT") decoy();
@@ -2016,15 +2122,15 @@ document.addEventListener(
     }
     if (state !== "play") return;
     let id = e.target.closest("button")?.id;
-    if (id === "bag" || id === "mission" || id === "bait" || id === "echo" || id === "leads" || id === "inspect") return;
-    if (g.shock || g.hiding || g.climbing || id === "pause" || id === "map" || e.target.closest("#ammo"))
+    if (id === "bag" || id === "mission" || id === "bait" || id === "echo" || id === "leads" || id === "inspect" || id === "treat") return;
+    if (g.shock || g.hiding || g.climbing || id === "pause" || id === "map" || e.target.closest("#ammo,#status"))
       return;
     e.preventDefault();
     if (e.pointerType === "mouse" && !mobile) {
       lock();
       if (e.button === 0) {
         shooting = true;
-        shoot();
+        triggerTap();
       }
       if (e.button === 2) {
         if (isBlade(g.slot)) guard();
@@ -2032,7 +2138,7 @@ document.addEventListener(
       }
       return;
     }
-    let act = { swap: () => swap(), heal, reload, melee: slash, dash, jump }[id];
+    let act = { stance: quickStance, swap: () => swap(), heal, reload, melee: slash, dash, jump }[id];
     if (act) {
       act();
       return;
@@ -2045,7 +2151,7 @@ document.addEventListener(
       shooting = true;
       $("fire").classList.add("pressed");
       if (opt.assist) aimAssist(0.03);
-      shoot();
+      triggerTap();
     }
     if (type === "move") {
       let b = $("stick").getBoundingClientRect();

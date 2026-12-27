@@ -109,6 +109,7 @@ function cityShade() {
 function citySurface(material, tile, code, extra = {}) {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uStorm: monsoonPhase, uGrain: { value: tile } }, extra);
+    shader.uniforms.uRoomClock = roomClock;
     shader.vertexShader =
       "varying vec3 vCity;\n" +
       shader.vertexShader.replace(
@@ -116,7 +117,7 @@ function citySurface(material, tile, code, extra = {}) {
         "#include <begin_vertex>\n vCity=(modelMatrix*vec4(position,1.)).xyz;",
       );
     shader.fragmentShader =
-      "varying vec3 vCity; uniform vec4 uStorm; uniform sampler2D uGrain;\n" +
+      "varying vec3 vCity; uniform float uRoomClock; uniform vec4 uStorm; uniform sampler2D uGrain;\n" +
       Object.keys(extra)
         .map((k) => "uniform sampler2D " + k + ";")
         .join("\n") +
@@ -134,6 +135,11 @@ function citySurface(material, tile, code, extra = {}) {
   material.customProgramCacheKey = () => key;
 }
 
+// The room clock only drives silhouettes. Reduced motion freezes the inhabitants.
+const roomClock = { value:0 };
+function windowMovement(t) {
+  return opt.calm ? 0 : t*.13;
+}
 function setupSinema(sun) {
   citySun = sun;
   const penumbra = shadow.clone();
@@ -219,6 +225,18 @@ function setupSinema(sun) {
     vec2 inner=fract(grid)+depthShift;
     float backGlass=smoothstep(.02,.13,min(inner.x,1.-inner.x))*
        smoothstep(.01,.13,min(inner.y,1.-inner.y));
+    // A head and two shoulders pass behind the blind, inset from the glass.
+    if(lamplit>.0 && interior>.956) {
+      float walk=fract(uRoomClock+interior*375.13);
+      float centre=.5+.89*sin(6.28318*walk);
+      vec2 q=inner-vec2(centre,.46);
+      q.x*=.77;
+      float head=1.-smoothstep(.052,.079,length(q-vec2(.012,.192)));
+      float torso=1.-smoothstep(.084,.125,length(vec2(q.x,q.y*.71)));
+      float occupant=max(head,torso);
+      outgoingLight*=1.-.84*occupant;
+      outgoingLight+=vec3(.036,.014,.006)*step(.94,fract(inner.y*16.));
+    }
     float mullion=smoothstep(.013,.038,min(sill.x,1.-sill.x));
     float glass=smoothstep(5.,8.,vCity.y);
     outgoingLight*=mix(1.,(.66+.34*backGlass)*(.7+.3*mullion),glass);
@@ -345,6 +363,7 @@ function sinemaFrame(t, p, strike, dark) {
     lastRun = g;
   }
   const step = clamp((t - phase.x) * 0.31, 0, 0.08);
+  roomClock.value = windowMovement(t);
   phase.x = t;
   phase.z = strike;
   phase.w += (wet - phase.w) * step;

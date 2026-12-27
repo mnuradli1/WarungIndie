@@ -393,7 +393,7 @@ function takeParcel(item) {
   if (item.med) {
     if (g.med >= 5) return note("Medkits full", 1);
     g.med++;
-    note("Medkit +1  ·  " + g.med + "/5");
+    note("+1 medkit · "+g.med+"/5"+(g.hp<100 ? " · "+healKey()+" to heal":""),2.4);
   } else {
     if (f.meals >= 2) return note("Rations full · auto-use when tired", 1.4);
     f.meals++;

@@ -265,14 +265,14 @@ function tickField(dt, moving, sprint) {
     ambience.sound("bisik", 0.55, { x: p.x + 4, z: p.z }, 0.69);
     notify("You hear every breath twice. Find a locker.", 3);
   }
-  fieldMeters.textContent =
+  showText17(fieldMeters,
     "◉ " +
     Math.round(b.mind) +
     "   " +
     (a.heat ? "IR " : ["", "↓ ", "↓↓ "][a.stance]) +
     "▸" +
     "▮".repeat(Math.ceil(a.noise * 5)) +
-    "·".repeat(5 - Math.ceil(a.noise * 5));
+    "·".repeat(5 - Math.ceil(a.noise * 5)));
   const q = a.throw;
   if (q) {
     let u = Math.min(1, (time - q.start) / 0.68);

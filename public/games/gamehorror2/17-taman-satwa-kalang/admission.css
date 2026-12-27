@@ -1579,3 +1579,112 @@ body:not(.always17) #hud #wind17 > :is(i,#tape17,#zone),body.always17 #hud #chec
 
 #fang17 { display:none }
 #reticle17.locked.pointBlank #fang17 { display:block; stroke:#ffe091; stroke-width:2.6 }
+
+/* Admission stock is visible before the WebGL scene is ready. */
+#intake17 {
+  max-width: 420px;
+  color:#f5e1bb;
+  border-left: 5px solid #c65335;
+  padding: 8px 0 10px min(6vw,30px);
+}
+#intake17 small { color:#e7ac73; letter-spacing:.18em; font: bold 11px monospace; margin:0 }
+#intake17 h2 { margin:10px 0; font: 900 clamp(38px,8vw,72px)/1 Georgia }
+#intake17 p { margin: 6px 0; color:#f8edd7; font: italic 18px Georgia }
+#intake17 div { font:14px/1.4 system-ui; letter-spacing:0; color:#c1b5a3 }
+#intake17:before { content:""; display:block; height:6px; margin-bottom:16px; background:repeating-linear-gradient(90deg,#ebd1a1 0 2px,transparent 2px 6px,#ebd1a1 6px 7px,transparent 7px 10px) }
+body:has(#intake17) #sound { display:none }
+
+#screen #card :is(button,input):focus-visible { outline:2px solid #ffdf9a; outline-offset:-3px; box-shadow:0 0 0 2px #1a231f }
+#screen #card button.primary:focus-visible { outline-color:#62381e }
+
+#transfer17 {
+  display:grid; gap:6px; text-align:left; line-height:1.25;
+  background:linear-gradient(90deg,#e9cd97,#d8bd8e),var(--stock17);
+  background-blend-mode:multiply; color:#281d12; padding:16px 20px;
+  clip-path:var(--cut17); border-left:12px solid #ab412c;
+}
+#transfer17 b { color:#713525; font:bold 12px monospace; text-transform:uppercase; letter-spacing:.09em }
+#transfer17 strong { font:bold clamp(19px,3vh,25px)/1.1 Georgia; letter-spacing:-.025em }
+#transfer17 span { font:bold 13px/1.3 monospace; letter-spacing:0; border-top:1px dashed #29190961; padding-top:6px }
+#screen #card #saveLine17 { color:#a3c5af; font:13px/1.4 monospace; letter-spacing:0 }
+#screen[data-page=pause] #card>button { min-height:42px }
+
+#hud #hint.storyAction17:not(:empty):not(.trialPrompt):not(.counter17) {
+  top:67%; padding:5px 13px; border-bottom:2px solid #efbb7a;
+  font:bold clamp(11px,1.7vh,14px) monospace; letter-spacing:.08em;
+  background:#081310eb; color:#ffe4ab;
+}
+@media (orientation:portrait) and (pointer:coarse) {
+  #hud #hint.storyAction17:not(:empty):not(.trialPrompt):not(.counter17) { top:62% }
+}
+
+/* Keep a verb on the object and a subtitle above the line of sight. */
+@media (pointer:coarse),(max-height:525px) {
+  #hud #hint.storyAction17:not(:empty) + #note:not(:empty) {
+    top:27%; line-height:1.2; text-shadow:0 1px 2px #000; z-index:3;
+  }
+  #hud #award:not(:empty) ~ #hint.storyAction17:not(:empty) + #note:not(:empty) { top:33% }
+}
+@media (max-height:525px) and (orientation:landscape) {
+  #hud #hint.storyAction17:not(:empty):not(.trialPrompt):not(.counter17) { top:59% }
+  #hud #hint.storyAction17:not(:empty) + #note:not(:empty) { top:68% }
+  #hud #award:not(:empty) ~ #hint.storyAction17:not(:empty) + #note:not(:empty) { top:68% }
+}
+
+#screen.log #card:has(#dialBox17){width:min(494px,96vw);padding:18px 18px 18px 38px;text-align:center}
+#screen.log #card:has(#dialBox17)>h2{font-size:clamp(25px,4vh,36px);margin:9px 0}
+#meter17 {position:relative;background:linear-gradient(153deg,#34433c,#1c211d 70%),var(--stock17);background-blend-mode:overlay;border:3px double #ac9869;box-shadow:inset 0 0 15px #0008,0 5px 8px #0005;border-radius:12px}
+#meter17 svg{width:100%;max-height:30vh;display:block}
+#meter17 i{position:absolute;top:7%;left:4%;width:12px;height:12px;border-radius:50%;background:linear-gradient(125deg,#be985b 42%,#45372c 44% 55%,#b4a77b 58%);border:1px solid #171512}
+#meter17 i:last-child{left:auto;right:4%}
+.legend17{display:flex;gap:8px;align-items:center;margin:12px 0}
+.legend17 b{background:#101814;color:#9d9680;padding:6px 9px;border:1px solid #676452;border-radius:3px}
+.legend17 b.lit,.live .legend17 strong {color:#1a221a;background:#b7f9cf;box-shadow:0 0 12px #9aeaa761}
+.legend17 strong{color:#ffdb96;font:bold 19px monospace;letter-spacing:1px;margin-left:auto;padding:3px 9px}
+#dialInfo17{font:17px/1.33 Georgia;letter-spacing:0;min-height:2.8em;color:#f3e5c8;text-wrap:balance}
+#screen.log #card:has(#dialBox17)>button {min-height:44px;min-width:0;padding:9px 13px;letter-spacing:.05em;touch-action:manipulation}
+#screen.log #card #tap17{display:block;width:100%;text-align:center}
+#screen.log #card #tap17:active{transform:translateY(2px);background:#e7ad61}
+#screen.log #card .jog17{font-size:18px;background:#384c40;width:45%;margin:4px 2px}
+#screen.log #card:not(.manual17) .jog17 {display:none}
+@media(max-height:520px) and (orientation:landscape){
+ #screen.log #card:has(#dialBox17){width:min(630px,96vw);padding:10px 14px 10px 34px;display:grid;grid-template-columns:1.1fr 1fr;column-gap:16px;align-items:center}
+ #screen.log #card:has(#dialBox17)>small {display:none}
+ #screen.log #card:has(#dialBox17)>h2{grid-column:2;margin:4px 0;padding-bottom:4px}
+ #dialBox17{grid-area:1/1/8/2}
+ #screen.log #card .jog17{width:100%;margin:1px 0}
+ #dialInfo17{font-size:15px}
+ .legend17{margin:4px 0}
+}
+
+#screen.log #card:has(#dialBox17)>button:not(.jog17){font-size:13px}
+#screen.log #card:has(#dialBox17.live) #tap17{background:var(--stock17),#baedc8}
+#screen.log #card #dialInfo17{font-family:Georgia,serif;font-weight:normal}
+
+#hud.checking17 #use.echoReady { color:#ffe7a8; opacity:1; border:2px solid #f0c063 }
+#hud #hint.borrow17:not(:empty):not(.trialPrompt){top:30%;border-bottom:2px solid #edc069;letter-spacing:.07em;background:#142723eb;color:#f7d599}
+@media (orientation:portrait) {#hud #hint.borrow17:not(:empty):not(.trialPrompt){top:26%}}
+
+#radio17 {
+  left:50%; top:79%; transform:translateX(-50%);
+  width:min(570px,55%); padding:9px 14px; border-left:3px solid #8dcdbd;
+  font:italic 17px/1.32 Georgia; letter-spacing:0; color:#f9edd2;
+  text-align:left; text-wrap:balance; background:#04110feb
+}
+#radio17 b{color:#a4e6d6;font:bold 11px monospace;letter-spacing:.1em;margin-right:10px}
+#hud.radioOn17 #note:not(:empty){top:29%;font-size:15px}
+@media (pointer:coarse) and (orientation:portrait) {
+ #radio17{top:34%;width:91%;font-size:16px}
+ #hud.radioOn17 #note:not(:empty){top:22%;font-size:14px}
+}
+@media(max-height:520px) and (orientation:landscape) {
+ #radio17{top:71%;width:45%;font-size:13px;padding:4px 7px}
+ #hud.radioOn17 #note:not(:empty){top:23%;font-size:13px}
+}
+
+#cutout17{color:#fff1cb;background:var(--stock17),#132c29;border:1px solid #bea069;width:min(398px,88vw);padding:24px;overflow:auto;max-height:90dvh;margin:auto;text-align:left}
+#cutout17::backdrop{background:#091011ed}
+#cutout17 h2{font:30px/1.08 Georgia;margin:10px 0}
+#cutout17 p{font:16px/1.4 Georgia;letter-spacing:0}
+#cutout17 button{background:#ecd8ae;color:#27241f;font:bold 14px monospace;padding:13px;min-height:46px}
+#cutout17 small{color:#fdc98b;font:bold 12px monospace;letter-spacing:.11em}

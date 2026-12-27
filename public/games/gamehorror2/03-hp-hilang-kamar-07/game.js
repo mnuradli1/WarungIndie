@@ -2350,6 +2350,7 @@
     if (state.camMode === 'front') return;
     var clamped = Math.max(0, Math.min(2, dir));
     if (clamped !== state.camDir) {
+      state.haunt.focus=state.haunt.still=0;
       state.camDir = clamped;
       AUDIO.playClick(520 + clamped * 60);
     }
@@ -2551,6 +2552,7 @@
   function toggleCameraLens() {
     if(state.reader?.active){finishReading(false);return;}
     AUDIO.playClick(620);
+    state.haunt.focus=state.haunt.still=0;
     state.camMode = state.camMode === 'rear' ? 'front' : 'rear';
     triggerGlitch(180);
     if (state.camMode === 'front') {
@@ -2612,7 +2614,8 @@
       dom.camThreatHint.textContent = leftHint ? '← suara dari arah kiri' : 'suara dari arah kanan →';
     } else if (frontHint) {
       dom.camThreatHint.classList.remove('hidden');
-      dom.camThreatHint.textContent = state.haunt.still>0?'Fokus terkunci • FLASH 1%':
+      dom.camThreatHint.textContent = state.flashCooldown>0?'Tunggu kilat terisi':
+        state.haunt.still>0?'Fokus terkunci • FLASH 1%':
         state.haunt.pinned||state.haunt.approach>.78?'FLASH sekarang!':'FLASH 2% • tunggu fokus untuk hemat';
     } else {
       dom.camThreatHint.classList.add('hidden');
@@ -2863,15 +2866,44 @@
         }
       }
       g.restore();
-      // Twisted chain with alternating broadside and edge-on links.
-      for(var k=0;k<14;k++){
-        var cx=141+4.3*k, cy=151+17*Math.sin(k*.24);
-        g.strokeStyle='#0c0d0d';g.lineWidth=3;
-        g.beginPath();g.ellipse(cx,cy,4,k%2?1.5:3,.8*Math.cos(k*.24),0,Math.PI*2);g.stroke();
-        g.strokeStyle='#9c896d';g.lineWidth=1.25;g.stroke();
+      // A pull on the opposite side tightens the chain. Only recovered
+      // negatives leave legible positions on the four brass wheels.
+      var pull=state.haunt.phase==='active'?state.haunt.approach:0;
+      var sag=22-16*pull;
+      var swing=steadyLens.matches||window.NightOptions?.still?0:Math.sin(t*4)*(1+pull*4+state.flashBurnTimer*9);
+      for(var end=0;end<2;end++){
+        var anchor=139+end*61;
+        g.fillStyle='#100e0c';g.fillRect(anchor-6,139,13,23);
+        g.fillStyle='#6b5440';g.fillRect(anchor-5,139,10,21);
+        g.fillStyle='#d2ae73';g.fillRect(anchor-5,139,1,19);
+        g.fillRect(anchor-1,141,2,2);g.fillRect(anchor-1,156,2,2);
       }
-      g.fillStyle='#443626';g.fillRect(159,165,20,19);g.fillStyle='#a78451';g.fillRect(160,166,18,14);
-      g.fillStyle='#271d17';g.fillRect(168,170,2,6);
+      for(var k=0;k<15;k++){
+        var u=k/14,cx=139+61*u,cy=149+sag*4*u*(1-u);
+        g.strokeStyle='#0c0d0d';g.lineWidth=3.6;
+        g.beginPath();g.ellipse(cx,cy,4,k%2?1.3:3,Math.atan((1-2*u)*4*sag/61),0,7);g.stroke();
+        g.strokeStyle=flash?'#fef0ce':k%2?'#997c5e':'#c3ad91';g.lineWidth=1.25;g.stroke();
+      }
+      g.save();g.translate(169,149+sag);g.rotate(swing*.036);
+      g.lineWidth=4;g.strokeStyle='#231d1a';g.beginPath();g.moveTo(-7,11);
+      g.bezierCurveTo(-8,-8,8,-8,7,11);g.stroke();g.strokeStyle='#baa584';g.lineWidth=1.6;g.stroke();
+      var brass=g.createLinearGradient(-21,0,21,0);
+      brass.addColorStop(0,'#513920');brass.addColorStop(.24,'#dfb66b');
+      brass.addColorStop(.86,'#866035');brass.addColorStop(1,'#e2c68f');
+      g.fillStyle='#140e0a';g.fillRect(-21,8,45,28);
+      g.fillStyle=brass;g.fillRect(-21,8,42,25);
+      g.fillStyle='#f6d89f';g.fillRect(-20,8,39,1);
+      g.textAlign='center';g.font='bold 11px monospace';
+      for(var wheel=0;wheel<4;wheel++){
+        var wx=wheel*9-13.5;
+        var recovered=state.corruptNoteUnlocked||wheel<(state.timeline?.next||0);
+        g.fillStyle='#201b16';g.fillRect(wx-4,12,8,16);
+        g.fillStyle='#78654d';g.fillRect(wx-4,13,8,1);
+        g.fillStyle=recovered?'#ffedc1':'#806f53';
+        g.fillText(recovered?PADLOCK_CODE[wheel]:'·',wx,24);
+        if(recovered){g.fillStyle='#422812';g.fillRect(wx-2,30,4,1)}
+      }
+      g.restore();
       g.fillStyle='rgba(5,7,9,.88)';
       var creep=Math.min(1,state.elapsedSec/90);
       g.fillRect(61+creep*31,272,12,11);g.fillRect(156-creep*29,272,13,9);
@@ -2938,15 +2970,18 @@
       ctx.strokeStyle = 'rgba(130, 145, 155, 0.2)';
       ctx.strokeRect(142, 46, 78, 224);
 
+      var stillReader=steadyLens.matches||window.NightOptions?.still;
+      if(stillReader)t=0;
+      var copying=state.reader?.active?Math.min(1,state.reader.clock/(state.plus?4.8:7)):0;
       // Apparition right behind player's right shoulder!
       if (state.frontGhostVisible && ART) {
         var fFrame = Math.floor(t * 6) % 2;
         var spF = ART.bakePortrait('kuntilanak', fFrame);
         ctx.save();
         ctx.globalAlpha = flashLit ? 0.98 : 0.86;
-        var lean=state.reader?.active?Math.min(1,state.reader.clock*.7):0;
-        ctx.translate(174+Math.sin(t*5)*2,130+lean*21);
-        ctx.rotate(lean*(-.27+.08*Math.sin(t*4)));
+        var lean=stillReader?.4:Math.sqrt(copying);
+        ctx.translate(174+Math.sin(t*5)*2+lean*17,130+lean*25);
+        ctx.rotate(lean*(-.47+.08*Math.sin(t*4)));
         ctx.scale(1+lean*.23,1+lean*.23);
         ctx.drawImage(spF,-42,-48,84,110);
         ctx.strokeStyle='#08080a';
@@ -2982,6 +3017,45 @@
       ctx.strokeStyle='rgba(173,209,220,.42)';
       ctx.beginPath();ctx.moveTo(138,163);ctx.lineTo(140,176);ctx.lineTo(150,191);
       ctx.lineTo(144,194);ctx.moveTo(138,213);ctx.quadraticCurveTo(135,230,119,226);ctx.stroke();
+      // A sliver of the screen reflected in the player's eye, above the
+      // intruder's fingers as they close around his jaw.
+      ctx.lineWidth=1.3;ctx.strokeStyle='#0c1115';ctx.beginPath();ctx.moveTo(117,173);
+      ctx.quadraticCurveTo(129,166,137,176);ctx.quadraticCurveTo(131,182,121,179);ctx.stroke();
+      ctx.strokeStyle='#688594';ctx.lineWidth=.85;ctx.beginPath();ctx.moveTo(124,178);
+      ctx.quadraticCurveTo(130,177,135,175);ctx.stroke();
+      ctx.fillStyle='#bddee5';ctx.fillRect(133,175,1.7,1.6);
+      ctx.strokeStyle='#080c10';ctx.beginPath();ctx.moveTo(141,204);ctx.lineTo(129,206);ctx.stroke();
+      if(copying>0){
+        var seize=stillReader?.62:copying*copying*(3-2*copying);
+        // Forearm emerges from behind the neck, palm lands first.
+        ctx.save();ctx.translate(70+seize*38,249-40*seize);ctx.rotate(-.47+.3*seize);
+        var hand=ctx.createLinearGradient(2,-16,-7,16);
+        hand.addColorStop(0,'#748995');hand.addColorStop(.24,'#51646a');
+        hand.addColorStop(.55,'#2d3e43');hand.addColorStop(1,'#11161c');
+        ctx.beginPath();ctx.moveTo(-150,34);ctx.bezierCurveTo(-108,-8,-46,6,-17,-6);
+        ctx.quadraticCurveTo(-3,-16,11,-12);ctx.lineTo(12,11);
+        ctx.bezierCurveTo(-10,16,-75,7,-150,79);ctx.fillStyle=hand;ctx.fill();
+        ctx.strokeStyle='#879ca76b';ctx.lineWidth=.8;ctx.beginPath();
+        ctx.moveTo(-46,3);ctx.quadraticCurveTo(-33,2,-23,-3);ctx.stroke();
+        ctx.lineCap='round';ctx.lineJoin='round';
+        for(var digit=0;digit<4;digit++){
+          var rootY=-10+digit*6.8;
+          var curl=Math.min(1,Math.max(0,copying*3-1.4-digit*.18));
+          var xTip=34+4*Math.sin(digit*1.35)-curl*6;
+          var yTip=rootY+(digit-1.5)*3*(1-seize)+curl*4;
+          ctx.beginPath();ctx.moveTo(6,rootY);ctx.lineTo(18,rootY-1.6);
+          ctx.lineTo(xTip-5,yTip-2);ctx.lineTo(xTip,yTip);
+          ctx.strokeStyle='#0d1418';ctx.lineWidth=7;ctx.stroke();
+          ctx.strokeStyle=hand;ctx.lineWidth=5.6;ctx.stroke();
+          ctx.strokeStyle='#99b4c2';ctx.lineWidth=1;ctx.beginPath();
+          ctx.moveTo(10,rootY-2);ctx.lineTo(18,rootY-3.6);ctx.lineTo(xTip-7,yTip-4);ctx.stroke();
+          ctx.fillStyle='#879495';ctx.beginPath();ctx.ellipse(xTip-1,yTip-1,3,1.45,.38,0,7);ctx.fill();
+          ctx.strokeStyle='#162529';ctx.lineWidth=.86;ctx.beginPath();
+          ctx.moveTo(17,rootY-2);ctx.lineTo(18,rootY+.5);ctx.moveTo(6,rootY);
+          ctx.quadraticCurveTo(-2,rootY,-20,rootY*.5+1);ctx.stroke();
+        }
+        ctx.restore();
+      }
       ctx.restore();
 
       if (ART) {
@@ -2999,13 +3073,13 @@
           ctx.fillRect(-18,1,36*read,2);
           ctx.lineCap='round';
           for(var j=0;j<4;j++){
-            var bend=Math.sin(t*7-j)*3,tip=j===0?-17+32*read:10+j*2;
+            var bend=Math.sin(t*7-j)*1.6,tip=j===0?-17+32*read:10+j*2;
             for(var edge=0;edge<2;edge++){
-              ctx.strokeStyle=edge?'#857e70':'#261f1c';ctx.lineWidth=edge?4:7;
-              ctx.beginPath();ctx.moveTo(66,14+j*5);ctx.lineTo(34,2+j*7);
+              ctx.strokeStyle=edge?'#637075':'#121a1c';ctx.lineWidth=edge?5.3:7;
+              ctx.beginPath();ctx.moveTo(66,14+j*5);ctx.quadraticCurveTo(44,8+j*5,33,2+j*7);
               ctx.lineTo(23,5+j*6+bend);ctx.lineTo(tip,5+j*7+bend*1.4);ctx.stroke();
             }
-            ctx.fillStyle='#413831';ctx.fillRect(tip-3,3+j*7+bend*1.4,6,3);
+            ctx.fillStyle='#afc7ca';ctx.beginPath();ctx.ellipse(tip+1,4+j*7+bend*1.4,3,1.55,-.17,0,7);ctx.fill();
           }
           ctx.restore();
         }
@@ -3149,18 +3223,20 @@
 
     // Failed autofocus locks beyond the moving face; the square contracts when it comes close.
     if (state.camMode==='rear' && visibleHere && !flashLit) {
-      var focus=haunt.phase==='active'?haunt.focus||0:0;
+      var focus=haunt.phase==='active'&&(!haunt.pinned||haunt.still>0)?haunt.focus||0:0;
       var focusEase=focus*focus*(3-2*focus);
       var box=(28+haunt.approach*37)*(1-.25*focusEase)+Math.sin(t*7)*4*(1-focus);
       dstCtx.save();dstCtx.translate(W*.5+Math.sin(t*4)*8*(1-focusEase),H*.47);
       dstCtx.strokeStyle=haunt.still>0?'#a1dfc0':'rgba(208,201,134,.56)';dstCtx.lineWidth=.75;
       if(focus>0){
-        dstCtx.beginPath();dstCtx.arc(0,0,box*.85,-Math.PI*.5,Math.PI*(2*focus-.5));dstCtx.stroke();
+        var fraction=haunt.still>0?haunt.still/1.35:focus;
+        dstCtx.lineWidth=haunt.still>0?2:1;
+        dstCtx.beginPath();dstCtx.arc(0,0,box*.85,-Math.PI*.5,Math.PI*(2*fraction-.5));dstCtx.stroke();
       }
       for(var corner=0;corner<4;corner++){
         dstCtx.beginPath();dstCtx.moveTo(-box+10,-box);dstCtx.lineTo(-box,-box);dstCtx.lineTo(-box,-box+10);dstCtx.stroke();dstCtx.rotate(Math.PI/2);
       }
-      dstCtx.fillStyle='#cfc68c';dstCtx.font='8px monospace';dstCtx.fillText(haunt.still>0?'AF LOCK':'AF ?',-box,-box-4);dstCtx.restore();
+      dstCtx.fillStyle='#cfc68c';dstCtx.font='9px monospace';dstCtx.fillText(haunt.still>0?'AF LOCK':haunt.pinned?'AF LOST':'AF ?',-box,-box-4);dstCtx.restore();
     }
 
     // Viewfinder corner brackets & CMOS metadata
@@ -3214,10 +3290,12 @@
     } else if (h.phase === 'active') {
       // Rear camera focus briefly checks her advance. Panning loses the lock.
       const centered=state.activeView==='camera' && state.camMode==='rear' && state.camDir===h.dir;
-      h.focus=centered?Math.min(1,(h.focus||0)+dt*2.5):0;
+      // A charging flash cannot fire. Start autofocus once the shot is available.
+      h.focus=centered && (h.still>0||(!h.pinned&&!state.flashCooldown))?Math.min(1,(h.focus||0)+dt*2.5):0;
       if(h.focus>=1 && !h.pinned){
         h.pinned=true;
         h.still=1.35;
+        AUDIO.vibrate(18);
         AUDIO.playKnock(DIR_PANS[h.dir],1,.2);
         updateCameraUI();
       }

@@ -25,6 +25,40 @@
   var TOTAL_SHIFT_MINUTES = 270; // 00:00 -> 04:30 Subuh
   var SECONDS_PER_GAME_MIN = 0.78; // ~210s full shift
 
+  // A delaminating double pane. The initial chip stays fixed on the
+  // glass, then secondary spalls grow towards the frame with exposure.
+  function drawGlassStress(g,side,stress,impact,retreat) {
+    g.save();g.translate(120+side*85,128);g.scale(side,1);
+    var light=.52+.32*stress+.16*impact;
+    g.globalAlpha=light*(1-retreat*.45);
+    var flare=g.createRadialGradient(0,0,1,0,0,11+impact*12);
+    flare.addColorStop(0,'#edf8fa');flare.addColorStop(.27,'#b6ddeb99');flare.addColorStop(1,'#9cc2d100');
+    g.fillStyle=flare;g.fillRect(-24,-24,48,48);
+    for(var i=0;i<9;i++){
+      var age=clamp(stress*1.7-(i%4)*.21,0,1);
+      if(!age)continue;
+      var angle=i*.698+.23*Math.sin(i*9);
+      g.save();g.rotate(angle);
+      var radius=(16+((i*19)%45))*age;
+      g.beginPath();g.moveTo(1,0);
+      for(var j=1;j<=4;j++){
+        var px=radius*j*.25,py=Math.sin(i*3+j*6.9)*j*1.4*age;
+        g.lineTo(px,py);
+        if(j===3 && age>.5){
+          g.lineTo(px+radius*.15,py+(i%2?7:-6)*age);g.moveTo(px,py);
+        }
+      }
+      g.strokeStyle='#0f222a';g.lineWidth=1.8;g.stroke();
+      g.strokeStyle='#d6eff2';g.lineWidth=.77;g.stroke();
+      g.restore();
+    }
+    for(var ring=0;ring<3;ring++){
+      g.strokeStyle='#b4d9dfbb';g.lineWidth=.8;
+      g.beginPath();g.arc(0,0,2+(3+ring*7)*stress,.5+ring,3+ring*.7);g.stroke();
+    }
+    g.restore();
+  }
+
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
   function lerp(a, b, t) { return a + (b - a) * t; }
 
@@ -680,6 +714,8 @@
         } else if (self.state.windowState === 'knocking') {
           // Shining floodlight directly on knocking face provokes it!
           self.state.windowExposure += 0.9;
+          self.state.glassImpact=.32;
+          self.state.glassDrag=false;
           global.RadioAudio.playWindowKnock(self.state.windowSide, 1.0);
           global.RadioAudio.vibrate([70, 30, 90], 'heavy');
           self._setRadioLog('jangan sorot wajahnya di kaca — matikan lampu studio!', 'log-danger');
@@ -729,7 +765,7 @@
         } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
           self._setFrequency(self.state.currentFreq + 0.2);
         } else if (e.key === 'l' || e.key === 'L') {
-          self._toggleBoothLight();
+          if(!e.repeat)self._toggleBoothLight();
         } else if (e.key === 'b' || e.key === 'B' || e.key === 'j' || e.key === 'J') {
           self._triggerJamPurge();
         } else if (e.key === '1' || e.key === 'y' || e.key === 'Y') {
@@ -2042,7 +2078,7 @@
         this.state.scareTimer -= dt;
         var prog = 1 - clamp(this.state.scareTimer / 0.85, 0, 1);
         if (global.HorrorArtisanal) {
-          global.HorrorArtisanal.drawLungingScare(this.ctx, W, H, this.state.scareArchetype, prog);
+          global.HorrorArtisanal.drawLungingScare(this.ctx, W, H, this.state.scareArchetype, prog, {station:this.state.currentFreq});
         }
         if (this.state.scareTimer <= 0) {
           this._finishGameOver();
@@ -2369,7 +2405,9 @@
       } else if (st.windowState === 'knocking') {
         st.windowKnockInterval -= dt;
         st.glassImpact=Math.max(0,(st.glassImpact||0)-dt);
-        if (st.lightOn || st.spotHeld) {
+        // A flash can be shorter than a frame. Resolve a lethal reflected
+        // flash even if both switches are already off on the next tick.
+        if (st.lightOn || st.spotHeld || st.windowExposure>=st.windowMaxExposure) {
           // Light catches her eye again, undoing a partial retreat.
           st.windowHideProgress = Math.max(0,st.windowHideProgress-dt*1.5);
           st.windowExposure += dt * (st.spotHeld ? 1.65 : 1.0);
@@ -2935,28 +2973,39 @@
               bctx.beginPath();bctx.ellipse(ex+dw*.5+toward*30,handY-7,23-knock*15,17-knock*10,0,0,6.29);bctx.stroke();
             }
             bctx.globalAlpha = 1-hiddenFor*.8;
-            bctx.translate(ex + dw*.5 + toward*30,handY);
-            bctx.scale(toward,1);
-            var skin=bctx.createLinearGradient(-8,0,10,0);
-            skin.addColorStop(0,'#101619');skin.addColorStop(.42,'#685952');skin.addColorStop(1,'#171d21');
-            bctx.fillStyle=skin;
-            bctx.beginPath();bctx.moveTo(-8,48);bctx.lineTo(-6,11);
-            bctx.bezierCurveTo(-16,-16,11,-14,10,-1);
-            bctx.lineTo(5,15);bctx.lineTo(10,52);bctx.fill();
-            bctx.lineCap='round';
-            for(var finger=0;finger<5;finger++){
-              var root=(finger-2)*3.7;
-              var curl=knock*1.5+windup*1.2+(stillPose?0:Math.max(0,Math.sin(this.elapsedTime*4+finger*.7))*(1-scrape));
-              var end=[-9,-24,-28,-26,-19][finger]+curl*4;
-              var tipX=root*1.83+(finger===0?-4:0);
-              bctx.strokeStyle='rgba(188,220,223,.19)';
-              bctx.lineWidth=3;
-              bctx.beginPath();bctx.moveTo(tipX,end);bctx.lineTo(tipX+1,end-(handY-129));bctx.stroke();
-              bctx.beginPath();bctx.moveTo(root,finger===0?6:0);bctx.lineTo(root*1.5,end*.6);
-              bctx.lineTo(tipX,end);
-              bctx.lineWidth=4.5;bctx.strokeStyle='#101315';bctx.stroke();
-              bctx.lineWidth=2.5;bctx.strokeStyle='#605353';bctx.stroke();
-              bctx.fillStyle='#aa9d89';bctx.fillRect(tipX-1,end-1,2,3);
+            // Fold the distal joints toward the palm before the knock.
+            // On contact the heel of the hand lands first and the thumb
+            // rolls across the glass. Scratching keeps the nails extended.
+            var fist=clamp(windup*1.23+knock*.68,0,1);
+            bctx.translate(ex+dw*.5+toward*(30-windup*7),handY);
+            bctx.scale(toward*(1+knock*.18),1+knock*.12);
+            bctx.rotate(-.31*windup+.14*knock-.12*scrape);
+            var skin=bctx.createLinearGradient(-10,0,10,0);
+            skin.addColorStop(0,'#131313');skin.addColorStop(.38,'#866956');skin.addColorStop(.74,'#58413d');skin.addColorStop(1,'#14171a');
+            bctx.fillStyle=skin;bctx.beginPath();bctx.moveTo(-9,55);bctx.lineTo(-6,11);
+            bctx.bezierCurveTo(-20,-9,-1,-15,10,-5);
+            bctx.quadraticCurveTo(11,4,5,15);bctx.lineTo(10,55);bctx.fill();
+            bctx.lineCap='round';bctx.lineJoin='round';
+            for(var finger=3;finger>=-1;finger--){
+              var thumb=finger===-1;
+              var root=thumb?-7:finger*4.6-7;
+              var flex=clamp(fist*(1.25-finger*.11),0,1);
+              var spread=stillPose?0:Math.sin(this.elapsedTime*3+finger*.86)*(1-fist);
+              var jointX=thumb?-15+6*flex:root*(1.42-.32*flex);
+              var jointY=thumb?-1:-17+Math.abs(finger-1)*2+flex*4;
+              var tipX=thumb?-18+19*flex:root*(1.82-.96*flex)+spread;
+              var tipY=thumb?-10+4*flex:jointY+(-11+Math.abs(finger-1)*2)*(1-flex)+flex*7;
+              bctx.strokeStyle='rgba(188,220,223,.22)';bctx.lineWidth=2;
+              if(!windup){
+                bctx.beginPath();bctx.moveTo(tipX,tipY);bctx.lineTo(tipX+1,tipY-(handY-129));bctx.stroke();
+              }
+              bctx.beginPath();bctx.moveTo(root,thumb?6:-3);bctx.lineTo(jointX,jointY);
+              bctx.lineTo(tipX,tipY);
+              bctx.lineWidth=5.7;bctx.strokeStyle='#171213';bctx.stroke();
+              bctx.lineWidth=4;bctx.strokeStyle=thumb?'#856556':'#705249';bctx.stroke();
+              bctx.fillStyle='#b59375';bctx.beginPath();
+              bctx.ellipse(jointX,jointY,1.7,1.3,0,0,6.29);bctx.fill();
+              bctx.fillStyle=flex>.72?'#43302b':'#c4af93';bctx.fillRect(tipX-1,tipY-1,2,3);
             }
             bctx.restore();
           }
@@ -2964,20 +3013,7 @@
           // Stress Cracks on Acoustic Glass if Player Keeps Light ON!
           if (isClose && st.windowExposure > 1.2) {
             var crackLvl = clamp((st.windowExposure - 1.2) / (st.windowMaxExposure - 1.2), 0, 1);
-            var cx0 = st.windowSide === 'left' ? 70 : 170;
-            var cy0 = wy0 + 62;
-            bctx.strokeStyle = 'rgba(220, 232, 240, ' + (0.35 + crackLvl * 0.55).toFixed(2) + ')';
-            bctx.lineWidth = 1;
-            var rays = Math.floor(3 + crackLvl * 7);
-            for (var cr = 0; cr < rays; cr++) {
-              var ang = cr * 0.9 + 0.3;
-              var len = 14 + crackLvl * 38;
-              bctx.beginPath();
-              bctx.moveTo(cx0, cy0);
-              bctx.lineTo(cx0 + Math.cos(ang) * len * 0.5, cy0 + Math.sin(ang) * len * 0.45);
-              bctx.lineTo(cx0 + Math.cos(ang + 0.16) * len, cy0 + Math.sin(ang + 0.16) * len);
-              bctx.stroke();
-            }
+            drawGlassStress(bctx,side,crackLvl,knock,hiddenFor);
           }
         }
       }

@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Activity,
+  Bell,
+  BellOff,
   Bug,
   Camera,
   ChevronDown,
@@ -9,6 +12,7 @@ import {
   Dices,
   ExternalLink,
   Gamepad2,
+  Ghost,
   HelpCircle,
   LayoutGrid,
   Loader2,
@@ -20,13 +24,21 @@ import {
   Share2,
   SkipForward,
   Sun,
+  ThumbsUp,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { trackEvent } from '../lib/analytics';
-import { playStereoAudioCheck, shareGameChallenge, submitBugReport } from '../lib/communityApi';
+import {
+  playStereoAudioCheck,
+  readUserReactions,
+  shareGameChallenge,
+  submitBugReport,
+  toggleGameReaction,
+  writeUserReaction,
+} from '../lib/communityApi';
 import {
   isPortraitViewport,
   orientationLabel,
@@ -38,6 +50,7 @@ import { exportGameplaySnapshot } from '../lib/shareCard';
 import { suggestGames } from '../lib/suggest';
 import { ensureCleanGameServiceWorkers } from '../lib/swCleanup';
 import { thumb } from '../lib/thumb';
+import { isUiSoundEnabled, playSoftPop, setUiSoundEnabled } from '../lib/uiSound';
 import { useFocusTrap } from '../lib/useFocusTrap';
 import { suitsDevice } from '../types/game';
 import { AchievementList } from './AchievementList';
@@ -59,6 +72,8 @@ export const WebArcadePlayer: React.FC = () => {
     launchRandomWebGame,
     incrementPlaytime,
     liveTelemetry,
+    liveReactions,
+    refreshReactions,
     getGameAchievementProgress,
     deviceClass,
     isMobileDevice,
@@ -90,6 +105,10 @@ export const WebArcadePlayer: React.FC = () => {
   const [reportMsg, setReportMsg] = useState('');
   const [reportSending, setReportSending] = useState(false);
   const [snapBusy, setSnapBusy] = useState(false);
+  const [showFps, setShowFps] = useState(false);
+  const [fps, setFps] = useState(60);
+  const [userReact, setUserReact] = useState<{ like?: boolean; scare?: boolean }>({});
+  const [uiSfx, setUiSfx] = useState(() => isUiSoundEnabled());
 
   const stageRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -245,6 +264,42 @@ export const WebArcadePlayer: React.FC = () => {
     postBridgeSettings();
   }, [postBridgeSettings, reloadKey, activePlayerGameId]);
 
+  // Counter FPS ringan berbasis requestAnimationFrame (update tiap 1 detik saat HUD aktif)
+  useEffect(() => {
+    if (!activePlayerGameId || !showFps) return;
+    let rafId = 0;
+    let frames = 0;
+    let lastTime = performance.now();
+    const tick = (now: number) => {
+      frames += 1;
+      const elapsed = now - lastTime;
+      if (elapsed >= 1000) {
+        if (elapsed < 5000) {
+          setFps(Math.round((frames * 1000) / elapsed));
+        }
+        frames = 0;
+        lastTime = now;
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [activePlayerGameId, showFps]);
+
+  // Sinkronkan reaksi cepat pengguna ketika game aktif berubah atau drawer bantuan dibuka
+  useEffect(() => {
+    if (!game?.id) {
+      setUserReact({});
+      return;
+    }
+    setUserReact(readUserReactions()[game.id] ?? {});
+  }, [game?.id, helpOpen]);
+
+  // Sinkronkan status efek suara UI saat drawer bantuan dibuka
+  useEffect(() => {
+    if (helpOpen) setUiSfx(isUiSoundEnabled());
+  }, [helpOpen]);
+
   // Halaman di belakang game tidak ikut tergulir.
   useEffect(() => {
     if (!activePlayerGameId) return;
@@ -364,6 +419,9 @@ export const WebArcadePlayer: React.FC = () => {
       } else if (k === 's') {
         e.preventDefault();
         handleSnapshot();
+      } else if (k === 'p') {
+        e.preventDefault();
+        setShowFps((v) => !v);
       } else if (k === 'g') {
         e.preventDefault();
         if (switcherOpen) setSwitcherOpen(false);
@@ -454,7 +512,41 @@ export const WebArcadePlayer: React.FC = () => {
       slug: game.slug,
       playtimeMinutes: Math.max(1, Math.floor(sessionSeconds / 60)),
     });
-    showToast(mode === 'shared' ? 'Berhasil dibagikan' : `Tautan ${game.title} sudah disalin`);
+    showToast(
+      mode === 'shared'
+        ? t('Berhasil dibagikan', 'Shared successfully')
+        : t(`Tautan ${game.title} sudah disalin`, `Link to ${game.title} copied`)
+    );
+  };
+
+  const handleQuickReact = async (kind: 'like' | 'scare') => {
+    const undo = Boolean(userReact[kind]);
+    setUserReact((prev) => ({ ...prev, [kind]: !undo }));
+    playSoftPop(!undo);
+    writeUserReaction(game.id, kind, !undo);
+    await toggleGameReaction(game.id, kind, undo);
+    refreshReactions();
+    showToast(
+      undo
+        ? kind === 'scare'
+          ? t('Tanda seram dibatalkan.', 'Scary rating removed.')
+          : t('Tanda suka dibatalkan.', 'Like removed.')
+        : kind === 'scare'
+          ? t('Ditandai seram!', 'Marked as scary!')
+          : t('Terima kasih rekomendasinya!', 'Thanks for the like!')
+    );
+  };
+
+  const handleToggleUiSfx = () => {
+    const next = !uiSfx;
+    setUiSoundEnabled(next);
+    setUiSfx(next);
+    if (next) playSoftPop(true);
+    showToast(
+      next
+        ? t('Efek suara UI dinyalakan.', 'UI sound effects enabled.')
+        : t('Efek suara UI dimatikan.', 'UI sound effects muted.')
+    );
   };
 
   const handleReportSubmit = async (e: React.FormEvent) => {
@@ -485,7 +577,7 @@ export const WebArcadePlayer: React.FC = () => {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Main ${game.title}`}
+      aria-label={t(`Main ${game.title}`, `Play ${game.title}`)}
       className="fixed inset-0 z-50 flex h-[100dvh] flex-col bg-kayu overscroll-none touch-none select-none"
     >
       {!immersive && (
@@ -580,11 +672,32 @@ export const WebArcadePlayer: React.FC = () => {
               type="button"
               onClick={cycleGamma}
               title={t('Terangkan layar', 'Brighten screen')}
-              aria-label={`Kecerahan ${Math.round(gamma * 100)} persen`}
+              aria-label={t(
+                `Kecerahan ${Math.round(gamma * 100)} persen`,
+                `Brightness ${Math.round(gamma * 100)} percent`
+              )}
               className={`${BAR_BUTTON} tabular-nums ${gamma > 1 ? 'btn-main' : 'btn-2'}`}
             >
               <Sun className="h-4 w-4" />
               <span className="hidden lg:inline">{Math.round(gamma * 100)}%</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowFps((v) => !v)}
+              aria-pressed={showFps}
+              title={
+                showFps
+                  ? t('Sembunyikan HUD FPS (Alt+P)', 'Hide FPS HUD (Alt+P)')
+                  : t('Tampilkan HUD FPS (Alt+P)', 'Show FPS HUD (Alt+P)')
+              }
+              aria-label={
+                showFps
+                  ? t('Sembunyikan HUD FPS', 'Hide FPS HUD')
+                  : t('Tampilkan HUD FPS', 'Show FPS HUD')
+              }
+              className={`${BAR_BUTTON} ${showFps ? 'btn-main' : 'btn-2'}`}
+            >
+              <Activity className="h-4 w-4" />
             </button>
             <button
               type="button"
@@ -626,14 +739,17 @@ export const WebArcadePlayer: React.FC = () => {
           }`}
         >
           <span>
-            {game.title} dibuat untuk PC, dengan mouse dan keyboard. Kamu tetap bisa mencobanya di sini.
+            {t(
+              `${game.title} dibuat untuk PC, dengan mouse dan keyboard. Kamu tetap bisa mencobanya di sini.`,
+              `${game.title} is built for PC with mouse and keyboard. You can still try it here.`
+            )}
           </span>
           <button
             type="button"
             onClick={() => setWarnClosed(true)}
             className="shrink-0 rounded-full px-2.5 py-1 font-bold text-lampu hover:bg-kayu/50"
           >
-            Oke
+            {t('Oke', 'Got it')}
           </button>
         </div>
       )}
@@ -656,6 +772,42 @@ export const WebArcadePlayer: React.FC = () => {
             {muted && <VolumeX className="h-3.5 w-3.5 text-cabe" aria-hidden="true" />}
             <ChevronDown className="h-3.5 w-3.5 text-redup" aria-hidden="true" />
           </button>
+        )}
+
+        {/* Optional Live FPS / Performance HUD Pill (kanan atas, non-blocking) */}
+        {showFps && (
+          <div
+            aria-label={t(`Performa ${fps} FPS`, `Performance ${fps} FPS`)}
+            className={`wi-pop-in pointer-events-none absolute right-2.5 z-30 inline-flex h-8 items-center gap-1.5 rounded-full border border-garis/55 bg-kayu/80 px-2.5 text-[11px] font-bold tracking-wide text-krem shadow-lg backdrop-blur-md tabular-nums ${
+              showFloatingDock && !showPcOnMobileWarn
+                ? 'top-[max(0.5rem,env(safe-area-inset-top))]'
+                : 'top-2'
+            }`}
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  fps >= 50 ? 'bg-emerald-400' : fps >= 30 ? 'bg-amber-400' : 'bg-rose-500'
+                }`}
+                aria-hidden="true"
+              />
+              <span
+                className={
+                  fps >= 50 ? 'text-emerald-300' : fps >= 30 ? 'text-amber-300' : 'text-rose-400'
+                }
+              >
+                {fps} FPS
+              </span>
+            </span>
+            <span className="text-garis" aria-hidden="true">
+              ·
+            </span>
+            <span className="text-teks">{clock}</span>
+            <span className="text-garis" aria-hidden="true">
+              ·
+            </span>
+            <span className="text-redup">{deviceClass.toUpperCase()}</span>
+          </div>
         )}
 
         {/* Loading Overlay ala Poki: thumbnail + spinner + kontrol instan + badge orientasi */}
@@ -696,7 +848,7 @@ export const WebArcadePlayer: React.FC = () => {
             ref={iframeRef}
             key={`${game.id}-${reloadKey}`}
             src={game.playUrl}
-            title={`Main ${game.title} di WarungIndie`}
+            title={t(`Main ${game.title} di WarungIndie`, `Play ${game.title} on WarungIndie`)}
             onLoad={() => {
               setIframeLoaded(true);
               postBridgeSettings();
@@ -711,7 +863,7 @@ export const WebArcadePlayer: React.FC = () => {
         {showOrientBanner && (
           <div
             role="status"
-            className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-md flex-wrap items-center justify-between gap-2 rounded-2xl border border-lampu/40 bg-kayu/92 px-3 py-2.5 shadow-2xl backdrop-blur-md"
+            className="wi-pop-in fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-md flex-wrap items-center justify-between gap-2 rounded-2xl border border-lampu/40 bg-kayu/92 px-3 py-2.5 shadow-2xl backdrop-blur-md"
           >
             <div className="flex min-w-0 items-center gap-2 text-[13px] font-semibold text-krem">
               <RotateCw className="h-4 w-4 shrink-0 text-lampu" aria-hidden="true" />
@@ -751,7 +903,7 @@ export const WebArcadePlayer: React.FC = () => {
               aria-modal="true"
               aria-label={t('Menu cepat permainan', 'Quick game menu')}
               onClick={(e) => e.stopPropagation()}
-              className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] mx-auto max-h-[85dvh] max-w-md overflow-y-auto rounded-3xl border border-garis/70 bg-panel p-4 shadow-2xl touch-pan-y overscroll-contain"
+              className="wi-pop-in fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] mx-auto max-h-[85dvh] max-w-md overflow-y-auto rounded-3xl border border-garis/70 bg-panel p-4 shadow-2xl touch-pan-y overscroll-contain"
             >
               <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-garis/80" aria-hidden="true" />
 
@@ -918,7 +1070,7 @@ export const WebArcadePlayer: React.FC = () => {
         {switcherOpen && (
           <div
             onClick={() => setSwitcherOpen(false)}
-            className="absolute inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-[2px]"
+            className="absolute inset-0 z-50 flex justify-end overflow-hidden bg-black/70 backdrop-blur-[2px]"
           >
             <div
               ref={switcherRef}
@@ -926,7 +1078,7 @@ export const WebArcadePlayer: React.FC = () => {
               aria-modal="true"
               aria-label={t('Ganti Game Cepat', 'Quick Switch Game')}
               onClick={(e) => e.stopPropagation()}
-              className="flex h-full w-full max-w-md flex-col border-l border-garis/60 bg-panel shadow-2xl touch-pan-y overscroll-contain"
+              className="wi-pop-in flex h-full w-full max-w-md flex-col border-l border-garis/60 bg-panel shadow-2xl touch-pan-y overscroll-contain"
             >
               <div
                 className={`flex items-center justify-between gap-3 border-b border-garis/50 px-5 py-4 ${
@@ -1023,12 +1175,15 @@ export const WebArcadePlayer: React.FC = () => {
         {helpOpen && (
           <div
             onClick={() => setHelpOpen(false)}
-            className="absolute inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-[2px]"
+            className="absolute inset-0 z-50 flex justify-end overflow-hidden bg-black/70 backdrop-blur-[2px]"
           >
             <div
               ref={helpDrawerRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('Bantuan permainan', 'Game help')}
               onClick={(e) => e.stopPropagation()}
-              className={`h-full w-full max-w-md space-y-7 overflow-y-auto border-l border-garis/60 bg-panel p-5 touch-pan-y overscroll-contain ${
+              className={`wi-pop-in h-full w-full max-w-md space-y-7 overflow-y-auto border-l border-garis/60 bg-panel p-5 touch-pan-y overscroll-contain ${
                 immersive ? 'pt-[max(1.25rem,env(safe-area-inset-top))]' : ''
               }`}
             >
@@ -1037,7 +1192,7 @@ export const WebArcadePlayer: React.FC = () => {
                   <h3 className="font-papan text-[22px] text-krem">{t('Cara main', 'How to play')}</h3>
                   <button
                     type="button"
-                    aria-label="Tutup bantuan"
+                    aria-label={t('Tutup bantuan', 'Close help')}
                     onClick={() => setHelpOpen(false)}
                     className="btn-2 flex h-10 w-10 items-center justify-center rounded-full"
                   >
@@ -1048,14 +1203,14 @@ export const WebArcadePlayer: React.FC = () => {
                 {deviceClass === 'desktop' && (
                   <p className="mt-3 rounded-lg bg-kayu/60 px-3 py-2 text-[12px] text-redup">
                     {t(
-                      'Pintasan cepat WarungIndie: Alt+G ganti game · Alt+M bisukan · Alt+F layar penuh · Alt+S jepret · Alt+H bantuan · Esc keluar',
-                      'Quick shortcuts: Alt+G switch · Alt+M mute · Alt+F fullscreen · Alt+S snapshot · Alt+H help · Esc exit'
+                      'Pintasan cepat WarungIndie: Alt+G ganti game · Alt+M bisukan · Alt+F layar penuh · Alt+S jepret · Alt+P FPS · Alt+H bantuan · Esc keluar',
+                      'Quick shortcuts: Alt+G switch · Alt+M mute · Alt+F fullscreen · Alt+S snapshot · Alt+P FPS · Alt+H help · Esc exit'
                     )}
                   </p>
                 )}
               </section>
               <section>
-                <h3 className="font-papan text-[22px] text-krem">Yang perlu diingat</h3>
+                <h3 className="font-papan text-[22px] text-krem">{t('Yang perlu diingat', 'Good to know')}</h3>
                 <ul className="mt-3 list-disc space-y-2 pl-5 text-[15px] leading-snug text-teks marker:text-lampu">
                   {game.rulesOrFeatures.map((rule) => (
                     <li key={rule}>{rule}</li>
@@ -1064,25 +1219,104 @@ export const WebArcadePlayer: React.FC = () => {
               </section>
               <section>
                 <h3 className="mb-3 font-papan text-[22px] text-krem">
-                  Pencapaian ({ach.unlocked}/{ach.total})
+                  {t('Pencapaian', 'Achievements')} ({ach.unlocked}/{ach.total})
                 </h3>
                 <AchievementList game={game} />
               </section>
               <div className="space-y-2.5 pb-[env(safe-area-inset-bottom)]">
+                {/* 1-Tap Quick React mid-session */}
+                <div className="rounded-2xl border border-garis/55 bg-kayu/65 p-3">
+                  <p className="mb-2 text-[12px] font-semibold tracking-wide text-redup">
+                    {t('Beri reaksi cepat', 'Quick reaction')}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleQuickReact('like')}
+                      aria-pressed={Boolean(userReact.like)}
+                      className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap transition active:scale-[0.98] sm:text-[14px] ${
+                        userReact.like ? 'bg-lampu text-[#1c1305] shadow-md' : 'btn-2 text-krem'
+                      }`}
+                    >
+                      <ThumbsUp className="h-4 w-4 shrink-0" />
+                      <span>{t('Suka', 'Like')}</span>
+                      {(liveReactions[game.id]?.likes ?? 0) > 0 && (
+                        <span
+                          className={`text-[11px] tabular-nums ${
+                            userReact.like ? 'text-[#1c1305]/80' : 'text-redup'
+                          }`}
+                        >
+                          {liveReactions[game.id].likes}
+                        </span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleQuickReact('scare')}
+                      aria-pressed={Boolean(userReact.scare)}
+                      className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap transition active:scale-[0.98] sm:text-[14px] ${
+                        userReact.scare ? 'bg-cabe text-white shadow-md' : 'btn-2 text-krem'
+                      }`}
+                    >
+                      <Ghost className="h-4 w-4 shrink-0" />
+                      <span>{t('Seram!', 'Scary!')}</span>
+                      {(liveReactions[game.id]?.scares ?? 0) > 0 && (
+                        <span
+                          className={`text-[11px] tabular-nums ${
+                            userReact.scare ? 'text-white/85' : 'text-redup'
+                          }`}
+                        >
+                          {liveReactions[game.id].scares}
+                        </span>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Preferensi Pro Player: HUD FPS + Efek Suara UI */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowFps((v) => !v)}
+                    aria-pressed={showFps}
+                    className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap transition sm:text-[14px] ${
+                      showFps ? 'border border-lampu/55 bg-panel2 text-lampu' : 'btn-2'
+                    }`}
+                  >
+                    <Activity className="h-4 w-4 shrink-0" />
+                    <span>{showFps ? t('FPS Aktif', 'FPS On') : t('HUD FPS', 'FPS HUD')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleToggleUiSfx}
+                    aria-pressed={uiSfx}
+                    className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap transition sm:text-[14px] ${
+                      uiSfx ? 'border border-lampu/40 bg-panel2 text-krem' : 'btn-2 text-redup'
+                    }`}
+                  >
+                    {uiSfx ? (
+                      <Bell className="h-4 w-4 shrink-0 text-lampu" />
+                    ) : (
+                      <BellOff className="h-4 w-4 shrink-0" />
+                    )}
+                    <span>{uiSfx ? t('Efek UI On', 'UI SFX On') : t('Efek UI Off', 'UI SFX Off')}</span>
+                  </button>
+                </div>
+
                 <div className="grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
                     onClick={() =>
                       showToast(
                         playStereoAudioCheck()
-                          ? 'Bunyi kiri, kanan, lalu tengah'
-                          : 'Suara belum aktif, ketuk layar dulu'
+                          ? t('Bunyi kiri, kanan, lalu tengah', 'Audio check: left, right, then center')
+                          : t('Suara belum aktif, ketuk layar dulu', 'Audio not active yet, tap the screen first')
                       )
                     }
                     className="btn-2 inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap sm:text-[14px]"
                   >
                     <Volume2 className="h-4 w-4 shrink-0" />
-                    Tes audio
+                    {t('Tes audio', 'Audio test')}
                   </button>
                   <button
                     type="button"

@@ -2,6 +2,19 @@
 (function () {
 'use strict';
 const id=Number(document.currentScript.dataset.title);
+// Keep the mobile path free of the side scenery, including its download.
+if(id>=1&&id<=16&&document.currentScript.src){
+ const wide=matchMedia('(min-width: 680px) and (min-height: 440px)');
+ const src=new URL('room-sides.js',document.currentScript.src);
+ function loadSides(){
+   if(!wide.matches)return;
+   wide.removeEventListener('change',loadSides);
+   const script=document.createElement('script');
+   script.src=src;script.dataset.room=id;document.head.append(script);
+ }
+ wide.addEventListener('change',loadSides);
+ loadSides();
+}
 const chapters=[
 ['Kamar 07','Catatan Laras',[
 'Bu Ratna bilang sprei ini baru.|Ada bekas setrika berbentuk telapak di bagian bawah.',
@@ -371,14 +384,35 @@ note.id='malam-note';
 note.hidden=true;note.setAttribute('role','status');
 document.body.append(note);
 const report=[2,4,7,8,9,12,14].includes(id);
+// Reserve the instrument strip and the moving departure board. On wider
+// displays the same cues sit beside the instruments, outside the scene.
+const inset=[0,59,63,102,87,69,90,'10% + 43px',72,56,102,'18%',85,75,75,70,80][id];
 style.textContent=`
  #malam-note[hidden]{display:none!important}
- #malam-note {position:fixed;z-index:23;top:calc(env(safe-area-inset-top,0px) + 15%);left:50%;transform:translateX(-50%);
- width:min(82vw,336px);padding:6px 10px;color:#eee5d8;background:linear-gradient(102deg,#0c0b0df2,#0c0b0dc9);
+ #malam-note {position:fixed;z-index:23;top:calc(env(safe-area-inset-top,0px) + ${typeof inset==='number'?inset+'px':inset});left:50%;transform:translateX(-50%);
+ box-sizing:border-box;width:min(92vw,390px);padding:6px 10px;color:#f2eadb;background:linear-gradient(102deg,#0c0b0df2,#0c0b0dd6);
  border-left:2px solid ${report?'#819b96':'#c08e65'};font:${report?'12px/1.4 monospace':'italic 14px/1.4 Georgia'};text-align:left;
- text-transform:none;letter-spacing:0;pointer-events:none;user-select:none}
+ text-transform:none;letter-spacing:0;pointer-events:none;user-select:none;text-wrap:pretty}
  #malam-note::before {display:block;content:attr(data-source);color:${report?'#a8cfbf':'#d0a881'};font:10px/1.4 monospace;text-transform:uppercase;letter-spacing:1px}
  #malam-note.rare{border-color:#df6f66;color:#ffc7be}
+ @media(min-width:1040px){
+  #malam-note{left:calc(50% + 248px);transform:none;top:26%;width:min(350px,50vw - 270px);font-size:15px;line-height:1.5;padding:10px 14px}
+ }
+ @media(max-width:1039px){
+  body:has(#view-lock.active) #malam-note{top:calc(var(--phone-inset,0px) + env(safe-area-inset-top,0px) + 87px);font:13px/1.3 system-ui;border-radius:10px;border-color:#89c9ba}
+  body:has(#view-lock.active) .lock-top{flex-direction:row;align-items:flex-start;justify-content:center;gap:10px;height:90px;flex:none}
+  body:has(#view-lock.active) .lock-time{font-size:30px}
+  body:has(#view-lock.active) .lock-date,body:has(#view-lock.active) .lock-icon-small{margin-top:8px}
+  body:has(#push-banner.show) #malam-note{top:132px}
+  body:has(#wire-panel :is(#pump,#wire-join):not([hidden])) #malam-note{top:calc(10% + 92px + env(safe-area-inset-top,0px))}
+ }
+ @media(min-width:520px){body:has(#view-lock.active){--phone-inset:max(3dvh,50dvh - 430px)}}
+ @media(max-height:650px) and (max-width:1039px){
+  body:has(#view-lock.active) .lock-top{height:75px}
+  body:has(#view-lock.active) .lock-time{font-size:23px}
+  body:has(#view-lock.active) #malam-note{top:calc(var(--phone-inset,0px) + env(safe-area-inset-top,0px) + 65px);font-size:12px;padding:4px 8px}
+ }
+ body:has(#view-pass:not([hidden])) #malam-note{display:none!important}
  `;
 let running=false,timer,hideTimer,pending=-1,lastInput=0,remaining=0,seen=new Set();
 const warnings=[
@@ -427,14 +461,28 @@ function result(){
 }
 const finishObserver=new MutationObserver(result);
 document.querySelectorAll('#screen-victory,#screen-gameover,#screen-ending,#end-screen').forEach(el=>finishObserver.observe(el,{attributes:true,attributeFilter:['class','hidden','style']}));
+// Use one coordinate system for the hunter, sound and eye tracking. Do not
+// force a layout read for every pointer movement.
+const playfield=document.querySelector('.phone-shell,.phone-frame,.app-shell');
+let field;
+function measure(){
+ field=playfield?.getBoundingClientRect();
+ if(!field?.width||!field.height)field={left:0,top:0,width:innerWidth,height:innerHeight};
+}
+measure();
+window.addEventListener('resize',measure);
+if(playfield&&window.ResizeObserver)new ResizeObserver(measure).observe(playfield);
+const axisX=x=>2*(x-field.left)/field.width-1;
+const axisY=y=>2*(y-field.top)/field.height-1;
 function observe(e){
  // Menu navigation and browser shortcuts are not part of the hunt.
  if(!running||e.repeat||e.ctrlKey||e.metaKey||e.altKey||
    ['Escape','Tab','Shift','Control','Alt','Meta','CapsLock'].includes(e.key)||
    e.target?.closest?.('select,input,textarea,[contenteditable=true]')||blocked())return;
+ const x=e.clientX==null?(e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0):axisX(e.clientX);
+ if(Math.abs(x)>1||e.clientY!=null&&Math.abs(axisY(e.clientY))>1)return;
  lastInput=performance.now();
- const x=e.clientX??(e.key==='ArrowLeft'?0:e.key==='ArrowRight'?innerWidth:innerWidth/2);
- const side=x<innerWidth*.4?-1:x>innerWidth*.6?1:0;
+ const side=x<-.2?-1:x>.2?1:0;
  if(side&&direction&&side!==direction)turns++;
  if(side)direction=side;
  actions++;gaze=side;
@@ -732,7 +780,7 @@ window.Malam={get hard(){return hard},get nightmare(){return nightmare},get easy
    el._reading=pct;
    el.style.setProperty('--reading',pct+'%');
  },
- adaptive:quality==='auto',
+ axisX,axisY,adaptive:quality==='auto',
  get pressure(){return pressure},get phase(){return phase},get fps(){return fps},get active(){return running},get lowResolution(){return lowResolution},
  get scareTake(){return (afterimage+Number(haunted))%3},
  hit(){

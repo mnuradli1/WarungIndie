@@ -229,7 +229,7 @@ function dialog(type, title, kicker, body, actions, close = true) {
   $("panel").dataset.view = type;
   $("overlay").hidden = false;
   $("close").hidden = !close;
-  $("panel").innerHTML = "<small>" + kicker + "</small><h2>" + title + "</h2>" + body;
+  $("panel").innerHTML = '<small><i class="dispatchNotch" aria-hidden="true"></i>' + kicker + "</small><h2>" + title + "</h2>" + body;
   actions.forEach(([label, fn], i) => {
     let btn = document.createElement("button");
     btn.textContent = label;
@@ -260,7 +260,8 @@ $("close").onclick = back;
 function guide() {
   let controls = mobile
     ? [
-        ["Sneak / kick / craft", "Bag"],
+        ["Sneak / stand", "Crouch icon"],
+        ["Kick / craft", "Bag"],
         ["Move / sprint", "Left stick / push fully"],
         ["Aim", "Swipe on the right"],
         ["Jump / climb", "Up arrow"],
@@ -299,6 +300,9 @@ function guide() {
     "guide",
     "How to Play",
     "Evacuation Protocol",
+    '<div class="firstLesson"><b>✚ &nbsp; First aid</b><p>Stand near a green case or a pharmacy counter. Take stores supplies. Heal now uses the medkit on the spot.</p><p>' +
+     (mobile?"Tap your health display for the Field Bag. Tap + to heal.":"G takes supplies. H heals. I opens the Field Bag.")+
+     ' Use Find a medkit in First aid for a route. D-pad up heals on a controller.</p></div>'+
     "<p>Follow the gold arrows for the story. Teal arrows lead to optional objectives. Tap the objective at the top left or press L to check your next step. Choose Track Story to leave a detour.</p>" +
       "<h4>Controls</h4>" +
       controls.map(([a, b]) => "<label>" + a + "<b>" + b + "</b></label>").join("") +
@@ -316,8 +320,8 @@ function guide() {
       "<p>Open Leads and select a civilian. Find their yellow marker and escort them to Safe Camp 04. Stay close, keep the infected away and hold the circle for three seconds. Switching routes sends them back into hiding.</p>" +
       "<h4>Combat</h4>" +
       "<p>Tap reload again as the marker crosses gold to finish sooner. Dodge a frontal swipe at the last instant, then shoot or slash that attacker while the reticle is green for an 85% damage bonus.</p>" +
-      "<h3>Gamepad</h3><p>Use both sticks to move and look. L2 aims or parries, R2 attacks. L1 dodges and R1 slashes. Cross / A interacts, Square / X reloads, Triangle / Y swaps weapons, Circle / B jumps. Click the left stick to sprint or the right stick to sneak. D-pad up heals, left toggles the lamp, right throws a lure and down opens your bag. Start pauses. Select opens the map.</p>" +
-      "<p>Sneak up behind an enemy for a silent takedown. Dodge while sneaking to slide. Equip a melee weapon in slots 7–9. When the orange ring appears, parry a frontal swipe to counter and recover stamina. Dodge special attacks.</p>" +
+      "<p>When a Mimic borrows a voice, use Echo to turn it into a decoy. Wait until Echo turns gold and reads Cut! for half the recharge time. Miss the window and its scream can bring reinforcements.</p><h3>Gamepad</h3><p>Use both sticks to move and look. L2 aims or parries, R2 attacks. L1 dodges and R1 slashes. Cross / A interacts, Square / X reloads, Triangle / Y swaps weapons, Circle / B jumps. Click the left stick to sprint or the right stick to sneak. D-pad up heals, left toggles the lamp, right throws a lure and down opens your bag. Start pauses. Select opens the map.</p>" +
+      "<p>Sneak up behind an enemy for a silent takedown. Dodge while sneaking to slide. Dodge without moving to step back. Fire the pump shotgun during a reload to use the shells already loaded. Equip a melee weapon in slots 7–9. When the orange ring appears, parry a frontal swipe to counter and recover stamina. Parry just before contact to earn a stronger follow-up strike. Dodge special attacks.</p>" +
       "<p>The yellow bar below your health tracks noise. Fill it and the horde comes running. Press T or tap Lure to throw a radio. Its two knocks draw the infected for five seconds. Bosses and freshly wounded enemies ignore it.</p>" +
       "<p>Throw a lure near a red drum, then shoot the drum from a distance. Shoot the fuel panel on a car or bus to sound its alarm before it explodes. Flames can ignite nearby tanks and hurt you. Three kills in a chain blast instantly recharge your lure.</p>" +
       "<p>Spitters have green throats. Stay clear of their acid pools. Red spikes mean the infected will explode on death. Against armored enemies, aim for the head or break their armor with an axe.</p>" +
@@ -369,7 +373,7 @@ function settings() {
               .join("") +
             "</select>"
           : max
-            ? '<input type="range" min="' + v + '" max="' + max + '" value="' + opt[k] + '">'
+            ? '<output>'+opt[k]+'</output><input type="range" min="' + v + '" max="' + max + '" value="' + opt[k] + '">'
             : '<input type="checkbox" ' + (opt[k] ? "checked" : "") + ">";
         return "<label>" + label + control + "</label>";
       })
@@ -383,6 +387,7 @@ function settings() {
         (e.oninput = () => {
           let k = rows[i][0];
           opt[k] = e.type === "checkbox" ? e.checked : +e.value;
+          if(e.type==="range")e.previousElementSibling.value=e.value;
           save("opt", opt);
           mix();
           if (k === "quality") resize();

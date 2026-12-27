@@ -32,6 +32,31 @@
     cutoff: Number(config.cutoff),
     clips: config.clips.split(' ')
   };
+  // The early reflections carry the scale of the room. Delays in ms,
+  // absorption cutoff and send level. No feedback or always-on convolution.
+  const reflections=entry&&[
+    null,[13,23,2200,.099],[27,54,3900,.14],[7,15,2600,.056],[11,24,3000,.078],
+    [31,64,2100,.094],[9,17,1350,.08],[41,78,3200,.17],[23,46,4600,.13],
+    [18,39,5000,.14],[19,34,2150,.10],[14,36,4050,.115],[8,16,1600,.055],
+    [26,43,2700,.136],[6,13,1900,.083],[17,49,2400,.078],[12,27,2300,.096]
+  ][Number(entry.dataset.encounter)];
+  function reflectSpeech(ctx,input,output,send,narrow){
+    if(!send||!reflections||!ctx.createStereoPanner)return;
+    const [first,second,hz,level]=reflections;
+    const wall=ctx.createBiquadFilter();
+    wall.type='lowpass';wall.frequency.value=hz;wall.Q.value=.4;
+    input.connect(wall);
+    const nodes=[wall];
+    for(const late of [false,true]){
+      const tap=ctx.createDelay(.1),trim=ctx.createGain(),pan=ctx.createStereoPanner();
+      tap.delayTime.value=(late?second:first)/1000;
+      trim.gain.value=level*send*(late?.49:1);
+      pan.pan.value=(late?-.76:.64)*(narrow?.25:1);
+      wall.connect(tap);tap.connect(trim);trim.connect(pan);pan.connect(output);
+      nodes.push(tap,trim,pan);
+    }
+    return ()=>nodes.forEach(node=>node.disconnect());
+  }
 
   // Each control has a physical material. Each burst specifies offset (ms),
   // resonant frequency, decay (ms), resonance and relative force. These are
@@ -219,6 +244,7 @@
       tone.Q.value=.4;
       volume.gain.value=dialogue*(remote ? .86 : .95);
       source.connect(tone);tone.connect(volume);
+      const clearRoom=reflectSpeech(ctx,volume,visibility,ambience*(remote?.57:sheltered?.36:1),prefs?.phone);
       var pan=remote && ctx.createStereoPanner ? ctx.createStereoPanner() : null;
       if(pan){
         var side=(ambient?(outcome%2?1:-1):id===5||id===15?-1:1)*(prefs?.phone?.24:1);
@@ -231,6 +257,7 @@
       source.onended=function(){
         source.disconnect();tone.disconnect();volume.disconnect();
         if(pan)pan.disconnect();
+        clearRoom?.();
         if(speech && speech.source===source){
           speech=null;update();
           global.dispatchEvent(new CustomEvent('malam:talking',{detail:false}));
@@ -428,7 +455,8 @@
         if(!cache.has(key))cache.set(key,contactBuffer(ctx,key.slice(1)));
         const buffer=cache.get(key), bounds=button.getBoundingClientRect();
         if(!bounds.width)return;
-        const pan=Math.max(-.65,Math.min(.65,(bounds.left+bounds.width/2)/innerWidth*1.6-.8));
+        const center=bounds.left+bounds.width/2;
+        const pan=Math.max(-.65,Math.min(.65,.8*(global.Malam.axisX?.(center)??(2*center/innerWidth-1))));
         last=ctx.currentTime;serial++;
         contact(buffer,pan,false);
         if(room!==13 && !prefs?.gentle && last>=after &&

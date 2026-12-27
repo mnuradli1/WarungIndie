@@ -241,9 +241,9 @@ const counterfoil17 = (() => {
     );
   }
   function tick() {
-    if (nearby() && !$("hint").textContent)
-      $("hint").textContent =
-        (mobile ? "USE" : "[ E ]") + "  " + next().label.toUpperCase();
+    if (nearby() && !readout17.hint)
+      readout17.hint =
+        (usePrompt17()) + "  " + next().label.toUpperCase();
   }
   function act() {
     if (!nearby()) return false;

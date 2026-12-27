@@ -317,7 +317,10 @@ function opening(id,lost){
  scene.setAttribute('aria-hidden','true');
  scene.style.cssText='position:fixed;top:12%;left:50%;width:min(90vw,420px);transform:translateX(-50%);z-index:80;background:#070708f5;color:#eee2cb;text-align:center;pointer-events:none;box-shadow:0 0 45px #050404e8;padding:8px 0 15px;font:italic 15px/1.4 Georgia;letter-spacing:0;text-transform:none';
  scene.innerHTML='<canvas width="384" height="98" style="display:block;width:100%;height:auto;position:static;transform:none;margin-bottom:10px"></canvas>';
- scene.append(document.createTextNode(lost?retryClues[id-1]:signs[id-1]));
+ const who=document.createElement('span');
+ who.textContent=String(id).padStart(2,'0')+'  /  '+names[id-1];
+ who.style.cssText='position:absolute;top:4px;left:7px;text-align:left;background:#050506b8;padding:3px 6px;color:#e0d1b9;font:11px/1.25 monospace;letter-spacing:.04em';
+ scene.append(who,document.createTextNode(lost?retryClues[id-1]:signs[id-1]));
  document.body.append(scene);
  // Keep the moving strip out of the title and controls on short screens.
  const heading=document.querySelector('.start-center,.splash-center,h1');
@@ -330,29 +333,91 @@ function opening(id,lost){
  scene.style.fontSize='13px';
  const art=scene.firstChild;
  art.style.marginBottom='3px';
- art.style.height=Math.min(100,Math.max(0,space-scene.offsetHeight+art.offsetHeight))+'px';
- art.style.objectFit='cover';
+ const height=Math.floor(Math.min(100,space-scene.offsetHeight+art.offsetHeight-2));
+ if(height<34){scene.remove();return}
+ art.style.height=height+'px';
+ const w=art.width=Math.round(art.clientWidth*110/height);
+ art.height=110;
  const c=scene.firstChild.getContext('2d'),start=performance.now();
- const stop=()=>{scene.remove();for(const e of ['pointerdown','keydown','pagehide'])window.removeEventListener(e,stop,true)};
- for(const e of ['pointerdown','keydown','pagehide'])window.addEventListener(e,stop,true);
+ const interrupts=['pointerdown','keydown','pagehide','resize'];
+ const stop=()=>{scene.remove();for(const e of interrupts)window.removeEventListener(e,stop,true)};
+ for(const e of interrupts)window.addEventListener(e,stop,true);
  let last=-100;
  function draw(now){
    if(!scene.isConnected)return;
-   const p=(now-start)/2800;
+   const p=Math.max(0,(now-start)/(lost?4600:3400));
    if(p>=1||window.Malam?.active){stop();return}
    requestAnimationFrame(draw);if(now-last<55)return;last=now;
    scene.style.opacity=Math.min(1,p*8,(1-p)*5);
    const tint=tones[id-1],dir=id%2?1:-1;
-   const sky=c.createRadialGradient(190,52,0,190,52,178);
-   sky.addColorStop(0,tint);sky.addColorStop(1,'#050506');
-   c.fillStyle=sky;c.fillRect(0,0,384,98);
-   const approach=p*p*(3-2*p),scale=.68+approach*3.55;
-   c.save();c.translate(192+dir*(80-100*approach),7-55*approach);c.scale(scale,scale);
+   const approach=p*p*(3-2*p),scale=1.13+approach*2.75;
+   const x=w*(.73-.17*approach)+Math.sin(8*p)*8;
+   const sky=c.createRadialGradient(w*.68,49,4,w*.68,49,w*.39);
+   sky.addColorStop(0,tint);sky.addColorStop(.43,tint+'7a');sky.addColorStop(1,'#060709');
+   c.fillStyle='#040507';c.fillRect(0,0,w,110);c.fillStyle=sky;c.fillRect(0,0,w,110);
+   c.save();c.translate(x,42-scale*19);c.scale(scale,scale);
    model(c,id,p*5,dir*Math.tanh((p-.58)*12),0);c.restore();
-   c.fillStyle='#060607';
-   for(let j=-1;j<=7;j++)c.fillRect(j*70+dir*52*p,0,14+Math.sin(id*j)*12,98);
-   for(let j=0;j<98;j+=3){c.fillStyle='#04050558';c.fillRect(0,j,384,1)}
-   c.fillStyle=tint;c.font='12px monospace';c.fillText(String(id).padStart(2,'0')+' / '+names[id-1].toUpperCase(),12,88);
+   // The foreground belongs to the location. Hold back the full face until
+   // the last moment so the first encounter still has something to reveal.
+   function strip(a,b,u,v,size,color){
+     c.lineWidth=size;c.strokeStyle=color;c.beginPath();c.moveTo(a,b);c.lineTo(u,v);c.stroke();
+   }
+   const black='#060709',drift=dir*19*Math.sin(3*p);
+   c.fillStyle='#0706066b';c.fillRect(0,0,w,110);
+   if([1,6,9,14].includes(id)){
+     const gap=12+Math.sin(p*Math.PI)*(id===9?20:31);
+     c.fillStyle=black;
+     if(id===1){
+       c.fillRect(0,0,x-gap,110);c.fillRect(x+gap,0,w,110);
+       for(const v of [x-gap,x+gap])strip(v,0,v,110,2,tint+'88');
+     }else{
+       c.fillRect(0,0,w,46-gap);c.fillRect(0,46+gap,w,110);
+       for(const v of [46-gap,46+gap])strip(0,v,w,v,2,tint+'88');
+       if(id===14)for(let j=0;j<26;j++){
+         const a=(j*91+74*p)%w,b=4+(j*97+93*p)%86;strip(a,b,a+4,b+18,1,'#efeabd4d');
+       }
+     }
+   }else if([3,4,12].includes(id)){
+     c.fillStyle='#03030488';for(let j=0;j<110;j+=3)c.fillRect(0,j,w,1);
+     c.fillStyle='#bde4dc24';c.fillRect(0,Math.floor(p*234)%110,w,5);
+     if(id===12){
+       for(let j=0;j<w;j+=5){
+         const wave=10*Math.sin(j/23+p*6)*Math.sin(j/4-p*8);
+         strip(j,92-wave,j,92+wave,2,tint);
+       }
+     }else{
+       c.fillStyle='#cc533b';c.fillRect(w-43,9,6,6);
+       c.font='12px monospace';c.fillText(id===3?'01':'07',w-29,16);
+       if(id===3)for(let j=0;j<6;j++)strip(w*.82,82,w*.82+152*Math.cos(j),82+152*Math.sin(j),1,'#dad3c452');
+     }
+   }else if([2,5,7,8,11].includes(id)){
+     for(let j=-1;j<w/58+1;j++){
+       const a=j*58+drift;
+       if(id===7){
+         strip(a,-10,a+85,120,3,black);strip(a+85,-10,a,120,3,black);
+       }else if(id===11){
+         strip(a+15,0,a,37,6,black);
+         c.beginPath();c.arc(a,50,15,0,7);c.lineWidth=4;c.strokeStyle=black;c.stroke();
+       }else if(id===8){
+         const shade=c.createLinearGradient(a,0,a+58,0);
+         shade.addColorStop(0,'#030b0acd');shade.addColorStop(.4,'#64918332');shade.addColorStop(1,'#0a111599');
+         c.fillStyle=shade;c.fillRect(a,0,58,110);
+       }else strip(a,0,a+(id===2?27:0),110,id===2?6:13,black);
+     }
+   }else{
+     for(let j=0;j<8;j++){
+       const u=j*w/8+drift;
+       if(id===16)strip(u,-1,x+(j-4)*18,86,1,'#b37b6399');
+       else{
+         const h=83+14*Math.sin(j*75);
+         strip(u,h,u,110,12,black);
+         c.fillStyle='#e0a465';c.beginPath();c.ellipse(u,h-6,2,7+2*Math.sin(22*p+j),.15,0,7);c.fill();
+       }
+     }
+   }
+   const shade=c.createLinearGradient(0,0,w,0);
+   shade.addColorStop(0,'#060608');shade.addColorStop(.46,'#04040666');shade.addColorStop(.68,'#04040600');shade.addColorStop(1,'#060608');
+   c.fillStyle=shade;c.fillRect(0,0,w,110);
  }
  requestAnimationFrame(draw);
 }

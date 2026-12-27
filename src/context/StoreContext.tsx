@@ -32,6 +32,7 @@ import {
 import { pageFromUrl, urlForPage } from '../lib/route';
 import { buildCloudBundleJson, mergeCloudBundleJson } from '../lib/saveTransfer';
 import { findStudioBySlug } from '../lib/studios';
+import { playAchievementChime, playSoftPop } from '../lib/uiSound';
 import {
   suitsDevice,
   type Game,
@@ -97,6 +98,7 @@ interface StoreState {
   activeStudioSlug: string | null;
   activePlayerGameId: string | null;
   wishlist: string[];
+  pinnedGames: string[];
   library: Record<string, LibraryEntry>;
   unlockedAchievements: Record<string, string>;
   liveTelemetry: LiveTelemetry | null;
@@ -112,6 +114,12 @@ interface StoreContextValue extends StoreState {
   isTabletDevice: boolean;
   searchFocusCount: number;
   focusSearch: () => void;
+  catalogQueryRequest: { query: string; seq: number } | null;
+  searchCatalogTag: (query: string) => void;
+  commandPaletteOpen: boolean;
+  setCommandPaletteOpen: (open: boolean) => void;
+  shortcutsOpen: boolean;
+  setShortcutsOpen: (open: boolean) => void;
   liveGameStats: Record<string, LiveGameStat>;
   onlineNow: number;
   liveReactions: Record<string, GameReactionCounts>;
@@ -154,6 +162,7 @@ interface StoreContextValue extends StoreState {
   closeWebGame: () => void;
   unlockAchievement: (gameId: string, achievementId: string) => void;
   toggleWishlist: (gameId: string) => void;
+  togglePinnedGame: (gameId: string) => void;
   incrementPlaytime: (gameId: string, deltaSeconds: number) => void;
   setSubmitModalOpen: (open: boolean) => void;
   showToast: (msg: string) => void;
@@ -215,31 +224,6 @@ function loadPersisted() {
   }
 }
 
-function playAchievementChime() {
-  try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
-    const notes = [523.25, 659.25, 783.99, 1046.5];
-    notes.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.08);
-      gain.gain.setValueAtTime(0.0001, now + idx * 0.08);
-      gain.gain.exponentialRampToValueAtTime(0.08, now + idx * 0.08 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.35);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + idx * 0.08);
-      osc.stop(now + idx * 0.08 + 0.36);
-    });
-  } catch {
-    // ignore audio policy block
-  }
-}
-
 const StoreContext = createContext<StoreContextValue | null>(null);
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -257,6 +241,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const closingPlayer = useRef(false);
   const [activePlayerGameId, setActivePlayerGameId] = useState<string | null>(null);
   const [wishlist, setWishlist] = useState<string[]>(persisted?.wishlist ?? []);
+  const [pinnedGames, setPinnedGames] = useState<string[]>(
+    Array.isArray(persisted?.pinnedGames) ? persisted.pinnedGames : []
+  );
   const [library, setLibrary] = useState<Record<string, LibraryEntry>>(
     persisted?.library ? { ...defaultLibrary, ...persisted.library } : defaultLibrary
   );
@@ -275,6 +262,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const isTabletDevice = deviceClass === 'tablet';
   const [searchFocusCount, setSearchFocusCount] = useState(0);
   const focusSearch = useCallback(() => setSearchFocusCount((n) => n + 1), []);
+  const [catalogQueryRequest, setCatalogQueryRequest] = useState<{ query: string; seq: number } | null>(null);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [liveGameStats, setLiveGameStats] = useState<Record<string, LiveGameStat>>({});
   const [onlineNow, setOnlineNow] = useState(0);
   const [liveReactions, setLiveReactions] = useState<Record<string, GameReactionCounts>>({});
@@ -378,6 +368,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         STORAGE_KEY,
         JSON.stringify({
           wishlist,
+          pinnedGames,
           library,
           unlockedAchievements,
         })
@@ -385,7 +376,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } catch {
       // ignore quota errors
     }
-  }, [wishlist, library, unlockedAchievements]);
+  }, [wishlist, pinnedGames, library, unlockedAchievements]);
 
   const unlockAchievement = useCallback((gameId: string, achievementId: string) => {
     const game = GAMES.find((g) => g.id === gameId);
@@ -394,7 +385,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     setUnlockedAchievements((prev) => {
       if (prev[achievementId]) return prev;
-      playAchievementChime();
+      playAchievementChime(ach.rarity);
       setAchievementToast({ gameTitle: game.title, achievement: ach });
       return {
         ...prev,
@@ -518,11 +509,20 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
   const navigateLibrary = () => goTo('#library');
   const navigateWishlist = () => goTo('#wishlist');
+  const searchCatalogTag = (query: string) => {
+    const clean = query.trim();
+    goTo('#store');
+    setCatalogQueryRequest((prev) => ({ query: clean, seq: (prev?.seq ?? 0) + 1 }));
+    window.setTimeout(() => {
+      document.getElementById('katalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
+  };
 
   const reloadPersistedProgress = useCallback(() => {
     const fresh = loadPersisted();
     if (fresh) {
       setWishlist(Array.isArray(fresh.wishlist) ? fresh.wishlist : []);
+      setPinnedGames(Array.isArray(fresh.pinnedGames) ? fresh.pinnedGames : []);
       setLibrary(fresh.library ? { ...defaultLibrary, ...fresh.library } : defaultLibrary);
       setUnlockedAchievements(
         fresh.unlockedAchievements && typeof fresh.unlockedAchievements === 'object'
@@ -665,7 +665,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       void pushMergedToCloud();
     }, 15_000);
     return () => clearTimeout(timer);
-  }, [user, wishlist, library, unlockedAchievements, streak, pushMergedToCloud]);
+  }, [user, wishlist, pinnedGames, library, unlockedAchievements, streak, pushMergedToCloud]);
 
   // Sinkronisasi segera saat selesai bermain game
   useEffect(() => {
@@ -788,11 +788,31 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const game = GAMES.find((g) => g.id === gameId);
     setWishlist((prev) => {
       if (prev.includes(gameId)) {
-        if (game) showToast(`"${game.title}" dihapus dari Wishlist.`);
+        playSoftPop(false);
+        if (game) showToast(lang === 'en' ? `Removed "${game.title}" from Wishlist.` : `"${game.title}" dihapus dari Wishlist.`);
         return prev.filter((id) => id !== gameId);
       }
-      if (game) showToast(`"${game.title}" disimpan ke Wishlist!`);
+      playSoftPop(true);
+      if (game) showToast(lang === 'en' ? `Saved "${game.title}" to Wishlist!` : `"${game.title}" disimpan ke Wishlist!`);
       return [...prev, gameId];
+    });
+  };
+
+  const togglePinnedGame = (gameId: string) => {
+    const game = GAMES.find((g) => g.id === gameId);
+    setPinnedGames((prev) => {
+      if (prev.includes(gameId)) {
+        playSoftPop(false);
+        if (game) showToast(lang === 'en' ? `Unpinned "${game.title}".` : `"${game.title}" dilepas dari favorit.`);
+        return prev.filter((id) => id !== gameId);
+      }
+      if (prev.length >= 8) {
+        showToast(lang === 'en' ? 'You can pin up to 8 favorites.' : 'Maksimal 8 game favorit disematkan.');
+        return prev;
+      }
+      playSoftPop(true);
+      if (game) showToast(lang === 'en' ? `Pinned "${game.title}" to Library!` : `"${game.title}" disematkan di Pustaka!`);
+      return [gameId, ...prev];
     });
   };
 
@@ -828,6 +848,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         isTabletDevice,
         searchFocusCount,
         focusSearch,
+        catalogQueryRequest,
+        searchCatalogTag,
+        commandPaletteOpen,
+        setCommandPaletteOpen,
+        shortcutsOpen,
+        setShortcutsOpen,
         liveGameStats,
         onlineNow,
         liveReactions,
@@ -860,6 +886,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         activeStudioSlug,
         activePlayerGameId,
         wishlist,
+        pinnedGames,
         library,
         unlockedAchievements,
         liveTelemetry,
@@ -880,6 +907,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         closeWebGame,
         unlockAchievement,
         toggleWishlist,
+        togglePinnedGame,
         incrementPlaytime,
         setSubmitModalOpen,
         showToast,

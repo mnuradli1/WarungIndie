@@ -67,10 +67,35 @@ function signal(count) {
   g.knocks = count;
   g.nextKnock = 0.35;
 }
+function endingIndex() {
+  return fourthSignal() ? 3 : g.field.dual ? 2 : g.convoy ? 0 : 1;
+}
+function storeTape() {
+  const mask = (read("endings") | 0) & 15;
+  save("endings", mask | (1 << endingIndex()));
+}
+function tapeShelf() {
+  const mask = (read("endings") | 0) & 15;
+  const tapes = [
+    ["Three Knocks", "Let the ambulance follow your signal.", "06:03 · Ciliwung. Sari wants me to erase the last knock. I can hear wind, rotor blades, and a fingernail dragging across the outside of my window."],
+    ["Dead Air", "Send the flight coordinates alone.", "06:18 · Lab loading dock. The first crate has my sister’s name on it. I sit on the curb with a marker and write it on every other crate."],
+    ["Two Channels", "Finish all three leads before you go on air.", "06:27 · Pluit. Ratih ties a red thread around one aerial and a white one around the other. She lets the kids take turns reading out the street names."],
+    ["The Real Voice", "Help both groups. Bring the family to camp, find the tape and listen to the platform in silence.", "06:41 · Gate B. Thirty-one paper cups. A ring of water where the thirty-second should be. Dimas puts his hand over the mark. It fits."],
+  ];
+  return '<div class="tapeShelf">' + tapes.map(([title,hint,entry],i) => {
+    const found = mask & (1<<i);
+    return '<section class="' + (found ? "found" : "") + '"><small>0' + (i+1) +
+      ' / ' + (found ? title : "Signal missing") + '</small><p>' + (found ? entry : hint) + '</p></section>';
+  }).join("") + '</div>';
+}
+function openTapes() {
+  dialog("modes", "After the flight", "93 FM　/　Raka’s field notes", tapeShelf(), [["Back", chooseTrial]]);
+}
 function journal() {
   state = "paused";
   suspend();
   let logs = signalLog() + witnessLog();
+  if (read("endings")) logs += '<details class="archive"><summary>After the flight</summary>' + tapeShelf() + '</details>';
   for (let i = g.stage; i >= 0; i--) {
     logs +=
       "<section><small>" +
@@ -132,6 +157,7 @@ function studio() {
 }
 function decide(convoy, dual = false) {
   stopDialogue();
+  captureBooth();
   g.field.dual = dual && readyDual();
   g.convoy = convoy;
   advance();
@@ -483,21 +509,22 @@ function bossPower(e, d, dir, clear, dt) {
   if (e.type === 4) {
     play("scream", 0.9, 1.07);
     bossReinforcements(e, 0, 4, true);
-    if (d < 9 && clear) hurt(14, dir);
+    if (d < 9 && clear) hurt(14, dir, "scream");
   } else if (e.type === 5) {
     e.slam = 0.49;
     e.stagger = 0.37;
     blast(quake.position.x, quake.position.z, 0);
     quake.visible = false;
-    if (delta(quake.position.x, quake.position.z) < 4.91) hurt(32, dir);
+    if (delta(quake.position.x, quake.position.z) < 4.91) hurt(32, dir, "slam");
   } else {
     chargeLane.visible = false;
     e.charge = 0.88;
   }
 }
 const reserveLimit = [150, 35, Infinity, 168, 36, 9, 0, 0, 0, 18, 24];
+const supplyRounds = [48, 12, 0, 64, 9, 3, 0, 0, 0, 4, 6];
 function resupply(q = 1) {
-  [48, 12, 0, 64, 9, 3, 0, 0, 0, 4, 6].forEach(
+  supplyRounds.forEach(
     (n, i) => (g.reserve[i] = Math.min(reserveLimit[i], g.reserve[i] + Math.round(q * n))),
   );
 }

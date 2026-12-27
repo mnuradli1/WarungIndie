@@ -117,13 +117,19 @@ function interruptClaw(e) {
 }
 function parry(e, dir) {
   if (!g.guard || Math.abs(angleDiff(g.yaw, dir)) > 1.44 || e.charge > 0) return false;
+  const precise = g.guard >= .30;
   g.safe = Math.max(g.safe, 0.36);
   g.guard = g.guardCD = 0;
   g.stamina = Math.min(100, g.stamina + 28);
   play("clang", 0.68, 1.12);
   strike(e, 155, false, true, 9);
   if (!e.dead) e.stagger = 0.52;
-  note("Parry  /  +28 stamina", 1);
+  if (precise && !e.dead) {
+    e.openUntil = g.counterEnd = elapsed + 1.05;
+    g.hold = Math.max(g.hold, .11);
+    pulsePad(.28,.55,82);
+    note("Perfect parry · strike back", 1);
+  } else note("Parry  /  +28 stamina", 1);
   return true;
 }
 // Specials share base locomotion rigs. Look IDs 6–8 are never boss IDs.
@@ -238,7 +244,7 @@ function detonate(e) {
     d < 4.2 &&
     wallDist(e.x, e.z, (g.x - e.x) / d, (g.z - e.z) / d, d) >= d - 0.1
   )
-    hurt(34 - 4 * d, Math.atan2(g.x - e.x, g.z - e.z));
+    hurt(34 - 4 * d, Math.atan2(g.x - e.x, g.z - e.z), "burst");
   blast(e.x, e.z, 242, e.floor);
 }
 function combatStep(dt) {
@@ -277,7 +283,7 @@ function combatStep(dt) {
     if (g.y < 0.67 && p.life > 0 && active && delta(p.x, p.z) < 2.4) {
       const r = Math.max(0.001, delta(p.x, p.z));
       if (wallDist(p.x, p.z, (g.x - p.x) / r, (g.z - p.z) / r, r, 0, 0.33) >= r - 0.05)
-        hurt(9, Math.atan2(g.x - p.x, g.z - p.z));
+        hurt(9, Math.atan2(g.x - p.x, g.z - p.z), "acid");
     }
   }
   g.noise = Math.max(0, g.noise - (kit().reply === "quiet" ? 6 : 4.8) * dt);

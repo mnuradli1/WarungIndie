@@ -181,20 +181,28 @@ if(hub){
 }
 // No polling until a pad is connected. Navigation considers visible controls only.
 let selected,held,frame,previous=[];
+function padRoot(){
+ const open=document.querySelectorAll('dialog[open]');
+ return open[open.length-1]||document;
+}
+function usable(b,root=padRoot(),offscreen=false){
+ if(!b?.isConnected||!root.contains(b)||b.matches(':disabled,[aria-disabled="true"]')||b.closest('[inert]'))return false;
+ const r=b.getBoundingClientRect();
+ if(!r.width||!r.height||getComputedStyle(b).visibility==='hidden')return false;
+ if(offscreen&&(r.bottom<=0||r.top>=innerHeight))return true;
+ return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+}
 function release(cancel){
  if(!held)return;
- const b=held;held=null;
- b.dispatchEvent(new PointerEvent(cancel?'pointercancel':'pointerup',{bubbles:true,pointerId:92,button:0}));
- if(!cancel && b.isConnected && b.getClientRects().length && !b.disabled)b.click();
+ const {b,point}=held;held=null;
+ cancel=cancel||!usable(b);
+ b.dispatchEvent(new PointerEvent(cancel?'pointercancel':'pointerup',{...point,buttons:0}));
+ // A release can itself change screens. Do not click through to a new layer.
+ if(!cancel&&usable(b))b.click();
 }
 function step(dir){
- const root=document.querySelector('dialog[open]')||document;
- const items=[...root.querySelectorAll('button:enabled,a[href],input:enabled,summary,select:enabled,[tabindex="0"]')].filter(b=>{
-   const r=b.getBoundingClientRect();
-   if(!r.width||!r.height||getComputedStyle(b).visibility==='hidden')return false;
-   if(hub && (r.bottom<=0||r.top>=innerHeight))return true;
-   return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
- });
+ const root=padRoot();
+ const items=[...root.querySelectorAll('button:enabled,a[href],input:enabled,summary,select:enabled,[tabindex="0"]')].filter(b=>usable(b,root,!!hub||root!==document));
  if(!items.length)return;
  const i=items.indexOf(selected);
  selected?.classList.remove('pad-choice');
@@ -202,34 +210,53 @@ function step(dir){
  selected.classList.add('pad-choice');selected.focus({preventScroll:true});
  selected.scrollIntoView({block:'nearest'});
 }
-function poll(){
+let stick=0,repeatAt=0,repeatKey=0;
+function resetPad(){
+ release(true);previous=[];stick=repeatKey=0;
+ selected?.classList.remove('pad-choice');selected=null;
+}
+function poll(now){
  frame=0;
  const pad=Array.from(navigator.getGamepads()).find(p=>p?.mapping==='standard');
- if(!pad||document.hidden){release(true);previous=[];return}
+ if(!pad||document.hidden){resetPad();return}
  const down=pad.buttons.map(b=>b.pressed);
  const edge=i=>down[i]&&!previous[i];
+ // Latch the dominant axis through the neutral band to ignore stick drift.
+ const x=pad.axes?.[0]||0,y=pad.axes?.[1]||0,magnitude=Math.max(Math.abs(x),Math.abs(y));
+ if(magnitude<.36)stick=0;
+ else if(magnitude>.62)stick=Math.abs(x)>Math.abs(y)?(x<0?14:15):(y<0?12:13);
+ const key=[12,13,14,15].find(k=>down[k])||stick;
+ const move=key&&(key!==repeatKey||now>=repeatAt);
+ if(move)repeatAt=now+(key===repeatKey?135:430);
+ repeatKey=key;
  if(!held){
-   if(edge(12)||edge(13))step(edge(12)?-1:1);
-   if(edge(14)||edge(15)){
-     const dir=edge(14)?-1:1;
-     if(selected?.type==='range'){
+   if(move&&key<14)step(key===12?-1:1);
+   if(move&&key>=14){
+     const dir=key===14?-1:1;
+     if(selected?.type==='range'&&usable(selected)){
+       const old=selected.value;
        if(dir>0)selected.stepUp(5);else selected.stepDown(5);
-       selected.dispatchEvent(new Event('input',{bubbles:true}));
-     }else if(selected?.tagName==='SELECT'){
-       selected.selectedIndex=Math.max(0,Math.min(selected.length-1,selected.selectedIndex+dir));
-       selected.dispatchEvent(new Event('change',{bubbles:true}));
+       if(selected.value!==old)selected.dispatchEvent(new Event('input',{bubbles:true}));
+     }else if(selected?.tagName==='SELECT'&&usable(selected)){
+       let i=selected.selectedIndex+dir;
+       while(selected[i]?.matches(':disabled,[hidden]'))i+=dir;
+       if(selected[i]){
+         selected.selectedIndex=i;
+         selected.dispatchEvent(new Event('change',{bubbles:true}));
+       }
      }else step(dir);
    }
    if(edge(0)){
-     if(!selected?.getClientRects().length || selected.disabled)step(1);
-     if(selected?.getClientRects().length){
-       held=selected;
-       const r=held.getBoundingClientRect();
-       held.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:92,button:0,buttons:1,clientX:r.left+r.width/2,clientY:r.top+r.height/2}));
+     if(!usable(selected))step(1);
+     if(usable(selected)){
+       const r=selected.getBoundingClientRect();
+       const point={bubbles:true,pointerId:92,button:0,buttons:1,isPrimary:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2};
+       held={b:selected,point};
+       selected.dispatchEvent(new PointerEvent('pointerdown',point));
      }
    }
    if(edge(1)){
-     const dialog=document.querySelector('dialog[open]');
+     const dialog=padRoot()===document?null:padRoot();
      if(dialog){if(dialog.dispatchEvent(new Event('cancel',{cancelable:true})))dialog.close()}
      else document.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key:'Escape',code:'Escape'}));
    }
@@ -239,5 +266,5 @@ function poll(){
 }
 function connect(){if(!frame && navigator.getGamepads)frame=requestAnimationFrame(poll)}
 addEventListener('gamepadconnected',connect);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)release(true);else connect()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)resetPad();else connect()});
 })();

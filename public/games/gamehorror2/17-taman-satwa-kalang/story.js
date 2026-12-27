@@ -13,6 +13,7 @@ function effect(a) {
   play(a);
 }
 const badges = {
+  retrace17:["A Second Pair", "Lead a hunter away with eight borrowed footsteps"],
   counterfoil: ["Off the Clock", "Settle the keeper's fare in Story mode"],
   vanish: ["Cold Trail", "Break sight and stay quiet until the hunter loses you"],
   livewire: ["Live Wire", "Lure a hunter across an armed UV tripline"],
@@ -127,10 +128,7 @@ function objective() {
   function pen(b) {
     if (!b) return;
     if (enclosure === b) return [b, "Terminal"];
-    return [
-      { x: b.x - 5, z: b.z + (p.z > b.z ? 17 : -17) },
-      "Gate to " + names[b.id],
-    ];
+    return threshold17(b);
   }
   if (bossActive() || run.pin === "story") return chronicleObjective();
   if (run.pin === "tape") {
@@ -211,24 +209,50 @@ function replayRatri(key) {
         "</button>"
     : "";
 }
-function storyTick(dt, dist) {
-  let milestone = count();
-  if (milestone > run.chapter) {
-    run.chapter = milestone;
-    if (logbook[milestone]) {
-      effect(radioFX);
-      ambience.transmission(milestone);
-      ambience.speak("r" + milestone, true);
-      notify("Radio • " + logbook[milestone], Math.max(9, (ratriClips["r" + milestone]?.length || 0) + 0.5));
+// count() can change on the exact frame a chapter film takes over. A call
+// is consumed after the line, not at the moment a panel/cut interrupts it.
+const relayVoice17=(()=>{
+  const sub=$("radio17");
+  let active=null,after=0;
+  function clear(played=false){
+    if(active && played) {
+      if(active.number)run.chapter=active.number;
+      else run.ratriWarning=true;
     }
+    sub.hidden=true;
+    $("hud").classList.remove("radioOn17");
+    active=null; after=time+1.3;
   }
+  function tick(danger){
+    if(active){
+      if(time>=active.end && ambience.speaking()!==active.key)clear(true);
+      return;
+    }
+    if(time<after || danger || death || hidden || inRide() || bossActive() || field17.cam>=0 ||
+       mode!=="play" || campaignNight()===-2 || campaignNight()===0 ||
+       scare>0 || fieldHands.reading || ambience.duck() || time<messageUntil || senses17.held)return;
+    const number=count()>(run.chapter||0)?(run.chapter||0)+1:0;
+    if(!number && (run.ratriWarning || time<9 || enclosure))return;
+    if(run.route.mode==="campaign" && run.route.chapter===1 && completed)return;
+    const key=number?"r"+number:"warning";
+    const text=number?logbook[number]:warningLine;
+    active={number,key,end:time+Math.max(ratriClips[key]?.length||0,text.length/16)+.46};
+    sub.querySelector("span").textContent=text;
+    sub.hidden=false;
+    $("hud").classList.add("radioOn17");
+    if(number) {effect(radioFX);ambience.transmission(number)}
+    ambience.speak(key,!!number);
+  }
+  return {tick,interrupt(){if(active)clear(time>=active.end-.5)},reset(){clear();after=time+2}};
+})();
+function storyTick(dt, dist) {
   if (completed) earn("first");
   if (completed === 15) earn("full");
-  if (p.z < -108) $("zone").textContent = "NORTH SECTOR";
+  if (p.z < -108) readout17.zone = "NORTH SECTOR";
   let site = near(northSites, 3.6);
   if (site)
-    $("hint").textContent =
-      (mobile ? "USE" : "[ E ]") + " " + site.name.toUpperCase();
+    readout17.hint =
+      (usePrompt17()) + " " + site.name.toUpperCase();
   let danger =
     !hidden &&
     ((dist < 15 && stun <= 0) ||
@@ -236,24 +260,7 @@ function storyTick(dt, dist) {
         !enclosure.done &&
         enclosure.freeze <= 0 &&
         distance(p, enclosure.mob) < 10));
-  if (
-    !run.ratriWarning &&
-    campaignNight() !== -2 && campaignNight() !== 0 &&
-    time > 9 &&
-    !danger &&
-    !death &&
-    !hidden &&
-    !enclosure &&
-    !inRide() &&
-    scare <= 0 &&
-    !bossActive() &&
-    !ambience.duck() &&
-    mode === "play"
-  ) {
-    run.ratriWarning = true;
-    notify("Ratri • " + warningLine, 9);
-    ambience.speak("warning");
-  }
+  relayVoice17.tick(danger);
   const soundBed=1-.76*senses17.focus;
   pursuit.volume += ((danger ? (ambience.duck() ? .15 : .38)*soundBed : 0) - pursuit.volume) * dt * 1.7;
   const memory =
@@ -1188,6 +1195,7 @@ const platform17 = (() => {
 })();
 function makeDoubles() { return depotCast(); }
 function beginFilm(id) {
+  borrowed17.reset();
   memory17.render(true);
   counterfoil17.frame(0,true);
   keeperEffects(clock, true);
@@ -1201,7 +1209,7 @@ function beginFilm(id) {
   clearWeathering();
   chronicleRender(clock, true);
   page("film", "", []);
-  if (config.voice && !muted) ambience.begin();
+  if (!muted && (config.voice || id==="chapter1" || id==="return17")) ambience.begin();
   $("screen").hidden = $("sound").hidden = true;
   $("film").hidden = false;
   film = { id, t: 0, last: -1 };
@@ -1235,7 +1243,7 @@ function skipFilm() {
   $("film").classList.remove("depot17");
   fieldHands.left.visible=false;
   torch.angle=.55;
-  ambience.stopVoice();
+  ambience.halt();
   if (skipCampaignFilm()) return;
   chronicleFilm("", 0);
   gateScene(0, 0);
@@ -1280,6 +1288,7 @@ function skipFilm() {
 }
 function filmTick(dt) {
   let { id } = film;
+  torch.decay=1.4;
   film.t += dt;
   const lengthOf = (name) =>
     config.voice && !muted && ratriClips[name]
@@ -1296,6 +1305,7 @@ function filmTick(dt) {
   let a = shots[name],
     u = reduce ? 0.5 : (elapsed / lengthOf(name)) % 1;
   if (film.last !== index) {
+    film.start17=film.t-elapsed;
     film.last = index;
     ambience.speak(name);
     lament.volume = ambience.speaking() ? 0.1 : 0.43;

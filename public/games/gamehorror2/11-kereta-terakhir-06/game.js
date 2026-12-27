@@ -546,7 +546,8 @@
       pill.classList.remove('warning', 'blackout');
       if (state.tunnelState === 'blackout') {
         pill.classList.add('blackout');
-        tStat.textContent = 'TEROWONGAN';
+        tStat.textContent = state.aisle?.listen>0 ?
+          (state.isDucking?'DIA MENYIMAK':'TUNDUK!') : 'TEROWONGAN';
       } else if (state.tunnelState === 'warning') {
         pill.classList.add('warning');
         tStat.textContent = 'LAMPU KEDIP';
@@ -2458,9 +2459,16 @@
         if (hasActiveEntity() && !state.isDucking) {
           state.blackoutExposure += dt;
           var grace = (state.nightmare ? .82 : state.hardMode ? .95 : 1.25) - Math.min(.4, state.ticket.disturbances*.12);
+          // One warning per pursuit, before the conductor can take sanity.
+          if(hunter && !hunter.warned && state.blackoutExposure>=grace*.45){
+            hunter.warned=true;
+            pulseSideRadar(hunter.x,true);
+            global.TrainAudio?.vibrate?.([25,35,25],'light');
+            global.TrainAudio?.playWhisper?.(hunter.x);
+          }
           if (state.blackoutExposure > grace) {
             var penRate = state.hardMode ? 44 : 30;
-            state.sanity = Math.max(0, state.sanity - penRate * dt);
+            state.sanity = Math.max(0, state.sanity - penRate*Math.min(dt,state.blackoutExposure-grace));
             if (Math.random() < dt * 3.5 && global.TrainAudio) {
               global.TrainAudio.flashRed();
               global.TrainAudio.vibrate(65, 'heavy');
@@ -2479,6 +2487,7 @@
           }
         } else {
           state.blackoutExposure = Math.max(0, state.blackoutExposure - dt * (hunter?.listen>0 ? .65 : 1.5));
+          if(hunter && !state.blackoutExposure && !hunter.listen)hunter.warned=false;
         }
 
         if (state.tunnelTimer <= 0) {
@@ -2897,6 +2906,50 @@
     renderSpottedMarkers(g, camOffsetX, emissiveBoxes);
   }
 
+  // Finger grease collects moisture around the rim. Only a wrong
+  // reflection leaves a palm on the inside after the glass is closed.
+  function drawCondensate(g,x,y,idx,person){
+    var echo=state.glassEcho||0, focus=state.glassFocus||0;
+    if((echo<=0 && focus<=0)||state.identity||state.ticket?.open)return;
+    var wet=echo>0?Math.min(1,echo*1.6):focus;
+    var still=trainMotion.matches||global.NightOptions?.still;
+    var abnormal=person?.anomalyType && echo>0;
+    g.save();g.translate(x,y);
+    g.globalAlpha=wet*.73;
+    var fog=g.createRadialGradient(38,42,12,38,42,67);
+    fog.addColorStop(0,'rgba(125,177,170,0)');fog.addColorStop(.71,'rgba(147,186,179,.12)');
+    fog.addColorStop(1,'rgba(184,212,197,.58)');
+    g.fillStyle=fog;g.fillRect(0,0,80,128);
+    for(var bead=0;bead<18;bead++){
+      var u=3+(bead*37+idx*5)%74,v=7+(bead*17+idx*19)%108;
+      var run=(bead%3===1 && !still)?Math.max(0,1.9-echo)*wet*6:0;
+      g.fillStyle='#243838';g.fillRect(u,v,1,1.8+run);
+      g.fillStyle='#c6e4d9';g.fillRect(u-.6,v+run,.85,1.1);
+    }
+    if(abnormal){
+      var smear=still?3:Math.max(0,(state.hardMode?1.3:1.9)-echo)*8;
+      g.translate(idx===2?19:59,53+smear);g.rotate(idx===2?-.31:.31);
+      g.scale(idx===2?-1:1,1);
+      g.fillStyle='rgba(201,225,203,.59)';
+      g.beginPath();g.moveTo(-7,-5);g.bezierCurveTo(-3,-8,7,-6,8,-4);
+      g.bezierCurveTo(9,3,6,14,1,13);g.quadraticCurveTo(-7,15,-7,5);
+      g.quadraticCurveTo(-17,-1,-13,-4);g.lineTo(-7,1);g.fill();
+      for(var finger=-2;finger<2;finger++){
+        var h=[10,14,12,8][finger+2],tip=(finger+.5)*5;
+        g.beginPath();g.ellipse(tip,-6-h,1.75,3.6,finger*.16,0,6.29);g.fill();
+        g.strokeStyle='#c1dac688';g.lineWidth=2.5;g.beginPath();
+        g.moveTo(tip,-4-h);g.lineTo((finger+.5)*3.5,-3);g.stroke();
+        g.strokeStyle='#14242588';g.lineWidth=.65;g.beginPath();
+        g.moveTo(tip+1,-10-h);g.lineTo(tip+1,-11-h-smear);g.stroke();
+      }
+      g.strokeStyle='#223c3999';g.lineWidth=1;
+      for(var crease=0;crease<3;crease++){
+        g.beginPath();g.moveTo(-6,1+crease);g.quadraticCurveTo(1,-2+crease,6,4+crease*2);g.stroke();
+      }
+    }
+    g.restore();
+  }
+
   function renderWindowAndReflection(g, seat, passenger, idx, swayY) {
     var wx = seat.winX;
     var wy = 84;
@@ -3086,6 +3139,8 @@
       }
     }
     g.restore();
+
+    drawCondensate(g,wx,wy,idx,passenger);
 
     // The station clock is traced backwards in the fog on the correct pane.
     var book = state.ticket;
@@ -3346,7 +3401,10 @@
       ? Math.max(0,Math.min(1,((state.hardMode?2.1:2.5)-state.tunnelTimer-p.phase*.13)/.72))
       : state.tunnelState==='blackout'?Math.max(0,Math.min(1,state.tunnelTimer/.7)):0;
     brace=brace*brace*(3-2*brace);
-    if(still)breathe=0;
+    if(still){breathe=0;brace=state.tunnelState==='open'?0:1;}
+    var lead=p.seatIndex===0?-1:1;
+    var startle=still?brace:Math.sin(brace*Math.PI)*.25+brace;
+    var turn=lead*(startle*3+(still?0:Math.sin(state.swayPhase+p.phase)*.85));
 
     g.save();
     g.translate(px, py);
@@ -3403,23 +3461,11 @@
       g.strokeRect(-14.5, 52.5, 29, 21);
     }
 
-    // Heavy sleeves, lapels and folded fingers.
-    for (var arm=-1;arm<=1;arm+=2) {
-      g.save();g.scale(arm,1);
-      var sleeve=g.createLinearGradient(9,0,26,0);
-      sleeve.addColorStop(0,'#0a0e14');sleeve.addColorStop(.67,p.style.coat);sleeve.addColorStop(1,'#313b43');
-      g.fillStyle=sleeve;
-      g.beginPath();g.moveTo(14,25);g.bezierCurveTo(26,28,27,51,24,59);
-      g.lineTo(10,70);g.lineTo(5,62);g.lineTo(13,51);g.closePath();g.fill();
-      g.strokeStyle='rgba(173,190,179,.34)';g.beginPath();g.moveTo(11,23);
-      g.lineTo(14,33);g.lineTo(3,45);g.moveTo(18,49);g.lineTo(24,54);g.stroke();
-      g.fillStyle='#574a41';
-      g.beginPath();g.ellipse(5,67+arm,6,3,-.45,0,6.29);g.fill();
-      g.fillStyle='#917c67';
-      for(var digit=0;digit<3;digit++)g.fillRect(1+digit*2,66+arm,1,4);
-      g.restore();
+    // Lapels remain attached to the chest while each elbow pivots.
+    for(var collar=-1;collar<=1;collar+=2){
+      g.strokeStyle='#78868288';g.lineWidth=.85;g.beginPath();
+      g.moveTo(11*collar,23);g.lineTo(13*collar,32);g.lineTo(2*collar,46);g.stroke();
     }
-
     if (p.style.bag) {
       g.save();
       g.translate(8,52);g.rotate(.11);
@@ -3430,7 +3476,7 @@
     }
     // Bowed head drowned in overhead shadow
     g.save();
-    g.translate(0, 2 + breathe * 0.3);
+    g.translate(turn, 2 + breathe * 0.3+brace*2);
     var lean=trainMotion.matches||global.NightOptions?.still?0:Math.sin(state.time*1.17+p.headTilt*33);
     g.rotate(p.headTilt+lean*.038+brace*(p.phase>3?.21:-.21));
 
@@ -3493,6 +3539,37 @@
     }
 
     g.restore();
+    // The aisle passenger covers their mouth. Window passengers shield
+    // an ear. The other hand stays on the knee or clutches the satchel.
+    for(var arm=-1;arm<=1;arm+=2){
+      g.save();g.scale(arm,1);g.lineCap='round';g.lineJoin='round';
+      var front=arm===lead, ear=p.seatIndex!==1;
+      var raise=front?brace:0;
+      var arc=raise*(1-raise)*4;
+      var wristX=8+(ear?6:-1)*raise+arc*9+(!front&&brace?(p.style.bag?0:7)*brace:0);
+      var wristY=64-(ear?48:44)*raise-(!front&&p.style.bag?brace*11:0);
+      var elbowX=19+arc*12+raise*4;
+      var elbowY=51-14*raise-arc*4;
+      // Sleeve contour, shadow on the jacket and a narrow tube-light rim.
+      var sleeve=g.createLinearGradient(5,0,30,0);
+      sleeve.addColorStop(0,'#111218');sleeve.addColorStop(.5,p.style.coat);sleeve.addColorStop(.87,'#343c42');sleeve.addColorStop(1,'#151a20');
+      g.beginPath();g.moveTo(15,30);g.lineTo(elbowX,elbowY);g.lineTo(wristX,wristY);
+      g.strokeStyle='#08090cbf';g.lineWidth=14;g.stroke();
+      g.strokeStyle=sleeve;g.lineWidth=11;g.stroke();
+      g.beginPath();g.moveTo(elbowX+4,elbowY-1);g.lineTo(wristX+4,wristY-1);
+      g.strokeStyle='#a4b5ad65';g.lineWidth=.85;g.stroke();
+      g.translate(wristX,wristY);g.rotate(.72+(ear?2.2:1.6)*raise);
+      g.fillStyle='#13171b';g.fillRect(-5,-3,10,4);
+      g.fillStyle='#998470';g.fillRect(3,-2,1.3,1.3);
+      g.fillStyle='#705a4c';g.beginPath();g.ellipse(0,3,4.7,4.3,0,0,6.29);g.fill();
+      for(var digit=0;digit<4;digit++){
+        var root=digit*2.1-3.2;
+        var tip=7+(2-Math.abs(digit-1.4))*(1+raise);
+        g.beginPath();g.moveTo(root,4);g.lineTo(root*1.16,tip);
+        g.lineWidth=1.7;g.strokeStyle=digit%2?'#977e68':'#b09b84';g.stroke();
+      }
+      g.restore();
+    }
     g.restore();
   }
 

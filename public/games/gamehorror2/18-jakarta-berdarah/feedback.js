@@ -75,6 +75,7 @@ function foleyBuffer(id) {
     rain: 0.6,
     relay: 0.45,
     stopBell: 0.84,
+    catch: .38,
     draft: 1.45,
     string: 0.21,
   }[id];
@@ -125,6 +126,13 @@ function foleyBuffer(id) {
       const t = drip ? [0, 0.019, 0.195, 0.24, 0.318, 0.51][i] : i * i * 0.00057;
       const pitch = 790 + ((i * 7919) % 2200);
       grain(t, 0.005 + 0.002 * (i % 4), drip ? 0.67 : 0.32, pitch, -pitch * 0.57, drip ? 0.52 : 0.78);
+    }
+  } else if (id === "catch") {
+    // Two wet clicks and a short inhalation. A nonverbal tell below the radio.
+    for (const t of [0, .152]) {
+      grain(t, .012, .52, 713 - t*990, 1040, .62, .53);
+      grain(t+.009, .038, .29, 151 - t*290, 126, .22);
+      grain(t+.014, .052, .17, 382, 70, .87, .24);
     }
   } else if (id === "stopBell") {
     // A tired stop-request solenoid striking the same steel cup twice.
@@ -227,6 +235,13 @@ function streetFoley() {
       true,
     );
 }
+function surfaceStep(e, d, volume) {
+  if (d > 5.5 || !terrorClear(e, d)) return;
+  const pan = .88 * terrorPan(e), heavy = e.type >= 2;
+  if (e.floor > .8) foley("brass",volume*.46,pan,.53,.026,true);
+  else if (e.floor > .09) foley("recoil",volume*.48,pan,heavy?.62:.93,.016,true);
+  else foley("water",volume*.93,pan,heavy?.66:.92,.032,true);
+}
 function footfall(e, step) {
   if (
     state !== "play" ||
@@ -251,6 +266,7 @@ function footfall(e, step) {
     0,
     -1,
   );
+  if (opt.environ && !talking && !g.radio && !g.hiding) surfaceStep(e,d,volume);
   if (e.badLeg && e.limp > 0 && d < 6 && (step % 2 ? 1 : -1) === e.badLeg)
     threatClip(e, ["steps", 3.03, .39, .59], volume * .62, 0, .08, -1);
   if (heavy && d < 6 && step % 2 === 0)
@@ -534,6 +550,7 @@ function samplePad() {
   controller.fire = !!(down & 128);
   controller.aim = !!(down & 64) && !isBlade(g.slot);
   if (g.shock || g.hiding || g.climbing) return;
+  if (hit(7) && (g.fire > 0 || g.reload)) triggerTap();
   if (hit(13)) return openBag();
   if (hit(2)) reload();
   if (hit(3)) swap();
@@ -541,7 +558,7 @@ function samplePad() {
   if (hit(1)) jump();
   if (hit(4)) dash();
   if (hit(5)) slash();
-  if (hit(11)) sneakSwitch();
+  if (hit(11)) quickStance();
   if (hit(12)) heal();
   if (hit(14)) toggleLight();
   if (hit(15)) (down & 64 ? reverseCall : decoy)();

@@ -1156,11 +1156,11 @@ function expansionTick(dt) {
   }
   const action = oldAction();
   if (action)
-    $("hint").textContent = (mobile ? "USE" : "[ E ]") + " " + action;
+    readout17.hint = (usePrompt17()) + " " + action;
   const section = a.sections.find(
     ([x, z, w, d]) => Math.abs(p.x - x) < w / 2 && Math.abs(p.z - z) < d / 2,
   );
-  $("zone").textContent =
+  readout17.zone =
     a.riding === "train"
       ? "TRAIN"
       : section

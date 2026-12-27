@@ -884,7 +884,7 @@
       if(!canSee||graceTimer>0||monster.feintCooldown||monster.state==='CHASE'||
           player.hiding||distance<65||distance>182)return false;
       monster.feint={
-        x:player.x,y:player.y,
+        aimX:player.x,aimY:player.y,lost:false,
         time:Math.max(.94,(player.plus?1.5:2.15)-.19*player.reverseCount-.24*(window.Malam?.pressure||0)),
         angle:angle+Math.PI*(monster.feints%2?.76:-.76)
       };
@@ -893,12 +893,16 @@
       window.HospitalAudio.playGurneySqueak(player.x<monster.x?-.65:.65);
     }
     var f=monster.feint;
+    // She is looking over her shoulder. Her hand can follow an exposed
+    // player even outside the lamp cone, but stops at a corner or curtain.
+    f.lost=distance>=203||(player.hiding&&!monster.sawPlayerHide)||
+      !hasLineOfSight(monster.x,monster.y,player.x,player.y);
+    if(!f.lost){f.aimX=player.x;f.aimY=player.y;}
     monster.angle=lerpAngle(monster.angle,f.angle,Math.min(1,dt*6));
     monster.walkPhase+=dt*1.3;
     f.time-=dt;
     if(distance>=35&&f.time>0)return true;
-    var caught=(!player.hiding||monster.sawPlayerHide)&&
-      hasLineOfSight(monster.x,monster.y,player.x,player.y)&&distance<203;
+    var caught=!f.lost;
     stopFeign();
     if(caught){
       monster.sawPlayerHide=player.hiding;
@@ -908,7 +912,8 @@
       showToast('Dia pura-pura tak melihatmu. Lari!',true,2.4);
     }else {
       monster.evaded++;
-      alertMonsterAt(f.x,f.y,false);
+      alertMonsterAt(f.aimX,f.aimY,false);
+      showToast('Telunjuknya berhenti. Dia meraba tempat terakhirmu.',false,1.8);
     }
     return false;
   }
@@ -1736,6 +1741,7 @@
     }
     if(!other)return;
     spot.cast=true;
+    other.rattleUntil=elapsedTime+1.4;
     spot.timer+=monster.nightmare?1.4:2.2;
     sightJackHeat=.81;
     monster.state='INVESTIGATE';
@@ -2386,6 +2392,68 @@
   // =========================================================================
   // RENDERER 1: NORMAL WARD VIEW (TEXTURED FLOORPLAN + WALL-OCCLUDED NIGHT PASS)
   // =========================================================================
+  function drawShelter(g,h,here,now){
+    var still=window.NightOptions?.still||window.NightOptions?.gentle;
+    var strain=here&&h.rustle?clamp(1-h.timer/2.8,0,1):0;
+    if(here&&monster.sawPlayerHide)strain=1;
+    var echo=h.rattleUntil>now?Math.min(1,(h.rattleUntil-now)*2):0;
+    var tug=strain*(8+(still?0:Math.sin(now*17)*1.2))+echo*(still?5:4+3*Math.cos(now*14));
+    var edge=here?'#a2e5bc':'#87a895';
+    g.fillStyle='#091311';g.fillRect(-13,-11,26,24);
+    if(h.cart){
+      // The front caster turns as a weight settles on the loose linen.
+      for(var side=-1;side<=1;side+=2){
+        g.save();g.translate(9*side,13);g.rotate(side*(.14+tug*.13));
+        g.fillStyle='#060807';g.fillRect(-3,-3,6,7);
+        g.fillStyle='#a69d83';g.fillRect(-2,-2,4,1.4);g.restore();
+      }
+      g.strokeStyle=here?edge:'#a39884';g.lineWidth=1.8;g.strokeRect(-13,-11,26,23);
+      for(var row=0;row<4;row++){
+        var y=-8+row*5;
+        g.beginPath();g.moveTo(-10,y);g.quadraticCurveTo(row-4,y-tug*.64,10,y+1);
+        g.strokeStyle=row===2?'#864c37':'#b4ab95';g.lineWidth=4;g.stroke();
+        g.strokeStyle='#d9d4ba';g.lineWidth=.8;g.stroke();
+      }
+    }else{
+      // Double rail and separate pleats. The inside edge slips off its
+      // bottom hook before the hunter can reach the occupant.
+      g.fillStyle='#2b4e45';g.fillRect(-12,-10,24,22);
+      g.fillStyle=edge;g.fillRect(-14,-12,28,1.5);g.fillRect(-13,11,26,1);
+      for(var half=-1;half<=1;half+=2){
+        g.save();g.scale(half,1);
+        for(var k=0;k<3;k++){
+          var x=1+k*4,fold=tug*(1-k*.39);
+          g.fillStyle='#bacabb';g.fillRect(x,-13,1.3,4);
+          g.beginPath();g.moveTo(x,-9);
+          g.quadraticCurveTo(x-1+fold,0,x+fold*.45,10);
+          g.lineTo(x+3+fold*.3,10);g.quadraticCurveTo(x+2+fold,0,x+3,-9);
+          g.fillStyle=k%2?'#65887c':edge;g.fill();
+        }
+        g.restore();
+      }
+      if(strain){
+        g.fillStyle='#0d1614';g.beginPath();g.moveTo(0,-9);
+        g.quadraticCurveTo(-tug*1.4,-1,-tug*.5,10);g.lineTo(tug*.5,10);
+        g.quadraticCurveTo(tug*1.4,-1,0,-9);g.fill();
+      }
+    }
+    if(strain>.12){
+      g.lineCap='round';
+      for(var nail=0;nail<4;nail++){
+        var y=nail*3-4,tip=-tug*(.9+.35*Math.sin(nail));
+        g.beginPath();g.moveTo(2,y+1);
+        g.lineTo(-tug*.6,y-.4);g.lineTo(tip,y+.7);
+        g.strokeStyle='#160e0a';g.lineWidth=2.7;g.stroke();
+        g.strokeStyle='#debb9c';g.lineWidth=1.6;g.stroke();
+        g.fillStyle='#753b2f';g.fillRect(tip-1,y,2,1.4);
+      }
+    }
+    // A torn wrist band stays behind after the one-use diversion.
+    if(h.cast){
+      g.fillStyle='#dcbba1';g.fillRect(-12,4,12,4);
+      g.fillStyle='#78291e';g.fillRect(-11,4,3,4);g.fillRect(-6,5,5,1);
+    }
+  }
   function renderWorld(dt) {
     var sc = sceneCtx;
     var now = elapsedTime;
@@ -2426,32 +2494,11 @@
     // 2. Hiding Spots (Hospital Privacy Curtains)
     for (var i = 0; i < hidingSpots.length; i++) {
       var h = hidingSpots[i];
+      if(h.x<camX-18||h.x>camX+VIEW_W+18||h.y<camY-18||h.y>camY+VIEW_H+18)continue;
       var isHere = player.hiding && player.hideSpot === h;
       sc.save();
       sc.translate(h.x, h.y);
-      if(h.cart){
-        sc.fillStyle='#222527';sc.fillRect(-13,-10,26,21);
-        sc.strokeStyle=isHere?'#74ddaf':'#a39884';sc.strokeRect(-13,-10,26,21);
-        for(var row=0;row<4;row++){
-          sc.fillStyle=row===2?'#786159':'#848178';
-          sc.fillRect(-10+row%2,-8+row*4,19,3);
-        }
-        sc.fillStyle='#101213';sc.fillRect(-11,11,4,4);sc.fillRect(7,11,4,4);
-        sc.restore();continue;
-      }
-      sc.fillStyle = isHere ? 'rgba(66, 134, 108, 0.56)' : 'rgba(54, 96, 82, 0.42)';
-      sc.fillRect(-10, -10, 20, 20);
-      sc.strokeStyle = isHere ? '#84e4b8' : '#528874';
-      sc.lineWidth = 1.5;
-      sc.strokeRect(-10, -10, 20, 20);
-      sc.strokeStyle = 'rgba(190, 232, 214, 0.42)';
-      sc.lineWidth = 1;
-      for (var f = -6; f <= 6; f += 4) {
-        sc.beginPath();
-        sc.moveTo(f, -9);
-        sc.lineTo(f + Math.sin(now * 2 + f) * 1.1, 9);
-        sc.stroke();
-      }
+      drawShelter(sc,h,isHere,now);
       sc.restore();
     }
 
@@ -2589,10 +2636,14 @@
       sc.translate(monster.x + jx, monster.y + jy);
 
       if(monster.feint){
-        sc.save();sc.rotate(Math.atan2(player.y-monster.y,player.x-monster.x));
-        sc.strokeStyle='#bba187';sc.lineWidth=3;sc.lineCap='round';
+        var handCue=monster.feint;
+        sc.save();sc.rotate(Math.atan2(handCue.aimY-monster.y,handCue.aimX-monster.x));
+        sc.strokeStyle=handCue.lost?'#857967':'#d9c5a4';sc.lineWidth=3;sc.lineCap='round';
         sc.beginPath();sc.moveTo(0,0);sc.lineTo(18,9);sc.lineTo(25,4);sc.stroke();
-        sc.lineWidth=1.4;sc.beginPath();sc.moveTo(25,4);sc.lineTo(36+Math.sin(now*11)*2,2);sc.stroke();sc.restore();
+        sc.lineWidth=1.6;sc.beginPath();sc.moveTo(25,4);
+        if(handCue.lost)sc.quadraticCurveTo(34,5,28,11);
+        else sc.lineTo(36+4*Math.max(0,1-handCue.time/.5),2);
+        sc.stroke();sc.restore();
       }
       // Pooling dark shadow halo on tiles
       var mAura = sc.createRadialGradient(0, 0, 4, 0, 0, 28);
@@ -2896,9 +2947,11 @@
   // RENDERER 2: SIGNATURE LOW-ANGLE CRAWLING SUSTER NGESOT SIGHT-JACK POV!
   // Textured 96-Ray 2.5D Hospital Corridor + Crimson CRT Bayer Dither Pass
   // =========================================================================
+  var quietJack=matchMedia('(prefers-reduced-motion: reduce)');
   function renderSightJack(dt) {
     var sc = sceneCtx;
     var now = elapsedTime;
+    var still=quietJack.matches||window.NightOptions?.still||window.NightOptions?.gentle;
     var W = VIEW_W, H = VIEW_H;
     var numRays = 96;
     var stripW = W / numRays;
@@ -2907,8 +2960,8 @@
     var maxViewDist = 310;
 
     // Low-angle crawling POV: she drags herself along ceramic tiles looking slightly UP!
-    var crawlHeave = Math.sin(monster.walkPhase) * 8 + Math.sin(now * 2.6) * 2.5;
-    var swayAngle = Math.sin(monster.walkPhase * 0.5) * 0.055;
+    var crawlHeave = still?0:Math.sin(monster.walkPhase) * 8 + Math.sin(now * 2.6) * 2.5;
+    var swayAngle = still?0:Math.sin(monster.walkPhase * 0.5) * 0.055;
     var camAngle = monster.angle + swayAngle;
     var horizon = H * 0.44 + crawlHeave;
 
@@ -3136,17 +3189,32 @@
     }
 
     // 4. Suster Ngesot's own gaunt crawling forearms & splayed fingers pulling along wet tiles
+    var locked=canReverseLink();
+    // The nurse tries to tear her own wristband off while the two
+    // perspectives overlap. Only a reversible link opens her fingers.
+    var seize=locked?1:player.reverseCharge&&!player.hiding&&!monster.stunnedFor&&sightJackHeat<.36&&
+      dist(player.x,player.y,monster.x,monster.y)<=210?
+      (still?0:Math.min(.62,player.reverseHold*.83)):0;
     function drawCrawlHand(cx, lift, mirror) {
-      var baseY = H + 8 - lift;
+      var active=mirror===1?seize:0;
+      var baseY = H + 3 - lift-active*44;
       sc.save();
-      sc.translate(cx, baseY);
+      sc.translate(cx+mirror*(active*28+lift*.23), baseY);
       sc.scale(mirror, 1);
+      sc.rotate(.11+active*.39-lift*.013);
+      sc.lineCap='round';
+      // Under the raised hand the damp print stays on the floor.
+      sc.save();sc.translate(-lift*.25,active*34+lift);
+      sc.fillStyle='#11070cc4';sc.beginPath();sc.ellipse(0,-11,18,26,0,0,6.29);sc.fill();sc.restore();
+      sc.fillStyle='#661f23';sc.beginPath();sc.moveTo(-10,-2);sc.lineTo(10,-3);
+      sc.lineTo(26,98);sc.lineTo(-6,98);sc.fill();
+      sc.strokeStyle='#9b5a53';sc.lineWidth=1.8;sc.beginPath();sc.moveTo(-10,0);sc.lineTo(-6,98);sc.stroke();
 
       // Soft forearm drop shadow onto ceramic tiles
       var hGrad = sc.createLinearGradient(0, -44, 0, 12);
-      hGrad.addColorStop(0, 'rgba(62, 16, 20, 0.85)');
-      hGrad.addColorStop(0.55, 'rgba(28, 6, 9, 0.92)');
-      hGrad.addColorStop(1, 'rgba(10, 2, 3, 0.96)');
+      hGrad.addColorStop(0,'#de8172');
+      hGrad.addColorStop(.55,'#91443c');
+      hGrad.addColorStop(1,'#42151a');
       sc.fillStyle = hGrad;
 
       // Tapered wrist & palm silhouette
@@ -3165,15 +3233,29 @@
         { bx: 4, by: -29, tx: 6, ty: -44 },
         { bx: 9, by: -25, tx: 15, ty: -36 }
       ];
-      sc.strokeStyle = 'rgba(72, 18, 22, 0.86)';
-      sc.lineCap = 'round';
-      sc.lineWidth = 3.2;
+      sc.beginPath();sc.moveTo(8,-12);sc.quadraticCurveTo(17,-13,18+active*6,-23);
+      sc.strokeStyle='#af6153';sc.lineWidth=5;sc.stroke();
       for (var fi2 = 0; fi2 < fingers.length; fi2++) {
         var fg = fingers[fi2];
+        var spread=(fi2-1.5)*active*3;
+        var bend=(lift*.32+5)*(1-active);
+        var tx=fg.tx+spread,ty=fg.ty+bend-active*6;
+        var knuckleY=fg.by-11-active*5;
+        sc.strokeStyle='#4a1417';sc.lineWidth=1;
+        sc.beginPath();sc.moveTo(fi2*2-3,2);sc.lineTo(fg.bx,fg.by);sc.stroke();
         sc.beginPath();
         sc.moveTo(fg.bx, fg.by);
-        sc.quadraticCurveTo((fg.bx + fg.tx) * 0.5, fg.ty + 4, fg.tx, fg.ty);
-        sc.stroke();
+        sc.lineTo((fg.bx+tx)*.55,knuckleY);sc.lineTo(tx,ty);
+        sc.strokeStyle='#220c10';sc.lineWidth=6;sc.stroke();
+        sc.strokeStyle='#cd7766';sc.lineWidth=4;sc.stroke();
+        sc.fillStyle='#f0a58c';sc.fillRect(tx-1,ty-1,2,3);
+      }
+      sc.fillStyle=locked&&active?'#e6e0bc':'#bf8a71';
+      sc.fillRect(-10,3,22,8);
+      sc.fillStyle='#371619';for(var bar=0;bar<7;bar++)sc.fillRect(-7+bar*2.3,4,1+bar%2*.6,5);
+      if(active){
+        sc.strokeStyle='#caa390';sc.lineWidth=1.6;sc.beginPath();sc.moveTo(10,9);
+        sc.bezierCurveTo(38,20,-14,32,42,78);sc.stroke();
       }
       // Subtle crimson rim highlight along knuckles
       sc.strokeStyle = 'rgba(210, 74, 82, 0.28)';
@@ -3184,8 +3266,8 @@
       sc.stroke();
       sc.restore();
     }
-    var handLift = Math.max(0, Math.sin(monster.walkPhase)) * 22;
-    var handLiftR = Math.max(0, Math.sin(monster.walkPhase + Math.PI)) * 22;
+    var handLift = still?0:Math.max(0, Math.sin(monster.walkPhase)) * 22;
+    var handLiftR = still?0:Math.max(0, Math.sin(monster.walkPhase + Math.PI)) * 22;
     drawCrawlHand(28, handLift, 1);
     drawCrawlHand(W - 28, handLiftR, -1);
 
@@ -3265,7 +3347,7 @@
       dom.sjAlertText.textContent = 'merayap pelan menyusuri ubin koridor.';
     }
     if(canCastRustle())dom.sjAlertText.textContent='LEPAS untuk memancingnya ke ranjang lain';
-    else if(monster.feint&&!canReverseLink())dom.sjAlertText.textContent='dia menoleh palsu. putuskan pandangan!';
+    else if(monster.feint&&!canReverseLink())dom.sjAlertText.textContent=monster.feint.lost?'Telunjuknya menekuk. Tetap berlindung.':'Dia pura-pura pergi. Belok sekarang!';
     else if (canReverseLink()) dom.sjAlertText.textContent = 'LEPAS SEKARANG untuk membutakan suster';
     else if (player.reverseCharge && !player.hiding && !monster.stunnedFor && sightJackHeat <= .36 && dP <= 210)
       dom.sjAlertText.textContent = 'tahan sebentar untuk membalik tautan…';

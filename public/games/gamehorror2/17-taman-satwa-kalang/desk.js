@@ -225,7 +225,7 @@ const desk17 = (() => {
     set("wait17", cool>0 && time<chargeReadUntil ? Math.ceil(cool)+"s" : "");
     sight.classList.toggle("spent", cool > 0);
     sight.classList.toggle("locked", $("dot").classList.contains("locked"));
-    sight.hidden = hidden || (!!scare && scare > 0) || field17.cam >= 0;
+    hideElement17(sight,hidden || scare>0 || field17.cam>=0);
     $("flash").classList.toggle("spent", cool > 0);
   }
   // Repeat the brass stamp at each gate on the folding park plan.

@@ -579,7 +579,7 @@
     if (state.doll.yankState !== 'none') {
       elSpotStatus.textContent = 'terbongkar';
       elSpotStatus.className = 'hud-spot danger';
-      elBtnHideSub.textContent = state.isHiding?'lepas lalu pilih pintu!':'cepat pilih pintu!';
+      elBtnHideSub.textContent = 'ketuk pintu sekarang!';
       elBtnHide.classList.add('camp-danger');
     } else if (state.campRiskRoom === state.playerRoom) {
       elSpotStatus.textContent = room.spot + ' • diingat';
@@ -600,7 +600,7 @@
 
     // Proximity alert
     if (state.doll.inRoom) {
-      elAlert.textContent = state.doll.yankState==='telegraph'?'lepas • lari':state.isHiding&&state.doll.inspect>.85?'menguping':'di dalam ruang';
+      elAlert.textContent = state.doll.yankState==='telegraph'?'Lari '+(Math.ceil(state.doll.yankTimer*10)/10).toFixed(1)+' dtk':state.isHiding&&state.doll.inspect>.85?'menguping':'di dalam ruang';
       elAlert.className = 'hud-alert danger';
     } else if (isAdjacent(state.playerRoom, state.doll.room)) {
       elAlert.textContent = state.tvTrap && room.id==='tamu' ? 'tahan sekarang' :
@@ -657,14 +657,17 @@
       elAlert.textContent=(state.isHiding?'tahan ':'sembunyi ')+Math.ceil(state.bent.left);
       elBtnHideSub.textContent='jangan keluar sebelum benangnya putus';
     }
-    var locked = !!state.bent || state.isHiding || state.grabTimer > 0 || state.phase !== 'playing' ||
-      (exitBlocked());
+    // During a yank both her hands are busy. A second thumb can choose
+    // an escape while the first still holds the hiding control.
+    var fleeing=state.doll.yankState==='telegraph';
+    var locked = !!state.bent || (state.isHiding && !fleeing) || state.grabTimer > 0 || state.phase !== 'playing' ||
+      exitBlocked();
     var pills = elRoomNav.querySelectorAll('.door-pill');
     for (var i = 0; i < pills.length; i++) {
-      pills[i].disabled = locked;
+      pills[i].disabled = locked || !!(fleeing && isBraced(room.id,pills[i].dataset.target));
       var echo = state.stepEcho > 0 && !locked;
       pills[i].classList.toggle('echo', echo);
-      var dir = isBraced(room.id,pills[i].dataset.target) ? 'terganjal' : state.choosing ? 'ganjal' :
+      var dir = isBraced(room.id,pills[i].dataset.target) ? 'terganjal' : fleeing ? 'LARI' : state.choosing ? 'ganjal' :
         state.trip?.from===room.id && state.trip.to===pills[i].dataset.target ? (state.stepEcho>0?'simpul! '+state.stepEcho.toFixed(1):'lepas simpul') :
         state.doll.plan?.to===room.id && pills[i].dataset.target===state.doll.room?'garukan!':
         echo ? 'gema ' + state.stepEcho.toFixed(1) + 's' : pills[i].dataset.direction;
@@ -710,6 +713,10 @@
   }
   function chooseDoor(to){
     if(state.bent)return;
+    if(state.phase==='playing' && state.isHiding && state.doll.yankState==='telegraph' &&
+       isAdjacent(state.playerRoom,to) && !isBraced(state.playerRoom,to)){
+      setHiding(false);
+    }
     if(state.phase!=='playing'||state.isHiding||state.grabTimer>0)return;
     if(state.choosing && !state.doll.inRoom && state.braces>0){
       // Reseating the wedge silences this hinge. A pursuer already
@@ -2357,9 +2364,14 @@
     var pull=threat && state.doll.yankState==='telegraph'
       ? clamp(1-state.doll.yankTimer/(state.doll.yankLength||1.25),0,1):0;
     var grip=side===-1?pull*pull*(3-2*pull):0;
-    return {x:22+threat*8-grip*18,
-      y:34+2*Math.sin(jerk*4)+side*rock*3-threat*(side===1?38:21)-grip*17,
-      grip:grip};
+    // The listening hand comes up to her mouth. Pin the marionette
+    // string to that same moving wrist, including the handoff to a grab.
+    var listen=side===-1 && threat && state.doll.inRoom && state.doll.yankState==='none' &&
+      !reducedMotion.matches && !global.NightOptions?.still?state.doll.inspect||0:0;
+    var hush=listen*listen*(3-2*listen);
+    var x=22+threat*8-grip*18,y=34+2*Math.sin(jerk*4)+side*rock*3-threat*(side===1?38:21)-grip*17;
+    return {x:x+(6-x)*hush+Math.sin(hush*Math.PI)*4,
+      y:y+(2-y)*hush,grip:grip,hush:hush};
   }
   function drawDollEntity(x, y, scale, frameIdx, alpha, holdingBlade, walk) {
     if (!dollSprites.length) return;
@@ -2429,7 +2441,8 @@
       var elbowY=24-6*threat+side*rock*3;
       var joint=dollWrist(side,threat,rock,jerk);
       var wristX=joint.x,wristY=joint.y;
-      elbowY-=joint.grip*8;
+      elbowY-=joint.grip*8+joint.hush*9;
+      elbowX+=joint.hush*3;
       sctx.lineCap='round';
       sctx.beginPath();sctx.moveTo(8,shoulder);sctx.lineTo(elbowX,elbowY);sctx.lineTo(wristX,wristY);
       sctx.lineWidth=6.5;sctx.strokeStyle='#26080f';sctx.stroke();
@@ -2438,7 +2451,7 @@
       sctx.fillStyle='#beb097';sctx.beginPath();sctx.arc(elbowX,elbowY,2.4,0,6.29);sctx.fill();
       sctx.fillStyle='#342323';sctx.fillRect(elbowX-1,elbowY-1,1.8,1.8);
       sctx.translate(wristX,wristY);
-      sctx.rotate(-threat*1.48+.15*Math.sin(jerk*3)-joint.grip*1.4);
+      sctx.rotate(-threat*1.48+.15*Math.sin(jerk*3)-joint.grip*1.4-joint.hush*1.1);
       if(side===1 && holdingBlade){
         var edge=sctx.createLinearGradient(-1,0,9,0);
         edge.addColorStop(0,'#303f52');edge.addColorStop(.46,'#c8c7b3');edge.addColorStop(1,'#37414c');
@@ -2498,6 +2511,28 @@
     sctx.lineWidth=.6*scale;sctx.strokeStyle='rgba(37,15,16,.7)';
     sctx.beginPath();sctx.moveTo(-9*scale,-33*scale);sctx.lineTo(-6*scale,-28*scale);
     sctx.lineTo(-9*scale,-21*scale);sctx.lineTo(-5*scale,-14*scale);sctx.stroke();
+    // The index passes in front of the porcelain chin.
+    if(holdingBlade){
+      var hand=dollWrist(-1,threat,rock,jerk);
+      if(hand.hush>.02){
+        sctx.rotate(-cock);sctx.scale(scale,scale);sctx.translate(-hand.x,hand.y-9);
+        // Continue the sleeve across the lower jaw, joining the elbow
+        // drawn behind the head to the raised hand.
+        var hingeX=19+3*Math.sin(jerk*3-1)+hand.hush*3;
+        var hingeY=24-6*threat-rock*3-hand.hush*9;
+        sctx.beginPath();sctx.moveTo(hand.x-hingeX,hingeY-hand.y);sctx.lineTo(0,0);
+        sctx.lineWidth=6;sctx.strokeStyle='#210c11';sctx.stroke();
+        sctx.lineWidth=4;sctx.strokeStyle='#77262b';sctx.stroke();
+        sctx.lineWidth=1;sctx.strokeStyle='#ae624c';sctx.stroke();
+        sctx.fillStyle='#b28c71';sctx.beginPath();sctx.ellipse(0,0,4.5,4.2,0,0,6.29);sctx.fill();
+        sctx.lineCap='round';sctx.beginPath();sctx.moveTo(1,-1);
+        sctx.lineTo(2,-6*hand.hush);sctx.lineTo(3,-13*hand.hush);
+        sctx.strokeStyle='#301c21';sctx.lineWidth=4.4;sctx.stroke();
+        sctx.strokeStyle='#d3b89b';sctx.lineWidth=2.7;sctx.stroke();
+        sctx.fillStyle='#532927';sctx.fillRect(2,-13*hand.hush,2,2);
+        for(var bent=0;bent<3;bent++)sctx.fillRect(-4+bent*1.7,-2,1,3);
+      }
+    }
     sctx.restore();
   }
 
@@ -2555,6 +2590,49 @@
       g.beginPath();g.moveTo(sx,y);g.quadraticCurveTo(sx+7,y+42,sx-8*fold,y+60+k*2);g.stroke();
     }
     drawDollEntity(75,238,.7,1,1,false);
+    g.restore();
+  }
+
+  // Fibres anchored at the hiding edge tremble when the doll listens,
+  // then pull taut around her wrist as she tears the cover open.
+  function drawCoverSeams(g,room,p){
+    var d=state.doll, quiet=reducedMotion.matches||global.NightOptions?.still;
+    var yank=d.yankState==='telegraph'?clamp(1-d.yankTimer/(d.yankLength||1.25),0,1):0;
+    var listen=d.inRoom?(d.inspect||0):0;
+    if(quiet && yank)yank=.75;
+    g.save();
+    var vertical=['dapur','loteng','mandi'].includes(room.id);
+    if(vertical){
+      g.translate((room.id==='dapur'?91:room.id==='loteng'?82:96)*p,156);g.rotate(-Math.PI/2);
+    }else g.translate(111,room.id==='kamar'?171:134*p);
+    var cloth=room.id==='dapur';
+    if(p>.85){
+      g.globalAlpha*=Math.min(1,(p-.85)*7);
+      var lining=g.createLinearGradient(0,-14,0,0);
+      lining.addColorStop(0,cloth?'#2f1014':'#18100a');lining.addColorStop(.78,cloth?'#63202b':'#402b1d');
+      lining.addColorStop(1,'#100b0a');
+      g.fillStyle=lining;g.fillRect(-108,-14,216,14);
+      for(var i=0;i<19;i++){
+        var start=-107+i*11,depth=3+i%8;
+        g.strokeStyle=cloth?'#995345':i%3?'#6c4b324d':'#120a06';
+        g.lineWidth=cloth?1.2:.8;g.beginPath();g.moveTo(start,-depth);
+        g.quadraticCurveTo(start+8,-depth-3,start+(cloth?4:17),cloth?-2:-depth+1);g.stroke();
+      }
+      if(!cloth){
+        for(var side=-1;side<=1;side+=2){
+          g.fillStyle='#110d0a';g.beginPath();g.arc(side*36,-7,4,0,6.29);g.fill();
+          g.fillStyle='#686154';g.beginPath();g.arc(side*36,-7,2.8,0,6.29);g.fill();
+          g.strokeStyle='#141414';g.beginPath();g.moveTo(side*36-2,-6);g.lineTo(side*36+2,-8);g.stroke();
+        }
+      }
+      var tremor=quiet?0:Math.sin(state.t*13)*listen*3;
+      g.strokeStyle='#92352e';g.lineWidth=1;
+      for(var j=0;j<3;j++){
+        g.beginPath();g.moveTo(-36,-6+j);
+        g.quadraticCurveTo(-22,13+tremor+j*3,-3,2+32*yank);
+        g.quadraticCurveTo(20,11-tremor+j*3,36,-6+j);g.stroke();
+      }
+    }
     g.restore();
   }
 
@@ -2619,6 +2697,7 @@
       sctx.fillRect(0, 0, 28 * p, H);
       sctx.fillRect(W - 28 * p, 0, 28 * p, H);
     }
+    drawCoverSeams(sctx,room,p);
     sctx.restore();
   }
 
@@ -2779,10 +2858,10 @@
       if (state.doll.yankState === 'telegraph' && state.hideAnim > 0.35) {
         var steady=reducedMotion.matches||global.NightOptions?.still;
         var pull=steady?.7:clamp(1-state.doll.yankTimer/(state.doll.yankLength||1.25),0,1);
-        var upright=room.id!=='kamar'&&room.id!=='tamu';
+        var upright=room.id!=='kamar'&&room.id!=='tamu'&&room.id!=='jahit';
         sctx.save();
         sctx.translate(upright?(room.id==='dapur'?91:room.id==='loteng'?82:96):111,
-          upright?156:room.id==='tamu'?134:171);
+          upright?156:room.id==='kamar'?171:134);
         if(upright)sctx.rotate(-Math.PI/2);
         sctx.beginPath();sctx.rect(-55,-6,110,76);sctx.clip();
         sctx.scale(1.32,1.32);

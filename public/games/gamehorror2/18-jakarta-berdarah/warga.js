@@ -102,7 +102,7 @@ function returnHome(n) {
     walk: 0,
     fear: 0,
     wait: 0,
-    arrive: 0,
+    arrive: 0, gateGrace: 0,
     next: null,
   });
   n.rig.root.visible = false;
@@ -169,6 +169,8 @@ function escortTask(dest) {
   if (n.fear) return (n.canGuide ? "Sneak away with " : "Protect ") + n.name + " · " + Math.ceil(8-n.peril) + "s";
   if (n.guided) return "Stay close · guide " + n.name + " away";
   if (n.wait) return g.y > 1.45 ? "Get back to street level with " + n.name : "Return to " + n.name;
+  if (n.arrive && (delta(shelter.x, shelter.z) >= 2.35 || g.y >= .35))
+    return n.gateGrace ? "Get back inside the camp ring" : "Return · losing camp progress";
   if (n.arrive) return "Defend camp · " + Math.ceil(3 - n.arrive) + "s";
   return "Escort " + n.name + " · " + Math.round(delta(n.x, n.z)) + " m";
 }
@@ -228,6 +230,17 @@ function followStep(n, dt, d) {
     legDirection(n,n.x-x,n.z-z,n.rig.root.rotation.y,dt);
   }
 }
+function campHold(n, secure, dt) {
+  if (secure) {
+    n.arrive += dt;
+    n.gateGrace = 1;
+  } else if (n.arrive) {
+    const lost = Math.max(0, dt - n.gateGrace);
+    n.gateGrace = Math.max(0, n.gateGrace - dt);
+    n.arrive = Math.max(0, n.arrive - lost);
+  }
+  return secure && n.arrive >= 3;
+}
 function guideNeighbor(dt) {
   const n = escort;
   if (!n) return;
@@ -257,17 +270,12 @@ function guideNeighbor(dt) {
     plotRoute();
   }
   n.walk = 0;
-  if (fear || wait) {
-    n.pace=0;
-    n.arrive = 0;
+  const secure = !fear && !wait && atPost && g.y < .35;
+  if (campHold(n, secure, dt)) return completeEscort(n);
+  if (fear || wait || secure) {
+    n.pace = 0;
     return;
   }
-  if (atPost && g.y < 0.35) {
-    n.arrive += dt;
-    if (n.arrive >= 3) completeEscort(n);
-    return;
-  }
-  n.arrive = 0;
   followStep(n, dt, d);
   if(!n.walk) n.pace=0;
 }

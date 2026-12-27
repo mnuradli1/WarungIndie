@@ -1408,13 +1408,16 @@
     }
   }
 
+  var breathGap=.55;
   function tapBreath() {
     if (S.wake||S.under?.active) return;
     if (S.mode !== 'playing' || S.paused) return;
     var dt = S.elapsed - S.lastBreathTap;
-    S.lastBreathTap = S.elapsed;
     S.exhaleAt=-10;
-    var calm = dt >= 0.55 || dt < 0;
+    var calm = dt >= breathGap || dt < 0;
+    // A nervous double tap can still raise panic. It must not move the
+    // next rescue beat and put the player permanently out of phase.
+    if(calm||S.entityState!=='chest_crush')S.lastBreathTap=S.elapsed;
 
     if (S.entityState === 'chest_crush') {
       var shut = S.holdEyes || (S.lid > 0.65 && !S.autoBlink);
@@ -1804,6 +1807,7 @@
 
   function enterChestCrush() {
     S.entityState = 'chest_crush';
+    S.lastBreathTap=-10;
     S.entityDist = M.max(S.entityDist, 0.82);
     S.chest = S.hard ? 0.56 : 0.48;
     S.crushSteps = 0;
@@ -1869,18 +1873,21 @@
     E.fingerSub.textContent = !motorBox.hidden?'gerak tubuh':stareDanger ? 'jangan gerak' : (crushNow ? 'kaku' : stiff ? 'tunggu tatapan' : S.elapsed - S.lastFingerTap < 0.34 ? 'jeda' : onExhale()?'GERAK +':'tap pelan');
 
     E.btnBreath.classList.toggle('urgent', crushNow || S.o2 < 30);
-    E.breathSub.textContent = rhythm?.listen>0?'jeda • ditiru':crushNow ? (S.elapsed - S.lastBreathTap < 0.55 ? 'jeda' : 'napas ' + S.crushSteps + '/3') : (S.o2 < 35 ? 'tarik udara' : !stiff&&onExhale()?'embus':S.entityState==='creeping'&&!S.exhaleKnown&&!stiff?'lalu gerak':'tenang');
+    var breathReady=S.elapsed-S.lastBreathTap>=breathGap;
+    E.breathSub.textContent = crushNow ? (!breathReady?'jeda':'napas '+S.crushSteps+'/3') : rhythm?.listen>0?'jeda • ditiru':(S.o2 < 35 ? 'tarik udara' : !stiff&&onExhale()?'embus':S.entityState==='creeping'&&!S.exhaleKnown&&!stiff?'lalu gerak':'tenang');
 
     // Breathing rhythm ring during Chest Crush
     E.breathGuide.hidden = !crushNow;
     if (crushNow) {
-      var scale = 0.74 + M.sin(S.breathPhase) * 0.24;
+      var phase=clamp((S.elapsed-S.lastBreathTap)/breathGap,0,1);
+      var scale=W.NightOptions?.still||W.NightOptions?.gentle?1:.65+.35*phase*(2-phase);
+      E.breathRing.style.opacity=breathReady?'1':'.48';
       E.breathRing.style.transform = 'scale(' + scale.toFixed(3) + ')';
       for (var d = 0; d < E.breathDots.length; d++) {
         E.breathDots[d].classList.toggle('done', d < S.crushSteps);
       }
       E.breathGuideTxt.textContent = S.holdEyes
-        ? 'tap atur napas perlahan (' + S.crushSteps + '/3)'
+        ? (breathReady?'NAPAS SEKARANG':'tunggu lingkaran penuh')+' ('+S.crushSteps+'/3)'
         : 'tahan pejamkan mata + atur napas';
     }
 
@@ -2087,6 +2094,11 @@
       var emissives = [
         { x: clkX - 2, y: clkY - 3, w: 40, h: 16, boost: 0.92 }
       ];
+      if(playing&&S.wardActive){
+        // Catchlights in the slit and the brass hardware below it.
+        emissives.push({x:wxOff+247,y:wyOff+154,w:20,h:26,boost:.29*S.wardThreat},
+          {x:wxOff+234,y:wyOff+185,w:45,h:47,boost:.13+.16*S.wardThreat});
+      }
 
       HA.renderNightPass(sctx, ctx, outImg, {
         mode: 'flashlight',
@@ -2206,30 +2218,61 @@
   }
 
   function drawWardrobeDynamic(g, wxOff, wyOff, t) {
-    if (!S.wardActive || S.wardThreat <= 0.04) return;
-    var gap = clamp(S.wardThreat * 16, 2, 16);
-    var sx = wxOff + 255;
-    var sy = wyOff + 118;
-
-    // Dark widening crack inside teak wardrobe
-    g.fillStyle = '#030305';
-    g.fillRect(sx - gap * 0.5, sy, gap, 172);
-
-    // Uncanny peeking eyes inside crack
-    if (S.wardThreat > 0.24) {
-      g.fillStyle = 'rgba(220, 224, 218, 0.85)';
-      g.fillRect(sx - 1, sy + 52, 2, 2);
-      g.fillRect(sx + 4, sy + 53, 2, 2);
+    var load=S.wardActive?S.wardThreat:0, edge=2+load*10;
+    var still=W.NightOptions?.still||W.NightOptions?.gentle;
+    var watched=S.lookX>.45&&!S.holdEyes&&S.lid<.65;
+    // The nightstand occludes the bottom of both doors. A family thread
+    // joins the pull rings and goes taut before the wood separates.
+    g.save();g.translate(M.round(wxOff)+257,M.round(wyOff)+118);
+    g.beginPath();g.rect(-34,0,68,121);g.clip();
+    g.fillStyle='#030305';g.fillRect(-edge,0,edge*2,121);
+    if(load>.14){
+      g.save();g.beginPath();g.rect(-edge,0,edge*2,112);g.clip();
+      g.translate(4-load*5,64-load*14);
+      g.rotate(watched?-.18:.13);
+      var sp=load>.79?sprites.hag1:sprites.hag0;
+      if(sp){g.globalAlpha=.5+load*.42;g.drawImage(sp,-23,-32,46,60);}
+      g.globalAlpha=1;
+      // A single eye follows the gaze before pulling into the cabinet.
+      var lid=watched?clamp((load-.48)*3,.36,1.35):1.95;
+      g.fillStyle='#090708';g.beginPath();g.ellipse(-3,-5,6,3.6,-.14,0,6.29);g.fill();
+      g.fillStyle='#d7cbaf';g.beginPath();g.ellipse(-3,-5,4,lid,-.12,0,6.29);g.fill();
+      if(lid>.8){
+        g.fillStyle='#211716';g.beginPath();g.arc(-4,-5,lid*.87,0,6.29);g.fill();
+        g.fillStyle='#f9e5d0';g.fillRect(-5,-6,1,1);
+      }
+      g.restore();
     }
-
-    // Pale clutching fingers curling around door edge
-    if (S.wardThreat > 0.18) {
-      var grip = clamp((S.wardThreat - 0.18) * 1.4, 0, 1);
-      g.fillStyle = 'rgba(182, 178, 168, ' + (0.45 + grip * 0.45).toFixed(2) + ')';
-      for (var f = 0; f < 4; f++) {
-        g.fillRect(sx - gap * 0.5 - 4 * grip, sy + 88 + f * 6, 6 * grip, 2.5);
+    for(var side=-1;side<=1;side+=2){
+      g.save();g.scale(side,1);g.translate(edge,0);
+      g.fillStyle='#291911';g.fillRect(0,0,5,121);
+      g.fillStyle=load>.5?'#a7734b':'#68472f';g.fillRect(0,1,1.4,120);
+      g.fillStyle='#100b09';g.fillRect(4,1,1,120);
+      g.fillStyle='#684b32';g.beginPath();g.ellipse(8,74,4,9,0,0,6.29);g.fill();
+      g.fillStyle='#d5ac68';g.fillRect(7,68,2,2);
+      g.strokeStyle='#c59554';g.lineWidth=1.5;
+      g.beginPath();g.ellipse(8,79,3.5,5,0,0,6.29);g.stroke();
+      g.restore();
+    }
+    var sag=M.max(0,1-load*1.75)*16;
+    g.strokeStyle='#c34231';g.lineWidth=1.3;
+    g.beginPath();g.moveTo(-edge-8,82);g.quadraticCurveTo(0,82+sag,edge+8,82);g.stroke();
+    if(load>.18){
+      g.lineCap='round';
+      for(var f=0;f<4;f++){
+        var grip=clamp((load-.18-f*.063)*2.2,0,1);
+        if(!grip)continue;
+        var y=87+f*5.5, tip=-edge-grip*(9+M.sin(f)*5)+(still?0:M.sin(t*4-f));
+        g.beginPath();g.moveTo(-edge+3,y+4);g.quadraticCurveTo(-edge-2,y-3,tip,y);
+        g.strokeStyle='#130e0d';g.lineWidth=6;g.stroke();
+        g.strokeStyle='#958676';g.lineWidth=4;g.stroke();
+        g.strokeStyle='#d5bda4';g.lineWidth=1;g.beginPath();
+        g.moveTo(tip,y-1);g.lineTo(tip+4*grip,y-1.5);g.stroke();
+        g.strokeStyle='#51362c';g.lineWidth=2.6;g.beginPath();
+        g.moveTo(tip+1,y);g.lineTo(tip-2*grip,y+1);g.stroke();
       }
     }
+    g.restore();
   }
 
   // Seven-segment masks, including the horizontal bars of the blackout state.
@@ -2543,6 +2586,53 @@
     g.restore();
   }
 
+  var quietBed=matchMedia('(prefers-reduced-motion: reduce)');
+  function hushHand(g,x,y,size,headX,headY,rise){
+    // One hand leaves the sheet. The other carries the whole weight.
+    var u=rise*rise*(3-2*rise);
+    var px=lerp(x,headX-5*size,u),py=lerp(y,headY+25*size,u)-14*M.sin(M.PI*u);
+    var elbowX=x-9*size+8*u,elbowY=y-24*size+42*size*u;
+    g.save();g.lineCap='round';g.lineJoin='round';
+    g.beginPath();g.moveTo(headX-42*size,headY-8);
+    g.quadraticCurveTo(elbowX-11,elbowY-13,elbowX,elbowY);
+    g.strokeStyle='#08080b';g.lineWidth=24*size;g.stroke();
+    g.strokeStyle='#201e24';g.lineWidth=16*size;g.stroke();
+    g.strokeStyle='#393639';g.lineWidth=3*size;g.stroke();
+    var len=M.hypot(px-elbowX,py+5-elbowY);
+    g.save();g.translate(elbowX,elbowY);
+    g.rotate(M.atan2(py+5-elbowY,px-elbowX));
+    var skin=g.createLinearGradient(0,-9*size,0,8*size);
+    skin.addColorStop(0,'#332620');skin.addColorStop(.2,'#ac9880');
+    skin.addColorStop(.45,'#756452');skin.addColorStop(1,'#20191c');
+    g.fillStyle=skin;g.beginPath();g.moveTo(0,-8*size);
+    g.quadraticCurveTo(len*.6,-7*size,len,-5*size);g.lineTo(len,5*size);
+    g.bezierCurveTo(len*.4,4*size,-6,15*size,0,-8*size);g.fill();
+    for(var fold=0;fold<6;fold++){
+      g.beginPath();g.moveTo(fold*1.7,-9*size);
+      g.lineTo(5+fold*1.5,8*size);
+      g.strokeStyle=fold%2?'#534948':'#151418';g.lineWidth=1.9;g.stroke();
+    }
+    g.strokeStyle='#392e2a88';g.lineWidth=.9;g.beginPath();g.moveTo(10,1);
+    g.quadraticCurveTo(len*.6,-4,len,-1);g.stroke();g.restore();
+    g.translate(px,py);g.scale(size,size);g.rotate((1-u)*-2.8-.1);
+    g.fillStyle='#544940';g.beginPath();g.ellipse(0,1,11,13,-.2,0,6.29);g.fill();
+    g.strokeStyle='#993a2e';g.lineWidth=2;g.beginPath();
+    g.moveTo(-8,9);g.lineTo(6,12);g.lineTo(10,19);g.stroke();
+    for(var j=0;j<5;j++){
+      var base=8-j*4.3;
+      var curl=clamp((rise-.1*j)*2.1,0,1);
+      var bx=base+(2-j)*1.3,by=-13+(j===0?9:j*.5);
+      var tx=j===1?5:bx-curl*3,ty=j===1?-25-8*u:by-7+curl*13;
+      g.beginPath();g.moveTo(base,1);g.lineTo(bx,by);
+      g.quadraticCurveTo(bx+1,by-5,tx,ty);
+      g.strokeStyle='#17151a';g.lineWidth=6.3;g.stroke();
+      g.strokeStyle=j===1?'#a69780':'#73614f';g.lineWidth=4.4;g.stroke();
+      g.fillStyle='#413630';g.fillRect(bx-1.5,by+1,3,.9);
+      g.strokeStyle='#3d2725';g.lineWidth=2.8;g.beginPath();g.moveTo(tx,ty);g.lineTo(tx+.6,ty+2);g.stroke();
+      if(j===1){g.fillStyle='#dbcaab';g.fillRect(bx-2,by,1.3,4);}
+    }
+    g.restore();
+  }
   function drawBedClimbingEntity(g, cx, wyOff, dist, frameIdx, t) {
     var sp = frameIdx === 0 ? sprites.hag0 : sprites.hag1;
     if (!sp) return;
@@ -2553,13 +2643,18 @@
     var dw = sp.width * scale;
     var dh = sp.height * scale;
 
-    var ex = cx + M.sin(t * (S.entityState === 'staring' ? 9.0 : 2.1)) * (S.entityState === 'staring' ? 2.4 : 1.5);
-    var listening=S.entityState==='staring' && S.gazeFoiled;
+    var still=quietBed.matches||W.NightOptions?.still||W.NightOptions?.gentle;
+    var hush=S.entityState==='warn_stare'?clamp(1-S.entityTimer/(S.hard?1.15:1.45),0,1):
+      S.entityState==='staring'&&!S.gazeFoiled?1:0;
+    var listening=S.entityState==='staring'&&S.gazeFoiled;
+    if(listening&&S.holdEyes)hush=clamp(1-(S.stillGaze-1.45)*2.4,0,1);
+    if(still)hush=hush>0?1:0;
+    if(hush||still)sp=S.entityState==='staring'?sprites.hag1:sprites.hag0;
+    var ex = cx+(still?0:M.sin(t*2.1)*1.5*(1-hush));
     var lean=listening?(S.lookX>0?-1:1):S.entityState==='warn_stare'?S.lookX*.7:0;
     ex+=lean*11;
     var ey = lerp(258, 178, prog) + wyOff * 0.65 + M.abs(lean)*5;
     // Advance the crawl by distance. A stalled apparition keeps a planted hand.
-    var still=W.NightOptions?.still || W.NightOptions?.gentle;
     var crawl=still?0:prog*4.5;
     var weight=M.sin(crawl*M.PI*2);
     ex+=weight*(3+prog*4);
@@ -2599,9 +2694,10 @@
         var palmX=cx+side*(46+prog*51+reach*11+lift*4)+lean*5;
         var palmY=contactY-6+creep*4+reach*16-lift*14;
         var handScale=.65+prog*.7;
+        var signal=side<0&&hush>0;
         g.save();
         g.translate(palmX,palmY+lift*15+handScale*17);
-        g.globalAlpha=clamp(prog*4,0,1)*(1-lift*.8);
+        g.globalAlpha=clamp(prog*4,0,1)*(1-lift*.8)*(signal?1-hush:1);
         g.fillStyle='#08070a';
         g.beginPath();g.ellipse(0,0,25*handScale,10*handScale,-side*.27,0,6.29);g.fill();
         for(var crease=-2;crease<=2;crease++){
@@ -2610,6 +2706,10 @@
           g.quadraticCurveTo(crease*9,13,crease*16,18-crease*2);g.stroke();
         }
         g.restore();
+        if(signal){
+          hushHand(g,palmX,palmY,handScale,ex,ey+dh*.05,hush);
+          continue;
+        }
         g.save();
         g.translate(palmX,palmY);
         g.scale(side*handScale,handScale);g.rotate(lift*.25);
@@ -2673,7 +2773,7 @@
       g.lineWidth = 2;
       for (var s = -4; s <= 4; s++) {
         var hx2 = ex + s * 10;
-        var wv = M.sin(t * 2.8 + s) * 4;
+        var wv = still?0:M.sin(t * 2.8 + s) * 4;
         g.beginPath();
         g.moveTo(hx2, ey + dh * 0.05);
         g.quadraticCurveTo(hx2 + wv, ey + dh * 0.32, hx2 - wv * 0.7, ey + dh * 0.56);
