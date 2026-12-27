@@ -27,6 +27,17 @@ export interface PartnerSubmission {
   createdAt: number;
 }
 
+export interface BugReport {
+  id: number;
+  gameId: string;
+  message: string;
+  device: string;
+  viewport: string;
+  userAgent: string;
+  status: 'open' | 'resolved';
+  createdAt: number;
+}
+
 export class NeedLogin extends Error {}
 
 /** Memanggil API pengelola. Melempar NeedLogin bila sesi habis, Error dengan pesan siap tampil untuk lainnya. */
@@ -67,3 +78,9 @@ export const getSubmissions = () =>
   call<{ submissions: PartnerSubmission[] }>('/api/submissions').then((d) => d.submissions);
 export const setSubmissionStatus = (id: number, status: PartnerSubmission['status']) =>
   call('/api/submissions', 'PATCH', { id, status });
+
+export const getBugReports = () =>
+  call<{ reports: BugReport[] }>('/api/reports').then((d) => d.reports);
+export const setBugReportStatus = (id: number, status: BugReport['status']) =>
+  call('/api/reports', 'PATCH', { id, status });
+export const deleteBugReport = (id: number) => call('/api/reports', 'DELETE', { id });

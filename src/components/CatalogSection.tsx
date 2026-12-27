@@ -38,7 +38,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
   studio,
   onClearSpecial,
 }) => {
-  const { games, isMobileDevice, liveGameStats, launchRandomWebGame } = useStore();
+  const { games, isMobileDevice, liveGameStats, launchRandomWebGame, t } = useStore();
   const query = searchQuery.trim().toLowerCase();
 
   const baseGames = useMemo(() => {
@@ -133,12 +133,12 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h2 className="font-papan text-[26px] leading-tight text-krem md:text-[32px]">
           {query
-            ? 'Hasil pencarian'
+            ? t('Hasil pencarian', 'Search results')
             : collection
-              ? `${filtered.length} game di koleksi ini`
+              ? `${filtered.length} ${t('game di koleksi ini', 'games in this collection')}`
               : studio
-                ? `${filtered.length} karya ${studio.name}`
-                : 'Mau main apa?'}
+                ? `${filtered.length} ${t(`karya ${studio.name}`, `games by ${studio.name}`)}`
+                : t('Mau main apa?', 'What do you want to play?')}
         </h2>
         <div className="flex items-center gap-2 sm:gap-3">
           <label className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-panel px-3 text-[14px] font-semibold text-teks sm:h-11 sm:px-3.5">
@@ -151,19 +151,19 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
               className="min-w-0 cursor-pointer bg-transparent pr-1 text-[16px] font-semibold text-krem focus:outline-none sm:text-[14px]"
             >
               <option value="newest" className="bg-malam text-krem">
-                Terbaru
+                {t('Terbaru', 'Newest')}
               </option>
               <option value="popular" className="bg-malam text-krem">
-                Paling ramai
+                {t('Paling ramai', 'Most played')}
               </option>
               <option value="device" className="bg-malam text-krem">
-                Cocok di perangkat
+                {t('Cocok di perangkat', 'Best for device')}
               </option>
               <option value="short" className="bg-malam text-krem">
-                Paling singkat
+                {t('Paling singkat', 'Shortest')}
               </option>
               <option value="az" className="bg-malam text-krem">
-                Judul A–Z
+                {t('Judul A–Z', 'Title A–Z')}
               </option>
             </select>
           </label>
@@ -174,7 +174,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
             className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 px-1 text-[14px] font-semibold text-lampu hover:text-krem sm:h-11 sm:gap-2 sm:text-[15px]"
           >
             <Dices className="h-5 w-5" />
-            <span className="hidden min-[380px]:inline">Pilihkan</span>
+            <span className="hidden min-[380px]:inline">{t('Pilihkan', 'Surprise me')}</span>
           </button>
         </div>
       </div>

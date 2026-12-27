@@ -1,16 +1,20 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { BarChart3, ExternalLink, Eye, EyeOff, Inbox, LogOut, MessageSquare, Trash2 } from 'lucide-react';
+import { BarChart3, Bug, Check, ExternalLink, Eye, EyeOff, Inbox, LogOut, MessageSquare, Trash2 } from 'lucide-react';
 import {
   NeedLogin,
+  deleteBugReport,
   deleteComment,
+  getBugReports,
   getComments,
   getSession,
   getSubmissions,
   login,
   logout,
+  setBugReportStatus,
   setCommentHidden,
   setSubmissionStatus,
   type AdminComment,
+  type BugReport,
   type PartnerSubmission,
 } from '../lib/adminApi';
 import { GAMES } from '../data/games';
@@ -20,11 +24,12 @@ const gameTitle = (id: string) => GAMES.find((g) => g.id === id)?.title ?? id;
 const dateTime = (ts: number) =>
   new Date(ts).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
 
-type Tab = 'statistik' | 'komentar' | 'kiriman';
+type Tab = 'statistik' | 'komentar' | 'kiriman' | 'laporan';
 const TABS = [
   ['statistik', 'Statistik', BarChart3],
   ['komentar', 'Komentar', MessageSquare],
   ['kiriman', 'Kiriman game', Inbox],
+  ['laporan', 'Laporan bug', Bug],
 ] as const;
 
 const BUTTON =
@@ -192,6 +197,68 @@ const SubmissionsPanel: React.FC<{ onExpired: () => void }> = ({ onExpired }) =>
   );
 };
 
+const BugReportsPanel: React.FC<{ onExpired: () => void }> = ({ onExpired }) => {
+  const { items, setItems, error, run } = useAdminList<BugReport>(getBugReports, onExpired);
+
+  const toggleStatus = (r: BugReport) =>
+    run(async () => {
+      const next: BugReport['status'] = r.status === 'resolved' ? 'open' : 'resolved';
+      await setBugReportStatus(r.id, next);
+      setItems((prev) => prev?.map((x) => (x.id === r.id ? { ...x, status: next } : x)) ?? null);
+    });
+
+  const remove = (r: BugReport) => {
+    if (!window.confirm('Hapus laporan ini?')) return;
+    run(async () => {
+      await deleteBugReport(r.id);
+      setItems((prev) => prev?.filter((x) => x.id !== r.id) ?? null);
+    });
+  };
+
+  return (
+    <div className="space-y-3">
+      <ErrorNote text={error} />
+      {!items && !error && <p className="text-[14px] text-redup">Memuat laporan…</p>}
+      {items?.length === 0 && (
+        <p className="rounded-xl bg-panel p-6 text-center text-[14px] text-redup">
+          Belum ada laporan masalah game. Mantap!
+        </p>
+      )}
+      <ul className="space-y-2.5">
+        {items?.map((r) => (
+          <li key={r.id} className="rounded-xl bg-panel p-4">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-redup">
+              <span className="text-[14px] font-bold text-krem">{gameTitle(r.gameId)}</span>
+              <span>{r.device === 'mobile' ? 'HP' : 'PC'}</span>
+              {r.viewport && <span>{r.viewport}</span>}
+              <span>{dateTime(r.createdAt)}</span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[11px] font-bold uppercase ${
+                  r.status === 'resolved' ? 'bg-[#2a5c32] text-[#c7f5c9]' : 'bg-cabe text-white'
+                }`}
+              >
+                {r.status === 'resolved' ? 'Selesai' : 'Terbuka'}
+              </span>
+            </div>
+            <p className="mt-2 text-[14px] leading-relaxed wrap-anywhere whitespace-pre-line text-teks">{r.message}</p>
+            {r.userAgent && <p className="mt-1 truncate text-[12px] text-redup">{r.userAgent}</p>}
+            <div className="mt-3 flex gap-2">
+              <button type="button" onClick={() => toggleStatus(r)} className={BUTTON}>
+                <Check className="h-4 w-4" />
+                {r.status === 'resolved' ? 'Buka lagi' : 'Tandai selesai'}
+              </button>
+              <button type="button" onClick={() => remove(r)} className={BUTTON}>
+                <Trash2 className="h-4 w-4" />
+                Hapus
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
+
 const LoginForm: React.FC<{ configured: boolean; onDone: () => void }> = ({ configured, onDone }) => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -284,6 +351,7 @@ const AdminView: React.FC = () => {
       {tab === 'statistik' && <AnalyticsView onExpired={check} />}
       {tab === 'komentar' && <CommentsPanel onExpired={check} />}
       {tab === 'kiriman' && <SubmissionsPanel onExpired={check} />}
+      {tab === 'laporan' && <BugReportsPanel onExpired={check} />}
     </section>
   );
 };

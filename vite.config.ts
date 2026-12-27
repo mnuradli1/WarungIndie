@@ -14,11 +14,16 @@ const SITE = 'https://warungindie.com';
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** Sampul kecil /art/kecil/<nama>.webp untuk kartu dan daftar (dipakai src/lib/thumb.ts). */
+/** Sampul & screenshot WebP (/art/kecil, /art/webp, /screenshots/webp) dipakai src/lib/thumb.ts. */
 async function makeThumbs(outDir: string) {
   const art = path.join(outDir, 'art');
   const small = path.join(art, 'kecil');
+  const artWebp = path.join(art, 'webp');
+  const shots = path.join(outDir, 'screenshots');
+  const shotsWebp = path.join(shots, 'webp');
   await mkdir(small, { recursive: true });
+  await mkdir(artWebp, { recursive: true });
+  await mkdir(shotsWebp, { recursive: true });
   const sharp = await import('sharp').then(
     (m) => m.default,
     () => null
@@ -26,11 +31,29 @@ async function makeThumbs(outDir: string) {
   if (!sharp) console.warn('[sampul] sharp belum terpasang (npm install); memakai gambar asli.');
   const covers = (await readdir(art)).filter((f) => f.endsWith('.jpg'));
   await Promise.all(
-    covers.map((f) => {
+    covers.flatMap((f) => {
       const src = path.join(art, f);
-      const dest = path.join(small, f.replace(/\.jpg$/, '.webp'));
+      const name = f.replace(/\.jpg$/, '.webp');
+      return [
+        sharp
+          ? sharp(src).resize({ width: 560 }).webp({ quality: 74 }).toFile(path.join(small, name))
+          : copyFile(src, path.join(small, name)),
+        sharp
+          ? sharp(src).resize({ width: 1280, withoutEnlargement: true }).webp({ quality: 80 }).toFile(path.join(artWebp, name))
+          : copyFile(src, path.join(artWebp, name)),
+      ];
+    })
+  );
+  const shotFiles = await readdir(shots).then(
+    (list) => list.filter((f) => f.endsWith('.jpg')),
+    () => []
+  );
+  await Promise.all(
+    shotFiles.map((f) => {
+      const src = path.join(shots, f);
+      const dest = path.join(shotsWebp, f.replace(/\.jpg$/, '.webp'));
       return sharp
-        ? sharp(src).resize({ width: 560 }).webp({ quality: 74 }).toFile(dest)
+        ? sharp(src).resize({ width: 1280, withoutEnlargement: true }).webp({ quality: 78 }).toFile(dest)
         : copyFile(src, dest);
     })
   );

@@ -1,19 +1,23 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Clock, Coffee, ExternalLink, Flame, Ghost, Heart, Image as ImageIcon, MessageCircle, Monitor, Play, Share2, Smartphone, ThumbsUp, Users, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Clock, Coffee, ExternalLink, Flame, Ghost, Heart, Image as ImageIcon, MessageCircle, Monitor, Play, Share2, Smartphone, Swords, ThumbsUp, Trophy, Users, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import {
+  fetchGameLeaderboard,
   fetchGameReactions,
   fetchGameReviews,
   readUserReactions,
   shareGameChallenge,
+  submitGameScore,
   toggleGameReaction,
   writeUserReaction,
   type GameReactionCounts,
+  type LeaderboardEntry,
 } from '../lib/communityApi';
 import { activeStreakCount } from '../lib/dailyChallenge';
 import { shareKartuNyali } from '../lib/shareCard';
 import { studioSlug } from '../lib/studios';
-import { suggestGames } from '../lib/suggest';
+import { formatPlaytime, suggestGames } from '../lib/suggest';
+import { webpImg } from '../lib/thumb';
 import { suitsDevice, type GameReview } from '../types/game';
 import { AchievementList } from './AchievementList';
 import { CommentsSection } from './CommentsSection';
@@ -38,6 +42,7 @@ export const GameDetailView: React.FC = () => {
     streak,
     refreshReactions,
     isMobileDevice,
+    t,
   } = useStore();
 
   const game = useMemo(
@@ -54,7 +59,25 @@ export const GameDetailView: React.FC = () => {
   const [myReaction, setMyReaction] = useState<{ like?: boolean; scare?: boolean }>({});
   const [reactBusy, setReactBusy] = useState(false);
   const [cardBusy, setCardBusy] = useState(false);
+  const [scores, setScores] = useState<LeaderboardEntry[]>([]);
+  const [scoreName, setScoreName] = useState(() => {
+    try {
+      return localStorage.getItem('wi_nama_komentar') ?? '';
+    } catch {
+      return '';
+    }
+  });
+  const [scoreBusy, setScoreBusy] = useState(false);
   const touchStartX = useRef<number | null>(null);
+
+  const challengeBanner = useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    const p = new URLSearchParams(window.location.search);
+    const challenger = p.get('tantang')?.trim().slice(0, 30);
+    const mins = Math.max(0, Math.min(240, Number(p.get('menit')) || 0));
+    if (!challenger && !mins) return null;
+    return { challenger: challenger || 'Temanmu', mins };
+  }, [game?.id]);
 
   useEffect(() => {
     setSlideIdx(0);
@@ -64,6 +87,9 @@ export const GameDetailView: React.FC = () => {
     setMyReaction(readUserReactions()[game.id] ?? {});
     fetchGameReactions(game.id).then((counts) => {
       if (active) setReactions(counts);
+    });
+    fetchGameLeaderboard(game.id).then((list) => {
+      if (active) setScores(list);
     });
     return () => {
       active = false;
@@ -128,9 +154,39 @@ export const GameDetailView: React.FC = () => {
     const mode = await shareGameChallenge({
       title: game.title,
       slug: game.slug,
-      playtimeMinutes: seconds ? Math.floor(seconds / 60) : undefined,
+      playtimeMinutes: seconds >= 60 ? Math.floor(seconds / 60) : undefined,
+      challengerName: scoreName.trim() || undefined,
     });
-    showToast(mode === 'shared' ? 'Berhasil dibagikan' : `Tautan ${game.title} sudah disalin`);
+    showToast(
+      mode === 'shared'
+        ? t('Tantangan dibagikan!', 'Challenge shared!')
+        : t(`Tautan tantangan ${game.title} disalin`, `Challenge link for ${game.title} copied`)
+    );
+  };
+
+  const handleRecordScore = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (scoreBusy || seconds < 60) return;
+    setScoreBusy(true);
+    const name = scoreName.trim() || 'Penjaga Malam';
+    try {
+      if (scoreName.trim()) localStorage.setItem('wi_nama_komentar', scoreName.trim());
+    } catch {
+      // ignore
+    }
+    const res = await submitGameScore({
+      gameId: game.id,
+      playerName: name,
+      playtimeSeconds: seconds,
+      achievementsCount: ach.unlocked,
+    });
+    setScoreBusy(false);
+    if ('error' in res) {
+      showToast(res.error);
+      return;
+    }
+    setScores(res.scores);
+    showToast(t('Rekormu tercatat di Papan Rekor!', 'Score recorded on the leaderboard!'));
   };
 
   const handleKartuNyali = async () => {
@@ -197,8 +253,35 @@ export const GameDetailView: React.FC = () => {
         className="-ml-1 inline-flex h-11 items-center gap-1 text-[15px] font-semibold text-teks hover:text-krem"
       >
         <ChevronLeft className="h-5 w-5" />
-        Semua game
+        {t('Semua game', 'All games')}
       </button>
+
+      {challengeBanner && (
+        <div className="mt-2 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-lampu/40 bg-panel p-4">
+          <div className="flex items-center gap-3">
+            <Swords className="h-6 w-6 shrink-0 text-lampu" />
+            <p className="text-[15px] leading-snug text-krem">
+              <strong>{challengeBanner.challenger}</strong>{' '}
+              {challengeBanner.mins > 0
+                ? t(
+                    `menantangmu bertahan lebih dari ${challengeBanner.mins} menit di ${game.title}!`,
+                    `dares you to survive longer than ${challengeBanner.mins} min in ${game.title}!`
+                  )
+                : t(`menantangmu menamatkan ${game.title}!`, `dares you to beat ${game.title}!`)}
+            </p>
+          </div>
+          {game.playUrl && (
+            <button
+              type="button"
+              onClick={() => launchWebGame(game.id)}
+              className="btn-main inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-bold"
+            >
+              <Play className="h-3.5 w-3.5 fill-current" />
+              {t('Terima tantangan', 'Accept dare')}
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="mt-1 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:gap-8">
         <div>
@@ -213,7 +296,7 @@ export const GameDetailView: React.FC = () => {
               aria-label="Perbesar gambar"
               className="block aspect-video w-full cursor-zoom-in"
             >
-              <img src={slide.src} alt={slide.caption} fetchPriority="high" className="h-full w-full object-cover" />
+              <img src={webpImg(slide.src)} alt={slide.caption} fetchPriority="high" className="h-full w-full object-cover" />
             </button>
             {slides.length > 1 &&
               (
@@ -244,7 +327,7 @@ export const GameDetailView: React.FC = () => {
                     i === slideIdx ? 'ring-3 ring-lampu' : 'opacity-60 hover:opacity-100'
                   }`}
                 >
-                  <img src={s.src} alt="" className="h-full w-full object-cover" />
+                  <img src={webpImg(s.src)} alt="" className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>
@@ -324,7 +407,7 @@ export const GameDetailView: React.FC = () => {
                 className="btn-2 inline-flex h-12 items-center justify-center gap-2 rounded-full text-[15px] font-semibold"
               >
                 <Share2 className="h-[18px] w-[18px]" />
-                Bagikan
+                {seconds >= 60 ? t('Tantang teman', 'Dare a friend') : t('Bagikan', 'Share')}
               </button>
             </div>
             <div className="grid grid-cols-2 gap-2.5">
@@ -448,6 +531,60 @@ export const GameDetailView: React.FC = () => {
             <AchievementList game={game} />
           </section>
 
+          <section className="rounded-2xl bg-panel p-5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="inline-flex items-center gap-2 text-[17px] font-bold text-krem">
+                <Trophy className="h-4 w-4 text-lampu" />
+                {t('Papan rekor', 'Leaderboard')}
+              </h2>
+              <span className="text-[13px] text-redup">Top 5</span>
+            </div>
+            {scores.length === 0 ? (
+              <p className="mt-3 text-[14px] text-redup">
+                {t('Belum ada rekor tercatat. Main minimal 1 menit lalu catat rekormu!', 'No records yet. Play at least 1 minute to claim #1!')}
+              </p>
+            ) : (
+              <ol className="mt-3 space-y-2 text-[14px]">
+                {scores.map((s, i) => (
+                  <li key={s.id} className="flex items-center justify-between gap-2 rounded-xl bg-kayu/60 px-3 py-2">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="w-4 text-center font-bold text-lampu">{i + 1}</span>
+                      <span className="truncate font-semibold text-krem">{s.playerName}</span>
+                    </span>
+                    <span className="shrink-0 text-[13px] text-redup tabular-nums">
+                      {s.achievementsCount > 0 ? `${s.achievementsCount}🏆 · ` : ''}
+                      {formatPlaytime(s.playtimeSeconds)}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {seconds >= 60 ? (
+              <form onSubmit={handleRecordScore} className="mt-3.5 flex gap-2">
+                <input
+                  type="text"
+                  maxLength={30}
+                  value={scoreName}
+                  onChange={(e) => setScoreName(e.target.value)}
+                  placeholder={t('Nama kamu', 'Your name')}
+                  aria-label={t('Nama untuk papan rekor', 'Leaderboard name')}
+                  className="min-w-0 flex-1 rounded-full border border-garis bg-kayu px-3.5 py-2 text-[16px] text-krem placeholder-redup focus:border-lampu focus:outline-none sm:text-[13px]"
+                />
+                <button
+                  type="submit"
+                  disabled={scoreBusy}
+                  className="btn-main h-10 shrink-0 rounded-full px-4 text-[13px] font-bold disabled:opacity-50"
+                >
+                  {scoreBusy ? '…' : t('Catat', 'Submit')}
+                </button>
+              </form>
+            ) : (
+              <p className="mt-3 text-[13px] text-redup">
+                {t('Main minimal 1 menit untuk ikut mencatat rekor.', 'Play at least 1 minute to submit your record.')}
+              </p>
+            )}
+          </section>
+
           <details className="group rounded-2xl bg-panel p-5">
             <summary className="flex list-none items-center justify-between text-[17px] font-bold text-krem [&::-webkit-details-marker]:hidden">
               Info lain
@@ -564,7 +701,7 @@ export const GameDetailView: React.FC = () => {
             </>
           )}
           <img
-            src={slide.src}
+            src={webpImg(slide.src)}
             alt=""
             onClick={(e) => e.stopPropagation()}
             className="max-h-[82vh] max-w-full rounded-lg object-contain"

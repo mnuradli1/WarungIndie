@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Ghost, Image as ImageIcon, MessageCircle, ThumbsUp, X } from 'lucide-react';
+import { Ghost, Image as ImageIcon, MessageCircle, SkipForward, ThumbsUp, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { readUserReactions, toggleGameReaction, writeUserReaction } from '../lib/communityApi';
 import { activeStreakCount } from '../lib/dailyChallenge';
@@ -14,6 +14,9 @@ export const AfterPlay: React.FC = () => {
     games,
     library,
     streak,
+    activeMarathon,
+    nextMarathonGame,
+    clearMarathon,
     activePlayerGameId,
     selectedGameSlug,
     activePage,
@@ -23,6 +26,7 @@ export const AfterPlay: React.FC = () => {
     openGameDetail,
     refreshReactions,
     showToast,
+    t,
   } = useStore();
   const session = useRef<{ id: string; start: number } | null>(null);
   const [done, setDone] = useState<{ game: Game; next: Game[] } | null>(null);
@@ -38,7 +42,8 @@ export const AfterPlay: React.FC = () => {
     }
     session.current = null;
     const game = last && games.find((g) => g.id === last.id);
-    if (!last || !game || time(last.id) - last.start < 30) return;
+    const inMarathon = Boolean(activeMarathon && last && activeMarathon.gameIds[activeMarathon.index] === last.id);
+    if (!last || !game || (!inMarathon && time(last.id) - last.start < 30)) return;
     setMine(readUserReactions()[game.id] ?? {});
     setDone({ game, next: suggestGames(games, time, isMobileDevice ? 'mobile' : 'desktop', game.id, 2) });
     // Hanya saat game dibuka atau ditutup
@@ -93,13 +98,31 @@ export const AfterPlay: React.FC = () => {
       <div className="flex items-start justify-between gap-3">
         <p className="text-[18px] leading-snug font-bold text-krem">Gimana {game.title}?</p>
         <button
-          onClick={() => setDone(null)}
+          onClick={() => {
+            setDone(null);
+            clearMarathon();
+          }}
           aria-label="Tutup"
           className="-mt-2 -mr-2 flex h-10 w-10 shrink-0 items-center justify-center text-teks hover:text-krem"
         >
           <X className="h-5 w-5" />
         </button>
       </div>
+      {activeMarathon && activeMarathon.gameIds[activeMarathon.index] === game.id && (
+        <button
+          type="button"
+          onClick={() => {
+            setDone(null);
+            nextMarathonGame();
+          }}
+          className="btn-main mt-2.5 flex h-11 w-full items-center justify-center gap-2 rounded-full text-[15px] font-bold"
+        >
+          <SkipForward className="h-4 w-4" />
+          {activeMarathon.index + 1 < activeMarathon.gameIds.length
+            ? `${t('Lanjut Maraton', 'Next Marathon Game')} (${activeMarathon.index + 2}/${activeMarathon.gameIds.length})`
+            : t('Tamatkan Maraton!', 'Complete Marathon!')}
+        </button>
+      )}
       <div className="mt-2.5 grid grid-cols-2 gap-2">
         <button
           type="button"

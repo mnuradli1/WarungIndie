@@ -12,7 +12,7 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) => {
-  const { activePage, navigateStore, navigateLibrary, openGameDetail, games } = useStore();
+  const { activePage, navigateStore, navigateLibrary, openGameDetail, games, lang, toggleLang, t } = useStore();
   const inputRef = useRef<HTMLInputElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [focused, setFocused] = useState(false);
@@ -84,16 +84,25 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
             </span>
           </button>
 
-          <nav aria-label="Menu utama" className="hidden shrink-0 items-center gap-1 md:flex">
+          <nav aria-label={t('Menu utama', 'Main menu')} className="hidden shrink-0 items-center gap-1 md:flex">
             <button onClick={goHome} className={navClass(activePage === 'store' || activePage === 'detail')}>
-              Beranda
+              {t('Beranda', 'Home')}
             </button>
             <button onClick={navigateLibrary} className={navClass(activePage === 'library')}>
-              Pustaka
+              {t('Pustaka', 'Library')}
             </button>
           </nav>
 
-          <div className="ml-auto shrink-0 md:order-last md:ml-0">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 md:order-last md:ml-0">
+            <button
+              type="button"
+              onClick={toggleLang}
+              aria-label={t('Ganti bahasa ke Inggris', 'Switch language to Indonesian')}
+              title={t('Bahasa Indonesia / English', 'Indonesian / English')}
+              className="inline-flex h-11 min-w-11 items-center justify-center rounded-full bg-panel2 px-2.5 text-[13px] font-bold tracking-wide text-krem hover:bg-garis"
+            >
+              {lang.toUpperCase()}
+            </button>
             <AmbienceButton />
           </div>
 
@@ -135,7 +144,7 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
                     onSearchChange('');
                   }
                 }}
-                placeholder={`Cari dari ${games.length} game`}
+                placeholder={t(`Cari dari ${games.length} game`, `Search ${games.length} games`)}
                 className="h-11 w-full min-w-0 bg-transparent px-2.5 text-[16px] text-krem placeholder-redup outline-none"
               />
               {searchQuery && (

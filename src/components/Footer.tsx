@@ -6,7 +6,7 @@ import { urlForPage } from '../lib/route';
 import { getStudios } from '../lib/studios';
 
 export const Footer: React.FC = () => {
-  const { games, setSubmitModalOpen, navigateCollection, navigateStudio } = useStore();
+  const { games, setSubmitModalOpen, navigateCollection, navigateStudio, t } = useStore();
   const studios = getStudios(games);
 
   return (
@@ -56,14 +56,21 @@ export const Footer: React.FC = () => {
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="font-papan text-[20px] text-krem">Warungnya buka terus.</p>
-            <p className="mt-1">Semua game gratis dan langsung main di browser. © 2026 WarungIndie, Senju Studio.</p>
+            <p className="font-papan text-[20px] text-krem">
+              {t('Warungnya buka terus.', 'The arcade never closes.')}
+            </p>
+            <p className="mt-1">
+              {t(
+                'Semua game gratis dan langsung main di browser. © 2026 WarungIndie, Senju Studio.',
+                'All games are free and instant in your browser. © 2026 WarungIndie, Senju Studio.'
+              )}
+            </p>
           </div>
           <button
             onClick={() => setSubmitModalOpen(true)}
             className="btn-2 h-11 shrink-0 self-start rounded-full px-5 text-[15px] font-semibold sm:self-auto"
           >
-            Kirim game kamu
+            {t('Kirim game kamu', 'Submit your game')}
           </button>
         </div>
       </div>

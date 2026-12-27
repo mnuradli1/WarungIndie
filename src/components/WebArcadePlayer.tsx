@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ExternalLink, HelpCircle, Loader2, Maximize, Menu, RotateCcw, Share2, Smartphone, Sun, Volume2, X } from 'lucide-react';
+import { Bug, ExternalLink, HelpCircle, Loader2, Maximize, Menu, RotateCcw, Share2, SkipForward, Smartphone, Sun, Volume2, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { trackEvent } from '../lib/analytics';
-import { playStereoAudioCheck, shareGameChallenge } from '../lib/communityApi';
+import { playStereoAudioCheck, shareGameChallenge, submitBugReport } from '../lib/communityApi';
 import { ensureCleanGameServiceWorkers } from '../lib/swCleanup';
 import { thumb } from '../lib/thumb';
 import { suitsDevice } from '../types/game';
@@ -21,7 +21,10 @@ export const WebArcadePlayer: React.FC = () => {
     liveTelemetry,
     getGameAchievementProgress,
     isMobileDevice,
+    activeMarathon,
+    nextMarathonGame,
     showToast,
+    t,
   } = useStore();
   const game = games.find((g) => g.id === activePlayerGameId);
 
@@ -34,6 +37,9 @@ export const WebArcadePlayer: React.FC = () => {
   const [warnClosed, setWarnClosed] = useState(false);
   const [swReady, setSwReady] = useState(false);
   const [iframeLoaded, setIframeLoaded] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportMsg, setReportMsg] = useState('');
+  const [reportSending, setReportSending] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
@@ -60,6 +66,8 @@ export const WebArcadePlayer: React.FC = () => {
     setGamma(1);
     setHelpOpen(false);
     setWarnClosed(false);
+    setReportOpen(false);
+    setReportMsg('');
     const next = games.find((g) => g.id === activePlayerGameId);
     if (next) setImmersive(isMobileDevice && suitsDevice(next, 'mobile'));
   }, [activePlayerGameId, games, isMobileDevice]);
@@ -135,6 +143,29 @@ export const WebArcadePlayer: React.FC = () => {
     showToast(mode === 'shared' ? 'Berhasil dibagikan' : `Tautan ${game.title} sudah disalin`);
   };
 
+  const handleReportSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (reportSending || reportMsg.trim().length < 4) return;
+    setReportSending(true);
+    const res = await submitBugReport({
+      gameId: game.id,
+      message: reportMsg.trim(),
+      device: isMobileDevice ? 'mobile' : 'desktop',
+      viewport: `${window.innerWidth}x${window.innerHeight}`,
+    });
+    setReportSending(false);
+    if ('error' in res) {
+      showToast(res.error);
+      return;
+    }
+    setReportMsg('');
+    setReportOpen(false);
+    showToast(t('Laporan terkirim, terima kasih!', 'Report sent, thank you!'));
+  };
+
+  const inMarathon = Boolean(activeMarathon && activeMarathon.gameIds[activeMarathon.index] === game.id);
+  const marathonHasNext = Boolean(activeMarathon && activeMarathon.index + 1 < activeMarathon.gameIds.length);
+
   return (
     <div role="dialog" aria-modal="true" aria-label={`Main ${game.title}`} className="fixed inset-0 z-50 flex h-[100dvh] flex-col bg-kayu">
       {immersive ? (
@@ -186,6 +217,20 @@ export const WebArcadePlayer: React.FC = () => {
           </div>
 
           <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+            {inMarathon && (
+              <button
+                onClick={nextMarathonGame}
+                title={marathonHasNext ? t('Lanjut game maraton berikutnya', 'Next marathon game') : t('Selesaikan maraton', 'Finish marathon')}
+                className={`${BAR_BUTTON} btn-main`}
+              >
+                <SkipForward className="h-4 w-4" />
+                <span className="hidden sm:inline">
+                  {marathonHasNext
+                    ? `${t('Lanjut', 'Next')} ${activeMarathon!.index + 2}/${activeMarathon!.gameIds.length}`
+                    : t('Selesai', 'Finish')}
+                </span>
+              </button>
+            )}
             <button
               onClick={() => setHelpOpen((v) => !v)}
               aria-expanded={helpOpen}
@@ -342,8 +387,54 @@ export const WebArcadePlayer: React.FC = () => {
                   className="btn-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full px-4 text-[14px] font-semibold"
                 >
                   <ExternalLink className="h-4 w-4 shrink-0" />
-                  Buka langsung di tab baru
+                  {t('Buka langsung di tab baru', 'Open directly in new tab')}
                 </a>
+                {inMarathon && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHelpOpen(false);
+                      nextMarathonGame();
+                    }}
+                    className="btn-main inline-flex h-11 w-full items-center justify-center gap-2 rounded-full px-4 text-[14px] font-bold"
+                  >
+                    <SkipForward className="h-4 w-4 shrink-0" />
+                    {marathonHasNext
+                      ? `${t('Lanjut Maraton', 'Next Marathon Game')} (${activeMarathon!.index + 2}/${activeMarathon!.gameIds.length})`
+                      : t('Selesaikan Maraton', 'Finish Marathon')}
+                  </button>
+                )}
+                <div className="border-t border-garis/40 pt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setReportOpen((v) => !v)}
+                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full text-[13px] font-semibold text-redup hover:bg-panel2 hover:text-krem"
+                  >
+                    <Bug className="h-4 w-4" />
+                    {t('Lapor masalah game ini', 'Report an issue with this game')}
+                  </button>
+                  {reportOpen && (
+                    <form onSubmit={handleReportSubmit} className="mt-2 space-y-2 rounded-xl bg-kayu p-3">
+                      <textarea
+                        rows={2}
+                        required
+                        minLength={4}
+                        maxLength={500}
+                        value={reportMsg}
+                        onChange={(e) => setReportMsg(e.target.value)}
+                        placeholder={t('Contoh: layar macet, tombol kepotong di HP, suara hilang…', 'e.g. blank screen, stuck controls, audio muted…')}
+                        className="w-full rounded-lg border border-garis bg-panel px-3 py-2 text-[16px] text-krem placeholder-redup focus:border-lampu focus:outline-none sm:text-[13px]"
+                      />
+                      <button
+                        type="submit"
+                        disabled={reportSending}
+                        className="btn-main h-10 w-full rounded-full text-[13px] font-bold disabled:opacity-50"
+                      >
+                        {reportSending ? t('Mengirim…', 'Sending…') : t('Kirim laporan', 'Send report')}
+                      </button>
+                    </form>
+                  )}
+                </div>
               </div>
             </div>
           </div>

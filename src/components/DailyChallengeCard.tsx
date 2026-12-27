@@ -6,7 +6,7 @@ import { thumb } from '../lib/thumb';
 import { GameLink } from './GameLink';
 
 export const DailyChallengeCard: React.FC = () => {
-  const { dailyChallenge, streak, launchWebGame } = useStore();
+  const { dailyChallenge, streak, launchWebGame, t } = useStore();
   if (!dailyChallenge) return null;
 
   const { game, dayKey, dateLabel, missionText } = dailyChallenge;
@@ -24,7 +24,9 @@ export const DailyChallengeCard: React.FC = () => {
         </GameLink>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-[12px] font-bold tracking-wide uppercase">
-            <span className="text-lampu">Tantangan malam ini · {dateLabel}</span>
+            <span className="text-lampu">
+              {t('Tantangan malam ini', 'Tonight’s challenge')} · {dateLabel}
+            </span>
             {currentStreak > 0 && (
               <span className="inline-flex items-center gap-1 rounded-full bg-cabe/90 px-2 py-0.5 text-[11px] text-white">
                 <Flame className="h-3 w-3 fill-current" />
@@ -53,7 +55,7 @@ export const DailyChallengeCard: React.FC = () => {
         }`}
       >
         <Play className="h-4 w-4 fill-current" />
-        {doneToday ? 'Main lagi' : 'Terima tantangan'}
+        {doneToday ? t('Main lagi', 'Play again') : t('Terima tantangan', 'Accept challenge')}
       </button>
     </section>
   );

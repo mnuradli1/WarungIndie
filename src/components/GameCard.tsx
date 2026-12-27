@@ -3,7 +3,7 @@ import { ExternalLink, Play } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { NEWEST_GAME_ORDER } from '../data/games';
 import { maxMinutes, suitsDevice, type Game } from '../types/game';
-import { thumb } from '../lib/thumb';
+import { thumb, webpImg } from '../lib/thumb';
 import { GameLink } from './GameLink';
 
 const NEW_BADGE_IDS = new Set(NEWEST_GAME_ORDER.slice(0, 4));
@@ -31,7 +31,7 @@ export const GameCard: React.FC<{ game: Game }> = ({ game }) => {
           <img src={thumb(game.coverImage)} alt="" loading="lazy" className="h-full w-full object-cover" />
           {peek && second && (
             <img
-              src={second}
+              src={webpImg(second)}
               alt=""
               className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100"
             />

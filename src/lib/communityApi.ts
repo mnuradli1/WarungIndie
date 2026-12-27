@@ -235,17 +235,108 @@ export async function toggleGameReaction(
   return null;
 }
 
+export interface LeaderboardEntry {
+  id: number;
+  gameId: string;
+  playerName: string;
+  playtimeSeconds: number;
+  achievementsCount: number;
+  createdAt: number;
+}
+
+export interface ApprovedPartnerGame {
+  id: number;
+  title: string;
+  studio: string;
+  distributionMode: string;
+  deviceOptimization: string;
+  externalUrl: string;
+  supportUrl: string;
+  pitch: string;
+  createdAt: number;
+}
+
+export async function fetchGameLeaderboard(gameId: string): Promise<LeaderboardEntry[]> {
+  try {
+    const res = await fetch(`/api/leaderboard?gameId=${encodeURIComponent(gameId)}`, { cache: 'no-store' });
+    const data = (await res.json()) as { ok?: boolean; scores?: LeaderboardEntry[] };
+    if (data.ok && Array.isArray(data.scores)) return data.scores;
+  } catch {
+    // ignore offline
+  }
+  return [];
+}
+
+export async function submitGameScore(payload: {
+  gameId: string;
+  playerName: string;
+  playtimeSeconds: number;
+  achievementsCount: number;
+}): Promise<{ scores: LeaderboardEntry[] } | { error: string }> {
+  try {
+    const res = await fetch('/api/leaderboard', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json()) as { ok?: boolean; scores?: LeaderboardEntry[]; error?: string };
+    if (data.ok && data.scores) return { scores: data.scores };
+    if (data.error) return { error: data.error };
+  } catch {
+    // fallback
+  }
+  return { error: 'Gagal mencatat rekor. Cek koneksi lalu coba lagi.' };
+}
+
+export async function submitBugReport(payload: {
+  gameId: string;
+  message: string;
+  device: 'mobile' | 'desktop';
+  viewport: string;
+}): Promise<{ ok: true } | { error: string }> {
+  try {
+    const res = await fetch('/api/reports', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json()) as { ok?: boolean; error?: string };
+    if (data.ok) return { ok: true };
+    if (data.error) return { error: data.error };
+  } catch {
+    // fallback
+  }
+  return { error: 'Laporan gagal terkirim. Coba lagi sebentar.' };
+}
+
+export async function fetchApprovedPartnerGames(): Promise<ApprovedPartnerGame[]> {
+  try {
+    const res = await fetch('/api/submissions?public=1', { cache: 'no-store' });
+    const data = (await res.json()) as { ok?: boolean; submissions?: ApprovedPartnerGame[] };
+    if (data.ok && Array.isArray(data.submissions)) return data.submissions;
+  } catch {
+    // ignore
+  }
+  return [];
+}
+
 export async function shareGameChallenge(opts: {
   title: string;
   slug: string;
   playtimeMinutes?: number;
   achievementTitle?: string;
+  challengerName?: string;
 }): Promise<'shared' | 'copied'> {
-  const url = `https://warungindie.com${urlForPage(`#game/${opts.slug}`)}`;
+  const base = `https://warungindie.com${urlForPage(`#game/${opts.slug}`)}`;
+  const qs = new URLSearchParams();
+  if (opts.challengerName?.trim()) qs.set('tantang', opts.challengerName.trim().slice(0, 28));
+  if (opts.playtimeMinutes && opts.playtimeMinutes > 0) qs.set('menit', String(opts.playtimeMinutes));
+  const url = qs.toString() ? `${base}?${qs.toString()}` : base;
+
   const text = opts.achievementTitle
     ? `Aku baru buka pencapaian "${opts.achievementTitle}" di ${opts.title}! Berani coba main langsung di browser tanpa install?`
     : opts.playtimeMinutes && opts.playtimeMinutes > 0
-      ? `Aku udah bertahan ${opts.playtimeMinutes} menit di ${opts.title}! Berani lebih lama? Main gratis langsung di browser:`
+      ? `Aku udah bertahan ${opts.playtimeMinutes} menit di ${opts.title}! Berani lebih lama? Terima tantanganku langsung di browser:`
       : `Berani main horor "${opts.title}" langsung di browser tanpa install? Coba di WarungIndie:`;
 
   try {

@@ -15,6 +15,8 @@ import { MobileBottomNav } from './components/MobileBottomNav';
 import { ContinuePlayingStrip } from './components/ContinuePlayingStrip';
 import { DailyChallengeCard } from './components/DailyChallengeCard';
 import { HeroSpotlight } from './components/HeroSpotlight';
+import { MarathonStrip } from './components/MarathonStrip';
+import { PartnerShowcase } from './components/PartnerShowcase';
 import { TrendingStrip } from './components/TrendingStrip';
 import { CatalogSection } from './components/CatalogSection';
 import { LatestComments } from './components/LatestComments';
@@ -125,6 +127,7 @@ const WarungIndieShell: React.FC = () => {
             {showHomeHero && <ContinuePlayingStrip />}
             {showHomeHero && <DailyChallengeCard />}
             {showHomeHero && <TrendingStrip />}
+            {showHomeHero && <MarathonStrip />}
             <CatalogSection
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
@@ -136,6 +139,7 @@ const WarungIndieShell: React.FC = () => {
               studio={activeStudio}
               onClearSpecial={goHome}
             />
+            {showHomeHero && <PartnerShowcase />}
             {!searching && <LatestComments />}
           </div>
         )}

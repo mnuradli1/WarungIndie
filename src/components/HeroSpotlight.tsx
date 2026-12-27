@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ExternalLink, Play } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { FEATURED_GAME_ID } from '../data/games';
+import { webpImg } from '../lib/thumb';
 import { GameLink } from './GameLink';
 
 const SPOTLIGHT_IDS = [
@@ -13,7 +14,7 @@ const SPOTLIGHT_IDS = [
 ];
 
 export const HeroSpotlight: React.FC = () => {
-  const { games, launchWebGame, activePlayerGameId } = useStore();
+  const { games, launchWebGame, activePlayerGameId, t } = useStore();
   const slides = useMemo(() => {
     const picked = SPOTLIGHT_IDS.map((id) => games.find((g) => g.id === id)).filter(
       (g): g is NonNullable<typeof g> => Boolean(g)
@@ -62,7 +63,7 @@ export const HeroSpotlight: React.FC = () => {
     >
       <img
         key={game.id}
-        src={game.coverImage}
+        src={webpImg(game.coverImage)}
         alt=""
         fetchPriority="high"
         className="aspect-[16/10] w-full object-cover md:absolute md:inset-y-0 md:right-0 md:h-full md:w-[78%]"
@@ -93,7 +94,7 @@ export const HeroSpotlight: React.FC = () => {
 
       <div className="relative -mt-14 w-full p-4 sm:p-5 md:mt-0 md:w-[58%] md:p-8 lg:w-[55%] lg:p-10">
         <p className="text-[14px] font-semibold text-lampu sm:text-[15px]">
-          {idx < 2 ? 'Baru masuk etalase' : 'Menu andalan malam ini'}
+          {idx < 2 ? t('Baru masuk etalase', 'Just arrived') : t('Menu andalan malam ini', 'Tonight’s featured pick')}
         </p>
         <h1 className="mt-1 font-papan text-[36px] leading-none text-krem sm:text-[46px] md:text-[54px] lg:text-[64px]">
           {game.title}
@@ -108,7 +109,7 @@ export const HeroSpotlight: React.FC = () => {
               className="btn-main inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-bold sm:px-7 sm:text-[16px] md:flex-none"
             >
               <Play className="h-4 w-4 fill-current" />
-              Main sekarang
+              {t('Main sekarang', 'Play now')}
             </button>
           ) : game.externalPlayUrl ? (
             <a
@@ -125,7 +126,7 @@ export const HeroSpotlight: React.FC = () => {
             slug={game.slug}
             className="btn-2 inline-flex h-12 items-center justify-center rounded-full px-6 text-[15px] font-semibold"
           >
-            Detail
+            {t('Detail', 'Details')}
           </GameLink>
         </div>
 

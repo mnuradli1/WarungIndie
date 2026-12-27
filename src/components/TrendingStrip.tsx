@@ -13,7 +13,7 @@ const TABS: Array<{ id: TrendTab; label: string; Icon: React.ElementType }> = [
 ];
 
 export const TrendingStrip: React.FC = () => {
-  const { games, liveGameStats, liveReactions, launchWebGame } = useStore();
+  const { games, liveGameStats, liveReactions, launchWebGame, t } = useStore();
   const [tab, setTab] = useState<TrendTab>('ramai');
 
   const ranked = useMemo(() => {
@@ -49,7 +49,9 @@ export const TrendingStrip: React.FC = () => {
   return (
     <section aria-label="Peringkat minggu ini">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-papan text-[26px] leading-tight text-krem md:text-[32px]">Lagi hangat minggu ini</h2>
+        <h2 className="font-papan text-[26px] leading-tight text-krem md:text-[32px]">
+          {t('Lagi hangat minggu ini', 'Trending this week')}
+        </h2>
         <div role="tablist" aria-label="Kategori peringkat" className="flex gap-1.5 overflow-x-auto">
           {TABS.map(({ id, label, Icon }) => (
             <button

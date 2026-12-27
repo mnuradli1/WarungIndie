@@ -12,6 +12,8 @@ import { GAMES, PLAYABLE_GAMES } from '../data/games';
 import { detectDevice, fetchPublicStats, trackEvent } from '../lib/analytics';
 import { fetchAllReactions, type GameReactionCounts } from '../lib/communityApi';
 import { findCollectionBySlug } from '../lib/collections';
+import { readUiLang, writeUiLang, type UiLang } from '../lib/i18n';
+import { MARATHON_PLAYLISTS } from '../lib/marathon';
 import {
   getDailyChallenge,
   readStreak,
@@ -71,6 +73,13 @@ export interface LiveGameStat {
   playtimeSeconds: number;
 }
 
+export interface ActiveMarathon {
+  id: string;
+  title: string;
+  gameIds: string[];
+  index: number;
+}
+
 interface StoreState {
   activePage: ActivePage;
   libraryTab: LibraryTab;
@@ -94,6 +103,13 @@ interface StoreContextValue extends StoreState {
   liveReactions: Record<string, GameReactionCounts>;
   dailyChallenge: DailyChallenge | null;
   streak: StreakState;
+  activeMarathon: ActiveMarathon | null;
+  lang: UiLang;
+  t: (idText: string, enText: string) => string;
+  toggleLang: () => void;
+  startMarathon: (playlistId: string) => void;
+  nextMarathonGame: () => void;
+  clearMarathon: () => void;
   recentlyPlayed: LibraryEntry[];
   navigateStore: () => void;
   navigateCollection: (slug: string) => void;
@@ -227,8 +243,24 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [liveGameStats, setLiveGameStats] = useState<Record<string, LiveGameStat>>({});
   const [liveReactions, setLiveReactions] = useState<Record<string, GameReactionCounts>>({});
   const [streak, setStreak] = useState<StreakState>(() => readStreak());
+  const [activeMarathon, setActiveMarathon] = useState<ActiveMarathon | null>(null);
+  const [lang, setLang] = useState<UiLang>(() => readUiLang());
   const dailyChallenge = useMemo(() => getDailyChallenge(PLAYABLE_GAMES), []);
   const dailyStartSecondsRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  const toggleLang = useCallback(() => {
+    setLang((prev) => {
+      const next: UiLang = prev === 'id' ? 'en' : 'id';
+      writeUiLang(next);
+      return next;
+    });
+  }, []);
+
+  const t = useCallback((idText: string, enText: string) => (lang === 'en' ? enText : idText), [lang]);
 
   useEffect(() => {
     const onResize = () => setIsMobileDevice(detectDevice() === 'mobile');
@@ -473,6 +505,41 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   };
 
+  const startMarathon = (playlistId: string) => {
+    const pl = MARATHON_PLAYLISTS.find((p) => p.id === playlistId);
+    if (!pl) return;
+    const validIds = pl.gameIds.filter((id) => PLAYABLE_GAMES.some((g) => g.id === id && g.playUrl));
+    if (validIds.length === 0) return;
+    const title = lang === 'en' ? pl.titleEn : pl.titleId;
+    setActiveMarathon({ id: pl.id, title, gameIds: validIds, index: 0 });
+    showToast(lang === 'en' ? `Marathon 1/${validIds.length}: ${title}` : `Maraton 1/${validIds.length}: ${title}`);
+    launchWebGame(validIds[0]);
+  };
+
+  const nextMarathonGame = () => {
+    if (!activeMarathon) return;
+    const nextIdx = activeMarathon.index + 1;
+    if (nextIdx >= activeMarathon.gameIds.length) {
+      setActiveMarathon(null);
+      closeWebGame();
+      showToast(lang === 'en' ? 'Marathon completed! Well played!' : 'Maraton selesai! Keren nyalimu!');
+      return;
+    }
+    const nextId = activeMarathon.gameIds[nextIdx];
+    const nextGame = PLAYABLE_GAMES.find((g) => g.id === nextId);
+    setActiveMarathon({ ...activeMarathon, index: nextIdx });
+    if (nextGame) {
+      showToast(
+        lang === 'en'
+          ? `Marathon ${nextIdx + 1}/${activeMarathon.gameIds.length}: ${nextGame.title}`
+          : `Maraton ${nextIdx + 1}/${activeMarathon.gameIds.length}: ${nextGame.title}`
+      );
+      launchWebGame(nextGame.id);
+    }
+  };
+
+  const clearMarathon = () => setActiveMarathon(null);
+
   const launchWebGame = (gameId: string) => {
     const game = GAMES.find((g) => g.id === gameId);
     if (!game?.playUrl) return;
@@ -544,6 +611,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         liveReactions,
         dailyChallenge,
         streak,
+        activeMarathon,
+        lang,
+        t,
+        toggleLang,
+        startMarathon,
+        nextMarathonGame,
+        clearMarathon,
         recentlyPlayed,
         activePage,
         libraryTab,

@@ -56,10 +56,39 @@ export async function onRequestOptions() {
 
 export async function onRequestGet(context: EventContext) {
   try {
-    if (!(await isAdmin(context))) return needLogin();
     const db = context.env?.ANALYTICS_DB;
     if (!db) return json({ ok: false, error: 'ANALYTICS_DB not bound' }, 500, CORS_HEADERS);
     await ensureTable(db);
+
+    const url = new URL(context.request.url);
+    if (url.searchParams.get('public') === '1') {
+      const res = await db
+        .prepare(
+          `SELECT id, title, studio, distribution_mode AS distributionMode,
+                  device_optimization AS deviceOptimization, external_url AS externalUrl,
+                  support_url AS supportUrl, pitch, created_at AS createdAt
+           FROM partner_submissions
+           WHERE status = 'approved'
+           ORDER BY created_at DESC
+           LIMIT 24`
+        )
+        .all<Record<string, unknown>>();
+
+      const submissions = (res.results || []).map((r) => ({
+        id: Number(r.id),
+        title: String(r.title),
+        studio: String(r.studio),
+        distributionMode: String(r.distributionMode || 'external'),
+        deviceOptimization: String(r.deviceOptimization || 'desktop'),
+        externalUrl: String(r.externalUrl || ''),
+        supportUrl: String(r.supportUrl || ''),
+        pitch: String(r.pitch || ''),
+        createdAt: Number(r.createdAt || Date.now()),
+      }));
+      return json({ ok: true, submissions }, 200, CORS_HEADERS);
+    }
+
+    if (!(await isAdmin(context))) return needLogin();
 
     const res = await db
       .prepare(
