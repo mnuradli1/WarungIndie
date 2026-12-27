@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Clock, ExternalLink, Flame, Ghost, Heart, MessageCircle, Monitor, Play, Share2, Smartphone, ThumbsUp, Users, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown, ChevronLeft, ChevronRight, Clock, Coffee, ExternalLink, Flame, Ghost, Heart, Image as ImageIcon, MessageCircle, Monitor, Play, Share2, Smartphone, ThumbsUp, Users, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import {
   fetchGameReactions,
@@ -10,6 +10,9 @@ import {
   writeUserReaction,
   type GameReactionCounts,
 } from '../lib/communityApi';
+import { activeStreakCount } from '../lib/dailyChallenge';
+import { shareKartuNyali } from '../lib/shareCard';
+import { studioSlug } from '../lib/studios';
 import { suggestGames } from '../lib/suggest';
 import { suitsDevice, type GameReview } from '../types/game';
 import { AchievementList } from './AchievementList';
@@ -19,13 +22,12 @@ import { GameCard } from './GameCard';
 
 const H2 = 'font-papan text-[24px] leading-tight text-krem md:text-[28px]';
 
-export const GameDetailView: React.FC<{ onSearchDeveloper?: (dev: string) => void }> = ({
-  onSearchDeveloper,
-}) => {
+export const GameDetailView: React.FC = () => {
   const {
     games,
     selectedGameSlug,
     navigateStore,
+    navigateStudio,
     launchWebGame,
     toggleWishlist,
     wishlist,
@@ -33,6 +35,8 @@ export const GameDetailView: React.FC<{ onSearchDeveloper?: (dev: string) => voi
     getGameAchievementProgress,
     library,
     liveGameStats,
+    streak,
+    refreshReactions,
     isMobileDevice,
   } = useStore();
 
@@ -49,6 +53,8 @@ export const GameDetailView: React.FC<{ onSearchDeveloper?: (dev: string) => voi
   const [reactions, setReactions] = useState<GameReactionCounts>({ likes: 0, scares: 0 });
   const [myReaction, setMyReaction] = useState<{ like?: boolean; scare?: boolean }>({});
   const [reactBusy, setReactBusy] = useState(false);
+  const [cardBusy, setCardBusy] = useState(false);
+  const touchStartX = useRef<number | null>(null);
 
   useEffect(() => {
     setSlideIdx(0);
@@ -78,10 +84,15 @@ export const GameDetailView: React.FC<{ onSearchDeveloper?: (dev: string) => voi
 
   useEffect(() => {
     if (!zoomed) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setZoomed(false);
+    const totalSlides = Math.max(1, game?.screenshots.length || 1);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setZoomed(false);
+      else if (e.key === 'ArrowLeft' && totalSlides > 1) setSlideIdx((i) => (i - 1 + totalSlides) % totalSlides);
+      else if (e.key === 'ArrowRight' && totalSlides > 1) setSlideIdx((i) => (i + 1) % totalSlides);
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [zoomed]);
+  }, [zoomed, game?.screenshots.length]);
 
   const isCompactGrid = typeof window !== 'undefined' ? window.innerWidth < 768 : isMobileDevice;
 
@@ -122,6 +133,26 @@ export const GameDetailView: React.FC<{ onSearchDeveloper?: (dev: string) => voi
     showToast(mode === 'shared' ? 'Berhasil dibagikan' : `Tautan ${game.title} sudah disalin`);
   };
 
+  const handleKartuNyali = async () => {
+    if (cardBusy) return;
+    setCardBusy(true);
+    const mode = await shareKartuNyali({
+      game,
+      playtimeMinutes: seconds ? Math.floor(seconds / 60) : undefined,
+      unlockedCount: ach.unlocked,
+      totalAchievements: ach.total,
+      streakDays: activeStreakCount(streak),
+    });
+    setCardBusy(false);
+    showToast(
+      mode === 'shared'
+        ? 'Kartu Nyali dibagikan!'
+        : mode === 'downloaded'
+          ? 'Kartu Nyali diunduh (PNG)'
+          : 'Gagal membuat Kartu Nyali'
+    );
+  };
+
   const handleReact = async (kind: 'like' | 'scare') => {
     if (reactBusy) return;
     const undo = Boolean(myReaction[kind]);
@@ -134,8 +165,22 @@ export const GameDetailView: React.FC<{ onSearchDeveloper?: (dev: string) => voi
       scares: Math.max(0, prev.scares + (kind === 'scare' ? (undo ? -1 : 1) : 0)),
     }));
     const updated = await toggleGameReaction(game.id, kind, undo);
-    if (updated) setReactions(updated);
+    if (updated) {
+      setReactions(updated);
+      refreshReactions();
+    }
     setReactBusy(false);
+  };
+
+  const onSwipeStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  };
+  const onSwipeEnd = (e: React.TouchEvent) => {
+    const start = touchStartX.current;
+    touchStartX.current = null;
+    if (start === null || slides.length <= 1) return;
+    const dx = (e.changedTouches[0]?.clientX ?? start) - start;
+    if (Math.abs(dx) > 45) move(dx < 0 ? 1 : -1);
   };
 
   const facts: Array<[React.ElementType, string]> = [
@@ -157,7 +202,11 @@ export const GameDetailView: React.FC<{ onSearchDeveloper?: (dev: string) => voi
 
       <div className="mt-1 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:gap-8">
         <div>
-          <div className="group relative overflow-hidden rounded-2xl bg-kayu">
+          <div
+            onTouchStart={onSwipeStart}
+            onTouchEnd={onSwipeEnd}
+            className="group relative overflow-hidden rounded-2xl bg-kayu"
+          >
             <button
               type="button"
               onClick={() => setZoomed(true)}
@@ -306,6 +355,26 @@ export const GameDetailView: React.FC<{ onSearchDeveloper?: (dev: string) => voi
                 <span>Seram!{reactions.scares > 0 ? ` · ${reactions.scares}` : ''}</span>
               </button>
             </div>
+            <button
+              type="button"
+              onClick={handleKartuNyali}
+              disabled={cardBusy}
+              className="btn-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full text-[14px] font-semibold disabled:opacity-60"
+            >
+              <ImageIcon className="h-4 w-4 text-lampu" />
+              {cardBusy ? 'Membuat Kartu Nyali…' : 'Bagikan Kartu Nyali (PNG)'}
+            </button>
+            {game.supportUrl && (
+              <a
+                href={game.supportUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-lampu"
+              >
+                <Coffee className="h-4 w-4" />
+                {game.supportLabel || `Dukung ${game.developer}`}
+              </a>
+            )}
           </div>
         </div>
       </div>
@@ -413,17 +482,13 @@ export const GameDetailView: React.FC<{ onSearchDeveloper?: (dev: string) => voi
               <div>
                 <dt>Pembuat</dt>
                 <dd>
-                  {onSearchDeveloper ? (
-                    <button
-                      type="button"
-                      onClick={() => onSearchDeveloper(game.developer)}
-                      className="text-left text-lampu hover:underline"
-                    >
-                      {game.developer}
-                    </button>
-                  ) : (
-                    game.developer
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => navigateStudio(studioSlug(game.developer))}
+                    className="text-left text-lampu hover:underline"
+                  >
+                    {game.developer}
+                  </button>
                   , {game.releaseDate}
                 </dd>
               </div>
@@ -461,6 +526,8 @@ export const GameDetailView: React.FC<{ onSearchDeveloper?: (dev: string) => voi
           aria-modal="true"
           aria-label={slide.caption}
           onClick={() => setZoomed(false)}
+          onTouchStart={onSwipeStart}
+          onTouchEnd={onSwipeEnd}
           className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-3 bg-black/92 p-4"
         >
           <button
@@ -470,8 +537,42 @@ export const GameDetailView: React.FC<{ onSearchDeveloper?: (dev: string) => voi
           >
             <X className="h-5 w-5" />
           </button>
-          <img src={slide.src} alt="" className="max-h-[84vh] max-w-full rounded-lg object-contain" />
-          <p className="max-w-[70ch] text-center text-[15px] text-teks">{slide.caption}</p>
+          {slides.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  move(-1);
+                }}
+                aria-label="Gambar sebelumnya"
+                className="btn-2 absolute top-1/2 left-3 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  move(1);
+                }}
+                aria-label="Gambar berikutnya"
+                className="btn-2 absolute top-1/2 right-3 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </>
+          )}
+          <img
+            src={slide.src}
+            alt=""
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[82vh] max-w-full rounded-lg object-contain"
+          />
+          <p className="max-w-[70ch] text-center text-[15px] text-teks">
+            {slides.length > 1 ? `${slideIdx + 1}/${slides.length} · ` : ''}
+            {slide.caption}
+          </p>
         </div>
       )}
     </div>

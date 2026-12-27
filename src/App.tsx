@@ -1,17 +1,21 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { CheckCircle2, Share2 } from 'lucide-react';
+import { CheckCircle2, Image as ImageIcon } from 'lucide-react';
 import { StoreProvider, useStore } from './context/StoreContext';
-import { shareGameChallenge } from './lib/communityApi';
+import { shareKartuNyali } from './lib/shareCard';
+import { activeStreakCount } from './lib/dailyChallenge';
 import {
   CATALOG_FILTERS,
   findCollectionBySlug,
   type CatalogFilter,
   type CatalogSort,
 } from './lib/collections';
+import { findStudioBySlug } from './lib/studios';
 import { Navbar } from './components/Navbar';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { ContinuePlayingStrip } from './components/ContinuePlayingStrip';
+import { DailyChallengeCard } from './components/DailyChallengeCard';
 import { HeroSpotlight } from './components/HeroSpotlight';
+import { TrendingStrip } from './components/TrendingStrip';
 import { CatalogSection } from './components/CatalogSection';
 import { LatestComments } from './components/LatestComments';
 import { GameDetailView } from './components/GameDetailView';
@@ -20,7 +24,7 @@ import { WebArcadePlayer } from './components/WebArcadePlayer';
 import { SubmitGameModal } from './components/SubmitGameModal';
 import { AfterPlay } from './components/AfterPlay';
 import { Footer } from './components/Footer';
-import { HOME_TITLE, collectionPageTitle, gamePageTitle } from './lib/route';
+import { HOME_TITLE, collectionPageTitle, gamePageTitle, studioPageTitle } from './lib/route';
 
 // Hanya diunduh saat dasbor dibuka.
 const AdminView = lazy(() => import('./components/AdminView'));
@@ -43,9 +47,13 @@ const WarungIndieShell: React.FC = () => {
     activePage,
     selectedGameSlug,
     activeCollectionSlug,
+    activeStudioSlug,
     toastMessage,
     achievementToast,
     games,
+    library,
+    streak,
+    getGameAchievementProgress,
     navigateStore,
     showToast,
   } = useStore();
@@ -56,12 +64,13 @@ const WarungIndieShell: React.FC = () => {
   const [sortBy, setSortBy] = useState<CatalogSort>(initial.sort);
 
   const activeCollection = activeCollectionSlug ? findCollectionBySlug(activeCollectionSlug) : undefined;
+  const activeStudio = activeStudioSlug ? findStudioBySlug(games, activeStudioSlug) : undefined;
   const effectiveFilter: CatalogFilter = activeCollection ? activeCollection.filter : filter;
   const searching = searchQuery.trim().length > 0;
 
-  // Sinkronkan filter, pencarian, dan urutan ke query string saat di beranda.
+  // Sinkronkan filter, pencarian, dan urutan ke query string saat di beranda utama.
   useEffect(() => {
-    if (activePage !== 'store' || activeCollection) return;
+    if (activePage !== 'store' || activeCollection || activeStudio) return;
     const params = new URLSearchParams();
     const q = searchQuery.trim();
     if (q) params.set('q', q);
@@ -73,7 +82,7 @@ const WarungIndieShell: React.FC = () => {
     if (current !== target) {
       window.history.replaceState(window.history.state, '', target);
     }
-  }, [activePage, activeCollection, searchQuery, filter, sortBy]);
+  }, [activePage, activeCollection, activeStudio, searchQuery, filter, sortBy]);
 
   // Judul tab mengikuti halaman yang dibuka.
   useEffect(() => {
@@ -82,12 +91,14 @@ const WarungIndieShell: React.FC = () => {
       ? gamePageTitle(game)
       : activeCollection
         ? collectionPageTitle(activeCollection.title)
-        : activePage === 'library'
-          ? 'Pustaka: WarungIndie'
-          : activePage === 'analytics'
-            ? 'Dasbor: WarungIndie'
-            : HOME_TITLE;
-  }, [activePage, selectedGameSlug, activeCollection, games]);
+        : activeStudio
+          ? studioPageTitle(activeStudio.name)
+          : activePage === 'library'
+            ? 'Pustaka: WarungIndie'
+            : activePage === 'analytics'
+              ? 'Dasbor: WarungIndie'
+              : HOME_TITLE;
+  }, [activePage, selectedGameSlug, activeCollection, activeStudio, games]);
 
   const goHome = () => {
     setSearchQuery('');
@@ -101,11 +112,7 @@ const WarungIndieShell: React.FC = () => {
     if (activeCollection) navigateStore();
   };
 
-  const handleSearchFromDetail = (q: string) => {
-    setSearchQuery(q);
-    setFilter('all');
-    navigateStore();
-  };
+  const showHomeHero = !searching && !activeCollection && !activeStudio;
 
   return (
     <div className="cahaya flex min-h-screen flex-col overflow-x-clip">
@@ -114,9 +121,10 @@ const WarungIndieShell: React.FC = () => {
       <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 pt-3 md:pt-6">
         {activePage === 'store' && (
           <div className="space-y-10 md:space-y-14">
-            {/* Saat mencari atau membuka koleksi SEO, hasil langsung tampil di atas */}
-            {!searching && !activeCollection && <HeroSpotlight />}
-            {!searching && !activeCollection && <ContinuePlayingStrip />}
+            {showHomeHero && <HeroSpotlight />}
+            {showHomeHero && <ContinuePlayingStrip />}
+            {showHomeHero && <DailyChallengeCard />}
+            {showHomeHero && <TrendingStrip />}
             <CatalogSection
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
@@ -125,13 +133,14 @@ const WarungIndieShell: React.FC = () => {
               sortBy={sortBy}
               onSortChange={setSortBy}
               collection={activeCollection}
-              onClearCollection={goHome}
+              studio={activeStudio}
+              onClearSpecial={goHome}
             />
             {!searching && <LatestComments />}
           </div>
         )}
 
-        {activePage === 'detail' && <GameDetailView onSearchDeveloper={handleSearchFromDetail} />}
+        {activePage === 'detail' && <GameDetailView />}
         {activePage === 'library' && <LibraryView />}
         {activePage === 'analytics' && (
           <Suspense fallback={null}>
@@ -167,22 +176,31 @@ const WarungIndieShell: React.FC = () => {
           </div>
           <button
             type="button"
-            title="Bagikan Pencapaian"
+            title="Bagikan Kartu Nyali"
+            aria-label="Bagikan Kartu Nyali"
             onClick={async () => {
               const g = games.find((x) => x.title === achievementToast.gameTitle);
               if (!g) return;
-              const mode = await shareGameChallenge({
-                title: g.title,
-                slug: g.slug,
+              const ach = getGameAchievementProgress(g.id);
+              const mode = await shareKartuNyali({
+                game: g,
+                playtimeMinutes: Math.round((library[g.id]?.playtimeSeconds ?? 0) / 60),
                 achievementTitle: achievementToast.achievement.title,
+                unlockedCount: ach.unlocked,
+                totalAchievements: ach.total,
+                streakDays: activeStreakCount(streak),
               });
               showToast(
-                mode === 'shared' ? 'Pencapaian dibagikan!' : 'Teks pencapaian disalin ke clipboard!'
+                mode === 'shared'
+                  ? 'Kartu Nyali dibagikan!'
+                  : mode === 'downloaded'
+                    ? 'Kartu Nyali diunduh (PNG)'
+                    : 'Gagal membuat Kartu Nyali'
               );
             }}
-            className="pointer-events-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-panel2 text-lampu hover:bg-lampu hover:text-[#1c1305]"
+            className="pointer-events-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-panel text-lampu hover:bg-lampu hover:text-[#1c1305]"
           >
-            <Share2 className="h-3.5 w-3.5" />
+            <ImageIcon className="h-4 w-4" />
           </button>
         </div>
       )}

@@ -10,8 +10,17 @@ import React, {
 } from 'react';
 import { GAMES, PLAYABLE_GAMES } from '../data/games';
 import { detectDevice, fetchPublicStats, trackEvent } from '../lib/analytics';
+import { fetchAllReactions, type GameReactionCounts } from '../lib/communityApi';
 import { findCollectionBySlug } from '../lib/collections';
+import {
+  getDailyChallenge,
+  readStreak,
+  recordDailyCompletion,
+  type DailyChallenge,
+  type StreakState,
+} from '../lib/dailyChallenge';
 import { pageFromUrl, urlForPage } from '../lib/route';
+import { findStudioBySlug } from '../lib/studios';
 import {
   suitsDevice,
   type Game,
@@ -27,6 +36,7 @@ interface Route {
   page: ActivePage;
   slug: string | null;
   collectionSlug: string | null;
+  studioSlug: string | null;
   tab: LibraryTab;
 }
 
@@ -34,19 +44,25 @@ function parsePage(page: string): Route {
   if (page.startsWith('#game/')) {
     const slug = page.slice('#game/'.length);
     if (PLAYABLE_GAMES.some((g) => g.slug === slug)) {
-      return { page: 'detail', slug, collectionSlug: null, tab: 'pustaka' };
+      return { page: 'detail', slug, collectionSlug: null, studioSlug: null, tab: 'pustaka' };
     }
   }
   if (page.startsWith('#koleksi/')) {
     const col = page.slice('#koleksi/'.length);
     if (findCollectionBySlug(col)) {
-      return { page: 'store', slug: null, collectionSlug: col, tab: 'pustaka' };
+      return { page: 'store', slug: null, collectionSlug: col, studioSlug: null, tab: 'pustaka' };
     }
   }
-  if (page === '#library') return { page: 'library', slug: null, collectionSlug: null, tab: 'pustaka' };
-  if (page === '#wishlist') return { page: 'library', slug: null, collectionSlug: null, tab: 'wishlist' };
-  if (page === '#analytics') return { page: 'analytics', slug: null, collectionSlug: null, tab: 'pustaka' };
-  return { page: 'store', slug: null, collectionSlug: null, tab: 'pustaka' };
+  if (page.startsWith('#studio/')) {
+    const st = page.slice('#studio/'.length);
+    if (findStudioBySlug(PLAYABLE_GAMES, st)) {
+      return { page: 'store', slug: null, collectionSlug: null, studioSlug: st, tab: 'pustaka' };
+    }
+  }
+  if (page === '#library') return { page: 'library', slug: null, collectionSlug: null, studioSlug: null, tab: 'pustaka' };
+  if (page === '#wishlist') return { page: 'library', slug: null, collectionSlug: null, studioSlug: null, tab: 'wishlist' };
+  if (page === '#analytics') return { page: 'analytics', slug: null, collectionSlug: null, studioSlug: null, tab: 'pustaka' };
+  return { page: 'store', slug: null, collectionSlug: null, studioSlug: null, tab: 'pustaka' };
 }
 
 export interface LiveGameStat {
@@ -60,6 +76,7 @@ interface StoreState {
   libraryTab: LibraryTab;
   selectedGameSlug: string | null;
   activeCollectionSlug: string | null;
+  activeStudioSlug: string | null;
   activePlayerGameId: string | null;
   wishlist: string[];
   library: Record<string, LibraryEntry>;
@@ -74,13 +91,18 @@ interface StoreContextValue extends StoreState {
   games: Game[];
   isMobileDevice: boolean;
   liveGameStats: Record<string, LiveGameStat>;
+  liveReactions: Record<string, GameReactionCounts>;
+  dailyChallenge: DailyChallenge | null;
+  streak: StreakState;
   recentlyPlayed: LibraryEntry[];
   navigateStore: () => void;
   navigateCollection: (slug: string) => void;
+  navigateStudio: (slug: string) => void;
   navigateLibrary: () => void;
   navigateWishlist: () => void;
   openGameDetail: (slug: string) => void;
   reloadPersistedProgress: () => void;
+  refreshReactions: () => void;
   launchWebGame: (gameId: string) => void;
   launchRandomWebGame: (matchDevice?: boolean) => void;
   closeWebGame: () => void;
@@ -177,7 +199,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const persisted = useMemo(() => loadPersisted(), []);
 
   const [route, setRoute] = useState<Route>(() => parsePage(pageFromUrl()));
-  const { page: activePage, slug: selectedGameSlug, collectionSlug: activeCollectionSlug, tab: libraryTab } = route;
+  const {
+    page: activePage,
+    slug: selectedGameSlug,
+    collectionSlug: activeCollectionSlug,
+    studioSlug: activeStudioSlug,
+    tab: libraryTab,
+  } = route;
   const pendingScroll = useRef<number | null>(null);
   const closingPlayer = useRef(false);
   const [activePlayerGameId, setActivePlayerGameId] = useState<string | null>(null);
@@ -197,6 +225,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isMobileDevice, setIsMobileDevice] = useState<boolean>(() => detectDevice() === 'mobile');
   const [liveGameStats, setLiveGameStats] = useState<Record<string, LiveGameStat>>({});
+  const [liveReactions, setLiveReactions] = useState<Record<string, GameReactionCounts>>({});
+  const [streak, setStreak] = useState<StreakState>(() => readStreak());
+  const dailyChallenge = useMemo(() => getDailyChallenge(PLAYABLE_GAMES), []);
+  const dailyStartSecondsRef = useRef<number | null>(null);
 
   useEffect(() => {
     const onResize = () => setIsMobileDevice(detectDevice() === 'mobile');
@@ -204,16 +236,50 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Angka main 7 hari terakhir untuk halaman game
+  // Angka main 7 hari terakhir dan reaksi pemain untuk beranda & halaman game
+  const refreshReactions = useCallback(() => {
+    fetchAllReactions().then(setLiveReactions);
+  }, []);
+
   useEffect(() => {
     let active = true;
     fetchPublicStats().then((rows) => {
       if (active) setLiveGameStats(Object.fromEntries(rows.map((r) => [r.gameId, r])));
     });
+    fetchAllReactions().then((map) => {
+      if (active) setLiveReactions(map);
+    });
     return () => {
       active = false;
     };
   }, []);
+
+  // Pantau penyelesaian Tantangan Malam Ini (bermain >= 3 menit di sesi hari ini atau buka 1 pencapaian)
+  useEffect(() => {
+    if (!dailyChallenge) return;
+    if (activePlayerGameId === dailyChallenge.game.id) {
+      if (dailyStartSecondsRef.current === null) {
+        dailyStartSecondsRef.current = library[dailyChallenge.game.id]?.playtimeSeconds ?? 0;
+      }
+      const playedNow = (library[dailyChallenge.game.id]?.playtimeSeconds ?? 0) - dailyStartSecondsRef.current;
+      const unlockedToday = dailyChallenge.game.achievements.some((a) => {
+        const ts = unlockedAchievements[a.id];
+        return ts ? ts.slice(0, 10) === dailyChallenge.dayKey : false;
+      });
+      if (
+        streak.lastCompletedDay !== dailyChallenge.dayKey &&
+        (playedNow >= dailyChallenge.targetSeconds || unlockedToday)
+      ) {
+        const { state, newlyCompleted } = recordDailyCompletion(dailyChallenge.dayKey);
+        setStreak(state);
+        if (newlyCompleted) {
+          setToastMessage(`Misi malam selesai! Streak ${state.current} malam berturut-turut!`);
+        }
+      }
+    } else {
+      dailyStartSecondsRef.current = null;
+    }
+  }, [activePlayerGameId, library, unlockedAchievements, dailyChallenge, streak.lastCompletedDay]);
 
   const recentlyPlayed = useMemo(() => {
     return Object.values(library)
@@ -303,7 +369,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     // Rapikan alamat: /#game/<slug> menjadi /g/<slug>/, dan alamat yang tidak dikenal menjadi beranda.
     const parsedInitial = parsePage(pageFromUrl());
     const page =
-      parsedInitial.page === 'store' && !parsedInitial.collectionSlug ? '#store' : pageFromUrl();
+      parsedInitial.page === 'store' && !parsedInitial.collectionSlug && !parsedInitial.studioSlug
+        ? '#store'
+        : pageFromUrl();
     const [path, hash] = urlForPage(page).split('#');
     window.history.replaceState(null, '', path + window.location.search + (hash ? `#${hash}` : ''));
     trackEvent('pageview', { page });
@@ -362,19 +430,25 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (findCollectionBySlug(slug)) goTo(`#koleksi/${slug}`);
     else goTo('#store');
   };
+  const navigateStudio = (slug: string) => {
+    if (findStudioBySlug(PLAYABLE_GAMES, slug)) goTo(`#studio/${slug}`);
+    else goTo('#store');
+  };
   const navigateLibrary = () => goTo('#library');
   const navigateWishlist = () => goTo('#wishlist');
 
   const reloadPersistedProgress = useCallback(() => {
     const fresh = loadPersisted();
-    if (!fresh) return;
-    setWishlist(Array.isArray(fresh.wishlist) ? fresh.wishlist : []);
-    setLibrary(fresh.library ? { ...defaultLibrary, ...fresh.library } : defaultLibrary);
-    setUnlockedAchievements(
-      fresh.unlockedAchievements && typeof fresh.unlockedAchievements === 'object'
-        ? fresh.unlockedAchievements
-        : {}
-    );
+    if (fresh) {
+      setWishlist(Array.isArray(fresh.wishlist) ? fresh.wishlist : []);
+      setLibrary(fresh.library ? { ...defaultLibrary, ...fresh.library } : defaultLibrary);
+      setUnlockedAchievements(
+        fresh.unlockedAchievements && typeof fresh.unlockedAchievements === 'object'
+          ? fresh.unlockedAchievements
+          : {}
+      );
+    }
+    setStreak(readStreak());
   }, []);
 
   const openGameDetail = (slug: string) => {
@@ -467,11 +541,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         games: PLAYABLE_GAMES,
         isMobileDevice,
         liveGameStats,
+        liveReactions,
+        dailyChallenge,
+        streak,
         recentlyPlayed,
         activePage,
         libraryTab,
         selectedGameSlug,
         activeCollectionSlug,
+        activeStudioSlug,
         activePlayerGameId,
         wishlist,
         library,
@@ -482,10 +560,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         toastMessage,
         navigateStore,
         navigateCollection,
+        navigateStudio,
         navigateLibrary,
         navigateWishlist,
         openGameDetail,
         reloadPersistedProgress,
+        refreshReactions,
         launchWebGame,
         launchRandomWebGame,
         closeWebGame,

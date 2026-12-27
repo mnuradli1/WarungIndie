@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Download, RefreshCw } from 'lucide-react';
 import type { AnalyticsSummaryResponse } from '../lib/analytics';
 import { NeedLogin, getAnalytics, type AnalyticsRange } from '../lib/adminApi';
+import { fetchAllReactions, type GameReactionCounts } from '../lib/communityApi';
 import { GAMES } from '../data/games';
 import { thumb } from '../lib/thumb';
 
@@ -188,6 +189,7 @@ const RankList: React.FC<{ rows: Array<[string, number]> }> = ({ rows }) => {
 export const AnalyticsView: React.FC<{ onExpired: () => void }> = ({ onExpired }) => {
   const [range, setRange] = useState<AnalyticsRange>('7d');
   const [data, setData] = useState<AnalyticsSummaryResponse | null>(null);
+  const [reactions, setReactions] = useState<Record<string, GameReactionCounts>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const latest = useRef(0);
@@ -196,9 +198,10 @@ export const AnalyticsView: React.FC<{ onExpired: () => void }> = ({ onExpired }
     const id = ++latest.current;
     setLoading(true);
     try {
-      const res = await getAnalytics(range);
+      const [res, rx] = await Promise.all([getAnalytics(range), fetchAllReactions()]);
       if (id !== latest.current) return;
       setData(res);
+      setReactions(rx);
       setError('');
     } catch (err) {
       if (id !== latest.current) return;
@@ -328,12 +331,15 @@ export const AnalyticsView: React.FC<{ onExpired: () => void }> = ({ onExpired }
                       <th className="py-1.5 text-left font-medium">Game</th>
                       <th className="px-2 font-medium">Dilihat</th>
                       <th className="px-2 font-medium">Main</th>
+                      <th className="px-2 font-medium">Suka</th>
+                      <th className="px-2 font-medium">Seram</th>
                       <th className="pl-2 font-medium">Rata-rata</th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.topGames.map((r) => {
                       const g = game(r.gameId);
+                      const rx = reactions[r.gameId];
                       return (
                         <tr key={r.gameId} className="border-t border-white/8 text-teks">
                           <td className="py-2 text-left">
@@ -350,6 +356,8 @@ export const AnalyticsView: React.FC<{ onExpired: () => void }> = ({ onExpired }
                           </td>
                           <td className="px-2">{num(r.views)}</td>
                           <td className="px-2">{num(r.webPlays)}</td>
+                          <td className="px-2">{num(rx?.likes ?? 0)}</td>
+                          <td className="px-2">{num(rx?.scares ?? 0)}</td>
                           <td className="pl-2 whitespace-nowrap">
                             {r.webPlays && r.playtimeSeconds ? duration(r.playtimeSeconds / r.webPlays) : '-'}
                           </td>

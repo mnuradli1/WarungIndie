@@ -3,9 +3,10 @@ import path from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { PLAYABLE_GAMES } from './src/data/games.ts';
+import { PLAYABLE_GAMES, compareByNewest } from './src/data/games.ts';
 import { CURATED_COLLECTIONS, matchCatalogFilter, type CuratedCollection } from './src/lib/collections.ts';
-import { collectionPageTitle, gamePageTitle, urlForPage } from './src/lib/route.ts';
+import { collectionPageTitle, gamePageTitle, studioPageTitle, urlForPage } from './src/lib/route.ts';
+import { getStudios, studioSlug, type StudioProfile } from './src/lib/studios.ts';
 import type { Game } from './src/types/game.ts';
 
 const SITE = 'https://warungindie.com';
@@ -43,6 +44,8 @@ const list = (items: string[]) => `<ul>${items.map((i) => `<li>${i}</li>`).join(
 const gameLink = (g: Game) => `<a style="${LINK_STYLE}" href="${urlForPage(`#game/${g.slug}`)}">${esc(g.title)}</a>`;
 const colLink = (c: CuratedCollection) =>
   `<a style="${LINK_STYLE}" href="${urlForPage(`#koleksi/${c.slug}`)}">${esc(c.heading)}</a>`;
+const studioLink = (s: StudioProfile) =>
+  `<a style="${LINK_STYLE}" href="${urlForPage(`#studio/${s.slug}`)}">${esc(s.name)}</a>`;
 
 /** Isi halaman game untuk mesin pencari; diganti tampilan React begitu skrip jalan. */
 const gameBody = (g: Game) => `<div style="${BODY_STYLE}">
@@ -69,11 +72,20 @@ ${list(items.map((g) => `${gameLink(g)}: ${esc(g.shortDescription)}`))}
 ${list(CURATED_COLLECTIONS.filter((x) => x.slug !== c.slug).map(colLink))}
 </div>`;
 
-const homeBody = () => `<div style="${BODY_STYLE}">
+const studioBody = (s: StudioProfile, items: Game[]) => `<div style="${BODY_STYLE}">
+<p><a style="${LINK_STYLE}" href="/">WarungIndie</a></p>
+<h1 style="font-size:26px;color:#f3ead9">${esc(s.name)}</h1>
+<p>${esc(s.bio)}</p>
+${list(items.map((g) => `${gameLink(g)}: ${esc(g.shortDescription)}`))}
+</div>`;
+
+const homeBody = (studios: StudioProfile[]) => `<div style="${BODY_STYLE}">
 <h1 style="font-size:26px;color:#f3ead9">WarungIndie: game horor indie Indonesia</h1>
 <p>Mainkan langsung di browser, gratis dan tanpa install.</p>
 <h2 style="color:#f3ead9">Koleksi</h2>
 ${list(CURATED_COLLECTIONS.map(colLink))}
+<h2 style="color:#f3ead9">Studio</h2>
+${list(studios.map(studioLink))}
 <h2 style="color:#f3ead9">Semua game</h2>
 ${list(PLAYABLE_GAMES.map((g) => `${gameLink(g)}: ${esc(g.shortDescription)}`))}
 </div>`;
@@ -96,12 +108,12 @@ const gameData = (g: Game, url: string) =>
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'IDR', availability: 'https://schema.org/InStock' },
   }).replace(/</g, '\\u003c');
 
-const collectionData = (c: CuratedCollection, items: Game[], url: string) =>
+const collectionData = (name: string, description: string, items: Game[], url: string) =>
   JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
-    name: c.title,
-    description: c.description,
+    name,
+    description,
     url,
     inLanguage: 'id',
     mainEntity: {
@@ -116,7 +128,7 @@ const collectionData = (c: CuratedCollection, items: Game[], url: string) =>
     },
   }).replace(/</g, '\\u003c');
 
-/** Beranda, halaman /g/<slug>/, /koleksi/<slug>/, /admin/, 404, sitemap, dan robots. */
+/** Beranda, /g/<slug>/, /koleksi/<slug>/, /studio/<slug>/, /admin/, 404, sitemap, rss, dan robots. */
 async function makePages(outDir: string) {
   const html = await readFile(path.join(outDir, 'index.html'), 'utf8');
   const block = /<!-- pratinjau:[\s\S]*?<!-- \/pratinjau -->/;
@@ -130,8 +142,9 @@ async function makePages(outDir: string) {
     await writeFile(dest, text);
   };
   const fill = (body: string) => () => `<div id="root">${body}</div>`;
+  const studios = getStudios(PLAYABLE_GAMES);
 
-  await write('index.html', html.replace(root, fill(homeBody())));
+  await write('index.html', html.replace(root, fill(homeBody(studios))));
   await write(
     'admin/index.html',
     html
@@ -202,7 +215,7 @@ async function makePages(outDir: string) {
     <meta property="og:description" content="${desc}" />
     <meta property="og:image" content="${SITE}${cover}" />
     <meta name="twitter:card" content="summary_large_image" />
-    <script type="application/ld+json">${collectionData(c, items, url)}</script>`;
+    <script type="application/ld+json">${collectionData(c.title, c.description, items, url)}</script>`;
       return write(
         `koleksi/${c.slug}/index.html`,
         html
@@ -214,10 +227,39 @@ async function makePages(outDir: string) {
     })
   );
 
+  await Promise.all(
+    studios.map((s) => {
+      const items = PLAYABLE_GAMES.filter((g) => studioSlug(g.developer) === s.slug);
+      const title = esc(studioPageTitle(s.name));
+      const desc = esc(s.bio);
+      const url = SITE + urlForPage(`#studio/${s.slug}`);
+      const cover = items[0]?.coverImage ?? '/bagikan.jpg';
+      const meta = `<link rel="canonical" href="${url}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="WarungIndie" />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:url" content="${url}" />
+    <meta property="og:title" content="${title}" />
+    <meta property="og:description" content="${desc}" />
+    <meta property="og:image" content="${SITE}${cover}" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">${collectionData(s.name, s.bio, items, url)}</script>`;
+      return write(
+        `studio/${s.slug}/index.html`,
+        html
+          .replace(block, () => meta)
+          .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${title}</title>`)
+          .replace(/(<meta\s+name="description"\s+content=")[^"]*"/, (_, a) => `${a}${desc}"`)
+          .replace(root, fill(studioBody(s, items)))
+      );
+    })
+  );
+
   const today = new Date().toISOString().slice(0, 10);
   const urls = [
     `${SITE}/`,
     ...CURATED_COLLECTIONS.map((c) => SITE + urlForPage(`#koleksi/${c.slug}`)),
+    ...studios.map((s) => SITE + urlForPage(`#studio/${s.slug}`)),
     ...PLAYABLE_GAMES.map((g) => SITE + urlForPage(`#game/${g.slug}`)),
   ];
   await write(
@@ -228,6 +270,38 @@ ${urls.map((u) => `  <url><loc>${u}</loc><lastmod>${today}</lastmod></url>`).joi
 </urlset>
 `
   );
+
+  const newestGames = [...PLAYABLE_GAMES].sort(compareByNewest);
+  const pubNow = new Date().toUTCString();
+  await write(
+    'rss.xml',
+    `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>WarungIndie — Rilis Game Horor Indie Indonesia</title>
+    <link>${SITE}/</link>
+    <description>Katalog game horor indie Indonesia yang bisa dimainkan gratis langsung di browser tanpa install.</description>
+    <language>id</language>
+    <lastBuildDate>${pubNow}</lastBuildDate>
+    <atom:link href="${SITE}/rss.xml" rel="self" type="application/rss+xml" />
+${newestGames
+  .map((g) => {
+    const link = SITE + urlForPage(`#game/${g.slug}`);
+    return `    <item>
+      <title>${esc(g.title)}</title>
+      <link>${link}</link>
+      <guid isPermaLink="true">${link}</guid>
+      <description>${esc(g.shortDescription)}</description>
+      <category>${esc(g.genres.join(', '))}</category>
+      <enclosure url="${SITE}${g.coverImage}" type="image/jpeg" length="0" />
+    </item>`;
+  })
+  .join('\n')}
+  </channel>
+</rss>
+`
+  );
+
   await write('robots.txt', `User-agent: *\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`);
 }
 

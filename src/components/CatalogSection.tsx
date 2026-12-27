@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { ArrowDownWideNarrow, ChevronLeft, Dices } from 'lucide-react';
+import { ArrowDownWideNarrow, ChevronLeft, Coffee, Dices } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { compareByNewest } from '../data/games';
 import {
@@ -9,6 +9,7 @@ import {
   type CatalogSort,
   type CuratedCollection,
 } from '../lib/collections';
+import { studioSlug, type StudioProfile } from '../lib/studios';
 import { GameCard } from './GameCard';
 import { maxMinutes, suitsDevice } from '../types/game';
 
@@ -22,7 +23,8 @@ interface CatalogSectionProps {
   sortBy: CatalogSort;
   onSortChange: (s: CatalogSort) => void;
   collection?: CuratedCollection;
-  onClearCollection?: () => void;
+  studio?: StudioProfile;
+  onClearSpecial?: () => void;
 }
 
 export const CatalogSection: React.FC<CatalogSectionProps> = ({
@@ -33,14 +35,20 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
   sortBy,
   onSortChange,
   collection,
-  onClearCollection,
+  studio,
+  onClearSpecial,
 }) => {
   const { games, isMobileDevice, liveGameStats, launchRandomWebGame } = useStore();
   const query = searchQuery.trim().toLowerCase();
 
+  const baseGames = useMemo(() => {
+    if (!studio) return games;
+    return games.filter((g) => studioSlug(g.developer) === studio.slug);
+  }, [games, studio]);
+
   const filtered = useMemo(() => {
     const device = isMobileDevice ? 'mobile' : 'desktop';
-    return games
+    return baseGames
       .filter((g) => matchCatalogFilter(filter, g))
       .filter((g) =>
         [g.title, g.subtitle, g.shortDescription, g.developer, g.publisher, ...g.genres, ...g.tags]
@@ -64,7 +72,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
         }
         return a.title.localeCompare(b.title, 'id');
       });
-  }, [games, filter, query, isMobileDevice, sortBy, liveGameStats]);
+  }, [baseGames, filter, query, isMobileDevice, sortBy, liveGameStats]);
 
   return (
     <section aria-label="Daftar game">
@@ -72,7 +80,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
         <div className="mb-6 rounded-2xl bg-panel p-5 md:p-6">
           <button
             type="button"
-            onClick={onClearCollection}
+            onClick={onClearSpecial}
             className="-ml-1 inline-flex h-10 items-center gap-1 text-[14px] font-semibold text-lampu hover:text-krem"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -87,9 +95,50 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
         </div>
       )}
 
+      {studio && (
+        <div className="mb-6 rounded-2xl bg-panel p-5 md:p-6">
+          <button
+            type="button"
+            onClick={onClearSpecial}
+            className="-ml-1 inline-flex h-10 items-center gap-1 text-[14px] font-semibold text-lampu hover:text-krem"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            Semua game
+          </button>
+          <div className="mt-1 flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-[13px] font-bold tracking-wide text-lampu uppercase">Profil Studio</p>
+              <h1 className="mt-0.5 font-papan text-[30px] leading-tight text-krem md:text-[42px]">
+                {studio.name}
+              </h1>
+              <p className="mt-2 max-w-[66ch] text-[15px] leading-relaxed text-teks md:text-[16px]">
+                {studio.bio}
+              </p>
+            </div>
+            {studio.supportUrl && (
+              <a
+                href={studio.supportUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-main inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-5 text-[14px] font-bold"
+              >
+                <Coffee className="h-4 w-4" />
+                {studio.supportLabel || 'Dukung studio'}
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h2 className="font-papan text-[26px] leading-tight text-krem md:text-[32px]">
-          {query ? 'Hasil pencarian' : collection ? `${filtered.length} game di koleksi ini` : 'Mau main apa?'}
+          {query
+            ? 'Hasil pencarian'
+            : collection
+              ? `${filtered.length} game di koleksi ini`
+              : studio
+                ? `${filtered.length} karya ${studio.name}`
+                : 'Mau main apa?'}
         </h2>
         <div className="flex items-center gap-2 sm:gap-3">
           <label className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-panel px-3 text-[14px] font-semibold text-teks sm:h-11 sm:px-3.5">
@@ -140,7 +189,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
               filter === f.id ? 'bg-krem text-malam' : 'bg-panel text-teks hover:bg-panel2 hover:text-krem'
             }`}
           >
-            {f.label} ({games.filter(f.match).length})
+            {f.label} ({baseGames.filter(f.match).length})
           </button>
         ))}
       </div>

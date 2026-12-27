@@ -173,6 +173,17 @@ const SubmissionsPanel: React.FC<{ onExpired: () => void }> = ({ onExpired }) =>
                   Buka tautan
                 </a>
               )}
+              {s.supportUrl && /^https?:\/\//i.test(s.supportUrl) && (
+                <a
+                  href={s.supportUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-[#8ce878] hover:underline"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  Link dukungan
+                </a>
+              )}
             </div>
           </li>
         ))}

@@ -1,6 +1,7 @@
 const PREFIX = 'WI1:';
 const STORE_KEY = 'warungindie_store_v7';
 const REACTIONS_KEY = 'warungindie_reactions_v1';
+const STREAK_KEY = 'warungindie_streak_v1';
 
 /** Prefix kunci localStorage milik game-game di WarungIndie yang aman ikut dipindahkan. */
 const GAME_SAVE_PREFIXES = [
@@ -45,6 +46,7 @@ interface SaveBundle {
   exportedAt: string;
   store: string | null;
   reactions: string | null;
+  streak?: string | null;
   games: Record<string, string>;
 }
 
@@ -79,6 +81,7 @@ export function exportProgressCode(): { code: string; gameSaveCount: number } {
     exportedAt: new Date().toISOString(),
     store: localStorage.getItem(STORE_KEY),
     reactions: localStorage.getItem(REACTIONS_KEY),
+    streak: localStorage.getItem(STREAK_KEY),
     games,
   };
   return {
@@ -104,6 +107,10 @@ export function importProgressCode(raw: string): { ok: true; gameSaveCount: numb
     if (typeof decoded.reactions === 'string') {
       JSON.parse(decoded.reactions);
       localStorage.setItem(REACTIONS_KEY, decoded.reactions);
+    }
+    if (typeof decoded.streak === 'string') {
+      JSON.parse(decoded.streak);
+      localStorage.setItem(STREAK_KEY, decoded.streak);
     }
     let count = 0;
     for (const [key, val] of Object.entries(decoded.games)) {

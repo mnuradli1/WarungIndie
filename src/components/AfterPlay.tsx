@@ -1,22 +1,27 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Ghost, MessageCircle, ThumbsUp, X } from 'lucide-react';
+import { Ghost, Image as ImageIcon, MessageCircle, ThumbsUp, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { readUserReactions, toggleGameReaction, writeUserReaction } from '../lib/communityApi';
+import { activeStreakCount } from '../lib/dailyChallenge';
+import { shareKartuNyali } from '../lib/shareCard';
 import { suggestGames } from '../lib/suggest';
 import { thumb } from '../lib/thumb';
 import type { Game } from '../types/game';
 
-/** Muncul setelah game ditutup (minimal 30 detik main): ajak bereaksi, berkomentar, atau lanjut ke game lain. */
+/** Muncul setelah game ditutup (minimal 30 detik main): ajak bereaksi, berbagi Kartu Nyali, berkomentar, atau lanjut ke game lain. */
 export const AfterPlay: React.FC = () => {
   const {
     games,
     library,
+    streak,
     activePlayerGameId,
     selectedGameSlug,
     activePage,
     isMobileDevice,
+    getGameAchievementProgress,
     launchWebGame,
     openGameDetail,
+    refreshReactions,
     showToast,
   } = useStore();
   const session = useRef<{ id: string; start: number } | null>(null);
@@ -48,7 +53,26 @@ export const AfterPlay: React.FC = () => {
     setMine((prev) => ({ ...prev, [kind]: !undo }));
     writeUserReaction(game.id, kind, !undo);
     await toggleGameReaction(game.id, kind, undo);
+    refreshReactions();
     if (!undo) showToast(kind === 'scare' ? 'Ditandai seram!' : 'Terima kasih rekomendasinya!');
+  };
+
+  const shareCard = async () => {
+    const ach = getGameAchievementProgress(game.id);
+    const mode = await shareKartuNyali({
+      game,
+      playtimeMinutes: Math.max(1, Math.round(time(game.id) / 60)),
+      unlockedCount: ach.unlocked,
+      totalAchievements: ach.total,
+      streakDays: activeStreakCount(streak),
+    });
+    showToast(
+      mode === 'shared'
+        ? 'Kartu Nyali dibagikan!'
+        : mode === 'downloaded'
+          ? 'Kartu Nyali diunduh (PNG)'
+          : 'Gagal membuat Kartu Nyali'
+    );
   };
 
   const comment = () => {
@@ -100,13 +124,23 @@ export const AfterPlay: React.FC = () => {
           Seram!
         </button>
       </div>
-      <button
-        onClick={comment}
-        className="btn-main mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-full text-[15px] font-bold"
-      >
-        <MessageCircle className="h-[18px] w-[18px]" />
-        Tulis komentar
-      </button>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <button
+          onClick={comment}
+          className="btn-main flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-bold"
+        >
+          <MessageCircle className="h-4 w-4 shrink-0" />
+          Komentar
+        </button>
+        <button
+          type="button"
+          onClick={shareCard}
+          className="btn-2 flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-semibold"
+        >
+          <ImageIcon className="h-4 w-4 shrink-0 text-lampu" />
+          Kartu Nyali
+        </button>
+      </div>
       <p className="mt-4 mb-2 text-[14px] text-teks">Atau lanjut main yang ini:</p>
       <div className="grid grid-cols-2 gap-2.5">
         {next.map((g) => (

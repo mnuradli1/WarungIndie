@@ -96,6 +96,8 @@ export interface Game {
   playUrl?: string;
   externalPlayUrl?: string;
   externalSiteLabel?: string;
+  supportUrl?: string;
+  supportLabel?: string;
   canBuyOnSite?: boolean;
   preferredViewport?: 'mobile' | 'desktop';
   deviceOptimization: 'mobile' | 'desktop';

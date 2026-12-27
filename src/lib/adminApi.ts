@@ -21,6 +21,7 @@ export interface PartnerSubmission {
   distributionMode: string;
   deviceOptimization: string;
   externalUrl: string;
+  supportUrl?: string;
   pitch: string;
   status: 'pending' | 'reviewed' | 'approved';
   createdAt: number;

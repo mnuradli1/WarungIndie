@@ -1,6 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { thumb } from '../lib/thumb';
+import { suitsDevice } from '../types/game';
 import { AmbienceButton } from './AmbienceButton';
 import { Logo } from './Logo';
 
@@ -10,8 +12,28 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) => {
-  const { activePage, navigateStore, navigateLibrary, games } = useStore();
+  const { activePage, navigateStore, navigateLibrary, openGameDetail, games } = useStore();
   const inputRef = useRef<HTMLInputElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [focused, setFocused] = useState(false);
+  const [activeIdx, setActiveIdx] = useState(-1);
+
+  const query = searchQuery.trim().toLowerCase();
+
+  const quickHits = useMemo(() => {
+    if (!query) return [];
+    return games
+      .filter((g) =>
+        [g.title, g.subtitle, g.developer, ...g.genres, ...g.tags].join(' ').toLowerCase().includes(query)
+      )
+      .slice(0, 5);
+  }, [games, query]);
+
+  const showDropdown = focused && query.length > 0;
+
+  useEffect(() => {
+    setActiveIdx(-1);
+  }, [query]);
 
   // Tekan '/' di mana saja untuk langsung mencari
   useEffect(() => {
@@ -22,13 +44,28 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
       e.preventDefault();
       inputRef.current?.focus();
     };
+    const onOutside = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setFocused(false);
+      }
+    };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onOutside);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onOutside);
+    };
   }, []);
 
   const goHome = () => {
     onSearchChange('');
+    setFocused(false);
     navigateStore();
+  };
+
+  const pickGame = (slug: string) => {
+    setFocused(false);
+    openGameDetail(slug);
   };
 
   const navClass = (active: boolean) =>
@@ -60,38 +97,114 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
             <AmbienceButton />
           </div>
 
-          <div className="flex w-full items-center rounded-full bg-panel px-3.5 focus-within:ring-2 focus-within:ring-lampu md:ml-auto md:w-48 md:shrink lg:w-72">
-            <Search className="h-4 w-4 shrink-0 text-redup" />
-            <input
-              ref={inputRef}
-              type="text"
-              inputMode="search"
-              enterKeyHint="search"
-              aria-label="Cari game"
-              value={searchQuery}
-              onChange={(e) => {
-                onSearchChange(e.target.value);
-                if (activePage !== 'store') navigateStore();
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') inputRef.current?.blur();
-                if (e.key === 'Escape') onSearchChange('');
-              }}
-              placeholder={`Cari dari ${games.length} game`}
-              className="h-11 w-full min-w-0 bg-transparent px-2.5 text-[16px] text-krem placeholder-redup outline-none"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                aria-label="Hapus pencarian"
-                onClick={() => {
-                  onSearchChange('');
-                  inputRef.current?.focus();
+          <div ref={wrapRef} className="relative w-full md:ml-auto md:w-52 md:shrink lg:w-72">
+            <div className="flex w-full items-center rounded-full bg-panel px-3.5 focus-within:ring-2 focus-within:ring-lampu">
+              <Search className="h-4 w-4 shrink-0 text-redup" />
+              <input
+                ref={inputRef}
+                type="text"
+                inputMode="search"
+                enterKeyHint="search"
+                aria-label="Cari game"
+                aria-expanded={showDropdown}
+                aria-controls="hasil-cari-cepat"
+                value={searchQuery}
+                onFocus={() => setFocused(true)}
+                onChange={(e) => {
+                  onSearchChange(e.target.value);
+                  setFocused(true);
                 }}
-                className="-mr-2 flex h-9 w-9 shrink-0 items-center justify-center text-teks hover:text-krem"
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowDown' && quickHits.length > 0) {
+                    e.preventDefault();
+                    setActiveIdx((i) => (i + 1) % quickHits.length);
+                  } else if (e.key === 'ArrowUp' && quickHits.length > 0) {
+                    e.preventDefault();
+                    setActiveIdx((i) => (i <= 0 ? quickHits.length - 1 : i - 1));
+                  } else if (e.key === 'Enter') {
+                    if (activeIdx >= 0 && quickHits[activeIdx]) {
+                      e.preventDefault();
+                      pickGame(quickHits[activeIdx].slug);
+                    } else {
+                      setFocused(false);
+                      if (activePage !== 'store') navigateStore();
+                      inputRef.current?.blur();
+                    }
+                  } else if (e.key === 'Escape') {
+                    setFocused(false);
+                    onSearchChange('');
+                  }
+                }}
+                placeholder={`Cari dari ${games.length} game`}
+                className="h-11 w-full min-w-0 bg-transparent px-2.5 text-[16px] text-krem placeholder-redup outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  aria-label="Hapus pencarian"
+                  onClick={() => {
+                    onSearchChange('');
+                    inputRef.current?.focus();
+                  }}
+                  className="-mr-2 flex h-9 w-9 shrink-0 items-center justify-center text-teks hover:text-krem"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+
+            {showDropdown && (
+              <div
+                id="hasil-cari-cepat"
+                role="listbox"
+                className="absolute right-0 left-0 z-40 mt-2 overflow-hidden rounded-2xl border border-garis/70 bg-malam shadow-2xl"
               >
-                <X className="h-4 w-4" />
-              </button>
+                {quickHits.length === 0 ? (
+                  <p className="px-4 py-3 text-[14px] text-redup">Tidak ada game yang cocok.</p>
+                ) : (
+                  <ul className="divide-y divide-panel2">
+                    {quickHits.map((g, i) => {
+                      const mobile = suitsDevice(g, 'mobile');
+                      const desktop = suitsDevice(g, 'desktop');
+                      return (
+                        <li key={g.id} role="option" aria-selected={i === activeIdx}>
+                          <button
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => pickGame(g.slug)}
+                            className={`flex w-full items-center gap-3 px-3 py-2.5 text-left transition ${
+                              i === activeIdx ? 'bg-panel2' : 'hover:bg-panel'
+                            }`}
+                          >
+                            <img src={thumb(g.coverImage)} alt="" className="h-10 w-16 shrink-0 rounded-md object-cover" />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-[14px] font-bold text-krem">{g.title}</span>
+                              <span className="block truncate text-[12px] text-redup">
+                                {mobile && desktop ? 'PC dan HP' : mobile ? 'HP' : 'PC'} · {g.estimatedDuration}
+                              </span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                    {activePage !== 'store' && (
+                      <li>
+                        <button
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            setFocused(false);
+                            navigateStore();
+                          }}
+                          className="block w-full px-4 py-2.5 text-center text-[13px] font-semibold text-lampu hover:bg-panel"
+                        >
+                          Lihat semua hasil untuk “{searchQuery.trim()}”
+                        </button>
+                      </li>
+                    )}
+                  </ul>
+                )}
+              </div>
             )}
           </div>
         </div>

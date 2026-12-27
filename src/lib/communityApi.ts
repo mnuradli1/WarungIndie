@@ -93,7 +93,7 @@ export async function voteGameReview(
   return null;
 }
 
-/** Mengembalikan nomor kiriman, atau null bila gagal terkirim. */
+/** Mengembalikan nomor kiriman atau pesan galat. */
 export async function submitPartnerGame(payload: {
   title: string;
   studio: string;
@@ -101,20 +101,24 @@ export async function submitPartnerGame(payload: {
   distributionMode: 'external' | 'web' | 'desktop';
   deviceOptimization: 'desktop' | 'mobile';
   externalUrl: string;
+  supportUrl?: string;
   enableOnSiteBuy: boolean;
   pitch: string;
-}): Promise<number | null> {
+  website?: string;
+}): Promise<{ id: number } | { error: string }> {
   try {
     const res = await fetch('/api/submissions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    const data = (await res.json()) as { ok: boolean; submission?: { id: number } };
-    return data.ok && data.submission ? data.submission.id : null;
+    const data = (await res.json()) as { ok: boolean; submission?: { id: number }; error?: string };
+    if (data.ok && data.submission) return { id: data.submission.id };
+    if (data.error) return { error: data.error };
   } catch {
-    return null;
+    // fallback di bawah
   }
+  return { error: 'Belum terkirim. Cek koneksi, lalu coba lagi.' };
 }
 
 /**
@@ -199,6 +203,17 @@ export async function fetchGameReactions(gameId: string): Promise<GameReactionCo
     // ignore offline
   }
   return { likes: 0, scares: 0 };
+}
+
+export async function fetchAllReactions(): Promise<Record<string, GameReactionCounts>> {
+  try {
+    const res = await fetch('/api/reactions', { cache: 'no-store' });
+    const data = (await res.json()) as { ok?: boolean; reactions?: Record<string, GameReactionCounts> };
+    if (data.ok && data.reactions) return data.reactions;
+  } catch {
+    // ignore offline
+  }
+  return {};
 }
 
 export async function toggleGameReaction(
