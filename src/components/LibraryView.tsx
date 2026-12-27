@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
-import { ArrowLeftRight, ChevronDown, Copy, Play, Upload, X } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ArrowLeftRight, Award, ChevronDown, Copy, Flame, Image as ImageIcon, Play, Upload, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { activeStreakCount } from '../lib/dailyChallenge';
+import { computePlayerRank, computeSeriesProgress } from '../lib/playerRank';
 import { exportProgressCode, importProgressCode } from '../lib/saveTransfer';
+import { shareProfileCard } from '../lib/shareCard';
 import { formatPlaytime } from '../lib/suggest';
 import { thumb } from '../lib/thumb';
 import { GameCard } from './GameCard';
@@ -15,6 +18,7 @@ export const LibraryView: React.FC = () => {
     games,
     library,
     wishlist,
+    streak,
     launchWebGame,
     toggleWishlist,
     libraryTab: tab,
@@ -24,35 +28,13 @@ export const LibraryView: React.FC = () => {
     getGameAchievementProgress,
     reloadPersistedProgress,
     showToast,
+    lang,
+    t,
   } = useStore();
 
   const [importText, setImportText] = useState('');
   const [transferMsg, setTransferMsg] = useState('');
-
-  const handleExport = async () => {
-    const { code, gameSaveCount } = exportProgressCode();
-    try {
-      await navigator.clipboard.writeText(code);
-      showToast(`Kode progres disalin (${gameSaveCount} simpanan game)`);
-      setTransferMsg(`Kode progres berhasil disalin ke clipboard (${gameSaveCount} simpanan game). Tempel di perangkat lain.`);
-    } catch {
-      setImportText(code);
-      setTransferMsg('Salin kode yang muncul di kotak di bawah, lalu tempel di perangkat lain.');
-    }
-  };
-
-  const handleImport = () => {
-    if (!importText.trim()) return;
-    const res = importProgressCode(importText);
-    if (!res.ok) {
-      setTransferMsg(res.error);
-      return;
-    }
-    reloadPersistedProgress();
-    setImportText('');
-    setTransferMsg(`Progres berhasil dimuat (${res.gameSaveCount} simpanan game ikut dipulihkan).`);
-    showToast('Progres berhasil dipulihkan!');
-  };
+  const [profileCardBusy, setProfileCardBusy] = useState(false);
 
   const time = (id: string) => library[id]?.playtimeSeconds ?? 0;
   const played = games
@@ -65,6 +47,83 @@ export const LibraryView: React.FC = () => {
   const unlocked = progress.reduce((sum, p) => sum + p.unlocked, 0);
   const total = progress.reduce((sum, p) => sum + p.total, 0);
 
+  const currentStreak = activeStreakCount(streak);
+  const rank = useMemo(
+    () =>
+      computePlayerRank({
+        playedCount: played.length,
+        unlockedAchievements: unlocked,
+        totalMinutes: Math.floor(totalSeconds / 60),
+        bestStreak: streak.best,
+      }),
+    [played.length, unlocked, totalSeconds, streak.best]
+  );
+
+  const seriesProgress = useMemo(
+    () => computeSeriesProgress(games, new Set(played.map((g) => g.id))),
+    [games, played]
+  );
+
+  const rankTitle = lang === 'en' ? rank.titleEn : rank.titleId;
+  const nextRankTitle = lang === 'en' ? rank.nextTitleEn : rank.nextTitleId;
+
+  const handleShareProfile = async () => {
+    if (profileCardBusy) return;
+    setProfileCardBusy(true);
+    const mode = await shareProfileCard({
+      rankTitle,
+      playedCount: played.length,
+      totalGames: games.length,
+      unlockedCount: unlocked,
+      totalAchievements: total,
+      playtimeLabel: totalSeconds > 0 ? formatPlaytime(totalSeconds) : '0 mnt',
+      bestStreak: Math.max(currentStreak, streak.best),
+    });
+    setProfileCardBusy(false);
+    showToast(
+      mode === 'shared'
+        ? t('Kartu Profil dibagikan!', 'Profile card shared!')
+        : mode === 'downloaded'
+          ? t('Kartu Profil diunduh (PNG)!', 'Profile card downloaded (PNG)!')
+          : t('Gagal membuat Kartu Profil.', 'Failed to create profile card.')
+    );
+  };
+
+  const handleExport = async () => {
+    const { code, gameSaveCount } = exportProgressCode();
+    try {
+      await navigator.clipboard.writeText(code);
+      showToast(t(`Kode progres disalin (${gameSaveCount} simpanan game)`, `Progress code copied (${gameSaveCount} game saves)`));
+      setTransferMsg(
+        t(
+          `Kode progres berhasil disalin ke clipboard (${gameSaveCount} simpanan game). Tempel di perangkat lain.`,
+          `Progress code copied to clipboard (${gameSaveCount} game saves). Paste it on another device.`
+        )
+      );
+    } catch {
+      setImportText(code);
+      setTransferMsg(t('Salin kode yang muncul di kotak di bawah, lalu tempel di perangkat lain.', 'Copy the code below and paste it on another device.'));
+    }
+  };
+
+  const handleImport = () => {
+    if (!importText.trim()) return;
+    const res = importProgressCode(importText);
+    if (!res.ok) {
+      setTransferMsg(res.error);
+      return;
+    }
+    reloadPersistedProgress();
+    setImportText('');
+    setTransferMsg(
+      t(
+        `Progres berhasil dimuat (${res.gameSaveCount} simpanan game ikut dipulihkan).`,
+        `Progress restored (${res.gameSaveCount} game saves recovered).`
+      )
+    );
+    showToast(t('Progres berhasil dipulihkan!', 'Progress restored!'));
+  };
+
   const tabClass = (active: boolean) =>
     `h-11 rounded-full px-5 text-[15px] font-semibold transition ${
       active ? 'bg-krem text-malam' : 'bg-panel text-teks hover:bg-panel2 hover:text-krem'
@@ -73,10 +132,12 @@ export const LibraryView: React.FC = () => {
   return (
     <div className="space-y-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-papan text-[36px] leading-none text-krem md:text-[46px]">Pustakamu</h1>
+        <h1 className="font-papan text-[36px] leading-none text-krem md:text-[46px]">
+          {t('Pustakamu', 'Your Library')}
+        </h1>
         <div className="flex gap-2">
           <button onClick={navigateLibrary} aria-pressed={tab === 'pustaka'} className={tabClass(tab === 'pustaka')}>
-            Pustaka
+            {t('Pustaka', 'Library')}
           </button>
           <button onClick={navigateWishlist} aria-pressed={tab === 'wishlist'} className={tabClass(tab === 'wishlist')}>
             Wishlist ({saved.length})
@@ -87,10 +148,14 @@ export const LibraryView: React.FC = () => {
       {tab === 'wishlist' ? (
         saved.length === 0 ? (
           <div className="rounded-2xl bg-panel p-8 text-center">
-            <p className="text-[18px] font-bold text-krem">Wishlist kamu masih kosong</p>
-            <p className="mt-1 text-[15px] text-teks">Buka halaman game, lalu tekan Wishlist untuk menyimpannya.</p>
+            <p className="text-[18px] font-bold text-krem">
+              {t('Wishlist kamu masih kosong', 'Your wishlist is empty')}
+            </p>
+            <p className="mt-1 text-[15px] text-teks">
+              {t('Buka halaman game, lalu tekan Wishlist untuk menyimpannya.', 'Open any game page and tap Wishlist to save it for later.')}
+            </p>
             <button onClick={navigateStore} className="btn-main mt-5 h-11 rounded-full px-6 text-[15px] font-bold">
-              Lihat semua game
+              {t('Lihat semua game', 'Browse all games')}
             </button>
           </div>
         ) : (
@@ -101,7 +166,7 @@ export const LibraryView: React.FC = () => {
                 <button
                   onClick={() => toggleWishlist(g.id)}
                   aria-label={`Hapus ${g.title} dari wishlist`}
-                  title="Hapus dari wishlist"
+                  title={t('Hapus dari wishlist', 'Remove from wishlist')}
                   className="absolute top-2 right-2 flex h-10 w-10 items-center justify-center rounded-full bg-kayu/85 text-krem hover:bg-cabe"
                 >
                   <X className="h-4 w-4" />
@@ -112,21 +177,89 @@ export const LibraryView: React.FC = () => {
         )
       ) : (
         <>
+          {/* Profil Gelar Penjaga Malam & Progres Seri */}
+          <section aria-label={t('Profil Penjaga Malam', 'Player rank')} className="rounded-2xl bg-panel p-5 md:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <div className="flex flex-wrap items-center gap-2 text-[12px] font-bold tracking-wide uppercase">
+                  <span className="inline-flex items-center gap-1 text-lampu">
+                    <Award className="h-4 w-4" />
+                    {t('Gelar Penjaga Malam', 'Night Watch Rank')}
+                  </span>
+                  {currentStreak > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-cabe px-2 py-0.5 text-[11px] text-white">
+                      <Flame className="h-3 w-3 fill-current" />
+                      Streak {currentStreak} {t('malam', 'nights')}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 font-papan text-[30px] leading-tight text-krem md:text-[38px]">{rankTitle}</p>
+                {nextRankTitle ? (
+                  <p className="mt-1 text-[13px] text-redup">
+                    {t(`Menuju gelar "${nextRankTitle}"`, `Next rank: "${nextRankTitle}"`)} · {rank.progressPercent}%
+                  </p>
+                ) : (
+                  <p className="mt-1 text-[13px] text-lampu">
+                    {t('Gelar tertinggi tercapai!', 'Maximum rank achieved!')}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={handleShareProfile}
+                disabled={profileCardBusy}
+                className="btn-2 inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-[14px] font-semibold disabled:opacity-50"
+              >
+                <ImageIcon className="h-4 w-4 text-lampu" />
+                {profileCardBusy ? '…' : t('Kartu Profil (PNG)', 'Profile Card (PNG)')}
+              </button>
+            </div>
+
+            <div className="mt-3 h-2 rounded-full bg-garis">
+              <div
+                className="h-full rounded-full bg-lampu transition-all duration-500"
+                style={{ width: `${Math.max(4, rank.progressPercent)}%` }}
+              />
+            </div>
+
+            <dl className="mt-5 grid grid-cols-3 gap-3 rounded-xl bg-kayu/60 p-3.5 md:p-4">
+              {[
+                [t('Waktu main', 'Playtime'), totalSeconds > 0 ? formatPlaytime(totalSeconds) : '0 mnt'],
+                [t('Game dicoba', 'Games played'), `${played.length}/${games.length}`],
+                [t('Pencapaian', 'Achievements'), `${unlocked}/${total}`],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-[12px] text-redup sm:text-[13px]">{label}</dt>
+                  <dd className="mt-0.5 text-[16px] leading-tight font-bold text-krem sm:text-[20px] md:text-[24px]">
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+
+            <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
+              {seriesProgress.map((sp) => (
+                <div key={sp.id} className="rounded-xl bg-kayu/45 p-3">
+                  <div className="flex items-center justify-between gap-2 text-[13px]">
+                    <span className="truncate font-semibold text-krem">{sp.name}</span>
+                    <span className="shrink-0 text-redup tabular-nums">
+                      {sp.played}/{sp.total}
+                    </span>
+                  </div>
+                  <div className="mt-2 h-1.5 rounded-full bg-garis">
+                    <div
+                      className="h-full rounded-full bg-lampu"
+                      style={{ width: `${(sp.played / Math.max(1, sp.total)) * 100}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
           {played.length > 0 && (
             <section>
-              <dl className="mb-8 grid grid-cols-3 gap-3 rounded-2xl bg-panel p-4 md:p-6">
-                {[
-                  ['Waktu main', formatPlaytime(totalSeconds)],
-                  ['Game dicoba', `${played.length} dari ${games.length}`],
-                  ['Pencapaian', `${unlocked} dari ${total}`],
-                ].map(([label, value]) => (
-                  <div key={label}>
-                    <dt className="text-[12px] text-redup sm:text-[13px] md:text-[15px]">{label}</dt>
-                    <dd className="mt-1 text-[15px] leading-tight font-bold text-krem sm:text-[18px] md:text-[28px]">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-              <h2 className={H2}>Sudah kamu mainkan</h2>
+              <h2 className={H2}>{t('Sudah kamu mainkan', 'Recently played')}</h2>
               <ul className="mt-4 grid gap-3 lg:grid-cols-2">
                 {played.map((g) => {
                   const ach = getGameAchievementProgress(g.id);
@@ -140,7 +273,7 @@ export const LibraryView: React.FC = () => {
                           </span>
                           <span className="block text-[14px] text-redup">{formatPlaytime(time(g.id))}</span>
                           <span className="block text-[14px] text-redup">
-                            {ach.unlocked} dari {ach.total} pencapaian
+                            {ach.unlocked} / {ach.total} {t('pencapaian', 'achievements')}
                           </span>
                         </span>
                       </GameLink>
@@ -157,13 +290,16 @@ export const LibraryView: React.FC = () => {
               </ul>
             </section>
           )}
+
           {fresh.length > 0 && (
             <section>
-              <h2 className={H2}>{played.length ? 'Belum kamu coba' : 'Belum ada yang dimainkan'}</h2>
+              <h2 className={H2}>
+                {played.length ? t('Belum kamu coba', 'Not yet played') : t('Belum ada yang dimainkan', 'No games played yet')}
+              </h2>
               <p className="mt-1 mb-5 text-[15px] text-teks">
                 {played.length
-                  ? `Masih ada ${fresh.length} game yang menunggu.`
-                  : 'Pilih satu untuk mulai. Waktu main dan pencapaianmu akan tercatat di sini.'}
+                  ? t(`Masih ada ${fresh.length} game yang menunggu.`, `${fresh.length} games are still waiting for you.`)
+                  : t('Pilih satu untuk mulai. Waktu main dan pencapaianmu akan tercatat di sini.', 'Pick one to start. Playtime and achievements are tracked here automatically.')}
               </p>
               <div className={GRID}>
                 {fresh.map((g) => (
@@ -172,16 +308,20 @@ export const LibraryView: React.FC = () => {
               </div>
             </section>
           )}
+
           <details className="group rounded-2xl bg-panel p-5">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[17px] font-bold text-krem [&::-webkit-details-marker]:hidden">
               <span className="inline-flex items-center gap-2">
                 <ArrowLeftRight className="h-5 w-5 text-lampu" />
-                Pindahkan progres (HP ↔ PC)
+                {t('Pindahkan progres (HP ↔ PC)', 'Transfer progress (Mobile ↔ PC)')}
               </span>
               <ChevronDown className="h-5 w-5 text-redup transition group-open:rotate-180" />
             </summary>
             <p className="mt-3 text-[14px] leading-relaxed text-teks">
-              Tanpa akun atau login: salin kode progres dari perangkat ini, lalu tempel di perangkat lain untuk memindahkan waktu main, wishlist, pencapaian, dan simpanan game.
+              {t(
+                'Tanpa akun atau login: salin kode progres dari perangkat ini, lalu tempel di perangkat lain untuk memindahkan waktu main, wishlist, pencapaian, streak, dan simpanan game.',
+                'No login needed: copy your progress code from this device and paste it on another device to carry over playtime, wishlist, achievements, streak, and game saves.'
+              )}
             </p>
             <div className="mt-4 flex flex-wrap gap-2.5">
               <button
@@ -190,7 +330,7 @@ export const LibraryView: React.FC = () => {
                 className="btn-2 inline-flex h-11 items-center gap-2 rounded-full px-4 text-[14px] font-semibold"
               >
                 <Copy className="h-4 w-4" />
-                Salin kode progres
+                {t('Salin kode progres', 'Copy progress code')}
               </button>
             </div>
             <div className="mt-4 space-y-2.5">
@@ -198,8 +338,8 @@ export const LibraryView: React.FC = () => {
                 value={importText}
                 onChange={(e) => setImportText(e.target.value)}
                 rows={3}
-                placeholder="Tempel kode progres (diawali WI1:...) di sini untuk memulihkan"
-                aria-label="Kode progres"
+                placeholder={t('Tempel kode progres (diawali WI1:...) di sini untuk memulihkan', 'Paste progress code (starts with WI1:...) here to restore')}
+                aria-label={t('Kode progres', 'Progress code')}
                 className="w-full rounded-xl border border-garis bg-kayu px-3.5 py-2.5 text-[16px] text-krem placeholder-redup focus:border-lampu focus:outline-none sm:text-[14px]"
               />
               <button
@@ -209,7 +349,7 @@ export const LibraryView: React.FC = () => {
                 className="btn-main inline-flex h-11 items-center gap-2 rounded-full px-5 text-[14px] font-bold disabled:opacity-40"
               >
                 <Upload className="h-4 w-4" />
-                Muat kode progres
+                {t('Muat kode progres', 'Restore progress')}
               </button>
               {transferMsg && <p className="text-[14px] text-lampu">{transferMsg}</p>}
             </div>

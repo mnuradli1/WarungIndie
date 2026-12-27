@@ -96,7 +96,9 @@ export const AfterPlay: React.FC = () => {
       className="fixed inset-x-3 bottom-[76px] z-40 rounded-2xl bg-panel2 p-4 shadow-[0_12px_40px_rgba(0,0,0,0.6)] md:right-6 md:bottom-6 md:left-auto md:w-[400px]"
     >
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[18px] leading-snug font-bold text-krem">Gimana {game.title}?</p>
+        <p className="text-[18px] leading-snug font-bold text-krem">
+          {t(`Gimana ${game.title}?`, `How was ${game.title}?`)}
+        </p>
         <button
           onClick={() => {
             setDone(null);
@@ -133,7 +135,7 @@ export const AfterPlay: React.FC = () => {
           }`}
         >
           <ThumbsUp className="h-4 w-4" />
-          Suka
+          {t('Suka', 'Like')}
         </button>
         <button
           type="button"
@@ -144,7 +146,7 @@ export const AfterPlay: React.FC = () => {
           }`}
         >
           <Ghost className="h-4 w-4" />
-          Seram!
+          {t('Seram!', 'Scary!')}
         </button>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2">
@@ -153,7 +155,7 @@ export const AfterPlay: React.FC = () => {
           className="btn-main flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-bold"
         >
           <MessageCircle className="h-4 w-4 shrink-0" />
-          Komentar
+          {t('Komentar', 'Comment')}
         </button>
         <button
           type="button"
@@ -161,10 +163,10 @@ export const AfterPlay: React.FC = () => {
           className="btn-2 flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-semibold"
         >
           <ImageIcon className="h-4 w-4 shrink-0 text-lampu" />
-          Kartu Nyali
+          {t('Kartu Nyali', 'Share Card')}
         </button>
       </div>
-      <p className="mt-4 mb-2 text-[14px] text-teks">Atau lanjut main yang ini:</p>
+      <p className="mt-4 mb-2 text-[14px] text-teks">{t('Atau lanjut main yang ini:', 'Or play this next:')}</p>
       <div className="grid grid-cols-2 gap-2.5">
         {next.map((g) => (
           <button key={g.id} onClick={() => launchWebGame(g.id)} className="group text-left">

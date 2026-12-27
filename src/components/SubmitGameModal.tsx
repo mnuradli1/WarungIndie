@@ -12,7 +12,7 @@ import { useStore } from '../context/StoreContext';
 import { submitPartnerGame } from '../lib/communityApi';
 
 export const SubmitGameModal: React.FC = () => {
-  const { submitModalOpen, setSubmitModalOpen, showToast } = useStore();
+  const { submitModalOpen, setSubmitModalOpen, showToast, t } = useStore();
   const [title, setTitle] = useState('');
   const [studio, setStudio] = useState('');
   const [contactEmail, setContactEmail] = useState('');
@@ -93,7 +93,7 @@ export const SubmitGameModal: React.FC = () => {
           <div className="flex items-center gap-2">
             <UploadCloud className="h-4 w-4 text-lampu" />
             <h2 className="text-[16px] font-semibold text-krem">
-              Kirim game kamu
+              {t('Kirim game kamu', 'Submit your game')}
             </h2>
           </div>
           <button
@@ -125,7 +125,10 @@ export const SubmitGameModal: React.FC = () => {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-3.5">
               <p className="text-[13px] leading-relaxed text-teks">
-                Ceritakan game kamu. Kalau cocok, kami tampilkan di WarungIndie beserta halaman studio dan tautan dukunganmu.
+                {t(
+                  'Ceritakan game kamu. Kalau cocok, kami tampilkan di WarungIndie beserta halaman studio dan tautan dukunganmu.',
+                  'Tell us about your indie game. Approved entries are showcased on WarungIndie with your studio link and support URL.'
+                )}
               </p>
 
               {/* Honeypot anti-bot */}
@@ -295,7 +298,7 @@ export const SubmitGameModal: React.FC = () => {
                 disabled={submitting}
                 className="btn-main h-12 w-full rounded-full text-[15px] font-bold disabled:opacity-50"
               >
-                {submitting ? 'Mengirim...' : 'Kirim game'}
+                {submitting ? t('Mengirim...', 'Submitting...') : t('Kirim game', 'Submit game')}
               </button>
             </form>
           )}

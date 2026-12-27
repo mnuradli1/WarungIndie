@@ -6,10 +6,10 @@ import { GameLink } from './GameLink';
 
 type TrendTab = 'ramai' | 'seram' | 'disukai';
 
-const TABS: Array<{ id: TrendTab; label: string; Icon: React.ElementType }> = [
-  { id: 'ramai', label: 'Paling ramai', Icon: Flame },
-  { id: 'seram', label: 'Paling seram', Icon: Ghost },
-  { id: 'disukai', label: 'Paling disukai', Icon: ThumbsUp },
+const TABS: Array<{ id: TrendTab; labelId: string; labelEn: string; Icon: React.ElementType }> = [
+  { id: 'ramai', labelId: 'Paling ramai', labelEn: 'Most played', Icon: Flame },
+  { id: 'seram', labelId: 'Paling seram', labelEn: 'Scariest', Icon: Ghost },
+  { id: 'disukai', labelId: 'Paling disukai', labelEn: 'Most liked', Icon: ThumbsUp },
 ];
 
 export const TrendingStrip: React.FC = () => {
@@ -53,7 +53,7 @@ export const TrendingStrip: React.FC = () => {
           {t('Lagi hangat minggu ini', 'Trending this week')}
         </h2>
         <div role="tablist" aria-label="Kategori peringkat" className="flex gap-1.5 overflow-x-auto">
-          {TABS.map(({ id, label, Icon }) => (
+          {TABS.map(({ id, labelId, labelEn, Icon }) => (
             <button
               key={id}
               type="button"
@@ -65,7 +65,7 @@ export const TrendingStrip: React.FC = () => {
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
-              {label}
+              {t(labelId, labelEn)}
             </button>
           ))}
         </div>

@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bug, ExternalLink, HelpCircle, Loader2, Maximize, Menu, RotateCcw, Share2, SkipForward, Smartphone, Sun, Volume2, X } from 'lucide-react';
+import { Bug, Camera, ExternalLink, HelpCircle, Loader2, Maximize, Menu, RotateCcw, Share2, SkipForward, Smartphone, Sun, Volume2, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { trackEvent } from '../lib/analytics';
 import { playStereoAudioCheck, shareGameChallenge, submitBugReport } from '../lib/communityApi';
+import { exportGameplaySnapshot } from '../lib/shareCard';
 import { ensureCleanGameServiceWorkers } from '../lib/swCleanup';
 import { thumb } from '../lib/thumb';
 import { suitsDevice } from '../types/game';
@@ -40,8 +41,10 @@ export const WebArcadePlayer: React.FC = () => {
   const [reportOpen, setReportOpen] = useState(false);
   const [reportMsg, setReportMsg] = useState('');
   const [reportSending, setReportSending] = useState(false);
+  const [snapBusy, setSnapBusy] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const snapTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -121,6 +124,37 @@ export const WebArcadePlayer: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [activePlayerGameId, closeWebGame, helpOpen]);
 
+  useEffect(() => {
+    if (!activePlayerGameId || !game) return;
+    const onMsg = async (ev: MessageEvent) => {
+      const data = ev.data;
+      if (!data || data.source !== 'warungindie-bridge' || data.type !== 'WI_SNAPSHOT_RESULT') return;
+      if (snapTimeoutRef.current) {
+        clearTimeout(snapTimeoutRef.current);
+        snapTimeoutRef.current = null;
+      }
+      if (!data.ok || typeof data.dataUrl !== 'string') {
+        setSnapBusy(false);
+        showToast(t('Layar game belum bisa dijepret saat ini.', 'Cannot capture snapshot right now.'));
+        return;
+      }
+      const mode = await exportGameplaySnapshot(data.dataUrl, game);
+      setSnapBusy(false);
+      showToast(
+        mode === 'shared'
+          ? t('Momen dibagikan!', 'Moment shared!')
+          : mode === 'downloaded'
+            ? t('Momen disimpan (PNG)!', 'Moment saved (PNG)!')
+            : t('Gagal menyimpan momen.', 'Failed to save moment.')
+      );
+    };
+    window.addEventListener('message', onMsg);
+    return () => {
+      window.removeEventListener('message', onMsg);
+      if (snapTimeoutRef.current) clearTimeout(snapTimeoutRef.current);
+    };
+  }, [activePlayerGameId, game, showToast, t]);
+
   if (!game || !game.playUrl) return null;
 
   const clock = `${String(Math.floor(sessionSeconds / 60)).padStart(2, '0')}:${String(sessionSeconds % 60).padStart(2, '0')}`;
@@ -141,6 +175,19 @@ export const WebArcadePlayer: React.FC = () => {
       playtimeMinutes: Math.max(1, Math.floor(sessionSeconds / 60)),
     });
     showToast(mode === 'shared' ? 'Berhasil dibagikan' : `Tautan ${game.title} sudah disalin`);
+  };
+
+  const handleSnapshot = () => {
+    if (snapBusy || !iframeRef.current?.contentWindow) return;
+    setSnapBusy(true);
+    iframeRef.current.contentWindow.postMessage(
+      { target: 'warungindie-bridge', type: 'WI_CAPTURE_SNAPSHOT' },
+      '*'
+    );
+    snapTimeoutRef.current = window.setTimeout(() => {
+      setSnapBusy(false);
+      showToast(t('Game ini tidak mendukung jepret langsung.', 'Direct capture is not supported by this game.'));
+    }, 2500);
   };
 
   const handleReportSubmit = async (e: React.FormEvent) => {
@@ -240,6 +287,15 @@ export const WebArcadePlayer: React.FC = () => {
             >
               <HelpCircle className="h-4 w-4" />
               <span className="hidden sm:inline">Bantuan</span>
+            </button>
+            <button
+              onClick={handleSnapshot}
+              disabled={snapBusy}
+              title={t('Jepret momen layar', 'Capture gameplay moment')}
+              aria-label={t('Jepret momen layar', 'Capture gameplay moment')}
+              className={`${BAR_BUTTON} btn-2 disabled:opacity-50`}
+            >
+              <Camera className="h-4 w-4" />
             </button>
             <button
               onClick={() => setGamma((g) => (g === 1 ? 1.18 : g === 1.18 ? 1.35 : 1))}
@@ -377,9 +433,21 @@ export const WebArcadePlayer: React.FC = () => {
                     className="btn-2 inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap sm:text-[14px]"
                   >
                     <Share2 className="h-4 w-4 shrink-0" />
-                    Bagikan
+                    {t('Bagikan', 'Share')}
                   </button>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHelpOpen(false);
+                    setTimeout(handleSnapshot, 120);
+                  }}
+                  disabled={snapBusy}
+                  className="btn-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full px-4 text-[14px] font-semibold disabled:opacity-50"
+                >
+                  <Camera className="h-4 w-4 shrink-0 text-lampu" />
+                  {t('Jepret momen (PNG)', 'Capture moment (PNG)')}
+                </button>
                 <a
                   href={game.playUrl}
                   target="_blank"

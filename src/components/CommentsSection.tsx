@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Smile, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { useStore } from '../context/StoreContext';
 import { postGameReview, voteGameReview } from '../lib/communityApi';
 import type { Game, GameReview } from '../types/game';
 
@@ -34,6 +35,7 @@ export const CommentsSection: React.FC<Props> = ({
   playtimeMinutes,
   onPosted,
 }) => {
+  const { t } = useStore();
   const [author, setAuthor] = useState(readName);
   const [content, setContent] = useState('');
   const [recommended, setRecommended] = useState<boolean | null>(null);
@@ -95,7 +97,8 @@ export const CommentsSection: React.FC<Props> = ({
   return (
     <section id="komentar" className="scroll-mt-6">
       <h2 className="font-papan text-[24px] leading-tight text-krem md:text-[28px]">
-        Komentar pemain{comments?.length ? ` (${comments.length})` : ''}
+        {t('Komentar pemain', 'Player comments')}
+        {comments?.length ? ` (${comments.length})` : ''}
       </h2>
 
       <form onSubmit={submit} className="mt-3 space-y-2.5 rounded-xl bg-panel p-4">
@@ -104,8 +107,8 @@ export const CommentsSection: React.FC<Props> = ({
           value={author}
           maxLength={40}
           onChange={(e) => setAuthor(e.target.value)}
-          aria-label="Nama panggilan"
-          placeholder="Nama panggilan (opsional)"
+          aria-label={t('Nama panggilan', 'Nickname')}
+          placeholder={t('Nama panggilan (opsional)', 'Nickname (optional)')}
           autoComplete="nickname"
           className={INPUT}
         />
@@ -115,13 +118,13 @@ export const CommentsSection: React.FC<Props> = ({
           rows={3}
           value={content}
           maxLength={1000}
-          aria-label="Isi komentar"
+          aria-label={t('Isi komentar', 'Comment')}
           aria-invalid={Boolean(error)}
           onChange={(e) => {
             setContent(e.target.value);
             setError('');
           }}
-          placeholder={`Tulis komentar tentang ${game.title}...`}
+          placeholder={t(`Tulis komentar tentang ${game.title}...`, `Write a comment about ${game.title}...`)}
           className={`${INPUT} block resize-y`}
         />
         {/* Isian jebakan untuk bot, tidak terlihat dan tidak terbaca pembaca layar */}
@@ -167,7 +170,7 @@ export const CommentsSection: React.FC<Props> = ({
             disabled={sending}
             className="btn-main h-11 rounded-full px-5 text-[14px] font-semibold disabled:opacity-50"
           >
-            {sending ? 'Mengirim...' : 'Kirim komentar'}
+            {sending ? t('Mengirim...', 'Sending...') : t('Kirim komentar', 'Post comment')}
           </button>
         </div>
       </form>
@@ -185,7 +188,9 @@ export const CommentsSection: React.FC<Props> = ({
         </p>
       )}
       {comments?.length === 0 && (
-        <p className="mt-3 text-[14px] text-redup">Belum ada komentar. Jadi yang pertama!</p>
+        <p className="mt-3 text-[14px] text-redup">
+          {t('Belum ada komentar. Jadi yang pertama!', 'No comments yet. Be the first!')}
+        </p>
       )}
 
       <ul className="mt-3 space-y-2.5">

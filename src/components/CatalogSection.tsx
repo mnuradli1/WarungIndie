@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { ArrowDownWideNarrow, ChevronLeft, Coffee, Dices } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ArrowDownWideNarrow, ChevronLeft, Coffee, Dices, Sparkles } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { compareByNewest } from '../data/games';
 import {
@@ -11,6 +11,7 @@ import {
 } from '../lib/collections';
 import { studioSlug, type StudioProfile } from '../lib/studios';
 import { GameCard } from './GameCard';
+import { MoodPickerModal } from './MoodPickerModal';
 import { maxMinutes, suitsDevice } from '../types/game';
 
 export type { CatalogFilter, CatalogSort };
@@ -38,7 +39,8 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
   studio,
   onClearSpecial,
 }) => {
-  const { games, isMobileDevice, liveGameStats, launchRandomWebGame, t } = useStore();
+  const { games, isMobileDevice, liveGameStats, launchRandomWebGame, lang, t } = useStore();
+  const [moodOpen, setMoodOpen] = useState(false);
   const query = searchQuery.trim().toLowerCase();
 
   const baseGames = useMemo(() => {
@@ -169,8 +171,18 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
           </label>
 
           <button
+            type="button"
+            onClick={() => setMoodOpen(true)}
+            aria-label={t('Cari game sesuai mood', 'Find a game by mood')}
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-panel px-3 text-[13px] font-semibold text-lampu transition hover:bg-panel2 hover:text-krem sm:h-11 sm:px-3.5 sm:text-[14px]"
+          >
+            <Sparkles className="h-4 w-4 shrink-0" />
+            <span className="hidden min-[420px]:inline">{t('Sesuai mood', 'By mood')}</span>
+          </button>
+
+          <button
             onClick={() => launchRandomWebGame(true)}
-            aria-label="Pilihkan game secara acak"
+            aria-label={t('Pilihkan game secara acak', 'Pick a random game')}
             className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 px-1 text-[14px] font-semibold text-lampu hover:text-krem sm:h-11 sm:gap-2 sm:text-[15px]"
           >
             <Dices className="h-5 w-5" />
@@ -189,7 +201,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
               filter === f.id ? 'bg-krem text-malam' : 'bg-panel text-teks hover:bg-panel2 hover:text-krem'
             }`}
           >
-            {f.label} ({baseGames.filter(f.match).length})
+            {lang === 'en' ? f.labelEn : f.label} ({baseGames.filter(f.match).length})
           </button>
         ))}
       </div>
@@ -220,6 +232,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
           ))}
         </div>
       )}
+      <MoodPickerModal open={moodOpen} onClose={() => setMoodOpen(false)} />
     </section>
   );
 };

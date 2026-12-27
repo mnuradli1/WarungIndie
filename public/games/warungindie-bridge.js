@@ -86,6 +86,35 @@
     if (data.type === 'WI_FOCUS') {
       try { window.focus(); } catch (e) {}
     }
+    if (data.type === 'WI_CAPTURE_SNAPSHOT') {
+      try {
+        var canvases = Array.prototype.slice.call(document.querySelectorAll('canvas'));
+        var best = null;
+        var bestArea = 0;
+        canvases.forEach(function (c) {
+          var r = c.getBoundingClientRect();
+          var area = r.width * r.height;
+          if (area > bestArea && c.width > 0 && c.height > 0) {
+            bestArea = area;
+            best = c;
+          }
+        });
+        if (!best) {
+          post({ type: 'WI_SNAPSHOT_RESULT', ok: false });
+          return;
+        }
+        requestAnimationFrame(function () {
+          try {
+            var dataUrl = best.toDataURL('image/png');
+            post({ type: 'WI_SNAPSHOT_RESULT', ok: Boolean(dataUrl && dataUrl.length > 200), dataUrl: dataUrl });
+          } catch (err) {
+            post({ type: 'WI_SNAPSHOT_RESULT', ok: false });
+          }
+        });
+      } catch (e) {
+        post({ type: 'WI_SNAPSHOT_RESULT', ok: false });
+      }
+    }
   });
 
   var emitted = {};

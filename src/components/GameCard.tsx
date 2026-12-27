@@ -9,7 +9,7 @@ import { GameLink } from './GameLink';
 const NEW_BADGE_IDS = new Set(NEWEST_GAME_ORDER.slice(0, 4));
 
 export const GameCard: React.FC<{ game: Game }> = ({ game }) => {
-  const { launchWebGame, liveGameStats } = useStore();
+  const { launchWebGame, liveGameStats, t } = useStore();
   const [peek, setPeek] = useState(false);
   const mobile = suitsDevice(game, 'mobile');
   const desktop = suitsDevice(game, 'desktop');
@@ -42,7 +42,7 @@ export const GameCard: React.FC<{ game: Game }> = ({ game }) => {
                 isNew ? 'bg-cabe text-white' : 'bg-lampu text-[#1c1305]'
               }`}
             >
-              {isNew ? 'Baru' : 'Ramai'}
+              {isNew ? t('Baru', 'New') : t('Ramai', 'Hot')}
             </span>
           )}
         </span>
@@ -51,9 +51,13 @@ export const GameCard: React.FC<{ game: Game }> = ({ game }) => {
             {game.title}
           </span>
           <span className="mt-0.5 block text-[13px] text-redup md:text-[14px]">
-            {mobile && desktop ? 'PC dan HP' : mobile ? 'HP' : 'PC'}
-            {minutes ? <span className="hidden min-[430px]:inline">{`, sampai ${minutes} menit`}</span> : null}
-            {plays > 0 ? <span className="hidden sm:inline">{` · ${plays}× main`}</span> : null}
+            {mobile && desktop ? t('PC dan HP', 'PC & Mobile') : mobile ? t('HP', 'Mobile') : 'PC'}
+            {minutes ? (
+              <span className="hidden min-[430px]:inline">
+                {t(`, sampai ${minutes} menit`, `, up to ${minutes} min`)}
+              </span>
+            ) : null}
+            {plays > 0 ? <span className="hidden sm:inline">{t(` · ${plays}× main`, ` · ${plays} plays`)}</span> : null}
           </span>
         </span>
         <span className="mt-1.5 hidden text-[14px] leading-snug text-teks sm:line-clamp-2">

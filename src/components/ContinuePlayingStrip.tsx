@@ -5,13 +5,15 @@ import { thumb } from '../lib/thumb';
 
 /** Hanya muncul kalau pengunjung sudah pernah memainkan game. */
 export const ContinuePlayingStrip: React.FC = () => {
-  const { games, recentlyPlayed, launchWebGame, getGameAchievementProgress } = useStore();
+  const { games, recentlyPlayed, launchWebGame, getGameAchievementProgress, t } = useStore();
   const recent = recentlyPlayed.flatMap((entry) => games.find((g) => g.id === entry.gameId) ?? []);
   if (recent.length === 0) return null;
 
   return (
     <section>
-      <h2 className="mb-3 font-papan text-[26px] leading-tight text-krem md:text-[32px]">Lanjutkan bermain</h2>
+      <h2 className="mb-3 font-papan text-[26px] leading-tight text-krem md:text-[32px]">
+        {t('Lanjutkan bermain', 'Continue playing')}
+      </h2>
       <div className="tanpa-gulir -mx-4 flex gap-3 overflow-x-auto px-4 lg:mx-0 lg:grid lg:grid-cols-4 lg:px-0">
         {recent.map((g) => {
           const ach = getGameAchievementProgress(g.id);
@@ -25,7 +27,7 @@ export const ContinuePlayingStrip: React.FC = () => {
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] font-bold text-krem">{g.title}</span>
                 <span className="mt-0.5 block text-[13px] text-redup">
-                  {ach.unlocked} dari {ach.total} pencapaian
+                  {ach.unlocked} / {ach.total} {t('pencapaian', 'achievements')}
                 </span>
                 <span className="mt-1.5 block h-1.5 rounded-full bg-garis">
                   <span

@@ -38,19 +38,21 @@ const isStoryAudioGame = (g: Game) =>
 export const CATALOG_FILTERS: Array<{
   id: CatalogFilter;
   label: string;
+  labelEn: string;
   match: (g: Game) => boolean;
 }> = [
-  { id: 'all', label: 'Semua', match: () => true },
-  { id: 'mobile', label: 'Cocok di HP', match: (g) => suitsDevice(g, 'mobile') },
-  { id: 'desktop', label: 'Cocok di PC', match: (g) => suitsDevice(g, 'desktop') },
-  { id: 'both', label: 'HP & PC', match: (g) => Boolean(g.bothDevices) },
-  { id: '3d', label: '3D & Eksplorasi', match: is3DGame },
-  { id: 'cctv', label: 'CCTV & Pantau', match: isCctvGame },
-  { id: 'story', label: 'Cerita & Audio', match: isStoryAudioGame },
-  { id: 'short', label: 'Main singkat', match: (g) => (maxMinutes(g) ?? 99) <= 20 },
+  { id: 'all', label: 'Semua', labelEn: 'All', match: () => true },
+  { id: 'mobile', label: 'Cocok di HP', labelEn: 'Mobile-friendly', match: (g) => suitsDevice(g, 'mobile') },
+  { id: 'desktop', label: 'Cocok di PC', labelEn: 'PC-friendly', match: (g) => suitsDevice(g, 'desktop') },
+  { id: 'both', label: 'HP & PC', labelEn: 'Mobile & PC', match: (g) => Boolean(g.bothDevices) },
+  { id: '3d', label: '3D & Eksplorasi', labelEn: '3D & Exploration', match: is3DGame },
+  { id: 'cctv', label: 'CCTV & Pantau', labelEn: 'CCTV & Watch', match: isCctvGame },
+  { id: 'story', label: 'Cerita & Audio', labelEn: 'Story & Audio', match: isStoryAudioGame },
+  { id: 'short', label: 'Main singkat', labelEn: 'Quick play', match: (g) => (maxMinutes(g) ?? 99) <= 20 },
   {
     id: 'easy',
     label: 'Lebih gampang',
+    labelEn: 'Easier',
     match: (g) => g.difficultyLabel === 'Santai' || g.difficultyLabel === 'Sedang',
   },
 ];

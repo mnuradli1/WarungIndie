@@ -185,3 +185,181 @@ export async function shareKartuNyali(opts: ShareCardOptions): Promise<'shared' 
     return 'failed';
   }
 }
+
+export async function shareProfileCard(opts: {
+  rankTitle: string;
+  playedCount: number;
+  totalGames: number;
+  unlockedCount: number;
+  totalAchievements: number;
+  playtimeLabel: string;
+  bestStreak: number;
+}): Promise<'shared' | 'downloaded' | 'failed'> {
+  try {
+    const W = 1080;
+    const H = 608;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return 'failed';
+
+    const bg = ctx.createRadialGradient(W * 0.5, -40, 40, W * 0.5, H * 0.5, W * 0.85);
+    bg.addColorStop(0, '#3b2d17');
+    bg.addColorStop(0.5, '#161f1a');
+    bg.addColorStop(1, '#0a0e0c');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const stripeW = 45;
+    for (let x = 0; x < W; x += stripeW) {
+      ctx.fillStyle = (x / stripeW) % 2 === 0 ? '#a93a28' : '#e5d9c0';
+      ctx.fillRect(x, 0, stripeW, 14);
+    }
+
+    ctx.fillStyle = '#f5b13d';
+    ctx.font = 'bold 26px "Averia Sans Libre", Arial, sans-serif';
+    ctx.fillText('KARTU PENJAGA MALAM  •  WARUNGINDIE.COM', 64, 86);
+
+    ctx.fillStyle = '#f3ead9';
+    ctx.font = 'bold 76px "Protest Guerrilla", "Arial Black", sans-serif';
+    ctx.fillText(opts.rankTitle, 64, 184);
+
+    ctx.fillStyle = '#d8d1c2';
+    ctx.font = '26px "Averia Sans Libre", Arial, sans-serif';
+    ctx.fillText('Catatan nyali bermain game horor indie Indonesia di browser', 64, 234);
+
+    const stats: Array<[string, string]> = [
+      ['Game Dicoba', `${opts.playedCount} / ${opts.totalGames}`],
+      ['Pencapaian', `${opts.unlockedCount} / ${opts.totalAchievements}`],
+      ['Waktu Main', opts.playtimeLabel],
+      ['Streak Terbaik', `${opts.bestStreak} malam`],
+    ];
+
+    const boxW = 224;
+    const boxH = 140;
+    stats.forEach(([label, val], idx) => {
+      const bx = 64 + idx * (boxW + 18);
+      const by = 288;
+      ctx.fillStyle = 'rgba(26, 35, 30, 0.94)';
+      ctx.strokeStyle = 'rgba(245, 177, 61, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, boxW, boxH, 20);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#a8a396';
+      ctx.font = '21px "Averia Sans Libre", Arial, sans-serif';
+      ctx.fillText(label, bx + 20, by + 44);
+
+      ctx.fillStyle = '#f5b13d';
+      ctx.font = 'bold 34px "Averia Sans Libre", Arial, sans-serif';
+      ctx.fillText(val, bx + 20, by + 98);
+    });
+
+    ctx.fillStyle = '#a8a396';
+    ctx.font = '22px "Averia Sans Libre", Arial, sans-serif';
+    ctx.fillText('Uji nyalimu gratis tanpa install di:', 64, H - 72);
+    ctx.fillStyle = '#f5b13d';
+    ctx.font = 'bold 26px "Averia Sans Libre", Arial, sans-serif';
+    ctx.fillText('https://warungindie.com', 64, H - 36);
+
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) return 'failed';
+    const filename = 'kartu-penjaga-warungindie.png';
+    const file = new File([blob], filename, { type: 'image/png' });
+
+    if (
+      typeof navigator !== 'undefined' &&
+      typeof navigator.canShare === 'function' &&
+      navigator.canShare({ files: [file] })
+    ) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: `Gelar ${opts.rankTitle} — WarungIndie`,
+          text: `Gelarku di WarungIndie: ${opts.rankTitle} (${opts.playedCount} game dicoba, ${opts.unlockedCount} pencapaian)! Main gratis di https://warungindie.com`,
+        });
+        return 'shared';
+      } catch {
+        // fallback download
+      }
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return 'downloaded';
+  } catch {
+    return 'failed';
+  }
+}
+
+export async function exportGameplaySnapshot(
+  rawDataUrl: string,
+  game: Game
+): Promise<'shared' | 'downloaded' | 'failed'> {
+  try {
+    const img = await loadImage(rawDataUrl);
+    if (!img) return 'failed';
+    const W = Math.max(640, Math.min(1280, img.width));
+    const barH = 56;
+    const H = Math.round((img.height / Math.max(1, img.width)) * W) + barH;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return 'failed';
+
+    ctx.fillStyle = '#0a0e0c';
+    ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(img, 0, 0, W, H - barH);
+
+    // Strip watermark tipis di bawah gambar
+    ctx.fillStyle = '#0a0e0c';
+    ctx.fillRect(0, H - barH, W, barH);
+    ctx.fillStyle = '#f5b13d';
+    ctx.font = 'bold 20px "Averia Sans Libre", Arial, sans-serif';
+    ctx.fillText(`WARUNGINDIE.COM  •  ${game.title}`, 22, H - 20);
+
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) return 'failed';
+    const filename = `momen-${game.slug}.png`;
+    const file = new File([blob], filename, { type: 'image/png' });
+
+    if (
+      typeof navigator !== 'undefined' &&
+      typeof navigator.canShare === 'function' &&
+      navigator.canShare({ files: [file] })
+    ) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: `Momen ${game.title} — WarungIndie`,
+          text: `Baru main ${game.title} di https://warungindie.com${urlForPage(`#game/${game.slug}`)}`,
+        });
+        return 'shared';
+      } catch {
+        // fallback download
+      }
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return 'downloaded';
+  } catch {
+    return 'failed';
+  }
+}

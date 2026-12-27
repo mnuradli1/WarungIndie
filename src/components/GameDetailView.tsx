@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Clock, Coffee, ExternalLink, Flame, Ghost, Heart, Image as ImageIcon, MessageCircle, Monitor, Play, Share2, Smartphone, Swords, ThumbsUp, Trophy, Users, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Clock, Code2, Coffee, Copy, ExternalLink, Flame, Ghost, Heart, Image as ImageIcon, MessageCircle, Monitor, Play, Share2, Smartphone, Swords, ThumbsUp, Trophy, Users, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import {
   fetchGameLeaderboard,
@@ -14,6 +14,7 @@ import {
   type LeaderboardEntry,
 } from '../lib/communityApi';
 import { activeStreakCount } from '../lib/dailyChallenge';
+import { getSeriesId, getSeriesLabel } from '../lib/playerRank';
 import { shareKartuNyali } from '../lib/shareCard';
 import { studioSlug } from '../lib/studios';
 import { formatPlaytime, suggestGames } from '../lib/suggest';
@@ -23,6 +24,7 @@ import { AchievementList } from './AchievementList';
 import { CommentsSection } from './CommentsSection';
 import { ControlsList } from './ControlsList';
 import { GameCard } from './GameCard';
+import { GameLink } from './GameLink';
 
 const H2 = 'font-papan text-[24px] leading-tight text-krem md:text-[28px]';
 
@@ -138,7 +140,32 @@ export const GameDetailView: React.FC = () => {
     [games, game?.id, isMobileDevice, isCompactGrid]
   );
 
+  const seriesNeighbors = useMemo(() => {
+    if (!game) return { seriesName: '', index: 0, total: 0, prev: null, next: null };
+    const sid = getSeriesId(game);
+    const list = games.filter((g) => getSeriesId(g) === sid);
+    const idx = list.findIndex((g) => g.id === game.id);
+    return {
+      seriesName: getSeriesLabel(sid),
+      index: idx + 1,
+      total: list.length,
+      prev: idx > 0 ? list[idx - 1] : null,
+      next: idx >= 0 && idx < list.length - 1 ? list[idx + 1] : null,
+    };
+  }, [games, game]);
+
   if (!game) return null;
+
+  const embedCode = `<iframe src="https://warungindie.com${game.playUrl || `/g/${game.slug}/`}" width="800" height="450" style="border:0;border-radius:12px" allow="autoplay; fullscreen" loading="lazy" title="${game.title} — WarungIndie"></iframe>\n<p><a href="https://warungindie.com/g/${game.slug}/" target="_blank" rel="noopener">Mainkan ${game.title} gratis di WarungIndie</a></p>`;
+
+  const handleCopyEmbed = async () => {
+    try {
+      await navigator.clipboard.writeText(embedCode);
+      showToast(t('Kode embed disalin ke clipboard!', 'Embed snippet copied to clipboard!'));
+    } catch {
+      showToast(t('Gagal menyalin kode.', 'Failed to copy code.'));
+    }
+  };
 
   const slides = game.screenshots.length ? game.screenshots : [{ src: game.coverImage, caption: game.title }];
   const slide = slides[slideIdx] ?? slides[0];
@@ -645,11 +672,76 @@ export const GameDetailView: React.FC = () => {
               )}
             </dl>
           </details>
+          <details className="group rounded-2xl bg-panel p-5">
+            <summary className="flex list-none items-center justify-between text-[17px] font-bold text-krem [&::-webkit-details-marker]:hidden">
+              <span className="inline-flex items-center gap-2">
+                <Code2 className="h-4 w-4 text-lampu" />
+                {t('Sematkan di blog / web (Embed)', 'Embed on your site')}
+              </span>
+              <ChevronDown className="h-5 w-5 text-redup transition group-open:rotate-180" />
+            </summary>
+            <p className="mt-3 text-[13px] leading-relaxed text-redup">
+              {t(
+                'Tempel kode HTML ini untuk menampilkan game ini di blog, artikel, atau halaman komunitasmu:',
+                'Paste this HTML snippet to embed this game on your blog or community page:'
+              )}
+            </p>
+            <pre className="mt-2.5 max-h-32 overflow-x-auto rounded-xl bg-kayu p-3 text-[11px] leading-relaxed text-teks">
+              <code>{embedCode}</code>
+            </pre>
+            <button
+              type="button"
+              onClick={handleCopyEmbed}
+              className="btn-2 mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full text-[13px] font-semibold"
+            >
+              <Copy className="h-3.5 w-3.5" />
+              {t('Salin kode embed', 'Copy embed code')}
+            </button>
+          </details>
         </aside>
       </div>
 
-      <section className="mt-16">
-        <h2 className={`${H2} mb-4`}>Habis ini main apa?</h2>
+      {(seriesNeighbors.prev || seriesNeighbors.next) && (
+        <section aria-label={t('Navigasi seri', 'Series navigation')} className="mt-12 rounded-2xl bg-panel p-4 sm:p-5">
+          <div className="mb-3 flex items-center justify-between gap-2 text-[13px] text-redup">
+            <span className="font-bold text-lampu">{seriesNeighbors.seriesName}</span>
+            <span className="tabular-nums">
+              {t('Judul', 'Entry')} {seriesNeighbors.index} / {seriesNeighbors.total}
+            </span>
+          </div>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {seriesNeighbors.prev ? (
+              <GameLink
+                slug={seriesNeighbors.prev.slug}
+                className="flex items-center gap-3 rounded-xl bg-kayu/70 p-3 transition hover:bg-panel2"
+              >
+                <ChevronLeft className="h-5 w-5 shrink-0 text-lampu" />
+                <span className="min-w-0">
+                  <span className="block text-[12px] text-redup">{t('Sebelumnya', 'Previous')}</span>
+                  <span className="block truncate text-[15px] font-bold text-krem">{seriesNeighbors.prev.title}</span>
+                </span>
+              </GameLink>
+            ) : (
+              <div className="hidden sm:block" />
+            )}
+            {seriesNeighbors.next && (
+              <GameLink
+                slug={seriesNeighbors.next.slug}
+                className="flex items-center justify-end gap-3 rounded-xl bg-kayu/70 p-3 text-right transition hover:bg-panel2"
+              >
+                <span className="min-w-0">
+                  <span className="block text-[12px] text-redup">{t('Berikutnya', 'Next')}</span>
+                  <span className="block truncate text-[15px] font-bold text-krem">{seriesNeighbors.next.title}</span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-lampu" />
+              </GameLink>
+            )}
+          </div>
+        </section>
+      )}
+
+      <section className="mt-14">
+        <h2 className={`${H2} mb-4`}>{t('Habis ini main apa?', 'What to play next?')}</h2>
         <div className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3 md:gap-x-5">
           {nextGames.map((g) => (
             <GameCard key={g.id} game={g} />

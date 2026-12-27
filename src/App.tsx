@@ -16,6 +16,7 @@ import { ContinuePlayingStrip } from './components/ContinuePlayingStrip';
 import { DailyChallengeCard } from './components/DailyChallengeCard';
 import { HeroSpotlight } from './components/HeroSpotlight';
 import { MarathonStrip } from './components/MarathonStrip';
+import { NewReleasesNotice } from './components/NewReleasesNotice';
 import { PartnerShowcase } from './components/PartnerShowcase';
 import { TrendingStrip } from './components/TrendingStrip';
 import { CatalogSection } from './components/CatalogSection';
@@ -123,6 +124,7 @@ const WarungIndieShell: React.FC = () => {
       <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 pt-3 md:pt-6">
         {activePage === 'store' && (
           <div className="space-y-10 md:space-y-14">
+            {showHomeHero && <NewReleasesNotice />}
             {showHomeHero && <HeroSpotlight />}
             {showHomeHero && <ContinuePlayingStrip />}
             {showHomeHero && <DailyChallengeCard />}
