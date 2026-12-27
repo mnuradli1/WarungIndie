@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Clock, Code2, Coffee, Copy, ExternalLink, Flame, Ghost, Heart, Image as ImageIcon, MessageCircle, Monitor, Play, Share2, Smartphone, Swords, ThumbsUp, Trophy, Users, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { gameSummary } from '../data/gamesEn';
+import { CURATED_COLLECTIONS, getCollectionGames } from '../lib/collections';
+import { urlForPage } from '../lib/route';
 import {
   fetchGameLeaderboard,
   fetchGameReactions,
@@ -34,6 +36,7 @@ export const GameDetailView: React.FC = () => {
     games,
     selectedGameSlug,
     navigateStore,
+    navigateCollection,
     navigateStudio,
     launchWebGame,
     toggleWishlist,
@@ -162,6 +165,15 @@ export const GameDetailView: React.FC = () => {
     };
   }, [games, game]);
 
+  const primaryCol = useMemo(() => {
+    if (!game) return CURATED_COLLECTIONS[0];
+    for (const slug of ['horor-3d-browser', 'cctv-dan-cerita', 'horor-indonesia', 'horor-hp']) {
+      const col = CURATED_COLLECTIONS.find((c) => c.slug === slug);
+      if (col && getCollectionGames(col, [game]).length > 0) return col;
+    }
+    return CURATED_COLLECTIONS[0];
+  }, [game]);
+
   if (!game) return null;
 
   const embedCode = `<iframe src="https://warungindie.com${game.playUrl || `/g/${game.slug}/`}" width="800" height="450" style="border:0;border-radius:12px" allow="autoplay; fullscreen" loading="lazy" title="${game.title} — WarungIndie"></iframe>\n<p><a href="https://warungindie.com/g/${game.slug}/" target="_blank" rel="noopener">Mainkan ${game.title} gratis di WarungIndie</a></p>`;
@@ -283,13 +295,30 @@ export const GameDetailView: React.FC = () => {
 
   return (
     <div>
-      <button
-        onClick={navigateStore}
-        className="-ml-1 inline-flex h-11 items-center gap-1 text-[15px] font-semibold text-teks hover:text-krem"
-      >
-        <ChevronLeft className="h-5 w-5" />
-        {t('Semua game', 'All games')}
-      </button>
+      <nav aria-label="Breadcrumb" className="mb-1 flex flex-wrap items-center gap-1.5 text-[14px] text-redup">
+        <button
+          type="button"
+          onClick={navigateStore}
+          className="-ml-1 inline-flex h-10 items-center gap-1 font-semibold text-teks hover:text-lampu"
+        >
+          <ChevronLeft className="h-4 w-4" />
+          {t('Beranda', 'Home')}
+        </button>
+        <span aria-hidden="true">/</span>
+        <a
+          href={urlForPage(`#koleksi/${primaryCol.slug}`)}
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            e.preventDefault();
+            navigateCollection(primaryCol.slug);
+          }}
+          className="inline-flex h-10 items-center font-semibold text-teks hover:text-lampu hover:underline"
+        >
+          {primaryCol.shortLabel}
+        </a>
+        <span aria-hidden="true">/</span>
+        <span className="truncate font-semibold text-krem">{game.title}</span>
+      </nav>
 
       {challengeBanner && (
         <div className="mt-2 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-lampu/40 bg-panel p-4">

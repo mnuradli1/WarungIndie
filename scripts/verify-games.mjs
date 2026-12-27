@@ -69,21 +69,55 @@ for (const g of PLAYABLE_GAMES) {
 }
 
 if (fs.existsSync(dist)) {
-  const mustExistDist = ['index.html', '404.html', 'sitemap.xml', 'rss.xml', 'robots.txt', 'manifest.webmanifest'];
+  const mustExistDist = [
+    'index.html',
+    '404.html',
+    'sitemap.xml',
+    'rss.xml',
+    'robots.txt',
+    'llms.txt',
+    'llms-full.txt',
+    'manifest.webmanifest',
+  ];
   for (const rel of mustExistDist) {
     if (!fs.existsSync(path.join(dist, rel))) {
       errors.push(`Output build tidak ditemukan: dist/${rel}`);
     }
   }
+  const verifyJsonLd = (htmlPath, label) => {
+    const html = fs.readFileSync(htmlPath, 'utf8');
+    const m = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    if (!m) {
+      errors.push(`JSON-LD tidak ditemukan di ${label}`);
+      return;
+    }
+    try {
+      JSON.parse(m[1]);
+    } catch (e) {
+      errors.push(`JSON-LD rusak di ${label}: ${e.message}`);
+    }
+  };
+  if (fs.existsSync(path.join(dist, 'index.html'))) {
+    verifyJsonLd(path.join(dist, 'index.html'), 'dist/index.html');
+  }
+  if (fs.existsSync(path.join(dist, 'sitemap.xml'))) {
+    const sm = fs.readFileSync(path.join(dist, 'sitemap.xml'), 'utf8');
+    const imgTags = (sm.match(/<image:image>/g) || []).length;
+    if (imgTags < PLAYABLE_GAMES.length) {
+      errors.push(`Image sitemap hanya memiliki ${imgTags} <image:image> (harus >= ${PLAYABLE_GAMES.length})`);
+    }
+  }
   for (const g of PLAYABLE_GAMES) {
     const page = path.join(dist, 'g', g.slug, 'index.html');
     if (!fs.existsSync(page)) errors.push(`Halaman prerender tidak ada: dist/g/${g.slug}/index.html`);
+    else verifyJsonLd(page, `dist/g/${g.slug}/index.html`);
     const webpCover = path.join(dist, 'art', 'webp', path.basename(g.coverImage).replace(/\.jpg$/, '.webp'));
     if (!fs.existsSync(webpCover)) errors.push(`Sampul WebP tidak ada: ${webpCover}`);
   }
   for (const c of CURATED_COLLECTIONS) {
     const colPage = path.join(dist, 'koleksi', c.slug, 'index.html');
     if (!fs.existsSync(colPage)) errors.push(`Halaman koleksi tidak ada: dist/koleksi/${c.slug}/index.html`);
+    else verifyJsonLd(colPage, `dist/koleksi/${c.slug}/index.html`);
   }
 } else {
   warnings.push('Folder dist/ belum ada (lewati cek output build). Jalankan vite build terlebih dahulu.');

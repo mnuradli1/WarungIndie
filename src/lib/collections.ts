@@ -20,6 +20,8 @@ export interface CuratedCollection {
   heading: string;
   description: string;
   shortLabel: string;
+  lang?: 'id' | 'en';
+  customMatch?: (g: Game) => boolean;
 }
 
 const is3DGame = (g: Game) =>
@@ -33,6 +35,11 @@ const isCctvGame = (g: Game) =>
 const isStoryAudioGame = (g: Game) =>
   /cerita|narasi|chat|hp|audio|suara|bisik|ritual|wayang|telepon|kaset|co-op|coop/i.test(
     [g.title, g.subtitle, ...g.genres, ...g.tags].join(' ')
+  );
+
+const isIndonesianFolkloreGame = (g: Game) =>
+  /lokal|folk|kampung|kosan|kamar|ronda|wayang|jelangkung|angkringan|alas roban|jakarta|kalang|pamali|nenek|keluarga|pabrik gula|sumur|ketindihan/i.test(
+    [g.title, g.subtitle, g.shortDescription, ...g.genres, ...g.tags].join(' ')
   );
 
 export const CATALOG_FILTERS: Array<{
@@ -66,40 +73,84 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
   {
     slug: 'horor-hp',
     filter: 'mobile',
-    title: 'Game Horor HP di Browser Gratis',
+    title: 'Game Horor HP di Browser Gratis (Tanpa Download)',
     heading: 'Game horor nyaman di HP',
     description:
-      'Kumpulan game horor indie Indonesia yang dirancang khusus untuk layar sentuh HP. Langsung main di browser tanpa install.',
+      'Kumpulan game horor indie Indonesia yang dirancang nyaman untuk layar sentuh HP Android & iPhone. Langsung main di browser tanpa install.',
     shortLabel: 'Horor HP',
   },
   {
     slug: 'horor-3d-browser',
     filter: '3d',
-    title: 'Game Horor 3D Langsung di Browser',
+    title: 'Game Horor 3D Langsung di Browser Gratis',
     heading: 'Horor 3D & eksplorasi di browser',
     description:
-      'Jelajahi kebun binatang angker, terowongan tua, pabrik gula, hingga Jakarta yang mencekam dalam grafis 3D langsung dari browser.',
+      'Jelajahi kebun binatang angker, terowongan tua, pabrik gula 1997, hingga Jakarta 02:17 WIB dalam grafis 3D WebGL2 & Three.js langsung dari browser.',
     shortLabel: 'Horor 3D',
   },
   {
-    slug: 'horor-singkat',
-    filter: 'short',
-    title: 'Game Horor Singkat di Bawah 20 Menit',
-    heading: 'Horor singkat untuk sekali duduk',
+    slug: 'horor-indonesia',
+    filter: 'all',
+    title: 'Game Horor Lokal & Cerita Rakyat Indonesia Gratis di Browser',
+    heading: 'Horor lokal & mistis Nusantara',
     description:
-      'Pilihan game horor browser berdurasi singkat (10–20 menit) yang cocok dimainkan malam hari tanpa komitmen panjang.',
-    shortLabel: 'Main Singkat',
+      'Dari pos ronda kampung, ketindihan di kosan, angkringan tengah malam, Alas Roban, wayang kulit, hingga rumah nenek—game horor asli Indonesia gratis di browser.',
+    shortLabel: 'Horor Nusantara',
+    customMatch: isIndonesianFolkloreGame,
   },
   {
     slug: 'cctv-dan-cerita',
     filter: 'cctv',
-    title: 'Game Horor CCTV, Pos Ronda & Pantau Kamera',
+    title: 'Game Horor CCTV, Pos Ronda & Pantau Kamera Gratis',
     heading: 'Horor pantau CCTV & shift malam',
     description:
-      'Jaga pos ronda, pantau kamera CCTV, dan tangkap anomali sebelum kehabisan daya. Gratis langsung di browser.',
+      'Jaga pos ronda, pantau 8 kamera CCTV rumah sakit, siaran radio tengah malam, dan tangkap anomali sebelum kehabisan daya. Gratis langsung di browser.',
     shortLabel: 'CCTV & Shift Malam',
   },
+  {
+    slug: 'horor-singkat',
+    filter: 'short',
+    title: 'Game Horor Singkat di Bawah 20 Menit di Browser',
+    heading: 'Horor singkat untuk sekali duduk',
+    description:
+      'Pilihan game horor browser berdurasi singkat (10–20 menit) yang cocok dimainkan malam hari atau saat santai tanpa komitmen panjang.',
+    shortLabel: 'Main Singkat',
+  },
+  {
+    slug: 'horor-pc-dan-hp',
+    filter: 'both',
+    title: 'Game Horor Lintas Perangkat (HP & PC) Gratis di Browser',
+    heading: 'Horor bebas main di HP & PC',
+    description:
+      'Game horor pilihan yang mendukung kontrol sentuh layar HP sekaligus mouse, keyboard, dan gamepad di PC—progres bisa disinkronkan lewat Cloud Save.',
+    shortLabel: 'HP & PC',
+  },
+  {
+    slug: 'horor-terseram',
+    filter: 'all',
+    title: 'Game Horor Paling Seram (Level 5/5) Gratis di Browser',
+    heading: 'Pilihan horor paling seram (5/5)',
+    description:
+      'Khusus yang bernyali tinggi: daftar game horor indie dengan tingkat ketegangan maksimal (5/5) dan audio spasial 3D. Wajib pakai headphone.',
+    shortLabel: 'Paling Seram',
+    customMatch: (g) => g.scareLevel >= 5,
+  },
+  {
+    slug: 'indonesian-browser-horror-games',
+    filter: 'all',
+    title: 'Best Free Indonesian Indie Horror Browser Games (No Download)',
+    heading: 'Free Indonesian Indie Horror Games in Your Browser',
+    description:
+      'Play 40 free Indonesian indie horror games instantly in your desktop or mobile browser with no download—featuring 3D WebGL2 survival, found-phone mysteries, CCTV night-watch, and Javanese folklore horror.',
+    shortLabel: 'English Catalog',
+    lang: 'en',
+    customMatch: () => true,
+  },
 ];
+
+export function getCollectionGames(c: CuratedCollection, games: Game[]): Game[] {
+  return c.customMatch ? games.filter(c.customMatch) : games.filter((g) => matchCatalogFilter(c.filter, g));
+}
 
 export function findCollectionBySlug(slug: string): CuratedCollection | undefined {
   return CURATED_COLLECTIONS.find((c) => c.slug === slug);

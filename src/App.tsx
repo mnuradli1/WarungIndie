@@ -21,6 +21,7 @@ import { PartnerShowcase } from './components/PartnerShowcase';
 import { TonightHub } from './components/TonightHub';
 import { TrendingStrip } from './components/TrendingStrip';
 import { CatalogSection } from './components/CatalogSection';
+import { HomeSeoFaq } from './components/HomeSeoFaq';
 import { LatestComments } from './components/LatestComments';
 import { GameDetailView } from './components/GameDetailView';
 import { LibraryView } from './components/LibraryView';
@@ -29,7 +30,8 @@ import { SubmitGameModal } from './components/SubmitGameModal';
 import { AuthModal } from './components/AuthModal';
 import { AfterPlay } from './components/AfterPlay';
 import { Footer } from './components/Footer';
-import { HOME_TITLE, collectionPageTitle, gamePageTitle, studioPageTitle } from './lib/route';
+import { HOME_TITLE, collectionPageTitle, gamePageTitle, studioPageTitle, urlForPage } from './lib/route';
+import { SITE_URL } from './lib/seoData';
 
 // Hanya diunduh saat dasbor dibuka.
 const AdminView = lazy(() => import('./components/AdminView'));
@@ -109,7 +111,7 @@ const WarungIndieShell: React.FC = () => {
     }
   }, [activePage, activeCollection, activeStudio, customPlaylist, searchQuery, filter, sortBy]);
 
-  // Judul tab mengikuti halaman yang dibuka.
+  // Judul tab, meta description, & canonical mengikuti halaman yang dibuka (SPA SEO).
   useEffect(() => {
     const game = activePage === 'detail' ? games.find((g) => g.slug === selectedGameSlug) : undefined;
     document.title = game
@@ -125,6 +127,26 @@ const WarungIndieShell: React.FC = () => {
               : activePage === 'analytics'
                 ? 'Dasbor: WarungIndie'
                 : HOME_TITLE;
+
+    const desc = game
+      ? game.shortDescription
+      : activeCollection
+        ? activeCollection.description
+        : activeStudio
+          ? activeStudio.bio
+          : `Mainkan ${games.length} game horor indie Indonesia gratis langsung di browser HP & PC tanpa download atau install.`;
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) metaDesc.setAttribute('content', desc);
+
+    const canonicalUrl = game
+      ? `${SITE_URL}${urlForPage(`#game/${game.slug}`)}`
+      : activeCollection
+        ? `${SITE_URL}${urlForPage(`#koleksi/${activeCollection.slug}`)}`
+        : activeStudio
+          ? `${SITE_URL}${urlForPage(`#studio/${activeStudio.slug}`)}`
+          : `${SITE_URL}/`;
+    const canonicalLink = document.querySelector('link[rel="canonical"]');
+    if (canonicalLink) canonicalLink.setAttribute('href', canonicalUrl);
   }, [activePage, selectedGameSlug, activeCollection, activeStudio, customPlaylist, games]);
 
   const goHome = () => {
@@ -178,6 +200,7 @@ const WarungIndieShell: React.FC = () => {
             />
             {showHomeHero && <PartnerShowcase />}
             {!searching && <LatestComments />}
+            {showHomeHero && <HomeSeoFaq />}
           </div>
         )}
 

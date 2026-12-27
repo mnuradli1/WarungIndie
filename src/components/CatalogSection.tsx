@@ -5,6 +5,7 @@ import { compareByNewest } from '../data/games';
 import { GAME_DESCRIPTIONS_EN } from '../data/gamesEn';
 import {
   CATALOG_FILTERS,
+  getCollectionGames,
   matchCatalogFilter,
   type CatalogFilter,
   type CatalogSort,
@@ -53,14 +54,15 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
         .map((slug) => games.find((g) => g.slug === slug))
         .filter((g): g is NonNullable<typeof g> => Boolean(g));
     }
+    if (collection) return getCollectionGames(collection, games);
     if (!studio) return games;
     return games.filter((g) => studioSlug(g.developer) === studio.slug);
-  }, [games, studio, customPlaylist]);
+  }, [games, studio, collection, customPlaylist]);
 
   const filtered = useMemo(() => {
     const device = isMobileDevice ? 'mobile' : 'desktop';
     return baseGames
-      .filter((g) => matchCatalogFilter(filter, g))
+      .filter((g) => (collection ? true : matchCatalogFilter(filter, g)))
       .filter((g) =>
         [
           g.title,
@@ -123,14 +125,18 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
 
       {collection && (
         <div className="mb-6 rounded-2xl bg-panel p-5 md:p-6">
-          <button
-            type="button"
-            onClick={onClearSpecial}
-            className="-ml-1 inline-flex h-10 items-center gap-1 text-[14px] font-semibold text-lampu hover:text-krem"
-          >
-            <ChevronLeft className="h-4 w-4" />
-            Semua game
-          </button>
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[13px] text-redup">
+            <button
+              type="button"
+              onClick={onClearSpecial}
+              className="inline-flex h-8 items-center gap-1 font-semibold text-lampu hover:text-krem hover:underline"
+            >
+              <ChevronLeft className="h-4 w-4" />
+              WarungIndie
+            </button>
+            <span aria-hidden="true">/</span>
+            <span className="text-teks">{collection.shortLabel}</span>
+          </nav>
           <h1 className="mt-1 font-papan text-[30px] leading-tight text-krem md:text-[40px]">
             {collection.heading}
           </h1>
@@ -142,14 +148,18 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
 
       {studio && (
         <div className="mb-6 rounded-2xl bg-panel p-5 md:p-6">
-          <button
-            type="button"
-            onClick={onClearSpecial}
-            className="-ml-1 inline-flex h-10 items-center gap-1 text-[14px] font-semibold text-lampu hover:text-krem"
-          >
-            <ChevronLeft className="h-4 w-4" />
-            Semua game
-          </button>
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[13px] text-redup">
+            <button
+              type="button"
+              onClick={onClearSpecial}
+              className="inline-flex h-8 items-center gap-1 font-semibold text-lampu hover:text-krem hover:underline"
+            >
+              <ChevronLeft className="h-4 w-4" />
+              WarungIndie
+            </button>
+            <span aria-hidden="true">/</span>
+            <span className="text-teks">{studio.name}</span>
+          </nav>
           <div className="mt-1 flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-[13px] font-bold tracking-wide text-lampu uppercase">Profil Studio</p>

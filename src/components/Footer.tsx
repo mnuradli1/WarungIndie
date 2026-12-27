@@ -43,15 +43,25 @@ export const Footer: React.FC = () => {
               {st.name}
             </a>
           ))}
-          <a
-            href="/rss.xml"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-teks hover:text-lampu hover:underline sm:ml-auto"
-          >
-            <Rss className="h-3.5 w-3.5 text-lampu" />
-            RSS Rilis
-          </a>
+          <div className="flex items-center gap-4 sm:ml-auto">
+            <a
+              href="/rss.xml"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-teks hover:text-lampu hover:underline"
+            >
+              <Rss className="h-3.5 w-3.5 text-lampu" />
+              RSS Rilis
+            </a>
+            <a
+              href="/llms.txt"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-redup hover:text-lampu hover:underline"
+            >
+              LLMs.txt
+            </a>
+          </div>
         </nav>
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
