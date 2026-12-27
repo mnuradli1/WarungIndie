@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   ExternalLink,
@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { submitPartnerGame } from '../lib/communityApi';
+import { useFocusTrap } from '../lib/useFocusTrap';
 
 export const SubmitGameModal: React.FC = () => {
   const { submitModalOpen, setSubmitModalOpen, showToast, t } = useStore();
@@ -25,6 +26,8 @@ export const SubmitGameModal: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [submittedId, setSubmittedId] = useState<number | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(panelRef, submitModalOpen);
 
   const resetAndClose = () => {
     setSubmittedId(null);
@@ -86,6 +89,7 @@ export const SubmitGameModal: React.FC = () => {
       className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-3 sm:p-4"
     >
       <div
+        ref={panelRef}
         onClick={(e) => e.stopPropagation()}
         className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-garis/60 bg-malam shadow-2xl"
       >

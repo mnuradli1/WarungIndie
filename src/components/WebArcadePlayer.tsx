@@ -1,11 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Bug, Camera, ExternalLink, HelpCircle, Loader2, Maximize, Menu, RotateCcw, Share2, SkipForward, Smartphone, Sun, Volume2, X } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Bug, Camera, ExternalLink, HelpCircle, Loader2, Maximize, Menu, RotateCcw, Share2, SkipForward, Smartphone, Sun, Volume2, VolumeX, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { trackEvent } from '../lib/analytics';
 import { playStereoAudioCheck, shareGameChallenge, submitBugReport } from '../lib/communityApi';
 import { exportGameplaySnapshot } from '../lib/shareCard';
 import { ensureCleanGameServiceWorkers } from '../lib/swCleanup';
 import { thumb } from '../lib/thumb';
+import { useFocusTrap } from '../lib/useFocusTrap';
 import { suitsDevice } from '../types/game';
 import { AchievementList } from './AchievementList';
 import { ControlsList } from './ControlsList';
@@ -30,6 +31,7 @@ export const WebArcadePlayer: React.FC = () => {
   const game = games.find((g) => g.id === activePlayerGameId);
 
   const [gamma, setGamma] = useState(1);
+  const [muted, setMuted] = useState(false);
   const [sessionSeconds, setSessionSeconds] = useState(0);
   const [reloadKey, setReloadKey] = useState(0);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -44,7 +46,10 @@ export const WebArcadePlayer: React.FC = () => {
   const [snapBusy, setSnapBusy] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const helpDrawerRef = useRef<HTMLDivElement>(null);
   const snapTimeoutRef = useRef<number | null>(null);
+
+  useFocusTrap(helpDrawerRef, helpOpen);
 
   useEffect(() => {
     let cancelled = false;
@@ -67,6 +72,7 @@ export const WebArcadePlayer: React.FC = () => {
     setSessionSeconds(0);
     setReloadKey(0);
     setGamma(1);
+    setMuted(false);
     setHelpOpen(false);
     setWarnClosed(false);
     setReportOpen(false);
@@ -74,6 +80,37 @@ export const WebArcadePlayer: React.FC = () => {
     const next = games.find((g) => g.id === activePlayerGameId);
     if (next) setImmersive(isMobileDevice && suitsDevice(next, 'mobile'));
   }, [activePlayerGameId, games, isMobileDevice]);
+
+  // Cegah layar HP/laptop meredup otomatis saat sedang main (Screen Wake Lock API)
+  useEffect(() => {
+    if (!activePlayerGameId) return;
+    let sentinel: { release?: () => Promise<void> } | null = null;
+    let cancelled = false;
+    const requestLock = async () => {
+      try {
+        const wl = (navigator as unknown as { wakeLock?: { request: (t: 'screen') => Promise<{ release?: () => Promise<void> }> } }).wakeLock;
+        if (!wl || document.visibilityState !== 'visible') return;
+        const lock = await wl.request('screen');
+        if (cancelled) {
+          lock.release?.().catch(() => {});
+        } else {
+          sentinel = lock;
+        }
+      } catch {
+        // perangkat/browser tidak mendukung atau hemat baterai
+      }
+    };
+    void requestLock();
+    const onVis = () => {
+      if (document.visibilityState === 'visible') void requestLock();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVis);
+      sentinel?.release?.().catch(() => {});
+    };
+  }, [activePlayerGameId]);
 
   useEffect(() => {
     if (!activePlayerGameId) return;
@@ -93,16 +130,20 @@ export const WebArcadePlayer: React.FC = () => {
     };
   }, [activePlayerGameId]);
 
-  useEffect(() => {
+  const postBridgeSettings = useCallback(() => {
     try {
-      iframeRef.current?.contentWindow?.postMessage(
-        { target: 'warungindie-bridge', type: 'WI_SET_GAMMA', value: gamma },
-        '*'
-      );
+      const win = iframeRef.current?.contentWindow;
+      if (!win) return;
+      win.postMessage({ target: 'warungindie-bridge', type: 'WI_SET_GAMMA', value: gamma }, '*');
+      win.postMessage({ target: 'warungindie-bridge', type: 'WI_SET_MUTED', value: muted }, '*');
     } catch {
       // game belum siap
     }
-  }, [gamma, reloadKey, activePlayerGameId]);
+  }, [gamma, muted]);
+
+  useEffect(() => {
+    postBridgeSettings();
+  }, [postBridgeSettings, reloadKey, activePlayerGameId]);
 
   // Halaman di belakang game tidak ikut tergulir.
   useEffect(() => {
@@ -113,16 +154,53 @@ export const WebArcadePlayer: React.FC = () => {
     };
   }, [activePlayerGameId]);
 
+  const handleFullscreen = useCallback(() => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else stageRef.current?.requestFullscreen?.().catch(() => {});
+  }, []);
+
+  const handleSnapshot = useCallback(() => {
+    if (snapBusy || !iframeRef.current?.contentWindow) return;
+    setSnapBusy(true);
+    iframeRef.current.contentWindow.postMessage(
+      { target: 'warungindie-bridge', type: 'WI_CAPTURE_SNAPSHOT' },
+      '*'
+    );
+    snapTimeoutRef.current = window.setTimeout(() => {
+      setSnapBusy(false);
+      showToast(t('Game ini tidak mendukung jepret langsung.', 'Direct capture is not supported by this game.'));
+    }, 2500);
+  }, [snapBusy, showToast, t]);
+
   useEffect(() => {
     if (!activePlayerGameId) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      if (helpOpen) setHelpOpen(false);
-      else closeWebGame();
+      if (e.key === 'Escape') {
+        if (helpOpen) setHelpOpen(false);
+        else closeWebGame();
+        return;
+      }
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (!e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === 'm') {
+        e.preventDefault();
+        setMuted((v) => !v);
+      } else if (k === 'f') {
+        e.preventDefault();
+        handleFullscreen();
+      } else if (k === 'h') {
+        e.preventDefault();
+        setHelpOpen((v) => !v);
+      } else if (k === 's') {
+        e.preventDefault();
+        handleSnapshot();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [activePlayerGameId, closeWebGame, helpOpen]);
+  }, [activePlayerGameId, closeWebGame, helpOpen, handleFullscreen, handleSnapshot]);
 
   useEffect(() => {
     if (!activePlayerGameId || !game) return;
@@ -163,11 +241,6 @@ export const WebArcadePlayer: React.FC = () => {
   /** Game khusus HP yang dibuka di PC tetap berbentuk layar HP. */
   const phoneFrame = !isMobileDevice && game.preferredViewport !== 'desktop' && !suitsDevice(game, 'desktop');
 
-  const handleFullscreen = () => {
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    else stageRef.current?.requestFullscreen?.().catch(() => {});
-  };
-
   const handleShare = async () => {
     const mode = await shareGameChallenge({
       title: game.title,
@@ -175,19 +248,6 @@ export const WebArcadePlayer: React.FC = () => {
       playtimeMinutes: Math.max(1, Math.floor(sessionSeconds / 60)),
     });
     showToast(mode === 'shared' ? 'Berhasil dibagikan' : `Tautan ${game.title} sudah disalin`);
-  };
-
-  const handleSnapshot = () => {
-    if (snapBusy || !iframeRef.current?.contentWindow) return;
-    setSnapBusy(true);
-    iframeRef.current.contentWindow.postMessage(
-      { target: 'warungindie-bridge', type: 'WI_CAPTURE_SNAPSHOT' },
-      '*'
-    );
-    snapTimeoutRef.current = window.setTimeout(() => {
-      setSnapBusy(false);
-      showToast(t('Game ini tidak mendukung jepret langsung.', 'Direct capture is not supported by this game.'));
-    }, 2500);
   };
 
   const handleReportSubmit = async (e: React.FormEvent) => {
@@ -222,6 +282,17 @@ export const WebArcadePlayer: React.FC = () => {
             game.bothDevices ? 'left-1/2 -translate-x-1/2' : 'right-2'
           }`}
         >
+          <button
+            onClick={() => setMuted((v) => !v)}
+            aria-pressed={muted}
+            className={`flex h-10 w-10 items-center justify-center rounded-full ${
+              muted ? 'bg-cabe text-white' : 'bg-kayu/85 text-krem'
+            }`}
+            title={muted ? t('Nyalakan suara', 'Unmute audio') : t('Bisukan suara', 'Mute audio')}
+            aria-label={muted ? t('Nyalakan suara', 'Unmute audio') : t('Bisukan suara', 'Mute audio')}
+          >
+            {muted ? <VolumeX className="h-[18px] w-[18px]" /> : <Volume2 className="h-[18px] w-[18px]" />}
+          </button>
           <button
             onClick={() => setHelpOpen((v) => !v)}
             className="flex h-10 w-10 items-center justify-center rounded-full bg-kayu/85 text-krem"
@@ -279,14 +350,24 @@ export const WebArcadePlayer: React.FC = () => {
               </button>
             )}
             <button
+              onClick={() => setMuted((v) => !v)}
+              aria-pressed={muted}
+              title={muted ? t('Nyalakan suara (Alt+M)', 'Unmute audio (Alt+M)') : t('Bisukan suara (Alt+M)', 'Mute audio (Alt+M)')}
+              aria-label={muted ? t('Nyalakan suara', 'Unmute audio') : t('Bisukan suara', 'Mute audio')}
+              className={`${BAR_BUTTON} ${muted ? 'bg-cabe text-white hover:bg-[#dd5a43]' : 'btn-2'}`}
+            >
+              {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+              <span className="hidden xl:inline">{muted ? t('Dibisukan', 'Muted') : t('Suara', 'Sound')}</span>
+            </button>
+            <button
               onClick={() => setHelpOpen((v) => !v)}
               aria-expanded={helpOpen}
               aria-label="Bantuan"
-              title="Bantuan"
+              title="Bantuan (Alt+H)"
               className={`${BAR_BUTTON} ${helpOpen ? 'btn-main' : 'btn-2'}`}
             >
               <HelpCircle className="h-4 w-4" />
-              <span className="hidden sm:inline">Bantuan</span>
+              <span className="hidden sm:inline">{t('Bantuan', 'Help')}</span>
             </button>
             <button
               onClick={handleSnapshot}
@@ -370,6 +451,7 @@ export const WebArcadePlayer: React.FC = () => {
             title={`Main ${game.title} di WarungIndie`}
             onLoad={() => {
               setIframeLoaded(true);
+              postBridgeSettings();
               iframeRef.current?.focus();
             }}
             className={`h-full border-0 bg-black ${phoneFrame ? 'w-full max-w-[430px]' : 'w-full'}`}
@@ -383,12 +465,13 @@ export const WebArcadePlayer: React.FC = () => {
             className="absolute inset-0 z-40 flex justify-end bg-black/70"
           >
             <div
+              ref={helpDrawerRef}
               onClick={(e) => e.stopPropagation()}
               className={`h-full w-full max-w-md space-y-7 overflow-y-auto bg-panel p-5 ${immersive ? 'pt-16' : ''}`}
             >
               <section>
                 <div className="flex items-center justify-between">
-                  <h3 className="font-papan text-[22px] text-krem">Cara main</h3>
+                  <h3 className="font-papan text-[22px] text-krem">{t('Cara main', 'How to play')}</h3>
                   <button
                     aria-label="Tutup bantuan"
                     onClick={() => setHelpOpen(false)}
@@ -398,6 +481,14 @@ export const WebArcadePlayer: React.FC = () => {
                   </button>
                 </div>
                 <ControlsList game={game} className="mt-3" />
+                {!isMobileDevice && (
+                  <p className="mt-3 rounded-lg bg-kayu/60 px-3 py-2 text-[12px] text-redup">
+                    {t(
+                      'Pintasan cepat WarungIndie: Alt+M bisukan · Alt+F layar penuh · Alt+S jepret · Alt+H bantuan · Esc keluar',
+                      'Quick shortcuts: Alt+M mute · Alt+F fullscreen · Alt+S snapshot · Alt+H help · Esc exit'
+                    )}
+                  </p>
+                )}
               </section>
               <section>
                 <h3 className="font-papan text-[22px] text-krem">Yang perlu diingat</h3>

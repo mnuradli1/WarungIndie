@@ -1,8 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Monitor, Play, RefreshCw, Smartphone, Sparkles, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { gameSummary } from '../data/gamesEn';
 import { matchCatalogFilter } from '../lib/collections';
 import { thumb } from '../lib/thumb';
+import { useFocusTrap } from '../lib/useFocusTrap';
 import { maxMinutes, suitsDevice, type Game } from '../types/game';
 
 interface Props {
@@ -15,7 +17,9 @@ type TimePick = 'short' | 'long' | 'any';
 type VibePick = '3d' | 'cctv' | 'story' | 'scary';
 
 export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
-  const { games, isMobileDevice, launchWebGame, openGameDetail, t } = useStore();
+  const { games, isMobileDevice, launchWebGame, openGameDetail, lang, t } = useStore();
+  const panelRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(panelRef, open);
   const [step, setStep] = useState(0);
   const [device, setDevice] = useState<DevicePick>(isMobileDevice ? 'mobile' : 'desktop');
   const [duration, setDuration] = useState<TimePick>('any');
@@ -79,6 +83,7 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-4"
     >
       <div
+        ref={panelRef}
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-md overflow-hidden rounded-2xl border border-garis/60 bg-malam shadow-2xl"
       >
@@ -250,7 +255,7 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
                 <div className="p-4">
                   <h3 className="font-papan text-[26px] leading-tight text-krem">{pick.title}</h3>
                   <p className="mt-1.5 line-clamp-3 text-[14px] leading-relaxed text-teks">
-                    {pick.shortDescription}
+                    {gameSummary(pick, lang)}
                   </p>
                 </div>
               </div>

@@ -103,7 +103,7 @@ const World = (() => {
     /* sumur untuk adegan naik dan turun: cincin tanah lalu batu bata di atas */
     M.ringS = mk(q => q.lathe(0, 0, [[1.18, 0], [1.24, .8], [1.14, 1.6], [1.22, 2.4], [1.18, 3.2], [1.22, 4]], 12, T.w1, { ds: true, ru: 4, rv: 2 })); M.ringB = mk(q => q.lathe(0, 0, [[1.2, 0], [1.2, 2], [1.2, 4]], 12, T.w3, { ds: true, ru: 4, rv: 2 }));
     M.mouth = mk(q => q.lathe(0, 0, [[.001, 0], [1.2, 0]], 14, T.day, { ds: true, em: 215 })); M.bottom = mk(q => q.lathe(0, 0, [[.001, 0], [1.24, 0]], 12, T.black, { ds: true })); M.ropeV = mk(q => q.limb(0, 0, 0, 0, 8, 0, .022, .022, 6, T.rope));
-    M.bubble = mk(q => q.ball(0, 0, 0, .03, .03, .03, 5, 4, T.glow));
+    M.bubble = mk(q => q.ball(0, 0, 0, .024, .026, .024, 5, 4, T.pool, { em: 205 }));
   }
 
   /* ---------- sosok ---------- */
@@ -136,6 +136,9 @@ const World = (() => {
     const nb = (i, j) => DIR.filter(d => !rock(i + d[0], j + d[1]));
     S.half = (i, j) => { const x = !rock(i + 1, j) && !rock(i - 1, j); return x ? 'z' : 'x'; };
     S.pit = (x, z) => { const i = Math.round(x / C), j = Math.round(z / C); if (at(i, j) !== 'p') return 0; const u = S.half(i, j) === 'x' ? x - i * C : z - j * C; return u < -.03 ? 1 : 0; };
+    /* cari lokasi pintu air dan jeruji untuk pipa penuntun di lapisan 2 */
+    const pipes = [];
+    if (l === 2) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (at(i, j) === 'v' || at(i, j) === 'D') pipes.push([i, j]);
     /* geseran dinding: fungsi letak, jadi tepi antarpetak tetap rapat */
     const wob = p => { for (let k = 0; k < p.length; k += 3) { const x = p[k], y = p[k + 1], z = p[k + 2], n = (a, b, c, d) => Math.sin(x * a + z * b + y * c + d) * .6 + Math.sin(x * b * 1.7 - z * a * 1.3 + y * 1.9 + d * 2) * .4, f = y < .1 ? .3 : 1; p[k] += n(2.1, 1.3, 1.7, 0) * amp * f; p[k + 2] += n(1.1, 2.3, 1.4, 2) * amp * f; p[k + 1] += n(1.7, 1.9, 0, 4) * amp * (y < .1 ? .16 : y > H - .1 ? .9 : .1); } };
     const CH = 4;
@@ -156,11 +159,27 @@ const World = (() => {
         }
         if (c === 'S') { d.limb(x, .1, z, x, H + 5, z, .022, .022, 6, T.rope); d.quad([x0, H + 5, z0], [x1, H + 5, z0], [x1, H + 5, z1], [x0, H + 5, z1], l === 1 ? T.day : T.black, l === 1 ? { em: 204 } : {}); }
         const ns = nb(i, j), cx = ns.length === 2 && ns[0][0] + ns[1][0] === 0 && ns[0][1] + ns[1][1] === 0, plain = c === '.' || c === 'w';
-        /* penyangga kayu, akar, batu */
-        if (l < 3 && cx && plain && r < .36) { const al = ns[0][0] !== 0; for (const k of [-1, 1]) al ? d.limb(x, -.05, z + k * .8, x + (r - .2) * .4, H, z + k * .74, .075, .07, 6, T.wood) : d.limb(x + k * .8, -.05, z, x + k * .74, H, z + (r - .2) * .4, .075, .07, 6, T.wood); al ? d.box(x, H - .17, z, .16, .14, 1.9, T.wood) : d.box(x, H - .17, z, 1.9, .14, .16, T.wood); }
+        /* penyangga kayu, akar, pipa air, pilar bata, dan penanda halus di persimpangan */
+        if (l < 3 && cx && plain && r < .38) { const al = ns[0][0] !== 0; for (const k of [-1, 1]) al ? d.limb(x, -.05, z + k * .8, x + (r - .2) * .4, H, z + k * .74, .075, .07, 6, T.wood) : d.limb(x + k * .8, -.05, z, x + k * .74, H, z + (r - .2) * .4, .075, .07, 6, T.wood); al ? d.box(x, H - .17, z, .16, .14, 1.9, T.wood) : d.box(x, H - .17, z, 1.9, .14, .16, T.wood); }
+        if (l === 1 && plain && ns.length >= 3 && r < .62) {
+          /* tiang sudut dengan papan kecil bergoresan kapur Bapak sebagai penanda simpang */
+          const w0 = DIR.find(e => rock(i + e[0], j + e[1]));
+          if (w0) { const px = x + w0[0] * .72, pz = z + w0[1] * .72, ang = Math.atan2(-w0[0], -w0[1]); d.limb(px, -.05, pz, px, H, pz, .07, .065, 6, T.wood); d.at(px - w0[0] * .08, 1.24, pz - w0[1] * .08, ang); d.quad([-.16, -.16, 0], [.16, -.16, 0], [.16, .16, 0], [-.16, .16, 0], T.mark, { ds: true }); d.at(0, 0, 0); }
+        }
+        if (l === 2 && cx && plain && pipes.some(([pi, pj]) => Math.abs(pi - i) + Math.abs(pj - j) <= 5)) {
+          /* pipa besi berkarat di langit-langit mengarah dekat pintu air & jeruji */
+          const al = ns[0][0] !== 0;
+          if (al) d.limb(x - 1, H - .22, z - .56, x + 1, H - .22, z - .56, .06, .06, 6, T.pipe);
+          else d.limb(x - .56, H - .22, z - 1, x - .56, H - .22, z + 1, .06, .06, 6, T.pipe);
+        }
         if (l < 3 && plain && r > .6 && r < .85) { const n = 1 + (r * 10 | 0) % 3; for (let k = 0; k < n; k++) { const a = hash(i, j, k + 3) * 6, X = x + (hash(i, j, k) - .5) * 1.2, Z = z + (hash(j, i, k) - .5) * 1.2, L = .25 + hash(i, j, k + 9) * .45; d.quad([X - Math.cos(a) * .2, H + .1 - L, Z - Math.sin(a) * .2], [X + Math.cos(a) * .2, H + .1 - L, Z + Math.sin(a) * .2], [X + Math.cos(a) * .2, H + .12, Z + Math.sin(a) * .2], [X - Math.cos(a) * .2, H + .12, Z - Math.sin(a) * .2], T.root, { ds: true }); } }
-        if (l === 4 && c === '.' && r > .5) { const X = x + (r - .7) * 2, Z = z + (hash(j, i) - .5); d.lathe(X, Z, [[.02, H - .5 - r], [.1, H - .3], [.24, H + .35]], 7, T.w4, { ds: true }); if (r > .8 && ns.length > 3) d.lathe(X, Z, [[.2, -.05], [.09, .25], [.01, .5]], 7, T.w4, { ds: true }); }
-        if (l === 3 && plain && ns.length < 4 && r < .25) d.box(x + .7, 0, z + (ns.some(n => n[0] === 1) ? .72 : 0), .3, H, .3, T.w3, { rep: .5 });
+        if (l === 4 && c === '.' && r > .48) { const X = x + (r - .7) * 2, Z = z + (hash(j, i) - .5); d.lathe(X, Z, [[.02, H - .55 - r], [.1, H - .3], [.24, H + .35]], 7, T.w4, { ds: true }); if (r > .78 && ns.length > 3) d.lathe(X, Z, [[.2, -.05], [.09, .25], [.01, .52]], 7, T.w4, { ds: true }); }
+        if (l === 3 && plain && ns.length < 4 && r < .28) { d.box(x + .7, 0, z + (ns.some(n => n[0] === 1) ? .72 : 0), .3, H, .3, T.w3, { rep: .5 }); if (cx && r < .12) d.box(x, H - .22, z, ns[0][0] !== 0 ? .26 : 1.92, .22, ns[0][0] !== 0 ? 1.92 : .26, T.w3, { rep: .5 }); }
+        if (l === 3 && plain && ns.length >= 3 && r > .72) {
+          /* coretan kapur samar di dinding bata yang rata */
+          const w0 = DIR.find(e => rock(i + e[0], j + e[1]));
+          if (w0) { d.at(x + w0[0] * .94, 1.32, z + w0[1] * .94, Math.atan2(-w0[0], -w0[1])); d.quad([-.22, -.22, 0], [.22, -.22, 0], [.22, .22, 0], [-.22, .22, 0], T.mark, { ds: true }); d.at(0, 0, 0); }
+        }
         if (c === 'b') { d.at(x, 0, z, r * 6); d.ball(.1, .1, .1, .1, .11, .13, 9, 7, T.skull); for (let k = 0; k < 7; k++) { const a = k * 1.3; d.limb(Math.cos(a) * .15 - .2, .04, Math.sin(a) * .3, Math.cos(a) * .4 - .2, .05, Math.sin(a) * .5, .02, .024, 5, T.bone); } d.at(0, 0, 0); }
         /* benda */
         const id = l + '-' + i + '-' + j, wd = DIR.findIndex(e => rock(i + e[0], j + e[1])), e = wd < 0 ? [0, 0] : DIR[wd], jt = { id, k: c, i, j, x, z, y: 0 };
@@ -172,8 +191,29 @@ const World = (() => {
       }
       if (!any) continue; wob(q.p); for (const b of [q, d]) if (b.p.length) S.chunks.push(b.build());
     }
-    if (l === 1) { const q = new B(); q.at(S.S.x + .6, 0, S.S.z + .5); q.lathe(0, 0, [[.13, 0], [.17, .3]], 9, T.wood, { ds: true }); q.at(S.S.x + 2.3, 0, S.S.z - .7, .4); q.limb(0, 0, 0, .1, 1.3, -.25, .022, .02, 5, T.wood); q.box(0, 0, 0, .2, .26, .03, T.iron); S.chunks.push(q.build()); }
-    if (S.A) { const q = new B(); q.at(S.A.x, 0, S.A.z); q.box(0, 0, 0, 1.8, .5, 1.3, T.w3, { rep: .5 }); q.box(0, .5, 0, 1.95, .12, 1.45, T.f3, { rep: .5 }); for (const x of [-.55, 0, .55]) q.lathe(x, 0, [[.17, .625], [.001, .63]], 8, T.dark, { ds: true }); S.chunks.push(q.build()); }
+    if (l === 1) {
+      const q = new B();
+      q.at(S.S.x + .6, 0, S.S.z + .5); q.lathe(0, 0, [[.13, 0], [.17, .3]], 9, T.wood, { ds: true });
+      q.at(S.S.x + 2.3, 0, S.S.z - .7, .4); q.limb(0, 0, 0, .1, 1.3, -.25, .022, .02, 5, T.wood); q.box(0, 0, 0, .2, .26, .03, T.iron);
+      /* papan bekas galian Bapak bersandar dekat lubang turun */
+      if (S.E) { q.at(S.E.x - .82, 0, S.E.z - .52, .35); q.box(0, 0, 0, .24, .05, .95, T.wood); q.at(S.E.x + .78, 0, S.E.z + .48, -.6); q.box(0, 0, 0, .22, .04, .7, T.wood); }
+      q.at(0, 0, 0); S.chunks.push(q.build());
+    }
+    if (S.A) {
+      const q = new B(); q.at(S.A.x, 0, S.A.z);
+      q.box(0, 0, 0, 1.8, .5, 1.3, T.w3, { rep: .5 }); q.box(0, .5, 0, 1.95, .12, 1.45, T.f3, { rep: .5 });
+      for (const x of [-.55, 0, .55]) q.lathe(x, 0, [[.17, .625], [.001, .63]], 8, T.dark, { ds: true });
+      /* dua pilar bata mengapit altar agar ruang altar mudah dikenali */
+      for (const sx of [-1.05, 1.05]) q.box(sx, 0, -.75, .28, H, .28, T.w3, { rep: .5 });
+      S.chunks.push(q.build());
+    }
+    if (l === 4) {
+      /* serpihan tali putus samar menuju celah selatan tempat Bapak sebenarnya berada */
+      const q = new B();
+      q.limb(6 * C - .18, .03, 7 * C + .1, 6 * C + .12, .03, 7 * C + .85, .016, .014, 5, T.rope);
+      q.limb(6 * C + .08, .03, 8 * C - .4, 6 * C - .15, .03, 8 * C + .55, .016, .014, 5, T.rope);
+      S.chunks.push(q.build());
+    }
     /* air: satu lembar per petak, digambar bergoyang */
     const wt = (cs, m) => { const q = new B(); let n = 0; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (cs.includes(at(i, j))) { n++; const x = i * C, z = j * C; q.quad([x - 1.05, 0, z + 1.05], [x + 1.05, 0, z + 1.05], [x + 1.05, 0, z - 1.05], [x - 1.05, 0, z - 1.05], m, { ds: true, nu: 2, nv: 2 }); } return n ? q.build() : null; };
     S.water = wt('wW', T.water); S.deep = wt('W', T.water); S.pool = wt('P', T.pool);

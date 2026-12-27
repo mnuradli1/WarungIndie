@@ -20,12 +20,16 @@ const Cerita = (() => {
   /* surat yang sedang tergeletak malam ini: selalu yang paling awal dan belum dibaca */
   function letak() { if (G.jenis !== 'cerita' || G.mode === 'menu') return -1; const p = punya(); if (G.rite) return p.includes(5) ? -1 : 5; for (let i = 0; i < 5; i++) if (!p.includes(i)) return i; return -1; }
   function baca(i) {
-    const s = SURAT[i], p = punya(); if (!p.includes(i)) { p.push(i); store.set('surat', p); } G.surat = -1; G.mode = 'read'; keys = {}; Snd.fx.paper();
+    const s = SURAT[i], p = punya(); if (!p.includes(i)) { p.push(i); store.set('surat', p); }
+    G.surat = -1; G.mode = 'read'; keys = {}; Kendali.lepas(); Snd.fx.paper();
+    ingat('Membaca: ' + s.h);
     if (!Snd.rekam('surat' + (i + 1), null, .8)) Snd.voice(s.t.split('\n')[2] || s.t, s.p, null, { whisper: true, step: .15, g: .32, breath: .5 });
-    $('#paper').innerHTML = `<h3>${s.h}</h3><p style="white-space:pre-line">${aman(s.t)}</p><small>Surat ${p.length} dari ${SURAT.length}. <span class="kb">Tekan E untuk menutup</span><span class="tch">Ketuk untuk menutup</span></small>`; show('#read', true);
+    $('#paper').innerHTML = `<h3>${s.h}</h3><p style="white-space:pre-line">${aman(s.t)}</p><small>Surat ${p.length} dari ${SURAT.length}. <span class="kb">Tekan E untuk menutup</span><span class="tch">Ketuk untuk menutup</span></small>`;
+    show('#read', true);
   }
   function rak() {
-    const p = punya(); return p.length ? SURAT.map((s, i) => p.includes(i) ? `<li><b>${s.h}</b><br><span style="white-space:pre-line">${aman(s.t)}</span></li>` : '<li class="q">belum ditemukan</li>').join('') : '<li class="q">Belum ada satu pun. Satu surat menunggu setiap malam.</li>';
+    const p = punya();
+    return p.length ? SURAT.map((s, i) => p.includes(i) ? `<li><b>${s.h}</b><br><span style="white-space:pre-line">${aman(s.t)}</span></li>` : '<li class="q">belum ditemukan</li>').join('') : '<li class="q">Belum ada satu pun. Satu surat menunggu setiap malam.</li>';
   }
   const lengkap = () => punya().length >= SURAT.length && G.kafan;
   function bukuTamu() {
@@ -38,10 +42,16 @@ const Cerita = (() => {
   let q = null;
   function mulai() {
     G.rite = 1; G.an = null; G.dark = false; W = World.build(null, 5, G.mistakes, false, true); G.surat = letak();
-    P = { x: 0, z: -6.4, yaw: 0, pitch: 0, v: 0, bob: 0, st: 1, hide: null, step: 0, air: 1, leak: 0 }; Object.assign(G, { mode: 'play', nt: 0, flash: true, fl: 1, door: null, sway: 0, tear: 0, lampK: 1, near: 0, fd: 0, flick: 0 });
-    tamu = { st: 'sepi', vis: 0, x: 0, z: 9 }; ev = { rockA: 0 }; q = { s: 0, h: 0, ikut: 0, jejak: [], jarak: 3, diam: 0, lihat: 0, jauh: 0, kata: 0, nafas: 2, mata: 0, buka: 0, hop: 0 };
-    $('#ngt').textContent = 'Pukul 03.00'; for (const k in amb) amb[k].set(0, .3); amb.drone.set(.5, 2); amb.fear.set(.1, 2); $('#fade').style.opacity = 0; lampSet(); E.setAtt(1, .016); Hor.reset(); Hor.clear();
-    Snd.fx.creak(Snd.once(-1, 1.2, -11.7, { ref: 2 })); say('Kamar yang terkunci itu sekarang terbuka.', false, 5); save();
+    P = { x: 0, z: -6.4, yaw: 0, pitch: 0, v: 0, bob: 0, st: 1, hide: null, step: 0, air: 1, leak: 0 };
+    Object.assign(G, { mode: 'play', nt: 0, flash: true, fl: 1, door: null, sway: 0, tear: 0, lampK: 1, near: 0, fd: 0, flick: 0, reda: 0 });
+    tamu = { st: 'sepi', vis: 0, x: 0, z: 9 }; ev = { rockA: 0 };
+    q = { s: 0, h: 0, ikut: 0, jejak: [], jarak: 3, diam: 0, lihat: 0, jauh: 0, kata: 0, nafas: 2, mata: 0, buka: 0, hop: 0 };
+    $('#ngt').textContent = 'Pukul 03.00'; for (const k in amb) amb[k].set(0, .3); amb.drone.set(.5, 2); amb.fear.set(.1, 2); $('#fade').style.opacity = 0;
+    lampSet(); E.setAtt(1, .016); Hor.reset(); Hor.clear();
+    Snd.fx.creak(Snd.once(-1, 1.2, -11.7, { ref: 2 }));
+    cue('pintu kamar terbuka pelan', -1, -11.7, 3);
+    say('Kamar yang terkunci itu sekarang terbuka.', false, 5);
+    Kendali.terang(); save();
   }
   function sasaran() {
     const L = []; if (G.surat >= 0 && !q.ikut) { const s = SURAT[G.surat]; L.push({ x: s.x, y: s.y, z: s.z, r: 1.9, t: 'Baca surat', f: () => baca(G.surat) }); }
@@ -58,38 +68,50 @@ const Cerita = (() => {
     const s = q, tg = G.tg; G.near = 0;
     if (s.s < 3) {
       const pas = tg && tg.t === TITIK[s.s].t, tahan = pas && keys.KeyE; s.h = clamp(s.h + (tahan ? dt / 2.5 : -dt * .5), 0, 1); s.nafas -= dt;
-      if (tahan) { if ((s.kain = (s.kain || 0) - dt) < 0) { s.kain = .5; Snd.noise({ f: 900, q: .6, d: .3, g: .16 }); } }
+      if (tahan) { if ((s.kain = (s.kain || 0) - dt) < 0) { s.kain = .5; Snd.fx.cloth(null, .22); } }
       if (P.x < -1.3 && !s.masuk) { s.masuk = 1; amb.wind.set(0, .4); say('Nenek. Bukankah kemarin sudah dikubur?', false, 5); Snd.tone({ f: 52, f2: 40, d: 4, g: .4 }); }
-      if (s.s === 1 && s.h > .55 && !s.e1) { s.e1 = 1; Snd.voice('haaa', 70, Snd.once(-3.7, .8, -13.2, { ref: 1.2 }), { whisper: true, breath: 1.4, step: .7, g: .7 }); say('dada itu naik di bawah tanganmu', true, 3); s.naik = 1; }
+      if (s.s === 1 && s.h > .55 && !s.e1) { s.e1 = 1; Snd.voice('haaa', 70, Snd.once(-3.7, .8, -13.2, { ref: 1.2 }), { whisper: true, breath: 1.4, step: .7, g: .7 }); cue('dada itu naik di bawah tanganmu', -3.7, -13.2, 3); s.naik = 1; }
       if (s.s === 2 && s.h > .5 && !s.e2) { s.e2 = 1; s.mata = 1; Snd.fx.sting(opt.soft ? .3 : .8); if (!Snd.rekam('nenek', null, .8)) Snd.voice(G.name, 128, Snd.once(-3.7, .8, -13.9, { ref: 1.2 }), { whisper: true, breath: 1, step: .35, g: .9 }); say('“' + G.name + '…”', false, 2.4); }
       if (s.naik) s.naik = Math.max(.001, s.naik - dt * .25);
       if (s.h >= 1) {
-        s.s++; s.h = 0; Snd.noise({ f: 500, d: .5, g: .3 });
-        if (s.s === 1) { G.flick = 1.4; Snd.fx.creak(Snd.once(-1, 1, -11.7, { ref: 1.4 })); say('pintu di belakangmu menutup setengah', true, 3); s.tutup = 1; }
-        else if (s.s === 3) { for (const l of W.lamps) if (l.lilin) l.mati = 1; Snd.noise({ f: 700, d: .35, g: .3 }); amb.drone.set(.15, 1); say('Sudah rapi. Keluar lewat pintu depan. JANGAN MENOLEH.', false, 6); s.tunggu = 6; }
+        s.s++; s.h = 0; Snd.fx.cloth(null, .32);
+        if (s.s === 1) { G.flick = 1.4; Snd.fx.creak(Snd.once(-1, 1, -11.7, { ref: 1.4 })); cue('pintu di belakangmu menutup setengah', -1, -11.7, 3); s.tutup = 1; }
+        else if (s.s === 3) {
+          /* lilin padam sungguhan dan cahaya kamar ikut gelap */
+          for (const l of W.lamps) if (l.lilin) { l.mati = 1; l.on = false; }
+          E.bake(W.meshes, W.lamps, World.blocked);
+          Snd.noise({ f: 700, d: .35, g: .3 }); Snd.duck(1.8); amb.drone.set(.15, 1);
+          cue('lilin padam', -2.1, -14.6, 2.2);
+          say('Sudah rapi. Keluar lewat pintu depan. JANGAN MENOLEH.', false, 6); s.tunggu = 6;
+        }
       }
       return;
     }
-    if (!s.ikut) { s.tunggu -= dt; if (!looking(-3.7, -13.2, 0) || s.tunggu < 0) { s.ikut = 1; s.fx = -3.7; s.fz = -13.2; s.jejak = [[-3.7, -13.2], [P.x, P.z]]; Snd.fx.creak(Snd.once(-3.7, .6, -13.2, { ref: 1.4 })); say('kayu berderit, seseorang turun', true, 3); } return; }
+    if (!s.ikut) { s.tunggu -= dt; if (!looking(-3.7, -13.2, 0) || s.tunggu < 0) { s.ikut = 1; s.fx = -3.7; s.fz = -13.2; s.jejak = [[-3.7, -13.2], [P.x, P.z]]; Snd.fx.creak(Snd.once(-3.7, .6, -13.2, { ref: 1.4 })); cue('kayu berderit, seseorang turun', -3.7, -13.2, 3); } return; }
     // ia mengikuti persis di jejakmu
     const j = s.jejak, l = j[j.length - 1], m = dist(l[0], l[1], P.x, P.z); if (m > .22) { j.push([P.x, P.z]); s.jauh += m; }
     s.diam = P.v < .25 ? s.diam + dt : Math.max(0, s.diam - dt * 2); s.jarak = clamp(s.jarak + (s.diam > 2.2 ? -dt * .42 : P.v > .3 ? (1.55 - s.jarak) * dt * .8 : 0), .3, 3.4);
     let sisa = s.jarak, a = [P.x, P.z], f = j[0]; for (let i = j.length - 1; i >= 0; i--) { const b = j[i], d = dist(a[0], a[1], b[0], b[1]); if (d >= sisa) { const k = sisa / d; f = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; break; } sisa -= d; a = b; } s.fx = f[0]; s.fz = f[1];
     amb.fear.set(clamp(1.1 - s.jarak * .35, .15, .9), .4); G.near = clamp(.9 - s.jarak * .35, 0, .6);
-    s.hop -= dt; if (s.hop < 0) { s.hop = P.v > .3 ? .82 : 1.5; const o = Snd.once(s.fx, .1, s.fz, { ref: 1.2 }, 2); Snd.noise({ f: 150, d: .16, g: .8, to: o }); Snd.noise({ f: 800, d: .2, g: .2, to: o }); if (!s.told) { s.told = 1; say('lompatan kecil, tepat di belakangmu', true, 3); } }
+    s.hop -= dt; if (s.hop < 0) { s.hop = P.v > .3 ? .82 : 1.5; const o = Snd.once(s.fx, .1, s.fz, { ref: 1.2 }, 2); Snd.noise({ f: 150, d: .16, g: .8, to: o }); Snd.noise({ f: 800, d: .2, g: .2, to: o }); if (!s.told) { s.told = 1; cue('lompatan kecil, tepat di belakangmu', s.fx, s.fz, 3); } }
     if (s.diam > 3 && !s.tangan) { s.tangan = .01; say('Terus jalan.', false, 2); } if (s.tangan) s.tangan = s.diam > 2.4 ? Math.min(1, s.tangan + dt * .7) : Math.max(0, s.tangan - dt * 2);
     const KATA = [[2.2, 'Kakiku masih kelihatan. Lihat dulu.', 140, 'nenek2'], [5, 'Ini Ibu. Sudah selesai. Lihat sini.', 205, 'ibu'], [8, '', 0], [10.6, 'Terima kasih.', 140, 'nenek3']], w = KATA[s.kata];
-    if (w && s.jauh > w[0]) { s.kata++; const o = Snd.once(s.fx, 1.5, s.fz, { ref: 1.3 }, 5); if (w[1]) { if (!Snd.rekam(w[3], o, .9)) Snd.voice(w[1], w[2], o, { step: .17, breath: .5, g: .8 }); say('“' + w[1] + '”', false, 3); } else { Snd.noise({ f: 2600, d: .5, g: opt.soft ? .4 : 1, to: o }); Snd.fx.drag(o, 1); say('kaca pecah tepat di belakangmu', true, 3); } }
+    if (w && s.jauh > w[0]) { s.kata++; const o = Snd.once(s.fx, 1.5, s.fz, { ref: 1.3 }, 5); if (w[1]) { if (!Snd.rekam(w[3], o, .9)) Snd.voice(w[1], w[2], o, { step: .17, breath: .5, g: .8 }); say('“' + w[1] + '”', false, 3); } else { Snd.noise({ f: 2600, d: .5, g: opt.soft ? .35 : .95, to: o }); Snd.fx.drag(o, opt.soft ? .6 : 1); cue('kaca pecah tepat di belakangmu', s.fx, s.fz, 3); } }
     s.lihat = looking(s.fx, s.fz, .3) ? s.lihat + dt : 0; if (s.lihat > .2 || s.jarak < .45) return kena();
     if (P.z > -1.7) { Snd.fx.door(null); G.tear = 0; selesai(true); }
   }
 
   /* ---------- lemari yang dihafal Tamu ---------- */
   function sembunyi(i) { const a = store.get('lemari', [0, 0]); a[i]++; store.set('lemari', a); }
-  /* saat ia mulai terdengar: apakah ia sudah menunggu di lemari kesukaanmu? */
+  /* saat ia mulai terdengar: apakah ia sudah menunggu di lemari kesukaanmu?
+     Aturan adil: hanya menjebak lemari jika pemain masih cukup jauh (> 3.5 m), sehingga ada cukup waktu mendengar napasnya. */
   function jebakan() {
-    if (G.night < 4 || P.hide || G.jebak >= 2 || G.jm === G.night) return null; const a = store.get('lemari', [0, 0]), i = a[0] > a[1] ? 0 : 1; if (a[i] < 3 || a[i] - a[1 - i] < 2) return null;
-    if (Math.random() > [.3, .45, .65][G.dif]) return null; G.jm = G.night; G.jebak = (G.jebak || 0) + 1; return i;
+    if (G.night < 4 || P.hide || G.jebak >= 2 || G.jm === G.night) return null;
+    const a = store.get('lemari', [0, 0]), i = a[0] > a[1] ? 0 : 1;
+    if (a[i] < 3 || a[i] - a[1 - i] < 2) return null;
+    if (W && W.hides && W.hides[i] && dist(P.x, P.z, W.hides[i].x, W.hides[i].z) < 3.5) return null;
+    if (Math.random() > [.3, .45, .65][G.dif]) return null;
+    G.jm = G.night; G.jebak = (G.jebak || 0) + 1; return i;
   }
 
   /* ---------- mode tambahan ---------- */

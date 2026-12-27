@@ -8,6 +8,7 @@
     "sync-games": "node scripts/sync-games.mjs",
     "sync-gh3": "node scripts/sync-games.mjs --gh3",
     "dev": "vite",
+    "verify": "node --experimental-strip-types scripts/verify-games.mjs",
     "build": "node scripts/sync-games.mjs && tsc -b && vite build",
     "preview": "vite preview",
     "dev:full": "vite build && npx wrangler pages dev dist --d1 ANALYTICS_DB --port 8788",

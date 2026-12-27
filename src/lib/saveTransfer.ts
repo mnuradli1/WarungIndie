@@ -1,3 +1,5 @@
+import type { LibraryEntry } from '../types/game';
+
 const PREFIX = 'WI1:';
 const STORE_KEY = 'warungindie_store_v7';
 const REACTIONS_KEY = 'warungindie_reactions_v1';
@@ -50,6 +52,18 @@ interface SaveBundle {
   games: Record<string, string>;
 }
 
+interface StoredProgress {
+  wishlist?: string[];
+  library?: Record<string, LibraryEntry>;
+  unlockedAchievements?: Record<string, string>;
+}
+
+interface StoredStreak {
+  current?: number;
+  best?: number;
+  lastCompletedDay?: string | null;
+}
+
 function toBase64Utf8(str: string): string {
   const bytes = new TextEncoder().encode(str);
   let binary = '';
@@ -64,15 +78,15 @@ function fromBase64Utf8(b64: string): string {
   return new TextDecoder().decode(bytes);
 }
 
-export function exportProgressCode(): { code: string; gameSaveCount: number } {
+function collectBundle(): { bundle: SaveBundle; gameSaveCount: number } {
   const games: Record<string, string> = {};
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
     if (!key) continue;
     if (!GAME_SAVE_PREFIXES.some((p) => key.startsWith(p))) continue;
     const val = localStorage.getItem(key);
-    // Lewati data foto base64 raksasa agar kode tetap ringkas (< 120 KB)
-    if (val !== null && val.length <= 60_000) {
+    // Lewati data foto base64 raksasa agar bundel tetap ringkas (< 60 KB per kunci)
+    if (val !== null && val.length <= 45_000) {
       games[key] = val;
     }
   }
@@ -84,13 +98,150 @@ export function exportProgressCode(): { code: string; gameSaveCount: number } {
     streak: localStorage.getItem(STREAK_KEY),
     games,
   };
+  return { bundle, gameSaveCount: Object.keys(games).length };
+}
+
+export function buildCloudBundleJson(): string {
+  const { bundle } = collectBundle();
+  let raw = JSON.stringify(bundle);
+  // Jika melebihi batas server (~240 KB), simpan progres akun & game utama saja tanpa save game terbesar
+  if (raw.length > 240_000) {
+    const entries = Object.entries(bundle.games).sort((a, b) => a[1].length - b[1].length);
+    const trimmed: Record<string, string> = {};
+    let budget = 220_000 - (bundle.store?.length ?? 0) - (bundle.reactions?.length ?? 0);
+    for (const [k, v] of entries) {
+      if (k.length + v.length + 8 <= budget) {
+        trimmed[k] = v;
+        budget -= k.length + v.length + 8;
+      }
+    }
+    raw = JSON.stringify({ ...bundle, games: trimmed });
+  }
+  return raw;
+}
+
+function safeParse<T>(raw: string | null | undefined): T | null {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Menggabungkan progres cloud dengan progres lokal tanpa menghilangkan capaian atau waktu main
+ * yang lebih tinggi di salah satu perangkat.
+ */
+export function mergeCloudBundleJson(rawJson: string): { ok: true; gameSaveCount: number } | { ok: false } {
+  const cloud = safeParse<Partial<SaveBundle>>(rawJson);
+  if (!cloud || cloud.v !== 1) return { ok: false };
+
+  // 1. Gabungkan store (wishlist, library, unlockedAchievements)
+  const localStore = safeParse<StoredProgress>(localStorage.getItem(STORE_KEY)) ?? {};
+  const cloudStore = safeParse<StoredProgress>(cloud.store) ?? {};
+
+  const mergedWishlist = Array.from(
+    new Set([...(localStore.wishlist ?? []), ...(cloudStore.wishlist ?? [])])
+  );
+
+  const mergedLibrary: Record<string, LibraryEntry> = { ...(cloudStore.library ?? {}) };
+  for (const [id, entry] of Object.entries(localStore.library ?? {})) {
+    const existing = mergedLibrary[id];
+    if (!existing) {
+      mergedLibrary[id] = entry;
+    } else {
+      const lastPlayedAt =
+        (entry.lastPlayedAt ?? '') >= (existing.lastPlayedAt ?? '')
+          ? entry.lastPlayedAt
+          : existing.lastPlayedAt;
+      mergedLibrary[id] = {
+        ...existing,
+        ...entry,
+        playtimeSeconds: Math.max(entry.playtimeSeconds ?? 0, existing.playtimeSeconds ?? 0),
+        lastPlayedAt,
+        ownedEdition:
+          entry.ownedEdition === 'supporter-paid' || existing.ownedEdition === 'supporter-paid'
+            ? 'supporter-paid'
+            : 'web-free',
+      };
+    }
+  }
+
+  const mergedAchievements: Record<string, string> = {
+    ...(cloudStore.unlockedAchievements ?? {}),
+    ...(localStore.unlockedAchievements ?? {}),
+  };
+
+  localStorage.setItem(
+    STORE_KEY,
+    JSON.stringify({
+      wishlist: mergedWishlist,
+      library: mergedLibrary,
+      unlockedAchievements: mergedAchievements,
+    })
+  );
+
+  // 2. Gabungkan reaksi lokal
+  const localReact =
+    safeParse<Record<string, { like?: boolean; scare?: boolean }>>(
+      localStorage.getItem(REACTIONS_KEY)
+    ) ?? {};
+  const cloudReact =
+    safeParse<Record<string, { like?: boolean; scare?: boolean }>>(cloud.reactions) ?? {};
+  const mergedReact: Record<string, { like?: boolean; scare?: boolean }> = { ...cloudReact };
+  for (const [gid, r] of Object.entries(localReact)) {
+    mergedReact[gid] = {
+      like: Boolean(mergedReact[gid]?.like || r?.like),
+      scare: Boolean(mergedReact[gid]?.scare || r?.scare),
+    };
+  }
+  localStorage.setItem(REACTIONS_KEY, JSON.stringify(mergedReact));
+
+  // 3. Gabungkan streak (ambil yang terbaik & hari terakhir paling baru)
+  const localStreak = safeParse<StoredStreak>(localStorage.getItem(STREAK_KEY)) ?? {};
+  const cloudStreak = safeParse<StoredStreak>(cloud.streak) ?? {};
+  const latestDay =
+    (localStreak.lastCompletedDay ?? '') >= (cloudStreak.lastCompletedDay ?? '')
+      ? localStreak.lastCompletedDay ?? null
+      : cloudStreak.lastCompletedDay ?? null;
+  const mergedStreak = {
+    current:
+      latestDay === localStreak.lastCompletedDay
+        ? Math.max(localStreak.current ?? 0, latestDay === cloudStreak.lastCompletedDay ? cloudStreak.current ?? 0 : 0)
+        : cloudStreak.current ?? 0,
+    best: Math.max(localStreak.best ?? 0, cloudStreak.best ?? 0),
+    lastCompletedDay: latestDay,
+  };
+  localStorage.setItem(STREAK_KEY, JSON.stringify(mergedStreak));
+
+  // 4. Gabungkan simpanan game individual (isi yang belum ada di perangkat ini atau lebih lengkap)
+  let count = 0;
+  if (cloud.games && typeof cloud.games === 'object') {
+    for (const [key, val] of Object.entries(cloud.games)) {
+      if (typeof val !== 'string') continue;
+      if (!GAME_SAVE_PREFIXES.some((p) => key.startsWith(p))) continue;
+      const existing = localStorage.getItem(key);
+      if (existing === null || val.length > existing.length) {
+        localStorage.setItem(key, val);
+      }
+      count++;
+    }
+  }
+  return { ok: true, gameSaveCount: count };
+}
+
+export function exportProgressCode(): { code: string; gameSaveCount: number } {
+  const { bundle, gameSaveCount } = collectBundle();
   return {
     code: PREFIX + toBase64Utf8(JSON.stringify(bundle)),
-    gameSaveCount: Object.keys(games).length,
+    gameSaveCount,
   };
 }
 
-export function importProgressCode(raw: string): { ok: true; gameSaveCount: number } | { ok: false; error: string } {
+export function importProgressCode(
+  raw: string
+): { ok: true; gameSaveCount: number } | { ok: false; error: string } {
   const trimmed = raw.trim();
   if (!trimmed.startsWith(PREFIX)) {
     return { ok: false, error: 'Kode tidak valid. Pastikan diawali "WI1:".' };

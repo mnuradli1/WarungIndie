@@ -2,27 +2,34 @@
 /* Isi cerita: anggota grup, catatan Ibu, kebiasaan menulis, dan semua kalimat. Semua tokoh karangan. */
 const tarik = (s, n) => s.replace(/([A-Za-z])([.?!]*)$/, (m, a, b) => a.repeat(n || 4) + b);
 const ORG = {
-  raka: { n: 'Raka', ap: 'kakakmu', w: '#2f6f8f', f: 118, note: 'Anak sulungku. Tidak pernah pakai huruf besar, tidak pernah pakai titik. Bekas luka di dagunya karena jatuh dari pohon jambu.',
+  raka: { n: 'Raka', ap: 'kakakmu', w: '#2f6f8f', f: 118, ringkas: 'huruf kecil semua, tanpa titik • jatuh dari pohon jambu (bekas luka di dagu)',
+    note: 'Anak sulungku. Tidak pernah pakai huruf besar, tidak pernah pakai titik. Bekas luka di dagunya karena jatuh dari pohon jambu.',
     gaya: s => s.toLowerCase().replace(/[.!]/g, ''), tanya: 'Kamu dulu jatuh dari pohon apa?', jwb: 'pohon jambu lah. dagu gua masih ada bekasnya.', slh: 'Jatuh… dari pohon. Pohon yang tinggi.', kunci: 'jambu',
     tiba: ['Gua sudah di depan.', 'Bukain dong, hujannya gila.'], foto: 'Nih muka gua.', vn: 'woi, udah di teras nih, dingin banget, bukain', vh: 'Jaket basah semua, tapi ya sudah.', masuk: 'Akhirnya. Gua di ruang tamu, ngeringin baju.', lama: ['Lu tidur apa gimana?', 'Gua lihat ada orang di ujung jalan. Cepetan.'], hilang: 'Kok gua dikeluarin sih. Nara? Ada orang di belakang gu' },
-  wiwik: { n: 'Tante Wiwik', ap: 'adik Ibu', w: '#a8406a', f: 232, note: 'Adikku. HURUF BESAR SEMUA kalau menulis, dari dulu begitu. Kucing kesayangannya bernama Bolang.',
+  wiwik: { n: 'Tante Wiwik', ap: 'adik Ibu', w: '#a8406a', f: 232, ringkas: 'HURUF BESAR SEMUA • kucing kesayangan bernama Bolang',
+    note: 'Adikku. HURUF BESAR SEMUA kalau menulis, dari dulu begitu. Kucing kesayangannya bernama Bolang.',
     gaya: s => s.toUpperCase(), tanya: 'Nama kucing Tante siapa?', jwb: 'Bolang! Aduh, tadi lupa Tante titipkan ke tetangga.', slh: 'Kucing Tante… ya kucing Tante. Bukakan dulu.', kunci: 'Bolang',
     tiba: ['Nara, Tante sudah sampai.', 'Tante di teras. Bukakan ya sayang.'], foto: 'Ini Tante, biar kamu percaya.', vn: 'nara sayang, ini tante, bukakan pintunya, tante kedinginan', vh: 'Payung Tante hilang diterbangkan angin.', masuk: 'Alhamdulillah sudah di dalam. Tante rebus air dulu.', lama: ['Kok belum dibuka?', 'Nara, lampu teras kamu kedip-kedip terus.'], hilang: 'Lho kenapa Tante dikeluarkan? Nara, ini siapa yang pegang tangan Tan' },
-  darto: { n: 'Om Darto', ap: 'suami Tante Wiwik', w: '#8a6a2a', f: 92, note: 'Suami Wiwik. Menulis pakai dua titik terus.. seperti ini.. Tidak bisa makan ikan, langsung gatal.',
+  darto: { n: 'Om Darto', ap: 'suami Tante Wiwik', w: '#8a6a2a', f: 92, ringkas: 'huruf kecil dengan dua titik.. terus.. • alergi ikan (gatal)',
+    note: 'Suami Wiwik. Menulis pakai dua titik terus.. seperti ini.. Tidak bisa makan ikan, langsung gatal.',
     gaya: s => s.replace(/[.!]/g, '..').replace(/,/g, '..').toLowerCase(), tanya: 'Om tidak bisa makan apa?', jwb: 'Ikan. Kenapa, kamu masak ikan? Jangan ya.', slh: 'Om bisa makan apa saja. Apa saja yang ada di rumah.', kunci: 'ikan',
     tiba: ['Om sudah di depan rumah.', 'Tolong bukakan pintunya, kaki Om pegal.'], foto: 'Ini Om, sudah di teras.', vn: 'nara, ini om, sudah di teras, tolong bukakan', vh: 'Mobil Om tinggal di bawah, jalannya longsor.', masuk: 'Om sudah di dalam. Om jaga ruang tamu ya.', lama: ['Om masih di sini lho.', 'Jangkriknya kok tiba-tiba diam semua.'], hilang: 'Nara, Om kok dikeluarkan. Ini kok ada yang manggil Om dari keb' },
-  sisi: { n: 'Sisi', ap: 'sepupumu, 9 tahun', w: '#c9761e', f: 330, note: 'Anak Wiwik. Kalau menulis, huruf paling akhir selalu ditarik panjanggg. Bonekanya bernama Pak Kumis.',
+  sisi: { n: 'Sisi', ap: 'sepupumu, 9 tahun', w: '#c9761e', f: 330, ringkas: 'huruf kecil, huruf terakhir ditarik panjanggg • boneka Pak Kumis',
+    note: 'Anak Wiwik. Kalau menulis, huruf paling akhir selalu ditarik panjanggg. Bonekanya bernama Pak Kumis.',
     gaya: s => tarik(s.replace(/[.!]/g, '').toLowerCase()), tanya: 'Nama boneka kamu siapa?', jwb: 'Pak Kumis! Dia basah, kasihan.', slh: 'Boneka aku namanya Kak Nara.', kunci: 'Pak Kumis',
     tiba: ['Kak Nara aku sudah sampai', 'Bukain dong kak aku takut di luar'], foto: 'Ini aku', vn: 'kak nara, ini sisi, bukain pintunya, aku takut', vh: 'Aku duluan lari, papa masih kunci mobil', masuk: 'Aku sudah di dalam kak, aku di sofa', lama: ['Kak cepetan', 'Kak ada tante-tante duduk di ayunan'], hilang: 'Kakak kok aku dikeluarin. Kak, tantenya turun dari ayun' },
-  mbah: { n: 'Mbah Uti', ap: 'ibunya Ibu', w: '#5d7a4a', f: 196, note: 'Ibuku. Tidak bisa mengetik sama sekali, hanya kirim pesan suara. Memanggilmu “Ngger”.',
+  mbah: { n: 'Mbah Uti', ap: 'ibunya Ibu', w: '#5d7a4a', f: 196, ringkas: 'tidak bisa mengetik, hanya pesan suara • memanggilmu “Ngger”',
+    note: 'Ibuku. Tidak bisa mengetik sama sekali, hanya kirim pesan suara. Memanggilmu “Ngger”.',
     gaya: s => s, tanya: 'Mbah biasanya memanggil aku apa?', jwb: 'Ngger. Lha apa to, kok tanya begitu.', slh: 'Memanggilmu… Nara. Nara. Nara. Nara.', kunci: 'Ngger',
     tiba: ['Ngger, Mbah sudah di depan pintu.', 'Mbah diantar tukang ojek. Bukakan ya.'], foto: '', vn: 'ngger, ini mbah, wis neng ngarep lawang, bukakno', vh: 'Pelan-pelan saja, Mbah tunggu.', masuk: 'Mbah sudah duduk. Kamu jangan turun, kakimu masih sakit.', lama: ['Ngger, kok sepi sekali.', 'Ngger, di pohon itu kok ada orang jongkok.'], hilang: 'Ngger? Ngger, iki sopo sing nggandeng tangan Mb' },
-  bapak: { n: 'Bapak', ap: 'bapakmu', w: '#3d4a6b', f: 100, note: 'Suamiku. Setiap pesan ditandatangani seperti surat. Dulu melamarku di terminal bus, hujan-hujan.',
+  bapak: { n: 'Bapak', ap: 'bapakmu', w: '#3d4a6b', f: 100, ringkas: 'selalu ditutup tanda tangan “— Bapak” • melamar Ibu di terminal bus',
+    note: 'Suamiku. Setiap pesan ditandatangani seperti surat. Dulu melamarku di terminal bus, hujan-hujan.',
     gaya: s => s + '\n— Bapak', tanya: 'Bapak melamar Ibu di mana?', jwb: 'Di terminal bus. Hujan. Ibumu tertawa.', slh: 'Di rumah ini. Di kamar tempat kamu sekarang.', kunci: 'terminal bus',
     tiba: ['Nara, Bapak sudah di depan pintu.', 'Tolong bukakan. Bapak capek menyetir.'], foto: 'Ini Bapak.', vn: 'nara, ini bapak, tolong bukakan pintunya', vh: 'Jalan ternyata sudah dibuka.', masuk: 'Bapak sudah di dalam.', lama: ['Kenapa lama sekali, Nara.', 'Kamu tidak percaya bapakmu sendiri?'], hilang: '' },
-  ibu: { n: 'Ibu', ap: 'meninggal 40 hari lalu', w: '#b9b2a4', f: 215, note: 'Kartu nomor ini masih ada di laci kamar Ibu. Bapak yang membayar pulsanya setiap bulan.', gaya: s => s },
-  asing: { n: 'Nomor tidak dikenal', ap: 'tidak ada di kontak', w: '#4a4a52', f: 60, note: '', gaya: s => s },
-  aku: { n: 'Kamu', ap: '', w: '#2c2f55', f: 170, note: '', gaya: s => s }
+  ibu: { n: 'Ibu', ap: 'meninggal 40 hari lalu', w: '#b9b2a4', f: 215, ringkas: 'huruf patah-patah bila asli; kartu masih di laci kamar sebelah',
+    note: 'Kartu nomor ini masih ada di laci kamar Ibu. Bapak yang membayar pulsanya setiap bulan.', gaya: s => s },
+  asing: { n: 'Nomor tidak dikenal', ap: 'tidak ada di kontak', w: '#4a4a52', f: 60, ringkas: '', note: '', gaya: s => s },
+  aku: { n: 'Kamu', ap: '', w: '#2c2f55', f: 170, ringkas: '', note: '', gaya: s => s }
 };
 const HIDUP = ['raka', 'wiwik', 'darto', 'sisi', 'mbah'];
 const tulis = (id, s, ok = true) => ok ? ORG[id].gaya(s) : s;
@@ -33,8 +40,28 @@ const BISIK = { teks: ['tu li san nya', 'ba ca la gi'], foto: ['fo to nya', 'li 
 const ALASAN = { teks: 'Ini pinjam HP tukang ojek, HP aku basah.', peta: 'Titiknya nyangkut di jembatan, sinyal aku hilang dari tadi.', suara: 'Yang itu aku rekam di dalam mobil, kacanya tertutup.', pintu: 'Aku lagi lihat ke jalan. Kayak ada yang ngikutin.' };
 const NETRAL = ['Iya, cek saja. Aku tunggu.', 'Cepat ya, dingin.', 'Cek apa? Ya sudah, aku tunggu.', 'Boleh. Jangan lama-lama.'];
 /* yang sudah duduk di ruang tamu, padahal bukan keluarga */
-const SOFA = ['Di bawah aman. Semuanya sudah tidur.', 'Nara tidak mau turun? Kami menunggu.', 'Lampu kamarmu masih nyala ya. Kelihatan dari tangga.', 'Yang berikutnya langsung buka saja. Kasihan menunggu.'];
-const LIHAT = ['{x} dari tadi menghadap tembok.', '{x} aku ajak bicara tidak menoleh.', 'Bajunya {x} basah terus, padahal sudah dari tadi di dalam.', '{x} duduk di sofa, tapi tidak kelihatan bernapas.'];
+const SOFA = [
+  'Di bawah aman. Semuanya sudah tidur.',
+  'Nara tidak mau turun? Kami menunggu.',
+  'Lampu kamarmu masih nyala ya. Kelihatan dari tangga.',
+  'Yang berikutnya langsung buka saja. Kasihan menunggu.',
+  'Pintu belakang tadi terbuka sendiri, tapi sudah aku tutup. Tidak usah dicek.',
+  'Di bawah hangat kok. Kenapa kamu terus di atas?'
+];
+const LIHAT = [
+  '{x} dari tadi menghadap tembok.',
+  '{x} aku ajak bicara tidak menoleh.',
+  'Bajunya {x} basah terus, padahal sudah dari tadi di dalam.',
+  '{x} duduk di sofa, tapi tidak kelihatan bernapas.',
+  'Nara, kamu yakin tadi yang masuk itu benar {x}? Suaranya tadi aneh.',
+  'Bayangan {x} di lantai kok tidak sama dengan duduknya.'
+];
+const PARANOIA = [
+  'Lampu ruang tamu barusan redup sendiri. Siapa yang dekat sakelar?',
+  'Tadi kayak ada yang buka pintu kamar Ibu, tapi semua masih di sofa.',
+  'Nara, yang di ruang tamu ini jumlahnya benar sesuai yang kamu buka, kan?',
+  'Kenapa bau tanah basah di dalam makin kuat ya.'
+];
 
 const PEMBUKA = [
   [.5, 'wiwik', 'Nara sayang, sudah makan?'], [1.6, 'aku?', null], [1.6, 'darto', 'Jalan di Lereng Sewu longsor. Kita semua muter lewat jembatan.'],
@@ -47,6 +74,16 @@ const PIN = [
   '1. Pintu harus dibuka.\n2. Jangan bertanya terlalu banyak.\n3. Kalau tangga berderit, nyalakan layar supaya kelihatan.\n4. Jangan percaya nomor Ibu.\n5. Keluarkan nomor Ibu.'
 ];
 const PETUNJUK = { teks: 'cara menulisnya bukan kebiasaannya', foto: 'ada yang salah di fotonya', suara: 'ada yang salah di pesan suaranya', telepon: 'jawabannya di telepon salah', peta: 'titiknya di peta tidak di rumah', pintu: 'sosoknya di kamera pintu salah' };
+const AKHIR_URUT = ['utuh', 'kursi', 'ibu', 'keluar', 'kamar', 'baterai', 'sendiri'];
+const AKHIR_ISYARAT = {
+  utuh: 'Bawa pulang semua yang asli tanpa satu pun peniru, lalu percaya pada yang menjaga pintu.',
+  kursi: 'Bertahan sampai subuh, namun ada yang tertinggal di luar — atau satu kursi yang terlalu banyak.',
+  ibu: 'Turuti perintah yang paling mendesak saat jam berhenti di 03.33.',
+  keluar: 'Tinggalkan grup ketika pilihan terakhir di pukul 03.33 tiba.',
+  kamar: 'Biarkan langkah dari bawah mencapai depan pintu kamarmu.',
+  baterai: 'Kehabisan daya sebelum malam keempat puluh selesai.',
+  sendiri: 'Tidak satu pun keluargamu bertahan di dalam grup.'
+};
 const AKHIR = {
   utuh: ['Semua Sudah di Dalam', 'Pukul empat Bapak yang asli sampai, membawa tikar basah dan martabak dingin. Lima orang tertidur di ruang tamu.\n\nDi grup, satu pesan masuk. Kali ini hurufnya tidak patah.\n\n“Sudah lengkap. Ibu pamit dulu ya, Nak.”\n\nIbu keluar dari grup.'],
   kursi: ['Kursi Kosong', 'Bapak yang asli sampai menjelang subuh. Ia menghitung orang di ruang tamu, lalu menghitung sekali lagi.\n\nTidak ada yang bertanya kepadamu. Nama yang hilang masih ada di riwayat obrolan, dengan kalimat terakhir yang terpotong.\n\nIbu masih mengetik. Mungkin untuk memanggil mereka pulang.'],

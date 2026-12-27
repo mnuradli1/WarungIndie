@@ -82,7 +82,15 @@ const Raga = (() => {
       const jaga = (b, ket = h < 4 ? (kosong ? 'berdiri di pintu belakang, bahunya menekan kayu' : 'berdiri di pintu belakang, kedua tangannya menempel di kayu') : kosong ? 'menahan pintu dengan tangan dan bahu' : 'menahan pintu') => S(b, 'jaga', { x: PINTU[0], z: PINTU[1], yaw: 0, sikap: 'tahan', ket });
       if (h === 2) { /* sesudah kamu dituntun pulang ke ranjang, ia bangun lagi dan menghadap kamera */
         jaga(240); K('sadar'); jalan(...RANJANG, 'kembali ke ranjang', { kec: 1.6 }); S(t + 8, 'tidur', { x: D.TIDUR.x, z: D.TIDUR.z }); const k = st.kamera;
-        if (k) { const f = [k.x + Math.sin(k.a) * .95, k.z - Math.cos(k.a) * .95]; const q = Geo.snap(...f), ok = q >= 0 && Geo.free(...f); const T = ok ? f : titik(jalur([k.x + Math.sin(k.a) * .5, k.z - Math.cos(k.a) * .5], RANJANG), .4), T2 = ok ? f : [T.x, T.z]; pos = RANJANG.slice(); jalan(...T2, 'mendatangi kamera'); K('kamera'); S(Math.max(t + 40, 330), 'bicara', { x: pos[0], z: pos[1], yaw: hadap(k.x, k.z), sikap: 'kamera', ket: 'berdiri menghadap kamera, bibirnya bergerak' }); K('angkat'); bawa.push('kamera'); S(t + 2, 'kerja', { x: pos[0], z: pos[1], yaw: hadap(k.x, k.z), sikap: 'geledah', ket: 'mengangkat kamera' }); jalan(1, -2.45, 'membawa kamera ke lorong'); bawa.pop(); K('taruh', { cam: { x: 1, z: -2.45, a: 0 } }); jalan(...PINTU, 'kembali ke pintu belakang'); }
+        if (k) {
+          let T2 = null;
+          for (const d0 of [.95, .68, .45]) {
+            const f = [k.x + Math.sin(k.a) * d0, k.z - Math.cos(k.a) * d0];
+            if (Geo.snap(...f) >= 0 && Geo.free(...f) && !Geo.wallBlocked(k.x, k.z, f[0], f[1])) { T2 = f; break; }
+          }
+          if (!T2) { const T = titik(jalur([k.x, k.z], RANJANG), .45); T2 = [T.x, T.z]; }
+          pos = RANJANG.slice(); jalan(...T2, 'mendatangi kamera'); K('kamera'); S(Math.max(t + 40, 330), 'bicara', { x: pos[0], z: pos[1], yaw: hadap(k.x, k.z), sikap: 'kamera', ket: 'berdiri menghadap kamera, bibirnya bergerak' }); K('angkat'); bawa.push('kamera'); S(t + 2, 'kerja', { x: pos[0], z: pos[1], yaw: hadap(k.x, k.z), sikap: 'geledah', ket: 'mengangkat kamera' }); jalan(1, -2.45, 'membawa kamera ke lorong'); bawa.pop(); K('taruh', { cam: { x: 1, z: -2.45, a: 0 } }); jalan(...PINTU, 'kembali ke pintu belakang');
+        }
         else { pos = RANJANG.slice(); jalan(...PINTU, 'kembali ke pintu belakang'); } jaga(FAJAR);
       } else if (h === 3) { /* ronde kedua: seseorang menuntunnya */
         jaga(262); jalan(...RANJANG, 'kembali ke ranjang'); S(t + 10, 'tidur', { x: D.TIDUR.x, z: D.TIDUR.z }); K('tuntun'); pos = RANJANG.slice(); for (const q of TUNTUN) jalan(...q, 'berjalan, tangannya digandeng', { gandeng: true }); jaga(FAJAR, 'berdiri di pintu belakang, tidak sendirian');
@@ -151,6 +159,10 @@ const Raga = (() => {
     if (aw.kunci.di === 'karung' || aw.pisau.di === 'karung') { const n = st.karung.filter(Boolean).length; q('Berapa karung yang ia bongkar?', String(n), ['0', '1', '2', '3'].filter(x => x !== String(n)), 'Karung arang di gudang.'); }
     if (rg) q('Ruang mana yang ia datangi lebih dulu?', rg, semua.filter(x => x !== rg).slice(0, 3), 'Urutan bunyi semalam' + (aw.kamera ? ', atau kaset' : '') + '.');
     if (aw.tali === 'ranjang') q('Bagaimana talinya terlepas?', 'Simpulnya dibuka dengan sabar', ['Diputus dengan gigi', 'Dipotong dengan pisau', 'Ranjangnya patah'], 'Tali di samping ranjang.');
+    if (o.length < 3 && h > 1 && Object.values(aw.pasang || {}).some(Boolean)) q('Apa yang tertulis dengan jari di debu pintu belakang?', 'TERIMA KASIH', ['JANGAN BUKA', 'TOLONG AKU', 'TIDUR SAJA'], 'Periksa pintu belakang pagi ini.');
+    if (o.length < 3 && h === 2 && aw.kamera) q('Apa yang ia lakukan di depan lensa sebelum memindahkan kamera?', 'Berdiri diam, menggerakkan bibirnya berulang-ulang', ['Menutup lensa dengan tangan', 'Langsung mematikan kameranya', 'Duduk di lantai'], 'Putar kaset di ruang depan.');
+    if (o.length < 3 && h === 3) q('Apa yang tertulis dengan jari di tepung atau lantai lorong?', 'JANGAN BANGUN', ['BUKA PINTU', 'KELUAR', 'TOLONG AKU'], 'Tulisan di tepung atau lantai lorong.');
+    if (o.length < 3 && h === 4) q('Dari mana suara yang meneleponmu setiap sore sebenarnya berasal?', 'Dari balik pintu belakang', ['Dari klinik tidur di kota', 'Dari rumah Bu Tini', 'Dari gudang'], 'Ikuti kabel telepon putih di lorong, dan tanya Bu Tini.');
     return o.slice(0, 3).map(s => { const a = [s.benar, ...s.salah]; const r = acak(h * 71 + s.t.length); a.sort(() => r() - .5); if (a.every(x => /^\d$/.test(x))) a.sort(); return { t: s.t, a, b: a.indexOf(s.benar), bukti: s.bukti }; });
   }
   return { JAM, FAJAR, PINTU, RANJANG, TUNTUN, MULAI, BUTUH, jamT, rumahBaru, salin, malam, keadaan, pada, pendamping, taksir, cerita, soal, letak, titik, jalur, panjang, acak };

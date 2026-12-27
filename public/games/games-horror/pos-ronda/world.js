@@ -1,34 +1,54 @@
 'use strict';
 const World = (() => {
-  const T = Art.T, B = Engine.Builder, R = Art.R; let S = null;
+  const T = Art.T, B = Engine.Builder; let S = null;
   const LAMP = { x: .95, y: 2.35, z: -.75, i: 1.25, r: 9.5, on: true };
   const HOUSES = [[9.5, -7.5], [12.5, -3.2], [9.2, 1.2], [13.5, 4.6], [17, -7], [18, .4], [9.8, 7.2], [17.5, 7.5]];
-  /* jalur pendekatan: 0 kebun bambu (kiri), 1 kuburan (belakang) */
+  /* jalur pendekatan: 0 kebun bambu (kiri), 1 kuburan (belakang), 2 atap (atas/depan) */
   const LANES = [[[-9.6, -2.6], [-7.3, 1.1], [-5.3, -1.2], [-3.5, .5], [-2.25, -.25]], [[-1.6, 11], [1.3, 8], [-.9, 5.4], [.6, 3.6], [0, 2.25]], [[-1, -1], [-.9, -.2], [.4, -.5], [-.55, -1.95], [.05, -1.5]]];
   /* jalan setapak ke gubuk penggali kubur; hanya dibangun untuk pukul 03.00 */
   const JALUR = [[0, 2.6], [-2.4, 7], [2.3, 11.5], [-2.2, 16], [1, 20.4], [0, 23.6]], NISAN = [.95, 8.5], GUBUK = { x: 0, y: 2.1, z: 24.6, i: .95, r: 6.5, on: true }; let nis = null, nisN = '';
   const keJalur = (x, z) => { let m = 1e9; for (let i = 1; i < JALUR.length; i++) { const [a, b] = JALUR[i - 1], [c, d] = JALUR[i], l = (c - a) ** 2 + (d - b) ** 2, t = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (d - b)) / l)); m = Math.min(m, Math.hypot(a + (c - a) * t - x, b + (d - b) * t - z)); } return m; };
-  function build(dark, jalan = 0, nama = '') {
+  function build(dark, jalan = 0, nama = '', openGate = false) {
     S = { meshes: [], dyn: {}, LANES, LAMP, batu: [[-1.1, .9, 1.35], [0, .8, 1.35], [1.1, .9, 1.35]], lamps: jalan ? jalan === 2 ? [LAMP, GUBUK] : [GUBUK] : [LAMP] }; let b = new B(); const out = []; const cut = () => { out.push(b); b = new B(); };
     const ground = (x0, z0, x1, z1, t, step, y = 0, rep = 2.4) => { const w = x1 - x0, d = z1 - z0; b.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], t, { nu: Math.ceil(w / step), nv: Math.ceil(d / step), u0: x0 / rep, u1: x1 / rep, v0: z0 / rep, v1: z1 / rep }); };
     ground(-5, -6, 5, 5, T.grass, 1); cut(); ground(-28, -6, -5, 14, T.grass, 5); cut(); ground(5, -12, 28, 14, T.grass, 5); cut(); ground(-28, -34, 28, -6, T.grass, 7); cut(); ground(-5, 5, 5, 20, T.grass, 3); cut();
     ground(-1.7, -7, 1.7, -1.6, T.road, .85, .008); cut(); ground(-1.7, -34, 1.7, -7, T.road, 3, .008); cut(); ground(1.7, -3.4, 8, -1.6, T.road, 1.2, .008); ground(8, -3.6, 24, -1.4, T.road, 4, .008); cut();
-    // pos: panggung, tiang, meja, atap
+    // pos: panggung, tiang, meja, gedek, atap, jadwal ronda, gelas blirik, radio
     b.box(0, 0, .1, 3.1, .4, 2.5, T.wood, { rep: .8 }); for (const x of [-1.45, 1.45]) for (const z of [-1.05, 1.25]) b.box(x, .4, z, .1, 2.3, .1, T.dark);
     b.box(0, .98, -.92, 2.8, .05, .42, T.wood); for (const x of [-1.2, 1.2]) b.box(x, .4, -.92, .07, .58, .07, T.dark);
     b.box(-1.03, .4, 1.27, .8, 2, .04, T.anyam, { rep: 1.6 }); b.box(1.03, .4, 1.27, .8, 2, .04, T.anyam, { rep: 1.6 }); b.box(0, .4, 1.27, 1.28, .62, .04, T.anyam, { rep: 1.6 }); b.box(0, 1.02, 1.27, 1.34, .05, .1, T.dark);
+    /* papan jadwal ronda di dinding gedek belakang */
+    b.box(-1.03, 1.45, 1.23, .48, .54, .025, { k: T.jadwal, s: T.dark });
     b.quad([-1.9, 2.55, -1.6], [1.9, 2.55, -1.6], [1.9, 3.15, .1], [-1.9, 3.15, .1], T.roof, { ds: true, nu: 4, nv: 2 }); b.quad([1.9, 2.55, 1.8], [-1.9, 2.55, 1.8], [-1.9, 3.15, .1], [1.9, 3.15, .1], T.roof, { ds: true, nu: 4, nv: 2 }); b.box(0, 2.62, -1.05, 3.1, .07, .07, T.dark);
-    b.at(.05, 1.032, -.9, .12); b.quad([-.17, 0, .12], [.17, 0, .12], [.17, 0, -.12], [-.17, 0, -.12], T.bookT); b.at(0, 0, 0); b.lathe(.5, -.92, [[.045, 1.03], [.05, 1.1], [.045, 1.12]], 8, T.metal, { ds: true });
+    /* pengait petromaks dan balok gantung kentongan */
+    b.box(.95, 2.55, -.75, .02, .22, .02, T.black); b.box(-.95, 2.48, -.85, .28, .04, .04, T.dark);
+    b.at(.05, 1.032, -.9, .12); b.quad([-.17, 0, .12], [.17, 0, .12], [.17, 0, -.12], [-.17, 0, -.12], T.bookT); b.at(0, 0, 0);
+    b.lathe(.5, -.92, [[.046, 1.03], [.05, 1.11], [.046, 1.13]], 8, T.mug, { ds: true });
     b.box(-.95, 1.03, -.98, .34, .2, .13, { f: T.radio, s: T.dark });
-    // tiang portal
-    b.box(-1.75, 0, -2.9, .16, 1.15, .16, T.wood); b.box(1.75, 0, -2.9, .16, 1.05, .16, T.wood); cut();
+    // tiang portal + pemberat
+    b.box(-1.75, 0, -2.9, .16, 1.15, .16, T.wood); b.box(-1.95, 0, -2.9, .24, .32, .24, T.stone); b.box(1.75, 0, -2.9, .16, 1.05, .16, T.wood);
+    // pagar kuburan di belakang pos: tertutup jam 00-02, terbuka mulai jam 03.00
+    const buka = openGate || jalan > 0;
+    for (const x of [-2.4, -1.15, 1.15, 2.4]) b.box(x, 0, 4.6, .1, 1.15, .1, T.dark);
+    b.box(-1.78, .35, 4.6, 1.25, .07, .05, T.wood); b.box(-1.78, .82, 4.6, 1.25, .07, .05, T.wood);
+    b.box(1.78, .35, 4.6, 1.25, .07, .05, T.wood); b.box(1.78, .82, 4.6, 1.25, .07, .05, T.wood);
+    if (!buka) {
+      b.box(0, .35, 4.6, 2.25, .06, .04, T.wood); b.box(0, .82, 4.6, 2.25, .06, .04, T.wood);
+      for (const x of [-.7, -.25, .25, .7]) b.box(x, .15, 4.6, .05, .9, .04, T.dark);
+    } else {
+      b.at(1.15, 0, 4.6, 1.12);
+      b.box(-.6, .35, 0, 1.15, .06, .04, T.wood); b.box(-.6, .82, 0, 1.15, .06, .04, T.wood);
+      for (const x of [-.95, -.55, -.18]) b.box(x, .15, 0, .05, .9, .04, T.dark);
+      b.at(0, 0, 0);
+    }
+    cut();
     // kebun bambu
     const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(), rr = (a, c) => a + rnd() * (c - a);
     const clump = (x, z, h) => { for (let k = 0; k < 2; k++) { const a = rr(0, 3.1); b.at(x, 0, z, a); b.quad([-.62, 0, 0], [.62, 0, 0], [.75, h, .3], [-.5, h, .3], T.bam, { ds: true, v1: 1.6 }); b.quad([-1.4, h * .62, .1], [1.4, h * .62, .1], [1.7, h * 1.12, .5], [-1.6, h * 1.12, .5], T.leaf, { ds: true }); } b.at(0, 0, 0); };
     for (let i = 0; i < 25; i++) { const x = rr(-12, -4.4), z = rr(-9, 6.5); if (LANES[0].some(l => Math.hypot(l[0] - x, l[1] - z) < 1.05)) continue; clump(x, z, rr(3.6, 5.4)); if (i % 9 === 8) cut(); } cut();
     for (let i = 0; i < 12; i++) clump((i % 2 ? 1 : -1) * rr(3.4, 7), rr(-22, -7.5), rr(3.2, 5)); cut();
     // kuburan di belakang
-    for (let i = 0; i < 11; i++) { const x = rr(-5.5, 5.5), z = rr(5, 13); if (LANES[1].some(l => Math.hypot(l[0] - x, l[1] - z) < .8) || jalan && (keJalur(x, z) < 1 || Math.hypot(x - NISAN[0], z - NISAN[1]) < 1.6)) continue; S.batu.push([x, z - .35, .5], [x, z + .35, .5]); b.at(x, 0, z, rr(-.12, .12)); b.box(0, 0, 0, .55, .16, 1.25, T.stone); b.box(0, .1, -.58, .24, .52, .07, T.stone); b.box(0, .1, .58, .2, .4, .07, T.stone); b.at(0, 0, 0); } clump(-6.5, 9, 4.6); clump(6.2, 11, 4.4); cut();
+    for (let i = 0; i < 11; i++) { const x = rr(-5.5, 5.5), z = rr(5.2, 13); if (LANES[1].some(l => Math.hypot(l[0] - x, l[1] - z) < .8) || jalan && (keJalur(x, z) < 1 || Math.hypot(x - NISAN[0], z - NISAN[1]) < 1.6)) continue; S.batu.push([x, z - .35, .5], [x, z + .35, .5]); b.at(x, 0, z, rr(-.12, .12)); b.box(0, 0, 0, .55, .16, 1.25, T.stone); b.box(0, .1, -.58, .24, .52, .07, T.stone); b.box(0, .1, .58, .2, .4, .07, T.stone); b.at(0, 0, 0); } clump(-6.5, 9, 4.6); clump(6.2, 11, 4.4); cut();
     if (jalan) {
       ground(-28, 5, 28, 38, T.grass, 4, -.02); cut(); for (let i = 1; i < JALUR.length; i++) { const [x0, z0] = JALUR[i - 1], [x1, z1] = JALUR[i], l = Math.hypot(x1 - x0, z1 - z0); b.at(x0, .012 + i * .001, z0, Math.atan2(x1 - x0, z1 - z0)); b.quad([.42, 0, -.2], [-.42, 0, -.2], [-.42, 0, l + .2], [.42, 0, l + .2], T.road, { nv: Math.ceil(l), v1: l / 2.4, u1: .4 }); b.at(0, 0, 0); } cut();
       for (let i = 0, k = 0; i < 90 && k < 30; i++) { const x = rr(-6.4, 6.4), z = rr(6, 23.5); if (keJalur(x, z) < 1 || Math.hypot(x - NISAN[0], z - NISAN[1]) < 1.6 || Math.hypot(x - 3.9, z - 15) < 1.6 || S.batu.some(q => Math.hypot(q[0] - x, q[1] - z) < 1.25)) continue; k++; b.at(x, 0, z, rr(-.2, .2)); const t = rr(.4, .8); b.box(0, 0, 0, .55, .16, 1.25, T.stone); b.box(0, .1, -.58, .26, t, .07, T.stone); b.box(0, .1, .58, .2, t * .7, .07, T.stone); b.at(0, 0, 0); S.batu.push([x, z - .35, .5], [x, z + .35, .5]); if (k % 8 === 7) cut(); } cut();

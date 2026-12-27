@@ -1,10 +1,32 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Musim Giling</title>
+<!-- seo:start -->
+<meta name="description" content="Selesaikan tugas shift malam di pabrik gula tua tahun 1997 sambil menghindari Mandor yang menguntit lewat bunyi langkah, peluit, dan lentera. WebGL2 uap &amp; bayangan, 4 akhir.">
+<meta name="theme-color" content="#0c0806">
+<link rel="canonical" href="https://warungindie.com/pabrik-gula/">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="id_ID">
+<meta property="og:site_name" content="WarungIndie">
+<meta property="og:title" content="Musim Giling — Gim Horor Pabrik Gula Shift Malam | WarungIndie">
+<meta property="og:description" content="Selesaikan tugas shift malam di pabrik gula tua tahun 1997 sambil menghindari Mandor yang menguntit lewat bunyi langkah, peluit, dan lentera. WebGL2 uap &amp; bayangan, 4 akhir.">
+<meta property="og:url" content="https://warungindie.com/pabrik-gula/">
+<meta property="og:image" content="https://warungindie.com/og/pabrik-gula.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Musim Giling — Gim Horor Pabrik Gula Shift Malam | WarungIndie">
+<meta name="twitter:description" content="Selesaikan tugas shift malam di pabrik gula tua tahun 1997 sambil menghindari Mandor yang menguntit lewat bunyi langkah, peluit, dan lentera. WebGL2 uap &amp; bayangan, 4 akhir.">
+<meta name="twitter:image" content="https://warungindie.com/og/pabrik-gula.png">
+<!-- seo:end -->
+
 <style>
 :root{--c:#e6dfc4;--r:#a3281a;--g:#174237;--k:#080a09;--s:"Bahnschrift SemiCondensed","Arial Narrow","Roboto Condensed",Arial,sans-serif}
 *{box-sizing:border-box;margin:0}[hidden]{display:none!important}html,body{height:100%;background:var(--k);color:var(--c);overflow:hidden;font-family:var(--s)}
-#cv{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;background:#000}
+#cv,#cvgl{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;background:#000}
 .lay{position:fixed;inset:0;display:none}.on{display:flex!important}
 #hud{pointer-events:none;overflow:hidden}#hud.on{display:block!important}
 /* celah pandang dari tiap tempat sembunyi */
@@ -41,7 +63,7 @@ label{display:flex;justify-content:space-between;align-items:center;gap:16px;fon
 .sentuh #paper:has(.lj) small:not(.lj){display:none}.sentuh #paper{-webkit-overflow-scrolling:touch}
 .sentuh #menu,.sentuh #pause{padding:10px calc(12px + env(safe-area-inset-right,0px)) 10px calc(12px + env(safe-area-inset-left,0px))}
 @media (max-height:480px){.sentuh .box{padding:14px 20px;width:min(560px,100%)}.sentuh h1{font-size:38px;margin-bottom:8px}.sentuh .box p{font-size:15.5px;margin-bottom:8px}.sentuh #card p{margin-top:10px;font-size:calc(18px*var(--t,1));line-height:1.45}.sentuh #card h2{font-size:34px}.sentuh #paper{padding:14px 20px;font-size:calc(15.5px*var(--t,1))}}
-@media (orientation:portrait){.sentuh #cv,.sentuh.main #hud{bottom:auto;height:min(58%,100vw)}.sentuh .tegak{display:block}.sentuh #cap,.sentuh #snd,.sentuh #pr{left:5%;right:5%}.sentuh #cap{top:34%}.sentuh #snd{top:50%}.sentuh #pr{top:66%}.sentuh #bar{top:76%}}
+@media (orientation:portrait){.sentuh #cv,.sentuh #cvgl,.sentuh.main #hud{bottom:auto;height:min(58%,100vw)}.sentuh .tegak{display:block}.sentuh #cap,.sentuh #snd,.sentuh #pr{left:5%;right:5%}.sentuh #cap{top:34%}.sentuh #snd{top:50%}.sentuh #pr{top:66%}.sentuh #bar{top:76%}}
 </style>  <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head><body>
 <canvas id="cv" aria-label="Tampilan permainan"></canvas>
@@ -64,6 +86,6 @@ label{display:flex;justify-content:space-between;align-items:center;gap:16px;fon
  akhir: [['keluar', 'Mangkir', 'Gerbang bisa dibuka tanpa menolong siapa pun.'], ['ayah', 'Jam pulang', 'Lima orang belum absen pulang. Yang terakhir paling berat.'], ['malam', 'Shift malam', 'Kartumu punya jumlah lubang yang terbatas.'], ['pengganti', 'Mandor baru', 'Setelah kunci di tangan, mesin absen masih menerima kartumu sendiri.']],
  touch: [['Aksi', 'KeyE', 'right:20px;bottom:110px', 1], ['Napas', 'Space', 'right:20px;bottom:30px', 1], ['Jongkok', 'KeyC', 'right:98px;bottom:70px'], ['Lempar', 'KeyG', 'right:176px;bottom:24px'], ['Senter', 'KeyF', 'right:176px;bottom:102px'], ['Tugas', 'KeyJ', 'left:72px;top:64px'], ['II', 'Escape', 'left:14px;top:64px']],
  pad: { 0: 'KeyE', 1: 'KeyC', 2: 'KeyF', 3: 'KeyJ', 4: 'Space', 5: 'KeyG', 7: 'KeyG', 9: 'Escape' } };</script>
-<script src="engine.js"></script><script src="audio.js"></script><script src="kendali.js"></script><script src="shell.js"></script><script src="geo.js"></script><script src="art.js"></script><script src="world.js"></script><script src="mandor.js"></script><script src="game.js"></script>
+<script src="engine.js"></script><script src="sinar.js"></script><script src="audio.js"></script><script src="kendali.js"></script><script src="shell.js"></script><script src="geo.js"></script><script src="art.js"></script><script src="world.js"></script><script src="mandor.js"></script><script src="game.js"></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body></html>

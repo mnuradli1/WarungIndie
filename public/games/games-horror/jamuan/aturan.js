@@ -14,19 +14,21 @@ const MAKS_LENGAN = 3;
 class Aturan {
   constructor() { this.isyarat = []; this.kenal = new Set(); this.reset(); }
   reset() {
-    Object.assign(this, { ubahS: null, isyarat: [], telan: 0, lengan: 0, aktif: false, cermin: null, bekukan: null, tundukPemain: false, tMakan: -9, tRambat: 0, kelebihan: false, kosong: null, sedangTunduk: null, pilihTamu: null, catatan: null, bisik: null, aksi: null, uAksi: 0, tIntip: 0, tahanSuap: null, bantu: null, larang: null, cepat: 1, kurangiLebar: 0, skor: null, tirusendiri: 0, tundukKini: null, jumlahKelebihan: 0, larangSampai: 0, tahanGel: 0, tagih: 0, adegan: null, tubuh: null, tTubuh: 0, abaikan: null, tKetahuan: -9, jedaRambat: false, pernah: this.pernah || {} });
+    Object.assign(this, { ubahS: null, isyarat: [], telan: 0, lengan: 0, aktif: false, cermin: null, bekukan: null, tundukPemain: false, tMakan: -9, tRambat: 0, kelebihan: false, kosong: null, sedangTunduk: null, pilihTamu: null, catatan: null, bisik: null, aksi: null, uAksi: 0, tIntip: 0, tahanSuap: null, bantu: null, larang: null, cepat: 1, kurangiLebar: 0, skor: null, tirusendiri: 0, tundukKini: null, jumlahKelebihan: 0, larangSampai: 0, tahanGel: 0, tagih: 0, adegan: null, tubuh: null, tTubuh: 0, abaikan: null, tKetahuan: -9, jedaRambat: false, sunyiTatap: false, jendelaTunduk: false, pernah: this.pernah || {} });
     this.stat = { tepat: 0, telat: 0, salah: 0, telan: 0, puncak: 0, buang: 0, pindah: 0, kelebihan: 0 };
   }
   get S() { return this.ubahS || SULIT[G.kes]; }
   get lebar() { return Math.max(.55, this.S.lebar - this.kurangiLebar + Math.min(.3, this.telan * .05)); }
   get jumlahTatap() { let n = 0; for (const t of K.tamu) if (t.ada && t.tatap) n++; return n; }
   get batas() { return this.S.batas; }
+  get batasSunyi() { return Math.min(10, Math.max(6, this.batas - 2)); }
+  get tahanSuapU() { return this.tahanSuap !== null ? jepit((K.waktu - this.tahanSuap) / .55) : 0; }
   /* ---------- tatapan ---------- */
   jarakKursi(t) { return Math.hypot(t.x - P.x, t.z - P.z); }
   tambahTatap(n, sebab = '') {
     if (this.kelebihan || G.mode === 'akhir') return; n = Math.max(1, Math.round(n * this.S.beda));
     const c = K.tamu.filter(t => t.ada && !t.tatap && !t.hidup && !t.kebal).sort((a, b) => this.jarakKursi(a) - this.jarakKursi(b));
-    for (let i = 0; i < n && i < c.length; i++) { const t = c[i]; J.nanti(i * .07 + Math.random() * .12, () => { if (!this.kelebihan) { t.tatap = 1; t.lajuKepala = 2.2 + Math.random() * 5; if (i === 0) BUNYI.leher({ pos: t.kepala, keras: .9 }); } }); }
+    for (let i = 0; i < n && i < c.length; i++) { const t = c[i]; J.nanti(i * .07 + Math.random() * .12, () => { if (!this.kelebihan) { t.tatap = 1; t.lajuKepala = 2.2 + Math.random() * 4.5; if (i === 0) { BUNYI.leher({ pos: t.kepala, keras: .9 }); UI.bunyi(n >= 3 ? 'beberapa leher berderak menoleh' : 'leher berderak menoleh', t.kepala, 1.8); } } }); }
     this.tRambat = 0; P.tegang = Math.min(1, P.tegang + .16 * n); this.sebab = sebab; UI.kilasTatap(n);
   }
   kurangTatap(n) { const c = K.tamu.filter(t => t.ada && t.tatap && !t.kebal).sort((a, b) => this.jarakKursi(b) - this.jarakKursi(a)); for (let i = 0; i < n && i < c.length; i++) { const t = c[i]; J.nanti(i * .1, () => { t.tatap = 0; t.lajuKepala = 0; }); } }
@@ -49,7 +51,7 @@ class Aturan {
   }
   /* akhir tundukan: kursi berderit dulu, lalu semua bangun */
   bangunkan(o = {}) {
-    const mulai = K.waktu + (o.mulai || .62), per = .012; J.nanti(.04, () => { BUNYI.derit({ pos: K.tamu[8].kepala, keras: .9 }); UI.bunyi('kursi berderit', K.tamu[8].kepala, 1); }); for (const t of K.tamu) if (t.ada) K.gerak(t, 'bangun', mulai + (19 - t.k) * per + Math.random() * .1);
+    const mulai = K.waktu + (o.mulai || .62), per = .012; J.nanti(.04, () => { BUNYI.derit({ pos: K.tamu[8].kepala, keras: .9 }); UI.bunyi('kursi berderit — semua akan bangun', K.tamu[8].kepala, 1.5); }); for (const t of K.tamu) if (t.ada) K.gerak(t, 'bangun', mulai + (19 - t.k) * per + Math.random() * .1);
     const c = { jenis: 'bangun', t: mulai + .22, status: 'tunggu', lebar: this.lebar + .15, o }; this.isyarat.push(c); this.sedangTunduk = null; if (this.tundukKini) this.tundukKini.selesai = c; UI.isyarat(c); return c;
   }
   /* ---------- masukan pemain ---------- */
@@ -90,10 +92,10 @@ class Aturan {
     const w = K.waktu; if (this.tubuh || w < this.tTubuh || P.tekanTunduk || this.kelebihan || P.transit || !this.aktif) return; const c = ['tepuk', 'minum', 'tawa', 'suap'].filter(j => this.milikMereka(j)); if (!c.length) return;
     this.tTubuh = w + 7; this.tubuh = { j: pilihAcak(c), t: w + d }; BUNYI.jantung(.8); if (!this.pernah.tubuh) { this.pernah.tubuh = 1; this.tubuh.t += 1.2; UI.bantuan('Tanganmu mau bergerak sendiri. <b>Tahan <kbd>E</kbd></b> untuk menggenggamnya.', 4); }
   }
-  _sendiri(j) { this.abaikan = null; if (j === 'suap') { this.tahanSuap = null; this._suap(true); } else this.tekan(j); this.abaikan = { j, t: K.waktu + 1 }; if (!this._tahuTiru) { this._tahuTiru = true; UI.pikir('Aku tidak menyuruh tanganku melakukan itu.', 3); } }
+  _sendiri(j) { this.abaikan = null; if (j === 'suap') { this.tahanSuap = null; this._suap(true); } else this.tekan(j); this.abaikan = { j, t: K.waktu + 1 }; this.sebab = 'tubuhmu menirukan mereka sendiri'; UI.nilai('sendiri'); if (!this._tahuTiru) { this._tahuTiru = true; UI.pikir('Aku tidak menyuruh tanganku melakukan itu.', 3.4); G.catat && G.catat('aturan', 'Tubuh ikut meniru', 'Karena sudah menelan beberapa suap, tanganku mulai menirukan gerakan mereka sendiri.'); } }
   menelan(n = 1, paksa = false) {
-    this.telan += n; this.stat.telan += n; BUNYI.telan({ keras: 1 }); if (!paksa) { this.kurangTatap(4); this.lengan = Math.max(0, this.lengan - 1); UI.lengan(); }
-    G.telanPernah = true; const teks = ['Rasanya seperti nasi biasa. Hangat.', 'Tadi aku lapar? Aku tidak ingat.', 'Suara tonggeret jadi pelan sekali.', 'Tanganku. Warnanya kenapa begini?', 'Aku lupa datang ke sini mau apa.', 'Enak. Enak sekali.', 'Namaku siapa, ya?', 'Tambah.', 'Tambah.', 'Tambah.']; UI.pikir(teks[Math.min(teks.length - 1, this.telan - 1)], 3.4);
+    this.telan += n; this.stat.telan += n; BUNYI.telan({ keras: 1 }); UI.bunyi(paksa ? 'kamu dipaksa menelan nasi' : 'kamu menelan suapan nasi', null, 1.8); if (!paksa) { this.kurangTatap(4); this.lengan = Math.max(0, this.lengan - 1); UI.lengan(); }
+    G.telanPernah = true; const teks = ['Rasanya seperti nasi biasa. Hangat.', 'Tadi aku lapar? Aku tidak ingat.', 'Suara tonggeret jadi pelan sekali.', 'Tanganku. Warnanya kenapa begini?', 'Aku lupa datang ke sini mau apa.', 'Enak. Enak sekali.', 'Namaku siapa, ya?', 'Tambah.', 'Tambah.', 'Tambah.']; const ps = teks[Math.min(teks.length - 1, this.telan - 1)]; UI.pikir(ps, 3.4); if (this.telan === 1 || this.telan === 3 || this.telan === 5) G.catat && G.catat('rasa', 'Suapan ke-' + this.telan, ps);
     if (this.telan >= this.S.batasTelan) G.jadiTamu = true;
   }
   /* cari isyarat yang sedang terbuka */
@@ -122,7 +124,7 @@ class Aturan {
   pilihanAksi() { if (G.tanganBawah && G.tanganBawah.visible) return null; if (this.tubuh && !P.tekanTunduk) return { id: 'genggam', nama: 'Genggam tanganmu', lama: .3, f: () => { this.tubuh = null; } }; if (this.bantu) return { id: 'bantu', nama: this.bantu.nama, lama: this.bantu.lama || .55, f: this.bantu.f }; if (this.pilihTamu) return this.pilihTamu; const tr = P.tekanTunduk || (this.cermin && this.semuaTunduk()); if (!tr) return null; if (this.catatan) return { id: 'baca', nama: 'Baca', lama: .8 }; if (this.bisik) return { id: 'bisik', nama: 'Berbisik', lama: 1.0 }; if (this.lengan > 0) return { id: 'buang', nama: 'Buang isi lengan', lama: 1.15 }; return null; }
   pilihanPindah() { if (!this.kosong) return null; const tr = this.cermin ? this.semuaTunduk() : P.tekanTunduk; return tr ? { id: 'pindah', nama: 'Pindah ke kursi kosong', lama: this.cermin ? .95 : 1.9 } : null; }
   get terlarang() { return K.waktu < (this.larangSampai || 0); }
-  mulaiAksi(yang) { if (!this.aktif || this.kelebihan || P.transit || this.terlarang) return; const a = yang === 'F' ? this.pilihanPindah() : this.pilihanAksi(); if (!a) return; this.aksi = a; this.aksiTombol = yang; this.uAksi = 0; if (a.id === 'buang') { T.main('buang'); BUNYI.desir && BUNYI.desir(); } else if (a.id === 'pindah') T.main('pindah'); else if (a.id === 'baca') { T.main('baca'); BUNYI.kertas({ keras: .5 }); } else if (a.id === 'genggam') T.main('genggam'); }
+  mulaiAksi(yang) { if (!this.aktif || this.kelebihan || P.transit || this.terlarang) return; const a = yang === 'F' ? this.pilihanPindah() : this.pilihanAksi(); if (!a) return; this.aksi = a; this.aksiTombol = yang; this.uAksi = 0; if (a.id === 'buang') { T.main('buang'); BUNYI.desir && BUNYI.desir(); UI.bunyi('nasi jatuh dari lengan baju', null, 1.5); } else if (a.id === 'pindah') T.main('pindah'); else if (a.id === 'baca') { T.main('baca'); BUNYI.kertas({ keras: .5 }); } else if (a.id === 'genggam') T.main('genggam'); }
   batalAksi() { if (this.aksi) { this.aksi = null; this.uAksi = 0; if (P.tekanTunduk) T.main('tunduk'); else T.main('meja'); UI.kemajuan(0); } }
   _jalanAksi(dt) {
     const a = this.aksi; if (!a) return; const masih = this.aksiTombol === 'F' ? this.pilihanPindah() : this.pilihanAksi(); if (!masih || masih.id !== a.id) { this.batalAksi(); return; }
@@ -163,11 +165,18 @@ class Aturan {
     /* yang menatap dari dekat menunduk sedikit: ia melihat tanganmu */
     K.titikTangan = !this.cermin && (this.tagih || this.isyarat.some(c => c.status === 'tunggu' && c.jenis === 'suap')) ? P.titikTangan : null;
     if (this.isyarat.length > 24) this.isyarat = this.isyarat.filter(c => c.status === 'tunggu' || w - c.t < 6);
-    /* mengintip saat menunduk */
-    if (P.tekanTunduk && P.tunduk > .85 && !this.cermin && this.tundukKini && P.pitchMata > -.50) { this.tIntip += dt; if (this.tIntip > .9) { this.tIntip = 0; this.tambahTatap(this.nyonyaDekat() ? 4 : 1, 'kamu mengintip'); UI.nilai('salah'); if (this.nyonyaDekat()) this.ditegur(); } } else this.tIntip = Math.max(0, this.tIntip - dt);
+    /* jendela tunduk: saat 40 tamu menunduk bersamaan, ada celah singkat untuk bertindak atau mengintip */
+    const semuaT = this.semuaTunduk();
+    this.jendelaTunduk = !!(P.tekanTunduk && P.tunduk > .78 && semuaT && !this.cermin && !this.nyonyaDekat(2.1));
+    /* mengintip saat menunduk: sekilas masih mungkin, terlalu lama ketahuan */
+    if (P.tekanTunduk && P.tunduk > .85 && !this.cermin && this.tundukKini && P.pitchMata > -.50) { this.tIntip += dt; const bIntip = this.nyonyaDekat() ? .55 : .95; if (this.tIntip > .32) P.tegang = Math.min(1, P.tegang + dt * .24); if (this.tIntip > bIntip) { this.tIntip = 0; this.tambahTatap(this.nyonyaDekat() ? 4 : 1, 'kamu mengintip terlalu lama'); UI.nilai('salah'); if (this.nyonyaDekat()) this.ditegur(); } } else this.tIntip = Math.max(0, this.tIntip - dt * 1.4);
     /* kecurigaan menular bila dibiarkan */
     if (this.S.rambat && !this.bekukan && !this.cermin && !this.jedaRambat) { const n = this.jumlahTatap; if (n >= 3) { this.tRambat += dt; if (this.tRambat > this.S.rambat) { this.tRambat = 0; this.tambahTatap(1, 'bisik-bisik menular'); } } else this.tRambat = 0; }
-    if (this.cermin) this.cermin.langkah(dt); this._jalanAksi(dt); const n = this.jumlahTatap; if (!this.kelebihan) this.stat.puncak = Math.max(this.stat.puncak, Math.min(n, this.batas)); if (n >= this.batas && !this.kelebihan && !this.kebal) G.kelebihan();
+    if (this.cermin) this.cermin.langkah(dt); this._jalanAksi(dt); const n = this.jumlahTatap;
+    K.tekananTatap = jepit((n - 2) / Math.max(1, this.batas - 2), 0, 1);
+    if (n >= this.batasSunyi && !this.sunyiTatap && !this.kelebihan && G.mode === 'main') { this.sunyiTatap = true; BUNYI.serempakHenti(); UI.bunyi('suara makan berhenti total', null, 2.8); G.catat && G.catat('bunyi', 'Meja mendadak senyap', 'Begitu banyak kepala menoleh kepadamu. Bunyi piring dan kunyahan lenyap seketika.'); }
+    else if (n < Math.max(3, this.batasSunyi - 2)) this.sunyiTatap = false;
+    if (!this.kelebihan) this.stat.puncak = Math.max(this.stat.puncak, Math.min(n, this.batas)); if (n >= this.batas && !this.kelebihan && !this.kebal) G.kelebihan();
     if (G.jadiTamu && !this.kelebihan && G.mode === 'main') { G.jadiTamu = false; G.akhir('tamu41'); }
   }
 }

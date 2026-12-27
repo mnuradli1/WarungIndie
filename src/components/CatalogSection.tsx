@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowDownWideNarrow, ChevronLeft, Coffee, Dices, Sparkles } from 'lucide-react';
+import { ArrowDownWideNarrow, ChevronLeft, Coffee, Dices, ListVideo, Sparkles } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { compareByNewest } from '../data/games';
+import { GAME_DESCRIPTIONS_EN } from '../data/gamesEn';
 import {
   CATALOG_FILTERS,
   matchCatalogFilter,
@@ -9,6 +10,7 @@ import {
   type CatalogSort,
   type CuratedCollection,
 } from '../lib/collections';
+import type { CustomPlaylist } from '../lib/customPlaylist';
 import { studioSlug, type StudioProfile } from '../lib/studios';
 import { GameCard } from './GameCard';
 import { MoodPickerModal } from './MoodPickerModal';
@@ -25,6 +27,7 @@ interface CatalogSectionProps {
   onSortChange: (s: CatalogSort) => void;
   collection?: CuratedCollection;
   studio?: StudioProfile;
+  customPlaylist?: CustomPlaylist | null;
   onClearSpecial?: () => void;
 }
 
@@ -37,6 +40,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
   onSortChange,
   collection,
   studio,
+  customPlaylist,
   onClearSpecial,
 }) => {
   const { games, isMobileDevice, liveGameStats, launchRandomWebGame, lang, t } = useStore();
@@ -44,16 +48,30 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
   const query = searchQuery.trim().toLowerCase();
 
   const baseGames = useMemo(() => {
+    if (customPlaylist) {
+      return customPlaylist.slugs
+        .map((slug) => games.find((g) => g.slug === slug))
+        .filter((g): g is NonNullable<typeof g> => Boolean(g));
+    }
     if (!studio) return games;
     return games.filter((g) => studioSlug(g.developer) === studio.slug);
-  }, [games, studio]);
+  }, [games, studio, customPlaylist]);
 
   const filtered = useMemo(() => {
     const device = isMobileDevice ? 'mobile' : 'desktop';
     return baseGames
       .filter((g) => matchCatalogFilter(filter, g))
       .filter((g) =>
-        [g.title, g.subtitle, g.shortDescription, g.developer, g.publisher, ...g.genres, ...g.tags]
+        [
+          g.title,
+          g.subtitle,
+          g.shortDescription,
+          GAME_DESCRIPTIONS_EN[g.id] ?? '',
+          g.developer,
+          g.publisher,
+          ...g.genres,
+          ...g.tags,
+        ]
           .join(' ')
           .toLowerCase()
           .includes(query)
@@ -77,7 +95,32 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
   }, [baseGames, filter, query, isMobileDevice, sortBy, liveGameStats]);
 
   return (
-    <section aria-label="Daftar game">
+    <section id="katalog" aria-label={t('Daftar game', 'Game catalog')} className="scroll-mt-4">
+      {customPlaylist && (
+        <div className="mb-6 rounded-2xl border border-lampu/35 bg-panel p-5 md:p-6">
+          <button
+            type="button"
+            onClick={onClearSpecial}
+            className="-ml-1 inline-flex h-10 items-center gap-1 text-[14px] font-semibold text-lampu hover:text-krem"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            {t('Lihat semua game', 'Browse all games')}
+          </button>
+          <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-bold tracking-wide text-lampu uppercase">
+            <ListVideo className="h-4 w-4" />
+            {customPlaylist.curator
+              ? t(`Playlist pilihan ${customPlaylist.curator}`, `Curated by ${customPlaylist.curator}`)
+              : t('Playlist komunitas', 'Community playlist')}
+          </p>
+          <h1 className="mt-0.5 font-papan text-[30px] leading-tight text-krem md:text-[40px]">
+            {customPlaylist.title ||
+              (customPlaylist.curator
+                ? t(`Rekomendasi horor dari ${customPlaylist.curator}`, `${customPlaylist.curator}’s horror picks`)
+                : t('Daftar horor pilihan', 'Custom horror playlist'))}
+          </h1>
+        </div>
+      )}
+
       {collection && (
         <div className="mb-6 rounded-2xl bg-panel p-5 md:p-6">
           <button
@@ -136,11 +179,13 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
         <h2 className="font-papan text-[26px] leading-tight text-krem md:text-[32px]">
           {query
             ? t('Hasil pencarian', 'Search results')
-            : collection
-              ? `${filtered.length} ${t('game di koleksi ini', 'games in this collection')}`
-              : studio
-                ? `${filtered.length} ${t(`karya ${studio.name}`, `games by ${studio.name}`)}`
-                : t('Mau main apa?', 'What do you want to play?')}
+            : customPlaylist
+              ? `${filtered.length} ${t('game di playlist ini', 'games in this playlist')}`
+              : collection
+                ? `${filtered.length} ${t('game di koleksi ini', 'games in this collection')}`
+                : studio
+                  ? `${filtered.length} ${t(`karya ${studio.name}`, `games by ${studio.name}`)}`
+                  : t('Mau main apa?', 'What do you want to play?')}
         </h2>
         <div className="flex items-center gap-2 sm:gap-3">
           <label className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-panel px-3 text-[14px] font-semibold text-teks sm:h-11 sm:px-3.5">

@@ -141,13 +141,28 @@ export interface PublicGameStat {
   playtimeSeconds: number;
 }
 
-/** Angka main per game selama 7 hari (publik). */
-export async function fetchPublicStats(): Promise<PublicGameStat[]> {
+export interface PublicStatsSnapshot {
+  games: PublicGameStat[];
+  onlineNow: number;
+}
+
+/** Angka main per game selama 7 hari + pemain aktif 10 menit terakhir (publik). */
+export async function fetchPublicStats(): Promise<PublicStatsSnapshot> {
   try {
     const res = await fetch('/api/stats');
-    const data = (await res.json()) as { ok?: boolean; games?: PublicGameStat[] };
-    return data.ok && data.games ? data.games : [];
+    const data = (await res.json()) as {
+      ok?: boolean;
+      games?: PublicGameStat[];
+      onlineNow?: number;
+    };
+    if (data.ok) {
+      return {
+        games: Array.isArray(data.games) ? data.games : [],
+        onlineNow: Number(data.onlineNow ?? 0),
+      };
+    }
   } catch {
-    return [];
+    // ignore offline
   }
+  return { games: [], onlineNow: 0 };
 }

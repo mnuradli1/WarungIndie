@@ -76,12 +76,99 @@
     });
   }
 
+  var wiMuted = false;
+  var trackedAudioCtxs = typeof Set !== 'undefined' ? new Set() : null;
+  var origAudioResume = null;
+  var muteEnforceTimer = null;
+
+  function registerAudioCtx(ctx) {
+    if (!ctx || !trackedAudioCtxs) return;
+    trackedAudioCtxs.add(ctx);
+    if (wiMuted && typeof ctx.suspend === 'function' && ctx.state === 'running') {
+      try { ctx.suspend(); } catch (e) {}
+    }
+  }
+
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (AC && AC.prototype) {
+      if (typeof AC.prototype.resume === 'function') {
+        origAudioResume = AC.prototype.resume;
+        AC.prototype.resume = function () {
+          registerAudioCtx(this);
+          if (wiMuted) return Promise.resolve();
+          return origAudioResume.apply(this, arguments);
+        };
+      }
+      if (window.AudioNode && window.AudioNode.prototype && typeof window.AudioNode.prototype.connect === 'function') {
+        var origConnect = window.AudioNode.prototype.connect;
+        window.AudioNode.prototype.connect = function () {
+          if (this && this.context) registerAudioCtx(this.context);
+          return origConnect.apply(this, arguments);
+        };
+      }
+    }
+  } catch (e) {}
+
+  function applyGlobalMute(muted) {
+    wiMuted = Boolean(muted);
+    if (trackedAudioCtxs) {
+      trackedAudioCtxs.forEach(function (ctx) {
+        try {
+          if (wiMuted) {
+            if (typeof ctx.suspend === 'function') ctx.suspend();
+          } else if (origAudioResume) {
+            origAudioResume.call(ctx);
+          } else if (typeof ctx.resume === 'function') {
+            ctx.resume();
+          }
+        } catch (e) {}
+      });
+    }
+    var mediaEls = document.querySelectorAll('audio, video');
+    mediaEls.forEach(function (el) {
+      if (wiMuted) {
+        if (!el.hasAttribute('data-wi-prev-muted')) {
+          el.setAttribute('data-wi-prev-muted', el.muted ? '1' : '0');
+        }
+        el.muted = true;
+      } else if (el.hasAttribute('data-wi-prev-muted')) {
+        el.muted = el.getAttribute('data-wi-prev-muted') === '1';
+        el.removeAttribute('data-wi-prev-muted');
+      }
+    });
+    if (wiMuted && !muteEnforceTimer) {
+      muteEnforceTimer = setInterval(function () {
+        if (!wiMuted) return;
+        document.querySelectorAll('audio, video').forEach(function (el) {
+          if (!el.muted) {
+            if (!el.hasAttribute('data-wi-prev-muted')) el.setAttribute('data-wi-prev-muted', '0');
+            el.muted = true;
+          }
+        });
+        if (trackedAudioCtxs) {
+          trackedAudioCtxs.forEach(function (ctx) {
+            if (ctx.state === 'running' && typeof ctx.suspend === 'function') {
+              try { ctx.suspend(); } catch (e) {}
+            }
+          });
+        }
+      }, 500);
+    } else if (!wiMuted && muteEnforceTimer) {
+      clearInterval(muteEnforceTimer);
+      muteEnforceTimer = null;
+    }
+  }
+
   window.addEventListener('message', function (ev) {
     var data = ev.data;
     if (!data || data.target !== 'warungindie-bridge') return;
     if (data.type === 'WI_SET_GAMMA') {
       var val = Number(data.value) || 1;
       document.documentElement.style.filter = val === 1 ? '' : 'brightness(' + val + ') contrast(' + (val > 1 ? 1.04 : 1) + ')';
+    }
+    if (data.type === 'WI_SET_MUTED') {
+      applyGlobalMute(Boolean(data.value));
     }
     if (data.type === 'WI_FOCUS') {
       try { window.focus(); } catch (e) {}

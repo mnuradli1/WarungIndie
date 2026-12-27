@@ -13,7 +13,7 @@ const Engine = (() => {
   const BAY = [0, 4, 1, 5, 6, 2, 7, 3, 1, 5, 0, 4, 7, 3, 6, 2];
   const cam = { x: 0, y: 1.6, z: 0, yaw: 0, pitch: 0, roll: 0 };
   let fx, fy, fz, rx, ry, rz, ux, uy, uz;
-  const stats = { tris: 0, ms: 0 };
+  const stats = { tris: 0, ms: 0 }, rek = []; let ZO = false, SZ = null, terang = 1, attReach = 1, attFog = 0, paksaCPU = false; // ZO: hanya kedalaman, untuk peta bayangan
 
   function init(cv) { canvas = cv; g2 = cv.getContext('2d', { alpha: false }); setTone(1); setAtt(1, 0.0); }
 
@@ -34,10 +34,12 @@ const Engine = (() => {
   }
   function setFov(f) {
     fov = f; FOC = (H / 2) / Math.tan(f * Math.PI / 360);
+    if (W < H) FOC = Math.min(FOC, W / 2 / Math.tan(f * 0.8 * Math.PI / 360));
     colAng = new Float32Array(W);
     for (let x = 0; x < W; x++) colAng[x] = Math.atan((x - W / 2) / FOC);
   }
   function setTone(b) {
+    terang = b;
     for (let i = 0; i < 1024; i++) {
       const v = Math.pow(Math.min(1, i / 300), 1 / (0.92 + 0.28 * b)) * 262 * (0.86 + 0.14 * b);
       tone[i] = Math.min(255, v);
@@ -46,6 +48,7 @@ const Engine = (() => {
   }
   /* reach: jangkauan senter; fog: kepadatan kabut per meter */
   function setAtt(reach, fog) {
+    attReach = reach; attFog = fog;
     for (let i = 0; i < 1024; i++) {
       const z = i / 16;
       attF[i] = 1.55 / (1 + 0.10 * z / reach + 0.075 * z * z / (reach * reach));
@@ -198,14 +201,16 @@ const Engine = (() => {
       rx = a * c + ux * s; ry = b * c + uy * s; rz = d * c + uz * s;
       ux = ux * c - a * s; uy = uy * c - b * s; uz = uz * c - d * s;
     }
-    zb.fill(0); stats.tris = 0; if (il) ph ^= 1;
+    zb.fill(0); if (!ZO) { stats.tris = 0; rek.length = 0; if (il) ph ^= 1; }
   }
   const T = new Float64Array(21), P = new Float64Array(8 * 7), Q = new Float64Array(8 * 7);
 
   /* inst: {x,y,z,ry,s,lamp,warp} atau null untuk mesh statis yang sudah dipanggang */
   function draw(m, inst) {
+    if (!ZO) rek.push([m, inst]);
     let ox = 0, oy = 0, oz = 0, c = 1, s = 0, sc = 1, lampK = null, warp = null, rim = 0, ex = 0, ez = 0; dz = 8; lrt = 0; PA = (m.pal || 0) << 16;
     if (inst) {
+      if (ZO && (inst.tanpaBayang || (inst.alpha !== undefined && inst.alpha < 0.3))) return;
       ox = inst.x || 0; oy = inst.y || 0; oz = inst.z || 0; sc = inst.s || 1; c = Math.cos(inst.ry || 0); s = Math.sin(inst.ry || 0);
       lampK = inst.lamp; warp = inst.warp || null; if (inst.alpha !== undefined) { dz = Math.round(inst.alpha * 8); if (dz < 1) return; } /* arwah: titik-titik tembus pandang */ lrt = (inst.larut || 0) * 256; if (lrt > 254) return; rim = inst.rim || 0; if (inst.dir) { ex = inst.dir[0]; ez = inst.dir[1]; } PA = (inst.pal !== undefined ? inst.pal : palAt ? palAt(ox, oz) : 0) << 16;
     }
@@ -291,6 +296,30 @@ const Engine = (() => {
     if (det < 1e-5 && det > -1e-5) return;
     stats.tris++;
     let lv = 0, ratio = ta / sa; while (ratio > 2.2 && lv < tx.mips.length - 1) { ratio /= 4; lv++; }
+    if (ZO) {
+      const inv = 1 / det, z0 = T[a + 2], dz1 = T[b + 2] - z0, dz2 = T[c + 2] - z0, zx = (dz1 * e2y - dz2 * e1y) * inv, zy = (dz2 * e1x - dz1 * e2x) * inv;
+      const sAC = e2x / e2y, sAB = e1y > 0 ? e1x / e1y : 0, sBC = cy - by > 0 ? (cx - bx) / (cy - by) : 0;
+      const cut = tx.cut, mp = tx.mips[lv], td = mp.d, mu = mp.w - 1, mv = mp.h - 1, sh = mp.sh;
+      let u0 = 0, uxx = 0, uyy = 0, v0 = 0, vx = 0, vy = 0;
+      if (cut) {
+        u0 = T[a + 3] * mp.w; const du1 = T[b + 3] * mp.w - u0, du2 = T[c + 3] * mp.w - u0; uxx = (du1 * e2y - du2 * e1y) * inv; uyy = (du2 * e1x - du1 * e2x) * inv;
+        v0 = T[a + 4] * mp.h; const dv1 = T[b + 4] * mp.h - v0, dv2 = T[c + 4] * mp.h - v0; vx = (dv1 * e2y - dv2 * e1y) * inv; vy = (dv2 * e1x - dv1 * e2x) * inv;
+      }
+      for (let y = y0; y <= y1; y++) {
+        let xl = ax + sAC * (y - ay), xr = y < by ? ax + sAB * (y - ay) : bx + sBC * (y - by);
+        if (xl > xr) { const q = xl; xl = xr; xr = q; }
+        let x0 = Math.ceil(xl), x1 = Math.ceil(xr) - 1; if (x0 < 0) x0 = 0; if (x1 >= W) x1 = W - 1; if (x0 > x1) continue;
+        let iz = z0 + zx * (x0 - ax) + zy * (y - ay);
+        if (!cut) { for (let i = y * W + x0, q = y * W + x1; i <= q; i++, iz += zx) if (iz > zb[i]) zb[i] = iz; }
+        else {
+          let u = u0 + uxx * (x0 - ax) + uyy * (y - ay), v = v0 + vx * (x0 - ax) + vy * (y - ay);
+          for (let i = y * W + x0, q = y * W + x1; i <= q; i++, iz += zx, u += uxx, v += vx) {
+            if (iz > zb[i]) { const z = 1 / iz; if (td[(((v * z) & mv) << sh) | ((u * z) & mu)] !== 0) zb[i] = iz; }
+          }
+        }
+      }
+      return;
+    }
     const mp = tx.mips[lv], td = mp.d, mu = mp.w - 1, mv = mp.h - 1, sh = mp.sh, tw = mp.w, th = mp.h;
     const inv = 1 / det;
     const z0 = T[a + 2], dz1 = T[b + 2] - z0, dz2 = T[c + 2] - z0, zx = (dz1 * e2y - dz2 * e1y) * inv, zy = (dz2 * e1x - dz1 * e2x) * inv;
@@ -323,7 +352,12 @@ const Engine = (() => {
   /* ---------- pencahayaan akhir ----------
      o: flash, flashRGB, amb, lampRGB, lampK, fog, grain, mx,my (geser senter), sky, fade, tint */
   const NP = 16, LT = new Float32Array(NP * 256 * 3), TR = new Uint32Array(1088), TG = new Uint32Array(1088), TB = new Uint32Array(1088);
+  const pakaiGPU = o => typeof Sinar !== 'undefined' && Sinar.hidup && !il && !paksaCPU && !(o && (o.sky || o.rain));
   function resolve(o) {
+    if (typeof Sinar !== 'undefined') {
+      if (pakaiGPU(o)) return Sinar.resolve(o, { W, H, foc: FOC, col, zb, lit, rek, bayang, terang, reach: attReach, fogD: attFog, basis: [rx, ry, rz, ux, uy, uz, fx, fy, fz] });
+      Sinar.mati();
+    }
     const fl = o.flash / 256, [fr, fg, fb] = o.flashRGB || [1, 0.96, 0.84], lk = (o.lampK ?? 1) / 100, [gr, gg, gb] = o.fog, gk = (o.grain ?? 9) / 127, fade = o.fade ?? 1, vig = o.vig || 0, ds = o.gray || 0, dn = 1 - ds, sk = o.skyK || 1;
     const tr = (o.tint ? o.tint[0] : 1) * fade, tg = (o.tint ? o.tint[1] : 1) * fade, tb = (o.tint ? o.tint[2] : 1) * fade;
     /* tabel cahaya per warna ruang: satu bacaan per piksel, tanpa cabang */
@@ -374,7 +408,21 @@ const Engine = (() => {
   }
 
   let sis = null; /* simpan terangnya gambar saat ini untuk bekas di mata */
-  function rekam() { if (!sis || sis.length !== out.length) sis = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) { const p = out[i]; sis[i] = ((p & 255) * 3 + (p >> 8 & 255) * 4 + (p >> 16 & 255)) >> 3; } }
+  function rekam() {
+    if (pakaiGPU(null)) { Sinar.rekam(); return; }
+    if (!sis || sis.length !== out.length) sis = new Uint8Array(out.length);
+    for (let i = 0; i < out.length; i++) { const p = out[i]; sis[i] = ((p & 255) * 3 + (p >> 8 & 255) * 4 + (p >> 16 & 255)) >> 3; }
+  }
+  /* peta bayangan senter / kilat kamera: kamera yang sama, digeser ke tangan/lampu, hanya kedalaman */
+  function bayang(list, ox, oy, sw, shh, fw) {
+    if (!SZ || SZ.length !== sw * shh) SZ = new Float32Array(sw * shh);
+    const k = [W, H, FOC, zb, cam.x, cam.y, cam.z, stats.tris];
+    W = sw; H = shh; FOC = fw; zb = SZ; SZ.fill(0);
+    cam.x += rx * ox + ux * oy; cam.y += ry * ox + uy * oy; cam.z += rz * ox + uz * oy;
+    ZO = true; for (const [m, i] of list) draw(m, i); ZO = false;
+    [W, H, FOC, zb, cam.x, cam.y, cam.z, stats.tris] = k;
+    return SZ;
+  }
   /* bayangan satu tiang tegak (x,z, tinggi h, jari-jari r) dari sumber cahaya l: menggelapkan piksel di belakangnya */
   function shadow(l, x, z, r, h, k, reach, rf = 1) {
     if (quality.tier < 1 || il) return; const HW = W / 2, HH = H / 2, dx = x - l.x, dz = z - l.z, D2 = dx * dx + dz * dz, D = Math.sqrt(D2), R2 = reach * reach, k8 = 1 - k; // kasar 2x2
@@ -417,22 +465,38 @@ const Engine = (() => {
   const quality = { mode: 'auto', tier: 2, ceil: 5, awal: 2, simpan: null };
   function fit() {
     if (!canvas) return;
-    const w = TIERS[quality.tier], asp = Math.max(1, Math.min(2.4, (canvas.clientWidth || innerWidth) / Math.max(1, canvas.clientHeight || innerHeight)));
-    resize(w, Math.max(100, Math.round(w / asp)));
+    const w = TIERS[quality.tier], cw = canvas.clientWidth || innerWidth, ch = canvas.clientHeight || innerHeight;
+    const asp = Math.max(0.42, Math.min(2.4, cw / Math.max(1, ch)));
+    if (asp < 1) resize(Math.max(96, Math.round(w * 0.9 * asp)), Math.round(w * 0.9)); /* HP tegak */
+    else resize(w, Math.max(100, Math.round(w / asp)));
   }
-  /* kalibrasi cepat: buang 3 bingkai, ambil nilai tengah 8 bingkai, lalu lompat ke resolusi yang sanggup; sesudahnya memantau pelan */
-  const tms = [], tfr = []; let buang = 3, kal = true;
-  const tengah = a => a.slice().sort((x, y) => x - y)[a.length >> 1], ganti = t => { quality.tier = t; buang = 3; tms.length = tfr.length = 0; fit(); if (quality.simpan) quality.simpan(t, quality.ceil); };
+  /* kalibrasi cepat + anti-bolak-balik: kalau GPU kewalahan, turunkan mutu cahayanya dulu, baru resolusinya */
+  const tms = [], tfr = []; let buang = 3, kal = true, tenang = 0, sejakNaik = 99, tunggu = 8;
+  const tengah = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
+  const ganti = t => { quality.tier = t; buang = 3; tms.length = tfr.length = 0; fit(); if (quality.simpan) quality.simpan(t, quality.ceil); };
   function tune(dt, ms) {
-    stats.ms = stats.ms * 0.95 + ms * 0.05; if (quality.mode !== 'auto' || dt > 0.4) return; if (buang > 0) { buang--; return; }
-    tms.push(ms); tfr.push(dt * 1000); if (tms.length < (kal ? 8 : 60)) return; const w = tengah(tms), f = tengah(tfr), t = quality.tier; tms.length = tfr.length = 0;
-    if (t === 0 && w > 19 && !il) { il = 1; return; } if (il && w < 6) { il = 0; quality.ceil = 0; }
-    if (w > 14 || (f > 27 && w > 9)) { if (t > 0) { let n = t - 1; while (n > 0 && w * (0.3 + 0.7 * TIERS[n] * TIERS[n] / (TIERS[t] * TIERS[t])) > 11) n--; quality.ceil = Math.min(quality.ceil, t - 1, n + 1); ganti(n); } else kal = false; }
-    else if (w < 5 && f < 19 && t < Math.min(4, quality.ceil)) { const n = t + 1; if (w * TIERS[n] * TIERS[n] / (TIERS[t] * TIERS[t]) < 11) ganti(n); else kal = false; } else kal = false;
+    stats.ms = stats.ms * 0.95 + ms * 0.05; if (quality.mode !== 'auto' || dt > 0.35) return; if (buang > 0) { buang--; return; }
+    tms.push(ms); tfr.push(dt * 1000); tenang += dt; sejakNaik += dt;
+    if (tms.length < (kal ? 8 : 64)) return;
+    const w = tengah(tms), f = tengah(tfr), t = quality.tier; tms.length = tfr.length = 0;
+    if (t === 0 && w > 19 && !il) { il = 1; return; }
+    if (il && w < 6) { il = 0; quality.ceil = 0; }
+    if (f > 24 && w < 11 && typeof Sinar !== 'undefined' && Sinar.hidup && Sinar.turun()) { buang = 3; tenang = 0; return; }
+    if (w > 14.5 || (f > 27 && w > 9) || (f > 30 && typeof Sinar !== 'undefined' && Sinar.hidup)) {
+      if (t > 0) {
+        if (sejakNaik < 8) tunggu = Math.min(240, tunggu * 3);
+        let n = t - 1; while (n > 0 && w * (0.3 + 0.7 * TIERS[n] * TIERS[n] / (TIERS[t] * TIERS[t])) > 11) n--;
+        quality.ceil = Math.min(quality.ceil, t - 1, n + 1); tenang = 0; ganti(n);
+      } else kal = false;
+    } else if (w < 5 && f < 19 && t < 4) {
+      if (t >= quality.ceil) { if (tenang < tunggu) { kal = false; return; } quality.ceil = Math.min(4, quality.ceil + 1); }
+      const n = t + 1; if (w * TIERS[n] * TIERS[n] / (TIERS[t] * TIERS[t]) < 11) { tenang = sejakNaik = 0; ganti(n); } else kal = false;
+    } else kal = false;
   }
   function setQuality(q) {
-    quality.mode = q; quality.ceil = 5; kal = true; buang = 3; tms.length = tfr.length = 0; il = q === 'darurat' ? 1 : 0;
+    quality.mode = q; quality.ceil = 5; kal = true; buang = 3; tenang = 0; sejakNaik = 99; tunggu = 8; tms.length = tfr.length = 0; il = q === 'darurat' ? 1 : 0;
+    if (typeof Sinar !== 'undefined' && Sinar.X) Sinar.X.mutu = 2;
     quality.tier = q === 'kentang' || q === 'darurat' ? 0 : q === 'ringan' ? 1 : q === 'sedang' ? 3 : q === 'tinggi' ? 5 : quality.awal; fit();
   }
-  return { get il() { return il; }, init, resize, setFov, setTone, setAtt, tex, Builder, begin, draw, resolve, shadow, shaft, rekam, set palAt(f) { palAt = f; }, bake, lampAt, cam, stats, quality, fit, tune, setQuality, get W() { return W; }, get H() { return H; } };
+  return { set paksaCPU(v) { paksaCPU = !!v; }, get il() { return il; }, get zb() { return zb; }, get foc() { return FOC; }, init, resize, setFov, setTone, setAtt, tex, Builder, begin, draw, resolve, shadow, shaft, rekam, set palAt(f) { palAt = f; }, bake, lampAt, cam, stats, quality, fit, tune, setQuality, get W() { return W; }, get H() { return H; } };
 })();

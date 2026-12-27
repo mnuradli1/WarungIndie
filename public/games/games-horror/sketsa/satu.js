@@ -31,7 +31,7 @@ const Satu = (() => {
   function selesai(menang) {
     const s = G.satu, k = G.kasus[G.hari - 1], sah = menang && k.ok, L = store.get('satu', {}), lama = L[s.kode], mnt = Math.max(1, Math.round(G.lama / 60)), kenal = sama(s.w, store.get('diri', null));
     if (sah && (!lama || G.mati < lama.mati)) { L[s.kode] = { mati: G.mati, dif: opt.dif }; const ks = Object.keys(L); while (ks.length > 60) delete L[ks.shift()]; store.set('satu', L); } if (sah && s.hari) store.set('harian', s.hari);
-    mode = 'akhir'; if (document.pointerLockElement) document.exitPointerLock(); $('#hud').classList.remove('on'); show('#akhir', true); $('#buta').style.opacity = 0; Snd.budek(0);
+    mode = 'akhir'; Kendali.lepas(); Kendali.gelap(); if (document.pointerLockElement) document.exitPointerLock(); $('#hud').classList.remove('on'); show('#akhir', true); $('#buta').style.opacity = 0; Snd.budek(0);
     $('#akhir h2').textContent = sah ? 'Fajar' : menang ? 'Fajar, Salah Orang' : 'Digambar Habis';
     const T = sah ? ['Kertasnya kembali ke papan, dan garisnya diam.', kenal ? 'Baru sekarang kamu melihatnya di cahaya pagi. Itu wajahmu.' : s.kiriman ? 'Siapa pun yang mengirim kode itu, ia pernah melihat wajah ini.' : 'Mbah Sumi meraba gambarmu sekali lagi. “Ya,” katanya. “Itu dia.”'] : menang ? ['Mbah Sumi meraba gambarmu, lalu menggeleng.', 'Yang tergantung di papan pagi ini bukan wajah itu. Jadi ia masih di luar.'] : ['Ia sudah punya semuanya: matamu, telingamu, hidungmu, mulutmu.', 'Pagi harinya, kertas di papan bergambar kamu.'];
     $('#akT').innerHTML = T.map(t => `<p>${t}</p>`).join(''); const D = ['Santai', 'Biasa', 'Kelam'][opt.dif];
@@ -43,7 +43,7 @@ const Satu = (() => {
   const tautan = k => /^https?:$/.test(location.protocol) ? ` ${location.href.split('#')[0]}#wajah=${k.replace('-', '')}` : '';
   /* menyalin teks; di halaman yang dibuka langsung dari folder, cara lama masih dipakai */
   function salin(t, btn) {
-    const ok = () => { const a = btn.textContent; btn.textContent = 'Tersalin'; setTimeout(() => { btn.textContent = a; }, 1600); }, lama = () => { const e = document.createElement('textarea'); e.value = t; e.style.cssText = 'position:fixed;opacity:0'; document.body.append(e); e.select(); let b = false; try { b = document.execCommand('copy'); } catch (_) { } e.remove(); if (b) ok(); else prompt2(btn, t); };
+    const ok = () => { const a = btn.dataset.t || (btn.dataset.t = btn.textContent); btn.textContent = 'Tersalin'; clearTimeout(btn._t); btn._t = setTimeout(() => { btn.textContent = a; }, 1600); }, lama = () => { const e = document.createElement('textarea'); e.value = t; e.style.cssText = 'position:fixed;opacity:0'; document.body.append(e); e.select(); let b = false; try { b = document.execCommand('copy'); } catch (_) { } e.remove(); if (b) ok(); else prompt2(btn, t); };
     if (navigator.clipboard && isSecureContext) navigator.clipboard.writeText(t).then(ok, lama); else lama();
   }
   const prompt2 = (btn, t) => { let i = btn.nextElementSibling; if (!i || !i.classList.contains('salinan')) { i = document.createElement('input'); i.className = 'salinan'; i.readOnly = true; i.setAttribute('aria-label', 'Teks untuk disalin'); btn.after(i); } i.value = t; i.focus(); i.select(); };
@@ -57,7 +57,9 @@ const Satu = (() => {
     $('#bSatu').onclick = buka; $('#bBalik').onclick = () => tab('pMain'); $('#bHari').onclick = () => mulai(harian()); $('#bAcak').onclick = () => mulai(acak(Math.random)); $('#bKode').onclick = () => { const q = baca(); if (q) mulai({ ...q, kiriman: true }); };
     $('#bWajahku').onclick = e => { const w = store.get('diri', null); if (!w) return; const k = keKode(w, jenisDari(w)); salin(`Sketsa, wajah ${k}. Gambar wajah ini kalau berani.` + tautan(k), e.target); ket.textContent = `Kode wajahmu ${k}. Temanmu akan dikejar olehnya. Kode ini cuma pilihan bentuk, bukan foto.`; };
     $('#bSalin').onclick = e => { if (usai) salin(usai.teks, e.target); }; $('#bLain').onclick = () => { show('#akhir', false); mulai(acak(Math.random)); };
-    const m = /^#wajah=(\d{7})$/.exec(location.hash); return () => { if (m && dariKode(m[1])) { inp.value = rapi(m[1]); buka(); ket.textContent = 'Seseorang mengirim wajah ini kepadamu.'; } };
+    const cekHash = () => { const m = /^#wajah=(\d{3}-?\d{4})$/.exec(location.hash); if (m) { const q = dariKode(m[1]); if (q) { inp.value = q.kode; buka(); ket.textContent = 'Seseorang mengirim wajah ini kepadamu.'; } } };
+    addEventListener('hashchange', () => { if (mode === 'menu') cekHash(); });
+    return cekHash;
   }
   return { keKode, dariKode, harian, acak, mulai, ambil, siapG, selesai, siap, tutup() { usai = null; document.querySelectorAll('.salinan').forEach(e => e.remove()); $('#bSalin').hidden = $('#bLain').hidden = true; }, lagi() { if (!usai) return false; const q = usai.q; mulai(q); return true; }, get usai() { return usai; } };
 })();

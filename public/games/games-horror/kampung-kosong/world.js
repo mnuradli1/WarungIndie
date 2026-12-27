@@ -19,7 +19,11 @@ const World = (() => {
     // beringin
     { const b = at(0, 0); b.lathe(0, 0, [[2.1, 0], [1.4, .5], [1.05, 1.6], [1.0, 3.4], [1.6, 4.9]], 11, T.bark, { wob: .12, ru: 3, ds: true }); for (let i = 0; i < 7; i++) { const a = i * .9; b.limb(Math.sin(a) * .9, .5, Math.cos(a) * .9, Math.sin(a) * 3, -.05, Math.cos(a) * 3, .3, .07, 5, T.bark); b.limb(Math.sin(a) * .7, 3.6, Math.cos(a) * .7, Math.sin(a) * 4.2, 6, Math.cos(a) * 4.2, .34, .1, 5, T.bark); }
       for (let i = 0; i < 11; i++) { const a = i * .571; b.at(Math.sin(a) * 3.1, 0, Math.cos(a) * 3.1, a); b.quad([-2, 3.7, 0], [2, 3.7, 0], [2.4, 7, .9], [-2.4, 7, .9], T.canopy, { ds: true }); if (i % 2) b.quad([-.7, 1.35, .3], [.7, 1.35, .3], [.7, 4.4, .3], [-.7, 4.4, .3], T.roots, { ds: true }); } b.at(0, 0, 0); b.quad([-4.6, 5.4, 4.6], [4.6, 5.4, 4.6], [4.6, 5.4, -4.6], [-4.6, 5.4, -4.6], T.canopy, { ds: true, u1: 2, v1: 2 });
-      b.at(0, 0, 0); b.quad([-.75, 1.05, 1.36], [.75, 1.05, 1.36], [.7, 2, 1.2], [-.7, 2, 1.2], T.tally, { ds: true }); S.solids.push([-1.35, -1.35, 1.35, 1.35]); S.walls.push([-1.1, -1.1, 1.1, 1.1], [-1.1, 1.1, 1.1, -1.1]); }
+      b.at(0, 0, 0); b.quad([-.75, 1.05, 1.36], [.75, 1.05, 1.36], [.7, 2, 1.2], [-.7, 2, 1.2], T.tally, { ds: true });
+      /* kain putih pudar pengikat batang beringin dan susunan batu rendah: penanda pusat kampung */
+      b.lathe(0, 0, [[1.09, 2.02], [1.07, 2.26], [1.08, 2.5]], 12, T.kain, { ds: true, ru: 3 });
+      b.lathe(0, 0, [[1.82, 0], [1.82, .22], [1.62, .22], [1.6, 0]], 12, T.stone, { ds: true, ru: 5 });
+      S.solids.push([-1.35, -1.35, 1.35, 1.35]); S.walls.push([-1.1, -1.1, 1.1, 1.1], [-1.1, 1.1, 1.1, -1.1]); }
     // rumah yang bisa dimasuki: dinding dengan celah pintu [sisi, geser, lebar]
     const house = (x, z, w, d, tex, doors, h = 2.7) => {
       const b = at(x, z, 0), X = w / 2, Z = d / 2, wall = (ax, az, bx, bz, h0 = 0) => { const l = Math.hypot(bx - ax, bz - az); if (l < .02) return; b.quad([ax, h0, az], [bx, h0, bz], [bx, h, bz], [ax, h, az], tex, { ds: true, nu: Math.max(1, Math.round(l / 1.4)), nv: h0 ? 1 : 2, u1: l / (tex === T.anyam ? 1.2 : 2.7), v1: (1 - h0 / h) * (tex === T.anyam ? 2.2 : 1) }); if (!h0) S.walls.push([ax + x, az + z, bx + x, bz + z]); };
@@ -33,13 +37,18 @@ const World = (() => {
     const pic = (b, x, y, z, w, h, t, a, o = {}) => { const c = Math.cos(a), s = Math.sin(a), X = w / 2, p = (u, v) => [x + u * c, y + v, z - u * s]; b.quad(p(-X, 0), p(X, 0), p(X, h), p(-X, h), t, { ds: true, ...o }); };
     // sekolah
     { const b = house(0, -29, 13, 7, T.wall, [['s', -3.6, 1.5], ['e', 1.6, 1.4], ['w', -1.4, 1.4]], 3); for (const x of [-.4, 2.4, 5]) pic(b, x, 1.1, 3.54, 1.3, 1.2, T.win, 0); pic(b, -.5, .95, -3.44, 4.2, 1.5, T.board, 0);
+      pic(b, -3.6, 2.26, 3.56, 1.9, .62, T.sekSign, 0);
+      for (const px of [-4.85, -2.35]) { b.box(px, 0, 4.45, .16, 2.45, .16, T.dark); solid(px, -24.55, .2, .2); }
+      b.box(-3.6, 2.42, 4.0, 2.8, .12, 1.1, T.roof);
       for (let i = 0; i < 9; i++) { const x = -3.8 + (i % 3) * 3.2 + (i > 5 ? .5 : 0), z = -1.1 + (i / 3 | 0) * 1.55; b.at(x, 0, z - 29, i === 4 ? .7 : 0); b.box(0, .62, 0, 1.15, .05, .42, T.wood); for (const k of [-.5, .5]) b.box(k, 0, 0, .06, .62, .36, T.dark); b.box(0, .36, .5, 1.1, .05, .24, T.dark); b.box(0, 0, .5, .9, .36, .06, T.dark); solid(x, z - 29 + .2, 1.2, .8); } b.at(0, 0, -29); b.box(4.4, .0, -2.4, 1.5, .78, .7, T.wood); solid(4.4, -31.4, 1.5, .7); }
     // rumah Tini
     { const b = house(-15, -10, 7, 6, T.anyam, [['s', 1.2, 1.3], ['n', -1.6, 1.3]]); pic(b, -1.8, 1, 3.04, 1.1, 1.1, T.win, 0); pic(b, 1.6, 1, -3.04, 1.1, 1.1, T.win, 0); b.box(-2.4, 0, 1.2, 1.7, .45, 2.4, T.dark); b.box(-2.4, .45, 1.2, 1.6, .12, 2.3, T.white); solid(-17.4, -8.8, 1.8, 2.5); b.box(2.9, 0, -.9, .6, .75, 1.3, T.wood); pic(b, 3.44, .95, -.9, .8, 1, T.glass, -Math.PI / 2); solid(-12.1, -10.9, .7, 1.4); b.box(-.4, 0, -2.6, .9, 1.7, .5, T.dark); solid(-15.4, -12.6, 1, .6); }
     // rumah Emak
     { const b = house(15, -10, 8, 6.4, T.wall, [['s', -1.6, 1.3], ['n', 2.2, 1.3]]); pic(b, 1.7, 1, 3.24, 1.2, 1.2, T.win, 0); for (const x of [-2.4, -.2]) pic(b, x, 1, -3.24, 1.1, 1.1, T.win, 0); b.box(-3, 0, -1.6, 1.6, .4, 2.6, T.dark); b.box(-3, .4, -1.6, 1.5, .12, 2.5, T.jarik); solid(12, -11.6, 1.7, 2.7); for (const k of [-.55, .55]) b.box(2.4 + k, 0, .6, .06, .95, .8, T.dark); b.box(2.4, .42, .6, 1.1, .3, .62, T.wood); solid(17.4, -9.4, 1.3, .9); b.box(.2, 0, -2.8, 1.3, .7, .5, T.wood); solid(15.2, -12.8, 1.4, .6); for (let i = 0; i < 7; i++) pic(b, 3.96, .35 + (i % 2) * .5, -2.4 + i * .5, .34, .42, T.paper, -Math.PI / 2); }
     // warung
-    { const b = house(8.5, 18.6, 5.4, 4.6, T.anyam, [['n', .9, 1.8], ['w', -.9, 1.2]], 2.5); b.box(-1.3, 0, .5, .5, .95, 2, T.wood); solid(7.2, 19.1, .6, 2); for (let i = 0; i < 3; i++) { b.box(2.45, .6 + i * .6, .3, .35, .04, 3, T.dark); for (let j = 0; j < 5; j++) b.lathe(2.42, -.8 + j * .55, [[.08, .64 + i * .6], [.09, .8 + i * .6], [.04, .9 + i * .6]], 6, j % 2 ? T.brass : T.red, { ds: true }); } solid(10.95, 18.9, .45, 3); pic(b, -1.5, 1, 2.34, 1, 1, T.win, 0); }
+    { const b = house(8.5, 18.6, 5.4, 4.6, T.anyam, [['n', .9, 1.8], ['w', -.9, 1.2]], 2.5); b.box(-1.3, 0, .5, .5, .95, 2, T.wood); solid(7.2, 19.1, .6, 2); for (let i = 0; i < 3; i++) { b.box(2.45, .6 + i * .6, .3, .35, .04, 3, T.dark); for (let j = 0; j < 5; j++) b.lathe(2.42, -.8 + j * .55, [[.08, .64 + i * .6], [.09, .8 + i * .6], [.04, .9 + i * .6]], 6, j % 2 ? T.brass : T.red, { ds: true }); } solid(10.95, 18.9, .45, 3); pic(b, -1.5, 1, 2.34, 1, 1, T.win, 0);
+      pic(b, -.2, 2.08, -2.35, 1.6, .52, T.warungSign, Math.PI);
+      b.box(-1.6, .42, -2.95, 1.45, .07, .44, T.wood); for (const k of [-2.2, -1.0]) b.box(k, 0, -2.95, .08, .42, .38, T.dark); solid(6.9, 15.65, 1.45, .48); }
     // lumbung
     { const b = house(26, -26, 7.4, 6, T.wood, [['s', -1.5, 1.6], ['w', .8, 1.4]]); for (let i = 0; i < 4; i++) { b.box(-2 + i * 1.5, 0, -2.4, 1.3, .8 + (i % 2) * .5, .9, T.straw); solid(24 + i * 1.5, -28.4, 1.35, .95); } for (let i = 0; i < 6; i++) { b.at(29.6, 1 + (i % 3) * .55, -27.6 + i * .75, -Math.PI / 2); b.lathe(0, 0, [[.3, 0], [.02, .16]], 8, T.caping, { ds: true }); } S.decoys.push([28.4, -24.2, -2.2], [24.2, -27.2, .6], [27.2, -27.2, .1]); }
     // rumah tertutup
@@ -62,8 +71,19 @@ const World = (() => {
     for (const [x, z, a, n] of [[-6.4, 21.4, .3, 5], [15.4, -4, 0, 4], [-24.6, -6, 1.3, 5], [5.8, 28.4, -.4, 4]]) { const b = at(x, z, a); for (const k of [-2, 2]) b.limb(k, 0, 0, k, 1.95, 0, .05, .04, 5, T.dark); b.limb(-2, 1.88, 0, 0, 1.78, 0, .012, .012, 3, T.straw); b.limb(0, 1.78, 0, 2, 1.88, 0, .012, .012, 3, T.straw); for (let i = 0; i < n; i++) { const c = T.kid[(i * 3 + n) % 7], X = -1.55 + i * 3.1 / (n - 1), y = 1.8; b.quad([X - .22, y - .66, .06], [X + .22, y - .66, .02], [X + .17, y, 0], [X - .17, y, 0], c, { ds: true }); for (const k of [-1, 1]) b.quad([X + k * .16, y - .28, .03], [X + k * .38, y - .4, .06], [X + k * .32, y - .1, 0], [X + k * .16, y, 0], c, { ds: true }); } }
     S.shut.forEach(([x, z, w, d], i) => { const f = z > 0 && z < 12 ? -1 : 1, b = new B(), n = 1 + i % 3; b.at(x, 0, z, 0); for (let k = 0; k < n; k++) for (const q of [-1, 1]) b.box(-1.3 + k * .42 + q * .07, .015, f * (d / 2 + .5 + (k % 2) * .16), .08, .03, .19, k % 2 ? T.red : T.sandal); const m = b.build(); S.chunks.push({ m, x: m.c[0], z: m.c[2], r: m.r, near: 1 }); });
     { const b = at(4.6, -22); b.limb(0, 0, 0, 0, 5.2, 0, .05, .035, 6, T.metal); b.quad([0, 3.5, 0], [.12, 3.3, .9], [.05, 3.9, .8], [0, 4.1, 0], T.red, { ds: true }); b.quad([0, 2.9, 0], [.16, 2.75, .8], [.12, 3.3, .9], [0, 3.5, 0], T.white, { ds: true }); solid(4.6, -22, .2, .2); }
-    // tiang pelita
-    for (const l of LAMPS) { const b = at(l[0], l[1]); b.box(0, 0, 0, .12, 1.5, .12, T.dark); b.box(0, 1.5, 0, .34, .04, .34, T.wood); b.lathe(0, 0, [[.08, 1.54], [.1, 1.62], [.03, 1.68]], 7, T.brass, { ds: true }); solid(l[0], l[1], .26, .26); }
+    // tiang pelita dengan cungkup kecil agar mudah dikenali dari jauh
+    for (const l of LAMPS) {
+      const b = at(l[0], l[1]);
+      b.box(0, 0, 0, .12, 1.5, .12, T.dark); b.box(0, 1.5, 0, .38, .04, .38, T.wood);
+      b.lathe(0, 0, [[.08, 1.54], [.1, 1.62], [.03, 1.68]], 7, T.brass, { ds: true });
+      for (const sx of [-.15, .15]) for (const sz of [-.15, .15]) b.box(sx, 1.54, sz, .025, .46, .025, T.dark);
+      b.lathe(0, 0, [[.28, 1.98], [.03, 2.16]], 4, T.roof, { ds: true });
+      solid(l[0], l[1], .26, .26);
+    }
+    // papan petunjuk simpang beringin, gapura kuburan, dan patok sawah (penanda arah di gelap)
+    { const b = at(-2.4, 3.8); b.box(0, 0, 0, .1, 2.1, .1, T.dark); pic(b, 0, 1.38, .06, 1.15, .58, T.papan, 0); pic(b, 0, 1.38, -.06, 1.15, .58, T.papan, Math.PI); solid(-2.4, 3.8, .24, .24); }
+    for (const gz of [13.7, 18.2]) { const b = at(-20, gz); b.box(0, 0, 0, .42, 1.68, .42, T.stone); b.box(0, 1.68, 0, .56, .14, .56, T.stone); solid(-20, gz, .48, .48); }
+    for (const sz of [11.3, 16.3]) { const b = at(19, sz); b.limb(0, 0, 0, .06, 2.1, 0, .06, .045, 5, T.reed); b.limb(-.25, 1.65, 0, .25, 1.72, 0, .035, .03, 4, T.reed); solid(19, sz, .22, .22); }
     // semak, bambu, pohon tepi
     const clump = (x, z, h) => { const b = at(x, z); for (let k = 0; k < 2; k++) { b.at(x, 0, z, rr(0, 3.1)); b.quad([-1, 0, 0], [1, 0, 0], [1.2, h, .3], [-.9, h, .3], T.bam, { ds: true, v1: 1.5 }); b.quad([-1.7, h * .55, .1], [1.7, h * .55, .1], [2, h * 1.1, .6], [-1.9, h * 1.1, .6], T.leaf, { ds: true }); } };
     for (let i = 0; i < 56; i++) { const s = i % 4, p = -35 + (i / 4 | 0) * 5 + rr(-1, 1), e = 35.4; if (s === 1 && Math.abs(p) < 3.4) continue; const [x, z] = s === 0 ? [p, -e] : s === 1 ? [p, e] : s === 2 ? [-e, p] : [e, p]; clump(x, z, rr(3.4, 5)); }

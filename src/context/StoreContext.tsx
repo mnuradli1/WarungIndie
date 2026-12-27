@@ -10,6 +10,13 @@ import React, {
 } from 'react';
 import { GAMES, PLAYABLE_GAMES } from '../data/games';
 import { detectDevice, fetchPublicStats, trackEvent } from '../lib/analytics';
+import {
+  fetchCloudSave,
+  fetchMe,
+  logoutUser,
+  pushCloudSave,
+  type AuthUser,
+} from '../lib/authApi';
 import { fetchAllReactions, type GameReactionCounts } from '../lib/communityApi';
 import { findCollectionBySlug } from '../lib/collections';
 import { readUiLang, writeUiLang, type UiLang } from '../lib/i18n';
@@ -22,6 +29,7 @@ import {
   type StreakState,
 } from '../lib/dailyChallenge';
 import { pageFromUrl, urlForPage } from '../lib/route';
+import { buildCloudBundleJson, mergeCloudBundleJson } from '../lib/saveTransfer';
 import { findStudioBySlug } from '../lib/studios';
 import {
   suitsDevice,
@@ -100,6 +108,7 @@ interface StoreContextValue extends StoreState {
   games: Game[];
   isMobileDevice: boolean;
   liveGameStats: Record<string, LiveGameStat>;
+  onlineNow: number;
   liveReactions: Record<string, GameReactionCounts>;
   dailyChallenge: DailyChallenge | null;
   streak: StreakState;
@@ -107,6 +116,21 @@ interface StoreContextValue extends StoreState {
   lang: UiLang;
   t: (idText: string, enText: string) => string;
   toggleLang: () => void;
+  user: AuthUser | null;
+  authLoading: boolean;
+  authModalOpen: boolean;
+  authModalMode: 'login' | 'signup';
+  cloudSyncStatus: 'idle' | 'syncing' | 'synced' | 'error';
+  cloudUpdatedAt: number | null;
+  openAuthModal: (mode?: 'login' | 'signup') => void;
+  closeAuthModal: () => void;
+  completeAuth: (
+    user: AuthUser,
+    opts?: { cloudSave?: string | null; cloudUpdatedAt?: number | null; fromSignup?: boolean }
+  ) => void;
+  updateLocalUser: (user: AuthUser) => void;
+  logoutAccount: () => Promise<void>;
+  syncCloudNow: (silent?: boolean) => Promise<void>;
   startMarathon: (playlistId: string) => void;
   nextMarathonGame: () => void;
   clearMarathon: () => void;
@@ -241,10 +265,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isMobileDevice, setIsMobileDevice] = useState<boolean>(() => detectDevice() === 'mobile');
   const [liveGameStats, setLiveGameStats] = useState<Record<string, LiveGameStat>>({});
+  const [onlineNow, setOnlineNow] = useState(0);
   const [liveReactions, setLiveReactions] = useState<Record<string, GameReactionCounts>>({});
   const [streak, setStreak] = useState<StreakState>(() => readStreak());
   const [activeMarathon, setActiveMarathon] = useState<ActiveMarathon | null>(null);
   const [lang, setLang] = useState<UiLang>(() => readUiLang());
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<'login' | 'signup'>('login');
+  const [cloudSyncStatus, setCloudSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
+  const [cloudUpdatedAt, setCloudUpdatedAt] = useState<number | null>(null);
+  const cloudReadyRef = useRef(false);
+  const prevPlayerRef = useRef<string | null>(null);
   const dailyChallenge = useMemo(() => getDailyChallenge(PLAYABLE_GAMES), []);
   const dailyStartSecondsRef = useRef<number | null>(null);
 
@@ -275,8 +308,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   useEffect(() => {
     let active = true;
-    fetchPublicStats().then((rows) => {
-      if (active) setLiveGameStats(Object.fromEntries(rows.map((r) => [r.gameId, r])));
+    fetchPublicStats().then(({ games: rows, onlineNow: online }) => {
+      if (!active) return;
+      setLiveGameStats(Object.fromEntries(rows.map((r) => [r.gameId, r])));
+      setOnlineNow(online);
     });
     fetchAllReactions().then((map) => {
       if (active) setLiveReactions(map);
@@ -483,6 +518,149 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setStreak(readStreak());
   }, []);
 
+  const openAuthModal = useCallback((mode: 'login' | 'signup' = 'login') => {
+    setAuthModalMode(mode);
+    setAuthModalOpen(true);
+  }, []);
+
+  const closeAuthModal = useCallback(() => {
+    setAuthModalOpen(false);
+  }, []);
+
+  const pushMergedToCloud = useCallback(async () => {
+    setCloudSyncStatus('syncing');
+    const res = await pushCloudSave(buildCloudBundleJson());
+    if ('updatedAt' in res) {
+      setCloudUpdatedAt(res.updatedAt);
+      setCloudSyncStatus('synced');
+      return true;
+    }
+    setCloudSyncStatus('error');
+    return false;
+  }, []);
+
+  const syncCloudNow = useCallback(
+    async (silent = false) => {
+      if (!user) return;
+      setCloudSyncStatus('syncing');
+      const pulled = await fetchCloudSave();
+      if (pulled?.payload) {
+        const merged = mergeCloudBundleJson(pulled.payload);
+        if (merged.ok) reloadPersistedProgress();
+      }
+      const ok = await pushMergedToCloud();
+      if (!silent) {
+        setToastMessage(
+          ok
+            ? lang === 'en'
+              ? 'Cloud progress synced!'
+              : 'Progres tersinkron ke cloud!'
+            : lang === 'en'
+              ? 'Cloud sync failed. Try again.'
+              : 'Gagal sinkron ke cloud. Coba lagi.'
+        );
+      }
+    },
+    [user, reloadPersistedProgress, pushMergedToCloud, lang]
+  );
+
+  const completeAuth = useCallback(
+    (
+      nextUser: AuthUser,
+      opts?: { cloudSave?: string | null; cloudUpdatedAt?: number | null; fromSignup?: boolean }
+    ) => {
+      setUser(nextUser);
+      setAuthModalOpen(false);
+      cloudReadyRef.current = true;
+      try {
+        localStorage.setItem('wi_nama_komentar', nextUser.displayName);
+      } catch {
+        // ignore
+      }
+      if (opts?.cloudSave) {
+        const merged = mergeCloudBundleJson(opts.cloudSave);
+        if (merged.ok) reloadPersistedProgress();
+      }
+      if (typeof opts?.cloudUpdatedAt === 'number') {
+        setCloudUpdatedAt(opts.cloudUpdatedAt);
+        setCloudSyncStatus('synced');
+      }
+      if (!opts?.fromSignup) {
+        // Setelah gabung progres lokal & cloud, unggah hasil gabungan agar semua perangkat seragam
+        setTimeout(() => {
+          void pushMergedToCloud();
+        }, 400);
+      }
+    },
+    [reloadPersistedProgress, pushMergedToCloud]
+  );
+
+  const updateLocalUser = useCallback((nextUser: AuthUser) => {
+    setUser(nextUser);
+    try {
+      localStorage.setItem('wi_nama_komentar', nextUser.displayName);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const logoutAccount = useCallback(async () => {
+    await logoutUser();
+    cloudReadyRef.current = false;
+    setUser(null);
+    setCloudSyncStatus('idle');
+    setCloudUpdatedAt(null);
+    setToastMessage(lang === 'en' ? 'Signed out.' : 'Kamu sudah keluar dari akun.');
+  }, [lang]);
+
+  // Cek sesi akun saat aplikasi dibuka, lalu tarik & gabungkan progres cloud
+  useEffect(() => {
+    let active = true;
+    fetchMe().then(async ({ user: me, cloudUpdatedAt: updated }) => {
+      if (!active) return;
+      setUser(me);
+      setCloudUpdatedAt(updated);
+      setAuthLoading(false);
+      if (me) {
+        try {
+          localStorage.setItem('wi_nama_komentar', me.displayName);
+        } catch {
+          // ignore
+        }
+        const pulled = await fetchCloudSave();
+        if (!active) return;
+        if (pulled?.payload) {
+          const merged = mergeCloudBundleJson(pulled.payload);
+          if (merged.ok) reloadPersistedProgress();
+          setCloudUpdatedAt(pulled.updatedAt);
+          setCloudSyncStatus('synced');
+        }
+        cloudReadyRef.current = true;
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [reloadPersistedProgress]);
+
+  // Auto-sinkronisasi cloud dengan debounce 15 detik saat progres berubah
+  useEffect(() => {
+    if (!user || !cloudReadyRef.current) return;
+    const timer = window.setTimeout(() => {
+      void pushMergedToCloud();
+    }, 15_000);
+    return () => clearTimeout(timer);
+  }, [user, wishlist, library, unlockedAchievements, streak, pushMergedToCloud]);
+
+  // Sinkronisasi segera saat selesai bermain game
+  useEffect(() => {
+    const wasPlaying = prevPlayerRef.current;
+    prevPlayerRef.current = activePlayerGameId;
+    if (wasPlaying && !activePlayerGameId && user && cloudReadyRef.current) {
+      void pushMergedToCloud();
+    }
+  }, [activePlayerGameId, user, pushMergedToCloud]);
+
   const openGameDetail = (slug: string) => {
     const g = PLAYABLE_GAMES.find((x) => x.slug === slug);
     if (!g) return;
@@ -608,6 +786,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         games: PLAYABLE_GAMES,
         isMobileDevice,
         liveGameStats,
+        onlineNow,
         liveReactions,
         dailyChallenge,
         streak,
@@ -615,6 +794,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         lang,
         t,
         toggleLang,
+        user,
+        authLoading,
+        authModalOpen,
+        authModalMode,
+        cloudSyncStatus,
+        cloudUpdatedAt,
+        openAuthModal,
+        closeAuthModal,
+        completeAuth,
+        updateLocalUser,
+        logoutAccount,
+        syncCloudNow,
         startMarathon,
         nextMarathonGame,
         clearMarathon,

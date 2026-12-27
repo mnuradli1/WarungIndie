@@ -244,6 +244,24 @@ export interface LeaderboardEntry {
   createdAt: number;
 }
 
+export interface GlobalLeaderEntry {
+  playerName: string;
+  gamesCount: number;
+  totalAchievements: number;
+  totalPlaytimeSeconds: number;
+}
+
+export async function fetchGlobalLeaderboard(): Promise<GlobalLeaderEntry[]> {
+  try {
+    const res = await fetch('/api/leaderboard?global=1', { cache: 'no-store' });
+    const data = (await res.json()) as { ok?: boolean; leaders?: GlobalLeaderEntry[] };
+    if (data.ok && Array.isArray(data.leaders)) return data.leaders;
+  } catch {
+    // ignore offline
+  }
+  return [];
+}
+
 export interface ApprovedPartnerGame {
   id: number;
   title: string;

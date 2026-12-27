@@ -20,27 +20,38 @@ const People = (() => {
     ['Bu Marni', 'P', 15, 'Penjual nasi', 'Jualan nasi uduk. Mau belanja dulu buat besok.', 0, { sk: 2, sh: [126, 100, 50], bun: 1, gls: 1, age: 1 }]
   ];
   const list = D.map((d, i) => ({ id: i, name: d[0], sex: d[1], no: d[2], job: d[3], say: d[4], dead: !!d[5], f: d[6], pitch: (d[1] === 'P' ? 190 : 112) + (i * 7 % 26) - (d[6].age === 3 ? 20 : 0) }));
-  const SK = [[190, 146, 108], [170, 126, 90], [136, 98, 68]], { rgb, stain, speck, R } = Art;
+  const SK = [[190, 146, 108], [170, 126, 90], [136, 98, 68]], { rgb, stain, speck } = Art;
   function paint(g, f, eyes) {
     const w = 128, h = 128, sk = SK[f.sk], hc = f.gray ? '#8d8a82' : '#17110d', wrap = f.hij ? rgb(...f.hij) : null;
     g.fillStyle = rgb(...sk); g.fillRect(0, 0, w, h);
-    if (wrap) { g.fillStyle = wrap; g.fillRect(0, 0, w, h); g.fillStyle = rgb(...sk); g.beginPath(); g.ellipse(64, 66, 25, 43, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; g.stroke(); }
+    if (wrap) { g.fillStyle = wrap; g.fillRect(0, 0, w, h); g.fillStyle = rgb(...sk); g.beginPath(); g.ellipse(64, 66, 25, 43, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.38)'; g.lineWidth = 2.2; g.stroke(); }
     else { g.fillStyle = f.bald ? rgb(sk[0] * .9, sk[1] * .9, sk[2] * .9) : hc; g.fillRect(0, 0, 36, 78); g.fillRect(92, 0, 36, 78); if (!f.bald) { g.fillRect(0, 0, w, 33); g.beginPath(); g.ellipse(64, 32, 28, 6, 0, 0, 7); g.fill(); if (f.long || f.bun) { g.fillRect(0, 0, 38, f.long ? 128 : 84); g.fillRect(90, 0, 38, f.long ? 128 : 84); } } }
-    stain(g, 46, 80, 18, '40,16,6', .22); stain(g, 82, 80, 18, '40,16,6', .22); stain(g, 64, 124, 26, '20,8,2', .5);
+    stain(g, 46, 80, 18, '40,16,6', .24); stain(g, 82, 80, 18, '40,16,6', .24); stain(g, 64, 124, 26, '20,8,2', .54);
     for (const k of [-1, 1]) {
-      const x = 64 + k * 12; stain(g, x, 55, 9, '36,16,8', .45); g.fillStyle = f.gray ? '#8d8a82' : '#1a110b'; g.fillRect(x - 7, 45, 14, 3);
-      if (eyes === 'tutup') { g.fillStyle = '#2b170d'; g.fillRect(x - 6, 57, 12, 2); }
-      else if (eyes === 'senyum') { g.fillStyle = '#efe9d8'; g.beginPath(); g.ellipse(x, 56, 7, 6.2, 0, 0, 7); g.fill(); g.fillStyle = '#0a0503'; g.beginPath(); g.arc(x, 56, 1.7, 0, 7); g.fill(); }
-      else if (eyes === 'kosong') { g.fillStyle = '#f2efe2'; g.beginPath(); g.ellipse(x, 56, 6.5, 4.6, 0, 0, 7); g.fill(); g.fillStyle = '#000'; g.fillRect(x - .5, 55.5, 1.3, 1.3); }
-      else { g.fillStyle = '#ddd5c3'; g.beginPath(); g.ellipse(x, 56, 6, 3.2, 0, 0, 7); g.fill(); g.fillStyle = '#170d08'; g.beginPath(); g.arc(x, 56, 2.9, 0, 7); g.fill(); }
-      if (f.gls) { g.strokeStyle = '#0d0c0c'; g.lineWidth = 2.4; g.strokeRect(x - 9, 49, 18, 14); }
+      const x = 64 + k * 12; stain(g, x, 55, 9, '36,16,8', .48); g.fillStyle = f.gray ? '#8d8a82' : '#1a110b'; g.fillRect(x - 7, 45, 14, 3);
+      if (eyes === 'tutup') { g.fillStyle = '#2b170d'; g.fillRect(x - 6, 57, 12, 2.2); g.fillStyle = 'rgba(20,8,4,.35)'; g.fillRect(x - 5, 59, 10, 1); }
+      else if (eyes === 'senyum') { g.fillStyle = '#efe9d8'; g.beginPath(); g.ellipse(x, 56, 7.2, 6.4, 0, 0, 7); g.fill(); g.fillStyle = '#0a0503'; g.beginPath(); g.arc(x, 56, 1.6, 0, 7); g.fill(); }
+      else if (eyes === 'kosong') {
+        /* mata kering dan kaku saat disorot senter: putih melebar, pupil menyempit, tanpa kilau hidup */
+        g.fillStyle = '#f4f1e4'; g.beginPath(); g.ellipse(x, 56, 6.8, 5, 0, 0, 7); g.fill();
+        g.strokeStyle = 'rgba(105,22,18,.35)'; g.lineWidth = .8; g.beginPath(); g.moveTo(x - 6, 56); g.lineTo(x - 3, 55.5); g.moveTo(x + 6, 56); g.lineTo(x + 3, 56.5); g.stroke();
+        g.fillStyle = '#050404'; g.beginPath(); g.arc(x, 56, 1.15, 0, 7); g.fill();
+      } else {
+        g.fillStyle = '#ddd5c3'; g.beginPath(); g.ellipse(x, 56, 6, 3.2, 0, 0, 7); g.fill();
+        g.fillStyle = '#170d08'; g.beginPath(); g.arc(x, 56, 2.9, 0, 7); g.fill();
+        g.fillStyle = 'rgba(255,248,230,.65)'; g.fillRect(x - 1.2, 54.4, 1.2, 1.2); /* titik kilau mata hidup */
+      }
+      if (f.gls) {
+        g.fillStyle = 'rgba(220,235,235,.08)'; g.fillRect(x - 8, 50, 16, 12);
+        g.strokeStyle = '#0d0c0c'; g.lineWidth = 2.4; g.strokeRect(x - 9, 49, 18, 14);
+      }
     }
     if (f.gls) { g.fillStyle = '#0d0c0c'; g.fillRect(61, 53, 6, 2.4); g.fillRect(36, 53, 8, 2); g.fillRect(84, 53, 8, 2); }
-    g.fillStyle = 'rgba(60,28,12,.5)'; g.fillRect(61, 60, 2, 15); g.fillRect(59, 75, 11, 2.5);
-    g.fillStyle = f.hij || f.long || f.bun ? '#7e3a32' : '#6a392b'; g.fillRect(55, 88, 18, 4); g.fillStyle = 'rgba(20,6,2,.7)'; g.fillRect(55, 89.5, 18, 1.4);
+    g.fillStyle = 'rgba(60,28,12,.52)'; g.fillRect(61, 60, 2, 15); g.fillRect(59, 75, 11, 2.5);
+    g.fillStyle = f.hij || f.long || f.bun ? '#7e3a32' : '#6a392b'; g.fillRect(55, 88, 18, 4); g.fillStyle = 'rgba(20,6,2,.72)'; g.fillRect(55, 89.5, 18, 1.4);
     if (f.must) { g.fillStyle = f.gray ? '#97948b' : '#17100b'; g.fillRect(52, 79, 24, 6); g.fillRect(50, 82, 4, 5); g.fillRect(74, 82, 4, 5); }
     if (eyes === 'senyum') { g.fillStyle = '#0b0202'; g.beginPath(); g.moveTo(39, 74); g.quadraticCurveTo(64, 98, 89, 74); g.quadraticCurveTo(82, 112, 64, 112); g.quadraticCurveTo(46, 112, 39, 74); g.fill(); g.fillStyle = '#d8cda8'; for (let i = 0; i < 12; i++) { const X = 42 + i * 3.8, c = 1 - Math.pow((X - 64) / 25, 2); g.fillRect(X, 76 + c * 9, 2.8, 3 + c * 5); g.fillRect(X, 79 + c * 23, 2.8, 2 + c * 4); } }
-    for (let i = 0; i < (f.age || 0) * 3; i++) { g.strokeStyle = 'rgba(50,24,10,.38)'; g.lineWidth = 1; g.beginPath(); const y = i < 3 ? 34 + i * 3.4 : 68 + i * 4, s = i % 2 ? 1 : -1; if (i < 3) { g.moveTo(50, y); g.lineTo(78, y + .8); } else { g.moveTo(64 + s * 16, y); g.lineTo(64 + s * 21, y + 7); } g.stroke(); }
+    for (let i = 0; i < (f.age || 0) * 3; i++) { g.strokeStyle = 'rgba(50,24,10,.4)'; g.lineWidth = 1; g.beginPath(); const y = i < 3 ? 34 + i * 3.4 : 68 + i * 4, s = i % 2 ? 1 : -1; if (i < 3) { g.moveTo(50, y); g.lineTo(78, y + .8); } else { g.moveTo(64 + s * 16, y); g.lineTo(64 + s * 21, y + 7); } g.stroke(); }
     speck(g, w, h, 160, .1);
   }
   const face = (f, e) => Art.X(128, 128, g => paint(g, f, e));
@@ -48,7 +59,9 @@ const People = (() => {
     const c = document.createElement('canvas'); c.width = 58; c.height = 66; const g = c.getContext('2d'), s = document.createElement('canvas'); s.width = s.height = 128; paint(s.getContext('2d'), p.f, e);
     g.fillStyle = '#7f7b66'; g.fillRect(0, 0, 58, 66); g.fillStyle = rgb(...p.f.sh); g.beginPath(); g.ellipse(29, 70, 27, 19, 0, 0, 7); g.fill(); if (p.f.hij) { g.fillStyle = rgb(...p.f.hij); g.beginPath(); g.ellipse(29, 38, 22, 29, 0, 0, 7); g.fill(); } if (p.f.long) { g.fillStyle = '#17110d'; g.fillRect(11, 14, 36, 44); }
     g.save(); g.beginPath(); g.ellipse(29, 33, 16.5, 23, 0, 0, 7); g.clip(); g.drawImage(s, 32, 10, 64, 112, 12, 10, 34, 47); g.restore();
-    if (p.f.hat === 'peci') { g.fillStyle = '#100f12'; g.fillRect(13, 5, 32, 14); } if (p.f.hat === 'caping') { g.fillStyle = '#a5884f'; g.beginPath(); g.moveTo(29, 1); g.lineTo(55, 20); g.lineTo(3, 20); g.fill(); } if (p.f.bun) { g.fillStyle = p.f.gray ? '#8d8a82' : '#17110d'; g.beginPath(); g.arc(29, 8, 7, 0, 7); g.fill(); }
+    if (p.f.hat === 'peci') { g.fillStyle = '#100f12'; g.fillRect(13, 5, 32, 14); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(15, 7, 28, 2); }
+    if (p.f.hat === 'caping') { g.fillStyle = '#a5884f'; g.beginPath(); g.moveTo(29, 1); g.lineTo(55, 20); g.lineTo(3, 20); g.fill(); g.strokeStyle = 'rgba(50,36,14,.4)'; g.lineWidth = 1; g.stroke(); }
+    if (p.f.bun) { g.fillStyle = p.f.gray ? '#8d8a82' : '#17110d'; g.beginPath(); g.arc(29, 8, 7, 0, 7); g.fill(); }
     return c;
   }
   /* sosok 3D; o: {f, kaki: terbalik} */

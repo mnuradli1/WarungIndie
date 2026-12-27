@@ -1,37 +1,85 @@
 'use strict';
 /* Semua bunyi disintesis langsung di browser. Tidak ada berkas audio. */
 const Snd = (() => {
-  let c, master, comp, rev, wet, dry, amb, nb, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0;
+  let c, master, gate, comp, rev, wet, dry, amb, ambHp, nb, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0;
+  let wantPause = false, suspTimer = null;
   const R = (a, b) => a + Math.random() * (b - a);
   function init() {
-    if (c) { c.resume(); return; }
+    if (c) { resume(); return; }
     try { c = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { c = undefined; return; }
     master = c.createGain(); master.gain.value = vol;
+    gate = c.createGain(); gate.gain.value = 1;
     comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 16; comp.attack.value = 0.002; comp.release.value = 0.2;
     const cap = c.createGain(); cap.gain.value = 0.85;
-    master.connect(comp); comp.connect(cap); cap.connect(c.destination);
-    dry = c.createGain(); dry.connect(master); amb = c.createGain(); amb.connect(dry);
-    rev = c.createConvolver(); wet = c.createGain(); wet.gain.value = 0.5; rev.connect(wet); wet.connect(master);
+    master.connect(gate); gate.connect(comp); comp.connect(cap); cap.connect(c.destination);
+    dry = c.createGain(); dry.connect(master);
+    /* highpass 62 Hz pada jalur suasana agar tidak menggumpal atau pecah di speaker ponsel */
+    amb = c.createGain();
+    ambHp = c.createBiquadFilter(); ambHp.type = 'highpass'; ambHp.frequency.value = 62; ambHp.Q.value = 0.7;
+    amb.connect(ambHp); ambHp.connect(dry);
+    rev = c.createConvolver(); wet = c.createGain(); wet.gain.value = 0.48; rev.connect(wet); wet.connect(master);
     const len = c.sampleRate * 1.3 | 0, ir = c.createBuffer(2, len, c.sampleRate);
     for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let l = 0; for (let i = 0; i < len; i++) { l += (Math.random() * 2 - 1 - l) * 0.45; d[i] = l * Math.pow(1 - i / len, 3.2) * 0.7; } }
     rev.buffer = ir;
     nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   const now = () => c.currentTime;
+  const disc = (...ns) => { for (const n of ns) if (n) try { n.disconnect(); } catch (e) { } };
   /* kirim perubahan hanya bila berarti; antrean lama dibuang agar tidak menumpuk */
   function glide(p, v, t) { if (p._v !== undefined && Math.abs(p._v - v) <= Math.max(0.004, Math.abs(p._v) * 0.02) && !(v === 0 && p._v !== 0)) return; p._v = v; const n = now(); if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(n); else { const q = p.value; p.cancelScheduledValues(n); p.setValueAtTime(q, n); } p.setTargetAtTime(v, n, t); }
-  function setVol(v) { vol = v; if (c) master.gain.setTargetAtTime(v, now(), 0.05); }
-  function out(node, send = 0.4) { node.connect(dry); if (send) { const g = c.createGain(); g.gain.value = send; node.connect(g); g.connect(rev); } return node; }
+  function setVol(v) { vol = v; if (c && master) glide(master.gain, v, 0.04); }
+  /* jeda dan lanjut tanpa bunyi klik */
+  function suspend() {
+    if (!c) return;
+    wantPause = true;
+    if (suspTimer) { clearTimeout(suspTimer); suspTimer = null; }
+    if (gate) {
+      const t = now();
+      gate.gain.cancelScheduledValues(t);
+      gate.gain.setValueAtTime(Math.max(0.0001, gate.gain.value), t);
+      gate.gain.linearRampToValueAtTime(0.0001, t + 0.045);
+    }
+    suspTimer = setTimeout(() => {
+      suspTimer = null;
+      if (wantPause && c && c.state === 'running') {
+        try { c.suspend().catch(() => { }); } catch (e) { }
+      }
+    }, 55);
+  }
+  function resume() {
+    if (!c) return;
+    wantPause = false;
+    if (suspTimer) { clearTimeout(suspTimer); suspTimer = null; }
+    const naik = () => {
+      if (wantPause || !c || !gate) return;
+      const t = now();
+      gate.gain.cancelScheduledValues(t);
+      gate.gain.setValueAtTime(Math.max(0.0001, gate.gain.value), t);
+      gate.gain.linearRampToValueAtTime(1, t + 0.055);
+    };
+    try {
+      const p = c.resume();
+      if (p && p.then) p.then(naik, () => { }); else naik();
+    } catch (e) { naik(); }
+  }
+  function out(node, send = 0.4) {
+    node.connect(dry);
+    let sg = null;
+    if (send) { sg = c.createGain(); sg.gain.value = send; node.connect(sg); sg.connect(rev); }
+    return sg;
+  }
   /* sumber bunyi di dunia; .muffle(0..1) meredam di balik tembok */
   function at(x, y, z, o = {}) {
     const inp = c.createGain(), lp = c.createBiquadFilter(), p = c.createPanner();
     lp.type = 'lowpass'; lp.frequency.value = 18000;
     p.panningModel = hrtf && o.hrtf !== false ? 'HRTF' : 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = o.ref || 1.2; p.rolloffFactor = o.roll || 1.1;
-    inp.gain.value = o.g ?? 1; inp.connect(lp); lp.connect(p); out(p, o.send ?? 0.45);
+    inp.gain.value = o.g ?? 1; inp.connect(lp); lp.connect(p);
+    const sg = out(p, o.send ?? 0.45);
     const s = {
       in: inp, move(X, Y, Z) { if (s.X !== undefined && Math.abs(s.X - X) + Math.abs(s.Z - Z) < 0.03) return; s.X = X; s.Z = Z; if (p.positionX) { p.positionX.value = X; p.positionY.value = Y; p.positionZ.value = Z; } else p.setPosition(X, Y, Z); },
       muffle(k) { glide(lp.frequency, 18000 * Math.pow(0.03, k), 0.12); },
-      gain(v) { glide(inp.gain, v, 0.1); }, kill() { setTimeout(() => { inp.disconnect(); lp.disconnect(); p.disconnect(); }, 200); }
+      gain(v) { glide(inp.gain, v, 0.1); },
+      kill() { setTimeout(() => disc(inp, lp, p, sg), 200); }
     };
     s.move(x, y, z); return s;
   }
@@ -41,41 +89,113 @@ const Snd = (() => {
     if (l.positionX) { l.positionX.value = cam.x; l.positionY.value = cam.y; l.positionZ.value = cam.z; l.forwardX.value = fx; l.forwardY.value = 0; l.forwardZ.value = fz; l.upY.value = 1; l.upX.value = 0; l.upZ.value = 0; }
     else { l.setPosition(cam.x, cam.y, cam.z); l.setOrientation(fx, 0, fz, 0, 1, 0); }
   }
-  const bus = () => { const g = c.createGain(); out(g, 0.35); setTimeout(() => g.disconnect(), 12000); return g; };
+  function bus(life = 8, send = 0.35) {
+    const g = c.createGain();
+    const sg = out(g, send);
+    const tm = setTimeout(() => disc(g, sg), life * 1000);
+    g._kill = () => { clearTimeout(tm); disc(g, sg); };
+    return g;
+  }
+  /* jalur pengeras suara ponsel: bandpass 340–3100 Hz + desis statis tipis */
+  function phoneBus(dur = 6, stat = 0.028) {
+    const t = now(), inp = c.createGain(), hp = c.createBiquadFilter(), lp = c.createBiquadFilter(), pk = c.createBiquadFilter(), og = c.createGain();
+    hp.type = 'highpass'; hp.frequency.value = 340; hp.Q.value = 0.8;
+    lp.type = 'lowpass'; lp.frequency.value = 3100; lp.Q.value = 0.9;
+    pk.type = 'peaking'; pk.frequency.value = 1450; pk.Q.value = 1.4; pk.gain.value = 4.5;
+    og.gain.value = 0.92;
+    inp.connect(hp); hp.connect(lp); lp.connect(pk); pk.connect(og);
+    const sg = out(og, 0.14);
+    const extra = [];
+    if (stat > 0) {
+      const s = c.createBufferSource(), bf = c.createBiquadFilter(), bg = c.createGain();
+      s.buffer = nb; s.loop = true; bf.type = 'bandpass'; bf.frequency.value = 1850; bf.Q.value = 1.1;
+      bg.gain.setValueAtTime(0.0001, t);
+      bg.gain.linearRampToValueAtTime(stat, t + 0.08);
+      bg.gain.setValueAtTime(stat, t + Math.max(0.15, dur - 0.12));
+      bg.gain.linearRampToValueAtTime(0.0001, t + dur + 0.08);
+      s.connect(bf); bf.connect(bg); bg.connect(inp);
+      s.start(t, Math.random()); s.stop(t + dur + 0.12);
+      extra.push(s, bf, bg);
+    }
+    let dead = false;
+    const stop = () => {
+      if (dead) return; dead = true;
+      clearTimeout(tm);
+      try {
+        const n = now();
+        og.gain.cancelScheduledValues(n);
+        og.gain.setValueAtTime(Math.max(0.0001, og.gain.value), n);
+        og.gain.linearRampToValueAtTime(0.0001, n + 0.04);
+      } catch (e) { }
+      setTimeout(() => {
+        for (const x of extra) if (x && x.stop) try { x.stop(); } catch (e) { }
+        disc(inp, hp, lp, pk, og, sg, ...extra);
+      }, 60);
+    };
+    const tm = setTimeout(stop, (dur + 0.45) * 1000);
+    return { in: inp, stop };
+  }
   function noise(o) {
     const t = now() + (o.t || 0), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-    s.buffer = nb; s.loop = true; s.playbackRate.value = o.rate || 1; f.type = o.type || 'bandpass'; f.frequency.setValueAtTime(o.f || 800, t); if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t + o.d); f.Q.value = o.q || 0.8;
+    const ownBus = !o.to, dest = o.to || bus((o.t || 0) + (o.d || 0.2) + 1.8, o.send ?? 0.32);
+    s.buffer = nb; s.loop = true; s.playbackRate.value = o.rate || 1;
+    f.type = o.type || 'bandpass'; f.frequency.setValueAtTime(o.f || 800, t);
+    if (o.f2) f.frequency.exponentialRampToValueAtTime(Math.max(20, o.f2), t + o.d);
+    f.Q.value = o.q || 0.8;
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(o.g || 0.3, t + (o.a || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t + o.d);
-    s.connect(f); f.connect(g); g.connect(o.to || bus()); s.start(t, Math.random()); s.stop(t + o.d + 0.05);
+    s.connect(f); f.connect(g); g.connect(dest);
+    s.onended = () => { disc(s, f, g); if (ownBus && dest._kill) setTimeout(dest._kill, 1500); };
+    s.start(t, Math.random()); s.stop(t + o.d + 0.05);
+    if (o.bag) o.bag.push(s);
+    return s;
   }
   function tone(o) {
-    const t = now() + (o.t || 0), s = c.createOscillator(), g = c.createGain(); s.type = o.type || 'sine';
-    s.frequency.setValueAtTime(o.f, t); if (o.f2) s.frequency.exponentialRampToValueAtTime(o.f2, t + o.d);
+    const t = now() + (o.t || 0), s = c.createOscillator(), g = c.createGain();
+    const ownBus = !o.to, dest = o.to || bus((o.t || 0) + (o.d || 0.2) + 1.8, o.send ?? 0.32);
+    s.type = o.type || 'sine';
+    s.frequency.setValueAtTime(o.f, t); if (o.f2) s.frequency.exponentialRampToValueAtTime(Math.max(20, o.f2), t + o.d);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(o.g || 0.2, t + (o.a || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t + o.d);
-    s.connect(g); g.connect(o.to || bus()); s.start(t); s.stop(t + o.d + 0.05);
+    s.connect(g); g.connect(dest);
+    s.onended = () => { disc(s, g); if (ownBus && dest._kill) setTimeout(dest._kill, 1500); };
+    s.start(t); s.stop(t + o.d + 0.05);
+    if (o.bag) o.bag.push(s);
+    return s;
   }
   /* lapisan suasana terus-menerus */
   function loop(kind, to) {
-    const g = c.createGain(); g.gain.value = 0; g.connect(to || amb); const nodes = [];
-    const osc = (type, f, gg, dest = g) => { const o = c.createOscillator(), a = c.createGain(); o.type = type; o.frequency.value = f; a.gain.value = gg; o.connect(a); a.connect(dest); o.start(); nodes.push(o); return [o, a]; };
-    const ns = (type, f, q, gg, dest = g) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); s.buffer = nb; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; a.gain.value = gg; s.connect(b); b.connect(a); a.connect(dest); s.start(); nodes.push(s); return [b, a]; };
+    const g = c.createGain(); g.gain.value = 0; g.connect(to || amb);
+    const srcs = [], all = [g];
+    const osc = (type, f, gg, dest = g) => { const o = c.createOscillator(), a = c.createGain(); o.type = type; o.frequency.value = f; a.gain.value = gg; o.connect(a); a.connect(dest); o.start(); srcs.push(o); all.push(o, a); return [o, a]; };
+    const ns = (type, f, q, gg, dest = g) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); s.buffer = nb; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; a.gain.value = gg; s.connect(b); b.connect(a); a.connect(dest); s.start(); srcs.push(s); all.push(s, b, a); return [b, a]; };
     if (kind === 'crickets') {
-      for (const [f, r] of [[4300, 17], [4750, 13], [3900, 21]]) { const [, a] = osc('sine', f, 0); const l = c.createOscillator(), lg = c.createGain(), l2 = c.createOscillator(), g2 = c.createGain(); l.type = 'square'; l.frequency.value = r; lg.gain.value = 0.012; l2.frequency.value = R(0.3, 0.7); g2.gain.value = 0.009; l.connect(lg); lg.connect(a.gain); l2.connect(g2); g2.connect(lg.gain); l.start(); l2.start(); nodes.push(l, l2); }
+      for (const [f, r] of [[4300, 17], [4750, 13], [3900, 21]]) { const [, a] = osc('sine', f, 0); const l = c.createOscillator(), lg = c.createGain(), l2 = c.createOscillator(), g2 = c.createGain(); l.type = 'square'; l.frequency.value = r; lg.gain.value = 0.012; l2.frequency.value = R(0.3, 0.7); g2.gain.value = 0.009; l.connect(lg); lg.connect(a.gain); l2.connect(g2); g2.connect(lg.gain); l.start(); l2.start(); srcs.push(l, l2); all.push(l, lg, l2, g2); }
       ns('bandpass', 5200, 2, 0.012);
     } else if (kind === 'drone') {
-      osc('sawtooth', 41, 0.10); osc('sawtooth', 43.4, 0.10); osc('sine', 58, 0.22); const [b] = ns('lowpass', 130, 1, 0.7);
-      const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 0.07; lg.gain.value = 60; l.connect(lg); lg.connect(b.frequency); l.start(); nodes.push(l);
+      osc('sawtooth', 41, 0.10); osc('sawtooth', 43.4, 0.10); osc('sine', 66, 0.20); const [b] = ns('lowpass', 150, 1, 0.65);
+      const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 0.07; lg.gain.value = 55; l.connect(lg); lg.connect(b.frequency); l.start(); srcs.push(l); all.push(l, lg);
+    } else if (kind === 'room') {
+      /* dengung kamar gelap: udara malam sunyi + trafo lampu kecil yang nyaris tak terdengar */
+      ns('bandpass', 240, 0.7, 0.12);
+      ns('bandpass', 920, 1.3, 0.022);
+      osc('sine', 100, 0.018);
+      osc('triangle', 150, 0.007);
     } else if (kind === 'hum') { osc('triangle', 50, 0.16); osc('sine', 100, 0.09); osc('sine', 200, 0.03); }
-    else if (kind === 'wind') { const [b] = ns('bandpass', 380, 1.2, 0.35); const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 0.11; lg.gain.value = 200; l.connect(lg); lg.connect(b.frequency); l.start(); nodes.push(l); }
-    else if (kind === 'fear') { osc('sawtooth', 311, 0.035); osc('sawtooth', 329, 0.035); osc('sawtooth', 466, 0.022); osc('sine', 73, 0.3); const l = c.createOscillator(), lg = c.createGain(), a = c.createGain(); a.gain.value = 0.5; const [, x] = osc('sawtooth', 620, 0.02, a); a.connect(g); l.frequency.value = 68; lg.gain.value = 0.5; l.connect(lg); lg.connect(a.gain); l.start(); nodes.push(l); }
-    else if (kind === 'breath') { const [, a] = ns('bandpass', 700, 1.4, 0); const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 0.42; lg.gain.value = 0.5; l.connect(lg); lg.connect(a.gain); l.start(); nodes.push(l); }
+    else if (kind === 'wind') { const [b] = ns('bandpass', 380, 1.2, 0.35); const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 0.11; lg.gain.value = 200; l.connect(lg); lg.connect(b.frequency); l.start(); srcs.push(l); all.push(l, lg); }
+    else if (kind === 'fear') { osc('sawtooth', 311, 0.035); osc('sawtooth', 329, 0.035); osc('sawtooth', 466, 0.022); osc('sine', 73, 0.3); const l = c.createOscillator(), lg = c.createGain(), a = c.createGain(); a.gain.value = 0.5; osc('sawtooth', 620, 0.02, a); a.connect(g); l.frequency.value = 68; lg.gain.value = 0.5; l.connect(lg); lg.connect(a.gain); l.start(); srcs.push(l); all.push(l, lg, a); }
+    else if (kind === 'breath') { const [, a] = ns('bandpass', 700, 1.4, 0); const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 0.42; lg.gain.value = 0.5; l.connect(lg); lg.connect(a.gain); l.start(); srcs.push(l); all.push(l, lg); }
     else if (kind === 'rain') { ns('highpass', 1900, 0.5, 0.16); ns('bandpass', 700, 0.6, 0.14); ns('lowpass', 240, 0.7, 0.2); }
-    else if (kind === 'static') { const [b] = ns('bandpass', 1700, 1.5, 0.12); const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 0.9; lg.gain.value = 700; l.connect(lg); lg.connect(b.frequency); l.start(); nodes.push(l); osc('sine', 1180, 0.006); }
+    else if (kind === 'static') { const [b] = ns('bandpass', 1700, 1.5, 0.12); const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 0.9; lg.gain.value = 700; l.connect(lg); lg.connect(b.frequency); l.start(); srcs.push(l); all.push(l, lg); osc('sine', 1180, 0.006); }
     else if (kind === 'hiss') { ns('highpass', 2600, 0.7, 0.05); ns('bandpass', 900, 1, 0.05); }
-    return { set(v, t = 0.6) { glide(g.gain, v, t); }, stop() { g.gain.setTargetAtTime(0, now(), 0.1); setTimeout(() => { nodes.forEach(n => { try { n.stop(); } catch (e) { } }); g.disconnect(); }, 600); } };
+    return {
+      set(v, t = 0.6) { glide(g.gain, v, t); },
+      stop() {
+        try { glide(g.gain, 0, 0.1); } catch (e) { }
+        setTimeout(() => { srcs.forEach(n => { try { n.stop(); } catch (e) { } }); disc(...all); }, 500);
+      }
+    };
   }
   /* senyap mendadak: seluruh suasana hilang sekejap, lalu merayap kembali */
-  function duck(s = 2) { if (!c) return; const t = now(), g = amb.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0.0001, t + 0.12); g.setValueAtTime(0.0001, t + s); g.linearRampToValueAtTime(1, t + s + 2.5); }
+  function duck(s = 2) { if (!c || !amb) return; const t = now(), g = amb.gain; g.cancelScheduledValues(t); g.setValueAtTime(Math.max(0.0001, g.value), t); g.linearRampToValueAtTime(0.0001, t + 0.12); g.setValueAtTime(0.0001, t + s); g.linearRampToValueAtTime(1, t + s + 2.5); }
   /* musik yang bereaksi pada rasa terancam: gong sumbang, gong terbalik, dan gesekan dawai yang memanjat */
   const SL = [1, 1.148, 1.321, 1.513, 1.743];
   function gong(f, g, rev, to) { if (!c) return; [[1, 1], [2.03, 0.5], [2.74, 0.42], [4.11, 0.2], [5.43, 0.13]].forEach(([k, a]) => tone({ f: f * k * R(0.995, 1.006), f2: f * k * 0.992, a: rev ? 2.4 : 0.006, d: rev ? 2.75 : 5.5 / Math.sqrt(k), g: g * a, to })); }
@@ -88,41 +208,81 @@ const Snd = (() => {
     } };
   }
   /* suara manusia semu: huruf vokal pada teks menentukan bentuk bunyinya */
-  const FM = { a: [800, 1250], i: [300, 2250], u: [330, 850], e: [480, 1850], o: [500, 950] };
+  const FM = { a: [780, 1300, 2600], i: [300, 2250, 3000], u: [330, 820, 2300], e: [500, 1800, 2550], o: [480, 930, 2400] };
+  const KS = { t: [3600, 0.03], d: [2600, 0.02], k: [1900, 0.035], g: [1500, 0.025], p: [800, 0.03], b: [500, 0.025], c: [3900, 0.06], j: [3000, 0.05], s: [5600, 0.1], h: [1300, 0.07], f: [4600, 0.07] }, NG = { m: 1, n: 1, l: 1, r: 1, y: 1, w: 1 };
   function voice(text, pitch, to, o = {}) {
-    const v = (text.toLowerCase().match(/[aiueo]/g) || ['a']).slice(0, o.max || 28), step = o.step || 0.15; let t = o.t || 0; const n = v.length; to = to || bus();
-    v.forEach((k, i) => {
-      const T = now() + t, d = step * (i === n - 1 ? 2.4 : R(0.8, 1.2)), p = pitch * (1 + 0.12 * Math.sin(i * 1.7) - 0.14 * i / n);
-      const s = c.createOscillator(), e = c.createGain(); s.type = 'sawtooth'; s.frequency.setValueAtTime(p, T); s.frequency.linearRampToValueAtTime(p * (o.fall || 0.93), T + d);
-      e.gain.setValueAtTime(0.0001, T); e.gain.linearRampToValueAtTime((o.g || 0.5) * (o.whisper ? 2.4 : 1.35), T + d * 0.25); e.gain.linearRampToValueAtTime(0.0001, T + d);
-      const br = c.createBufferSource(), bg = c.createGain(); br.buffer = nb; br.loop = true; bg.gain.value = o.breath ?? 0.08; br.connect(bg);
-      FM[k].forEach((f, q) => { const b = c.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f * (o.size || 1); b.Q.value = 7; const a = c.createGain(); a.gain.value = q ? 0.5 : 1; if (!o.whisper) s.connect(b); bg.connect(b); b.connect(a); a.connect(e); });
-      e.connect(to); s.start(T); s.stop(T + d + 0.02); br.start(T, Math.random()); br.stop(T + d + 0.02); t += d * 0.92;
+    if (!c) return 0.5;
+    const step = o.step || 0.15, z = o.size || 1, G = (o.g || 0.5) * (o.whisper ? 1.55 : 1.28), T0 = now() + Math.max(0, o.t || 0) + 0.01, max = o.max || 36;
+    const N = (text.match(/[aiueo]/gi) || ['a']).length, n = Math.min(max, N);
+    const ownBus = !to, dest = to || bus(Math.max(4, n * step * 1.5 + 2.5), 0.32);
+    const s = c.createOscillator(), vg = c.createGain(), br = c.createBufferSource(), bg = c.createGain(), e = c.createGain();
+    const kf = c.createBiquadFilter(), kg = c.createGain(), vb = c.createOscillator(), vh = c.createGain();
+    const jt = c.createBufferSource(), jl = c.createBiquadFilter(), jg = c.createGain();
+    const clean = [s, vg, br, bg, e, kf, kg, vb, vh, jt, jl, jg];
+    jt.buffer = nb; jt.loop = true; jl.type = 'lowpass'; jl.frequency.value = 11; jg.gain.value = pitch * 0.55; jt.connect(jl); jl.connect(jg); jg.connect(s.frequency);
+    s.type = 'sawtooth'; br.buffer = nb; br.loop = true; bg.gain.value = (o.breath ?? 0.08) * (o.whisper ? 1.35 : 0.85); vg.gain.value = o.whisper ? 0 : 1;
+    e.gain.setValueAtTime(0.0001, T0); vb.frequency.value = 5.3; vh.gain.value = pitch * 0.014; vb.connect(vh); vh.connect(s.frequency);
+    s.connect(vg); br.connect(bg);
+    const F = [0, 1, 2].map(q => {
+      const b = c.createBiquadFilter(), a = c.createGain();
+      b.type = 'bandpass'; b.Q.value = [6, 9, 10][q]; a.gain.value = [1.5, 1.1, 0.5][q];
+      vg.connect(b); bg.connect(b); b.connect(a); a.connect(e); clean.push(b, a);
+      return b.frequency;
     });
-    return t - (o.t || 0);
+    e.connect(dest); kf.type = 'bandpass'; kf.Q.value = 1.4; kg.gain.setValueAtTime(0.0001, T0); br.connect(kf); kf.connect(kg); kg.connect(dest);
+    let t = T0, i = 0, lv = 0; const lvl = (v, at) => { e.gain.linearRampToValueAtTime(Math.max(0.0001, v), at); lv = v; };
+    s.frequency.setValueAtTime(Math.max(25, pitch), T0);
+    for (const ch of text.toLowerCase()) {
+      if (i >= n) break;
+      if (FM[ch]) {
+        const last = i === n - 1, d = step * (last ? 2.1 : R(0.75, 1.15)), p = Math.max(25, pitch * (1 + 0.11 * Math.sin(i * 1.7) - 0.15 * i / n) * R(0.98, 1.02));
+        F.forEach((f, q) => f.setTargetAtTime(FM[ch][q] * z, t, 0.022));
+        s.frequency.linearRampToValueAtTime(p, t + d * 0.35);
+        s.frequency.linearRampToValueAtTime(Math.max(25, p * (last ? (o.fall || 0.93) : 0.985)), t + d);
+        lvl(G * R(0.85, 1), t + Math.min(0.04, d * 0.3)); lvl(G * 0.7, t + d * 0.75); if (last) lvl(0, t + d);
+        t += d * 0.8; i++;
+      } else if (KS[ch]) {
+        const [f, d] = KS[ch]; lvl(G * 0.04, t + 0.018); kf.frequency.setValueAtTime(f * Math.sqrt(z), t + 0.018);
+        kg.gain.setValueAtTime(0.0001, t + 0.018); kg.gain.linearRampToValueAtTime(G * (d > 0.05 ? 0.3 : 0.55), t + 0.024); kg.gain.linearRampToValueAtTime(0.0001, t + 0.02 + d);
+        t += 0.02 + d * 0.8;
+      } else if (NG[ch]) { F[0].setTargetAtTime(260 * z, t, 0.012); lvl(G * (ch === 'r' ? 0.2 : 0.42), t + 0.025); t += 0.045; }
+      else if (/[.,?!…]/.test(ch)) { lvl(0, t + 0.05); t += ch === ',' ? 0.16 : 0.28; }
+      else if (ch === ' ' && lv) { lvl(G * 0.3, t + 0.02); t += 0.025; }
+    }
+    lvl(0, t + step); const end = t + step + 0.1;
+    s.onended = () => clean.forEach(nd => { try { nd.disconnect(); } catch (x) { } });
+    for (const q of [s, br, vb, jt]) { q.start(T0, ...(q.buffer ? [Math.random() * 1.9] : [])); q.stop(end); }
+    if (o.bag) o.bag.push(s, br, vb, jt);
+    const dur = end - T0;
+    
+    if (ownBus && dest._kill) setTimeout(dest._kill, (dur + (o.t || 0) + 1.8) * 1000);
+    return dur;
   }
   const larik = {};
   function rakit(k, len, f) { if (!larik[k]) { const r = 22050, b = c.createBuffer(1, len * r | 0, r), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = f(i / r); larik[k] = b; } return larik[k]; }
   function putar(b, o = {}) {
-    if (!b) return null; const t = now() + (o.t || 0), s = c.createBufferSource(), g = c.createGain(); let z = g; s.buffer = b; s.playbackRate.value = o.rate || 1; g.gain.value = o.g ?? .3; s.connect(g);
-    if (o.pan && c.createStereoPanner) { z = c.createStereoPanner(); z.pan.value = o.pan; g.connect(z); } if (o.to) z.connect(o.to); else out(z, o.send ?? .35); s.start(t); s.onended = () => { g.disconnect(); z.disconnect(); };
+    if (!b) return null; const t = now() + (o.t || 0), s = c.createBufferSource(), g = c.createGain(); let z = g, sg = null; s.buffer = b; s.playbackRate.value = o.rate || 1; g.gain.value = o.g ?? .3; s.connect(g);
+    if (o.pan && c.createStereoPanner) { z = c.createStereoPanner(); z.pan.value = o.pan; g.connect(z); } if (o.to) z.connect(o.to); else sg = out(z, o.send ?? .35); s.start(t); s.onended = () => disc(s, g, z, sg);
     return { redam(d = 0) { g.gain.setTargetAtTime(.0001, now() + d, .035); } };
   }
   const fx = {
     step(run, wood) { noise({ f: wood ? 260 : 420, q: 0.9, d: 0.11, g: run ? 0.34 : 0.15 }); noise({ f: 1800, d: 0.04, g: run ? 0.07 : 0.03 }); tone({ f: 88, f2: 52, d: 0.09, g: run ? 0.22 : 0.09 }); },
-    click() { noise({ f: 3200, q: 2, d: 0.03, g: 0.22 }); noise({ f: 1700, q: 2, d: 0.03, g: 0.16, t: 0.045 }); },
+    click() { noise({ f: 3200, q: 2, d: 0.03, g: 0.22, send: 0.12 }); noise({ f: 1700, q: 2, d: 0.03, g: 0.16, t: 0.045, send: 0.12 }); },
+    keyTap(soft = false) { noise({ f: soft ? 2100 : 2800, q: 3.2, d: 0.022, g: soft ? 0.065 : 0.12, send: 0.06 }); tone({ f: soft ? 420 : 540, f2: 260, d: 0.018, g: soft ? 0.02 : 0.035, send: 0.04 }); },
+    clock(to, g = 0.065) { noise({ f: 2450, q: 6, a: 0.001, d: 0.028, g, to, send: 0.25 }); tone({ f: 980, f2: 640, a: 0.001, d: 0.02, g: g * 0.45, to, send: 0.2 }); },
     door(to) { for (let i = 0; i < 9; i++) tone({ type: 'sawtooth', f: R(170, 260) + i * 14, f2: R(130, 200), d: 0.13, g: 0.05, t: i * 0.075 + R(0, 0.03), to }); noise({ f: 190, d: 0.35, g: 0.6, t: 0.85, to }); tone({ f: 70, f2: 38, d: 0.3, g: 0.45, t: 0.85, to }); },
     drag(to, g = 0.55) { g *= 2.6; noise({ type: 'lowpass', f: 900, f2: 340, a: 0.2, d: 0.85, g, to }); noise({ f: 2500, f2: 1300, a: 0.25, d: 0.7, g: g * 0.22, to }); for (let i = 0; i < 3; i++) tone({ f: R(700, 1200), f2: R(300, 500), d: 0.05, g: 0.05, t: 0.5 + R(0, 0.45), to }); },
     knock(to, n = 3, gap = 0.42) { for (let i = 0; i < n; i++) { noise({ f: 210, q: 1.6, d: 0.13, g: 1.1, t: i * gap, to }); tone({ f: 120, f2: 70, d: 0.12, g: 0.5, t: i * gap, to }); } },
-    tick(to, back) { noise({ f: back ? 1500 : 2700, q: 5, a: back ? 0.05 : 0.001, d: 0.06, g: 0.4, to }); },
+    tick(to, back) { noise({ f: back ? 1500 : 2700, q: 5, a: back ? 0.05 : 0.001, d: 0.06, g: 0.34, to, send: 0.08 }); },
     creak(to) { let f = R(210, 300); for (let i = 0; i < 12; i++) tone({ type: 'sawtooth', f: f + Math.sin(i / 2) * 40, d: 0.05, g: 0.2, t: i * 0.05, to }); },
     heart(g = 0.5) { tone({ f: 62, f2: 36, d: 0.16, g }); tone({ f: 54, f2: 32, d: 0.2, g: g * 0.75, t: 0.2 }); },
     whistle(to) { [780, 930, 880, 700].forEach((f, i) => tone({ f, f2: f * 0.97, d: 0.55, a: 0.08, g: 0.16, t: i * 0.5, to })); },
     sting(k = 1) { [98, 103.8, 147, 311, 329].forEach(f => tone({ type: 'sawtooth', f, d: 1.7, g: 0.10 * k })); noise({ f: 500, f2: 120, d: 1.1, g: 0.55 * k }); },
     drop() { tone({ f: 110, f2: 27, d: 2.2, g: 0.5 }); },
     scream(k = 1) {
-      const t = now(), a = c.createGain(), m = c.createOscillator(), mg = c.createGain(), b = bus(); a.gain.value = 0.5; m.frequency.value = 72; mg.gain.value = 0.5; m.connect(mg); mg.connect(a.gain); a.connect(b); m.start(t); m.stop(t + 1.6);
-      const sh = c.createWaveShaper(), cv = new Float32Array(257), sg = c.createGain(); for (let i = 0; i < 257; i++) { const x = i / 128 - 1; cv[i] = Math.tanh(x * 5); } sh.curve = cv; sg.gain.value = 0.4 * k; sh.connect(sg); sg.connect(b); setTimeout(() => { sh.disconnect(); sg.disconnect(); }, 4000);
+      const t = now(), a = c.createGain(), m = c.createOscillator(), mg = c.createGain(), b = bus(4.5, 0.35); a.gain.value = 0.5; m.frequency.value = 72; mg.gain.value = 0.5; m.connect(mg); mg.connect(a.gain); a.connect(b); m.start(t); m.stop(t + 1.6);
+      const sh = c.createWaveShaper(), cv = new Float32Array(257), sg = c.createGain(); for (let i = 0; i < 257; i++) { const x = i / 128 - 1; cv[i] = Math.tanh(x * 5); } sh.curve = cv; sg.gain.value = 0.4 * k; sh.connect(sg); sg.connect(b);
+      setTimeout(() => { disc(m, mg, a, sh, sg); if (b._kill) b._kill(); }, 3500);
       for (const p of [390, 415, 588]) voice('aeaa', p * R(0.95, 1.05), sh, { step: 0.36, g: 0.55, breath: 0.7, fall: R(0.6, 1.25), size: 1.15 });
       [610, 655, 912, 1290].forEach(f => tone({ type: 'sawtooth', f, f2: f * R(0.55, 0.8), a: 0.01, d: 1.45, g: 0.32 * k, to: a })); noise({ f: 1700, f2: 600, q: 0.5, d: 1.35, g: 0.9 * k, to: a }); tone({ f: 80, f2: 28, d: 1.2, g: 0.8 * k });
     },
@@ -131,11 +291,11 @@ const Snd = (() => {
     kentongan(to, g = 0.8) { tone({ type: 'triangle', f: 415, f2: 385, d: 0.24, g, to }); tone({ f: 830, d: 0.09, g: g * 0.4, to }); noise({ f: 1200, q: 2, d: 0.05, g: g * 0.6, to }); },
     paper() { for (let i = 0; i < 5; i++) noise({ f: R(2500, 5200), d: 0.08, g: 0.08, t: i * 0.04 }); }
   };
-  const api = { init, now, setVol, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, rakit, putar, fx, R, get ready() { return !!c; }, set hrtf(v) { hrtf = v; }, suspend() { c && c.suspend(); }, resume() { c && c.resume(); } };
+  const api = { init, now, setVol, duck, score, gong, SL, at, once, listen, loop, phoneBus, noise, tone, voice, rakit, putar, fx, R, get ready() { return !!c; }, set hrtf(v) { hrtf = v; }, suspend, resume };
   /* tanpa perangkat suara gim tetap jalan, hanya bisu */
-  const nol = { in: null, move() { }, muffle() { }, gain() { }, kill() { } }, diam = { now: () => 0, at: () => nol, once: () => null, loop: () => ({ set() { }, stop() { } }), voice: () => 1, rakit: () => null, putar: () => null };
+  const nol = { in: null, move() { }, muffle() { }, gain() { }, kill() { } }, diam = { now: () => 0, at: () => nol, once: () => null, loop: () => ({ set() { }, stop() { } }), phoneBus: () => ({ in: null, stop() { } }), voice: () => 1.8, rakit: () => null, putar: () => null };
   const jaga = (o, k) => { const f = o[k]; o[k] = (...a) => c ? f(...a) : diam[k] ? diam[k]() : undefined; };
-  for (const k of ['now', 'duck', 'gong', 'at', 'once', 'listen', 'loop', 'noise', 'tone', 'voice', 'rakit', 'putar']) jaga(api, k);
+  for (const k of ['now', 'duck', 'gong', 'at', 'once', 'listen', 'loop', 'phoneBus', 'noise', 'tone', 'voice', 'rakit', 'putar']) jaga(api, k);
   for (const k in fx) jaga(fx, k);
   return api;
 })();

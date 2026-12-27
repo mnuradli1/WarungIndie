@@ -5,7 +5,7 @@
 const Kendali = (() => {
   const send = (code, down) => document.body.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: true }));
   const tap = code => { send(code, true); setTimeout(() => send(code, false), 60); };
-  let o, held = {}, pad = {}, alat = 'mouse', box = null, dasar = null, kenop = null, lariL = false, stik = null, tb = {}, tampilS = '', kunci = null; const an = { x: 0, y: 0 };
+  let o, held = {}, pad = {}, alat = 'mouse', box = null, dasar = null, kenop = null, lariL = false, stik = null, tb = {}, tampilS = '', kunci = null, mauTerang = false, sentuhan = {}; const an = { x: 0, y: 0 };
   const hold = (code, on) => { if (!!held[code] === on) return; held[code] = on; send(code, on); };
   const pilihan = () => { try { return opt.tombol || 'auto'; } catch (e) { return 'auto'; } }, sentuh = () => pilihan() === 'on' || pilihan() !== 'off' && alat === 'sentuh';
   function ganti(j) { if (j !== alat) { alat = j; if (j === 'mouse') lepas(); } segar(); }
@@ -13,7 +13,8 @@ const Kendali = (() => {
   function init(cfg) {
     o = cfg; const kasar = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 && !matchMedia('(any-hover: hover)').matches; alat = kasar ? 'sentuh' : 'mouse'; segar();
     addEventListener('pointerdown', e => ganti(e.pointerType === 'mouse' ? 'mouse' : 'sentuh'), true); addEventListener('pointermove', e => { if (alat === 'sentuh' && e.pointerType === 'mouse' && Math.abs(e.movementX) + Math.abs(e.movementY) > 3) ganti('mouse'); }, true); addEventListener('keydown', e => { if (alat === 'sentuh' && e.isTrusted) ganti('mouse'); }, true);
-    for (const id of o.close) document.querySelector(id[0]).addEventListener('click', e => { if (sentuh() && !e.target.closest('button,input')) tap(id[1]); }); document.addEventListener('visibilitychange', () => { if (!document.hidden && kunci !== null) jaga(); });
+    for (const id of o.close) document.querySelector(id[0]).addEventListener('click', e => { if (sentuh() && !e.target.closest('button,input')) tap(id[1]); });
+    addEventListener('pagehide', () => { lepas(); gelap(); });
   }
   const CSS = `#tc{position:fixed;inset:0;pointer-events:none;display:none;z-index:5;--u:clamp(54px,16vmin,76px);--l:calc(18px + env(safe-area-inset-left));--r:calc(18px + env(safe-area-inset-right));--b:calc(16px + env(safe-area-inset-bottom))}
 .sentuh #hud.on~#tc{display:block}#cv{touch-action:none}.sentuh{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
@@ -31,21 +32,22 @@ const Kendali = (() => {
     const pegang = (el, code, keep) => { el.addEventListener('touchstart', e => { e.preventDefault(); el.classList.add('tekan'); keep ? hold(code, true) : tap(code); }, { passive: false }); for (const k of ['touchend', 'touchcancel']) el.addEventListener(k, () => { el.classList.remove('tekan'); if (keep) hold(code, false); }); };
     for (const [t, code, , keep] of o.buttons) { const b = document.createElement('button'); b.textContent = t; b.className = 'k' + (code === 'KeyE' ? 'E' : code); b.setAttribute('aria-label', t); pegang(b, code, keep); box.append(b); tb[code] = b; }
     const p = document.querySelector('#pr'); p.addEventListener('touchstart', e => { e.preventDefault(); hold('KeyE', true); }, { passive: false }); for (const k of ['touchend', 'touchcancel']) p.addEventListener(k, () => hold('KeyE', false));
-    const cv = document.querySelector('#cv'), T = {}; cv.addEventListener('touchstart', e => {
-      e.preventDefault(); for (const t of e.changedTouches) { const r = dasar.getBoundingClientRect(), R = r.width / 2, X = r.left + R, Y = r.top + R, kiri = box.classList.contains('kidal') ? t.clientX > innerWidth * .56 : t.clientX < innerWidth * .44, mv = o.stick && kiri && !stik; T[t.identifier] = { mv, a: t.clientX, b: t.clientY }; if (!mv) continue;
+    const cv = document.querySelector('#cv'); cv.addEventListener('touchstart', e => {
+      e.preventDefault(); for (const t of e.changedTouches) { const r = dasar.getBoundingClientRect(), R = r.width / 2, X = r.left + R, Y = r.top + R, kiri = box.classList.contains('kidal') ? t.clientX > innerWidth * .56 : t.clientX < innerWidth * .44, mv = o.stick && kiri && !stik; sentuhan[t.identifier] = { mv, a: t.clientX, b: t.clientY }; if (!mv) continue;
         const dekat = Math.hypot(t.clientX - X, t.clientY - Y) < R * 1.35; stik = { id: t.identifier, x: dekat ? X : t.clientX, y: dekat ? Y : t.clientY, R }; if (!dekat) dasar.style.transform = `translate(${t.clientX - X}px,${t.clientY - Y}px)`; dasar.classList.add('pakai'); gerak(t); }
     }, { passive: false });
-    cv.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) { const s = T[t.identifier]; if (!s) continue; if (s.mv) gerak(t); else { const k = 2.2 * (opt.sensT || 1); o.look((t.clientX - s.a) * k, (t.clientY - s.b) * k); } s.a = t.clientX; s.b = t.clientY; } }, { passive: false });
-    const end = e => { for (const t of e.changedTouches) { if (stik && stik.id === t.identifier) lepas(); delete T[t.identifier]; } }; cv.addEventListener('touchend', end); cv.addEventListener('touchcancel', end);
+    cv.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) { const s = sentuhan[t.identifier]; if (!s) continue; if (s.mv) gerak(t); else { const k = 2.2 * (opt.sensT || 1); o.look((t.clientX - s.a) * k, (t.clientY - s.b) * k); } s.a = t.clientX; s.b = t.clientY; } }, { passive: false });
+    const end = e => { for (const t of e.changedTouches) { if (stik && stik.id === t.identifier) lepasStik(); delete sentuhan[t.identifier]; } }; cv.addEventListener('touchend', end); cv.addEventListener('touchcancel', end);
   }
   function gerak(t) { if (!stik) return; const x = (t.clientX - stik.x) / stik.R, y = (t.clientY - stik.y) / stik.R, l = Math.hypot(x, y), k = l > 1 ? 1 / l : 1; kenop.style.transform = `translate(${x * k * stik.R * .72}px,${y * k * stik.R * .72}px)`; const lr = l > (lariL ? 1.05 : 1.22); if (lr !== lariL) { lariL = lr; dasar.classList.toggle('lari', lr); if (lr) getar(10); } stick(x, y, .2, lr); }
-  function lepas() { stik = null; lariL = false; if (dasar) { dasar.style.transform = kenop.style.transform = ''; dasar.classList.remove('pakai', 'lari'); } stick(0, 0); }
+  function lepasStik() { stik = null; lariL = false; if (dasar) { dasar.style.transform = kenop.style.transform = ''; dasar.classList.remove('pakai', 'lari'); } stick(0, 0); }
+  function lepas() { lepasStik(); sentuhan = {}; for (const k in tb) tb[k].classList.remove('tekan'); for (const c in held) if (held[c]) hold(c, false); an.x = an.y = 0; }
   /* tombol arah untuk logika permainan, arah halus untuk langkahnya */
   function stick(x, y, z = .16, lari = null) { const l = Math.hypot(x, y), on = l > z; an.x = on ? x / Math.max(1, l) : 0; an.y = on ? y / Math.max(1, l) : 0; const q = l * .38; hold('KeyW', on && y < -q); hold('KeyS', on && y > q); hold('KeyA', on && x < -q); hold('KeyD', on && x > q); if (lari !== null) hold('ShiftLeft', lari); else if (!on) hold('ShiftLeft', false); }
   /* tombol yang tidak berguna saat ini disembunyikan supaya layar kecil tetap lapang */
   function tampil(d) { if (!box) return; const s = JSON.stringify(d); if (s === tampilS) return; tampilS = s; for (const k in tb) { const v = d[k]; tb[k].classList.toggle('hilang', v === false); if (k === 'KeyE') { tb[k].textContent = v || 'Pakai'; tb[k].classList.toggle('mati', !v); } else tb[k].textContent = typeof v === 'string' ? v : tb[k].getAttribute('aria-label'); } }
   function poll(dt) {
-    if (document.body.dataset.m !== 'play' && (stik || held.KeyW || held.KeyA || held.KeyS || held.KeyD || held.KeyE)) { const s = stik; lepas(); held = {}; stik = s && null; }
+    if (document.body.dataset.m !== 'play' && (stik || Object.keys(held).some(k => held[k]))) lepas();
     if (!navigator.getGamepads) return; let g = null; try { for (const p of navigator.getGamepads()) if (p && p.connected && p.axes.length > 3) { g = p; break; } } catch (e) { return; } if (!g) return; if (o.menu && o.menu(g, pad)) return;
     const z = v => Math.abs(v) < .16 ? 0 : v; if (o.stick) { const x = z(g.axes[0]), y = z(g.axes[1]); if (x || y || pad.mv) { stick(x, y, .16, !!(g.buttons[10] && g.buttons[10].pressed || g.buttons[6] && g.buttons[6].pressed)); pad.mv = x || y; } }
     const lx = z(g.axes[2]), ly = z(g.axes[3]); if (lx || ly) o.look(lx * Math.abs(lx) * 1100 * dt, ly * Math.abs(ly) * 700 * dt);
@@ -53,9 +55,10 @@ const Kendali = (() => {
   }
   const getar = v => { try { if (sentuh() && opt.getar !== false && navigator.vibrate) navigator.vibrate(v); } catch (e) { } };
   function full() { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => { }); }
-  /* layar tidak boleh padam saat pemain diam bersembunyi */
-  function jaga() { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(k => { kunci = k; }).catch(() => { }); } catch (e) { } }
+  /* layar tidak padam saat bermain (terutama saat diam bersembunyi di HP), dan dilepas rapi saat jeda atau keluar */
+  function terang() { mauTerang = true; try { if (!navigator.wakeLock || kunci || document.hidden) return; navigator.wakeLock.request('screen').then(k => { if (!mauTerang || document.hidden) { k.release().catch(() => { }); return; } kunci = k; k.addEventListener('release', () => { if (kunci === k) kunci = null; }); }).catch(() => { }); } catch (e) { } }
+  function gelap() { mauTerang = false; if (!kunci) return; const k = kunci; kunci = null; try { k.release().catch(() => { }); } catch (e) { } }
   /* di HP: layar penuh dan mendatar, kalau perambannya mengizinkan */
-  function mulai() { if (!sentuh()) return; jaga(); const d = document.documentElement; try { if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => { }); } catch (e) { } }
-  return { init, poll, full, tampil, getar, mulai, segar, an, get sentuh() { return sentuh(); }, get alat() { return alat; } };
+  function mulai() { terang(); if (!sentuh()) return; const d = document.documentElement; try { if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => { }); } catch (e) { } }
+  return { init, poll, full, tampil, getar, mulai, segar, lepas, terang, gelap, an, get sentuh() { return sentuh(); }, get alat() { return alat; } };
 })();

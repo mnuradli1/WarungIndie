@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Clock, Code2, Coffee, Copy, ExternalLink, Flame, Ghost, Heart, Image as ImageIcon, MessageCircle, Monitor, Play, Share2, Smartphone, Swords, ThumbsUp, Trophy, Users, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { gameSummary } from '../data/gamesEn';
 import {
   fetchGameLeaderboard,
   fetchGameReactions,
@@ -44,6 +45,8 @@ export const GameDetailView: React.FC = () => {
     streak,
     refreshReactions,
     isMobileDevice,
+    user,
+    lang,
     t,
   } = useStore();
 
@@ -63,6 +66,7 @@ export const GameDetailView: React.FC = () => {
   const [cardBusy, setCardBusy] = useState(false);
   const [scores, setScores] = useState<LeaderboardEntry[]>([]);
   const [scoreName, setScoreName] = useState(() => {
+    if (user?.displayName) return user.displayName;
     try {
       return localStorage.getItem('wi_nama_komentar') ?? '';
     } catch {
@@ -71,6 +75,10 @@ export const GameDetailView: React.FC = () => {
   });
   const [scoreBusy, setScoreBusy] = useState(false);
   const touchStartX = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (user?.displayName && !scoreName) setScoreName(user.displayName);
+  }, [user?.displayName, scoreName]);
 
   const challengeBanner = useMemo(() => {
     if (typeof window === 'undefined') return null;
@@ -365,7 +373,7 @@ export const GameDetailView: React.FC = () => {
           <h1 className="font-papan text-[34px] leading-[1.04] break-words text-krem sm:text-[42px] md:text-[52px]">
             {game.title}
           </h1>
-          <p className="mt-3 text-[16px] leading-relaxed text-teks md:text-[17px]">{game.shortDescription}</p>
+          <p className="mt-3 text-[16px] leading-relaxed text-teks md:text-[17px]">{gameSummary(game, lang)}</p>
 
           <ul className="order-last mt-6 space-y-2 text-[15px] text-teks lg:order-none lg:mt-4">
             {facts.map(([Icon, text]) => (

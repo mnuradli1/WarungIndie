@@ -1,6 +1,27 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowLeftRight, Award, ChevronDown, Copy, Flame, Image as ImageIcon, Play, Upload, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowLeftRight,
+  Award,
+  Check,
+  ChevronDown,
+  Cloud,
+  Copy,
+  Flame,
+  Image as ImageIcon,
+  ListPlus,
+  LogIn,
+  LogOut,
+  Play,
+  RefreshCw,
+  Settings,
+  Share2,
+  Upload,
+  UserPlus,
+  X,
+} from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { AVATAR_EMOJIS, updateUserProfile } from '../lib/authApi';
+import { buildCustomPlaylistUrl } from '../lib/customPlaylist';
 import { activeStreakCount } from '../lib/dailyChallenge';
 import { computePlayerRank, computeSeriesProgress } from '../lib/playerRank';
 import { exportProgressCode, importProgressCode } from '../lib/saveTransfer';
@@ -12,6 +33,8 @@ import { GameLink } from './GameLink';
 
 const H2 = 'font-papan text-[24px] leading-tight text-krem md:text-[30px]';
 const GRID = 'grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3 md:gap-x-5 md:gap-y-9';
+const INPUT =
+  'w-full rounded-xl border border-garis bg-kayu px-3.5 py-2.5 text-[16px] text-krem placeholder-redup focus:border-lampu focus:outline-none sm:text-[14px]';
 
 export const LibraryView: React.FC = () => {
   const {
@@ -30,11 +53,40 @@ export const LibraryView: React.FC = () => {
     showToast,
     lang,
     t,
+    user,
+    openAuthModal,
+    updateLocalUser,
+    logoutAccount,
+    syncCloudNow,
+    cloudSyncStatus,
+    cloudUpdatedAt,
   } = useStore();
 
   const [importText, setImportText] = useState('');
   const [transferMsg, setTransferMsg] = useState('');
   const [profileCardBusy, setProfileCardBusy] = useState(false);
+
+  // Edit profil akun
+  const [editOpen, setEditOpen] = useState(false);
+  const [editName, setEditName] = useState(user?.displayName ?? '');
+  const [editEmoji, setEditEmoji] = useState(user?.avatarEmoji ?? '🕯️');
+  const [curPw, setCurPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [editBusy, setEditBusy] = useState(false);
+  const [editError, setEditError] = useState('');
+
+  // Pembuat playlist rekomendasi pribadi
+  const [playlistSlugs, setPlaylistSlugs] = useState<string[]>([]);
+  const [playlistTitle, setPlaylistTitle] = useState('');
+  const [playlistCurator, setPlaylistCurator] = useState(user?.displayName ?? '');
+
+  useEffect(() => {
+    if (user) {
+      setEditName(user.displayName);
+      setEditEmoji(user.avatarEmoji);
+      if (!playlistCurator) setPlaylistCurator(user.displayName);
+    }
+  }, [user, playlistCurator]);
 
   const time = (id: string) => library[id]?.playtimeSeconds ?? 0;
   const played = games
@@ -67,11 +119,78 @@ export const LibraryView: React.FC = () => {
   const rankTitle = lang === 'en' ? rank.titleEn : rank.titleId;
   const nextRankTitle = lang === 'en' ? rank.nextTitleEn : rank.nextTitleId;
 
+  const syncedTimeLabel = cloudUpdatedAt
+    ? new Date(cloudUpdatedAt).toLocaleTimeString(lang === 'en' ? 'en-US' : 'id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : null;
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editBusy) return;
+    setEditBusy(true);
+    setEditError('');
+    const res = await updateUserProfile({
+      displayName: editName.trim(),
+      avatarEmoji: editEmoji,
+      ...(newPw ? { currentPassword: curPw, newPassword: newPw } : {}),
+    });
+    setEditBusy(false);
+    if ('error' in res) {
+      setEditError(res.error);
+      return;
+    }
+    updateLocalUser(res.user);
+    setCurPw('');
+    setNewPw('');
+    setEditOpen(false);
+    showToast(t('Profil diperbarui!', 'Profile updated!'));
+  };
+
+  const togglePlaylistSlug = (slug: string) => {
+    setPlaylistSlugs((prev) => {
+      if (prev.includes(slug)) return prev.filter((s) => s !== slug);
+      if (prev.length >= 8) {
+        showToast(t('Maksimal 8 game per playlist.', 'Maximum 8 games per playlist.'));
+        return prev;
+      }
+      return [...prev, slug];
+    });
+  };
+
+  const handleCopyPlaylist = async () => {
+    if (playlistSlugs.length === 0) return;
+    const url = buildCustomPlaylistUrl({
+      slugs: playlistSlugs,
+      curator: playlistCurator.trim() || user?.displayName || undefined,
+      title: playlistTitle.trim() || undefined,
+    });
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: playlistTitle.trim() || t('Daftar Game Horor Pilihanku', 'My Horror Game Playlist'),
+          url,
+        });
+        showToast(t('Tautan playlist dibagikan!', 'Playlist link shared!'));
+        return;
+      }
+    } catch {
+      // fallback to clipboard
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast(t('Tautan playlist disalin! Kirim ke temanmu.', 'Playlist link copied! Share it with friends.'));
+    } catch {
+      showToast(url);
+    }
+  };
+
   const handleShareProfile = async () => {
     if (profileCardBusy) return;
     setProfileCardBusy(true);
     const mode = await shareProfileCard({
-      rankTitle,
+      rankTitle: user ? `${user.displayName} · ${rankTitle}` : rankTitle,
       playedCount: played.length,
       totalGames: games.length,
       unlockedCount: unlocked,
@@ -130,7 +249,7 @@ export const LibraryView: React.FC = () => {
     }`;
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8 md:space-y-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-papan text-[36px] leading-none text-krem md:text-[46px]">
           {t('Pustakamu', 'Your Library')}
@@ -144,6 +263,183 @@ export const LibraryView: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Kartu Akun & Cloud Sync */}
+      <section aria-label={t('Akun & sinkronisasi cloud', 'Account and cloud sync')} className="rounded-2xl border border-lampu/25 bg-panel p-5">
+        {user ? (
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex min-w-0 items-center gap-3.5">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-kayu text-[28px] ring-2 ring-lampu/40">
+                  {user.avatarEmoji}
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-[20px] font-bold text-krem">{user.displayName}</p>
+                  <p className="truncate text-[13px] text-redup">
+                    @{user.username} · {user.email}
+                  </p>
+                  <p className="mt-1 inline-flex items-center gap-1.5 text-[12px] font-semibold text-lampu">
+                    <Cloud className="h-3.5 w-3.5" />
+                    {cloudSyncStatus === 'syncing'
+                      ? t('Sedang menyinkronkan ke cloud…', 'Syncing to cloud…')
+                      : syncedTimeLabel
+                        ? t(`Tersinkron ke cloud (${syncedTimeLabel})`, `Synced to cloud (${syncedTimeLabel})`)
+                        : t('Sinkronisasi cloud aktif', 'Cloud sync enabled')}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void syncCloudNow(false)}
+                  disabled={cloudSyncStatus === 'syncing'}
+                  className="btn-2 inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 text-lampu ${cloudSyncStatus === 'syncing' ? 'animate-spin' : ''}`} />
+                  {t('Sinkronkan', 'Sync now')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditOpen((v) => !v)}
+                  className="btn-2 inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold"
+                >
+                  <Settings className="h-3.5 w-3.5" />
+                  {t('Edit profil', 'Edit profile')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void logoutAccount()}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full bg-kayu px-3.5 text-[13px] font-semibold text-[#ff9d8f] hover:bg-panel2"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  {t('Keluar', 'Log out')}
+                </button>
+              </div>
+            </div>
+
+            {editOpen && (
+              <form onSubmit={handleSaveProfile} className="mt-4 space-y-3 border-t border-garis/40 pt-4">
+                <div>
+                  <span className="mb-1.5 block text-[13px] font-semibold text-redup">
+                    {t('Ikon profil', 'Profile icon')}
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {AVATAR_EMOJIS.map((em) => (
+                      <button
+                        key={em}
+                        type="button"
+                        onClick={() => setEditEmoji(em)}
+                        className={`flex h-9 w-9 items-center justify-center rounded-xl text-[18px] ${
+                          editEmoji === em ? 'bg-lampu ring-2 ring-krem' : 'bg-kayu hover:bg-panel2'
+                        }`}
+                      >
+                        {em}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div>
+                    <label className="mb-1 block text-[12px] font-semibold text-redup">
+                      {t('Nama tampilan', 'Display name')}
+                    </label>
+                    <input
+                      required
+                      minLength={2}
+                      maxLength={32}
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      className={INPUT}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[12px] font-semibold text-redup">
+                      {t('Sandi lama (opsional)', 'Current password (optional)')}
+                    </label>
+                    <input
+                      type="password"
+                      value={curPw}
+                      onChange={(e) => setCurPw(e.target.value)}
+                      placeholder="••••••••"
+                      className={INPUT}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[12px] font-semibold text-redup">
+                      {t('Sandi baru (min 8 huruf)', 'New password (min 8 chars)')}
+                    </label>
+                    <input
+                      type="password"
+                      minLength={8}
+                      value={newPw}
+                      onChange={(e) => setNewPw(e.target.value)}
+                      placeholder="••••••••"
+                      className={INPUT}
+                    />
+                  </div>
+                </div>
+                {editError && (
+                  <p role="alert" className="text-[13px] text-[#ffb4a8]">
+                    {editError}
+                  </p>
+                )}
+                <div className="flex gap-2">
+                  <button
+                    type="submit"
+                    disabled={editBusy}
+                    className="btn-main h-10 rounded-full px-5 text-[13px] font-bold disabled:opacity-50"
+                  >
+                    {editBusy ? t('Menyimpan…', 'Saving…') : t('Simpan perubahan', 'Save changes')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditOpen(false)}
+                    className="btn-2 h-10 rounded-full px-4 text-[13px] font-semibold"
+                  >
+                    {t('Batal', 'Cancel')}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="inline-flex items-center gap-1.5 text-[12px] font-bold tracking-wide text-lampu uppercase">
+                <Cloud className="h-4 w-4" />
+                {t('Cloud Save WarungIndie', 'WarungIndie Cloud Save')}
+              </p>
+              <h2 className="mt-1 text-[18px] font-bold text-krem">
+                {t('Simpan progres otomatis antara HP & PC', 'Sync your progress automatically across devices')}
+              </h2>
+              <p className="mt-1 text-[14px] text-teks">
+                {t(
+                  'Buat akun gratis agar waktu main, wishlist, pencapaian, streak harian, dan simpanan game ikut terbawa di perangkat mana pun.',
+                  'Create a free account so your playtime, wishlist, achievements, daily streak, and game saves follow you everywhere.'
+                )}
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => openAuthModal('signup')}
+                className="btn-main inline-flex h-11 items-center gap-2 rounded-full px-5 text-[14px] font-bold"
+              >
+                <UserPlus className="h-4 w-4" />
+                {t('Daftar gratis', 'Sign up free')}
+              </button>
+              <button
+                type="button"
+                onClick={() => openAuthModal('login')}
+                className="btn-2 inline-flex h-11 items-center gap-2 rounded-full px-5 text-[14px] font-semibold"
+              >
+                <LogIn className="h-4 w-4" />
+                {t('Masuk', 'Log in')}
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
 
       {tab === 'wishlist' ? (
         saved.length === 0 ? (
@@ -291,6 +587,87 @@ export const LibraryView: React.FC = () => {
             </section>
           )}
 
+          {/* Pembuat Playlist Rekomendasi Pribadi */}
+          <details className="group rounded-2xl bg-panel p-5">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[17px] font-bold text-krem [&::-webkit-details-marker]:hidden">
+              <span className="inline-flex items-center gap-2">
+                <ListPlus className="h-5 w-5 text-lampu" />
+                {t('Buat & bagikan playlist horor pilihanmu', 'Create & share a custom horror playlist')}
+              </span>
+              <ChevronDown className="h-5 w-5 text-redup transition group-open:rotate-180" />
+            </summary>
+            <p className="mt-2.5 text-[14px] text-teks">
+              {t(
+                'Pilih sampai 8 game favoritmu, beri judul, lalu bagikan 1 tautan singkat ke teman atau penonton stream-mu.',
+                'Pick up to 8 favorites, give it a title, and share a single link with friends or viewers.'
+              )}
+            </p>
+            <div className="mt-3.5 grid gap-2.5 sm:grid-cols-2">
+              <input
+                type="text"
+                maxLength={60}
+                value={playlistTitle}
+                onChange={(e) => setPlaylistTitle(e.target.value)}
+                placeholder={t('Judul daftar (mis. Top 5 Horor Terseram)', 'Playlist title (e.g. Top 5 Scariest)')}
+                className={INPUT}
+              />
+              <input
+                type="text"
+                maxLength={32}
+                value={playlistCurator}
+                onChange={(e) => setPlaylistCurator(e.target.value)}
+                placeholder={t('Namamu (opsional)', 'Your name (optional)')}
+                className={INPUT}
+              />
+            </div>
+            <div className="mt-3 flex max-h-52 flex-wrap gap-1.5 overflow-y-auto rounded-xl bg-kayu/60 p-3">
+              {games.map((g) => {
+                const picked = playlistSlugs.includes(g.slug);
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => togglePlaylistSlug(g.slug)}
+                    aria-pressed={picked}
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition ${
+                      picked
+                        ? 'bg-lampu text-[#1c1305]'
+                        : 'bg-panel text-teks hover:bg-panel2 hover:text-krem'
+                    }`}
+                  >
+                    {picked && <Check className="h-3.5 w-3.5" />}
+                    {g.title}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[13px] text-redup">
+                {playlistSlugs.length}/8 {t('game dipilih', 'games selected')}
+              </span>
+              <div className="flex gap-2">
+                {playlistSlugs.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setPlaylistSlugs([])}
+                    className="btn-2 h-10 rounded-full px-4 text-[13px] font-semibold"
+                  >
+                    {t('Reset', 'Clear')}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={playlistSlugs.length === 0}
+                  onClick={handleCopyPlaylist}
+                  className="btn-main inline-flex h-10 items-center gap-2 rounded-full px-5 text-[13px] font-bold disabled:opacity-40"
+                >
+                  <Share2 className="h-4 w-4" />
+                  {t('Bagikan tautan playlist', 'Share playlist link')}
+                </button>
+              </div>
+            </div>
+          </details>
+
           {fresh.length > 0 && (
             <section>
               <h2 className={H2}>
@@ -313,14 +690,14 @@ export const LibraryView: React.FC = () => {
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[17px] font-bold text-krem [&::-webkit-details-marker]:hidden">
               <span className="inline-flex items-center gap-2">
                 <ArrowLeftRight className="h-5 w-5 text-lampu" />
-                {t('Pindahkan progres (HP ↔ PC)', 'Transfer progress (Mobile ↔ PC)')}
+                {t('Pindahkan progres manual (kode WI1:)', 'Manual progress transfer (WI1: code)')}
               </span>
               <ChevronDown className="h-5 w-5 text-redup transition group-open:rotate-180" />
             </summary>
             <p className="mt-3 text-[14px] leading-relaxed text-teks">
               {t(
-                'Tanpa akun atau login: salin kode progres dari perangkat ini, lalu tempel di perangkat lain untuk memindahkan waktu main, wishlist, pencapaian, streak, dan simpanan game.',
-                'No login needed: copy your progress code from this device and paste it on another device to carry over playtime, wishlist, achievements, streak, and game saves.'
+                'Tanpa akun pun kamu tetap bisa memindahkan progres: salin kode dari perangkat ini, lalu tempel di perangkat lain.',
+                'Even without an account, you can transfer progress: copy your code here and paste it on another device.'
               )}
             </p>
             <div className="mt-4 flex flex-wrap gap-2.5">

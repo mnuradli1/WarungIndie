@@ -1,16 +1,16 @@
 /* JAMUAN - cahaya: taplak putih di siang bolong memantul ke atas, jadi semua wajah diterangi dari bawah oleh meja */
 'use strict';
 const CAHAYA = {
-  uPantul: { value: new V3(1.9, 1.75, 1.45) }, uTudung: { value: 0 }, uKeruh: { value: 0 },
-  /* rupa tiap hidangan: warna pantulan, pengali kabut dan langit, warna taplak, pengali warna akhir */
+  uPantul: { value: new V3(2.05, 1.85, 1.48) }, uTudung: { value: 0 }, uKeruh: { value: 0 },
+  /* rupa tiap hidangan: warna pantulan meja (terang-terik siang vs teduh halaman), pengali kabut dan langit, warna taplak, pengali warna akhir */
   RUPA: [
-    { p: [1.9, 1.75, 1.45], l: [1.0, 1.0, 1.0], t: [1, 1, 1], g: [1, 1, 1] },
-    { p: [1.9, 1.75, 1.45], l: [1.0, 1.0, 1.0], t: [1, 1, 1], g: [1, 1, 1] },
-    { p: [2.1, 1.55, .85], l: [1.0, .96, .86], t: [1.0, .96, .84], g: [1.03, .99, .92] },
-    { p: [1.25, 1.45, .95], l: [.92, .95, .84], t: [.95, .98, .88], g: [.97, 1.0, .92] },
-    { p: [1.30, 1.48, 1.70], l: [.93, .98, 1.04], t: [.95, .98, 1.03], g: [.94, 1.0, 1.05] },
-    { p: [.92, .95, .93], l: [.86, .88, .89], t: [.90, .92, .93], g: [.96, .99, .99] },
-    { p: [1.5, 1.05, .62], l: [1, 1, 1], t: [1, .97, .92], g: [1, 1, 1] },
+    { p: [2.05, 1.85, 1.48], l: [1.0, .99, .97], t: [1.02, 1.0, .98], g: [1.01, 1.0, .99] },
+    { p: [2.05, 1.85, 1.48], l: [1.0, .99, .97], t: [1.02, 1.0, .98], g: [1.01, 1.0, .99] },
+    { p: [2.18, 1.58, .86], l: [1.0, .96, .86], t: [1.0, .96, .84], g: [1.03, .99, .92] },
+    { p: [1.28, 1.48, .96], l: [.91, .95, .84], t: [.95, .98, .88], g: [.97, 1.0, .92] },
+    { p: [1.32, 1.50, 1.74], l: [.92, .98, 1.05], t: [.95, .98, 1.04], g: [.94, 1.0, 1.05] },
+    { p: [.94, .97, .96], l: [.85, .88, .90], t: [.90, .92, .94], g: [.95, .99, 1.0] },
+    { p: [1.55, 1.06, .62], l: [1, 1, 1], t: [1, .97, .92], g: [1, 1, 1] },
   ],
 };
 const GLSL_PANTUL = `

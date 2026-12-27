@@ -4,7 +4,7 @@ const Tinta = (() => {
   let cv, g, W = 0, H = 0, sx = 1, sy = 1, fr = 0, ft = 0; const A = [0, 0, 0], B = [0, 0, 0], mk = document.createElement('canvas'), mg = mk.getContext('2d'), tmp = document.createElement('canvas'), tg = tmp.getContext('2d');
   const acak = new Float32Array(2048); for (let i = 0; i < 2048; i++) acak[i] = Math.random() * 2 - 1;
   function init(c) { cv = c; g = c.getContext('2d'); }
-  function mulai(dt) { const w = Math.min(1280, Math.max(480, innerWidth)), h = Math.round(w * E.H / E.W); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } W = w; H = h; sx = W / E.W; sy = H / E.H; g.clearRect(0, 0, W, H); g.lineCap = g.lineJoin = 'round'; ft += dt; if (ft > .125) { ft = 0; fr = (fr + 1) & 1023; } }
+  function mulai(dt) { let w, h; if (E.W >= E.H) { w = Math.min(1280, Math.max(480, innerWidth)); h = Math.round(w * E.H / E.W); } else { h = Math.min(1280, Math.max(640, innerHeight)); w = Math.round(h * E.W / E.H); } if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } W = w; H = h; sx = W / E.W; sy = H / E.H; g.clearRect(0, 0, W, H); g.lineCap = g.lineJoin = 'round'; ft += dt; if (ft > .125) { ft = 0; fr = (fr + 1) & 1023; } }
   /* satu ruas garis di dunia; bagian yang tertutup benda lain tidak digambar */
   function ruas(a, b, w, al, col, id = 0, o = {}) {
     let ax = a[0], ay = a[1], az = a[2], bx = b[0], by = b[1], bz = b[2]; const p = E.proj(ax, ay, az, A), q = E.proj(bx, by, bz, B); if (!p && !q) return;

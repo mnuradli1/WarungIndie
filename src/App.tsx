@@ -9,15 +9,16 @@ import {
   type CatalogFilter,
   type CatalogSort,
 } from './lib/collections';
+import { readCustomPlaylistFromUrl, type CustomPlaylist } from './lib/customPlaylist';
 import { findStudioBySlug } from './lib/studios';
+import { useGamepadNav } from './lib/useGamepadNav';
 import { Navbar } from './components/Navbar';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { ContinuePlayingStrip } from './components/ContinuePlayingStrip';
-import { DailyChallengeCard } from './components/DailyChallengeCard';
 import { HeroSpotlight } from './components/HeroSpotlight';
-import { MarathonStrip } from './components/MarathonStrip';
 import { NewReleasesNotice } from './components/NewReleasesNotice';
 import { PartnerShowcase } from './components/PartnerShowcase';
+import { TonightHub } from './components/TonightHub';
 import { TrendingStrip } from './components/TrendingStrip';
 import { CatalogSection } from './components/CatalogSection';
 import { LatestComments } from './components/LatestComments';
@@ -25,6 +26,7 @@ import { GameDetailView } from './components/GameDetailView';
 import { LibraryView } from './components/LibraryView';
 import { WebArcadePlayer } from './components/WebArcadePlayer';
 import { SubmitGameModal } from './components/SubmitGameModal';
+import { AuthModal } from './components/AuthModal';
 import { AfterPlay } from './components/AfterPlay';
 import { Footer } from './components/Footer';
 import { HOME_TITLE, collectionPageTitle, gamePageTitle, studioPageTitle } from './lib/route';
@@ -51,6 +53,11 @@ const WarungIndieShell: React.FC = () => {
     selectedGameSlug,
     activeCollectionSlug,
     activeStudioSlug,
+    activePlayerGameId,
+    authModalOpen,
+    submitModalOpen,
+    closeAuthModal,
+    setSubmitModalOpen,
     toastMessage,
     achievementToast,
     games,
@@ -59,21 +66,36 @@ const WarungIndieShell: React.FC = () => {
     getGameAchievementProgress,
     navigateStore,
     showToast,
+    t,
   } = useStore();
 
   const initial = readInitialQuery();
   const [searchQuery, setSearchQuery] = useState(initial.q);
   const [filter, setFilter] = useState<CatalogFilter>(initial.filter);
   const [sortBy, setSortBy] = useState<CatalogSort>(initial.sort);
+  const [customPlaylist, setCustomPlaylist] = useState<CustomPlaylist | null>(() =>
+    readCustomPlaylistFromUrl(games)
+  );
 
   const activeCollection = activeCollectionSlug ? findCollectionBySlug(activeCollectionSlug) : undefined;
   const activeStudio = activeStudioSlug ? findStudioBySlug(games, activeStudioSlug) : undefined;
   const effectiveFilter: CatalogFilter = activeCollection ? activeCollection.filter : filter;
   const searching = searchQuery.trim().length > 0;
 
+  useGamepadNav({
+    disabled: Boolean(activePlayerGameId),
+    onConnected: () =>
+      showToast(t('Gamepad terhubung — gunakan D-Pad, A untuk buka, B kembali', 'Gamepad connected — use D-Pad, A to select, B to go back')),
+    onBack: () => {
+      if (authModalOpen) closeAuthModal();
+      else if (submitModalOpen) setSubmitModalOpen(false);
+      else if (activePage !== 'store') navigateStore();
+    },
+  });
+
   // Sinkronkan filter, pencarian, dan urutan ke query string saat di beranda utama.
   useEffect(() => {
-    if (activePage !== 'store' || activeCollection || activeStudio) return;
+    if (activePage !== 'store' || activeCollection || activeStudio || customPlaylist) return;
     const params = new URLSearchParams();
     const q = searchQuery.trim();
     if (q) params.set('q', q);
@@ -85,28 +107,34 @@ const WarungIndieShell: React.FC = () => {
     if (current !== target) {
       window.history.replaceState(window.history.state, '', target);
     }
-  }, [activePage, activeCollection, activeStudio, searchQuery, filter, sortBy]);
+  }, [activePage, activeCollection, activeStudio, customPlaylist, searchQuery, filter, sortBy]);
 
   // Judul tab mengikuti halaman yang dibuka.
   useEffect(() => {
     const game = activePage === 'detail' ? games.find((g) => g.slug === selectedGameSlug) : undefined;
     document.title = game
       ? gamePageTitle(game)
-      : activeCollection
-        ? collectionPageTitle(activeCollection.title)
-        : activeStudio
-          ? studioPageTitle(activeStudio.name)
-          : activePage === 'library'
-            ? 'Pustaka: WarungIndie'
-            : activePage === 'analytics'
-              ? 'Dasbor: WarungIndie'
-              : HOME_TITLE;
-  }, [activePage, selectedGameSlug, activeCollection, activeStudio, games]);
+      : customPlaylist
+        ? `${customPlaylist.title || 'Playlist Horor'} | WarungIndie`
+        : activeCollection
+          ? collectionPageTitle(activeCollection.title)
+          : activeStudio
+            ? studioPageTitle(activeStudio.name)
+            : activePage === 'library'
+              ? 'Pustaka: WarungIndie'
+              : activePage === 'analytics'
+                ? 'Dasbor: WarungIndie'
+                : HOME_TITLE;
+  }, [activePage, selectedGameSlug, activeCollection, activeStudio, customPlaylist, games]);
 
   const goHome = () => {
     setSearchQuery('');
     setFilter('all');
     setSortBy('newest');
+    setCustomPlaylist(null);
+    if (window.location.search.includes('daftar=')) {
+      window.history.replaceState(window.history.state, '', '/');
+    }
     navigateStore();
   };
 
@@ -115,21 +143,27 @@ const WarungIndieShell: React.FC = () => {
     if (activeCollection) navigateStore();
   };
 
-  const showHomeHero = !searching && !activeCollection && !activeStudio;
+  const showHomeHero = !searching && !activeCollection && !activeStudio && !customPlaylist;
 
   return (
     <div className="cahaya flex min-h-screen flex-col overflow-x-clip">
+      <a
+        href="#katalog"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[80] focus:rounded-full focus:bg-lampu focus:px-4 focus:py-2 focus:text-[14px] focus:font-bold focus:text-[#1c1305]"
+      >
+        {t('Langsung ke katalog game', 'Skip to game catalog')}
+      </a>
+
       <Navbar searchQuery={searchQuery} onSearchChange={setSearchQuery} />
 
       <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 pt-3 md:pt-6">
         {activePage === 'store' && (
-          <div className="space-y-10 md:space-y-14">
+          <div className="space-y-8 md:space-y-12">
             {showHomeHero && <NewReleasesNotice />}
             {showHomeHero && <HeroSpotlight />}
             {showHomeHero && <ContinuePlayingStrip />}
-            {showHomeHero && <DailyChallengeCard />}
+            {showHomeHero && <TonightHub />}
             {showHomeHero && <TrendingStrip />}
-            {showHomeHero && <MarathonStrip />}
             <CatalogSection
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
@@ -139,6 +173,7 @@ const WarungIndieShell: React.FC = () => {
               onSortChange={setSortBy}
               collection={activeCollection}
               studio={activeStudio}
+              customPlaylist={customPlaylist}
               onClearSpecial={goHome}
             />
             {showHomeHero && <PartnerShowcase />}
@@ -161,6 +196,7 @@ const WarungIndieShell: React.FC = () => {
       {/* Overlays */}
       <WebArcadePlayer />
       <SubmitGameModal />
+      <AuthModal />
       <AfterPlay />
 
       {/* Pencapaian baru */}
@@ -171,7 +207,7 @@ const WarungIndieShell: React.FC = () => {
           </div>
           <div className="min-w-0 flex-1">
             <div className="font-mono-tech text-[13px] font-bold text-lampu">
-              Pencapaian terbuka
+              {t('Pencapaian terbuka', 'Achievement unlocked')}
             </div>
             <div className="truncate text-[13px] font-semibold text-krem">
               {achievementToast.achievement.title}

@@ -6,32 +6,133 @@ const Art = (() => {
   const stain = (g, x, y, r, c, a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${c},${a})`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
   const flat = (r, g, b, k = .2) => X(32, 32, (c, w, h) => { c.fillStyle = rgb(r, g, b); c.fillRect(0, 0, w, h); speck(c, w, h, 60, k); speck(c, w, h, 25, k * .6, false); });
   const cloth = (r, gg, b, st) => X(64, 64, (g, w, h) => { g.fillStyle = rgb(r, gg, b); g.fillRect(0, 0, w, h); if (st) for (let i = 0; i < 8; i++) { g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(i * 8, 0, 3, h); g.fillStyle = 'rgba(255,240,200,.13)'; g.fillRect(0, i * 8, w, 2); } for (let i = 0; i < 20; i++) { g.fillStyle = rgb(0, 0, 0, R(.03, .18)); g.fillRect(R(0, w), 0, R(1, 4), h); } speck(g, w, h, 120, .25); });
-  const planks = (g, w, h, n, c) => { for (let i = 0; i < n; i++) { const s = R(.72, 1.15), q = w / n; g.fillStyle = rgb(c[0] * s, c[1] * s, c[2] * s); g.fillRect(i * q, 0, q + 1, h); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(i * q, 0, 1, h); } speck(g, w, h, 160, .3); };
+  const planks = (g, w, h, n, c) => {
+    for (let i = 0; i < n; i++) {
+      const s = R(.72, 1.15), q = w / n;
+      g.fillStyle = rgb(c[0] * s, c[1] * s, c[2] * s); g.fillRect(i * q, 0, q + 1, h);
+      for (let k = 0; k < 5; k++) { g.fillStyle = rgb(0, 0, 0, R(.06, .18)); g.fillRect(i * q + R(1, q - 2), 0, 1, h); }
+      g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(i * q, 0, 1.4, h);
+    }
+    speck(g, w, h, 160, .3);
+  };
   const dot = (g, x, y, a, b, r = 0) => { g.beginPath(); g.ellipse(x, y, a, b, r, 0, 7); g.fill(); };
   const chalk = (g, t, x, y, s, c = '#d9dccb') => { g.fillStyle = c; g.font = `bold ${s}px "Segoe Print","Comic Sans MS",cursive`; g.textAlign = 'center'; g.fillText(t, x, y); };
+
   function make() {
-    T.road = X(128, 128, (g, w, h) => { g.fillStyle = '#5f574a'; g.fillRect(0, 0, w, h); speck(g, w, h, 1400, .35); speck(g, w, h, 500, .16, false); for (let i = 0; i < 6; i++) stain(g, R(0, w), R(0, h), R(10, 24), '20,18,14', .5); });
-    T.grass = X(128, 128, (g, w, h) => { g.fillStyle = '#39422a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1500; i++) { g.fillStyle = Math.random() < .5 ? rgb(20, 26, 10, .5) : rgb(92, 102, 58, .4); g.fillRect(R(0, w), R(0, h), 1, R(2, 5)); } for (let i = 0; i < 5; i++) stain(g, R(0, w), R(0, h), 20, '50,38,20', .5); });
-    T.mud = X(128, 128, (g, w, h) => { g.fillStyle = '#2f3230'; g.fillRect(0, 0, w, h); speck(g, w, h, 900, .4); for (let i = 0; i < 12; i++) stain(g, R(0, w), R(0, h), R(8, 26), '88,104,110', .32); });
-    T.rice = X(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 74; i++) { const c = R(.5, 1.1); g.strokeStyle = rgb(128 * c, 122 * c, 58 * c); g.lineWidth = 1.6; const x = R(0, w); g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x, h * .5, x + R(-9, 9), R(2, 30)); g.stroke(); } });
+    /* jalan tanah kampung dengan alur roda, kerikil, dan tepian lembap */
+    T.road = X(128, 128, (g, w, h) => {
+      g.fillStyle = '#635a4b'; g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(34,29,21,.28)'; g.fillRect(22, 0, 18, h); g.fillRect(88, 0, 18, h);
+      g.fillStyle = 'rgba(26,34,18,.32)'; g.fillRect(0, 0, 10, h); g.fillRect(w - 10, 0, 10, h);
+      speck(g, w, h, 1450, .35); speck(g, w, h, 520, .18, false);
+      for (let i = 0; i < 8; i++) stain(g, R(0, w), R(0, h), R(9, 22), '20,18,14', .48);
+      for (let i = 0; i < 36; i++) { g.fillStyle = rgb(146, 136, 118, R(.25, .5)); g.fillRect(R(14, w - 14), R(0, h), R(1, 3), R(1, 2)); }
+    });
+    T.grass = X(128, 128, (g, w, h) => {
+      g.fillStyle = '#384229'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 1550; i++) { g.fillStyle = Math.random() < .5 ? rgb(18, 25, 10, .52) : rgb(92, 104, 58, .42); g.fillRect(R(0, w), R(0, h), 1, R(2, 5)); }
+      for (let i = 0; i < 6; i++) stain(g, R(0, w), R(0, h), 20, '46,36,20', .48);
+    });
+    T.mud = X(128, 128, (g, w, h) => {
+      g.fillStyle = '#2d3230'; g.fillRect(0, 0, w, h);
+      speck(g, w, h, 900, .4);
+      for (let i = 0; i < 14; i++) stain(g, R(0, w), R(0, h), R(8, 26), '86,104,112', .34);
+    });
+    T.rice = X(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 76; i++) { const c = R(.5, 1.12); g.strokeStyle = rgb(128 * c, 122 * c, 58 * c); g.lineWidth = 1.6; const x = R(0, w); g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x, h * .5, x + R(-9, 9), R(2, 30)); g.stroke(); } });
     T.bam = X(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 11; i++) { const x = 3 + i * 11.5 + R(-2, 2), c = R(.6, 1.1), t = R(3, 6); g.fillStyle = rgb(92 * c, 100 * c, 48 * c); g.fillRect(x, 0, t, h); g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x + t - 2, 0, 2, h); g.fillStyle = rgb(30, 34, 14); for (let y = R(0, 14); y < h; y += R(15, 22)) g.fillRect(x - 1, y, t + 2, 2); } });
-    T.fence = X(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 6; i++) { const c = R(.6, 1); g.fillStyle = rgb(112 * c, 96 * c, 62 * c); g.fillRect(i * 11 + 2, R(2, 14), 5, h); } g.fillStyle = '#5c4d32'; g.fillRect(0, 20, w, 4); g.fillRect(0, 46, w, 4); });
+    T.fence = X(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 6; i++) { const c = R(.6, 1); g.fillStyle = rgb(112 * c, 96 * c, 62 * c); g.fillRect(i * 11 + 2, R(2, 14), 5, h); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(i * 11 + 6, R(2, 14), 1, h); } g.fillStyle = '#5c4d32'; g.fillRect(0, 20, w, 4); g.fillRect(0, 46, w, 4); });
     const leaf = (c0, n) => X(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < n; i++) { const c = R(.4, 1); g.fillStyle = rgb(c0[0] * c, c0[1] * c, c0[2] * c); g.save(); g.translate(R(8, w - 8), R(6, h * .88)); g.rotate(R(.5, 2.4)); dot(g, 0, 0, R(6, 12), 2.6); g.restore(); } });
-    T.leaf = leaf([66, 84, 40], 330); T.canopy = leaf([46, 58, 36], 620);
+    T.leaf = leaf([66, 84, 40], 340); T.canopy = leaf([46, 58, 36], 640);
     T.banana = X(64, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#4b6132'; dot(g, 32, 60, 25, 62); g.fillStyle = '#7b8850'; g.fillRect(30, 0, 4, 128); for (let y = 6; y < 126; y += 7) { g.fillStyle = 'rgba(10,18,6,.42)'; g.fillRect(4, y, 56, 1.5); if (Math.random() < .5) g.clearRect(Math.random() < .5 ? 0 : 42, y, 22, 3); } });
-    T.bark = X(64, 128, (g, w, h) => { g.fillStyle = '#4d4234'; g.fillRect(0, 0, w, h); for (let i = 0; i < 60; i++) { g.fillStyle = Math.random() < .6 ? rgb(0, 0, 0, R(.1, .45)) : rgb(150, 132, 100, R(.05, .22)); g.fillRect(R(0, w), R(-30, h), R(1, 4), R(20, 90)); } });
-    T.roots = X(64, 128, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 17; i++) { g.fillStyle = Math.random() < .5 ? '#3a3024' : '#5a4b37'; g.fillRect(R(0, w), 0, R(1, 3), R(50, 128)); } });
+    T.bark = X(64, 128, (g, w, h) => {
+      g.fillStyle = '#4a3f32'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 65; i++) { g.fillStyle = Math.random() < .62 ? rgb(0, 0, 0, R(.12, .5)) : rgb(152, 134, 102, R(.06, .24)); g.fillRect(R(0, w), R(-30, h), R(1, 4), R(20, 90)); }
+      for (let i = 0; i < 5; i++) stain(g, R(0, w), R(30, h), R(8, 16), '46,66,34', .38);
+    });
+    T.roots = X(64, 128, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 18; i++) { g.fillStyle = Math.random() < .5 ? '#3a3024' : '#5a4b37'; g.fillRect(R(0, w), 0, R(1, 3), R(50, 128)); } });
     T.wood = X(64, 64, (g, w, h) => planks(g, w, h, 5, [104, 78, 50])); T.dark = X(64, 64, (g, w, h) => planks(g, w, h, 4, [58, 42, 30])); T.black = flat(9, 8, 8, .1);
-    T.anyam = X(64, 64, (g, w, h) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const a = (x + y) % 2, s = R(.8, 1.1); g.fillStyle = rgb((a ? 146 : 112) * s, (a ? 120 : 90) * s, (a ? 78 : 56) * s); g.fillRect(x * 8, y * 8, 8, 8); g.fillStyle = 'rgba(0,0,0,.35)'; a ? g.fillRect(x * 8, y * 8 + 7, 8, 1) : g.fillRect(x * 8 + 7, y * 8, 1, 8); } });
-    T.wall = X(128, 128, (g, w, h) => { g.fillStyle = '#918b76'; g.fillRect(0, 0, w, h); speck(g, w, h, 700, .2); for (let i = 0; i < 8; i++) stain(g, R(0, w), R(0, h), R(10, 34), '50,42,26', .4); stain(g, 64, 130, 80, '26,24,16', .8); g.fillStyle = '#4e5a50'; g.fillRect(0, 96, w, 32); speck(g, w, h, 200, .25); });
-    T.floor = X(64, 64, (g, w, h) => { g.fillStyle = '#6d5f4c'; g.fillRect(0, 0, w, h); speck(g, w, h, 300, .25); g.fillStyle = 'rgba(0,0,0,.45)'; for (const p of [0, 32]) { g.fillRect(p, 0, 1, h); g.fillRect(0, p, w, 1); } });
-    T.roof = X(64, 64, (g, w, h) => { g.fillStyle = '#48301f'; g.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.fillStyle = rgb(0, 0, 0, R(.05, .45)); g.fillRect(x * 8, y * 8, 7, 7); } });
-    const win = lit => X(64, 64, (g, w, h) => { g.fillStyle = '#4a3522'; g.fillRect(0, 0, w, h); g.fillStyle = lit ? '#e0a44a' : '#0b0d0e'; g.fillRect(6, 6, 52, 52); if (lit) { stain(g, 32, 40, 30, '255,214,130', .6); g.fillStyle = '#0a0705'; dot(g, 32, 30, 7, 9); dot(g, 32, 62, 14, 24); } g.fillStyle = '#3c2b1c'; g.fillRect(30, 0, 4, h); g.fillRect(0, 30, w, 4); });
+    T.anyam = X(64, 64, (g, w, h) => {
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+        const a = (x + y) % 2, s = R(.78, 1.12);
+        g.fillStyle = rgb((a ? 148 : 110) * s, (a ? 122 : 88) * s, (a ? 78 : 54) * s);
+        g.fillRect(x * 8, y * 8, 8, 8);
+        g.fillStyle = 'rgba(0,0,0,.4)';
+        a ? g.fillRect(x * 8, y * 8 + 7, 8, 1.2) : g.fillRect(x * 8 + 7, y * 8, 1.2, 8);
+        g.fillStyle = 'rgba(255,235,190,.09)';
+        a ? g.fillRect(x * 8, y * 8 + 1, 8, 1) : g.fillRect(x * 8 + 1, y * 8, 1, 8);
+      }
+      stain(g, 32, 64, 34, '22,20,12', .55);
+    });
+    /* tembok kapur kampung dengan retakan rambut dan lumut lembap di bagian bawah */
+    T.wall = X(128, 128, (g, w, h) => {
+      g.fillStyle = '#928c77'; g.fillRect(0, 0, w, h);
+      speck(g, w, h, 720, .2);
+      for (let i = 0; i < 9; i++) stain(g, R(0, w), R(0, h), R(10, 34), '50,42,26', .42);
+      g.strokeStyle = 'rgba(34,28,22,.35)'; g.lineWidth = 1;
+      for (let i = 0; i < 3; i++) {
+        let x = R(18, w - 18), y = R(12, 76); g.beginPath(); g.moveTo(x, y);
+        for (let k = 0; k < 5; k++) { x += R(-8, 8); y += R(6, 14); g.lineTo(x, y); }
+        g.stroke();
+      }
+      stain(g, 64, 130, 84, '24,28,16', .82);
+      g.fillStyle = '#4c594e'; g.fillRect(0, 96, w, 32);
+      for (let i = 0; i < 4; i++) stain(g, R(10, w - 10), 96, R(10, 18), '40,56,34', .45);
+      speck(g, w, h, 220, .26);
+    });
+    T.floor = X(64, 64, (g, w, h) => {
+      g.fillStyle = '#6d5f4c'; g.fillRect(0, 0, w, h);
+      speck(g, w, h, 300, .25);
+      g.fillStyle = 'rgba(0,0,0,.48)'; for (const p of [0, 32]) { g.fillRect(p, 0, 1, h); g.fillRect(0, p, w, 1); }
+      g.fillStyle = 'rgba(255,240,210,.08)'; for (const p of [1, 33]) { g.fillRect(p, 0, 1, h); g.fillRect(0, p, w, 1); }
+    });
+    /* atap genteng tanah liat dengan lengkungan berlumut */
+    T.roof = X(64, 64, (g, w, h) => {
+      g.fillStyle = '#4c3220'; g.fillRect(0, 0, w, h);
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+        const s = R(.75, 1.15);
+        g.fillStyle = rgb(82 * s, 50 * s, 32 * s); g.fillRect(x * 8 + 1, y * 8 + 1, 6, 6);
+        g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x * 8, y * 8 + 7, 8, 1); g.fillRect(x * 8, y * 8, 1, 8);
+      }
+      for (let i = 0; i < 4; i++) stain(g, R(0, w), R(0, h), R(8, 16), '26,38,20', .42);
+    });
+    const win = lit => X(64, 64, (g, w, h) => {
+      g.fillStyle = '#4a3522'; g.fillRect(0, 0, w, h);
+      g.fillStyle = lit ? '#e2a64c' : '#0a0e10'; g.fillRect(6, 6, 52, 52);
+      if (lit) {
+        stain(g, 32, 40, 32, '255,214,130', .65);
+        g.fillStyle = '#0a0705'; dot(g, 32, 30, 7, 9); dot(g, 32, 62, 14, 24);
+      } else {
+        /* pantulan dingin kaca malam */
+        g.fillStyle = 'rgba(130,156,154,.12)';
+        g.beginPath(); g.moveTo(8, 52); g.lineTo(24, 8); g.lineTo(32, 8); g.lineTo(16, 52); g.fill();
+      }
+      g.fillStyle = '#3c2b1c'; g.fillRect(30, 0, 4, h); g.fillRect(0, 30, w, 4);
+      g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 2; g.strokeRect(5, 5, 54, 54);
+    });
     T.win = win(false); T.winL = win(true);
-    T.door = X(64, 128, (g, w, h) => { planks(g, w, h, 5, [82, 58, 38]); g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 2; g.strokeRect(9, 10, 46, 46); g.strokeRect(9, 66, 46, 50); g.fillStyle = '#8d7a4a'; g.fillRect(54, 60, 4, 9); });
-    T.stone = flat(108, 110, 102, .35); T.straw = X(64, 64, (g, w, h) => { g.fillStyle = '#8a7340'; g.fillRect(0, 0, w, h); for (let i = 0; i < 190; i++) { g.strokeStyle = Math.random() < .5 ? rgb(196, 168, 100, R(.3, .8)) : rgb(40, 28, 10, R(.3, .8)); const x = R(0, w); g.beginPath(); g.moveTo(x, R(-10, h)); g.lineTo(x + R(-6, 6), R(0, h + 10)); g.stroke(); } });
+    T.door = X(64, 128, (g, w, h) => {
+      planks(g, w, h, 5, [82, 58, 38]);
+      g.strokeStyle = 'rgba(0,0,0,.62)'; g.lineWidth = 2; g.strokeRect(9, 10, 46, 46); g.strokeRect(9, 66, 46, 50);
+      g.fillStyle = '#2d241c'; g.fillRect(2, 20, 6, 12); g.fillRect(2, 92, 6, 12);
+      g.fillStyle = '#9b8650'; g.fillRect(52, 59, 5, 10);
+    });
+    T.stone = X(64, 64, (g, w, h) => {
+      g.fillStyle = '#6c6f66'; g.fillRect(0, 0, w, h);
+      speck(g, w, h, 420, .35); speck(g, w, h, 140, .18, false);
+      for (let i = 0; i < 6; i++) stain(g, R(0, w), R(0, h), R(8, 18), '44,58,36', .38);
+      g.strokeStyle = 'rgba(20,22,18,.35)'; g.beginPath(); g.moveTo(10, 14); g.lineTo(26, 28); g.lineTo(42, 24); g.stroke();
+    });
+    T.straw = X(64, 64, (g, w, h) => { g.fillStyle = '#8a7340'; g.fillRect(0, 0, w, h); for (let i = 0; i < 190; i++) { g.strokeStyle = Math.random() < .5 ? rgb(196, 168, 100, R(.3, .8)) : rgb(40, 28, 10, R(.3, .8)); const x = R(0, w); g.beginPath(); g.moveTo(x, R(-10, h)); g.lineTo(x + R(-6, 6), R(0, h + 10)); g.stroke(); } });
     T.strawEnd = X(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 46; i++) { g.strokeStyle = rgb(R(100, 176), R(80, 142), R(36, 74)); g.lineWidth = 1.6; const x = R(16, 48); g.beginPath(); g.moveTo(x, 0); g.lineTo(32 + (x - 32) * R(1, 2), R(28, 64)); g.stroke(); } });
-    T.lamp = X(8, 8, g => { g.fillStyle = '#ffd98a'; g.fillRect(0, 0, 8, 8); }); T.metal = flat(84, 88, 84); T.glow = X(32, 32, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#fff0b8'; dot(g, 16, 19, 4, 8); g.fillStyle = '#ff9c3a'; g.fillRect(15, 24, 2, 5); });
+    T.lamp = X(8, 8, g => { g.fillStyle = '#ffd98a'; g.fillRect(0, 0, 8, 8); }); T.metal = flat(84, 88, 84);
+    T.glow = X(32, 32, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#fff0b8'; dot(g, 16, 19, 4, 8); g.fillStyle = '#ff9c3a'; g.fillRect(15, 24, 2, 5); });
+    /* kain putih kusam pengikat batang beringin */
+    T.kain = X(64, 64, (g, w, h) => {
+      g.fillStyle = '#c8c3ae'; g.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 6) { g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(0, y, w, 2); }
+      for (let i = 0; i < 6; i++) stain(g, R(0, w), R(0, h), R(8, 18), '54,48,34', .38);
+      speck(g, w, h, 140, .2);
+    });
     /* langit: awan robek, bulan sabit, lalu siluet bukit dan nyiur di kaki langit */
     const kaki = (g, w, h, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 8) g.lineTo(x, h - 9 - 5 * Math.sin(x / w * 12.566) - 4 * Math.sin(x / w * 43.98 + 1) - R(0, 3)); g.lineTo(w, h); g.fill(); g.strokeStyle = c; for (let i = 0; i < 26; i++) { const x = R(10, w - 10), t = h - R(24, 42), b = R(-5, 5); g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + b, h - 14, x + b, t); g.stroke(); g.lineWidth = 1.2; for (let k = 0; k < 8; k++) { const a = k * .785 + R(-.2, .2), l = R(6, 11); g.beginPath(); g.moveTo(x + b, t); g.quadraticCurveTo(x + b + Math.cos(a) * l * .6, t + Math.sin(a) * l * .4 - 3, x + b + Math.cos(a) * l, t + Math.sin(a) * l * .5 + 3); g.stroke(); } } };
     T.sky = X(1024, 256, (g, w, h) => {
@@ -40,7 +141,7 @@ const Art = (() => {
       for (let i = 0; i < 70; i++) { const x = R(0, w), y = R(40, 225), l = R(30, 110), d = Math.abs(x - 600) + Math.abs(y - 130), c = d < 160 ? '96,112,106' : Math.random() < .6 ? '4,8,10' : '36,52,52'; for (const o of [-w, 0, w]) { g.save(); g.translate(x + o, y); g.scale(1, .16); stain(g, 0, 0, l, c, .5); g.restore(); } } kaki(g, w, h, '#060a0a');
     });
     T.fajar = X(1024, 256, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#1d2430'); q.addColorStop(.6, '#5b4a4a'); q.addColorStop(1, '#8a6a58'); g.fillStyle = q; g.fillRect(0, 0, w, h); for (let i = 0; i < 9; i++) stain(g, R(0, w), R(100, 220), R(40, 92), '150,112,92', .3); kaki(g, w, h, '#2b2226'); });
-    /* bayangan kaki: lingkaran bertitik, jadi tidak perlu pencampuran warna */
+    /* bayangan kaki: lingkaran bertitik */
     T.shade = X(32, 32, (g, w, h) => { g.clearRect(0, 0, w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const d = Math.hypot(x - 15.5, y - 15.5) / 15.5; if (d < .5 || (d < .78 && (x + y) % 2) || (d < 1 && x % 2 && y % 2)) { g.fillStyle = '#050706'; g.fillRect(x, y, 1, 1); } } });
     // Jerami
     T.jShirt = cloth(74, 62, 56, true); T.jSar = cloth(66, 40, 38, true); T.caping = X(64, 64, (g, w, h) => { g.fillStyle = '#7d6638'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 5) { g.fillStyle = rgb(0, 0, 0, R(.2, .5)); g.fillRect(0, y, w, 1.5); } speck(g, w, h, 200, .35); });
@@ -67,9 +168,40 @@ const Art = (() => {
     T.marble = X(32, 32, (g, w, h) => { g.fillStyle = '#5aa79c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8d27a'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, 6); g.quadraticCurveTo(16, 26, 32, 8); g.stroke(); });
     T.doll = cloth(170, 96, 88); T.kite = X(64, 64, (g, w, h) => { g.fillStyle = '#c8452f'; g.fillRect(0, 0, w, h); g.fillStyle = '#e6dcb8'; g.beginPath(); g.moveTo(0, 0); g.lineTo(64, 0); g.lineTo(0, 64); g.fill(); g.fillStyle = '#231a14'; dot(g, 24, 24, 5, 5); dot(g, 40, 40, 5, 5); });
     T.glass = X(32, 32, (g, w, h) => { const q = g.createLinearGradient(0, 0, 32, 32); q.addColorStop(0, '#93a7aa'); q.addColorStop(.5, '#dfe8e4'); q.addColorStop(1, '#5c6f74'); g.fillStyle = q; g.fillRect(0, 0, w, h); }); T.brass = flat(196, 158, 74, .2); T.reed = flat(176, 150, 84, .2); T.sandal = flat(74, 118, 158, .15); T.red = flat(150, 40, 32, .2); T.white = cloth(206, 202, 186); T.cap = cloth(150, 36, 30);
-    T.sign = X(128, 64, (g, w, h) => { planks(g, w, h, 4, [96, 74, 50]); chalk(g, 'KAMPUNG', 64, 26, 19); chalk(g, 'WARINGIN SEPI', 64, 48, 14); });
-    T.board = X(128, 64, (g, w, h) => { g.fillStyle = '#26332c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#6b4f30'; g.lineWidth = 4; g.strokeRect(0, 0, w, h); for (let i = 0; i < 6; i++) stain(g, R(0, w), R(0, h), 24, '180,190,170', .1); chalk(g, 'Udin  Sari  Wawan  Tini', 64, 20, 9); chalk(g, 'Joko  Ratna  Dede', 64, 34, 9); chalk(g, 'yang jaga: ______', 64, 52, 10, '#e2b8a0'); });
-    T.tally = X(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#d8d4bc'; for (let r = 0; r < 4; r++) for (let i = 0; i < 9; i++) { if (r * 9 + i > 30) break; g.fillRect(5 + i * 6 + R(-1, 1), 5 + r * 15, 1.8, 10); if (i % 5 === 4) { g.save(); g.translate(5 + i * 6 - 12, 10 + r * 15); g.rotate(-.35); g.fillRect(-14, 0, 28, 1.8); g.restore(); } } });
+    T.sign = X(128, 64, (g, w, h) => {
+      planks(g, w, h, 4, [94, 72, 48]);
+      g.strokeStyle = 'rgba(30,22,14,.6)'; g.lineWidth = 3; g.strokeRect(3, 3, w - 6, h - 6);
+      stain(g, 22, 54, 24, '24,30,18', .42);
+      chalk(g, 'KAMPUNG', 64, 27, 19, '#e4e5d2'); chalk(g, 'WARINGIN SEPI', 64, 49, 13.5, '#d5d8c0');
+    });
+    T.papan = X(128, 64, (g, w, h) => {
+      planks(g, w, h, 3, [86, 66, 44]);
+      g.strokeStyle = 'rgba(24,18,12,.55)'; g.lineWidth = 2; g.strokeRect(2, 2, w - 4, h - 4);
+      chalk(g, '↑ SEKOLAH', 64, 18, 11, '#e6e4cf');
+      chalk(g, '← KUBURAN  SUMUR', 64, 37, 10, '#d8d4be');
+      chalk(g, 'SAWAH  WARUNG →', 64, 54, 10, '#d8d4be');
+    });
+    T.warungSign = X(128, 48, (g, w, h) => {
+      planks(g, w, h, 3, [76, 56, 38]);
+      stain(g, 92, 24, 28, '26,20,12', .55);
+      chalk(g, 'WARUNG', 64, 31, 20, '#e3d5b2');
+    });
+    T.sekSign = X(128, 48, (g, w, h) => {
+      g.fillStyle = '#c4c1ac'; g.fillRect(0, 0, w, h);
+      speck(g, w, h, 240, .24); stain(g, 18, 42, 24, '56,52,36', .45);
+      g.strokeStyle = '#38464c'; g.lineWidth = 3; g.strokeRect(3, 3, w - 6, h - 6);
+      chalk(g, 'SDN WARINGIN', 64, 30, 14, '#242c2e');
+    });
+    T.board = X(128, 64, (g, w, h) => { g.fillStyle = '#24312a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#6b4f30'; g.lineWidth = 4; g.strokeRect(0, 0, w, h); for (let i = 0; i < 8; i++) stain(g, R(0, w), R(0, h), 24, '180,190,170', .12); chalk(g, 'Udin  Sari  Wawan  Tini', 64, 20, 9); chalk(g, 'Joko  Ratna  Dede', 64, 34, 9); chalk(g, 'yang jaga: ______', 64, 52, 10, '#e2b8a0'); });
+    T.tally = X(64, 64, (g, w, h) => {
+      g.clearRect(0, 0, w, h); g.fillStyle = '#e0dcc4';
+      for (let r = 0; r < 4; r++) for (let i = 0; i < 9; i++) {
+        if (r * 9 + i > 30) break;
+        g.fillRect(5 + i * 6 + R(-1, 1), 5 + r * 15, 1.9, 10);
+        if (i % 5 === 4) { g.save(); g.translate(5 + i * 6 - 12, 10 + r * 15); g.rotate(-.35); g.fillRect(-14, 0, 28, 1.9); g.restore(); }
+      }
+      stain(g, 48, 52, 10, '118,46,38', .32);
+    });
     T.paper = X(32, 32, (g, w, h) => { g.fillStyle = '#c9bd98'; g.fillRect(0, 0, w, h); g.fillStyle = '#3b2c1c'; for (let y = 5; y < 28; y += 4) g.fillRect(4, y, R(14, 24), 1.4); });
   }
   return { T, make, X };

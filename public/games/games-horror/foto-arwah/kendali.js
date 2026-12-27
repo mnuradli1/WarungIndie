@@ -3,7 +3,7 @@
 const Kendali = (() => {
   const send = (code, down) => document.body.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: true }));
   const tap = code => { alat = 'sentuh'; send(code, true); setTimeout(() => send(code, false), 60); };
-  let o, held = {}, pad = {}, main = false, stk = null, arah = null; const akar = document.documentElement;
+  let o, held = {}, pad = {}, main = false, stk = null, arah = null, clearT = null; const akar = document.documentElement;
   const hold = (code, on) => { if (!!held[code] === on) return; held[code] = on; send(code, on); };
   /* mengenali alat dari cara pemain memakainya: jari memunculkan tombol layar, mouse atau papan tik menyembunyikannya */
   function init(cfg) {
@@ -15,21 +15,24 @@ const Kendali = (() => {
     if (v) alat = 'sentuh'; else if (alat === 'sentuh') alat = 'kb'; if (akar.classList.contains('sentuh') === v) return;
     akar.classList.toggle('sentuh', v); if (v) touch(); else lepas(); if (o.ubah) o.ubah();
   }
-  function lepas() { arah = null; for (const c in held) hold(c, false); if (stk) { stk.className = ''; stk.style.cssText = ''; stk.lastChild.style.transform = ''; } }
+  function lepas() { arah = null; if (clearT) clearT(); for (const c in held) hold(c, false); if (stk) { stk.className = ''; stk.style.cssText = ''; stk.lastChild.style.transform = ''; } document.querySelectorAll('#tc button.tk').forEach(b => b.classList.remove('tk')); }
   function tampil(v) { if (v === main) return; main = v; akar.classList.toggle('main', v); if (!v) lepas(); }
   function touch() {
     if (document.querySelector('#tc')) return; const css = document.createElement('style');
     css.textContent = `#tc{position:fixed;inset:0;display:none;z-index:5;touch-action:none}.sentuh.main #tc{display:block}
 #tc *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:#0000}
 #tt2{position:absolute;pointer-events:none;top:env(safe-area-inset-top,0px);right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px);left:env(safe-area-inset-left,0px)}
-#tc button{position:absolute;width:66px;height:66px;margin:0;padding:0;border:1px solid #fff6;border-radius:50%;background:#0008;color:#fffd;font:14px/1 sans-serif;text-align:center;pointer-events:auto;touch-action:none}#tc button.kc{width:auto;min-width:50px;height:44px;padding:0 12px;border-radius:22px}#tc button.tk{background:#fff5}
+#tc button{position:absolute;width:66px;height:66px;margin:0;padding:0;border:1px solid #fff6;border-radius:50%;background:#0008;color:#fffd;font:14px/1 sans-serif;text-align:center;pointer-events:auto;touch-action:none;transition:border-color .15s,background .15s,opacity .15s}#tc button.kc{width:auto;min-width:50px;height:44px;padding:0 12px;border-radius:22px}#tc button.tk{background:#fff5}
 #tc button[data-k=KeyE]{opacity:.55}.ada #tc button[data-k=KeyE]{opacity:1;border:3px solid #fff}
+.kamera #tc button[data-k=KeyQ]{background:#efe8d238;border:2px solid #efe8d2}
+.mengisi #tc button[data-k=Space]{opacity:.45}
+.maut #tc button[data-k=Space]{background:#b82214cc;border:3px solid #ffe4d4;opacity:1}
 #stk{position:absolute;left:calc(94px + env(safe-area-inset-left,0px));bottom:calc(30px + env(safe-area-inset-bottom,0px));width:128px;height:128px;margin-left:-64px;border:2px solid #fff5;border-radius:50%;background:#0005;pointer-events:none;color:#fffa;font:15px/20px sans-serif;text-align:center}
 #stk i{position:absolute;width:20px;height:20px;font-style:normal}#stk i:nth-child(1){left:52px;top:5px}#stk i:nth-child(2){left:52px;bottom:5px}#stk i:nth-child(3){left:5px;top:52px}#stk i:nth-child(4){right:5px;top:52px}#stk b{position:absolute;left:35px;top:35px;width:54px;height:54px;border-radius:50%;background:#fff4;border:1px solid #fff8;font:12px/52px sans-serif}
 #stk.lr{border-color:#fff}#stk.lr b{background:#fff8;color:#000}#stk.lr b:after{content:"lari"}
 .sentuh button{touch-action:manipulation}.sentuh.tanpafs #bFull,.sentuh.tanpafs #bFull2{display:none}
-@media (orientation:portrait){#stk{bottom:calc(196px + env(safe-area-inset-bottom,0px))}}`; document.head.append(css);
-    const box = document.createElement('div'); box.id = 'tc'; box.innerHTML = '<div id="stk" aria-hidden="true"><i>▲</i><i>▼</i><i>◄</i><i>►</i><b></b></div><div id="tt2"></div>'; document.querySelector('#hud').after(box); stk = box.firstChild; const T = {};
+@media (orientation:portrait){#stk{bottom:calc(168px + env(safe-area-inset-bottom,0px))}}`; document.head.append(css);
+    const box = document.createElement('div'); box.id = 'tc'; box.innerHTML = '<div id="stk" aria-hidden="true"><i>▲</i><i>▼</i><i>◄</i><i>►</i><b></b></div><div id="tt2"></div>'; document.querySelector('#hud').after(box); stk = box.firstChild; const T = {}; clearT = () => { for (const k in T) delete T[k]; };
     const geser = (s, t) => { if (main) o.look((t.clientX - s.a) * 2.7, (t.clientY - s.b) * 2.7); s.a = t.clientX; s.b = t.clientY; };
     /* tombol: jari yang menekan juga boleh digeser untuk menoleh */
     o.buttons.forEach(([t, code, pos, keep]) => { const b = document.createElement('button'), S = {}; b.textContent = t; b.type = 'button'; b.tabIndex = -1; b.dataset.k = code; if (/^(KeyJ|Escape)$/.test(code)) b.className = 'kc'; b.style.cssText = pos; b.setAttribute('aria-label', code === 'Escape' ? 'Jeda' : t);
@@ -54,5 +57,5 @@ const Kendali = (() => {
     for (const i in o.pad) { const d = !!(g.buttons[i] && g.buttons[i].pressed); if (d !== !!pad[i]) { pad[i] = d; send(o.pad[i], d); } }
   }
   function full() { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(() => { }); }
-  return { init, poll, full, mau, masuk, tampil, get arah() { return arah; } };
+  return { init, poll, full, mau, masuk, tampil, lepas, get arah() { return arah; } };
 })();

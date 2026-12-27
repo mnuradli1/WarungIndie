@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ExternalLink, Play } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { FEATURED_GAME_ID } from '../data/games';
+import { gameSummary } from '../data/gamesEn';
 import { webpImg } from '../lib/thumb';
 import { GameLink } from './GameLink';
 
@@ -14,7 +15,7 @@ const SPOTLIGHT_IDS = [
 ];
 
 export const HeroSpotlight: React.FC = () => {
-  const { games, launchWebGame, activePlayerGameId, t } = useStore();
+  const { games, launchWebGame, activePlayerGameId, lang, t } = useStore();
   const slides = useMemo(() => {
     const picked = SPOTLIGHT_IDS.map((id) => games.find((g) => g.id === id)).filter(
       (g): g is NonNullable<typeof g> => Boolean(g)
@@ -100,7 +101,7 @@ export const HeroSpotlight: React.FC = () => {
           {game.title}
         </h1>
         <p className="mt-3 line-clamp-3 text-[15px] leading-relaxed text-teks sm:text-[16px]">
-          {game.shortDescription}
+          {gameSummary(game, lang)}
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-2.5">
           {game.playUrl ? (

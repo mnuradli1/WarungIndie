@@ -2,7 +2,7 @@
 /* Rumah dibangun ulang setiap malam dari parameter, sehingga kejanggalan hanya perlu mengubah angka. */
 const World = (() => {
   const T = Art.T, B = Engine.Builder, HT = 2.9;
-  /* id, dikecualikan saat lampu mati, keterangan untuk layar akhir */
+  /* id, keterangan untuk layar akhir, dikecualikan saat lampu mati, halus (Kelam / tanpa akhir) */
   const ANOM = [
     ['sandal', 'Sepasang sandal basah bertambah di dekat pintu'], ['tatap', 'Semua foto menatapmu'], ['jam', 'Jam dinding berputar mundur'],
     ['pintu', 'Ada satu pintu yang seharusnya tidak ada'], ['kafan', 'Kain kafan terlipat di kursi tamu'], ['kalender', 'Kalender menunjuk malam ke-40'],
@@ -39,9 +39,14 @@ const World = (() => {
     const RY = [0, -Math.PI / 2, Math.PI, Math.PI / 2];
     const pic = (x, y, z, dir, w, h, tex, o = {}) => { b.at(x, y, z, RY[dir]); const e = o.off || .03, f = o.flip; b.quad([-w / 2, -h / 2, e], [w / 2, -h / 2, e], [w / 2, h / 2, e], [-w / 2, h / 2, e], tex, f ? { v0: 1, v1: 0, u0: 1, u1: 0 } : o); if (!o.thin) { b.box(0, -h / 2 - .02, .005, w + .04, h + .04, .04, T.dark); } b.at(0, 0, 0); };
     const solid = (x, z, w, d) => S.solids.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2]);
+    /* kusen tipis di pintu untuk tangkapan bayangan senter & kedalaman arsitektur */
+    const trim = (x, z, dir) => { b.at(x, 0, z, RY[dir]); b.box(-.52, 0, .02, .07, 2.16, .06, T.dark); b.box(.52, 0, .02, .07, 2.16, .06, T.dark); b.box(0, 2.09, .02, 1.12, .08, .06, T.dark); b.at(0, 0, 0); };
 
     // ruang tamu
     F(-2, -4.5, 2, 0); W(2, 0, .5, 0); W(-.5, 0, -2, 0); W(.5, 0, -.5, 0, 2.1); W(-2, 0, -2, -4.5); W(-2, -4.5, -1, -4.5); W(1, -4.5, 2, -4.5); W(2, -4.5, 2, 0); S.walls.push([.5, 0, -.5, 0]);
+    trim(0, -.01, 2);
+    /* ambalan kayu kecil di sebelah pintu depan: kosong malam 1-6, ditempati buku tamu pada malam ke-7 */
+    b.box(-1.15, .94, -.16, .5, .04, .32, T.wood); b.box(-1.33, .82, -.06, .04, .12, .12, T.dark); b.box(-.97, .82, -.06, .04, .12, .12, T.dark);
     pic(-1.5, 1.55, -4.5, 0, .5, .62, T.paper, { thin: 1 }); pic(1.5, 1.6, -4.5, 0, .84, .46, an === 'lukisan' ? T.paintN : T.paint);
     pic(2, 1.6, -2.6, 1, .5, .55, an === 'kalender' ? T.cal40 : T.cal[Math.min(6, night - 1)], { thin: 1 });
     const chair = (x, z, a, y = 0) => { b.at(x, y, z, a); b.box(0, .4, 0, .52, .08, .5, T.red); b.box(0, .48, -.22, .52, .5, .07, T.wood); for (const [i, k] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.box(i * .22, 0, k * .2, .05, .42, .05, T.dark); b.at(0, 0, 0); };
@@ -57,11 +62,12 @@ const World = (() => {
     // lorong 1
     F(-1, -9, 1, -4.5); F(-1, -13, 1, -9);
     W(-1, -4.5, -1, -8.5); W(-1, -8.5, -1, -9.5, 2.1); W(-1, -9.5, -1, -11.2); W(-1, -11.2, -1, -12.2, 2.1); W(-1, -12.2, -1, -13); if (!buka) S.walls.push([-1, -11.2, -1, -12.2]); W(1, -13, 1, -4.5);
+    trim(-1, -9, 3); trim(-1, -11.7, 3);
     for (let i = 0; i < 5; i++) if (an !== 'fotohilang' || i !== 3) pic(1, 1.55 + (i % 2) * .08, -5.7 - i * 1.15, 1, .46, .46, an === 'tatap' ? T.photoS[i] : T.photo[i]);
     pic(1, 1.55, -12.2, 1, .8, .95, an === 'jendela' ? T.winF : T.win, { em: 0 });
     pic(-1, 1.85, -6.5, 3, .44, .44, T.clock, { thin: 1, off: .05 });
     if (an === 'jejak') for (let i = 0; i < 4; i++) { const z = -6 - i * 1.6; b.quad([-.4, HT - .015, z - .9], [.4, HT - .015, z - .9], [.4, HT - .015, z], [-.4, HT - .015, z], T.feet); }
-    if (an === 'rambut') { b.at(-.35, 0, -10.8, .5); for (let i = 0; i < 4; i++) { b.at(-.35, 0, -10.8, i * .8); b.quad([-.3, 1.35, 0], [.3, 1.35, 0], [.3, HT, 0], [-.3, HT, 0], T.hair, { ds: true }); } b.at(0, 0, 0); }
+    if (an === 'rambut') { for (let i = 0; i < 4; i++) { b.at(-.35, 0, -10.8, i * .8); b.quad([-.3, 1.35, 0], [.3, 1.35, 0], [.3, HT, 0], [-.3, HT, 0], T.hair, { ds: true }); } b.at(0, 0, 0); }
     for (let i = 0; i < Math.min(4, mistakes); i++) pic(-1, 1.2, [-5.4, -7.3, -10.5, -12.6][i], 3, .7, .8, T.handp, { thin: 1, off: .012 });
     cut();
     // kamar Nenek
@@ -72,8 +78,12 @@ const World = (() => {
     wardrobe(-2.4, -10.68, 0, false); pic(-5, 1.7, -10, 3, .5, .5, T.photoE); cut();
     // sudut + lorong 2
     F(-1, -15, 1, -13); F(1, -15, XE, -13); W(-1, -13, -1, -15); W(-1, -15, XE, -15); W(XE, -13, 1, -13); W(XE, -15, XE, -14.5); W(XE, -13.5, XE, -13); W(XE, -14.5, XE, -13.5, 2.1); S.walls.push([XE, -14.5, XE, -13.5]);
-    b.box(2.7, 0, -14.79, .9, .78, .38, T.wood); solid(2.7, -14.79, .95, .42); pic(2.7, 1.5, -15, 0, .5, .56, T.nenek, { flip: an === 'terbalik' });
-    b.lathe(2.7, -14.78, [[.001, .78], [.06, .78], [.09, .86], [.07, .98], [.045, 1.03], [.055, 1.05]], 8, T.vase, { ds: true });
+    trim(XE - .01, -14, 1);
+    /* meja foto Nenek + taplak batik & cawan kuningan bunga melati */
+    b.box(2.7, 0, -14.79, .9, .78, .38, T.wood); b.box(2.7, .78, -14.79, .62, .012, .28, T.batik);
+    b.lathe(2.96, -14.76, [[.001, .792], [.055, .792], [.072, .815], [.05, .825], [.001, .81]], 8, T.brass, { ds: true });
+    solid(2.7, -14.79, .95, .42); pic(2.7, 1.5, -15, 0, .5, .56, T.nenek, { flip: an === 'terbalik' });
+    b.lathe(2.7, -14.78, [[.001, .792], [.06, .792], [.09, .86], [.07, .98], [.045, 1.03], [.055, 1.05]], 8, T.vase, { ds: true });
     for (let i = 0; i < 6; i++) { const a = i * 1.05, r = .11, x = 2.7 + Math.sin(a) * r, z = -14.78 + Math.cos(a) * r * .6, y = 1.2 + (i % 3) * .05 - (an === 'bunga' ? .12 : 0); b.limb(2.7, 1.03, -14.78, x, y, z, .008, .006, 3, T.leaf); b.ball(x, y, z, .045, .04, .045, 5, 4, an === 'bunga' ? T.wilt : T.flower); }
     pic(6.1, 1.5, -15, 0, .7, 1, T.mirror); wardrobe(4.6, -13.32, 2, an === 'lemari');
     if (an === 'pintu') { b.at(8.2, 0, -14.985, 0); b.box(0, 0, 0, 1.08, 2.16, .06, T.dark); b.quad([-.48, 0, .035], [.48, 0, .035], [.48, 2.08, .035], [-.48, 2.08, .035], T.doorX); b.at(0, 0, 0); }
@@ -83,12 +93,14 @@ const World = (() => {
       F(-5, -14.9, -1.15, -11.1); W(-1.15, -14.9, -1.15, -12.2); W(-1.15, -12.2, -1.15, -11.2, 2.1); W(-1.15, -11.2, -1.15, -11.1); W(-1.15, -11.1, -5, -11.1); W(-5, -11.1, -5, -14.9); W(-5, -14.9, -1.15, -14.9); W(-1, -11.2, -1.15, -11.2); W(-1.15, -12.2, -1, -12.2);
       b.quad([-1.15, 0, -11.2], [-1, 0, -11.2], [-1, 0, -12.2], [-1.15, 0, -12.2], T.dark); b.quad([-1.15, 2.1, -12.2], [-1, 2.1, -12.2], [-1, 2.1, -11.2], [-1.15, 2.1, -11.2], T.dark);
       b.box(-3.7, .52, -13.1, .92, .07, 2.15, T.wood); for (const i of [-1, 1]) for (const k of [-1, 1]) b.box(-3.7 + i * .38, 0, -13.1 + k * .95, .07, .52, .07, T.dark); solid(-3.7, -13.1, .95, 2.2);
-      b.lathe(-4.6, -14.4, [[.16, 0], [.2, .3], [.17, .34]], 9, T.vase, { ds: true }); b.box(-2.1, 0, -14.6, .36, .5, .36, T.dark); b.lathe(-2.1, -14.6, [[.03, .5], [.028, .64], [.001, .65]], 6, T.sheet); solid(-2.1, -14.6, .4, .4); pic(-5, 1.6, -13.1, 3, .84, .46, T.photoE); cut();
+      b.lathe(-4.6, -14.4, [[.16, 0], [.2, .3], [.17, .34]], 9, T.vase, { ds: true }); b.box(-2.1, 0, -14.6, .36, .5, .36, T.dark);
+      b.lathe(-2.1, -14.6, [[.001, .5], [.08, .5], [.09, .515], [.032, .515]], 7, T.brass);
+      b.lathe(-2.1, -14.6, [[.03, .515], [.028, .65], [.001, .66]], 6, T.sheet); solid(-2.1, -14.6, .4, .4); pic(-5, 1.6, -13.1, 3, .84, .46, T.photoE); cut();
     }
 
     function wardrobe(x, z, dir, peek) {
       b.at(x, 0, z, RY[dir]); b.box(0, 0, 0, 1.15, 2.05, .58, T.wood); const g = peek ? .1 : .008;
-      for (const k of [-1, 1]) b.box(k * (.27 + g / 2), .1, .3, .53 - g / 2, 1.85, .03, T.dark); b.box(-.06 - g / 2, 1, .32, .025, .12, .03, T.lamp); b.box(.06 + g / 2, 1, .32, .025, .12, .03, T.lamp);
+      for (const k of [-1, 1]) b.box(k * (.27 + g / 2), .1, .3, .53 - g / 2, 1.85, .03, T.dark); b.box(-.06 - g / 2, 1, .32, .025, .12, .03, T.brass); b.box(.06 + g / 2, 1, .32, .025, .12, .03, T.brass);
       if (peek) b.quad([-.2, 1.2, .294], [.2, 1.2, .294], [.2, 1.7, .294], [-.2, 1.7, .294], T.eyes, { em: 26 }); b.at(0, 0, 0); solid(x, z, 1.2, .62);
     }
     S.hides = [{ x: -2.4, z: -10.68, ry: 0, out: [-2.4, -9.9], yaw: Math.PI }, { x: 4.6, z: -13.32, ry: Math.PI, out: [4.6, -14.05], yaw: 0 }];
@@ -109,7 +121,7 @@ const World = (() => {
     D.bulbO = mk(q => { q.box(0, -.02, 0, .012, .5, .012, T.black); q.lathe(0, 0, [[.17, -.09], [.13, -.03], [.03, .03]], 8, T.dark, { ds: true }); q.ball(0, -.1, 0, .055, .07, .055, 7, 5, T.lampOff); });
     D.rock = mk(q => { q.box(0, .42, 0, .5, .05, .48, T.wood); q.box(0, .47, -.24, .5, .72, .04, T.wood); for (const k of [-1, 1]) { q.box(k * .25, .47, 0, .05, .26, .42, T.dark); q.box(k * .24, .06, -.18, .04, .4, .04, T.dark); q.box(k * .24, .06, .18, .04, .4, .04, T.dark); q.box(k * .24, .015, 0, .04, .05, .85, T.dark); } q.box(0, .47, .02, .42, .03, .36, T.batik); });
     D.kunci = dr(T.doorF); D.surat = mk(q => q.quad([-.13, 0, .1], [.13, 0, .1], [.13, 0, -.1], [-.13, 0, -.1], T.paper, { em: 150, ds: true }));
-    if (night === 7) D.buku = mk(q => { q.box(0, -.04, 0, .46, .04, .3, T.wood); q.box(0, 0, 0, .36, .05, .24, T.red); q.quad([-.16, .055, .1], [.16, .055, .1], [.16, .055, -.1], [-.16, .055, -.1], T.paper, { em: 90 }); });
+    if (night === 7) D.buku = mk(q => { q.box(0, -.02, 0, .36, .05, .24, T.red); q.quad([-.16, .036, .1], [.16, .036, .1], [.16, .036, -.1], [-.16, .036, -.1], T.paper, { em: 90 }); });
     if (buka) {
       D.api = mk(q => q.ball(0, 0, 0, .018, .05, .018, 5, 4, T.lamp, { em: 250 }));
       D.mayat = mk(q => { q.ball(0, .13, .1, .25, .14, .62, 10, 7, T.shroud); q.ball(0, .11, .62, .17, .1, .32, 8, 5, T.shroud); for (const k of [-1, 1]) { q.limb(k * .07, .1, .7, k * .08, .1, .98, .045, .035, 6, T.tSkin); q.ball(k * .085, .16, 1, .04, .09, .035, 6, 5, T.tSkin); } q.box(0, .02, -.8, .3, .06, .26, T.sheet); });

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ExternalLink, Play } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { NEWEST_GAME_ORDER } from '../data/games';
+import { gameSummary } from '../data/gamesEn';
 import { maxMinutes, suitsDevice, type Game } from '../types/game';
 import { thumb, webpImg } from '../lib/thumb';
 import { GameLink } from './GameLink';
@@ -9,7 +10,7 @@ import { GameLink } from './GameLink';
 const NEW_BADGE_IDS = new Set(NEWEST_GAME_ORDER.slice(0, 4));
 
 export const GameCard: React.FC<{ game: Game }> = ({ game }) => {
-  const { launchWebGame, liveGameStats, t } = useStore();
+  const { launchWebGame, liveGameStats, lang, t } = useStore();
   const [peek, setPeek] = useState(false);
   const mobile = suitsDevice(game, 'mobile');
   const desktop = suitsDevice(game, 'desktop');
@@ -61,7 +62,7 @@ export const GameCard: React.FC<{ game: Game }> = ({ game }) => {
           </span>
         </span>
         <span className="mt-1.5 hidden text-[14px] leading-snug text-teks sm:line-clamp-2">
-          {game.shortDescription}
+          {gameSummary(game, lang)}
         </span>
       </GameLink>
       {/* Tombol menempel di sudut kanan bawah gambar */}

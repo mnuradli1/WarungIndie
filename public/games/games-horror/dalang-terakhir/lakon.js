@@ -121,6 +121,16 @@ const AKHIR = {
   digerakkan: ['Digerakkan', 'Ada gapit di punggungmu. Ada tuding di kedua pergelangan tanganmu.\n\nDi sisi lain kelir, kerumunan itu mendesah kagum. Belum pernah mereka melihat wayang yang begini hidup.'],
   senyap: ['Senyap', 'Kamu berhenti.\n\nGong terakhir habis gemanya. Di balik kelir terdengar ratusan orang berdiri bersamaan.\n\nEmpat puluh tahun lalu mereka ditinggal di tengah lakon. Kali ini mereka tidak menunggu.']
 };
+const AKHIR_URUT = ['pulang', 'tancep', 'pengganti', 'robek', 'padam', 'digerakkan', 'senyap'];
+const AKHIR_ISYARAT = {
+  pulang: 'Kumpulkan sobekan catatan gurumu dari adegan yang bersih, lalu tolak halaman terakhir.',
+  tancep: 'Tamatkan lakon mengikuti halaman terakhir dengan tangan tetap bersih.',
+  pengganti: 'Selesaikan lakon saat genggaman mereka sudah terlalu banyak di tanganmu.',
+  robek: 'Biarkan penonton di balik kelir terlalu gelisah hingga kain tidak kuat lagi.',
+  padam: 'Biarkan minyak blencong habis di tengah malam.',
+  digerakkan: 'Biarkan bayangan liar dan kata mereka merebut seluruh tanganmu.',
+  senyap: 'Berhenti menabuh di tengah lakon, atau turuti bisikan gurumu dari tikar.'
+};
 const urai = s => { const ev = [], pot = []; let k = 0; s.replace(/\{(\d)(!?)([<>^v*])([^}]*)\}/g, (m, b, f, d, w, i) => { if (i > k) pot.push(s.slice(k, i)); const e = { b: +b, d, w, f: !!f, st: 0 }; ev.push(e); pot.push(e); k = i + m.length; }); if (k < s.length) pot.push(s.slice(k)); return { ev, pot }; };
 /* pemeriksa naskah untuk pengujian: perintah asli tidak boleh melanggar pantangan tokohnya */
 const periksa = () => LAKON.flatMap((a, i) => a.l.flatMap((s0, j) => [[s0, 0], ...(LAIN[i + ':' + j] || [])].flatMap(([s, x]) => { const t = TOKOH[a.main].tabu, m = TAMBAH[i], ev = urai(s).ev, kena = e => m && e.d === m[0] && e.b % 2 === m[1]; return ev.filter((e, k) => !e.f && (e.d === t || kena(e)) || e.f && a.b === 2 && !(x ? kena(e) : e.d === t) || k && ev[k - 1].b >= e.b).map(e => `${i}:${j} ${e.w}`); })));

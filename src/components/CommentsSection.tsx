@@ -35,8 +35,8 @@ export const CommentsSection: React.FC<Props> = ({
   playtimeMinutes,
   onPosted,
 }) => {
-  const { t } = useStore();
-  const [author, setAuthor] = useState(readName);
+  const { user, t } = useStore();
+  const [author, setAuthor] = useState(() => user?.displayName || readName());
   const [content, setContent] = useState('');
   const [recommended, setRecommended] = useState<boolean | null>(null);
   const [website, setWebsite] = useState('');
@@ -44,6 +44,10 @@ export const CommentsSection: React.FC<Props> = ({
   const [error, setError] = useState('');
   const [voted, setVoted] = useState<Record<string, boolean>>({});
   const contentRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (user?.displayName && !author) setAuthor(user.displayName);
+  }, [user?.displayName, author]);
 
   useEffect(() => {
     setContent('');

@@ -1,0 +1,27 @@
+{
+  "name": "Arsip Empat Belas Malam — WarungIndie",
+  "short_name": "Arsip Horor",
+  "description": "Kumpulan 14 gim horor psikologis dan cerita rakyat Indonesia yang bisa dimainkan langsung di peramban desktop dan HP. Audio 3D, WebGL2, dan Three.js — gratis di WarungIndie.",
+  "lang": "id",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#090807",
+  "theme_color": "#090807",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "./og/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

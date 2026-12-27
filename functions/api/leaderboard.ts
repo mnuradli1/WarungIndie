@@ -36,6 +36,27 @@ export async function onRequestGet(context: EventContext) {
     const db = context.env.ANALYTICS_DB;
     await ensureScores(db);
     const url = new URL(context.request.url);
+    if (url.searchParams.get('global') === '1') {
+      const res = await db
+        .prepare(
+          `SELECT MAX(player_name) AS playerName,
+                  COUNT(DISTINCT game_id) AS gamesCount,
+                  SUM(achievements_count) AS totalAchievements,
+                  SUM(playtime_seconds) AS totalPlaytimeSeconds
+           FROM game_scores
+           GROUP BY LOWER(player_name)
+           ORDER BY totalAchievements DESC, totalPlaytimeSeconds DESC, gamesCount DESC
+           LIMIT 10`
+        )
+        .all<Record<string, unknown>>();
+      const leaders = (res.results || []).map((r) => ({
+        playerName: String(r.playerName),
+        gamesCount: Number(r.gamesCount || 0),
+        totalAchievements: Number(r.totalAchievements || 0),
+        totalPlaytimeSeconds: Number(r.totalPlaytimeSeconds || 0),
+      }));
+      return json({ ok: true, leaders });
+    }
     const gameId = cleanStr(url.searchParams.get('gameId'), 80);
     if (!gameId) {
       return json({ ok: false, error: 'gameId wajib diisi' }, 400);
