@@ -45,6 +45,8 @@ export const GAME_DESCRIPTIONS_EN: Record<string, string> = {
     '5-night 3D psychological horror about your own sleepwalking body that knows everything you saw. Scramble items blindfolded by dusk and deduce the clues at dawn.',
   sketsa:
     'Draw a suspect’s facial composite from witness clues by day—at night, the face comes alive with only the eyes, ears, nose, or mouth you drew accurately!',
+  'sketsa-versi-1':
+    'Classic pure-Canvas2D lightweight edition of Sketsa without WebGL for older phones—still featuring full voice acting, 6 endings, touch & gamepad controls, and a separate save slot.',
   'kamar-07-ketindihan':
     'Found-phone OS horror (boarding-house chats, landlady DMs, fake calls) blended with sleep paralysis terror, flash-camera defense, and closing your eyes.',
   'kosan-meteran-mati':

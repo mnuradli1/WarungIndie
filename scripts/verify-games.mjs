@@ -99,4 +99,4 @@ if (errors.length > 0) {
   for (const e of errors) console.error(`  - ${e}`);
   process.exit(1);
 }
-console.log('Semua 39 game, aset, terjemahan EN, bridge, dan output build valid!');
+console.log(`Semua ${PLAYABLE_GAMES.length} game, aset, terjemahan EN, bridge, dan output build valid!`);

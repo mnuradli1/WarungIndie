@@ -24,6 +24,7 @@ export const HIDDEN_GAME_IDS: string[] = [];
 
 /** Urutan rilis dari yang paling baru ke paling lama (untuk default sort "Terbaru"). */
 export const NEWEST_GAME_ORDER: string[] = [
+  'sketsa-versi-1',
   'jakarta-berdarah',
   'taman-satwa-kalang',
   '8-detik',
@@ -1124,6 +1125,13 @@ export const GAMES: Game[] = [
     ],
     changelog: [
       {
+        version: 'v2.0 (WebGL2 + Pelita & Kontrol HP)',
+        date: '27 Des 2026',
+        highlights: [
+          'Upgrade grafis WebGL2 + pelita (sinar.js) dengan peningkatan kontrol sentuh HP.',
+        ],
+      },
+      {
         version: 'v1.0 (Games Horror 3D + WarungIndie Bridge)',
         date: '23 Des 2026',
         highlights: [
@@ -1265,6 +1273,13 @@ export const GAMES: Game[] = [
     ],
     changelog: [
       {
+        version: 'v2.0 (WebGL2 Lampu Ayun & Kontrol HP)',
+        date: '27 Des 2026',
+        highlights: [
+          'Upgrade grafis WebGL2 dengan efek lampu ayun kabin (sinar.js) dan perbaikan kontrol sentuh HP.',
+        ],
+      },
+      {
         version: 'v1.0 (WarungIndie Playable Edition)',
         date: '23 Des 2026',
         highlights: [
@@ -1293,7 +1308,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/games-horror/malam-ketujuh/index.html',
     preferredViewport: 'desktop',
     deviceOptimization: 'desktop',
-    deviceNote: 'Optimal di Desktop PC (WASD + Mouse + E/F/Spasi)',
+    bothDevices: true,
+    deviceNote: 'PC: WASD + Mouse. HP: tombol sentuh (WebGL2 + Bayangan)',
     coverImage: '/art/malam-ketujuh.jpg',
     screenshots: [
       {
@@ -1358,13 +1374,13 @@ export const GAMES: Game[] = [
     difficultyLabel: 'Sedang',
     endingsLabel: '7 Malam + Codex',
     specs: {
-      engine: 'Custom 3D Ray/Polygon Engine + Procedural Horror Director',
-      size: '< 135 KB (Instan di Browser)',
-      controls: 'WASD + Mouse/Panah + Shift (Lari) + F (Senter) + E (Interaksi/Sembunyi) + Spasi (Napas)',
-      audio: 'Wajib Headphone (Suara Lantai Kayu, Bisikan & Langkah)',
-      platforms: ['Web Browser (Desktop Direkomendasikan)', 'Windows/Mac/Linux Web'],
-      minSystem: 'Browser modern + Keyboard & Mouse, RAM 2 GB',
-      recSystem: 'Headphone Stereo + Mode Kesulitan "Kelam" untuk pengalaman maksimal',
+      engine: 'WebGL2 + Bayangan Dinamis (sinar.js) + Procedural Horror Director',
+      size: '< 175 KB (Instan di Browser)',
+      controls: 'PC: WASD + Mouse + Shift + F/E/Spasi · HP: Kontrol Sentuh Penuh',
+      audio: 'Wajib Headphone (Suara Lantai Kayu, Bisikan, & Tempel Suara)',
+      platforms: ['Web Browser (PC & HP)', 'Touch Ready'],
+      minSystem: 'Browser modern (HP atau PC), RAM 2 GB',
+      recSystem: 'Headphone Stereo + Mode Harian & Tanpa Akhir',
     },
     keymaps: [
       { key: 'W A S D + Mouse', action: 'Menjelajahi ruangan rumah Nenek (Shift untuk lari berisik)' },
@@ -1404,6 +1420,14 @@ export const GAMES: Game[] = [
     ],
     changelog: [
       {
+        version: 'v2.0 (WebGL2 + Bayangan & Kontrol HP)',
+        date: '27 Des 2026',
+        highlights: [
+          'Upgrade mesin grafis ke WebGL2 + bayangan dinamis (sinar.js) dan dukungan kontrol sentuh penuh di HP.',
+          'Tambahan Mode Harian & Tanpa Akhir serta dukungan Tempel Suara.',
+        ],
+      },
+      {
         version: 'v1.0 (Games Horror 3D + WarungIndie Bridge)',
         date: '23 Des 2026',
         highlights: [
@@ -1432,7 +1456,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/games-horror/pos-ronda/index.html',
     preferredViewport: 'desktop',
     deviceOptimization: 'desktop',
-    deviceNote: 'Optimal di Desktop PC (Mouse + Tombol 1–5, B, E, F)',
+    bothDevices: true,
+    deviceNote: 'PC: Mouse + 1–5, B, E, F. HP: tombol sentuh (WebGL2 Hujan & Langit)',
     coverImage: '/art/pos-ronda.jpg',
     screenshots: [
       {
@@ -1498,13 +1523,13 @@ export const GAMES: Game[] = [
     difficultyLabel: 'Tinggi',
     endingsLabel: 'Jaga Sampai Pagi',
     specs: {
-      engine: 'Custom 3D Engine + Procedural Resident Portraits + Spatial Audio',
-      size: '< 140 KB (Instan di Browser)',
-      controls: 'Mouse/Panah + F (Senter) + Spasi/Klik Kanan (Zoom) + B (Buku Warga) + E (Petromaks/Kentongan) + 1–5',
-      audio: 'Wajib Headphone (Suara Kebun Bambu, Kuburan Belakang & Kentongan)',
-      platforms: ['Web Browser (Desktop Direkomendasikan)', 'Windows/Mac/Linux Web'],
-      minSystem: 'Browser modern + Keyboard & Mouse, RAM 2 GB',
-      recSystem: 'Headphone Stereo + Layar 16:9 agar Buku Warga terbaca lega',
+      engine: 'WebGL2 Hujan & Langit (sinar.js) + Procedural Resident Portraits + Spatial Audio',
+      size: '< 170 KB (Instan di Browser)',
+      controls: 'PC: Mouse + F/Spasi/B/E/1–5 · HP: Kontrol Sentuh Penuh',
+      audio: 'Wajib Headphone (Suara Kebun Bambu, Kuburan Belakang, Kentongan & Tempel Suara)',
+      platforms: ['Web Browser (PC & HP)', 'Touch Ready'],
+      minSystem: 'Browser modern (HP atau PC), RAM 2 GB',
+      recSystem: 'Headphone Stereo + Mode Harian & Tanpa Akhir',
     },
     keymaps: [
       { key: '1 2 3 / 4 5', action: 'Interogasi pengunjung (1–3) → Buka portal (4) / Suruh pergi (5)' },
@@ -1543,6 +1568,14 @@ export const GAMES: Game[] = [
       },
     ],
     changelog: [
+      {
+        version: 'v2.0 (WebGL2 Hujan & Langit, Kontrol HP & Mode Harian)',
+        date: '27 Des 2026',
+        highlights: [
+          'Upgrade grafis WebGL2 hujan & langit malam (sinar.js) dan dukungan kontrol sentuh penuh di HP.',
+          'Dilengkapi Mode Harian & Tanpa Akhir serta Tempel Suara.',
+        ],
+      },
       {
         version: 'v1.0 (Games Horror 3D + WarungIndie Bridge)',
         date: '23 Des 2026',
@@ -1689,7 +1722,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/games-horror/foto-arwah/index.html',
     preferredViewport: 'desktop',
     deviceOptimization: 'desktop',
-    deviceNote: 'Optimal di Desktop PC (WASD + Mouse + Klik Kanan/Q Bidik Kamera + Klik Kiri/Spasi Jepret)',
+    bothDevices: true,
+    deviceNote: 'PC: WASD + Mouse + Q/Klik Kanan. HP: tombol sentuh & Gamepad',
     coverImage: '/art/foto-arwah.jpg',
     screenshots: [
       {
@@ -1755,13 +1789,13 @@ export const GAMES: Game[] = [
     difficultyLabel: 'Tinggi',
     endingsLabel: 'Multi-Ending',
     specs: {
-      engine: 'Custom 3D First-Person Ray/Canvas Engine + Viewfinder Shader + Spatial Audio',
-      size: '< 145 KB (Instan di Browser)',
-      controls: 'WASD + Mouse + Q/Klik Kanan (Bidik) + Spasi/Klik Kiri (Jepret) + F (Film) + E + J',
+      engine: 'WebGL2 + Bekas Kilat (sinar.js) + Viewfinder Shader + Spatial Audio',
+      size: '< 180 KB (Instan di Browser)',
+      controls: 'PC: WASD + Mouse + Q/Spasi/F/E/J · HP: Kontrol Sentuh & Gamepad',
       audio: 'Wajib Headphone (Bisikan Arah Arwah & Bunyi Shutter Mekanis)',
-      platforms: ['Web Browser (Desktop Direkomendasikan)', 'Windows/Mac/Linux Web'],
-      minSystem: 'Browser modern + Mouse & Keyboard, RAM 2 GB',
-      recSystem: 'Headphone Stereo + Layar 16:9 Mode Lebar',
+      platforms: ['Web Browser (PC & HP)', 'Gamepad & Touch Ready'],
+      minSystem: 'Browser modern (HP atau PC), RAM 2 GB',
+      recSystem: 'Headphone Stereo + Layar 16:9',
     },
     keymaps: [
       { key: 'W A S D + Mouse', action: 'Menjelajah koridor studio & menoleh bebas 3D' },
@@ -1776,6 +1810,14 @@ export const GAMES: Game[] = [
       { id: 'fa-ending', title: 'Lima Klise Terungkap', description: 'Tuntaskan misteri studio dan buka akhir cerita Foto Arwah.', rarity: 'Legendaris', icon: '✨' },
     ],
     changelog: [
+      {
+        version: 'v2.0 (WebGL2 + Bekas Kilat, Album Polaroid & HP)',
+        date: '27 Des 2026',
+        highlights: [
+          'Upgrade grafis WebGL2 dengan efek bekas kilat kamera (sinar.js) dan Album Polaroid.',
+          'Kini mendukung kontrol sentuh penuh di HP dan Gamepad.',
+        ],
+      },
       {
         version: 'v1.0 (Rilis Perdana Games Horror 3D)',
         date: '23 Des 2026',
@@ -1921,7 +1963,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/games-horror/pabrik-gula/index.html',
     preferredViewport: 'desktop',
     deviceOptimization: 'desktop',
-    deviceNote: 'Optimal di Desktop PC (WASD + C Jongkok + E Sembunyi + F Senter + G Lempar Baut + Spasi Tahan Napas)',
+    bothDevices: true,
+    deviceNote: 'PC: WASD + C/E/F/G/Spasi. HP: tombol sentuh & Gamepad (WebGL2 + Uap)',
     coverImage: '/art/musim-giling.jpg',
     screenshots: [
       {
@@ -1987,13 +2030,13 @@ export const GAMES: Game[] = [
     difficultyLabel: 'Ekstrem',
     endingsLabel: 'Lolos dari Pabrik',
     specs: {
-      engine: 'Custom 3D Stealth Engine + Adaptive Hunter AI + Spatial Audio',
-      size: '< 150 KB (Instan di Browser)',
-      controls: 'WASD + Mouse + C (Jongkok) + E (Sembunyi/Pakai) + F (Senter) + G (Lempar Baut) + Spasi (Tahan Napas) + J (Peta)',
+      engine: 'WebGL2 + Efek Uap (sinar.js) + Adaptive Hunter AI + Spatial Audio',
+      size: '< 190 KB (Instan di Browser)',
+      controls: 'PC: WASD + C/E/F/G/Spasi/J · HP: Kontrol Sentuh & Gamepad',
       audio: 'Wajib Headphone (Langkah Sepatu Bot Mandor & Desis Pipa Uap)',
-      platforms: ['Web Browser (Desktop Direkomendasikan)', 'Windows/Mac/Linux Web'],
-      minSystem: 'Browser modern + Mouse & Keyboard, RAM 2 GB',
-      recSystem: 'Headphone Stereo + Layar 16:9 Mode Lebar',
+      platforms: ['Web Browser (PC & HP)', 'Gamepad & Touch Ready'],
+      minSystem: 'Browser modern (HP atau PC), RAM 2 GB',
+      recSystem: 'Headphone Stereo + Layar 16:9',
     },
     keymaps: [
       { key: 'W A S D + C', action: 'Bergerak / berjongkok senyap agar tidak terdengar' },
@@ -2008,6 +2051,14 @@ export const GAMES: Game[] = [
       { id: 'mg-ending', title: 'Akhir Musim Giling', description: 'Berhasil selamat dan mengungkap akhir cerita Musim Giling.', rarity: 'Legendaris', icon: '⚙️' },
     ],
     changelog: [
+      {
+        version: 'v2.0 (WebGL2 + Uap, Kontrol HP & Gamepad)',
+        date: '27 Des 2026',
+        highlights: [
+          'Upgrade mesin grafis ke WebGL2 dengan efek uap pabrik (sinar.js).',
+          'Kini dapat dimainkan penuh di HP dengan kontrol sentuh dan Gamepad.',
+        ],
+      },
       {
         version: 'v1.0 (Rilis Perdana Games Horror 3D)',
         date: '23 Des 2026',
@@ -2037,7 +2088,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/games-horror/ruang-pantau/index.html',
     preferredViewport: 'desktop',
     deviceOptimization: 'desktop',
-    deviceNote: 'Optimal di Desktop PC (A/D Toleh Ruangan + Spasi/S Monitor + 1–9 Kamera/Sekring + L/R/T/B)',
+    bothDevices: true,
+    deviceNote: 'PC: A/D + Spasi + 1–9 + L/R/T/B. HP: tombol sentuh & Gamepad (WebGL2 CRT + IR)',
     coverImage: '/art/ruang-pantau.jpg',
     screenshots: [
       {
@@ -2103,13 +2155,13 @@ export const GAMES: Game[] = [
     difficultyLabel: 'Tinggi',
     endingsLabel: '4 Malam + Ending',
     specs: {
-      engine: 'Custom Multi-Camera CRT Renderer + Circuit Power Sim + Spatial Audio',
-      size: '< 130 KB (Instan di Browser)',
-      controls: 'A/D (Toleh) + Spasi/S (Monitor) + 1–9 (Kamera/Sekring) + L (Lapor) + R (Arsip) + T (Telepon) + B (Buku)',
+      engine: 'WebGL2 CRT + Infra-Merah (sinar.js) + Circuit Power Sim + Spatial Audio',
+      size: '< 195 KB (Instan di Browser)',
+      controls: 'PC: A/D + Spasi + 1–9 + L/R/T/B · HP: Kontrol Sentuh & Gamepad',
       audio: 'Wajib Headphone (Dengung CRT, Statis Kamera & Langkah di Luar Pintu)',
-      platforms: ['Web Browser (Desktop Direkomendasikan)', 'Windows/Mac/Linux Web'],
-      minSystem: 'Browser modern + Keyboard & Mouse, RAM 2 GB',
-      recSystem: 'Headphone Stereo + Layar 16:9 agar 8-Cam HUD jelas',
+      platforms: ['Web Browser (PC & HP)', 'Gamepad & Touch Ready'],
+      minSystem: 'Browser modern (HP atau PC), RAM 2 GB',
+      recSystem: 'Headphone Stereo + Layar 16:9',
     },
     keymaps: [
       { key: 'Spasi / S & 1–8', action: 'Buka/tutup layar monitor & ganti kamera CCTV 1–8' },
@@ -2124,6 +2176,14 @@ export const GAMES: Game[] = [
       { id: 'rp-ending', title: 'Shift 4 Malam Tuntas', description: 'Selesaikan tugas penjagaan dan buka akhir cerita Ruang Pantau.', rarity: 'Legendaris', icon: '⚡' },
     ],
     changelog: [
+      {
+        version: 'v2.0 (WebGL2 CRT + IR, Kontrol HP & Gamepad)',
+        date: '27 Des 2026',
+        highlights: [
+          'Upgrade renderer CRT & inframerah WebGL2 (sinar.js) untuk 8 kamera CCTV.',
+          'Mendukung penuh kontrol sentuh di HP serta Gamepad.',
+        ],
+      },
       {
         version: 'v1.0 (Rilis Perdana Games Horror)',
         date: '23 Des 2026',
@@ -2153,7 +2213,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/games-horror/sumur-tua/index.html',
     preferredViewport: 'desktop',
     deviceOptimization: 'desktop',
-    deviceNote: 'Optimal di Desktop PC (WASD + Mouse + F Lentera + Q Pegang Tali + E Obor + J Buku Bapak)',
+    bothDevices: true,
+    deviceNote: 'PC: WASD + Mouse + F/Q/E/J. HP: tombol sentuh & Gamepad (WebGL2 Bayangan)',
     coverImage: '/art/sumur-tua.jpg',
     screenshots: [
       {
@@ -2219,13 +2280,13 @@ export const GAMES: Game[] = [
     difficultyLabel: 'Tinggi',
     endingsLabel: 'Multi-Ending',
     specs: {
-      engine: 'Custom 3D Subterranean Engine + Sanity Shader + Water Audio Reverb',
-      size: '< 145 KB (Instan di Browser)',
-      controls: 'WASD + Mouse + F (Lentera) + Q (Pegang Tali) + E (Obor/Interaksi) + J (Buku Bapak)',
+      engine: 'WebGL2 Bayangan Diegetik (sinar.js) + Sanity Shader + Water Audio Reverb',
+      size: '< 185 KB (Instan di Browser)',
+      controls: 'PC: WASD + Mouse + F/Q/E/J · HP: Kontrol Sentuh & Gamepad',
       audio: 'Wajib Headphone (Gema Gua Bawah Tanah & Riak Air Spasial)',
-      platforms: ['Web Browser (Desktop Direkomendasikan)', 'Windows/Mac/Linux Web'],
-      minSystem: 'Browser modern + Mouse & Keyboard, RAM 2 GB',
-      recSystem: 'Headphone Stereo + Layar 16:9 Mode Lebar',
+      platforms: ['Web Browser (PC & HP)', 'Gamepad & Touch Ready'],
+      minSystem: 'Browser modern (HP atau PC), RAM 2 GB',
+      recSystem: 'Headphone Stereo + Layar 16:9',
     },
     keymaps: [
       { key: 'W A S D + Mouse', action: 'Menyusuri lorong gua berair & menoleh 3D' },
@@ -2240,6 +2301,14 @@ export const GAMES: Game[] = [
       { id: 'st-ending', title: 'Yang Terkubur di Bawah', description: 'Ungkap kebenaran di dasar gua dan selesaikan Sumur Tua.', rarity: 'Legendaris', icon: '🌊' },
     ],
     changelog: [
+      {
+        version: 'v2.0 (WebGL2 Bayangan Diegetik, Kontrol HP & Gamepad)',
+        date: '27 Des 2026',
+        highlights: [
+          'Upgrade mesin grafis ke WebGL2 dengan bayangan diegetik (sinar.js).',
+          'Kini mendukung kontrol sentuh penuh di HP dan Gamepad.',
+        ],
+      },
       {
         version: 'v1.0 (Rilis Perdana Games Horror 3D)',
         date: '23 Des 2026',
@@ -2351,6 +2420,13 @@ export const GAMES: Game[] = [
       { id: 'jm-ending', title: 'Hidangan Penutup', description: 'Capai salah satu akhir cerita Jamuan.', rarity: 'Legendaris', icon: '🕯️' },
     ],
     changelog: [
+      {
+        version: 'v1.2 (Suara Penuh & 6 Akhir)',
+        date: '27 Des 2026',
+        highlights: [
+          'Pembaruan suara penuh, 6 akhir cerita, serta penyempurnaan Three.js dan layar sentuh.',
+        ],
+      },
       {
         version: 'v1.0 (Rilis Perdana Games Horror 3D)',
         date: '24 Des 2026',
@@ -2467,6 +2543,13 @@ export const GAMES: Game[] = [
       { id: 'rg-ending', title: 'Siapa yang Bangun?', description: 'Selesaikan lima malam dan buka akhir cerita Raga.', rarity: 'Legendaris', icon: '🪞' },
     ],
     changelog: [
+      {
+        version: 'v2.0 (WebGL2 + VHS, Suara Penuh & 6 Akhir)',
+        date: '27 Des 2026',
+        highlights: [
+          'Upgrade grafis WebGL2 + efek VHS (sinar.js), paket suara penuh, dan 6 akhir cerita.',
+        ],
+      },
       {
         version: 'v1.0 (Rilis Perdana Games Horror 3D)',
         date: '24 Des 2026',
@@ -2585,6 +2668,13 @@ export const GAMES: Game[] = [
     ],
     changelog: [
       {
+        version: 'v2.1 (WebGL2 + Bayangan & Suara Penuh)',
+        date: '27 Des 2026',
+        highlights: [
+          'Pembaruan WebGL2 + bayangan (sinar.js), suara penuh, dan optimasi kontrol sentuh & gamepad.',
+        ],
+      },
+      {
         version: 'v2.0 (Build Terbaru Games Horror 3D)',
         date: '24 Des 2026',
         highlights: [
@@ -2595,6 +2685,123 @@ export const GAMES: Game[] = [
     ],
     featured: true,
     badgeText: 'BARU • 3D SKETSA WAJAH',
+    initialReviews: [],
+  },
+  {
+    id: 'sketsa-versi-1',
+    slug: 'sketsa-versi-1',
+    title: 'Sketsa — Edisi Klasik',
+    subtitle: 'Edisi Ringan Canvas2D Tanpa WebGL — Seluruh Paket Suara & Simpanan Terpisah',
+    episodeCode: 'CANVAS 2D • GAMES HORROR',
+    anthology: 'Koleksi Games Horror 3D',
+    sessionSource: 'Games Horror',
+    developer: 'Senju Studio',
+    publisher: 'WarungIndie Originals',
+    releaseDate: 'Des 2026 (Canvas2D Ringan)',
+    status: 'Full Web Release (Games Horror)',
+    playMode: 'web-free',
+    playUrl: '/games/games-horror/sketsa-versi-1/index.html',
+    preferredViewport: 'desktop',
+    deviceOptimization: 'mobile',
+    bothDevices: true,
+    deviceNote: 'Ringan di HP lama & PC (Canvas2D murni tanpa WebGL, tombol sentuh & gamepad)',
+    coverImage: '/art/sketsa-versi-1.jpg',
+    screenshots: [
+      {
+        src: '/art/sketsa-versi-1.jpg',
+        caption: 'Poster Resmi — Sketsa Edisi Klasik berbasis Canvas2D murni untuk perangkat ringan dan ponsel lama.',
+        badge: 'EDISI KLASIK 2D',
+      },
+      {
+        src: '/screenshots/sketsa-versi-1-1.jpg',
+        caption: 'Layar Utama Edisi Klasik — Pilih kesulitan (Santai, Biasa, Kelam) langsung di kantor polisi 1994.',
+        badge: 'MENU 2D LIVE',
+      },
+      {
+        src: '/screenshots/sketsa-versi-1-2.jpg',
+        caption: 'Gameplay Canvas2D — Wawancarai saksi, arsir sketsa wajah di meja, lalu hadapi sosoknya di malam hari.',
+        badge: 'GAMEPLAY LIVE',
+      },
+    ],
+    taglineQuote:
+      '“Siang hari kamu menggambar wajah menurut cerita saksi. Malamnya, wajah itu keluar dari kertas — kini dalam edisi klasik Canvas2D yang ringan di semua HP.”',
+    storySections: [
+      {
+        heading: 'Dibuat Khusus untuk HP Lama & Browser Ringan',
+        body: 'Sketsa — Edisi Klasik menghadirkan seluruh cerita 6 akhir dan paket suara lengkap Sketsa di atas renderer Canvas2D murni tanpa membutuhkan WebGL, dengan slot simpanan terpisah (sk1_) sehingga tidak menimpa progres Sketsa versi WebGL2.',
+      },
+      {
+        heading: 'Siang Menggambar, Malam Bertahan dari Indranya',
+        body: 'Dengarkan keterangan saksi di kantor polisi 1994, pilih bentuk mata, telinga, hidung, dan mulut lalu arsir di atas kertas. Pada malam hari, sosok itu hanya memiliki indra yang berhasil kamu gambar tepat: matikan senter (F) untuk Mata, jongkok (C) untuk Telinga, cuci tangan untuk Hidung, dan diam saat dipanggil Mulut.',
+      },
+      {
+        heading: 'Kontrol Sentuh, Keyboard & Gamepad Lengkap',
+        body: 'Mendukung joystick layar sentuh di HP, mouse & keyboard di PC, serta controller/gamepad — lengkap dengan Arsip & Riwayat, opsi pelembut kejutan, dan ekspor poster hasil sketsa.',
+      },
+    ],
+    contentWarning:
+      'Berisi kejutan mendadak, bunyi keras, kejaran, perubahan wajah, dan tema orang hilang. Kejutan dapat dilembutkan di Pengaturan.',
+    languages: ID_LANG,
+    accentColor: 'amber',
+    shortDescription:
+      'Edisi klasik Sketsa berbasis Canvas2D murni tanpa WebGL untuk HP lama & browser ringan — tetap lengkap dengan paket suara penuh, 6 akhir, kontrol sentuh, dan simpanan terpisah.',
+    fullDescription: [
+      'Sketsa — Edisi Klasik dirancang agar pemain di ponsel lawas atau laptop hemat daya tetap bisa merasakan teror meja sketsa wajah secara mulus tanpa butuh WebGL.',
+      'Dilengkapi seluruh paket suara penuh, 6 akhir cerita, kontrol sentuh responsif, dukungan gamepad, dan slot simpanan terpisah (sk1_).',
+    ],
+    rulesOrFeatures: [
+      'Renderer Canvas2D murni tanpa WebGL — ringan di ponsel lama dan browser berdaya rendah.',
+      'Paket suara penuh & 6 akhir cerita dengan penyimpanan terpisah (sk1_) dari Sketsa WebGL2.',
+      'Siang: dengarkan saksi & arsir sketsa wajah. Malam: hapus goresan dinding (tahan E) lalu paku kembali kertasnya.',
+      'Sosok malam hanya memiliki indra yang kamu gambar tepat (Mata, Telinga, Hidung, Mulut).',
+    ],
+    genres: ['Horor', 'Stealth', 'Misteri', 'Psikologis'],
+    tags: ['Main di Web', 'Mobile Optimized', 'Canvas2D Ringan', 'Sketsa Wajah', 'Games Horror'],
+    priceIdr: 0,
+    originalPriceIdr: 49000,
+    discountPercent: 100,
+    webPlayFree: true,
+    ratingPercent: 0,
+    reviewLabel: 'Belum ada ulasan',
+    reviewCount: 0,
+    activePlayers: 0,
+    estimatedDuration: '25–35 Menit',
+    scareLevel: 5,
+    difficultyLabel: 'Sedang',
+    endingsLabel: '6 Akhir',
+    specs: {
+      engine: 'Pure Canvas2D Software Engine (Tanpa WebGL) + Full Voice & Spatial Audio',
+      size: 'Ringan & Instan di HP Lama',
+      controls: 'PC: WASD + Mouse + C/E/F/Spasi/J · HP: Kontrol Sentuh & Gamepad',
+      audio: 'Wajib Headphone (Suara Penuh Saksi & Teror Malam)',
+      platforms: ['Web Browser (HP Lama & PC)', 'Gamepad & Touch Ready'],
+      minSystem: 'Semua smartphone atau browser desktop (tidak butuh WebGL)',
+      recSystem: 'Headphone Stereo + orientasi layar mendatar di HP',
+    },
+    keymaps: [
+      { key: 'W A S D + C', action: 'Berjalan (Shift lari) / jongkok senyap (C)' },
+      { key: 'E / F', action: 'Pakai, bicara, sembunyi, tahan hapus goresan / Senter' },
+      { key: 'SPASI', action: 'Tahan napas saat bersembunyi / Arsir di meja gambar' },
+      { key: 'J', action: 'Buka buku catatan kelemahan & denah kantor' },
+    ],
+    achievements: [
+      { id: 'sk1-first-sketch', title: 'Saksi Klasik', description: 'Mulai tugas menggambar sketsa di Edisi Klasik 2D.', rarity: 'Umum', icon: '✏️' },
+      { id: 'sk1-draw-table', title: 'Arsiran Pensil 2B', description: 'Buka meja gambar dan arsir wajah dari cerita saksi.', rarity: 'Umum', icon: '📝' },
+      { id: 'sk1-hide', title: 'Sembunyi di Kantor', description: 'Bersembunyi dari sosok hasil sketsamu di malam hari.', rarity: 'Langka', icon: '🫣' },
+      { id: 'sk1-ending', title: 'Tamat Edisi Klasik', description: 'Buka salah satu dari 6 akhir di Sketsa — Edisi Klasik.', rarity: 'Legendaris', icon: '🖋️' },
+    ],
+    changelog: [
+      {
+        version: 'v1.0 (Rilis Edisi Klasik Canvas2D)',
+        date: '27 Des 2026',
+        highlights: [
+          'Hadir di WarungIndie sebagai edisi ringan Canvas2D murni tanpa WebGL untuk HP lama.',
+          'Lengkap dengan paket suara penuh, 6 akhir, kontrol sentuh, gamepad, dan simpanan terpisah (sk1_).',
+        ],
+      },
+    ],
+    featured: false,
+    badgeText: 'BARU • EDISI KLASIK 2D',
     initialReviews: [],
   },
 
@@ -4297,6 +4504,13 @@ export const GAMES: Game[] = [
     ],
     changelog: [
       {
+        version: 'v19 (Pembaruan Stabilitas & Audio 3D)',
+        date: '27 Des 2026',
+        highlights: [
+          'Build terbaru Taman Satwa Kalang v19 dengan perbaikan cache offline & pemuatan instan di Chrome HP/PC.',
+        ],
+      },
+      {
         version: 'v1.0 (Rilis Perdana Ep. 17 @GameHorror2)',
         date: '24 Des 2026',
         highlights: [
@@ -4412,6 +4626,13 @@ export const GAMES: Game[] = [
       { id: 'jb2-clear', title: 'Evakuasi Berhasil', description: 'Tuntaskan misi Jakarta Berdarah dan buka jalur terbang.', rarity: 'Legendaris', icon: '🚁' },
     ],
     changelog: [
+      {
+        version: 'v11.4 (Pembaruan Stabilitas & Aksi 3D)',
+        date: '27 Des 2026',
+        highlights: [
+          'Build terbaru Jakarta Berdarah v11.4 dengan optimasi kontrol sentuh, performa distrik & pertempuran bos.',
+        ],
+      },
       {
         version: 'v4.1.0 (Rilis Perdana Ep. 18 @GameHorror2)',
         date: '24 Des 2026',

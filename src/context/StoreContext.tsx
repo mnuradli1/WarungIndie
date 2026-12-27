@@ -178,6 +178,7 @@ const defaultLibrary: Record<string, LibraryEntry> = {
   jamuan: { gameId: 'jamuan', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
   raga: { gameId: 'raga', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
   sketsa: { gameId: 'sketsa', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'sketsa-versi-1': { gameId: 'sketsa-versi-1', addedAt: '2026-12-27', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'kamar-07-ketindihan': { gameId: 'kamar-07-ketindihan', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'kosan-meteran-mati': { gameId: 'kosan-meteran-mati', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'hp-hilang-kamar-07': { gameId: 'hp-hilang-kamar-07', addedAt: '2026-12-23', ownedEdition: 'web-free', playtimeSeconds: 0 },

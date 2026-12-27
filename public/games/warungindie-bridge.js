@@ -39,6 +39,7 @@
     { match: 'sumur-tua', id: 'sumur-tua', storage: 'st_save' },
     { match: 'games-horror/jamuan', id: 'jamuan', storage: 'jamuan_save' },
     { match: 'games-horror/raga', id: 'raga', storage: 'raga_save' },
+    { match: 'games-horror/sketsa-versi-1', id: 'sketsa-versi-1', storage: 'sk1_save' },
     { match: 'games-horror/sketsa', id: 'sketsa', storage: 'sk_save' },
     { match: 'gameshorror3/kandang-13', id: 'kandang-13' },
     { match: 'gameshorror3/jangan-bergerak', id: 'jangan-bergerak' },
@@ -728,6 +729,22 @@
       }
       var rgEnds = readStorage('raga_ends');
       if (Array.isArray(rgEnds) && rgEnds.length > 0) { status = 'victory'; unlock('rg-ending'); }
+    } else if (gameId === 'sketsa-versi-1') {
+      var sk1Info = txt('info').split('\n');
+      clock = document.body.classList.contains('gb') ? 'SIANG' : 'MALAM';
+      primaryLabel = 'Tahap';
+      primaryValue = document.body.classList.contains('gb') ? 'Meja Gambar' : (sk1Info[0] || 'Kantor 2D');
+      secondaryLabel = 'Sketsa 2D';
+      secondaryValue = isVisible('celah') ? 'Bersembunyi' : (isVisible('akhir') ? 'Selesai' : 'Aktif');
+      if (isVisible('akhir')) { status = 'victory'; unlock('sk1-ending'); }
+      else if (!isVisible('menu')) {
+        status = 'playing';
+        unlock('sk1-first-sketch');
+        if (document.body.classList.contains('gb')) unlock('sk1-draw-table');
+        if (isVisible('celah')) unlock('sk1-hide');
+      }
+      var sk1Ends = readStorage('sk1_tamat');
+      if (Array.isArray(sk1Ends) && sk1Ends.length > 0) unlock('sk1-ending');
     } else if (gameId === 'sketsa') {
       var skInfo = txt('info').split('\n');
       clock = document.body.classList.contains('gb') ? 'SIANG' : 'MALAM';

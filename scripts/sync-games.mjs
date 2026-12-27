@@ -127,7 +127,7 @@ function copyFileSafe(srcPath, destPath) {
 }
 
 const SKIP_DIR_NAMES = new Set(['tests', 'docs', 'voiceover', 'node_modules']);
-const SKIP_FILE_EXTS = new Set(['.cjs', '.md', '.tsv']);
+const SKIP_FILE_EXTS = new Set(['.cjs', '.mjs', '.md', '.tsv']);
 const SKIP_FILE_NAMES = new Set([
   'raga-satu-berkas.html',
   'Jakarta-Berdarah.html',
@@ -136,6 +136,7 @@ const SKIP_FILE_NAMES = new Set([
 
 function shouldSkipFile(name) {
   if (SKIP_FILE_NAMES.has(name)) return true;
+  if (name.endsWith('-hp.html')) return true;
   const ext = path.extname(name).toLowerCase();
   return SKIP_FILE_EXTS.has(ext);
 }
@@ -202,12 +203,26 @@ if (fs.existsSync(gh2Source)) {
 // 2. Sync Games Horror (only ready playable builds with index.html or game.js)
 const gh1Source = path.resolve(projectRoot, '..', 'Games Horror');
 const gh1Target = path.resolve(projectRoot, 'public', 'games', 'games-horror');
+const GH1_ROOT_SKIP_FILES = new Set([
+  'index.html',
+  'sw.js',
+  'warung.js',
+  'tempel-suara.html',
+  'manifest.webmanifest',
+  'favicon.png',
+  'favicon.svg',
+  'apple-touch-icon.png',
+]);
 if (fs.existsSync(gh1Source)) {
   fs.mkdirSync(gh1Target, { recursive: true });
-  const skipGh1 = ['reports', 'research_notes', 'sketsa-versi-1'];
-  for (const stale of ['sketsa-versi-1']) {
+  const skipGh1 = ['reports', 'research_notes', 'dist', 'og'];
+  for (const stale of ['dist', 'og']) {
     const p = path.join(gh1Target, stale);
     if (fs.existsSync(p)) fs.rmSync(p, { recursive: true, force: true });
+  }
+  for (const staleFile of GH1_ROOT_SKIP_FILES) {
+    const p = path.join(gh1Target, staleFile);
+    if (fs.existsSync(p)) fs.rmSync(p, { force: true });
   }
   for (const entry of fs.readdirSync(gh1Source, { withFileTypes: true })) {
     if (!entry.isDirectory() || entry.name.startsWith('.') || skipGh1.includes(entry.name)) continue;
@@ -220,6 +235,10 @@ if (fs.existsSync(gh1Source)) {
     }
   }
   copyRecursive(gh1Source, gh1Target, 0, skipGh1);
+  for (const staleFile of GH1_ROOT_SKIP_FILES) {
+    const p = path.join(gh1Target, staleFile);
+    if (fs.existsSync(p)) fs.rmSync(p, { force: true });
+  }
   pruneNonRuntime(gh1Target);
   // Ensure Langsir has its full runnable index.html wrapper
   const langsirIndex = path.join(gh1Target, 'langsir', 'index.html');
