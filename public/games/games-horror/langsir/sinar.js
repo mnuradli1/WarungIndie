@@ -8,6 +8,7 @@ const Sinar = (() => {
   let skyRef = null;
   const nolF = new Float32Array(1), nolB = new Uint8Array(4);
   const hlBuf = new Float32Array(24), hlcBuf = new Float32Array(24);
+  const plBuf = new Float32Array(16), pcBuf = new Float32Array(16);
   const VS = `#version 300 es
 void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0.,1.);}`;
   const FS = `#version 300 es
@@ -16,7 +17,7 @@ uniform sampler2D C,Z,L,S,T,SKY;
 uniform vec2 R,SR,LS,HO,M,BUL;
 uniform float FOC,SF,LF,fl,lk,lsh,gray,vig,tb,seed,grain,shade,ao,vol,mist,tear,useSky,skyK,yaw,hor,hlN,time;
 uniform vec3 FOGP,fRGB,amb,lamp,fog,tint,cam,rx,ux,fx,LP,Lr,Lu,Lf;
-uniform vec4 HL[6],HLC[6];
+uniform vec4 HL[6],HLC[6],PL[4],PC[4];
 float h1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float bay(ivec2 p){int b[16]=int[16](0,4,1,5,6,2,7,3,1,5,0,4,7,3,6,2);return float(b[(p.y&3)*4+(p.x&3)]);}
 float coneM(vec2 p){float d=length(p-M)/R.y;float v=d<.2?1.:d<.5?1.-(d-.2)/.3*.72:d<.72?.28*(1.-(d-.5)/.22):0.;return v+.09*exp(-pow((d-.43)/.03,2.))+.025;}
@@ -86,7 +87,20 @@ void main(){
   float ik=1.-k;
   float oAmb=isEm?1.:o;
   float oLamp=isEm?1.:((.42+.58*o)*lvis);
-  r=c*(amb*am*oAmb+l*lamp*oLamp+F*fRGB)*ik+fog*k;
+  vec3 pt=vec3(0.);
+  if(!isEm){
+   for(int i=0;i<4;i++){
+    float rad=PL[i].w;
+    if(rad<=.001)continue;
+    vec3 ld=PL[i].xyz-wPos;
+    float d=length(ld);
+    if(d<rad){
+     float u=1.-d/rad;
+     pt+=PC[i].rgb*(u*u/(1.+d*d*.42));
+    }
+   }
+  }
+  r=c*(amb*am*oAmb+l*lamp*oLamp+F*fRGB+pt*(.55+.45*o))*ik+fog*k;
  }
  if(vol>0.){
   float j=h1(P+seed*17.);
@@ -275,6 +289,18 @@ void main(){
     f3('rx', basis.slice(0, 3)); f3('ux', basis.slice(3, 6)); f3('fx', basis.slice(6, 9));
     gl.uniform4fv(u('HL'), hlBuf);
     gl.uniform4fv(u('HLC'), hlcBuf);
+    plBuf.fill(0); pcBuf.fill(0);
+    if (o.ptLights && o.ptLights.length) {
+      for (let i = 0; i < o.ptLights.length && i < 4; i++) {
+        const L = o.ptLights[i];
+        if (!L || !(L[6] > 0)) continue;
+        const j = i * 4;
+        plBuf[j] = L[0]; plBuf[j + 1] = L[1]; plBuf[j + 2] = L[2]; plBuf[j + 3] = L[6];
+        pcBuf[j] = L[3]; pcBuf[j + 1] = L[4]; pcBuf[j + 2] = L[5]; pcBuf[j + 3] = 1;
+      }
+    }
+    gl.uniform4fv(u('PL'), plBuf);
+    gl.uniform4fv(u('PC'), pcBuf);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 

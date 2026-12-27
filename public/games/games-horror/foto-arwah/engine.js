@@ -355,13 +355,24 @@ const Engine = (() => {
   const pakaiGPU = o => typeof Sinar !== 'undefined' && Sinar.hidup && !il && !paksaCPU && !(o && (o.sky || o.rain));
   function resolve(o) {
     if (typeof Sinar !== 'undefined') {
-      if (pakaiGPU(o)) return Sinar.resolve(o, { W, H, foc: FOC, col, zb, lit, rek, bayang, terang, reach: attReach, fogD: attFog, basis: [rx, ry, rz, ux, uy, uz, fx, fy, fz] });
+      if (pakaiGPU(o)) return Sinar.resolve(o, { W, H, foc: FOC, col, zb, lit, rek, bayang, terang, reach: attReach, fogD: attFog, cam, basis: [rx, ry, rz, ux, uy, uz, fx, fy, fz] });
       Sinar.mati();
     }
     const fl = o.flash / 256, [fr, fg, fb] = o.flashRGB || [1, 0.96, 0.84], lk = (o.lampK ?? 1) / 100, [gr, gg, gb] = o.fog, gk = (o.grain ?? 9) / 127, fade = o.fade ?? 1, vig = o.vig || 0, ds = o.gray || 0, dn = 1 - ds, sk = o.skyK || 1;
     const tr = (o.tint ? o.tint[0] : 1) * fade, tg = (o.tint ? o.tint[1] : 1) * fade, tb = (o.tint ? o.tint[2] : 1) * fade;
+    /* pantulan warna lembut dari lampu titik dinamis pada jalur CPU (hitung sekali per bingkai) */
+    let pr = 0, pg = 0, pb = 0;
+    if (o.ptLights && o.ptLights.length) {
+      for (let i = 0; i < Math.min(4, o.ptLights.length); i++) {
+        const pt = o.ptLights[i]; if (!pt || !(pt[6] > 0.01)) continue;
+        const dx = pt[0] - cam.x, dy = pt[1] - cam.y, dz = pt[2] - cam.z, d2 = dx * dx + dy * dy + dz * dz, rad = pt[6];
+        if (d2 >= rad * rad) continue;
+        const e = 1 - Math.sqrt(d2) / rad, k = (e * e / (1 + 0.34 * d2)) * (pt[7] ?? 1) * 0.45;
+        pr += pt[3] * k; pg += pt[4] * k; pb += pt[5] * k;
+      }
+    }
     /* tabel cahaya per warna ruang: satu bacaan per piksel, tanpa cabang */
-    const pl = o.pal || [{}], bk = o.kilat || 0; for (let p = 0; p < pl.length; p++) { const A = pl[p].amb || o.amb, C = pl[p].lamp || o.lampRGB; for (let q = 0, t = p * 768; q < 256; q++, t += 3) { const L = q >= 200 ? q * 0.01 : q * lk; /* >=200: menyala sendiri */ LT[t] = A[0] + L * C[0] + bk; LT[t + 1] = A[1] + L * C[1] + bk; LT[t + 2] = A[2] + L * C[2] + bk; } }
+    const pl = o.pal || [{}], bk = o.kilat || 0; for (let p = 0; p < pl.length; p++) { const A = pl[p].amb || o.amb, C = pl[p].lamp || o.lampRGB; for (let q = 0, t = p * 768; q < 256; q++, t += 3) { const L = q >= 200 ? q * 0.01 : q * lk; /* >=200: menyala sendiri */ LT[t] = A[0] + L * C[0] + bk + pr; LT[t + 1] = A[1] + L * C[1] + bk + pg; LT[t + 2] = A[2] + L * C[2] + bk + pb; } }
     const lim = (MW - W) >> 1, limy = (MH - H) >> 1;
     const mx = lim + Math.max(-lim, Math.min(lim, (o.mx || 0) * H | 0)), my = limy + Math.max(-limy, Math.min(limy, (o.my || 0) * H | 0));
     let nz = (Math.random() * 8192) | 0; const sky = o.sky;

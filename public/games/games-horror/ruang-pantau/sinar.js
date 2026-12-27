@@ -1,13 +1,16 @@
 'use strict';
 /* Pencahayaan akhir & tabung CRT CCTV di GPU (WebGL2) khusus Ruang Pantau.
-   - Ruang fisik: bayangan dinamis lampu darurat/sorot, SSAO sudut, debu melayang, pendar lampu & layar, kabut jarak.
-   - Layar CCTV : bayangan IR night-vision, SSAO, garis pindai CRT, lengkung kaca halus, jejak fosfor, gangguan pita/anomali (<3Hz).
+   - Ruang fisik: bayangan dinamis lampu darurat/sorot, hingga 4 lampu titik berwarna dinamis
+     (pendar CRT cyan-hijau, lampu meja darurat kuning hangat, percik biru panel sekring, suar merah lorong),
+     SSAO sudut, debu melayang, pendar lampu & layar, kabut jarak.
+   - Layar CCTV : bayangan IR night-vision, lampu titik darurat (suar merah berputar Lorong 8 <2Hz),
+     SSAO, garis pindai CRT, lengkung kaca halus, jejak fosfor, gangguan pita/anomali (<3Hz).
    - Foto arsip : foto siang bersih tanpa garis CRT, SSAO halus, kertas hangat.
    Bila WebGL2 tidak tersedia atau dimatikan, engine.js otomatis memakai jalur CPU tanpa galat. */
 const Sinar = (() => {
   let c = null, gl = null, pr = null, U = {}, hidup = false, ada = false, bw = 0, bh = 0;
   let texPrev = null, hasPrev = false, readBuf = null;
-  const nol = new Float32Array(1);
+  const nol = new Float32Array(1), plBuf = new Float32Array(16), pcBuf = new Float32Array(16);
   const VS = `#version 300 es
 void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0.,1.);}`;
   const FS = `#version 300 es
@@ -15,7 +18,9 @@ precision highp float;precision highp int;precision highp sampler2D;out vec4 O;
 uniform sampler2D C,Z,L,S,PR;
 uniform vec2 R,SR,HO,M;
 uniform float FOC,SF,fl,lk,gray,vig,tb,seed,grain,shade,ao,vol,tear,reach,fogD,maskT,cctv,photo,anom,snow,gh,tm,booth;
-uniform vec3 fRGB,amb,lamp,fog,tint;
+uniform vec3 fRGB,amb,lamp,fog,tint,cam,rx,ux,fx;
+uniform vec4 PL[4];
+uniform vec4 PC[4];
 float h1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float bay(ivec2 p){int b[16]=int[16](0,4,1,5,6,2,7,3,1,5,0,4,7,3,6,2);return float(b[(p.y&3)*4+(p.x&3)]);}
 float coneM(vec2 p){
@@ -70,9 +75,22 @@ vec3 sampleScene(ivec2 p,out float outZ,out float outEm,out float outCm,out vec3
     }
     o=1.-ao*min(1.,s/4.3);
   }
+  vec3 w=cam+rx*v.x+ux*v.y+fx*v.z;
+  vec3 pt=vec3(0.);
+  for(int i=0;i<4;i++){
+    float rad=PL[i].w;
+    if(rad>.01){
+      vec3 dl=PL[i].xyz-w;
+      float d=length(dl);
+      if(d<rad){
+        float u=1.-d/rad;
+        pt+=PC[i].rgb*(u*u)/(1.+.34*d*d);
+      }
+    }
+  }
   float F=cm*q.x*at*fl/256.*sh;
   float fk=1.-exp(-z*fogD);
-  vec3 litC=c*(amb*o+l*lamp*(lq>=200.?1.:o)+F*fRGB);
+  vec3 litC=c*(amb*o+l*lamp*(lq>=200.?1.:o)+pt*(lq>=200.?.14:mix(.55,1.,o))+F*fRGB);
   return mix(litC,fog,fk);
 }
 void main(){
@@ -113,11 +131,14 @@ void main(){
   /* debu melayang di sorot lampu darurat / IR kamera */
   if(vol>0.&&fl>0.){
     float g=0.,zz=min(z,7.5),j=h1(vec2(p)+seed*17.);
+    vec3 ray=v/max(v.z,.05);
     for(int i=0;i<6;i++){
       float t=zz*(float(i)+j)/6.;
       if(t<.28)continue;
-      vec3 q=v/max(v.z,.05)*t;
-      g+=vis(sm(q),1./t)/(1.+.28*t+.11*t*t);
+      vec3 q=ray*t;
+      vec3 wp=cam+rx*q.x+ux*q.y+fx*q.z;
+      float mote=.8+.2*sin(wp.x*6.8+tm*.45)*cos(wp.y*5.7-tm*.32+wp.z*5.1);
+      g+=vis(sm(q),1./t)*mote/(1.+.28*t+.11*t*t);
     }
     r+=fRGB*fl*vol*g*zz/6.*pow(max(cm-.05,0.),1.35)*15.;
   }
@@ -266,6 +287,8 @@ void main(){
       unggah(4, gl.RGBA8, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
     }
     const f = o.fade ?? 1, ti = o.tint || [1, 1, 1], penuh = X.mutu > 1;
+    const b = B.basis || [1, 0, 0, 0, 1, 0, 0, 0, -1];
+    const cm = B.cam || [Engine.cam.x, Engine.cam.y, Engine.cam.z];
     f2('R', W, H); f2('SR', sw, sh); f2('HO', ox, oy);
     f2('M', W / 2 - (o.mx || 0) * H, H / 2 - (o.my || 0) * H);
     f1('FOC', foc); f1('SF', SFo);
@@ -284,6 +307,23 @@ void main(){
     f3('fRGB', o.flashRGB || [1, 0.96, 0.84]);
     f3('amb', o.amb); f3('lamp', o.lampRGB); f3('fog', o.fog);
     f3('tint', [ti[0] * f, ti[1] * f, ti[2] * f]);
+    f3('cam', cm);
+    f3('rx', [b[0], b[1], b[2]]);
+    f3('ux', [b[3], b[4], b[5]]);
+    f3('fx', [b[6], b[7], b[8]]);
+    plBuf.fill(0); pcBuf.fill(0);
+    const pts = o.ptLights;
+    if (pts && pts.length) {
+      const lim = Math.min(4, pts.length);
+      for (let i = 0; i < lim; i++) {
+        const p = pts[i]; if (!p) continue;
+        const k = i * 4;
+        plBuf[k] = p[0] || 0; plBuf[k + 1] = p[1] || 0; plBuf[k + 2] = p[2] || 0; plBuf[k + 3] = Math.max(0, p[6] || 0);
+        pcBuf[k] = p[3] || 0; pcBuf[k + 1] = p[4] || 0; pcBuf[k + 2] = p[5] || 0; pcBuf[k + 3] = 1;
+      }
+    }
+    gl.uniform4fv(u('PL'), plBuf);
+    gl.uniform4fv(u('PC'), pcBuf);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (o.ghost) {
       gl.activeTexture(gl.TEXTURE4);

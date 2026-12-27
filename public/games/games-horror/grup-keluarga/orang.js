@@ -95,3 +95,44 @@ const AKHIR = {
 };
 /* semua selamat, tetapi peniru sempat dibukakan pintu */
 const KURSI2 = 'Bapak yang asli sampai menjelang subuh. Ia menghitung orang di ruang tamu. Lima, lengkap.\n\nTetapi ada satu kursi lagi yang ditarik dari meja. Dudukannya basah, dan jejaknya menuju dapur. Tidak ada jejak yang keluar.\n\nKamu yang membukakan pintu untuknya. Ibu masih mengetik.';
+
+/* tipuan adaptif saat pemain tergesa-gesa tanpa memeriksa foto/suara: terdengar hangat & mendesak, namun menyelipkan kejanggalan halus yang adil */
+const TIPU_ADAPT = {
+  raka: ['udah buka aja, tadi gua kepleset dekat pohon mangga depan pagar', 'lu belum buka juga? lampu kamar bawah udah mati dari tadi'],
+  wiwik: ['BUKA SEBENTAR SAJA SAYANG, TANTE BAWA MAKANAN BUAT KUCING KITA SI BELANG', 'JANGAN LAMA-LAMA YA, TANTE LIHAT KAMU BERDIRI DI JENDELA BAWAH'],
+  darto: ['buka dulu nara.. om bawa pepes ikan hangat buat makan malam..', 'jangan lama-lama.. om lihat lampu pos ronda masih terang benderang di ujung jalan..'],
+  sisi: ['kak cepetan buka, aku peluk pak jenggot nih basah semuaaa', 'kak ayo dong, nanti pak jenggot masuk anginnnn'],
+  mbah: ['nara, cepat bukakan pintu, mbah capek berdiri di teras', 'nara, mbah kedinginan di depan rumah nomor empat satu'],
+  bapak: ['Buka pintunya sekarang, Nara. Tadi Bapak lewat stasiun tempat melamar Ibu, jalannya licin.', 'Tidak usah ragu, Nara. Foto tadi sudah jelas nomor rumah kita 41.']
+};
+
+/* memori lintas sesi: Ibu atau obrolan menyapa jejak malam sebelumnya */
+const MEMORI_AKHIR = {
+  utuh: ['ibu', 'bu kan kah ke ma rin su dah le ngkap'],
+  kursi: ['ibu', 'a da sa tu kur si yang ma sih ba sah'],
+  ibu: ['ibu', 'ka mu per nah ke lu ar kan i bu'],
+  keluar: ['ibu', 'ke na pa ma suk la gi ke grup i ni'],
+  kamar: ['ibu', 'ja ngan sam pai pin tu ter bu ka la gi'],
+  baterai: ['ibu', 'ke ma rin ba te rai mu ha bis kan'],
+  sendiri: ['ibu', 'ke ma rin ti nggal ka mu sen di ri']
+};
+const MEMORI_QUIT = [
+  j => 'ta di la yar mu ge lap di ' + j,
+  j => 'ke na pa ber hen ti di ' + j + ' na ra',
+  j => 'ba lik la gi ya, ta di pu tus di ' + j
+];
+
+/* kabar tetangga lintas gim (hanya dibaca aman dari simpanan lokal bila pernah terbuka) */
+const RUMOR_LINTAS = {
+  prChat: 'Pos ronda ujung gang padam sejak jam 03.00.',
+  prArs: 'Pos ronda ujung gang padam sejak jam 03.00; kentongannya tidak lagi dibalas dari gardu.',
+  ragaArs: 'Tetangga seberang sungai bercerita, rumah tua di sana semalam kembali berbau kemenyan—ada yang lupa pulang ke raganya sebelum fajar.',
+  m7Ars: 'Kabar dari gang sebelah: selepas tahlilan malam ketujuh, cermin ruang tamu mereka masih menyimpan satu bayangan yang tertinggal.'
+};
+
+/* panduan singkat 30 detik pada malam pertama */
+const ONBOARD = {
+  media: 'Ketuk foto & pesan suara untuk memeriksa kejanggalan',
+  kontak: 'Buka Kontak / Arsip untuk mencocokkan gaya ketik keluarga',
+  layar: 'Matikan layar bila ada suara di depan pintu'
+};

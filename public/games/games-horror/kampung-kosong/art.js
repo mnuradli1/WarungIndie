@@ -203,6 +203,32 @@ const Art = (() => {
       stain(g, 48, 52, 10, '118,46,38', .32);
     });
     T.paper = X(32, 32, (g, w, h) => { g.fillStyle = '#c9bd98'; g.fillRect(0, 0, w, h); g.fillStyle = '#3b2c1c'; for (let y = 5; y < 28; y += 4) g.fillRect(4, y, R(14, 24), 1.4); });
+    /* kehidupan malam kampung: kunang-kunang, ngengat pelita, dan kabut tipis rendah */
+    T.kunang = X(16, 16, (g, w, h) => {
+      g.clearRect(0, 0, w, h);
+      g.fillStyle = '#9ec458'; dot(g, 8, 8, 4.2, 4.2);
+      g.fillStyle = '#eef8a8'; dot(g, 8, 8, 2.3, 2.3);
+    });
+    T.ngengat = X(16, 16, (g, w, h) => {
+      g.clearRect(0, 0, w, h);
+      g.fillStyle = '#d4b888'; dot(g, 4.5, 7, 3.6, 2.6, -.35); dot(g, 11.5, 7, 3.6, 2.6, .35);
+      g.fillStyle = '#9f8256'; dot(g, 5.2, 10.2, 2.2, 1.8, .3); dot(g, 10.8, 10.2, 2.2, 1.8, -.3);
+      g.fillStyle = '#2d2116'; g.fillRect(7, 4, 2, 8);
+    });
+    T.kabutWisp = X(64, 32, (g, w, h) => {
+      g.clearRect(0, 0, w, h);
+      const b4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const dx = (x - w * .5) / (w * .48), dy = (y - h * .54) / (h * .44);
+        const d = 1 - (dx * dx + dy * dy * 1.25);
+        const rip = .85 + .15 * Math.sin(x * .22 + y * .35);
+        const den = d * rip * .58;
+        if (den > (b4[(y & 3) * 4 + (x & 3)] + .5) / 16) {
+          g.fillStyle = d > .48 ? '#7b928e' : '#586d6a';
+          g.fillRect(x, y, 1, 1);
+        }
+      }
+    });
   }
   return { T, make, X };
 })();

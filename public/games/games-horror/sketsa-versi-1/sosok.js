@@ -8,8 +8,9 @@ const Sosok = (() => {
   const src = (o = {}, l = 4, y = 1.5) => Snd.once(m.x, y, m.z, { ref: 2.2, ...o }, l), goal = (x, z) => { if (F && dist(x, z, m.gx, m.gz) < .25) return; m.gx = x; m.gz = z; F = Geo.flow(F, x, z); }, turn = (a, k) => { m.ry += clamp(wrap(a - m.ry), -k * dt, k * dt); };
   /* malam awal lebih lunak, malam akhir lebih tajam */
   const NAIK = [.7, .84, .93, .98, 1], cepat = () => dif().laju * (.55 + .45 * NAIK[G.hari - 1]) * (m.murka ? 1.08 : 1), dgr = k => dif().indra * NAIK[G.hari - 1] * (m.murka ? 1.15 : 1) * (k || 1);
+  const favHide = () => (G && G.hari >= 2 && N.adapt && N.adapt.favId && N.adapt.favCount >= 2) ? W.hides.find(h => h.id === N.adapt.favId) || null : null;
 
-  function buat(o) { hening(); m = { x: o.x, z: o.z, ry: o.ry || 0, st: 'lahir', t: 0, gx: 1e9, gz: 0, plan: [], sus: 0, lost: 0, lx: o.x, lz: o.z, v: 0, bob: 0, look: 0, men: 0, calm: 0, wait: 0, d: 99, los: false, indra: o.indra, w: o.w, murka: false, selip: 0, sd: null, pg: R(16, 28), sebab: null, cu: 0, last: [], bocor: 0, tulisDi: null, hs: null, mt: 0, hd: 0, tj: 0, capT: 0, pr0: 0 }; F = null; m.raba = !IND.some(b => o.indra[b]); return m; }
+  function buat(o) { hening(); m = { x: o.x, z: o.z, ry: o.ry || 0, st: 'lahir', t: 0, gx: 1e9, gz: 0, plan: [], sus: 0, lost: 0, lx: o.x, lz: o.z, v: 0, bob: 0, look: 0, men: 0, calm: 0, wait: 0, d: 99, los: false, indra: o.indra, w: o.w, murka: false, selip: 0, sd: null, pg: R(16, 28), sebab: null, cu: 0, last: [], bocor: 0, tulisDi: null, hs: null, mt: 0, hd: 0, tj: 0, capT: 0, pr0: 0, favCd: 0, sprintCue: 0 }; F = null; m.raba = !IND.some(b => o.indra[b]); return m; }
   function hening() { if (sg) { if (lg) lg.stop(); if (lk) lk.stop(); if (tjNode && tjNode._lepas) { const t = tjNode; setTimeout(() => t._lepas(), 700); } sg.kill(); sg = lg = lk = tjNode = null; } }
   function bersuara() {
     if (!sg) { sg = Snd.at(m.x, 1.3, m.z, { ref: 2.3, roll: 1.2, send: .3 }); tjNode = Snd.tajam(sg.in); lg = Snd.main('x_gores', tjNode, { loop: true, g: 0 }); lk = Snd.main('x_kalap', sg.in, { loop: true, g: 0, rate: 1.05 }); } sg.move(m.x, 1.3, m.z); sg.muffle(m.los ? 0 : m.d < 4 ? .24 : .36); const diam = m.lihatT > 0 || m.st === 'curiga' && m.wait > 0, dkt = clamp(1 - m.d / 9, 0, 1);
@@ -45,9 +46,13 @@ const Sosok = (() => {
   }
   /* bunyi menjalar lewat lorong, bukan menembus tembok */
   function dengar(x, z, r, k) {
-    if (!m || !m.indra.telinga || N.usai || ['lahir', 'mundur', 'periksa'].includes(m.st)) return; r *= dgr(); if (dist(x, z, m.x, m.z) > r) return; FH = Geo.flow(FH, m.x, m.z); const d = Geo.far(FH, x, z) * (Geo.blocked(m.x, m.z, x, z, 1.2) ? 1.12 : 1); if (d > r) return;
+    if (!m || !m.indra.telinga || N.usai || ['lahir', 'mundur', 'periksa'].includes(m.st)) return;
+    const sprintAdapt = !!(G && G.hari >= 2 && N.adapt && N.adapt.sprintBias > 0 && k === 'langkah' && r >= 10);
+    r *= dgr() * (sprintAdapt ? 1 + .15 * N.adapt.sprintBias : 1);
+    if (dist(x, z, m.x, m.z) > r) return; FH = Geo.flow(FH, m.x, m.z); const d = Geo.far(FH, x, z) * (Geo.blocked(m.x, m.z, x, z, 1.2) ? 1.12 : 1); if (d > r) return;
     if (m.st === 'kejar') { m.lx = x; m.lz = z; m.lost = Math.min(m.lost, .4); return; } if (m.st === 'panggil') { gerakSaatDipanggil(); return; } if (k === 'langkah' && (d < 2.1 || m.st === 'curiga' && d < r * .5 && m.t > 1.1)) return kejar('telinga'); if (k === 'hapus' && d < 2.4) return kejar('telinga');
     if (m.st === 'curiga' && m.t < 1.2) return; const e = d * .08; curiga(x + R(-e, e), z + R(-e, e), 'telinga');
+    if (sprintAdapt) { m.wait = .42; if (!m.sprintCue) { m.sprintCue = 1; bunyi('langkah berlarimu langsung dikenali', m.x, m.z, 2.4); } }
   }
   function curiga(x, z, s) { if (!Geo.free(x, z)) { const k = Geo.inRoom(x, z); if (!k) return; } const lama = m.st; m.st = 'curiga'; m.t = 0; m.lx = x; m.lz = z; m.wait = .55; m.t2 = 0; m.sebab = s; m.hs = null; goal(x, z); if (lama !== 'curiga' && m.d < 14 && now > m.cu) { m.cu = now + 5; bunyi('pensilnya berhenti sebentar', m.x, m.z, 2); } }
   function kejar(s) { if (m.st === 'kejar' || m.st === 'mundur') return; m.st = 'kejar'; m.t = 0; m.lost = 0; m.sebab = s; m.lx = P.x; m.lz = P.z; m.hs = null; m.re = 0; N.kejar++; Snd.fx.sting(opt.soft ? .25 : .7); if (opt.shake) N.guncang = .5; bunyi(HUB[s] || 'ia menemukanmu', m.x, m.z, 2.6); if (did('lari')) after(1.4, () => say('Lari. Belok, tutup pintu, lalu sembunyi.', 4)); }
@@ -66,10 +71,30 @@ const Sosok = (() => {
 
   /* ---------- memilih tujuan ---------- */
   function ronda() {
+    const fh = favHide();
+    if (fh && now > (m.favCd || 0) && m.men < .5 && m.d > 4.5 && Math.random() < .32) {
+      m.favCd = now + 52;
+      m.plan = [{ x: fh.ex, z: fh.ez, h: fh, adapt: true }];
+      bunyi('gesekan pensil mengarah ke tempat biasa', m.x, m.z, 2.5);
+      if (did('adapt_hid')) after(.7, () => say('Ia seperti mengingat tempat persembunyianmu.', 3.8));
+      return;
+    }
     const pr = Geo.inRoom(P.x, P.z), dekat = m.calm > (N.t > 420 ? 14 : 30) / dif().indra; let L = W.rooms.filter(r => !m.last.includes(r)); if (dekat && pr) { const a = pr.doors.map(d => d.rooms[0] === pr ? d.rooms[1] : d.rooms[0]).filter(Boolean); L = a.length ? a : L; m.calm = 8; } else if (m.men > .55) L = L.filter(r => dist(...pusat(r), P.x, P.z) > 9); else if (Math.random() < .55) { const g = N.gor.filter(q => !q.hapus).map(q => Geo.inRoom(q.x + q.nx * .6, q.z + q.nz * .6)).filter(r => r && L.includes(r)); if (g.length) L = g; }
     const r = pick(L.length ? L : W.rooms); m.last.push(r); if (m.last.length > 4) m.last.shift(); m.plan = [acakTitik(r)]; if (Math.random() < .5) m.plan.push(acakTitik(r)); const g = N.gor.find(q => !q.hapus && !q.cermin && Geo.inRoom(q.x + q.nx * .6, q.z + q.nz * .6) === r); if (g && Math.random() < .6) m.plan.push({ x: g.x + g.nx * .75, z: g.z + g.nz * .75, tulis: Math.atan2(-g.nx, -g.nz) });
   }
-  function cari() { m.st = 'cari'; m.t = 0; FH = Geo.flow(FH, m.lx, m.lz); const l = W.hides.map(h => ({ h, d: Geo.far(FH, h.ex, h.ez) + R(0, 5) })).filter(q => q.d < 8.5).sort((a, b) => a.d - b.d); m.plan = l.slice(0, N.t > 300 || opt.dif > 1 ? 2 : 1).map(q => ({ x: q.h.ex, z: q.h.ez, h: q.h })); if (m.paksa) { m.plan.unshift({ x: m.paksa.ex, z: m.paksa.ez, h: m.paksa, yakin: true }); } const r = Geo.inRoom(m.lx, m.lz); if (r) m.plan.push(acakTitik(r)); m.paksa = null; }
+  function cari() {
+    m.st = 'cari'; m.t = 0; FH = Geo.flow(FH, m.lx, m.lz);
+    const l = W.hides.map(h => ({ h, d: Geo.far(FH, h.ex, h.ez) + R(0, 5) })).filter(q => q.d < 8.5).sort((a, b) => a.d - b.d);
+    m.plan = l.slice(0, N.t > 300 || opt.dif > 1 ? 2 : 1).map(q => ({ x: q.h.ex, z: q.h.ez, h: q.h }));
+    const fh = favHide();
+    if (fh && now > (m.favCd || 0) && m.paksa !== fh && Geo.far(FH, fh.ex, fh.ez) < 13 && !m.plan.some(q => q.h === fh)) {
+      m.favCd = now + 48;
+      m.plan.unshift({ x: fh.ex, z: fh.ez, h: fh, adapt: true });
+      if (m.d < 15) bunyi('gesekan pensil mengarah ke tempat biasa', m.x, m.z, 2.5);
+    }
+    if (m.paksa) { m.plan.unshift({ x: m.paksa.ex, z: m.paksa.ez, h: m.paksa, yakin: true }); }
+    const r = Geo.inRoom(m.lx, m.lz); if (r) m.plan.push(acakTitik(r)); m.paksa = null;
+  }
   /* pemain masuk tempat sembunyi: ketahuan kalau ia sedang melihat */
   function masuk(h) { if (m.indra.mata && (m.st === 'kejar' && m.t > .4 && m.los && m.lost < .2 && m.d < 7 || lihat0() > 0) || m.raba && m.d < 2.6 && m.los) { m.paksa = h; m.lx = h.ex; m.lz = h.ez; if (did('lihatmasuk')) say('Ia melihatmu masuk.', 2.4); } }
   const lihat0 = () => m.los && m.d < 6 && Math.abs(wrap(Math.atan2(P.x - m.x, P.z - m.z) - m.ry)) < .95 ? 1 : 0;
@@ -107,7 +132,7 @@ const Sosok = (() => {
     const h = m.hs; m.v = 0; if (!h) { m.st = 'ronda'; return; } const isi = N.hid === h; turn(Math.atan2(h.x - m.x, h.z - m.z), 5);
     if (!m.pr0) { m.pr0 = 1; m.bocor = 0; m.en = 0; m.bis = 0; if (isi) { bunyi('ia berhenti di depanmu', m.x, m.z, 2.6); N.intip = now; if (did('napas') && m.indra.telinga) say('Tahan Spasi. Ia mendengar napasmu.', 3); } }
     if (isi) { if (m.yakin && m.t > 1.1) return Malam.tertangkap(m.indra.mata || m.raba ? 'mata' : m.sebab || 'mata'); if (m.indra.telinga && !N.tahan) { m.bocor += dt; if (m.bocor > 1.8) return Malam.tertangkap('telinga'); } if (m.indra.hidung && N.grafit > dif().bau) { if (m.t > .8 && !m.en) { m.en = 1; bunyi('ia mengendus jarimu', m.x, m.z, 2.2); Snd.voice('hhh', 90, src({ ref: 2 }), { whisper: true, breath: 1.2, step: .3, g: .8 }); } if (m.t > 2.8) return Malam.tertangkap('hidung'); } if (m.indra.mulut && !m.bis && m.t > 1.2) { m.bis = now; ucap(pick(['m_s1', 'm_s2', 'm_s3']), { x: m.x, y: 1.2, z: m.z }, { ref: 1.4, g: 1, bisik: true, lapis: true }); bunyi('bisikan di depanmu', m.x, m.z, 2.2); } }
-    if (m.t > (isi ? 4.4 : 2)) { m.st = 'cari'; m.hs = null; m.bis = 0; m.pr0 = 0; m.wait = .3; m.lx = m.x; m.lz = m.z; if (isi) { /* sekali diperiksa dan lolos, ia sungguh pergi: jejak lama dianggap habis dan tempat itu dibiarkan sebentar */ const L = W.rooms.filter(r => dist(...pusat(r), m.x, m.z) > 6); m.plan = [acakTitik(pick(L.length ? L : W.rooms))]; m.wait = 0; m.st = 'ronda'; m.puas = now + 16; N.jejak.length = 0; m.men = Math.max(m.men, .75); bunyi('ia pergi', m.x, m.z, 2.4); } }
+    if (m.t > (isi ? 4.4 : 2)) { if (h === favHide()) m.favCd = now + 50; m.st = 'cari'; m.hs = null; m.bis = 0; m.pr0 = 0; m.wait = .3; m.lx = m.x; m.lz = m.z; if (isi) { /* sekali diperiksa dan lolos, ia sungguh pergi: jejak lama dianggap habis dan tempat itu dibiarkan sebentar */ const L = W.rooms.filter(r => dist(...pusat(r), m.x, m.z) > 6); m.plan = [acakTitik(pick(L.length ? L : W.rooms))]; m.wait = 0; m.st = 'ronda'; m.puas = now + 16; N.jejak.length = 0; m.men = Math.max(m.men, .75); bunyi('ia pergi', m.x, m.z, 2.4); } }
   }
   /* kertas tanpa wajah: tidak punya indra apa pun, ia hanya berjalan dan meraba */
   function meraba(L) { if (m.st === 'periksa') return periksa(); if (m.st === 'kejar') m.st = 'ronda'; m.rb = (m.rb || 0) - dt; if (m.rb < 0 || dist(m.x, m.z, m.gx, m.gz) < .5) { m.rb = R(6, 10); const a = R(0, 6.28), r = R(0, 3.4), x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r; if (Geo.free(x, z)) goal(x, z); else goal(P.x, P.z); if (N.hid && m.d < 3 && Math.random() < .35) { m.hs = N.hid; m.yakin = false; m.st = 'periksa'; m.t = 0; m.pr0 = 0; return; } } jalan((m.los && m.d < 3.4 && !N.hid ? 2.15 : V.raba) * L); }

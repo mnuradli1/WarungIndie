@@ -1,8 +1,8 @@
 'use strict';
 /* Semua bunyi disintesis langsung di browser. Tidak ada berkas audio. */
 const Snd = (() => {
-  let c, master, gate, comp, rev, wet, dry, amb, far, nb, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0, bis = null, telp = null;
-  let paused = false, suspTimer = 0;
+  let c, master, gate, comp, rev, wet, revIn, wetIn, dry, amb, far, farOut, extGain, extLp, nb, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0, bis = null, telp = null;
+  let paused = false, suspTimer = 0, roomKind = 'luar', bajaMode = false;
   const buang = [];
   const R = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
 
@@ -24,9 +24,14 @@ const Snd = (() => {
     amb = c.createGain(); amb.gain.value = 0.62;
     const ambHp = c.createBiquadFilter(); ambHp.type = 'highpass'; ambHp.frequency.value = 62; ambHp.Q.value = 0.6;
     amb.connect(ambHp); ambHp.connect(master);
+    /* jalur alam luar (jangkrik, katak, angin, daun) teredam halus saat masuk ke dalam rumah kayu */
+    extGain = c.createGain(); extGain.gain.value = 1;
+    extLp = c.createBiquadFilter(); extLp.type = 'lowpass'; extLp.frequency.value = 16000; extLp.Q.value = 0.7;
+    extGain.connect(extLp); extLp.connect(amb);
 
-    /* ruang: kampung terbuka hanya memantul jauh */
+    /* ruang: kampung terbuka memantul jauh; dalam rumah kayu lebih sempit & hangat */
     const baja = typeof GAME !== 'undefined' && GAME.ruang === 'baja';
+    bajaMode = baja;
     rev = c.createConvolver(); wet = c.createGain(); wet.gain.value = baja ? 1.0 : 0.8; rev.connect(wet); wet.connect(master);
     const sr = c.sampleRate, len = sr * (baja ? 1.1 : 1.5) | 0, ir = c.createBuffer(2, len, sr), modes = [182, 263, 417, 611, 769, 1130, 1580];
     for (let k = 0; k < 2; k++) {
@@ -41,8 +46,33 @@ const Snd = (() => {
     }
     rev.buffer = ir;
 
+    /* pantulan ruang dalam rumah kayu/anyaman: dekat, rapat, resonansi kayu hangat */
+    revIn = c.createConvolver(); wetIn = c.createGain(); wetIn.gain.value = 0; revIn.connect(wetIn); wetIn.connect(master);
+    const lenIn = (sr * 0.62) | 0, irIn = c.createBuffer(2, lenIn, sr), woodM = [195, 345, 560, 820];
+    for (let k = 0; k < 2; k++) {
+      const d = irIn.getChannelData(k); let l = 0;
+      for (let i = 0; i < lenIn; i++) {
+        const t = i / sr, w = Math.random() * 2 - 1;
+        l += (w - l) * 0.42;
+        d[i] = l * Math.exp(-t * 7.8) * 0.44 * Math.min(1, t * 50);
+      }
+      [0.008, 0.017, 0.029, 0.044, 0.068].forEach((t, m) => {
+        const o = ((t + k * 0.0028) * sr) | 0; let q = 0;
+        for (let i = 0; i < 260 && o + i < lenIn; i++) {
+          q += (Math.random() * 2 - 1 - q) * 0.48;
+          d[o + i] += q * (1 - i / 260) * (0.72 - m * 0.11);
+        }
+      });
+      woodM.forEach((f, m) => {
+        const g = 0.036 / (1 + m * 0.45), q = f * (1 + k * 0.006);
+        for (let i = 0; i < lenIn; i++) d[i] += Math.sin(i / sr * 6.2832 * q) * g * Math.exp(-i / sr * (8.5 + m * 2.2));
+      });
+    }
+    revIn.buffer = irIn;
+
     /* lorong/gema kampung: pantulan panjang dari dua jalur tunda */
     far = c.createGain();
+    farOut = c.createGain(); farOut.gain.value = 1; farOut.connect(master);
     const da = c.createDelay(1), db = c.createDelay(1), fa = c.createBiquadFilter(), fb = c.createBiquadFilter(), ga = c.createGain(), gb = c.createGain();
     const pa = c.createStereoPanner ? c.createStereoPanner() : c.createGain(), pb = c.createStereoPanner ? c.createStereoPanner() : c.createGain();
     da.delayTime.value = baja ? 0.23 : 0.36; db.delayTime.value = baja ? 0.37 : 0.52;
@@ -50,10 +80,11 @@ const Snd = (() => {
     ga.gain.value = gb.gain.value = baja ? 0.62 : 0.3;
     if (pa.pan) { pa.pan.value = -0.7; pb.pan.value = 0.7; }
     far.connect(da); da.connect(fa); fa.connect(ga); ga.connect(db); db.connect(fb); fb.connect(gb); gb.connect(da);
-    fa.connect(pa); fb.connect(pb); pa.connect(master); pb.connect(master);
+    fa.connect(pa); fb.connect(pb); pa.connect(farOut); pb.connect(farOut);
 
     nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
     const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    if (roomKind !== 'luar') { const rk = roomKind; roomKind = 'luar'; setRoom(rk); }
   }
 
   const now = () => c ? c.currentTime : 0;
@@ -112,10 +143,27 @@ const Snd = (() => {
     } else up();
   }
 
+  function setRoom(kind) {
+    const k = kind === 'dalam' ? 'dalam' : 'luar';
+    if (k === roomKind && c) return;
+    roomKind = k;
+    if (!c || !wet || !wetIn) return;
+    const dalam = k === 'dalam';
+    glide(wet.gain, dalam ? 0.14 : (bajaMode ? 1.0 : 0.8), 0.32);
+    glide(wetIn.gain, dalam ? 0.94 : 0.0, 0.32);
+    if (farOut) glide(farOut.gain, dalam ? 0.24 : 1.0, 0.32);
+    if (extLp) glide(extLp.frequency, dalam ? 1280 : 16000, 0.32);
+    if (extGain) glide(extGain.gain, dalam ? 0.52 : 1.0, 0.32);
+  }
+
   function out(node, send = 0.4) {
     node.connect(dry);
     let sg = null;
-    if (send) { sg = c.createGain(); sg.gain.value = send; node.connect(sg); sg.connect(rev); }
+    if (send) {
+      sg = c.createGain(); sg.gain.value = send; node.connect(sg);
+      sg.connect(rev);
+      if (revIn) sg.connect(revIn);
+    }
     return sg;
   }
 
@@ -215,7 +263,9 @@ const Snd = (() => {
   const nolLoop = { set() { }, rate() { }, stop() { } };
   function loop(kind, to) {
     if (!c) return nolLoop;
-    const g = c.createGain(); g.gain.value = 0; g.connect(to || amb);
+    const g = c.createGain(); g.gain.value = 0;
+    const dest = to || ((kind === 'wind' || kind === 'daun') && extGain ? extGain : amb);
+    g.connect(dest);
     const nodes = [], all = [g]; let rate = null;
     const osc = (type, f, gg, dest = g) => { const o = c.createOscillator(), a = c.createGain(); o.type = type; o.frequency.value = f; a.gain.value = gg; o.connect(a); a.connect(dest); o.start(); nodes.push(o); all.push(o, a); return [o, a]; };
     const ns = (type, f, q, gg, dest = g) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); s.buffer = nb; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; a.gain.value = gg; s.connect(b); b.connect(a); a.connect(dest); s.start(0, Math.random() * 2); nodes.push(s); all.push(s, b, a); return [b, a]; };
@@ -273,7 +323,7 @@ const Snd = (() => {
   const nolSer = { set() { }, hole() { }, stop() { } };
   function serangga(jenis) {
     if (!c) return nolSer;
-    const g = c.createGain(); g.gain.value = 0; g.connect(amb);
+    const g = c.createGain(); g.gain.value = 0; g.connect(extGain || amb);
     const sr = c.sampleRate, k6 = [], bufs = [5, 7, 9].map((s, q) => {
       const b = c.createBuffer(1, sr * s | 0, sr), d = b.getChannelData(0); let t = R(0, 0.4);
       if (jenis === 'katak') while (t < s - 0.6) {
@@ -471,8 +521,9 @@ const Snd = (() => {
   };
 
   return {
-    init, now, setVol, at, once, listen, loop, serangga, saron, kawat, tajam, PELOG, noise, tone, voice, duck, fx, R,
+    init, now, setVol, setRoom, at, once, listen, loop, serangga, saron, kawat, tajam, PELOG, noise, tone, voice, duck, fx, R,
     get ready() { return !!c; },
+    get room() { return roomKind; },
     set hrtf(v) { hrtf = v; },
     suspend, resume
   };

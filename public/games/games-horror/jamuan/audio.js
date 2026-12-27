@@ -1,7 +1,7 @@
 /* JAMUAN - mesin suara. Rekaman (suara.js) dipakai bila ada; tanpa itu, semua suara dibuat lewat kode. */
 'use strict';
 const BUNYI = (() => {
-  let C = null, induk, kompresor, musik, efek, alam, suaraOrang, ruang, siap = false, volume = .8, tigaD = true, lembut = false, sedangJeda = false, jedaTimer = null; const buf = {}, putaran = {}; let ujung = null;
+  let C = null, induk, kompresor, musik, efek, alam, suaraOrang, ruang, ruangHalaman, ruangTunduk, gHalaman, gTunduk, ruangKini = 'halaman', siap = false, volume = .8, tigaD = true, lembut = false, sedangJeda = false, jedaTimer = null; const buf = {}, putaran = {}; let ujung = null;
   const ada = typeof SUARA !== 'undefined';
   const R = Math.random;
   function lepas(n) { try { n && n.disconnect(); } catch (e) { /* sudah terlepas */ } }
@@ -52,6 +52,39 @@ const BUNYI = (() => {
     const n = Object.keys(SUARA);
     (function lagi() { if (C) return; const t = performance.now(); while (n.length && performance.now() - t < 5) { try { bukaKlip(n.pop()); } catch (e) { /* */ } } if (n.length) setTimeout(lagi, 30); })();
   }
+  function buatIR(dur, jenis) {
+    const sr = C.sampleRate, n = Math.max(64, Math.floor(sr * dur)), b = C.createBuffer(2, n, sr);
+    for (let c = 0; c < 2; c++) {
+      const a = b.getChannelData(c);
+      let lp = 0;
+      const pantul = jenis === 'tunduk'
+        ? [[.004 + c * .0012, .55], [.009 + c * .0016, -.42], [.016 + c * .002, .32], [.024 + c * .0018, -.22]]
+        : [[.018 + c * .0035, .44], [.037 + c * .0045, -.31], [.063 + c * .005, .22], [.094 + c * .006, -.15]];
+      for (let i = 0; i < n; i++) {
+        const t = i / sr, w = R() * 2 - 1;
+        if (jenis === 'tunduk') {
+          lp = lp * .82 + w * .18;
+          a[i] = lp * Math.exp(-t * 16.5) * (t < .002 ? 0 : 1) * .72;
+        } else {
+          lp = lp * .22 + w * .78;
+          a[i] = lp * Math.exp(-t * 6.8) * (t < .012 ? 0 : 1) * .52;
+        }
+      }
+      for (const [dt, amp] of pantul) { const idx = Math.floor(dt * sr); if (idx < n) a[idx] += amp; }
+    }
+    return b;
+  }
+  function aturRuang(mode = 'halaman', lama = .28, paksa = false) {
+    const m = mode === 'tunduk' || mode === 'sunyi' ? mode : 'halaman';
+    if (!paksa && m === ruangKini) return;
+    ruangKini = m;
+    if (!C || !gHalaman || !gTunduk) return;
+    const t = C.currentTime, tau = Math.max(.02, lama / 3);
+    const vH = m === 'halaman' ? .25 : m === 'tunduk' ? .028 : .0001;
+    const vT = m === 'tunduk' ? .36 : .0001;
+    gHalaman.gain.setTargetAtTime(vH, t, tau);
+    gTunduk.gain.setTargetAtTime(vT, t, tau);
+  }
   function mulai() {
     if (C) { lanjut(); return; }
     const K = window.AudioContext || window.webkitAudioContext; if (!K) return; C = new K();
@@ -60,8 +93,16 @@ const BUNYI = (() => {
     /* dua jalur ini teredam saat pemain menunduk; jalur alam dipotong di 62 Hz supaya pengeras suara HP tetap bersih */
     const gs = hpHz => { const f = C.createBiquadFilter(), q = C.createGain(); f.type = 'lowpass'; f.frequency.value = 20000; f.Q.value = .4; if (hpHz) { const hp = C.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = hpHz; hp.Q.value = .707; q.connect(hp); hp.connect(f); q._hp = hp; } else { q.connect(f); } f.connect(induk); q._f = f; return q; };
     alam = gs(62); suaraOrang = gs(0);
-    /* gema tipis halaman terbuka */
-    ruang = C.createConvolver(); { const n = Math.floor(C.sampleRate * .9), b = C.createBuffer(2, n, C.sampleRate); for (let c = 0; c < 2; c++) { const a = b.getChannelData(c); for (let i = 0; i < n; i++) { const t = i / C.sampleRate; a[i] = (R() * 2 - 1) * Math.exp(-t * 7.5) * (t < .012 ? 0 : 1) * .5; } } ruang.buffer = b; } const rg = C.createGain(); rg.gain.value = .22; ruang.connect(rg); rg.connect(induk);
+    /* dua konvolver ruang: halaman siang terbuka vs kolong/tunduk yang pengap, atau kering total saat sunyi */
+    ruang = C.createGain(); ruang.gain.value = 1;
+    ruangHalaman = C.createConvolver(); ruangHalaman.buffer = buatIR(1.05, 'halaman');
+    gHalaman = C.createGain(); gHalaman.gain.value = .25;
+    ruang.connect(ruangHalaman); ruangHalaman.connect(gHalaman); gHalaman.connect(induk);
+    ruangTunduk = C.createConvolver(); ruangTunduk.buffer = buatIR(.28, 'tunduk');
+    const fTunduk = C.createBiquadFilter(); fTunduk.type = 'lowpass'; fTunduk.frequency.value = 1350; fTunduk.Q.value = .6;
+    gTunduk = C.createGain(); gTunduk.gain.value = .0001;
+    ruang.connect(ruangTunduk); ruangTunduk.connect(fTunduk); fTunduk.connect(gTunduk); gTunduk.connect(induk);
+    aturRuang(ruangKini, .02, true);
     buf.putih = derau(2); buf.coklat = derau(3, 2); buf.merah = derau(3, 1);
     if (ada) for (const k in SUARA) { try { C.decodeAudioData(bukaKlip(k), b => { buf[k] = ['tonggeret', 'makan', 'lalat', 'kain'].includes(k) ? jahit(b) : b; }, () => { }); } catch (e) { /* pakai suara buatan */ } }
     else if (window.SUARA_URL && Array.isArray(window.SUARA_LIST)) { for (const k in mentah) dekodeKlip(k, mentah[k]); muatBinSemua(); }
@@ -139,7 +180,7 @@ const BUNYI = (() => {
     const naik = () => { try { const t = C.currentTime; induk.gain.cancelScheduledValues(t); induk.gain.setValueAtTime(Math.max(.0001, induk.gain.value), t); induk.gain.linearRampToValueAtTime(volume, t + .055); } catch (e) { /* */ } };
     if (C.state !== 'running' && C.state !== 'closed') C.resume().then(naik).catch(() => { }); else naik();
   }
-  Object.assign(B, { mulai, siapkan, main, putar, hentiSemua, lagu, pendengar, lamaKlip, aturVolume(v) { volume = v; if (C && !sedangJeda) induk.gain.setTargetAtTime(v, C.currentTime, .05); }, aturTigaD(v) { tigaD = v; }, aturLembut(v) { lembut = v; }, telinga(u) { if (!C) return; const t = C.currentTime; alam._f.frequency.setTargetAtTime(20000 * Math.pow(.034, u), t, .09); suaraOrang._f.frequency.setTargetAtTime(20000 * Math.pow(.15, u), t, .09); }, jeda, lanjut, bisu(v, d = .05) { if (!C) return; for (const b of [alam]) b.gain.setTargetAtTime(v ? 0 : 1, C.currentTime, d); }, punya: k => !!buf[k] });
+  Object.assign(B, { mulai, siapkan, main, putar, hentiSemua, lagu, pendengar, lamaKlip, aturRuang, aturVolume(v) { volume = v; if (C && !sedangJeda) induk.gain.setTargetAtTime(v, C.currentTime, .05); }, aturTigaD(v) { tigaD = v; }, aturLembut(v) { lembut = v; }, telinga(u) { if (!C) return; const t = C.currentTime; alam._f.frequency.setTargetAtTime(20000 * Math.pow(.034, u), t, .09); suaraOrang._f.frequency.setTargetAtTime(20000 * Math.pow(.15, u), t, .09); }, jeda, lanjut, bisu(v, d = .05) { if (!C) return; for (const b of [alam]) b.gain.setTargetAtTime(v ? 0 : 1, C.currentTime, d); }, punya: k => !!buf[k] });
   /* dipasang terpisah: Object.assign akan membekukan nilainya */
-  Object.defineProperties(B, { siap: { get: () => siap }, lembut: { get: () => lembut }, ctx: { get: () => C }, ujung: { get: () => ujung } }); return B;
+  Object.defineProperties(B, { siap: { get: () => siap }, lembut: { get: () => lembut }, ctx: { get: () => C }, ujung: { get: () => ujung }, ruangKini: { get: () => ruangKini } }); return B;
 })();

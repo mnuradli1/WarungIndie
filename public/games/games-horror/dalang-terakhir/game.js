@@ -8,8 +8,103 @@ const PANAH = { '>': 'M4 9h9V4l8 8-8 8v-5H4z', '<': 'M20 9h-9V4l-8 8 8 8v-5h9z',
 let VW = W, VX = 0, SLOT = [92, 232, 728, 868];
 let G = null, S = null, cx, wkt = 0, amb = null, fr = 0, lampu = 1, redup = 0, tawaT = 0, bisu = 0, wajah = null, kepala = null, sk = 1, res = 0, sela = 17, pukul = [0, 0, 0, 0], bersama = 0, menatapT = 0;
 let condong = 0, diamP = 0, salahT = 0, pulsa = [], partikel = [], asap = [];
-const Z = () => CFG[G.dif], bab = () => BABAK[LAKON[G.ad].b], beat = () => S.t / S.T, tahap = () => clamp(G.resah / 24 + LAKON[G.ad].b * .45 + (G.ad === 7 ? .8 : 0), 0, 4.99);
+let baraKelir = [], baraBeku = 0, baraMerah = 0, cemp = { t: 0, kuat: 0, jenis: '*' }, ruangAktif = 'pendopo', OB = null;
+const MUT_KEYS = ['mutMinyak', 'mutKelam', 'mutSatu'];
+const bacaMut = () => {
+  const m = store.get('mut', {});
+  return { mutMinyak: !!m.mutMinyak, mutKelam: !!m.mutKelam, mutSatu: !!m.mutSatu };
+};
+const hasMut = k => !!(G && G.mut && G.mut[k]);
+const Z = () => {
+  const base = CFG[G ? G.dif : 1];
+  const kt = G && G.harian ? G.harian.kutukId : '';
+  if (!kt) return base;
+  return {
+    win: base.win,
+    liar: base.liar * (kt === 'liar' ? .86 : 1),
+    minyak: base.minyak * (kt === 'minyak' ? 1.25 : 1),
+    luput: base.luput,
+    noda: base.noda,
+    cepat: base.cepat * (kt === 'cepat' ? 1.06 : 1)
+  };
+};
+const batasNoda = () => hasMut('mutSatu') ? 1 : Z().noda;
+const bab = () => BABAK[LAKON[G.ad].b], beat = () => S.t / S.T, tahap = () => clamp(G.resah / 24 + LAKON[G.ad].b * .45 + (G.ad === 7 ? .8 : 0), 0, 4.99);
 const aft = (t, f) => jobs.push({ t: now + t, f });
+
+/* ---------- penanggalan harian & PRNG deterministik ---------- */
+function kodeHari(d = new Date()) {
+  const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, '0'), t = String(d.getDate()).padStart(2, '0');
+  return `${y}${m}${t}`;
+}
+function buatRNG(seed) {
+  let a = (seed >>> 0) || 1;
+  return () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function malamHarian(kode) {
+  const seed = parseInt(kode, 10) || 20260101;
+  const rng = buatRNG(seed ^ 0x5f3759df);
+  const pilihR = a => a[Math.floor(rng() * a.length)];
+  const vr = {}, tm = {};
+  for (const i in TAMBAH) if (rng() < .68) tm[i] = 1;
+  for (const k in LAIN) {
+    const L = LAIN[k].map((v, n) => [v[1], n + 1]), x = L.filter(v => v[0]), o = L.filter(v => !v[0]);
+    if (tm[k[0]] && x.length && rng() < .68) vr[k] = pilihR(x)[1];
+    else if (o.length && rng() < .62) vr[k] = pilihR(o)[1];
+  }
+  for (const i in tm) if (!Object.keys(vr).some(k => k[0] === i && LAIN[k][vr[k] - 1][1])) delete tm[i];
+  const tokoh = pilihR(['jaka', 'lirih', 'murka', 'garing']);
+  const kutuk = pilihR(KUTUK_HARIAN);
+  const liarSeed = Math.imul(seed, 2654435761) >>> 0;
+  return { vr, tm, harian: { kode, tokoh, kutukId: kutuk.id, kutukNama: kutuk.n, kutukDesc: kutuk.p, liarSeed } };
+}
+function aturRuang(k, t = .42) {
+  const n = k === 'kelir' ? 'kelir' : 'pendopo';
+  if (ruangAktif === n) return;
+  ruangAktif = n;
+  if (Snd && Snd.setRoom) Snd.setRoom(n, t);
+}
+function ketukCempala(kuat = 1, jenis = '*') {
+  cemp.t = 1; cemp.kuat = kuat; cemp.jenis = jenis;
+}
+function setOb(teks) {
+  const el = $('#ob');
+  if (!el) return;
+  el.textContent = teks || '';
+  el.classList.toggle('on', !!teks);
+}
+/* pembacaan aman lintas gim (read-only) untuk selipan arsip */
+function cekLintasGim() {
+  let jamuan = false, sketsa = false;
+  try {
+    const rj = localStorage.getItem('jamuan_simpan');
+    if (rj) {
+      const pj = JSON.parse(rj);
+      if (pj && pj.akhir && (Array.isArray(pj.akhir) ? pj.akhir.length > 0 : Object.keys(pj.akhir).length > 0)) jamuan = true;
+    }
+  } catch (e) { }
+  try {
+    const rs = localStorage.getItem('sk_tamat');
+    if (rs) {
+      const ps = JSON.parse(rs);
+      if (Array.isArray(ps) ? ps.length > 0 : (ps && typeof ps === 'object' && Object.keys(ps).length > 0)) sketsa = true;
+    }
+  } catch (e) { }
+  return { jamuan, sketsa };
+}
+function teksMemori(lq, A) {
+  if (lq && lq.j) return SULUK_MEMORI.quit(lq.j);
+  if (!A || !A.length) return '';
+  if (A.includes('pulang')) return SULUK_MEMORI.pulang;
+  if (A.includes('pengganti')) return SULUK_MEMORI.pengganti;
+  if (A.includes('digerakkan')) return SULUK_MEMORI.digerakkan;
+  return SULUK_MEMORI.umum(A.length);
+}
 
 /* ---------- gamelan, cempala, kepyak ---------- */
 const NADA = [1, 1.148, 1.321, 1.513, 1.743], SUM = [0, .5, -.6, .35, -.4], bil = n => ((n % 5) + 5) % 5;
@@ -135,21 +230,25 @@ function catatLakon(j, isi) {
 function adegan(i) {
   G.ad = i;
   const a = LAKON[i], T = 60 / (BABAK[a.b].bpm * Z().cepat);
-  S = { t: -4 * T, T, ac0: null, mode: 'kartu', kt: 0, li: -1, by: -5, L: naskah(i).map(urai), liar: [], jl: [], kunci: 0, mt: 0, lp: 0, fl: 0, bersih: 1, rasuk: null, tahan: 0 };
+  const rngA = G.harian ? buatRNG((G.harian.liarSeed + i * 7919) >>> 0) : null;
+  const randA = (x, y) => x + (rngA ? rngA() : Math.random()) * (y - x);
+  S = { t: -4 * T, T, ac0: null, mode: 'kartu', kt: 0, li: -1, by: -5, L: naskah(i).map(urai), liar: [], jl: [], kunci: 0, mt: 0, lp: 0, fl: 0, bersih: 1, rasuk: null, tahan: 0, urut: 0, ragu: 0, ujiCD: 8, bayangBisik: 0, semuMode: 0, rng: rngA };
   S.ev = S.L.flatMap((l, j) => l.ev.map(e => Object.assign(e, { t: (j * 8 + e.b - 1) * T, j })));
   if (G.dif === 0) S.ev = S.ev.filter((e, k) => { const p = S.ev[k - 1]; if (p && !e.f && !p.f && e.j === p.j && e.b - p.b === 1) { e.st = 9; return false; } return true; });
   S.w = buatW(a.main, a.lawan ? 390 : 470, .94, 1);
   S.v = a.lawan ? buatW(a.lawan, 575, .94, -1) : null;
   S.sisi = a.sisi.map((id, k) => buatW(id, SLOT[k], .6, k < 2 ? 1 : -1));
   tempat();
-  /* bayangan liar datang pada baris yang acak, tidak pernah dua sekaligus */
-  const n = a.liar, L = a.l.length, st = Math.max(1, (L - 1) / Math.max(1, n));
-  for (let k = 0; k < n; k++) S.jl.push(((1 + k * st + R(0, st * .45)) * 8 + R(0, 3)) * T);
+  /* bayangan liar datang pada baris yang acak (atau deterministik di Lakon Harian), tidak pernah dua sekaligus */
+  const n = a.liar + (G.harian && G.harian.kutukId === 'liar' && a.liar > 0 ? 1 : 0), L = a.l.length, st = Math.max(1, (L - 1) / Math.max(1, n));
+  for (let k = 0; k < n; k++) S.jl.push(((1 + k * st + randA(0, st * .45)) * 8 + randA(0, 3)) * T);
   for (const e of S.ev) if (i === 8 && e.j > 4) e.baru = 1;
-  show('#lewat', i === 0 && store.get('akhir', []).length > 0);
+  show('#lewat', i === 0 && !G.harian && store.get('akhir', []).length > 0);
   lirik(-1); hudUI();
+  if (G.noda < Math.max(1, batasNoda() - 1)) aturRuang('pendopo', .6);
   const t = TOKOH[a.main], br = i % 3 === 0 ? BABAK[a.b].n + ', ' + BABAK[a.b].w : '';
-  const teksKartu = (br ? br + '\n\n' : '') + `Kamu memainkan ${t.n}.\n${t.p}` + (G.tm[i] ? '\n' + TAMBAH[i][2] : '');
+  const hariCat = G.harian && a.main === G.harian.tokoh ? '\nMalam ini bayangan mengincar tokoh ini lebih dekat.' : '';
+  const teksKartu = (br ? br + '\n\n' : '') + `Kamu memainkan ${t.n}.\n${t.p}` + (G.tm[i] ? '\n' + TAMBAH[i][2] : '') + hariCat;
   catatLakon(`Adegan ${i + 1}: ${a.j}`, teksKartu);
   simpan();
   kartu(a.j, teksKartu, 'Tekan apa saja untuk memulai. Gamelan tidak menunggu lama.', 11, () => { S.mode = 'main'; sinkronJam(); GM.kecrek(); });
@@ -181,7 +280,7 @@ function bekal(i, done) {
 function selesaiAdegan() {
   const i = G.ad, b = LAKON[i].b; S.mode = 'antar'; bisu = 0; ada('gong') ? GM.gong(.5) : balas(9);
   /* genggaman yang belum direbut saat adegan habis tetap dihitung */
-  if (S.rasuk) { S.rasuk = null; S.bersih = 0; G.noda++; hudUI(); if (G.noda >= Z().noda) return tamatNanti('digerakkan'); cue('sebagian tanganmu tidak kembali'); }
+  if (S.rasuk) { S.rasuk = null; S.bersih = 0; G.noda++; hudUI(); if (G.noda >= batasNoda()) return tamatNanti('digerakkan'); cue('sebagian tanganmu tidak kembali'); }
   const dpt = S.bersih && i > 0 && !G.lembar.includes(b);
   if (dpt) { G.lembar.push(b); catatLakon('Sobekan Catatan Ki Lengkara', LEMBAR[b]); }
   G.resah = Math.max(DASAR[Math.min(8, i + 1)], G.resah - 10);
@@ -214,7 +313,7 @@ function tekan(d) {
   if (S.pilih) { if (d === '<') putus('tancep'); if (d === '>') putus('pulang'); return; }
   if (S.rasuk) {
     if (d === '*') {
-      S.rasuk.n++; GM.dhog(.78); GM.kecrek(.22); getar(18);
+      S.rasuk.n++; GM.dhog(.78); GM.kecrek(.22); ketukCempala(.92, '*'); getar(18);
       if (S.w) { S.w.getar = .75; pose(S.w, '*', S.T * .35, 18); tambahPulsa(S.w.x, LT - 140, '#f2b65a', 52, .3); }
       if (S.rasuk.n >= S.rasuk.butuh) lepas();
     }
@@ -225,26 +324,31 @@ function tekan(d) {
   let b = null, m = Math.max(w, w2);
   for (const e of S.ev) if (!e.st) { const q = Math.abs(e.t - t); if (q < m) { m = q; b = e; } }
   pose(S.w, d, S.T * .9, 16);
+  ketukCempala(d === '*' ? 1 : .62, d);
   d === '*' ? GM.dhog() : GM.kecrek();
   if (S.li > 4 && G.ad === 8 && G.dif) {
     if (d === '>' && b && m <= w) { b.st = 1; tandai(b); getar(24); return putus('tancep', 1); }
     if (d === '^' && S.li > 6) angkat();
     return;
   }
-  const liar = () => { S.liarT = (S.liarT || 0) + 1; S.rt = 0; naik(S.liarT > 3 ? 2 : .8); };
+  const liar = () => { S.liarT = (S.liarT || 0) + 1; S.rt = 0; S.urut = 0; S.ragu = Math.min(8, (S.ragu || 0) + .6); naik(S.liarT > 3 ? 2 : .8); };
   if (!b) return liar();
   /* catat rata-rata geser ketukan pemain pada nada yang benar */
   if (b.d === d && !b.f) { G.geserSum = (G.geserSum || 0) + (t - b.t) * 1000; G.geserN = (G.geserN || 0) + 1; }
   /* hampir tepat: tidak dianggap luput, tetapi penonton mendengarnya */
   if (m > w) {
     if (b.d !== d || b.f) return liar();
-    b.st = 4; S.rt = 0; S.mt = 0; naik(3); condong = clamp(condong + .12, 0, 1); tandai(b);
+    b.st = 4; S.rt = 0; S.urut = 0; S.ragu = Math.min(8, (S.ragu || 0) + 1.2); S.mt = 0; naik(3); condong = clamp(condong + .12, 0, 1); tandai(b);
     getar(10); tambahPulsa(S.w.x, LT - 130, '#d8c272', 42, .3);
     return;
   }
   if (b.d !== d) { if (b.f) { naik(1); return; } b.st = 2; luput(b); return; }
   if (b.f) { b.st = 2; ikut(b); return; }
-  b.st = 1; G.tepat++; S.mt = 0; naik(-1); condong = Math.max(0, condong - .06); tandai(b);
+  b.st = 1; G.tepat++; S.mt = 0; S.urut = (S.urut || 0) + 1;
+  if (t - b.t > w * .48) S.ragu = Math.min(8, (S.ragu || 0) + .85);
+  else S.ragu = Math.max(0, (S.ragu || 0) - .55);
+  if (OB && OB.aktif && OB.tahap === 0) OB.tepat++;
+  naik(-1); condong = Math.max(0, condong - .06); tandai(b);
   getar(12);
   tambahPulsa(S.w.x, LT - 150, '#ffd98c', d === '*' ? 68 : 48, .36);
   if (m < w * .5) {
@@ -254,7 +358,7 @@ function tekan(d) {
   } else S.rt = 0;
 }
 function luput(e) {
-  S.mt++; S.lp++; S.bersih = S.lp <= 2 ? S.bersih : 0; S.rt = 0; G.luput++;
+  S.mt++; S.lp++; S.bersih = S.lp <= 2 ? S.bersih : 0; S.rt = 0; S.urut = 0; S.ragu = Math.min(8, (S.ragu || 0) + 1.4); G.luput++;
   naik(Z().luput * (punya('kitab') ? .7 : 1));
   condong = clamp(condong + .22, 0, 1);
   salahT = Math.max(salahT, opt.soft ? .24 : .45);
@@ -266,25 +370,27 @@ function luput(e) {
   if (S.mt >= 9) henti();
 }
 function ikut(e) {
-  G.ikut++; S.bersih = 0; naik(9); tandai(e);
+  G.ikut++; S.bersih = 0; S.urut = 0; S.ragu = Math.min(8, (S.ragu || 0) + 1.6); naik(9); tandai(e);
   Snd.duck(1.6); redup = .55; Snd.gong(61, .3, false);
-  cue('penonton menarik napas bersamaan');
+  cue(e && e.semu ? 'bisikan sumbang itu merayap lewat jarimu' : 'penonton menarik napas bersamaan');
   menatapT = 2.4; diamP = Math.max(diamP, 2.2); condong = clamp(condong + .35, 0, 1);
   salahT = Math.max(salahT, opt.soft ? .35 : .7);
   if (S.w) S.w.getar = 1.1;
   getar([32, 40, 46]);
+  if (hasMut('mutSatu')) return noda('satu pantangan dilanggar — tanganmu langsung terlepas');
   if (G.ikut % 2 === 0) noda('kamu mengucapkan kata mereka');
 }
 function noda(t) {
-  if (punya('selendang')) { G.bk = G.bk.filter(b => b !== 'selendang'); cue('selendang gurumu terurai. tanganmu masih milikmu', 3.4); return; }
+  if (!hasMut('mutSatu') && punya('selendang')) { G.bk = G.bk.filter(b => b !== 'selendang'); cue('selendang gurumu terurai. tanganmu masih milikmu', 3.4); return; }
   G.noda++; hudUI();
-  if (G.noda >= Z().noda) return tamatNanti('digerakkan');
+  if (G.noda >= batasNoda()) return tamatNanti('digerakkan');
   cue(t);
   getar([40, 50, 40]);
   aft(.9, () => {
     if (!S || S.mode !== 'main' || S.pilih) return;
     const n = S.t;
     S.rasuk = { n: 0, butuh: [5, 7, 8][G.dif], t: S.T * 8 };
+    aturRuang('kelir', .32);
     for (const e of S.ev) if (!e.st && e.t > n && e.t < n + S.T * 9) { e.st = 9; tandai(e); }
     Snd.duck(1.1); Snd.fx.creak(null);
     cue('wayangmu bergerak sendiri — ketuk dhog untuk merebutnya', 3.2);
@@ -292,7 +398,7 @@ function noda(t) {
   });
 }
 function lepas() {
-  S.rasuk = null; cue('tanganmu kembali menjadi milikmu'); naik(-4); condong = Math.max(0, condong - .2);
+  S.rasuk = null; aturRuang('pendopo', .55); cue('tanganmu kembali menjadi milikmu'); naik(-4); condong = Math.max(0, condong - .2);
   if (S.w) tambahPulsa(S.w.x, LT - 150, '#ffe3a6', 76, .45);
   getar([16, 20, 26]);
   lirik(S.li);
@@ -302,7 +408,7 @@ function kayon(k) {
   if (KT || !S || S.mode !== 'main' || S.pilih || S.tahan > 0 || pukul[k] > 0) return;
   if (S.li > 4 && G.ad === 8 && G.dif) return;
   const pas = Math.abs(beat() - Math.round(beat())) < .2;
-  pukul[k] = 1.3; GM.dhog(1); GM.tak(.05, .5);
+  pukul[k] = 1.3; GM.dhog(1); GM.tak(.05, .5); ketukCempala(.95, '*');
   if (opt.shake) goyang();
   const l = S.liar.find(x => x.k === k);
   tambahPulsa(SLOT[k], LT - 110, l ? '#ffda88' : '#c94c32', l ? 74 : 46, .42);
@@ -323,7 +429,14 @@ function kayon(k) {
 }
 function isiMinyak() {
   if (KT || !S || S.mode !== 'main' || S.tahan > 0 || S.kunci > 0 || S.pilih) return;
-  S.kunci = S.T * .9; G.minyak = Math.min(100, G.minyak + 27);
+  S.kunci = S.T * .9; G.minyak = Math.min(100, G.minyak + (hasMut('mutMinyak') ? 21 : 27));
+  if (OB && OB.aktif) {
+    OB.minyak = true;
+    if (OB.tahap === 2) {
+      OB.aktif = false; store.set('ob', true); setOb('');
+      $('#minyak').classList.remove('sorot');
+    }
+  }
   Snd.noise({ f: 700, f2: 1500, a: .05, d: .4, g: .2 });
   tambahBara(480, 42, 8, '#ffcf70');
   getar(14); hudUI();
@@ -359,10 +472,10 @@ function putus(p, dr) {
 }
 /* menolak halaman yang ditulis belakangan: nyala diulurkan, lalu dalangnya sendiri yang menutup lakon */
 function angkat() { if (G.lembar.length >= 2) return ulur(); if (S.tahu) return; S.tahu = 1; cue('nyala itu terangkat, tetapi kamu tidak tahu kata pamitnya', 3.6); naik(4); }
-function ulur() { S.mode = 'pamit'; S.pt = 0; S.liar = []; bisu = 99; S.w.tj = GERAK['^']; S.w.th = 1e9; S.w.k = 3; Snd.duck(9); lirik(-2); $('#lirik').textContent = 'Jaka Wening mengulurkan nyala itu ke arah penonton.'; $('#lirik2').textContent = 'Tidak ada yang bernapas. Lakon hanya bisa ditutup oleh dalangnya.'; }
+function ulur() { S.mode = 'pamit'; S.pt = 0; S.liar = []; bisu = 99; aturRuang('pendopo', .9); S.w.tj = GERAK['^']; S.w.th = 1e9; S.w.k = 3; Snd.duck(9); lirik(-2); $('#lirik').textContent = 'Jaka Wening mengulurkan nyala itu ke arah penonton.'; $('#lirik2').textContent = 'Tidak ada yang bernapas. Lakon hanya bisa ditutup oleh dalangnya.'; }
 function tancap() {
   if (S.mode !== 'pamit' || S.pt < 1.5) return;
-  S.mode = 'akhir'; S.tk = .01; GM.dhog(1); GM.gong(.55, .05); getar([24, 30, 32]);
+  S.mode = 'akhir'; S.tk = .01; aturRuang('pendopo', .7); GM.dhog(1); GM.gong(.55, .05); ketukCempala(1, '*'); getar([24, 30, 32]);
   $('#lirik').textContent = 'Kayon tertancap di tengah kelir.'; $('#lirik2').textContent = '';
   aft(2, () => { S.nyala = .01; cue('bangku kayu berderit, satu per satu, lalu langkah menjauh'); });
   for (let i = 0; i < 8; i++) aft(2.6 + i * .8, () => GM.saron([1, 2, 1, 0, 3, 2, 1, 0][i], .12));
@@ -379,14 +492,31 @@ function tamatNanti(id) {
 }
 let ringkasTeks = '';
 function tamat(id) {
+  store.del('lastQuit');
   const A = store.get('akhir', []); if (!A.includes(id)) { A.push(id); store.set('akhir', A); }
-  const sv = store.get('save', null), ulang = sv && ['robek', 'padam', 'digerakkan', 'senyap'].includes(id);
-  if (ulang) { sv.resah = Math.min(sv.resah, DASAR[sv.ad] + 8); sv.noda = Math.min(sv.noda, 1); sv.minyak = Math.max(sv.minyak, 80); store.set('save', sv); } else store.del('save');
-  H.hasil = id;
   const g = G, n = g.tepat + g.luput, pct = n ? Math.round(g.tepat / n * 100) : 0;
   const avgMs = g.geserN ? Math.round(g.geserSum / g.geserN) : null;
   const difNm = DIF_NAMA[g.dif] || 'Biasa';
-  henti0(); toMenu();
+  const mutAktif = MUT_KEYS.filter(k => g.mut && g.mut[k]).map(k => MUT_INFO[k][0]);
+  let rekorBaru = false;
+  if (g.harian) {
+    const hd = store.get('harian', {});
+    const prev = hd[g.harian.kode];
+    if (!prev || pct > prev.pct || (pct === prev.pct && g.tepat > prev.tepat)) {
+      hd[g.harian.kode] = { kode: g.harian.kode, pct, tepat: g.tepat, total: n, akhir: id, tolak: g.tolak || 0, segel: g.segel };
+      rekorBaru = true;
+      const ks = Object.keys(hd).sort();
+      while (ks.length > 14) delete hd[ks.shift()];
+      store.set('harian', hd);
+    }
+  }
+  const sv = !g.harian && store.get('save', null), ulang = sv && ['robek', 'padam', 'digerakkan', 'senyap'].includes(id);
+  if (!g.harian) {
+    if (ulang) { sv.resah = Math.min(sv.resah, DASAR[sv.ad] + 8); sv.noda = Math.min(sv.noda, 1); sv.minyak = Math.max(sv.minyak, 80); store.set('save', sv); }
+    else store.del('save');
+  }
+  H.hasil = id;
+  henti0(); aturRuang('pendopo', .8); toMenu();
   $('#pEnd h2').textContent = AKHIR[id][0];
   $('#pEnd .end-cerita').textContent = AKHIR[id][1];
   const statHtml = `<div class="end-grid">`
@@ -394,37 +524,43 @@ function tamat(id) {
     + `<div><span>Kata palsu</span><strong>${g.tolak || 0} ditolak · ${g.ikut} diikuti</strong></div>`
     + `<div><span>Bayangan disegel</span><strong>${g.segel}</strong></div>`
     + `<div><span>Sobekan catatan</span><strong>${g.lembar.length} dari 3</strong></div>`
-    + `<div><span>Kesulitan</span><strong>${difNm}</strong></div>`
+    + `<div><span>Mode</span><strong>${g.harian ? `Lakon Harian #${aman(g.harian.kode)}` : aman(difNm)}</strong></div>`
     + `<div><span>Akhir terbuka</span><strong>${A.length} dari ${AKHIR_URUT.length}</strong></div>`
+    + (g.harian ? `<div><span>Kutukan harian</span><strong>${aman(g.harian.kutukNama)}${rekorBaru ? ' · Rekor hari ini' : ''}</strong></div>` : '')
+    + (mutAktif.length ? `<div><span>Tantangan aktif</span><strong>${aman(mutAktif.join(', '))}</strong></div>` : '')
     + (avgMs !== null ? `<div><span>Rata-rata ketukan</span><strong>${avgMs > 0 ? '+' : ''}${avgMs} ms</strong></div>` : '')
     + (g.maxRuntun ? `<div><span>Runtun terpanjang</span><strong>${g.maxRuntun} ketukan</strong></div>` : '')
     + `</div>`
     + (ulang ? `<p class="warn" style="margin:0">Kamu bisa mengulang dari adegan “${aman(LAKON[sv.ad].j)}” lewat menu.</p>` : '');
   $('#endStat').innerHTML = statHtml;
-  ringkasTeks = `Dalang Terakhir — ${AKHIR[id][0]} (${difNm})\nGerak tepat: ${g.tepat}/${n} (${pct}%) | Kata palsu: ${g.tolak || 0} ditolak, ${g.ikut} diikuti | Bayangan disegel: ${g.segel} | Sobekan: ${g.lembar.length}/3 | Akhir terbuka: ${A.length}/${AKHIR_URUT.length}`;
+  ringkasTeks = g.harian
+    ? `Dalang Terakhir · Lakon Harian #${g.harian.kode} — ${AKHIR[id][0]}\nKetepatan: ${pct}% (${g.tepat}/${n}) | Kata palsu ditolak: ${g.tolak || 0} | Bayangan disegel: ${g.segel} | Kutukan: ${g.harian.kutukNama}`
+    : `Dalang Terakhir — ${AKHIR[id][0]} (${difNm}${mutAktif.length ? ' · ' + mutAktif.join(', ') : ''})\nGerak tepat: ${g.tepat}/${n} (${pct}%) | Kata palsu: ${g.tolak || 0} ditolak, ${g.ikut} diikuti | Bayangan disegel: ${g.segel} | Sobekan: ${g.lembar.length}/3 | Akhir terbuka: ${A.length}/${AKHIR_URUT.length}`;
   if ($('#bCopy')) $('#bCopy').textContent = 'Salin ringkasan';
   tab('pEnd');
   GM.gong(.4, 0, id === 'pulang' ? 76 : 50);
 }
 function henti0() {
   KT = kepala = wajah = null; S = null; bisu = 0; condong = diamP = salahT = 0; pulsa = []; partikel = [];
+  baraBeku = baraMerah = 0; cemp.t = 0; setOb('');
+  if ($('#minyak')) $('#minyak').classList.remove('sorot');
   for (const i of ['#kartu', '#hud', '#henti', '#pilih', '#lewat', '#jd']) show(i, false);
   if (amb) for (const k in amb) amb[k].set(0, 1);
   bersihSentuh();
 }
-const simpan = () => store.set('save', G);
+const simpan = () => { if (G && !G.harian) store.set('save', G); };
 
 /* ---------- lirik dan bilah ---------- */
 const B = $('#bilah'), svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PANAH[d]}"/></svg>`;
 for (let i = 0; i < 8; i++) B.append(document.createElement('div'));
-/* menjelang subuh kata palsu tampak sama dengan yang asli, kecuali pada tingkat Santai */
-const tampak = e => e.f && (LAKON[G.ad].b < 2 || G.dif === 0);
+/* menjelang subuh (atau Mode Kelir Kelam) kata palsu tampak sama dengan yang asli, kecuali bisikan semu atau Santai */
+const tampak = e => e.semu || (e.f && !hasMut('mutKelam') && (LAKON[G.ad].b < 2 || G.dif === 0));
 function isiBaris(el, l) {
   el.innerHTML = ''; if (!l) return;
   for (const p of l.pot) {
     if (typeof p === 'string') { el.append(p); continue; }
     const b = document.createElement('b'); b.textContent = p.w;
-    b.className = tampak(p) ? 'f' : p.baru ? 'baru' : p.f ? 'f3' : '';
+    b.className = p.semu ? 'f semu' : tampak(p) ? 'f' : p.baru ? 'baru' : p.f ? 'f3' : '';
     if (el.id === 'lirik') p.el = b;
     el.append(b);
   }
@@ -436,8 +572,8 @@ function lirik(i) {
   if (l) for (const e of l.ev) {
     if (e.st === 9) continue;
     const d = c[e.b - 1];
-    d.innerHTML = svg(e.d) + (e.d === '*' ? '<small>dhog</small>' : '');
-    d.className = 'p' + (tampak(e) ? ' f' : '');
+    d.innerHTML = svg(e.d) + (e.d === '*' ? '<small>dhog</small>' : '') + (e.f ? '' : '<i class="lingkar" aria-hidden="true"></i>');
+    d.className = 'p' + (e.semu ? ' f semu' : tampak(e) ? ' f' : '');
     e.bl = d; if (e.st) tandai(e);
   }
   S.kini = -1;
@@ -446,7 +582,7 @@ function tandai(e) {
   const k = e.st === 1 ? 'ok' : e.st === 2 ? 'no' : e.st === 3 ? 'ok' : e.st === 4 ? 'tipis' : '';
   if (e.st === 9) { if (e.bl && e.j === S.li) e.bl.innerHTML = ''; return; }
   if (e.el) { e.el.classList.remove('ok', 'no', 'tipis'); k && e.el.classList.add(k); }
-  if (e.bl && e.j === S.li) k && e.bl.classList.add(k);
+  if (e.bl && e.j === S.li) { e.bl.classList.remove('dek'); k && e.bl.classList.add(k); }
 }
 let hT = 0;
 function hudUI() {
@@ -456,7 +592,7 @@ function hudUI() {
   const sibuk = !!(S && S.kunci > 0);
   $('#minyak').classList.toggle('sibuk', sibuk);
   const ms = $('#minyak span'); if (ms) ms.textContent = sibuk ? 'Mengisi...' : 'Minyak';
-  const n = Z().noda, t = ['Tanganmu milikmu', 'Tanganmu dingin', 'Tanganmu bergerak sendiri', 'Tanganmu hampir lepas'][Math.min(3, G.noda)] + (G.noda ? ` (${G.noda} dari ${n})` : '');
+  const n = batasNoda(), t = ['Tanganmu milikmu', 'Tanganmu dingin', 'Tanganmu bergerak sendiri', 'Tanganmu hampir lepas'][Math.min(3, G.noda)] + (G.noda ? ` (${G.noda} dari ${n})` : '');
   if ($('#noda').textContent !== t) $('#noda').textContent = t;
 }
 
@@ -518,6 +654,22 @@ function siap() {
 
   /* asap kemenyan pelan di sekitar blencong */
   asap = Array.from({ length: 7 }, (_, i) => ({ ph: i * 1.37, x: 480 + R(-110, 110), s: R(.45, 1.05), r: R(18, 44) }));
+
+  /* bara kemenyan yang naik di tepi kelir dan percik jelaga blencong yang melayang pelan */
+  baraKelir = Array.from({ length: 26 }, (_, i) => {
+    const jelaga = i >= 16;
+    const kiri = i % 2 === 0;
+    return {
+      jelaga,
+      x: jelaga ? R(330, 630) : (kiri ? R(24, 210) : R(750, 936)),
+      y: jelaga ? R(24, 165) : R(30, LT - 6),
+      vx: jelaga ? R(-10, 10) : R(-4, 4),
+      vy: jelaga ? R(-6, 7) : R(-21, -9),
+      r: jelaga ? R(1.1, 2.3) : R(1.2, 2.6),
+      ph: i * 1.13 + R(0, 3),
+      kiri
+    };
+  });
 
   /* kepala penonton: 0-3 biasa, 4 memanjang, 5 menatap */
   KP = [0, 1, 2, 3, 4, 5].map(k => {
@@ -610,6 +762,14 @@ function lukis(ldt) {
   g.drawImage(LK, 0, 0);
   const th = G && S ? tahap() : .3;
   const L = clamp(lampu, 0, 1);
+  /* pergeseran warna minyak blencong dari kuning hangat ke merah-jingga jelaga saat kerasukan atau minyak kritis (< 2 Hz) */
+  const poss = G ? clamp(G.noda / Math.max(1, batasNoda()) * .65 + (S && S.rasuk ? .52 : 0), 0, 1) : 0;
+  const lowOil = G ? clamp((32 - G.minyak) / 32, 0, 1) * .75 : 0;
+  const tens = G ? clamp((G.resah - 62) / 38, 0, 1) * .28 : 0;
+  const merahT = clamp(Math.max(poss, lowOil) + Math.min(poss, lowOil) * .5 + tens * .35, 0, 1);
+  baraMerah += (merahT - baraMerah) * Math.min(1, ldt * 1.8);
+  const bekuT = (S && (S.rasuk || S.tarik || S.bayangBisik > 0)) || bisu > 0 || diamP > 0 || kepala || (G && G.noda >= Math.max(1, batasNoda() - 1) && G.resah > 68) ? 1 : 0;
+  baraBeku += (bekuT - baraBeku) * Math.min(1, ldt * 4.5);
   /* ayunan cahaya blencong yang halus dan lambat (< 2.2 Hz, tanpa kilatan cepat) */
   const ayun = opt.soft ? .45 : 1;
   const swX = (Math.sin(wkt * 1.15) * 8 + Math.sin(wkt * 2.05) * 4) * ayun;
@@ -618,8 +778,10 @@ function lukis(ldt) {
     g.save();
     g.globalCompositeOperation = 'lighter';
     const glw = g.createRadialGradient(480 + swX, 52 + swY, 12, 480 + swX * .6, 130, 440);
-    glw.addColorStop(0, `rgba(255,212,126,${(.17 * L).toFixed(3)})`);
-    glw.addColorStop(.45, `rgba(235,148,58,${(.08 * L).toFixed(3)})`);
+    const r0 = Math.round(lerp(255, 236, baraMerah)), g0 = Math.round(lerp(212, 114, baraMerah)), b0 = Math.round(lerp(126, 62, baraMerah));
+    const r1 = Math.round(lerp(235, 176, baraMerah)), g1 = Math.round(lerp(148, 44, baraMerah)), b1 = Math.round(lerp(58, 22, baraMerah));
+    glw.addColorStop(0, `rgba(${r0},${g0},${b0},${(.17 * L).toFixed(3)})`);
+    glw.addColorStop(.45, `rgba(${r1},${g1},${b1},${(.085 * L).toFixed(3)})`);
     glw.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = glw; g.fillRect(0, 0, W, HH);
     g.restore();
@@ -715,7 +877,7 @@ function lukis(ldt) {
     g.restore();
   }
 
-  /* asap kemenyan tipis dan sulur kelam di tepi kelir */
+  /* asap kemenyan tipis, bara kemenyan & percik jelaga blencong yang membeku saat genting/senyap */
   if (res < 2 && opt.q !== 'ringan') {
     g.save();
     const kAsap = clamp(.05 + th * .018, .05, .14);
@@ -727,12 +889,73 @@ function lukis(ldt) {
     }
     g.restore();
   }
+  if (baraKelir.length && L > .05) {
+    g.save();
+    const jml = opt.q === 'ringan' || res === 2 ? 10 : res === 1 ? 18 : baraKelir.length;
+    const gerak = lerp(1, .015, baraBeku);
+    const eR = Math.round(lerp(255, 242, baraMerah)), eG = Math.round(lerp(206, 108, baraMerah)), eB = Math.round(lerp(116, 62, baraMerah));
+    for (let i = 0; i < jml; i++) {
+      const p = baraKelir[i];
+      p.x += (p.vx + Math.sin(wkt * 1.1 + p.ph) * (p.jelaga ? 7 : 5)) * ldt * gerak;
+      p.y += p.vy * ldt * gerak;
+      if (p.jelaga) {
+        if (p.y < 18 || p.y > 180 || p.x < 290 || p.x > 670) { p.x = 480 + R(-70, 70); p.y = R(26, 68); }
+      } else if (p.y < 18) {
+        p.y = LT - R(2, 16);
+        p.x = p.kiri ? R(24, 210) : R(750, 936);
+      }
+      const kelip = .62 + .38 * Math.sin(wkt * (p.jelaga ? 2.1 : 1.7) + p.ph);
+      const aB = (p.jelaga ? .52 : .64) * L * kelip * (1 - baraBeku * .18);
+      if (p.jelaga && i % 3 === 0) {
+        g.globalAlpha = aB * .55; g.fillStyle = '#240d05';
+        g.beginPath(); g.arc(p.x, p.y, p.r * 1.1, 0, 7); g.fill();
+      } else {
+        g.globalAlpha = aB * .28; g.fillStyle = `rgb(${eR},${eG},${eB})`;
+        g.beginPath(); g.arc(p.x, p.y, p.r * 2.5, 0, 7); g.fill();
+        g.globalAlpha = aB; g.fillStyle = baraBeku > .5 ? `rgb(${eR},${Math.max(80, eG - 22)},${eB})` : '#fff0c4';
+        g.beginPath(); g.arc(p.x, p.y, p.r * .85, 0, 7); g.fill();
+      }
+    }
+    g.restore();
+  }
   if (G && S && !kepala) {
     const sulur = clamp((G.resah - 45) / 55 + G.noda * .2 + (S.rasuk ? .38 : 0), 0, 1);
     sulurKelam(g, sulur);
   }
+  /* siluet halus tangan dalang dan cempala di tepi debog kiri bawah, memantul saat mengetuk irama */
+  cemp.t = Math.max(0, cemp.t - ldt * 5.2);
+  if (S && !kepala && S.mode !== 'akhir') {
+    const rScale = opt.soft ? .52 : 1;
+    const rec = Math.sin(cemp.t * Math.PI) * cemp.kuat * rScale;
+    const gtr = opt.shake ? 1 : .35;
+    const rasukTarik = S.rasuk && opt.shake ? Math.sin(wkt * 7.5) * .05 : 0;
+    const cx0 = VX + (VX ? 36 : 52), cy0 = HH + 6;
+    g.save();
+    g.globalAlpha = clamp(.44 + rec * .28, .4, .76) * clamp(.35 + L * .65, .3, 1);
+    g.translate(cx0 + rec * 5 * gtr, cy0 - rec * 3 * gtr + (S.rasuk ? -4 : 0));
+    g.rotate(.08 - rec * .34 + rasukTarik);
+    const sc = VX ? .62 : .72;
+    g.scale(sc, sc);
+    g.drawImage(Way.cempala(), -36, -108);
+    g.restore();
+    if (cemp.t > .55 && cemp.jenis === '*' && !opt.soft) {
+      g.save();
+      g.globalAlpha = (cemp.t - .55) * .9;
+      g.strokeStyle = '#ffda88'; g.lineWidth = 1.6;
+      g.beginPath(); g.arc(cx0 + (VX ? 46 : 56), LT - 4, (1 - cemp.t) * 28 + 6, 0, 7); g.stroke();
+      g.restore();
+    }
+  }
 
-  /* nyala blencong, gelap, dan tepi kelir saat luput */
+  /* nyala blencong, gelap, sapuan merah-jingga jelaga, dan tepi kelir saat luput */
+  if (baraMerah > .04 && L > .05) {
+    const ba = baraMerah * (opt.soft ? .06 : .12) * (.9 + .1 * Math.sin(wkt * 2.4));
+    g.save();
+    g.globalAlpha = ba * L;
+    g.fillStyle = '#7e1a0c';
+    g.fillRect(0, 0, W, HH);
+    g.restore();
+  }
   const gl = clamp(.86 - L * .86 + redup * .6, 0, .97);
   if (gl > .01) { g.globalAlpha = gl; g.fillStyle = '#080302'; g.fillRect(0, 0, W, HH); g.globalAlpha = 1; }
   /* bingkai teduh pinggir yang makin sempit saat minyak menipis atau resah naik */
@@ -759,9 +982,11 @@ function lukis(ldt) {
   const ap = .8 + .2 * L, fy = 26;
   g.fillStyle = '#2b1a0a'; Way.isi(g, [[440, 8], [448, 24], [480, 32], [512, 24], [520, 8], [500, 4], [460, 4]]);
   if (L > .02) {
-    g.globalAlpha = L; g.fillStyle = '#ffce6b';
+    g.globalAlpha = L;
+    g.fillStyle = `rgb(${Math.round(lerp(255, 230, baraMerah))},${Math.round(lerp(206, 94, baraMerah))},${Math.round(lerp(107, 48, baraMerah))})`;
     g.beginPath(); g.moveTo(470, fy); g.quadraticCurveTo(468, fy + 14, 480 + swX * .32, fy + 12 + 24 * ap * L); g.quadraticCurveTo(492, fy + 14, 490, fy); g.fill();
-    g.fillStyle = '#fff4d0'; g.beginPath(); g.ellipse(480 + swX * .12, fy + 6, 5, 8 * L, 0, 0, 7); g.fill();
+    g.fillStyle = `rgb(255,${Math.round(lerp(244, 198, baraMerah))},${Math.round(lerp(208, 148, baraMerah))})`;
+    g.beginPath(); g.ellipse(480 + swX * .12, fy + 6, 5, 8 * L, 0, 0, 7); g.fill();
     g.globalAlpha = 1;
   }
   if (S && S.mode === 'main') {
@@ -860,6 +1085,93 @@ function lapisPenonton(g, th, ldt) {
   g.drawImage(PL, 0, 0, W, HH);
 }
 
+/* ---------- AI kerasukan adaptif & panduan diegetik 30 detik ---------- */
+function sisipSemu() {
+  for (let off = 1; off <= 2; off++) {
+    const targetLi = S.li + off;
+    if (targetLi <= 0 || targetLi >= S.L.length) continue;
+    const baris = S.L[targetLi];
+    if (!baris || baris.ev.some(e => e.semu)) continue;
+    const pakai = new Set(baris.ev.map(e => e.b));
+    const calon = [];
+    for (let bs = 1; bs <= 8; bs++) {
+      if (pakai.has(bs) || pakai.has(bs - 1) || pakai.has(bs + 1)) continue;
+      if (bs === 1 && S.L[targetLi - 1] && S.L[targetLi - 1].ev.some(x => x.b === 8)) continue;
+      if (bs === 8 && S.L[targetLi + 1] && S.L[targetLi + 1].ev.some(x => x.b === 1)) continue;
+      const tSlot = (targetLi * 8 + bs - 1) * S.T;
+      if (tSlot > S.t + S.T * 2.1) calon.push([bs, tSlot]);
+    }
+    if (!calon.length) continue;
+    const [bs, tSlot] = pick(calon);
+    const tk = TOKOH[LAKON[G.ad].main];
+    const dSemu = (LAKON[G.ad].b === 2 && tk.tabu) ? tk.tabu : pick(['<', '>', '^', 'v']);
+    const e = { b: bs, d: dSemu, w: pick(SEMU_KATA), f: true, semu: true, st: 0, j: targetLi, t: tSlot };
+    baris.ev.push(e); baris.ev.sort((a, b) => a.b - b.b);
+    baris.pot.push(' ', e);
+    S.ev.push(e); S.ev.sort((a, b) => a.t - b.t);
+    if (off === 1) isiBaris($('#lirik2'), baris);
+    Snd.voice('sstt', 76, null, { whisper: true, breath: 1.15, step: .25, g: .34 });
+    Snd.noise({ f: 680, f2: 310, q: 2.4, a: .12, d: 1.1, g: .2, pan: pick([-.65, .65]) });
+    cue(off === 1 ? 'bisikan sumbang menyusup ke baris berikut — jangan ikuti' : 'bisikan sumbang menanti di baris depan — jangan ikuti', 3.1);
+    return true;
+  }
+  return false;
+}
+
+function ujiAdaptif() {
+  if (!S || S.mode !== 'main' || S.pilih || S.rasuk || kepala) return;
+  S.ujiCD = Math.max(0, (S.ujiCD || 0) - dt);
+  S.bayangBisik = Math.max(0, (S.bayangBisik || 0) - dt);
+  if (S.ujiCD > 0 || G.ad < 1 || G.ad >= 8) return;
+  const batasUrut = G.ad < 3 ? 7 : 5;
+  const bolehKetat = G.dif > 0 || hasMut('mutKelam') || hasMut('mutSatu') || !!G.harian;
+  if (bolehKetat && (S.urut || 0) >= batasUrut && !S.liar.length) {
+    S.semuMode = (S.semuMode || 0) ^ 1;
+    if (S.semuMode && sisipSemu()) {
+      S.ujiCD = 13; S.bayangBisik = 2.4;
+      return;
+    }
+    S.bayangBisik = 2.8; redup = Math.max(redup, .2); S.ujiCD = 11;
+    Snd.noise({ f: 520, f2: 240, q: 2.1, a: .18, d: 1.4, g: .26, pan: pick([-.7, .7]) });
+    Snd.voice('hhh', 68, null, { whisper: true, breath: 1.1, step: .35, g: .26 });
+    cue(pick(BISIK_ADAPTIF.streak), 3);
+    return;
+  }
+  if ((S.ragu || 0) >= 3.2) {
+    S.ragu = 1.1; S.ujiCD = 10;
+    condong = clamp(condong + .16, 0, 1);
+    Snd.noise({ f: 430, f2: 200, q: 1.8, a: .15, d: 1.1, g: .22, pan: R(-.6, .6) });
+    cue(pick(BISIK_ADAPTIF.ragu), 2.8);
+  }
+}
+
+function langkahOb() {
+  if (!OB || !OB.aktif || !S || S.mode !== 'main' || S.pilih || S.rasuk) return;
+  OB.t += dt;
+  if (OB.t >= 32) {
+    OB.aktif = false; store.set('ob', true); setOb('');
+    if ($('#minyak')) $('#minyak').classList.remove('sorot');
+    return;
+  }
+  if (OB.tahap === 0) {
+    setOb('Ketuk saat lingkar menyentuh saron');
+    if (OB.tepat >= 2 || OB.t >= 12) { OB.tahap = 1; OB.pantangT = 0; }
+  } else if (OB.tahap === 1) {
+    const tk = TOKOH[LAKON[G.ad].main];
+    setOb(`Perhatikan pantangan tokoh — ${tk.p}`);
+    OB.pantangT += dt;
+    if (OB.pantangT >= 6 || (OB.pantangT >= 3 && G.minyak < 88)) { OB.tahap = 2; }
+  } else if (OB.tahap === 2) {
+    if (OB.minyak) {
+      OB.aktif = false; store.set('ob', true); setOb('');
+      if ($('#minyak')) $('#minyak').classList.remove('sorot');
+    } else {
+      setOb('Isi minyak blencong sebelum redup');
+      if ($('#minyak')) $('#minyak').classList.add('sorot');
+    }
+  }
+}
+
 /* ---------- putaran ---------- */
 function main() {
   if (S.tahan > 0) {
@@ -913,12 +1225,23 @@ function main() {
     if (k !== S.kini) { const c = B.children; S.kini >= 0 && c[S.kini].classList.remove('kini'); c[k].classList.add('kini'); S.kini = k; }
   }
   const t = S.t - opt.geser / 1000, w = lebar(), w2 = Math.max(w, Math.min(w * 1.5, T * .48));
+  /* sorot lingkar tipis pada bilah saron saat ketukan target mendekat */
+  if (S.li >= 0 && S.L[S.li]) {
+    for (const e of S.L[S.li].ev) {
+      if (e.bl) e.bl.classList.toggle('dek', !e.st && !e.f && e.t > t && e.t - t < T * .85);
+    }
+  }
   for (const e of S.ev) {
     if (e.st || e.t > t - (e.f ? w : w2)) continue;
     if (e.baru) { e.st = 3; if (e.b === 4 || e.b === 6) cue('tusukan itu lewat. penonton mencondongkan badan'); continue; }
-    if (e.f) { e.st = 3; G.tolak++; naik(-2.5); tandai(e); }
+    if (e.f) {
+      e.st = 3; G.tolak++; S.urut = (S.urut || 0) + 1; naik(e.semu ? -3 : -2.5); tandai(e);
+      if (e.semu) cue('bisikan sumbang itu lewat tanpa kausentuh', 2.6);
+    }
     else { e.st = 2; luput(e); if (!S || S.mode !== 'main') return; }
   }
+  ujiAdaptif();
+  langkahOb();
   if (S.rasuk) {
     const r = S.rasuk; r.t -= dt;
     $('#lirik').textContent = 'Wayangmu bergerak sendiri. Rebut: ketuk dhog!';
@@ -926,15 +1249,18 @@ function main() {
     if (Math.random() < dt * 4) pose(S.w, pick(['>', '<', '^', 'v']), .5, 7);
     if (r.t <= 0) {
       S.rasuk = null; naik(8); G.noda++; hudUI(); lirik(S.li);
-      if (G.noda >= Z().noda) return tamatNanti('digerakkan');
+      if (G.noda >= batasNoda()) return tamatNanti('digerakkan');
       cue('sebagian tanganmu tidak kembali');
     }
   }
   /* bayangan liar */
   if (S.jl.length && S.t > S.jl[0] && !S.liar.length && !S.rasuk) {
-    S.jl.shift(); let k; do k = Math.random() * 4 | 0; while (k === S.lk || pukul[k] > 0); S.lk = k;
+    S.jl.shift(); const rndK = () => S.rng ? S.rng() : Math.random();
+    let k; do k = rndK() * 4 | 0; while (k === S.lk || pukul[k] > 0); S.lk = k;
     let jn = [0, 1, 0, 2, 3, 1][(G.urut = (G.urut || 0) + 1) % 6]; if (G.ad === 1) jn = 0;
-    S.liar.push({ k, jn, t: 0, L: Z().liar * T * (punya('menyan') ? 1.3 : 1) * (G.minyak < 38 ? .78 : 1) });
+    const kelamMul = (hasMut('mutKelam') || (G.harian && G.harian.kutukId === 'kelam')) ? .84 : 1;
+    const tokohMul = (G.harian && LAKON[G.ad].main === G.harian.tokoh) ? .92 : 1;
+    S.liar.push({ k, jn, t: 0, L: Z().liar * T * (punya('menyan') ? 1.3 : 1) * (G.minyak < 38 ? .78 : 1) * kelamMul * tokohMul });
     const arah = k < 2 ? '◄ kiri' : '► kanan';
     if (G.dif < 2) cue(G.ad === 1 ? `satu wayang di ${arah} bergerak sendiri. ` + (document.body.classList.contains('jari') ? 'sentuh bayangannya untuk menancapkan kayon' : 'tancapkan kayon (1 sampai 4)') : `satu bayangan bukan milikmu (${arah})`, 3.4);
     else cue(`desis dari tepi kelir (${arah})`, 2.8);
@@ -957,7 +1283,7 @@ function main() {
     }
   }
   S.kunci = Math.max(0, S.kunci - dt); if (S.tgn > 0) S.tgn -= dt;
-  G.minyak = Math.max(0, G.minyak - dt * Z().minyak * (punya('minyak') ? .72 : 1));
+  G.minyak = Math.max(0, G.minyak - dt * Z().minyak * (punya('minyak') ? .72 : 1) * (hasMut('mutMinyak') ? 1.45 : 1));
   if (G.minyak > 72) naik(dt * .22); else if (G.minyak < 38) naik(-dt * .4);
   if (G.minyak < 25 && !S.wm) { S.wm = 1; cue('api blencong mengecil: tambah minyak'); }
   if (G.minyak > 40) S.wm = 0;
@@ -1006,13 +1332,21 @@ H.frame = () => {
       amb.angin.set(.1);
       amb.takut.set(S.mode === 'diam' ? .1 : th > 3 ? (th - 3) * .06 : 0);
       amb.dengung.set(.04 + th * .035);
-      amb.bisik.set(clamp((G.resah - 22) / 140 + G.noda * .06 + (S.rasuk ? .16 : 0), 0, .34));
+      amb.bisik.set(clamp((G.resah - 22) / 140 + G.noda * .06 + (S.rasuk ? .16 : 0) + (S.bayangBisik > 0 ? .12 : 0), 0, .38));
+    }
+    if (S && S.mode !== 'pamit' && S.mode !== 'akhir') {
+      const sesak = !!(S.rasuk || S.tarik || S.mode === 'diam' || S.bayangBisik > 0 || bisu > 0 || kepala
+        || (G.noda >= Math.max(1, batasNoda() - 1) && G.resah > 45)
+        || (G.ad >= 7 && G.resah >= 56)
+        || (S.liar.length && S.liar[0].t > S.liar[0].L * .5));
+      aturRuang(sesak ? 'kelir' : 'pendopo', sesak ? .38 : .65);
     }
     if ((hT -= dt) < 0) { hT = .2; hudUI(); $('#hud').classList.toggle('terang', G.minyak > 72); }
   }
   if (!pl) $('#menu').classList.toggle('akhir', !$('#pEnd').hidden);
   redup = Math.max(0, redup - dt * .5);
-  const m = G && S ? (S.mode === 'akhir' && G.minyak <= 0 ? 0 : clamp(G.minyak / 45, .25, 1)) : .9;
+  const kelamM = (hasMut('mutKelam') || (G && G.harian && G.harian.kutukId === 'kelam')) ? .78 : 1;
+  const m = G && S ? (S.mode === 'akhir' && G.minyak <= 0 ? 0 : clamp(G.minyak / 45, .25, 1) * kelamM) : .9;
   const k = kepala ? (kepala.t < 1.5 ? .55 : .62) : 1;
   const goyL = opt.soft ? .008 : .02;
   lampu += (clamp(m * k + Math.sin(wkt * 2.1) * goyL + Math.sin(wkt * 4.3) * (goyL * .65), 0, 1) - lampu) * Math.min(1, dt * 4);
@@ -1126,18 +1460,54 @@ H.arsipExtra = () => {
   const a = LAKON[G.ad], tk = TOKOH[a.main];
   const pTamb = G.tm && G.tm[G.ad] ? `<br><i>${aman(TAMBAH[G.ad][2])}</i>` : '';
   const bk = G.bk.length ? `<br>Bekal dibawa: <b>${G.bk.map(k => aman(BEKAL_NAMA[k] || k)).join(', ')}</b>.` : '';
+  const mutList = MUT_KEYS.filter(k => G.mut && G.mut[k]).map(k => MUT_INFO[k][0]);
+  const modKet = G.harian
+    ? `<br>Lakon Harian <b>#${aman(G.harian.kode)}</b> — ${aman(G.harian.kutukNama)}: <i>${aman(G.harian.kutukDesc)}</i>`
+    : (mutList.length ? `<br>Mode tantangan: <b>${aman(mutList.join(', '))}</b>.` : '');
   const sb = [0, 1, 2].map(b => G.lembar.includes(b)
     ? `<div class="ars-box"><b>${aman(BABAK[b].n)}</b><br>${aman(LEMBAR[b])}</div>`
     : `<div class="ars-box" style="opacity:.7"><b>${aman(BABAK[b].n)}</b> — <i>Sobekan catatan belum ditemukan. Selesaikan satu adegan di babak ini dengan bersih.</i></div>`
   ).join('');
-  return `<h3>Pantangan adegan ini</h3><div class="ars-box"><b>${aman(tk.n)}</b> — ${aman(a.j)}<br>${aman(tk.p)}${pTamb}${bk}</div><h3>Sobekan catatan Ki Lengkara (${G.lembar.length}/3)</h3>${sb}`;
+  const lg = cekLintasGim();
+  const selip = (lg.jamuan && lg.sketsa) ? SELIPAN_LINTAS.keduanya : lg.jamuan ? SELIPAN_LINTAS.jamuan : lg.sketsa ? SELIPAN_LINTAS.sketsa : '';
+  const selipHtml = selip ? `<div class="ars-selip">${aman(selip)}</div>` : '';
+  return `<h3>Pantangan adegan ini</h3><div class="ars-box"><b>${aman(tk.n)}</b> — ${aman(a.j)}<br>${aman(tk.p)}${pTamb}${bk}${modKet}</div><h3>Sobekan catatan Ki Lengkara (${G.lembar.length}/3)</h3>${sb}${selipHtml}`;
 };
 
 /* ---------- menu & mulai ---------- */
+function syncMutUI() {
+  const m = bacaMut();
+  let n = 0;
+  for (const k of MUT_KEYS) {
+    const el = $('#' + k);
+    if (el) el.checked = !!m[k];
+    if (m[k]) n++;
+  }
+  if ($('#bTant')) $('#bTant').textContent = n ? `Mode tantangan (${n} aktif)` : 'Mode tantangan';
+}
+H.onTab = id => { if (id === 'pMain' || id === 'pTant') syncMutUI(); };
+
 H.menu = () => {
-  henti0(); G = null;
+  henti0(); G = null; aturRuang('pendopo', .6);
   $('#dif').value = store.get('dif', 1);
   const A = store.get('akhir', []);
+  const lq = store.get('lastQuit', null);
+  const mem = $('#memori');
+  if (mem) {
+    const tm = teksMemori(lq, A);
+    mem.textContent = tm;
+    mem.hidden = !tm;
+  }
+  const kh = kodeHari(), mh = malamHarian(kh);
+  const hd = store.get('harian', {}), recH = hd[kh];
+  if ($('#bHari')) $('#bHari').textContent = `Lakon Harian · #${kh}`;
+  if ($('#hariInfo')) {
+    const info = `Kutukan hari ini: ${mh.harian.kutukNama} · Tokoh terincar: ${TOKOH[mh.harian.tokoh].n}`
+      + (recH ? ` · Terbaik hari ini: ${recH.pct}% (${AKHIR[recH.akhir] ? AKHIR[recH.akhir][0] : recH.akhir})` : '');
+    $('#hariInfo').textContent = info;
+    $('#hariInfo').hidden = false;
+  }
+  syncMutUI();
   const rec = $('#rec');
   const ringkas = A.length ? `Akhir terbuka: ${A.length} dari ${AKHIR_URUT.length} (${A.map(a => AKHIR[a][0]).join(', ')})` : `Akhir terbuka: 0 dari ${AKHIR_URUT.length} (lihat petunjuk)`;
   const daftar = AKHIR_URUT.map(id => A.includes(id)
@@ -1151,22 +1521,51 @@ H.menu = () => {
 
 H.start = cont => {
   if (!amb) amb = { jangkrik: Snd.loop('crickets'), angin: Snd.loop('wind'), dengung: Snd.loop('drone'), takut: Snd.loop('fear'), bisik: Snd.loop('whisper') };
-  henti0(); redup = 0; pukul = [0, 0, 0, 0]; menatapT = bersama = tawaT = 0; show('#jd', true);
-  const s = cont && store.get('save', null);
+  henti0(); aturRuang('pendopo', .4); redup = 0; pukul = [0, 0, 0, 0]; menatapT = bersama = tawaT = 0; show('#jd', true);
+  const isHari = cont === 'hari';
+  const s = cont === true && store.get('save', null);
   for (const k in AL) AL[k]();
   if (s) {
     G = s;
     if (!s.vr) { s.vr = {}; s.tm = {}; s.bk = []; s.lembar = s.lembar.map((_, j) => j); }
+    if (!s.mut) s.mut = { mutMinyak: false, mutKelam: false, mutSatu: false };
+    OB = null;
     resetArsip(G.cat || []);
     return adegan(G.ad);
   }
-  const d = +$('#dif').value; store.set('dif', d);
+  const lq = store.get('lastQuit', null);
+  const A = store.get('akhir', []);
+  const suluk = teksMemori(lq, A);
+  if (lq) store.del('lastQuit');
   resetArsip([]);
-  G = { v: 2, dif: d, ad: 0, resah: 0, minyak: 100, noda: 0, ikut: 0, tolak: 0, tepat: 0, luput: 0, segel: 0, lembar: [], bk: [], geserSum: 0, geserN: 0, maxRuntun: 0, cat: [], ...malam(d) };
-  const pembuka = 'Setiap tahun dukuh ini menanggap satu lakon sampai subuh. Malam ini Ki Lengkara, gurumu, roboh di belakang kelir dengan wayang masih di tangan.\n\nIa sempat berbisik tiga hal. Ikuti kitab. Jangan pakai kata yang bukan dari kitab. Dan apa pun yang duduk di balik kain itu, jangan berhenti.';
+  OB = !store.get('ob', false) ? { aktif: true, t: 0, tahap: 0, tepat: 0, pantangT: 0, minyak: false } : null;
+  if (isHari) {
+    const kh = kodeHari(), mh = malamHarian(kh);
+    G = { v: 2, dif: 1, ad: 0, resah: 0, minyak: 100, noda: 0, ikut: 0, tolak: 0, tepat: 0, luput: 0, segel: 0, lembar: [], bk: [], geserSum: 0, geserN: 0, maxRuntun: 0, cat: [], mut: { mutMinyak: false, mutKelam: false, mutSatu: false }, ...mh };
+    const pembukaH = `Lakon Harian #${kh}.\nKutukan malam ini: ${mh.harian.kutukNama} — ${mh.harian.kutukDesc}\nTokoh yang diincar bayangan: ${TOKOH[mh.harian.tokoh].n}.`
+      + (suluk ? '\n\n' + suluk : '');
+    catatLakon(`Lakon Harian #${kh}`, pembukaH);
+    kartu(`Lakon Harian #${kh}`, pembukaH, 'Tekan apa saja', 36, () => { adegan(0); if (suluk) cue(suluk, 4); });
+    return;
+  }
+  const d = +$('#dif').value; store.set('dif', d);
+  const mut = bacaMut();
+  const mutAktif = MUT_KEYS.filter(k => mut[k]).map(k => MUT_INFO[k][0]);
+  G = { v: 2, dif: d, ad: 0, resah: 0, minyak: 100, noda: 0, ikut: 0, tolak: 0, tepat: 0, luput: 0, segel: 0, lembar: [], bk: [], geserSum: 0, geserN: 0, maxRuntun: 0, cat: [], mut, ...malam(d) };
+  const pembuka = 'Setiap tahun dukuh ini menanggap satu lakon sampai subuh. Malam ini Ki Lengkara, gurumu, roboh di belakang kelir dengan wayang masih di tangan.\n\nIa sempat berbisik tiga hal. Ikuti kitab. Jangan pakai kata yang bukan dari kitab. Dan apa pun yang duduk di balik kain itu, jangan berhenti.'
+    + (mutAktif.length ? `\n\nMode tantangan aktif: ${mutAktif.join(', ')}.` : '')
+    + (suluk ? '\n\n' + suluk : '');
   catatLakon('Watu Ireng', pembuka);
-  kartu('Watu Ireng', pembuka, 'Tekan apa saja', 40, () => adegan(0));
+  kartu('Watu Ireng', pembuka, 'Tekan apa saja', 40, () => { adegan(0); if (suluk) cue(suluk, 4); });
 };
+
+function catatTinggal() {
+  if (G && S && S.mode !== 'akhir') {
+    store.set('lastQuit', { ad: G.ad, j: LAKON[G.ad].j, noda: G.noda, resah: Math.round(G.resah), ts: Date.now() });
+  }
+}
+H.quit = catatTinggal;
+H.pagehide = catatTinggal;
 
 /* ---------- kendali ---------- */
 function bersihSentuh() { $$('#sentuh button.tekan').forEach(b => b.classList.remove('tekan')); }
@@ -1235,6 +1634,15 @@ for (const d of ['<', '^', 'v', '>', '*']) {
   b.addEventListener('pointercancel', lepasT);
   b.addEventListener('pointerleave', lepasT);
   $('#sentuh').append(b);
+}
+for (const k of MUT_KEYS) {
+  const el = $('#' + k);
+  if (el) el.onchange = () => {
+    const m = bacaMut();
+    m[k] = !!el.checked;
+    store.set('mut', m);
+    syncMutUI();
+  };
 }
 H.jari = ukur;
 siap(); ukur(); boot();

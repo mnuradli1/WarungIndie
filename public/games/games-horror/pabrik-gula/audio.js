@@ -1,7 +1,7 @@
 'use strict';
 /* Semua bunyi disintesis langsung di browser. Tidak ada berkas audio. */
 const Snd = (() => {
-  let c, irs, ir0 = 1, irT = 0, jalur = null, master, comp, rev, wet, dry, amb, ambHp, nb, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0, jeda = false, suspTok = 0;
+  let c, revBus, revL, revP, revO, wetL, wetP, wetO, roomKind = 'pabrik', roomScale = 1, jalur = null, master, comp, dry, amb, ambHp, ambLp, nb, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0, jeda = false, suspTok = 0;
   const R = (a, b) => a + Math.random() * (b - a);
   function init() {
     if (c) { resume(); return; }
@@ -13,11 +13,59 @@ const Snd = (() => {
     dry = c.createGain(); dry.connect(master);
     amb = c.createGain();
     ambHp = c.createBiquadFilter(); ambHp.type = 'highpass'; ambHp.frequency.value = 62; ambHp.Q.value = 0.7;
-    amb.connect(ambHp); ambHp.connect(dry);
-    rev = c.createConvolver(); wet = c.createGain(); wet.gain.value = 0.5; rev.connect(wet); wet.connect(master);
-    irs = [0.45, 1.3, 2.4].map((sec, q) => { const len = c.sampleRate * sec | 0, ir = c.createBuffer(2, len, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let l = 0; for (let i = 0; i < len; i++) { l += (Math.random() * 2 - 1 - l) * (0.55 - q * 0.1); d[i] = l * Math.pow(1 - i / len, 3.2) * (0.8 - q * 0.1); } } return ir; });
-    rev.buffer = irs[1]; ir0 = 1;
+    ambLp = c.createBiquadFilter(); ambLp.type = 'lowpass'; ambLp.frequency.value = 18000; ambLp.Q.value = 0.5;
+    amb.connect(ambHp); ambHp.connect(ambLp); ambLp.connect(dry);
+    /* tiga profil akustik paralel agar perpindahan ruang mulus tanpa klik:
+       'loker' (kotak seng sempit), 'pabrik' (aula besi & bata bergema panjang), 'luar' (halaman malam terbuka) */
+    const sr = c.sampleRate;
+    revBus = c.createGain(); revBus.gain.value = 1;
+    const mkRev = (sec, fn) => {
+      const len = Math.max(128, (sr * sec) | 0), ir = c.createBuffer(2, len, sr);
+      for (let k = 0; k < 2; k++) fn(ir.getChannelData(k), len, sr, k);
+      const cv = c.createConvolver(), wg = c.createGain();
+      cv.buffer = ir; wg.gain.value = 0.0001;
+      revBus.connect(cv); cv.connect(wg); wg.connect(master);
+      return [cv, wg];
+    };
+    [revL, wetL] = mkRev(0.38, (d, len, s, k) => {
+      let l = 0; const modes = [215, 355, 585, 895];
+      for (let i = 0; i < len; i++) {
+        const t = i / s; l += (Math.random() * 2 - 1 - l) * 0.62;
+        d[i] = l * Math.exp(-t * 11.5) * 0.52;
+      }
+      modes.forEach((f, m) => {
+        const g = 0.045 / (1 + m * 0.45), q = f * (1 + k * 0.006);
+        for (let i = 0; i < len; i++) d[i] += Math.sin(i / s * 6.2832 * q) * g * Math.exp(-i / s * (7.5 + m * 2.2));
+      });
+    });
+    [revP, wetP] = mkRev(2.65, (d, len, s, k) => {
+      let l = 0; const truss = [118, 198, 315];
+      for (let i = 0; i < len; i++) {
+        const t = i / s; l += (Math.random() * 2 - 1 - l) * 0.34;
+        d[i] = l * Math.exp(-t * 1.75) * 0.58 * Math.min(1, t * 14);
+      }
+      truss.forEach((f, m) => {
+        const g = 0.022 / (1 + m * 0.5), q = f * (1 + k * 0.005);
+        for (let i = 0; i < len; i++) d[i] += Math.sin(i / s * 6.2832 * q) * g * Math.exp(-i / s * (2.4 + m * 0.9));
+      });
+      [0.068, 0.145, 0.25, 0.41, 0.62].forEach((tm, m) => {
+        const o = ((tm + k * 0.011) * s) | 0; let q = 0;
+        for (let i = 0; i < 850 && o + i < len; i++) { q += (Math.random() * 2 - 1 - q) * 0.36; d[o + i] += q * (1 - i / 850) * (0.48 - m * 0.07); }
+      });
+    });
+    [revO, wetO] = mkRev(0.72, (d, len, s, k) => {
+      let l = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / s; l += (Math.random() * 2 - 1 - l) * 0.22;
+        d[i] = l * Math.exp(-t * 5.8) * 0.22;
+      }
+      [0.19, 0.37].forEach((tm, m) => {
+        const o = ((tm + k * 0.016) * s) | 0; let q = 0;
+        for (let i = 0; i < 700 && o + i < len; i++) { q += (Math.random() * 2 - 1 - q) * 0.28; d[o + i] += q * (1 - i / 700) * (0.34 - m * 0.12); }
+      });
+    });
     nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    applyRoom(roomKind, 0.05);
   }
   const now = () => c.currentTime;
   /* kirim perubahan hanya bila berarti; antrean lama dibuang agar tidak menumpuk */
@@ -44,9 +92,26 @@ const Snd = (() => {
     const p = c.resume();
     if (p && p.then) p.then(naik, () => { }); else naik();
   }
-  /* gema mengikuti besar ruang: 0 kamar kecil, 1 lorong, 2 aula; diganti saat gaungnya sedang diturunkan */
-  function ruang(k) { if (!c || k === ir0 || now() < irT) return; ir0 = k; irT = now() + 1; const t = now(), g = wet.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0, t, 0.04); setTimeout(() => { if (!c || k !== ir0) return; rev.buffer = irs[k]; g.setTargetAtTime([0.38, 0.5, 0.62][k], now(), 0.12); }, 220); }
-  function out(node, send = 0.4) { node.connect(dry); let sg = null; if (send) { sg = c.createGain(); sg.gain.value = send; node.connect(sg); sg.connect(rev); } return sg; }
+  function applyRoom(kind, t = 0.25) {
+    if (!c || !wetL || !wetP || !wetO) return;
+    const isL = kind === 'loker', isO = kind === 'luar', isP = !isL && !isO;
+    glide(wetL.gain, isL ? 0.36 : 0.0001, t);
+    glide(wetP.gain, isP ? 0.64 * roomScale : 0.0001, t);
+    glide(wetO.gain, isO ? 0.28 : 0.0001, t);
+    if (dry) glide(dry.gain, isL ? 1.08 : isO ? 1.03 : 1.0, t);
+    if (ambLp) glide(ambLp.frequency, isL ? 3200 : 18000, t);
+  }
+  /* ganti akustik ruang secara mulus: 'loker' (sembunyi sempit), 'pabrik' (aula bergema), 'luar' (halaman malam) */
+  function setRoom(kind, scale = 1) {
+    const k = kind === 'loker' || kind === 'luar' ? kind : 'pabrik';
+    const sc = Math.max(0.55, Math.min(1.15, scale || 1));
+    if (k === roomKind && Math.abs(sc - roomScale) < 0.04) return;
+    roomKind = k; roomScale = sc;
+    applyRoom(k, 0.25);
+  }
+  /* kompatibilitas lama: 0 sempit, 1 lorong, 2 aula besar */
+  function ruang(k) { setRoom(k === 0 ? 'loker' : 'pabrik', k === 1 ? 0.78 : 1); }
+  function out(node, send = 0.4) { node.connect(dry); let sg = null; if (send) { sg = c.createGain(); sg.gain.value = send; node.connect(sg); sg.connect(revBus); } return sg; }
   /* sumber bunyi di dunia; .muffle(0..1) meredam di balik tembok */
   function at(x, y, z, o = {}) {
     const inp = c.createGain(), lp = c.createBiquadFilter(), p = c.createPanner();
@@ -194,10 +259,16 @@ const Snd = (() => {
     peluit(to, g = 0.65) { const t = now(), dst = to || bus(), a = c.createGain(), l = c.createOscillator(), lg = c.createGain(); a.gain.setValueAtTime(0.0001, t); a.gain.linearRampToValueAtTime(0.22 * g, t + 0.03); a.gain.setValueAtTime(0.22 * g, t + 0.52); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.72); l.frequency.value = 34; lg.gain.value = 0.09 * g; l.connect(lg); lg.connect(a.gain); a.connect(dst); l.start(t); l.stop(t + 0.78); l.onended = () => { try { l.disconnect(); lg.disconnect(); a.disconnect(); } catch (e) { } }; tone({ f: 2420, f2: 2340, a: 0.02, d: 0.68, g: 0.55, to: a }); tone({ f: 2575, f2: 2490, a: 0.02, d: 0.65, g: 0.3, to: a }); noise({ f: 3400, q: 3.2, a: 0.02, d: 0.65, g: 0.38 * g, to: dst }); },
     /* ketukan ujung tongkat besi / cincin lentera di lantai atau pintu loker */
     tongkat(to, g = 0.65) { tone({ f: 1820, f2: 1710, d: 0.14, g: 0.16 * g, to }); tone({ f: 2940, f2: 2780, d: 0.09, g: 0.11 * g, to }); noise({ f: 1450, q: 3.5, d: 0.045, g: 0.5 * g, to }); },
+    /* klik penutup seng lentera saat Mandor menyergap dalam gelap */
+    tutupLentera(to, g = 0.78) { noise({ f: 2950, q: 4.5, d: 0.032, g: 0.55 * g, to }); tone({ f: 1680, f2: 1420, d: 0.065, g: 0.22 * g, to }); noise({ f: 1950, f2: 900, q: 2.2, d: 0.055, g: 0.42 * g, t: 0.045, to }); noise({ type: 'highpass', f: 2200, f2: 850, a: 0.02, d: 0.22, g: 0.24 * g, t: 0.065, to }); },
+    /* penutup lentera dibuka lagi dengan desis nyala minyak */
+    bukaLentera(to, g = 0.65) { noise({ f: 2600, q: 4, d: 0.03, g: 0.44 * g, to }); tone({ f: 1420, f2: 1760, d: 0.07, g: 0.16 * g, to }); noise({ type: 'bandpass', f: 1100, f2: 2300, q: 1.2, a: 0.03, d: 0.26, g: 0.3 * g, t: 0.04, to }); },
+    /* derit sepatu kulit basah pelan saat Mandor berbalik tanpa lentera */
+    sepatuPelan(to, g = 0.55) { noise({ f: 220, q: 1.2, d: 0.13, g: 0.65 * g, to }); tone({ f: 74, f2: 46, d: 0.12, g: 0.42 * g, to }); tone({ type: 'sawtooth', f: R(310, 390), f2: R(240, 290), a: 0.03, d: 0.14, g: 0.09 * g, t: 0.04, to }); noise({ f: 1150, f2: 1900, q: 2.8, a: 0.05, d: 0.15, g: 0.24 * g, t: 0.09, to }); },
     paper() { for (let i = 0; i < 5; i++) noise({ f: R(2500, 5200), d: 0.08, g: 0.08, t: i * 0.04 }); }
   };
   const putus = n => { if (c && n && n.gain) { const t = now(); n.gain.cancelScheduledValues(t); n.gain.setTargetAtTime(0, t, 0.015); } };
-  const api = { putus, jalurDi: (x, z) => jalur ? jalur(x, z) : [x, z, 0], ruang, set jalur(f) { jalur = f; }, init, now, setVol, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, fx, R, get ready() { return !!c; }, set hrtf(v) { hrtf = v; }, suspend, resume };
+  const api = { putus, jalurDi: (x, z) => jalur ? jalur(x, z) : [x, z, 0], ruang, setRoom, get room() { return roomKind; }, set jalur(f) { jalur = f; }, init, now, setVol, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, fx, R, get ready() { return !!c; }, set hrtf(v) { hrtf = v; }, suspend, resume };
   /* tanpa perangkat suara gim tetap jalan, hanya bisu */
   const nol = { in: null, move() { }, muffle() { }, redam() { }, gain() { }, kill() { } }, diam = { now: () => 0, at: () => nol, once: () => null, loop: () => ({ set() { }, stop() { } }), voice: () => 1 };
   const jaga = (o, k) => { const f = o[k]; o[k] = (...a) => c ? f(...a) : diam[k] ? diam[k]() : undefined; };

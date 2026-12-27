@@ -104,10 +104,11 @@ function cue(t, d) {
   sndT = d || Math.max(2.2, t.length * .07);
 }
 
-const TABS = ['pMain', 'pHow', 'pSet', 'pEnd'];
+const TABS = ['pMain', 'pHow', 'pTant', 'pSet', 'pEnd'];
 function tab(id) {
   if (id !== 'pSet' && H.setClose) H.setClose();
   for (const p of TABS) if ($('#' + p)) $('#' + p).hidden = p !== id;
+  if (H.onTab) H.onTab(id);
   focusFirst('#menu');
 }
 function focusFirst(sel) { if (!H.kb) return; const b = $$(sel + ' button,' + sel + ' select,' + sel + ' input').find(b => b.offsetParent); b && b.focus(); }
@@ -230,7 +231,7 @@ addEventListener('keyup', e => { if (mode === 'play' && H.up) H.up(e.code); });
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('blur', () => { clearPad(); if (H.setClose) H.setClose(); if (!GAME.uji) pause(); });
 addEventListener('focus', () => { if (!document.hidden) document.title = GAME.title; });
-addEventListener('pagehide', () => { gelap(); if (H.setClose) H.setClose(); });
+addEventListener('pagehide', () => { gelap(); if (H.setClose) H.setClose(); if (mode === 'play' && H.pagehide) H.pagehide(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     clearPad(); gelap();
@@ -273,6 +274,9 @@ let last = 0;
 function loop(t) { requestAnimationFrame(loop); if (GAME.henti) return; pads(); const d = (t - last) / 1000; if (d < .0145) return; last = t; try { step(d); } catch (e) { console.error(e); } }
 function boot() {
   $('#bCont').onclick = () => begin(true); $('#bPlay').onclick = () => begin(false); $('#bHow').onclick = () => tab('pHow'); $('#bFull').onclick = full; $('#bFull').hidden = !document.documentElement.requestFullscreen;
+  if ($('#bHari')) $('#bHari').onclick = () => begin('hari');
+  if ($('#bTant')) $('#bTant').onclick = () => tab('pTant');
+  if ($('#bTantMain')) $('#bTantMain').onclick = () => begin(false);
   $('#bSet').onclick = () => { settings($('#pSet'), () => tab('pMain')); tab('pSet'); }; $$('[data-back]').forEach(b => b.onclick = () => tab('pMain'));
   $('#bRes').onclick = resume;
   $('#bQuit').onclick = () => { if (H.setClose) H.setClose(); Snd.resume(); Snd.unduck(); if (H.quit) H.quit(); toMenu(); };

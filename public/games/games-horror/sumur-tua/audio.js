@@ -1,8 +1,14 @@
 'use strict';
 /* Semua bunyi disintesis langsung di browser. Tidak ada berkas audio. */
 const Snd = (() => {
-  let c, master, gate, comp, lpf, rev, wet, dry, amb, nb, hs = 0, irs = {}, plc = null, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0, paused = false, suspT = 0;
+  let c, master, gate, comp, lpf, revBus, revs, wets, revIdx = 0, curIrId = '', roomKind = 'lorong', roomReq = null;
+  let dry, amb, nb, hs = 0, irs = {}, plc = null, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0, paused = false, suspT = 0;
   const R = (a, b) => a + Math.random() * (b - a);
+  const ROOMS = {
+    lorong: { sec: 1.15, br: 0.34, lev: 0.48, kind: 'lorong' },
+    sumur: { sec: 2.15, br: 0.54, lev: 0.66, kind: 'sumur' },
+    kolam: { sec: 3.15, br: 0.44, lev: 0.78, kind: 'kolam' }
+  };
   function init() {
     if (c) { resume(); return; }
     try { c = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { c = undefined; return; }
@@ -17,34 +23,88 @@ const Snd = (() => {
     /* potong dengung sangat rendah pada suasana agar tidak mengotori headphone atau pengeras HP */
     const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 62; hp.Q.value = 0.6;
     amb.connect(hp); hp.connect(dry);
-    rev = c.createConvolver(); wet = c.createGain(); wet.gain.value = 0.5; rev.connect(wet); wet.connect(master);
-    place(...(plc || [1.3, 0.45, 0.5]));
+    /* dua convolver paralel agar pergantian akustik lorong/sumur/kolam selalu mulus tanpa klik */
+    revBus = c.createGain(); revBus.gain.value = 1;
+    revs = [c.createConvolver(), c.createConvolver()];
+    wets = [c.createGain(), c.createGain()];
+    for (let i = 0; i < 2; i++) {
+      wets[i].gain.value = 0.0001; wets[i].gain._v = 0.0001;
+      revBus.connect(revs[i]); revs[i].connect(wets[i]); wets[i].connect(master);
+    }
+    revIdx = 0; curIrId = '';
+    if (roomReq) setRoom(roomReq.kind, roomReq.o);
+    else place(...(plc || [1.3, 0.45, 0.5]));
     nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
     const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  /* gema tempat: lama (detik), terang (0..1), banyaknya, serta pantulan awal (batu/sumur). Dihitung sekali per tempat */
-  function place(sec, br, lev, pipe = false) {
-    plc = [sec, br, lev, pipe]; if (!c) return;
-    const id = sec + '/' + br + '/' + (pipe ? 1 : 0);
-    if (!irs[id]) {
-      const len = Math.max(64, (c.sampleRate * sec) | 0), ir = irs[id] = c.createBuffer(2, len, c.sampleRate);
-      const taps = pipe
-        ? [[0.009, 0.55], [0.018, 0.42], [0.029, 0.3], [0.044, 0.22], [0.068, 0.14]]
-        : [[0.011, 0.5], [0.023, 0.36], [0.041, 0.24], [0.067, 0.14]];
-      for (let k = 0; k < 2; k++) {
-        const d = ir.getChannelData(k); let l = 0;
-        for (let i = 0; i < len; i++) {
-          l += (Math.random() * 2 - 1 - l) * br;
-          d[i] = l * Math.pow(1 - i / len, pipe ? 2.6 : 3.1) * 0.72 * Math.sqrt(0.45 / Math.max(0.08, br));
-        }
-        for (const [t, a] of taps) {
-          const idx = (t * (1 + k * 0.13) * c.sampleRate) | 0;
-          if (idx < len) d[idx] += a * br;
-        }
+  function buildIR(id, sec, br, kind) {
+    if (irs[id]) return irs[id];
+    const sr = c.sampleRate, len = Math.max(64, (sr * sec) | 0), ir = irs[id] = c.createBuffer(2, len, sr);
+    const isPipe = kind === 'sumur', isPool = kind === 'kolam';
+    const taps = isPipe
+      ? [[0.008, 0.58], [0.017, 0.46], [0.028, 0.35], [0.043, 0.25], [0.067, 0.17], [0.098, 0.11]]
+      : isPool
+        ? [[0.036, 0.48], [0.074, 0.4], [0.128, 0.32], [0.198, 0.24], [0.295, 0.16]]
+        : [[0.009, 0.52], [0.019, 0.38], [0.034, 0.25], [0.056, 0.14]];
+    const pre = isPool ? 0.022 : 0;
+    const pipeModes = isPipe ? [112, 182, 268, 396, 540] : isPool ? [74, 128, 212] : null;
+    for (let k = 0; k < 2; k++) {
+      const d = ir.getChannelData(k); let l = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        l += (Math.random() * 2 - 1 - l) * br;
+        if (t < pre) { d[i] = 0; continue; }
+        const u = (i - pre * sr) / Math.max(1, len - pre * sr);
+        const env = isPool ? Math.pow(1 - u, 2.15) * Math.min(1, (t - pre) * 14) : Math.pow(1 - u, isPipe ? 2.45 : 3.25);
+        d[i] = l * env * (isPool ? 0.66 : 0.72) * Math.sqrt(0.45 / Math.max(0.08, br));
+      }
+      if (pipeModes) {
+        pipeModes.forEach((f, m) => {
+          const g = (isPipe ? 0.044 : 0.018) / (1 + m * 0.45), q = f * (1 + k * (isPipe ? 0.006 : 0.01));
+          const dec = isPipe ? 2.4 + m * 0.85 : 1.3 + m * 0.5;
+          for (let i = 0; i < len; i++) {
+            const t = i / sr;
+            if (t >= pre) d[i] += Math.sin(t * 6.2832 * q) * g * Math.exp(-(t - pre) * dec);
+          }
+        });
+      }
+      for (const [t, a] of taps) {
+        const idx = (t * (1 + k * (isPool ? 0.17 : 0.12)) * sr) | 0;
+        if (idx < len) d[idx] += a * Math.max(0.22, br);
       }
     }
-    if (rev.buffer !== irs[id]) rev.buffer = irs[id];
-    glide(wet.gain, lev, 0.2);
+    return ir;
+  }
+  function swapRev(id, ir, lev, fade = 0.22) {
+    const tgt = Math.max(0.0001, lev);
+    if (curIrId === id) { glide(wets[revIdx].gain, tgt, fade); return; }
+    const prev = revIdx, next = 1 - revIdx;
+    revs[next].buffer = ir;
+    if (curIrId) glide(wets[prev].gain, 0.0001, fade);
+    else { try { wets[prev].gain.setValueAtTime(0.0001, now()); wets[prev].gain._v = 0.0001; } catch (e) { } }
+    glide(wets[next].gain, tgt, fade);
+    revIdx = next; curIrId = id;
+  }
+  /* ganti akustik ruang secara mulus: 'lorong' (batu sempit), 'sumur' (pipa tegak), 'kolam' (gua banjir) */
+  function setRoom(kind = 'lorong', o = {}) {
+    const base = ROOMS[kind] || ROOMS.lorong;
+    const sec = +(o.sec ?? base.sec).toFixed(2);
+    const br = +(o.br ?? base.br).toFixed(2);
+    const lev = o.lev ?? base.lev;
+    const fade = o.fade ?? 0.28;
+    roomKind = base.kind; roomReq = { kind: roomKind, o: { sec, br, lev, fade } };
+    if (!c) return;
+    const id = roomKind + '/' + sec + '/' + br;
+    swapRev(id, buildIR(id, sec, br, roomKind), lev, fade);
+  }
+  /* gema tempat: lama (detik), terang (0..1), banyaknya, serta pantulan awal (batu/sumur). Dihitung sekali per tempat */
+  function place(sec, br, lev, pipe = false) {
+    plc = [sec, br, lev, pipe];
+    const kind = pipe ? 'sumur' : sec >= 2.6 ? 'kolam' : 'lorong';
+    roomKind = kind; roomReq = null;
+    if (!c) return;
+    const id = kind + '/' + (+sec).toFixed(2) + '/' + (+br).toFixed(2);
+    swapRev(id, buildIR(id, sec, br, kind), lev, 0.24);
   }
   /* kepala di dalam air: frekuensi tinggi teredam dan tekanan telinga naik */
   function under(k) {
@@ -91,7 +151,7 @@ const Snd = (() => {
   function out(node, send = 0.4) {
     node.connect(dry);
     let sg = null;
-    if (send) { sg = c.createGain(); sg.gain.value = send; node.connect(sg); sg.connect(rev); }
+    if (send) { sg = c.createGain(); sg.gain.value = send; node.connect(sg); sg.connect(revBus); }
     return sg;
   }
   /* sumber bunyi di dunia; .muffle(0..1) meredam di balik tembok */
@@ -266,7 +326,7 @@ const Snd = (() => {
     kentongan(to, g = 0.8) { tone({ type: 'triangle', f: 415, f2: 385, d: 0.24, g, to }); tone({ f: 830, d: 0.09, g: g * 0.4, to }); noise({ f: 1200, q: 2, d: 0.05, g: g * 0.6, to }); },
     paper() { for (let i = 0; i < 5; i++) noise({ f: R(2500, 5200), d: 0.08, g: 0.08, t: i * 0.04 }); }
   };
-  const api = { init, now, place, under, hushed: () => now() < hs, setVol, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, fx, R, get ready() { return !!c; }, set hrtf(v) { hrtf = v; }, suspend, resume };
+  const api = { init, now, place, setRoom, get room() { return roomKind; }, under, hushed: () => now() < hs, setVol, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, fx, R, get ready() { return !!c; }, set hrtf(v) { hrtf = v; }, suspend, resume };
   /* tanpa perangkat suara gim tetap jalan, hanya bisu */
   const nol = { in: null, move() { }, muffle() { }, gain() { }, kill() { } }, diam = { now: () => 0, hushed: () => false, at: () => nol, once: () => null, loop: () => ({ set() { }, stop() { } }), voice: () => 1 };
   const jaga = (o, k) => { const f = o[k]; o[k] = (...a) => c ? f(...a) : diam[k] ? diam[k]() : undefined; };

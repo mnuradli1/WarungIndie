@@ -38,6 +38,8 @@
 #cap{position:absolute;left:8%;right:8%;bottom:9%;text-align:center;font-size:calc(20px * var(--t));line-height:1.45;text-shadow:0 0 6px #000,0 1px 3px #000;transition:opacity .4s;opacity:0}
 #cap.s{font-style:italic;color:#b9c4c2}
 #ngt{position:absolute;left:calc(22px + env(safe-area-inset-left,0px));top:calc(18px + env(safe-area-inset-top,0px));font-size:calc(15px * var(--t));opacity:.58;text-shadow:0 1px 4px #000}
+#ob{position:absolute;left:50%;top:calc(18px + env(safe-area-inset-top,0px));transform:translateX(-50%);max-width:min(520px,68vw);text-align:center;font-size:calc(14.5px * var(--t));color:#e6dac0cc;letter-spacing:.02em;text-shadow:0 0 6px #000,0 1px 4px #000;transition:opacity .45s;opacity:0}
+#vm{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #slat{position:absolute;inset:0;display:none;background:repeating-linear-gradient(180deg,#070503 0 4.2vh,transparent 4.2vh 11vh),linear-gradient(90deg,#070503 20%,transparent 20% 80%,#070503 80%)}
 #card{background:#030202;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px}
 #card h2{font-weight:400;font-size:clamp(34px,7vw,68px);letter-spacing:.04em}#card p{margin-top:18px;max-width:580px;font-size:calc(19px * var(--t));line-height:1.6;color:#a89d86;white-space:pre-line}
@@ -59,20 +61,24 @@ kbd{font:inherit;border:1px solid #57493a;padding:0 6px;color:#efe4c8}.keys{disp
 .arsip h3{font-weight:400;font-size:calc(18px * var(--t));color:#efe4c8;margin:12px 0 6px;border-bottom:1px solid #57493a66;padding-bottom:3px}
 .arsip .log{list-style:none;padding-left:0;font-size:calc(14.5px * var(--t));line-height:1.55;color:#b9c4c2;max-height:22vh;overflow:auto;margin-bottom:10px}
 .arsip .log li{padding:2px 0;border-bottom:1px solid #ffffff0d}
+.mut{border-left:2px solid #7a2c2288;padding:4px 0 4px 12px;margin:10px 0 12px}
+.mut h3{font-weight:400;font-size:calc(15.5px * var(--t));color:#efe4c8;margin-bottom:4px}
+.mut label{padding:4px 0;font-size:calc(14.5px * var(--t));color:#c8bca4}
+#mutNote{font-size:calc(13.5px * var(--t));color:#d88d7a;margin-top:-6px;margin-bottom:10px}
 #fade{background:#000;display:block;opacity:0;pointer-events:none}
 [hidden]{display:none!important}.tch{display:none}body.hp .tch{display:revert}body.hp .kb,body.hp #pr b{display:none}
 body.hp{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}body.hp input{-webkit-user-select:text;user-select:text}
 @media(orientation:landscape){.tegak{display:none!important}}
-@media(max-height:480px){body.hp h1{font-size:38px;margin-bottom:8px}body.hp h1 br{display:none}body.hp .box{max-width:600px}body.hp .box p{font-size:calc(14.5px * var(--t));margin-bottom:8px}body.hp #pMain,body.hp #pMod{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}body.hp #pMain p,body.hp #pMod p{grid-column:1/-1}body.hp #pMain input,body.hp #pMain select{width:150px}body.hp #menu button,body.hp #pause button{font-size:calc(17.5px * var(--t));margin:4px 0}
+@media(max-height:480px){body.hp h1{font-size:38px;margin-bottom:8px}body.hp h1 br{display:none}body.hp .box{max-width:600px}body.hp .box p{font-size:calc(14.5px * var(--t));margin-bottom:8px}body.hp #pMain,body.hp #pMod{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}body.hp #pMain p,body.hp #pMod p,body.hp #pMod .mut{grid-column:1/-1}body.hp #pMain input,body.hp #pMain select{width:150px}body.hp #menu button,body.hp #pause button{font-size:calc(17.5px * var(--t));margin:4px 0}
 body.hp #card h2{font-size:36px}body.hp #card p{font-size:calc(16.5px * var(--t));margin-top:10px}}
 body.hp #cap{font-size:calc(17.5px * var(--t));bottom:calc(7% + env(safe-area-inset-bottom,0px));left:max(168px,20%);right:max(176px,21%)}
 body.hp #snd{font-size:calc(15px * var(--t));bottom:calc(7% + env(safe-area-inset-bottom,0px) + calc(38px * var(--t)));left:max(168px,20%);right:max(176px,21%)}
-@media(orientation:portrait){body.hp #cap{left:6%;right:6%;bottom:calc(210px + env(safe-area-inset-bottom,0px))}body.hp #snd{left:6%;right:6%;bottom:calc(252px + env(safe-area-inset-bottom,0px))}}
+@media(orientation:portrait){body.hp #cap{left:6%;right:6%;bottom:calc(210px + env(safe-area-inset-bottom,0px))}body.hp #snd{left:6%;right:6%;bottom:calc(252px + env(safe-area-inset-bottom,0px))}body.hp #ob{top:calc(44px + env(safe-area-inset-top,0px));max-width:86vw}}
 @media(max-height:480px){body.hp #paper{padding:18px 24px;font-size:calc(14.5px * var(--t));line-height:1.45}}
 </style>  <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head><body>
 <canvas id="cv" aria-label="Tampilan permainan"></canvas>
-<div id="hud" class="lay"><div id="slat"></div><div id="ngt"></div><div id="dot"></div><div id="pr"></div><div id="air"><i></i></div><div id="snd" aria-live="polite"></div><div id="cap" aria-live="polite"></div></div>
+<div id="hud" class="lay"><div id="slat"></div><canvas id="vm" aria-hidden="true"></canvas><div id="ngt"></div><div id="ob" aria-live="polite"></div><div id="dot"></div><div id="pr"></div><div id="air"><i></i></div><div id="snd" aria-live="polite"></div><div id="cap" aria-live="polite"></div></div>
 <div id="fade" class="lay"></div>
 <div id="read" class="lay"><div id="paper"></div></div>
 <div id="card" class="lay"><h2></h2><p></p></div>
@@ -82,17 +88,24 @@ body.hp #snd{font-size:calc(15px * var(--t));bottom:calc(7% + env(safe-area-inse
 <p class="tch tegak">Putar HP ke posisi mendatar supaya pandanganmu lebih luas.</p>
   <label>Namamu <input type="text" id="nm" maxlength="14" placeholder="Cucu" autocomplete="off"></label>
   <label>Kesulitan <select id="dif"><option value="0">Santai</option><option value="1">Biasa</option><option value="2">Kelam</option></select></label>
-  <button id="bCont" hidden>Lanjutkan</button><button id="bPlay">Masuk ke rumah</button><button id="bHow">Cara bermain</button><button id="bMod">Mode lain</button><button id="bCat">Surat dan kejanggalan</button><button id="bSet">Pengaturan</button><button id="bFull">Layar penuh</button>
+  <button id="bCont" hidden>Lanjutkan</button><button id="bPlay">Masuk ke rumah</button><p id="mutNote" hidden></p><button id="bHow">Cara bermain</button><button id="bMod">Mode lain</button><button id="bCat">Surat dan kejanggalan</button><button id="bSet">Pengaturan</button><button id="bFull">Layar penuh</button>
   <p class="warn">Berisi kejutan mendadak, bunyi keras, dan tema kematian. Tidak ada kilatan cepat. Namamu hanya dipakai di perangkat ini. Pamali di sini adalah karangan untuk cerita.</p><p id="rec"></p></div>
  <div id="pHow" hidden><p>Hafalkan rumah pada malam pertama. Setiap malam sesudahnya, periksa apakah ada yang berubah.</p>
   <p><b>Semua wajar:</b> keluar lewat pintu dapur di ujung lorong.<br><b>Ada yang janggal:</b> kembali ke pintu depan.</p>
   <p>Baca kertas pamali di dinding ruang tamu. Salah tebak tidak mengulang dari awal, tetapi rumah akan mengingatnya.</p><p>Sosok yang muncul lalu hilang <b>bukan</b> kejanggalan. Yang dihitung hanya yang tetap berubah saat kamu lihat lagi. Surat Nenek juga bukan kejanggalan.</p><p>Tamu mengingat lemari yang sering kamu pakai. Dengarkan dulu sebelum masuk.</p>
   <div class="tch"><p><b>Lingkaran kiri:</b> geser untuk berjalan. Dorong sampai merah untuk berlari (berisik).<br><b>Sisi kanan layar:</b> geser untuk menoleh.<br><b>Aksi:</b> buka, baca, bersembunyi (atau ketuk teks petunjuk). Menyala kuning kalau ada yang bisa dilakukan.<br><b>Napas:</b> tahan saat bersembunyi.<br><b>Senter</b> dan <b>Jeda:</b> ketuk.</p></div><div class="keys kb"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Berjalan</span><kbd>Shift</kbd><span>Berlari (berisik)</span><span>Mouse / <kbd>←</kbd> <kbd>→</kbd></span><span>Menoleh</span><kbd>F</kbd><span>Senter</span><kbd>E</kbd><span>Buka, baca, bersembunyi</span><kbd>Spasi</kbd><span>Tahan napas saat bersembunyi</span><kbd>J</kbd><span>Catatan &amp; arsip</span><kbd>Esc</kbd><span>Jeda</span></div><p>Tertangkap lima kali di Santai, tiga kali di Biasa dan Kelam, namamu masuk daftar. Di Kelam, Tamu datang setiap malam sejak malam kedua dan mengendus saat lewat di sampingmu: tahan napas dengan <b class="kb">Spasi</b><b class="tch">Napas</b>.</p><button data-back>Kembali</button></div>
- <div id="pMod" hidden><p><b>Tanpa akhir:</b> tebak malam demi malam. Salah tebak dan tertangkap sama-sama menghabiskan nyawa.<br><b>Tantangan harian:</b> tujuh putaran, rumah yang sama untuk semua orang pada tanggal yang sama.</p><button id="bTanpa">Tanpa akhir</button><button id="bHari">Tantangan harian</button><p id="mrec"></p><button id="bModB">Kembali</button></div>
+ <div id="pMod" hidden><p><b>Tanpa akhir:</b> tebak malam demi malam. Salah tebak dan tertangkap sama-sama menghabiskan nyawa.<br><b>Tantangan harian:</b> tujuh putaran, rumah yang sama untuk semua orang pada tanggal yang sama.</p>
+  <div class="mut"><h3>Mutator tantangan</h3>
+   <label>Senter redup (sorot lemah) <input type="checkbox" id="mutRedup"></label>
+   <label>Satu nyawa (tanpa ampun) <input type="checkbox" id="mutSatu"></label>
+   <label>Tamu lebih peka <input type="checkbox" id="mutPeka"></label>
+  </div>
+  <button id="bTanpa">Tanpa akhir</button><button id="bHari">Tantangan harian</button><button id="bCeritaMut">Cerita dengan mutator</button><p id="mrec"></p><button id="bModB">Kembali</button></div>
  <div id="pCat" hidden><p>Surat yang sudah kamu baca.</p><ol id="srt" class="daftar"></ol><p>Kejanggalan yang sudah kamu temukan. Lima yang terakhir hanya muncul di Kelam dan di mode tanpa akhir.</p><ol id="cat" class="daftar"></ol><button id="bCatB">Kembali</button></div>
  <div id="pSet" hidden></div>
 </div></div>
 <div id="pause" class="lay"><div class="box"><h1>Jeda</h1><div id="pPause"><button id="bRes">Lanjutkan</button><button id="bArs">Catatan &amp; arsip</button><button id="bSet2">Pengaturan</button><button id="bQuit">Kembali ke menu</button></div><div id="pArs" class="arsip" hidden></div><div id="pSet2" hidden></div></div></div>
-<script src="engine.js"></script><script src="sinar.js"></script><script src="rekaman.js"></script><script src="audio.js"></script><script src="art.js"></script><script src="world.js"></script><script src="horror.js"></script><script src="kendali.js"></script><script src="game.js"></script><script src="cerita.js"></script><script src="mulai.js"></script>
+<script src="engine.js?v=5dd9057e"></script><script src="sinar.js?v=b255ba92"></script><script src="rekaman.js?v=29a5cf73"></script><script src="audio.js?v=65b84d33"></script><script src="art.js?v=dddc502f"></script><script src="world.js?v=cfcb8fb3"></script><script src="horror.js?v=002d2947"></script><script src="kendali.js?v=57b70c01"></script><script src="game.js?v=e5944870"></script><script src="cerita.js?v=39a410ab"></script><script src="mulai.js?v=d4733bec"></script>
+<script src="../warung.js?v=74f3737b" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body></html>

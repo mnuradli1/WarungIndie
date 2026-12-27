@@ -18,11 +18,34 @@ class Aturan {
     this.stat = { tepat: 0, telat: 0, salah: 0, telan: 0, puncak: 0, buang: 0, pindah: 0, kelebihan: 0 };
   }
   get S() { return this.ubahS || SULIT[G.kes]; }
-  get lebar() { return Math.max(.55, this.S.lebar - this.kurangiLebar + Math.min(.3, this.telan * .05)); }
+  get mut() { return (typeof G !== 'undefined' && G.mut) || {}; }
+  get lebar() { return Math.max(.48, this.S.lebar - this.kurangiLebar - (this.mut.mutPeka ? .16 : 0) + Math.min(.3, this.telan * .05)); }
   get jumlahTatap() { let n = 0; for (const t of K.tamu) if (t.ada && t.tatap) n++; return n; }
-  get batas() { return this.S.batas; }
-  get batasSunyi() { return Math.min(10, Math.max(6, this.batas - 2)); }
+  get batas() { return Math.max(5, this.S.batas - (this.mut.mutSatu ? 2 : 0)); }
+  get batasSunyi() { const b = this.batas; return this.mut.mutSatu ? Math.min(7, Math.max(4, b - 2)) : Math.min(10, Math.max(6, b - 2)); }
   get tahanSuapU() { return this.tahanSuap !== null ? jepit((K.waktu - this.tahanSuap) / .55) : 0; }
+  get isyAktif() { const w = K.waktu, c = this.isyarat.find(q => q.status === 'tunggu' && q.jenis !== 'bangun' && w > q.t - .95 && w < q.t + q.lebar); return c ? c.jenis : ''; }
+  /* ---------- adaptif: melacak gerakan yang terakhir gagal atau paling lama diragukan pemain ---------- */
+  catatReaksi(jenis, status, ragu = 0) {
+    if (typeof G === 'undefined' || !['suap', 'minum', 'tepuk', 'tawa', 'tunduk', 'berdiri'].includes(jenis)) return;
+    if (!G.jejakGerak) G.jejakGerak = {};
+    const j = G.jejakGerak[jenis] || (G.jejakGerak[jenis] = { salah: 0, telat: 0, ragu: 0, maksRagu: 0, wSalah: -99 });
+    if (status === 'lewat' || status === 'salah' || status === 'dini') {
+      j.salah++; j.wSalah = K.waktu; j.maksRagu = Math.max(j.maksRagu, 1); G.gerakLemah = jenis;
+    } else if (status === 'telat') {
+      j.telat++; j.ragu = Math.max(j.ragu, ragu); j.maksRagu = Math.max(j.maksRagu, ragu);
+      const wL = G.gerakLemah && G.jejakGerak[G.gerakLemah] ? G.jejakGerak[G.gerakLemah].wSalah : -99;
+      if (!G.gerakLemah || K.waktu - wL > 14) G.gerakLemah = jenis;
+    } else if (status === 'tepat') {
+      if (ragu > 0) { j.ragu = j.ragu ? campur(j.ragu, ragu, .45) : ragu; j.maksRagu = Math.max(j.maksRagu, ragu); }
+      const adaGagal = Object.values(G.jejakGerak).some(x => x.salah > 0 || x.telat > 0);
+      if (!adaGagal) {
+        let terlama = null, maks = .28;
+        for (const [k, v] of Object.entries(G.jejakGerak)) if (v.maksRagu > maks) { maks = v.maksRagu; terlama = k; }
+        if (terlama) G.gerakLemah = terlama;
+      }
+    }
+  }
   /* ---------- tatapan ---------- */
   jarakKursi(t) { return Math.hypot(t.x - P.x, t.z - P.z); }
   tambahTatap(n, sebab = '') {
@@ -31,7 +54,7 @@ class Aturan {
     for (let i = 0; i < n && i < c.length; i++) { const t = c[i]; J.nanti(i * .07 + Math.random() * .12, () => { if (!this.kelebihan) { t.tatap = 1; t.lajuKepala = 2.2 + Math.random() * 4.5; if (i === 0) { BUNYI.leher({ pos: t.kepala, keras: .9 }); UI.bunyi(n >= 3 ? 'beberapa leher berderak menoleh' : 'leher berderak menoleh', t.kepala, 1.8); } } }); }
     this.tRambat = 0; P.tegang = Math.min(1, P.tegang + .16 * n); this.sebab = sebab; UI.kilasTatap(n);
   }
-  kurangTatap(n) { const c = K.tamu.filter(t => t.ada && t.tatap && !t.kebal).sort((a, b) => this.jarakKursi(b) - this.jarakKursi(a)); for (let i = 0; i < n && i < c.length; i++) { const t = c[i]; J.nanti(i * .1, () => { t.tatap = 0; t.lajuKepala = 0; }); } }
+  kurangTatap(n) { const c = K.tamu.filter(t => t.ada && t.tatap && !t.kebal).sort((a, b) => this.jarakKursi(b) - this.jarakKursi(a)); for (let i = 0; i < n && i < c.length; i++) { const t = c[i]; J.nanti(i * .1, () => { t.tatap = 0; t.lajuKepala = 0; }); } if (c.length && G.obCek) G.obCek('tenang'); }
   bersihTatap() { for (const t of K.tamu) { t.tatap = 0; t.lajuKepala = 0; t.pecah = 0; } }
   /* ---------- gelombang ----------
      Nyonya mendentingkan gelas, seorang tamu mulai, lalu gerakan menjalar kursi demi kursi. */
@@ -81,7 +104,7 @@ class Aturan {
     const c = this._cari('suap'); if (c) this._nilai('suap'); else if (this._cari()) this._nilai('suap'); else if (K.waktu - this.tMakan > 2.0) { this.tMakan = K.waktu; if (!telan) this.kurangTatap(1); if (this.cermin) this.cermin.tiru('suap'); }
   }
   /* siapa yang bisa melihat tanganmu: penatap dari dekat, atau Nyonya di belakang kursimu */
-  pengawasTangan() { if (this.cermin || this.kebal || this.kelebihan || (G.hidangan < 2 && !this.skor)) return null; if (this.nyonyaDekat(2.1)) return N; return K.tamu.find(t => t.ada && t.tatap && !t.hidup && this.jarakKursi(t) < 2.05) || null; }
+  pengawasTangan() { if (this.cermin || this.kebal || this.kelebihan || (G.hidangan < 2 && !this.skor)) return null; const rN = this.mut.mutPeka ? 2.55 : 2.1, rT = this.mut.mutPeka ? 2.75 : 2.05; if (this.nyonyaDekat(rN)) return N; return K.tamu.find(t => t.ada && t.tatap && !t.hidup && this.jarakKursi(t) < rT) || null; }
   _ketahuan(q) {
     if (K.waktu - this.tKetahuan < 2.4) return; this.tKetahuan = K.waktu; const ny = q === N; J.nanti(.35, () => { this.tambahTatap(ny ? 4 : 3, ny ? 'Nyonya melihat nasinya masuk ke lengan bajumu' : 'ada yang melihat nasinya masuk ke lengan bajumu'); BUNYI.salah(); UI.nilai('ketahuan'); }); this.stat.ketahuan = (this.stat.ketahuan || 0) + 1;
     if (!this.pernah.ketahuan) { this.pernah.ketahuan = 1; UI.bantuan('Yang menatapmu dari dekat juga melihat <b>tanganmu</b>. Selama diawasi, nasi yang disembunyikan akan ketahuan. Telan sungguhan, atau tenangkan mereka dulu.', 8); }
@@ -104,9 +127,9 @@ class Aturan {
     if (jenis === 'suap') { this.tMakan = K.waktu; } const w = K.waktu;
     if (this.cermin) { this.cermin.tiru(jenis); return; }
     const c = this._cari(jenis);
-    if (c) { const d = w - c.t; this.kenal.add(jenis); if (d > c.lebar * .62) { c.status = 'telat'; this.stat.telat++; this.tambahTatap(1, 'kamu terlambat'); UI.nilai('telat'); } else { c.status = 'tepat'; this.stat.tepat++; this.kurangTatap(2); UI.nilai('tepat'); if (this.skor) this.skor.tambah(); } if (jenis === 'tunduk') this.tundukKini = c; return; }
-    const lain = this._cari(); if (lain) { this.stat.salah++; this.tambahTatap(3, `mereka ${this.kataKerja(lain.jenis)}, kamu ${this.kataKerja(jenis)}`); UI.nilai('salah'); BUNYI.salah(); return; }
-    const nanti = this.isyarat.find(q => q.status === 'tunggu' && q.jenis === jenis && q.t > w); if (nanti) { nanti.status = 'dini'; this.stat.salah++; this.tambahTatap(2, 'kamu bergerak lebih dulu'); UI.nilai('dini'); BUNYI.salah(); if (jenis === 'tunduk') this.tundukKini = nanti; return; }
+    if (c) { const d = w - c.t, ragu = jepit(d / Math.max(.1, c.lebar), 0, 1); this.kenal.add(jenis); if (d > c.lebar * .62) { c.status = 'telat'; this.stat.telat++; this.catatReaksi(jenis, 'telat', ragu); this.tambahTatap(1, 'kamu terlambat'); UI.nilai('telat'); } else { c.status = 'tepat'; this.stat.tepat++; this.catatReaksi(jenis, 'tepat', ragu); this.kurangTatap(2); UI.nilai('tepat'); if (this.skor) this.skor.tambah(); if (G.obCek) G.obCek('tiru', jenis); } if (jenis === 'tunduk') this.tundukKini = c; return; }
+    const lain = this._cari(); if (lain) { this.stat.salah++; this.catatReaksi(lain.jenis, 'salah', 1); this.tambahTatap(3, `mereka ${this.kataKerja(lain.jenis)}, kamu ${this.kataKerja(jenis)}`); UI.nilai('salah'); BUNYI.salah(); return; }
+    const nanti = this.isyarat.find(q => q.status === 'tunggu' && q.jenis === jenis && q.t > w); if (nanti) { nanti.status = 'dini'; this.stat.salah++; this.catatReaksi(jenis, 'dini', 1); this.tambahTatap(2, 'kamu bergerak lebih dulu'); UI.nilai('dini'); BUNYI.salah(); if (jenis === 'tunduk') this.tundukKini = nanti; return; }
     if (jenis === 'tunduk' && ((this.tundukKini && !this.tundukKini.selesai) || (this.sedangTunduk && w > this.sedangTunduk.t))) { this.tundukKini = this.tundukKini || this.sedangTunduk; return; } /* kembali menunduk, atau menyusul yang lain */
     if (jenis === 'berdiri' && this.bolehBerdiri) return;
     if (jenis !== 'suap') { this.stat.salah++; this.tambahTatap(jenis === 'tawa' || jenis === 'berdiri' ? 3 : 2, `tidak ada yang ${this.kataKerja(jenis)} selain kamu`); UI.nilai('salah'); BUNYI.salah(); }
@@ -114,8 +137,8 @@ class Aturan {
   kataKerja(j) { return { tunduk: 'menunduk', suap: 'menyuap', minum: 'minum', tepuk: 'bertepuk', tawa: 'tertawa', berdiri: 'berdiri', bangun: 'bangun' }[j] || j; }
   _lepasTunduk() {
     if (this.cermin) { this.cermin.tiru('bangun'); return; } const w = K.waktu, c = this.isyarat.find(q => q.jenis === 'bangun' && q.status === 'tunggu');
-    if (c) { if (w > c.t - .5) { const d = w - c.t; if (d > c.lebar * .7) { c.status = 'telat'; this.stat.telat++; this.tambahTatap(1, 'kamu bangun paling akhir'); UI.nilai('telat'); } else { c.status = 'tepat'; this.stat.tepat++; this.kurangTatap(1); UI.nilai('tepat'); if (this.skor) this.skor.tambah(); } this.tundukKini = null; return; } }
-    if (this.tundukKini && this.tundukKini.status !== 'lewat') { const dekatN = this.nyonyaDekat(); this.stat.salah++; this.tambahTatap(dekatN ? 6 : 3, 'kamu mengangkat kepala terlalu cepat'); UI.nilai('salah'); BUNYI.salah(); if (dekatN) this.ditegur(); }
+    if (c) { if (w > c.t - .5) { const d = w - c.t, ragu = jepit(d / Math.max(.1, c.lebar), 0, 1); if (d > c.lebar * .7) { c.status = 'telat'; this.stat.telat++; this.catatReaksi('tunduk', 'telat', ragu); this.tambahTatap(1, 'kamu bangun paling akhir'); UI.nilai('telat'); } else { c.status = 'tepat'; this.stat.tepat++; this.catatReaksi('tunduk', 'tepat', ragu); this.kurangTatap(1); UI.nilai('tepat'); if (this.skor) this.skor.tambah(); if (G.obCek) G.obCek('bangun'); } this.tundukKini = null; return; } }
+    if (this.tundukKini && this.tundukKini.status !== 'lewat') { const dekatN = this.nyonyaDekat(); this.stat.salah++; this.catatReaksi('tunduk', 'salah', 1); this.tambahTatap(dekatN ? 6 : 3, 'kamu mengangkat kepala terlalu cepat'); UI.nilai('salah'); BUNYI.salah(); if (dekatN) this.ditegur(); }
   }
   nyonyaDekat(r = 2.1) { return N.ada && Math.hypot(N.pos.x - P.x, N.pos.z - P.z) < r; }
   ditegur() { if (this._tTegur && K.waktu - this._tTegur < 6) return; this._tTegur = K.waktu; BUNYI.main('h_kenapa', { pos: N.kepalaDunia.clone(), keras: 1, orang: 1, dekat: 1.2 }); UI.kata('Nyonya', 'Kenapa… tidak dimakan?', 2.8); }
@@ -131,9 +154,9 @@ class Aturan {
     this.uAksi += dt; UI.kemajuan(this.uAksi / a.lama, a.nama);
     if (['buang', 'pindah', 'baca', 'bisik'].includes(a.id) && this.nyonyaDekat(1.95) && !this.cermin) { this.batalAksi(); this.larangSampai = K.waktu + 5; this.tambahTatap(4, 'Nyonya berdiri tepat di belakangmu'); BUNYI.salah(); this.ditegur(); return; }
     if (this.uAksi < a.lama) return; this.aksi = null; this.uAksi = 0; UI.kemajuan(0); if (P.tekanTunduk) T.main('tunduk'); else T.main('meja');
-    if (a.id === 'buang') { this.lengan = 0; this.stat.buang++; UI.lengan(); if (this.padaBuang) this.padaBuang(); else { BUNYI.suap({ keras: .5 }); J.nanti(.5, () => BUNYI.main('kunyah', { pos: new V3(P.x + Math.sin(P.yawBadan) * .5, .2, P.z + Math.cos(P.yawBadan) * .5), keras: .55, lama: 1.6 })); UI.bunyi('sesuatu mengunyah di bawah meja', null, 2, .5); } }
+    if (a.id === 'buang') { this.lengan = 0; this.stat.buang++; UI.lengan(); if (G.obCek) G.obCek('tundukAksi'); if (this.padaBuang) this.padaBuang(); else { BUNYI.suap({ keras: .5 }); J.nanti(.5, () => BUNYI.main('kunyah', { pos: new V3(P.x + Math.sin(P.yawBadan) * .5, .2, P.z + Math.cos(P.yawBadan) * .5), keras: .55, lama: 1.6 })); UI.bunyi('sesuatu mengunyah di bawah meja', null, 2, .5); } }
     else if (a.id === 'pindah') this.pindah(this.kosong);
-    else if (a.id === 'baca') { const c = this.catatan; this.catatan = null; G.dapatPetunjuk(c); }
+    else if (a.id === 'baca') { const c = this.catatan; this.catatan = null; G.dapatPetunjuk(c); if (G.obCek) G.obCek('tundukAksi'); }
     else if (a.id === 'bisik') { const f = this.bisik; this.bisik = null; f(); }
     else if (a.f) a.f();
   }
@@ -156,8 +179,8 @@ class Aturan {
     if (this.tahanSuap !== null && w - this.tahanSuap >= .55) { this.tahanSuap = null; this._suap(true); }
     for (const c of this.isyarat) if (c.status === 'tunggu' && w > c.t + c.lebar) {
       if (c.jenis === 'tunduk' && P.tekanTunduk) { c.status = 'tepat'; this.tundukKini = c; continue; }
-      if (c.jenis === 'bangun') { if (!P.tekanTunduk) { c.status = 'tepat'; continue; } c.status = 'lewat'; this.stat.salah++; this.tambahTatap(3, 'semua sudah bangun, kamu masih menunduk'); UI.nilai('lewat'); BUNYI.salah(); this.tundukKini = null; continue; }
-      c.status = 'lewat'; this.stat.salah++; this.tambahTatap(3, `semua ${this.kataKerja(c.jenis)}, kamu tidak`); UI.nilai('lewat'); BUNYI.salah(); if (this.skor) this.skor.putus(); if (c.jenis === 'tunduk') this.tundukKini = null;
+      if (c.jenis === 'bangun') { if (!P.tekanTunduk) { c.status = 'tepat'; continue; } c.status = 'lewat'; this.stat.salah++; this.catatReaksi('tunduk', 'lewat', 1); this.tambahTatap(3, 'semua sudah bangun, kamu masih menunduk'); UI.nilai('lewat'); BUNYI.salah(); this.tundukKini = null; continue; }
+      c.status = 'lewat'; this.stat.salah++; this.catatReaksi(c.jenis, 'lewat', 1); this.tambahTatap(3, `semua ${this.kataKerja(c.jenis)}, kamu tidak`); UI.nilai('lewat'); BUNYI.salah(); if (this.skor) this.skor.putus(); if (c.jenis === 'tunduk') this.tundukKini = null;
     }
     /* tubuh yang sudah terlalu banyak menelan ikut bergerak dengan sendirinya */
     if (this.telan >= 3 && !this.cermin && !this.bekukan) for (const c of this.isyarat) if (c.status === 'tunggu' && !c.dicoba && w > c.t + .12) { c.dicoba = true; if (this.milikMereka(c.jenis) && !P.tekanTunduk && !P.transit && this.tahanSuap === null) this._sendiri(c.jenis); }
@@ -168,10 +191,12 @@ class Aturan {
     /* jendela tunduk: saat 40 tamu menunduk bersamaan, ada celah singkat untuk bertindak atau mengintip */
     const semuaT = this.semuaTunduk();
     this.jendelaTunduk = !!(P.tekanTunduk && P.tunduk > .78 && semuaT && !this.cermin && !this.nyonyaDekat(2.1));
-    /* mengintip saat menunduk: sekilas masih mungkin, terlalu lama ketahuan */
-    if (P.tekanTunduk && P.tunduk > .85 && !this.cermin && this.tundukKini && P.pitchMata > -.50) { this.tIntip += dt; const bIntip = this.nyonyaDekat() ? .55 : .95; if (this.tIntip > .32) P.tegang = Math.min(1, P.tegang + dt * .24); if (this.tIntip > bIntip) { this.tIntip = 0; this.tambahTatap(this.nyonyaDekat() ? 4 : 1, 'kamu mengintip terlalu lama'); UI.nilai('salah'); if (this.nyonyaDekat()) this.ditegur(); } } else this.tIntip = Math.max(0, this.tIntip - dt * 1.4);
-    /* kecurigaan menular bila dibiarkan */
-    if (this.S.rambat && !this.bekukan && !this.cermin && !this.jedaRambat) { const n = this.jumlahTatap; if (n >= 3) { this.tRambat += dt; if (this.tRambat > this.S.rambat) { this.tRambat = 0; this.tambahTatap(1, 'bisik-bisik menular'); } } else this.tRambat = 0; }
+    /* mengintip saat menunduk: sekilas masih mungkin, terlalu lama ketahuan (lebih ketat dengan mutKetat) */
+    const batasPitch = this.mut.mutKetat ? -.62 : -.50;
+    if (P.tekanTunduk && P.tunduk > .85 && !this.cermin && this.tundukKini && P.pitchMata > batasPitch) { this.tIntip += dt; if (this.tIntip > .12 && G.obCek) G.obCek('intip'); const bIntip = this.mut.mutKetat ? (this.nyonyaDekat() ? .24 : .40) : (this.nyonyaDekat() ? .55 : .95); if (this.tIntip > .32) P.tegang = Math.min(1, P.tegang + dt * .24); if (this.tIntip > bIntip) { this.tIntip = 0; this.tambahTatap(this.nyonyaDekat() ? 4 : 1, 'kamu mengintip terlalu lama'); UI.nilai('salah'); if (this.nyonyaDekat()) this.ditegur(); } } else this.tIntip = Math.max(0, this.tIntip - dt * 1.4);
+    /* kecurigaan menular bila dibiarkan (lebih cepat dengan mutPeka) */
+    const rbt = this.mut.mutPeka ? Math.max(4, (this.S.rambat || 14) * .72) : this.S.rambat;
+    if (rbt && !this.bekukan && !this.cermin && !this.jedaRambat) { const n = this.jumlahTatap; if (n >= 3) { this.tRambat += dt; if (this.tRambat > rbt) { this.tRambat = 0; this.tambahTatap(1, 'bisik-bisik menular'); } } else this.tRambat = 0; }
     if (this.cermin) this.cermin.langkah(dt); this._jalanAksi(dt); const n = this.jumlahTatap;
     K.tekananTatap = jepit((n - 2) / Math.max(1, this.batas - 2), 0, 1);
     if (n >= this.batasSunyi && !this.sunyiTatap && !this.kelebihan && G.mode === 'main') { this.sunyiTatap = true; BUNYI.serempakHenti(); UI.bunyi('suara makan berhenti total', null, 2.8); G.catat && G.catat('bunyi', 'Meja mendadak senyap', 'Begitu banyak kepala menoleh kepadamu. Bunyi piring dan kunyahan lenyap seketika.'); }

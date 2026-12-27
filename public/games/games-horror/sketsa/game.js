@@ -6,10 +6,36 @@ const DIF = [{ laju: .84, indra: .78, gor: -1, hapus: 3.6, napas: 10, pulih: 1, 
 let G = null, W = null; const amb = {}, dif = () => DIF[opt.dif], did = k => !G.did[k] && (G.did[k] = 1, true), IND = Wajah.INDRA;
 const B = k => `<b>${k}</b>`, HRF = { mata: 'mata', telinga: 'telinga', hidung: 'hidung', mulut: 'mulut' };
 
-/* ---------- simpanan ---------- */
-const baru = () => ({ hari: 1, fase: 'prolog', diri: null, kasus: [], berkas: [], hapus: null, nHapus: 0, hilang: {}, mati: 0, lama: 0, did: {}, salah: [], pilih: null, sembunyi: {}, dengar: [], asli: null, bohong: 0, satu: null });
+/* ---------- simpanan, tantangan, galeri & arsip lintas gim ---------- */
+const MUT_N = { mutSatu: 'Satu Nyawa', mutRedup: 'Senter Redup', mutTanpaHapus: 'Tanpa Penghapus' };
+const mutAktif = k => G && G.mut ? !!G.mut[k] : !!opt[k];
+const mutLabel = () => Object.keys(MUT_N).filter(k => mutAktif(k)).map(k => MUT_N[k]).join(', ');
+const baru = () => ({ hari: 1, fase: 'prolog', diri: null, kasus: [], berkas: [], hapus: null, nHapus: 0, hilang: {}, mati: 0, lama: 0, did: {}, salah: [], pilih: null, sembunyi: {}, kebiasaan: { senter: 0, meja: 0 }, mut: null, dengar: [], asli: null, bohong: 0, satu: null });
 function simpan() { if (G.satu) return; const s = {}; for (const k in baru()) s[k] = G[k]; store.set('save', s); }
 const rekor = () => store.get('tamat', []);
+const wajahLengkap = w => !!w && Wajah.BAGIAN.every(b => w[b] !== undefined && w[b] !== null);
+function simpanGaleri(item) {
+  const L = store.get('galeri', []);
+  const w = wajahLengkap(item.w) ? { ...item.w } : null;
+  const kode = item.kode || (w && typeof Satu !== 'undefined' && Satu.keKode ? Satu.keKode(w, Satu.jenisDari(w)) : '');
+  const ent = { kasus: item.kasus || 'Sketsa', w, hapus: item.hapus ? { ...item.hapus } : null, akhir: item.akhir || '', judul: item.judul || 'DICARI', b1: item.b1 || 'Pos Penyidik Wanakerta, November 1994', b2: item.b2 || item.akhir || '', kode, tgl: item.tgl || new Date().toISOString().slice(0, 10) };
+  const f = L.filter(e => !(e.kasus === ent.kasus && e.kode === ent.kode && e.akhir === ent.akhir));
+  f.unshift(ent); if (f.length > 24) f.length = 24;
+  store.set('galeri', f);
+}
+function arsipLintas() {
+  const out = [];
+  try {
+    const cek = k => {
+      const raw = localStorage.getItem(k); if (!raw) return false;
+      const v = JSON.parse(raw);
+      return Array.isArray(v) ? v.length > 0 : !!(v && typeof v === 'object' && Object.keys(v).length > 0);
+    };
+    if (cek('fa_ends')) out.push('Kertas film dari Studio Sinar Baka 1961 — terselip di map lama, tepinya menguning tapi bayangannya masih menempel.');
+    if (cek('rp_ends')) out.push('Arsip rujukan Bangsal Kamera 9 — catatan jaga malam tentang sesuatu yang hanya bergerak ketika lensa berpaling.');
+  } catch (e) { }
+  return out;
+}
 
 /* ---------- ucapan dan urutan adegan ---------- */
 let suara = null, seq = null;
@@ -69,7 +95,8 @@ function denah(c, tanda) {
   g.save(); g.translate(X(P.x), Y(P.z)); g.rotate(P.yaw); g.fillStyle = '#8c2318'; g.beginPath(); g.moveTo(0, -11); g.lineTo(7, 8); g.lineTo(0, 4); g.lineTo(-7, 8); g.fill(); g.restore();
 }
 function buku(isi, tanda) {
-  const w = { ...G.diri }, ada = G.diri; read(`<canvas id="bkD" width="600" height="420" style="float:none;width:100%;margin:0 0 12px"></canvas>${ada ? '<canvas id="bkM" width="400" height="500"></canvas>' : ''}${isi}${G.berkas.length && !G.satu ? `<p class="tg">Berkas pegawai lama: ${G.berkas.map(i => Cerita.BERKAS[i - 1].n + ' (' + Cerita.BERKAS[i - 1].th + ')').join(', ')}</p>` : ''}<small>Tekan E atau J untuk menutup</small>`);
+  const w = { ...G.diri }, ada = G.diri, lintas = arsipLintas();
+  read(`<canvas id="bkD" width="600" height="420" style="float:none;width:100%;margin:0 0 12px"></canvas>${ada ? '<canvas id="bkM" width="400" height="500"></canvas>' : ''}${isi}${G.berkas.length && !G.satu ? `<p class="tg">Berkas pegawai lama: ${G.berkas.map(i => Cerita.BERKAS[i - 1].n + ' (' + Cerita.BERKAS[i - 1].th + ')').join(', ')}</p>` : ''}${lintas.length ? lintas.map(t => `<p class="tg">Sisipan arsip luar: ${t}</p>`).join('') : ''}<small>Tekan E atau J untuk menutup</small>`);
   denah($('#bkD'), tanda); if (ada) { const g = $('#bkM').getContext('2d'); g.fillStyle = '#efe8d2'; g.fillRect(0, 0, 400, 500); Wajah.gambar(g, w, { hapus: G.hilang }); }
 }
 function bacaBerkas(i) { const b = Cerita.BERKAS[i - 1]; read(`<canvas id="bkF" width="400" height="500"></canvas><h3>${b.n}</h3><p class="tg">Juru gambar, masuk ${b.th}. Keterangan: tidak kembali.</p><p class="tl">${b.t}</p><small>Berkas pegawai ${G.berkas.length} dari 4. Tekan E untuk menutup</small>`); const g = $('#bkF').getContext('2d'); g.fillStyle = '#b59d72'; g.fillRect(0, 0, 400, 500); Wajah.gambar(g, Cerita.KASUS[b.w].w); Wajah.gambar(g, Cerita.KASUS[b.w].w); }
@@ -91,8 +118,13 @@ function poster(c, w, o = {}) {
   g.save(); g.translate(486, 594); g.rotate(-.16); g.strokeStyle = 'rgba(140,35,24,.45)'; g.lineWidth = 3; g.strokeRect(-72, -24, 144, 48); g.fillStyle = 'rgba(140,35,24,.5)'; g.font = '700 13px "Courier New"'; g.fillText('ARSIP WANAKERTA', 0, -4); g.font = '11px "Courier New"'; g.fillText('NOV 1994', 0, 14); g.restore();
 }
 function akhir(id, o = {}) {
-  const a = Cerita.AKHIR[id], n = o.n || '', isi = t => t.replace(/\{n\}/g, n); mode = 'akhir'; Kendali.lepas(); Kendali.gelap(); if (document.pointerLockElement) document.exitPointerLock(); $('#hud').classList.remove('on'); show('#akhir', true); $('#akhir h2').textContent = a.j; $('#akT').innerHTML = a.t.concat(id === 'potret' && G.asli ? ['Wajah di kertas itu pun bukan lagi wajah yang kamu bawa di hari pertama.'] : []).map(t => `<p>${isi(t)}</p>`).join(''); const l = rekor(); if (id !== 'habis' && !l.includes(id)) { l.push(id); store.set('tamat', l); } if (id !== 'habis') store.set('diri', G.diri);
-  $('#akS').textContent = `${isi(a.k)} Tertangkap ${G.mati} kali, ${G.nHapus} bagian dihapus, ${G.berkas.length} dari 4 berkas ditemukan. ` + (id === 'habis' ? 'Belum berakhir: malam ini bisa diulang.' : `Kamu sudah melihat ${l.length} dari 5 akhir.` + (l.length < 5 ? ' Apa yang kamu gambar di kertas kelima menentukan akhirnya.' : '')); { const s = store.get('save', null); if (s) { if (id === 'habis') { for (const k of Object.keys(s.hilang).slice(0, 2)) delete s.hilang[k]; } else { s.hari = 5; s.fase = 'pagi'; s.kasus = s.kasus.slice(0, 4); s.pilih = null; const q = s.kasus[3] && s.kasus[3].hapus; s.hapus = q ? Object.keys(q)[0] : null; } store.set('save', s); } } Satu.tutup(); $('#bUlang').hidden = false; $('#bUlang').textContent = id === 'habis' ? 'Ulangi malam ini' : 'Kembali ke hari Jumat'; poster($('#akhir canvas'), o.w === undefined ? G.diri : o.w, { hapus: o.hapus, judul: o.judul, b2: o.b2 }); Suasana.diam(); Snd.gong(55, .2); H.akhirId = id;
+  const a = Cerita.AKHIR[id], n = o.n || '', isi = t => t.replace(/\{n\}/g, n); mode = 'akhir'; ob(''); Kantor.bersihVM(); E.setAtt(1, 0); Kendali.lepas(); Kendali.gelap(); if (document.pointerLockElement) document.exitPointerLock(); $('#hud').classList.remove('on'); show('#akhir', true); $('#akhir h2').textContent = a.j; $('#akT').innerHTML = a.t.concat(id === 'potret' && G.asli ? ['Wajah di kertas itu pun bukan lagi wajah yang kamu bawa di hari pertama.'] : []).map(t => `<p>${isi(t)}</p>`).join(''); const l = rekor(); if (id !== 'habis' && !l.includes(id)) { l.push(id); store.set('tamat', l); } if (id !== 'habis') store.set('diri', G.diri);
+  const ml = mutLabel();
+  $('#akS').textContent = `${isi(a.k)}${ml ? ' [' + ml + ']' : ''} Tertangkap ${G.mati} kali, ${G.nHapus} bagian dihapus, ${G.berkas.length} dari 4 berkas ditemukan. ` + (id === 'habis' ? 'Belum berakhir: malam ini bisa diulang.' : `Kamu sudah melihat ${l.length} dari 5 akhir.` + (l.length < 5 ? ' Apa yang kamu gambar di kertas kelima menentukan akhirnya.' : '')); { const s = store.get('save', null); if (s) { if (id === 'habis') { for (const k of Object.keys(s.hilang).slice(0, 2)) delete s.hilang[k]; } else { s.hari = 5; s.fase = 'pagi'; s.kasus = s.kasus.slice(0, 4); s.pilih = null; const q = s.kasus[3] && s.kasus[3].hapus; s.hapus = q ? Object.keys(q)[0] : null; } store.set('save', s); } } Satu.tutup(); $('#bUlang').hidden = false; $('#bUlang').textContent = id === 'habis' ? 'Ulangi malam ini' : 'Kembali ke hari Jumat';
+  const pw = o.w === undefined ? G.diri : o.w;
+  poster($('#akhir canvas'), pw, { hapus: o.hapus, judul: o.judul, b1: o.b1, b2: o.b2 });
+  simpanGaleri({ kasus: 'Akhir · ' + a.j, w: pw, hapus: o.hapus || null, akhir: o.b2 || a.j, judul: o.judul || 'DICARI', b1: o.b1 || 'Pos Penyidik Wanakerta, November 1994', b2: o.b2 || a.j });
+  Suasana.diam(); Snd.gong(55, .2); H.akhirId = id;
 }
 
 /* ---------- lapisan bunyi ruangan ---------- */
@@ -108,13 +140,59 @@ const Suasana = (() => {
 
 /* ---------- sambungan ke kerangka ---------- */
 let LAT = null, mulaiId = 0, tundaIsi = null;
-H.menu = () => { mulaiId++; tundaIsi = null; Adegan.batal(); Pensil.bersih(); seq = null; lompat = null; $('#hud').classList.remove('sepi'); kabur = kaburKe = 1; Suasana.diam(); info(''); milik(null); Kertas.tutup(); mode = 'menu'; $('#buta').style.opacity = 0; $('#celah').className = ''; $('#nap').style.opacity = 0; Snd.budek(0); Sosok.buang(); const r = rekor(); $('#rec').textContent = r.length ? `Akhir yang sudah kamu lihat: ${r.map(k => Cerita.AKHIR[k].j).join(', ')}.` : ''; latarSiap(); };
+function unduhPoster(cv, nama, btn) {
+  const ok = () => { if (!btn) return; const a = btn.dataset.t || (btn.dataset.t = btn.textContent); btn.textContent = 'Tersimpan'; clearTimeout(btn._t); btn._t = setTimeout(() => { btn.textContent = a; }, 1600); };
+  const unduh = href => { const a = document.createElement('a'); a.download = nama; a.href = href; a.style.display = 'none'; document.body.append(a); a.click(); a.remove(); ok(); };
+  if (cv.toBlob) cv.toBlob(b => { if (!b) return unduh(cv.toDataURL('image/png')); const u = URL.createObjectURL(b); unduh(u); setTimeout(() => URL.revokeObjectURL(u), 4000); }, 'image/png');
+  else unduh(cv.toDataURL('image/png'));
+}
+function segarTant() {
+  const m = [['mSatu', 'mutSatu'], ['mRedup', 'mutRedup'], ['mTanpaHapus', 'mutTanpaHapus']];
+  let n = 0;
+  for (const [id, k] of m) { const e = $('#' + id); if (e) e.checked = !!opt[k]; if (opt[k]) n++; }
+  const b = $('#bTant'); if (b) b.textContent = n ? `Mode tantangan (${n} aktif)` : 'Mode tantangan';
+}
+function bukaGaleri() {
+  const el = $('#galIsi'), L = store.get('galeri', []); el.innerHTML = '';
+  if (!L.length) { el.innerHTML = '<p class="warn">Belum ada sketsa tersimpan. Selesaikan satu malam cerita atau mode Satu Malam untuk mengisi arsip ini.</p>'; tab('pGal'); return; }
+  const grid = document.createElement('div'); grid.className = 'gal-list';
+  L.forEach((e, i) => {
+    const card = document.createElement('div'); card.className = 'gal-card';
+    const cv = document.createElement('canvas'); cv.width = 600; cv.height = 750;
+    poster(cv, e.w, { judul: e.judul || 'DICARI', hapus: e.hapus || null, b1: e.b1, b2: e.b2 || e.akhir });
+    const title = document.createElement('b'); title.textContent = e.kasus || 'Sketsa';
+    const meta = document.createElement('small'); meta.textContent = [e.akhir, e.kode, e.tgl].filter(Boolean).join(' · ');
+    const act = document.createElement('div'); act.className = 'gal-act';
+    const bPng = document.createElement('button'); bPng.textContent = 'Unduh PNG'; bPng.onclick = () => unduhPoster(cv, `sketsa-${(e.kode || 'arsip-' + (i + 1)).replace(/[^a-z0-9-]/gi, '')}.png`, bPng);
+    act.append(bPng);
+    if (e.kode) {
+      const bKd = document.createElement('button'); bKd.textContent = 'Salin kode';
+      bKd.onclick = () => Satu.salin(`Sketsa, wajah ${e.kode}. Coba kamu yang menggambar.` + Satu.tautan(e.kode), bKd);
+      act.append(bKd);
+    }
+    card.append(cv, title, meta, act); grid.append(card);
+  });
+  el.append(grid); tab('pGal');
+}
+H.onQuit = () => { if (!G) return; store.set('lastQuit', { t: Date.now(), fase: G.fase, hari: G.hari, satu: !!G.satu }); };
+H.menu = () => {
+  mulaiId++; tundaIsi = null; Adegan.batal(); Pensil.bersih(); Kantor.bersihVM(); E.setAtt(1, 0); Snd.setRoom('kantor'); seq = null; lompat = null; $('#hud').classList.remove('sepi'); kabur = kaburKe = 1; Suasana.diam(); info(''); milik(null); Kertas.tutup(); mode = 'menu'; $('#buta').style.opacity = 0; $('#celah').className = ''; $('#nap').style.opacity = 0; Snd.budek(0); Sosok.buang();
+  const r = rekor(), lq = store.get('lastQuit', null), gal = store.get('galeri', []);
+  const bg = $('#bGal'); if (bg) bg.textContent = gal.length ? `Galeri sketsa (${gal.length})` : 'Galeri sketsa';
+  segarTant();
+  const baris = [];
+  if (r.length) baris.push(`Akhir yang sudah kamu lihat: ${r.map(k => Cerita.AKHIR[k].j).join(', ')}.`);
+  if (lq) baris.push(lq.fase === 'malam' ? `Terakhir kamu meninggalkan pos di ${lq.satu ? 'Satu Malam' : 'malam ' + (Cerita.KE[lq.hari - 1] || 'itu')}. Pensilnya masih di atas meja.` : `Terakhir kamu meninggalkan pos di hari ${Cerita.HARI[lq.hari - 1] || 'pertama'}. Kertasnya belum sempat dibereskan.`);
+  $('#rec').textContent = baris.join(' ');
+  latarSiap();
+};
 H.preview = () => Kantor.pratinjau();
 H.onResume = () => { if (tundaIsi) { const f = tundaIsi; tundaIsi = null; f(); } };
 H.arsip = () => {
   if (!G) return '<p>Belum ada kasus yang sedang berjalan.</p>';
   let h = '';
-  const m = Sosok.m;
+  const m = Sosok.m, ml = mutLabel();
+  if (ml) h += `<h4>Mode tantangan aktif</h4><p>${ml}.</p>`;
   if (G.fase === 'malam' && m) {
     const ya = IND.filter(b => m.indra[b]), tdk = IND.filter(b => !m.indra[b]);
     h += `<h4>Malam ini (${G.satu ? 'Satu malam — ' + G.satu.kode : 'Malam ' + Cerita.KE[G.hari - 1]})</h4><ul>`;
@@ -134,6 +212,8 @@ H.arsip = () => {
   if (!G.satu && G.berkas && G.berkas.length) {
     h += '<h4>Berkas pegawai ditemukan</h4><ul>' + G.berkas.map(i => { const b = Cerita.BERKAS[i - 1]; return `<li><b>${b.n} (${b.th}):</b> “${b.t}”</li>`; }).join('') + '</ul>';
   }
+  const lintas = arsipLintas();
+  if (lintas.length) h += '<h4>Sisipan arsip luar</h4><ul>' + lintas.map(t => `<li>${t}</li>`).join('') + '</ul>';
   const bny = arsipBunyi();
   h += '<h4>Bunyi penting terakhir</h4>' + (bny.length ? `<ul class="bny">${bny.map(q => `<li>${q.t}</li>`).join('')}</ul>` : '<p>Belum ada bunyi penting tercatat.</p>');
   return h;
@@ -141,11 +221,11 @@ H.arsip = () => {
 function latarSiap() { G = null; Kantor.kosongkan(); Kantor.lepas(); World.setSiang(false); tutupSemua(); const dr = rekor().length && store.get('diri', null); LAT = { t: 0, w: dr || { kepala: 4, rambut: 2, mata: 3, hidung: 4, mulut: 3, telinga: 0, tanda: 0 }, a: 0 }; Rupa.atur(LAT.w, { jadi: .6 }); Kantor.buangLembar(); for (let i = 0; i < 4; i++) Kantor.setLembar(i, Cerita.KASUS[i].w); }
 /* latar menu: ruang gambar di malam hari, dan sesuatu duduk di kursi saksi */
 function latar() {
-  LAT.t += dt; const t = LAT.t; Object.assign(P, { x: -6.15 + Math.sin(t * .11) * .25, y: 1.42, z: .1 + Math.sin(t * .07) * .2, yaw: -1.95 + Math.sin(t * .09) * .06, pitch: -.06 }); const l = Math.sin(t * .37) > .93 ? .35 : 1; Kantor.gambar({ senter: 1.05 * l, fov: 62 }); const k = clamp((t - 3) / 9, 0, 1); Kantor.rusuk([{ x: -10, z: 1.6, r: 3 + k * 3, k: k * .8 }], 1); Rupa.tampil(-10.25, 1.95, 1.75, 'diam', t * 2.4 % 3, .3 * l * k, { al: k });
+  LAT.t += dt; const t = LAT.t; Object.assign(P, { x: -6.15 + Math.sin(t * .11) * .25, y: 1.42, z: .1 + Math.sin(t * .07) * .2, yaw: -1.95 + Math.sin(t * .09) * .06, pitch: -.06 }); const l = Math.sin(t * .37) > .93 ? .35 : 1; Kantor.gambar({ senter: 1.05 * l, lampuMeja: .72, fov: 62 }); const k = clamp((t - 3) / 9, 0, 1); Kantor.rusuk([{ x: -10, z: 1.6, r: 3 + k * 3, k: k * .8 }], 1); Rupa.tampil(-10.25, 1.95, 1.75, 'diam', t * 2.4 % 3, .3 * l * k, { al: k });
 }
 H.start = cont => {
   const id = ++mulaiId; tundaIsi = null; Adegan.batal();
-  const s = cont && store.get('save', null), q = Satu.ambil(); Satu.tutup(); G = Object.assign(baru(), s || {}, q ? Satu.siapG(q) : {}); seq = null; lompat = null; sas = null; kabur = 0; kaburKe = 1; G.jongkok = false; P.cr = 0; Kertas.tutup(); document.body.classList.remove('cer'); $('#celah').className = ''; Kantor.kosongkan(); Kantor.lepas(); $('#rec').textContent = '';
+  const s = cont && store.get('save', null), q = Satu.ambil(); Satu.tutup(); G = Object.assign(baru(), s || {}, q ? Satu.siapG(q) : {}); if (!cont || !G.mut || q) G.mut = { mutSatu: !!opt.mutSatu, mutRedup: !!opt.mutRedup, mutTanpaHapus: !!opt.mutTanpaHapus }; G.kebiasaan = G.kebiasaan || { senter: 0, meja: 0 }; seq = null; lompat = null; sas = null; kabur = 0; kaburKe = 1; G.jongkok = false; P.cr = 0; Kertas.tutup(); document.body.classList.remove('cer'); $('#celah').className = ''; Kantor.kosongkan(); Kantor.lepas(); $('#rec').textContent = '';
   const isi = () => { if (id !== mulaiId || mode === 'menu') return; Suasana.siap(); if (G.satu) return Siang.satu(); if (!s) store.del('save'); if (G.fase === 'malam') Malam.mulai(true); else if (G.fase === 'prolog') s ? Siang.prolog() : Adegan.pembuka(() => Siang.prolog()); else Siang.pagi(true); };
   mode = 'card'; deck = { list: [['', 'Pos Penyidik Wanakerta', 9]], i: 0, t: 1e9, a: 0, kunci: true, done() { } }; $('#card h2').textContent = ''; $('#card p').textContent = 'Meruncingkan pensil...'; show('#card', true); $('#card').classList.remove('gbr');
   Promise.all([Snd.paket('efek'), Snd.paket('orang'), ...(q ? [Snd.paket('saksi5')] : [])].map(p => Promise.race([p, new Promise(r => setTimeout(r, 6000))]))).then(() => {
@@ -168,12 +248,12 @@ H.frame = () => {
 };
 
 Art.make(); World.build(); W = World.S; Tinta.init($('#ov')); Kantor.siap(); Kertas.siap();
-$('#bPoster').onclick = e => {
-  const cv = $('#akhir canvas'), nama = 'sketsa-' + (H.akhirId || 'poster') + '.png', btn = e.currentTarget;
-  const ok = () => { const a = btn.dataset.t || (btn.dataset.t = btn.textContent); btn.textContent = 'Poster tersimpan'; clearTimeout(btn._t); btn._t = setTimeout(() => { btn.textContent = a; }, 1600); };
-  const unduh = href => { const a = document.createElement('a'); a.download = nama; a.href = href; a.style.display = 'none'; document.body.append(a); a.click(); a.remove(); ok(); };
-  if (cv.toBlob) cv.toBlob(b => { if (!b) return unduh(cv.toDataURL('image/png')); const u = URL.createObjectURL(b); unduh(u); setTimeout(() => URL.revokeObjectURL(u), 4000); }, 'image/png');
-  else unduh(cv.toDataURL('image/png'));
-};
+$('#bPoster').onclick = e => unduhPoster($('#akhir canvas'), 'sketsa-' + (H.akhirId || 'poster') + '.png', e.currentTarget);
+$('#bGal').onclick = bukaGaleri; $('#bGalBalik').onclick = () => tab('pMain');
+$('#bTant').onclick = () => { segarTant(); tab('pTant'); }; $('#bTantBalik').onclick = () => tab('pMain');
+for (const [id, k] of [['mSatu', 'mutSatu'], ['mRedup', 'mutRedup'], ['mTanpaHapus', 'mutTanpaHapus']]) {
+  const el = $('#' + id);
+  if (el) el.oninput = () => { opt[k] = !!el.checked; store.set('opt', opt); segarTant(); };
+}
 $('#bMenu').onclick = () => { toMenu(); }; $('#bUlang').onclick = () => { show('#akhir', false); if (Satu.lagi()) return; const s = store.get('save', null); if (!s) return toMenu(); begin(true); };
 const keKode = Satu.siap(); boot(); keKode();

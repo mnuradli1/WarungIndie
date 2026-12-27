@@ -160,5 +160,25 @@ const Way = (() => {
     for (let i = 0; i < 3; i++) g.fillRect(-26 - i * 2, -5, 1, 1); titik(g, 0, -88, 4);
     return KY = lapisKulit(m);
   }
-  return { cvs, gambar, kayon, muka, buat, halus, isi, T, TNT };
+  /* siluet halus tangan dalang menggenggam cempala kayu di dekat pinggir debog kiri bawah */
+  let CM = null;
+  function cempala() {
+    if (CM) return CM;
+    const m = cvs(160, 130), g = m.getContext('2d');
+    g.translate(36, 108); g.fillStyle = TNT;
+    /* gagang dan kepala cempala kayu */
+    isi(g, [[-12, -4], [10, -24], [38, -40], [54, -56], [68, -68, 1], [86, -54, 1], [76, -36], [52, -30], [22, -12], [-4, 4, 1]]);
+    /* pergelangan, punggung tangan, dan jari dalang yang melingkar di pinggang cempala */
+    isi(g, [[-34, 22], [-18, 2], [2, -16], [14, -36], [28, -42], [38, -32], [44, -18], [32, -4], [14, 6], [-10, 22]]);
+    isi(g, [[12, -32], [22, -46, 1], [34, -40], [26, -24]]);
+    /* celah tipis buku jari dan alur bubutan kayu cempala */
+    g.globalCompositeOperation = 'destination-out'; g.strokeStyle = '#000';
+    garis(g, [[14, -28], [26, -22], [34, -14]], 1.6);
+    garis(g, [[8, -18], [20, -12], [28, -5]], 1.4);
+    garis(g, [[46, -46], [56, -34]], 1.8);
+    garis(g, [[52, -51], [62, -39]], 1.4);
+    titik(g, 66, -53, 1.8);
+    return CM = lapisKulit(m);
+  }
+  return { cvs, gambar, kayon, cempala, muka, buat, halus, isi, T, TNT };
 })();

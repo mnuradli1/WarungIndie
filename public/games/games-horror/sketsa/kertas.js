@@ -4,6 +4,8 @@
 const Kertas = (() => {
   const W = 400, H = 500, SK = 1.6, LAB = { kepala: 'Kepala', rambut: 'Rambut', mata: 'Mata', hidung: 'Hidung', mulut: 'Mulut', telinga: 'Telinga', tanda: 'Tanda' };
   let o, w = {}, jadi = {}, muncul = {}, sel = 'kepala', kr, g, dasar, topeng, tg, tmp, mg, T = null, kena = null, nk = 0, isi = 0, aktif = false, tekan = false, sentuhP = false, lx = 0, ly = 0, arsir = false, laju = 0, kotor = true, gx = 0, gy = 0, bunyi = null, srl = 0, siapT = 0, auto = 0, beku = false, hd = null;
+  const debu = [], tanpaHapus = () => typeof mutAktif === 'function' && mutAktif('mutTanpaHapus');
+  const tabur = (x, y, n, terang) => { for (let i = 0; i < n; i++) { if (debu.length >= 30) debu.shift(); debu.push({ x: x + R(-9, 9), y: y + R(-9, 9), vx: R(-10, 12), vy: R(4, 18), r: R(.7, 1.8), t: R(.5, 1.15), m: 1.15, tr: !!terang }); } };
   const kv = () => w.kepala ?? 0, el = id => document.getElementById(id), batas = () => sentuhP || Kendali.sentuh ? .62 : .7;
   const aturIsi = v => { const a = el('bArsir'); if (a) a.style.setProperty('--isi', Math.round(clamp(v, 0, 1) * 100) + '%'); };
   function siap() {
@@ -18,7 +20,7 @@ const Kertas = (() => {
   }
   /* opsi: {tanya, tunjuk, tanda, kosong, hapus(b), bagian(b), selesai(b,v), saksi:bool} */
   function buka(op) {
-    o = op; w = {}; jadi = {}; muncul = {}; aktif = true; beku = false; hd = null; tekan = arsir = false; T = null; auto = 0; gx = gy = 0; mode = 'gambar'; keys = {}; Kendali.lepas(); document.body.classList.add('gb'); if (document.pointerLockElement) document.exitPointerLock(); const m = el('meja'); m.classList.remove('masuk'); void m.offsetWidth; m.classList.add('masuk'); el('cap2').classList.remove('on');
+    o = op; w = {}; jadi = {}; muncul = {}; debu.length = 0; aktif = true; beku = false; hd = null; tekan = arsir = false; T = null; auto = 0; gx = gy = 0; mode = 'gambar'; keys = {}; Kendali.lepas(); document.body.classList.add('gb'); if (document.pointerLockElement) document.exitPointerLock(); const m = el('meja'); m.classList.remove('masuk'); void m.offsetWidth; m.classList.add('masuk'); el('cap2').classList.remove('on');
     el('bTanya').hidden = el('bTunjuk').hidden = !op.saksi; el('bKosong').hidden = !op.kosong; for (const [id, t] of [['bArsir', 'Arsir'], ['bHapus', 'Hapus'], ['bTanya', 'Tanya lagi'], ['bTunjuk', 'Tunjuk gambar'], ['bTanda', 'Tanda tangani']]) el(id).innerHTML = t + `<kbd>${{ bArsir: 'Spasi', bHapus: 'Bksp', bTanya: 'T', bTunjuk: 'G', bTanda: 'Enter' }[id]}</kbd>`; if (!bunyi && Snd.ready) bunyi = Snd.main('x_gores', Snd.amb, { loop: true, g: 0 }); sel = null; pilihTab('kepala'); kotor = true;
   }
   function tutup() { aktif = false; tekan = arsir = false; document.body.classList.remove('gb'); if (bunyi) { bunyi.stop(); bunyi = null; } if (mode === 'gambar') mode = 'play'; keys = {}; aturIsi(0); }
@@ -26,16 +28,18 @@ const Kertas = (() => {
   function pilihTab(b) { if (beku || b === sel) return; sel = b; muat(); daftar(); if (o.bagian) o.bagian(b); catat(); Snd.fx.paper(); }
   function daftar() {
     for (const t of el('tabs').children) { t.classList.toggle('sel', t.dataset.b === sel); t.classList.toggle('ada', !!jadi[t.dataset.b]); } const l = el('pilih'); l.innerHTML = '';
-    Wajah.NAMA[sel].forEach((n, v) => { const b = document.createElement('button'); b.title = n; b.setAttribute('aria-label', n); b.append(Wajah.sampul(sel, v, kv(), 104, 86)); const sp = document.createElement('span'); sp.textContent = n; b.append(sp); b.classList.toggle('sel', w[sel] === v); b.onclick = () => { b.blur(); if (!beku) pilih(v); }; l.append(b); }); el('bTanda').disabled = !lengkap(); el('bHapus').disabled = w[sel] == null || beku; el('bTunjuk').disabled = !jadi[sel] || !!(o.larang && o.larang.tunjuk); el('bTanya').disabled = !!(o.larang && o.larang.tanya);
+    const kunci = tanpaHapus() && !!jadi[sel];
+    Wajah.NAMA[sel].forEach((n, v) => { const b = document.createElement('button'); b.title = n; b.setAttribute('aria-label', n); b.append(Wajah.sampul(sel, v, kv(), 104, 86)); const sp = document.createElement('span'); sp.textContent = n; b.append(sp); b.classList.toggle('sel', w[sel] === v); if (kunci && w[sel] !== v) b.disabled = true; b.onclick = () => { b.blur(); if (!beku) pilih(v); }; l.append(b); }); el('bTanda').disabled = !lengkap(); el('bHapus').disabled = w[sel] == null || beku || tanpaHapus(); el('bTunjuk').disabled = !jadi[sel] || !!(o.larang && o.larang.tunjuk); el('bTanya').disabled = !!(o.larang && o.larang.tanya);
     aturIsi(jadi[sel] ? 1 : w[sel] == null ? 0 : isi / batas());
   }
   const catat = () => { el('catat').innerHTML = o.catatan ? o.catatan(sel) : ''; }, lengkap = () => Wajah.BAGIAN.every(b => jadi[b]);
-  function pilih(v) { if (w[sel] === v && jadi[sel]) return; w[sel] = v; jadi[sel] = false; muncul[sel] = 0; muat(); daftar(); kotor = true; Snd.fx.paper(); if (!T || !T.length) selesai(); }
-  function hapusPilihan() { if (beku || w[sel] == null) return; delete w[sel]; jadi[sel] = false; muncul[sel] = 0; tekan = arsir = false; muat(); daftar(); if (o.hapus) o.hapus(sel); catat(); kotor = true; Snd.fx.erase(.32); }
+  function pilih(v) { if (w[sel] === v && jadi[sel]) return; if (tanpaHapus() && jadi[sel]) { say('Mode Tanpa Penghapus: bagian yang sudah diarsir tidak bisa diubah.', 2.6); return; } w[sel] = v; jadi[sel] = false; muncul[sel] = 0; muat(); daftar(); kotor = true; Snd.fx.paper(); if (!T || !T.length) selesai(); }
+  function hapusPilihan() { if (beku || w[sel] == null) return; if (tanpaHapus()) { say('Mode Tanpa Penghapus aktif: goresan tidak bisa dihapus.', 2.6); return; } delete w[sel]; jadi[sel] = false; muncul[sel] = 0; tekan = arsir = false; tabur(200, 260, 10, true); muat(); daftar(); if (o.hapus) o.hapus(sel); catat(); kotor = true; Snd.fx.erase(.32); }
   /* siapkan titik rekaman bagian yang sedang digambar */
   function muat() { tg.clearRect(0, 0, W, H); T = null; nk = isi = auto = 0; aturIsi(jadi[sel] ? 1 : 0); if (sel == null || w[sel] == null || jadi[sel]) { kotor = true; return; } T = Wajah.lapis(sel, w[sel], kv()).titik || []; kena = new Uint8Array(T.length / 2); kotor = true; }
   function gores(x0, y0, x1, y1, rad = 17, kr2 = 420) {
     const d = Math.hypot(x1 - x0, y1 - y0); laju = Math.min(1, laju + d * .02); if (!T || jadi[sel] || d < .5) return; tg.strokeStyle = '#000'; tg.lineCap = 'round'; for (let i = 0; i < 7; i++) { const a = R(-rad, rad) * .8, b = R(-rad, rad) * .8; tg.globalAlpha = R(.35, .8); tg.lineWidth = R(5, 11); tg.beginPath(); tg.moveTo(x0 + a, y0 + b); tg.lineTo(x1 + a + R(-2, 2), y1 + b + R(-2, 2)); tg.stroke(); } tg.globalAlpha = 1;
+    if (Math.random() < .38) tabur(x1, y1, 1, false);
     const dx = x1 - x0, dy = y1 - y0, q = dx * dx + dy * dy || 1; for (let i = 0; i < kena.length; i++) { if (kena[i]) continue; const X = T[i * 2], Y = T[i * 2 + 1], t = clamp(((X - x0) * dx + (Y - y0) * dy) / q, 0, 1); if ((X - x0 - dx * t) ** 2 + (Y - y0 - dy * t) ** 2 < kr2) { kena[i] = 1; nk++; } } isi = nk / kena.length; aturIsi(isi / batas()); kotor = true; if (isi >= batas()) selesai();
   }
   function selesai() { jadi[sel] = true; muncul[sel] = 0; T = null; tekan = false; aturIsi(1); Snd.fx.click(); daftar(); kotor = true; if (o.selesai) o.selesai(sel, w[sel]); if (lengkap()) { if (!o.sudah) { o.sudah = true; say('Kertasnya penuh. Kamu bisa menandatangani, atau memperbaiki bagian yang ragu.', 5); } } }
@@ -44,10 +48,13 @@ const Kertas = (() => {
   function lukis() {
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(dasar, 0, 0); g.setTransform(SK, 0, 0, SK, 0, 0);
     for (const b of Wajah.URUT) { if (w[b] == null) continue; const hi = hd && hd.l.indexOf(b) >= 0 && hd.l.indexOf(b) <= hd.i, t = hd ? hd.t : 0; if (hi) { g.save(); if (b === 'telinga') g.translate(0, Math.sin(t * 11) * 2.2 * (Math.sin(t * 2.3) > -.2 ? 1 : 0)); else if (b !== 'mata') { const y = b === 'hidung' ? 262 : 352, s = b === 'hidung' ? 1 + .07 * Math.sin(t * 6) : 1 + .16 * Math.abs(Math.sin(t * 4.2)); g.translate(200, y); g.scale(b === 'hidung' ? s : 1, s); g.translate(-200, -y); } }
-      const op = b === 'mata' && jadi[b] ? hi ? { gx: [-1, 0, 1, 0][Math.floor(t * 2.4) % 4], gy: 0 } : { gx, gy } : {}, l = Wajah.lapis(b, w[b], kv(), 1, op); if (jadi[b]) { g.globalAlpha = .55 + .45 * Math.min(1, muncul[b]); g.drawImage(l, 0, 0, W, H); } else if (b === sel) { g.globalAlpha = .15; g.drawImage(l, 0, 0, W, H); mg.globalCompositeOperation = 'source-over'; mg.clearRect(0, 0, tmp.width, tmp.height); mg.drawImage(topeng, 0, 0, tmp.width, tmp.height); mg.globalCompositeOperation = 'source-in'; mg.drawImage(l, 0, 0, tmp.width, tmp.height); g.globalAlpha = 1; g.drawImage(tmp, 0, 0, W, H); } else { g.globalAlpha = .15; g.drawImage(l, 0, 0, W, H); } if (hi) g.restore(); } g.globalAlpha = 1; if (o.coretan) o.coretan(g);
+      const op = b === 'mata' && jadi[b] ? hi ? { gx: [-1, 0, 1, 0][Math.floor(t * 2.4) % 4], gy: 0 } : { gx, gy } : {}, l = Wajah.lapis(b, w[b], kv(), 1, op); if (jadi[b]) { g.globalAlpha = .55 + .45 * Math.min(1, muncul[b]); g.drawImage(l, 0, 0, W, H); } else if (b === sel) { g.globalAlpha = .15; g.drawImage(l, 0, 0, W, H); mg.globalCompositeOperation = 'source-over'; mg.clearRect(0, 0, tmp.width, tmp.height); mg.drawImage(topeng, 0, 0, tmp.width, tmp.height); mg.globalCompositeOperation = 'source-in'; mg.drawImage(l, 0, 0, tmp.width, tmp.height); g.globalAlpha = 1; g.drawImage(tmp, 0, 0, W, H); } else { g.globalAlpha = .15; g.drawImage(l, 0, 0, W, H); } if (hi) g.restore(); }
+    if (debu.length) { for (const p of debu) { g.globalAlpha = clamp(p.t / p.m, 0, 1) * (p.tr ? .55 : .42); g.fillStyle = p.tr ? '#b9ae8f' : '#2b2620'; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.28); g.fill(); } }
+    g.globalAlpha = 1; if (o.coretan) o.coretan(g);
   }
   function tick() {
     if (!aktif) return; if (hd) { hd.t += dt; kotor = true; const i = Math.min(hd.l.length - 1, Math.floor(hd.t / 1.15)); if (i > hd.i) { hd.i = i; Snd.main('x_gores', undefined, { g: .5, dari: R(0, 4), d: .5 }) || Snd.fx.pencil(.32); say(HD[hd.l[i]], 2); } } if (keys.Space) arsirK(); else if (arsir) arsirK(); laju *= Math.pow(.02, dt);
+    if (debu.length) { for (let i = debu.length - 1; i >= 0; i--) { const p = debu[i]; p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - Math.min(1, dt * 2.5); if (p.t <= 0) debu.splice(i, 1); } kotor = true; }
     if (!bunyi && Snd.ready && Snd.ada('x_gores')) bunyi = Snd.main('x_gores', Snd.amb, { loop: true, g: 0 });
     if (bunyi) { bunyi.gain(laju > .04 ? Math.min(.9, .15 + laju) : 0, .05); bunyi.rate(.85 + laju * .4); }
     else if (laju > .08) { srl -= dt; if (srl <= 0) { srl = R(.07, .12); Snd.fx.pencil(Math.min(.28, .09 + laju * .18)); } }

@@ -74,7 +74,7 @@ function cue(t, d) {
 }
 function clearCueLog() { bunyiLog = []; }
 
-const TABS = ['pMain', 'pHow', 'pSet', 'pEnd'];
+const TABS = ['pMain', 'pHow', 'pSet', 'pEnd', 'pTant'];
 function tab(id) { for (const p of TABS) if ($('#' + p)) $('#' + p).hidden = p !== id; focusFirst('#menu'); }
 function focusFirst(sel) { if (!H.kb) return; const b = $$(sel + ' button,' + sel + ' select,' + sel + ' input').find(b => b.offsetParent && !b.disabled); b && b.focus(); }
 function pauseSub(id) {
@@ -91,7 +91,7 @@ function toMenu() {
 function begin(cont) {
   Snd.init(); Snd.setVol(opt.vol); Snd.resume();
   jobs = []; now = 0; sndT = 0; $('#snd').classList.remove('on');
-  if (!cont) clearCueLog();
+  if (cont !== true) clearCueLog();
   show('#menu', false); show('#pause', false);
   mode = 'play'; document.title = GAME.title; terang();
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -163,7 +163,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (mode === 'play' && H.up) H.up(e.code); });
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('blur', () => { if (!GAME.uji) pause(); });
-addEventListener('pagehide', () => { gelap(); if (!GAME.uji && mode === 'play') pause(); });
+addEventListener('pagehide', () => { gelap(); if ((mode === 'play' || mode === 'pause') && H.keluarSementara) H.keluarSementara(); if (!GAME.uji && mode === 'play') pause(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     gelap();
@@ -199,7 +199,10 @@ function step(d) {
 let last = 0;
 function loop(t) { requestAnimationFrame(loop); if (GAME.henti) return; pads(); const d = (t - last) / 1000; if (d < .0145) return; last = t; try { step(d); } catch (e) { console.error(e); } }
 function boot() {
-  $('#bCont').onclick = () => begin(true); $('#bPlay').onclick = () => begin(false); $('#bHow').onclick = () => tab('pHow'); $('#bFull').onclick = full; $('#bFull').hidden = !document.documentElement.requestFullscreen;
+  $('#bCont').onclick = () => begin(true); $('#bPlay').onclick = () => begin(false);
+  if ($('#bHari')) $('#bHari').onclick = () => begin('hari');
+  if ($('#bTant')) $('#bTant').onclick = () => { if (H.syncTant) H.syncTant(); tab('pTant'); };
+  $('#bHow').onclick = () => tab('pHow'); $('#bFull').onclick = full; $('#bFull').hidden = !document.documentElement.requestFullscreen;
   $('#bSet').onclick = () => { settings($('#pSet'), () => tab('pMain')); tab('pSet'); }; $$('[data-back]').forEach(b => b.onclick = () => tab('pMain'));
   $('#bRes').onclick = resume; $('#bQuit').onclick = () => { Snd.resume(); if (H.quit) H.quit(); toMenu(); };
   $('#bSet2').onclick = () => { settings($('#pSet2'), () => pauseSub('pPause')); pauseSub('pSet2'); };

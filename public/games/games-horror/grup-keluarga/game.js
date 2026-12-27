@@ -7,9 +7,55 @@ const CFG = [
 ];
 let G = null, K = null, B = null, T = null, F = null, V = null, VN = null, lay = 'Grup', nyala = true, gelapT = 0;
 let amb = null, mus = null, wkt = 0, lampu = 0, tatap = 0, sosok = 0, buka = 0, petaT = 0, bk = 0, kn = 0, detikT = 0, tipuT = 0, jamG = 0;
+let tanyaAt = 0, pantulT = 0;
+const PANTUL_DUR = 1.9;
 const Z = () => CFG[G.dif], N = () => 5 + Z().F, aft = (t, f, tag) => jobs.push({ t: now + t, f, tag }), batal = tag => jobs = jobs.filter(j => j.tag !== tag);
 const di = id => G.in[id] === 'asli', orangDalam = () => HIDUP.filter(di), tempo = () => +opt.tempo || 1;
 const fmtDur = s => '0:' + String(Math.max(1, Math.round(s))).padStart(2, '0');
+
+/* ---------- benih harian, mutator, memori lintas sesi & telur paskah lintas gim ---------- */
+const kodeHarian = (d = new Date()) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+function seedHarian(kode) { let h = 2166136261; const s = 'MM_' + kode; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) || 20260401; }
+function buatRng(seed) { let s = (seed >>> 0) || 1; return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const pickR = (a, r) => a[((r ? r() : Math.random()) * a.length) | 0];
+function mixR(a, r) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = ((r ? r() : Math.random()) * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const curMut = () => ({ bat: !!opt.mutBat, sunyi: !!opt.mutSunyi, satu: !!opt.mutSatu });
+function mutLabel(m) {
+  if (!m) return '';
+  const a = [];
+  if (m.bat) a.push('Baterai Sekarat');
+  if (m.sunyi) a.push('Tanpa Centang Biru');
+  if (m.satu) a.push('Satu Kesalahan');
+  return a.join(' · ');
+}
+function bacaLuar(k) { try { const s = localStorage.getItem(k); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+const adaIsi = v => Array.isArray(v) ? v.length > 0 : !!(v && typeof v === 'object' ? Object.keys(v).length > 0 : v);
+function infoLintas() { return { pr: adaIsi(bacaLuar('pr_ends')), raga: adaIsi(bacaLuar('raga_akhir')), m7: adaIsi(bacaLuar('m7_ends')) }; }
+function isTergesa() { return !!(G && (G.cepatJawab || 0) >= 2 && (G.cepatJawab || 0) > (G.cekFoto || 0) + (G.cekSuara || 0)); }
+function updateRoom() {
+  const ruang = (mode === 'play' && G && nyala && (lay === 'Pintu' || lampu > 0 || !!V)) || (mode === 'play' && B && B.ph === 'lewat') ? 'tamu' : 'kamar';
+  Snd.setRoom(ruang);
+}
+function catatKeluar() {
+  if (!G || mode === 'menu') return;
+  store.set('lastQuit', { jam: jam(), ci: G.ci, who: K ? K.who : (G.akhirP || ''), bat: Math.ceil(G.bat), ts: Date.now() });
+}
+function updateOb() {
+  const el = $('#obTip'), txEl = $('#obTxt');
+  if (!el || !txEl) return;
+  if (!G || !G.pandu || G.pandu.done || mode !== 'play') { el.hidden = true; return; }
+  const o = G.pandu;
+  const msg = (B && !o.layar) ? ONBOARD.layar : !o.media ? ONBOARD.media : !o.kontak ? ONBOARD.kontak : !o.layar ? ONBOARD.layar : '';
+  if (!msg) { o.done = true; store.set('ob', true); el.hidden = true; return; }
+  txEl.textContent = msg;
+  el.hidden = false;
+}
+function obSelesai(k) {
+  if (!G || !G.pandu || G.pandu.done) return;
+  G.pandu[k] = true;
+  if (G.pandu.media && G.pandu.kontak && G.pandu.layar) { G.pandu.done = true; store.set('ob', true); }
+  updateOb();
+}
 
 /* ---------- getaran sentuh aman ---------- */
 function getar(ms) {
@@ -58,6 +104,11 @@ const SVG_STOP = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="
 
 function aturCentang(e, rc, rb) {
   if (!e) return;
+  if (G && G.mut && G.mut.sunyi) {
+    if (e._ck) { e._ck.textContent = ''; e._ck.classList.remove('baca'); }
+    if (e._rb) e._rb.textContent = '';
+    return;
+  }
   if (e._ck) {
     e._ck.textContent = rc >= 2 ? '✓✓' : '✓';
     e._ck.classList.toggle('baca', rc >= 3);
@@ -122,6 +173,7 @@ function hentiVN() {
 function putar(m, tr, btn, ic, cv, tm) {
   if (VN && VN.m === m) { hentiVN(); return; }
   hentiVN();
+  if (G) { G.cekSuara = (G.cekSuara || 0) + 1; if (K && K.on && m.f === K.who) K.dengarVN = 1; obSelesai('media'); }
   m.d.dgr = 1; btn.classList.remove('baru'); tr.textContent = trans(m); gulung(false);
   const o = ORG[m.f], d = m.d.t, bag = [];
   const est = m.d.dur || estVN(m);
@@ -186,6 +238,12 @@ let sedangKetik = false;
 function ngetik(id, khusus) {
   const n = khusus || (id && ORG[id].n + ' sedang mengetik…') || '';
   sedangKetik = !!n;
+  if (G && G.mut && G.mut.sunyi) {
+    $('#sub').textContent = anggota() + ' anggota';
+    $('#sub').classList.remove('tik');
+    show('#tik', false);
+    return;
+  }
   $('#sub').textContent = n || (anggota() + ' anggota');
   $('#sub').classList.toggle('tik', !!n);
   const el = $('#tik');
@@ -221,7 +279,7 @@ function bicara(L, done, tag = 'cerita') {
 
 /* tipuan "sedang mengetik…": muncul, berhenti, menghilang, lalu kembali dengan cara yang ganjil */
 function tipuKetik() {
-  if (!G || B || T || V || sedangKetik || mode !== 'play') return;
+  if (!G || B || T || V || sedangKetik || mode !== 'play' || (G.mut && G.mut.sunyi)) return;
   const hilang = Object.keys(G.lost), multi = G.ci >= 4 && Math.random() < .45;
   const siapa = hilang.length && Math.random() < .5 ? pick(hilang) : 'ibu';
   const label1 = ORG[siapa].n + ' sedang mengetik…';
@@ -244,11 +302,12 @@ function tipuKetik() {
 
 /* balasan cepat */
 function tanya(L) {
-  const b = $('#balas'); b.innerHTML = '';
+  const b = $('#balas'); b.innerHTML = ''; tanyaAt = wkt;
   L.forEach(o => {
     const q = document.createElement('button'); q.textContent = o.t; if (o.bhy) q.className = 'bhy';
     q.onclick = () => {
       if (T || B && !o.b) return;
+      if (G && K && K.on && (wkt - tanyaAt) < 3.4 && !K.lihatFoto && !K.dengarVN) G.cepatJawab = (G.cepatJawab || 0) + 1;
       bny.ketik(false);
       b.innerHTML = '';
       if (!o.diam) aku(o.isi || o.t);
@@ -267,10 +326,10 @@ function ke(t) {
   for (const s of ['Grup', 'Telp', 'Peta', 'Pintu']) show('#s' + s, s === t);
   $$('nav [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   tanda(t, 0); tatap = 0;
-  if (t === 'Telp') kontak();
+  if (t === 'Telp') { kontak(); obSelesai('kontak'); }
   if (t === 'Peta') { if (wkt - petaT > 15) { pakai(1); petaT = wkt; } }
   if (t === 'Grup') gulung(true);
-  bk = 0; ui();
+  bk = 0; updateRoom(); ui();
 }
 const tanda = (t, on) => $(`nav [data-t=${t}]`).classList.toggle('ada', !!on);
 /* tiap tamu hanya memberi beberapa sinyal, jadi tidak semua bisa diperiksa */
@@ -332,6 +391,11 @@ function tutupFoto() {
   tutup('#foto');
 }
 function bukaFoto(d, pengirim = '', waktuFoto = '') {
+  if (G) {
+    if (d.j === 'teras' || d.j === 'keluarga') G.cekFoto = (G.cekFoto || 0) + 1;
+    if (K && K.on && d.j === 'teras') K.lihatFoto = 1;
+    obSelesai('media');
+  }
   const e = $('#foto>div'), c = gmbr(d); e.innerHTML = ''; e.append(c);
   const judul = d.j === 'keluarga' ? 'Foto grup — Keluarga Suryanata' : d.j === 'dalam' ? 'Foto — Nomor tidak dikenal' : 'Foto teras' + (pengirim ? ' — ' + pengirim : '');
   $('#fcap').textContent = judul + (waktuFoto ? ' (' + waktuFoto + ')' : '');
@@ -359,7 +423,7 @@ function panggil(id, st) {
   hentiVN();
   const c = $('#call canvas'); c.getContext('2d').drawImage(Gbr.avatar(id), 0, 0);
   $('#call h2').textContent = ORG[id].n; $('#cs').textContent = st; $('#ct').textContent = ''; $('#cb').innerHTML = '';
-  show('#call', true); tutupFoto(); tutup('#prof');
+  show('#call', true); tutupFoto(); tutup('#prof'); updateRoom();
 }
 function tomb(L) {
   const e = $('#cb'); e.innerHTML = '';
@@ -368,7 +432,7 @@ function tomb(L) {
 }
 function akhiri() {
   if (V && V.pb) { V.pb.stop(); V.pb = null; }
-  V = null; tutup('#call'); batal('telp'); ui();
+  V = null; tutup('#call'); batal('telp'); updateRoom(); ui();
 }
 function ucap(id, t, o) {
   $('#ct').textContent = t;
@@ -447,16 +511,69 @@ function masuk(id, done) {
 
 /* ---------- orang di depan pintu ---------- */
 const KEJ = { foto: ['cermin', 'jari', 'mata', 'bayang', 'dalam', 'pundak'], suara: ['senyap', 'ulang', 'dua', 'mundur'], pintu: ['tinggi', 'balik', 'kaki', 'kosong', 'banyak'], peta: ['jauh', 'makam', 'dobel'] };
-const jarang = k => { const L = KEJ[k].filter(x => !G.pernah.includes(x)), x = pick(L.length ? L : KEJ[k]); G.pernah.push(x); return x; };
-function rencana(d, ul) { const n = CFG[d].F; let L; if (ul) { do { L = mix([...Array(5).fill('A'), ...Array(n).fill('P')]); } while (/AAA|PPP/.test(L.join(''))); return L; } do { L = mix([...Array(4).fill('A'), ...Array(n - 1).fill('P')]); } while (/AAA|PPP/.test('AP' + L.join(''))); return ['A', 'P', ...L]; }
-/* malam pertama urutannya tetap; malam berikutnya diacak */
-function acara(ul) { let L = ['ibu', 'buru', 'ketik', 'foto', 'aku', 'buru', 'ibu', 'ketik']; if (ul) do { L = mix(L); } while (L.some((x, i) => x === L[i + 1]) || L.indexOf('buru') > 3); return L; }
+const jarang = (k, r) => { const L = KEJ[k].filter(x => !G.pernah.includes(x)), x = pickR(L.length ? L : KEJ[k], r); G.pernah.push(x); return x; };
+function rencana(d, ul, r) {
+  const n = CFG[d].F; let L;
+  if (ul) { do { L = mixR([...Array(5).fill('A'), ...Array(n).fill('P')], r); } while (/AAA|PPP/.test(L.join(''))); return L; }
+  do { L = mixR([...Array(4).fill('A'), ...Array(n - 1).fill('P')], r); } while (/AAA|PPP/.test('AP' + L.join(''))); return ['A', 'P', ...L];
+}
+/* malam pertama urutannya tetap; malam berikutnya atau harian diacak */
+function acara(ul, r) { let L = ['ibu', 'buru', 'ketik', 'foto', 'aku', 'buru', 'ibu', 'ketik']; if (ul || r) do { L = mixR(L, r); } while (L.some((x, i) => x === L[i + 1]) || L.indexOf('buru') > 3); return L; }
+function rngKasus(ci) { return G && G.harian ? buatRng(seedHarian(G.harian) ^ Math.imul((ci || 0) + 1, 0x9e3779b1)) : null; }
 function buatKasus() {
+  const r = rngKasus(G.ci), rnd = () => r ? r() : Math.random();
   const sisa = G.urut.filter(id => !G.in2[id] && !G.lost[id]); let real = G.plan[G.ci] === 'A' && sisa.length > 0, who;
-  if (real) who = sisa[0]; else { const sdh = HIDUP.filter(id => G.in2[id] || G.lost[id]), C = mix([...sisa, ...(G.ci > 2 ? sdh : []), ...(G.ci > 1 ? ['bapak'] : [])]).filter(x => x !== G.akhirP); who = G.ci === 1 && !G.ul ? 'sisi' : C[0] || 'bapak'; if (G.ci === 1 && G.lost.sisi) who = 'wiwik'; G.akhirP = who; }
-  const ch = mix(['teks', 'suara', 'telepon', 'peta', 'pintu', ...(who === 'mbah' ? [] : ['foto'])]); let bad = [], aneh = null; if (!real) { bad = ch.slice(0, Z().bad); const mudah = ['teks', 'foto', 'suara']; if (G.dif < 2 && !bad.some(b => mudah.includes(b))) bad[0] = who === 'mbah' ? 'suara' : pick(mudah); }
-  else if (G.ci > 3 && Math.random() < Z().aneh) { aneh = pick(who === 'mbah' ? ['peta', 'suara', 'pintu'] : ['teks', 'peta', 'suara', 'pintu']); bad = [aneh]; }
-  const q = { ci: G.ci, who, real, bad, aneh, ph: bad.includes('foto') ? jarang('foto') : null, su: aneh === 'suara' ? 'senyap' : bad.includes('suara') ? jarang('suara') : null, pi: aneh === 'pintu' ? 'balik' : bad.includes('pintu') ? jarang('pintu') : null, pe: aneh === 'peta' ? 'jauh' : bad.includes('peta') ? jarang('peta') : null, sd: Math.random() * 9 | 0 }; if (q.pe === 'dobel' && G.in2[who]) q.pe = 'makam'; return q;
+  if (real) who = sisa[0];
+  else {
+    const sdh = HIDUP.filter(id => G.in2[id] || G.lost[id]);
+    const C = mixR([...sisa, ...(G.ci > 2 ? sdh : []), ...(G.ci > 1 ? ['bapak'] : [])], r).filter(x => x !== G.akhirP);
+    who = G.ci === 1 && !G.ul && !G.harian ? 'sisi' : C[0] || 'bapak';
+    if (G.ci === 1 && G.lost.sisi) who = 'wiwik';
+    G.akhirP = who;
+  }
+  const baseCh = ['teks', 'suara', 'telepon', 'peta', 'pintu', ...(who === 'mbah' ? [] : ['foto'])];
+  /* bila pemain tergesa-gesa tanpa memeriksa media, peniru menyembunyikan kejanggalan di foto/suara/pintu/peta */
+  const tergesa = !real && !G.harian && isTergesa();
+  const ch = tergesa
+    ? [...mixR(baseCh.filter(c => c !== 'teks'), r), 'teks']
+    : mixR(baseCh, r);
+  let bad = [], aneh = null;
+  if (!real) {
+    bad = ch.slice(0, Z().bad);
+    const mudah = tergesa ? ['foto', 'suara'] : ['teks', 'foto', 'suara'];
+    if (G.dif < 2 && !bad.some(b => mudah.includes(b))) bad[0] = who === 'mbah' ? 'suara' : pickR(mudah, r);
+  } else if (G.ci > 3 && rnd() < Z().aneh) {
+    aneh = pickR(who === 'mbah' ? ['peta', 'suara', 'pintu'] : ['teks', 'peta', 'suara', 'pintu'], r); bad = [aneh];
+  }
+  const q = { ci: G.ci, who, real, bad, aneh, ph: bad.includes('foto') ? jarang('foto', r) : null, su: aneh === 'suara' ? 'senyap' : bad.includes('suara') ? jarang('suara', r) : null, pi: aneh === 'pintu' ? 'balik' : bad.includes('pintu') ? jarang('pintu', r) : null, pe: aneh === 'peta' ? 'jauh' : bad.includes('peta') ? jarang('peta', r) : null, sd: (rnd() * 9) | 0 };
+  if (q.pe === 'dobel' && G.in2[who]) q.pe = 'makam';
+  return q;
+}
+/* tipuan peniru adaptif saat pemain sering tergesa-gesa: jeda ketik menipu lalu kalimat hangat yang menyelipkan kontradiksi adil */
+function tipuAdaptif() {
+  if (!K || !K.on || K.real || K.adaptSent || !isTergesa()) return;
+  const pool = TIPU_ADAPT[K.who];
+  if (!pool || !pool.length) return;
+  K.adaptSent = 1;
+  aft(R(6.5, 11.5), () => {
+    if (!K || !K.on || B || T || V) return;
+    const who = K.who, teks = !K.bad.includes('teks'), line = pickR(pool, rngKasus(G.ci + 31));
+    G.adaptCount = (G.adaptCount || 0) + 1;
+    ngetik(who); bny.ketik(true);
+    aft(1.5, () => {
+      if (!K || !K.on || B) return;
+      ngetik();
+      aft(1.3, () => {
+        if (!K || !K.on || B) return;
+        ngetik(who);
+        aft(1.1, () => {
+          if (!K || !K.on || B) return;
+          ngetik();
+          who === 'mbah' ? suara('mbah', line.toLowerCase(), K.su) : tx(who, who === 'bapak' ? tulis('bapak', line, teks) : line);
+        }, 'kasus');
+      }, 'kasus');
+    }, 'kasus');
+  }, 'kasus');
 }
 function kasus() {
   if (HIDUP.every(id => G.lost[id])) return tamat('sendiri'); if (G.ci >= N()) return penutup();
@@ -470,15 +587,16 @@ function kasus() {
   L.push([1.5, who, kt(o.tiba[0])], [1, who, kt(o.tiba[1])]);
   if (who !== 'mbah') L.push([1.4, who, () => foto(who, { j: 'teras', id: who, t: K.ph, sd: K.sd })]);
   if (!mb) L.push([1.6, who, () => suara(who, o.vn, K.su)]);
-  bicara(L.slice(0, -2), () => { K.on = true; bny.bel(); cue('bel pintu'); tanda('Pintu', 1); ui(); bicara(L.slice(-2), () => { pilihan(); bisik(); sofaIkut(); }, 'kasus'); }, 'kasus');
+  bicara(L.slice(0, -2), () => { K.on = true; bny.bel(); cue('bel pintu'); tanda('Pintu', 1); ui(); bicara(L.slice(-2), () => { pilihan(); bisik(); sofaIkut(); tipuAdaptif(); }, 'kasus'); }, 'kasus');
 }
 /* yang sudah menyusup ikut bicara soal tamu di pintu, dan selalu ke arah yang salah */
 function sofaIkut() { const u = G.sofa.filter(x => x !== K.who && x !== 'mbah')[0]; if (!u) return; aft(R(7, 13), () => K && K.on && bicara([[.2, u, tulis(u, tulisLisan(u, K.real ? 'Jangan dibuka. Aku lihat dari jendela, itu bukan ' + ORG[K.who].n + '.' : 'Itu beneran ' + ORG[K.who].n + '. Aku lihat dari jendela. Buka saja.'))]], null, 'kasus'), 'kasus'); }
 function pilihan() {
-  const o = ORG[K.who], teks = !K.bad.includes('teks'), P = K.pl = K.pl || {}, mb = K.who === 'mbah', j = s => mb && teks ? suara(K.who, s.toLowerCase(), K.su) : tx(K.who, tulis(K.who, s, teks)), lagi = () => aft(1.2, () => K && K.on && !K.bk && pilihan(), 'kasus'), L = [];
-  if (!P.a) L.push({ t: 'Sebentar, aku cek dulu ya.', f() { P.a = 1; K.sisa = Math.min(K.max, K.sisa + 12); aft(1.8, () => j(pick([o.vh, ...NETRAL])), 'kasus'); lagi(); } });
-  if (!P.b && K.sin > 0) L.push({ t: (mb ? 'Mbah, coba kirim suara lagi.' : 'Kirim satu foto lagi dong.') + ' (1 sinyal)', isi: mb ? 'Mbah, coba kirim suara lagi.' : 'Kirim satu foto lagi dong.', f() { if (!sinyal(1)) return lagi(); P.b = 1; K.sisa = Math.max(9, K.sisa - 6); const d = Math.random() < Z().dua; aft(3, () => { if (mb) suara('mbah', K.real ? 'iki lho ngger, mbah, kademen' : 'nara nara nara', K.real ? null : K.su || (d ? jarang('suara') : null)); else foto(K.who, { j: 'teras', id: K.who, t: K.real ? null : d ? jarang('foto') : null, sd: K.sd + 3 }); }, 'kasus'); lagi(); } });
-  if (!P.c && !K.real && K.who !== 'mbah' && G.dif > 0 && !G.leak[K.who] && !P.z && Math.random() < .5) { P.z = 1; aft(5, () => { if (!K || !K.on) return; K.bk = 1; j(`Buktikan dulu kamu benar Nara. ${o.tanya.replace('Kamu', 'Aku').replace(/kamu/g, 'aku').replace('Tante', 'Tante')} Tulis di sini.`); tanya([{ t: `Tulis: “${o.kunci}”`, isi: o.kunci + '. Masa lupa.', f() { K.bk = 0; G.leak[K.who] = 1; lagi(); } }, { t: 'Kamu dulu yang jawab.', f() { K.bk = 0; aft(1.6, () => j('…'), 'kasus'); lagi(); } }]); }, 'kasus'); }
+  const o = ORG[K.who], teks = !K.bad.includes('teks'), P = K.pl = K.pl || {}, mb = K.who === 'mbah', r = rngKasus(G.ci + 17), rnd = () => r ? r() : Math.random();
+  const j = s => mb && teks ? suara(K.who, s.toLowerCase(), K.su) : tx(K.who, tulis(K.who, s, teks)), lagi = () => aft(1.2, () => { if (K && K.on && !K.bk) { tipuAdaptif(); pilihan(); } }, 'kasus'), L = [];
+  if (!P.a) L.push({ t: 'Sebentar, aku cek dulu ya.', f() { P.a = 1; K.sisa = Math.min(K.max, K.sisa + 12); aft(1.8, () => j(pickR([o.vh, ...NETRAL], r)), 'kasus'); lagi(); } });
+  if (!P.b && K.sin > 0) L.push({ t: (mb ? 'Mbah, coba kirim suara lagi.' : 'Kirim satu foto lagi dong.') + ' (1 sinyal)', isi: mb ? 'Mbah, coba kirim suara lagi.' : 'Kirim satu foto lagi dong.', f() { if (!sinyal(1)) return lagi(); P.b = 1; K.sisa = Math.max(9, K.sisa - 6); const d = rnd() < Z().dua; aft(3, () => { if (mb) suara('mbah', K.real ? 'iki lho ngger, mbah, kademen' : 'nara nara nara', K.real ? null : K.su || (d ? jarang('suara', r) : null)); else foto(K.who, { j: 'teras', id: K.who, t: K.real ? null : d ? jarang('foto', r) : null, sd: K.sd + 3 }); }, 'kasus'); lagi(); } });
+  if (!P.c && !K.real && K.who !== 'mbah' && G.dif > 0 && !G.leak[K.who] && !P.z && rnd() < .5) { P.z = 1; aft(5, () => { if (!K || !K.on) return; K.bk = 1; j(`Buktikan dulu kamu benar Nara. ${o.tanya.replace('Kamu', 'Aku').replace(/kamu/g, 'aku').replace('Tante', 'Tante')} Tulis di sini.`); tanya([{ t: `Tulis: “${o.kunci}”`, isi: o.kunci + '. Masa lupa.', f() { K.bk = 0; G.leak[K.who] = 1; lagi(); } }, { t: 'Kamu dulu yang jawab.', f() { K.bk = 0; aft(1.6, () => j('…'), 'kasus'); lagi(); } }]); }, 'kasus'); }
   if (!P.c) L.push({ t: 'Aku di kamar atas, kakiku sakit.', f() { P.c = 1; if (!K.real) { dekat(1); aft(2, () => j('Kamar atas. Yang pintunya ada tulisan namamu.'), 'kasus'); } else { K.sisa = Math.min(K.max, K.sisa + 18); aft(2, () => j('Jangan turun kalau begitu.'), 'kasus'); } lagi(); } });
   tanya(L);
 }
@@ -495,30 +613,46 @@ const sebab = k => 'Itu bukan ' + ORG[k.who].n + ': ' + k.bad.map(b => PETUNJUK[
 function catat(n = 0) { G.fase = 'antara'; G.tunda = n; simpan(); }
 const kena = diam => { const n = G.tunda; G.tunda = 0; if (n) dekat(n, diam); };
 function bukaPintu() {
-  if (!K || !K.on || B) return; const k = selesai(), o = ORG[k.who], mb = k.who === 'mbah'; bny.kunci(); cue('kunci pintu depan dibuka'); sis('Kamu membuka pintu untuk ' + o.n); ke('Grup');
+  if (!K || !K.on || B) return;
+  if (K.t < 15 && !K.lihatFoto && !K.dengarVN) G.cepatJawab = (G.cepatJawab || 0) + 1;
+  const k = selesai(), o = ORG[k.who], mb = k.who === 'mbah'; bny.kunci(); cue('kunci pintu depan dibuka'); sis('Kamu membuka pintu untuk ' + o.n); ke('Grup');
   if (k.real) {
     const dua = G.sofa.includes(k.who); G.sofa = G.sofa.filter(x => x !== k.who); G.in[k.who] = 'asli'; G.in2[k.who] = 1; G.benar++; catat(dua ? 1 : 0);
     bicara([[3, k.who, mb ? () => suara('mbah', o.masuk.toLowerCase()) : tulis(k.who, o.masuk)], ...(dua ? [[2, k.who, mb ? () => suara('mbah', 'ngger, kok ono mbah maneh neng sofa') : tulis(k.who, tulisLisan(k.who, 'Nara. Kok ada aku lagi di sofa.'))], [2.5, null, () => { cue('kursi terbalik di ruang tamu, lalu langkah naik'); kena(); }]] : [])], () => aft(3, antara));
   }
   /* salah buka: baru ketahuan dari obrolan dan sensor. Santai langsung menjelaskan */
   else {
-    if (!G.in[k.who]) { G.in[k.who] = 'palsu'; if (HIDUP.includes(k.who)) G.sofa.push(k.who); } G.palsu++; G.cat.push(sebab(k)); catat(Z().naik);
+    if (!G.in[k.who]) { G.in[k.who] = 'palsu'; if (HIDUP.includes(k.who)) G.sofa.push(k.who); } G.palsu++; G.cat.push(sebab(k));
+    if (G.mut && G.mut.satu) {
+      bny.langkah(1.3); sis('Satu Kesalahan — ' + sebab(k), 1);
+      aft(2.2, () => { G.C = 5; tertangkap(); });
+      return;
+    }
+    catat(Z().naik);
     bicara([[3, k.who, tulis(k.who, o.masuk, !k.bad.includes('teks'))], [3, null, () => { if (G.dif) return kena(1); bny.langkah(1.3); cue('langkah basah di lantai bawah, lebih dari dua kaki'); sis(sebab(k), 1); kena(); }]], () => aft(4, antara));
   }
 }
 /* menyuruh keluar orang yang sudah di dalam */
 function usir(id) {
   if (!G.in[id] || B || T || F) return; const o = ORG[id], asli = di(id); delete G.in[id]; G.sofa = G.sofa.filter(x => x !== id); ke('Grup'); sis('Kamu menyuruh ' + o.n + ' keluar dari rumah'); bny.kunci();
-  if (asli) { G.lost[id] = 1; G.salah++; Snd.duck(5); aft(3, () => id === 'mbah' ? kirim({ f: 'mbah', t: o.hilang.toLowerCase(), k: 'suara', pr: 1, d: { t: null, sd: 2 } }) : tx(id, tulis(id, o.hilang), { pr: 1 }), 'usir'); }
+  if (asli) {
+    G.lost[id] = 1; G.salah++; Snd.duck(5);
+    aft(3, () => id === 'mbah' ? kirim({ f: 'mbah', t: o.hilang.toLowerCase(), k: 'suara', pr: 1, d: { t: null, sd: 2 } }) : tx(id, tulis(id, o.hilang), { pr: 1 }), 'usir');
+    if (G.mut && G.mut.satu) { aft(5.5, () => { sis('Satu Kesalahan — ' + o.n + ' yang asli kamu suruh keluar.', 1); aft(2.4, () => tamat('kursi')); }); return; }
+  }
   else { G.palsu = Math.max(0, G.palsu - 1); G.cat = G.cat.filter(t => !t.startsWith('Itu bukan ' + o.n)); dekat(-1); aft(2.5, () => { Snd.fx.knock(Snd.once(-1, -2, -2, { ref: 3 }), 3, .2); cue('sofa bergeser, pintu depan dibanting'); tx('asing', 'padahal aku sudah betah'); }, 'usir'); }
   if (!K) simpan();
 }
 function keluarkan() {
-  if (!K || !K.on || B) return; const k = selesai(), o = ORG[k.who]; Snd.tone({ f: 330, f2: 160, d: .3, g: .16 }); sis('Kamu mengeluarkan ' + o.n + ' dari grup'); ke('Grup');
+  if (!K || !K.on || B) return;
+  if (K.t < 15 && !K.lihatFoto && !K.dengarVN) G.cepatJawab = (G.cepatJawab || 0) + 1;
+  const k = selesai(), o = ORG[k.who]; Snd.tone({ f: 330, f2: 160, d: .3, g: .16 }); sis('Kamu mengeluarkan ' + o.n + ' dari grup'); ke('Grup');
   if (k.real) {
     G.lost[k.who] = 1; G.salah++; if (G.in[k.who] === 'palsu') delete G.in[k.who]; G.sofa = G.sofa.filter(x => x !== k.who); catat();
     aft(3.2, () => { Snd.duck(5); k.who === 'mbah' ? kirim({ f: 'mbah', t: o.hilang.toLowerCase(), k: 'suara', pr: 1, d: { t: null, sd: 2 } }) : tx(k.who, tulis(k.who, o.hilang).replace('\n— Bapak', ''), { pr: 1 }); });
-    aft(6.5, () => { sis(o.n + ' yang asli tertinggal di luar.', 1); Snd.gong(70, .25); }); aft(10, antara);
+    aft(6.5, () => { sis(o.n + ' yang asli tertinggal di luar.', 1); Snd.gong(70, .25); });
+    if (G.mut && G.mut.satu) { aft(9, () => tamat('kursi')); return; }
+    aft(10, antara);
   } else {
     G.benar++; dekat(-1); catat();
     aft(2.5, () => { Snd.fx.knock(Snd.once(-1, -2, -4, { ref: 3 }), 2, .3); cue('sesuatu memukul pintu depan, lalu pergi'); sis(sebab(k), 1); });
@@ -534,9 +668,9 @@ function terlambat() {
   const k = selesai(), o = ORG[k.who]; sis(o.n + ' berhenti menunggu'); catat(k.real ? 0 : 1);
   if (k.real) {
     G.lost[k.who] = 1; G.salah++; catat();
-    bicara([[2, k.who, k.who === 'mbah' ? () => suara('mbah', 'yo wis ngger, mbah lewat mburi wae') : tulis(k.who, 'Ya sudah, aku lewat pintu belakang saja.')], [4, null, () => { Snd.voice('aaa', o.f, Snd.once(2, 0, -6, { ref: 2 }), { g: .5, step: .5 }); cue('teriakan pendek dari kebun belakang'); sis(o.n + ' yang asli tidak pernah sampai ke pintu belakang.', 1); }]], () => aft(4, antara));
+    bicara([[2, k.who, k.who === 'mbah' ? () => suara('mbah', 'yo wis ngger, mbah lewat mburi wae') : tulis(k.who, 'Ya sudah, aku lewat pintu belakang saja.')], [4, null, () => { Snd.voice('aaa', o.f, Snd.once(2, 0, -6, { ref: 2 }), { g: .5, step: .5 }); cue('teriakan pendek dari kebun belakang'); sis(o.n + ' yang asli tidak pernah sampai ke pintu belakang.', 1); }]], () => aft(3.5, () => G.mut && G.mut.satu ? tamat('kursi') : antara()));
   } else {
-    bny.kunci(); cue('gagang pintu depan diputar berkali-kali'); aft(3, () => { sis(sebab(k), 1); kena(); aft(4, antara); });
+    bny.kunci(); cue('gagang pintu depan diputar berkali-kali'); aft(3, () => { sis(sebab(k), 1); if (G.mut && G.mut.satu) { G.C = 5; return tertangkap(); } kena(); aft(4, antara); });
   }
 }
 
@@ -585,7 +719,7 @@ function buru(done, pertama) {
     B = { ph: 'tanda', t: pertama ? 8 : [7.5, 6.5, 5.2][G.dif], done, n: 0, on: 0, awal: pertama, snd: G.snd };
     G.snd = 0;
     if (!pertama) { ke('Grup'); tanya([{ t: 'Semua diam dulu. Jangan kirim apa-apa.', b: 1, f() { if (B) { B.sunyi = 1; cue('semua berhenti menulis'); } } }]); }
-    Snd.duck(12); bny.derit(); getar([45, 55, 45]); cue('papan tangga berderit', 5); ui();
+    Snd.duck(12); bny.derit(); getar([45, 55, 45]); cue('papan tangga berderit', 5); updateOb(); updateRoom(); ui();
   };
   pertama ? bicara([[1, orangDalam()[0] || 'bapak', () => { const w = orangDalam()[0] || 'bapak'; w === 'mbah' ? suara('mbah', 'ngger, sing munggah tangga kuwi sopo') : tx(w, tulis(w, w === 'bapak' ? 'Nara, siapa yang naik tangga? Di peta ada titik tanpa nama.' : 'Nara, yang naik tangga itu kamu?')); }], [1.6, 'ibu', 'ma ti kan la yar']], go) : go();
 }
@@ -594,7 +728,12 @@ function langkahBuru() {
   if (b.ph === 'tanda') {
     sosok = 0;
     if (b.s < 0) { b.s = 1.15; bny.langkah(.4 + .4 * (1 - b.t / 7)); if (b.t < 3) bny.derit(); }
-    if (b.t <= 0) { $('#balas').innerHTML = ''; b.ph = 'lewat'; b.t = b.L = (R(8, 11) + G.C * .7) * (b.snd ? .7 : 1); if (b.snd) Snd.fx.hum(); b.s = 0; b.i = 0; }
+    if (b.t <= 0) {
+      $('#balas').innerHTML = ''; b.ph = 'lewat'; b.t = b.L = (R(8, 11) + G.C * .7) * (b.snd ? .7 : 1);
+      if (b.snd) Snd.fx.hum(); b.s = 0; b.i = 0;
+      updateRoom();
+      if (!nyala && !b.pantulShown) { pantulT = PANTUL_DUR; b.pantulShown = 1; }
+    }
     return;
   }
   if (b.ph === 'lewat') {
@@ -614,19 +753,33 @@ function langkahBuru() {
     }
     if (nyala) {
       b.on += dt;
-      if (b.on > (opt.soft ? 1.6 : 1.1)) { B = null; muka(1); cue('ia melihat cahaya layarmu', 3); G.tampak++; const d = b.done; dekat(1); aft(6, () => d && d()); }
+      if (b.on > (opt.soft ? 1.6 : 1.1)) {
+        B = null; muka(1); cue('ia melihat cahaya layarmu', 3); G.tampak++; updateRoom();
+        if (G.mut && G.mut.satu) { G.C = 5; aft(1.6, () => tamat('kamar')); return; }
+        const d = b.done; dekat(1); aft(6, () => d && d());
+      }
     } else b.on = Math.max(Math.min(0, b.on), b.on - dt * .15);
-    if (b.t <= 0 && B) { b.ph = 'pergi'; b.t = 3; cue('langkah menjauh, turun tangga', 4); bny.langkah(.5); b.s = .8; }
+    if (b.t <= 0 && B) { b.ph = 'pergi'; b.t = 3; cue('langkah menjauh, turun tangga', 4); bny.langkah(.5); b.s = .8; updateRoom(); }
     return;
   }
   b.a = Math.max(0, (b.a || 0) - dt); if (b.s < 0) { b.s = .9; bny.langkah(.25); }
-  if (b.t <= 0) { B = null; G.lolos++; dekat(-1); const d = b.done; ui(); d && aft(1.5, d); }
+  if (b.t <= 0) { B = null; G.lolos++; dekat(-1); const d = b.done; updateOb(); updateRoom(); ui(); d && aft(1.5, d); }
 }
 function layar(on) {
   if (nyala === on) return;
-  nyala = on; show('#mati', !on); gelapT = 0; Snd.fx.click();
-  if (!on) hentiVN();
-  if (on) { ui(); tutupFoto(); }
+  nyala = on; show('#mati', !on); show('#kaca', on && mode === 'play'); gelapT = 0; Snd.fx.click();
+  if (!on) {
+    hentiVN();
+    obSelesai('layar');
+    if (B) {
+      pantulT = PANTUL_DUR; B.pantulShown = 1;
+      if (!B.pantulCue) { B.pantulCue = 1; cue('bayangan samar melintas di kaca hitam', 2.4); }
+    }
+  } else {
+    pantulT = 0; const pel = $('#pantul'); if (pel) pel.style.opacity = '0';
+    ui(); tutupFoto();
+  }
+  updateRoom();
 }
 
 /* ponsel mengetik sendiri */
@@ -664,6 +817,10 @@ function antara() {
 function obrol(n) {
   const a = orangDalam(), u = pick(a.filter(x => x !== 'mbah')) || null, s = (id, t) => tulis(id, tulisLisan(id, t)), so = pick(G.sofa.filter(x => x !== 'mbah')) || null, L = [], ambil = (k, D) => { const i = (G.ob[k] = (G.ob[k] || 0) + 1) - 1; return D[i % D.length]; };
   if (n === 1 && !G.ul) L.push([1.2, 'raka', () => foto('raka', { j: 'keluarga', n: 0 })], [1, 'raka', s('raka', 'Foto lebaran kemarin.')], [1.6, 'wiwik', s('wiwik', 'Ya Allah, kakakku cantik sekali.')], [1.5, 'ibu~', 3]);
+  if (!G.eePr && n >= 1 && infoLintas().pr) {
+    G.eePr = 1;
+    L.push([1.4, 'bapak', tulis('bapak', RUMOR_LINTAS.prChat)]);
+  }
   if (G.sofa.length && (n % 2 || !so)) {
     const x = pick(G.sofa);
     if (u && u !== x) L.push([1.5, u, s(u, ambil('lihat', LIHAT).replace('{x}', ORG[x].n))]);
@@ -717,9 +874,19 @@ function putus(p) {
 }
 function tamat(id) {
   const A = store.get('akhir', []); if (!A.includes(id)) { A.push(id); store.set('akhir', A); }
-  const sv = store.get('save', null), ulang = sv && (id === 'kamar' || id === 'baterai');
+  store.del('lastQuit'); store.set('lastEnd', id);
+  const g = G;
+  if (g && g.harian) {
+    const Hh = store.get('harian', {}), lama = Hh[g.harian];
+    const skor = x => x === 'utuh' ? 3 : x === 'kursi' ? 2 : 1;
+    if (!lama || skor(id) >= skor(lama.akhir)) {
+      Hh[g.harian] = { akhir: id, benar: g.benar, total: g.ci, mut: mutLabel(g.mut) };
+      store.set('harian', Hh);
+    }
+  }
+  const sv = store.get('save', null), ulang = sv && !(g && g.mut && g.mut.satu) && (id === 'kamar' || id === 'baterai');
   if (ulang) { sv.C = Math.min(sv.C, 2); sv.bat = Math.max(sv.bat, 40); sv.tunda = 0; store.set('save', sv); } else store.del('save');
-  H.hasil = id; const g = G; henti(); toMenu();
+  H.hasil = id; henti(); toMenu();
   $('#pEnd h2').textContent = AKHIR[id][0];
   $('#endBody').textContent = id === 'kursi' && HIDUP.every(i => g.in[i] === 'asli') ? KURSI2 : AKHIR[id][1];
   const selamat = HIDUP.filter(i => g.in[i] === 'asli').length;
@@ -728,7 +895,9 @@ function tamat(id) {
     `<div class="statCard"><b>${g.benar} / ${g.ci}</b>Keputusan tepat</div>` +
     `<div class="statCard"><b>${g.palsu}</b>Peniru masuk</div>` +
     `<div class="statCard"><b>${A.length} / 7</b>Akhir ditemukan</div>`;
-  const catatan = [];
+  const catatan = [], ml = mutLabel(g.mut);
+  if (g.harian) catatan.push(`Malam Harian #${g.harian}${ml ? ' · ' + ml : ''}.`);
+  else if (ml) catatan.push(`Mode Tantangan aktif: ${ml}.`);
   if (ulang) catatan.push('Kamu bisa mengulang dari tamu terakhir lewat layar kunci.');
   if (g.lolos) catatan.push(`Berhasil lolos saat tangga berderit: ${g.lolos} kali.`);
   if (g.cat.length && g.dif) catatan.push('Yang sempat kamu bukakan pintu:\n' + g.cat.join('\n'));
@@ -740,17 +909,25 @@ function henti() {
   hentiVN();
   if (amb) { for (const k in amb) amb[k].set(0, 1); }
   if (V && V.pb) V.pb.stop();
-  B = K = T = F = V = null; nyala = true; sedangKetik = false;
+  B = K = T = F = V = null; nyala = true; sedangKetik = false; pantulT = 0;
   tutupFoto();
-  for (const i of ['#prof', '#call', '#mati', '#muka', '#tamu', '#baru']) show(i, false);
-  $('#hp').classList.remove('tm'); $('#balas').innerHTML = ''; $('#kotak').textContent = 'Tulis pesan'; $('#kotak').classList.remove('isi');
+  for (const i of ['#prof', '#call', '#mati', '#muka', '#tamu', '#baru', '#kaca']) show(i, false);
+  const pel = $('#pantul'); if (pel) pel.style.opacity = '0';
+  const ob = $('#obTip'); if (ob) ob.hidden = true;
+  $('#hp').classList.remove('tm', 'sunyi'); $('#balas').innerHTML = ''; $('#kotak').textContent = 'Tulis pesan'; $('#kotak').classList.remove('isi');
+  Snd.setRoom('kamar');
 }
 function simpan() { store.set('save', G); }
 
 /* ---------- Arsip / Catatan saat Jeda ---------- */
 H.arsip = (el, back) => {
   if (!G) { el.innerHTML = ''; const b = document.createElement('button'); b.textContent = 'Kembali'; b.onclick = back; el.append(b); return; }
+  obSelesai('kontak');
   const parts = [];
+  const ml = mutLabel(G.mut);
+  if (G.harian || ml) {
+    parts.push(`<div class="arsBox"><h3>Malam Ini</h3>${G.harian ? `<div class="arsItem"><b>Malam Harian:</b> Benih #${aman(G.harian)}</div>` : ''}${ml ? `<div class="arsItem"><b>Tantangan:</b> ${aman(ml)}</div>` : ''}</div>`);
+  }
   if (K && K.on) {
     const lbl = ['Tulisan', 'Foto', 'Suara', 'Telepon', 'Peta', 'Kamera'];
     const st = ['—', '✓ aman', '✗ janggal'];
@@ -762,6 +939,16 @@ H.arsip = (el, back) => {
   parts.push(`<div class="arsBox"><h3>Keluarga &amp; Kebiasaan (Catatan Ibu)</h3>${daftarKeluarga}</div>`);
   if (G.sem) {
     parts.push(`<div class="arsBox"><h3>Pesan Disematkan${G.pin ? ' (Disunting!)' : ''}</h3><p style="white-space:pre-line">${aman(PIN[G.pin])}</p></div>`);
+  }
+  if (isTergesa() || (G.adaptCount || 0) > 0) {
+    parts.push(`<div class="arsBox"><h3>Firasatmu</h3><div class="arsItem">Beberapa kali kamu membalas terlalu cepat tanpa memeriksa foto atau pesan suara. Yang di luar seperti mulai belajar meniru nada keluargamu—perhatikan detail kecil di kalimatnya.</div></div>`);
+  }
+  const ee = infoLintas(), kabar = [];
+  if (ee.pr) kabar.push(RUMOR_LINTAS.prArs);
+  if (ee.raga) kabar.push(RUMOR_LINTAS.ragaArs);
+  if (ee.m7) kabar.push(RUMOR_LINTAS.m7Ars);
+  if (kabar.length) {
+    parts.push(`<div class="arsBox"><h3>Kabar Tetangga</h3>${kabar.map(t => `<div class="arsItem">${aman(t)}</div>`).join('')}</div>`);
   }
   const bnyHtml = bunyiLog.length
     ? bunyiLog.slice(-10).reverse().map(x => `<div class="arsItem">${x.j ? `<b>${aman(x.j)}</b> — ` : ''}[${aman(x.t)}]</div>`).join('')
@@ -810,6 +997,7 @@ function ui() {
     $('#bKick').textContent = bk ? 'Yakin? Tekan lagi' : 'Keluarkan' + (w ? ' ' + w : '');
     $$('#sen span').forEach((q, i) => q.classList.toggle('on', G.C === i + 1 || B && B.ph !== 'tanda' && i === 4 || B && B.ph === 'tanda' && i === 3));
   }
+  updateRoom();
 }
 function gambarLayar() {
   if (lay === 'Pintu') {
@@ -892,6 +1080,20 @@ H.frame = () => {
         cue('dentang pelan — wajah di foto tadi berubah', 3.2);
       }
     }
+    if (pantulT > 0) {
+      pantulT = Math.max(0, pantulT - dt);
+      const pel = $('#pantul');
+      if (pel && !nyala) {
+        const u = 1 - pantulT / PANTUL_DUR;
+        const env = u < .16 ? u / .16 : Math.pow(Math.max(0, 1 - (u - .16) / .84), 1.6);
+        pel.style.opacity = env.toFixed(3);
+        Gbr.siluetPantul(pel.getContext('2d'), 180, 364, { a: env, w: wkt, lembut: !!opt.soft });
+      } else if (pel) pel.style.opacity = '0';
+    }
+    if (G.pandu && !G.pandu.done) {
+      G.pandu.t += dt;
+      if (G.pandu.t >= (B ? 75 : 60)) { G.pandu.done = true; store.set('ob', true); updateOb(); }
+    }
     const an = B ? .75 : G.C / 6; mus && mus.tick(dt, an);
     if (amb) {
       amb.hujan.set(B && B.ph === 'lewat' ? .05 : .32, .5);
@@ -909,7 +1111,18 @@ H.frame = () => {
   if (innerWidth / innerHeight > .75 && (!lemah || B || km <= 0) && (km = .8)) {
     Gbr.kamar($('#kamar').getContext('2d'), 400, 225, { buka, sosok: sosok > .03 ? sosok : 0, masuk: B ? kB * .8 : 0, layar: nyala ? 1 : 0, waktu: wkt, luar: main && G.ci > 3 && (wkt % 47) < 5 });
   }
-  if (main) { if (!nyala) Gbr.pantul($('#cMati').getContext('2d'), 180, 364, { a: kB, w: wkt, salah: !B && gelapT > 6 && G.ci > 4 }); else gambarLayar(); }
+  if (main) {
+    if (!nyala) Gbr.pantul($('#cMati').getContext('2d'), 180, 364, { a: kB, w: wkt, salah: !B && gelapT > 6 && G.ci > 4 });
+    else {
+      gambarLayar();
+      const batLow = clamp((45 - G.bat) / 45, 0, 1);
+      Gbr.kaca($('#kaca').getContext('2d'), 180, 364, {
+        dingin: clamp(batLow * .65 + dread() * .5 + (B ? .45 : 0), 0, 1),
+        redup: clamp(batLow * .55 + (B ? .35 : 0) + (F ? .25 : 0), 0, 1),
+        w: wkt, lembut: !!opt.soft, buru: !!B
+      });
+    }
+  }
 };
 
 /* ---------- mulai & layar kunci ---------- */
@@ -923,32 +1136,91 @@ function renderRec() {
   el.innerHTML = `<details><summary>Akhir malam: ${A.length} dari 7 terbuka (lihat petunjuk)</summary><ul>${list}</ul></details>`;
 }
 
+function syncTant() {
+  const m = curMut();
+  if ($('#mutBat')) $('#mutBat').checked = m.bat;
+  if ($('#mutSunyi')) $('#mutSunyi').checked = m.sunyi;
+  if ($('#mutSatu')) $('#mutSatu').checked = m.satu;
+  const ts = $('#tantSub');
+  if (ts) ts.textContent = mutLabel(m) || 'Normal — ketuk untuk menambahkan tantangan';
+}
+H.syncTant = syncTant;
+
 H.menu = () => {
   henti(); G = null; $('#dif').value = store.get('dif', 1);
+  const lq = store.get('lastQuit', null), A = store.get('akhir', []);
+  $('#jamb').textContent = lq && lq.jam
+    ? 'Malam keempat puluh · Terputus pukul ' + lq.jam
+    : A.length ? `Malam keempat puluh · ${A.length} dari 7 akhir` : 'Malam keempat puluh';
+  const kode = kodeHarian(), dh = store.get('harian', {})[kode];
+  if ($('#hariSub')) {
+    $('#hariSub').textContent = dh
+      ? `Benih ${kode} · Selesai (${AKHIR[dh.akhir] ? AKHIR[dh.akhir][0] : dh.akhir})`
+      : `Benih ${kode} · Urutan tamu & teka-teki sama hari ini`;
+  }
+  syncTant();
   kunci($('#kc').getContext('2d'));
   renderRec();
 };
 H.start = cont => {
   if (!amb) { amb = { hujan: Snd.loop('rain'), kamar: Snd.loop('room'), dengung: Snd.loop('drone'), takut: Snd.loop('fear') }; mus = Snd.score(); }
-  henti(); mk = null; lampu = tatap = jamG = 0; petaT = -99; detikT = 1; tipuT = R(24, 36);
-  const s = cont && store.get('save', null);
+  henti(); mk = null; lampu = tatap = jamG = pantulT = 0; petaT = -99; detikT = 1; tipuT = R(24, 36);
+  const isHari = cont === 'hari', s = cont === true && store.get('save', null);
+  const prevQuit = store.get('lastQuit', null), prevAkhir = store.get('akhir', []), prevEnd = store.get('lastEnd', null);
   if (s) {
-    G = Object.assign({ sofa: [], cat: [], ob: {}, acara: acara(0), fase: 'kasus', tunda: 0, brk: s.ci > 3 }, s);
+    G = Object.assign({ sofa: [], cat: [], ob: {}, acara: acara(0), fase: 'kasus', tunda: 0, brk: s.ci > 3, mut: { bat: false, sunyi: false, satu: false }, harian: '', cepatJawab: 0, cekFoto: 0, cekSuara: 0, adaptCount: 0 }, s);
     if (!s.sofa) G.sofa = HIDUP.filter(i => G.in[i] === 'palsu');
+    if (s.pandu && !s.pandu.done && !store.get('ob', false)) G.pandu = s.pandu; else G.pandu = null;
   } else {
-    const ul = store.get('akhir', []).length > 0, d = +$('#dif').value;
-    store.set('dif', d); const pl = rencana(d, ul);
-    G = { v: 2, ul, sofa: [], cat: [], ob: {}, acara: acara(ul), fase: 'kasus', tunda: 0, brk: 0, dif: d, ci: 0, tk: 0, bat: CFG[d].bat, pb: 1, C: CFG[d].C, plan: pl, urut: ul ? mix(HIDUP) : ['raka', ...mix(['wiwik', 'darto', 'sisi', 'mbah'])], in: {}, in2: {}, lost: {}, leak: {}, kd: {}, pernah: [], percaya: 0, pin: 0, benar: 0, salah: 0, palsu: 0, puncak: 0, tampak: 0, lolos: 0, log: [], sem: 0 };
+    const ul = prevAkhir.length > 0, d = isHari ? 1 : +$('#dif').value, mut = curMut();
+    if (!isHari) store.set('dif', d);
+    const kode = isHari ? kodeHarian() : '', r0 = isHari ? buatRng(seedHarian(kode)) : null;
+    const pl = rencana(d, isHari ? true : ul, r0);
+    const batAwal = mut.bat ? Math.max(28, CFG[d].bat - 30) : CFG[d].bat;
+    const urut = isHari ? mixR(HIDUP, r0) : (ul ? mix(HIDUP) : ['raka', ...mix(['wiwik', 'darto', 'sisi', 'mbah'])]);
+    G = {
+      v: 3, ul, harian: kode, mut, sofa: [], cat: [], ob: {}, acara: acara(isHari ? true : ul, r0),
+      fase: 'kasus', tunda: 0, brk: 0, dif: d, ci: 0, tk: 0, bat: batAwal, pb: 1, C: CFG[d].C,
+      plan: pl, urut, in: {}, in2: {}, lost: {}, leak: {}, kd: {}, pernah: [], percaya: 0, pin: 0,
+      benar: 0, salah: 0, palsu: 0, puncak: 0, tampak: 0, lolos: 0, log: [], sem: 0,
+      cepatJawab: 0, cekFoto: 0, cekSuara: 0, adaptCount: 0,
+      memQuit: prevQuit, memEnd: prevEnd || (prevAkhir.length ? prevAkhir[prevAkhir.length - 1] : null),
+      pandu: !store.get('ob', false) ? { media: false, kontak: false, layar: false, t: 0, done: false } : null
+    };
+    store.del('lastQuit');
   }
+  $('#hp').classList.toggle('sunyi', !!(G.mut && G.mut.sunyi));
+  show('#kaca', true);
   const l = $('#log'); l.innerHTML = ''; const t = document.createElement('div'); t.id = 'tik'; l.append(t);
   G.log.slice(-70).forEach((m, i, a) => { if (s && m.f === 'aku') m.rc = 3; l.append(bubble(m, G.log.length - a.length + i)); });
   l.append(t);
-  $('#pin').hidden = !G.sem; $('#pin').classList.remove('buka'); pinned(); segarkan(); ke('Grup'); ngetik(); gulung(true);
-  if (s) { sis('Kamu tersambung kembali'); aft(2.5, () => { kena(); G.fase === 'antara' ? antara() : kasus(); }); } else pembuka();
+  $('#pin').hidden = !G.sem; $('#pin').classList.remove('buka'); pinned(); segarkan(); ke('Grup'); ngetik(); gulung(true); updateOb(); updateRoom();
+  if (s) {
+    sis('Kamu tersambung kembali');
+    if (prevQuit && prevQuit.jam) {
+      store.del('lastQuit');
+      aft(1.1, () => tx('ibu', pick(MEMORI_QUIT)(prevQuit.jam)), 'cerita');
+    }
+    aft(2.5, () => { kena(); G.fase === 'antara' ? antara() : kasus(); });
+  } else pembuka();
 };
 function pembuka() {
   sis('Anggota: Bapak, Ibu, Raka, Tante Wiwik, Om Darto, Sisi, Mbah Uti, Kamu');
-  let i = 0; const P = G.ul ? PEMBUKA2 : PEMBUKA, lanjut = () => {
+  const ml = mutLabel(G.mut);
+  if (G.harian) sis(`Malam Harian #${G.harian}${ml ? ' · ' + ml : ''}`);
+  else if (ml) sis('Mode Tantangan: ' + ml);
+  const pre = [];
+  if (G.memQuit && G.memQuit.jam) {
+    pre.push([.9, 'ibu', pick(MEMORI_QUIT)(G.memQuit.jam)]);
+  } else if (G.memEnd && MEMORI_AKHIR[G.memEnd]) {
+    const [siapa, teks] = MEMORI_AKHIR[G.memEnd];
+    pre.push([.9, siapa, teks]);
+  }
+  if (infoLintas().pr && !G.eePr) {
+    G.eePr = 1;
+    pre.push([1.1, 'bapak', tulis('bapak', RUMOR_LINTAS.prChat)]);
+  }
+  let i = 0; const P = G.ul || G.harian ? PEMBUKA2 : PEMBUKA, lanjut = () => {
     if (i >= P.length) return aft(2, kasus); const [w, f, t] = P[i++];
     if (f === 'aku?') return aft(1, () => tanya([{ t: 'Sudah. Hati-hati di jalan ya.', f: lanjut }, { t: 'Belum. Di sini gelap sekali.', f: lanjut }]));
     if (f === 'ibu~') return bicara([[w, f, t]], lanjut);
@@ -956,7 +1228,8 @@ function pembuka() {
     if (t[0] === '#') return bicara([[w, f, () => foto(f, { j: 'keluarga', n: 0 })]], lanjut);
     if (t[0] === '@') return bicara([[w, f, () => suara(f, t.slice(1))]], lanjut);
     bicara([[w, f, tulis(f, t)]], lanjut);
-  }; lanjut();
+  };
+  pre.length ? bicara(pre, lanjut) : lanjut();
 }
 
 /* ---------- tombol ---------- */
@@ -967,13 +1240,19 @@ $('#mati').onclick = () => layar(true);
 $('#tamu').onclick = () => ke(K ? 'Pintu' : 'Grup');
 $('#pin').onclick = () => $('#pin').classList.toggle('buka');
 $('#baru').onclick = () => { bny.ketik(true); gulung(true); };
+if ($('#obX')) $('#obX').onclick = () => { if (G && G.pandu) G.pandu.done = true; store.set('ob', true); updateOb(); };
+for (const [id, key] of [['#mutBat', 'mutBat'], ['#mutSunyi', 'mutSunyi'], ['#mutSatu', 'mutSatu']]) {
+  const el = $(id);
+  if (el) el.oninput = () => { opt[key] = !!el.checked; store.set('opt', opt); syncTant(); };
+}
+if ($('#bTantMulai')) $('#bTantMulai').onclick = () => begin(false);
 $('#log').addEventListener('scroll', () => { if (dekatBawah()) show('#baru', false); }, { passive: true });
-$('#pb').onclick = () => { G.pb = 0; G.bat = Math.min(100, G.bat + 22); Snd.fx.click(); cue('baterai cadangan terpasang'); sis('Baterai cadangan dipakai. Hanya cukup sekali.'); if (B) dekat(1); ui(); };
+$('#pb').onclick = () => { G.pb = 0; G.bat = Math.min(100, G.bat + (G.mut && G.mut.bat ? 16 : 22)); Snd.fx.click(); cue('baterai cadangan terpasang'); sis('Baterai cadangan dipakai. Hanya cukup sekali.'); if (B) dekat(1); ui(); };
 $('#fg').onclick = () => { G.lihatF = 1; bukaFoto({ j: 'keluarga', n: tahap() }); };
 $('#bAgain').onclick = () => begin(false);
 $$('nav [data-t]').forEach(b => b.onclick = () => ke(b.dataset.t));
 $$('#cek button').forEach((b, i) => b.onclick = () => { if (K) { K.cek[i] = (K.cek[i] + 1) % 3; Snd.fx.tick(null); ui(); } });
-$('#bLampu').onclick = () => { if (!sinyal(1)) return; pakai(1); lampu = 9; Snd.fx.click(); cue('lampu teras menyala'); ui(); };
+$('#bLampu').onclick = () => { if (!sinyal(1)) return; pakai(1); lampu = 9; Snd.fx.click(); cue('lampu teras menyala'); updateRoom(); ui(); };
 $('#bBuka').onclick = bukaPintu;
 $('#bKick').onclick = () => { if (bk > 0) { bk = 0; keluarkan(); } else { bk = 3.5; ui(); } };
 $('#ft').onclick = $('#fx').onclick = tutupFoto;
@@ -1003,6 +1282,7 @@ H.apply = () => {
   document.documentElement.style.setProperty('--b', b);
   document.documentElement.style.setProperty('--t', b);
 };
-H.quit = () => { henti(); };
+H.keluarSementara = catatKeluar;
+H.quit = () => { catatKeluar(); henti(); };
 addEventListener('resize', () => { if (ft) atur(ft.x, ft.y, ft.z); });
 boot();

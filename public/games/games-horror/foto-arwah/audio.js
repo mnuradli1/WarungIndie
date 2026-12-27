@@ -1,8 +1,23 @@
 'use strict';
 /* Semua bunyi disintesis langsung di browser. Tidak ada berkas audio. */
 const Snd = (() => {
-  let c, irs, ir0 = 1, irT = 0, jalur = null, master, comp, rev, wet, dry, amb, nb, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0, paused = false, suspT = 0;
+  let c, revSend, revKecil, revStudio, wetKecil, wetStudio, roomKind = 'lorong', jalur = null, master, comp, dry, amb, nb, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0, paused = false, suspT = 0;
   const R = (a, b) => a + Math.random() * (b - a);
+  function makeIR(sec, damp, pow, gain, taps) {
+    const sr = c.sampleRate, len = Math.max(1, sr * sec | 0), ir = c.createBuffer(2, len, sr);
+    for (let k = 0; k < 2; k++) {
+      const d = ir.getChannelData(k); let l = 0;
+      for (let i = 0; i < len; i++) {
+        l += (Math.random() * 2 - 1 - l) * damp;
+        d[i] = l * Math.pow(1 - i / len, pow) * gain;
+      }
+      for (const [ms, amp] of taps) {
+        const idx = Math.min(len - 1, (sr * (ms + k * 1.4) / 1000) | 0);
+        d[idx] += amp * (k ? -1 : 1);
+      }
+    }
+    return ir;
+  }
   function init() {
     if (c) { resume(); return; }
     try { c = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { c = undefined; return; }
@@ -13,9 +28,19 @@ const Snd = (() => {
     dry = c.createGain(); dry.connect(master);
     amb = c.createGain();
     { const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 62; hp.Q.value = 0.6; amb.connect(hp); hp.connect(dry); }
-    rev = c.createConvolver(); wet = c.createGain(); wet.gain.value = 0.5; rev.connect(wet); wet.connect(master);
-    irs = [0.45, 1.3, 2.4].map((sec, q) => { const len = c.sampleRate * sec | 0, ir = c.createBuffer(2, len, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let l = 0; for (let i = 0; i < len; i++) { l += (Math.random() * 2 - 1 - l) * (0.55 - q * 0.1); d[i] = l * Math.pow(1 - i / len, 3.2) * (0.8 - q * 0.1); } } return ir; });
-    rev.buffer = irs[1]; ir0 = 1;
+    /* dua ruang gema sejajar untuk peralihan halus tanpa putus: ruang kecil lembap vs aula studio luas */
+    revSend = c.createGain(); revSend.gain.value = 1;
+    revKecil = c.createConvolver();
+    const lpK = c.createBiquadFilter(); lpK.type = 'lowpass'; lpK.frequency.value = 2350; lpK.Q.value = 0.6;
+    wetKecil = c.createGain();
+    revKecil.buffer = makeIR(0.54, 0.36, 3.6, 0.78, [[9, 0.24], [15, -0.18], [22, 0.13]]);
+    revSend.connect(revKecil); revKecil.connect(lpK); lpK.connect(wetKecil); wetKecil.connect(master);
+    revStudio = c.createConvolver();
+    const lpS = c.createBiquadFilter(); lpS.type = 'lowpass'; lpS.frequency.value = 5200; lpS.Q.value = 0.5;
+    wetStudio = c.createGain();
+    revStudio.buffer = makeIR(2.25, 0.54, 2.75, 0.72, [[27, 0.20], [44, -0.17], [68, 0.14], [96, -0.09]]);
+    revSend.connect(revStudio); revStudio.connect(lpS); lpS.connect(wetStudio); wetStudio.connect(master);
+    applyRoom(roomKind, true);
     nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   const now = () => c.currentTime;
@@ -45,9 +70,24 @@ const Snd = (() => {
     };
     if (c.state === 'suspended') c.resume().then(buka, () => { }); else buka();
   }
-  /* gema mengikuti besar ruang: 0 kamar kecil, 1 lorong, 2 aula; diganti saat gaungnya sedang diturunkan */
-  function ruang(k) { if (!c || k === ir0 || now() < irT) return; ir0 = k; irT = now() + 1; const t = now(), g = wet.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0, t, 0.04); setTimeout(() => { if (!c || k !== ir0) return; rev.buffer = irs[k]; g.setTargetAtTime([0.38, 0.5, 0.62][k], now(), 0.12); }, 220); }
-  function out(node, send = 0.4) { node.connect(dry); let sg = null; if (send) { sg = c.createGain(); sg.gain.value = send; node.connect(sg); sg.connect(rev); } return sg; }
+  /* peralihan akustik halus antarruang: 'kecil' (kamar gelap / ruang rias lembap), 'lorong' (sedang), 'studio' (aula studio tinggi) */
+  function applyRoom(kind, imm) {
+    const k = kind === 'kecil' || kind === 'studio' ? kind : 'lorong';
+    roomKind = k;
+    if (!c || !wetKecil || !wetStudio) return;
+    const wK = k === 'kecil' ? 0.46 : k === 'studio' ? 0.05 : 0.24;
+    const wS = k === 'kecil' ? 0.04 : k === 'studio' ? 0.62 : 0.28;
+    if (imm) {
+      wetKecil.gain.value = wK; wetKecil.gain._v = wK;
+      wetStudio.gain.value = wS; wetStudio.gain._v = wS;
+    } else {
+      glide(wetKecil.gain, wK, 0.28);
+      glide(wetStudio.gain, wS, 0.28);
+    }
+  }
+  function setRoom(kind) { const k = kind === 'kecil' || kind === 'studio' ? kind : 'lorong'; if (k === roomKind && c) return; applyRoom(k, false); }
+  function ruang(k) { setRoom(k === 2 ? 'studio' : k === 1 ? 'lorong' : 'kecil'); }
+  function out(node, send = 0.4) { node.connect(dry); let sg = null; if (send) { sg = c.createGain(); sg.gain.value = send; node.connect(sg); sg.connect(revSend); } return sg; }
   /* sumber bunyi di dunia; .muffle(0..1) meredam di balik tembok */
   function at(x, y, z, o = {}) {
     const inp = c.createGain(), lp = c.createBiquadFilter(), p = c.createPanner();
@@ -190,7 +230,7 @@ const Snd = (() => {
     paper() { for (let i = 0; i < 5; i++) noise({ f: R(2500, 5200), d: 0.08, g: 0.08, t: i * 0.04 }); }
   };
   const putus = n => { if (c && n && n.gain) { const t = now(); n.gain.cancelScheduledValues(t); n.gain.setTargetAtTime(0, t, 0.015); } };
-  const api = { putus, jalurDi: (x, z) => jalur ? jalur(x, z) : [x, z, 0], ruang, set jalur(f) { jalur = f; }, init, now, setVol, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, fx, R, get ready() { return !!c; }, set hrtf(v) { hrtf = v; }, suspend, resume };
+  const api = { putus, jalurDi: (x, z) => jalur ? jalur(x, z) : [x, z, 0], ruang, setRoom, get room() { return roomKind; }, set jalur(f) { jalur = f; }, init, now, setVol, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, fx, R, get ready() { return !!c; }, set hrtf(v) { hrtf = v; }, suspend, resume };
   /* tanpa perangkat suara gim tetap jalan, hanya bisu */
   const nol = { in: null, move() { }, muffle() { }, redam() { }, gain() { }, kill() { } }, diam = { now: () => 0, at: () => nol, once: () => null, loop: () => ({ set() { }, stop() { } }), voice: () => 1 };
   const jaga = (o, k) => { const f = o[k]; o[k] = (...a) => c ? f(...a) : diam[k] ? diam[k]() : undefined; };

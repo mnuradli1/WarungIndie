@@ -5,7 +5,7 @@ const Engine = (() => {
   const NEAR = 0.07;
   let il = 0, ph = 0; // il: mode darurat, separuh baris per bingkai
   let W = 0, H = 0, FOC = 1, fov = 72;
-  let canvas, g2, img, out, col, zb, lit, vg, mask, MW, MH, colAng, radX, LS;
+  let canvas, g2, img, out, col, zb, lit, vg, mask, MW, MH, colAng, radX, rayX, LS;
   const amT = new Float32Array(256).fill(1);
   const tone = new Uint8Array(1024), attF = new Float32Array(1024), fogT = new Float32Array(1024);
   const noise = new Int8Array(8192);
@@ -41,10 +41,11 @@ const Engine = (() => {
   function setFov(f) {
     fov = f; FOC = (H / 2) / Math.tan(f * Math.PI / 360);
     if (W < H) FOC = Math.min(FOC, W / 2 / Math.tan(f * 0.82 * Math.PI / 360));
-    colAng = new Float32Array(W); radX = new Float32Array(W);
+    colAng = new Float32Array(W); radX = new Float32Array(W); rayX = new Float32Array(W);
     for (let x = 0; x < W; x++) {
       colAng[x] = Math.atan((x - W / 2) / FOC);
       radX[x] = 16 * Math.hypot(1, (x - W / 2) / FOC);
+      rayX[x] = (x - W / 2) / FOC;
     }
   }
   function setTone(b) {
@@ -417,8 +418,20 @@ const Engine = (() => {
     let nz = (Math.random() * 8192) | 0; const sky = o.sky;
     const hor = H / 2 + Math.tan(cam.pitch) * FOC, bF = (o.bay || 0) * FOC, shOn = bF && fl > .02, mist = o.mist || 0, [b0, b1] = o.bulan || [1, 1];
     for (let i = 0; i < 256; i++) amT[i] = b0 + (b1 - b0) * i / 255;
+    /* lampu titik dinamis (maks 4) dalam ruang kamera untuk jalur CPU */
+    const pts = [];
+    if (o.ptLights && o.ptLights.length) {
+      for (let k = 0; k < o.ptLights.length && pts.length < 4; k++) {
+        const p = o.ptLights[k]; if (!p || p.length < 7 || p[6] <= 0.05) continue;
+        const dx = p[0] - cam.x, dy = p[1] - cam.y, dz = p[2] - cam.z;
+        const lz = dx * fx + dy * fy + dz * fz, rad = p[6];
+        if (lz < -rad || lz > 32 + rad) continue;
+        pts.push([dx * rx + dy * ry + dz * rz, dx * ux + dy * uy + dz * uz, lz, p[3], p[4], p[5], rad * rad, 1 / rad]);
+      }
+    }
+    const nPts = pts.length;
     for (let y = il ? ph : 0, i = y * W; y < H; y += 1 + il, i += il * W) {
-      let mi = (y + my) * MW + mx; const by = (y & 3) << 2, sl = fy + uy * (H / 2 - y) / FOC, kabut = mist && (sl < 0 || cam.y < 1);
+      let mi = (y + my) * MW + mx; const by = (y & 3) << 2, ry0 = (H / 2 - y) / FOC, sl = fy + uy * ry0, kabut = mist && (sl < 0 || cam.y < 1);
       /* bayangan senter CPU: satu peta bayangan per baris */
       if (shOn) {
         LS.fill(0);
@@ -443,10 +456,21 @@ const Engine = (() => {
           let F = mask[mi] * (q & 255) * attF[zi] * fl, k = fogT[zi];
           if (shOn && F > .02) { const u = (x - bF * iz + 512 + (BAY[by | (x & 3)] - 3.5) * .3) | 0; if (u >= 0 && u < LS.length && LS[u] > iz * 1.07 + .004) F *= .16; }
           if (kabut) { const wy = cam.y + sl / iz; if (wy < .9) { const d = zi * .0625; k += (1 - k) * mist * (1 - (wy < 0 ? 0 : wy) / .9) * (d < 3 ? 0 : d > 12 ? 1 : (d - 3) / 9); } }
+          let pr = 0, pg = 0, pb = 0;
+          if (nPts) {
+            const zv = 1 / iz, vx = rayX[x] * zv, vy = ry0 * zv;
+            for (let m = 0; m < nPts; m++) {
+              const pl = pts[m], ddx = pl[0] - vx, ddy = pl[1] - vy, ddz = pl[2] - zv, d2 = ddx * ddx + ddy * ddy + ddz * ddz;
+              if (d2 < pl[6]) {
+                const att = 1 - Math.sqrt(d2) * pl[7], w2 = att * att / (1 + d2 * 0.14);
+                pr += pl[3] * w2; pg += pl[4] * w2; pb += pl[5] * w2;
+              }
+            }
+          }
           const ik = 1 - k;
-          r = (c & 255) * (ar * am + L * lr + F * fr) * ik + gr * k;
-          g = (c >> 8 & 255) * (ag * am + L * lg + F * fg) * ik + gg * k;
-          b = (c >> 16 & 255) * (ab * am + L * lb + F * fb) * ik + gb * k;
+          r = (c & 255) * (ar * am + L * lr + pr + F * fr) * ik + gr * k;
+          g = (c >> 8 & 255) * (ag * am + L * lg + pg + F * fg) * ik + gg * k;
+          b = (c >> 16 & 255) * (ab * am + L * lb + pb + F * fb) * ik + gb * k;
         }
         if (ds) { const m = r * 0.35 + g * 0.5 + b * 0.15; r += (m - r) * ds; g += (m - g) * ds; b += (m - b) * ds; }
         const vv = 1 - vig * vg[i];

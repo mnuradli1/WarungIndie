@@ -12,6 +12,16 @@ const CAHAYA = {
     { p: [.94, .97, .96], l: [.85, .88, .90], t: [.90, .92, .94], g: [.95, .99, 1.0] },
     { p: [1.55, 1.06, .62], l: [1, 1, 1], t: [1, .97, .92], g: [1, 1, 1] },
   ],
+  /* pergeseran halus matahari & awan lintas hidangan 1-6: siang lurus di awal, perlahan turun menuju amber ganjil di penutup */
+  MATAHARI: [
+    { sudut: 0, awan: .14, hangat: 0 },
+    { sudut: 0, awan: .12, hangat: 0 },
+    { sudut: .05, awan: .24, hangat: .06 },
+    { sudut: .10, awan: .38, hangat: .13 },
+    { sudut: .16, awan: .48, hangat: .18 },
+    { sudut: .22, awan: .60, hangat: .24 },
+    { sudut: .26, awan: .44, hangat: .34 },
+  ],
 };
 const GLSL_PANTUL = `
   uniform vec3 uPantul;

@@ -2,9 +2,26 @@
 /* Semua bunyi disintesis langsung di browser (kecuali rekaman.js dari tempel-suara.html bila diisi).
    Rantai akhir melewati kompresor & pembatas lembut agar kejutan tetap aman di telinga. */
 const Snd = (() => {
-  let c, master, gate, comp, rev, wet, dry, amb, nb, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0;
-  let paused = false, suspTimer = 0;
+  let c, master, gate, comp, rev, revPos, revLuar, wetPos, wetLuar, dry, amb, nb, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0;
+  let paused = false, suspTimer = 0, roomKind = 'pos';
   const R = (a, b) => a + Math.random() * (b - a);
+
+  function buatIR(dur, damp, pow, gain, taps, pre = 0) {
+    const sr = c.sampleRate, len = Math.max(128, (sr * dur) | 0), ir = c.createBuffer(2, len, sr);
+    const pN = (sr * pre) | 0;
+    for (let k = 0; k < 2; k++) {
+      const d = ir.getChannelData(k); let l = 0;
+      for (let i = 0; i < len; i++) {
+        l += (Math.random() * 2 - 1 - l) * damp;
+        d[i] = i < pN ? 0 : l * Math.pow(1 - (i - pN) / Math.max(1, len - pN), pow) * gain;
+      }
+      for (const [ms, amp] of taps) {
+        const idx = Math.min(len - 1, Math.max(1, ((ms + k * 2.4) * 0.001 * sr) | 0));
+        d[idx] += amp * (k ? -1 : 1);
+      }
+    }
+    return ir;
+  }
 
   function init() {
     if (c) { resume(); return; }
@@ -22,12 +39,28 @@ const Snd = (() => {
     dry = c.createGain(); dry.connect(master);
     /* saringan 62 Hz pada lapisan suasana agar dengung bawah tidak keruh */
     amb = c.createGain(); { const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 62; hp.Q.value = 0.6; amb.connect(hp); hp.connect(dry); }
-    rev = c.createConvolver(); wet = c.createGain(); wet.gain.value = 0.48; rev.connect(wet); wet.connect(master);
-    const len = c.sampleRate * 1.3 | 0, ir = c.createBuffer(2, len, c.sampleRate);
-    for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let l = 0; for (let i = 0; i < len; i++) { l += (Math.random() * 2 - 1 - l) * 0.45; d[i] = l * Math.pow(1 - i / len, 3.2) * 0.7; } }
-    rev.buffer = ir;
+    /* dua ruang gema sejajar agar perpindahan pos kayu <-> kuburan terbuka selalu halus tanpa bunyi letup */
+    rev = c.createGain(); rev.gain.value = 1;
+    revPos = c.createConvolver(); revPos.buffer = buatIR(0.86, 0.28, 4.1, 0.62, [[11, 0.22], [23, 0.14], [38, 0.08]], 0.004);
+    wetPos = c.createGain(); wetPos.gain.value = roomKind === 'luar' ? 0.04 : 0.44;
+    rev.connect(revPos); revPos.connect(wetPos); wetPos.connect(master);
+    revLuar = c.createConvolver(); revLuar.buffer = buatIR(2.25, 0.40, 2.35, 0.72, [[42, 0.12], [116, 0.09], [194, 0.06]], 0.026);
+    wetLuar = c.createGain(); wetLuar.gain.value = roomKind === 'luar' ? 0.68 : 0.08;
+    rev.connect(revLuar); revLuar.connect(wetLuar); wetLuar.connect(master);
     nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     muatRekaman();
+  }
+
+  function setRoom(kind) {
+    roomKind = kind === 'luar' ? 'luar' : 'pos';
+    if (!c || !wetPos || !wetLuar) return;
+    if (roomKind === 'luar') {
+      glide(wetPos.gain, 0.04, 0.55);
+      glide(wetLuar.gain, 0.68, 0.65);
+    } else {
+      glide(wetPos.gain, 0.44, 0.55);
+      glide(wetLuar.gain, 0.08, 0.55);
+    }
   }
 
   const now = () => c.currentTime;
@@ -386,7 +419,7 @@ const Snd = (() => {
     paper() { for (let i = 0; i < 5; i++) noise({ f: R(2500, 5200), d: 0.08, g: 0.08, t: i * 0.04 }); }
   };
 
-  const api = { init, now, setVol, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, rekam, mulut, fx, R, get ready() { return !!c; }, set hrtf(v) { hrtf = v; }, suspend, resume };
+  const api = { init, now, setVol, setRoom, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, rekam, mulut, fx, R, get ready() { return !!c; }, get room() { return roomKind; }, set hrtf(v) { hrtf = v; }, suspend, resume };
   /* tanpa perangkat suara gim tetap jalan, hanya bisu */
   const nol = { in: null, move() { }, muffle() { }, gain() { }, kill() { } }, diam = { now: () => 0, at: () => nol, once: () => null, loop: () => ({ set() { }, pressure() { }, stop() { } }), voice: () => 1 };
   const jaga = (o, k) => { const f = o[k]; o[k] = (...a) => c ? f(...a) : diam[k] ? diam[k]() : undefined; };

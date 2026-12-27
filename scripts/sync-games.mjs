@@ -200,18 +200,22 @@ if (fs.existsSync(gh2Source)) {
   console.log(`[sync-games] Skipping @GameHorror2 (source not found, using committed build)`);
 }
 
-// 2. Sync Games Horror (only ready playable builds with index.html or game.js)
-const gh1Source = path.resolve(projectRoot, '..', 'Games Horror');
+// 2. Sync Games Horror (utamakan build produksi dist/ dengan MP3 biner & hash cache-busting)
+const gh1RootSource = path.resolve(projectRoot, '..', 'Games Horror');
+const gh1DistSource = path.join(gh1RootSource, 'dist');
+const gh1Source = fs.existsSync(gh1DistSource) ? gh1DistSource : gh1RootSource;
 const gh1Target = path.resolve(projectRoot, 'public', 'games', 'games-horror');
 const GH1_ROOT_SKIP_FILES = new Set([
   'index.html',
   'sw.js',
-  'warung.js',
   'tempel-suara.html',
   'manifest.webmanifest',
   'favicon.png',
   'favicon.svg',
   'apple-touch-icon.png',
+  '_headers',
+  'robots.txt',
+  'sitemap.xml',
 ]);
 if (fs.existsSync(gh1Source)) {
   fs.mkdirSync(gh1Target, { recursive: true });
@@ -239,6 +243,16 @@ if (fs.existsSync(gh1Source)) {
     const p = path.join(gh1Target, staleFile);
     if (fs.existsSync(p)) fs.rmSync(p, { force: true });
   }
+  // Cegah warung.js mendaftarkan ../sw.js saat berjalan di dalam iframe WarungIndie (hindari bug redirect 308 SW)
+  const warungJsPath = path.join(gh1Target, 'warung.js');
+  if (fs.existsSync(warungJsPath)) {
+    const rawWarung = fs.readFileSync(warungJsPath, 'utf8');
+    const safeWarung = rawWarung.replace(
+      /navigator\.serviceWorker\.register\([^\n]+;/g,
+      '/* SW dinonaktifkan di dalam host WarungIndie */'
+    );
+    if (safeWarung !== rawWarung) fs.writeFileSync(warungJsPath, safeWarung, 'utf8');
+  }
   pruneNonRuntime(gh1Target);
   // Ensure Langsir has its full runnable index.html wrapper
   const langsirIndex = path.join(gh1Target, 'langsir', 'index.html');
@@ -246,7 +260,7 @@ if (fs.existsSync(gh1Source)) {
     fs.writeFileSync(langsirIndex, LANGSIR_INDEX_HTML, 'utf8');
   }
   const syncedCount = fs.readdirSync(gh1Target, { withFileTypes: true }).filter((e) => e.isDirectory()).length;
-  console.log(`[sync-games] Synced Games Horror (${syncedCount} ready games) -> ${gh1Target}`);
+  console.log(`[sync-games] Synced Games Horror (${syncedCount} ready games from ${gh1Source === gh1DistSource ? 'dist/' : 'root'}) -> ${gh1Target}`);
 } else {
   console.log(`[sync-games] Skipping Games Horror (source not found, using committed build)`);
 }

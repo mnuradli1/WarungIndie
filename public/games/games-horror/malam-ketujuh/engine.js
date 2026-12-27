@@ -368,7 +368,21 @@ const Engine = (() => {
       }
       Sinar.mati();
     }
-    const fl = o.flash / 256, [fr, fg, fb] = o.flashRGB || [1, 0.96, 0.84], [ar, ag, ab] = o.amb, [lr, lg, lb] = o.lampRGB;
+    const fl = o.flash / 256, [fr, fg, fb] = o.flashRGB || [1, 0.96, 0.84], [lr, lg, lb] = o.lampRGB;
+    let [ar, ag, ab] = o.amb;
+    if (o.ptLights && o.ptLights.length) {
+      const fx1 = cam.x + fx * 1.8, fy1 = cam.y + fy * 1.8, fz1 = cam.z + fz * 1.8;
+      const limP = Math.min(4, o.ptLights.length);
+      for (let i = 0; i < limP; i++) {
+        const p = o.ptLights[i]; if (!p || !(p[6] > 0.01)) continue;
+        const rad = p[6], d0 = Math.hypot(p[0] - cam.x, p[1] - cam.y, p[2] - cam.z), d1 = Math.hypot(p[0] - fx1, p[1] - fy1, p[2] - fz1);
+        const dm = d0 < d1 ? d0 : d1;
+        if (dm < rad) {
+          const u = 1 - dm / rad, att = (u * u) / (1 + 0.36 * dm * dm) * 0.42;
+          ar += (p[3] || 0) * att; ag += (p[4] || 0) * att; ab += (p[5] || 0) * att;
+        }
+      }
+    }
     const lk = (o.lampK ?? 1) / 100, [gr, gg, gb] = o.fog, gk = (o.grain ?? 9) / 127, fade = o.fade ?? 1, vig = o.vig || 0, ds = o.gray || 0, sk = o.skyK || 1;
     const tr = (o.tint ? o.tint[0] : 1) * fade, tg = (o.tint ? o.tint[1] : 1) * fade, tb = (o.tint ? o.tint[2] : 1) * fade;
     const lim = (MW - W) >> 1, limy = (MH - H) >> 1;

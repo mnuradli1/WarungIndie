@@ -21,7 +21,7 @@ const Cerita = (() => {
   function letak() { if (G.jenis !== 'cerita' || G.mode === 'menu') return -1; const p = punya(); if (G.rite) return p.includes(5) ? -1 : 5; for (let i = 0; i < 5; i++) if (!p.includes(i)) return i; return -1; }
   function baca(i) {
     const s = SURAT[i], p = punya(); if (!p.includes(i)) { p.push(i); store.set('surat', p); }
-    G.surat = -1; G.mode = 'read'; keys = {}; Kendali.lepas(); Snd.fx.paper();
+    G.surat = -1; G.mode = 'read'; keys = {}; Kendali.lepas(); Snd.fx.paper(); if (typeof clearVM === 'function') clearVM();
     ingat('Membaca: ' + s.h);
     if (!Snd.rekam('surat' + (i + 1), null, .8)) Snd.voice(s.t.split('\n')[2] || s.t, s.p, null, { whisper: true, step: .15, g: .32, breath: .5 });
     $('#paper').innerHTML = `<h3>${s.h}</h3><p style="white-space:pre-line">${aman(s.t)}</p><small>Surat ${p.length} dari ${SURAT.length}. <span class="kb">Tekan E untuk menutup</span><span class="tch">Ketuk untuk menutup</span></small>`;
@@ -43,11 +43,11 @@ const Cerita = (() => {
   function mulai() {
     G.rite = 1; G.an = null; G.dark = false; W = World.build(null, 5, G.mistakes, false, true); G.surat = letak();
     P = { x: 0, z: -6.4, yaw: 0, pitch: 0, v: 0, bob: 0, st: 1, hide: null, step: 0, air: 1, leak: 0 };
-    Object.assign(G, { mode: 'play', nt: 0, flash: true, fl: 1, door: null, sway: 0, tear: 0, lampK: 1, near: 0, fd: 0, flick: 0, reda: 0 });
+    Object.assign(G, { mode: 'play', nt: 0, flash: true, fl: 1, flPose: 1, flKick: 0, door: null, sway: 0, tear: 0, lampK: 1, near: 0, fd: 0, flick: 0, reda: 0, petir: 0 });
     tamu = { st: 'sepi', vis: 0, x: 0, z: 9 }; ev = { rockA: 0 };
     q = { s: 0, h: 0, ikut: 0, jejak: [], jarak: 3, diam: 0, lihat: 0, jauh: 0, kata: 0, nafas: 2, mata: 0, buka: 0, hop: 0 };
     $('#ngt').textContent = 'Pukul 03.00'; for (const k in amb) amb[k].set(0, .3); amb.drone.set(.5, 2); amb.fear.set(.1, 2); $('#fade').style.opacity = 0;
-    lampSet(); E.setAtt(1, .016); Hor.reset(); Hor.clear();
+    lampSet(); E.setAtt(G.mut && G.mut.redup ? .72 : 1, .016); Hor.reset(); Hor.clear(); if (typeof syncRoom === 'function') syncRoom();
     Snd.fx.creak(Snd.once(-1, 1.2, -11.7, { ref: 2 }));
     cue('pintu kamar terbuka pelan', -1, -11.7, 3);
     say('Kamar yang terkunci itu sekarang terbuka.', false, 5);
@@ -101,8 +101,15 @@ const Cerita = (() => {
     if (P.z > -1.7) { Snd.fx.door(null); G.tear = 0; selesai(true); }
   }
 
-  /* ---------- lemari yang dihafal Tamu ---------- */
+  /* ---------- ingatan Tamu (lemari & tabiat tergesa), lintas sesi & lintas gim ---------- */
   function sembunyi(i) { const a = store.get('lemari', [0, 0]); a[i]++; store.set('lemari', a); }
+  function catatTabiat(runT, rushMirror, rushFront) {
+    const t = store.get('tabiat', { lari: 0, buru: 0 });
+    t.lari = Math.min(8, Math.round(t.lari * .65 * 10) / 10 + (runT > 3.5 ? 1.5 : runT > 1.5 ? .6 : 0));
+    t.buru = Math.min(8, Math.round(t.buru * .65 * 10) / 10 + (rushMirror ? 1.2 : 0) + (rushFront ? 1.2 : 0));
+    store.set('tabiat', t);
+  }
+  const tabiat = () => store.get('tabiat', { lari: 0, buru: 0 });
   /* saat ia mulai terdengar: apakah ia sudah menunggu di lemari kesukaanmu?
      Aturan adil: hanya menjebak lemari jika pemain masih cukup jauh (> 3.5 m), sehingga ada cukup waktu mendengar napasnya. */
   function jebakan() {
@@ -110,8 +117,32 @@ const Cerita = (() => {
     const a = store.get('lemari', [0, 0]), i = a[0] > a[1] ? 0 : 1;
     if (a[i] < 3 || a[i] - a[1 - i] < 2) return null;
     if (W && W.hides && W.hides[i] && dist(P.x, P.z, W.hides[i].x, W.hides[i].z) < 3.5) return null;
-    if (Math.random() > [.3, .45, .65][G.dif]) return null;
+    const pel = [.3, .45, .65][G.dif] + (G.mut && G.mut.peka ? .15 : 0);
+    if (Math.random() > pel) return null;
     G.jm = G.night; G.jebak = (G.jebak || 0) + 1; return i;
+  }
+  function simpanKeluar() {
+    const d = new Date();
+    store.set('lastQuit', { jam: d.getHours(), mnt: d.getMinutes(), ts: d.getTime(), night: G.night || 1 });
+  }
+  function infoKembali() {
+    const ends = store.get('ends', []), lq = store.get('lastQuit', null);
+    const jam = lq && typeof lq.jam === 'number' ? String(lq.jam).padStart(2, '0') + '.' + String(lq.mnt || 0).padStart(2, '0') : null;
+    return { ends, lq, jam };
+  }
+  /* telur paskah lintas gim (hanya baca localStorage secara aman; tidak mengganggu permainan mandiri) */
+  function bacaLuar(k) {
+    try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; }
+  }
+  function lintasGim() {
+    const sk = bacaLuar('sk_diri');
+    const pr = bacaLuar('pr_ends');
+    const adaSk = !!(sk && typeof sk === 'object');
+    const adaPr = Array.isArray(pr) && pr.length > 0;
+    if (adaSk && adaPr) return 'Terselip sobekan sketsa pensil wajah yang terasa mirip dirimu, bersama secarik jadwal kentongan dari pos ronda ujung kampung.';
+    if (adaSk) return 'Ada sobekan sketsa pensil terselip di tepi meja—garis wajahnya terlalu mirip dengan wajahmu sendiri.';
+    if (adaPr) return 'Terselip catatan piket pos ronda dari kampung sebelah; jam jaga terakhirnya dicoret tebal dengan pensil.';
+    return null;
   }
 
   /* ---------- mode tambahan ---------- */
@@ -123,15 +154,34 @@ const Cerita = (() => {
   }
   function pilih() { return G.jenis === 'harian' ? G.hari[G.babak] : pickAnom(Math.random() < .62); }
   function putus(salah) {
-    const a = G.an && World.ANOM.find(x => x[0] === G.an); if (salah) { G.mistakes++; G.anger++; } else { G.benar++; G.anger = Math.max(0, G.anger - 1); if (a) { const s = store.get('seen', []); if (!s.includes(a[0])) { s.push(a[0]); store.set('seen', s); } } }
-    G.babak++; G.night = 2 + G.babak % 5; if (G.jenis === 'harian' ? G.babak >= 7 : G.mistakes + G.caught >= tk().nyawa) return tamat();
+    const a = G.an && World.ANOM.find(x => x[0] === G.an);
+    if (G.habit) catatTabiat(G.habit.runT, G.habit.rushMirror, G.habit.rushFront);
+    if (salah) { G.mistakes++; G.anger++; } else { G.benar++; G.anger = Math.max(0, G.anger - 1); if (a) { const s = store.get('seen', []); if (!s.includes(a[0])) { s.push(a[0]); store.set('seen', s); } } }
+    G.babak++; G.night = 2 + G.babak % 5;
+    const habis = G.jenis === 'harian' ? (G.babak >= 7 || (G.mut && G.mut.satu && (G.mistakes + G.caught >= 1))) : G.mistakes + G.caught >= tk().nyawa;
+    if (habis) return tamat();
     card(salah ? 'Salah' : 'Benar', (salah ? a ? a[1] + '.' : 'Tidak ada yang berubah.' : G.jenis === 'harian' ? `Putaran ${G.babak + 1} dari 7.` : `${G.benar} malam terlewati.`), () => startNight(true), 2600);
   }
   function tamat() {
-    let t; if (G.jenis === 'harian') { const k = store.get('harian', {}); if (k.tgl !== G.tgl) store.set('harian', { tgl: G.tgl, benar: G.benar }); t = `Tebakan benar: ${G.benar} dari 7. Tertangkap: ${G.caught}.` + (k.tgl === G.tgl ? `\nYang dicatat hari ini tetap percobaan pertama: ${k.benar}.` : '\nBesok rumahnya berubah lagi.'); }
-    else { const r = store.get('rekor', 0); if (G.benar > r) store.set('rekor', G.benar); t = `Malam terlewati: ${G.benar}.` + (G.benar > r ? '\nRekor baru.' : `\nRekormu: ${r}.`); }
+    const ml = typeof mutLabel === 'function' ? mutLabel(G.mut) : '';
+    const mBaris = ml ? `\nMutator tantangan: ${ml}.` : '';
+    let t;
+    if (G.jenis === 'harian') {
+      const k = store.get('harian', {});
+      if (k.tgl !== G.tgl) store.set('harian', { tgl: G.tgl, benar: G.benar, mut: ml });
+      t = `Tebakan benar: ${G.benar} dari 7. Tertangkap: ${G.caught}.${mBaris}` + (k.tgl === G.tgl ? `\nYang dicatat hari ini tetap percobaan pertama: ${k.benar}${k.mut ? ' (' + k.mut + ')' : ''}.` : '\nBesok rumahnya berubah lagi.');
+    } else {
+      const r = store.get('rekor', 0), rm = store.get('rekorMut', 0);
+      if (G.benar > r) store.set('rekor', G.benar);
+      if (ml && G.benar > rm) store.set('rekorMut', G.benar);
+      t = `Malam terlewati: ${G.benar}.${mBaris}` + (G.benar > r ? '\nRekor baru.' : `\nRekormu: ${r}.`) + (ml && G.benar > rm ? '\nRekor tantangan baru.' : '');
+    }
+    simpanKeluar();
     G.jenis = 'cerita'; card(G.hari ? 'Tantangan harian' : 'Tanpa akhir', t, menu, 6500);
   }
-  function catatan() { const h = store.get('harian', {}); return `Rekor tanpa akhir: ${store.get('rekor', 0)} malam. Tantangan hari ini: ${h.tgl === tgl() ? h.benar + ' dari 7' : 'belum dimainkan'}.`; }
-  return { letak, baca, rak, punya, lengkap, bukuTamu, mulai, sasaran, upd, selesai, sembunyi, jebakan, siapkan, pilih, putus, tamat, catatan, get q() { return q; } };
+  function catatan() {
+    const h = store.get('harian', {}), rm = store.get('rekorMut', 0);
+    return `Rekor tanpa akhir: ${store.get('rekor', 0)} malam` + (rm ? ` (tantangan: ${rm})` : '') + `. Tantangan hari ini: ${h.tgl === tgl() ? h.benar + ' dari 7' + (h.mut ? ' · ' + h.mut : '') : 'belum dimainkan'}.`;
+  }
+  return { letak, baca, rak, punya, lengkap, bukuTamu, mulai, sasaran, upd, selesai, sembunyi, catatTabiat, tabiat, jebakan, simpanKeluar, infoKembali, lintasGim, siapkan, pilih, putus, tamat, catatan, get q() { return q; } };
 })();

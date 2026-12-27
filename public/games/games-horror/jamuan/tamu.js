@@ -307,6 +307,24 @@ class Kerumunan {
   /* ganti tampang satu tamu untuk sementara; ulang() mengembalikannya */
   dandani(t, o) { if (!t.asli) { t.asli = {}; for (const k of ['kain', 'wRambut', 'kulit', 'bawah', 'biji', 'rambut']) t.asli[k] = t[k]; } Object.assign(t, o); }
   pindahkan(t, s, k) { t.s = s; t.k = k; this._letak(t); }
+  /* susunan kursi tamu hidup deterministik untuk Jamuan Harian (tanpa bentrok & tetap menjaga alur adegan) */
+  acakKursiHidup(rng) {
+    if (!rng) return null;
+    const pakai = new Set(), hasil = {}, rentang = [['wirya', 1, 4], ['tari', 2, 6], ['karsa', 7, 12], ['nara', 14, 18]];
+    for (const [nm, kMin, kMax] of rentang) {
+      const t = this[nm]; if (!t) continue;
+      let s, k, coba = 0;
+      do { s = rng() < .5 ? 1 : -1; k = rng.bulat(kMin, kMax); coba++; } while (pakai.has(s + ',' + k) && coba < 24);
+      pakai.add(s + ',' + k);
+      hasil[nm] = [s, k];
+      if (t.s === s && t.k === k) continue;
+      const lain = this.tamu.find(q => q !== t && q.s === s && q.k === k);
+      const os = t.s, ok = t.k;
+      this.pindahkan(t, s, k);
+      if (lain) this.pindahkan(lain, os, ok);
+    }
+    return hasil;
+  }
   ulang() { this.ikut = null; this.titikTangan = null; this.tanpaGelang = false; this.tekananTatap = 0; for (const t of this.tamu) { if (t.asli) { Object.assign(t, t.asli); t.asli = null; } t.s = t.s0; t.k = t.k0; this._letak(t); t.ganjil = t.tKr = t.tRahang = t.seringai = 0; t.balik = 0; t.arahTunjuk = null; Object.assign(t, { ada: true, hidup: t.hidup0, tatap: 0, lihat: null, diam: false, beku: false, aksi: null, antre: [], putar: 0, tPutar: 0, mundur: 0, tBerdiri: 0, berdiri: 0, tSenyum: 0, senyum: 0, tKr: 0, kr: 0, gelas: 0, tutup: 0, lebarMata: 0, uTatap: 0, pegang: 0, pecah: 0, laju: 1 }); t.geser.set(0, 0, 0); } this.akhir = false; }
   diKursi(s, k) { return this.tamu.find(t => t.ada && t.s === s && t.k === k); }
   /* minta satu tamu melakukan gerakan pada waktu tertentu */

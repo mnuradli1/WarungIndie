@@ -396,7 +396,7 @@ const Engine = (() => {
   /* ---------- pencahayaan akhir ----------
      o: flash, flashRGB, amb, lampRGB, lampK, fog, grain, mx,my (geser senter), sky, fade, tint, vig, gray,
      bulan: [redup, terang] sebaran cahaya langit, bay: jarak senter dari mata, mist: kabut tanah,
-     halo: [[x,y,z,jari2,kuat,r?,g?,b?]], lampPos: [x,y,z,ayun], ao, vol */
+     halo: [[x,y,z,jari2,kuat,r?,g?,b?]], lampPos: [x,y,z,ayun], ptLights: [[x,y,z,r,g,b,rad]], ao, vol */
   function resolve(o) {
     if (typeof Sinar !== 'undefined') {
       if (Sinar.hidup && !il && !paksaCPU && !o.paksaCPU) {
@@ -414,9 +414,12 @@ const Engine = (() => {
     const mx = lim + Math.max(-lim, Math.min(lim, (o.mx || 0) * H | 0)), my = limy + Math.max(-limy, Math.min(limy, (o.my || 0) * H | 0));
     let nz = (Math.random() * 8192) | 0; const sky = o.sky;
     const hor = H / 2 + Math.tan(cam.pitch) * FOC, bF = (o.bay || 0) * FOC, shOn = bF && fl > .02, mist = o.mist || 0, [b0, b1] = o.bulan || [1, 1];
+    const pts = (!il && quality.tier > 0 && o.ptLights && o.ptLights.length) ? o.ptLights.slice(0, 4).filter(q => q && q[6] > .01) : null;
+    const ptN = pts ? pts.length : 0, invF = 1 / FOC, hw = W * .5, hh = H * .5;
     for (let i = 0; i < 256; i++) amT[i] = b0 + (b1 - b0) * i / 255;
     for (let y = il ? ph : 0, i = y * W; y < H; y += 1 + il, i += il * W) {
-      let mi = (y + my) * MW + mx; const by = (y & 3) << 2, sl = fy + uy * (H / 2 - y) / FOC, kabut = mist && (sl < 0 || cam.y < 1);
+      let mi = (y + my) * MW + mx; const by = (y & 3) << 2, vy = (hh - y) * invF, sl = fy + uy * vy, kabut = mist && (sl < 0 || cam.y < 1);
+      const dxY = ux * vy + fx, dyY = uy * vy + fy, dzY = uz * vy + fz;
       if (shOn) { LS.fill(0); for (let x = 0, j = i; x < W; x++, j++) { const iz = zb[j]; if (iz === 0) continue; const c = (x - bF * iz + 512) | 0; if (c < 0) continue; if (LS[c] < iz) LS[c] = iz; if (LS[c + 1] < iz) LS[c + 1] = iz; } }
       for (let x = 0; x < W; x++, i++, mi++) {
         const iz = zb[i]; let r, g, b;
@@ -430,13 +433,21 @@ const Engine = (() => {
         } else {
           let zi = (radX[x] / iz) | 0; if (zi > 1023) zi = 1023;
           const c = col[i], q = lit[i], lq = q >> 8 & 255, am = amT[q >> 16], L = lq >= 200 ? lq * 0.01 : lq * lk, F0 = mask[mi] * (q & 255) * attF[zi] * fl;
-          let F = F0, k = fogT[zi];
+          let F = F0, k = fogT[zi], pr = 0, pg = 0, pb = 0;
           if (shOn && F > .02) { const u = (x - bF * iz + 512 + (BAY[by | (x & 3)] - 3.5) * .3) | 0; if (u >= 0 && LS[u] > iz * 1.07 + .004) F *= .16; }
           if (kabut) { const wy = cam.y + sl / iz; if (wy < .9) { const d = zi * .0625; k += (1 - k) * mist * (1 - (wy < 0 ? 0 : wy) / .9) * (d < 3 ? 0 : d > 12 ? 1 : (d - 3) / 9); } }
+          if (ptN && lq < 200) {
+            const z = 1 / iz, vx = (x - hw) * invF;
+            const wx = cam.x + (rx * vx + dxY) * z, wy = cam.y + (ry * vx + dyY) * z, wz = cam.z + (rz * vx + dzY) * z;
+            for (let j = 0; j < ptN; j++) {
+              const pl = pts[j], ddx = pl[0] - wx, ddy = pl[1] - wy, ddz = pl[2] - wz, r2 = pl[6] * pl[6], d2 = ddx * ddx + ddy * ddy + ddz * ddz;
+              if (d2 < r2) { const u = 1 - d2 / r2, a = u * u / (1 + d2 * 0.42); pr += pl[3] * a; pg += pl[4] * a; pb += pl[5] * a; }
+            }
+          }
           const ik = 1 - k;
-          r = (c & 255) * (ar * am + L * lr + F * fr) * ik + gr * k;
-          g = (c >> 8 & 255) * (ag * am + L * lg + F * fg) * ik + gg * k;
-          b = (c >> 16 & 255) * (ab * am + L * lb + F * fb) * ik + gb * k;
+          r = (c & 255) * (ar * am + L * lr + F * fr + pr) * ik + gr * k;
+          g = (c >> 8 & 255) * (ag * am + L * lg + F * fg + pg) * ik + gg * k;
+          b = (c >> 16 & 255) * (ab * am + L * lb + F * fb + pb) * ik + gb * k;
         }
         if (ds) { const m = r * 0.35 + g * 0.5 + b * 0.15; r += (m - r) * ds; g += (m - g) * ds; b += (m - b) * ds; }
         const vv = 1 - vig * vg[i];

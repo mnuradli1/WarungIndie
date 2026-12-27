@@ -1,12 +1,13 @@
 'use strict';
 /* Pencahayaan akhir di GPU (WebGL2) untuk Malam Ketujuh.
-   Raster 3D tetap dihitung CPU (engine.js); di sini hanya bayangan senter dinamis, gelap sudut (SSAO),
-   debu volumetrik di dalam sorot senter, kabut jarak yang cocok dengan Engine.setAtt, bintik film,
-   dither Bayer, vinyet, dan robekan pita saat ketegangan memuncak.
+   Raster 3D tetap dihitung CPU (engine.js); di sini dihitung bayangan senter dinamis, lampu titik
+   berwarna dinamis (hingga 4 sumber di ruang dunia), gelap sudut (SSAO), debu volumetrik di dalam
+   sorot senter, kabut jarak yang cocok dengan Engine.setAtt, bintik film, dither Bayer, vinyet,
+   dan robekan pita saat ketegangan memuncak.
    Bila WebGL2 tidak tersedia atau dimatikan, engine.js otomatis kembali ke jalur CPU tanpa galat. */
 const Sinar = (() => {
   let c = null, gl = null, pr = null, U = {}, hidup = false, bisa = false, bw = 0, bh = 0;
-  const nol = new Float32Array(1);
+  const nol = new Float32Array(1), plBuf = new Float32Array(16), pcBuf = new Float32Array(16);
   const VS = `#version 300 es
 void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0.,1.);}`;
   const FS = `#version 300 es
@@ -15,6 +16,8 @@ uniform sampler2D C,Z,L,S;
 uniform vec2 R,SR,HO,M;
 uniform float FOC,SF,fl,lk,reach,fogD,gray,vig,tb,seed,tnow,grain,shade,ao,vol,tear;
 uniform vec3 fRGB,amb,lamp,fog,tint,cam,rx,ux,fx;
+uniform vec4 PL[4];
+uniform vec4 PC[4];
 float h1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float bay(ivec2 p){int b[16]=int[16](0,4,1,5,6,2,7,3,1,5,0,4,7,3,6,2);return float(b[(p.y&3)*4+(p.x&3)]);}
 float coneM(vec2 p){float d=length(p-M)/R.y;float v=d<.2?1.:d<.5?1.-(d-.2)/.3*.72:d<.72?.28*(1.-(d-.5)/.22):0.;return v+.09*exp(-pow((d-.43)/.03,2.))+.025;}
@@ -68,8 +71,21 @@ void main(){
       o=1.-ao*min(1.,s/4.2);
     }
     float F=cm*q.x*at*fl/256.*sh;
+    vec3 w=cam+rx*v.x+ux*v.y+fx*v.z;
+    vec3 pt=vec3(0.);
+    for(int i=0;i<4;i++){
+      float rad=PL[i].w;
+      if(rad>.01){
+        vec3 dl=PL[i].xyz-w;
+        float d=length(dl);
+        if(d<rad){
+          float u=1.-d/rad;
+          pt+=PC[i].rgb*(u*u)/(1.+.32*d*d);
+        }
+      }
+    }
     float fogK=1.-exp(-z*fogD);
-    vec3 litCol=c*(amb*o+l*lamp*o+F*fRGB);
+    vec3 litCol=c*(amb*o+l*lamp*o+pt*mix(.55,1.,o)+F*fRGB);
     r=mix(litCol,fog,fogK);
   }
   if(vol>0.&&fl>.01){
@@ -158,6 +174,19 @@ void main(){
     f3('tint', [ti[0] * f, ti[1] * f, ti[2] * f]);
     f3('cam', [Engine.cam.x, Engine.cam.y, Engine.cam.z]);
     f3('rx', b.slice(0, 3)); f3('ux', b.slice(3, 6)); f3('fx', b.slice(6, 9));
+    plBuf.fill(0); pcBuf.fill(0);
+    const pts = o.ptLights;
+    if (pts && pts.length) {
+      const lim = Math.min(4, pts.length);
+      for (let i = 0; i < lim; i++) {
+        const p = pts[i]; if (!p) continue;
+        const k = i * 4;
+        plBuf[k] = p[0] || 0; plBuf[k + 1] = p[1] || 0; plBuf[k + 2] = p[2] || 0; plBuf[k + 3] = Math.max(0, p[6] || 0);
+        pcBuf[k] = p[3] || 0; pcBuf[k + 1] = p[4] || 0; pcBuf[k + 2] = p[5] || 0; pcBuf[k + 3] = 1;
+      }
+    }
+    gl.uniform4fv(u('PL'), plBuf);
+    gl.uniform4fv(u('PC'), pcBuf);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   const mati = () => { if (c && !c.style.display) c.style.display = 'none'; };

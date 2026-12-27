@@ -197,11 +197,13 @@ const Hor = (() => {
     }
     const calm = tamu.st === 'sepi' && !ap && !H.lock && !H.q.length && !P.hide && !G.door && !ev.call && !ev.knock && !(ev.chair && ev.chair.on) && (G.reda || 0) <= 0;
     if (!calm) return;
-    H.next -= dt; if (H.next > 0 || H.left <= 0) return;
+    const buru = G.habit && (G.habit.runT > 3.2 || G.habit.rushFront || G.habit.rushMirror);
+    H.next -= dt * (buru ? 1.25 : 1); if (H.next > 0 || H.left <= 0) return;
     const c = Object.keys(S).filter(k => { const s = S[k]; return s.n <= G.night && !(s.dark && G.dark) && !G.hist.slice(-6).includes(k) && s.ok(); });
     if (!c.length) { H.next = .4; return; }
-    // adegan yang belum pernah muncul dan yang baru terbuka didahulukan
-    c.sort((a, b) => (G.hist.includes(a) - G.hist.includes(b)) || S[b].n - S[a].n);
+    // adegan yang belum pernah muncul dan yang baru terbuka didahulukan; pemain yang tergesa-gesa lebih mudah dibayangi
+    const kejarSet = { gema: 1, belakang: 1, intip: 1, bisik: 1 };
+    c.sort((a, b) => (G.hist.includes(a) - G.hist.includes(b)) || (buru ? ((kejarSet[b] || 0) - (kejarSet[a] || 0)) : 0) || S[b].n - S[a].n);
     const k = c[Math.random() < .65 ? 0 : Math.random() * c.length | 0];
     G.hist.push(k); H.left--; H.next = R(13, 22);
     if (S[k].n > 1) Snd.duck(R(1.2, 2.2));

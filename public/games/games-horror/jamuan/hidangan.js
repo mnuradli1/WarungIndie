@@ -1,30 +1,55 @@
 /* JAMUAN - pembuka, enam hidangan, akhir cerita, dan mode tanpa akhir */
 'use strict';
-const acak = (a, b) => a + (b - a) * Math.random();
-const pilihAcak = d => d[Math.floor(Math.random() * d.length)];
+const rngAcak = () => (typeof G !== 'undefined' && G.harian && G.harian.rng) ? G.harian.rng() : Math.random();
+const acak = (a, b) => a + (b - a) * rngAcak();
+const pilihAcak = d => d[Math.floor(rngAcak() * d.length)];
 const suaraDari = (kunci, t, o = {}) => BUNYI.main(kunci, { pos: (t.kepala || t).clone(), orang: 1, keras: 1, dekat: 1.5, ...o });
+
+/* adaptif: di hidangan lanjutan / Tanpa Akhir, tamu menyelipkan gerakan yang terakhir gagal atau paling lama diragukan pemain */
+function pilihGerakUji(daftar, akhir = '') {
+  const lm = typeof G !== 'undefined' ? G.gerakLemah : null;
+  const aktifUji = lm && daftar.includes(lm) && (G.hidangan >= 2 || !!A.skor);
+  const peluang = A.mut && A.mut.mutPeka ? .56 : .42;
+  if (aktifUji && (lm !== akhir || rngAcak() < .28) && rngAcak() < peluang) {
+    if (!A.pernah.diuji && G.jejakGerak && G.jejakGerak[lm] && (G.jejakGerak[lm].salah > 0 || G.jejakGerak[lm].telat > 0)) {
+      A.pernah.diuji = 1;
+      J.nanti(1.1, () => {
+        UI.pikir('Mereka mengulang gerakan yang tadi hampir salah kulakukan. Seperti sedang mengujiku.', 3.6);
+        G.catat && G.catat('aturan', 'Mereka mengingat', 'Para tamu mengulang gerakan yang tadi sempat keliru atau kuragukan.');
+      });
+    }
+    return lm;
+  }
+  let j, coba = 0;
+  do { j = pilihAcak(daftar); coba++; } while (j === akhir && rngAcak() < .75 && coba < 8);
+  return j;
+}
 
 /* ---------- satuan adegan ---------- */
 function* gel(jenis, o = {}) { yield () => K.waktu >= A.tahanGel; const c = A.gelombang(jenis, o); yield () => c.status !== 'tunggu' && (c.status === 'batal' || K.waktu > c.t + .3); return c; }
 function* tundukan(lama, isi, o = {}) {
   yield () => K.waktu >= A.tahanGel; const c = A.gelombang('tunduk', o); yield () => c.status !== 'tunggu' && (c.status === 'batal' || K.waktu > c.t + .35); if (c.status === 'batal') return c;
-  if (isi) yield* isi(c); yield lama; if (c.status === 'batal' || A.kelebihan) return c;
+  if (isi) yield* isi(c); const lmt = A.mut && A.mut.mutKetat ? Math.min(lama * .62, 1.4) : lama; yield lmt; if (c.status === 'batal' || A.kelebihan) return c;
   const b = A.bangunkan(o); yield () => b.status !== 'tunggu'; A.sedangTunduk = null; yield .3; return c;
 }
 /* jeda makan: sesekali ada hal kecil yang tidak beres */
 function* makan(d) { yield d; }
 function* sesudahAman() { yield () => !A.kelebihan && !P.transit; }
-function kartuHidangan(n) { const h = NASKAH.hidangan[n]; UI.kartu(h.no, h.nama, h.sub, 3.6); BUNYI.lonceng({ keras: .7 }); }
+function kartuHidangan(n) { const h = NASKAH.hidangan[n]; const no = G.harian ? `${h.no} · Harian ${G.harian.kode}` : h.no; UI.kartu(no, h.nama, h.sub, 3.6); BUNYI.lonceng({ keras: .7 }); }
 function* tungguTunduk() { let t0 = K.waktu, n = 0; while (!P.tekanTunduk && !A.kelebihan && n < 4) { yield .1; if (K.waktu - t0 > 9) { t0 = K.waktu; n++; UI.bantuan('Mereka semua menunduk. Tahan <kbd>S</kbd> sekarang.', 6, 'Mereka semua menunduk. Tahan tombol <b>Tunduk</b> sekarang.'); } } }
 /* satu denting panjang, beberapa gerakan berturut-turut */
-function* rantai(n = 3) { yield () => K.waktu >= A.tahanGel; const c = []; let a = ''; const d = jenisUmum(); BUNYI.ting({ pos: N.kepalaDunia.clone(), keras: .6, nada: 1.12 }); J.nanti(.22, () => BUNYI.ting({ pos: N.kepalaDunia.clone(), keras: .6, nada: 1.26 })); for (let i = 0; i < n; i++) { let j; do j = pilihAcak(d); while (j === a); a = j; c.push(A.gelombang(j, { ting: i ? 0 : 1, mulai: .75 + i * 2.1, rantai: i > 0, dur: 1.35 })); } yield () => c.every(q => q.status !== 'tunggu') && (c[n - 1].status === 'batal' || K.waktu > c[n - 1].t + .3); }
+function* rantai(n = 3) { yield () => K.waktu >= A.tahanGel; const c = []; let a = ''; const d = jenisUmum(); BUNYI.ting({ pos: N.kepalaDunia.clone(), keras: .6, nada: 1.12 }); J.nanti(.22, () => BUNYI.ting({ pos: N.kepalaDunia.clone(), keras: .6, nada: 1.26 })); for (let i = 0; i < n; i++) { let j = pilihGerakUji(d, a); if (j === a && d.length > 1) j = pilihAcak(d.filter(x => x !== a)); a = j; c.push(A.gelombang(j, { ting: i ? 0 : 1, mulai: .75 + i * 2.1, rantai: i > 0, dur: 1.35 })); } yield () => c.every(q => q.status !== 'tunggu') && (c[n - 1].status === 'batal' || K.waktu > c[n - 1].t + .3); }
 const jenisUmum = () => { const d = ['suap', 'minum', 'tepuk', 'tawa'].filter(j => A.kenal.has(j)); return d.length > 1 ? d : ['suap', 'tepuk']; };
 
 /* gelombang acak yang makin licik */
 function* rangkaian(n, o = {}) {
+  const peka = !!(A.mut && A.mut.mutPeka);
   let akhir = ''; for (let i = 0; i < n; i++) {
-    let j; do j = pilihAcak(o.jenis || jenisUmum()); while (j === akhir && Math.random() < .75); akhir = j; const tipu = o.tipu && Math.random() < o.tipu;
-    if (tipu) yield* denting(); else { if (o.pengecoh && Math.random() < o.pengecoh) pengecoh(j); yield* gel(j, { asal: o.balik && Math.random() < o.balik ? pilihAcak([0, 9, 14]) : 19, per: o.per }); }
+    const j = pilihGerakUji(o.jenis || jenisUmum(), akhir); akhir = j;
+    const pTipu = o.tipu ? Math.min(.65, o.tipu + (peka ? .08 : 0)) : 0;
+    const pKecoh = o.pengecoh ? Math.min(.75, o.pengecoh + (peka ? .10 : 0)) : 0;
+    const tipu = pTipu && rngAcak() < pTipu;
+    if (tipu) yield* denting(); else { if (pKecoh && rngAcak() < pKecoh) pengecoh(j); yield* gel(j, { asal: o.balik && rngAcak() < o.balik ? pilihAcak([0, 9, 14]) : 19, per: o.per }); }
     yield acak(o.min || 1.5, o.maks || 3.2);
   }
 }
@@ -68,7 +93,7 @@ function* nyonyaKeliling(o = {}) {
 function* nyonyaPulang(laju = 1.6) { N.tahan = 1; lepasPundak(); N.jalanKe(0, 99, laju); yield () => N.sampai; N.pose = 'ting'; N.tahan = 0; }
 
 /* tawarkan kursi yang lebih dekat ke Nara, sampai diambil atau kesempatan habis */
-function kursiDi(k) { const nama = K.tamu.filter(t => t.nama && t.ada).map(t => t.s + ',' + t.k); if (k >= 14) { for (const [s, q] of [[-1, 15], [-1, 17], [1, 16]]) if (!nama.includes(s + ',' + q)) return [s, q]; } const s = P.s === 0 ? -1 : -P.s; for (const [a, b] of [[s, k], [-s, k], [s, k + 1], [s, k - 1]]) if (!nama.includes(a + ',' + b)) return [a, b]; return [s, k]; }
+function kursiDi(k) { const nama = K.tamu.filter(t => t.nama && t.ada).map(t => t.s + ',' + t.k); if (k >= 14) { const ns = K.nara ? K.nara.s : -1, nk = K.nara ? K.nara.k : 16; for (const [s, q] of [[ns, Math.max(0, nk - 1)], [ns, Math.min(19, nk + 1)], [-ns, nk]]) if (!nama.includes(s + ',' + q)) return [s, q]; } const s = P.s === 0 ? (K.nara ? K.nara.s : -1) : -P.s; for (const [a, b] of [[s, k], [-s, k], [s, k + 1], [s, k - 1]]) if (!nama.includes(a + ',' + b)) return [a, b]; return [s, k]; }
 function* tawarPindah(ke, n = 3, ajar = false) {
   if (P.k >= ke) return true; const [s, k] = kursiDi(ke); let sudah = false; A.padaPindah = () => { sudah = true; A.padaPindah = null; };
   for (let i = 0; i < n && !sudah; i++) {
@@ -84,7 +109,7 @@ function* pembuka() {
   UI.pikir('Matahari lurus di atas kepala. Aku tidak punya bayangan.', 4); yield 4.4; UI.tujuan('Cari Nara di antara para tamu'); UI.bantuan('<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> berjalan, mouse untuk melihat', 6, 'Tongkat kiri untuk berjalan, geser layar untuk melihat');
   /* satu kepala terangkat setiap kali kamu membelakanginya */
   let naik = null; const intai = JS.jalan((function* () { while (true) { yield .25; if (P.z > 8.5) continue; const c = K.tamu.filter(t => !t.hidup && t.aksi && SERAM.tidakTerlihat(t) && Math.hypot(t.x - P.x, t.z - P.z) > 1.6 && Math.hypot(t.x - P.x, t.z - P.z) < 6); if (c.length && !naik && Math.random() < .16) { naik = pilihAcak(c); naik.aksi = null; naik.diam = false; naik.lihat = K.targetPemain; naik.tSenyum = .7; J.nanti(.2, () => BUNYI.derit({ pos: naik.kepala.clone(), keras: .8 })); UI.bunyi('kursi berderit di belakangmu', naik.kepala.clone(), 1.8); yield 9; } } })());
-  yield () => P.z < 9.2 || K.waktu > 90; UI.pikir('Empat puluh orang. Tidak satu pun bergerak.', 3.4);
+  yield () => P.z < 9.2 || K.waktu > 90; UI.pikir((G.simpanan.terakhirKeluar || Object.keys(G.simpanan.akhir || {}).length) ? 'Empat puluh orang. Aneh — rasanya aku sudah pernah duduk di ujung meja ini sebelumnya.' : 'Empat puluh orang. Tidak satu pun bergerak.', 3.6);
   yield () => Math.hypot(P.x - K.nara.x, P.z - K.nara.z) < 4.6; suaraDari('r_gumam', K.nara, { keras: .9 }); UI.bunyi('Nara bersenandung', K.nara.kepala, 3); UI.pikir('Gelang benang merah. Itu Nara.', 3);
   let sapa = false; UI.aksi = () => Math.hypot(P.x - K.nara.x, P.z - K.nara.z) < 1.7 ? { nama: 'Panggil Nara', lama: .35, f: () => { sapa = true; } } : null; yield () => sapa; UI.aksi = null; JS.henti(intai); P.bekuJalan = true; UI.kata('Kamu', 'Nara? Ini aku. Ayo pulang.', 2.6); yield 2.2;
   G.senyap = 1; yield 1.5; N.ada = true; N.masukJalur(Nyonya.param(0, 99)); N.pose = 'ting'; N.hadap = null; N.ting(); BUNYI.ting({ pos: N.kepalaDunia.clone(), keras: 1.1 }); UI.bunyi('denting gelas', N.kepalaDunia, 1.6); yield 1.1;
@@ -97,8 +122,19 @@ function* pembuka() {
 function bisikSemua(k = 1) { ['d1', 'd2', 'd3', 'd4', 'd1', 'd2', 'd3', 'd4', 'd1', 'd3'].forEach((q, i) => { const t = K.tamu[(i * 7 + 5) % 40]; J.nanti(i * .045 + Math.random() * .1, () => BUNYI.main(q, { pos: t.kepala.clone(), orang: 1, keras: .62 * k, laju: .84 + Math.random() * .3, dekat: 3.5, jauh: .7 })); }); }
 
 /* ================= URUTAN HIDANGAN ================= */
-function* mulaiHidangan(n) {
-  while (n <= 6) { G.hidangan = n; if (n > 1 && A.telan > 0) { A.telan = Math.max(0, A.telan - (A.lebihTadi || G.kes === 'kelam' ? 1 : 2)); A.pulih = 1; } A.lebihTadi = 0; siapHidangan(n); G.simpanKe(n); kartuHidangan(n); yield 3.4; if (A.pulih) { A.pulih = 0; UI.pikir('Rasa nasinya mulai hilang dari mulutku.', 3); } const jl = [null, hid1, hid2, hid3, hid4, hid5, hid6][n]; yield* jl(); if (G.mode !== 'main') return; A.tarikTawaran(); n++; }
+function* mulaiHidangan(n, idx = -1) {
+  const urutan = (G.harian && G.harian.urutan) || [1, 2, 3, 4, 5, 6];
+  let i = idx >= 0 ? idx : Math.max(0, urutan.indexOf(n));
+  if (!G.harian && n > 2) G.sudahHid2 = true;
+  while (i < urutan.length) {
+    const h = urutan[i]; G.hidangan = h;
+    if (i > 0 && A.telan > 0) { A.telan = Math.max(0, A.telan - (A.lebihTadi || G.kes === 'kelam' ? 1 : 2)); A.pulih = 1; }
+    A.lebihTadi = 0; siapHidangan(h); if (!G.harian) G.simpanKe(h); kartuHidangan(h); yield 3.4;
+    if (A.pulih) { A.pulih = 0; UI.pikir('Rasa nasinya mulai hilang dari mulutku.', 3); }
+    const jl = [null, hid1, hid2, hid3, hid4, hid5, hid6][h]; yield* jl();
+    if (h === 2) G.sudahHid2 = true;
+    if (G.mode !== 'main') return; A.tarikTawaran(); i++;
+  }
 }
 /* makin lama duduk di sini, makin sakit siangnya: warna pudar, kabut mendekat, kulit mereka memucat */
 const SURAM = [0, 0, .22, .45, .60, .85, .35], PUCAT = [1, .42, .58, .76, .9, 1, 1];
@@ -106,12 +142,27 @@ function siapHidangan(n) {
   D.aturRupa(n, .01); D.aturHidangan(n); CAHAYA.uKeruh.value = halus(.45, .92, PUCAT[n]); G.suramSasar = SURAM[n] || 0; for (const t of K.tamu) { if (!t.nama) t.pucat = PUCAT[n]; if (n === 6) t.ganjil = t.tKr = t.tRahang = t.seringai = 0; }
   if (G._aneh) JS.henti(G._aneh); G._aneh = n < 6 ? JS.jalan(SERAM.aneh(n)) : null;
   G.mode = 'main'; A.isyarat = []; A.tundukKini = A.sedangTunduk = null; A.cermin = null; A.aktif = true; A.kebal = false; A.bantu = A.bisik = A.catatan = A.pilihTamu = null; A.bersihTatap(); A.kurangiLebar = [0, 0, .06, .12, .16, .16, .16][n]; A.cepat = [1, 1, 1.02, 1.1, 1.14, 1.14, 1][n]; K.ikut = null; A.tahanGel = 0; A.tagih = 0; A.tubuh = null; A.adegan = null; G.aksiAdegan = null; pasangBenang(); for (const t of K.tamu) { t.balik = 0; t.tuduh = 0; t.arahTunjuk = null; t.tatapSaatTunduk = 0; t.gemetar = 0; t.lajuSenyum = 0; t.aksi = null; t.antre = []; t.lihat = null; t.tPutar = 0; t.tBerdiri = 0; t.tSenyum = 0; t.rtSasar = 0; t.tolak = 0; t.beku = t.diam = false; t.laju = 1; t.lajuKepala = 0; }
-  K.serempak = [0, 0, .12, .45, .8, 1.01, 0][n]; K.makan = true; K.akhir = false; N.ada = true; N.tahan = 0; N.lihat = null; N.hadap = null; lepasPundak(); if (N.p === undefined || n === 1) N.masukJalur(Nyonya.param(0, 99)); N.pose = 'ting'; D.aturSore(0); D.keliling.visible = false; G.senyap = 0; P.mauBerdiri = false; for (const j of ['tunduk', 'suap', 'tepuk']) if (n > 1) A.kenal.add(j); if (n > 2) { A.kenal.add('minum'); A.kenal.add('tawa'); } if (n > 4) A.kenal.add('berdiri');
+  K.serempak = [0, 0, .12, .45, .8, 1.01, 0][n]; K.makan = true; K.akhir = false; N.ada = true; N.tahan = 0; N.lihat = null; N.hadap = null; lepasPundak(); if (N.p === undefined || n === 1) N.masukJalur(Nyonya.param(0, 99)); N.pose = 'ting'; D.aturCuaca(n, true); D.keliling.visible = false; G.senyap = 0; P.mauBerdiri = false; for (const j of ['tunduk', 'suap', 'tepuk']) if (n > 1) A.kenal.add(j); if ((!G.harian && n > 2) || G.sudahHid2 || n >= 5) { A.kenal.add('minum'); A.kenal.add('tawa'); } if (n > 4) A.kenal.add('berdiri');
 }
 
 /* ---- 1. Nasi: belajar meniru ---- */
 function* hid1() {
   suaraDari('h_silakan', N.kepalaDunia, { keras: 1.3, dekat: 4, jauh: .6 }); UI.kata('Nyonya Rumah', 'Silakan dimakan.', 2.6); yield 3;
+  /* memori lintas sesi: Nyonya atau meja mengingat kalau kamu pernah duduk di sini */
+  if (!G._kenangSudah && G.simpanan.terakhirKeluar) {
+    G._kenangSudah = true;
+    const klr = G.simpanan.terakhirKeluar;
+    suaraDari('h_lama', N.kepalaDunia, { keras: 1.25, dekat: 4 });
+    UI.kata('Nyonya Rumah', 'Kamu kembali lagi. Piringmu belum kusingkirkan.', 3.6);
+    G.catat && G.catat('kejadian', 'Kursi yang diingat', `Nyonya mengenali kamu pernah meninggalkan meja di ${klr.nama || 'tengah jamuan'}.`);
+    yield 3.4;
+  } else if (!G._kenangSudah && Object.keys(G.simpanan.akhir || {}).length > 0) {
+    G._kenangSudah = true;
+    UI.pikir('Taplak di depanku masih menyimpan bekas lipatan yang sudah kukenal.', 3.4);
+    G.catat && G.catat('pikir', 'Dejavu meja', 'Bekas cangkir di depan piring ini sudah ada sebelum aku duduk.');
+    yield 2.4;
+  }
+  if (G.mulaiOb) G.mulaiOb();
   UI.bantuan('Setiap gelas berdenting, mereka bergerak bersamaan. Gerakannya menjalar dari ujung sana sampai ke kamu. <b>Tiru.</b>', 6.5); yield 5.2;
   UI.bantuan('Sekarang mereka menunduk. <b>Tahan <kbd>S</kbd></b>, dan jangan dilepas dulu.', 9, 'Sekarang mereka menunduk. <b>Tahan tombol Tunduk</b>, dan jangan dilepas dulu.');
   yield* tundukan(.8, function* () { yield* tungguTunduk(); yield .8; suaraDari('w_jangan', K.wirya, { keras: 1.25 }); K.wirya.tatapSaatTunduk = 1; K.wirya.lihat = K.targetPemain; UI.kata('Wirya', 'Jangan ditelan. Pura-pura saja.', 3.4); yield 3.6; K.wirya.lihat = null; UI.bantuan('Kursi yang <b>berderit</b> berarti mereka akan bangun. Tunggu bunyinya, baru <b>lepas <kbd>S</kbd></b>.', 6); yield 1.6; }, { lebar: 5 });
@@ -122,7 +173,7 @@ function* hid1() {
   UI.bantuan('Mereka bertepuk tangan. Tekan <kbd>A</kbd>.', 5); yield .8; yield* gel('tepuk', { lebar: 2.6 }); yield 2.2; UI.bantuan('Kalau kamu salah, ada kepala yang <b>menoleh</b>. Kalau terlalu banyak yang menatapmu, Nyonya akan datang.', 7); yield 3;
   yield* rangkaian(3, { min: 1.8, maks: 2.8 }); JS.jalan(SERAM.condong());
   A.catatan = 'bayang'; yield* tundukan(1.2, function* () { UI.bantuan('Ada tulisan di balik taplak. Tahan <kbd>E</kbd> selagi menunduk untuk membacanya.', 5.5); const t0 = K.waktu; yield () => !A.catatan || K.waktu - t0 > 5.5; yield .4; }); yield 1.6;
-  yield* lewatPertama(); yield* rangkaian(3, { min: 1.4, maks: 2.4 }); JS.jalan(SERAM.senyap(2.4)); yield 3.2; yield* tundukan(1.6); yield 1.4; A.catatan = null;
+  yield* lewatPertama(); yield* rangkaian(3, { min: 1.4, maks: 2.4 }); JS.jalan(SERAM.senyap(2.4)); yield 3.2; yield* tundukan(1.6); yield 1.4; A.catatan = null; if (G.selesaiOb) G.selesaiOb();
 }
 
 /* pertama kali Nyonya berjalan di belakang kursimu */
@@ -144,7 +195,7 @@ function* hid2() {
   if (tolong) { G.wirya = 'selamat'; for (const t of K.tamu) t.antre = []; A.kebal = true; A.tambahTatap(5, 'kamu memecahkan gelas'); yield 1.2; A.kebal = false; N.jalanKe(P.s, P.k, 1.8); yield () => N.sampai || A.kelebihan; if (!A.kelebihan) { N.lihat = K.targetPemain; suaraDari('h_kenapa', N.kepalaDunia, { keras: 1 }); UI.kata('Nyonya Rumah', 'Kenapa… tidak dimakan?', 2.6); yield 3; N.lihat = null; } suaraDari('w_makasih', w, { keras: 1.1, dekat: 2.6 }); UI.kata('Wirya', 'Terima kasih.', 2); }
   else { G.wirya = 'hilang'; yield 1.6; yield () => N.sampai || A.kelebihan; N.pose = 'mulut'; N.tBungkuk = .55; N.sasaranTangan = [new V3(w.x - w.s * .12, 1.05, w.z), new V3(w.x, 1.0, w.z + .16)]; suaraDari('h_buka', N.kepalaDunia, { keras: 1.1, dekat: 2.4 }); UI.kata('Nyonya Rumah', 'Buka mulutnya.', 2.4); w.gemetar = 1; yield 2.8; w.gemetar = 0; BUNYI.telan({ pos: w.kepala, keras: 1.4 }); UI.bunyi('suara menelan di ujung meja', w.kepala, 2.2); w.hidup = false; w.pucat = .9; w.diam = false; w.tatap = 1; w.tSenyum = 1; yield 1.8; lepasPundak(); yield 2.6; w.tatap = 0; w.tSenyum = 0; }
   w.diam = false; K.makan = true; yield* nyonyaPulang(2.4); A.jedaRambat = false; yield* rangkaian(4, { min: 1.2, maks: 2.2 }); yield* tawarPindah(5, 2); yield 1;
-  yield* tundukan(1.2, function* () { if (Math.random() < .5) SERAM.tukar(); yield* SERAM.napas(); }); yield 1.2; yield* rangkaian(2, { min: 1.2, maks: 2 });
+  yield* tundukan(1.2, function* () { if (rngAcak() < .5) SERAM.tukar(); yield* SERAM.napas(); }); yield 1.2; yield* rangkaian(2, { min: 1.2, maks: 2 });
 }
 
 /* Nyonya menghitung kursi satu per satu. Bertahan menunduk sampai ia lewat. */
@@ -247,7 +298,7 @@ function* hid5() {
   const r = K.nara; A.padaPindah = null; A.tarikTawaran(); yield () => !P.transit; if (buru) JS.henti(buru); c.buru = false; N.tahan = 1; lepasPundak(); JS.jalan(nyonyaPulang(1.6)); r.hidup = false; r.pucat = .55; r.diam = true; yield 1; P.lihatKe(r.kepala.x, 1.12, r.kepala.z, 1); UI.pikir('Nara.', 2.2); yield 3.4; suaraDari('r_enak', r, { keras: 1.2 }); UI.kata('Nara', 'Enak kok, Kak. Cobain, deh.', 3); r.lihat = K.targetPemain; r.tSenyum = .8; yield 3.8;
   UI.bantuan('Bisikkan sesuatu yang hanya kalian berdua tahu. Ingat isi suratnya.', 6); c.tekan = false; yield 1.6;
   for (const q of NASKAH.ingatan) {
-    const op = [[q.benar, 1], ...q.salah.map(s => [s, 0])].sort(() => Math.random() - .5); const mati = new Set();
+    const op = [[q.benar, 1], ...q.salah.map(s => [s, 0])].sort(() => rngAcak() - .5); const mati = new Set();
     while (true) {
       const p = UI.pilih(q.tanya, op.filter(o => !mati.has(o[0])).map(o => o[0])); yield () => p.hasil !== null || A.kelebihan; if (A.kelebihan) { UI.tutupPilih(); yield* sesudahAman(); continue; }
       if (p.teks === q.benar) { BUNYI.benar(); r.pucat *= .55; r.tSenyum *= .4; yield .9; if (q.berkedip) { r.hidup = true; r.tKedip = .1; r.lihat = K.gelangNara(); yield 2.2; r.lihat = K.targetPemain; } if (q.suara) { suaraDari(q.suara, r, { keras: 1.3 }); UI.kata('Nara', q.jawab, 3.2); yield 3.4; } else yield .6; break; }
@@ -281,11 +332,11 @@ function* disuapi() {
 
 /* ================= JAMUAN TANPA AKHIR ================= */
 function* tanpaAkhir() {
-  for (const j of ['tunduk', 'suap', 'minum', 'tepuk', 'tawa', 'berdiri']) A.kenal.add(j); siapHidangan(3); G.hidangan = 0; A.cepat = 1; A.kurangiLebar = 0; UI.kartu('Tanpa Akhir', 'Jamuan', 'Tiga kali disuapi, selesai.', 3); BUNYI.lonceng({ keras: .7 }); const sk = A.skor = { n: 0, beruntun: 0, terbaik: 0, tambah() { this.beruntun++; this.terbaik = Math.max(this.terbaik, this.beruntun); this.n += 10 + Math.min(40, this.beruntun * 2); UI.skor(this); }, putus() { this.beruntun = 0; UI.skor(this); } }; UI.skor(sk); yield 3; const kl = JS.jalan(nyonyaKeliling()); let i = 0;
+  for (const j of ['tunduk', 'suap', 'minum', 'tepuk', 'tawa', 'berdiri']) A.kenal.add(j); siapHidangan(3); G.hidangan = 0; A.cepat = 1; A.kurangiLebar = 0; UI.kartu(G.harian ? 'Jamuan Harian · ' + G.harian.kode : 'Tanpa Akhir', 'Jamuan', 'Tiga kali disuapi, selesai.', 3); BUNYI.lonceng({ keras: .7 }); const sk = A.skor = { n: 0, beruntun: 0, terbaik: 0, tambah() { this.beruntun++; this.terbaik = Math.max(this.terbaik, this.beruntun); this.n += 10 + Math.min(40, this.beruntun * 2); UI.skor(this); }, putus() { this.beruntun = 0; UI.skor(this); } }; UI.skor(sk); yield 3; const kl = JS.jalan(nyonyaKeliling()); let i = 0;
   while (true) {
     i++; if (i % 14 === 0) { const b = i / 14 + 1, q = [['Kuah', 'Gerakannya makin rapat.'], ['Manis', 'Tatapan lebih cepat menular.'], ['Sore', 'Bayanganmu mulai terlihat.'], ['Dingin', 'Nyonya tidak mau menunggu.'], ['Sisa', 'Piringnya tidak pernah habis.']][Math.min(4, b - 2)]; yield* sesudahAman(); UI.kartu('Babak ' + b, q[0], q[1], 2.6); BUNYI.lonceng({ keras: .7 }); const dari = D.sore || 0, ke = Math.min(.8, (b - 1) * .2); JS.jalan((function* () { for (let u = 0; u <= 1; u += .01) { D.aturSore(campur(dari, ke, u)); yield .04; } })()); A.ubahS = { ...SULIT[G.kes], batas: Math.max(6, SULIT[G.kes].batas - (b - 1)), rambat: Math.max(4, (SULIT[G.kes].rambat || 16) - (b - 1) * 1.5) }; UI.segarkanTatap && UI.segarkanTatap(); yield 3; }
-    A.cepat = Math.min(2.3, 1 + i * .018); A.kurangiLebar = Math.min(.62, i * .0105); const r = Math.random(); const o = { pengecoh: Math.min(.5, i * .02), balik: Math.min(.5, i * .015) };
-    if (r < .22) yield* tundukan(acak(1, 3.4), function* () { if (Math.random() < .25) yield* SERAM.napas(); else if (Math.random() < .2) yield* SERAM.bawahMeja(); });
+    A.cepat = Math.min(2.3, 1 + i * .018); A.kurangiLebar = Math.min(.62, i * .0105); const r = rngAcak(); const o = { pengecoh: Math.min(.5, i * .02), balik: Math.min(.5, i * .015) };
+    if (r < .22) yield* tundukan(acak(1, 3.4), function* () { if (rngAcak() < .25) yield* SERAM.napas(); else if (rngAcak() < .2) yield* SERAM.bawahMeja(); });
     else if (r < .30 && i > 5) yield* denting(); else if (r < .36 && i > 9) { yield* gel('berdiri'); yield acak(1, 2); if (P.mauBerdiri !== true) P.mauBerdiri = true; yield* gel('berdiri', { duduk: true }); P.mauBerdiri = false; } else if (r < .48 && i > 7) yield* rantai(i > 22 ? 4 : 3); else yield* rangkaian(1, { ...o, min: .3, maks: .6 });
     if (i % 9 === 0) JS.jalan(pilihAcak([SERAM.condong, SERAM.salahArah, SERAM.senyap])()); yield acak(.8, 2) / A.cepat; yield* sesudahAman(); if (A.jumlahKelebihan >= 3) { JS.henti(kl); G.selesaiTanpaAkhir(); return; } if (A.telan > 5) A.telan = 5;
   }

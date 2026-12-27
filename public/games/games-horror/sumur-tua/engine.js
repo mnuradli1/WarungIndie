@@ -392,18 +392,31 @@ const Engine = (() => {
   }
 
   /* ---------- pencahayaan akhir ----------
-     o: flash, flashRGB, amb, lampRGB, lampK, fog, fogD, grain, mx,my, sky, fade, tint, tear, under, time, ao, vol, ox, oy */
+     o: flash, flashRGB, amb, lampRGB, lampK, fog, fogD, grain, mx,my, sky, fade, tint, tear, under, time, ao, vol, ox, oy, ptLights */
   function resolve(o) {
     lastO = o;
     if (typeof Sinar !== 'undefined') {
       if (Sinar.hidup && !il && !paksaCPU && !o.sky && !o.ghost) {
         try {
-          if (Sinar.resolve(o, { W, H, foc: FOC, col, zb, lit, rek, bayang, terang, attReach, attFog, mask: mk, basis: [rx, ry, rz, ux, uy, uz, fx, fy, fz] }) !== false) return;
+          if (Sinar.resolve(o, { W, H, foc: FOC, col, zb, lit, rek, bayang, terang, attReach, attFog, mask: mk, cam: [cam.x, cam.y, cam.z], basis: [rx, ry, rz, ux, uy, uz, fx, fy, fz] }) !== false) return;
         } catch (e) { console.warn('Kembali ke jalur CPU:', e); Sinar.hidup = false; }
       }
       Sinar.mati();
     }
-    const fl = o.flash / 256, [fr, fg, fb] = o.flashRGB || [1, 0.96, 0.84], [ar, ag, ab] = o.amb, [lr, lg, lb] = o.lampRGB;
+    const fl = o.flash / 256, [fr, fg, fb] = o.flashRGB || [1, 0.96, 0.84], [lr, lg, lb] = o.lampRGB;
+    let [ar, ag, ab] = o.amb;
+    /* pantulan lembut dari sumber cahaya titik berwarna pada jalur CPU (biaya O(4) per bingkai) */
+    if (o.ptLights && o.ptLights.length) {
+      for (let i = 1; i < o.ptLights.length && i < 4; i++) {
+        const L = o.ptLights[i];
+        if (!L || !(L[6] > 0)) continue;
+        const d = Math.hypot(L[0] - cam.x, L[1] - cam.y, L[2] - cam.z);
+        if (d < L[6]) {
+          const u = 1 - d / L[6], k = u * u * 0.22 / (1 + d * d * 0.25);
+          ar += L[3] * k; ag += L[4] * k; ab += L[5] * k;
+        }
+      }
+    }
     const lk = (o.lampK ?? 1) / 100, [gr, gg, gb] = o.fog, gk = (o.grain ?? 9) / 127, fade = o.fade ?? 1, vig = o.vig || 0, ds = o.gray || 0, sk = o.skyK || 1, gh = !!o.ghost;
     const tr = (o.tint ? o.tint[0] : 1) * fade, tg = (o.tint ? o.tint[1] : 1) * fade, tb = (o.tint ? o.tint[2] : 1) * fade;
     const lim = (MW - W) >> 1, limy = (MH - H) >> 1;

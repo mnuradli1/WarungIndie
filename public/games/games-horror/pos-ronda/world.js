@@ -68,6 +68,7 @@ const World = (() => {
     D.lampA = lamp(T.lamp); D.lampB = lamp(T.lampO);
     D.kent = mk(q => { q.lathe(0, 0, [[.001, -.3], [.085, -.29], [.1, -.05], [.09, .24], [.001, .27]], 9, T.wood); q.box(0, -.2, .092, .028, .36, .02, T.black); q.box(0, .26, 0, .01, .2, .01, T.black); });
     D.shadow = mk(q => q.quad([-.42, 0, 0], [.42, 0, 0], [.6, 0, -2.1], [-.6, 0, -2.1], T.shadow, { ds: true, v0: 0, v1: 1 }));
+    D.laron = mk(q => q.quad([-.032, -.018, 0], [.032, -.018, 0], [.032, .018, 0], [-.032, .018, 0], T.laron, { ds: true, em: 215 }));
     return S;
   }
   let mon;
@@ -81,5 +82,5 @@ const World = (() => {
   }
   let jari; /* jari yang merambat di tiang pos */
   function jariMesh() { if (jari) return jari; return jari = [0, 1, 2, 3].map(i => { const q = new B(), y = -i * .055; q.limb(-.12, y, .02, .02, y + .012, .06, .017, .014, 5, T.mSkin); q.limb(.02, y + .012, .06, .11, y - .012, .02, .014, .005, 5, T.mSkin); return q.build(); }); }
-  return { build, monster, jariMesh, LAMP, LANES, JALUR, NISAN };
+  return { build, monster, jariMesh, LAMP, LANES, JALUR, NISAN, HOUSES, GUBUK };
 })();

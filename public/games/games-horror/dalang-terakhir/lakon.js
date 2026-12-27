@@ -134,3 +134,40 @@ const AKHIR_ISYARAT = {
 const urai = s => { const ev = [], pot = []; let k = 0; s.replace(/\{(\d)(!?)([<>^v*])([^}]*)\}/g, (m, b, f, d, w, i) => { if (i > k) pot.push(s.slice(k, i)); const e = { b: +b, d, w, f: !!f, st: 0 }; ev.push(e); pot.push(e); k = i + m.length; }); if (k < s.length) pot.push(s.slice(k)); return { ev, pot }; };
 /* pemeriksa naskah untuk pengujian: perintah asli tidak boleh melanggar pantangan tokohnya */
 const periksa = () => LAKON.flatMap((a, i) => a.l.flatMap((s0, j) => [[s0, 0], ...(LAIN[i + ':' + j] || [])].flatMap(([s, x]) => { const t = TOKOH[a.main].tabu, m = TAMBAH[i], ev = urai(s).ev, kena = e => m && e.d === m[0] && e.b % 2 === m[1]; return ev.filter((e, k) => !e.f && (e.d === t || kena(e)) || e.f && a.b === 2 && !(x ? kena(e) : e.d === t) || k && ev[k - 1].b >= e.b).map(e => `${i}:${j} ${e.w}`); })));
+/* bisikan semu adaptif, suluk ingatan lintas sesi, arsip lintas gim, mutator tantangan, dan kutukan harian */
+const SEMU_KATA = ['lihat ke belakang', 'jangan berhenti', 'ikut kami', 'turunkan gapit', 'padamkan saja', 'sebut namamu'];
+const BISIK_ADAPTIF = {
+  streak: [
+    'napas dingin menyapu tengkukmu dari balik kelir',
+    'ada yang ikut berbisik mengikuti ketukanmu',
+    'seseorang di balik kain menirukan helaan napasmu'
+  ],
+  ragu: [
+    'tanganmu sedikit gemetar; bangku depan bergeser maju',
+    'mereka mendengar jeda di ketukanmu',
+    'bisikan dari balik kain menertawakan ragumu'
+  ]
+};
+const SULUK_MEMORI = {
+  quit: j => `Kamu kembali. Malam lalu kamu meninggalkan kelir di tengah “${j}”, dan mereka tetap duduk sampai pagi.`,
+  pulang: 'Pelita-pelita di bukit Watu Ireng pernah kauantar pulang. Namun malam ini asap kemenyan kembali naik di belakang kelir.',
+  pengganti: 'Telapak tanganmu masih menyimpan bekas gapit dari malam kemarin. Gamelan mengenal caramu menabuh.',
+  digerakkan: 'Tanganmu pernah lepas sekali di pendopo ini. Malam ini mereka menunggu apakah engkau kembali lengah.',
+  umum: n => `Sudah ${n} kali malam di Watu Ireng tamat, tetapi penonton di balik kelir selalu datang lebih awal darimu.`
+};
+const SELIPAN_LINTAS = {
+  keduanya: 'Selipan arsip lain: Bau kemenyan di pendopo ini serupa dengan tikar jamuan dan goresan arang di kertas sketsa lama — semuanya menyimpan bayangan yang tak mau pulang dari kelir.',
+  jamuan: 'Selipan arsip lain: Di lipatan kitab terselip catatan tentang sebuah jamuan panjang — tentang tamu-tamu yang membawa bayangan yang tak mau pulang dari kelir.',
+  sketsa: 'Selipan arsip lain: Di tepi halaman ada goresan arang tipis yang bukan tulisan Ki Lengkara — wajah yang sama, bayangan yang tak mau pulang dari kelir.'
+};
+const KUTUK_HARIAN = [
+  { id: 'minyak', n: 'Blencong Haus', p: 'Minyak blencong menguap lebih cepat sepanjang malam.' },
+  { id: 'kelam', n: 'Asap Tebal', p: 'Cahaya blencong lebih redup dan bayangan liar lebih sigap.' },
+  { id: 'cepat', n: 'Irama Memburu', p: 'Ketukan gamelan berpacu sedikit lebih cepat.' },
+  { id: 'liar', n: 'Tepi Gelisah', p: 'Bayangan dari tepi kelir datang lebih rapat dan tergesa.' }
+];
+const MUT_INFO = {
+  mutMinyak: ['Minyak Cepat Habis', 'Minyak blencong berkurang 45% lebih cepat dan isi ulang lebih hemat.'],
+  mutKelam: ['Kelir Kelam', 'Cahaya blencong lebih redup, bayangan liar lebih cepat, dan kata palsu tidak diberi tanda merah.'],
+  mutSatu: ['Satu Pantangan Gugur', 'Sekali mengikuti kata palsu atau melepaskan tanganmu, lakon langsung berakhir.']
+};

@@ -15,7 +15,7 @@ const Siang = (() => {
 
   /* ---------- prolog: wajahmu sendiri ---------- */
   function prolog() {
-    G.fase = 'prolog'; G.hari = 1; World.setSiang(true); tutupSemua(false); muatSaksi(1); orang(1); hias(1); Object.assign(staf.darmo, { x: World.SAKSI.x, z: World.SAKSI.z, ry: World.SAKSI.ry }); saksi.sembunyi = true; Object.assign(P, { x: World.DUDUK.x, z: World.DUDUK.z, y: 1.24, yaw: World.DUDUK.yaw, pitch: -.04, sp: 0 }); S = { sub: 'duduk', k: 0, siapa: staf.darmo }; isiPapan(); Suasana.siang(); info(''); kabur = 0; kaburKe = 1;
+    G.fase = 'prolog'; G.hari = 1; E.setAtt(1, 0); Kantor.bersihVM(); Snd.setRoom('kantor'); World.setSiang(true); tutupSemua(false); muatSaksi(1); orang(1); hias(1); Object.assign(staf.darmo, { x: World.SAKSI.x, z: World.SAKSI.z, ry: World.SAKSI.ry }); saksi.sembunyi = true; Object.assign(P, { x: World.DUDUK.x, z: World.DUDUK.z, y: 1.24, yaw: World.DUDUK.yaw, pitch: -.04, sp: 0 }); S = { sub: 'duduk', k: 0, siapa: staf.darmo }; isiPapan(); Suasana.siang(); info(''); kabur = 0; kaburKe = 1;
     cards([['', 'November 1994. Hujan turun sejak awal bulan, dan belum berhenti.', 5], ['', 'Kamu diterima bekerja di Pos Penyidik Wanakerta sebagai juru gambar wajah.\nPekerjaannya kedengaran mudah. Orang bercerita, kamu menggambar.', 7.5]], () => { kabur = 0; urut([1.2, ['d_p0', staf.darmo], .3, ['d_p1', staf.darmo], .2, ['d_p2', staf.darmo]], diri); });
   }
   function diri() {
@@ -25,13 +25,13 @@ const Siang = (() => {
 
   /* ---------- satu malam: langsung duduk di depan Mbah Sumi ---------- */
   function satu() {
-    const h = G.hari; World.setSiang(true); tutupSemua(false); orang(h); hias(h); isiPapan(); Suasana.siang(.6); S = { sub: 'jalan', k: 0, t0: now, kosong: [], temu: {}, intip: null }; Object.assign(P, { x: World.DUDUK.x, z: World.DUDUK.z, y: 1.5, yaw: World.DUDUK.yaw, pitch: 0, sp: 0, cr: 0 }); G.jongkok = false; $('#buta').style.opacity = 0; Snd.budek(0); info(''); kabur = 0; kaburKe = 1; gelap.v = 1.1;
+    const h = G.hari; E.setAtt(1, 0); Kantor.bersihVM(); Snd.setRoom('kantor'); World.setSiang(true); tutupSemua(false); orang(h); hias(h); isiPapan(); Suasana.siang(.6); S = { sub: 'jalan', k: 0, t0: now, kosong: [], temu: {}, intip: null }; Object.assign(P, { x: World.DUDUK.x, z: World.DUDUK.z, y: 1.5, yaw: World.DUDUK.yaw, pitch: 0, sp: 0, cr: 0 }); G.jongkok = false; $('#buta').style.opacity = 0; Snd.budek(0); info(''); kabur = 0; kaburKe = 1; gelap.v = 1.1;
     cards([['Satu malam', (G.satu.kiriman ? 'Seseorang mengirim wajah ini.\n' : '') + 'Kode wajah ' + G.satu.kode, 3.6]], () => { kabur = 0; duduk(); });
   }
 
   /* ---------- pagi: jalan bebas ---------- */
   function pagi(lanjut) {
-    const h = G.hari; G.fase = 'pagi'; if (!lanjut && h > 1) { const l = Object.keys(G.hilang); if (l.length > (dif().pulih ? 0 : opt.dif > 1 ? 9 : 2)) { delete G.hilang[l[0]]; S0 = l[0]; } } simpan(); World.setSiang(true); tutupSemua(false); for (const d of W.doors) if (d.leaf && !d.gerbang && (d.x === -4.1 || d.ax === 'x' && d.z === 3 && d.x < -9)) { d.open = true; d.sw = 1; } muatSaksi(h); orang(h); hias(h); isiPapan(); Suasana.siang(h / 5);
+    const h = G.hari; G.fase = 'pagi'; E.setAtt(1, 0); Kantor.bersihVM(); Snd.setRoom('kantor'); if (!lanjut && h > 1) { const l = Object.keys(G.hilang); if (l.length > (dif().pulih ? 0 : opt.dif > 1 ? 9 : 2)) { delete G.hilang[l[0]]; S0 = l[0]; } } simpan(); World.setSiang(true); tutupSemua(false); for (const d of W.doors) if (d.leaf && !d.gerbang && (d.x === -4.1 || d.ax === 'x' && d.z === 3 && d.x < -9)) { d.open = true; d.sw = 1; } muatSaksi(h); orang(h); hias(h); isiPapan(); Suasana.siang(h / 5);
     S = { sub: 'jalan', k: 0, t0: now, kosong: h > 1 && G.salah.includes(h - 1) ? [{ x: -3.6, z: -7.22, ry: PI, tunduk: .4, noleh: 0 }] : [], temu: {}, intip: h >= 4 ? { ada: 1 } : null }; if (S.intip) Rupa.atur(h === 4 ? Cerita.STAF.yanto.w : G.kasus[h - 2].w, { jadi: 1, coret: h === 4 ? {} : coretan(h - 1) }); G.jongkok = false; P.cr = 0; P.y = 1.6; P.pitch = 0; P.sp = 0;
     if (h === 1) Object.assign(P, { x: -6.5, z: 1.5, yaw: -PI / 2 + .25 }); else Object.assign(P, { x: World.RANJANG.x - .4, z: .55, yaw: PI * .78 }); $('#buta').style.opacity = G.hilang.mata ? 1 : 0; Snd.budek(G.hilang.telinga ? .55 : 0); kabur = 0; kaburKe = 1; gelap.v = 1.2;
     cards([[Cerita.HARI[h - 1], `${Cerita.TGL[h - 1]} November 1994`, 3.2]], () => { kabur = 0; lock(); if (h === 1) say('Saksinya sudah datang. Kamu masih punya waktu untuk melihat-lihat kantor.', 5); else if (h === 5) say('Hujannya berhenti. Kamu baru sadar betapa berisiknya selama ini.', 5); else { say('Kamu bangun di kamar jaga. Ujung jarimu hitam.', 4.5); if (S0) { const b = S0; S0 = null; after(5, () => say({ mata: 'Matamu yang satu bisa melihat lagi. Garisnya masih basah.', telinga: 'Telingamu ada lagi. Rasanya seperti kertas.', hidung: 'Hidungmu ada lagi. Baunya pensil.', mulut: 'Mulutmu ada lagi. Kaku, tapi bisa dibuka.' }[b], 4)); } } after(6, () => { if (S.sub === 'jalan' && did('gerak')) say('W A S D berjalan, E untuk memakai dan bicara, J untuk buku catatan dan denah.', 6); }); });
@@ -60,13 +60,14 @@ const Siang = (() => {
   function meja() {
     const c = kasus(), h = G.hari, a = 'w' + sk() + '_', tgt = wajahnya(), id = (b, i) => sk() === 5 ? a + b + tgt[b] : a + b + i; S.sub = 'gambar'; const biaya = G.hilang.mulut ? 2 : 1;
     const larang = { tunjuk: G.hapus === 'mata' && h > 1, tanya: sk() === 5 || (G.hapus === 'telinga' && h > 1) }; tally();
+    if (h === 1 && !G.satu && !store.get('ob', false)) { S.obStep = 1; ob('Pilih bagian wajah sesuai cerita saksi — makin mirip ia makin gemetar', 14); }
     if (h === 1 && !G.did.t2) after(4.6, () => { if (S.sub === 'gambar') say('“Lima dari tujuh sudah cukup buat saya,” kata Pak Darmo dari pintu.', 4.4); }); if (G.satu && did('t2')) after(.2, () => say('Pilih bagian di atas kertas. Mbah Sumi akan bercerita tentang bagian itu.', 5)); if (h === 1 && did('t2')) after(.2, () => say('Pilih bagian di atas kertas. Bu Marni akan bercerita tentang bagian itu.', 5));
     Kertas.buka({
       saksi: true, larang, kosong: h === 5 ? () => { const t = $('#bKosong'); if (!S.yakin) { S.yakin = 1; t.textContent = 'Yakin, kosong?'; say('Kertas terakhir, dibiarkan putih.', 3); return; } Kertas.bekukan(true); putus(null); } : null,
       catatan: b => S.dengar[b] ? '“' + Cerita.UCAP[id(b, 0)] + '”' + (S.tanya[b] ? '\n\n“' + Cerita.UCAP[id(b, 1)] + '”' : '') + (S.cap && S.cap[b] !== undefined ? '\n\n' + (S.cap[b] ? 'Ia ketakutan melihatnya.' : 'Katanya bukan itu.') : '') + (h > 1 && Kertas.w[b] != null && Sifat.T[b] ? `<small>Kalau ini benar: ${Sifat.teks(b, Kertas.w)}</small>` : '') + (h < 5 ? '<small class="sy">Syarat Pak Darmo: 5 dari 7 bagian, termasuk 3 indra.</small>' : '') : '',
       bagian: b => { if (!S.dengar[b]) { S.dengar[b] = 1; if (seq) seq = null; kata(id(b, 0)); if (!bisu()) G.dengar.push(id(b, 0)); if (S.dasar) saksi.angguk = now + .8; } },
       hapus: b => { S.dasar = Wajah.BAGIAN.filter(q => Kertas.jadi[q] && Kertas.w[q] === tgt[q]).length; if (S.cap) delete S.cap[b]; },
-      selesai: (b, v) => { S.dasar = Wajah.BAGIAN.filter(q => Kertas.jadi[q] && Kertas.w[q] === tgt[q]).length; if (S.cap) delete S.cap[b]; Kertas.catat(); if (v === tgt[b] && IND.includes(b) && !(G.hapus === 'mata' && h > 1)) { S.kaget = Math.max(S.kaget || 0, .42); saksi.lirik = Math.max(saksi.lirik || 0, now + .7); Snd.fx.breath(Snd.once(saksi.x, 1.2, saksi.z, { ref: 1.4 }, 2), .22); } if (S.dasar >= 5 && !S.derit) { S.derit = 1; S.kaget = Math.max(S.kaget, .8); Snd.fx.creak(Snd.once(saksi.x, .4, saksi.z, {}, 3), .16); bunyi('kursi saksi berderit', saksi.x, saksi.z, 2); if (did('gemetar')) after(.7, () => say('Kursinya berderit. Saksi gemetar kalau gambarmu sudah mirip.', 4.5)); } },
+      selesai: (b, v) => { S.dasar = Wajah.BAGIAN.filter(q => Kertas.jadi[q] && Kertas.w[q] === tgt[q]).length; if (S.cap) delete S.cap[b]; Kertas.catat(); if (S.obStep === 1 && (Wajah.BAGIAN.filter(q => Kertas.jadi[q]).length >= 2 || IND.includes(b))) { S.obStep = 2; ob('Sengaja salahkan 1 dari 4 indra untuk melemahkan sosok malam nanti', 16); } if (v === tgt[b] && IND.includes(b) && !(G.hapus === 'mata' && h > 1)) { S.kaget = Math.max(S.kaget || 0, .42); saksi.lirik = Math.max(saksi.lirik || 0, now + .7); Snd.fx.breath(Snd.once(saksi.x, 1.2, saksi.z, { ref: 1.4 }, 2), .22); } if (S.dasar >= 5 && !S.derit) { S.derit = 1; S.kaget = Math.max(S.kaget, .8); Snd.fx.creak(Snd.once(saksi.x, .4, saksi.z, {}, 3), .16); bunyi('kursi saksi berderit', saksi.x, saksi.z, 2); if (did('gemetar')) after(.7, () => say('Kursinya berderit. Saksi gemetar kalau gambarmu sudah mirip.', 4.5)); } },
       tanya: b => { if (S.tanya[b]) { say('Ia sudah menceritakan semuanya tentang bagian itu.', 2.4); return; } if (S.sabar < biaya) return habis(); S.sabar -= biaya; S.tanya[b] = 1; tally(); kata(id(b, 1)); if (!bisu()) G.dengar.push(id(b, 1)); Kertas.catat(); },
       tunjuk: (b, v) => { if (S.sabar < 1) return habis(); S.sabar--; tally(); const ya = v === tgt[b]; (S.cap = S.cap || {})[b] = ya; saksi.lirik = now + 1.4; kata(a + (ya ? 'b' : 's') + (Math.random() * 3 | 0)); if (ya) { S.kaget = 1.6; Snd.noise({ f: 240, d: .3, g: .4, to: Snd.once(saksi.x, .4, saksi.z, {}, 2) }); } else saksi.geleng = now + 1.1; Kertas.catat(); },
       tanda: putus
@@ -78,6 +79,7 @@ const Siang = (() => {
 
   /* menilai gambar, lalu menutup hari */
   function putus(w) {
+    ob('');
     const h = G.hari, c = kasus(), tgt = wajahnya(), a = 'w' + sk() + '_', k = { w: w || {}, indra: {}, ok: false }; if (h < 5 || w) { for (const b of IND) k.indra[b] = !!w && w[b] === tgt[b]; k.benar = IND.filter(b => k.indra[b]).length; k.tepat = w ? Wajah.cocok(w, tgt) : 0; k.ok = k.benar >= 3 && k.tepat >= 5; } else { k.benar = k.tepat = 0; }
     if (h === 5) { let p = 'belum'; if (!w) p = 'kosong'; else if (k.tepat >= 5) p = 'diri'; else for (const q in Cerita.STAF) if (Wajah.cocok(w, Cerita.STAF[q].w) >= 5) { p = q; } G.pilih = p; if (p in Cerita.STAF) for (const b of IND) k.indra[b] = w[b] === Cerita.STAF[p].w[b]; }
     k.sisa = Math.max(0, S.sabar || 0); if (k.benar === 4) k.hadiahP = 1; G.kasus[h - 1] = k; if (h < 5 && !k.ok && !G.salah.includes(h)) G.salah.push(h); k.hadiah = null; if (k.benar === 4 && h < 5) { const l = Object.keys(G.hilang); if (l.length) { delete G.hilang[l[0]]; k.hadiah = l[0]; } }
@@ -99,7 +101,10 @@ const Siang = (() => {
       if (S.sub === 'gambar' && h > 1 && Kertas.jadi.mata) { S.lt = (S.lt || 0) - dt; if (S.lt < 0) { S.lt = R(1.4, 4.5); const p = Math.random(); Kertas.lirik(p < .35 ? -1 : p < .5 ? 1 : 0, p < .6 ? 0 : .5); } }
       if (S.sub === 'gambar') { S.pt = (S.pt || R(30, 50)) - dt; if (S.pt < 0) { S.pt = R(45, 80); if (h < 5) { Snd.fx.thunder(R(.4, .9)); Kantor.petir(); } } }
     }
-    Kantor.gambar({ siang: true, neon: true, fl: lampuF, yaw, pitch, fov, fade: kabur, goyang: S.sub === 'jalan' ? goyang() : 0, kosong: S.kosong }); if (S.intip && S.intip.t > 0) { const k = S.intip; Rupa.tampil(k.x, k.z, k.ry, 'diam', now * 3 % 3, .75, { al: clamp(k.t * 3, 0, 1) }); }
+    Snd.setRoom(Kantor.akustik(false));
+    Kantor.gambar({ siang: true, neon: true, fl: lampuF, yaw, pitch, fov, fade: kabur, goyang: S.sub === 'jalan' ? goyang() : 0, kosong: S.kosong });
+    if (h < 5 || G.satu) Kantor.hujanSiang(S.sub === 'gambar' || S.sub === 'duduk');
+    if (S.intip && S.intip.t > 0) { const k = S.intip; Rupa.tampil(k.x, k.z, k.ry, 'diam', now * 3 % 3, .75, { al: clamp(k.t * 3, 0, 1) }); }
   }
   /* sejak hari ketiga, mata di papan berpindah saat tidak dilihat */
   function mataPapan() { if (G.hari < 3) return; S.mt = (S.mt || 0) - dt; if (S.mt > 0) return; S.mt = .4; if (dist(P.x, P.z, World.PAPAN.x, World.PAPAN.z) > 6) return; const a = Math.abs(wrap(Math.atan2(World.PAPAN.x - P.x, -(World.PAPAN.z - P.z)) - P.yaw)); if (a < 1.35) return; const gx = P.x > World.PAPAN.x + .4 ? -1 : P.x < World.PAPAN.x - .4 ? 1 : 0; if (gx === S.gx) return; S.gx = gx; G.kasus.forEach((k, i) => Kantor.setLembar(i, k.w, { hapus: k.hapus, gx, gy: 0 })); }

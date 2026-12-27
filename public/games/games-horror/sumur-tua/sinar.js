@@ -1,12 +1,13 @@
 'use strict';
 /* Pencahayaan bawah tanah di GPU (WebGL2) untuk Sumur Tua.
    Rasterisasi 3D tetap dihitung CPU (engine.js); di sini dihitung bayangan lentera dinamis,
-   gelap sudut terowongan (SSAO), kabut jarak yang setara dengan Engine.setAtt, debu lembap
-   dalam pendar lentera, serta bias dan riak cahaya air saat menyelam.
-   Jika WebGL2 tidak tersedia atau dimatikan, engine.js otomatis kembali ke jalur CPU. */
+   cahaya titik berwarna dinamis (lentera, mata air, sumur, altar), gelap sudut terowongan (SSAO),
+   kabut jarak yang setara dengan Engine.setAtt, debu lembap dalam pendar lentera, serta bias dan
+   riak cahaya air saat menyelam. Jika WebGL2 tidak tersedia atau dimatikan, engine.js otomatis kembali ke CPU. */
 const Sinar = (() => {
   let c = null, gl = null, pr = null, U = {}, hidup = false, ada = false, bw = 0, bh = 0;
   const nol = new Float32Array(1);
+  const plBuf = new Float32Array(16), pcBuf = new Float32Array(16);
   const VS = `#version 300 es
 void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0.,1.);}`;
   const FS = `#version 300 es
@@ -15,6 +16,7 @@ uniform sampler2D C,Z,L,S;
 uniform vec2 R,SR,HO,M;
 uniform float FOC,SF,fl,lk,attR,fogD,gray,vig,tb,seed,grain,shade,ao,vol,tear,under,utime,maskMode;
 uniform vec3 fRGB,amb,lamp,fog,tint,cam,rx,ux,fx;
+uniform vec4 PL[4],PC[4];
 float h1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float bay(ivec2 p){int b[16]=int[16](0,4,1,5,6,2,7,3,1,5,0,4,7,3,6,2);return float(b[(p.y&3)*4+(p.x&3)]);}
 float coneM(vec2 p){
@@ -48,6 +50,7 @@ void main(){
   vec3 r=fog;
   float z=iz>0.?1./iz:40.;
   vec3 v=vec3((P.x-R.x*.5)/FOC,(R.y*.5-P.y)/FOC,1.)*z;
+  vec3 wPos=cam+rx*v.x+ux*v.y+fx*v.z;
   float cm=coneM(P);
   if(iz>0.){
     vec3 c=texelFetch(C,p,0).rgb*255.;
@@ -84,29 +87,65 @@ void main(){
       o=1.-ao*smoothstep(.45,.85,z)*min(1.,s/4.0);
     }
     float F=cm*q.x*at*fl/256.*sh;
-    vec3 litC=c*(amb*o+l*lamp*o+F*fRGB);
+    vec3 pt=vec3(0.);
+    if(lq<200.){
+      for(int i=0;i<4;i++){
+        float rad=PL[i].w;
+        if(rad<=.001)continue;
+        vec3 ld=PL[i].xyz-wPos;
+        float d=length(ld);
+        if(d<rad){
+          float u=1.-d/rad;
+          float psh=(i==0)?mix(.45,1.,sh):1.;
+          pt+=PC[i].rgb*(u*u/(1.+d*d*.36))*psh;
+        }
+      }
+    }
+    vec3 litC=c*(amb*o+l*lamp*o+F*fRGB+pt*(.58+.42*o));
     if(under>.01&&lq<200.){
-      vec3 w=cam+rx*v.x+ux*v.y+fx*v.z;
-      float ca=sin(w.x*3.1+utime*1.5)*sin(w.z*3.3-utime*1.2)+sin((w.x+w.z)*2.2+w.y*1.6+utime*1.05);
+      float ca=sin(wPos.x*3.1+utime*1.5)*sin(wPos.z*3.3-utime*1.2)+sin((wPos.x+wPos.z)*2.2+wPos.y*1.6+utime*1.05);
       float cs=smoothstep(.55,1.65,ca)*.16*under*exp(-z*.2);
       litC+=c*vec3(.16,.52,.48)*cs;
     }
     r=litC*(1.-fk)+fog*fk;
   }
-  if(vol>0.&&fl>.01&&under<.5){
-    float g=0.;
-    float zz=min(z,6.8);
+  if(vol>0.&&under<.5){
     float j=h1(P+seed*17.);
-    float vm=smoothstep(.16,1.,cm);vm*=vm;
-    for(int i=0;i<7;i++){
-      float t=zz*(float(i)+j)/7.;
-      if(t<.3)continue;
-      vec3 q=v/v.z*t;
-      vec3 wq=cam+rx*q.x+ux*q.y+fx*q.z;
-      float mist=.76+.24*sin(wq.x*1.9+utime*.45)*cos(wq.y*2.3-utime*.32+wq.z*1.6);
-      g+=vis(sm(q),1./t)*mist/(1.+.35*t+.14*t*t);
+    if(fl>.01){
+      float g=0.;
+      float zz=min(z,6.8);
+      float vm=smoothstep(.16,1.,cm);vm*=vm;
+      for(int i=0;i<7;i++){
+        float t=zz*(float(i)+j)/7.;
+        if(t<.3)continue;
+        vec3 q=v/v.z*t;
+        vec3 wq=cam+rx*q.x+ux*q.y+fx*q.z;
+        float mist=.76+.24*sin(wq.x*1.9+utime*.45)*cos(wq.y*2.3-utime*.32+wq.z*1.6);
+        g+=vis(sm(q),1./t)*mist/(1.+.35*t+.14*t*t);
+      }
+      r+=fRGB*fl*vol*g*zz/7.*vm*11.5;
     }
-    r+=fRGB*fl*vol*g*zz/7.*vm*11.5;
+    vec3 air=vec3(0.);
+    float za=min(z,14.);
+    for(int k=1;k<4;k++){
+      float sc=PC[k].w,rad=PL[k].w;
+      if(sc<=.001||rad<=.001)continue;
+      float ag=0.;
+      for(int i=0;i<5;i++){
+        float t=za*(float(i)+j)/5.;
+        if(t<.35)continue;
+        vec3 q=v/v.z*t;
+        vec3 wq=cam+rx*q.x+ux*q.y+fx*q.z;
+        float dl=length(PL[k].xyz-wq);
+        if(dl<rad){
+          float u=1.-dl/rad;
+          float drift=.8+.2*sin(wq.x*1.4+utime*.35)*cos(wq.z*1.3-utime*.28+wq.y*1.2);
+          ag+=u*u*drift/(1.+.28*dl*dl);
+        }
+      }
+      air+=PC[k].rgb*sc*ag*(za/5.)*16.;
+    }
+    r+=air*vol;
   }
   float m=dot(r,vec3(.35,.5,.15));
   r+=(m-r)*gray;
@@ -176,6 +215,7 @@ void main(){
   const f1 = (n, v) => gl.uniform1f(u(n), v);
   const f2 = (n, a, b) => gl.uniform2f(u(n), a, b);
   const f3 = (n, v) => gl.uniform3f(u(n), v[0], v[1], v[2]);
+  const f4v = (n, v) => gl.uniform4fv(u(n), v);
   const unggah = (i, dalam, w, h, fmt, tipe, data) => {
     gl.activeTexture(gl.TEXTURE0 + i);
     gl.texImage2D(gl.TEXTURE_2D, 0, dalam, w, h, 0, fmt, tipe, data);
@@ -199,7 +239,22 @@ void main(){
     unggah(2, gl.RG8, W, H, gl.RG, gl.UNSIGNED_BYTE, new Uint8Array(lit.buffer));
     unggah(3, gl.R32F, sw, sh, gl.RED, gl.FLOAT, S);
 
+    plBuf.fill(0); pcBuf.fill(0);
+    let hasScatter = false;
+    const pts = o.ptLights;
+    if (pts && pts.length) {
+      for (let i = 0; i < pts.length && i < 4; i++) {
+        const L = pts[i];
+        if (!L || !(L[6] > 0)) continue;
+        const j = i * 4, sc = L[7] || 0;
+        plBuf[j] = L[0]; plBuf[j + 1] = L[1]; plBuf[j + 2] = L[2]; plBuf[j + 3] = L[6];
+        pcBuf[j] = L[3]; pcBuf[j + 1] = L[4]; pcBuf[j + 2] = L[5]; pcBuf[j + 3] = sc;
+        if (i > 0 && sc > 0.001) hasScatter = true;
+      }
+    }
+
     const f = o.fade ?? 1, ti = o.tint || [1, 1, 1], b = B.basis, penuh = X.mutu > 1;
+    const cm = B.cam || [Engine.cam.x, Engine.cam.y, Engine.cam.z];
     const mMode = B.mask === 'ir' ? 2 : B.mask === 'lentera' ? 1 : 0;
     f2('R', W, H);
     f2('SR', sw, sh);
@@ -218,7 +273,7 @@ void main(){
     f1('grain', o.grain ?? 9);
     f1('shade', nyala && X.mutu > 0 ? (o.shade ?? 0.9) : 0);
     f1('ao', penuh ? (o.ao ?? 0.56) : 0);
-    f1('vol', nyala && penuh ? (o.vol ?? 0.28) : 0);
+    f1('vol', (nyala || hasScatter) && penuh ? (o.vol ?? 0.28) : 0);
     f1('tear', o.tear > 0.01 ? o.tear : 0);
     f1('under', o.under || 0);
     f1('utime', o.time || 0);
@@ -228,10 +283,12 @@ void main(){
     f3('lamp', o.lampRGB);
     f3('fog', o.fog);
     f3('tint', [ti[0] * f, ti[1] * f, ti[2] * f]);
-    f3('cam', [Engine.cam.x, Engine.cam.y, Engine.cam.z]);
+    f3('cam', cm);
     f3('rx', b.slice(0, 3));
     f3('ux', b.slice(3, 6));
     f3('fx', b.slice(6, 9));
+    f4v('PL', plBuf);
+    f4v('PC', pcBuf);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     return true;
   }

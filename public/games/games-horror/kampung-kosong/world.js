@@ -119,6 +119,9 @@ const World = (() => {
     const D = S.dyn = {};
     D.seat = mk(q => { q.box(0, -1.75, 0, .6, .05, .26, T.wood); for (const k of [-.27, .27]) q.box(k, -1.75, 0, .015, 1.75, .015, T.straw); });
     D.flame = mk(q => { for (const a of [0, 1.57]) { q.at(0, 1.66, 0, a); q.quad([-.09, 0, 0], [.09, 0, 0], [.09, .22, 0], [-.09, .22, 0], T.glow, { ds: true, em: 254 }); } });
+    D.kunang = mk(q => q.quad([-.042, -.042, 0], [.042, -.042, 0], [.042, .042, 0], [-.042, .042, 0], T.kunang, { ds: true, em: 235 }));
+    D.ngengat = mk(q => q.quad([-.055, -.04, 0], [.055, -.04, 0], [.055, .04, 0], [-.055, .04, 0], T.ngengat, { ds: true, em: 190 }));
+    D.wisp = mk(q => q.quad([-1.25, 0, 0], [1.25, 0, 0], [1.25, .58, 0], [-1.25, .58, 0], T.kabutWisp, { ds: true }));
     D.winL = mk(q => q.quad([-.5, 0, 0], [.5, 0, 0], [.5, 1, 0], [-.5, 1, 0], T.winL, { ds: true, em: 205 }));
     D.ball = mk(q => q.ball(0, .11, 0, .11, .11, .11, 8, 6, T.red)); const pad = q => q.box(0, 0, 0, .5, .03, .5, T.white, { em: 70 });
     D.item = {

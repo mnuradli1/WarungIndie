@@ -18,6 +18,7 @@ const Cerita = (() => {
   function mulai() {
     show('#card', false); document.body.classList.add('jalan'); G.jalan = 1; W = World.build(G.dark, 1, G.name, true); P = { x: 0, z: 2.9, v: 0, step: 0, bob: 0, st: 1 }; H = null; q = { t: 0, kata: 0, gema: 0 };
     Object.assign(G, { mode: 'play', flash: true, fl: 1, near: 0, tear: 0, lampK: 1, ltar: 1, fuel: 0 }); M.st = 0; look.yaw = Math.PI; look.pitch = -.05; keys = {}; duduk ??= People.body(SARI, '', false, true);
+    Snd.setRoom('luar');
     amb.drone.set(.4, 2); amb.crickets.set(.5, 2); amb.wind.set(.5, 2); amb.hiss.set(0, .1); amb.rain && amb.rain.set(0, .5); $('#bar').style.display = 'none';
     terang();
     say('Ikuti jalan setapak. ' + (Kendali.hp() ? 'Jalan: geser lingkaran di kiri.' : 'Jalan: W A S D.'), false, 5);
@@ -54,7 +55,7 @@ const Cerita = (() => {
   }
   function ulang() { G.kali = (G.kali || 0) + 1; card('Di antara nisan', 'Kamu terbangun tengkurap. Senternya masih menyala.\nMinyaknya masih harus diambil.', mulai, 4000); }
   function selesai() {
-    G.jalan = 0; document.body.classList.remove('jalan'); H = null;
+    G.jalan = 0; document.body.classList.remove('jalan'); H = null; Snd.setRoom('pos');
     card('03.41', 'Kursi itu masih hangat.\nCekungnya pas dengan badanmu.', () => {
       show('#card', false); W = World.build(G.dark, 0, '', true);
       Object.assign(G, { mode: 'play', fuel: 1, gap: 6, near: 0, lampK: 1, ltar: 1, flash: false, tear: 0 });
@@ -201,11 +202,13 @@ const Cerita = (() => {
   }
   function tamat() {
     let t; const har = G.jenis === 'harian';
+    const ms = typeof mutLabels === 'function' ? mutLabels() : [];
+    const mTxt = ms.length ? `\nTantangan aktif: ${ms.join(', ')}.` : '';
     if (har) { const k = store.get('harian', {}); if (k.tgl !== G.tgl) store.set('harian', { tgl: G.tgl, benar: G.right }); t = `Putusan tepat: ${G.right} dari 10. Diterkam: ${G.died}.` + (k.tgl === G.tgl ? `\nYang dicatat hari ini tetap percobaan pertama: ${k.benar}.` : '\nBesok orangnya berganti.'); }
-    else { const r = store.get('rekor', 0); if (G.right > r) store.set('rekor', G.right); t = `Putusan tepat: ${G.right}.` + (G.right > r ? '\nRekor baru.' : `\nRekormu: ${r}.`); }
+    else { const r = store.get('rekor', 0); if (G.right > r) store.set('rekor', G.right); t = `Putusan tepat: ${G.right}.` + (G.right > r ? '\nRekor baru.' : `\nRekormu: ${r}.`) + mTxt; }
     G.endT = 0; G.jenis = 'cerita'; card(har ? 'Tantangan harian' : 'Tanpa akhir', t, menu, 6500);
   }
   function catatan() { const h = store.get('harian', {}); return `Rekor tanpa akhir: ${store.get('rekor', 0)} putusan tepat. Tantangan hari ini: ${h.tgl === tgl() ? h.benar + ' dari 10' : 'belum dimainkan'}.`; }
-  function bersih() { G.jalan = 0; H = null; document.body.classList.remove('jalan'); }
+  function bersih() { G.jalan = 0; H = null; Snd.setRoom('pos'); document.body.classList.remove('jalan'); }
   return { berangkat, mulai, ulang, upd, bidik, gambar, selesai, catat, jamBaru, anak, salam, lapor, putusAnak, tunggu, penutup, lajur, matiDi, tertipu, BOHONG, antre, mulaiMode, antreHabis, mati, tamat, catatan, bersih, JALUR, get P() { return P; }, get H() { return H; }, get q() { return q; } };
 })();

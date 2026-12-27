@@ -2,7 +2,7 @@
 /* Semua bunyi disintesis langsung di browser. Tidak ada berkas audio luar.
    Dirancang khusus untuk navigasi akustik (HRTF 3D, gema lorong, peredam mulus saat jeda, dan pembatas puncak). */
 const Snd = (() => {
-  let c, master, comp, rev, wet, dry, amb, ambHP, far, nb, vol = 0.8, hrtf = true;
+  let c, master, comp, revBus, rev, wet, revT, wetT, dry, amb, ambHP, far, farFA, farFB, farGA, farGB, nb, vol = 0.8, hrtf = true, roomKind = 'kabin';
   let lx = 1e9, lz = 0, ly = 0, bis = null, telp = null, paused = false, suspT = null;
   const buang = [];
   const R = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
@@ -23,10 +23,11 @@ const Snd = (() => {
     amb = c.createGain(); amb.gain.value = 0.62;
     ambHP = c.createBiquadFilter(); ambHP.type = 'highpass'; ambHP.frequency.value = 62; ambHP.Q.value = 0.65;
     amb.connect(ambHP); ambHP.connect(master);
-    /* ruang: kabin baja berdenging pendek; ruang terbuka memantul jauh */
+    /* ruang: kabin baja berdenging pendek ('kabin') vs gema terowongan batu dalam ('terowongan') */
     const baja = typeof GAME !== 'undefined' && GAME.ruang === 'baja';
+    revBus = c.createGain(); revBus.gain.value = 1;
     rev = c.createConvolver(); wet = c.createGain(); wet.gain.value = baja ? 0.95 : 0.78;
-    rev.connect(wet); wet.connect(master);
+    revBus.connect(rev); rev.connect(wet); wet.connect(master);
     const sr = c.sampleRate, len = sr * (baja ? 1.1 : 1.5) | 0, ir = c.createBuffer(2, len, sr);
     const modes = [182, 263, 417, 611, 769, 1130, 1580];
     for (let k = 0; k < 2; k++) {
@@ -46,10 +47,34 @@ const Snd = (() => {
       });
     }
     rev.buffer = ir;
+    revT = c.createConvolver(); wetT = c.createGain(); wetT.gain.value = 0.0001;
+    revBus.connect(revT); revT.connect(wetT); wetT.connect(master);
+    const lenT = sr * 2.5 | 0, irT = c.createBuffer(2, lenT, sr);
+    const archModes = [76, 121, 194];
+    for (let k = 0; k < 2; k++) {
+      const d = irT.getChannelData(k); let l = 0;
+      for (let i = 0; i < lenT; i++) {
+        const t = i / sr, w = Math.random() * 2 - 1;
+        l += (w - l) * 0.16;
+        if (t < 0.022) { d[i] = 0; continue; }
+        const dt0 = t - 0.022;
+        d[i] = l * Math.exp(-dt0 * 1.65) * 0.44 * Math.min(1, dt0 * 9);
+      }
+      archModes.forEach((f, m) => {
+        const g = 0.026 / (1 + m * 0.55), q = f * (1 + k * 0.007);
+        for (let i = 0; i < lenT; i++) d[i] += Math.sin(i / sr * 6.2832 * q) * g * Math.exp(-i / sr * (1.8 + m * 0.6));
+      });
+      [0.13, 0.27, 0.44, 0.69, 1.02].forEach((t, m) => {
+        const o = (t + k * 0.019) * sr | 0; let q = 0;
+        for (let i = 0; i < 1200 && o + i < lenT; i++) { q += (Math.random() * 2 - 1 - q) * 0.24; d[o + i] += q * (1 - i / 1200) * (0.48 - m * 0.08); }
+      });
+    }
+    revT.buffer = irT;
     /* lorong: gema panjang murah dari dua jalur tunda bersilang */
     far = c.createGain();
     const da = c.createDelay(1), db = c.createDelay(1), fa = c.createBiquadFilter(), fb = c.createBiquadFilter();
     const ga = c.createGain(), gb = c.createGain();
+    farFA = fa; farFB = fb; farGA = ga; farGB = gb;
     const pa = c.createStereoPanner ? c.createStereoPanner() : c.createGain();
     const pb = c.createStereoPanner ? c.createStereoPanner() : c.createGain();
     da.delayTime.value = baja ? 0.23 : 0.36; db.delayTime.value = baja ? 0.37 : 0.52;
@@ -60,6 +85,7 @@ const Snd = (() => {
     fa.connect(pa); fb.connect(pb); pa.connect(master); pb.connect(master);
     nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
     const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    applyRoom(roomKind, 0.04);
   }
 
   const now = () => c ? c.currentTime : 0;
@@ -99,9 +125,30 @@ const Snd = (() => {
     if (c.state === 'suspended') c.resume().then(up, () => { }); else up();
   }
 
+  function applyRoom(kind, t = 0.32) {
+    if (!c || !wet || !wetT) return;
+    const ter = kind === 'terowongan';
+    const baja = typeof GAME !== 'undefined' && GAME.ruang === 'baja';
+    glide(wet.gain, ter ? (baja ? 0.36 : 0.32) : (baja ? 0.95 : 0.78), t);
+    glide(wetT.gain, ter ? 1.04 : 0.0001, t);
+    if (farGA && farGB) {
+      glide(farGA.gain, ter ? 0.72 : (baja ? 0.62 : 0.3), t);
+      glide(farGB.gain, ter ? 0.72 : (baja ? 0.62 : 0.3), t);
+    }
+    if (farFA && farFB) {
+      glide(farFA.frequency, ter ? 1220 : (baja ? 920 : 1500), t);
+      glide(farFB.frequency, ter ? 860 : (baja ? 640 : 1000), t);
+    }
+  }
+  function setRoom(kind) {
+    const k = kind === 'terowongan' ? 'terowongan' : 'kabin';
+    roomKind = k;
+    applyRoom(k, 0.32);
+  }
+
   function out(node, send = 0.4, bag = null) {
     node.connect(dry);
-    if (send) { const g = c.createGain(); g.gain.value = send; node.connect(g); g.connect(rev); if (bag) bag.push(g); }
+    if (send) { const g = c.createGain(); g.gain.value = send; node.connect(g); g.connect(revBus); if (bag) bag.push(g); }
     return node;
   }
   /* latar menyingkir sebentar supaya bunyi penting atau senyap sebelum kejutan berdiri sendiri */
@@ -346,7 +393,7 @@ const Snd = (() => {
     paper() { for (let i = 0; i < 5; i++) noise({ f: R(2500, 5200), d: 0.08, g: 0.08, t: i * 0.04 }); }
   };
 
-  const api = { init, now, setVol, at, once, listen, loop, serangga, saron, kawat, PELOG, noise, tone, voice, duck, fx, R, suspend, resume, get ready() { return !!c; }, set hrtf(v) { hrtf = v; } };
+  const api = { init, now, setVol, setRoom, at, once, listen, loop, serangga, saron, kawat, PELOG, noise, tone, voice, duck, fx, R, suspend, resume, get ready() { return !!c; }, get room() { return roomKind; }, set hrtf(v) { hrtf = v; } };
   /* bila perangkat tanpa audio, gim tetap berjalan mulus dalam diam */
   const nol = { in: null, move() { }, muffle() { }, gain() { }, kill() { } };
   const diam = { now: () => 0, at: () => nol, once: () => null, loop: () => ({ set() { }, rate() { }, stop() { } }), serangga: () => ({ set() { }, hole() { } }), kawat: () => null, voice: () => 1 };

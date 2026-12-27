@@ -341,8 +341,25 @@ const Engine = (() => {
     const mx = lim + Math.max(-lim, Math.min(lim, (o.mx || 0) * ref | 0)), my = limy + Math.max(-limy, Math.min(limy, (o.my || 0) * ref | 0));
     let nz = (Math.random() * 8192) | 0; const sky = o.sky;
     const hor = H / 2 + Math.tan(cam.pitch) * FOC;
+    /* lampu titik berwarna (cadangan CPU agar nuansa tetap selaras dengan jalur GPU) */
+    const pls = o.ptLights; let ptN = 0;
+    const plx = [0, 0, 0, 0], ply = [0, 0, 0, 0], plz = [0, 0, 0, 0], plr = [0, 0, 0, 0], plr2 = [0, 0, 0, 0], plR = [0, 0, 0, 0], plG = [0, 0, 0, 0], plB = [0, 0, 0, 0];
+    if (pls && pls.length) {
+      const np = Math.min(4, pls.length);
+      for (let k = 0; k < np; k++) {
+        const q = pls[k]; if (!q || !(q.r > 0) || !(q.i > 0)) continue;
+        const dx = q.x - cam.x, dy = q.y - cam.y, dz = q.z - cam.z;
+        const cz = dx * fx + dy * fy + dz * fz;
+        if (cz < -q.r) continue;
+        const rgb = q.rgb || [1, 1, 1], qi = q.i * 0.85;
+        plx[ptN] = dx * rx + dy * ry + dz * rz; ply[ptN] = dx * ux + dy * uy + dz * uz; plz[ptN] = cz;
+        plr[ptN] = q.r; plr2[ptN] = q.r * q.r; plR[ptN] = rgb[0] * qi; plG[ptN] = rgb[1] * qi; plB[ptN] = rgb[2] * qi;
+        ptN++;
+      }
+    }
+    const HW = W * 0.5, HH = H * 0.5, invF = 1 / Math.max(1, FOC);
     for (let y = il ? ph : 0, i = y * W; y < H; y += 1 + il, i += il * W) {
-      let mi = (y + my) * MW + mx; const by = (y & 3) << 2;
+      let mi = (y + my) * MW + mx; const by = (y & 3) << 2, vyK = (HH - y) * invF;
       for (let x = 0; x < W; x++, i++, mi++) {
         const iz = zb[i]; let r, g, b;
         nz = (nz + 1) & 8191; const gn = noise[nz] * gk + BAY[by | (x & 3)] * 0.7;
@@ -355,9 +372,17 @@ const Engine = (() => {
         } else {
           let zi = (16 / iz) | 0; if (zi > 1023) zi = 1023;
           const c = col[i], q = lit[i], lq = q >> 8, L = lq >= 200 ? lq * 0.01 : lq * lk, /* >=200: menyala sendiri */ F = mask[mi] * (q & 255) * attF[zi] * fl, k = fDin ? 1 - Math.exp(-zi * 0.0625 * fk) : fogT[zi], ik = 1 - k;
-          r = (c & 255) * (ar + L * lr + F * fr) * ik + gr * k;
-          g = (c >> 8 & 255) * (ag + L * lg + F * fg) * ik + gg * k;
-          b = (c >> 16 & 255) * (ab + L * lb + F * fb) * ik + gb * k;
+          let pr = 0, pg = 0, pb = 0;
+          if (ptN && lq < 200) {
+            const z = 1 / iz, vx = (x - HW) * invF * z, vy = vyK * z;
+            for (let j = 0; j < ptN; j++) {
+              const dx = plx[j] - vx, dy = ply[j] - vy, dz = plz[j] - z, d2 = dx * dx + dy * dy + dz * dz;
+              if (d2 < plr2[j]) { const e = 1 - Math.sqrt(d2) / plr[j], a = (e * e) / (1 + d2 * 0.25); pr += plR[j] * a; pg += plG[j] * a; pb += plB[j] * a; }
+            }
+          }
+          r = (c & 255) * (ar + L * lr + F * fr + pr) * ik + gr * k;
+          g = (c >> 8 & 255) * (ag + L * lg + F * fg + pg) * ik + gg * k;
+          b = (c >> 16 & 255) * (ab + L * lb + F * fb + pb) * ik + gb * k;
         }
         if (ds) { const m = r * 0.35 + g * 0.5 + b * 0.15; r += (m - r) * ds; g += (m - g) * ds; b += (m - b) * ds; }
         const vv = 1 - vig * vg[i]; r = r * tr * vv + gn; g = g * tg * vv + gn; b = b * tb * vv + gn;

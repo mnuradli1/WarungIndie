@@ -6,7 +6,7 @@
    Bila WebGL2 tidak tersedia atau dimatikan, engine.js otomatis kembali ke jalur CPU tanpa galat. */
 const Sinar = (() => {
   let c = null, gl = null, pr = null, U = {}, hidup = false, siapOk = false, bw = 0, bh = 0, skyRef = null;
-  const nol = new Float32Array(1), haloBuf = new Float32Array(24);
+  const nol = new Float32Array(1), haloBuf = new Float32Array(24), plBuf = new Float32Array(16), pcBuf = new Float32Array(16);
   const VS = `#version 300 es
 void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0.,1.);}`;
   const FS = `#version 300 es
@@ -17,6 +17,9 @@ uniform float FOC,SF,fl,lk,reach,fogD,tepi,mist,gray,vig,tb,seed,tnow,grain,shad
 uniform vec3 fRGB,amb,lamp,fog,tint,cam,rx,ux,fx;
 uniform vec4 HALO[6];
 uniform int nHalo;
+uniform vec4 PL[4];
+uniform vec4 PC[4];
+uniform int nPL;
 float h1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float bay(ivec2 p){int b[16]=int[16](0,4,1,5,6,2,7,3,1,5,0,4,7,3,6,2);return float(b[(p.y&3)*4+(p.x&3)]);}
 float coneM(vec2 p){float d=length(p-M)/R.y;float v=d<.2?1.:d<.5?1.-(d-.2)/.3*.72:d<.72?.28*(1.-(d-.5)/.22):0.;return v+.09*exp(-pow((d-.43)/.03,2.))+.025;}
@@ -55,8 +58,8 @@ void main(){
     float at=1.55/(1.+.10*zr+.075*zr*zr);
     float tepiK=tepi>0.?clamp((tepi-dRad)/7.,0.,1.):1.;
     float fk=1.-exp(-dRad*fogD)*tepiK;
+    vec3 wp=cam+rx*v.x+ux*v.y+fx*v.z;
     if(mist>0.){
-      vec3 wp=cam+rx*v.x+ux*v.y+fx*v.z;
       if(wp.y<.92){
         float mh=1.-max(0.,wp.y)/.92;
         float md=clamp((dRad-2.8)/9.,0.,1.);
@@ -91,7 +94,22 @@ void main(){
       o=mix(1.-ao*min(1.,s/4.2),1.,fk*.82);
     }
     float F=cm*fN*at*fl/256.*sh;
-    r=mix(c*(amb*am*o+l*lamp*o+F*fRGB),fog,fk);
+    vec3 dynL=vec3(0.);
+    if(nPL>0){
+      for(int i=0;i<4;i++){
+        if(i>=nPL)break;
+        vec3 ld=PL[i].xyz-wp;
+        float dist2=dot(ld,ld);
+        float rad=max(PL[i].w,.05);
+        float dL=sqrt(dist2);
+        if(dL<rad){
+          float att=1.-dL/rad;
+          att=att*att/(1.+dist2*.14);
+          dynL+=PC[i].rgb*att;
+        }
+      }
+    }
+    r=mix(c*(amb*am*o+l*lamp*o+dynL*mix(o,1.,.35)+F*fRGB),fog,fk);
   }
   if(vol>0.&&fl>.005){
     float g=0.;
@@ -253,8 +271,22 @@ void main(){
     f3('fRGB', o.flashRGB || [1, 0.96, 0.84]); f3('amb', o.amb); f3('lamp', o.lampRGB); f3('fog', o.fog); f3('tint', ti);
     f3('cam', [Engine.cam.x, Engine.cam.y, Engine.cam.z]);
     f3('rx', b.slice(0, 3)); f3('ux', b.slice(3, 6)); f3('fx', b.slice(6, 9));
+    let npl = 0;
+    if (o.ptLights && o.ptLights.length) {
+      for (let i = 0; i < o.ptLights.length && npl < 4; i++) {
+        const p = o.ptLights[i];
+        if (!p || p.length < 7 || p[6] <= 0.05) continue;
+        const k = npl * 4;
+        plBuf[k] = p[0]; plBuf[k + 1] = p[1]; plBuf[k + 2] = p[2]; plBuf[k + 3] = p[6];
+        pcBuf[k] = p[3]; pcBuf[k + 1] = p[4]; pcBuf[k + 2] = p[5]; pcBuf[k + 3] = 1;
+        npl++;
+      }
+    }
     gl.uniform4fv(u('HALO'), haloBuf);
     gl.uniform1i(u('nHalo'), nh);
+    gl.uniform4fv(u('PL'), plBuf);
+    gl.uniform4fv(u('PC'), pcBuf);
+    gl.uniform1i(u('nPL'), npl);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 

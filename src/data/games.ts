@@ -1125,10 +1125,10 @@ export const GAMES: Game[] = [
     ],
     changelog: [
       {
-        version: 'v2.0 (WebGL2 + Pelita & Kontrol HP)',
+        version: 'v2.1 (Fase 3 Studio-Grade: WebGL2 4-Lampu, Reverb & ID/EN)',
         date: '27 Des 2026',
         highlights: [
-          'Upgrade grafis WebGL2 + pelita (sinar.js) dengan peningkatan kontrol sentuh HP.',
+          'Upgrade WebGL2 sinar.js (4 lampu titik dinamis, SSAO & pelita), reverb ruang dinamis, vokal 3-forman, AI Emak adaptif, Mode Tantangan, Mode Streamer, & toggle ID/EN in-game.',
         ],
       },
       {
@@ -1273,10 +1273,10 @@ export const GAMES: Game[] = [
     ],
     changelog: [
       {
-        version: 'v2.0 (WebGL2 Lampu Ayun & Kontrol HP)',
+        version: 'v2.1 (Fase 3 Studio-Grade: WebGL2 4-Lampu, Reverb & ID/EN)',
         date: '27 Des 2026',
         highlights: [
-          'Upgrade grafis WebGL2 dengan efek lampu ayun kabin (sinar.js) dan perbaikan kontrol sentuh HP.',
+          'Upgrade WebGL2 sinar.js (lampu ayun + 4 lampu titik dinamis), viewmodel palu baja, reverb ruang dinamis, vokal 3-forman, Mutator, Mode Streamer, & toggle ID/EN in-game.',
         ],
       },
       {
@@ -1420,11 +1420,10 @@ export const GAMES: Game[] = [
     ],
     changelog: [
       {
-        version: 'v2.0 (WebGL2 + Bayangan & Kontrol HP)',
+        version: 'v2.1 (Fase 3 Studio-Grade: WebGL2 4-Lampu, AI Adaptif & ID/EN)',
         date: '27 Des 2026',
         highlights: [
-          'Upgrade mesin grafis ke WebGL2 + bayangan dinamis (sinar.js) dan dukungan kontrol sentuh penuh di HP.',
-          'Tambahan Mode Harian & Tanpa Akhir serta dukungan Tempel Suara.',
+          'Upgrade WebGL2 sinar.js (bayangan, SSAO & 4 lampu titik), reverb ruang dinamis, vokal 3-forman, AI Tamu adaptif, Mode Harian/Mutator, Mode Streamer, & toggle ID/EN in-game.',
         ],
       },
       {
@@ -1569,11 +1568,10 @@ export const GAMES: Game[] = [
     ],
     changelog: [
       {
-        version: 'v2.0 (WebGL2 Hujan & Langit, Kontrol HP & Mode Harian)',
+        version: 'v2.1 (Fase 3 Studio-Grade: WebGL2 Hujan, AI Adaptif & ID/EN)',
         date: '27 Des 2026',
         highlights: [
-          'Upgrade grafis WebGL2 hujan & langit malam (sinar.js) dan dukungan kontrol sentuh penuh di HP.',
-          'Dilengkapi Mode Harian & Tanpa Akhir serta Tempel Suara.',
+          'Upgrade WebGL2 sinar.js (hujan, langit & petromaks 4 lampu titik), reverb ruang dinamis, penipu adaptif, Mode Harian/Mutator, Mode Streamer, & toggle ID/EN in-game.',
         ],
       },
       {
@@ -1643,7 +1641,7 @@ export const GAMES: Game[] = [
     ],
     contentWarning:
       'Mengandung atmosfer folk-horror Jawa yang intens, kejutan visual di balik kelir, dan instrumen gamelan bernada ganjil.',
-    languages: ID_LANG,
+    languages: ID_EN_LANG,
     accentColor: 'amber',
     shortDescription:
       'Horor ritme wayang kulit berlatar pentas malam Jawa. Jaga ketukan 8-beat saron, pukul cempala, isi minyak blencong, dan tuntaskan lakon sebelum bayangan di kelir menoleh balik.',
@@ -1693,6 +1691,13 @@ export const GAMES: Game[] = [
       { id: 'dt-master-dalang', title: 'Pewaris Blencong', description: 'Buka minimal dua akhir lakon berbeda.', rarity: 'Legendaris', icon: '👑' },
     ],
     changelog: [
+      {
+        version: 'v2.0 (Fase 3 Studio-Grade: Cempala, 7 Akhir, Mutator & ID/EN)',
+        date: '27 Des 2026',
+        highlights: [
+          'Pembaruan visual tangan cempala, reverb pentas dinamis, ketukan semu streak adaptif, Lakon Harian, Galeri 7 Akhir, Mode Streamer, & toggle ID/EN in-game.',
+        ],
+      },
       {
         version: 'v1.0 (Rilis Perdana Games Horror)',
         date: '23 Des 2026',
@@ -1811,11 +1816,10 @@ export const GAMES: Game[] = [
     ],
     changelog: [
       {
-        version: 'v2.0 (WebGL2 + Bekas Kilat, Album Polaroid & HP)',
+        version: 'v2.1 (Fase 3 Studio-Grade: WebGL2 Kilat, Polaroid & ID/EN)',
         date: '27 Des 2026',
         highlights: [
-          'Upgrade grafis WebGL2 dengan efek bekas kilat kamera (sinar.js) dan Album Polaroid.',
-          'Kini mendukung kontrol sentuh penuh di HP dan Gamepad.',
+          'Upgrade WebGL2 sinar.js (bekas kilat + 4 lampu titik), viewmodel kamera tua, reverb kamar gelap, Galeri Polaroid, Mode Tantangan, Mode Streamer, & toggle ID/EN in-game.',
         ],
       },
       {
@@ -1884,7 +1888,7 @@ export const GAMES: Game[] = [
     ],
     contentWarning:
       'Mengandung teror psikologis bertema duka keluarga, notifikasi panggilan mendadak, dan penampakan di refleksi layar.',
-    languages: ID_LANG,
+    languages: ID_EN_LANG,
     accentColor: 'cyan',
     shortDescription:
       'Horor found-phone Indonesia tentang grup chat "Keluarga Suryanata" pada malam ke-40 kepergian Ibu. Pantau chat, peta lokasi, kamera pintu, dan matikan layar HP saat ia tiba.',
@@ -1934,6 +1938,13 @@ export const GAMES: Game[] = [
       { id: 'mm-ending', title: 'Pesan Terakhir Ibu', description: 'Buka salah satu akhir cerita Masih Mengetik.', rarity: 'Legendaris', icon: '🕯️' },
     ],
     changelog: [
+      {
+        version: 'v2.0 (Fase 3 Studio-Grade: Efek Kaca HP, AI Penipu & 7 Akhir)',
+        date: '27 Des 2026',
+        highlights: [
+          'Pembaruan efek kaca/pantulan HP, reverb ruang dinamis, AI penipu adaptif, 7 akhir lengkap di Galeri Akhir, Mode Streamer, & toggle ID/EN in-game.',
+        ],
+      },
       {
         version: 'v1.0 (Rilis Perdana Games Horror Mobile-Opt)',
         date: '23 Des 2026',
@@ -2052,11 +2063,10 @@ export const GAMES: Game[] = [
     ],
     changelog: [
       {
-        version: 'v2.0 (WebGL2 + Uap, Kontrol HP & Gamepad)',
+        version: 'v2.1 (Fase 3 Studio-Grade: WebGL2 Uap, AI Mandor & ID/EN)',
         date: '27 Des 2026',
         highlights: [
-          'Upgrade mesin grafis ke WebGL2 dengan efek uap pabrik (sinar.js).',
-          'Kini dapat dimainkan penuh di HP dengan kontrol sentuh dan Gamepad.',
+          'Upgrade WebGL2 sinar.js (uap volumetrik + lentera Mandor 4 lampu titik), viewmodel kunci/baut, AI Mandor mematikan lentera, reverb pabrik dinamis, Mutator, & toggle ID/EN in-game.',
         ],
       },
       {
@@ -2177,11 +2187,10 @@ export const GAMES: Game[] = [
     ],
     changelog: [
       {
-        version: 'v2.0 (WebGL2 CRT + IR, Kontrol HP & Gamepad)',
+        version: 'v2.1 (Fase 3 Studio-Grade: WebGL2 CRT/IR, AI Pasien & ID/EN)',
         date: '27 Des 2026',
         highlights: [
-          'Upgrade renderer CRT & inframerah WebGL2 (sinar.js) untuk 8 kamera CCTV.',
-          'Mendukung penuh kontrol sentuh di HP serta Gamepad.',
+          'Upgrade WebGL2 sinar.js (CRT/IR + lampu darurat berputar), AI Pasien mengincar kamera terabaikan, memori jam keluar Kamera 9, Mutator, Mode Streamer, & toggle ID/EN in-game.',
         ],
       },
       {
@@ -2302,11 +2311,10 @@ export const GAMES: Game[] = [
     ],
     changelog: [
       {
-        version: 'v2.0 (WebGL2 Bayangan Diegetik, Kontrol HP & Gamepad)',
+        version: 'v2.1 (Fase 3 Studio-Grade: WebGL2 Bayangan, Reverb Gua & ID/EN)',
         date: '27 Des 2026',
         highlights: [
-          'Upgrade mesin grafis ke WebGL2 dengan bayangan diegetik (sinar.js).',
-          'Kini mendukung kontrol sentuh penuh di HP dan Gamepad.',
+          'Upgrade WebGL2 sinar.js (bayangan diegetik + mata air biru), viewmodel lentera & tali rami, reverb gua dinamis, AI Si Haus adaptif, Mutator, & toggle ID/EN in-game.',
         ],
       },
       {
@@ -2421,10 +2429,10 @@ export const GAMES: Game[] = [
     ],
     changelog: [
       {
-        version: 'v1.2 (Suara Penuh & 6 Akhir)',
+        version: 'v2.0 (Fase 3 Studio-Grade: MP3 Biner, Heat-Haze & ID/EN)',
         date: '27 Des 2026',
         highlights: [
-          'Pembaruan suara penuh, 6 akhir cerita, serta penyempurnaan Three.js dan layar sentuh.',
+          'Pembaruan Three.js (progresi matahari Hidangan 1–6, heat-haze siang bolong, getar tangan sendok), suara MP3 biner cepat muat, AI penguji gerak, Jamuan Harian, & toggle ID/EN in-game.',
         ],
       },
       {
@@ -2544,10 +2552,10 @@ export const GAMES: Game[] = [
     ],
     changelog: [
       {
-        version: 'v2.0 (WebGL2 + VHS, Suara Penuh & 6 Akhir)',
+        version: 'v2.1 (Fase 3 Studio-Grade: MP3 Biner, WebGL2 VHS & ID/EN)',
         date: '27 Des 2026',
         highlights: [
-          'Upgrade grafis WebGL2 + efek VHS (sinar.js), paket suara penuh, dan 6 akhir cerita.',
+          'Upgrade WebGL2 sinar.js + TV VHS 4 lampu titik, streaming MP3 biner hemat 4 MB, reverb kontrakan dinamis, Mutator, Galeri 6 Akhir, Mode Streamer, & toggle ID/EN in-game.',
         ],
       },
       {
@@ -2668,10 +2676,10 @@ export const GAMES: Game[] = [
     ],
     changelog: [
       {
-        version: 'v2.1 (WebGL2 + Bayangan & Suara Penuh)',
+        version: 'v2.2 (Fase 3 Studio-Grade: MP3 Biner, WebGL2 4-Lampu & ID/EN)',
         date: '27 Des 2026',
         highlights: [
-          'Pembaruan WebGL2 + bayangan (sinar.js), suara penuh, dan optimasi kontrol sentuh & gamepad.',
+          'Upgrade WebGL2 sinar.js (bayangan + 4 lampu titik), streaming 220 klip MP3 biner instan, Galeri Sketsa & 6 Akhir, Mutator, Mode Streamer, & toggle ID/EN in-game.',
         ],
       },
       {
@@ -2792,11 +2800,10 @@ export const GAMES: Game[] = [
     ],
     changelog: [
       {
-        version: 'v1.0 (Rilis Edisi Klasik Canvas2D)',
+        version: 'v1.1 (Fase 3 Studio-Grade: MP3 Biner, Galeri Akhir & ID/EN)',
         date: '27 Des 2026',
         highlights: [
-          'Hadir di WarungIndie sebagai edisi ringan Canvas2D murni tanpa WebGL untuk HP lama.',
-          'Lengkap dengan paket suara penuh, 6 akhir, kontrol sentuh, gamepad, dan simpanan terpisah (sk1_).',
+          'Streaming MP3 biner ringan tanpa blokir skrip, reverb kantor dinamis, Galeri 6 Akhir, Mode Streamer, & toggle ID/EN in-game (tanpa WebGL, simpanan sk1_ terpisah).',
         ],
       },
     ],

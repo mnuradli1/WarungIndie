@@ -9,14 +9,18 @@ class Pasca {
     const S = (fs, u) => new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false });
     this.terang = S('varying vec2 v; uniform sampler2D t; uniform vec2 px; void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec2 o=vec2(float(i-(i/2)*2)-.5,float(i/2)-.5)*2.*px; c+=min(texture2D(t,v+o).rgb,vec3(6.)); } c*=.25; float l=max(c.r,max(c.g,c.b)); gl_FragColor=vec4(c*smoothstep(1.22,2.55,l),1.); }', { t: { value: null }, px: { value: new THREE.Vector2() } });
     this.kabur = S('varying vec2 v; uniform sampler2D t; uniform vec2 d; void main(){ vec3 c=texture2D(t,v).rgb*.227; c+=(texture2D(t,v+d*1.385).rgb+texture2D(t,v-d*1.385).rgb)*.316; c+=(texture2D(t,v+d*3.23).rgb+texture2D(t,v-d*3.23).rgb)*.0703; gl_FragColor=vec4(c,1.); }', { t: { value: null }, d: { value: new THREE.Vector2() } });
-    this.u = { t: { value: null }, b: { value: null }, w: { value: 0 }, asp: { value: 1 }, uTelan: { value: 0 }, uTegang: { value: 0 }, uTatap: { value: 0 }, uKelopak: { value: 0 }, uPanas: { value: 1 }, uTerang: { value: 1 }, uBisu: { value: 0 }, uPutih: { value: 0 }, uHitam: { value: 0 }, uButir: { value: 1 }, uSore: { value: 0 }, uTekan: { value: 0 }, uSuram: { value: 0 }, uLembut: { value: 0 }, uEfek: { value: 1 }, uRona: { value: new V3(1, 1, 1) } };
-    this.akhir = S(`varying vec2 v; uniform sampler2D t,b; uniform float w,asp,uTelan,uTegang,uTatap,uKelopak,uPanas,uTerang,uBisu,uPutih,uHitam,uButir,uSore,uTekan,uSuram,uLembut,uEfek; uniform vec3 uRona;
+    this.u = { t: { value: null }, b: { value: null }, w: { value: 0 }, asp: { value: 1 }, uTelan: { value: 0 }, uTegang: { value: 0 }, uTatap: { value: 0 }, uKelopak: { value: 0 }, uPanas: { value: 1 }, uWaktuPanas: { value: 0 }, uTerang: { value: 1 }, uBisu: { value: 0 }, uPutih: { value: 0 }, uHitam: { value: 0 }, uButir: { value: 1 }, uSore: { value: 0 }, uTekan: { value: 0 }, uSuram: { value: 0 }, uLembut: { value: 0 }, uEfek: { value: 1 }, uRona: { value: new V3(1, 1, 1) } };
+    this.akhir = S(`varying vec2 v; uniform sampler2D t,b; uniform float w,asp,uTelan,uTegang,uTatap,uKelopak,uPanas,uWaktuPanas,uTerang,uBisu,uPutih,uHitam,uButir,uSore,uTekan,uSuram,uLembut,uEfek; uniform vec3 uRona;
       float h(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
       vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
       void main(){ vec2 p=v, q=p-.5; float r=length(q*vec2(asp,1.)*vec2(.82,1.)); float lm=1.-.62*uLembut;
-        /* udara panas siang bolong: getar halus di garis cakrawala, non-strobing (<0.5 Hz) */
-        float pn=uEfek*uPanas*lm*.0015*(n(vec2(p.x*26.,p.y*34.-w*2.2))-.5)*smoothstep(.24,.56,p.y)*smoothstep(.96,.58,p.y); p+=vec2(pn,pn*1.5);
+        /* udara panas siang bolong: riak organik lambat (<0.5 Hz) di garis cakrawala halaman; mati saat lembut/tanpa pasca & membeku bersama debu saat hening */
+        float aktifPanas=uEfek*(1.-step(.5,uLembut))*clamp(uPanas,0.,1.);
+        float pita=smoothstep(.34,.62,p.y)*smoothstep(.98,.66,p.y);
+        float g1=n(vec2(p.x*18.+sin(uWaktuPanas*.78+p.y*5.)*.32,p.y*24.-uWaktuPanas*1.15))-.5;
+        float g2=n(vec2(p.x*34.-uWaktuPanas*.42,p.y*42.-uWaktuPanas*1.48))-.5;
+        p+=vec2((g1*.72+g2*.28)*.0018,(g1*.65-g2*.35)*.0022)*aktifPanas*pita;
         p=.5+(p-.5)*(1.-uTekan*.042*lm-uBisu*.016*lm*sin(w*1.1)); p.x+=uEfek*uTelan*lm*.0018*sin(p.y*7.+w*.8); p.y+=uEfek*uTelan*lm*.0018*sin(p.x*6.+w*.65);
         float ca=uEfek*lm*(.0007+.0018*uTegang+.0016*uTatap+.0020*uTelan)*r; vec3 c=vec3(texture2D(t,p+q*ca).r,texture2D(t,p).g,texture2D(t,p-q*ca).b);
         if(uEfek>.5) c+=texture2D(b,p).rgb*vec3(1.,.74,.48)*(.52-.22*uBisu);
@@ -40,7 +44,7 @@ class Pasca {
   /* pasangan bahan dan sasaran, untuk disusun lebih dulu saat memuat */
   daftar() { return [[this.terang, this.tKecil[0]], [this.kabur, this.tKecil[1]], [this.akhir, null]]; }
   _isi(m, ke) { this.segi.material = m; this.r.setRenderTarget(ke); this.r.render(this.sc, this.kam); }
-  gambar(adegan, kamera, w) {
+  gambar(adegan, kamera, w, wPanas) {
     const r = this.r, T = this.tKecil; r.setRenderTarget(this.rt); r.clear(); r.render(adegan, kamera); const sm = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false;
     if (this.pakaiEfek) {
       this.terang.uniforms.t.value = this.rt.texture; this.terang.uniforms.px.value.set(1 / this.w, 1 / this.h); this._isi(this.terang, T[0]); const k = this.kabur.uniforms;
@@ -48,6 +52,6 @@ class Pasca {
       k.t.value = T[0].texture; k.d.value.set(2.2 / T[2].width, 0); this._isi(this.kabur, T[2]); k.t.value = T[2].texture; k.d.value.set(0, 2.2 / T[2].height); this._isi(this.kabur, T[3]);
       k.t.value = T[3].texture; k.d.value.set(4.2 / T[2].width, 0); this._isi(this.kabur, T[2]); k.t.value = T[2].texture; k.d.value.set(0, 4.2 / T[2].height); this._isi(this.kabur, T[3]);
     }
-    this.u.t.value = this.rt.texture; this.u.b.value = T[3].texture; this.u.w.value = w % 100; this._isi(this.akhir, null); r.shadowMap.autoUpdate = sm;
+    this.u.t.value = this.rt.texture; this.u.b.value = T[3].texture; this.u.w.value = w % 100; if (wPanas !== undefined) this.u.uWaktuPanas.value = wPanas % 200; this._isi(this.akhir, null); r.shadowMap.autoUpdate = sm;
   }
 }

@@ -345,6 +345,72 @@ const Gbr = (() => {
     if (id === 'kamar' || id === 'baterai') { g.fillStyle = id === 'kamar' ? 'rgba(4,6,9,.62)' : 'rgba(2,3,4,.9)'; g.fillRect(0, 0, W, h); const X = id === 'kamar' ? 200 : 268; if (id === 'baterai') g.globalAlpha = .34; hantu(g, X, 104, id === 'kamar' ? 46 : 40, id === 'kamar' ? .1 : 0, { lirik: id === 'kamar' ? 0 : -1 }); if (id === 'baterai') { g.fillStyle = '#39424f'; el(g, 140, 116, 36, 46); g.fillStyle = '#0a0c10'; g.beginPath(); g.ellipse(140, 92, 40, 36, 0, Math.PI, 0); g.fill(); el(g, 126, 112, 7, 3); el(g, 154, 112, 7, 3); } g.globalAlpha = 1; if (id === 'kamar') { g.fillStyle = 'rgba(150,180,215,.16)'; el(g, 200, 190, 90, 90); g.fillStyle = '#10131a'; g.fillRect(172, 172, 56, 68); g.fillStyle = '#8fa8cc'; g.fillRect(177, 177, 46, 63); g.fillStyle = '#ffd787'; g.fillRect(190, 214, 30, 10); } }
     g.fillStyle = rad(g, 200, 110, 70, 270, 'rgba(255,235,190,.05)', 'rgba(0,0,0,.14)', 'rgba(0,0,0,.7)'); g.fillRect(0, 0, W, h); grain(g, W, h, .2); return c;
   }
+  /* lapisan kaca layar hidup: bingkai gelap dingin, kilau miring tipis, dan bokeh gerimis hanya di tepi bezel (< 1 Hz aman) */
+  const BOKEH = [
+    [.045, .11, 8, .31, 0], [.955, .15, 7, .27, 1.4], [.035, .36, 9, .23, 2.2],
+    [.962, .42, 6, .35, 3.6], [.042, .67, 7, .29, 4.8], [.958, .73, 8, .25, .9],
+    [.07, .91, 7, .22, 5.1], [.93, .89, 8, .28, 2.7], [.16, .045, 6, .33, 3.9], [.84, .05, 6, .26, 1.8]
+  ];
+  function kaca(g, W, h, s) {
+    g.clearRect(0, 0, W, h);
+    const dg = clamp(s.dingin || 0, 0, 1), rd = clamp(s.redup || 0, 0, 1), lm = !!s.lembut;
+    const napas = lm ? .5 : (.5 + .5 * Math.sin((s.w || 0) * .95)); /* ~0.15 Hz, jauh di bawah batas 2 Hz */
+    /* tepi bezel: makin dingin dan redup saat baterai menipis atau saat ada yang naik tangga */
+    const rC = Math.round(lerp(18, 6, dg)), gC = Math.round(lerp(20, 14, dg)), bC = Math.round(lerp(36, 28, dg));
+    const tepiA = clamp(.16 + rd * .22 + dg * .16 + (s.buru ? .08 : 0) + (lm ? 0 : napas * .025), .12, .56);
+    const vig = g.createRadialGradient(W * .5, h * .5, W * .44, W * .5, h * .5, h * .61);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(.72, `rgba(${rC},${gC},${bC},0)`);
+    vig.addColorStop(.92, `rgba(${rC},${gC},${bC},${(tepiA * .55).toFixed(3)})`);
+    vig.addColorStop(1, `rgba(${rC},${gC},${bC},${tepiA.toFixed(3)})`);
+    g.fillStyle = vig; g.fillRect(0, 0, W, h);
+    /* pantulan kaca tipis di sudut kanan atas tanpa mengganggu teks di tengah */
+    const kilauA = (lm ? .022 : .034 + napas * .01) * (1 - rd * .45);
+    g.fillStyle = `rgba(${Math.round(lerp(220, 165, dg))},${Math.round(lerp(225, 200, dg))},238,${kilauA.toFixed(3)})`;
+    g.beginPath(); g.moveTo(W * .66, 0); g.lineTo(W, 0); g.lineTo(W, h * .18); g.lineTo(W * .56, 0); g.fill();
+    g.beginPath(); g.moveTo(0, h * .82); g.lineTo(W * .14, h); g.lineTo(0, h); g.fill();
+    /* titik bokeh hujan samar di tepi luar bezel saja */
+    const bA = lm ? .055 : .085;
+    for (const [ux, uy, r, spd, ph] of BOKEH) {
+      const tw = lm ? .7 : (.55 + .45 * Math.sin((s.w || 0) * spd + ph));
+      const bx = ux * W, by = uy * h + (lm ? 0 : Math.sin((s.w || 0) * .25 + ph) * 2.5);
+      const col = dg > .45 ? `rgba(142,190,224,${(bA * tw * (.7 + dg * .45)).toFixed(3)})` : `rgba(214,206,184,${(bA * tw * .8).toFixed(3)})`;
+      const rg = g.createRadialGradient(bx, by, 0, bx, by, r);
+      rg.addColorStop(0, col); rg.addColorStop(.65, col.replace(/[\d.]+\)$/, '0.015)')); rg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = rg; g.beginPath(); g.arc(bx, by, r, 0, 7); g.fill();
+    }
+  }
+  /* bayangan siluet tipis di kaca hitam tepat saat layar dimatikan ketika ada yang naik */
+  function siluetPantul(g, W, h, s) {
+    g.clearRect(0, 0, W, h);
+    const a = clamp(s.a || 0, 0, 1);
+    if (a <= .01) return;
+    const lm = !!s.lembut, peak = lm ? .19 : .42;
+    g.save();
+    g.globalAlpha = a * peak;
+    const x = W * .67, y = h * .31, q = W * .155;
+    /* siluet gelap dingin di tepi kusen pintu yang terpantul di kaca */
+    const halo = g.createRadialGradient(x, y + q * .5, q * .25, x, y + q * .6, q * 2.3);
+    halo.addColorStop(0, 'rgba(130,158,176,.22)'); halo.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = halo; g.fillRect(0, 0, W, h);
+    g.fillStyle = '#080b0f';
+    g.beginPath(); g.moveTo(x - q * 1.45, h * .92); g.quadraticCurveTo(x - q * 1.3, y + q * 1.35, x, y + q * .85);
+    g.quadraticCurveTo(x + q * 1.3, y + q * 1.35, x + q * 1.45, h * .92); g.fill();
+    g.save(); g.translate(x, y); g.rotate(-.11);
+    el(g, 0, 0, q * .68, q * .96);
+    g.fillStyle = 'rgba(175,198,210,.22)';
+    g.beginPath(); g.ellipse(-q * .18, -q * .1, q * .54, q * .82, 0, Math.PI * .7, Math.PI * 1.65); g.fill();
+    if (!lm) {
+      g.fillStyle = 'rgba(210,224,228,.45)';
+      el(g, -q * .26, -q * .06, q * .085, q * .045);
+      el(g, q * .2, -q * .04, q * .085, q * .045);
+    }
+    g.restore();
+    /* garis kilau kaca menyilang di atas pantulan */
+    g.fillStyle = 'rgba(210,228,242,.08)';
+    g.beginPath(); g.moveTo(W * .52, 0); g.lineTo(W * .82, 0); g.lineTo(W * .34, h); g.lineTo(W * .08, h); g.fill();
+    g.restore();
+  }
   function avatar(id, u = 44) { const c = cvs(u * 2, u * 2), g = c.getContext('2d'); g.fillStyle = ORG[id].w; g.fillRect(0, 0, u * 2, u * 2); if (ORB[id]) orang(g, id, u, u * .95, u * .56); else { g.fillStyle = '#0005'; el(g, u, u * .8, u * .36, u * .4); el(g, u, u * 1.95, u * .8, u * .7); } return c; }
-  return { cvs, teras, keluarga, dalam, kamera, peta, diJalan, TMP, kamar, pantul, muka, pinjam, akhir, avatar, orang, hantu, buatGel, gelombang };
+  return { cvs, teras, keluarga, dalam, kamera, peta, diJalan, TMP, kamar, pantul, kaca, siluetPantul, muka, pinjam, akhir, avatar, orang, hantu, buatGel, gelombang };
 })();

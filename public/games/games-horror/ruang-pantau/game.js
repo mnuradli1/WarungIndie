@@ -36,6 +36,54 @@ const fx = {
   cry(to) { for (let i = 0; i < 4; i++) Snd.voice('aa', 470, to, { t: i * .75, step: .3, g: .6, size: 1.5, fall: .75, breath: .2 }); }
 };
 const rng = s => () => (s = s * 16807 % 2147483647) / 2147483647, LIM = [4, 3, 2], ROOT = [105, 72, 56];
+const rnd = () => (G && G.rfn ? G.rfn() : Math.random());
+const rR = (a, b) => a + rnd() * (b - a);
+const rPick = a => a[(rnd() * a.length) | 0];
+
+/* ---------- tanggal harian, memori lintas sesi, dan arsip lintas gim (read-only aman) ---------- */
+function todayKey() {
+  const d = new Date();
+  return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+}
+function todayLabel(k) { return k ? `${k.slice(0, 4)}-${k.slice(4, 6)}-${k.slice(6, 8)}` : ''; }
+function dailySeed(k) {
+  let h = 2166136261;
+  for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return 1 + ((h >>> 0) % 2147483640);
+}
+function nowHHMM() {
+  const d = new Date();
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+function crossRead(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw === null || raw === '') return null;
+    try { return JSON.parse(raw); } catch (x) { return raw; }
+  } catch (e) { return null; }
+}
+function hasRagaEnding() {
+  const v = crossRead('raga_akhir');
+  return Array.isArray(v) ? v.length > 0 : !!(v && typeof v === 'object' ? Object.keys(v).length : v);
+}
+function hasSketsaSelf() {
+  const v = crossRead('sk_diri');
+  return !!(v && (typeof v !== 'string' || v.length > 0));
+}
+function crossSlips() {
+  let out = '';
+  if (hasRagaEnding()) out += '<div class="slip"><b>Slip Arsip PBX — RSU Waluya Tirta</b><br>Sambungan Klinik Tidur — Rujukan Pasien Raga. Catatan operator: “Pasien mengaku berjalan pukul 02.17 dengan mata terpejam. Saluran ditutup setelah dering keempat.”</div>';
+  if (hasSketsaSelf()) out += '<div class="slip faint"><b>Catatan Arsip — Kiriman sketsa dari Polres Wanakerta 1994</b><br>Terselip di lembar belakang berkas jaga: “Lampiran sketsa wajah orang yang dilaporkan berdiri di belakang petugas malam. Tidak ditemukan pada daftar pegawai.”</div>';
+  return out;
+}
+function mutList(m) {
+  if (!m) return [];
+  const l = [];
+  if (m.sekring) l.push('Sekring Rapuh');
+  if (m.gelap) l.push('Tanpa Foto Arsip / Gelap');
+  if (m.satu) l.push('Satu Kesalahan');
+  return l;
+}
 
 /* ---------- cermin kanvas sinkron CPU + GPU ---------- */
 function setFlip(m) {
@@ -45,28 +93,46 @@ function setFlip(m) {
 }
 
 /* ---------- simpanan ---------- */
-const fresh = () => ({ night: 1, ck: 0, deaths: 0, ev: 0, how: [], did: [], ok: 0, bad: 0, sus: 0, time: 0, kl: 0, kp: 0, mb: 0, seed: 1 + Math.random() * 1e9 | 0 });
-function saveGame() { const o = {}; for (const k in fresh()) o[k] = G[k]; store.set('save', o); }
+const fresh = () => ({ night: 1, ck: 0, deaths: 0, ev: 0, how: [], did: [], ok: 0, bad: 0, sus: 0, time: 0, kl: 0, kp: 0, mb: 0, seed: 1 + Math.random() * 1e9 | 0, daily: '', mut: { sekring: false, gelap: false, satu: false } });
+function saveGame() { if (G.daily) return; const o = {}; for (const k in fresh()) o[k] = G[k]; store.set('save', o); }
+function spark(k, dur = .36) {
+  if (!G) return;
+  G.sparkT = Math.max(G.sparkT || 0, dur);
+  const sw = k && W && W.sw[k];
+  G.sparkY = sw ? sw.y : 1.28;
+  G.sparkZ = sw ? sw.z : 0;
+}
+function vmAct(kind, dur = .65, sparkFlag = 0) {
+  if (!G) return;
+  G.vm = { kind, t: 0, dur, spark: sparkFlag };
+}
 function reset() {
   jobs.length = 0; setFlip(false); E.setAtt(1.7, .045);
-  P.x = P.z = 0; P.yaw = 0; tip(''); Snd.under(0); Snd.place(.55, .35, .3);
+  P.x = P.z = 0; P.yaw = 0; tip(''); ob(''); Snd.under(0); Snd.place(.55, .35, .3); Snd.setRoom('pos');
   const n = G.night, rn = rng(G.seed * 5 + n * 911 + 7); rn();
+  G.rfn = G.daily ? rng(G.seed * 13 + n * 313 + 19) : null;
+  if (G.rfn) G.rfn();
   const tl = TEL[n].map(q => [q[1] === 2 ? q[0] : q[0] + (rn() - .5) * .09, q[1]]);
   const kq = K9.map(q => q + (rn() - .5) * .05);
   G.calmAt = .47 + rn() * .08;
+  G.mut = Object.assign({ sekring: false, gelap: false, satu: false }, G.mut || {});
+  const needOb = n === 1 && !G.daily && !G.ck && !store.get('ob', false);
   Object.assign(G, {
     t: G.ck, v: 0, yaw: 0, px: 0, py: 0, mon: false, monK: 0, cam: 1,
     sw: { a: true, b: true, c: false, l: false, p: false, d: n > 2, m: false },
     over: 0, trip: 0, dip: 0, an: [], used: G.used || [], nextAn: G.ck ? 8 : n === 1 ? 26 : 16,
     busy: 0, rep: null, cats: false, sel: 0, line: '', lineT: 0, grace: 0,
-    pat: { st: 'rest', t: G.ck ? R(12, 18) : DUR[n] * [0, .2, .11, .07, .06][n], room: 0, stage: 0, hold: 0, sq: 0, dck: 0 },
+    pat: { st: 'rest', t: G.ck ? rR(12, 18) : DUR[n] * [0, .2, .11, .07, .06][n], room: 0, stage: 0, hold: 0, sq: 0, dck: 0 },
     tel: null, telQ: tl.filter(q => q[0] * DUR[n] > G.ck).slice(), susT: 0, temp: 4, dr: 0,
     k9: null, k9Q: n === 4 ? kq.filter(q => q * DUR[n] > G.ck).slice() : [],
-    mel: 0, burst: 0, tear: 0, lk: 1, lt: 0, ltar: 1, scT: R(24, 34), photo: false, hold: 0, dead: null,
+    mel: 0, burst: 0, tear: 0, lk: 1, lt: 0, ltar: 1, scT: rR(24, 34), photo: false, hold: 0, dead: null,
     evOn: false, hour: Math.floor(G.ck / DUR[n] * 5), melOn: false, face: 0, hb: 0, snapT: 0, warnMany: 0,
-    jam: {}, calm: 0, bw: null, bwN: 0, tp: null, tpT: 0, tq: 0, seen: {}, fq: 0, fk: '', hq: [], wl: 0, wp: 0
+    jam: {}, calm: 0, bw: null, bwN: 0, tp: null, tpT: 0, tq: 0, seen: {}, fq: 0, fk: '', hq: [], wl: 0, wp: 0,
+    sparkT: 0, sparkY: 1.28, sparkZ: 0, vm: { kind: '', t: 0, dur: 0, spark: 0 },
+    camNeglect: [0, 0, 0, 0, 0, 0, 0, 0, 0], monStare: 0, stareCueT: 14,
+    ob: needOb ? { mon: false, cam: false, panel: false, rep: false, done: false } : null
   });
-  if (n < 3) G.sw.c = true; if (n === 1) G.sw.b = true;
+  if (n < 3 && !G.mut.sekring) G.sw.c = true; if (n === 1) G.sw.b = true;
   for (const r of W.rooms) if (r.i !== 8) World.light(r);
   for (let i = 0; i < 3; i++) { G.cam = 3 - i; if (live(G.cam)) { renderFeed(false); E.snap(Art.T.scr[2 - i], i > 1 ? .42 : .34, true); } }
   ui();
@@ -78,16 +144,45 @@ const NIGHTS = [null,
   ['Malam 2', 'Penjaga sebelum kamu berhenti tanpa mengambil gajinya.\nJaketnya masih di loker.'],
   ['Malam 3', 'Solar genset tinggal separuh.\nKamar jenazah harus tetap dingin, kata mereka. Padahal katanya sudah kosong.'],
   ['Malam 4', 'Malam terakhir. Daftar kameramu hanya sampai delapan.\nSiang tadi kamu menghitung kabelnya. Ada sembilan.']];
-H.start = cont => {
-  const s = cont && store.get('save', null); G = Object.assign(fresh(), s || {});
+H.start = (cont, cfg) => {
+  const s = cont && store.get('save', null);
+  const prevQuit = store.get('lastQuit', null);
+  G = Object.assign(fresh(), s || {});
+  if (cfg && cfg.daily) {
+    const dk = todayKey();
+    G.daily = dk; G.night = 3; G.ck = 0; G.seed = dailySeed(dk);
+    G.mut = { sekring: false, gelap: false, satu: false };
+  } else if (cfg && cfg.mut) {
+    G.daily = ''; G.mut = Object.assign({ sekring: false, gelap: false, satu: false }, cfg.mut);
+  }
+  G.prevQuit = prevQuit;
   if (!amb.hum) for (const k of ['hum', 'drone', 'static', 'crt', 'fear', 'breath', 'wind']) amb[k] = Snd.loop(k);
-  reset(); if (!s) store.del('save'); intro();
+  reset(); if (!s && !G.daily) store.del('save'); intro();
+};
+H.quit = () => { if (G && mode !== 'menu') store.set('lastQuit', nowHHMM()); };
+H.modOpen = () => {
+  const dk = todayKey(), done = store.get('hariDone', '') === dk;
+  const bh = $('#bHari');
+  if (bh) bh.textContent = `Tantangan Harian (${todayLabel(dk)})` + (done ? ' — selesai' : '');
+  const mr = $('#mrec');
+  if (mr) {
+    const mw = store.get('mutWins', 0), hCount = store.get('hariCount', 0);
+    const parts = [];
+    if (hCount) parts.push(`Tantangan Harian selesai: ${hCount} kali`);
+    if (mw) parts.push(`Shift Mode Tantangan tamat: ${mw} kali`);
+    mr.textContent = parts.join(' · ') || 'Pilih pengubah aturan di atas atau coba Tantangan Harian hari ini.';
+  }
 };
 function intro() {
   const n = G.night; for (const k in amb) amb[k].set(0, .3); saveGame();
-  const c = G.ck ? [[jam(G.ck), 'Kamu terbangun di kursi yang sama.', 2.6]] : [[NIGHTS[n][0], NIGHTS[n][1], 6]];
+  const ml = mutList(G.mut);
+  const c = G.daily
+    ? [[`Harian ${todayLabel(G.daily)}`, 'Urutan kejanggalan dan jadwal malam ini sama untuk semua penjaga pada tanggal hari ini.\nTahan sampai pukul 05.00.', 5.4]]
+    : G.ck ? [[jam(G.ck), 'Kamu terbangun di kursi yang sama.', 2.6]]
+    : [[NIGHTS[n][0] + (ml.length ? ' — Tantangan' : ''), NIGHTS[n][1] + (ml.length ? '\n\nPengubah aktif: ' + ml.join(', ') + '.' : ''), 6]];
   cards(c, () => {
     fx.relay(); mood(1); if (G.ck) { say('Monitornya masih hangat.', 3); return; }
+    if (G.daily) { say('Tantangan Harian dimulai. Cek semua kamera dan jaga pendingin jenazah.', 4.6); return; }
     if (n === 1) { say('Hafalkan isi tiap ruangan selagi masih wajar.', 5); }
     else after(1.2, () => { read(rules()); if (G.ok < n * 2 - 1) after(.6, () => say('Pos depan: “Kolom laporanmu hampir kosong. Penjaga yang tidak melapor kami catat sebagai pasien.”', 6)); });
   });
@@ -107,9 +202,15 @@ function rules() {
     [3, 'Pendingin kamar jenazah tidak boleh mati lama. Laci mulai terbuka di 8 derajat. Di 22 derajat <b>mereka keluar lewat ventilasi</b>.'],
     [3, 'Kamera bisa berbohong. Jam di gambar berhenti, atau gambarnya terbalik: lapor <b>Gambar rusak</b>.'],
     [4, 'Kalau <b>Kamera 9</b> menyala, buka dan tatap layarnya sampai padam. <b>Jangan menoleh.</b>']];
-  return `<h3>Buku jaga, malam ${n}</h3><ol>${L.filter(l => l[0] <= n).map(l => `<li${l[0] === n && n > 1 ? ' class="new"' : ''}>${l[1]}</li>`).join('')}</ol>${G.ev ? `<div class="tg">${EV.slice(0, G.ev).map(e => e[1]).join('\n\n')}</div>` : ''}${lastRun()}<small>Tekan ${nm('B')}, ${nm('E')}, atau klik di luar kertas untuk menutup. Waktu berhenti selama buku terbuka.</small>`;
+  const ml = mutList(G.mut), mInfo = ml.length ? `<div class="slip"><b>Mode Tantangan aktif:</b> ${aman(ml.join(' · '))}</div>` : '';
+  return `<h3>Buku jaga, ${G.daily ? 'Harian ' + todayLabel(G.daily) : 'malam ' + n}</h3><ol>${L.filter(l => l[0] <= n).map(l => `<li${l[0] === n && n > 1 ? ' class="new"' : ''}>${l[1]}</li>`).join('')}</ol>${mInfo}${G.ev ? `<div class="tg">${EV.slice(0, G.ev).map(e => e[1]).join('\n\n')}</div>` : ''}${lastRun()}${crossSlips()}<small>Tekan ${nm('B')}, ${nm('E')}, atau klik di luar kertas untuk menutup. Waktu berhenti selama buku terbuka.</small>`;
 }
-const lastRun = () => { const l = store.get('lalu', null); return l ? `<div class="tg">Tulisan tangan penjaga sebelum kamu:\n“${l.ok} laporan benar, ${l.bad} salah. ${l.mb > 5 ? `Melati kubiarkan gelap ${l.mb} menit. ` : ''}${l.d ? `Aku terbangun ${l.d} kali.` : 'Aku tidak tidur sama sekali.'}”</div>` : ''; };
+const lastRun = () => {
+  const l = store.get('lalu', null), ends = store.get('ends', []);
+  let s = l ? `<div class="tg">Tulisan tangan penjaga sebelum kamu:\n“${l.ok} laporan benar, ${l.bad} salah. ${l.mb > 5 ? `Melati kubiarkan gelap ${l.mb} menit. ` : ''}${l.d ? `Aku terbangun ${l.d} kali.` : 'Aku tidak tidur sama sekali.'}”</div>` : '';
+  if (G && G.prevQuit) s += `<div class="slip faint">Cap jam terakhir pos ditinggalkan: pukul <b>${aman(G.prevQuit)}</b>${ends.length ? ` (${ends.length} berkas akhir tersimpan di arsip)` : ''}.</div>`;
+  return s;
+};
 const EV = [
   ['Halaman yang disobek', '“23.40. Genset batuk lagi. Kepala jaga bilang cuma kuat tiga sirkuit. Suruh pilih: ruang pantau, atau Bangsal Melati.”'],
   ['Kartu absen', '“Kartu absen sebelas tahun lalu. Fotonya disobek separuh. Yang tersisa: dagu, kerah seragam, dan bekas luka di leher yang sama dengan bekas lukaku.”'],
@@ -117,20 +218,37 @@ const EV = [
 
 /* ---------- listrik ---------- */
 const load = () => SWK.reduce((s, k) => s + (G.sw[k] ? k === 'm' ? 3 : 1 : 0), 0);
-function cap() { let c = 4; for (const q of CAP[G.night]) if (G.t >= q[0] * DUR[G.night] * (opt.dif ? 1 : 1.25)) c = q[1]; return Math.max(2, c - (G.dip > 0 ? 1 : 0)); }
+function cap() {
+  let c = 4;
+  for (const q of CAP[G.night]) if (G.t >= q[0] * DUR[G.night] * (opt.dif ? 1 : 1.25)) c = q[1];
+  if (G.mut && G.mut.sekring) c--;
+  return Math.max(2, c - (G.dip > 0 ? 1 : 0));
+}
 const usable = k => k === 'm' ? G.melOn : k === 'd' ? G.night > 2 : true;
 function flip(k) {
   if (!usable(k)) return fx.buzz(.2);
   if (G.trip > 0) return Snd.fx.click(psrc(1));
-  if (G.jam[k]) { fx.buzz(.35); fx.metal(psrc(2), .22); cue('sakelar macet', 1.85, 0, 2.5); return say(`Macet. Ada yang berakar di kamera ${G.jam[k].r}.`, 3.2); }
+  if (G.jam[k]) {
+    spark(k, .26); vmAct('switch', .55, 1);
+    fx.buzz(.35); fx.metal(psrc(2), .22); cue('sakelar macet', 1.85, 0, 2.5);
+    return say(`Macet. Ada yang berakar di kamera ${G.jam[k].r}.`, 3.2);
+  }
   G.sw[k] = !G.sw[k];
+  const ov = load() > cap();
+  vmAct('switch', .55, ov ? 1 : 0);
   G.sw[k] ? fx.relays({ b: 2, c: 3 }[k] || 1) : fx.relay();
   if (k === 'l') fx.metal(src(-4, 2.4, 0, 2), .18);
   if (k === 'p') fx.metal(src(-1.9, 1.2, 0, 1), .52);
-  if (load() > cap() && G.over <= 0) { G.over = 4; fx.buzz(.7); Snd.fx.arc(psrc(1.5)); cue('panel listrik mendengung, beban berlebih', 1.85, 0, 3); say('Beban berlebih! Matikan satu.', 2.6); }
+  if (ov && G.over <= 0) {
+    G.over = G.mut && G.mut.sekring ? 2.4 : 4;
+    spark(k, .38); fx.buzz(.7); Snd.fx.arc(psrc(1.5));
+    cue('panel listrik mendengung, beban berlebih', 1.85, 0, 3); say('Beban berlebih! Matikan satu.', 2.6);
+  }
 }
-function tripAll(t = 4.2) {
-  G.trip = t; G.over = 0; for (const k of SWK) G.sw[k] = false;
+function tripAll(t) {
+  const dur = t ?? (G.mut && G.mut.sekring ? 5.4 : 4.2);
+  G.trip = dur; G.over = 0; for (const k of SWK) G.sw[k] = false;
+  spark(null, .46);
   fx.trip(); amb.hum.set(0, .05); amb.static.set(0, .05); amb.crt.set(0, .05); G.mon = false;
   cue('semua sirkuit jatuh', 1.85, 0, 3.2);
 }
@@ -144,9 +262,9 @@ function power() {
     return;
   }
   if (load() > c) {
-    if (G.over <= 0) { G.over = 4; fx.buzz(.7); }
+    if (G.over <= 0) { G.over = G.mut && G.mut.sekring ? 2.4 : 4; spark(null, .34); fx.buzz(.7); }
     G.over -= dt; G.bz = (G.bz || 0) - dt;
-    if (G.bz < 0) { G.bz = .8; fx.buzz(.32); Snd.fx.arc(psrc(1)); }
+    if (G.bz < 0) { G.bz = .8; spark(null, .26); fx.buzz(.32); Snd.fx.arc(psrc(1)); }
     if (G.over <= 0) tripAll();
   } else G.over = 0;
 }
@@ -155,15 +273,18 @@ function power() {
 const live = r => r === 9 ? !!G.k9 : !W.rooms[r].blk || G.sw[W.rooms[r].blk], acts = r => G.an.filter(a => a.r === r).map(a => a.a), watching = r => G.mon && G.monK >= 1 && G.cam === r && live(r) && !G.photo;
 function spawnAn() {
   const n = G.night, c = [];
+  const neg = G.camNeglect || [];
+  const biasDoor = (neg[1] || 0) > 42 || (G.monStare || 0) > 30;
   for (let r = 1; r <= 8; r++) {
     if (watching(r) || G.an.some(a => a.r === r) || (r === 8 && n < 2)) continue;
-    for (const a of W.rooms[r].an) { if (a.feed && n < 3) continue; if (G.used.includes(r + a.id)) continue; c.push({ r, a, w: (a.feed ? .5 : 1) * (live(r) ? 1 : .8) }); }
+    const negW = G.daily ? 1 : (1 + clamp((neg[r] || 0) / 42, 0, 1.8) + (biasDoor && (r === 1 || r === 8) ? .65 : 0));
+    for (const a of W.rooms[r].an) { if (a.feed && n < 3) continue; if (G.used.includes(r + a.id)) continue; c.push({ r, a, w: (a.feed ? .5 : 1) * (live(r) ? 1 : .8) * negW }); }
   }
   if (!c.length) { G.used = []; return; }
-  let s = Math.random() * c.reduce((q, i) => q + i.w, 0), i = 0; while ((s -= c[i].w) > 0 && i < c.length - 1) i++;
+  let s = rnd() * c.reduce((q, i) => q + i.w, 0), i = 0; while ((s -= c[i].w) > 0 && i < c.length - 1) i++;
   const q = { r: c[i].r, a: c[i].a, t: G.t, frzT: c[i].a.feed === 'beku' ? G.t : 0 };
   G.an.push(q); G.used.push(q.r + q.a.id); if (G.used.length > 26) G.used.shift();
-  if (Math.random() < [.9, .6, .3][opt.dif] && !q.a.feed) {
+  if (rnd() < [.9, .6, .3][opt.dif] && !q.a.feed) {
     const b = W.rooms[q.r].blk.toUpperCase();
     cue('sesuatu bergeser di kamera ' + b, 0, -1.2);
     fx.metal(src(R(-.8, .8), 1, -1.8, 1.8), .16);
@@ -179,7 +300,7 @@ function roots() {
     if (a.g > lim && !a.rt) {
       const k = !G.jam.l ? 'l' : !G.jam.p ? 'p' : 0; if (!k) continue;
       a.rt = 1; G.jam[k] = a; if (G.sw[k]) G.sw[k] = false;
-      fx.buzz(.6); fx.metal(psrc(2), .5); cue(`sakelar ${k === 'l' ? 'lampu lorong' : 'kunci pintu'} macet`, 1.85, 0, 4);
+      spark(k, .38); fx.buzz(.6); fx.metal(psrc(2), .5); cue(`sakelar ${k === 'l' ? 'lampu lorong' : 'kunci pintu'} macet`, 1.85, 0, 4);
       say(`Ada yang berakar di kamera ${a.r}.`, 4); ui();
     }
   }
@@ -187,7 +308,7 @@ function roots() {
 function anomalies() {
   roots();
   G.nextAn -= dt;
-  if (G.nextAn < 0) { G.nextAn = R(.8, 1.2) * [0, 24, 20, 17, 15.5][G.night] * (opt.dif === 0 ? 1.25 : opt.dif === 2 ? .9 : 1); if (G.an.length < 6) spawnAn(); }
+  if (G.nextAn < 0) { G.nextAn = rR(.8, 1.2) * [0, 24, 20, 17, 15.5][G.night] * (opt.dif === 0 ? 1.25 : opt.dif === 2 ? .9 : 1); if (G.an.length < 6) spawnAn(); }
   if (G.an.length >= 4 && now > G.warnMany) { G.warnMany = now + 40; say('Pos depan: “Terlalu banyak yang tidak kamu laporkan. Dia jadi tahu jalan.”', 4.5); }
 }
 function report(cat) {
@@ -196,7 +317,7 @@ function report(cat) {
   if (r === 9) return say('Tidak ada saluran untuk Kamera 9.', 3);
   if (!live(r)) return say('Tidak ada gambar untuk dilaporkan.', 2.5);
   const p = G.pat, a = G.an.find(q => q.r === r && q.a.cat.includes(cat)), onP = cat === 'sosok' && p.st === 'walk' && p.room === r && !acts(r).some(q => q.feed === 'beku');
-  G.busy = 2.8; G.line = 'Menyambung ke pos depan…'; G.lineT = 0; fx.beep(620); after(.18, () => fx.beep(740)); G.rep = { r, cat, a, onP }; ui();
+  G.busy = 2.8; G.line = 'Menyambung ke pos depan…'; G.lineT = 0; vmAct('radio', 2.8); fx.beep(620); after(.18, () => fx.beep(740)); G.rep = { r, cat, a, onP }; ui();
 }
 function reported() {
   const q = G.rep; G.rep = null; const nm = 'KAM ' + q.r;
@@ -219,16 +340,50 @@ function reported() {
   } else {
     G.bad++; G.busy = [4, 7, 10][opt.dif]; G.line = 'Tidak ada perubahan — saluran sibuk'; G.lineT = 0;
     fx.beep(310, .11);
+    if (G.mut && G.mut.satu) {
+      G.line = 'Satu Kesalahan — saluran diputus';
+      tripAll(9);
+      say('Pos depan: “' + nm + ' keliru. Satu kesalahan cukup, saluran kami putus.”', 3.4);
+      after(2.1, () => { if (!G.dead && mode === 'play') die('pasien'); });
+      ui(); return;
+    }
     say('Pos depan: “' + nm + ' tidak ada perubahan. Jangan main-main.”', 3.4);
     if (G.pat.st === 'walk') G.pat.t -= 2;
   }
   ui();
 }
 
+/* ---------- AI pembaca kebiasaan pemain (kamera yang diabaikan & lama menatap layar) ---------- */
+function habitTick() {
+  if (G.dead || G.calm > 0 || G.trip > 0) return;
+  for (let r = 1; r <= 8; r++) {
+    if (watching(r)) G.camNeglect[r] = Math.max(0, G.camNeglect[r] - dt * 6);
+    else G.camNeglect[r] = Math.min(180, G.camNeglect[r] + dt);
+  }
+  if (G.mon && G.monK >= 1 && !G.photo) G.monStare = Math.min(120, G.monStare + dt);
+  else if (G.v === 3) G.monStare = 0;
+  else G.monStare = Math.max(0, G.monStare - dt * 4.5);
+  if (G.stareCueT > 0) G.stareCueT -= dt;
+  const negLobi = G.camNeglect[1] > 48, longStare = G.monStare > 30;
+  if ((negLobi || longStare) && G.stareCueT <= 0 && !G.k9 && !G.tel && G.pat.st !== 'pintu') {
+    G.stareCueT = R(18, 26);
+    const s = dsrc(3, .32);
+    if (longStare && Math.random() < .52) {
+      Snd.fx.glassTap(s);
+      cue('ketukan halus di kaca pintu ruang pantau', -2.1, 0, 3.2);
+    } else {
+      Snd.fx.footMuf(s, .72);
+      cue('langkah teredam merayap dekat pintu', -2.1, 0, 3.2);
+    }
+    if (G.pat.st === 'rest') G.pat.t = Math.max(1.8, G.pat.t - 2.6);
+  }
+}
+
 /* ---------- Pasien ---------- */
-const patT = () => [0, 10.5, 9.4, 8.4, 7.6][G.night] * hd() * R(.8, 1.2) * Math.max(.55, 1 - .09 * Math.max(0, G.an.length - 1));
+const habitBias = () => (G.monStare > 34 || (G.camNeglect && G.camNeglect[1] > 46));
+const patT = () => [0, 10.5, 9.4, 8.4, 7.6][G.night] * hd() * rR(.8, 1.2) * Math.max(.55, 1 - .09 * Math.max(0, G.an.length - 1)) * (habitBias() ? .85 : 1);
 function pushBack(breather = false) {
-  const p = G.pat; p.st = 'rest'; p.t = R(13.5, 20.5) * hd() * (1 - G.night * .05); p.room = 0; p.hold = 0; p.dck = 0; G.wl = 0;
+  const p = G.pat; p.st = 'rest'; p.t = rR(13.5, 20.5) * hd() * (1 - G.night * .05); p.room = 0; p.hold = 0; p.dck = 0; G.wl = 0;
   if (breather) G.grace = Math.max(G.grace, 4.5);
   amb.fear.set(0, 1);
 }
@@ -237,7 +392,10 @@ function patient() {
   const p = G.pat; if (G.melOn && G.sw.m) return; p.sq -= dt; p.t -= dt;
   if (p.st === 'rest') {
     if (p.t < 0 && G.grace <= 0) {
-      p.st = 'walk'; p.room = pick(G.night === 1 ? [7, 7, 6] : [7, 6, 4, 3]);
+      p.st = 'walk';
+      const nearBias = !G.daily && habitBias();
+      const pool = nearBias ? (G.night === 1 ? [1, 5, 6] : [1, 5, 2, 6]) : (G.night === 1 ? [7, 7, 6] : [7, 6, 4, 3]);
+      p.room = rPick(pool);
       if (watching(p.room)) p.room = p.room === 7 ? 6 : 7;
       p.stage = 0; p.t = patT();
     }
@@ -267,7 +425,7 @@ function patient() {
       if (watching(p.room)) { G.burst = .75; fx.sw(); G.tear = .6; }
       const last = p.room === 8 ? 1 : 2;
       if (p.stage < last) {
-        p.stage++; if (last === 2 && p.stage === 1 && Math.random() < .35) p.stage = 2;
+        p.stage++; if (last === 2 && p.stage === 1 && rnd() < .35) p.stage = 2;
         p.t = patT() * (p.stage === 2 ? .8 : 1);
         if (watching(p.room) && p.stage === 2) Snd.fx.sting(opt.soft ? .2 : .55);
       } else if (p.room === 8) {
@@ -276,7 +434,12 @@ function patient() {
         cue(G.sw.p ? 'ia sampai di pintu yang terkunci' : 'gagang pintu berputar!', -2.1, 0, 3.6);
         amb.fear.set(.5, .3);
       } else {
-        const g = W.rooms[p.room].go; p.room = pick(g); p.stage = 0; p.t = patT();
+        const g = W.rooms[p.room].go;
+        if (!G.daily && habitBias() && g.length > 1) {
+          const pref = g.includes(8) ? 8 : g.includes(5) ? 5 : g.includes(1) ? 1 : 0;
+          p.room = pref && Math.random() < .72 ? pref : rPick(g);
+        } else p.room = rPick(g);
+        p.stage = 0; p.t = patT();
         if (watching(p.room)) G.burst = .5;
       }
     }
@@ -316,8 +479,8 @@ function phone() {
   if (q && !G.tel && G.grace <= 0 && G.t > q[0] * DUR[G.night] && !G.k9 && !G.rep && G.pat.st !== 'pintu') {
     G.telQ.shift();
     const k = q[1], c = [1, 2, 3, 4, 5, 6, 7].filter(r => r !== G.cam && live(r) && !(G.pat.st === 'walk' && G.pat.room === r));
-    const r = k === 2 ? 3 : pick(c.length ? c : [1]);
-    G.tel = { r, good: k > 0, last: k === 2, sus: !k && Math.random() < .6, t: 13.5, n: 0 };
+    const r = k === 2 ? 3 : rPick(c.length ? c : [1]);
+    G.tel = { r, good: k > 0, last: k === 2, sus: !k && rnd() < .6, t: 13.5, n: 0 };
     ui();
     if (G.night === 2 && !G.did.includes('tel')) { G.did.push('tel'); after(2.5, () => say('Lihat kamera ruangan itu dulu. Siapa yang memegang gagangnya?', 5)); }
   }
@@ -331,7 +494,7 @@ function phone() {
   }
 }
 function answer() {
-  const T = G.tel; if (!T) return; G.tel = null; ui(); Snd.fx.click(src(.72, .85, -1.05, 1));
+  const T = G.tel; if (!T) return; G.tel = null; ui(); vmAct('radio', 2.2); Snd.fx.click(src(.72, .85, -1.05, 1));
   const s = src(.72, .9, -1, .7, 9);
   if (T.good) {
     const tx = T.last ? 'aku sudah sebelas tahun tidak di situ nak' : G.night === 2 ? 'ini darto ruanganmu aku bantu dari sini' : 'jangan tidur di jam empat';
@@ -431,18 +594,25 @@ const WHY = {
 };
 function die(k) {
   if (G.dead || mode !== 'play') return;
-  jobs.length = 0; setFlip(false);
+  jobs.length = 0; setFlip(false); ob('');
   G.k9v = G.v !== 0; tip(''); G.tp = null; G.dead = { k, why: WHY[k](), t: 0, y0: G.yaw };
   G.mon = false; G.monK = 0; G.tel = null; G.k9 = null; G.deaths++; if (!G.how.includes(k)) G.how.push(k);
   prompt(''); ui(); for (const a in amb) amb[a].set(0, .05); $('#cap').style.opacity = $('#snd').style.opacity = 0;
   const s = opt.soft ? .3 : 1;
-  if (k === 'pasien') { Snd.fx.door(dsrc(3, 0)); after(.62, () => Snd.fx.scream(s)); }
+  if (k === 'pasien') { Snd.setRoom('bangsal'); Snd.fx.door(dsrc(3, 0)); after(.62, () => Snd.fx.scream(s)); }
   else if (k === 'suster') { fx.whisper('sudah sampai', src(0, 1.4, .6, .5), 1); after(.95, () => Snd.fx.scream(s)); }
   else if (k === 'dingin') { fx.metal(src(.9, 2.2, 1.8, 1), 1); after(.6, () => Snd.fx.scream(s)); }
   else { after(.75, () => { Snd.fx.sting(s); Snd.fx.drop(); }); }
 }
 function wake() {
-  const k = G.dead.k; if (G.deaths >= 6) return ending('penuh');
+  const k = G.dead.k;
+  if (G.mut && G.mut.satu) return ending('penuh');
+  if (G.daily) {
+    const why = G.dead.why;
+    cards([['Tantangan Harian Gagal', `${WAKE[k]}\n${why}\n\n${G.ok} laporan benar, ${G.bad} salah. Tanggal ${todayLabel(G.daily)}.`, 9]], toMenu);
+    return;
+  }
+  if (G.deaths >= 6) return ending('penuh');
   const h = Math.floor(G.t / DUR[G.night] * 5); G.ck = Math.max(0, h) * DUR[G.night] / 5;
   if (G.night === 4 && G.ck > DUR[4] * .6) G.ck = DUR[4] * .6;
   G.used = []; G.kl = Math.min(G.kl, LIM[opt.dif] - 1); G.kp = Math.min(G.kp, LIM[opt.dif] - 1); G.lkd = 0;
@@ -453,22 +623,32 @@ const ENDS = {
   pagi: () => [['05.00', 'Pintu dibuka dari luar. Penggantimu masuk, duduk di kursimu, lalu menyalakan monitor.\n' + (G.ok < 14 ? 'Di buku jaga kolom laporanmu hampir kosong. Namamu sudah pindah ke daftar pasien.' : 'Ia membaca laporanmu satu per satu, mengangguk, dan tidak menoleh waktu kamu menyapa.')], ['', 'Ia menekan tombol kesembilan.\nDi layar terlihat ia duduk, dan kamu berdiri di belakangnya.'], ['Ganti jaga', 'Akhir 1 dari 4' + (G.ev < 3 ? '\n\nAda yang belum kamu temukan di loker belakang.' : '\n\nSakelar ketujuh masih padam.')]],
   melati: () => [['', 'Di Bangsal Melati, sembilan lampu ranjang menyala satu per satu.\nSembilan napas ikut naik, lalu turun.'], ['', 'Sebelas tahun lalu kamu memilih ruanganmu tetap terang.\n' + (G.mb > 5 ? `Empat malam ini pun Melati kamu gelapkan ${G.mb | 0} menit. ` : 'Empat malam ini Melati tidak pernah kamu gelapkan. ') + 'Malam ini kamu duduk dalam gelap, dan tidak menyentuh apa pun.'], ['04.41', 'Satu per satu tiang infus itu berhenti berderit.\n“Terima kasih, Pak. Sekarang matikan.”'], ['Tiga sirkuit penuh', 'Akhir 2 dari 4']],
   mangkir: () => [['', 'Kamu berlari menyusuri lorong. Satu pintu. Dua pintu. Tangga.\nLalu sebuah pintu bertuliskan RUANG PANTAU.'], ['', 'Di dalamnya monitor menyala. Kamera 9 menampilkan sebuah kursi kosong,\ndan sembilan orang yang menunggu seseorang duduk.'], ['Tinggalkan pos', 'Akhir 3 dari 4\n\nSebelas tahun lalu juga begini, kan?']],
-  penuh: () => [['', (G.deaths < 6 ? 'Pagi datang, tetapi kolom laporanmu nyaris kosong.\nPos depan memindahkan namamu ke daftar pasien. ' : 'Ranjang keenam terisi.\n') + 'Perawat menarik selimut sampai ke dagumu dan mencatat jamnya.'], ['', 'Di Ruang Pantau seseorang duduk, menaikkan monitor, dan mulai menghafal isi tiap ruangan.\nTermasuk kamu.'], ['Bangsal penuh', 'Akhir 4 dari 4']]
+  penuh: () => [['', (G.mut && G.mut.satu ? 'Satu kesalahan cukup untuk mengakhiri shift ini.\n' : G.deaths < 6 ? 'Pagi datang, tetapi kolom laporanmu nyaris kosong.\nPos depan memindahkan namamu ke daftar pasien. ' : 'Ranjang keenam terisi.\n') + 'Perawat menarik selimut sampai ke dagumu dan mencatat jamnya.'], ['', 'Di Ruang Pantau seseorang duduk, menaikkan monitor, dan mulai menghafal isi tiap ruangan.\nTermasuk kamu.'], ['Bangsal penuh', 'Akhir 4 dari 4']]
 };
 function ending(k) {
-  const nd = G.deaths, l = ENDS[k]();
-  jobs.length = 0; setFlip(false);
+  const nd = G.deaths, l = ENDS[k](), ml = mutList(G.mut);
+  jobs.length = 0; setFlip(false); ob('');
   for (const a in amb) amb[a].set(0, .8); G.mon = false; ui();
   const e = store.get('ends', []); if (!e.includes(k)) { e.push(k); store.set('ends', e); }
+  if (ml.length && (k === 'pagi' || k === 'melati')) store.set('mutWins', (store.get('mutWins', 0) || 0) + 1);
   G.end = k; store.set('lalu', { ok: G.ok, bad: G.bad, d: G.deaths, mb: G.mb | 0 });
-  if (k === 'penuh' || k === 'mangkir') { if (k === 'penuh') G.deaths = 3; G.ck = 0; saveGame(); } else store.del('save');
+  if (k === 'penuh' || k === 'mangkir') { if (k === 'penuh') G.deaths = 3; G.ck = 0; saveGame(); } else if (!G.daily) store.del('save');
   const z = l[l.length - 1]; l[0][3] = () => k === 'melati' ? Snd.gong(110, .1) : Snd.fx.drop(); l[1][3] = () => k === 'melati' ? fx.wheel(null, .4) : fx.whisper('jaga', null, .7);
-  z[1] += `\n\n${G.ok} laporan benar, ${G.bad} salah. Mati ${nd} kali. ${Math.floor(G.time / 60)} menit.` + (store.get('save', null) ? '\nPilih Lanjutkan untuk mengulang malam ini.' : ''); z[2] = 12;
+  z[1] += `\n\n${G.ok} laporan benar, ${G.bad} salah. Mati ${nd} kali. ${Math.floor(G.time / 60)} menit.` + (ml.length ? `\nMode Tantangan: ${ml.join(', ')}.` : '') + (store.get('save', null) && !G.daily ? '\nPilih Lanjutkan untuk mengulang malam ini.' : ''); z[2] = 12;
   cards(l, toMenu);
 }
 function dawn() {
+  if (G.daily) {
+    jobs.length = 0; setFlip(false); ob(''); G.mon = false; ui(); for (const a in amb) amb[a].set(0, 1);
+    const prev = store.get('hariDone', '');
+    store.set('hariDone', G.daily);
+    if (prev !== G.daily) store.set('hariCount', (store.get('hariCount', 0) || 0) + 1);
+    fx.beep(520);
+    cards([['05.00 — Harian Selesai', `Tantangan Harian ${todayLabel(G.daily)} terlewati.\n\n${G.ok} laporan benar, ${G.bad} salah. ${Math.floor(G.time / 60)} menit.`, 9]], toMenu);
+    return;
+  }
   if (G.night === 4) return ending(G.ok < 8 ? 'penuh' : 'pagi');
-  jobs.length = 0; setFlip(false); G.mon = false; ui(); for (const a in amb) amb[a].set(0, 1);
+  jobs.length = 0; setFlip(false); ob(''); G.mon = false; ui(); for (const a in amb) amb[a].set(0, 1);
   const n = G.night, msg = [null, 'Matahari masuk lewat ventilasi. Tidak ada yang bertanya soal tiang infus di lorong.', 'Pak Darto tidak ada di daftar pegawai. Kamu sudah mengeceknya dua kali.', 'Kamu bermimpi menghitung ranjang. Selalu sembilan, padahal di bangsal cuma muat enam.'][n];
   G.night++; G.ck = 0; G.sus = 0; G.used = []; saveGame(); fx.beep(440);
   cards([['05.00', msg + (G.ev < n ? '\n\nLoker di belakangmu masih terbuka. Kamu belum memeriksanya.' : ''), 5.5]], () => { reset(); intro(); });
@@ -616,6 +796,7 @@ function ui() {
   $('#goU').textContent = G.mon ? (Kendali.on ? '▼ Turun' : '▼ Turunkan monitor') : G.v ? '▲ Kembali ke meja' : '▲ Monitor';
   $('#cats').classList.toggle('v', G.cats);
   $('#bRep').innerHTML = '<kbd>L</kbd> ' + (G.cats ? 'Batal' : G.busy > 0 ? 'Saluran sibuk' : 'Lapor perubahan');
+  if ($('#bPho')) $('#bPho').hidden = !!(G.mut && G.mut.gelap);
   $('#line').textContent = G.line;
   document.querySelectorAll('#cats button').forEach((b, i) => b.classList.toggle('sel', i === G.sel));
   for (const m of MAP) {
@@ -629,6 +810,11 @@ function hudTick() {
   const c = cap(), l = load(), j = jam(G.t);
   const jams = Object.keys(G.jam).map(k => k === 'l' ? 'Lampu' : 'Kunci');
   let inf = G.trip > 0 ? 'LISTRIK PADAM' : `Beban ${l} dari ${c}` + (G.over > 0 ? `\nJatuh dalam ${Math.ceil(G.over)}` : '') + (G.night > 2 ? `\nJenazah ${G.temp.toFixed(0)}°C` : '');
+  if (G.daily) inf += `\nHarian ${todayLabel(G.daily)}`;
+  else {
+    const ml = mutList(G.mut);
+    if (ml.length) inf += `\nTantangan: ${ml.map(x => x.split(' ')[0]).join('/')}`;
+  }
   if (G.tel) inf += `\nTelepon: KAM ${G.tel.r}`;
   if (jams.length) inf += `\nMacet: ${jams.join(', ')}`;
   if (G.pat.st === 'pintu' && !G.sw.p) inf += '\nPINTU TIDAK TERKUNCI!';
@@ -640,9 +826,10 @@ function hudTick() {
   }
   if (G.mon && G.monK >= 1) {
     const r = G.cam, fz = G.an.find(a => a.r === r && a.a.feed === 'beku'), nm = r === 9 ? 'RUANG PANTAU' : W.rooms[r].name;
-    const t = `KAM ${r}  ${nm}`, q = $('#lab'), ph = G.photo && r !== 9, tx = ph ? 'FOTO ARSIP  ' + nm : t;
+    const k9Meta = r === 9 && G.k9 && G.prevQuit && G.k9.w > .45 && G.k9.w < 3.1;
+    const t = k9Meta ? `KAM 9  TERAKHIR ${G.prevQuit}` : `KAM ${r}  ${nm}`, q = $('#lab'), ph = G.photo && r !== 9, tx = ph ? 'FOTO ARSIP  ' + nm : t;
     if (q.textContent !== tx) { q.textContent = tx; q.classList.toggle('pf', ph); }
-    const tm = ph ? 'siang hari' : jamS(fz ? fz.frzT : G.t);
+    const tm = ph ? 'siang hari' : k9Meta ? `${G.prevQuit}:00` : jamS(fz ? fz.frzT : G.t);
     if ($('#tm').textContent !== tm) $('#tm').textContent = tm;
     const no = r !== 9 && !live(r) && !ph ? 'TIDAK ADA SINYAL\nsirkuit kamera ' + W.rooms[r].blk.toUpperCase() + ' mati' : '';
     if ($('#nos').textContent !== no) $('#nos').textContent = no;
@@ -665,8 +852,57 @@ function drawSus(x, z, ry, o = {}) {
 }
 const toLens = (x, z, c) => Math.atan2(c.x - x, c.z - z);
 
-/* ---------- gambar kamera ---------- */
+/* ---------- lampu titik dinamis & gambar kamera ---------- */
 const NOIR = [.74, .9, .78];
+function corridorRed() {
+  if (!G) return false;
+  return acts(8).some(a => a.lamp === 'red') || G.pat.st === 'pintu' || (G.pat.st === 'walk' && G.pat.room === 8) || G.over > 0 || G.an.length >= 4;
+}
+function feedLights(r, red, sp) {
+  const pts = [];
+  if (r === 8 && (red || corridorRed())) {
+    /* lampu darurat merah berputar lambat (< 2 Hz, aman fotosensitif) menyapu dinding baja Lorong 8 */
+    const ang = now * 2.8;
+    const p1 = .64 + .36 * Math.sin(now * 3.4), p2 = .64 + .36 * Math.sin(now * 3.4 + 2.1);
+    pts.push([-5.2 + Math.cos(ang) * 2.1, 2.12, Math.sin(ang) * .62, 2.05 * p1, .16 * p1, .12 * p1, 6.4]);
+    pts.push([-10.1 + Math.cos(ang + 1.8) * 1.6, 2.12, -Math.sin(ang + 1.8) * .55, 1.45 * p2, .13 * p2, .10 * p2, 5.8]);
+  } else if (r === 9) {
+    const k = .88 + .12 * Math.sin(now * 2.1);
+    pts.push([0, 1.12, -1.04, .22 * k, .74 * k, .56 * k, 2.45]);
+    pts.push([-1.36, .98, -1.02, .42, .24, .09, 2.2]);
+  } else if (sp) {
+    pts.push([sp.spot[0], sp.spot[1] + .12, sp.spot[2], 1.25, 1.38, 1.18, 3.8]);
+  } else if (red) {
+    const p = .68 + .32 * Math.sin(now * 3.1);
+    pts.push([0, 2.3, 0, 1.45 * p, .15 * p, .12 * p, 6.2]);
+  }
+  return pts.length ? pts : null;
+}
+function boothLights(dark, sit) {
+  const pts = [];
+  /* 1. pendar tabung CRT cyan-hijau lembut menerpa meja jaga */
+  if (!dark) {
+    const k = .88 + .12 * Math.sin(now * 2.1);
+    if (G.k9) pts.push([0, 1.12, -1.04, .18 * k, .88 * k, .52 * k, 2.5]);
+    else pts.push([0, 1.12, -1.04, .22 * k, .74 * k, .62 * k, 2.45]);
+  }
+  /* 2. lampu meja darurat kiri: redup siaga, menyala kuning hangat berkedip lembut (<1 Hz) saat daya drop/padam */
+  const dip = G.trip > 0 || G.dip > 0 || G.over > 0 || G.lk < .82 || (G.sw.m && G.mel > .25);
+  const flk = .82 + .18 * Math.sin(now * 4.2 + Math.sin(now * 1.7));
+  const em = (dip ? (G.trip > 0 ? 1.35 : 1.02) : .26) * flk;
+  pts.push([-1.36, .98, -1.02, 1.45 * em, .78 * em, .24 * em, 2.75]);
+  /* 3. percik listrik biru terang di panel sekring saat sakelar jatuh/macet/kelebihan beban */
+  if (G.sparkT > 0) {
+    const sp = clamp(G.sparkT / .36, 0, 1), s2 = sp * sp;
+    pts.push([1.74, G.sparkY || 1.28, G.sparkZ || 0, .42 * s2, 1.18 * s2, 2.4 * s2, 2.95]);
+  }
+  /* 4. bias merah darurat Lorong 8 menembus kaca pintu ruang pantau saat ancaman tinggi */
+  if (sit && corridorRed()) {
+    const p = .62 + .38 * Math.sin(now * 3.4);
+    pts.push([-3.8, 2.1, Math.sin(now * 2.8) * .5, 1.55 * p, .14 * p, .10 * p, 5.2]);
+  }
+  return pts;
+}
 function feed(r, photo) {
   const q = W.rooms[r], c = q.cam, B = !photo && G.bw && G.bw.r === r ? G.bw : null;
   const act = photo ? [] : B && B.t > 1.1 ? [...acts(r), B.a] : acts(r), fz = act.some(a => a.feed === 'beku'), t = fz ? 3 : now;
@@ -716,18 +952,20 @@ function renderFeed(res = true) {
   } else {
     const act = photo ? [] : acts(r); m = act.some(a => a.feed === 'balik');
     if (r === 9) { feed9(); look9(); } else feed(r, photo);
-    const red = act.some(a => a.lamp === 'red'), off = act.some(a => a.lamp === 'off');
+    const red = act.some(a => a.lamp === 'red'), off = act.some(a => a.lamp === 'off'), sp = act.find(a => a.spot);
     const patHere = G.pat.st === 'walk' && G.pat.room === r;
     const anomLv = r === 9 ? .65 : patHere ? .22 + G.pat.stage * .28 : act.length ? .16 : 0;
     const tearVal = Math.max(G.tear, patHere && G.pat.stage === 2 ? .35 : 0) * trK;
+    const darkK = G.mut && G.mut.gelap ? .54 : 1;
+    const baseAmb = red ? [.14, .06, .05] : off ? [.05, .06, .055] : [.16, .185, .165];
     E.resolve(photo ? {
       flash: .25, amb: [.34, .3, .22], lampRGB: [2, 1.8, 1.35], lampK: 1.2, fog: [24, 20, 14],
       grain: 7, vig: .5, gray: .75, tint: [1.12, 1, .74], photo: 1, ao: .34, vol: 0, offscreen: !res
     } : {
-      flash: off ? .8 : 1.02, flashRGB: [.9, 1, .92], amb: red ? [.14, .06, .05] : off ? [.05, .06, .055] : [.16, .185, .165],
+      flash: off ? .8 : 1.02, flashRGB: [.9, 1, .92], amb: baseAmb.map(v => v * darkK),
       lampRGB: red ? [2.6, .34, .24] : [1.75, 1.9, 1.65], ghost: res, fog: [7, 10, 9], grain: 13 + (G.night - 1) * 2,
-      vig: .85, gray: red ? .1 : .5, tint: NOIR.map(v => v * 1.18), tear: tearVal,
-      cctv: 1, anom: anomLv, ao: .44, vol: r === 7 || r === 8 ? .24 : .14, offscreen: !res
+      vig: G.mut && G.mut.gelap ? .96 : .85, gray: red || (r === 8 && corridorRed()) ? .12 : .5, tint: NOIR.map(v => v * 1.18), tear: tearVal,
+      cctv: 1, anom: anomLv, ao: .44, vol: r === 7 || r === 8 ? .24 : .14, ptLights: feedLights(r, red, sp), offscreen: !res
     });
   }
   if (res) setFlip(m);
@@ -768,16 +1006,166 @@ function renderRoom() {
   }
   if ((G.susT > 0 && Math.abs(wrap(c.yaw - Math.PI)) < 1.2) || G.susT < 0) drawSus(-.1, 1.35, Math.PI, { lamp: 30, tilt: .4, hp: -.1 });
   if (G.mel > 9) { const n = Math.min(5, ((G.mel - 9.5) / 1.3) | 0), S = [[-1.3, .1], [1.25, -.95], [-.72, -.72], [1.3, 1], [.1, 1.45]]; for (let i = 0; i < n; i++) drawPat(S[i][0], S[i][1], Math.atan2(-S[i][0], .14 - S[i][1]), { lamp: 80, nopole: i > 0, tilt: .08 * i, s: .97 }); }
+  if (G.sparkT > 0) {
+    const sy = G.sparkY || 1.28, sz = G.sparkZ || 0;
+    for (let i = 0; i < 7; i++) {
+      const a = now * 11 + i * 2.1, rad = (.42 - G.sparkT) * .55;
+      E.dot(1.78 - Math.abs(Math.sin(a)) * .12, sy - rad * .6 + Math.cos(a * 1.7) * .08, sz + Math.sin(a * 1.3) * .12, 0xffffd890, 250, 0);
+    }
+  }
   if (q) deathScene(q);
+  const darkK = G.mut && G.mut.gelap ? .52 : 1;
   const L = G.trip > 0 ? .02 : (G.sw.m ? .15 : G.lk * (.96 - G.night * .05));
   const boothFlash = q ? .48 : G.trip > 0 ? .3 : .14;
   E.resolve({
     flash: boothFlash, flashRGB: q ? [1, .95, .82] : G.trip > 0 ? [1, .76, .48] : [.86, .95, .86],
-    amb: q ? [.03, .034, .034] : [.075, .09, .08], lampRGB: [1.7, 1.78, 1.42], lampK: L,
-    fog: [4, 6, 5], grain: 8 + G.night, vig: .7, fade, tint: q ? [1.08, .9, .84] : null,
-    tear: G.tear * (opt.soft ? .5 : 1), booth: 1, ao: .56, vol: G.trip > 0 ? .26 : .14, shade: .88
+    amb: q ? [.03, .034, .034] : [.075 * darkK, .09 * darkK, .08 * darkK], lampRGB: [1.7, 1.78, 1.42], lampK: L,
+    fog: [4, 6, 5], grain: 8 + G.night, vig: G.mut && G.mut.gelap ? .84 : .7, fade, tint: q ? [1.08, .9, .84] : null,
+    tear: G.tear * (opt.soft ? .5 : 1), booth: 1, ao: .56, vol: G.trip > 0 ? .26 : .14, shade: .88,
+    ptLights: boothLights(dark, sit)
   });
   setFlip(false);
+}
+
+/* ---------- lapisan latar depan ruang pantau (#vm): debu CRT, embun kaca pintu, umpan balik tangan/alat ---------- */
+const vmCv = $('#vm'), vmG = vmCv ? vmCv.getContext('2d') : null;
+const DUST = Array.from({ length: 24 }, (_, i) => ({
+  u: ((i * 73 % 97) / 97), v: ((i * 41 % 89) / 89),
+  sp: .006 + (i % 5) * .0035, ph: i * 1.7, s: i % 3 === 0 ? 2 : 1, d: .4 + (i % 4) * .25
+}));
+const DROPS = Array.from({ length: 14 }, (_, i) => ({
+  u: .08 + ((i * 37 % 83) / 83) * .84, v: (i * .19) % 1,
+  len: .14 + (i % 4) * .065, sp: .018 + (i % 5) * .009, a: .14 + (i % 3) * .06
+}));
+function renderVM() {
+  if (!vmCv || !vmG) return;
+  if (!G || mode === 'card' || mode === 'read' || G.dead) {
+    if (vmCv.style.display !== 'none') { vmG.clearRect(0, 0, vmCv.width, vmCv.height); vmCv.style.display = 'none'; }
+    return;
+  }
+  if (vmCv.style.display === 'none') vmCv.style.display = '';
+  const tw = Math.max(240, E.W || 320), th = Math.max(135, E.H || 180);
+  if (vmCv.width !== tw || vmCv.height !== th) { vmCv.width = tw; vmCv.height = th; }
+  const g = vmG;
+  g.clearRect(0, 0, tw, th);
+  const inMon = G.mon && G.monK >= 1;
+  const shk = opt.shake ? 1 : 0;
+  const bobX = shk * Math.sin(now * 1.15) * tw * .004;
+  const bobY = shk * Math.cos(now * 2.1) * th * .005;
+
+  /* 1. butiran debu melayang di ruang pantau menangkap cahaya CRT & lampu meja darurat */
+  if (!inMon) {
+    const faceDesk = Math.max(0, Math.cos(G.yaw));
+    const powerDip = G.trip > 0 || G.dip > 0 || G.over > 0 || G.lk < .82;
+    const crtOn = G.trip <= 0 && !(G.sw.m && G.mel > .4);
+    for (const p of DUST) {
+      const px = ((p.u - G.yaw * .16 * p.d - G.px * .25 * p.d + Math.sin(now * .45 + p.ph) * .018 + 8) % 1) * tw;
+      const py = ((p.v - now * p.sp + G.py * .22 * p.d + 8) % 1) * th;
+      const pulse = .55 + .45 * Math.sin(now * 1.4 + p.ph);
+      let r = 172, gr = 190, b = 178, a = .11 * pulse;
+      if (powerDip && px < tw * .55) { r = 235; gr = 168; b = 82; a = .22 * pulse; }
+      else if (crtOn && faceDesk > .35) { r = 135; gr = 225; b = 198; a = (.16 + .12 * faceDesk) * pulse; }
+      g.fillStyle = `rgba(${r},${gr},${b},${a.toFixed(3)})`;
+      g.fillRect(px | 0, py | 0, p.s, p.s);
+    }
+    /* 2. embun tipis & lelehan kondensasi hujan pada kaca pintu ruang pantau (menghadap kiri) */
+    if (Math.abs(wrap(G.yaw + Math.PI / 2)) < .95 && G.monK < .55) {
+      const p0 = proj(-2.0, 1.80, -.25), p1 = proj(-2.0, 1.08, .25);
+      if (p0 && p1) {
+        const x0 = Math.min(p0[0], p1[0]) * tw, x1 = Math.max(p0[0], p1[0]) * tw;
+        const y0 = Math.min(p0[1], p1[1]) * th, y1 = Math.max(p0[1], p1[1]) * th;
+        const gw = x1 - x0, gh = y1 - y0;
+        if (gw > 10 && gh > 10) {
+          const redDoor = corridorRed();
+          g.save();
+          g.beginPath(); g.rect(x0, y0, gw, gh); g.clip();
+          g.fillStyle = redDoor ? 'rgba(180,52,44,0.06)' : 'rgba(150,185,175,0.05)';
+          g.fillRect(x0, y0, gw, gh);
+          for (const dr of DROPS) {
+            const dx = x0 + dr.u * gw;
+            const dy = y0 + ((dr.v + now * dr.sp) % 1.18 - .12) * gh;
+            const dl = dr.len * gh;
+            g.fillStyle = redDoor ? `rgba(230,110,98,${(dr.a * .85).toFixed(3)})` : `rgba(190,218,210,${(dr.a * .75).toFixed(3)})`;
+            g.fillRect(dx | 0, dy | 0, 1, Math.max(2, dl | 0));
+            g.fillRect(dx | 0, (dy + dl) | 0, 1.5, 1.5);
+          }
+          g.restore();
+        }
+      }
+    }
+  }
+
+  if (mode !== 'play') return;
+
+  /* 3. umpan balik tangan / alat diegetik di tepi bawah (tidak pernah menutupi monitor atau tombol) */
+  const torchNeed = !inMon && (G.trip > 0 || G.lk < .42);
+  let kind = '', prog = 0, sparkFlg = 0;
+  if (G.vm && G.vm.kind && G.vm.t < G.vm.dur) {
+    kind = G.vm.kind; prog = G.vm.t / Math.max(.05, G.vm.dur); sparkFlg = G.vm.spark;
+  } else if (G.photo && inMon) {
+    kind = 'clip'; prog = .5;
+  } else if (torchNeed) {
+    kind = 'torch'; prog = .5;
+  }
+  if (!kind) return;
+
+  const lift = kind === 'torch' || (kind === 'clip' && G.photo) ? 1 : Math.sin(clamp(prog, 0, 1) * Math.PI);
+  if (lift < .03) return;
+  g.save();
+  if (kind === 'torch') {
+    /* senter darurat baja di tangan kanan bawah saat listrik padam/drop */
+    const bx = tw * .82 + bobX, by = th * (1.06 - .16 * lift) + bobY;
+    const sc = th / 180;
+    g.translate(bx, by);
+    g.rotate(-.26 + shk * Math.sin(now * 1.4) * .025);
+    g.fillStyle = '#2c2f2a'; g.fillRect(-10 * sc, -26 * sc, 18 * sc, 36 * sc);
+    g.fillStyle = '#5a6058'; g.fillRect(-13 * sc, -34 * sc, 24 * sc, 10 * sc);
+    g.fillStyle = 'rgba(255,210,130,0.68)'; g.fillRect(-11 * sc, -36 * sc, 20 * sc, 3 * sc);
+    g.fillStyle = '#e08b3a'; g.fillRect(-3 * sc, -14 * sc, 4 * sc, 5 * sc);
+    g.fillStyle = '#4e4633'; g.fillRect(-8 * sc, -4 * sc, 20 * sc, 26 * sc);
+  } else if (kind === 'switch') {
+    /* tangan berseragam menaikkan/menurunkan tuas sekring dari sisi kanan */
+    const bx = tw * (.92 - .1 * lift) + bobX * .5, by = th * (.94 - .12 * lift) + bobY * .5;
+    const sc = th / 180;
+    g.translate(bx, by);
+    g.rotate(-.42 + .18 * lift);
+    g.fillStyle = '#4a4635'; g.fillRect(0, 0, 44 * sc, 18 * sc);
+    g.fillStyle = '#8b6f55'; g.fillRect(-14 * sc, 2 * sc, 16 * sc, 13 * sc);
+    g.fillStyle = '#745942'; g.fillRect(-20 * sc, 3 * sc, 8 * sc, 5 * sc);
+    if (sparkFlg) {
+      g.fillStyle = `rgba(130,210,255,${(.75 * lift).toFixed(2)})`;
+      g.fillRect(-24 * sc, 1 * sc, 7 * sc, 7 * sc);
+    }
+  } else if (kind === 'radio') {
+    /* gagang radio/telepon meja di sudut kanan bawah saat menyambung ke pos depan */
+    const bx = tw * (inMon ? .87 : .84) + bobX * .5, by = th * (1.08 - .16 * lift) + bobY * .5;
+    const sc = th / 180;
+    g.translate(bx, by);
+    g.rotate(-.18);
+    g.fillStyle = '#1b1d1c'; g.fillRect(-14 * sc, -26 * sc, 22 * sc, 38 * sc);
+    g.fillStyle = '#333834'; g.fillRect(-11 * sc, -22 * sc, 16 * sc, 11 * sc);
+    const txGlow = .6 + .4 * Math.sin(now * 5.0);
+    g.fillStyle = `rgba(235,98,64,${txGlow.toFixed(2)})`; g.fillRect(-9 * sc, -7 * sc, 4 * sc, 3 * sc);
+    g.fillStyle = '#5a503a'; g.fillRect(-10 * sc, 6 * sc, 24 * sc, 22 * sc);
+  } else if (kind === 'clip') {
+    /* bingkai papan catatan / tepi foto arsip tipis di sudut bawah agar bagian tengah tetap bebas */
+    const sc = th / 180, dy = (1 - lift) * 26 * sc;
+    g.fillStyle = 'rgba(186,174,142,0.52)';
+    g.fillRect(8 * sc, th - 14 * sc + dy, 46 * sc, 14 * sc);
+    g.fillRect(tw - 54 * sc, th - 14 * sc + dy, 46 * sc, 14 * sc);
+    g.fillStyle = 'rgba(72,58,42,0.72)';
+    g.fillRect(14 * sc, th - 9 * sc + dy, 12 * sc, 9 * sc);
+    g.fillRect(tw - 26 * sc, th - 9 * sc + dy, 12 * sc, 9 * sc);
+  }
+  g.restore();
+}
+
+/* ---------- akustik ruang dinamis: ruang jaga sempit ('pos') vs lorong/bangsal bergema ('bangsal') ---------- */
+function syncRoomAcoustic() {
+  if (!G) return Snd.setRoom('pos');
+  const remoteCctv = G.mon && G.monK >= .85 && G.cam >= 1 && G.cam <= 8 && live(G.cam) && !G.photo;
+  const doorOpen = (G.dead && G.dead.k === 'pasien') || G.mel > 8.8 || (G.pat.st === 'pintu' && !G.sw.p);
+  Snd.setRoom(remoteCctv || doorOpen ? 'bangsal' : 'pos');
 }
 function deathCam(q) {
   const u = q.t, s = !opt.shake ? 0 : opt.soft ? .2 : 1, c = E.cam;
@@ -812,14 +1200,34 @@ function calm() {
   for (const k in amb) amb[k].set(0, 4);
 }
 
+/* ---------- orientasi 1 menit pertama (malam 1 pertama kali) ---------- */
+const seenN = () => Object.keys(G.seen).length;
+function obTick() {
+  const o = G.ob;
+  if (!o || o.done) return;
+  if (G.mon && G.monK >= 1) o.mon = true;
+  if (seenN() >= 1) o.cam = true;
+  if (G.v === 1) o.panel = true;
+  if (G.cats || G.rep || G.ok > 0) o.rep = true;
+  if ((o.mon && o.cam && o.panel && o.rep) || G.t > 60) {
+    o.done = true; ob(''); store.set('ob', true); return;
+  }
+  if (G.k9 || G.trip > 0 || G.calm > 0) { ob(''); return; }
+  if (!o.mon) ob(Kendali.on ? 'Ketuk ▲ Monitor untuk mengangkat CCTV' : '[Spasi] Angkat monitor CCTV');
+  else if (!o.cam) ob(Kendali.on ? 'Ketuk denah kamera untuk pindah ruang' : '[1-8] Pindah kamera');
+  else if (!o.rep && (G.an.length > 0 || o.panel)) ob(Kendali.on ? 'Ketuk Lapor perubahan saat ada kejanggalan' : '[L] Lapor kejanggalan');
+  else if (!o.panel) ob(Kendali.on ? 'Turunkan monitor, lalu cek panel sekring di kanan' : 'Cek panel sekring di kanan ([D])');
+  else ob('');
+}
+
 /* ---------- petunjuk sambil bermain: [nama, kapan, sudah bisa, teks] ---------- */
-const seenN = () => Object.keys(G.seen).length, TIPS = [
+const TIPS = [
   ['pintu', () => G.pat.st === 'pintu' && !G.sw.p && G.kp < LIM[opt.dif] && !G.jam.p, () => G.sw.p || G.pat.st !== 'pintu', 'Ia di pintu. Ke panel Listrik, nyalakan kunci pintu sekarang'],
   ['lorong', () => G.pat.st === 'walk' && G.pat.room === 8 && !G.sw.l && !G.jam.l, () => G.sw.l || G.pat.room !== 8, 'Pasien di lorongmu. Ke panel Listrik di kanan, nyalakan lampu lorong dan tahan sampai ia pergi'],
-  ['monitor', () => G.night === 1, () => G.monK >= 1, '[S] lihat monitor'],
-  ['kamera', () => G.night === 1 && G.mon, () => seenN() > 3, '[A] ganti kamera. Lihat semuanya'],
-  ['foto', () => G.night === 1 && G.mon && seenN() > 3, () => G.photo && (G.tq += dt) > .7, 'Tahan [R]: foto arsip, isi ruangan yang seharusnya'],
-  ['lapor', () => G.night === 1 && G.mon && G.an.length > 0 && G.t > 34, () => G.ok > 0, () => `Ada yang berubah di kamera ${G.an[0].r}. Bandingkan dengan foto arsip, lalu [L] lapor`],
+  ['monitor', () => G.night === 1 && !(G.ob && !G.ob.done), () => G.monK >= 1, '[S] lihat monitor'],
+  ['kamera', () => G.night === 1 && G.mon && !(G.ob && !G.ob.done), () => seenN() > 3, '[A] ganti kamera. Lihat semuanya'],
+  ['foto', () => G.night === 1 && G.mon && seenN() > 3 && !(G.mut && G.mut.gelap), () => G.photo && (G.tq += dt) > .7, 'Tahan [R]: foto arsip, isi ruangan yang seharusnya'],
+  ['lapor', () => G.night === 1 && G.mon && G.an.length > 0 && G.t > 34 && !(G.ob && !G.ob.done), () => G.ok > 0, () => `Ada yang berubah di kamera ${G.an[0].r}. Bandingkan dengan foto arsip, lalu [L] lapor`],
   ['pasien', () => G.pat.st === 'walk' && G.pat.room !== 8 && G.t > 50 && !G.an.length, () => G.pat.st !== 'walk' || (G.tq += dt) > 9, 'Bunyi roda infus: Pasien mendekat. Kalau ia tampak di kamera, [L] lalu pilih Sosok'],
   ['buku', () => G.night === 1 && G.t > 75 && !G.tel && G.ok > 0, () => (G.tq += dt) > 7, '[B] buku jaga: semua aturan, waktu berhenti selama dibaca'],
   ['dingin', () => G.night > 2 && G.temp > 7.4 && !G.sw.d, () => G.sw.d, 'Kamar jenazah menghangat. Nyalakan pendinginnya di panel Listrik']];
@@ -838,19 +1246,22 @@ function lampTick() {
   G.lk += (G.ltar - G.lk) * Math.min(1, dt * 9);
 }
 H.pause = () => { MOUSE.down = false; MOUSE.sx = undefined; if (G) { G.hold = 0; G.photo = false; } };
+H.readClose = () => { if (G && !G.dead) vmAct('clip', .5); };
 H.frame = () => {
   if (mode === 'menu') {
     G.yaw = Math.sin(now * .16) * .08 - .34; lampTick(); G.snapT -= dt;
     if (G.snapT < 0) { G.snapT = 5; G.cam = G.cam % 7 + 1; G.photo = false; renderFeed(false); E.snap(Art.T.scr[0], .42, true); }
-    renderRoom(); return;
+    renderRoom(); renderVM(); return;
   }
   G.tear = Math.max(0, G.tear - dt * 1.4); G.burst = Math.max(0, G.burst - dt);
+  if (G.sparkT > 0) G.sparkT = Math.max(0, G.sparkT - dt);
+  if (G.vm && G.vm.kind) { G.vm.t += dt; if (G.vm.t >= G.vm.dur) G.vm.kind = ''; }
   if (G.grace > 0) G.grace = Math.max(0, G.grace - dt);
   if (G.face > 0) G.face -= dt; if (G.pane > 0) G.pane -= dt;
   if (G.susT > 0) G.susT = Math.max(0, G.susT - dt); else if (G.susT < 0) G.susT = Math.min(0, G.susT + dt);
   if (G.lineT > 0 && (G.lineT -= dt) <= 0 && G.busy <= 0) { G.line = ''; ui(); }
   lampTick();
-  if (G.dead) { G.dead.t += dt; renderRoom(); if (G.dead.t > 2.25) wake(); return; }
+  if (G.dead) { G.dead.t += dt; syncRoomAcoustic(); renderRoom(); renderVM(); if (G.dead.t > 2.25) wake(); return; }
   G.t += dt; G.time += dt;
   if (G.busy > 0) { G.busy -= dt; if (G.busy <= 0) { if (G.rep) reported(); else { G.line = ''; ui(); } } }
   const hr = Math.floor(G.t / DUR[G.night] * 5);
@@ -861,10 +1272,10 @@ H.frame = () => {
   if (G.night === 4 && !G.dipd && G.t > DUR[4] * .5) { G.dipd = 1; G.dip = 14; }
   if (!G.sw.b) G.mb += dt / DUR[G.night] * 300;
   if (G.bw && (G.bw.t -= dt) <= 0) { G.bw = null; G.burst = .5; fx.sw(); }
-  calm(); power(); if (!(G.calm > 0)) anomalies(); patient(); if (G.dead) return;
+  calm(); habitTick(); power(); if (!(G.calm > 0)) anomalies(); patient(); if (G.dead) return;
   if (!(G.calm > 0)) phone(); morgue(); if (G.dead) return;
   if (G.night === 4 && !G.sw.m) cam9(); if (G.dead) return;
-  scares(); melati(); tips(); if (mode !== 'play') return;
+  scares(); melati(); obTick(); tips(); if (mode !== 'play') return;
   const p = G.pat, near = p.st === 'pintu' ? 1 : p.st === 'walk' && p.room === 8 ? .55 + p.stage * .2 : p.st === 'walk' && [1, 5].includes(p.room) ? .2 : 0;
   const th = Math.max(near, G.temp > 15 ? (G.temp - 13) / 9 : 0, G.k9 ? .6 : 0);
   amb.fear.set(th > .5 ? (th - .4) * .7 : 0, .5);
@@ -875,19 +1286,20 @@ H.frame = () => {
   G.yaw += wrap(VY[G.v] - G.yaw) * Math.min(1, dt * 9); P.yaw = G.yaw;
   const k0 = G.monK; G.monK = clamp(G.monK + (G.mon ? dt * 4.2 : -dt * 5), 0, 1);
   if ((k0 >= 1) !== (G.monK >= 1)) { ui(); if (k0 >= 1) E.snap(Art.T.scr[0], .42); }
+  syncRoomAcoustic();
   Snd.listen({ x: 0, y: 1.35, z: 0, yaw: G.yaw }); hudTick();
-  const ph = !!keys.KeyR && G.mon && G.monK >= 1; if (ph !== G.photo) { G.photo = ph; Snd.fx.paper(); }
+  const ph = !!keys.KeyR && G.mon && G.monK >= 1 && !(G.mut && G.mut.gelap); if (ph !== G.photo) { G.photo = ph; Snd.fx.paper(); }
   const h = hot();
   if (h && h.hold) { G.hold = keys.KeyE || MOUSE.down ? G.hold + dt / h.hold : 0; if (G.hold >= 1) { G.hold = 0; return h.f(); } } else G.hold = 0;
   prompt(h ? h.t : '', G.hold);
-  if (!(G.mon && G.monK >= 1)) return renderRoom();
+  if (!(G.mon && G.monK >= 1)) { renderRoom(); renderVM(); return; }
   /* gambar kamera hanya sekitar 14 bingkai per detik, seperti perekam lama; perubahan penting langsung digambar */
   const p9 = G.pat, k9 = [G.cam, G.photo, G.an.length, G.burst > .12, G.face > 0, live(G.cam), p9.st === 'walk' && p9.room === G.cam ? p9.stage : -1, !!G.tel, G.bw ? G.bw.t > 1.1 : 0, G.dr, G.sw.l, E.W, E.H].join();
-  G.fq -= dt; if (G.fq > 0 && k9 === G.fk) { E.stats.held = true; return; }
-  G.fq = G.fq < -.07 ? .068 : G.fq + .068; G.fk = k9; renderFeed();
+  G.fq -= dt; if (G.fq > 0 && k9 === G.fk) { E.stats.held = true; renderVM(); return; }
+  G.fq = G.fq < -.07 ? .068 : G.fq + .068; G.fk = k9; renderFeed(); renderVM();
 };
 H.layout = () => { if (G && W) ui(); };
-H.menu = () => { G = fresh(); reset(); G.night = 1; G.sw.l = true; for (const a in amb) amb[a].set(a === 'hum' ? .4 : a === 'wind' ? .2 : 0, .5); G.snapT = 0; };
+H.menu = () => { G = fresh(); reset(); G.night = 1; G.sw.l = true; Snd.setRoom('pos'); for (const a in amb) amb[a].set(a === 'hum' ? .4 : a === 'wind' ? .2 : 0, .5); G.snapT = 0; };
 Art.make(); W = World.build(); fig = F.F; E.init($('#cv')); E.setMask('ir'); E.setAtt(1.7, .045); setupUi();
 Kendali.init({ look() { }, buttons: [], pad: { 0: 'KeyE', 1: 'Space', 2: 'KeyL', 3: 'KeyT', 4: 'ArrowLeft', 5: 'ArrowRight', 7: 'KeyR', 8: 'KeyB', 9: 'Escape', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' }, close: [] });
 /* tongkat kiri gamepad ikut menoleh */

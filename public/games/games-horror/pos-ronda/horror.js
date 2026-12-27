@@ -71,8 +71,19 @@ const Hor = (() => {
   function cast(v) {
     if (!v.sign) return;
     const p = ['miring', 'senyum']; if (G.hour >= 1) p.push('maju', 'maju');
-    v.act = Math.random() < .85 ? pick(p.filter(x => x !== G.lastAct)) : null;
+    /* peniru adaptif lebih tenang di awal agar tidak mencurigakan sebelum pertanyaan 2/3 */
+    const chance = v.adapt ? .45 : .85;
+    v.act = Math.random() < chance ? pick(p.filter(x => x !== G.lastAct)) : null;
     G.lastAct = v.act; v.maxZ = G.hour < 2 ? -3.05 : -1.62;
+  }
+  function adaptGreeting(v) {
+    if (!v || !v.adapt || Math.random() > .55) return null;
+    return pick(['Cukup nama dan nomor rumah saja, kan?', 'Tadi juga tidak banyak tanya. Cepat bukakan, ya.', 'Namanya cocok kok. Tidak usah lama-lama.']);
+  }
+  /* siluet sunyi dari warga yang salah kamu bukakan di sesi sebelumnya (pr_salahNama) */
+  function addGhost(p) {
+    if (!p || watch.some(w => w.ghost)) return;
+    watch.push({ m: People.body(p.f, p.sex, false, false), x: -2.5, z: -14.8, h: 'buka', ghost: true, seen: 0, hold: 0, name: p.name });
   }
   function act(v) {
     const eye = G.mode === 'play' && aim(v.x, 1.6 + v.lift, v.z) > .93;
@@ -176,9 +187,18 @@ const Hor = (() => {
     const n = pick(k); G.seenInter.push(n); G.inter = 0; return INTER[n]();
   }
   function tick() {
-    if (!G.jalan) { radio(); bambooAmb(); }
+    if (!G.jalan) {
+      radio(); bambooAmb();
+      for (let i = watch.length - 1; i >= 0; i--) {
+        const w = watch[i];
+        if (!w.ghost) continue;
+        const a = G.mode === 'play' ? aim(w.x, 1.55, w.z) : 0;
+        if (a > .93 && G.flash) { w.seen = 1; w.hold = (w.hold || 0) + dt; }
+        if ((w.seen && a < .8) || (w.hold || 0) > 1.8) { watch.splice(i, 1); }
+      }
+    }
     weather();
     for (let i = q.length - 1; i >= 0; i--) { const e = q[i]; e.t -= dt; if (e.t <= 0) { q.splice(i, 1); e.fn(); } }
   }
-  return { reset, cast, act, refuse, leave, interlude, tick, INTER, later, hush, get bolt() { return bolt; }, clear() { q = []; rad.on = 0; }, get watch() { return watch; } };
+  return { reset, cast, adaptGreeting, addGhost, act, refuse, leave, interlude, tick, INTER, later, hush, get bolt() { return bolt; }, clear() { q = []; rad.on = 0; }, get watch() { return watch; } };
 })();

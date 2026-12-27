@@ -352,8 +352,9 @@ const Engine = (() => {
   }
 
   /* ---------- pencahayaan akhir ----------
-     o: flash, flashRGB, amb, lampRGB, lampK, fog, grain, mx,my (geser senter), sky, fade, tint */
+     o: flash, flashRGB, amb, lampRGB, lampK, fog, grain, mx,my (geser senter), sky, fade, tint, ptLights */
   const NP = 16, LT = new Float32Array(NP * 256 * 3), TR = new Uint32Array(1088), TG = new Uint32Array(1088), TB = new Uint32Array(1088);
+  const ptX = new Float32Array(4), ptY = new Float32Array(4), ptZ = new Float32Array(4), ptR = new Float32Array(4), ptG = new Float32Array(4), ptB = new Float32Array(4), ptRad = new Float32Array(4), ptRad2 = new Float32Array(4);
   /* peta bayangan senter: kamera yang sama, digeser ke posisi tangan (di dalam radius tabrakan), hanya kedalaman */
   function bayang(list, ox, oy, sw, shh, fw) {
     if (!SZ || SZ.length !== sw * shh) SZ = new Float32Array(sw * shh);
@@ -367,20 +368,30 @@ const Engine = (() => {
   function resolve(o) {
     if (typeof Sinar !== 'undefined') {
       if (Sinar.hidup && !il && !paksaCPU && !(o.sisa > 0.02) && !o.rain) {
-        if (Sinar.resolve(o, { W, H, foc: FOC, col, zb, lit, rek, bayang, terang, attReach, attFog, basis: [rx, ry, rz, ux, uy, uz, fx, fy, fz] })) return;
+        if (Sinar.resolve(o, { W, H, foc: FOC, col, zb, lit, rek, bayang, terang, attReach, attFog, cam: [cam.x, cam.y, cam.z], basis: [rx, ry, rz, ux, uy, uz, fx, fy, fz] })) return;
       }
       Sinar.mati();
     }
     const fl = o.flash / 256, [fr, fg, fb] = o.flashRGB || [1, 0.96, 0.84], lk = (o.lampK ?? 1) / 100, [gr, gg, gb] = o.fog, gk = (o.grain ?? 9) / 127, fade = o.fade ?? 1, vig = o.vig || 0, ds = o.gray || 0, dn = 1 - ds, sk = o.skyK || 1;
     const tr = (o.tint ? o.tint[0] : 1) * fade, tg = (o.tint ? o.tint[1] : 1) * fade, tb = (o.tint ? o.tint[2] : 1) * fade;
+    let ptN = 0;
+    if (o.ptLights && o.ptLights.length) {
+      for (let i = 0; i < o.ptLights.length && ptN < 4; i++) {
+        const L = o.ptLights[i]; if (!L || !(L[6] > 0)) continue;
+        ptX[ptN] = L[0]; ptY[ptN] = L[1]; ptZ[ptN] = L[2];
+        ptR[ptN] = L[3] * 0.85; ptG[ptN] = L[4] * 0.85; ptB[ptN] = L[5] * 0.85;
+        ptRad[ptN] = L[6]; ptRad2[ptN] = L[6] * L[6]; ptN++;
+      }
+    }
     /* tabel cahaya per warna ruang: satu bacaan per piksel, tanpa cabang */
     const pl = o.pal || [{}], bk = o.kilat || 0; for (let p = 0; p < pl.length; p++) { const A = pl[p].amb || o.amb, C = pl[p].lamp || o.lampRGB; for (let q = 0, t = p * 768; q < 256; q++, t += 3) { const L = q >= 200 ? q * 0.01 : q * lk; /* >=200: menyala sendiri */ LT[t] = A[0] + L * C[0] + bk; LT[t + 1] = A[1] + L * C[1] + bk; LT[t + 2] = A[2] + L * C[2] + bk; } }
     const lim = (MW - W) >> 1, limy = (MH - H) >> 1;
     const mx = lim + Math.max(-lim, Math.min(lim, (o.mx || 0) * H | 0)), my = limy + Math.max(-limy, Math.min(limy, (o.my || 0) * H | 0));
     let nz = (Math.random() * 8192) | 0; const sky = o.sky;
-    const hor = H / 2 + Math.tan(cam.pitch) * FOC;
+    const hor = H / 2 + Math.tan(cam.pitch) * FOC, HW = W / 2, HH = H / 2, iFoc = 1 / FOC;
     for (let y = il ? ph : 0, i = y * W; y < H; y += 1 + il, i += il * W) {
       let mi = (y + my) * MW + mx; const by = (y & 3) << 2;
+      const vpY = (HH - y) * iFoc, ax = fx + ux * vpY, ay = fy + uy * vpY, az = fz + uz * vpY;
       for (let x = 0; x < W; x++, i++, mi++) {
         const iz = zb[i]; let r, g, b;
         nz = (nz + 1) & 8191; const gn = noise[nz] * gk + BAY[by | (x & 3)] * 0.7 + 64;
@@ -391,11 +402,20 @@ const Engine = (() => {
             const p = s.d[(v << s.sh) | u]; r = (p & 255) * sk; g = (p >> 8 & 255) * sk; b = (p >> 16 & 255) * sk;
           } else { r = gr; g = gg; b = gb; }
         } else {
-          let zi = (16 / iz) | 0; if (zi > 1023) zi = 1023;
+          const z = 1 / iz;
+          let zi = (16 * z) | 0; if (zi > 1023) zi = 1023;
           const c = col[i], q = lit[i], t = (q >> 8) * 3, F = mask[mi] * (q & 255) * attF[zi] * fl, k = fogT[zi], ik = 1 - k;
-          r = (c & 255) * (LT[t] + F * fr) * ik + gr * k;
-          g = (c >> 8 & 255) * (LT[t + 1] + F * fg) * ik + gg * k;
-          b = (c >> 16 & 255) * (LT[t + 2] + F * fb) * ik + gb * k;
+          let pr = 0, pg = 0, pb = 0;
+          if (ptN && (q >> 8 & 255) < 200) {
+            const vpX = (x - HW) * iFoc, wx = cam.x + (ax + rx * vpX) * z, wy = cam.y + (ay + ry * vpX) * z, wz = cam.z + (az + rz * vpX) * z;
+            for (let j = 0; j < ptN; j++) {
+              const dx = ptX[j] - wx, dy = ptY[j] - wy, dz = ptZ[j] - wz, d2 = dx * dx + dy * dy + dz * dz;
+              if (d2 < ptRad2[j]) { const u = 1 - Math.sqrt(d2) / ptRad[j], w = u * u / (1 + d2 * 0.34); pr += ptR[j] * w; pg += ptG[j] * w; pb += ptB[j] * w; }
+            }
+          }
+          r = (c & 255) * (LT[t] + F * fr + pr) * ik + gr * k;
+          g = (c >> 8 & 255) * (LT[t + 1] + F * fg + pg) * ik + gg * k;
+          b = (c >> 16 & 255) * (LT[t + 2] + F * fb + pb) * ik + gb * k;
         }
         const m = (r * 0.35 + g * 0.5 + b * 0.15) * ds, vv = 1 - vig * vg[i];
         r = (r * dn + m) * tr * vv + gn; g = (g * dn + m) * tg * vv + gn; b = (b * dn + m) * tb * vv + gn;
@@ -506,5 +526,5 @@ const Engine = (() => {
     if (typeof Sinar !== 'undefined') Sinar.X.mutu = q === 'kentang' || q === 'darurat' ? 0 : q === 'ringan' ? 1 : 2;
     quality.tier = q === 'kentang' || q === 'darurat' ? 0 : q === 'ringan' ? 1 : q === 'sedang' ? 3 : q === 'tinggi' ? 5 : quality.awal; fit();
   }
-  return { set paksaCPU(v) { paksaCPU = v; }, get il() { return il; }, get foc() { return FOC; }, init, resize, setFov, setTone, setAtt, tex, Builder, begin, draw, resolve, shadow, shaft, rekam, set palAt(f) { palAt = f; }, bake, lampAt, cam, stats, quality, fit, tune, setQuality, get W() { return W; }, get H() { return H; } };
+  return { set paksaCPU(v) { paksaCPU = v; }, get il() { return il; }, get foc() { return FOC; }, get basis() { return [rx, ry, rz, ux, uy, uz, fx, fy, fz]; }, init, resize, setFov, setTone, setAtt, tex, Builder, begin, draw, resolve, shadow, shaft, rekam, set palAt(f) { palAt = f; }, bake, lampAt, cam, stats, quality, fit, tune, setQuality, get W() { return W; }, get H() { return H; } };
 })();

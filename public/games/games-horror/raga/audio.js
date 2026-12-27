@@ -1,9 +1,31 @@
 'use strict';
 /* Bunyi sintesis dan pemutar rekaman tertanam. Tanpa perangkat suara, gim tetap jalan tanpa bunyi. */
 const Snd = (() => {
-  let c, master, comp, rev, wet, dry, amb, bed, gate, nb, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0, susT = null;
+  let c, master, comp, rev, revG, wet, dry, amb, bed, gate, nb, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0, susT = null, curRoom = 'tamu';
+  const ROOM_CFG = {
+    kamar: { dur: 0.42, lp: 0.28, pow: 4.5, g: 0.30, mix: 0.34, slap: null },
+    ubin:  { dur: 1.48, lp: 0.72, pow: 2.35, g: 0.78, mix: 0.86, slap: [0.017, 0.036, 0.059] },
+    tamu:  { dur: 1.12, lp: 0.46, pow: 3.1, g: 0.68, mix: 0.56, slap: [0.029] }
+  };
   const R = (a, b) => a + Math.random() * (b - a);
   const disc = (...ns) => { for (const n of ns) if (n) try { n.disconnect(); } catch (e) { } };
+  function buatIR(cfg) {
+    const sr = c.sampleRate, len = Math.max(64, sr * cfg.dur | 0), ir = c.createBuffer(2, len, sr);
+    for (let k = 0; k < 2; k++) {
+      const d = ir.getChannelData(k); let l = 0;
+      for (let i = 0; i < len; i++) {
+        l += (Math.random() * 2 - 1 - l) * cfg.lp;
+        d[i] = l * Math.pow(1 - i / len, cfg.pow) * cfg.g;
+      }
+      if (cfg.slap) {
+        for (let s = 0; s < cfg.slap.length; s++) {
+          const idx = Math.min(len - 1, ((cfg.slap[s] + k * 0.004) * sr) | 0);
+          d[idx] += (s % 2 ? -1 : 1) * 0.22 * cfg.g / (s + 1);
+        }
+      }
+    }
+    return ir;
+  }
   function init() {
     if (c) { resume(); return; }
     try { c = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { c = undefined; return; }
@@ -20,11 +42,25 @@ const Snd = (() => {
     const hpAmb = c.createBiquadFilter(); hpAmb.type = 'highpass'; hpAmb.frequency.value = 62; hpAmb.Q.value = 0.7;
     amb = c.createGain(); amb.connect(hpAmb); hpAmb.connect(dry);
     bed = c.createGain(); bed.connect(dry); /* bed: rekaman suasana */
-    rev = c.createConvolver(); wet = c.createGain(); wet.gain.value = 0.5; rev.connect(wet); wet.connect(master);
-    const len = c.sampleRate * 1.3 | 0, ir = c.createBuffer(2, len, c.sampleRate);
-    for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let l = 0; for (let i = 0; i < len; i++) { l += (Math.random() * 2 - 1 - l) * 0.45; d[i] = l * Math.pow(1 - i / len, 3.2) * 0.7; } }
-    rev.buffer = ir;
+    /* tiga gema ruang paralel (kamar/lemari rapat, ubin kamar mandi/dapur, ruang tamu/teras) berpindah halus tanpa klik */
+    rev = c.createGain(); rev.gain.value = 1;
+    wet = c.createGain(); wet.gain.value = 0.5; wet.connect(master);
+    revG = {};
+    for (const k in ROOM_CFG) {
+      const cv = c.createConvolver(), g = c.createGain();
+      cv.buffer = buatIR(ROOM_CFG[k]);
+      g.gain.value = k === curRoom ? ROOM_CFG[k].mix : 0;
+      rev.connect(cv); cv.connect(g); g.connect(wet);
+      revG[k] = g;
+    }
     nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  function setRoom(kind) {
+    const k = ROOM_CFG[kind] ? kind : 'tamu';
+    if (k === curRoom && c) return;
+    curRoom = k;
+    if (!c || !revG) return;
+    for (const r in revG) glide(revG[r].gain, r === k ? ROOM_CFG[r].mix : 0, 0.22);
   }
   const now = () => c.currentTime;
   /* kirim perubahan hanya bila berarti; antrean lama dibuang agar tidak menumpuk */
@@ -217,7 +253,7 @@ const Snd = (() => {
       tone({ type: 'sawtooth', f: 340, f2: 520, d: 0.09, g: 0.05, to: dry });
     }
   };
-  const api = { init, main, siap, ada, lama, now, setVol, duck, unduck, score, gong, SL, at, once, listen, loop, noise, tone, voice, fx, R, get ready() { return !!c; }, set hrtf(v) { hrtf = v; }, suspend, resume };
+  const api = { init, main, siap, ada, lama, now, setVol, setRoom, duck, unduck, score, gong, SL, at, once, listen, loop, noise, tone, voice, fx, R, get ready() { return !!c; }, get room() { return curRoom; }, set hrtf(v) { hrtf = v; }, suspend, resume };
   /* tanpa perangkat suara gim tetap jalan, hanya bisu */
   const nol = { in: null, move() { }, muffle() { }, gain() { }, kill() { } }, diam = { main: () => ({ d: 2, set() { }, laju() { }, stop() { } }), siap: () => { }, now: () => 0, at: () => nol, once: () => null, loop: () => ({ set() { }, laju() { }, stop() { } }), voice: () => 1 };
   const jaga = (o, k) => { const f = o[k]; o[k] = (...a) => c ? f(...a) : diam[k] ? diam[k]() : undefined; };

@@ -1,9 +1,24 @@
 'use strict';
 /* Semua bunyi disintesis langsung di browser. Tidak ada berkas audio. */
 const Snd = (() => {
-  let c, master, gate, comp, rev, wet, dry, amb, ambHp, nb, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0;
+  let c, master, gate, comp, revSend, revKamar, revTamu, wetKamar, wetTamu, roomKind = 'kamar', dry, amb, ambHp, nb, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0;
   let wantPause = false, suspTimer = null;
   const R = (a, b) => a + Math.random() * (b - a);
+  function makeIR(sec, damp, pow, gain, taps) {
+    const sr = c.sampleRate, len = Math.max(1, sr * sec | 0), ir = c.createBuffer(2, len, sr);
+    for (let k = 0; k < 2; k++) {
+      const d = ir.getChannelData(k); let l = 0;
+      for (let i = 0; i < len; i++) {
+        l += (Math.random() * 2 - 1 - l) * damp;
+        d[i] = l * Math.pow(1 - i / len, pow) * gain;
+      }
+      for (const [ms, amp] of taps) {
+        const idx = Math.min(len - 1, (sr * (ms + k * 1.3) / 1000) | 0);
+        d[idx] += amp * (k ? -1 : 1);
+      }
+    }
+    return ir;
+  }
   function init() {
     if (c) { resume(); return; }
     try { c = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { c = undefined; return; }
@@ -17,10 +32,20 @@ const Snd = (() => {
     amb = c.createGain();
     ambHp = c.createBiquadFilter(); ambHp.type = 'highpass'; ambHp.frequency.value = 62; ambHp.Q.value = 0.7;
     amb.connect(ambHp); ambHp.connect(dry);
-    rev = c.createConvolver(); wet = c.createGain(); wet.gain.value = 0.48; rev.connect(wet); wet.connect(master);
-    const len = c.sampleRate * 1.3 | 0, ir = c.createBuffer(2, len, c.sampleRate);
-    for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let l = 0; for (let i = 0; i < len; i++) { l += (Math.random() * 2 - 1 - l) * 0.45; d[i] = l * Math.pow(1 - i / len, 3.2) * 0.7; } }
-    rev.buffer = ir;
+    /* dua ruang gema sejajar untuk peralihan halus: kamar tidur sempit berbalut selimut ('kamar') vs ruang tamu / teras dingin ('tamu') */
+    revSend = c.createGain(); revSend.gain.value = 1;
+    revKamar = c.createConvolver();
+    const lpK = c.createBiquadFilter(); lpK.type = 'lowpass'; lpK.frequency.value = 1750; lpK.Q.value = 0.65;
+    wetKamar = c.createGain();
+    revKamar.buffer = makeIR(0.42, 0.28, 4.2, 0.72, [[6, 0.22], [11, -0.16], [17, 0.11]]);
+    revSend.connect(revKamar); revKamar.connect(lpK); lpK.connect(wetKamar); wetKamar.connect(master);
+    revTamu = c.createConvolver();
+    const hpT = c.createBiquadFilter(); hpT.type = 'highpass'; hpT.frequency.value = 180; hpT.Q.value = 0.55;
+    const lpT = c.createBiquadFilter(); lpT.type = 'lowpass'; lpT.frequency.value = 4600; lpT.Q.value = 0.55;
+    wetTamu = c.createGain();
+    revTamu.buffer = makeIR(1.65, 0.50, 2.85, 0.74, [[21, 0.22], [36, -0.18], [56, 0.15], [82, -0.10]]);
+    revSend.connect(revTamu); revTamu.connect(hpT); hpT.connect(lpT); lpT.connect(wetTamu); wetTamu.connect(master);
+    applyRoom(roomKind, true);
     nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   const now = () => c.currentTime;
@@ -62,10 +87,30 @@ const Snd = (() => {
       if (p && p.then) p.then(naik, () => { }); else naik();
     } catch (e) { naik(); }
   }
+  /* peralihan akustik halus: 'kamar' (dekat & kering di balik selimut) vs 'tamu' (gaung dingin ruang tamu / teras) */
+  function applyRoom(kind, imm) {
+    const k = kind === 'tamu' ? 'tamu' : 'kamar';
+    roomKind = k;
+    if (!c || !wetKamar || !wetTamu) return;
+    const wK = k === 'tamu' ? 0.08 : 0.36;
+    const wT = k === 'tamu' ? 0.56 : 0.05;
+    if (imm) {
+      wetKamar.gain.value = wK; wetKamar.gain._v = wK;
+      wetTamu.gain.value = wT; wetTamu.gain._v = wT;
+    } else {
+      glide(wetKamar.gain, wK, 0.24);
+      glide(wetTamu.gain, wT, 0.24);
+    }
+  }
+  function setRoom(kind) {
+    const k = kind === 'tamu' ? 'tamu' : 'kamar';
+    if (k === roomKind && c) return;
+    applyRoom(k, false);
+  }
   function out(node, send = 0.4) {
     node.connect(dry);
     let sg = null;
-    if (send) { sg = c.createGain(); sg.gain.value = send; node.connect(sg); sg.connect(rev); }
+    if (send && revSend) { sg = c.createGain(); sg.gain.value = send; node.connect(sg); sg.connect(revSend); }
     return sg;
   }
   /* sumber bunyi di dunia; .muffle(0..1) meredam di balik tembok */
@@ -104,7 +149,7 @@ const Snd = (() => {
     pk.type = 'peaking'; pk.frequency.value = 1450; pk.Q.value = 1.4; pk.gain.value = 4.5;
     og.gain.value = 0.92;
     inp.connect(hp); hp.connect(lp); lp.connect(pk); pk.connect(og);
-    const sg = out(og, 0.14);
+    const sg = out(og, 0.22);
     const extra = [];
     if (stat > 0) {
       const s = c.createBufferSource(), bf = c.createBiquadFilter(), bg = c.createGain();
@@ -291,7 +336,7 @@ const Snd = (() => {
     kentongan(to, g = 0.8) { tone({ type: 'triangle', f: 415, f2: 385, d: 0.24, g, to }); tone({ f: 830, d: 0.09, g: g * 0.4, to }); noise({ f: 1200, q: 2, d: 0.05, g: g * 0.6, to }); },
     paper() { for (let i = 0; i < 5; i++) noise({ f: R(2500, 5200), d: 0.08, g: 0.08, t: i * 0.04 }); }
   };
-  const api = { init, now, setVol, duck, score, gong, SL, at, once, listen, loop, phoneBus, noise, tone, voice, rakit, putar, fx, R, get ready() { return !!c; }, set hrtf(v) { hrtf = v; }, suspend, resume };
+  const api = { init, now, setVol, setRoom, get room() { return roomKind; }, duck, score, gong, SL, at, once, listen, loop, phoneBus, noise, tone, voice, rakit, putar, fx, R, get ready() { return !!c; }, set hrtf(v) { hrtf = v; }, suspend, resume };
   /* tanpa perangkat suara gim tetap jalan, hanya bisu */
   const nol = { in: null, move() { }, muffle() { }, gain() { }, kill() { } }, diam = { now: () => 0, at: () => nol, once: () => null, loop: () => ({ set() { }, stop() { } }), phoneBus: () => ({ in: null, stop() { } }), voice: () => 1.8, rakit: () => null, putar: () => null };
   const jaga = (o, k) => { const f = o[k]; o[k] = (...a) => c ? f(...a) : diam[k] ? diam[k]() : undefined; };

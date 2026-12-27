@@ -5,6 +5,7 @@
 const Sinar = (() => {
   let c = null, gl = null, pr = null, U = {}, hidup = false, mau = true, bw = 0, bh = 0;
   let lastSky = null, nol = new Float32Array(1), nolC = new Uint8Array([0, 0, 0, 255]), rb = null;
+  const plBuf = new Float32Array(16), pcBuf = new Float32Array(16);
   const VS = `#version 300 es
 void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0.,1.);}`;
   const FS = `#version 300 es
@@ -12,7 +13,9 @@ precision highp float;precision highp int;precision highp sampler2D;out vec4 O;
 uniform sampler2D C,Z,L,S,SKY;
 uniform vec2 R,SR,HO,M;
 uniform float FOC,SF,fl,lk,reach,fogD,maskM,hasSky,skyK,yaw,hor,gray,vig,tb,seed,tSeed,grain,shade,ao,vol,tear,vhs,rain;
-uniform vec3 fRGB,amb,lamp,fog,tint;
+uniform vec3 fRGB,amb,lamp,fog,tint,CAM,RX,UX,FX;
+uniform vec4 PL[4];
+uniform vec4 PC[4];
 float h1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float bay(ivec2 p){int b[16]=int[16](0,4,1,5,6,2,7,3,1,5,0,4,7,3,6,2);return float(b[(p.y&3)*4+(p.x&3)]);}
 float coneM(vec2 p){
@@ -91,9 +94,23 @@ void main(){
       }
       o=1.-ao*min(1.,s/4.4);
     }
+    vec3 pt=vec3(0.);
+    if(lq<200.){
+      vec3 wp=CAM+RX*v.x+UX*v.y+FX*v.z;
+      for(int i=0;i<4;i++){
+        float lr=PL[i].w;
+        if(lr<=.001)continue;
+        vec3 d=PL[i].xyz-wp;
+        float d2=dot(d,d);
+        if(d2>=lr*lr)continue;
+        float e=1.-sqrt(d2)/lr;
+        float att=e*e/(1.+d2*.42);
+        pt+=PC[i].rgb*(PC[i].a*att);
+      }
+    }
     float F=cm*q.x*at*fl/256.*sh;
     float fk=fogD>0.?(1.-exp(-z*fogD)):0.;
-    r=mix(c*(amb*o+l*lamp*o+F*fRGB),fog,fk);
+    r=mix(c*(amb*o+l*lamp*o+pt*(.35+.65*o)+F*fRGB),fog,fk);
   }
   if(vol>0.&&fl>0.){
     float g=0.;float zz=min(z,6.5);float j=h1(P+seed*17.);
@@ -164,6 +181,7 @@ void main(){
   }
   const u = n => U[n] ?? (U[n] = gl.getUniformLocation(pr, n));
   const f1 = (n, v) => gl.uniform1f(u(n), v), f2 = (n, a, b) => gl.uniform2f(u(n), a, b), f3 = (n, v) => gl.uniform3f(u(n), v[0], v[1], v[2]);
+  const f4v = (n, v) => gl.uniform4fv(u(n), v);
   const unggah = (i, dalam, w, h, fmt, tipe, data) => { gl.activeTexture(gl.TEXTURE0 + i); gl.texImage2D(gl.TEXTURE_2D, 0, dalam, w, h, 0, fmt, tipe, data); };
   /* mutu: 2 semua (bayangan + SSAO + debu), 1 bayangan saja, 0 pencahayaan dasar GPU */
   const X = { mutu: 2, ox: .14, oy: -.12 };
@@ -191,6 +209,18 @@ void main(){
     const f = o.fade ?? 1, ti = o.tint || [1, 1, 1], penuh = X.mutu > 1;
     const vhs = o.vhs ? (typeof o.vhs === 'number' ? o.vhs : 1) : 0;
     tPhase = (tPhase + 0.016) % 1000;
+    plBuf.fill(0); pcBuf.fill(0);
+    const pts = o.ptLights;
+    if (pts && pts.length) {
+      let k = 0;
+      for (let i = 0; i < pts.length && k < 4; i++) {
+        const l = pts[i]; if (!l || !(l.r > .01) || !((l.i ?? 1) > .001)) continue;
+        const j = k * 4, rgb = l.rgb || [1, 1, 1];
+        plBuf[j] = l.x; plBuf[j + 1] = l.y; plBuf[j + 2] = l.z; plBuf[j + 3] = l.r;
+        pcBuf[j] = rgb[0]; pcBuf[j + 1] = rgb[1]; pcBuf[j + 2] = rgb[2]; pcBuf[j + 3] = l.i ?? 1;
+        k++;
+      }
+    }
     f2('R', W, H); f2('SR', sw, sh); f2('HO', ox, oy);
     f2('M', W / 2 - (o.mx || 0) * H, H / 2 - (o.my || 0) * H);
     f1('FOC', foc); f1('SF', SFo); f1('fl', o.flash || 0); f1('lk', o.lampK ?? 1);
@@ -204,6 +234,8 @@ void main(){
     f1('tear', o.tear > .01 ? o.tear : 0); f1('vhs', vhs); f1('rain', o.rain || 0);
     f3('fRGB', o.flashRGB || [1, .96, .84]); f3('amb', o.amb); f3('lamp', o.lampRGB);
     f3('fog', o.fog); f3('tint', [ti[0] * f, ti[1] * f, ti[2] * f]);
+    f3('CAM', B.cam || [0, 0, 0]); f3('RX', B.rx || [1, 0, 0]); f3('UX', B.ux || [0, 1, 0]); f3('FX', B.fx || [0, 0, -1]);
+    f4v('PL', plBuf); f4v('PC', pcBuf);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     return true;
   }

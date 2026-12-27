@@ -435,6 +435,7 @@ const Engine = (() => {
       return Sinar.resolve(o, {
         W, H, foc: FOC, col, zb, lit, rek, bayang, peta, terang,
         reach: attReach, fogD: attFog, maskType: mk === 'lentera' ? 1 : mk === 'ir' ? 2 : 0,
+        cam: [cam.x, cam.y, cam.z],
         basis: [rx, ry, rz, ux, uy, uz, fx, fy, fz]
       });
     }
@@ -447,8 +448,11 @@ const Engine = (() => {
     const mx = lim + Math.max(-lim, Math.min(lim, (o.mx || 0) * H | 0)), my = limy + Math.max(-limy, Math.min(limy, (o.my || 0) * H | 0));
     let nz = (Math.random() * 8192) | 0; const sky = o.sky, scan = o.cctv ? 0.9 : 1;
     const hor = H / 2 + Math.tan(cam.pitch) * FOC;
+    const pts = !il && o.ptLights && o.ptLights.length ? o.ptLights : null, npl = pts ? Math.min(4, pts.length) : 0;
+    const hw = W * 0.5, hh = H * 0.5, iFoc = 1 / FOC, cx = cam.x, cy = cam.y, cz = cam.z;
     for (let y = il ? ph : 0, i = y * W; y < H; y += 1 + il, i += il * W) {
       let mi = (y + my) * MW + mx; const by = (y & 3) << 2, sc = (y & 1) ? scan : 1;
+      const vy0 = (hh - y) * iFoc;
       for (let x = 0; x < W; x++, i++, mi++) {
         const iz = zb[i]; let r, g, b;
         nz = (nz + 1) & 8191; const gn = noise[nz] * gk + BAY[by | (x & 3)] * 0.7;
@@ -459,11 +463,27 @@ const Engine = (() => {
             const p = s.d[(v << s.sh) | u]; r = (p & 255) * sk; g = (p >> 8 & 255) * sk; b = (p >> 16 & 255) * sk;
           } else { r = gr; g = gg; b = gb; }
         } else {
-          let zi = (16 / iz) | 0; if (zi > 1023) zi = 1023;
+          const z = 1 / iz;
+          let zi = (z * 16) | 0; if (zi > 1023) zi = 1023;
           const c = col[i], q = lit[i], lq = q >> 8, L = lq >= 200 ? lq * 0.01 : lq * lk, F = mask[mi] * (q & 255) * attF[zi] * fl, k = fogT[zi], ik = 1 - k;
-          r = (c & 255) * (ar + L * lr + F * fr) * ik + gr * k;
-          g = (c >> 8 & 255) * (ag + L * lg + F * fg) * ik + gg * k;
-          b = (c >> 16 & 255) * (ab + L * lb + F * fb) * ik + gb * k;
+          let pr = 0, pg = 0, pb = 0;
+          if (npl) {
+            const vx = (x - hw) * iFoc * z, vy = vy0 * z;
+            const wx = cx + rx * vx + ux * vy + fx * z, wy = cy + ry * vx + uy * vy + fy * z, wz = cz + rz * vx + uz * vy + fz * z;
+            const emK = lq >= 200 ? 0.14 : 0.85;
+            for (let pi = 0; pi < npl; pi++) {
+              const p = pts[pi]; if (!p) continue;
+              const rad = p[6]; if (!(rad > 0.01)) continue;
+              const dx = p[0] - wx, dy = p[1] - wy, dz2 = p[2] - wz, d2 = dx * dx + dy * dy + dz2 * dz2;
+              if (d2 < rad * rad) {
+                const u = 1 - Math.sqrt(d2) / rad, a = (u * u) / (1 + 0.34 * d2) * emK;
+                pr += p[3] * a; pg += p[4] * a; pb += p[5] * a;
+              }
+            }
+          }
+          r = (c & 255) * (ar + L * lr + F * fr + pr) * ik + gr * k;
+          g = (c >> 8 & 255) * (ag + L * lg + F * fg + pg) * ik + gg * k;
+          b = (c >> 16 & 255) * (ab + L * lb + F * fb + pb) * ik + gb * k;
         }
         if (ds) { const m = r * 0.35 + g * 0.5 + b * 0.15; r += (m - r) * ds; g += (m - g) * ds; b += (m - b) * ds; }
         const vv = (1 - vig * vg[i]) * sc; r = r * tr * vv + gn; g = g * tg * vv + gn; b = b * tb * vv + gn;

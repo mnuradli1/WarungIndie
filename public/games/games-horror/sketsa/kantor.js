@@ -1,9 +1,13 @@
 'use strict';
-/* Menggambar kantor: ruang yang terlihat, pintu, lampu, orang, lembar di papan, lalu lapisan pensil di atasnya. */
+/* Menggambar kantor: ruang yang terlihat, pintu, lampu dinamis, orang, lembar di papan, senter genggam, dan suasana hujan. */
 const Kantor = (() => {
   const T = Art.T, PI = Math.PI, D = {}; let W, lembar = [], hiasan = [], tampak = [], inV = () => true, kilat = 0, JD = [];
+  const DARURAT = [[-4.1, 2.65, -2.1], [0, 2.65, -2.1], [4.1, 2.65, -2.1], [-4.1, 2.65, 1.0], [4.1, 2.65, 1.0], [0, 2.65, 4.4]];
+  const GEMA_LORONG = new Set(['Lorong utara', 'Lorong barat', 'Lorong timur', 'Sel', 'Kamar mandi', 'Ruang depan']);
   const lampu = (x, z, y = 1) => E.lampAt(x, y, z, W.lamps, Geo.wallBlocked);
   function siap() { W = World.S; Object.assign(D, W.dyn); D.jS.kaca = D.jM.kaca = D.jK.kaca = true; JD = W.jendela.map(j => { const [a, b] = j.p, X = Math.abs(a[0] - b[0]) < .01, r = j.r, bid = X ? a[0] : a[2], lu = Math.sign(bid - (X ? (r.x0 + r.x1) / 2 : (r.z0 + r.z1) / 2)); return { r, X, bid, lu, teng: X ? (a[2] + b[2]) / 2 : (a[0] + b[0]) / 2, sep: Math.abs(X ? a[2] - b[2] : a[0] - b[0]) / 2 }; }); D.badanKosong = World.tubuh('kosong', true, 0); D.kepalaKosong = World.kepala(Art.tanpa(), { kepala: 0, rambut: 0, telinga: 1 }, 2); }
+  /* akustik ruang untuk gema dinamis Snd.setRoom */
+  function akustik(sembunyi) { if (sembunyi) return 'sembunyi'; const r = Geo.inRoom(P.x, P.z); return !r || GEMA_LORONG.has(r.n) ? 'lorong' : 'kantor'; }
   /* ---------- orang ---------- */
   const orang = [];
   function tambah(o) { o.k = {}; const mk = (n, x) => { o.k[n] = World.kepala(Art.wajahOrang(o.w, { kulit: o.kulit, uban: o.uban, hapus: o.hapus, tutup: o.buta, ...x }), o.w, o.kulit, o.uban); }; mk('a', {}); mk('b', { bicara: true }); mk('c', { tutup: true }); mk('l', { gx: -1, gy: .3 }); o.badan = World.tubuh(o.baju, o.duduk, o.kulit); o.bicara = 0; o.gemetar = 0; o.kedip = 2; o.noleh = 0; o.angguk = 0; o.geleng = 0; o.lirik = 0; orang.push(o); return o; }
@@ -27,6 +31,45 @@ const Kantor = (() => {
 
   /* cahaya dari luar: d jarak sumber dari kaca, g geser ke samping. Sumbernya selalu di atas ambang jendela supaya plafon tidak ikut terang */
   function luar(k, rgb, d, y, g) { if (k < .01) return null; const pr = Geo.inRoom(P.x, P.z); let b = null, q = 1e9; for (const j of JD) { if (!tampak.includes(j.r)) continue; const e = dist(P.x, P.z, j.X ? j.bid : j.teng, j.X ? j.teng : j.bid) + (j.r === pr ? 0 : 6); if (e < q) { q = e; b = j; } } if (!b || q > 15) return null; const s = b.bid + b.lu * d, t = b.teng + g, x = b.X ? s : t, z = b.X ? t : s, tx = b.X ? b.bid : b.teng, tz = b.X ? b.teng : b.bid; return { x, y, z, yaw: Math.atan2(tx - x, -(tz - z)), pitch: Math.atan2(1.6 - y, Math.hypot(tx - x, tz - z)), f: 112 / (b.sep / d * 1.45), k, rgb, bid: b.bid, teng: b.teng, sep: b.sep, sb: b.X ? 0 : 1 }; }
+  /* lampu titik berwarna dinamis (maksimal 4): lampu meja leher angsa, rembesan badai jendela, bohlam darurat merah lorong */
+  function lampuTitik(o, kl) {
+    const out = [];
+    const flk = (opt.soft ? .025 : .065) * Math.sin(now * 3.1) + (opt.soft ? .015 : .045) * Math.sin(now * 5.7);
+    if (o.lampuMeja !== 0 && inV(-8.5, .25) && dist(cam.x, cam.z, -8.5, .25) < 11) {
+      if (o.siang) out.push({ x: -8.5, y: 1.15, z: .25, r: 2.8, i: .32 * (o.fl ?? 1), rgb: [1, .72, .38] });
+      else if (o.hangat) out.push({ x: -8.5, y: 1.18, z: .25, r: 3.9, i: Math.max(0, (1.02 + flk) * (o.fl ?? 1)), rgb: [1, .68, .3] });
+      else out.push({ x: -8.5, y: 1.15, z: .25, r: 3.3, i: Math.max(0, (.56 + flk) * (o.lampuMeja ?? 1)), rgb: [1, .64, .28] });
+    }
+    if (!o.siang && !o.kering && JD.length) {
+      const pr = Geo.inRoom(cam.x, cam.z); let b = null, q = 1e9;
+      for (const j of JD) {
+        if (!tampak.includes(j.r)) continue;
+        const wx = j.X ? j.bid : j.teng, wz = j.X ? j.teng : j.bid, e = dist(cam.x, cam.z, wx, wz) + (j.r === pr ? 0 : 4);
+        if (e < q) { q = e; b = j; }
+      }
+      if (b && q < 12) {
+        const wx = b.X ? b.bid - b.lu * .34 : b.teng, wz = b.X ? b.teng : b.bid - b.lu * .34;
+        const ki = .2 + kl * (opt.soft ? .72 : 1.45);
+        out.push({ x: wx, y: 1.68, z: wz, r: 4.4 + kl * 3.8, i: ki, rgb: [.56 + kl * .16, .72 + kl * .14, 1] });
+      }
+    }
+    const bh = o.bahaya ?? o.dekat ?? 0;
+    if (!o.siang && bh > .16) {
+      const ax = o.bahayaX ?? cam.x, az = o.bahayaZ ?? cam.z; let bp = null, bd = 1e9;
+      for (const p of DARURAT) {
+        if (!inV(p[0], p[2])) continue;
+        const d = dist(ax, az, p[0], p[2]) + dist(cam.x, cam.z, p[0], p[2]) * .45;
+        if (d < bd && dist(cam.x, cam.z, p[0], p[2]) < 14) { bd = d; bp = p; }
+      }
+      if (bp) {
+        const dn = clamp((bh - .14) / .86, 0, 1);
+        const pulsa = opt.soft ? .86 + .14 * Math.sin(now * 4.5) : .74 + .26 * Math.sin(now * 6.8);
+        out.push({ x: bp[0], y: bp[1], z: bp[2], r: 4.2 + dn * 2.3, i: dn * (opt.soft ? .56 : .94) * pulsa, rgb: [1, .16, .12] });
+      }
+    }
+    if (o.ptLights) for (const q of o.ptLights) if (out.length < 4) out.push(q);
+    return out;
+  }
 
   /* ---------- satu bingkai ---------- */
   function gambar(o) {
@@ -38,11 +81,12 @@ const Kantor = (() => {
     E.draw(kilat > .3 ? D.jK : o.siang ? D.jS : D.jM); if (inV(World.TELEPON.x, World.TELEPON.z)) E.draw(D.telp, { x: World.TELEPON.x, y: World.TELEPON.y + (o.telp ? Math.abs(Math.sin(now * 50)) * .012 : 0), z: World.TELEPON.z, lamp: lampu(World.TELEPON.x, World.TELEPON.z, 1.4) });
     if (inV(-6.9, 2.5)) for (let i = 0; i < 5; i++) if (lembar[i]) { const t = tempat(i); E.draw(lembar[i], { x: t.x, y: t.y, z: t.z, lamp: Math.max(9, lampu(t.x, t.z - .3, 1.5)), warp: (a, b, c) => [a + b * t.a, b, c - Math.max(0, .3 - b) * .06 * (1 + Math.sin(now * .9 + i) * .4)] }); }
     for (const h of hiasan) if ((!h.kapan || h.kapan()) && inV(h.x, h.z)) E.draw(h.m, { x: h.x, y: h.y, z: h.z, ry: h.ry, s: h.s, lamp: h.lamp ?? Math.max(9, lampu(h.x, h.z, h.y + .2)), warp: h.warp });
-    for (const p of orang) if (!p.sembunyi && inV(p.x, p.z)) gambarOrang(p, beku); if (o.kosong) for (const k of o.kosong) if (inV(k.x, k.z)) gambarKosong(k); if (!beku) kilat = Math.max(0, kilat - dt * 1.25);
+    for (const p of orang) if (!p.sembunyi && inV(p.x, p.z)) gambarOrang(p, beku); if (o.kosong) for (const k of o.kosong) if (inV(k.x, k.z)) gambarKosong(k); if (!beku) kilat = Math.max(0, kilat - dt * 1.15);
     const kl = kilat * kilat * (opt.soft ? .4 : 1);
+    const ptLights = lampuTitik(o, kl);
     const cerah = o.cerah || 0, jendela = o.siang ? (kl > .05 ? luar(kl * .9, [1.2, 1.35, 1.6], 1.5, 2.8, .9) : luar(.3 + cerah * .75, [1.05 + cerah * .5, 1.06 + cerah * .28, .98], 3.6, 3.1, 1.2)) : luar(kl * (o.kilatK ?? .72), [1.05, 1.3, 1.75], 1.5, 2.05, 1), ka = jendela ? .4 : 1;
-    if (o.siang) E.resolve({ jendela, ao: .38, kertas: o.kertas, flash: 0, amb: [.34 + kl * .12, .35 + kl * .12, .33 + kl * .12], lampRGB: [1.62, 1.58, 1.36], lampK: (o.fl ?? 1), fog: [74, 78, 76], fogK: .006, grain: 7, gray: .34, tint: [1.02, 1, .92], vig: .35, fade: o.fade });
-    else E.resolve({ jendela, ekstra: o.ekstra, kertas: o.kertas, flash: o.senter || 0, flashRGB: [1, .94, .8], amb: [.055 + kl * .3 * ka, .066 + kl * .34 * ka, .085 + kl * .4 * ka], lampRGB: o.neon ? [1.32, 1.3, 1.12] : o.hangat ? [1.5, 1.18, .74] : [1.1 + kl * 4 * ka, 1.35 + kl * 4.4 * ka, 1.9 + kl * 5 * ka], lampK: o.fl ?? 1, fog: [2, 3, 4], fogK: .022, grain: 7 + (o.dekat || 0) * 12, mx: P.mx, my: P.my, gray: .42, tint: o.tint, vig: .5 + (o.dekat || 0) * .35, fade: o.fade, tear: opt.soft ? 0 : o.tear || 0 });
+    if (o.siang) E.resolve({ jendela, ptLights, ao: .38, kertas: o.kertas, flash: 0, amb: [.34 + kl * .12, .35 + kl * .12, .33 + kl * .12], lampRGB: [1.62, 1.58, 1.36], lampK: (o.fl ?? 1), fog: [74, 78, 76], fogK: .006, grain: 7, gray: .34, tint: [1.02, 1, .92], vig: .35, fade: o.fade });
+    else E.resolve({ jendela, ptLights, ekstra: o.ekstra, kertas: o.kertas, flash: o.senter || 0, flashRGB: o.flashRGB || [1, .94, .8], amb: [.055 + kl * .3 * ka, .066 + kl * .34 * ka, .085 + kl * .4 * ka], lampRGB: o.neon ? [1.32, 1.3, 1.12] : o.hangat ? [1.5, 1.18, .74] : [1.1 + kl * 4 * ka, 1.35 + kl * 4.4 * ka, 1.9 + kl * 5 * ka], lampK: o.fl ?? 1, fog: [2, 3, 4], fogK: .022, grain: 7 + (o.dekat || 0) * 12, mx: P.mx, my: P.my, gray: .42, tint: o.tint, vig: .5 + (o.dekat || 0) * .35, fade: o.fade, tear: opt.soft ? 0 : o.tear || 0 });
     if (!beku) Tinta.mulai(dt);
   }
   function pratinjau() { if (terakhir && W) gambar({ ...terakhir, pratinjau: true }); }
@@ -55,5 +99,104 @@ const Kantor = (() => {
       const t = terang(mx, (a[1] + b[1]) / 2, mz, senter), al = Math.min(.95, k * 1.3); Tinta.ruas(a, b, 1.7 + k, al * (t > .42 ? .95 : .62), t > .42 ? '14,12,10' : '176,170,156', i, { jit: 1 + k * 1.6 }); if (k > .5) Tinta.ruas(a, b, 1.1, al * .5, t > .42 ? '14,12,10' : '176,170,156', i + 311, { jit: 3.2 });
     }
   }
-  return { siap, tambah, kosongkan, orang, setLembar, buangLembar, tempat, pasang, lepas, gambar, pratinjau, terang, rusuk, lampu, petir() { kilat = 1; }, get tampak() { return tampak; }, inV: (x, z) => inV(x, z) };
+
+  /* ---------- senter genggam (#vm): kuningan & baja tua tahun 1994 ---------- */
+  let vm = null, vg = null, vmOn = 1, vmPrev = true, vmKick = 0, vmVis = false;
+  const rr = (g, x, y, w, h, r) => { if (g.roundRect) { g.beginPath(); g.roundRect(x, y, w, h, r); } else { g.beginPath(); g.rect(x, y, w, h); } };
+  function siapVM() { if (!vm) { vm = document.getElementById('vm'); if (vm) vg = vm.getContext('2d'); } return !!vg; }
+  function bersihVM() { if (!vmVis || !vg || !vm) return; vg.clearRect(0, 0, vm.width, vm.height); vmVis = false; }
+  function senterVM(o) {
+    if (!siapVM()) return;
+    if (!o || !o.tampil) { bersihVM(); return; }
+    let w, h;
+    if (innerWidth >= innerHeight) { w = Math.min(960, Math.max(480, innerWidth)); h = Math.max(240, Math.round(w * innerHeight / Math.max(1, innerWidth))); }
+    else { h = Math.min(960, Math.max(480, innerHeight)); w = Math.max(240, Math.round(h * innerWidth / Math.max(1, innerHeight))); }
+    if (vm.width !== w || vm.height !== h) { vm.width = w; vm.height = h; }
+    vg.clearRect(0, 0, w, h); vmVis = true;
+    const nyala = !!o.nyala;
+    if (nyala !== vmPrev) { vmPrev = nyala; vmKick = 1; }
+    vmOn += ((nyala ? 1 : 0) - vmOn) * Math.min(1, dt * 13);
+    vmKick = Math.max(0, vmKick - dt * 6.5);
+    const sc = Math.min(w, h) / 640, gerak = Math.min(1, (o.gerak || 0) / 2.2), dekat = o.dekat || 0;
+    const bobX = opt.shake ? Math.cos((o.goy || 0) * .76) * 7 * gerak : 0;
+    const bobY = opt.shake ? Math.abs(Math.sin((o.goy || 0) * .76)) * 10 * gerak : 0;
+    const tr = opt.shake && dekat > .12 ? Math.pow(dekat, 1.3) * 3.8 : 0;
+    const jx = tr ? Math.sin(now * 41) * tr + Math.cos(now * 29) * tr * .5 : 0;
+    const jy = tr ? Math.cos(now * 37) * tr : 0;
+    const swayX = -(P.mx || 0) * 110 * sc, swayY = -(P.my || 0) * 85 * sc + (P.cr || 0) * 26 * sc;
+    const bx = w * (w < h ? .86 : .825) + (bobX + jx) * sc + swayX;
+    const by = h * (w < h ? .95 : .935) + (bobY + jy + vmKick * 8) * sc + swayY;
+    const ang = -.62 + (opt.shake ? Math.sin((o.goy || 0) * .76) * .025 * gerak : 0) + (P.mx || 0) * .35 - vmKick * .045;
+    const fl = (o.fl ?? 1) * (o.redup ? .62 : 1), glow = vmOn * fl;
+    vg.save(); vg.globalAlpha = clamp(o.fade ?? 1, 0, 1); vg.translate(bx, by); vg.rotate(ang); vg.scale(sc, sc);
+    /* sorot redup keluar dari ujung lensa saat menyala */
+    if (glow > .02) {
+      const gr = vg.createRadialGradient(-170, -18, 6, -245, -36, 170);
+      gr.addColorStop(0, o.redup ? `rgba(255,204,132,${.34 * glow})` : `rgba(255,240,196,${.44 * glow})`);
+      gr.addColorStop(.45, o.redup ? `rgba(220,164,92,${.12 * glow})` : `rgba(235,222,180,${.14 * glow})`);
+      gr.addColorStop(1, 'rgba(235,222,180,0)');
+      vg.fillStyle = gr; vg.beginPath(); vg.moveTo(-148, -32); vg.lineTo(-330, -120); vg.lineTo(-300, 62); vg.lineTo(-148, 22); vg.closePath(); vg.fill();
+    }
+    /* gagang baja silinder */
+    const bodyG = vg.createLinearGradient(0, -24, 0, 26);
+    bodyG.addColorStop(0, '#1f2124'); bodyG.addColorStop(.28, '#5a5f64'); bodyG.addColorStop(.48, '#7a7e82'); bodyG.addColorStop(.78, '#282a2e'); bodyG.addColorStop(1, '#111214');
+    vg.fillStyle = bodyG; rr(vg, -108, -22, 240, 44, 7); vg.fill();
+    /* pola gerigi pegangan */
+    vg.strokeStyle = 'rgba(12,13,15,.48)'; vg.lineWidth = 1.6;
+    for (let x = -52; x <= 74; x += 8) { vg.beginPath(); vg.moveTo(x, -20); vg.lineTo(x + 7, 20); vg.stroke(); }
+    vg.strokeStyle = 'rgba(210,214,218,.12)'; vg.lineWidth = 1;
+    for (let x = -48; x <= 74; x += 8) { vg.beginPath(); vg.moveTo(x, 19); vg.lineTo(x + 7, -19); vg.stroke(); }
+    /* leher & kepala kuningan */
+    const kunG = vg.createLinearGradient(0, -34, 0, 34);
+    kunG.addColorStop(0, '#463414'); kunG.addColorStop(.26, '#a8843f'); kunG.addColorStop(.46, '#d9bb73'); kunG.addColorStop(.76, '#694e20'); kunG.addColorStop(1, '#261b0a');
+    vg.fillStyle = kunG; vg.fillRect(-114, -24, 14, 48);
+    vg.beginPath(); vg.moveTo(-114, -24); vg.lineTo(-154, -34); vg.lineTo(-158, -32); vg.lineTo(-158, 32); vg.lineTo(-154, 34); vg.lineTo(-114, 24); vg.closePath(); vg.fill();
+    /* cincin ujung & tepian kaca reflektor */
+    vg.fillStyle = '#2d210e'; vg.fillRect(-162, -33, 6, 66);
+    vg.fillStyle = glow > .05 ? (o.redup ? `rgba(255,212,140,${.45 + .5 * glow})` : `rgba(255,246,214,${.5 + .5 * glow})`) : '#3a3e42';
+    vg.beginPath(); vg.ellipse(-161, 0, 4.5, 29, 0, 0, PI * 2); vg.fill();
+    /* saklar geser jempol */
+    vg.fillStyle = '#18191c'; rr(vg, -94, -27, 46, 11, 3); vg.fill();
+    const sx = lerp(-66, -88, vmOn);
+    vg.fillStyle = '#8b6e35'; rr(vg, sx, -29.5, 16, 12, 2); vg.fill();
+    vg.strokeStyle = 'rgba(255,244,210,.22)'; vg.lineWidth = 1; vg.strokeRect(-114, -24, 14, 48);
+    vg.restore();
+  }
+
+  /* ---------- suasana hidup: debu dalam sorot malam & garis hujan siang ---------- */
+  const DEBU = Array.from({ length: 34 }, (_, i) => ({ x: ((i * 73) % 100) / 100, y: ((i * 41 + 17) % 100) / 100, vx: ((i % 7) - 3) * .004, vy: .007 + (i % 5) * .0035, sz: 1 + (i % 3) * .65, ph: i * 1.7 }));
+  function debuMalam(L, dekat) {
+    if (L < .05) return; const g = Tinta.g, W2 = Tinta.W, H2 = Tinta.H; if (!g || !W2) return;
+    const cx = W2 * (.5 - (P.mx || 0) * .8), cy = H2 * (.5 - (P.my || 0) * .8), rad = Math.min(W2, H2) * .42;
+    g.save();
+    for (const d of DEBU) {
+      d.x = (d.x + (d.vx - (P.mx || 0) * .25) * dt + 1) % 1;
+      d.y = (d.y + (d.vy - (P.my || 0) * .2) * dt + 1) % 1;
+      const px = d.x * W2 + Math.sin(now * .9 + d.ph) * 6, py = d.y * H2 + Math.cos(now * .7 + d.ph) * 4;
+      const k = 1 - Math.hypot(px - cx, py - cy) / rad;
+      if (k <= .04) continue;
+      const al = k * k * Math.min(1, L) * (.22 + .14 * Math.sin(now * 2.1 + d.ph)) * (1 + (dekat || 0) * .35);
+      g.fillStyle = `rgba(238,226,194,${al.toFixed(3)})`;
+      g.beginPath(); g.arc(px, py, d.sz * W2 / 960, 0, PI * 2); g.fill();
+    }
+    g.restore();
+  }
+  const HUJAN = Array.from({ length: 40 }, (_, i) => ({ x: ((i * 61 + 13) % 100) / 100, y: ((i * 29 + 7) % 100) / 100, sp: .55 + (i % 5) * .14, len: 16 + (i % 4) * 7, a: .06 + (i % 3) * .028 }));
+  function hujanSiang(sketsa) {
+    const g = Tinta.g, W2 = Tinta.W, H2 = Tinta.H; if (!g || !W2) return;
+    const r = Geo.inRoom(P.x, P.z);
+    if (!sketsa && !(r && JD.some(j => j.r === r))) return;
+    const maksX = sketsa && innerWidth > innerHeight ? .47 : 1;
+    g.save(); g.lineWidth = Math.max(.8, W2 / 1100);
+    for (const h of HUJAN) {
+      h.y = (h.y + h.sp * dt) % 1; h.x = (h.x - h.sp * .14 * dt + 1) % 1;
+      if (h.x > maksX) continue;
+      const x = h.x * W2, y = h.y * H2, l = h.len * H2 / 720;
+      g.strokeStyle = `rgba(204,214,218,${(h.a * (sketsa ? 1.15 : .7)).toFixed(3)})`;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x - l * .18, y + l); g.stroke();
+    }
+    g.restore();
+  }
+
+  return { siap, akustik, tambah, kosongkan, orang, setLembar, buangLembar, tempat, pasang, lepas, gambar, pratinjau, terang, rusuk, lampu, senterVM, bersihVM, debuMalam, hujanSiang, petir(k = 1) { kilat = Math.max(kilat, Math.min(1, k)); }, get tampak() { return tampak; }, inV: (x, z) => inV(x, z) };
 })();

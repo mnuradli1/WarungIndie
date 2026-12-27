@@ -2,32 +2,53 @@
 /* Semua bunyi disintesis langsung di browser. Tidak ada berkas audio wajib.
    Tetap mendukung rekaman suara dari rekaman.js (dibuat lewat ../tempel-suara.html). */
 const Snd = (() => {
-  let c, master, gate, comp, rev, wet, dry, amb, nb, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0;
-  let paused = false, suspTimer = 0;
+  let c, master, roomLP, gate, comp, revBus, rev, wet, revCloset, wetCloset, dry, amb, nb, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0;
+  let paused = false, suspTimer = 0, roomKind = 'hall';
   const R = (a, b) => a + Math.random() * (b - a);
 
   function init() {
     if (c) { resume(); return; }
     try { c = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { c = undefined; return; }
     master = c.createGain(); master.gain.value = vol;
+    roomLP = c.createBiquadFilter(); roomLP.type = 'lowpass'; roomLP.frequency.value = 18000; roomLP.Q.value = 0.55;
     gate = c.createGain(); gate.gain.value = 1;
     comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 16; comp.attack.value = 0.002; comp.release.value = 0.2;
     const cap = c.createGain(); cap.gain.value = 0.85;
-    master.connect(gate); gate.connect(comp); comp.connect(cap); cap.connect(c.destination);
+    master.connect(roomLP); roomLP.connect(gate); gate.connect(comp); comp.connect(cap); cap.connect(c.destination);
     dry = c.createGain(); dry.connect(master);
     amb = c.createGain();
     /* potong gemuruh di bawah 62 Hz supaya dengung ruangan tetap bersih di headphone & speaker HP */
     const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 62; hp.Q.value = 0.6;
     amb.connect(hp); hp.connect(dry);
-    rev = c.createConvolver(); wet = c.createGain(); wet.gain.value = 0.5; rev.connect(wet); wet.connect(master);
+    /* dua ruang pantul: gema lorong rumah (rev) dan ruang lemari kayu sempit (revCloset) */
+    revBus = c.createGain(); revBus.gain.value = 1;
+    rev = c.createConvolver(); wet = c.createGain(); wet.gain.value = 0.5;
+    revBus.connect(rev); rev.connect(wet); wet.connect(master);
     const len = c.sampleRate * 1.3 | 0, ir = c.createBuffer(2, len, c.sampleRate);
     for (let k = 0; k < 2; k++) {
       const d = ir.getChannelData(k); let l = 0;
       for (let i = 0; i < len; i++) { l += (Math.random() * 2 - 1 - l) * 0.45; d[i] = l * Math.pow(1 - i / len, 3.2) * 0.7; }
     }
     rev.buffer = ir;
+    revCloset = c.createConvolver(); wetCloset = c.createGain(); wetCloset.gain.value = 0.0001;
+    revBus.connect(revCloset); revCloset.connect(wetCloset); wetCloset.connect(master);
+    const clen = Math.max(64, (c.sampleRate * 0.24) | 0), cir = c.createBuffer(2, clen, c.sampleRate);
+    const taps = [[0.004, 0.52], [0.011, -0.38], [0.019, 0.28], [0.031, -0.18]];
+    for (let k = 0; k < 2; k++) {
+      const d = cir.getChannelData(k); let l = 0;
+      for (let i = 0; i < clen; i++) {
+        l += (Math.random() * 2 - 1 - l) * 0.22;
+        d[i] = l * Math.pow(1 - i / clen, 5.2) * 0.52;
+      }
+      for (const [sec, amp] of taps) {
+        const idx = Math.min(clen - 1, Math.max(0, ((sec + k * 0.0014) * c.sampleRate) | 0));
+        d[idx] += amp * (k ? 0.92 : 1);
+      }
+    }
+    revCloset.buffer = cir;
     nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
     const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    applyRoom(roomKind, 0.02);
     muatRekaman();
   }
   const now = () => c.currentTime;
@@ -42,6 +63,26 @@ const Snd = (() => {
     p.setTargetAtTime(v, n, t);
   }
   function setVol(v) { vol = v; if (c && master) glide(master.gain, v, 0.05); }
+
+  /* akustik antar-ruang: 'hall' (lorong terbuka), 'closet' (lemari kayu sempit), 'locked' (kamar terkunci 03.00) */
+  const ROOMS = {
+    hall:   { wet: 0.50, closet: 0.0001, lp: 18000 },
+    closet: { wet: 0.14, closet: 0.62,   lp: 2600 },
+    locked: { wet: 0.78, closet: 0.18,   lp: 6200 }
+  };
+  function applyRoom(kind, tc = 0.16) {
+    if (!c || !wet || !wetCloset || !roomLP) return;
+    const r = ROOMS[kind] || ROOMS.hall;
+    glide(wet.gain, r.wet, tc);
+    glide(wetCloset.gain, r.closet, tc);
+    glide(roomLP.frequency, r.lp, tc);
+  }
+  function setRoom(kind) {
+    const k = ROOMS[kind] ? kind : 'hall';
+    if (k === roomKind && c) return;
+    roomKind = k;
+    applyRoom(k, 0.18);
+  }
 
   /* jeda dan lanjut dengan landai halus supaya tidak pernah berbunyi 'klik' di telinga */
   function suspend() {
@@ -73,7 +114,7 @@ const Snd = (() => {
 
   function out(node, send = 0.4) {
     node.connect(dry); let sg = null;
-    if (send) { sg = c.createGain(); sg.gain.value = send; node.connect(sg); sg.connect(rev); }
+    if (send) { sg = c.createGain(); sg.gain.value = send; node.connect(sg); sg.connect(revBus); }
     return sg;
   }
 
@@ -404,9 +445,10 @@ const Snd = (() => {
   };
 
   const api = {
-    init, now, setVol, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, rekam, mulut, fx, R,
+    init, now, setVol, setRoom, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, rekam, mulut, fx, R,
     get ready() { return !!c; },
     get state() { return c ? c.state : 'none'; },
+    get room() { return roomKind; },
     set hrtf(v) { hrtf = v; },
     suspend, resume
   };

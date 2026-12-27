@@ -1,17 +1,21 @@
 'use strict';
 /* Pencahayaan akhir di GPU untuk Pos Ronda (ruang terbuka: langit malam & kilat, kabut jarak,
-   bayangan senter dinamis, sudut gelap SSAO, kabut/debu di dalam sorot senter, dan garis hujan).
+   lampu titik berwarna dinamis, kabut lembap rendah, bayangan senter dinamis, sudut gelap SSAO,
+   debu di dalam sorot senter, dan garis hujan).
    Kalau WebGL2 tidak tersedia atau dimatikan, engine.js kembali ke jalur CPU tanpa galat. */
 const Sinar = (() => {
   let c = null, gl = null, pr = null, U = {}, hidup = false, siapOk = false, bw = 0, bh = 0, nol = new Float32Array(1), skyRef = null;
+  const plBuf = new Float32Array(16), pcBuf = new Float32Array(16);
   const VS = `#version 300 es
 void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0.,1.);}`;
   const FS = `#version 300 es
 precision highp float;precision highp int;precision highp sampler2D;out vec4 O;
 uniform sampler2D C,Z,L,S,SKY;
 uniform vec2 R,SR,HO,M;
-uniform float FOC,SF,fl,lk,reach,fogD,gray,vig,tb,seed,grain,shade,ao,vol,tear,yaw,hor,skyK,hasSky,rain,rainT,fade;
-uniform vec3 fRGB,amb,lamp,fog,tint;
+uniform float FOC,SF,fl,lk,reach,fogD,gray,vig,tb,seed,grain,shade,ao,vol,tear,yaw,hor,skyK,hasSky,rain,rainT,fade,mist;
+uniform vec3 fRGB,amb,lamp,fog,tint,cam,rx,ux,fx;
+uniform vec4 PL[4];
+uniform vec4 PC[4];
 float h1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float bay(ivec2 p){int b[16]=int[16](0,4,1,5,6,2,7,3,1,5,0,4,7,3,6,2);return float(b[(p.y&3)*4+(p.x&3)]);}
 float coneM(vec2 p){float d=length(p-M)/R.y;float v=d<.2?1.:d<.5?1.-(d-.2)/.3*.72:d<.72?.28*(1.-(d-.5)/.22):0.;return v+.09*exp(-pow((d-.43)/.03,2.))+.025;}
@@ -25,7 +29,9 @@ void main(){
   float n=(h1(P+seed*61.)*2.-1.)*grain+bay(p)*.7;
   float z=iz>0.?1./iz:42.;
   vec3 v=vec3((P.x-R.x*.5)/FOC,(R.y*.5-P.y)/FOC,1.)*z;
+  vec3 w=cam+rx*v.x+ux*v.y+fx*v.z;
   float cm=coneM(P);
+  float fk=1.-exp(-z*fogD);
   vec3 r=fog;
   if(iz<=0.){
     if(hasSky>.5){
@@ -40,7 +46,6 @@ void main(){
     float lq=q.y;
     float l=lq>=200.?lq*.01:lq*lk*.01;
     float at=1.55/(1.+.10*z/reach+.075*z*z/(reach*reach));
-    float fk=1.-exp(-z*fogD);
     float sh=1.;
     if(shade>0.&&fl>0.005){
       vec2 s=sm(v);
@@ -66,8 +71,39 @@ void main(){
       }
       o=mix(1.-ao*min(1.,s/4.2),1.,fk*.85);
     }
+    vec3 pt=vec3(0.);
+    if(lq<200.){
+      for(int i=0;i<4;i++){
+        float rad=PL[i].w;
+        if(rad>0.){
+          float d=length(PL[i].xyz-w);
+          if(d<rad){
+            float e=1.-d/rad;
+            pt+=PC[i].rgb*(e*e/(1.+.16*d*d));
+          }
+        }
+      }
+    }
     float F=cm*q.x*at*fl/256.*sh;
-    r=mix(c*(amb*o+l*lamp*o+F*fRGB),fog,fk);
+    r=mix(c*(amb*o+l*lamp*o+F*fRGB+pt*mix(1.,o,.5)),fog,fk);
+  }
+  if(mist>0.005&&iz>0.){
+    float hBand=smoothstep(1.85,.12,w.y);
+    float zBand=smoothstep(2.2,11.5,z)*(1.-fk*.4);
+    float drift=.5+.32*sin(w.x*.34+rainT*.22+sin(w.z*.21-rainT*.14))+.18*cos(w.z*.42-rainT*.19+w.x*.16);
+    float mk=mist*hBand*zBand*clamp(drift,0.,1.)*.36;
+    vec3 mCol=fog*1.45+vec3(9.,13.,15.)+fRGB*46.*fl*max(cm-.025,0.);
+    for(int i=0;i<4;i++){
+      float rad=PL[i].w;
+      if(rad>0.){
+        float d=length(PL[i].xyz-w);
+        if(d<rad*1.15){
+          float e=1.-d/(rad*1.15);
+          mCol+=PC[i].rgb*38.*e*e;
+        }
+      }
+    }
+    r=mix(r,mCol,clamp(mk,0.,.46));
   }
   if(vol>0.&&fl>0.005){
     float g=0.;
@@ -165,10 +201,13 @@ void main(){
   function resolve(o, B) {
     if (!hidup || !gl) return;
     if (c.style.display) c.style.display = '';
-    const { W, H, foc, col, zb, lit, rek } = B;
+    const { W, H, foc, col, zb, lit, rek } = B, cm = B.cam || Engine.cam, b = B.basis || [1, 0, 0, 0, 1, 0, 0, 0, -1];
     if (bw !== W || bh !== H) { bw = c.width = W; bh = c.height = H; gl.viewport(0, 0, W, H); }
     const nyala = (o.flash || 0) > 0.005;
-    const SW = W > 330 ? 240 : 168, SH = Math.max(96, Math.round(SW * H / W)), SFo = foc * SW / W * 0.9;
+    const dim = Math.max(W, H) > 330 ? 240 : 168;
+    const SW = W >= H ? dim : Math.max(64, Math.round(dim * W / H));
+    const SH = W >= H ? Math.max(64, Math.round(dim * H / W)) : dim;
+    const SFo = foc * SW / W * 0.9;
     let S = nol, sw = 1, sh = 1;
     if (nyala && X.mutu > 0) { S = B.bayang(rek, X.ox, X.oy, SW, SH, SFo); sw = SW; sh = SH; }
     unggah(0, gl.RGBA8, W, H, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(col.buffer));
@@ -180,6 +219,20 @@ void main(){
       unggah(4, gl.RGBA8, s.w, s.h, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(s.d.buffer));
       skyRef = o.sky;
     }
+    plBuf.fill(0); pcBuf.fill(0);
+    const pts = o.ptLights;
+    if (pts && pts.length) {
+      const m = Math.min(4, pts.length);
+      for (let i = 0; i < m; i++) {
+        const p = pts[i];
+        if (!p || !(p[6] > 0)) continue;
+        const j = i * 4;
+        plBuf[j] = p[0]; plBuf[j + 1] = p[1]; plBuf[j + 2] = p[2]; plBuf[j + 3] = p[6];
+        pcBuf[j] = p[3]; pcBuf[j + 1] = p[4]; pcBuf[j + 2] = p[5]; pcBuf[j + 3] = 1;
+      }
+    }
+    gl.uniform4fv(u('PL'), plBuf);
+    gl.uniform4fv(u('PC'), pcBuf);
     const ti = o.tint || [1, 1, 1], penuh = X.mutu > 1;
     f2('R', W, H); f2('SR', sw, sh); f2('HO', X.ox, X.oy);
     f2('M', W / 2 - (o.mx || 0) * H, H / 2 - (o.my || 0) * H);
@@ -190,10 +243,12 @@ void main(){
     f1('ao', penuh ? (o.ao ?? 0.48) : 0);
     f1('vol', nyala && penuh ? (o.vol ?? 0.24) : 0);
     f1('tear', o.tear > 0.01 ? o.tear : 0);
-    f1('yaw', Engine.cam.yaw); f1('hor', H / 2 + Math.tan(Engine.cam.pitch) * foc);
+    f1('yaw', cm.yaw); f1('hor', H / 2 + Math.tan(cm.pitch) * foc);
     f1('skyK', o.skyK || 1); f1('hasSky', o.sky ? 1 : 0);
     f1('rain', o.rain || 0); f1('rainT', o.rainT || 0); f1('fade', o.fade ?? 1);
+    f1('mist', penuh ? (o.mist || 0) : (o.mist || 0) * 0.5);
     f3('fRGB', o.flashRGB || [1, 0.96, 0.84]); f3('amb', o.amb); f3('lamp', o.lampRGB); f3('fog', o.fog); f3('tint', ti);
+    f3('cam', [cm.x, cm.y, cm.z]); f3('rx', [b[0], b[1], b[2]]); f3('ux', [b[3], b[4], b[5]]); f3('fx', [b[6], b[7], b[8]]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 

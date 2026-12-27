@@ -35,10 +35,14 @@ const Satu = (() => {
     $('#akhir h2').textContent = sah ? 'Fajar' : menang ? 'Fajar, Salah Orang' : 'Digambar Habis';
     const T = sah ? ['Kertasnya kembali ke papan, dan garisnya diam.', kenal ? 'Baru sekarang kamu melihatnya di cahaya pagi. Itu wajahmu.' : s.kiriman ? 'Siapa pun yang mengirim kode itu, ia pernah melihat wajah ini.' : 'Mbah Sumi meraba gambarmu sekali lagi. “Ya,” katanya. “Itu dia.”'] : menang ? ['Mbah Sumi meraba gambarmu, lalu menggeleng.', 'Yang tergantung di papan pagi ini bukan wajah itu. Jadi ia masih di luar.'] : ['Ia sudah punya semuanya: matamu, telingamu, hidungmu, mulutmu.', 'Pagi harinya, kertas di papan bergambar kamu.'];
     $('#akT').innerHTML = T.map(t => `<p>${t}</p>`).join(''); const D = ['Santai', 'Biasa', 'Kelam'][opt.dif];
-    $('#akS').textContent = `Kode wajah ${s.kode}. ${D}, ${mnt} menit, tertangkap ${G.mati} kali, gambarmu cocok ${k.tepat} dari 7 bagian.` + (lama && sah ? ` Catatan terbaikmu: tertangkap ${Math.min(lama.mati, G.mati)} kali.` : sah ? '' : ' Malam ini baru sah kalau minimal 5 bagian cocok dan kamu bertahan sampai fajar.');
+    const mutTxt = typeof mutLabel === 'function' && mutLabel() ? ` [${mutLabel()}]` : '';
+    $('#akS').textContent = `Kode wajah ${s.kode}.${mutTxt} ${D}, ${mnt} menit, tertangkap ${G.mati} kali, gambarmu cocok ${k.tepat} dari 7 bagian.` + (lama && sah ? ` Catatan terbaikmu: tertangkap ${Math.min(lama.mati, G.mati)} kali.` : sah ? '' : ' Malam ini baru sah kalau minimal 5 bagian cocok dan kamu bertahan sampai fajar.');
     usai = { q: { ...dariKode(s.kode), hari: s.hari, kiriman: s.kiriman }, teks: `Sketsa, wajah ${s.kode}. ` + (sah ? `Aku bertahan sampai fajar, tertangkap ${G.mati} kali (${D}). ` : 'Aku tidak sampai fajar. ') + 'Coba kamu yang menggambar.' + tautan(s.kode) };
     $('#bUlang').hidden = false; $('#bUlang').textContent = 'Ulangi wajah ini'; $('#bSalin').hidden = false; $('#bSalin').textContent = 'Salin kode untuk teman'; $('#bLain').hidden = false; H.akhirId = 'wajah-' + s.kode;
-    poster($('#akhir canvas'), s.w, { judul: 'SKETSA', b1: 'Kode wajah ' + s.kode, b2: sah ? (G.mati ? `Sampai fajar, tertangkap ${G.mati} kali` : 'Sampai fajar, tidak pernah tertangkap') : menang ? 'Salah gambar' : 'Digambar habis' }); Suasana.diam(); Snd.gong(sah ? 82 : 55, .2);
+    const b2 = sah ? (G.mati ? `Sampai fajar, tertangkap ${G.mati} kali` : 'Sampai fajar, tidak pernah tertangkap') : menang ? 'Salah gambar' : 'Digambar habis';
+    poster($('#akhir canvas'), s.w, { judul: 'SKETSA', b1: 'Kode wajah ' + s.kode, b2 });
+    if (typeof simpanGaleri === 'function') simpanGaleri({ kasus: 'Satu Malam · ' + s.kode, w: s.w, hapus: null, akhir: sah ? 'Fajar' : menang ? 'Salah Orang' : 'Digambar Habis', judul: 'SKETSA', b1: 'Kode wajah ' + s.kode, b2, kode: s.kode });
+    Suasana.diam(); Snd.gong(sah ? 82 : 55, .2);
   }
   const tautan = k => /^https?:$/.test(location.protocol) ? ` ${location.href.split('#')[0]}#wajah=${k.replace('-', '')}` : '';
   /* menyalin teks; di halaman yang dibuka langsung dari folder, cara lama masih dipakai */
@@ -61,5 +65,5 @@ const Satu = (() => {
     addEventListener('hashchange', () => { if (mode === 'menu') cekHash(); });
     return cekHash;
   }
-  return { keKode, dariKode, harian, acak, mulai, ambil, siapG, selesai, siap, tutup() { usai = null; document.querySelectorAll('.salinan').forEach(e => e.remove()); $('#bSalin').hidden = $('#bLain').hidden = true; }, lagi() { if (!usai) return false; const q = usai.q; mulai(q); return true; }, get usai() { return usai; } };
+  return { keKode, dariKode, jenisDari, salin, tautan, harian, acak, mulai, ambil, siapG, selesai, siap, tutup() { usai = null; document.querySelectorAll('.salinan').forEach(e => e.remove()); $('#bSalin').hidden = $('#bLain').hidden = true; }, lagi() { if (!usai) return false; const q = usai.q; mulai(q); return true; }, get usai() { return usai; } };
 })();

@@ -24,7 +24,8 @@ const store = {
 
 const opt = Object.assign({
   vol: .8, sens: 1, bright: 1, q: 'auto', gpu: true, cap: true, teks: 1,
-  soft: false, shake: true, hrtf: !(navigator.deviceMemory <= 3), tog: false, tch: 'auto', penuh: true
+  soft: false, shake: true, hrtf: !(navigator.deviceMemory <= 3), tog: false, tch: 'auto', penuh: true,
+  mutGelap: false, mutSatu: false, mutBising: false
 }, store.get('opt', {}));
 const H = {}; let mode = 'menu', keys = {}, P = { x: 0, y: 1.6, z: 0, yaw: 0, pitch: 0, mx: 0, my: 0 }, dt = 0, now = 0, locked = false, drag = false, jobs = [];
 
@@ -101,25 +102,38 @@ function nextCard() {
 }
 
 /* ---------- menu, jeda, setelan ---------- */
-const tab = id => { for (const p of ['pMain', 'pHow', 'pSet']) $('#' + p).hidden = p !== id; $('#menu').scrollTop = $('#menu .box').scrollTop = 0; };
+const MUTS = ['mutGelap', 'mutSatu', 'mutBising'];
+const tab = id => { for (const p of ['pMain', 'pTant', 'pHow', 'pSet']) { const e = $('#' + p); if (e) e.hidden = p !== id; } $('#menu').scrollTop = $('#menu .box').scrollTop = 0; };
 const pTab = id => { for (const p of ['pPause', 'pSet2', 'pArs']) { const e = $('#' + p); if (e) e.hidden = p !== id; } $('#pause').scrollTop = $('#pause .box').scrollTop = 0; };
+function mutSync() {
+  let n = 0;
+  for (const k of MUTS) {
+    const el = $('#' + k);
+    if (el) el.checked = !!opt[k];
+    if (opt[k]) n++;
+  }
+  const bt = $('#bTant');
+  if (bt) bt.textContent = n ? `Mode Tantangan (${n} aktif)` : 'Mode Tantangan';
+}
 function toMenu() {
   mode = 'menu'; gelap(); jobs = []; deck = null; keys = {}; drag = false; Sentuh.lepas();
   show('#card', false); show('#pause', false); show('#read', false); show('#menu', true); $('#hud').classList.remove('on');
   tab('pMain'); prompt(''); $('#cap').style.opacity = $('#snd').style.opacity = 0; document.title = GAME.title;
+  const ob = $('#ob'); if (ob) { ob.textContent = ''; ob.style.opacity = 0; }
   if (document.pointerLockElement) document.exitPointerLock();
   $('#bCont').hidden = !store.get('save', null);
   $('#bPlay').sure = false; $('#bPlay').textContent = 'Permainan baru';
+  mutSync();
   H.menu();
 }
-function begin(cont) {
+function begin(cont, cfg) {
   if (document.activeElement) document.activeElement.blur();
   cerita = cont ? store.get('cerita', []) : []; teks = [];
-  if (!cont) store.del('cerita');
+  if (!cont && !(cfg && cfg.daily)) store.del('cerita');
   Snd.init(); Snd.hrtf = opt.hrtf; Snd.setVol(opt.vol); Snd.resume();
   show('#menu', false); show('#pause', false); $('#hud').classList.add('on');
   jobs = []; keys = {}; drag = false; Sentuh.lepas();
-  mode = 'play'; terang(); lock(); Sentuh.penuh(); H.start(cont);
+  mode = 'play'; terang(); lock(); Sentuh.penuh(); H.start(cont, cfg || null);
 }
 function lock() { if (Sentuh.on) return; try { const p = $('#cv').requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
 let was = 'play';
@@ -171,7 +185,7 @@ function settings(el, back) {
   row('Kecerahan', 'range', 'bright', { min: .5, max: 2.4, step: .1 });
   row('Grafis', 'select', 'q', { o: [['auto', 'Otomatis'], ['darurat', 'Darurat (paling ringan)'], ['kentang', 'Kentang'], ['ringan', 'Ringan'], ['sedang', 'Sedang'], ['tinggi', 'Tinggi']] });
   if (typeof Sinar !== 'undefined') {
-    const g = row(Sinar.ada ? 'Cahaya GPU (bayangan & kabut)' : 'Cahaya GPU (tidak tersedia)', 'checkbox', 'gpu');
+    const g = row(Sinar.ada ? 'Cahaya GPU (bayangan & debu)' : 'Cahaya GPU (tidak tersedia)', 'checkbox', 'gpu');
     if (!Sinar.ada) { g.checked = false; g.disabled = true; }
   }
   row('Suara 3D (matikan jika tersendat)', 'checkbox', 'hrtf');
@@ -263,11 +277,19 @@ function boot() {
     if (store.get('save', null) && !b.sure) { b.sure = true; b.textContent = 'Simpanan lama akan hilang. Mulai dari awal?'; return; }
     begin(false);
   };
+  if ($('#bHari')) $('#bHari').onclick = () => begin(false, { daily: true });
+  if ($('#bTant')) $('#bTant').onclick = () => { mutSync(); tab('pTant'); };
+  if ($('#bTantGo')) $('#bTantGo').onclick = () => begin(false);
+  for (const k of MUTS) {
+    const el = $('#' + k);
+    if (el) el.oninput = () => { opt[k] = el.checked; store.set('opt', opt); mutSync(); };
+  }
   $('#bHow').onclick = () => tab('pHow');
   $('#bSet').onclick = () => { settings($('#pSet'), () => tab('pMain')); tab('pSet'); };
-  $('[data-back]').onclick = () => tab('pMain');
+  for (const b of document.querySelectorAll('[data-back]')) b.onclick = () => tab('pMain');
   $('#bRes').onclick = resume;
-  $('#bQuit').onclick = () => { Snd.resume(); toMenu(); };
+  $('#bQuit').onclick = () => { if (H.quit) H.quit(); Snd.resume(); toMenu(); };
+  addEventListener('beforeunload', () => { if ((mode === 'play' || mode === 'pause') && H.quit) H.quit(); });
   $('#bSet2').onclick = () => { settings($('#pSet2'), () => pTab('pPause')); pTab('pSet2'); };
   if ($('#bArs')) {
     $('#bArs').onclick = () => {

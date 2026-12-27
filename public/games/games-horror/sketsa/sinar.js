@@ -3,11 +3,12 @@
    jendela dan kilat, kabut kedalaman, gelap di sudut, serta debu di dalam sorot. Kalau WebGL2 tidak ada, engine.js memakai jalur CPU. */
 const Sinar = (() => {
   let c = null, gl = null, pr = null, U = {}, hidup = false, diinginkan = true, tersedia = false, bw = 0, bh = 0, nol = new Float32Array(1);
+  const plBuf = new Float32Array(16), pcBuf = new Float32Array(16);
   const VS = `#version 300 es
 void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0.,1.);}`;
   const FS = `#version 300 es
 precision highp float;precision highp int;precision highp sampler2D;out vec4 O;
-uniform sampler2D C,Z,L,S,T;uniform vec2 R,SR,HO,M,LS;uniform float FOC,SF,fl,lk,gray,vig,tb,seed,grain,shade,ao,vol,LF,krt,tear,reach,fogK,rain;uniform vec3 fRGB,amb,lamp,fog,tint,cam,rx,ux,fx,LP,Lr,Lu,Lf,LC;uniform vec4 LW;
+uniform sampler2D C,Z,L,S,T;uniform vec2 R,SR,HO,M,LS;uniform float FOC,SF,fl,lk,gray,vig,tb,seed,grain,shade,ao,vol,LF,krt,tear,reach,fogK,rain;uniform vec3 fRGB,amb,lamp,fog,tint,cam,rx,ux,fx,LP,Lr,Lu,Lf,LC;uniform vec4 LW;uniform vec4 PL[4];uniform vec4 PC[4];
 float h1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float bay(ivec2 p){int b[16]=int[16](0,4,1,5,6,2,7,3,1,5,0,4,7,3,6,2);return float(b[(p.y&3)*4+(p.x&3)]);}
 float coneM(vec2 p){float d=length(p-M)/min(R.x,R.y);float v=d<.2?1.:d<.5?1.-(d-.2)/.3*.72:d<.72?.28*(1.-(d-.5)/.22):0.;return v+.09*exp(-pow((d-.43)/.03,2.))+.025;}
@@ -21,11 +22,13 @@ void main(){ivec2 p=ivec2(gl_FragCoord.x,R.y-gl_FragCoord.y);
   float sh=1.;if(shade>0.&&fl>0.){vec2 s=sm(v);float a=0.;for(int i=0;i<4;i++)a+=vis(s+vec2(float(i&1),float(i>>1))*1.1-.55,iz);sh=mix(1.,a*.25,shade);}
   float o=1.;if(ao>0.&&lq<200.){float s=0.;float rr=clamp(.3*FOC/z,2.,min(R.x,R.y)*.13);float a0=h1(P)*6.28;for(int i=0;i<8;i++){float a=a0+float(i)*2.4;float d=rr*(float(i)+.7)/8.;vec2 t=P+vec2(cos(a),sin(a))*d;if(t.x<0.||t.y<0.||t.x>=R.x||t.y>=R.y)continue;float z2=1./max(texelFetch(Z,ivec2(t),0).r,.001);
      vec2 t2=P-vec2(cos(a),sin(a))*d;float z3=1./max(texelFetch(Z,ivec2(clamp(t2,vec2(0.),R-1.)),0).r,.001);float dz=z-(z2+z3)*.5;s+=smoothstep(.012,.16,dz)*smoothstep(.62,.12,abs(z-z2));}o=1.-ao*min(1.,s/4.2);}
-  float F=cm*q.x*at*fl/256.*sh;float su=0.;
-  if(LW.z>0.){vec3 w=cam+rx*v.x+ux*v.y+fx*v.z,d=w-LP;vec3 k=vec3(dot(d,Lr),dot(d,Lu),dot(d,Lf));if(k.z>.1){bool X=LW.w<.5;float t=X?(LW.x-LP.x)/d.x:(LW.x-LP.z)/d.z;vec3 h=LP+d*t;float dz=(X?h.z:h.x)-LW.y;if(t>0.&&t<1.&&abs(dz)<LW.z&&h.y>.95&&h.y<2.25){float bar=step(.07,abs(dz))*step(.05,abs(fract((dz/LW.z*.5+.5)*7.)-.5)*2.)*step(.03,abs(h.y-1.82));vec2 s=LS*.5+vec2(k.x,-k.y)*LF/k.z;float a=0.;for(int i=0;i<4;i++){ivec2 e=ivec2(s+vec2(float(i&1),float(i>>1))*1.2-.6);a+=(e.x<0||e.y<0||e.x>=int(LS.x)||e.y>=int(LS.y))?0.:texelFetch(T,e,0).r>1./k.z*1.012+.0015?0.:.25;}
+  float F=cm*q.x*at*fl/256.*sh;float su=0.;vec3 w=cam+rx*v.x+ux*v.y+fx*v.z;
+  if(LW.z>0.){vec3 d=w-LP;vec3 k=vec3(dot(d,Lr),dot(d,Lu),dot(d,Lf));if(k.z>.1){bool X=LW.w<.5;float t=X?(LW.x-LP.x)/d.x:(LW.x-LP.z)/d.z;vec3 h=LP+d*t;float dz=(X?h.z:h.x)-LW.y;if(t>0.&&t<1.&&abs(dz)<LW.z&&h.y>.95&&h.y<2.25){float bar=step(.07,abs(dz))*step(.05,abs(fract((dz/LW.z*.5+.5)*7.)-.5)*2.)*step(.03,abs(h.y-1.82));vec2 s=LS*.5+vec2(k.x,-k.y)*LF/k.z;float a=0.;for(int i=0;i<4;i++){ivec2 e=ivec2(s+vec2(float(i&1),float(i>>1))*1.2-.6);a+=(e.x<0||e.y<0||e.x>=int(LS.x)||e.y>=int(LS.y))?0.:texelFetch(T,e,0).r>1./k.z*1.012+.0015?0.:.25;}
      float tepi=smoothstep(LW.z,LW.z*.86,abs(dz))*smoothstep(.95,1.05,h.y)*smoothstep(2.25,2.15,h.y);su=bar*a*tepi*smoothstep(11.,4.,length(w-h));}}}
+  vec3 pt=vec3(0.);
+  if(lq<200.){for(int i=0;i<4;i++){float rad=PL[i].w;if(rad>0.){vec3 dp=PL[i].xyz-w;float pd2=dot(dp,dp);if(pd2<rad*rad){float pe=1.-sqrt(pd2)/rad;pt+=PC[i].rgb*(PC[i].a*pe*pe/(1.+pd2*.25));}}}}
   float fk=fogK>0.?1.-exp(-z*fogK):0.;
-  r=mix(c*(amb*o+l*lamp*o+F*fRGB+su*LC*(lq>=200.?0.:1.)),fog,fk);}
+  r=mix(c*(amb*o+l*lamp*o+F*fRGB+(su*LC+pt*o)*(lq>=200.?0.:1.)),fog,fk);}
  if(vol>0.){float g=0.;float zz=min(z,7.);float j=h1(P+seed*17.);for(int i=0;i<7;i++){float t=zz*(float(i)+j)/7.;if(t<.25)continue;vec3 q=v/v.z*t;g+=vis(sm(q),1./t)/(1.+.3*t+.12*t*t);}r+=fRGB*fl*vol*g*zz/7.*pow(max(cm-.025,0.),1.4)*20.;}
  if(rain>0.){float col=floor(P.x);float sl=floor((P.y+h1(vec2(col,floor(seed*131.)))*R.y)/max(4.,R.y/15.));float hit=step(1.-rain*.045,h1(vec2(col,sl+floor(seed*293.))));r+=vec3(1.,1.,1.15)*hit*(12.+50.*cm*fl);}
  float m=dot(r,vec3(.35,.5,.15));r+=(m-r)*gray;vec2 a=P/R*2.-1.;float d=dot(a,a)*.62;r=r*(1.-vig*min(1.,d*d*1.15));
@@ -54,6 +57,17 @@ void main(){ivec2 p=ivec2(gl_FragCoord.x,R.y-gl_FragCoord.y);
     const nyala = o.flash > 0, rl = o.ekstra && o.ekstra.length ? rek.concat(o.ekstra) : rek, dim = Math.max(W, H) > 330 ? 256 : 176, SW = W >= H ? dim : Math.max(64, Math.round(dim * W / H)), SH = W >= H ? Math.max(64, Math.round(dim * H / W)) : dim, SFo = foc * SW / W * .9; let S = nol, sw = 1, sh = 1; if (nyala && X.mutu > 0) { S = B.bayang(rl, ox, X.oy, SW, SH, SFo); sw = SW; sh = SH; }
     unggah(0, gl.RGBA8, W, H, gl.RGBA, gl.UNSIGNED_BYTE, colU8 || new Uint8Array(col.buffer)); unggah(1, gl.R32F, W, H, gl.RED, gl.FLOAT, zb); unggah(2, gl.RG8, W, H, gl.RG, gl.UNSIGNED_BYTE, litU8 || new Uint8Array(lit.buffer)); unggah(3, gl.R32F, sw, sh, gl.RED, gl.FLOAT, S);
     const j = o.jendela; if (j && j.k > .01) { const q = B.peta(rl.filter(([m]) => !m.kaca), j, 224, 168, j.f); unggah(4, gl.R32F, 224, 168, gl.RED, gl.FLOAT, q.z); f3('LP', [j.x, j.y, j.z]); f3('Lr', q.b.slice(0, 3)); f3('Lu', q.b.slice(3, 6)); f3('Lf', q.b.slice(6, 9)); f3('LC', j.rgb.map(v => v * j.k)); gl.uniform4f(u('LW'), j.bid, j.teng, j.sep, j.sb); f2('LS', 224, 168); f1('LF', j.f); } else gl.uniform4f(u('LW'), 0, 0, 0, 0);
+    plBuf.fill(0); pcBuf.fill(0); const pls = o.ptLights;
+    if (pls && pls.length) {
+      const np = Math.min(4, pls.length);
+      for (let i = 0; i < np; i++) {
+        const q = pls[i]; if (!q || !(q.r > 0) || !(q.i > 0)) continue;
+        const k = i * 4, rgb = q.rgb || [1, 1, 1];
+        plBuf[k] = q.x; plBuf[k + 1] = q.y; plBuf[k + 2] = q.z; plBuf[k + 3] = q.r;
+        pcBuf[k] = rgb[0]; pcBuf[k + 1] = rgb[1]; pcBuf[k + 2] = rgb[2]; pcBuf[k + 3] = q.i;
+      }
+    }
+    gl.uniform4fv(u('PL'), plBuf); gl.uniform4fv(u('PC'), pcBuf);
     const f = o.fade ?? 1, ti = o.tint || [1, 1, 1], penuh = X.mutu > 1, ref = Math.min(W, H); f2('R', W, H); f2('SR', sw, sh); f2('HO', ox, X.oy); f2('M', W / 2 - (o.mx || 0) * ref, H / 2 - (o.my || 0) * ref); f1('FOC', foc); f1('SF', SFo); f1('fl', o.flash || 0); f1('lk', o.lampK ?? 1); f1('gray', o.gray || 0); f1('vig', o.vig || 0); f1('tb', B.terang); f1('seed', Math.random()); f1('grain', o.grain ?? 9); f1('reach', B.reach || 1); f1('fogK', B.fogK || 0); f1('rain', o.rain || 0);
     f1('shade', X.mutu > 0 ? .94 : 0); f1('ao', penuh ? o.ao ?? .5 : 0); f1('vol', nyala && penuh ? .3 : 0); f1('krt', o.kertas || 0); f1('tear', o.tear > .01 ? o.tear : 0); f3('fRGB', o.flashRGB || [1, .96, .84]); f3('amb', o.amb); f3('lamp', o.lampRGB); f3('fog', o.fog); f3('tint', ti.map(q => q * f)); f3('cam', [cm.x, cm.y, cm.z]); f3('rx', b.slice(0, 3)); f3('ux', b.slice(3, 6)); f3('fx', b.slice(6, 9)); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }

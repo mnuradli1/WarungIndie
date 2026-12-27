@@ -392,6 +392,7 @@ const Engine = (() => {
   }
 
   const LR = new Float32Array(256), LG = new Float32Array(256), LB = new Float32Array(256), TR = new Int32Array(1024), TG = new Int32Array(1024), TB = new Int32Array(1024), GN = new Float32Array(8192 + 1024); let VV = null, vvK = -1;
+  const lpX = new Float32Array(4), lpY = new Float32Array(4), lpZ = new Float32Array(4), lpR2 = new Float32Array(4), lpIR = new Float32Array(4), lpCr = new Float32Array(4), lpCg = new Float32Array(4), lpCb = new Float32Array(4);
   function selesaiCepat(o, ar, ag, ab, lr, lg, lb, lk, gk, tr, tg, tb, vig, sk, hor) {
     for (let i = 0; i < 256; i++) { const L = i >= 200 ? i * .01 : i * lk; LR[i] = (ar + L * lr) * tr; LG[i] = (ag + L * lg) * tg; LB[i] = (ab + L * lb) * tb; } for (let i = 0; i < 1024; i++) { const t = tone[i] & 0xfc; TR[i] = t; TG[i] = t << 8; TB[i] = 0xff000000 | t << 16; }
     if (!VV || VV.length !== W * H || vvK !== vig) { vvK = vig; VV = new Float32Array(W * H); for (let i = 0; i < W * H; i++) VV[i] = 1 - vig * vg[i]; }
@@ -409,12 +410,12 @@ const Engine = (() => {
   }
 
   /* ---------- pencahayaan akhir ----------
-     o: flash, flashRGB, amb, lampRGB, lampK, fog, grain, mx,my (geser senter), sky, fade, tint, vhs, cpu, tanpaTampil */
+     o: flash, flashRGB, amb, lampRGB, lampK, fog, grain, mx,my (geser senter), sky, fade, tint, vhs, ptLights, cpu, tanpaTampil */
   function resolve(o) {
     if (!o.cpu && typeof Sinar !== 'undefined') {
       if (Sinar.hidup && !il && !paksaCPU) {
         const maskM = mk === 'ir' ? 2 : mk === 'lentera' ? 1 : 0;
-        if (Sinar.resolve(o, { W, H, foc: FOC, col, zb, lit, rek, bayang, terang, reach: attReach, fogD: attFog, maskM, yaw: cam.yaw, pitch: cam.pitch })) { lastGPU = true; return; }
+        if (Sinar.resolve(o, { W, H, foc: FOC, col, zb, lit, rek, bayang, terang, reach: attReach, fogD: attFog, maskM, yaw: cam.yaw, pitch: cam.pitch, cam: [cam.x, cam.y, cam.z], rx: [rx, ry, rz], ux: [ux, uy, uz], fx: [fx, fy, fz] })) { lastGPU = true; return; }
       }
       Sinar.mati();
     }
@@ -426,9 +427,23 @@ const Engine = (() => {
     const mx = lim + Math.max(-lim, Math.min(lim, (o.mx || 0) * H | 0)), my = limy + Math.max(-limy, Math.min(limy, (o.my || 0) * H | 0));
     let nz = (Math.random() * 8192) | 0; const sky = o.sky;
     const hor = H / 2 + Math.tan(cam.pitch) * FOC, fogD = o.fogD ?? attFog, vhs = o.vhs ? (typeof o.vhs === 'number' ? o.vhs : 1) : 0;
-    const cepat = !o.flash && ds < .02 && !fogD && !vhs && !globalThis.LAMBAT; if (cepat) selesaiCepat(o, ar, ag, ab, lr, lg, lb, lk, gk, tr, tg, tb, vig, sk, hor);
+    let ptN = 0;
+    if (o.ptLights && o.ptLights.length) {
+      for (let i = 0; i < o.ptLights.length && ptN < 4; i++) {
+        const l = o.ptLights[i]; if (!l || !(l.r > 0.01) || !((l.i ?? 1) > 0.001)) continue;
+        const dx = l.x - cam.x, dy = l.y - cam.y, dz = l.z - cam.z, cz = dx * fx + dy * fy + dz * fz;
+        if (cz < -l.r) continue;
+        lpX[ptN] = dx * rx + dy * ry + dz * rz; lpY[ptN] = dx * ux + dy * uy + dz * uz; lpZ[ptN] = cz;
+        lpR2[ptN] = l.r * l.r; lpIR[ptN] = 1 / l.r;
+        const li = (l.i ?? 1) * 0.85, rgb = l.rgb || [1, 1, 1];
+        lpCr[ptN] = rgb[0] * li; lpCg[ptN] = rgb[1] * li; lpCb[ptN] = rgb[2] * li;
+        ptN++;
+      }
+    }
+    const HW = W * 0.5, HH = H * 0.5, iFOC = 1 / FOC;
+    const cepat = !o.flash && ds < .02 && !fogD && !vhs && !ptN && !globalThis.LAMBAT; if (cepat) selesaiCepat(o, ar, ag, ab, lr, lg, lb, lk, gk, tr, tg, tb, vig, sk, hor);
     else for (let y = il ? ph : 0, i = y * W; y < H; y += 1 + il, i += il * W) {
-      let mi = (y + my) * MW + mx; const by = (y & 3) << 2, sl = vhs && (y & 1) ? 1 - 0.08 * vhs : 1;
+      let mi = (y + my) * MW + mx; const by = (y & 3) << 2, sl = vhs && (y & 1) ? 1 - 0.08 * vhs : 1, nyC = (HH - y) * iFOC;
       for (let x = 0; x < W; x++, i++, mi++) {
         const iz = zb[i]; let r, g, b;
         nz = (nz + 1) & 8191; const gn = noise[nz] * gk + BAY[by | (x & 3)] * 0.7;
@@ -439,12 +454,23 @@ const Engine = (() => {
             const p = s.d[(v << s.sh) | u]; r = (p & 255) * sk; g = (p >> 8 & 255) * sk; b = (p >> 16 & 255) * sk;
           } else { r = gr; g = gg; b = gb; }
         } else {
-          let zi = (16 / iz) | 0; if (zi > 1023) zi = 1023;
+          const z = 1 / iz; let zi = (16 * z) | 0; if (zi > 1023) zi = 1023;
           const c = col[i], q = lit[i], lq = q >> 8, L = lq >= 200 ? lq * 0.01 : lq * lk, /* >=200: menyala sendiri */ F = mask[mi] * (q & 255) * attF[zi] * fl;
-          const k = o.fogD !== undefined ? 1 - Math.exp(-(1 / iz) * o.fogD) : fogT[zi], ik = 1 - k;
-          r = (c & 255) * (ar + L * lr + F * fr) * ik + gr * k;
-          g = (c >> 8 & 255) * (ag + L * lg + F * fg) * ik + gg * k;
-          b = (c >> 16 & 255) * (ab + L * lb + F * fb) * ik + gb * k;
+          let pr = 0, pg = 0, pb = 0;
+          if (ptN && lq < 200) {
+            const vx = (x - HW) * iFOC * z, vy = nyC * z;
+            for (let qk = 0; qk < ptN; qk++) {
+              const dx = lpX[qk] - vx, dy = lpY[qk] - vy, dz = lpZ[qk] - z, d2 = dx * dx + dy * dy + dz * dz;
+              if (d2 < lpR2[qk]) {
+                const e = 1 - Math.sqrt(d2) * lpIR[qk], att = e * e / (1 + d2 * 0.42);
+                pr += lpCr[qk] * att; pg += lpCg[qk] * att; pb += lpCb[qk] * att;
+              }
+            }
+          }
+          const k = o.fogD !== undefined ? 1 - Math.exp(-z * o.fogD) : fogT[zi], ik = 1 - k;
+          r = (c & 255) * (ar + L * lr + pr + F * fr) * ik + gr * k;
+          g = (c >> 8 & 255) * (ag + L * lg + pg + F * fg) * ik + gg * k;
+          b = (c >> 16 & 255) * (ab + L * lb + pb + F * fb) * ik + gb * k;
         }
         if (ds) { const m = r * 0.35 + g * 0.5 + b * 0.15; r += (m - r) * ds; g += (m - g) * ds; b += (m - b) * ds; }
         const vv = (1 - vig * vg[i]) * sl; r = r * tr * vv + gn; g = g * tg * vv + gn; b = b * tb * vv + gn;

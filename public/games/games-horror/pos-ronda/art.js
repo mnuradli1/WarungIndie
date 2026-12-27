@@ -145,6 +145,11 @@ const Art = (() => {
     });
     T.mFace = mf(false); T.mFaceO = mf(true);
     T.hair = X(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 40; i++) { g.fillStyle = Math.random() < .5 ? '#0a0908' : '#1b1713'; g.fillRect(R(0, w), 0, R(1, 3), R(26, 64)); } });
+    T.laron = X(16, 16, g => {
+      g.clearRect(0, 0, 16, 16);
+      g.fillStyle = '#efe2b6'; g.beginPath(); g.ellipse(5, 8, 4.2, 2.2, -.35, 0, 7); g.ellipse(11, 8, 4.2, 2.2, .35, 0, 7); g.fill();
+      g.fillStyle = '#6c4d2e'; g.fillRect(7, 5, 2, 6);
+    });
   }
   return { T, make, X, cloth, flat, stain, speck, rgb, R };
 })();

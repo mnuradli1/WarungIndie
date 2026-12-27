@@ -347,16 +347,16 @@ const Engine = (() => {
   }
 
   /* ---------- pencahayaan akhir ----------
-     o: flash, flashRGB, amb, lampRGB, lampK, fog, grain, mx,my (geser senter), sky, skyK, rain, rainT, ao, vol, fade, tint */
+     o: flash, flashRGB, amb, lampRGB, lampK, fog, grain, mx,my (geser senter), sky, skyK, rain, rainT, ao, vol, fade, tint, mist, ptLights */
   function resolve(o) {
     if (typeof Sinar !== 'undefined') {
       if (Sinar.hidup && !il && !paksaCPU) {
-        return Sinar.resolve(o, { W, H, foc: FOC, col, zb, lit, rek, bayang, terang, reach: reachV, fogD: fogV, basis: [rx, ry, rz, ux, uy, uz, fx, fy, fz] });
+        return Sinar.resolve(o, { W, H, foc: FOC, col, zb, lit, rek, bayang, terang, reach: reachV, fogD: fogV, cam: { x: cam.x, y: cam.y, z: cam.z, yaw: cam.yaw, pitch: cam.pitch }, basis: [rx, ry, rz, ux, uy, uz, fx, fy, fz] });
       }
       Sinar.mati();
     }
     const fl = o.flash / 256, [fr, fg, fb] = o.flashRGB || [1, 0.96, 0.84], [ar, ag, ab] = o.amb, [lr, lg, lb] = o.lampRGB;
-    const lk = (o.lampK ?? 1) / 100, [gr, gg, gb] = o.fog, gk = (o.grain ?? 9) / 127, fade = o.fade ?? 1, vig = o.vig || 0, ds = o.gray || 0, sk = o.skyK || 1;
+    const lk = (o.lampK ?? 1) / 100, [gr, gg, gb] = o.fog, gk = (o.grain ?? 9) / 127, fade = o.fade ?? 1, vig = o.vig || 0, ds = o.gray || 0, sk = o.skyK || 1, mistK = o.mist || 0, rT = o.rainT || 0;
     const tr = (o.tint ? o.tint[0] : 1) * fade, tg = (o.tint ? o.tint[1] : 1) * fade, tb = (o.tint ? o.tint[2] : 1) * fade;
     const lim = (MW - W) >> 1, limy = (MH - H) >> 1;
     const mx = lim + Math.max(-lim, Math.min(lim, (o.mx || 0) * H | 0)), my = limy + Math.max(-limy, Math.min(limy, (o.my || 0) * H | 0));
@@ -364,6 +364,7 @@ const Engine = (() => {
     const hor = H / 2 + Math.tan(cam.pitch) * FOC;
     for (let y = il ? ph : 0, i = y * W; y < H; y += 1 + il, i += il * W) {
       let mi = (y + my) * MW + mx; const by = (y & 3) << 2;
+      const mRow = mistK > 0.005 && y > hor ? mistK * Math.min(1, (y - hor) / (H * 0.42)) * 0.24 : 0;
       for (let x = 0; x < W; x++, i++, mi++) {
         const iz = zb[i]; let r, g, b;
         nz = (nz + 1) & 8191; const gn = noise[nz] * gk + BAY[by | (x & 3)] * 0.7;
@@ -379,6 +380,13 @@ const Engine = (() => {
           r = (c & 255) * (ar + L * lr + F * fr) * ik + gr * k;
           g = (c >> 8 & 255) * (ag + L * lg + F * fg) * ik + gg * k;
           b = (c >> 16 & 255) * (ab + L * lb + F * fb) * ik + gb * k;
+          if (mRow > 0 && zi > 42) {
+            const mk = mRow * Math.min(1, (zi - 42) / 110) * (0.65 + 0.35 * Math.sin(colAng[x] * 4 + cam.yaw * 4 + rT * 0.35));
+            const mr = gr * 1.45 + 9 + (o.flash || 0) * mask[mi] * 26;
+            const mg = gg * 1.45 + 13 + (o.flash || 0) * mask[mi] * 25;
+            const mb = gb * 1.45 + 15 + (o.flash || 0) * mask[mi] * 23;
+            r += (mr - r) * mk; g += (mg - g) * mk; b += (mb - b) * mk;
+          }
         }
         if (ds) { const m = r * 0.35 + g * 0.5 + b * 0.15; r += (m - r) * ds; g += (m - g) * ds; b += (m - b) * ds; }
         const vv = 1 - vig * vg[i]; r = r * tr * vv + gn; g = g * tg * vv + gn; b = b * tb * vv + gn;

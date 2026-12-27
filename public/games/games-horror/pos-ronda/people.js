@@ -81,5 +81,10 @@ const People = (() => {
     }
     return { legs: lg.build(), top: b.build(), heads };
   }
-  return { list, body, portrait, face, paint };
+  const wrongJob = p => {
+    const pool = list.filter(q => q.id !== p.id && q.job !== p.job);
+    return pool[Math.random() * pool.length | 0].say;
+  };
+  const byName = nm => nm ? list.find(q => q.name === nm) || null : null;
+  return { list, body, portrait, face, paint, wrongJob, byName };
 })();
