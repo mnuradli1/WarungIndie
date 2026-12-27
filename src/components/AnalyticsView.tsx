@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Download, RefreshCw } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Download, RefreshCw, Search, X } from 'lucide-react';
 import type { AnalyticsSummaryResponse } from '../lib/analytics';
 import { NeedLogin, getAnalytics, type AnalyticsRange } from '../lib/adminApi';
 import { fetchAllReactions, type GameReactionCounts } from '../lib/communityApi';
@@ -10,6 +10,17 @@ const RANGES: Array<[AnalyticsRange, string, number]> = [
   ['7d', '7 hari', 7],
   ['30d', '30 hari', 30],
   ['all', 'Semua', 14],
+];
+
+type GameSort = 'plays' | 'views' | 'ratio' | 'avgDuration' | 'likes' | 'scares';
+
+const GAME_SORTS: Array<[GameSort, string]> = [
+  ['plays', 'Main terbanyak'],
+  ['views', 'Dilihat terbanyak'],
+  ['ratio', 'Rasio main %'],
+  ['avgDuration', 'Durasi rata-rata'],
+  ['likes', 'Suka terbanyak'],
+  ['scares', 'Seram terbanyak'],
 ];
 
 // Lolos uji kontras dan buta warna di atas #16202d.
@@ -192,6 +203,8 @@ export const AnalyticsView: React.FC<{ onExpired: () => void }> = ({ onExpired }
   const [reactions, setReactions] = useState<Record<string, GameReactionCounts>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [gameQuery, setGameQuery] = useState('');
+  const [gameSort, setGameSort] = useState<GameSort>('plays');
   const latest = useRef(0);
 
   const load = useCallback(async () => {
@@ -221,14 +234,67 @@ export const AnalyticsView: React.FC<{ onExpired: () => void }> = ({ onExpired }
 
   const game = (id: string) => GAMES.find((g) => g.id === id);
 
+  const sortedGames = useMemo(() => {
+    if (!data) return [];
+    const list = data.topGames.map((r) => {
+      const g = GAMES.find((item) => item.id === r.gameId);
+      const rx = reactions[r.gameId];
+      const likes = rx?.likes ?? 0;
+      const scares = rx?.scares ?? 0;
+      const playRatio = r.views > 0 ? Math.round((r.webPlays / r.views) * 100) : null;
+      const avgDuration = r.webPlays > 0 ? r.playtimeSeconds / r.webPlays : 0;
+      return {
+        ...r,
+        game: g,
+        title: g?.title ?? r.gameId,
+        likes,
+        scares,
+        playRatio,
+        avgDuration,
+      };
+    });
+    list.sort((a, b) => {
+      switch (gameSort) {
+        case 'views':
+          return b.views - a.views || b.webPlays - a.webPlays;
+        case 'ratio':
+          return (b.playRatio ?? -1) - (a.playRatio ?? -1) || b.webPlays - a.webPlays;
+        case 'avgDuration':
+          return b.avgDuration - a.avgDuration || b.webPlays - a.webPlays;
+        case 'likes':
+          return b.likes - a.likes || b.webPlays - a.webPlays;
+        case 'scares':
+          return b.scares - a.scares || b.webPlays - a.webPlays;
+        case 'plays':
+        default:
+          return b.webPlays - a.webPlays || b.views - a.views;
+      }
+    });
+    return list;
+  }, [data, reactions, gameSort]);
+
+  const visibleGames = useMemo(() => {
+    const q = gameQuery.trim().toLowerCase();
+    if (!q) return sortedGames;
+    return sortedGames.filter(
+      (r) =>
+        r.title.toLowerCase().includes(q) ||
+        r.gameId.toLowerCase().includes(q) ||
+        (r.game?.slug.toLowerCase().includes(q) ?? false)
+    );
+  }, [sortedGames, gameQuery]);
+
   const exportCsv = () => {
     if (!data) return;
     const rows = [
-      ['Game', 'Dilihat', 'Main', 'Durasi total (detik)'],
-      ...data.topGames.map((r) => [
-        game(r.gameId)?.title ?? r.gameId,
+      ['Game', 'Dilihat', 'Main', 'Rasio Main (%)', 'Suka', 'Seram', 'Durasi total (detik)'],
+      ...sortedGames.map((r) => [
+        r.title,
         String(r.views),
         String(r.webPlays),
+        r.playRatio !== null ? String(r.playRatio) : '-',
+        String(r.likes),
+        String(r.scares),
         String(r.playtimeSeconds),
       ]),
     ];
@@ -324,49 +390,104 @@ export const AnalyticsView: React.FC<{ onExpired: () => void }> = ({ onExpired }
             {data.topGames.length === 0 ? (
               <p className="mt-2 text-[14px] text-redup">Belum ada yang membuka game di rentang ini.</p>
             ) : (
-              <div className="mt-2 overflow-x-auto">
-                <table className="w-full text-right text-[14px] tabular-nums">
-                  <thead className="text-[13px] text-redup">
-                    <tr>
-                      <th className="py-1.5 text-left font-medium">Game</th>
-                      <th className="px-2 font-medium">Dilihat</th>
-                      <th className="px-2 font-medium">Main</th>
-                      <th className="px-2 font-medium">Suka</th>
-                      <th className="px-2 font-medium">Seram</th>
-                      <th className="pl-2 font-medium">Rata-rata</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.topGames.map((r) => {
-                      const g = game(r.gameId);
-                      const rx = reactions[r.gameId];
-                      return (
-                        <tr key={r.gameId} className="border-t border-white/8 text-teks">
-                          <td className="py-2 text-left">
-                            <span className="flex items-center gap-2.5">
-                              {g && (
-                                <img
-                                  src={thumb(g.coverImage)}
-                                  alt=""
-                                  className="hidden h-8 w-14 shrink-0 object-cover sm:block"
-                                />
-                              )}
-                              <span className="font-semibold text-krem">{g?.title ?? r.gameId}</span>
-                            </span>
-                          </td>
-                          <td className="px-2">{num(r.views)}</td>
-                          <td className="px-2">{num(r.webPlays)}</td>
-                          <td className="px-2">{num(rx?.likes ?? 0)}</td>
-                          <td className="px-2">{num(rx?.scares ?? 0)}</td>
-                          <td className="pl-2 whitespace-nowrap">
-                            {r.webPlays && r.playtimeSeconds ? duration(r.playtimeSeconds / r.webPlays) : '-'}
-                          </td>
+              <>
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <div className="relative flex-1">
+                    <Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-redup" />
+                    <input
+                      type="search"
+                      value={gameQuery}
+                      onChange={(e) => setGameQuery(e.target.value)}
+                      placeholder="Cari game…"
+                      aria-label="Cari game di statistik"
+                      className="h-9 w-full rounded-lg border border-garis bg-kayu pr-8 pl-8 text-[13px] text-krem placeholder-redup focus:border-lampu focus:outline-none"
+                    />
+                    {gameQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setGameQuery('')}
+                        aria-label="Bersihkan pencarian game"
+                        className="absolute top-1/2 right-1.5 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded text-redup hover:text-krem"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={gameSort}
+                      aria-label="Urutkan statistik per game"
+                      onChange={(e) => setGameSort(e.target.value as GameSort)}
+                      className="h-9 rounded-lg border border-garis bg-kayu px-2.5 text-[13px] font-semibold text-krem focus:border-lampu focus:outline-none"
+                    >
+                      {GAME_SORTS.map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                    {gameQuery.trim() && (
+                      <span className="shrink-0 text-[12px] text-redup tabular-nums">
+                        {num(visibleGames.length)} / {num(sortedGames.length)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {visibleGames.length === 0 ? (
+                  <div className="mt-3 rounded-lg bg-kayu/50 p-4 text-center text-[13px] text-redup">
+                    Tidak ada game yang cocok dengan "{gameQuery.trim()}".
+                  </div>
+                ) : (
+                  <div className="mt-2 overflow-x-auto">
+                    <table className="w-full text-right text-[14px] tabular-nums">
+                      <thead className="text-[13px] text-redup">
+                        <tr>
+                          <th className="py-1.5 text-left font-medium">Game</th>
+                          <th className="px-2 font-medium">Dilihat</th>
+                          <th className="px-2 font-medium">Main</th>
+                          <th className="px-2 font-medium whitespace-nowrap">Rasio Main</th>
+                          <th className="px-2 font-medium">Suka</th>
+                          <th className="px-2 font-medium">Seram</th>
+                          <th className="pl-2 font-medium">Rata-rata</th>
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                      </thead>
+                      <tbody>
+                        {visibleGames.map((r) => (
+                          <tr key={r.gameId} className="border-t border-white/8 text-teks">
+                            <td className="py-2 text-left">
+                              <span className="flex items-center gap-2.5">
+                                {r.game && (
+                                  <img
+                                    src={thumb(r.game.coverImage)}
+                                    alt=""
+                                    className="hidden h-8 w-14 shrink-0 rounded object-cover sm:block"
+                                  />
+                                )}
+                                <span className="font-semibold text-krem">{r.title}</span>
+                              </span>
+                            </td>
+                            <td className="px-2">{num(r.views)}</td>
+                            <td className="px-2">{num(r.webPlays)}</td>
+                            <td
+                              className={`px-2 whitespace-nowrap ${
+                                r.playRatio !== null && r.playRatio >= 50 ? 'font-semibold text-lampu' : ''
+                              }`}
+                            >
+                              {r.playRatio !== null ? `${r.playRatio}%` : '-'}
+                            </td>
+                            <td className="px-2">{num(r.likes)}</td>
+                            <td className="px-2">{num(r.scares)}</td>
+                            <td className="pl-2 whitespace-nowrap">
+                              {r.webPlays && r.playtimeSeconds ? duration(r.playtimeSeconds / r.webPlays) : '-'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </>
             )}
           </Panel>
 

@@ -13,7 +13,7 @@ import {
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
 };
 
@@ -236,6 +236,27 @@ export async function onRequestPatch(context: EventContext) {
 
     await db.prepare(`UPDATE partner_submissions SET status = ? WHERE id = ?`).bind(status, id).run();
     return json({ ok: true, id, status }, 200, CORS_HEADERS);
+  } catch (err) {
+    return serverError(err);
+  }
+}
+
+export async function onRequestDelete(context: EventContext) {
+  try {
+    if (!(await isAdmin(context))) return needLogin();
+    const db = context.env?.ANALYTICS_DB;
+    if (!db) return json({ ok: false, error: 'ANALYTICS_DB not bound' }, 500, CORS_HEADERS);
+    await ensureTable(db);
+
+    const body = await readBody(context.request);
+    const id = Number(body.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return json({ ok: false, error: 'Invalid id' }, 400, CORS_HEADERS);
+    }
+
+    await db.prepare(`DELETE FROM partner_submissions WHERE id = ?`).bind(id).run();
+    return json({ ok: true, id }, 200, CORS_HEADERS);
   } catch (err) {
     return serverError(err);
   }

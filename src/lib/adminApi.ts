@@ -38,6 +38,118 @@ export interface BugReport {
   createdAt: number;
 }
 
+export interface AdminUserRow {
+  id: number;
+  username: string;
+  email: string;
+  displayName: string;
+  avatarEmoji: string;
+  createdAt: number;
+  lastLoginAt: number;
+  activeSessions: number;
+  cloudUpdatedAt: number | null;
+  saveBytes: number;
+}
+
+export interface AdminUsersResponse {
+  ok: true;
+  summary: {
+    total: number;
+    newToday: number;
+    new7d: number;
+    activeSessions: number;
+    withCloudSave: number;
+  };
+  users: AdminUserRow[];
+}
+
+export interface AdminLeaderboardEntry {
+  id: number;
+  gameId: string;
+  playerName: string;
+  playtimeSeconds: number;
+  achievementsCount: number;
+  createdAt: number;
+}
+
+export interface AdminGlobalLeader {
+  playerName: string;
+  gamesCount: number;
+  totalAchievements: number;
+  totalPlaytimeSeconds: number;
+}
+
+export interface AdminLeaderboardResponse {
+  ok: true;
+  totalScores: number;
+  uniquePlayers: number;
+  scores: AdminLeaderboardEntry[];
+  globalLeaders: AdminGlobalLeader[];
+}
+
+export interface AdminReactionRow {
+  gameId: string;
+  likes: number;
+  scares: number;
+  updatedAt: number;
+}
+
+export interface AdminReactionsResponse {
+  ok: true;
+  totalLikes: number;
+  totalScares: number;
+  rows: AdminReactionRow[];
+}
+
+export interface AdminOverviewResponse {
+  ok: true;
+  generatedAt: number;
+  today: string;
+  users: {
+    total: number;
+    newToday: number;
+    new7d: number;
+    activeSessions: number;
+    withCloudSave: number;
+    dailySignups: Array<{ day: string; count: number }>;
+  };
+  analytics: {
+    onlineNow: number;
+    todayViews: number;
+    todayVisitors: number;
+    todayPlays: number;
+    totalPlaysAllTime: number;
+    totalVisitorsAllTime: number;
+    totalPlaytimeSeconds: number;
+  };
+  community: {
+    totalComments: number;
+    hiddenComments: number;
+    totalLikes: number;
+    totalScares: number;
+    totalScores: number;
+    uniqueScorers: number;
+  };
+  queues: {
+    pendingSubmissions: number;
+    openBugReports: number;
+  };
+  topGames7d: Array<{ gameId: string; plays: number; views: number; playtimeSeconds: number }>;
+  topPlayers: AdminGlobalLeader[];
+}
+
+export interface AdminSystemResponse {
+  ok: true;
+  generatedAt: number;
+  dbOk: boolean;
+  tables: Array<{ name: string; label: string; rows: number }>;
+  expiredSessions: number;
+  oldHeartbeats: number;
+  rateBuckets: number;
+  oldestEventTs: number | null;
+  newestEventTs: number | null;
+}
+
 export class NeedLogin extends Error {}
 
 /** Memanggil API pengelola. Melempar NeedLogin bila sesi habis, Error dengan pesan siap tampil untuk lainnya. */
@@ -65,8 +177,35 @@ export const getSession = () =>
 export const login = (password: string) => call('/api/admin/session', 'POST', { password });
 export const logout = () => call('/api/admin/session', 'DELETE');
 
+export const getOverview = () => call<AdminOverviewResponse>('/api/admin/overview');
+
 export const getAnalytics = (range: AnalyticsRange) =>
   call<AnalyticsSummaryResponse>(`/api/analytics?range=${range}`);
+
+export const getAdminUsers = (q = '') =>
+  call<AdminUsersResponse>(
+    q.trim() ? `/api/admin/users?q=${encodeURIComponent(q.trim())}` : '/api/admin/users'
+  );
+export const patchAdminUser = (payload: {
+  id: number;
+  action?: 'revoke_sessions' | 'clear_save';
+  displayName?: string;
+  avatarEmoji?: string;
+}) => call<{ ok: true }>('/api/admin/users', 'PATCH', payload);
+export const deleteAdminUser = (id: number) => call<{ ok: true }>('/api/admin/users', 'DELETE', { id });
+
+export const getAdminLeaderboard = (gameId = '') =>
+  call<AdminLeaderboardResponse>(
+    gameId ? `/api/admin/leaderboard?gameId=${encodeURIComponent(gameId)}` : '/api/admin/leaderboard'
+  );
+export const deleteAdminScore = (payload: { id?: number; gameId?: string; clearAll?: boolean }) =>
+  call<{ ok: true }>('/api/admin/leaderboard', 'DELETE', payload);
+
+export const getAdminReactions = () => call<AdminReactionsResponse>('/api/admin/reactions');
+export const patchAdminReaction = (gameId: string, likes: number, scares: number) =>
+  call<{ ok: true }>('/api/admin/reactions', 'PATCH', { gameId, likes, scares });
+export const resetAdminReaction = (gameId: string) =>
+  call<{ ok: true }>('/api/admin/reactions', 'DELETE', { gameId });
 
 export const getComments = () =>
   call<{ comments: AdminComment[] }>('/api/admin/comments').then((d) => d.comments);
@@ -78,9 +217,15 @@ export const getSubmissions = () =>
   call<{ submissions: PartnerSubmission[] }>('/api/submissions').then((d) => d.submissions);
 export const setSubmissionStatus = (id: number, status: PartnerSubmission['status']) =>
   call('/api/submissions', 'PATCH', { id, status });
+export const deleteSubmission = (id: number) => call('/api/submissions', 'DELETE', { id });
 
 export const getBugReports = () =>
   call<{ reports: BugReport[] }>('/api/reports').then((d) => d.reports);
 export const setBugReportStatus = (id: number, status: BugReport['status']) =>
   call('/api/reports', 'PATCH', { id, status });
 export const deleteBugReport = (id: number) => call('/api/reports', 'DELETE', { id });
+
+export const getAdminSystem = () => call<AdminSystemResponse>('/api/admin/system');
+export const runAdminMaintenance = (
+  action: 'prune_expired_sessions' | 'prune_old_heartbeats'
+) => call<{ ok: true; deleted: number }>('/api/admin/system', 'POST', { action });

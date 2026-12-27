@@ -205,7 +205,7 @@ export async function onRequestGet(context: EventContext) {
            WHERE ts >= ? AND game_id != ''
            GROUP BY game_id
            ORDER BY (webPlays * 3 + externalClicks * 3 + views) DESC
-           LIMIT 25`
+           LIMIT 50`
         )
         .bind(minTs)
         .all<{
