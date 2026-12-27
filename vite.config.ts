@@ -3,9 +3,10 @@ import path from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { PLAYABLE_GAMES } from './src/data/games';
-import { gamePageTitle, urlForPage } from './src/lib/route';
-import type { Game } from './src/types/game';
+import { PLAYABLE_GAMES } from './src/data/games.ts';
+import { CURATED_COLLECTIONS, matchCatalogFilter, type CuratedCollection } from './src/lib/collections.ts';
+import { collectionPageTitle, gamePageTitle, urlForPage } from './src/lib/route.ts';
+import type { Game } from './src/types/game.ts';
 
 const SITE = 'https://warungindie.com';
 
@@ -40,6 +41,8 @@ const LINK_STYLE = 'color:#f5b13d';
 const list = (items: string[]) => `<ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>`;
 
 const gameLink = (g: Game) => `<a style="${LINK_STYLE}" href="${urlForPage(`#game/${g.slug}`)}">${esc(g.title)}</a>`;
+const colLink = (c: CuratedCollection) =>
+  `<a style="${LINK_STYLE}" href="${urlForPage(`#koleksi/${c.slug}`)}">${esc(c.heading)}</a>`;
 
 /** Isi halaman game untuk mesin pencari; diganti tampilan React begitu skrip jalan. */
 const gameBody = (g: Game) => `<div style="${BODY_STYLE}">
@@ -57,9 +60,21 @@ ${list(g.keymaps.map((k) => `${esc(k.key)}: ${esc(k.action)}`))}
 ${list(PLAYABLE_GAMES.filter((x) => x.id !== g.id).map(gameLink))}
 </div>`;
 
+const collectionBody = (c: CuratedCollection, items: Game[]) => `<div style="${BODY_STYLE}">
+<p><a style="${LINK_STYLE}" href="/">WarungIndie</a></p>
+<h1 style="font-size:26px;color:#f3ead9">${esc(c.heading)}</h1>
+<p>${esc(c.description)}</p>
+${list(items.map((g) => `${gameLink(g)}: ${esc(g.shortDescription)}`))}
+<h2 style="color:#f3ead9">Koleksi lainnya</h2>
+${list(CURATED_COLLECTIONS.filter((x) => x.slug !== c.slug).map(colLink))}
+</div>`;
+
 const homeBody = () => `<div style="${BODY_STYLE}">
 <h1 style="font-size:26px;color:#f3ead9">WarungIndie: game horor indie Indonesia</h1>
 <p>Mainkan langsung di browser, gratis dan tanpa install.</p>
+<h2 style="color:#f3ead9">Koleksi</h2>
+${list(CURATED_COLLECTIONS.map(colLink))}
+<h2 style="color:#f3ead9">Semua game</h2>
 ${list(PLAYABLE_GAMES.map((g) => `${gameLink(g)}: ${esc(g.shortDescription)}`))}
 </div>`;
 
@@ -81,7 +96,27 @@ const gameData = (g: Game, url: string) =>
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'IDR', availability: 'https://schema.org/InStock' },
   }).replace(/</g, '\\u003c');
 
-/** Beranda, halaman /g/<slug>/, /admin/, 404, sitemap, dan robots. */
+const collectionData = (c: CuratedCollection, items: Game[], url: string) =>
+  JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: c.title,
+    description: c.description,
+    url,
+    inLanguage: 'id',
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: items.length,
+      itemListElement: items.map((g, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: g.title,
+        url: SITE + urlForPage(`#game/${g.slug}`),
+      })),
+    },
+  }).replace(/</g, '\\u003c');
+
+/** Beranda, halaman /g/<slug>/, /koleksi/<slug>/, /admin/, 404, sitemap, dan robots. */
 async function makePages(outDir: string) {
   const html = await readFile(path.join(outDir, 'index.html'), 'utf8');
   const block = /<!-- pratinjau:[\s\S]*?<!-- \/pratinjau -->/;
@@ -136,6 +171,8 @@ async function makePages(outDir: string) {
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${desc}" />
     <meta property="og:image" content="${SITE}${g.coverImage}" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="720" />
     <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json">${gameData(g, url)}</script>`;
       return write(
@@ -149,12 +186,45 @@ async function makePages(outDir: string) {
     })
   );
 
-  const urls = [`${SITE}/`, ...PLAYABLE_GAMES.map((g) => SITE + urlForPage(`#game/${g.slug}`))];
+  await Promise.all(
+    CURATED_COLLECTIONS.map((c) => {
+      const items = PLAYABLE_GAMES.filter((g) => matchCatalogFilter(c.filter, g));
+      const title = esc(collectionPageTitle(c.title));
+      const desc = esc(c.description);
+      const url = SITE + urlForPage(`#koleksi/${c.slug}`);
+      const cover = items[0]?.coverImage ?? '/bagikan.jpg';
+      const meta = `<link rel="canonical" href="${url}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="WarungIndie" />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:url" content="${url}" />
+    <meta property="og:title" content="${title}" />
+    <meta property="og:description" content="${desc}" />
+    <meta property="og:image" content="${SITE}${cover}" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">${collectionData(c, items, url)}</script>`;
+      return write(
+        `koleksi/${c.slug}/index.html`,
+        html
+          .replace(block, () => meta)
+          .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${title}</title>`)
+          .replace(/(<meta\s+name="description"\s+content=")[^"]*"/, (_, a) => `${a}${desc}"`)
+          .replace(root, fill(collectionBody(c, items)))
+      );
+    })
+  );
+
+  const today = new Date().toISOString().slice(0, 10);
+  const urls = [
+    `${SITE}/`,
+    ...CURATED_COLLECTIONS.map((c) => SITE + urlForPage(`#koleksi/${c.slug}`)),
+    ...PLAYABLE_GAMES.map((g) => SITE + urlForPage(`#game/${g.slug}`)),
+  ];
   await write(
     'sitemap.xml',
     `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}
+${urls.map((u) => `  <url><loc>${u}</loc><lastmod>${today}</lastmod></url>`).join('\n')}
 </urlset>
 `
   );
@@ -185,5 +255,16 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|scheduler)/ },
+            { name: 'vendor-icons', test: /node_modules[\\/]lucide-react/ },
+            { name: 'games-catalog', test: /src[\\/]data[\\/]games/ },
+          ],
+        },
+      },
+    },
   },
 });

@@ -1,16 +1,27 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { MessageCircle, X } from 'lucide-react';
+import { Ghost, MessageCircle, ThumbsUp, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { readUserReactions, toggleGameReaction, writeUserReaction } from '../lib/communityApi';
 import { suggestGames } from '../lib/suggest';
 import { thumb } from '../lib/thumb';
 import type { Game } from '../types/game';
 
-/** Muncul setelah game ditutup (minimal 30 detik main): ajak berkomentar atau lanjut ke game lain. */
+/** Muncul setelah game ditutup (minimal 30 detik main): ajak bereaksi, berkomentar, atau lanjut ke game lain. */
 export const AfterPlay: React.FC = () => {
-  const { games, library, activePlayerGameId, selectedGameSlug, activePage, isMobileDevice, launchWebGame, openGameDetail } =
-    useStore();
+  const {
+    games,
+    library,
+    activePlayerGameId,
+    selectedGameSlug,
+    activePage,
+    isMobileDevice,
+    launchWebGame,
+    openGameDetail,
+    showToast,
+  } = useStore();
   const session = useRef<{ id: string; start: number } | null>(null);
   const [done, setDone] = useState<{ game: Game; next: Game[] } | null>(null);
+  const [mine, setMine] = useState<{ like?: boolean; scare?: boolean }>({});
   const time = (id: string) => library[id]?.playtimeSeconds ?? 0;
 
   useEffect(() => {
@@ -23,6 +34,7 @@ export const AfterPlay: React.FC = () => {
     session.current = null;
     const game = last && games.find((g) => g.id === last.id);
     if (!last || !game || time(last.id) - last.start < 30) return;
+    setMine(readUserReactions()[game.id] ?? {});
     setDone({ game, next: suggestGames(games, time, isMobileDevice ? 'mobile' : 'desktop', game.id, 2) });
     // Hanya saat game dibuka atau ditutup
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -30,6 +42,14 @@ export const AfterPlay: React.FC = () => {
 
   if (!done || activePlayerGameId) return null;
   const { game, next } = done;
+
+  const react = async (kind: 'like' | 'scare') => {
+    const undo = Boolean(mine[kind]);
+    setMine((prev) => ({ ...prev, [kind]: !undo }));
+    writeUserReaction(game.id, kind, !undo);
+    await toggleGameReaction(game.id, kind, undo);
+    if (!undo) showToast(kind === 'scare' ? 'Ditandai seram!' : 'Terima kasih rekomendasinya!');
+  };
 
   const comment = () => {
     setDone(null);
@@ -54,6 +74,30 @@ export const AfterPlay: React.FC = () => {
           className="-mt-2 -mr-2 flex h-10 w-10 shrink-0 items-center justify-center text-teks hover:text-krem"
         >
           <X className="h-5 w-5" />
+        </button>
+      </div>
+      <div className="mt-2.5 grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={() => react('like')}
+          aria-pressed={Boolean(mine.like)}
+          className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-full text-[14px] font-semibold transition ${
+            mine.like ? 'bg-lampu text-[#1c1305]' : 'bg-panel text-teks hover:text-krem'
+          }`}
+        >
+          <ThumbsUp className="h-4 w-4" />
+          Suka
+        </button>
+        <button
+          type="button"
+          onClick={() => react('scare')}
+          aria-pressed={Boolean(mine.scare)}
+          className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-full text-[14px] font-semibold transition ${
+            mine.scare ? 'bg-cabe text-white' : 'bg-panel text-teks hover:text-krem'
+          }`}
+        >
+          <Ghost className="h-4 w-4" />
+          Seram!
         </button>
       </div>
       <button

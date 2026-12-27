@@ -1,6 +1,7 @@
-import React from 'react';
-import { Play, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowLeftRight, ChevronDown, Copy, Play, Upload, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { exportProgressCode, importProgressCode } from '../lib/saveTransfer';
 import { formatPlaytime } from '../lib/suggest';
 import { thumb } from '../lib/thumb';
 import { GameCard } from './GameCard';
@@ -21,7 +22,37 @@ export const LibraryView: React.FC = () => {
     navigateWishlist,
     navigateStore,
     getGameAchievementProgress,
+    reloadPersistedProgress,
+    showToast,
   } = useStore();
+
+  const [importText, setImportText] = useState('');
+  const [transferMsg, setTransferMsg] = useState('');
+
+  const handleExport = async () => {
+    const { code, gameSaveCount } = exportProgressCode();
+    try {
+      await navigator.clipboard.writeText(code);
+      showToast(`Kode progres disalin (${gameSaveCount} simpanan game)`);
+      setTransferMsg(`Kode progres berhasil disalin ke clipboard (${gameSaveCount} simpanan game). Tempel di perangkat lain.`);
+    } catch {
+      setImportText(code);
+      setTransferMsg('Salin kode yang muncul di kotak di bawah, lalu tempel di perangkat lain.');
+    }
+  };
+
+  const handleImport = () => {
+    if (!importText.trim()) return;
+    const res = importProgressCode(importText);
+    if (!res.ok) {
+      setTransferMsg(res.error);
+      return;
+    }
+    reloadPersistedProgress();
+    setImportText('');
+    setTransferMsg(`Progres berhasil dimuat (${res.gameSaveCount} simpanan game ikut dipulihkan).`);
+    showToast('Progres berhasil dipulihkan!');
+  };
 
   const time = (id: string) => library[id]?.playtimeSeconds ?? 0;
   const played = games
@@ -141,6 +172,48 @@ export const LibraryView: React.FC = () => {
               </div>
             </section>
           )}
+          <details className="group rounded-2xl bg-panel p-5">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[17px] font-bold text-krem [&::-webkit-details-marker]:hidden">
+              <span className="inline-flex items-center gap-2">
+                <ArrowLeftRight className="h-5 w-5 text-lampu" />
+                Pindahkan progres (HP ↔ PC)
+              </span>
+              <ChevronDown className="h-5 w-5 text-redup transition group-open:rotate-180" />
+            </summary>
+            <p className="mt-3 text-[14px] leading-relaxed text-teks">
+              Tanpa akun atau login: salin kode progres dari perangkat ini, lalu tempel di perangkat lain untuk memindahkan waktu main, wishlist, pencapaian, dan simpanan game.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                onClick={handleExport}
+                className="btn-2 inline-flex h-11 items-center gap-2 rounded-full px-4 text-[14px] font-semibold"
+              >
+                <Copy className="h-4 w-4" />
+                Salin kode progres
+              </button>
+            </div>
+            <div className="mt-4 space-y-2.5">
+              <textarea
+                value={importText}
+                onChange={(e) => setImportText(e.target.value)}
+                rows={3}
+                placeholder="Tempel kode progres (diawali WI1:...) di sini untuk memulihkan"
+                aria-label="Kode progres"
+                className="w-full rounded-xl border border-garis bg-kayu px-3.5 py-2.5 text-[16px] text-krem placeholder-redup focus:border-lampu focus:outline-none sm:text-[14px]"
+              />
+              <button
+                type="button"
+                onClick={handleImport}
+                disabled={!importText.trim()}
+                className="btn-main inline-flex h-11 items-center gap-2 rounded-full px-5 text-[14px] font-bold disabled:opacity-40"
+              >
+                <Upload className="h-4 w-4" />
+                Muat kode progres
+              </button>
+              {transferMsg && <p className="text-[14px] text-lampu">{transferMsg}</p>}
+            </div>
+          </details>
         </>
       )}
     </div>

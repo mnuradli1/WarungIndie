@@ -126,16 +126,57 @@ function copyFileSafe(srcPath, destPath) {
   }
 }
 
+const SKIP_DIR_NAMES = new Set(['tests', 'docs', 'voiceover', 'node_modules']);
+const SKIP_FILE_EXTS = new Set(['.cjs', '.md', '.tsv']);
+const SKIP_FILE_NAMES = new Set([
+  'raga-satu-berkas.html',
+  'Jakarta-Berdarah.html',
+  'Jakarta-Berdarah-Ringan.html',
+]);
+
+function shouldSkipFile(name) {
+  if (SKIP_FILE_NAMES.has(name)) return true;
+  const ext = path.extname(name).toLowerCase();
+  return SKIP_FILE_EXTS.has(ext);
+}
+
+function pruneNonRuntime(dir) {
+  if (!fs.existsSync(dir)) return;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (SKIP_DIR_NAMES.has(entry.name)) {
+        fs.rmSync(full, { recursive: true, force: true });
+      } else {
+        pruneNonRuntime(full);
+        // Hapus folder kosong (misalnya portable/ Jakarta Berdarah setelah file HTML portabelnya dibuang)
+        if (entry.name === 'portable' && fs.readdirSync(full).length === 0) {
+          fs.rmSync(full, { recursive: true, force: true });
+        }
+      }
+    } else if (shouldSkipFile(entry.name)) {
+      fs.rmSync(full, { force: true });
+    }
+  }
+}
+
 function copyRecursive(src, dest, depth = 0, skipDirs = []) {
   const entries = fs.readdirSync(src, { withFileTypes: true });
   for (const entry of entries) {
     if (entry.name.startsWith('.')) continue;
-    if (depth === 0 && entry.isDirectory() && skipDirs.includes(entry.name)) continue;
+    if (entry.isDirectory() && (SKIP_DIR_NAMES.has(entry.name) || (depth === 0 && skipDirs.includes(entry.name)))) {
+      continue;
+    }
     const srcPath = path.join(src, entry.name);
     const destPath = path.join(dest, entry.name);
     if (entry.isDirectory()) {
       fs.mkdirSync(destPath, { recursive: true });
       copyRecursive(srcPath, destPath, depth + 1, skipDirs);
+      if (entry.name === 'portable' && fs.readdirSync(destPath).length === 0) {
+        fs.rmSync(destPath, { recursive: true, force: true });
+      }
+    } else if (shouldSkipFile(entry.name)) {
+      continue;
     } else if (depth === 1 && entry.name === 'index.html') {
       copyWithBridge(srcPath, destPath);
     } else {
@@ -152,6 +193,7 @@ if (fs.existsSync(gh2Source)) {
   const staleTests = path.join(gh2Target, 'tests');
   if (fs.existsSync(staleTests)) fs.rmSync(staleTests, { recursive: true, force: true });
   copyRecursive(gh2Source, gh2Target, 0, ['tests', 'node_modules']);
+  pruneNonRuntime(gh2Target);
   console.log(`[sync-games] Synced @GameHorror2 (18 games) -> ${gh2Target}`);
 } else {
   console.log(`[sync-games] Skipping @GameHorror2 (source not found, using committed build)`);
@@ -178,6 +220,7 @@ if (fs.existsSync(gh1Source)) {
     }
   }
   copyRecursive(gh1Source, gh1Target, 0, skipGh1);
+  pruneNonRuntime(gh1Target);
   // Ensure Langsir has its full runnable index.html wrapper
   const langsirIndex = path.join(gh1Target, 'langsir', 'index.html');
   if (fs.existsSync(path.join(gh1Target, 'langsir', 'game.js')) && !fs.existsSync(langsirIndex)) {

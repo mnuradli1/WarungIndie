@@ -1,0 +1,119 @@
+const PREFIX = 'WI1:';
+const STORE_KEY = 'warungindie_store_v7';
+const REACTIONS_KEY = 'warungindie_reactions_v1';
+
+/** Prefix kunci localStorage milik game-game di WarungIndie yang aman ikut dipindahkan. */
+const GAME_SAVE_PREFIXES = [
+  'kalang.',
+  'jb_',
+  'kk_',
+  'ls_',
+  'mk_',
+  'pr_',
+  'dt_',
+  'fa_',
+  'mm_',
+  'mg_',
+  'rp_',
+  'st_',
+  'jamuan_',
+  'raga_',
+  'sk_',
+  'kiriman.',
+  'hitung.',
+  '8detik.',
+  'kamar07_',
+  'kosan02_',
+  'hp_hilang_',
+  'pos_ronda_',
+  'gang_buntu_',
+  'ketindihan_',
+  'gema_bunker_',
+  'sightjack_',
+  'kamar_jenazah_',
+  'meja_jelangkung_',
+  'kereta_06_',
+  'siaran_996fm_',
+  'lingkaran_lilin_',
+  'alas_roban_',
+  'angkringan_',
+  'petak_umpet_',
+];
+
+interface SaveBundle {
+  v: 1;
+  exportedAt: string;
+  store: string | null;
+  reactions: string | null;
+  games: Record<string, string>;
+}
+
+function toBase64Utf8(str: string): string {
+  const bytes = new TextEncoder().encode(str);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary);
+}
+
+function fromBase64Utf8(b64: string): string {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+export function exportProgressCode(): { code: string; gameSaveCount: number } {
+  const games: Record<string, string> = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (!key) continue;
+    if (!GAME_SAVE_PREFIXES.some((p) => key.startsWith(p))) continue;
+    const val = localStorage.getItem(key);
+    // Lewati data foto base64 raksasa agar kode tetap ringkas (< 120 KB)
+    if (val !== null && val.length <= 60_000) {
+      games[key] = val;
+    }
+  }
+  const bundle: SaveBundle = {
+    v: 1,
+    exportedAt: new Date().toISOString(),
+    store: localStorage.getItem(STORE_KEY),
+    reactions: localStorage.getItem(REACTIONS_KEY),
+    games,
+  };
+  return {
+    code: PREFIX + toBase64Utf8(JSON.stringify(bundle)),
+    gameSaveCount: Object.keys(games).length,
+  };
+}
+
+export function importProgressCode(raw: string): { ok: true; gameSaveCount: number } | { ok: false; error: string } {
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith(PREFIX)) {
+    return { ok: false, error: 'Kode tidak valid. Pastikan diawali "WI1:".' };
+  }
+  try {
+    const decoded = JSON.parse(fromBase64Utf8(trimmed.slice(PREFIX.length))) as Partial<SaveBundle>;
+    if (decoded.v !== 1 || typeof decoded.games !== 'object' || !decoded.games) {
+      return { ok: false, error: 'Format kode simpanan tidak dikenali.' };
+    }
+    if (typeof decoded.store === 'string') {
+      JSON.parse(decoded.store);
+      localStorage.setItem(STORE_KEY, decoded.store);
+    }
+    if (typeof decoded.reactions === 'string') {
+      JSON.parse(decoded.reactions);
+      localStorage.setItem(REACTIONS_KEY, decoded.reactions);
+    }
+    let count = 0;
+    for (const [key, val] of Object.entries(decoded.games)) {
+      if (typeof val !== 'string') continue;
+      if (!GAME_SAVE_PREFIXES.some((p) => key.startsWith(p))) continue;
+      localStorage.setItem(key, val);
+      count++;
+    }
+    return { ok: true, gameSaveCount: count };
+  } catch {
+    return { ok: false, error: 'Kode rusak atau terpotong. Coba salin ulang seluruh kodenya.' };
+  }
+}

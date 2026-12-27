@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { HelpCircle, Maximize, Menu, RotateCcw, Share2, Smartphone, Sun, Volume2, X } from 'lucide-react';
+import { ExternalLink, HelpCircle, Loader2, Maximize, Menu, RotateCcw, Share2, Smartphone, Sun, Volume2, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { trackEvent } from '../lib/analytics';
 import { playStereoAudioCheck, shareGameChallenge } from '../lib/communityApi';
 import { ensureCleanGameServiceWorkers } from '../lib/swCleanup';
+import { thumb } from '../lib/thumb';
 import { suitsDevice } from '../types/game';
 import { AchievementList } from './AchievementList';
 import { ControlsList } from './ControlsList';
@@ -32,6 +33,7 @@ export const WebArcadePlayer: React.FC = () => {
   const [immersive, setImmersive] = useState(false);
   const [warnClosed, setWarnClosed] = useState(false);
   const [swReady, setSwReady] = useState(false);
+  const [iframeLoaded, setIframeLoaded] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
@@ -44,6 +46,13 @@ export const WebArcadePlayer: React.FC = () => {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!activePlayerGameId) return;
+    setIframeLoaded(false);
+    const safety = setTimeout(() => setIframeLoaded(true), 3500);
+    return () => clearTimeout(safety);
+  }, [activePlayerGameId, reloadKey]);
 
   useEffect(() => {
     setSessionSeconds(0);
@@ -238,15 +247,32 @@ export const WebArcadePlayer: React.FC = () => {
       )}
 
       <div ref={stageRef} className="relative flex min-h-0 flex-1 items-center justify-center bg-black">
+        {!iframeLoaded && (
+          <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-malam px-6 text-center">
+            <img
+              src={thumb(game.coverImage)}
+              alt=""
+              className="aspect-video w-full max-w-[260px] rounded-xl object-cover opacity-80 shadow-lg"
+            />
+            <div className="flex items-center gap-2.5 text-krem">
+              <Loader2 className="h-5 w-5 animate-spin text-lampu" />
+              <span className="font-papan text-[22px] tracking-wide">Memuat {game.title}…</span>
+            </div>
+            <p className="max-w-sm text-[14px] leading-relaxed text-redup">{game.deviceNote}</p>
+          </div>
+        )}
         {swReady && (
           <iframe
             ref={iframeRef}
             key={`${game.id}-${reloadKey}`}
             src={game.playUrl}
             title={`Main ${game.title} di WarungIndie`}
-            onLoad={() => iframeRef.current?.focus()}
+            onLoad={() => {
+              setIframeLoaded(true);
+              iframeRef.current?.focus();
+            }}
             className={`h-full border-0 bg-black ${phoneFrame ? 'w-full max-w-[430px]' : 'w-full'}`}
-            allow="autoplay; fullscreen; pointer-lock; microphone; screen-wake-lock"
+            allow="autoplay; fullscreen; microphone; screen-wake-lock"
           />
         )}
 
@@ -286,27 +312,38 @@ export const WebArcadePlayer: React.FC = () => {
                 </h3>
                 <AchievementList game={game} />
               </section>
-              <div className="grid grid-cols-2 gap-2.5 pb-[env(safe-area-inset-bottom)]">
-                <button
-                  onClick={() =>
-                    showToast(
-                      playStereoAudioCheck()
-                        ? 'Bunyi kiri, kanan, lalu tengah'
-                        : 'Suara belum aktif, ketuk layar dulu'
-                    )
-                  }
-                  className="btn-2 inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap sm:text-[14px]"
+              <div className="space-y-2.5 pb-[env(safe-area-inset-bottom)]">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    onClick={() =>
+                      showToast(
+                        playStereoAudioCheck()
+                          ? 'Bunyi kiri, kanan, lalu tengah'
+                          : 'Suara belum aktif, ketuk layar dulu'
+                      )
+                    }
+                    className="btn-2 inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap sm:text-[14px]"
+                  >
+                    <Volume2 className="h-4 w-4 shrink-0" />
+                    Tes audio
+                  </button>
+                  <button
+                    onClick={handleShare}
+                    className="btn-2 inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap sm:text-[14px]"
+                  >
+                    <Share2 className="h-4 w-4 shrink-0" />
+                    Bagikan
+                  </button>
+                </div>
+                <a
+                  href={game.playUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full px-4 text-[14px] font-semibold"
                 >
-                  <Volume2 className="h-4 w-4 shrink-0" />
-                  Tes audio
-                </button>
-                <button
-                  onClick={handleShare}
-                  className="btn-2 inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap sm:text-[14px]"
-                >
-                  <Share2 className="h-4 w-4 shrink-0" />
-                  Bagikan
-                </button>
+                  <ExternalLink className="h-4 w-4 shrink-0" />
+                  Buka langsung di tab baru
+                </a>
               </div>
             </div>
           </div>

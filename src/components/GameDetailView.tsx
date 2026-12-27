@@ -1,7 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Clock, Flame, Heart, MessageCircle, Monitor, Play, Share2, Smartphone, Users, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Clock, ExternalLink, Flame, Ghost, Heart, MessageCircle, Monitor, Play, Share2, Smartphone, ThumbsUp, Users, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { fetchGameReviews, shareGameChallenge } from '../lib/communityApi';
+import {
+  fetchGameReactions,
+  fetchGameReviews,
+  readUserReactions,
+  shareGameChallenge,
+  toggleGameReaction,
+  writeUserReaction,
+  type GameReactionCounts,
+} from '../lib/communityApi';
 import { suggestGames } from '../lib/suggest';
 import { suitsDevice, type GameReview } from '../types/game';
 import { AchievementList } from './AchievementList';
@@ -11,7 +19,9 @@ import { GameCard } from './GameCard';
 
 const H2 = 'font-papan text-[24px] leading-tight text-krem md:text-[28px]';
 
-export const GameDetailView: React.FC = () => {
+export const GameDetailView: React.FC<{ onSearchDeveloper?: (dev: string) => void }> = ({
+  onSearchDeveloper,
+}) => {
   const {
     games,
     selectedGameSlug,
@@ -36,10 +46,22 @@ export const GameDetailView: React.FC = () => {
   /** null = gagal dimuat, undefined = sedang dimuat */
   const [comments, setComments] = useState<GameReview[] | null | undefined>();
   const [commentsTry, setCommentsTry] = useState(0);
+  const [reactions, setReactions] = useState<GameReactionCounts>({ likes: 0, scares: 0 });
+  const [myReaction, setMyReaction] = useState<{ like?: boolean; scare?: boolean }>({});
+  const [reactBusy, setReactBusy] = useState(false);
 
   useEffect(() => {
     setSlideIdx(0);
     setZoomed(false);
+    if (!game?.id) return;
+    let active = true;
+    setMyReaction(readUserReactions()[game.id] ?? {});
+    fetchGameReactions(game.id).then((counts) => {
+      if (active) setReactions(counts);
+    });
+    return () => {
+      active = false;
+    };
   }, [game?.id]);
 
   useEffect(() => {
@@ -98,6 +120,22 @@ export const GameDetailView: React.FC = () => {
       playtimeMinutes: seconds ? Math.floor(seconds / 60) : undefined,
     });
     showToast(mode === 'shared' ? 'Berhasil dibagikan' : `Tautan ${game.title} sudah disalin`);
+  };
+
+  const handleReact = async (kind: 'like' | 'scare') => {
+    if (reactBusy) return;
+    const undo = Boolean(myReaction[kind]);
+    const nextMine = { ...myReaction, [kind]: !undo };
+    setReactBusy(true);
+    setMyReaction(nextMine);
+    writeUserReaction(game.id, kind, !undo);
+    setReactions((prev) => ({
+      likes: Math.max(0, prev.likes + (kind === 'like' ? (undo ? -1 : 1) : 0)),
+      scares: Math.max(0, prev.scares + (kind === 'scare' ? (undo ? -1 : 1) : 0)),
+    }));
+    const updated = await toggleGameReaction(game.id, kind, undo);
+    if (updated) setReactions(updated);
+    setReactBusy(false);
   };
 
   const facts: Array<[React.ElementType, string]> = [
@@ -190,13 +228,36 @@ export const GameDetailView: React.FC = () => {
           </ul>
 
           <div className="mt-5 space-y-2.5">
-            <button
-              onClick={() => launchWebGame(game.id)}
-              className="btn-main flex h-14 w-full items-center justify-center gap-2.5 rounded-full text-[18px] font-bold"
-            >
-              <Play className="h-5 w-5 fill-current" />
-              {seconds >= 60 ? 'Lanjut main' : 'Main sekarang'}
-            </button>
+            {game.playUrl ? (
+              <button
+                onClick={() => launchWebGame(game.id)}
+                className="btn-main flex h-14 w-full items-center justify-center gap-2.5 rounded-full text-[18px] font-bold"
+              >
+                <Play className="h-5 w-5 fill-current" />
+                {seconds >= 60 ? 'Lanjut main' : 'Main sekarang'}
+              </button>
+            ) : game.externalPlayUrl ? (
+              <a
+                href={game.externalPlayUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-main flex h-14 w-full items-center justify-center gap-2.5 rounded-full text-[18px] font-bold"
+              >
+                <ExternalLink className="h-5 w-5" />
+                {game.externalSiteLabel || 'Main di situs developer'}
+              </a>
+            ) : null}
+            {game.playUrl && game.externalPlayUrl && (
+              <a
+                href={game.externalPlayUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-2 flex h-11 w-full items-center justify-center gap-2 rounded-full text-[14px] font-semibold"
+              >
+                <ExternalLink className="h-4 w-4" />
+                {game.externalSiteLabel || 'Kunjungi situs developer'}
+              </a>
+            )}
             {isMobileDevice && !onPhone && (
               <p className="text-center text-[14px] text-redup">Game ini lebih enak dimainkan di PC.</p>
             )}
@@ -215,6 +276,34 @@ export const GameDetailView: React.FC = () => {
               >
                 <Share2 className="h-[18px] w-[18px]" />
                 Bagikan
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => handleReact('like')}
+                aria-pressed={Boolean(myReaction.like)}
+                className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-semibold transition ${
+                  myReaction.like
+                    ? 'bg-lampu text-[#1c1305]'
+                    : 'bg-panel text-teks hover:bg-panel2 hover:text-krem'
+                }`}
+              >
+                <ThumbsUp className="h-4 w-4 shrink-0" />
+                <span>Suka{reactions.likes > 0 ? ` · ${reactions.likes}` : ''}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleReact('scare')}
+                aria-pressed={Boolean(myReaction.scare)}
+                className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-semibold transition ${
+                  myReaction.scare
+                    ? 'bg-cabe text-white'
+                    : 'bg-panel text-teks hover:bg-panel2 hover:text-krem'
+                }`}
+              >
+                <Ghost className="h-4 w-4 shrink-0" />
+                <span>Seram!{reactions.scares > 0 ? ` · ${reactions.scares}` : ''}</span>
               </button>
             </div>
           </div>
@@ -324,7 +413,18 @@ export const GameDetailView: React.FC = () => {
               <div>
                 <dt>Pembuat</dt>
                 <dd>
-                  {game.developer}, {game.releaseDate}
+                  {onSearchDeveloper ? (
+                    <button
+                      type="button"
+                      onClick={() => onSearchDeveloper(game.developer)}
+                      className="text-left text-lampu hover:underline"
+                    >
+                      {game.developer}
+                    </button>
+                  ) : (
+                    game.developer
+                  )}
+                  , {game.releaseDate}
                 </dd>
               </div>
               {game.changelog[0] && (

@@ -164,6 +164,62 @@ export function playStereoAudioCheck(): boolean {
   }
 }
 
+export interface GameReactionCounts {
+  likes: number;
+  scares: number;
+}
+
+const USER_REACTIONS_KEY = 'warungindie_reactions_v1';
+
+export function readUserReactions(): Record<string, { like?: boolean; scare?: boolean }> {
+  try {
+    const raw = localStorage.getItem(USER_REACTIONS_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, { like?: boolean; scare?: boolean }>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function writeUserReaction(gameId: string, kind: 'like' | 'scare', active: boolean) {
+  try {
+    const map = readUserReactions();
+    map[gameId] = { ...(map[gameId] || {}), [kind]: active };
+    localStorage.setItem(USER_REACTIONS_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export async function fetchGameReactions(gameId: string): Promise<GameReactionCounts> {
+  try {
+    const res = await fetch(`/api/reactions?gameId=${encodeURIComponent(gameId)}`, { cache: 'no-store' });
+    const data = (await res.json()) as { ok?: boolean; likes?: number; scares?: number };
+    if (data.ok) return { likes: Number(data.likes ?? 0), scares: Number(data.scares ?? 0) };
+  } catch {
+    // ignore offline
+  }
+  return { likes: 0, scares: 0 };
+}
+
+export async function toggleGameReaction(
+  gameId: string,
+  kind: 'like' | 'scare',
+  undo: boolean
+): Promise<GameReactionCounts | null> {
+  try {
+    const res = await fetch('/api/reactions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ gameId, kind, undo }),
+    });
+    const data = (await res.json()) as { ok?: boolean; likes?: number; scares?: number };
+    if (data.ok) return { likes: Number(data.likes ?? 0), scares: Number(data.scares ?? 0) };
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
 export async function shareGameChallenge(opts: {
   title: string;
   slug: string;

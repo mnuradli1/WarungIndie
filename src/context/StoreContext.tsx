@@ -10,6 +10,7 @@ import React, {
 } from 'react';
 import { GAMES, PLAYABLE_GAMES } from '../data/games';
 import { detectDevice, fetchPublicStats, trackEvent } from '../lib/analytics';
+import { findCollectionBySlug } from '../lib/collections';
 import { pageFromUrl, urlForPage } from '../lib/route';
 import {
   suitsDevice,
@@ -25,18 +26,27 @@ export type LibraryTab = 'pustaka' | 'wishlist';
 interface Route {
   page: ActivePage;
   slug: string | null;
+  collectionSlug: string | null;
   tab: LibraryTab;
 }
 
 function parsePage(page: string): Route {
   if (page.startsWith('#game/')) {
     const slug = page.slice('#game/'.length);
-    if (PLAYABLE_GAMES.some((g) => g.slug === slug)) return { page: 'detail', slug, tab: 'pustaka' };
+    if (PLAYABLE_GAMES.some((g) => g.slug === slug)) {
+      return { page: 'detail', slug, collectionSlug: null, tab: 'pustaka' };
+    }
   }
-  if (page === '#library') return { page: 'library', slug: null, tab: 'pustaka' };
-  if (page === '#wishlist') return { page: 'library', slug: null, tab: 'wishlist' };
-  if (page === '#analytics') return { page: 'analytics', slug: null, tab: 'pustaka' };
-  return { page: 'store', slug: null, tab: 'pustaka' };
+  if (page.startsWith('#koleksi/')) {
+    const col = page.slice('#koleksi/'.length);
+    if (findCollectionBySlug(col)) {
+      return { page: 'store', slug: null, collectionSlug: col, tab: 'pustaka' };
+    }
+  }
+  if (page === '#library') return { page: 'library', slug: null, collectionSlug: null, tab: 'pustaka' };
+  if (page === '#wishlist') return { page: 'library', slug: null, collectionSlug: null, tab: 'wishlist' };
+  if (page === '#analytics') return { page: 'analytics', slug: null, collectionSlug: null, tab: 'pustaka' };
+  return { page: 'store', slug: null, collectionSlug: null, tab: 'pustaka' };
 }
 
 export interface LiveGameStat {
@@ -49,6 +59,7 @@ interface StoreState {
   activePage: ActivePage;
   libraryTab: LibraryTab;
   selectedGameSlug: string | null;
+  activeCollectionSlug: string | null;
   activePlayerGameId: string | null;
   wishlist: string[];
   library: Record<string, LibraryEntry>;
@@ -65,9 +76,11 @@ interface StoreContextValue extends StoreState {
   liveGameStats: Record<string, LiveGameStat>;
   recentlyPlayed: LibraryEntry[];
   navigateStore: () => void;
+  navigateCollection: (slug: string) => void;
   navigateLibrary: () => void;
   navigateWishlist: () => void;
   openGameDetail: (slug: string) => void;
+  reloadPersistedProgress: () => void;
   launchWebGame: (gameId: string) => void;
   launchRandomWebGame: (matchDevice?: boolean) => void;
   closeWebGame: () => void;
@@ -164,7 +177,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const persisted = useMemo(() => loadPersisted(), []);
 
   const [route, setRoute] = useState<Route>(() => parsePage(pageFromUrl()));
-  const { page: activePage, slug: selectedGameSlug, tab: libraryTab } = route;
+  const { page: activePage, slug: selectedGameSlug, collectionSlug: activeCollectionSlug, tab: libraryTab } = route;
   const pendingScroll = useRef<number | null>(null);
   const closingPlayer = useRef(false);
   const [activePlayerGameId, setActivePlayerGameId] = useState<string | null>(null);
@@ -288,7 +301,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     window.history.scrollRestoration = 'manual';
     // Rapikan alamat: /#game/<slug> menjadi /g/<slug>/, dan alamat yang tidak dikenal menjadi beranda.
-    const page = parsePage(pageFromUrl()).page === 'store' ? '#store' : pageFromUrl();
+    const parsedInitial = parsePage(pageFromUrl());
+    const page =
+      parsedInitial.page === 'store' && !parsedInitial.collectionSlug ? '#store' : pageFromUrl();
     const [path, hash] = urlForPage(page).split('#');
     window.history.replaceState(null, '', path + window.location.search + (hash ? `#${hash}` : ''));
     trackEvent('pageview', { page });
@@ -343,8 +358,24 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [toastMessage]);
 
   const navigateStore = () => goTo('#store');
+  const navigateCollection = (slug: string) => {
+    if (findCollectionBySlug(slug)) goTo(`#koleksi/${slug}`);
+    else goTo('#store');
+  };
   const navigateLibrary = () => goTo('#library');
   const navigateWishlist = () => goTo('#wishlist');
+
+  const reloadPersistedProgress = useCallback(() => {
+    const fresh = loadPersisted();
+    if (!fresh) return;
+    setWishlist(Array.isArray(fresh.wishlist) ? fresh.wishlist : []);
+    setLibrary(fresh.library ? { ...defaultLibrary, ...fresh.library } : defaultLibrary);
+    setUnlockedAchievements(
+      fresh.unlockedAchievements && typeof fresh.unlockedAchievements === 'object'
+        ? fresh.unlockedAchievements
+        : {}
+    );
+  }, []);
 
   const openGameDetail = (slug: string) => {
     const g = PLAYABLE_GAMES.find((x) => x.slug === slug);
@@ -440,6 +471,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         activePage,
         libraryTab,
         selectedGameSlug,
+        activeCollectionSlug,
         activePlayerGameId,
         wishlist,
         library,
@@ -449,9 +481,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         submitModalOpen,
         toastMessage,
         navigateStore,
+        navigateCollection,
         navigateLibrary,
         navigateWishlist,
         openGameDetail,
+        reloadPersistedProgress,
         launchWebGame,
         launchRandomWebGame,
         closeWebGame,
