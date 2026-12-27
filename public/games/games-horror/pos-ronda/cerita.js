@@ -51,7 +51,8 @@ const Cerita = (() => {
     G.died++; G.mode = 'dead'; G.dt = 0; G.dk = 1; G.hit = null; G.y0 = look.yaw;
     const a = Math.atan2(H.x - P.x, -(H.z - P.z)); G.y1 = wrap(a - look.yaw); q.mati = 1;
     for (const k in amb) amb[k].set && amb[k].set(0, .05);
-    Snd.voice('haaa', 60, Snd.once(H.x, 1.8, H.z, { ref: 1 }), { whisper: true, breath: 1.7, step: .6, g: 1 });
+    const oK = Snd.once(H.x, 1.8, H.z, { ref: 1 }, 4);
+    if (!Snd.rekam('napas_gelap', oK, 1)) Snd.voice('haaa', 60, oK, { whisper: true, breath: 1.7, step: .6, g: 1 });
   }
   function ulang() { G.kali = (G.kali || 0) + 1; card('Di antara nisan', 'Kamu terbangun tengkurap. Senternya masih menyala.\nMinyaknya masih harus diambil.', mulai, 4000); }
   function selesai() {
@@ -87,7 +88,7 @@ const Cerita = (() => {
       const B = [
         [5.5, () => { cue('langkahmu ada gemanya', P.x - Math.sin(look.yaw) * 2, .2, P.z + Math.cos(look.yaw) * 2, 3); q.gema = 1; }],
         [8, () => { if (!q.nisan) say('Nisan itu masih baru.', false, 3); }],
-        [13, () => { q.gema = 0; Snd.voice('hihihi', 250, Snd.once(4, 1.2, 14, { ref: 1.8 }), { whisper: true, step: .16, breath: 1.2, g: .8 }); cue('tawa kecil di balik pohon', 4, 1.2, 14, 3); }],
+        [13, () => { q.gema = 0; const oT = Snd.once(4, 1.2, 14, { ref: 1.8 }, 4); if (!Snd.rekam('tawa_kubur', oT, .9)) Snd.voice('hihihi', 250, oT, { whisper: true, step: .16, breath: 1.2, g: .8 }); cue('tawa kecil di balik pohon', 4, 1.2, 14, 3); }],
         [18.5, () => { Snd.fx.drag(Snd.once(-3, .3, 17, { ref: 2 }), .8); cue('sesuatu digeser di balik nisan', -3, .3, 17, 3); }],
         [22, () => say('Ambil jerikennya. Lalu kembali.', false, 3)]
       ];
@@ -163,7 +164,7 @@ const Cerita = (() => {
   function lapor(v, mv) {
     if (v.fase === 2) { if (mv(9, -2.5, 1.5)) gone(); return; } if (!v.fase) { if (mv(2.1, -2.5, 1.5)) { v.fase = 1; v.t = 0; talk(`Om, ${ortu(v.ortu).toLowerCase()} sudah pulang.`, 3); } return; }
     v.ry += wrap(Math.atan2(-v.x, -v.z) - v.ry) * Math.min(1, dt * 5);
-    if (v.t > 3.6 && !v.k2) { v.k2 = 1; amb.crickets.set(0, .3); Snd.duck(1.4); talk('Tapi dari tadi berdiri di dapur. Menghadap tembok.', 4.5); }
+    if (v.t > 3.6 && !v.k2) { v.k2 = 1; amb.crickets.set(0, .3); Snd.duck(1.4); if (Snd.rekam('anak_dapur', v.snd.in, .95)) { v.bc = 4.6; say('“Tapi dari tadi berdiri di dapur. Menghadap tembok.”', false, 4.5); } else talk('Tapi dari tadi berdiri di dapur. Menghadap tembok.', 4.5); }
     if (v.t > 8.4 && !v.k3) { v.k3 = 1; talk('Aku disuruh tanya, Om tidurnya jam berapa.', 4.5); }
     if (v.t > 12.5) { v.fase = 2; amb.crickets.set(1, 3); }
   }

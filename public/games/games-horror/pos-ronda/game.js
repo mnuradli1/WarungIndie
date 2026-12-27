@@ -206,6 +206,7 @@ function arrive() {
 function talk(t, d) {
   const o = { step: .135, g: .85, breath: .1 }; const id = V.p.pitch;
   V.bc = (t.match(/[aiueo]/gi) || []).length * .13 + .2 + (V.sign && G.hour ? 1.15 : 0);
+  if (V.anak && /sudah lewat sini belum/i.test(t) && Snd.rekam('anak_tanya', V.snd.in, .95)) { say('“' + t + '”', false, d); return; }
   Snd.voice(t, id, V.snd.in, o);
   if (V.sign) Snd.voice(t, id * .515, V.snd.in, { ...o, g: .2, breath: .5, t: .035 });
   say('“' + t + '”', false, d);

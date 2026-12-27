@@ -1,9 +1,41 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Bug, Camera, ExternalLink, HelpCircle, Loader2, Maximize, Menu, RotateCcw, Share2, SkipForward, Smartphone, Sun, Volume2, VolumeX, X } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Bug,
+  Camera,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Clock,
+  Dices,
+  ExternalLink,
+  Gamepad2,
+  HelpCircle,
+  LayoutGrid,
+  Loader2,
+  Maximize,
+  Minimize,
+  PanelTop,
+  RotateCcw,
+  RotateCw,
+  Share2,
+  SkipForward,
+  Sun,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { trackEvent } from '../lib/analytics';
 import { playStereoAudioCheck, shareGameChallenge, submitBugReport } from '../lib/communityApi';
+import {
+  isPortraitViewport,
+  orientationLabel,
+  preferredOrientation,
+  prefetchGameUrl,
+  quickControlsHint,
+} from '../lib/device';
 import { exportGameplaySnapshot } from '../lib/shareCard';
+import { suggestGames } from '../lib/suggest';
 import { ensureCleanGameServiceWorkers } from '../lib/swCleanup';
 import { thumb } from '../lib/thumb';
 import { useFocusTrap } from '../lib/useFocusTrap';
@@ -14,20 +46,29 @@ import { ControlsList } from './ControlsList';
 const BAR_BUTTON =
   'inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-semibold transition';
 
+const SHEET_ACTION =
+  'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl px-3.5 text-[14px] font-semibold transition active:scale-[0.98]';
+
 export const WebArcadePlayer: React.FC = () => {
   const {
     games,
+    library,
     activePlayerGameId,
     closeWebGame,
+    switchWebGame,
+    launchRandomWebGame,
     incrementPlaytime,
     liveTelemetry,
     getGameAchievementProgress,
+    deviceClass,
     isMobileDevice,
     activeMarathon,
     nextMarathonGame,
     showToast,
+    lang,
     t,
   } = useStore();
+
   const game = games.find((g) => g.id === activePlayerGameId);
 
   const [gamma, setGamma] = useState(1);
@@ -35,8 +76,13 @@ export const WebArcadePlayer: React.FC = () => {
   const [sessionSeconds, setSessionSeconds] = useState(0);
   const [reloadKey, setReloadKey] = useState(0);
   const [helpOpen, setHelpOpen] = useState(false);
-  /** HP: bar atas diganti tombol kecil supaya game memenuhi layar */
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [dockOpen, setDockOpen] = useState(false);
+  /** HP default layar penuh dengan Floating Dock Pill; Tablet/PC default bar atas penuh. */
   const [immersive, setImmersive] = useState(false);
+  const [isPortrait, setIsPortrait] = useState(() => isPortraitViewport());
+  const [orientDismissed, setOrientDismissed] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [warnClosed, setWarnClosed] = useState(false);
   const [swReady, setSwReady] = useState(false);
   const [iframeLoaded, setIframeLoaded] = useState(false);
@@ -44,12 +90,21 @@ export const WebArcadePlayer: React.FC = () => {
   const [reportMsg, setReportMsg] = useState('');
   const [reportSending, setReportSending] = useState(false);
   const [snapBusy, setSnapBusy] = useState(false);
+
   const stageRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const helpDrawerRef = useRef<HTMLDivElement>(null);
+  const switcherRef = useRef<HTMLDivElement>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
   const snapTimeoutRef = useRef<number | null>(null);
+  const deviceClassRef = useRef(deviceClass);
+  const wasOpenRef = useRef(false);
+
+  deviceClassRef.current = deviceClass;
 
   useFocusTrap(helpDrawerRef, helpOpen);
+  useFocusTrap(switcherRef, switcherOpen);
+  useFocusTrap(dockRef, dockOpen);
 
   useEffect(() => {
     let cancelled = false;
@@ -62,6 +117,22 @@ export const WebArcadePlayer: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    const onViewportChange = () => setIsPortrait(isPortraitViewport());
+    window.addEventListener('resize', onViewportChange);
+    window.addEventListener('orientationchange', onViewportChange);
+    return () => {
+      window.removeEventListener('resize', onViewportChange);
+      window.removeEventListener('orientationchange', onViewportChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onFullscreenChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
+
+  useEffect(() => {
     if (!activePlayerGameId) return;
     setIframeLoaded(false);
     const safety = setTimeout(() => setIframeLoaded(true), 3500);
@@ -69,17 +140,42 @@ export const WebArcadePlayer: React.FC = () => {
   }, [activePlayerGameId, reloadKey]);
 
   useEffect(() => {
+    if (!activePlayerGameId) {
+      wasOpenRef.current = false;
+      setHelpOpen(false);
+      setSwitcherOpen(false);
+      setDockOpen(false);
+      return;
+    }
+    const freshOpen = !wasOpenRef.current;
+    wasOpenRef.current = true;
+
     setSessionSeconds(0);
     setReloadKey(0);
     setGamma(1);
     setMuted(false);
     setHelpOpen(false);
+    setSwitcherOpen(false);
+    setDockOpen(false);
     setWarnClosed(false);
+    setOrientDismissed(false);
     setReportOpen(false);
     setReportMsg('');
-    const next = games.find((g) => g.id === activePlayerGameId);
-    if (next) setImmersive(isMobileDevice && suitsDevice(next, 'mobile'));
-  }, [activePlayerGameId, games, isMobileDevice]);
+
+    if (freshOpen) {
+      // Mobile default immersive dock; Tablet & Desktop selalu mulai dengan bar atas lengkap.
+      setImmersive(deviceClassRef.current === 'mobile');
+    } else if (deviceClassRef.current === 'mobile') {
+      setImmersive(true);
+    }
+  }, [activePlayerGameId]);
+
+  // Jika jendela diperkecil ke lebar HP saat player terbuka, lipat bar atas otomatis tanpa mereset game.
+  useEffect(() => {
+    if (activePlayerGameId && deviceClass === 'mobile') {
+      setImmersive(true);
+    }
+  }, [activePlayerGameId, deviceClass]);
 
   // Cegah layar HP/laptop meredup otomatis saat sedang main (Screen Wake Lock API)
   useEffect(() => {
@@ -88,7 +184,11 @@ export const WebArcadePlayer: React.FC = () => {
     let cancelled = false;
     const requestLock = async () => {
       try {
-        const wl = (navigator as unknown as { wakeLock?: { request: (t: 'screen') => Promise<{ release?: () => Promise<void> }> } }).wakeLock;
+        const wl = (
+          navigator as unknown as {
+            wakeLock?: { request: (t: 'screen') => Promise<{ release?: () => Promise<void> }> };
+          }
+        ).wakeLock;
         if (!wl || document.visibilityState !== 'visible') return;
         const lock = await wl.request('screen');
         if (cancelled) {
@@ -154,10 +254,57 @@ export const WebArcadePlayer: React.FC = () => {
     };
   }, [activePlayerGameId]);
 
-  const handleFullscreen = useCallback(() => {
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    else stageRef.current?.requestFullscreen?.().catch(() => {});
+  const lockLandscapeIfSupported = useCallback(async (): Promise<boolean> => {
+    try {
+      const orient = screen.orientation as unknown as { lock?: (mode: string) => Promise<void> } | undefined;
+      if (orient?.lock) {
+        await orient.lock('landscape');
+        return true;
+      }
+    } catch {
+      // browser atau perangkat menolak kunci orientasi
+    }
+    return false;
   }, []);
+
+  const handleFullscreen = useCallback(async () => {
+    if (document.fullscreenElement) {
+      try {
+        await document.exitFullscreen();
+      } catch {
+        // ignore
+      }
+      try {
+        const orient = screen.orientation as unknown as { unlock?: () => void } | undefined;
+        orient?.unlock?.();
+      } catch {
+        // ignore
+      }
+      return;
+    }
+    try {
+      await stageRef.current?.requestFullscreen?.();
+    } catch {
+      // browser tidak mendukung fullscreen pada container
+    }
+    if (game && deviceClass !== 'desktop' && preferredOrientation(game) === 'landscape') {
+      await lockLandscapeIfSupported();
+    }
+  }, [game, deviceClass, lockLandscapeIfSupported]);
+
+  const handleLandscapeHelper = useCallback(async () => {
+    try {
+      if (!document.fullscreenElement && stageRef.current?.requestFullscreen) {
+        await stageRef.current.requestFullscreen();
+      }
+    } catch {
+      // beberapa browser mobile (mis. iOS Safari) tidak mendukung requestFullscreen pada div
+    }
+    const locked = await lockLandscapeIfSupported();
+    if (!locked && isPortraitViewport()) {
+      showToast(t('Putar HP ke posisi miring biar layar lebih lega.', 'Rotate your phone sideways for a wider screen.'));
+    }
+  }, [lockLandscapeIfSupported, showToast, t]);
 
   const handleSnapshot = useCallback(() => {
     if (snapBusy || !iframeRef.current?.contentWindow) return;
@@ -172,11 +319,31 @@ export const WebArcadePlayer: React.FC = () => {
     }, 2500);
   }, [snapBusy, showToast, t]);
 
+  const openSwitcher = useCallback(() => {
+    setDockOpen(false);
+    setHelpOpen(false);
+    setSwitcherOpen(true);
+  }, []);
+
+  const openHelp = useCallback(() => {
+    setDockOpen(false);
+    setSwitcherOpen(false);
+    setHelpOpen(true);
+  }, []);
+
+  const openDock = useCallback(() => {
+    setSwitcherOpen(false);
+    setHelpOpen(false);
+    setDockOpen(true);
+  }, []);
+
   useEffect(() => {
     if (!activePlayerGameId) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (helpOpen) setHelpOpen(false);
+        if (switcherOpen) setSwitcherOpen(false);
+        else if (dockOpen) setDockOpen(false);
+        else if (helpOpen) setHelpOpen(false);
         else closeWebGame();
         return;
       }
@@ -189,18 +356,33 @@ export const WebArcadePlayer: React.FC = () => {
         setMuted((v) => !v);
       } else if (k === 'f') {
         e.preventDefault();
-        handleFullscreen();
+        void handleFullscreen();
       } else if (k === 'h') {
         e.preventDefault();
-        setHelpOpen((v) => !v);
+        if (helpOpen) setHelpOpen(false);
+        else openHelp();
       } else if (k === 's') {
         e.preventDefault();
         handleSnapshot();
+      } else if (k === 'g') {
+        e.preventDefault();
+        if (switcherOpen) setSwitcherOpen(false);
+        else openSwitcher();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [activePlayerGameId, closeWebGame, helpOpen, handleFullscreen, handleSnapshot]);
+  }, [
+    activePlayerGameId,
+    closeWebGame,
+    switcherOpen,
+    dockOpen,
+    helpOpen,
+    handleFullscreen,
+    handleSnapshot,
+    openHelp,
+    openSwitcher,
+  ]);
 
   useEffect(() => {
     if (!activePlayerGameId || !game) return;
@@ -233,13 +415,38 @@ export const WebArcadePlayer: React.FC = () => {
     };
   }, [activePlayerGameId, game, showToast, t]);
 
+  const suggestedGames = useMemo(() => {
+    if (!game) return [];
+    const playable = games.filter((g) => Boolean(g.playUrl));
+    return suggestGames(
+      playable,
+      (id) => library[id]?.playtimeSeconds ?? 0,
+      deviceClass === 'desktop' ? 'desktop' : 'mobile',
+      game.id,
+      6
+    );
+  }, [game, games, library, deviceClass]);
+
   if (!game || !game.playUrl) return null;
 
   const clock = `${String(Math.floor(sessionSeconds / 60)).padStart(2, '0')}:${String(sessionSeconds % 60).padStart(2, '0')}`;
   const ach = getGameAchievementProgress(game.id);
   const telemetry = liveTelemetry?.gameId === game.id ? liveTelemetry : null;
-  /** Game khusus HP yang dibuka di PC tetap berbentuk layar HP. */
+  /** Game khusus HP yang dibuka di PC/tablet tetap berbentuk layar HP. */
   const phoneFrame = !isMobileDevice && game.preferredViewport !== 'desktop' && !suitsDevice(game, 'desktop');
+  const gameOrient = preferredOrientation(game);
+  const orientBadge = orientationLabel(game, deviceClass, lang);
+  const controlsHint = quickControlsHint(game, deviceClass, lang);
+  const showFloatingDock = immersive || (isFullscreen && deviceClass !== 'desktop');
+  const showPcOnMobileWarn = isMobileDevice && !suitsDevice(game, 'mobile') && !warnClosed;
+  const showOrientBanner =
+    deviceClass === 'mobile' &&
+    gameOrient === 'landscape' &&
+    isPortrait &&
+    !orientDismissed &&
+    !dockOpen &&
+    !switcherOpen &&
+    !helpOpen;
 
   const handleShare = async () => {
     const mode = await shareGameChallenge({
@@ -257,7 +464,7 @@ export const WebArcadePlayer: React.FC = () => {
     const res = await submitBugReport({
       gameId: game.id,
       message: reportMsg.trim(),
-      device: isMobileDevice ? 'mobile' : 'desktop',
+      device: deviceClass === 'desktop' ? 'desktop' : 'mobile',
       viewport: `${window.innerWidth}x${window.innerHeight}`,
     });
     setReportSending(false);
@@ -270,59 +477,27 @@ export const WebArcadePlayer: React.FC = () => {
     showToast(t('Laporan terkirim, terima kasih!', 'Report sent, thank you!'));
   };
 
+  const cycleGamma = () => setGamma((g) => (g === 1 ? 1.18 : g === 1.18 ? 1.35 : 1));
   const inMarathon = Boolean(activeMarathon && activeMarathon.gameIds[activeMarathon.index] === game.id);
   const marathonHasNext = Boolean(activeMarathon && activeMarathon.index + 1 < activeMarathon.gameIds.length);
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`Main ${game.title}`} className="fixed inset-0 z-50 flex h-[100dvh] flex-col bg-kayu">
-      {immersive ? (
-        /* Game bothDevices punya tombol Jeda/Menu sendiri di pojok kanan atas, jadi tombol situs di tengah. */
-        <div
-          className={`fixed top-[max(0.5rem,env(safe-area-inset-top))] z-50 flex items-center gap-1.5 ${
-            game.bothDevices ? 'left-1/2 -translate-x-1/2' : 'right-2'
-          }`}
-        >
-          <button
-            onClick={() => setMuted((v) => !v)}
-            aria-pressed={muted}
-            className={`flex h-10 w-10 items-center justify-center rounded-full ${
-              muted ? 'bg-cabe text-white' : 'bg-kayu/85 text-krem'
-            }`}
-            title={muted ? t('Nyalakan suara', 'Unmute audio') : t('Bisukan suara', 'Mute audio')}
-            aria-label={muted ? t('Nyalakan suara', 'Unmute audio') : t('Bisukan suara', 'Mute audio')}
-          >
-            {muted ? <VolumeX className="h-[18px] w-[18px]" /> : <Volume2 className="h-[18px] w-[18px]" />}
-          </button>
-          <button
-            onClick={() => setHelpOpen((v) => !v)}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-kayu/85 text-krem"
-            title="Bantuan"
-            aria-label="Bantuan"
-          >
-            <HelpCircle className="h-[18px] w-[18px]" />
-          </button>
-          <button
-            onClick={() => setImmersive(false)}
-            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-kayu/85 px-3 text-[13px] font-semibold text-krem"
-          >
-            <Menu className="h-4 w-4" />
-            Menu
-          </button>
-          <button
-            onClick={closeWebGame}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-cabe text-white"
-            title="Keluar Game"
-            aria-label="Keluar"
-          >
-            <X className="h-[18px] w-[18px]" />
-          </button>
-        </div>
-      ) : (
-        <header className="flex items-center justify-between gap-2 px-2.5 py-2 sm:px-3">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Main ${game.title}`}
+      className="fixed inset-0 z-50 flex h-[100dvh] flex-col bg-kayu overscroll-none touch-none select-none"
+    >
+      {!immersive && (
+        <header className="flex items-center justify-between gap-2 border-b border-garis/40 px-2.5 py-2 sm:px-3">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            <button onClick={closeWebGame} className={`${BAR_BUTTON} shrink-0 bg-cabe text-white hover:bg-[#dd5a43]`}>
+            <button
+              type="button"
+              onClick={closeWebGame}
+              className={`${BAR_BUTTON} shrink-0 bg-cabe text-white hover:bg-[#dd5a43]`}
+            >
               <X className="h-4 w-4" />
-              <span className="hidden min-[400px]:inline">Keluar</span>
+              <span className="hidden min-[400px]:inline">{t('Keluar', 'Exit')}</span>
             </button>
             <h2 className="truncate text-[15px] font-bold text-krem sm:text-[16px]">{game.title}</h2>
             <span className="hidden shrink-0 text-[14px] text-redup tabular-nums sm:inline">{clock}</span>
@@ -337,8 +512,13 @@ export const WebArcadePlayer: React.FC = () => {
           <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             {inMarathon && (
               <button
+                type="button"
                 onClick={nextMarathonGame}
-                title={marathonHasNext ? t('Lanjut game maraton berikutnya', 'Next marathon game') : t('Selesaikan maraton', 'Finish marathon')}
+                title={
+                  marathonHasNext
+                    ? t('Lanjut game maraton berikutnya', 'Next marathon game')
+                    : t('Selesaikan maraton', 'Finish marathon')
+                }
                 className={`${BAR_BUTTON} btn-main`}
               >
                 <SkipForward className="h-4 w-4" />
@@ -350,9 +530,25 @@ export const WebArcadePlayer: React.FC = () => {
               </button>
             )}
             <button
+              type="button"
+              onClick={() => (switcherOpen ? setSwitcherOpen(false) : openSwitcher())}
+              aria-expanded={switcherOpen}
+              aria-label={t('Ganti game cepat', 'Quick switch game')}
+              title={t('Ganti game cepat (Alt+G)', 'Quick switch game (Alt+G)')}
+              className={`${BAR_BUTTON} ${switcherOpen ? 'btn-main' : 'btn-2'}`}
+            >
+              <LayoutGrid className="h-4 w-4" />
+              <span className="hidden sm:inline">{t('Ganti game', 'Switch')}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setMuted((v) => !v)}
               aria-pressed={muted}
-              title={muted ? t('Nyalakan suara (Alt+M)', 'Unmute audio (Alt+M)') : t('Bisukan suara (Alt+M)', 'Mute audio (Alt+M)')}
+              title={
+                muted
+                  ? t('Nyalakan suara (Alt+M)', 'Unmute audio (Alt+M)')
+                  : t('Bisukan suara (Alt+M)', 'Mute audio (Alt+M)')
+              }
               aria-label={muted ? t('Nyalakan suara', 'Unmute audio') : t('Bisukan suara', 'Mute audio')}
               className={`${BAR_BUTTON} ${muted ? 'bg-cabe text-white hover:bg-[#dd5a43]' : 'btn-2'}`}
             >
@@ -360,89 +556,141 @@ export const WebArcadePlayer: React.FC = () => {
               <span className="hidden xl:inline">{muted ? t('Dibisukan', 'Muted') : t('Suara', 'Sound')}</span>
             </button>
             <button
-              onClick={() => setHelpOpen((v) => !v)}
+              type="button"
+              onClick={() => (helpOpen ? setHelpOpen(false) : openHelp())}
               aria-expanded={helpOpen}
-              aria-label="Bantuan"
-              title="Bantuan (Alt+H)"
+              aria-label={t('Bantuan', 'Help')}
+              title={t('Bantuan (Alt+H)', 'Help (Alt+H)')}
               className={`${BAR_BUTTON} ${helpOpen ? 'btn-main' : 'btn-2'}`}
             >
               <HelpCircle className="h-4 w-4" />
-              <span className="hidden sm:inline">{t('Bantuan', 'Help')}</span>
+              <span className="hidden lg:inline">{t('Bantuan', 'Help')}</span>
             </button>
             <button
+              type="button"
               onClick={handleSnapshot}
               disabled={snapBusy}
-              title={t('Jepret momen layar', 'Capture gameplay moment')}
+              title={t('Jepret momen layar (Alt+S)', 'Capture gameplay moment (Alt+S)')}
               aria-label={t('Jepret momen layar', 'Capture gameplay moment')}
               className={`${BAR_BUTTON} btn-2 disabled:opacity-50`}
             >
               <Camera className="h-4 w-4" />
             </button>
             <button
-              onClick={() => setGamma((g) => (g === 1 ? 1.18 : g === 1.18 ? 1.35 : 1))}
-              title="Terangkan layar"
+              type="button"
+              onClick={cycleGamma}
+              title={t('Terangkan layar', 'Brighten screen')}
               aria-label={`Kecerahan ${Math.round(gamma * 100)} persen`}
               className={`${BAR_BUTTON} tabular-nums ${gamma > 1 ? 'btn-main' : 'btn-2'}`}
             >
               <Sun className="h-4 w-4" />
-              <span className="hidden md:inline">{Math.round(gamma * 100)}%</span>
+              <span className="hidden lg:inline">{Math.round(gamma * 100)}%</span>
             </button>
             <button
+              type="button"
               onClick={() => setReloadKey((k) => k + 1)}
-              title="Muat ulang"
-              aria-label="Muat ulang"
+              title={t('Muat ulang', 'Reload game')}
+              aria-label={t('Muat ulang', 'Reload game')}
               className={`${BAR_BUTTON} btn-2`}
             >
               <RotateCcw className="h-4 w-4" />
             </button>
-            {isMobileDevice ? (
-              <button
-                onClick={() => setImmersive(true)}
-                title="Layar penuh"
-                aria-label="Layar penuh"
-                className={`${BAR_BUTTON} btn-2`}
-              >
-                <Smartphone className="h-4 w-4" />
-              </button>
-            ) : (
-              <button
-                onClick={handleFullscreen}
-                title="Layar penuh"
-                aria-label="Layar penuh"
-                className={`${BAR_BUTTON} btn-2`}
-              >
-                <Maximize className="h-4 w-4" />
-                <span className="hidden lg:inline">Layar penuh</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setImmersive(true)}
+              title={t('Sembunyikan bar atas', 'Hide top bar')}
+              aria-label={t('Sembunyikan bar atas', 'Hide top bar')}
+              className={`${BAR_BUTTON} btn-2`}
+            >
+              <ChevronUp className="h-4 w-4" />
+              <span className="hidden xl:inline">{t('Sembunyikan bar', 'Hide bar')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleFullscreen()}
+              title={isFullscreen ? t('Keluar layar penuh (Alt+F)', 'Exit fullscreen (Alt+F)') : t('Layar penuh (Alt+F)', 'Fullscreen (Alt+F)')}
+              aria-label={isFullscreen ? t('Keluar layar penuh', 'Exit fullscreen') : t('Layar penuh', 'Fullscreen')}
+              className={`${BAR_BUTTON} btn-2`}
+            >
+              {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
+              <span className="hidden xl:inline">{t('Layar penuh', 'Fullscreen')}</span>
+            </button>
           </div>
         </header>
       )}
 
-      {isMobileDevice && !suitsDevice(game, 'mobile') && !warnClosed && (
-        <div className="flex items-center justify-between gap-3 bg-panel2 px-3 py-2 text-[14px] text-krem">
-          <span>{game.title} dibuat untuk PC, dengan mouse dan keyboard. Kamu tetap bisa mencobanya di sini.</span>
-          <button onClick={() => setWarnClosed(true)} className="shrink-0 px-2 font-bold text-lampu">
+      {showPcOnMobileWarn && (
+        <div
+          className={`flex items-center justify-between gap-3 border-b border-garis/40 bg-panel2 px-3 py-2 text-[13px] text-krem ${
+            immersive ? 'pt-[max(0.5rem,env(safe-area-inset-top))]' : ''
+          }`}
+        >
+          <span>
+            {game.title} dibuat untuk PC, dengan mouse dan keyboard. Kamu tetap bisa mencobanya di sini.
+          </span>
+          <button
+            type="button"
+            onClick={() => setWarnClosed(true)}
+            className="shrink-0 rounded-full px-2.5 py-1 font-bold text-lampu hover:bg-kayu/50"
+          >
             Oke
           </button>
         </div>
       )}
 
       <div ref={stageRef} className="relative flex min-h-0 flex-1 items-center justify-center bg-black">
+        {/* Floating Dock Pill tunggal (kiri atas) untuk HP & mode layar lega Tablet */}
+        {showFloatingDock && (
+          <button
+            type="button"
+            onClick={openDock}
+            aria-expanded={dockOpen}
+            aria-haspopup="dialog"
+            aria-label={t('Buka menu cepat WarungIndie', 'Open WarungIndie quick menu')}
+            className={`absolute left-2.5 z-30 inline-flex h-9 items-center gap-1.5 rounded-full border border-garis/50 bg-kayu/80 px-3 text-[13px] font-bold text-krem shadow-lg backdrop-blur-md transition hover:border-lampu/60 hover:bg-kayu/95 active:scale-95 ${
+              showPcOnMobileWarn ? 'top-2' : 'top-[max(0.5rem,env(safe-area-inset-top))]'
+            }`}
+          >
+            <span className="h-2 w-2 rounded-full bg-lampu" aria-hidden="true" />
+            <span>Warung</span>
+            {muted && <VolumeX className="h-3.5 w-3.5 text-cabe" aria-hidden="true" />}
+            <ChevronDown className="h-3.5 w-3.5 text-redup" aria-hidden="true" />
+          </button>
+        )}
+
+        {/* Loading Overlay ala Poki: thumbnail + spinner + kontrol instan + badge orientasi */}
         {!iframeLoaded && (
           <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-malam px-6 text-center">
-            <img
-              src={thumb(game.coverImage)}
-              alt=""
-              className="aspect-video w-full max-w-[260px] rounded-xl object-cover opacity-80 shadow-lg"
-            />
+            <div className="relative w-full max-w-[272px] overflow-hidden rounded-2xl border border-garis/60 shadow-2xl">
+              <img
+                src={thumb(game.coverImage)}
+                alt=""
+                className="aspect-video w-full object-cover opacity-90"
+              />
+              <span className="absolute right-2 top-2 rounded-full border border-garis/60 bg-kayu/85 px-2.5 py-1 text-[11px] font-bold tracking-wide text-lampu backdrop-blur-sm">
+                {orientBadge}
+              </span>
+            </div>
             <div className="flex items-center gap-2.5 text-krem">
               <Loader2 className="h-5 w-5 animate-spin text-lampu" />
-              <span className="font-papan text-[22px] tracking-wide">Memuat {game.title}…</span>
+              <span className="font-papan text-[22px] tracking-wide">
+                {t(`Memuat ${game.title}…`, `Loading ${game.title}…`)}
+              </span>
             </div>
-            <p className="max-w-sm text-[14px] leading-relaxed text-redup">{game.deviceNote}</p>
+            <div className="flex max-w-md flex-col items-center gap-2">
+              <div className="inline-flex items-center gap-2 rounded-2xl border border-lampu/35 bg-panel/95 px-4 py-2.5 text-[13px] font-semibold leading-snug text-krem shadow-md sm:text-[14px]">
+                <Gamepad2 className="h-4 w-4 shrink-0 text-lampu" aria-hidden="true" />
+                <span>{controlsHint}</span>
+              </div>
+              <span className="inline-flex items-center gap-1.5 text-[12px] text-redup">
+                <span>{orientBadge}</span>
+                <span aria-hidden="true">·</span>
+                <span className="tabular-nums">{game.estimatedDuration}</span>
+              </span>
+            </div>
           </div>
         )}
+
         {swReady && (
           <iframe
             ref={iframeRef}
@@ -459,20 +707,336 @@ export const WebArcadePlayer: React.FC = () => {
           />
         )}
 
+        {/* Smart Orientation Helper Banner (non-blocking & dismissible untuk game landscape di HP tegak) */}
+        {showOrientBanner && (
+          <div
+            role="status"
+            className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-md flex-wrap items-center justify-between gap-2 rounded-2xl border border-lampu/40 bg-kayu/92 px-3 py-2.5 shadow-2xl backdrop-blur-md"
+          >
+            <div className="flex min-w-0 items-center gap-2 text-[13px] font-semibold text-krem">
+              <RotateCw className="h-4 w-4 shrink-0 text-lampu" aria-hidden="true" />
+              <span className="truncate">
+                {t('Miringkan HP biar layar lega', 'Rotate phone for a wider view')}
+              </span>
+            </div>
+            <div className="ml-auto flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => void handleLandscapeHelper()}
+                className="btn-main inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[12px] font-bold whitespace-nowrap"
+              >
+                <Maximize className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('Layar Miring', 'Landscape')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setOrientDismissed(true)}
+                className="btn-2 inline-flex h-9 items-center rounded-full px-3 text-[12px] font-semibold whitespace-nowrap text-redup hover:text-krem"
+              >
+                {t('Tetap tegak', 'Keep portrait')}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Bottom Action Sheet ramah ibu jari (dibuka dari Floating Dock Pill) */}
+        {dockOpen && (
+          <div
+            onClick={() => setDockOpen(false)}
+            className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[2px]"
+          >
+            <div
+              ref={dockRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('Menu cepat permainan', 'Quick game menu')}
+              onClick={(e) => e.stopPropagation()}
+              className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] mx-auto max-h-[85dvh] max-w-md overflow-y-auto rounded-3xl border border-garis/70 bg-panel p-4 shadow-2xl touch-pan-y overscroll-contain"
+            >
+              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-garis/80" aria-hidden="true" />
+
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <img
+                    src={thumb(game.coverImage)}
+                    alt=""
+                    className="h-10 w-14 shrink-0 rounded-xl bg-kayu object-cover"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-[15px] font-bold text-krem">{game.title}</p>
+                    <p className="flex items-center gap-1.5 text-[12px] text-redup tabular-nums">
+                      <span>{clock}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{orientBadge}</span>
+                    </p>
+                  </div>
+                </div>
+                <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                  {!isMobileDevice && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setImmersive(false);
+                        setDockOpen(false);
+                      }}
+                      className="btn-2 inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold"
+                    >
+                      <PanelTop className="h-3.5 w-3.5 text-lampu" />
+                      <span>{t('Tampilkan bar', 'Show bar')}</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    aria-label={t('Tutup menu', 'Close menu')}
+                    onClick={() => setDockOpen(false)}
+                    className="btn-2 flex h-10 w-10 items-center justify-center rounded-full"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              {inMarathon && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDockOpen(false);
+                    nextMarathonGame();
+                  }}
+                  className={`${SHEET_ACTION} mb-2.5 w-full border border-lampu/40 bg-panel2 text-lampu hover:bg-garis/70`}
+                >
+                  <SkipForward className="h-4 w-4 shrink-0" />
+                  <span>
+                    {marathonHasNext
+                      ? `${t('Lanjut Maraton', 'Next Marathon')} (${activeMarathon!.index + 2}/${activeMarathon!.gameIds.length})`
+                      : t('Selesaikan Maraton', 'Finish Marathon')}
+                  </span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={openSwitcher}
+                className={`${SHEET_ACTION} btn-main mb-2.5 w-full text-[15px] font-bold`}
+              >
+                <LayoutGrid className="h-5 w-5 shrink-0" />
+                <span>{t('Ganti Game Cepat', 'Quick Switch Game')}</span>
+              </button>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMuted((v) => !v)}
+                  aria-pressed={muted}
+                  className={`${SHEET_ACTION} ${
+                    muted ? 'bg-cabe text-white hover:bg-[#dd5a43]' : 'btn-2'
+                  }`}
+                >
+                  {muted ? <VolumeX className="h-4 w-4 shrink-0" /> : <Volume2 className="h-4 w-4 shrink-0 text-lampu" />}
+                  <span>{muted ? t('Dibisukan', 'Muted') : t('Suara', 'Sound')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDockOpen(false);
+                    void handleFullscreen();
+                  }}
+                  className={`${SHEET_ACTION} ${
+                    isFullscreen ? 'border border-lampu/50 bg-panel2 text-lampu' : 'btn-2'
+                  }`}
+                >
+                  {isFullscreen ? (
+                    <Minimize className="h-4 w-4 shrink-0" />
+                  ) : (
+                    <Maximize className="h-4 w-4 shrink-0 text-lampu" />
+                  )}
+                  <span>{isFullscreen ? t('Keluar Penuh', 'Exit Full') : t('Layar Penuh', 'Fullscreen')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={cycleGamma}
+                  className={`${SHEET_ACTION} tabular-nums ${
+                    gamma > 1 ? 'border border-lampu/50 bg-panel2 text-lampu' : 'btn-2'
+                  }`}
+                >
+                  <Sun className="h-4 w-4 shrink-0 text-lampu" />
+                  <span>
+                    {t('Terangkan', 'Bright')} {Math.round(gamma * 100)}%
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={snapBusy}
+                  onClick={() => {
+                    setDockOpen(false);
+                    window.setTimeout(handleSnapshot, 120);
+                  }}
+                  className={`${SHEET_ACTION} btn-2 disabled:opacity-50`}
+                >
+                  <Camera className="h-4 w-4 shrink-0 text-lampu" />
+                  <span>{t('Jepret Momen', 'Snapshot')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReloadKey((k) => k + 1);
+                    setDockOpen(false);
+                  }}
+                  className={`${SHEET_ACTION} btn-2`}
+                >
+                  <RotateCcw className="h-4 w-4 shrink-0" />
+                  <span>{t('Muat Ulang', 'Reload')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={openHelp}
+                  className={`${SHEET_ACTION} btn-2`}
+                >
+                  <HelpCircle className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{t('Bantuan & Bug', 'Help & Bug')}</span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={closeWebGame}
+                className={`${SHEET_ACTION} mt-2.5 w-full bg-cabe text-[15px] font-bold text-white hover:bg-[#dd5a43]`}
+              >
+                <X className="h-5 w-5 shrink-0" />
+                <span>{t('Keluar Game', 'Exit Game')}</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Drawer "Ganti Game Cepat" 1-ketuk untuk semua perangkat */}
+        {switcherOpen && (
+          <div
+            onClick={() => setSwitcherOpen(false)}
+            className="absolute inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-[2px]"
+          >
+            <div
+              ref={switcherRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('Ganti Game Cepat', 'Quick Switch Game')}
+              onClick={(e) => e.stopPropagation()}
+              className="flex h-full w-full max-w-md flex-col border-l border-garis/60 bg-panel shadow-2xl touch-pan-y overscroll-contain"
+            >
+              <div
+                className={`flex items-center justify-between gap-3 border-b border-garis/50 px-5 py-4 ${
+                  immersive ? 'pt-[max(1rem,env(safe-area-inset-top))]' : ''
+                }`}
+              >
+                <div>
+                  <h3 className="font-papan text-[22px] tracking-wide text-krem">
+                    {t('Ganti Game Cepat', 'Quick Switch Game')}
+                  </h3>
+                  <p className="text-[13px] text-redup">
+                    {t('Pindah game 1 ketuk tanpa keluar layar', 'Switch games in 1 tap without leaving')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label={t('Tutup ganti game', 'Close game switcher')}
+                  onClick={() => setSwitcherOpen(false)}
+                  className="btn-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="flex-1 space-y-2.5 overflow-y-auto px-4 py-3.5 touch-pan-y overscroll-contain">
+                {suggestedGames.map((sg) => {
+                  const unplayed = (library[sg.id]?.playtimeSeconds ?? 0) < 60;
+                  return (
+                    <button
+                      key={sg.id}
+                      type="button"
+                      onMouseEnter={() => prefetchGameUrl(sg.playUrl)}
+                      onFocus={() => prefetchGameUrl(sg.playUrl)}
+                      onClick={() => {
+                        setSwitcherOpen(false);
+                        switchWebGame(sg.id);
+                      }}
+                      className="group flex min-h-[76px] w-full items-center gap-3 rounded-2xl border border-garis/60 bg-panel2/80 p-2.5 text-left transition hover:border-lampu/70 hover:bg-panel2 active:scale-[0.99]"
+                    >
+                      <img
+                        src={thumb(sg.coverImage)}
+                        alt=""
+                        decoding="async"
+                        className="h-16 w-24 shrink-0 rounded-xl bg-kayu object-cover"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="truncate text-[15px] font-bold text-krem group-hover:text-lampu">
+                            {sg.title}
+                          </span>
+                          {unplayed && (
+                            <span className="shrink-0 rounded-full bg-lampu/15 px-1.5 py-0.5 text-[10px] font-bold text-lampu">
+                              {t('Baru', 'New')}
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px] text-redup">
+                          <span className="rounded-md bg-kayu/85 px-2 py-0.5 font-semibold text-teks">
+                            {orientationLabel(sg, deviceClass, lang)}
+                          </span>
+                          <span className="inline-flex items-center gap-1 tabular-nums">
+                            <Clock className="h-3 w-3" aria-hidden="true" />
+                            {sg.estimatedDuration}
+                          </span>
+                        </div>
+                      </div>
+                      <ChevronRight
+                        className="h-4 w-4 shrink-0 text-redup transition group-hover:translate-x-0.5 group-hover:text-lampu"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="border-t border-garis/50 bg-kayu/80 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSwitcherOpen(false);
+                    launchRandomWebGame(true);
+                  }}
+                  className="btn-main inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full px-4 text-[15px] font-bold"
+                >
+                  <Dices className="h-5 w-5 shrink-0" />
+                  <span>{t('Pilihkan Game Acak', 'Pick a Random Game')}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Drawer Bantuan, Kontrol, Pencapaian & Lapor Bug */}
         {helpOpen && (
           <div
             onClick={() => setHelpOpen(false)}
-            className="absolute inset-0 z-40 flex justify-end bg-black/70"
+            className="absolute inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-[2px]"
           >
             <div
               ref={helpDrawerRef}
               onClick={(e) => e.stopPropagation()}
-              className={`h-full w-full max-w-md space-y-7 overflow-y-auto bg-panel p-5 ${immersive ? 'pt-16' : ''}`}
+              className={`h-full w-full max-w-md space-y-7 overflow-y-auto border-l border-garis/60 bg-panel p-5 touch-pan-y overscroll-contain ${
+                immersive ? 'pt-[max(1.25rem,env(safe-area-inset-top))]' : ''
+              }`}
             >
               <section>
                 <div className="flex items-center justify-between">
                   <h3 className="font-papan text-[22px] text-krem">{t('Cara main', 'How to play')}</h3>
                   <button
+                    type="button"
                     aria-label="Tutup bantuan"
                     onClick={() => setHelpOpen(false)}
                     className="btn-2 flex h-10 w-10 items-center justify-center rounded-full"
@@ -481,11 +1045,11 @@ export const WebArcadePlayer: React.FC = () => {
                   </button>
                 </div>
                 <ControlsList game={game} className="mt-3" />
-                {!isMobileDevice && (
+                {deviceClass === 'desktop' && (
                   <p className="mt-3 rounded-lg bg-kayu/60 px-3 py-2 text-[12px] text-redup">
                     {t(
-                      'Pintasan cepat WarungIndie: Alt+M bisukan · Alt+F layar penuh · Alt+S jepret · Alt+H bantuan · Esc keluar',
-                      'Quick shortcuts: Alt+M mute · Alt+F fullscreen · Alt+S snapshot · Alt+H help · Esc exit'
+                      'Pintasan cepat WarungIndie: Alt+G ganti game · Alt+M bisukan · Alt+F layar penuh · Alt+S jepret · Alt+H bantuan · Esc keluar',
+                      'Quick shortcuts: Alt+G switch · Alt+M mute · Alt+F fullscreen · Alt+S snapshot · Alt+H help · Esc exit'
                     )}
                   </p>
                 )}
@@ -507,6 +1071,7 @@ export const WebArcadePlayer: React.FC = () => {
               <div className="space-y-2.5 pb-[env(safe-area-inset-bottom)]">
                 <div className="grid grid-cols-2 gap-2.5">
                   <button
+                    type="button"
                     onClick={() =>
                       showToast(
                         playStereoAudioCheck()
@@ -520,6 +1085,7 @@ export const WebArcadePlayer: React.FC = () => {
                     Tes audio
                   </button>
                   <button
+                    type="button"
                     onClick={handleShare}
                     className="btn-2 inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap sm:text-[14px]"
                   >
@@ -531,7 +1097,7 @@ export const WebArcadePlayer: React.FC = () => {
                   type="button"
                   onClick={() => {
                     setHelpOpen(false);
-                    setTimeout(handleSnapshot, 120);
+                    window.setTimeout(handleSnapshot, 120);
                   }}
                   disabled={snapBusy}
                   className="btn-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full px-4 text-[14px] font-semibold disabled:opacity-50"
@@ -581,8 +1147,11 @@ export const WebArcadePlayer: React.FC = () => {
                         maxLength={500}
                         value={reportMsg}
                         onChange={(e) => setReportMsg(e.target.value)}
-                        placeholder={t('Contoh: layar macet, tombol kepotong di HP, suara hilang…', 'e.g. blank screen, stuck controls, audio muted…')}
-                        className="w-full rounded-lg border border-garis bg-panel px-3 py-2 text-[16px] text-krem placeholder-redup focus:border-lampu focus:outline-none sm:text-[13px]"
+                        placeholder={t(
+                          'Contoh: layar macet, tombol kepotong di HP, suara hilang…',
+                          'e.g. blank screen, stuck controls, audio muted…'
+                        )}
+                        className="w-full select-text rounded-lg border border-garis bg-panel px-3 py-2 text-[16px] text-krem placeholder-redup focus:border-lampu focus:outline-none sm:text-[13px]"
                       />
                       <button
                         type="submit"

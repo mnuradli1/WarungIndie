@@ -25,7 +25,7 @@ const Hor = (() => {
       const who = G.lost[0];
       const l = who ? `Berita duka. Telah berpulang, ${who}. Jenazahnya belum mau pulang.` : `Berita duka. Telah berpulang, ${G.name}, penjaga pos. Jenazahnya masih duduk di pos.`;
       later(1.6, () => {
-        Snd.voice(l, 118, rad.src.in, { step: .115, g: .8, breath: .2, max: 40 });
+        if (!Snd.rekam('radio_duka', rad.src.in, .95)) Snd.voice(l, 118, rad.src.in, { step: .115, g: .8, breath: .2, max: 40 });
         say('Radio menyala sendiri: “' + l + '”', false, 7.5);
       });
       G.gap = Math.max(G.gap, 11);

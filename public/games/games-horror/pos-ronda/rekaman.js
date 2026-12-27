@@ -1,3 +1,3 @@
-'use strict';
-/* Suara rekamanmu. Buat ulang berkas ini dengan membuka ../tempel-suara.html. Kosong berarti gim memakai suara buatan. */
-const REKAMAN = {};
+/* Metadata rekaman suara biner MP3 untuk dist/ */
+window.REKAMAN_LIST = ["gantian","permisi","disini","hitung","kamu","jerit","radio_duka","tawa_kubur","anak_tanya","anak_dapur","napas_gelap"];
+window.REKAMAN_URL = './suara_bin/';

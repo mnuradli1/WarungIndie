@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { ArrowDownWideNarrow, ChevronLeft, Coffee, Dices, ListVideo, Sparkles } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { compareByNewest } from '../data/games';
@@ -44,8 +44,9 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
   customPlaylist,
   onClearSpecial,
 }) => {
-  const { games, isMobileDevice, liveGameStats, launchRandomWebGame, lang, t } = useStore();
+  const { games, deviceClass, liveGameStats, launchRandomWebGame, lang, t } = useStore();
   const [moodOpen, setMoodOpen] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
   const query = searchQuery.trim().toLowerCase();
 
   const baseGames = useMemo(() => {
@@ -59,8 +60,16 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
     return games.filter((g) => studioSlug(g.developer) === studio.slug);
   }, [games, studio, collection, customPlaylist]);
 
+  const filterCounts = useMemo(
+    () =>
+      Object.fromEntries(
+        CATALOG_FILTERS.map((f) => [f.id, baseGames.filter(f.match).length])
+      ) as Record<CatalogFilter, number>,
+    [baseGames]
+  );
+
   const filtered = useMemo(() => {
-    const device = isMobileDevice ? 'mobile' : 'desktop';
+    const device = deviceClass === 'desktop' ? 'desktop' : 'mobile';
     return baseGames
       .filter((g) => (collection ? true : matchCatalogFilter(filter, g)))
       .filter((g) =>
@@ -94,10 +103,20 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
         }
         return a.title.localeCompare(b.title, 'id');
       });
-  }, [baseGames, filter, query, isMobileDevice, sortBy, liveGameStats]);
+  }, [baseGames, filter, query, deviceClass, sortBy, liveGameStats, collection]);
+
+  const handleSelectFilter = (next: CatalogFilter) => {
+    onFilterChange(next);
+    const el = sectionRef.current;
+    if (el && el.getBoundingClientRect().top < 0) {
+      const reduced =
+        typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    }
+  };
 
   return (
-    <section id="katalog" aria-label={t('Daftar game', 'Game catalog')} className="scroll-mt-4">
+    <section ref={sectionRef} id="katalog" aria-label={t('Daftar game', 'Game catalog')} className="scroll-mt-4">
       {customPlaylist && (
         <div className="mb-6 rounded-2xl border border-lampu/35 bg-panel p-5 md:p-6">
           <button
@@ -185,8 +204,8 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h2 className="font-papan text-[26px] leading-tight text-krem md:text-[32px]">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5">
+        <h2 className="font-papan text-[24px] leading-tight text-krem sm:text-[28px] md:text-[32px]">
           {query
             ? t('Hasil pencarian', 'Search results')
             : customPlaylist
@@ -197,15 +216,15 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                   ? `${filtered.length} ${t(`karya ${studio.name}`, `games by ${studio.name}`)}`
                   : t('Mau main apa?', 'What do you want to play?')}
         </h2>
-        <div className="flex items-center gap-2 sm:gap-3">
-          <label className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-panel px-3 text-[14px] font-semibold text-teks sm:h-11 sm:px-3.5">
+        <div className="flex w-full items-center gap-2 sm:w-auto sm:gap-2.5">
+          <label className="inline-flex h-10 min-w-0 flex-1 items-center gap-1.5 rounded-full border border-panel2 bg-panel px-3 text-[13.5px] font-semibold text-teks sm:flex-initial sm:px-3.5">
             <ArrowDownWideNarrow className="h-4 w-4 shrink-0 text-lampu" />
-            <span className="sr-only">Urutkan</span>
+            <span className="sr-only">{t('Urutkan', 'Sort')}</span>
             <select
-              aria-label="Urutkan game"
+              aria-label={t('Urutkan game', 'Sort games')}
               value={sortBy}
               onChange={(e) => onSortChange(e.target.value as CatalogSort)}
-              className="min-w-0 cursor-pointer bg-transparent pr-1 text-[16px] font-semibold text-krem focus:outline-none sm:text-[14px]"
+              className="w-full min-w-0 cursor-pointer bg-transparent pr-1 text-[16px] font-semibold text-krem focus:outline-none sm:w-auto sm:text-[13.5px]"
             >
               <option value="newest" className="bg-malam text-krem">
                 {t('Terbaru', 'Newest')}
@@ -229,59 +248,73 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
             type="button"
             onClick={() => setMoodOpen(true)}
             aria-label={t('Cari game sesuai mood', 'Find a game by mood')}
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-panel px-3 text-[13px] font-semibold text-lampu transition hover:bg-panel2 hover:text-krem sm:h-11 sm:px-3.5 sm:text-[14px]"
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-panel2 bg-panel px-3 text-[13px] font-semibold text-lampu transition hover:bg-panel2 hover:text-krem sm:px-3.5 sm:text-[14px]"
           >
             <Sparkles className="h-4 w-4 shrink-0" />
-            <span className="hidden min-[420px]:inline">{t('Sesuai mood', 'By mood')}</span>
+            <span className="min-[430px]:hidden">{t('Mood', 'Mood')}</span>
+            <span className="hidden min-[430px]:inline">{t('Sesuai mood', 'By mood')}</span>
           </button>
 
           <button
+            type="button"
             onClick={() => launchRandomWebGame(true)}
             aria-label={t('Pilihkan game secara acak', 'Pick a random game')}
-            className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 px-1 text-[14px] font-semibold text-lampu hover:text-krem sm:h-11 sm:gap-2 sm:text-[15px]"
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-lampu/35 bg-panel px-3 text-[13px] font-semibold text-lampu transition hover:border-lampu hover:bg-panel2 hover:text-krem sm:px-3.5 sm:text-[14px]"
           >
-            <Dices className="h-5 w-5" />
-            <span className="hidden min-[380px]:inline">{t('Pilihkan', 'Surprise me')}</span>
+            <Dices className="h-4 w-4 shrink-0" />
+            <span>{t('Pilihkan', 'Surprise me')}</span>
           </button>
         </div>
       </div>
 
-      <div className="tanpa-gulir -mx-4 mt-3 mb-5 flex items-center gap-2 overflow-x-auto px-4 py-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
-        {CATALOG_FILTERS.map((f) => (
-          <button
-            key={f.id}
-            onClick={() => onFilterChange(f.id)}
-            aria-pressed={filter === f.id}
-            className={`h-10 shrink-0 rounded-full px-3.5 text-[14px] font-semibold transition sm:h-11 sm:px-4 sm:text-[15px] ${
-              filter === f.id ? 'bg-krem text-malam' : 'bg-panel text-teks hover:bg-panel2 hover:text-krem'
-            }`}
-          >
-            {lang === 'en' ? f.labelEn : f.label} ({baseGames.filter(f.match).length})
-          </button>
-        ))}
+      <div className="sticky top-0 z-30 -mx-4 mt-3 mb-5 border-b border-panel2/70 bg-malam/95 px-4 py-2 backdrop-blur-md md:mx-0 md:rounded-b-xl md:px-0">
+        <div className="tanpa-gulir flex items-center gap-2 overflow-x-auto py-0.5">
+          {CATALOG_FILTERS.map((f) => {
+            const active = filter === f.id;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => handleSelectFilter(f.id)}
+                aria-pressed={active}
+                className={`h-10 shrink-0 rounded-full px-3.5 text-[13.5px] font-semibold transition sm:px-4 sm:text-[14px] ${
+                  active
+                    ? 'bg-krem text-malam shadow-xs'
+                    : 'bg-panel text-teks hover:bg-panel2 hover:text-krem'
+                }`}
+              >
+                {lang === 'en' ? f.labelEn : f.label}{' '}
+                <span className={`tabular-nums ${active ? 'text-malam/70' : 'text-redup'}`}>
+                  ({filterCounts[f.id]})
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {query && (
         <p aria-live="polite" className="mb-4 text-[15px] text-teks">
-          {filtered.length} game cocok dengan “{searchQuery.trim()}”
+          {filtered.length} {t('game cocok dengan', 'games matching')} “{searchQuery.trim()}”
         </p>
       )}
 
       {filtered.length === 0 ? (
         <div className="rounded-xl bg-panel p-8 text-center text-[15px] text-teks">
-          <p>Coba kata lain, atau lihat semua game.</p>
+          <p>{t('Coba kata lain, atau lihat semua game.', 'Try another keyword, or browse all games.')}</p>
           <button
+            type="button"
             onClick={() => {
               onSearchChange('');
               onFilterChange('all');
             }}
             className="btn-2 mt-4 h-11 rounded-full px-5 text-[15px] font-semibold"
           >
-            Lihat semua game
+            {t('Lihat semua game', 'Browse all games')}
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3 md:gap-x-5 md:gap-y-9">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:gap-x-4 md:gap-y-6 lg:grid-cols-4">
           {filtered.map((g) => (
             <GameCard key={g.id} game={g} />
           ))}

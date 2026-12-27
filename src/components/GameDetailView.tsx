@@ -1,7 +1,42 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Clock, Code2, Coffee, Copy, ExternalLink, Flame, Ghost, Heart, Image as ImageIcon, MessageCircle, Monitor, Play, Share2, Smartphone, Swords, ThumbsUp, Trophy, Users, X } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Camera,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Code2,
+  Coffee,
+  Copy,
+  ExternalLink,
+  Flame,
+  Gamepad2,
+  Ghost,
+  Heart,
+  Image as ImageIcon,
+  Loader2,
+  Maximize,
+  MessageCircle,
+  Minimize,
+  Monitor,
+  Play,
+  RectangleHorizontal,
+  RotateCcw,
+  Share2,
+  Smartphone,
+  Sun,
+  Swords,
+  ThumbsUp,
+  Trophy,
+  Users,
+  Volume2,
+  VolumeX,
+  X,
+  ZoomIn,
+} from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { gameSummary } from '../data/gamesEn';
+import { trackEvent } from '../lib/analytics';
 import { CURATED_COLLECTIONS, getCollectionGames } from '../lib/collections';
 import { urlForPage } from '../lib/route';
 import {
@@ -17,11 +52,13 @@ import {
   type LeaderboardEntry,
 } from '../lib/communityApi';
 import { activeStreakCount } from '../lib/dailyChallenge';
+import { orientationLabel, prefetchGameUrl, quickControlsHint } from '../lib/device';
 import { getSeriesId, getSeriesLabel } from '../lib/playerRank';
-import { shareKartuNyali } from '../lib/shareCard';
+import { exportGameplaySnapshot, shareKartuNyali } from '../lib/shareCard';
 import { studioSlug } from '../lib/studios';
 import { formatPlaytime, suggestGames } from '../lib/suggest';
-import { webpImg } from '../lib/thumb';
+import { ensureCleanGameServiceWorkers } from '../lib/swCleanup';
+import { thumb, webpImg } from '../lib/thumb';
 import { suitsDevice, type GameReview } from '../types/game';
 import { AchievementList } from './AchievementList';
 import { CommentsSection } from './CommentsSection';
@@ -30,6 +67,34 @@ import { GameCard } from './GameCard';
 import { GameLink } from './GameLink';
 
 const H2 = 'font-papan text-[24px] leading-tight text-krem md:text-[28px]';
+const INLINE_BAR_BTN =
+  'inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold transition sm:h-11 sm:min-w-11';
+
+function getFullscreenEl(): Element | null {
+  if (typeof document === 'undefined') return null;
+  return (
+    document.fullscreenElement ??
+    (document as unknown as { webkitFullscreenElement?: Element | null }).webkitFullscreenElement ??
+    null
+  );
+}
+
+function exitDocFullscreen(): void {
+  if (typeof document === 'undefined') return;
+  const doc = document as unknown as {
+    exitFullscreen?: () => Promise<void>;
+    webkitExitFullscreen?: () => Promise<void> | void;
+  };
+  if (typeof doc.exitFullscreen === 'function') {
+    doc.exitFullscreen().catch(() => {});
+  } else if (typeof doc.webkitExitFullscreen === 'function') {
+    try {
+      doc.webkitExitFullscreen();
+    } catch {
+      // ignore
+    }
+  }
+}
 
 export const GameDetailView: React.FC = () => {
   const {
@@ -39,6 +104,9 @@ export const GameDetailView: React.FC = () => {
     navigateCollection,
     navigateStudio,
     launchWebGame,
+    activePlayerGameId,
+    incrementPlaytime,
+    liveTelemetry,
     toggleWishlist,
     wishlist,
     showToast,
@@ -47,6 +115,7 @@ export const GameDetailView: React.FC = () => {
     liveGameStats,
     streak,
     refreshReactions,
+    deviceClass,
     isMobileDevice,
     user,
     lang,
@@ -77,7 +146,27 @@ export const GameDetailView: React.FC = () => {
     }
   });
   const [scoreBusy, setScoreBusy] = useState(false);
+  const [inlinePlaying, setInlinePlaying] = useState(false);
+  const [theaterMode, setTheaterMode] = useState(false);
+  const [inlineSwReady, setInlineSwReady] = useState(false);
+  const [inlineLoaded, setInlineLoaded] = useState(false);
+  const [inlineSessionSeconds, setInlineSessionSeconds] = useState(0);
+  const [inlineReloadKey, setInlineReloadKey] = useState(0);
+  const [inlineGamma, setInlineGamma] = useState(1);
+  const [inlineMuted, setInlineMuted] = useState(false);
+  const [inlineControlsOpen, setInlineControlsOpen] = useState(false);
+  const [snapBusy, setSnapBusy] = useState(false);
+  const [isStageFullscreen, setIsStageFullscreen] = useState(false);
+
   const touchStartX = useRef<number | null>(null);
+  const inlineStageRef = useRef<HTMLDivElement>(null);
+  const inlineIframeRef = useRef<HTMLIFrameElement>(null);
+  const controlsPopoverRef = useRef<HTMLDivElement>(null);
+  const snapTimeoutRef = useRef<number | null>(null);
+  const incrementPlaytimeRef = useRef(incrementPlaytime);
+  incrementPlaytimeRef.current = incrementPlaytime;
+  const showToastRef = useRef(showToast);
+  showToastRef.current = showToast;
 
   useEffect(() => {
     if (user?.displayName && !scoreName) setScoreName(user.displayName);
@@ -92,9 +181,27 @@ export const GameDetailView: React.FC = () => {
     return { challenger: challenger || 'Temanmu', mins };
   }, [game?.id]);
 
+  // Prefetch HTML game sejak halaman detail dibuka agar mulai main terasa instan.
+  useEffect(() => {
+    if (game?.playUrl) prefetchGameUrl(game.playUrl);
+  }, [game?.playUrl]);
+
   useEffect(() => {
     setSlideIdx(0);
     setZoomed(false);
+    setInlinePlaying(false);
+    setTheaterMode(false);
+    setInlineSwReady(false);
+    setInlineLoaded(false);
+    setInlineSessionSeconds(0);
+    setInlineReloadKey(0);
+    setInlineGamma(1);
+    setInlineMuted(false);
+    setInlineControlsOpen(false);
+    setSnapBusy(false);
+    if (getFullscreenEl() && inlineStageRef.current === getFullscreenEl()) {
+      exitDocFullscreen();
+    }
     if (!game?.id) return;
     let active = true;
     setMyReaction(readUserReactions()[game.id] ?? {});
@@ -108,6 +215,17 @@ export const GameDetailView: React.FC = () => {
       active = false;
     };
   }, [game?.id]);
+
+  // Tutup panggung inline bila pemutar layar penuh dibuka dari tempat lain.
+  useEffect(() => {
+    if (activePlayerGameId) {
+      if (getFullscreenEl() && inlineStageRef.current === getFullscreenEl()) {
+        exitDocFullscreen();
+      }
+      setInlinePlaying(false);
+      setInlineControlsOpen(false);
+    }
+  }, [activePlayerGameId]);
 
   useEffect(() => {
     if (!game?.id) return;
@@ -132,6 +250,237 @@ export const GameDetailView: React.FC = () => {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [zoomed, game?.screenshots.length]);
+
+  // Pastikan Service Worker lama bersih sebelum iframe inline dipasang.
+  useEffect(() => {
+    if (!inlinePlaying || !game?.id) {
+      setInlineSwReady(false);
+      return;
+    }
+    let cancelled = false;
+    ensureCleanGameServiceWorkers().finally(() => {
+      if (!cancelled) setInlineSwReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [inlinePlaying, game?.id]);
+
+  // Safety timeout 3,5 detik bila event onLoad iframe lambat/tertahan.
+  useEffect(() => {
+    if (!inlinePlaying || !game?.id) return;
+    setInlineLoaded(false);
+    const safety = window.setTimeout(() => setInlineLoaded(true), 3500);
+    return () => clearTimeout(safety);
+  }, [inlinePlaying, game?.id, inlineReloadKey]);
+
+  // Jaga layar tetap menyala saat bermain inline (terutama di Tablet).
+  useEffect(() => {
+    if (!inlinePlaying || !game?.id) return;
+    let sentinel: { release?: () => Promise<void> } | null = null;
+    let cancelled = false;
+    const requestLock = async () => {
+      try {
+        const wl = (
+          navigator as unknown as {
+            wakeLock?: { request: (t: 'screen') => Promise<{ release?: () => Promise<void> }> };
+          }
+        ).wakeLock;
+        if (!wl || document.visibilityState !== 'visible') return;
+        const lock = await wl.request('screen');
+        if (cancelled) lock.release?.().catch(() => {});
+        else sentinel = lock;
+      } catch {
+        // perangkat/browser tidak mendukung atau hemat baterai
+      }
+    };
+    void requestLock();
+    const onVis = () => {
+      if (document.visibilityState === 'visible') void requestLock();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVis);
+      sentinel?.release?.().catch(() => {});
+    };
+  }, [inlinePlaying, game?.id]);
+
+  // Catat durasi main tiap detik & kirim analitik playtime tiap 30 detik (identik dengan WebArcadePlayer).
+  useEffect(() => {
+    if (!inlinePlaying || !game?.id) return;
+    const gameId = game.id;
+    let buffered = 0;
+    const interval = window.setInterval(() => {
+      setInlineSessionSeconds((s) => s + 1);
+      incrementPlaytimeRef.current(gameId, 1);
+      buffered += 1;
+      if (buffered >= 30) {
+        trackEvent('playtime', { gameId, valueNum: buffered });
+        buffered = 0;
+      }
+    }, 1000);
+    return () => {
+      clearInterval(interval);
+      if (buffered >= 5) trackEvent('playtime', { gameId, valueNum: buffered });
+    };
+  }, [inlinePlaying, game?.id]);
+
+  const postInlineBridgeSettings = useCallback(() => {
+    try {
+      const win = inlineIframeRef.current?.contentWindow;
+      if (!win) return;
+      win.postMessage({ target: 'warungindie-bridge', type: 'WI_SET_GAMMA', value: inlineGamma }, '*');
+      win.postMessage({ target: 'warungindie-bridge', type: 'WI_SET_MUTED', value: inlineMuted }, '*');
+    } catch {
+      // game belum siap
+    }
+  }, [inlineGamma, inlineMuted]);
+
+  useEffect(() => {
+    if (inlinePlaying) postInlineBridgeSettings();
+  }, [inlinePlaying, postInlineBridgeSettings, inlineReloadKey, game?.id]);
+
+  const stopInlinePlay = useCallback(() => {
+    if (getFullscreenEl() && getFullscreenEl() === inlineStageRef.current) {
+      exitDocFullscreen();
+    }
+    setInlinePlaying(false);
+    setInlineControlsOpen(false);
+  }, []);
+
+  const handleInlineFullscreen = useCallback(() => {
+    const el = inlineStageRef.current as
+      | (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> | void })
+      | null;
+    if (!el) return;
+    if (getFullscreenEl()) {
+      exitDocFullscreen();
+      return;
+    }
+    if (typeof el.requestFullscreen === 'function') {
+      el.requestFullscreen().catch(() => {
+        setTheaterMode(true);
+      });
+    } else if (typeof el.webkitRequestFullscreen === 'function') {
+      try {
+        el.webkitRequestFullscreen();
+      } catch {
+        setTheaterMode(true);
+      }
+    } else {
+      setTheaterMode((v) => !v);
+    }
+  }, []);
+
+  const handleInlineSnapshot = useCallback(() => {
+    if (snapBusy || !inlineIframeRef.current?.contentWindow) return;
+    setSnapBusy(true);
+    inlineIframeRef.current.contentWindow.postMessage(
+      { target: 'warungindie-bridge', type: 'WI_CAPTURE_SNAPSHOT' },
+      '*'
+    );
+    snapTimeoutRef.current = window.setTimeout(() => {
+      setSnapBusy(false);
+      showToastRef.current(
+        t('Game ini tidak mendukung jepret langsung.', 'Direct capture is not supported by this game.')
+      );
+    }, 2500);
+  }, [snapBusy, t]);
+
+  const handlePlay = useCallback(() => {
+    if (!game?.playUrl) return;
+    if (deviceClass === 'mobile') {
+      launchWebGame(game.id);
+      return;
+    }
+    if (inlinePlaying) {
+      inlineStageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      inlineIframeRef.current?.focus();
+      return;
+    }
+    trackEvent('play_web', { page: `#game/${game.slug}`, gameId: game.id });
+    setInlineSessionSeconds(0);
+    setInlineReloadKey(0);
+    setInlineGamma(1);
+    setInlineMuted(false);
+    setInlineControlsOpen(false);
+    setInlineLoaded(false);
+    setInlineSwReady(false);
+    setInlinePlaying(true);
+  }, [game, deviceClass, launchWebGame, inlinePlaying]);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      const fsEl = getFullscreenEl();
+      setIsStageFullscreen(Boolean(fsEl && fsEl === inlineStageRef.current));
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      document.removeEventListener('webkitfullscreenchange', onFsChange);
+    };
+  }, []);
+
+  // Dengarkan sinyal keluar & hasil jepretan dari iframe inline.
+  useEffect(() => {
+    if (!inlinePlaying || !game) return;
+    const onMsg = async (ev: MessageEvent) => {
+      const data = ev.data;
+      if (!data || data.source !== 'warungindie-bridge') return;
+      if (data.type === 'WI_EXIT_TO_STORE') {
+        stopInlinePlay();
+        return;
+      }
+      if (data.type !== 'WI_SNAPSHOT_RESULT') return;
+      if (snapTimeoutRef.current) {
+        clearTimeout(snapTimeoutRef.current);
+        snapTimeoutRef.current = null;
+      }
+      if (!data.ok || typeof data.dataUrl !== 'string') {
+        setSnapBusy(false);
+        showToastRef.current(t('Layar game belum bisa dijepret saat ini.', 'Cannot capture snapshot right now.'));
+        return;
+      }
+      const mode = await exportGameplaySnapshot(data.dataUrl, game);
+      setSnapBusy(false);
+      showToastRef.current(
+        mode === 'shared'
+          ? t('Momen dibagikan!', 'Moment shared!')
+          : mode === 'downloaded'
+            ? t('Momen disimpan (PNG)!', 'Moment saved (PNG)!')
+            : t('Gagal menyimpan momen.', 'Failed to save moment.')
+      );
+    };
+    window.addEventListener('message', onMsg);
+    return () => {
+      window.removeEventListener('message', onMsg);
+      if (snapTimeoutRef.current) {
+        clearTimeout(snapTimeoutRef.current);
+        snapTimeoutRef.current = null;
+      }
+    };
+  }, [inlinePlaying, game, stopInlinePlay, t]);
+
+  // Tutup popover kontrol saat klik di luar atau tekan Esc.
+  useEffect(() => {
+    if (!inlineControlsOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (controlsPopoverRef.current && !controlsPopoverRef.current.contains(e.target as Node)) {
+        setInlineControlsOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setInlineControlsOpen(false);
+    };
+    window.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [inlineControlsOpen]);
 
   const isCompactGrid = typeof window !== 'undefined' ? window.innerWidth < 768 : isMobileDevice;
 
@@ -196,6 +545,12 @@ export const GameDetailView: React.FC = () => {
   const onPc = suitsDevice(game, 'desktop');
   const onPhone = suitsDevice(game, 'mobile');
   const move = (step: number) => setSlideIdx((i) => (i + step + slides.length) % slides.length);
+  const inlineClock = `${String(Math.floor(inlineSessionSeconds / 60)).padStart(2, '0')}:${String(inlineSessionSeconds % 60).padStart(2, '0')}`;
+  const inlineTelemetry = liveTelemetry?.gameId === game.id ? liveTelemetry : null;
+  const isPortraitOnlyPhoneFrame = game.preferredViewport === 'mobile' && !onPc;
+  const deviceOrientationBadge = orientationLabel(game, deviceClass, lang);
+  const controlsHintLine = quickControlsHint(game, deviceClass, lang);
+  const isTheaterLayout = inlinePlaying && Boolean(game.playUrl) && theaterMode;
 
   const handleShare = async () => {
     const mode = await shareGameChallenge({
@@ -286,11 +641,15 @@ export const GameDetailView: React.FC = () => {
     if (Math.abs(dx) > 45) move(dx < 0 ? 1 : -1);
   };
 
-  const facts: Array<[React.ElementType, string]> = [
-    [onPc ? Monitor : Smartphone, onPc && onPhone ? 'Bisa di PC dan HP' : onPc ? 'Main di PC' : 'Main di HP'],
-    [Clock, game.estimatedDuration],
-    [Flame, `Tingkat seram ${game.scareLevel} dari 5`],
-    ...(plays > 0 ? ([[Users, `Dimainkan ${plays} kali minggu ini`]] as Array<[React.ElementType, string]>) : []),
+  const facts: Array<{ Icon: React.ElementType; text: string; badge?: string }> = [
+    {
+      Icon: onPc ? Monitor : Smartphone,
+      text: onPc && onPhone ? t('Bisa di PC dan HP', 'Playable on PC & Mobile') : onPc ? t('Main di PC', 'Play on PC') : t('Main di HP', 'Play on Mobile'),
+      badge: deviceOrientationBadge,
+    },
+    { Icon: Clock, text: game.estimatedDuration },
+    { Icon: Flame, text: `Tingkat seram ${game.scareLevel} dari 5` },
+    ...(plays > 0 ? [{ Icon: Users, text: `Dimainkan ${plays} kali minggu ini` }] : []),
   ];
 
   return (
@@ -337,7 +696,7 @@ export const GameDetailView: React.FC = () => {
           {game.playUrl && (
             <button
               type="button"
-              onClick={() => launchWebGame(game.id)}
+              onClick={handlePlay}
               className="btn-main inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-bold"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
@@ -348,67 +707,361 @@ export const GameDetailView: React.FC = () => {
       )}
 
       <div className="mt-1 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:gap-8">
-        <div>
-          <div
-            onTouchStart={onSwipeStart}
-            onTouchEnd={onSwipeEnd}
-            className="group relative overflow-hidden rounded-2xl bg-kayu"
-          >
-            <button
-              type="button"
-              onClick={() => setZoomed(true)}
-              aria-label="Perbesar gambar"
-              className="block aspect-video w-full cursor-zoom-in"
-            >
-              <img src={webpImg(slide.src)} alt={slide.caption} fetchPriority="high" className="h-full w-full object-cover" />
-            </button>
-            {slides.length > 1 &&
-              (
-                [
-                  [-1, 'Gambar sebelumnya', ChevronLeft, 'left-3'],
-                  [1, 'Gambar berikutnya', ChevronRight, 'right-3'],
-                ] as const
-              ).map(([step, label, Icon, side]) => (
-                <button
-                  key={label}
-                  onClick={() => move(step)}
-                  aria-label={label}
-                  className={`absolute top-1/2 ${side} flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-kayu/80 text-krem transition hover:bg-lampu hover:text-[#1c1305] md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100`}
-                >
-                  <Icon className="h-5 w-5" />
-                </button>
-              ))}
-          </div>
-          {slides.length > 1 && (
-            <div className="tanpa-gulir mt-2.5 flex gap-2.5 overflow-x-auto p-1 md:mt-3 md:gap-3">
-              {slides.map((s, i) => (
-                <button
-                  key={`${s.src}-${i}`}
-                  onClick={() => setSlideIdx(i)}
-                  aria-label={`Gambar ${i + 1}: ${s.caption}`}
-                  aria-current={i === slideIdx}
-                  className={`aspect-video w-24 shrink-0 overflow-hidden rounded-lg transition sm:w-28 md:w-36 ${
-                    i === slideIdx ? 'ring-3 ring-lampu' : 'opacity-60 hover:opacity-100'
-                  }`}
-                >
-                  <img src={webpImg(s.src)} alt="" className="h-full w-full object-cover" />
-                </button>
-              ))}
+        <div className={isTheaterLayout ? 'lg:col-span-2' : ''}>
+          {inlinePlaying && game.playUrl ? (
+            <div className="rounded-2xl border border-garis/60 bg-kayu shadow-2xl">
+              <div
+                ref={inlineStageRef}
+                className={`relative flex w-full items-center justify-center overflow-hidden bg-black ${
+                  isStageFullscreen
+                    ? 'h-screen rounded-none'
+                    : isPortraitOnlyPhoneFrame
+                      ? 'h-[640px] max-h-[82vh] rounded-t-2xl'
+                      : theaterMode
+                        ? 'h-[72vh] max-h-[680px] min-h-[380px] rounded-t-2xl'
+                        : 'aspect-video rounded-t-2xl'
+                }`}
+              >
+                {!inlineLoaded && (
+                  <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-3.5 bg-malam/95 px-6 text-center">
+                    <img
+                      src={thumb(game.coverImage)}
+                      alt=""
+                      className="aspect-video w-full max-w-[220px] rounded-xl object-cover opacity-85 shadow-lg ring-1 ring-garis/50"
+                    />
+                    <div className="flex items-center gap-2.5 text-krem">
+                      <Loader2 className="h-5 w-5 animate-spin text-lampu" />
+                      <span className="font-papan text-[22px] tracking-wide">
+                        {t(`Memuat ${game.title}…`, `Loading ${game.title}…`)}
+                      </span>
+                    </div>
+                    <p className="max-w-md rounded-full border border-garis/50 bg-panel/90 px-4 py-1.5 text-[13px] leading-snug text-teks">
+                      {controlsHintLine}
+                    </p>
+                  </div>
+                )}
+
+                {isStageFullscreen && (
+                  <button
+                    type="button"
+                    onClick={handleInlineFullscreen}
+                    aria-label={t('Keluar layar penuh', 'Exit fullscreen')}
+                    title={t('Keluar layar penuh', 'Exit fullscreen')}
+                    className="absolute top-3 right-3 z-30 inline-flex h-10 items-center gap-1.5 rounded-full bg-kayu/85 px-3.5 text-[13px] font-semibold text-krem backdrop-blur-sm transition hover:bg-lampu hover:text-[#1c1305]"
+                  >
+                    <Minimize className="h-4 w-4" />
+                    <span className="hidden sm:inline">{t('Keluar layar penuh', 'Exit fullscreen')}</span>
+                  </button>
+                )}
+
+                {inlineSwReady && (
+                  <iframe
+                    ref={inlineIframeRef}
+                    key={`${game.id}-${inlineReloadKey}`}
+                    src={game.playUrl}
+                    title={`Main ${game.title} di WarungIndie`}
+                    onLoad={() => {
+                      setInlineLoaded(true);
+                      postInlineBridgeSettings();
+                      inlineIframeRef.current?.focus();
+                    }}
+                    className={
+                      isPortraitOnlyPhoneFrame
+                        ? `w-full max-w-[420px] border-0 bg-black ${
+                            isStageFullscreen
+                              ? 'h-full'
+                              : 'h-[640px] max-h-full shadow-[0_0_40px_rgba(0,0,0,0.9)] ring-1 ring-garis/30'
+                          }`
+                        : 'h-full w-full border-0 bg-black'
+                    }
+                    allow="autoplay; fullscreen; microphone; screen-wake-lock"
+                  />
+                )}
+              </div>
+
+              <div className="relative flex flex-wrap items-center justify-between gap-2 rounded-b-2xl border-t border-garis/50 bg-kayu/95 px-3 py-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span className="inline-flex h-10 items-center gap-2 rounded-full bg-panel px-3 text-[13px] font-bold text-krem tabular-nums">
+                    <span className="h-2 w-2 rounded-full bg-lampu" aria-hidden="true" />
+                    {inlineClock}
+                  </span>
+
+                  {inlineTelemetry && (
+                    <span className="hidden max-w-[260px] truncate rounded-full border border-garis/60 bg-panel/80 px-3 py-1.5 text-[12px] font-semibold text-teks tabular-nums sm:inline-block">
+                      {inlineTelemetry.clock} · {inlineTelemetry.primaryLabel} {inlineTelemetry.primaryValue}
+                      {inlineTelemetry.secondaryLabel
+                        ? ` · ${inlineTelemetry.secondaryLabel} ${inlineTelemetry.secondaryValue}`
+                        : ''}
+                    </span>
+                  )}
+
+                  <div ref={controlsPopoverRef} className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setInlineControlsOpen((v) => !v)}
+                      aria-expanded={inlineControlsOpen}
+                      aria-label={t('Lihat petunjuk kontrol', 'Show controls hint')}
+                      title={controlsHintLine}
+                      className={`${INLINE_BAR_BTN} max-w-[220px] sm:max-w-[260px] ${
+                        inlineControlsOpen ? 'btn-main' : 'btn-2'
+                      }`}
+                    >
+                      <Gamepad2 className="h-4 w-4 shrink-0" />
+                      <span className="truncate">
+                        {theaterMode ? controlsHintLine : t('Kontrol', 'Controls')}
+                      </span>
+                    </button>
+
+                    {inlineControlsOpen && (
+                      <div
+                        role="dialog"
+                        aria-label={t('Petunjuk kontrol', 'Controls guide')}
+                        className="absolute bottom-full left-0 z-30 mb-2 w-[min(88vw,420px)] max-h-[320px] overflow-y-auto rounded-2xl border border-garis bg-panel p-4 shadow-2xl"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="font-papan text-[19px] text-krem">{t('Cara main', 'How to play')}</h3>
+                          <button
+                            type="button"
+                            onClick={() => setInlineControlsOpen(false)}
+                            aria-label={t('Tutup kontrol', 'Close controls')}
+                            className="btn-2 flex h-9 w-9 items-center justify-center rounded-full"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                        <p className="mt-1.5 text-[13px] leading-snug text-lampu">{controlsHintLine}</p>
+                        {game.keymaps.length > 0 ? (
+                          <ControlsList game={game} className="mt-3" />
+                        ) : (
+                          <p className="mt-2 text-[13px] text-teks">{game.deviceNote}</p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setInlineMuted((v) => !v)}
+                    aria-pressed={inlineMuted}
+                    title={inlineMuted ? t('Nyalakan suara', 'Unmute audio') : t('Bisukan suara', 'Mute audio')}
+                    aria-label={inlineMuted ? t('Nyalakan suara', 'Unmute audio') : t('Bisukan suara', 'Mute audio')}
+                    className={`${INLINE_BAR_BTN} ${
+                      inlineMuted ? 'bg-cabe text-white hover:bg-[#dd5a43]' : 'btn-2'
+                    }`}
+                  >
+                    {inlineMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                    <span className={theaterMode ? 'hidden xl:inline' : 'sr-only'}>
+                      {inlineMuted ? t('Bisukan', 'Muted') : t('Suara', 'Sound')}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setInlineGamma((g) => (g === 1 ? 1.18 : g === 1.18 ? 1.35 : 1))}
+                    title={t(`Kecerahan ${Math.round(inlineGamma * 100)}%`, `Brightness ${Math.round(inlineGamma * 100)}%`)}
+                    aria-label={t(`Kecerahan ${Math.round(inlineGamma * 100)} persen`, `Brightness ${Math.round(inlineGamma * 100)} percent`)}
+                    className={`${INLINE_BAR_BTN} tabular-nums ${inlineGamma > 1 ? 'btn-main' : 'btn-2'}`}
+                  >
+                    <Sun className="h-4 w-4" />
+                    <span className={inlineGamma > 1 ? 'inline' : theaterMode ? 'hidden lg:inline' : 'sr-only'}>
+                      {Math.round(inlineGamma * 100)}%
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleInlineSnapshot}
+                    disabled={snapBusy}
+                    title={t('Jepret momen layar', 'Capture gameplay moment')}
+                    aria-label={t('Jepret momen layar', 'Capture gameplay moment')}
+                    className={`${INLINE_BAR_BTN} btn-2 disabled:opacity-50`}
+                  >
+                    <Camera className="h-4 w-4" />
+                    <span className={theaterMode ? 'hidden xl:inline' : 'sr-only'}>
+                      {t('Jepret', 'Snap')}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setInlineReloadKey((k) => k + 1)}
+                    title={t('Muat ulang game', 'Reload game')}
+                    aria-label={t('Muat ulang game', 'Reload game')}
+                    className={`${INLINE_BAR_BTN} btn-2`}
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    <span className="sr-only">{t('Muat ulang', 'Reload')}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setTheaterMode((v) => !v)}
+                    aria-pressed={theaterMode}
+                    title={theaterMode ? t('Keluar mode teater', 'Exit theater mode') : t('Mode teater', 'Theater mode')}
+                    aria-label={theaterMode ? t('Keluar mode teater', 'Exit theater mode') : t('Mode teater', 'Theater mode')}
+                    className={`${INLINE_BAR_BTN} ${theaterMode ? 'btn-main' : 'btn-2'}`}
+                  >
+                    <RectangleHorizontal className="h-4 w-4" />
+                    <span className={theaterMode ? 'hidden md:inline' : 'sr-only'}>
+                      {t('Teater', 'Theater')}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleInlineFullscreen}
+                    title={t('Layar penuh', 'Fullscreen')}
+                    aria-label={t('Layar penuh', 'Fullscreen')}
+                    className={`${INLINE_BAR_BTN} btn-2`}
+                  >
+                    <Maximize className="h-4 w-4" />
+                    <span className={theaterMode ? 'hidden lg:inline' : 'sr-only'}>
+                      {t('Layar penuh', 'Fullscreen')}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={stopInlinePlay}
+                    title={t('Tutup game', 'Close game')}
+                    aria-label={t('Tutup game', 'Close game')}
+                    className={`${INLINE_BAR_BTN} bg-cabe text-white hover:bg-[#dd5a43]`}
+                  >
+                    <X className="h-4 w-4" />
+                    <span className={theaterMode ? 'hidden sm:inline' : 'hidden xl:inline'}>
+                      {t('Tutup', 'Close')}
+                    </span>
+                  </button>
+                </div>
+              </div>
             </div>
+          ) : (
+            <>
+              <div
+                onTouchStart={onSwipeStart}
+                onTouchEnd={onSwipeEnd}
+                className="group relative overflow-hidden rounded-2xl bg-kayu"
+              >
+                <button
+                  type="button"
+                  onClick={() => setZoomed(true)}
+                  aria-label={t('Perbesar gambar', 'Zoom image')}
+                  className="block aspect-video w-full cursor-zoom-in"
+                >
+                  <img
+                    src={webpImg(slide.src)}
+                    alt={slide.caption}
+                    fetchPriority="high"
+                    className="h-full w-full object-cover"
+                  />
+                </button>
+
+                {slideIdx === 0 && game.playUrl && (
+                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-t from-black/75 via-black/25 to-black/15 p-4 text-center">
+                    <button
+                      type="button"
+                      onClick={handlePlay}
+                      className="pointer-events-auto btn-main group/play inline-flex min-h-[52px] items-center gap-2.5 rounded-full px-6 py-3 text-[16px] font-bold shadow-[0_12px_32px_rgba(0,0,0,0.7)] ring-2 ring-lampu/40 transition hover:scale-[1.03] sm:px-7 sm:text-[18px]"
+                    >
+                      <Play className="h-5 w-5 fill-current transition-transform group-hover/play:scale-110" />
+                      {t('Mainkan langsung', 'Play right here')}
+                    </button>
+                    <span className="hidden rounded-full bg-kayu/80 px-3 py-1 text-[12px] font-semibold text-teks backdrop-blur-sm sm:inline-block">
+                      {deviceClass === 'mobile'
+                        ? t('1 ketuk langsung layar penuh · Tanpa install', '1-tap instant fullscreen · No install')
+                        : t('Langsung main di sini · Tanpa install', 'Play right on this page · No install')}
+                    </span>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setZoomed(true)}
+                  aria-label={t('Perbesar gambar', 'Zoom image')}
+                  title={t('Perbesar gambar', 'Zoom image')}
+                  className="absolute top-3 right-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-kayu/80 text-krem backdrop-blur-sm transition hover:bg-lampu hover:text-[#1c1305]"
+                >
+                  <ZoomIn className="h-4 w-4" />
+                </button>
+
+                {slides.length > 1 &&
+                  (
+                    [
+                      [-1, 'Gambar sebelumnya', ChevronLeft, 'left-3'],
+                      [1, 'Gambar berikutnya', ChevronRight, 'right-3'],
+                    ] as const
+                  ).map(([step, label, Icon, side]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => move(step)}
+                      aria-label={label}
+                      className={`absolute top-1/2 ${side} z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-kayu/80 text-krem transition hover:bg-lampu hover:text-[#1c1305] md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100`}
+                    >
+                      <Icon className="h-5 w-5" />
+                    </button>
+                  ))}
+              </div>
+              {slides.length > 1 && (
+                <div className="tanpa-gulir mt-2.5 flex gap-2.5 overflow-x-auto p-1 md:mt-3 md:gap-3">
+                  {slides.map((s, i) => (
+                    <button
+                      key={`${s.src}-${i}`}
+                      type="button"
+                      onClick={() => setSlideIdx(i)}
+                      aria-label={`Gambar ${i + 1}: ${s.caption}`}
+                      aria-current={i === slideIdx}
+                      className={`aspect-video w-24 shrink-0 overflow-hidden rounded-lg transition sm:w-28 md:w-36 ${
+                        i === slideIdx ? 'ring-3 ring-lampu' : 'opacity-60 hover:opacity-100'
+                      }`}
+                    >
+                      <img src={webpImg(s.src)} alt="" className="h-full w-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </div>
 
-        <div className="flex flex-col">
-          <h1 className="font-papan text-[34px] leading-[1.04] break-words text-krem sm:text-[42px] md:text-[52px]">
+        <div
+          className={
+            isTheaterLayout
+              ? 'flex flex-col lg:col-span-2 lg:grid lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-8'
+              : 'flex flex-col'
+          }
+        >
+          <h1
+            className={`font-papan text-[34px] leading-[1.04] break-words text-krem sm:text-[42px] md:text-[52px] ${
+              isTheaterLayout ? 'lg:col-start-1' : ''
+            }`}
+          >
             {game.title}
           </h1>
-          <p className="mt-3 text-[16px] leading-relaxed text-teks md:text-[17px]">{gameSummary(game, lang)}</p>
+          <p
+            className={`mt-3 text-[16px] leading-relaxed text-teks md:text-[17px] ${
+              isTheaterLayout ? 'lg:col-start-1' : ''
+            }`}
+          >
+            {gameSummary(game, lang)}
+          </p>
 
-          <ul className="order-last mt-6 space-y-2 text-[15px] text-teks lg:order-none lg:mt-4">
-            {facts.map(([Icon, text]) => (
-              <li key={text} className="flex items-center gap-2.5">
+          <ul
+            className={`order-last mt-6 space-y-2 text-[15px] text-teks lg:order-none lg:mt-4 ${
+              isTheaterLayout ? 'lg:col-start-1 lg:self-start' : ''
+            }`}
+          >
+            {facts.map(({ Icon, text, badge }) => (
+              <li key={text} className="flex flex-wrap items-center gap-2">
                 <Icon className="h-[18px] w-[18px] shrink-0 text-lampu" />
-                {text}
+                <span>{text}</span>
+                {badge && (
+                  <span className="inline-flex items-center rounded-full border border-lampu/35 bg-panel px-2.5 py-0.5 text-[12px] font-bold text-lampu">
+                    {badge}
+                  </span>
+                )}
               </li>
             ))}
             <li>
@@ -423,15 +1076,31 @@ export const GameDetailView: React.FC = () => {
             </li>
           </ul>
 
-          <div className="mt-5 space-y-2.5">
+          <div
+            className={`mt-5 space-y-2.5 ${
+              isTheaterLayout ? 'lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:mt-0' : ''
+            }`}
+          >
             {game.playUrl ? (
-              <button
-                onClick={() => launchWebGame(game.id)}
-                className="btn-main flex h-14 w-full items-center justify-center gap-2.5 rounded-full text-[18px] font-bold"
-              >
-                <Play className="h-5 w-5 fill-current" />
-                {seconds >= 60 ? 'Lanjut main' : 'Main sekarang'}
-              </button>
+              inlinePlaying ? (
+                <button
+                  type="button"
+                  onClick={handleInlineFullscreen}
+                  className="btn-main flex h-14 w-full items-center justify-center gap-2.5 rounded-full text-[18px] font-bold"
+                >
+                  <Maximize className="h-5 w-5" />
+                  {t('Perbesar layar penuh', 'Expand fullscreen')}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handlePlay}
+                  className="btn-main flex h-14 w-full items-center justify-center gap-2.5 rounded-full text-[18px] font-bold"
+                >
+                  <Play className="h-5 w-5 fill-current" />
+                  {seconds >= 60 ? 'Lanjut main' : 'Main sekarang'}
+                </button>
+              )
             ) : game.externalPlayUrl ? (
               <a
                 href={game.externalPlayUrl}

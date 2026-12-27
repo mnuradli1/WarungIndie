@@ -182,10 +182,11 @@ function putar(m, tr, btn, ic, cv, tm) {
     Snd.noise({ type: 'highpass', f: 1500, a: .1, d: est + .3, g: .15, to: pb.in, bag });
     Snd.noise({ f: 600, a: .1, d: est + .3, g: .11, to: pb.in, bag });
   }
-  const L = Snd.voice(m.t, o.f, pb.in, { g: .55, step: .13, max: 22, breath: d === 'mundur' ? 1.4 : .1, fall: d === 'mundur' ? 1.35 : .93, bag });
-  if (d === 'dua') Snd.voice(m.t, o.f * .53, pb.in, { g: .5, step: .13, max: 22, bag });
+  const vnKey = ({ ibu: 'vn_ibu', bapak: 'vn_bapak', mbah: 'vn_mbah', raka: 'vn_raka', sisi: 'vn_sisi', wiwik: 'vn_wiwik', darto: 'vn_darto' })[m.f] || (d ? 'vn_palsu_1' : 'vn_palsu_2');
+  const L = Snd.rekam(vnKey, pb.in, .92, { balik: d === 'mundur', bag }) || Snd.voice(m.t, o.f, pb.in, { g: .55, step: .13, max: 22, breath: d === 'mundur' ? 1.4 : .1, fall: d === 'mundur' ? 1.35 : .93, bag });
+  if (d === 'dua') { if (!Snd.rekam(vnKey, pb.in, .7, { rate: .74, t: .04, bag })) Snd.voice(m.t, o.f * .53, pb.in, { g: .5, step: .13, max: 22, bag }); }
   let total = L;
-  if (d === 'ulang') { const L2 = Snd.voice(m.t, o.f, pb.in, { g: .55, step: .13, max: 22, t: L + .25, bag }); total = L + .25 + L2; }
+  if (d === 'ulang') { const L2 = Snd.rekam(vnKey, pb.in, .92, { t: L + .25, bag }) || Snd.voice(m.t, o.f, pb.in, { g: .55, step: .13, max: 22, t: L + .25, bag }); total = L + .25 + L2; }
   m.d.dur = Math.max(1.2, total);
   ic.innerHTML = SVG_STOP;
   VN = { m, btn, ic, cv, tm, t: 0, dur: m.d.dur, pb, bag };
@@ -437,9 +438,10 @@ function akhiri() {
 function ucap(id, t, o) {
   $('#ct').textContent = t;
   if (V && V.pb) V.pb.stop();
-  const pb = Snd.phoneBus(5.5, .026);
+  const pb = Snd.phoneBus(6.2, .026);
   if (V) V.pb = pb;
-  Snd.voice(t, ORG[id].f, pb.in, Object.assign({ g: .52, step: .12, max: 26 }, o));
+  const rk = (o && o.rk) || (/jembatan.*tidak menulis/i.test(t) ? 'telp_bapak_jembatan' : /Halo… halo/i.test(t) || /^Iya\. Aku\./i.test(t) ? 'telp_masuk_palsu' : /Bukakan dong/i.test(t) ? 'telp_masuk_asli' : /kamar yang mana/i.test(t) ? 'telp_kamar' : /karena hujan|Tidak ada yang aneh/i.test(t) ? 'telp_hujan' : ({ ibu: 'vn_ibu', bapak: 'vn_bapak', mbah: 'vn_mbah', raka: 'vn_raka', sisi: 'vn_sisi', wiwik: 'vn_wiwik', darto: 'vn_darto' })[id]);
+  if (!rk || !Snd.rekam(rk, pb.in, .92)) Snd.voice(t, ORG[id].f, pb.in, Object.assign({ g: .52, step: .12, max: 26 }, o));
 }
 function telepon(id) {
   if (V || B || !sinyal(2)) return; pakai(2); V = { id, keluar: 1 }; panggil(id, 'Memanggil…'); bny.tut(); cue('nada sambung telepon');
@@ -457,7 +459,7 @@ function telepon(id) {
       $('#ct').textContent = '[Diangkat. Hanya napas, dan jauh di belakangnya ada yang memanggil namamu.]';
       cue('napas berat dan suara jauh memanggil namamu', 4);
       const pb = Snd.phoneBus(4, .04); V.pb = pb;
-      Snd.voice('haaa haaa', 60, pb.in, { whisper: true, breath: 1.4, step: .5, g: .8 });
+      if (!Snd.rekam('vn_napas', pb.in, .95)) Snd.voice('haaa haaa', 60, pb.in, { whisper: true, breath: 1.4, step: .5, g: .8 });
       tomb([['Tutup', 'n', akhiri]]); return;
     }
     if (!(K && K.on && K.who === id)) {
@@ -493,9 +495,11 @@ function masuk(id, done) {
       $('#ct').textContent = '[Hujan. Seseorang bersenandung pelan, lagu yang dulu dipakai Ibu supaya kamu tidur.]';
       cue('senandung pelan dari seberang telepon', 5);
       aft(6, () => {
-        $('#ct').textContent = pick(['“…na ra… sa tu sa ja yang sa lah… bu kan di a…”', '“…ja ngan bi lang ka mu di ma na…”']);
-        const pb = Snd.phoneBus(4, .035); if (V) V.pb = pb;
-        Snd.voice('na ra sa tu sa la bu ka di a', 200, pb.in, { whisper: true, breath: .9, step: .3, g: .6 });
+        const line = pick(['“…na ra… sa tu sa ja yang sa lah… bu kan di a…”', '“…ja ngan bi lang ka mu di ma na…”']);
+        $('#ct').textContent = line;
+        const pb = Snd.phoneBus(4.5, .035); if (V) V.pb = pb;
+        const rk = /ja ngan/.test(line) ? 'telp_senyap' : 'telp_ibu_bisik';
+        if (!Snd.rekam(rk, pb.in, .95)) Snd.voice('na ra sa tu sa la bu ka di a', 200, pb.in, { whisper: true, breath: .9, step: .3, g: .6 });
       }, 'telp');
       aft(11, beres, 'telp'); tomb([['Tutup', 'n', beres]]);
     } else {
@@ -503,7 +507,7 @@ function masuk(id, done) {
       $('#ct').textContent = id === 'aku' ? '“Halo? Ini Nara. Kamu siapa, kok ada di kamarku?”' : '[Napas. Lalu bunyi tangga dari dalam telepon, dan bunyi yang sama dari luar kamarmu.]';
       cue(id === 'aku' ? 'suaramu sendiri terdengar dari telepon' : 'napas berat dan derit tangga ganda', 4);
       const pb = Snd.phoneBus(4.5, .04); if (V) V.pb = pb;
-      id === 'aku' ? Snd.voice('halo ini nara kamu siapa ada di kamarku', 168, pb.in, { g: .52, step: .13 }) : (Snd.voice('haaa', 55, pb.in, { whisper: true, breath: 1.5, step: 1, g: .8 }), bny.derit());
+      id === 'aku' ? (Snd.rekam('telp_aku', pb.in, .95) || Snd.voice('halo ini nara kamu siapa ada di kamarku', 168, pb.in, { g: .52, step: .13 })) : ((Snd.rekam('vn_napas', pb.in, .95) || Snd.voice('haaa', 55, pb.in, { whisper: true, breath: 1.5, step: 1, g: .8 })), bny.derit());
       aft(5, beres, 'telp'); tomb([['Tutup', 'n', beres]]);
     }
   }], ['Tolak', 'n', () => { sis('Kamu menolak panggilan dari ' + ORG[id].n); beres(); }]]);

@@ -74,7 +74,7 @@ const fx = {
     Snd.noise({ f: 2950, f2: 1550, q: .75, a: .025, d: .23, g: 1.75 * g, t: .045, to: t2 });
     Snd.noise({ f: 4900, q: 1.1, d: .11, g: .75 * g, t: .09, to: t2 });
   },
-  laugh(to, p = 430, n = 6) { Snd.voice('hihihihihihi'.slice(0, n * 2), p, to, { step: .085, size: 1.35, g: .7, breath: .25, fall: .82 }); },
+  laugh(to, p = 430, n = 6) { if (!Snd.rekam('tawa_anak', to, .85, { rate: clamp(p / 430, .78, 1.22) })) Snd.voice('hihihihihihi'.slice(0, n * 2), p, to, { step: .085, size: 1.35, g: .7, breath: .25, fall: .82 }); },
   lull(to, fast) {
     const m = [[257.7, 1], [275.4, 1], [257.7, 1.6], [204.5, .8], [187.6, 1], [175, 1], [fast ? 171 : 175, 2]];
     let t = 0;
@@ -548,18 +548,18 @@ const SC = {
   jendela() { const h = W.shut.find(q => { const d = dist(P.x, P.z, q[0], q[1]); return d < 17 && d > 7 && visible(q[0], q[1] + (q[1] > 0 && q[1] < 12 ? -1 : 1) * (q[3] / 2 + .3), 2); }); if (!h) return; const f = h[1] > 0 && h[1] < 12 ? -1 : 1; G.ap.push({ k: 'win', x: h[0] + 1.2, z: h[1] + f * (h[3] / 2 + .05), t: 6 }); Snd.fx.tick(src(h[0], h[1], { ref: 5 })); cue('lampu jendela menyala sesaat', h[0], h[1]); return 1; },
   bola() { const p = open(9); if (!p || inside()) return; const b = ahead(1.3); G.ap.push({ k: 'ball', x: p[0], z: p[1], b, sp: 2.3, t: 9 }); cue('bola menggelinding', p[0], p[1]); for (let i = 0; i < 7; i++) after(i * .5, () => Snd.noise({ f: 260, d: .1, g: .5, to: src(p[0], p[1], { ref: 4 }) })); after(4, () => { const q = ahead(-2); fx.laugh(src(q[0], q[1], { ref: 1.5 })); cue('tawa anak', q[0], q[1]); }); return 1; },
   baris() { if (G.found.length < 3 || inside() || !open(11) || !open(11, -3) || !open(11, 3)) return; const mid = ahead(11, 0); for (let i = 0; i < 7; i++) { const p = ahead(11, (i - 3) * .95); G.ap.push({ k: 'kidH', i, x: p[0], z: p[1], ry: -P.yaw + Math.PI, t: 9, shy: 6.5 }); } amb.crickets.set(0, .1); amb.wind.set(0, .3); amb.daun.set(0, .2); cue('suasana mendadak hening', mid[0], mid[1]); after(9.4, () => tenang(3)); return 1; },
-  ketuk() { const h = W.shut.find(q => dist(P.x, P.z, q[0], q[1]) < 8); if (!h) return; const s = src(h[0], h[1], { ref: 3.4 }, 6); Snd.fx.knock(s, 3); cue('ketukan dari dalam rumah', h[0], h[1]); after(2, () => { Snd.voice('sudah belum', 380, s, { step: .2, size: 1.3, g: .8 }); say('“Sudah belum?”', 2.6); }); return 1; },
+  ketuk() { const h = W.shut.find(q => dist(P.x, P.z, q[0], q[1]) < 8); if (!h) return; const s = src(h[0], h[1], { ref: 3.4 }, 6); Snd.fx.knock(s, 3); cue('ketukan dari dalam rumah', h[0], h[1]); after(2, () => { if (!Snd.rekam('sudah_dekat', s, .95)) Snd.voice('sudah belum', 380, s, { step: .2, size: 1.3, g: .8 }); say('“Sudah belum?”', 2.6); }); return 1; },
   langkah() { if (P.v < 1.5 || inside()) return; G.ap.push({ k: 'steps', t: 9, n: 0 }); return 1; },
   menoleh() { const visD = G.dec.filter(d => !d.off && visible(d.x, d.z)); if (G.found.length < 2 || !visD.length) return; G.turn = true; const nearD = visD.sort((a, b) => dist(a.x, a.z, P.x, P.z) - dist(b.x, b.z, P.x, P.z))[0]; cue('leher jerami berderak', nearD.x, nearD.z); for (const d of G.dec.slice(0, 8)) Snd.fx.creak(src(d.x, d.z, { ref: 3 })); return 1; },
   kentongan() { if (G.found.length < 2) return; const s = src(P.x * .2, -34, { ref: 12, far: .9 }, 9); for (let i = 0; i < 8; i++) after(i * (.9 - i * .07), () => Snd.fx.kentongan(s, 1)); cue('kentongan, jauh', 0, -34); return 1; },
-  panggil() { const p = goal(), s = src(P.x + (p[0] - P.x) * .4, P.z + (p[1] - P.z) * .4, { ref: 7, far: .8 }, 5); Snd.voice('sudah belum', 420, s, { step: .28, size: 1.35, g: 1, fall: 1.12 }); cue('“sudah beluuum?”', p[0], p[1], 3.5); return 1; },
-  hitung() { if (inside()) return; const y = P.yaw; for (let i = 0; i < 7; i++) after(i * 1.15, () => { const r = 13 - i * 1.7, bx = P.x - Math.sin(y) * r, bz = P.z + Math.cos(y) * r, s = src(bx, bz, { ref: 2.4, far: .5 }, 2.5); Snd.voice(NUM[i], 290 - i * 12, s, { step: .2, size: 1.2, g: .8, breath: .2 }); if (i % 3 === 0) cue(i ? 'hitungan itu makin dekat' : 'ada yang berhitung di belakangmu', bx, bz); }); after(8.3, () => { amb.crickets.set(0, .05); after(2.5, () => { if (G.phase === 'calm') quiet(3); }); }); return 1; },
+  panggil() { const p = goal(), s = src(P.x + (p[0] - P.x) * .4, P.z + (p[1] - P.z) * .4, { ref: 7, far: .8 }, 5); if (!Snd.rekam('sudah', s, 1)) Snd.voice('sudah belum', 420, s, { step: .28, size: 1.35, g: 1, fall: 1.12 }); cue('“sudah beluuum?”', p[0], p[1], 3.5); return 1; },
+  hitung() { if (inside()) return; const y = P.yaw; const bx0 = P.x - Math.sin(y) * 9, bz0 = P.z + Math.cos(y) * 9; const played = Snd.rekam('hitung_pelan', src(bx0, bz0, { ref: 3, far: .5 }, 9), .95); for (let i = 0; i < 7; i++) after(i * 1.15, () => { const r = 13 - i * 1.7, bx = P.x - Math.sin(y) * r, bz = P.z + Math.cos(y) * r, s = src(bx, bz, { ref: 2.4, far: .5 }, 2.5); if (!played) Snd.voice(NUM[i], 290 - i * 12, s, { step: .2, size: 1.2, g: .8, breath: .2 }); if (i % 3 === 0) cue(i ? 'hitungan itu makin dekat' : 'ada yang berhitung di belakangmu', bx, bz); }); after(8.3, () => { amb.crickets.set(0, .05); after(2.5, () => { if (G.phase === 'calm') quiet(3); }); }); return 1; },
   padam() { if (G.phase !== 'calm' || G.found.length < 2 || !G.flash || inside() || !open(4.6) || !open(7)) return; G.off = 2.3; amb.crickets.set(0, .05); amb.wind.set(0, .1); amb.daun.set(0, .1); Snd.fx.click(); cue('sentermu mati'); after(1.1, () => { const p = open(4.4); if (p) { G.ap.push({ k: 'emak', x: p[0], z: p[1], ry: -P.yaw + Math.PI, t: 2.5 }); fx.lull(src(p[0], p[1], { ref: 2 }, 3), true); cue('senandung perempuan, dekat sekali', p[0], p[1]); } }); after(3.6, () => { G.off = .4; Snd.fx.click(); tenang(2); }); return 1; },
   atap() { const h = W.shut.find(q => { const d = dist(P.x, P.z, q[0], q[1]); return d < 16 && d > 7 && visible(q[0], q[1] + (q[1] > P.z ? -1 : 1) * (q[3] / 2 + .3), 3); }); if (!h) return; const s = src(h[0], h[1], { ref: 4 }, 3, 4); G.ap.push({ k: 'kid', i: 4, x: h[0], z: h[1], y: 4.02, lamp: 12, ry: Math.atan2(P.x - h[0], P.z - h[1]), t: 7, look: 1, hush: 5.2 }); for (let i = 0; i < 5; i++) Snd.noise({ f: 480, q: 2, d: .09, g: .8, t: i * .26, to: s }); cue('genting berderak di atap', h[0], h[1]); return 1; },
   pintu() { const l = W.shut.filter(q => dist(P.x, P.z, q[0], q[1]) < 26).sort((a, b) => dist(b[0], b[1], P.x, P.z) - dist(a[0], a[1], P.x, P.z)); if (l.length < 3 || G.found.length < 1) return; l.forEach((h, i) => after(i * .75, () => { const s = src(h[0], h[1], { ref: 4, far: .6 }, 3); Snd.tone({ f: 88, f2: 40, d: .4, g: 1, to: s }); Snd.noise({ f: 300, q: .8, d: .2, g: 1, to: s }); })); cue('pintu-pintu dibanting, makin dekat', l[0][0], l[0][1]); return 1; },
   ikut() { if (G.found.length < 3 || P.v < 1.5 || inside()) return; const p = ahead(-1.5); if (!World.free(p[0], p[1])) return; G.ap.push({ k: 'ikut', i: 2, x: p[0], z: p[1], t: 14, n: 0 }); cue('ada tangan kecil memegang ujung bajumu', p[0], p[1]); return 1; },
   bayang() { if (G.found.length < 1 || inside()) return; const a = open(10, 3.6), b = open(10, -4); if (!a || !b) return; G.ap.push({ k: 'kid', i: 6, x: a[0], z: a[1], b, sp: 7.2, t: 1.35, run: 1 }); fx.patter(src(a[0], a[1], { ref: 3.2 }, 2), 6); cue('sosok kecil melintas cepat', a[0], a[1]); return 1; },
-  bisik() { if (G.found.length < 2 || G.phase !== 'calm') return; const p = dist(P.x, P.z, -12, 19.6) < 12 ? [-12, 19.6] : dist(P.x, P.z, -26, 15) < 13 ? [-26, 15] : null; if (!p) return; Snd.duck(.65, 2.0); const s = src(p[0], p[1], { ref: 2.5, far: .4 }, 4); Snd.voice('sembilan, belum', 320, s, { whisper: true, breath: 1.3, step: .2, size: 1.25, g: .75 }); cue('bisikan pelan dari gelap', p[0], p[1], 3); return 1; },
+  bisik() { if (G.found.length < 2 || G.phase !== 'calm') return; const p = dist(P.x, P.z, -12, 19.6) < 12 ? [-12, 19.6] : dist(P.x, P.z, -26, 15) < 13 ? [-26, 15] : null; if (!p) return; Snd.duck(.65, 2.0); const s = src(p[0], p[1], { ref: 2.5, far: .4 }, 4); if (!Snd.rekam('sembilan_belum', s, .95)) Snd.voice('sembilan, belum', 320, s, { whisper: true, breath: 1.3, step: .2, size: 1.25, g: .75 }); cue('bisikan pelan dari gelap', p[0], p[1], 3); return 1; },
   gagak() { const p = open(6, 3); if (!p) return; fx.crow(src(p[0], p[1], { ref: 4 })); cue('burung terbang kaget', p[0], p[1]); return 1; }
 };
 function scares() {
@@ -627,7 +627,7 @@ function eyes() {
     if ((G.count | 0) !== (c | 0) && G.count < 10) {
       const n = NUM[Math.min(9, G.count | 0)], a = ahead(-1.4, Math.sin(G.count * 2));
       Snd.voice(n, 330, src(a[0], a[1], { ref: 1 }), { whisper: true, breath: 1.2, step: .16, g: .35 + G.count * .07, size: 1.25 });
-      if ((G.count | 0) === 7) { cue('jari dingin menyentuh kelopakmu. Buka mata!', a[0], a[1]); fx.rasp(src(a[0], a[1], { ref: 1 })); }
+      if ((G.count | 0) === 7) { cue('jari dingin menyentuh kelopakmu. Buka mata!', a[0], a[1]); const sk = src(a[0], a[1], { ref: 1 }); if (!Snd.rekam('napas_kelopak', sk, .95)) fx.rasp(sk); }
     }
     G.idle = 0; G.giggle -= dt; if (G.giggle < 0) { G.giggle = 2; listenKids(); }
     if (G.count >= 10) return die('tangan');
@@ -638,7 +638,7 @@ function eyes() {
         G.did.push('muka'); const p = ahead(1.35);
         G.ap.push({ k: 'kid', i: 0, mad: 1, x: p[0], z: p[1], ry: -P.yaw, t: .65 });
         P.pitch = -.3; Snd.fx.sting(opt.soft ? .32 : .95);
-        Snd.voice('ketemu', 520, null, { g: .7, size: 1.4, step: .3 });
+        if (!Snd.rekam('ketemu', null, .95)) Snd.voice('ketemu', 520, null, { g: .7, size: 1.4, step: .3 });
       }
       G.eyes = 0;
     }
@@ -655,7 +655,7 @@ function listenKids() {
   const s = src(P.x + (t.p[0] - P.x) * k, P.z + (t.p[1] - P.z) * k, { ref: 3 + 14 / (d + 3), roll: .8 }, 3);
   const f = d < 7 ? 'dekat sekali' : d < 16 ? 'dekat' : d < 30 ? 'agak jauh' : 'jauh';
   if (t.cry) {
-    Snd.voice('uuuu', 300, s, { step: .3, size: 1.3, g: .8, breath: .4, fall: .8 });
+    if (!Snd.rekam('tangis_jauh', s, .95)) Snd.voice('uuuu', 300, s, { step: .3, size: 1.3, g: .8, breath: .4, fall: .8 });
     cue('anak menangis, ' + f, t.p[0], t.p[1]);
   } else {
     if (t.id) Snd.saron(nomor(t.id), s, .34);
@@ -688,11 +688,11 @@ function finale(want) {
     if ((n === 3 || n === 5 || n === 7) && f.salah < 4) tanya(f, n);
     const at = (d, s) => { const p = ahead(d, s); return [src(p[0], p[1], { ref: 1.4 }, 5), p]; };
     if (n === 1) { const [s, p] = at(-3, 2); fx.patter(s, 12); cue('langkah kaki mengelilingi pohon', p[0], p[1]); }
-    if (n === 2) { const [s] = at(0, -1.6); Snd.voice('kok merem nak, buka matanya. sudah selesai', 205, s, { step: .16, g: .9 }); say('“Kok merem, Nak? Buka matanya. Sudah selesai.”', 3.4); }
+    if (n === 2) { const [s] = at(0, -1.6); if (!Snd.rekam('emak_merem', s, .95)) Snd.voice('kok merem nak, buka matanya. sudah selesai', 205, s, { step: .16, g: .9 }); say('“Kok merem, Nak? Buka matanya. Sudah selesai.”', 3.4); }
     if (n === 4) { for (let i = 0; i < 6; i++) after(i * .22, () => fx.hop(at(R(-3, 3), R(-3, 3))[0], 1.4)); cue('jerami bergesek dari segala arah'); }
-    if (n === 6) { const [s] = at(1, 0); Snd.voice('kami di depanmu. lihat deh', 420, s, { step: .2, g: .9, size: 1.35 }); say('“Kami di depanmu. Lihat, deh.”', 3); }
-    if (n === 7) { const [s, p] = at(.5, 0); cue('jari dingin menyentuh kelopakmu', p[0], p[1]); fx.rasp(s, 1.2); }
-    if (n === 8) { Snd.fx.scream(opt.soft ? .15 : .5); say('“BUKA MATAMU!”', 1.6); }
+    if (n === 6) { const [s] = at(1, 0); if (!Snd.rekam('kami_depan', s, .95)) Snd.voice('kami di depanmu. lihat deh', 420, s, { step: .2, g: .9, size: 1.35 }); say('“Kami di depanmu. Lihat, deh.”', 3); }
+    if (n === 7) { const [s, p] = at(.5, 0); cue('jari dingin menyentuh kelopakmu', p[0], p[1]); if (!Snd.rekam('napas_kelopak', s, 1)) fx.rasp(s, 1.2); }
+    if (n === 8) { if (!Snd.rekam('buka_matamu', null, opt.soft ? .5 : 1)) Snd.fx.scream(opt.soft ? .15 : .5); say('“BUKA MATAMU!”', 1.6); }
     if (n === 9) { amb.fear.set(0, .1); amb.drone.set(0, .1); }
   }
 }
@@ -727,7 +727,7 @@ function die(k, who) {
   const s = opt.soft ? .3 : 1;
   if (k === 'jerami') { Snd.fx.scream(s, 165); Snd.noise({ f: 2600, d: 1.3, g: .9 * s }); for (let i = 0; i < 7; i++) Snd.noise({ f: R(900, 3400), q: 3, d: .08, g: .9 * s, t: .1 + i * R(.07, .13) }); }
   else if (k === 'emak') { fx.lull(null, true); after(.75, () => Snd.fx.scream(s, 780)); }
-  else if (k === 'tangan') { Snd.voice('sepuluh', 430, null, { step: .22, size: 1.35, g: 1 * s }); after(.35, () => Snd.fx.sting(s)); }
+  else if (k === 'tangan') { if (!Snd.rekam('sepuluh', null, 1 * s)) Snd.voice('sepuluh', 430, null, { step: .22, size: 1.35, g: 1 * s }); after(.35, () => Snd.fx.sting(s)); }
   else { fx.laugh(null, 460, 11); after(.5, () => { Snd.fx.scream(s * .6, 690); Snd.fx.scream(s * .5, 880); }); }
 }
 function wake() {

@@ -146,23 +146,72 @@ const Snd = (() => {
   }
   function once(x, y, z, o, life = 4) { const s = at(x, y, z, o); setTimeout(() => s.kill(), life * 1000); return s.in; }
 
-  /* rekaman pemilik gim (rekaman.js); mengembalikan false bila tidak ada sehingga suara buatan yang dipakai */
-  const buf = {}; let bicara = 0;
-  function muatRekaman() {
-    if (typeof REKAMAN === 'undefined') return;
-    for (const k in REKAMAN) try {
-      const b = atob(REKAMAN[k].split(',').pop()), u = new Uint8Array(b.length);
-      for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
-      c.decodeAudioData(u.buffer, q => buf[k] = q, () => { });
-    } catch (e) { }
+  /* rekaman suara (rekaman.js base64 atau streaming MP3 dist/); mengembalikan durasi (>0) bila terputar atau 0 bila belum siap */
+  const buf = {}, muatPend = {}, bal = {}; let bicara = 0;
+  function decodeRaw(k, ab) {
+    if (!c || !ab) return;
+    c.decodeAudioData(ab, q => { buf[k] = q; delete muatPend[k]; }, () => { delete muatPend[k]; });
   }
-  function rekam(k, to, g = 1) {
-    if (!c || !buf[k]) return false;
-    const s = c.createBufferSource(), v = c.createGain();
-    s.buffer = buf[k]; v.gain.value = g; s.connect(v);
-    let sg = null; if (to) v.connect(to); else sg = out(v);
+  function muatSatu(k) {
+    if (!c || buf[k] || muatPend[k]) return;
+    if (typeof REKAMAN !== 'undefined' && REKAMAN[k]) {
+      muatPend[k] = 1;
+      try {
+        const b = atob(REKAMAN[k].split(',').pop()), u = new Uint8Array(b.length);
+        for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+        decodeRaw(k, u.buffer);
+      } catch (e) { delete muatPend[k]; }
+    } else if (window.REKAMAN_URL && Array.isArray(window.REKAMAN_LIST) && window.REKAMAN_LIST.includes(k)) {
+      muatPend[k] = 1;
+      fetch(window.REKAMAN_URL + k + '.mp3')
+        .then(r => r.ok ? r.arrayBuffer() : null)
+        .then(ab => ab ? decodeRaw(k, ab) : delete muatPend[k])
+        .catch(() => { delete muatPend[k]; });
+    }
+  }
+  function muatRekaman() {
+    if (!c) return;
+    const keys = typeof REKAMAN !== 'undefined' ? Object.keys(REKAMAN) : (Array.isArray(window.REKAMAN_LIST) ? window.REKAMAN_LIST.slice() : []);
+    if (!keys.length) return;
+    if (typeof REKAMAN !== 'undefined') { for (const k of keys) muatSatu(k); return; }
+    let idx = 0;
+    const next = () => {
+      if (!c || idx >= keys.length) return;
+      const k = keys[idx++];
+      if (buf[k] || muatPend[k]) { next(); return; }
+      muatPend[k] = 1;
+      fetch(window.REKAMAN_URL + k + '.mp3')
+        .then(r => r.ok ? r.arrayBuffer() : null)
+        .then(ab => ab ? new Promise(ok => c.decodeAudioData(ab, q => { buf[k] = q; delete muatPend[k]; ok(); }, () => { delete muatPend[k]; ok(); })) : (delete muatPend[k]))
+        .catch(() => { delete muatPend[k]; })
+        .finally(next);
+    };
+    for (let w = 0; w < 3; w++) next();
+  }
+  function rekam(k, to, g = 1, o = {}) {
+    if (!c) return 0;
+    if (!buf[k]) { muatSatu(k); return 0; }
+    const s = c.createBufferSource(), v = c.createGain(), t0 = now() + Math.max(0, o.t || 0), rate = o.rate || 1;
+    let b = buf[k];
+    if (o.balik) {
+      if (!bal[k]) {
+        const d = c.createBuffer(b.numberOfChannels, b.length, b.sampleRate);
+        for (let ch = 0; ch < b.numberOfChannels; ch++) {
+          const x = b.getChannelData(ch), y = d.getChannelData(ch);
+          for (let i = 0; i < x.length; i++) y[i] = x[x.length - 1 - i];
+        }
+        bal[k] = d;
+      }
+      b = bal[k];
+    }
+    s.buffer = b; s.playbackRate.value = rate; v.gain.value = g; s.connect(v);
+    let sg = null; if (to) v.connect(to); else sg = out(v, o.send ?? 0.35);
     s.onended = () => { safeDisc(s); safeDisc(v); safeDisc(sg); };
-    s.start(); bicara = now() + buf[k].duration; return true;
+    s.start(t0);
+    if (o.bag) o.bag.push(s);
+    const dur = b.duration / rate;
+    bicara = Math.max(bicara, t0 + dur);
+    return dur;
   }
   /* seberapa terbuka mulut yang sedang bicara, 0 sampai 1 */
   function mulut() {

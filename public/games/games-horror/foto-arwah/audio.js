@@ -42,6 +42,7 @@ const Snd = (() => {
     revSend.connect(revStudio); revStudio.connect(lpS); lpS.connect(wetStudio); wetStudio.connect(master);
     applyRoom(roomKind, true);
     nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    muatRekaman();
   }
   const now = () => c.currentTime;
   const lepas = (...ns) => { for (const n of ns) if (n) try { n.disconnect(); } catch (e) { } };
@@ -229,12 +230,64 @@ const Snd = (() => {
     kentongan(to, g = 0.8) { tone({ type: 'triangle', f: 415, f2: 385, d: 0.24, g, to }); tone({ f: 830, d: 0.09, g: g * 0.4, to }); noise({ f: 1200, q: 2, d: 0.05, g: g * 0.6, to }); },
     paper() { for (let i = 0; i < 5; i++) noise({ f: R(2500, 5200), d: 0.08, g: 0.08, t: i * 0.04 }); }
   };
+  /* rekaman suara (rekaman.js base64 atau streaming MP3 dist/) */
+  const buf = {}, muatPend = {};
+  function decodeRaw(k, ab) {
+    if (!c || !ab) return;
+    c.decodeAudioData(ab, q => { buf[k] = q; delete muatPend[k]; }, () => { delete muatPend[k]; });
+  }
+  function muatSatu(k) {
+    if (!c || buf[k] || muatPend[k]) return;
+    if (typeof REKAMAN !== 'undefined' && REKAMAN[k]) {
+      muatPend[k] = 1;
+      try {
+        const b = atob(REKAMAN[k].split(',').pop()), u = new Uint8Array(b.length);
+        for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+        decodeRaw(k, u.buffer);
+      } catch (e) { delete muatPend[k]; }
+    } else if (window.REKAMAN_URL && Array.isArray(window.REKAMAN_LIST) && window.REKAMAN_LIST.includes(k)) {
+      muatPend[k] = 1;
+      fetch(window.REKAMAN_URL + k + '.mp3')
+        .then(r => r.ok ? r.arrayBuffer() : null)
+        .then(ab => ab ? decodeRaw(k, ab) : delete muatPend[k])
+        .catch(() => { delete muatPend[k]; });
+    }
+  }
+  function muatRekaman() {
+    if (!c) return;
+    const keys = typeof REKAMAN !== 'undefined' ? Object.keys(REKAMAN) : (Array.isArray(window.REKAMAN_LIST) ? window.REKAMAN_LIST.slice() : []);
+    if (!keys.length) return;
+    if (typeof REKAMAN !== 'undefined') { for (const k of keys) muatSatu(k); return; }
+    let idx = 0;
+    const next = () => {
+      if (!c || idx >= keys.length) return;
+      const k = keys[idx++];
+      if (buf[k] || muatPend[k]) { next(); return; }
+      muatPend[k] = 1;
+      fetch(window.REKAMAN_URL + k + '.mp3')
+        .then(r => r.ok ? r.arrayBuffer() : null)
+        .then(ab => ab ? new Promise(ok => c.decodeAudioData(ab, q => { buf[k] = q; delete muatPend[k]; ok(); }, () => { delete muatPend[k]; ok(); })) : (delete muatPend[k]))
+        .catch(() => { delete muatPend[k]; })
+        .finally(next);
+    };
+    for (let w = 0; w < 3; w++) next();
+  }
+  function rekam(k, to, g = 1, o = {}) {
+    if (!c) return 0;
+    if (!buf[k]) { muatSatu(k); return 0; }
+    const s = c.createBufferSource(), v = c.createGain(), t0 = now() + Math.max(0, o.t || 0), rate = o.rate || 1;
+    s.buffer = buf[k]; s.playbackRate.value = rate; v.gain.value = g; s.connect(v);
+    let sg = null; if (to) v.connect(to); else sg = out(v, o.send ?? 0.35);
+    s.onended = () => lepas(s, v, sg);
+    s.start(t0);
+    return buf[k].duration / rate;
+  }
   const putus = n => { if (c && n && n.gain) { const t = now(); n.gain.cancelScheduledValues(t); n.gain.setTargetAtTime(0, t, 0.015); } };
-  const api = { putus, jalurDi: (x, z) => jalur ? jalur(x, z) : [x, z, 0], ruang, setRoom, get room() { return roomKind; }, set jalur(f) { jalur = f; }, init, now, setVol, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, fx, R, get ready() { return !!c; }, set hrtf(v) { hrtf = v; }, suspend, resume };
+  const api = { putus, jalurDi: (x, z) => jalur ? jalur(x, z) : [x, z, 0], ruang, setRoom, get room() { return roomKind; }, set jalur(f) { jalur = f; }, init, now, setVol, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, rekam, fx, R, get ready() { return !!c; }, set hrtf(v) { hrtf = v; }, suspend, resume };
   /* tanpa perangkat suara gim tetap jalan, hanya bisu */
-  const nol = { in: null, move() { }, muffle() { }, redam() { }, gain() { }, kill() { } }, diam = { now: () => 0, at: () => nol, once: () => null, loop: () => ({ set() { }, stop() { } }), voice: () => 1 };
+  const nol = { in: null, move() { }, muffle() { }, redam() { }, gain() { }, kill() { } }, diam = { now: () => 0, at: () => nol, once: () => null, loop: () => ({ set() { }, stop() { } }), voice: () => 1, rekam: () => 0 };
   const jaga = (o, k) => { const f = o[k]; o[k] = (...a) => c ? f(...a) : diam[k] ? diam[k]() : undefined; };
-  for (const k of ['now', 'duck', 'gong', 'at', 'once', 'listen', 'loop', 'noise', 'tone', 'voice']) jaga(api, k);
+  for (const k of ['now', 'duck', 'gong', 'at', 'once', 'listen', 'loop', 'noise', 'tone', 'voice', 'rekam']) jaga(api, k);
   for (const k in fx) jaga(fx, k);
   return api;
 })();

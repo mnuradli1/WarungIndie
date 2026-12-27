@@ -498,15 +498,16 @@ function answer() {
   const s = src(.72, .9, -1, .7, 9);
   if (T.good) {
     const tx = T.last ? 'aku sudah sebelas tahun tidak di situ nak' : G.night === 2 ? 'ini darto ruanganmu aku bantu dari sini' : 'jangan tidur di jam empat';
-    Snd.voice(tx, 118, s, { step: .12, g: .6, breath: .2 });
+    const rk = T.last ? 'telp_darto3' : G.night === 2 ? 'telp_darto1' : 'telp_darto2';
+    if (!Snd.rekam(rk, s, .95)) Snd.voice(tx, 118, s, { step: .12, g: .6, breath: .2 });
     say(T.last ? 'Pak Darto: “Nyalakan Melati, Nak. Dulu cuma itu yang mereka minta. Matikan yang lain. Pintumu juga.”' : G.night === 2 ? 'Pak Darto: “Satu blok sudah kubereskan. Kalau bukan aku yang pegang telepon, jangan diangkat.”' : 'Pak Darto: “Kubereskan sebisaku. Dulu yang jaga di kursimu ketiduran jam setengah lima. Jangan, ya.”', 7);
     G.an.splice(0, 2); if (G.pat.st === 'walk') pushBack(true);
     if (T.last && G.ev < 3) after(7.5, () => say('Melati? Tidak ada sakelar bernama Melati di panel.', 4));
   } else {
-    G.sus++; Snd.duck(3); fx.whisper('kamu masih di situ', s, 1);
+    G.sus++; Snd.duck(3); if (!Snd.rekam('telp_suster', s, 1)) fx.whisper('kamu masih di situ', s, 1);
     say('Suara perempuan: “Kamu masih di situ? Tunggu, ya. Suster ke sana.”', 4.5);
     if (G.sus > 1 || opt.dif === 2) after(4.6, () => { if (!G.dead) die('suster'); });
-    else after(4.4, () => { tripAll(6); G.susT = 16; after(1.8, () => { fx.whisper('sst', src(0, 1.4, 1.2, .7), 1); cue('napas di belakangmu', 0, 5); }); });
+    else after(4.4, () => { tripAll(6); G.susT = 16; after(1.8, () => { const sn = src(0, 1.4, 1.2, .7); if (!Snd.rekam('telp_napas', sn, 1)) fx.whisper('sst', sn, 1); cue('napas di belakangmu', 0, 5); }); });
   }
 }
 
@@ -547,7 +548,7 @@ function cam9() {
   if (k.w > 4.2 + (k.i || 0) * .5) {
     G.k9 = null; G.grace = Math.max(G.grace, 5.5); amb.breath.set(0, .3); G.burst = .8; fx.sw();
     if (G.cam === 9) G.cam = 8;
-    cue('hembusan napas panjang, lalu kosong', 0, 5); fx.whisper('haaa', src(0, 1.5, .8, .6), .8); ui();
+    cue('hembusan napas panjang, lalu kosong', 0, 5); const sk9 = src(0, 1.5, .8, .6); if (!Snd.rekam('k9_napas', sk9, .95)) fx.whisper('haaa', sk9, .8); ui();
   } else if (k.t < 0 || (G.v !== 0 && k.a > 1.4)) die('kam9');
 }
 
@@ -555,13 +556,13 @@ function cam9() {
 const SC = {
   atas: [1, () => { for (let i = 0; i < 9; i++) after(i * .2, () => { const s = src(-5 + i * 1.1, 3.2, 0, 2.2); Snd.noise({ f: 130, d: .14, g: .9, to: s }); }); cue('langkah kecil berlari di lantai atas'); }],
   loker: [1, () => { if (G.v === 2) return 0; Snd.fx.knock(src(-.8, 1, 1.7, 1), 2, .7); cue('ketukan dari dalam loker', -.8, 1.7); }],
-  bayi: [1, () => { if (!live(4)) return 0; fx.cry(msrc(4)); cue('bayi menangis dari pengeras kamera 4', 0, -1.2); }],
+  bayi: [1, () => { if (!live(4)) return 0; const sb = msrc(4); if (!Snd.rekam('bayi_tangis', sb, .9)) fx.cry(sb); cue('bayi menangis dari pengeras kamera 4', 0, -1.2); }],
   kaca: [1, () => { if (G.v === 3 || G.pat.room === 8) return 0; G.pane = 5; cue('sesuatu lewat di balik kaca pintu', -2.1, 0); Snd.noise({ type: 'lowpass', f: 500, a: .5, d: 1.4, g: .4, to: dsrc(3, .2) }); }],
-  redup: [2, () => { G.lt = 0; G.ltar = .12; G.ltd = 3.4; amb.hum.set(0, .1); after(3.4, () => amb.hum.set(.5, .5)); after(2.2, () => fx.whisper('jaga', src(.4, 1.4, .5, .6), .7)); cue('lampu meredup. Ada yang berbisik “jaga”', .4, .5); }],
+  redup: [2, () => { G.lt = 0; G.ltar = .12; G.ltd = 3.4; amb.hum.set(0, .1); after(3.4, () => amb.hum.set(.5, .5)); after(2.2, () => { const sj = src(.4, 1.4, .5, .6); if (!Snd.rekam('bisik_jaga', sj, .95)) fx.whisper('jaga', sj, .7); }); cue('lampu meredup. Ada yang berbisik “jaga”', .4, .5); }],
   muka: [2, () => { if (!G.mon || G.monK < 1 || live(G.cam) || G.cam === 9) return 0; G.face = opt.soft ? .34 : .42; Snd.fx.sting(opt.soft ? .22 : .95); }],
   sendiri: [2, () => { if (!G.mon || G.monK < 1 || G.cam === 8 || G.k9) return 0; G.cam = 8; G.burst = .6; fx.sw(); cue('kamera berpindah sendiri', 0, -1.2); ui(); }],
   kursi: [3, () => { if (G.v === 2) return 0; Snd.fx.drag(src(1.1, .3, 1.4, 1), .8); cue('kursi diseret di belakangmu', 1.1, 1.4); }],
-  nama: [3, () => { if (!G.mon) return 0; const s = msrc(6); Snd.voice('tolong nyalakan', 210, s, { step: .24, g: .5, breath: .6 }); say('Dari pengeras kamera, banyak suara sekaligus: “Tolong nyalakan…”', 4); }],
+  nama: [3, () => { if (!G.mon) return 0; const s = msrc(6); if (!Snd.rekam('bisik_nyalakan', s, .9)) Snd.voice('tolong nyalakan', 210, s, { step: .24, g: .5, breath: .6 }); say('Dari pengeras kamera, banyak suara sekaligus: “Tolong nyalakan…”', 4); }],
   panel: [4, () => { const k = pick(['a', 'b', 'c'].filter(q => G.sw[q])); if (!k) return 0; G.sw[k] = false; fx.relay(); cue('satu sakelar turun sendiri', 1.85, 0); ui(); }]
 };
 function scares() {
@@ -580,7 +581,7 @@ function melati() {
   if (at(7)) { fx.wheel(src(-5, .5, .4, 2.4), 1.2); fx.wheel(src(-6, .5, -.4, 2.4), 1.1); }
   if (at(9)) { Snd.fx.door(dsrc(3, .1)); cue('pintumu terbuka', -2.1, 0); say('Jangan sentuh sakelarnya.', 4); }
   if (at(12)) { amb.breath.set(1, 2); cue('banyak yang bernapas di ruangan ini'); }
-  if (at(15)) { Snd.voice('sembilan', 180, src(-.6, 1.4, .2, .7), { whisper: true, breath: 1.2, step: .3, g: .9 }); say('“Sebelas menit,” kata seseorang di dekat telingamu. “Cukup sebelas menit.”', 5); }
+  if (at(15)) { const s11 = src(-.6, 1.4, .2, .7); if (!Snd.rekam('sebelas', s11, .95)) Snd.voice('sembilan', 180, s11, { whisper: true, breath: 1.2, step: .3, g: .9 }); say('“Sebelas menit,” kata seseorang di dekat telingamu. “Cukup sebelas menit.”', 5); }
   if (G.mel > 20.5) ending('melati');
 }
 

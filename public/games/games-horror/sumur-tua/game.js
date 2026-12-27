@@ -361,9 +361,9 @@ function ahead(lo, hi, any) { const [i, j] = W.cell(P.x, P.z), D = W.field(i, j)
 const LIE = {
   langkah() { const a = P.yaw + pick([-1.6, 1.6, 3.1]), x = P.x + Math.sin(a) * 5, z = P.z - Math.cos(a) * 5; for (let i = 0; i < 4; i++) after(i * .8, () => fx.wet(src(x, .3, z, 2.4), .9)); cue('telapak basah', x, z); },
   telan() { const a = P.yaw + 3.1, x = P.x + Math.sin(a) * 1.4, z = P.z - Math.cos(a) * 1.4; fx.gulp(src(x, 1.6, z, 1), 1); cue('sesuatu menelan', x, z); },
-  panggil() { const a = R(0, 6), x = P.x + Math.sin(a) * 4, z = P.z + Math.cos(a) * 4, s = src(x, 1.4, z, 1.4, 6); Snd.voice(pick(['nak sini', 'bapak di sini', 'lewat sini']), 105, s, { step: .28, g: .6, breath: .5 }); cue('suara memanggil', x, z, 3); say(pick(['“Nak… sini.”', '“Bapak di sini.”', '“Lewat sini, Nak.”']), 3); },
+  panggil() { const a = R(0, 6), x = P.x + Math.sin(a) * 4, z = P.z + Math.cos(a) * 4, s = src(x, 1.4, z, 1.4, 6); const i = Math.random() < .5 ? 0 : 1; if (!Snd.rekam(i ? 'bapak_disini' : 'nak_sini', s, .9)) Snd.voice(i ? 'bapak di sini' : 'nak sini', 105, s, { step: .28, g: .6, breath: .5 }); cue('suara memanggil', x, z, 3); say(i ? '“Bapak di sini. Lewat sini, Nak.”' : '“Nak… sini.”', 3); },
   /* ia sudah hafal kalimatmu */
-  tiru() { if (G.l < 3) return 0; const a = P.yaw + R(-.5, .5), x = P.x + Math.sin(a) * 6, z = P.z - Math.cos(a) * 6, t = pick(['Itu bukan bunyi air.', 'Jangan dipandang. Jangan dipandang.', 'Napasku kacau. Cahaya.', 'Minyaknya tinggal sedikit.']); Snd.voice(t, 150, src(x, 1.5, z, 2, 6), { step: .15, g: .6, breath: .3, max: 12 }); cue('suaramu sendiri', x, z, 3.5); say('“' + t + '”', 3.4); },
+  tiru() { if (G.l < 3) return 0; const a = P.yaw + R(-.5, .5), x = P.x + Math.sin(a) * 6, z = P.z - Math.cos(a) * 6, pickPair = pick([['Itu bukan bunyi air.', 'tiru_air'], ['Jangan dipandang. Jangan dipandang.', 'tiru_pandang'], ['Napasku kacau. Cahaya.', 'tiru_air'], ['Minyaknya tinggal sedikit.', 'tiru_pandang']]), t = pickPair[0], s = src(x, 1.5, z, 2, 6); if (!Snd.rekam(pickPair[1], s, .9)) Snd.voice(t, 150, s, { step: .15, g: .6, breath: .3, max: 12 }); cue('suaramu sendiri', x, z, 3.5); say('“' + t + '”', 3.4); },
   sosok() { const c = ahead(3, 6); if (!c) return 0; G.hal.fig = { k: Math.random() < .5 ? 'haus' : 'ibu', x: c[0] * C, z: c[1] * C, t: 7, g: 0 }; },
   minyak() { const c = ahead(1, 3); if (!c) return 0; G.hal.items.push({ x: c[0] * C + .5, z: c[1] * C + .4, k: pick(['o', 'k']) }); if (G.hal.items.length > 2) G.hal.items.shift(); },
   padam() { G.hal.lamp = 1.5; Snd.noise({ f: 1400, f2: 300, d: .4, g: .3 }); say('Lenteranya mati.', 1.8); },
@@ -403,7 +403,7 @@ function sideEcho() {
   if (!cands.length) return;
   const [ci, cj] = pick(cands), x = ci * C, z = cj * C, s = Snd.once(x, 1.1, z, { ref: 2.2, send: .75, m: .45 }, 5);
   if (Math.random() < .58) { fx.pebble(s); cue('kerikil jatuh di lorong samping', x, z, 2.8); }
-  else { fx.whisper(pick(['sini', 'nak', 'haus']), s, .45, G.l === 4 ? 104 : 92); cue('bisikan samar dari lorong', x, z, 3); }
+  else { if (!Snd.rekam(Math.random() < .5 ? 'nak_sini' : 'bisik_haus', s, .72)) fx.whisper(pick(['sini', 'nak', 'haus']), s, .45, G.l === 4 ? 104 : 92); cue('bisikan samar dari lorong', x, z, 3); }
 }
 
 /* ---------- kejadian yang dipasang ---------- */
@@ -412,7 +412,7 @@ function story() {
   if (G.reda > 0) G.reda = Math.max(0, G.reda - dt);
   const g = G.gl; if (g) { const a = Math.abs(wrap(Math.atan2(g.x - P.x, -(g.z - P.z)) - P.yaw)); g.t -= dt; if (a < .5 && !g.s) { g.s = .01; Snd.fx.sting(opt.soft ? .2 : .55); } if (g.s) { g.s += dt; if (g.s > .7) { const d = dist(g.x, g.z, g.n[0] * C, g.n[1] * C); if (d > .1) { g.x += (g.n[0] * C - g.x) / d * dt * 3.4; g.z += (g.n[1] * C - g.z) / d * dt * 3.4; } } } if (g.s > 1.5 || g.t < 0) { G.gl = null; G.reda = 14; fx.wet(src(g.x, .3, g.z, 2)); after(1, () => fx.wet(src(g.x, .3, g.z, 3), .6)); hurt(6); } }
   G.tl += dt;
-  if (G.l === 1) { if (G.tl > 70 && !G.gl && flameOn() && did('kedip')) { G.gut = 2.2; Snd.duck(3); Snd.noise({ f: 1400, f2: 300, d: .5, g: .4 }); after(1.1, () => { fx.whisper('nak', src(P.x - Math.sin(P.yaw) * .8, 1.6, P.z + Math.cos(P.yaw) * .8, .6), 1.1, 105); cue('napas di tengkukmu', P.x - Math.sin(P.yaw), P.z + Math.cos(P.yaw)); }); after(2.3, () => { hurt(8); G.reda = 12; }); } }
+  if (G.l === 1) { if (G.tl > 70 && !G.gl && flameOn() && did('kedip')) { G.gut = 2.2; Snd.duck(3); Snd.noise({ f: 1400, f2: 300, d: .5, g: .4 }); after(1.1, () => { const sn = src(P.x - Math.sin(P.yaw) * .8, 1.6, P.z + Math.cos(P.yaw) * .8, .6); if (!Snd.rekam('nak_sini', sn, 1)) fx.whisper('nak', sn, 1.1, 105); cue('napas di tengkukmu', P.x - Math.sin(P.yaw), P.z + Math.cos(P.yaw)); }); after(2.3, () => { hurt(8); G.reda = 12; }); } }
   if (G.l === 2) { if (G.wet > .05) G.wt += dt; if (G.wt > 9 && G.wet > .2 && did('tangan')) { G.hands = 2; G.reda = 14; Snd.duck(1.6); fx.splash(2); Snd.fx.sting(opt.soft ? .2 : .8); cue('tangan-tangan memegangi kakimu', null, null, 3); hurt(12); } if (G.wt > 4 && did('riak')) { const a = P.yaw + 2.4, x = P.x + Math.sin(a) * 3, z = P.z - Math.cos(a) * 3; for (let i = 0; i < 3; i++) after(i * .7, () => fx.splash(1, src(x, .2, z))); cue('langkah di air, padahal kamu berhenti', x, z); } }
   if (G.l === 3 && !G.did.includes('punggung') && G.tl > 22 && !G.mon.on) { const c = ahead(3, 5); if (c && flameOn()) { G.did.push('punggung'); G.dad = { x: c[0] * C, z: c[1] * C, t: 0, r: 0 }; G.dadRy = Math.atan2(c[0] * C - P.x, c[1] * C - P.z); say('Bapak?', 2); } }
   const b = G.dad; if (b) { b.t += dt; const d = dist(b.x, b.z, P.x, P.z); if ((d < 3.4 || b.t > 9) && !b.r) { b.r = .001; Snd.duck(2); } if (b.r) { b.r += dt; if (b.r > .95 && !b.s) { b.s = 1; Snd.fx.sting(opt.soft ? .25 : 1.1); Snd.voice('aa', 90, src(b.x, 1.6, b.z), { breath: 1.2, g: .9, step: .5 }); cue('ia menoleh dengan rahang menganga', b.x, b.z, 2.5); } if (b.r > 1.75) { G.dad = null; G.gut = .6; G.reda = 14; hurt(16); } } if (G.q > .6 && !b.r) { G.dad = null; cue('tali diam. Di sana tidak ada siapa-siapa'); } }
@@ -430,7 +430,7 @@ function bangkit() {
 /* mata air: yang duduk di sana memakai suara Bapak */
 function spring() {
   const Y = W.Y; if (G.ring) return; const d = dist(P.x, P.z, Y.x, Y.z), L = [[7.5, '“Sudah besar kamu sekarang.”'], [5, '“Bapak tidak bisa naik, Nak. Tali Bapak putus.”'], [2.6, '“Ikatkan talimu ke pinggang Bapak. Nanti kita naik sama-sama.”']];
-  if (G.say4 < 3 && d < L[G.say4][0] && now > G.dadT) { const t = L[G.say4][1]; G.say4++; G.dadT = now + 5; Snd.voice(t, 104, src(Y.x, 1, Y.z, 2.4, 9), { step: .16, g: .7, breath: .15, max: 14 }); say(t, 5); } if (G.say4 === 3 && d > 6 && did('haus4')) { fx.gulp(src(Y.x, 1, Y.z, 4)); cue('Bapak menelan. Lama sekali', Y.x, Y.z, 4); }
+  if (G.say4 < 3 && d < L[G.say4][0] && now > G.dadT) { const idx = G.say4, t = L[idx][1]; G.say4++; G.dadT = now + 5; const sy = src(Y.x, 1, Y.z, 2.4, 9); if (!Snd.rekam('mata_air_' + (idx + 1), sy, .95)) Snd.voice(t, 104, sy, { step: .16, g: .7, breath: .15, max: 14 }); say(t, 5); } if (G.say4 === 3 && d > 6 && did('haus4')) { fx.gulp(src(Y.x, 1, Y.z, 4)); cue('Bapak menelan. Lama sekali', Y.x, Y.z, 4); }
 }
 
 /* ---------- benda ---------- */
@@ -440,7 +440,7 @@ function targets() {
     if (o.k === 'o') L.push({ ...b, t: 'Minyak lentera', f: () => { grab(o); G.oil = Math.min(100, G.oil + (G.mut.minyak ? 26 : 38)); fx.splash(.4); say(G.mut.minyak ? 'Minyaknya tinggal sedikit di kaleng.' : 'Minyak. Cukup untuk sebentar.', 2.4); } }); else if (o.k === 'k') L.push({ ...b, t: 'Korek', f: () => { grab(o); G.kor += 2; Snd.fx.click(); say('Dua batang korek kering.', 2.4); } });
     else if (o.k === 'n') L.push({ ...b, t: 'Kertas', f: () => { grab(o); const n = nextNote(); G.notes.push(n); if (G.notes.length === 1 && !G.mut.tanpaTali) after(6, () => { tug(3); after(2, () => say('Tiga kali. Bapak pegang.', 3.5)); }); if (G.notes.length === 1) after(1.5, () => { Snd.fx.drop(); fx.metal(src(W.S.x, .3, W.S.z, 3), .7); cue('sesuatu jatuh dari mulut sumur', W.S.x, W.S.z); }); note(n); } });
     else if (o.k === 'c') L.push({ ...b, t: 'Linggis Bapak', f: () => { grab(o); G.linggis = true; fx.metal(null, .4); say('Linggis Bapak. Masih ada bekas tangannya.', 3); after(2.2, glimpse); } });
-    else if (o.k === 'K') L.push({ ...b, y: .3, t: 'Kendi', f: () => { grab(o); G.ken++; saveGame(); fx.whisper(pick(['haus', 'minum', 'itu punyaku']), src(o.x, 1.2, o.z, 1), 1); say(['Kendinya penuh air, dan airnya hangat.', 'Kendi kedua. Ada yang mengetuk dari dalam.', 'Kendi ketiga. Yang ini bernapas.'][G.ken + G.alt - 1], 4); if (G.ken + G.alt === 2) { G.gut = 1.4; hurt(6); } if (!G.mon.on) G.mon.t = Math.min(G.mon.t, 10); } });
+    else if (o.k === 'K') L.push({ ...b, y: .3, t: 'Kendi', f: () => { grab(o); G.ken++; saveGame(); const sk = src(o.x, 1.2, o.z, 1); if (!Snd.rekam('bisik_haus', sk, .95)) fx.whisper(pick(['haus', 'minum', 'itu punyaku']), sk, 1); say(['Kendinya penuh air, dan airnya hangat.', 'Kendi kedua. Ada yang mengetuk dari dalam.', 'Kendi ketiga. Yang ini bernapas.'][G.ken + G.alt - 1], 4); if (G.ken + G.alt === 2) { G.gut = 1.4; hurt(6); } if (!G.mon.on) G.mon.t = Math.min(G.mon.t, 10); } });
     else if (o.k === 'v' && !o.done) L.push({ ...b, y: .95, r: 1.9, hold: 4.2, t: 'Tahan: putar pintu air', tick: () => { o.a += dt * 1.6; G.vs = (G.vs || 0) - dt; if (G.vs < 0) { G.vs = .7; fx.valve(src(o.x, 1, o.z, 2)); const m = G.mon; if (!m.on) m.t = Math.min(m.t, 6); else if (m.st === 'cari' && pd() < 16) m.tgt = W.cell(P.x, P.z); if (did('derit')) cue('deritnya terdengar ke mana-mana'); } }, f: () => { o.done = 1; G.got.push(o.id); G.val++; saveGame(); fx.stone(null); fx.splash(2); cue(G.val < 2 ? 'air mulai surut' : 'air surut. Jeruji besi terangkat', G.val < 2 ? null : W.D.x, G.val < 2 ? null : W.D.z, 4); if (G.val > 1) { W.open.D = true; fx.metal(src(W.D.x, 1, W.D.z, 5), 1); say('Jerujinya terbuka. Panah kapur menuju ke sana.', 4); } else say('Satu lagi. Pasti ada satu lagi.', 3); } });
     else if (o.k === 'R') L.push({ ...b, y: .15, t: 'Cincin', pri: .2, f: () => { grab(o); G.ring = true; G.bt = 3; saveGame(); Snd.duck(3); say('Cincin kawin Bapak. Tulangnya sudah lama kering.', 5); after(5.2, () => { fx.splash(1.6, src(W.Y.x, .3, W.Y.z, 4)); cue('seseorang bangkit dari tepi air', W.Y.x, W.Y.z, 4); }); after(8, () => say('Lalu siapa yang duduk di sana?', 4)); after(11, () => { for (let i = 0; i < 3; i++) after(i * .9, () => fx.wet(src(W.Y.x - i * 3, .3, W.Y.z, 4), .8)); cue('telapak basah, menuju tali', W.S.x, W.S.z, 4); }); } });
   }
@@ -494,7 +494,7 @@ function climb() {
 }
 const CALL = ['“Nak, tunggu Bapak.”', '“Lihat Bapak sebentar saja.”', '“Kamu tidak kasihan sama Bapak?”', '“Ibumu ada di sini. Lihat.”', '“LIHAT AKU.”'], TOP = 46;
 /* suara di bawah meniru Bapak dan menyuruh sebaliknya dari kode tali */
-function lure(t) { const c = G.climb; say('“' + t + '”', 2.6); Snd.voice(t, 104, src(0, -(c.y - c.h), 0, 3.4, 6), { step: .13, g: .9, breath: .4, max: 10 }); }
+function lure(t) { const c = G.climb; say('“' + t + '”', 2.6); const s = src(0, -(c.y - c.h), 0, 3.4, 6); const rk = /Berhenti|Pegangan/i.test(t) ? 'lure_berhenti' : 'lure_naik'; if (!Snd.rekam(rk, s, 1)) Snd.voice(t, 104, s, { step: .13, g: .9, breath: .4, max: 10 }); }
 function climbing() {
   const c = G.climb, up = keys.KeyW || keys.ArrowUp; c.t += dt; if (G.tk > 0) G.tk -= dt * 3; if (c.fk > 0) c.fk -= dt; else c.ev -= dt;
   if (c.ev < 0 && c.s <= 0 && c.w <= 0 && !c.cat && c.y < TOP - 9) {
@@ -527,7 +527,7 @@ function climbing() {
     fx.clawWell(src(0, -gap, 0, 3), 1);
     if (gap < 8 && now > (c.ccu || 0)) { c.ccu = now + 4.8; cue('cakaran basah merayap di bawahmu', null, null, 2.4); }
   }
-  if (c.y > 8 + c.n * 8 && c.n < 5) { say(CALL[c.n], 3.6); Snd.voice(CALL[c.n], c.n === 4 ? 70 : 104, src(0, -gap, 0, 3.4, 8), { step: .17, g: .9, breath: c.n * .3, max: 12 }); c.n++; }
+  if (c.y > 8 + c.n * 8 && c.n < 5) { say(CALL[c.n], 3.6); const sp = src(0, -gap, 0, 3.4, 8); if (!Snd.rekam('panjat_' + (c.n + 1), sp, 1)) Snd.voice(CALL[c.n], c.n === 4 ? 70 : 104, sp, { step: .17, g: .9, breath: c.n * .3, max: 12 }); c.n++; }
   P.yaw = clamp(P.yaw + ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * dt * 1.6, -1.6, 1.6);
   if (keys.ArrowDown) P.pitch -= dt * 1.4; else if (keys.ArrowUp && P.pitch < .4) P.pitch += dt;
   amb.fear.set(clamp(1 - gap / 12, .1, .9), .4);

@@ -28,6 +28,7 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
     logoutAccount,
     syncCloudNow,
     cloudSyncStatus,
+    searchFocusCount,
   } = useStore();
   const inputRef = useRef<HTMLInputElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -52,6 +53,16 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
   useEffect(() => {
     setActiveIdx(-1);
   }, [query]);
+
+  // Fokus ke kolom cari saat tombol "Cari" di MobileBottomNav ditekan
+  useEffect(() => {
+    if (searchFocusCount === 0) return;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(() => {
+      inputRef.current?.focus();
+      setFocused(true);
+    }, 180);
+  }, [searchFocusCount]);
 
   // Tekan '/' di mana saja untuk langsung mencari
   useEffect(() => {

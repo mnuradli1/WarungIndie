@@ -9,7 +9,8 @@ import React, {
   useState,
 } from 'react';
 import { GAMES, PLAYABLE_GAMES } from '../data/games';
-import { detectDevice, fetchPublicStats, trackEvent } from '../lib/analytics';
+import { detectDeviceClass, type DeviceClass } from '../lib/device';
+import { fetchPublicStats, trackEvent } from '../lib/analytics';
 import {
   fetchCloudSave,
   fetchMe,
@@ -106,7 +107,11 @@ interface StoreState {
 
 interface StoreContextValue extends StoreState {
   games: Game[];
+  deviceClass: DeviceClass;
   isMobileDevice: boolean;
+  isTabletDevice: boolean;
+  searchFocusCount: number;
+  focusSearch: () => void;
   liveGameStats: Record<string, LiveGameStat>;
   onlineNow: number;
   liveReactions: Record<string, GameReactionCounts>;
@@ -144,6 +149,7 @@ interface StoreContextValue extends StoreState {
   reloadPersistedProgress: () => void;
   refreshReactions: () => void;
   launchWebGame: (gameId: string) => void;
+  switchWebGame: (gameId: string) => void;
   launchRandomWebGame: (matchDevice?: boolean) => void;
   closeWebGame: () => void;
   unlockAchievement: (gameId: string, achievementId: string) => void;
@@ -264,7 +270,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   } | null>(null);
   const [submitModalOpen, setSubmitModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [isMobileDevice, setIsMobileDevice] = useState<boolean>(() => detectDevice() === 'mobile');
+  const [deviceClass, setDeviceClass] = useState<DeviceClass>(() => detectDeviceClass());
+  const isMobileDevice = deviceClass === 'mobile';
+  const isTabletDevice = deviceClass === 'tablet';
+  const [searchFocusCount, setSearchFocusCount] = useState(0);
+  const focusSearch = useCallback(() => setSearchFocusCount((n) => n + 1), []);
   const [liveGameStats, setLiveGameStats] = useState<Record<string, LiveGameStat>>({});
   const [onlineNow, setOnlineNow] = useState(0);
   const [liveReactions, setLiveReactions] = useState<Record<string, GameReactionCounts>>({});
@@ -297,9 +307,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const t = useCallback((idText: string, enText: string) => (lang === 'en' ? enText : idText), [lang]);
 
   useEffect(() => {
-    const onResize = () => setIsMobileDevice(detectDevice() === 'mobile');
+    const onResize = () => setDeviceClass(detectDeviceClass());
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+    };
   }, []);
 
   // Angka main 7 hari terakhir dan reaksi pemain untuk beranda & halaman game
@@ -746,6 +760,30 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setActivePlayerGameId(gameId);
   };
 
+  /** Ganti game 1-ketuk langsung dari dalam WebArcadePlayer tanpa menumpuk history atau keluar ke beranda. */
+  const switchWebGame = (gameId: string) => {
+    const game = GAMES.find((g) => g.id === gameId);
+    if (!game?.playUrl) return;
+    trackEvent('play_web', { page: '#arcade', gameId });
+    setLiveTelemetry(null);
+    setLibrary((prev) => {
+      const existing = prev[gameId];
+      return {
+        ...prev,
+        [gameId]: {
+          gameId,
+          addedAt: existing?.addedAt ?? new Date().toISOString().slice(0, 10),
+          ownedEdition: existing?.ownedEdition ?? 'web-free',
+          playtimeSeconds: existing?.playtimeSeconds ?? 0,
+          lastPlayedAt: new Date().toISOString(),
+        },
+      };
+    });
+    window.history.replaceState({ player: gameId }, '', window.location.href);
+    setActivePlayerGameId(gameId);
+    showToast(lang === 'en' ? `Switching to ${game.title}` : `Berpindah ke ${game.title}`);
+  };
+
   const toggleWishlist = (gameId: string) => {
     const game = GAMES.find((g) => g.id === gameId);
     setWishlist((prev) => {
@@ -785,7 +823,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     <StoreContext.Provider
       value={{
         games: PLAYABLE_GAMES,
+        deviceClass,
         isMobileDevice,
+        isTabletDevice,
+        searchFocusCount,
+        focusSearch,
         liveGameStats,
         onlineNow,
         liveReactions,
@@ -833,6 +875,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         reloadPersistedProgress,
         refreshReactions,
         launchWebGame,
+        switchWebGame,
         launchRandomWebGame,
         closeWebGame,
         unlockAchievement,

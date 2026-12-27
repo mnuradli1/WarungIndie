@@ -174,7 +174,7 @@ function balas(n, t) {
   if (n > 20) { goyang(); getar([35, 30, 45]); } else if (n >= 6) getar(22);
   if (t) cue(t);
 }
-function tawa(n = 12, d = 1.6) { tawaT = d; cue('penonton tertawa'); for (let i = 0; i < n; i++) Snd.voice('hahaha', R(90, 260), null, { g: .12, step: .13, t: R(0, .5), breath: .4, max: 5 + Math.random() * 5 | 0 }); }
+function tawa(n = 12, d = 1.6) { tawaT = d; cue('penonton tertawa'); if (!Snd.rekam('tawa_penonton', null, .85)) for (let i = 0; i < n; i++) Snd.voice('hahaha', R(90, 260), null, { g: .12, step: .13, t: R(0, .5), breath: .4, max: 5 + Math.random() * 5 | 0 }); }
 
 /* ---------- efek visual halus di kelir ---------- */
 function tambahPulsa(x, y, col, r = 58, L = .38) {
@@ -614,9 +614,9 @@ const KJ = {
   '4:6'() { tawa(22, 4.5); },
   '5:3'() { Snd.fx.knock(null, 3, S.T); cue('ketukan dari dalam gerbang'); },
   '5:6'() { menatapT = 5; redup = .4; },
-  '6:7'() { S.tgn = 6; Snd.voice('aaaeee', 180, null, { whisper: true, breath: 1.2, step: .3, g: .5 }); cue('bisikan dari retakan di kelir'); },
-  '7:1'() { menatapT = 99; },
-  '7:3'() { show('#henti', true); cue('suara gurumu, dari tikar: berhenti saja'); Snd.voice('sudah berhenti saja', 88, null, { g: .3, step: .2, breath: .6 }); },
+  '6:7'() { S.tgn = 6; if (!Snd.rekam('retak_kelir', null, .9)) Snd.voice('aaaeee', 180, null, { whisper: true, breath: 1.2, step: .3, g: .5 }); cue('bisikan dari retakan di kelir'); },
+  '7:1'() { menatapT = 99; Snd.rekam('suluk_gema', null, .75); },
+  '7:3'() { show('#henti', true); cue('suara gurumu, dari tikar: berhenti saja'); if (!Snd.rekam('guru_henti', null, .95)) Snd.voice('sudah berhenti saja', 88, null, { g: .3, step: .2, breath: .6 }); },
   '7:6'() { show('#henti', false); bisu = S.T * 6; diamP = Math.max(diamP, 3.5); },
   '8:3'() { [2, 3, 5, 6].forEach((b, i) => aft((b + .5) * S.T, () => balas(60, i ? '' : 'ratusan orang membalas'))); },
   '8:5'() { if (!G.dif) return; S.liar = []; S.jl = []; S.rasuk = null; menatapT = 99; Snd.duck(1.2); cue(S.ulang ? 'halaman itu terbuka lagi' : 'tinta di halaman ini lebih baru', 3.6); },
@@ -1110,8 +1110,9 @@ function sisipSemu() {
     baris.pot.push(' ', e);
     S.ev.push(e); S.ev.sort((a, b) => a.t - b.t);
     if (off === 1) isiBaris($('#lirik2'), baris);
-    Snd.voice('sstt', 76, null, { whisper: true, breath: 1.15, step: .25, g: .34 });
-    Snd.noise({ f: 680, f2: 310, q: 2.4, a: .12, d: 1.1, g: .2, pan: pick([-.65, .65]) });
+    const pn = pick([-.65, .65]);
+    if (!Snd.rekam('bisik_semu', null, .72, { pan: pn })) Snd.voice('sstt', 76, null, { whisper: true, breath: 1.15, step: .25, g: .34 });
+    Snd.noise({ f: 680, f2: 310, q: 2.4, a: .12, d: 1.1, g: .2, pan: pn });
     cue(off === 1 ? 'bisikan sumbang menyusup ke baris berikut — jangan ikuti' : 'bisikan sumbang menanti di baris depan — jangan ikuti', 3.1);
     return true;
   }
@@ -1132,8 +1133,9 @@ function ujiAdaptif() {
       return;
     }
     S.bayangBisik = 2.8; redup = Math.max(redup, .2); S.ujiCD = 11;
-    Snd.noise({ f: 520, f2: 240, q: 2.1, a: .18, d: 1.4, g: .26, pan: pick([-.7, .7]) });
-    Snd.voice('hhh', 68, null, { whisper: true, breath: 1.1, step: .35, g: .26 });
+    const pn2 = pick([-.7, .7]);
+    Snd.noise({ f: 520, f2: 240, q: 2.1, a: .18, d: 1.4, g: .26, pan: pn2 });
+    if (!Snd.rekam('bisik_tepi', null, .72, { pan: pn2 })) Snd.voice('hhh', 68, null, { whisper: true, breath: 1.1, step: .35, g: .26 });
     cue(pick(BISIK_ADAPTIF.streak), 3);
     return;
   }
@@ -1265,7 +1267,7 @@ function main() {
     if (G.dif < 2) cue(G.ad === 1 ? `satu wayang di ${arah} bergerak sendiri. ` + (document.body.classList.contains('jari') ? 'sentuh bayangannya untuk menancapkan kayon' : 'tancapkan kayon (1 sampai 4)') : `satu bayangan bukan milikmu (${arah})`, 3.4);
     else cue(`desis dari tepi kelir (${arah})`, 2.8);
     Snd.duck(.8);
-    Snd.voice('hhh', 70, null, { whisper: true, breath: .8, step: .5, g: .3 });
+    if (!Snd.rekam('napas_liar', null, .75, { pan: k < 2 ? -.6 : .6 })) Snd.voice('hhh', 70, null, { whisper: true, breath: .8, step: .5, g: .3 });
     getar(18);
   }
   for (const l of S.liar) {
@@ -1307,7 +1309,7 @@ H.frame = () => {
     if (mode !== 'play') return;
     if (kepala) {
       kepala.t += dt; const k = kepala;
-      if (!k.b1 && k.t > 2.6) { k.b1 = 1; cue('itu bayangan kepalamu. yang di sebelahnya bukan'); Snd.voice('haaa', 58, null, { whisper: true, breath: 1.3, step: 1.1, g: .7 }); }
+      if (!k.b1 && k.t > 2.6) { k.b1 = 1; cue('itu bayangan kepalamu. yang di sebelahnya bukan'); if (!Snd.rekam('kepala_napas', null, .9)) Snd.voice('haaa', 58, null, { whisper: true, breath: 1.3, step: 1.1, g: .7 }); }
       if (!k.b2 && k.t > 6) {
         k.b2 = 1;
         Snd.fx.heart(.6); getar([32, 85, 24]);

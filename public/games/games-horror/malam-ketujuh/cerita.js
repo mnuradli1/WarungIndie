@@ -70,7 +70,7 @@ const Cerita = (() => {
       const pas = tg && tg.t === TITIK[s.s].t, tahan = pas && keys.KeyE; s.h = clamp(s.h + (tahan ? dt / 2.5 : -dt * .5), 0, 1); s.nafas -= dt;
       if (tahan) { if ((s.kain = (s.kain || 0) - dt) < 0) { s.kain = .5; Snd.fx.cloth(null, .22); } }
       if (P.x < -1.3 && !s.masuk) { s.masuk = 1; amb.wind.set(0, .4); say('Nenek. Bukankah kemarin sudah dikubur?', false, 5); Snd.tone({ f: 52, f2: 40, d: 4, g: .4 }); }
-      if (s.s === 1 && s.h > .55 && !s.e1) { s.e1 = 1; Snd.voice('haaa', 70, Snd.once(-3.7, .8, -13.2, { ref: 1.2 }), { whisper: true, breath: 1.4, step: .7, g: .7 }); cue('dada itu naik di bawah tanganmu', -3.7, -13.2, 3); s.naik = 1; }
+      if (s.s === 1 && s.h > .55 && !s.e1) { s.e1 = 1; const o1 = Snd.once(-3.7, .8, -13.2, { ref: 1.2 }, 4); if (!Snd.rekam('dada_naik', o1, .9)) Snd.voice('haaa', 70, o1, { whisper: true, breath: 1.4, step: .7, g: .7 }); cue('dada itu naik di bawah tanganmu', -3.7, -13.2, 3); s.naik = 1; }
       if (s.s === 2 && s.h > .5 && !s.e2) { s.e2 = 1; s.mata = 1; Snd.fx.sting(opt.soft ? .3 : .8); if (!Snd.rekam('nenek', null, .8)) Snd.voice(G.name, 128, Snd.once(-3.7, .8, -13.9, { ref: 1.2 }), { whisper: true, breath: 1, step: .35, g: .9 }); say('“' + G.name + '…”', false, 2.4); }
       if (s.naik) s.naik = Math.max(.001, s.naik - dt * .25);
       if (s.h >= 1) {

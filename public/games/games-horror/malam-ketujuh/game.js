@@ -381,7 +381,7 @@ function peer(t) {
   const hold = updBreath(true);
   if (!hold && t.lean > .5) P.leak += dt;
   t.br = (t.br || 0) - dt;
-  if (t.br < 0) { t.br = 1.5; Snd.voice('hau', 55, G.tamuSnd.in, { whisper: true, breath: 1.7, step: .5, g: 1 }); cue('napas tepat di luar celah lemari', t.x, t.z, 1.6); }
+  if (t.br < 0) { t.br = 1.8; if (!Snd.rekam('napas_tamu', G.tamuSnd.in, .95)) Snd.voice('hau', 55, G.tamuSnd.in, { whisper: true, breath: 1.7, step: .5, g: 1 }); cue('napas tepat di luar celah lemari', t.x, t.z, 1.6); }
   if (P.leak > (G.peered ? .75 : 1.5)) return caught();
   if (t.peer <= 0) { G.peered = 1; t.lean = 0; P.holding = false; leave(); say('Ia pergi. Kamu boleh bernapas.', false, 3); }
 }
@@ -497,8 +497,10 @@ function updEvents() {
       G.didRetWhisp = 1;
       const sx = P.x + Math.cos(P.yaw) * .45, sz = P.z + Math.sin(P.yaw) * .45;
       const line = ret.ends.includes('sari') ? 'terima kasih sudah kembali' : ret.ends.includes('tamu') ? 'namamu masih basah' : 'kamu kembali lagi';
+      const rk = ret.ends.includes('sari') ? 'kembali_sari' : ret.ends.includes('tamu') ? 'kembali_tamu' : 'kembali_lagi';
       const teks = ret.ends.includes('sari') ? '“Terima kasih sudah kembali…”' : ret.ends.includes('tamu') ? '“Namamu masih basah di buku itu…”' : (ret.jam ? `“Pukul ${ret.jam} kemarin kamu pergi… kini kembali lagi.”` : '“Kamu kembali lagi…”');
-      Snd.voice(line, 86, Snd.once(sx, 1.58, sz, { ref: .7, send: .25 }, 5), { whisper: true, breath: 1.35, step: .16, g: .68 });
+      const oRet = Snd.once(sx, 1.58, sz, { ref: .7, send: .25 }, 5);
+      if (!Snd.rekam(rk, oRet, .88)) Snd.voice(line, 86, oRet, { whisper: true, breath: 1.35, step: .16, g: .68 });
       cue('bisikan samar di sudut ruang', sx, sz, 2.8);
       say(teks, false, 3.6);
     }

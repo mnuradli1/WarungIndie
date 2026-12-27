@@ -178,14 +178,12 @@ const WarungIndieShell: React.FC = () => {
 
       <Navbar searchQuery={searchQuery} onSearchChange={setSearchQuery} />
 
-      <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 pt-3 md:pt-6">
+      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-3 md:pt-5">
         {activePage === 'store' && (
-          <div className="space-y-8 md:space-y-12">
+          <div className="space-y-7 md:space-y-10">
             {showHomeHero && <NewReleasesNotice />}
-            {showHomeHero && <HeroSpotlight />}
             {showHomeHero && <ContinuePlayingStrip />}
-            {showHomeHero && <TonightHub />}
-            {showHomeHero && <TrendingStrip />}
+            {showHomeHero && <HeroSpotlight />}
             <CatalogSection
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
@@ -198,6 +196,8 @@ const WarungIndieShell: React.FC = () => {
               customPlaylist={customPlaylist}
               onClearSpecial={goHome}
             />
+            {showHomeHero && <TonightHub />}
+            {showHomeHero && <TrendingStrip />}
             {showHomeHero && <PartnerShowcase />}
             {!searching && <LatestComments />}
             {showHomeHero && <HomeSeoFaq />}

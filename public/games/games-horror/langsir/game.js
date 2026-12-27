@@ -350,7 +350,8 @@ function updKnock() {
   G.kt = null;
   if (odd ? q.hits === q.n : !q.hits) {
     G.ktStreak = (G.ktStreak || 0) + 1;
-    Snd.voice(odd ? 'terima kasih' : 'haaah', 88, wsrc(q.w), { whisper: true, breath: 1.4, step: .22, g: .8 });
+    const sw = wsrc(q.w);
+    if (!odd || !Snd.rekam('terima_kasih', sw, .95)) Snd.voice(odd ? 'terima kasih' : 'haaah', 88, sw, { whisper: true, breath: 1.4, step: .22, g: .8 });
     cue(odd ? 'embusan napas, lalu menjauh' : 'garukan pelan, lalu menjauh', q.w === 'atas' || q.w === 'bawah' ? null : WALL[q.w][0], q.w === 'atas' || q.w === 'bawah' ? null : WALL[q.w][2]);
     G.gapT = dR(18, 28);
   } else crack(q.w, q.hits ? 'Jawabanmu salah.' : 'Kamu tidak menjawab.');
@@ -529,7 +530,9 @@ function updCall() {
     const t = c.l.shift(); if (!t) { hang(); return; }
     c.said = (c.said || 0) + 1;
     say(t, Math.max(3, t.length * .066)); c.ring = Math.max(3.1, t.length * .068);
-    Snd.voice(t, c.real ? 118 : 104, Snd.kawat(src(-1.05, 1.4, -.85, { ref: 1.6 }, 8)), { step: .13, g: .7, size: c.real ? 1 : .9, fall: c.real ? .93 : 1.08, breath: c.real ? .1 : .4 });
+    const sk = Snd.kawat(src(-1.05, 1.4, -.85, { ref: 1.6 }, 9));
+    const callKey = c.said === 1 ? (c.id === 'pulang' ? 'telp_wira_pulang' : c.real ? 'telp_wira' : 'telp_palsu') : null;
+    if (!callKey || !Snd.rekam(callKey, sk, .95)) Snd.voice(t, c.real ? 118 : 104, sk, { step: .13, g: .7, size: c.real ? 1 : .9, fall: c.real ? .93 : 1.08, breath: c.real ? .1 : .4 });
   }
 }
 function pick_up() { vmKick(.65); const c = G.call; if (c && !c.up) { c.up = true; c.ring = .5; fx.click(); } else if (c) hang(); else say('Hanya desis. Kabelnya terdengar seperti orang bernapas.', 3); }
@@ -545,12 +548,12 @@ const EV = [
   [0, 172, () => { cue('jauh di belakang, ada yang ikut berjalan', 0, 9); fx.slither(src(0, 1, 40, { ref: 9 }), 1); }],
   [0, 275, () => panjang(-1)], [0, 402, () => leak(1)], [0, 455, () => call('peta'), 'tel_peta'], [0, 512, () => sitter()], [0, 588, () => call('palsu'), 'tel_palsu'], [0, 690, () => panjang(1)], [0, 800, () => knock('bawah', 4)],
   [0, 868, () => { Snd.duck(.75, .7); stamp('kiri', 'wajah'); stamp('kanan', 'wajah'); fx.thump(wsrc('kiri')); fx.thump(wsrc('kanan')); cue('ada yang menempelkan muka di kedua dinding'); }],
-  [0, 950, () => { cue('empat puluh tiga suara berhitung pelan', 0, -9); for (let i = 0; i < 4; i++) Snd.voice('satu dua tiga empat', 90 + i * 26, src(R(-2, 2), 1, -9, { ref: 5 }, 8), { step: .3, whisper: i % 2, breath: .8, g: .6 }); }],
+  [0, 950, () => { cue('empat puluh tiga suara berhitung pelan', 0, -9); const s43 = src(0, 1, -9, { ref: 5 }, 8); if (!Snd.rekam('hitung_43', s43, .95)) for (let i = 0; i < 4; i++) Snd.voice('satu dua tiga empat', 90 + i * 26, src(R(-2, 2), 1, -9, { ref: 5 }, 8), { step: .3, whisper: i % 2, breath: .8, g: .6 }); }],
   [0, 372, () => { G.odoMsg = ' 44 '; odo(true); fx.click(); cue('angka kilometer berubah sendiri', -.45, -1.8); after(2.2, () => { G.odoMsg = ''; odo(true); fx.click(); }); }],
   [0, 610, () => { stamp('kiri', 'tulis', '44'); scratch('kiri'); }],
-  [0, 775, () => { if (G.lamp) G.flick = 1.4; Snd.duck(.7, .9); Snd.voice('geser sedikit, ada yang mau duduk', 92, src(-.9, 1, 1.3, { ref: .9 }, 7), { whisper: true, breath: 1.2, step: .15, g: 1 }); cue('bisikan dari bangku kosong', -.9, 1.3, 3.5); }],
+  [0, 775, () => { if (G.lamp) G.flick = 1.4; Snd.duck(.7, .9); const sg = src(-.9, 1, 1.3, { ref: .9 }, 7); if (!Snd.rekam('geser', sg, 1)) Snd.voice('geser sedikit, ada yang mau duduk', 92, sg, { whisper: true, breath: 1.2, step: .15, g: 1 }); cue('bisikan dari bangku kosong', -.9, 1.3, 3.5); }],
   [1, 820, () => { stamp('kanan', 'tulis', 'BUKA'); scratch('kanan'); }],
-  [1, 850, () => { G.selfT = 7; fx.tape(); const t = '“…lori L-7, enam rekaman lengkap. Kenapa penumpangnya berdiri semua?”'; Snd.voice(t, 150, Snd.kawat(src(1.02, 1.1, -.2, { ref: 1.4 }, 9)), { step: .13, g: .8, breath: .3 }); say(t, 6); cue('alat rekam menyala sendiri', 1.02, -.3); }],
+  [1, 850, () => { G.selfT = 7; fx.tape(); const t = '“…lori L-7, enam rekaman lengkap. Kenapa penumpangnya berdiri semua?”'; const sr = Snd.kawat(src(1.02, 1.1, -.2, { ref: 1.4 }, 9)); if (!Snd.rekam('rekam_diri', sr, 1)) Snd.voice(t, 150, sr, { step: .13, g: .8, breath: .3 }); say(t, 6); cue('alat rekam menyala sendiri', 1.02, -.3); }],
   [1, 372, () => dekat()], [1, 285, () => { stamp('belakang', 'tulis', 'TURUN'); scratch('belakang'); }],
   [1, 880, () => call('jemput'), 'tel_jemput'], [1, 760, () => panjang(1)], [1, 660, () => openSlit()],
   [1, 400, () => { doorTurn(); after(3, () => knock('atas', 3)); }],
@@ -605,7 +608,7 @@ function script() {
     pick([
       () => { Snd.fx.creak(wsrc(w)); cue(w === 'atas' ? 'baja atap berderit' : 'dinding baja berderit', px, pz, 2.2, true); },
       () => { Snd.tone({ f: 1900, f2: 1400, d: .05, g: .3, to: wsrc(w) }); cue('denting logam tipis', px, pz, 1.8, true); },
-      () => { const zf = R(-30, 30); Snd.voice(pick(['pulang', 'dingin', 'buka', 'empat puluh empat', 'masih ada tempat']), R(120, 230), src(0, 1, zf, { ref: 6, far: .9 }), { whisper: true, breath: 1, g: .5, step: .4 }); cue('bisikan jauh dari lorong', 0, zf, 2.4, true); },
+      () => { const zf = R(-30, 30), sl = src(0, 1, zf, { ref: 6, far: .9 }, 7); if (!Snd.rekam('lorong_bisik', sl, .85)) Snd.voice(pick(['pulang', 'dingin', 'buka', 'empat puluh empat', 'masih ada tempat']), R(120, 230), sl, { whisper: true, breath: 1, g: .5, step: .4 }); cue('bisikan jauh dari lorong', 0, zf, 2.4, true); },
       () => { for (let i = 0; i < 4; i++) Snd.noise({ f: 1700, d: .06, g: .25, t: i * .16, to: wsrc(w) }); cue(w === 'atas' ? 'garukan pelan di atap' : 'garukan pelan di luar', px, pz, 2.2, true); },
       () => { const zf = Math.random() < .5 ? -24 : 24; fx.groan(src(0, 1, zf, { ref: 8, far: .85 }, 5)); cue('rel besi mengerang di kejauhan', 0, zf, 2.4, true); }
     ])();
@@ -842,7 +845,8 @@ function record(i) {
   G.rec.push(i); G.rprog[i] = 0; const p = PATOK[i], n = G.rec.length;
   if (n === 6) G.back = true; G.air = Math.min(100, G.air + 12); saveGame();
   fx.tape(); fx.bell(1);
-  Snd.voice(p.t, i === 4 ? 150 : 96 + i * 9, Snd.kawat(src(1.02, 1.1, -.2, { ref: 1.4 }, 9)), { step: .13, g: .6, breath: .3 });
+  const sp = Snd.kawat(src(1.02, 1.1, -.2, { ref: 1.4 }, 10));
+  if (!Snd.rekam('patok' + i, sp, 1)) Snd.voice(p.t, i === 4 ? 150 : 96 + i * 9, sp, { step: .13, g: .6, breath: .3 });
   say(p.t, 7); if (n >= 2) papers(); G.gapT = R(14, 22);
   after(7.4, () => { say(n < 6 ? `Tersimpan. Rekaman ${n} dari 6.` : 'Enam rekaman lengkap. Sekarang pulang ke 0.000.', 4); });
   if (i === 0) after(4.5, () => { if (!busy()) knock('kanan', 3); });
