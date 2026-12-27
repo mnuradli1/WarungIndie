@@ -1972,12 +1972,14 @@
     }
 
     if (actionId === 'doa') {
+      el.actionPrompt.textContent='Doamu juga menahan minyak baru di lilin yang dijaga teman.';
       el.targetSection.hidden = true;
       state.currentTarget = 'circle';
       el.btnPassNext.disabled = false;
       return;
     }
 
+    el.actionPrompt.textContent=actionId==='jaga'?'Kalau teman berdoa, minyak baru juga tertahan.':'Pilih sasaran malam ini.';
     el.targetSection.hidden = false;
     requestAnimationFrame(function () {
       if (!el.passSecret.hidden && !el.targetSection.hidden) el.targetSection.scrollIntoView({block:'nearest'});
@@ -2000,6 +2002,8 @@
           var isLit = state.candles[candleIdx];
           tBtn.disabled = !isLit;
           tBtn.textContent = isLit ? shortLabels[candleIdx] : ('PADAM #' + (candleIdx + 1));
+          if(isLit && candleIdx===state.oil)tBtn.textContent+=' • MINYAK';
+          else if(isLit && candleIdx===state.lastWard)tBtn.textContent+=' • BEKAS JAGA';
           tBtn.addEventListener('click', function () {
             if (!isLit) return;
             if (window.RitualAudio) window.RitualAudio.playTap(actionId === 'padamkan' ? 170 : 310);
@@ -2293,9 +2297,14 @@
     if (evilAct?.type !== 'sabotase') return;
     var next = evilAct.target;
     if (next === res.oilOut || !state.candles[next]) return;
-    if (cleansed?.target === next) {
+    // A guard alone stops a breath. Another player's prayer seals the
+    // guarded wick against fresh oil without exposing either identity.
+    var sealed=guardsByCandle[next].length>0 &&
+      alive.some(function(p){return state.nightActions[p.id]?.type==='doa';});
+    if (cleansed?.target === next || sealed) {
       state.oilCleared++;
-      res.captionText = 'Perantara menyeka setetes minyak sebelum menyentuh api.';
+      res.captionText = cleansed?.target===next?'Perantara menyeka setetes minyak sebelum menyentuh api.':
+        'Ada yang berdoa saat '+CANDLE_NAMES[next]+' dijaga. Minyaknya membeku di luar lingkaran.';
       res.clues.push({tone:'safe',text:res.captionText});
     } else {
       state.oil = next;

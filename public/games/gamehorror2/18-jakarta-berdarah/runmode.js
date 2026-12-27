@@ -20,7 +20,38 @@ const trials = {
 function arcadeMode() {
   return !!g?.runMode && !["story", "nightmare"].includes(g.runMode);
 }
+// Jakarta changes shift at 00:00 WIB. A retry keeps the same manifest.
+function nightRoute(now = Date.now()) {
+  return Math.floor((now + 7 * 3600000) / 86400000) % 6;
+}
+function routeKeys(id) {
+  if (id == null) return ["mini", "rs", "mrt"];
+  const west = ["spbu", "gang", "masjid"][id % 3];
+  const east = ["rs", "mal", "mrt"][(id + 1) % 3];
+  return id < 3 ? [west, east, "sekolah"] : [east, west, "sekolah"];
+}
+function routeRecord(route, won) {
+  const key = "shift." + route + "." + g.mode;
+  const best = read(key);
+  const time = Math.ceil(g.time * 10) / 10;
+  if (!won || (best > 0 && best <= time)) return best;
+  save(key, time);
+  return time;
+}
+function claimShortcut() {
+  const a = g.trial;
+  if (g.runMode !== "extraction" || a.route == null || !a.pack || a.shortcut) return false;
+  a.shortcut = true;
+  return true;
+}
+function pickupTime() {
+  return g.trial.shortcut ? 7 : 10;
+}
+function shiftDescription(route) {
+  return routeKeys(route).map(key => districtSites.find(s => s.key === key).name).join(" → ");
+}
 function chooseTrial() {
+  const today = nightRoute();
   dialog(
     "modes",
     "Choose a Challenge",
@@ -45,14 +76,17 @@ function chooseTrial() {
           );
         })
         .join("") +
-      "</div>",
+      '<button data-trial="shift"><span>09:00 / DAILY EXTRACTION · WIB</span>Night Shift<small>' +
+      shiftDescription(today) + '. Reverse a Mimic to shorten pickup.</small></button></div>',
     [["Back", back]],
   );
   for (const b of $("panel").querySelectorAll("[data-trial]"))
-    b.onclick = () => startGame(null, b.dataset.trial === "nightmare", b.dataset.trial);
+    b.onclick = () => b.dataset.trial === "shift"
+      ? startGame(null, false, "extraction", today)
+      : startGame(null, b.dataset.trial === "nightmare", b.dataset.trial);
 }
 $("modes").onclick = chooseTrial;
-function startArcade() {
+function startArcade(route = null) {
   updateObjective();
   beacon.visible = objectiveProp.visible = false;
   const a = (g.trial = {
@@ -62,9 +96,11 @@ function startArcade() {
     delay: 0,
     pack: 0,
     hold: 0,
+    grace: 0,
     out: false,
     post: { x: g.x, z: g.z, name: g.runMode === "horde" ? "Safe Camp" : "Pickup Zone" },
-    sites: ["mini", "rs", "mrt"].map((key) => districtSites.find((d) => d.key === key)),
+    route,
+    sites: routeKeys(route).map((key) => districtSites.find((d) => d.key === key)),
   });
   if (g.runMode === "roam") {
     g.field.coil = true;
@@ -74,6 +110,7 @@ function startArcade() {
   if (g.runMode === "extraction") {
     g.startCall = "evac";
     beacon.visible = true;
+    setExtractionRing(4);
     g.yaw = Math.atan2(g.x - a.sites[0].x, g.z - a.sites[0].z);
   }
   plotRoute();
@@ -90,7 +127,14 @@ function arcadeTarget() {
 function arcadeInfo() {
   state = "paused";
   suspend();
-  const [name, text] = trials[g.runMode];
+  const shift = g.trial.route;
+  const best = shift != null && routeRecord(shift, false);
+  const [name, text] = shift == null ? trials[g.runMode] : [
+    "Night Shift", shiftDescription(shift) + "</p><p>Collect three samples and return within nine minutes. " +
+    (g.trial.shortcut ? "Signal copied. Hold pickup for 7 seconds." :
+      "After the first sample, reverse a Mimic with Echo to cut pickup from 10 to 7 seconds.") +
+    (best ? "</p><p>Route best · " + best + " s" : ""),
+  ];
   dialog(
     "arcade",
     name,
@@ -103,12 +147,25 @@ function arcadeInfo() {
     ],
   );
 }
+function atPickup(a) {
+  return !g.hiding && !g.climbing && g.y < 0.4 && delta(a.post.x, a.post.z) < 6;
+}
+function setExtractionRing(radius) {
+  for (const child of beacon.children)
+    if (child.geometry?.type === "RingGeometry") child.scale.setScalar(radius / 8);
+}
 function arcadeOrder() {
   const a = g.trial;
-  if (g.runMode === "extraction")
-    return a.pack === 3
-      ? "Hold the zone · " + Math.ceil(10 - a.hold) + " s"
-      : "Reach the center · sample " + (a.pack + 1) + "/3";
+  if (g.runMode === "extraction") {
+    if (g.hiding) return "Leave the locker";
+    if (g.y >= 1.5) return "Get down to street level";
+    if (a.pack === 3) {
+      if (!atPickup(a)) return !a.hold ? "Return to the pickup zone" :
+        a.grace > 0 ? "Return now · progress paused" : "Return now · losing progress";
+      return "Hold the zone · " + Math.max(0, Math.ceil(pickupTime() - a.hold)) + " s";
+    }
+    return "Reach the center · sample " + (a.pack + 1) + "/3";
+  }
   if (g.runMode === "horde")
     return delta(a.post.x, a.post.z) > 28
       ? "Return to camp · " + Math.ceil(9 - a.out) + " s"
@@ -138,19 +195,33 @@ function arcadeTick(dt) {
     if (g.time >= 540) return finishArcade(false);
     const o = arcadeTarget();
     beacon.position.set(o.x, a.pack < 3 ? 0.19 : 0.06, o.z);
-    const here = !g.hiding && g.y < 0.4 && delta(o.x, o.z) < (a.pack < 3 ? 4 : 6);
+    const here = a.pack === 3 ? atPickup(a) :
+      !g.hiding && !g.climbing && g.y < 0.4 && delta(o.x, o.z) < 4;
     if (a.pack === 3) {
       if (here && !a.hold) callout("final", 9);
-      a.hold = here ? a.hold + dt : 0;
-      if (a.hold >= 10) finishArcade(true);
+      if (here) {
+        a.hold += dt;
+        a.grace = 1.5;
+      } else if (a.hold) {
+        const lost = Math.max(0, dt - a.grace);
+        a.grace = Math.max(0, a.grace - dt);
+        a.hold = Math.max(0, a.hold - lost);
+      }
+      if (a.hold >= pickupTime()) finishArcade(true);
     } else if (here) {
       a.pack++;
+      if (a.pack === 3) setExtractionRing(6);
       addSupply(2);
       plotRoute();
       g.spawn = 0;
       play("radiofx", 0.6);
       note("Sample " + a.pack + "/3 · Head to " + arcadeTarget().name, 3);
-      for (let i = 0; i < a.pack; i++) spawn(true, 1);
+      for (let i = 0; i < a.pack; i++) {
+        const mimic = a.route != null && !a.shortcut && i === 0;
+        const before = enemies.length;
+        spawn(true, mimic ? 0 : 1);
+        if (mimic && enemies.length > before) terrorAlter(enemies.at(-1), "peniru");
+      }
     }
     return;
   }
@@ -199,6 +270,8 @@ function finishArcade(won) {
   suspend();
   if (opt.barks) speak(won ? "arrive" : "lost");
   const m = g.runMode;
+  const shift = g.trial?.route;
+  const best = shift != null && routeRecord(shift, won);
   const detail =
     m === "horde"
       ? "Wave " + g.trial.wave + " · Best wave cleared " + (read("wave") || 0)
@@ -209,11 +282,12 @@ function finishArcade(won) {
           : "Your run has ended.";
   dialog(
     "end",
-    trials[m][0],
+    shift == null ? trials[m][0] : "Night Shift",
     won ? "Back at Base" : "Radio Silence",
-    "<p>" + detail + "</p><p>" + clockTime(g.time) + " · " + g.kills + (g.kills === 1 ? " kill" : " kills") + "</p>",
+    "<p>" + detail + "</p>" + (best ? "<p>Route best · " + best + " s</p>" : "") +
+    "<p>" + clockTime(g.time) + " · " + g.kills + (g.kills === 1 ? " kill" : " kills") + "</p>",
     [
-      ["Try Again", () => startGame(null, m === "nightmare", m)],
+      ["Try Again", () => startGame(null, m === "nightmare", m, shift)],
       ["Main Menu", home],
     ],
     false,

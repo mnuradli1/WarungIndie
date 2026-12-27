@@ -1395,6 +1395,13 @@
     syncUI();
   }
 
+  // Keep the white figure in a clean feed for one second to narrow the beam.
+  // The cable is compromised after 3.5 seconds and full power is needed again.
+  function focusedFlood(){
+    return state.stalker.active && state.stalker.cam===state.currentCam &&
+      state.monitorOn && state.viewMode==='cctv' && state.switchStaticTimer<=0 &&
+      state.resettingTimer<=0 && state.pursuit.fixed>=1 && state.pursuit.fixed<3.5;
+  }
   function triggerFloodlight() {
     if(windSpool(-1))return;
     if(chairOn())return;
@@ -1404,12 +1411,13 @@
       return;
     }
     if (state.floodCooldown > 0) return;
-    if (state.power < 10) {
+    var cost=focusedFlood()?6:10;
+    if (state.power < cost) {
       setTicker('daya aki kurang. padamkan crt sebentar untuk mengisi.', 'warn');
       return;
     }
 
-    state.power = Math.max(0, state.power - 10);
+    state.power = Math.max(0, state.power - cost);
     state.floodCooldown = 2.0;
     state.floodFlashTimer = 0.42;
     state.darkBlind = 0.75;
@@ -1428,7 +1436,7 @@
       state.stats.repelled += 1;
       state.sanity = Math.min(100, state.sanity + 3);
       state.switchStaticTimer = 0.32;
-      setTicker(kindName + ' mundur tersengat cahaya sorot.', '');
+      setTicker(kindName + (cost===6?' mundur. sorot sempit menghemat 4% aki.':' mundur tersengat cahaya sorot.'), '');
     } else if (state.prowler.active && state.prowler.cam === state.currentCam) {
       // PUNISHMENT: Sosok Gelap (Genderuwo) hates light — gets closer! Needs KENTONGAN!
       state.prowler.patience = Math.max(1.8, state.prowler.patience - 4.5);
@@ -2546,7 +2554,14 @@
     dom.cctvActions.hidden = inWindow;
     dom.btnCurtain.hidden = !inWindow;
 
-    dom.btnFlood.disabled = inWindow || !state.monitorOn || state.floodCooldown > 0 || state.power < 10;
+    var narrow=focusedFlood();
+    dom.btnFlood.disabled = inWindow || !state.monitorOn || state.floodCooldown > 0 || state.power < (narrow?6:10);
+    if(!state.spool?.active){
+      var floodLabel=dom.btnFlood.querySelector('.act-sub');
+      var tight=state.stalker.active&&state.currentCam===state.stalker.cam&&state.monitorOn;
+      var hint=narrow?'sempit • 6%':tight&&state.pursuit.fixed<1?'fokus 1 dtk':'usir putih • 10%';
+      if(floodLabel.textContent!==hint)floodLabel.textContent=hint;
+    }
     dom.btnFlood.classList.toggle(
       'ready-flash',
       !inWindow && state.monitorOn && state.stalker.active && state.stalker.cam === state.currentCam

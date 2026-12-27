@@ -678,6 +678,16 @@
         tikungan: 'peta menunjukkan dua kendaraan. keduanya memakai pelatmu.',
         jembatan: 'di seberang jembatan anak itu melambai. bajunya kering.'
       }[bend.id], false);
+    } else if (state.truck.active && !state.truck.hit && state.truck.z>.14) {
+      var truck=state.truck;
+      if(state.highBeam)setTicker('Turunkan lampu dulu. Dia silau.', true);
+      else if(!truck.hornPlayed)setTicker('Tunggu klakson dari truk, lalu balas.', false);
+      else if(!truck.answered){
+        truck.answered=true;
+        truck.braking=1.1;
+        showCaption('Truk itu mengerem. Keluar dari lajur '+['kiri','tengah','kanan'][truck.laneIdx]+'!', 'safe',1.6);
+        setTicker('Jaga lampu dekat sampai truk lewat.',false);
+      }
     } else if (state.crosser.active) {
       // Honking at Penyeberang Putih spooks/angers it slightly
       setTicker('klakson bergema di hutan. sosok putih itu tidak menyingkir.', true);
@@ -957,6 +967,8 @@
     state.truck.laneIdx = laneIdx;
     state.truck.laneX = LANES[laneIdx];
     state.truck.hornPlayed = false;
+    state.truck.answered=false;
+    state.truck.braking=0;
     state.truck.passed = false;
     state.truck.hit = false;
 
@@ -2050,10 +2062,14 @@
       }
     } else if (state.truck.active) {
       var trk = state.truck;
-      trk.z -= dt * (hard ? 0.42 : 0.35) * Math.max(0.5, state.speedNorm);
+      // A courteous answer buys time to steer. Flashing the high beam
+      // breaks the truce and a second honk cannot renew it.
+      trk.braking=state.highBeam?0:Math.max(0,(trk.braking||0)-dt);
+      trk.z -= dt * (hard ? 0.42 : 0.35) * Math.max(0.5, state.speedNorm)*(trk.braking>0?.38:1);
       if (!trk.hornPlayed && trk.z < 0.72) {
         trk.hornPlayed = true;
         if (Audio) Audio.playPhantomTruckHorn(trk.laneX);
+        setTicker('Lampu dekat + balas klakson supaya truk mengerem.',true);
       }
       if (!trk.hit && trk.z <= 0.14 && trk.z >= 0.02) {
         var sameLane = Math.abs(state.carX - trk.laneX) < 0.46;

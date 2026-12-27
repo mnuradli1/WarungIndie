@@ -1692,12 +1692,13 @@
       c.remaining>0 || st.state!=='stalking';
     if(coinPanel.hidden) return;
     var side = st.depth>state.depth ? 'panel' : 'km 04';
-    var message = state.pursuit.decoy ? 'dua langkah • diam di gelap' :
+    var message = state.pursuit.decoy ? 'diam di gelap • '+Math.floor(100*state.pursuit.decoy.quiet/.7)+'%' :
       'langkah di sisi '+side+' • lempar koin ×'+c.left;
-    if(c.last)message+=' • ! ia ingat';
+    if(c.mask>0)message='gema '+c.mask.toFixed(1)+' dtk • bebas arah ×'+c.left;
+    else if(c.last&&!state.pursuit.decoy)message+=' • ! ia ingat';
     if(coinSense.textContent!==message) coinSense.textContent=message;
     for(var i=0;i<coinChoices.length;i++){
-      coinChoices[i].toggleAttribute('data-known', Number(coinChoices[i].dataset.coin)===c.last);
+      coinChoices[i].toggleAttribute('data-known', !(c.mask>0)&&Number(coinChoices[i].dataset.coin)===c.last);
     }
   }
 
@@ -1707,7 +1708,8 @@
     if(!side || coinPanel.hidden || state.phase!=='playing' || state.meterOpen ||
        !c.left || c.remaining>0 || st.state!=='stalking') return;
     c.left--;
-    c.learned = side===c.last;
+    c.learned = side===c.last && !(c.mask>0);
+    c.mask=0;
     c.last=side;
     c.target=side<0 ? .25 : 4.75;
     c.remaining=c.learned ? 1.1 : 4.8;
@@ -1759,7 +1761,10 @@
       a.decoded++;
       a.decoy=null;
       st.timer=Math.max(0,st.timer-2.2);
-      showCaption('langkah palsu berhenti. yang asli di sisi '+(d.side>0?'kamar 04':'panel')+'.',2.6,false);
+      // Mask a repeated toss under the last false footfall.
+      var mask=state.coins.left>0 && state.coins.last;
+      if(mask)state.coins.mask=2.8;
+      showCaption('yang asli di sisi '+(d.side>0?'kamar 04':'panel')+'.'+(mask?' lempar lagi sebelum gemanya hilang!':''),2.6,false);
     }else if(d.t>.42 && state.facing===d.side && (walking||d.start!==state.facing)){
       a.fooled++;
       a.decoy=null;
@@ -1899,6 +1904,11 @@
     }
     var st = state.stalker;
     // A halt at a thrown coin must not leave a suspended foot or shroud.
+    state.coins.mask=Math.max(0,(state.coins.mask||0)-dt);
+    if(st.state!=='stalking'){
+      state.coins.mask=0;
+      state.coins.remaining=0;
+    }
     var advancing=(st.travel||0)>(st.lastTravel||0);
     st.lastTravel=st.travel||0;
     st.motion=lerp(st.motion||0,Number(advancing),1-Math.exp(-dt*(advancing?18:12)));

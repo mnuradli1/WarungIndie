@@ -2258,6 +2258,23 @@
         }
         // A caller can still be identified after retuning a completed transcript.
         var reception = isLocked ? c.data.loc : 'derau • cari ' + activeTarget.toFixed(1);
+        // A narrow carrier gives an extra listen once per caller. Time lost
+        // to static decays gradually so a drifting dial can be corrected.
+        if(!c.challenge && !c.isolated && !st.relay && st.hijackState==='idle' && st.windowState==='idle'){
+          var centered=distToTarget<=.105;
+          c.trace=clamp((c.trace||0)+dt*(centered?1:-1.5),0,1.25);
+          if(c.trace>=1.25){
+            c.isolated=true;
+            c.patience=Math.min(c.maxPatience,c.patience+1.8);
+            global.RadioAudio.playDialTick();
+            this._setRadioLog(c.data.isGhost?'Suara kedua mendahului suaranya. Cek sebelum siarkan.':
+              'Napasnya cuma satu. Suara jalanan masuk dari gagang telepon.', c.data.isGhost?'log-warn':'log-safe');
+          }else if(isLocked){
+            reception=centered?'Saring '+Math.floor(c.trace*80)+'%':
+              (st.currentFreq<activeTarget?'▲ ':'▼ ')+activeTarget.toFixed(1)+' • saring';
+          }
+        }
+        if(c.isolated && isLocked)reception=c.data.loc+(c.data.isGhost?' • gema':' • jernih');
         if (this.dom.callerMeta.textContent !== reception) this.dom.callerMeta.textContent = reception;
         this.dom.callerPanel.classList.toggle('ghost-glitch', isLocked && c.data.isGhost && c.charIndex > c.fullText.length * 0.52);
         if (isLocked && c.data.isGhost && !c.vocalHintPlayed && c.charIndex > c.fullText.length * 0.28) {

@@ -74,6 +74,7 @@ function foleyBuffer(id) {
     water: 0.26,
     rain: 0.6,
     relay: 0.45,
+    stopBell: 0.84,
     draft: 1.45,
     string: 0.21,
   }[id];
@@ -124,6 +125,14 @@ function foleyBuffer(id) {
       const t = drip ? [0, 0.019, 0.195, 0.24, 0.318, 0.51][i] : i * i * 0.00057;
       const pitch = 790 + ((i * 7919) % 2200);
       grain(t, 0.005 + 0.002 * (i % 4), drip ? 0.67 : 0.32, pitch, -pitch * 0.57, drip ? 0.52 : 0.78);
+    }
+  } else if (id === "stopBell") {
+    // A tired stop-request solenoid striking the same steel cup twice.
+    for (const t of [0, 0.245]) {
+      grain(t, 0.009, 0.36, 210, 190, 0.67);
+      grain(t + 0.006, 0.113, 0.38, 1126, 9, 0.02);
+      grain(t + 0.006, 0.067, 0.18, 2913, 25, 0.03);
+      grain(t + 0.038, 0.016, 0.14, 423, 100, 0.55);
     }
   } else if (id === "relay") {
     for (let i = 0; i < 32; i++) {
@@ -305,15 +314,21 @@ const quickStart = 0.46,
 function reloadBeat() {
   if (g.reloadAttempt || g.hiding || g.climbing || g.shock) return;
   const progress = 1 - g.reload / g.loadDuration;
+  g.reloadCueUntil = g.time + 0.45;
   g.reloadAttempt = progress >= quickStart && progress <= quickEnd ? 1 : -1;
   if (g.reloadAttempt > 0) {
     play("reload", 0.32, 1.71, false, 0.25, 0.22, 0.34);
     pulsePad(0.17, 0.38, 65);
+  } else {
+    g.reloadMiss = progress < quickStart ? "EARLY" : "LATE";
+    play("reload", 0.2, progress < quickStart ? 1.22 : 0.78, false, 0, 0.22, 0.1);
+    pulsePad(0.08, 0.1, 32);
   }
 }
 function combatCue() {
   const meter = $("timing");
-  const active = g.reload > 0 && !g.hiding && !g.climbing;
+  const active = (g.reload > 0 || (g.reloadAttempt && g.reloadCueUntil > g.time)) &&
+    !g.hiding && !g.climbing;
   meter.hidden = !active;
   if (active) {
     const progress = 1 - g.reload / g.loadDuration;
@@ -323,7 +338,7 @@ function combatCue() {
       g.reloadAttempt > 0
         ? "QUICK LOAD"
         : g.reloadAttempt < 0
-          ? "RELOADING"
+          ? g.reloadMiss
           : controller.used
             ? "TAP □ / X"
             : mobile

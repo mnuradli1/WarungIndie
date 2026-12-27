@@ -2612,7 +2612,8 @@
       dom.camThreatHint.textContent = leftHint ? '← suara dari arah kiri' : 'suara dari arah kanan →';
     } else if (frontHint) {
       dom.camThreatHint.classList.remove('hidden');
-      dom.camThreatHint.textContent = state.haunt.still>0?'dia terpaku di lensa. FLASH!':'tepat di depanmu — tembak flash';
+      dom.camThreatHint.textContent = state.haunt.still>0?'Fokus terkunci • FLASH 1%':
+        state.haunt.pinned||state.haunt.approach>.78?'FLASH sekarang!':'FLASH 2% • tunggu fokus untuk hemat';
     } else {
       dom.camThreatHint.classList.add('hidden');
     }
@@ -2622,7 +2623,9 @@
     if (state.flashCooldown > 0 || state.ended) return;
     state.flashCooldown = state.chapter?.remember('flash'+state.camDir)>=3?1.9:1.55;
     state.flashRevealTimer = 0.28;
-    state.battery = Math.max(0, state.battery - 2);
+    var sharp=state.camMode==='rear' && state.haunt.phase==='active' &&
+      state.camDir===state.haunt.dir && state.haunt.still>0;
+    state.battery = Math.max(0, state.battery - (sharp?1:2));
     AUDIO.playFlash();
     triggerFlashPop();
     if (darkAdapt) darkAdapt.triggerFlash(0.85);
@@ -2659,12 +2662,12 @@
       state.repelled++;
       AUDIO.playRecoil();
       AUDIO.setTension(0.2);
-      dom.camStatusMsg.textContent = 'sosok itu mundur menjauhi kilatan flash.';
+      dom.camStatusMsg.textContent = sharp?'di foto, matanya tertutup. aku punya empat detik lagi.':'sosok itu mundur menjauhi kilatan flash.';
       addRunTimeout(function () {
         if (state.ended) return;
         h.phase = 'idle';
         h.approach = 0;
-        h.timer = Math.max(15, 25 - state.repelled * 2);
+        h.timer = Math.max(15, 25 - state.repelled * 2)+(sharp?4:0);
         AUDIO.setCrickets(true);
         AUDIO.setTension(0.12);
         updateHauntUI();

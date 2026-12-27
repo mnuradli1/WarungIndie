@@ -1,4 +1,4 @@
-# Jakarta Bleeds · 11.3.0
+# Jakarta Bleeds · 11.4.0
 
 Jakarta, 02:17. Raka hears his sister on the radio. Sari is trapped in an ambulance with six patients. Someone on the same frequency knows exactly how she sounds.
 
@@ -8,10 +8,18 @@ Open either HTML file in a browser with WebGL and Web Audio. Both files are self
 
 | Edition | Size | Audio |
 | --- | ---: | --- |
-| [Full](portable/Jakarta-Berdarah.html) | 10.55 MB | Full dialogue, combat callouts and extra environmental effects |
-| [Lite](portable/Jakarta-Berdarah-Ringan.html) | 7.20 MB | All 136 story, exploration and character recordings, compressed for mobile |
+| [Full](portable/Jakarta-Berdarah.html) | 10.56 MB | Full dialogue, combat callouts and extra environmental effects |
+| [Lite](portable/Jakarta-Berdarah-Ringan.html) | 7.21 MB | All 136 story, exploration and character recordings, compressed for mobile |
 
 Both editions include the same map, missions, rescues, alternate modes and endings. Lite drops 13 short combat callouts and 29 additional environment and interaction sounds. The core effects remain available. The English interface retains local names and the Jakarta time zone. Headphones help with positioning enemies. Settings include dialogue volume, aim assist, reduced motion and jump scares.
+
+## Night Shift · 11.4.0
+
+- **Leads → Night bus 604** pins a red printer beside a glass door. Read it to mark the next missing trade. Two different slips extend Lure from 5 to 7 seconds. Five reduce Echo recharge from 22 to 18 seconds. Collect all eight to read a message from the driver. You can defer the choice and answer at any printer. Your reply stays in Radio Log.
+- **More Modes → Night Shift** changes routes at midnight in Jakarta. Collect three samples in nine minutes and return to pickup. After the first sample, reverse a Mimic with Echo to cut the final hold from 10 to 7 seconds. A retry keeps the route. Your best time is stored on this device for each route and difficulty.
+- **Classic Extraction** keeps the original route. In either challenge the ring shows the actual capture area. Duck outside for up to 1.5 seconds without losing progress. After that each second outside costs one second of the hold.
+- **Movement and combat.** Tap jump just before a soft landing to jump again. Try a second reload press in the bright band. The meter tells you whether you were early or late. Boss reinforcements arrive in smaller groups in Story, with more time between them on Easy.
+- **City Archives.** The transfer pauses while you leave the server. Loud shots within five metres cause feedback. Watch the countdown, switch to a quiet weapon or fight outside the circle.
 
 ## What's new in 11.3.0
 

@@ -1,4 +1,31 @@
-# Jakarta Bleeds · 11.3.0 test notes
+# Jakarta Bleeds · 11.4.0 test notes
+
+## Night Shift review
+
+Each pass added a failing check for a specific player action, changed the game and reran the accumulated checks. Run `node tests/loops.cjs` from this folder. These checks exercise production functions in isolation. The separate browser tests use Chromium, WebGL and temporary browser storage.
+
+| Pass | What got in the way | Change and retest |
+| --- | --- | --- |
+| 1 · Movement | Jump taps disappeared just before landing. | A 120 ms buffer fires once on a soft landing. Repeated taps cost 11 stamina once. Expired input and hard falls produce no rebound. |
+| 2 · Objective | A shot anywhere after entering the Archives could jam the copy. | A loud shot at 1 m interrupts. A shot at 12 m, a rooftop shot, a suppressed shot and a silent weapon do not. The HUD shows retry time and remaining work. |
+| 3 · Feedback | Missed reloads looked identical. | Early, late and successful taps get distinct labels. Repeat attempts cannot change the result. A follow-up test keeps even a late result readable for 450 ms from the tap. |
+| 4 · Difficulty | A roar and scream could spawn two packs together. | Story waves share a queue. Easy adds up to two walkers on a roar, Hard up to four reinforcements. A full nearby group absorbs new spawns. Nightmare retains its burst. |
+| 5 · Agency | Players had to guess which shop held a new slip. | Pin a printer, walk away without losing it, collect a new trade and route to the next. The last receipt clears the pin. |
+| 6 · Progression | The charge reward stopped mattering with a full battery. | Different trades unlock 7 s Lure and 18 s Echo cooldown at two and five slips. Tested nonconsecutive bits and older saves with no slips. |
+| 7 · Art and sound | The dispatcher had no identifiable cue. | Eight printed boxes punch out with discoveries. A synthesized electromechanical bell gives two distinct impacts. Checked finite samples, peak amplitude and punch positions. |
+| 8 · Narrative | The driver's copy ended without a response. | One reply extends Echo to at least 6.5 s. The other makes noise fade 25% faster. Both persisted across reload and challenge play. |
+| 9 · HUD and fairness | The 8 m ring disagreed with the 4 m sample and 6 m pickup checks. A dodge wiped the hold. | Corrected the ring, added a meter and recovery prompts. Verified pause, decay, reentry and restoration of the 8 m story ring. |
+| 10 · Replay | Extraction always followed one route. | Six daily manifests rotate on Jakarta time. Tested midnight rollover, route records by difficulty, a single Echo shortcut, victory and retry. |
+
+### Browser follow-up
+
+- `tests/shift.cjs` uses staged positions and browser clicks or taps. In both offline editions the printer route visited trades 1, 0, 7, 2, 4, 6, 5, 3. All 18 sample destinations across six routes were reachable in the navigation field. A staged Mimic reversal shortened pickup to seven seconds. Retry preserved the route and returning to Story preserved the reply.
+- The first ticket capture showed the global header overlapping the title. After isolating it, the action was still below the fold at 812 × 375. A two-column layout now fits the controls beside the ticket. See [landscape](docs/ticket-wide-11.4.jpg) and [portrait](docs/ticket-11.4.jpg).
+- `tests/escape.cjs` checked story stages, rescues, fuel, shops and challenge states across five desktop, tablet and phone layouts. `tests/district.cjs` checked all eight printers and both tin choices. `tests/reverse.cjs` checked Lite's touch Echo, interruptions and recorded voice. `tests/polish.cjs` passed 20 checks per edition.
+- `tests/street.cjs` passed against the local WarungIndie distribution iframe. The intro progressed through Monas with suspended audio, touch Skip worked with a missing audio callback and Free Roam stayed quiet for 60 simulated seconds.
+- Offline HTML weighs 10,562,327 bytes for Full and 7,213,212 bytes for Lite. Both grew by 11,715 bytes. There are no new recordings or textures. These are simulated encounters and viewport checks. They do not measure sustained frame rate on physical phones or represent ten full campaign playthroughs.
+
+## 11.3.0 test notes
 
 ## Echo and character review
 

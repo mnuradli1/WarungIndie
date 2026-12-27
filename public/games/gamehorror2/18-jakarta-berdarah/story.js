@@ -168,6 +168,11 @@ function missionAfterword(index, run) {
   }
 }
 
+function jamsArchive(slot, muted) {
+  if (g.stage !== 5 || !g.zone || g.y >= 1.5 || slot === 9 || muted) return false;
+  const server = points[5];
+  return delta(server.x, server.z) < 5;
+}
 // One actionable instruction at a time. The HUD supplies the destination and distance.
 function storyOrder() {
   const i = g.stage;
@@ -188,7 +193,7 @@ function storyOrder() {
   }
   if (i === 2) return receiverOrder();
   if (i === 7) return g.restored ? "Return to the mast" : "Reach the Harmoni mast";
-  if (i === 5 && g.zone && d < 5 && g.archiveJam > 0) return "Feedback · stop firing";
+  if (i === 5 && g.zone && d < 5 && g.archiveJam > 0) return "Cease fire · retry in " + (Math.ceil(g.archiveJam * 10) / 10).toFixed(1) + " s";
   if (dest.boss) {
     if (!g.boss)
       return ["", "", "", "Find the Broodmother", "Find the Screamer", "Find the Butcher"][dest.boss];
@@ -211,11 +216,11 @@ function storyOrder() {
   }
   const inside = d < (dest.room ? 5 : 8);
   if (!inside) {
-    if (dest.room) return g.zone ? "Return to the server" : "Reach the central server";
+    if (dest.room) return g.zone ? "Return to the server · " + Math.ceil(dest.hold - g.progress) + " s left" : "Reach the central server";
     if (g.zone) return "Return to the circle";
     return dest.exit ? "Enter the circle under the heli" : "Enter the transmitter circle";
   }
   const seconds = Math.max(0, Math.ceil((dest.exit ? 15 : dest.hold) - g.progress));
-  const action = dest.exit ? "Hold the pickup zone" : dest.room ? "Defend the server" : "Hold position";
+  const action = dest.exit ? "Hold the pickup zone" : dest.room ? "Copying · stay quiet" : "Hold position";
   return action + " · " + seconds + " s";
 }

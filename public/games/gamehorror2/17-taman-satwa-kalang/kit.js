@@ -232,6 +232,15 @@ function pack() {
   );
   $("card").className = "tools";
 }
+function marginNotes17(s) {
+  const lines = [
+    "The Horned One left two holes in the asphalt. Exactly where my boots had been.",
+    "The Crawler scraped a straight line through the chalk. It heard me run. It never heard me turn.",
+    "Mother Mist reached for my shadow. When I turned back, she was standing still again."
+  ];
+  return lines.map((line,i)=>s.readMask & (1<<i)
+    ? '<div class="line"><strong>'+hunterNames[i]+'</strong>'+line+'</div>' : "").join("");
+}
 function bestiary() {
   const fieldText = (value) =>
     String(value)
@@ -256,6 +265,10 @@ function bestiary() {
       " crates · " +
       run.deaths +
       " deaths</p>" +
+      "<p><b>Ticket 017 / In the margins</b><br>Step sideways as a street hunter lunges. A clean dodge restores up to 12 stamina. Gold teeth on the sight mean a close UV hit restores up to 30.</p>" +
+      "<p>Between the Lines / " + [1,2,4].filter(bit=>s.readMask & bit).length +
+      " of 3 hunters<br>" + (s.slips||0) + " sidesteps / " + (s.closeShots||0) + " close flashes</p>" +
+      marginNotes17(s) +
       list
         .map(
           ([k, v]) =>

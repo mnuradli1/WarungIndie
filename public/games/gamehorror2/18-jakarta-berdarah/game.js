@@ -379,7 +379,7 @@ function resetWorld() {
   for (let b of depots) drop(b.x, b.z, b.y);
   lastCell = -1;
 }
-async function startGame(cp = null, intro = false, runMode = "story") {
+async function startGame(cp = null, intro = false, runMode = "story", route = null) {
   await artReady;
   initAudio();
   stopDialogue();
@@ -501,7 +501,7 @@ async function startGame(cp = null, intro = false, runMode = "story") {
     save("checkpoint", null);
   }
   field();
-  if (arcadeMode()) return startArcade();
+  if (arcadeMode()) return startArcade(route);
   if (cp) for (let i = 0; i < (survivalPace() ? 2 : 4); i++) spawn();
   updateObjective();
   if (cp) note(mobile ? "Tap your objective at the top left" : "L  /  Mission briefing", 3.3);
@@ -829,6 +829,7 @@ function swap(i = cycleWeapon()) {
   g.examine = 0;
   g.guard = g.slash = g.contact = g.zoom = 0;
   aiming = false;
+  g.reloadCueUntil = 0;
   g.reload = 0;
   g.fire = 0.17;
   if (isBlade(i)) {
@@ -1036,7 +1037,7 @@ function shoot() {
   caseAudio(i);
   if (i < 5 && g.casings.length < 6) g.casings.push({ t: elapsed, spin: rnd() * 6, type: i });
   if (!g.quiet && !muted) g.noise = Math.min(100, g.noise + [4, 14, 3, 3, 11, 28, 0, 0, 0, 0, 9][i]);
-  if (g.stage === 5 && g.zone && i !== 9 && !muted) {
+  if (jamsArchive(i, muted)) {
     if (!g.archiveJam) play("radiofx", 0.35, 0.74);
     g.archiveJam = 1.65;
   }
@@ -1653,7 +1654,9 @@ function hud() {
   const defending =
     dest === points[g.stage] && g.zone && (dest.hold || (dest.exit && g.convoy ? 15 : 0));
   const guarding = escort?.arrive || 0;
-  $("mission").classList.toggle("defending", !!defending || guarding > 0);
+  const pickup = g.runMode === "extraction" && g.trial.pack === 3;
+  $("mission").classList.toggle("defending", !!defending || guarding > 0 || pickup);
+  if (pickup) $("mission").style.setProperty("--held", Math.min(1, g.trial.hold / pickupTime()));
   if (guarding) $("mission").style.setProperty("--held", guarding / 3);
   if (defending) $("mission").style.setProperty("--held", Math.min(1, g.progress / defending));
   $("waypoint").hidden = boss
@@ -1724,6 +1727,7 @@ function hud() {
   }
 }
 function resetInputs() {
+  if (g) g.jumpBuffer = 0;
   clearPad();
   pointers.clear();
   keys.clear();
@@ -1749,6 +1753,10 @@ function homeToGame() {
   document.body.classList.toggle("mobile", mobile);
   prev = performance.now();
   mix();
+  if (g.busPunch) {
+    foley(g.busPunch === "bell" ? "stopBell" : "relay", 0.34, -0.18, 1);
+    g.busPunch = false;
+  }
   lock();
   if (g.savedRadio) {
     const { s, t, offset } = g.savedRadio;
@@ -1797,7 +1805,7 @@ function pauseGame(map = false) {
     dialog(
       "pause",
       "Paused",
-      (arcadeMode() ? trials[g.runMode][0] : points[g.stage].name) +
+      (g.trial?.route != null ? "Night Shift" : arcadeMode() ? trials[g.runMode][0] : points[g.stage].name) +
         "  //  " +
         clockTime(g.time) +
         "  ·  " +

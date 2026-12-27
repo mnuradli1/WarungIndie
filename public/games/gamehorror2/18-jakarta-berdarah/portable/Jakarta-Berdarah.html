@@ -2665,6 +2665,38 @@ article:has(.storySheet) h2 {
   #home #intercept {top:6px;left:5vw;right:5vw;font-size:14px;padding:7px;pointer-events:none}
 }
 
+
+/* The double perforation and punch row come from the driver's paper copy. */
+#panel .busTicket {
+  background:repeating-linear-gradient(#e1d4b5 0 3px,#deceac 3px 4px);
+  color:#302922; font:600 15px/1.42 Mono,monospace; letter-spacing:0;
+  padding:10px 16px; margin:12px 0; border-block:3px dashed #79694c;
+}
+.busTicket .fareHead {display:flex;align-items:center;gap:14px;color:#762e21;font-size:12px;
+  padding-bottom:7px;margin-bottom:10px;border-bottom:2px solid}
+.busTicket strong {font:900 34px/1 Arial;letter-spacing:-2px}
+#panel .busTicket b {color:#762e21}
+.fareStrip {display:flex;border-top:1px dashed #715639;margin-top:10px;padding-top:8px}
+.fareStrip i {flex:1;border-inline-start:1px solid #aa926f;text-align:center;font:600 13px/21px Mono;color:#6e533c}
+.fareStrip i:last-child {border-inline-end:1px solid #aa926f}
+.fareStrip .punched {background:radial-gradient(circle,#182221 6px,#ad936e 7px,transparent 8px);color:transparent}
+@media(max-height:500px){
+  #panel .busTicket {padding:6px 10px;font-size:13px;margin:5px 0}
+  .busTicket .fareHead {margin-bottom:5px;padding-bottom:4px}
+}
+
+@media (min-width:650px) and (max-height:500px) {
+  #overlay article:has(.busTicket) {width:min(94vw,800px);padding:14px 22px}
+  #panel:has(.busTicket) {
+    display:grid;grid-template-columns:minmax(0,1.6fr) minmax(230px,1fr);
+    column-gap:20px;align-items:center;grid-template-rows:auto auto repeat(4,auto);
+  }
+  #panel:has(.busTicket)>small,#panel:has(.busTicket)>h2 {grid-column:1/-1}
+  #panel:has(.busTicket)>h2 {margin:3px 0 6px}
+  #panel:has(.busTicket)>.busTicket {grid-area:3/1/7/2;align-self:start}
+  #panel:has(.busTicket)>p,#panel:has(.busTicket)>button {grid-column:2;margin:3px 0}
+  #overlay #panel:has(.busTicket)>button {font-size:16px;min-height:42px;line-height:1.12}
+}
 </style>
   </head>
   <body>
@@ -2705,7 +2737,7 @@ article:has(.storySheet) h2 {
       </aside>
       <footer>
         <div class="row"><span data-icon="phones"></span>Headphones recommended</div>
-        <div class="version">V.11.3.0</div>
+        <div class="version">V.11.4.0</div>
       </footer>
     </div>
     <section id="hud" hidden>
@@ -8570,7 +8602,7 @@ function animateWeapon(g, t) {
   if (pickup)
     chopper.position.set(
       g.trial.post.x,
-      7.4 + Math.max(0, 8 - g.trial.hold) * 1.9 + Math.sin(t * 2) * 0.19,
+      7.4 + Math.max(0, pickupTime() - 2 - g.trial.hold) * 1.9 + Math.sin(t * 2) * 0.19,
       g.trial.post.z - 3,
     );
   else chopper.position.set(0, 4.68 + Math.sin(t * 2) * 0.19, -40);
@@ -8989,6 +9021,7 @@ function updateObjective() {
     g.coldOpen = false;
   }
   beacon.children.forEach((o) => {
+    if (o.geometry?.type === "RingGeometry") o.scale.setScalar(1);
     o.visible = !d.exit || o.geometry?.type === "RingGeometry";
     if (o.isSprite) o.material.opacity = 0.71;
   });
@@ -9140,12 +9173,34 @@ function objective(dt) {
   }
   if (g.progress >= dest.hold) advance();
 }
+// A failed interrupt and the half-health roar share one wave. Never dump a backlog
+// on a player who has just cleared a crowd. The queue dies with the boss.
+function bossReinforcements(e, dt, count = 0, heavy = false) {
+  if (count) {
+    if (g.runMode !== "story") {
+      for (let j = 0; j < count; j++) spawn(true, heavy && !j ? 2 : 1);
+      return;
+    }
+    e.backup = Math.min(2 + g.mode, (e.backup || 0) + count);
+    e.heavyFirst = heavy || e.heavyFirst;
+    e.nextBackup = 0.85;
+  }
+  if (!e.backup || (e.nextBackup -= dt) > 0) return;
+  let nearby = 0;
+  for (const other of enemies)
+    if (other !== e && !other.dead && delta(other.x, other.z) < 15) nearby++;
+  if (nearby < 2 + g.mode) spawn(true, e.heavyFirst ? 2 : g.mode ? 1 : 0);
+  e.heavyFirst = false;
+  e.backup--;
+  e.nextBackup = 1.15 - g.mode * 0.21;
+}
 function bossPower(e, d, dir, clear, dt) {
+  if (e.backup) bossReinforcements(e, dt);
   if (!e.fury && e.hp <= e.max * 0.5) {
     e.fury = true;
     e.speed *= 1.28;
     e.special = Math.min(e.special, 1.6);
-    for (let k = 0; k < (e.type === 3 ? 4 : 2); k++) spawn(true, 1);
+    bossReinforcements(e, 0, e.type === 3 ? 4 : 2);
     play("titan", 1.12, 0.86);
     note("HORDE INBOUND");
   }
@@ -9182,7 +9237,7 @@ function bossPower(e, d, dir, clear, dt) {
   if (e.warning > 0) return;
   if (e.type === 4) {
     play("scream", 0.9, 1.07);
-    for (let k = 0; k < 4; k++) spawn(true, k === 0 ? 2 : 1);
+    bossReinforcements(e, 0, 4, true);
     if (d < 9 && clear) hurt(14, dir);
   } else if (e.type === 5) {
     e.slam = 0.49;
@@ -9485,7 +9540,7 @@ function combatStep(dt) {
         hurt(9, Math.atan2(g.x - p.x, g.z - p.z));
     }
   }
-  g.noise = Math.max(0, g.noise - 4.8 * dt);
+  g.noise = Math.max(0, g.noise - (kit().reply === "quiet" ? 6 : 4.8) * dt);
   if (g.noise >= 99 && g.quiet === 0) {
     g.noise = 0;
     g.quiet = 17;
@@ -9523,10 +9578,10 @@ function decoy() {
     return note("Aim at the street", 1);
   recorder.position.set(x, roomAt(x, z) ? 0.17 : 0, z);
   recorder.visible = true;
-  g.decoy = 5;
+  g.decoy = g.lureDuration = slipCount() >= 2 ? 7 : 5;
   g.decoyCD = g.field.quests[2] === 2 ? 12 : 23;
   play("radiofx", 0.72, 1.14);
-  note("Lure active  /  5s", 1);
+  note("Lure active  /  " + g.decoy + "s", 1);
 }
 function decoyStep(dt) {
   if (!g.decoy) return;
@@ -9535,10 +9590,11 @@ function decoyStep(dt) {
   const ring = recorder.children[2],
     p = recorder.position;
   recorder.visible = g.decoy > 0;
-  const f = (5 - g.decoy) % 1.6;
+  const duration = g.lureDuration || 5;
+  const f = (duration - g.decoy) % 1.6;
   ring.scale.setScalar(0.3 + f * 1.9);
   ring.material.opacity = 0.84 - f * 0.5;
-  if ((5 - prev) % 1.6 > f || prev === 5 || (f >= 0.32 && f - dt < 0.32 && prev > 0.31)) {
+  if ((duration - prev) % 1.6 > f || prev === duration || (f >= 0.32 && f - dt < 0.32 && prev > 0.31)) {
     play("knock", 0.65, 1.26, false, 0, Math.sin(g.yaw - Math.atan2(g.x - p.x, g.z - p.z)));
   }
 }
@@ -11205,6 +11261,7 @@ function sideGoal() {
   if (escort) return escortGoal();
   if (trackedNeighbor()) return trackedNeighbor();
   if (i === null) return null;
+  if (i === "bus") return busTarget();
   if (i === "secret") return secretSite;
   if (i === "tins") return kit().tin ? null : tinTarget();
   if (typeof i === "string") return shopRooms.get(+i.slice(1));
@@ -11222,6 +11279,9 @@ function travelTarget() {
   return sideGoal() || main;
 }
 function sideTask(o) {
+  if (o && o === g.busStop)
+    return g.y >= 1.5 ? "Get down to the shop" : delta(o.x, o.z) < 2
+      ? (mobile ? "Tap Read dispatch" : "G · Read dispatch") : "604 · Red printer by glass door";
   if (o?.district) return districtTask(o);
   if (escort || trackedNeighbor()) return escortTask(o);
   const i = g.field.track,
@@ -11254,7 +11314,12 @@ function selectRoute(i) {
     returnHome(n);
     note(n.name + " went back into hiding", 2.3);
   }
+  if (i !== "bus") {
+    g.busStop = null;
+    delete kit().busPin;
+  }
   g.field.track = i;
+  if (i === "bus") kit().busPin = busTarget()?.id;
   plotRoute();
   if (checkpoint) saveProgress();
   resumeGame();
@@ -11337,6 +11402,7 @@ function ledger() {
     neighborLeads() +
     (arcadeMode() ? "" : tinLead()) +
     '<div class="leadLabel">Optional · Explore Jakarta</div>' +
+    busLead() +
     districtLeads();
   if (arcadeMode()) html += "</div>";
   else
@@ -11371,7 +11437,7 @@ function ledger() {
       (b) =>
         (b.onclick = () =>
           selectRoute(
-            b.dataset.go === "main"
+            b.dataset.go === "slips" ? "bus" : b.dataset.go === "main"
               ? null
               : /^[0-9]+$/.test(b.dataset.go)
                 ? +b.dataset.go
@@ -12703,9 +12769,14 @@ function wardrobeHere() {
   const b = roomAt(g.x, g.z);
   return b && g.y < 0.2 && g.z < b.closet.z + 0.35 && delta(b.closet.x, b.closet.z) < 2.25 ? b : null;
 }
-function jump() {
-  if (state !== "play" || g.shock || g.climbing || g.hiding || g.air) return;
-  const lot = ladderHere();
+function jump(buffered = false) {
+  if (state !== "play" || g.shock || g.climbing || g.hiding) return;
+  if (g.air) {
+    if (g.vy < 0) g.jumpBuffer = 0.12;
+    return;
+  }
+  // Landing near a ladder must never turn a queued jump into an automatic climb.
+  const lot = buffered === true ? null : ladderHere();
   if (g.stamina < (lot ? 18 : 11)) return note("Low stamina", 0.8);
   g.stamina -= lot ? 18 : 11;
   g.air = true;
@@ -12730,6 +12801,7 @@ function surface(x, z, h) {
   return top;
 }
 function altitude(dt) {
+  if (g.jumpBuffer) g.jumpBuffer = Math.max(0, g.jumpBuffer - dt);
   g.landing = Math.max(0, g.landing - dt * 4);
   if (g.climbing) {
     const c = g.climbing,
@@ -12763,6 +12835,8 @@ function altitude(dt) {
     if (g.y <= ground && g.vy <= 0) {
       g.landing = clamp(-g.vy / 14, 0, 1);
       g.air = false;
+      const rebound = g.jumpBuffer > 0 && g.vy >= -11;
+      g.jumpBuffer = 0;
       if (g.vy < -11) {
         g.noise = Math.min(100, g.noise + 38);
         g.stamina = Math.max(0, g.stamina - 24);
@@ -12772,6 +12846,7 @@ function altitude(dt) {
       play("steps", 0.4 + g.landing * 0.27, 0.85, false, 2.04, 0, 0.32);
       g.y = ground;
       g.vy = 0;
+      if (rebound) jump(true);
     }
   }
   if (g.y >= deckHeight && g.runMode !== "roam" && (g.roofTimer -= dt) <= 0) {
@@ -15082,13 +15157,93 @@ const nightBus = [
   ["02:09", "Maintenance", "Disconnected the stop bell on 604. It keeps ringing. Twice, every time we pass the school."],
 ];
 const lastDispatch = "Made it to School 04. Twenty got off. I left her rice by the gate. The bell finally stopped.";
+// Cache one marker per pin. Only scan the shops on a new lead or a new slip.
+function busTarget() {
+  const k = kit();
+  if (g.busStop && !(k.slips & (1 << g.busStop.trade))) return g.busStop;
+  let best = null, distance = Infinity;
+  for (const b of buildings) {
+    if (!b.props || b.shop == null || (k.slips & (1 << b.shop))) continue;
+    const d = delta(b.x + 3.53, b.z - 10.3);
+    if (d < distance) {
+      distance = d;
+      best = b;
+    }
+    if (b.id === k.busPin) {
+      best = b;
+      break;
+    }
+  }
+  g.busStop = best && { x: best.x + 3.53, z: best.z - 10.3, room: best.room,
+    trade: best.shop, id: best.id };
+  if (g.field.track === "bus") k.busPin = best?.id;
+  return g.busStop;
+}
+function slipCount() {
+  let bits = kit().slips & 255, n = 0;
+  while (bits) {
+    bits &= bits - 1;
+    n++;
+  }
+  return n;
+}
+function busBenefits(count) {
+  if (count < 2) return "2 slips unlock a 7 s Lure.";
+  if (count < 5) return "Lure lasts 7 s. At 5 slips, Echo recharges in 18 s.";
+  return "Lure lasts 7 s. Echo recharges in 18 s." + (count < 8 ? " Find all 8 to answer the driver." : "");
+}
+function busLead() {
+  if (kit().slips === 255 || g.hunt || escort || g.generator) return "";
+  if (g.field.track !== "bus") {
+    g.busStop = null;
+    delete kit().busPin;
+  }
+  const stop = busTarget();
+  if (!stop) return "";
+  return '<button data-go="slips"' + (g.field.track === "bus" ? ' class="active"' : '') +
+    '><span>Night bus 604 · ' + Math.round(delta(stop.x, stop.z)) + ' m</span>' + stop.room +
+    '<small>Read the red printer by the glass door. ' + busBenefits(slipCount()) + '</small></button>';
+}
+function ticketStrip() {
+  let html = '<div class="fareStrip" aria-hidden="true">';
+  for (let i = 0; i < 8; i++)
+    html += '<i' + (kit().slips & (1 << i) ? ' class="punched"' : '') + '>0' + (i + 1) + '</i>';
+  return html + '</div>';
+}
+function driverReply() {
+  const reply = kit().reply;
+  if (reply === "bell")
+    return "I rang twice. Something knocked back from the luggage rack. All the way to the depot I could see her in the mirror, eating that rice with her fingers.<br><br>Echo holds a Mimic for at least 6.5 s.";
+  if (reply === "quiet")
+    return "I took my hand off the cord. Waited. A girl in a wet uniform slipped through the gate. In the mirror, her seat was still warm enough to fog the window.<br><br>Noise fades 25% faster.";
+  return "Seat eight is asking for one more stop. The school gates are closing. Do I ring for her?";
+}
+function answerDriver(reply) {
+  const k = kit();
+  if (k.slips !== 255 || k.reply || !["bell", "quiet"].includes(reply)) return;
+  k.reply = reply;
+  g.busPunch = reply === "bell" ? "bell" : false;
+  if (g.runMode === "story") saveProgress();
+  driverDesk();
+}
+function driverDesk() {
+  dialog("room", "One more stop", "604  /  SCHOOL 04  /  02:17 WIB",
+    '<div class="busTicket">' + driverReply() + ticketStrip() + '</div>' +
+    (kit().reply ? "" : "<p>Choose once for this run. You can decide later at any red printer.</p>"),
+    kit().reply ? [["Fold the ticket", resumeGame]] : [
+      ["Ring twice · 6.5 s Echo", () => answerDriver("bell")],
+      ["Stay silent · 25% faster noise decay", () => answerDriver("quiet")],
+      ["Decide later", resumeGame],
+    ]);
+}
 function dispatchLog() {
   const seen = kit().slips || 0;
   if (!seen) return "";
   const slips = nightBus.filter((_,i) => seen & (1 << i));
   return '<details class="archive"><summary>Night bus 604 · ' + slips.length + ' of 8 slips</summary>' +
+    '<p>' + busBenefits(slips.length) + '</p>' +
     slips.map(([t, desk, line]) => '<section><small>' + t + ' WIB / ' + desk + '</small><p>' + line + '</p></section>').join("") +
-    (slips.length === nightBus.length ? '<section><small>02:16 WIB / Driver’s copy</small><p>' + lastDispatch + '</p></section>' : '') + '</details>';
+    (slips.length === nightBus.length ? '<section><small>02:16 WIB / Driver’s copy</small><p>' + lastDispatch + '</p></section><section><small>02:17 WIB / School 04</small><p>' + driverReply() + '</p></section>' : '') + '</details>';
 }
 function readDispatch(room) {
   if (state !== "play") return;
@@ -15097,10 +15252,17 @@ function readDispatch(room) {
   const k = kit(), id = room.shop, [stamp, desk, copy] = nightBus[id], bit = 1 << id;
   const fresh = !(k.slips & bit);
   k.slips |= bit;
-  const count = nightBus.reduce((n, _, i) => n + ((k.slips >> i) & 1), 0);
+  const count = slipCount();
+  if (fresh && g.field.track === "bus") {
+    if (!busTarget()) g.field.track = null;
+    plotRoute();
+  }
   if (fresh && g.runMode === "story") saveProgress();
-  play("reload", 0.32, 1.62, false, 0, 0, 0.24);
+  if (fresh) g.busPunch = true;
   const choices = [["Leave", resumeGame]];
+  if (count < 8 && g.field.track !== "bus" && !escort && !g.hunt && !g.generator &&
+      (!arcadeMode() || g.runMode === "roam"))
+    choices.unshift(["Track next printer", () => selectRoute("bus")]);
   if (!(k.taps & bit) && k.battery < 100) {
     choices.unshift(["Charge flashlight · up to 20%", () => {
       if (!(k.taps & bit)) {
@@ -15112,14 +15274,15 @@ function readDispatch(room) {
       note("Flashlight · " + Math.ceil(k.battery) + "%");
     }]);
   }
+  if (count === 8) choices.unshift([k.reply ? "Read the last reply" : "Answer the driver", driverDesk]);
   const end = count === 8
     ? "<hr><b>02:16 · DRIVER’S COPY</b><br>" + lastDispatch
     : "";
   dialog("room", "Night bus 604", room.room + "  /  RELIEF LOG  " + count + " OF 8",
-    '<div style="margin:14px 0;padding:16px 18px;color:#2c2923;background:repeating-linear-gradient(#d9cbae 0 3px,#d5c6a9 3px 4px);border-block:3px dashed #756755;font:600 15px/1.42 monospace;letter-spacing:0">' +
-    '<b style="color:#723221">' + stamp + ' WIB  /  ' + desk.toUpperCase() + '  /  0' + (id + 1) +
-    '</b><hr>' + copy + end + '</div>' +
-    (count < 8 ? '<p>Each trade received one line of the log. Check the red printers beside the glass doors.</p>' : ""),
+    '<div class="busTicket"><div class="fareHead"><strong>604</strong><span>BLOK M &rarr; SCHOOL 04<br>' +
+    stamp + ' WIB &nbsp; / &nbsp; ' + desk.toUpperCase() + '</span></div>' +
+    copy + end + ticketStrip() + '</div>' +
+    '<p>' + busBenefits(count) + '</p>',
     choices);
 }
 
@@ -15767,6 +15930,11 @@ function missionAfterword(index, run) {
   }
 }
 
+function jamsArchive(slot, muted) {
+  if (g.stage !== 5 || !g.zone || g.y >= 1.5 || slot === 9 || muted) return false;
+  const server = points[5];
+  return delta(server.x, server.z) < 5;
+}
 // One actionable instruction at a time. The HUD supplies the destination and distance.
 function storyOrder() {
   const i = g.stage;
@@ -15787,7 +15955,7 @@ function storyOrder() {
   }
   if (i === 2) return receiverOrder();
   if (i === 7) return g.restored ? "Return to the mast" : "Reach the Harmoni mast";
-  if (i === 5 && g.zone && d < 5 && g.archiveJam > 0) return "Feedback · stop firing";
+  if (i === 5 && g.zone && d < 5 && g.archiveJam > 0) return "Cease fire · retry in " + (Math.ceil(g.archiveJam * 10) / 10).toFixed(1) + " s";
   if (dest.boss) {
     if (!g.boss)
       return ["", "", "", "Find the Broodmother", "Find the Screamer", "Find the Butcher"][dest.boss];
@@ -15810,12 +15978,12 @@ function storyOrder() {
   }
   const inside = d < (dest.room ? 5 : 8);
   if (!inside) {
-    if (dest.room) return g.zone ? "Return to the server" : "Reach the central server";
+    if (dest.room) return g.zone ? "Return to the server · " + Math.ceil(dest.hold - g.progress) + " s left" : "Reach the central server";
     if (g.zone) return "Return to the circle";
     return dest.exit ? "Enter the circle under the heli" : "Enter the transmitter circle";
   }
   const seconds = Math.max(0, Math.ceil((dest.exit ? 15 : dest.hold) - g.progress));
-  const action = dest.exit ? "Hold the pickup zone" : dest.room ? "Defend the server" : "Hold position";
+  const action = dest.exit ? "Hold the pickup zone" : dest.room ? "Copying · stay quiet" : "Hold position";
   return action + " · " + seconds + " s";
 }
 
@@ -19528,7 +19696,38 @@ const trials = {
 function arcadeMode() {
   return !!g?.runMode && !["story", "nightmare"].includes(g.runMode);
 }
+// Jakarta changes shift at 00:00 WIB. A retry keeps the same manifest.
+function nightRoute(now = Date.now()) {
+  return Math.floor((now + 7 * 3600000) / 86400000) % 6;
+}
+function routeKeys(id) {
+  if (id == null) return ["mini", "rs", "mrt"];
+  const west = ["spbu", "gang", "masjid"][id % 3];
+  const east = ["rs", "mal", "mrt"][(id + 1) % 3];
+  return id < 3 ? [west, east, "sekolah"] : [east, west, "sekolah"];
+}
+function routeRecord(route, won) {
+  const key = "shift." + route + "." + g.mode;
+  const best = read(key);
+  const time = Math.ceil(g.time * 10) / 10;
+  if (!won || (best > 0 && best <= time)) return best;
+  save(key, time);
+  return time;
+}
+function claimShortcut() {
+  const a = g.trial;
+  if (g.runMode !== "extraction" || a.route == null || !a.pack || a.shortcut) return false;
+  a.shortcut = true;
+  return true;
+}
+function pickupTime() {
+  return g.trial.shortcut ? 7 : 10;
+}
+function shiftDescription(route) {
+  return routeKeys(route).map(key => districtSites.find(s => s.key === key).name).join(" → ");
+}
 function chooseTrial() {
+  const today = nightRoute();
   dialog(
     "modes",
     "Choose a Challenge",
@@ -19553,14 +19752,17 @@ function chooseTrial() {
           );
         })
         .join("") +
-      "</div>",
+      '<button data-trial="shift"><span>09:00 / DAILY EXTRACTION · WIB</span>Night Shift<small>' +
+      shiftDescription(today) + '. Reverse a Mimic to shorten pickup.</small></button></div>',
     [["Back", back]],
   );
   for (const b of $("panel").querySelectorAll("[data-trial]"))
-    b.onclick = () => startGame(null, b.dataset.trial === "nightmare", b.dataset.trial);
+    b.onclick = () => b.dataset.trial === "shift"
+      ? startGame(null, false, "extraction", today)
+      : startGame(null, b.dataset.trial === "nightmare", b.dataset.trial);
 }
 $("modes").onclick = chooseTrial;
-function startArcade() {
+function startArcade(route = null) {
   updateObjective();
   beacon.visible = objectiveProp.visible = false;
   const a = (g.trial = {
@@ -19570,9 +19772,11 @@ function startArcade() {
     delay: 0,
     pack: 0,
     hold: 0,
+    grace: 0,
     out: false,
     post: { x: g.x, z: g.z, name: g.runMode === "horde" ? "Safe Camp" : "Pickup Zone" },
-    sites: ["mini", "rs", "mrt"].map((key) => districtSites.find((d) => d.key === key)),
+    route,
+    sites: routeKeys(route).map((key) => districtSites.find((d) => d.key === key)),
   });
   if (g.runMode === "roam") {
     g.field.coil = true;
@@ -19582,6 +19786,7 @@ function startArcade() {
   if (g.runMode === "extraction") {
     g.startCall = "evac";
     beacon.visible = true;
+    setExtractionRing(4);
     g.yaw = Math.atan2(g.x - a.sites[0].x, g.z - a.sites[0].z);
   }
   plotRoute();
@@ -19598,7 +19803,14 @@ function arcadeTarget() {
 function arcadeInfo() {
   state = "paused";
   suspend();
-  const [name, text] = trials[g.runMode];
+  const shift = g.trial.route;
+  const best = shift != null && routeRecord(shift, false);
+  const [name, text] = shift == null ? trials[g.runMode] : [
+    "Night Shift", shiftDescription(shift) + "</p><p>Collect three samples and return within nine minutes. " +
+    (g.trial.shortcut ? "Signal copied. Hold pickup for 7 seconds." :
+      "After the first sample, reverse a Mimic with Echo to cut pickup from 10 to 7 seconds.") +
+    (best ? "</p><p>Route best · " + best + " s" : ""),
+  ];
   dialog(
     "arcade",
     name,
@@ -19611,12 +19823,25 @@ function arcadeInfo() {
     ],
   );
 }
+function atPickup(a) {
+  return !g.hiding && !g.climbing && g.y < 0.4 && delta(a.post.x, a.post.z) < 6;
+}
+function setExtractionRing(radius) {
+  for (const child of beacon.children)
+    if (child.geometry?.type === "RingGeometry") child.scale.setScalar(radius / 8);
+}
 function arcadeOrder() {
   const a = g.trial;
-  if (g.runMode === "extraction")
-    return a.pack === 3
-      ? "Hold the zone · " + Math.ceil(10 - a.hold) + " s"
-      : "Reach the center · sample " + (a.pack + 1) + "/3";
+  if (g.runMode === "extraction") {
+    if (g.hiding) return "Leave the locker";
+    if (g.y >= 1.5) return "Get down to street level";
+    if (a.pack === 3) {
+      if (!atPickup(a)) return !a.hold ? "Return to the pickup zone" :
+        a.grace > 0 ? "Return now · progress paused" : "Return now · losing progress";
+      return "Hold the zone · " + Math.max(0, Math.ceil(pickupTime() - a.hold)) + " s";
+    }
+    return "Reach the center · sample " + (a.pack + 1) + "/3";
+  }
   if (g.runMode === "horde")
     return delta(a.post.x, a.post.z) > 28
       ? "Return to camp · " + Math.ceil(9 - a.out) + " s"
@@ -19646,19 +19871,33 @@ function arcadeTick(dt) {
     if (g.time >= 540) return finishArcade(false);
     const o = arcadeTarget();
     beacon.position.set(o.x, a.pack < 3 ? 0.19 : 0.06, o.z);
-    const here = !g.hiding && g.y < 0.4 && delta(o.x, o.z) < (a.pack < 3 ? 4 : 6);
+    const here = a.pack === 3 ? atPickup(a) :
+      !g.hiding && !g.climbing && g.y < 0.4 && delta(o.x, o.z) < 4;
     if (a.pack === 3) {
       if (here && !a.hold) callout("final", 9);
-      a.hold = here ? a.hold + dt : 0;
-      if (a.hold >= 10) finishArcade(true);
+      if (here) {
+        a.hold += dt;
+        a.grace = 1.5;
+      } else if (a.hold) {
+        const lost = Math.max(0, dt - a.grace);
+        a.grace = Math.max(0, a.grace - dt);
+        a.hold = Math.max(0, a.hold - lost);
+      }
+      if (a.hold >= pickupTime()) finishArcade(true);
     } else if (here) {
       a.pack++;
+      if (a.pack === 3) setExtractionRing(6);
       addSupply(2);
       plotRoute();
       g.spawn = 0;
       play("radiofx", 0.6);
       note("Sample " + a.pack + "/3 · Head to " + arcadeTarget().name, 3);
-      for (let i = 0; i < a.pack; i++) spawn(true, 1);
+      for (let i = 0; i < a.pack; i++) {
+        const mimic = a.route != null && !a.shortcut && i === 0;
+        const before = enemies.length;
+        spawn(true, mimic ? 0 : 1);
+        if (mimic && enemies.length > before) terrorAlter(enemies.at(-1), "peniru");
+      }
     }
     return;
   }
@@ -19707,6 +19946,8 @@ function finishArcade(won) {
   suspend();
   if (opt.barks) speak(won ? "arrive" : "lost");
   const m = g.runMode;
+  const shift = g.trial?.route;
+  const best = shift != null && routeRecord(shift, won);
   const detail =
     m === "horde"
       ? "Wave " + g.trial.wave + " · Best wave cleared " + (read("wave") || 0)
@@ -19717,11 +19958,12 @@ function finishArcade(won) {
           : "Your run has ended.";
   dialog(
     "end",
-    trials[m][0],
+    shift == null ? trials[m][0] : "Night Shift",
     won ? "Back at Base" : "Radio Silence",
-    "<p>" + detail + "</p><p>" + clockTime(g.time) + " · " + g.kills + (g.kills === 1 ? " kill" : " kills") + "</p>",
+    "<p>" + detail + "</p>" + (best ? "<p>Route best · " + best + " s</p>" : "") +
+    "<p>" + clockTime(g.time) + " · " + g.kills + (g.kills === 1 ? " kill" : " kills") + "</p>",
     [
-      ["Try Again", () => startGame(null, m === "nightmare", m)],
+      ["Try Again", () => startGame(null, m === "nightmare", m, shift)],
       ["Main Menu", home],
     ],
     false,
@@ -20090,16 +20332,16 @@ function reverseCall(){
   if(!e.call) borrowedCall(e,d,true);
   // Catch an existing call even just before its scream. Tail noise keeps
   // the diversion alive after the line ends without replaying the voice.
-  e.call=Math.max(4.5,e.call);
+  e.call=Math.max(kit().reply==="bell" ? 6.5 : 4.5,e.call);
   e.echoEnd=g.time+e.call;
   g.echoSource=e;
   g.field.reversals++;
-  g.echoReady=g.time+22;
+  g.echoReady=g.time+(slipCount()>=5 ? 18 : 22);
   g.mimicAt=g.time+14;
   e.trick=19;
   e.traceX=g.x; e.traceZ=g.z;
   e.trail=3;
-  note("Echo reversed · move away quietly",2.1);
+  note(claimShortcut() ? "Signal copied · pickup now takes 7 s" : "Echo reversed · move away quietly",2.1);
 }
 function echoHud(){
   const btn=$("echo"), e=g.echoSource || echoTarget();
@@ -21240,6 +21482,7 @@ function foleyBuffer(id) {
     water: 0.26,
     rain: 0.6,
     relay: 0.45,
+    stopBell: 0.84,
     draft: 1.45,
     string: 0.21,
   }[id];
@@ -21290,6 +21533,14 @@ function foleyBuffer(id) {
       const t = drip ? [0, 0.019, 0.195, 0.24, 0.318, 0.51][i] : i * i * 0.00057;
       const pitch = 790 + ((i * 7919) % 2200);
       grain(t, 0.005 + 0.002 * (i % 4), drip ? 0.67 : 0.32, pitch, -pitch * 0.57, drip ? 0.52 : 0.78);
+    }
+  } else if (id === "stopBell") {
+    // A tired stop-request solenoid striking the same steel cup twice.
+    for (const t of [0, 0.245]) {
+      grain(t, 0.009, 0.36, 210, 190, 0.67);
+      grain(t + 0.006, 0.113, 0.38, 1126, 9, 0.02);
+      grain(t + 0.006, 0.067, 0.18, 2913, 25, 0.03);
+      grain(t + 0.038, 0.016, 0.14, 423, 100, 0.55);
     }
   } else if (id === "relay") {
     for (let i = 0; i < 32; i++) {
@@ -21471,15 +21722,21 @@ const quickStart = 0.46,
 function reloadBeat() {
   if (g.reloadAttempt || g.hiding || g.climbing || g.shock) return;
   const progress = 1 - g.reload / g.loadDuration;
+  g.reloadCueUntil = g.time + 0.45;
   g.reloadAttempt = progress >= quickStart && progress <= quickEnd ? 1 : -1;
   if (g.reloadAttempt > 0) {
     play("reload", 0.32, 1.71, false, 0.25, 0.22, 0.34);
     pulsePad(0.17, 0.38, 65);
+  } else {
+    g.reloadMiss = progress < quickStart ? "EARLY" : "LATE";
+    play("reload", 0.2, progress < quickStart ? 1.22 : 0.78, false, 0, 0.22, 0.1);
+    pulsePad(0.08, 0.1, 32);
   }
 }
 function combatCue() {
   const meter = $("timing");
-  const active = g.reload > 0 && !g.hiding && !g.climbing;
+  const active = (g.reload > 0 || (g.reloadAttempt && g.reloadCueUntil > g.time)) &&
+    !g.hiding && !g.climbing;
   meter.hidden = !active;
   if (active) {
     const progress = 1 - g.reload / g.loadDuration;
@@ -21489,7 +21746,7 @@ function combatCue() {
       g.reloadAttempt > 0
         ? "QUICK LOAD"
         : g.reloadAttempt < 0
-          ? "RELOADING"
+          ? g.reloadMiss
           : controller.used
             ? "TAP □ / X"
             : mobile
@@ -22254,7 +22511,7 @@ function resetWorld() {
   for (let b of depots) drop(b.x, b.z, b.y);
   lastCell = -1;
 }
-async function startGame(cp = null, intro = false, runMode = "story") {
+async function startGame(cp = null, intro = false, runMode = "story", route = null) {
   await artReady;
   initAudio();
   stopDialogue();
@@ -22376,7 +22633,7 @@ async function startGame(cp = null, intro = false, runMode = "story") {
     save("checkpoint", null);
   }
   field();
-  if (arcadeMode()) return startArcade();
+  if (arcadeMode()) return startArcade(route);
   if (cp) for (let i = 0; i < (survivalPace() ? 2 : 4); i++) spawn();
   updateObjective();
   if (cp) note(mobile ? "Tap your objective at the top left" : "L  /  Mission briefing", 3.3);
@@ -22704,6 +22961,7 @@ function swap(i = cycleWeapon()) {
   g.examine = 0;
   g.guard = g.slash = g.contact = g.zoom = 0;
   aiming = false;
+  g.reloadCueUntil = 0;
   g.reload = 0;
   g.fire = 0.17;
   if (isBlade(i)) {
@@ -22911,7 +23169,7 @@ function shoot() {
   caseAudio(i);
   if (i < 5 && g.casings.length < 6) g.casings.push({ t: elapsed, spin: rnd() * 6, type: i });
   if (!g.quiet && !muted) g.noise = Math.min(100, g.noise + [4, 14, 3, 3, 11, 28, 0, 0, 0, 0, 9][i]);
-  if (g.stage === 5 && g.zone && i !== 9 && !muted) {
+  if (jamsArchive(i, muted)) {
     if (!g.archiveJam) play("radiofx", 0.35, 0.74);
     g.archiveJam = 1.65;
   }
@@ -23528,7 +23786,9 @@ function hud() {
   const defending =
     dest === points[g.stage] && g.zone && (dest.hold || (dest.exit && g.convoy ? 15 : 0));
   const guarding = escort?.arrive || 0;
-  $("mission").classList.toggle("defending", !!defending || guarding > 0);
+  const pickup = g.runMode === "extraction" && g.trial.pack === 3;
+  $("mission").classList.toggle("defending", !!defending || guarding > 0 || pickup);
+  if (pickup) $("mission").style.setProperty("--held", Math.min(1, g.trial.hold / pickupTime()));
   if (guarding) $("mission").style.setProperty("--held", guarding / 3);
   if (defending) $("mission").style.setProperty("--held", Math.min(1, g.progress / defending));
   $("waypoint").hidden = boss
@@ -23599,6 +23859,7 @@ function hud() {
   }
 }
 function resetInputs() {
+  if (g) g.jumpBuffer = 0;
   clearPad();
   pointers.clear();
   keys.clear();
@@ -23624,6 +23885,10 @@ function homeToGame() {
   document.body.classList.toggle("mobile", mobile);
   prev = performance.now();
   mix();
+  if (g.busPunch) {
+    foley(g.busPunch === "bell" ? "stopBell" : "relay", 0.34, -0.18, 1);
+    g.busPunch = false;
+  }
   lock();
   if (g.savedRadio) {
     const { s, t, offset } = g.savedRadio;
@@ -23672,7 +23937,7 @@ function pauseGame(map = false) {
     dialog(
       "pause",
       "Paused",
-      (arcadeMode() ? trials[g.runMode][0] : points[g.stage].name) +
+      (g.trial?.route != null ? "Night Shift" : arcadeMode() ? trials[g.runMode][0] : points[g.stage].name) +
         "  //  " +
         clockTime(g.time) +
         "  ·  " +

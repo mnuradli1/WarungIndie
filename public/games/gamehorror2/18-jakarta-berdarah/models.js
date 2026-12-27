@@ -805,7 +805,7 @@ function animateWeapon(g, t) {
   if (pickup)
     chopper.position.set(
       g.trial.post.x,
-      7.4 + Math.max(0, 8 - g.trial.hold) * 1.9 + Math.sin(t * 2) * 0.19,
+      7.4 + Math.max(0, pickupTime() - 2 - g.trial.hold) * 1.9 + Math.sin(t * 2) * 0.19,
       g.trial.post.z - 3,
     );
   else chopper.position.set(0, 4.68 + Math.sin(t * 2) * 0.19, -40);

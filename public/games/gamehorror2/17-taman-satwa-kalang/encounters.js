@@ -63,6 +63,8 @@ const stalk17 = (() => {
     huntPhase += travel * 2.12;
     return k === 1;
   }
+  // Signed lateral travel from the footprint locked at the warning.
+  let footX, footZ, sideX, sideZ;
   function brace(d, loud) {
     rush = loud;
     const delay =
@@ -72,7 +74,13 @@ const stalk17 = (() => {
         : run.difficulty === "hard" || run.nightmare
           ? 0.88
           : 1);
-    enter("brace", delay);
+    footX=p.x;
+    footZ=p.z;
+    sideX=(p.z-hunter.z)/Math.max(.001,d);
+    sideZ=(hunter.x-p.x)/Math.max(.001,d);
+    // Extra teaching time ends after the first successful read of this hunter.
+    const learning=run.difficulty==="easy" && !(run.stats.readMask & (1<<type));
+    enter("brace", delay + (learning ? .24 : 0));
     const over = type === 2 ? 0 : loud ? 1.6 : 0.64;
     const k = Math.min(loud ? 13 : 6, d + over) / Math.max(0.001, d);
     point.x = hunter.x + (p.x - hunter.x) * k;
@@ -86,7 +94,18 @@ const stalk17 = (() => {
     );
     if (d < 8) rumble17(70, 0.16, 0.25);
   }
-  function miss() {
+  function miss(reached) {
+    const lateral=Math.abs((p.x-footX)*sideX+(p.z-footZ)*sideZ);
+    if (reached && lateral>=1.38 && distance(hunter,p)<5 &&
+        distance(hunter,point)<.1 && clear(hunter,p)) {
+      run.stats.slips=(run.stats.slips||0)+1;
+      const first=!(run.stats.readMask & (1<<type));
+      run.stats.readMask |= 1<<type;
+      if (first && run.stats.readMask===7) earn("margin17");
+      stamina=Math.min(100,stamina+12);
+      if (stamina>23) winded=false;
+      if (time>messageUntil) notify(first ? "Sidestep recorded in Bestiary." : "Clean sidestep. Move past it.",1.6);
+    }
     enter(
       "recover",
       type === 0 ? 1.24 : type === 1 ? (rush ? 1.48 : 0.86) : 0.87,
@@ -195,7 +214,7 @@ const stalk17 = (() => {
         return time >= hurtUntil;
       }
       if (reached || !left) {
-        miss();
+        miss(reached);
         charge = 0;
       }
     }

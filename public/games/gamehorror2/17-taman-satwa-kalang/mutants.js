@@ -900,7 +900,7 @@ function penUV() {
     cue(5, 1.34);
     if (!counterFlash(b.mob))
       notify("Mutant stunned. Find the yellow terminal!", 2);
-  } else notify("UV missed. Wait for it to recharge.", 2);
+  } else notify(distance(p,b.mob)>=16 ? "Too far. Get within 16 m." : "Missed. Face the mutant before firing.", 2);
   return true;
 }
 function localHunt(dt, dx, dz, sprint, backwards) {

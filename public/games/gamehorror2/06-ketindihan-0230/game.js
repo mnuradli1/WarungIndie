@@ -885,6 +885,8 @@
     S.lastFingerTap = -10;
     S.fingerSpam = 0;
     S.lastBreathTap = -10;
+    S.exhaleAt=-10;
+    S.exhaleKnown=false;
     S.breathPhase = 0;
 
     S.fanSpeed = 1.55;
@@ -1312,6 +1314,13 @@
     }
     return true;
   }
+  // A single movement can ride the outgoing breath. Identical repeated
+  // breaths still feed the mimic, so varying the pause matters.
+  function onExhale(){
+    var age=S.elapsed-S.exhaleAt;
+    return S.entityState==='creeping'&&!S.holdEyes&&!rhythm.listen&&
+      age>=.24&&age<=(S.hard?.81:1.04)&&S.elapsed-S.lastFingerTap>=.34;
+  }
   function tapFinger() {
     if (S.wake) return;
     if (S.mode !== 'playing' || S.paused) return;
@@ -1334,6 +1343,8 @@
       return;
     }
     var dt = S.elapsed - S.lastFingerTap;
+    var quiet=onExhale();
+    S.exhaleAt=-10;
     S.lastFingerTap = S.elapsed;
     S.fingerTwitch = 1.0;
 
@@ -1362,6 +1373,12 @@
     if (rhythmic) {
       S.fingerSpam = M.max(0, S.fingerSpam - 1);
       var gain = (S.holdEyes ? 2.4 : 4.2) * (S.hard ? 0.88 : 1.0);
+      if(quiet){
+        gain+=S.hard?1.1:1.5;
+        S.panic=M.max(6,S.panic-1.5);
+        if(!S.exhaleKnown)showCaption('Pas napas keluar, jariku bisa bergerak lebih jauh. Jangan pakai irama yang sama.', 'dawn',3,2);
+        S.exhaleKnown=true;
+      }
       S.nerve = clamp(S.nerve + gain, 0, nerveLimit());
       flashBtn(E.btnFinger, 'tap-ok');
       if (audio) audio.playFingerTwitch(S.nerve / 100, false);
@@ -1396,6 +1413,7 @@
     if (S.mode !== 'playing' || S.paused) return;
     var dt = S.elapsed - S.lastBreathTap;
     S.lastBreathTap = S.elapsed;
+    S.exhaleAt=-10;
     var calm = dt >= 0.55 || dt < 0;
 
     if (S.entityState === 'chest_crush') {
@@ -1439,6 +1457,7 @@
 
     if(S.entityState==='creeping'&&hearBreath())return;
     if (calm) {
+      if(S.entityState==='creeping'&&!rhythm.listen)S.exhaleAt=S.elapsed;
       if (audio) audio.playBreathAction(true);
       flashBtn(E.btnBreath, 'tap-ok');
       S.o2 = clamp(S.o2 + 18, 0, 100);
@@ -1847,10 +1866,10 @@
     E.btnFinger.classList.toggle('danger', stareDanger);
     var stiff = S.nerve >= nerveLimit();
     E.btnFinger.classList.toggle('locked', crushNow || stiff);
-    E.fingerSub.textContent = !motorBox.hidden?'gerak tubuh':stareDanger ? 'jangan gerak' : (crushNow ? 'kaku' : stiff ? 'tunggu tatapan' : S.elapsed - S.lastFingerTap < 0.34 ? 'jeda' : 'tap pelan');
+    E.fingerSub.textContent = !motorBox.hidden?'gerak tubuh':stareDanger ? 'jangan gerak' : (crushNow ? 'kaku' : stiff ? 'tunggu tatapan' : S.elapsed - S.lastFingerTap < 0.34 ? 'jeda' : onExhale()?'GERAK +':'tap pelan');
 
     E.btnBreath.classList.toggle('urgent', crushNow || S.o2 < 30);
-    E.breathSub.textContent = rhythm?.listen>0?'jeda • ditiru':crushNow ? (S.elapsed - S.lastBreathTap < 0.55 ? 'jeda' : 'napas ' + S.crushSteps + '/3') : (S.o2 < 35 ? 'tarik udara' : 'tenang');
+    E.breathSub.textContent = rhythm?.listen>0?'jeda • ditiru':crushNow ? (S.elapsed - S.lastBreathTap < 0.55 ? 'jeda' : 'napas ' + S.crushSteps + '/3') : (S.o2 < 35 ? 'tarik udara' : !stiff&&onExhale()?'embus':S.entityState==='creeping'&&!S.exhaleKnown&&!stiff?'lalu gerak':'tenang');
 
     // Breathing rhythm ring during Chest Crush
     E.breathGuide.hidden = !crushNow;

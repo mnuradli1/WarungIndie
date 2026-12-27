@@ -1332,6 +1332,7 @@
       state.ticket.seat=Math.floor(Math.random()*3);
     }
     state.carriage = num;
+    state.glassFocus=state.glassEcho=0;
     state.clearedAtStation = false;
     state.reflectMode = false;
     state.reflectBlend = 0;
@@ -1572,7 +1573,11 @@
   function toggleReflect() {
     if (state.screen !== 'game' || state.paused || state.transitionLock || state.tunnelState === 'blackout' || state.scarePhase !== 'none') return;
     if (state.isDucking) return;
+    state.glassEcho=state.reflectMode && state.glassFocus>=1 && state.tunnelState==='open'
+      ? (state.hardMode?1.3:1.9) : 0;
+    state.glassFocus=0;
     state.reflectMode = !state.reflectMode;
+    if(state.glassEcho)showBanner('Jejaknya masih ada. Ketuk sebelum embun hilang.', '',state.glassEcho);
     if (global.TrainAudio) global.TrainAudio.playFocusClick(state.reflectMode);
 
     if (state.reflectMode && state.anomalies.length > 0) {
@@ -1653,7 +1658,7 @@
       } else {
         var seatX = SEATS[a.seatIndex].x;
         if (sy >= 84 && sy < 250 && Math.abs(wx - seatX) <= 44) {
-          if (!state.reflectMode) {
+          if (!state.reflectMode && !(state.glassEcho>0)) {
             state.tapPulse = { x: sx, y: sy, t: 0.45, ok: false };
             showBanner('tekan intip kaca dulu untuk memastikan bayangannya.', 'warn', 2.2);
             if (global.TrainAudio) global.TrainAudio.playFocusClick(false);
@@ -1698,7 +1703,7 @@
 
     state.tapPulse = { x: sx, y: sy, t: 0.42, ok: false };
     if (sy >= 84 && sy <= 284) {
-      if (state.reflectMode) {
+      if (state.reflectMode || state.glassEcho>0) {
         showBanner('pantulan di kursi ini terlihat wajar...', '', 1.6);
       } else {
         showBanner('aktifkan intip kaca untuk memeriksa bayangan jendela.', '', 1.8);
@@ -2330,6 +2335,16 @@
       }
     }
 
+    // A deliberate look leaves a short-lived, tappable afterimage. Dropping
+    // focus stops the sanity drain. Ducking or a tunnel clears the glass.
+    if(!state.reflectMode || state.isDucking || state.tunnelState!=='open')state.glassFocus=0;
+    if(state.isDucking || state.tunnelState!=='open' || state.reflectMode)state.glassEcho=0;
+    else state.glassEcho=Math.max(0,(state.glassEcho||0)-dt);
+    if(state.reflectMode && state.carriage>1 && !state.identity && !state.past &&
+       state.tunnelState==='open' && state.glassFocus<1){
+      state.glassFocus=Math.min(1,state.glassFocus+dt);
+      if(state.glassFocus>=1)showBanner('Tutup kaca. Embunnya bisa kamu tandai.', '',1.5);
+    }
     // Whisper-lean closer & slight dread while staring into haunted glass
     if (state.reflectMode && state.anomalies.length > 0 && state.tunnelState === 'open') {
       for (var i = 0; i < state.anomalies.length; i++) {
@@ -3057,6 +3072,12 @@
       }
       }
     } else {
+      if(state.glassEcho>0){
+        var trace=Math.min(1,state.glassEcho*1.6);
+        g.globalAlpha=trace*.23;g.fillStyle='#82beb7';
+        g.fillRect(seat.x-ww*.5,wy,ww,wh);
+        g.globalAlpha=Math.max(refAlpha,trace*.91);
+      }
       renderPassengerReflection(g,seat.x,wy,ww,wh,passenger,swayY);
       if (state.screen==='game' && state.journey?.shadowUntil>state.time && idx===state.journey.face) {
         g.globalAlpha=.25;g.scale(1,-1);

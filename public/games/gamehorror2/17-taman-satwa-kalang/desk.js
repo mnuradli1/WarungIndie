@@ -167,7 +167,7 @@ const desk17 = (() => {
   );
   const sight = group("reticle17", []);
   sight.innerHTML =
-    '<svg viewBox="0 0 44 44"><circle pathLength="100" r="17" cx="22" cy="22" id="cycle17"/><path d="M5 19v6m34-6v6M19 5h6m-6 34h6"/></svg>';
+    '<svg viewBox="0 0 44 44"><circle pathLength="100" r="17" cx="22" cy="22" id="cycle17"/><path id="fang17" d="M12 16l5 6-5 6m20-12-5 6 5 6"/><path d="M5 19v6m34-6v6M19 5h6m-6 34h6"/></svg><b id="wait17"></b>';
   wind.onclick = (event) => {
     if (event.target === wind) $("zone").click();
   };
@@ -221,7 +221,8 @@ const desk17 = (() => {
     }
     $("breath17").style.strokeDasharray = Math.ceil(stamina) + " 100";
     $("cycle17").style.strokeDasharray =
-      Math.max(0, 100 - Math.ceil((cool / duty17.uv) * 100)) + " 100";
+      Math.max(0, 100 - Math.ceil((cool / (quickCycle17 ? duty17.charge : duty17.uv)) * 100)) + " 100";
+    set("wait17", cool>0 && time<chargeReadUntil ? Math.ceil(cool)+"s" : "");
     sight.classList.toggle("spent", cool > 0);
     sight.classList.toggle("locked", $("dot").classList.contains("locked"));
     sight.hidden = hidden || (!!scare && scare > 0) || field17.cam >= 0;

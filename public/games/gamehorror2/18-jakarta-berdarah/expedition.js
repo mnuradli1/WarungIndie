@@ -108,6 +108,7 @@ function sideGoal() {
   if (escort) return escortGoal();
   if (trackedNeighbor()) return trackedNeighbor();
   if (i === null) return null;
+  if (i === "bus") return busTarget();
   if (i === "secret") return secretSite;
   if (i === "tins") return kit().tin ? null : tinTarget();
   if (typeof i === "string") return shopRooms.get(+i.slice(1));
@@ -125,6 +126,9 @@ function travelTarget() {
   return sideGoal() || main;
 }
 function sideTask(o) {
+  if (o && o === g.busStop)
+    return g.y >= 1.5 ? "Get down to the shop" : delta(o.x, o.z) < 2
+      ? (mobile ? "Tap Read dispatch" : "G · Read dispatch") : "604 · Red printer by glass door";
   if (o?.district) return districtTask(o);
   if (escort || trackedNeighbor()) return escortTask(o);
   const i = g.field.track,
@@ -157,7 +161,12 @@ function selectRoute(i) {
     returnHome(n);
     note(n.name + " went back into hiding", 2.3);
   }
+  if (i !== "bus") {
+    g.busStop = null;
+    delete kit().busPin;
+  }
   g.field.track = i;
+  if (i === "bus") kit().busPin = busTarget()?.id;
   plotRoute();
   if (checkpoint) saveProgress();
   resumeGame();
@@ -240,6 +249,7 @@ function ledger() {
     neighborLeads() +
     (arcadeMode() ? "" : tinLead()) +
     '<div class="leadLabel">Optional · Explore Jakarta</div>' +
+    busLead() +
     districtLeads();
   if (arcadeMode()) html += "</div>";
   else
@@ -274,7 +284,7 @@ function ledger() {
       (b) =>
         (b.onclick = () =>
           selectRoute(
-            b.dataset.go === "main"
+            b.dataset.go === "slips" ? "bus" : b.dataset.go === "main"
               ? null
               : /^[0-9]+$/.test(b.dataset.go)
                 ? +b.dataset.go

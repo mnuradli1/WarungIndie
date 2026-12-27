@@ -861,7 +861,8 @@
     if(spot.timer<2.8&&!spot.rustle) {
       spot.rustle=true;
       alertMonsterAt(spot.x,spot.y,false);
-      showToast(spot.cart?'Roda troli mulai bergerak. Keluar!':'Kainnya tertarik dari luar. Pindah!',true,2.7);
+      showToast(spot.cast?'Dia ingat tempat ini. Keluar!':sightJackHeat>.35?'Tautannya panas. Cepat keluar!':
+        (spot.cart?'Roda berderit. ':'Kain berdesir. ')+'Tahan SIGHT-JACK sampai muncul LEPAS.',true,2.7);
     }
     if(spot.timer<=0){
       monster.sawPlayerHide=true;
@@ -1718,6 +1719,30 @@
     dom.fuseProgressWrap.classList.add('hidden');
   }
 
+  // Send the noise to one other bed during the last rustle. A place that
+  // has been used this way cannot trick the same hunter twice.
+  function canCastRustle(){
+    var spot=player.hideSpot;
+    return isSightJackHeld&&player.hiding&&spot?.rustle&&!spot.cast&&
+      !monster.sawPlayerHide&&!monster.stunnedFor&&player.reverseHold>=.64&&
+      sightJackHeat<.53;
+  }
+  function castRustle(){
+    var spot=player.hideSpot,other=null,best=Infinity;
+    for(var h of hidingSpots){
+      if(h===spot||dist(h.x,h.y,spot.x,spot.y)<96)continue;
+      var d=dist(h.x,h.y,monster.x,monster.y);
+      if(d<best){other=h;best=d;}
+    }
+    if(!other)return;
+    spot.cast=true;
+    spot.timer+=monster.nightmare?1.4:2.2;
+    sightJackHeat=.81;
+    monster.state='INVESTIGATE';
+    alertMonsterAt(other.x,other.y,false);
+    window.HospitalAudio.playHideToggle(false);
+    showToast(other.cart?'Roda troli lain berderit. Keluar sekarang!':'Tirai lain bergerak. Cepat pindah!',false,2.2);
+  }
   function canReverseLink() {
     return isSightJackHeld && player.reverseCharge && !player.hiding && !monster.stunnedFor &&
       player.reverseHold >= .72 && sightJackHeat >= .13 && sightJackHeat <= .36 &&
@@ -1761,6 +1786,7 @@
     } else if (!active && isSightJackHeld) {
       var reversed = !cancelled && canReverseLink();
       if (reversed) reverseLink();
+      else if(!cancelled&&canCastRustle())castRustle();
       dom.btnSightjack.classList.remove('reverse-ready');
       isSightJackHeld = false;
       dom.btnSightjack.classList.remove('active');
@@ -1932,9 +1958,9 @@
     if (dom.sjLinkFill) dom.sjLinkFill.style.width = heatPct;
     var isHot = sightJackHeat > 0.70;
     if (dom.btnSightjack) dom.btnSightjack.classList.toggle('hot', isHot);
-    var reverseReady = canReverseLink();
+    var reverseReady = canReverseLink()||canCastRustle();
     dom.btnSightjack.classList.toggle('reverse-ready',reverseReady);
-    var hint = reverseReady ? 'lepas • lumpuhkan' : monster.stunnedFor>0 ?
+    var hint = canCastRustle()?'lepas • alihkan':reverseReady ? 'lepas • lumpuhkan' : monster.stunnedFor>0 ?
       'buta '+monster.stunnedFor.toFixed(1)+' dtk' : isHot ? 'lepas! terlalu panas' :
       isSightJackHeld ? 'mengintip matanya…' : player.reverseCharge ? 'intip • balik siap' : 'isi di sekring';
     if(dom.sjBtnSub.textContent!==hint)dom.sjBtnSub.textContent=hint;
@@ -3238,7 +3264,8 @@
     } else {
       dom.sjAlertText.textContent = 'merayap pelan menyusuri ubin koridor.';
     }
-    if(monster.feint&&!canReverseLink())dom.sjAlertText.textContent='dia menoleh palsu. putuskan pandangan!';
+    if(canCastRustle())dom.sjAlertText.textContent='LEPAS untuk memancingnya ke ranjang lain';
+    else if(monster.feint&&!canReverseLink())dom.sjAlertText.textContent='dia menoleh palsu. putuskan pandangan!';
     else if (canReverseLink()) dom.sjAlertText.textContent = 'LEPAS SEKARANG untuk membutakan suster';
     else if (player.reverseCharge && !player.hiding && !monster.stunnedFor && sightJackHeat <= .36 && dP <= 210)
       dom.sjAlertText.textContent = 'tahan sebentar untuk membalik tautan…';

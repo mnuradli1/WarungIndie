@@ -132,6 +132,8 @@ function notify(msg, d = 3.6) {
   messageUntil = time + d;
 }
 function start(retry, data = null, level = "normal") {
+  quickCycle17 = false;
+  chargeReadUntil = 0;
   senses17.reset();
   spoor17.reset();
   playingShift = true;
@@ -524,7 +526,7 @@ function powerOn(a) {
     spawn();
     grace = 6;
     fright(1);
-    notify("It's awake. Find the next relay on the map.", 6);
+    notify("Find the next relay. Sidestep the lunge or use UV.", 6);
   }
   if (n > 1) {
     let msg = [
@@ -540,19 +542,26 @@ function powerOn(a) {
     else cue([5, 3, 4][species], 0.8);
   }
 }
-let uvLightUntil = 0;
+let uvLightUntil = 0, chargeReadUntil = 0, quickCycle17 = false;
 function counterFlash(who) {
   if (distance(p, who) > 4) return false;
   cool = duty17.charge;
-  stamina = Math.min(100, stamina + 30);
-  notify("Close flash · +30 stamina · " + cool + " sec", 2.3);
+  quickCycle17 = true;
+  run.stats.closeShots=(run.stats.closeShots||0)+1;
+  const restored = Math.min(30, 100 - stamina);
+  stamina += restored;
+  if (stamina > 23) winded = false;
+  const gain = restored >= 1 ? " +" + Math.floor(restored) + " stamina." : "";
+  notify("Close flash." + gain + " UV in " + cool + "s.", 2.3);
   return true;
 }
 function updateDanger(dist) {
   const b = enclosure,
     ring = $("alertRing");
   const other = dreadTarget();
-  const sideTarget=(!hidden && !b && !other && dogTimer<=0 && (dist>=15 || stun>0)) ? roadPredators.beam():null;
+  const street = dist<15 && stun<=0 ? hunter : null;
+  const sideTarget = !hidden && !b && !other && dogTimer<=0 &&
+    (!street || facing(street)<=.68 || !clear(p,street)) ? roadPredators.beam() : null;
   const predator = hidden
     ? null
     : doorway?.seen
@@ -563,12 +572,14 @@ function updateDanger(dist) {
           : null
         : dogTimer > 0
           ? dog.body.position
-          : other || (dist < 15 && stun <= 0 ? hunter : sideTarget);
+          : other || sideTarget || street;
   const range = predator ? distance(p, predator) : Infinity;
-  const visible = range < 15 && (b || dogTimer > 0 || clear(p, predator));
+  const visible = range < (b && predator===b.mob ? 16 : 15) && (b || dogTimer > 0 || clear(p, predator));
   ring.hidden = !visible;
   const limit = doorway?.seen ? 0.58 : b || dogTimer > 0 ? 0.55 : sideTarget ? .62 : 0.68;
   const ready = visible && cool <= 0 && facing(predator) > limit;
+  const closeShot = !!ready && range <= 4 && !doorway?.seen && !other;
+  $("reticle17").classList.toggle("pointBlank", closeShot);
   $("dot").classList.toggle("locked", !!ready);
   $("burst").classList.toggle("locked", !!ready);
   if (!visible) return;
@@ -582,11 +593,19 @@ function updateDanger(dist) {
 function uv() {
   if (mode !== "play" || hidden || death) return;
   fieldHands.lower();
+  if (cool <= 0) quickCycle17 = false;
   if (bossActive()) {
     bossUV();
     return;
   }
-  if (cool > 0) return;
+  if (cool > 0) {
+    if (chargeReadUntil <= time) {
+      rumble17(32,.08,.13);
+      ambience.sound("saklar",.19,null,.69);
+    }
+    chargeReadUntil = time + .95;
+    return;
+  }
   if (tanksUV()) return;
   rumble17(80,.22,.52);
   run.stats.uv++;
@@ -625,7 +644,13 @@ function uv() {
     if (!counterFlash(hunter)) notify("Stunned for 5 seconds. Run!");
   } else if(repelled){
     if (!counterFlash(repelled)) notify("UV hit. Eight seconds to get past.",2.2);
-  } else notify("UV depleted. Recharging for " + cool + " seconds.", 2);
+  } else {
+    const advice = !active ? "No target." :
+      distance(p,hunter)>=15 ? "Beyond UV range. Get within 15 m." :
+      !clear(p,hunter) ? "Beam blocked. Find a clear angle." :
+      "Aim until the sight turns violet.";
+    notify(advice+" UV in "+cool+"s.",2.4);
+  }
 }
 function facing(a) {
   return (
@@ -830,6 +855,10 @@ function visitorCanWalk(x, z, r = 0.36) {
 let playerSprinting = false;
 function update(dt) {
   time += dt;
+  if (cool > 0 && cool <= dt && !death && !hidden && !bossActive()) {
+    ambience.sound("saklar",.24,null,1.46);
+    rumble17(42,.12,.09);
+  }
   cool = Math.max(0, cool - dt);
   stun -= dt;
   grace -= dt;
@@ -854,19 +883,22 @@ function update(dt) {
     len > 0.2 &&
     stamina > 0 &&
     !hidden;
-  if (sprint && stamina <= dt * duty17.sprint) winded = true;
+
   if (winded && stamina > 23) winded = false;
   if (field17.cam >= 0) {
     f = s = len = 0;
   }
   sprint = sprint && !winded && !inRide() && !field17.stance && len > 0;
+  if (sprint && stamina <= dt * duty17.sprint) {
+    winded = true;
+    sprint = false;
+  }
   tickField(dt, len > 0.1, sprint);
   if (holdingBreath()) stamina = Math.max(0, stamina - 23 * dt);
   else if (senses17.held) stamina = Math.max(0, stamina - 8 * dt);
   else if (sprint)
     stamina = Math.max(0, stamina - dt * duty17.sprint);
-  else if (winded || !(keys.ShiftLeft || keys.ShiftRight) || !len)
-    stamina = Math.min(100, stamina + dt * 10);
+  else stamina = Math.min(100, stamina + dt * 10);
   if (hidden) {
     hideEcho();
     senses17.walk(dt,0,0);
@@ -1068,7 +1100,7 @@ function update(dt) {
       if (escort17.greeting) $("hint").textContent="";
       else if (escort17.available(run.route)) $("hint").textContent=e+" WAVE TO RATRI";
       const tell=stalk17.prompt();
-      if (!$("hint").textContent && tell) $("hint").textContent=tell;
+      if (tell && (!$("hint").textContent || stalk17.state==="brace")) $("hint").textContent=tell;
       $("hint").classList.toggle("counter17",!!tell && $("hint").textContent===tell);
       senses17.hud();
       desk17.update();

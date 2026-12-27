@@ -266,6 +266,7 @@ function updateObjective() {
     g.coldOpen = false;
   }
   beacon.children.forEach((o) => {
+    if (o.geometry?.type === "RingGeometry") o.scale.setScalar(1);
     o.visible = !d.exit || o.geometry?.type === "RingGeometry";
     if (o.isSprite) o.material.opacity = 0.71;
   });
@@ -417,12 +418,34 @@ function objective(dt) {
   }
   if (g.progress >= dest.hold) advance();
 }
+// A failed interrupt and the half-health roar share one wave. Never dump a backlog
+// on a player who has just cleared a crowd. The queue dies with the boss.
+function bossReinforcements(e, dt, count = 0, heavy = false) {
+  if (count) {
+    if (g.runMode !== "story") {
+      for (let j = 0; j < count; j++) spawn(true, heavy && !j ? 2 : 1);
+      return;
+    }
+    e.backup = Math.min(2 + g.mode, (e.backup || 0) + count);
+    e.heavyFirst = heavy || e.heavyFirst;
+    e.nextBackup = 0.85;
+  }
+  if (!e.backup || (e.nextBackup -= dt) > 0) return;
+  let nearby = 0;
+  for (const other of enemies)
+    if (other !== e && !other.dead && delta(other.x, other.z) < 15) nearby++;
+  if (nearby < 2 + g.mode) spawn(true, e.heavyFirst ? 2 : g.mode ? 1 : 0);
+  e.heavyFirst = false;
+  e.backup--;
+  e.nextBackup = 1.15 - g.mode * 0.21;
+}
 function bossPower(e, d, dir, clear, dt) {
+  if (e.backup) bossReinforcements(e, dt);
   if (!e.fury && e.hp <= e.max * 0.5) {
     e.fury = true;
     e.speed *= 1.28;
     e.special = Math.min(e.special, 1.6);
-    for (let k = 0; k < (e.type === 3 ? 4 : 2); k++) spawn(true, 1);
+    bossReinforcements(e, 0, e.type === 3 ? 4 : 2);
     play("titan", 1.12, 0.86);
     note("HORDE INBOUND");
   }
@@ -459,7 +482,7 @@ function bossPower(e, d, dir, clear, dt) {
   if (e.warning > 0) return;
   if (e.type === 4) {
     play("scream", 0.9, 1.07);
-    for (let k = 0; k < 4; k++) spawn(true, k === 0 ? 2 : 1);
+    bossReinforcements(e, 0, 4, true);
     if (d < 9 && clear) hurt(14, dir);
   } else if (e.type === 5) {
     e.slam = 0.49;

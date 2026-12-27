@@ -1065,6 +1065,10 @@
       viewBadge.textContent = state.lookBackHoldTime > 1.25 ? 'HADAP DEPAN!' : 'MENOLEH BELAKANG';
       viewBadge.classList.remove('calm');
       viewBadge.hidden = false;
+    } else if (frontWarn && state.activeFront.divert>0 && state.torchOn && !huntUrgent) {
+      viewBadge.hidden=false;
+      viewBadge.classList.add('calm');
+      viewBadge.textContent='SOROT KANAN • '+Math.floor(100*state.activeFront.divert/1.1)+'%';
     } else if (state.holdingBreath) {
       viewBadge.textContent = huntUrgent ? (state.stalkerPhase === 'hunt_warn' ?
         'JANGAN BERGERAK' : 'DIA LEWAT • ' + Math.ceil(state.stalkerTimer) + ' dtk')
@@ -1659,13 +1663,27 @@
         showCaption('ada yang berdiri di bawah lampu depan. matikan senter, tahan napas.', true, 4.0);
       } else if (f.kind === 'wallhead') {
         window.GangAudio.playVocalHorror('whisper_close', -0.9, 0.4, -0.5, 0.75);
-        showCaption('di atas tembok kiri. matikan senter dan tahan napas.', true, 3.8);
+        showCaption('di kiri! berhenti, geser cahaya ke kanan. atau matikan senter dan tahan napas.', true, 4.5);
       } else if (f.kind === 'deadend') {
         window.GangAudio.playLampSputter();
         showCaption('gangnya buntu. matikan senter. toleh sebentar atau tahan napas.', true, 4.0);
       }
     }
 
+    // The head tracks the moving beam, but only before it is close enough to leap.
+    if(f.kind==='wallhead' && f.warned){
+      var distracting=state.torchOn && !state.walking && !state.lookBack && !state.holdingBreath &&
+        state.panX>.52 && f.zDist>4.4;
+      f.divert=HA.clamp((f.divert||0)+(distracting?1:-2.5)*dt,0,1.1);
+      if(f.divert>=1.1){
+        f.resolved=true;
+        state.activeFront=null;
+        window.GangAudio.playVocalHorror('whisper_close',.93,.4,-.5,.6);
+        window.GangAudio.setCricketsSilent(false);
+        showCaption('dia lompat mengejar cahaya di tembok kanan. jalan!',false,2.4);
+        return;
+      }
+    }
     // The false wall disappears when unseen. A short glance is faster but risks the tail.
     if (f.kind === 'deadend' && !state.torchOn && f.warned && state.lookBackBlend > 0.8 &&
         state.stalkerPhase === 'tail' && state.lookBackHoldTime > 0.35) {
@@ -2649,7 +2667,8 @@
       } else if (f.kind === 'wallhead') {
         var whSp = (assets.portraits.kuntilanak || assets.portraits.old_woman)[animFrame];
         var peek=state.torchOn?Math.min(1,Math.max(0,(10-fz)/6)):0;
-        var whP = proj(-0.74+peek*.24, -0.35+peek*.18, fz);
+        var lure=steadyAlley.matches||window.NightOptions?.still?0:(f.divert||0)/1.1;
+        var whP = proj(-0.74+peek*.24+lure*lure*.55, -0.35+peek*.18-.1*Math.sin(lure*Math.PI), fz);
         var whH = HA.clamp(140 / fz, 26, 160);
         var whW = whH * (whSp.width / whSp.height);
         var whFade = HA.clamp(1.0 - f.calmTime * 0.55, 0.15, 1.0);
@@ -2661,7 +2680,7 @@
         sctx.ellipse(whP.x, whP.y - 1, whW * 0.44, Math.max(3, whH * 0.08), 0, 0, Math.PI * 2);
         sctx.fill();
         sctx.save();sctx.translate(whP.x,whP.y);
-        sctx.rotate(peek*.4+.064*Math.sin(t*2.8));
+        sctx.rotate(peek*.4+.064*Math.sin(t*2.8)+lure*.57);
         sctx.drawImage(whSp,-whW*.5,-whH,whW,whH);sctx.restore();
         sctx.fillStyle = 'rgba(176, 174, 162, 0.72)';
         for (var fi = -1; fi <= 1; fi++) {

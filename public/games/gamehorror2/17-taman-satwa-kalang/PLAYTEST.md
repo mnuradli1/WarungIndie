@@ -1,5 +1,30 @@
 # Catatan playtest Kalang
 
+## Between the Lines / v19
+
+[Play offline](portable/Kalang.html) / [Portrait encounter](../tests/kalang-qa/encounters/pass19/horns.jpg) / [Browser checks](../tests/kalang-signal.cjs) / [Desktop results](../tests/kalang-qa/encounters/pass19/desktop.txt)
+
+All 23 checks passed on desktop and in the [phone layout](../tests/kalang-qa/encounters/pass19/phone19.txt). The [difficulty and save checks](../tests/kalang-qa/encounters/pass19/duty.txt), [encounters](../tests/kalang-qa/encounters/pass19/encounters.txt) and [offline reload](../tests/kalang-qa/encounters/pass19/redirect.txt) passed separately.
+
+Twelve incremental passes in Chrome. Each pass extended and reran the preceding checks. The final test uses a controlled simulation clock and fixed encounters. The first dodge tests move the player laterally to isolate collision logic. The final dodge uses the movement input over 65 frames.
+
+| Pass | Problem | Change and check |
+| --- | --- | --- |
+| 1 | Holding Shift while crouching stalled recovery | Only actual sprinting drains stamina. Measured recovery while crouched. |
+| 2 | A dry trigger gave no response | Show seconds at the sight. Checked shot count and expiry. |
+| 3 | Close shots always claimed +30 | Display actual gain and release exhaustion. Checked 94 and zero stamina. |
+| 4 | Fast recharge started with a partly filled ring | Scale by the shorter cycle. Checked zero and half. |
+| 5 | Players could not see the four metre reward window | Add two gold teeth. Checked computed visibility facing toward and away. |
+| 6 | Recharge needed an audible cue | Separate dry and ready clicks. Checked pitch and duplicate suppression. |
+| 7 | A well timed dodge earned nothing | Test lateral displacement, completed lunge, proximity and line of sight. Reward up to 12 stamina. Checked a dodge and a hit. |
+| 8 | First encounter gave little time to learn | On Easy add 240 ms until mastery per species. Checked windup frame counts across difficulties. |
+| 9 | Escapes left no narrative trace | Unlock three first-person notes. Checked hidden and unlocked entries. |
+| 10 | No persistent reason to try other hunters | Track unique dodges, achievement and end totals. Checked checkpoint, achievement storage and Bestiary. |
+| 11 | All misses had the same explanation | Distinguish aim and range. A rearward shot hit a second animal during testing. Retested sideways to isolate the miss. |
+| 12 | The primary hunter behind the camera masked a valid secondary target | Locked and repelled the second predator. Verified ordinary strafing also earns a dodge. |
+
+The offline file is 6,080,984 bytes, up 2,780 bytes from v18. No new media files. Phone layout checks use browser emulation. These tests cover encounters and progression, not a full human playthrough.
+
 ## The wrist ticket and Platform 03 / v18
 
 [Play offline](portable/Kalang.html) · [Silent 17.6-second preview](../tests/kalang-qa/fable/Kalang-v18.mp4) · [Pocketed](../tests/kalang-qa/fable/390-folded.jpg) · [Wrist](../tests/kalang-qa/fable/390-read.jpg) · [Evacuation](../tests/kalang-qa/fable/alarm-turn.jpg) · [Platform](../tests/kalang-qa/fable/390-platform.jpg) · [Greeting](../tests/kalang-qa/fable/390-wave.jpg)

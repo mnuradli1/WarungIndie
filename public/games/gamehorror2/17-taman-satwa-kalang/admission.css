@@ -1571,3 +1571,11 @@ body:not(.always17) #hud #wind17 > :is(i,#tape17,#zone),body.always17 #hud #chec
 @media(pointer:coarse) {
  #hud.checking17 :is(#run,#use,#stance17) {opacity:.5}
 }
+
+#wait17:not(:empty) {
+  position:absolute; top:100%; left:50%; transform:translateX(-50%);
+  background:#110f0bee; color:#ffd09a; padding:2px 5px; font:bold 12px monospace;
+}
+
+#fang17 { display:none }
+#reticle17.locked.pointBlank #fang17 { display:block; stroke:#ffe091; stroke-width:2.6 }

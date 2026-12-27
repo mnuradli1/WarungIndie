@@ -86,6 +86,7 @@ Object.assign(badges, {
   routeFreeze: ["One Ration", "Save the supplies for the trapped keeper"],
   routeDawn: ["Before the Fire", "Bring both time tickets to the gate"],
   routeFirst: ["Take a Number", "Finish a run without using bandages"],
+  margin17: ["Between the Lines", "Sidestep all three street hunters in one shift"],
   routeTwo: ["Silent Witness", "Finish a shift without using UV"],
 });
 const nightStops = [
@@ -1204,6 +1205,7 @@ function campaignEnd(id, fallen = false) {
       " deaths · " +
       formatRouteTime(elapsed) +
       "<br>" +
+      (run.stats.slips || 0) + " sidesteps / " + (run.stats.closeShots || 0) + " close flashes<br>" +
       run.stats.uv +
       " UV · " +
       run.stats.scars +

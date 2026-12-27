@@ -482,13 +482,93 @@ const nightBus = [
   ["02:09", "Maintenance", "Disconnected the stop bell on 604. It keeps ringing. Twice, every time we pass the school."],
 ];
 const lastDispatch = "Made it to School 04. Twenty got off. I left her rice by the gate. The bell finally stopped.";
+// Cache one marker per pin. Only scan the shops on a new lead or a new slip.
+function busTarget() {
+  const k = kit();
+  if (g.busStop && !(k.slips & (1 << g.busStop.trade))) return g.busStop;
+  let best = null, distance = Infinity;
+  for (const b of buildings) {
+    if (!b.props || b.shop == null || (k.slips & (1 << b.shop))) continue;
+    const d = delta(b.x + 3.53, b.z - 10.3);
+    if (d < distance) {
+      distance = d;
+      best = b;
+    }
+    if (b.id === k.busPin) {
+      best = b;
+      break;
+    }
+  }
+  g.busStop = best && { x: best.x + 3.53, z: best.z - 10.3, room: best.room,
+    trade: best.shop, id: best.id };
+  if (g.field.track === "bus") k.busPin = best?.id;
+  return g.busStop;
+}
+function slipCount() {
+  let bits = kit().slips & 255, n = 0;
+  while (bits) {
+    bits &= bits - 1;
+    n++;
+  }
+  return n;
+}
+function busBenefits(count) {
+  if (count < 2) return "2 slips unlock a 7 s Lure.";
+  if (count < 5) return "Lure lasts 7 s. At 5 slips, Echo recharges in 18 s.";
+  return "Lure lasts 7 s. Echo recharges in 18 s." + (count < 8 ? " Find all 8 to answer the driver." : "");
+}
+function busLead() {
+  if (kit().slips === 255 || g.hunt || escort || g.generator) return "";
+  if (g.field.track !== "bus") {
+    g.busStop = null;
+    delete kit().busPin;
+  }
+  const stop = busTarget();
+  if (!stop) return "";
+  return '<button data-go="slips"' + (g.field.track === "bus" ? ' class="active"' : '') +
+    '><span>Night bus 604 · ' + Math.round(delta(stop.x, stop.z)) + ' m</span>' + stop.room +
+    '<small>Read the red printer by the glass door. ' + busBenefits(slipCount()) + '</small></button>';
+}
+function ticketStrip() {
+  let html = '<div class="fareStrip" aria-hidden="true">';
+  for (let i = 0; i < 8; i++)
+    html += '<i' + (kit().slips & (1 << i) ? ' class="punched"' : '') + '>0' + (i + 1) + '</i>';
+  return html + '</div>';
+}
+function driverReply() {
+  const reply = kit().reply;
+  if (reply === "bell")
+    return "I rang twice. Something knocked back from the luggage rack. All the way to the depot I could see her in the mirror, eating that rice with her fingers.<br><br>Echo holds a Mimic for at least 6.5 s.";
+  if (reply === "quiet")
+    return "I took my hand off the cord. Waited. A girl in a wet uniform slipped through the gate. In the mirror, her seat was still warm enough to fog the window.<br><br>Noise fades 25% faster.";
+  return "Seat eight is asking for one more stop. The school gates are closing. Do I ring for her?";
+}
+function answerDriver(reply) {
+  const k = kit();
+  if (k.slips !== 255 || k.reply || !["bell", "quiet"].includes(reply)) return;
+  k.reply = reply;
+  g.busPunch = reply === "bell" ? "bell" : false;
+  if (g.runMode === "story") saveProgress();
+  driverDesk();
+}
+function driverDesk() {
+  dialog("room", "One more stop", "604  /  SCHOOL 04  /  02:17 WIB",
+    '<div class="busTicket">' + driverReply() + ticketStrip() + '</div>' +
+    (kit().reply ? "" : "<p>Choose once for this run. You can decide later at any red printer.</p>"),
+    kit().reply ? [["Fold the ticket", resumeGame]] : [
+      ["Ring twice · 6.5 s Echo", () => answerDriver("bell")],
+      ["Stay silent · 25% faster noise decay", () => answerDriver("quiet")],
+      ["Decide later", resumeGame],
+    ]);
+}
 function dispatchLog() {
   const seen = kit().slips || 0;
   if (!seen) return "";
   const slips = nightBus.filter((_,i) => seen & (1 << i));
   return '<details class="archive"><summary>Night bus 604 · ' + slips.length + ' of 8 slips</summary>' +
+    '<p>' + busBenefits(slips.length) + '</p>' +
     slips.map(([t, desk, line]) => '<section><small>' + t + ' WIB / ' + desk + '</small><p>' + line + '</p></section>').join("") +
-    (slips.length === nightBus.length ? '<section><small>02:16 WIB / Driver’s copy</small><p>' + lastDispatch + '</p></section>' : '') + '</details>';
+    (slips.length === nightBus.length ? '<section><small>02:16 WIB / Driver’s copy</small><p>' + lastDispatch + '</p></section><section><small>02:17 WIB / School 04</small><p>' + driverReply() + '</p></section>' : '') + '</details>';
 }
 function readDispatch(room) {
   if (state !== "play") return;
@@ -497,10 +577,17 @@ function readDispatch(room) {
   const k = kit(), id = room.shop, [stamp, desk, copy] = nightBus[id], bit = 1 << id;
   const fresh = !(k.slips & bit);
   k.slips |= bit;
-  const count = nightBus.reduce((n, _, i) => n + ((k.slips >> i) & 1), 0);
+  const count = slipCount();
+  if (fresh && g.field.track === "bus") {
+    if (!busTarget()) g.field.track = null;
+    plotRoute();
+  }
   if (fresh && g.runMode === "story") saveProgress();
-  play("reload", 0.32, 1.62, false, 0, 0, 0.24);
+  if (fresh) g.busPunch = true;
   const choices = [["Leave", resumeGame]];
+  if (count < 8 && g.field.track !== "bus" && !escort && !g.hunt && !g.generator &&
+      (!arcadeMode() || g.runMode === "roam"))
+    choices.unshift(["Track next printer", () => selectRoute("bus")]);
   if (!(k.taps & bit) && k.battery < 100) {
     choices.unshift(["Charge flashlight · up to 20%", () => {
       if (!(k.taps & bit)) {
@@ -512,14 +599,15 @@ function readDispatch(room) {
       note("Flashlight · " + Math.ceil(k.battery) + "%");
     }]);
   }
+  if (count === 8) choices.unshift([k.reply ? "Read the last reply" : "Answer the driver", driverDesk]);
   const end = count === 8
     ? "<hr><b>02:16 · DRIVER’S COPY</b><br>" + lastDispatch
     : "";
   dialog("room", "Night bus 604", room.room + "  /  RELIEF LOG  " + count + " OF 8",
-    '<div style="margin:14px 0;padding:16px 18px;color:#2c2923;background:repeating-linear-gradient(#d9cbae 0 3px,#d5c6a9 3px 4px);border-block:3px dashed #756755;font:600 15px/1.42 monospace;letter-spacing:0">' +
-    '<b style="color:#723221">' + stamp + ' WIB  /  ' + desk.toUpperCase() + '  /  0' + (id + 1) +
-    '</b><hr>' + copy + end + '</div>' +
-    (count < 8 ? '<p>Each trade received one line of the log. Check the red printers beside the glass doors.</p>' : ""),
+    '<div class="busTicket"><div class="fareHead"><strong>604</strong><span>BLOK M &rarr; SCHOOL 04<br>' +
+    stamp + ' WIB &nbsp; / &nbsp; ' + desk.toUpperCase() + '</span></div>' +
+    copy + end + ticketStrip() + '</div>' +
+    '<p>' + busBenefits(count) + '</p>',
     choices);
 }
 

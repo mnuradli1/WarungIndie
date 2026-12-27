@@ -230,6 +230,39 @@ function hub({read,write,chapters,record}){
    }
    n=+pick.value;const r=stats(read,n),known=r.seen||r.wins||r.losses;
    $('figcaption').textContent=(known?names[n-1]+' · '+signs[n-1]:'Temui penampakan atau selesaikan satu sesi.')+' '+(r.wins||0)+' menang, '+(r.losses||0)+' kalah.'+(r.best?' Tercepat '+fmt(r.best)+'.':'')+(r.rare?' Jejak langka.':'');
+   if(r.losses){
+     const tip=document.createElement('strong');tip.textContent=retryClues[n-1];
+     $('figcaption').append(document.createElement('br'),tip);
+   }
+   if(r.wins){
+     const echoes=[
+       'Ibu kos mengganti seprai. Bekas badan di kasur sebelah masih hangat.',
+       'Dimas sudah pindah. Tiap malam Jumat, kamar 05 masih beli token dua puluh ribu.',
+       'Di grup lama, Sari sedang mengetik. Nomornya sudah setahun hangus.',
+       'Pak Agus mencabut kamera ketujuh. Di monitor, tangannya masih meraih kabel.',
+       '“Mbak, tadi lewat sini, kan?” Tukang tambal ban itu nunjuk ke dua arah.',
+       'Ibu membongkar sarung bantal. Ada benang hitam sepanjang rambut Nisa.',
+       'Catatan Pak Idris berakhir di anak tangga ke-31. Kemarin kami hitung cuma tiga puluh.',
+       'Bayu menyimpan gelang pasien di saku. Jam besuk berikutnya, namanya tercetak di situ.',
+       'Bu Ratih minta gembok baru. Kunci yang lama ditemukan di bawah lidah jenazah.',
+       'Pagi tadi Damar menyapu kolong meja. Satu bilah bambu masih berdiri tegak.',
+       'Di saku Pak Yus ada karcis pulang. Tanggalnya sama dengan hari rel itu dibongkar.',
+       'Bu Retno kirim kaset kosong. Kalau diputar di mobil, ada yang membacakan pelat nomormu.',
+       'Sari menghitung bekas lelehan di lantai. “Kita bawa lilin sebanyak ini, ya?”',
+       'Mas Aji mencuci jok belakang dua kali. Bekas telapak itu muncul lagi waktu direm.',
+       'Pak Slamet mencoret satu bon. Dari bawah gerobak, ada yang minta tambah es.',
+       '“Kak, aku udah keluar.” Suara Ningsih datang dari dua lemari.'
+     ];
+     const line=document.createElement('em');line.textContent=echoes[n-1];
+     $('figcaption').append(document.createElement('br'),line);
+   }
+   if(r.longest)$('figcaption').append(' Rentetan terbaik '+r.longest+' kali menang.');
+   const tiers={easy:'Mudah',normal:'Normal',hard:'Sulit',nightmare:'Mimpi buruk'};
+   for(const [route,time] of Object.entries(r.records||{})){
+     const [tier,...modes]=route.split('.');
+     if(!tiers[tier]||!Number.isFinite(time))continue;
+     $('figcaption').append(document.createElement('br'),tiers[tier]+(modes.includes('cut')?' CUT':'')+(modes.includes('plus')?' NG+':'')+' · '+fmt(time));
+   }
    $('canvas').hidden=!known;$('#duel').hidden=!known||!!r.seal;
    $('#law').textContent=[
     'Lawan arah mata. Jika muncul segitiga, ikuti tatapannya.',
@@ -260,13 +293,31 @@ function hub({read,write,chapters,record}){
  pick.onchange=draw;box.ontoggle=draw;window.addEventListener('pageshow',draw);window.addEventListener('storage',draw)
 }
 // The first gesture skips the prologue and reaches the underlying controls.
+const retryClues=[
+ 'Saat tangan mundur, pejam sampai klik.',
+ 'Dengar langkah ganda? Diam di gelap.',
+ 'Kunci fokus dulu. Kilat jadi lebih hemat.',
+ 'Pantau sosok putih sebelum menyorot.',
+ 'Berhenti. Pancing kepala ke kanan dengan senter.',
+ 'Gerakkan jari sehabis mengembuskan napas.',
+ 'Tahan napas untuk menggulirkan batu.',
+ 'Tirai berdesir? Tautkan sebentar, lalu lepas.',
+ 'Tahan gagang saat laci membentur.',
+ 'Satu garam bisa membalik taruhan.',
+ 'Tutup kaca. Tandai sebelum embun hilang.',
+ 'Tahan jarum di tengah sampai gema terpisah.',
+ 'Jaga sumbu selagi temanmu berdoa.',
+ 'Lampu dekat. Balas klakson truk sekali.',
+ 'Angkat ceret tepat di tengah pita.',
+ 'Cabut ganjal, lalu tinggalkan ruangan.'
+];
 function opening(id,lost){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches||window.NightOptions?.gentle||window.NightOptions?.still)return;
  const scene=document.createElement('aside');
  scene.setAttribute('aria-hidden','true');
  scene.style.cssText='position:fixed;top:12%;left:50%;width:min(90vw,420px);transform:translateX(-50%);z-index:80;background:#070708f5;color:#eee2cb;text-align:center;pointer-events:none;box-shadow:0 0 45px #050404e8;padding:8px 0 15px;font:italic 15px/1.4 Georgia;letter-spacing:0;text-transform:none';
  scene.innerHTML='<canvas width="384" height="98" style="display:block;width:100%;height:auto;position:static;transform:none;margin-bottom:10px"></canvas>';
- scene.append(document.createTextNode(lost?'“Kok balik lagi? Aku masih di sini.”':signs[id-1]));
+ scene.append(document.createTextNode(lost?retryClues[id-1]:signs[id-1]));
  document.body.append(scene);
  // Keep the moving strip out of the title and controls on short screens.
  const heading=document.querySelector('.start-center,.splash-center,h1');

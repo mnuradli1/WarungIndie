@@ -1349,8 +1349,25 @@
   function wagerAllowed() {
     return state.phase==='player_turn' && !state.paused && !state.wager && state.deck.length>=(state.plus?3:2);
   }
+  // Scatter salt on the thread instead of binding the guest. The first
+  // slip remains public, and NG+ still ignores the middle slip.
+  function canRetie(){
+    var b=state.wager;
+    return state.phase==='player_turn'&&!state.paused&&b?.first&&!b.result&&!b.retied&&
+      state.deck.length>b.skip&&state.playerItems.includes('salt');
+  }
 
   function placeWager(same) {
+    if(canRetie()&&same!==state.wager.same){
+      state.playerItems.splice(state.playerItems.indexOf('salt'),1);
+      state.itemsUsedTotal++;
+      state.wager.same=same;
+      state.wager.retied=true;
+      AUDIO.playWoodTap(0,true);
+      setSpeech('Garamnya habis untuk mengikat ulang benang. Sekarang kutagih yang '+(same?'sama.':'beda.'));
+      updateUI();
+      return;
+    }
     if (!wagerAllowed()) return;
     rememberRisk(2);
     state.wager = {same:same, first:null, result:null,skip:state.plus?1:0};
@@ -1935,10 +1952,12 @@
     }
 
     var bet=state.wager;
-    wagerSame.disabled=wagerDifferent.disabled=!wagerAllowed();
+    var retie=canRetie();
+    wagerSame.disabled=!wagerAllowed()&&!(retie&&!bet.same);
+    wagerDifferent.disabled=!wagerAllowed()&&!(retie&&bet.same);
     wagerSame.setAttribute('aria-pressed',String(!!bet && bet.same));
     wagerDifferent.setAttribute('aria-pressed',String(!!bet && !bet.same));
-    wagerLabel.textContent = bet ? bet.result || (bet.first ? (bet.skip?'lewati • ':'awal • ')+bet.first : state.plus?'bilah 1 & 3':'menunggu 2 bilah') :
+    wagerLabel.textContent = retie?bet.first+' • ganti −1 garam':bet ? bet.result || (bet.first ? (bet.skip?'lewati • ':'awal • ')+bet.first : state.plus?'bilah 1 & 3':'menunggu 2 bilah') :
       state.plus ? (state.deck.length<3?'perlu 3 bilah':'tebak 1 & 3 • risiko 1 lilin') :
       state.deck.length<2 ? 'perlu 2 bilah' : 'tebak 2 bilah • risiko 1 lilin';
     dom.btnDrawSelf.disabled = !canAct;

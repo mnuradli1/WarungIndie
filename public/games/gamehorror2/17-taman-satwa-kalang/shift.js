@@ -185,7 +185,7 @@ function saveShift(force = false) {
     return;
   }
   const token = [
-    run.difficulty,run.trials?.length,run.imprint?.verdict,
+    run.stats?.readMask,run.difficulty,run.trials?.length,run.imprint?.verdict,
     run.route?.chapter,
     run.route?.step,run.route?.nod17,
     run.route?.wave,

@@ -1423,6 +1423,16 @@
     stove.hidden = true;
     elCartDeck.classList.remove('counting');
   }
+  function setHeatBand(pot){
+    var band=document.getElementById('target-heat');
+    band.style.left=pot.low+'%';
+    band.style.width=(pot.high-pot.low)+'%';
+    band.style.backgroundImage=(state.plus&&!pot.steeped)||state.current.precise?'none':
+      'linear-gradient(to right,transparent 30%,#e7b855 30%,#e7b855 70%,transparent 70%)';
+  }
+  function middleOfBand(pot){
+    return Math.abs(pot.value-(pot.low+pot.high)*.5)<=(pot.high-pot.low)*.2;
+  }
   function heatPot(dt) {
     var pot = state.pot;
     if (!pot) return;
@@ -1455,7 +1465,9 @@
     }
     var near = state.fence > .45 && !pot.watched;
     fence.classList.toggle('reaching',near);
-    var line = near ? 'Ada jari di pagar. Sorot sekarang!' : state.plus ?
+    var sweet=ready && middleOfBand(pot);
+    var line = near ? 'Ada jari di pagar. Sorot sekarang!' :
+      sweet && (!state.plus || pot.steeped) && !state.current.precise?'Pas di tengah! Angkat buat tambah sabar.' : state.plus ?
       (pot.steeped?'Angkat saat jarum kembali ke kiri.':'Seduh di pita saat jarum ke kanan.') :
       ready ? 'Pas. Angkat sekarang!' : 'Angkat di pita kuning. Jarum akan kembali.';
     if (stoveHint.textContent!==line) stoveHint.textContent=line;
@@ -1494,7 +1506,7 @@
     elCartDeck.classList.add('counting');
     stove.hidden=false;
     recipe.textContent=MENU_INFO[menuId].name+' • '+brews[menuId][1]+' • air '+state.kettle;
-    document.getElementById('target-heat').style.cssText='left:'+target+'%;width:'+range+'%';
+    setHeatBand(state.pot);
     heat.style.left='0';
     pour.textContent=state.kettle?'Angkat':'Isi ceret';
     fence.classList.remove('reaching');
@@ -1532,9 +1544,16 @@
       if(!p.ready){showToast('lihat arah jarum di bawah ceret.', '',1100);return}
       if(!p.steeped){
         p.steeped=true;p.low=12+Math.floor(Math.random()*29);p.high=p.low+(state.nightmare?13:20);
-        document.getElementById('target-heat').style.cssText='left:'+p.low+'%;width:'+(p.high-p.low)+'%';
+        setHeatBand(p);
         heatPot(0);return;
       }
+    }
+    // A clean final lift buys time to count change, once per guest.
+    if(!state.current.precise && middleOfBand(p)){
+      state.current.precise=true;
+      state.patience=Math.min(1,state.patience+.12);
+      showToast('Pas di tengah. Pelanggan mau menunggu lebih lama.','safe',1600);
+      updateHUD();
     }
     state.kettle--;
     state.current.cooked=p.id;

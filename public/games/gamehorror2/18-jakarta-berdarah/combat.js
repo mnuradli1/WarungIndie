@@ -280,7 +280,7 @@ function combatStep(dt) {
         hurt(9, Math.atan2(g.x - p.x, g.z - p.z));
     }
   }
-  g.noise = Math.max(0, g.noise - 4.8 * dt);
+  g.noise = Math.max(0, g.noise - (kit().reply === "quiet" ? 6 : 4.8) * dt);
   if (g.noise >= 99 && g.quiet === 0) {
     g.noise = 0;
     g.quiet = 17;
@@ -318,10 +318,10 @@ function decoy() {
     return note("Aim at the street", 1);
   recorder.position.set(x, roomAt(x, z) ? 0.17 : 0, z);
   recorder.visible = true;
-  g.decoy = 5;
+  g.decoy = g.lureDuration = slipCount() >= 2 ? 7 : 5;
   g.decoyCD = g.field.quests[2] === 2 ? 12 : 23;
   play("radiofx", 0.72, 1.14);
-  note("Lure active  /  5s", 1);
+  note("Lure active  /  " + g.decoy + "s", 1);
 }
 function decoyStep(dt) {
   if (!g.decoy) return;
@@ -330,10 +330,11 @@ function decoyStep(dt) {
   const ring = recorder.children[2],
     p = recorder.position;
   recorder.visible = g.decoy > 0;
-  const f = (5 - g.decoy) % 1.6;
+  const duration = g.lureDuration || 5;
+  const f = (duration - g.decoy) % 1.6;
   ring.scale.setScalar(0.3 + f * 1.9);
   ring.material.opacity = 0.84 - f * 0.5;
-  if ((5 - prev) % 1.6 > f || prev === 5 || (f >= 0.32 && f - dt < 0.32 && prev > 0.31)) {
+  if ((duration - prev) % 1.6 > f || prev === duration || (f >= 0.32 && f - dt < 0.32 && prev > 0.31)) {
     play("knock", 0.65, 1.26, false, 0, Math.sin(g.yaw - Math.atan2(g.x - p.x, g.z - p.z)));
   }
 }

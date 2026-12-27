@@ -901,7 +901,7 @@
         (bangHere ? ' urgent' : '') + (state.bracing ? ' held' : '');
       lblBraceMain.textContent = state.bracing ? 'MENAHAN...' : 'KUNCI PAKSA';
       lblBraceSub.textContent = bangHere
-        ? 'tahan grendel!'
+        ? (!state.bracing&&canWedge(state.bang)?'TEKAN + TAHAN':'tahan grendel!')
         : (bangOther ? 'ke loker 0' + (state.bang.lockerIdx + 1) : 'dengar / tahan');
       elBraceBar.style.width = Math.round(state.braceProgress * 100) + '%';
 
@@ -1204,6 +1204,10 @@
   }
 
   // ==================== KUNCI PAKSA (HOLD WITH setPointerCapture) ====================
+  function canWedge(b){
+    return !b.wedged&&(b.impact>0||b.reach>0||
+      (b.stage==='bang'&&b.age-b.lastBangAt<(state.hardMode?.43:.58)));
+  }
   function startBrace(ev) {
     if (state.phase !== 'playing' || state.paused || state.viewMode !== 'wall') return;
     if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
@@ -1231,7 +1235,15 @@
     }
     if (bangHere) {
       Audio.playBraceStrain(LOCKER_RECTS[state.activeLocker].pan);
-      setCaption('tahan terus grendel loker 0' + (state.activeLocker + 1) + ' sampai terkunci penuh...', 'anomaly', 3.0);
+      var b=state.bang;
+      if(canWedge(b)){
+        // The spring briefly exposes its second notch on a strike or a
+        // counter-pull. One catch per door prevents rapid release farming.
+        b.wedged=true;
+        state.braceProgress=Math.min(.99,state.braceProgress+.32);
+        Audio.playSteelTap();
+        setCaption('Grendelnya masuk takik kedua. Tahan sampai bunyi klik!', 'calm', 2.2);
+      }else setCaption('tahan terus grendel loker 0' + (state.activeLocker + 1) + ' sampai terkunci penuh...', 'anomaly', 3.0);
     } else {
       // Listening closely to steel door!
       Audio.playSteelTap();

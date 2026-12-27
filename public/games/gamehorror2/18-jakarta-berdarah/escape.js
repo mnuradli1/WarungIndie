@@ -96,9 +96,14 @@ function wardrobeHere() {
   const b = roomAt(g.x, g.z);
   return b && g.y < 0.2 && g.z < b.closet.z + 0.35 && delta(b.closet.x, b.closet.z) < 2.25 ? b : null;
 }
-function jump() {
-  if (state !== "play" || g.shock || g.climbing || g.hiding || g.air) return;
-  const lot = ladderHere();
+function jump(buffered = false) {
+  if (state !== "play" || g.shock || g.climbing || g.hiding) return;
+  if (g.air) {
+    if (g.vy < 0) g.jumpBuffer = 0.12;
+    return;
+  }
+  // Landing near a ladder must never turn a queued jump into an automatic climb.
+  const lot = buffered === true ? null : ladderHere();
   if (g.stamina < (lot ? 18 : 11)) return note("Low stamina", 0.8);
   g.stamina -= lot ? 18 : 11;
   g.air = true;
@@ -123,6 +128,7 @@ function surface(x, z, h) {
   return top;
 }
 function altitude(dt) {
+  if (g.jumpBuffer) g.jumpBuffer = Math.max(0, g.jumpBuffer - dt);
   g.landing = Math.max(0, g.landing - dt * 4);
   if (g.climbing) {
     const c = g.climbing,
@@ -156,6 +162,8 @@ function altitude(dt) {
     if (g.y <= ground && g.vy <= 0) {
       g.landing = clamp(-g.vy / 14, 0, 1);
       g.air = false;
+      const rebound = g.jumpBuffer > 0 && g.vy >= -11;
+      g.jumpBuffer = 0;
       if (g.vy < -11) {
         g.noise = Math.min(100, g.noise + 38);
         g.stamina = Math.max(0, g.stamina - 24);
@@ -165,6 +173,7 @@ function altitude(dt) {
       play("steps", 0.4 + g.landing * 0.27, 0.85, false, 2.04, 0, 0.32);
       g.y = ground;
       g.vy = 0;
+      if (rebound) jump(true);
     }
   }
   if (g.y >= deckHeight && g.runMode !== "roam" && (g.roofTimer -= dt) <= 0) {

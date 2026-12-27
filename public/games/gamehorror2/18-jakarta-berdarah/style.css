@@ -2655,3 +2655,35 @@ article:has(.storySheet) h2 {
   #home #intercept {top:6px;left:5vw;right:5vw;font-size:14px;padding:7px;pointer-events:none}
 }
 
+
+/* The double perforation and punch row come from the driver's paper copy. */
+#panel .busTicket {
+  background:repeating-linear-gradient(#e1d4b5 0 3px,#deceac 3px 4px);
+  color:#302922; font:600 15px/1.42 Mono,monospace; letter-spacing:0;
+  padding:10px 16px; margin:12px 0; border-block:3px dashed #79694c;
+}
+.busTicket .fareHead {display:flex;align-items:center;gap:14px;color:#762e21;font-size:12px;
+  padding-bottom:7px;margin-bottom:10px;border-bottom:2px solid}
+.busTicket strong {font:900 34px/1 Arial;letter-spacing:-2px}
+#panel .busTicket b {color:#762e21}
+.fareStrip {display:flex;border-top:1px dashed #715639;margin-top:10px;padding-top:8px}
+.fareStrip i {flex:1;border-inline-start:1px solid #aa926f;text-align:center;font:600 13px/21px Mono;color:#6e533c}
+.fareStrip i:last-child {border-inline-end:1px solid #aa926f}
+.fareStrip .punched {background:radial-gradient(circle,#182221 6px,#ad936e 7px,transparent 8px);color:transparent}
+@media(max-height:500px){
+  #panel .busTicket {padding:6px 10px;font-size:13px;margin:5px 0}
+  .busTicket .fareHead {margin-bottom:5px;padding-bottom:4px}
+}
+
+@media (min-width:650px) and (max-height:500px) {
+  #overlay article:has(.busTicket) {width:min(94vw,800px);padding:14px 22px}
+  #panel:has(.busTicket) {
+    display:grid;grid-template-columns:minmax(0,1.6fr) minmax(230px,1fr);
+    column-gap:20px;align-items:center;grid-template-rows:auto auto repeat(4,auto);
+  }
+  #panel:has(.busTicket)>small,#panel:has(.busTicket)>h2 {grid-column:1/-1}
+  #panel:has(.busTicket)>h2 {margin:3px 0 6px}
+  #panel:has(.busTicket)>.busTicket {grid-area:3/1/7/2;align-self:start}
+  #panel:has(.busTicket)>p,#panel:has(.busTicket)>button {grid-column:2;margin:3px 0}
+  #overlay #panel:has(.busTicket)>button {font-size:16px;min-height:42px;line-height:1.12}
+}

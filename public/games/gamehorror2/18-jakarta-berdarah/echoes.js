@@ -222,16 +222,16 @@ function reverseCall(){
   if(!e.call) borrowedCall(e,d,true);
   // Catch an existing call even just before its scream. Tail noise keeps
   // the diversion alive after the line ends without replaying the voice.
-  e.call=Math.max(4.5,e.call);
+  e.call=Math.max(kit().reply==="bell" ? 6.5 : 4.5,e.call);
   e.echoEnd=g.time+e.call;
   g.echoSource=e;
   g.field.reversals++;
-  g.echoReady=g.time+22;
+  g.echoReady=g.time+(slipCount()>=5 ? 18 : 22);
   g.mimicAt=g.time+14;
   e.trick=19;
   e.traceX=g.x; e.traceZ=g.z;
   e.trail=3;
-  note("Echo reversed · move away quietly",2.1);
+  note(claimShortcut() ? "Signal copied · pickup now takes 7 s" : "Echo reversed · move away quietly",2.1);
 }
 function echoHud(){
   const btn=$("echo"), e=g.echoSource || echoTarget();

@@ -84,17 +84,43 @@ function copyWithBridge(srcPath, destPath) {
   fs.writeFileSync(destPath, html, 'utf8');
 }
 
+const sleepBuf = new Int32Array(new SharedArrayBuffer(4));
+function sleepSync(ms) {
+  Atomics.wait(sleepBuf, 0, 0, ms);
+}
+
 function copyFileSafe(srcPath, destPath) {
-  for (let attempt = 0; attempt < 3; attempt++) {
+  const srcStat = fs.statSync(srcPath);
+  try {
+    const destStat = fs.statSync(destPath);
+    if (destStat.size === srcStat.size && Math.abs(destStat.mtimeMs - srcStat.mtimeMs) < 1000) {
+      return;
+    }
+  } catch {
+    // destination does not exist yet
+  }
+  for (let attempt = 0; attempt < 6; attempt++) {
     try {
       fs.copyFileSync(srcPath, destPath);
-      return;
-    } catch (err) {
       try {
-        fs.writeFileSync(destPath, fs.readFileSync(srcPath));
+        fs.utimesSync(destPath, srcStat.atime, srcStat.mtime);
+      } catch {
+        // ignore timestamp sync failure
+      }
+      return;
+    } catch {
+      try {
+        const data = fs.readFileSync(srcPath);
+        fs.writeFileSync(destPath, data);
+        try {
+          fs.utimesSync(destPath, srcStat.atime, srcStat.mtime);
+        } catch {
+          // ignore
+        }
         return;
       } catch (writeErr) {
-        if (attempt === 2) throw writeErr;
+        if (attempt === 5) throw writeErr;
+        sleepSync(150 * (attempt + 1));
       }
     }
   }

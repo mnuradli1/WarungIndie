@@ -109,6 +109,7 @@
   var btnClap = document.getElementById('btn-clap');
   var btnSonar = document.getElementById('btn-sonar');
   var btnPebble = document.getElementById('btn-pebble');
+  var pebbleTitle=btnPebble.querySelector('.tac-main');
   var btnSneak = document.getElementById('btn-sneak');
   var btnHelp = document.getElementById('btn-help');
   var btnMute = document.getElementById('btn-mute');
@@ -1484,13 +1485,16 @@
       aimAngle += gyroSensor.getNormX() * 0.45;
     }
 
-    var speed = 285;
+    // A low roll can fool the nearest listener twice without broadcasting
+    // into a distant gallery. Keep the throw mode at release, not impact.
+    var roll=player.sneaking;
+    var speed = roll?178:285;
     pebblesFlying.push({
       x: player.x + Math.cos(aimAngle) * 14,
       y: player.y + Math.sin(aimAngle) * 14,
       vx: Math.cos(aimAngle) * speed,
       vy: Math.sin(aimAngle) * speed,
-      life: 0.56
+      roll:roll,life:roll?.86:.56
     });
 
     if (window.BunkerAudio) {
@@ -2193,13 +2197,19 @@
       p.vy *= Math.pow(0.28, dt);
       addPoint(p.x, p.y, 'pebble', 0.30, 1.8);
 
+      if(p.roll&&!p.skipped&&(p.life<=.49||hitX||hitY)){
+        p.skipped=true;
+        emitWave(p.x,p.y,71,165,32,'pebble',.51);
+        window.BunkerAudio?.playPebbleClatter(getStereoPan(p.x,p.y),.77);
+        notifyPredatorNoise(p.x,p.y,146,3,'','pebble');
+      }
       if (p.life <= 0 || Math.hypot(p.vx, p.vy) < 28) {
-        emitWave(p.x, p.y, 185, 225, 62, 'pebble', 0.92);
+        emitWave(p.x, p.y, p.roll?104:185, 225, 62, 'pebble', p.roll?.64:.92);
         var distToPlayer = Math.hypot(p.x - player.x, p.y - player.y);
         if (window.BunkerAudio) {
-          window.BunkerAudio.playPebbleClatter(getStereoPan(p.x, p.y), Math.min(1, distToPlayer / 380));
+          window.BunkerAudio.playPebbleClatter(getStereoPan(p.x, p.y), p.roll?.55:Math.min(1, distToPlayer / 380));
         }
-        notifyPredatorNoise(p.x, p.y, 470, 3, '', 'pebble');
+        notifyPredatorNoise(p.x,p.y,p.roll?225:470,3,'','pebble');
         pebblesFlying.splice(i, 1);
       }
     }
@@ -2683,6 +2693,8 @@
       sonarCdBar.style.width = '0%';
     }
 
+    var tossLabel=player.sneaking?'GULIR':'BATU';
+    if(pebbleTitle.textContent!==tossLabel)pebbleTitle.textContent=tossLabel;
     pebbleCountEl.textContent = player.pebbles + '/' + player.maxPebbles;
     btnPebble.classList.toggle('cooldown', player.pebbles <= 0 || player.pebbleCd > 0);
     if (player.pebbles < player.maxPebbles) {

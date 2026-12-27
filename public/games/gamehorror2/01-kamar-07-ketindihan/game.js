@@ -1227,7 +1227,17 @@
     AudioEng.setEyesClosed(closed);
     if (closed) {
       stopBoltHold();
+      // A startled hand lets go once. Keep the room dark until the latch clicks.
+      var hand=state.threat;
+      if(hand?.kind==='wardrobe' && hand.latchWindow>0 && currentZone(state.pan)==='wardrobe' && !hand.triedLatch){
+        hand.triedLatch=true;
+        hand.latching=true;
+        hand.latchTime=0;
+      }
       AudioEng.playBreath(0);
+    }else if(state.threat?.latching){
+      state.threat.latching=false;
+      showCaption('tangannya balik lagi. pakai FLASH!',2);
     }
   }
 
@@ -2108,13 +2118,28 @@
         if(!t.caughtLooking && t.stage>.2 && state.view==='room' && z==='wardrobe' && !state.eyesClosed){
           t.caughtLooking=true;
           t.flinch=.82;
+          t.latchWindow=window.Malam?.easy?2.15:state.hard||state.nightmare?1.15:1.65;
           AudioEng.playCreak(0);
-          showCaption('dia lihat aku. tangannya lepas… sekarang, flash!',2);
+          showCaption('tahan PEJAM sekarang atau pakai FLASH!',t.latchWindow);
         }
         t.flinch=Math.max(0,(t.flinch||0)-dt);
+        t.latchWindow=Math.max(0,(t.latchWindow||0)-dt);
         if(t.flinch>0)t.timer=Math.max(0,t.timer-dt*.93);
         state.wardrobeOpen = lerp(0.14, 0.94, t.stage)-.095*Math.sin(t.flinch*Math.PI/.82);
-        if (!t.midAudioPlayed && t.stage > 0.45) {
+        if(t.latching){
+          if(state.eyesClosed && state.view==='room' && z==='wardrobe'){
+            t.latchTime+=dt;
+            t.timer=Math.max(0,t.timer-dt);
+            state.wardrobeOpen*=1-smoothstep(0,1.25,t.latchTime);
+            if(t.latchTime>=1.25){
+              AudioEng.playCreak(0);
+              vibrate([20,55,25]);
+              resolveThreat('klik. lemari terkunci dari dalam.');
+              setEyesClosed(false);
+            }
+          }else t.latching=false;
+        }
+        if (state.threat && !t.latching && !t.midAudioPlayed && t.stage > 0.45) {
           t.midAudioPlayed = true;
           AudioEng.playCreak(0);
           AudioEng.playBreath(0);
@@ -2278,6 +2303,12 @@
       if (state.focused) elEyesSub.textContent = 'fokus';
     }
 
+    if(state.threat?.latching){
+      var latched=Math.min(100,Math.floor(state.threat.latchTime*80));
+      elEyesCaption.textContent='tahan sampai terdengar klik… '+latched+'%';
+      elEyesSub.textContent=latched+'%';
+      if(elEyesBar)elEyesBar.style.width=latched+'%';
+    }else if(state.threat?.latchWindow>0&&!state.threat.triedLatch)elEyesSub.textContent='tahan!';
     if(state.fold.active){
       elEyesSub.textContent='BUKA MATA';
       elEyesCaption.hidden=true;

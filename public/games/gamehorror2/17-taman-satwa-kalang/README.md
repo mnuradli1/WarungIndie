@@ -10,6 +10,12 @@ While walking, look at Ratri from a few steps away and press **E** or tap **Use*
 
 [Watch the silent movement preview](../tests/kalang-qa/fable/Kalang-v18.mp4) · [Test results](PLAYTEST.md)
 
+## Between the Lines
+
+When a street hunter commits, move sideways across its path. A clean dodge restores up to 12 stamina. Stay close enough to let the hunter pass within five metres. Your Bestiary records a different margin note for each hunter. Dodge all three during one shift to earn **Between the Lines**. Easy gives you an extra 240 ms to learn each hunter until your first successful dodge against it.
+
+Alternatively, aim for the violet sight. Two gold teeth mean a close UV hit can restore up to 30 stamina and shorten recharge. Pressing UV during recharge shows the remaining seconds. Listen for the higher click when the light is ready.
+
 ## The keeper's ticket
 
 The ticket appears briefly after a task changes. Press **K**, click the right stick or tap **Compass** to lift the watch and unfold the paper. Read the task and distance on the slip. The mint needle points to the next walkable turn. The light dips for up to 5.8 seconds. Press again to lower your wrist or fire UV to interrupt reading immediately. Minimal view shows the task on screen.

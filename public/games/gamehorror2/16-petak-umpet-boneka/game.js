@@ -621,7 +621,7 @@
     elBtnGrabLabel.textContent = hasSaltHere ? 'AMBIL GARAM' : state.choosing ? 'BATAL' :
       canRig ? 'JERAT TV' : state.brace ? (nearBrace ? 'CABUT GANJAL' : 'TERGANJAL') : state.braces ? 'GANJAL PINTU' : 'HABIS';
     elBtnGrabSub.textContent = hasSaltHere ? 'garam kasar di sudut ruang' : state.choosing ? 'pilih pintu di atas' :
-      canRig ? 'pancing lalu sembunyi' : state.brace ? (nearBrace ? 'buka jalan lagi' : 'kembali ke pintunya') : 'sisa '+state.braces+' • cari garam';
+      canRig ? 'pancing lalu sembunyi' : state.brace ? (nearBrace ? (state.doll.destination||state.tvTrap||state.snare?'buka jalan lagi':'decit memancingnya') : 'kembali ke pintunya') : 'sisa '+state.braces+' • cari garam';
 
     // Splash Salt Water climax button
     var canSplash = state.saltCount >= 3 && state.doll.inRoom && state.phase === 'playing';
@@ -666,6 +666,7 @@
       pills[i].classList.toggle('echo', echo);
       var dir = isBraced(room.id,pills[i].dataset.target) ? 'terganjal' : state.choosing ? 'ganjal' :
         state.trip?.from===room.id && state.trip.to===pills[i].dataset.target ? (state.stepEcho>0?'simpul! '+state.stepEcho.toFixed(1):'lepas simpul') :
+        state.doll.plan?.to===room.id && pills[i].dataset.target===state.doll.room?'garukan!':
         echo ? 'gema ' + state.stepEcho.toFixed(1) + 's' : pills[i].dataset.direction;
       if (pills[i].firstChild.textContent !== dir) pills[i].firstChild.textContent = dir;
     }
@@ -689,8 +690,18 @@
         'di layar, kamu masih berdiri. tunggu benang menegang sebelum sembunyi.', 'salt', 4);
       if(global.BonekaAudio)global.BonekaAudio.playHideRustle(true);
     }else if(state.brace){
+      // The hinge squeals here, not wherever the player runs next. Never
+      // steal a scripted destination from the TV, sewing machine or trap.
       state.brace=null;state.braces++;
-      showWhisper('ganjal kembali ke sakumu. engselnya berdecit.', '', 2);
+      if(!state.doll.destination && !state.tvTrap && !state.snare && !state.doll.inRoom){
+        state.doll.hinge=state.doll.destination=state.playerRoom;
+        state.doll.moveTimer=Math.min(3,state.doll.moveTimer);
+        state.doll.trail=null;
+        state.doll.plan=null;
+        state.doll.vacuumDone=false;
+        global.BonekaAudio?.playStairCreak?.(0,0,-.3,.6);
+        showWhisper('Engselnya menjerit. Dia menuju '+ROOMS[state.playerRoom].name+'. Pindah pelan atau sembunyi!', 'doll',2.6);
+      }else showWhisper('Ganjal kembali ke sakumu. Dia masih mengikuti suara tadi.', '', 2);
     }else if(state.braces){
       state.choosing=!state.choosing;
       if(state.choosing)showWhisper('pilih pintu yang mau diganjal. kamu juga harus memutar.', '', 2.6);
@@ -701,6 +712,11 @@
     if(state.bent)return;
     if(state.phase!=='playing'||state.isHiding||state.grabTimer>0)return;
     if(state.choosing && !state.doll.inRoom && state.braces>0){
+      // Reseating the wedge silences this hinge. A pursuer already
+      // tracking footsteps can still strike the barricade.
+      if(state.doll.hinge===state.playerRoom && state.doll.destination===state.playerRoom){
+        state.doll.hinge=state.doll.destination=null;
+      }
       state.brace=[state.playerRoom,to];
       state.braces--;state.choosing=false;
       showWhisper('kayu menyelip di bawah pintu. dia bisa mencari jalan lain.', 'salt', 2);
@@ -1236,6 +1252,7 @@
         d.prevRoom = prev;
         d.room = next;
         if (next === d.destination) {
+          d.hinge=null;
           if(state.double?.lured===next && next!==state.playerRoom){
             showWhisper('“Ketemu!” Ia memeluk bajumu yang kosong di '+ROOMS[next].name+'.','salt',2.5);
             state.double.lured=null;
