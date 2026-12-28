@@ -20,7 +20,24 @@ const ID_TEXT_LANG = [
 export const FEATURED_GAME_ID = 'sketsa';
 
 /** Game yang disembunyikan sementara. Hapus id dari daftar ini untuk menampilkannya lagi. */
-export const HIDDEN_GAME_IDS: string[] = [];
+export const HIDDEN_GAME_IDS: string[] = [
+  'kamar-07-ketindihan',
+  'kosan-meteran-mati',
+  'hp-hilang-kamar-07',
+  'cctv-pos-ronda',
+  'gang-buntu-0200',
+  'ketindihan-0230',
+  'gema-bunker-belanda',
+  'sightjack-bangsal-13',
+  'shift-kamar-jenazah',
+  'meja-jelangkung-lilin',
+  'kereta-terakhir-06',
+  'siaran-996fm-malam',
+  'lingkaran-lilin-coop',
+  'alas-roban-0100',
+  'angkringan-0200',
+  'petak-umpet-boneka',
+];
 
 /** Urutan rilis dari yang paling baru ke paling lama (untuk default sort "Terbaru"). */
 export const NEWEST_GAME_ORDER: string[] = [
@@ -39,10 +56,11 @@ export const NEWEST_GAME_ORDER: string[] = [
   'sketsa',
   'raga',
   'jamuan',
-  'petak-umpet-boneka',
-  'angkringan-0200',
-  'alas-roban-0100',
-  'lingkaran-lilin-coop',
+  // Antologi Malam 02:00 (01-16) disembunyikan sementara di HIDDEN_GAME_IDS untuk upgrade HD/full-viewport
+  // 'petak-umpet-boneka',
+  // 'angkringan-0200',
+  // 'alas-roban-0100',
+  // 'lingkaran-lilin-coop',
   'kiriman',
   'jangan-bergerak',
   'kandang-13',
@@ -52,22 +70,22 @@ export const NEWEST_GAME_ORDER: string[] = [
   'masih-mengetik',
   'foto-arwah',
   'dalang-terakhir',
-  'siaran-996fm-malam',
-  'kereta-terakhir-06',
-  'meja-jelangkung-lilin',
-  'shift-kamar-jenazah',
-  'sightjack-bangsal-13',
-  'gema-bunker-belanda',
+  // 'siaran-996fm-malam',
+  // 'kereta-terakhir-06',
+  // 'meja-jelangkung-lilin',
+  // 'shift-kamar-jenazah',
+  // 'sightjack-bangsal-13',
+  // 'gema-bunker-belanda',
   'pos-ronda',
   'malam-ketujuh',
   'langsir',
   'kampung-kosong',
-  'ketindihan-0230',
-  'gang-buntu-0200',
-  'cctv-pos-ronda',
-  'hp-hilang-kamar-07',
-  'kosan-meteran-mati',
-  'kamar-07-ketindihan',
+  // 'ketindihan-0230',
+  // 'gang-buntu-0200',
+  // 'cctv-pos-ronda',
+  // 'hp-hilang-kamar-07',
+  // 'kosan-meteran-mati',
+  // 'kamar-07-ketindihan',
 ];
 
 export function compareByNewest(a: Pick<Game, 'id'>, b: Pick<Game, 'id'>): number {

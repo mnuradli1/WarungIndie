@@ -107,7 +107,7 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
     title: 'Game Horor Lokal & Cerita Rakyat Indonesia Gratis di Browser',
     heading: 'Horor lokal & mistis Nusantara',
     description:
-      'Dari pos ronda kampung, ketindihan di kosan, angkringan tengah malam, Alas Roban, wayang kulit, hingga rumah nenek—game horor asli Indonesia gratis di browser.',
+      'Dari pos ronda kampung, wayang kulit, pabrik gula 1997, kebun binatang angker, hingga rumah nenek—game horor asli Indonesia gratis di browser.',
     shortLabel: 'Horor Nusantara',
     customMatch: isIndonesianFolkloreGame,
   },
@@ -164,7 +164,7 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
     title: 'Best Free Indonesian Indie Browser Games (No Download)',
     heading: 'Free Indonesian Indie Games in Your Browser',
     description:
-      'Play 44 free Indonesian indie games instantly in your desktop or mobile browser with no download—featuring 2D HD sky-train action-survival, 3D WebGL2 horror, Nusantara animal racing, 6-era 2D/3D strategy, found-phone mysteries, and CCTV night-watch.',
+      'Play 28 free Indonesian indie games instantly in your desktop or mobile browser with no download—featuring 2D HD sky-train action-survival, 3D WebGL2 horror, Nusantara animal racing, 6-era 2D/3D strategy, found-phone mysteries, and CCTV night-watch.',
     shortLabel: 'English Catalog',
     lang: 'en',
     customMatch: () => true,

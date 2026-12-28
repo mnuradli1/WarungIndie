@@ -29,7 +29,7 @@ export function urlForPage(page: string): string {
   return page === '#store' ? '/' : `/${page}`;
 }
 
-export const HOME_TITLE = 'WarungIndie: 44+ game indie Indonesia gratis di browser';
+export const HOME_TITLE = 'WarungIndie: 28+ game indie Indonesia gratis di browser';
 
 export const gamePageTitle = (g: Pick<Game, 'title' | 'genres'>) =>
   `${g.title}: game ${g.genres.includes('Horor') ? 'horor ' : ''}gratis di browser | WarungIndie`;

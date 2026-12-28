@@ -425,7 +425,7 @@ ${faqs.map((f) => `- **${f.qEn}** ${f.aEn}`).join('\n')}
 > WarungIndie (${SITE}/) is an Indonesian indie horror web-game platform where players can play ${PLAYABLE_GAMES.length} free horror games directly inside desktop and mobile web browsers with zero downloads or installations.
 
 ## Platform Facts
-- Total playable games: ${PLAYABLE_GAMES.length} (18 @GameHorror2 anthology episodes, 14 Games Horror WebGL2/2D titles, 8 GamesHorror3 titles)
+- Total playable games: ${PLAYABLE_GAMES.length} (4 Senju Studio standalone titles, 2 @GameHorror2 titles, 14 Games Horror WebGL2/2D titles, 8 GamesHorror3 titles)
 - Mobile-friendly games: ${mobileCount}/${PLAYABLE_GAMES.length} (${bothCount} support both Mobile touch & Desktop keyboard/mouse/gamepad)
 - Price: Free (Rp 0 / $0)
 - Account & Saves: Guest play works instantly; free account enables cross-device Cloud Save (HP <-> PC) plus manual WI1: transfer codes

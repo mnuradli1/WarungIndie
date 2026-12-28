@@ -764,7 +764,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const clearMarathon = () => setActiveMarathon(null);
 
   const launchWebGame = (gameId: string) => {
-    const game = GAMES.find((g) => g.id === gameId);
+    const game = PLAYABLE_GAMES.find((g) => g.id === gameId);
     if (!game?.playUrl) return;
     trackEvent('play_web', { page: '#arcade', gameId });
     setLiveTelemetry(null);

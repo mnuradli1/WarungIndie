@@ -25,7 +25,7 @@ export const MARATHON_PLAYLISTS: MarathonPlaylist[] = [
     subtitleId: '3 teror cepat ramah jempol untuk sekali duduk di HP.',
     subtitleEn: '3 bite-sized touch-friendly scares in one sitting.',
     durationLabel: '~35 menit',
-    gameIds: ['angkringan-0200', 'hp-hilang-kamar-07', 'kamar-07-ketindihan'],
+    gameIds: ['masih-mengetik', 'genggam', 'kiriman'],
   },
   {
     id: 'cctv-malam',
@@ -33,7 +33,7 @@ export const MARATHON_PLAYLISTS: MarathonPlaylist[] = [
     titleEn: 'Night Shift & CCTV Marathon',
     subtitleId: 'Pantau kamera, tahan daya, dan tangkap anomali hingga subuh.',
     subtitleEn: 'Watch cameras, manage power, and catch anomalies until dawn.',
-    durationLabel: '~45 menit',
-    gameIds: ['cctv-pos-ronda', 'ruang-pantau', 'pos-ronda'],
+    durationLabel: '~60 menit',
+    gameIds: ['8-detik', 'ruang-pantau', 'pos-ronda'],
   },
 ];
