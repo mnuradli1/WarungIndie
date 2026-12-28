@@ -69,11 +69,12 @@ function rand() {
   return seed / 4294967296;
 }
 const between = (a, b) => a + rand() * (b - a);
-function texture(w, h, draw) {
+function texture(w, h, draw, readPixels=false) {
   let c = document.createElement("canvas");
   c.width = w;
   c.height = h;
-  draw(c.getContext("2d"), w, h);
+  // Only the few surfaces that immediately export pixels need a CPU canvas.
+  draw(c.getContext("2d",readPixels?{willReadFrequently:true}:undefined), w, h);
   let m = new T.CanvasTexture(c);
   m.colorSpace = T.SRGBColorSpace;
   return m;
@@ -83,7 +84,7 @@ const grain = texture(240, 240, (c) => {
   const bits=new Uint32Array(pixels.data.buffer);
   for (let i=0;i<bits.length;i++) bits[i]=rand()<.5?0xff000000:0xffffffff;
   c.putImageData(pixels,0,0);
-});
+},true);
 $("grain").style.backgroundImage = "url(" + grain.image.toDataURL() + ")";
 const halo = texture(128, 128, (c) => {
   let g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -192,6 +193,16 @@ const signs = new Map();
 // Reuse the pitting layer at the three label resolutions. A full sign used
 // five random draws per chip. Preserve the park's layout stream on reuse.
 const enamelWear17=new Map();
+// With a reused plate we still owe the layout stream five draws per
+// chip. Compose that fixed affine step once for every sign in the park.
+const reusePlate17=(()=>{
+  let a=1,b=0;
+  for(let i=0;i<3400*5;i++){
+    a=Math.imul(1664525,a);
+    b=(Math.imul(1664525,b)+1013904223)|0;
+  }
+  return value=>(Math.imul(a,value)+b)>>>0;
+})();
 function wallFlakes17(c,scale){
   let plate=enamelWear17.get(scale);
   const turn=seed>>>30;
@@ -217,9 +228,7 @@ function wallFlakes17(c,scale){
     }
     enamelWear17.set(scale,plate);
   }else{
-    let next=seed;
-    for(let i=0;i<3400*5;i++)next=(Math.imul(1664525,next)+1013904223)>>>0;
-    seed=next;
+    seed=reusePlate17(seed);
   }
   c.save();
   if(turn&1){c.translate(1024,0);c.scale(-1,1)}
@@ -257,20 +266,27 @@ function sign(label, x, y, z, w, h, rot = 0, bg = "#192321", ink = "#e9d9ac") {
   return o;
 }
 const dirt = texture(1024, 1024, (c, w) => {
-  c.fillStyle = "#444544";
-  c.fillRect(0, 0, w, w);
+  // Mix 145,000 wet patches and stone chips in a single opaque tile.
+  // The random sequence also positions the rest of the park.
+  const image = c.createImageData(w,w), px = image.data;
+  new Uint32Array(px.buffer).fill(0xff444544);
   for (let i = 0; i < 145000; i++) {
-    let r = i < 3000 ? rand() * 36 : rand() * 3;
-    c.fillStyle =
-      i < 3000
-        ? rand() < 0.5
-          ? "#0001"
-          : "#c3aa8809"
-        : rand() < 0.55
-          ? "#0005"
-          : "#ffe4c530";
-    c.fillRect(rand() * w, rand() * w, r, r * between(0.2, 1.2));
+    const large=i<3000, r=rand()*(large?36:3), dark=rand()<(large?0.5:0.55);
+    const x=rand()*w, y=rand()*w, right=Math.min(w,x+r);
+    const bottom=Math.min(w,y+r*between(0.2,1.2));
+    const opacity=(large?(dark?17:9):(dark?85:48))/255;
+    const red=dark?0:large?195:255, green=dark?0:large?170:228, blue=dark?0:large?136:197;
+    for (let iy=y|0; iy<bottom; iy++) {
+      const a=opacity*(Math.min(bottom,iy+1)-Math.max(y,iy));
+      for (let ix=x|0; ix<right; ix++) {
+        const alpha=a*(Math.min(right,ix+1)-Math.max(x,ix)), k=(iy*w+ix)*4;
+        px[k]+=(red-px[k])*alpha;
+        px[k+1]+=(green-px[k+1])*alpha;
+        px[k+2]+=(blue-px[k+2])*alpha;
+      }
+    }
   }
+  c.putImageData(image,0,0);
   for (let i = 0; i < 290; i++) {
     c.fillStyle = "#1b19157a";
     c.beginPath();
@@ -722,41 +738,87 @@ function clear(a, b) {
       return false;
   return true;
 }
-// Shortest paths between the road junctions.
-
-let corridorOpen, paths;
-function rebuildRoutes() {
-  corridorOpen = relays.every((a) => a.done);
-  paths = nodes.map((a) =>
-    nodes.map((b) => (clear(a, b) ? distance(a, b) : Infinity)),
-  );
-  for (let k = 0; k < nodes.length; k++)
-    for (let i = 0; i < nodes.length; i++)
-      for (let j = 0; j < nodes.length; j++)
-        paths[i][j] = Math.min(paths[i][j], paths[i][k] + paths[k][j]);
-}
-function route(a, b) {
-  if (corridorOpen !== relays.every((a) => a.done)) rebuildRoutes();
-  if (clear(a, b)) return b;
-  let near = nodes.filter((n) => clear(n, b)),
-    best = Infinity,
-    target;
-  for (let n of nodes)
-    if (clear(a, n) && distance(a, n) > 0.55)
-      for (let m of near) {
-        let cost =
-          distance(a, n) +
-          paths[nodes.indexOf(n)][nodes.indexOf(m)] +
-          distance(m, b);
-        if (cost < best) {
-          best = cost;
-          target = n;
+// The first street pursuit may start while the next district is loading.
+// Survey the road network in small slices from the first step of a shift.
+// Never route a hunter on a partly solved or obsolete table.
+const hunterRoads17=(()=>{
+  let size=0, access, walls, progress, table, near, lastLeg;
+  // Probe every twelfth sample first. A long line across an enclosure can
+  // usually be rejected at once. The remaining probes keep the half-metre
+  // spacing and identical endpoints used by clear(), even on diagonal paths.
+  function sight(a,b){
+    const dx=b.x-a.x,dz=b.z-a.z,n=Math.ceil(distance(a,b)*2);
+    for(let i=6;i<n;i+=12)if(blocked(a.x+dx*i/n,a.z+dz*i/n,.23))return false;
+    for(let i=1;i<n;i++)if(i%12!==6 && blocked(a.x+dx*i/n,a.z+dz*i/n,.23))return false;
+    return true;
+  }
+  function doors(){
+    return (relays.every(r=>r.done)?1:0) | (oldPark.doorOpen?2:0) |
+      (frontierState.perimeter?4:0);
+  }
+  function reset(next,w){
+    access=next;walls=w;progress=0;
+    if(size!==nodes.length){
+      size=nodes.length;
+      near=new Int32Array(size);lastLeg=new Float64Array(size);
+      table=Array.from({length:size},()=>new Float64Array(size));
+    }
+  }
+  function survey(){
+    const next=doors(),w=runWall?run.route.walls:null;
+    if(next!==access || w!==walls || size!==nodes.length)reset(next,w);
+    const cells=size*size;
+    if(progress>=2*cells)return;
+    const until=performance.now()+.86;
+    let budget=128;
+    do{
+      if(progress<cells){
+        const i=Math.floor(progress/size),j=progress%size;
+        const a=nodes[i],b=nodes[j];
+        table[i][j]=i===j?0:sight(a,b)?distance(a,b):Infinity;
+      }else{
+        // One row of a Floyd-Warshall pass. The pivot must not change
+        // until every row has used the previous pass.
+        const k=Math.floor(progress/size)-size,i=progress%size;
+        const row=table[i],d=row[k],via=table[k];
+        if(d!==Infinity)for(let j=0;j<size;j++){
+          const candidate=d+via[j];
+          if(candidate<row[j])row[j]=candidate;
         }
       }
-  return (
-    target || nodes.slice().sort((u, v) => distance(u, a) - distance(v, a))[0]
-  );
-}
+      progress++;
+    }while(progress<2*cells && --budget && (budget%4 || performance.now()<until));
+  }
+  function aim(a,b){
+    if(clear(a,b))return b;
+    const ready=progress===2*size*size;
+    let end=0;
+    if(ready)for(let i=0;i<size;i++){
+      if(!sight(nodes[i],b))continue;
+      near[end++]=i;
+      lastLeg[i]=distance(nodes[i],b);
+    }
+    let best=Infinity,choice,nearest,closest=Infinity;
+    for(let i=0;i<size;i++){
+      const n=nodes[i],d=distance(a,n);
+      if(d<closest){nearest=n;closest=d}
+      if(d<=.55||d>=best||!sight(a,n))continue;
+      // A cold Continue or a newly opened door can precede the first
+      // full solve. Take a visible junction while the survey catches up.
+      if(!ready){
+        const cost=d+distance(n,b);
+        if(cost<best){best=cost;choice=n}
+        continue;
+      }
+      for(let j=0;j<end;j++){
+        const m=near[j],cost=d+table[i][m]+lastLeg[m];
+        if(cost<best){best=cost;choice=n}
+      }
+    }
+    return choice||nearest;
+  }
+  return {survey,aim,get ready(){return !!size&&progress===2*size*size}};
+})();
 
 // Camera-space apparitions stay visible even beside a switch cabinet.
 const visions = new T.Scene(),

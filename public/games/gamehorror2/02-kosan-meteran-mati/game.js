@@ -169,6 +169,55 @@
   var texTile    = HA.bakeSurface(128, 128, 'hospital_tile', 41);
   var texWood    = HA.bakeSurface(96, 128, 'wood', 73);
   var texSteel   = HA.bakeSurface(96, 96, 'morgue_steel', 99);
+  // Recessed porcelain rail, leaky gland and folded sheet metal. The LCD,
+  // wire seal and four lever positions are composited in perspective later.
+  var meterCase=(function(){
+    var c=document.createElement('canvas');c.width=144;c.height=180;
+    var g=c.getContext('2d');g.scale(2,2);g.translate(2,8);
+    function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
+    function ramp(x,y,w,h,a,b,vertical){
+      var q=g.createLinearGradient(x,y,x+(vertical?0:w),y+(vertical?h:0));
+      q.addColorStop(0,a);q.addColorStop(1,b);rect(x,y,w,h,q);
+    }
+    for(var pipe of [20,44]){
+      ramp(pipe-2.5,-8,5,9,'#948f7e','#323538');
+      rect(pipe-4,-3,8,3.5,'#55514a');rect(pipe-3,-3,4,1,'#b6ab91');
+      rect(pipe-4,-1,8,.8,'#898678');
+    }
+    rect(2,2,66,77,'#151315');rect(64,2,2,74,'#343334');
+    g.drawImage(texSteel,0,0,64,76);
+    ramp(0,0,64,76,'#25323345','#2c170fc4',true);
+    rect(0,0,64,1,'#b1aaa0');rect(0,1,1,74,'#827d72');
+    rect(1,75,62,1,'#271e1d');rect(2,2,60,72,'#18120e44');
+    ramp(3,3,58,69,'#7a7771','#474443',true);
+    for(var n=0;n<175;n++){
+      var x=(n*113%61)+1,y=(n*119%71)+3;
+      rect(x,y,.5+n%3*.5,.5,n%2?'#130c0c3b':'#c2bab334');
+      if(n%4===0){
+        var stain=1+Math.sin(n*7.1);
+        rect(x,74-5*stain,.6+stain*.4,5*stain,'#532b1a6b');
+        rect(x-1,73-stain,2+stain,stain,'#91482577');
+      }
+    }
+    for(var slot=0;slot<8;slot++){
+      rect(13+slot*5,6,3.6,2,'#a7a49a');rect(13+slot*5,6,3.6,1.4,'#211f1d');
+    }
+    rect(7,10,50,21,'#ada696');rect(7,10,50,20,'#161718');
+    rect(9,11,46,18,'#433f38');rect(9,32,45,7,'#352d28');
+    rect(6,41,51,22,'#322622');rect(7,41,49,21,'#c8bda6');
+    for(var i=0;i<4;i++){
+      var sx=7+i*12.16;
+      ramp(sx,41,11.7,21,'#bcb6a7','#766859',true);
+      rect(sx,41,.8,21,'#ded5bc');rect(sx+11,41,.7,21,'#483c30');
+      rect(sx+1,42,9,17,'#302621');rect(sx+4,60,4,1,'#332b23');
+    }
+    rect(2,64,60,.7,'#2c221a');rect(2,65,60,.5,'#897762');
+    for(var k=0;k<2;k++){
+      rect(-1,15+k*38,3,9,'#171719');ramp(-1,15+k*38,3,7,'#938f82','#282728');
+      rect(49+10*k,65,2,3,'#31251e');
+    }
+    return c;
+  })();
   var texCeil    = HA.bakeSurface(128, 96, 'bunker_concrete', 131);
 
   var portraits = {
@@ -2597,18 +2646,21 @@
       var mbH = ewH * 0.33;
       var mbX = farR.x1 + (ewW - mbW) * 0.5;
       var mbY = farR.y1 + ewH * 0.36;
+      if(mbW>36){
+        // The feeder clips sit above the two cable glands and catch the torch.
+        for(var pipeSide=-1;pipeSide<=1;pipeSide+=2){
+          var feedX=farR.x1+ewW*(.5+.08*pipeSide),clipY=mbY-mbH*.19;
+          g.fillStyle='#12111066';g.fillRect(feedX+mbW*.017,clipY,mbW*.024,mbH*.19);
+          g.fillStyle='#9b968c';g.fillRect(feedX-mbW*.01,clipY,mbW*.007,mbH*.14);
+          g.fillStyle='#272526';g.fillRect(feedX-mbW*.052,clipY,mbW*.104,mbH*.035);
+          g.fillStyle='#767167';g.fillRect(feedX-mbW*.052,clipY,mbW*.104,mbH*.024);
+          g.fillStyle='#bcb39d';g.fillRect(feedX-mbW*.018,clipY,mbW*.03,mbH*.008);
+        }
+      }
       // Drop shadow behind steel box
       g.fillStyle = 'rgba(0, 0, 0, 0.55)';
       g.fillRect(mbX + 2, mbY + 3, mbW + 2, mbH + 3);
-      g.drawImage(texSteel, mbX, mbY, mbW, mbH);
-      // Grime & rust darkening overlay so steel blends authentically into damp kosan wall
-      g.fillStyle = 'rgba(18, 16, 14, 0.42)';
-      g.fillRect(mbX, mbY, mbW, mbH);
-      g.fillStyle = 'rgba(72, 34, 18, 0.28)';
-      g.fillRect(mbX, mbY + mbH * 0.72, mbW, mbH * 0.28);
-      g.strokeStyle = '#1b1f22';
-      g.lineWidth = Math.max(1, 1.4 * farR.scale);
-      g.strokeRect(mbX, mbY, mbW, mbH);
+      g.drawImage(meterCase,mbX-mbW*2/64,mbY-mbH*8/76,mbW*72/64,mbH*90/76);
 
       // LCD readout window on box
       var lcdX = mbX + mbW * 0.16;
@@ -2668,7 +2720,13 @@
         g.fillStyle = '#0e1012';
         g.fillRect(bx2, by2, mbW * 0.13, mbH * 0.24);
         g.fillStyle = state.mcb[bi] ? (bi === 3 ? '#c8343c' : '#5aa278') : '#525860';
-        g.fillRect(bx2 + 1, by2 + (state.mcb[bi] ? 1 : mbH * 0.12), Math.max(2, mbW * 0.13 - 2), mbH * 0.10);
+        var leverY=by2+(state.mcb[bi]?mbH*.01:mbH*.12);
+        g.fillRect(bx2,leverY,mbW*.12,mbH*.1);
+        if(mbW>36){
+          g.fillStyle='#0d0a0a77';g.fillRect(bx2,leverY+mbH*.068,mbW*.12,mbH*.032);
+          g.fillStyle='#fff3d6a6';g.fillRect(bx2,leverY,mbW*.115,mbH*.011);
+          g.fillStyle='#00000088';g.fillRect(bx2+mbW*.018,leverY+mbH*.04,mbW*.08,mbH*.011);
+        }
       }
     } else {
       // Facing back: Iron stairwell security grille behind Kamar 04

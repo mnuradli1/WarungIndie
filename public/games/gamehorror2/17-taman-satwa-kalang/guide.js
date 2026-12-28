@@ -200,7 +200,14 @@ function* findGuide(start, goal) {
   return [];
 }
 function guideWaypoint(goal) {
-  if (distance(p, goal) < 4 || bossActive() || inRide()) return goal;
+  const d=distance(p,goal);
+  if(d<4 || bossActive() || inRide())return goal;
+  // Story fixtures such as the ticket booth are solid. We only need to
+  // reach the interaction apron, never walk through the centre of the prop.
+  if(d<8 && run.route?.mode==="campaign" && goal===missionStop()){
+    const f=2.45/d;
+    if(straightGuide(p,{x:goal.x+(p.x-goal.x)*f,z:goal.z+(p.z-goal.z)*f}))return goal;
+  }
   const key = [
     goal.x | 0,
     goal.z | 0,
@@ -280,8 +287,9 @@ function guideTick() {
   const next = guideWaypoint(goal);
   const turn = next !== p && distance(next, goal) > 0.1;
   const aim = turn ? next : goal;
-  const close = !label.startsWith("Gate to ") && d <
-    (keeperTapes.includes(goal) || label==="Lab key" ? 2.55 : 2.85);
+  const close = !label.startsWith("Gate to ") &&
+    (run.route?.mode==="campaign" && goal===missionStop()
+      ? d<=2.9 : d<(keeperTapes.includes(goal) || label==="Lab key" ? 2.55 : 2.85));
   const key = control17("KeyE");
   const witnessGoal=run.pin==="echo"&&witnesses.includes(goal);
   if(close && run.pin==="trials"){

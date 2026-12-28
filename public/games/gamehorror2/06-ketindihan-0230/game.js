@@ -462,6 +462,16 @@
     bctx.fillStyle = 'rgba(130, 148, 172, 0.12)';
     for (var sx = 0; sx < 240; sx += 16) bctx.fillRect(sx, 0, 2, 110);
     for (var sy = 0; sy < 110; sy += 14) bctx.fillRect(0, sy, 240, 2);
+    // Indigo sarong. Faded paired warp threads, weft and a repaired selvedge.
+    for(var col=0;col<240;col+=32){
+      bctx.fillStyle='#080f1a85';bctx.fillRect(col,0,8,110);
+      bctx.fillStyle='#a78a6859';bctx.fillRect(col+2,0,1,110);bctx.fillRect(col+5,0,1,110);
+    }
+    for(var row=2;row<110;row+=28){
+      bctx.fillStyle='#13121a7a';bctx.fillRect(0,row,240,8);
+      bctx.fillStyle='#96a4b681';bctx.fillRect(0,row+1,240,1);bctx.fillRect(0,row+6,240,1);
+      for(var col=0;col<240;col+=4)bctx.fillRect(col,row+3,2,1);
+    }
   }
 
   function bakeAllPortraits() {
@@ -2612,10 +2622,21 @@
     drape.addColorStop(.54,'#455267');drape.addColorStop(.8,'#1a2431');drape.addColorStop(1,'#10151c');
     g.fillStyle=drape;g.fillRect(0,82,VW,VH);
     if(texBlanket){g.globalAlpha=.38;g.drawImage(texBlanket,0,y-55,VW,VH-y+55);g.globalAlpha=1;}
-    for(var k=-8;k<=8;k++){
-      g.strokeStyle=k%2?'rgba(5,8,14,.4)':'rgba(183,203,227,.23)';
-      g.lineWidth=k%2?2:.7;g.beginPath();g.moveTo(x+k*2.4*scale,y-23*scale+M.abs(k)*3);
-      g.quadraticCurveTo(x+k*(9+p*4),y+35*scale,123+k*17,VH);g.stroke();
+    for(var k=-7;k<=7;k++){
+      var crease=x+k*2.4*scale,base=123+k*17,arc=x+k*(9+p*4);
+      var start=y-23*scale+M.abs(k)*3;
+      g.beginPath();g.moveTo(crease,start);
+      g.quadraticCurveTo(arc,y+35*scale,base,VH);
+      g.lineTo(base+7,VH);g.quadraticCurveTo(arc+8,y+43*scale,crease,start);
+      g.fillStyle=k%2?'#080d1869':'#a4b2c524';g.fill();
+      g.strokeStyle=k%2?'#0a0e1a66':'#c4cfd52e';g.lineWidth=.7;g.stroke();
+    }
+    // A stripe deforms over the face and sags where the hands load the fabric.
+    for(var hem=0;hem<3;hem++){
+      var hY=y+(21+hem*3)*scale;
+      g.strokeStyle=hem===1?'#14192393':'#a397807a';g.lineWidth=hem===1?2.3:.9;
+      g.beginPath();g.moveTo(-4,hY+49);g.quadraticCurveTo(x-42,hY+6,x,hY);
+      g.quadraticCurveTo(x+37,hY+9,VW+4,hY+51);g.stroke();
     }
     if(pinned||b.pinnedStep===b.step+1){
       g.save();g.translate(x+29,y+27);
@@ -2646,16 +2667,33 @@
       var lead=still?(press?1:.1):.1+.9*(side===b.side?
         (b.planted?1-clamp(release*6,0,1):1-shift):shift);
       g.save();g.scale(side,1);g.translate(28+snap*4,12-27*lead);g.rotate(-.53*lead-.07);
-      g.lineCap='round';g.beginPath();g.moveTo(-10,33);g.lineTo(2,19);g.lineTo(0,3);
-      g.strokeStyle='#141b25';g.lineWidth=11;g.stroke();g.strokeStyle='#505e70';g.lineWidth=7;g.stroke();
-      g.fillStyle='#68778b';g.beginPath();g.ellipse(0,0,7,9,-.12,0,6.29);g.fill();
+      // The forearm is still under tension. Cloth catches on the wrist and
+      // stretches between knuckles before the nails break through at contact.
+      var fold=g.createLinearGradient(-9,0,10,0);
+      fold.addColorStop(0,'#242f41');fold.addColorStop(.28,'#53647e');
+      fold.addColorStop(.47,press?'#a09688':'#808da0');fold.addColorStop(.86,'#343f52');fold.addColorStop(1,'#151f31');
+      g.lineJoin='round';g.lineCap='round';
+      var sleeve=g.createLinearGradient(-1,9,-6,48);
+      sleeve.addColorStop(0,press?'#8a8176':'#6e7d94');sleeve.addColorStop(.64,'#394862ac');sleeve.addColorStop(1,'#1e2a4000');
+      g.fillStyle=sleeve;g.beginPath();g.moveTo(-6,8);g.quadraticCurveTo(-5,17,-21,47);
+      g.lineTo(-2,51);g.quadraticCurveTo(2,26,6,21);g.lineTo(6,8);g.fill();
+      g.beginPath();g.moveTo(-9,23);g.quadraticCurveTo(-5,18,-7,5);
+      g.lineTo(-9,-3);g.quadraticCurveTo(-4,-9,7,-5);g.lineTo(8,2);
+      g.bezierCurveTo(4,8,10,15,5,24);g.quadraticCurveTo(-1,28,-9,23);
+      g.fillStyle=fold;g.fill();
+      g.strokeStyle='#182332a0';g.lineWidth=1;g.stroke();
+      g.beginPath();g.moveTo(-5,9);g.lineTo(1,11);g.lineTo(7,8);
+      g.moveTo(-9,21);g.quadraticCurveTo(-4,24,5,22);g.moveTo(-8,19);g.lineTo(-1,21);
+      g.moveTo(-9,26);g.lineTo(-2,30);g.lineTo(4,26);g.strokeStyle='#99a4b680';g.lineWidth=.8;g.stroke();
       for(var j=0;j<5;j++){
         var length=[8,15,18,16,12][j],spread=(j-2)*(3.4+lead*.9);
-        g.beginPath();g.moveTo((j-2)*2,-1);g.lineTo(spread,-length*.67);
-        g.lineTo(spread-3.4*lead,-length+(still?0:2*(1-lead)*M.sin(t*4+j))+snap*(j+1));
-        g.strokeStyle='#121b27';g.lineWidth=4.8;g.stroke();
-        g.strokeStyle=press?'#a8a497':'#6e7a8d';g.lineWidth=2.8;g.stroke();
-        if(press){g.fillStyle='#e3d6b8';g.fillRect(spread-3.9,-length,1.2,2.6);}
+        var tipX=spread-3.4*lead,tipY=-length+(still?0:2*(1-lead)*M.sin(t*4+j))+snap*(j+1);
+        g.beginPath();g.moveTo((j-2)*2,2);g.lineTo(spread,-length*.67);g.lineTo(tipX,tipY);
+        g.strokeStyle='#121b27';g.lineWidth=4.3;g.stroke();
+        g.strokeStyle=press?'#938779':'#657186';g.lineWidth=3.1;g.stroke();
+        g.strokeStyle=press?'#c7bba2':'#96a4ba';g.lineWidth=1.2;g.stroke();
+        g.fillStyle='#242732b0';g.fillRect(spread-1.3,-length*.67,2.6,1);
+        if(press){g.fillStyle='#e3d6b8';g.fillRect(tipX-.8,tipY-1,1.6,3);}
       }
       g.restore();
     }

@@ -1227,7 +1227,13 @@ function beginFilm(id) {
   if (!muted && (config.voice || id==="deerWatch" || id==="chapter1" || id==="return17" || id==="roll17" || id==="line18" || id==="window17" || id==="relay")) ambience.begin();
   $("screen").hidden = $("sound").hidden = true;
   $("film").hidden = false;
-  film = { id, t: 0, last: -1 };
+  // A player can start Story before the title has drawn a single frame.
+  // Start the tape motor on the gesture, but hold the cut and voice until
+  // its programs link. Skip remains usable while the leader is running.
+  const leader17=(id==="chapter0"||id==="intro") && lastBackdrop>0 &&
+    (!queued17.size || !!foyer17) && renderer.extensions.has("KHR_parallel_shader_compile");
+  film = { id, t: 0, last: -1, leader17 };
+  $("film").classList.toggle("leader17",leader17);
   $("film").classList.toggle("fieldGlass17",id==="deerWatch");
   if(id==="roll17")rollCall17.prepare();
   if(id==="true")ticketReel17();
@@ -1258,7 +1264,7 @@ function beginFilm(id) {
 }
 function skipFilm() {
   if (mode !== "film") return;
-  $("film").classList.remove("depot17","fieldGlass17");
+  $("film").classList.remove("depot17","fieldGlass17","leader17");
   fieldHands.left.visible=false;
   torch.angle=.55;
   ambience.halt();
@@ -1315,7 +1321,11 @@ function skipFilm() {
   );
 }
 function filmTick(dt) {
-  let { id } = film;
+  let { id,leader17 } = film;
+  if(leader17){
+    if(film.submitted17 && menuLink17())return;
+    dt=0;
+  }
   torch.decay=1.4;
   film.t += dt;
   const lengthOf = (name) =>
@@ -1338,7 +1348,7 @@ function filmTick(dt) {
   if (film.last !== index) {
     film.start17=film.t-elapsed;
     film.last = index;
-    ambience.speak(name);
+    if(!leader17)ambience.speak(name);
     lament.volume = ambience.speaking() ? 0.1 : 0.43;
     $("reel").textContent =
       "KALANG   /   017     •     " +
@@ -1435,7 +1445,17 @@ function filmTick(dt) {
   habitatLife17.frame(clock, false);
   gateworks17.frame(clock,true);
   spoor17.draw(true);
-  cinema17.draw();
+  if(!leader17)cinema17.draw();
+  else if(cinema17.draw(true)===false){
+    film.submitted17=true;
+    $("reel").textContent="KALANG   /   RECORDING  017";
+    $("sub").textContent=id==="chapter0"?chapters[0][1]:"The Night Shift";
+  }else{
+    film.leader17=false;
+    film.last=-1;
+    $("film").classList.remove("leader17");
+  }
+  cueCut17(true);
 }
 
 // Bypass has a hard limit. All target pressures are reachable from zero.

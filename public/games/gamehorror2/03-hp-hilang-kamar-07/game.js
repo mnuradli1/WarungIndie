@@ -869,22 +869,16 @@
   }
 
   var bgFrameAcc = 0;
-  function renderBackgroundStage(dt, t) {
-    // Only render live wallpaper when visible (splash, lock, or home)
-    var bgVisible = !state.started || state.activeView === 'lock' || state.activeView === 'home';
-    if (!bgVisible) return;
-
-    bgFrameAcc += dt;
-    if (bgFrameAcc < 0.05) return; // 20Hz atmospheric wallpaper saves CPU while staying buttery
-    var stepDt = bgFrameAcc;
-    bgFrameAcc = 0;
-
-    var W = 240, H = 380;
-    var ctx = bgOffCtx;
+  // The photograph under the cracked glass. Rain, the slit in the door
+  // and the inhabitants are separate layers above these fixed furnishings.
+  var boardingRoom;
+  function bakeBoardingRoom(){
+    const c=document.createElement('canvas');c.width=240;c.height=380;
+    const g=c.getContext('2d');
+    const ctx=g,W=c.width,H=c.height;
     ctx.fillStyle = '#0a0c10';
     ctx.fillRect(0, 0, W, H);
 
-    var stage = getWallpaperEscalation();
     if (surfPlaster) {
       ctx.drawImage(surfPlaster, 0, 0, W, H);
     }
@@ -914,6 +908,88 @@
     ctx.fillRect(53, 72, 3, 118);
     ctx.fillRect(18, 128, 74, 3);
 
+    // Door frame on right
+    ctx.fillStyle = '#100c0b';
+    ctx.fillRect(138, 70, 84, 244);
+    ctx.strokeStyle = '#241e1a';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(138, 70, 84, 244);
+
+    g.lineWidth=1;
+    function slab(x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h)}
+    function wire(a,b,x,y,u,v,col){
+      g.strokeStyle=col;g.beginPath();g.moveTo(a,b);g.quadraticCurveTo(x,y,u,v);g.stroke();
+    }
+    const light=g.createRadialGradient(48,140,16,48,140,176);
+    light.addColorStop(0,'#7592a13d');light.addColorStop(.4,'#6596a42c');light.addColorStop(1,'#00000000');
+    slab(0,0,240,314,light);
+    // A sheet-metal awning outside, cut by two rows of security bars.
+    for(let i=0;i<9;i++){
+      const x=19+i*8;
+      slab(x,78,7,6+(i%3),'#19222b');
+      wire(x,83,x+1,91,x,121+(i*13)%57,'#b2d4d32b');
+    }
+    for(const x of [29,44,69,82]){
+      slab(x,74,1.5,114,'#10191e');
+      slab(x+1.5,75,.7,112,'#8ba9a4');
+      for(let y=91;y<=171;y+=40)slab(x-1,y,4,4,'#263331');
+    }
+    slab(12,190,87,7,'#080e10');slab(11,189,87,2,'#5e7677');
+    // Beaded curtain rod, faded batik folds and one broken tie.
+    slab(6,62,99,2,'#5d5751');
+    for(let i=0;i<7;i++){
+      const x=3+i*3;
+      wire(x,65,x+Math.sin(i)*7,97,x+7,182+i%3*4,i%2?'#736859':'#343138');
+      for(let y=75;y<181;y+=12)slab(x+3,y+i%2*5,2,2,'#9679547a');
+    }
+    wire(92,63,108,103,94,128,'#b6aba7');slab(92,127,4,6,'#725848');
+    wire(110,0,131,48,103,81,'#070909');wire(113,0,134,50,108,86,'#856c50');
+    slab(101,82,15,19,'#0e1313');slab(102,82,12,16,'#625749');
+    slab(105,84,6,8,'#26292b');slab(106,85,4,3,'#87816d');
+    const wood=g.createLinearGradient(140,0,221,0);
+    wood.addColorStop(0,'#4e362d');wood.addColorStop(.15,'#251a16');wood.addColorStop(1,'#332117');
+    slab(140,72,80,239,wood);
+    for(let k=0;k<95;k++)slab(140+k*17%80,73+k*53%190,.6,8+k*7%36,k%3?'#0d090a60':'#b0805738');
+    for(const y of [83,193])for(const x of [147,183]){
+      slab(x,y,30,95,'#100e0b');slab(x+2,y+3,28,92,'#30221a');
+      slab(x-1,y+95,31,1,'#88674a');slab(x-1,y,1,95,'#76533a');
+    }
+    slab(133,64,95,6,'#4f3c2f');slab(134,70,4,243,'#6f5845');
+    slab(142,181,9,20,'#87714e');slab(144,183,6,15,'#241b14');
+    slab(145,184,13,3,'#b8a077');slab(146,194,2,4,'#a67f4b');
+    // A brass safety chain catches the window light, above the lock.
+    slab(129,141,8,9,'#8b795b');slab(131,144,6,3,'#281f18');
+    slab(141,136,17,6,'#9b7754');slab(142,138,14,2,'#362a20');
+    for(let i=0;i<=12;i++){
+      const x=133+i*1.65,y=145+Math.sin(i*Math.PI/12)*12-i*.47;
+      slab(x,y,2,3,'#170f09');slab(x,y,1.5,i%2?2:1,'#c5a874');
+    }
+    // Damp floor tiles converge at the baseboard. Two abandoned sandals.
+    slab(0,307,133,6,'#333133');slab(0,315,240,65,'#172028');
+    for(let i=-3;i<4;i++)wire(128+i*37,315,128+i*53,347,128+i*69,380,'#060b0e');
+    for(const y of [323,337,359])slab(0,y,240,1,'#060b0e');
+    for(let i=0;i<2;i++){
+      g.save();g.translate(144+24*i,326+14*i);g.rotate(i?.32:-.49);
+      g.fillStyle='#070a0a';g.beginPath();g.ellipse(0,0,8,16,0,0,6.29);g.fill();
+      wire(-7,0,-2,-13,0,-9,'#bb8658');wire(0,-9,4,-10,7,2,'#8d6040');g.restore();
+    }
+    return c;
+  }
+  function renderBackgroundStage(dt, t) {
+    // Only render live wallpaper when visible (splash, lock, or home)
+    var bgVisible = !state.started || state.activeView === 'lock' || state.activeView === 'home';
+    if (!bgVisible) return;
+
+    bgFrameAcc += dt;
+    if (bgFrameAcc < 0.05) return; // 20Hz atmospheric wallpaper saves CPU while staying buttery
+    var stepDt = bgFrameAcc;
+    bgFrameAcc = 0;
+
+    var W = 240, H = 380;
+    var ctx = bgOffCtx;
+    var stage = getWallpaperEscalation();
+    if(!boardingRoom)boardingRoom=bakeBoardingRoom();
+    ctx.drawImage(boardingRoom,0,0);
     // Rain streaks on glass
     ctx.strokeStyle = 'rgba(170, 200, 220, 0.22)';
     ctx.lineWidth = 1;
@@ -922,13 +998,6 @@
       var ry = 76 + ((r * 29 + t * 55) % 106);
       ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 2, ry + 8); ctx.stroke();
     }
-
-    // Door frame on right
-    ctx.fillStyle = '#100c0b';
-    ctx.fillRect(138, 70, 84, 244);
-    ctx.strokeStyle = '#241e1a';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(138, 70, 84, 244);
 
     // Brass room number and light leaking beneath the door.
     ctx.fillStyle = '#816a48';

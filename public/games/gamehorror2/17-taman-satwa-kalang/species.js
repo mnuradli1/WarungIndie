@@ -4,7 +4,162 @@
 const enamel17={swatches:new Set([mane,horn,chalk,silk,ivory,hideMat,pale,pitchMat]),
   material:surface(0xffffff,0x282320,.003)};
 enamel17.material.vertexColors=true;
+// The same small greyscale iris sheet carries four different pupils. Keep the
+// live light colour by reference so a knock, sleep or UV changes the whole eye
+// on the same frame. Pupil, rim and fibres are baked into a single curved cap.
+const eyeShell17=(()=>{
+  let sheet;
+  const bank=new WeakMap(),caps=[];
+  function paint(){
+    const N=128,pixels=new Uint8ClampedArray(4*N*N*4);
+    for(let type=0;type<4;type++)for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+      const u=(x+.5)*2/N-1,v=(y+.5)*2/N-1,
+        r=Math.hypot(u,v),a=Math.atan2(v,u),
+        rays=Math.sin(41*a+7*r)+.61*Math.sin(79*a-2*r)+.45*Math.cos(23*a+11*r),
+        cut=type===1?Math.hypot(u*5.1,v*1.39):
+           type===2?Math.hypot(u*1.42,v*4.1):
+           type===3?Math.hypot(u*1.62,(v+.13-.56*u*u)*3.2):
+           Math.hypot(u*2.06,v*1.88);
+      const rim=T.MathUtils.smoothstep(1-r,0,.14),edge=T.MathUtils.smoothstep(cut,.957,1.036),
+        value=(.456+.166*rays+.178*Math.cos(r*7.8+1.6)+.428*Math.exp(-((cut-1.14)**2)*17))*(1-.78*v);
+      const s=(x+(type%2)*N+(y+(type>>1)*N)*2*N)*4,
+        hue=rim*edge*Math.min(1,Math.max(.026,value));
+      pixels[s]=Math.round(250*hue);
+      pixels[s+1]=Math.round(236*hue);
+      pixels[s+2]=Math.round(221*hue);
+      pixels[s+3]=255;
+    }
+    const tex=texture(N*2,N*2,c=>c.putImageData(new ImageData(pixels,N*2),0,0));
+    tex.flipY=false;
+    tex.colorSpace=T.NoColorSpace;
+    return tex;
+  }
+  function shell(type){
+    const geo=new T.SphereGeometry(1,compactGPU?12:20,3,0,2*pi,0,pi/2);
+    geo.rotateX(pi/2);
+    const {uv,position}=geo.attributes;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,.5*(type%2)+.25+.25*position.getX(i),
+      .5*(type>>1)+.25+.25*position.getY(i));
+    return geo;
+  }
+  return function(id,gaze,eyes,x,y,z,w,h,d,angle=0){
+    const type=[3,7].includes(id)?1:[6,8,12].includes(id)?2:id===15?3:0;
+    let layer=bank.get(eyes);
+    if(!layer){
+      layer=new T.MeshBasicMaterial({map:sheet||(sheet=paint())});
+      layer.color=eyes.color;
+      layer.name="Iris "+type;
+      bank.set(eyes,layer);
+    }
+    const eye=piece(gaze,layer,caps[type]||(caps[type]=shell(type)));
+    eye.position.set(x,y,z);eye.scale.set(w,h,d);eye.rotation.z=angle;
+    const catchlight=piece(gaze,pin,clawOrb);
+    catchlight.position.set(x-w*.37,y+h*.38,z+.862*d);
+    catchlight.scale.set(w*.16,h*.125,d*.215);
+  };
+})();
 function stockPart17(group){compact(group,enamel17)}
+// Wings share one folded surface pattern. Paint the ocellus onto the membrane
+// so it still lies flat when seen from behind. The live veins use the animal's
+// existing light and follow the same curved coordinates as the wing.
+let mothSilk17;
+function mothWing17(wing,s,eyes,tube){
+  if(!mothSilk17){
+    const map=texture(384,256,c=>{
+      let state=811;
+      const random=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
+      const g=c.createLinearGradient(55,260,357,0);
+      for(const [u,tone] of [[0,"#372042"],[.23,"#975569"],[.38,"#462646"],[.6,"#794570"],[.91,"#262137"],[1,"#d6a988"]])g.addColorStop(u,tone);
+      c.fillStyle=g;c.fillRect(0,0,384,256);
+      const pen=(tone,w)=>{c.strokeStyle=tone;c.lineWidth=w;c.stroke()};
+      const oval=(x,y,w,h,b,tone)=>{
+        c.beginPath();c.ellipse(x,y,w,h,b,0,2*pi);c.fillStyle=tone;c.fill();
+      };
+      for(let i=0;i<14;i++){
+        const x=i*30;
+        c.beginPath();c.moveTo(0,206);
+        c.bezierCurveTo(87,193,142,122,x,-16);
+        pen("#31182ec5",4);pen("#ffe1b154",1.1);
+      }
+      for(let i=0;i<7;i++){
+        c.beginPath();
+        for(let x=0;x<=385;x+=2)c.lineTo(x,249-i*4-15*Math.sin(7*x/384)-6*Math.cos(x*.157)-random()*3);
+        pen(i%2?"#080a19ad":"#b98360aa",i%3?2:5);
+      }
+      for(let i=0;i<8;i++){
+        const x=104+i*35,y=33-6*Math.cos(i);
+        oval(x,y,7,15,.42,"#1d1727");oval(x-1,y,4,10,.38,"#d8bb97");
+        oval(x-1,y+4,3.9,8,.35,"#402035");
+      }
+      c.save();c.translate(226,128);c.rotate(-.19);
+      for(const [r,color] of [[1.07,"#2e152b"],[1,"#d8a871"],[.92,"#08081b"],[.87,"#764053"],[.81,"#221422"],
+        [.715,"#aa9058"],[.683,"#99cdbe"],[.64,"#407387"],[.47,"#233452"],[.42,"#0a0710"]]){
+        c.beginPath();
+        for(let i=0;i<132;i++){
+          const a=pi*i/66,q=r*(1+.069*Math.sin(3*a)+.031*Math.cos(7*a)+.02*random());
+          c.lineTo(90*q*Math.cos(a),66*q*Math.sin(a));
+        }
+        c.fillStyle=color;c.fill();
+      }
+      for(let j=0;j<404;j++){
+        const a=random()*pi*2,x=Math.cos(a)*90,y=Math.sin(a)*66,v=random()*.67+.39;
+        c.beginPath();c.moveTo(x*v,y*v);
+        c.lineTo(x*(v-.127),y*(v-.127));pen(j%3?"#220c1d66":"#f9f7c344",random()*1.6);
+      }
+      oval(0,0,27,36,.448,"#110f1c");oval(-17,-17,10,7,-.52,"#dad1a3");oval(-26,-6,3,3,0,"#efeee1");
+      c.restore();
+      const pixels=c.getImageData(0,0,384,256);
+      for(let i=0;i<pixels.data.length;i+=4){
+        const v=.59+.7*random();
+        for(let k=0;k<3;k++)pixels.data[i+k]*=v;
+      }
+      c.putImageData(pixels,0,0);
+    });
+    const mat=surface(0xffffff,0x493148,.0019,map);
+    mat.bumpMap=map;
+    mat.name="Wing scales";
+    mothSilk17=mat;
+  }
+  const at=(u,v,z=0)=>{
+    const tooth=.5+.5*Math.cos(18*pi*u);
+    const lower=-.06-.312*Math.sin(u*3.18)-.131*tooth*u;
+    const upper=.16+1.44*Math.sin(u*1.919)-.43*u**6-.088*u*tooth;
+    return [s*(.084+u*(1.83+.622*v)+.127*Math.sin(v*pi)),lower+(upper-lower)*v,
+      .031+.144*Math.sin(pi*u)*Math.sin(pi*v)+.021*u*tooth-.211*u**4+z];
+  };
+  const points=[],uv=[],index=[],rows=compactGPU?6:10,cols=compactGPU?18:36;
+  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+    const x=i/cols,y=j/rows,n=points.length/3;
+    points.push(...at(x,y));uv.push(x,y);
+    if(i&&j){
+      const a=n-cols-2,b=a+1;
+      if(s>0)index.push(a,b,n,n,n-1,a);else index.push(n,b,a,a,n-1,n);
+    }
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute("position",new T.Float32BufferAttribute(points,3));
+  geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+  geo.setIndex(index);geo.computeVertexNormals();
+  piece(wing,mothSilk17,geo);
+  const hind=wing.hind17=groupIn(wing,0,-.045,-.117);
+  hind.side17=s;
+  const lobe=piece(hind,mothSilk17,geo);
+  lobe.scale.set(.711,-.666,.836);lobe.rotation.z=-s*.028;
+  for(let j=0;j<5;j++){
+    const x=.19+.174*j;
+    tube(wing,eyes,[at(x-.027,.779,.012),at(x,.83,.013),at(x+.012,.887,.01)],[.002,.01,.003]);
+  }
+  // A broken crescent like the split left by the first fire.
+  for(const start of [.4,2.98,4.69]){
+    const points=[];
+    for(let j=0;j<5;j++){
+      const a=start+j*.228;
+      points.push(at(.589+.158*Math.cos(a),.5+.177*Math.sin(a)+.022*Math.cos(a),.015));
+    }
+    tube(wing,eyes,points,[.002,.014,.02,.009,.001]);
+  }
+}
+
 // A field guide in silhouette. Shape the mouth on its own hinge so that a
 // counterflash or listening pose is still legible from the side. All parts
 // are built with the park's existing coat, shell and eye materials.
@@ -44,9 +199,7 @@ function face17(id,head,jaw,gaze,torso,wings,skin,eyes,ell,tube){
     gaze.position.set(0,y,z);
     mirror(s=>{
       ell(head,vitreous,x*s,y,z-.027,w*1.23,h*1.21,.067);
-      ell(gaze,eyes,x*s,0,.049,w*.515,h*.538,.012,s*.25);
-      ell(gaze,pitchMat,x*s,0,.062,w*.225,h*.438,.006);
-      ell(gaze,pin,x*s-.013,.011,.074,.008,.009,.004);
+      eyeShell17(id,gaze,eyes,x*s,0,.044,w*.664,h*.66,.021,s*.152);
     });
   };
   if(id===0||id===14){
@@ -221,10 +374,34 @@ function face17(id,head,jaw,gaze,torso,wings,skin,eyes,ell,tube){
         const x=s*(.041+j*.03),z=.667-j*j*.0038;
         tube(head,ivory,[[x,-.125,z],[x*.82,-.211,z-.012]],[.012,.001]);
       }
-      for(let j=0;j<9;j++){
-        const v=j/8;
-        tube(head,eyes,[[s*.345,.418-.564*v,-.147],[s*.489,.405-.635*v,.01],[s*.674,.291-.588*v,-.014]],[.004,.013,.001]);
+      // One ribbed fan on each side. Plates telescope behind the jaw
+      // during a calm, then flare out before the head springs forward.
+      const fan=groupIn(head,0,0,-.168);
+      fan.name="Hood";
+      const sections=[[-.774,.068,.069,.104],[-.659,.241,.101,.185],
+        [-.446,.399,.122,.28],[-.092,.517,.146,.346],[.208,.436,.121,.379],
+        [.367,.271,.074,.315],[.398,0,0,.262]];
+      const membrane=profile(fan,skin,sections,null,compactGPU?12:20);
+      const vertices=membrane.geometry.attributes.position;
+      for(let i=0;i<vertices.count;i++){
+        const f=Math.floor(i/(compactGPU?13:21));
+        vertices.setX(i,vertices.getX(i)+s*sections[f][3]);
+        vertices.setZ(i,vertices.getZ(i)-sections[f][3]);
       }
+      membrane.geometry.computeVertexNormals();
+      for(let j=0;j<7;j++){
+        const f=j/6;
+        const edge=.237+.558*Math.sin(.32+f*2.24);
+        tube(fan,mane,[[s*.191,.031-.39*f,.104],[s*(edge*.72),.207-.54*f,.147],
+          [s*edge,.29-.883*f,.022]],[.019,.026,.004]);
+        if(j!==2&&j!==4)tube(fan,eyes,[[s*.403,.153-.563*f,.136],[s*(edge*.79),.238-.723*f,.125],
+          [s*edge,.293-.882*f,.023]],[.004,.012,.001]);
+      }
+      stockPart17(fan);
+      motion.push((t,listen,calm,alarm)=>{
+        fan.rotation.y=s*(.268+.169*listen+.384*calm-.41*alarm+.061*Math.sin(t*2));
+        fan.scale.x=1+.18*alarm-.34*calm;
+      });
     });
     const fork=groupIn(head,0,-.182,.535);
     tube(fork,gums,[[0,0,0],[0,-.051,.244],[0,-.039,.569]],[.026,.022,.009]);
@@ -240,9 +417,7 @@ function face17(id,head,jaw,gaze,torso,wings,skin,eyes,ell,tube){
     const frog=id===12;
     gaze.position.set(0,.32,.394);
     mirror(s=>{
-      ell(gaze,eyes,s*.294,0,0,.063,.058,.017);
-      ell(gaze,pitchMat,s*.294,.003,.015,frog?.04:.014,frog?.013:.046,.011);
-      ell(gaze,pin,s*.274,.028,.026,.01,.009,.006);
+      eyeShell17(id,gaze,eyes,s*.294,0,-.006,.085,.071,.027,s*.08);
     });
     if(frog){
       jawline(head,skin,[[.033,.335,.183,0],[.297,.453,.161,.024],[.458,.36,.128,.036],[.594,.114,.062,.049],[.607,0,0,.053]]);
@@ -254,17 +429,31 @@ function face17(id,head,jaw,gaze,torso,wings,skin,eyes,ell,tube){
       mirror(s=>{
         tube(head,skin,[[s*.389,-.076,.183],[s*.364,-.136,.396],[s*.202,-.134,.527],[0,-.114,.567]],[.113,.063,.037,.036]);
         ell(head,horn,s*.095,.005,.559,.032,.019,.043);
+        tube(head,hideMat,[[s*.407,-.095,.217],[s*.349,-.144,.377],
+          [s*.204,-.141,.53],[0,-.141,.574]],[.027,.037,.033,.027]);
+        tube(head,skin,[[s*.167,.174,.205],[s*.19,.199,.313],
+          [s*.307,.201,.372],[s*.438,.282,.265]],[.041,.032,.053,.014]);
         for(let k=0;k<13;k++){
-          const a=(k+.3)/13*pi*.49,x=s*Math.sin(a)*.356,z=.295+Math.cos(a)*.252;
-          tube(head,ivory,[[x,-.128,z],[x*.97,-.167-.031*Math.sin(k*4.88),z-.015]],[.012,.001]);
+          const a=(k+.45)/13*pi*.49,x=s*Math.sin(a)*.352,z=.316+Math.cos(a)*.258;
+          const torn=(k+2*s)%5===0?.021:.068+.048*Math.cos(3.82*k+s)**2;
+          tube(head,ivory,[[x,-.121,z],[x*.989,-.144-.53*torn,z+.007],
+            [x*.946,-.14-torn,z-.026]],[.023,.014,.001]);
         }
       });
+      const sacs=head.children.filter(n=>n.name==="Air sac");
       const tongue=groupIn(jaw,0,.005,.161);
       sinew(tongue,gums,[[0,-.041,0],[.067,-.009,.167],[.169,-.049,.442],[.112,-.192,.654]],
         [.089,.076,.057,.043],11,7);
       ell(tongue,gums,.092,-.206,.702,.114,.066,.136);
+      for(let j=-2;j<=2;j++){
+        const x=.096+j*.024;
+        tube(tongue,hideMat,[[x,-.173,.756],[x,-.192,.814],[x+.027,-.217,.862]],
+          [.007,.01,.001]);
+      }
       stockPart17(tongue);
       motion.push((t,listen,calm,alarm)=>{
+        const swell=.89+.119*Math.sin(t*3.1)+.48*alarm-.113*calm+.135*listen;
+        for(const sac of sacs)sac.scale.set(swell,.62+.38*swell,swell);
         throat.scale.y=.91+.141*Math.sin(4*t)+.58*alarm;
         tongue.scale.z=(.34+.07*Math.sin(t*2.4)+.81*alarm)*(1-calm*.59);
         tongue.rotation.x=-.14-.14*alarm;
@@ -277,6 +466,18 @@ function face17(id,head,jaw,gaze,torso,wings,skin,eyes,ell,tube){
           ell(head,skin,x,.119-.037*f,.437+.101*j,.058,.036,.073,s*.08);
           if(j<5)ell(head,horn,s*.225,.014,.549+j*.12,.021,.021,.019);
         }
+        // Keep the tooth roots set into the outer lip during a lunge.
+        const upper=[],lower=[],radii=[];
+        for(let k=0;k<12;k++){
+          const x=s*(.318-.18*(k/11)**4),z=.419+.089*k;
+          upper.push([x,-.063,z]);
+          lower.push([x*.917,-.128,z-.269]);
+          radii.push(.026+.011*Math.cos(k*3.18+s));
+        }
+        sinew(head,hideMat,upper,radii,14,5);
+        sinew(jaw,gums,lower,radii,14,5);
+        tube(head,skin,[[s*.161,.241,.291],[s*.266,.215,.349],
+          [s*.397,.246,.293],[s*.429,.288,.198]],[.026,.032,.045,.012]);
         tube(head,skin,[[s*.211,.321,.086],[s*.142,.17,.332],[s*.144,.081,.593]],[.038,.045,.009]);
       });
     }
@@ -287,8 +488,10 @@ function face17(id,head,jaw,gaze,torso,wings,skin,eyes,ell,tube){
     ell(head,vitreous,0,-.086,.42,moth?.141:.192,.156,.123);
     mirror(s=>{
       const palpus=groupIn(jaw,s*.161,.016,.201);
+      // Set both hooks deep into the jaw socket before the bend.
+      ell(palpus,mane,0,.007,.014,.082,.079,.077,s*.314);
       tube(palpus,mane,[[0,0,0],[s*.038,-.118,.136],[s*-.006,-.237,.138]],[.065,.082,.033]);
-      tube(palpus,moth?horn:ivory,[[s*.006,-.198,.132],[s*-.042,-.276,.181],[s*-.088,-.32,.137]],[.056,.038,.001]);
+      tube(palpus,moth?horn:ivory,[[s*.018,-.169,.13],[s*.007,-.243,.186],[s*-.053,-.307,.177],[s*-.107,-.34,.131]],[.041,.056,.032,.001]);
       for(let k=0;k<8;k++){
         const a=k/7;
         tube(head,horn,[[s*.152,-.122+.202*a,.411],[s*(.21+a*.061),-.107+.235*a,.48],
@@ -313,18 +516,6 @@ function face17(id,head,jaw,gaze,torso,wings,skin,eyes,ell,tube){
       }
       tube(spiral,mane,[[0,0,0],[.04,.039,.178],pts[0]],[.041,.037,.031]);
       sinew(spiral,mane,pts,radii,28,6);
-      mirror(s=>{
-        const wing=wings[s===1?1:0];
-        for(let k=0;k<12;k++){
-          const a=k*pi/13;
-          tube(wing,k%3?mane:skin,[[s*.173,.043,.079],[s*.896,.315,.134],
-            [s*(1.36+.549*Math.cos(a)),.282+.899*Math.sin(a),.144]],[.016,.012,.004]);
-        }
-        for(let k=0;k<9;k++){
-          const a=k*pi/9;
-          ell(wing,eyes,s*(1.402+.548*Math.cos(a)),.275+.817*Math.sin(a),.179,.042,.036,.018);
-        }
-      });
       stockPart17(spiral);
       motion.push((t,listen,calm,alarm)=>{spiral.rotation.y=.38*Math.sin(t*2.7);spiral.rotation.x=.172*Math.cos(t*2.3)-.37*listen});
     }
@@ -449,9 +640,7 @@ function hoofStock17(id,root,torso,skin,eyes,ell,tube){
     const ex=X(.218);
     ell(skullRig,hideMat,ex,.128,.221,.124,.121,.088,-s*.3);
     ell(skullRig,vitreous,ex,.129,.259,.099,.097,.081);
-    ell(gaze,eyes,X(.207),0,.094,.043,.038,.012,s*.19);
-    ell(gaze,pitchMat,X(.206),-.003,.106,.028,.012,.006,s*.17);
-    ell(gaze,pin,X(.19),.018,.112,.008,.008,.004);
+    eyeShell17(id,gaze,eyes,X(.207),0,.089,.058,.049,.019,s*.166);
     // The inner ridge interrupts the glassy circle of the eye.
     tube(skullRig,skin,[[X(.112),.147,.305],[X(.177),.181,.334],[X(.268),.205,.309],[X(.321),.19,.228]],[.013,.027,.019,.004]);
     tube(skullRig,hideMat,[[X(.142),.123,.295],[X(.186),.065,.315],[X(.273),.064,.299],[X(.306),.116,.236]],[.009,.014,.013,.004]);
@@ -779,6 +968,67 @@ function flank17(id,torso,height,width,length,skin,eyes,ell,tube){
   return growth;
 }
 
+// Join the first ring of the moving coil to the skull. Transport a pair of
+// perpendicular axes along the raised neck, even when it doubles back over
+// itself. Reuse the position and normal arrays through the whole lunge.
+function pythonNeck17(root,head,tail,skin){
+  const sides=compactGPU?6:9,m=sides+1,n=compactGPU?15:23;
+  const skinGeo=new T.BufferGeometry(),pos=new T.Float32BufferAttribute((n+1)*m*3,3),
+    normal=new T.Float32BufferAttribute((n+1)*m*3,3),uv=[],indices=[],ring=[];
+  for(let j=0;j<=sides;j++)ring.push([Math.cos(j*2*pi/sides),Math.sin(j*2*pi/sides)]);
+  for(let i=0;i<=n;i++)for(let j=0;j<=sides;j++){
+    const k=i*m+j;
+    uv.push(j/sides,1+1.625*i/n);
+    if(i&&j)indices.push(k-m-1,k-m,k,k-m-1,k,k-1);
+  }
+  skinGeo.setIndex(indices);skinGeo.setAttribute("position",pos);skinGeo.setAttribute("normal",normal);
+  skinGeo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+  const neck=piece(root,skin,skinGeo);
+  neck.name="Cracked Python / spine";
+  const P=Array.from({length:6},()=>new T.Vector3());
+  const bend=new T.CatmullRomCurve3(P),u=new T.Vector3(),v=new T.Vector3(),
+    axis=new T.Vector3(),center=new T.Vector3(),past=new T.Vector3(),ahead=new T.Vector3();
+  const source=tail.geometry.attributes;
+  neck.flex17=(time,walk,ease,brace)=>{
+    // The seam is shared down to the vertex. The first tangent leaves the
+    // body in the same direction as the base of the tail.
+    for(let j=0;j<=sides;j++){
+      center.fromBufferAttribute(source.position,j).add(tail.position);
+      u.fromBufferAttribute(source.normal,j);
+      pos.setXYZ(j,center.x,center.y,center.z);
+      normal.setXYZ(j,u.x,u.y,u.z);
+    }
+    P[0].copy(center).addScaledVector(u,-.245);
+    v.fromBufferAttribute(source.normal,1);
+    axis.crossVectors(u,v).normalize();
+    P[1].copy(P[0]).addScaledVector(axis,.383);
+    const phase=time*(reduce?1:2.31),wave=(.232+.134*walk)*(1-.5*ease);
+    P[2].set(-wave*Math.sin(phase+1.1),.326,.155);
+    P[3].set(-wave*Math.sin(phase+1.98),.54+brace*.102,.545-.147*brace);
+    P[4].set(head.position.x*.38+.098*Math.sin(phase+3.4),head.position.y-.498,head.position.z-.469-.16*brace);
+    P[5].copy(head.position);P[5].y-=.095;P[5].z-=.088;
+    past.copy(P[0]);bend.getPoint(1/n,center);
+    for(let i=1;i<=n;i++){
+      const t=i/n;
+      bend.getPoint(Math.min(1,(i+1)/n),ahead);
+      axis.subVectors(ahead,past).normalize();
+      v.crossVectors(axis,u).normalize();u.crossVectors(v,axis);
+      const r=.245+.047*Math.sin(2*pi*t)+.048*t**4;
+      for(let j=0;j<=sides;j++){
+        const k=i*m+j,a=ring[j][0],b=ring[j][1],
+          x=u.x*a+v.x*b,y=u.y*a+v.y*b,z=u.z*a+v.z*b;
+        pos.setXYZ(k,center.x+r*x,center.y+r*y,center.z+r*z);
+        normal.setXYZ(k,x,y,z);
+      }
+      past.copy(center);center.copy(ahead);
+    }
+    pos.needsUpdate=normal.needsUpdate=true;
+  };
+  neck.flex17(0,0,0,0);
+  skinGeo.computeBoundingSphere();skinGeo.boundingSphere.radius=3.46;
+  return neck;
+}
+
 // One contiguous strip per tail, including the python's grounded coils.
 // Advancing by equal-length links prevents stretching at full amplitude.
 // Its buffers, colour bands and cross-section are allocated only at creation.
@@ -805,7 +1055,7 @@ function trailRig17(id,root,height,length,skin){
     if(wolf)light.setHex(u>.787?0x9f9889:0x403d41);
     for(let j=0;j<=sides;j++){
       const k=i*m+j;
-      uv.push(j/sides,1-u);
+      uv.push(j/sides,1-u*(python?3:1));
       if(cat||wolf||elephant){
         const shade=wolf&&b[j]<-.5?1.42:.91+.09*Math.cos(j+i*.51);
         colors.push(light.r*shade,light.g*shade,light.b*shade);

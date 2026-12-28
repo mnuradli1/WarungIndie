@@ -34,7 +34,7 @@
       isWood: false,
       x: 0,
       y: 0,
-      saltPos: { x: 174, y: 268 },
+      saltPos: { x: 177, y: 262 },
       doors: [
         { to: 'kamar', label: 'KAMAR', dir: 'kiri' },
         { to: 'loteng', label: 'LOTENG', dir: 'atas' },
@@ -81,7 +81,7 @@
       isWood: false,
       x: 1,
       y: 1,
-      saltPos: { x: 178, y: 242 },
+      saltPos: { x: 178, y: 259 },
       doors: [
         { to: 'dapur', label: 'DAPUR', dir: 'keluar' },
         { to: 'jahit', label: 'R. JAHIT', dir: 'kiri' }
@@ -1867,9 +1867,7 @@
   // --------------------------------------------------------------------------
   // ARTISANAL PER-PIXEL SCENE RENDERER (240x380 -> HorrorArtisanal.renderNightPass)
   // --------------------------------------------------------------------------
-  var watermarks = {};
   function distressedWalls(id) {
-    if (watermarks[id]) return watermarks[id];
     var c=document.createElement('canvas'); c.width=W;c.height=250;
     var g=c.getContext('2d'), seed=id.charCodeAt(0)*31+id.charCodeAt(1);
     function random(){ seed=seed*16807%2147483647; return seed/2147483647; }
@@ -1894,81 +1892,385 @@
       }
       g.strokeStyle='rgba(8,6,9,.57)';g.lineWidth=.7;g.stroke();
     }
-    return watermarks[id]=c;
+    return c;
   }
 
-  function drawRoomArchitecture(room, isTitleScene) {
-    var t = state.t;
-
-    // 1. Baked procedural wall texture
-    var wallTex = room.surface === 'tile' ? textures.tile :
-                  room.surface === 'wood' ? textures.wood : textures.plaster;
-    if (wallTex) {
-      sctx.drawImage(wallTex, 0, 0, W, 252);
-    } else {
-      sctx.fillStyle = '#282624';
-      sctx.fillRect(0, 0, W, 252);
+  // Build one lit set on the first visit. A packet, a hand, the loose
+  // curtain, the pendulum and all supernatural cues live outside the plate.
+  var sets=Object.create(null);
+  function buildSet(room){
+    const id=room.id,plate=document.createElement('canvas'),density=sctx.canvas.width/W;
+    plate.width=sctx.canvas.width;plate.height=sctx.canvas.height;
+    const g=plate.getContext('2d',{alpha:false,willReadFrequently:true});
+    g.scale(density,density);
+    let seed=id.charCodeAt(0)*2363+id.charCodeAt(2)*97;
+    const r=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+    const ink='#0a0a0e',oak='#37241a',gold='#ac855e';
+    function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+    function oval(x,y,w,h,c,a=0){
+      g.beginPath();g.ellipse(x,y,w,h,a,0,Math.PI*2);g.fillStyle=c;g.fill();
     }
-
-    // Room tint grade
-    var tint = room.id === 'tamu' ? 'rgba(26, 44, 68, 0.34)' :
-               room.id === 'mandi' ? 'rgba(18, 46, 54, 0.38)' :
-               room.id === 'dapur' ? 'rgba(28, 38, 34, 0.34)' :
-               room.id === 'kamar' ? 'rgba(42, 24, 30, 0.36)' :
-                                     'rgba(34, 24, 16, 0.42)';
-    sctx.fillStyle = tint;
-    sctx.fillRect(0, 0, W, 252);
-
-    sctx.drawImage(distressedWalls(room.id),0,0);
-    // Sagging electrical lead nailed across the plaster.
-    sctx.strokeStyle='#0e1014';sctx.lineWidth=1.5;
-    sctx.beginPath();sctx.moveTo(0,44); sctx.quadraticCurveTo(64,88,130,61);
-    sctx.quadraticCurveTo(169,76,240,39);sctx.stroke();
-    sctx.fillStyle='#272628';sctx.fillRect(124,55,13,11);
-    sctx.fillStyle='#777471';sctx.fillRect(127,58,3,2);
-    // 2. Perspective floor with baked tile/wood
-    var flTex = room.floor === 'wood' ? textures.floorWood : textures.floorTile;
-    if (flTex) {
-      sctx.drawImage(flTex, 0, 248, W, 132);
-    } else {
-      sctx.fillStyle = '#1b1a1c';
-      sctx.fillRect(0, 248, W, 132);
+    function rod(x,y,u,v,w,c){
+      g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.lineWidth=w;g.strokeStyle=c;g.stroke();
     }
-    var floorShade = sctx.createLinearGradient(0, 248, 0, H);
-    floorShade.addColorStop(0, 'rgba(6, 5, 8, 0.68)');
-    floorShade.addColorStop(1, 'rgba(18, 16, 20, 0.25)');
-    sctx.fillStyle = floorShade;
-    sctx.fillRect(0, 248, W, 132);
+    function curve(x,y,a,b,u,v,w,c){
+      g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(a,b,u,v);g.lineWidth=w;g.strokeStyle=c;g.stroke();
+    }
+    function shape(c,...p){
+      g.beginPath();g.moveTo(p[0],p[1]);
+      for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);
+      g.closePath();g.fillStyle=c;g.fill();
+    }
+    function gradient(x,y,u,v,...colors){
+      const f=g.createLinearGradient(x,y,u,v);
+      colors.forEach((c,i)=>f.addColorStop(i/(colors.length-1),c));return f;
+    }
+    function haze(x,y,w,h,from,to='#0000'){
+      g.save();g.translate(x,y);g.scale(w,h);
+      const f=g.createRadialGradient(0,0,.02,0,0,1);
+      f.addColorStop(0,from);f.addColorStop(1,to);rect(-1,-1,2,2,f);g.restore();
+    }
+    function panel(x,y,w,h,base=oak){
+      rect(x+1,y+1,w,h,'#090604bc');rect(x,y,w,h,base);
+      rect(x,y,w,1,'#deb58963');rect(x,y,1,h,'#cab39242');
+      rect(x+2,y+2,w-4,h-4,gradient(x,y,x+w*.7,y+h,'#0905048f','#1d100900','#ffd28628'));
+      for(let i=0;i<w*1.4;i++){
+        const a=x+1+r()*(w-2),b=y+r()*h;
+        rod(a,b,a-.5+r(),Math.min(y+h,b+r()*39),.37,i%3?'#0d05044f':'#ecc18238');
+      }
+      rect(x+2,y+2,w-4,.8,'#14090194');rect(x+2,y+h-2,w-4,.7,'#cca87862');
+    }
+    function petals(x,y,size,hue){
+      for(let i=0;i<5;i++){
+        const a=i*1.257;
+        oval(x+size*Math.sin(a),y-size*Math.cos(a),.38*size,.87*size,hue,a);
+      }
+      oval(x,y,.44*size,.44*size,'#d3a673a5');
+    }
+    function curtain(x,y,w,h,crimson){
+      rect(x,y,w,h,crimson?'#3d2229':'#183231');
+      for(let k=0;k<w;k+=7){
+        const d=k%3-1,b=y+h-d;
+        shape(gradient(x+k,y,x+k+7,y,ink,crimson?'#814049':'#556462','#181318'),
+          x+k,y,x+k+7,y,x+k+8+d,b,x+k+d,b+2);
+        rod(x+k+2,y,x+k+1+d,b,.6,'#fae6cc54');
+        curve(x+k+1,b-10,x+k+4,b-7,x+k+8,b-10,.8,'#a18060');
+        curve(x+k+1,y,x+k+3,y-7,x+k+5,y,1.1,'#927767');
+      }
+      for(let j=0;j<5;j++)for(let k=5;k<w;k+=9)petals(x+k,y+h-16-j*7,1.4,'#d68d686c');
+      rect(x,y,w,h,gradient(x,y,x,y+h,'#0b0609b0','#1b0a0800','#0b06095c'));
+    }
+    const wall=room.surface==='tile'?textures.tile:room.surface==='wood'?textures.wood:textures.plaster;
+    if(wall)g.drawImage(wall,0,0,W,252);else rect(0,0,W,252,'#282624');
+    rect(0,0,W,252,({tamu:'#1a2c4456',mandi:'#122e3660',dapur:'#1c262257',kamar:'#2a181e5b'})[id]||'#2218106c');
+    g.drawImage(distressedWalls(id),0,0);
+    // Angled floor boards and grout converge against a damp threshold.
+    const floor=room.floor==='wood'?textures.floorWood:textures.floorTile;
+    if(floor)g.drawImage(floor,0,248,W,132);else rect(0,248,W,132,'#1b1a1c');
+    const wood=room.floor==='wood';
+    rect(0,248,W,132,wood?'#36211bc4':'#273237df');
+    for(let i=-6;i<=6;i++){
+      const dx=i*(wood?17:23);
+      rod(120+dx,247,120+dx*2.7,H,1,'#0a0b0ec2');
+      rod(121+dx,248,121+dx*2.7,H,.5,'#9b9a836f');
+    }
+    for(const y of wood?[265,317]:[257,272,295,331]){
+      rod(0,y,W,y,1,'#070608be');rod(0,y+1,W,y+1,.5,'#d4ccae64');
+    }
+    for(let k=0;k<270;k++){
+      const x=r()*W,y=248+r()*104;
+      if(wood)rod(x,y,x+(x-120)*.16,y+16,.55,'#10080669');
+      else rect(x,y,1+r()*8,.57,k%5?'#0b101639':'#b8dcf239');
+    }
+    rect(0,248,W,132,gradient(0,248,0,H,'#060508bf','#0e071039','#0a060db5'));
+    for(const side of [0,1]){
+      g.save();if(side){g.translate(W,0);g.scale(-1,1)}
+      shape(gradient(0,0,34,0,'#020208e3','#09060b68'),0,0,34,34,34,252,0,316);
+      shape('#1a1513',0,306,34,245,34,252,0,316);
+      rod(0,305,34,245,1,'#846951');rod(34,37,34,245,1,'#0e0b0d');
+      g.restore();
+    }
+    rect(34,246,W-68,7,'#15100edf');rect(34,246,172,.9,'#987b5a');
+    rect(0,0,W,66,gradient(0,0,0,66,'#020205','#05070833'));
+    if(id!=='loteng'){
+      curve(0,44,64,88,130,61,1.5,'#0e1014');curve(130,61,169,76,240,39,1.5,'#0e1014');
+      rect(124,55,13,11,'#272628');rect(127,58,3,2,'#777471');
+      for(let j=0;j<3;j++)rod(131+j*1.5,57,131+j*1.5,64,.6,ink);
+    }
+    if(id==='tamu'){
+      haze(75,184,115,123,'#799fc12a');haze(178,151,47,126,'#0d0a12d0');
+      // A narrow hall past the teak lintel. Vent holes reveal the kitchen light.
+      panel(142,88,58,161,'#332720');
+      for(let j=0;j<6;j++){
+        const x=148+j*8;
+        shape('#0b0a0b',x,98,x+3,91,x+6,98,x+3,105);
+        rod(x+1,98,x+3,93,1,'#806f63');oval(x+3,98,1.8,2,'#94b3b96f');
+      }
+      rect(148,108,46,142,gradient(148,0,194,0,'#08090d','#293b46','#11131a'));
+      shape('#08090db7',148,108,194,108,184,145,162,145);
+      rod(149,110,163,146,.7,'#b8d1dc71');rod(193,110,184,146,.8,'#0a0b0d');
+      rect(161,143,26,88,'#12171c');rect(163,146,22,83,'#08080c');
+      rect(181,149,2,80,'#91876b');rect(163,228,20,1,'#b4ac89');
+      shape(gradient(171,227,171,283,'#c7c4a873','#8da5bc04'),163,229,184,229,197,283,86,283);
+      for(let i=0;i<3;i++)rod(186,156+i*23,193,149+i*22,.8,'#7d857873');
+      rect(146,108,1,139,'#9c8066');rect(194,108,1,139,'#502e1d');
+      oval(145,179,1.4,3,gold);rect(144,175,1,7,'#c7b89c');
+      // Clock housing. Tinted glass and brass pendulum are drawn separately.
+      haze(68,112,29,44,'#03050ae3');panel(53,84,28,48,'#443127');
+      panel(50,81,34,5);panel(51,129,32,5);rect(59,101,16,25,'#0f1016');
+      for(const a of [55,78]){rect(a,88,2.2,38,'#987455');rect(a+.7,88,.6,38,'#e0c5a371')}
+      oval(67,95,12,12,ink);oval(67,95,11,11,'#927554');
+      // Gilt frame with oxidised spots in its corners.
+      haze(121,99,32,41,'#05040aaa');panel(100,73,40,48);
+      rect(103,76,34,42,'#bca37d');rect(104,77,32,40,'#27170f');rect(106,79,28,36,'#ad9476');
+      for(let j=0;j<80;j++)oval(106+r()*28,79+r()*36,r(),r(),'#36241e3a');
+      // Buffet with cane inserts, two brass drop pulls and an old CRT.
+      haze(72,250,66,13,'#020308e0');
+      panel(42,212,62,39);panel(39,205,68,6,'#4b3729');
+      for(const a of [45,75]){
+        panel(a,213,26,33,'#392921');rect(a+4,217,18,24,'#150e0a');
+        for(let j=0;j<9;j++){
+          rod(a+4+j*2,217,a+5+j*2,241,.9,'#67503c');
+          rod(a+4,218+j*2.6,a+22,218+j*2.6,.8,'#46362a');
+        }
+        const u=a<60?a+21:a+5;
+        oval(u,222,1.6,2,gold);rod(u,223,u,227,1.6,'#8f734e');
+      }
+      rod(51,132,71,162,1.5,ink);rod(71,162,84,121,1.5,ink);
+      oval(51,132,1.5,2,'#5e574f');oval(84,121,1.5,2,'#5e574f');
+      curve(96,194,112,202,110,227,1.5,ink);curve(110,227,104,274,166,252,1.4,ink);
+      panel(45,161,57,45,gradient(45,161,99,201,'#413f39','#13151a','#3f342e'));
+      rect(49,165,44,35,'#79746c');rect(50,166,42,33,'#090708');
+      for(const b of [171,180]){
+        oval(97,b,3.3,3.4,'#12151b');oval(97,b,2.45,2.6,'#8c9184');rod(96,b+1.6,98,b-2,1,'#2e2721');
+      }
+      for(let j=0;j<7;j++)rect(94,186+j*1.2,5,.5,'#090608');
+      rect(94,196,2,1,'#bd2924');rect(51,201,34,.8,'#80837d');
+      // A three-quarter view of the hiding spot. The packet rests on the rim.
+      haze(169,305,85,23,'#010108ed');
+      for(const a of [132,199,139,188]){
+        const near=a===132||a===199;
+        panel(a,279,near?8:5,near?42:24);
+        for(let k=0;k<3;k++)oval(a+4,288+k*4,near?5:3,2,k%2?oak:'#5f4633');
+      }
+      shape(gradient(145,257,145,276,'#684e36','#39261d'),137,257,198,257,213,274,125,274);
+      for(let k=0;k<10;k++)rod(138+k*6,257,126+k*9,274,.4,'#ae926760');
+      panel(125,273,88,11,'#422f20');rect(126,273,86,1,'#b69771');
+      for(let k=0;k<10;k++)petals(132+k*8,279,1.8,'#815d3c');
+      // Tea left on the table.
+      oval(149,267,12,3,ink);oval(149,265,10,2.8,'#8b826e');oval(155,260,4,3,'#8a8070');oval(155,260,2.7,2,ink);
+      rect(143,255,11,10,gradient(143,0,154,0,'#463f36','#a9a087','#5f513e'));
+      oval(148.5,255,5.5,1.8,'#baae91');oval(148.5,255.5,4.7,1.1,'#2c140d');
+    }else if(id==='kamar'){
+      // Wet glass, bars and a row of roof tiles across the alley.
+      panel(43,69,72,114);rect(46,72,66,108,gradient(62,73,92,179,'#121928','#355875','#202335'));
+      haze(89,100,51,73,'#90bad379');
+      shape('#141724',46,152,75,124,112,149,112,180,46,180);
+      for(let k=0;k<10;k++)rod(76+k*3.5,124+k*2.4,70+k*4,156,.9,'#42506a');
+      for(let j=0;j<98;j++){
+        const x=48+r()*61,y=73+r()*96;
+        oval(x,y,.47,1.06,'#b5dbeb91');rod(x,y,x-1,y+7*r(),.37,'#b0d8ec6e');
+      }
+      for(const a of [55,79,102])rod(a,72,a,180,2.3,'#1c1514');
+      rod(46,126,112,126,3,ink);rect(43,180,70,3,'#856c53');
+      rod(37,65,117,65,2,'#4e3d30');curtain(39,68,21,138,true);
+      shape(gradient(74,90,130,247,'#a5cff344','#3c577300'),66,73,111,73,187,259,58,260);
+      // The wardrobe remains ajar. The fingers and the overgrown pencil mark are live.
+      haze(163,249,63,21,'#000006c4');
+      panel(133,86,67,162);panel(130,80,73,7,'#3c2a20');panel(134,241,66,7);
+      rect(164,88,7,151,ink);
+      for(const a of [135,170]){
+        panel(a,89,29,150,'#503323');panel(a+3,181,22,53,'#42261c');
+        for(let k=0;k<14;k++){
+          const y=102+5*k;
+          rect(a+3,y,23,4,gradient(0,y,0,y+4,'#19100c','#825b41','#22160f'));
+        }
+        for(let k=0;k<3;k++)petals(a+8+k*6,96,2,'#8b673d');
+        const u=a===135?160:173;
+        oval(u,184,2.5,5,ink);rod(u,181,u,188,1.5,gold);oval(u,182,1,1,'#eddab2');
+      }
+      panel(117,87,13,151);rect(118,87,9,150,'#b19a77');
+      for(let tick=0;tick<30;tick++)rect(118,234-tick*5,tick%5?3:7,1,'#504233');
+      g.font='italic 8px serif';g.textAlign='right';
+      for(let k=0;k<3;k++){
+        const y=169-k*16;
+        rect(84,y-6,27,10,'#0c111951');g.fillStyle='#dfcead';g.fillText('N.  '+(6+k)+' th',112,y+2);
+        rect(113,y,15,1.5,'#6e2625');
+      }
+      // Thin mattress with a bent bolster and flower-print coverlet.
+      haze(80,289,77,17,'#020007c5');panel(32,277,91,10);panel(34,228,7,74);panel(114,245,8,57);
+      shape('#7c5257',35,242,103,242,117,263,35,263);
+      for(let j=0;j<13;j++){
+        const a=34+j*6;
+        rect(a,260,7,19+j%3,gradient(a,0,a+7,0,'#35202a','#7d5552','#4f303b'));
+        for(let k=0;k<3;k++)petals(a+2,256+7*k,1.4,'#dfb3978a');
+      }
+      oval(58,246,24,8,'#473339');oval(59,243,23,7,'#a28c78',-.09);
+      curve(39,244,54,235,77,239,1,'#e0c9a4');
+      curve(146,266,163,281,146,298,1.3,'#ac202a');
+      for(let k=0;k<6;k++)curve(146,298,110+k*6,280+k*3,144+k,295,1,'#96232a');
+    }else if(id==='dapur'){
+      // Mismatched enamel utensils. The missing knife leaves a clean slot.
+      haze(86,129,67,77,'#020405bd');panel(41,91,76,70);
+      rect(76,93,8,66,'#090709');panel(43,93,33,65,'#483023');panel(83,93,32,65,'#412d23');
+      for(const a of [46,86]){
+        panel(a,97,25,55,'#34231e');rect(a+3,101,19,45,'#13181b');
+        for(let j=0;j<3;j++){
+          const y=114+j*15;
+          rect(a+4,y,17,1,'#755440');
+          for(let k=0;k<3;k++)oval(a+12,y-2-k*2,6-j,.99,'#a4a392');
+        }
+        shape('#77887135',a+3,101,a+20,101,a+7,146,a+3,146);
+      }
+      for(const a of [70,86]){rect(a,134,2,10,'#a19a80');rect(a,134,1,7,'#e0d4aa')}
+      panel(37,209,107,44,'#304043');panel(41,213,46,35,'#2b3536');panel(90,213,46,35,'#2b3536');
+      for(const a of [81,95])rod(a,218,a,226,2,'#a1a486');
+      rect(35,204,108,7,gradient(0,204,0,211,'#b6b2a1','#555954','#111617'));
+      for(let j=0;j<8;j++)rect(35+j*13,204,1,6,'#1f2a2b');
+      for(let j=0;j<3;j++){
+        const x=50+j*17;
+        rod(x,163,x+1,168,1,'#858175');rod(x+1,168,x+3,183,2,'#564436');
+        oval(x+3,185,3+j,5+j,'#181a18');oval(x+4,185,2+j,4+j,'#545d59');
+      }
+      for(let k=0;k<4;k++){
+        const y=203-k*2;
+        oval(66,y,15,2.4,'#494e44');oval(66,y-1,15,1.6,'#afb19a');
+      }
+      shape('#6c4930',96,204,114,204,109,185,93,187);
+      rod(95,188,109,186,2,'#977b57');rect(96,188,6,2,ink);
+      for(const x of [102,107]){rod(x,177,x+1,186,3,'#130f10');rect(x,179,1,1,gold)}
+      oval(128,203,9,2,'#132021');rect(119,192,17,11,gradient(119,0,136,0,ink,'#76857d','#212726'));
+      oval(127,192,9,2,'#9a9a86');oval(128,189,3,2,'#181611');
+      rect(142,86,56,166,ink);rod(138,83,202,83,3,gold);
+      curtain(142,86,21,164,true);curtain(177,86,21,164,true);
+      // Countertop shadows continue on the wet floor.
+      haze(94,254,66,8,'#010305c9');haze(172,258,37,17,'#52181959');
+      for(let i=0;i<38;i++)rect(152+r()*42,252+r()*42,2+r()*14,.49,'#d7b0ab29');
+      // A low bamboo stool in front of the cupboards supports the salt.
+      haze(76,267,32,8,'#020406ce');
+      for(const a of [55,90]){
+        rod(a,233,a+(a<70?-4:4),266,5,'#523928');
+        rod(a,233,a+(a<70?-4:4),266,1,'#9b735459');
+      }
+      rod(53,249,92,249,3,'#60462c');
+      panel(49,231,48,5,'#654733');oval(73,230,24,4,'#866242');
+      for(let a=57;a<94;a+=7)rod(a,227,a-4,232,.8,'#402916');
+    }else if(id==='mandi'){
+      panel(63,75,52,68,'#28504e');
+      rect(66,78,46,62,gradient(66,78,119,129,'#73867f','#354950','#1e2834'));
+      rect(72,85,15,54,'#0d1d286b');rect(75,86,2,53,'#5a767d');
+      for(let j=0;j<115;j++){
+        const x=66+r()*45,y=78+r()*59;
+        oval(x,y,.43,r()*1.2,'#b6f2ff5c');rod(x,y,x+.3,y+r()*2,.4,'#12212b86');
+      }
+      for(const [x,y,u,v] of [[74,82,92,114],[92,114,108,128],[92,114,90,130],[87,105,102,100],[91,125,87,136]]){
+        rod(x,y,u,v,1,'#0e1419');rod(x+.7,y,u+.7,v,.5,'#99c1c4');
+      }
+      // Damp towel on the only intact hook.
+      rod(144,88,195,88,2,'#adb5ab');oval(146,88,3,3,'#565946');oval(194,88,3,3,'#565946');
+      curtain(155,91,28,82,false);
+      const pipe=gradient(48,0,56,0,'#0b1014','#596968','#1b2224');
+      rect(49,72,6,102,pipe);rect(49,72,38,5,'#313a3a');
+      rect(76,76,17,4,'#606963');rect(77,78,16,1,'#adb9ac');
+      for(const b of [82,132,161]){rect(47,b,10,4,'#374445');rect(48,b,9,1,'#84918a')}
+      rect(46,169,111,84,'#16252a');
+      shape(gradient(0,173,0,207,'#768281','#465c65'),46,173,154,173,160,204,40,204);
+      rect(41,204,118,49,gradient(40,205,154,244,'#4e6c70','#2a4048','#183038'));
+      for(let i=0;i<6;i++){
+        rod(41+i*20,204,41+i*20,253,1,'#111d21');rod(42+i*20,205,42+i*20,252,.5,'#bfded996');
+      }
+      for(let i=0;i<3;i++)rod(41,204+i*16,159,204+i*16,1,'#111d21');
+      shape(gradient(0,178,0,201,'#101416','#203943','#061113'),54,178,147,178,152,200,49,200);
+      for(let i=0;i<51;i++)rect(55+r()*79,178+r()*20,1+r()*14,.62,'#82c8d52f');
+      for(const [x,y] of [[62,186],[74,193],[118,188],[132,195]])oval(x,y,1.36,.7,'#f4efd4',x*.3);
+      // A small plastic dipper with a fraying red wrist loop.
+      oval(131,189,12,4,'#070809b3');rect(122,182,17,8,'#405c56');oval(130,182,9,3,'#718777');
+      oval(130,182,7,2,'#273a35');rod(137,183,149,169,3,'#7b8f7e');oval(149,169,1,1,ink);
+      curve(149,169,142,193,145,204,1.2,'#9c2626');curve(145,204,146,222,141,241,1.4,'#b51c2a');
+      oval(89,156,5,5,'#272d31');rect(88,154,12,5,'#6c7a7e');rect(87,154,11,1,'#d0d6c9');
+      rod(91,150,91,154,3,'#525451');rod(86,150,97,150,2.6,'#84503e');
+      haze(88,260,72,16,'#080d14ae');
+      for(let i=0;i<44;i++)rect(46+r()*84,258+r()*32,3+r()*21,.78,'#acc8ca38');
+    }else if(id==='loteng'){
+      // A single missing tile. Narrow bands of woven bamboo wrap the rafters.
+      for(let k=0;k<2;k++){
+        g.save();if(k){g.translate(240,0);g.scale(-1,1)}
+        shape('#0d0a0d',0,0,120,0,120,17,0,101);
+        for(let j=0;j<4;j++){
+          const x=21+j*28,y=88-j*20;
+          rod(x,y,x+1,248,3,'#1e140f');rod(x+2,y,x+3,247,1,'#6a4e34');
+          for(let i=0;i<4;i++)rod(x-4,y+2*i,x+5,y+3+i*2,.85,'#aa835d');
+        }
+        rod(0,102,120,16,9,'#281d13');rod(0,106,119,21,.9,'#bd9867');
+        g.restore();
+      }
+      rect(0,110,240,7,'#20150f');rect(0,110,240,1,'#815e43');
+      for(let j=0;j<10;j++)curve(139,115+j*.62,176+j,130+j*9,198,116+j*1.9,.5,'#99867e88');
+      shape('#849ab3',106,48,134,48,140,78,100,78);
+      for(let j=0;j<4;j++)rod(108+j*6,46,101+j*9,80,j===2?1:3,'#12141c');
+      shape(gradient(130,57,96,264,'#9bbad673','#5d759f00'),108,54,134,54,114,255,30,255);
+      // A brass-bound travel chest, family parcels, and a tiny empty dress.
+      haze(149,254,94,17,'#080710e4');
+      panel(41,212,78,37,'#36261e');panel(39,204,81,13,'#524334');
+      for(const x of [49,103]){rect(x,205,6,43,'#181310');rect(x,205,1,43,gold)}
+      rect(73,214,12,11,'#7f693c');rect(75,217,8,6,'#191719');rect(78,216,2,5,gold);
+      for(const [x,y,w,h] of [[142,194,54,56],[151,152,40,41]]){
+        rect(x,y,w,h,gradient(x,y,x+w,y+h,'#805537','#563b28','#382217'));
+        shape('#a78860',x,y,x+8,y-6,x+w+5,y-6,x+w,y);
+        shape('#2e221a',x+w,y,x+w+5,y-6,x+w+5,y+h-6,x+w,y+h);
+        rect(x+w*.39,y,w*.19,h*.29,'#ae845384');rect(x,y+h*.48,w,5,'#b499767b');
+        rect(x,y,w,.7,'#ddaf76');
+        rect(x+4,y+h-13,20,9,'#b79d74');for(let j=0;j<8;j++)rect(x+6+j*2,y+h-11,j%2?1:1.4,5,ink);
+        for(let j=0;j<28;j++)rect(x+r()*(w-6),y+r()*h,5,.48,'#1b0a0a64');
+      }
+      curve(111,111,97,125,110,125,1.2,'#a28b65');rod(110,125,83,141,1.2,gold);rod(110,125,135,141,1.2,gold);
+      shape(gradient(83,137,131,137,'#28181e','#8d4641','#351718','#763735','#180d14'),
+        102,130,117,130,137,143,129,153,122,149,132,195,88,195,98,149,91,154,82,143);
+      shape('#bba176',101,131,110,144,118,131,109,136);
+      for(let i=0;i<7;i++)petals(92+i*6,190,1.6,'#dfbe866d');
+      for(let i=0;i<8;i++)rod(99+i*3,155,89+i*6,195,1,'#12090984');
+    }else if(id==='jahit'){
+      // Real thread, billowing fabric and a marked cutting pattern.
+      haze(79,109,108,118,'#ffe3aece');
+      rect(78,32,2,62,'#201813');shape('#473425',73,89,84,89,94,102,63,102);
+      oval(79,102,15,2,'#efbc80');oval(79,105,4,6,'#fff0c3');
+      panel(143,80,52,64);rect(147,81,46,60,'#b39872');
+      shape('#5a3b36',162,91,150,100,155,108,161,104,155,127,184,127,178,104,183,108,189,100,178,91);
+      for(let j=0;j<11;j++)rect(151+j*3,131,1,j%3?3:6,'#4d3527');
+      for(let j=0;j<4;j++)petals(159+j*7,123,1.35,'#d2aa77');
+      rod(169,92,169,120,.7,'#c19d69');
+      for(const [a,b] of [[149,84],[190,139]])oval(a,b,1.2,1.2,'#451514');
+      haze(118,263,111,22,'#0a0404ce');panel(35,189,170,10,'#402717');
+      rect(35,189,170,2,'#bf8657');
+      for(const x of [51,181]){
+        panel(x,199,9,69,'#161718');rod(x+4,209,121,255,2,'#39291e');
+        oval(x+4,209,2,2,gold);rod(x-4,268,x+14,268,3,'#1d1513');
+      }
+      panel(94,248,53,8,'#242222');rod(120,252,170,165,2,'#151211');
+      rect(70,183,95,6,'#141314');
+      shape(gradient(79,144,82,184,'#594835','#0d0c0b','#222324','#0d090e','#655746'),
+        78,145,148,144,154,147,152,176,157,183,124,183,130,175,130,163,124,157,96,157,90,167,78,167);
+      rect(79,148,65,1,'#bd9560');rect(78,148,12,20,'#282223');rect(80,150,5,15,'#928779');
+      for(let j=0;j<7;j++)petals(95+j*7,152,1.3,'#b99156');
+      rect(82,167,2,16,'#ded1ad');rect(72,181,37,3,'#a48667');
+      for(let j=0;j<9;j++){
+        const a=39+j*4;
+        rect(a,182,5,41+j%3,gradient(a,0,a+5,0,'#162328','#3e6662','#192a28'));
+        for(let k=0;k<2;k++)petals(a+2,214+k*4,1,'#c0ad7c');
+      }
+      curve(80,181,86,242,57,253,1.1,'#a42117');
+      g.beginPath();g.arc(165,162,22,0,Math.PI*2);g.lineWidth=1.5;g.strokeStyle='#c09454';g.stroke();
+    }
+    sets[id]=plate;
+    return plate;
+  }
 
-    // 3. Perspective side walls & ceiling shadow
-    sctx.fillStyle = 'rgba(4, 4, 7, 0.56)';
-    sctx.beginPath();
-    sctx.moveTo(0, 0); sctx.lineTo(34, 34); sctx.lineTo(34, 252); sctx.lineTo(0, H);
-    sctx.closePath();
-    sctx.fill();
-
-    sctx.beginPath();
-    sctx.moveTo(W, 0); sctx.lineTo(W - 34, 34); sctx.lineTo(W - 34, 252); sctx.lineTo(W, H);
-    sctx.closePath();
-    sctx.fill();
-
-    var ceilG = sctx.createLinearGradient(0, 0, 0, 56);
-    ceilG.addColorStop(0, 'rgba(3, 3, 6, 0.82)');
-    ceilG.addColorStop(1, 'rgba(3, 3, 6, 0)');
-    sctx.fillStyle = ceilG;
-    sctx.fillRect(0, 0, W, 56);
-
-    // Baseboard trim
-    sctx.fillStyle = 'rgba(20, 16, 14, 0.85)';
-    sctx.fillRect(34, 246, W - 68, 7);
-
-    // 4. Room-specific Indonesian environmental props
-    if (room.id === 'tamu') {
-      // Framed faded family photo on back wall
-      sctx.fillStyle = '#1b1512';
-      sctx.fillRect(102, 74, 36, 46);
-      sctx.fillStyle = '#48423a';
-      sctx.fillRect(106, 78, 28, 38);
+  function drawRoomArchitecture(room,isTitleScene){
+    var t=state.t,still=reducedMotion.matches||global.NightOptions?.still;
+    var nearby=!isTitleScene&&(state.doll.inRoom||isAdjacent(room.id,state.doll.room));
+    sctx.drawImage(sets[room.id]||buildSet(room),0,0,W,H);
+    sctx.save();
+    if(room.id==='tamu'){
       // A face is missing from the picture after the first packet is opened.
       sctx.fillStyle='#afa083';sctx.fillRect(107,79,26,35);
       for(var relative=0;relative<3;relative++){
@@ -1983,27 +2285,11 @@
       sctx.beginPath();sctx.moveTo(110,80);sctx.lineTo(116,94);sctx.lineTo(114,99);
       sctx.lineTo(123,112);sctx.stroke();
 
-      // Dark teak hallway archway right-center
-      sctx.fillStyle = '#07070a';
-      sctx.fillRect(148, 108, 46, 142);
-      sctx.strokeStyle = 'rgba(92, 82, 70, 0.42)';
-      sctx.lineWidth = 2;
-      sctx.strokeRect(148, 108, 46, 142);
 
-      // A second doorway and a strip of light from the kitchen beyond it.
-      var corridor=sctx.createLinearGradient(148,0,194,0);
-      corridor.addColorStop(0,'#08090d');corridor.addColorStop(.6,'#293b46');corridor.addColorStop(1,'#11131a');
-      sctx.fillStyle=corridor;sctx.fillRect(149,109,44,139);
-      sctx.fillStyle='#08080c';sctx.fillRect(163,146,22,83);
-      sctx.fillStyle='#696451';sctx.fillRect(181,149,2,80);
-      sctx.fillStyle='#8e8d78';sctx.fillRect(163,228,20,1);
-      sctx.fillStyle='rgba(125,153,167,.30)';
-      sctx.beginPath();sctx.moveTo(163,229);sctx.lineTo(184,229);sctx.lineTo(194,273);
-      sctx.lineTo(104,273);sctx.fill();
       if(state.tvTrap && !state.doll.inRoom && isAdjacent('tamu',state.doll.room) && !isBraced('tamu',state.doll.room)){
         // She moves only when the thread ticks. The doorway clips the body,
         // so the player sees the head first, then a hand reaching for the wire.
-        var approach=reducedMotion.matches ? .72 : 1-Math.min(1,Math.floor(state.doll.moveTimer*3)/16);
+        var approach=still ? .72 : 1-Math.min(1,Math.floor(state.doll.moveTimer*3)/16);
         sctx.save();sctx.beginPath();sctx.rect(149,110,44,138);sctx.clip();
         drawDollEntity(193-approach*21,203-approach*13,.48+approach*.45,approach>.7?2:1,.94,true);
         sctx.restore();
@@ -2014,15 +2300,10 @@
         sctx.beginPath();sctx.moveTo(187-lean*10,176);sctx.lineTo(193,170);
         sctx.lineTo(193,231);sctx.lineTo(182,231);sctx.fill();
       }
-      // A stopped pendulum case restarts only when the doll has reached this room.
+
       sctx.save();sctx.translate(67,93);
-      var oak=sctx.createLinearGradient(-15,0,15,0);
-      oak.addColorStop(0,'#1d1716');oak.addColorStop(.58,'#44352d');oak.addColorStop(1,'#211b1c');
-      sctx.fillStyle=oak;sctx.fillRect(-13,-8,26,44);
-      sctx.fillRect(-16,-10,32,4);sctx.fillRect(-15,34,30,4);
-      sctx.fillStyle='#100f15';sctx.fillRect(-8,11,16,21);
       sctx.save();
-      sctx.rotate(state.doll.inRoom?.18*Math.sin(t*5):-.14);
+      sctx.rotate(state.doll.inRoom&&!still?.18*Math.sin(t*5):-.14);
       sctx.fillStyle='#8d7958';sctx.fillRect(-.7,9,1.4,18);
       sctx.beginPath();sctx.arc(0,26,4,0,6.29);sctx.fill();sctx.restore();
       sctx.fillStyle='#b6aa8e';sctx.beginPath();sctx.arc(0,2,10,0,6.29);sctx.fill();
@@ -2030,20 +2311,6 @@
       for(var hour=0;hour<12;hour++)sctx.fillRect(Math.cos(hour*.524)*8-.5,1.5+Math.sin(hour*.524)*8,1,1);
       sctx.fillRect(0,2,5,1);sctx.fillRect(0,-5,1,8);
       sctx.restore();
-      // Vintage teak buffet & flickering static CRT TV (left-mid) with floor grounding shadow
-      sctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-      sctx.fillRect(40, 250, 66, 5);
-      sctx.fillStyle = '#251a14';
-      sctx.fillRect(42, 206, 62, 46);
-      sctx.strokeStyle = 'rgba(110, 86, 66, 0.28)';
-      sctx.lineWidth = 1;
-      sctx.strokeRect(45, 211, 26, 36);
-      sctx.strokeRect(75, 211, 26, 36);
-      sctx.fillStyle = '#161820';
-      sctx.fillRect(46, 162, 54, 44);
-      sctx.strokeStyle = 'rgba(130, 155, 180, 0.3)';
-      sctx.lineWidth = 1;
-      sctx.strokeRect(46, 162, 54, 44);
 
       // Glowing CRT static snow screen (dims & dies near end of exorcism)
       var tvAlive = !(state.phase === 'exorcise' && state.exorciseTimer < 0.72);
@@ -2051,7 +2318,7 @@
       sctx.fillStyle = tvAlive ? ('rgba(136, 204, 248, ' + tvA.toFixed(2) + ')') : 'rgba(18, 22, 28, 0.9)';
       sctx.fillRect(51, 167, 40, 31);
       if (tvAlive) {
-        var tvSeed = (t * 24) | 0;
+        var tvSeed = still?1:(t * 24) | 0;
         for (var sy = 0; sy < 30; sy += 2) {
           for (var sx = 0; sx < 38; sx += 3) {
             var nv = HA ? HA.hash2(sx + tvSeed * 7, sy + tvSeed * 13) : Math.random();
@@ -2066,13 +2333,8 @@
         }
       }
 
-      // Rabbit ears, control dials, and a cable running under the open door.
-      sctx.strokeStyle='#15161a';sctx.lineWidth=1.5;
-      sctx.beginPath();sctx.moveTo(51,132);sctx.lineTo(71,162);sctx.lineTo(84,121);
-      sctx.moveTo(97,197);sctx.bezierCurveTo(132,212,83,274,166,252);sctx.stroke();
-      sctx.fillStyle='#828481';sctx.fillRect(93,169,4,4);sctx.fillRect(93,178,4,4);
-      sctx.fillStyle='#b32724';sctx.fillRect(94,196,2,1);
-      if (tvAlive && (state.doll.inRoom || isAdjacent(room.id,state.doll.room))) {
+
+      if (tvAlive && nearby) {
         sctx.fillStyle='rgba(5,16,25,.76)';
         sctx.beginPath();sctx.ellipse(72,182,6,9,.23,0,6.29);sctx.fill();
         sctx.fillRect(63,190,17,8);
@@ -2086,260 +2348,65 @@
         sctx.fillRect(0, 80, W, 290);
       }
 
-      // Dark wooden coffee table foreground right (kolong meja)
-      sctx.fillStyle = '#201614';
-      sctx.fillRect(126, 272, 86, 11);
-      sctx.fillRect(132, 283, 7, 38);
-      sctx.fillRect(199, 283, 7, 38);
 
-    } else if (room.id === 'kamar') {
-      // Tall moonlit window with curtains center-left
-      sctx.fillStyle = '#18263a';
-      sctx.fillRect(46, 72, 66, 108);
-      sctx.strokeStyle = '#121010';
-      sctx.lineWidth = 3;
-      sctx.strokeRect(46, 72, 66, 108);
-      sctx.beginPath();
-      sctx.moveTo(79, 72); sctx.lineTo(79, 180);
-      sctx.moveTo(46, 126); sctx.lineTo(112, 126);
-      sctx.stroke();
-
-      // Swaying faded curtain
-      var sway = Math.sin(t * 1.3) * 3;
-      sctx.fillStyle = '#361820';
-      sctx.beginPath();
-      sctx.moveTo(40, 68); sctx.lineTo(66 + sway, 68); sctx.lineTo(60 - sway, 206); sctx.lineTo(38, 206);
-      sctx.closePath();
-      sctx.fill();
-
-      // Tall wooden Indonesian lemari (wardrobe with louver slats!) right-back
-      sctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-      sctx.fillRect(131, 246, 72, 6);
-      sctx.fillStyle = '#2b1c14';
-      sctx.fillRect(134, 86, 66, 162);
-      sctx.strokeStyle = 'rgba(120, 92, 68, 0.35)';
-      sctx.lineWidth = 1;
-      sctx.strokeRect(134, 86, 66, 162);
-      // Dark slightly ajar gap between doors
-      sctx.fillStyle = '#050406';
-      sctx.fillRect(165, 88, 4, 158);
-      // Horizontal louver slats on wardrobe doors
-      sctx.fillStyle = 'rgba(8, 6, 5, 0.65)';
-      for (var sl = 104; sl < 176; sl += 7) {
-        sctx.fillRect(140, sl, 22, 2);
-        sctx.fillRect(172, sl, 22, 2);
-      }
-
-      var spill=sctx.createLinearGradient(74,90,130,237);
-      spill.addColorStop(0,'rgba(128,175,218,.58)');spill.addColorStop(1,'rgba(62,94,122,0)');
-      sctx.fillStyle=spill;sctx.beginPath();sctx.moveTo(66,73);sctx.lineTo(111,73);
-      sctx.lineTo(181,242);sctx.lineTo(57,252);sctx.fill();
-      sctx.fillStyle='#a08c72';sctx.fillRect(159,181,3,8);sctx.fillRect(171,181,3,8);
-      sctx.fillStyle='#b8a390';
-      for(var finger=0;finger<4;finger++) sctx.fillRect(166,151+finger*4,5+Math.sin(t*1.8)*2,2);
-      // Ningsih measured herself on the strip between the window and
-      // the cupboard. Something much taller borrows her name when nearby.
-      sctx.save();
-      sctx.translate(119,234);
-      sctx.fillStyle='#3d3029';sctx.fillRect(-2,-147,13,152);
-      sctx.fillStyle='#b19a77';sctx.fillRect(-1,-147,9,150);
-      sctx.fillStyle='#504233';
-      for(var tick=0;tick<30;tick++)sctx.fillRect(-1,-tick*5,tick%5?3:7,1);
-      sctx.font='italic 8px serif';sctx.textAlign='right';
-      for(var year=0;year<3;year++){
-        var mark=-65-year*16;
-        sctx.fillStyle='#dfcead';sctx.fillText('N.  '+(6+year)+' th',-7,mark+2);
-        sctx.fillStyle='#6e2625';sctx.fillRect(-6,mark,15,1.5);
-      }
-      if(!isTitleScene && (state.doll.inRoom || isAdjacent(room.id,state.doll.room))){
+      // Curved edges in the glass against a reflected strip of wallpaper.
+      var tube=sctx.createRadialGradient(71,183,11,71,183,24);
+      tube.addColorStop(0,'#02080a00');tube.addColorStop(1,'#050810a1');
+      sctx.fillStyle=tube;sctx.fillRect(51,167,40,31);
+      sctx.beginPath();sctx.moveTo(53,175);sctx.quadraticCurveTo(53,167,75,169);
+      sctx.strokeStyle='#c2e4fc92';sctx.lineWidth=.85;sctx.stroke();
+    }else if(room.id==='kamar'){
+      var edge=still?0:Math.sin(t*1.3)*2;
+      sctx.fillStyle='#673138';sctx.beginPath();sctx.moveTo(58,68);sctx.lineTo(64,68);
+      sctx.quadraticCurveTo(58+edge,133,63+edge*2,205);sctx.lineTo(57,206);sctx.fill();
+      sctx.strokeStyle='#c5876b70';sctx.lineWidth=1;sctx.stroke();
+      // The little fingers retreat into the gap unless the doll is within earshot.
+      if(nearby){
+        sctx.fillStyle='#b8a390';
+        for(var finger=0;finger<4;finger++)sctx.fillRect(166,151+finger*4,5+(still?0:Math.sin(t*1.8)*2),2);
+        sctx.save();sctx.translate(119,234);sctx.font='italic bold 8px serif';sctx.textAlign='right';
+        sctx.fillStyle='#1d0806b0';sctx.fillRect(-41,-141,37,10);
         sctx.fillStyle='#eb806a';sctx.fillText('Ningsih',-6,-134);
         sctx.fillRect(-6,-136,16,1);
         for(var stain=0;stain<3;stain++)sctx.fillRect(stain*3,-136,1,6+stain*4);
+
+        sctx.restore();
       }
-      sctx.restore();
-
-      // Bedframe edge bottom-left + coiled red thread on floor
-      sctx.fillStyle = '#241a20';
-      sctx.fillRect(34, 242, 86, 44);
-      sctx.strokeStyle = 'rgba(176, 36, 44, 0.72)';
-      sctx.lineWidth = 1.2;
-      sctx.beginPath();
-      sctx.moveTo(148, 266);
-      sctx.quadraticCurveTo(164, 282, 146, 298);
-      sctx.stroke();
-
-    } else if (room.id === 'dapur') {
-      sctx.strokeStyle='rgba(18,31,37,.55)';sctx.lineWidth=1;sctx.beginPath();
-      for(var tile=0;tile<10;tile++){
-        sctx.moveTo(34+tile*19,85);sctx.lineTo(34+tile*19,206);
-        sctx.moveTo(34,90+tile*13);sctx.lineTo(206,90+tile*13);
+    }else if(room.id==='dapur'){
+      var sway=still?0:Math.sin(t*1.15)*1.8;
+      for(var side of [-1,1]){
+        var x=170+side*8;
+        sctx.beginPath();sctx.moveTo(x+side*1,86);sctx.lineTo(x+side*1,248);
+        sctx.lineTo(x-side*(3+sway),250);sctx.lineTo(x-side*3,86);sctx.closePath();
+        sctx.fillStyle='#34171c';sctx.fill();
+        sctx.strokeStyle='#ad705b73';sctx.lineWidth=.85;sctx.stroke();
       }
-      sctx.stroke();
-      // Tiled kitchen counter with lip edge & grounding shadow
-      sctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
-      sctx.fillRect(34, 250, 172, 6);
-      sctx.fillStyle = '#222828';
-      sctx.fillRect(36, 208, 168, 44);
-      sctx.fillStyle = '#2f3838';
-      sctx.fillRect(35, 205, 170, 5);
-      sctx.strokeStyle = 'rgba(150, 178, 172, 0.24)';
-      sctx.lineWidth = 1;
-      sctx.strokeRect(36, 208, 168, 44);
-      // Lower cabinet doors beneath counter
-      sctx.strokeStyle = 'rgba(10, 14, 15, 0.65)';
-      sctx.strokeRect(42, 214, 44, 34);
-      sctx.strokeRect(90, 214, 44, 34);
-
-      // Hanging dark kitchen cabinet slightly ajar (wall drop shadow + paneled doors + handles)
-      sctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
-      sctx.fillRect(44, 160, 74, 7);
-      sctx.fillStyle = '#241c18';
-      sctx.fillRect(42, 92, 74, 68);
-      sctx.strokeStyle = 'rgba(116, 94, 78, 0.26)';
-      sctx.strokeRect(45, 95, 30, 62);
-      sctx.strokeRect(83, 95, 30, 62);
-      sctx.fillStyle = '#060507';
-      sctx.fillRect(76, 93, 6, 66);
-      sctx.fillStyle = '#7c766e';
-      sctx.fillRect(70, 134, 2, 10);
-      sctx.fillRect(86, 134, 2, 10);
-
-      // Wooden knife block on counter (2 small handles left, 1 ominous empty slot!)
-      sctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-      sctx.fillRect(92, 204, 24, 3);
-      sctx.fillStyle = '#3a2a1f';
-      sctx.beginPath();
-      sctx.moveTo(96, 205); sctx.lineTo(114, 205); sctx.lineTo(109, 185); sctx.lineTo(93, 187);
-      sctx.closePath();
-      sctx.fill();
-      sctx.strokeStyle = 'rgba(140, 106, 78, 0.35)';
-      sctx.stroke();
-      // Empty large knife slot (missing blade!) + 2 smaller dark handles
-      sctx.fillStyle = '#070506';
-      sctx.fillRect(96, 188, 6, 2);
-      sctx.fillStyle = '#19181a';
-      sctx.fillRect(103, 179, 3, 7);
-      sctx.fillRect(107, 181, 3, 5);
-
-      // Hanging kitchen doorway curtain (rod + dark doorway void + draped fabric folds!)
-      sctx.fillStyle = '#050507';
-      sctx.fillRect(142, 86, 56, 166);
-      // Curtain rod
-      sctx.fillStyle = '#4e3f32';
-      sctx.fillRect(138, 83, 64, 3);
-      // Left & right curtain panels with gentle sway + vertical pleated folds
-      var cSway = Math.sin(t * 1.15) * 1.5;
-      sctx.fillStyle = '#341a20';
-      sctx.beginPath();
-      sctx.moveTo(142, 86); sctx.lineTo(167, 86); sctx.lineTo(165 + cSway, 250); sctx.lineTo(142, 250);
-      sctx.closePath();
-      sctx.fill();
-      sctx.beginPath();
-      sctx.moveTo(175, 86); sctx.lineTo(198, 86); sctx.lineTo(198, 250); sctx.lineTo(176 - cSway, 250);
-      sctx.closePath();
-      sctx.fill();
-      // Fabric pleat shadows & soft highlights
-      sctx.fillStyle = 'rgba(12, 4, 7, 0.5)';
-      sctx.fillRect(149, 86, 3, 164);
-      sctx.fillRect(158, 86, 3, 164);
-      sctx.fillRect(182, 86, 3, 164);
-      sctx.fillRect(191, 86, 3, 164);
-      sctx.fillStyle = 'rgba(110, 56, 68, 0.25)';
-      sctx.fillRect(146, 86, 2, 164);
-      sctx.fillRect(154, 86, 2, 164);
-      sctx.fillRect(179, 86, 2, 164);
-      sctx.fillRect(187, 86, 2, 164);
-
-    } else if (room.id === 'mandi') {
-      // Cracked wall mirror above bak
-      sctx.fillStyle = '#2a3b42';
-      sctx.fillRect(66, 78, 46, 62);
-      sctx.strokeStyle = '#12181a';
-      sctx.lineWidth = 2;
-      sctx.strokeRect(66, 78, 46, 62);
-      sctx.strokeStyle = 'rgba(10, 14, 16, 0.85)';
-      sctx.lineWidth = 1;
-      sctx.beginPath();
-      sctx.moveTo(74, 82); sctx.lineTo(92, 114); sctx.lineTo(108, 128);
-      sctx.stroke();
-
-      // Deep tiled Indonesian bak mandi (ritual tub) with floor grounding shadow
-      sctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
-      sctx.fillRect(42, 250, 118, 5);
-      sctx.fillStyle = '#263c44';
-      sctx.fillRect(44, 174, 114, 78);
-      sctx.strokeStyle = 'rgba(155, 205, 215, 0.34)';
-      sctx.strokeRect(44, 174, 114, 78);
-      sctx.fillStyle='#171f22';sctx.fillRect(49,72,6,97);sctx.fillRect(49,72,38,5);
-      sctx.fillStyle='#474947';sctx.fillRect(76,76,17,4);
-      sctx.fillStyle='rgba(156,182,188,.64)';sctx.fillRect(83,80+(t*47)%82,1.5,4);
-      // Dark water surface inside tub
-      sctx.fillStyle = '#091419';
-      sctx.fillRect(50, 180, 102, 22);
-
-      // Dripping faucet + expanding water ripple
-      sctx.fillStyle = '#6c7a7e';
-      sctx.fillRect(88, 154, 12, 5);
-      var dropY = 160 + ((t * 58) % 32);
-      sctx.fillStyle = 'rgba(170, 225, 238, 0.78)';
-      sctx.fillRect(97, dropY | 0, 2, 3);
-
-      var rip = (t * 22) % 24;
-      sctx.strokeStyle = 'rgba(150, 215, 228, ' + (0.48 * (1 - rip / 24)).toFixed(2) + ')';
-      sctx.lineWidth = 1;
-      sctx.beginPath();
-      sctx.ellipse(98, 191, rip, rip * 0.32, 0, 0, Math.PI * 2);
-      sctx.stroke();
-
-      // Floating wet white rice grains & red ritual thread draped over tub edge
-      sctx.fillStyle = 'rgba(232, 230, 218, 0.72)';
-      sctx.fillRect(62, 186, 2, 1);
-      sctx.fillRect(74, 193, 2, 1);
-      sctx.fillRect(118, 188, 2, 1);
-      sctx.fillRect(132, 195, 2, 1);
-      sctx.strokeStyle = 'rgba(196, 34, 46, 0.88)';
-      sctx.lineWidth = 1.4;
-      sctx.beginPath();
-      sctx.moveTo(138, 180);
-      sctx.quadraticCurveTo(148, 206, 141, 240);
-      sctx.stroke();
-
-    } else if (room.id === 'jahit') {
-      drawSewingRoom(sctx,t);
-    } else if (room.id === 'loteng') {
-      // Slanted dark wooden rafters
-      sctx.strokeStyle = '#20150e';
-      sctx.lineWidth = 9;
-      sctx.beginPath();
-      sctx.moveTo(0, 102); sctx.lineTo(W * 0.5, 16); sctx.lineTo(W, 102);
-      sctx.stroke();
-
-      // Pale moonlight crack through clay roof tile
-      sctx.fillStyle = 'rgba(156, 186, 220, 0.42)';
-      sctx.beginPath();
-      sctx.moveTo(106, 48); sctx.lineTo(134, 48); sctx.lineTo(140, 78); sctx.lineTo(100, 78);
-      sctx.closePath();
-      sctx.fill();
-
-      var shaft=sctx.createLinearGradient(130,57,96,264);
-      shaft.addColorStop(0,'rgba(155,186,214,.42)');shaft.addColorStop(1,'rgba(93,117,159,0)');
-      sctx.fillStyle=shaft;sctx.beginPath();sctx.moveTo(108,54);sctx.lineTo(134,54);
-      sctx.lineTo(114,255);sctx.lineTo(30,255);sctx.fill();
-      for(var mote=0;mote<32;mote++)sctx.fillRect(75+(mote*47)%46,83+(mote*19+t*3)%135,1,1);
-      // Stacked cardboard boxes (balik kardus) with floor grounding shadow & tape seams
-      sctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
-      sctx.fillRect(140, 248, 58, 5);
-      sctx.fillStyle = '#33251a';
-      sctx.fillRect(142, 194, 54, 56);
-      sctx.fillRect(152, 152, 40, 42);
-      sctx.fillStyle = 'rgba(182, 154, 116, 0.22)';
-      sctx.fillRect(142, 212, 54, 3);
-      sctx.fillRect(152, 168, 40, 3);
-      sctx.strokeStyle = 'rgba(170, 138, 102, 0.28)';
-      sctx.lineWidth = 1;
-      sctx.strokeRect(142, 194, 54, 56);
-      sctx.strokeRect(152, 152, 40, 42);
+    }else if(room.id==='mandi'){
+      // Condensation reveals the outline, but never the exit the doll took.
+      if(nearby){
+        var x=still?99:99+1.7*Math.cos(t*.9);
+        sctx.fillStyle='#10181ecd';sctx.beginPath();sctx.ellipse(x,117,9,12,-.19,0,6.29);sctx.fill();
+        sctx.beginPath();sctx.moveTo(x-6,124);sctx.lineTo(x+5,124);sctx.lineTo(110,140);sctx.lineTo(85,140);sctx.fill();
+        sctx.fillStyle='#d8d3b4';sctx.fillRect(x-4,116,1.5,1.5);
+        sctx.strokeStyle='#bbd2ce80';sctx.beginPath();sctx.moveTo(88,107);sctx.lineTo(92,114);sctx.lineTo(108,128);sctx.stroke();
+      }
+      if(!still){
+        sctx.fillStyle='#9cb6bca3';sctx.fillRect(83,80+(t*47)%82,1.5,4);
+        // Synchronise impact and the growing ripple with the faucet.
+        var cycle=(t*1.65)%1;
+        var dropY=159+Math.min(1,cycle/.67)**2*32;
+        sctx.fillStyle='#c2edffc8';sctx.fillRect(97,dropY,1.6,3);
+        var rip=((cycle+.33)%1)*23;
+        sctx.strokeStyle='rgba(150,215,228,'+(.55*(1-rip/23)).toFixed(2)+')';
+        sctx.lineWidth=.8;sctx.beginPath();sctx.ellipse(98,191,rip,rip*.32,0,0,6.29);sctx.stroke();
+      }
+    }else if(room.id==='loteng'){
+      sctx.fillStyle='#baced75c';
+      for(var j=0;j<32;j++)sctx.fillRect(75+j*47%46,83+(j*19+(still?0:t*3))%135,1,1);
+    }else if(room.id==='jahit'){
+      drawSewingRoom(sctx,still?0:t);
     }
+    sctx.restore();
   }
 
   function drawSewingRoom(g,t) {
@@ -2349,32 +2416,18 @@
       g.beginPath();g.moveTo(x,y);g.quadraticCurveTo((x+u)/2,(y+v)/2+sag,u,v);
       g.strokeStyle=col;g.lineWidth=width;g.stroke();
     }
-    // Treadle table, rusted flywheel and the pattern for a child's dress.
-    var light=g.createRadialGradient(79,109,4,79,109,105);
-    light.addColorStop(0,'#ffe4ac');light.addColorStop(1,'#fe9b4000');
-    box(0,0,240,230,light);
-    box(78,32,2,62,'#201813');box(68,94,22,8,'#453122');box(75,102,8,8,'#fff3c0');
-    box(147,81,46,60,'#b39872');
-    g.fillStyle='#5a3b36';g.beginPath();g.moveTo(162,91);g.lineTo(150,100);g.lineTo(155,108);
-    g.lineTo(161,104);g.lineTo(155,127);g.lineTo(184,127);g.lineTo(178,104);
-    g.lineTo(183,108);g.lineTo(189,100);g.lineTo(178,91);g.closePath();g.fill();
-    box(35,189,170,10,'#402717');box(35,189,170,2,'#bf8657');
-    box(51,199,9,69,'#15120e');box(181,199,9,69,'#15120e');
-    box(94,248,53,8,'#242222');
-    thread(120,252,170,165,'#151211',2,0);
-    box(79,145,76,14,'#141317');box(130,154,23,32,'#171416');box(70,183,95,6,'#141314');
-    box(79,148,65,1,'#bd9560');box(78,148,12,20,'#282223');
-    box(82,167,2,16,'#ded1ad');box(72,181,37,3,'#a48667');
     var spin=state.doll.destination ? t*4 : 0;
     g.beginPath();g.arc(165,162,20,0,Math.PI*2);g.lineWidth=5;g.strokeStyle='#271e1b';g.stroke();
     for(var i=0;i<7;i++){
       var ang=spin+i*2*Math.PI/7;
       thread(165,162,165+19*Math.cos(ang),162+19*Math.sin(ang),'#352c26',2,0);
     }
+    g.beginPath();g.arc(165,162,4,0,Math.PI*2);g.fillStyle='#91734d';g.fill();box(163,161,4,1,'#1a1615');
     for(var n=0;n<4;n++){
       var u=92+n*14, tight=state.threads & (1<<n);
       box(u-1,129,10,16,'#3e2b1b');box(u,131,8,11,tight?'#bd2b2e':'#c7ba9a');
       box(u+2,131,2,11,'#ffdfac66');
+      for(var k=0;k<4;k++)box(u,132+k*3,8,.6,'#45131d6f');
       thread(u+4,133,83,179,tight?'#9e060f':'#eee0beaa',.85,tight?0:48+5*Math.sin(t+n));
     }
     if (!state.threads) {g.font='bold 8px monospace';g.fillStyle='#f8d1a9';g.fillText('NINGSIH',98,177);}
@@ -2384,7 +2437,7 @@
   function drawSaltItem(room) {
     if (!state.saltRooms[room.id]) return;
     var sp = room.saltPos;
-    var pulse = 0.7 + 0.3 * Math.sin(state.t * 4.0);
+    var pulse = reducedMotion.matches||global.NightOptions?.still ? .88 : 0.8 + 0.2 * Math.sin(state.t * 4.0);
 
     sctx.save();
     var glow = sctx.createRadialGradient(sp.x, sp.y, 2, sp.x, sp.y, 26);
@@ -2395,6 +2448,15 @@
     sctx.arc(sp.x, sp.y, 26, 0, Math.PI * 2);
     sctx.fill();
 
+    // An opened paper packet, tied in the same thread as the little dress.
+    sctx.fillStyle='#08090aaf';sctx.beginPath();sctx.ellipse(sp.x,sp.y+7,14,3.2,0,0,6.29);sctx.fill();
+    sctx.save();sctx.translate(sp.x+4,sp.y+4);sctx.rotate(.18);
+    sctx.fillStyle='#c9bfa4';sctx.beginPath();sctx.moveTo(-6,0);sctx.lineTo(-5,-12);
+    sctx.lineTo(-8,-17);sctx.lineTo(1,-14);sctx.lineTo(6,-18);sctx.lineTo(4,-12);
+    sctx.lineTo(8,-1);sctx.closePath();sctx.fill();
+    sctx.fillStyle='#e7dfc8';sctx.fillRect(-4,-11,4,8);sctx.fillStyle='#8a1f18';sctx.fillRect(-5,-12,11,1.6);
+    sctx.fillRect(-3,-8,5,1);sctx.fillRect(4,-12,1,6);
+    sctx.restore();
     // Small ceramic saucer + white coarse salt mound
     sctx.fillStyle = '#38444a';
     sctx.beginPath();

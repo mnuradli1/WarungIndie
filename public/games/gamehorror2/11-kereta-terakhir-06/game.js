@@ -2776,6 +2776,65 @@
     }
   }
 
+  // A retired commuter car rebuilt from mismatched sections. Leave the
+  // glass clear so reflections and the red sign still read independently.
+  function coachTrim(){
+    var c=document.createElement('canvas');c.width=WORLD_W*2;c.height=440;
+    var b=c.getContext('2d');b.scale(2,2);b.translate(0,-70);
+    function ramp(x,y,w,h,inks){
+      var r=b.createLinearGradient(x,y,x+w,y+h);
+      inks.forEach((v,i)=>r.addColorStop(i/(inks.length-1),v));return r;
+    }
+    function box(x,y,w,h,r,color){
+      b.fillStyle=color;b.beginPath();b.roundRect(x,y,w,h,r);b.fill();
+    }
+    var chrome=['#192425','#708285','#c2cdbe','#505f60','#172021'];
+    box(0,210,284,27,1,ramp(0,210,0,23,['#182022','#4e6064','#283437','#111619']));
+    box(0,70,284,14,0,ramp(0,70,0,14,['#0b1014','#33454c','#536065','#181f21']));
+    for(var x of [56,142,228]){
+      b.lineWidth=4;b.strokeStyle='#090f13';b.beginPath();b.roundRect(x-40,82,80,129,6);b.stroke();
+      b.lineWidth=1;b.strokeStyle='#728384';b.stroke();
+      box(x-37,212,74,3,1,ramp(0,212,0,3,chrome));
+      for(var side of [-1,1]){
+        var u=x+side*43;
+        box(u-3,77,6,150,1,ramp(u-3,0,6,0,chrome));
+        for(var h of [83,88,203,214]){
+          box(u-2,h,4,3,1,'#111b1b');box(u-1.5,h,2.5,1.4,.7,'#798382');
+        }
+      }
+      // Folded seams, a faded maroon vinyl back and the rolled seat edge.
+      box(x-44,227,88,46,4,'#120e0e');
+      box(x-41,228,82,20,3,ramp(0,228,0,20,['#a36c51','#653832','#542624','#28191b']));
+      for(var rib=-34;rib<=35;rib+=7){
+        b.fillStyle='#1b131459';b.fillRect(x+rib,231,1,16);
+        b.fillStyle='#e2ab7520';b.fillRect(x+rib+1,231,1,15);
+      }
+      box(x-42,248,84,17,4,ramp(0,248,0,17,['#251517','#764135','#996152','#68352e','#301a1b']));
+      box(x-40,259,80,1,.4,'#d1956e85');
+      box(x-40,266,80,4,1,ramp(0,266,0,4,chrome));
+      for(var i=0;i<64;i++){
+        b.fillStyle=i%3?'#21140f33':'#fbc59a50';
+        b.fillRect(x-38+(i*41+x)%76,230+(i*i*11+x)%32,1+i%3,.65);
+      }
+      box(x-43,270,86,12,0,'#02050bd4');
+      for(var k of [-1,1])box(x+33*k,271,4,14,1,ramp(x+33*k,0,4,0,['#101416','#455153','#111518']));
+    }
+    for(var p of [99,185]){
+      if(p===99){
+        box(p-14,216,28,9,.7,'#a5894e');
+        b.fillStyle='#251f19';b.font='bold 5px monospace';b.textAlign='center';b.fillText('PRIORITAS',p,222);
+      }else{
+        box(p-12,216,24,9,.7,'#82775c');
+        b.fillStyle='#422f24';b.fillRect(p-10,218,11,1);b.fillRect(p-10,221,7,1);
+        b.strokeStyle='#4c3422';b.lineWidth=1.2;b.beginPath();b.arc(p+6,220,3,0,6.29);b.stroke();
+        b.beginPath();b.moveTo(p+4,218);b.lineTo(p+8,222);b.stroke();
+      }
+      box(p-3,226,6,43,2,ramp(p-3,0,6,0,chrome));
+      box(p-5,246,10,16,3,ramp(p-5,0,10,0,['#182021','#6f7471','#252628','#14181a']));
+    }
+    return c;
+  }
+
   function renderPassengerCarriageOffscreen(g, swayX, swayY, camOffsetX, emissiveBoxes) {
     // 1. Pre-baked corroded KAI steel cabin wall + damp ceiling + ribbed floor
     if (textures.ceiling) g.drawImage(textures.ceiling, 0, 0);
@@ -2801,8 +2860,13 @@
 
     // Flickering overhead fluorescent tube fixture (dark mercury ends)
     var lp = state.lightPower;
+    g.fillStyle='#343c3e';g.fillRect(41,21,WORLD_W-82,12);
     g.fillStyle = '#0a0e10';
     g.fillRect(42, 22, WORLD_W - 84, 9);
+    for(var cap of [45,141,237]){
+      g.fillStyle='#606965';g.fillRect(cap,23,3,7);
+      g.fillStyle='#212322';g.fillRect(cap+1,24,1,4);
+    }
     var tubeW=(WORLD_W-104)*.5;
     for(var tube=0;tube<2;tube++){
       var tubeX=50+tube*(tubeW+4);
@@ -2858,46 +2922,8 @@
       renderWindowAndReflection(g, SEATS[i], state.passengers[i], i, swayY);
     }
 
-    // Steel window pillars + rust streaks + KAI priority seat sticker
-    var pillars = [0, 96, 182, 268];
-    for (var pi = 0; pi < pillars.length; pi++) {
-      var px = pillars[pi];
-      var pw = (pi === 0 || pi === 3) ? 16 : 6;
-      g.fillStyle = '#182226';
-      g.fillRect(px, 78, pw, 136);
-      g.fillStyle = 'rgba(0, 0, 0, 0.45)';
-      g.fillRect(px + pw - 1, 78, 1, 136);
-      // Rust stain below sill
-      g.fillStyle = 'rgba(72, 34, 18, 0.45)';
-      g.fillRect(px + 1, 214, Math.max(3, pw - 2), 18);
-    }
-
-    // Authentic Indonesian commuter props on bulkhead: faded yellow KURSI PRIORITAS sticker + scratched 00:40
-    g.fillStyle = 'rgba(182, 138, 42, 0.42)';
-    g.fillRect(104, 217, 26, 10);
-    g.fillStyle = '#121210';
-    g.font = 'bold 5px monospace';
-    g.fillText('PRIORITAS', 105, 224);
-
-    g.fillStyle = 'rgba(185, 195, 190, 0.22)';
-    g.font = '6px monospace';
-    g.fillText('00:40', 240, 224);
-
-    // 4. Long side economy vinyl commuter bench
-    g.fillStyle = '#2d1c16';
-    g.fillRect(10, 228, WORLD_W - 20, 42);
-    // Soiled vinyl backrest & cushion highlight
-    g.fillStyle = '#422820';
-    g.fillRect(10, 228, WORLD_W - 20, 14);
-    g.fillStyle = 'rgba(0, 0, 0, 0.55)';
-    g.fillRect(10, 250, WORLD_W - 20, 3);
-    // Corroded steel seat dividers
-    g.fillStyle = '#1a2224';
-    g.fillRect(98, 228, 4, 42);
-    g.fillRect(184, 228, 4, 42);
-    // Deep shadow beneath bench
-    g.fillStyle = 'rgba(0, 0, 0, 0.78)';
-    g.fillRect(8, 270, WORLD_W - 16, 14);
+    if(!textures.coach)textures.coach=coachTrim();
+    g.drawImage(textures.coach,0,70,WORLD_W,220);
 
     // 5. Perspective steel floor ribs + crumpled paper ticket
     g.strokeStyle = 'rgba(155, 185, 180, 0.14)';
@@ -3604,8 +3630,12 @@
       g.fillStyle=fabric;g.beginPath();
       g.moveTo(0,70);g.bezierCurveTo(9,59,21,65,19,77);g.lineTo(14,114);g.lineTo(4,114);
       g.lineTo(3,89);g.closePath();g.fill();
+      g.fillStyle='#4b535655';g.beginPath();g.moveTo(6,83);g.lineTo(17,80);g.lineTo(14,83);g.fill();
+      g.fillStyle='#151a21';g.fillRect(4,110,11,2);
       g.fillStyle='#07090d';g.beginPath();g.ellipse(11,116,8,5,.17,0,6.29);g.fill();
-      g.strokeStyle='#4b4b46';g.beginPath();g.moveTo(12,114);g.lineTo(16,115);g.stroke();
+      g.lineWidth=1;g.strokeStyle=p.style.hood?'#7a756b':'#494848';
+      g.beginPath();g.moveTo(4,117);g.quadraticCurveTo(13,121,19,118);g.stroke();
+      g.fillStyle='#615f57';g.fillRect(9,113,5,1);g.fillRect(10,115,5,.7);
       g.restore();
     }
     g.translate(0,74);
@@ -3617,13 +3647,11 @@
 
     // Lap commuter bag
     if (p.style.bag) {
-      g.fillStyle = '#181e22';
-      g.fillRect(-14, 52, 28, 22);
-      g.strokeStyle = 'rgba(150, 185, 178, 0.16)';
-      g.strokeRect(-14.5, 52.5, 29, 21);
-    }
-
-    if (p.style.bag) {
+      g.fillStyle=p.style.hijab?'#31261f':'#191f24';g.beginPath();g.roundRect(-16,51,31,24,4);g.fill();
+      g.fillStyle=p.style.hijab?'#614737':'#324048';g.beginPath();g.roundRect(-15,51,30,10,3);g.fill();
+      g.fillStyle=p.style.hijab?'#966c47':'#78807c';g.fillRect(-13,52,23,1);
+      g.fillStyle='#231b16';g.fillRect(-8,53,4,13);
+      g.strokeStyle='#aa885d';g.lineWidth=1;g.strokeRect(-8,59,4,4);
       g.save();
       g.translate(8,52);g.rotate(.11);
       g.fillStyle='#494638';g.fillRect(-4,0,10,13);
@@ -3675,8 +3703,8 @@
   var trainMotion=global.matchMedia('(prefers-reduced-motion: reduce)');
   function renderHandStraps(g) {
     // Horizontal stainless steel grab pole
-    g.fillStyle = '#536668';
-    g.fillRect(0, 68, WORLD_W, 3);
+    g.fillStyle = '#3a4d52';
+    g.fillRect(0, 67, WORLD_W, 5);
     g.fillStyle = 'rgba(220, 248, 240, 0.35)';
     g.fillRect(0, 68, WORLD_W, 1);
 
@@ -3690,6 +3718,14 @@
       g.save();
       g.translate(sx, 70);
       g.rotate(angle);
+      g.fillStyle='#0b1216';g.fillRect(-4,-4,8,8);
+      g.fillStyle='#9eaca7';g.fillRect(-2,-4,4,6);
+      g.fillStyle='#4e5959';g.fillRect(-2,-2,4,2);
+      var dir=inverted?-1:1;
+      g.fillStyle='#252526';g.fillRect(-2.4,dir*2,5,dir*18);
+      g.fillStyle='#867365';g.fillRect(-2,dir*3,1,dir*16);
+      g.strokeStyle='#111b1d';g.lineWidth=4;
+      g.beginPath();g.arc(0,26*dir,6,0,6.29);g.stroke();
       if (inverted) {
         g.strokeStyle = '#aabcb8';
         g.lineWidth = 1.8;
@@ -3722,6 +3758,8 @@
         g.arc(0, 26, 6, 0, Math.PI * 2);
         g.stroke();
       }
+      g.fillStyle='#313435';g.fillRect(-3,dir*16,6,dir*4);
+      g.fillStyle='#c1b7a3';g.fillRect(-1,dir*17,2,dir*2);
       g.restore();
     }
   }

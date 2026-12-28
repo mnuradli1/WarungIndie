@@ -17,7 +17,7 @@ const routeWatch17 = (() => {
     turn = false,
     goal;
   let cache = "",
-    paper,
+    paper, paperGrain, crease,
     slip,
     hinge;
   function update(target, name, next, d, corner, atPanel = false) {
@@ -94,13 +94,31 @@ const routeWatch17 = (() => {
   }
   function create(housing) {
     hinge = groupIn(housing, 0.024, 0.006, 0.021);
-    paper = texture(640, 268, () => {});
+    paper = texture(640, 268, c => {
+      paperGrain=c.createPattern(grain.image,"repeat");
+      crease=c.createLinearGradient(512,0,554,0);
+      crease.addColorStop(0,"#6a482300");
+      crease.addColorStop(.738,"#74442438");
+      crease.addColorStop(.79,"#fff7da9a");
+      crease.addColorStop(1,"#f7efdd00");
+    });
     const m = new T.MeshBasicMaterial({
       map: paper,
       side: T.DoubleSide,
       alphaTest: 0.5,
     });
-    slip = piece(hinge, m, new T.PlaneGeometry(1, 1));
+    // The perforation is at 85% of the width. A raised final strip
+    // casts the short ink shadow printed just inside the tear.
+    const sheet=new T.PlaneGeometry(1,1,20,2);
+    const {position:p,uv}=sheet.attributes;
+    for(let i=0;i<p.count;i++){
+      const u=uv.getX(i),v=uv.getY(i)-.5;
+      const paperEdge=Math.max(0,u-.85);
+      const curl=.009*Math.sin(u*3*pi)*Math.min(1,u*4);
+      p.setY(i,v-.024*u*u+.24*paperEdge);
+      p.setZ(i,curl-.019*u*u+.31*paperEdge+.017*v*u*u);
+    }
+    slip = piece(hinge,m,sheet);
     slip.name = "Keeper route slip";
     slip.castShadow = false;
   }
@@ -125,8 +143,23 @@ const routeWatch17 = (() => {
     );
     c.fillStyle = fill;
     c.fillRect(0, 0, 640, 268);
+    // Paper fibres reuse the park's monochrome grain. No new image is
+    // created while the distance is counting down.
+    c.save();
+    c.globalAlpha=.057;
+    c.globalCompositeOperation="multiply";
+    c.fillStyle=paperGrain;
+    c.fillRect(0,0,640,268);
+    c.restore();
+    c.fillStyle=crease;c.fillRect(512,0,42,268);
     c.fillStyle = "#953522";
     c.fillRect(0, 0, 68, 268);
+    c.fillStyle="#5624148a";
+    c.fillRect(0,0,22,268);
+    for(let y=24;y<262;y+=18){
+      c.fillStyle="#5e2a1d";c.fillRect(13,y,4,8);
+      c.fillStyle="#dfa665";c.fillRect(14,y+1,2,5);
+    }
     c.fillStyle = "#48271366";
     c.fillRect(68, 0, 4, 268);
     c.setLineDash([8, 8]);
@@ -159,10 +192,11 @@ const routeWatch17 = (() => {
         j % 7 < 2 ? 4 : 2,
       );
     c.fillStyle = "#fee5b9";
-    c.translate(49, 241);
+    c.translate(52, 243);
     c.rotate(-Math.PI / 2);
     c.font = "bold 23px 'Courier New',monospace";
-    c.fillText(turn ? "NEXT TURN" : "DESTINATION", 0, 0, 203);
+    c.fillText(turn ? "NEXT" : "FINAL", 0, 0, 70);
+    c.fillText(turn ? "TURN" : "STOP", 155, 0, 60);
     c.restore();
     paper.needsUpdate = true;
   }
@@ -175,7 +209,10 @@ const routeWatch17 = (() => {
     const width =
       Math.min(mobile && cam.aspect > 1 ? 0.302 : 0.26, w * 0.995) /
       (0.82 * amount);
-    slip.scale.set(width, (width * 268) / 640, 1);
+    // Flex the same sheet as it opens. The clamped edge stays on the
+    // case. Keep a readable still pose with reduced motion.
+    const flex=reduce?1:1+.83*(1-raise)+.061*Math.sin(time*4.92);
+    slip.scale.set(width, (width * 268) / 640, width*flex);
     slip.position.x = width / 2;
     hinge.rotation.set(0.26, -1.36 * (1 - raise) - 0.053, 0.052);
   }

@@ -115,6 +115,7 @@ const stalk17 = (() => {
       ambience.sound(type ? "snap" : "hoof", 0.6, hunter, type ? 0.86 : 0.69);
   }
   function tick(dt, sprint, enabled) {
+    hunterRoads17.survey();
     if (actor !== hunter || type !== species || time < lastSeen) {
       actor = hunter;
       type = species;
@@ -178,7 +179,7 @@ const stalk17 = (() => {
         if (think <= 0 || lastLure !== lure) {
           lastLure = lure;
           think = 0.26;
-          target = route(hunter, lure || senses17.goal || instinctsTarget());
+          target = hunterRoads17.aim(hunter, lure || senses17.goal || instinctsTarget());
         }
         const pace =
           type === 0 ? 3.65 + count() * 0.18 : type === 1 ? 3.47 : 5.62;
@@ -608,5 +609,10 @@ const spoor17 = (() => {
     s.tile=b.id===6||b.id===8||b.id===18?0:1;
     s.until=time+9;s.life=9;
   }
-  return { reset, tick, draw, pad };
+  function prepare() {
+    if(!config.grade)return;
+    if(!mesh)make();
+    return mesh;
+  }
+  return { reset, tick, draw, pad, prepare };
 })();

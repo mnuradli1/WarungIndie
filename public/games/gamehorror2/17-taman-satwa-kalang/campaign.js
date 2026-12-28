@@ -220,8 +220,7 @@ function campaignReset(retry, data) {
   if (q.mode === "random" || q.mode === "daily") {
     q.walls = routePlan(q.seed).walls;
     buildDetours(q.walls);
-    corridorOpen = undefined;
-  } else corridorOpen = undefined;
+  }
 
   if (q.mode === "campaign" && q.chapter === 0) grace = 1e5;
   if (data && campaignSolid(p.x, p.z)) p = { x: -5, z: 62 };
@@ -386,7 +385,7 @@ function followChapter(east) {
   saveShift(true);
   resume();
   const next = campaignSteps().find((s) => !s.done);
-  if (next) notify(chapterLabel(q.chapter) + " · " + next.text, 4);
+  if (next && (q.chapter || q.step)) notify(chapterLabel(q.chapter) + " · " + next.text, 4);
 }
 // The last ticket can take you back through three consequences of the
 // night's choices. Nothing is spent if the game closes before the last cut.

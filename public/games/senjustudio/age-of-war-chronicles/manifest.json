@@ -1,18 +1,28 @@
 {
+  "id": "./",
   "name": "Age of War: Chronicles (3D Studio)",
   "short_name": "Age of War 3D",
-  "description": "WebGL2 3D tactical era-evolution war game by Senju Studio — 6 Ages, 30 warriors, 24 turrets & 6 cataclysms.",
+  "description": "WebGL2 3D tactical era-evolution war game by Senju Studio — 6 Ages, 6-Mission Campaign, Endless Last Stand, Commanders, Talents, Gamepad & Offline Play.",
   "start_url": "./",
+  "scope": "./",
   "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
   "orientation": "any",
   "background_color": "#090e1a",
   "theme_color": "#0d1321",
+  "categories": ["games", "strategy"],
   "icons": [
     {
       "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

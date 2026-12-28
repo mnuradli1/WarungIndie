@@ -478,12 +478,17 @@ const grid17 = (() => {
     if (armed && distance(armed, p) < 15)
       readout17.hint = "UV LINE  /  " + Math.ceil(until - time) + "s";
   }
+  function prepare(point) {
+    const site=lines.find(g=>distance(g,point)<(config.lite?22:32));
+    if(!site)return;
+    model??=build();
+    return site.obj;
+  }
   function render() {
     const on = mode === "play" && ![-2, 0].includes(campaignNight());
     const radius = config.lite ? 22 : 32;
-    if (!model && on && lines.some((g) => distance(g, cam.position) < radius))
-      model = build();
-    if (!model) return;
+    if(!model&&on)prepare(cam.position);
+    if(!model)return;
     for (const g of lines) {
       g.obj.visible = on && distance(g, cam.position) < radius;
       g.lights.visible = time >= g.ready;
@@ -530,7 +535,7 @@ const grid17 = (() => {
           Math.abs(x - g.x + 3.12) < r + 0.69),
     );
   }
-  return { reset, act, tick, hint, render, map, solid };
+  return { reset, act, tick, hint, render, map, solid, prepare };
 })();
 
 // The two school bands carry the same name. The second one can walk the

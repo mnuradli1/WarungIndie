@@ -392,6 +392,61 @@
     h_karyo:'Peti di pikap saya bergerak. Ada suara orang minta dibukakan.'
   };
 
+  // Silver fascia of a field-repaired rack receiver. Only the glass,
+  // Bakelite and stamped scale are baked. The signal is always live.
+  function receiverFace(){
+    var c=document.createElement('canvas');c.width=480;c.height=170;
+    var g=c.getContext('2d');g.scale(2,2);g.translate(0,-180);
+    function coating(y,height,colors){
+      var v=g.createLinearGradient(0,y,0,y+height);
+      colors.forEach((tone,i)=>v.addColorStop(i/(colors.length-1),tone));return v;
+    }
+    function ring(x,y,r,tone){
+      g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=tone;g.fill();
+    }
+    var steel=['#393736','#898580','#47443b','#221e1d'];
+    g.fillStyle=coating(230,32,['#221e1a','#514b47','#36312d','#181615']);
+    g.fillRect(0,230,240,32);
+    for(var i=0;i<142;i++){
+      g.fillStyle=i%3?'#110c082c':'#fff7cd23';g.fillRect(i*67%239,231+i*17%29,i%17+1,.4);
+    }
+    for(var p of [[10,185,160,25],[174,185,56,25],[10,213,220,16]]){
+      var [x,y,w,h]=p;
+      g.strokeStyle=coating(y,h,steel);g.lineWidth=2;g.strokeRect(x-1,y-1,w+2,h+2);
+      g.strokeStyle='#100c0bcc';g.lineWidth=1;g.strokeRect(x+.5,y+.5,w-1,h-1);
+      g.fillStyle=coating(y,h,['#14121590','#adcae40a','#f6ebc300','#140c0c36']);g.fillRect(x,y,w,h);
+      g.fillStyle='#e3e5f80d';g.beginPath();g.moveTo(x+4,y+h);g.lineTo(x+16,y);
+      g.lineTo(x+24,y);g.lineTo(x+12,y+h);g.fill();
+    }
+    for(var j=-10;j<=10;j++){
+      g.save();g.translate(202,207);g.rotate(j*.11);
+      g.fillStyle=j>4?'#fc7052':'#dac197';g.fillRect(-.35,-19,.7,j%5?2:4);g.restore();
+    }
+    ring(202,207,2.6,'#090a0c');ring(202,206.5,1.6,'#b5a286');
+    g.fillStyle='#191719';g.fillRect(12,233,81,20);
+    for(var k=15;k<92;k+=4){
+      g.fillStyle=coating(232,22,['#484444','#292421','#181515']);g.fillRect(k,233,1.7,20);
+      g.fillStyle='#867962';g.fillRect(k,233,.55,18);
+    }
+    g.fillStyle='#242122';g.fillRect(19,244,59,9);
+    g.font='bold 6px monospace';g.fillStyle='#baa882';g.fillText('RIMBA • 99.6',25,251);
+    for(var sx of [4,236])for(var sy of [186,225,252]){
+      ring(sx,sy,2.5,'#201815');ring(sx,sy-.6,1.8,'#84705d');g.fillStyle='#221c17';g.fillRect(sx-1.5,sy-1,3,.8);
+    }
+    for(var ki=0;ki<4;ki++){
+      var u=118+ki*30;
+      ring(u+1,243,8.8,'#0f0909cb');ring(u,241,8,coating(233,16,steel));ring(u,241,7,'#131415');
+      for(var a=-7;a<=7;a++){
+        g.save();g.translate(u,241);g.rotate(a*.29);
+        g.fillStyle='#d0be9b';g.fillRect(-.4,-10,.85,1.5);
+        g.fillStyle='#65584d';g.fillRect(-.4,-7,.75,2);g.restore();
+      }
+      ring(u,240,5.5,coating(234,12,['#71624a','#302d27','#18191b']));
+      g.fillStyle='#cfbb94';g.textAlign='center';g.fillText(['FM','LMP','SOROT','RF'][ki],u,257);
+    }
+    return c;
+  }
+
   class Siaran996Game {
     constructor() {
       this.stats = loadStats();
@@ -2433,7 +2488,7 @@
             c.isolated=true;
             c.patience=Math.min(c.maxPatience,c.patience+1.8);
             global.RadioAudio.playDialTick();
-            this._setRadioLog(c.data.isGhost?'Suara kedua mendahului suaranya. Cek sebelum siarkan.':
+            this._setRadioLog(c.data.isGhost?'Gemanya bicara duluan. Putus telepon, Mas.':
               'Napasnya cuma satu. Suara jalanan masuk dari gagang telepon.', c.data.isGhost?'log-warn':'log-safe');
           }else if(isLocked){
             reception=centered?'Saring '+Math.floor(c.trace*80)+'%':
@@ -2441,7 +2496,7 @@
           }
         }
         // Narrow phone headers can truncate the location. Keep the clue first.
-        if(c.isolated && isLocked)reception=(c.data.isGhost?'gema • ':'jernih • ')+c.data.loc;
+        if(c.isolated && isLocked)reception=(c.data.isGhost?'gema • putus • ':'jernih • ')+c.data.loc;
         if (this.dom.callerMeta.textContent !== reception) this.dom.callerMeta.textContent = reception;
         this.dom.callerPanel.classList.toggle('ghost-glitch', isLocked && c.data.isGhost && c.charIndex > c.fullText.length * 0.52);
         if (isLocked && c.data.isGhost && !c.vocalHintPlayed && c.charIndex > c.fullText.length * 0.28) {
@@ -2792,6 +2847,12 @@
       bctx.font = 'bold 9px monospace';
       bctx.textAlign = 'center';
       bctx.fillText(st.hijackState === 'active' ? 'DIBAJAK' : 'ON AIR', onAirX + 36, onAirY + 10);
+      bctx.fillStyle='#ceb38c80';bctx.fillRect(onAirX-2,onAirY+14,76,1);
+      bctx.fillStyle=signActive?'#fbb17d55':'#47362d';bctx.fillRect(onAirX,onAirY+1,72,1);
+      for(var end of [onAirX-7,onAirX+74]){
+        bctx.fillStyle='#52473e';bctx.fillRect(end,onAirY+1,5,13);
+        bctx.fillStyle='#b2a88f';bctx.fillRect(end+1,onAirY+6,2,2);
+      }
       bctx.textAlign = 'left';
 
       // 3. Large Dark Acoustic Studio Glass Window (X: 12..228, Y: 52..176)
@@ -3200,11 +3261,16 @@
       bctx.fillStyle=metal; bctx.beginPath(); bctx.roundRect(-7,-16,14,27,6);bctx.fill();
       bctx.fillStyle='#131418';
       for(var grille=0;grille<7;grille++) bctx.fillRect(-5,-12+grille*2,10,1);
+      bctx.fillStyle='#9c9280';bctx.fillRect(-1,-13,2,15);
+      bctx.fillStyle='#312719';bctx.fillRect(-7,-1,14,2);
+      bctx.fillStyle='#d6c9a6';bctx.fillRect(-6,1,12,.8);
+      bctx.fillRect(-11,0,3,3);bctx.fillRect(8,0,3,3);
       bctx.fillRect(-7,2,14,3);
       bctx.fillStyle='#ea6037'; bctx.fillRect(1,6,2,2);
       bctx.restore();
       bctx.save();bctx.translate(57,163);bctx.rotate(-.06);
       bctx.fillStyle='#b09a68';bctx.fillRect(0,0,46,16);
+      bctx.fillStyle='#5d3e25';bctx.beginPath();bctx.moveTo(41,16);bctx.lineTo(46,12);bctx.lineTo(46,16);bctx.fill();
       bctx.fillStyle='#36231c';bctx.font='bold 7px monospace';bctx.textAlign='left';
       bctx.fillText('104.2 FM',4,10);
       bctx.fillStyle='rgba(92,67,38,.6)'; bctx.fillRect(16,-2,13,4);bctx.restore();
@@ -3214,11 +3280,15 @@
       bctx.strokeStyle='#321921';bctx.lineWidth=1.6;
       bctx.beginPath();bctx.moveTo(-7,-6);bctx.lineTo(0,32);bctx.lineTo(5,-7);bctx.stroke();
       bctx.fillStyle='#16171a';bctx.fillRect(-11,33,23,29);
-      bctx.fillStyle='#9c9279';bctx.fillRect(-10,33,21,26);
+      bctx.fillStyle='#c4b99d';bctx.fillRect(-10,33,21,26);
       bctx.fillStyle='#852e27';bctx.fillRect(-10,33,21,5);
       bctx.fillStyle='#313936';bctx.fillRect(-6,40,12,11);
-      bctx.fillStyle='#a1957b';bctx.beginPath();bctx.ellipse(0,44,2.4,3,.15,0,6.29);bctx.fill();
-      bctx.fillRect(-4,47,8,4);
+      bctx.fillStyle='#372822';bctx.fillRect(-3,32,6,3);
+      bctx.fillStyle='#b0a897';bctx.fillRect(-2,31,4,2);
+      bctx.fillStyle='#d6ba8a';bctx.beginPath();bctx.ellipse(0,44,2.4,3,.15,0,6.29);bctx.fill();
+      bctx.fillStyle='#1e1716';bctx.fillRect(-2,41,4,1.7);bctx.fillRect(-2,44,4,.7);
+      bctx.fillStyle='#8c7c64';bctx.fillRect(-4,48,8,3);
+      bctx.fillStyle='#251b17';bctx.fillRect(-.5,48,1,3);
       bctx.fillStyle='#211c17';bctx.textAlign='center';bctx.font='bold 5px monospace';
       bctx.fillText('WAWAN',0,57);
       if(st.secretUnlocked || st.windowState==='knocking'){
@@ -3226,10 +3296,14 @@
       }
       bctx.restore();
       // Glass of Kopi Tubruk (right sill)
-      bctx.fillStyle = 'rgba(170, 186, 190, 0.35)';
-      bctx.fillRect(202, 163, 12, 14);
+      bctx.strokeStyle='#b8b39e8c';bctx.lineWidth=1.3;
+      bctx.beginPath();bctx.ellipse(215,170,4,4.5,0,0,6.29);bctx.stroke();
+      bctx.fillStyle = '#88847a';bctx.fillRect(201,162,14,16);
       bctx.fillStyle = '#1b110c';
       bctx.fillRect(203, 167, 10, 9);
+      bctx.beginPath();bctx.ellipse(208,166,6,2,0,0,6.29);bctx.fill();
+      bctx.fillStyle='#e2d2af';bctx.fillRect(202,162,12,.8);bctx.fillRect(204,164,1,10);
+      bctx.fillStyle='#765036';bctx.fillRect(205,166,6,.85);
 
       // Steam reveals the air moving away from the tapping side of the glass.
       bctx.save();bctx.lineWidth=.8;
@@ -3373,18 +3447,11 @@
       bctx.fillStyle = '#ff3e46';
       bctx.fillRect(needleX - 1, dialY, 2, dialH);
 
-      // Subtle Brushed-Steel Console Faceplate Hardware (vent louvers & rotary gain knobs, Y: 233..256)
-      bctx.fillStyle = '#181513';
-      for (var vx = 14; vx < 88; vx += 5) {
-        bctx.fillRect(vx, 235, 3, 12);
-      }
+      if(!this.receiverFace)this.receiverFace=receiverFace();
+      bctx.drawImage(this.receiverFace,0,180,240,85);
       var knobXs = [118, 148, 178, 208];
       for (var ki = 0; ki < knobXs.length; ki++) {
         var kx = knobXs[ki], ky = 241;
-        bctx.fillStyle = '#141210';
-        bctx.beginPath(); bctx.arc(kx, ky, 7, 0, Math.PI * 2); bctx.fill();
-        bctx.fillStyle = '#3a332c';
-        bctx.beginPath(); bctx.arc(kx, ky, 5, 0, Math.PI * 2); bctx.fill();
         // Bakelite skirts catch the desk light; each index follows its own circuit.
         bctx.save();bctx.translate(kx,ky);
         bctx.lineWidth=1;bctx.strokeStyle='#b08a61';
@@ -3395,11 +3462,6 @@
         bctx.fillStyle='#f3c383';bctx.fillRect(-1,-5,2,4);
         bctx.restore();
       }
-      bctx.save();bctx.textAlign='center';bctx.font='bold 6px monospace';bctx.textBaseline='alphabetic';
-      bctx.fillStyle='#29201a';
-      bctx.fillText('FM',118,255);bctx.fillText('LMP',148,255);
-      bctx.fillText('SOROT',178,255);bctx.fillText('RF',208,255);
-      bctx.restore();
 
       // Volumetric Studio Dust Motes
       if (HA) {

@@ -15,9 +15,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <script type="module" crossorigin src="./assets/index-V9MX4Yod.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/three-LE-5RVCn.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-vwHpp7ks.css">
+  <script type="module" crossorigin src="./assets/index-uh1_gcgv.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/three-DoHOFrEz.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-CXDLJqlY.css">
   <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
 <body>
@@ -25,6 +25,19 @@
     <canvas id="game-canvas"></canvas>
     <div id="ui-root"></div>
   </div>
+  <script>
+    if (
+      'serviceWorker' in navigator &&
+      location.hostname !== 'localhost' &&
+      location.hostname !== '127.0.0.1'
+    ) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker
+          .register('./sw.js', { updateViaCache: 'none' })
+          .catch(() => {});
+      });
+    }
+  </script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>
 </html>

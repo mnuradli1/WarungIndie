@@ -1488,6 +1488,20 @@ const roadPredators = (() => {
     }
     return who;
   }
+  function prepareNearest(point){
+    if(!actors)return;
+    let selected=-1,range=low?19:26;
+    for(let i=0;i<actors.length;i++){
+      const d=distance(point,actors[i]);
+      if(actors[i].show&&d<range){selected=i;range=d}
+    }
+    if(selected<0)return;
+    if(!models[selected]){
+      const r=models[selected]=build(actors[selected].id);
+      r.root.visible=false;
+    }
+    return models[selected].root;
+  }
   function firstDeer(){
     if(!buck){
       const i=actors.findIndex(a=>a.id===2);
@@ -1497,7 +1511,7 @@ const roadPredators = (() => {
     }
     return buck.root;
   }
-  return { tick, render, reset, nearby, beam, firstDeer };
+  return { tick, render, reset, nearby, beam, firstDeer, prepareNearest };
 })();
 const predatorsTick = roadPredators.tick,
   predatorsRender = roadPredators.render,

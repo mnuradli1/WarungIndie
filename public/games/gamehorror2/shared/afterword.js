@@ -144,7 +144,8 @@ function paint(c,id,won){
    rect(326,44,64,6,ink);curve(black,2,383,44,406,28,391,16);
    rect(34,2,99,134,black);rect(39,10,88,94,slate);
    rect(44,14,78,83,ink);rect(51,20,64,27,black);
-   label(won?'00142.7':'00000.0',83,39,13,won?gold:'#ff6843');
+   const charge=c.ownerDocument?.getElementById('hud-kwh-val')?.textContent?.trim();
+   label(/^(?:100|\d{1,2})%$/.test(charge)?charge:'PLN',83,39,14,won?gold:'#ff6843');
    for(let i=0;i<3;i++){rect(53+i*21,58,14,25,'#7b7264');rect(55+i*21,won?59:70,10,10,black)}
    glow(108,88,13,won?'#b6ff98':'#ea2919');dot(108,88,1.5,pale);
    if(!won){
@@ -213,7 +214,10 @@ function paint(c,id,won){
      curve(x%3?black:slate,9,x,0,x+16,46,x-17,114);
      curve(x%3?slate:ink,7,x+205,0,x+191,56,x+218,122);
    }
-   rect(53,61,103,42,black);rect(57,65,95,30,'#291b1a');label('02:30',105,89,24,won?'#c46047':'#ff4e35');
+   // The false awakening ends at the second time printed on its card.
+   const kicker=c.closest?.('[data-closing]')?.querySelector(won?'#vic-kicker':'#go-time');
+   const clock=kicker?.textContent.match(/\b(?:[01]\d|2[0-3]):[0-5]\d\b/g)?.pop()||'--:--';
+   rect(53,61,103,42,black);rect(57,65,95,30,'#291b1a');label(clock,105,89,24,won?'#c46047':'#ff4e35');
    poly(black,0,84,122,97,213,85,248,93,285,77,325,81,351,96,480,88,480,138,0,138);
    oval(327,92,59,14,'#16171a',-.03);
    if(!won){oval(287,55,15,20,black,.32);poly(black,275,41,300,47,317,95,260,97);line(black,5,290,68,260,80,219,87)}
@@ -234,7 +238,7 @@ function paint(c,id,won){
    if(won){glow(246,84,34,gold,.45);rect(238,75,17,24,gold);person(245,99,20,black)}
    else{person(245,108,54,'#7c4038',true);dot(243,59,1,pale);dot(247,59,1,pale)}
    for(let i=0;i<6;i++)rect(202-i*6,99+5*i,85+i*12,2,'#46413b');
-   rect(171,45,24,16,'#877f63');label('III',183,58,13,ink);
+   rect(171,45,24,16,'#877f63');label('IV',183,58,13,ink);
    for(let n=0;n<144;n++){const x=n%2?193*r():284+202*r(),y=107+r()*19;line(black,.6+r(),x,y,x+r()*22-11,y-7-r()*24)}
    bamboo(66,116,1.15,black);bamboo(400,131,1.04,black);break;
  }
@@ -261,13 +265,18 @@ function paint(c,id,won){
    break;
  }
  case 9:{
+   // The body can change drawers during the shift. Use the signed report,
+   // never the initial position or the last drawer touched by the player.
+   const report=won&&c.closest?.('[data-closing]')?.querySelector('#victory-report');
+   const locker=report?.textContent?.match(/\bLOKER\s+(0[1-6])\b/i)?.[1];
    rect(0,0,W,H,slate);
    for(let i=0;i<6;i++){
      const x=(i%3)*160,y=Math.floor(i/3)*67;
      rect(x,y,157,63,shade(y,y+63,ink,sky,ink));
      rect(x+3,y+3,150,57,'#2633377a');
      rect(x+10,y+12,31,16,'#afa997');
-     label('0'+(i+1),x+26,y+24,11,black);
+     rect(x+13,y+15,6,9,ink);
+     for(let j=0;j<3;j++)rect(x+21,y+15+j*3,16-j*2,1,ink);
      line(black,6,x+54,y+33,x+54,y+27,x+105,y+27,x+105,y+33);
      line('#c2b696',2,x+54,y+32,x+54,y+25,x+105,y+25,x+105,y+32);
    }
@@ -281,7 +290,9 @@ function paint(c,id,won){
    rect(129,92,208,25,slate);rect(129,92,208,3,border);
    curve(pale,.9,264,50,282,35,307,67);
    place(317,75,1,()=>{
-     rect(-18,-25,36,58,pale);dot(0,-19,2.7,ink);label(won?'02':'01',0,0,19,ink);
+     rect(-18,-25,36,58,pale);dot(0,-19,2.7,ink);
+     if(locker)label(locker,0,1,19,ink);
+     else{rect(-3,-14,6,17,ink);rect(-9,-9,18,6,ink)}
      for(let i=0;i<4;i++)rect(-13,7+i*4,17+r()*10,1,ink);
    },-.45);
    break;

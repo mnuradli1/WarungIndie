@@ -275,6 +275,7 @@ const escort17 = (() => {
     const q=run?.route;
     if(mode!=="play"||q!==route||leg!==q.step||tag.hidden)return;
     turn={route:q, yaw, pitch, age:0};
+    return true;
   }
   tag.onclick=find;
   function follow(dt){
@@ -440,7 +441,7 @@ const escort17 = (() => {
     tick,
     sync,
     available,
-    signal,showTag,
+    signal,showTag,find,
     stride,
     get greeting() {
       return (

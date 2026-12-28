@@ -5,9 +5,9 @@
 // Submit programs as a batch so the driver can compile different materials
 // in parallel. Limit work to actual first views, never every hidden habitat.
 const queued17=new Set();
-// In the live menu only, yield while driver programs link. A press on
-// Story, Continue or Settings must not have to wait for the 3D backdrop.
-// Never defer a capture, scene transition or gameplay frame.
+// Keep the ticket clickable while driver programs link. On a cold cut
+// we can also hold at frame zero, before the very first spoken syllable.
+// Captures and active play always render synchronously.
 let foyer17=null;
 function prepareView17(yieldForMenu){
   const key=(mode==="title"?"title":mode==="film"?"film":"play")+(renderer.getRenderTarget()?"post":"direct");
@@ -15,9 +15,28 @@ function prepareView17(yieldForMenu){
   queued17.add(key);
   if(!renderer.extensions.has("KHR_parallel_shader_compile"))return;
   const batch=new T.Group(),seen=new Set();
+  // The ticket view can see hundreds of signs and rails. Ask the driver
+  // for one representative of each built-in shader, keeping authored
+  // extensions, skinned objects and multi-material meshes separate.
+  const basic = T.MeshBasicMaterial.prototype, stock = new Set();
+  function scheduled(o) {
+    const m=o.material;
+    if (!(o.isMesh || o.isSprite) || o.isSkinnedMesh || o.morphTargetInfluences ||
+        !(m.isMeshBasicMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isSpriteMaterial) ||
+        m.onBeforeCompile!==basic.onBeforeCompile ||
+        m.customProgramCacheKey!==basic.customProgramCacheKey) return false;
+    const key = [m.type, m.side, m.sizeAttenuation, m.transparent, m.fog, m.vertexColors, m.toneMapped,
+      m.flatShading, !!m.map, !!m.alphaMap, !!m.alphaTest, !!m.bumpMap,
+      !!m.normalMap, !!m.emissiveMap, !!m.specularMap, !!m.envMap, !!m.lightMap,
+      !!o.isInstancedMesh, !!o.instanceColor].join("/");
+    if(stock.has(key))return true;
+    stock.add(key);
+    return false;
+  }
   function include(o){
     if(!o.material||!cam.layers.test(o.layers)||seen.has(o.material))return;
     seen.add(o.material);
+    if(scheduled(o))return;
     // Reference the objects solely for compilation. Their parents and
     // transforms must remain exactly as the rig controllers left them.
     batch.children.push(o);
@@ -30,7 +49,13 @@ function prepareView17(yieldForMenu){
     fieldHands.left.traverse(include);
     if(config.grade)include(puddles[0]);
     include(wildlife.skin);
+    include(wildlife.wings);
     include(wildlife.lights);
+    include(rain);
+    // The first mirror is only a few steps west of admission. Its lit
+    // pane uses a different shader from the rest of the visitor signs.
+    if(mode==="film" && film.id==="chapter0" && playingShift &&
+       silverSites.some(site=>distance(site,p)<19))silverPane17().traverse(include);
     if(!tapeModel){
       tapeModel=makeCassette();
       tapeModel.visible=false;
@@ -53,10 +78,59 @@ function prepareView17(yieldForMenu){
     }
   }
   renderer.compile(batch,cam,scene);
-  if(yieldForMenu && mode==="title"){
+  if(yieldForMenu && (mode==="title" || mode==="film" && film.leader17)){
     const ext=renderer.extensions.get("KHR_parallel_shader_compile");
     const programs=renderer.info.programs?.slice();
     if(programs?.length && ext)foyer17={programs,ext,until:performance.now()+2600};
+  }
+}
+// The first alarm returns control at a crossroads. Prepare one nearby
+// enclosure per beat of the cut. Respect the same distance as drawPens so
+// small devices never instantiate off-route creatures for this shot.
+function alarmView17() {
+  if (!playingShift || film.id!=="chapter1" || film.t<.55) return;
+  const queue=film.arrival17??={
+    pens:Array.from(pens.values()).filter(b=>distance(p,b)<(lowPower?25:32)),
+    at:-2, next:.55,
+  };
+  if (queue.at>=queue.pens.length || film.t<queue.next) return;
+  const i=queue.at++;
+  queue.next=film.t+.36;
+  const batch=new T.Group();
+  if(i<0){
+    const item=i===-2?grid17.prepare(p):roadPredators.prepareNearest(p);
+    if(item)batch.children.push(item);
+    if(i===-2){
+      const prints=spoor17.prepare();
+      if(prints)batch.children.push(prints);
+    }
+  }else{
+    const b=queue.pens[i];
+    if(!b.rig){
+      b.rig=organism(b);
+      b.rig.root.visible=false;
+    }
+    batch.children.push(b.rig.root,habitatLife17.prepare(b));
+  }
+  if(!batch.children.length||!renderer.extensions.has("KHR_parallel_shader_compile"))return;
+  renderer.compile(batch,cam,scene);
+}
+// Rehearse the archive door under the park's lighting. The alarm close-up
+// runs in a separate scene with direct output. Submit it on a different
+// beat, after the final colour pass, without attaching any rig to the park.
+function cueCut17(direct){
+  if(mode!=="film" || !playingShift || !film ||
+     (film.id!=="chapter1" && film.id!=="chapter2" && film.id!=="intro") ||
+     film.t<(direct ? .78 : .31)) return;
+  const key=direct?"visions":renderer.getRenderTarget()?"locker-post":"locker";
+  if(queued17.has(key))return;
+  queued17.add(key);
+  if(!renderer.extensions.has("KHR_parallel_shader_compile"))return;
+  if(!direct)renderer.compile(propFinish17.door,cam,scene);
+  else{
+    const shot=new T.Group();
+    shot.children.push(ghost.body,flock[0],snarl);
+    renderer.compile(shot,lens,visions);
   }
 }
 function menuLink17(){
@@ -84,6 +158,10 @@ function drawWorld17(yieldForMenu=false){
     // pass in daylight without changing the shader or its light count.
     if(torch.intensity<=0)lights.autoUpdate=false;
     prepareView17(yieldForMenu);
+    if(mode==="film"){
+      cueCut17(false);
+      alarmView17();
+    }
     if(yieldForMenu && menuLink17())return false;
     foyer17=null;
     renderer.render(scene,cam);

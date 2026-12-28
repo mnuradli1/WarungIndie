@@ -149,15 +149,7 @@ badges.glassRoad = [
   "Behind the Silver",
   "Find the road that only appears in photographs.",
 ];
-function silverFrame(t, menu) {
-  const spot =
-    !menu &&
-    !enclosure &&
-    silverSites.find((s) => distance(p, s) < 19 && p.x < s.x + 0.15);
-  if (!spot) {
-    if (silverDoor) silverDoor.g.visible = false;
-    return;
-  }
+function silverPane17() {
   if (!silverDoor) {
     const g = new T.Group();
     scene.add(g);
@@ -180,8 +172,21 @@ function silverFrame(t, menu) {
       box(0x39271e, 0, 1.27 + side * 1.15, -0.04, 1.51, 0.13, 0.14, 0, 0, 0, g);
     }
     g.rotation.y = -pi / 2;
+    g.visible=false;
     silverDoor = { g, ctx, pane };
   }
+  return silverDoor.g;
+}
+function silverFrame(t, menu) {
+  const spot =
+    !menu &&
+    !enclosure &&
+    silverSites.find((s) => distance(p, s) < 19 && p.x < s.x + 0.15);
+  if (!spot) {
+    if (silverDoor) silverDoor.g.visible = false;
+    return;
+  }
+  silverPane17();
   const { g, ctx: c, pane } = silverDoor;
   g.visible = true;
   g.position.set(spot.x, 0, spot.z);

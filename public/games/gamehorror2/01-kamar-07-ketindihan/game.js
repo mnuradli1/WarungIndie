@@ -502,6 +502,46 @@
     }
     bevel(289, 114, 52, 157); bevel(359, 114, 48, 157);
     bevel(552, 116, 98, 62); bevel(552, 196, 98, 72);
+    // Carved kawung on the old teak leaf. This section travels with the hinge.
+    g.save();
+    for(var face of [[294,119,42,147],[557,121,88,52],[557,201,88,62]]){
+      var [left,top,w,h]=face;
+      var shade=g.createLinearGradient(left,0,left+w,0);
+      shade.addColorStop(0,'#140701a8');shade.addColorStop(.28,'#d4914d26');
+      shade.addColorStop(.7,'#613b2312');shade.addColorStop(1,'#120c085d');
+      g.fillStyle=shade;g.fillRect(left,top,w,h);
+      for(var grain=0;grain<w;grain++){
+        var u=left+grain,v=top+h*hash2(u,6)*.55;
+        var flow=2.2*Math.sin(grain*.15)+hash2(u,17)*2;
+        g.strokeStyle=hash2(u,22)>.34?'#22130738':'#c8915b32';g.lineWidth=.6;
+        g.beginPath();g.moveTo(u,v);g.bezierCurveTo(u-flow,v+10,u+flow,v+16,u,top+h*(.62+.38*hash2(u,11)));g.stroke();
+      }
+      g.strokeStyle='#1e0e0a89';g.lineWidth=2;g.strokeRect(left,top,w,h);
+      g.strokeStyle='#bd8d5873';g.lineWidth=.7;g.strokeRect(left+1,top+1,w-2,h-2);
+    }
+    for(var pos of [[315,134],[315,249],[601,232]]){
+      g.save();g.translate(pos[0],pos[1]);
+      for(var petal=0;petal<4;petal++){
+        var relief=g.createLinearGradient(2,4,10,9);
+        relief.addColorStop(0,'#28160c');relief.addColorStop(.52,'#986237');relief.addColorStop(1,'#462915');
+        g.fillStyle=relief;g.strokeStyle='#28160c';g.lineWidth=1;
+        g.beginPath();g.ellipse(6,6,4.5,8,-.78,0,6.29);g.fill();g.stroke();
+        g.fillStyle='#321b0d';g.beginPath();g.ellipse(7,7,1.5,3,-.78,0,6.29);g.fill();
+        g.rotate(Math.PI/2);
+      }
+      g.fillStyle='#956237';g.beginPath();g.arc(0,0,2,0,6.29);g.fill();
+      g.restore();
+    }
+    // Tarnished pair of brass pulls and the shadow at each mounting post.
+    for(var post of [344,356]){
+      for(var y0 of [185,207]){
+        g.fillStyle='#23160f';g.beginPath();g.ellipse(post,y0,3,4,0,0,6.29);g.fill();
+        g.fillStyle='#936737';g.fillRect(post-2,y0-2,4,4);g.fillStyle='#e6bf7c';g.fillRect(post-2,y0-2,3,1);
+      }
+      g.fillStyle='#1d0b068c';g.fillRect(post+1,186,3,22);
+      g.fillStyle='#8c673d';g.fillRect(post-1,185,2.5,22);g.fillStyle='#e2b569';g.fillRect(post-1,188,.8,13);
+    }
+    g.restore();
     for (var k = 0; k < 7; k++) {
       g.fillStyle = ['#171110','#9a6e44','#59412c','#372719','#815537','#372518','#190f0a'][k];
       g.fillRect(274 + k, 90 + k, 151 - k * 2, 2);
@@ -3027,13 +3067,20 @@
       var knobY = doorY + 104;
       sceneCtx.save();
       sceneCtx.translate(knobX, knobY);
+      sceneCtx.fillStyle='#22140d';sceneCtx.fillRect(-6,-10,12,29);
+      var brass=sceneCtx.createLinearGradient(-6,0,6,0);
+      brass.addColorStop(0,'#d0a66a');brass.addColorStop(.21,'#684528');brass.addColorStop(.76,'#a47c42');brass.addColorStop(1,'#362416');
+      sceneCtx.fillStyle=brass;sceneCtx.fillRect(-5,-10,10,27);
+      sceneCtx.fillStyle='#160d0b';sceneCtx.beginPath();sceneCtx.arc(0,10,2,0,6.29);sceneCtx.fill();sceneCtx.fillRect(-1,11,2,4);
       sceneCtx.rotate(state.doorTwistAmt * 0.85);
-      sceneCtx.fillStyle = '#5c4b2e';
+      sceneCtx.fillStyle = '#1c100aaa';sceneCtx.fillRect(-2,1,25,6);
+      sceneCtx.fillStyle = brass;
       sceneCtx.beginPath(); sceneCtx.arc(0, 0, 7, 0, Math.PI * 2); sceneCtx.fill();
-      sceneCtx.fillStyle = '#a88d58';
-      sceneCtx.fillRect(-3, -2.5, 16, 5);
-      sceneCtx.fillStyle = '#302514';
-      sceneCtx.fillRect(10, -2.5, 3, 5);
+      var grip=sceneCtx.createLinearGradient(0,-3,0,3);
+      grip.addColorStop(0,'#835d37');grip.addColorStop(.26,'#efd19a');grip.addColorStop(.6,'#926639');grip.addColorStop(1,'#382216');
+      sceneCtx.fillStyle=grip;sceneCtx.beginPath();sceneCtx.moveTo(-3,-3);sceneCtx.quadraticCurveTo(5,-1,20,-4);
+      sceneCtx.quadraticCurveTo(25,-3,21,2);sceneCtx.lineTo(-3,3);sceneCtx.closePath();sceneCtx.fill();
+      sceneCtx.fillStyle='#392510';sceneCtx.fillRect(5,-2,1,5);sceneCtx.fillRect(18,-3,1,5);
       sceneCtx.restore();
 
       // Iron Slide Bolt (Grendel)
@@ -3068,9 +3115,14 @@
       sceneCtx.fillRect(doorX + 2 + slideOffset, boltY + 2, 18, 5);
       sceneCtx.fillStyle='#d6c8ae';sceneCtx.fillRect(doorX+2+slideOffset,boltY+3,18,1);
       sceneCtx.fillStyle='#352b25';sceneCtx.fillRect(doorX+2+slideOffset,boltY+6,18,1);
-      sceneCtx.fillStyle='#897558';sceneCtx.fillRect(doorX+5,boltY,4,9);
-      sceneCtx.fillStyle = '#c4c8cc';
-      sceneCtx.fillRect(doorX + 14 + slideOffset, boltY, 4, 9);
+      sceneCtx.fillStyle='#39291f';sceneCtx.fillRect(doorX+5,boltY,5,10);
+      sceneCtx.fillStyle='#897558';sceneCtx.fillRect(doorX+5,boltY,4,8);
+      sceneCtx.fillStyle='#c5a06f';sceneCtx.fillRect(doorX+5,boltY+2,4,1);
+      var pull=doorX+14+slideOffset;
+      sceneCtx.fillStyle='#221e18';sceneCtx.fillRect(pull+1,boltY+3,5,9);
+      sceneCtx.fillStyle=state.holdingBolt?'#d3d9d1':'#989fa0';sceneCtx.fillRect(pull,boltY,4,9);
+      sceneCtx.fillStyle='#f3ebd8';sceneCtx.fillRect(pull,boltY+1,1,6);
+      sceneCtx.fillStyle='#474846';sceneCtx.fillRect(pull-1,boltY+8,6,2);
     }
 
     // ---- LOOP 3: REAL-TIME CAST WINDOW-BAR LIGHTNING SHADOWS ACROSS WALL ----

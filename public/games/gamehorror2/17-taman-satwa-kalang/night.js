@@ -22,27 +22,47 @@ function field(size, contrast) {
     // A tile has the same interpolation weights on both axes. Reuse
     // them for an octave and keep the original order of random samples.
     const cell=new Uint32Array(size),smooth=new Float64Array(size);
+    const grid=new Float32Array(size*size);
+    let above=new Float64Array(size),below=new Float64Array(size);
+    function trace(row,n,dst){
+      const first=row*n;
+      for(let x=0;x<size;x++){
+        const i=cell[x],u=smooth[x];
+        dst[x]=grid[first+i]*(1-u)+grid[first+(i+1)%n]*u;
+      }
+    }
     for(let n=4;n<=size;n*=2){
-      const grid=new Float32Array(n*n),weight=Math.pow(4/n,.52);
-      for(let i=0;i<grid.length;i++)grid[i]=rand()-.5;
+      const weight=Math.pow(4/n,.52);
+      // The finest grid already lies on the texel centres. Keep the
+      // Float32 rounding of the coarse octaves without a second copy.
+      if(n===size){
+        for(let i=0;i<values.length;i++)values[i]+=Math.fround(rand()-.5)*weight;
+        break;
+      }
+      for(let i=0;i<n*n;i++)grid[i]=rand()-.5;
       for(let i=0;i<size;i++){
         const u=i*n/size;
         cell[i]=u|0;smooth[i]=fade(u-cell[i]);
       }
+      // Adjacent rows share the same two lattice lines. Interpolate
+      // each line once while preserving the original arithmetic order.
+      trace(0,n,below);
+      let row=-1;
       for(let z=0;z<size;z++){
-        const row=cell[z]*n,next=((cell[z]+1)%n)*n,Y=smooth[z];
-        for(let x=0;x<size;x++){
-          const a=cell[x],b=(a+1)%n,X=smooth[x];
-          values[z*size+x]+=((grid[row+a]*(1-X)+grid[row+b]*X)*(1-Y)+
-            (grid[next+a]*(1-X)+grid[next+b]*X)*Y)*weight;
+        if(row!==cell[z]){
+          row=cell[z];
+          const prev=above;above=below;below=prev;
+          trace((row+1)%n,n,below);
         }
+        const Y=smooth[z],offset=z*size;
+        for(let x=0;x<size;x++)values[offset+x]+=(above[x]*(1-Y)+below[x]*Y)*weight;
       }
     }
-    values.forEach((v, i) => {
-      let k = 125 + v * contrast;
-      data[4 * i] = data[4 * i + 1] = data[4 * i + 2] = k;
-      data[4 * i + 3] = 255;
-    });
+    for(let i=0;i<values.length;i++){
+      const k=125+values[i]*contrast;
+      data[4*i]=data[4*i+1]=data[4*i+2]=k;
+      data[4*i+3]=255;
+    }
     c.putImageData(img, 0, 0);
   });
 }

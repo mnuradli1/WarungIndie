@@ -212,10 +212,12 @@ html, body {
   display: inline-block;
 }
 .pip-dot.suci {
-  background: #e9dfc6;
+  border: 1.5px solid #e9dfc6;
+  box-sizing: border-box;
 }
 .pip-dot.kutukan {
-  background: var(--blood-hot);
+  border-radius: 0;
+  background: linear-gradient(45deg,transparent 36%,#ff9282 36% 64%,transparent 64%),linear-gradient(-45deg,transparent 36%,#ff9282 36% 64%,transparent 64%);
 }
 
 .mic-dot {
@@ -440,8 +442,8 @@ html, body {
   border: 1px solid rgba(255, 255, 255, 0.18);
   display: inline-block;
 }
-.hist-suci { background: #dfd5be; }
-.hist-kutukan { background: #b52422; }
+.hist-suci { border-radius: 4px 4px 1px 1px; background: radial-gradient(circle at center,#dfd5be 1px,#271407 1.3px 2.3px,#dfd5be 2.6px); }
+.hist-kutukan { background: linear-gradient(60deg,transparent 42%,#ffe7bd 44% 56%,transparent 58%),linear-gradient(-60deg,transparent 42%,#ffe7bd 44% 56%,transparent 58%),#a1211d; }
 
 /* Ritual Emergency Hold Panel (setPointerCapture safe) */
 .ritual-hold-wrap {

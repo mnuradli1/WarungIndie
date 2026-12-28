@@ -3339,15 +3339,23 @@
       }
       sctx.fillStyle='#171616';sctx.fillRect(-11,32,25,29);
       sctx.fillStyle='#b1a282';sctx.fillRect(-12,30,24,29);
-      sctx.fillStyle='#4d605a';sctx.fillRect(-10,32,20,20);
-      sctx.fillStyle='#372723';sctx.fillRect(-9,54,12,1);
+      sctx.fillStyle='#78958c';sctx.fillRect(-10,32,20,20);
+      sctx.fillStyle='#5e4630';sctx.fillRect(-10,35,20,2);
+      sctx.fillStyle='#242d29';sctx.fillRect(-10,37,20,15);
+      sctx.fillStyle='#372723';sctx.font='italic bold 4px serif';sctx.textAlign='center';sctx.fillText('Bapak',-2,57);
+      sctx.strokeStyle='#efe5cb66';sctx.lineWidth=.7;sctx.beginPath();
+      sctx.moveTo(-11,41);sctx.lineTo(-1,44);sctx.lineTo(11,39);sctx.stroke();
       for (var family=-1;family<=1;family++) {
         if(family===0&&!state.backseat.active)continue;
-        sctx.fillStyle=family===0?'#171317':'#2c2521';
-        sctx.beginPath();sctx.ellipse(family*6,40,2.6,3.8,.16*family,0,6.29);sctx.fill();
-        sctx.fillRect(family*6-3.5,44,7,8);
-        sctx.fillStyle=family===0?'#c9bea0':'#956f53';
-        sctx.fillRect(family*6-1.4,39,3,3);
+        var px=family*6,py=family===1?45:40;
+        sctx.fillStyle=family===0?'#0a0909':family<0?'#374847':'#ab8256';
+        sctx.beginPath();sctx.moveTo(px-4,52);sctx.lineTo(px-4,py+5);
+        sctx.quadraticCurveTo(px,py,px+4,py+5);sctx.lineTo(px+4,52);sctx.fill();
+        sctx.fillStyle='#191514';sctx.beginPath();sctx.ellipse(px,py,3,4,.15,0,6.29);sctx.fill();
+        sctx.fillStyle=family===0?'#ecdfb9':'#d6a275';
+        sctx.beginPath();sctx.ellipse(px,py+.8,2,2.7,.1,0,6.29);sctx.fill();
+        sctx.fillStyle='#261813';sctx.fillRect(px-2,py,4,.8);
+        if(family<0){sctx.fillRect(px-3,py-5,6,2.5);sctx.fillRect(px-1,py+2,3,.8);}
       }
       sctx.restore();
     }
@@ -3524,6 +3532,47 @@
     gctx.restore();
   }
 
+  var binnacle;
+  function buildBinnacle(){
+    var c=document.createElement('canvas');c.width=VW*2;c.height=132;
+    var b=c.getContext('2d');b.scale(2,2);
+    function rib(x,y,w,h,r,ink){
+      b.beginPath();b.roundRect(x,y,w,h,r);b.fillStyle=ink;b.fill();
+    }
+    function metal(y,h,colors){
+      var r=b.createLinearGradient(0,y,0,y+h);
+      colors.forEach((v,i)=>r.addColorStop(i/(colors.length-1),v));return r;
+    }
+    var rim=metal(7,48,['#554a3b','#151815','#826244','#302018','#0b0d0d']);
+    rib(0,1,VW,60,2,metal(0,60,['#6a6051','#282724','#161917','#0c0d0c']));
+    for(var i=0;i<320;i++){
+      b.fillStyle=i%3?'#0b08075e':'#a3946f3b';b.fillRect(i*19%239,i*i*13%59,1+i%3,.6);
+    }
+    // Recessed air vents inside the old vinyl cowl.
+    for(var x of [3,199]){
+      rib(x,12,38,30,5,'#575249');rib(x+1,13,36,28,4,'#0f100e');
+      for(var j=0;j<5;j++)rib(x+3,16+j*5,32,2.7,1,metal(16+j*5,3,['#777565','#1e1d1b','#363731']));
+      rib(x+18,13,2,28,1,'#191916');rib(x+13,22,12,4,1,'#615645');
+    }
+    rib(40,2,160,63,19,metal(2,60,['#625b49','#222522','#070909','#241e19']));
+    rib(43,4,154,60,17,'#08090a');
+    rib(46,6,148,54,15,rim);rib(47,7,146,52,14,'#080807');
+    for(var spec of [[82,34,26,22],[174,31,18,12]]){
+      var [cx,cy,size,tick]=spec;
+      rib(cx-size,cy-size,size*2,size*2,size,rim);
+      var dial=b.createRadialGradient(cx,cy,1,cx,cy,size);
+      dial.addColorStop(0,'#181714');dial.addColorStop(.73,'#382717');dial.addColorStop(1,'#0b0908');
+      rib(cx-size+2,cy-size+2,size*2-4,size*2-4,size-2,dial);
+      for(var k=0;k<=tick;k++){
+        b.save();b.translate(cx,cy);b.rotate((k/tick-.5)*(tick===12?2.12:3.85));
+        b.fillStyle=k>tick*.83?'#b54e28':'#dcc59b';b.fillRect(-.44,3-size,.85,k%2?1.7:3.5);b.restore();
+      }
+    }
+    rib(112,25,44,13,2,'#493720');rib(113,26,42,11,2,'#160f09');
+    for(var u of [122,136,150]){rib(u-5,13,10,10,5,'#413627');rib(u-4,14,8,8,4,'#0a0806');}
+    return c;
+  }
+
   function drawCarInterior(gctx, t) {
     // Car hood curve at base of windshield
     var hoodG = gctx.createLinearGradient(0, ROAD_BOTTOM_Y - 10, 0, ROAD_BOTTOM_Y + 8);
@@ -3557,6 +3606,14 @@
     gctx.lineTo(VW - 4, ROAD_BOTTOM_Y + 4);
     gctx.closePath();
     gctx.fill();
+    // Narrow worn vinyl seams stay within the existing A-pillars.
+    for(var side of [-1,1]){
+      gctx.save();gctx.translate(side===1?0:VW,0);gctx.scale(side,1);
+      gctx.strokeStyle=state.lightningFlash>.25?'#4d5958':'#272d29';gctx.lineWidth=1;
+      gctx.beginPath();gctx.moveTo(22,25);gctx.lineTo(12,ROAD_BOTTOM_Y);gctx.stroke();
+      gctx.fillStyle='#30322c';gctx.fillRect(17,65,3,2);gctx.fillRect(11,208,3,2);
+      gctx.restore();
+    }
 
     // Dashboard vinyl body (y = 252 .. 380)
     var dashY = ROAD_BOTTOM_Y;
@@ -3583,11 +3640,8 @@
 
     // Vintage 1990s Instrument Cluster (y = 258 .. 308 — visible above control deck!)
     var cx = VW * 0.5;
-    gctx.fillStyle = '#070908';
-    gctx.fillRect(cx - 72, dashY + 6, 144, 50);
-    gctx.strokeStyle = 'rgba(218, 162, 74, 0.34)';
-    gctx.lineWidth = 1;
-    gctx.strokeRect(cx - 72, dashY + 6, 144, 50);
+    if(!binnacle)binnacle=buildBinnacle();
+    gctx.drawImage(binnacle,0,dashY,VW,66);
 
     // Mechanical fuel gauge with a reserve band. Slight float movement
     // follows the moving car; the warning lamp uses the actual tank level.
@@ -3627,6 +3681,8 @@
     gctx.moveTo(gx, gy);
     gctx.lineTo(gx + Math.cos(needleA) * 13, gy + Math.sin(needleA) * 13);
     gctx.stroke();
+    gctx.fillStyle='#c0995f';gctx.beginPath();gctx.arc(gx,gy,2.8,0,6.29);gctx.fill();
+    gctx.fillStyle='#271d19';gctx.beginPath();gctx.arc(gx,gy,1.8,0,6.29);gctx.fill();
 
     // Indicator LEDs: High Beam (blue), Stall (blinking red), Klakson/Bend (amber)
     gctx.fillStyle = (state.highBeam && !state.stalled) ? '#78c0ff' : 'rgba(60, 90, 120, 0.25)';
@@ -3780,7 +3836,15 @@
         cushion===passenger.seat?transfer*recoil*1.7:0):0;
       var seatTop=my+mh*((cushion===1?.8:.64)+shift*.081);
       var seatLeft=mx+mw*(.12+.26*cushion);
-      gctx.fillStyle='#050706';gctx.fillRect(seatLeft,seatTop,mw*.24,mh*.42);
+      gctx.fillStyle=shift?'#3f3730':'#272b29';gctx.beginPath();
+      gctx.roundRect(seatLeft,seatTop,mw*.24,mh*.42,mh*.085);gctx.fill();
+      gctx.fillStyle='#0a0d0c';gctx.beginPath();
+      gctx.roundRect(seatLeft+1,seatTop+1,mw*.24-2,mh*.42,mh*.08);gctx.fill();
+      if(z>.18){
+        gctx.fillStyle='#272724';
+        gctx.fillRect(seatLeft+mw*.04,seatTop+mh*.07,.8,mh*.3);
+        gctx.fillRect(seatLeft+mw*.20,seatTop+mh*.07,.8,mh*.3);
+      }
       gctx.strokeStyle=shift?'#706651':'#2a2e28';gctx.lineWidth=1;
       gctx.beginPath();gctx.moveTo(seatLeft,seatTop+2);
       gctx.quadraticCurveTo(seatLeft+mw*.12,seatTop-4+mh*shift*.12,seatLeft+mw*.24,seatTop+2);gctx.stroke();
@@ -4073,14 +4137,12 @@
     // Instant tactile tap + keyboard/programmatic click parity (zero double-fire)
     function bindTapButton(el, fn) {
       if (!el) return;
-      var lastPtrMs = 0;
       el.addEventListener('pointerdown', function (e) {
         e.preventDefault();
-        lastPtrMs = performance.now();
         fn();
       });
       el.addEventListener('click', function (e) {
-        if (performance.now() - lastPtrMs < 400) return;
+        if (e.detail !== 0) return;
         e.preventDefault();
         fn();
       });

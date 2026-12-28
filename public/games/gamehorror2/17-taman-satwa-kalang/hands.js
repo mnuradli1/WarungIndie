@@ -786,6 +786,15 @@ const fieldHands = (() => {
     metal,
     16,
   );
+  // Spring clip at three o'clock. The rolled edge and rivet use the
+  // bezel's brass swatch and merge into the same draw as the case.
+  const clampPin=turn(housing,[[16,0],[16,6,80],[26,6,114],[29,5,120],
+    [30,3,114],[31,2,80],[31,0,114]],metal,12);
+  clampPin.position.set(.041,.006,0);
+  const keeperBar=turn(housing,[[-15,0],[-15,1.8,114],[-12,2.2,120],[12,2.2,114],
+    [15,1.8,120],[15,0,80]],metal,8);
+  keeperBar.position.set(.039,.006,.027);
+  keeperBar.rotation.x=-1.35;
   compact(housing);
   const glass = texture(128, 128, (c) => {
     const reflection = c.createLinearGradient(27, 0, 87, 128);

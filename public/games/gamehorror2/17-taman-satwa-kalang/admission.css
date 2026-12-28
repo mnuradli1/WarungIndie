@@ -629,6 +629,7 @@
    while the destination and bearing are updated independently. */
 #hud {
   --ticketW: min(300px, 32vw);
+  text-shadow:0 1px #030907;
   --edge: max(2.9vw, env(safe-area-inset-left), 14px);
   --top: max(4vh, env(safe-area-inset-top), 12px);
   --base: max(3.8vh, env(safe-area-inset-bottom), 14px);
@@ -643,7 +644,7 @@
   color: var(--ink17);
   text-shadow: none;
   letter-spacing: 0;
-  filter: drop-shadow(0 3px 5px #0008);
+  box-shadow:0 3px #050a0866;
 }
 #ticket17 .stub17 {
   display: flex;
@@ -893,9 +894,12 @@
 #dial17 {
   width: 67px;
   color: #dd5f43;
-  filter: drop-shadow(0 2px 3px #000b);
+  paint-order:stroke fill;
 }
+#dot:not(.locked){border-radius:0;outline:1px solid #0c1313cc}
 #health17 {
+  stroke:#06110f;
+  stroke-width:3;
   font: 900 14px monospace;
   letter-spacing: 0;
 }
@@ -958,7 +962,7 @@
   transform: translate(-50%, -50%);
   opacity: 0.64;
   color: #ffefcd;
-  filter: drop-shadow(0 1px 1px #050706);
+  text-shadow:0 1px #050706;
 }
 #reticle17 svg {
   fill: none;
@@ -1539,7 +1543,7 @@ body.monitor #hud #rack17 button:not(#pause) {
 #hud.pocket17 #ticket17 {display:none}
 body:not(.always17) #hud #wind17 {background:none;min-width:116px;width:max-content;overflow:visible}
 body:not(.always17) #hud #wind17 > :is(i,#tape17,#zone) {display:none}
-#hud #check17:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:5px 12px 5px 6px;min-height:39px;pointer-events:auto;border:1px solid #d1a26288;border-radius:24px 5px 5px 24px;box-shadow:0 2px 7px #0006;background:linear-gradient(170deg,#2c3129eb,#0b1413ea);color:#f7dfb6;letter-spacing:.04em;font:bold 12px Georgia,serif;cursor:pointer}
+#hud #check17:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:5px 12px 5px 6px;min-height:39px;pointer-events:auto;border:1px solid #d1a26288;border-radius:0;box-shadow:0 2px #0008;background:linear-gradient(170deg,#2c3129eb,#0b1413ea);color:#f7dfb6;letter-spacing:.04em;font:bold 12px Georgia,serif;cursor:pointer}
 #hud #check17 svg{width:27px;height:27px}
 #hud #check17[aria-pressed=true]{color:#aff4e2;border-color:#92dac5}
 #card .motionSetting17{display:block}
@@ -1770,7 +1774,7 @@ body:has(#intake17) #sound { display:none }
 
 .menu17 .transient17{color:#822016;font:bold 11px/1.12 monospace;border:2px solid #912519;padding:4px 5px;letter-spacing:.03em;max-width:70px;transform:rotate(-4deg)}
 
-/* K-17 containment cabinets. Keep switches above the fold on short screens. */
+/* Square keys and unblurred bevels avoid a first-use mask/blur pass. */
 #screen.panel{padding:8px max(env(safe-area-inset-left),8px);background:radial-gradient(ellipse,#02080a75,#010506d1)}
 #screen.panel #card.terminal17{
   --stud:radial-gradient(circle,#363b31 1.4px,#988866 2px,#4d4b3e 4px,#121613 4.6px,#5f635567 6px,transparent 7px);
@@ -1779,44 +1783,55 @@ body:has(#intake17) #sound { display:none }
   background:var(--stud) 2px 2px/19px 19px no-repeat,var(--stud) right 2px top 2px/19px 19px no-repeat,
     var(--stud) left 2px bottom 2px/19px 19px no-repeat,var(--stud) right 2px bottom 2px/19px 19px no-repeat,
     var(--stock17),linear-gradient(133deg,#505848,#29423c 20%,#323e38 48%,#13241f 85%,#23251d);
-  box-shadow:inset 0 1px 1px #dccda0a1,inset 0 -4px 4px #050906ca,0 0 0 3px #161f19,0 12px 45px #000;
-  border-radius:10px;border:2px solid #686347;letter-spacing:0;
+  box-shadow:inset 0 2px #dccda060,inset 0 -4px #050906aa,0 0 0 3px #161f19,2px 8px #020908a3;
+  border-radius:0;border:2px solid #686347;letter-spacing:0;
 }
 #screen.panel .terminal17,#screen.panel .terminal17 *{touch-action:pan-y}
-#screen.panel .terminal17 #board{display:grid;width:100%;max-width:100%;background:none;border:0;box-shadow:none;margin-bottom:10px;padding:0;gap:12px;justify-items:stretch}
+#screen.panel .terminal17 #board{border-radius:0;display:grid;width:100%;max-width:100%;background:none;border:0;box-shadow:none;margin-bottom:10px;padding:0;gap:12px;justify-items:stretch}
 .terminal17 #board small{
   margin:0 auto;max-width:95%;padding:5px 10px;letter-spacing:.075em;border:1px solid #291a10;
   background:var(--stock17),linear-gradient(108deg,#f0d9a3,#b49359 87%);color:#281f14;
-  box-shadow:inset 0 1px #fff6,0 2px 2px #0005;font:bold 11px/1.2 monospace
+  box-shadow:inset 0 1px #fff6,0 2px #0005;font:bold 11px/1.2 monospace
 }
 .terminal17 #board h2{color:#f1e6c6;font:bold clamp(23px,4.1vh,34px)/1.04 Georgia;letter-spacing:-.04em;margin:0}
 #screen.panel .terminal17 #board p{font:16px/1.28 Georgia;letter-spacing:0;color:#f3ead8;margin:0 auto;max-width:98%;text-wrap:pretty}
-.terminal17 #switches{padding:9px;gap:8px;border-radius:8px;background:linear-gradient(#090e0c,#141a17);box-shadow:inset 0 4px 4px #000,0 1px #edca8b7a}
+.terminal17 #switches{padding:9px;gap:8px;background:linear-gradient(#090e0c,#141a17);box-shadow:inset 0 4px #000,0 1px #edca8b7a}
 #screen.panel .terminal17 #switches button{
-  min-width:0;position:relative;border:1px solid #baa780;border-bottom:4px solid #4b4331;border-radius:6px;
+  min-width:0;position:relative;border:1px solid #baa780;border-color:#f2e4c0 #8e7a57 #4b4331 #c5b286;border-bottom-width:4px;border-radius:0;
   padding:7px 2px;min-height:clamp(48px,8.35vh,65px);font:bold clamp(15px,3.9vw,20px)/1.1 monospace;letter-spacing:-.03em;
-  color:#282116;text-shadow:0 1px #fff4;box-shadow:inset 0 1px #fffff180,inset 0 -2px 5px #3a28194d,0 2px 1px black;
+  color:#282116;text-shadow:0 1px #fff4;box-shadow:inset 1px 1px #fffff180,inset -2px -2px #3a28194d,0 2px black;
   background:var(--stock17),linear-gradient(#f3e2be,#bcab84 85%);
 }
 #screen.panel .terminal17 #switches button[aria-pressed=true]{
   border-color:#629e87 #195342 #174332;background:linear-gradient(#93e4b4,#5da285);
-  color:#072f21;box-shadow:0 0 9px #83ffcd50,inset 0 2px 4px #e3ffbc5e
+  color:#072f21;box-shadow:inset 1px 1px #e3ffbc7a,inset -2px -2px #10332070,0 2px black
 }
-#screen.panel .terminal17 #switches button[aria-pressed=true]::after{content:"";position:absolute;right:5px;bottom:4px;width:5px;height:5px;border-radius:50%;background:#dbffb2;box-shadow:0 0 4px #beff8e}
+#screen.panel .terminal17 #switches button[aria-pressed=true]::after{content:"";position:absolute;right:5px;bottom:4px;width:5px;height:5px;background:#dbffb2;box-shadow:0 0 0 1px #2f7542}
 @media(pointer:fine){
   .terminal17 #switches button::before{content:attr(data-number);position:absolute;top:4px;left:5px;font:700 10px monospace;color:#39240b9c}
   .terminal17 #switches button:hover{filter:brightness(1.15)}
 }
 #screen.panel .terminal17 #switches button:active{transform:translateY(2px);filter:brightness(.89)}
-.terminal17 #switches button.suggest17{outline:3px solid #ffd270;outline-offset:1px}
+.terminal17 #switches button.suggest17{outline:2px solid #ffda72;outline-offset:0}
+#screen.panel .terminal17 #switches button.suggest17{
+  box-shadow:inset 0 0 0 3px #27180c,inset 0 0 0 4px #ffdf8c,0 2px black
+}
+#switches .notch17{
+  position:absolute;top:0;right:0;width:18px;height:14px;
+  background:#27180c;pointer-events:none
+}
+#switches .notch17::after{
+  content:"";display:block;width:0;margin:4px auto 0;
+  border:6px solid transparent;border-top:7px solid #ffe58e;border-bottom:0
+}
 .terminal17 :is(#meterFace17,#board>#readout){
-  margin:0;border-radius:4px;box-shadow:inset 0 0 18px #010c09,inset 0 1px 3px #000,0 1px #b9cfbd40;
-  background:repeating-linear-gradient(#01120c55 0 1px,transparent 1px 3px),#122e27;
+  margin:0;border-radius:0;box-shadow:inset 0 2px #010c09,0 1px #b9cfbd40;
+  background:repeating-linear-gradient(#01120c55 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 80%,#194132,#0b211c 85%);
   border:3px solid #141916;padding:8px 10px;display:flex;justify-content:center;align-items:center;flex-direction:column;gap:7px;min-height:67px
 }
 #screen.panel .terminal17 #readout{margin:0;color:#abfbd1;font:700 clamp(15px,3.8vw,19px)/1.1 monospace;letter-spacing:.055em;text-shadow:0 0 8px #74ffbe5e;white-space:pre-wrap}
 .terminal17 #readout em{display:block;margin-top:4px;font:700 13px/1.13 monospace;letter-spacing:.01em;color:#ffcd82;text-shadow:0 0 10px #ff930e82}
-#screen.panel .terminal17 > button{background:linear-gradient(#37443c,#17221f);color:#f3e0ba;box-shadow:inset 0 1px #eee5,0 2px 2px #091610;border:1px solid #111812;min-height:43px;width:23%;margin:0 1%;padding:7px 1px;font:700 clamp(11px,3vw,14px) monospace;letter-spacing:.04em;border-radius:4px;text-align:center;min-width:0}
+#screen.panel .terminal17 > button{background:linear-gradient(#37443c,#17221f);color:#f3e0ba;box-shadow:inset 1px 1px #eee4,inset -1px -2px #0006,0 2px #091610;border:1px solid #111812;min-height:43px;width:23%;margin:0 1%;padding:7px 1px;font:700 clamp(11px,3vw,14px) monospace;letter-spacing:.04em;border-radius:0;text-align:center;min-width:0}
 #screen.panel .terminal17>button.primary:last-child{width:58%}
 #screen.panel .terminal17>button:first-of-type{background:linear-gradient(#953d2b,#65281b)}
 #screen.panel .terminal17>button:disabled{color:#b7b2a7;opacity:.55}
@@ -2201,4 +2216,57 @@ body.padFocus17 #screen.panel .terminal17 > button[data-pad]::before{
 }
 @media(max-width:365px){
   body.padFocus17 #screen.panel .terminal17 > button[data-pad]{font-size:10px;letter-spacing:0}
+}
+
+/* The head of the tape is visible only on a cold start. */
+#film.leader17 {
+  color:#dbc299;
+  background:repeating-linear-gradient(0deg,#05090415 0 1px,transparent 1px 4px),
+    radial-gradient(ellipse at 54% 56%,#24342e,#090e0d 70%);
+}
+#film.leader17 #sub {
+  bottom:50%; transform:translateY(50%); color:#f1e3c6;
+  font:700 clamp(23px,5vw,49px)/1.2 Georgia,serif;
+}
+#film.leader17 #sub::after {
+  content:""; display:block; height:4px; width:117px; margin:19px auto 0;
+  background:repeating-linear-gradient(90deg,#c0884f 0 7px,transparent 7px 13px);
+}
+@media (prefers-reduced-motion:no-preference) {
+  body:not(.steady) #film.leader17 #sub::after { animation:cueStrip17 .43s linear infinite }
+  @keyframes cueStrip17 { to { background-position:13px 0 } }
+}
+
+/* Let the notice and dialogue share one measured stack above the route.
+   Only these two direct children join the grid. The crosshair and controls
+   keep the same viewport anchors even during a four-line broadcast. */
+@media (pointer:coarse) and (orientation:portrait) {
+  #hud.radioOn17:not([hidden]) {
+    display:grid;
+    grid-template-columns:100%;
+    grid-template-rows:minmax(0,1fr) auto auto 58%;
+  }
+  #hud.radioOn17 #radio17, #hud.radioOn17 #note {
+    position:static;justify-self:center;transform:none;
+    font-size:clamp(13px,1.9vh,16px);line-height:1.19;
+  }
+  #hud.radioOn17 #note:not(:empty) {
+    grid-row:2;max-width:94%;font-size:clamp(12px,1.75vh,15px);
+    padding:3px 10px;margin:0 0 5px;
+  }
+  #hud.radioOn17 #note:empty {display:none}
+  #hud.radioOn17 #radio17 {grid-row:3;padding:6px 9px;width:min(94%,540px)}
+  #hud.radioOn17 #waypoint {top:45.3%}
+}
+
+@media (pointer:coarse) and (orientation:portrait) and (min-height:526px) and (max-height:626px) {
+  /* Tuck the compass below the ticket and clear the right-hand buttons.
+     Its hit area stays in place before, during and after a call. */
+  body.always17 #hud #wind17,body:not(.always17) #hud:not(.pocket17) #wind17 {
+    top:calc(var(--top) + 77px);left:var(--edge);transform:none;
+  }
+  #hud.radioOn17:not([hidden]) {grid-template-rows:minmax(0,1fr) auto auto 56.7%}
+  #hud.radioOn17 #waypoint {top:46.1%}
+  #hud.radioOn17 #note:not(:empty){padding:2px 8px;margin-bottom:3px}
+  #hud.radioOn17 #radio17{padding:4px 7px;line-height:1.14}
 }

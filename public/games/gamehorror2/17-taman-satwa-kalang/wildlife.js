@@ -438,7 +438,7 @@ const wildlife = (() => {
       wings.instanceMatrix.needsUpdate = true;
     }
   }
-  return { frame, startle, skin, lights };
+  return { frame, startle, skin, lights, wings };
 })();
 function wildlifeFrame(t, menu) {
   wildlife.frame(t, menu);

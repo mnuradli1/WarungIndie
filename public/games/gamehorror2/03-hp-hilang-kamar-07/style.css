@@ -1046,6 +1046,37 @@ button, a {
   text-align: left;
 }
 
+/* Raka's old handset. Keep the OS grid and the original notification anchors. */
+#view-home .app-tile {
+  background:linear-gradient(162deg,#9eb8c018,#06090d55 45%,#06080bd1);
+  border-color:#aeb6bc24;
+  box-shadow:inset 0 1px #ffffff0a,0 2px 3px #0007;
+  text-shadow:0 1px 3px #000;
+}
+#view-home .app-tile:active{box-shadow:inset 0 2px 7px #000;background-color:#2c3941}
+#view-home .app-icon {box-shadow:0 3px 5px #0009,inset 0 1px #fff5,inset 0 -2px #0005}
+#view-home .icon-chat {background:linear-gradient(146deg,#4e947b,#15493d 70%);color:#dcf9e7}
+#view-home .icon-chat svg {filter:drop-shadow(3px 4px 0 #071f1a)}
+#view-home .icon-gallery {background:linear-gradient(150deg,#697a82,#15212d);color:#efdda9}
+#view-home .icon-gallery svg {
+  background:linear-gradient(#6a929e,#233442);
+  border:2px solid #eee2c3;border-bottom-width:5px;transform:rotate(-9deg);
+  width:25px;height:26px;box-shadow:3px 2px #221819,5px 4px #999481
+}
+#view-home .icon-gallery svg rect {display:none}
+#view-home .icon-notes {
+  background:repeating-linear-gradient(transparent 0 5px,#493a273d 5px 6px),linear-gradient(#6a3323 0 8px,#dfc890 8px,#aa8752);
+  color:#3d2519
+}
+#view-home .icon-notes svg {transform:translateY(3px) rotate(-5deg)}
+#view-home .icon-voice {background:repeating-linear-gradient(90deg,#04070840 0 1px,transparent 1px 3px),linear-gradient(150deg,#9d5845,#311d22);color:#f8dfc7}
+#view-home .icon-voice svg {filter:drop-shadow(1px 2px 1px #000)}
+#view-home .icon-camera:not(.danger) {
+  background:radial-gradient(circle at 45% 43%,#a2fff77d 0 1px,transparent 2px),radial-gradient(circle,#142738 0 5px,#030610 6px 9px,#61717c 10px,#18191f 11px 14px,#73777c 15px,transparent 16px),linear-gradient(#777a7a 0 24%,#1d2223 25% 85%,#4e5150 86%);
+}
+#view-home .icon-camera:not(.danger) svg {opacity:0}
+#view-home .app-label {color:#f3eadf}
+
 .tile-inline-meta {
   display: flex;
   flex-direction: column;
@@ -2463,8 +2494,14 @@ html body #view-notes.active :is(#malam-note,#malam-dialogue){
 .lock-time{font-family:"Segoe UI",Arial,sans-serif;font-weight:200;letter-spacing:-.055em;text-shadow:0 2px 18px #bbffea44}
 .lock-notif-card{border-radius:15px 15px 15px 2px;border-inline-start:3px solid #89c9ba;background-image:linear-gradient(112deg,#7cb5b227,transparent)}
 .lock-notif-card.urgent{border-inline-start-color:#dc6274}
-.pin-key{border-radius:50%;box-shadow:inset 0 1px #ffffff1c;background:radial-gradient(ellipse at top,#87b8bb26,#19212366)}
-.pin-key:active{background:#9cd3c4;color:#0b1615}
+.pin-key{
+  border-radius:50%;
+  box-shadow:inset 0 1px #defdfb55,inset 0 -3px #060e10a6,0 3px 4px #020403a8;
+  background:radial-gradient(ellipse at 39% -24%,#c4ebec58,transparent 56%),
+    linear-gradient(155deg,#182021b8,#1b2b31bf 66%,#132022cd);
+  text-shadow:0 1px 2px #020804;
+}
+.pin-key:active{background:#9cd3c4;color:#0b1615;text-shadow:none;box-shadow:inset 0 2px 4px #1a4c4f}
 .app-tile:active{transform:scale(.94)}
 
 .battery-icon{box-shadow:inset 0 0 2px #adc5bf}

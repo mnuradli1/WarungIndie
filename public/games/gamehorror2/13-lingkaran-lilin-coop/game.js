@@ -690,6 +690,64 @@
     return offeringMat=c;
   }
 
+  var offeringTray;
+  // A pair of takir folded from a single banana leaf and pinned with lidi.
+  // Stems and flowers have their own shadows on the mottled lower fold.
+  function foldOfferings(){
+    var c=document.createElement('canvas');c.width=292;c.height=200;
+    var b=c.getContext('2d');b.scale(2,2);b.translate(73,46);
+    function oval(x,y,w,h,a,tone){
+      b.beginPath();b.ellipse(x,y,w,h,a,0,6.29);b.fillStyle=tone;b.fill();
+    }
+    function fold(tone,...xy){
+      b.beginPath();for(var i=0;i<xy.length;i+=2)b.lineTo(xy[i],xy[i+1]);b.closePath();b.fillStyle=tone;b.fill();
+    }
+    for(var s of [-1,1]){
+      b.save();b.translate(s*49,-23);b.rotate(-s*.37);
+      oval(2,6,20,11,.1,'#100608c8');
+      fold('#56632c',-18,-7,-6,-13,17,-9,18,5,12,11,-13,10);
+      fold('#192514',-16,-6,13,-8,13,6,-12,7);
+      for(var k=0;k<14;k++){
+        b.fillStyle=k%2?'#d4b54e33':'#0c0d0799';b.fillRect(-13+2*k,-7,.7,14);
+      }
+      // A single rose head breaking the jasmine in the west tray.
+      for(var j=0;j<9;j++){
+        var x=(j*19+s*3)%23-10,y=(j*5+3)%11-5;
+        var red=(j===7||j===6&&s<0),r=red?3.2:2;
+        oval(x+1,y+1,r*2,r*1.6,0,'#1c0d0bbf');
+        for(var i=0;i<6;i++){
+          var t=i*1.047+j;
+          oval(x+Math.sin(t)*r,y+Math.cos(t)*r*.78,r,r*.6,-t,
+            red?(i%2?'#991e24':'#571019'):(i%2?'#f3d8a7':'#af8955'));
+        }
+        oval(x,y,1.2,1,0,red?'#400914':'#a96b14');
+      }
+      fold('#374017',-17,4,-7,7,18,4,12,12,-13,11);
+      fold('#707337',-17,4,-7,7,18,4,12,6,-7,8);
+      fold('#636532',-18,-7,-11,-3,-13,9);
+      fold('#868545',17,-9,11,-4,12,11,18,4);
+      b.fillStyle='#c69847';b.fillRect(-14,-9,1,7);b.fillRect(13,-2,1,7);
+      b.restore();
+    }
+    b.save();b.translate(-43,31);b.rotate(.34);
+    b.fillStyle='#26110c';b.fillRect(-11,-5,26,15);
+    b.fillStyle='#d8b779';b.fillRect(-5,-6,20,12);
+    b.fillStyle='#342013';b.fillRect(-4,-5,18,10);
+    for(var q=0;q<5;q++){
+      b.fillStyle='#c8995a';b.fillRect(3,-4+q*1.8,9,1);
+      oval(11,-4+q*1.8,1.7,1,0,'#9c3123');
+    }
+    b.fillStyle='#b3884f';b.fillRect(-11,-7,18,14);
+    b.fillStyle='#6a1b16';b.fillRect(-10,-6,16,12);
+    fold('#dbaf71',-9,3,-4,-3,-1,1,1,-1,5,3);
+    b.fillStyle='#201612';b.fillRect(-11,7,18,2);
+    for(var m=0;m<2;m++){
+      b.rotate(-.37);b.fillStyle='#c69b66';b.fillRect(17,3,1,13);
+      b.fillStyle='#19100b';b.fillRect(16.5,2,2,4);
+    }
+    b.restore();return c;
+  }
+
   function drawGuardianHand(g,side,x,y,guard,t) {
     g.save();
     g.translate(x+side*2*Math.sin(t*1.8),y);
@@ -720,7 +778,22 @@
       g.strokeStyle='#331e18';g.lineWidth=.7;g.beginPath();g.moveTo(-6+vein*6,-5);
       g.quadraticCurveTo(vein*4-3,7,vein*2-3,17);g.stroke();
     }
-    g.fillStyle='#19151a';g.fillRect(-12,24,27,36);
+    var cloth=g.createLinearGradient(-13,0,16,0);
+    cloth.addColorStop(0,'#70432c');cloth.addColorStop(.17,'#3c2322');
+    cloth.addColorStop(.7,'#211516');cloth.addColorStop(1,'#120e12');
+    // Continue the sleeves out of the frame even during a held shield.
+    g.fillStyle=cloth;g.beginPath();g.moveTo(-12,23);g.lineTo(15,24);
+    g.bezierCurveTo(17,52,38,104,57,168);g.lineTo(1,169);
+    g.quadraticCurveTo(-12,96,-12,23);g.fill();
+    g.fillStyle='#0b080b99';
+    g.beginPath();g.moveTo(-11,45);g.lineTo(16,38);g.lineTo(-10,49);g.fill();
+    g.beginPath();g.moveTo(18,58);g.lineTo(-8,53);g.lineTo(18,62);g.fill();
+    g.strokeStyle='#97623a';g.lineWidth=.8;
+    g.beginPath();g.moveTo(-11,25);g.lineTo(14,26);g.stroke();
+    for(var leaf=0;leaf<4;leaf++){
+      g.fillStyle=leaf%2?'#76502c':'#512a1d';
+      g.beginPath();g.ellipse(leaf*6-8,30,2,4,.72,0,6.29);g.fill();
+    }
     g.fillStyle='#6f1512';g.fillRect(-9,19,21,3);
     g.fillStyle='#be8552';g.fillRect(-9,18,4,3);
     g.restore();
@@ -874,6 +947,10 @@
       }
       g.fillStyle='#3e1611';g.fillRect(-2,20,4,1+mask);
       g.fillStyle=burning?'#eac18b':'#908876';g.fillRect(-1,14,1,4);
+      g.strokeStyle=burning?'#502012':'#181210';g.lineWidth=.9;
+      g.beginPath();g.moveTo(-6,10);g.quadraticCurveTo(-1,10,0,14);
+      g.quadraticCurveTo(2,10,6,10);g.stroke();
+      g.fillStyle='#621918';g.fillRect(-1,8,2,2);
       g.restore();
     }
     g.restore();
@@ -908,33 +985,8 @@
     g.stroke();
     g.restore();
 
-    // Folded banana-leaf trays of jasmine, rose petals, pins and burnt matches.
-    for(var tray=-1;tray<=1;tray+=2) {
-      g.save();
-      g.translate(cx+tray*49,cy-23);g.rotate(-tray*.28);
-      g.fillStyle='rgba(2,1,3,.68)';g.beginPath();g.ellipse(2,4,17,10,0,0,6.29);g.fill();
-      g.fillStyle='#29331d';g.strokeStyle='#666035';g.lineWidth=1;
-      g.beginPath();g.moveTo(-15,-4);g.lineTo(-11,-10);g.lineTo(12,-7);g.lineTo(15,3);
-      g.lineTo(9,9);g.lineTo(-14,7);g.closePath();g.fill();g.stroke();
-      for(var sprig=0;sprig<11;sprig++) {
-        var petalX=(sprig*13%21)-10,petalY=(sprig*7%11)-5;
-        for(var blossom=0;blossom<5;blossom++) {
-          var tilt=blossom*1.256;
-          g.fillStyle=sprig%3 ? (blossom%2?'#cdb581':'#94785a') : '#822427';
-          g.beginPath();g.ellipse(petalX+Math.cos(tilt)*1.5,petalY+Math.sin(tilt)*1.2,1.6,.86,tilt,0,6.29);g.fill();
-        }
-        g.fillStyle='#60441f';g.fillRect(petalX,petalY,1,1);
-      }
-      g.restore();
-    }
-    g.save();g.translate(cx-41,cy+31);g.rotate(.4);
-    g.fillStyle='#1d0e0a';g.fillRect(-9,-5,19,13);
-    g.fillStyle='#81412e';g.fillRect(-9,-7,18,12);
-    g.strokeStyle='#d6b780';g.lineWidth=.7;g.strokeRect(-8,-6,16,10);
-    g.fillStyle='#cb9e67';g.fillRect(-5,-2,10,2);
-    g.fillRect(13,-6,1,15);g.fillRect(17,1,1,13);
-    g.fillStyle='#231817';g.fillRect(12,-6,3,3);g.fillRect(16,0,3,3);
-    g.restore();
+    if(!offeringTray)offeringTray=foldOfferings();
+    g.drawImage(offeringTray,cx-73,cy-46,146,100);
 
     // A lock of hair tied around the incense dish. The loose ends curl
     // towards the cold draft, even when the flames have gone out.
@@ -961,11 +1013,19 @@
     g.beginPath();
     g.ellipse(cx, cy + 5, 13, 6, 0, 0, Math.PI * 2);
     g.fill();
-    g.fillStyle = '#5c4628';
+    var brass=g.createLinearGradient(cx-12,0,cx+12,0);
+    brass.addColorStop(0,'#442916');brass.addColorStop(.25,'#b17431');brass.addColorStop(.48,'#f4bf61');
+    brass.addColorStop(.65,'#82411a');brass.addColorStop(1,'#291510');
+    g.fillStyle=brass;
+    g.beginPath();g.ellipse(cx,cy+7,9,3,0,0,6.29);g.fill();
+    g.beginPath();g.ellipse(cx,cy+2,11,6,0,0,6.29);g.fill();
+    g.strokeStyle='#382415';g.lineWidth=1;
+    g.beginPath();g.ellipse(cx,cy,11,4,0,0,6.29);g.stroke();
+    g.fillStyle='#76512e';
     g.beginPath();
     g.ellipse(cx, cy + 1, 10, 5, 0, 0, Math.PI * 2);
     g.fill();
-    g.fillStyle = '#251a12';
+    g.fillStyle = '#140d0b';
     g.beginPath();
     g.ellipse(cx, cy - 1, 7, 3, 0, 0, Math.PI * 2);
     g.fill();
@@ -1303,9 +1363,11 @@
         var waxLen=(.18+((waxDrop*7+ci*5)%11)*.069)*waxH;
         g.fillStyle='rgba(39,12,6,.35)';g.fillRect(waxX,candleTopY,1.5,waxLen+1);
         g.fillStyle='rgba(255,219,161,.44)';g.fillRect(waxX+.9,candleTopY,1.4,waxLen);
+        g.beginPath();g.ellipse(waxX+1.5,candleTopY+waxLen,1.1,1.6,0,0,6.29);g.fill();
       }
       g.fillStyle=isLit?'#f0b15a':'#1b1212';g.beginPath();
       g.ellipse(cp.x,candleTopY,5,2,0,0,6.29);g.fill();
+      g.fillStyle='#391707';g.beginPath();g.ellipse(cp.x,candleTopY,2.2,1,.1,0,6.29);g.fill();
 
       // The tied candle is public, and rotates once each night. Never mark a
       // chosen wick or reveal a pull before both players have locked in.

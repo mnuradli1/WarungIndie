@@ -242,5 +242,5 @@ const propFinish17 = (() => {
     }
     if (metal.visible) metal.instanceColor.needsUpdate = true;
   }
-  return { frame };
+  return { frame, door:skins };
 })();

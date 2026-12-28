@@ -919,6 +919,8 @@
   }
 
   function resetHoldStates() {
+    panPointer = null;
+    state.lookTargetX = 0;
     state.tarpHoldActive = false;
     state.tarpHoldProg = 0;
     elTarpBar.style.width = '0%';
@@ -3287,6 +3289,13 @@
     g.save();
     g.translate(cx + slideX, baseY + breath);
     if(arriving||leaving)g.rotate(Math.sin(step)*.046*(1-seat)+leanIn*(leaving?-.17:.095));
+    if(arriving||leaving){
+      // The torso used to stop in mid-air at the lower edge of the portrait.
+      g.fillStyle='#141719';g.beginPath();g.moveTo(-29,-8);g.lineTo(29,-8);
+      g.lineTo(25,25);g.lineTo(-25,25);g.fill();
+      g.fillStyle='#0a0909';g.fillRect(-27,10,55,5);
+      g.fillStyle='#755741';g.fillRect(-4,10,8,4);
+    }
     if(state.flow==='serving'){
       if(cust.isGhost){
         var peace=clamp(1-state.flowTimer/2,0,1);
@@ -3408,52 +3417,13 @@
     g.fillStyle = emberG;
     g.fillRect(10, topY - 2, 68, 58);
 
-    // Clay anglo stove
-    g.fillStyle = '#3d281f';
-    g.fillRect(24, topY + 14, 36, 24);
-    g.fillStyle = '#1d120d';
-    g.fillRect(30, topY + 23, 24, 9);
-    // Hot glowing charcoal chunks inside anglo mouth
-    g.fillStyle = 'rgba(255, 132, 42, ' + (0.92 * emberPulse).toFixed(2) + ')';
-    g.fillRect(32, topY + 25, 8, 5);
-    g.fillStyle = 'rgba(255, 188, 74, ' + (0.85 * emberPulse).toFixed(2) + ')';
-    g.fillRect(42, topY + 26, 9, 4);
-
-    // Soot-blackened aluminum kettle (Ceret)
-    var ketG = g.createLinearGradient(28, topY - 4, 56, topY + 14);
-    ketG.addColorStop(0, '#9ba2a8');
-    ketG.addColorStop(0.55, '#595d62');
-    ketG.addColorStop(1, '#1d1c1b');
-    g.fillStyle = ketG;
-    g.beginPath();
-    g.ellipse(42, topY + 7, 16, 10, 0, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = '#8b9198';
-    g.fillRect(34, topY - 5, 16, 5);
-    // Kettle spout
-    g.strokeStyle = '#7e848a';
-    g.lineWidth = 3;
-    g.beginPath();
-    g.moveTo(56, topY + 6);
-    g.lineTo(65, topY - 3);
-    g.stroke();
-
-    // The old bail was repaired with rattan. Its burned grip, seams and
-    // water marks are visible in the charcoal light.
+    if(!stoveStock)stoveStock=packCounter();
+    g.drawImage(stoveStock,0,topY-30,W,78);
     g.save();g.translate(42,topY);
-    g.lineWidth=2;g.strokeStyle='#30201b';
-    g.beginPath();g.moveTo(-13,4);g.bezierCurveTo(-19,-22,19,-22,13,4);g.stroke();
-    g.fillStyle='#96592d';g.fillRect(-7,-17,14,4);
-    g.fillStyle='#462715';for(var wrap=-6;wrap<=6;wrap+=3)g.fillRect(wrap,-17,1,4);
-    g.fillStyle='#272123';g.fillRect(-3,-8,6,3);
-    g.fillStyle='#e5ca9a';g.fillRect(-7,-5,13,1);g.fillRect(-13,3,2,2);g.fillRect(11,3,2,2);
-    g.lineWidth=1;g.strokeStyle='#f2c69b94';
-    g.beginPath();g.ellipse(0,6,15,5,0,.4,2.9);g.stroke();
-    g.strokeStyle='#bd6338';g.beginPath();g.ellipse(0,10,14,6,0,.15,2.9);g.stroke();
-    g.fillStyle='#221917';g.fillRect(21,-4,4,2);
-    g.fillStyle='#332822';g.fillRect(-7,1,14,6);
+    g.fillStyle='rgba(255,123,29,'+(.25*emberPulse)+')';
+    g.beginPath();g.ellipse(0,27,10,4,0,0,6.29);g.fill();
     for(var cup=0;cup<(state.kettle??3);cup++){
-      g.fillStyle='#dec589';g.fillRect(-6+cup*3,2,2,4);
+      g.fillStyle='#f0cf93';g.fillRect(-6+cup*3,2,2,4);
     }
     g.restore();
 
@@ -3467,38 +3437,6 @@
       g.fill();
     }
 
-    // CENTER-LEFT: Authentic Angkringan Banana-Leaf Nasi Kucing & Sate Usus Tray!
-    g.fillStyle = 'rgba(0, 0, 0, 0.42)';
-    g.fillRect(79, topY + 24, 55, 19);
-    g.fillStyle = '#4f3a22';
-    g.fillRect(78, topY + 22, 54, 18);
-    g.strokeStyle = '#261a0e';
-    g.strokeRect(78, topY + 22, 54, 18);
-    // Wrapped banana-leaf nasi kucing packets
-    g.fillStyle = '#38522d';
-    g.fillRect(82, topY + 16, 18, 12);
-    g.fillRect(102, topY + 17, 18, 11);
-    g.fillStyle = '#527042';
-    g.fillRect(84, topY + 17, 14, 3);
-    g.fillRect(104, topY + 18, 14, 3);
-    // Skewers of sate usus / telur puyuh
-    g.strokeStyle = '#b59a6e';
-    g.lineWidth = 1;
-    for (var sk = 0; sk < 3; sk++) {
-      g.beginPath();
-      g.moveTo(82 + sk * 15, topY + 36);
-      g.lineTo(94 + sk * 15, topY + 29);
-      g.stroke();
-      g.fillStyle = '#7d4420';
-      g.fillRect(85 + sk * 15, topY + 31, 6, 4);
-    }
-
-    // RIGHT: Grounding shadows + Two glass kerupuk jars (Toples Kerupuk)
-    g.fillStyle = 'rgba(0, 0, 0, 0.44)';
-    g.fillRect(W - 55, topY + 6, 22, 4);
-    g.fillRect(W - 31, topY + 6, 20, 4);
-    drawKerupukJar(g, W - 54, topY - 22, 20, 30, '#a83430');
-    drawKerupukJar(g, W - 30, topY - 18, 18, 26, '#23598c');
 
     // CENTER-RIGHT: Chipped enamel payment saucer when customer is seated
     if (state.current && (state.flow === 'waiting' || state.flow === 'serving')) {
@@ -3636,19 +3574,97 @@
     }
   }
 
-  function drawKerupukJar(g, x, y, w, h, lidColor) {
-    g.fillStyle = 'rgba(205, 220, 228, 0.16)';
-    g.fillRect(x, y + 5, w, h - 5);
-    g.fillStyle = 'rgba(218, 198, 162, 0.45)';
-    g.beginPath();
-    g.arc(x + w * 0.38, y + h - 8, 4, 0, Math.PI * 2);
-    g.arc(x + w * 0.66, y + h - 12, 3.8, 0, Math.PI * 2);
-    g.arc(x + w * 0.48, y + h - 17, 3.5, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = lidColor;
-    g.fillRect(x + 1, y, w - 2, 5);
-    g.strokeStyle = 'rgba(255, 255, 255, 0.2)';
-    g.strokeRect(x, y + 5, w, h - 5);
+  var stoveStock;
+  function packCounter(){
+    var c=document.createElement('canvas');c.width=W*2;c.height=156;
+    var b=c.getContext('2d');b.scale(2,2);b.translate(0,30);
+    function oval(x,y,w,h,tone,a){
+      b.fillStyle=tone;b.beginPath();b.ellipse(x,y,w,h,a||0,0,6.29);b.fill();
+    }
+    function cast(x,w,...colors){
+      var r=b.createLinearGradient(x,0,x+w,0);
+      colors.forEach((v,i)=>r.addColorStop(i/(colors.length-1),v));return r;
+    }
+    function path(fill,...xy){
+      b.beginPath();for(var i=0;i<xy.length;i+=2)b.lineTo(xy[i],xy[i+1]);
+      b.closePath();b.fillStyle=fill;b.fill();
+    }
+    // Terracotta anglo and ember bed, cracked through the front opening.
+    b.save();b.translate(42,0);
+    oval(1,40,25,6,'#100b0ad4');
+    path(cast(-20,40,'#301814','#9a4529','#662a16','#270e09'),-19,13,19,13,14,39,6,42,-12,41,-16,38);
+    oval(0,15,20,6,'#27100b');oval(0,14,20,5,'#a44921');oval(0,14,18,4,'#150c08');
+    path('#240c09',-12,34,-11,25,-6,22,6,22,11,25,12,34);
+    for(var a=0;a<18;a++){
+      var x=(a*7%19)-9,y=26+(a*5%7);
+      oval(x,y,2.6,1.7,['#441309','#fb6622','#b53716','#ffb649'][a%4],a*.9);
+      b.fillStyle='#1b0d09';b.fillRect(x-1,y-1,2,1.2);
+    }
+    b.fillStyle='#cf582b';b.fillRect(-12,34,24,1);
+    // The lid and its beaten lower rim mirror the fire, the upper shell
+    // reflects only the gap in the awning.
+    b.lineWidth=2.5;b.strokeStyle='#181514';b.beginPath();b.moveTo(-14,3);
+    b.bezierCurveTo(-22,-29,19,-28,14,3);b.stroke();
+    b.fillStyle='#8d5526';b.fillRect(-9,-21,17,5);
+    for(var wrap=-8;wrap<8;wrap+=2){b.fillStyle='#c2824d';b.fillRect(wrap,-21,.85,4)}
+    path('#36251c',9,3,18,2,23,-6,27,-5,21,7,10,12);
+    path('#a3a297',11,3,17,2,23,-6,26,-6,19,5,10,8);
+    oval(25,-6,3,1.3,'#201815',.15);
+    var body=cast(-17,34,'#251d1b','#61574b','#a09b86','#514e43','#252422','#514337','#161210');
+    oval(0,6,17,11,body);oval(0,2,15,10,body);
+    oval(0,-5,12,4,'#353533');oval(0,-6,12,3,body);
+    b.fillStyle='#cfbfa4';b.fillRect(-11,-6,19,.7);oval(0,-10,4,2,'#201813');
+    for(var d=0;d<44;d++){
+      b.fillStyle='#231d1b65';b.fillRect((d*13%26)-13,6+(d*d%8),1+d%3,1.3);
+    }
+    b.lineWidth=1;b.strokeStyle='#e3b478';b.beginPath();b.ellipse(0,5,16,5,0,.12,2.7);b.stroke();
+    b.strokeStyle='#d15320';b.beginPath();b.ellipse(0,10,15,6,0,.1,2.94);b.stroke();
+    b.fillStyle='#211916';b.fillRect(-7,1,14,6);
+    b.restore();
+    // Woven tray, three nasi kucing parcels, bamboo skewers of sate usus.
+    oval(104,35,38,11,'#17100ca8');
+    path('#341e13',72,24,132,24,138,42,71,42);
+    path('#b38340',74,19,132,19,137,38,70,38);
+    path('#3b2918',76,21,130,21,134,36,73,36);
+    for(var i=0;i<3;i++){
+      b.save();b.translate(84+i*18,20-(i%2)*3);b.rotate((i-1)*.12);
+      path('#222312',-10,-3,-4,-8,6,-8,10,-3,9,9,-9,9);
+      path('#58733a',-10,-4,6,-8,10,-4,9,5,-9,7);
+      path('#6b8a4b',-10,-4,1,-1,9,-5,-6,-8);
+      path('#314921',-9,-3,-5,1,9,4,-9,7);
+      b.fillStyle='#a39062';b.fillRect(1,-6,1,14);b.fillRect(-2,-2,7,.75);
+      b.fillStyle='#20361d';b.fillRect(-7,1,6,1);b.fillRect(3,3,4,1);b.restore();
+    }
+    for(var sk=0;sk<4;sk++){
+      b.save();b.translate(76+sk*13,36);b.rotate(-.46);
+      b.fillStyle='#d7b674';b.fillRect(-1,0,24,1.1);
+      for(var egg=0;egg<3;egg++){
+        oval(3+egg*5,0,3.2,2.8,sk%2?'#743717':'#915422');
+        oval(2+egg*5,-1,1.3,.8,'#ecae6b');
+        b.fillStyle='#381907';b.fillRect(4+egg*5,1,1.2,1.2);
+      }
+      b.restore();
+    }
+    // Stacked crackers visible through scratched jars.
+    for(var jar=0;jar<2;jar++){
+      b.save();b.translate(jar?220:196,jar?8:7);if(jar)b.scale(.92,.88);
+      oval(0,1,13,3,'#180e0be0');
+      b.beginPath();b.roundRect(-10,-27,20,27,3);b.fillStyle='#6d655888';b.fill();
+      for(var j=0;j<9;j++){
+        var tx=j%2?4:-4,ty=-5-j*2.1;
+        oval(tx,ty,5,3.6,j%3?'#b09364':'#7e6239',j);
+        b.strokeStyle='#6f4f2d';b.lineWidth=.7;b.beginPath();b.ellipse(tx,ty,3,1.8,j,0,6.29);b.stroke();
+      }
+      b.fillStyle=cast(-10,20,'#372e27bc','#f7f6d431','#12212b44','#221e2299');b.fillRect(-10,-25,20,23);
+      b.fillStyle='#f7eacc9c';b.fillRect(-8,-22,1.4,15);b.fillRect(8,-13,.8,10);b.fillRect(-7,-2,11,.7);
+      b.fillStyle='#403929';b.fillRect(-9,-16,18,8);
+      b.fillStyle='#b9a578';b.fillRect(-9,-16,18,.7);b.fillRect(-9,-9,18,.7);
+      b.font='bold 5px monospace';b.textAlign='center';b.fillText(jar?'UDANG':'BAWANG',0,-11);
+      b.fillStyle=jar?cast(-11,22,'#183347','#48828a','#172d3b'):cast(-11,22,'#49161b','#b83025','#661b1b');
+      b.fillRect(-11,-31,22,5);oval(0,-31,11,1.8,jar?'#548896':'#c05136');
+      b.restore();
+    }
+    return c;
   }
 
   // ==================== 2. INTIP KOLONG MEJA (Under-Counter Feet View) ====================
@@ -4179,15 +4195,15 @@
   // ==================== TACTILE POINTER CAPTURE BINDINGS ====================
   function bindInspectButton(btn, mode) {
     var downAt = 0;
-    var wasActive = false;
+    var previousView = 'normal';
 
     btn.addEventListener('pointerdown', function (e) {
       if (btn.disabled) return;
       e.preventDefault();
       try { btn.setPointerCapture(e.pointerId); } catch (err) {}
       downAt = performance.now();
-      wasActive = (state.camMode === mode);
-      if (!wasActive) {
+      previousView = state.camMode;
+      if (previousView !== mode) {
         setCamMode(mode, false);
       }
     });
@@ -4197,9 +4213,10 @@
       try { if (btn.hasPointerCapture && btn.hasPointerCapture(e.pointerId)) btn.releasePointerCapture(e.pointerId); } catch (err) {}
       var heldMs = performance.now() - downAt;
       downAt = 0;
-      if (wasActive) {
-        setCamMode('normal', true);
-      } else if (heldMs > 350) {
+      if (state.camMode !== mode || state.phase !== 'playing') return;
+      if (e.type !== 'pointerup') {
+        setCamMode(previousView, true);
+      } else if (previousView === mode || heldMs > 350) {
         setCamMode('normal', true);
       }
     }
@@ -4230,7 +4247,7 @@
       state.tarpHoldActive = false;
       btn.classList.remove('held');
       elTarpSub.textContent = 'tahan • doa';
-      if (state.flow === 'waiting' && heldMs < 320 && e.type !== 'lostpointercapture') {
+      if (state.flow === 'waiting' && heldMs < 320 && e.type === 'pointerup') {
         showToast('tahan sebentar tombol tutup terpal untuk menurunkan terpal', '', 1500);
       }
     }
@@ -4269,22 +4286,29 @@
     btnMute.setAttribute('aria-pressed', isMuted ? 'true' : 'false');
   }
 
+  var panPointer = null;
   function wireEvents() {
     // Subtle look drag across stage canvas
-    var dragging = false;
     var dragStartX = 0;
     canvas.addEventListener('pointerdown', function (e) {
-      dragging = true;
+      if (state.phase !== 'playing' || panPointer !== null) return;
+      panPointer = e.pointerId;
+      try { canvas.setPointerCapture(panPointer); } catch (err) {}
       dragStartX = e.clientX;
     });
     window.addEventListener('pointermove', function (e) {
-      if (!dragging) return;
+      if (e.pointerId !== panPointer) return;
       state.lookTargetX = clamp((e.clientX - dragStartX) / 110, -1, 1);
     });
-    window.addEventListener('pointerup', function () {
-      dragging = false;
+    function endPan(e) {
+      if (panPointer === null || (e.type !== 'blur' && e.pointerId !== panPointer)) return;
+      panPointer = null;
       state.lookTargetX = 0;
-    });
+    }
+    window.addEventListener('pointerup', endPan);
+    window.addEventListener('pointercancel', endPan);
+    canvas.addEventListener('lostpointercapture', endPan);
+    window.addEventListener('blur', endPan);
 
     btnHardMode.addEventListener('click', function () {
       state.hardMode = !state.hardMode;

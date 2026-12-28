@@ -575,6 +575,11 @@ function consolePen(b) {
     if (next >= 0) {
       const button = grid.children[next];
       button.classList.add("suggest17");
+      const mark=document.createElement("i");
+      mark.className="notch17";
+      mark.setAttribute("aria-hidden","true");
+      button.append(mark);
+      button.setAttribute("aria-label","Suggested. "+button.getAttribute("aria-label"));
       ambience.paper("select");
       button.focus({ preventScroll: true });
     }
@@ -643,7 +648,7 @@ function consolePen(b) {
         : suggested === -1
           ? "Dead end. Try UNDO."
           : pad17.using ? "Press A on the marked key."
-          : mobile ? "Tap the marked key."
+          : mobile ? "Tap the key with the arrow."
           : "Press key " + (suggested + 1) + " · " + list[suggested];
     $("readout").textContent = game.info();
     if(feedback){const tip=document.createElement("em");tip.textContent=feedback;$("readout").append(tip)}

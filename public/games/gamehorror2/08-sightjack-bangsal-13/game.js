@@ -508,6 +508,27 @@
 
           // Water grime & rust near corners
           var seed = ((r * 37 + c * 73) % 23);
+          // Worn glaze on ceramic tiles. Keep chip patterns fixed in world space.
+          mctx.fillStyle=seed%2?'#8190851e':'#c7dfc518';
+          mctx.fillRect(x+2,y+2,TILE-4,1);
+          mctx.fillRect(x+2,y+3,1,TILE-5);
+          if(seed%4===1){
+            mctx.save();
+            mctx.translate(x+16,y+16);mctx.rotate(seed*Math.PI*.5);
+            mctx.strokeStyle='#18251e80';mctx.lineWidth=.8;mctx.beginPath();
+            mctx.moveTo(-15,-4);mctx.lineTo(-9,-7);mctx.lineTo(-8,-5);
+            mctx.lineTo(-2,-8);mctx.lineTo(seed/2,-15);
+            mctx.moveTo(-8,-5);mctx.lineTo(-11,0);mctx.lineTo(-8,4);mctx.stroke();
+            mctx.fillStyle='#b5a8885e';mctx.fillRect(-14,-6,3,1);
+            mctx.restore();
+          }
+          if(seed%5===0){
+            mctx.strokeStyle='#11271f6e';mctx.lineWidth=1.2;
+            for(let skid=0;skid<3;skid++){
+              mctx.beginPath();mctx.moveTo(x+3,y+16+skid*2);
+              mctx.quadraticCurveTo(x+10,y+12+skid*2,x+21,y+13+skid*2);mctx.stroke();
+            }
+          }
           if (seed === 2 || seed === 9) {
             mctx.fillStyle = 'rgba(14, 20, 17, 0.42)';
             for (var spot=0;spot<19;spot++) {
@@ -596,7 +617,16 @@
     mctx.textAlign = 'center';
     mctx.fillStyle = 'rgba(187, 214, 199, 0.58)';
     mctx.save();
+    mctx.fillStyle='#162723';mctx.fillRect(85,532,55,14);
+    mctx.fillStyle='#798c79';mctx.fillRect(86,533,53,1);
     mctx.fillStyle='#25352e'; mctx.fillRect(86,535,53,10);
+    for(let edge of [67,141]){
+      mctx.fillStyle='#09110f';mctx.fillRect(edge,534,16,10);
+      for(let vane=0;vane<3;vane++){
+        mctx.fillStyle='#55665c';mctx.fillRect(edge+1,535+vane*3,14,1);
+        mctx.fillStyle='#293931';mctx.fillRect(edge+1,536+vane*3,14,1);
+      }
+    }
     mctx.fillStyle='#b8cec0'; mctx.font='bold 7px monospace';
     mctx.fillText('KAMAR MAYAT', 112,543);
     mctx.restore();
@@ -642,6 +672,23 @@
     beds.forEach(function (b) {
       var bx = b.c * TILE;
       var by = b.r * TILE;
+      // The casters leave parallel black arcs in the disinfectant. No part
+      // of the solid bed outline extends outside its collision footprint.
+      mctx.save();mctx.translate(bx,by);
+      mctx.fillStyle='#04110db5';mctx.fillRect(3,5,30,29);
+      mctx.fillStyle='#06140f70';mctx.fillRect(6,8,28,28);
+      if(b.r!==8){
+        for(let side of [3,27]){
+          mctx.strokeStyle='#241e1885';mctx.lineWidth=.8;
+          mctx.beginPath();mctx.moveTo(side,6);mctx.quadraticCurveTo(side-1,-4,side-8,-10);mctx.stroke();
+          mctx.beginPath();mctx.moveTo(side,27);mctx.quadraticCurveTo(side+1,36,side+5,40);mctx.stroke();
+          for(let wheel of [2,27]){
+            mctx.fillStyle='#0e1918';mctx.fillRect(side-1,wheel-1,4,5);
+            mctx.fillStyle='#79837a';mctx.fillRect(side,wheel,2,1);
+          }
+        }
+      }
+      mctx.restore();
       if (b.r === 8 && (b.c === 9 || b.c === 10)) {
         // Wooden Nurse Station Counter
         if (texWood) {
@@ -672,7 +719,8 @@
         mctx.fillStyle='#532a1e'; mctx.fillRect(-9,-10,18,21);
         mctx.fillStyle='#a59676'; mctx.fillRect(-3,8,2,5); mctx.fillRect(1,8,2,4);
         var sheet = mctx.createLinearGradient(-8,0,8,0);
-        sheet.addColorStop(0,'#453f36'); sheet.addColorStop(.46,'#9f9b86'); sheet.addColorStop(1,'#676854');
+        sheet.addColorStop(0,'#27241c');sheet.addColorStop(.26,'#6a6557');sheet.addColorStop(.42,'#999989');
+        sheet.addColorStop(.61,'#56554a');sheet.addColorStop(.75,'#727467'); sheet.addColorStop(1,'#383931');
         mctx.fillStyle=sheet;
         mctx.beginPath(); mctx.ellipse(0,-8,3.8,4.1,0,0,Math.PI*2); mctx.fill();
         mctx.beginPath(); mctx.moveTo(-8,-3); mctx.quadraticCurveTo(0,-9,7,-4);
@@ -681,21 +729,55 @@
         mctx.beginPath(); mctx.moveTo(-6,-3);mctx.lineTo(3,1);mctx.lineTo(-4,4);mctx.stroke();
         mctx.fillStyle='rgba(94,20,13,.77)';
         for (var bleed=0;bleed<22;bleed++) mctx.fillRect(drip()*5,drip()*6-5,1.4,1);
-        mctx.fillStyle='#c1cabe';mctx.fillRect(-11,-12,1,24);mctx.fillRect(10,-12,1,24);
+        for(let fold=0;fold<6;fold++){
+          const side=fold%2?-1:1;
+          mctx.strokeStyle=fold%2?'#151819ad':'#342720d4';mctx.lineWidth=.9;
+          mctx.beginPath();mctx.moveTo(side*(6-fold*.48),fold*2-4);
+          mctx.quadraticCurveTo(0,fold*2-2,side*1.1,fold*2-.3);mctx.stroke();
+        }
+        mctx.strokeStyle='#2e251e';mctx.lineWidth=1.4;
+        mctx.beginPath();mctx.moveTo(-4,-6);mctx.lineTo(4,-5);mctx.lineTo(7,-7);mctx.stroke();
+        mctx.fillStyle='#322b25';mctx.fillRect(-6,8,12,1);
+        mctx.fillStyle='#b5a386';mctx.fillRect(2,9,4,4);
+        mctx.fillStyle='#651e12';mctx.fillRect(3,10,2,1);
         mctx.restore();
       } else {
         // Rusted Iron Ward Bed with stained mattress & yellowed pillow
         mctx.fillStyle = '#2d2622';
         mctx.fillRect(bx + 3, by + 2, TILE - 6, TILE - 4);
-        mctx.fillStyle = '#7e887f';
-        mctx.fillRect(bx + 5, by + 5, TILE - 10, TILE - 10);
-        mctx.fillStyle = '#b4b8a8';
-        mctx.fillRect(bx + 7, by + 6, TILE - 14, 6);
+        mctx.save();mctx.translate(bx,by);
+        const cotton=mctx.createLinearGradient(5,0,27,0);
+        cotton.addColorStop(0,'#4b594f');cotton.addColorStop(.33,'#858471');cotton.addColorStop(1,'#474942');
+        mctx.fillStyle=cotton;mctx.fillRect(5,4,22,24);
+        mctx.fillStyle='#393527';mctx.fillRect(9,6,15,7);
+        mctx.fillStyle='#9b957e';mctx.fillRect(8,5,15,6);
+        mctx.fillStyle='#57493a';mctx.fillRect(11,7,8,2);
+        mctx.fillStyle=b.c===3?'#394f48':'#454139';
+        mctx.beginPath();mctx.moveTo(5,14);mctx.lineTo(24,17);mctx.lineTo(27,13);
+        mctx.lineTo(27,28);mctx.lineTo(5,28);mctx.fill();
+        mctx.strokeStyle='#91a28d';mctx.lineWidth=1;mctx.beginPath();
+        mctx.moveTo(5,14);mctx.lineTo(24,17);mctx.lineTo(26,14);mctx.stroke();
+        for(let pleat=0;pleat<5;pleat++){
+          mctx.strokeStyle=pleat%2?'#101e1d':'#647062';
+          mctx.beginPath();mctx.moveTo(6+pleat*4,18);mctx.lineTo(8+pleat*3,27);mctx.stroke();
+        }
+        mctx.strokeStyle='#552119';mctx.lineWidth=1;
+        mctx.beginPath();mctx.moveTo(27,5);mctx.bezierCurveTo(13,13,31,27,14,21);mctx.stroke();
+        mctx.restore();
         // Rusted IV stand base next to bed
         mctx.strokeStyle = '#6e5246';
         mctx.beginPath();
         mctx.arc(bx + TILE - 4, by + 6, 3, 0, Math.PI * 2);
         mctx.stroke();
+      }
+      if(b.r!==8){
+        for(const rail of [2,28]){
+          mctx.fillStyle='#192322';mctx.fillRect(bx+rail,by+4,3,24);
+          mctx.fillStyle='#81918b';mctx.fillRect(bx+rail,by+4,1,24);
+          mctx.fillStyle='#494135';mctx.fillRect(bx+rail,by+12,2,7);
+        }
+        mctx.fillStyle='#273433';mctx.fillRect(bx+4,by+28,24,2);
+        mctx.fillStyle='#9a9886';mctx.fillRect(bx+4,by+28,24,1);
       }
     });
   }
@@ -2961,6 +3043,14 @@
       sc.fillStyle='#211e1a';sc.beginPath();sc.ellipse(.5,0,4.5,4.7,0,0,Math.PI*2);sc.fill();
       sc.fillStyle='#53483b';sc.fillRect(-2,-3,4,1);
       sc.fillStyle='#d8e4d3';sc.fillRect(5,-2,1.3,4);
+      // Mask straps, hairline and shoulder seams keep the torch hand distinct.
+      sc.strokeStyle='#c0cab8';sc.lineWidth=.65;sc.beginPath();
+      sc.moveTo(1,-4.5);sc.lineTo(6,-2);sc.moveTo(1,4.5);sc.lineTo(6,2);sc.stroke();
+      sc.strokeStyle='#9eb6a5';sc.lineWidth=1;
+      sc.beginPath();sc.moveTo(-2,-8);sc.quadraticCurveTo(-11,0,-2,8);sc.stroke();
+      sc.fillStyle='#132c29';sc.fillRect(-4,5,3,2);sc.fillRect(-4,-7,3,2);
+      sc.fillStyle='#594f3f';sc.fillRect(-3,1,4,.8);sc.fillRect(1,-1,2,.7);
+      sc.fillStyle='#73786e';sc.fillRect(9,4,1,4);
       sc.restore();
     }
 

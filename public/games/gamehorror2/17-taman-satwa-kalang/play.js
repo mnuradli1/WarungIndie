@@ -537,7 +537,7 @@ function act() {
     return;
   }
   let a = near(relays);
-  if (!a || a.done) return grid17.act() || counterfoil17.act();
+  if (!a || a.done) return grid17.act() || counterfoil17.act() || escort17.find();
   if (expedition) {
     notify("Activate the relay inside the enclosure.");
     return;
@@ -1120,8 +1120,13 @@ function update(dt) {
     : count() === 6
       ? "QUARANTINE CARD"
       : expedition ? "PENS SECURED" : "RELAYS ONLINE";
+  // The first night asks for one relay. The six notches belong to the
+  // quarantine card, several chapters later. Keep the animal cue below.
+  const label17=enclosure&&run.route?.mode==="campaign"&&run.route.chapter===1
+    ? "NIGHT 1 · RELAY "+Math.min(1,count())+"/1"
+    : count()+"/6 · "+statusLine;
   let taskText =
-    "<b>" + count() + "/6 \u00b7 " + statusLine + "</b><br>" +
+    "<b>" + label17 + "</b><br>" +
     (hidden
       ? "HIDING"
       : enclosure
@@ -1193,9 +1198,19 @@ function update(dt) {
       counterfoil17.tick(dt);
       if (escort17.greeting) readout17.hint="";
       else if (escort17.available(run.route)) readout17.hint=e+" WAVE TO RATRI";
-      const nearbyStory=run.route.mode==="campaign" && !hidden && !inRide() &&
-        missionStop() && distance(p,missionStop())<2.9 && !escort17.greeting;
-      if(nearbyStory)readout17.hint=e+" "+stopAction17(missionStop());
+      const q=run.route;
+      const spot=q.mode==="campaign" && !hidden && !inRide() && !escort17.greeting && missionStop();
+      const nearbyStory=spot && distance(p,spot)<=2.9;
+      if(nearbyStory)readout17.hint=e+" "+stopAction17(spot);
+      else if(spot && !q.chapter && !q.step && !readout17.hint && distance(p,spot)<6.5){
+        if(facing(spot)>.9){
+          const walk=pad17.using?"LEFT STICK":mobile?"DRAG STICK":control17("KeyW");
+          readout17.hint="["+walk+"] WALK TO THE BELL";
+        }else{
+          const turn=pad17.using?"RIGHT STICK":mobile?"SWIPE":"MOUSE";
+          readout17.hint="["+turn+"] FIND THE BELL";
+        }
+      }
       $("hint").classList.toggle("storyAction17",!!nearbyStory);
       const tell=stalk17.prompt();
       if (tell && (!readout17.hint || stalk17.state==="brace")) readout17.hint=tell;
@@ -1203,6 +1218,10 @@ function update(dt) {
       borrowed17.hud();
       classLine17.hud();
       senses17.hud();
+      // With pointer lock the label at the edge cannot be clicked.
+      // Offer the same turn on Use, behind every nearby interaction.
+      if(!readout17.hint && !$("beckon17").hidden && !escort17.greeting)
+        readout17.hint=e+" FACE RATRI";
       desk17.update();
     }
   }
@@ -1395,28 +1414,44 @@ renderer.domElement.addEventListener("webglcontextrestored",()=>{
   }
 });
 let prev = performance.now(),
-  // Leave a paint for the admission controls before asking for a 3D backdrop.
-  lastBackdrop = prev+90;
+  lastBackdrop = 0;
+if (mode==="title") $("screen").classList.add("dusk17");
 function loop(now) {
   if(lostView17){requestAnimationFrame(loop);return}
   let dt = Math.max(0,Math.min(0.09, (now - prev) / 1000));
   monitorFrames((now - prev) / 1000);
   prev = now;
   clock += dt;
+  const runningCut = mode==="film" ? film : null;
   gamepad17(dt);
   if(mode==="book"){line17.tick(dt);handbook17.tick(dt)}
+  // Start the first background task after a painted ticket. Controller
+  // polling stays live even when the player goes straight to difficulty.
+  if (!playingShift && (mode==="title" || mode==="book") &&
+      (!lastBackdrop || !livingFrame.prime())) {
+    lastBackdrop = now;
+    requestAnimationFrame(loop);
+    return;
+  }
   if (mode === "gallery") {
     galleryTick(dt);
     requestAnimationFrame(loop);
     return;
   }
   if (mode === "film") {
-    filmTick(dt);
+    // An action that opened this shot already presented filmTick(0).
+    if (runningCut===film) filmTick(dt);
     requestAnimationFrame(loop);
     return;
   }
   if (mode === "play") {
     update(dt);
+    // A relay may finish inside the simulation and cut to the next night.
+    // Keep the new camera and let its own loop advance from the first frame.
+    if(mode!=="play"){
+      requestAnimationFrame(loop);
+      return;
+    }
     if (death) {
       if (!deathLogged) {
         memory17.record();

@@ -334,7 +334,7 @@
   }
 
   // 1. QUIET HAND-CLAP (Organic fleshy palm slap + subtle damp tunnel reflection)
-  function playClapQuiet() {
+  function playClapQuiet(cupped) {
     if (!canPlay() || !noiseBuffer) return;
     var now = ctx.currentTime;
     // Two micro-layered palm bursts 9ms apart for authentic hand clap transient
@@ -348,12 +348,12 @@
       src.buffer = noiseBuffer;
       var bp = ctx.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.frequency.value = b.f + (Math.random() - 0.5) * 140;
+      bp.frequency.value = b.f*(cupped?.72:1) + (Math.random() - 0.5) * 140;
       bp.Q.value = b.q;
 
       var g = ctx.createGain();
       g.gain.setValueAtTime(0.001, now + b.t);
-      g.gain.linearRampToValueAtTime(b.v, now + b.t + 0.004);
+      g.gain.linearRampToValueAtTime(b.v*(cupped?.76:1), now + b.t + 0.004);
       g.gain.exponentialRampToValueAtTime(0.001, now + b.t + b.d);
 
       src.connect(bp);
@@ -361,7 +361,7 @@
       g.connect(masterGain);
       // Quiet send to tunnel echo
       var sendG = ctx.createGain();
-      sendG.gain.value = 0.42;
+      sendG.gain.value = cupped?.19:.42;
       g.connect(sendG);
       sendG.connect(echoInput);
       src.start(now + b.t, Math.random() * 1.4, b.d + 0.02);
@@ -526,7 +526,7 @@
   }
 
   // 6. BLIND PREDATOR WET SHUFFLING, RASPY SNIFFING & CONCRETE CLAW SCRAPE (3D HRTF)
-  function playPredatorStep(x, z, intensity, sprinting) {
+  function playPredatorStep(x, z, intensity, sprinting, covered) {
     if (!canPlay() || !noiseBuffer) return;
     var now = ctx.currentTime;
     var vol = clamp((intensity || 0.4) * (sprinting ? 0.34 : 0.20), 0.03, 0.36);
@@ -550,11 +550,11 @@
     src.buffer = noiseBuffer;
     var bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.value = sprinting ? 980 : 620;
+    bp.frequency.value = covered ? 390 : sprinting ? 980 : 620;
     bp.Q.value = 1.8;
     var ng = ctx.createGain();
     ng.gain.setValueAtTime(0.001, now);
-    ng.gain.linearRampToValueAtTime(vol * 0.65, now + 0.015);
+    ng.gain.linearRampToValueAtTime(vol * (covered?.24:.65), now + 0.015);
     ng.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
     src.connect(bp);
     bp.connect(ng);
@@ -562,10 +562,10 @@
     src.start(now, Math.random() * 1.4, 0.16);
   }
 
-  function playPredatorSniff(pan, intensity, spX, spZ) {
+  function playPredatorSniff(pan, intensity, spX, spZ, covered) {
     if (!canPlay() || !noiseBuffer) return;
     var now = ctx.currentTime;
-    var vol = clamp((intensity || 0.5) * 0.40, 0.05, 0.42);
+    var vol = clamp((intensity || 0.5) * 0.40, 0.05, 0.42)*(covered?.55:1);
     var dest = (spX !== undefined) ? createSpatial(spX, 0.1, spZ || 0) : (function () {
       var p = createPanner(pan);
       p.connect(masterGain);
@@ -579,7 +579,7 @@
       var bp = ctx.createBiquadFilter();
       bp.type = 'bandpass';
       bp.frequency.setValueAtTime(580 + i * 160, t);
-      bp.frequency.linearRampToValueAtTime(1420 + i * 220, t + 0.14);
+      bp.frequency.linearRampToValueAtTime((covered?855:1420) + i * 220, t + 0.14);
       bp.Q.value = 4.0;
 
       var g = ctx.createGain();
@@ -610,10 +610,10 @@
     clickSrc.start(now + 0.44, Math.random() * 1.4, 0.05);
   }
 
-  function playPredatorScrape(pan, intensity) {
+  function playPredatorScrape(pan, intensity, covered) {
     if (!canPlay() || !noiseBuffer) return;
     var now = ctx.currentTime;
-    var vol = clamp((intensity || 0.4) * 0.30, 0.04, 0.34);
+    var vol = clamp((intensity || 0.4) * 0.30, 0.04, 0.34)*(covered?.49:1);
     var p = createPanner(pan);
     p.connect(masterGain);
 
@@ -621,8 +621,8 @@
     src.buffer = noiseBuffer;
     var bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(1750, now);
-    bp.frequency.exponentialRampToValueAtTime(3100, now + 0.25);
+    bp.frequency.setValueAtTime(covered?710:1750, now);
+    bp.frequency.exponentialRampToValueAtTime(covered?1150:3100, now + 0.25);
     bp.Q.value = 8.0;
 
     var g = ctx.createGain();
@@ -723,6 +723,36 @@
     mod.start(now);
     osc.stop(now + 1.28);
     mod.stop(now + 1.28);
+  }
+
+  // A short fabric yank and two parts of a brass clasp coming apart. The
+  // cable rattle stays off-centre, the last spring trails into the tunnel.
+  function playBuckle(opened,side){
+    if(!canPlay())return;
+    var now=ctx.currentTime;
+    var p=createPanner((opened?.34:.21)*side);
+    p.connect(masterGain);
+    for(var i=0;i<3;i++){
+      var src=ctx.createBufferSource(),tap=ctx.createGain(),bp=ctx.createBiquadFilter();
+      var t=now+(opened?[0,.045,.13]:[0,.075,.168])[i];
+      src.buffer=noiseBuffer;
+      bp.type='bandpass';bp.Q.value=opened?3:1.12;
+      bp.frequency.setValueAtTime((opened?2100:820)*(1-i*.19),t);
+      bp.frequency.exponentialRampToValueAtTime(opened?680:260,t+.09);
+      tap.gain.setValueAtTime(.0001,t);
+      tap.gain.linearRampToValueAtTime(opened?.16:.24,t+.004);
+      tap.gain.exponentialRampToValueAtTime(.0001,t+(opened?.08:.23));
+      src.connect(bp);bp.connect(tap);tap.connect(p);
+      src.start(t,.04*i);src.stop(t+.25);
+    }
+    var tick=ctx.createOscillator(),level=ctx.createGain();
+    var at=opened?now+.05:now+.19;
+    tick.frequency.setValueAtTime(opened?1180:305,at);
+    tick.frequency.exponentialRampToValueAtTime(opened?980:114,at+.1);
+    level.gain.setValueAtTime(.0001,at);level.gain.linearRampToValueAtTime(.072,at+.003);
+    level.gain.exponentialRampToValueAtTime(.0001,at+.22);
+    tick.connect(level);level.connect(p);level.connect(echoInput);
+    tick.start(at);tick.stop(at+.23);
   }
 
   // 8. BREATH HOLD & DESPERATE GASP FOLEY
@@ -962,6 +992,7 @@
     playPredatorScrape: playPredatorScrape,
     playPredatorAlert: playPredatorAlert,
     playIronGroan: playIronGroan,
+    playBuckle: playBuckle,
     playBreathHold: playBreathHold,
     playBreathGasp: playBreathGasp,
     playPaperRustle: playPaperRustle,

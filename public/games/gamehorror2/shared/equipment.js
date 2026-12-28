@@ -19,13 +19,48 @@ if(captionsOnly)options.subtitles=true;
 // Do not overwrite a player's independent preferences on the home screen.
 if(!hub&&options.gentle){options.still=true;options.dim=true}
 window.NightOptions=options;
-// A long press can hide the control before the finger lifts. Mobile browsers
-// may then send a second, synthetic click to a new button at that position.
-// Keep ordinary taps, drag controls and keyboard activation intact.
-if(!hub)document.addEventListener('touchend', event=>{
-  const button=event.target.closest?.('button');
-  if(event.cancelable && button?.closest('[hidden]')) event.preventDefault();
-},{capture:true,passive:false});
+// One contact owns each control. Steering and braking can overlap. Resting
+// a second finger on the brake must not release it, including when the OS
+// cancels a touch or the pointer loses capture on a hidden button.
+if(!hub){
+ const touches=new Map();
+ const control=e=>e.target.closest?.('button,canvas,input[type="range"],a[href]');
+ function touch(e){
+   if(e.pointerType!=='touch')return;
+   const id=e.pointerId;
+   let contact=touches.get(id);
+   if(e.type==='pointerdown'){
+     touches.delete(id);
+     const el=control(e);
+     if(!el)return;
+     let duplicate=false;
+     for(const t of touches.values())if(t.held&&t.el===el){duplicate=true;break}
+     contact={el,duplicate,held:!duplicate};
+     touches.set(id,contact);
+   }
+   if(!contact)return;
+   if(e.type==='pointerup'||e.type==='pointercancel'){
+     contact.held=false;
+     // Some browsers retarget the click after an immediate action opens
+     // the next screen. A tap on the lift should never press "Kembali".
+     setTimeout(()=>{if(touches.get(id)===contact)touches.delete(id)},550);
+   }
+   if(contact.duplicate||e.type==='click'&&control(e)!==contact.el){
+     if(e.cancelable)e.preventDefault();
+     e.stopImmediatePropagation();
+   }
+ }
+ for(const event of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture','click'])
+   window.addEventListener(event,touch,true);
+ window.addEventListener('blur',()=>touches.clear());
+ // Older WebKit sends a plain MouseEvent without pointerId.
+ document.addEventListener('touchend',e=>{
+   const btn=e.target.closest?.('button');
+   if(!btn||!e.cancelable)return;
+   const p=e.changedTouches[0];
+   if(btn.closest('[hidden]')||p&&!btn.contains(document.elementFromPoint(p.clientX,p.clientY)))e.preventDefault();
+ },{capture:true,passive:false});
+}
 // Keep opt-in tactile feedback short, including older game-specific patterns.
 // Returning a boolean preserves each game's visual fallback on unsupported devices.
 let nextPulse=0;

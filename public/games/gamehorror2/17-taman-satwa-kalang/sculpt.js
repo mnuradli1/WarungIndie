@@ -50,6 +50,9 @@ function mass(g, m, x, y, z, w, h, d, tilt = 0) {
 }
 function sinew(g, m, coords, radii, res = 12, sides = 8) {
   const curve = new T.CatmullRomCurve3(coords.map((p) => new T.Vector3(...p)));
+  // Preserve the tapered centreline even when the control points are
+  // unevenly spaced. Size the lookup table for the number of actual rings.
+  curve.arcLengthDivisions = Math.min(200,Math.max(24,res*4,(coords.length-1)*14));
   const geo = new T.TubeGeometry(curve, res, 1, sides, false),
     a = geo.attributes.position;
   for (let i = 0; i <= res; i++) {

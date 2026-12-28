@@ -127,7 +127,7 @@ const { openingFrame, openingReset, boardBima17, depotCast, trailFawn17, lastSta
     );
     const pivot = new T.Object3D(),
       up = new T.Vector3(0, 1, 0);
-    const tint=new T.Color();
+    const tint=new T.Color(),seamNormal=new T.Vector3(),endNormal=new T.Vector3();
     function add(template,color) {
       appendSurface17(template,pivot,tint.set(color),pos,nor,uv,rgb,idx);
     }
@@ -146,8 +146,8 @@ const { openingFrame, openingReset, boardBima17, depotCast, trailFawn17, lastSta
       add(tube, c);
     }
     // Horizontal sections maintain a continuous silhouette at collars and cuffs.
-    function form(c, rows, spine=false) {
-      const segments = fine ? 18 : compactGPU ? 9 : 12;
+    function form(c, rows, spine=false, drape=0) {
+      const segments = drape ? compactGPU?12:18 : fine ? 18 : compactGPU ? 9 : 12;
       const positions = [],
         coords = [],
         triangles = [];
@@ -156,7 +156,14 @@ const { openingFrame, openingReset, boardBima17, depotCast, trailFawn17, lastSta
         const forward=angle?depth*Math.cos(angle):depth;
         for (let j = 0; j <= segments; j++) {
           const a = (2 * pi * j) / segments;
-          if(spine)positions.push(x+width*Math.sin(a),z-depth*Math.cos(a),y);
+          if(drape){
+            const t=i/(rows.length-1),s=Math.sin(a),f=Math.cos(a);
+            // A diagonal fall under the knot, with a shallower return
+            // over the right shoulder. Both ends meet at the front seam.
+            const drop=drape*(.012*s*(1.18-.53*t)-.017*f+.0048*Math.sin(3*a+1.52*t));
+            const tuck=drape*(.0047*Math.sin(5*a+1.9*t)+.002*Math.cos(3*a-3*t));
+            positions.push(x+(width+tuck)*s,y+up*f+drop,z+(forward+tuck)*f);
+          } else if(spine)positions.push(x+width*Math.sin(a),z-depth*Math.cos(a),y);
           else positions.push(x + width * Math.sin(a), y + up * Math.cos(a), z + forward * Math.cos(a));
           coords.push(j / segments, i / (rows.length - 1));
           const k = i * (segments + 1) + j;
@@ -176,6 +183,15 @@ const { openingFrame, openingReset, boardBima17, depotCast, trailFawn17, lastSta
       g.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
       g.setAttribute("uv", new T.Float32BufferAttribute(coords, 2));
       g.computeVertexNormals();
+      // Each ring has a duplicate vertex at the UV wrap. Join the normals
+      // there too, or a vertical line travels down a shirt as the actor turns.
+      const normal=g.attributes.normal;
+      for(let j=0;j<rows.length;j++){
+        const a=j*(segments+1),b=a+segments;
+        seamNormal.fromBufferAttribute(normal,a).add(endNormal.fromBufferAttribute(normal,b)).normalize();
+        seamNormal.toArray(normal.array,a*3);
+        seamNormal.toArray(normal.array,b*3);
+      }
       pivot.position.set(0, 0, 0);
       pivot.rotation.set(0, 0, 0);
       pivot.scale.setScalar(1);
@@ -321,18 +337,22 @@ const { openingFrame, openingReset, boardBima17, depotCast, trailFawn17, lastSta
           [1.403, 0.047, 0.041],
         ]);
         if (ratri) {
-          form(0x98251e,[
-            [1.357,.092,.08,.009],
-            [1.387,.109,.101,.01],
-            [1.405,.103,.098,.01],
-            [1.41,.098,.092,.009],
-            [1.421,.096,.092,.008],
-            [1.432,.079,.078,.007],
-            [1.435,.045,.047,.008],
-          ]);
-          form(0xb63726,[[1.397,.108,.102,.01],[1.403,.107,.102,.01]]);
-          o(red, -0.014, 1.37, 0.033, 0.104, 0.026, 0.104, 0.12, -0.16);
-          o(0x96291c, -0.026, 1.356, 0.12, 0.043, 0.035, 0.024, -0.1, -0.23);
+          form(0xa02c21,[
+            [1.357,.08,.082,.004,-.005],[1.368,.096,.101,.012,-.009],
+            [1.38,.109,.109,.014,-.003],[1.392,.113,.104,.012],
+            [1.397,.103,.096,.01],[1.4,.099,.094,.01],
+            [1.405,.109,.098,.011,.003],[1.411,.109,.099,.011,.003],
+            [1.42,.091,.093,.009,.001],[1.425,.095,.087,.009],
+            [1.433,.077,.076,.004,-.003],[1.432,.038,.043,.002],
+          ],false,1);
+          form(0xbb3926,[
+            [1.404,.109,.099,.011,.003],[1.407,.11,.1,.011,.003]
+          ],false,1);
+          form(0x9c271e,[
+            [1.34,.017,.012,.129,-.014],[1.347,.029,.022,.132,-.019],
+            [1.356,.035,.024,.129,-.027],[1.369,.038,.026,.126,-.031],
+            [1.382,.026,.02,.117,-.035],[1.391,.023,.013,.106,-.039],
+          ],false,-.59);
           form(0x4b3027, [
             [0.908, 0.022, 0.006, 0.166, -0.176],
             [1.12, 0.02, 0.006, 0.127, 0.001],

@@ -153,6 +153,51 @@
       }
     }
     g.putImageData(img, 0, 0);
+    // Broken limewash, soft red brick cores and lime trails. This layer is
+    // never regenerated during a walk and never borrows the encounter RNG.
+    g.save();
+    g.beginPath();
+    for(let i=0;i<=128;i++){
+      const x=i,y=99+Math.sin(seed+i*.087)*4+Math.sin(i*11)*.8+Math.cos(i*4)*.4;
+      if(i)g.lineTo(x,y);else g.moveTo(x,y);
+    }
+    g.strokeStyle='#b4b59466';g.lineWidth=2;g.stroke();
+    g.lineTo(128,128);g.lineTo(0,128);g.clip();
+    g.fillStyle='#2c3027';g.fillRect(0,56,128,72);
+    for(let y=60;y<128;y+=7)for(let x=-8+(y%2)*8;x<128;x+=16){
+      g.fillStyle=['#574336','#403f32','#44372e','#544938'][(x/8+y+seed)%4];
+      g.fillRect(x,y,15,6);g.fillStyle='#74675488';g.fillRect(x,y,15,1);
+    }
+    g.restore();
+    for(let i=0;i<12;i++){
+      let x=(seed+i*47)%128,y=(i*37+seed)%100;
+      g.strokeStyle='#15181166';g.lineWidth=.55;g.beginPath();g.moveTo(x,y);
+      for(let j=0;j<9;j++)g.lineTo(x+=Math.sin(i+j*3.8)*3+Math.cos(i),y+=1+j%3);
+      g.stroke();
+    }
+    return c;
+  }
+
+  function bakePottedTaro(){
+    const c=document.createElement('canvas');c.width=74;c.height=100;
+    const g=c.getContext('2d');
+    g.fillStyle='#060807a8';g.beginPath();g.ellipse(37,94,32,6,0,0,6.29);g.fill();
+    const glaze=g.createLinearGradient(15,0,56,0);
+    glaze.addColorStop(0,'#2a1b19');glaze.addColorStop(.28,'#874a32');glaze.addColorStop(.59,'#5e3726');glaze.addColorStop(1,'#291c17');
+    g.fillStyle=glaze;g.beginPath();g.moveTo(16,65);g.lineTo(23,92);g.quadraticCurveTo(35,101,49,92);g.lineTo(56,65);g.fill();
+    g.lineWidth=2;g.strokeStyle='#b88555';g.fillStyle='#171912';g.beginPath();g.ellipse(36,65,21,5,0,0,6.29);g.fill();g.stroke();
+    for(let y=69;y<=88;y+=5){g.strokeStyle=y===69?'#42251a':'#1d160f7d';g.beginPath();g.moveTo(17+(y-69)*.23,y);g.quadraticCurveTo(35,y+7,55-(y-69)*.23,y);g.stroke()}
+    for(let i=0;i<8;i++){
+      const x=11+(i*39)%53,y=14+i*6;
+      g.strokeStyle='#556947';g.lineWidth=1.4;g.beginPath();g.moveTo(33+i,65);g.quadraticCurveTo(34,42,x,y);g.stroke();
+      g.save();g.translate(x,y);g.rotate(x<34?.83:-.72);
+      g.fillStyle=i%2?'#293e2a':'#3d5233';
+      g.beginPath();g.moveTo(0,0);g.bezierCurveTo(-15,-12,-14,3,0,22);g.bezierCurveTo(12,3,14,-14,0,0);g.fill();
+      g.fillStyle='#142b21';g.beginPath();g.moveTo(0,0);g.lineTo(0,22);g.bezierCurveTo(12,3,14,-14,0,0);g.fill();
+      g.strokeStyle='#859368';g.lineWidth=.8;g.beginPath();g.moveTo(0,-1);g.lineTo(0,21);
+      for(let n=1;n<10;n+=4){g.moveTo(-6,n+2);g.lineTo(0,n);g.lineTo(6,n+2)}g.stroke();
+      g.fillStyle='#c7d4be';g.fillRect(-5,2,1,2);g.restore();
+    }
     return c;
   }
 
@@ -197,9 +242,30 @@
     return c;
   }
 
+  function bakeRental(warning){
+    const c=document.createElement('canvas');c.width=60;c.height=96;
+    const g=c.getContext('2d');
+    g.fillStyle='#130e0b80';g.fillRect(1,1,59,94);
+    g.fillStyle=warning?'#9f2822':'#b7ac92';g.fillRect(0,0,58,82);
+    g.fillStyle='#39281e';g.fillRect(4,8,50,21);
+    g.fillStyle='#e4d6b8';g.font='bold 16px serif';g.textAlign='center';
+    g.fillText(warning?'JANGAN':'KAMAR',29,24,46);
+    g.fillStyle=warning?'#360603':'#312820';
+    g.font='bold 15px serif';g.fillText(warning?'MENOLEH':'KOS',29,47,52);
+    g.fillRect(5,55,47,1);g.fillRect(12,59,30,2);
+    for(let i=0;i<7;i++){
+      g.fillStyle=warning?'#690a09':'#ae9d7e';g.fillRect(i*8,67,7,i===2||i===5?12:25+i%2*3);
+      g.fillStyle='#3f3026';g.fillRect(i*8+3,72,1,i===2||i===5?6:17);
+    }
+    g.fillStyle='#b1a27c';g.fillRect(17,0,24,5);
+    g.fillStyle='#c8bdaa44';g.fillRect(28,4,2,65);
+    return c;
+  }
   function initAssets() {
     assets.wallLeft = bakeWallSurface(17);
     assets.wallRight = bakeWallSurface(53);
+    assets.taro=bakePottedTaro();
+    assets.rental=[bakeRental(false),bakeRental(true)];
     assets.shutter = bakeShutterSurface();
     assets.brick = bakeBrickSurface();
     assets.dustMotes = HA.createDustMotes(26, W, H);
@@ -541,6 +607,7 @@
     input.panLeft = false;
     input.panRight = false;
     dragId = null;
+    lastTap = 0;
     clearButtonStates();
   }
 
@@ -2190,12 +2257,7 @@
           var fh = Math.max(5, (rMaxY - rMinY) * 0.16);
           var fx = rMinX + (rMaxX - rMinX) * 0.38;
           var fy = rMinY + (rMaxY - rMinY) * 0.37;
-          sctx.fillStyle = (state.activeBlockAnom === 'poster') ? '#8c1e1c' : '#857d6e';
-          sctx.fillRect(fx, fy, fw, fh);
-          sctx.fillStyle='#3c3029';
-          for(var print=0;print<6;print++){
-            sctx.fillRect(fx+fw*.15,fy+fh*(.19+print*.1),fw*(print%2 ? .59:.7),Math.max(.6,fh*.03));
-          }
+          sctx.drawImage(assets.rental[state.activeBlockAnom==='poster'?1:0],fx,fy,fw,fh);
           if (state.activeBlockAnom === 'poster') {
             sctx.fillStyle = '#4a080a';
             sctx.fillRect(fx + 1, fy + fh, 2, fh * 0.4);
@@ -2213,6 +2275,23 @@
         sctx.fillStyle = 'rgba(4, 6, 8, ' + (1 - fog) * 0.82 + ')';
         sctx.fillRect(rMinX, rMinY, rMaxX - rMinX + 1, rMaxY - rMinY + 1);
         sctx.restore();
+
+        if(b<3){
+          // Recessed storm runnels follow the wall vanishing point.
+          for(let side=-1;side<=1;side+=2){
+            const base=side<0?lNearB:rNearB,tip=side<0?lFarB:rFarB;
+            sctx.beginPath();sctx.moveTo(base.x,base.y);sctx.lineTo(tip.x,tip.y);
+            sctx.lineTo(tip.x-side*tip.s*.068,tip.y);sctx.lineTo(base.x-side*base.s*.068,base.y);
+            sctx.fillStyle='#080c0ec9';sctx.fill();
+            sctx.strokeStyle='#938c7275';sctx.lineWidth=.9;sctx.beginPath();
+            sctx.moveTo(tip.x-side*tip.s*.068,tip.y);sctx.lineTo(base.x-side*base.s*.068,base.y);sctx.stroke();
+            for(let grate=0;grate<4;grate++){
+              const z=zFar-1.15-grate*.1;if(z<.75)continue;
+              const rim=proj(side,.92,z);
+              sctx.fillStyle='#58554d';sctx.fillRect(rim.x-(side>0?rim.s*.07:0),rim.y,rim.s*.07,Math.max(1,rim.s*.008));
+            }
+          }
+        }
 
         if(!lookingBack && b<3){
           var block=proj(.985,-.18,Math.max(.6,zFar-1.45));
@@ -2262,6 +2341,10 @@
         sctx.moveTo(lNearB.x, lNearB.y); sctx.lineTo(lFarB.x, lFarB.y);
         sctx.moveTo(rNearB.x, rNearB.y); sctx.lineTo(rFarB.x, rFarB.y);
         sctx.stroke();
+        if(b<3&&worldIdx%2!==0&&zFar>2.25){
+          const pot=proj(-.90,.92,zFar-1.86);
+          sctx.drawImage(assets.taro,pot.x-pot.s*.235,pot.y-pot.s*.62,pot.s*.47,pot.s*.64);
+        }
 
         // Corrugated rusted tin roof eaves (kanopi seng) jutting slightly over alley
         var lRoofIn = proj(-0.68, -1.02, zNear), lRoofInF = proj(-0.68, -1.02, zFar);
@@ -3195,11 +3278,14 @@
 
   // Canvas drag to aim handheld flashlight + double-tap to toggle flashlight
   var dragId = null, dragLastX = 0, dragStartX = 0, dragStartY = 0, lastTap = 0;
+  var dragStarted = 0, dragged = false;
   stageWrap.addEventListener('pointerdown', function (e) {
-    if (e.target.closest('button') || state.mode !== 'playing') return;
+    if (e.target.closest('button') || state.mode !== 'playing' || state.paused || dragId !== null) return;
     e.preventDefault();
     window.GangAudio.resume();
     dragId = e.pointerId;
+    dragStarted = performance.now();
+    dragged = false;
     dragLastX = e.clientX;
     dragStartX = e.clientX;
     dragStartY = e.clientY;
@@ -3210,24 +3296,27 @@
   stageWrap.addEventListener('pointermove', function (e) {
     if (dragId === null || e.pointerId !== dragId || state.mode !== 'playing') return;
     var dx = e.clientX - dragLastX;
+    if (!dragged && Math.hypot(e.clientX - dragStartX, e.clientY - dragStartY) >= 14) dragged = true;
     dragLastX = e.clientX;
     state.panX = HA.clamp(state.panX + dx * 0.008, -1, 1);
   });
   function endStageDrag(e) {
     if (dragId === null || e.pointerId !== dragId) return;
     dragId = null;
-    if (Math.hypot(e.clientX - dragStartX, e.clientY - dragStartY) < 14) {
-      var now = Date.now();
-      if (now - lastTap < 320) {
-        toggleTorch();
-        lastTap = 0;
-      } else {
-        lastTap = now;
-      }
+    var now = performance.now();
+    if (e.type !== 'pointerup' || state.paused || state.mode !== 'playing' || dragged ||
+        now - dragStarted > 300 || Math.hypot(e.clientX - dragStartX, e.clientY - dragStartY) >= 14) {
+      lastTap = 0;
+      return;
     }
+    if (lastTap && now - lastTap < 320) {
+      toggleTorch();
+      lastTap = 0;
+    } else lastTap = now;
   }
   stageWrap.addEventListener('pointerup', endStageDrag);
   stageWrap.addEventListener('pointercancel', endStageDrag);
+  stageWrap.addEventListener('lostpointercapture', endStageDrag);
 
   // Desktop keyboard controls
   window.addEventListener('keydown', function (e) {

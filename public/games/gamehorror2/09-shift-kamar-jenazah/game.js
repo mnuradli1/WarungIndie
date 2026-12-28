@@ -2228,9 +2228,97 @@
       g.beginPath();g.moveTo(sx,26+patina()*4);
       g.quadraticCurveTo(sx-1,38,sx+(index%2 ? 4 : -6),39+patina()*12);g.stroke();
     }
+    // The door is a pressed, insulated shell. The rubber gasket and serial
+    // recess belong to the moving leaf, not the fixed latch on the frame.
+    const lip=g.createLinearGradient(0,0,w,0);
+    lip.addColorStop(0,'#11171c');lip.addColorStop(.045,'#93a69e');
+    lip.addColorStop(.08,'#13202799');lip.addColorStop(.9,'#29343822');
+    lip.addColorStop(.955,'#233236');lip.addColorStop(1,'#0c0f0e');
+    g.fillStyle=lip;g.fillRect(1,1,w-2,h-2);
+    for(const y of [5,23,53]){
+      g.fillStyle='#07141ac7';g.fillRect(5,y,w-10,1);
+      g.fillStyle='#c1d3c266';g.fillRect(6,y+1,w-12,1);
+    }
+    g.fillStyle='#08191bac';g.fillRect(30,6,26,14);
+    g.fillStyle='#d2dac288';g.fillRect(32,19,23,1);
+    // Embossed ventilation fins, a stamped brass inventory plate and two
+    // spring hinges. Damage is keyed to the door, never to its patient.
+    for(let vane=0;vane<5;vane++){
+      let x=6+vane*5;
+      g.fillStyle='#9daaa1';g.fillRect(x,57,3,1);
+      g.fillStyle='#132328';g.fillRect(x,58,3,4);
+      g.fillStyle='#415154';g.fillRect(x+1,59,2,3);
+    }
+    g.fillStyle='#222729';g.fillRect(35,56,21,7);
+    g.fillStyle='#92774b';g.fillRect(36,56,19,6);
+    g.fillStyle='#2c241d';g.font='bold 5px monospace';g.fillText('M-'+(84+index),39,61);
+    for(const y of [10,38]){
+      g.fillStyle='#0a1215';g.fillRect(1,y,6,14);
+      for(let j=0;j<3;j++){
+        g.fillStyle='#64716f';g.fillRect(1,y+4*j,5,3);
+        g.fillStyle='#bac3b0';g.fillRect(2,y+4*j,1,3);
+      }
+    }
+    for(let screw=0;screw<4;screw++){
+      const x=screw%2?57:5,y=screw<2?4:63;
+      g.fillStyle='#07171b';g.fillRect(x-1,y-1,3,3);
+      g.fillStyle='#a4a695';g.fillRect(x-1,y-1,2,2);
+      g.fillStyle='#383333';g.fillRect(x,y-1,1,2);
+    }
+    // Bare metal on the replacement doors. Patches on the original three.
+    if(index===1||index===3||index===4)return surface;
+    g.save();g.translate(14+index%3*12,24+index%2);
+    g.rotate(index*.5-.8);g.fillStyle='#b6b49982';g.fillRect(-7,-1,17,5);
+    for(let i=0;i<22;i++){
+      g.fillStyle=i%2?'#34180ea3':'#9d54387d';g.fillRect(patina()*16-7,patina()*4,.8,patina()*5);
+    }
+    g.restore();
     return surface;
   });
 
+  const washFloor = (function(){
+    const f=document.createElement('canvas');f.width=VW;f.height=VH-248;
+    const g=f.getContext('2d');
+    const light=g.createLinearGradient(0,0,0,f.height);
+    light.addColorStop(0,'#091111');light.addColorStop(.18,'#344747');light.addColorStop(1,'#0c171b');
+    g.fillStyle=light;g.fillRect(0,0,VW,f.height);
+    for(let i=-5;i<=5;i++){
+      g.strokeStyle='#071213';g.beginPath();g.moveTo(120+i*24,0);
+      g.lineTo(120+i*66,f.height);g.stroke();
+    }
+    for(let y of [5,14,30,57]){
+      g.fillStyle='#0e1717';g.fillRect(0,y,VW,1);
+      g.fillStyle='#687b7966';g.fillRect(0,y+1,VW,1);
+    }
+    for(let i=0;i<380;i++){
+      const y=(i*17)%43,x=98+Math.sin(i*19.4)*70+Math.sin(y*.74)*18;
+      g.fillStyle=i%4?'#80afa630':'#c2dddd62';g.fillRect(x,y,1+i%9,.8);
+    }
+    // A cast iron trap with a waterline, set into the grout beneath the trolley.
+    g.save();g.translate(68,21);g.scale(1,.48);
+    for(const [r,col] of [[14,'#071011'],[12,'#8b8877'],[10,'#0b1212']]){
+      g.fillStyle=col;g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.fill();
+    }
+    g.fillStyle='#647477';
+    for(let x=-7;x<9;x+=3)g.fillRect(x,-9,1.5,18);
+    g.restore();
+    return f;
+  })();
+
+  const coldGlass=(function(){
+    const f=document.createElement('canvas');f.width=76;f.height=22;
+    const g=f.getContext('2d');
+    for(let i=0;i<260;i++){
+      const x=i*47%76,y=(i*11+i*i*3)%23;
+      g.fillStyle=i%2?'#6b847f59':'#11151463';g.fillRect(x,y,.8,i%8===1?8:1);
+    }
+    for(let i=0;i<3;i++){
+      g.fillStyle='#112024';g.fillRect(i*25+1,13,24,2);
+      g.fillStyle='#53635d';g.fillRect(i*25+2,13,22,1);
+      g.fillStyle='#090f11';g.fillRect(i*25+18,14,3,4);
+    }
+    return f;
+  })();
   function drawWallView(c, t, ut6, emissiveBoxes) {
     // Tiled mortuary back wall + damp ceiling plaster
     c.drawImage(texTile, 0, 0);
@@ -2265,6 +2353,7 @@
     c.fillStyle = '#1e2c2f';
     c.fillRect(41, 56, 2, 22);
     c.fillRect(66, 56, 2, 22);
+    c.drawImage(coldGlass,16,56);
 
     // Wall-mounted Digital Freezer Thermostat Box (top right above lockers)
     c.fillStyle = '#141c1e';
@@ -2582,17 +2671,7 @@
     }
 
     // Damp stainless-steel drainage floor & corner sink (right)
-    c.fillStyle = '#152022';
-    c.fillRect(0, 248, VW, VH - 248);
-    // Floor tile grid lines
-    c.strokeStyle = 'rgba(8, 13, 14, 0.55)';
-    c.lineWidth = 1;
-    for (var fx = 0; fx < VW; fx += 24) {
-      c.beginPath(); c.moveTo(fx, 248); c.lineTo(fx - 18, VH); c.stroke();
-    }
-    for (var fy = 264; fy < VH; fy += 22) {
-      c.beginPath(); c.moveTo(0, fy); c.lineTo(VW, fy); c.stroke();
-    }
+    c.drawImage(washFloor,0,248);
 
     // Corner Stainless Sink & Dripping Pipe (right mid-lower)
     c.fillStyle = '#2a393b';

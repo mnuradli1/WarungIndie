@@ -752,23 +752,51 @@ const livingFrame = (() => {
     fall.frustumCulled = false;
     scene.add(fall);
   }
-  return function (t, menu) {
-    const quality = config.grade;
-    if (!initialized) {
-      if (quality === 0) return;
+  // Warm the park in small pieces while the player handles the ticket.
+  // Keep one iterator and RNG stream. A cut, a saved game or a capture can
+  // finish it synchronously without duplicating boards or material hooks.
+  let engraving = null;
+  function* engrave(sky) {
+    gravel = pavement();
+    storm = sky.uniforms.noiseMap.value;
+    yield;
+    surfaces();
+    waterAndSky(sky);
+    yield;
+    shafts();
+    leafFall();
+    yield;
+    let i = 0;
+    for (const pen of pens.values()) {
+      board(pen);
+      if (++i % 3 === 0) yield;
+    }
+    overgrowth();
+  }
+  function prepare(slice) {
+    if (initialized) return true;
+    if (!engraving) {
+      if (config.grade === 0) return true;
       const sky = scene.children.find(
         (o) => o.material?.uniforms?.stormTime && o.material?.uniforms?.keyDir,
       )?.material;
-      if (!sky) return;
-      initialized = true;
-      gravel = pavement();
-      storm = sky.uniforms.noiseMap.value;
-      surfaces();
-      waterAndSky(sky);
-      shafts();
-      leafFall();
-      for (const pen of pens.values()) board(pen);
-      overgrowth();
+      if (!sky) return true;
+      engraving = engrave(sky);
+    }
+    do {
+      if (engraving.next().done) {
+        engraving = null;
+        initialized = true;
+        return true;
+      }
+    } while (!slice);
+    return false;
+  }
+  function frame(t, menu) {
+    const quality = config.grade;
+    if (!initialized) {
+      prepare(false);
+      if (!initialized) return;
     }
     for (let i = 0; i < 4; i++) {
       const l = pools[i];
@@ -797,5 +825,7 @@ const livingFrame = (() => {
       o.visible =
         quality >= 2 &&
         cam.position.distanceToSquared(o.position) < ivyRange * ivyRange;
-  };
+  }
+  frame.prime = () => prepare(true);
+  return frame;
 })();

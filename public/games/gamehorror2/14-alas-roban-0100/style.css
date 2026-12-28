@@ -1060,6 +1060,22 @@ html, body {
   color: #e6dfd2;
 }
 
+/* Leave room for the trip home under the receipt, without shrinking its text. */
+@media (max-width: 480px) and (orientation: portrait) {
+  #screen-victory .end-inner { gap: 5px; }
+  #victory-summary { gap: 4px; }
+  #victory-summary .sum-box {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 4px 6px;
+    text-align: left;
+  }
+  #victory-summary .sum-k { color: #b3aa99; }
+  #victory-summary .sum-v { flex-shrink: 0; }
+}
+
 /* ==================== COMPACT MOBILE (360x640 / max-height: 700px) ==================== */
 @media (max-width: 375px) {
   .start-top-row {
