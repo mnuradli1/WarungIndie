@@ -739,7 +739,7 @@
         var hitX = ox + cos * d;
         var hitY = oy + sin * d;
         var u = side === 0 ? ((hitY % TILE + TILE) % TILE) / TILE : ((hitX % TILE + TILE) % TILE) / TILE;
-        return { dist: Math.max(1, d), side: side, hit: true, u: u };
+        return { dist: Math.max(1, d), side: side, hit: true, u: u, panel:(side===0?mapY:mapX)&3 };
       }
     }
     return { dist: maxDist, side: side, hit: false, u: 0 };
@@ -2990,6 +2990,215 @@
   // Textured 96-Ray 2.5D Hospital Corridor + Crimson CRT Bayer Dither Pass
   // =========================================================================
   var quietJack=matchMedia('(prefers-reduced-motion: reduce)');
+  // Seen from the floor, a person's heels and the trolley wheels share a
+  // ground plane. Keep the space under the stretcher open to the far wall.
+  var jackShapes = new Map();
+  function jackShape(sc,tone,outline) {
+    var shape=jackShapes.get(outline);
+    if(!shape){shape=new Path2D(outline);jackShapes.set(outline,shape);}
+    sc.fillStyle=tone;sc.fill(shape);
+  }
+  function jackOval(sc,tone,x,y,w,h) {
+    sc.fillStyle=tone;sc.beginPath();sc.ellipse(x,y,w,h,0,0,Math.PI*2);sc.fill();
+  }
+  function jackBed(sc,x,ground,height,fog) {
+    sc.save();sc.translate(x,ground);sc.scale(height/160,height/160);
+    sc.globalAlpha=.58+.42*fog;
+    jackOval(sc,'#100509a8',0,-1,64,6);
+    for(var k=-1;k<=1;k+=2){
+      sc.save();sc.scale(k,1);
+      sc.fillStyle='#261319';sc.fillRect(40,-51,6,44);
+      sc.fillStyle='#a25950';sc.fillRect(41,-46,1.6,38);
+      jackOval(sc,'#0b0609',46,-6,6,6);jackOval(sc,'#9f5952',46,-6,2.7,2.7);
+      sc.restore();
+    }
+    jackShape(sc,'#32161b','M-48 -41L46 -17L46 -14L-48 -37Z M48 -41L-46 -17L-46 -14L48 -37Z');
+    sc.fillStyle='#180c10';sc.fillRect(-55,-51,110,7);
+    sc.fillStyle='#a65f59';sc.fillRect(-55,-51,110,2);
+    jackShape(sc,'#693134','M-54 -53Q-54 -62 -46 -62L31 -62Q48 -65 53 -58L54 -51L-54 -51Z');
+    jackShape(sc,'#bd7467','M-53 -56Q-53 -64 -22 -64L17 -61L41 -64L48 -61L-28 -60L-37 -57Z');
+    jackShape(sc,'#8c4741','M-47 -61L-14 -61L-12 -34L-25 -38L-28 -33L-44 -35Z');
+    jackShape(sc,'#4e2229','M-36 -57L-40 -35L-34 -36Z M-25 -58L-27 -39L-20 -37Z');
+    sc.restore();
+  }
+
+  // Scrub trousers bunch at the knees. The weight stays on the right heel
+  // while the shoulders breathe and the free hand reaches up to the temple.
+  function jackBack(sc,x,ground,height,breath,heat) {
+    sc.save();sc.translate(x,ground);sc.scale(height/160,height/160);
+    var halo=sc.createRadialGradient(9,-83,3,9,-83,110);
+    halo.addColorStop(0,'#ffcf9cdc');halo.addColorStop(.46,'#fc775977');halo.addColorStop(1,'#df514000');
+    sc.fillStyle=halo;sc.fillRect(-101,-193,220,220);
+    jackOval(sc,'#0b0409d9',1,0,35,5);
+    jackShape(sc,'#10070aa8','M-19 -5L14 -2L4 53L-20 65L-10 9L-37 61L-48 55Z');
+    jackShape(sc,'#1c1a1c','M-16 -87L15 -85L18 -62L16 -47L18 -40L16 -37L21 -11L18 -5L6 -5L4 -32L2 -40L3 -45L-2 -65L-7 -46L-6 -40L-10 -36L-14 -13L-25 -11L-23 -32L-22 -49Z');
+    jackShape(sc,'#51403b','M-16 -81L-10 -76L-19 -51L-18 -43L-21 -38L-23 -14L-26 -13L-23 -48Z M9 -72L16 -80L17 -46L11 -36L16 -27L17 -8L10 -9L7 -30L5 -41L11 -43Z');
+    jackShape(sc,'#cc7760','M15 -76L18 -64L16 -46L19 -40L15 -38L21 -14L19 -10L13 -38L15 -49Z');
+    jackShape(sc,'#10080c','M-26 -15L-14 -15L-14 -6L-32 -6L-32 -10Z M6 -10L20 -10L26 -5L26 0L6 0Z');
+    jackShape(sc,'#bd8771','M-30 -10L-23 -14L-15 -13L-16 -9Z M9 -7L16 -10L21 -9L25 -5L14 -6L9 -3Z');
+    sc.translate(0,1.2*breath);
+    jackShape(sc,'#612c25','M-8 -144L4 -145L8 -126L-12 -127Z');
+    jackShape(sc,'#191219','M-18 -131L-9 -136L5 -135L18 -130L24 -119L17 -105L15 -90L19 -78L10 -76L-9 -78L-20 -76L-15 -99L-23 -113Z');
+    jackShape(sc,'#45514c','M-18 -131L-9 -136L4 -135L18 -129L20 -117L14 -108L9 -115L-1 -100L9 -107L-12 -86L-2 -92L-8 -83L-18 -80L-15 -101L-20 -117L-9 -114Z');
+    jackShape(sc,'#a3856d','M-19 -130L-8 -137L6 -136L20 -128L23 -121L6 -131L-6 -130Z M14 -117L16 -103L10 -95L13 -91L17 -79L8 -80L4 -95Z');
+    jackShape(sc,'#7b2826','M-15 -124L-10 -123L-9 -129L-3 -122L-7 -120L-8 -105L-10 -119L-13 -112Z');
+    jackShape(sc,'#a36451','M-18 -115L-23 -95L-29 -103L-28 -128L-26 -139L-20 -147L-14 -148L-17 -140L-12 -144L-22 -132L-19 -120Z');
+    jackShape(sc,'#363339','M-14 -127Q-24 -136 -28 -110L-17 -104L-12 -118Z');
+    jackShape(sc,'#e8b582','M-26 -140L-20 -149L-14 -148L-24 -137L-26 -109L-29 -102Z');
+    jackShape(sc,'#9c4a39','M15 -113L24 -114L29 -98L27 -81L30 -71L26 -64L20 -67L19 -78L22 -83L21 -95Z');
+    jackShape(sc,'#4f4743','M14 -131Q24 -132 27 -110L17 -107L12 -119Z');
+    jackShape(sc,'#f8be8b','M15 -131L22 -129L27 -111L25 -110L21 -124Z M27 -109L30 -99L27 -83L26 -97Z');
+    sc.fillStyle='#130c11';sc.fillRect(23,-78,6,18);sc.fillRect(21,-63,10,6);
+    jackOval(sc,'#ffe6ae',26,-57,5,1.6);
+    var light=sc.createRadialGradient(34,-53,1,36,-31,46);
+    light.addColorStop(0,'#ffdfa590');light.addColorStop(1,'#edd79a0a');
+    jackShape(sc,light,'M21 -57L31 -57L78 0L13 0Z');
+    jackOval(sc,'#ffc78a50',47,-1,35,5);
+    jackOval(sc,'#ffdfaa72',42,-1,19,2);
+    sc.translate(-4,-145);sc.rotate(-.19-Math.min(.3,heat*.65));
+    jackShape(sc,'#171119','M-9 5Q-16 -17 2 -15Q15 -15 10 2L6 8L5 5L2 10L-4 8L-7 12Z');
+    jackShape(sc,'#985844','M-11 0L-10 -10Q-2 -21 8 -13L-1 -13L-6 -8Z M10 -8Q15 2 8 8Z');
+    sc.restore();
+  }
+
+  // Four matching bays of chipped enamel, glazing, service pipe and bumper
+  // rail. Bake only on first link, and index them by tile, never by screen x.
+  var jackWalls;
+  function bakeJackWalls(){
+    var sheet=document.createElement('canvas');
+    sheet.width=768;sheet.height=192;
+    var c=sheet.getContext('2d'),seed=1313;
+    function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
+    function rect(t,x,y,w,h){c.fillStyle=t;c.fillRect(x,y,w,h);}
+    for(var i=0;i<4;i++){
+      c.drawImage(texTile,i*192,0,192,192);
+      rect('#8a8877ab',192*i,0,192,102);
+      rect('#2b4943bc',192*i,102,192,90);
+    }
+    for(var j=0;j<240;j++){
+      var px=rnd()*768,py=rnd()*102;
+      rect('#421d1680',px,py,rnd()*4,rnd()*3);
+      rect('#3f170f42',px,py,1+rnd()*1.5,rnd()*39);
+    }
+    for(var bay of [0,384]){
+      rect('#382c2a',bay+21,32,146,63);rect('#b7ab99',bay+23,33,141,59);
+      rect('#111517',bay+27,37,133,51);
+      for(var slat=0;slat<4;slat++){
+        var x=bay+29+slat*33;
+        rect('#233030',x,38,29,47);rect('#668484',x,38,29,4);
+        rect('#d2c7a965',x+5,39,3,44);
+        rect('#866254',x-3,39,2,48);
+        for(var s=0;s<16;s++)rect('#93938b40',x+rnd()*28,38,1,rnd()*42);
+      }
+      rect('#1a1212a0',bay+19,93,151,6);rect('#d3bca4',bay+18,91,150,2);
+    }
+    rect('#291d1b',614,45,103,41);rect('#8e3326',616,46,98,38);
+    rect('#ffe7ca',630,52,7,23);rect('#ffe7ca',622,60,23,7);
+    rect('#d6be94',656,57,48,4);rect('#ceb28e',656,66,35,3);
+    for(var pipe of [12,20,104,117,177]){
+      rect('#0a0607aa',0,pipe,768,pipe===117?14:7);
+      rect('#60463d',0,pipe,768,pipe===117?8:4);
+      rect('#e1baa1',0,pipe,768,2);
+      for(var tie=53;tie<768;tie+=116){
+        rect('#211614',tie,pipe-1,6,8);rect('#ab8573',tie+1,pipe,2,6);
+      }
+    }
+    rect('#110d0e',0,184,768,8);
+    for(var joint of [224,346,553,739]){
+      rect('#341a1599',joint,0,14,192);
+      rect('#6f584d',joint,0,8,192);
+      rect('#d3ad8c',joint+1,0,2,192);
+      for(var bolt of [32,75,158]){
+        rect('#170c0d',joint-1,bolt,10,6);rect('#b39780',joint-1,bolt,10,2);
+      }
+    }
+    // Dried hand dragged down through condensation on the plaster.
+    c.translate(288,74);c.rotate(-.31);
+    jackOval(c,'#70241e',0,0,10,11);
+    for(var f=-2;f<=2;f++){
+      c.save();c.translate(f*4,-6);c.rotate(f*.18);
+      rect('#70241e',-1.7,0,3.5,-21+f*f*2);c.restore();
+      rect('#6a201699',f*4,4,1.8,9+rnd()*16);
+    }
+    return sheet;
+  }
+
+  function jackCeiling(sc,W,y,width,light){
+    var half=width/2;
+    sc.save();sc.translate(W*.5,y);
+    var glow=sc.createRadialGradient(0,0,1,0,0,width*.87);
+    glow.addColorStop(0,'#ed805778');glow.addColorStop(1,'#ad452600');
+    sc.scale(1,.48);sc.fillStyle=glow;sc.fillRect(-width,-width,width*2,width*2);
+    sc.scale(1,1/.48);
+    sc.fillStyle='#180c11';sc.fillRect(-half-3,-4,width+6,9);
+    sc.fillStyle='#8a5149';sc.fillRect(-half-3,-5,width+6,1);
+    sc.globalAlpha=light;sc.fillStyle='#ffe2bd';sc.fillRect(-half,-2,width,3);
+    sc.fillRect(-half,2,width,1);
+    sc.restore();
+  }
+
+  // Glaze catches the strips overhead in broken streaks between tile joints.
+  // Same low camera as the hands, with no simulated head motion in still mode.
+  var jackGlaze;
+  function bakeJackGlaze(){
+    var floor=document.createElement('canvas');
+    floor.width=480;floor.height=420;
+    var c=floor.getContext('2d');
+    c.translate(240,0);
+    var pool=c.createRadialGradient(0,153,8,0,153,200);
+    pool.addColorStop(0,'#9e5b4f68');pool.addColorStop(1,'#4c302700');
+    c.fillStyle=pool;c.fillRect(-240,0,480,420);
+    for(var k=1;k<440;k++){
+      var y=(k*127)%371;
+      var x=Math.sin(27*k)*Math.cos(3*k)*(.44*y+14);
+      var w=(.04*y+2)*(.65+Math.sin(k*42)*.5);
+      c.fillStyle=k%3?'#c97d6259':'#2a080bc4';
+      c.fillRect(x-w,y,w*2,.8+k%2);
+    }
+    for(var rail=-3;rail<=3;rail++){
+      var x0=(rail+.5)*138;
+      jackShape(c,'#16050aea','M0 0L'+(x0-2)+' 420H'+(x0+2)+'Z');
+      jackShape(c,'#9c4e385b','M0 0L'+(x0+2)+' 420H'+(x0+4)+'Z');
+    }
+    for(var row of [45,55,70,91,128,204,347]){
+      c.fillStyle='#1b0609';c.fillRect(-240,row,480,.009*row);
+      c.fillStyle='#97534688';c.fillRect(-240,row*.995-1,480,1);
+    }
+    return floor;
+  }
+
+  // The mobile privacy screen reveals the floor under its pleats. Keep
+  // the translucent fabric behind the existing psychic warning silhouette.
+  var jackScreen;
+  function bakeJackScreen(){
+    var cloth=document.createElement('canvas');
+    cloth.width=192;cloth.height=344;
+    var c=cloth.getContext('2d');c.scale(2,2);
+    jackOval(c,'#110508df',48,165,48,5);
+    for(var leg of [6,90]){
+      c.fillStyle='#220f16';c.fillRect(leg-2,1,5,160);
+      c.fillStyle='#b9967c';c.fillRect(leg-1,0,1.5,160);
+      jackOval(c,'#160d11',leg,161,5,5);jackOval(c,'#ac7663',leg,161,2,2);
+    }
+    c.fillStyle='#351d20';c.fillRect(2,2,92,5);
+    c.fillStyle='#dca68b';c.fillRect(2,2,92,1.5);
+    for(var i=0;i<8;i++){
+      c.save();c.translate(10+i*9.5,0);
+      c.strokeStyle='#ddaf8c';c.lineWidth=1.2;c.strokeRect(4,1,2,13);
+      var h=143+(i*7)%5;
+      var fold=c.createLinearGradient(-1,0,10,0);
+      fold.addColorStop(0,'#341e27');fold.addColorStop(.27,'#713a3d');
+      fold.addColorStop(.75,i%2?'#b26559':'#a4554e');fold.addColorStop(1,'#63373a');
+      c.fillStyle=fold;c.beginPath();c.moveTo(1,10);c.lineTo(10,10);
+      c.quadraticCurveTo(13,72,11,h-1);c.lineTo(6,h);c.lineTo(-1,h-2);
+      c.quadraticCurveTo(2,83,1,10);c.fill();
+      c.fillStyle='#ffd8ab55';c.fillRect(1,13,9,2);c.fillRect(0,h-8,10,2);
+      c.fillStyle='#2b131963';c.fillRect(1,34,10,8);
+      c.restore();
+    }
+    return cloth;
+  }
+
   function renderSightJack(dt) {
     var sc = sceneCtx;
     var now = elapsedTime;
@@ -3020,20 +3229,14 @@
     sc.fillStyle = floorGrad;
     sc.fillRect(0, Math.max(0, horizon), W, H - horizon);
 
-    // Receding floor ceramic tile perspective lines
-    sc.strokeStyle = 'rgba(180, 42, 54, 0.16)';
-    sc.lineWidth = 1;
-    for (var fy = 1; fy <= 7; fy++) {
-      var ft = fy / 7;
-      var py = horizon + (H - horizon) * (ft * ft);
-      sc.beginPath(); sc.moveTo(0, py); sc.lineTo(W, py); sc.stroke();
-    }
+    if(!jackGlaze)jackGlaze=bakeJackGlaze();
+    sc.drawImage(jackGlaze,0,horizon,W,210);
 
     // Flickering ceiling fluorescent strips receding down corridor
-    var tubeFlicker = Math.sin(now * 29) > -0.35 ? 0.52 : 0.12;
-    sc.fillStyle = 'rgba(255, 168, 174, ' + tubeFlicker + ')';
-    sc.fillRect(W * 0.42, horizon - 38, W * 0.16, 3);
-    sc.fillRect(W * 0.34, horizon - 72, W * 0.32, 4);
+    var tubeFlicker = still ? .72 : (Math.sin(now * 29) > -0.35 ? .86 : .48);
+    jackCeiling(sc,W,horizon-55,W*.19,tubeFlicker);
+    jackCeiling(sc,W,horizon-113,W*.38,tubeFlicker);
+    if(texTile&&!jackWalls)jackWalls=bakeJackWalls();
 
     // 2. 96-Ray Textured Perspective Wall Casting using baked hospital_tile surface!
     var zBuffer = new Float32Array(numRays);
@@ -3056,10 +3259,10 @@
       var sx = i * stripW;
 
       if (texTile) {
-        var tx = Math.floor(hit.u * (texTile.width - 2));
-        sc.drawImage(texTile, tx, 0, 2, texTile.height, sx, wallTop, stripW + 0.8, wallH);
+        var tx = hit.panel*192 + Math.floor(hit.u*190);
+        sc.drawImage(jackWalls, tx, 0, 2, 192, sx, wallTop, stripW + 0.8, wallH);
         // Crimson sight-jack tint + distance shadow veil
-        sc.fillStyle = 'rgba(130, 12, 22, ' + (0.48 + (1 - shade) * 0.42).toFixed(2) + ')';
+        sc.fillStyle = 'rgba(112, 11, 16, ' + (0.26 + (1 - shade) * 0.4).toFixed(2) + ')';
         sc.fillRect(sx, wallTop, stripW + 0.8, wallH);
         sc.fillStyle = 'rgba(8, 1, 2, ' + ((1 - shade) * 0.88).toFixed(2) + ')';
         sc.fillRect(sx, wallTop, stripW + 0.8, wallH);
@@ -3072,7 +3275,7 @@
       }
 
       // Ceramic wainscoting dark band along lower hospital wall
-      sc.fillStyle = 'rgba(28, 3, 6, ' + (0.34 * fog + 0.18).toFixed(2) + ')';
+      sc.fillStyle = 'rgba(28, 3, 6, ' + (0.12 * fog + 0.10).toFixed(2) + ')';
       sc.fillRect(sx, wallTop + wallH * 0.56, stripW + 0.8, wallH * 0.44);
     }
 
@@ -3130,20 +3333,14 @@
       var fogA = clamp(1 - perpD / maxViewDist, 0.20, 1);
 
       if (sp.type === 'bed') {
-        var bTop = horizon + spH * 0.04;
-        var bH = spH * 0.34;
-        sc.fillStyle = 'rgba(72, 16, 22, ' + (fogA * 0.78).toFixed(2) + ')';
-        sc.fillRect(screenX - spW * 0.75, bTop, spW * 1.5, bH);
-        sc.strokeStyle = 'rgba(186, 62, 72, ' + (fogA * 0.45).toFixed(2) + ')';
-        sc.strokeRect(screenX - spW * 0.75, bTop, spW * 1.5, bH);
+        jackBed(sc,screenX,horizon+spH*.42,spH,fogA);
       } else if (sp.type === 'curtain') {
         var cTop = horizon - spH * 0.62;
-        var shakeX = (sp.isPlayerHere && sp.dist < 220) ? Math.sin(now * 24) * 1.8 : 0;
-        sc.fillStyle = 'rgba(138, 34, 44, ' + (fogA * 0.72).toFixed(2) + ')';
-        sc.fillRect(screenX - spW * 0.6 + shakeX, cTop, spW * 1.2, spH * 1.04);
-        sc.strokeStyle = 'rgba(232, 98, 108, ' + (fogA * 0.55).toFixed(2) + ')';
-        sc.lineWidth = 1.2;
-        sc.strokeRect(screenX - spW * 0.6 + shakeX, cTop, spW * 1.2, spH * 1.04);
+        var shakeX = (!still && sp.isPlayerHere && sp.dist < 220) ? Math.sin(now * 24) * 1.8 : 0;
+        if(!jackScreen)jackScreen=bakeJackScreen();
+        sc.save();sc.globalAlpha=.45+.44*fogA;
+        sc.drawImage(jackScreen,screenX-spW*.64+shakeX,cTop,spW*1.28,spH*1.08);
+        sc.restore();
 
         if (sp.isPlayerHere && sp.dist < 230 && Math.abs(screenX - W * 0.5) < W * 0.34) {
           staringAtHidingCurtain = true;
@@ -3162,71 +3359,7 @@
         playerVisibleInSJ = true;
         if (Math.abs(screenX - W * 0.5) < W * 0.30) playerCenteredInSJ = true;
 
-        var pBottom = horizon + spH * 0.42;
-        var pTop = pBottom - spH * 0.88;
-        var pH = pBottom - pTop;
-        var headR = spW * 0.21;
-        var jitter = (Math.random() - 0.5) * 2.0;
-
-        sc.save();
-        sc.translate(screenX + jitter, 0);
-
-        // Warm flashlight spill from player's hand onto corridor ahead
-        var flGrad = sc.createRadialGradient(spW * 0.28, pTop + pH * 0.44, 2, spW * 0.28, pTop + pH * 0.44, spW * 1.15);
-        flGrad.addColorStop(0, 'rgba(255, 224, 206, ' + (fogA * 0.48).toFixed(2) + ')');
-        flGrad.addColorStop(0.55, 'rgba(210, 62, 72, ' + (fogA * 0.18).toFixed(2) + ')');
-        flGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        sc.fillStyle = flGrad;
-        sc.beginPath();
-        sc.arc(spW * 0.28, pTop + pH * 0.44, spW * 1.15, 0, Math.PI * 2);
-        sc.fill();
-
-        // Chiaroscuro rim-lit human silhouette (head, neck, sloped jacket shoulders, arms, legs)
-        var bodyGrad = sc.createRadialGradient(0, pTop + pH * 0.35, spW * 0.08, 0, pTop + pH * 0.48, spW * 0.72);
-        bodyGrad.addColorStop(0, 'rgba(22, 5, 8, ' + Math.min(0.95, fogA + 0.25).toFixed(2) + ')');
-        bodyGrad.addColorStop(0.75, 'rgba(8, 2, 3, ' + Math.min(0.98, fogA + 0.3).toFixed(2) + ')');
-        bodyGrad.addColorStop(1, 'rgba(92, 22, 28, ' + (fogA * 0.55).toFixed(2) + ')');
-        sc.fillStyle = bodyGrad;
-
-        // Legs / trousers
-        sc.fillRect(-spW * 0.26, pTop + pH * 0.62, spW * 0.21, pH * 0.38);
-        sc.fillRect(spW * 0.05, pTop + pH * 0.62, spW * 0.21, pH * 0.38);
-
-        // Sloped shoulders & jacket torso with hanging arms
-        sc.beginPath();
-        sc.moveTo(-spW * 0.36, pTop + pH * 0.66);
-        sc.lineTo(-spW * 0.40, pTop + pH * 0.30);
-        sc.quadraticCurveTo(-spW * 0.36, pTop + pH * 0.20, -spW * 0.11, pTop + pH * 0.19);
-        sc.lineTo(spW * 0.11, pTop + pH * 0.19);
-        sc.quadraticCurveTo(spW * 0.36, pTop + pH * 0.20, spW * 0.40, pTop + pH * 0.30);
-        sc.lineTo(spW * 0.36, pTop + pH * 0.66);
-        sc.lineTo(spW * 0.24, pTop + pH * 0.66);
-        sc.lineTo(spW * 0.26, pTop + pH * 0.42);
-        sc.lineTo(spW * 0.22, pTop + pH * 0.64);
-        sc.lineTo(-spW * 0.22, pTop + pH * 0.64);
-        sc.lineTo(-spW * 0.26, pTop + pH * 0.42);
-        sc.lineTo(-spW * 0.24, pTop + pH * 0.66);
-        sc.closePath();
-        sc.fill();
-
-        // Neck + dark hair-crowned head
-        sc.fillRect(-headR * 0.42, pTop + headR * 1.45, headR * 0.84, headR * 0.65);
-        sc.beginPath();
-        sc.ellipse(0, pTop + headR * 0.92, headR * 0.92, headR * 1.06, 0, 0, Math.PI * 2);
-        sc.fill();
-
-        // Subtle warm rim catchlight along shoulder & right side of head (no cartoon outline!)
-        sc.strokeStyle = 'rgba(235, 118, 126, ' + (fogA * 0.38).toFixed(2) + ')';
-        sc.lineWidth = 1.2;
-        sc.beginPath();
-        sc.arc(0, pTop + headR * 0.92, headR * 0.94, -Math.PI * 0.35, Math.PI * 0.28);
-        sc.stroke();
-        sc.beginPath();
-        sc.moveTo(spW * 0.14, pTop + pH * 0.20);
-        sc.quadraticCurveTo(spW * 0.35, pTop + pH * 0.22, spW * 0.39, pTop + pH * 0.34);
-        sc.stroke();
-
-        sc.restore();
+        jackBack(sc,screenX,horizon+spH*.42,spH,still?0:Math.sin(now*3.2),sightJackHeat);
       }
     }
 
@@ -3333,7 +3466,7 @@
         beamPower: 1.05,
         ambient: 0.42,
         panic: Math.max(0.58, currentTension, sightJackHeat),
-        chromaShift: (playerVisibleInSJ || sightJackHeat > 0.7) ? 2 : 1,
+        chromaShift: still ? 0 : sightJackHeat > 0.7 ? 2 : 1,
         scanlines: true,
         time: now
       });
@@ -3342,7 +3475,7 @@
     }
 
     // 7. Analog VHS tracking tear bar
-    var tearY = ((now * 115) % (H + 30)) - 15;
+    var tearY = still ? -15 : ((now * 115) % (H + 30)) - 15;
     ctx.fillStyle = 'rgba(255, 186, 192, 0.14)';
     ctx.fillRect(0, tearY, W, 5);
     ctx.fillStyle = 'rgba(12, 0, 2, 0.30)';
@@ -3845,6 +3978,7 @@
     lightCtx = lightCanvas.getContext('2d');
 
     outImg = ctx.createImageData(VIEW_W, VIEW_H);
+    window.HorrorArtisanal?.fitCamera?.(sceneCtx,ctx,outImg);
   }
 
   function init() {

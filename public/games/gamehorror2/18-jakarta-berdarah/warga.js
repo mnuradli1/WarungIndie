@@ -321,7 +321,10 @@ function showNeighbors(t) {
     if(peer===n)head.rotation.x+=.068*Math.sin(9*t);
     head.rotation.y = .064*Math.sin(t*1.68+n.id)+n.rig.glance*(n.threat?.96:.58);
     arm.rotation.x = guide ? -2.42 + .22*Math.sin(t*4) : -.11-.83*bend+stride*.89;
-    actSurvivor(n.rig, t, delta(stand.x, stand.z), stride, bend, guide);
+    n.rig.attention=glance;
+    n.rig.stress=n.threat?1:n.fear?.86:walking?.28:safe?0:.41;
+    n.rig.relief=safe&&!guide?(peer?.87:.48):n.guided?.36:0;
+    actSurvivor(n.rig,t,delta(stand.x,stand.z),stride,bend,guide);
     const r=n.rig, wave=Math.sin(n.phase)*amount;
     if(peer===n){
       const talkingNow=clamp(g.pace.tentAt-g.time-13,0,1);

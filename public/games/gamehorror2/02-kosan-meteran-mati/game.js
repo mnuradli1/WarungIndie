@@ -163,6 +163,7 @@
   sceneCanvas.height = VH;
   var sceneCtx = sceneCanvas.getContext('2d', { willReadFrequently: true });
   var outImg = ctx.createImageData(VW, VH);
+  window.HorrorArtisanal?.fitCamera?.(sceneCtx,ctx,outImg);
 
   var texPlaster = HA.bakeSurface(128, 128, 'plaster', 17);
   var texTile    = HA.bakeSurface(128, 128, 'hospital_tile', 41);

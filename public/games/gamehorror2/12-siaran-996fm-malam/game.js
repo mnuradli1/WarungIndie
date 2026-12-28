@@ -72,6 +72,74 @@
     g.restore();
   }
 
+  // Tarnished brass light inside the studio catches ridges of the hand.
+  // Each joint has a bony swell and two creases where the pads fold under.
+  function drawKnockingHand(g,fist,track,still,t){
+    var skin=g.createLinearGradient(-12,0,11,0);
+    skin.addColorStop(0,'#191817');skin.addColorStop(.26,'#84705b');skin.addColorStop(.37,'#948668');
+    skin.addColorStop(.54,'#665244');skin.addColorStop(.76,'#392727');skin.addColorStop(1,'#888778');
+    g.fillStyle=skin;g.beginPath();g.moveTo(-14,55);g.lineTo(-6,17);
+    g.bezierCurveTo(-4,10,-16,4,-10,-9);g.quadraticCurveTo(-1,-14,9,-8);
+    g.bezierCurveTo(11,0,4,9,5,17);g.lineTo(11,55);g.fill();
+    g.strokeStyle='#271715be';g.lineWidth=.8;g.beginPath();
+    g.moveTo(-9,-4);g.quadraticCurveTo(2,-7,0,8);g.moveTo(-7,-4);g.lineTo(8,1);
+    g.moveTo(-6,9);g.lineTo(4,11);g.moveTo(-6,12);g.lineTo(4,13);g.stroke();
+    for(var vein=-2;vein<=2;vein++){
+      g.beginPath();g.moveTo(vein*2,12);g.quadraticCurveTo(vein*2.8+2,21,vein*4-3,46);
+      g.strokeStyle=vein%2?'#2d2119a6':'#f4ddad66';g.stroke();
+    }
+    for(var scar=0;scar<39;scar++){
+      g.fillStyle=scar%3?'#22110d94':'#d8d2b146';
+      g.fillRect(-5+(scar*7%23)*.4,scar*.79-3,.65+scar%2*.53,.83+scar%4*.25);
+    }
+    g.beginPath();g.moveTo(-8,40);g.lineTo(-3,29);g.lineTo(-5,23);g.lineTo(-2,15);g.lineTo(-5,8);
+    g.moveTo(-3,29);g.lineTo(0,26);g.lineTo(2,20);g.strokeStyle='#3d342eaf';g.lineWidth=.7;g.stroke();
+    var pad=g.createLinearGradient(-2.5,0,2.5,0);
+    pad.addColorStop(0,'#2a211b');pad.addColorStop(.38,'#96876a');pad.addColorStop(.64,'#867258');pad.addColorStop(1,'#352122');
+    // A local gradient follows the orientation of the bent phalanx.
+    function joint(x,y,u,v,w,nail){
+      g.save();g.translate(x,y);g.rotate(Math.atan2(u-x,y-v));g.scale(w,Math.hypot(u-x,v-y)/9);
+      g.fillStyle=pad;g.beginPath();g.moveTo(-2.35,1.5);
+      g.bezierCurveTo(-1.7,-5,-2.6,-6,-2.1,-9);g.bezierCurveTo(-1.7,-12,2.1,-12,2.3,-9);
+      g.quadraticCurveTo(1.4,-4,2.55,1);g.closePath();g.fill();
+      g.strokeStyle='#34231ed6';g.lineWidth=.77;g.beginPath();g.moveTo(-2,-7.7);
+      g.quadraticCurveTo(0,-6.4,1.8,-8);g.moveTo(-1.6,-6.4);g.lineTo(1,-6.1);g.stroke();
+      g.fillStyle='#281718ac';g.fillRect(.2,-5,1.1,1.65);g.fillRect(-1.4,-2,.6,.9);
+      if(nail){
+        g.fillStyle='#432b24';g.fillRect(-1.5,-11.5,3,4);
+        g.fillStyle='#a89a77';g.beginPath();g.moveTo(-1.5,-12);g.lineTo(1.5,-11);
+        g.lineTo(.9,-8);g.lineTo(-1,-8);g.fill();
+      }else{
+        g.fillStyle='#e0d4ada1';g.fillRect(-1.3,-10,1.8,1.6);
+      }
+      g.restore();
+    }
+    for(var finger=3;finger>=-1;finger--){
+      var thumb=finger===-1;
+      var root=thumb?-7:finger*4.6-7;
+      var flex=clamp(fist*(1.25-finger*.11),0,1);
+      var spread=still?0:Math.sin(t*3+finger*.86)*(1-fist);
+      var jointX=thumb?-15+6*flex:root*(1.42-.32*flex);
+      var jointY=thumb?-1:-17+Math.abs(finger-1)*2+flex*4;
+      var tipX=thumb?-18+19*flex:root*(1.82-.96*flex)+spread;
+      var tipY=thumb?-10+4*flex:jointY+(-11+Math.abs(finger-1)*2)*(1-flex)+flex*7;
+      if(track){
+        g.strokeStyle='rgba(188,220,223,.22)';g.lineWidth=2;
+        g.beginPath();g.moveTo(tipX,tipY);g.lineTo(tipX+1,tipY-track);g.stroke();
+      }
+      var width=thumb?1.18:1-finger*.055;
+      joint(root,thumb?5:-6,jointX,jointY,width,false);
+      // As the nail turns towards the pane, the knuckle eclipses its tip.
+      // Keep the bony crest visible through the foreshortened part of the arc.
+      if(!thumb){
+        tipX+=Math.sin(Math.PI*flex)*1.8;
+        g.fillStyle='#73604b';g.beginPath();g.ellipse(jointX,jointY,2.25*width,2.6,.16,0,6.29);g.fill();
+        g.fillStyle='#e9dbb78e';g.fillRect(jointX-1.5,jointY-1.8,1.9,.85);
+      }
+      if(Math.hypot(tipX-jointX,tipY-jointY)>2)joint(jointX,jointY,tipX,tipY,width*.86,true);
+    }
+  }
+
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
   function lerp(a, b, t) { return a + (b - a) * t; }
 
@@ -399,6 +467,7 @@
 
       this._cacheDOM();
       this.outImg = this.ctx.createImageData(W, H);
+      window.HorrorArtisanal?.fitCamera?.(this.bufCtx,this.ctx,this.outImg);
       this._bindEvents();
       window.Malam?.incident?.((event) => {
         var d = this.state.district;
@@ -3030,33 +3099,7 @@
             bctx.translate(ex+dw*.5+toward*(30-windup*7),handY);
             bctx.scale(toward*(1+knock*.18),1+knock*.12);
             bctx.rotate(-.31*windup+.14*knock-.12*scrape);
-            var skin=bctx.createLinearGradient(-10,0,10,0);
-            skin.addColorStop(0,'#131313');skin.addColorStop(.38,'#866956');skin.addColorStop(.74,'#58413d');skin.addColorStop(1,'#14171a');
-            bctx.fillStyle=skin;bctx.beginPath();bctx.moveTo(-9,55);bctx.lineTo(-6,11);
-            bctx.bezierCurveTo(-20,-9,-1,-15,10,-5);
-            bctx.quadraticCurveTo(11,4,5,15);bctx.lineTo(10,55);bctx.fill();
-            bctx.lineCap='round';bctx.lineJoin='round';
-            for(var finger=3;finger>=-1;finger--){
-              var thumb=finger===-1;
-              var root=thumb?-7:finger*4.6-7;
-              var flex=clamp(fist*(1.25-finger*.11),0,1);
-              var spread=stillPose?0:Math.sin(this.elapsedTime*3+finger*.86)*(1-fist);
-              var jointX=thumb?-15+6*flex:root*(1.42-.32*flex);
-              var jointY=thumb?-1:-17+Math.abs(finger-1)*2+flex*4;
-              var tipX=thumb?-18+19*flex:root*(1.82-.96*flex)+spread;
-              var tipY=thumb?-10+4*flex:jointY+(-11+Math.abs(finger-1)*2)*(1-flex)+flex*7;
-              bctx.strokeStyle='rgba(188,220,223,.22)';bctx.lineWidth=2;
-              if(!windup){
-                bctx.beginPath();bctx.moveTo(tipX,tipY);bctx.lineTo(tipX+1,tipY-(handY-129));bctx.stroke();
-              }
-              bctx.beginPath();bctx.moveTo(root,thumb?6:-3);bctx.lineTo(jointX,jointY);
-              bctx.lineTo(tipX,tipY);
-              bctx.lineWidth=5.7;bctx.strokeStyle='#171213';bctx.stroke();
-              bctx.lineWidth=4;bctx.strokeStyle=thumb?'#856556':'#705249';bctx.stroke();
-              bctx.fillStyle='#b59375';bctx.beginPath();
-              bctx.ellipse(jointX,jointY,1.7,1.3,0,0,6.29);bctx.fill();
-              bctx.fillStyle=flex>.72?'#43302b':'#c4af93';bctx.fillRect(tipX-1,tipY-1,2,3);
-            }
+            drawKnockingHand(bctx,fist,windup?0:handY-129,stillPose,this.elapsedTime);
             bctx.restore();
           }
 

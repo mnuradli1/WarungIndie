@@ -199,6 +199,7 @@
     sceneCanvas = createOffscreen(W, H);
     sceneCtx = sceneCanvas.getContext('2d');
     outImg = dom.ctx.createImageData(W, H);
+    window.HorrorArtisanal?.fitCamera?.(sceneCtx,dom.ctx,outImg);
     dustMotes = Art.createDustMotes(26, W, H);
 
     var plaster = Art.bakeSurface(W, H, 'plaster', 17);
@@ -1083,7 +1084,7 @@
     tape.stamp = state.elapsed;
     var slot = tape.head++ % 3;
     var field = tape.bank[slot] || (tape.bank[slot] = createOffscreen(W,tapeHeight));
-    field.getContext('2d').drawImage(dom.ctx.canvas,0,-42);
+    field.getContext('2d').drawImage(dom.ctx.canvas,0,-42,W,H);
   }
 
   function replayFault(ctx) {
@@ -2079,7 +2080,7 @@
     if(!v.clip){
       if(occupied(cam) || v.source!==cam || v.clean<1 || v.used & (1<<cam)) return;
       var still=createOffscreen(W,H);
-      still.getContext('2d').drawImage(dom.ctx.canvas,0,0);
+      still.getContext('2d').drawImage(dom.ctx.canvas,0,0,W,H);
       v.clip={source:cam,still:still};
       setTicker('rekaman kosong siap. cari sosok putih di kamera lain lalu tekan putar.', '');
     } else if (st.active && st.cam===cam && v.clip.source!==cam && !occupied(v.clip.source)) {

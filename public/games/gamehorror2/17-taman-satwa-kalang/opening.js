@@ -127,18 +127,9 @@ const { openingFrame, openingReset, depotCast, trailFawn17, lastStaff17, negativ
     );
     const pivot = new T.Object3D(),
       up = new T.Vector3(0, 1, 0);
-    function add(template, color) {
-      pivot.updateMatrix();
-      const g = template.clone().applyMatrix4(pivot.matrix);
-      const n = pos.length / 3,
-        c = new T.Color(color);
-      for (let i of g.index.array) idx.push(i + n);
-      for (let i = 0; i < g.attributes.position.count; i++)
-        rgb.push(c.r, c.g, c.b);
-      pos.push(...g.attributes.position.array);
-      nor.push(...g.attributes.normal.array);
-      uv.push(...g.attributes.uv.array);
-      g.dispose();
+    const tint=new T.Color();
+    function add(template,color) {
+      appendSurface17(template,pivot,tint.set(color),pos,nor,uv,rgb,idx);
     }
     function oval(c, x, y, z, w, h, d, rx = 0, rz = 0) {
       pivot.position.set(x, y, z);

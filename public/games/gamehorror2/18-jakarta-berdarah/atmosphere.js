@@ -213,7 +213,7 @@ function officeGlass(type) {
   map.repeat.set(1, type === 2 ? 2 : 1);
   return new T.MeshBasicMaterial({ map });
 }
-function crown(root, x, z, h) {
+function crown(root, x, z, h, top=h, type=0) {
   const metal = artPick([0x454c4c, 0x2b3941, 0x514940]),
     p = group(root, x, 0, z);
   const trim = artPick(["!#dea771", "!#659ca3", "!#943c32", 0x32454b]);
@@ -247,15 +247,18 @@ function crown(root, x, z, h) {
         box(q, metal, 4.22 * j, (y + h) / 2, 12.175, 0.107, h - y, 0.24);
       }
   }
-  if (h >= 30) {
-    box(p, metal, 0, h + 2, 0, 15, 4, 12);
-    box(p, 0x25313b, 0, h + 4, 0, 11, 2, 8);
-    box(p, metal, 2, h + 8, 0, 0.19, 12, 0.19);
-    box(p, "!#ff3629", 2, h + 14, 0, 0.48, 0.55, 0.48);
-    for (let i = 0; i < 3; i++) box(p, metal, 2, h + 6 + i * 2, 0, 3.6 - i, 0.17, 0.21);
-  } else {
-    cyl(p, 0x523a2b, 6, h + 1.54, 7, 2.45, 3.08, 2.45);
-    cyl(p, 0x292c2d, 6, h + 3.14, 7, 2.52, 0.25, 2.52);
+  if(top>=30){
+    const mast=group(p,type===1?-6.18:0,top,type===1?-.84:0);
+    if(type!==1){
+      box(mast,metal,0,1,0,9,2,7);
+      box(mast,0x25313b,0,2,0,7,1,5);
+    }
+    box(mast,metal,1,6,0,.19,11,.19);
+    box(mast,"!#ff3629",1,11.6,0,.48,.55,.48);
+    for(let i=0;i<3;i++)box(mast,metal,1,5+i*2,0,3.6-i,.17,.21);
+  }else if(type===2){
+    cyl(p,0x523a2b,4,top+1.54,4,2.45,3.08,2.45);
+    cyl(p,0x292c2d,4,top+3.14,4,2.52,.25,2.52);
   }
 }
 

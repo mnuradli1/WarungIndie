@@ -317,6 +317,8 @@ const pens17 = (() => {
       running: false,
       age: recent ? 0.68 : 0,
       heard: false,
+      launchDistance:0,
+      flightLength:0,
       lastCry17: 0,
       cryAt17: -2,
       cryLen17: 0,
@@ -428,6 +430,16 @@ function seatShadow17(shade, body, floor) {
   shade.material.opacity = 0.93 / (1 + Math.max(0, -drop) * 1.7);
 }
 
+function leaping17(b){
+  return !!b && (b.id===5||b.id===12) && b.aim && b.age>=b.phase;
+}
+function flight17(b){
+  if(!leaping17(b))return 0;
+  const t=b.flightLength?(b.launchDistance-distance(b.mob,b.aim))/b.flightLength:
+    (b.age-b.phase)/(b.rushTime||1);
+  return Math.sin(pi*T.MathUtils.clamp(t,0,1));
+}
+
 // One dynamic draw for the whole trail. The three stamps are cut into a
 // shared 384 x 96 atlas. A fourth slot is reserved for a ripple on wet pads.
 const spoor17 = (() => {
@@ -500,6 +512,7 @@ const spoor17 = (() => {
         side: T.DoubleSide,
       }),
     );
+    mesh.name="Spoor / contacts";
     mesh.material.forceSinglePass = true;
     mesh.frustumCulled = false;
     mesh.visible = false;
@@ -513,6 +526,7 @@ const spoor17 = (() => {
   function tick() {
     if (!config.grade || hidden || death || field17.cam >= 0) return;
     const b = enclosure;
+    if(leaping17(b)||b?.rig?.legs[0]?.sole17)return;
     if (
       b
         ? b.done || !b.running || b.freeze > 0 || [1, 13].includes(b.id)
@@ -585,5 +599,14 @@ const spoor17 = (() => {
     mesh.geometry.setDrawRange(0, i * 1.5);
     points.needsUpdate = tex.needsUpdate = tints.needsUpdate = true;
   }
-  return { reset, tick, draw };
+  function pad(b,point){
+    if(!config.grade || mode!=="play" || hidden || death || field17.cam>=0 ||
+       leaping17(b) || !b.running || b.freeze>0 || distance(p,b.mob)>21)return;
+    const s=stamps[index++%cap];
+    s.x=point.atX;s.z=point.atZ;s.y=.14;
+    s.yaw=point.yaw;
+    s.tile=b.id===6||b.id===8||b.id===18?0:1;
+    s.until=time+9;s.life=9;
+  }
+  return { reset, tick, draw, pad };
 })();

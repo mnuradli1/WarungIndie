@@ -516,7 +516,7 @@ function roadsidePalm(p, x, z) {
   }
   for (let k = 0; k < 3; k++) card(p, 2, x, 0.61, z, 2.45, 1.19, (k * PI) / 3);
 }
-function curbDetails(root, x, z, id) {
+function curbDetails(root, x, z, id, type) {
   for (let i = 0; i < 4; i++) {
     const p = group(root, x, 0, z);
     p.rotation.y = (i * PI) / 2;
@@ -532,15 +532,17 @@ function curbDetails(root, x, z, id) {
       card(p, (id + i) % 4 ? 4 : 5, s * 5.9, 1.98, 12.31, 1.37, 1.61).rotation.z = s * 0.09;
       if ((id + i) % 4 !== 1) card(p, 6, s * 5.05, 1.19, 12.34, 2.05, 1.58);
     }
+    if(type===3||type===5||(type===1&&(id+i)%3===1)){
     const q = group(p, -s * 8.6, 3.34, 12.57);
     box(q, 0x777d78, 0, 0, 0, 1.38, 0.86, 0.65);
     card(q, 15, -0.07, 0, 0.34, 1.14, 0.73);
     box(q, 0x343739, s * 0.76, -1.41, -0.19, 0.085, 3.4, 0.08);
+    }
     for (let a of [-1, 1]) {
       const length = 0.78 + grain() * 1.88;
-      card(p, 1, 9.78 * a, 5 - length * 0.5, 12.41, 4.7, length);
+      if(type===3||((type===0||type===4)&&a===s)||(id+i+3*a)%7===0)card(p, 1, 9.78 * a, 5 - length * 0.5, 12.41, 4.7, length);
       card(p, 2, a * 9.73, 0.54, 12.62, 4.2, 0.87, 0.08);
-      card(p, 2, a * 9.14, 0.47, 12.89, 3, 0.65, -0.15);
+      if(type===3||type===4||a===s)card(p, 2, a * 9.14, 0.47, 12.89, 3, 0.65, -0.15);
     }
     groundArt(p, 10, s * 6.3, 0.031, 14.54, 4.8, 1.83, 0.03);
     if ((id + i) % 2 === 0) groundArt(p, 12, -s * 3.32, 0.035, 14.58, 1.24, 1.2, 0.6);

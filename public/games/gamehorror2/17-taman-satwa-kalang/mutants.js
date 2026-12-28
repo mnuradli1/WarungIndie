@@ -283,10 +283,7 @@ function organism(b) {
   // Horizontal girths along the spine: pelvis, tucked flank, deep chest, withers.
   const quadruped = !bird && !flat && !insect && ![7, 12].includes(id);
   if (quadruped) {
-    const barrel = profile(
-      torso,
-      skin,
-      [
+    const barrel = [
         [-1, 0, 0, -0.08],
         [-0.9, 0.56, 0.57, -0.04],
         [-0.67, 0.92, 0.91, -0.04],
@@ -298,12 +295,17 @@ function organism(b) {
         [0.74, 0.78, 0.86, -0.16],
         [0.94, 0.37, 0.49, -0.21],
         [1, 0, 0, -0.23],
-      ].map(([z, w, d, y]) => [z * length, w * width, d * width, y * width]),
-      null,
-      compactGPU ? 14 : 22,
-    );
-    barrel.rotation.x = pi / 2;
-    barrel.position.y = height;
+      ].map(([z,w,d,y])=>[z*length,w*width*(id===14?.8:id===10?1.09:1),d*width*(id===14?.883:1),y*width]);
+    const section=(coat,begin,end)=>{
+      const hide=profile(torso,coat,barrel.slice(begin,end+1),null,compactGPU?14:22);
+      hide.rotation.x=pi/2;
+      hide.position.y=height;
+    };
+    if(id===10){
+      section(skin,0,5);section(mane,5,8);section(skin,8,10);
+    }else if(id===18){
+      section(pale,0,5);section(skin,5,10);
+    }else section(skin,0,10);
   } else ell(torso, skin, 0, height, 0, width, flat ? 0.295 : width, length);
   let H =
     id === 7
@@ -501,9 +503,6 @@ function organism(b) {
         );
       }
     }
-    if (id === 10 || id === 5) {
-      ell(torso, mane, 0, height, 0.38, width * 1.06, width * 1.04, 0.355);
-    }
     if (id === 7 || id === 12)
       ell(
         skullRig,
@@ -578,11 +577,11 @@ function organism(b) {
           footZ = insect ? (1.5 - k) * 0.61 : 0.12;
         const shank = groupIn(arm, kneeX, kneeY, kneeZ);
         arm.userData.lowerIndex = 0;
-        const thigh =
-          id === 2 ? 0.32 : insect ? 0.14 : id === 12 ? 0.24 : 0.205;
+        const thigh = id===2?.343:insect?.112:id===12?.24:id===14?.169:id===10?.242:.205;
+        const limb=id===10?mane:skin;
         tube(
           arm,
-          skin,
+          limb,
           [
             [0, 0, 0],
             [kneeX * 0.57, kneeY * 0.52, kneeZ * 0.77],
@@ -592,7 +591,7 @@ function organism(b) {
         );
         ell(
           arm,
-          skin,
+          limb,
           kneeX,
           kneeY,
           kneeZ,
@@ -605,31 +604,29 @@ function organism(b) {
           dz = footZ - kneeZ;
         tube(
           shank,
-          skin,
+          limb,
           [
             [0, 0, 0],
             [dx * 0.65, dy * 0.54, dz * 0.64 - (insect ? 0 : 0.099)],
             [dx, dy, dz],
           ],
-          [thigh * 0.68, thigh * 0.53, insect ? 0.005 : thigh * 0.44],
+          id===2?[.243,.213,.189]:[thigh * 0.68, thigh * 0.53, insect ? 0.005 : thigh * 0.44],
         );
-        if (!insect) {
-          ell(shank, mane, dx, dy + 0.025, dz + 0.05, 0.145, 0.113, 0.217);
-          for (let claw = -1; claw <= 1; claw++) {
-            const cx = dx + claw * 0.073;
-            ell(shank, mane, cx, dy - 0.005, dz + 0.181, 0.06, 0.073, 0.109);
-            tube(
-              shank,
-              skin,
-              [
-                [cx, dy + 0.024, dz + 0.205],
-                [cx + claw * 0.011, dy + 0.012, dz + 0.288],
-                [cx + claw * 0.018, dy - 0.032, dz + 0.328],
-              ],
-              [0.031, 0.021, 0.002],
-            );
+        if (!insect && !b.wet) {
+          const paw=padJoint17(arm,shank,dx,dy,dz);
+          pawShape17(id,paw,s,front,ell,tube);
+        } else if(b.wet) {
+          const frog=id===12,paw=spreadJoint17(arm,shank,dx,dy,dz,false);
+          ell(paw,skin,0,0,.084,frog?.224:.141,.081,.198);
+          for(let q=-1;q<=1;q++){
+            const end=(frog?.436:.29)-.044*Math.abs(q);
+            const toe=q*(frog?.213:.096);
+            tube(paw,skin,[[q*.059,0,.091],[toe,-.022,end-.057],[toe,-.081,end]],[.071,.038,frog?.026:.001]);
+            if(frog)ell(paw,skin,toe,-.077,end,.055,.032,.062);
           }
+          stockPart17(paw);
         } else {
+          spreadJoint17(arm,shank,dx,dy,dz,true);
           for (let j = 0; j < 4; j++) {
             let v = j / 7;
             tube(
@@ -658,111 +655,9 @@ function organism(b) {
         ],
         [0.106, 0.075, 0.001],
       );
-    for (let j = 0; j < 9; j++) {
-      let z = length * (0.7 - j * 0.19),
-        y = height + width * 0.72;
-      tube(
-        torso,
-        j % 3 ? horn : eyes,
-        [
-          [s * 0.18, y - 0.22, z],
-          [s * width * 0.52, y + 0.082, z - 0.11],
-          [s * width * 0.69, y + 0.25 + 0.21 * Math.sin(j * 0.53), z - 0.394],
-        ],
-        [0.081, 0.062, 0.001],
-      );
-    }
   }
-  let tail = null;
-  if ([3, 7, 15, 5, 14].includes(id)) {
-    tail = groupIn(root, 0, height, -0.69);
-    tube(
-      tail,
-      skin,
-      [
-        [0, 0, 0],
-        [0.27, -height * 0.2, -0.66],
-        [0.56, 0.36 - height, -1.48],
-        [-0.71, 0.37 - height, -2.55],
-      ],
-      [0.31, 0.223, 0.151, 0.015],
-    );
-  }
-
-  // Bony arches sit on the rib cage. One moving organ tracks respiration.
-  const growth = groupIn(torso, 0, height, 0);
-  const depth = flat ? 0.295 : width;
-  for (const side of [-1, 1]) {
-    for (let j = 0; j < 6; j++) {
-      const f = 0.54 - j * 0.201,
-        z = f * length,
-        k = Math.sqrt(1 - f * f);
-      const point = (a, shift) => [
-        side * width * k * Math.cos(a),
-        height + depth * k * Math.sin(a),
-        z + shift,
-      ];
-      tube(
-        torso,
-        skin,
-        [
-          point(1.08, 0),
-          point(0.47, -0.048),
-          point(-0.14, -0.074),
-          point(-0.81, -0.023),
-        ],
-        [0.058, 0.047, 0.039, 0.018],
-      );
-      if (j % 2 === 0) {
-        const x = side * width * k * 0.91,
-          y = depth * k * 0.4;
-        tube(
-          growth,
-          ivory,
-          [
-            [x * 0.79, y, z],
-            [x * 1.14, y + 0.08, z - 0.064],
-            [x * 1.36, y + 0.26, z - 0.28],
-          ],
-          [0.064, 0.041, 0.001],
-        );
-        tube(
-          growth,
-          eyes,
-          [
-            [x * 0.96, y - 0.05, z],
-            [x * 1.05, y - 0.15, z + 0.043],
-            [x * 0.91, y - 0.28, z],
-          ],
-          [0.011, 0.022, 0.003],
-        );
-      }
-    }
-    if (!bird && !flat && !insect && id !== 7) {
-      ell(
-        torso,
-        skin,
-        side * width * 0.51,
-        height + 0.025,
-        length * 0.5,
-        width * 0.58,
-        width * 0.79,
-        length * 0.42,
-        side * 0.12,
-      );
-      ell(
-        torso,
-        skin,
-        side * width * 0.49,
-        height - 0.039,
-        -length * 0.59,
-        width * 0.55,
-        width * 0.68,
-        length * 0.36,
-        side * 0.21,
-      );
-    }
-  }
+  const tail=trailRig17(id,root,height,length,skin);
+  const growth=flank17(id,torso,height,width,length,skin,eyes,ell,tube);
   const react=face17(id,skullRig,jaw,gaze,torso,wings,skin,eyes,ell,tube);
   stockPart17(jaw);
   stockPart17(gaze);
@@ -943,7 +838,9 @@ function localHunt(dt, dx, dz, sprint, backwards) {
       b.evadeFrom={x:p.x,z:p.z};
       b.outside=false;
       b.windup=delay;
-      b.rushTime=Math.min(1.46,distance(m,b.aim)/(velocity*duty17.pen)+.1);
+      b.launchDistance=distance(m,b.aim);
+      b.flightLength=Math.min(b.launchDistance,velocity*duty17.pen*1.46);
+      b.rushTime=Math.min(1.46,b.launchDistance/(velocity*duty17.pen)+.1);
       b.cycle = t + gap;
       b.phase = t + delay;
       ambience.sound(b.id===7||b.id===1?"rattle":b.wet?"mist":"sniff",.76,m,b.id===2?.61:1.14);
@@ -1140,8 +1037,8 @@ function drawPens(t, menu) {
       distance(m, cam.position) < 1.36
     );
     r.root.position.set(m.x, 0.036, m.z);
-    if (b.id===5 && on && b.aim && b.age>b.phase)
-      r.root.position.y+=Math.max(0,Math.sin(Math.PI*(b.age-b.phase)/b.rushTime))*.72;
+    const jump=on?flight17(b):0;
+    if(jump)r.root.position.y+=jump*(b.id===5?.72:1.5);
     // Turn into the committed strike. A successful sidestep no longer causes
     // the entire animal to turn around while its feet slide backwards.
     const focus = on && b.aim ? b.aim : on && b.distracted ? b.lure : p;
@@ -1161,6 +1058,11 @@ function drawPens(t, menu) {
     const reach = on && !stunned && !settled ? Math.max(0, 1 - distance(p, m) / 7) : 0;
     const pace = gait ? (patrol ? m.stride : b.stride) : t * 1.4,
       breath = Math.sin(t * 2.4 + b.id);
+    r.padContinuous=r.lastPose!=null&&t-r.lastPose<=.35&&t>=r.lastPose;
+    if(!r.padContinuous)r.padWeight=Number(!!gait);
+    else r.padWeight=T.MathUtils.clamp(r.padWeight+(gait?7.8:-4.6)*delta,0,1);
+    r.padTravel=T.MathUtils.smoothstep(r.padWeight,0,1);
+    if(gait || r.padPhase==null)r.padPhase=pace;
     r.lastPose = t;
     r.pose +=
       ((b.done || stunned || feigning ? 1 : 0) - r.pose) *
@@ -1274,12 +1176,21 @@ function drawPens(t, menu) {
               ? 0.38
               : 1 + 0.15 * breath + reach * 0.4,
       );
-    if (r.tail)
-      r.tail.rotation.y =
-        Math.sin(pace - 1.1) * (gait ? 0.4 : 0.13) * (1 - slump * 0.75);
+    if (b.id===3 && on && !stunned)
+      r.root.position.y-=.39*T.MathUtils.smoothstep(distance(m,p),3,6)*(1-brace);
+    if (b.id===1 && on && b.aim)
+      r.root.position.y+=Math.min(1,Math.max(-.5,b.phase-b.age));
+    if(r.tail?.swing17){
+      if(r.root.visible)r.tail.swing17(t,r.padTravel,r.resting17,Math.sin(gap));
+    }else if(r.tail){
+      r.tail.rotation.y=Math.sin(pace-1.1)*(gait?.4:.13)*(1-slump*.75);
+    }
+    const cycle=2*pi/pens17.strideFor(b),roll=Math.cos(r.root.rotation.z),lean=Math.sin(r.root.rotation.z);
+    r.padCos=Math.cos(r.root.rotation.y);
+    r.padSin=Math.sin(r.root.rotation.y);
     r.legs.forEach((leg, i) => {
       const phase =
-        pace +
+        r.padPhase +
         ((i % 2) ^ Number(i >= r.legs.length / 2)) * pi +
         (b.id === 17
           ? 0.31 * (i % 4)
@@ -1287,25 +1198,12 @@ function drawPens(t, menu) {
             ? 0.63
             : 0);
 
-      const jump=on && (b.id===5||b.id===12) && b.aim && b.age>=b.phase
-        ? Math.max(0,Math.sin(Math.PI*(b.age-b.phase)/b.rushTime)):0;
-      const lift = gait ? Math.max(0, Math.cos(phase))*(1-jump) : 0;
-      const fold =
-        (b.id === 17 ? 0.19 : 0.6) * lift + 0.31 * slump + 0.19 * brace;
-      const fore = leg.position.z > 0;
-      const lower = leg.children[leg.userData.lowerIndex];
-      if (lower) lower.rotation.x = (fore ? 1 : -1) * fold;
-      leg.rotation.x =
-        Math.sin(phase) * (gait ? 0.43*(1-jump) : 0.022) - (fore ? 1 : -1) * (fold*.34+jump*.82);
-      const height = r.growth.position.y;
-      const plant =
-        gait && b.id !== 17 ? 0.086 * height * Math.sin(phase) ** 2 : 0;
-      leg.position.y = height + lift * 0.058 - 0.086 * slump - plant;
-      leg.rotation.z =
-        (leg.position.x < 0 ? -1 : 1) *
-        (0.22 * slump +
-          0.13 * brace +
-          (gait ? 0.1 * Math.max(0, Math.sin(phase)) : 0.01));
+      if(leg.sole17){
+        const touch=plantPad17(leg,r,b.id,phase,r.padTravel,cycle,roll,lean,brace,slump,jump);
+        if(on&&touch)spoor17.pad(b,leg.sole17);
+        return;
+      }
+      extend17(leg,r,b.id,phase,cycle,roll,lean,brace,slump,jump);
     });
     r.wings.forEach(
       (l, i) =>
@@ -1314,12 +1212,6 @@ function drawPens(t, menu) {
           (Math.sin(t * (b.id === 15 ? 3 : 9)) * 0.5 * (1 - slump) -
             0.5 * slump)),
     );
-    if (b.id === 3 && on && !stunned)
-      r.root.position.y -= .39*T.MathUtils.smoothstep(distance(m,p),3,6)*(1-brace);
-    if (b.id === 1 && on && b.aim)
-      r.root.position.y += Math.min(1, Math.max(-0.5, b.phase - b.age));
-    if (b.id === 12 && on && b.aim && b.age>b.phase)
-      r.root.position.y+=Math.max(0,Math.sin(((b.age-b.phase)*pi)/b.rushTime))*1.5;
     if(r.react)r.react(t,listening,r.resting17,windup||lunge>.1);
     if(r.connect)r.connect(t,r.resting17,listening);
     seatShadow17(r.contact,r.root,.157);
@@ -1546,13 +1438,6 @@ function traits(id, head, torso, skin, eyes, ell, tube, H) {
           ],
           [0.012, 0.024, 0.001],
         );
-      let pts = [],
-        widths = [];
-      for (let j = 0; j < 19; j++) {
-        pts.push([Math.sin(j * 0.54) * 0.72, 0.225, 1 - j * 0.26]);
-        widths.push(0.282 - j * 0.014);
-      }
-      if (s === 1) tube(torso, skin, pts, widths);
     }
     if (id === 1 || id === 13 || id === 15) {
       for (let j = 0; j < 6; j++)

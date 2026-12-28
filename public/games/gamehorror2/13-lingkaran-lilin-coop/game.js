@@ -506,6 +506,7 @@
     sceneCanvas.width = VW;
     sceneCanvas.height = VH;
     sceneCtx = sceneCanvas.getContext('2d', { alpha: false, willReadFrequently: true });
+    window.HorrorArtisanal?.fitCamera?.(sceneCtx,ctx,outImg);
 
     var HA = window.HorrorArtisanal;
     if (HA) {

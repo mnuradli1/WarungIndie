@@ -493,7 +493,7 @@ const warnings=[
  'Mas, ingat baik-baik pesanan pertama. Nanti mereka balik lagi.',
  'Kak, kalau langit-langitnya bunyi, kita sembunyi bareng, ya?'
 ];
-let spoken=false,hitOnce=false,afterimage=0,rescued=false;
+let spoken=false,hitOnce=false,afterimage=0,strikeCount=0,rescued=false;
 const memoryKey='malam.afterimage.'+id;
 const patrol=window.Patrol,prefs=window.NightOptions||{};
 let pendingCall=null,callTries=0,actions=0,turns=0,direction=0,rest=0,gaze=0,history=[],startTime=0,unsettled=false,ranked=false;
@@ -789,7 +789,10 @@ function begin(){
  spent=false;
  lastRun=null;
  hitOnce=false;
- afterimage=Math.min(3,Math.max(0,Number(read(memoryKey))||0));
+ // Ambient shadows saturate at three. The attack itself should keep
+ // alternating even after a long run of failed attempts.
+ strikeCount=Math.min(5,Math.max(0,Math.floor(Number(read(memoryKey))||0)));
+ afterimage=Math.min(3,strikeCount);
  end();running=true;remaining=15+Math.floor(Math.random()*9);pending=-1;seen.clear();
  actions=turns=rest=direction=gaze=0;history=[];pendingCall=null;
  const prior=read(takeKey);
@@ -829,7 +832,7 @@ function frame(now){
    if(stress>=30)lowResolution=true;
    if(!stress)lowResolution=false;
  }else{stress=0;lowResolution=false}
- if(quality==='auto' && running && gap>0 && gap<200){
+ if((quality==='auto'||quality==='detail') && running && gap>0 && gap<200){
    if(fps===60){
      slow=gap>25?slow+1:Math.max(0,slow-1);
      if(slow>=8){fps=30;slow=fast=0}
@@ -958,16 +961,20 @@ window.Malam={get hard(){return hard},get nightmare(){return nightmare},get easy
    el._reading=pct;
    el.style.setProperty('--reading',pct+'%');
  },
- axisX,axisY,adaptive:quality==='auto',
+ axisX,axisY,adaptive:quality==='auto'||quality==='detail',detail:quality==='detail',
  get carry(){return spent?null:handoff},useCarry,
  get lastRun(){return lastRun},
  id,get paused(){return suspendedAt!==null},
  get pressure(){return pressure},get phase(){return phase},get fps(){return fps},get active(){return running},get lowResolution(){return lowResolution},
- get scareTake(){return (afterimage+Number(haunted))%3},
+ get scareTake(){return (strikeCount+Number(haunted))%3},
  hit(){
    if(!hitOnce)window.NightPulse?.([32,65,25]);
    if(!hitOnce){window.AntologiMix?.cut();caption.hidden=true}
-   if(!hitOnce){hitOnce=true;write(memoryKey,String(Math.min(3,afterimage+1)))}
+   if(!hitOnce){
+     hitOnce=true;
+     const step=strikeCount<3?1:direction<0?2:1;
+     write(memoryKey,String(strikeCount<3?strikeCount+1:3+(strikeCount+step)%3));
+   }
    cooldown=18;apparition=null;pressure=.08;
  } };
 if(plus||cut)window.addEventListener('load',()=>{

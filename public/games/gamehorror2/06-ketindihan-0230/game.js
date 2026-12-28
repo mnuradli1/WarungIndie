@@ -154,6 +154,7 @@
   sceneCanvas.height = VH;
   var sctx = sceneCanvas.getContext('2d', { alpha: false, willReadFrequently: true });
   var outImg = ctx.createImageData(VW, VH);
+  window.HorrorArtisanal?.fitCamera?.(sctx,ctx,outImg);
 
   var audio = W.KetindihanAudio ? W.KetindihanAudio() : null;
   var mic = W.HorrorMic ? W.HorrorMic.create() : null;

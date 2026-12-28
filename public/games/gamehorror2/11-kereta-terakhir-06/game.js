@@ -177,6 +177,7 @@
     offCanvas.height = H;
     offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
     outImg = ctx ? ctx.createImageData(W, H) : null;
+    HA?.fitCamera?.(offCtx,ctx,outImg);
 
     if (HA) {
       textures.steel = HA.bakeSurface(WORLD_W, 210, 'morgue_steel', 11);

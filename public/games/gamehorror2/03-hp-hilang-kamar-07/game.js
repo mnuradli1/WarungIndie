@@ -597,6 +597,9 @@
   };
 
   // ==================== SAVE / PERSISTENCE (PRESERVED KEY) ====================
+  window.HorrorArtisanal?.fitCamera?.(bgOffCtx,dom.bgCanvas.getContext('2d'),bgOutImg);
+  window.HorrorArtisanal?.fitCamera?.(camOffCtx,dom.camCanvas.getContext('2d'),camOutImg);
+
   function normalizeEndings(rawEndings) {
     var list = [];
     if (Array.isArray(rawEndings)) {

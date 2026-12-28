@@ -231,6 +231,7 @@
   srcCanvas.height = VH;
   var srcCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
   var outImg = ctx.createImageData(VW, VH);
+  window.HorrorArtisanal?.fitCamera?.(srcCtx,ctx,outImg);
 
   var texTile    = Art.bakeSurface(VW, VH, 'hospital_tile', 9);
   var texSteel   = Art.bakeSurface(140, 120, 'morgue_steel', 17);
@@ -1852,9 +1853,10 @@
     if (state.viewMode === 'inspect' && state.corpseEyeOpen && curLk && curLk.isPossessed) {
       state.corpseWakeTimer += dt;
       state.calm = Math.max(0, state.calm - dt * 5.2);
-      // Spawn visible cold breath puffs!
-      if (Math.random() < dt * 4.5) {
-        state.breathPuffs.push({ x: VW * 0.5 + (Math.random() - 0.5) * 14, y: 182, vy: -14 - Math.random() * 10, a: 0.72 });
+      // Only the breathing anomaly exhales through the exposed lips. The
+      // temperature probe can still reveal condensation under the linen.
+      if (curLk.shroudAnomaly==='wet_breath' && Math.sin(state.time*2.1)>.05 && Math.random() < dt * 8) {
+        state.breathPuffs.push({ x:117+(Math.random()-.5)*7,y:137,vy:-11-Math.random()*10,a:.78 });
       }
       var maxStare = state.hardMode ? 4.4 : 5.8;
       if (state.corpseWakeTimer >= maxStare) {
@@ -1869,7 +1871,7 @@
     } else if (state.viewMode === 'inspect' && curLk && curLk.checkedTag && curLk.tagAnomaly === 'temp_spike') {
       // Subtle eerie warm breath condensation rising off +2.6C cadaver
       if (Math.random() < dt * 2.1) {
-        state.breathPuffs.push({ x: VW * 0.5 + (Math.random() - 0.5) * 16, y: 158, vy: -11 - Math.random() * 7, a: 0.48 });
+        state.breathPuffs.push({ x: VW * 0.5 + (Math.random() - 0.5) * 16, y: 141, vy: -11 - Math.random() * 7, a: 0.48 });
       }
     }
 
@@ -2596,6 +2598,309 @@
   }
 
   // -------------------- VIEW B: CLOSE-UP OPEN DRAWER / AUTOPSY TRAY --------------------
+  // Two small reliefs of wet calico under the mortuary lamp. Compute the
+  // fabric normals once; the wake-up pose pulls on the real edges below.
+  function* windKafan(face) {
+    var scale = srcCanvas.width > VW ? 2 : 1;
+    var width = face ? 68 : 132, height = face ? 94 : 156;
+    var firstY = face ? 70 : 144, w = width*scale, h = height*scale;
+    var cloth = document.createElement('canvas');cloth.width=w;cloth.height=h;
+    var brush=cloth.getContext('2d'),image=brush.createImageData(w,h),rgba=image.data;
+    var relief=new Float32Array(w*h),dye=new Float32Array(w*h);
+    // Cast the bare face before adding the diagonal tension and fibres.
+    var bone=face?new Float32Array(w*h):null;
+    var skin=face?brush.createImageData(w,h):null;
+    var curve=face
+      ? [[72,2,2],[77,9,3],[81,5,3],[85,11,6],[91,21,15],[101,25,21],
+        [114,26,24],[124,25,23],[138,22,19],[150,18,13],[156,13,9],[162,12,5]]
+      : [[146,13,6],[154,17,10],[159,29,13],[165,48,16],[174,55,20],[190,57,23],
+        [211,54,21],[227,50,22],[235,48,18],[249,54,19],[272,48,17],[288,44,15],[299,37,12]];
+    function bell(d){d=Math.abs(d);return d<1?(1-d*d)*(1-d*d):0}
+    function bump(x,y,rx,ry){return bell(x/rx)*bell(y/ry)}
+    var segment=0;
+    for(var j=1;j<h-1;j++){
+      if(j%16===0)yield;
+      var y=j/scale+firstY;
+      if(y<curve[0][0]||y>curve[curve.length-1][0])continue;
+      while(curve[segment+1][0]<y)segment++;
+      var a=curve[segment],b=curve[segment+1],u=(y-a[0])/(b[0]-a[0]);
+      var radius=lerp(a[1],b[1],u),depth=lerp(a[2],b[2],u);
+      var offset=.21*Math.sin(y*.6)+.31*Math.sin(y*.37)+.82*Math.sin(y*.078);
+      var arc=Math.sin(y*.054),taut=bell((y-156)/21)+bell((y-234)/18);
+      for(var i=1;i<w-1;i++){
+        var x=i/scale-width*.5,d=x-offset,ax=Math.abs(x),v=d/radius;
+        if(Math.abs(v)>=1)continue;
+        var k=i+j*w,round=Math.sqrt(1-v*v);
+        var z=depth*round,shade=.85+round*.13;
+        if(face){
+          // Soft hollow of the skull under the muslin. Leave the cloth
+          // intact over the cheek, nose and lips while the eye slits move.
+          var eye=bump(ax-10,y-117-x*.025,10,8);
+          var bridge=bump(x,y-120,4.4,15),nostril=bump(ax-2.6,y-128,1.9,2);
+          var lip=bump(x+1,y-137+x*.11,10,3);
+          z+=2.6*bump(ax-10,y-110-x*.09,11,6)-5.2*eye;
+          z+=4*bridge+7.4*bump(x+1,y-126,5,6)-1.4*nostril;
+          z+=4*bump(ax-14,y-124,9,8)-2*bump(ax-14,y-134,7,10);
+          z+=1.35*bump(x,y-135,12,6)-3*lip+3*bump(x+1,y-146,10,8);
+          shade-=.63*eye+.45*nostril+.28*lip;
+          bone[k]=z+3.7*bump(ax-10,y-117-x*.03,8,4.6)+1.7*lip
+            -1.2*bump(ax-21,y-113,6,12)-1.2*bump(ax-3,y-132,2,3);
+          var cheek=y+ax*.54+x*.07;
+          z+=(.55*Math.sin(cheek*1.28)+.17*Math.sin(cheek*2.14))*
+            (bell((y-135)/22)*Math.min(1,ax/15)+bell((y-83)/12));
+          z+=.75*Math.cos(x*.89+y*.18)*(taut+bell((y-80)/18));
+          shade-=.3*bump(ax-13,y-119,4,15)+.18*bump(x+4,y-136,8,16);
+          shade-=.22*bell((y-83)/3)+.13*bell((y-153)/8);
+        }else{
+          // Shoulders, folded forearms and the pull across the ribcage.
+          z+=7*bump(ax-41,y-184,15,27)-4*bump(ax-30,y-199,8,29);
+          z+=6*bump(x+4,y-210+x*.43,48,13)+4*bump(x,y-216-x*.46,40,13);
+          z-=2.6*bump(x,y-250,7,30);
+          var fold=y+x*.37+.0022*x*x+2*arc;
+          var wrap=y-x*.25-.003*x*x;
+          z+=2.4*bell((fold-191)/6)-2*bell((fold-195)/3);
+          z+=1.8*bell((wrap-213)/5)-2.4*bell((wrap-217)/4);
+          z+=1.9*bell((fold-253)/8)-1.4*bell((fold-260)/4);
+          z+=Math.sin(y*.39+v*v*4+x*.1)*(.6+1.2*v*v);
+          var gathered=d*.58+Math.sin(x*.14)*1.4+Math.sin(y*.13)*1.6;
+          z+=taut*(Math.sin(gathered)*1.2+.5*Math.cos(gathered*2));
+          z-=4.1*bell((y-235+v*v*5)/7);
+          shade-=.32*bell((y-235+v*v*5)/6)+.34*bell((y-155)/10);
+          shade-=.13*bump(x+32,y-205,8,29)+.11*bump(x-16,y-214,22,12);
+          shade-=.48*bell((y-301)/12);
+        }
+        relief[k]=z;dye[k]=shade;
+      }
+    }
+    var seed=913;
+    for(var k=w+1;k<relief.length-w-1;k++){
+      if(k%4096===0)yield;
+      if(!dye[k])continue;
+      var dx=(relief[k+1]-relief[k-1])*.5*scale,dy=(relief[k+w]-relief[k-w])*.5*scale;
+      var light=(.765+dx*.44+dy*.34)/Math.sqrt(1+dx*dx+dy*dy);
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      var fibre=((seed>>>24)-128)*.13;
+      var thread=(k&1)===((k/w|0)&1)?4:-4;
+      var tone=(50+147*Math.max(0,light))*dye[k]+fibre+thread;
+      rgba[k*4]=tone*.97;rgba[k*4+1]=tone*1.016;rgba[k*4+2]=tone*.94+4;rgba[k*4+3]=255;
+      if(face){
+        var sx=(bone[k+1]-bone[k-1])*.5*scale,sy=(bone[k+w]-bone[k-w])*.5*scale;
+        var glint=(.7+sx*.58+sy*.42)/Math.sqrt(1+sx*sx+sy*sy);
+        var skinTone=(65+187*Math.max(0,glint))*Math.max(.34,dye[k])+fibre*.73;
+        skin.data[k*4]=skinTone;skin.data[k*4+1]=skinTone*.97;skin.data[k*4+2]=skinTone*.95;
+        skin.data[k*4+3]=255;
+      }
+    }
+    if(face){
+      skinMap=document.createElement('canvas');skinMap.width=w;skinMap.height=h;
+      skinMap.getContext('2d').putImageData(skin,0,0);
+    }
+    brush.putImageData(image,0,0);
+    return cloth;
+  }
+  var linenHead,skinMap,linenBody,clothJob=windKafan(true);
+  function formCloth(){
+    var row=clothJob.next();
+    if(row.done){
+      if(!linenHead){linenHead=row.value;clothJob=windKafan(false)}
+      else {linenBody=row.value;clothJob=null}
+    }
+  }
+  function primeKafan(){
+    while(clothJob)formCloth();
+  }
+  // Yield between small strips so neither loading nor the first button waits
+  // for a whole normal map. An early inspection reuses any completed strips.
+  function weave(deadline){
+    var start=performance.now();
+    while(clothJob){
+      formCloth();
+      if(performance.now()-start>3||(deadline&&deadline.timeRemaining()<1.4))break;
+    }
+    if(clothJob)queueLinen();
+  }
+  function queueLinen(){
+    if(window.requestIdleCallback)requestIdleCallback(weave,{timeout:65});else setTimeout(weave,16);
+  }
+  queueLinen();
+  function drawKafan(c,lk,breath,still,peeled) {
+    primeKafan();
+    var wake=lk.isPossessed&&state.corpseEyeOpen?clamp(state.corpseWakeTimer/(state.hardMode?4.4:5.8),0,1):0;
+    var drawIn=still?(wake>0?.78:0):clamp(wake*2.6,0,1);
+    var gape=still?(wake>.7?1:drawIn*.3):drawIn*.29+Math.pow(wake,2.4)*.71;
+    var jerk=still?0:Math.sin(Math.min(1,wake*2.15)*Math.PI)*drawIn;
+    function curve(x,y,u,v,m,n,width,col){
+      c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(u,v,m,n);c.lineWidth=width;c.strokeStyle=col;c.stroke();
+    }
+    function halo(x,y,w,h,strength){
+      c.save();c.translate(x,y);c.scale(w,h);
+      var dye=c.createRadialGradient(0,0,0,0,0,1);
+      dye.addColorStop(0,'rgba(2,7,9,'+strength+')');dye.addColorStop(1,'rgba(2,7,9,0)');
+      c.fillStyle=dye;c.fillRect(-1,-1,2,2);c.restore();
+    }
+    function cord(x,y,u,v,m,n,width){
+      curve(x,y+1,u,v+1,m,n+1,width+1,'#121717ab');
+      curve(x,y,u,v,m,n,width,'#64665a');
+      curve(x,y-.65,u,v-.65,m,n-.65,width*.54,'#a9a689');
+      curve(x,y-1.1,u,v-1.1,m,n-1.1,.45,'#ddd4ae');
+    }
+    c.save();c.lineCap='round';
+    halo(124,124,44,56,.92);halo(122,203,81,128,.93);
+    // The camera is overhead. The shoulder blades lift before the jaw tilts.
+    c.drawImage(linenBody,54,144-breath,132,156+breath);
+    halo(120,159,35,16,.85);
+    cord(72,230-breath*.42,117,239-breath*.5,168,230-breath*.42,4.6);
+    cord(72,231-breath*.42,125,235-breath*.5,164,232-breath*.42,1.3);
+    cord(85,232,74,221,78,233,2.6);cord(80,231,89,235,78,248,2.7);
+    cord(76,276,118,285,162,275,3.1);
+    // An uneven fold from the right shoulder tucks under the opposite arm.
+    curve(161,166,128,192-breath,75,205,1,'#26312b87');
+    curve(161,165,128,191-breath,75,204,.65,'#d9dbc057');
+    if(peeled){c.restore();return}
+    c.save();
+    c.translate(120+jerk*2,154+6*gape);
+    c.rotate(-.025-.157*drawIn+.07*gape);c.scale(1+.025*jerk,1+.066*gape);
+    c.translate(-120,-154);
+    c.drawImage(linenHead,86,70,68,94);
+    cord(113,81,120,85,128,80,2.3);
+    curve(124,82,130,78,133,89,1.7,'#848877');
+    for(var side=-1;side<=1;side+=2){
+      var socket=side>0;
+      var opening=drawIn*(socket?2.05:1.2)+.42*gape;
+      var gaze=clamp((state.beamX-120)/38,-1,1);
+      c.save();c.translate(socket?130:110,socket?117.5:117);
+      c.rotate(socket?-.19:.17);
+      halo(0,-1,10,6,.64);
+      curve(-8,1,1,-1.2-opening*1.5,8,-.7,.9,'#171c1b');
+      curve(-7,2.4,1,1.4+opening,7,.6,.7,'#bcc4a88a');
+      if(drawIn){
+        c.save();
+        c.beginPath();c.moveTo(-8,1);c.quadraticCurveTo(1,-opening*2.3,8,-.7);
+        c.quadraticCurveTo(-1,opening*1.6,-8,1);c.fillStyle='#70746c';c.fill();c.clip();
+        var pupil=gaze*1.8+gape*1.7-side*1.25;
+        c.fillStyle='#171c1a';c.beginPath();c.arc(pupil,-.6,3,0,6.29);c.fill();
+        c.fillStyle='#070807';c.beginPath();c.arc(pupil,-.4,2.4,0,6.29);c.fill();
+        c.fillStyle='#eee7bf';c.fillRect(pupil-1.4,-1,1.2,.9);
+        c.restore();
+        for(var web=0;web<3;web++)curve(-6+web*5,-4,-3+web*4,0,-5+web*6,4,.42,'#8c938385');
+      }
+      c.restore();
+      for(var j=0;j<4;j++){
+        var ny=124+j*4+drawIn*j*.51;
+        var ridge=ny-j*.71+Math.sin(j*1.34+side)*1.6;
+        curve(120+side*(6+j*.9),ny,120+side*15,ridge,120+side*(24-j),121+j*5,.61,'#18292347');
+        curve(120+side*(6+j*.9),ny+.73,120+side*15,ridge+.55,120+side*(24-j),122+j*5,.38,'#c9d1b977');
+      }
+    }
+    if(drawIn){
+      // The fabric is drawn inward over the teeth. The threads stay attached
+      // to the two sides of the tear as the lower half stretches.
+      var jaw=137+4*gape,drop=1+gape*9;
+      halo(119,jaw,16,9+drop,.9);
+      c.save();c.translate(119,jaw);c.rotate(-.09);
+      c.beginPath();c.moveTo(-9,-1);
+      c.bezierCurveTo(-6,-drop,1,-drop*.57,8,-drop);
+      c.bezierCurveTo(6,drop*.72,4,drop*1.21,-1,drop);
+      c.quadraticCurveTo(-7,drop*.92,-9,-1);
+      c.fillStyle='#0c1011';c.fill();c.strokeStyle='#3e4338';c.lineWidth=1.4;c.stroke();
+      c.save();c.clip();
+      for(var k=0;k<6;k++){
+        c.fillStyle=k%2?'#615942':'#89806a';
+        c.fillRect(k*2.35-7,-drop*.8-.3,1.95,1.22+(k%3)*.5);
+      }
+      c.restore();
+      for(var f=-3;f<=3;f++){
+        var h=f*3;
+        var knot=h+(f%2?-1:1);
+        curve(h-1,-drop-2,knot+gape*1.8,0,knot+2,drop+2,.4,'#afa78988');
+      }
+      curve(-11,-1,0,drop*2.28,10,-2,.86,'#c2c4aa96');
+      c.restore();
+    }
+    c.restore();
+    var knotX=134-gape*4,knotY=156+gape*8-breath*.25;
+    cord(103,154,116,knotY+4,knotX,knotY,4.2);
+    cord(104,156,121,knotY-2,knotX+1,knotY+1,2.7);
+    cord(knotX-2,knotY-1,knotX+11,knotY-9,knotX+1,knotY+4,3.2);
+    cord(knotX+1,knotY,knotX-2,knotY+12,knotX+9+gape*5,knotY+17,3.1);
+    cord(knotX,knotY,knotX+6,knotY+5,knotX+14,knotY+5,2.2);
+    c.restore();
+  }
+  // A still face has sealed lids. It must never borrow the open eyes or
+  // teeth of an attacking portrait. Reuse the relief beneath the cloth.
+  var sleepingFaces=[];
+  function restingFace(style){
+    if(sleepingFaces[style])return sleepingFaces[style];
+    var plate=document.createElement('canvas');plate.width=136;plate.height=188;
+    var g=plate.getContext('2d');
+    g.scale(2,2);g.translate(-86,-70);g.lineCap='round';
+    function line(x,y,u,v,X,Y,col,w){
+      g.strokeStyle=col;g.lineWidth=w;
+      g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(u,v,X,Y);g.stroke();
+    }
+    function blot(x,y,w,h,col){
+      g.save();g.translate(x,y);g.scale(w,h);
+      var light=g.createRadialGradient(0,0,.04,0,0,1);
+      light.addColorStop(0,col);light.addColorStop(1,'rgba(14,16,18,0)');
+      g.fillStyle=light;g.fillRect(-1,-1,2,2);g.restore();
+    }
+    var skin=style===1?'#948676':style===2?'#767264':'#7e8a8e';
+    for(var d=-1;d<=1;d+=2){
+      g.fillStyle=d===1?'#414143':skin;g.beginPath();g.ellipse(120+d*24,121,3.3,7.2,d*.28,0,6.29);g.fill();
+      blot(120+d*25,121,3,7,'#17131c');
+      line(120+d*26,116,120+d*27,118,120+d*24,124,'#b1a69185',.8);
+    }
+    g.beginPath();g.moveTo(95,111);
+    g.bezierCurveTo(94,77,144,78,145,109);
+    g.bezierCurveTo(147,135,129,154,120,154);
+    g.bezierCurveTo(108,154,94,129,95,111);
+    g.fillStyle=skin;g.fill();g.clip();
+    g.globalCompositeOperation='multiply';g.drawImage(skinMap,86,70,68,94);
+    g.globalCompositeOperation='source-over';
+    blot(114,106,22,32,style===1?'#b8a2884d':'#9aa7a43c');
+    blot(116,146,13,6,'#79787243');
+    blot(134,128,11,22,'#2d1f287a');
+    blot(117,92,40,16,'#111112');
+    // Mottling follows this locker, not the frame or the room RNG.
+    for(var mark=0;mark<52;mark++){
+      var mx=119+Math.sin(mark*4.983+style)*21,my=102+(mark*37%43);
+      blot(mx,my,.7+(mark%4)*.83,.7+(mark%6)*.62,mark%5?'#1a111c31':'#e1dec026');
+    }
+    for(var d=-1;d<=1;d+=2){
+      g.save();g.translate(120+d*10,117+d*.38);
+      g.rotate(-d*.09);blot(0,0,13,7,'#2b1f26d1');
+      blot(-1,-.15,7,3,'#93847982');
+      line(-7,.2,-.7,2.8,6.8,-.7,'#100e10',1.03);
+      line(-5.8,2.25,-.5,5.3,6.4,1.4,'#140f18a1',.65);
+      line(-6.2,-1.1,.65,-3.1,5.8,-1.7,'#1e1319bf',.56);
+      for(var lash=0;lash<9;lash++){
+        var lx=(lash-3)*1.19*d,ly=1.3-lx*lx*.024;
+        line(lx,ly,lx+.4*d,ly+1,lx+.9*d,ly+1.3+(lash%3)*.22,'#151017bd',.45);
+      }
+      for(var j=0;j<12;j++){
+        line(-7+j,-4.2-Math.sin(j*.29)*1.5,-5+j,-6,-4+j,-5.2,'#1416138a',.55);
+      }
+      g.restore();
+      blot(119+d*2.8,128,2.4,1.6,'#161312');
+      line(119+4*d,127,120+10*d,131,120+10*d,139,'#21171746',.84);
+    }
+    blot(119,137,10.4,3,'#45222cba');
+    blot(119,137.9,6,1.9,'#7f5758ae');
+    line(110.4,137.6,114,136.2,118,136.9,'#1d161a',.82);
+    line(118,136.9,121,136.1,127.1,136.3,'#1e1216',.72);
+    line(115,138.3,118,139.2,121,138,'#aa938552',.65);
+    for(var j=0;j<180;j++){
+      var a=85+j*.043+Math.sin(j*.48)*2,roots=99+Math.cos(j*.079)*1.05-style+Math.sin(j*4.3)*1.2;
+      line(93+j*.29,a,102+j*.22,99-Math.sin(j*.04+style)*4,97+j*.25,roots,
+        j%17?'#1215179a':'#5d606552',.88);
+    }
+    for(var d=-1;d<=1;d+=2){
+      for(var hair=0;hair<14;hair++){
+        line(120+d*(15+hair*.51),91,120+d*(24+hair*.18),99,120+d*(24.9-hair*.17),114-hair*.58,'#1618189e',.67);
+      }
+    }
+    sleepingFaces[style]=plate;return plate;
+  }
   var quietTray=matchMedia('(prefers-reduced-motion: reduce)');
   function drawInspectView(c, t, ut6, emissiveBoxes) {
     var lk = state.lockers[state.activeLocker];
@@ -2681,7 +2986,7 @@
       convulseX = Math.sin(ut6 * 61) * 1.4;
     }
 
-    var breath = (!still&&lk.isPossessed && lk.shroudAnomaly === 'wet_breath')
+    var breath = (!still&&lk.isPossessed && lk.shroudAnomaly === 'wet_breath' && state.corpseEyeOpen)
       ? Math.sin(t * 2.1) * (lk.checkedShroud ? 3.2 : 1.1)
       : 0;
 
@@ -2700,7 +3005,7 @@
 
     // 1. Upper Face / Head Area: Either Covered by White Kafan OR Peeled Back to Reveal 2-Frame Chiaroscuro Portrait!
     if (state.shroudPeel > 0.35) {
-      // Exposed cadaver portrait (2-frame 6 FPS stutter!)
+      drawKafan(c,lk,breath,still,true);
       var sprites = lk.archetype === 'pocong' ? portraitPocong : portraitCorpse;
       var frameIdx = 0;
       if (lk.isPossessed && state.corpseEyeOpen) {
@@ -2713,215 +3018,69 @@
       if(state.phase==='climax_dread')turn+=state.climaxTimer/state.climaxDuration;
       c.save();
       var tendon=still?0:Math.sin(Math.min(1,state.corpseWakeTimer*.45)*Math.PI)*turn;
-      c.translate(120-tendon*4,172-breath*.43+tendon*3);
+      c.translate(120-tendon*4,154-breath*.43+tendon*3);
       c.rotate(-turn*.13-tendon*.08);
       var rise=Math.max(0,turn-1);
       c.scale(1+rise*.5,1+rise*.5);
       // Raised sternomastoid, collar bones and the slack tie under the ear.
       var neck=c.createLinearGradient(-27,0,27,0);
-      neck.addColorStop(0,'#181918');neck.addColorStop(.35,'#7d7566');
-      neck.addColorStop(.58,'#504c43');neck.addColorStop(1,'#15191a');
-      c.fillStyle=neck;c.beginPath();c.moveTo(-18,-23);c.lineTo(20,-22);
-      c.quadraticCurveTo(12,15,37,28);c.lineTo(-36,28);c.quadraticCurveTo(-13,13,-18,-23);c.fill();
+      var wet=lk.shroudAnomaly==='wet_breath';
+      var unrest=lk.isPossessed&&state.corpseEyeOpen?
+        (still?1:clamp((state.corpseWakeTimer-(wet?.74:.04))/(wet?.92:.35),0,1)):0;
+      var pale=unrest>.5?lk.archetype!=='pocong':state.activeLocker%3===0;
+      neck.addColorStop(0,'#181918');neck.addColorStop(.35,pale?'#52616b':'#655c4e');
+      neck.addColorStop(.58,pale?'#30363c':'#39352d');neck.addColorStop(1,'#15191a');
+      c.fillStyle=neck;c.beginPath();c.moveTo(-15,-21);c.lineTo(14,-21);
+      c.quadraticCurveTo(8,4,26,13);c.quadraticCurveTo(-3,25,-26,12);
+      c.quadraticCurveTo(-10,7,-15,-21);c.fill();
       for(var side=-1;side<=1;side+=2){
-        c.lineWidth=1.7;c.strokeStyle='#a39579';c.beginPath();c.moveTo(side*18,0);
-        c.quadraticCurveTo(side*8+tendon*3,13,side*3,23);c.lineTo(side*29,20);c.stroke();
+        c.lineWidth=1.15;c.strokeStyle=pale?'#80939e4d':'#a395795e';c.beginPath();c.moveTo(side*13,-4);
+        c.quadraticCurveTo(side*9+tendon*3,7,side*3,16);c.lineTo(side*20,13);c.stroke();
       }
-      c.drawImage(sp,-63,-91,126,124);
+      var castShadow=c.createRadialGradient(0,-3,2,1,-3,18);
+      castShadow.addColorStop(0,'#0b0b0cec');castShadow.addColorStop(1,'#10101300');
+      c.fillStyle=castShadow;c.fillRect(-17,-17,34,33);
+      c.beginPath();c.moveTo(-32,-86);c.lineTo(32,-86);c.lineTo(34,-12);
+      c.quadraticCurveTo(26,9,-1,11);c.quadraticCurveTo(-31,8,-34,-14);c.closePath();c.clip();
+      if(unrest<1)c.drawImage(restingFace(state.activeLocker%3),-34,-84,68,94);
+      if(unrest){
+        c.globalAlpha=unrest;
+        c.drawImage(sp,-46,-80,92,96);
+      }
       c.restore();
 
-      if (lk.isPossessed && state.corpseEyeOpen && frameIdx === 1) {
-        emissiveBoxes.push({x:101-turn*6,y:121,w:35,h:16,boost:.17});
+      if (lk.isPossessed && state.corpseEyeOpen && frameIdx === 1 && !wet) {
+        emissiveBoxes.push({x:103-turn*6,y:112,w:31,h:16,boost:.13,featherY:true});
       }
 
-      // Organic Folded-Down Damp White Shroud Collar & Anatomical Draped Torso (no boxy drum!)
-      c.save();
-      c.beginPath();
-      c.moveTo(82, 194 - breath);
-      c.quadraticCurveTo(100, 186 - breath, 120, 196 - breath);
-      c.quadraticCurveTo(140, 186 - breath, 158, 194 - breath);
-      c.quadraticCurveTo(176, 206 - breath * 0.6, 175, 232);
-      c.quadraticCurveTo(174, 266, 166, 294);
-      c.lineTo(74, 294);
-      c.quadraticCurveTo(66, 266, 65, 232);
-      c.quadraticCurveTo(64, 206 - breath * 0.6, 82, 194 - breath);
-      c.closePath();
-      c.clip();
-
-      // Base soiled linen gradient (cylindrical torso shading)
-      var linG = c.createLinearGradient(62, 190, 178, 190);
-      linG.addColorStop(0, '#3a4442');
-      linG.addColorStop(0.22, '#838d87');
-      linG.addColorStop(0.50, '#adb6af');
-      linG.addColorStop(0.78, '#7c8680');
-      linG.addColorStop(1, '#343d3b');
-      c.fillStyle = linG;
-      c.fillRect(60, 184 - breath, 120, 114 + breath);
-
-      // Subtle organic fabric mottling via pre-baked plaster surface
-      c.globalAlpha = 0.24;
-      c.drawImage(texPlaster, 20, 0, 128, 78, 60, 186 - breath, 120, 112 + breath);
-      c.globalAlpha = 1.0;
-
-      // Soft cast shadow beneath turned-down V-drape collar
-      c.fillStyle = 'rgba(10, 16, 16, 0.56)';
-      c.beginPath();
-      c.moveTo(74, 202 - breath);
-      c.quadraticCurveTo(120, 217 - breath, 166, 202 - breath);
-      c.lineTo(168, 210 - breath);
-      c.quadraticCurveTo(120, 224 - breath, 72, 210 - breath);
-      c.closePath();
-      c.fill();
-
-      // Folded linen collar rim highlight
-      c.fillStyle = 'rgba(214, 222, 214, 0.30)';
-      c.beginPath();
-      c.moveTo(80, 193 - breath);
-      c.quadraticCurveTo(120, 205 - breath, 160, 193 - breath);
-      c.lineTo(164, 202 - breath);
-      c.quadraticCurveTo(120, 215 - breath, 76, 202 - breath);
-      c.closePath();
-      c.fill();
-
-      // Curved organic drapery creases across chest & abdomen
-      c.strokeStyle = 'rgba(20, 28, 28, 0.44)';
-      c.lineWidth = 1.6;
-      c.beginPath();
-      c.moveTo(70, 228 - breath * 0.5);
-      c.quadraticCurveTo(120, 239 - breath * 0.5, 170, 226 - breath * 0.5);
-      c.moveTo(72, 260);
-      c.quadraticCurveTo(120, 269, 168, 258);
-      c.stroke();
-
-      // Curved draped linen tie cord (tali kafan) across waist
-      c.strokeStyle = 'rgba(48, 54, 50, 0.82)';
-      c.lineWidth = 3.5;
-      c.beginPath();
-      c.moveTo(65, 244 - breath * 0.3);
-      c.quadraticCurveTo(120, 251 - breath * 0.3, 175, 244 - breath * 0.3);
-      c.stroke();
+      // The same linen stays on the shoulders. The lifted edge gathers
+      // by the ears, revealing the throat without changing the body's size.
+      c.save();c.translate(120,155-breath);
+      for(var d=-1;d<=1;d+=2){
+        c.save();c.scale(d,1);
+        var cuff=c.createLinearGradient(5,21,22,0);
+        cuff.addColorStop(0,'#383d3b');cuff.addColorStop(.18,'#92998f');
+        cuff.addColorStop(.46,'#565a53');cuff.addColorStop(.75,'#abae9f');
+        cuff.addColorStop(1,'#5a655e');
+        c.beginPath();c.moveTo(24,-5);
+        c.bezierCurveTo(32,-1,25,3,39,10);
+        c.bezierCurveTo(28,16,11,25,-12,24);
+        c.bezierCurveTo(27,12,19,-1,24,-5);
+        c.fillStyle=cuff;c.fill();
+        c.lineWidth=.66;c.strokeStyle='#222b299e';
+        for(var rr=0;rr<5;rr++){
+          c.beginPath();c.moveTo(24+rr,rr*2.4);
+          c.quadraticCurveTo(22+rr,10+rr,3+rr,18+rr);c.stroke();
+        }
+        c.strokeStyle='#d2d2b975';c.beginPath();c.moveTo(26,-2);
+        c.quadraticCurveTo(26,13,-1,22);c.stroke();
+        c.restore();
+      }
       c.restore();
     } else {
-      // Fully Draped White Kain Kafan Shroud over Head & Body (cylindrical linen shading + folds!)
-      c.save();
-      c.beginPath();
-      c.moveTo(92, 88);
-      c.quadraticCurveTo(120, 74, 148, 88);
-      c.lineTo(176, 142 - breath);
-      c.lineTo(172, 294);
-      c.lineTo(68, 294);
-      c.lineTo(64, 142 - breath);
-      c.closePath();
-      c.clip();
-
-      var kafG = c.createLinearGradient(62, 160, 178, 160);
-      kafG.addColorStop(0, '#4a5452');
-      kafG.addColorStop(0.24, '#929b95');
-      kafG.addColorStop(0.50, '#bcc4bd');
-      kafG.addColorStop(0.76, '#89928c');
-      kafG.addColorStop(1, '#3e4846');
-      c.fillStyle = kafG;
-      c.fillRect(60, 72, 120, 226);
-
-      // Subtle organic linen mottling via pre-baked plaster surface
-      c.globalAlpha = 0.22;
-      c.drawImage(texPlaster, 10, 0, 128, 78, 60, 74, 120, 110);
-      c.drawImage(texPlaster, 40, 0, 128, 78, 60, 184, 120, 112);
-      c.globalAlpha = 1.0;
-
-      // Chiaroscuro face & chest contour shadows beneath damp linen
-      var fg = c.createRadialGradient(120, 124, 6, 120, 124, 34);
-      fg.addColorStop(0, 'rgba(18, 26, 26, 0.50)');
-      fg.addColorStop(1, 'rgba(18, 26, 26, 0)');
-      c.fillStyle = fg;
-      c.fillRect(82, 90, 76, 68);
-
-      // Camphor wakes the body even with the head still tied. The damp
-      // linen sucks into the mouth before the jaw starts dragging the cord.
-      var wake=lk.isPossessed&&state.corpseEyeOpen?clamp(state.corpseWakeTimer/(state.hardMode?4.4:5.8),0,1):0;
-      var drawIn=still?(wake>0?.78:0):clamp(wake*2.6,0,1);
-      var gape=still?(wake>.7?1:drawIn*.3):drawIn*.29+Math.pow(wake,2.4)*.71;
-      var jawX=120-6*gape, jawY=138+11*gape;
-      c.save();c.translate(120,130);c.rotate(-.14*drawIn);c.translate(-120,-130);
-      for(var socket=0;socket<2;socket++){
-        c.save();c.translate(socket?132:108,116+socket);
-        c.rotate(socket?-.21:.21);c.scale(1,.69);
-        var hollow=c.createRadialGradient(0,0,0,0,0,13);
-        hollow.addColorStop(0,'rgba(15,18,16,.67)');
-        hollow.addColorStop(.7,'rgba(28,29,24,.31)');
-        hollow.addColorStop(1,'rgba(44,46,39,0)');
-        c.fillStyle=hollow;c.fillRect(-14,-14,28,28);c.restore();
-        if(drawIn){
-          var orbit=socket?132:108;
-          var opening=drawIn*(socket?2.8:1.4);
-          c.save();c.translate(orbit,117);c.rotate(socket?-.11:.16);
-          c.beginPath();c.moveTo(-10,1);c.quadraticCurveTo(1,-opening*2.5,9,-1);
-          c.quadraticCurveTo(-1,opening*2,-10,1);c.fillStyle='#2b302e';c.fill();
-          c.clip();c.fillStyle='#8b9084';c.fillRect(-6,-3,13,6);
-          c.fillStyle='#1a211f';c.beginPath();c.arc(-2+gape*5,-1,3.9,0,6.29);c.fill();
-          c.fillStyle='#e2dbc6';c.fillRect(-4+gape*5,-1,1.2,1.2);
-          c.strokeStyle='#d2d6bb66';c.lineWidth=.65;
-          for(var web=-2;web<=2;web++){
-            c.beginPath();c.moveTo(web*4-2,-5);c.lineTo(web*4+2,4);c.stroke();
-          }
-          c.restore();
-        }
-      }
-      c.beginPath();c.moveTo(121,106);c.quadraticCurveTo(116,123,114,129);
-      c.lineTo(126,126);c.closePath();c.fillStyle='rgba(207,208,187,.31)';c.fill();
-      for(var fold=0;fold<16;fold++){
-        var side=fold%2?1:-1;
-        c.beginPath();c.moveTo(jawX+side*(7+fold%4),124+fold*(1.2+gape*1.35));
-        c.quadraticCurveTo(120+side*19,127+fold*2,120+side*52,100+fold*5+breath);
-        c.lineWidth=fold%3+1;c.strokeStyle=fold%4>1?'rgba(40,48,45,.18)':'rgba(228,219,200,.15)';c.stroke();
-      }
-      var open=2+breath*.38+gape*13;
-      c.fillStyle='rgba(31,28,22,.27)';
-      c.beginPath();c.ellipse(jawX,jawY,9+drawIn*3,open,.04,0,6.29);c.fill();
-      if(drawIn){
-        var hollowMouth=c.createRadialGradient(jawX,jawY,1,jawX,jawY,14);
-        hollowMouth.addColorStop(0,'#0c1110');hollowMouth.addColorStop(.64,'#30332e');
-        hollowMouth.addColorStop(1,'#acb09f');
-        c.fillStyle=hollowMouth;c.beginPath();c.ellipse(jawX,jawY,11,open,.04,0,6.29);c.fill();
-        c.lineWidth=.65;c.strokeStyle='#c4cebc85';
-        for(var fibre=-5;fibre<=5;fibre++){
-          var rowY=jawY+open*fibre/5;
-          c.beginPath();c.moveTo(jawX-18,rowY-1);c.quadraticCurveTo(jawX,rowY+5*drawIn,jawX+19,rowY);c.stroke();
-        }
-        c.strokeStyle='#ced3be55';c.lineWidth=1.3;
-        c.beginPath();c.moveTo(jawX-15,jawY+1);c.quadraticCurveTo(jawX,jawY+open*2.3,jawX+15,jawY);c.stroke();
-      }
-      c.restore();
-
-      // Curved drapery creases across draped torso
-      c.strokeStyle = 'rgba(20, 28, 28, 0.42)';
-      c.lineWidth = 1.5;
-      c.beginPath();
-      c.moveTo(70, 182 - breath * 0.6);
-      c.quadraticCurveTo(120, 192 - breath * 0.6, 170, 180 - breath * 0.6);
-      c.moveTo(70, 242);
-      c.quadraticCurveTo(120, 250, 170, 240);
-      c.stroke();
-
-      // Kafan tie cords (tali pocong)
-      c.fillStyle = 'rgba(56, 62, 58, 0.82)';
-      var knotX=145-gape*12,knotY=157+gape*12;
-      c.lineCap='round';
-      c.beginPath();c.moveTo(71,157);c.quadraticCurveTo(105,150+gape*19,knotX,knotY);
-      c.lineTo(169,158-gape*4);
-      c.strokeStyle='#3d4441';c.lineWidth=5;c.stroke();
-      c.strokeStyle='#8b8a79';c.lineWidth=2.7;c.stroke();
-      c.strokeStyle='#cec7b5';c.lineWidth=.85;c.stroke();
-      c.beginPath();c.moveTo(knotX-4,knotY-2);
-      c.bezierCurveTo(knotX+12,knotY-13,knotX+9,knotY+7,knotX-3,knotY+1);
-      c.quadraticCurveTo(knotX-8,knotY+9,knotX+11+gape*6,knotY+17);
-      c.strokeStyle='#3c433f';c.lineWidth=4;c.stroke();
-      c.strokeStyle='#a8a898';c.lineWidth=2;c.stroke();
-      c.fillStyle='#6a6a58';c.fillRect(knotX-4,knotY-4,6,8);
-      c.fillRect(68, 214 - breath * 0.5, 104, 4);
-      c.fillRect(72, 272, 96, 4);
-      c.restore();
+      drawKafan(c,lk,breath,still,false);
     }
+
 
     if(lk.marked){
       c.save();
@@ -2954,20 +3113,33 @@
       if(grip){
         c.globalAlpha=grip;
         for(var fold=-2;fold<=2;fold++){
-          c.strokeStyle=fold%2?'#242522':'#9b9880';c.lineWidth=fold%2?2:1;
-          c.beginPath();c.moveTo(114,218+fold*8);
-          c.quadraticCurveTo(142,231+fold*9-pull*13,167-pull*6,231+fold*2);c.stroke();
+          c.fillStyle=fold%2?'#24252275':'#d6d2b84d';
+          c.beginPath();c.moveTo(107+fold*6,218+fold*10);
+          c.quadraticCurveTo(141,231+fold*8-pull*13,167-pull*6,230+fold*2);
+          c.quadraticCurveTo(142,227+fold*8-pull*13,107+fold*6,218+fold*10);c.fill();
         }
         c.globalAlpha=1;
       }
-      c.translate(162+tension*11-pull*6,228-breath*(1-grip)-tension*8-pull*4);
-      c.rotate(-.58+tension*.86-pull*.19);
+      var wristX=164+tension*9-pull*6,wristY=228-breath*(1-grip)-tension*8-pull*4;
+      var roll=-.48+tension*.74-pull*.2;
+      var mx=wristX-5*Math.cos(roll)+18*Math.sin(roll);
+      var my=wristY-18*Math.cos(roll)-5*Math.sin(roll);
+      c.lineCap='round';
+      // Advance the entire wrist through an opening on the outer seam.
+      c.fillStyle='#202623';c.beginPath();c.ellipse(159,194-breath,11,11,-.5,0,6.29);c.fill();
+      var tendon=c.createLinearGradient(147,190,168,186);
+      tendon.addColorStop(0,'#363730');tendon.addColorStop(.34,'#8a836d');
+      tendon.addColorStop(.72,'#524f42');tendon.addColorStop(1,'#2b2b25');
+      c.fillStyle=tendon;c.beginPath();c.moveTo(151,187-breath);
+      c.quadraticCurveTo(151,196,mx-7,my+4);c.lineTo(mx+8,my+5);
+      c.quadraticCurveTo(169,182-breath,155,184-breath);c.fill();
+      c.strokeStyle='#b3ac977d';c.lineWidth=1;c.beginPath();c.moveTo(155,188-breath);
+      c.quadraticCurveTo(157,196,mx-1,my+1);c.stroke();
+      c.beginPath();c.moveTo(146,196-breath);c.quadraticCurveTo(152,180,168,193-breath);
+      c.lineWidth=5;c.strokeStyle='#575e58';c.stroke();c.lineWidth=1.2;c.strokeStyle='#bcbda7';c.stroke();
+      c.translate(wristX,wristY);c.rotate(roll);
       c.fillStyle='rgba(17,20,19,.7)';c.beginPath();c.ellipse(0,8,17,13,-.4,0,6.29);c.fill();
-      c.fillStyle='#575c51';
-      c.beginPath();c.moveTo(-31,-36);c.quadraticCurveTo(-5,-46,1,-20);
-      c.lineTo(-14,-14);c.lineTo(-27,-26);c.fill();
-      c.strokeStyle='#a0a493';c.lineWidth=2;
-      c.beginPath();c.moveTo(-22,-28);c.lineTo(-5,-22);c.stroke();
+
       var hand=c.createLinearGradient(-13,0,13,0);
       hand.addColorStop(0,'#353730');hand.addColorStop(.4,'#9c9884');hand.addColorStop(1,'#514d42');
       c.fillStyle=hand;c.beginPath();c.moveTo(-13,-20);c.lineTo(0,-20);
@@ -2996,16 +3168,6 @@
       }
       c.restore();
     }
-    // A length of stitched linen crosses the chest, the loose end tugging with each breath.
-    c.save();c.translate(108,216-breath);
-    for(var knot=-1;knot<=1;knot+=2){
-      c.strokeStyle='#535548';c.lineWidth=4.5;
-      c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(knot*11,-7,knot*10,1);c.lineTo(-knot*4,1);c.stroke();
-      c.strokeStyle='#828678';c.lineWidth=2;c.stroke();
-      c.beginPath();c.moveTo(0,1);c.quadraticCurveTo(knot*3,13,knot*5+breath,16+knot*4);c.stroke();
-    }
-    c.restore();
-
     // Organic radial frost aura + rime crystals if temp_freeze anomaly found (no ugly box!)
     if (lk.checkedTag && lk.tagAnomaly === 'temp_freeze') {
       var frG = c.createRadialGradient(120, 190, 16, 120, 190, 96);
@@ -3034,7 +3196,7 @@
     }
 
     // Swaying Damp Toe-Tag tied near lower right edge of tray (visible above bottom deck!)
-    var sway = Math.sin(t * 1.6) * 2.5;
+    var sway = still?0:Math.sin(t * 1.6) * 2.5;
     c.strokeStyle = '#9aa092';
     c.lineWidth = 1;
     c.beginPath();

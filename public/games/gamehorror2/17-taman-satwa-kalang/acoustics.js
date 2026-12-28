@@ -850,7 +850,7 @@ const ambience = (() => {
     const b = enclosure;
     const crawler = !b && species === 1;
     const spectral = !b && species === 2;
-    const phase = b ? b.stride : huntPhase * (crawler ? 1.66 : 1);
+    const phase = b ? b.stride+(b.id===5?.63:0) : huntPhase * (crawler ? 1.66 : 1);
     const contact = Math.floor(phase / Math.PI + .5);
     const same = who && movingActor === who;
     const changed = same && contact !== lastContact;
@@ -858,7 +858,7 @@ const ambience = (() => {
     movingActor = who;
     lastContact = contact;
     wasStill = spectral && watching;
-    if (!who || dist > 29 || (b && !b.running)) return;
+    if (!who || dist > 29 || (b && (!b.running||leaping17(b)))) return;
     if (spectral) {
       if (released && !quiet && time >= nextGrowl) {
         sound("bisik", .37, who, .94, false, false,
@@ -875,6 +875,12 @@ const ambience = (() => {
     if (time - lastImpact < gap || (quiet && b)) return;
     lastImpact = time;
     const at = { x: who.x, z: who.z, height: .09 };
+    const pad=b?.rig?.legs[contact%2?2:0]?.sole17;
+    if(pad){
+      const yaw=b.rig.root.rotation.y,forward=pad.z+.93/pens17.strideFor(b);
+      at.x+=pad.x*Math.cos(yaw)+forward*Math.sin(yaw);
+      at.z+=forward*Math.cos(yaw)-pad.x*Math.sin(yaw);
+    }
     const variation = .04 * Math.sin(contact * 8.9);
     if (wing || water || scales) {
       sound(water ? "hujan" : "mist", water ? 3.2 : wing ? .45 : .28,
@@ -962,7 +968,7 @@ const ambience = (() => {
         lastArea = enclosure;
         if (
           enclosure &&
-          !enclosure.done &&
+          rollCall17.threat(enclosure) && !senses17.held &&
           !quiet &&
           time >= nextCage &&
           samples.rattle

@@ -344,6 +344,7 @@ for (const entry of SENJU_STANDALONE_GAMES) {
   const srcRoot = path.resolve(projectRoot, '..', entry.sourceDir, entry.distSubdir);
   if (!fs.existsSync(path.join(srcRoot, 'index.html'))) continue;
   const destDir = path.join(senjuTargetRoot, entry.id);
+  fs.rmSync(destDir, { recursive: true, force: true });
   fs.mkdirSync(destDir, { recursive: true });
   copyRecursive(srcRoot, destDir, 0);
   if (entry.rewriteRootPaths) {

@@ -129,6 +129,7 @@
   sceneCanvas.height = VH;
   var sctx = sceneCanvas.getContext('2d', { alpha: false, willReadFrequently: true });
   var outImg = ctx ? ctx.createImageData(VW, VH) : null;
+  window.HorrorArtisanal?.fitCamera?.(sctx,ctx,outImg);
 
   // Baked procedural textures & ghost portraits
   var dashTex = null;
@@ -2555,6 +2556,130 @@
     sctx.restore();
   }
 
+  // Tiny damp fibres and oxidised spots stay anchored to the stretched skin.
+  function roadMottle(g,ox,oy,w,h,n){
+    for(var i=0;i<n;i++){
+      g.fillStyle=i%4?'#311f28a3':'#ebefdcac';
+      g.fillRect(ox+w*((i*71)%101)/101,oy+h*((i*53)%97)/97,.65+i%3*.35,.85+i%4*.35);
+    }
+  }
+
+  function drawShroud(g,focus,knotted){
+    var linen=g.createLinearGradient(-40,0,41,0);
+    linen.addColorStop(0,'#25282a');linen.addColorStop(.21,'#94796b');linen.addColorStop(.34,'#42373b');
+    linen.addColorStop(.55,'#a59d88');linen.addColorStop(.72,'#64504b');linen.addColorStop(1,'#3d3339');
+    g.fillStyle=linen;g.beginPath();g.moveTo(-35,5);
+    g.bezierCurveTo(-44,-26,-25,-18,-10,-34);g.lineTo(11,-33);
+    g.bezierCurveTo(40,-15,36,-21,34,10);g.lineTo(40,74);g.lineTo(-42,74);g.closePath();g.fill();
+    var shadow=g.createLinearGradient(0,-24,0,45);
+    shadow.addColorStop(0,'#170d14fc');shadow.addColorStop(.4,'#130f1633');shadow.addColorStop(1,'#060505');
+    g.fillStyle=shadow;g.fill();
+    for(var fold=-5;fold<=5;fold++){
+      var x=fold*6;
+      g.beginPath();g.moveTo(x*.6,-16+Math.abs(fold)*1.6);
+      g.bezierCurveTo(x*.64+4,-3,x*1.26-3,11,x*1.16,54);
+      g.quadraticCurveTo(x*1.4+3,10,x*.6,-16);g.fillStyle=fold%2?'#e5d9c249':'#1e1314ba';g.fill();
+    }
+    roadMottle(g,-28,-11,56,45,94);
+    if(knotted){
+      for(var strip=0;strip<2;strip++){
+        g.beginPath();g.moveTo(-33,-12+strip*7);g.quadraticCurveTo(0,2+focus*4,33,-9-strip*6);
+        g.strokeStyle='#35272a';g.lineWidth=5;g.stroke();
+        g.lineWidth=1;g.strokeStyle='#ad9077';g.stroke();
+      }
+    }else{
+      g.beginPath();g.moveTo(-17,-18);g.quadraticCurveTo(-2,8,21,-19);
+      g.lineWidth=4;g.strokeStyle='#2e2023';g.stroke();g.lineWidth=.75;g.strokeStyle='#716c67';g.stroke();
+      g.beginPath();g.moveTo(-19,-19);g.quadraticCurveTo(-2,11,20,-16);
+      g.setLineDash([.7,1.7]);g.strokeStyle='#968678';g.stroke();g.setLineDash([]);
+      for(var i=0;i<4;i++){
+        g.fillStyle='#281d21';g.beginPath();g.ellipse(i-1,1+i*9,1.7,2,.2,0,6.29);g.fill();
+        g.fillStyle='#bfb9a1';g.fillRect(i-2,i*9,1,1);
+      }
+    }
+  }
+
+  // The soaked sleeve hangs from a raised deltoid. Keep the elbow inside
+  // the cuff and turn the entire forearm around it as the heel lands.
+  function pressWindshield(g,side,reach,flinch,edge){
+    var x=46+reach*(side<0?4:7), y=-17-reach*(side>0?24:39)+flinch*9;
+    var ex=42+reach*3,ey=12-reach*(side<0?14:5)+flinch*3;
+    var length=Math.hypot(x-ex,y+8-ey);
+    g.save();g.scale(side,1);
+    var sleeve=g.createLinearGradient(17,0,54,0);
+    sleeve.addColorStop(0,'#443d41');sleeve.addColorStop(.28,'#857d76');sleeve.addColorStop(.4,'#8b7364');
+    sleeve.addColorStop(.59,'#493e40');sleeve.addColorStop(.84,'#635f55');sleeve.addColorStop(1,'#415560');
+    g.fillStyle=sleeve;g.beginPath();g.moveTo(16,-19);
+    g.bezierCurveTo(30,-16,36,-34-reach*7,49,ey-6);
+    g.lineTo(55,ey+29);g.lineTo(49,ey+24);g.lineTo(48,ey+36);
+    g.lineTo(43,ey+28);g.lineTo(38,ey+37);g.lineTo(35,ey+26);
+    g.lineTo(29,ey+31);g.quadraticCurveTo(37,ey,16,-19);g.fill();
+    for(var i=0;i<6;i++){
+      g.beginPath();g.moveTo(22+i*3,-18-Math.sin(i*.65)*3);
+      g.quadraticCurveTo(42+i*1.3,ey+2,30+i*4.3,ey+31-i%3*3);
+      g.strokeStyle=i%2?'#fff6db4a':'#1e151b84';g.lineWidth=i%2?.8:1.5;g.stroke();
+    }
+    g.save();g.translate(ex,ey);g.rotate(Math.atan2(x-ex,ey-y-8));
+    g.scale(1,length/44);
+    var bone=g.createLinearGradient(-10,0,10,0);
+    bone.addColorStop(0,'#452f35');bone.addColorStop(.23,'#7a594e');bone.addColorStop(.39,'#958a7a');
+    bone.addColorStop(.49,'#897364');bone.addColorStop(.77,'#564242');bone.addColorStop(1,'#787e79');
+    g.fillStyle=bone;g.beginPath();g.moveTo(-5,-48);
+    g.bezierCurveTo(-3,-34,-12,-20,-9,-4);g.quadraticCurveTo(-2,12,8,1);
+    g.bezierCurveTo(14,-16,4,-33,5,-48);g.closePath();g.fill();
+    g.lineWidth=.8;g.strokeStyle='#321a21bb';g.stroke();
+    for(var j=-2;j<=2;j++){
+      g.beginPath();g.moveTo(j*1.5,-43);g.quadraticCurveTo(j*3,-30,j*3.6,-10+j*3);
+      g.strokeStyle=j%2?'#483734a8':'#ffe6bd85';g.stroke();
+    }
+    roadMottle(g,-5,-40,10,39,53);
+    g.beginPath();g.moveTo(6,-36);g.quadraticCurveTo(11,-4,4,-2);
+    g.lineWidth=.95;g.strokeStyle='rgba(244,130,94,'+edge+')';g.stroke();
+    // A sodden cuff wraps the elbow. The torn lower edge covers the joint.
+    var cuff=g.createLinearGradient(-10,0,10,0);
+    cuff.addColorStop(0,'#352930');cuff.addColorStop(.32,'#998474');cuff.addColorStop(.67,'#615350');cuff.addColorStop(1,'#2d2425');
+    g.fillStyle=cuff;g.beginPath();g.moveTo(-10,-11);g.quadraticCurveTo(-3,-4,10,-10);
+    g.lineTo(12,9);g.lineTo(7,6);g.lineTo(3,13);g.lineTo(2,7);g.lineTo(-10,10);g.fill();
+    for(var hem=0;hem<4;hem++){
+      g.beginPath();g.moveTo(-10,-12+hem*4);
+      g.quadraticCurveTo(-4,-5+hem*5,10,-10+hem*4);
+      g.strokeStyle=hem===1?'#b8a590a8':'#211920dc';g.lineWidth=hem===1?.85:1.8;g.stroke();
+    }
+    g.restore();
+    g.translate(x,y);g.rotate(.1+side*.19+flinch*.18);
+    if(reach>.75){
+      var haze=g.createRadialGradient(0,-6,4,0,-6,29);
+      haze.addColorStop(0,'rgba(191,223,220,'+((reach-.75)*1.7)+')');haze.addColorStop(1,'#bccdce00');
+      g.fillStyle=haze;g.fillRect(-30,-36,60,60);
+    }
+    var skin=g.createLinearGradient(-11,-4,11,6);
+    skin.addColorStop(0,'#92766a');skin.addColorStop(.32,'#b69f80');skin.addColorStop(.68,'#905d51');skin.addColorStop(1,'#a59887');
+    g.fillStyle=skin;g.beginPath();g.moveTo(-4,11);g.quadraticCurveTo(-13,4,-10,-11);
+    g.quadraticCurveTo(0,-15,10,-9);g.quadraticCurveTo(11,4,4,11);g.fill();
+    g.strokeStyle='#543434';g.beginPath();g.moveTo(-9,-2);g.quadraticCurveTo(-1,-1,-2,7);
+    g.moveTo(-7,-5);g.quadraticCurveTo(2,0,8,-4);g.moveTo(-4,8);g.lineTo(4,8);g.stroke();
+    roadMottle(g,-7,-9,14,16,29);
+    for(var digit=-1;digit<4;digit++){
+      var thumb=digit<0,root=thumb?-7:digit*5-7.4;
+      g.save();g.translate(root,thumb?3:-9+Math.abs(digit-1));
+      g.rotate(thumb?-1.14+reach*.27:(digit-1.35)*(.1+reach*.15)+side*.05*digit);
+      if(reach>.82 && !thumb){
+        g.strokeStyle='rgba(211,236,233,'+((reach-.82)*1.2)+')';
+        g.lineWidth=1.8;g.beginPath();g.moveTo(0,-17+Math.abs(digit-1)*3);
+        g.quadraticCurveTo(-1,-11,-1,-5+flinch*4);g.stroke();
+      }
+      g.scale(thumb?1.3:1-digit*.05,(thumb?.84:1-Math.abs(digit-1)*.16)*(.6+.4*reach));
+      var pad=g.createLinearGradient(-2.5,0,2.5,0);
+      pad.addColorStop(0,'#513534');pad.addColorStop(.42,'#b3ab99');pad.addColorStop(.74,'#af8576');pad.addColorStop(1,'#674c49');
+      g.fillStyle=pad;g.beginPath();g.moveTo(-2.6,2);g.lineTo(-2,-7);g.lineTo(-2.5,-10);g.lineTo(-2,-18);
+      g.bezierCurveTo(-2,-23,2,-23,2,-18);g.lineTo(1.6,-13);g.lineTo(2.4,-10);g.lineTo(2,0);g.fill();
+      g.fillStyle='#6e3f3c';g.fillRect(-2,-10,3.8,1);g.fillRect(-1.6,-15,3,.8);
+      g.fillStyle=reach>.9?'#dec6a8':'#a18e78';g.beginPath();g.ellipse(0,-18,1.55,2.4,.2,0,6.29);g.fill();
+      g.restore();
+    }
+    g.restore();
+  }
+
   // A stalled car leaves the hazard lamps as the only side light.
   // Her hands find the windshield at different heights before she leans in.
   // The shrouded passenger instead strains against two knotted bindings.
@@ -2565,51 +2690,22 @@
     var focus=still?.55:contact;
     var edge=still?.68:.53+.32*Math.sin(t*10);
     g.save();g.translate(cx,y);g.scale(k,k);
-    var linen=g.createLinearGradient(-45,0,45,0);
-    linen.addColorStop(0,'#563730');linen.addColorStop(.22,'#ceb99e');linen.addColorStop(.55,'#75635e');linen.addColorStop(1,'#473233');
-    g.fillStyle=linen;g.beginPath();g.moveTo(-29,10);g.quadraticCurveTo(-38,-26,-7,-29);
-    g.lineTo(6,-29);g.quadraticCurveTo(39,-26,29,10);
-    g.lineTo(36,74);g.lineTo(-32,74);g.closePath();g.fill();
-    var shadow=g.createLinearGradient(0,-16,0,45);
-    shadow.addColorStop(0,'#0f0b0e22');shadow.addColorStop(.76,'#0a090ae8');shadow.addColorStop(1,'#060505');
-    g.fillStyle=shadow;g.fill();
-    for(var fold=-3;fold<=3;fold++){
-      g.beginPath();g.moveTo(fold*7,-11);g.quadraticCurveTo(fold*5,13,fold*10,48);
-      g.strokeStyle='#1e13149c';g.lineWidth=1.7;g.stroke();
-    }
-    if(cr.kind==='pocong'){
-      for(var strip=0;strip<2;strip++){
-        g.beginPath();g.moveTo(-33,-12+strip*7);g.quadraticCurveTo(0,2+focus*4,33,-9-strip*6);
-        g.strokeStyle='#35272a';g.lineWidth=4;g.stroke();
-      }
-    }
+    drawShroud(g,focus,cr.kind==='pocong');
     g.save();g.translate(0,-14-flinch*6);
     g.rotate(-.17*focus+flinch*.2);
     drawEntityPortrait(g,cr.kind,0,9,.68+.24*focus,alpha,t,0);
     g.restore();
     if(cr.kind!=='pocong'){
       for(var side=-1;side<=1;side+=2){
-        var reach=clamp(focus*1.5-(side>0?.36:0),0,1);
-        var palmX=36+reach*9,palmY=-12-reach*(side>0?24:39)+flinch*9;
-        g.save();g.scale(side,1);g.lineCap='round';g.lineJoin='round';
-        g.beginPath();g.moveTo(19,-12);g.lineTo(31,5+reach*4);g.lineTo(palmX,palmY);
-        g.strokeStyle='#322428';g.lineWidth=14;g.stroke();
-        g.strokeStyle='#907167';g.lineWidth=9;g.stroke();
-        g.strokeStyle='#d7bca9';g.lineWidth=1.35;g.stroke();
-        g.translate(palmX,palmY);g.rotate(.21+flinch*.18);
-        g.fillStyle='#b69b87';g.beginPath();g.ellipse(0,0,8,10,.03,0,6.29);g.fill();
-        g.strokeStyle='#714438';g.lineWidth=1.3;g.beginPath();
-        g.moveTo(-6,0);g.quadraticCurveTo(1,-4,5,5);g.stroke();
-        for(var finger=-2;finger<=2;finger++){
-          var length=14+reach*7-Math.pow(finger,2)*2;
-          var end=finger*(4.6+reach*1.6);
-          g.beginPath();g.moveTo(finger*3,-3);
-          g.lineTo(finger*4,-length*.65);g.lineTo(end,-length);
-          g.strokeStyle='#443136';g.lineWidth=5;g.stroke();
-          g.strokeStyle='#ba9e87';g.lineWidth=3.4;g.stroke();
-          g.fillStyle='#ecd3b8';g.fillRect(end-1,-length-1,2,3);
-        }
-        g.restore();
+        pressWindshield(g,side,clamp(focus*1.5-(side>0?.36:0),0,1),flinch,edge);
+      }
+    }
+    if(cr.kind!=='pocong'){
+      for(var lock=-7;lock<=7;lock++){
+        var sign=lock<0?-1:1,root=sign*19+lock*1.1;
+        g.beginPath();g.moveTo(root,-42);
+        g.bezierCurveTo(root+sign*10,-19,root-sign*7+Math.sin(lock*3)*5,0,root-sign*(11+Math.cos(lock*2)*8)+flinch*5,8+Math.abs(lock)*3);
+        g.lineWidth=.55+Math.abs(lock%4)*.9;g.strokeStyle=lock%6?'#090908dc':'#534137a3';g.stroke();
       }
     }
     var rim=g.createRadialGradient(0,-34,3,0,-34,53);
@@ -3170,6 +3266,7 @@
         mirrorBox
       ];
 
+      var atGlass=state.stalled && state.crosser.active ? clamp((.34-state.crosser.z)/.095,0,1) : 0;
       var beamCx = VW * 0.5 - state.carX * 18 + state.roadCurve * 24;
       var beamCy = state.highBeam ? 174 : 206;
       var beamRadius = state.stalled ? (56 + hazardPulse * 24) : (state.highBeam ? 148 : 108);
@@ -3185,6 +3282,13 @@
         ? 0.14
         : (state.mode === 'start' ? 0.42 : 0.36) + state.cabinFlash * 0.35 + (progress > 0.90 ? (progress - 0.90) * 1.4 : 0);
 
+      if(atGlass>0){
+        // Residual dashboard light returns from the damp cloth even between blinks.
+        beamCy+=(185-beamCy)*atGlass;
+        beamRadius+=(114-beamRadius)*atGlass;
+        beamPower+=atGlass*(.30-hazardPulse*.24);
+        ambient+=.13*atGlass;
+      }
       var stareRatio = state.backseat.active ? clamp(state.backseat.stareTime / 2.5, 0, 1) : 0;
       var caShift = (state.mode === 'dread' || state.stalled || stareRatio > 0.55 || state.hitFlash > 0.3)
         ? 2
@@ -3200,7 +3304,7 @@
         flash: state.lightningFlash * 0.85,
         darkBlind: state.darkBlind,
         panic: Math.max(tension, stareRatio),
-        chromaShift: caShift,
+        chromaShift: atGlass>.55 ? 1 : caShift,
         time: t,
         emissiveBoxes: emissive
       });

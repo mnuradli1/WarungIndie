@@ -499,12 +499,13 @@ function hoofStock17(id,root,torso,skin,eyes,ell,tube){
         width*.525,width*.81,width*.85,s*.137);
       tube(lower,skin,[[0,.027,0],[X(.011),dy*.4,dz*.236-(front?.031:.056)],
         [X(.007),dy*.795,dz-.079],[0,dy,dz]],[.062,.051,.042,.064]);
-      ell(lower,mane,0,dy+.09,dz-.028,.069,.078,.065);
+      const sole=padJoint17(leg,lower,0,dy,dz,true);
+      ell(sole,mane,0,.09,-.028,.069,.078,.065);
       for(let h of [-1,1]){
-        const hoof=ell(lower,mane,h*.041,dy-.035,dz+.055,.041,.073,.117);
+        const hoof=ell(sole,mane,h*.041,-.035,.055,.041,.073,.117);
         hoof.rotation.y=h*.103;hoof.rotation.x=-.11;
       }
-      stockPart17(lower);stockPart17(leg);
+      stockPart17(sole);stockPart17(lower);stockPart17(leg);
     }
     for(let j=0;j<4;j++){
       const z=(.37-j*.199)*length;
@@ -544,3 +545,373 @@ function hoofStock17(id,root,torso,skin,eyes,ell,tube){
     contact:shadow(0,0,width*4.19,length*3.1,root),connect,bridge,ears};
 }
 
+
+// The pad is a rigid part. During stance move it back by the animal's
+// travelled metres, then solve the two links from the shoulder to the pad.
+// Rotation about X keeps the knee in its authored plane. The shoulder can
+// glide over the rib cage without stretching either bone to reach the ground.
+function padJoint17(leg,lower,dx,dy,dz,hoof=false){
+  const h=leg.position,k=lower.position;
+  const x=h.x+k.x+dx,y=h.y+k.y+dy,z=h.z+k.z+dz;
+  const paw=groupIn(leg.parent,x,y,z);
+  paw.name=hoof?"Cloven hoof":"Paw pad";
+  leg.sole17={
+    paw,lower,x,z,baseX:h.x,baseZ:h.z,height:h.y,front:h.z>0,sole:hoof?.223:.206,
+    a:Math.hypot(k.y,k.z),b:Math.hypot(dy,dz),
+    thigh:Math.atan2(-k.z,-k.y),shin:Math.atan2(-dz,-dy)
+  };
+  return paw;
+}
+function plantPad17(leg,r,id,phase,travel,cycle,roll,lean,brace,slump,jump){
+  const s=leg.sole17;
+  const contact=(phase/(2*pi)+.25)%1;
+  const stance=id===2?.378:id===8?.362:id===6?.392:.36;
+  const swing=Math.max(0,(contact-stance)/(1-stance));
+  const sweep=(stance*.5-contact+swing*swing*(3-2*swing))*cycle*travel;
+  const lifted=Math.sin(pi*swing);
+  const arc=lifted*lifted*travel;
+  const rise=arc*(.064+s.height*.092);
+  const toe=s.front?1:-1;
+  const crouch=slump*.09+brace*.045;
+  const forward=sweep*(1-jump)+jump*toe*.16;
+  const baseX=s.x+Math.sign(s.x)*crouch,baseZ=s.z+forward;
+  const y=s.sole+rise-r.root.position.y+jump*1.06;
+  const body=r.root.position;
+  // Hold a real point through the curve. Carry the last correction into
+  // the swing, then roll it out before the next touchdown. Hard reversals
+  // are allowed to skid a little instead of pulling a shoulder out of place.
+  const lap=Math.floor(phase/(2*pi)+.25);
+  if(!r.padContinuous||s.lap!==lap||jump>.001||travel<.01){
+    s.planted=false;
+    s.lap=lap;
+    s.dx=s.dz=s.turn=0;
+  }
+  let touch=false;
+  if(!swing&&travel>.99&&jump<=.001){
+    if(!s.planted){
+      touch=true;
+      s.atX=body.x+r.padCos*baseX+r.padSin*baseZ;
+      s.atZ=body.z+r.padCos*baseZ-r.padSin*baseX;
+      s.yaw=r.root.rotation.y;
+      s.planted=true;
+    }
+    const dx=s.atX-body.x,dz=s.atZ-body.z;
+    const ax=r.padCos*dx-r.padSin*dz-baseX,az=r.padCos*dz+r.padSin*dx-baseZ;
+    const limit=.285*s.height+.072,d=ax*ax+az*az;
+    const slip=d>limit*limit?limit/Math.sqrt(d):1;
+    s.dx=ax*slip;s.dz=az*slip;
+    const gap=s.yaw-r.root.rotation.y;
+    s.turn=T.MathUtils.clamp(Math.atan2(Math.sin(gap),Math.cos(gap)),-.47,.47);
+  }
+  const weight=travel*(1-T.MathUtils.smoothstep(swing,0,.47));
+  const x=baseX+s.dx*weight,pz=baseZ+s.dz*weight;
+  // Undo the roll before solving the upper arm. It can lean to the
+  // outside of a bend, while the knee remains in its natural plane.
+  const px=x*roll+y*lean,py=y*roll-x*lean;
+  s.paw.position.set(px,py,pz);
+  s.paw.rotation.set((.57-.89*swing)*arc+jump*.41,s.turn*weight,-r.root.rotation.z,"ZYX");
+  const z=s.baseZ+.349*(pz-s.z);
+  const dist=pz-z,max=(s.a+s.b)*.998;
+  const hipX=s.baseX+px-s.x-.77*s.dx*weight;
+  const sideways=px-hipX,width=s.x-s.baseX;
+  const oblique=sideways*sideways-width*width;
+  const high=py+Math.sqrt(Math.max(.001,max*max-dist*dist-oblique));
+  const low=py+Math.sqrt(Math.max(.001,(s.a-s.b)**2+.0001-dist*dist-oblique,-oblique+.01));
+  const hip=T.MathUtils.clamp(s.height-crouch-.025*travel,low,high);
+  leg.position.set(hipX,hip,z);
+  const drop=Math.sqrt(Math.max(0,(hip-py)**2+oblique));
+  const angleZ=Math.atan2(sideways,hip-py)-Math.atan2(width,drop);
+  const len=Math.hypot(drop,dist),heading=Math.atan2(-dist,drop);
+  const angle=Math.acos(T.MathUtils.clamp((s.a*s.a+len*len-s.b*s.b)/(2*s.a*len),-1,1));
+  const bend=heading-toe*angle;
+  const shin=Math.atan2(-dist-s.a*Math.sin(bend),drop-s.a*Math.cos(bend));
+  leg.rotation.set(bend-s.thigh,0,angleZ,"ZXY");
+  s.lower.rotation.x=shin-s.shin-leg.rotation.x;
+  return touch;
+}
+
+// The footprint and the volume above it tell the same story. Shape the
+// contact patch at y = -.088, on the pad target used by plantPad17.
+function pawShape17(id,paw,s,front,ell,tube){
+  if(id===2){
+    // A broad heel and a row of worn nail plates under a pillar leg.
+    profile(paw,horn,[[-.088,.213,.238,.018],[-.071,.25,.273,.02],
+      [.015,.247,.265,0],[.152,.198,.178,0],[.264,.118,.117,0]],null,12);
+    for(let i=-2;i<=2;i++){
+      const a=i*.52;
+      const nail=ell(paw,silk,.215*Math.sin(a),-.036,.028+.227*Math.cos(a),.053,.051,.04);
+      nail.rotation.y=a;
+    }
+  }else if(id===5 && front){
+    ell(paw,hideMat,0,.056,0,.196,.131,.184);
+    for(let k=0;k<4;k++){
+      const x=s*(k-1.5)*.085,z=.231-.041*Math.abs(k-1);
+      tube(paw,mane,[[x,.046,.02],[x*1.13,.094,z*.693],[x*1.12,.016,z],[x,-.057,z-.018]],[.061,.06,.055,.036]);
+      ell(paw,horn,x,-.059,z-.012,.037,.024,.049);
+    }
+    tube(paw,hideMat,[[-s*.126,.007,-.02],[-s*.223,-.024,.1],[-s*.161,-.058,.165]],[.071,.06,.029]);
+  }else if(id===18){
+    ell(paw,horn,0,.033,.007,.136,.133,.151);
+    for(let i=-1;i<=1;i++){
+      const toe=ell(paw,mane,.091*i,-.017,.136-Math.abs(i)*.036,.059,.074,.128,.08*i);
+      toe.rotation.y=i*.23;
+    }
+  }else{
+    const big=id===0||id===10;
+    const fur=id===0?horn:id===14?hideMat:mane;
+    const r=big?.178:.141;
+    ell(paw,fur,0,.018,.037,r,.109,.179);
+    for(let k=0;k<4;k++){
+      const x=(k-1.5)*r*.52,z=.184-.034*Math.abs(k-1.5);
+      const toe=ell(paw,fur,x,-.016,z,r*.341,.074,.105);
+      toe.rotation.y=x*1.65;
+      if(id!==0)tube(paw,silk,[[x,-.018,z+.067],[x*1.07,-.037,z+.106],[x*1.13,-.081,z+.131]],[.018,.019,.001]);
+    }
+  }
+  stockPart17(paw);
+}
+
+// A collar changed the animal it was fitted to. Keep the luminous seam,
+// but vary the profile above it. A keeper can read a species in silhouette.
+function flank17(id,torso,height,width,length,skin,eyes,ell,tube){
+  const growth=groupIn(torso,0,height,0);
+  const wing=id===1||id===13||id===15;
+  const mammal=[0,2,5,10,14,18].includes(id);
+  if(id===17){
+    ell(torso,skin,0,height+.27,-.56,.708,.729,.914);
+    for(let j=0;j<5;j++){
+      const u=j/4;
+      ell(torso,j===1||j===4?eyes:mane,0,height+.972-.213*(u-.5)**2,-.173-j*.183,.072+.061*Math.cos(j*3),.03,.107,-.18);
+    }
+  }
+  if(id===12)ell(torso,skin,0,height,-.18,width*1.237,.538,.865);
+  if(id===10)ell(torso,skin,0,height+.082,-.994,.147,.131,.166);
+  for(const side of [-1,1]){
+    const x=n=>width*side*n;
+    if(mammal){
+      const arm=id===10?mane:skin,rear=id===18?pale:skin;
+      const strong=id===5;
+      ell(torso,arm,x(.51),height+(strong?.063:.025),length*.5,
+        width*(strong?.76:.58),width*(strong?.986:.79),length*.42,side*.12);
+      ell(torso,rear,x(.49),height-.039,-length*.59,width*.55,width*.68,length*.36,side*.21);
+      // A scar left by the chain at the withers.
+      for(let j=0;j<4;j++){
+        const y=width*(.75-.228*j),z=length*(.338+.065*Math.sin(1.32*j));
+        const a=x(Math.sqrt(1-(y/width)**2));
+        tube(torso,j===1?eyes:hideMat,[[a*.81,height+y+.108,z+.063],[a*1.054,height+y,z],[a*.983,height+y-.071,z-.113]],[.024,.035,.002]);
+      }
+    }
+    if(id===0||id===14||id===5){
+      const wolf=id===14;
+      // Split guard hairs lift at the front of the shoulder. The tiger
+      // keeps a low profile and the primate grows a broken shoulder blade.
+      const n=wolf?14:id===5?5:7;
+      for(let j=0;j<n;j++){
+        const u=j/(n-1),z=length*(.658-(wolf?.74:id===5?.49:1.033)*u);
+        const y=height+width*(1.123-.327*u);
+        const tuft=(wolf?.252:id===5?.383:.133)*(.46+.54*Math.sin(u*3+.114));
+        const base=x((id===5?.694:.15)+.121*Math.sin(j*5.3));
+        tube(torso,j%4===1?eyes:!wolf&&j%2?mane:skin,[
+         [base,y-.315,z],[base*1.04,y-.077,z-.112],[base*1.13,y+tuft,z-.34-.144*Math.cos(j*2)]
+        ],[wolf?.127:.114,.071,.001]);
+      }
+    }else if(id===2||id===18||id===10){
+      // Shielded folds with an intermittent split down the collar.
+      const near=id===2?.619:id===18?.29:.627;
+      for(let j=0;j<5;j++){
+        const f=near-(id===2?.183:.063)*j;
+        const k=Math.sqrt(1-f*f*.73),z=f*length;
+        const point=(a,d)=>[x(k*Math.cos(a)),height+width*k*Math.sin(a),z+d];
+        tube(torso,j===0?horn:id===10?mane:skin,
+          [point(1.462,0),point(.891,-.041),point(.122,-.068),point(-.476,.041)],
+          [j===0?.065:.031,.054,.029,.014]);
+      }
+      if(id===2){
+        for(let j=0;j<9;j++){
+          const z=.54-j*.152;
+          tube(torso,j%3===0?eyes:horn,[[x(.23),height+.71,z],[x(.246),height+.925,z-.052],[x(.24),height+1.012+.055*Math.sin(j*3),z-.096]],[.086,.039,.003]);
+        }
+      }
+    }else if(id===3){
+      // Low osteoderms follow the back down to the water, no floating fins.
+      for(let strip=0;strip<2;strip++){
+        for(let j=0;j<12;j++){
+          const t=.734-j*.136,y=height+.29*Math.sqrt(1-t*t),v=x(strip?.427:.161);
+          const z=t*length;
+          tube(torso,j%5===2&&!strip?eyes:skin,[[v,y-.131,z+.06],[v,y+.028,z],[v,y+.11,z-.15]],[.078,.09,.006]);
+        }
+      }
+    }else if(id===12){
+      // Pairs of poison glands sit along the fold above the rear leg.
+      for(let j=0;j<18;j++){
+        const a=.127+j*.844,rad=.031+.048*(.5+.5*Math.cos(2.38*j));
+        const q=.25+.566*(j%4)/4;
+        ell(torso,j%6===2?eyes:skin,x(Math.sin(q)*1.13),height+.502*Math.cos(q)*Math.cos(a),-.178+.835*Math.cos(q)*Math.sin(a),rad,rad*.81,rad*1.14);
+      }
+    }else if(wing){
+      for(let j=0;j<8;j++){
+        const reach=id===15?.451:1.21;
+        const start=id===15?.192:.27;
+        tube(torso,j===3?eyes:j%3?skin:mane,[
+          [x(.13),height+start*.43,-length*.28],[x(.146+j*.061),height+.067,-length*.72],
+          [x(.055+j*.126),height-.071+.078*Math.sin(j),-length*.82-reach*(.98-.033*j)]
+        ],[.048,.086,.001]);
+      }
+    }else if(id===17){
+      for(let j=0;j<9;j++){
+        const a=j*.32;
+        tube(torso,j%3===1?eyes:mane,[[x(.453),height+.76,-.503],[x(.708),height+.814,-.527+.33*Math.cos(a)],
+          [x(1.068),height+.552,-.619+.599*Math.cos(a)]],[.014,.028,.003]);
+      }
+    }
+    // The progressive outgrowths are small when you arrive on Night One.
+    // Their roots follow this animal's real girth rather than a fixed circle.
+    const radius=id===15?.279:id===3?.265:id===7?.168:width*.82;
+    const count=id===7?0:wing?2:3;
+    for(let j=0;j<count;j++){
+      const z=(.544-j*.391)*length;
+      const v=x(.766-.072*Math.sin(j));
+      tube(growth,id===3?horn:ivory,[[v*.734,radius*.39,z],[v*1.23,radius*.52,z-.093],
+        [v*1.543,radius*(id===17?1.56:1.041),z-.329]],[.057,.048,.001]);
+      tube(growth,eyes,[[v,radius*.29,z],[v*1.181,radius*.145,z+.043],[v*.984,-.143,z]],[.011,.022,.003]);
+    }
+  }
+  return growth;
+}
+
+// One contiguous strip per tail, including the python's grounded coils.
+// Advancing by equal-length links prevents stretching at full amplitude.
+// Its buffers, colour bands and cross-section are allocated only at creation.
+function trailRig17(id,root,height,length,skin){
+  const cat=id===0,elephant=id===2,croc=id===3,python=id===7,wolf=id===14,ray=id===15;
+  if(!cat&&!elephant&&!croc&&!python&&!wolf&&!ray)return null;
+  const n=python?(compactGPU?24:36):cat?24:compactGPU?12:18;
+  const sides=compactGPU?6:9,m=sides+1;
+  const len=cat?1.96:elephant?1.64:croc?2.52:python?4.521:wolf?1.613:2.74;
+  const pos=new T.Float32BufferAttribute((n+1)*m*3,3);
+  const normal=new T.Float32BufferAttribute((n+1)*m*3,3);
+  if(T.DynamicDrawUsage){pos.setUsage(T.DynamicDrawUsage);normal.setUsage(T.DynamicDrawUsage)}
+  const uv=[],colors=[],indices=[],a=[],b=[],radius=[];
+  const light=new T.Color(),geometry=new T.BufferGeometry();
+  for(let j=0;j<=sides;j++){a.push(Math.cos(j*2*pi/sides));b.push(Math.sin(j*2*pi/sides))}
+  for(let i=0;i<=n;i++){
+    const u=i/n;
+    const r=cat?.123-.067*u:elephant?(u>.81?.073:.062-.031*u):
+      wolf?.113+.127*Math.sin(u*pi):python?.245*(1-u*u):croc?.305*(1-u):.148*(1-u)**2+.022;
+    radius.push(r*Math.min(1,(1-u)*(wolf?4.6:11)));
+    const stripe=cat&&(i%4===1||u>.87);
+    if(cat)light.setHex(stripe?0x160f0c:0xa8592f);
+    if(elephant)light.setHex(u>.799?0x181519:0x6c646d);
+    if(wolf)light.setHex(u>.787?0x9f9889:0x403d41);
+    for(let j=0;j<=sides;j++){
+      const k=i*m+j;
+      uv.push(j/sides,1-u);
+      if(cat||wolf||elephant){
+        const shade=wolf&&b[j]<-.5?1.42:.91+.09*Math.cos(j+i*.51);
+        colors.push(light.r*shade,light.g*shade,light.b*shade);
+      }
+      if(i&&j)indices.push(k-m-1,k,k-m,k-m-1,k-1,k);
+    }
+  }
+  geometry.setIndex(indices);
+  geometry.setAttribute("position",pos);geometry.setAttribute("normal",normal);
+  geometry.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+  if(colors.length)geometry.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+  geometry.computeBoundingSphere();
+  geometry.boundingSphere.radius=len+.32;
+  const tail=new T.Mesh(geometry,colors.length?enamel17.material:skin);
+  tail.name=python?"Cracked Python / coils":ray?"Sting":wolf?"Brush":"Tail";
+  root.add(tail);
+  tail.position.set(0,height+(elephant?.352:cat?.14:.012),-length*(python?.774:ray?.77:.822));
+  tail.swing17=(t,travel,rest,bend)=>{
+    const rate=reduce?.66:1;
+    const time=t*rate;
+    let x=0,y=0,z=0,previousX=0,previousY=0,previousZ=0;
+    for(let i=0;i<=n;i++){
+      const u=i/n;
+      let wave=0,slope=0;
+      if(python){
+        wave=(.75+.36*travel-.241*rest)*Math.sin(time*2.31-10.81*u);
+        slope=.053*Math.sin(time*2.44-12.34*u)+.033;
+      }else if(elephant){
+        wave=.163*Math.sin(time*1.88-3*u);
+        slope=-1.061-.537*Math.sin(u*2.818);
+      }else if(cat){
+        wave=.541*Math.sin(time*1.927-u*4.71)+.242;
+        slope=-.27-.41*Math.sin(u*4.111)+u*u*(.953+.35*Math.sin(time*2.87))+.18*travel;
+      }else if(wolf){
+        wave=.48*Math.sin(time*2.118-u*3.39);
+        slope=-.296-.432*Math.sin(u*4.79)+.429*travel-.158*rest+.098*Math.cos(2*time-4*u);
+      }else{
+        wave=(ray?.496:.634)*Math.sin(time*2.841-u*5.621)*(.56+.572*travel);
+        slope=ray?.093+.46*u**4*Math.cos(time*3):-.081+.071*Math.sin(time-u*4);
+      }
+      wave+=bend*u*.46;
+      const sn=Math.sin(wave),cs=Math.cos(wave),st=Math.sin(slope),ct=Math.cos(slope);
+      const vx=sn*ct,vy=st,vz=-cs*ct;
+      if(i){
+        x+=(vx+previousX)*.5*len/n;
+        y+=(vy+previousY)*.5*len/n;
+        z+=(vz+previousZ)*.5*len/n;
+      }
+      const r=radius[i];
+      if(!croc)y=Math.max(.14-tail.position.y-root.position.y+r,y);
+      for(let j=0;j<=sides;j++){
+        const dx=cs*a[j]-sn*st*b[j],dy=ct*b[j],dz=sn*a[j]+cs*st*b[j],k=i*m+j;
+        const w=wolf&&i%2===0?r*.89:r;
+        const h=croc&&i%2===0?1.316:.969;
+        pos.setXYZ(k,x+dx*w,y+dy*w*h,z+dz*w);
+        normal.setXYZ(k,dx,dy,dz);
+      }
+      previousX=vx;previousY=vy;previousZ=vz;
+    }
+    pos.needsUpdate=true;normal.needsUpdate=true;
+  };
+  tail.swing17(0,0,0,0);
+  return tail;
+}
+
+// Web Mother, Mudjaw and Swollen Frog hinge outwards. Rotate the two
+// authored bones towards a knee above the contact point. Vectors are kept
+// per leg so that a sprint across the pool creates no temporary objects.
+function spreadJoint17(leg,lower,dx,dy,dz,spider){
+  const knee=lower.position,end=new T.Vector3(dx,dy,dz),s=Math.sign(leg.position.x);
+  const x=leg.position.x+knee.x+dx,y=leg.position.y+knee.y+dy,z=leg.position.z+knee.z+dz;
+  const paw=spider?null:groupIn(leg.parent,x,y,z);
+  const len=end.length(),arm=knee.length();
+  leg.spread17={
+    x,z,s,paw,lower,arm,len,rest:knee.clone().normalize(),end:end.normalize(),
+    pole:new T.Vector3(spider?-.06*s:s,spider?1:.405,spider?0:leg.position.z>0?-.44:.526),
+    hip:new T.Vector3(),axis:new T.Vector3(),goal:new T.Vector3(),q:new T.Quaternion()
+  };
+  return paw;
+}
+function extend17(leg,r,id,phase,cycle,roll,lean,brace,slump,jump){
+  const l=leg.spread17,spider=id===17,frog=id===12;
+  const contact=(phase/(2*pi)+.25)%1,stance=spider?.463:.32;
+  const swing=Math.max(0,(contact-stance)/(1-stance));
+  const motion=r.padTravel*(1-jump);
+  const step=(stance*.5-contact+swing*swing*(3-2*swing))*cycle*motion;
+  const lift=Math.sin(pi*swing)**2*motion;
+  const x=l.x+l.s*((spider?.13:.022)*slump+.062*brace-.074*lift-.272*jump);
+  const y=(spider?.121:.164)+lift*(spider?.274:.103)+1.72*jump-r.root.position.y;
+  const z=l.z+step+(leg.position.z>0?.102:-.51)*jump;
+  const {axis,goal,pole,hip,q}=l;
+  goal.set(x*roll+y*lean,y*roll-x*lean,z).sub(leg.position);
+  const d=goal.length();
+  const span=T.MathUtils.clamp(d,Math.abs(l.arm-l.len)+.006,l.arm+l.len-.002);
+  axis.copy(goal).multiplyScalar(1/Math.max(.001,d));
+  goal.copy(axis).multiplyScalar(span);
+  const advance=(span*span+l.arm*l.arm-l.len*l.len)/(2*span);
+  const high=Math.sqrt(Math.max(0,l.arm*l.arm-advance*advance));
+  hip.copy(pole).addScaledVector(axis,-axis.dot(pole)).normalize()
+    .multiplyScalar(high).addScaledVector(axis,advance);
+  leg.quaternion.setFromUnitVectors(l.rest,hip.multiplyScalar(1/l.arm));
+  if(l.paw){
+    l.paw.position.copy(goal).add(leg.position);
+    l.paw.rotation.set(.26*lift+(leg.position.z>0?.19:-.51)*jump,.24*l.s,-r.root.rotation.z,"ZYX");
+  }
+  q.copy(leg.quaternion).invert();
+  goal.addScaledVector(hip,-l.arm).normalize().applyQuaternion(q);
+  l.lower.quaternion.setFromUnitVectors(l.end,goal);
+}

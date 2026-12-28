@@ -146,8 +146,10 @@ function batch(root) {
           colors[j + 2] = tint ? color.b * tint.getZ(i) : color.b;
         }
         if (uv) {
-          uv[(base + i) * 2] = a.uv.getX(i);
-          uv[(base + i) * 2 + 1] = a.uv.getY(i);
+          const tile=obj.userData.facade;
+          const u=a.uv.getX(i),v=a.uv.getY(i);
+          uv[(base+i)*2]=tile?tile.offset+u*(a.normal.getX(i)?tile.side:tile.width):u;
+          uv[(base+i)*2+1]=tile?v*tile.height:v;
         }
       }
       const length = index?.count ?? count;
@@ -422,16 +424,17 @@ function makeCity() {
       box(root, 0x707574, x, 0.08, z, 27, 0.16, 27);
 
       const streetSeed = seed;
-      curbDetails(root, x, z, lot(x, z));
+      const deck=roofPlan(i,j),stop=cityStops.find(b=>b.x===x&&b.z===z)?.key;
+      const type=blockDesign(x,z,h,stop);
+      frontage(root,x,z,type,deck);
+      curbDetails(root, x, z, lot(x, z),type);
       streetFront(root, buildings.at(-1));
       streetEscape(root, buildings.at(-1), i, j, h);
       seed = streetSeed;
-      if (!roofPlan(i, j)) {
-        box(root, fac[h < 22 ? 0 : h < 38 ? 1 : 2], x, h * 0.5 + 2.5, z, w, h - 5, w);
-        crown(root, x, z, h);
-        boardingHouse(root, x, z, h);
-        box(root, 0x343d43, x, h, z, w + 0.5, 0.56, w + 0.5);
-        box(root, 0x233138, x, h + 1, z, 7, 3, 8);
+      if(!deck){
+        const ledge=cityProfile(root,x,z,h,fac,type);
+        crown(root,x,z,ledge,h,type);
+        boardingHouse(root,x,z,h);
       }
       for (let s of [-1, 1]) {
         // Keep the seeded street decoration sequence independent of the shop models.
@@ -489,9 +492,12 @@ function makeCity() {
         o.matrixWorldAutoUpdate = false;
       });
       let proxy = group(worldRoot);
-      const proxyHeight = roofPlan(i, j) ? deckHeight : h;
-      box(proxy, fac[h < 22 ? 0 : h < 38 ? 1 : 2], x, proxyHeight * 0.5, z, w, proxyHeight, w);
-      chunks.push({ root, proxy, x, z });
+      if(deck)box(proxy,fac[0],x,deckHeight/2,z,w,deckHeight,w);
+      else{
+        cityProfile(proxy,x,z,h,fac,type,true);
+        batch(proxy);
+      }
+      chunks.push({root,proxy,x,z,type,deck,h,stop});
     }
   depots.push(
     { x: 4, z: 131 },
@@ -570,7 +576,7 @@ function weather(t, p) {
     // almost every street-level prop to pass a loose sphere visibility test.
     if (o.root.visible)
       for (const m of o.root.children) {
-        m.visible = cityFrustum.intersectsBox(m.geometry.boundingBox);
+        m.visible = (m.material!==bayPaint||d<(mobile?36:55))&&cityFrustum.intersectsBox(m.geometry.boundingBox);
       }
     o.proxy.visible = !o.root.visible && d < distance + 28;
   }
@@ -802,4 +808,326 @@ function emergency(t, p) {
   }
   siren.position.copy(active.position);
   siren.intensity = nearest < 14 ? active.material.opacity * 38 : 0;
+}
+
+// Jakarta frontage kit. Buildings share the city materials and batch per block.
+// Upper envelopes never occupy the walkable roof decks.
+function blockDesign(x,z,h,stop){
+ const landmark={hotel:2,garage:3,market:4,harbor:5,mal:1,apartemen:3,rs:1,masjid:4,gang:0,sekolah:0,spbu:5};
+ if(landmark[stop]!=null)return landmark[stop];
+ const index=lot(x,z),j=(index*29+Math.floor(index/11)*7)%12;
+ return h>=30?[1,2,3,1][j%4]:h>15?[3,1,0,3,5,2][j%6]:[0,4,5,4,0,3][j%6];
+}
+function cityProfile(root,x,z,h,fac,type,far=false){
+ const p=group(root,x,0,z);
+ const glass=fac[h<22?0:h<38?1:2];
+ const ledge=Math.min(h-2,[8.7,10,9,8.5,8.1,8][type]);
+ const cap=0x334249,dark=0x1c2a31;
+ const columns=h<22?8:10,rows=h<22?5:h<38?6:12;
+ const mass=(bottom,top,w,d,u=0,v=0)=>{
+    const m=box(p,glass,u,(top+bottom)*.5,v,w,top-bottom,d);
+    m.userData.facade={width:Math.round(w/2.47)/columns,side:Math.round(d/2.47)/columns,
+       height:Math.max(1,Math.round((top-bottom)/3.26))/rows,offset:(lot(x,z)%columns)/columns};
+ };
+ mass(far?0:5,ledge,24,24);
+ if(!far)box(p,cap,0,ledge,0,24.5,.3,24.5);
+ const rise=h-ledge;
+ if(type===0){
+   const eave=h-Math.min(2.2,rise*.48);
+   mass(ledge,eave,22.6,21.2);
+   for(let j=-1;j<=1;j++){
+     const y=j===0?h+.47:h-.36,half=(y-eave)*.5;
+     const roof=mesh(p,roofSection(),far?glass:j===0?0x673b31:0x543b34,j*7.59,y-half,0,7.81,half*2,22.16);
+     if(!far){
+       box(p,0x804939,j*7.59,y,0,.211,.131,19.6);
+       for(const s of [-1,1]){
+         box(p,0x493933,j*7.59,eave,s*10.88,7.83,.21,.36);
+         box(p,0x978670,j*7.59,eave+.2,s*11,7.62,.14,.185);
+       }
+     }
+   }
+   return ledge;
+ }
+ if(type===1){
+   const bridge=ledge+.48*rise;
+   mass(ledge,ledge+.22*rise,21.87,17.9);
+   for(const s of [-1,1]){
+     const y=s<0?h:ledge+.82*rise,sz=y-ledge;
+     mass(ledge,y,9.27,16.8,s*6.18,s*.84);
+     if(!far){
+       for(const corner of [-1,1]){
+         box(p,0x4a595b,s*6.18+corner*4.52,ledge+sz*.5,s*.84,.22,sz+.9,17.03);
+         box(p,"!#56878b",s*6.18+corner*4.72,ledge+sz*.53,s*.84+8.52,.063,sz*.91,.089);
+       }
+       box(p,cap,s*6.18,y+.31,s*.84,9.6,.61,17.47);
+       box(p,dark,s*6.18,y+.87,s*.84,5.9,1.36,11.3);
+     }
+   }
+   mass(bridge,bridge+Math.min(2,rise*.12),3.21,7.3);
+   if(!far)box(p,0x6e7570,0,bridge-.12,0,3.26,.31,7.67);
+   return ledge;
+ }
+ if(type===2){
+   for(let i=0;i<3;i++){
+     const y=ledge+rise*[.59,.854,1][i],w=22.1-4*i,d=21.2-4*i;
+     mass(ledge+rise*[0,.59,.854][i],y,w,d);
+     if(!far)box(p,0x918574,0,y,0,w+.36,.247,d+.39);
+   }
+   if(!far)for(let i=0;i<4;i++){
+     const trim=group(p);
+     trim.rotation.y=PI*i/2;
+     const depth=i%2?11.06:10.63;
+     for(const s of [-1,1]){
+       box(trim,0xb5a688,s*5.93,ledge+rise*.29,depth,.638,rise*.61,.53);
+       box(trim,0x635244,s*6.22,ledge+rise*.29,depth+.23,.146,rise*.61,.167);
+     }
+     box(trim,0x847760,0,ledge+rise*.455,depth,2.16,rise*.906,1.03);
+     for(let k=-1;k<2;k++)
+       box(trim,k===0?"!#edc379":0xbaa789,k*.61,ledge+rise*.46,depth+.557,.17,rise*(k===0?.924:.864),.116);
+   }
+   return ledge;
+ }
+ if(type===3){
+   mass(ledge,h,20.53,19.22);
+   mass(ledge,h+1.08,4.23,22.56,3.71,0);
+   if(!far){
+     box(p,0x6d6c62,0,h,0,21.66,.37,21.83);
+     const floors=Math.min(mobile?4:6,Math.max(1,Math.round(rise/3.4)));
+     for(const s of [-1,1]){
+       const wing=group(p);
+       wing.rotation.y=s*PI/2;
+       for(let i=0;i<floors;i++){
+         const y=ledge+i*rise/floors;
+         box(wing,0x80817a,0,y+.08,10.92,19.56,.21,1.47);
+         box(wing,0x414741,0,y+.56,11.57,19.48,.738,.154);
+         box(wing,0x93917b,0,y+.992,11.62,19.63,.081,.152);
+       }
+       for(let j=-2;j<=2;j++)box(wing,0x74746b,j*4.47,ledge+rise/2,11.52,.163,rise,.294);
+       cyl(p,s===1?0x77392b:0x38535a,-5,h+1.49,4.7*s,2.32,2.86,2.32);
+       cyl(p,0x1c2626,-5,h+2.97,4.7*s,2.45,.249,2.45);
+     }
+   }
+   return ledge;
+ }
+ if(type===4){
+   const height=Math.min(6,Math.max(3,rise*.73));
+   if(h-height>ledge)mass(ledge,h-height,21.5,21.5);
+   const bottom=Math.max(ledge,h-height);
+   for(let level=0;level<2;level++){
+     const eave=bottom+level*height*.49,w=level?13.89:24.61;
+     mesh(p,hipRoof(level),far?glass:0x394d49,0,eave+height*.256,0,w,height*.512,w);
+     if(!far){
+       box(p,0x242f30,0,eave-.06,0,w+.31,.26,w+.31);
+       box(p,0xbd9563,0,eave-.208,0,w+.28,.071,w+.28);
+       box(p,0x563f2e,0,eave-.323,0,w-.25,.157,w-.25);
+     }
+   }
+   if(!far){
+     cyl(p,0x997846,0,bottom+height+.48,0,.144,1.12,.144);
+     mesh(p,coneG,0xbe9357,0,bottom+height+.96,0,.416,.77,.416);
+   }
+   return ledge;
+ }
+ const y=h-Math.min(2.8,rise*.65);
+ mass(ledge,y,22.1,21.6);
+ for(let k=-1;k<=1;k++){
+   const x=k*7.32;
+   if(!far){
+     const dz=h-y;
+     box(p,0x384047,x,y+.5*dz,0,Math.hypot(7.5,dz),.238,22.8).rotation.z=Math.atan2(dz,7.5);
+     for(const s of [-1,1]){
+       box(p,0x6c6a5f,x-3.54,(y+ledge)*.5,s*10.855,.29,y-ledge+.24,.247);
+       box(p,0x7c533b,x,(h+y)*.5,s*11.098,Math.hypot(7.5,dz),.231,.21).rotation.z=Math.atan2(dz,7.5);
+     }
+   }
+   mesh(p,sawRoof(),glass,x,(y+h)*.5,0,7.36,h-y,21.56);
+ }
+ if(!far)for(const s of [-1,1]){
+   const chimney=group(p,s*9.21,h,8.38);
+   cyl(chimney,0x594a3b,0,1.06,0,.77,5.81,.77);
+   cyl(chimney,0xd8be92,0,3.46,0,.809,.34,.809);
+   cyl(chimney,0x343b39,0,3.99,0,.921,.216,.921);
+ }
+ return ledge;
+}
+let ridgeSection;
+function roofSection(){
+ if(ridgeSection)return ridgeSection;
+ const shape=new T.BoxGeometry(),v=shape.attributes.position;
+ for(let i=0;i<v.count;i++)if(v.getY(i)>0){
+   v.setX(i,v.getX(i)*.023);v.setZ(i,v.getZ(i)*.834);
+ }
+ shape.computeVertexNormals();
+ return ridgeSection=shape;
+}
+const roofTiers=[];
+function hipRoof(i){
+ if(roofTiers[i])return roofTiers[i];
+ const shape=new T.BoxGeometry(),v=shape.attributes.position;
+ for(let j=0;j<v.count;j++)if(v.getY(j)>0){
+   const scale=i?.028:.51;
+   v.setX(j,v.getX(j)*scale);v.setZ(j,v.getZ(j)*scale);
+ }
+ shape.computeVertexNormals();
+ return roofTiers[i]=shape;
+}
+let monitorSection;
+function sawRoof(){
+ if(monitorSection)return monitorSection;
+ const shape=new T.BoxGeometry(),v=shape.attributes.position;
+ for(let i=0;i<v.count;i++)if(v.getX(i)<0&&v.getY(i)>0)v.setY(i,-.478);
+ shape.computeVertexNormals();
+ return monitorSection=shape;
+}
+
+// Six street treatments share a single 1024 x 512 sheet. Use a local seed so
+// peeling paint cannot move a spawn, loot case or encounter in a saved game.
+let bayPaint;
+const bayTiles=[];
+function paintBays(){
+ let salt=3267;
+ const noise=()=>((salt=Math.imul(salt,1664525)+1013904223)>>>0)/4294967296;
+ const map=texture(1024,512,(c)=>{
+   const rect=(ink,x,y,w,h)=>{c.fillStyle=ink;c.fillRect(x,y,w,h)};
+   const dark="#121b20",line="#a8aca6";
+   for(let k=0;k<6;k++){
+     const x=(k%2)*512,y=Math.floor(k/2)*170;
+     const tile=new T.PlaneGeometry(),uv=tile.attributes.uv;
+     for(let j=0;j<4;j++)uv.setXY(j,(x+3+506*uv.getX(j))/1024,1-(y+3+164*(1-uv.getY(j)))/512);
+     bayTiles.push(tile);
+     c.save();c.translate(x,y);c.beginPath();c.rect(0,0,512,170);c.clip();
+     const stone=["#b59878","#526974","#aa8f64","#808676","#94513a","#a7a79c"][k];
+     rect(stone,0,0,512,170);
+     if(k===0){
+       for(let b=0;b<3;b++){
+         const left=12+b*166;
+         rect(dark,left,0,154,170);
+         for(let j=2;j<160;j+=6){
+           rect(b===1?"#595f58":"#7a4837",left+4,j,146,5);
+           rect("#ffc79777",left+4,j,146,1);
+         }
+         for(let j=0;j<8;j++){
+           rect("#241915",left+9+j*18,11,14,15);
+           rect("#c6b896",left+11+j*18,23,12,2);
+         }
+         for(let j=-96;j<140;j+=18){
+            c.save();c.beginPath();c.rect(left+4,35,146,131);c.clip();
+            c.strokeStyle="#161b19";c.lineWidth=2;c.beginPath();
+            c.moveTo(left+j,35);c.lineTo(left+j+65,166);c.lineTo(left+j+130,35);c.stroke();c.restore();
+         }
+       }
+     }else if(k===1){
+       for(let i=0;i<7;i++){
+         const u=4+72*i;
+         rect(dark,u,0,71,154);
+         const sky=c.createLinearGradient(u,5,u+33,142);
+         sky.addColorStop(0,"#7998ac");sky.addColorStop(.53,"#304450");sky.addColorStop(1,"#12222f");
+         rect(sky,u+3,0,65,149);
+         if(i%5===2)for(let j=0;j<104;j+=5)rect("#bda37f",u+4,j,63,3);
+         rect("#b6d9e465",u+3,78,65,11);rect("#adcadd89",u+3,1,1,149);
+       }
+     }
+     if(k===2){
+       rect("#726448",0,135,512,35);
+       for(let j=0;j<4;j++){
+         const u=64+128*j;
+         rect("#594535",u-60,0,120,170);
+         const arch=(r,color)=>{
+           c.beginPath();c.arc(u,65,r,PI,2*PI);c.lineTo(u+r,142);c.lineTo(u-r,142);
+           c.closePath();c.fillStyle=color;c.fill();
+         };
+         arch(54,"#bb9365");arch(50,dark);arch(46,"#593e29");
+         for(let b=0;b<=10;b++){
+           const a=b*PI/10;
+           c.strokeStyle="#e5b776";c.lineWidth=2;c.beginPath();
+           c.moveTo(u,65);c.lineTo(u+Math.cos(a)*47,65-Math.sin(a)*47);c.stroke();
+         }
+         rect("#1a2021",u-46,65,92,75);
+         for(let a=-2;a<=2;a++)rect("#c5a16d",u+a*17,65,2,75);
+         for(const a of [62,67,106,132,144])rect("#d5af76",u-47,a,94,2);
+       }
+     }
+     if(k===3){
+       rect("#595f59",0,0,512,170);
+       for(let j=4;j<500;j+=24)for(let a=5;a<115;a+=22){
+         rect("#b7b4a3",j,a,23,20);rect(dark,j+3,a+3,17,14);
+         rect("#7e7c68",j+4,a+14,16,3);
+         rect("#949688",j+10,a,3,19);rect(line,j,a+8,21,2);
+       }
+       rect("#315d53",0,123,512,32);rect("#d6dbc7",0,120,512,4);
+       for(const u of [89,332]){
+         rect("#706c60",u-12,0,117,158);rect("#c1bda3",u-8,0,111,151);
+         rect("#141e20",u,10,97,121);
+         for(let a=0;a<2;a++)for(let j=0;j<8;j++){
+           rect(a?"#466064":"#697978",u+3+a*47,13+j*14,44,11);
+           rect(line,u+3+a*47,23+j*14,44,2);
+         }
+         for(let j=5;j<97;j+=15)rect("#242e28",u+j,12,3,117);
+       }
+     }
+     if(k===4){
+       rect("#462c22",0,0,512,170);
+       for(let i=0;i<4;i++){
+         const u=i*128;
+         rect("#211711",u+6,0,114,137);
+         for(let j=0;j<13;j++)rect(j%3?"#774a29":"#99603b",u+7+j*8.6,0,7.7,124);
+         for(let j=0;j<120;j+=5)rect(j%2?"#8e6745":"#b18355",u+7,j,112,3);
+         for(const s of [14,43,81,111])rect("#46291b",u+s,0,2,125);
+         rect("#b79669",u+2,126,121,5);rect("#201718",u+4,132,120,6);
+         for(let j=0;j<4;j++)rect("#916244",u+6+j*28,142,26,21);
+       }
+     }
+     if(k===5){
+       rect("#252d31",0,0,512,170);
+       for(let i=0;i<20;i++){
+         rect("#536266",0,i*8,512,7);rect("#8b9895",0,i*8,512,1);
+       }
+       for(let j=0;j<3;j++){
+         const u=j*166+42;
+         rect("#394241",u,24,94,34);
+         for(let i=0;i<12;i++){
+           rect(dark,u+3+i*7.3,28,5,24);rect(line,u+3+i*7.3,52,5,2);
+         }
+         rect("#b58b36",u-21,77,131,3);
+       }
+       for(const u of [13,465]){
+         rect("#101419",u,0,34,170);
+         for(let j=-24;j<162;j+=34){
+           c.fillStyle="#d29b3c";c.beginPath();c.moveTo(u,j);c.lineTo(u+34,j+21);
+           c.lineTo(u+34,j+38);c.lineTo(u,j+17);c.fill();
+         }
+       }
+     }
+     for(let i=0;i<128;i++)rect("#20140833",512*noise(),0,noise()*4,noise()*noise()*143);
+     // Tool marks and road spray.
+     for(let i=0;i<2500;i++)rect(i%2?"#fff5d226":"#14131e3d",512*noise(),170*noise(),1+noise()*3,1+noise()*3);
+     const shade=c.createLinearGradient(0,0,0,170);
+     shade.addColorStop(0,"#0b0a0ac9");shade.addColorStop(.24,"#02030a12");shade.addColorStop(.5,"#080f1003");shade.addColorStop(1,"#081110c7");
+     rect(shade,0,0,512,170);c.restore();
+   }
+ });
+ bayPaint=new T.MeshLambertMaterial({map});
+}
+function frontage(root,x,z,type,deck){
+ if(!bayPaint)paintBays();
+ for(let i=0;i<4;i++){
+   const face=group(root,x,0,z);face.rotation.y=i*PI/2;
+   for(const s of [-1,1]){
+     mesh(face,bayTiles[type],bayPaint,s*7.2,1.79,12.284,9.44,3.21);
+     // Clear the west wall of climbable blocks, including the ladder approach.
+     if(deck&&i===3)continue;
+     if(type===4||type===0){
+       const fabric=type===4?0xa04032:0x32675c;
+       const canvas=box(face,fabric,s*9.11,3.38,12.91,5.62,.083,1.68);
+       canvas.rotation.x=.284;
+       box(face,type===4?0xf8c473:0xb4a48a,s*9.11,3.09,13.7,5.66,.147,.062);
+     }else if(type===2){
+       box(face,0x977652,s*9.28,3.47,12.59,5.35,.36,.98);
+       box(face,"!#c69755",s*9.28,3.36,13.1,5.35,.048,.044);
+     }else if(type===1){
+       box(face,0x30404a,s*9.43,3.54,12.49,5.09,.28,.59);
+       box(face,"!#7ab4c0",s*9.43,3.406,12.8,5.09,.042,.04);
+     }
+   }
+ }
 }

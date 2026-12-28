@@ -66,11 +66,13 @@ function shade(width:i32,offset:i32,yDist:f32,row:f32,base:f32,
   }
 }
 
-// Batch a whole camera pass. No per-scanline JavaScript/wasm boundary.
+// A 240-wide frame fits in one call. Higher density screens reuse the same
+// memory in bands. Optical coordinates and grain stay in full-frame space.
 export function frame(width:i32,height:i32,cy:f32,invR:f32,base:f32,beam:f32,
-    rim:f32,noise:f32,seed:i32,shift:i32,boxes:i32,nvg:i32,scan:i32,lid:f32):void {
-  for(let y=0;y<height;y++){
-    const row=y*width,py=f32(y);
+    rim:f32,noise:f32,seed:i32,shift:i32,boxes:i32,nvg:i32,scan:i32,lid:f32,
+    first:i32,endY:i32,density:i32):void {
+  for(let y=first;y<endY;y++){
+    const row=(y-first)*width,py=f32(y);
     const grain=(y*397+seed*881+((y*seed)&255))&16383;
     const edge=min<f32>(py-lid,f32(height)-lid-py);
     if(lid>1 && edge<0){
@@ -98,8 +100,9 @@ export function frame(width:i32,height:i32,cy:f32,invR:f32,base:f32,beam:f32,
       }
     }
     const dy=py-cy,vy=py/f32(height)*2-1;
-    let factor:f32=scan && (y&1) ? .84 : 1;
-    if(lid>1&&edge<20)factor*=edge/20;
+    let factor:f32=scan && (y&density) ? .84 : 1;
+    const fade:f32=20*f32(density);
+    if(lid>1&&edge<fade)factor*=edge/fade;
     shade(width,row,dy*dy*invR,1-vy*vy*.34,base,beam,factor,rim,noise,grain,(y&3)*4,shift,lit,nvg);
   }
 }

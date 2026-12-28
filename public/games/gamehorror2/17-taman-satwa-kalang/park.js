@@ -141,15 +141,22 @@ function shape(
       typeof color === "string"
         ? new T.MeshBasicMaterial({ color })
         : new T.MeshLambertMaterial({ color }));
-  let o = parent ? new T.Mesh(geometries[type], mat) : new T.Object3D();
-  o.position.set(x, y, z);
-  o.scale.set(w, h, d);
-  o.rotation.set(rx, ry, rz);
-  if (parent) parent.add(o);
-  else {
-    o.tint = mat.color;
-    (batches[key] ??= { type, mat, list: [] }).list.push(o);
+  // Static fixtures are written straight to instance buffers below.
+  // A position, rotation and scale are all that survive until that pass.
+  // Reserve full scene nodes for moving doors, switches and other actors.
+  if(!parent){
+    const record={
+      x,y,z,w,h,d,rx,ry,rz,size:Math.max(w,h,d),tint:mat.color,
+      quaternion:null
+    };
+    (batches[key]??={type,mat,list:[]}).list.push(record);
+    return record;
   }
+  const o=new T.Mesh(geometries[type],mat);
+  o.position.set(x,y,z);
+  o.scale.set(w,h,d);
+  o.rotation.set(rx,ry,rz);
+  parent.add(o);
   return o;
 }
 const box = (...a) => shape("box", ...a),
@@ -170,6 +177,7 @@ function limb(color, a, b, w, parent = null, type = "pole") {
     0,
     parent,
   );
+  if(!parent)o.quaternion=new T.Quaternion();
   o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), u.sub(v).normalize());
   return o;
 }
@@ -508,6 +516,7 @@ blades.onBeforeCompile = (shader) => {
  gl_Position=projectionMatrix*mvPosition;`,
     );
 };
+const packing17=new T.Object3D();
 for (let { type, mat, list } of Object.values(batches)) {
   let group = new T.InstancedMesh(
     geometries[type],
@@ -522,7 +531,7 @@ for (let { type, mat, list } of Object.values(batches)) {
   );
   // Keep the largest objects first. Reduce distant ground clutter without reallocating instance buffers.
   if (mat !== materials[leaf]) {
-    const size = (o) => Math.max(o.scale.x, o.scale.y, o.scale.z);
+    const size = o=>o.size;
     list.sort((a, b) => size(b) - size(a));
     group.detail = {
       all: list.length,
@@ -531,8 +540,12 @@ for (let { type, mat, list } of Object.values(batches)) {
     };
   }
   list.forEach((o, i) => {
-    o.updateMatrix();
-    group.setMatrixAt(i, o.matrix);
+    packing17.position.set(o.x,o.y,o.z);
+    if(o.quaternion)packing17.quaternion.copy(o.quaternion);
+    else packing17.rotation.set(o.rx,o.ry,o.rz);
+    packing17.scale.set(o.w,o.h,o.d);
+    packing17.updateMatrix();
+    group.setMatrixAt(i,packing17.matrix);
     group.setColorAt(i, o.tint);
   });
   list.length = 0;

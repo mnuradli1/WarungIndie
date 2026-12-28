@@ -53,8 +53,8 @@ function makeCastMaterial() {
         shade(82, 15, 29, 117, "#401e1fac");
         shade(47, 24, 32, 24, "#b449356f");
         shade(44, 19, 20, 9, "#ffd6ad6c");
-        shade(34, 1, 32, 20, "#2c1518d4");
-        shade(31, 8, 20, 12, "#482131a3");
+        shade(34, 1, 30, 17, "#2c15189e");
+        shade(31, 8, 20, 10, "#48213173");
         shade(13, 16, 10, 22, "#5f271c84");
         line([16, 2, 25, -10, 40, -11, 49, -3], "#401a1aa3", 1.2);
         line([18, 5, 31, 16, 46, 9, 51, 3], "#581e1f65", 1);
@@ -106,7 +106,7 @@ function makeCastMaterial() {
       shade(0, 20, 8, 24, "#ffcd9899");
       shade(0, 30, 10, 6, "#ffdfb390");
       shade(0, 42, 5, 9, "#512019a2");
-      shade(0, 68, 23, 6, "#34101399");
+      shade(0, 68, 20, 6, "#34101377");
       // Brow tension, asymmetric cheek bruising, rain and individual age marks.
       const bruiseSide = [1,-1,1,-1,1,-1][id];
       shade(0,-60,91,23,"#201313bf");
@@ -145,7 +145,39 @@ function makeCastMaterial() {
         if(older)for(let j=0;j<3;j++)line([46,2,55,1+j*3,57,3+j*3,62,2+j*3],"#37131580",.84);
         c.restore();
       }
-      const lip=male?25:22;
+      // Individual roots overlap the softer forehead shadow. No additional texture fetches.
+      for(let s of [-1,1]){
+        for(let j=0;j<14;j++){
+          const v=j*.53, x=s*(57+j*.93),y=-50+4*Math.sin(v+id);
+          line([x,y,x-s*7,y+6,x+s*6,y+14,x+s*(4+3*Math.sin(v)),y+23+9*Math.sin(v*4)],older?"#493a3552":"#29191a72",.91);
+        }
+        line([s*16,3,s*23,6,s*42,6,s*48,1],"#ffcfb96c",.63);
+        for(let j=0;j<7;j++){
+          const x=s*(24+j*3.63), y=-5.5+.046*(j-2)**2;
+          line([x,y,x+s,y-.35,x+2*s,y-1.7,x+3*s,y-2.3],"#1a1717ae",.65);
+        }
+      }
+      if(id===5||id===4){
+        line([-30,6,-28,20,-35,23,-34,37],"#f8debf87",.83);
+        shade(-34,37,1.44,2.47,"#ffd8a5b4");
+      }
+      if(id===0){
+        for(const s of [-1,1]){
+          shade(47*s,74,28,19,"#2917179f");
+          shade(s*14,46,17,5,"#251613ac");
+          for(let j=0;j<138;j++){
+            const x=s*(2+j%27),y=42+j%5+Math.abs(x)*.19;
+            line([x,y,x+s*.5,y+2,x+s*3,y+4,x+s*4,y+5.8],"#2015158a",.85);
+          }
+        }
+        shade(0,88,34,21,"#2c1817ac");
+      }
+      if(id===3){
+        shade(-32,-6,28,13,"#21121681");
+        line([-58,-11,-44,-15,-29,-21,-17,-14],"#251b19de",3.7);
+        line([16,-13,30,-16,43,-20,56,-10],"#36201ae3",4.2);
+      }
+      const lip=[26,21,23,22,24,20][id];
       c.fillStyle=male?"#793932":"#923a32";
       c.beginPath(); c.moveTo(-lip,58);
       c.bezierCurveTo(-14,56,-10,49,0,53);
@@ -155,7 +187,7 @@ function makeCastMaterial() {
       line([-lip-1,58,-8,55,4,57,lip+1,58],"#380f13",2);
       line([-14,60,-6,62,6,62,12,60],"#ffbb988f",1.4);
       if (male)
-        for (let j = 0; j < (id===0?1900:850); j++) {
+        for (let j = 0; j < (id===0?2570:580); j++) {
           let x = rand() * 118 - 59,
             y = 45 + rand() * 63;
           if (y + Math.abs(x) * 0.5 > 79 || (y < 53 && Math.abs(x) < 23))
@@ -214,9 +246,11 @@ function makeCastMaterial() {
       vec3 c=reflectedLight.indirectDiffuse+reflectedLight.directDiffuse*direct
           +reflectedLight.directSpecular*min(.38,direct)+reflectedLight.indirectSpecular;
       float top=clamp(.66+dot(normal,normalize(vec3(-.42,.82,.35)))*.52,.31,1.);
-      c*=top;
       float nearView=1.-smoothstep(2.8,7.,length(vViewPosition));
       float skinZone=smoothstep(.247,.254,vMapUv.y);
+      c*=mix(top,.73+.27*top,skinZone);
+      // Soft bounce from nearby concrete keeps the lower face readable.
+      c+=skinZone*nearView*diffuseColor.rgb*.112;
       vec3 reflected=reflect(-normalize(vViewPosition),normal);
       float rain=pow(max(0.,dot(reflected,normalize(vec3(-.29,.62,.91)))),22.);
       c+=nearView*(.15+.85*skinZone)*rain*vec3(.12,.105,.094);
@@ -250,11 +284,11 @@ function civilianFringe(loft,id,head,hair) {
   for(let j=0;j<14;j++){
     const x=side*(j*.008-.049+.003*Math.sin(j*2.7)), z=.119-x*x*6.5;
     const kink=Math.sin(2.17*j+id);
-    const end=1.689+.008*Math.sin(j*.39+id)+.007*kink-.027*Math.pow(Math.abs(j-6.5)/6.5,4);
-    const sweep = side*(.009+.007*Math.cos(.71*j+id));
+    const end=(id===1?1.696:id===2?1.68+.012*Math.sin(j*.23):1.684)+.008*Math.sin(j*.39+id)+.007*kink-.024*Math.pow(Math.abs(j-6.5)/6.5,4);
+    const sweep=side*((id===2?.029:id===1?.018:.009)+.007*Math.cos(.71*j+id));
     loft(head,j%4?hair:0x493127,[
       [end,.0006,.001,z-.002,x-sweep],
-      [1.706,.003+.0016*kink,.004,z+.001,x-sweep*.51],
+      [id===1?1.711:1.706,.003+.0016*kink,.004,z+.001,x-sweep*.51],
       [1.721,.006+.002*kink,.006,z-.004,x+.002*side],
       [1.743,.008+.003*kink,.008,z-.028,x*.72+sweep*.74],
       [1.765,.003,.004,z-.076,x*.49+.023*side]
@@ -321,7 +355,9 @@ function castShape(id, low, playerModel=false) {
     spine = joint(hip, 0, 1.01),
     head = joint(spine, 0, 1.505, 0.033),
     lids = joint(head, 0, 1.644, 0.12),
-    mouth = joint(head,0,1.622,.057);
+    mouth = joint(head,0,1.622,.057),
+    brows=[joint(head,-.035,1.662,.116),joint(head,.035,1.662,.116)],
+    smile=joint(head,0,1.586,.125);
   function vertex(x, y, z, b, col, k, u, v, other = b, mix = 0) {
     pos.push(x, y, z);
     uv.push(u, v);
@@ -337,7 +373,8 @@ function castShape(id, low, playerModel=false) {
     for (let i = 0; i < rows.length; i++) {
       const [y, w, d, z = 0, x = 0, other = b, mix = 0] = rows[i];
       for (let j = 0; j <= n; j++) {
-        const a = ((j / n) * 2 - 1) * PI,
+        const angle=((j/n)*2-1)*PI,
+          a=style==="face"?angle-.45*Math.sin(angle):angle,
           front = Math.cos(a);
         let px = x + w * Math.sin(a),
           pz = z + d * front,
@@ -346,17 +383,20 @@ function castShape(id, low, playerModel=false) {
           u = 0.03 + (0.93 * j) / n,
           v = 0.017 + (0.21 * i) / (rows.length - 1),
           joint2 = other,
-          amount = mix;
+          amount = mix, corner = 0;
         if (tint === skin) {
           u = 0.042 + (0.101 * j) / n;
           v = 0.029 + (0.015 * i) / rows.length;
         }
         if (style === "face") {
-          const jawWidth = [1.07, 0.92, 0.91, 1, 0.94, 0.9][id];
+          const jawWidth = [1.126, 0.96, 0.941, 1.035, 1.009, 0.998][id];
           px *= 1 + (jawWidth - 1) * smooth01((1.628 - y) / 0.074);
           const cheek = smooth01((1.712-y)/.08);
-          px*=1+cheek*[.047,-.021,.011,-.025,.069,-.04][id];
+          px*=1+cheek*[.047,-.021,.011,-.025,.069,-.027][id];
           py+=cheek*[.001,.002,-.002,-.006,-.005,.005][id];
+          // Lift the jaw toward the ear. Keep the chin in front of the throat.
+          py+=.014*(1-front)*smooth01((1.595-y)/.06);
+          pz-=.009*(1-front)*smooth01((1.59-y)/.05);
           if (id === 4) py -= 0.004 * smooth01((1.677 - y) / 0.068);
           if (id === 5) pz -= 0.005 * smooth01((1.65 - y) / 0.055);
           const h = (1.644 - y) * 1000,
@@ -366,24 +406,35 @@ function castShape(id, low, playerModel=false) {
             const eye = g(32, 0, 19, 9);
             pz +=
               front *
-              ([.028,.021,.026,.024,.023,.019][id] * g(0, 28, 10, 10) +
-                0.015 * g(0, 12, 8, 25) +
+              ([.023,.019,.022,.021,.02,.018][id] * g(0, 27, 11, 12) +
+                0.013 * g(0, 10, 9, 25) +
                 0.006 * g(10, 31, 6, 5) +
-                0.005 * g(36, 21, 22, 12) -
+                [.003,.004,.006,.002,.005,.007][id]*g(36,21,26,17) -
                 0.006 * eye +
                 0.009 * g(33, -13, 25, 8) +
                 0.007 * g(8, 56, 19, 7) -
                 .003*g(0,58,18,2) - .003*g(19,40,5,13) +
-                .004*g(31,4,16,4) - .003*g(42,45,20,16) +
+                .004*g(31,4,16,4) - .0015*g(42,45,22,16) +
                 0.006 * g(0, 89, 25, 13));
             value = (0.56 + 0.44 * front) * (1 - 0.15 * eye - 0.22 * g(6, 37, 13, 5));
-            if (h > -10 && h < 10 && xx > 13 && xx < 56) {
-              joint2 = lids;
-              amount = 1;
+            if(Math.abs(h)<12 && xx>9 && xx<57){
+              joint2=lids;
+              const socket=smooth01((xx-9)/9)*smooth01((57-xx)/8);
+              amount=socket*smooth01((12-Math.abs(h))/4);
+            }
+            if(h<=-12&&h>=-39&&xx<69){
+              joint2=brows[px>0?1:0];
+              amount=smooth01((-h-8)/6)*smooth01((39+h)/14)*smooth01((69-xx)/20)*smooth01(xx/13);
             }
             if(h>39 && xx<57){
               joint2=mouth;
-              amount=smooth01((h-39)/29)*smooth01((57-xx)/24);
+              amount=smooth01((h-56)/3.6)*smooth01((57-xx)/28);
+              if(h>54&&h<63)value*=1-.8*g(0,57.8,16,2.25);
+              if(h<79){
+                corner=g(22,58,13,11)*smooth01(xx/18);
+                amount*=1-.85*corner;
+                corner=Math.min(corner,1-amount);
+              }
             }
           } else value = 0.58;
           u = (320 * (id % 3) + 160 + clamp(px * 1600, -158, 158)) / 1024;
@@ -398,9 +449,13 @@ function castShape(id, low, playerModel=false) {
           if (b!==spine) value*=.74+.26*smooth01((y-.13)/.44);
           pz += fold * 0.006;
           py += 0.007 * Math.sin(4 * a + y * 14);
-        } else if (style === "pleat") {
+        } else if (style==="pleat"||style==="mask"){
+          joint2=mouth;
+          amount=smooth01((1.623-y)/.072)*(.38+.62*Math.max(0,front));
+          if(style==="pleat"){
           py += .008*Math.abs(Math.sin(a))+.002*Math.sin(a*3);
           value *= i===0 ? .48 : i===1 ? 1.2 : .86;
+          }
         } else if (style === "fringe") {
           value *= .72+.22*Math.sin(3*a+y*31);
         } else if (style === "hair") {
@@ -408,6 +463,11 @@ function castShape(id, low, playerModel=false) {
           py += 0.006 * Math.sin(a * 6);
         }
         vertex(px, py, pz, b, col, value, u, v, joint2, amount);
+        if(corner>0){
+          joints[joints.length-2]=smile;
+          weights[weights.length-2]=corner;
+          weights[weights.length-4]-=corner;
+        }
         if (i && j) {
           const k = base + i * (n + 1) + j;
           indices.push(k - n - 2, k - n - 1, k, k - n - 2, k, k - 1);
@@ -607,52 +667,84 @@ function castShape(id, low, playerModel=false) {
     );
     if (!low && doctor) {
       loft(fore,0x92c0c0,[
-        [.812,.035,.037,0,wx,hand,.95],
-        [.856,.043,.042,0,wx,hand,.53],
+        [.812,.038,.04,0,wx,hand,.95],
+        [.856,.047,.047,0,wx,hand,.53],
         [.864,.044,.045,0,wx],
         [.872,.042,.043,0,wx]
       ],10);
     }
-    const glove = doctor ? 0x92c0c0 : skin;
-    loft(
-      hand,
-      glove,
-      [
-        [0.741, 0.026, 0.042, 0.016, wx],
-        [0.794, 0.028, 0.049, 0, wx],
-        [0.852, 0.034, 0.033, 0, wx],
-      ],
-      8,
-    );
-    if (!low)
-      for (let j = 0; j < 4; j++) {
-        const len = 0.692 + 0.009 * Math.abs(j - 1),
-          z = 0.042 - j * 0.021;
-        loft(
-          hand,
-          glove,
-          [
-            [len, 0.007, 0.008, z, wx - s * 0.026],
-            [len + 0.024, 0.011, 0.012, z, wx - s * 0.008],
-            [0.766, 0.013, 0.012, z, wx],
-          ],
-          5,
-        );
+    const glove=doctor?0x9ec6c5:playerModel?0x3b3531:skin;
+    loft(hand,glove,[
+      [.745,.014,.029,.004,wx-.005*s],
+      [.759,.022,.045,.004,wx-.004*s],
+      [.789,.024,.047,.002,wx],
+      [.818,.029,.039,.002,wx],
+      [.841,.031,.032,0,wx],
+      [.858,.032,.033,0,wx,fore,.26]
+    ],low?7:10);
+    if(!low)loft(hand,glove,[
+      [.757,.006,.009,.016,wx-.018*s],
+      [.778,.015,.02,.022,wx-.016*s],
+      [.804,.013,.017,.021,wx-.015*s],
+      [.829,.006,.009,.013,wx-.019*s]
+    ],7);
+    const curls=[];
+    for(let j=0;j<4;j++){
+      const z=.034-j*.021;
+      const h=[.071,.081,.075,.061][j];
+      const base=.766-(j===3?.009:0);
+      const flex=joint(hand,wx,base,z);
+      curls.push(flex);
+      const rows=[];
+      const span=low?[1,.54,.02]:mobile?[1,.9,.55,.29,0]:[1,.94,.74,.55,.39,.13,0];
+      for(const u of span){
+        const radius=(.0106-.0036*u+.001*Math.cos(u*PI*4))*(u===1?.32:1);
+        rows.push([base-u*h,radius,radius*.931,z+(.002-j*.0013)*u,
+          wx-s*(.002+.004*u+.016*u*u*u),hand,smooth01((.28-u)*4)]);
       }
+      loft(flex,glove,rows,low||mobile?5:6);
+    }
+    arms.at(-1).curls=curls;
     loft(
       hand,
       glove,
       [
-        [0.745, 0.011, 0.012, 0.053, wx - s * 0.023],
-        [0.781, 0.018, 0.016, 0.047, wx - s * 0.014],
-        [0.817, 0.012, 0.014, 0.026, wx],
+        [.742,.003,.005,.061,wx-s*.035],
+        [.749,.01,.012,.063,wx-s*.031],
+        [.763,.012,.012,.059,wx-s*.022],
+        [.777,.014,.014,.055,wx-s*.017],
+        [.803,.019,.022,.035,wx-s*.009],
+        [.822,.011,.014,.026,wx],
       ],
       6,
     );
+    if(!low){
+      const cuff=doctor?0x609691:playerModel?0x242628:walker?0x303330:band;
+      loft(fore,cuff,[
+        [.841,.041,.043,0,wx,hand,.61],
+        [.845,.045,.045,0,wx,hand,.52],
+        [.861,.046,.046,0,wx,hand,.38],
+        [.864,.043,.043,0,wx,hand,.28]
+      ],10);
+      if(!mobile)for(let j=0;j<3;j++){
+        const z=.024-j*.022;
+        loft(hand,doctor?0x8ba9ab:playerModel?0x2d2d2a:0xb17d60,[
+          [.762,.002,.003,z,wx+s*.015],
+          [.781,.003,.004,z*.95,wx+s*.022],
+          [.811,.003,.002,z*.63,wx+s*.026],
+          [.829,.001,.002,z*.45,wx+s*.028]
+        ],5);
+      }
+    }
     if (!walker && s === -1) {
-      panel(hand, dark, wx + 0.025, 0.751, 0.025, 0.072, 0.165, 0.047);
-      panel(hand, 0x78bfb4, wx + 0.025, 0.753, 0.002, 0.051, 0.046, 0.004);
-      panel(hand, dark, wx + 0.051, 0.627, 0.036, 0.013, 0.13, 0.014);
+      panel(hand,dark,wx+.043,.749,.015,.045,.129,.063);
+      panel(hand,0x44726b,wx+.043,.774,-.017,.037,.043,.003);
+      panel(hand,0x181c1c,wx+.051,.635,.037,.012,.107,.013);
+      if(!low){
+        for(let k=0;k<5;k++)panel(hand,0x555650,wx+.043,.731-.006*k,.047,.036,.002,.003);
+        panel(hand,0xc34d36,wx+.033,.786,.047,.015,.009,.004);
+        panel(hand,0x97936e,wx+.053,.786,.047,.009,.009,.004);
+      }
     }
     // Stitched harness follows the chest curve, with a folded collar and pockets.
     const strap = walker ? 0x423728 : 0x293336;
@@ -778,23 +870,22 @@ function castShape(id, low, playerModel=false) {
       "cloth",
     );
     for (let s of [-1, 1]) {
-      for (let j = 0; j < 12; j++) {
-        const a = (j * PI) / 6;
-        panel(
-          head,
-          0x362927,
-          s * 0.036 + 0.029 * Math.cos(a),
-          1.642 + 0.019 * Math.sin(a),
-          0.119,
-          0.003,
-          0.016,
-          0.004,
-          a,
-        );
+      const base=pos.length/3,segments=low?12:22;
+      const bronze=new T.Color(0x695245);
+      for(let j=0;j<segments;j++){
+        const a=j*2*PI/segments,x=Math.cos(a),y=Math.sin(a);
+        for(let k=0;k<4;k++){
+          const b=k*PI/2,r=Math.cos(b)*.00168;
+          vertex(.036*s+(.029+r)*x,1.641+(.019+r)*y,.123-.005*s*x+.0016*Math.sin(b),
+            head,bronze,.74+.25*y+.34*Math.sin(b),.37,.127);
+          const here=base+j*4,there=base+(j+1)%segments*4,l=(k+1)%4;
+          indices.push(here+k,there+k,there+l,here+k,there+l,here+l);
+        }
       }
-      panel(head, dark, s * 0.071, 1.647, 0.067, 0.004, 0.004, 0.104);
+      panel(head,0x806548,s*.068,1.644,.118,.009,.005,.005);
+      panel(head,dark,s*.071,1.644,.067,.004,.004,.104);
     }
-    panel(head, dark, 0, 1.646, 0.127, 0.022, 0.004, 0.005);
+    panel(head,0x70533c,0,1.644,.129,.017,.003,.004);
   } else {
     loft(
       spine,
@@ -834,10 +925,11 @@ function castShape(id, low, playerModel=false) {
     );
   }
   const profile = [
-    [1.521, 0.011, 0.023, 0.089],
-    [1.532, 0.035, 0.048, 0.069],
-    [1.55, 0.056, 0.071, 0.044],
-    [1.573, 0.071, 0.096, 0.027],
+    [1.527, 0.016, 0.022, 0.079],
+    [1.532, 0.034, 0.044, 0.065],
+    [1.543, 0.049, 0.067, 0.05],
+    [1.559, 0.062, 0.083, 0.035],
+    [1.573, 0.069, 0.096, 0.026],
     [1.59, 0.075, 0.103, 0.018],
     [1.606, 0.079, 0.106, 0.012],
     [1.624, 0.084, 0.11, 0.012],
@@ -850,12 +942,18 @@ function castShape(id, low, playerModel=false) {
   ];
   const skull = [];
   for (let j = 1; j < profile.length; j++) {
-    const count = low ? 1 : j < 3 || j > 9 ? 2 : mobile ? 3 : 4;
+    const count = low ? 1 : j < 5 || j > 10 ? 2 : mobile ? 3 : 4;
     for (let k = 0; k < count; k++)
       skull.push(profile[j - 1].map((v, i) => v + ((profile[j][i] - v) * k) / count));
   }
   skull.push(profile.at(-1));
-  loft(head, 0xffffff, skull, low ? 28 : mobile ? 32 : 44, "face");
+  if(!low){
+    for(const y of [1.584,1.586,1.588,1.637,1.651]){
+      const idx=skull.findIndex(row=>row[0]>y),a=skull[idx-1],b=skull[idx];
+      if(Math.min(y-a[0],b[0]-y)>.0005)skull.splice(idx,0,a.map((v,j)=>v+(b[j]-v)*(y-a[0])/(b[0]-a[0])));
+    }
+  }
+  loft(head, 0xffffff, skull, low ? 28 : mobile ? 32 : 42, "face");
   for (let s of [-1, 1]) {
     loft(
       head,
@@ -884,8 +982,8 @@ function castShape(id, low, playerModel=false) {
         head,
         hair,
         [
-          [id === 4 ? 1.506 : 1.342, 0.024, 0.035, -0.11, 0.087 * s],
-          [1.536, 0.048, 0.097, -0.055, 0.083 * s],
+          [id === 4 ? 1.506 : id===2?1.455:1.342, 0.024, 0.035, -0.11, 0.087 * s],
+          [1.536, id===2?.027:.048, id===2?.05:.097, -0.055, 0.083 * s],
           [1.674, 0.036, 0.082, -0.019, 0.077 * s],
           [1.72, 0.019, 0.048, -0.015, 0.063 * s],
         ],
@@ -914,7 +1012,7 @@ function castShape(id, low, playerModel=false) {
     head,
     hair,
     [
-      [1.691, 0.086, 0.11, 0.01],
+      [id===1?1.698:1.691, 0.086, 0.11, 0.01],
       [1.72, 0.088, 0.11, 0.009],
       [1.753, 0.064, 0.079, 0.002],
       [1.773, 0.023, 0.039, -0.014],
@@ -924,13 +1022,13 @@ function castShape(id, low, playerModel=false) {
     "hair",
   );
   if (!low && !male && id !== 4)
-    for (let i = 0; i < (mobile ? 16 : 27); i++) {
+    for (let i = 0; i < (id===1?7:mobile?16:27); i++) {
       const a = 0.62 + ((i * 2.399) % 5.02),
         sn = Math.sin(a),
         cs = Math.cos(a);
       const x = sn * 0.087,
         z = 0.012 + cs * 0.111,
-        len = 0.033 + 0.11 * Math.pow(Math.sin(i * 2.73), 2);
+        len = 0.033 + (id===1?.018:id===2?.054:.11) * Math.pow(Math.sin(i * 2.73), 2);
       loft(
         head,
         i % 3 ? hair : 0x3c3029,
@@ -1001,7 +1099,7 @@ function castShape(id, low, playerModel=false) {
         [1.614, 0.074, 0.096, 0.063],
         [1.629, 0.029, 0.042, 0.112],
       ],
-      16,
+      16,"mask",
     );
     if (!low) respirator(loft,head);
   } else if (id === 2) {
@@ -1119,7 +1217,7 @@ function castShape(id, low, playerModel=false) {
   geo.setIndex(indices);
   geo.computeVertexNormals();
   geo.boundingSphere = new T.Sphere(new V(0, 1, 0), 1.43);
-  const result = { geo, bones, arms, legs, head, hip, spine, lids, mouth };
+  const result = { geo, bones, arms, legs, head, hip, spine, lids, mouth, brows, smile };
   castMeshes.set(key, result);
   return result;
 }
@@ -1140,7 +1238,15 @@ function survivor(look, walker = false, playerModel=false) {
   model.bind(new T.Skeleton(rig));
   model.boundingSphere = form.geo.boundingSphere;
   const limbs = (rows) =>
-    rows.map(([a, b, c]) => {
+    rows.map(row => {
+      const [a,b,c]=row;
+      if(row.curls){
+        const side=row===form.arms[0]?-1:1;
+        rig[a].curls=row.curls.map((n,i)=>{
+          rig[n].rotation.z=-side*((!walker&&side<0?.187:.089)+i*.064);
+          return rig[n];
+        });
+      }
       rig[a].knee = rig[b];
       rig[a].end = rig[c];
       return rig[a];
@@ -1160,6 +1266,8 @@ function survivor(look, walker = false, playerModel=false) {
     head: rig[form.head],
     lids: rig[form.lids],
     mouth: rig[form.mouth],
+    smile:rig[form.smile],
+    brows:form.brows.map(i=>rig[i]),
     arm: arms[0],
     arms,
     legs,
@@ -1215,8 +1323,9 @@ function eyelidOpen(t,id,strain){
 function speakingLevel(id) {
   const buf=talking?.source?.buffer;
   if(!buf || talking.actor || !talking.line)return 0;
-  const who=["BAYU","MIRA","RATIH","DINI","IWAN","YATI"][id];
-  if(!talking.line.slice(0,12).toUpperCase().includes(who))return 0;
+  const who=["BAYU","MIRA","RATIH","IWAN","YATI","DINI"][id];
+  const speaker=talking.line.split(" · ",1)[0].toUpperCase();
+  if(speaker.length>16||!speaker.endsWith(who))return 0;
   const data=buf.getChannelData(0), start=Math.floor(voiceCursor()*buf.sampleRate);
   let total=0;
   for(let i=start;i<start+360&&i<data.length;i+=12)total+=Math.abs(data[i]);
@@ -1232,9 +1341,40 @@ function actSurvivor(r, t, d, travel = 0, bend = 0, guide = false) {
   const voice=d<9&&!r.replay?speakingLevel(id):0;
   const change=1-Math.exp(-Math.min(.1,Math.max(0,t-(r.lipTime??t-.02)))*26);
   r.lipTime=t;
-  r.mouth.rotation.x+=(.165*voice-r.mouth.rotation.x)*change;
+  r.mouth.rotation.x+=((id===1?.074:.107)*voice+.033*(r.anxiety||0)-r.mouth.rotation.x)*change;
   head.rotation.x+=r.mouth.rotation.x*.2;
-  lids.scale.y=eyelidOpen(t,id,Math.max(bend,r.flare||0));
+  const fear=Math.max(bend,r.flare||0,r.stress||0);
+  r.anxiety=(r.anxiety||0)+(fear-(r.anxiety||0))*change*.32;
+  r.ease=(r.ease||0)+((r.relief||0)-(r.ease||0))*change*.26;
+  if(id===1){
+    // Mira’s jaw is behind the respirator. Let the mask move with each exhale.
+    r.mouth.position.z=.024+.0014*breath*(1+r.anxiety)+.002*voice;
+    r.head.rotation.x+=.013*voice+.009*breath*r.anxiety;
+  }
+  r.smile.position.y=.081+.0036*r.ease-.0033*r.anxiety-.0027*voice;
+  r.smile.scale.x=1+.087*r.ease+.056*r.anxiety-.04*voice;
+  r.smile.rotation.z=.041*r.ease*Math.sin(phase*.82);
+  const blink=eyelidOpen(t,id,fear);
+  lids.scale.y=blink*(.95+.28*r.anxiety-.16*r.ease);
+  // Compensate for the small differences in vertical eye placement on each skull.
+  lids.position.y=.139+(1-lids.scale.y)*[-.0007,0,-.0036,-.007,-.008,.002][id];
+  lids.position.z=.087+.0026*(1-blink);
+  // A short saccade precedes the head turning to face a sound.
+  const focus=clamp((r.attention||0)-head.rotation.y,-.53,.53);
+  const glance=Math.sin(phase*1.59)*smooth01((Math.sin(phase*.61)-.58)*2.38);
+  const target=blink*(.009*focus+.0017*glance);
+  lids.position.x+=(target-lids.position.x)*change;
+  if(d<10)for(let j=0;j<2;j++){
+    const side=j?1:-1,brow=r.brows[j],lift=.00135*Math.sin(phase*.67+.43*side);
+    brow.position.y=.157+lift+.0064*r.anxiety+.0019*voice-.0008*r.ease;
+    brow.position.x=side*(.035-.0028*r.anxiety);
+    brow.rotation.z=-side*(.146*r.anxiety+.041*voice-.061*r.ease);
+  }
+  for(let i=0;i<2;i++){
+    const curl=arms[i].curls,side=i?1:-1;
+    const closed=!walking&&!i?.197:guide&&!i?.014:.084+.29*r.anxiety+.19*Math.abs(travel);
+    for(let j=0;j<4;j++)curl[j].rotation.z=-side*(closed+j*.061+.033*Math.sin(phase+j*.36));
+  }
   spine.rotation.x = 0.033 + 0.021 * breath + 0.31 * bend + 0.09 * Math.abs(travel);
   spine.rotation.y = 0.041 * Math.sin(phase * 0.43) + 0.29 * travel;
   spine.rotation.z = 0.026 * Math.cos(phase * 0.54) - 0.09 * bend;

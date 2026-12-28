@@ -60,6 +60,7 @@
   var sceneCtx = sceneCanvas.getContext('2d', { willReadFrequently: true });
   sceneCtx.imageSmoothingEnabled = false;
   var outImg = mainCtx.createImageData(CANVAS_W, CANVAS_H);
+  window.HorrorArtisanal?.fitCamera?.(sceneCtx,mainCtx,outImg);
 
   function syncCanvasAspect() {
     var shell = document.getElementById('phone-shell');
@@ -67,7 +68,7 @@
     var r = shell.getBoundingClientRect();
     if (r.width < 10 || r.height < 10) return;
     var targetH = Math.max(340, Math.min(480, Math.round(CANVAS_W * (r.height / r.width))));
-    if (targetH !== CANVAS_H || canvas.width !== CANVAS_W || canvas.height !== targetH) {
+    if (targetH !== CANVAS_H || canvas.width !== sceneCanvas.width || canvas.height !== sceneCanvas.height) {
       CANVAS_H = targetH;
       canvas.width = CANVAS_W;
       canvas.height = CANVAS_H;
@@ -76,6 +77,7 @@
       mainCtx.imageSmoothingEnabled = false;
       sceneCtx.imageSmoothingEnabled = false;
       outImg = mainCtx.createImageData(CANVAS_W, CANVAS_H);
+      window.HorrorArtisanal?.fitCamera?.(sceneCtx,mainCtx,outImg);
       if (window.HorrorArtisanal && window.HorrorArtisanal.createDustMotes) {
         dustMotes = window.HorrorArtisanal.createDustMotes(26, CANVAS_W, CANVAS_H);
       }

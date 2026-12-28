@@ -410,7 +410,7 @@
   for(var gi=0;gi<grainTile.length;gi++)grainTile[gi]=(hash2(gi,71)*256|0)-128;
   var nightTables=new WeakMap();
   // Generated from engine/lighting.ts by tests/build-light.cjs.
-  const lightingKernel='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';
+  const lightingKernel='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';
   let lightUnit;
   function getLighting(){
     if(lightUnit!==undefined)return lightUnit;
@@ -431,11 +431,51 @@
     }catch{} // A script policy may disallow WebAssembly. JS uses the same tables below.
     return lightUnit;
   }
+  // Gameplay and pointer coordinates always stay in the authored space.
+  // On sufficiently large fine-pointer displays, paint paths, faces and
+  // lettering into twice the physical resolution before exposing the film.
+  const detailFrames=new WeakMap();
+  const largeScreen=global.matchMedia?.('(min-width: 1000px) and (min-height: 600px) and (pointer: fine)');
+  function fitCamera(source,display,film){
+    const manual=global.Malam?.detail;
+    if(!film||!source||!display||(!manual&&(!largeScreen?.matches||global.navigator?.hardwareConcurrency<4))||
+       global.Malam?.fps===30||film.width>256||film.width%2||
+       !getLighting()||source.canvas.width!==film.width||display.canvas.width!==film.width||
+       source.canvas.height!==film.height||display.canvas.height!==film.height)return;
+    const w=film.width*2,h=film.height*2;
+    const picture=display.createImageData(w,h);
+    for(const ctx of [source,display]){
+      ctx.canvas.width=w;ctx.canvas.height=h;
+      ctx.scale(2,2);
+    }
+    display.canvas.style.setProperty('image-rendering','auto');
+    detailFrames.set(film,picture);
+  }
+  function exposeDetail(o){
+    const hd={...o,density:2};
+    for(const key of ['beamCx','beamCy','beamRadius'])if(hd[key]!==undefined)hd[key]*=2;
+    if(hd.emissiveBoxes)hd.emissiveBoxes=hd.emissiveBoxes.map(b=>({...b,x:2*b.x,y:2*b.y,w:2*b.w,h:2*b.h}));
+    return hd;
+  }
   function renderNightPass(srcCtx, dstCtx, outImg, opts) {
     var o = opts || {};
     var W = outImg.width;
     var H = outImg.height;
     if(W>=200 && H>=250) global.Malam?.paint?.(srcCtx,W,H);
+    const hd=detailFrames.get(outImg);
+    if(hd){
+      if((!global.Malam?.detail&&!largeScreen?.matches)||global.Malam?.fps===30){
+        // Downsample the transition frame once. Never oscillate between two
+        // densities when the automatic limiter recovers after a slow section.
+        const copy=document.createElement('canvas');copy.width=W;copy.height=H;
+        copy.getContext('2d').drawImage(srcCtx.canvas,0,0,W,H);
+        for(const c of [srcCtx.canvas,dstCtx.canvas]){c.width=W;c.height=H}
+        dstCtx.canvas.style.removeProperty('image-rendering');
+        srcCtx.drawImage(copy,0,0);detailFrames.delete(outImg);
+      }else{
+        W=hd.width;H=hd.height;outImg=hd;o=exposeDetail(o);
+      }
+    }
     var srcData = srcCtx.getImageData(0, 0, W, H).data;
     var dstData = outImg.data;
 
@@ -452,6 +492,7 @@
     var eyeClosePx = clamp(o.eyelidAmt || 0, 0, 1) * (H * 0.52);
     var grainSeed = ((o.time || 0) * 60) | 0;
     var chromaShift = o.chromaShift !== undefined ? clamp(Math.round(o.chromaShift),0,W-1) : (panic > 0.65 ? 2 : panic > 0.40 ? 1 : 0);
+    if(o.density===2)chromaShift=Math.min(chromaShift*2,4);
     var scanlines = (mode === 'nvg' || mode === 'crt' || o.scanlines);
     var emissiveBoxes = o.emissiveBoxes || null; // [{ x, y, w, h, boost }]
 
@@ -492,9 +533,8 @@
     var rgbOffset=4*chromaShift;
     var color=[r0,r1,g0,g1,b0,b1,greenGrain,blueGrain,dither];
     var fast=W<=512&&W%4===0&&chromaShift<=4&&(!lights||emissiveBoxes.length<=128)&&getLighting();
-    if(fast&&srcData.length>fast.input.length)fast=null;
     if(fast){
-      fast.input.set(srcData);fast.color.set(color);fast.x.set(xDist);fast.edge.set(vignette);
+      fast.color.set(color);fast.x.set(xDist);fast.edge.set(vignette);
       // Clamp rectangles on the host. Only bounded, nonempty spans are sent
       // to the batched kernel, including lamps partially off the left edge.
       var boxCount=0;
@@ -507,9 +547,15 @@
         boxes[pos+2]=lamp.y;boxes[pos+3]=lamp.y+lamp.h;
         boxes[pos+4]=strength;boxes[pos+5]=lamp.featherY&&lamp.h>0?2/lamp.h:0;
       }
-      fast.frame(W,H,beamCy,invRadiusSq*2800,effAmbient+flash*1.65,effBeam,Math.max(0,panic-.52)*86,
-        grainScale,grainSeed,rgbOffset,boxCount,Number(nvg),Number(!!scanlines),eyeClosePx);
-      dstData.set(fast.out.subarray(0,dstData.length));
+      // Keep the 1 MiB working set even when the physical pixels quadruple.
+      var band=Math.floor(fast.input.length/(4*W));
+      for(var topY=0;topY<H;topY+=band){
+        var endY=Math.min(topY+band,H),start=4*W*topY,end=4*W*endY;
+        fast.input.set(band>=H?srcData:srcData.subarray(start,end));
+        fast.frame(W,H,beamCy,invRadiusSq*2800,effAmbient+flash*1.65,effBeam,Math.max(0,panic-.52)*86,
+          grainScale,grainSeed,rgbOffset,boxCount,Number(nvg),Number(!!scanlines),eyeClosePx,topY,endY,o.density||1);
+        dstData.set(fast.out.subarray(0,end-start),start);
+      }
       dstCtx.putImageData(outImg,0,0);
       return;
     }
@@ -517,14 +563,15 @@
     for (var py = 0; py < H; py++) {
       var inLid = eyeClosePx > 1 && (py < eyeClosePx || py > H - eyeClosePx);
       var lidEdge = Math.min(py - eyeClosePx, (H - eyeClosePx) - py);
-      var lidFade = inLid ? 0 : (eyeClosePx > 1 && lidEdge < 20 ? lidEdge / 20 : 1.0);
+      var fade=20*(o.density||1);
+      var lidFade = inLid ? 0 : (eyeClosePx > 1 && lidEdge < fade ? lidEdge / fade : 1.0);
       var dy = py - beamCy;
       var dySq = dy * dy * invRadiusSq * 2800;
       var vy=py/H*2-1, rowLight=1-vy*vy*.34;
       var grainOffset=(py*397+grainSeed*881+((py*grainSeed)&255))&16383;
       var bRow = (py & 3) * 4;
       var rowOff = py * W;
-      var scanMul = (scanlines && (py & 1) === 1) ? 0.84 : 1.0;
+      var scanMul = (scanlines && (py & (o.density||1))) ? 0.84 : 1.0;
 
       if (lights && !inLid) {
         lights.fill(0);
@@ -1502,6 +1549,7 @@
     vnoise: vnoise,
     fbm: fbm,
     bakePortrait: bakePortrait,
+    fitCamera: fitCamera,
     renderNightPass: renderNightPass,
     bakeSurface: bakeSurface,
     drawLungingScare: drawLungingScare,

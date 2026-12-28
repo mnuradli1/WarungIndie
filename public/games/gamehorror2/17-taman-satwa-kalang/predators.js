@@ -46,19 +46,8 @@ const roadPredators = (() => {
         continue;
       }
       if (m.material.isMaterial) continue; // Independent animated face
-      const tint = new T.Color(m.material);
-      m.updateMatrix();
-      const geo = m.geometry.clone().applyMatrix4(m.matrix);
-      const a = geo.attributes,
-        offset = pos.length / 3;
-      pos.push(...a.position.array);
-      nor.push(...a.normal.array);
-      uv.push(...a.uv.array);
-      for (let i = 0; i < a.position.count; i++)
-        rgb.push(tint.r, tint.g, tint.b);
-      for (const i of geo.index.array) idx.push(offset + i);
+      appendSurface17(m.geometry,m,new T.Color(m.material),pos,nor,uv,rgb,idx);
       g.remove(m);
-      geo.dispose();
       if (m.geometry !== globe) m.geometry.dispose();
     }
     if (!idx.length) return;

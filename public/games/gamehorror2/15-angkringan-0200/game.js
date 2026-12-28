@@ -368,6 +368,7 @@
   sceneCanvas.height = H;
   var sctx = sceneCanvas.getContext('2d', { willReadFrequently: true });
   var outImg = ctx.createImageData(W, H);
+  window.HorrorArtisanal?.fitCamera?.(sctx,ctx,outImg);
 
   var HA = window.HorrorArtisanal || null;
   var texWood = HA ? HA.bakeSurface(W, 140, 'wood', 17) : null;

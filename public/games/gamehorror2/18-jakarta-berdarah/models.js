@@ -67,6 +67,28 @@ function rearDrum(p, pump) {
     box(mount,i?0x898d82:0xe8e2ca,i*.01,.021,-.013,.002,.003,i?.01:.019);
 }
 
+// An elliptical finger follows the curve of the handle. The section normals
+// turn with the wrist so the glove stays closed around the grip.
+function curledFinger(p,y,size,color){
+ const path=[[-.003,-.045,.006],[-.016,-.046,.017],[-.04,-.037,.021],[-.055,-.017,.02],
+   [-.056,.013,.021],[-.042,.04,.024],[-.023,.052,.021],[.008,.057,.023],[.033,.054,.022],[.06,.032,.026],[.071,.012,.024]];
+ const n=mobile?6:8,verts=[],idx=[];
+ for(let i=0;i<path.length;i++){
+   const [x,z,r]=path[i],a=path[Math.max(0,i-1)],b=path[Math.min(i+1,path.length-1)];
+   const angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
+   for(let j=0;j<n;j++){
+     const phi=j*2*PI/n,dr=Math.sin(phi)*r*size;
+     verts.push(x-Math.sin(angle)*dr,y+Math.cos(phi)*size*r-.11*x,z+Math.cos(angle)*dr);
+     if(i){
+       const q=(i-1)*n+j,l=(i-1)*n+(j+1)%n;
+       idx.push(q,l,l+n,q,l+n,q+n);
+     }
+   }
+ }
+ const geo=new T.BufferGeometry().setAttribute("position",new T.Float32BufferAttribute(verts,3));
+ geo.setIndex(idx);geo.computeVertexNormals();
+ mesh(p,geo,color,0,0,0);
+}
 function supportGrip(p) {
   for (let j = 0; j < 2; j++)
     for (let k = 0; k < 5; k++)
@@ -85,14 +107,15 @@ function supportGrip(p) {
   for (let i = 0; i < 4; i++)
     mesh(p,simpleRound, 0x443b31, -0.089, -0.023, -0.517 - 0.043 * i, 0.074, 0.14, 0.056);
   // Folded, double-layer thumb and split knuckle protection on the support hand.
-  mesh(p,ballG,0x372d24,-.121,.006,-.514,.076,.122,.158).rotation.x=-.62;
-  mesh(p,ballG,0x5a4c3d,-.111,.045,-.563,.068,.074,.12).rotation.x=-.29;
-  mesh(p,simpleRound,0x28241e,-.134,.055,-.568,.029,.054,.096).rotation.x=-.28;
+  const thumb=group(p,-.129,-.037,-.49);
+  thumb.rotation.set(-.76,.186,-.172);
+  gloveLoft(thumb,0x544236,[[-.046,.032,.034,.014],[0,.042,.036,.007],[.052,.037,.036],[.099,.032,.035,-.011],[.151,.023,.03,-.023]],9);
+  gloveLoft(thumb,0x222320,[[.086,.037,.038,-.007],[.107,.036,.037,-.01],[.142,.031,.032,-.018],[.163,.022,.024,-.024],[.175,.004,.003,-.026]],9);
+  for(let k=0;k<3;k++)mesh(thumb,simpleRound,0x28241e,-.026,.062+k*.021,.005,.019,.016,.046);
   for(let k=0;k<4;k++){
     const z=-.523-.042*k;
-    mesh(p,simpleRound,0x29251f,-.121,-.046,z,.06,.063,.042);
-    box(p,0x907455,-.15,-.043,z,.0022,.004,.023).rotation.z=-.4;
-    box(p,0xb09770,-.131-k*.006,-.005-k*.011,-.451,.008,.003,.004).rotation.z=-.7;
+    mesh(p,simpleRound,0x25231e,-.127,-.046,z,.067,.067,.041);
+    box(p,0x987556,-.159,-.042,z,.004,.004,.023).rotation.z=-.4;
   }
   const wrist=group(p,-.175,-.18,-.472);
   wrist.rotation.set(.68,-.72,0);
@@ -102,9 +125,13 @@ function supportGrip(p) {
   }
   for(const [z,w,col] of [[-.035,.178,0x1d2224],[0,.193,0x494a3e],[.029,.204,0x242927],[.042,.21,0x393e37]])
     cyl(wrist,col,0,0,z,w,.035,w).rotation.x=PI/2;
-  box(wrist,0x292d29,0,.092,.012,.092,.018,.056);
-  box(wrist,0x84806d,0,.103,.006,.066,.007,.031);
-  box(wrist,0x353630,0,.107,.006,.055,.003,.019);
+  box(wrist,0x292d29,0,.091,.012,.092,.022,.056);
+  box(wrist,0x84806d,0,.105,.006,.072,.011,.044);
+  box(wrist,0x353630,0,.11,.006,.066,.006,.041);
+  for(let j=0;j<2;j++)for(const s of [-1,1]){
+    box(wrist,0x998467,s*.041,.101,j*.018,.003,.003,.01);
+    box(wrist,0x202420,s*.051,.083,j*.019,.014,.013,.015);
+  }
   // Frayed red and white fabric patch sewn to the cuff.
   for(let side of [-1,1]) {
     box(wrist,side===1?0xd7cab0:0x982b22,.001,.114,.007+side*.01,.064,.004,.02);
@@ -570,20 +597,32 @@ function makeBlade(i) {
     cyl(m, j % 2 ? 0x362c27 : 0x141517, 0, -0.28 + j * 0.026, 0, 0.077, 0.024, 0.077).rotation.z = 0.14;
   const fist=m.children.length;
   // Leather cuff, individual bent fingers and thumb.
-  ball(m, 0x242420, 0.048, -0.132, 0.015, 0.144, 0.203, 0.15);
-  for (let j = 0; j < 4; j++) {
-    const y = -0.06 - 0.043 * j;
-    ball(m, 0x403933, -0.004, y, 0.041, 0.126, 0.054, 0.075).rotation.z = 0.08;
-    ball(m, 0x211e1f, -0.047, y, -0.003, 0.053, 0.047, 0.098);
-  }
-  ball(m, 0x5b4d3f, 0.044, -0.093, 0.082, 0.069, 0.145, 0.06).rotation.z = -0.74;
-  cyl(m, 0x14171a, 0.061, -0.238, 0.029, 0.182, 0.073, 0.165);
-  ball(m, 0x343533, 0.106, -0.365, 0.082, 0.219, 0.344, 0.21).rotation.z = 0.32;
+  gloveLoft(m,0x332e29,[
+    [-.238,.059,.06,.029,.057],[-.203,.067,.062,.019,.055],
+    [-.15,.055,.071,.009,.066],[-.088,.048,.074,.003,.065],
+    [-.055,.052,.062,.002,.059],[-.031,.032,.048,0,.056],[-.026,.004,.004,0,.054]]);
   for(let j=0;j<4;j++){
-    const y=-.06-.043*j;
-    mesh(m,simpleRound,0x231e1a,-.019,y,.073,.051,.032,.021).rotation.z=.08;
-    box(m,0xa58868,-.016,y+.001,.083,.026,.002,.002).rotation.z=.08;
+    const y=-.061-j*.044;
+    curledFinger(m,y,[1,1.04,.969,.886][j],0x55473a);
+    const pad=group(m,-.056,y+.005,.044);
+    pad.rotation.y=-.792;
+    mesh(pad,simpleRound,0x272622,0,0,0,.071,.037,.029);
+    for(let a=-1;a<=1;a++)box(pad,0x85715c,a*.014,0,a?.011:.013,.009,.002,.002);
   }
+  const thumb=group(m,.046,-.073,.074);
+  thumb.rotation.z=-.81;
+  gloveLoft(thumb,0x584638,[[-.102,.004,.003,.018],[-.092,.018,.019,.015],[-.065,.028,.024,.016],[-.036,.028,.022,.012],[-.01,.032,.027],[.029,.032,.029,-.019],[.051,.026,.029,-.044],[.066,.004,.004,-.056]],9);
+  gloveLoft(thumb,0x242424,[[-.106,.003,.006,.018],[-.093,.022,.022,.015],[-.07,.029,.027,.016],[-.056,.029,.027,.016]],9);
+  for(let j=0;j<4;j++){
+    const y=-.061-j*.043;
+    mesh(m,simpleRound,0x272727,.112,y-.013,.001,.03,.047,.096);
+    if(!mobile)mesh(m,simpleRound,0x403832,.124,y-.013,.001,.016,.028,.074);
+  }
+  cyl(m,0x14171a,.061,-.238,.029,.182,.074,.165);
+  cyl(m,0x423f33,.061,-.247,.029,.189,.043,.171);
+  const sleeve=group(m,.106,-.365,.082);
+  sleeve.rotation.set(-.34,0,.32);
+  gloveLoft(sleeve,0x353b39,[[-.259,.114,.113],[-.037,.109,.099],[.013,.121,.106],[.027,.098,.098],[.068,.106,.103],[.119,.074,.071]]);
   const hold=m.children.splice(fist);
   // Hammered tang marks, filed edge and brass bolster near the hand.
   if (i===0 || i===1 || i===3) {
@@ -990,6 +1029,48 @@ function fieldCase(p){
 
 // Shared left hand for short interactions. It yields to firing, aiming and reloads.
 let fieldHand,dressing,grime;
+// Elliptical cross sections follow the bones, with a low vertex cost on touch devices.
+function gloveLoft(p,color,rows,n=mobile?8:12){
+  const a=[],idx=[];
+  for(let i=0;i<rows.length;i++){
+    const [y,w,h,z=0,x=0]=rows[i];
+    for(let j=0;j<n;j++){
+      const angle=2*PI*j/n;
+      a.push(x+Math.sin(angle)*w,y,z+Math.cos(angle)*h);
+      if(i){
+        const q=(i-1)*n+j,next=(i-1)*n+(j+1)%n;
+        idx.push(q,next,next+n,q,next+n,q+n);
+      }
+    }
+  }
+  const geo=new T.BufferGeometry().setAttribute("position",new T.Float32BufferAttribute(a,3));
+  geo.setIndex(idx);geo.computeVertexNormals();
+  return mesh(p,geo,color,0,0,0);
+}
+let gloveFabric;
+function gloveFinish(mesh){
+  if(!gloveFabric){
+    const fabric=texture(128,128,(c,w,h)=>{
+      const img=c.createImageData(w,h);
+      let salt=928;
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+        salt=(Math.imul(salt,1664525)+1013904223)>>>0;
+        const k=(y*w+x)*4,v=184+(salt>>>26)+(((x+y)%4)<2?8:-8)+(x%3?11:-9);
+        img.data[k]=v+2;img.data[k+1]=v;img.data[k+2]=v-4;img.data[k+3]=255;
+      }
+      c.putImageData(img,0,0);
+    });
+    fabric.wrapS=fabric.wrapT=T.RepeatWrapping;
+    gloveFabric=new T.MeshPhongMaterial({map:fabric,color:0xffffff,vertexColors:true,specular:0x171514,shininess:14});
+  }
+  const a=mesh.geometry.attributes.position,uv=new Float32Array(a.count*2);
+  for(let i=0;i<a.count;i++){
+    uv[2*i]=a.getX(i)*5.7+a.getZ(i)*1.92;
+    uv[2*i+1]=a.getY(i)*5.7-a.getZ(i)*1.36;
+  }
+  mesh.geometry.setAttribute("uv",new T.BufferAttribute(uv,2));
+  mesh.material=gloveFabric;
+}
 function fieldHands(){
   const p=fieldHand=group(weaponScene);
   const dark=0x22272a,hide=0x524942,stitch=0x847963;
@@ -1000,34 +1081,109 @@ function fieldHands(){
   box(cuff,0x202324,.012,-.116,.077,.104,.066,.017);
   box(cuff,0x9a3525,.012,-.1,.089,.086,.019,.007);
   box(cuff,0xc1bdac,.012,-.12,.089,.086,.019,.007);
-  ball(p,dark,0,-.066,.023,.138,.171,.123);
-  cyl(p,hide,0,-.084,.017,.148,.042,.134).rotation.x=-.27;
-  box(p,dark,.014,-.078,.081,.094,.031,.021);
-  ball(p,0x383636,0,.025,0,.163,.193,.094);
-  ball(p,hide,-.003,.036,.03,.146,.144,.058);
-  for(let j=0;j<3;j++)box(p,stitch,-.041+j*.039,.023,.059,.004,.056,.002).rotation.z=(j-1)*-.14;
-  const thumb=group(p,.078,.028,-.018);thumb.rotation.z=-.89;
-  ball(thumb,hide,0,0,0,.072,.107,.072);
-  ball(thumb,dark,0,.045,-.028,.057,.101,.057).rotation.x=-.76;
-  const digits=group(p,0,.089,-.007);
-  for(let i=0;i<4;i++){
-    const x=(i-1.5)*.038,h=[.065,.081,.09,.082][i];
-    const kn=group(digits,x,0,0);kn.rotation.z=.091*(1.7-i);
-    ball(kn,dark,0,.002,.029,.036,.049,.033);
-    ball(kn,hide,0,h*.4,0,.042,h,.048).rotation.x=-.127;
-    cyl(kn,dark,0,h*.65,-.004,.039,.014,.041);
-    ball(kn,0x312e2a,0,h*.93,-.026,.038,.068,.039).rotation.x=-.79;
-    ball(kn,hide,0,h*1.13,-.052,.038,.053,.037).rotation.x=-1.14;
+  for(const side of [-1,1]){
+    for(let i=0;i<7;i++)box(cuff,0xa18e72,side*.046,-.138+i*.007,.089,.002,.004,.002);
   }
-  batch(digits);p.remove(digits);batch(p);p.add(digits);p.userData.fingers=digits;
+  for(let i=-3;i<=3;i++)box(cuff,0xc2ae91,.012+i*.012,-.131,.093,.007,.002,.002);
+  mesh(p,simpleRound,dark,0,-.066,.023,.138,.171,.123);
+  cyl(p,hide,0,-.084,.017,.148,.042,.134).rotation.x=-.27;
+  const clasp=group(p,0,-.067,.082);
+  clasp.rotation.x=-.33;
+  box(clasp,dark,0,0,0,.114,.046,.019);
+  for(let s of [-1,1]){
+    box(clasp,stitch,.014,s*.016,.014,.055,.004,.006);
+    box(clasp,stitch,.014+s*.027,0,.014,.004,.031,.006);
+  }
+  box(clasp,0x473c35,-.021,0,.011,.072,.021,.012);
+  for(let j=0;j<5;j++)box(clasp,0x101516,-.045+j*.012,0,.018,.004,.005,.002);
+  gloveLoft(p,0x332c27,[
+    [-.088,.059,.047,.021],[-.034,.062,.047,.011],[.009,.073,.038,.002],
+    [.046,.081,.035,.001],[.073,.081,.033],[.089,.076,.026],[.103,.061,.006]
+  ]);
+  gloveLoft(p,hide,[
+    [-.054,.046,.004,.063],[-.014,.047,.007,.057],[.034,.062,.009,.039],
+    [.071,.065,.007,.032],[.08,.056,.004,.029]
+  ]);
+  for(const side of [-1,1]){
+    gloveLoft(p,0x242629,[
+      [-.055,.012,.011,.052,.046*side],[.016,.017,.018,.031,.056*side],
+      [.064,.013,.014,.021,.066*side],[.095,.01,.014,.005,.062*side]
+    ],7);
+  }
+  for(let i=0;i<4;i++){
+    const x=(i-1.5)*.034;
+    const y=.048-.004*Math.abs(i-1.6);
+    const pad=group(p,x,y,.044-.0025*Math.abs(i-1.5));
+    pad.rotation.x=-.279;
+    pad.rotation.y=.049*(i-1.5);
+    mesh(pad,mobile?boxG:simpleRound,0x211f20,0,0,0,.034,.062,.022);
+    mesh(pad,simpleRound,i===3?0x765942:0x564937,0,.003,.009,.026,.044,.011);
+    for(let k=mobile?0:-1;k<=(mobile?0:1);k++)box(pad,0x342c24,0,k*.007,.014,.018,.002,.002);
+  }
+  for(const s of [-1,1])for(let j=0;j<11;j+=mobile?2:1){
+    const u=j/10;
+    box(p,0xb3946e,s*(.042+.019*u),-.047+.117*u,.064-.027*u,.002,.006,.002).rotation.x=-.21;
+  }
+  if(!mobile)for(let i=-2;i<=2;i++)mesh(p,simpleRound,0x252021,i*.016,.007,.056,.006,.007,.003);
+  const thumb=group(p,.064,.01,-.014);
+  thumb.rotation.z=-.817;
+  gloveLoft(thumb,hide,[[-.037,.021,.022,0],[.007,.034,.028,0],[.035,.029,.027,-.005],[.077,.025,.025,-.021],[.1,.022,.019,-.034]],9);
+  gloveLoft(thumb,0x282828,[[.063,.027,.026,-.015],[.078,.027,.026,-.021],[.097,.024,.022,-.032],[.112,.014,.013,-.041],[.114,.002,.003,-.046]],9);
+  for(let i=0;i<3;i++)cyl(thumb,dark,0,.036+i*.007,-.006-.003*i,.061,.003,.057).rotation.x=-.36;
+  const digits=group(p,0,.078,-.003);
+  for(let i=0;i<4;i++){
+    const x=(i-1.5)*.038,h=[.091,.116,.131,.122][i];
+    const kn=group(digits,x,0,0);
+    kn.rotation.z=.055*(1.4-i);
+    const w=i===0?.0173:.0196;
+    gloveLoft(kn,hide,[
+      [-.014,w,.023,.002],[.009,w*1.08,.023,0],[h*.36,w,.019,-.004],
+      [h*.51,w*1.05,.02,-.009],[h*.68,w*.95,.018,-.016],
+      [h*.82,w*.91,.018,-.023],[h*.95,w*.83,.015,-.037],[h,w*.47,.006,-.047]
+    ],8);
+    gloveLoft(kn,dark,[
+      [h*.724,w*.95,.0186,-.017],[h*.802,w,.019,-.022],[h*.923,w*.92,.019,-.032],
+      [h*1.01,w*.695,.014,-.042],[h*1.044,.003,.004,-.046]
+    ],8);
+    for(const d of (mobile?[.488]:[.368,.488,.565])){
+      gloveLoft(kn,0x211f1e,[[h*d,w*1.054,.021,-d*.02],[h*d+.004,w*1.04,.021,-d*.02]],8);
+    }
+    mesh(kn,simpleRound,0x262322,0,.008,.029,.034,.047,.024).rotation.x=-.39;
+    box(kn,0x76634b,0,.014,.038,.018,.003,.003).rotation.x=-.39;
+  }
+  batch(digits);p.remove(digits);batch(p);p.add(digits);
+  const baked=digits.children[0],geo=baked.geometry,pos=geo.attributes.position;
+  const skin=new T.SkinnedMesh(geo,baked.material),bones=[],joint=[],weight=[];
+  const palm=new T.Bone();bones.push(palm);skin.add(palm);
+  for(let i=0;i<4;i++){
+    const root=new T.Bone(),tip=new T.Bone();
+    root.position.x=(i-1.5)*.038;
+    tip.position.set(0,[.043,.054,.061,.058][i],-.007);
+    root.add(tip);palm.add(root);bones.push(root,tip);
+  }
+  for(let j=0;j<pos.count;j++){
+    const finger=clamp(Math.round(pos.getX(j)/.038+1.5),0,3),knuckle=1+2*finger;
+    const y=pos.getY(j),b=smooth01((y+.008)/.019),c=smooth01((y-bones[knuckle+1].position.y+.012)/.024);
+    joint.push(0,knuckle,knuckle+1,0);weight.push(1-b,b-c,c,0);
+  }
+  geo.setAttribute("skinIndex",new T.Uint16BufferAttribute(joint,4));
+  geo.setAttribute("skinWeight",new T.Float32BufferAttribute(weight,4));
+  digits.clear();digits.add(skin);
+  skin.bind(new T.Skeleton(bones));skin.frustumCulled=false;
+  p.userData.fingers=bones;
   dressing=group(p);
   // A fresh wrap appears around the wrist after treating a wound.
   dressing.position.copy(cuff.position);dressing.rotation.copy(cuff.rotation);
   for(let i=0;i<6;i++){
     cyl(dressing,i%2?0xaa9f88:0xcdc5ac,0,-.008-.016*i,0,.186,.027,.182).rotation.z=.045*Math.sin(i*4);
-    box(dressing,0x782d23,.018,.008-i*.013,.091,.011+i*.002,.016,.002);
+    for(let j=0;j<4;j++){
+      const v=(j-1)*.008;
+      box(dressing,j===0?0x864134:0x65271e,.018+v,.003-i*.015+.004*Math.cos(i*7+j),.091-.002*j,.01,.018,.003).rotation.z=.32*Math.sin(i*2+j);
+    }
+    box(dressing,0xddc4a5,-.025,-.013-i*.016,.089,.036,.002,.002).rotation.z=.048*Math.sin(4*i);
   }
   batch(dressing);
+  for(const item of [p.children[0],dressing.children[0],skin])gloveFinish(item);
   grime=group(gun);
   for(let i=0;i<27;i++){
     const s=.004+.010*(.5+.5*Math.sin(20*i));
@@ -1066,7 +1222,14 @@ function animateHands(){
     -.63+grip*((c?.56:up?.56:heal?.465:finish?.563:.416)+lift*.106),
     -.46-grip*(heal?.061:finish?.34:.208));
   p.rotation.set(-.51+.24*lift,heal?-.37:.32,heal?-.94:-.263);
-  p.userData.fingers.rotation.x=-.13-1.06*grip*(c?.53+.47*lift:1);
+  const curl=grip*(c?.53+.47*lift:up?.19:heal?.56:finish?.79:.91);
+  for(let k=0;k<4;k++){
+    const finger=p.userData.fingers[1+k*2],end=p.userData.fingers[2+k*2];
+    const u=clamp(curl*(1.22-k*.124),0,1);
+    finger.rotation.x=-.067-.77*u;
+    finger.rotation.z=(1.5-k)*.064*(1-u);
+    end.rotation.x=-.022-.76*u;
+  }
   dressing.visible=heal?q>.29:g.treatedUntil>g.time-32;
   gun.position.y-=grip*(opt.calm?.13:.35);
   if(!finish)knife.position.y-=grip*.27;

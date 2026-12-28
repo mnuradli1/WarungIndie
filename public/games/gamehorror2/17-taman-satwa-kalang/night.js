@@ -19,22 +19,24 @@ function field(size, contrast) {
       data = img.data,
       values = new Float32Array(size * size);
     const fade = (t) => t * t * (3 - 2 * t);
-    for (let n = 4; n <= size; n *= 2) {
-      const grid = Float32Array.from({ length: n * n }, () => rand() - 0.5);
-      const sample = (x, z) => grid[(z % n) * n + (x % n)];
-      for (let z = 0; z < size; z++)
-        for (let x = 0; x < size; x++) {
-          let u = (x * n) / size,
-            v = (z * n) / size,
-            a = u | 0,
-            b = v | 0,
-            X = fade(u - a),
-            Y = fade(v - b);
-          values[z * size + x] +=
-            ((sample(a, b) * (1 - X) + sample(a + 1, b) * X) * (1 - Y) +
-              (sample(a, b + 1) * (1 - X) + sample(a + 1, b + 1) * X) * Y) *
-            Math.pow(4 / n, 0.52);
+    // A tile has the same interpolation weights on both axes. Reuse
+    // them for an octave and keep the original order of random samples.
+    const cell=new Uint32Array(size),smooth=new Float64Array(size);
+    for(let n=4;n<=size;n*=2){
+      const grid=new Float32Array(n*n),weight=Math.pow(4/n,.52);
+      for(let i=0;i<grid.length;i++)grid[i]=rand()-.5;
+      for(let i=0;i<size;i++){
+        const u=i*n/size;
+        cell[i]=u|0;smooth[i]=fade(u-cell[i]);
+      }
+      for(let z=0;z<size;z++){
+        const row=cell[z]*n,next=((cell[z]+1)%n)*n,Y=smooth[z];
+        for(let x=0;x<size;x++){
+          const a=cell[x],b=(a+1)%n,X=smooth[x];
+          values[z*size+x]+=((grid[row+a]*(1-X)+grid[row+b]*X)*(1-Y)+
+            (grid[next+a]*(1-X)+grid[next+b]*X)*Y)*weight;
         }
+      }
     }
     values.forEach((v, i) => {
       let k = 125 + v * contrast;

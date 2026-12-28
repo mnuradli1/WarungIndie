@@ -258,6 +258,7 @@
   srcCtx.imageSmoothingEnabled = false;
 
   var outImg = dstCtx.createImageData(W, H);
+  window.HorrorArtisanal?.fitCamera?.(srcCtx,dstCtx,outImg);
 
   // Pre-bake procedural Javanese pendopo wall & aged teak wood surfaces
   var wallTex = ART ? ART.bakeSurface(W, 178, 'plaster', 41) : null;

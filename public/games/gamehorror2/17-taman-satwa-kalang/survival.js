@@ -260,7 +260,11 @@ function tickField(dt, moving, sprint) {
                     : 0.54),
     ),
   );
-  if (b.mind < 32 && time > a.quiet) {
+  // Don't tell a keeper to hide during a reply, on a ride or inside
+  // a pen with no lockers. Defer the warning until there is a safe moment.
+  if (b.mind < 32 && time > a.quiet && !enclosure && !hidden &&
+      !senses17.held && !inRide() && !bossActive() && scare<=0 &&
+      time>messageUntil && !ambience.duck() && campaignNight()!==-2) {
     a.quiet = time + 18;
     ambience.sound("bisik", 0.55, { x: p.x + 4, z: p.z }, 0.69);
     notify("You hear every breath twice. Find a locker.", 3);

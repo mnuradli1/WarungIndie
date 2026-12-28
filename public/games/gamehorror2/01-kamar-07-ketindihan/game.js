@@ -209,6 +209,7 @@
   sceneCanvas.height = VH;
   var sceneCtx = sceneCanvas.getContext('2d', { willReadFrequently: true });
   var outImg = ctx.createImageData(VW, VH);
+  window.HorrorArtisanal?.fitCamera?.(sceneCtx,ctx,outImg);
 
   function bakeBedroomPanorama() {
     var img = panoCtx.createImageData(PAN_W, PAN_H);
@@ -2357,7 +2358,7 @@
       turningFrame=document.createElement('canvas');
       turningFrame.width=VW;turningFrame.height=VH;
     }
-    turningFrame.getContext('2d').drawImage(canvas,0,0);
+    turningFrame.getContext('2d').drawImage(canvas,0,0,VW,VH);
     var angle=Math.PI*(reduceRoll?Math.round(amount):smoothstep(0,1,amount));
     ctx.save();
     ctx.translate(VW*.5,VH*.5);
@@ -2415,36 +2416,75 @@
       g.restore();
     }
     bone(0,0,elbowX,elbowY,11,8);
+    var socket=g.createRadialGradient(elbowX,elbowY,3,elbowX,elbowY,13);
+    socket.addColorStop(0,'#180f1566');socket.addColorStop(1,'#28131200');
+    g.fillStyle=socket;g.fillRect(elbowX-13,elbowY-13,26,26);
     bone(elbowX,elbowY,wx,wy,9,5.7);
+    var jointLight=g.createRadialGradient(elbowX+2,elbowY-1,1,elbowX+2,elbowY-1,7);
+    jointLight.addColorStop(0,'#6c5646fa');jointLight.addColorStop(1,'#6c564600');
+    g.fillStyle=jointLight;g.fillRect(elbowX-5,elbowY-8,14,14);
+    g.strokeStyle='#30191d8d';g.lineWidth=.65;
+    g.beginPath();g.moveTo(elbowX-6,elbowY);g.quadraticCurveTo(elbowX-3,elbowY+2,elbowX+1,elbowY);g.stroke();
     g.translate(wx,wy);g.rotate(.36-.65*lift);
     var reach=1+.54*lift;
     g.scale(reach,reach);
     var palm=g.createLinearGradient(-12,0,13,0);
-    palm.addColorStop(0,'#2e1e1c');palm.addColorStop(.57,'#90775d');palm.addColorStop(.84,'#a68e78');palm.addColorStop(1,'#3e2b25');
-    g.fillStyle=palm;g.beginPath();g.moveTo(-6,-4);g.bezierCurveTo(-7,4,-13,5,-10,17);
-    g.quadraticCurveTo(2,22,10,16);g.quadraticCurveTo(9,6,5,-4);g.fill();
+    palm.addColorStop(0,'#21181b');palm.addColorStop(.32,'#523f38');palm.addColorStop(.76,'#907864');palm.addColorStop(1,'#362723');
+    g.fillStyle=palm;g.beginPath();g.moveTo(-5,-4);g.bezierCurveTo(-6,3,-13,5,-10,17);
+    g.quadraticCurveTo(2,22,10,16);g.quadraticCurveTo(10,6,5,-3);g.fill();
     g.lineCap='round';g.lineJoin='round';
+    g.strokeStyle='#272932bf';g.lineWidth=.7;
+    g.beginPath();g.moveTo(3,-3);g.bezierCurveTo(-4,2,5,6,1,9);
+    g.lineTo(-3,11);g.lineTo(-3.5,14);g.moveTo(1,9);g.lineTo(5,10);g.lineTo(6,12);g.stroke();
+    g.strokeStyle='#331e218b';g.lineWidth=.6;
+    g.beginPath();g.moveTo(-4,1);g.quadraticCurveTo(0,3,5,.6);
+    g.moveTo(-4,-.4);g.quadraticCurveTo(0,1,3,-.6);g.stroke();
+    for(var spot=0;spot<25;spot++){
+      g.fillStyle=spot%4?'#40192572':'#cda68266';
+      g.beginPath();g.ellipse(7*Math.sin(spot*7.2),5+(spot*7)%11,.42+spot%3*.24,.44,spot,0,Math.PI*2);g.fill();
+    }
+    // Tendons fan out from the wrist. Keep the old staggered curl, letting
+    // the soft edges of adjoining phalanges overlap each other as they flex.
     for(var i=-1;i<4;i++){
       var thumb=i===-1,root=thumb?-7:i*5-7.5;
       var bend=smoothstep(.64+i*.045,.94+i*.014,urgency);
       var spread=thumb?-1.05:(i-1.5)*(.18+.24*urgency);
       var len=thumb?8:[10,12,10.5,8][i];
-      var px=root,py=thumb?6:16;
+      var px=root,py=thumb?6:17-Math.abs(i-1.3);
+      if(!thumb){
+        g.lineWidth=.88;g.strokeStyle='#29161b8a';g.beginPath();g.moveTo(root-1,py);
+        g.quadraticCurveTo(root*.8-1,8,root*.34-1,-2);g.stroke();
+        g.lineWidth=.55;g.strokeStyle='#e3c49e53';g.beginPath();g.moveTo(root,py-1);
+        g.quadraticCurveTo(root*.8,8,root*.34,-2);g.stroke();
+      }
       for(var joint=0;joint<3;joint++){
         var angle=spread-(thumb?-1:1)*bend*joint*.8;
-        var nx=px+Math.sin(angle)*len,ny=py+Math.cos(angle)*len;
-        g.beginPath();g.moveTo(px,py);g.lineTo(nx,ny);
-        g.lineWidth=5.1-joint*.8;g.strokeStyle='#382529';g.stroke();
-        g.lineWidth=4.3-joint*.75;g.strokeStyle=joint===2?'#665044':joint===1?'#8f745a':'#a2856e';g.stroke();
-        if(joint===2){
-          g.beginPath();g.moveTo(nx,ny);g.lineTo(nx+Math.sin(angle-.45)*5,ny+Math.cos(angle-.45)*5);
-          g.strokeStyle='#25191b';g.lineWidth=2;g.stroke();
+        var w=(thumb?2.64:2.42)-joint*.32-(i===3?.25:0);
+        g.save();g.translate(px,py);g.rotate(-angle);
+        var tissue=g.createLinearGradient(-w,0,w,0);
+        tissue.addColorStop(0,'#24191c');tissue.addColorStop(.36,'#564036');
+        tissue.addColorStop(.72,joint===2?'#795744':'#927764');tissue.addColorStop(1,'#412b28');
+        g.fillStyle=tissue;g.beginPath();g.moveTo(-w,.5);
+        g.bezierCurveTo(-w,-2,w,-2,w,.5);
+        g.bezierCurveTo(w,len*.32,w*.6,len*.64,w*.87,len);
+        g.quadraticCurveTo(0,len+w*1.2,-w*.86,len);
+        g.bezierCurveTo(-w*.61,len*.58,-w,len*.37,-w,.5);g.fill();
+        g.strokeStyle='#25151ad0';g.lineWidth=.43;
+        for(var crease=0;crease<2;crease++){
+          g.beginPath();g.moveTo(-w*.7,crease);
+          g.quadraticCurveTo(0,crease+.8,w*.6,crease-.42);g.stroke();
         }
-        px=nx;py=ny;len*=.72;
-      }
-      if(!thumb){
-        g.strokeStyle='#4a342d';g.lineWidth=.72;g.beginPath();g.moveTo(root,16);
-        g.quadraticCurveTo(root,6,root*.42,-4);g.stroke();
+        g.fillStyle='#4b20267a';g.beginPath();g.ellipse(-.65,.05,w*.7,1.4,.36,0,Math.PI*2);g.fill();
+        g.fillStyle='#d2b8958f';g.fillRect(.45,-.48,.86,.52);
+        if(joint===2){
+          var nail=g.createLinearGradient(0,len-3,0,len+3);
+          nail.addColorStop(0,'#97816a');nail.addColorStop(.38,'#51312c');nail.addColorStop(1,'#130e12');
+          g.fillStyle=nail;g.beginPath();g.moveTo(-1.29,len-2);
+          g.quadraticCurveTo(0,len-3.4,1.08,len-2);g.quadraticCurveTo(1.36,len+2,-2.7,len+4.6);
+          g.quadraticCurveTo(-1,len+1,-1.29,len-2);g.fill();
+        }
+        g.restore();
+        px+=Math.sin(angle)*len;py+=Math.cos(angle)*len;len*=.72;
       }
     }
     g.restore();

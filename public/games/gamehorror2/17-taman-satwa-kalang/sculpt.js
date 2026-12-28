@@ -105,46 +105,57 @@ function profile(g, m, rows, warp, segments = 56) {
   geo.computeVertexNormals();
   return piece(g, m, geo);
 }
+// Bake straight into the destination attributes. Cloning a SphereGeometry
+// first would construct a second sphere for every toe, pupil and eyelash.
+const appendSurface17=(()=>{
+  const v=new T.Vector3();
+  return function(template,part,tint,pos,nor,uv,colors,indices,start=pos.length/3){
+    part.updateMatrix();
+    const normal=part.normalMatrix.getNormalMatrix(part.matrix);
+    const a=template.attributes,count=a.position.count;
+    let k=start*3,h=start*2;
+    for(let i=0;i<count;i++){
+      v.fromBufferAttribute(a.position,i).applyMatrix4(part.matrix);
+      pos[k]=v.x;pos[k+1]=v.y;pos[k+2]=v.z;
+      v.fromBufferAttribute(a.normal,i).applyNormalMatrix(normal);
+      nor[k]=v.x;nor[k+1]=v.y;nor[k+2]=v.z;
+      uv[h++]=a.uv.getX(i);uv[h++]=a.uv.getY(i);
+      if(colors){
+        colors[k]=tint.r;colors[k+1]=tint.g;colors[k+2]=tint.b;
+      }
+      k+=3;
+    }
+    const src=template.index.array;
+    for(let i=0;i<src.length;i++)indices.push(start+src[i]);
+    return start+count;
+  };
+})();
 function compact(g,blend=null) {
-  let groups = new Map();
-  for (let o of [...g.children])
+  const groups = new Map();
+  for (const o of g.children)
     if (o.isMesh && !o.isInstancedMesh) {
-      let m = blend?.swatches?.has(o.material) ? blend.material : o.material;
+      const m = blend?.swatches?.has(o.material) ? blend.material : o.material;
       if (!groups.has(m)) groups.set(m, []);
       groups.get(m).push(o);
     }
-  for (let [m, parts] of groups) {
+  for (const [m,parts] of groups) {
     if (parts.length < 2) continue;
-    let pos = [],
-      nor = [],
-      uv = [],
-      indices = [];
-    const colors=m===blend?.material?[]:null;
-    for (let part of parts) {
-      part.updateMatrix();
-      let geo = part.geometry.clone().applyMatrix4(part.matrix),
-        n = pos.length / 3;
-      for (let v of geo.attributes.position.array) pos.push(v);
-      for (let v of geo.attributes.normal.array) nor.push(v);
-      for (let v of geo.attributes.uv.array) uv.push(v);
-      for (let v of geo.index.array) indices.push(v + n);
-      if(colors){
-        const {r,g,b}=part.material.color;
-        for(let j=0;j<geo.attributes.position.count;j++)colors.push(r,g,b);
-      }
-      g.remove(part);
-      geo.dispose();
+    const count=parts.reduce((n,p)=>n+p.geometry.attributes.position.count,0);
+    const target=new T.BufferGeometry(),indices=[];
+    function buffer(name,width){
+      const attr=new T.Float32BufferAttribute(count*width,width);
+      target.setAttribute(name,attr);
+      return attr.array;
     }
-    let geo = new T.BufferGeometry();
-    geo.setIndex(indices);
-    for (let [name, arr, size] of [
-      ["position", pos, 3],
-      ["normal", nor, 3],
-      ["uv", uv, 2],
-    ])
-      geo.setAttribute(name, new T.Float32BufferAttribute(arr, size));
-    if(colors)geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));
-    piece(g, m, geo);
+    const pos=buffer("position",3),nor=buffer("normal",3),uv=buffer("uv",2);
+    const colors=m===blend?.material?buffer("color",3):null;
+    let at=0;
+    for(const part of parts){
+      at=appendSurface17(part.geometry,part,part.material.color,pos,nor,uv,colors,indices,at);
+      g.remove(part);
+    }
+    target.setIndex(indices);
+    piece(g,m,target);
   }
 }
 function skull(rig) {

@@ -176,13 +176,13 @@ const rollCall17=(()=>{
         notify(row.title+" · "+rule(row)+(reduce?". Hold "+key()+" for two knocks.":". Release "+key()+" on the second knock."),5);
       }]);
     actions.push([fromMap?"BACK TO MAP":"BACK",back]);
-    const prompt=moving.has(row.id)?"Keep walking slowly.":row.id===6?"Look away and hold still.":"Stand still and face the animal.";
+    const prompt=moving.has(row.id)?"Keep walking slowly.":row.id===6?"Look away from the deer.":"Stand still and face the animal.";
     const copy=known?"“"+roster[row.id][1]+"”":row.done?
       "The terminal shut down before a name came through.":
-      prompt+" Hold "+key()+" within 18 m. "+(reduce?"Wait for both knocks.":"Release on the second knock.")+" Secure the terminal while the animal rests.";
+      prompt+" Hold "+key()+" at 4–18 m. "+(reduce?"Wait for both knocks.":"Release on the second knock.")+" Secure the terminal while the animal rests.";
     sheet("SERVICES  /  017   ·   "+saved.length+" OF 15", "Night Roster",
-      '<section id="nameCard17"><div><button id="call17" type="button" '+(muted?'disabled>MUTED':'aria-label="Hear '+row.title+' call">▶ CALL')+'</button><b>'+(known?roster[row.id][0]+"  /  ":"")+row.title+
-      '</b><p>'+copy+'</p></div><article>'+grid+'</article></section><p>'+
+      '<section id="nameCard17"><div><button id="call17" type="button" '+(muted?'disabled>MUTED':'aria-label="Hear '+row.title+' call">▶ CALL')+'</button><svg aria-hidden="true" viewBox="0 0 100 100"><path fill-rule="evenodd" d="'+gateworks17.mark(row.id)+'"/></svg><b>'+(known?roster[row.id][0]+"  /  ":"")+row.title+
+      '</b><p>'+copy+'</p>'+(row.done?'':'<aside>'+row.tip+'</aside>')+'</div><article>'+grid+'</article></section><p>'+
       (saved.length>=3?"Roll call unlocked at the south gate.":"Return three names to open a new choice at the south gate.")+'</p>',actions,back);
     const node=$("nameCard17");
     $("call17").onclick=e=>ambience.sampleCall(row.id,e.currentTarget);

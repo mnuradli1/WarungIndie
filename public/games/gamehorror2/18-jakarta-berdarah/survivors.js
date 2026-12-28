@@ -45,7 +45,11 @@ function animateLocals(t) {
     head.rotation.y = angleDiff(a, root.rotation.y) * 0.45 + 0.08 * Math.cos(t);
     head.rotation.x = 0.05 * Math.sin(t * 3) + 0.09;
     arm.rotation.x = -0.14 + 0.09 * Math.cos(t * 2.2);
-    actSurvivor(n.rig, t, delta(root.position.x, root.position.z));
+    const rig=n.rig;
+    rig.attention=angleDiff(a,root.rotation.y);
+    rig.relief=g.field.quests[rig.id]===2?.72:0;
+    rig.stress=(g.hunt||g.boss)?.8:g.noise>27?.56:g.hp<35?.33:0;
+    actSurvivor(rig,t,d);
     n.marker.material.opacity = 0.56 + 0.23 * Math.sin(t * 4);
   }
 }

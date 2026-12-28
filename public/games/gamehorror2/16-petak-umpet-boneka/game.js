@@ -151,6 +151,7 @@
   sceneCanvas.width = W;
   sceneCanvas.height = H;
   var sctx = sceneCanvas.getContext('2d', { willReadFrequently: true });
+  window.HorrorArtisanal?.fitCamera?.(sctx,ctx,outImg);
 
   var elRadarTop = document.getElementById('radar-top');
   var elRadarBottom = document.getElementById('radar-bottom');
