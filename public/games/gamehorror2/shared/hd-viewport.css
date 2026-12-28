@@ -1,7 +1,7 @@
 /* ============================================================================
-   shared/hd-viewport.css — Full-Viewport HD Responsive Override (Desktop + Mobile)
-   Unlocks games from the 460px portrait phone box into true 100vw x 100dvh,
-   disables pixelated upscaling, and tames stacked narrative text walls.
+   shared/hd-viewport.css — AAA Editorial Full-Viewport Base (Desktop + Mobile)
+   Unlocks 100vw x 100dvh, disables pixelated upscaling, hides #malam-note walls,
+   and renders #malam-dialogue as pure borderless cinema subtitle typography.
    ============================================================================ */
 
 body.hd-full {
@@ -39,54 +39,59 @@ body.hd-full #stage-wrap > canvas {
   image-rendering: auto !important;
 }
 
-/* Kill the heavy reading-simulator top box (#malam-note / #malam-dialogue).
-   Show ONLY crisp, single-line cinematic dialogue subtitles when voice speaks! */
+/* Suppress reading-simulator walls completely */
 body.hd-full #malam-note {
   display: none !important;
 }
+
+/* Pure Borderless Cinema Subtitles (ZERO black pill boxes or borders!) */
 body.hd-full #malam-dialogue:not([hidden]) {
   position: fixed !important;
   left: 50% !important;
-  top: calc(58px + env(safe-area-inset-top, 0px)) !important;
+  top: calc(52px + env(safe-area-inset-top, 0px)) !important;
   bottom: auto !important;
   transform: translateX(-50%) !important;
-  width: min(560px, 90vw) !important;
-  max-width: 560px !important;
-  padding: 6px 14px !important;
-  background: rgba(6, 7, 9, 0.72) !important;
-  backdrop-filter: blur(8px) !important;
-  border: 1px solid rgba(255, 255, 255, 0.11) !important;
-  border-radius: 999px !important;
-  font: italic 12.5px/1.35 Georgia, serif !important;
-  color: rgba(244, 238, 226, 0.95) !important;
+  width: min(620px, 90vw) !important;
+  max-width: 620px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  font: italic 13.5px/1.45 Georgia, "Times New Roman", serif !important;
+  color: rgba(246, 240, 228, 0.94) !important;
   text-align: center !important;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.98), 0 0 4px rgba(0, 0, 0, 0.95) !important;
   pointer-events: none !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55) !important;
   z-index: 25 !important;
 }
 body.hd-full #malam-dialogue::before {
-  display: inline !important;
-  margin-right: 8px !important;
-  font-style: normal !important;
-  opacity: 0.72 !important;
+  display: block !important;
+  margin: 0 0 2px !important;
+  font: 700 9.5px/1.2 "Courier New", monospace !important;
+  letter-spacing: 2px !important;
+  color: rgba(235, 192, 118, 0.78) !important;
+  opacity: 1 !important;
 }
 
-/* Desktop Widescreen Framing (Keep HUD crisp & wide, never stretched edge-to-edge) */
+/* Quiet top-right settings button injected by equipment.js */
+body.hd-full #night-gear {
+  background: transparent !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 50% !important;
+  color: rgba(232, 228, 220, 0.68) !important;
+  opacity: 0.78;
+}
+body.hd-full #night-gear:hover {
+  opacity: 1;
+  border-color: rgba(255, 255, 255, 0.36) !important;
+}
+
 @media (min-width: 820px) {
-  body.hd-full .hud-top {
-    padding: 14px 28px 10px !important;
-  }
-  body.hd-full .start-veil:not([hidden]) {
-    padding: 26px 40px 36px !important;
-  }
-  body.hd-full .start-bottom {
-    max-width: 420px;
-    width: 100%;
-    margin: 0 auto;
-  }
   body.hd-full #malam-dialogue:not([hidden]) {
     top: auto !important;
-    bottom: 122px !important;
-    font-size: 13.5px !important;
+    bottom: 44px !important;
+    font-size: 15px !important;
   }
 }

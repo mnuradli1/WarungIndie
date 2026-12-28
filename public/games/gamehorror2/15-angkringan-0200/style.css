@@ -1277,310 +1277,324 @@ body.hd-full .cart-deck {
   box-shadow: none !important;
   padding-top: 10px !important;
 }
-/* ==================== FULL-VIEWPORT HD + BESPOKE JAVANESE ANGKRINGAN DIEGETIC UI ==================== */
+/* ==================== FULL-VIEWPORT 3D + AAA EDITORIAL MENU & ZERO-CLUTTER HUD ==================== */
 body.hd-full #env-strip {
   display: none !important;
 }
 
-/* --- START MENU: BAMBOO & CHALKBOARD SIGN + CARVED WOOD-BRASS LATCH (ZERO CLUTTER) --- */
+/* --- EDITORIAL ASYMMETRIC START MENU (ZERO STICKER BOARDS, ZERO CLUTTER!) --- */
 body.hd-full #screen-start:not([hidden]) {
   display: flex !important;
   flex-direction: column !important;
   justify-content: space-between !important;
-  background: radial-gradient(ellipse at 50% 42%, rgba(16, 12, 8, 0.14) 0%, rgba(4, 3, 2, 0.78) 88%) !important;
-  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(22px + env(safe-area-inset-bottom, 0px)) !important;
+  background: linear-gradient(180deg, rgba(4, 3, 2, 0.56) 0%, rgba(4, 3, 2, 0.14) 42%, rgba(4, 3, 2, 0.88) 100%) !important;
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 24px calc(32px + env(safe-area-inset-bottom, 0px)) !important;
 }
-body.hd-full .start-clock,
-body.hd-full .start-sub {
+body.hd-full .sensor-icons {
   display: none !important;
 }
+body.hd-full .start-top-row .minimal-link {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 4px 0 !important;
+  color: rgba(232, 214, 186, 0.62) !important;
+  font: 600 11px/1 var(--mono) !important;
+  letter-spacing: 2px !important;
+  text-transform: uppercase;
+}
+body.hd-full .start-top-row .minimal-link:hover {
+  color: #fff6e4 !important;
+}
+body.hd-full .start-center {
+  text-align: left !important;
+  margin: auto 0 20px !important;
+  padding: 0 !important;
+}
+body.hd-full .start-clock {
+  display: block !important;
+  margin: 0 0 10px !important;
+  font: 700 10.5px/1 var(--mono) !important;
+  letter-spacing: 3.5px !important;
+  color: rgba(242, 188, 102, 0.86) !important;
+  text-shadow: 0 0 14px rgba(242, 174, 72, 0.35);
+}
 body.hd-full .start-title {
-  background: url("ui/warung-sign.webp") center/contain no-repeat !important;
+  background: none !important;
   border: 0 !important;
   box-shadow: none !important;
   border-radius: 0 !important;
-  color: transparent !important;
-  text-shadow: none !important;
-  font-size: 0 !important;
-  width: min(94vw, 560px) !important;
-  aspect-ratio: 960 / 350;
-  height: auto !important;
+  transform: none !important;
+  width: auto !important;
+  max-width: none !important;
   padding: 0 !important;
-  margin: 0 auto !important;
-  transform: rotate(-1.2deg) !important;
-  filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.85));
+  margin: 0 !important;
+  font: italic 400 clamp(36px, 6.2vw, 66px)/1.02 Georgia, "Times New Roman", serif !important;
+  letter-spacing: 3px !important;
+  color: #f7efe0 !important;
+  text-shadow: 0 6px 32px rgba(0, 0, 0, 0.96), 0 0 28px rgba(255, 188, 86, 0.16) !important;
 }
-body.hd-full .start-top-row .minimal-link,
-body.hd-full .sensor-chip {
-  background: rgba(16, 11, 7, 0.56) !important;
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(226, 178, 108, 0.22) !important;
-  color: rgba(238, 224, 196, 0.82) !important;
-  font-size: 10px !important;
-  border-radius: 999px !important;
-  padding: 5px 10px !important;
+body.hd-full .start-sub {
+  display: block !important;
+  margin: 12px 0 0 !important;
+  font: 500 11px/1.4 var(--mono) !important;
+  letter-spacing: 2.6px !important;
+  text-transform: uppercase;
+  color: rgba(212, 196, 174, 0.62) !important;
 }
 body.hd-full .start-bottom {
   display: flex !important;
   flex-direction: column !important;
-  align-items: center !important;
+  align-items: flex-start !important;
   gap: 8px !important;
-  max-width: 340px !important;
   width: 100% !important;
-  margin: 0 auto !important;
+  max-width: 340px !important;
+  margin: 0 !important;
 }
-/* Hand-carved Teak & Brass Latch Button */
 body.hd-full #btn-start {
   order: 1;
-  width: min(88vw, 310px) !important;
-  height: 70px !important;
-  min-height: 70px !important;
-  background: url("ui/wood-latch-btn.webp") center/100% 100% no-repeat !important;
+  width: auto !important;
+  min-width: 240px;
+  height: auto !important;
+  min-height: 48px !important;
+  padding: 12px 24px 12px 18px !important;
+  background: linear-gradient(90deg, rgba(242, 178, 84, 0.18), transparent) !important;
   border: 0 !important;
+  border-left: 2.5px solid #f0b65c !important;
+  border-radius: 0 !important;
   box-shadow: none !important;
-  border-radius: 12px !important;
-  color: #fff4d6 !important;
-  font: 800 14px/1 Georgia, serif !important;
-  letter-spacing: 3.2px !important;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9), 0 0 12px rgba(255, 198, 102, 0.45) !important;
-  filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.86));
-  transition: transform 0.12s ease, filter 0.18s ease;
+  color: #fff6e6 !important;
+  text-align: left !important;
+  font: 700 14px/1 var(--mono) !important;
+  letter-spacing: 3.5px !important;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95) !important;
+  transition: padding-left 0.16s ease, background 0.18s ease;
 }
 body.hd-full #btn-start:hover {
-  filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.86)) brightness(1.12);
+  padding-left: 26px !important;
+  background: linear-gradient(90deg, rgba(242, 178, 84, 0.32), transparent) !important;
 }
-body.hd-full #btn-start:active {
-  transform: scale(0.97);
-}
-/* Tame injected difficulty selector: whisper-quiet wooden tag, NO "Layani pesanan" text! */
 body.hd-full .night-dial {
   order: 2;
   width: auto !important;
-  min-height: 30px !important;
+  min-height: 36px !important;
+  justify-content: flex-start !important;
+  align-self: flex-start !important;
   gap: 0 !important;
-  opacity: 0.78;
 }
 body.hd-full .night-dial > span#night-rule {
   display: none !important;
 }
 body.hd-full .night-dial select {
-  min-height: 30px !important;
-  padding: 3px 12px !important;
-  border: 1px solid rgba(226, 178, 108, 0.28) !important;
-  border-radius: 999px !important;
-  background: rgba(18, 12, 7, 0.72) !important;
-  color: #ebd0a0 !important;
-  font: 600 11px/1 var(--mono) !important;
-  letter-spacing: 0.8px;
+  min-height: 36px !important;
+  padding: 6px 14px 6px 18px !important;
+  border: 0 !important;
+  border-left: 2px solid rgba(255, 255, 255, 0.22) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: rgba(232, 214, 186, 0.74) !important;
+  font: 600 12px/1 var(--mono) !important;
+  letter-spacing: 2px !important;
+  text-transform: uppercase;
+}
+body.hd-full .night-dial select:hover {
+  color: #fff6e4 !important;
+  border-left-color: #f0b65c !important;
 }
 
-/* --- TOP HUD: MINIMAL HAND-CHALKED TALLY & SLIM BRASS METERS --- */
+/* --- ULTRA-MINIMAL TRANSPARENT CORNER TOP HUD (ZERO PILL BOXES!) --- */
 body.hd-full .hud-top:not([hidden]) {
-  background: linear-gradient(180deg, rgba(6, 5, 4, 0.72) 0%, rgba(6, 5, 4, 0) 100%) !important;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 6px !important;
+  background: linear-gradient(180deg, rgba(4, 3, 2, 0.56) 0%, transparent 100%) !important;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 6px !important;
+  pointer-events: none;
+}
+body.hd-full .hud-top button {
+  pointer-events: auto;
 }
 body.hd-full .hud-left {
-  background: rgba(16, 11, 7, 0.62);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(224, 174, 104, 0.24);
-  border-radius: 999px;
-  padding: 5px 12px;
-  gap: 8px;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  gap: 10px;
+  text-shadow: 0 2px 10px #000;
 }
 body.hd-full .hud-tag {
   background: transparent !important;
   border: 0 !important;
   padding: 0 !important;
-  color: rgba(235, 212, 174, 0.75) !important;
+  color: rgba(235, 212, 174, 0.68) !important;
 }
 body.hd-full .hud-icon {
-  width: 32px !important;
-  height: 32px !important;
-  background: rgba(18, 12, 8, 0.68) !important;
-  border: 1px solid rgba(226, 178, 108, 0.28) !important;
-  color: #f0d7ac !important;
+  width: 30px !important;
+  height: 30px !important;
+  background: rgba(12, 9, 6, 0.36) !important;
+  border: 1px solid rgba(236, 192, 124, 0.22) !important;
+  color: rgba(244, 224, 190, 0.82) !important;
 }
 
-/* --- FLOATING GUEST SPEECH CARD (OUT OF THE BUTTON TRAY!) --- */
+/* --- BORDERLESS CINEMA GUEST SUBTITLES (ZERO BLACK BOXES!) --- */
 body.hd-full .cart-deck .dialogue-strip {
   position: absolute;
   left: 50%;
   bottom: calc(100% + 10px);
   transform: translateX(-50%);
-  width: min(520px, calc(100vw - 24px));
+  width: min(580px, calc(100vw - 28px));
   margin: 0 !important;
-  padding: 8px 14px !important;
+  padding: 0 !important;
   min-height: 0 !important;
-  background: rgba(12, 9, 7, 0.78) !important;
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(228, 178, 108, 0.26) !important;
-  border-left: 3px solid #e4a852 !important;
-  border-radius: 10px !important;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+  background: transparent !important;
+  backdrop-filter: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  text-align: center;
   pointer-events: auto;
 }
+body.hd-full .cart-deck .dialogue-head {
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 3px;
+}
 body.hd-full .cart-deck .cust-name {
-  font-size: 10px !important;
-  letter-spacing: 1px;
-  color: #e6b870 !important;
+  font: 700 10px/1.2 var(--mono) !important;
+  letter-spacing: 2px;
+  color: rgba(242, 190, 108, 0.88) !important;
   text-transform: uppercase;
+  text-shadow: 0 2px 10px #000;
 }
 body.hd-full .cart-deck .cust-dialogue {
-  font-size: 13px !important;
-  line-height: 1.38 !important;
-  color: #f4ead8 !important;
+  font: italic 14px/1.42 Georgia, "Times New Roman", serif !important;
+  color: rgba(248, 242, 232, 0.96) !important;
+  text-shadow: 0 2px 12px #000, 0 0 5px #000 !important;
 }
 body.hd-full #inspect-note {
-  bottom: calc(100% + 84px) !important;
+  bottom: calc(100% + 76px) !important;
+  background: rgba(8, 6, 5, 0.72) !important;
+  border: 0 !important;
+  border-bottom: 1.5px solid rgba(242, 186, 98, 0.55) !important;
 }
 
-/* --- BOTTOM SHELF: WEATHRED TEAK GEROBAK RAIL + ENAMEL COASTERS + BLUE TARP HANDLE --- */
+/* --- CLEAN TRANSLUCENT MOBILE ACTION TRAY --- */
 body.hd-full .cart-deck:not([hidden]) {
   left: 0 !important;
   right: 0 !important;
   bottom: 0 !important;
-  background: url("ui/gerobak-rail.webp") top center/100% 100% no-repeat !important;
+  background: linear-gradient(0deg, rgba(4, 3, 2, 0.88) 0%, rgba(4, 3, 2, 0.42) 72%, transparent 100%) !important;
   border: 0 !important;
   border-radius: 0 !important;
-  box-shadow: 0 -14px 36px rgba(0, 0, 0, 0.85) !important;
-  padding: 12px 10px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
-  gap: 7px !important;
+  box-shadow: none !important;
+  padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+  gap: 6px !important;
 }
 body.hd-full .cart-deck .patience-wrap {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  margin: 0;
+  top: 0; left: 0; right: 0;
+  height: 2px; margin: 0;
 }
-
-/* Left Inspection Tabs: Weathered Antique Brass */
-body.hd-full .tac-inspect {
-  background: linear-gradient(180deg, #3c2b18, #1c130a) !important;
-  border: 1.5px solid #9e7840 !important;
-  border-bottom: 3px solid #0e0904 !important;
-  border-radius: 10px !important;
-  color: #f6e1b8 !important;
-  box-shadow: inset 0 1px 0 rgba(255, 224, 158, 0.25), 0 4px 10px rgba(0, 0, 0, 0.55) !important;
-}
-body.hd-full .tac-inspect[aria-pressed="true"] {
-  border-color: #ffd37a !important;
-  background: linear-gradient(180deg, #624620, #2c1e0c) !important;
-  box-shadow: 0 0 14px rgba(255, 198, 92, 0.35) !important;
-}
-
-/* Center Menu: Vintage Indonesian Chipped-Enamel Coasters (ZERO price clutter!) */
+body.hd-full .tac-btn,
 body.hd-full .tac-menu {
-  background: url("ui/enamel-coaster.webp") center/100% 100% no-repeat !important;
-  border: 0 !important;
-  border-radius: 10px !important;
-  color: #f6ecd6 !important;
-  min-height: 54px !important;
-  padding: 6px 4px !important;
-  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.65) !important;
-  gap: 3px !important;
-  transition: transform 0.1s ease, filter 0.15s ease;
-}
-body.hd-full .tac-menu:hover:not(:disabled) {
-  filter: brightness(1.18);
-  transform: translateY(-2px);
-}
-body.hd-full .tac-menu:active:not(:disabled) {
-  transform: scale(0.95);
-}
-body.hd-full .tac-menu .menu-lbl {
-  font: 800 10px/1 var(--mono) !important;
-  letter-spacing: 0.9px;
-  text-shadow: 0 1px 3px #000;
+  background: rgba(14, 11, 8, 0.58) !important;
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(235, 196, 134, 0.2) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  color: rgba(244, 234, 218, 0.9) !important;
+  min-height: 44px !important;
+  padding: 6px 8px !important;
 }
 body.hd-full .tac-menu .menu-pr {
   display: none !important;
 }
-
-/* Right Defense Props: Ceramic Salt Dish + Ribbed Blue Tarp Pull-Handle with Brass Grommets */
-body.hd-full .tac-salt {
-  background: url("ui/salt-dish.webp") center/100% 100% no-repeat !important;
-  border: 0 !important;
-  border-radius: 10px !important;
-  color: #f2f5f7 !important;
-  text-shadow: 0 1px 4px #000;
-  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.65) !important;
+body.hd-full .tac-inspect[aria-pressed="true"] {
+  border-color: #ffd37a !important;
+  color: #ffe8b2 !important;
 }
 body.hd-full .tac-tarp {
-  background: url("ui/tarp-handle.webp") center/100% 100% no-repeat !important;
-  border: 0 !important;
-  border-radius: 10px !important;
-  color: #fff2ec !important;
-  text-shadow: 0 1px 4px #000;
-  padding-inline: 22px !important;
-  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.72) !important;
-}
-body.hd-full .tac-btn:disabled,
-body.hd-full .tac-menu:disabled {
-  opacity: 0.56 !important;
-  filter: saturate(0.75);
+  border-color: rgba(214, 72, 68, 0.48) !important;
+  color: #ffdad6 !important;
 }
 
-/* Desktop Widescreen 16:9 Seamless Gerobak Shelf */
+/* ==================== DESKTOP 16:9: EDITORIAL MENU + BORDERLESS WHISPER ACTION BAR ==================== */
 @media (min-width: 820px) {
   body.hd-full #screen-start:not([hidden]) {
-    padding: 22px 34px 32px !important;
+    background: linear-gradient(90deg, rgba(4, 3, 2, 0.90) 0%, rgba(4, 3, 2, 0.54) 38%, rgba(4, 3, 2, 0.08) 76%) !important;
+    padding: 30px 56px 46px !important;
   }
-  body.hd-full .start-title {
-    width: min(56vw, 560px) !important;
+  body.hd-full .start-center {
+    margin: auto 0 28px !important;
   }
+  body.hd-full .start-bottom {
+    margin-bottom: 18px !important;
+  }
+  body.hd-full .hud-top:not([hidden]) {
+    padding: 16px 28px 8px !important;
+    background: none !important;
+  }
+  html body.hd-full #malam-dialogue:not([hidden]) {
+    top: 56px !important;
+    bottom: auto !important;
+    font-size: 14px !important;
+  }
+
+  /* Slim, borderless floating whisper-bar along bottom edge (clickable + keyboard + 3D raycast!) */
   body.hd-full .cart-deck:not([hidden]) {
     left: 50% !important;
     right: auto !important;
-    bottom: 0 !important;
+    bottom: 10px !important;
     transform: translateX(-50%);
-    width: min(840px, calc(100vw - 36px)) !important;
-    padding: 12px 20px 14px !important;
-    border-radius: 16px 16px 0 0 !important;
+    width: auto !important;
+    max-width: calc(100vw - 48px);
+    padding: 6px 14px !important;
+    background: none !important;
     display: flex !important;
     flex-direction: row !important;
     align-items: center !important;
-    justify-content: space-between !important;
-    gap: 14px !important;
+    gap: 18px !important;
   }
-  body.hd-full .cart-deck .inspect-row {
-    display: flex;
-    gap: 8px;
+  body.hd-full .cart-deck .dialogue-strip {
+    bottom: calc(100% + 14px);
   }
-  body.hd-full .cart-deck .menu-grid {
-    display: flex;
-    gap: 8px;
-  }
+  body.hd-full .cart-deck .inspect-row,
+  body.hd-full .cart-deck .menu-grid,
   body.hd-full .cart-deck .defense-row {
     display: flex;
-    gap: 8px;
+    gap: 6px;
   }
-  body.hd-full .cart-deck .tac-btn {
-    min-height: 52px !important;
-    padding: 6px 14px !important;
+  body.hd-full .cart-deck .tac-btn,
+  body.hd-full .cart-deck .tac-menu {
+    background: rgba(10, 8, 6, 0.34) !important;
+    border: 0 !important;
+    border-bottom: 1.5px solid rgba(235, 196, 134, 0.24) !important;
+    border-radius: 2px !important;
+    min-height: 34px !important;
+    height: 34px !important;
+    padding: 4px 10px !important;
+    flex-direction: row !important;
+    gap: 6px !important;
     white-space: nowrap;
+    font-size: 10.5px !important;
+    letter-spacing: 1px;
+    transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+  }
+  body.hd-full .cart-deck .tac-btn:hover:not(:disabled),
+  body.hd-full .cart-deck .tac-menu:hover:not(:disabled) {
+    background: rgba(242, 182, 88, 0.16) !important;
+    border-bottom-color: #f4be64 !important;
+    color: #fff6e4 !important;
   }
   body.hd-full .cart-deck .tac-tarp {
-    padding: 6px 26px !important;
+    border-bottom-color: rgba(226, 78, 72, 0.55) !important;
   }
-  body.hd-full .cart-deck .tac-menu {
-    min-width: 68px !important;
-    min-height: 54px !important;
-    padding: 6px 8px !important;
+  body.hd-full .cart-deck .tac-btn:disabled,
+  body.hd-full .cart-deck .tac-menu:disabled {
+    opacity: 0.42 !important;
   }
   body.hd-full .cart-deck:has(#stove:not([hidden])),
   body.hd-full .cart-deck:has(#cashbook:not([hidden])) {
-    display: flex !important;
     flex-direction: column !important;
-  }
-  body.hd-full .cart-deck #stove:not([hidden]),
-  body.hd-full .cart-deck #cashbook:not([hidden]) {
-    width: 100%;
-  }
-  html body.hd-full #malam-dialogue:not([hidden]) {
-    top: 64px !important;
-    bottom: auto !important;
+    width: min(560px, 90vw) !important;
+    background: rgba(12, 9, 7, 0.92) !important;
+    padding: 14px !important;
+    border: 1px solid rgba(228, 178, 104, 0.32) !important;
   }
 }
 
